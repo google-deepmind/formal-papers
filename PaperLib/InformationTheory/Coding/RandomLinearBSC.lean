@@ -49,6 +49,11 @@ parity-check matrices and minimum-weight coset-leader decoding:
 * `InformationTheory.exists_parityCheckMatrix_bscCosetLeader_error_lt`,
   `InformationTheory.exists_linearCode_bscCosetLeader_error_lt`,
   `InformationTheory.exists_parityCheckMatrix_repetition_fin_three_bscCosetLeader`.
+
+## References
+
+* Chunxuan Ye, Prakash Narayan, *Secret Key and Private Key Constructions for Simple
+  Multiterminal Source Models*, arXiv:1008.2122 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -226,65 +231,65 @@ theorem natCard_matrix_vecMul_eq_zero {y : ρ → F} (hy : y ≠ 0) :
     simp only [Fintype.card_unique] at hc
     exact hc
   let e : {P : Matrix ρ ι F // y ᵥ* P = 0} ≃ (rest → ι → F) :=
-    { toFun := fun P r j ↦ P.1 r.1 j
+    { toFun := fun P r j ↦ P.val r.val j
       invFun := fun Q ↦
         ⟨Matrix.of fun i j ↦
-            if h : i = i₀ then -(y i₀)⁻¹ * ∑ r : rest, y r.1 * Q r j else Q ⟨i, h⟩ j,
+            if h : i = i₀ then -(y i₀)⁻¹ * ∑ r : rest, y r.val * Q r j else Q ⟨i, h⟩ j,
           by
             ext j
             simp only [Matrix.vecMul, dotProduct, Matrix.of_apply, Pi.zero_apply]
             have hsplit : ∑ i : ρ, y i *
-                (if h : i = i₀ then -(y i₀)⁻¹ * ∑ r : rest, y r.1 * Q r j else Q ⟨i, h⟩ j) =
-                y i₀ * (-(y i₀)⁻¹ * ∑ r : rest, y r.1 * Q r j) +
-                  ∑ r : rest, y r.1 * Q r j := by
+                (if h : i = i₀ then -(y i₀)⁻¹ * ∑ r : rest, y r.val * Q r j else Q ⟨i, h⟩ j) =
+                y i₀ * (-(y i₀)⁻¹ * ∑ r : rest, y r.val * Q r j) +
+                  ∑ r : rest, y r.val * Q r j := by
               rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀),
                 dite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
               congr 1
-              refine (Finset.sum_bij (fun (r : rest) _ ↦ r.1)
-                (fun r _ ↦ Finset.mem_erase.mpr ⟨r.2, Finset.mem_univ _⟩)
+              refine (Finset.sum_bij (fun (r : rest) _ ↦ r.val)
+                (fun r _ ↦ Finset.mem_erase.mpr ⟨r.property, Finset.mem_univ _⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun i hi ↦ ⟨⟨i, (Finset.mem_erase.mp hi).1⟩, Finset.mem_univ _, rfl⟩)
                 (fun r _ ↦ ?_)).symm
-              rw [dite_eq_right r.2]
+              rw [dite_eq_right r.property]
             rw [hsplit]
-            have hcancel : y i₀ * (-(y i₀)⁻¹ * ∑ r : rest, y r.1 * Q r j) =
-                -∑ r : rest, y r.1 * Q r j := by
-              calc y i₀ * (-(y i₀)⁻¹ * ∑ r : rest, y r.1 * Q r j)
-                  = -(y i₀ * (y i₀)⁻¹) * ∑ r : rest, y r.1 * Q r j := by ring
-                _ = -1 * ∑ r : rest, y r.1 * Q r j := by rw [mul_inv_cancel₀ hi₀]
-                _ = -∑ r : rest, y r.1 * Q r j := by ring
+            have hcancel : y i₀ * (-(y i₀)⁻¹ * ∑ r : rest, y r.val * Q r j) =
+                -∑ r : rest, y r.val * Q r j := by
+              calc y i₀ * (-(y i₀)⁻¹ * ∑ r : rest, y r.val * Q r j)
+                  = -(y i₀ * (y i₀)⁻¹) * ∑ r : rest, y r.val * Q r j := by ring
+                _ = -1 * ∑ r : rest, y r.val * Q r j := by rw [mul_inv_cancel₀ hi₀]
+                _ = -∑ r : rest, y r.val * Q r j := by ring
             rw [hcancel, neg_add_cancel]⟩
       left_inv := fun P ↦ by
         ext i j
-        change (if h : i = i₀ then -(y i₀)⁻¹ * ∑ r : rest, y r.1 * P.1 r.1 j
-          else P.1 (⟨i, h⟩ : rest).1 j) = P.1 i j
+        change (if h : i = i₀ then -(y i₀)⁻¹ * ∑ r : rest, y r.val * P.val r.val j
+          else P.val (⟨i, h⟩ : rest).val j) = P.val i j
         by_cases h : i = i₀
         · subst h
           rw [dite_eq_left_iff.mpr (fun hne ↦ absurd rfl hne)]
-          have hrow : y i * P.1 i j + ∑ r : rest, y r.1 * P.1 r.1 j = 0 := by
-            have hj := congrFun P.2 j
+          have hrow : y i * P.val i j + ∑ r : rest, y r.val * P.val r.val j = 0 := by
+            have hj := congrFun P.property j
             simp only [Matrix.vecMul, dotProduct, Pi.zero_apply] at hj
             rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)] at hj
-            have hrest_eq : ∑ x ∈ Finset.univ.erase i, y x * P.1 x j =
-                ∑ r : rest, y r.1 * P.1 r.1 j :=
-              (Finset.sum_bij (fun (r : rest) _ ↦ r.1)
-                (fun r _ ↦ Finset.mem_erase.mpr ⟨r.2, Finset.mem_univ _⟩)
+            have hrest_eq : ∑ x ∈ Finset.univ.erase i, y x * P.val x j =
+                ∑ r : rest, y r.val * P.val r.val j :=
+              (Finset.sum_bij (fun (r : rest) _ ↦ r.val)
+                (fun r _ ↦ Finset.mem_erase.mpr ⟨r.property, Finset.mem_univ _⟩)
                 (fun _ _ _ _ heq ↦ Subtype.ext heq)
                 (fun k hk ↦ ⟨⟨k, (Finset.mem_erase.mp hk).1⟩, Finset.mem_univ _, rfl⟩)
                 (fun _ _ ↦ rfl)).symm
             rw [hrest_eq] at hj
             exact hj
-          have hsolve : ∑ r : rest, y r.1 * P.1 r.1 j = -(y i * P.1 i j) :=
+          have hsolve : ∑ r : rest, y r.val * P.val r.val j = -(y i * P.val i j) :=
             eq_neg_of_add_eq_zero_right hrow
           rw [hsolve]
-          calc -(y i)⁻¹ * -(y i * P.1 i j) = ((y i)⁻¹ * y i) * P.1 i j := by ring
-            _ = P.1 i j := by rw [inv_mul_cancel₀ hi₀, one_mul]
+          calc -(y i)⁻¹ * -(y i * P.val i j) = ((y i)⁻¹ * y i) * P.val i j := by ring
+            _ = P.val i j := by rw [inv_mul_cancel₀ hi₀, one_mul]
         · rw [dite_eq_right h]
       right_inv := fun Q ↦ by
         ext r j
-        change (if h : r.1 = i₀ then -(y i₀)⁻¹ * ∑ s : rest, y s.1 * Q s j
-          else Q ⟨r.1, h⟩ j) = Q r j
-        rw [dite_eq_right r.2] }
+        change (if h : r.val = i₀ then -(y i₀)⁻¹ * ∑ s : rest, y s.val * Q s j
+          else Q ⟨r.val, h⟩ j) = Q r j
+        rw [dite_eq_right r.property] }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fun, Fintype.card_fun, hrest_card,
     ← pow_mul, mul_comm]
 
@@ -294,10 +299,10 @@ theorem natCard_matrix_mulVec_eq_zero {u : ι → F} (hu : u ≠ 0) :
     Nat.card {P : Matrix ρ ι F // P *ᵥ u = 0} =
       Fintype.card F ^ (Fintype.card ρ * (Fintype.card ι - 1)) := by
   have et : {P : Matrix ρ ι F // P *ᵥ u = 0} ≃ {Q : Matrix ι ρ F // u ᵥ* Q = 0} :=
-    { toFun := fun P ↦ ⟨P.1ᵀ, by rw [Matrix.vecMul_transpose]; exact P.2⟩
-      invFun := fun Q ↦ ⟨Q.1ᵀ, by rw [← Matrix.vecMul_transpose]; exact Q.2⟩
-      left_inv := fun P ↦ Subtype.ext (Matrix.transpose_transpose P.1)
-      right_inv := fun Q ↦ Subtype.ext (Matrix.transpose_transpose Q.1) }
+    { toFun := fun P ↦ ⟨P.valᵀ, by rw [Matrix.vecMul_transpose]; exact P.property⟩
+      invFun := fun Q ↦ ⟨Q.valᵀ, by rw [← Matrix.vecMul_transpose]; exact Q.property⟩
+      left_inv := fun P ↦ Subtype.ext (Matrix.transpose_transpose P.val)
+      right_inv := fun Q ↦ Subtype.ext (Matrix.transpose_transpose Q.val) }
   rw [Nat.card_congr et, natCard_matrix_vecMul_eq_zero hu, mul_comm]
 
 end MatrixCounts
@@ -317,7 +322,7 @@ theorem natCard_matrix_rank_lt_le (F : Type*) [Field F] [Fintype F] (m n : ℕ) 
     have hrn := LinearMap.finrank_range_add_finrank_ker Pᵀ.mulVecLin
     rw [Module.finrank_pi, Fintype.card_fin] at hrn
     have hrange : Module.finrank F (LinearMap.range Pᵀ.mulVecLin) = P.rank := by
-      rw [← htr, Matrix.rank]
+      rw [Matrix.finrank_range_mulVecLin, htr]
     rw [hrange] at hrn
     constructor
     · intro hlt
@@ -964,7 +969,7 @@ theorem exists_parityCheckMatrix_repetition_fin_three_bscCosetLeader :
               (1 / 4 : ℝ) ^ hammingNorm v * (1 - (1 / 4 : ℝ)) ^ (3 - hammingNorm v)
             else 0) = 5 / 32 := by
   let P : Matrix (Fin 2) (Fin 3) (ZMod 2) := Matrix.of fun i j ↦
-    if i.1 = 0 then (if j.1 = 2 then 0 else 1) else (if j.1 = 0 then 0 else 1)
+    if i.val = 0 then (if j.val = 2 then 0 else 1) else (if j.val = 0 then 0 else 1)
   have hcode : P.checkedBy = repetitionCode (ZMod 2) (Fin 3) := by
     ext x
     rw [Matrix.mem_checkedBy_iff, mem_repetitionCode]
@@ -1000,12 +1005,12 @@ theorem exists_parityCheckMatrix_repetition_fin_three_bscCosetLeader :
       let e : ZMod 2 ≃ₗ[ZMod 2] repetitionCode (ZMod 2) (Fin 3) :=
         { toFun := fun a ↦
             ⟨Function.const (Fin 3) a, (TauCeti.mem_repetitionCode (ZMod 2) (Fin 3)).mpr ⟨a, rfl⟩⟩
-          invFun := fun x ↦ x.1 0
+          invFun := fun x ↦ x.val 0
           map_add' := fun a b ↦ Subtype.ext (funext fun _ ↦ rfl)
           map_smul' := fun c a ↦ Subtype.ext (funext fun _ ↦ rfl)
           left_inv := fun _ ↦ rfl
           right_inv := fun x ↦ Subtype.ext (by
-            obtain ⟨a, ha⟩ := (TauCeti.mem_repetitionCode (ZMod 2) (Fin 3)).mp x.2
+            obtain ⟨a, ha⟩ := (TauCeti.mem_repetitionCode (ZMod 2) (Fin 3)).mp x.property
             ext j
             simp [← ha]) }
       rw [← e.finrank_eq, Module.finrank_self]

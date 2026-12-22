@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.OperatorSpace.Choi
-public import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.Analysis.Matrix.Frobenius
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -18,8 +18,8 @@ traceless subspace characteristic-polynomial factorization, and superoperator tr
 
 ## Main declarations
 
-- `Matrix.frobeniusTopologicalSpace`, `Matrix.frobeniusCompleteSpace`: Frobenius topology and
-  completeness instances scoped to `Matrix.Norms.Frobenius`.
+- `Matrix.frobeniusCompleteSpace`: Frobenius completeness instance (together with scoped
+  `Matrix.Norms.Frobenius` registration of `TauCeti`'s `Matrix.frobeniusTopologicalSpace`).
 - `Matrix.toCStarMatrixEnd`, `Matrix.IsCompletelyPositive`, `Matrix.IsTracePreserving`,
   `Matrix.IsCPTP`, `Matrix.PosSemidef.frobenius_norm_le_re_trace`,
   `Matrix.IsCPTP.frobenius_norm_apply_le`, `Matrix.IsCPTP.opNorm_toContinuousLinearMap_le`:
@@ -36,6 +36,12 @@ traceless subspace characteristic-polynomial factorization, and superoperator tr
   `Matrix.sum_neg_re_roots_erase_zero_gklsGenerator`: traceless spectrum and superoperator trace.
 - `Matrix.qubitJumpOp`, `Matrix.qubitJumpGenerator`,
   `Matrix.not_isQDSGenerator_neg_qubitJumpGenerator`: concrete $2 \times 2$ witnesses.
+
+## References
+
+* Dariusz Chruscinski, Ryohei Fujii, Gen Kimura, Hiromichi Ohno, *Constraints for the spectra of
+  generators of quantum dynamical semigroups*, arXiv:2106.08016 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -45,12 +51,6 @@ noncomputable section
 open scoped CStarAlgebra ComplexOrder MatrixOrder
 
 namespace Matrix
-
-/-- The topology underlying Mathlib's Frobenius norm on finite matrices. -/
-protected abbrev frobeniusTopologicalSpace (m n : Type*) [Fintype m] [Fintype n]
-    (α : Type*) [SeminormedAddCommGroup α] : TopologicalSpace (Matrix m n α) :=
-  (Matrix.frobeniusSeminormedAddCommGroup (m := m) (n := n) (α := α)).toPseudoMetricSpace
-    |>.toUniformSpace |>.toTopologicalSpace
 
 /-- Finite matrices over a complete normed group are complete for the Frobenius uniformity. -/
 protected theorem frobeniusCompleteSpace {R p q : Type*} [NormedAddCommGroup R]
@@ -799,7 +799,7 @@ theorem isQDSGenerator_gklsGenerator {ι : Type*} [Fintype ι] {H : Matrix n n �
       rw [← NormedSpace.exp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]; congr 2; dsimp [ε]
       push_cast; exact mul_div_cancel₀ t (by positivity)
     have hMpow : M ^ (m + 1) = Real.exp (t * C) := by
-      rw [← Real.exp_nat_mul]; congr 1; dsimp [ε]; push_cast
+      rw [← Real.exp_natCast_mul]; congr 1; dsimp [ε]; push_cast
       rw [← mul_assoc, mul_div_cancel₀ t (by positivity)]
     have htel := norm_pow_sub_pow_le hM1 hXm hYm (m + 1)
     rw [hpowY, hMpow] at htel
@@ -1217,7 +1217,7 @@ theorem charpoly_eq_X_mul_charpoly_restrictTraceless [Nonempty n]
           Matrix.smul_apply, trace_smul, smul_eq_mul]; ring }
   let e : Matrix n n ℂ ≃ₗ[ℂ] ℂ × tracelessSubmodule n :=
     { toFun := fun X ↦ (X.trace / d, projTr X),
-      invFun := fun p ↦ p.1 • (1 : Matrix n n ℂ) + p.2.1,
+      invFun := fun p ↦ p.1 • (1 : Matrix n n ℂ) + p.2.val,
       left_inv := fun X ↦ by ext i j; simp [projTr],
       right_inv := fun ⟨c, Y, hY⟩ ↦ by
         have hY0 : Y.trace = 0 := hY
@@ -1245,7 +1245,7 @@ theorem charpoly_eq_X_mul_charpoly_restrictTraceless [Nonempty n]
           have hb_inr : b (Sum.inr j) = (0, b₂ j) := by simp [b]
           have hsymm : e.symm (0, b₂ j) = (b₂ j : Matrix n n ℂ) := by simp [e]
           rw [hb_inr, LinearEquiv.conj_apply]
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hsymm]
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hsymm]
           refine Prod.ext (by simp [e, hℒ]) (Subtype.ext ?_)
           simp [e, projTr, hℒ]
         rw [LinearMap.toMatrix_apply, heval, Matrix.fromBlocks_apply₂₂, LinearMap.toMatrix_apply]
@@ -1293,7 +1293,7 @@ theorem exists_norm_eq_one_trace_eq_zero_of_mem_roots_erase_zero [Nonempty n]
   refine ⟨((‖(v : Matrix n n ℂ)‖ : ℂ)⁻¹) • (v : Matrix n n ℂ), ?_, ?_, ?_⟩
   · rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hvnorm.le,
       inv_mul_cancel₀ hvnorm.ne']
-  · simp [trace_smul, mem_tracelessSubmodule.mp v.2]
+  · simp [trace_smul, mem_tracelessSubmodule.mp v.property]
   · rw [map_smul, hℒv, smul_comm]
 
 /-- Zero is a characteristic root of every QDS generator on a nonempty finite index type. -/

@@ -68,6 +68,11 @@ theory in `PaperLib.MeasureTheory.Covering.ScaleLoci` to establish:
   `isAsymptoticallyDoubling_`, `not_isLocallyDoublingOn_`, `not_isUnifLocDoublingMeasure_`,
   `not_isDoublingMeasure_`),
   `MeasureTheory.exists_isAsymptoticallyDoubling_not_locallyDoubling_real`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -346,7 +351,8 @@ theorem ae_limsup_hausdorffMeasure_restrict_closedBall_div_le_one
       refine (hfreq.and_eventually self_mem_nhdsWithin).mono fun r ⟨hr, hrpos⟩ ↦ ?_
       obtain ⟨h0, htop⟩ := ofReal_two_mul_rpow_ne (s := s) hrpos
       exact (ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl htop)).mp hr
-    have hdom := Measure.mul_hausdorffMeasure_le_measure ν hs hB_freq
+    have _ := hs
+    have hdom := Measure.mul_hausdorffMeasure_le_measure ν hB_freq
     have hν_le_H : ν B ≤ μH[s] B := Measure.restrict_le_self B
     have hH_zero : μH[s] B = 0 := by
       by_contra hB0
@@ -428,25 +434,26 @@ theorem separableSpace_support_of_finite_closedBall [OpensMeasurableSpace X] (μ
     let ε : ℝ := ((k : ℝ) + 1)⁻¹; have hε : 0 < ε := by positivity
     have hdisj : Pairwise (Disjoint on fun y : S (N, k) ↦ ball (y : X) (ε / 2)) :=
       fun y z hyz ↦ disjoint_left.mpr fun w hwy hwz ↦ by
-        rw [mem_ball] at hwy hwz; have hsep := hSsep (N, k) y.2 z.2 (Subtype.coe_ne_coe.mpr hyz)
+        rw [mem_ball] at hwy hwz; have hsep :=
+            hSsep (N, k) y.property z.property (Subtype.coe_ne_coe.mpr hyz)
         have htri := dist_triangle (y : X) w (z : X); rw [dist_comm (y : X) w] at htri; linarith
     have hfin_u : μ (⋃ y : S (N, k), ball (y : X) (ε / 2)) ≠ ⊤ :=
       (lt_of_le_of_lt (measure_mono (iUnion_subset fun y z hz ↦ by
-        rw [mem_ball] at hz; have hyx₀ := mem_closedBall.mp (hSK (N, k) y.2).2
+        rw [mem_ball] at hz; have hyx₀ := mem_closedBall.mp (hSK (N, k) y.property).2
         rw [mem_closedBall]; linarith [dist_triangle z (y : X) x₀]))
         (hfin x₀ ((N : ℝ) + 1 + ε))).ne
     have hcnt := Measure.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ
       (fun _ ↦ isOpen_ball.measurableSet) hdisj hfin_u
     have hall : {y : S (N, k) | 0 < μ (ball (y : X) (ε / 2))} = univ :=
       eq_univ_of_forall fun y ↦ (Measure.mem_support_iff_forall (y : X)).mp
-        (hSK (N, k) y.2).1 _ (ball_mem_nhds (y : X) (half_pos hε))
+        (hSK (N, k) y.property).1 _ (ball_mem_nhds (y : X) (half_pos hε))
     rw [hall] at hcnt; exact Set.countable_coe_iff.mp (countable_univ_iff.mp hcnt)
   refine ⟨⟨(Subtype.val : ↥μ.support → X) ⁻¹' (⋃ p : ℕ × ℕ, S p),
     (countable_iUnion hS_cnt).preimage Subtype.coe_injective, ?_⟩⟩
   rw [dense_iff_closure_eq]
   refine eq_univ_iff_forall.mpr fun x ↦ Metric.mem_closure_iff.mpr fun δ hδ ↦ ?_
   obtain ⟨N, hN⟩ := exists_nat_gt (dist (x : X) x₀); obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
-  obtain ⟨y, hyS, hxy⟩ := hSdense (N, k) (x : X) ⟨x.2, mem_closedBall.mpr (by linarith)⟩
+  obtain ⟨y, hyS, hxy⟩ := hSdense (N, k) (x : X) ⟨x.property, mem_closedBall.mpr (by linarith)⟩
   exact ⟨⟨y, (hSK (N, k) hyS).1⟩, mem_iUnion.mpr ⟨(N, k), hyS⟩,
     hxy.trans (by simpa [one_div] using hk)⟩
 
@@ -633,7 +640,7 @@ theorem exists_finset_cover_closedBall_two_pow {μ : Measure X}
       ⟨mul_pos (pow_pos (by positivity) m) hr.1,
         (mul_le_of_le_one_left hr.1.le (pow_le_one₀ (by positivity) (by norm_num))).trans_lt hr.2⟩
     choose T hTY' hTcard hTcov using fun y : S ↦
-      exists_finset_cover_closedBall_half hmeas hY' (hSY' y.2) hm_rad
+      exists_finset_cover_closedBall_half hmeas hY' (hSY' y.property) hm_rad
     refine ⟨S.attach.biUnion T, fun z hz ↦ ?_, ?_, fun z hz ↦ ?_⟩
     · rw [Finset.coe_biUnion, mem_iUnion₂] at hz; obtain ⟨y, _, hzT⟩ := hz; exact (hTY' y hzT).2
     · calc ((S.attach.biUnion T).card : ℝ)
@@ -772,7 +779,7 @@ private lemma ae_tendsto_closedBall_density_borel_separable {X : Type*} [PseudoM
           _ ≤ (C : ℝ≥0∞) * μ (closedBall x r) := by
               simpa [C, sq, mul_assoc] using mul_le_mul_right h2 ((m + 1 : ℕ) : ℝ≥0∞)
       obtain ⟨u, hut, hu_cnt, hu_disj, hu_cov⟩ :=
-        Vitali.exists_disjoint_covering_ae μ (E N m k) t C Prod.snd Prod.fst
+        Vitali.exists_disjoint_covering_ae μ (E N m k) t (fun _ ↦ C) Prod.snd Prod.fst
           (fun p ↦ closedBall p.1 p.2) (fun _ _ ↦ Subset.rfl) (fun p hp ↦ hp.2.2.1)
           (fun p hp ↦ ⟨p.1, ball_subset_interior_closedBall (mem_ball_self hp.1)⟩)
           (fun _ _ ↦ isClosed_closedBall) hf
@@ -781,12 +788,12 @@ private lemma ae_tendsto_closedBall_density_borel_separable {X : Type*} [PseudoM
           ≤ ENNReal.ofReal ((k : ℝ) + 1)⁻¹ *
               (μ (E N m k \ ⋃ p ∈ u, closedBall p.1 p.2) + μ (⋃ p ∈ u, closedBall p.1 p.2)) := by
             gcongr; exact (measure_mono (subset_sdiff_union _ _)).trans (measure_union_le _ _)
-        _ ≤ ENNReal.ofReal ((k : ℝ) + 1)⁻¹ * ∑' p : u, μ (closedBall p.1.1 p.1.2) := by
+        _ ≤ ENNReal.ofReal ((k : ℝ) + 1)⁻¹ * ∑' p : u, μ (closedBall p.val.1 p.val.2) := by
             rw [hu_cov, zero_add]; gcongr; exact measure_biUnion_le μ hu_cnt _
-        _ = ∑' p : u, ENNReal.ofReal ((k : ℝ) + 1)⁻¹ * μ (closedBall p.1.1 p.1.2) :=
+        _ = ∑' p : u, ENNReal.ofReal ((k : ℝ) + 1)⁻¹ * μ (closedBall p.val.1 p.val.2) :=
             ENNReal.tsum_mul_left.symm
-        _ ≤ ∑' p : u, μ ((T_N N)ᶜ ∩ closedBall p.1.1 p.1.2) :=
-            tsum_le_tsum fun p ↦ (hut p.2).2.2.2
+        _ ≤ ∑' p : u, μ ((T_N N)ᶜ ∩ closedBall p.val.1 p.val.2) :=
+            tsum_le_tsum fun p ↦ (hut p.property).2.2.2
         _ = μ (⋃ p ∈ u, (T_N N)ᶜ ∩ closedBall p.1 p.2) :=
             (measure_biUnion hu_cnt (hu_disj.mono fun _ ↦ inter_subset_right)
               fun _ _ ↦ (hT_N_meas N).compl.inter isClosed_closedBall.measurableSet).symm
@@ -835,7 +842,7 @@ private lemma ae_tendsto_closedBall_density_borel {X : Type*} [PseudoMetricSpace
   have hsupp : μ μ.supportᶜ = 0 := hμ.measure_compl_support
   let Y : Set X := μ.support
   have hY_emb : MeasurableEmbedding (Subtype.val : Y → X) :=
-    MeasurableEmbedding.subtype_coe Measure.isClosed_support.measurableSet
+    MeasurableEmbedding.subtypeVal Measure.isClosed_support.measurableSet
   let ν : Measure Y := μ.comap (Subtype.val : Y → X)
   have : SeparableSpace Y := separableSpace_support_of_finite_closedBall μ hfin
   have hμ_inter_Y : ∀ A : Set X, μ (A ∩ Y) = μ A := fun A ↦ by
@@ -846,7 +853,7 @@ private lemma ae_tendsto_closedBall_density_borel {X : Type*} [PseudoMetricSpace
   have hν_pre : ∀ {A : Set X}, MeasurableSet A → ν ((Subtype.val : Y → X) ⁻¹' A) = μ A :=
     fun {A} hA ↦ by
       rw [Measure.comap_apply _ Subtype.coe_injective (fun _ hs ↦ hY_emb.measurableSet_image.mpr hs)
-        μ (measurable_subtype_coe hA), Subtype.image_preimage_coe, inter_comm, hμ_inter_Y]
+        μ (measurable_subtypeVal hA), Subtype.image_preimage_coe, inter_comm, hμ_inter_Y]
   have hν_ball : ∀ (y : Y) (r : ℝ), ν (closedBall y r) = μ (closedBall (y : X) r) := fun y r ↦ by
     have : closedBall y r = (Subtype.val : Y → X) ⁻¹' closedBall (y : X) r := by
       ext z; simp [mem_closedBall, Subtype.dist_eq]
@@ -875,7 +882,7 @@ private lemma ae_tendsto_closedBall_density_borel {X : Type*} [PseudoMetricSpace
     exact hy ⟨hpos.mono fun r hr ↦ by simpa only [hν_ball] using hr,
       M, R, hR, fun r hr ↦ by simpa only [hν_ball] using hbound r hr⟩
   have hsep := ae_tendsto_closedBall_density_borel_separable hν_ad
-    (fun y t ↦ by rw [hν_ball]; exact hfin (y : X) t) (measurable_subtype_coe hT)
+    (fun y t ↦ by rw [hν_ball]; exact hfin (y : X) t) (measurable_subtypeVal hT)
   let B_Y : Set Y := {y : Y | y ∈ (Subtype.val : Y → X) ⁻¹' T ∧
     ¬ Filter.Tendsto (fun r : ℝ ↦ ν (((Subtype.val : Y → X) ⁻¹' T) ∩ closedBall y r) /
         ν (closedBall y r)) (𝓝[>] (0 : ℝ)) (𝓝 1)}

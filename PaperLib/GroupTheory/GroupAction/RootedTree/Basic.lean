@@ -30,6 +30,11 @@ developed in `PaperLib.GroupTheory.GroupAction.RootedTree.SelfSimilar`.
   `TreeAut.restrict`, `TreeAut.restrictLetter`, `TreeAut.levelHom`, `TreeAut.firstLevelPerm`,
   `TreeAut.firstLevelHom`
 - `TreeAut.wreathMk`, `TreeAut.wreathMulEquiv`
+
+## References
+
+* Ruslan Skuratovskii, *Normal subgroups of iterated wreath products of symmetric groups and
+  alternating with symmetric groups*, arXiv:2108.03752 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -130,10 +135,10 @@ instance instInhabited : Inhabited (TreeAut X) := ⟨1⟩
 
 /-- Equivalence-like coercion of a rooted tree automorphism as a bijection of `List X`. -/
 instance instEquivLike : EquivLike (TreeAut X) (List X) (List X) where
-  coe g := g.1
-  inv g := g.1.symm
-  left_inv g := g.1.left_inv
-  right_inv g := g.1.right_inv
+  coe g := g.val
+  inv g := g.val.symm
+  left_inv g := g.val.left_inv
+  right_inv g := g.val.right_inv
   coe_injective' _ _ heq _ := Subtype.ext (Equiv.ext (congrFun heq))
 
 /-- Coercion of a rooted tree automorphism to a function `List X → List X`. -/
@@ -143,7 +148,7 @@ instance instFunLike : FunLike (TreeAut X) (List X) (List X) := EquivLike.toFunL
 def toPerm : TreeAut X →* Equiv.Perm (List X) := (treeAutSubgroup X).subtype
 
 /-- Definitional unfolding of `toPerm g` as `g.1`. -/
-theorem toPerm_def (g : TreeAut X) : toPerm g = g.1 := rfl
+theorem toPerm_def (g : TreeAut X) : toPerm g = g.val := rfl
 
 /-- Evaluation of `toPerm g` at `v` coincides with `g v`. -/
 @[simp, grind =]
@@ -179,22 +184,22 @@ theorem inv_apply (g : TreeAut X) (v : List X) : g⁻¹ v = (toPerm g)⁻¹ v :=
 
 /-- Left inverse cancellation `g⁻¹ (g v) = v` for `TreeAut X`. -/
 @[simp, grind =]
-theorem inv_apply_self (g : TreeAut X) (v : List X) : g⁻¹ (g v) = v := g.1.symm_apply_apply v
+theorem inv_apply_self (g : TreeAut X) (v : List X) : g⁻¹ (g v) = v := g.val.symm_apply_apply v
 
 /-- Right inverse cancellation `g (g⁻¹ v) = v` for `TreeAut X`. -/
 @[simp, grind =]
-theorem apply_inv_self (g : TreeAut X) (v : List X) : g (g⁻¹ v) = v := g.1.apply_symm_apply v
+theorem apply_inv_self (g : TreeAut X) (v : List X) : g (g⁻¹ v) = v := g.val.apply_symm_apply v
 
 /-- `g⁻¹ u = v` holds iff `u = g v`. -/
-theorem inv_apply_eq_iff (g : TreeAut X) {u v : List X} : g⁻¹ u = v ↔ u = g v := g.1.symm_apply_eq
+theorem inv_apply_eq_iff (g : TreeAut X) {u v : List X} : g⁻¹ u = v ↔ u = g v := g.val.symm_apply_eq
 
 /-- `g u = v` holds iff `u = g⁻¹ v`. -/
 theorem apply_eq_iff_eq_inv_apply (g : TreeAut X) {u v : List X} : g u = v ↔ u = g⁻¹ v :=
-  g.1.eq_symm_apply.symm
+  g.val.eq_symm_apply.symm
 
 /-- Every rooted tree automorphism preserves word length. -/
 @[simp, grind =]
-theorem length_apply (g : TreeAut X) (v : List X) : (g v).length = v.length := g.2.1 v
+theorem length_apply (g : TreeAut X) (v : List X) : (g v).length = v.length := g.property.1 v
 
 /-- Every rooted tree automorphism fixes the root `[]`. -/
 @[simp, grind =]
@@ -207,7 +212,7 @@ theorem apply_eq_nil_iff (g : TreeAut X) (v : List X) : g v = [] ↔ v = [] := b
   rw [← List.length_eq_zero_iff, length_apply, List.length_eq_zero_iff]
 
 /-- Every rooted tree automorphism preserves the prefix order on words. -/
-theorem isPrefix_apply (g : TreeAut X) {v w : List X} (h : v <+: w) : g v <+: g w := g.2.2 h
+theorem isPrefix_apply (g : TreeAut X) {v w : List X} (h : v <+: w) : g v <+: g w := g.property.2 h
 
 /-- A rooted tree automorphism preserves and reflects the prefix order on `List X`. -/
 @[simp, grind =]
@@ -343,8 +348,8 @@ theorem restrict_cons (g : TreeAut X) (x : X) (v : List X) :
 restricting $g$ to words of length $n$. -/
 def levelHom (n : ℕ) : TreeAut X →* Equiv.Perm (List.Vector X n) where
   toFun g :=
-    { toFun := fun v ↦ ⟨g v.1, by simp [v.2]⟩
-      invFun := fun v ↦ ⟨g⁻¹ v.1, by simp [v.2]⟩
+    { toFun := fun v ↦ ⟨g v.val, by simp [v.property]⟩
+      invFun := fun v ↦ ⟨g⁻¹ v.val, by simp [v.property]⟩
       left_inv := fun v ↦ Subtype.ext (by simp)
       right_inv := fun v ↦ Subtype.ext (by simp) }
   map_one' := by ext1 v; rfl
@@ -353,7 +358,7 @@ def levelHom (n : ℕ) : TreeAut X →* Equiv.Perm (List.Vector X n) where
 /-- Underlying list of `levelHom n g v` equals `g v.1`. -/
 @[simp, grind =]
 theorem levelHom_val (n : ℕ) (g : TreeAut X) (v : List.Vector X n) :
-    (levelHom n g v).1 = g v.1 := rfl
+    (levelHom n g v).val = g v.val := rfl
 
 /-- `toList` of `levelHom n g v` equals `g v.toList`. -/
 theorem levelHom_toList (n : ℕ) (g : TreeAut X) (v : List.Vector X n) :
@@ -587,6 +592,6 @@ end TreeAut
 theorem exists_ne_one_isTreeAutPerm {X : Type*} [Nontrivial X] :
     ∃ g : Equiv.Perm (List X), g ≠ 1 ∧ IsTreeAutPerm g := by
   obtain ⟨g, hg⟩ := exists_ne (1 : TreeAut X)
-  exact ⟨g.1, Subtype.coe_ne_coe.mpr hg, g.2⟩
+  exact ⟨g.val, Subtype.coe_ne_coe.mpr hg, g.property⟩
 
 end RootedTreeAutomorphisms

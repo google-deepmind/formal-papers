@@ -33,6 +33,11 @@ topological space $X$:
   `TopologicalSpace.isCSet_singleton`, `TopologicalSpace.IsCSet.inter_isOpen`: $C$-sets and their
   singleton and open-intersection calculus.
 - `TopologicalSpace.isCSet_singleton_zero_real`: concrete example on Euclidean $\mathbb{R}$.
+
+## References
+
+* Neeraj Kumar Tomar, M. C. Sharma, Amit Ujlayan, *H*-Normal Spaces and Some Related Functions*,
+  arXiv:2506.16075 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

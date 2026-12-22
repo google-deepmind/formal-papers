@@ -40,6 +40,11 @@ combinatorics.
 * `Beatty.natSeq_goldenRatio_fib_odd`, `Beatty.natSeq_goldenRatio_sq_fib_odd`,
   `Beatty.natSeq_goldenRatio_fib_even`, `Beatty.natSeq_goldenRatio_sq_fib_even`: explicit
   Fibonacci and shifted-Fibonacci Wythoff pairs at odd and even Fibonacci indices.
+
+## References
+
+* Jeffrey Shallit, *Proving properties of some greedily-defined integer recurrences via automata
+  theory*, arXiv:2308.06544 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,7 +252,7 @@ theorem IsZeckendorfRep.sum_pow_goldenConj_bounds :
   | ind n ih =>
     intro hn l hl hbound
     rcases le_or_gt n 2 with hn2 | hn3
-    · interval_cases n
+    · rcases (by omega : n = 1 ∨ n = 2) with rfl | rfl
       · cases l with
         | nil =>
           have hodd1 : Odd 1 := ⟨0, rfl⟩

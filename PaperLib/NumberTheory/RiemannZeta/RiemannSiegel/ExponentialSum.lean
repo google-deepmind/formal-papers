@@ -53,6 +53,8 @@ $Z_1(t)$ appearing in the Riemann--Siegel derivative approximation:
   the London Mathematical Society* `s2-21` (1923), 39--74, `doi:10.1112/plms/s2-21.1.39`.
 - M. N. Huxley, "On the difference between consecutive primes", *Inventiones Mathematicae* `15`
   (1971), 164--170, `doi:10.1007/bf01418933`.
+* Jan Moser, *On statistical arc length of the Riemann $Z(t)$-curve*, arXiv:1506.02395 (2015)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

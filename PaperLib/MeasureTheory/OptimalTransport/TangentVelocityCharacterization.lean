@@ -11,7 +11,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
 import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Endpoint
@@ -42,6 +43,12 @@ sets `I : Set ℝ`.
   and
   `MeasureTheory.ae_eLpNorm_le_metricDerivative_iff_ae_memWassersteinTangentSpace_of_isOpen_convex`:
   open-interval versions on any nonempty open convex `I : Set ℝ`.
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +62,7 @@ private theorem measurable_toMeasure_iff {E : Type*} [NormedAddCommGroup E] [Mea
     {μ : ℝ → TauCeti.WassersteinSpace 2 E} :
     Measurable (fun t ↦ ((μ t : ProbabilityMeasure E) : Measure E)) ↔ Measurable μ := by
   refine ⟨fun h ↦ ?_, fun h ↦
-    measurable_subtype_coe.comp (TauCeti.WassersteinSpace.measurable_toProbabilityMeasure.comp h)⟩
+    measurable_subtypeVal.comp (TauCeti.WassersteinSpace.measurable_toProbabilityMeasure.comp h)⟩
   have hmk : Measurable fun t ↦ TauCeti.WassersteinSpace.mk (p := 2) (μ t : ProbabilityMeasure E)
       (TauCeti.WassersteinSpace.hasFiniteMoment (μ t)) :=
     TauCeti.WassersteinSpace.measurable_mk h.subtype_mk fun t ↦
@@ -241,7 +248,7 @@ private lemma isContinuityEquation_of_reparam
     have hgn_cont (n : ℕ) : Continuous (gn n) :=
       (β n).hasCompactSupport_normed.continuous_convolution_left sm (β n).continuous_normed hgτ_loc
     have hgn_mem (n : ℕ) (u : ℝ) : gn n u ∈ Icc (0 : ℝ) 1 :=
-      (β n).normed_convolution_mem_Icc hgτ_loc hgτ_mem u
+      (β n).normed_convolution_mem_Icc hgτ_loc (ae_of_all _ hgτ_mem) u
     have hgn_enorm : Tendsto (fun n ↦ ∫⁻ u in Icc 0 L, ‖gn n u - gτ u‖ₑ) atTop (𝓝 0) :=
       TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub
         (ContDiffBump.tendsto_rOut_shrinking one_pos) hgτ_loc isCompact_Icc
@@ -680,8 +687,8 @@ theorem ae_eq_of_isContinuityEquation_of_eLpNorm_le_metricDerivative
     with t hle₁ hle₂ hsp₀ htn₀ hd₁ hd₂ hlt
   let μt : Measure E := ((μ t : ProbabilityMeasure E) : Measure E)
   have hw₀ : MemLp (v₀ t) 2 μt := htn₀.memLp
-  have hw₁ : MemLp (v₁ t) 2 μt := hle₁.trans_lt hlt
-  have hw₂ : MemLp (v₂ t) 2 μt := hle₂.trans_lt hlt
+  have hw₁ : MemLp (v₁ t) 2 μt := (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hle₁.trans_lt hlt)
+  have hw₂ : MemLp (v₂ t) 2 μt := (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hle₂.trans_lt hlt)
   have hproj : (TauCeti.wassersteinTangentSpace μt).starProjection (hw₀.toLp (v₀ t)) =
       hw₀.toLp (v₀ t) :=
     Submodule.starProjection_eq_self_iff.2 htn₀.toLp_mem

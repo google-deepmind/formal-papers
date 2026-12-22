@@ -69,6 +69,11 @@ independent-set edge bounds, and `Finset.powersetCard` subset-averaging inequali
   `SimpleGraph.real_mul_sq_le_card_edgeFinset_induce_sharpness_zero`,
   `SimpleGraph.sum_powersetCard_card_edgeFinset_induce_witness`,
   `SimpleGraph.le_card_edgeFinset_induce_add_div_mul_cut_witness`.
+
+## References
+
+* Christian Reiher, *K_4-free graphs have sparse halves*, arXiv:2108.07297 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,7 +114,7 @@ theorem card_edgeFinset_induce_eq_zero_of_isIndepSet {S : Finset V}
   intro e he
   induction e using Sym2.ind with | _ u v =>
   rw [mem_edgeFinset, mem_edgeSet, induce_adj] at he
-  exact hS u.2 v.2 he.ne he
+  exact hS u.property v.property he.ne he
 
 /-- For disjoint finite vertex sets `A` and `B`, the edges of `G.induce (A ∪ B)` decompose into
 the edges inside `A`, the cut edges between `A` and `B`, and the edges inside `B`. -/
@@ -253,15 +258,15 @@ theorem CliqueFree.degreeIn_le_indepNum_induce [DecidableRel G.Adj]
   let N : Finset (S : Set V) := (G.neighborFinsetIn S x).subtype (· ∈ S)
   have hN_card : N.card = G.degreeIn S x := by
     rw [G.degreeIn_def]
-    refine Finset.card_bij (fun u _ ↦ u.1)
+    refine Finset.card_bij (fun u _ ↦ u.val)
       (fun u hu ↦ (Finset.mem_subtype.mp hu))
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, (G.mem_neighborFinsetIn.mp hw).1⟩, Finset.mem_subtype.mpr hw, rfl⟩)
   have hN_indep : (G.induce (S : Set V)).IsIndepSet (N : Set (S : Set V)) := by
     intro u hu v hv huv hadj
-    have hu_adj : G.Adj x u.1 :=
+    have hu_adj : G.Adj x u.val :=
       (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp (Finset.mem_coe.mp hu))).2
-    have hv_adj : G.Adj x v.1 :=
+    have hv_adj : G.Adj x v.val :=
       (G.mem_neighborFinsetIn.mp (Finset.mem_subtype.mp (Finset.mem_coe.mp hv))).2
     exact G.isIndepSet_neighborSet_of_triangleFree hG x hu_adj hv_adj (Subtype.coe_ne_coe.mpr huv)
       hadj
@@ -318,7 +323,7 @@ theorem CliqueFree.card_edgeFinset_induce_le_sub_mul_of_isIndepSet [DecidableRel
     exact hB (Finset.mem_subtype.mp (Finset.mem_coe.mp hu))
       (Finset.mem_subtype.mp (Finset.mem_coe.mp hv)) (Subtype.coe_ne_coe.mpr huv) hadj
   have hcardB' : B'.card = B.card := by
-    refine Finset.card_bij (fun u _ ↦ u.1)
+    refine Finset.card_bij (fun u _ ↦ u.val)
       (fun u hu ↦ Finset.mem_subtype.mp hu)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, hBU hb⟩, Finset.mem_subtype.mpr hb, rfl⟩)
@@ -396,18 +401,18 @@ theorem sum_powersetCard_card_edgeFinset_induce (G : SimpleGraph V) [DecidableRe
         obtain ⟨w, hw, rfl⟩ := hz
         simp only [Sym2.map_mk, Sym2.mem_toFinset, Sym2.mem_iff] at hw
         rcases hw with rfl | rfl
-        · exact u.2
-        · exact v.2
+        · exact u.property
+        · exact v.property
     · intro e₁ _ e₂ _ heq
       exact Sym2.map.injective (Set.inclusion_injective hXU) heq
     · intro e he
       obtain ⟨heH, heX⟩ := Finset.mem_filter.mp he
       induction e using Sym2.ind with | _ u v =>
-      have huX : u.1 ∈ X :=
+      have huX : u.val ∈ X :=
         heX (Finset.mem_map.mpr ⟨u, Sym2.mem_toFinset.mpr (Sym2.mem_mk_left u v), rfl⟩)
-      have hvX : v.1 ∈ X :=
+      have hvX : v.val ∈ X :=
         heX (Finset.mem_map.mpr ⟨v, Sym2.mem_toFinset.mpr (Sym2.mem_mk_right u v), rfl⟩)
-      refine ⟨s(⟨u.1, huX⟩, ⟨v.1, hvX⟩), ?_, rfl⟩
+      refine ⟨s(⟨u.val, huX⟩, ⟨v.val, hvX⟩), ?_, rfl⟩
       simpa [H, mem_edgeFinset, mem_edgeSet] using heH
   rw [Finset.sum_congr rfl hX_eq, Finset.sum_comm]
   have he_eq : ∀ e ∈ H.edgeFinset,
@@ -418,7 +423,7 @@ theorem sum_powersetCard_card_edgeFinset_induce (G : SimpleGraph V) [DecidableRe
       rw [Finset.card_map, Sym2.card_toFinset_of_not_isDiag e hnot]
     have hsub : edgeVerts e ⊆ U := fun z hz ↦ by
       obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hz
-      exact w.2
+      exact w.property
     rw [← Finset.sum_filter, ← Finset.card_eq_sum_ones,
       Finset.card_filter_powersetCard_subset (edgeVerts e) U k hsub (by rw [hcard]; exact hk),
       hcard]

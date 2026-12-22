@@ -60,6 +60,12 @@ $K_- (z - s)^\gamma \le K(z, s) \le K_+ (z - s)^\gamma$ ($0 < K_- \le K_+$, $\ga
 * `MeasureTheory.isPowerVolterraSolOn_constKernel`,
   `MeasureTheory.isPowerVolterraSolOn_shifted_constKernel`,
   `MeasureTheory.exists_distinct_isPowerVolterraSolOn_constKernel`.
+
+## References
+
+* Hanna Okrasińska-Płociniczak, Łukasz Płociniczak, *Second order scheme for self-similar
+  solutions of a time-fractional porous medium equation on the half-line*, arXiv:2106.05138
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,10 +236,10 @@ private lemma continuousOn_scalarVolterraOp {K : ℝ → ℝ → ℝ} {X : ℝ} 
   let proj := Set.projIcc 0 X hX
   have hmap : Continuous (fun p : ℝ × ℝ ↦ ((proj p.1 : ℝ), (proj p.2 : ℝ))) := by fun_prop
   have hK_proj : Continuous (fun p : ℝ × ℝ ↦ K (proj p.1) (proj p.2)) :=
-    hK.comp_continuous hmap fun p ↦ ⟨(proj p.1).2, (proj p.2).2⟩
+    hK.comp_continuous hmap fun p ↦ ⟨(proj p.1).property, (proj p.2).property⟩
   have hy_proj : Continuous (fun p : ℝ × ℝ ↦ y (proj p.2)) :=
-    hy.comp_continuous (continuous_subtype_val.comp (continuous_projIcc.comp continuous_snd))
-      fun p ↦ (proj p.2).2
+    hy.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_snd))
+      fun p ↦ (proj p.2).property
   have hprim : Continuous (fun z : ℝ ↦ ∫ s in (0 : ℝ)..z, K (proj z) (proj s) * y (proj s)) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
       (hK_proj.mul hy_proj) continuous_id
@@ -310,9 +316,9 @@ private lemma continuousOn_powerLift {X p : ℝ} (hp : 0 < p)
     have hfun : (Ioc 0 X).domRestrict (powerLift X p w) =
         fun x : Ioc (0 : ℝ) X ↦ (x : ℝ) ^ p * Real.exp (w x) := by
       ext x
-      exact powerLift_of_mem w x.2
+      exact powerLift_of_mem w x.property
     rw [hfun]
-    exact ((Real.continuous_rpow_const hp.le).comp continuous_subtype_val).mul
+    exact ((Real.continuous_rpow_const hp.le).comp continuous_subtypeVal).mul
       (Real.continuous_exp.comp w.continuous)
   intro z hz
   rcases eq_or_lt_of_le hz.1 with rfl | hz0
@@ -439,16 +445,16 @@ private lemma logVolterraStep_continuous_and_bdd {K : ℝ → ℝ → ℝ} {m X 
         ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s :=
       continuousOn_iff_continuous_domRestrict.1 (hI_cont.mono Ioc_subset_Icc_self)
     have hpow_ioc : Continuous fun x : Ioc (0 : ℝ) X ↦ (x : ℝ) ^ ((m + 1) * p) :=
-      (Real.continuous_rpow_const (by positivity)).comp continuous_subtype_val
+      (Real.continuous_rpow_const (by positivity)).comp continuous_subtypeVal
     refine continuous_const.mul (Continuous.log (hI_ioc.div hpow_ioc fun x ↦ ?_) fun x ↦ ?_)
-    · exact (Real.rpow_pos_of_pos x.2.1 _).ne'
-    · exact (div_pos (integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w x.2)
-        (Real.rpow_pos_of_pos x.2.1 _)).ne'
+    · exact (Real.rpow_pos_of_pos x.property.1 _).ne'
+    · exact (div_pos (integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w x.property)
+        (Real.rpow_pos_of_pos x.property.1 _)).ne'
   refine ⟨hcont, ?_⟩
   let L := max |Real.log (C_minus * Real.exp (-‖w‖))| |Real.log (C_plus * Real.exp ‖w‖)|
   refine ⟨(1 / (m + 1)) * L, fun x ↦ ?_⟩
-  have hbounds := integral_powerLift_bounds hm hγ hKm hK_cont hK_lo hK_hi w x.2
-  have hpos_pow : 0 < (x : ℝ) ^ ((m + 1) * p) := Real.rpow_pos_of_pos x.2.1 _
+  have hbounds := integral_powerLift_bounds hm hγ hKm hK_cont hK_lo hK_hi w x.property
+  have hpos_pow : 0 < (x : ℝ) ^ ((m + 1) * p) := Real.rpow_pos_of_pos x.property.1 _
   have hdiv_lo : C_minus * Real.exp (-‖w‖) ≤
       (∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s) / (x : ℝ) ^ ((m + 1) * p) :=
     (le_div_iff₀ hpos_pow).2 hbounds.1
@@ -460,7 +466,8 @@ private lemma logVolterraStep_continuous_and_bdd {K : ℝ → ℝ → ℝ} {m X 
     Real.log_le_log (mul_pos hCm (Real.exp_pos _)) hdiv_lo
   have hlog_hi : Real.log ((∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s) /
       (x : ℝ) ^ ((m + 1) * p)) ≤ Real.log (C_plus * Real.exp ‖w‖) :=
-    Real.log_le_log (div_pos (integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w x.2) hpos_pow)
+    Real.log_le_log (div_pos
+      (integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w x.property) hpos_pow)
       hdiv_hi
   have habs : |Real.log ((∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s) /
       (x : ℝ) ^ ((m + 1) * p))| ≤ L := by
@@ -515,19 +522,19 @@ private lemma logVolterraOp_mapsTo {K : ℝ → ℝ → ℝ} {m X γ K_minus K_p
     · rw [powerLift_of_mem w ⟨hs0, hs.2⟩, mul_comm (s ^ p)]
       refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg hs0.le _)
       simpa only [Real.exp_log hcp] using Real.exp_le_exp.2 (hw ⟨s, hs0, hs.2⟩).2
-  have hx_icc : (x : ℝ) ∈ Icc 0 X := ⟨x.2.1.le, x.2.2⟩
+  have hx_icc : (x : ℝ) ∈ Icc 0 X := ⟨x.property.1.le, x.property.2⟩
   have hint_K := intervalIntegrable_kernel_mul hK_cont (continuousOn_powerLift hp w)
-    hx_icc ⟨le_rfl, x.2.1.le⟩ ⟨x.2.1.le, le_rfl⟩
+    hx_icc ⟨le_rfl, x.property.1.le⟩ ⟨x.property.1.le, le_rfl⟩
   have hint_pow : IntervalIntegrable (fun s ↦ ((x : ℝ) - s) ^ γ * s ^ p) volume 0 x :=
     intervalIntegrable_sub_rpow_mul_rpow hγ hp.le 0 x
-  have hval := integral_sub_rpow_mul_rpow_eq_beta hm hγ x.2.1.le
+  have hval := integral_sub_rpow_mul_rpow_eq_beta hm hγ x.property.1.le
   have hK_nonneg : ∀ s ∈ Icc (0 : ℝ) x, 0 ≤ K x s := fun s hs ↦
     (mul_nonneg hKm.le (Real.rpow_nonneg (sub_nonneg.2 hs.2) _)).trans (hK_lo x hx_icc s hs)
   have hI_lo : C_minus * c_minus * (x : ℝ) ^ ((m + 1) * p) ≤
       ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s := by
-    have hmono := intervalIntegral.integral_mono_on x.2.1.le
+    have hmono := intervalIntegral.integral_mono_on x.property.1.le
       (hint_pow.const_mul (K_minus * c_minus)) hint_K fun s hs ↦ by
-        have hs_icc : s ∈ Icc 0 X := ⟨hs.1, hs.2.trans x.2.2⟩
+        have hs_icc : s ∈ Icc 0 X := ⟨hs.1, hs.2.trans x.property.2⟩
         rw [show K_minus * c_minus * (((x : ℝ) - s) ^ γ * s ^ p) =
             (K_minus * ((x : ℝ) - s) ^ γ) * (c_minus * s ^ p) by ring]
         exact mul_le_mul (hK_lo x hx_icc s hs) (hlo_w s hs_icc)
@@ -540,9 +547,9 @@ private lemma logVolterraOp_mapsTo {K : ℝ → ℝ → ℝ} {m X γ K_minus K_p
       _ ≤ ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s := hmono
   have hI_hi : ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s ≤
       C_plus * c_plus * (x : ℝ) ^ ((m + 1) * p) := by
-    have hmono := intervalIntegral.integral_mono_on x.2.1.le hint_K
+    have hmono := intervalIntegral.integral_mono_on x.property.1.le hint_K
       (hint_pow.const_mul (K_plus * c_plus)) fun s hs ↦ by
-        have hs_icc : s ∈ Icc 0 X := ⟨hs.1, hs.2.trans x.2.2⟩
+        have hs_icc : s ∈ Icc 0 X := ⟨hs.1, hs.2.trans x.property.2⟩
         rw [show K_plus * c_plus * (((x : ℝ) - s) ^ γ * s ^ p) =
             (K_plus * ((x : ℝ) - s) ^ γ) * (c_plus * s ^ p) by ring]
         exact mul_le_mul (hK_hi x hx_icc s hs) (hhi_w s hs_icc) (powerLift_nonneg w s)
@@ -557,8 +564,8 @@ private lemma logVolterraOp_mapsTo {K : ℝ → ℝ → ℝ} {m X γ K_minus K_p
     have h1 : c_plus ^ m = C_plus := by
       dsimp [c_plus]; rw [← Real.rpow_mul hCp.le, one_div_mul_cancel hm.ne', Real.rpow_one]
     rw [← h1, Real.rpow_add hcp, Real.rpow_one]
-  have hxpow_pos : 0 < (x : ℝ) ^ ((m + 1) * p) := Real.rpow_pos_of_pos x.2.1 _
-  have hI_pos := integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w x.2
+  have hxpow_pos : 0 < (x : ℝ) ^ ((m + 1) * p) := Real.rpow_pos_of_pos x.property.1 _
+  have hI_pos := integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w x.property
   have hlog_lo : (m + 1) * Real.log c_minus ≤ Real.log
       ((∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w s) / (x : ℝ) ^ ((m + 1) * p)) := by
     rw [← Real.log_rpow hcm]
@@ -596,7 +603,7 @@ private lemma logVolterraOp_contractingWith {K : ℝ → ℝ → ℝ} {m X γ K_
   have hθ_lt : θ < 1 := by
     change (1 / (m + 1) : ℝ) < 1; rw [div_lt_one (by linarith)]; linarith
   refine ⟨hθ_lt, LipschitzWith.of_dist_le_mul fun ⟨w₁, _⟩ ⟨w₂, _⟩ ↦ ?_⟩
-  refine (BoundedContinuousFunction.dist_le (mul_nonneg θ.2 dist_nonneg)).2 fun x ↦ ?_
+  refine (BoundedContinuousFunction.dist_le (mul_nonneg θ.val_nonneg dist_nonneg)).2 fun x ↦ ?_
   set d := dist w₁ w₂
   have hexp_le : ∀ s ∈ Icc 0 X, Real.exp (-d) * powerLift X p w₂ s ≤ powerLift X p w₁ s ∧
       powerLift X p w₁ s ≤ Real.exp d * powerLift X p w₂ s := fun s hs ↦ by
@@ -618,34 +625,36 @@ private lemma logVolterraOp_contractingWith {K : ℝ → ℝ → ℝ} {m X γ K_
               mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith))
                 (Real.rpow_nonneg hs0.le _)
           _ = Real.exp d * (s ^ p * Real.exp (w₂ ⟨s, hs_ioc⟩)) := by rw [Real.exp_add]; ring
-  have hx_icc : (x : ℝ) ∈ Icc 0 X := ⟨x.2.1.le, x.2.2⟩
+  have hx_icc : (x : ℝ) ∈ Icc 0 X := ⟨x.property.1.le, x.property.2⟩
   have hint1 := intervalIntegrable_kernel_mul hK_cont (continuousOn_powerLift hp w₁)
-    hx_icc ⟨le_rfl, x.2.1.le⟩ ⟨x.2.1.le, le_rfl⟩
+    hx_icc ⟨le_rfl, x.property.1.le⟩ ⟨x.property.1.le, le_rfl⟩
   have hint2 := intervalIntegrable_kernel_mul hK_cont (continuousOn_powerLift hp w₂)
-    hx_icc ⟨le_rfl, x.2.1.le⟩ ⟨x.2.1.le, le_rfl⟩
+    hx_icc ⟨le_rfl, x.property.1.le⟩ ⟨x.property.1.le, le_rfl⟩
   have hK_nonneg : ∀ s ∈ Icc (0 : ℝ) x, 0 ≤ K x s := fun s hs ↦
     (mul_nonneg hKm.le (Real.rpow_nonneg (sub_nonneg.2 hs.2) _)).trans (hK_lo x hx_icc s hs)
   have hI_lo : Real.exp (-d) * (∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₂ s) ≤
       ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₁ s := by
-    have hmono := intervalIntegral.integral_mono_on x.2.1.le
+    have hmono := intervalIntegral.integral_mono_on x.property.1.le
       (hint2.const_mul (Real.exp (-d))) hint1 fun s hs ↦ by
         rw [show Real.exp (-d) * (K x s * powerLift X p w₂ s) =
             K x s * (Real.exp (-d) * powerLift X p w₂ s) by ring]
-        exact mul_le_mul_of_nonneg_left (hexp_le s ⟨hs.1, hs.2.trans x.2.2⟩).1 (hK_nonneg s hs)
+        exact mul_le_mul_of_nonneg_left (hexp_le s ⟨hs.1,
+          hs.2.trans x.property.2⟩).1 (hK_nonneg s hs)
     simpa only [intervalIntegral.integral_const_mul] using hmono
   have hI_hi : (∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₁ s) ≤
       Real.exp d * ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₂ s := by
-    have hmono := intervalIntegral.integral_mono_on x.2.1.le
+    have hmono := intervalIntegral.integral_mono_on x.property.1.le
       hint1 (hint2.const_mul (Real.exp d)) fun s hs ↦ by
         rw [show Real.exp d * (K x s * powerLift X p w₂ s) =
             K x s * (Real.exp d * powerLift X p w₂ s) by ring]
-        exact mul_le_mul_of_nonneg_left (hexp_le s ⟨hs.1, hs.2.trans x.2.2⟩).2 (hK_nonneg s hs)
+        exact mul_le_mul_of_nonneg_left (hexp_le s ⟨hs.1,
+          hs.2.trans x.property.2⟩).2 (hK_nonneg s hs)
     simpa only [intervalIntegral.integral_const_mul] using hmono
   have hI1_pos : 0 < ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₁ s :=
-    integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w₁ x.2
+    integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w₁ x.property
   have hI2_pos : 0 < ∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₂ s :=
-    integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w₂ x.2
-  have hxpow_pos : 0 < (x : ℝ) ^ ((m + 1) * p) := Real.rpow_pos_of_pos x.2.1 _
+    integral_powerLift_pos hm hγ hKm hK_cont hK_lo hK_hi w₂ x.property
+  have hxpow_pos : 0 < (x : ℝ) ^ ((m + 1) * p) := Real.rpow_pos_of_pos x.property.1 _
   have hlog1 : Real.log ((∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₂ s) /
       (x : ℝ) ^ ((m + 1) * p)) - d ≤ Real.log
       ((∫ s in (0 : ℝ)..(x : ℝ), K x s * powerLift X p w₁ s) / (x : ℝ) ^ ((m + 1) * p)) := by
@@ -803,16 +812,14 @@ private lemma tendsto_iter_rpow_const {C a₀ m : ℝ} (hC : 0 < C) (ha : 0 < a�
 
 private lemma beta_le_inv_left {a b : ℝ} (ha : 0 < a) (hb : 1 ≤ b) :
     ProbabilityTheory.beta a b ≤ 1 / a := by
-  rw [← ProbabilityTheory.beta_one_right ha, ProbabilityTheory.beta_comm a b,
+  rw [← ProbabilityTheory.beta_one_right ha.le, ProbabilityTheory.beta_comm a b,
     ProbabilityTheory.beta_comm a 1,
     ← TauCeti.integral_rpow_mul_one_sub_rpow (by linarith) ha,
     ← TauCeti.integral_rpow_mul_one_sub_rpow zero_lt_one ha]
   have hI1 : IntervalIntegrable (fun t : ℝ ↦ t ^ (b - 1) * (1 - t) ^ (a - 1)) volume 0 1 :=
     TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (by linarith) ha
-      ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   have hI2 : IntervalIntegrable (fun t : ℝ ↦ t ^ ((1 : ℝ) - 1) * (1 - t) ^ (a - 1)) volume 0 1 :=
     TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow zero_lt_one ha
-      ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
   refine intervalIntegral.integral_mono_on zero_le_one hI1 hI2 fun t ht ↦ ?_
   refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (sub_nonneg.2 ht.2) _)
   rw [sub_self, Real.rpow_zero]

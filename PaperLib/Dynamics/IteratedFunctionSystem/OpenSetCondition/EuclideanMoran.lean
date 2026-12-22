@@ -79,6 +79,8 @@ under the Open Set Condition, proved unconditionally under standard Lean axioms 
   Wiley & Sons, 2003. `doi:10.1002/0470013850`.
 - J.-J. Li and M. Wu, *Pointwise dimensions of general Moran measures with open set condition*,
   Sci. China Math. **54** (2011), 699–710. `doi:10.1007/s11425-011-4187-8`.
+* Yongtao Wang, *Tangent measures of self-similar sets satisfying the strong separation
+  condition*, arXiv:2603.16467 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -642,7 +644,6 @@ theorem hausdorffMeasure_attractor_inter_hyperplane_eq_zero
   set hhyp := isHyperbolicIFSWith_of_isContractingSimilarity hsim
   set C : Set (EuclideanSpace ℝ (Fin d)) := (hhyp.attractor : Set (EuclideanSpace ℝ (Fin d)))
   set s : ℝ := similarityDim r
-  have hs0 : 0 ≤ s := similarityDim_nonneg r
   obtain ⟨uP, cP, huP, hP_eq⟩ := hP.exists_unit_normal
   obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ :=
     exists_pos_hyperplane_dist_of_not_subset hhyp.attractor.nonempty hP.pos_dim hnot
@@ -750,7 +751,7 @@ theorem hausdorffMeasure_attractor_inter_hyperplane_eq_zero
     exact not_lt_of_ge (ge_of_tendsto htend hev) (ENNReal.ofReal_pos.mpr hη_pos)
   -- Step 4: Apply the Hausdorff density theorem outside A
   have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div
-    (X := EuclideanSpace ℝ (Fin d)) hs0 hA_meas.nullMeasurableSet hA_fin
+    (X := EuclideanSpace ℝ (Fin d)) hA_meas.nullMeasurableSet hA_fin
   have hsub_null : C ∩ (P : Set _) ⊆
       {x | ¬ (x ∉ A →
         Tendsto (fun r' ↦ μH[s] (A ∩ Metric.closedBall x r') / ENNReal.ofReal (2 * r') ^ s)

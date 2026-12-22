@@ -6,6 +6,8 @@ public import PaperLib.LinearAlgebra.Matrix.ShiftMatrix.Kronecker
 
 import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Kronecker Product Spectra, Matrix Energy Multiplicativity, and Bipartite Block Scaling
@@ -60,6 +62,11 @@ and `PaperLib.Combinatorics.WeightedSpectrum.MatrixEnergy`:
   `Matrix.roots_charpoly_bipartiteBlock_constMatrix_kronecker_filter_ne_zero`,
   `Matrix.roots_charpoly_bipartiteBlock_constMatrix_kronecker`,
   `Matrix.charpolyEnergy_bipartiteBlock_constMatrix_kronecker`.
+
+## References
+
+* T K Jahfar, A V Chithra, *Construction of equienergetic and Randic' equienergetic graphs*,
+  arXiv:2105.06819 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,39 +466,12 @@ theorem X_pow_mul_charpoly_mul_transpose {m n R : Type*} [Fintype m] [DecidableE
           rw [map_mul, map_pow, Polynomial.expand_X, Polynomial.expand_eq_comp_X_pow,
             pow_right_comm, sq]; ring
 
-private def rangeBipartiteBlockEquiv {K m n : Type*} [Field K] [Fintype m] [Fintype n]
-    (B : Matrix m n K) :
-    LinearMap.range (bipartiteBlock B).mulVecLin ≃ₗ[K]
-      LinearMap.range B.mulVecLin × LinearMap.range Bᵀ.mulVecLin where
-  toFun u :=
-    (⟨fun i ↦ u.1 (.inl i), by
-        obtain ⟨w, hw⟩ := u.2
-        refine ⟨fun j ↦ w (.inr j), funext fun i ↦ ?_⟩
-        simpa [mulVec, dotProduct, Fintype.sum_sum_type] using congrFun hw (.inl i)⟩,
-     ⟨fun j ↦ u.1 (.inr j), by
-        obtain ⟨w, hw⟩ := u.2
-        refine ⟨fun i ↦ w (.inl i), funext fun j ↦ ?_⟩
-        simpa [mulVec, vecMul, dotProduct, Fintype.sum_sum_type, mul_comm] using
-          congrFun hw (.inr j)⟩)
-  invFun p :=
-    ⟨Sum.elim p.1.1 p.2.1, by
-      obtain ⟨y, hy⟩ := p.1.2; obtain ⟨x, hx⟩ := p.2.2
-      refine ⟨Sum.elim x y, funext fun s ↦ ?_⟩
-      rcases s with i | j
-      · simpa [mulVec, dotProduct, Fintype.sum_sum_type] using congrFun hy i
-      · simpa [mulVec, vecMul, dotProduct, Fintype.sum_sum_type, mul_comm] using congrFun hx j⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv u := Subtype.ext (funext fun s ↦ by rcases s with _ | _ <;> rfl)
-  right_inv _ := rfl
-
 /-- Over any field `K`, the rank of `bipartiteBlock B` is twice the rank of `B`. -/
 @[simp, grind =]
-theorem rank_bipartiteBlock {K m n : Type*} [Field K] [Fintype m] [Fintype n]
+theorem rank_bipartiteBlock {K m n : Type*} [Field K] [Finite m] [Finite n]
     (B : Matrix m n K) :
     (bipartiteBlock B).rank = 2 * B.rank := by
-  rw [Matrix.rank, (rangeBipartiteBlockEquiv B).finrank_eq, Module.finrank_prod,
-    ← Matrix.rank, ← Matrix.rank, rank_transpose, two_mul]
+  rw [bipartiteBlock_def, rank_fromBlocks_zero₁₁_zero₂₂, rank_transpose, two_mul]
 
 /-- The algebraic multiplicity of `0` as a characteristic root of `bipartiteBlock B` (for
 `B : Matrix m n ℝ`) equals `|m| + |n| - 2 * B.rank`. -/
@@ -550,32 +530,16 @@ theorem constMatrix_mul_constMatrix {α β γ R : Type*} [Semiring R] [Fintype �
       constMatrix α γ (Fintype.card β • (c₁ * c₂)) := by
   ext i k; simp [Matrix.mul_apply]
 
-private noncomputable def rangeConstMatrixEquiv {K α β : Type*} [Field K] [Nonempty α]
-    [Fintype β] [Nonempty β] {c : K} (hc : c ≠ 0) :
-    LinearMap.range (constMatrix α β c).mulVecLin ≃ₗ[K] K := by
-  classical
-  let i₀ : α := Classical.arbitrary α
-  let j₀ : β := Classical.arbitrary β
-  exact
-    { toFun := fun u ↦ u.1 i₀
-      invFun := fun r ↦
-        ⟨fun _ ↦ r, ⟨fun j ↦ if j = j₀ then c⁻¹ * r else 0,
-          funext fun _ ↦ by simp [mulVec, dotProduct, mul_ite, mul_inv_cancel_left₀ hc]⟩⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
-      left_inv := fun u ↦ Subtype.ext <| funext fun i ↦ by
-        obtain ⟨v, hv⟩ := u.2
-        have hi := congrFun hv i; have hi₀ := congrFun hv i₀
-        simp only [mulVecLin_apply, mulVec, dotProduct, constMatrix_apply] at hi hi₀
-        exact hi₀.symm.trans hi
-      right_inv := fun _ ↦ rfl }
-
 /-- Over any field `K`, a nonzero constant matrix `constMatrix α β c` on nonempty index types `α`
 and `β` has rank `1`. -/
-theorem rank_constMatrix {K α β : Type*} [Field K] [Nonempty α] [Fintype β] [Nonempty β]
+theorem rank_constMatrix {K α β : Type*} [Field K] [Nonempty α] [Finite β] [Nonempty β]
     {c : K} (hc : c ≠ 0) :
     (constMatrix α β c).rank = 1 := by
-  rw [Matrix.rank, (rangeConstMatrixEquiv hc).finrank_eq, Module.finrank_self]
+  have hcm : constMatrix α β c = vecMulVec (fun _ ↦ c) (fun _ ↦ (1 : K)) := by
+    ext i j; simp [vecMulVec_apply]
+  rw [hcm]
+  exact rank_vecMulVec_eq_one_of_isUnit (i := Classical.arbitrary α) (j := Classical.arbitrary β)
+    (by simp [vecMulVec_apply, hc])
 
 private lemma exists_eigenvalues_constMatrix_one {α : Type*} [Fintype α] [DecidableEq α]
     [Nonempty α] :

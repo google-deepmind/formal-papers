@@ -468,12 +468,12 @@ private noncomputable def invExpBranch (k : ℤ) (ζ : ℂ) : ℂ :=
   (k : ℂ) * (2 * Real.pi * Complex.I) + Complex.log (1 + ζ⁻¹)
 
 private noncomputable def invExpWeight (k : LargePoleIdx) : ℝ≥0∞ :=
-  ENNReal.ofReal (1 / (25 * (k.1 : ℝ) ^ 2))
+  ENNReal.ofReal (1 / (25 * (k.val : ℝ) ^ 2))
 
 private noncomputable def invExpCyl :
     (n : ℕ) → LargePoleIdx → (Fin n → LargePoleIdx) → Set ℂ
-  | 0, k₀, _ => invExpPoleBall k₀.1
-  | n + 1, k₀, σ => invExpBranch k₀.1 '' invExpCyl n (σ 0) (σ ∘ Fin.succ)
+  | 0, k₀, _ => invExpPoleBall k₀.val
+  | n + 1, k₀, σ => invExpBranch k₀.val '' invExpCyl n (σ 0) (σ ∘ Fin.succ)
 
 private lemma norm_ge_of_mem_invExpPoleBall {k : ℤ} (hk : 16 ≤ |k|) {ζ : ℂ}
     (hζ : ζ ∈ invExpPoleBall k) : 5 * |(k : ℝ)| ≤ ‖ζ‖ := by
@@ -572,13 +572,13 @@ private lemma lipschitzOnWith_invExpBranch (k₀ : ℤ) {k₁ : ℤ} (hk₁ : 16
     exact inv_anti₀ hk_sq_pos hprod_ge
 
 private lemma invExpCyl_subset_poleBall (n : ℕ) (k₀ : LargePoleIdx) (σ : Fin n → LargePoleIdx) :
-    invExpCyl n k₀ σ ⊆ invExpPoleBall k₀.1 := by
+    invExpCyl n k₀ σ ⊆ invExpPoleBall k₀.val := by
   induction n generalizing k₀ with
   | zero => exact Subset.rfl
   | succ n ih =>
     intro z hz
     rcases hz with ⟨w, hw, rfl⟩
-    exact invExpBranch_mapsTo_poleBall k₀.1 (σ 0).2 (ih (σ 0) (σ ∘ Fin.succ) hw)
+    exact invExpBranch_mapsTo_poleBall k₀.val (σ 0).property (ih (σ 0) (σ ∘ Fin.succ) hw)
 
 private lemma ediam_invExpCyl_le (n : ℕ) (k₀ : LargePoleIdx) (σ : Fin n → LargePoleIdx) :
     ediam (invExpCyl n k₀ σ) ≤ ∏ j : Fin n, invExpWeight (σ j) := by
@@ -586,29 +586,29 @@ private lemma ediam_invExpCyl_le (n : ℕ) (k₀ : LargePoleIdx) (σ : Fin n →
   | zero =>
     simp only [Finset.univ_eq_empty, Finset.prod_empty]
     refine ediam_le fun x hx y hy ↦ ?_
-    have hdx : dist x ((k₀.1 : ℂ) * (2 * Real.pi * Complex.I)) ≤ 1 / 2 :=
+    have hdx : dist x ((k₀.val : ℂ) * (2 * Real.pi * Complex.I)) ≤ 1 / 2 :=
       Metric.mem_closedBall.mp hx
-    have hdy : dist y ((k₀.1 : ℂ) * (2 * Real.pi * Complex.I)) ≤ 1 / 2 :=
+    have hdy : dist y ((k₀.val : ℂ) * (2 * Real.pi * Complex.I)) ≤ 1 / 2 :=
       Metric.mem_closedBall.mp hy
     have hdxy : dist x y ≤ 1 := by
       calc dist x y
-          ≤ dist x ((k₀.1 : ℂ) * (2 * Real.pi * Complex.I)) +
-              dist ((k₀.1 : ℂ) * (2 * Real.pi * Complex.I)) y := dist_triangle _ _ _
-        _ = dist x ((k₀.1 : ℂ) * (2 * Real.pi * Complex.I)) +
-              dist y ((k₀.1 : ℂ) * (2 * Real.pi * Complex.I)) := by rw [dist_comm y]
+          ≤ dist x ((k₀.val : ℂ) * (2 * Real.pi * Complex.I)) +
+              dist ((k₀.val : ℂ) * (2 * Real.pi * Complex.I)) y := dist_triangle _ _ _
+        _ = dist x ((k₀.val : ℂ) * (2 * Real.pi * Complex.I)) +
+              dist y ((k₀.val : ℂ) * (2 * Real.pi * Complex.I)) := by rw [dist_comm y]
         _ ≤ 1 / 2 + 1 / 2 := add_le_add hdx hdy
         _ = 1 := by norm_num
     rw [edist_dist, ← ENNReal.ofReal_one]
     exact ENNReal.ofReal_le_ofReal hdxy
   | succ n ih =>
     simp only [invExpCyl]
-    have hlip := lipschitzOnWith_invExpBranch k₀.1 (σ 0).2
+    have hlip := lipschitzOnWith_invExpBranch k₀.val (σ 0).property
     have hsub := invExpCyl_subset_poleBall n (σ 0) (σ ∘ Fin.succ)
-    have hstep : ediam (invExpBranch k₀.1 '' invExpCyl n (σ 0) (σ ∘ Fin.succ)) ≤
+    have hstep : ediam (invExpBranch k₀.val '' invExpCyl n (σ 0) (σ ∘ Fin.succ)) ≤
         invExpWeight (σ 0) * ediam (invExpCyl n (σ 0) (σ ∘ Fin.succ)) := by
       have h := (hlip.mono hsub).holderOnWith.ediam_image_le
       simpa [invExpWeight, ENNReal.ofReal] using h
-    calc ediam (invExpBranch k₀.1 '' invExpCyl n (σ 0) (σ ∘ Fin.succ))
+    calc ediam (invExpBranch k₀.val '' invExpCyl n (σ 0) (σ ∘ Fin.succ))
         ≤ invExpWeight (σ 0) * ediam (invExpCyl n (σ 0) (σ ∘ Fin.succ)) := hstep
       _ ≤ invExpWeight (σ 0) * ∏ j : Fin n, invExpWeight (σ j.succ) := by
           gcongr; exact ih (σ 0) (σ ∘ Fin.succ)
@@ -617,11 +617,11 @@ private lemma ediam_invExpCyl_le (n : ℕ) (k₀ : LargePoleIdx) (σ : Fin n →
 
 private lemma invExpWeight_le_inv25 (k : LargePoleIdx) :
     invExpWeight k ≤ (25 : ℝ≥0∞)⁻¹ := by
-  have hk_real : (16 : ℝ) ≤ |(k.1 : ℝ)| := by exact_mod_cast k.2
-  have hk_sq : (1 : ℝ) ≤ (k.1 : ℝ) ^ 2 := by
+  have hk_real : (16 : ℝ) ≤ |(k.val : ℝ)| := by exact_mod_cast k.property
+  have hk_sq : (1 : ℝ) ≤ (k.val : ℝ) ^ 2 := by
     rw [← sq_abs]
     nlinarith
-  have hle : 1 / (25 * (k.1 : ℝ) ^ 2) ≤ (25 : ℝ)⁻¹ := by
+  have hle : 1 / (25 * (k.val : ℝ) ^ 2) ≤ (25 : ℝ)⁻¹ := by
     rw [one_div]
     exact inv_anti₀ (by norm_num) (by nlinarith)
   calc invExpWeight k
@@ -660,41 +660,41 @@ private lemma tsum_invExpWeight_le_half :
     have hpos : 0 ≤ 1 / ((N : ℝ) + 1) := by positivity
     norm_num
     linarith
-  let φ : LargePoleIdx → Bool × ℕ := fun k ↦ (decide (0 ≤ k.1), k.1.natAbs - 2)
+  let φ : LargePoleIdx → Bool × ℕ := fun k ↦ (decide (0 ≤ k.val), k.val.natAbs - 2)
   have hφ_inj : Function.Injective φ := by
     intro k₁ k₂ heq
-    have hb : decide (0 ≤ k₁.1) = decide (0 ≤ k₂.1) := congrArg Prod.fst heq
-    have hm : k₁.1.natAbs - 2 = k₂.1.natAbs - 2 := congrArg Prod.snd heq
-    have h1_ge2 : 2 ≤ k₁.1.natAbs := by
-      have : (16 : ℤ) ≤ (k₁.1.natAbs : ℤ) := by simpa [Int.natCast_natAbs] using k₁.2
+    have hb : decide (0 ≤ k₁.val) = decide (0 ≤ k₂.val) := congrArg Prod.fst heq
+    have hm : k₁.val.natAbs - 2 = k₂.val.natAbs - 2 := congrArg Prod.snd heq
+    have h1_ge2 : 2 ≤ k₁.val.natAbs := by
+      have : (16 : ℤ) ≤ (k₁.val.natAbs : ℤ) := by simpa [Int.natCast_natAbs] using k₁.property
       omega
-    have h2_ge2 : 2 ≤ k₂.1.natAbs := by
-      have : (16 : ℤ) ≤ (k₂.1.natAbs : ℤ) := by simpa [Int.natCast_natAbs] using k₂.2
+    have h2_ge2 : 2 ≤ k₂.val.natAbs := by
+      have : (16 : ℤ) ≤ (k₂.val.natAbs : ℤ) := by simpa [Int.natCast_natAbs] using k₂.property
       omega
-    have habs : k₁.1.natAbs = k₂.1.natAbs := by omega
+    have habs : k₁.val.natAbs = k₂.val.natAbs := by omega
     ext
-    have hsgn : (0 ≤ k₁.1) ↔ (0 ≤ k₂.1) := by simpa using congrArg (· = true) hb
-    rcases le_or_gt 0 k₁.1 with h₁ | h₁
-    · have h₂ : 0 ≤ k₂.1 := hsgn.mp h₁
+    have hsgn : (0 ≤ k₁.val) ↔ (0 ≤ k₂.val) := by simpa using congrArg (· = true) hb
+    rcases le_or_gt 0 k₁.val with h₁ | h₁
+    · have h₂ : 0 ≤ k₂.val := hsgn.mp h₁
       omega
-    · have h₂ : k₂.1 < 0 := not_le.mp fun h ↦ h₁.not_ge (hsgn.mpr h)
+    · have h₂ : k₂.val < 0 := not_le.mp fun h ↦ h₁.not_ge (hsgn.mpr h)
       omega
   have hle_g : ∀ k : LargePoleIdx, invExpWeight k ≤ g (φ k).2 := by
     intro k
     dsimp [invExpWeight, g, φ]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hk_ge16 : 16 ≤ k.1.natAbs := by
-      have : (16 : ℤ) ≤ (k.1.natAbs : ℤ) := by simpa [Int.natCast_natAbs] using k.2
+    have hk_ge16 : 16 ≤ k.val.natAbs := by
+      have : (16 : ℤ) ≤ (k.val.natAbs : ℤ) := by simpa [Int.natCast_natAbs] using k.property
       omega
-    have hk_ge2 : 2 ≤ k.1.natAbs := by omega
-    have hcast : ((k.1.natAbs - 2 : ℕ) : ℝ) + 2 = (k.1.natAbs : ℝ) := by
+    have hk_ge2 : 2 ≤ k.val.natAbs := by omega
+    have hcast : ((k.val.natAbs - 2 : ℕ) : ℝ) + 2 = (k.val.natAbs : ℝ) := by
       exact_mod_cast Nat.sub_add_cancel hk_ge2
-    have hcast1 : ((k.1.natAbs - 2 : ℕ) : ℝ) + 1 = (k.1.natAbs : ℝ) - 1 := by linarith
-    have habs_eq : (k.1.natAbs : ℝ) = |(k.1 : ℝ)| := by simp
-    have hsq : ((k.1.natAbs : ℝ)) ^ 2 = (k.1 : ℝ) ^ 2 := by
+    have hcast1 : ((k.val.natAbs - 2 : ℕ) : ℝ) + 1 = (k.val.natAbs : ℝ) - 1 := by linarith
+    have habs_eq : (k.val.natAbs : ℝ) = |(k.val : ℝ)| := by simp
+    have hsq : ((k.val.natAbs : ℝ)) ^ 2 = (k.val : ℝ) ^ 2 := by
       rw [habs_eq, sq_abs]
-    have hm_ge16 : (16 : ℝ) ≤ (k.1.natAbs : ℝ) := by exact_mod_cast hk_ge16
-    have hdenom_pos : 0 < 25 * (((k.1.natAbs : ℝ) - 1) * (k.1.natAbs : ℝ)) := by nlinarith
+    have hm_ge16 : (16 : ℝ) ≤ (k.val.natAbs : ℝ) := by exact_mod_cast hk_ge16
+    have hdenom_pos : 0 < 25 * (((k.val.natAbs : ℝ) - 1) * (k.val.natAbs : ℝ)) := by nlinarith
     rw [hcast, hcast1, one_div, one_div]
     exact inv_anti₀ hdenom_pos (by nlinarith [hsq])
   have htsum_le : (∑' k : LargePoleIdx, invExpWeight k) ≤ ∑' p : Bool × ℕ, g p.2 := by
@@ -730,7 +730,8 @@ private lemma tsum_fin_prod {α : Type*} (n : ℕ) (c : α → ℝ≥0∞) :
 
 private lemma exists_invExpPoleBall_of_large {w : ℂ} (hw_norm : 130 ≤ ‖w‖)
     (hw_ne : Complex.exp w ≠ 1) (hfw_norm : 130 ≤ ‖(Complex.exp w - 1)⁻¹‖) :
-    ∃ k : LargePoleIdx, w ∈ invExpPoleBall k.1 ∧ w = invExpBranch k.1 ((Complex.exp w - 1)⁻¹) := by
+    ∃ k : LargePoleIdx, w ∈ invExpPoleBall k.val ∧
+        w = invExpBranch k.val ((Complex.exp w - 1)⁻¹) := by
   set u : ℂ := Complex.exp w - 1
   have hu_ne : u ≠ 0 := sub_ne_zero.mpr hw_ne
   have hu_le : ‖u‖ ≤ 1 / 130 := by
@@ -845,11 +846,11 @@ theorem dimH_meromorphicEscapingSet_inv_exp_sub_one_le_one :
   have hnf : meroEval f = f := meroEval_eq_self meromorphicNFOn_inv_exp_sub_one
   let Ecore : Set ℂ :=
     {z : ℂ | ∀ n : ℕ, Complex.exp (f^[n] z) ≠ 1 ∧ 130 ≤ ‖f^[n] z‖}
-  have hcore_piece : ∀ k₀ : LargePoleIdx, dimH (Ecore ∩ invExpPoleBall k₀.1) ≤ 1 := by
+  have hcore_piece : ∀ k₀ : LargePoleIdx, dimH (Ecore ∩ invExpPoleBall k₀.val) ≤ 1 := by
     intro k₀
-    have hμ0 : μH[(1 : ℝ)] (Ecore ∩ invExpPoleBall k₀.1) = 0 := by
+    have hμ0 : μH[(1 : ℝ)] (Ecore ∩ invExpPoleBall k₀.val) = 0 := by
       have hle := Measure.hausdorffMeasure_le_liminf_tsum (d := (1 : ℝ))
-        (s := Ecore ∩ invExpPoleBall k₀.1)
+        (s := Ecore ∩ invExpPoleBall k₀.val)
         (r := fun n : ℕ ↦ ((25 : ℝ≥0∞)⁻¹) ^ n)
         (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by
           rw [ENNReal.inv_lt_one]; norm_num))
@@ -869,7 +870,7 @@ theorem dimH_meromorphicEscapingSet_inv_exp_sub_one_le_one :
               ≤ ∑' σ : Fin n → LargePoleIdx, ∏ j : Fin n, invExpWeight (σ j) :=
                 tsum_le_tsum fun σ ↦ ediam_invExpCyl_le n k₀ σ
             _ = (∑' k : LargePoleIdx, invExpWeight k) ^ n := tsum_fin_prod n invExpWeight
-            _ ≤ ((2 : ℝ≥0∞)⁻¹) ^ n := pow_le_pow_left' tsum_invExpWeight_le_half n
+            _ ≤ ((2 : ℝ≥0∞)⁻¹) ^ n := pow_le_pow_left tsum_invExpWeight_le_half n
         have hlim_zero : Tendsto (fun n : ℕ ↦ ((2 : ℝ≥0∞)⁻¹) ^ n) atTop (𝓝 0) :=
           ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by
             rw [ENNReal.inv_lt_one]; norm_num)
@@ -879,7 +880,7 @@ theorem dimH_meromorphicEscapingSet_inv_exp_sub_one_le_one :
         exact le_antisymm (hle.trans hliminf0) bot_le
       · rcases hz with ⟨hz_core, hz_ball⟩
         have hstep : ∀ j : ℕ, ∃ k : LargePoleIdx,
-            f^[j] z ∈ invExpPoleBall k.1 ∧ f^[j] z = invExpBranch k.1 (f^[j + 1] z) := by
+            f^[j] z ∈ invExpPoleBall k.val ∧ f^[j] z = invExpBranch k.val (f^[j + 1] z) := by
           intro j
           have hj := hz_core j
           have hj1 := hz_core (j + 1)
@@ -889,7 +890,7 @@ theorem dimH_meromorphicEscapingSet_inv_exp_sub_one_le_one :
         choose κ hκ_ball hκ_eq using hstep
         have hκ0 : κ 0 = k₀ := Subtype.ext (invExpPoleBall_eq_of_mem (hκ_ball 0) hz_ball)
         have hmem_cyl : ∀ m j : ℕ,
-            f^[j] z ∈ invExpCyl m (κ j) (fun i : Fin m ↦ κ (j + i.1 + 1)) := by
+            f^[j] z ∈ invExpCyl m (κ j) (fun i : Fin m ↦ κ (j + i.val + 1)) := by
           intro m
           induction m with
           | zero => intro j; exact hκ_ball j
@@ -901,13 +902,13 @@ theorem dimH_meromorphicEscapingSet_inv_exp_sub_one_le_one :
             convert h using 2
             · simp
             · ext i; simp [add_assoc, add_comm, add_left_comm]
-        refine mem_iUnion.mpr ⟨fun i : Fin n ↦ κ (i.1 + 1), ?_⟩
+        refine mem_iUnion.mpr ⟨fun i : Fin n ↦ κ (i.val + 1), ?_⟩
         simpa [hκ0] using hmem_cyl n 0
     refine dimH_le_of_hausdorffMeasure_ne_top (d := 1) ?_
-    change μH[(1 : ℝ)] (Ecore ∩ invExpPoleBall k₀.1) ≠ ⊤
+    change μH[(1 : ℝ)] (Ecore ∩ invExpPoleBall k₀.val) ≠ ⊤
     rw [hμ0]
     exact ENNReal.zero_ne_top
-  have hcore_cov : Ecore ⊆ ⋃ k₀ : LargePoleIdx, Ecore ∩ invExpPoleBall k₀.1 := by
+  have hcore_cov : Ecore ⊆ ⋃ k₀ : LargePoleIdx, Ecore ∩ invExpPoleBall k₀.val := by
     intro z hz
     have h0 := hz 0
     have h1 := hz 1

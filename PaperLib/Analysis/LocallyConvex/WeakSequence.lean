@@ -17,13 +17,16 @@ import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.Schur
-import TauCeti.Analysis.Normed.Module.Compactoid
-import TauCeti.Topology.Algebra.Module.WeakSpace
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Compactoid
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 /-!
 # Weak and Strong `p`-Summability, `(q, p)`-Convergent Maps, `p`-Angelicity, and Compactness
@@ -50,6 +53,11 @@ compactness criteria, and nontrivial witnesses on `EuclideanSpace ℝ (Fin 2)`, 
   `ZeroAtInftyContinuousMap.isCompact_closure_iff_tendsto_coord`
 - `LocallyConvex.weakSequence_witness_euclidean_fin_two`,
   `LocallyConvex.weakSequence_witness_lp_two`, `LocallyConvex.weakSequence_witness_lp_one`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -463,7 +471,7 @@ theorem isWeakStarPSummable_iff :
 /-- At `p = ∞`, weak-`*` `p`-summability coincides with weak-`*` convergence to `0`. -/
 theorem isWeakStarPSummable_top_iff : IsWeakStarPSummable 𝕜 ∞ χ ↔
     Tendsto (fun n ↦ (StrongDual.toWeakDual (χ n) : WeakDual 𝕜 E)) atTop (𝓝 0) := by
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]
   exact forall_congr' fun x ↦ lp.isSeqInLpOrC0_top_iff
 
 /-- Monotonicity of weak-`*` `p`-summability in `p ≤ q`. -/
@@ -486,7 +494,7 @@ theorem isWeakStarPSummable_iff_isWeaklyPSummable_toWeakDual {𝕜 E : Type*}
     {p : ℝ≥0∞} {χ : ℕ → StrongDual 𝕜 E} : IsWeakStarPSummable 𝕜 p χ ↔
       WeakSpace.IsWeaklyPSummable 𝕜 p (fun n ↦ (StrongDual.toWeakDual (χ n) : WeakDual 𝕜 E)) := by
   refine ⟨fun h l ↦ ?_, fun h x ↦
-    h ⟨⟨⟨fun φ ↦ φ x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩, WeakDual.eval_continuous x⟩⟩
+    h ⟨⟨⟨fun φ ↦ φ x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩, WeakDual.continuous_eval continuous_id x⟩⟩
   obtain ⟨x, hx⟩ := WeakDual.exists_forall_apply_eq_apply l
   simpa only [hx, StrongDual.toWeakDual_apply] using h x
 end WeakDual
@@ -572,11 +580,11 @@ theorem isStronglyPSummable_top_iff {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup
     [ContinuousSMul 𝕜 E] [LocallyConvexSpace ℝ E] {x : ℕ → E} :
     IsStronglyPSummable 𝕜 ∞ x ↔ Tendsto x atTop (𝓝 0) := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.2 inferInstance
   have : PolynormableSpace 𝕜 E := LocallyConvexSpace.toPolynormableSpace
   rw [(PolynormableSpace.withSeminorms 𝕜 E).tendsto_nhds x 0]
-  exact ⟨fun h s ε hε ↦ by simpa [sub_zero, Real.norm_of_nonneg (apply_nonneg s.1 _)] using
-      NormedAddGroup.tendsto_nhds_zero.1 (lp.isSeqInLpOrC0_top_iff.1 (h s.1 s.2)) ε hε,
+  exact ⟨fun h s ε hε ↦ by simpa [sub_zero, Real.norm_of_nonneg (apply_nonneg s.val _)] using
+      NormedAddGroup.tendsto_nhds_zero.1 (lp.isSeqInLpOrC0_top_iff.1 (h s.val s.property)) ε hε,
     fun h s hs ↦ lp.isSeqInLpOrC0_top_iff.2 (NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ by
       simpa [sub_zero, Real.norm_of_nonneg (apply_nonneg s _)] using h ⟨s, hs⟩ ε hε)⟩
 end LocallyConvex
@@ -590,7 +598,7 @@ theorem WeakSpace.IsWeaklyPSummable.isStronglyPSummable_of_mem_submodule {𝕜 E
     (hx : WeakSpace.IsWeaklyPSummable 𝕜 p x) (hxV : ∀ n, x n ∈ V) :
     IsStronglyPSummable 𝕜 p x := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.2 inferInstance
   have : PolynormableSpace 𝕜 E := LocallyConvexSpace.toPolynormableSpace
   let b := Module.finBasis 𝕜 V
   choose φ hφ using fun i ↦
@@ -774,11 +782,13 @@ theorem isWeaklySeqPPrecompact_def : IsWeaklySeqPPrecompact 𝕜 p A ↔ ∀ x :
     (∀ n, x n ∈ A) → ∃ φ : ℕ → ℕ, StrictMono φ ∧ IsWeaklyPCauchySeq 𝕜 p (x ∘ φ) := Iff.rfl
 
 @[simp, grind =] theorem isWeaklySeqPComplete_iff : IsWeaklySeqPComplete 𝕜 p E ↔
-    ∀ x : ℕ → E, IsWeaklyPCauchySeq 𝕜 p x → ∃ a : E, IsWeaklyPConvergent 𝕜 p x a := ⟨(·.1), (⟨·⟩)⟩
+    ∀ x : ℕ → E, IsWeaklyPCauchySeq 𝕜 p x → ∃ a : E, IsWeaklyPConvergent 𝕜 p x a :=
+  ⟨(·.isWeaklyPConvergent_of_isWeaklyPCauchySeq), (⟨·⟩)⟩
 
 @[simp, grind =] theorem isWeaklySeqPAngelic_iff : IsWeaklySeqPAngelic 𝕜 p E ↔ ∀ x : ℕ → E, ∀ a,
     Tendsto (fun n ↦ toWeakSpace 𝕜 E (x n)) atTop (𝓝 (toWeakSpace 𝕜 E a)) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ IsWeaklyPConvergent 𝕜 p (x ∘ φ) a := ⟨(·.1), (⟨·⟩)⟩
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ IsWeaklyPConvergent 𝕜 p (x ∘ φ) a :=
+  ⟨(·.exists_subseq_isWeaklyPConvergent), (⟨·⟩)⟩
 
 /-- Weak sequential `p`-angelicity is equivalent to extracting weakly `p`-summable subsequences
 from weakly null sequences. -/
@@ -796,7 +806,8 @@ theorem isWeaklySeqPAngelic_iff_isWeaklyPSummable : IsWeaklySeqPAngelic 𝕜 p E
     (∀ A : Set E, IsRelCountablyCompact (toWeakSpace 𝕜 E '' A) → ∀ z : E,
       toWeakSpace 𝕜 E z ∈ closure (toWeakSpace 𝕜 E '' A) →
         ∃ u : ℕ → E, (∀ n, u n ∈ A) ∧ IsWeaklyPConvergent 𝕜 p u z) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.isRelCompact_of_isRelCountablyCompact, h.exists_seq_isWeaklyPConvergent⟩,
+    fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Monotonicity of weak `p`-angelicity in `p ≤ q`. -/
 theorem IsWeaklyPAngelic.mono (h : IsWeaklyPAngelic 𝕜 p E) (hpq : p ≤ q) :
@@ -834,8 +845,9 @@ theorem IsWeaklyPAngelic.of_angelicSpace_weakDual_top [AngelicSpace (WeakDual �
     { toEquiv := (toWeakSpace 𝕜 (WeakDual 𝕜 E)).toEquiv
       continuous_toFun := (toWeakSpaceCLM 𝕜 (WeakDual 𝕜 E)).continuous
       continuous_invFun := WeakDual.continuous_of_continuous_eval fun x ↦
-        WeakBilin.eval_continuous (topDualPairing 𝕜 (WeakDual 𝕜 E)).flip
-          ⟨⟨⟨fun φ ↦ φ x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩, WeakDual.eval_continuous x⟩ }
+        LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 (WeakDual 𝕜 E)).flip)
+          ⟨⟨⟨fun φ ↦ φ x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
+            WeakDual.continuous_eval continuous_id x⟩ }
   have : AngelicSpace (WeakSpace 𝕜 (WeakDual 𝕜 E)) := e.angelicSpace_iff.1 inferInstance
   exact IsWeaklyPAngelic.of_angelicSpace_top
 
@@ -867,9 +879,9 @@ private lemma exists_subseq_isWeaklyPConvergent_of_clusterPt
   let S : Set ℕ := {n : ℕ | ∀ φ : StrongDual 𝕜 E, φ (x n) = φ z}
   by_cases hS : S.Infinite
   · have : Infinite S := hS.to_subtype; let e := Nat.Subtype.orderIsoOfNat S
-    refine ⟨fun k ↦ (e k).1, fun _ _ hlt ↦ e.strictMono hlt, fun ψ ↦ ?_⟩
-    exact (funext fun k ↦ by rw [Function.comp_apply, map_sub, (e k).2 ψ, sub_self]; rfl :
-      (fun k ↦ ψ ((x ∘ fun k ↦ (e k).1) k - z)) = 0) ▸ lp.IsSeqInLpOrC0.zero (𝕜 := 𝕜) p
+    refine ⟨fun k ↦ (e k).val, fun _ _ hlt ↦ e.strictMono hlt, fun ψ ↦ ?_⟩
+    exact (funext fun k ↦ by rw [Function.comp_apply, map_sub, (e k).property ψ, sub_self]; rfl :
+      (fun k ↦ ψ ((x ∘ fun k ↦ (e k).val) k - z)) = 0) ▸ lp.IsSeqInLpOrC0.zero (𝕜 := 𝕜) p
   · obtain ⟨N, hN⟩ := (Set.not_infinite.1 hS).bddAbove
     let B : Set E := {y : E | ∃ n ≥ N + 1, x n = y}
     have hzB : toWeakSpace 𝕜 E z ∈ closure (toWeakSpace 𝕜 E '' B) := mem_closure_iff_nhds.2
@@ -886,12 +898,12 @@ private lemma exists_subseq_isWeaklyPConvergent_of_clusterPt
       have : Infinite {k : ℕ | idx k = m} := hinf.to_subtype
       let e := Nat.Subtype.orderIsoOfNat {k : ℕ | idx k = m}
       have hmS : m ∈ S := fun ψ ↦ by
-        have hstrict : StrictMono fun r ↦ (e r).1 := fun _ _ hlt ↦ e.strictMono hlt
-        have htend : Tendsto (fun r ↦ ψ (u (e r).1)) atTop (𝓝 (ψ z)) :=
+        have hstrict : StrictMono fun r ↦ (e r).val := fun _ _ hlt ↦ e.strictMono hlt
+        have htend : Tendsto (fun r ↦ ψ (u (e r).val)) atTop (𝓝 (ψ z)) :=
           (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1
             (isWeaklyPConvergent_top_iff.1 (huz.mono le_top)) ψ).comp hstrict.tendsto_atTop
-        have hconst : (fun r ↦ ψ (u (e r).1)) = fun _ ↦ ψ (x m) := funext fun r ↦ by
-          rw [← hidx_eq (e r).1, (e r).2]
+        have hconst : (fun r ↦ ψ (u (e r).val)) = fun _ ↦ ψ (x m) := funext fun r ↦ by
+          rw [← hidx_eq (e r).val, (e r).property]
         exact (tendsto_nhds_unique (hconst ▸ htend) tendsto_const_nhds).symm
       exact absurd (hN hmS) (by omega)
     obtain ⟨σ, hσ, hidxσ⟩ := extract_strictMono_of_finite_fibers hfin_fib
@@ -976,13 +988,13 @@ theorem hasSchurProperty_def (𝕜 E : Type*) [CommSemiring 𝕜] [TopologicalSp
     [ContinuousConstSMul 𝕜 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] :
     HasSchurProperty 𝕜 E = (∀ x : ℕ → E,
       Tendsto (fun n ↦ toWeakSpace 𝕜 E (x n)) atTop (𝓝 0) → Tendsto x atTop (𝓝 0)) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.tendsto_zero_of_tendsto_toWeakSpace, fun h ↦ ⟨h⟩⟩
 
 @[simp, grind =] theorem hasSchurProperty_iff (𝕜 E : Type*) [CommSemiring 𝕜] [TopologicalSpace 𝕜]
     [ContinuousAdd 𝕜] [ContinuousConstSMul 𝕜 𝕜] [AddCommGroup E] [Module 𝕜 E]
     [TopologicalSpace E] : HasSchurProperty 𝕜 E ↔
       ∀ x : ℕ → E, Tendsto (fun n ↦ toWeakSpace 𝕜 E (x n)) atTop (𝓝 0) → Tendsto x atTop (𝓝 0) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.tendsto_zero_of_tendsto_toWeakSpace, fun h ↦ ⟨h⟩⟩
 
 /-- In a topological vector space with `HasSchurProperty 𝕜 E`, every weakly convergent sequence
 converges in `E` to the same limit. -/
@@ -1016,8 +1028,9 @@ theorem hasSchurProperty_iff_isRelSeqCompact {𝕜 E : Type*} [CommRing 𝕜] [T
       · obtain ⟨n₀, hinf⟩ := hfib
         have : Infinite {k : ℕ | idx k = n₀} := hinf.to_subtype
         let e := Nat.Subtype.orderIsoOfNat {k : ℕ | idx k = n₀}
-        exact ⟨toWeakSpace 𝕜 E (x n₀), fun r ↦ (e r).1, fun _ _ hlt ↦ e.strictMono hlt,
-          tendsto_const_nhds.congr fun r ↦ by rw [Function.comp_apply, ← hidx_eq (e r).1, (e r).2]⟩
+        exact ⟨toWeakSpace 𝕜 E (x n₀), fun r ↦ (e r).val, fun _ _ hlt ↦ e.strictMono hlt,
+          tendsto_const_nhds.congr fun r ↦ by
+            rw [Function.comp_apply, ← hidx_eq (e r).val, (e r).property]⟩
       · push Not at hfib
         obtain ⟨σ, hσ, hidxσ⟩ := WeakSpace.extract_strictMono_of_finite_fibers hfib
         exact ⟨0, σ, hσ, (hx.comp hidxσ.tendsto_atTop).congr fun r ↦ hidx_eq (σ r)⟩
@@ -1084,9 +1097,9 @@ theorem ContinuousLinearMap.finiteDimensional_range_of_le_weakSpace {𝕜 E L : 
     (T.continuous.comp hle).continuousAt.preimage_mem_nhds
       (by simpa using Metric.ball_mem_nhds (0 : L) one_pos)
   let q : StrongDual 𝕜 E → Seminorm 𝕜 (WeakSpace 𝕜 E) :=
-    LinearMap.toSeminormFamily (E := WeakSpace 𝕜 E) (topDualPairing 𝕜 E).flip
+    LinearMap.toSeminormFamily (WeakSpace.pairing 𝕜 E)
   obtain ⟨F, r, hr, hsub⟩ :=
-    ((LinearMap.weakBilin_withSeminorms (topDualPairing 𝕜 E).flip).mem_nhds_iff 0 _).mp hmem
+    ((LinearMap.IsWeak.withSeminorms (WeakSpace.pairing 𝕜 E)).mem_nhds_iff 0 _).mp hmem
   have hker : (⨅ φ ∈ F, LinearMap.ker (φ : StrongDual 𝕜 E).toLinearMap) ≤
       LinearMap.ker T.toLinearMap := by
     intro x hx; by_contra hTx; rw [LinearMap.mem_ker] at hTx
@@ -1096,7 +1109,8 @@ theorem ContinuousLinearMap.finiteDimensional_range_of_le_weakSpace {𝕜 E L : 
       rw [Seminorm.mem_ball_zero]
       exact Seminorm.finset_sup_apply_lt hr fun φ hφ ↦ by
         have hφx : φ x = 0 := (Submodule.mem_iInf _).1 ((Submodule.mem_iInf _).1 hx φ) hφ
-        have hq : q φ (toWeakSpace 𝕜 E (c • x)) = ‖φ (c • x)‖ := rfl
+        have hq : q φ (toWeakSpace 𝕜 E (c • x)) = ‖φ (c • x)‖ := by
+          simp [q, WeakSpace.pairing_apply_toWeakSpace_apply]
         rw [hq, map_smul, hφx, smul_zero, norm_zero]; exact hr
     have hmem_ball :
         (T ∘ (toWeakSpace 𝕜 E).symm) (toWeakSpace 𝕜 E (c • x)) ∈ Metric.ball (0 : L) 1 :=
@@ -1127,8 +1141,9 @@ theorem ContinuousLinearMap.finiteDimensional_range_of_weakSpace {𝕜 F L : Typ
   refine WeakBilin.continuous_of_continuous_eval (topDualPairing 𝕜 F).flip fun φ ↦ ?_
   let ψ : StrongDual 𝕜 (WeakSpace 𝕜 F) :=
     { toLinearMap := φ.toLinearMap.comp (toWeakSpace 𝕜 F).symm.toLinearMap
-      cont := WeakBilin.eval_continuous (topDualPairing 𝕜 F).flip φ }
-  exact WeakBilin.eval_continuous (topDualPairing 𝕜 (WeakSpace 𝕜 F)).flip ψ
+      cont := LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 F).flip) φ }
+  exact LinearMap.IsWeak.continuous_eval
+    (WeakBilin.pairing (topDualPairing 𝕜 (WeakSpace 𝕜 F)).flip) ψ
 
 end WeakToNormFiniteDim
 
@@ -1207,19 +1222,19 @@ theorem lp.isCompact_closure_iff_tendsto_tail {𝕜 : Type*} [NormedField 𝕜] 
         Real.sSup_nonneg (by rintro _ ⟨_, _, rfl⟩; exact htail_nonneg m _)
       have hlt := hm m le_rfl; dsimp only [tail] at h0 ⊢
       rwa [Real.dist_eq, sub_zero, abs_of_nonneg h0] at hlt
-    let R_map : (Fin m → 𝕜) → lp (fun _ : ℕ ↦ 𝕜) p := fun c ↦ ∑ i : Fin m, lp.single p i.1 (c i)
+    let R_map : (Fin m → 𝕜) → lp (fun _ : ℕ ↦ 𝕜) p := fun c ↦ ∑ i : Fin m, lp.single p i.val (c i)
     have hK_cpt : IsCompact (R_map '' Set.univ.pi fun _ ↦ Metric.closedBall (0 : 𝕜) (max C 0)) :=
       (isCompact_univ_pi fun _ ↦ isCompact_closedBall (0 : 𝕜) (max C 0)).image
         (continuous_finsetSum _ fun i _ ↦
-          (lp.isometry_single i.1).continuous.comp (continuous_apply i))
+          (lp.isometry_single i.val).continuous.comp (continuous_apply i))
     obtain ⟨t, ht_fin, ht_cov⟩ :=
       Metric.totallyBounded_iff.1 hK_cpt.totallyBounded (ε / 2) (half_pos hε)
     refine ⟨t, ht_fin, fun x hxA ↦ ?_⟩
     have htrunc_mem :
         trunc m x ∈ R_map '' Set.univ.pi fun _ ↦ Metric.closedBall (0 : 𝕜) (max C 0) :=
-      ⟨fun i : Fin m ↦ x i.1, fun i _ ↦ by
+      ⟨fun i : Fin m ↦ x i.val, fun i _ ↦ by
         rw [Metric.mem_closedBall, dist_zero_right]
-        exact (lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' x i.1).trans
+        exact (lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' x i.val).trans
           ((hC x hxA).trans (le_max_left _ _)),
         by dsimp only [R_map, trunc]; rw [Fin.sum_univ_eq_sum_range (fun i ↦ lp.single p i (x i))]⟩
     obtain ⟨y, hy_t, hy_ball⟩ := Set.mem_iUnion₂.1 (ht_cov htrunc_mem)
@@ -1240,29 +1255,65 @@ theorem ZeroAtInftyContinuousMap.isCompact_closure_iff_tendsto_coord {𝕜 : Typ
   have hbdd_coord (n : ℕ) : BddAbove ((fun x : C₀(ℕ, 𝕜) ↦ ‖x n‖) '' A) := by
     obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hAbdd
     exact ⟨C, fun _ ⟨x, hx, heq⟩ ↦ heq ▸ (norm_coe_le_norm x n).trans (hC x hx)⟩
-  have hcpt_tb : IsCompact (closure A) ↔ TotallyBounded A :=
-    ⟨fun h ↦ h.totallyBounded.subset subset_closure,
-      fun h ↦ h.closure.isCompact_of_isComplete isClosed_closure.isComplete⟩
-  rw [hcpt_tb, ← TauCeti.isCompactoidSet_iff_totallyBounded (K := 𝕜),
-    TauCeti.isCompactoidSet_iff_isBounded_and_exists_finset_forall_norm_lt, and_iff_right hAbdd]
-  refine ⟨fun hdecay ↦ Metric.tendsto_atTop.2 fun ε hε ↦ ?_, fun hlim ε hε ↦ ?_⟩
-  · obtain ⟨T, hT⟩ := hdecay (ε / 2) (half_pos hε)
-    refine ⟨T.sup id + 1, fun n hn ↦ ?_⟩
-    have hnT : n ∉ T := fun hmem ↦ by
-      have hle : n ≤ T.sup id := by simpa using Finset.le_sup (f := id) hmem
-      omega
-    have h0 : 0 ≤ sSup ((fun x : C₀(ℕ, 𝕜) ↦ ‖x n‖) '' A) :=
-      Real.sSup_nonneg fun _ ⟨_, _, heq⟩ ↦ heq ▸ norm_nonneg _
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]
+  have hsup_nonneg (n : ℕ) : 0 ≤ sSup ((fun x : C₀(ℕ, 𝕜) ↦ ‖x n‖) '' A) :=
+    Real.sSup_nonneg fun _ ⟨_, _, heq⟩ ↦ heq ▸ norm_nonneg _
+  refine ⟨fun hcpt ↦ Metric.tendsto_atTop.2 fun ε hε ↦ ?_, fun hlim ↦ ?_⟩
+  · obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.1
+      (hcpt.totallyBounded.subset subset_closure) (ε / 4) (by positivity)
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (ht_fin.eventually_all.2 fun y _ ↦
+      (Metric.tendsto_nhds.1 (Nat.cofinite_eq_atTop ▸ y.tendsto_cofinite) (ε / 4) (by positivity))
+        |>.mono fun n hn ↦ by simpa [dist_zero_right] using hn)
+    refine ⟨N, fun n hn ↦ ?_⟩
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (hsup_nonneg n)]
     refine ((csSup_le_iff (hbdd_coord n) (hAne.image _)).2 ?_).trans_lt (half_lt_self hε)
-    rintro _ ⟨x, hxA, rfl⟩; exact (hT x hxA n hnT).le
-  · obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hlim ε hε
-    refine ⟨Finset.range N, fun x hxA n hn ↦ ?_⟩
-    have h0 : 0 ≤ sSup ((fun x : C₀(ℕ, 𝕜) ↦ ‖x n‖) '' A) :=
-      Real.sSup_nonneg fun _ ⟨_, _, heq⟩ ↦ heq ▸ norm_nonneg _
-    have hlt := hN n (by simpa [Finset.mem_range] using hn)
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg h0] at hlt
-    exact (le_csSup (hbdd_coord n) ⟨x, hxA, rfl⟩).trans_lt hlt
+    rintro _ ⟨x, hxA, rfl⟩
+    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (ht_cov hxA)
+    rw [Metric.mem_ball, dist_eq_norm] at hxy
+    calc ‖x n‖ = ‖(x - y) n + y n‖ := by simp
+      _ ≤ ‖(x - y) n‖ + ‖y n‖ := norm_add_le _ _
+      _ ≤ ‖x - y‖ + ‖y n‖ := add_le_add (norm_coe_le_norm (x - y) n) le_rfl
+      _ ≤ ε / 4 + ε / 4 := (add_lt_add hxy (hN n hn y hy)).le
+      _ = ε / 2 := by ring
+  · refine TotallyBounded.isCompact_of_isComplete
+      (TotallyBounded.closure ?_) isClosed_closure.isComplete
+    refine Metric.totallyBounded_iff.2 fun ε hε ↦ ?_
+    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hAbdd
+    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hlim (ε / 3) (by positivity)
+    let trunc (x : C₀(ℕ, 𝕜)) : C₀(ℕ, 𝕜) :=
+      ZeroAtInftyContinuousMap.indicatorCLM 𝕜 (Finset.range N : Set ℕ) x
+    let R_map : (Fin N → 𝕜) → C₀(ℕ, 𝕜) :=
+      fun c ↦ ∑ i : Fin N, ZeroAtInftyContinuousMap.singleCLM 𝕜 i.val (c i)
+    have hK_cpt : IsCompact (R_map '' Set.univ.pi fun _ ↦ Metric.closedBall (0 : 𝕜) (max C 0)) :=
+      (isCompact_univ_pi fun _ ↦ isCompact_closedBall (0 : 𝕜) (max C 0)).image
+        (continuous_finsetSum _ fun i _ ↦
+          (ZeroAtInftyContinuousMap.singleCLM 𝕜 i.val).continuous.comp (continuous_apply i))
+    obtain ⟨t, ht_fin, ht_cov⟩ :=
+      Metric.totallyBounded_iff.1 hK_cpt.totallyBounded (ε / 2) (half_pos hε)
+    refine ⟨t, ht_fin, fun x hxA ↦ ?_⟩
+    have htrunc_mem :
+        trunc x ∈ R_map '' Set.univ.pi fun _ ↦ Metric.closedBall (0 : 𝕜) (max C 0) :=
+      ⟨fun i : Fin N ↦ x i.val, fun i _ ↦ by
+        rw [Metric.mem_closedBall, dist_zero_right]
+        exact (norm_coe_le_norm x i.val).trans ((hC x hxA).trans (le_max_left _ _)), by
+        dsimp only [R_map, trunc]
+        simp_rw [ZeroAtInftyContinuousMap.singleCLM_apply]
+        rw [ZeroAtInftyContinuousMap.indicatorCLM_finset_apply,
+          Fin.sum_univ_eq_sum_range (fun i ↦ ZeroAtInftyContinuousMap.single i (x i))]⟩
+    obtain ⟨y, hy_t, hy_ball⟩ := Set.mem_iUnion₂.1 (ht_cov htrunc_mem)
+    have hxt : ‖x - trunc x‖ ≤ ε / 3 := by
+      refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).2 fun n ↦ ?_
+      change ‖x n - (ZeroAtInftyContinuousMap.indicatorCLM 𝕜 (Finset.range N : Set ℕ) x) n‖ ≤ _
+      rw [ZeroAtInftyContinuousMap.coe_indicatorCLM]
+      by_cases hn : n < N
+      · rw [Set.indicator_of_mem (Finset.mem_coe.2 (Finset.mem_range.2 hn)), sub_self, norm_zero]
+        positivity
+      · rw [Set.indicator_of_notMem (by simp [hn]), sub_zero]
+        have hlt := hN n (Nat.le_of_not_lt hn)
+        rw [Real.dist_eq, sub_zero, abs_of_nonneg (hsup_nonneg n)] at hlt
+        exact (le_csSup (hbdd_coord n) ⟨x, hxA, rfl⟩).trans hlt.le
+    rw [Metric.mem_ball] at hy_ball
+    exact Set.mem_iUnion₂.2 ⟨y, hy_t, Metric.mem_ball.2 ((dist_triangle _ (trunc x) _).trans_lt
+      (by rw [dist_eq_norm]; linarith))⟩
 end CompactCriteriaLpC0
 
 /-! ### 5. Nontrivial Witnesses and Separation Examples -/

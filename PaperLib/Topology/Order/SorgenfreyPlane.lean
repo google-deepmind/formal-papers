@@ -31,6 +31,11 @@ $\mathbb{R}_{\ell}$ (`TopologicalSpace.SorgenfreyLine`) and its square $\mathbb{
   `TopologicalSpace.SorgenfreyLine.isClosed_of_subset_antiDiagonal`,
   `TopologicalSpace.SorgenfreyLine.not_normalSpace_prod`: the closed discrete anti-diagonal and
   non-normality of `TopologicalSpace.SorgenfreyLine × TopologicalSpace.SorgenfreyLine`.
+
+## References
+
+* Sagarmoy Bag, Ram Chandra Manna, Sourav Kanti Patra, *$Ps$-normal and $Ps$-Tychonoff spaces*,
+  arXiv:1907.08762 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -50,19 +55,19 @@ instance instHereditarilyLindelofSpace : HereditarilyLindelofSpace SorgenfreyLin
   intro ι V hVo hUV
   classical
   have hex : ∀ x : U, ∃ (i : ι) (b : SorgenfreyLine),
-      x.1 < b ∧ Set.Ico x.1 b ⊆ V i := by
+      x.val < b ∧ Set.Ico x.val b ⊆ V i := by
     intro x
-    obtain ⟨i, hxi⟩ := mem_iUnion.mp (hUV x.2)
-    obtain ⟨b, hxb, hsub⟩ := isOpen_iff_forall_exists_Ico.mp (hVo i) x.1 hxi
+    obtain ⟨i, hxi⟩ := mem_iUnion.mp (hUV x.property)
+    obtain ⟨b, hxb, hsub⟩ := isOpen_iff_forall_exists_Ico.mp (hVo i) x.val hxi
     exact ⟨i, b, hxb, hsub⟩
   choose idx upper hlt hsub using hex
-  let W : Set ℝ := ⋃ x : U, Set.Ioo x.1.toReal (upper x).toReal
+  let W : Set ℝ := ⋃ x : U, Set.Ioo x.val.toReal (upper x).toReal
   have hW_lind : IsLindelof W := HereditarilyLindelofSpace.isLindelof W
   obtain ⟨t₁, ht₁_count, ht₁_cov⟩ := hW_lind.elim_countable_subcover
-    (fun x : U ↦ Set.Ioo x.1.toReal (upper x).toReal)
+    (fun x : U ↦ Set.Ioo x.val.toReal (upper x).toReal)
     (fun _ ↦ isOpen_Ioo) subset_rfl
-  let R : Set U := {x : U | x.1.toReal ∉ W}
-  have hR_disj : R.PairwiseDisjoint fun x : U ↦ Set.Ico x.1.toReal (upper x).toReal := by
+  let R : Set U := {x : U | x.val.toReal ∉ W}
+  have hR_disj : R.PairwiseDisjoint fun x : U ↦ Set.Ico x.val.toReal (upper x).toReal := by
     intro x hx y hy hxy
     dsimp [Function.onFun]
     rw [Set.disjoint_left]
@@ -72,13 +77,13 @@ instance instHereditarilyLindelofSpace : HereditarilyLindelofSpace SorgenfreyLin
         ⟨x, toReal_lt_toReal.mpr hlt_xy, hzy.1.trans_lt hzx.2⟩)
     · exact hx (mem_iUnion.mpr
         ⟨y, toReal_lt_toReal.mpr hgt_xy, hzx.1.trans_lt hzy.2⟩)
-  have hR_rat : ∀ x : R, ∃ q : ℚ, x.1.1.toReal < (q : ℝ) ∧ (q : ℝ) < (upper x.1).toReal :=
-    fun x ↦ exists_rat_btwn (hlt x.1)
+  have hR_rat : ∀ x : R, ∃ q : ℚ, x.val.val.toReal < (q : ℝ) ∧ (q : ℝ) < (upper x.val).toReal :=
+    fun x ↦ exists_rat_btwn (hlt x.val)
   choose q hq_lo hq_hi using hR_rat
   have hq_inj : Function.Injective q := by
     intro x y hq_eq
     by_contra hxy
-    have hdisj := hR_disj x.2 y.2 (Subtype.coe_ne_coe.mpr hxy)
+    have hdisj := hR_disj x.property y.property (Subtype.coe_ne_coe.mpr hxy)
     refine Set.disjoint_left.mp hdisj ⟨(hq_lo x).le, hq_hi x⟩ ?_
     rw [hq_eq]
     exact ⟨(hq_lo y).le, hq_hi y⟩

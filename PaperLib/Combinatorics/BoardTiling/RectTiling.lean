@@ -45,6 +45,11 @@ tileability of all sufficiently large rectangles.
   `Combinatorics.Grid.isPrimitive_iff_exists_forall_gt_isPerfectlyTileableBy`: complete
   characterization showing that a finite collection `R` of integer rectangles is primitive iff all
   sufficiently large `W × H` rectangles are perfectly tileable by `R`.
+
+## References
+
+* Johan Wästlund, *Billiards, Checkers, and Quadratic Reciprocity*, arXiv:2401.17135 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,7 +278,7 @@ theorem isPerfectlyTileableBy_of_mem {R : Set RectTile} {t : RectTile} (ht : t �
     IsPerfectlyTileableBy R t.width t.height := by
   have hne : rectBoard t.width t.height ≠ ⊥ := by
     change rectBoard t.width t.height ≠ ∅
-    rw [← Finset.nonempty_iff_ne_empty]
+    rw [Finset.ne_empty_iff_nonempty]
     exact t.cellsAt_nonempty (0, 0)
   refine ⟨Finpartition.indiscrete hne, fun part hpart ↦ ?_⟩
   rw [Finpartition.indiscrete_parts, Finset.mem_singleton] at hpart

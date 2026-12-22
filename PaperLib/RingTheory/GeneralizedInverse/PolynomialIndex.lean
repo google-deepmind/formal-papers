@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.ComputeDegree
 
@@ -18,13 +19,13 @@ invariance, annihilating-polynomial Drazin invertibility criteria, and the exact
 the algebraic Drazin index with the multiplicity of $0$ as a root of the minimal polynomial over a
 field:
 
-1. **Unit conjugation and matrix reindex similarity**: bundled ring and algebra equivalences
-   `Units.conjRingEquiv` and `Units.conjAlgEquiv` ($a \mapsto u a u^{-1}$), preserving Drazin
-   invertibility, Drazin index, and minimal polynomial while transforming $a^d$ to $u a^d u^{-1}$,
-   together with matrix unit-similarity (`Matrix.drazinInverse_conj`) and permutation reindexing
-   (`Matrix.isDrazinInvertible_reindex`, `Matrix.minpoly_reindex`; `Matrix.drazinIndex_reindex`
-   and `Matrix.drazinInverse_reindex` are re-exported from
-   `PaperLib.LinearAlgebra.Matrix.GroupInverse`).
+1. **Unit conjugation and matrix reindex similarity**: unit conjugation $a \mapsto u a u^{-1}$
+   (via Mathlib's `ConjAct.unitsMulSemiringAction` and `MulSemiringAction.toRingEquiv` /
+   `MulSemiringAction.toAlgEquiv`) preserves Drazin invertibility, Drazin index, and minimal
+   polynomial while transforming $a^d$ to $u a^d u^{-1}$, together with matrix unit-similarity
+   (`Matrix.drazinInverse_conj`) and permutation reindexing (`Matrix.isDrazinInvertible_reindex`,
+   `Matrix.minpoly_reindex`; `Matrix.drazinIndex_reindex` and `Matrix.drazinInverse_reindex` are
+   re-exported from `PaperLib.LinearAlgebra.Matrix.GroupInverse`).
 2. **One-sided power stabilization and annihilating polynomials**: the monoid stabilization formula
    `IsDrazinInverseOf.pow_mul_pow_succ_eq` ($a^k = a^{k+1} x \implies a^k x^{k+1} = a^d$ without
    assuming commutativity between $a$ and $x$), and the annihilating-polynomial criterion for
@@ -43,8 +44,7 @@ field:
 
 ## Main declarations
 
-- `Units.conjRingEquiv`, `Units.conjAlgEquiv`, `isDrazinInvertible_conj`, `drazinIndex_conj`,
-  `drazinInverse_conj`, `minpoly_conj`
+- `isDrazinInvertible_conj`, `drazinIndex_conj`, `drazinInverse_conj`, `minpoly_conj`
 - `Matrix.isDrazinInvertible_reindex`, `Matrix.minpoly_reindex`, `Matrix.isDrazinInvertible_conj`,
   `Matrix.drazinIndex_conj`, `Matrix.drazinInverse_conj`, `Matrix.minpoly_conj`
 - `IsDrazinInverseOf.pow_mul_pow_succ_eq`,
@@ -62,6 +62,11 @@ field:
 - `Matrix.isDrazinInvertible`, `Matrix.drazinIndex_eq_rootMultiplicity_minpoly`,
   `Matrix.drazinIndex_eq_of_aeval_X_pow_mul`,
   `Matrix.drazinIndex_jordanShiftThree`, `Matrix.drazinIndex_cyclePermThree`
+
+## References
+
+* C. Mendes Araújo, Faustino Maciala, Pedro Patrício, *Drazin Inverses and Walk Structure of
+  Oriented Dutch Windmill Graphs*, arXiv:2603.15543 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,51 +77,6 @@ open Polynomial
 
 section UnitConjugation
 
-namespace Units
-
-/-- Conjugation by a unit `u : Aˣ` as a ring automorphism `A ≃+* A` sending `a` to
-`(u : A) * a * (↑u⁻¹ : A)`. -/
-def conjRingEquiv {A : Type*} [Semiring A] (u : Aˣ) : A ≃+* A where
-  toFun a := (u : A) * a * (↑u⁻¹ : A)
-  invFun a := (↑u⁻¹ : A) * a * (u : A)
-  left_inv a := by
-    calc (↑u⁻¹ : A) * ((u : A) * a * (↑u⁻¹ : A)) * (u : A)
-        = ((↑u⁻¹ : A) * (u : A)) * a * ((↑u⁻¹ : A) * (u : A)) := by simp only [mul_assoc]
-      _ = a := by simp only [Units.inv_mul, one_mul, mul_one]
-  right_inv a := by
-    calc (u : A) * ((↑u⁻¹ : A) * a * (u : A)) * (↑u⁻¹ : A)
-        = ((u : A) * (↑u⁻¹ : A)) * a * ((u : A) * (↑u⁻¹ : A)) := by simp only [mul_assoc]
-      _ = a := by simp only [Units.mul_inv, one_mul, mul_one]
-  map_mul' a b := by
-    calc (u : A) * (a * b) * (↑u⁻¹ : A)
-        = (u : A) * a * ((↑u⁻¹ : A) * (u : A)) * b * (↑u⁻¹ : A) := by simp [mul_assoc]
-      _ = ((u : A) * a * (↑u⁻¹ : A)) * ((u : A) * b * (↑u⁻¹ : A)) := by simp only [mul_assoc]
-  map_add' a b := by simp only [mul_add, add_mul]
-
-@[simp] theorem conjRingEquiv_apply {A : Type*} [Semiring A] (u : Aˣ) (a : A) :
-    conjRingEquiv u a = (u : A) * a * (↑u⁻¹ : A) := rfl
-
-@[simp] theorem conjRingEquiv_symm {A : Type*} [Semiring A] (u : Aˣ) :
-    (conjRingEquiv u).symm = conjRingEquiv u⁻¹ := rfl
-
-/-- Conjugation by a unit `u : Aˣ` as an `R`-algebra automorphism `A ≃ₐ[R] A` sending `a` to
-`(u : A) * a * (↑u⁻¹ : A)`. -/
-def conjAlgEquiv (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (u : Aˣ) : A ≃ₐ[R] A where
-  __ := conjRingEquiv u
-  commutes' r := by
-    change (u : A) * algebraMap R A r * (↑u⁻¹ : A) = algebraMap R A r
-    rw [← Algebra.commutes r (u : A), mul_assoc, Units.mul_inv, mul_one]
-
-@[simp] theorem conjAlgEquiv_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (u : Aˣ) (a : A) : conjAlgEquiv R u a = (u : A) * a * (↑u⁻¹ : A) := rfl
-
-@[simp] theorem conjAlgEquiv_symm {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (u : Aˣ) : (conjAlgEquiv R u).symm = conjAlgEquiv R u⁻¹ :=
-  AlgEquiv.ext fun _ ↦ rfl
-
-end Units
-
 section SemiringConj
 
 variable {A : Type*} [Semiring A]
@@ -124,18 +84,18 @@ variable {A : Type*} [Semiring A]
 /-- Unit conjugation preserves and reflects Drazin invertibility. -/
 theorem isDrazinInvertible_conj (u : Aˣ) (a : A) :
     IsDrazinInvertible ((u : A) * a * (↑u⁻¹ : A)) ↔ IsDrazinInvertible a :=
-  (Units.conjRingEquiv u).isDrazinInvertible_iff
+  (MulSemiringAction.toRingEquiv (ConjAct Aˣ) A (ConjAct.toConjAct u)).isDrazinInvertible_iff
 
 /-- Unit conjugation preserves the Drazin index. -/
 @[simp] theorem drazinIndex_conj (u : Aˣ) (a : A) :
     drazinIndex ((u : A) * a * (↑u⁻¹ : A)) = drazinIndex a :=
-  (Units.conjRingEquiv u).drazinIndex_apply a
+  (MulSemiringAction.toRingEquiv (ConjAct Aˣ) A (ConjAct.toConjAct u)).drazinIndex_apply a
 
 /-- Unit conjugation transforms the Drazin inverse compatibly:
 $(u a u^{-1})^d = u a^d u^{-1}$. -/
 @[simp] theorem drazinInverse_conj (u : Aˣ) (a : A) :
     drazinInverse ((u : A) * a * (↑u⁻¹ : A)) = (u : A) * drazinInverse a * (↑u⁻¹ : A) :=
-  ((Units.conjRingEquiv u).map_drazinInverse a).symm
+  ((MulSemiringAction.toRingEquiv (ConjAct Aˣ) A (ConjAct.toConjAct u)).map_drazinInverse a).symm
 
 end SemiringConj
 
@@ -144,7 +104,7 @@ ring. -/
 @[simp] theorem minpoly_conj {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (u : Aˣ)
     (a : A) :
     minpoly R ((u : A) * a * (↑u⁻¹ : A)) = minpoly R a :=
-  minpoly.algEquiv_eq (Units.conjAlgEquiv R u) a
+  minpoly.algEquiv_eq (MulSemiringAction.toAlgEquiv R A (ConjAct.toConjAct u)) a
 
 end UnitConjugation
 

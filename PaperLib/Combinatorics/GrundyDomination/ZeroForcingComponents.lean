@@ -44,6 +44,11 @@ forcing sets.
   `SimpleGraph.witness_adj_notMem_pathGraph_three`,
   `SimpleGraph.sharpness_not_mem_pathGraph_two`,
   `SimpleGraph.sharpness_isolated_bot_fin_two`.
+
+## References
+
+* Aida Abiad, Pax Mallee, *Propagation processes on (hyper)graphs: where zero forcing and
+  burning meet*, arXiv:2602.13149 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,13 +66,13 @@ zero-forces `v` from `Subtype.val ⁻¹' B` in `G.induce S` if and only if `u.1`
 from `B` in `G`. -/
 theorem zeroForces_induce_iff_of_closed {G : SimpleGraph V} {S : Set V}
     (hS : ∀ u ∈ S, ∀ v, G.Adj u v → v ∈ S) (B : Set V) (u v : S) :
-    (G.induce S).ZeroForces (Subtype.val ⁻¹' B) u v ↔ G.ZeroForces B u.1 v.1 := by
+    (G.induce S).ZeroForces (Subtype.val ⁻¹' B) u v ↔ G.ZeroForces B u.val v.val := by
   simp only [zeroForces_iff, Set.mem_preimage, induce_adj]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · intro h w haw hwB
-    exact congrArg Subtype.val (h ⟨w, hS u.1 u.2 w haw⟩ haw hwB)
+    exact congrArg Subtype.val (h ⟨w, hS u.val u.property w haw⟩ haw hwB)
   · intro h w haw hwB
-    exact Subtype.ext (h w.1 haw hwB)
+    exact Subtype.ext (h w.val haw hwB)
 
 /-- One synchronous forcing round in `G` restricts cleanly to any adjacency-closed subset `S`. -/
 theorem zeroForcingStep_inter_of_closed {G : SimpleGraph V} {S : Set V}
@@ -100,10 +105,10 @@ private lemma zeroForcingStep_iterate_inter_of_closed {G : SimpleGraph V} {S : S
     have hpre : Subtype.val ⁻¹' ((G.zeroForcingStep)^[n] B) =
         ((G.induce S).zeroForcingStep)^[n] (Subtype.val ⁻¹' B) := by
       ext x
-      have hmem : x.1 ∈ (G.zeroForcingStep)^[n] B ∩ S ↔
-          x.1 ∈ Subtype.val '' (((G.induce S).zeroForcingStep)^[n] (Subtype.val ⁻¹' B)) :=
-        Set.ext_iff.mp ih x.1
-      simpa [Set.mem_inter_iff, x.2, Subtype.val_injective.mem_set_image] using hmem
+      have hmem : x.val ∈ (G.zeroForcingStep)^[n] B ∩ S ↔
+          x.val ∈ Subtype.val '' (((G.induce S).zeroForcingStep)^[n] (Subtype.val ⁻¹' B)) :=
+        Set.ext_iff.mp ih x.val
+      simpa [Set.mem_inter_iff, x.property, Subtype.val_injective.mem_set_image] using hmem
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
       zeroForcingStep_inter_of_closed hS ((G.zeroForcingStep)^[n] B), hpre]
 
@@ -137,7 +142,7 @@ theorem isZeroForcingSet_iff_forall_connectedComponent (G : SimpleGraph V) (B : 
   simp only [isZeroForcingSet_iff]
   refine ⟨fun h c ↦ ?_, fun h ↦ ?_⟩
   · refine Set.eq_univ_iff_forall.mpr fun x ↦ ?_
-    have hx : x.1 ∈ G.zeroForcingClosure B ∩ c.supp := ⟨h ▸ Set.mem_univ x.1, x.2⟩
+    have hx : x.val ∈ G.zeroForcingClosure B ∩ c.supp := ⟨h ▸ Set.mem_univ x.val, x.property⟩
     rw [G.zeroForcingClosure_inter_connectedComponent_supp c B] at hx
     exact Subtype.val_injective.mem_set_image.mp hx
   · refine Set.eq_univ_iff_forall.mpr fun v ↦ ?_
@@ -283,8 +288,8 @@ private lemma ncard_eq_sum_preimage_connectedComponent [Finite V] (G : SimpleGra
   classical
   let _ := Fintype.ofFinite V
   let e : B ≃ Σ c : G.ConnectedComponent, (Subtype.val ⁻¹' B : Set c.supp) :=
-    { toFun := fun v ↦ ⟨G.connectedComponentMk v.1, ⟨⟨v.1, rfl⟩, v.2⟩⟩
-      invFun := fun p ↦ ⟨p.2.1.1, p.2.2⟩
+    { toFun := fun v ↦ ⟨G.connectedComponentMk v.val, ⟨⟨v.val, rfl⟩, v.property⟩⟩
+      invFun := fun p ↦ ⟨p.2.val.val, p.2.property⟩
       left_inv := fun v ↦ Subtype.ext rfl
       right_inv := fun ⟨c, ⟨⟨v, hv⟩, hvB⟩⟩ ↦ by
         have hc : G.connectedComponentMk v = c := hv
@@ -310,10 +315,10 @@ theorem zeroForcingNumber_eq_sum_connectedComponent [Finite V] (G : SimpleGraph 
       intro c
       ext x
       simp only [Set.mem_preimage, B, Set.mem_iUnion, Set.mem_image, Subtype.exists]
-      refine ⟨?_, fun hx ↦ ⟨c, x.1, x.2, hx, rfl⟩⟩
+      refine ⟨?_, fun hx ↦ ⟨c, x.val, x.property, hx, rfl⟩⟩
       rintro ⟨c', v, hv, hvBc, hxv⟩
       have hcc' : c' = c :=
-        ConnectedComponent.eq_of_common_vertex (hxv ▸ hv) x.2
+        ConnectedComponent.eq_of_common_vertex (hxv ▸ hv) x.property
       subst hcc'
       have hxveq : (⟨v, hv⟩ : c'.supp) = x := Subtype.ext hxv
       exact hxveq ▸ hvBc
@@ -360,11 +365,11 @@ theorem zeroForcingNumber_induce_biUnion_connectedComponent [Finite V] (G : Simp
   let e : (C : Set G.ConnectedComponent) ≃ (G.induce S).ConnectedComponent :=
     { toFun := fun c ↦
         (G.induce S).connectedComponentMk
-          ⟨c.1.out, Set.mem_iUnion₂.mpr ⟨c.1, c.2, c.1.out_eq⟩⟩
+          ⟨c.val.out, Set.mem_iUnion₂.mpr ⟨c.val, c.property, c.val.out_eq⟩⟩
       invFun := fun d ↦
-        ⟨G.connectedComponentMk d.out.1, by
-          obtain ⟨c, hcC, hmem⟩ := Set.mem_iUnion₂.mp d.out.2
-          have hc : G.connectedComponentMk d.out.1 = c := hmem
+        ⟨G.connectedComponentMk d.out.val, by
+          obtain ⟨c, hcC, hmem⟩ := Set.mem_iUnion₂.mp d.out.property
+          have hc : G.connectedComponentMk d.out.val = c := hmem
           exact hc ▸ hcC⟩
       left_inv := fun ⟨c, hcC⟩ ↦ by
         apply Subtype.ext
@@ -376,41 +381,41 @@ theorem zeroForcingNumber_induce_biUnion_connectedComponent [Finite V] (G : Simp
           ConnectedComponent.exact (Quot.out_eq _)
         have hreachG : G.Reachable
             ((G.induce S).connectedComponentMk
-              ⟨c.out, Set.mem_iUnion₂.mpr ⟨c, hcC, c.out_eq⟩⟩).out.1
+              ⟨c.out, Set.mem_iUnion₂.mpr ⟨c, hcC, c.out_eq⟩⟩).out.val
             c.out :=
           hreach.map (Embedding.induce S).toHom
         exact (ConnectedComponent.sound hreachG).trans c.out_eq
       right_inv := fun d ↦ by
-        let c : G.ConnectedComponent := G.connectedComponentMk d.out.1
+        let c : G.ConnectedComponent := G.connectedComponentMk d.out.val
         have hcC : c ∈ C := by
-          obtain ⟨c', hc', hmem⟩ := Set.mem_iUnion₂.mp d.out.2
+          obtain ⟨c', hc', hmem⟩ := Set.mem_iUnion₂.mp d.out.property
           have hcc' : c = c' := hmem
           exact hcc' ▸ hc'
-        have hreachG : G.Reachable c.out d.out.1 :=
+        have hreachG : G.Reachable c.out d.out.val :=
           ConnectedComponent.exact c.out_eq
         have hreachS : (G.induce S).Reachable
             ⟨c.out, Set.mem_iUnion₂.mpr ⟨c, hcC, c.out_eq⟩⟩ d.out := by
           obtain ⟨w⟩ := hreachG
-          exact ⟨hlift _ d.out.2 w⟩
+          exact ⟨hlift _ d.out.property w⟩
         exact (ConnectedComponent.sound hreachS).trans (Quot.out_eq d) }
   have hiso : ∀ c : (C : Set G.ConnectedComponent),
-      (G.induce c.1.supp) ≃g ((G.induce S).induce (e c).supp) := fun c ↦
+      (G.induce c.val.supp) ≃g ((G.induce S).induce (e c).supp) := fun c ↦
     { toFun := fun x ↦
-        ⟨⟨x.1, Set.mem_iUnion₂.mpr ⟨c.1, c.2, x.2⟩⟩, by
+        ⟨⟨x.val, Set.mem_iUnion₂.mpr ⟨c.val, c.property, x.property⟩⟩, by
           change (G.induce S).connectedComponentMk _ = e c
           apply ConnectedComponent.sound
-          have hreachG : G.Reachable x.1 c.1.out :=
-            c.1.reachable_of_mem_supp x.2 c.1.out_eq
+          have hreachG : G.Reachable x.val c.val.out :=
+            c.val.reachable_of_mem_supp x.property c.val.out_eq
           obtain ⟨w⟩ := hreachG
           exact ⟨hlift _ _ w⟩⟩
       invFun := fun y ↦
-        ⟨y.1.1, by
-          have hreachS : (G.induce S).Reachable y.1
-              ⟨c.1.out, Set.mem_iUnion₂.mpr ⟨c.1, c.2, c.1.out_eq⟩⟩ :=
-            ConnectedComponent.exact y.2
-          have hreachG : G.Reachable y.1.1 c.1.out :=
+        ⟨y.val.val, by
+          have hreachS : (G.induce S).Reachable y.val
+              ⟨c.val.out, Set.mem_iUnion₂.mpr ⟨c.val, c.property, c.val.out_eq⟩⟩ :=
+            ConnectedComponent.exact y.property
+          have hreachG : G.Reachable y.val.val c.val.out :=
             hreachS.map (Embedding.induce S).toHom
-          exact (ConnectedComponent.sound hreachG).trans c.1.out_eq⟩
+          exact (ConnectedComponent.sound hreachG).trans c.val.out_eq⟩
       left_inv := fun x ↦ Subtype.ext rfl
       right_inv := fun y ↦ Subtype.ext (Subtype.ext rfl)
       map_rel_iff' := Iff.rfl }

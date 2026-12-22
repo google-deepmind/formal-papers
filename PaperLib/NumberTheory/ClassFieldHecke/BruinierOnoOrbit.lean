@@ -422,38 +422,38 @@ private lemma stabilizer_level6_eq_pm_one {n : ℕ} (hn : 1 ≤ n) {Q : BinaryQu
   · right; ext i j; fin_cases i <;> fin_cases j <;> simp [hp1, hsp, hq0, hr0]
 
 private def SaliePair (n : ℕ) : Type :=
-  {p : ℕ+ × ℕ // p.2 < 12 * p.1.1 ∧
-    (24 * (p.1.1 : ℤ)) ∣ ((p.2 : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧
+  {p : ℕ+ × ℕ // p.2 < 12 * p.1.val ∧
+    (24 * (p.1.val : ℤ)) ∣ ((p.2 : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧
     chi12 (p.2 : ℤ) ≠ 0}
 
 private lemma poincareSeed_level6_root {n : ℕ} (hn : 1 ≤ n) {Q : BinaryQuadraticForm ℤ}
-    (hQ : IsLevel6Form n Q) (k : ℕ+) (hk : Q.a = 6 * (k.1 : ℤ)) :
+    (hQ : IsLevel6Form n Q) (k : ℕ+) (hk : Q.a = 6 * (k.val : ℤ)) :
     poincareSeed (hQ.root hn) =
-      (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ) *
-        Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (Q.b : ℂ) / ((12 * k.1 : ℕ) : ℂ)) := by
+      (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ) *
+        Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (Q.b : ℂ) / ((12 * k.val : ℕ) : ℂ)) := by
   have : NeZero (24 * n - 1) := ⟨by omega⟩
   have hre : (hQ.root hn).re = -(Q.b : ℝ) / (2 * (Q.a : ℝ)) :=
     BinaryQuadraticForm.re_root ⟨Q, hQ.mem_posDef hn⟩
   have him : (hQ.root hn).im = Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (2 * (Q.a : ℝ)) :=
     BinaryQuadraticForm.im_root ⟨Q, hQ.mem_posDef hn⟩
-  have haR : (Q.a : ℝ) = 6 * (k.1 : ℝ) := by exact_mod_cast hk
-  have hkR : (k.1 : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr k.2.ne'
+  have haR : (Q.a : ℝ) = 6 * (k.val : ℝ) := by exact_mod_cast hk
+  have hkR : (k.val : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr k.property.ne'
   rw [poincareSeed_def, hre, him, haR]
   congr 1
   · congr 1; field_simp [hkR]
-  · congr 1; push_cast; field_simp [Nat.cast_ne_zero.mpr k.2.ne']; ring
+  · congr 1; push_cast; field_simp [Nat.cast_ne_zero.mpr k.property.ne']; ring
 
 section PoincareRep
 open PaperLib.MaassPoincare
 private lemma summable_poincareInf_pos (g : GL (Fin 2) ℝ) (hg : 0 < g.val.det) (τ : ℍ) :
     Summable fun p : {p : Gamma0Coset 6 // 0 < p.c} ↦
-      poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * g) • τ) := by
+      poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * g) • τ) := by
   let M : {p : Gamma0Coset 6 // 0 < p.c} → SL(2, ℝ) :=
-    fun p ↦ (gamma0CosetRep p.1).map (Int.castRingHom ℝ)
+    fun p ↦ (gamma0CosetRep p.val).map (Int.castRingHom ℝ)
   have hM : ∀ p, Matrix.SpecialLinearGroup.mapGL ℝ (M p) =
-      Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) := fun p ↦ by ext i j; simp [M]
+      Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) := fun p ↦ by ext i j; simp [M]
   obtain ⟨K₀, _, _, _, _, _, hbd⟩ := maassPoincareSeries_uniform_bounds M zero_lt_one
-    (fun p ↦ by simpa [M] using sl2_int_bot_row_normSq_ge_one (gamma0CosetRep p.1))
+    (fun p ↦ by simpa [M] using sl2_int_bot_row_normSq_ge_one (gamma0CosetRep p.val))
     g hg (B := |τ.re|) (y₀ := τ.im) (y₁ := τ.im) τ.im_pos le_rfl
   exact Summable.of_norm_bounded ((summable_gamma0Coset_inv_sq_add_sq_sq 6).mul_left K₀)
     fun p ↦ by simpa [hM, M, gamma0CosetRep_bot_left, gamma0CosetRep_bot_right] using
@@ -463,19 +463,19 @@ private lemma summable_poincareInf (τ : ℍ) :
     Summable (fun p : Gamma0Coset 6 ↦ poincareSeed (gamma0CosetRep p • τ)) := by
   refine (summable_subtype_and_compl (s := {p : Gamma0Coset 6 | 0 < p.c})).mp ⟨?_, ?_⟩
   · refine (summable_poincareInf_pos 1 (by simp) τ).congr fun p ↦ ?_
-    change poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.1) * 1) • τ) = _
+    change poincareSeed ((Matrix.SpecialLinearGroup.mapGL ℝ (gamma0CosetRep p.val) * 1) • τ) = _
     rw [mul_one]; rfl
   · have : Subsingleton ({p : Gamma0Coset 6 | 0 < p.c}ᶜ : Set (Gamma0Coset 6)) := ⟨fun a b ↦ by
       have h0 : ∀ x : ({p : Gamma0Coset 6 | 0 < p.c}ᶜ : Set (Gamma0Coset 6)),
-          x.1 = ⟨0, 1, (isGamma0BottomRow_iff 6 _ _).mpr (Or.inl ⟨rfl, rfl⟩)⟩ := fun x ↦ by
-        rcases (isGamma0BottomRow_iff 6 x.1.c x.1.d).mp x.1.cond with ⟨hc, hd⟩ | ⟨h, _, _⟩
-        exacts [Gamma0Coset.ext hc hd, absurd h x.2]
+          x.val = ⟨0, 1, (isGamma0BottomRow_iff 6 _ _).mpr (Or.inl ⟨rfl, rfl⟩)⟩ := fun x ↦ by
+        rcases (isGamma0BottomRow_iff 6 x.val.c x.val.d).mp x.val.cond with ⟨hc, hd⟩ | ⟨h, _, _⟩
+        exacts [Gamma0Coset.ext hc hd, absurd h x.property]
       exact Subtype.ext ((h0 a).trans (h0 b).symm)⟩
     exact Summable.of_finite
 
 private lemma poincareInf_split' (g : GL (Fin 2) ℝ) (hg : 0 < g.val.det) (τ : ℍ) :
     poincareInf 6 (g • τ) = poincareSeed (g • τ) + maassPoincareSeriesInt
-      (fun p : {p : Gamma0Coset 6 // 0 < p.c} ↦ gamma0CosetRep p.1) g τ :=
+      (fun p : {p : Gamma0Coset 6 // 0 < p.c} ↦ gamma0CosetRep p.val) g τ :=
   poincareInf_split_of_summable 6 g τ (summable_poincareInf_pos g hg τ)
 
 private noncomputable def poincareDiff (τ : ℍ) : ℂ :=
@@ -494,12 +494,12 @@ private lemma bruinierOnoP_eq_poincareInf_signed_sum (τ : ℍ) :
     bruinierOnoP τ = poincareInf 6 τ + poincareInf 6 (bruinierOnoW6 • τ) -
       poincareInf 6 (bruinierOnoW2 • τ) - poincareInf 6 (bruinierOnoW3 • τ) := by
   have hsumG : Summable fun p : {p : Gamma0Coset 6 // 0 < p.c} ↦
-      (((gamma0CosetRep p.1 1 0 : ℝ) ^ 2 + (gamma0CosetRep p.1 1 1 : ℝ) ^ 2) ^ 2)⁻¹ := by
+      (((gamma0CosetRep p.val 1 0 : ℝ) ^ 2 + (gamma0CosetRep p.val 1 1 : ℝ) ^ 2) ^ 2)⁻¹ := by
     simpa [gamma0CosetRep_bot_left, gamma0CosetRep_bot_right] using
       summable_gamma0Coset_inv_sq_add_sq_sq 6
   have hfn : ∀ g : GL (Fin 2) ℝ, 0 < g.val.det → (fun z : ℍ ↦ poincareInf 6 (g • z)) =
       fun z ↦ poincareSeed (g • z) + maassPoincareSeriesInt
-        (fun p : {p : Gamma0Coset 6 // 0 < p.c} ↦ gamma0CosetRep p.1) g z :=
+        (fun p : {p : Gamma0Coset 6 // 0 < p.c} ↦ gamma0CosetRep p.val) g z :=
     fun g hg ↦ funext (poincareInf_split' g hg)
   have hcont_g : ∀ g : GL (Fin 2) ℝ, 0 < g.val.det →
       Continuous (fun z : ℍ ↦ poincareInf 6 (g • z)) := fun g hg ↦
@@ -612,21 +612,21 @@ end PoincareRep
 /-- Orbit unfolding: the finite Bruinier–Ono trace equals the Salié–Maass series. -/
 public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
     Summable (fun k : ℕ+ ↦
-      salieSum k.1 n *
-        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ)) ∧
+      salieSum k.val n *
+        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ)) ∧
     (∑ᶠ q : BruinierOnoClassSet n, bruinierOnoPClass hn q) =
-      ∑' k : ℕ+, salieSum k.1 n *
-        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ) := by
+      ∑' k : ℕ+, salieSum k.val n *
+        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ) := by
   have hfin : Finite (BruinierOnoClassSet n) := finite_bruinierOnoClassSet hn
   let fQ : Fintype (BruinierOnoClassSet n) := Fintype.ofFinite (BruinierOnoClassSet n)
   let rep : BruinierOnoClassSet n → BruinierOnoForm n := fun q ↦ Quotient.out q
   have hrep_mk : ∀ q, (⟦rep q⟧ : BruinierOnoClassSet n) = q := fun q ↦ Quotient.out_eq q
-  have hrep_l6 : ∀ q, IsLevel6Form n (rep q).1 := fun q ↦ by
-    have h := (isBruinierOnoForm_iff n (rep q).1).mp (rep q).2
+  have hrep_l6 : ∀ q, IsLevel6Form n (rep q).val := fun q ↦ by
+    have h := (isBruinierOnoForm_iff n (rep q).val).mp (rep q).property
     exact ⟨h.1, h.2.1, h.2.2.1⟩
-  have hrep_b1 : ∀ q, (rep q).1.b % 12 = 1 := fun q ↦
-    ((isBruinierOnoForm_iff n (rep q).1).mp (rep q).2).2.2.2
-  have hrep_root : ∀ q, (rep q).2.root hn = (hrep_l6 q).root hn := fun q ↦ by
+  have hrep_b1 : ∀ q, (rep q).val.b % 12 = 1 := fun q ↦
+    ((isBruinierOnoForm_iff n (rep q).val).mp (rep q).property).2.2.2
+  have hrep_root : ∀ q, (rep q).property.root hn = (hrep_l6 q).root hn := fun q ↦ by
     have : NeZero (24 * n - 1) := ⟨by omega⟩
     rw [IsBruinierOnoForm.root_eq]; rfl
   let term : (BruinierOnoClassSet n × Fin 4) × Gamma0Coset 6 → ℂ := fun ⟨⟨q, j⟩, p⟩ ↦
@@ -640,7 +640,7 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
       let e : Gamma0Coset 6 ≃
           {x : (BruinierOnoClassSet n × Fin 4) × Gamma0Coset 6 // x.1 = a} :=
         { toFun := fun p ↦ ⟨(a, p), rfl⟩
-          invFun := fun x ↦ x.1.2
+          invFun := fun x ↦ x.val.2
           left_inv := fun _ ↦ rfl
           right_inv := fun ⟨⟨_, _⟩, h⟩ ↦ Subtype.ext (Prod.ext h.symm rfl) }
       exact (e.summable_iff).mp
@@ -666,7 +666,7 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
         (fun a ha ↦ absurd (Finset.mem_product.mpr ⟨@Finset.mem_univ _ fQ a.1, Finset.mem_univ a.2⟩)
           ha)]
   let formOf : (BruinierOnoClassSet n × Fin 4) × Gamma0Coset 6 → BinaryQuadraticForm ℤ :=
-    fun ⟨⟨q, j⟩, p⟩ ↦ gamma0CosetRep p • alForm j (rep q).1
+    fun ⟨⟨q, j⟩, p⟩ ↦ gamma0CosetRep p • alForm j (rep q).val
   have hform_l6 : ∀ x, IsLevel6Form n (formOf x) := fun ⟨⟨q, j⟩, p⟩ ↦
     (alForm_isLevel6 hn j (hrep_l6 q)).of_gamma0 hn (gamma0CosetRep_mem_gamma0 p)
   have hform_b12 : ∀ x, (formOf x).b % 12 = alResidue x.1.2 := fun ⟨⟨q, j⟩, p⟩ ↦ by
@@ -684,30 +684,32 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
     rw [hq]; omega
   let kOf : (BruinierOnoClassSet n × Fin 4) × Gamma0Coset 6 → ℕ+ := fun x ↦
     ⟨((formOf x).a / 6).toNat, (hdiv6 (hform_l6 x).1 (hform_l6 x).2.2).1⟩
-  have hkOf_eq : ∀ x, (formOf x).a = 6 * ((kOf x).1 : ℤ) := fun x ↦
+  have hkOf_eq : ∀ x, (formOf x).a = 6 * ((kOf x).val : ℤ) := fun x ↦
     (hdiv6 (hform_l6 x).1 (hform_l6 x).2.2).2
   let bOf : (BruinierOnoClassSet n × Fin 4) × Gamma0Coset 6 → ℕ := fun x ↦
-    ((formOf x).b % (12 * ((kOf x).1 : ℤ))).toNat
-  have hbOf_lt : ∀ x, bOf x < 12 * (kOf x).1 := fun x ↦ by
-    have hpos : (0 : ℤ) < 12 * ((kOf x).1 : ℤ) := by have := (kOf x).2; omega
+    ((formOf x).b % (12 * ((kOf x).val : ℤ))).toNat
+  have hbOf_lt : ∀ x, bOf x < 12 * (kOf x).val := fun x ↦ by
+    have hpos : (0 : ℤ) < 12 * ((kOf x).val : ℤ) :=
+      mul_pos (by decide) (Int.natCast_pos.mpr (kOf x).pos)
     have h0 := Int.emod_nonneg (formOf x).b hpos.ne'
     have h1 := Int.emod_lt_of_pos (formOf x).b hpos
     dsimp only [bOf]; omega
-  have hbOf_mod : ∀ x, (bOf x : ℤ) = (formOf x).b % (12 * ((kOf x).1 : ℤ)) := fun x ↦ by
-    have hpos : (0 : ℤ) < 12 * ((kOf x).1 : ℤ) := by have := (kOf x).2; omega
+  have hbOf_mod : ∀ x, (bOf x : ℤ) = (formOf x).b % (12 * ((kOf x).val : ℤ)) := fun x ↦ by
+    have hpos : (0 : ℤ) < 12 * ((kOf x).val : ℤ) :=
+      mul_pos (by decide) (Int.natCast_pos.mpr (kOf x).pos)
     have h0 := Int.emod_nonneg (formOf x).b hpos.ne'
     dsimp only [bOf]; omega
   have hbOf_12 : ∀ x, (bOf x : ℤ) % 12 = alResidue x.1.2 := fun x ↦ by
-    have h12 : (12 : ℤ) ∣ 12 * ((kOf x).1 : ℤ) := dvd_mul_right _ _
+    have h12 : (12 : ℤ) ∣ 12 * ((kOf x).val : ℤ) := dvd_mul_right _ _
     rw [hbOf_mod x, Int.emod_emod_of_dvd _ h12]; exact hform_b12 x
   let Φ : (BruinierOnoClassSet n × Fin 4) × Gamma0Coset 6 → SaliePair n := fun x ↦
     ⟨(kOf x, bOf x), hbOf_lt x, by
       have hdisc := (hform_l6 x).2.1
       rw [BinaryQuadraticForm.discrim_def, discrim, hkOf_eq x] at hdisc
       have hsub : (bOf x : ℤ) ^ 2 - (formOf x).b ^ 2 =
-          ((formOf x).b / (12 * ((kOf x).1 : ℤ))) * (-12 * ((kOf x).1 : ℤ)) *
+          ((formOf x).b / (12 * ((kOf x).val : ℤ))) * (-12 * ((kOf x).val : ℤ)) *
             ((bOf x : ℤ) + (formOf x).b) := by
-        have hdm := Int.mul_ediv_add_emod (formOf x).b (12 * ((kOf x).1 : ℤ))
+        have hdm := Int.mul_ediv_add_emod (formOf x).b (12 * ((kOf x).val : ℤ))
         rw [← hbOf_mod x] at hdm
         linear_combination ((bOf x : ℤ) + (formOf x).b) * hdm
       have heven : (2 : ℤ) ∣ ((bOf x : ℤ) + (formOf x).b) := by
@@ -719,7 +721,7 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
         have h2' : (formOf x).b % 2 = 1 := by omega
         omega
       rcases heven with ⟨s, hs⟩
-      refine ⟨(formOf x).c - ((formOf x).b / (12 * ((kOf x).1 : ℤ))) * s, ?_⟩
+      refine ⟨(formOf x).c - ((formOf x).b / (12 * ((kOf x).val : ℤ))) * s, ?_⟩
       rw [hs] at hsub
       have hD : ((24 * n - 1 : ℕ) : ℤ) = 24 * (n : ℤ) - 1 := by omega
       rw [hD]; linear_combination hsub + hdisc, by
@@ -728,7 +730,7 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
   have hΦ_bij : Function.Bijective Φ := by
     constructor
     · rintro ⟨⟨q₁, j₁⟩, p₁⟩ ⟨⟨q₂, j₂⟩, p₂⟩ heq
-      have hkb : (Φ ((q₁, j₁), p₁)).1 = (Φ ((q₂, j₂), p₂)).1 := congrArg Subtype.val heq
+      have hkb : (Φ ((q₁, j₁), p₁)).val = (Φ ((q₂, j₂), p₂)).val := congrArg Subtype.val heq
       have hk_eq : kOf ((q₁, j₁), p₁) = kOf ((q₂, j₂), p₂) := congrArg Prod.fst hkb
       have hb_eq : bOf ((q₁, j₁), p₁) = bOf ((q₂, j₂), p₂) := congrArg Prod.snd hkb
       have hj_eq : j₁ = j₂ := by
@@ -741,9 +743,9 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
       have ha_eq : Q₁'.a = Q₂'.a := by
         rw [hkOf_eq ((q₁, j₁), p₁), hkOf_eq ((q₂, j₁), p₂), hk_eq]
       have hb_mod_eq : Q₁'.b % (2 * Q₁'.a) = Q₂'.b % (2 * Q₁'.a) := by
-        have h12 : 2 * Q₁'.a = 12 * ((kOf ((q₁, j₁), p₁)).1 : ℤ) := by
+        have h12 : 2 * Q₁'.a = 12 * ((kOf ((q₁, j₁), p₁)).val : ℤ) := by
           rw [hkOf_eq ((q₁, j₁), p₁)]; ring
-        have h12' : 2 * Q₁'.a = 12 * ((kOf ((q₂, j₁), p₂)).1 : ℤ) := by
+        have h12' : 2 * Q₁'.a = 12 * ((kOf ((q₂, j₁), p₂)).val : ℤ) := by
           rw [← hk_eq]; exact h12
         rw [h12, ← hbOf_mod ((q₁, j₁), p₁), ← h12, h12', ← hbOf_mod ((q₂, j₁), p₂), hb_eq]
       obtain ⟨m, hm⟩ : (2 * Q₁'.a) ∣ (Q₁'.b - Q₂'.b) :=
@@ -778,7 +780,7 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
           ((CongruenceSubgroup.Gamma0 6).mul_mem
             ((CongruenceSubgroup.Gamma0 6).inv_mem (gamma0CosetRep_mem_gamma0 p₂)) hT_mem)
           (gamma0CosetRep_mem_gamma0 p₁)
-      have hδ_smul : δ • alForm j₁ (rep q₁).1 = alForm j₁ (rep q₂).1 := by
+      have hδ_smul : δ • alForm j₁ (rep q₁).val = alForm j₁ (rep q₂).val := by
         simp only [δ, mul_smul]
         change (gamma0CosetRep p₂)⁻¹ • (ModularGroup.T ^ m • Q₁') = _
         rw [hT_eq]; exact inv_smul_smul _ _
@@ -826,10 +828,10 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
           · omega
       rw [hp_eq]
     · rintro ⟨⟨k, b⟩, hb_lt, ⟨c, hc⟩, hchi⟩
-      set Q' : BinaryQuadraticForm ℤ := ⟨6 * (k.1 : ℤ), (b : ℤ), c⟩
-      have hk_pos : 0 < k.1 := k.2
+      set Q' : BinaryQuadraticForm ℤ := ⟨6 * (k.val : ℤ), (b : ℤ), c⟩
+      have hk_pos : 0 < k.val := k.property
       have hQ' : IsLevel6Form n Q' := by
-        refine ⟨by dsimp [Q']; positivity, ?_, ⟨(k.1 : ℤ), rfl⟩⟩
+        refine ⟨by dsimp [Q']; positivity, ?_, ⟨(k.val : ℤ), rfl⟩⟩
         rw [BinaryQuadraticForm.discrim_def, discrim]; dsimp only [Q']
         have hD : ((24 * n - 1 : ℕ) : ℤ) = 24 * (n : ℤ) - 1 := by omega
         linarith
@@ -848,7 +850,7 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
         (hrep_mk q)
       set δ : SL(2, ℤ) := alConj j δ₀ hδ₀
       have hδ_mem : δ ∈ CongruenceSubgroup.Gamma0 6 := alConj_mem_gamma0 j δ₀ hδ₀
-      have hδ_eq : δ • alForm j (rep q).1 = Q' := by
+      have hδ_eq : δ • alForm j (rep q).val = Q' := by
         rw [← alForm_smul_gamma0 hn j (hrep_l6 q) hδ₀, hδ₀_eq, alForm_invol hn j hQ']
       set p : Gamma0Coset 6 :=
         if h0 : δ 1 0 = 0 then ⟨0, 1, (isGamma0BottomRow_iff 6 _ _).mpr (Or.inl ⟨rfl, rfl⟩)⟩
@@ -931,35 +933,36 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
         rcases hm with hm | hm
         · rw [hm, mul_smul, hδ_eq]
         · rw [hm, hneg, mul_smul, hδ_eq]
-      have hQa : (formOf ((q, j), p)).a = 6 * (k.1 : ℤ) := by
+      have hQa : (formOf ((q, j), p)).a = 6 * (k.val : ℤ) := by
         rw [hQf, BinaryQuadraticForm.smul_a, ModularGroup.coe_T_zpow]
         simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one,
           zero_mul, sq, Q']
         ring
-      have hQb : (formOf ((q, j), p)).b = (b : ℤ) - 12 * (k.1 : ℤ) * m := by
+      have hQb : (formOf ((q, j), p)).b = (b : ℤ) - 12 * (k.val : ℤ) * m := by
         rw [hQf, BinaryQuadraticForm.smul_b, ModularGroup.coe_T_zpow]
         simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one,
           mul_zero, add_zero, sub_zero, Q']
         ring
       have hk_val : kOf ((q, j), p) = k := by
-        apply Subtype.ext; dsimp [kOf]; rw [hQa]; omega
+        apply Subtype.ext; dsimp [kOf]
+        rw [hQa, Int.mul_ediv_cancel_left _ (by decide), Int.toNat_natCast]; rfl
       refine Prod.ext hk_val ?_
       dsimp only [Φ, bOf]
-      rw [hk_val, hQb, show (b : ℤ) - 12 * (k.1 : ℤ) * m =
-          (b : ℤ) + 12 * (k.1 : ℤ) * (-m) by ring, Int.add_mul_emod_self_left,
+      rw [hk_val, hQb, show (b : ℤ) - 12 * (k.val : ℤ) * m =
+          (b : ℤ) + 12 * (k.val : ℤ) * (-m) by ring, Int.add_mul_emod_self_left,
         Int.emod_eq_of_lt (Int.natCast_nonneg b) (by exact_mod_cast hb_lt), Int.toNat_natCast]
   let eΦ := Equiv.ofBijective Φ hΦ_bij
   let gSal : SaliePair n → ℂ := fun y ↦
-    (chi12 (y.1.2 : ℤ) : ℂ) *
-      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (y.1.2 : ℂ) / ((12 * y.1.1.1 : ℕ) : ℂ)) *
-      (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (y.1.1.1 : ℝ))) : ℂ)
+    (chi12 (y.val.2 : ℤ) : ℂ) *
+      Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (y.val.2 : ℂ) / ((12 * y.val.1.val : ℕ) : ℂ)) *
+      (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (y.val.1.val : ℝ))) : ℂ)
   have hterm_eq : ∀ x, term x = gSal (eΦ x) := fun x ↦ by
     set k : ℕ+ := kOf x
     set b : ℕ := bOf x
-    have hk_phi : (eΦ x).1.1 = k := rfl
-    have hb_phi : (eΦ x).1.2 = b := rfl
-    have hka : (formOf x).a = 6 * (k.1 : ℤ) := hkOf_eq x
-    have hb_mod : (b : ℤ) = (formOf x).b % (12 * (k.1 : ℤ)) := hbOf_mod x
+    have hk_phi : (eΦ x).val.1 = k := rfl
+    have hb_phi : (eΦ x).val.2 = b := rfl
+    have hka : (formOf x).a = 6 * (k.val : ℤ) := hkOf_eq x
+    have hb_mod : (b : ℤ) = (formOf x).b % (12 * (k.val : ℤ)) := hbOf_mod x
     have hchi_eq : chi12 (b : ℤ) = alSign x.1.2 := by
       have hbm : (b : ℤ) % 12 = alResidue x.1.2 := hbOf_12 x
       rcases x with ⟨⟨_, j⟩, _⟩
@@ -967,81 +970,82 @@ public theorem bruinierOnoPClass_finsum_eq_tsum_salie {n : ℕ} (hn : 1 ≤ n) :
     dsimp only [term, gSal]
     rw [hk_phi, hb_phi, ← hform_root x, poincareSeed_level6_root hn (hform_l6 x) k hka, ← hchi_eq]
     have hexp_eq : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((formOf x).b : ℂ) /
-        ((12 * k.1 : ℕ) : ℂ)) =
-        Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (b : ℂ) / ((12 * k.1 : ℕ) : ℂ)) := by
-      have hdiv := Int.mul_ediv_add_emod (formOf x).b (12 * (k.1 : ℤ))
+        ((12 * k.val : ℕ) : ℂ)) =
+        Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (b : ℂ) / ((12 * k.val : ℕ) : ℂ)) := by
+      have hdiv := Int.mul_ediv_add_emod (formOf x).b (12 * (k.val : ℤ))
       rw [← hb_mod] at hdiv
       have hdivC : ((formOf x).b : ℂ) =
-          (b : ℂ) + 12 * (k.1 : ℂ) * (((formOf x).b / (12 * (k.1 : ℤ)) : ℤ) : ℂ) := by
-        have : (formOf x).b = (b : ℤ) + 12 * (k.1 : ℤ) * ((formOf x).b / (12 * (k.1 : ℤ))) := by
+          (b : ℂ) + 12 * (k.val : ℂ) * (((formOf x).b / (12 * (k.val : ℤ)) : ℤ) : ℂ) := by
+        have : (formOf x).b = (b : ℤ) + 12 * (k.val : ℤ) * ((formOf x).b / (12 * (k.val : ℤ))) := by
           linarith
         exact_mod_cast this
-      have hkC : (k.1 : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.2.ne'
-      rw [show 2 * (Real.pi : ℂ) * Complex.I * ((formOf x).b : ℂ) / ((12 * k.1 : ℕ) : ℂ) =
-        2 * (Real.pi : ℂ) * Complex.I * (b : ℂ) / ((12 * k.1 : ℕ) : ℂ) +
-        (((formOf x).b / (12 * (k.1 : ℤ)) : ℤ) : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by
+      have hkC : (k.val : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.property.ne'
+      rw [show 2 * (Real.pi : ℂ) * Complex.I * ((formOf x).b : ℂ) / ((12 * k.val : ℕ) : ℂ) =
+        2 * (Real.pi : ℂ) * Complex.I * (b : ℂ) / ((12 * k.val : ℕ) : ℂ) +
+        (((formOf x).b / (12 * (k.val : ℤ)) : ℤ) : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) by
           rw [hdivC]; push_cast; field_simp [hkC],
         Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
     rw [hexp_eq]; ring
   have hsum_sal : Summable gSal := (eΦ.summable_iff).mp (hsum_term.congr hterm_eq)
-  let eSigma : SaliePair n ≃ Σ k : ℕ+, {b : ℕ // b < 12 * k.1 ∧
-      (24 * (k.1 : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0} :=
-    { toFun := fun y ↦ ⟨y.1.1, ⟨y.1.2, y.2⟩⟩
-      invFun := fun z ↦ ⟨(z.1, z.2.1), z.2.2⟩
+  let eSigma : SaliePair n ≃ Σ k : ℕ+, {b : ℕ // b < 12 * k.val ∧
+      (24 * (k.val : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0} :=
+    { toFun := fun y ↦ ⟨y.val.1, ⟨y.val.2, y.property⟩⟩
+      invFun := fun z ↦ ⟨(z.1, z.2.val), z.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsum_sigma : Summable (fun z ↦ gSal (eSigma.symm z)) :=
     (eSigma.symm.summable_iff).mpr hsum_sal
   have hfiber : ∀ k : ℕ+,
-      (∑' b : {b : ℕ // b < 12 * k.1 ∧
-        (24 * (k.1 : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0},
+      (∑' b : {b : ℕ // b < 12 * k.val ∧
+        (24 * (k.val : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0},
         gSal (eSigma.symm ⟨k, b⟩)) =
-      salieSum k.1 n *
-        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ) := by
+      salieSum k.val n *
+        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ) := by
     intro k
-    have hfinB : Finite {b : ℕ // b < 12 * k.1 ∧
-        (24 * (k.1 : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0} :=
-      Finite.of_injective (fun b ↦ (⟨b.1, b.2.1⟩ : Fin (12 * k.1)))
+    have hfinB : Finite {b : ℕ // b < 12 * k.val ∧
+        (24 * (k.val : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0} :=
+      Finite.of_injective (fun b ↦ (⟨b.val, b.property.1⟩ : Fin (12 * k.val)))
         (fun _ _ h ↦ Subtype.ext (congrArg Fin.val h))
-    let fB : Fintype {b : ℕ // b < 12 * k.1 ∧
-        (24 * (k.1 : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0} :=
+    let fB : Fintype {b : ℕ // b < 12 * k.val ∧
+        (24 * (k.val : ℤ)) ∣ ((b : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧ chi12 (b : ℤ) ≠ 0} :=
       Fintype.ofFinite _
     rw [tsum_eq_sum (s := @Finset.univ _ fB) (fun b hb ↦ absurd (@Finset.mem_univ _ fB b) hb),
       salieSum_def, Finset.sum_mul]
     simp_rw [ite_mul, zero_mul]
     have hsub_eq :
-        (∑ i ∈ Finset.range (12 * k.1),
-          if (24 * (k.1 : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) then
+        (∑ i ∈ Finset.range (12 * k.val),
+          if (24 * (k.val : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) then
             (chi12 (i : ℤ) : ℂ) *
-              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (i : ℂ) / ((12 * k.1 : ℕ) : ℂ)) *
-              (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ)
+              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (i : ℂ) / ((12 * k.val : ℕ) : ℂ)) *
+              (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ)
           else 0) =
-        ∑ i ∈ (Finset.range (12 * k.1)).filter
-            (fun i : ℕ ↦ (24 * (k.1 : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧
+        ∑ i ∈ (Finset.range (12 * k.val)).filter
+            (fun i : ℕ ↦ (24 * (k.val : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧
               chi12 (i : ℤ) ≠ 0),
           (chi12 (i : ℤ) : ℂ) *
-            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (i : ℂ) / ((12 * k.1 : ℕ) : ℂ)) *
-            (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ) := by
+            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (i : ℂ) / ((12 * k.val : ℕ) : ℂ)) *
+            (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ) := by
       rw [← Finset.sum_subset (Finset.filter_subset
-        (fun i : ℕ ↦ (24 * (k.1 : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧
-          chi12 (i : ℤ) ≠ 0) (Finset.range (12 * k.1)))]
+        (fun i : ℕ ↦ (24 * (k.val : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ)) ∧
+          chi12 (i : ℤ) ≠ 0) (Finset.range (12 * k.val)))]
       · refine Finset.sum_congr rfl fun i hi ↦ ?_
         simp only [Finset.mem_filter] at hi; simp only [hi.2.1, ↓reduceIte]
       · intro i hi hnot
         simp only [Finset.mem_filter, not_and] at hnot
-        by_cases hd : (24 * (k.1 : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ))
+        by_cases hd : (24 * (k.val : ℤ)) ∣ ((i : ℤ) ^ 2 + ((24 * n - 1 : ℕ) : ℤ))
         · have h0 : chi12 (i : ℤ) = 0 := not_not.mp (hnot hi hd)
           simp only [hd, ↓reduceIte, h0, Int.cast_zero, zero_mul]
         · simp only [hd, ↓reduceIte]
     rw [hsub_eq]
-    refine Finset.sum_bij (fun b _ ↦ b.1) (fun b _ ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Finset.sum_bij (fun b _ ↦ b.val) (fun b _ ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ?_) (fun b _ ↦ rfl)
-    · simp only [Finset.mem_filter, Finset.mem_range]; exact ⟨b.2.1, b.2.2.1, b.2.2.2⟩
+    · simp only [Finset.mem_filter, Finset.mem_range]; exact ⟨b.property.1, b.property.2.1,
+        b.property.2.2⟩
     · simp only [Finset.mem_filter, Finset.mem_range] at hb
       exact ⟨⟨b, hb.1, hb.2.1, hb.2.2⟩, @Finset.mem_univ _ fB _, rfl⟩
   have hsum_k : Summable (fun k : ℕ+ ↦
-      salieSum k.1 n *
-        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ)) :=
+      salieSum k.val n *
+        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ)) :=
     (hsum_sigma.sigma).congr hfiber
   refine ⟨hsum_k, ?_⟩
   rw [hLHS, tsum_congr hterm_eq, eΦ.tsum_eq, ← eSigma.symm.tsum_eq, hsum_sigma.tsum_sigma]
@@ -1165,18 +1169,18 @@ private lemma summable_partition_mul_pow_real {r : ℝ} (hr0 : 0 < r) (hr1 : r <
   have hfin_le : (∑ m ∈ Finset.range M, (Fintype.card (Nat.Partition m) : ℝ) * r ^ m) ≤
       ∏ j ∈ Finset.range M, ∑ a ∈ Finset.range (M + 1), (r ^ (j + 1)) ^ a := by
     rw [Finset.prod_sum]
-    set S : Finset (Σ m : Fin M, Nat.Partition m.1) := Finset.univ
+    set S : Finset (Σ m : Fin M, Nat.Partition m.val) := Finset.univ
     have hcard_sum :
         (∑ m ∈ Finset.range M, (Fintype.card (Nat.Partition m) : ℝ) * r ^ m) =
-        ∑ x ∈ S, r ^ x.1.1 := by
+        ∑ x ∈ S, r ^ x.1.val := by
       rw [← Fin.sum_univ_eq_sum_range (f := fun m ↦ (Fintype.card (Nat.Partition m) : ℝ) * r ^ m)]
       symm
-      rw [show S = Finset.univ.sigma (fun m : Fin M ↦ (Finset.univ : Finset (Nat.Partition m.1)))
+      rw [show S = Finset.univ.sigma (fun m : Fin M ↦ (Finset.univ : Finset (Nat.Partition m.val)))
         by ext ⟨m, p⟩; simp [S], Finset.sum_sigma]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       simp [Finset.sum_const, nsmul_eq_mul]
     rw [hcard_sum]
-    let f : (Σ m : Fin M, Nat.Partition m.1) → (j : ℕ) → j ∈ Finset.range M → ℕ :=
+    let f : (Σ m : Fin M, Nat.Partition m.val) → (j : ℕ) → j ∈ Finset.range M → ℕ :=
       fun x j _ ↦ Multiset.count (j + 1) x.2.parts
     have hf_mem : ∀ x ∈ S, f x ∈ (Finset.range M).pi (fun _ ↦ Finset.range (M + 1)) := fun x _ ↦ by
       rw [Finset.mem_pi]
@@ -1190,7 +1194,7 @@ private lemma summable_partition_mul_pow_real {r : ℝ} (hr0 : 0 < r) (hr1 : r <
         · rw [Multiset.mem_toFinset] at hmem
           rw [Multiset.count_eq_zero.mpr hmem, zero_mul]; exact Nat.zero_le _
       rw [x.2.parts_sum] at hle
-      have hlt : x.1.1 < M := x.1.2
+      have hlt : x.1.val < M := x.1.isLt
       nlinarith
     have hf_inj : Set.InjOn f S := fun x _ y _ hxy ↦ by
       have hcnt : ∀ d : ℕ, Multiset.count d x.2.parts = Multiset.count d y.2.parts := fun d ↦ by
@@ -1207,13 +1211,14 @@ private lemma summable_partition_mul_pow_real {r : ℝ} (hr0 : 0 < r) (hr1 : r <
               rw [y.2.parts_sum] at hle; omega
             rw [Multiset.count_eq_zero.mpr hx0, Multiset.count_eq_zero.mpr hy0]
       have hparts : x.2.parts = y.2.parts := Multiset.ext.mpr hcnt
-      have hm_eq : x.1.1 = y.1.1 := by rw [← x.2.parts_sum, ← y.2.parts_sum, hparts]
+      have hm_eq : x.1.val = y.1.val := by rw [← x.2.parts_sum, ← y.2.parts_sum, hparts]
       have hm_fin : x.1 = y.1 := Fin.ext hm_eq
       rcases x with ⟨mx, px⟩; rcases y with ⟨my, py⟩
       dsimp only at hm_fin hparts; subst hm_fin
       congr 1; exact Nat.Partition.ext hparts
     have hpow_eq : ∀ x ∈ S,
-        r ^ x.1.1 = ∏ j ∈ (Finset.range M).attach, (r ^ (j.1 + 1)) ^ (f x j.1 j.2) := fun x _ ↦ by
+        r ^ x.1.val = ∏ j ∈ (Finset.range M).attach, (r ^ (j.val +
+            1)) ^ (f x j.val j.property) := fun x _ ↦ by
       simp_rw [← pow_mul]
       rw [Finset.prod_pow_eq_pow_sum]
       congr 1
@@ -1232,12 +1237,12 @@ private lemma summable_partition_mul_pow_real {r : ℝ} (hr0 : 0 < r) (hr1 : r <
         (f := fun j ↦ Multiset.count (j + 1) x.2.parts * (j + 1))]
       refine Finset.sum_congr rfl fun j _ ↦ by dsimp [f]; ring
     set G : ((j : ℕ) → j ∈ Finset.range M → ℕ) → ℝ :=
-      fun g ↦ ∏ j ∈ (Finset.range M).attach, (r ^ (j.1 + 1)) ^ (g j.1 j.2)
+      fun g ↦ ∏ j ∈ (Finset.range M).attach, (r ^ (j.val + 1)) ^ (g j.val j.property)
     have hsub_im : S.image f ⊆ (Finset.range M).pi (fun _ ↦ Finset.range (M + 1)) := by
       intro g hg
       rcases Finset.mem_image.mp hg with ⟨x, hx, rfl⟩
       exact hf_mem x hx
-    calc ∑ x ∈ S, r ^ x.1.1
+    calc ∑ x ∈ S, r ^ x.1.val
         = ∑ x ∈ S, G (f x) := Finset.sum_congr rfl hpow_eq
       _ = ∑ g ∈ S.image f, G g := (Finset.sum_image hf_inj).symm
       _ ≤ ∑ g ∈ (Finset.range M).pi (fun _ ↦ Finset.range (M + 1)), G g :=
@@ -1361,7 +1366,7 @@ theorem partIntegrand_eq_tsum {n : ℕ} (hn : 1 ≤ n) {τ : ℂ} (hτ : 0 < τ.
   rw [partIntegrand_def, heta, div_mul_eq_div_div, hpref, div_eq_mul_inv,
     ← (hasSum_partition_mul_pow hq).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun m ↦ ?_
-  rw [mul_left_comm, ← Complex.exp_nat_mul, ← Complex.exp_add]; congr 2; push_cast; ring
+  rw [mul_left_comm, ← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 2; push_cast; ring
 
 theorem partPrimitive_add_one (n : ℕ) (τ : ℂ) :
     partPrimitive n (τ + 1) - partPrimitive n τ = (Fintype.card (Nat.Partition n) : ℂ) := by
@@ -1438,7 +1443,7 @@ theorem hasDerivAt_partPrimitive {n : ℕ} (hn : 1 ≤ n) {τ : ℂ} (hτ : 0 < 
           ≤ (Fintype.card (Nat.Partition m) : ℝ) *
             Real.exp (2 * Real.pi * (n : ℝ) * (τ.im + 1) + (m : ℝ) * (-2 * Real.pi * y₀)) := by
               gcongr
-        _ = uV m := by rw [Real.exp_add, Real.exp_nat_mul]; simp only [uV, r]; ring
+        _ = uV m := by rw [Real.exp_add, Real.exp_natCast_mul]; simp only [uV, r]; ring
   have hg0 : Summable (fun m ↦ g m τ) := by
     refine Summable.of_norm_bounded (huV.mul_left (2 * Real.pi)⁻¹) fun m ↦ ?_
     dsimp only [g]
@@ -1482,15 +1487,11 @@ theorem hasDerivAt_partPrimitive {n : ℕ} (hn : 1 ≤ n) {τ : ℂ} (hτ : 0 < 
         have hpm : 0 ≤ 2 * Real.pi * (m : ℝ) := by positivity [Real.pi_pos]
         have h1 : Real.exp (2 * Real.pi * (m : ℝ) * (τ.im + 1)) *
             Real.exp (-2 * Real.pi * y₀) ^ m ≥ 1 := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add]
-          exact Real.one_le_exp (by
-            have : 2 * Real.pi * (m : ℝ) * y₀ ≤ 2 * Real.pi * (m : ℝ) * (τ.im + 1) :=
-              mul_le_mul_of_nonneg_left (by dsimp [y₀]; linarith) hpm
-            linarith)
+          rw [← Real.exp_natCast_mul, ← Real.exp_add]
+          exact Real.one_le_exp (by nlinarith [show y₀ ≤ τ.im + 1 by dsimp [y₀]; linarith])
         nlinarith [Nat.cast_nonneg (α := ℝ) (Fintype.card (Nat.Partition m))]
       · have := hbdV m τ hτV; simpa [g', hm] using this
-    have hsplit := hsum_all.tsum_eq_add_tsum_ite n
-    rw [hsplit]
+    rw [hsum_all.tsum_eq_add_tsum_ite n]
     simp only [sub_self, Int.cast_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one, g']
   rwa [hval] at htot
 

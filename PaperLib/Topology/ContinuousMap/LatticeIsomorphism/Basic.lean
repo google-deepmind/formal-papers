@@ -5,13 +5,14 @@ public import PaperLib.Analysis.Normed.BanachLattice.OrderContinuityExamples
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
+public import TauCeti.Topology.Compactification.OnePoint.SecondCountable
 
 import PaperLib.Analysis.Normed.BanachLattice.AutomaticContinuity
 import PaperLib.Topology.ContinuousMap.Cocompact.Density
 import PaperLib.Topology.ContinuousMap.ExtremePoints
 import PaperLib.Topology.ContinuousMap.Multiplier
-import PaperLib.Topology.ContinuousMap.StoneWeierstrass.Unitization
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.OnePoint
 
 /-!
 # Linear Lattice Isomorphisms on $C_0(X, \mathbb{R})$ and $C(X, \mathbb{R})$
@@ -20,10 +21,11 @@ This module develops separability infrastructure and the representation theorem 
 isomorphisms on spaces of real-valued continuous functions vanishing at infinity and on compact
 Hausdorff spaces:
 
-1. **Separability instances**: `OnePoint.instSecondCountableTopology` for second-countable locally
-   compact Hausdorff spaces; `ZeroAtInftyContinuousMap.instSecondCountableTopology` and
+1. **Separability instances**: `ZeroAtInftyContinuousMap.instSecondCountableTopology` and
    `ZeroAtInftyContinuousMap.instSeparableSpace` via the isometric one-point embedding
-   $C_0(X, E) \hookrightarrow C(X^+, E)$ (reusing `BoundedContinuousFunction.instPosSMulMono` from
+   $C_0(X, E) \hookrightarrow C(X^+, E)$ (reusing `OnePoint.instSecondCountableTopology` from
+   `TauCeti.Topology.Compactification.OnePoint.SecondCountable`,
+   `BoundedContinuousFunction.instPosSMulMono` from
    `PaperLib.Analysis.Normed.BanachLattice.LpOrder`, and
    `ZeroAtInftyContinuousMap.instHasSolidNorm` and `ZeroAtInftyContinuousMap.instPosSMulMono` from
    `PaperLib.Analysis.Normed.BanachLattice.OrderContinuityExamples`).
@@ -40,8 +42,7 @@ Hausdorff spaces:
 
 ## Main declarations
 
-- `OnePoint.instSecondCountableTopology`,
-  `ZeroAtInftyContinuousMap.instSecondCountableTopology`,
+- `ZeroAtInftyContinuousMap.instSecondCountableTopology`,
   `ZeroAtInftyContinuousMap.instSeparableSpace`
 - `LinearEquiv.map_sup_symm`, `ZeroAtInftyContinuousMap.continuous_of_map_sup`,
   `ZeroAtInftyContinuousMap.toContinuousLinearEquiv`,
@@ -56,6 +57,11 @@ Hausdorff spaces:
 - `ContinuousMap.latticeHomeomorph`, `ContinuousMap.latticeWeight`,
   `ContinuousMap.apply_eq_latticeWeight_mul`, `ContinuousMap.latticeWeight_eq_apply_one`,
   `ContinuousMap.existsUnique_latticeEquiv`, `ContinuousMap.latticeWeight_eq_one_of_isometry`
+
+## References
+
+* Timur Oikhberg, Mary Angelica Tursi, *Lattice renormings of $C_0(X)$ spaces*, arXiv:2405.11148
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,73 +71,9 @@ open scoped Topology ZeroAtInfty CompactlySupported BoundedContinuousFunction
 
 /-! ### Separability infrastructure -/
 
-namespace OnePoint
-
-/-- The one-point compactification of a second-countable locally compact Hausdorff space is second
-countable. -/
-scoped instance instSecondCountableTopology {X : Type*} [TopologicalSpace X]
-    [LocallyCompactSpace X] [T2Space X] [SecondCountableTopology X] :
-    SecondCountableTopology (OnePoint X) := by
-  let B := countableBasis X
-  have hB_basis : IsTopologicalBasis B := isBasis_countableBasis X
-  have hB_count : B.Countable := countable_countableBasis X
-  let B₀ : Set (Set X) := {U : Set X | U ∈ B ∧ IsCompact (closure U)}
-  let K_set : Set (Set X) := closure '' B₀
-  have hB₀_sub : B₀ ⊆ B := fun _ h ↦ h.1
-  have hK_count : K_set.Countable := (hB_count.mono hB₀_sub).image closure
-  let S : Set (Set (OnePoint X)) := (((↑) '' ·) '' B) ∪
-    ((fun t : Set (Set X) ↦ (((↑) '' ⋃₀ t : Set (OnePoint X)))ᶜ) ''
-      {t : Set (Set X) | t.Finite ∧ t ⊆ K_set})
-  have hS_count : S.Countable :=
-    (hB_count.image _).union ((Set.countable_ofPred_finite_subset hK_count).image _)
-  have hS_basis : IsTopologicalBasis S := by
-    refine isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
-    · rintro W (⟨U, hU, rfl⟩ | ⟨t, ⟨ht_fin, ht_sub⟩, rfl⟩)
-      · exact OnePoint.isOpen_image_coe.mpr (hB_basis.isOpen hU)
-      · refine OnePoint.isOpen_compl_image_coe.mpr
-          ⟨ht_fin.isClosed_sUnion fun L hL ↦ ?_, ht_fin.isCompact_sUnion fun L hL ↦ ?_⟩
-        · obtain ⟨U, -, rfl⟩ := ht_sub hL; exact isClosed_closure
-        · obtain ⟨U, hU, rfl⟩ := ht_sub hL; exact hU.2
-    · intro p O hpO hO
-      induction p using OnePoint.rec with
-      | infty =>
-        have hK_comp := ((OnePoint.isOpen_iff_of_mem hpO).mp hO).2
-        let K : Set X := (((↑) : X → OnePoint X) ⁻¹' O)ᶜ
-        have hcov : ∀ x ∈ K, ∃ U ∈ B, x ∈ U ∧ IsCompact (closure U) := fun x _ ↦ by
-          obtain ⟨C, hC_comp, hC_nhds⟩ := exists_compact_mem_nhds x
-          obtain ⟨U, hUB, hxU, hUC⟩ := hB_basis.mem_nhds_iff.mp hC_nhds
-          exact ⟨U, hUB, hxU,
-            hC_comp.of_isClosed_subset isClosed_closure (closure_minimal hUC hC_comp.isClosed)⟩
-        choose U hUB hxU hU_comp using hcov
-        let V : K → Set X := fun x ↦ U x.1 x.2
-        obtain ⟨s, hs⟩ := hK_comp.elim_finite_subcover V (fun x ↦ hB_basis.isOpen (hUB x.1 x.2))
-          (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxU x hx⟩)
-        let t : Set (Set X) := (fun x : K ↦ closure (V x)) '' (s : Set K)
-        have ht_sub : t ⊆ K_set := by
-          rintro _ ⟨x, -, rfl⟩; exact ⟨V x, ⟨hUB x.1 x.2, hU_comp x.1 x.2⟩, rfl⟩
-        have hKt : K ⊆ ⋃₀ t := fun x hx ↦ by
-          obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hs hx)
-          exact Set.mem_sUnion.mpr ⟨closure (V y), ⟨y, hy, rfl⟩, subset_closure hxy⟩
-        refine ⟨(((↑) '' ⋃₀ t : Set (OnePoint X)))ᶜ,
-          Or.inr ⟨t, ⟨s.finite_toSet.image _, ht_sub⟩, rfl⟩,
-          OnePoint.infty_notMem_image_coe, fun q hq ↦ ?_⟩
-        induction q using OnePoint.rec with
-        | infty => exact hpO
-        | coe z => by_contra hzO; exact hq ⟨z, hKt hzO, rfl⟩
-      | coe x =>
-        obtain ⟨U, hUB, hxU, hUO⟩ :=
-          hB_basis.mem_nhds_iff.mp ((hO.preimage OnePoint.continuous_coe).mem_nhds hpO)
-        refine ⟨(↑) '' U, Or.inl ⟨U, hUB, rfl⟩, ⟨x, hxU, rfl⟩, ?_⟩
-        rintro _ ⟨y, hyU, rfl⟩; exact hUO hyU
-  exact ⟨⟨S, hS_count, hS_basis.eq_generateFrom⟩⟩
-
-end OnePoint
-
 namespace ZeroAtInftyContinuousMap
 
 section Separability
-
-open scoped OnePoint
 
 /-- `C₀(X, E)` is second countable whenever `X` is second countable locally compact Hausdorff and
 `E` is a second-countable normed group. -/
@@ -263,10 +205,10 @@ theorem existsUnique_pos_mul_eval_of_map_sup (ψ : C₀(X, ℝ) →ₗ[ℝ] ℝ)
   have hex_pt : ∃ x ∈ K, ∀ f : C₀(X, ℝ), ψ f = 0 → f x = 0 := by
     by_contra! hbad
     choose f_raw hf_ker hf_ne using hbad
-    let f_abs : K → C₀(X, ℝ) := fun x ↦ |f_raw x.1 x.2|
+    let f_abs : K → C₀(X, ℝ) := fun x ↦ |f_raw x.val x.property|
     have hf_abs_ker : ∀ x : K, ψ (f_abs x) = 0 := fun x ↦ by
-      rw [show f_abs x = |f_raw x.1 x.2| from rfl, map_abs_of_map_sup ψ hsup,
-        hf_ker x.1 x.2, abs_zero]
+      rw [show f_abs x = |f_raw x.val x.property| from rfl, map_abs_of_map_sup ψ hsup,
+        hf_ker x.val x.property, abs_zero]
     obtain ⟨s, hs⟩ := hK_comp.elim_finite_subcover (fun x : K ↦ {z : X | 0 < f_abs x z})
       (fun x ↦ isOpen_lt continuous_const (map_continuous (f_abs x)))
       (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, by simp [f_abs, abs_apply, hf_ne x hx]⟩)
@@ -274,7 +216,7 @@ theorem existsUnique_pos_mul_eval_of_map_sup (ψ : C₀(X, ℝ) →ₗ[ℝ] ℝ)
     have hF_ker : ψ F = 0 := by simp [F, map_sum, hf_abs_ker]
     have hF_sum : ∀ z : X, F z = ∑ y ∈ s, f_abs y z := fun z ↦ by
       change (∑ y ∈ s, f_abs y : C₀(X, ℝ)) z = ∑ y ∈ s, f_abs y z
-      simpa only [Finset.sum_apply] using congrFun (ZeroAtInftyContinuousMap.coe_sum s f_abs) z
+      simpa only [Finset.sum_apply] using congrFun (FunLike.coe_sum s f_abs) z
     have hF_pos : ∀ z ∈ K, 0 < F z := fun z hz ↦ by
       obtain ⟨x, hxs, hzx⟩ := Set.mem_iUnion₂.mp (hs hz); rw [hF_sum z]
       exact lt_of_lt_of_le hzx (Finset.single_le_sum (f := fun y ↦ f_abs y z)

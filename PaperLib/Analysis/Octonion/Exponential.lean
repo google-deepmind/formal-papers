@@ -45,6 +45,11 @@ $\mathbb{O} = \mathrm{CayleyDickson}(\mathbb{H})$.
 - `TauCeti.DivisionOctonionReal.exp_eq`: closed-form formula for `exp` on `DivisionOctonionReal`.
 - `TauCeti.DivisionOctonionReal.norm_exp`: norm identity `‖exp x‖ = Real.exp x.fst.re`.
 - `TauCeti.DivisionOctonionReal.exp_fixedPt_iff`: fixed-point characterization of `exp`.
+
+## References
+
+* Michael Bickford, *$\varrho$: The Self-Referential Fixed Point of the Complex Exponential*,
+  arXiv:2606.01668 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

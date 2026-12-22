@@ -55,7 +55,13 @@ $\mathcal{O}_\infty$:
   `CStarAlgebra.CuntzO2`, `CStarAlgebra.CuntzOInfty`, `CStarAlgebra.SpatialTensorProduct`,
   `CStarAlgebra.SpatialTensorProduct.tmul`,
   `CStarAlgebra.isSpatialCStarTensorProduct_spatialTensorProduct`,
-  `CStarAlgebra.isSpatialCStarTensorProduct_complex_left`. -/
+  `CStarAlgebra.isSpatialCStarTensorProduct_complex_left`.
+
+## References
+
+* Alexander Frei, Azin Shahiri, *The tilted CHSH games: an operator algebraic classification*,
+  arXiv:2302.08475 (2023) (source licensed under CC BY 4.0).
+-/
 
 @[expose] public section
 
@@ -68,14 +74,11 @@ universe u
 
 private lemma isClosed_bot_ideal {A : Type*} [NonUnitalCStarAlgebra A] :
     IsClosed ((⊥ : TwoSidedIdeal A) : Set A) := by
-  have h : ((⊥ : TwoSidedIdeal A) : Set A) = {0} := Set.ext fun _ ↦ TwoSidedIdeal.mem_bot A
-  rw [h]; exact isClosed_singleton
+  convert isClosed_singleton (x := (0 : A)); exact Set.ext fun _ ↦ TwoSidedIdeal.mem_bot A
 
 private lemma isClosed_top_ideal {A : Type*} [NonUnitalCStarAlgebra A] :
     IsClosed ((⊤ : TwoSidedIdeal A) : Set A) := by
-  have h : ((⊤ : TwoSidedIdeal A) : Set A) = Set.univ :=
-    Set.ext fun _ ↦ ⟨fun _ ↦ trivial, fun _ ↦ trivial⟩
-  rw [h]; exact isClosed_univ
+  convert isClosed_univ (X := A); exact Set.ext fun _ ↦ ⟨fun _ ↦ trivial, fun _ ↦ trivial⟩
 
 private lemma continuous_nonUnitalStarAlgHom {A B : Type*} [NonUnitalCStarAlgebra A]
     [NonUnitalCStarAlgebra B] (φ : A →⋆ₙₐ[ℂ] B) : Continuous φ :=
@@ -102,8 +105,8 @@ section K0Liftable
 private lemma subsingleton_nonUnitalK1_of_subsingleton {A : Type*} [NonUnitalCStarAlgebra A]
     [Subsingleton A] : Subsingleton (NonUnitalK1 A) := by
   let e : SuspCStar A ≃⋆ₐ[ℂ] ConeCStar A :=
-    { toFun := fun f ↦ ⟨f.1, f.2.1⟩
-      invFun := fun f ↦ ⟨f.1, f.2, Subsingleton.elim _ _⟩
+    { toFun := fun f ↦ ⟨f.val, f.property.1⟩
+      invFun := fun f ↦ ⟨f.val, f.property, Subsingleton.elim _ _⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl, map_star' := fun _ ↦ rfl }
@@ -220,7 +223,7 @@ private lemma ideal_subquotient_exact {A : Type u} [NonUnitalCStarAlgebra A]
       simpa [TwoSidedIdeal.coe_inclusionStarAlgHom_apply] using hval),
     TwoSidedIdeal.Quotient.mkStarAlgHom_surjective _, fun x ↦ ?_⟩
   rw [mkStarAlgHom_eq_zero_iff, TwoSidedIdeal.mem_comap, TwoSidedIdeal.starAlgHom_apply]
-  exact ⟨fun hxI ↦ ⟨⟨x.1, hxI⟩, Subtype.ext (TwoSidedIdeal.coe_inclusionStarAlgHom_apply hIJ _)⟩,
+  exact ⟨fun hxI ↦ ⟨⟨x.val, hxI⟩, Subtype.ext (TwoSidedIdeal.coe_inclusionStarAlgHom_apply hIJ _)⟩,
     by rintro ⟨y, rfl⟩; simp [TwoSidedIdeal.coe_inclusionStarAlgHom_apply]⟩
 
 /-- **Three-way TFAE characterization of $K_0$-liftability**: for any complex $C^*$-algebra `A`,
@@ -287,11 +290,11 @@ private lemma isK0Liftable_of_equiv {A B : Type u} [NonUnitalCStarAlgebra A]
       Set.ext fun _ ↦ TwoSidedIdeal.mem_comap e.toNonUnitalStarAlgHom
     rw [hset]; exact hJ.preimage (StarAlgEquiv.isometry e).continuous
   let eIJ : I ≃⋆ₐ[ℂ] J :=
-    { toFun := fun x ↦ ⟨e x.1, (TwoSidedIdeal.mem_comap e.toNonUnitalStarAlgHom).mp x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, (TwoSidedIdeal.mem_comap e.toNonUnitalStarAlgHom).mpr
-        (by simp [y.2])⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨e x.val, (TwoSidedIdeal.mem_comap e.toNonUnitalStarAlgHom).mp x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, (TwoSidedIdeal.mem_comap e.toNonUnitalStarAlgHom).mpr
+        (by simp [y.property])⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul e _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _)
@@ -332,8 +335,8 @@ theorem isK0Liftable_of_isSimpleCStarAlgebra {A : Type u} [NonUnitalCStarAlgebra
   intro I hI
   rcases hS.2 I hI with rfl | rfl
   · have : Subsingleton (⊥ : TwoSidedIdeal A) := ⟨fun x y ↦ Subtype.ext <| by
-      have hx : x.1 = 0 := (TwoSidedIdeal.mem_bot A).mp x.2
-      have hy : y.1 = 0 := (TwoSidedIdeal.mem_bot A).mp y.2
+      have hx : x.val = 0 := (TwoSidedIdeal.mem_bot A).mp x.property
+      have hy : y.val = 0 := (TwoSidedIdeal.mem_bot A).mp y.property
       rw [hx, hy]⟩
     have := subsingleton_nonUnitalK1_of_subsingleton (A := (⊥ : TwoSidedIdeal A))
     exact Function.injective_of_subsingleton _
@@ -381,11 +384,11 @@ theorem isK0Liftable_complex_prod : IsK0Liftable (ℂ × ℂ) := by
       have hmul : ((0 : ℂ), b⁻¹) * (a, b) = (0, 1) := Prod.ext (zero_mul a) (inv_mul_cancel₀ hb)
       exact h2 (hmul ▸ I.mul_mem_left _ _ hp)
     let e1 : I ≃⋆ₐ[ℂ] ℂ :=
-      { toFun := fun p ↦ p.1.1
+      { toFun := fun p ↦ p.val.1
         invFun := fun a ↦ ⟨(a, 0), by
           have : (a, (0 : ℂ)) = (a, 0) * (1, 0) := Prod.ext (by simp) (by simp)
           rw [this]; exact I.mul_mem_left _ _ h1⟩
-        left_inv := fun p ↦ Subtype.ext (Prod.ext rfl (hmem p.1 p.2).symm)
+        left_inv := fun p ↦ Subtype.ext (Prod.ext rfl (hmem p.val p.property).symm)
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl,
         map_smul' := fun _ _ ↦ rfl, map_star' := fun _ ↦ rfl }
@@ -395,11 +398,11 @@ theorem isK0Liftable_complex_prod : IsK0Liftable (ℂ × ℂ) := by
       have hmul : (a⁻¹, (0 : ℂ)) * (a, b) = (1, 0) := Prod.ext (inv_mul_cancel₀ ha) (zero_mul b)
       exact h1 (hmul ▸ I.mul_mem_left _ _ hp)
     let e2 : I ≃⋆ₐ[ℂ] ℂ :=
-      { toFun := fun p ↦ p.1.2
+      { toFun := fun p ↦ p.val.2
         invFun := fun b ↦ ⟨(0, b), by
           have : ((0 : ℂ), b) = (0, b) * (0, 1) := Prod.ext (by simp) (by simp)
           rw [this]; exact I.mul_mem_left _ _ h2⟩
-        left_inv := fun p ↦ Subtype.ext (Prod.ext (hmem p.1 p.2).symm rfl)
+        left_inv := fun p ↦ Subtype.ext (Prod.ext (hmem p.val p.property).symm rfl)
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl,
         map_smul' := fun _ _ ↦ rfl, map_star' := fun _ ↦ rfl }
@@ -412,7 +415,7 @@ theorem isK0Liftable_complex_prod : IsK0Liftable (ℂ × ℂ) := by
         (by by_contra hb
             have hmul : ((0 : ℂ), p.2⁻¹) * p = (0, 1) := Prod.ext (zero_mul _) (inv_mul_cancel₀ hb)
             exact h2 (hmul ▸ I.mul_mem_left _ _ hp))
-      rw [hzero x.1 x.2, hzero y.1 y.2]⟩
+      rw [hzero x.val x.property, hzero y.val y.property]⟩
     have := subsingleton_nonUnitalK1_of_subsingleton (A := I)
     exact Function.injective_of_subsingleton _
 
@@ -435,12 +438,12 @@ theorem not_isK0Liftable_continuousMap_unitInterval :
       (by rw [NonUnitalK1.k1Group_complex_eq_zero (NonUnitalK1.unitalEquiv ℂ x),
         NonUnitalK1.k1Group_complex_eq_zero (NonUnitalK1.unitalEquiv ℂ y)])⟩
   have hmul_le1 (t s : unitInterval) : (t : ℝ) * (s : ℝ) ≤ 1 :=
-    (mul_le_of_le_one_right t.2.1 s.2.2).trans t.2.2
+    (mul_le_of_le_one_right t.property.1 s.property.2).trans t.property.2
   have hK1_int : Subsingleton (NonUnitalK1 C(unitInterval, ℂ)) := by
     let H : unitInterval → (C(unitInterval, ℂ) →⋆ₙₐ[ℂ] C(unitInterval, ℂ)) := fun t ↦
       { toFun := fun f ↦
-          ⟨fun s ↦ f ⟨(t : ℝ) * (s : ℝ), mul_nonneg t.2.1 s.2.1, hmul_le1 t s⟩,
-            f.continuous.comp ((continuous_const.mul continuous_subtype_val).subtype_mk _)⟩
+          ⟨fun s ↦ f ⟨(t : ℝ) * (s : ℝ), mul_nonneg t.property.1 s.property.1, hmul_le1 t s⟩,
+            f.continuous.comp ((continuous_const.mul continuous_subtypeVal).subtype_mk _)⟩
         map_zero' := by ext s; rfl
         map_add' := fun _ _ ↦ by ext s; rfl
         map_mul' := fun _ _ ↦ by ext s; rfl
@@ -452,11 +455,12 @@ theorem not_isK0Liftable_continuousMap_unitInterval :
       obtain ⟨δ, hδ, hδ_uc⟩ := Metric.uniformContinuous_iff.mp huc (ε / 2) (half_pos hε)
       refine ⟨δ, hδ, fun t' ht' ↦ (ContinuousMap.dist_lt_iff hε).mpr fun s ↦ ?_⟩
       have hdist : dist
-          (⟨(t' : ℝ) * (s : ℝ), mul_nonneg t'.2.1 s.2.1, hmul_le1 t' s⟩ : unitInterval)
-          ⟨(t : ℝ) * (s : ℝ), mul_nonneg t.2.1 s.2.1, hmul_le1 t s⟩ < δ := by
+          (⟨(t' : ℝ) * (s : ℝ), mul_nonneg t'.property.1 s.property.1, hmul_le1 t' s⟩ :
+              unitInterval)
+          ⟨(t : ℝ) * (s : ℝ), mul_nonneg t.property.1 s.property.1, hmul_le1 t s⟩ < δ := by
         change |(t' : ℝ) * (s : ℝ) - (t : ℝ) * (s : ℝ)| < δ
-        rw [← sub_mul, abs_mul, abs_of_nonneg s.2.1]
-        exact (mul_le_of_le_one_right (abs_nonneg _) s.2.2).trans_lt ht'
+        rw [← sub_mul, abs_mul, abs_of_nonneg s.property.1]
+        exact (mul_le_of_le_one_right (abs_nonneg _) s.property.2).trans_lt ht'
       exact (hδ_uc hdist).trans (half_lt_self hε)
     have hH01 : NonUnitalK1.map (H 0) = NonUnitalK1.map (H 1) :=
       NonUnitalK1.map_eq_of_homotopy hH_cont
@@ -480,8 +484,8 @@ theorem not_isK0Liftable_continuousMap_unitInterval :
       _ = NonUnitalK1.map (H 1) y := by rw [hH01]
       _ = y := by rw [hH1, NonUnitalK1.map_id]; rfl
   let eSusp : SuspCStar ℂ ≃⋆ₐ[ℂ] I :=
-    { toFun := fun f ↦ ⟨f.1, ⟨f.2.1, f.2.2⟩⟩
-      invFun := fun f ↦ ⟨f.1, f.2.1, f.2.2⟩
+    { toFun := fun f ↦ ⟨f.val, ⟨f.property.1, f.property.2⟩⟩
+      invFun := fun f ↦ ⟨f.val, f.property.1, f.property.2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl, map_star' := fun _ ↦ rfl }
@@ -1132,12 +1136,12 @@ private lemma l2Op_zero_ne_one :
 
 private noncomputable def cuntzO2ToOp :
     CuntzO2.{u} →⋆ₐ[ℂ] (lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) :=
-  { toFun := fun x ↦ x.down.1, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
+  { toFun := fun x ↦ x.down.val, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
     map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 private noncomputable def cuntzOInftyToOp :
     CuntzOInfty.{u} →⋆ₐ[ℂ] (lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) :=
-  { toFun := fun x ↦ x.down.1, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
+  { toFun := fun x ↦ x.down.val, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
     map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 instance : Nontrivial CuntzO2.{u} :=
@@ -1369,7 +1373,7 @@ instance (A B : Type u) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] :
 /-- Extensionality for `SpatialTensorProduct A B`. -/
 @[ext]
 theorem SpatialTensorProduct.ext {A B : Type u} [NonUnitalCStarAlgebra A]
-    [NonUnitalCStarAlgebra B] {x y : SpatialTensorProduct A B} (h : x.1 = y.1) : x = y :=
+    [NonUnitalCStarAlgebra B] {x y : SpatialTensorProduct A B} (h : x.val = y.val) : x = y :=
   Subtype.ext h
 
 /-- The canonical elementary tensor bilinear map

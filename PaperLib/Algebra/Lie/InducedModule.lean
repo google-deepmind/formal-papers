@@ -65,6 +65,12 @@ Abelian, PBW.Basis, PBW.Decomposition}`).
   `LieModule.CharModule.isIrreducible_of_field`, `LieModule.Induced.charPbwEquiv`,
   `LieModule.Induced.exists_nontrivial_induced_witness`,
   `LieModule.Induced.exists_surjective_lift_witness`.
+
+## References
+
+* Zhiqiang Li, Cunguang Cheng, Shiyuan Liu, Rencai Lu, Kaiming Zhao, et al., *Simple smooth
+  modules over the Lie algebras of polynomial vector fields*, arXiv:2506.18262 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,7 +402,7 @@ private noncomputable def pbwInvRaw : U ⊗[R] E →ₗ[R] UA ⊗[R] E :=
 private theorem pbwInvRaw_mul_tmul (a : UA) (v : UniversalEnvelopingAlgebra R B) (e : E) :
     pbwInvRaw (E := E) A hAB ((map R A.incl a * map R B.incl v) ⊗ₜ[R] e) =
       a ⊗ₜ[R] representation R B E v e := by
-  simp only [pbwInvRaw, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+  simp only [pbwInvRaw, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
     LieSubalgebra.mulEquiv_symm_mul, TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, actB,
     TensorProduct.lift.tmul, AlgHom.toLinearMap_apply]
 
@@ -832,7 +838,7 @@ theorem abelianGrade_zero_eq_range_of :
     ext α
     by_cases hα : α = 0
     · subst hα; simp
-    · rw [Finsupp.single_apply, ite_eq_right (Ne.symm hα)]
+    · rw [Finsupp.single_apply, ite_eq_right hα]
       rcases Finsupp.support_nonempty_iff.mpr hα with ⟨i, hi⟩
       have hi_pos : 0 < α i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
       have hpos : 0 < α.degree := lt_of_lt_of_le hi_pos
@@ -840,7 +846,7 @@ theorem abelianGrade_zero_eq_range_of :
       exact (hw α (by omega)).symm
   · rintro ⟨e, rfl⟩ α hα
     rw [LieModuleHom.coe_toLinearMap, finsuppEquiv_symm_of, Finsupp.single_apply]
-    have hne : (0 : ι →₀ ℕ) ≠ α := by rintro rfl; exact hα (by simp)
+    have hne : α ≠ 0 := by rintro rfl; exact hα (by simp)
     exact ite_eq_right hne
 
 @[simp]
@@ -887,7 +893,7 @@ theorem lie_basis_mem_abelianGrade_add_one (i : ι) (m : ℤ) {w : Induced R B E
     intro β hβ
     rw [LinearEquiv.symm_apply_apply, Finsupp.single_apply]
     split_ifs with h
-    · exfalso; apply hβ; rw [← h, map_add, Finsupp.degree_single]; omega
+    · exfalso; apply hβ; rw [h, map_add, Finsupp.degree_single]; omega
     · rfl
   | zero => simp
   | add _ _ _ _ hx hy => rw [lie_add]; exact add_mem hx hy
@@ -1315,7 +1321,7 @@ theorem exists_nontrivial_induced_witness :
     have h0 := (finsuppEquiv sl2LowerSubalgebra sl2Lower_isCompl_borel sl2LowerBasis).injective
       (h.trans (map_zero _).symm)
     have h1 := congrFun (congrArg DFunLike.coe h0) (Finsupp.single 0 1)
-    simp only [Finsupp.single_eq_same, Finsupp.zero_apply] at h1
+    simp only [Finsupp.single_eq_same, zero_apply] at h1
     exact CharModule.gen_ne_zero sl2BorelChar h1
   have hw₁_grade : w₁ ∈ abelianGrade sl2LowerSubalgebra sl2Lower_isCompl_borel sl2LowerBasis 1 := by
     rw [hw₁_eq, abelianGrade_eq_span]

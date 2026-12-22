@@ -30,6 +30,11 @@ subspaces by the number of self-dual linear threshold Boolean functions.
   `BooleanFunction.card_hyperplaneFlats_le_card_hyperplaneRegions`,
   `BooleanFunction.card_hyperplaneRegions_posSignHalfCube`,
   `BooleanFunction.card_subspaces_spanned_by_posSignHalfCube_le`.
+
+## References
+
+* Anna A. Taranenko, *Multidimensional threshold matrices and extremal matrices of order $2$*,
+  arXiv:2210.12405 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,7 +55,7 @@ lemma coordRestrict_def {ι : Type*} (U : Submodule ℝ (ι → ℝ)) (J : Finse
 
 /-- Pointwise evaluation of `BooleanFunction.coordRestrict`. -/
 @[simp, grind =] lemma coordRestrict_apply {ι : Type*} (U : Submodule ℝ (ι → ℝ))
-    (J : Finset ι) (u : U) (j : J) : coordRestrict U J u j = u.1 j.1 := rfl
+    (J : Finset ι) (u : U) (j : J) : coordRestrict U J u j = u.val j.val := rfl
 
 /-- Every linear subspace $U \le \mathbb{R}^\iota$ on a finite index set $\iota$ admits a subset
 $J \subseteq \iota$ of cardinality $|J| = \dim_{\mathbb{R}} U$ such that the coordinate
@@ -70,12 +75,13 @@ theorem exists_finset_bijective_coordRestrict {ι : Type*} [Finite ι]
   obtain ⟨b, _, _, hb_span, hb_li⟩ :=
     exists_linearIndepOn_extension (linearIndepOn_empty ℝ φ) (Set.empty_subset Set.univ)
   let J : Finset ι := b.toFinset
-  have hspan_J : Submodule.span ℝ (Set.range fun j : J ↦ φ j.1) = ⊤ := by
+  have hspan_J : Submodule.span ℝ (Set.range fun j : J ↦ φ j.val) = ⊤ := by
     rw [eq_top_iff, ← htop, Submodule.span_le]; rintro _ ⟨i, rfl⟩
     exact Submodule.span_mono (by rintro _ ⟨j, hj, rfl⟩; exact ⟨⟨j, Set.mem_toFinset.mpr hj⟩, rfl⟩)
       (hb_span ⟨i, Set.mem_univ i, rfl⟩)
-  have hli_J : LinearIndependent ℝ (fun j : J ↦ φ j.1) := by
-    change LinearIndependent ℝ ((fun x : b ↦ φ x.1) ∘ fun j : J ↦ ⟨j.1, Set.mem_toFinset.mp j.2⟩)
+  have hli_J : LinearIndependent ℝ (fun j : J ↦ φ j.val) := by
+    change LinearIndependent ℝ ((fun x : b ↦ φ x.val) ∘ fun j : J ↦ ⟨j.val,
+      Set.mem_toFinset.mp j.property⟩)
     exact hb_li.linearIndependent.comp _ fun _ _ hj ↦ Subtype.ext (Subtype.mk.inj hj)
   let B : Module.Basis J ℝ (Module.Dual ℝ U) := Module.Basis.mk hli_J (le_of_eq hspan_J.symm)
   have hcard : J.card = Module.finrank ℝ U := by
@@ -83,8 +89,8 @@ theorem exists_finset_bijective_coordRestrict {ι : Type*} [Finite ι]
       Fintype.card_coe]
   have hinj : Function.Injective (coordRestrict U J) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro u hu
-    have hvan : ∀ j : J, φ j.1 u = 0 := fun j ↦ congr_fun (LinearMap.mem_ker.mp hu) j
-    have hall : ∀ ψ ∈ Submodule.span ℝ (Set.range fun j : J ↦ φ j.1), ψ u = 0 := fun ψ hψ ↦ by
+    have hvan : ∀ j : J, φ j.val u = 0 := fun j ↦ congr_fun (LinearMap.mem_ker.mp hu) j
+    have hall : ∀ ψ ∈ Submodule.span ℝ (Set.range fun j : J ↦ φ j.val), ψ u = 0 := fun ψ hψ ↦ by
       induction hψ using Submodule.span_induction with
       | mem _ h => rcases h with ⟨j, rfl⟩; exact hvan j
       | zero => simp | add _ _ _ _ hx hy => simp [hx, hy] | smul _ _ _ hx => simp [hx]
@@ -101,7 +107,7 @@ theorem card_signCube_mem_submodule_le {ι : Type*} [Fintype ι] [DecidableEq ι
   classical
   obtain ⟨J, hJ_card, hbij⟩ := exists_finset_bijective_coordRestrict U
   let S := Finset.univ.filter fun x : ι → Bool ↦ boolSignVec x ∈ U
-  let projBool : (ι → Bool) → (J → Bool) := fun x j ↦ x j.1
+  let projBool : (ι → Bool) → (J → Bool) := fun x j ↦ x j.val
   have hinj : Set.InjOn projBool (S : Set (ι → Bool)) := fun x hx y hy hxy ↦ by
     have hcr : coordRestrict U J ⟨boolSignVec x, (Finset.mem_filter.mp hx).2⟩ =
         coordRestrict U J ⟨boolSignVec y, (Finset.mem_filter.mp hy).2⟩ := by
@@ -142,7 +148,7 @@ theorem card_posSignHalfCube {d : ℕ} (hd : 1 ≤ d) : (posSignHalfCube d).card
   let i₀ : Fin d := ⟨0, hd⟩
   let F := Finset.univ.filter fun x : Fin d → Bool ↦ x i₀ = true
   let e : ↥F ≃ ({j : Fin d // j ≠ i₀} → Bool) :=
-    { toFun := fun x j ↦ x.1 j.1
+    { toFun := fun x j ↦ x.val j.val
       invFun := fun y ↦ ⟨fun j ↦ if h : j = i₀ then true else y ⟨j, h⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (funext fun j ↦ by
@@ -273,13 +279,13 @@ theorem dotOrtho_dotOrtho {ι : Type*} [Fintype ι] (U : Submodule ℝ (ι → �
   let e := dotDualEquiv ι
   have h1 : dotOrtho (U : Set (ι → ℝ)) = U.dualAnnihilator.comap e.toLinearMap := by
     ext v; simp only [mem_dotOrtho, Submodule.mem_comap, Submodule.mem_dualAnnihilator,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     exact ⟨fun hv u hu ↦ (dotProduct_comm u v).trans (hv u hu),
       fun hv u hu ↦ (dotProduct_comm v u).trans (hv u hu)⟩
   have h2 : dotOrtho (dotOrtho (U : Set (ι → ℝ)) : Set (ι → ℝ)) =
       ((dotOrtho (U : Set (ι → ℝ))).map e.toLinearMap).dualCoannihilator := by
     ext w; simp only [mem_dotOrtho, Submodule.mem_dualCoannihilator, Submodule.mem_map,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     exact ⟨fun hw _ ⟨v, hv, hve⟩ ↦ hve ▸ hw v hv, fun hw v hv ↦ hw (e v) ⟨v, hv, rfl⟩⟩
   rw [h2, h1, Submodule.map_comap_eq_self
     (by rw [LinearMap.range_eq_top.mpr e.surjective]; exact le_top)]
@@ -310,19 +316,19 @@ lemma hyperplaneFlats_def {ι : Type*} [Fintype ι] (W : Submodule ℝ (ι → �
 noncomputable def hyperplaneRegions {ι : Type*} [Fintype ι]
     (W : Submodule ℝ (ι → ℝ)) (A : Finset (ι → ℝ)) : Finset (↥A → Bool) := by
   classical exact Finset.univ.filter fun r : ↥A → Bool ↦
-    ∃ w ∈ W, (∀ a ∈ A, w ⬝ᵥ a ≠ 0) ∧ ∀ a : ↥A, r a = decide (0 < w ⬝ᵥ a.1)
+    ∃ w ∈ W, (∀ a ∈ A, w ⬝ᵥ a ≠ 0) ∧ ∀ a : ↥A, r a = decide (0 < w ⬝ᵥ a.val)
 
 /-- Definitional unfolding of `BooleanFunction.hyperplaneRegions`. -/
 lemma hyperplaneRegions_def {ι : Type*} [Fintype ι] (W : Submodule ℝ (ι → ℝ))
     (A : Finset (ι → ℝ)) : hyperplaneRegions W A = by
       classical exact Finset.univ.filter fun r : ↥A → Bool ↦
-        ∃ w ∈ W, (∀ a ∈ A, w ⬝ᵥ a ≠ 0) ∧ ∀ a : ↥A, r a = decide (0 < w ⬝ᵥ a.1) := rfl
+        ∃ w ∈ W, (∀ a ∈ A, w ⬝ᵥ a ≠ 0) ∧ ∀ a : ↥A, r a = decide (0 < w ⬝ᵥ a.val) := rfl
 
 /-- Membership characterization for `BooleanFunction.hyperplaneRegions`. -/
 @[simp, grind =] lemma mem_hyperplaneRegions {ι : Type*} [Fintype ι]
     {W : Submodule ℝ (ι → ℝ)} {A : Finset (ι → ℝ)} {r : ↥A → Bool} :
     r ∈ hyperplaneRegions W A ↔
-      ∃ w ∈ W, (∀ a ∈ A, w ⬝ᵥ a ≠ 0) ∧ ∀ a : ↥A, r a = decide (0 < w ⬝ᵥ a.1) := by
+      ∃ w ∈ W, (∀ a ∈ A, w ⬝ᵥ a ≠ 0) ∧ ∀ a : ↥A, r a = decide (0 < w ⬝ᵥ a.val) := by
   classical rw [hyperplaneRegions_def, Finset.mem_filter]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨Finset.mem_univ r, h⟩⟩
 
@@ -330,8 +336,8 @@ private lemma finrank_inf_dotOrtho_singleton_add_one {ι : Type*} [Fintype ι]
     {W : Submodule ℝ (ι → ℝ)} {a : ι → ℝ} (ha : ∃ w ∈ W, w ⬝ᵥ a ≠ 0) :
     Module.finrank ℝ (↥(W ⊓ dotOrtho ({a} : Set (ι → ℝ)))) + 1 = Module.finrank ℝ W := by
   let φ : W →ₗ[ℝ] ℝ :=
-    { toFun := fun w ↦ w.1 ⬝ᵥ a, map_add' := fun w₁ w₂ ↦ add_dotProduct w₁.1 w₂.1 a,
-      map_smul' := fun c w ↦ smul_dotProduct c w.1 a }
+    { toFun := fun w ↦ w.val ⬝ᵥ a, map_add' := fun w₁ w₂ ↦ add_dotProduct w₁.val w₂.val a,
+      map_smul' := fun c w ↦ smul_dotProduct c w.val a }
   have hφ : φ ≠ 0 := fun h0 ↦ by
     rcases ha with ⟨w, hwW, hwa⟩; exact hwa (LinearMap.congr_fun h0 ⟨w, hwW⟩)
   have hker_eq : (LinearMap.ker φ).map W.subtype = W ⊓ dotOrtho ({a} : Set (ι → ℝ)) := by
@@ -411,14 +417,16 @@ private lemma mem_hyperplaneRegions_insert_of_step {ι : Type*} [Fintype ι]
     {W : Submodule ℝ (ι → ℝ)} {A' : Finset (ι → ℝ)} {a₀ : ι → ℝ} {v w : ι → ℝ}
     (hvW : v ∈ W) (hva₀ : v ⬝ᵥ a₀ ≠ 0)
     (hv_step : ∀ a ∈ A', v ⬝ᵥ a ≠ 0 ∧ (0 < v ⬝ᵥ a ↔ 0 < w ⬝ᵥ a))
-    {r' : ↥A' → Bool} (heval : ∀ a : ↥A', r' a = decide (0 < w ⬝ᵥ a.1)) :
-    (fun a : ↥(insert a₀ A') ↦ decide (0 < v ⬝ᵥ a.1)) ∈
+    {r' : ↥A' → Bool} (heval : ∀ a : ↥A', r' a = decide (0 < w ⬝ᵥ a.val)) :
+    (fun a : ↥(insert a₀ A') ↦ decide (0 < v ⬝ᵥ a.val)) ∈
       (hyperplaneRegions W (insert a₀ A')).filter
-        (fun r ↦ (fun a : ↥A' ↦ r ⟨a.1, Finset.mem_insert_of_mem a.2⟩) = r') := by
+        (fun r ↦ (fun a : ↥A' ↦ r ⟨a.val, Finset.mem_insert_of_mem a.property⟩) = r') := by
   classical
   exact Finset.mem_filter.mpr ⟨mem_hyperplaneRegions.mpr ⟨v, hvW, fun a ha ↦
     (Finset.mem_insert.mp ha).elim (fun h ↦ h ▸ hva₀) (fun haA' ↦ (hv_step a haA').1),
-    fun _ ↦ rfl⟩, funext fun a ↦ by rw [heval a, decide_eq_decide]; exact (hv_step a.1 a.2).2⟩
+    fun _ ↦ rfl⟩, funext fun a ↦ by
+      rw [heval a, decide_eq_decide]
+      exact (hv_step a.val a.property).2⟩
 
 private lemma hyperplaneRegions_insert_split {ι : Type*} [Fintype ι]
     (W : Submodule ℝ (ι → ℝ)) (A' : Finset (ι → ℝ)) (a₀ : ι → ℝ) (ha₀W : ∃ w ∈ W, w ⬝ᵥ a₀ ≠ 0) :
@@ -428,7 +436,7 @@ private lemma hyperplaneRegions_insert_split {ι : Type*} [Fintype ι]
   classical
   let H := W ⊓ dotOrtho ({a₀} : Set (ι → ℝ))
   let res : (↥(insert a₀ A') → Bool) → (↥A' → Bool) :=
-    fun r a ↦ r ⟨a.1, Finset.mem_insert_of_mem a.2⟩
+    fun r a ↦ r ⟨a.val, Finset.mem_insert_of_mem a.property⟩
   have hReg_H_sub : hyperplaneRegions H A' ⊆ hyperplaneRegions W A' := fun r' hr' ↦ by
     rcases mem_hyperplaneRegions.mp hr' with ⟨h, hhH, hne, heval⟩
     exact mem_hyperplaneRegions.mpr ⟨h, hhH.1, hne, heval⟩
@@ -440,7 +448,7 @@ private lemma hyperplaneRegions_insert_split {ι : Type*} [Fintype ι]
     fun r hr ↦ by
       rcases mem_hyperplaneRegions.mp hr with ⟨w, hwW, hne, heval⟩
       exact mem_hyperplaneRegions.mpr ⟨w, hwW, fun a ha ↦ hne a (Finset.mem_insert_of_mem ha),
-        fun a ↦ heval ⟨a.1, Finset.mem_insert_of_mem a.2⟩⟩
+        fun a ↦ heval ⟨a.val, Finset.mem_insert_of_mem a.property⟩⟩
   have hfib1 : ∀ r' ∈ hyperplaneRegions W A',
       1 ≤ ((hyperplaneRegions W (insert a₀ A')).filter fun r ↦ res r = r').card := fun r' hr' ↦ by
     rcases mem_hyperplaneRegions.mp hr' with ⟨w, hwW, hne, heval⟩
@@ -467,8 +475,8 @@ private lemma hyperplaneRegions_insert_split {ι : Type*} [Fintype ι]
       (ne_of_gt hp) hstep_add heval
     have hmem_neg := mem_hyperplaneRegions_insert_of_step (W.sub_mem hhH.1 (W.smul_mem t huW))
       (ne_of_lt hn) hstep_sub heval
-    have hne_r : (fun a : ↥(insert a₀ A') ↦ decide (0 < (h + t • u) ⬝ᵥ a.1)) ≠
-        fun a : ↥(insert a₀ A') ↦ decide (0 < (h - t • u) ⬝ᵥ a.1) := fun heq ↦ by
+    have hne_r : (fun a : ↥(insert a₀ A') ↦ decide (0 < (h + t • u) ⬝ᵥ a.val)) ≠
+        fun a : ↥(insert a₀ A') ↦ decide (0 < (h - t • u) ⬝ᵥ a.val) := fun heq ↦ by
       have h0 := congr_fun heq ⟨a₀, Finset.mem_insert_self a₀ A'⟩
       rw [decide_eq_true hp, decide_eq_false (not_lt.mpr hn.le)] at h0; exact absurd h0 (by decide)
     exact (Finset.card_pair hne_r).symm.trans_le (Finset.card_le_card fun r hr ↦
@@ -511,15 +519,15 @@ theorem card_hyperplaneFlats_le_card_hyperplaneRegions {ι : Type*} [Fintype ι]
         Finset.coe_empty, Finset.mem_singleton]
       rw [show dotOrtho (∅ : Set (ι → ℝ)) = ⊤ by ext w; simp, inf_top_eq]
     rw [hset, Finset.card_singleton, Nat.succ_le_iff, Finset.card_pos]
-    exact ⟨fun a ↦ absurd a.2 (Finset.notMem_empty a.1), mem_hyperplaneRegions.mpr
+    exact ⟨fun a ↦ absurd a.property (Finset.notMem_empty a.val), mem_hyperplaneRegions.mpr
       ⟨0, W.zero_mem, fun a ha ↦ absurd ha (Finset.notMem_empty a),
-        fun a ↦ absurd a.2 (Finset.notMem_empty a.1)⟩⟩
+        fun a ↦ absurd a.property (Finset.notMem_empty a.val)⟩⟩
   | @insert a₀ A' _ ih =>
     have hA' : ∀ a ∈ A', ∃ w ∈ W, w ⬝ᵥ a ≠ 0 := fun a ha ↦ hA a (Finset.mem_insert_of_mem ha)
     have ha₀W : ∃ w ∈ W, w ⬝ᵥ a₀ ≠ 0 := hA a₀ (Finset.mem_insert_self a₀ A')
     let H := W ⊓ dotOrtho ({a₀} : Set (ι → ℝ))
     let res : (↥(insert a₀ A') → Bool) → (↥A' → Bool) :=
-      fun r a ↦ r ⟨a.1, Finset.mem_insert_of_mem a.2⟩
+      fun r a ↦ r ⟨a.val, Finset.mem_insert_of_mem a.property⟩
     by_cases hcase : ∃ a₁ ∈ A', W ⊓ dotOrtho ({a₁} : Set (ι → ℝ)) = H
     · rcases hcase with ⟨a₁, ha₁, h_eq⟩
       have hReg_sub : hyperplaneRegions W A' ⊆ (hyperplaneRegions W (insert a₀ A')).image res := by
@@ -527,7 +535,7 @@ theorem card_hyperplaneFlats_le_card_hyperplaneRegions {ι : Type*} [Fintype ι]
         have hne₀ : w ⬝ᵥ a₀ ≠ 0 := fun hw0 ↦ by
           have hwH : w ∈ H := ⟨hwW, fun t ht ↦ by rw [Set.mem_singleton_iff.mp ht]; exact hw0⟩
           rw [← h_eq] at hwH; exact hne a₁ ha₁ (hwH.2 a₁ rfl)
-        refine Finset.mem_image.mpr ⟨fun a ↦ decide (0 < w ⬝ᵥ a.1), mem_hyperplaneRegions.mpr
+        refine Finset.mem_image.mpr ⟨fun a ↦ decide (0 < w ⬝ᵥ a.val), mem_hyperplaneRegions.mpr
           ⟨w, hwW, fun a ha ↦ (Finset.mem_insert.mp ha).elim (fun h ↦ h ▸ hne₀) (hne a),
             fun _ ↦ rfl⟩, funext fun a ↦ (heval a).symm⟩
       calc (hyperplaneFlats W (insert a₀ A')).card
@@ -570,13 +578,13 @@ theorem card_hyperplaneRegions_posSignHalfCube {d : ℕ} (hd : 1 ≤ d) :
     · exact Or.inr (mem_posSignHalfCube.mpr ⟨⟨hd,
         by rw [boolSignVec_apply, boolAntipode_apply, hx0]; simp⟩, boolAntipode x, rfl⟩)
     · exact Or.inl (mem_posSignHalfCube.mpr ⟨⟨hd, by rw [boolSignVec_apply, hx0]; simp⟩, x, rfl⟩)
-  refine (Finset.card_bij (fun f _ v ↦ f (decode v.1)) ?_ ?_ ?_).symm
+  refine (Finset.card_bij (fun f _ v ↦ f (decode v.val)) ?_ ?_ ?_).symm
   · intro f hf
     rcases isSelfDualBool_and_isLinearThreshold_iff.mp (Finset.mem_filter.mp hf).2 with
       ⟨_, w, hw_ne, hw_iff⟩
     refine mem_hyperplaneRegions.mpr ⟨w, Submodule.mem_top,
       fun v hv ↦ by rcases (mem_posSignHalfCube.mp hv).2 with ⟨x, rfl⟩; exact hw_ne x,
-      fun v ↦ by rcases (mem_posSignHalfCube.mp v.2).2 with ⟨x, hx⟩
+      fun v ↦ by rcases (mem_posSignHalfCube.mp v.property).2 with ⟨x, hx⟩
                  rw [← hx, hdecode_sign x, Bool.eq_iff_iff, decide_eq_true_eq]; exact hw_iff x⟩
   · intro f hf g hg hfg
     have hf_sd := (Finset.mem_filter.mp hf).2.1; have hg_sd := (Finset.mem_filter.mp hg).2.1
@@ -593,7 +601,8 @@ theorem card_hyperplaneRegions_posSignHalfCube {d : ℕ} (hd : 1 ≤ d) :
     refine ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ f,
       isSelfDualBool_and_isLinearThreshold_iff.mpr ⟨⟨⟨0, hd⟩⟩, w, hf_ne, fun x ↦ by simp [f]⟩⟩,
       funext fun v ↦ ?_⟩
-    rcases (mem_posSignHalfCube.mp v.2).2 with ⟨x, hx⟩; rw [← hx, hdecode_sign x, heval v, ← hx]
+    rcases (mem_posSignHalfCube.mp v.property).2 with ⟨x, hx⟩; rw [← hx, hdecode_sign x, heval v,
+      ← hx]
 
 /-- For $d \ge 1$, any finite family $\mathcal{U}$ of subspaces $U \le \mathbb{R}^d$ satisfying
 $U = \mathrm{span}_{\mathbb{R}}(U \cap Q_+^d)$ has cardinality at most

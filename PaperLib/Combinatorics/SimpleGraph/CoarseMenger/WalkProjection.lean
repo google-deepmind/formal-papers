@@ -43,6 +43,11 @@ relative to a shortest `S`–`T` walk `R` in a simple graph `G`:
   `SimpleGraph.walkIntervalMax`, `SimpleGraph.walkIntervalMax_def`, and their evaluation and
   monotonicity API.
 * `SimpleGraph.offWalkBall_isPowerfulIntervalSet`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *A counterexample to the coarse Menger conjecture*,
+  arXiv:2401.06685 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,24 +176,24 @@ lemma walkLength_add_two_ge {u v : V} (R : G.Walk u v) (hconn : G.Connected)
 
 /-- Combinatorial distance in `G` from a vertex `x` to the vertex set of a walk `R`. -/
 noncomputable def walkDist (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) : ℕ :=
-  Finset.univ.inf' Finset.univ_nonempty (fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.1))
+  Finset.univ.inf' Finset.univ_nonempty (fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.val))
 
 lemma walkDist_def (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) :
     G.walkDist R x =
       Finset.univ.inf' Finset.univ_nonempty
-        (fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.1)) := rfl
+        (fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.val)) := rfl
 
 lemma walkDist_le_dist {u v : V} (R : G.Walk u v) (x : V) {i : ℕ} (hi : i ≤ R.length) :
     G.walkDist R x ≤ G.dist x (R.getVert i) := by
   rw [walkDist_def]
-  exact Finset.inf'_le (f := fun j : Fin (R.length + 1) ↦ G.dist x (R.getVert j.1))
+  exact Finset.inf'_le (f := fun j : Fin (R.length + 1) ↦ G.dist x (R.getVert j.val))
     (Finset.mem_univ ⟨i, Nat.lt_succ_of_le hi⟩)
 
 lemma exists_idx_dist_eq_walkDist {u v : V} (R : G.Walk u v) (x : V) :
     ∃ i : ℕ, i ≤ R.length ∧ G.dist x (R.getVert i) = G.walkDist R x := by
   obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
-    (fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.1))
-  exact ⟨i.1, Nat.le_of_lt_succ i.2, hi.symm⟩
+    (fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.val))
+  exact ⟨i.val, Nat.le_of_lt_succ i.isLt, hi.symm⟩
 
 lemma walkDist_le_add_dist {u v : V} (R : G.Walk u v) (hconn : G.Connected) (x y : V) :
     G.walkDist R x ≤ G.walkDist R y + G.dist x y := by
@@ -233,13 +238,13 @@ lemma offWalkSurface_adj {u v : V} (R : G.Walk u v) (hconn : G.Connected) {c : �
 noncomputable def walkIdxFinset (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) :
     Finset (Fin (R.length + 1)) := by
   classical
-  exact Finset.univ.filter fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.1) = G.walkDist R x
+  exact Finset.univ.filter fun i : Fin (R.length + 1) ↦ G.dist x (R.getVert i.val) = G.walkDist R x
 
 lemma walkIdxFinset_def (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) :
     G.walkIdxFinset R x = by
       classical
       exact Finset.univ.filter fun i : Fin (R.length + 1) ↦
-        G.dist x (R.getVert i.1) = G.walkDist R x := rfl
+        G.dist x (R.getVert i.val) = G.walkDist R x := rfl
 
 lemma walkIdxFinset_nonempty {u v : V} (R : G.Walk u v) (x : V) :
     (G.walkIdxFinset R x).Nonempty := by
@@ -251,23 +256,23 @@ lemma walkIdxFinset_nonempty {u v : V} (R : G.Walk u v) (x : V) :
 
 /-- Minimum walk index on `R` realizing `G.walkDist R x`. -/
 noncomputable def walkMinIdx (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) : ℕ :=
-  ((G.walkIdxFinset R x).min' (walkIdxFinset_nonempty R x)).1
+  ((G.walkIdxFinset R x).min' (walkIdxFinset_nonempty R x)).val
 
 lemma walkMinIdx_def (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) :
-    G.walkMinIdx R x = ((G.walkIdxFinset R x).min' (walkIdxFinset_nonempty R x)).1 := rfl
+    G.walkMinIdx R x = ((G.walkIdxFinset R x).min' (walkIdxFinset_nonempty R x)).val := rfl
 
 /-- Maximum walk index on `R` realizing `G.walkDist R x`. -/
 noncomputable def walkMaxIdx (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) : ℕ :=
-  ((G.walkIdxFinset R x).max' (walkIdxFinset_nonempty R x)).1
+  ((G.walkIdxFinset R x).max' (walkIdxFinset_nonempty R x)).val
 
 lemma walkMaxIdx_def (G : SimpleGraph V) {u v : V} (R : G.Walk u v) (x : V) :
-    G.walkMaxIdx R x = ((G.walkIdxFinset R x).max' (walkIdxFinset_nonempty R x)).1 := rfl
+    G.walkMaxIdx R x = ((G.walkIdxFinset R x).max' (walkIdxFinset_nonempty R x)).val := rfl
 
 lemma walkMinIdx_le {u v : V} (R : G.Walk u v) (x : V) : G.walkMinIdx R x ≤ R.length :=
-  Nat.le_of_lt_succ ((G.walkIdxFinset R x).min' (walkIdxFinset_nonempty R x)).2
+  Nat.le_of_lt_succ ((G.walkIdxFinset R x).min' (walkIdxFinset_nonempty R x)).isLt
 
 lemma walkMaxIdx_le {u v : V} (R : G.Walk u v) (x : V) : G.walkMaxIdx R x ≤ R.length :=
-  Nat.le_of_lt_succ ((G.walkIdxFinset R x).max' (walkIdxFinset_nonempty R x)).2
+  Nat.le_of_lt_succ ((G.walkIdxFinset R x).max' (walkIdxFinset_nonempty R x)).isLt
 
 lemma dist_walkMinIdx {u v : V} (R : G.Walk u v) (x : V) :
     G.dist x (R.getVert (G.walkMinIdx R x)) = G.walkDist R x := by

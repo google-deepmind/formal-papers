@@ -38,6 +38,11 @@ partial quotients `GenContFract.cfDigit x n`:
 * `GenContFract.dimH_le_of_finset_cover`, `GenContFract.rankin_tailUnion_sum`,
   `GenContFract.dimH_le_half_of_forall_subset_frequently_pow_le`,
   `GenContFract.dimH_le_half_of_subset_tendsto_div`.
+
+## References
+
+* Lulu Fang, Lei Shang, Min Wu, *On upper and lower fast Knintchine spectra of continued
+  fractions*, arXiv:2110.00787 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ private lemma prod_extendTuple {m : ℕ} (σ : Fin m → ℕ) :
       have h₂ := Finset.mem_Icc.mp hj₂
       have hval : j₁ - 1 = j₂ - 1 := Fin.ext_iff.mp h
       omega)
-    (fun i _ ↦ ⟨i.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Fin.ext (by simp)⟩)
+    (fun i _ ↦ ⟨i.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Fin.ext (by simp)⟩)
     (fun j hj ↦ by
       have h := Finset.mem_Icc.mp hj
       exact extendTuple_apply σ h.1 h.2)
@@ -146,10 +151,10 @@ theorem ediam_cylinderTailUnion_le {a : ℕ → ℕ} {n M : ℕ}
 partial quotients when `M ≤ cfDigit x (m + 1)`. -/
 theorem mem_cylinderTailUnion_of_irrational {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
     (hirr : Irrational x) {m M : ℕ} (hm : 1 ≤ cfDigit x (m + 1)) (hM : M ≤ cfDigit x (m + 1)) :
-    x ∈ cylinderTailUnion (extendTuple fun i : Fin m ↦ cfDigit x (i.1 + 1)) m M := by
+    x ∈ cylinderTailUnion (extendTuple fun i : Fin m ↦ cfDigit x (i.val + 1)) m M := by
   rw [cylinderTailUnion_def]
   refine Set.mem_iUnion₂.mpr ⟨cfDigit x (m + 1), hM, ?_⟩
-  let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+  let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.val + 1)
   have ha : ∀ j, 1 ≤ j → j ≤ m + 1 →
       1 ≤ Function.update (extendTuple σ) (m + 1) (cfDigit x (m + 1)) j := by
     intro j hj1 hjm
@@ -159,7 +164,7 @@ theorem mem_cylinderTailUnion_of_irrational {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 
       exact hm
     · rw [Function.update_of_ne heq]
       exact extendTuple_pos (fun i ↦ (irrational_iff_forall_one_le_cfDigit
-        (Ioo_subset_Ico_self hx)).mp hirr (i.1 + 1) (by omega)) j
+        (Ioo_subset_Ico_self hx)).mp hirr (i.val + 1) (by omega)) j
   rw [mem_cylinder_iff_of_irrational (Ioo_subset_Ico_self hx) hirr ha]
   intro k hk1 hkm
   by_cases heq : k = m + 1
@@ -292,7 +297,7 @@ private lemma tsum_ofReal_rpow_le {ε : ℝ} (hε : 0 < ε) :
         rw [← Real.rpow_natCast 2 m, ← Real.rpow_mul (by norm_num)]
         have hqpow : q ^ m = Real.exp (-ε * (m : ℝ) * Real.log 2) := by
           dsimp only [q]
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           ring_nf
         have h2pow : (2 : ℝ) ^ (-m : ℤ) = Real.exp (-(m : ℝ) * Real.log 2) := by
           rw [← Real.rpow_intCast 2 (-m), Real.rpow_def_of_pos (by norm_num)]
@@ -469,7 +474,7 @@ theorem rankin_tailUnion_sum {m : ℕ} (hm : 1 ≤ m) {M₀ A α t : ℝ}
           congr 1
           have hexp_pow : Real.exp m * (1 + 2 * Real.log M₀ / m) ^ m =
               (Real.exp 1 + 2 * Real.exp 1 * Real.log M₀ / m) ^ m := by
-            rw [show (m : ℝ) = (m : ℝ) * 1 from (mul_one _).symm, Real.exp_nat_mul, ← mul_pow]
+            rw [show (m : ℝ) = (m : ℝ) * 1 from (mul_one _).symm, Real.exp_natCast_mul, ← mul_pow]
             congr 1
             ring
           linear_combination A ^ t * M₀ ^ (1 - α * t) * hexp_pow
@@ -529,12 +534,12 @@ private lemma dimH_limsup_pow_le_half {K : ℕ} (hK : 2 ≤ K) {ε : ℝ} (hε :
         Finset.prod_eq_zero (Finset.mem_Icc.mpr ⟨hn, (le_max_right m n).trans hm'⟩) (by simp [h0])
       linarith [pow_pos hK_pos m']
     obtain ⟨m, hmK, hmk⟩ := (hfreq.and_eventually (eventually_ge_atTop (k + 1))).exists
-    let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+    let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.val + 1)
     have hσ1 : ∀ i, 1 ≤ σ i := fun i ↦
-      (irrational_iff_forall_one_le_cfDigit (Ioo_subset_Ico_self hx)).mp hirr (i.1 + 1) (by omega)
+      (irrational_iff_forall_one_le_cfDigit (Ioo_subset_Ico_self hx)).mp hirr (i.val + 1) (by omega)
     have hprod_eq : (∏ i : Fin m, (σ i : ℝ)) = ∏ j ∈ Finset.Icc 1 m, (cfDigit x j : ℝ) := by
       have hnat : (∏ i : Fin m, σ i) = ∏ j ∈ Finset.Icc 1 m, cfDigit x j := by
-        refine Finset.prod_bij (fun i _ ↦ i.1 + 1)
+        refine Finset.prod_bij (fun i _ ↦ i.val + 1)
           (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
           (fun _ _ _ _ h ↦ Fin.ext (by omega))
           (fun j hj ↦ have hj' := Finset.mem_Icc.mp hj

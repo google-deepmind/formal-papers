@@ -42,6 +42,11 @@ polarizable complex tori, under standard Lean axioms.
   `PaperLib.AlgebraicGeometry.ComplexTorus.picardNumber_eq_finrank_rosatiSymm`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.picardNumber_prod`: rational homomorphism adjoints,
   Rosati involution, Rosati isomorphism, and the product Picard number formula.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,15 +178,15 @@ def hermitianSelfAdjointSubmodule {X : ComplexTorus.{u}} {H₀ : HermitianForm X
 private def selfAdjointToHermitian {X : ComplexTorus.{u}} {H₀ : HermitianForm X.space}
     (hH₀ : X.IsPolarization H₀) :
     hermitianSelfAdjointSubmodule hH₀ →ₗ[ℝ] HermitianForm X.space where
-  toFun T := ⟨fun v w ↦ H₀ (T.1 v) w, fun _ _ _ ↦ by rw [map_add, H₀.map_add_left],
+  toFun T := ⟨fun v w ↦ H₀ (T.val v) w, fun _ _ _ ↦ by rw [map_add, H₀.map_add_left],
     fun _ _ _ ↦ by rw [map_smul, H₀.map_smul_left], fun v w ↦ by
-      have hT : hermitianAdjoint hH₀ T.1 = T.1 := T.2
+      have hT : hermitianAdjoint hH₀ T.val = T.val := T.property
       rw [hermitianAdjoint_spec hH₀, hT, H₀.symm]⟩
   map_add' T₁ T₂ := HermitianForm.ext fun v w ↦ by
-    change H₀ ((T₁.1 + T₂.1) v) w = H₀ (T₁.1 v) w + H₀ (T₂.1 v) w
+    change H₀ ((T₁.val + T₂.val) v) w = H₀ (T₁.val v) w + H₀ (T₂.val v) w
     rw [LinearMap.add_apply, H₀.map_add_left]
   map_smul' r T := HermitianForm.ext fun v w ↦ by
-    change H₀ ((r • T.1) v) w = (r : ℂ) * H₀ (T.1 v) w
+    change H₀ ((r • T.val) v) w = (r : ℂ) * H₀ (T.val v) w
     rw [LinearMap.smul_apply, H₀.map_real_smul_left]
 
 /-- `ℝ`-linear equivalence `HermitianForm X.space ≃ₗ[ℝ] hermitianSelfAdjointSubmodule hH₀`
@@ -215,11 +220,11 @@ def hermitianFormSelfAdjointEquiv {X : ComplexTorus.{u}} {H₀ : HermitianForm X
 @[simp, grind =] theorem hermitianFormSelfAdjointEquiv_symm_apply {X : ComplexTorus.{u}}
     {H₀ : HermitianForm X.space} (hH₀ : X.IsPolarization H₀)
     (T : hermitianSelfAdjointSubmodule hH₀) (v w : X.space) :
-    (hermitianFormSelfAdjointEquiv hH₀).symm T v w = H₀ (T.1 v) w := by rfl
+    (hermitianFormSelfAdjointEquiv hH₀).symm T v w = H₀ (T.val v) w := by rfl
 
 @[simp, grind =] theorem hermitianFormSelfAdjointEquiv_apply_spec {X : ComplexTorus.{u}}
     {H₀ : HermitianForm X.space} (hH₀ : X.IsPolarization H₀) (H : HermitianForm X.space)
-    (v w : X.space) : H₀ ((hermitianFormSelfAdjointEquiv hH₀ H).1 v) w = H v w := by
+    (v w : X.space) : H₀ ((hermitianFormSelfAdjointEquiv hH₀ H).val v) w = H v w := by
   have h := (hermitianFormSelfAdjointEquiv hH₀).symm_apply_apply H
   exact congrFun (congrFun (congrArg DFunLike.coe h) v) w
 
@@ -233,22 +238,22 @@ theorem finrank_hermitianSelfAdjoint {X : ComplexTorus.{u}} {H₀ : HermitianFor
 
 private lemma ratHom_im_rat {X₁ X₂ : ComplexTorus.{u}} {H₂ : HermitianForm X₂.space}
     (h₂ : X₂.IsPolarization H₂) (φ : X₁.RatHom X₂) (x : X₁.lattice) (y : X₂.lattice) :
-    ∃ q : ℚ, (H₂ (ratAnalyticRep X₁ X₂ φ x.1) y.1).im = (q : ℝ) := by
+    ∃ q : ℚ, (H₂ (ratAnalyticRep X₁ X₂ φ x.val) y.val).im = (q : ℝ) := by
   obtain ⟨n, f, hn, hnφ⟩ := exists_nat_smul_eq_toRatHom φ
   have hφ : φ = (n : ℚ)⁻¹ • toRatHom f := by
     rw [← hnφ, smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hn.ne'), one_smul]
-  obtain ⟨m, hm⟩ := ((isPolarization_iff X₂ H₂).mp h₂).1 (f.analyticRep x.1)
-    (analyticRep_mem_lattice f x.2) y.1 y.2
+  obtain ⟨m, hm⟩ := ((isPolarization_iff X₂ H₂).mp h₂).1 (f.analyticRep x.val)
+    (analyticRep_mem_lattice f x.property) y.val y.property
   refine ⟨(n : ℚ)⁻¹ * (m : ℚ), ?_⟩
   rw [hφ, map_smul, ratAnalyticRep_toRatHom, LinearMap.smul_apply,
-    ← algebraMap_smul ℂ ((n : ℚ)⁻¹) (f.analyticRep x.1), H₂.map_smul_left]
+    ← algebraMap_smul ℂ ((n : ℚ)⁻¹) (f.analyticRep x.val), H₂.map_smul_left]
   simp [hm]
 
 /-- If `H₁` is a polarization on `X₁` and `S : X₂.space →ₗ[ℂ] X₁.space` pairs with `X₁.lattice`
 to rational imaginary values under `H₁` on `X₂.lattice`, then `S` is a rational homomorphism. -/
 theorem exists_ratHom_of_forall_im_rat {X₁ X₂ : ComplexTorus.{u}} {H₁ : HermitianForm X₁.space}
     (h₁ : X₁.IsPolarization H₁) (S : X₂.space →ₗ[ℂ] X₁.space)
-    (hS : ∀ (x : X₁.lattice) (y : X₂.lattice), ∃ q : ℚ, (H₁ x.1 (S y.1)).im = (q : ℝ)) :
+    (hS : ∀ (x : X₁.lattice) (y : X₂.lattice), ∃ q : ℚ, (H₁ x.val (S y.val)).im = (q : ℝ)) :
     ∃ ψ : X₂.RatHom X₁, ratAnalyticRep X₂ X₁ ψ = S := by
   classical
   obtain ⟨hmem₁, hpos₁⟩ := (isPolarization_iff X₁ H₁).mp h₁
@@ -284,35 +289,35 @@ theorem exists_ratHom_of_forall_im_rat {X₁ X₂ : ComplexTorus.{u}} {H₁ : He
       simpa [bR₁.repr_self, Finsupp.single_apply] using congrArg (fun u ↦ bR₁.repr u k₀) hu0
   have hEQ_surj : Surjective EQ := LinearMap.injective_iff_surjective.mp hEQ_inj
   let d : ι₂ → ι₁ → ℚ := fun j ↦ (hEQ_surj fun i ↦ (hS (bZ₁ i) (bZ₂ j)).choose).choose
-  have hd_spec : ∀ (j : ι₂) (i : ι₁), (EQ (d j) i : ℝ) = (H₁ (bZ₁ i).1 (S (bZ₂ j).1)).im :=
+  have hd_spec : ∀ (j : ι₂) (i : ι₁), (EQ (d j) i : ℝ) = (H₁ (bZ₁ i).val (S (bZ₂ j).val)).im :=
     fun j i ↦ by
       rw [congrFun (hEQ_surj fun i' ↦ (hS (bZ₁ i') (bZ₂ j)).choose).choose_spec i]
       exact ((hS (bZ₁ i) (bZ₂ j)).choose_spec).symm
-  have hS_basis : ∀ j : ι₂, S (bZ₂ j).1 = ∑ k : ι₁, (d j k : ℝ) • bR₁ k := fun j ↦
+  have hS_basis : ∀ j : ι₂, S (bZ₂ j).val = ∑ k : ι₁, (d j k : ℝ) • bR₁ k := fun j ↦
     (sub_eq_zero.mp <| hzero _ fun i ↦ by
       rw [map_sub, map_sum]
       simp only [map_smul, smul_eq_mul, ← hA, mul_comm (d j _ : ℝ), ← Rat.cast_mul]
       rw [← Rat.cast_sum]
-      change (EQ (d j) i : ℝ) - H₁.imBilinForm (bR₁ i) (S (bZ₂ j).1) = 0
+      change (EQ (d j) i : ℝ) - H₁.imBilinForm (bR₁ i) (S (bZ₂ j).val) = 0
       rw [hd_spec j i, bZ₁.ofZLatticeBasis_apply ℝ X₁.lattice i, HermitianForm.imBilinForm_apply,
         sub_self]).symm
   obtain ⟨N, hN_pos, hN_int⟩ :=
     exists_nat_pos_mul_eq_int_of_finite fun p : ι₂ × ι₁ ↦ d p.1 p.2
   have hlat : ∀ v ∈ X₂.lattice, (N • S) v ∈ X₁.lattice := fun v hv ↦ by
     let y : X₂.lattice := ⟨v, hv⟩
-    have hy : v = ∑ j : ι₂, bZ₂.repr y j • (bZ₂ j).1 := by
+    have hy : v = ∑ j : ι₂, bZ₂.repr y j • (bZ₂ j).val := by
       simpa only [Submodule.coe_sum, SetLike.val_smul] using
         congrArg (Subtype.val : X₂.lattice → X₂.space) (bZ₂.sum_repr y).symm
     rw [hy, map_sum]; refine Submodule.sum_mem _ fun j _ ↦ ?_
     rw [LinearMap.map_smul_of_tower]; refine Submodule.smul_mem _ (bZ₂.repr y j) ?_
-    change N • S (bZ₂ j).1 ∈ X₁.lattice
+    change N • S (bZ₂ j).val ∈ X₁.lattice
     rw [hS_basis j, ← Nat.cast_smul_eq_nsmul ℝ, Finset.smul_sum]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     obtain ⟨m, hm⟩ := hN_int (j, k)
     have hmR : (N : ℝ) * (d j k : ℝ) = (m : ℝ) := by exact_mod_cast hm
     rw [smul_smul, hmR, Int.cast_smul_eq_zsmul ℝ m (bR₁ k),
       bZ₁.ofZLatticeBasis_apply ℝ X₁.lattice k]
-    exact Submodule.smul_mem _ m (bZ₁ k).2
+    exact Submodule.smul_mem _ m (bZ₁ k).property
   refine ⟨(N : ℚ)⁻¹ ⊗ₜ[ℤ] Hom.ofAnalytic (N • S) hlat, ?_⟩
   rw [ratAnalyticRep_tmul, analyticRep_ofAnalytic, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hN_pos.ne'), one_smul]
@@ -400,13 +405,13 @@ def rosatiSymmSubmodule {X : ComplexTorus.{u}} {H₀ : HermitianForm X.space}
 private def rosatiSymmToRatNS {X : ComplexTorus.{u}} {H₀ : HermitianForm X.space}
     (hH₀ : X.IsPolarization H₀) : rosatiSymmSubmodule hH₀ →ₗ[ℚ] X.RatNeronSeveri where
   toFun φ := (ratNeronSeveriEquiv X).symm
-    ⟨(hermitianFormSelfAdjointEquiv hH₀).symm ⟨ratEndAnalyticAlgHom X φ.1, by
-        have hφ : rosatiInvolution hH₀ φ.1 = φ.1 := φ.2
+    ⟨(hermitianFormSelfAdjointEquiv hH₀).symm ⟨ratEndAnalyticAlgHom X φ.val, by
+        have hφ : rosatiInvolution hH₀ φ.val = φ.val := φ.property
         rw [mem_hermitianSelfAdjointSubmodule_iff, ← ratEndAnalyticAlgHom_rosatiInvolution, hφ]⟩,
       fun v hv w hw ↦ by
-        change ∃ q : ℚ, (H₀ (ratEndAnalyticAlgHom X φ.1 v) w).im = (q : ℝ)
+        change ∃ q : ℚ, (H₀ (ratEndAnalyticAlgHom X φ.val v) w).im = (q : ℝ)
         rw [ratEndAnalyticAlgHom_eq_ratAnalyticRep]
-        exact ratHom_im_rat hH₀ φ.1 ⟨v, hv⟩ ⟨w, hw⟩⟩
+        exact ratHom_im_rat hH₀ φ.val ⟨v, hv⟩ ⟨w, hw⟩⟩
   map_add' φ₁ φ₂ := ratNeronSeveriToHermitian_injective X <| HermitianForm.ext fun v w ↦ by
     simp [← coe_ratNeronSeveriEquiv_apply, H₀.map_add_left]
   map_smul' q φ := ratNeronSeveriToHermitian_injective X <| HermitianForm.ext fun v w ↦ by
@@ -424,15 +429,16 @@ def rosatiEquiv {X : ComplexTorus.{u}} {H₀ : HermitianForm X.space} (hH₀ : X
         exact Subtype.ext (ratEndAnalyticAlgHom_injective X h2),
       fun α ↦ by
         let T := hermitianFormSelfAdjointEquiv hH₀ (ratNeronSeveriToHermitian X α)
-        obtain ⟨φ, hφ⟩ := exists_ratHom_of_forall_im_rat hH₀ T.1 fun x y ↦ by
-          obtain ⟨q, hq⟩ := ratNeronSeveriToHermitian_mem X α y.1 y.2 x.1 x.2
+        obtain ⟨φ, hφ⟩ := exists_ratHom_of_forall_im_rat hH₀ T.val fun x y ↦ by
+          obtain ⟨q, hq⟩ := ratNeronSeveriToHermitian_mem X α y.val y.property x.val x.property
           refine ⟨-q, ?_⟩
-          rw [H₀.im_symm (T.1 y.1) x.1, hermitianFormSelfAdjointEquiv_apply_spec, hq, Rat.cast_neg]
-        have hφ_end : ratEndAnalyticAlgHom X φ = T.1 := by
+          rw [H₀.im_symm (T.val y.val) x.val, hermitianFormSelfAdjointEquiv_apply_spec, hq,
+              Rat.cast_neg]
+        have hφ_end : ratEndAnalyticAlgHom X φ = T.val := by
           rwa [ratEndAnalyticAlgHom_eq_ratAnalyticRep]
         have hsym : φ ∈ rosatiSymmSubmodule hH₀ := (mem_rosatiSymmSubmodule_iff hH₀).mpr <|
           ratEndAnalyticAlgHom_injective X <| by
-            rw [ratEndAnalyticAlgHom_rosatiInvolution, hφ_end]; exact T.2
+            rw [ratEndAnalyticAlgHom_rosatiInvolution, hφ_end]; exact T.property
         refine ⟨⟨φ, hsym⟩, (ratNeronSeveriEquiv X).injective <| Subtype.ext ?_⟩
         dsimp only [rosatiSymmToRatNS, LinearMap.coe_mk, AddHom.coe_mk]
         rw [LinearEquiv.apply_symm_apply, coe_ratNeronSeveriEquiv_apply]
@@ -443,7 +449,8 @@ def rosatiEquiv {X : ComplexTorus.{u}} {H₀ : HermitianForm X.space} (hH₀ : X
 
 @[simp, grind =] theorem rosatiEquiv_apply_spec {X : ComplexTorus.{u}} {H₀ : HermitianForm X.space}
     (hH₀ : X.IsPolarization H₀) (α : X.RatNeronSeveri) (v w : X.space) :
-    H₀ (ratEndAnalyticAlgHom X (rosatiEquiv hH₀ α).1 v) w = ratNeronSeveriToHermitian X α v w := by
+    H₀ (ratEndAnalyticAlgHom X (rosatiEquiv hH₀ α).val v) w =
+        ratNeronSeveriToHermitian X α v w := by
   have h1 : rosatiSymmToRatNS hH₀ (rosatiEquiv hH₀ α) = α :=
     (rosatiEquiv hH₀).symm_apply_apply α
   have h2 := congrArg (Subtype.val ∘ ratNeronSeveriEquiv X) h1
@@ -542,25 +549,27 @@ private lemma prod_block_mem_rosatiSymm {X₁ X₂ : ComplexTorus.{u}}
     (hH₁ : X₁.IsPolarization H₁) (hH₂ : X₂.IsPolarization H₂)
     (hH : (X₁.prod X₂).IsPolarization HP)
     (α : rosatiSymmSubmodule hH₁) (δ : rosatiSymmSubmodule hH₂) (γ : X₁.RatHom X₂) :
-    prodLiftBlock (toRatHom (inl X₁ X₂)) (toRatHom (fst X₁ X₂)) α.1 +
+    prodLiftBlock (toRatHom (inl X₁ X₂)) (toRatHom (fst X₁ X₂)) α.val +
       prodLiftBlock (toRatHom (inl X₁ X₂)) (toRatHom (snd X₁ X₂)) (ratHomAdjoint hH₁ hH₂ γ) +
       prodLiftBlock (toRatHom (inr X₁ X₂)) (toRatHom (fst X₁ X₂)) γ +
-      prodLiftBlock (toRatHom (inr X₁ X₂)) (toRatHom (snd X₁ X₂)) δ.1 ∈
+      prodLiftBlock (toRatHom (inr X₁ X₂)) (toRatHom (snd X₁ X₂)) δ.val ∈
       rosatiSymmSubmodule hH := by
   rw [mem_rosatiSymmSubmodule_iff]; refine ratEndAnalyticAlgHom_injective (X₁.prod X₂) ?_
   rw [ratEndAnalyticAlgHom_rosatiInvolution]; symm; rw [eq_hermitianAdjoint_iff hH]
   intro v w
-  have hα : hermitianAdjoint hH₁ (ratEndAnalyticAlgHom X₁ α.1) = ratEndAnalyticAlgHom X₁ α.1 := by
-    rw [← ratEndAnalyticAlgHom_rosatiInvolution, (mem_rosatiSymmSubmodule_iff hH₁).mp α.2]
-  have hδ : hermitianAdjoint hH₂ (ratEndAnalyticAlgHom X₂ δ.1) = ratEndAnalyticAlgHom X₂ δ.1 := by
-    rw [← ratEndAnalyticAlgHom_rosatiInvolution, (mem_rosatiSymmSubmodule_iff hH₂).mp δ.2]
+  have hα : hermitianAdjoint hH₁ (ratEndAnalyticAlgHom X₁ α.val) =
+      ratEndAnalyticAlgHom X₁ α.val := by
+    rw [← ratEndAnalyticAlgHom_rosatiInvolution, (mem_rosatiSymmSubmodule_iff hH₁).mp α.property]
+  have hδ : hermitianAdjoint hH₂ (ratEndAnalyticAlgHom X₂ δ.val) =
+      ratEndAnalyticAlgHom X₂ δ.val := by
+    rw [← ratEndAnalyticAlgHom_rosatiInvolution, (mem_rosatiSymmSubmodule_iff hH₂).mp δ.property]
   have hγ := ((isPolarization_iff X₁ H₁).mp hH₁).2.pairAdjoint_spec H₂ (ratAnalyticRep X₁ X₂ γ)
   have hβ := ratAnalyticRep_ratHomAdjoint hH₁ hH₂ γ
   simp only [map_add, prodLiftBlock_rep, ratAnalyticRep_toRatHom, analyticRep_inl,
     analyticRep_inr, analyticRep_fst, analyticRep_snd, ← ratEndAnalyticAlgHom_eq_ratAnalyticRep]
   exact hermitianForm_prod_block H₁ H₂ (fun x y ↦ HP x y) hHP_apply
-    (ratEndAnalyticAlgHom X₁ α.1) (ratAnalyticRep X₂ X₁ (ratHomAdjoint hH₁ hH₂ γ))
-    (ratAnalyticRep X₁ X₂ γ) (ratEndAnalyticAlgHom X₂ δ.1)
+    (ratEndAnalyticAlgHom X₁ α.val) (ratAnalyticRep X₂ X₁ (ratHomAdjoint hH₁ hH₂ γ))
+    (ratAnalyticRep X₁ X₂ γ) (ratEndAnalyticAlgHom X₂ δ.val)
     (fun x y ↦ by rw [hermitianAdjoint_spec hH₁, hα])
     (fun x y ↦ by rw [hermitianAdjoint_spec hH₂, hδ])
     (fun x y ↦ by rw [hβ, hγ]) v w
@@ -574,10 +583,10 @@ private def rosatiSymmProdLinearMap {X₁ X₂ : ComplexTorus.{u}}
     (rosatiSymmSubmodule hH₁ × rosatiSymmSubmodule hH₂ × X₁.RatHom X₂) →ₗ[ℚ]
       rosatiSymmSubmodule hH where
   toFun t :=
-    ⟨prodLiftBlock (toRatHom (inl X₁ X₂)) (toRatHom (fst X₁ X₂)) t.1.1 +
+    ⟨prodLiftBlock (toRatHom (inl X₁ X₂)) (toRatHom (fst X₁ X₂)) t.1.val +
       prodLiftBlock (toRatHom (inl X₁ X₂)) (toRatHom (snd X₁ X₂)) (ratHomAdjoint hH₁ hH₂ t.2.2) +
       prodLiftBlock (toRatHom (inr X₁ X₂)) (toRatHom (fst X₁ X₂)) t.2.2 +
-      prodLiftBlock (toRatHom (inr X₁ X₂)) (toRatHom (snd X₁ X₂)) t.2.1.1,
+      prodLiftBlock (toRatHom (inr X₁ X₂)) (toRatHom (snd X₁ X₂)) t.2.1.val,
       prod_block_mem_rosatiSymm hHP_apply hH₁ hH₂ hH t.1 t.2.1 t.2.2⟩
   map_add' a b := Subtype.ext <| by
     simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, map_add]; abel
@@ -618,12 +627,12 @@ theorem picardNumber_prod {X₁ X₂ : ComplexTorus.{u}} (h₁ : X₁.IsPolariza
         dsimp only [Function.comp_apply, rosatiSymmProdLinearMap, LinearMap.coe_mk,
           AddHom.coe_mk] at hT
         have hpt : ∀ v : X₁.space × X₂.space,
-            (ratEndAnalyticAlgHom X₁ a.1.1 v.1 +
+            (ratEndAnalyticAlgHom X₁ a.1.val v.1 +
                 ratAnalyticRep X₂ X₁ (ratHomAdjoint hH₁ hH₂ a.2.2) v.2,
-              ratAnalyticRep X₁ X₂ a.2.2 v.1 + ratEndAnalyticAlgHom X₂ a.2.1.1 v.2) =
-            (ratEndAnalyticAlgHom X₁ b.1.1 v.1 +
+              ratAnalyticRep X₁ X₂ a.2.2 v.1 + ratEndAnalyticAlgHom X₂ a.2.1.val v.2) =
+            (ratEndAnalyticAlgHom X₁ b.1.val v.1 +
                 ratAnalyticRep X₂ X₁ (ratHomAdjoint hH₁ hH₂ b.2.2) v.2,
-              ratAnalyticRep X₁ X₂ b.2.2 v.1 + ratEndAnalyticAlgHom X₂ b.2.1.1 v.2) := fun v ↦ by
+              ratAnalyticRep X₁ X₂ b.2.2 v.1 + ratEndAnalyticAlgHom X₂ b.2.1.val v.2) := fun v ↦ by
           have hv := LinearMap.congr_fun hT v
           rwa [prodLiftBlock_sum_apply, prodLiftBlock_sum_apply] at hv
         have h1 : a.1 = b.1 := Subtype.ext <| ratEndAnalyticAlgHom_injective X₁ <|
@@ -642,11 +651,11 @@ theorem picardNumber_prod {X₁ X₂ : ComplexTorus.{u}} (h₁ : X₁.IsPolariza
         let i₁ := toRatHom (inl X₁ X₂); let i₂ := toRatHom (inr X₁ X₂)
         let p₁ := toRatHom (fst X₁ X₂); let p₂ := toRatHom (snd X₁ X₂)
         let F : (X₁.prod X₂).space →ₗ[ℂ] (X₁.prod X₂).space :=
-          ratEndAnalyticAlgHom (X₁.prod X₂) Ψ.1
-        let α₀ : X₁.RatEnd := prodSandwich p₁ i₁ Ψ.1
-        let δ₀ : X₂.RatEnd := prodSandwich p₂ i₂ Ψ.1
-        let γ₀ : X₁.RatHom X₂ := prodSandwich p₂ i₁ Ψ.1
-        let β₀ : X₂.RatHom X₁ := prodSandwich p₁ i₂ Ψ.1
+          ratEndAnalyticAlgHom (X₁.prod X₂) Ψ.val
+        let α₀ : X₁.RatEnd := prodSandwich p₁ i₁ Ψ.val
+        let δ₀ : X₂.RatEnd := prodSandwich p₂ i₂ Ψ.val
+        let γ₀ : X₁.RatHom X₂ := prodSandwich p₂ i₁ Ψ.val
+        let β₀ : X₂.RatHom X₁ := prodSandwich p₁ i₂ Ψ.val
         have hα_rep : ratEndAnalyticAlgHom X₁ α₀ =
             LinearMap.fst ℂ X₁.space X₂.space ∘ₗ F ∘ₗ LinearMap.inl ℂ X₁.space X₂.space := by
           simp only [α₀, ratEndAnalyticAlgHom_eq_ratAnalyticRep, prodSandwich_rep, i₁, p₁,
@@ -664,8 +673,9 @@ theorem picardNumber_prod {X₁ X₂ : ComplexTorus.{u}} (h₁ : X₁.IsPolariza
           simp only [β₀, prodSandwich_rep, i₂, p₁, ratAnalyticRep_toRatHom, analyticRep_inr,
             analyticRep_fst]; rfl
         have hS : hermitianAdjoint hH F = F := by
-          change hermitianAdjoint hH (ratEndAnalyticAlgHom (X₁.prod X₂) Ψ.1) = _
-          rw [← ratEndAnalyticAlgHom_rosatiInvolution, (mem_rosatiSymmSubmodule_iff hH).mp Ψ.2]
+          change hermitianAdjoint hH (ratEndAnalyticAlgHom (X₁.prod X₂) Ψ.val) = _
+          rw [← ratEndAnalyticAlgHom_rosatiInvolution,
+              (mem_rosatiSymmSubmodule_iff hH).mp Ψ.property]
         have hpair : ∀ v w : X₁.space × X₂.space,
             H₁ (F v).1 w.1 + H₂ (F v).2 w.2 = H₁ v.1 (F w).1 + H₂ v.2 (F w).2 :=
           fun v w ↦ by

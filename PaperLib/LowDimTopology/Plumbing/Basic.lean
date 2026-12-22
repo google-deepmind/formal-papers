@@ -2,48 +2,26 @@ module
 
 public import TauCeti.LowDimTopology.Plumbing.SpinC
 
-import all TauCeti.LowDimTopology.Plumbing.SpinC
-
 /-!
-# Shared Plumbing-Graph Extensionality, $\mathrm{Spin}^c$, Neighbor-Sum, and `A₂` Helpers
+# Shared Plumbing-Graph Extensionality, Neighbor-Sum, and `A₂` Helpers
 
 This module consolidates foundational `TauCeti.PlumbingGraph` lemmas shared across the
 `PaperLib.LowDimTopology.Plumbing` modules:
 
 1. **Extensionality (`TauCeti.PlumbingGraph.ext`)**: two plumbing graphs on the same vertex type
    agree when their underlying simple graphs and framing weight functions agree.
-2. **Explicit $\mathrm{Spin}^c$-equivalence characterizations
-   (`TauCeti.PlumbingGraph.isSpinCEquivalent_iff`, `TauCeti.PlumbingGraph.spinCSetoid_equiv_iff`,
-   `TauCeti.PlumbingGraph.characteristicOrbit_eq_mk`)**:
-   exposes the lattice-orbit definition of `PlumbingGraph.IsSpinCEquivalent`, the setoid
-   relation of `PlumbingGraph.spinCSetoid`, and the quotient-class presentation of
-   `PlumbingGraph.characteristicOrbit`.
-3. **Adjacency indicator sums (`TauCeti.PlumbingGraph.sum_ite_adj_const`)**: summing a constant
+2. **Adjacency indicator sums (`TauCeti.PlumbingGraph.sum_ite_adj_const`)**: summing a constant
    `c` over vertices adjacent to `i` equals `degree i • c` in any additive commutative monoid.
-4. **Framing weights of `A₂` (`TauCeti.a2Plumbing_weight`)**: every vertex of `TauCeti.a2Plumbing`
+3. **Framing weights of `A₂` (`TauCeti.a2Plumbing_weight`)**: every vertex of `TauCeti.a2Plumbing`
    has framing weight `-2`, mirroring `TauCeti.e8Plumbing_weight`.
 
 ## Main declarations
 
 - `TauCeti.PlumbingGraph.ext`, `TauCeti.PlumbingGraph.ext_iff`: extensionality for
   `PlumbingGraph V` in `toSimpleGraph` and `weight`.
-- `TauCeti.PlumbingGraph.isSpinCEquivalent_iff`: explicit lattice-translation characterization of
-  `PlumbingGraph.IsSpinCEquivalent`.
-- `TauCeti.PlumbingGraph.spinCSetoid_equiv_iff`: identification of `PlumbingGraph.spinCSetoid`
-  equivalence with `PlumbingGraph.IsSpinCEquivalent`.
-- `TauCeti.PlumbingGraph.characteristicOrbit_eq_mk`: identification of
-  `PlumbingGraph.characteristicOrbit` with `Quotient.mk P.spinCSetoid`.
 - `TauCeti.PlumbingGraph.sum_ite_adj_const`: constant adjacency indicator sum equals
   `P.toSimpleGraph.degree i • c`.
 - `TauCeti.a2Plumbing_weight`: `a2Plumbing.weight v = -2` for all `v : Fin 2`.
-
-## Implementation notes
-
-`TauCeti.LowDimTopology.Plumbing.SpinC` keeps the bodies of `PlumbingGraph.IsSpinCEquivalent`,
-`PlumbingGraph.spinCSetoid`, and `PlumbingGraph.characteristicOrbit` private, so this module
-centralizes `import all TauCeti.LowDimTopology.Plumbing.SpinC` to expose `isSpinCEquivalent_iff`,
-`spinCSetoid_equiv_iff`, and `characteristicOrbit_eq_mk` for all downstream `Plumbing` modules
-without modifying `TauCeti`.
 -/
 
 open scoped Matrix
@@ -72,29 +50,6 @@ graphs and framing weight functions agree. -/
 protected theorem ext_iff {V : Type*} {P Q : PlumbingGraph V} :
     P = Q ↔ P.toSimpleGraph = Q.toSimpleGraph ∧ P.weight = Q.weight :=
   ⟨fun h ↦ h ▸ ⟨rfl, rfl⟩, fun ⟨hG, hw⟩ ↦ ext hG hw⟩
-
-/-- Explicit characterization of `P.IsSpinCEquivalent`: two characteristic covectors lie in the
-same lattice orbit if and only if they differ by twice a vector in the image of
-`P.intersectionMatrix`. -/
-@[grind =]
-theorem isSpinCEquivalent_iff {V : Type*} [DecidableEq V] [Fintype V]
-    (P : PlumbingGraph V) (k l : P.characteristicVectors) :
-    P.IsSpinCEquivalent k l ↔
-      ∃ x : V → ℤ, l.val = fun v ↦ k.val v + 2 * (P.intersectionMatrix *ᵥ x) v :=
-  (Iff.rfl)
-
-/-- Equivalence in `P.spinCSetoid` is `P.IsSpinCEquivalent`. -/
-theorem spinCSetoid_equiv_iff {V : Type*} [DecidableEq V] [Fintype V]
-    (P : PlumbingGraph V) (k l : P.characteristicVectors) :
-    @HasEquiv.Equiv P.characteristicVectors (@instHasEquivOfSetoid _ P.spinCSetoid) k l ↔
-      P.IsSpinCEquivalent k l :=
-  (Iff.rfl)
-
-/-- `P.characteristicOrbit k` is the quotient class `Quotient.mk P.spinCSetoid k`. -/
-theorem characteristicOrbit_eq_mk {V : Type*} [DecidableEq V] [Fintype V]
-    (P : PlumbingGraph V) (k : P.characteristicVectors) :
-    P.characteristicOrbit k = Quotient.mk P.spinCSetoid k :=
-  (rfl)
 
 /-- Summing a constant `c` over vertices adjacent to `i` equals `degree i • c`. -/
 theorem sum_ite_adj_const {V M : Type*} [Fintype V] [AddCommMonoid M]

@@ -40,6 +40,12 @@ sharp high-moment trace-walk enumeration bounds for rectangular `p × n` real ma
 * `ProbabilityTheory.validRectWalk_ve_bounds`,
   `ProbabilityTheory.card_validRectWalks_of_v_e_le`: vertex/edge range bounds and
   `(v, e)`-stratified valid bipartite walk cardinality bound.
+
+## References
+
+* Yukuan Hu, Mengyu Li, Xin Liu, Cheng Meng, *Sampling-Based Methods for Multi-Block
+  Optimization Problems over Transport Polytopes*, arXiv:2306.16763 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -420,9 +426,9 @@ private def walkRank' {p n m : ℕ} (hm : 0 < m)
     (ij : (Fin m → Fin p) × (Fin m → Fin n))
     (x : Fin p ⊕ Fin n) (hx : x ∈ rectWalkVertSet hm ij) : Fin (rectWalkVertSet hm ij).card :=
   ⟨((rectWalkVertSet hm ij).attach.filter
-      (fun y ↦ walkFirstIdx' hm ij y.1 y.2 < walkFirstIdx' hm ij x hx)).card, by
+      (fun y ↦ walkFirstIdx' hm ij y.val y.property < walkFirstIdx' hm ij x hx)).card, by
     have hss : (rectWalkVertSet hm ij).attach.filter
-        (fun y ↦ walkFirstIdx' hm ij y.1 y.2 < walkFirstIdx' hm ij x hx) ⊂
+        (fun y ↦ walkFirstIdx' hm ij y.val y.property < walkFirstIdx' hm ij x hx) ⊂
         (rectWalkVertSet hm ij).attach := by
       rw [Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)]
       exact ⟨⟨x, hx⟩, Finset.mem_attach _ _, by simp⟩
@@ -454,17 +460,17 @@ private lemma walkRank_inj' {p n m : ℕ} (hm : 0 < m)
     fun h ↦ hne (walkFirstIdx_inj' hm ij hx hy h)
   rcases lt_or_gt_of_ne hne_f with hlt | hgt
   · have hss : (rectWalkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx' hm ij z.1 z.2 < walkFirstIdx' hm ij x hx) ⊂
+        (fun z ↦ walkFirstIdx' hm ij z.val z.property < walkFirstIdx' hm ij x hx) ⊂
         (rectWalkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx' hm ij z.1 z.2 < walkFirstIdx' hm ij y hy) := by
+        (fun z ↦ walkFirstIdx' hm ij z.val z.property < walkFirstIdx' hm ij y hy) := by
       rw [Finset.ssubset_iff_of_subset (fun z hz ↦ by
         simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hz ⊢; omega)]
       exact ⟨⟨x, hx⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hlt⟩, by simp⟩
     have := Finset.card_lt_card hss; simp only [walkRank'] at hval; omega
   · have hss : (rectWalkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx' hm ij z.1 z.2 < walkFirstIdx' hm ij y hy) ⊂
+        (fun z ↦ walkFirstIdx' hm ij z.val z.property < walkFirstIdx' hm ij y hy) ⊂
         (rectWalkVertSet hm ij).attach.filter
-        (fun z ↦ walkFirstIdx' hm ij z.1 z.2 < walkFirstIdx' hm ij x hx) := by
+        (fun z ↦ walkFirstIdx' hm ij z.val z.property < walkFirstIdx' hm ij x hx) := by
       rw [Finset.ssubset_iff_of_subset (fun z hz ↦ by
         simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hz ⊢; omega)]
       exact ⟨⟨y, hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hgt⟩, by simp⟩
@@ -542,8 +548,8 @@ private def toCanonWalk' {p n m : ℕ} (hm : 0 < m)
     ne_succ := fun s heq ↦ walkVertex_ne_succ' hm ij s (walkRank_inj' hm ij _ _ heq)
     surj := fun x ↦ by
       have hbij := (Fintype.bijective_iff_injective_and_card
-        (fun a : rectWalkVertSet hm ij ↦ walkRank' hm ij a.1 a.2)).mpr
-        ⟨fun a b hab ↦ Subtype.ext (walkRank_inj' hm ij a.2 b.2 hab), by simp⟩
+        (fun a : rectWalkVertSet hm ij ↦ walkRank' hm ij a.val a.property)).mpr
+        ⟨fun a b hab ↦ Subtype.ext (walkRank_inj' hm ij a.property b.property hab), by simp⟩
       obtain ⟨⟨y, hy⟩, hyx⟩ := hbij.2 x
       obtain ⟨s, _, hs⟩ := Finset.mem_image.mp hy
       exact ⟨s, (walkRank_congr' hm ij _ _ hs).trans hyx⟩
@@ -572,18 +578,18 @@ private def toCanonWalk' {p n m : ℕ} (hm : 0 < m)
             omega
           exact hnew rmin hrlt (walkRank_congr' hm ij _ _ hrmin_eq)
       simp only [walkRank', hfirst_eq]
-      refine Finset.card_bij (fun y _ ↦ walkRank' hm ij y.1 y.2) ?_ ?_ ?_
+      refine Finset.card_bij (fun y _ ↦ walkRank' hm ij y.val y.property) ?_ ?_ ?_
       · intro y hy
-        have hlt : walkFirstIdx' hm ij y.1 y.2 < s.val + 1 := (Finset.mem_filter.mp hy).2
+        have hlt : walkFirstIdx' hm ij y.val y.property < s.val + 1 := (Finset.mem_filter.mp hy).2
         let Sy := Finset.univ.filter (fun r : Fin (2 * m) ↦
-          rectWalkVertex hm ij ⟨r.val, by omega⟩ = y.1)
+          rectWalkVertex hm ij ⟨r.val, by omega⟩ = y.val)
         have hSy : Sy.Nonempty := by
-          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp y.2
+          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp y.property
           exact ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩⟩
         let rmin := Sy.min' hSy
         exact Finset.mem_image.mpr ⟨⟨rmin.val, hlt⟩, Finset.mem_univ _,
           walkRank_congr' hm ij _ _ (Finset.mem_filter.mp (Sy.min'_mem hSy)).2⟩
-      · intro y₁ _ y₂ _ heq; exact Subtype.ext (walkRank_inj' hm ij y₁.2 y₂.2 heq)
+      · intro y₁ _ y₂ _ heq; exact Subtype.ext (walkRank_inj' hm ij y₁.property y₂.property heq)
       · intro b hb; obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp hb
         exact ⟨⟨rectWalkVertex hm ij ⟨t.val, by omega⟩,
             walkVertex_mem_walkVertSet' hm ij ⟨t.val, by omega⟩⟩,
@@ -812,9 +818,9 @@ theorem card_validRectWalks_of_v_e_le {p n m k r : ℕ} (hm : 1 ≤ m) (hpn : p 
     obtain ⟨hA_mem, hB_mem⟩ := Finset.mem_product.mp hAB
     obtain ⟨hA_sub, hA_card⟩ := Finset.mem_powersetCard.mp hA_mem
     obtain ⟨hB_sub, hB_card⟩ := Finset.mem_powersetCard.mp hB_mem
-    have hsB_lt : ∀ s : {s : Fin (2 * m) // s ∈ B}, (s.1.val + 1) / 2 < m := fun s ↦ by
-      have hev : s.1.val % 2 = 0 := (Finset.mem_filter.mp (hB_sub s.2)).2.2
-      have hlt : s.1.val < 2 * m := s.1.isLt
+    have hsB_lt : ∀ s : {s : Fin (2 * m) // s ∈ B}, (s.val.val + 1) / 2 < m := fun s ↦ by
+      have hev : s.val.val % 2 = 0 := (Finset.mem_filter.mp (hB_sub s.property)).2.2
+      have hlt : s.val.val < 2 * m := s.val.isLt
       omega
     let SubCW := {cw : CanonWalk m v //
       Finset.univ.filter (fun s : Fin (2 * m) ↦ isCanonTypeI cw s) = I ∧
@@ -840,10 +846,10 @@ theorem card_validRectWalks_of_v_e_le {p n m k r : ℕ} (hm : 1 ≤ m) (hpn : p 
           hcw_props.2.2.trans ((toCanonWalk_edgeCard_eq hm ij hmult).trans he_ij)⟩
       let lbl0L : Fin p := ij.1 ⟨0, hm_pos⟩
       let lblA : {s : Fin (2 * m) // s ∈ A} → Fin p := fun s ↦
-        ij.1 ⟨(s.1.val / 2 + 1) % m, Nat.mod_lt _ hm_pos⟩
+        ij.1 ⟨(s.val.val / 2 + 1) % m, Nat.mod_lt _ hm_pos⟩
       let lbl0R : Fin n := ij.2 ⟨0, hm_pos⟩
       let lblB : {s : Fin (2 * m) // s ∈ B} → Fin n := fun s ↦
-        ij.2 ⟨(s.1.val + 1) / 2, hsB_lt s⟩
+        ij.2 ⟨(s.val.val + 1) / 2, hsB_lt s⟩
       (⟨cw, hcw_mem⟩, (lbl0L, lblA, lbl0R, lblB))
     have hphi_inj : Function.Injective phi := by
       rintro ⟨ij₁, hij₁⟩ ⟨ij₂, hij₂⟩ heq
@@ -853,18 +859,18 @@ theorem card_validRectWalks_of_v_e_le {p n m k r : ℕ} (hm : 1 ≤ m) (hpn : p 
       obtain ⟨hmult₂, hv₂, _⟩ := (Finset.mem_filter.mp hijV₂).2
       have hI₁ : Finset.univ.filter (fun s ↦ isCanonTypeI (toCanonWalk' hm ij₁ hmult₁) s) = I := by
         simpa [hmult₁] using (Finset.mem_filter.mp hij₁).2
-      have hcw_eq : (phi ⟨ij₁, hij₁⟩).1.1 = (phi ⟨ij₂, hij₂⟩).1.1 :=
+      have hcw_eq : (phi ⟨ij₁, hij₁⟩).1.val = (phi ⟨ij₂, hij₂⟩).1.val :=
         congrArg Subtype.val (congrArg Prod.fst heq)
       have hlbl_eq : (phi ⟨ij₁, hij₁⟩).2 = (phi ⟨ij₂, hij₂⟩).2 := congrArg Prod.snd heq
       have h0L_eq : ij₁.1 ⟨0, hm_pos⟩ = ij₂.1 ⟨0, hm_pos⟩ := congrArg Prod.fst hlbl_eq
       have hA_eq : ∀ s : {s : Fin (2 * m) // s ∈ A},
-          ij₁.1 ⟨(s.1.val / 2 + 1) % m, Nat.mod_lt _ hm_pos⟩ =
-          ij₂.1 ⟨(s.1.val / 2 + 1) % m, Nat.mod_lt _ hm_pos⟩ :=
+          ij₁.1 ⟨(s.val.val / 2 + 1) % m, Nat.mod_lt _ hm_pos⟩ =
+          ij₂.1 ⟨(s.val.val / 2 + 1) % m, Nat.mod_lt _ hm_pos⟩ :=
         congrFun (congrArg (fun z ↦ z.2.1) hlbl_eq)
       have h0R_eq : ij₁.2 ⟨0, hm_pos⟩ = ij₂.2 ⟨0, hm_pos⟩ :=
         congrArg (fun z ↦ z.2.2.1) hlbl_eq
       have hB_eq : ∀ s : {s : Fin (2 * m) // s ∈ B},
-          ij₁.2 ⟨(s.1.val + 1) / 2, hsB_lt s⟩ = ij₂.2 ⟨(s.1.val + 1) / 2, hsB_lt s⟩ :=
+          ij₁.2 ⟨(s.val.val + 1) / 2, hsB_lt s⟩ = ij₂.2 ⟨(s.val.val + 1) / 2, hsB_lt s⟩ :=
         congrFun (congrArg (fun z ↦ z.2.2.2) hlbl_eq)
       -- Show `rectWalkVertex hm ij₁ t = rectWalkVertex hm ij₂ t` for every `t : Fin (2 * m + 1)`
       have hrank_val : ∀ t : Fin (2 * m + 1),

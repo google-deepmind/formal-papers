@@ -30,6 +30,11 @@ the Borel–Carathéodory bounds for `zetaPow` and `zetaOnePow`.
 
 - `AnalyticNumberTheory.selberg_delange_cesaro_asymptotic`: uniform Cesàro-1 asymptotic for
   `∑_{1 ≤ n ≤ x} a n * (x - n)` for all `3 ≤ x` and `‖w‖ ≤ 1`.
+
+## References
+
+* Nicolas Robles, *Heath-Brown identities for fractional powers of $ζ$*, arXiv:2608.07198 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -258,7 +258,7 @@ lemma homOverUniqueEquiv_def (n : Type u) [Unique n] {S X : Scheme.{u}} [X.Over 
 @[simp]
 lemma homOverUniqueEquiv_apply (n : Type u) [Unique n] {S X : Scheme.{u}} [X.Over S]
     (f : { f : X ⟶ 𝔸(n; S) // f.IsOver S }) :
-    homOverUniqueEquiv n f = f.1.appTop (coord S default) := by
+    homOverUniqueEquiv n f = f.val.appTop (coord S default) := by
   rw [homOverUniqueEquiv_def]
   rfl
 

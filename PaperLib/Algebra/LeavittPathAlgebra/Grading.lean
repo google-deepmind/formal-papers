@@ -40,6 +40,12 @@ net degree `n`, and universal lifts of graded Cuntz--Krieger families preserve h
   `TauCeti.LeavittPathAlgebra.lift_mem_of_isGraded`,
   `TauCeti.LeavittPathAlgebra.map_grade_lift_le_of_isGraded`: graded Cuntz--Krieger `E`-families,
   degree-preserving universal lifting, and nontrivial positive and negative witnesses.
+
+## References
+
+* Roozbeh Hazrat, Zachary Mesyan, Benjamin Steinberg, *Zhang twists for semigroups and
+  groupoids, with applications to Steinberg algebras*, arXiv:2610.21005 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

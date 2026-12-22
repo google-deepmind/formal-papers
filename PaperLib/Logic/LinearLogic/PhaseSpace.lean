@@ -34,6 +34,19 @@ and the upward-closed phase space on `Multiplicative ℕ`).
 - `LinearLogic.IntuitionisticPhaseSpace.discrete`,
   `LinearLogic.IntuitionisticPhaseSpace.indiscrete`,
   `LinearLogic.IntuitionisticPhaseSpace.upwardNat`: benchmark examples verifying non-triviality.
+
+## References
+
+* Mitsuhiro Okada (1999), "Phase semantic cut-elimination and normalization proofs of first- and
+  higher-order linear logic", Theoretical Computer Science 227(1-2):333-396, DOI
+  10.1016/S0304-3975(99)00058-4 — foundational classical reference for phase-semantic closure
+  operators.
+* Jean-Yves Girard (1987), "Linear logic", Theoretical Computer Science 50(1):1-101, DOI
+  10.1016/0304-3975(87)90045-4 — foundational classical reference for phase spaces in linear
+  logic.
+* Jun Suzuki, Charles Grellois, Katsuhiko Sano, *Phase Semantic Cut-elimination for
+  Intuitionistic Linear Logic with Fixed Points*, arXiv:2607.20187 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,13 +370,13 @@ def ofGenerator {ι : Type*} (F : ι → Set M)
   sInter_mem' := by
     intro D' hD'
     classical
-    choose idx hidx using fun Y : D' ↦ hD' Y.2
+    choose idx hidx using fun Y : D' ↦ hD' Y.property
     refine ⟨⋃ Y : D', idx Y, ?_⟩
     ext m
     simp only [Set.mem_sInter, Set.mem_iInter, Set.mem_iUnion]
     constructor
     · intro hm i ⟨Y, hi⟩
-      have hYm : m ∈ (Y : Set M) := hm Y.1 Y.2
+      have hYm : m ∈ (Y : Set M) := hm Y.val Y.property
       rw [hidx Y] at hYm
       simp only [Set.mem_iInter] at hYm
       exact hYm i hi

@@ -35,6 +35,11 @@ represented as convolution against the two-sided exponential kernel
 
 - Layer 3 reusable 1D Helmholtz / exponential Green's kernel infrastructure for
   `PaperLib.Analysis.PorousMedium`.
+
+## References
+
+* Louigi Addario-Berry, Erin Beckman, Jessica Lin, *Symmetric cooperative motion in one
+  dimension*, arXiv:2204.03689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

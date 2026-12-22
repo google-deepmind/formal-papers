@@ -166,7 +166,7 @@ theorem ae_frequently_of_cond_fail_le {V : Type*} {rate q : ℝ} (hr : 0 ≤ rat
           ((measurableSet_comap_sampleBefore_mono hr (Nat.cast_le.mpr (Nat.le_succ m))
             (hHm_comap m hm)).inter (hD m))
         rw [← hEq]; exact measurable_sampleBefore rate _ hB
-      have hdisj : Pairwise (Disjoint on fun m : {m : ℕ // m₀ ≤ m} ↦ Hm m.1 ∩ D m.1) := by
+      have hdisj : Pairwise (Disjoint on fun m : {m : ℕ // m₀ ≤ m} ↦ Hm m.val ∩ D m.val) := by
         rintro ⟨m₁, hm₁⟩ ⟨m₂, hm₂⟩ hne
         refine disjoint_left.mpr fun ω h₁ h₂ ↦ ?_
         rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hne) with hlt | hgt
@@ -174,7 +174,7 @@ theorem ae_frequently_of_cond_fail_le {V : Type*} {rate q : ℝ} (hr : 0 ≤ rat
         · exact (mem_iInter₂.mp h₁.1.2 m₂ ⟨hm₂, hgt⟩) h₂.2
       have hsub : H ∩ hitWithoutFail D F m₀ (k + 1) =
           ⋃ m : {m : ℕ // m₀ ≤ m},
-            (Hm m.1 ∩ D m.1 ∩ (F m.1)ᶜ) ∩ hitWithoutFail D F (m.1 + 1) k := by
+            (Hm m.val ∩ D m.val ∩ (F m.val)ᶜ) ∩ hitWithoutFail D F (m.val + 1) k := by
         ext ω
         simp only [hitWithoutFail, mem_inter_iff, mem_iUnion, Subtype.exists, Hm]
         constructor
@@ -184,21 +184,21 @@ theorem ae_frequently_of_cond_fail_le {V : Type*} {rate q : ℝ} (hr : 0 ≤ rat
           exact ⟨hωH, m, hm, ⟨⟨⟨hI, hDm⟩, hnF⟩, hhit⟩⟩
       calc (contactGraphicalMeasure V) (H ∩ hitWithoutFail D F m₀ (k + 1))
           ≤ ∑' m : {m : ℕ // m₀ ≤ m}, (contactGraphicalMeasure V)
-              ((Hm m.1 ∩ D m.1 ∩ (F m.1)ᶜ) ∩ hitWithoutFail D F (m.1 + 1) k) := by
+              ((Hm m.val ∩ D m.val ∩ (F m.val)ᶜ) ∩ hitWithoutFail D F (m.val + 1) k) := by
             rw [hsub]; exact measure_iUnion_le _
         _ ≤ ∑' m : {m : ℕ // m₀ ≤ m}, (ENNReal.ofReal q) ^ k *
-              (contactGraphicalMeasure V) (Hm m.1 ∩ D m.1 ∩ (F m.1)ᶜ) :=
-            tsum_le_tsum fun m ↦ ih (m.1 + 1) _ (hH'_comap m.1 m.2)
+              (contactGraphicalMeasure V) (Hm m.val ∩ D m.val ∩ (F m.val)ᶜ) :=
+            tsum_le_tsum fun m ↦ ih (m.val + 1) _ (hH'_comap m.val m.property)
         _ ≤ ∑' m : {m : ℕ // m₀ ≤ m}, (ENNReal.ofReal q) ^ k *
-              (ENNReal.ofReal q * (contactGraphicalMeasure V) (Hm m.1 ∩ D m.1)) :=
+              (ENNReal.ofReal q * (contactGraphicalMeasure V) (Hm m.val ∩ D m.val)) :=
             tsum_le_tsum fun m ↦
-              mul_le_mul_right (hstep m.1 (Hm m.1) (hHm_comap m.1 m.2)) _
+              mul_le_mul_right (hstep m.val (Hm m.val) (hHm_comap m.val m.property)) _
         _ = (ENNReal.ofReal q) ^ (k + 1) *
-              ∑' m : {m : ℕ // m₀ ≤ m}, (contactGraphicalMeasure V) (Hm m.1 ∩ D m.1) := by
+              ∑' m : {m : ℕ // m₀ ≤ m}, (contactGraphicalMeasure V) (Hm m.val ∩ D m.val) := by
             simp_rw [← mul_assoc, pow_succ, ENNReal.tsum_mul_left]
         _ = (ENNReal.ofReal q) ^ (k + 1) *
-              (contactGraphicalMeasure V) (⋃ m : {m : ℕ // m₀ ≤ m}, Hm m.1 ∩ D m.1) := by
-            rw [measure_iUnion hdisj fun m ↦ hHm_meas m.1 m.2]
+              (contactGraphicalMeasure V) (⋃ m : {m : ℕ // m₀ ≤ m}, Hm m.val ∩ D m.val) := by
+            rw [measure_iUnion hdisj fun m ↦ hHm_meas m.val m.property]
         _ ≤ (ENNReal.ofReal q) ^ (k + 1) * (contactGraphicalMeasure V) H :=
             mul_le_mul_right (measure_mono (iUnion_subset fun _ ↦
               Set.inter_subset_left.trans Set.inter_subset_left)) _
@@ -824,18 +824,18 @@ theorem ae_tendsto_encard_infectedSet_atTop_of_globalSurvival {V : Type*} [Count
       obtain ⟨B, hB, hEq⟩ := MeasurableSpace.measurableSet_comap.mp (hF_comap m)
       rw [← hEq]; exact measurable_sampleBefore rate _ hB
     let idxType := {S : Finset V // S.Nonempty ∧ S.card ≤ N}
-    have hPiece_disj : Pairwise (Disjoint on fun S : idxType ↦ Piece S.1) := fun S₁ S₂ hne ↦
+    have hPiece_disj : Pairwise (Disjoint on fun S : idxType ↦ Piece S.val) := fun S₁ S₂ hne ↦
       disjoint_left.mpr fun ω h₁ h₂ ↦
         hne (Subtype.ext (Finset.coe_injective (h₁.2.symm.trans h₂.2)))
-    have hHD_eq : H ∩ D m = ⋃ S : idxType, Piece S.1 := by
+    have hHD_eq : H ∩ D m = ⋃ S : idxType, Piece S.val := by
       ext ω; simp [D, Piece, idxType]
     have hPiece_bound (S : idxType) :
-        (contactGraphicalMeasure V) (Piece S.1 ∩ (F m)ᶜ) ≤
-          ENNReal.ofReal (1 - cN) * (contactGraphicalMeasure V) (Piece S.1) := by
+        (contactGraphicalMeasure V) (Piece S.val ∩ (F m)ᶜ) ≤
+          ENNReal.ofReal (1 - cN) * (contactGraphicalMeasure V) (Piece S.val) := by
       -- Event that every `u ∈ S.1` recovers in `[0, 1]` and has no outgoing arrow in `[0, 1]`
-      let I_rec : Finset (ContactStreamIndex V) := S.1.image Sum.inl
+      let I_rec : Finset (ContactStreamIndex V) := S.val.image Sum.inl
       let I_arr : Finset (ContactStreamIndex V) :=
-        S.1.biUnion fun u ↦ (G.neighborFinset u).image fun v ↦ Sum.inr (u, v)
+        S.val.biUnion fun u ↦ (G.neighborFinset u).image fun v ↦ Sum.inr (u, v)
       have hdisj_IA : Disjoint I_rec I_arr := Finset.disjoint_left.mpr fun i hi1 hi2 ↦ by
         simp only [I_rec, I_arr, Finset.mem_image, Finset.mem_biUnion] at hi1 hi2
         obtain ⟨u, _, rfl⟩ := hi1
@@ -884,16 +884,16 @@ theorem ae_tendsto_encard_infectedSet_atTop_of_globalSurvival {V : Type*} [Count
           simp only [mul_one, measureReal_def] at h
           rw [← ENNReal.ofReal_toReal (measure_ne_top _ _), h]
         have hprod_rec : ∏ i ∈ I_rec, poissonStreamMeasure (Ev i) =
-            (ENNReal.ofReal (1 - Real.exp (-1))) ^ S.1.card := by
+            (ENNReal.ofReal (1 - Real.exp (-1))) ^ S.val.card := by
           rw [Finset.prod_image (fun _ _ _ _ h ↦ Sum.inl.inj h)]
           simp [hrec_val]
-        have hcard_arr : I_arr.card ≤ S.1.card * Δ := by
-          calc I_arr.card ≤ ∑ u ∈ S.1, ((G.neighborFinset u).image fun v ↦
+        have hcard_arr : I_arr.card ≤ S.val.card * Δ := by
+          calc I_arr.card ≤ ∑ u ∈ S.val, ((G.neighborFinset u).image fun v ↦
                   (Sum.inr (u, v) : ContactStreamIndex V)).card := Finset.card_biUnion_le
-            _ ≤ ∑ u ∈ S.1, Δ := Finset.sum_le_sum fun u _ ↦
+            _ ≤ ∑ u ∈ S.val, Δ := Finset.sum_le_sum fun u _ ↦
                 Finset.card_image_le.trans (by rw [G.card_neighborFinset_eq_degree]; exact hdeg u)
-            _ = S.1.card * Δ := by simp
-        have hprod_arr : (ENNReal.ofReal (Real.exp (-rate * (Δ : ℝ)))) ^ S.1.card ≤
+            _ = S.val.card * Δ := by simp
+        have hprod_arr : (ENNReal.ofReal (Real.exp (-rate * (Δ : ℝ)))) ^ S.val.card ≤
             ∏ i ∈ I_arr, poissonStreamMeasure (Ev i) := by
           have hall_arr : ∀ i ∈ I_arr, poissonStreamMeasure (Ev i) =
               ENNReal.ofReal (Real.exp (-rate)) := by
@@ -902,10 +902,11 @@ theorem ae_tendsto_encard_infectedSet_atTop_of_globalSurvival {V : Type*} [Count
             obtain ⟨u, _, v, _, rfl⟩ := hi
             exact harr_val u v
           rw [Finset.prod_congr rfl hall_arr, Finset.prod_const]
-          have h1 : (ENNReal.ofReal (Real.exp (-rate * (Δ : ℝ)))) ^ S.1.card =
-              (ENNReal.ofReal (Real.exp (-rate))) ^ (S.1.card * Δ) := by
+          have h1 : (ENNReal.ofReal (Real.exp (-rate * (Δ : ℝ)))) ^ S.val.card =
+              (ENNReal.ofReal (Real.exp (-rate))) ^ (S.val.card * Δ) := by
             rw [← ENNReal.ofReal_pow (Real.exp_nonneg _),
-              ← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_nat_mul, ← Real.exp_nat_mul]
+              ← ENNReal.ofReal_pow
+                  (Real.exp_nonneg _), ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
             congr 2; push_cast; ring
           rw [h1]
           exact pow_le_pow_of_le_one bot_le
@@ -915,15 +916,15 @@ theorem ae_tendsto_encard_infectedSet_atTop_of_globalSurvival {V : Type*} [Count
           linarith [Real.exp_le_one_iff.mpr (by norm_num : (-1 : ℝ) ≤ 0)]
         calc ENNReal.ofReal cN = (ENNReal.ofReal p₀) ^ N := by
               rw [ENNReal.ofReal_pow hp₀_pos.le]
-          _ ≤ (ENNReal.ofReal p₀) ^ S.1.card :=
-              pow_le_pow_of_le_one bot_le (ENNReal.ofReal_le_one.mpr hp₀_le1) S.2.2
-          _ = (ENNReal.ofReal (1 - Real.exp (-1))) ^ S.1.card *
-                (ENNReal.ofReal (Real.exp (-rate * (Δ : ℝ)))) ^ S.1.card := by
+          _ ≤ (ENNReal.ofReal p₀) ^ S.val.card :=
+              pow_le_pow_of_le_one bot_le (ENNReal.ofReal_le_one.mpr hp₀_le1) S.property.2
+          _ = (ENNReal.ofReal (1 - Real.exp (-1))) ^ S.val.card *
+                (ENNReal.ofReal (Real.exp (-rate * (Δ : ℝ)))) ^ S.val.card := by
               rw [← mul_pow, ← ENNReal.ofReal_mul h1e]
-          _ ≤ (ENNReal.ofReal (1 - Real.exp (-1))) ^ S.1.card *
+          _ ≤ (ENNReal.ofReal (1 - Real.exp (-1))) ^ S.val.card *
                 ∏ i ∈ I_arr, poissonStreamMeasure (Ev i) := mul_le_mul_right hprod_arr _
-      have hsub_ae : Piece S.1 ∩ (F m)ᶜ ≤ᵐ[contactGraphicalMeasure V]
-          Piece S.1 ∩ sampleRestart rate (m : ℝ) ⁻¹' ExtEvᶜ := by
+      have hsub_ae : Piece S.val ∩ (F m)ᶜ ≤ᵐ[contactGraphicalMeasure V]
+          Piece S.val ∩ sampleRestart rate (m : ℝ) ⁻¹' ExtEvᶜ := by
         filter_upwards [ae_nonexplosive_contactGraphicalMeasure,
           ae_noArrival_at_contactGraphicalMeasure hr (m : ℝ)] with ω hlim ⟨hno_rec, hno_arr⟩
         rintro ⟨hωP, hnotF⟩
@@ -934,7 +935,7 @@ theorem ae_tendsto_encard_infectedSet_atTop_of_globalSurvival {V : Type*} [Count
           hlim).mp hpa
         obtain ⟨u, hpu, huy⟩ := (HarrisEnv.hasOpenPath_iff_exists_mid (Nat.cast_nonneg m)
           (by exact_mod_cast Nat.le_succ m)).mp hpa'
-        have huS : u ∈ S.1 := by
+        have huS : u ∈ S.val := by
           have hmem : u ∈ (canonicalHarrisEnv rate (sampleBefore rate (m : ℝ) ω)).infectedSet
               G rate (A : Set V) (m : ℝ) :=
             ⟨a, haA, (hasOpenPath_sampleBefore_iff hr (Nat.cast_nonneg m) le_rfl le_rfl hlim).mpr
@@ -972,28 +973,28 @@ theorem ae_tendsto_encard_infectedSet_atTop_of_globalSurvival {V : Type*} [Count
           have h1lt : 1 < streamArrival rate 0 (sampleRestart rate (m : ℝ) ω (.inr (u, v))) := by
             rw [h0, one_lt_div hr]; exact hgt
           linarith
-      obtain ⟨B, hB, hEq⟩ := MeasurableSpace.measurableSet_comap.mp (hPiece_comap S.1)
-      calc (contactGraphicalMeasure V) (Piece S.1 ∩ (F m)ᶜ)
+      obtain ⟨B, hB, hEq⟩ := MeasurableSpace.measurableSet_comap.mp (hPiece_comap S.val)
+      calc (contactGraphicalMeasure V) (Piece S.val ∩ (F m)ᶜ)
           ≤ (contactGraphicalMeasure V)
-              (Piece S.1 ∩ sampleRestart rate (m : ℝ) ⁻¹' ExtEvᶜ) := measure_mono_ae hsub_ae
-        _ = (contactGraphicalMeasure V) (Piece S.1) *
+              (Piece S.val ∩ sampleRestart rate (m : ℝ) ⁻¹' ExtEvᶜ) := measure_mono_ae hsub_ae
+        _ = (contactGraphicalMeasure V) (Piece S.val) *
               (contactGraphicalMeasure V) (sampleRestart rate (m : ℝ) ⁻¹' ExtEvᶜ) := by
             rw [← hEq]
             exact (indepFun_sampleBefore_sampleRestart rate (m : ℝ)).measure_inter_preimage_eq_mul
               B ExtEvᶜ hB hExtEv_meas.compl
-        _ = (contactGraphicalMeasure V) (Piece S.1) * (contactGraphicalMeasure V) ExtEvᶜ := by
+        _ = (contactGraphicalMeasure V) (Piece S.val) * (contactGraphicalMeasure V) ExtEvᶜ := by
             rw [(measurePreserving_sampleRestart rate (m : ℝ)).measure_preimage
               hExtEv_meas.compl.nullMeasurableSet]
-        _ ≤ (contactGraphicalMeasure V) (Piece S.1) * ENNReal.ofReal (1 - cN) := by
+        _ ≤ (contactGraphicalMeasure V) (Piece S.val) * ENNReal.ofReal (1 - cN) := by
             refine mul_le_mul_right ?_ _
             rw [measure_compl hExtEv_meas (measure_ne_top _ _), measure_univ,
               ENNReal.ofReal_sub 1 hcN_pos.le, ENNReal.ofReal_one]
             exact tsub_le_tsub_left hExtEv_prob 1
-        _ = ENNReal.ofReal (1 - cN) * (contactGraphicalMeasure V) (Piece S.1) := mul_comm _ _
+        _ = ENNReal.ofReal (1 - cN) * (contactGraphicalMeasure V) (Piece S.val) := mul_comm _ _
     rw [hHD_eq, iUnion_inter,
       measure_iUnion (fun i j hij ↦ (hPiece_disj hij).mono inter_subset_left inter_subset_left)
-        (fun S ↦ (hPiece_meas S.1).inter hF_meas.compl),
-      measure_iUnion hPiece_disj (fun S ↦ hPiece_meas S.1), ← ENNReal.tsum_mul_left]
+        (fun S ↦ (hPiece_meas S.val).inter hF_meas.compl),
+      measure_iUnion hPiece_disj (fun S ↦ hPiece_meas S.val), ← ENNReal.tsum_mul_left]
     exact tsum_le_tsum hPiece_bound
   have hbc := ae_frequently_of_cond_fail_le hr.le (by linarith)
     hD_comap hF_comap hstep
@@ -1128,7 +1129,7 @@ theorem measurableSet_hitEvent {V : Type*} [Countable V] (G : SimpleGraph V) (ra
     MeasurableSet {ω | ∃ t ≥ 0, x ∈ (canonicalHarrisEnv rate ω).infectedSet G rate A t} := by
   have heq : {ω | ∃ t ≥ 0, x ∈ (canonicalHarrisEnv rate ω).infectedSet G rate A t} =
       ⋃ q : {q : ℚ // (0 : ℝ) ≤ (q : ℝ)},
-        {ω | x ∈ (canonicalHarrisEnv rate ω).infectedSet G rate A (q.1 : ℝ)} := by
+        {ω | x ∈ (canonicalHarrisEnv rate ω).infectedSet G rate A (q.val : ℝ)} := by
     ext ω
     simp only [mem_ofPred_eq, mem_iUnion, Subtype.exists]
     constructor
@@ -1161,7 +1162,7 @@ theorem measurableSet_hitEvent {V : Type*} [Countable V] (G : SimpleGraph V) (ra
       exact ⟨(q : ℝ), hq0, hx⟩
   rw [heq]
   exact MeasurableSet.iUnion fun q ↦
-    measurableSet_mem_infectedSet G rate A x (ft := fun _ ↦ (q.1 : ℝ)) measurable_const
+    measurableSet_mem_infectedSet G rate A x (ft := fun _ ↦ (q.val : ℝ)) measurable_const
 
 /-- Lower semicontinuity of the hitting probability `P(∃ t ≥ 0, x ∈ ξ_t^{G, rate, A})` along any
 sequence `rateSeq n → rate₀ > 0` (proven via pathwise rescaling + Fatou's lemma). -/

@@ -59,6 +59,11 @@ spaces together with positive and sharpness witnesses for Hausdorff measures:
   `PaperLib.MeasureTheory.hausdorffMeasure_one_univ_prod_real`,
   `PaperLib.MeasureTheory.not_ae_finite_fiber_fst_prod_real`: positive and sharpness witnesses at
   `s = 1`.
+
+## References
+
+* David Bate, *Qualitative Lipschitz to bi-Lipschitz decomposition*, arXiv:2404.01310 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,10 +108,10 @@ private lemma analyticSet_image_of_subset_closure
   have : TopologicalSpace.SeparableSpace (closure B) := hBsep.closure.separableSpace
   have : CompleteSpace (closure B) := isClosed_closure.completeSpace_coe
   have hE' : MeasurableSet (Subtype.val ⁻¹' E : Set (closure B)) :=
-    hE.preimage measurable_subtype_coe
-  have hf' : Continuous (fun x : closure B ↦ f x.1) :=
+    hE.preimage measurable_subtypeVal
+  have hf' : Continuous (fun x : closure B ↦ f x.val) :=
     continuousOn_iff_continuous_domRestrict.1 hcont
-  have him : (fun x : closure B ↦ f x.1) '' (Subtype.val ⁻¹' E) = f '' E := by
+  have him : (fun x : closure B ↦ f x.val) '' (Subtype.val ⁻¹' E) = f '' E := by
     ext y
     simp only [Set.mem_image, Set.mem_preimage, Subtype.exists]
     exact ⟨fun ⟨x, _, hxE, hxy⟩ ↦ ⟨x, hxE, hxy⟩,
@@ -188,7 +193,7 @@ private lemma eilenberg_liminf_eq_encard
     rw [hsum]
     rcases s'.eq_empty_or_nonempty with hs' | ⟨k₀, hk₀⟩
     · simp [hs']
-    choose φ hφ using fun k : s' ↦ (Finset.mem_filter.1 k.2).2
+    choose φ hφ using fun k : s' ↦ (Finset.mem_filter.1 k.property).2
     have : Nonempty X := ⟨φ ⟨k₀, hk₀⟩⟩
     let ψ : ℕ → X := fun k ↦ if hk : k ∈ s' then φ ⟨k, hk⟩ else Classical.arbitrary X
     have hψ_mem : ∀ k ∈ s', ψ k ∈ E m k ∧ f (ψ k) = y := fun k hk ↦ by
@@ -238,8 +243,8 @@ private lemma eilenberg_liminf_eq_encard
         exact hlt.trans_le hle
     obtain ⟨m₀, hm₀⟩ := hex_m0
     refine le_liminf_of_le (by isBoundedDefault) (eventually_atTop.2 ⟨m₀, fun m hm ↦ ?_⟩)
-    have hEx : ∀ x : F, ∃ k, x.1 ∈ E m k := fun x ↦ by
-      have hxB : x.1 ∈ B := (hFB x.2).1
+    have hEx : ∀ x : F, ∃ k, x.val ∈ E m k := fun x ↦ by
+      have hxB : x.val ∈ B := (hFB x.property).1
       rw [← hE_union m] at hxB
       exact mem_iUnion.1 hxB
     choose κ hκ using hEx
@@ -284,7 +289,7 @@ private lemma eilenberg_aemeasurable_and_lintegral_le
   have : TopologicalSpace.SeparableSpace (closure B) := hBsep.closure.separableSpace
   have : Nonempty (closure B) := hBne.closure.to_subtype
   obtain ⟨c0, hc0⟩ := TopologicalSpace.exists_dense_seq (closure B)
-  let c : ℕ → X := fun k ↦ (c0 k).1
+  let c : ℕ → X := fun k ↦ (c0 k).val
   have hc : ∀ x ∈ B, ∀ ε > 0, ∃ k, dist x (c k) < ε := fun x hxB ε hε ↦ by
     obtain ⟨k, hk⟩ := Metric.denseRange_iff.1 hc0 ⟨x, subset_closure hxB⟩ ε hε
     exact ⟨k, hk⟩
@@ -477,14 +482,14 @@ private lemma dense_seq_separates_points {X : Type*} [MetricSpace X] {K : Set X}
   have : TopologicalSpace.SeparableSpace K := hK.isSeparable.separableSpace
   have : Nonempty K := hKne.to_subtype
   obtain ⟨q0, hq0⟩ := TopologicalSpace.exists_dense_seq K
-  refine ⟨fun n ↦ (q0 n).1, fun n ↦ (q0 n).2, fun x₁ hx₁ x₂ hx₂ hne ↦ ?_⟩
+  refine ⟨fun n ↦ (q0 n).val, fun n ↦ (q0 n).property, fun x₁ hx₁ x₂ hx₂ hne ↦ ?_⟩
   obtain ⟨n, hn⟩ := Metric.denseRange_iff.1 hq0 ⟨x₁, hx₁⟩ (dist x₁ x₂ / 2)
     (half_pos (dist_pos.2 hne))
   refine ⟨n, fun heq ↦ ?_⟩
-  have h1 : dist x₁ (q0 n).1 < dist x₁ x₂ / 2 := by
+  have h1 : dist x₁ (q0 n).val < dist x₁ x₂ / 2 := by
     simpa [dist_comm, Subtype.dist_eq] using hn
-  have h2 : dist (q0 n).1 x₂ < dist x₁ x₂ / 2 := by simpa [dist_comm, heq] using h1
-  have htri : dist x₁ x₂ ≤ dist x₁ (q0 n).1 + dist (q0 n).1 x₂ := dist_triangle x₁ (q0 n).1 x₂
+  have h2 : dist (q0 n).val x₂ < dist x₁ x₂ / 2 := by simpa [dist_comm, heq] using h1
+  have htri : dist x₁ x₂ ≤ dist x₁ (q0 n).val + dist (q0 n).val x₂ := dist_triangle x₁ (q0 n).val x₂
   linarith
 
 /-- **Elementary Compact Borel Section Theorem.** Given a compact subset `K` of a Borel metric
@@ -507,23 +512,23 @@ theorem IsCompact.exists_measurableSet_injOn_image_eq
   have hfK : Continuous fK := continuousOn_iff_continuous_domRestrict.1 hf
   let E : ℕ → ℚ → Set (K × K) := fun n r ↦
     {p : K × K | fK p.2 = fK p.1 ∧
-      (∀ k < n, dist p.2.1 (q k) = dist p.1.1 (q k)) ∧ dist p.2.1 (q n) ≤ (r : ℝ)}
+      (∀ k < n, dist p.2.val (q k) = dist p.1.val (q k)) ∧ dist p.2.val (q n) ≤ (r : ℝ)}
   have hE_closed : ∀ n r, IsClosed (E n r) := by
     intro n r
     have h1 : IsClosed {p : K × K | fK p.2 = fK p.1} :=
       isClosed_eq (hfK.comp continuous_snd) (hfK.comp continuous_fst)
-    have h2 : IsClosed (⋂ k : Fin n, {p : K × K | dist p.2.1 (q k) = dist p.1.1 (q k)}) :=
+    have h2 : IsClosed (⋂ k : Fin n, {p : K × K | dist p.2.val (q k) = dist p.1.val (q k)}) :=
       isClosed_iInter fun k ↦ isClosed_eq
-        ((continuous_subtype_val.comp continuous_snd).dist continuous_const)
-        ((continuous_subtype_val.comp continuous_fst).dist continuous_const)
-    have h3 : IsClosed {p : K × K | dist p.2.1 (q n) ≤ (r : ℝ)} :=
-      isClosed_le ((continuous_subtype_val.comp continuous_snd).dist continuous_const)
+        ((continuous_subtypeVal.comp continuous_snd).dist continuous_const)
+        ((continuous_subtypeVal.comp continuous_fst).dist continuous_const)
+    have h3 : IsClosed {p : K × K | dist p.2.val (q n) ≤ (r : ℝ)} :=
+      isClosed_le ((continuous_subtypeVal.comp continuous_snd).dist continuous_const)
         continuous_const
     convert (h1.inter h2).inter h3
     ext p
     simp [E, Fin.forall_iff, and_assoc]
-  let proj : K × K → X := fun p ↦ p.1.1
-  have hproj_cont : Continuous proj := continuous_subtype_val.comp continuous_fst
+  let proj : K × K → X := fun p ↦ p.1.val
+  have hproj_cont : Continuous proj := continuous_subtypeVal.comp continuous_fst
   have hKS_eq : K \ S = ⋃ (n : ℕ) (r : ℚ),
       (proj '' E n r) ∩ {x : X | (r : ℝ) < dist x (q n)} := by
     ext x
@@ -566,8 +571,8 @@ theorem IsCompact.exists_measurableSet_injOn_image_eq
     refine Subset.antisymm (image_mono hSK) ?_
     rintro y ⟨x₀, hx₀K, rfl⟩
     let C : ℕ → Set K := Nat.rec {z : K | fK z = fK ⟨x₀, hx₀K⟩}
-      fun n Cn ↦ {z ∈ Cn | ∀ w ∈ Cn, dist z.1 (q n) ≤ dist w.1 (q n)}
-    have hC_succ : ∀ n, C (n + 1) = {z ∈ C n | ∀ w ∈ C n, dist z.1 (q n) ≤ dist w.1 (q n)} :=
+      fun n Cn ↦ {z ∈ Cn | ∀ w ∈ Cn, dist z.val (q n) ≤ dist w.val (q n)}
+    have hC_succ : ∀ n, C (n + 1) = {z ∈ C n | ∀ w ∈ C n, dist z.val (q n) ≤ dist w.val (q n)} :=
       fun _ ↦ rfl
     have hC_sub : ∀ n, C (n + 1) ⊆ C n := fun _ ↦ sep_subset _ _
     have hC_props : ∀ n, IsClosed (C n) ∧ (C n).Nonempty := by
@@ -579,19 +584,19 @@ theorem IsCompact.exists_measurableSet_injOn_image_eq
         obtain ⟨hCn_cl, hCn_ne⟩ := ih
         have hCn_comp : IsCompact (C n) := hCn_cl.isCompact
         obtain ⟨z, hzCn, hzmin⟩ := hCn_comp.exists_isMinOn hCn_ne
-          (continuous_subtype_val.dist continuous_const).continuousOn
+          (continuous_subtypeVal.dist continuous_const).continuousOn
         refine ⟨?_, ⟨z, hzCn, fun w hw ↦ hzmin hw⟩⟩
-        have heq : C (n + 1) = C n ∩ ⋂ w ∈ C n, {u : K | dist u.1 (q n) ≤ dist w.1 (q n)} := by
+        have heq : C (n + 1) = C n ∩ ⋂ w ∈ C n, {u : K | dist u.val (q n) ≤ dist w.val (q n)} := by
           ext u
           simp [hC_succ]
         rw [heq]
         exact hCn_cl.inter (isClosed_biInter fun w _ ↦
-          isClosed_le (continuous_subtype_val.dist continuous_const) continuous_const)
+          isClosed_le (continuous_subtypeVal.dist continuous_const) continuous_const)
     obtain ⟨x, hxC⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
       C hC_sub (fun n ↦ (hC_props n).2) (hC_props 0).1.isCompact (fun n ↦ (hC_props n).1)
     rw [mem_iInter] at hxC
-    have hfx : f x.1 = f x₀ := hxC 0
-    refine ⟨x.1, ⟨x.2, ?_⟩, hfx⟩
+    have hfx : f x.val = f x₀ := hxC 0
+    refine ⟨x.val, ⟨x.property, ?_⟩, hfx⟩
     rintro ⟨n, z, hzK, hfz, hdk, hdn⟩
     have hzCn : ∀ k ≤ n, (⟨z, hzK⟩ : K) ∈ C k := by
       intro k hk
@@ -602,7 +607,7 @@ theorem IsCompact.exists_measurableSet_injOn_image_eq
         refine ⟨ih hkn.le, fun w hw ↦ ?_⟩
         rw [hdk k hkn]
         exact (hxC (k + 1)).2 w hw
-    have hle : dist x.1 (q n) ≤ dist z (q n) := (hxC (n + 1)).2 ⟨z, hzK⟩ (hzCn n le_rfl)
+    have hle : dist x.val (q n) ≤ dist z (q n) := (hxC (n + 1)).2 ⟨z, hzK⟩ (hzCn n le_rfl)
     linarith
   exact ⟨S, hS_meas, hSK, hS_inj, hS_im⟩
 
@@ -774,14 +779,14 @@ complete Borel metric space of finite `1`-dimensional Hausdorff measure (`μH[1]
 so its fibers are `μH[1]`-almost everywhere finite. -/
 theorem ae_finite_fiber_abs_Icc_neg_one_one :
     ∀ᵐ y ∂(μH[(1 : ℝ)] : Measure ℝ),
-      ((fun x : Set.Icc (-1 : ℝ) 1 ↦ |x.1|) ⁻¹' {y}).Finite := by
-  let f : Set.Icc (-1 : ℝ) 1 → ℝ := fun x ↦ |x.1|
+      ((fun x : Set.Icc (-1 : ℝ) 1 ↦ |x.val|) ⁻¹' {y}).Finite := by
+  let f : Set.Icc (-1 : ℝ) 1 → ℝ := fun x ↦ |x.val|
   have hf : LipschitzWith 1 f := LipschitzWith.mk_one fun x y ↦ by
-    simpa [f, Real.dist_eq, Subtype.dist_eq] using abs_abs_sub_abs_le_abs_sub x.1 y.1
+    simpa [f, Real.dist_eq, Subtype.dist_eq] using abs_abs_sub_abs_le_abs_sub x.val y.val
   have hX : μH[(1 : ℝ)] (Set.univ : Set (Set.Icc (-1 : ℝ) 1)) < ⊤ := by
     have him : μH[(1 : ℝ)] (Subtype.val '' (Set.univ : Set (Set.Icc (-1 : ℝ) 1))) =
         μH[(1 : ℝ)] (Set.univ : Set (Set.Icc (-1 : ℝ) 1)) :=
-      isometry_subtype_coe.hausdorffMeasure_image (Or.inl zero_le_one) Set.univ
+      isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_one) Set.univ
     rw [← him, Subtype.coe_image_univ, hausdorffMeasure_real, Real.volume_Icc]
     simp
   exact PaperLib.LipschitzWith.ae_finite_fiber_hausdorffMeasure hf zero_lt_one hX

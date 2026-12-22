@@ -63,6 +63,11 @@ Conjecture predicates.
   presented simple groups, generating-set invariance, and Frattini embeddings.
 - W. W. Boone and G. Higman, *J. Austral. Math. Soc.* 18 (1974), 41--53; J. Belk, C. Bleak,
   F. Matucci, and M. C. B. Zaremsky (2023): canonical Boone--Higman Conjecture.
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -845,9 +850,9 @@ theorem exists_injective_not_isFrattiniEmbedding :
     revert hc; decide
   have hnot_conj_K : ¬ IsConj x x⁻¹ := fun hconj ↦ by
     obtain ⟨u, hu⟩ := isConj_iff.mp hconj
-    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp u.2
+    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp u.property
     refine hx_ne_inv (Subtype.ext (by
-      change c = u.1 * c * u.1⁻¹
+      change c = u.val * c * u.val⁻¹
       rw [← hm, ((Commute.refl c).zpow_left m).eq, mul_assoc, mul_inv_cancel, mul_one]) |>.trans hu)
   have hconj_S3 : IsConj (K.subtype x) (K.subtype x⁻¹) :=
     isConj_iff.mpr ⟨Equiv.swap 1 2, by change Equiv.swap 1 2 * c * (Equiv.swap 1 2)⁻¹ = c⁻¹; decide⟩

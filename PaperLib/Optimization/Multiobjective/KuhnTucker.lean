@@ -3,7 +3,7 @@ module
 public import PaperLib.Optimization.Multiobjective.LocalCriticality
 
 import PaperLib.Optimization.Multiobjective.ProperEfficiency
-import PaperLib.Optimization.NonlinearProgramming.KarushKuhnTucker
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -66,6 +66,11 @@ efficiency, and positive and hypothesis-sharpness witnesses:
   `Multiobjective.not_hasAbadieCQ_cusp_sharpness_fin1`,
   `Multiobjective.not_hasKuhnTuckerCQ_cusp_sharpness_fin1`,
   `Multiobjective.not_exists_isKuhnTuckerTriple_cusp_sharpness_fin1`.
+
+## References
+
+* Vsevolod I. Ivanov, *Multiobjective Programming and Weighting Scalar Problem*,
+  arXiv:2509.01108 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -631,16 +636,20 @@ theorem exists_isKuhnTuckerTriple_of_isLocallyWeaklyEfficient_hasAbadieCQ [Nonem
   have hlam_ne : lam ≠ 0 := by
     intro h0; simp [h0] at hlam_sum
   let A := {j : κ // g xBar j = 0}
-  let φ : A → StrongDual ℝ E := fun j ↦ -fderiv ℝ (fun y ↦ g y j.1) xBar
   let ψ_obj : StrongDual ℝ E := ∑ i, lam i • fderiv ℝ (fun y ↦ f y i) xBar
-  have hfarkas_hyp : ∀ d : E, (∀ j : A, 0 ≤ φ j d) → 0 ≤ ψ_obj d := by
-    intro d hd_nonneg
-    have hdC : d ∈ C := fun j hj ↦ by
-      have h1 : 0 ≤ -(fderiv ℝ (fun y ↦ g y j) xBar d) := hd_nonneg ⟨j, hj⟩
-      linarith
-    simpa only [ψ_obj, sum_apply, smul_apply, smul_eq_mul] using hlam_nonneg_C d hdC
-  obtain ⟨c, hc_nn, hc_eq⟩ :=
-    Optimization.exists_nonneg_sum_smul_eq_of_forall_nonneg φ ψ_obj hfarkas_hyp
+  have hfarkas_hyp : ∀ d : E,
+      (∀ j : A, (fderiv ℝ (fun y ↦ g y j.val) xBar).toLinearMap d ≤ 0) →
+      (∀ k : Fin 0, (Fin.elim0 k : Module.Dual ℝ E) d = 0) →
+      (-ψ_obj.toLinearMap) d ≤ 0 := by
+    intro d hd_nonpos _
+    have hdC : d ∈ C := fun j hj ↦ hd_nonpos ⟨j, hj⟩
+    have hnonneg : 0 ≤ ψ_obj d := by
+      simpa only [ψ_obj, sum_apply, smul_apply, smul_eq_mul] using hlam_nonneg_C d hdC
+    simpa using hnonneg
+  obtain ⟨c, hc_nn, _, hc_eq⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun j : A ↦ (fderiv ℝ (fun y ↦ g y j.val) xBar).toLinearMap)
+      (Fin.elim0 : Fin 0 → Module.Dual ℝ E) (-ψ_obj.toLinearMap)).mp hfarkas_hyp
   let mu : κ → ℝ := fun j ↦ if h : g xBar j = 0 then c ⟨j, h⟩ else 0
   have hmu_nn : ∀ j, 0 ≤ mu j := fun j ↦ by
     dsimp only [mu]; split_ifs with h
@@ -648,20 +657,21 @@ theorem exists_isKuhnTuckerTriple_of_isLocallyWeaklyEfficient_hasAbadieCQ [Nonem
     · exact le_rfl
   have hcompl : ∀ j, mu j * g xBar j = 0 := fun j ↦ by
     dsimp only [mu]; split_ifs with h <;> simp [h]
-  have hsum_mu : ∑ j : κ, mu j • fderiv ℝ (fun y ↦ g y j) xBar =
-      -(∑ j : A, c j • φ j) := by
+  have hsum_mu : ∑ j : κ, mu j • fderiv ℝ (fun y ↦ g y j) xBar = -ψ_obj := by
     rw [← sum_filter_active_eq_sum g xBar mu (fun j ↦ fderiv ℝ (fun y ↦ g y j) xBar) hcompl]
     have hsub : (∑ j ∈ Finset.univ.filter (fun j : κ ↦ g xBar j = 0),
         mu j • fderiv ℝ (fun y ↦ g y j) xBar) =
-        ∑ j : A, mu j.1 • fderiv ℝ (fun y ↦ g y j.1) xBar :=
-      Finset.sum_subtype (Finset.univ.filter (fun j : κ ↦ g xBar j = 0))
+        ∑ j : A, c j • fderiv ℝ (fun y ↦ g y j.val) xBar := by
+      rw [Finset.sum_subtype (Finset.univ.filter (fun j : κ ↦ g xBar j = 0))
         (p := fun j : κ ↦ g xBar j = 0) (fun _ ↦ by simp)
-        (fun j ↦ mu j • fderiv ℝ (fun y ↦ g y j) xBar)
-    rw [hsub, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp [mu, j.2, φ, smul_neg]
+        (fun j ↦ mu j • fderiv ℝ (fun y ↦ g y j) xBar)]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      simp [mu, j.property]
+    rw [hsub]
+    ext d
+    simpa using LinearMap.congr_fun hc_eq d
   have hstat : ψ_obj + ∑ j : κ, mu j • fderiv ℝ (fun y ↦ g y j) xBar = 0 := by
-    rw [hsum_mu, hc_eq, add_neg_cancel]
+    rw [hsum_mu, add_neg_cancel]
   exact ⟨lam, mu, hlam_sum, hxBar, hlam_nn, hlam_ne, hmu_nn, hcompl, hstat⟩
 
 /-- **Multiobjective Kuhn–Tucker first-order necessity under `HasKuhnTuckerCQ`**: immediate

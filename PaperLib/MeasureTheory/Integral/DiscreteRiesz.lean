@@ -62,6 +62,12 @@ arbitrary index types `ι` and on the $N$-dimensional integer lattice $\mathbb{Z
 * `MeasureTheory.tendsto_discreteKernelRiesz_sub`,
   `MeasureTheory.tendsto_discreteRieszSum_abs_rpow_sub`,
   `MeasureTheory.tendsto_discreteL1RieszSum_abs_rpow_sub`.
+
+## References
+
+* Yong Liu, Jun Wang, Kun Wang, Wen Yang, *Existence and nonexistence of minimizer for
+  Thomas-Fermi-Dirac-Von Weizs\"{a}cker model on lattice graph*, arXiv:2304.12850 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -726,8 +732,9 @@ private lemma memLp_stepLattice {N : ℕ} {r : ℝ} (hr : 0 < r) (f : (Fin N →
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hr).ne' ENNReal.ofReal_ne_top
       hF_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hr.le, hlint]
   have hsum_nn : 0 ≤ ∑' x, |f x| ^ r := tsum_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _
-  have hmem : MemLp F (ENNReal.ofReal r) volume := memLp_iff.mpr
-    (by rw [heLp]; exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
+  have hmem : MemLp F (ENNReal.ofReal r) volume :=
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hr)).mpr
+      (by rw [heLp]; exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
   refine ⟨hmem, ?_⟩
   rw [heLp, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hsum_nn]
 

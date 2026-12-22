@@ -65,6 +65,12 @@ subgraph within the class of bipartite graphs:
   `SimpleGraph.hasAtMostFactorialSpeed_twoK2FreeBipartite`,
   `SimpleGraph.not_hasAtMostFactorialSpeed_skewStarFree`,
   `SimpleGraph.not_hasAtMostFactorialSpeed_p7Free`.
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,12 +89,12 @@ and `pathGraph k` to a central vertex `none`, with no edges between distinct arm
 def subdividedThreeStar (i j k : ℕ) : SimpleGraph (Option (Fin i ⊕ Fin j ⊕ Fin k)) where
   Adj x y :=
     match x, y with
-    | none, some (.inl a) => a.1 = 0
-    | some (.inl a), none => a.1 = 0
-    | none, some (.inr (.inl b)) => b.1 = 0
-    | some (.inr (.inl b)), none => b.1 = 0
-    | none, some (.inr (.inr c)) => c.1 = 0
-    | some (.inr (.inr c)), none => c.1 = 0
+    | none, some (.inl a) => a.val = 0
+    | some (.inl a), none => a.val = 0
+    | none, some (.inr (.inl b)) => b.val = 0
+    | some (.inr (.inl b)), none => b.val = 0
+    | none, some (.inr (.inr c)) => c.val = 0
+    | some (.inr (.inr c)), none => c.val = 0
     | some (.inl a₁), some (.inl a₂) => (pathGraph i).Adj a₁ a₂
     | some (.inr (.inl b₁)), some (.inr (.inl b₂)) => (pathGraph j).Adj b₁ b₂
     | some (.inr (.inr c₁)), some (.inr (.inr c₂)) => (pathGraph k).Adj c₁ c₂
@@ -107,12 +113,12 @@ def subdividedThreeStar (i j k : ℕ) : SimpleGraph (Option (Fin i ⊕ Fin j ⊕
 lemma subdividedThreeStar_def (i j k : ℕ) :
     (subdividedThreeStar i j k).Adj = fun x y ↦
       match x, y with
-      | none, some (.inl a) => a.1 = 0
-      | some (.inl a), none => a.1 = 0
-      | none, some (.inr (.inl b)) => b.1 = 0
-      | some (.inr (.inl b)), none => b.1 = 0
-      | none, some (.inr (.inr c)) => c.1 = 0
-      | some (.inr (.inr c)), none => c.1 = 0
+      | none, some (.inl a) => a.val = 0
+      | some (.inl a), none => a.val = 0
+      | none, some (.inr (.inl b)) => b.val = 0
+      | some (.inr (.inl b)), none => b.val = 0
+      | none, some (.inr (.inr c)) => c.val = 0
+      | some (.inr (.inr c)), none => c.val = 0
       | some (.inl a₁), some (.inl a₂) => (pathGraph i).Adj a₁ a₂
       | some (.inr (.inl b₁)), some (.inr (.inl b₂)) => (pathGraph j).Adj b₁ b₂
       | some (.inr (.inr c₁)), some (.inr (.inr c₂)) => (pathGraph k).Adj c₁ c₂
@@ -124,22 +130,22 @@ theorem not_subdividedThreeStar_adj_none_none (i j k : ℕ) :
     ¬ (subdividedThreeStar i j k).Adj none none := id
 
 @[simp, grind =] theorem subdividedThreeStar_adj_none_some_inl {i j k : ℕ} (a : Fin i) :
-    (subdividedThreeStar i j k).Adj none (some (.inl a)) ↔ a.1 = 0 := Iff.rfl
+    (subdividedThreeStar i j k).Adj none (some (.inl a)) ↔ a.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem subdividedThreeStar_adj_some_inl_none {i j k : ℕ} (a : Fin i) :
-    (subdividedThreeStar i j k).Adj (some (.inl a)) none ↔ a.1 = 0 := Iff.rfl
+    (subdividedThreeStar i j k).Adj (some (.inl a)) none ↔ a.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem subdividedThreeStar_adj_none_some_inr_inl {i j k : ℕ} (b : Fin j) :
-    (subdividedThreeStar i j k).Adj none (some (.inr (.inl b))) ↔ b.1 = 0 := Iff.rfl
+    (subdividedThreeStar i j k).Adj none (some (.inr (.inl b))) ↔ b.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem subdividedThreeStar_adj_some_inr_inl_none {i j k : ℕ} (b : Fin j) :
-    (subdividedThreeStar i j k).Adj (some (.inr (.inl b))) none ↔ b.1 = 0 := Iff.rfl
+    (subdividedThreeStar i j k).Adj (some (.inr (.inl b))) none ↔ b.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem subdividedThreeStar_adj_none_some_inr_inr {i j k : ℕ} (c : Fin k) :
-    (subdividedThreeStar i j k).Adj none (some (.inr (.inr c))) ↔ c.1 = 0 := Iff.rfl
+    (subdividedThreeStar i j k).Adj none (some (.inr (.inr c))) ↔ c.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem subdividedThreeStar_adj_some_inr_inr_none {i j k : ℕ} (c : Fin k) :
-    (subdividedThreeStar i j k).Adj (some (.inr (.inr c))) none ↔ c.1 = 0 := Iff.rfl
+    (subdividedThreeStar i j k).Adj (some (.inr (.inr c))) none ↔ c.val = 0 := Iff.rfl
 
 @[simp, grind =] theorem subdividedThreeStar_adj_some_inl_some_inl {i j k : ℕ} (a₁ a₂ : Fin i) :
     (subdividedThreeStar i j k).Adj (some (.inl a₁)) (some (.inl a₂)) ↔
@@ -178,26 +184,26 @@ instance instDecidableRelSubdividedThreeStarAdj (i j k : ℕ) :
     DecidableRel (subdividedThreeStar i j k).Adj
   | none, none => decidable_of_iff False ⟨False.elim, not_subdividedThreeStar_adj_none_none i j k⟩
   | none, some (.inl a) =>
-      decidable_of_iff (a.1 = 0) (subdividedThreeStar_adj_none_some_inl a).symm
+      decidable_of_iff (a.val = 0) (subdividedThreeStar_adj_none_some_inl a).symm
   | none, some (.inr (.inl b)) =>
-      decidable_of_iff (b.1 = 0) (subdividedThreeStar_adj_none_some_inr_inl b).symm
+      decidable_of_iff (b.val = 0) (subdividedThreeStar_adj_none_some_inr_inl b).symm
   | none, some (.inr (.inr c)) =>
-      decidable_of_iff (c.1 = 0) (subdividedThreeStar_adj_none_some_inr_inr c).symm
+      decidable_of_iff (c.val = 0) (subdividedThreeStar_adj_none_some_inr_inr c).symm
   | some (.inl a), none =>
-      decidable_of_iff (a.1 = 0) (subdividedThreeStar_adj_some_inl_none a).symm
+      decidable_of_iff (a.val = 0) (subdividedThreeStar_adj_some_inl_none a).symm
   | some (.inr (.inl b)), none =>
-      decidable_of_iff (b.1 = 0) (subdividedThreeStar_adj_some_inr_inl_none b).symm
+      decidable_of_iff (b.val = 0) (subdividedThreeStar_adj_some_inr_inl_none b).symm
   | some (.inr (.inr c)), none =>
-      decidable_of_iff (c.1 = 0) (subdividedThreeStar_adj_some_inr_inr_none c).symm
+      decidable_of_iff (c.val = 0) (subdividedThreeStar_adj_some_inr_inr_none c).symm
   | some (.inl a₁), some (.inl a₂) =>
-      decidable_of_iff (a₁.1 + 1 = a₂.1 ∨ a₂.1 + 1 = a₁.1)
+      decidable_of_iff (a₁.val + 1 = a₂.val ∨ a₂.val + 1 = a₁.val)
         ((subdividedThreeStar_adj_some_inl_some_inl a₁ a₂).trans pathGraph_adj).symm
   | some (.inl a), some (.inr x) =>
       decidable_of_iff False ⟨False.elim, not_subdividedThreeStar_adj_some_inl_some_inr a x⟩
   | some (.inr x), some (.inl a) =>
       decidable_of_iff False ⟨False.elim, not_subdividedThreeStar_adj_some_inr_some_inl x a⟩
   | some (.inr (.inl b₁)), some (.inr (.inl b₂)) =>
-      decidable_of_iff (b₁.1 + 1 = b₂.1 ∨ b₂.1 + 1 = b₁.1)
+      decidable_of_iff (b₁.val + 1 = b₂.val ∨ b₂.val + 1 = b₁.val)
         ((subdividedThreeStar_adj_some_inr_inl_some_inr_inl b₁ b₂).trans pathGraph_adj).symm
   | some (.inr (.inl b)), some (.inr (.inr c)) =>
       decidable_of_iff False
@@ -206,7 +212,7 @@ instance instDecidableRelSubdividedThreeStarAdj (i j k : ℕ) :
       decidable_of_iff False
         ⟨False.elim, not_subdividedThreeStar_adj_some_inr_inr_some_inr_inl c b⟩
   | some (.inr (.inr c₁)), some (.inr (.inr c₂)) =>
-      decidable_of_iff (c₁.1 + 1 = c₂.1 ∨ c₂.1 + 1 = c₁.1)
+      decidable_of_iff (c₁.val + 1 = c₂.val ∨ c₂.val + 1 = c₁.val)
         ((subdividedThreeStar_adj_some_inr_inr_some_inr_inr c₁ c₂).trans pathGraph_adj).symm
 
 /-- Canonical induced embedding `pathGraph m ↪g pathGraph n` for `m ≤ n`. -/
@@ -226,14 +232,14 @@ def subdividedThreeStarEmbeddingOfLe {i i' j j' k k' : ℕ} (hi : i ≤ i') (hj 
       simp [pathGraph_adj]
 
 private def threeStarDepth {i j k : ℕ} : Option (Fin i ⊕ Fin j ⊕ Fin k) → ℕ
-  | none => 0 | some (.inl a) => a.1 + 1 | some (.inr (.inl b)) => b.1 + 1
-  | some (.inr (.inr c)) => c.1 + 1
+  | none => 0 | some (.inl a) => a.val + 1 | some (.inr (.inl b)) => b.val + 1
+  | some (.inr (.inr c)) => c.val + 1
 
 private def threeStarParent {i j k : ℕ} :
     Fin i ⊕ Fin j ⊕ Fin k → Option (Fin i ⊕ Fin j ⊕ Fin k)
-  | .inl a => if h : a.1 = 0 then none else some (.inl ⟨a.1 - 1, by omega⟩)
-  | .inr (.inl b) => if h : b.1 = 0 then none else some (.inr (.inl ⟨b.1 - 1, by omega⟩))
-  | .inr (.inr c) => if h : c.1 = 0 then none else some (.inr (.inr ⟨c.1 - 1, by omega⟩))
+  | .inl a => if h : a.val = 0 then none else some (.inl ⟨a.val - 1, by omega⟩)
+  | .inr (.inl b) => if h : b.val = 0 then none else some (.inr (.inl ⟨b.val - 1, by omega⟩))
+  | .inr (.inr c) => if h : c.val = 0 then none else some (.inr (.inr ⟨c.val - 1, by omega⟩))
 
 private lemma threeStarParent_adj {i j k : ℕ} (v : Fin i ⊕ Fin j ⊕ Fin k) :
     (subdividedThreeStar i j k).Adj (threeStarParent v) (some v) := by
@@ -264,11 +270,11 @@ private lemma threeStar_adj_imp_parent {i j k : ℕ} {x y : Option (Fin i ⊕ Fi
   · simp only [subdividedThreeStar_adj_some_inl_none] at h
     exact Or.inr ⟨.inl a₁, rfl, by simp [threeStarParent, h]⟩
   · rcases pathGraph_adj.mp h with h1 | h2
-    · have hne : a₂.1 ≠ 0 := by omega
+    · have hne : a₂.val ≠ 0 := by omega
       exact Or.inl ⟨.inl a₂, rfl, by
         simp only [threeStarParent, hne, ↓reduceDIte, Option.some.injEq, Sum.inl.injEq]
         exact Fin.ext (by dsimp; omega)⟩
-    · have hne : a₁.1 ≠ 0 := by omega
+    · have hne : a₁.val ≠ 0 := by omega
       exact Or.inr ⟨.inl a₁, rfl, by
         simp only [threeStarParent, hne, ↓reduceDIte, Option.some.injEq, Sum.inl.injEq]
         exact Fin.ext (by dsimp; omega)⟩
@@ -278,12 +284,12 @@ private lemma threeStar_adj_imp_parent {i j k : ℕ} {x y : Option (Fin i ⊕ Fi
     exact Or.inr ⟨.inr (.inl b₁), rfl, by simp [threeStarParent, h]⟩
   · cases h
   · rcases pathGraph_adj.mp h with h1 | h2
-    · have hne : b₂.1 ≠ 0 := by omega
+    · have hne : b₂.val ≠ 0 := by omega
       exact Or.inl ⟨.inr (.inl b₂), rfl, by
         simp only [threeStarParent, hne, ↓reduceDIte, Option.some.injEq, Sum.inr.injEq,
           Sum.inl.injEq]
         exact Fin.ext (by dsimp; omega)⟩
-    · have hne : b₁.1 ≠ 0 := by omega
+    · have hne : b₁.val ≠ 0 := by omega
       exact Or.inr ⟨.inr (.inl b₁), rfl, by
         simp only [threeStarParent, hne, ↓reduceDIte, Option.some.injEq, Sum.inr.injEq,
           Sum.inl.injEq]
@@ -294,11 +300,11 @@ private lemma threeStar_adj_imp_parent {i j k : ℕ} {x y : Option (Fin i ⊕ Fi
   · cases h
   · cases h
   · rcases pathGraph_adj.mp h with h1 | h2
-    · have hne : c₂.1 ≠ 0 := by omega
+    · have hne : c₂.val ≠ 0 := by omega
       exact Or.inl ⟨.inr (.inr c₂), rfl, by
         simp only [threeStarParent, hne, ↓reduceDIte, Option.some.injEq, Sum.inr.injEq]
         exact Fin.ext (by dsimp; omega)⟩
-    · have hne : c₁.1 ≠ 0 := by omega
+    · have hne : c₁.val ≠ 0 := by omega
       exact Or.inr ⟨.inr (.inr c₁), rfl, by
         simp only [threeStarParent, hne, ↓reduceDIte, Option.some.injEq, Sum.inr.injEq]
         exact Fin.ext (by dsimp; omega)⟩
@@ -460,47 +466,47 @@ end MaximalFactorialBipartiteClasses
 section HighGirthDenseBipartite
 
 private def balancedBipartiteEdgeFinset (m : ℕ) : Finset (Sym2 (Fin (2 * m))) :=
-  ((Finset.univ.filter fun x : Fin (2 * m) ↦ x.1 < m) ×ˢ
-    (Finset.univ.filter fun y : Fin (2 * m) ↦ m ≤ y.1)).image fun p ↦ s(p.1, p.2)
+  ((Finset.univ.filter fun x : Fin (2 * m) ↦ x.val < m) ×ˢ
+    (Finset.univ.filter fun y : Fin (2 * m) ↦ m ≤ y.val)).image fun p ↦ s(p.1, p.2)
 
 private lemma balancedBipartiteEdgeFinset_subset_top (m : ℕ) :
     balancedBipartiteEdgeFinset m ⊆ (⊤ : SimpleGraph (Fin (2 * m))).edgeFinset := by
   intro e he
   rcases Finset.mem_image.mp he with ⟨⟨x, y⟩, hxy, rfl⟩
-  have hx : x.1 < m := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).1).2
-  have hy : m ≤ y.1 := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).2).2
+  have hx : x.val < m := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).1).2
+  have hy : m ≤ y.val := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).2).2
   have hne : x ≠ y := fun h ↦ by subst h; omega
   simp [hne]
 
 private lemma card_balancedBipartiteEdgeFinset (m : ℕ) :
     #(balancedBipartiteEdgeFinset m) = m * m := by
-  let L := Finset.univ.filter fun x : Fin (2 * m) ↦ x.1 < m
-  let R := Finset.univ.filter fun y : Fin (2 * m) ↦ m ≤ y.1
+  let L := Finset.univ.filter fun x : Fin (2 * m) ↦ x.val < m
+  let R := Finset.univ.filter fun y : Fin (2 * m) ↦ m ≤ y.val
   have hL : #L = m := by
-    let embL : Fin m → Fin (2 * m) := fun i ↦ ⟨i.1, by omega⟩
+    let embL : Fin m → Fin (2 * m) := fun i ↦ ⟨i.val, by omega⟩
     have hinjL : Function.Injective embL := fun _ _ h ↦ Fin.ext (by
       have := congrArg Fin.val h; dsimp [embL] at this; exact this)
     have himg : Finset.univ.image embL = L := by
       ext x; simp only [L, embL, Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ i.2, fun hx ↦ ⟨⟨x.1, hx⟩, Fin.ext rfl⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ i.isLt, fun hx ↦ ⟨⟨x.val, hx⟩, Fin.ext rfl⟩⟩
     rw [← himg, Finset.card_image_of_injective Finset.univ hinjL, Finset.card_univ,
       Fintype.card_fin]
   have hR : #R = m := by
-    let embR : Fin m → Fin (2 * m) := fun j ↦ ⟨m + j.1, by omega⟩
+    let embR : Fin m → Fin (2 * m) := fun j ↦ ⟨m + j.val, by omega⟩
     have hinjR : Function.Injective embR := fun _ _ h ↦ Fin.ext (by
       have := congrArg Fin.val h; dsimp [embR] at this; omega)
     have himg : Finset.univ.image embR = R := by
       ext y; simp only [R, embR, Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
-      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ Nat.le_add_right m j.1,
-        fun hy ↦ ⟨⟨y.1 - m, by omega⟩, Fin.ext (by dsimp; omega)⟩⟩
+      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ Nat.le_add_right m j.val,
+        fun hy ↦ ⟨⟨y.val - m, by omega⟩, Fin.ext (by dsimp; omega)⟩⟩
     rw [← himg, Finset.card_image_of_injective Finset.univ hinjR, Finset.card_univ,
       Fintype.card_fin]
   have hinj : Set.InjOn (fun p : Fin (2 * m) × Fin (2 * m) ↦ s(p.1, p.2))
       ((L ×ˢ R : Finset (Fin (2 * m) × Fin (2 * m))) : Set (Fin (2 * m) × Fin (2 * m))) := by
     intro ⟨x₁, y₁⟩ h₁ ⟨x₂, y₂⟩ h₂ hs
     rw [Finset.mem_coe, Finset.mem_product] at h₁ h₂
-    have hx₁ : x₁.1 < m := (Finset.mem_filter.mp h₁.1).2
-    have hy₂ : m ≤ y₂.1 := (Finset.mem_filter.mp h₂.2).2
+    have hx₁ : x₁.val < m := (Finset.mem_filter.mp h₁.1).2
+    have hy₂ : m ≤ y₂.val := (Finset.mem_filter.mp h₂.2).2
     rcases Sym2.eq_iff.mp hs with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · dsimp at h1 h2; subst h1 h2; rfl
     · dsimp at h1; subst h1; omega
@@ -552,7 +558,7 @@ theorem exists_bipartite_egirth_ge_and_card_edgeFinset_ge {g k : ℕ} (hg : 4 �
     let m := k ^ (2 * g)
     let n := 2 * m
     ∃ (G : SimpleGraph (Fin n)) (_ : Fintype G.edgeSet),
-      G.IsBipartiteWith {x : Fin n | x.1 < m} {x : Fin n | m ≤ x.1} ∧
+      G.IsBipartiteWith {x : Fin n | x.val < m} {x : Fin n | m ≤ x.val} ∧
         (g : ℕ∞) ≤ G.egirth ∧ k * n ≤ 16 * #G.edgeFinset := by
   classical
   dsimp only
@@ -629,11 +635,11 @@ theorem exists_bipartite_egirth_ge_and_card_edgeFinset_ge {g k : ℕ} (hg : 4 �
   have hA₁_sub_E : A₁ ⊆ E := hA₁_sub_Ebip.trans hEbip_sub
   refine ⟨G, inferInstance, ?_, ?_, ?_⟩
   · refine ⟨Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_, fun u v hadj ↦ ?_⟩
-    · change x.1 < m at hx₁; change m ≤ x.1 at hx₂; omega
+    · change x.val < m at hx₁; change m ≤ x.val at hx₂; omega
     · have he : s(u, v) ∈ Ebip := hA₁_sub_Ebip (edgeSampleGraph_adj.mp hadj).1
       rcases Finset.mem_image.mp he with ⟨⟨x, y⟩, hxy, hs⟩
-      have hx : x.1 < m := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).1).2
-      have hy : m ≤ y.1 := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).2).2
+      have hx : x.val < m := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).1).2
+      have hy : m ≤ y.val := (Finset.mem_filter.mp (Finset.mem_product.mp hxy).2).2
       rcases Sym2.eq_iff.mp hs with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · dsimp at h1 h2; subst h1 h2; exact Or.inl ⟨hx, hy⟩
       · dsimp at h1 h2; subst h1 h2; exact Or.inr ⟨hy, hx⟩
@@ -750,10 +756,11 @@ theorem not_hasAtMostFactorialSpeed_bipartiteFree_of_not_isAcyclic {W : Type*} [
   obtain ⟨G, _, hbip, heg, hedge⟩ := exists_bipartite_egirth_ge_and_card_edgeFinset_ge hg4 hk
   classical
   let f : {B // B ∈ G.edgeFinset.powerset} → labeledGraphsInClass X n := fun B ↦
-    ⟨edgeSampleGraph B.1, by
-      have hle : edgeSampleGraph B.1 ≤ G :=
-        edgeSampleGraph_le_of_subset (Finset.mem_powerset.mp B.2)
-      refine ⟨IsBipartiteWith.isBipartite ⟨hbip.1, fun _ _ hadj ↦ hbip.2 (hle hadj)⟩, ?_⟩
+    ⟨edgeSampleGraph B.val, by
+      have hle : edgeSampleGraph B.val ≤ G :=
+        edgeSampleGraph_le_of_subset (Finset.mem_powerset.mp B.property)
+      refine ⟨IsBipartiteWith.isBipartite ⟨hbip.disjoint, fun _ _ hadj ↦ hbip.mem_of_adj
+          (hle hadj)⟩, ?_⟩
       rw [isInducedSubgraphFree_iff]; refine ⟨fun emb ↦ ?_⟩
       have hcont : H ⊑ G := ⟨⟨(Hom.ofLE hle).comp emb.toHom, emb.injective⟩⟩
       exact hW_lt_g.not_ge (Nat.cast_le.mp
@@ -804,17 +811,17 @@ theorem not_hasAtMostFactorialSpeed_bipartiteFree_of_forall_bipartiteCompl_not_i
   have hW_lt_g : Nat.card W < g := Nat.lt_of_succ_le (le_max_left _ _)
   obtain ⟨k, hk, hn_pos, hpow_lt⟩ := exists_scale_pow_cn_lt_two_pow hC hg4
   let m : ℕ := k ^ (2 * g); let n : ℕ := 2 * m
-  let L : Set (Fin n) := {x : Fin n | x.1 < m}; let R : Set (Fin n) := {x : Fin n | m ≤ x.1}
+  let L : Set (Fin n) := {x : Fin n | x.val < m}; let R : Set (Fin n) := {x : Fin n | m ≤ x.val}
   have hLR_disj : Disjoint L R := Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ by
-    change x.1 < m at hx₁; change m ≤ x.1 at hx₂; omega
+    change x.val < m at hx₁; change m ≤ x.val at hx₂; omega
   have hLR_univ : L ∪ R = Set.univ := by
-    ext x; simp only [Set.mem_union, Set.mem_univ, iff_true]; change x.1 < m ∨ m ≤ x.1; omega
+    ext x; simp only [Set.mem_union, Set.mem_univ, iff_true]; change x.val < m ∨ m ≤ x.val; omega
   obtain ⟨G, _, hbip, heg, hedge⟩ := exists_bipartite_egirth_ge_and_card_edgeFinset_ge hg4 hk
   classical
   let f : {B // B ∈ G.edgeFinset.powerset} → labeledGraphsInClass X n := fun B ↦
-    ⟨bipComplSubgraph L R hLR_disj (edgeSampleGraph B.1), by
-      have hle : edgeSampleGraph B.1 ≤ G :=
-        edgeSampleGraph_le_of_subset (Finset.mem_powerset.mp B.2)
+    ⟨bipComplSubgraph L R hLR_disj (edgeSampleGraph B.val), by
+      have hle : edgeSampleGraph B.val ≤ G :=
+        edgeSampleGraph_le_of_subset (Finset.mem_powerset.mp B.property)
       refine ⟨IsBipartiteWith.isBipartite ⟨hLR_disj, fun _ _ hadj ↦ hadj.1⟩, ?_⟩
       rw [isInducedSubgraphFree_iff]; refine ⟨fun emb ↦ ?_⟩
       let Af : Set W := emb ⁻¹' L; let Bf : Set W := emb ⁻¹' R
@@ -825,32 +832,32 @@ theorem not_hasAtMostFactorialSpeed_bipartiteFree_of_forall_bipartiteCompl_not_i
         rw [← Set.preimage_union, hLR_univ, Set.preimage_univ]
       have hnot_acyc := hH Af Bf hAfBf_bip hAfBf_univ
       let Hc := (BipartiteGraph.betweenParts H Af Bf).compl.toSimpleGraph
-      let ψ : Af ⊕ Bf → Fin n := Sum.elim (fun a ↦ emb a.1) (fun b ↦ emb b.1)
+      let ψ : Af ⊕ Bf → Fin n := Sum.elim (fun a ↦ emb a.val) (fun b ↦ emb b.val)
       have hψ_inj : Function.Injective ψ := by
         rintro (a₁ | b₁) (a₂ | b₂) hEq <;> dsimp [ψ] at hEq
         · exact congrArg Sum.inl (Subtype.ext (emb.injective hEq))
-        · exact False.elim (Set.disjoint_left.mp hLR_disj a₁.2 (hEq ▸ b₂.2))
-        · exact False.elim (Set.disjoint_left.mp hLR_disj a₂.2 (hEq.symm ▸ b₁.2))
+        · exact False.elim (Set.disjoint_left.mp hLR_disj a₁.property (hEq ▸ b₂.property))
+        · exact False.elim (Set.disjoint_left.mp hLR_disj a₂.property (hEq.symm ▸ b₁.property))
         · exact congrArg Sum.inr (Subtype.ext (emb.injective hEq))
       have hψ_hom : ∀ {z₁ z₂ : Af ⊕ Bf}, Hc.Adj z₁ z₂ → G.Adj (ψ z₁) (ψ z₂) := by
         rintro (a₁ | b₁) (a₂ | b₂) hadj
         · cases hadj
-        · have hnotH : ¬ H.Adj a₁.1 b₂.1 := by simpa [Hc] using hadj
-          have hnotK : ¬ (bipComplSubgraph L R hLR_disj (edgeSampleGraph B.1)).Adj
-              (emb a₁.1) (emb b₂.1) := mt emb.map_rel_iff.mp hnotH
-          exact hle (by by_contra hnotKB; exact hnotK ⟨Or.inl ⟨a₁.2, b₂.2⟩, hnotKB⟩)
-        · have hnotH : ¬ H.Adj a₂.1 b₁.1 := by simpa [Hc] using hadj
-          have hnotK : ¬ (bipComplSubgraph L R hLR_disj (edgeSampleGraph B.1)).Adj
-              (emb b₁.1) (emb a₂.1) := mt emb.map_rel_iff.mp (fun h ↦ hnotH h.symm)
-          exact hle (by by_contra hnotKB; exact hnotK ⟨Or.inr ⟨b₁.2, a₂.2⟩, hnotKB⟩)
+        · have hnotH : ¬ H.Adj a₁.val b₂.val := by simpa [Hc] using hadj
+          have hnotK : ¬ (bipComplSubgraph L R hLR_disj (edgeSampleGraph B.val)).Adj
+              (emb a₁.val) (emb b₂.val) := mt emb.map_rel_iff.mp hnotH
+          exact hle (by by_contra hnotKB; exact hnotK ⟨Or.inl ⟨a₁.property, b₂.property⟩, hnotKB⟩)
+        · have hnotH : ¬ H.Adj a₂.val b₁.val := by simpa [Hc] using hadj
+          have hnotK : ¬ (bipComplSubgraph L R hLR_disj (edgeSampleGraph B.val)).Adj
+              (emb b₁.val) (emb a₂.val) := mt emb.map_rel_iff.mp (fun h ↦ hnotH h.symm)
+          exact hle (by by_contra hnotKB; exact hnotK ⟨Or.inr ⟨b₁.property, a₂.property⟩, hnotKB⟩)
         · cases hadj
       have hcont : Hc ⊑ G := ⟨⟨⟨ψ, hψ_hom⟩, hψ_inj⟩⟩
       have hcard_le : Nat.card (Af ⊕ Bf) ≤ Nat.card W := by
         refine Nat.card_le_card_of_injective (Sum.elim Subtype.val Subtype.val) ?_
         rintro (a₁ | b₁) (a₂ | b₂) hEq <;> dsimp at hEq
         · exact congrArg Sum.inl (Subtype.ext hEq)
-        · exact False.elim (Set.disjoint_left.mp hAfBf_disj a₁.2 (hEq ▸ b₂.2))
-        · exact False.elim (Set.disjoint_left.mp hAfBf_disj a₂.2 (hEq.symm ▸ b₁.2))
+        · exact False.elim (Set.disjoint_left.mp hAfBf_disj a₁.property (hEq ▸ b₂.property))
+        · exact False.elim (Set.disjoint_left.mp hAfBf_disj a₂.property (hEq.symm ▸ b₁.property))
         · exact congrArg Sum.inr (Subtype.ext hEq)
       have hegHc : (g : ℕ∞) ≤ Hc.egirth := heg.trans hcont.egirth_le
       have hleHc : Hc.egirth ≤ (Nat.card W : ℕ∞) :=
@@ -864,7 +871,7 @@ theorem not_hasAtMostFactorialSpeed_bipartiteFree_of_forall_bipartiteCompl_not_i
     by_cases heG : s(u, v) ∈ G.edgeFinset
     · have hadjG : G.Adj u v := by rwa [mem_edgeFinset, mem_edgeSet] at heG
       have hne : u ≠ v := G.ne_of_adj hadjG
-      have hcross : (u ∈ L ∧ v ∈ R) ∨ (u ∈ R ∧ v ∈ L) := hbip.2 hadjG
+      have hcross : (u ∈ L ∧ v ∈ R) ∨ (u ∈ R ∧ v ∈ L) := hbip.mem_of_adj hadjG
       have hiff : (bipComplSubgraph L R hLR_disj (edgeSampleGraph B₁)).Adj u v ↔
           (bipComplSubgraph L R hLR_disj (edgeSampleGraph B₂)).Adj u v := by rw [hKeq]
       simp only [bipComplSubgraph, hcross, true_and, not_iff_not, edgeSampleGraph_adj] at hiff
@@ -944,7 +951,7 @@ private lemma adj_iff_reachable_and_color_ne_of_p4Free {V : Type*} {G : SimpleGr
   have h31_nadj : ¬ G.Adj x₃ x₁ := fun h ↦ h13_nadj h.symm
   have h30_nadj : ¬ G.Adj x₃ u := fun h ↦ h03_nadj h.symm
   let f : Fin 4 → V := fun i ↦
-    if i.1 = 0 then u else if i.1 = 1 then x₁ else if i.1 = 2 then x₂ else x₃
+    if i.val = 0 then u else if i.val = 1 then x₁ else if i.val = 2 then x₂ else x₃
   have hf_inj : Function.Injective f := fun a b hab ↦ by
     fin_cases a <;> fin_cases b <;> dsimp [f] at hab ⊢
     · exact False.elim (G.ne_of_adj h01 hab)
@@ -975,9 +982,9 @@ theorem hasAtMostFactorialSpeed_p4FreeBipartite :
   let X : GraphClass := fun ⦃_⦄ G ↦ G.IsBipartite ∧ G.IsInducedSubgraphFree (pathGraph 4)
   refine hasAtMostFactorialSpeed_of_injective_encoding 2 1 fun n _ ↦ ?_
   classical
-  let colorOf : ∀ G : labeledGraphsInClass X n, G.1.Coloring Bool := fun G ↦
-    let c₂ : G.1.Coloring (Fin 2) := Classical.choice G.2.1
-    Coloring.mk (fun v ↦ decide ((c₂ v).1 = 1)) fun {u v} hadj ↦ by
+  let colorOf : ∀ G : labeledGraphsInClass X n, G.val.Coloring Bool := fun G ↦
+    let c₂ : G.val.Coloring (Fin 2) := Classical.choice G.property.1
+    Coloring.mk (fun v ↦ decide ((c₂ v).val = 1)) fun {u v} hadj ↦ by
       have hne := c₂.valid hadj
       rcases cu : c₂ u with ⟨u0, hu0⟩; rcases cv : c₂ v with ⟨v0, hv0⟩
       rw [cu, cv] at hne
@@ -986,11 +993,11 @@ theorem hasAtMostFactorialSpeed_p4FreeBipartite :
   let repOf : ∀ (G : SimpleGraph (Fin n)), G.ConnectedComponent → Fin n :=
     fun _ K ↦ Classical.choose K.nonempty_supp
   let enc : labeledGraphsInClass X n → (Fin n → Fin n × Bool) := fun G v ↦
-    (repOf G.1 (G.1.connectedComponentMk v), colorOf G v)
+    (repOf G.val (G.val.connectedComponentMk v), colorOf G v)
   have henc_inj : Function.Injective enc := fun G₁ G₂ hEq ↦ by
     apply Subtype.ext; ext u v
     have hu := congrFun hEq u; have hv := congrFun hEq v
-    have hrep : (G₁.1.Reachable u v ↔ G₂.1.Reachable u v) := by
+    have hrep : (G₁.val.Reachable u v ↔ G₂.val.Reachable u v) := by
       have h1 : ∀ (G : SimpleGraph (Fin n)) (x y : Fin n),
           repOf G (G.connectedComponentMk x) = repOf G (G.connectedComponentMk y) ↔
             G.Reachable x y := fun G x y ↦ by
@@ -1001,16 +1008,16 @@ theorem hasAtMostFactorialSpeed_p4FreeBipartite :
           Classical.choose_spec (G.connectedComponentMk y).nonempty_supp
         rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] at hx hy
         exact hx.symm.trans (by rw [hr]; exact hy)
-      rw [← h1 G₁.1 u v, ← h1 G₂.1 u v,
-        show repOf G₁.1 (G₁.1.connectedComponentMk u) =
-          repOf G₂.1 (G₂.1.connectedComponentMk u) from congrArg Prod.fst hu,
-        show repOf G₁.1 (G₁.1.connectedComponentMk v) =
-          repOf G₂.1 (G₂.1.connectedComponentMk v) from congrArg Prod.fst hv]
+      rw [← h1 G₁.val u v, ← h1 G₂.val u v,
+        show repOf G₁.val (G₁.val.connectedComponentMk u) =
+          repOf G₂.val (G₂.val.connectedComponentMk u) from congrArg Prod.fst hu,
+        show repOf G₁.val (G₁.val.connectedComponentMk v) =
+          repOf G₂.val (G₂.val.connectedComponentMk v) from congrArg Prod.fst hv]
     have hcol : (colorOf G₁ u ≠ colorOf G₁ v ↔ colorOf G₂ u ≠ colorOf G₂ v) := by
       rw [show colorOf G₁ u = colorOf G₂ u from congrArg Prod.snd hu,
         show colorOf G₁ v = colorOf G₂ v from congrArg Prod.snd hv]
-    rw [adj_iff_reachable_and_color_ne_of_p4Free (colorOf G₁) G₁.2.2,
-      adj_iff_reachable_and_color_ne_of_p4Free (colorOf G₂) G₂.2.2, hrep, hcol]
+    rw [adj_iff_reachable_and_color_ne_of_p4Free (colorOf G₁) G₁.property.2,
+      adj_iff_reachable_and_color_ne_of_p4Free (colorOf G₂) G₂.property.2, hrep, hcol]
   have hcard : Nat.card (Fin n → Fin n × Bool) ≤ (2 * n) ^ (1 * n) := by
     rw [Nat.card_fun, Nat.card_prod, Nat.card_fin, Nat.card_eq_fintype_card, Fintype.card_bool,
       Nat.mul_comm n 2, Nat.one_mul]
@@ -1027,9 +1034,9 @@ theorem hasAtMostFactorialSpeed_twoK2FreeBipartite :
 
 private def coBipMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) : SimpleGraph (Fin (2 * k)) where
   Adj u v :=
-    u ≠ v ∧ ((u.1 < k ∧ v.1 < k) ∨ (k ≤ u.1 ∧ k ≤ v.1) ∨
-      (∃ (hu : u.1 < k) (hv : k ≤ v.1), M ⟨u.1, hu⟩ ⟨v.1 - k, by omega⟩ = true) ∨
-      (∃ (hv : v.1 < k) (hu : k ≤ u.1), M ⟨v.1, hv⟩ ⟨u.1 - k, by omega⟩ = true))
+    u ≠ v ∧ ((u.val < k ∧ v.val < k) ∨ (k ≤ u.val ∧ k ≤ v.val) ∨
+      (∃ (hu : u.val < k) (hv : k ≤ v.val), M ⟨u.val, hu⟩ ⟨v.val - k, by omega⟩ = true) ∨
+      (∃ (hv : v.val < k) (hu : k ≤ u.val), M ⟨v.val, hv⟩ ⟨u.val - k, by omega⟩ = true))
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, by
     rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | h3 | h4
     · exact Or.inl ⟨h2, h1⟩
@@ -1039,11 +1046,11 @@ private def coBipMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) : SimpleGr
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 private lemma coBipMatrixGraph_adj_cross {k : ℕ} (M : Fin k → Fin k → Bool) (i j : Fin k) :
-    (coBipMatrixGraph M).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔ M i j = true := by
-  have hne : (⟨i.1, by omega⟩ : Fin (2 * k)) ≠ ⟨k + j.1, by omega⟩ :=
+    (coBipMatrixGraph M).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔ M i j = true := by
+  have hne : (⟨i.val, by omega⟩ : Fin (2 * k)) ≠ ⟨k + j.val, by omega⟩ :=
     fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega
   dsimp only [coBipMatrixGraph]; rw [and_iff_right hne]
-  refine ⟨?_, fun h ↦ Or.inr (Or.inr (Or.inl ⟨i.2, Nat.le_add_right k j.1,
+  refine ⟨?_, fun h ↦ Or.inr (Or.inr (Or.inl ⟨i.isLt, Nat.le_add_right k j.val,
     by simpa [Nat.add_sub_cancel_left] using h⟩))⟩
   rintro (⟨_, hlt⟩ | ⟨hge, _⟩ | ⟨_, _, h⟩ | ⟨hlt, _, _⟩)
   · omega
@@ -1054,15 +1061,15 @@ private lemma coBipMatrixGraph_adj_cross {k : ℕ} (M : Fin k → Fin k → Bool
 private lemma not_three_indep_coBipMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool)
     (v : Fin 3 → Fin (2 * k)) (hinj : Function.Injective v) :
     ∃ a b : Fin 3, a ≠ b ∧ (coBipMatrixGraph M).Adj (v a) (v b) := by
-  by_cases h01 : (v 0).1 < k ∧ (v 1).1 < k
+  by_cases h01 : (v 0).val < k ∧ (v 1).val < k
   · exact ⟨0, 1, by decide, hinj.ne (by decide), Or.inl h01⟩
-  by_cases h02 : (v 0).1 < k ∧ (v 2).1 < k
+  by_cases h02 : (v 0).val < k ∧ (v 2).val < k
   · exact ⟨0, 2, by decide, hinj.ne (by decide), Or.inl h02⟩
-  by_cases h12 : (v 1).1 < k ∧ (v 2).1 < k
+  by_cases h12 : (v 1).val < k ∧ (v 2).val < k
   · exact ⟨1, 2, by decide, hinj.ne (by decide), Or.inl h12⟩
-  by_cases h0 : (v 0).1 < k
+  by_cases h0 : (v 0).val < k
   · exact ⟨1, 2, by decide, hinj.ne (by decide), Or.inr (Or.inl ⟨by omega, by omega⟩)⟩
-  · by_cases h1 : (v 1).1 < k
+  · by_cases h1 : (v 1).val < k
     · exact ⟨0, 2, by decide, hinj.ne (by decide), Or.inr (Or.inl ⟨by omega, by omega⟩)⟩
     · exact ⟨0, 1, by decide, hinj.ne (by decide), Or.inr (Or.inl ⟨by omega, by omega⟩)⟩
 
@@ -1085,8 +1092,8 @@ private lemma not_hasAtMostFactorialSpeed_free_of_three_indep {W : Type*} {H : S
       exact hind a b hab (emb.map_rel_iff.mp hadj)⟩
   have hf_inj : Function.Injective f := fun M₁ M₂ hM ↦ funext fun i ↦ funext fun j ↦ by
     have hg : coBipMatrixGraph M₁ = coBipMatrixGraph M₂ := congrArg Subtype.val hM
-    have hadj : (coBipMatrixGraph M₁).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔
-        (coBipMatrixGraph M₂).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ := by rw [hg]
+    have hadj : (coBipMatrixGraph M₁).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔
+        (coBipMatrixGraph M₂).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ := by rw [hg]
     exact Bool.eq_iff_iff.mpr ((coBipMatrixGraph_adj_cross M₁ i j).symm.trans
       (hadj.trans (coBipMatrixGraph_adj_cross M₂ i j)))
   have hlow : 2 ^ (k * k) ≤ classSpeed X (2 * k) := by
@@ -1109,8 +1116,8 @@ private lemma not_hasAtMostFactorialSpeed_free_of_three_indep {W : Type*} {H : S
   exact not_lt_of_ge (hlow.trans (hbound (2 * k) (by omega))) hstrict
 
 private def skewStarThreeIndep (i : Fin 3) : Option (Fin 1 ⊕ Fin 2 ⊕ Fin 3) :=
-  if i.1 = 0 then some (.inl 0)
-  else if i.1 = 1 then some (.inr (.inl 0))
+  if i.val = 0 then some (.inl 0)
+  else if i.val = 1 then some (.inr (.inl 0))
   else some (.inr (.inr 0))
 
 /-- **Hypothesis sharpness for $S_{1,2,3}$-free graphs.** Dropping `G.IsBipartite` from
@@ -1127,7 +1134,7 @@ theorem not_hasAtMostFactorialSpeed_skewStarFree :
   fin_cases a <;> fin_cases b <;> dsimp [skewStarThreeIndep] <;> simp_all
 
 private def pathSevenThreeIndep (i : Fin 3) : Fin 7 :=
-  if i.1 = 0 then 0 else if i.1 = 1 then 2 else 4
+  if i.val = 0 then 0 else if i.val = 1 then 2 else 4
 
 /-- **Hypothesis sharpness for $P_7$-free graphs.** Dropping `G.IsBipartite` from
 `hasAtMostFactorialSpeed_p7FreeBipartite` fails: the unrestricted hereditary class of

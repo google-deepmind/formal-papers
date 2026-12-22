@@ -25,6 +25,12 @@ deviations via Cramér exponential tilting:
 
 - `ProbabilityTheory.poissonMeasure_self_ge_div_sqrt`
 - `ProbabilityTheory.compoundPoissonMeasure_real_sub_ge_exp_lower`
+
+## References
+
+* Cheikh Tidiane Seck, Salha Mamane, *Strong uniform convergence rates of the linear wavelet
+  estimator of a multivariate copula density*, arXiv:2303.05627 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -90,8 +96,7 @@ theorem poissonMeasure_self_ge_div_sqrt {n : ℕ} (hn : 1 ≤ n) :
   have hmem2 : MemLp (Nat.cast : ℕ → ℝ) 2 μ :=
     (memLp_two_iff_integrable_sq Measurable.of_discrete.aestronglyMeasurable).2 <| by
       simpa [Real.rpow_two] using
-        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure
-          (n : ℝ≥0) (p := 2) (by norm_num)
+        TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (n : ℝ≥0) 2
   have hcheb : μ {k : ℕ | c ≤ |(k : ℝ) - (n : ℝ)|} ≤ ENNReal.ofReal (1 / 4 : ℝ) := by
     have h1 := meas_ge_le_variance_div_sq hmem2 hc_pos
     rw [TauCeti.Probability.integral_natCast_poissonMeasure,

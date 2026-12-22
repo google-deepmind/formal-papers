@@ -43,9 +43,15 @@ Lean axioms.
   `Metric.hausdorffNoncompactness_range_single_zeroAtInfty_nat_real`,
   `Metric.hausdorffNoncompactness_range_intervalIntegral_const_eq_zero`,
   `Metric.hausdorffNoncompactness_range_intervalIntegral_smul_single`.
+
+## References
+
+* Anjali Jaiswal, D. Bahuguna, *Study of fractional evolution equations involving Hilfer
+  fractional derivative of order $1<\gamma<2$ and type $0 \leq \delta \leq 1$*, arXiv:1907.11470
+  (2019) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 namespace Metric
 open Set Filter Topology Bornology MeasureTheory
 open scoped NNReal Pointwise ZeroAtInfty BoundedContinuousFunction
@@ -59,57 +65,17 @@ private lemma inf'_dist_nonneg {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (x
 
 /-- For every bounded set `Q` in a pseudometric space, `χ(Q) ≤ α(Q)`. -/
 theorem hausdorffNoncompactness_le_kuratowskiMeasure {Q : Set X} (hQ : IsBounded Q) :
-    hausdorffNoncompactness Q ≤ Dynamics.kuratowskiMeasure Q := by
-  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_; classical
-  obtain ⟨d, ⟨_, t, hcov, ht⟩, hlt⟩ := Dynamics.exists_isFiniteDiamCover_lt hQ hδ
-  let t' : Finset (Set X) := t.filter fun u ↦ (u ∩ Q).Nonempty
-  let c : {u // u ∈ t'} → X := fun u ↦ ((Finset.mem_filter.mp u.2).2).choose
-  refine hausdorffNoncompactness_le_of_hasFiniteEpsNet
-    (add_pos_of_nonneg_of_pos (Dynamics.kuratowskiMeasure_nonneg hQ) hδ)
-    ⟨range c, finite_range c, isEpsNet_def.mpr fun x hx ↦ ?_⟩
-  obtain ⟨u, hut, hxu⟩ := mem_iUnion₂.mp (hcov hx)
-  let u' : {v // v ∈ t'} := ⟨u, Finset.mem_filter.mpr ⟨hut, ⟨x, hxu, hx⟩⟩⟩
-  have hc : c u' ∈ u ∩ Q := ((Finset.mem_filter.mp u'.2).2).choose_spec
-  exact ⟨c u', mem_range_self u',
-    (dist_le_diam_of_mem (ht u hut).1 hxu hc.1).trans_lt ((ht u hut).2.trans_lt hlt)⟩
+    hausdorffNoncompactness Q ≤ Dynamics.kuratowskiMeasure Q :=
+  (hausdorffNoncompactness_le_istratescuNoncompactness hQ).trans
+    (istratescuNoncompactness_le_kuratowskiMeasure hQ)
 
 /-- For every bounded set `Q` in a pseudometric space, `α(Q) ≤ 2 * χ(Q)`. -/
 theorem kuratowskiMeasure_le_two_mul_hausdorffNoncompactness {Q : Set X} (hQ : IsBounded Q) :
-    Dynamics.kuratowskiMeasure Q ≤ 2 * hausdorffNoncompactness Q := by
-  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_; classical
-  let ε := hausdorffNoncompactness Q + δ / 2
-  have hε : 0 < ε := add_pos_of_nonneg_of_pos (hausdorffNoncompactness_nonneg Q) (half_pos hδ)
-  obtain ⟨S, hSf, hSn⟩ :=
-    hasFiniteEpsNet_of_hausdorffNoncompactness_lt hQ (lt_add_of_pos_right _ (half_pos hδ))
-  have hcov : Dynamics.IsFiniteDiamCover Q (2 * ε) :=
-    ⟨by positivity, hSf.toFinset.image fun s ↦ ball s ε, fun x hx ↦ by
-      obtain ⟨s, hs, hxs⟩ := hSn x hx
-      exact mem_iUnion₂.mpr ⟨ball s ε, Finset.mem_image_of_mem _ (hSf.mem_toFinset.mpr hs), hxs⟩,
-      fun u hu ↦ by
-        obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp hu
-        exact ⟨isBounded_ball, diam_le_of_forall_dist_le (by positivity) fun y hy z hz ↦
-          (dist_triangle_right y z s).trans (by linarith [mem_ball.mp hy, mem_ball.mp hz])⟩⟩
-  exact (Dynamics.kuratowskiMeasure_le_of_isFiniteDiamCover hcov).trans_eq (by dsimp [ε]; ring)
-
-private lemma kuratowski_image_isometry {Y : Type*} [PseudoMetricSpace Y] {f : X → Y}
-    (hf : Isometry f) {A : Set X} (hA : IsBounded A) :
-    Dynamics.kuratowskiMeasure (f '' A) = Dynamics.kuratowskiMeasure A := by
-  refine le_antisymm (by
-    simpa only [NNReal.coe_one, one_mul] using
-      hf.lipschitzWith.lipschitzOnWith.kuratowskiMeasure_image_le hA)
-    (le_of_forall_pos_le_add fun δ hδ ↦ ?_); classical
-  obtain ⟨d, ⟨hd0, t, hcov, ht⟩, hlt⟩ :=
-    Dynamics.exists_isFiniteDiamCover_lt (hf.lipschitzWith.isBounded_image hA) hδ
-  refine (Dynamics.kuratowskiMeasure_le_of_isFiniteDiamCover ⟨hd0, t.image fun u ↦ f ⁻¹' u ∩ A,
-    fun x hx ↦ ?_, fun v hv ↦ ?_⟩).trans hlt.le
-  · obtain ⟨u, hut, hfxu⟩ := mem_iUnion₂.mp (hcov (mem_image_of_mem f hx))
-    exact mem_iUnion₂.mpr ⟨f ⁻¹' u ∩ A, Finset.mem_image_of_mem _ hut, hfxu, hx⟩
-  · obtain ⟨u, hut, rfl⟩ := Finset.mem_image.mp hv
-    refine ⟨hA.subset inter_subset_right, diam_le_of_forall_dist_le hd0 fun x hx y hy ↦ ?_⟩
-    rw [← hf.dist_eq x y]; exact (dist_le_diam_of_mem (ht u hut).1 hx.1 hy.1).trans (ht u hut).2
+    Dynamics.kuratowskiMeasure Q ≤ 2 * hausdorffNoncompactness Q :=
+  kuratowskiMeasure_le_two_mul_hausdorff hQ
 
 private noncomputable def botheDist {Q : Set X} {n : ℕ} (v : Fin (n + 1) → Q) (y : X) : ℝ :=
-  Finset.univ.inf' Finset.univ_nonempty fun i ↦ dist y (v i).1
+  Finset.univ.inf' Finset.univ_nonempty fun i ↦ dist y (v i).val
 
 private noncomputable def bothePrefix {Q : Set X} (hQ : IsBounded Q) (hne : Q.Nonempty) :
     ∀ n : ℕ, Fin (n + 1) → Q
@@ -135,20 +101,20 @@ private lemma bothePrefix_eq {Q : Set X} (hQ : IsBounded Q) (hne : Q.Nonempty) {
 theorem exists_seq_hausdorffNoncompactness_le_two_mul {Q : Set X} (hQ : IsBounded Q)
     (hne : Q.Nonempty) : ∃ u : ℕ → X, range u ⊆ Q ∧
       hausdorffNoncompactness Q ≤ 2 * hausdorffNoncompactness (range u) := by
-  let pfx := bothePrefix hQ hne; let u : ℕ → X := fun k ↦ (pfx k ⟨k, Nat.lt_succ_self k⟩).1
-  have huQ : range u ⊆ Q := by rintro _ ⟨k, rfl⟩; exact (pfx k _).2
+  let pfx := bothePrefix hQ hne; let u : ℕ → X := fun k ↦ (pfx k ⟨k, Nat.lt_succ_self k⟩).val
+  have huQ : range u ⊆ Q := by rintro _ ⟨k, rfl⟩; exact (pfx k _).property
   let g : ℕ → X → ℝ := fun n ↦ botheDist (pfx n)
   have hg_bdd : ∀ n, BddAbove (g n '' Q) := fun n ↦ ⟨diam Q, by
     rintro _ ⟨y, hyQ, rfl⟩; exact (Finset.inf'_le _ (Finset.mem_univ (0 : Fin (n + 1)))).trans
-      (dist_le_diam_of_mem hQ hyQ (pfx n 0).2)⟩
+      (dist_le_diam_of_mem hQ hyQ (pfx n 0).property)⟩
   let r : ℕ → ℝ := fun n ↦ sSup (g n '' Q)
   have hr0 : ∀ n, 0 ≤ r n := fun n ↦ (inf'_dist_nonneg Finset.univ_nonempty hne.some
-    fun i ↦ (pfx n i).1).trans (le_csSup (hg_bdd n) (mem_image_of_mem (g n) hne.some_mem))
+    fun i ↦ (pfx n i).val).trans (le_csSup (hg_bdd n) (mem_image_of_mem (g n) hne.some_mem))
   have hr_step : ∀ n, r n - 1 / ((n : ℝ) + 2) < g n (u (n + 1)) := fun n ↦ by
     let hex := exists_lt_of_lt_csSup (hne.image (g n))
       (sub_lt_self (r n) (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 2)))
     have hu_eq : u (n + 1) = ((mem_image _ _ _).mp hex.choose_spec.1).choose := by
-      change (bothePrefix hQ hne (n + 1) (Fin.last (n + 1))).1 = _; simp [bothePrefix]
+      change (bothePrefix hQ hne (n + 1) (Fin.last (n + 1))).val = _; simp [bothePrefix]
     rw [hu_eq, ((mem_image _ _ _).mp hex.choose_spec.1).choose_spec.2]; exact hex.choose_spec.2
   let rStar : ℝ := ⨅ n : ℕ, r n
   have hr_bdd : BddBelow (range r) := ⟨0, by rintro _ ⟨n, rfl⟩; exact hr0 n⟩
@@ -157,10 +123,10 @@ theorem exists_seq_hausdorffNoncompactness_le_two_mul {Q : Set X} (hQ : IsBounde
       (csInf_lt_iff hr_bdd (range_nonempty r)).mp (lt_add_of_pos_right rStar (half_pos hδ))
     refine hausdorffNoncompactness_le_of_hasFiniteEpsNet
       (add_pos_of_nonneg_of_pos (le_ciInf hr0) hδ)
-      ⟨range fun i : Fin (n + 1) ↦ (pfx n i).1, finite_range _, isEpsNet_def.mpr fun y hyQ ↦ ?_⟩
+      ⟨range fun i : Fin (n + 1) ↦ (pfx n i).val, finite_range _, isEpsNet_def.mpr fun y hyQ ↦ ?_⟩
     obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
-      (fun i : Fin (n + 1) ↦ dist y (pfx n i).1)
-    have hgi : g n y = dist y (pfx n i).1 := hi
+      (fun i : Fin (n + 1) ↦ dist y (pfx n i).val)
+    have hgi : g n y = dist y (pfx n i).val := hi
     exact ⟨_, mem_range_self i, by linarith [le_csSup (hg_bdd n) (mem_image_of_mem (g n) hyQ)]⟩
   refine ⟨u, huQ, hQ_le.trans ?_⟩; by_contra hlt; push Not at hlt
   let ε := (hausdorffNoncompactness (range u) + rStar / 2) / 2
@@ -170,19 +136,19 @@ theorem exists_seq_hausdorffNoncompactness_le_two_mul {Q : Set X} (hQ : IsBounde
   have : Finite S := hSf.to_subtype
   let idx : ℕ → S := fun j ↦ ⟨(hSn (u (N + 1 + j)) (mem_range_self _)).choose,
     (hSn (u (N + 1 + j)) (mem_range_self _)).choose_spec.1⟩
-  have hidx : ∀ j, dist (u (N + 1 + j)) (idx j).1 < ε := fun j ↦
+  have hidx : ∀ j, dist (u (N + 1 + j)) (idx j).val < ε := fun j ↦
     (hSn (u (N + 1 + j)) (mem_range_self _)).choose_spec.2
   obtain ⟨j₁, j₂, hj_ne, hj_eq⟩ := Finite.exists_ne_map_eq_of_infinite idx
   wlog hj_lt : j₁ < j₂ generalizing j₁ j₂
   · exact this j₂ j₁ hj_ne.symm hj_eq.symm (lt_of_le_of_ne (not_lt.mp hj_lt) hj_ne.symm)
   let m₁ := N + 1 + j₁; let n := N + j₂; have hm₁_le : m₁ ≤ n := by omega
-  have hd₂ : dist (u (n + 1)) (idx j₁).1 < ε := by
+  have hd₂ : dist (u (n + 1)) (idx j₁).val < ε := by
     rw [show n + 1 = N + 1 + j₂ by omega, hj_eq]; exact hidx j₂
   have hup : dist (u (n + 1)) (u m₁) < 2 * ε :=
-    (dist_triangle_right _ _ (idx j₁).1).trans_lt (by linarith [hidx j₁])
-  have hinf : g n (u (n + 1)) ≤ dist (u (n + 1)) (pfx n ⟨m₁, Nat.lt_succ_of_le hm₁_le⟩).1 :=
+    (dist_triangle_right _ _ (idx j₁).val).trans_lt (by linarith [hidx j₁])
+  have hinf : g n (u (n + 1)) ≤ dist (u (n + 1)) (pfx n ⟨m₁, Nat.lt_succ_of_le hm₁_le⟩).val :=
     Finset.inf'_le _ (Finset.mem_univ _)
-  have h_eq : (pfx n ⟨m₁, Nat.lt_succ_of_le hm₁_le⟩).1 = u m₁ :=
+  have h_eq : (pfx n ⟨m₁, Nat.lt_succ_of_le hm₁_le⟩).val = u m₁ :=
     congr_arg Subtype.val (bothePrefix_eq hQ hne hm₁_le)
   rw [h_eq] at hinf
   have hinv : 1 / ((n : ℝ) + 2) ≤ 1 / ((N : ℝ) + 1) :=
@@ -258,8 +224,9 @@ theorem hausdorffNoncompactness_continuousMap_Icc_eq_sSup {E : Type*} [Seminorme
     obtain ⟨T, hT_cov⟩ := isCompact_univ.elim_finite_subcover (fun s : Icc a b ↦ ball s η)
       (fun _ ↦ isOpen_ball) fun t _ ↦ mem_iUnion.mpr ⟨t, mem_ball_self hη_pos⟩
     choose S hSf hSn using fun s : T ↦ hasFiniteEpsNet_of_hausdorffNoncompactness_lt
-      (eval_isBounded hΦ_bdd s.1) ((le_ciSup hψ_bdd s.1).trans_lt (show M < M + δ / 2 by linarith))
-    let α : T → Icc a b → ℝ := fun s t ↦ max 0 (η - dist t s.1)
+      (eval_isBounded hΦ_bdd s.val) ((le_ciSup hψ_bdd s.val).trans_lt (show M < M +
+          δ / 2 by linarith))
+    let α : T → Icc a b → ℝ := fun s t ↦ max 0 (η - dist t s.val)
     have hα_cont : ∀ s : T, Continuous (α s) := fun s ↦
       continuous_const.max (continuous_const.sub (continuous_id.dist continuous_const))
     have hsum_pos : ∀ t : Icc a b, 0 < ∑ s : T, α s t := fun t ↦ by
@@ -272,7 +239,7 @@ theorem hausdorffNoncompactness_continuousMap_Icc_eq_sSup {E : Type*} [Seminorme
           (continuous_sum_univ hα_cont) fun t ↦ (hsum_pos t).ne').smul continuous_const }
     refine hausdorffNoncompactness_le_of_hasFiniteEpsNet (by linarith) ⟨interp '' univ.pi S,
       (Finite.pi fun s ↦ hSf s).image interp, isEpsNet_def.mpr fun f hfΦ ↦ ?_⟩
-    choose w hwS hw_dist using fun s : T ↦ hSn s (f s.1) (mem_image_of_mem _ hfΦ)
+    choose w hwS hw_dist using fun s : T ↦ hSn s (f s.val) (mem_image_of_mem _ hfΦ)
     refine ⟨interp w, mem_image_of_mem interp (fun s _ ↦ hwS s), lt_of_le_of_lt
       ((ContinuousMap.dist_le (by linarith)).mpr fun t ↦ ?_)
       (show M + 3 * δ / 4 < M + δ by linarith)⟩
@@ -286,11 +253,11 @@ theorem hausdorffNoncompactness_continuousMap_Icc_eq_sSup {E : Type*} [Seminorme
     refine (norm_sum_le _ _).trans ((show _ ≤ ∑ s : T, (α s t / Z) * (M + 3 * δ / 4) from
       Finset.sum_le_sum fun s _ ↦ ?_).trans_eq ?_)
     · rw [norm_smul, Real.norm_of_nonneg (div_nonneg (le_max_left 0 _) hZ_pos.le)]
-      by_cases hts : dist t s.1 < η
+      by_cases hts : dist t s.val < η
       · refine mul_le_mul_of_nonneg_left ?_ (div_nonneg (le_max_left 0 _) hZ_pos.le)
         rw [← dist_eq_norm]
-        linarith [dist_triangle (f t) (f s.1) (w s), hη t s.1 hts ⟨f, hfΦ⟩, hw_dist s]
-      · simp [α, max_eq_left (by linarith [not_lt.mp hts] : η - dist t s.1 ≤ 0)]
+        linarith [dist_triangle (f t) (f s.val) (w s), hη t s.val hts ⟨f, hfΦ⟩, hw_dist s]
+      · simp [α, max_eq_left (by linarith [not_lt.mp hts] : η - dist t s.val ≤ 0)]
     · rw [← Finset.sum_mul, hsum_wt, one_mul]
   · simpa only [NNReal.coe_one, one_mul] using hausdorffNoncompactness_image_le_of_lipschitz
       (LipschitzWith.of_dist_le_mul (K := 1) fun _ _ ↦ by
@@ -435,15 +402,15 @@ end EquicontinuousContinuousMapIcc
 section HeinzMonchBochnerIntegral
 private lemma bddAbove_inf'_dist {E : Type*} [SeminormedAddCommGroup E] (d : ℕ → E) {v : ℕ → E}
     {M : ℝ} (hv : ∀ n, ‖v n‖ ≤ M) (F : {F : Finset ℕ // F.Nonempty}) :
-    BddAbove (range fun n : ℕ ↦ F.1.inf' F.2 fun k ↦ dist (v n) (d k)) := by
-  obtain ⟨k₀, hk₀⟩ := F.2; refine ⟨max M 0 + ‖d k₀‖, ?_⟩; rintro _ ⟨n, rfl⟩
+    BddAbove (range fun n : ℕ ↦ F.val.inf' F.property fun k ↦ dist (v n) (d k)) := by
+  obtain ⟨k₀, hk₀⟩ := F.property; refine ⟨max M 0 + ‖d k₀‖, ?_⟩; rintro _ ⟨n, rfl⟩
   exact (Finset.inf'_le _ hk₀).trans ((dist_le_norm_add_norm _ _).trans
     (add_le_add ((hv n).trans (le_max_left M 0)) le_rfl))
 
 private lemma exists_denseSeq_le {E : Type*} [SeminormedAddCommGroup E]
     [TopologicalSpace.SeparableSpace E] {e : ℕ → {F : Finset ℕ // F.Nonempty}}
     (he : Function.Surjective e) {v : ℕ → E} (hv : IsBounded (range v)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ j₀ : ℕ, ∀ n : ℕ, (e j₀).1.inf' (e j₀).2
+    ∃ j₀ : ℕ, ∀ n : ℕ, (e j₀).val.inf' (e j₀).property
       (fun k ↦ dist (v n) (TopologicalSpace.denseSeq E k)) ≤
         hausdorffNoncompactness (range v) + δ := by classical
   let d := TopologicalSpace.denseSeq E
@@ -451,12 +418,12 @@ private lemma exists_denseSeq_le {E : Type*} [SeminormedAddCommGroup E]
   obtain ⟨S, hSf, hSn⟩ := hasFiniteEpsNet_of_hausdorffNoncompactness_lt hv
     (lt_add_of_pos_right (hausdorffNoncompactness (range v)) (half_pos hδ))
   obtain ⟨s₀, hs₀, -⟩ := hSn (v 0) (mem_range_self 0)
-  choose idx hidx using fun s : S ↦ hd.exists_dist_lt s.1 (half_pos hδ)
+  choose idx hidx using fun s : S ↦ hd.exists_dist_lt s.val (half_pos hδ)
   have : Fintype S := hSf.fintype; let F₀ : Finset ℕ := Finset.univ.image idx
   obtain ⟨j₀, hj₀⟩ := he ⟨F₀, ⟨idx ⟨s₀, hs₀⟩, Finset.mem_image_of_mem idx (Finset.mem_univ _)⟩⟩
   refine ⟨j₀, fun n ↦ ?_⟩
   obtain ⟨s, hsS, hvs⟩ := hSn (v n) (mem_range_self n); let s' : S := ⟨s, hsS⟩
-  have hmem : idx s' ∈ (e j₀).1 := by
+  have hmem : idx s' ∈ (e j₀).val := by
     rw [congr_arg Subtype.val hj₀]; exact Finset.mem_image_of_mem idx (Finset.mem_univ s')
   exact (Finset.inf'_le _ hmem).trans
     ((dist_triangle (v n) s (d (idx s'))).trans (by linarith [hidx s']))
@@ -464,22 +431,23 @@ private lemma exists_denseSeq_le {E : Type*} [SeminormedAddCommGroup E]
 private lemma mnc_range_eq_iInf_denseSeq {E : Type*} [SeminormedAddCommGroup E]
     [TopologicalSpace.SeparableSpace E] {e : ℕ → {F : Finset ℕ // F.Nonempty}}
     (he : Function.Surjective e) {v : ℕ → E} (hv : IsBounded (range v)) :
-    hausdorffNoncompactness (range v) = ⨅ j : ℕ, ⨆ n : ℕ, (e j).1.inf' (e j).2 fun k ↦
+    hausdorffNoncompactness (range v) = ⨅ j : ℕ, ⨆ n : ℕ, (e j).val.inf' (e j).property fun k ↦
       dist (v n) (TopologicalSpace.denseSeq E k) := by
   let d := TopologicalSpace.denseSeq E
-  let term : ℕ → ℝ := fun j ↦ ⨆ n : ℕ, (e j).1.inf' (e j).2 fun k ↦ dist (v n) (d k)
+  let term : ℕ → ℝ := fun j ↦ ⨆ n : ℕ, (e j).val.inf' (e j).property fun k ↦ dist (v n) (d k)
   obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp hv
-  have hbdd_n : ∀ j, BddAbove (range fun n : ℕ ↦ (e j).1.inf' (e j).2 fun k ↦ dist (v n) (d k)) :=
+  have hbdd_n : ∀ j, BddAbove (range fun n : ℕ ↦ (e j).val.inf' (e j).property fun k ↦ dist (v n)
+      (d k)) :=
     fun j ↦ bddAbove_inf'_dist d (fun n ↦ hM (v n) (mem_range_self n)) (e j)
   have hterm0 : ∀ j, 0 ≤ term j := fun j ↦
-    (inf'_dist_nonneg (e j).2 (v 0) d).trans (le_ciSup (hbdd_n j) 0)
+    (inf'_dist_nonneg (e j).property (v 0) d).trans (le_ciSup (hbdd_n j) 0)
   have hterm_bdd : BddBelow (range term) := ⟨0, by rintro _ ⟨j, rfl⟩; exact hterm0 j⟩
   refine le_antisymm (le_ciInf fun j ↦ le_of_forall_pos_le_add fun δ hδ ↦ ?_)
     (le_of_forall_pos_le_add fun δ hδ ↦ ?_)
   · classical
     refine hausdorffNoncompactness_le_of_hasFiniteEpsNet (add_pos_of_nonneg_of_pos (hterm0 j) hδ)
-      ⟨((e j).1.image d : Finset E), Finset.finite_toSet _, isEpsNet_def.mpr ?_⟩
-    rintro _ ⟨n, rfl⟩; obtain ⟨k, hkF, hdist⟩ := (Finset.inf'_lt_iff (e j).2).mp
+      ⟨((e j).val.image d : Finset E), Finset.finite_toSet _, isEpsNet_def.mpr ?_⟩
+    rintro _ ⟨n, rfl⟩; obtain ⟨k, hkF, hdist⟩ := (Finset.inf'_lt_iff (e j).property).mp
       ((le_ciSup (hbdd_n j) n).trans_lt (lt_add_of_pos_right _ hδ))
     exact ⟨d k, Finset.mem_coe.mpr (Finset.mem_image_of_mem d hkF), hdist⟩
   · obtain ⟨j₀, hj₀⟩ := exists_denseSeq_le he hv hδ
@@ -502,10 +470,11 @@ theorem integrableOn_hausdorffNoncompactness_range_of_separableSpace {E : Type*}
   let μ := volume.restrict (Ioc a b); let d := TopologicalSpace.denseSeq E
   have : Nonempty {F : Finset ℕ // F.Nonempty} := ⟨⟨{0}, Finset.singleton_nonempty 0⟩⟩
   obtain ⟨e, he_surj⟩ := exists_surjective_nat {F : Finset ℕ // F.Nonempty}
-  let approx : ℝ → ℝ := fun t ↦ ⨅ j : ℕ, ⨆ n : ℕ, (e j).1.inf' (e j).2 fun k ↦ dist (u n t) (d k)
+  let approx : ℝ → ℝ :=
+      fun t ↦ ⨅ j : ℕ, ⨆ n : ℕ, (e j).val.inf' (e j).property fun k ↦ dist (u n t) (d k)
   have h_meas : AEStronglyMeasurable approx μ :=
     (AEMeasurable.iInf fun j ↦ AEMeasurable.iSup fun n ↦
-      ((continuous_inf'_dist d (e j).1 (e j).2).comp_aestronglyMeasurable
+      ((continuous_inf'_dist d (e j).val (e j).property).comp_aestronglyMeasurable
         (hu_meas n)).aemeasurable).aestronglyMeasurable
   have hae_all : ∀ᵐ t ∂μ, ∀ n, ‖u n t‖ ≤ m t := ae_all_iff.mpr hu_bound
   have hae_eq : approx =ᵐ[μ] fun t ↦ hausdorffNoncompactness (range fun n ↦ u n t) := by
@@ -578,9 +547,9 @@ theorem hausdorffNoncompactness_range_intervalIntegral_le_of_separableSpace {E :
   let φ' : ℝ → ℝ := hφ_int.aestronglyMeasurable.aemeasurable.mk φ
   have hφ'_meas : Measurable φ' := hφ_int.aestronglyMeasurable.aemeasurable.measurable_mk
   have hφ'_ae : φ =ᵐ[μ] φ' := hφ_int.aestronglyMeasurable.aemeasurable.ae_eq_mk
-  let P : ℕ → Set ℝ := fun j ↦ ⋂ n : ℕ, ⋃ k ∈ (e j).1, {t : ℝ | dist (u' n t) (d k) ≤ φ' t + ε}
+  let P : ℕ → Set ℝ := fun j ↦ ⋂ n : ℕ, ⋃ k ∈ (e j).val, {t : ℝ | dist (u' n t) (d k) ≤ φ' t + ε}
   have hP_meas : ∀ j, MeasurableSet (P j) := fun j ↦
-    MeasurableSet.iInter fun n ↦ (e j).1.measurableSet_biUnion fun k _ ↦
+    MeasurableSet.iInter fun n ↦ (e j).val.measurableSet_biUnion fun k _ ↦
       measurableSet_le ((hu'_sm n).dist stronglyMeasurable_const).measurable (hφ'_meas.add_const ε)
   let A : ℕ → Set ℝ := disjointed P; have hA_meas : ∀ j, MeasurableSet (A j) := .disjointed hP_meas
   have hA_disj := disjoint_disjointed P; have hae_cov : ∀ᵐ t ∂μ, t ∈ ⋃ j : ℕ, A j := by
@@ -592,7 +561,7 @@ theorem hausdorffNoncompactness_range_intervalIntegral_le_of_separableSpace {E :
     obtain ⟨j₀, hj₀⟩ := exists_denseSeq_le he_surj hbdd hε
     rw [h_eq, show hausdorffNoncompactness (range fun n ↦ u n t) = φ' t from ht_φ] at hj₀
     refine mem_iUnion.mpr ⟨j₀, mem_iInter.mpr fun n ↦ ?_⟩
-    obtain ⟨k, hk, h_inf⟩ := Finset.exists_mem_eq_inf' (e j₀).2 fun k ↦ dist (u' n t) (d k)
+    obtain ⟨k, hk, h_inf⟩ := Finset.exists_mem_eq_inf' (e j₀).property fun k ↦ dist (u' n t) (d k)
     exact mem_iUnion₂.mpr ⟨k, hk, h_inf.symm.trans_le (hj₀ n)⟩
   let tail : ℕ → Set ℝ := fun J ↦ (⋃ j ∈ Finset.range J, A j)ᶜ
   have htail_meas : ∀ J, MeasurableSet (tail J) := fun J ↦
@@ -610,25 +579,26 @@ theorem hausdorffNoncompactness_range_intervalIntegral_le_of_separableSpace {E :
   obtain ⟨J, hJ_lt⟩ := Metric.tendsto_atTop.mp h_dct ε hε; specialize hJ_lt J le_rfl
   rw [Real.dist_eq, sub_zero, abs_of_nonneg
     (integral_nonneg fun s ↦ indicator_nonneg (fun _ _ ↦ norm_nonneg _) s)] at hJ_lt
-  let spanSet : Set E := ⋃ j ∈ Finset.range J, d '' ((e j).1 : Set ℕ)
+  let spanSet : Set E := ⋃ j ∈ Finset.range J, d '' ((e j).val : Set ℕ)
   let V : Submodule ℝ E := Submodule.span ℝ spanSet; have hspan_fin : spanSet.Finite :=
-    (Finset.range J).finite_toSet.biUnion fun j _ ↦ (e j).1.finite_toSet.image d
+    (Finset.range J).finite_toSet.biUnion fun j _ ↦ (e j).val.finite_toSet.image d
   have : Module.Finite ℝ V := Module.Finite.span_of_finite ℝ hspan_fin
   have : ProperSpace V := FiniteDimensional.proper ℝ V; have : IsFiniteMeasure μ := ⟨by
     rw [Measure.restrict_apply_univ, Real.volume_Ioc]; exact ENNReal.ofReal_lt_top⟩
-  have hmem_V : ∀ j : {j // j ∈ Finset.range J}, ∀ k ∈ (e j.1).1.toList, d k ∈ V := fun j k hk ↦
-    Submodule.subset_span (mem_iUnion₂.mpr ⟨j.1, j.2, mem_image_of_mem d (Finset.mem_toList.mp hk)⟩)
+  have hmem_V : ∀ j : {j // j ∈ Finset.range J}, ∀ k ∈ (e j.val).val.toList, d k ∈ V := fun j k hk ↦
+    Submodule.subset_span (mem_iUnion₂.mpr ⟨j.val, j.property, mem_image_of_mem d
+        (Finset.mem_toList.mp hk)⟩)
   let sel₀ : {j // j ∈ Finset.range J} → ℕ → ℝ → V := fun j n t ↦
-    selIn V d (φ' t + ε) (u' n t) (e j.1).1.toList (hmem_V j)
-  let v₀ : ℕ → ℝ → V := fun n ↦ ∑ j ∈ (Finset.range J).attach, (A j.1).indicator (sel₀ j n)
+    selIn V d (φ' t + ε) (u' n t) (e j.val).val.toList (hmem_V j)
+  let v₀ : ℕ → ℝ → V := fun n ↦ ∑ j ∈ (Finset.range J).attach, (A j.val).indicator (sel₀ j n)
   have hv₀_sm : ∀ n, StronglyMeasurable (v₀ n) := fun n ↦ Finset.stronglyMeasurable_sum _
-    fun j _ ↦ (sm_selIn V d (hφ'_meas.add_const ε) (hu'_sm n) _ _).indicator (hA_meas j.1)
+    fun j _ ↦ (sm_selIn V d (hφ'_meas.add_const ε) (hu'_sm n) _ _).indicator (hA_meas j.val)
   obtain ⟨C₀, hC₀⟩ := isBounded_iff_forall_norm_le.mp hspan_fin.isBounded; let C := max C₀ 0
   have hv₀_le : ∀ n t, ‖v₀ n t‖ ≤ J * C := fun n t ↦ by
     dsimp only [v₀]; rw [Finset.sum_apply]
     refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦
       (norm_indicator_le_norm_self _ t).trans (norm_selIn_le V d _ _ (le_max_right _ _) _ _
-        fun k hk ↦ (hC₀ _ (mem_iUnion₂.mpr ⟨j.1, j.2,
+        fun k hk ↦ (hC₀ _ (mem_iUnion₂.mpr ⟨j.val, j.property,
           mem_image_of_mem d (Finset.mem_toList.mp hk)⟩)).trans (le_max_left _ _))).trans_eq ?_)
     simp [C, Finset.card_attach, Finset.card_range, nsmul_eq_mul]
   have hv₀_int : ∀ n, Integrable (v₀ n) μ := fun n ↦
@@ -664,7 +634,8 @@ theorem hausdorffNoncompactness_range_intervalIntegral_le_of_separableSpace {E :
         add_zero, ht_φ, Submodule.subtypeL_apply, ← dist_eq_norm]; exact hsel
     · have hv0 : v n t = 0 := by
         dsimp only [v, v₀]; rw [Finset.sum_apply, Finset.sum_eq_zero fun j _ ↦
-          indicator_of_notMem (fun htA ↦ hcovJ (mem_iUnion₂.mpr ⟨j.1, j.2, htA⟩)) _, map_zero]
+          indicator_of_notMem (fun htA ↦ hcovJ
+              (mem_iUnion₂.mpr ⟨j.val, j.property, htA⟩)) _, map_zero]
       have hφ0 : 0 ≤ φ t + ε := add_nonneg (hausdorffNoncompactness_nonneg _) hε.le
       dsimp only [maj]; rw [hv0, sub_zero, indicator_of_mem (show t ∈ tail J from hcovJ)]
       exact (ht_bnd.trans (le_abs_self _)).trans (by rw [Real.norm_eq_abs]; linarith)
@@ -727,10 +698,10 @@ theorem exists_integrableOn_hausdorffNoncompactness_intervalIntegral_le {E : Typ
     have hbddE : IsBounded (range fun n ↦ u n t) :=
       isBounded_iff_forall_norm_le.mpr ⟨m t, by rintro _ ⟨n, rfl⟩; exact ht_bnd n⟩
     refine ⟨?_, (hausdorffNoncompactness_le_kuratowskiMeasure hbdd₀).trans
-      (((kuratowski_image_isometry isometry_subtype_coe hbdd₀).symm.trans
+      (((isometry_subtypeVal.kuratowskiMeasure_image _).symm.trans
         (congr_arg _ himg)).trans_le (kuratowskiMeasure_le_two_mul_hausdorffNoncompactness hbddE))⟩
     rw [← himg]; exact (hausdorffNoncompactness_image_le_of_lipschitz
-      (LipschitzWith.subtype_val _) hbdd₀).trans_eq (by simp [NNReal.coe_one, one_mul, φ₀])
+      (LipschitzWith.subtypeVal _) hbdd₀).trans_eq (by simp [NNReal.coe_one, one_mul, φ₀])
   · have hsep := hausdorffNoncompactness_range_intervalIntegral_le_of_separableSpace
       hab hu₀_meas hm_int hu₀_bound; simp only [intervalIntegral.integral_of_le hab] at hsep ⊢
     have hu₀_int : ∀ n, Integrable (u₀ n) μ := fun n ↦ hm_int.norm.mono (hu₀_meas n) (by
@@ -747,7 +718,7 @@ theorem exists_integrableOn_hausdorffNoncompactness_intervalIntegral_le {E : Typ
             filter_upwards [hu₀_bound n] with t ht
             rw [Real.norm_eq_abs]; exact ht.trans (le_abs_self _)))⟩
     rw [himg_int]; exact ((hausdorffNoncompactness_image_le_of_lipschitz
-      (LipschitzWith.subtype_val _) hbdd_int₀).trans_eq (by simp [μ])).trans hsep
+      (LipschitzWith.subtypeVal _) hbdd_int₀).trans_eq (by simp [μ])).trans hsep
 
 /-- **Factor-`2` Bochner-integral noncompactness inequality** on arbitrary Banach spaces. -/
 theorem hausdorffNoncompactness_range_intervalIntegral_le_two_mul {E : Type*}

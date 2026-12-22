@@ -51,6 +51,11 @@ and `SimpleGraph.thresholdIntersectionNumber` on canonical `SimpleGraph` carrier
   `SimpleGraph.thresholdIntersectionNumber_twoK2Graph`,
   `SimpleGraph.thresholdDimension_pathGraph_four`,
   `SimpleGraph.thresholdIntersectionNumber_pathGraph_four`
+
+## References
+
+* Sean Bailey, David Brown, Michael Snyder, Nicole Turner, *Dot Product Representations of
+  Graphs Using Tropical Arithmetic*, arXiv:2402.14953 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -369,10 +374,10 @@ theorem hasThresholdDimensionLe_natCard_sub_indepNum [Finite V] (G : SimpleGraph
   let e : Fin (Nat.card V - G.indepNum) ≃ S := (Fintype.equivFinOfCardEq hScard).symm
   let T : Fin (Nat.card V - G.indepNum) → SimpleGraph V := fun i ↦
     weightedThresholdGraph
-      (fun u ↦ if u = (e i).1 then (2 : ℝ) else if G.Adj (e i).1 u then 0 else -2) 1
+      (fun u ↦ if u = (e i).val then (2 : ℝ) else if G.Adj (e i).val u then 0 else -2) 1
   refine ⟨T, fun i ↦ isThresholdGraph_weightedThresholdGraph _ _, le_antisymm ?_ ?_⟩
   · refine iSup_le fun i x y hadj ↦ ?_
-    rcases ((starWeightedThresholdGraph_adj (e i).1 x y).mp hadj).2 with
+    rcases ((starWeightedThresholdGraph_adj (e i).val x y).mp hadj).2 with
       ⟨rfl, hxy⟩ | ⟨rfl, hyx⟩
     · exact hxy
     · exact hyx.symm
@@ -382,13 +387,13 @@ theorem hasThresholdDimensionLe_natCard_sub_indepNum [Finite V] (G : SimpleGraph
     · have hyS : y ∈ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, fun h ↦
         hI.isIndepSet hxI h hadj.ne hadj⟩
       let i : Fin (Nat.card V - G.indepNum) := e.symm ⟨y, hyS⟩
-      refine ⟨i, (starWeightedThresholdGraph_adj (e i).1 x y).mpr ⟨hadj.ne, .inr ?_⟩⟩
-      have hei : (e i).1 = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hyS⟩)
+      refine ⟨i, (starWeightedThresholdGraph_adj (e i).val x y).mpr ⟨hadj.ne, .inr ?_⟩⟩
+      have hei : (e i).val = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hyS⟩)
       exact ⟨hei.symm, hei ▸ hadj.symm⟩
     · have hxS : x ∈ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hxI⟩
       let i : Fin (Nat.card V - G.indepNum) := e.symm ⟨x, hxS⟩
-      refine ⟨i, (starWeightedThresholdGraph_adj (e i).1 x y).mpr ⟨hadj.ne, .inl ?_⟩⟩
-      have hei : (e i).1 = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hxS⟩)
+      refine ⟨i, (starWeightedThresholdGraph_adj (e i).val x y).mpr ⟨hadj.ne, .inl ?_⟩⟩
+      have hei : (e i).val = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hxS⟩)
       exact ⟨hei.symm, hei ▸ hadj⟩
 
 /-- Every finite simple graph `G` is an intersection of `Nat.card V - G.cliqueNum` threshold
@@ -526,13 +531,13 @@ theorem thresholdDimension_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : Si
     have hG_le : G.thresholdDimension ≤ S₁.card := by
       let e₁ : Fin S₁.card ≃ S₁ := (Fintype.equivFinOfCardEq (Fintype.card_coe S₁)).symm
       rw [thresholdDimension_le_iff]
-      refine ⟨fun r ↦ (T (e₁ r).1).comap Sum.inl,
+      refine ⟨fun r ↦ (T (e₁ r).val).comap Sum.inl,
         fun r ↦ (Embedding.comap ⟨Sum.inl, Sum.inl_injective⟩ _).isThresholdGraph (hT _), ?_⟩
       ext u v
       simp only [iSup_adj, comap_adj]
       constructor
       · rintro ⟨r, hr⟩
-        have hle : T (e₁ r).1 ≤ G ⊕g H := hsup ▸ le_iSup T (e₁ r).1
+        have hle : T (e₁ r).val ≤ G ⊕g H := hsup ▸ le_iSup T (e₁ r).val
         exact sum_adj_inl.mp (hle hr)
       · intro huv
         have hadj : (G ⊕g H).Adj (.inl u) (.inl v) := sum_adj_inl.mpr huv
@@ -543,13 +548,13 @@ theorem thresholdDimension_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : Si
     have hH_le : H.thresholdDimension ≤ S₂.card := by
       let e₂ : Fin S₂.card ≃ S₂ := (Fintype.equivFinOfCardEq (Fintype.card_coe S₂)).symm
       rw [thresholdDimension_le_iff]
-      refine ⟨fun r ↦ (T (e₂ r).1).comap Sum.inr,
+      refine ⟨fun r ↦ (T (e₂ r).val).comap Sum.inr,
         fun r ↦ (Embedding.comap ⟨Sum.inr, Sum.inr_injective⟩ _).isThresholdGraph (hT _), ?_⟩
       ext u v
       simp only [iSup_adj, comap_adj]
       constructor
       · rintro ⟨r, hr⟩
-        have hle : T (e₂ r).1 ≤ G ⊕g H := hsup ▸ le_iSup T (e₂ r).1
+        have hle : T (e₂ r).val ≤ G ⊕g H := hsup ▸ le_iSup T (e₂ r).val
         exact sum_adj_inr.mp (hle hr)
       · intro huv
         have hadj : (G ⊕g H).Adj (.inr u) (.inr v) := sum_adj_inr.mpr huv
@@ -783,7 +788,7 @@ private lemma indepNum_le_of_paired_adj {k : ℕ} (G : SimpleGraph (Fin (2 * k))
     G.indepNum ≤ k := by
   refine csSup_le' fun n ⟨s, hs, hcard⟩ ↦ ?_
   rw [← hcard]
-  let f : s → Fin k := fun v ↦ ⟨v.1.val / 2, by omega⟩
+  let f : s → Fin k := fun v ↦ ⟨v.val.val / 2, by omega⟩
   have hinj : Function.Injective f := by
     rintro ⟨u, hu⟩ ⟨v, hv⟩ heq
     by_contra hne

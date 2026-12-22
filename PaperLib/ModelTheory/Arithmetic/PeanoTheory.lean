@@ -134,32 +134,32 @@ theorem XGalaxy_def : XGalaxy = galaxyMk XElem := rfl
 
 private lemma archimedeanEquiv_or_forall_add_lt_of_nonstandard
     (p : NonstandardElem NonnegIntPoly) :
-    ArchimedeanEquiv NonnegIntPoly.X p.1 ∨
-      ∀ n : ℕ, NonnegIntPoly.X + (n : NonnegIntPoly) < p.1 := by
-  have hp_mem : (p.1 : Polynomial ℤ) = 0 ∨ 0 < (p.1 : Polynomial ℤ).leadingCoeff :=
-    mem_nonnegIntPolySubsemiring_iff.mp p.1.2
-  have hp_ne : (p.1 : Polynomial ℤ) ≠ 0 := fun h0 ↦
-    p.2 ⟨0, Subtype.ext (by rw [NonnegIntPoly.val_natCast, h0, Nat.cast_zero])⟩
-  have hp_lc : 0 < (p.1 : Polynomial ℤ).leadingCoeff := hp_mem.resolve_left hp_ne
-  have hp_deg_pos : 0 < (p.1 : Polynomial ℤ).natDegree := by
+    ArchimedeanEquiv NonnegIntPoly.X p.val ∨
+      ∀ n : ℕ, NonnegIntPoly.X + (n : NonnegIntPoly) < p.val := by
+  have hp_mem : (p.val : Polynomial ℤ) = 0 ∨ 0 < (p.val : Polynomial ℤ).leadingCoeff :=
+    mem_nonnegIntPolySubsemiring_iff.mp p.val.property
+  have hp_ne : (p.val : Polynomial ℤ) ≠ 0 := fun h0 ↦
+    p.property ⟨0, Subtype.ext (by rw [NonnegIntPoly.val_natCast, h0, Nat.cast_zero])⟩
+  have hp_lc : 0 < (p.val : Polynomial ℤ).leadingCoeff := hp_mem.resolve_left hp_ne
+  have hp_deg_pos : 0 < (p.val : Polynomial ℤ).natDegree := by
     by_contra h0
-    have hdeg0 : (p.1 : Polynomial ℤ).natDegree = 0 := by omega
+    have hdeg0 : (p.val : Polynomial ℤ).natDegree = 0 := by omega
     obtain ⟨c, hc⟩ := Polynomial.natDegree_eq_zero.mp hdeg0
     have hc_pos : 0 < c := by rw [← hc, Polynomial.leadingCoeff_C] at hp_lc; exact hp_lc
-    refine p.2 ⟨c.toNat, Subtype.ext ?_⟩
+    refine p.property ⟨c.toNat, Subtype.ext ?_⟩
     rw [NonnegIntPoly.val_natCast, ← hc, ← Polynomial.C_eq_natCast]
     exact congrArg Polynomial.C (Int.toNat_of_nonneg hc_pos.le)
-  by_cases h1 : (p.1 : Polynomial ℤ).natDegree = 1 ∧ (p.1 : Polynomial ℤ).leadingCoeff = 1
+  by_cases h1 : (p.val : Polynomial ℤ).natDegree = 1 ∧ (p.val : Polynomial ℤ).leadingCoeff = 1
   · left
-    have hdeg_le : (p.1 : Polynomial ℤ).degree ≤ 1 :=
+    have hdeg_le : (p.val : Polynomial ℤ).degree ≤ 1 :=
       Polynomial.degree_le_of_natDegree_le h1.1.le
-    have hcoeff1 : (p.1 : Polynomial ℤ).coeff 1 = 1 := by
+    have hcoeff1 : (p.val : Polynomial ℤ).coeff 1 = 1 := by
       rw [← h1.1, ← Polynomial.leadingCoeff, h1.2]
     have hp_eq :
-        (p.1 : Polynomial ℤ) = Polynomial.X + Polynomial.C ((p.1 : Polynomial ℤ).coeff 0) := by
+        (p.val : Polynomial ℤ) = Polynomial.X + Polynomial.C ((p.val : Polynomial ℤ).coeff 0) := by
       have h := Polynomial.eq_X_add_C_of_degree_le_one hdeg_le
       rw [hcoeff1, map_one, one_mul] at h; exact h
-    let c0 := (p.1 : Polynomial ℤ).coeff 0
+    let c0 := (p.val : Polynomial ℤ).coeff 0
     refine archimedeanEquiv_iff.mpr ⟨c0.natAbs, ?_, ?_⟩
     · rw [NonnegIntPoly.le_iff, Subsemiring.coe_add, NonnegIntPoly.val_X,
         NonnegIntPoly.val_natCast, hp_eq, ← Polynomial.C_eq_natCast]
@@ -181,27 +181,27 @@ private lemma archimedeanEquiv_or_forall_add_lt_of_nonstandard
       · rw [Polynomial.degree_add_eq_left_of_degree_lt]
         · exact Polynomial.degree_X
         · exact (Polynomial.degree_natCast_le n).trans_lt (by rw [Polynomial.degree_X]; decide)
-    by_cases hd : (p.1 : Polynomial ℤ).natDegree = 1
-    · have hne1 : (p.1 : Polynomial ℤ).leadingCoeff ≠ 1 := fun hc1 ↦ h1 ⟨hd, hc1⟩
-      have hsub : (p.1 : Polynomial ℤ) - (Polynomial.X + (n : Polynomial ℤ)) =
-          Polynomial.C ((p.1 : Polynomial ℤ).coeff 1 - 1) * Polynomial.X +
-            Polynomial.C ((p.1 : Polynomial ℤ).coeff 0 - (n : ℤ)) := by
-        have hdeg_le : (p.1 : Polynomial ℤ).degree ≤ 1 :=
+    by_cases hd : (p.val : Polynomial ℤ).natDegree = 1
+    · have hne1 : (p.val : Polynomial ℤ).leadingCoeff ≠ 1 := fun hc1 ↦ h1 ⟨hd, hc1⟩
+      have hsub : (p.val : Polynomial ℤ) - (Polynomial.X + (n : Polynomial ℤ)) =
+          Polynomial.C ((p.val : Polynomial ℤ).coeff 1 - 1) * Polynomial.X +
+            Polynomial.C ((p.val : Polynomial ℤ).coeff 0 - (n : ℤ)) := by
+        have hdeg_le : (p.val : Polynomial ℤ).degree ≤ 1 :=
           Polynomial.degree_le_of_natDegree_le hd.le
         conv_lhs => rw [Polynomial.eq_X_add_C_of_degree_le_one hdeg_le]
         rw [← Polynomial.C_eq_natCast, Polynomial.C_sub, Polynomial.C_sub, Polynomial.C_1]; ring
       rw [hsub]
-      have hc1 : (p.1 : Polynomial ℤ).coeff 1 = (p.1 : Polynomial ℤ).leadingCoeff := by
+      have hc1 : (p.val : Polynomial ℤ).coeff 1 = (p.val : Polynomial ℤ).leadingCoeff := by
         rw [Polynomial.leadingCoeff, hd]
-      have hc1_pos : 0 < (p.1 : Polynomial ℤ).coeff 1 - 1 := by omega
-      by_cases hc0 : (p.1 : Polynomial ℤ).coeff 0 - (n : ℤ) = 0
+      have hc1_pos : 0 < (p.val : Polynomial ℤ).coeff 1 - 1 := by omega
+      by_cases hc0 : (p.val : Polynomial ℤ).coeff 0 - (n : ℤ) = 0
       · rw [hc0, map_zero, add_zero, Polynomial.leadingCoeff_C_mul_X]; exact hc1_pos
       · rw [add_comm, Polynomial.leadingCoeff_add_of_degree_lt]
         · rw [Polynomial.leadingCoeff_C_mul_X]; exact hc1_pos
         · rw [Polynomial.degree_C hc0, Polynomial.degree_C_mul_X hc1_pos.ne']; decide
-    · have hd2 : 1 < (p.1 : Polynomial ℤ).natDegree := by omega
+    · have hd2 : 1 < (p.val : Polynomial ℤ).natDegree := by omega
       have hdeg_lt :
-          (-(Polynomial.X + (n : Polynomial ℤ))).degree < (p.1 : Polynomial ℤ).degree := by
+          (-(Polynomial.X + (n : Polynomial ℤ))).degree < (p.val : Polynomial ℤ).degree := by
         rw [Polynomial.degree_neg, hdeg_xn, Polynomial.degree_eq_natDegree hp_ne]
         exact WithBot.coe_lt_coe.mpr hd2
       rw [sub_eq_add_neg, add_comm, Polynomial.leadingCoeff_add_of_degree_lt hdeg_lt]; exact hp_lc
@@ -460,7 +460,7 @@ private lemma exists_boundedFormula_of_definable₁ {L : Language} {M : Type*} [
   let φ : L.BoundedFormula Empty (k + 1) :=
     (BoundedFormula.relabel g ψ).castLE (Nat.add_zero (k + 1)).le
   let u : Fin k → M := fun i ↦ (e.symm i : M)
-  refine ⟨k, φ, u, fun i ↦ hA0_sub (e.symm i).2, fun x ↦ ?_⟩
+  refine ⟨k, φ, u, fun i ↦ hA0_sub (e.symm i).property, fun x ↦ ?_⟩
   have hx : (![x] ∈ ({v : Fin 1 → M | v 0 ∈ S} : Set (Fin 1 → M))) ↔ x ∈ S := by simp
   rw [← hx, hψ]
   simp only [Set.mem_ofPred_eq, Formula.Realize, φ,

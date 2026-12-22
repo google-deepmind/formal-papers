@@ -116,6 +116,8 @@ linear codes over $\mathbb{F}_3 = \mathbb{Z}/3\mathbb{Z}$:
   Congrès International des Mathématiciens (Nice, 1970), Vol. 3, 211–215.
 * C. L. Mallows and N. J. A. Sloane, *An upper bound for self-dual codes*, Information and Control
   **22** (1973), no. 2, 188–200, `doi:10.1016/s0019-9958(73)90273-8`.
+* Makoto Araya, Masaaki Harada, Koji Momihara, *Hadamard matrices related to a certain series of
+  ternary self-dual codes*, arXiv:2205.15498 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -271,8 +273,8 @@ theorem four_dvd_card_of_isSelfDual_ternary {ι : Type*} [Fintype ι]
       (Submodule.span (ZMod 3) (Set.range fun i : Fin m ↦ (bC i : ι → ZMod 3)))
       (Submodule.span (ZMod 3) (Set.range fun i : Fin m ↦ (bD i : ι → ZMod 3))) :=
     hCD.disjoint.mono
-      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (bC i).2))
-      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (bD i).2))
+      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (bC i).property))
+      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (bD i).property))
   have hliM : LinearIndependent (ZMod 3) M.row := by
     have hrow : M.row = Sum.elim (fun i : Fin m ↦ (bC i : ι → ZMod 3))
         (fun i : Fin m ↦ (bD i : ι → ZMod 3)) := by
@@ -291,7 +293,7 @@ theorem four_dvd_card_of_isSelfDual_ternary {ι : Type*} [Fintype ι]
     exact zmod3_mul_self_of_ne_zero he₀
   have hGG : G * Gᵀ = 0 := by
     ext i j
-    exact Submodule.isSelfOrthogonal_iff.mp hC.isSelfOrthogonal _ (bC i).2 _ (bC j).2
+    exact Submodule.isSelfOrthogonal_iff.mp hC.isSelfOrthogonal _ (bC i).property _ (bC j).property
   have hgram : M₀ * M₀ᵀ = Matrix.fromBlocks 0 (G * Bᵀ) (B * Gᵀ) (B * Bᵀ) := by
     have hsub : M₀ * M₀ᵀ = M * Mᵀ := by
       simp [M₀]

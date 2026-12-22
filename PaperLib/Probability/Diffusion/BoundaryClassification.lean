@@ -63,6 +63,11 @@ transformations*, Ann. of Math. 55, 468–519; I. Karatzas and S. E. Shreve, 199
   `ProbabilityTheory.isFellerEntranceLeft_fellerCIR_of_le`,
   `ProbabilityTheory.isFellerAccessibleLeft_fellerCIR_iff`,
   `ProbabilityTheory.isFellerNaturalLeft_zero_drift_sq_vol`.
+
+## References
+
+* Ekaterina A. Ladykova, Olga S. Rozanova, *On non-uniqueness in the option valuation problem*,
+  arXiv:2501.18721 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

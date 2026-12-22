@@ -60,6 +60,11 @@ a concrete Borel `ℝ` witness contrasting separable `lp (fun _ : ℕ ↦ ℂ) 2
 * `InnerProductSpace.PositiveOperatorMeasure.exists_borelReal_witness`: concrete Borel `ℝ` witness
   establishing countable singleton support on separable `lp (fun _ : ℕ ↦ ℂ) 2` together with an
   uncountable family of unit-diagonal singleton effects on `lp (fun _ : ℝ ↦ ℂ) 2`.
+
+## References
+
+* Miguel Gallego, *Hilbert space separability and the Einstein-Podolsky-Rosen state*,
+  arXiv:2412.01897 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,7 @@ noncomputable def toPositiveOperatorMeasure (P : TauCeti.ProjValMeasure X H) :
   toFun S hS := P.proj S hS
   probMeasure ψ hψ :=
     ⟨P.diag ψ, ⟨by
-      have hnn : ‖ψ‖₊ = 1 := Subtype.ext hψ
+      have hnn : ‖ψ‖₊ = 1 := NNReal.eq hψ
       rw [P.diag_univ ψ, eNorm_eq_nnNorm, hnn, ENNReal.coe_one, one_pow]⟩⟩
   inner_apply_eq ψ _ S hS := P.inner_proj S hS ψ
 
@@ -436,7 +441,7 @@ noncomputable def projValMeasure (b : _root_.HilbertBasis X ℂ H) : TauCeti.Pro
         ‖ψ‖ₑ ^ 2 := by
       simp_rw [FunLike.coe_smul, Pi.smul_apply, MeasureTheory.measure_univ,
         smul_eq_mul, mul_one, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-      exact b.tsum_enorm_sq_inner ψ
+      exact b.tsum_eNorm_inner_sq ψ
     rw [hparseval]
     exact ENNReal.pow_lt_top eNorm_lt_top⟩
   inner_proj S hS ψ := by
@@ -470,14 +475,14 @@ noncomputable def projValMeasure (b : _root_.HilbertBasis X ℂ H) : TauCeti.Pro
         split_ifs
         rfl
     have hnorm_sq : ‖P ψ‖ ^ 2 = ∑' x : X, if x ∈ S then ‖⟪b x, ψ⟫_ℂ‖ ^ 2 else 0 := by
-      rw [← b.tsum_norm_sq_inner (P ψ)]
+      rw [← b.tsum_norm_inner_sq (P ψ)]
       exact tsum_congr hcoord
     have hs_meas : (MeasureTheory.Measure.sum (fun x : X ↦
         ENNReal.ofReal (‖⟪b x, ψ⟫_ℂ‖ ^ 2) • MeasureTheory.Measure.dirac x)) S =
         ENNReal.ofReal (∑' x : X, if x ∈ S then ‖⟪b x, ψ⟫_ℂ‖ ^ 2 else 0) := by
       rw [MeasureTheory.Measure.sum_apply _ hS]
       have hsumm : Summable (fun x : X ↦ if x ∈ S then ‖⟪b x, ψ⟫_ℂ‖ ^ 2 else 0) := by
-        refine (b.summable_norm_sq_inner ψ).of_nonneg_of_le
+        refine (b.summable_norm_inner_sq ψ).of_nonneg_of_le
           (fun x ↦ by split_ifs <;> positivity)
           (fun x ↦ by split_ifs <;> simp)
       rw [ENNReal.ofReal_tsum_of_nonneg (fun x ↦ by split_ifs <;> positivity) hsumm]

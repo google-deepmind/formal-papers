@@ -4,6 +4,7 @@ public import PaperLib.GroupTheory.PGroup.MaximalClass
 public import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
 public import PaperLib.GroupTheory.SpecificGroups.Semidihedral
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.PGroup.MaximalClassTwo
 import PaperLib.GroupTheory.PGroup.NormalAbelian
 
@@ -42,6 +43,11 @@ Building on `PaperLib.GroupTheory.PGroup.MaximalClass` and
   `IsMaximalClassPGroup.index_commutator_modular_two_one_ne_four`,
   `IsMaximalClassPGroup.index_commutator_kleinFour`: positive, separation, and $n \ge 3$
   sharpness witnesses.
+
+## References
+
+* Iulia Cătălina Pleşca, Marius Tărnăuceanu, *Finite groups with integer harmonic mean of
+  element orders*, arXiv:2310.00181 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +128,7 @@ private lemma of_index_commutator_eq_four_aux :
         have hmul := M.card_mul_index
         rw [hMidx, hcard, pow_succ] at hmul
         exact Nat.eq_of_mul_eq_mul_right (by decide : 0 < 2) hmul
-      let gM : M →* C := (f.comp M.subtype).codRestrict C fun x ↦ x.2
+      let gM : M →* C := (f.comp M.subtype).codRestrict C fun x ↦ x.property
       have hgM_ker : gM.ker ≤ Subgroup.center M := by
         intro ⟨x, hx⟩ hker
         have hfx : f x = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hker)
@@ -173,11 +179,11 @@ private lemma of_index_commutator_eq_four_aux :
         { toFun := fun x ↦ (x : G)⁻¹ * (b⁻¹ * (x : G) * b)
           map_one' := by simp
           map_mul' := fun x y ↦ by
-            have hbx : b⁻¹ * (x : G) * b ∈ M := hMnorm.conj_mem' x.1 x.2 b
+            have hbx : b⁻¹ * (x : G) * b ∈ M := hMnorm.conj_mem' x.val x.property b
             have hcomm1 : (y : G)⁻¹ * (x : G)⁻¹ = (x : G)⁻¹ * (y : G)⁻¹ :=
-              hcommM (M.inv_mem y.2) (M.inv_mem x.2)
+              hcommM (M.inv_mem y.property) (M.inv_mem x.property)
             have hcomm2 : (y : G)⁻¹ * (b⁻¹ * (x : G) * b) = (b⁻¹ * (x : G) * b) * (y : G)⁻¹ :=
-              hcommM (M.inv_mem y.2) hbx
+              hcommM (M.inv_mem y.property) hbx
             calc ((x * y : M) : G)⁻¹ * (b⁻¹ * ((x * y : M) : G) * b)
                 = ((y : G)⁻¹ * (x : G)⁻¹) * ((b⁻¹ * (x : G) * b) * (b⁻¹ * (y : G) * b)) := by
                   simp only [Subgroup.coe_mul, mul_inv_rev]; group
@@ -196,10 +202,11 @@ private lemma of_index_commutator_eq_four_aux :
         exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
       have hψ_range_norm : ψ.range.Normal := by
         have hconj_M : ∀ y ∈ M, ∀ x : M, y * ψ x * y⁻¹ = ψ x := fun y hy x ↦ by
-          have hψM : ψ x ∈ M := M.mul_mem (M.inv_mem x.2) (hMnorm.conj_mem' x.1 x.2 b)
+          have hψM : ψ x ∈ M :=
+              M.mul_mem (M.inv_mem x.property) (hMnorm.conj_mem' x.val x.property b)
           exact mul_inv_eq_iff_eq_mul.mpr (hcommM hy hψM)
         have hconj_b : ∀ x : M, b * ψ x * b⁻¹ ∈ ψ.range := fun x ↦ by
-          refine ⟨⟨b * (x : G) * b⁻¹, hMnorm.conj_mem x.1 x.2 b⟩, ?_⟩
+          refine ⟨⟨b * (x : G) * b⁻¹, hMnorm.conj_mem x.val x.property b⟩, ?_⟩
           change (b * (x : G) * b⁻¹)⁻¹ * (b⁻¹ * (b * (x : G) * b⁻¹) * b) =
             b * ((x : G)⁻¹ * (b⁻¹ * (x : G) * b)) * b⁻¹
           group

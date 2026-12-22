@@ -62,6 +62,8 @@ Lean axioms.
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory
   of Independence*, Oxford University Press, 2013,
   DOI: `10.1093/acprof:oso/9780199535255.001.0001`.
+* Jun Chen, Shun Watanabe, Lei Yu, *On The Most Discriminative Boolean Functions for Correlated
+  Sources*, arXiv:2607.28162 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

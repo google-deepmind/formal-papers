@@ -33,6 +33,12 @@ active/sharpness planar oscillator witnesses:
   `ODE.supercriticalHopfField`, `ODE.subcriticalHopfField`, `ODE.bautinQuinticField`,
   `ODE.linearCenterField_lyapunov_witness`, `ODE.supercriticalHopfField_lyapunov_witness`,
   `ODE.subcriticalHopfField_lyapunov_witness`, `ODE.bautinQuinticField_lyapunov_witness`.
+
+## References
+
+* Peter Ashwin, Claire Postlethwaite, Jan Sieber, *Local interaction of two systems with
+  saddle-node bifurcations: mutualistic and mixed cases*, arXiv:2605.03557 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

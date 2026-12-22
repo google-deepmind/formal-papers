@@ -17,9 +17,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 This module provides the boundary-trace and exponent-monotonicity infrastructure needed to pass
 from regularized smooth solutions on Euclidean balls to general weak `p`-harmonic functions:
 
-1. **Exponent-monotonicity embedding (`W1p.monoExponentL`)**: on any finite-measure open domain
-   `Ω`, `W^{1,q}(Ω) ↪ W^{1,p}(Ω)` continuously for `1 ≤ p ≤ q`, mapping `W_0^{1,q}(Ω)` into
-   `W_0^{1,p}(Ω)`.
+1. **Exponent-lowering restriction compatibility (`W1p.ofExponentLE_restrictL_ofTestFunctionₗ`)**:
+   complementing `TauCeti.W1p.ofExponentLE` / `TauCeti.W1p.ofExponentLEL` on finite-measure open
+   domains `Ω`, lowering the exponent commutes with restricting a test function from `U ≥ Ω`.
 2. **Reverse-exponent zero-boundary transfer on balls
    (`W1p.mem_w1p0Submodule_ball_of_mem_w1p0Submodule_two`)**: an element of `W^{1,p}(B)`
    (`1 ≤ p < ∞`) whose value agrees a.e. with an element of `W_0^{1,2}(B)` lies in `W_0^{1,p}(B)`.
@@ -43,145 +43,19 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   [FiniteDimensional ℝ E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {Ω : Opens E}
   [IsFiniteMeasure (m.restrict (Ω : Set E))]
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [m.IsAddHaarMeasure] in
-private lemma norm_toLp_mono_exponent_le {F : Type*} [NormedAddCommGroup F]
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] (hpq : p ≤ q) (f : Lp F q (m.restrict (Ω : Set E))) :
-    ‖((Lp.memLp f).mono_exponent hpq).toLp f‖ ≤
-      ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal * ‖f‖ := by
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae ((Lp.memLp f).mono_exponent hpq).coeFn_toLp]
-  have h1 := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq (Lp.aestronglyMeasurable f)
-  have hfin1 : eLpNorm f q (m.restrict (Ω : Set E)) ≠ ⊤ := (Lp.memLp f).eLpNorm_lt_top.ne
-  have hfin2 : (m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal) ≠ ⊤ := by
-    refine ENNReal.rpow_ne_top_of_nonneg ?_ (measure_ne_top _ _)
-    rcases eq_or_ne q ∞ with rfl | hqtop
-    · simp
-    · have hp1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-      have hp_pos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp1).ne'
-        (lt_top_iff_ne_top.mp (hpq.trans_lt (lt_top_iff_ne_top.mpr hqtop)))
-      have hpq_r : p.toReal ≤ q.toReal := ENNReal.toReal_mono hqtop hpq
-      exact sub_nonneg.mpr (one_div_le_one_div_of_le hp_pos hpq_r)
-  have hto := ENNReal.toReal_mono (ENNReal.mul_ne_top hfin1 hfin2) h1
-  rw [ENNReal.toReal_mul, mul_comm] at hto
-  exact hto
-
-private def monoExponentFun {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (u : W1p m Ω q) : W1p m Ω p :=
-  let hv : MemLp (W1p.value u : E → ℝ) p (m.restrict (Ω : Set E)) :=
-    (Lp.memLp (W1p.value u)).mono_exponent hpq
-  let hg : MemLp (W1p.gradient u : E → E) p (m.restrict (Ω : Set E)) :=
-    (Lp.memLp (W1p.gradient u)).mono_exponent hpq
-  have hwd : HasWeakFDerivOn m Ω (hv.toLp _) (fun x ↦ innerSL ℝ (hg.toLp _ x)) :=
-    ((W1p.hasWeakFDerivOn u).congr_ae hv.coeFn_toLp.symm).congr_ae_deriv
-      (hg.coeFn_toLp.symm.mono fun x hx ↦ by dsimp only; rw [hx])
-  W1p.mk (hv.toLp _) (hg.toLp _) hwd
-
-private lemma value_monoExponentFun_ae {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (u : W1p m Ω q) :
-    (W1p.value (monoExponentFun hpq u) : E → ℝ) =ᵐ[m.restrict (Ω : Set E)]
-      (W1p.value u : E → ℝ) := by
-  unfold monoExponentFun
-  rw [W1p.value_mk]
-  exact ((Lp.memLp (W1p.value u)).mono_exponent hpq).coeFn_toLp
-
-private lemma gradient_monoExponentFun_ae {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (u : W1p m Ω q) :
-    (W1p.gradient (monoExponentFun hpq u) : E → E) =ᵐ[m.restrict (Ω : Set E)]
-      (W1p.gradient u : E → E) := by
-  unfold monoExponentFun
-  rw [W1p.gradient_mk]
-  exact ((Lp.memLp (W1p.gradient u)).mono_exponent hpq).coeFn_toLp
-
-/-- Continuous linear embedding `W^{1,q}(Ω) →L[ℝ] W^{1,p}(Ω)` on a finite-measure open set `Ω`
-for `1 ≤ p ≤ q`. -/
-def W1p.monoExponentL {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) :
-    W1p m Ω q →L[ℝ] W1p m Ω p :=
-  LinearMap.mkContinuous
-    { toFun := monoExponentFun hpq
-      map_add' := fun u v ↦ by
-        apply W1p.ext_value; apply Lp.ext
-        filter_upwards [value_monoExponentFun_ae hpq (u + v),
-          W1p.value_add_ae (monoExponentFun hpq u) (monoExponentFun hpq v),
-          value_monoExponentFun_ae hpq u, value_monoExponentFun_ae hpq v,
-          W1p.value_add_ae u v] with x h1 h2 h3 h4 h5
-        rw [h1, h2, Pi.add_apply, h3, h4, h5, Pi.add_apply]
-      map_smul' := fun c u ↦ by
-        apply W1p.ext_value; apply Lp.ext
-        filter_upwards [value_monoExponentFun_ae hpq (c • u),
-          W1p.value_smul_ae c (monoExponentFun hpq u),
-          value_monoExponentFun_ae hpq u, W1p.value_smul_ae c u] with x h1 h2 h3 h4
-        dsimp only [RingHom.id_apply]
-        rw [h1, h2, Pi.smul_apply, h3, h4, Pi.smul_apply] }
-    (2 * ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal)
-    fun u ↦ by
-      have hv := norm_toLp_mono_exponent_le hpq (W1p.value u)
-      have hg := norm_toLp_mono_exponent_le hpq (W1p.gradient u)
-      have hval_n : ‖W1p.value (monoExponentFun hpq u)‖ =
-          ‖((Lp.memLp (W1p.value u)).mono_exponent hpq).toLp _‖ := by
-        unfold monoExponentFun; rw [W1p.value_mk]
-      have hgrad_n : ‖W1p.gradient (monoExponentFun hpq u)‖ =
-          ‖((Lp.memLp (W1p.gradient u)).mono_exponent hpq).toLp _‖ := by
-        unfold monoExponentFun; rw [W1p.gradient_mk]
-      calc ‖monoExponentFun hpq u‖
-          ≤ ‖W1p.value (monoExponentFun hpq u)‖ + ‖W1p.gradient (monoExponentFun hpq u)‖ :=
-            W1p.norm_le_norm_value_add_norm_gradient _
-        _ ≤ ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal *
-                ‖W1p.value u‖ +
-              ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal *
-                ‖W1p.gradient u‖ := by
-            rw [hval_n, hgrad_n]; exact add_le_add hv hg
-        _ ≤ ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal * ‖u‖ +
-              ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal * ‖u‖ := by
-            gcongr
-            · exact W1p.norm_value_le u
-            · exact W1p.norm_gradient_le u
-        _ = 2 * ((m.restrict (Ω : Set E)) Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toReal *
-              ‖u‖ := by ring
-
-theorem W1p.value_monoExponentL_ae {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (u : W1p m Ω q) :
-    (W1p.value (W1p.monoExponentL hpq u) : E → ℝ) =ᵐ[m.restrict (Ω : Set E)]
-      (W1p.value u : E → ℝ) :=
-  value_monoExponentFun_ae hpq u
-
-theorem W1p.gradient_monoExponentL_ae {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (u : W1p m Ω q) :
-    (W1p.gradient (W1p.monoExponentL hpq u) : E → E) =ᵐ[m.restrict (Ω : Set E)]
-      (W1p.gradient u : E → E) :=
-  gradient_monoExponentFun_ae hpq u
-
+/-- Lowering the exponent commutes with restricting a test function from a larger open set `U`
+to a finite-measure open subset `Ω ≤ U`. -/
 @[simp]
-theorem W1p.monoExponentL_ofTestFunctionₗ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q)
-    (φ : 𝓓(Ω, ℝ)) :
-    W1p.monoExponentL hpq (W1p.ofTestFunctionₗ m Ω q φ) = W1p.ofTestFunctionₗ m Ω p φ := by
+theorem W1p.ofExponentLE_restrictL_ofTestFunctionₗ {U : Opens E} (hΩ : Ω ≤ U)
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hpq : p ≤ q) (φ : 𝓓(U, ℝ)) :
+    W1p.ofExponentLE hpq (W1p.restrictL hΩ (W1p.ofTestFunctionₗ m U q φ)) =
+      W1p.restrictL hΩ (W1p.ofTestFunctionₗ m U p φ) := by
   apply W1p.ext_value
   apply Lp.ext
-  filter_upwards [W1p.value_monoExponentL_ae hpq (W1p.ofTestFunctionₗ m Ω q φ),
-    W1p.value_ofTestFunctionₗ_ae (p := q) φ,
-    W1p.value_ofTestFunctionₗ_ae (p := p) φ] with x h1 h2 h3
-  rw [h1, h2, h3]
-
-theorem W1p.monoExponentL_restrictL_ofTestFunctionₗ_top {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hpq : p ≤ q) (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    W1p.monoExponentL hpq (W1p.restrictL le_top (W1p.ofTestFunctionₗ m ⊤ q φ)) =
-      W1p.restrictL (U := Ω) le_top (W1p.ofTestFunctionₗ m ⊤ p φ) := by
-  apply W1p.ext_value
-  apply Lp.ext
-  filter_upwards [W1p.value_monoExponentL_ae hpq _,
-    W1p.value_restrictL_ofTestFunctionₗ_ae (U := Ω) (p := q) le_top φ,
-    W1p.value_restrictL_ofTestFunctionₗ_ae (U := Ω) (p := p) le_top φ] with x h1 h2 h3
-  rw [h1, h2, h3]
-
-theorem W1p.monoExponentL_mem_w1p0Submodule {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hpq : p ≤ q) {u : W1p m Ω q} (hu : u ∈ w1p0Submodule m Ω q) :
-    W1p.monoExponentL hpq u ∈ w1p0Submodule m Ω p := by
-  have hsub : (w1p0Submodule m Ω q : Set (W1p m Ω q)) ⊆
-      W1p.monoExponentL hpq ⁻¹' (w1p0Submodule m Ω p : Set (W1p m Ω p)) := by
-    refine w1p0Submodule_subset_of_isClosed
-      ((w1p0Submodule m Ω p).isClosed.preimage (W1p.monoExponentL hpq).continuous) fun φ ↦ ?_
-    change W1p.monoExponentL hpq (W1p.ofTestFunctionₗ m Ω q φ) ∈ w1p0Submodule m Ω p
-    rw [W1p.monoExponentL_ofTestFunctionₗ]
-    exact W1p.ofTestFunctionₗ_mem_w1p0Submodule φ
-  exact hsub hu
+  rw [W1p.coeFn_value_ofExponentLE]
+  filter_upwards [W1p.value_restrictL_ofTestFunctionₗ_ae (U := Ω) (p := q) hΩ φ,
+    W1p.value_restrictL_ofTestFunctionₗ_ae (U := Ω) (p := p) hΩ φ] with x h1 h2
+  rw [h1, h2]
 
 end MonoExponent
 
@@ -485,7 +359,7 @@ theorem W1p.mem_w1p0Submodule_ball_of_mem_w1p0Submodule_two {p : ℝ≥0∞} [Fa
     have hae := hwd1.ae_eq (W1p.hasWeakFDerivOn z₂)
     exact hae.mono fun x hx ↦ (InnerProductSpace.toDual ℝ E).injective hx
   let Z₂ : W1p m (⊤ : Opens E) 2 :=
-    (W1p0.extendByZeroL (p := 2) (Omega := B) le_top ⟨z₂, hz₂⟩).1
+    (W1p0.extendByZeroL (p := 2) (Omega := B) le_top ⟨z₂, hz₂⟩).val
   have hZ₂_val : (W1p.value Z₂ : E → ℝ) =ᵐ[m.restrict ((⊤ : Opens E) : Set E)]
       (ball x₀ r).indicator (W1p.value z : E → ℝ) := by
     have h1 : (W1p.value Z₂ : E → ℝ) =ᵐ[m.restrict ((⊤ : Opens E) : Set E)]
@@ -641,7 +515,7 @@ theorem tendsto_gradient_of_tendsto_pLaplacePairing_sub {Ω : Opens E} {p : ℝ�
   have hp_pos : 0 < p.toReal := zero_lt_one.trans hp_gt1
   have hgrad_sub : ∀ k, (W1p.gradient (h k - u) : E → E) =ᵐ[m.restrict (Ω : Set E)]
       fun x ↦ W1p.gradient (h k) x - W1p.gradient u x := fun k ↦ by
-    rw [W1p.gradient_sub]
+    rw [map_sub]
     exact Lp.coeFn_sub (W1p.gradient (h k)) (W1p.gradient u)
   have hpair_eq : ∀ k, pLaplacePairing (h k) (h k - u) - pLaplacePairing u (h k - u) =
       ∫ x in (Ω : Set E),
@@ -915,9 +789,8 @@ private lemma exists_seq_smooth_pHarmonic_tendsto_of_poincare {Ω : Opens E}
     have hq_pos : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans hq1).ne' hq_top
     have hpow := (div_le_div_iff_of_pos_right hq_pos).mp hmin
     exact (Real.rpow_le_rpow_iff (norm_nonneg _) (norm_nonneg _) hq_pos).mp hpow
-  have hgrad_g_lim : Tendsto (fun k ↦ W1p.gradient (g k)) atTop (𝓝 (W1p.gradient uB)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      ((W1p.gradientL (mu := m) (Omega := B) (p := q)).continuous.tendsto uB).comp hg_lim
+  have hgrad_g_lim : Tendsto (fun k ↦ W1p.gradient (g k)) atTop (𝓝 (W1p.gradient uB)) :=
+    ((W1p.gradient (mu := m) (Omega := B) (p := q)).continuous.tendsto uB).comp hg_lim
   obtain ⟨M, hM_g⟩ := isBounded_iff_forall_norm_le.mp (isBounded_range_of_tendsto _ hgrad_g_lim)
   have hM : ∀ k, ‖W1p.gradient (h k)‖ ≤ max M 0 := fun k ↦
     (hh_grad_le k).trans ((hM_g (W1p.gradient (g k)) ⟨k, rfl⟩).trans (le_max_left _ _))
@@ -935,7 +808,7 @@ private lemma exists_seq_smooth_pHarmonic_tendsto_of_poincare {Ω : Opens E}
   simp_rw [hpair_eq]
   have hgrad_diff : Tendsto (fun k ↦ ‖W1p.gradient (g k - uB)‖) atTop (𝓝 0) := by
     have ht := tendsto_iff_norm_sub_tendsto_zero.mp hgrad_g_lim
-    exact ht.congr fun k ↦ by rw [W1p.gradient_sub]
+    exact ht.congr fun k ↦ by rw [map_sub]
   have hbound : ∀ k, |pLaplacePairing (h k) (g k - uB) - pLaplacePairing uB (g k - uB)| ≤
       ((max M 0) ^ (q.toReal - 1) + ‖W1p.gradient uB‖ ^ (q.toReal - 1)) *
         ‖W1p.gradient (g k - uB)‖ := fun k ↦ by

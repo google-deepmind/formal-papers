@@ -71,7 +71,7 @@ theorem exists_internalAlgebra_symmDiff_lt {k : ℕ} {N : ℕ → ℕ} (hN : ∀
 /-- Pointwise staircase approximation of a `[0, 1]`-valued number by `L` thresholds. -/
 lemma abs_sub_staircase_le {L : ℕ} (hL : 0 < L) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
     |y - (1 / (L : ℝ)) * ∑ l : Fin L,
-        if ((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ y then (1 : ℝ) else 0| ≤ 1 / (L : ℝ) := by
+        if ((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ y then (1 : ℝ) else 0| ≤ 1 / (L : ℝ) := by
   have hLpos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL
   set m : ℕ := Nat.floor (y * (L : ℝ))
   have hm_le_L : m ≤ L := by
@@ -81,30 +81,30 @@ lemma abs_sub_staircase_le {L : ℕ} (hL : 0 < L) {y : ℝ} (hy0 : 0 ≤ y) (hy1
   have hm_le : (m : ℝ) ≤ y * (L : ℝ) := Nat.floor_le (mul_nonneg hy0 hLpos.le)
   have hlt_m1 : y * (L : ℝ) < ((m + 1 : ℕ) : ℝ) := by
     simpa [Nat.cast_add, Nat.cast_one] using Nat.lt_floor_add_one (y * (L : ℝ))
-  have hsum : (∑ l : Fin L, if ((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ y then (1 : ℝ) else 0) =
+  have hsum : (∑ l : Fin L, if ((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ y then (1 : ℝ) else 0) =
       (m : ℝ) := by
-    have hiff : ∀ l : Fin L, (((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ y) ↔ l.1 < m := by
+    have hiff : ∀ l : Fin L, (((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ y) ↔ l.val < m := by
       intro l
       rw [div_le_iff₀ hLpos]
       constructor
       · intro hle
-        have hnat : l.1 + 1 ≤ m := Nat.le_floor hle
+        have hnat : l.val + 1 ≤ m := Nat.le_floor hle
         omega
       · intro hlt
-        have hnat : ((l.1 + 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast hlt
+        have hnat : ((l.val + 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast hlt
         exact hnat.trans hm_le
     simp_rw [hiff]
     rw [Finset.sum_boole]
-    have hcard : (Finset.univ.filter fun l : Fin L ↦ l.1 < m).card = m := by
-      let emb : Fin m → Fin L := fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 hm_le_L⟩
+    have hcard : (Finset.univ.filter fun l : Fin L ↦ l.val < m).card = m := by
+      let emb : Fin m → Fin L := fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hm_le_L⟩
       have hemb_inj : Function.Injective emb := fun a b h ↦
         Fin.ext (by simpa [emb] using congrArg Fin.val h)
-      have himg : Finset.univ.image emb = Finset.univ.filter (fun l : Fin L ↦ l.1 < m) := by
+      have himg : Finset.univ.image emb = Finset.univ.filter (fun l : Fin L ↦ l.val < m) := by
         ext l
         simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
         constructor
-        · rintro ⟨i, rfl⟩; exact i.2
-        · intro hl; exact ⟨⟨l.1, hl⟩, rfl⟩
+        · rintro ⟨i, rfl⟩; exact i.isLt
+        · intro hl; exact ⟨⟨l.val, hl⟩, rfl⟩
       rw [← himg, Finset.card_image_of_injective _ hemb_inj, Finset.card_fin]
     exact_mod_cast hcard
   rw [hsum, abs_le]
@@ -145,7 +145,7 @@ theorem exists_internalSimple_unit_l1_lt {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n
     rw [div_lt_iff₀ hLreal]
     have h1 : 4 < (L : ℝ) * η := (div_lt_iff₀ hη).mp hL
     linarith
-  let A : Fin L → Set (UltraSpace k N) := fun l ↦ {x | ((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f x}
+  let A : Fin L → Set (UltraSpace k N) := fun l ↦ {x | ((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f x}
   have hA_meas : ∀ l, MeasurableSet[coordSigma S] (A l) := fun l ↦
     hf_meas measurableSet_Ici
   have hexU : ∀ l : Fin L, ∃ U ∈ internalAlgebra S,
@@ -167,7 +167,7 @@ theorem exists_internalSimple_unit_l1_lt {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n
     intro x
     have h1 : |f x - g x| ≤ 1 / (L : ℝ) := by
       have hg_eq : g x = (1 / (L : ℝ)) *
-          ∑ l : Fin L, if ((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f x then (1 : ℝ) else 0 := by
+          ∑ l : Fin L, if ((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f x then (1 : ℝ) else 0 := by
         simp [g, Set.indicator, A]
       rw [hg_eq]
       exact abs_sub_staircase_le hLpos (hf_mem x).1 (hf_mem x).2
@@ -669,7 +669,7 @@ def lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} (e : Finset (Fin k)) :
       (π : {t : Finset (Fin k) // t ∈ e.powersetCard (e.card - 1)} →
         UltraSpace k N → Fin M)
       (P : ({t : Finset (Fin k) // t ∈ e.powersetCard (e.card - 1)} → Fin M) → Prop),
-      (∀ t c, π t ⁻¹' {c} ∈ internalAlgebra t.1) ∧
+      (∀ t c, π t ⁻¹' {c} ∈ internalAlgebra t.val) ∧
       U = {x | P (fun t ↦ π t x)}}
 
 theorem isSetRing_lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} (e : Finset (Fin k)) :
@@ -679,7 +679,7 @@ theorem isSetRing_lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} (e : Finset (Fin k))
       fun t c ↦ by
         have hc : c = 0 := Subsingleton.elim c 0
         subst hc
-        convert univ_mem_internalAlgebra t.1
+        convert univ_mem_internalAlgebra t.val
         ext x; simp,
       by ext x; simp⟩
   union_mem := by
@@ -723,7 +723,7 @@ theorem univ_mem_lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} (e : Finset (Fin k)) 
     fun t c ↦ by
       have hc : c = 0 := Subsingleton.elim c 0
       subst hc
-      convert univ_mem_internalAlgebra t.1
+      convert univ_mem_internalAlgebra t.val
       ext x; simp,
     by ext x; simp⟩
 
@@ -747,10 +747,10 @@ theorem lowerSigma_eq_generateFrom_lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} {e 
     have hEt₀ : E ∈ internalAlgebra t₀ := internalAlgebra_mono hst₀ hEs
     apply MeasurableSpace.measurableSet_generateFrom
     refine ⟨2, by omega,
-      fun t x ↦ if t.1 = t₀ then (if x ∈ E then (1 : Fin 2) else 0) else 0,
+      fun t x ↦ if t.val = t₀ then (if x ∈ E then (1 : Fin 2) else 0) else 0,
       fun v ↦ v ⟨t₀, ht₀_mem⟩ = 1, ?_, ?_⟩
     · intro t c
-      by_cases ht : t.1 = t₀
+      by_cases ht : t.val = t₀
       · rw [ht]
         fin_cases c
         · convert compl_mem_internalAlgebra hEt₀
@@ -758,9 +758,9 @@ theorem lowerSigma_eq_generateFrom_lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} {e 
         · convert hEt₀
           ext x; simp [ht]
       · fin_cases c
-        · convert univ_mem_internalAlgebra t.1
+        · convert univ_mem_internalAlgebra t.val
           ext x; simp [ht]
-        · convert empty_mem_internalAlgebra t.1
+        · convert empty_mem_internalAlgebra t.val
           ext x; simp [ht]
     · ext x
       simp
@@ -780,8 +780,8 @@ theorem lowerSigma_eq_generateFrom_lowerLevelAlg {k : ℕ} {N : ℕ → ℕ} {e 
         rwa [hfun]
     rw [heq]
     refine Finset.measurableSet_biUnion _ fun v _ ↦ Finset.measurableSet_biInter _ fun t _ ↦ ?_
-    have ht_ssub : t.1 ⊂ e := by
-      have ht_mem := Finset.mem_powersetCard.mp t.2
+    have ht_ssub : t.val ⊂ e := by
+      have ht_mem := Finset.mem_powersetCard.mp t.property
       exact Finset.ssubset_iff_subset_ne.mpr ⟨ht_mem.1, fun h ↦ by
         have hc := ht_mem.2; rw [h] at hc; omega⟩
     exact coordSigma_le_lowerSigma ht_ssub _
@@ -875,7 +875,7 @@ theorem exists_levelPartition_l1_approx {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n,
       ∀ q : Q,
         let β : UltraSpace k N →
             {t : Finset (Fin k) // t ∈ (target q).powersetCard (j - 1)} → Fin M :=
-          fun x t ↦ π t.1 x
+          fun x t ↦ π t.val x
         ∫ x, |f q x - finCondExp (loebMeasure hN) β (f q) x| ∂(loebMeasure hN) < η := by
   classical
   let _ : Fintype Q := Fintype.ofFinite Q
@@ -892,7 +892,7 @@ theorem exists_levelPartition_l1_approx {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n,
     have h1 : 8 < (L : ℝ) * η := (div_lt_iff₀ hη).mp hL
     linarith
   let A : Q → Fin L → Set (UltraSpace k N) :=
-    fun q l ↦ {x | ((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f q x}
+    fun q l ↦ {x | ((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f q x}
   have hA_meas : ∀ q l, MeasurableSet[lowerSigma (target q)] (A q l) := fun q l ↦
     hf_meas q measurableSet_Ici
   have hexU : ∀ q l, ∃ U ∈ lowerLevelAlg (target q),
@@ -905,21 +905,21 @@ theorem exists_levelPartition_l1_approx {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n,
     {p : Q × Fin L // t ∈ (target p.1).powersetCard ((target p.1).card - 1)}
   have href : ∀ t : Finset (Fin k),
       ∃ (Kt : ℕ) (_ : 0 < Kt) (ρt : UltraSpace k N → Fin Kt)
-        (projt : ∀ p : idx t, Fin Kt → Fin (Mql p.1.1 p.1.2)),
+        (projt : ∀ p : idx t, Fin Kt → Fin (Mql p.val.1 p.val.2)),
         (t.card = j - 1 → ∀ c, ρt ⁻¹' {c} ∈ internalAlgebra t) ∧
-        ∀ p : idx t, ∀ x, πql p.1.1 p.1.2 ⟨t, p.2⟩ x = projt p (ρt x) := by
+        ∀ p : idx t, ∀ x, πql p.val.1 p.val.2 ⟨t, p.property⟩ x = projt p (ρt x) := by
     intro t
     by_cases ht : t.card = j - 1
     · obtain ⟨Kt, hKt, ρt, projt, hρt, hcomp⟩ :=
         exists_common_refinement_internal (t := t) (ι := idx t)
-          (fun p ↦ Mql p.1.1 p.1.2)
-          (fun p ↦ hMql p.1.1 p.1.2)
-          (fun p ↦ πql p.1.1 p.1.2 ⟨t, p.2⟩)
-          (fun p c ↦ hπql p.1.1 p.1.2 ⟨t, p.2⟩ c)
+          (fun p ↦ Mql p.val.1 p.val.2)
+          (fun p ↦ hMql p.val.1 p.val.2)
+          (fun p ↦ πql p.val.1 p.val.2 ⟨t, p.property⟩)
+          (fun p c ↦ hπql p.val.1 p.val.2 ⟨t, p.property⟩ c)
       exact ⟨Kt, hKt, ρt, projt, fun _ ↦ hρt, hcomp⟩
     · have hempty : IsEmpty (idx t) := ⟨fun p ↦ by
-        have hp := (Finset.mem_powersetCard.mp p.2).2
-        rw [htarget p.1.1] at hp
+        have hp := (Finset.mem_powersetCard.mp p.property).2
+        rw [htarget p.val.1] at hp
         exact ht hp⟩
       exact ⟨1, Nat.one_pos, fun _ ↦ 0, fun p ↦ (hempty.false p).elim,
         fun h ↦ (ht h).elim, fun p ↦ (hempty.false p).elim⟩
@@ -932,41 +932,41 @@ theorem exists_levelPartition_l1_approx {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n,
     fun t x ↦ Fin.castLE (hKt_le t) (ρt t x)
   have hπ_mem : ∀ t c, t.card = j - 1 → π t ⁻¹' {c} ∈ internalAlgebra t := by
     intro t c ht
-    by_cases hc : c.1 < Kt t
-    · have hpre : π t ⁻¹' {c} = ρt t ⁻¹' {⟨c.1, hc⟩} := by
+    by_cases hc : c.val < Kt t
+    · have hpre : π t ⁻¹' {c} = ρt t ⁻¹' {⟨c.val, hc⟩} := by
         ext x
         simp only [π, Set.mem_preimage, Set.mem_singleton_iff, Fin.ext_iff, Fin.val_castLE]
       rw [hpre]
-      exact hρt t ht ⟨c.1, hc⟩
+      exact hρt t ht ⟨c.val, hc⟩
     · have hpre : π t ⁻¹' {c} = ∅ := by
         ext x
         simp only [π, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
         intro h
-        have hlt := (ρt t x).2
-        have hval : (ρt t x).1 = c.1 := by simpa [Fin.ext_iff] using h
+        have hlt := (ρt t x).isLt
+        have hval : (ρt t x).val = c.val := by simpa [Fin.ext_iff] using h
         omega
       rw [hpre]
       exact empty_mem_internalAlgebra t
   refine ⟨M, hMpos, π, hπ_mem, ?_⟩
   intro q
   let ιq := {t : Finset (Fin k) // t ∈ (target q).powersetCard (j - 1)}
-  let β : UltraSpace k N → ιq → Fin M := fun x t ↦ π t.1 x
+  let β : UltraSpace k N → ιq → Fin M := fun x t ↦ π t.val x
   have hβ_meas : ∀ v : ιq → Fin M, MeasurableSet (β ⁻¹' {v}) := by
     intro v
-    have hpre : β ⁻¹' {v} = ⋂ t ∈ (Finset.univ : Finset ιq), π t.1 ⁻¹' {v t} := by
+    have hpre : β ⁻¹' {v} = ⋂ t ∈ (Finset.univ : Finset ιq), π t.val ⁻¹' {v t} := by
       ext x
       simp [β, funext_iff]
     rw [hpre]
     refine Finset.measurableSet_biInter _ fun t _ ↦ ?_
-    have htcard : t.1.card = j - 1 := (Finset.mem_powersetCard.mp t.2).2
-    exact measurableSet_of_mem_internalAlgebra (hπ_mem t.1 (v t) htcard)
+    have htcard : t.val.card = j - 1 := (Finset.mem_powersetCard.mp t.property).2
+    exact measurableSet_of_mem_internalAlgebra (hπ_mem t.val (v t) htcard)
   let castSub : {t : Finset (Fin k) // t ∈ (target q).powersetCard ((target q).card - 1)} ≃ ιq :=
     Equiv.subtypeEquivRight fun t ↦ by rw [htarget q]
   let φ : (ιq → Fin M) → ℝ := fun v ↦
     (1 / (L : ℝ)) * ∑ l : Fin L,
       if Pql q l (fun t ↦
-        if hlt : (v (castSub t)).1 < Kt t.1 then
-          projt t.1 ⟨(q, l), t.2⟩ ⟨(v (castSub t)).1, hlt⟩
+        if hlt : (v (castSub t)).val < Kt t.val then
+          projt t.val ⟨(q, l), t.property⟩ ⟨(v (castSub t)).val, hlt⟩
         else ⟨0, hMql q l⟩) then (1 : ℝ) else 0
   have hφ_eq : ∀ x, φ (β x) =
       (1 / (L : ℝ)) * ∑ l : Fin L, (U q l).indicator (fun _ ↦ (1 : ℝ)) x := by
@@ -976,18 +976,18 @@ theorem exists_levelPartition_l1_approx {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n,
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     have harg : (fun t :
           {t : Finset (Fin k) // t ∈ (target q).powersetCard ((target q).card - 1)} ↦
-        if hlt : (β x (castSub t)).1 < Kt t.1 then
-          projt t.1 ⟨(q, l), t.2⟩ ⟨(β x (castSub t)).1, hlt⟩
+        if hlt : (β x (castSub t)).val < Kt t.val then
+          projt t.val ⟨(q, l), t.property⟩ ⟨(β x (castSub t)).val, hlt⟩
         else ⟨0, hMql q l⟩) = fun t ↦ πql q l t x := by
       funext t
-      have hlt : (β x (castSub t)).1 < Kt t.1 := by
-        change (ρt t.1 x).1 < Kt t.1
-        exact (ρt t.1 x).2
+      have hlt : (β x (castSub t)).val < Kt t.val := by
+        change (ρt t.val x).val < Kt t.val
+        exact (ρt t.val x).isLt
       simp only [hlt, ↓reduceDIte]
-      have hfin : (⟨(β x (castSub t)).1, hlt⟩ : Fin (Kt t.1)) = ρt t.1 x := by
+      have hfin : (⟨(β x (castSub t)).val, hlt⟩ : Fin (Kt t.val)) = ρt t.val x := by
         apply Fin.ext; rfl
       rw [hfin]
-      exact (hcomp t.1 ⟨(q, l), t.2⟩ x).symm
+      exact (hcomp t.val ⟨(q, l), t.property⟩ x).symm
     rw [harg, hU_eq q l]
     simp [Set.indicator]
   have hfq_m : Measurable (f q) := (hf_meas q).mono (lowerSigma_le_ambient (target q)) le_rfl
@@ -1010,7 +1010,7 @@ theorem exists_levelPartition_l1_approx {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n,
     let g : ℝ := (1 / (L : ℝ)) * ∑ l : Fin L, (A q l).indicator (fun _ ↦ (1 : ℝ)) x
     have h1 : |f q x - g| ≤ 1 / (L : ℝ) := by
       have hg_eq : g = (1 / (L : ℝ)) *
-          ∑ l : Fin L, if ((l.1 + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f q x then (1 : ℝ) else 0 := by
+          ∑ l : Fin L, if ((l.val + 1 : ℕ) : ℝ) / (L : ℝ) ≤ f q x then (1 : ℝ) else 0 := by
         simp [g, Set.indicator, A]
       rw [hg_eq]
       exact abs_sub_staircase_le hLpos (hf_mem q x).1 (hf_mem q x).2

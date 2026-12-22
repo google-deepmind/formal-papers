@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Probability.Distributions.Elliptical
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Distributions.GeneralizedNormal.Basic
 
@@ -11,8 +12,10 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Geometry.Euclidean.Volume.Sphere
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.MeasureTheory.Constructions.PiLp
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -65,6 +68,11 @@ Outside `0 < q ∧ Sigma.PosDef` (and in dimension `d = 0`), the density and mea
   `ProbabilityTheory.isEllipticallySymmetric_expPowerMeasure`: spherical symmetry of centered
   isotropic laws and elliptical symmetry of general positive-definite exponential power laws.
 * Concrete `Fin 2` examples and degenerate-parameter boundary examples.
+
+## References
+
+* Zeyuan Yu, Zhi Chang, Shiwei Lan, *Probabilistic Geodesic Flow Matching on Location-Scale
+  Families*, arXiv:2609.34613 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -494,7 +502,7 @@ theorem integrable_expPowerMeasure_iff {E : Type*} [NormedAddCommGroup E] [Norme
   have hpdf : expPowerPDF μ Sigma q = fun x ↦ ENNReal.ofReal (expPowerPDFReal μ Sigma q x) :=
     funext (expPowerPDF_def μ Sigma q)
   rw [expPowerMeasure_def, hpdf]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_expPowerPDFReal μ Sigma q).aemeasurable
     (ae_of_all _ (expPowerPDFReal_nonneg μ Sigma q))
 
@@ -506,7 +514,7 @@ theorem integral_expPowerMeasure_eq {E : Type*} [NormedAddCommGroup E] [NormedSp
   have hpdf : expPowerPDF μ Sigma q = fun x ↦ ENNReal.ofReal (expPowerPDFReal μ Sigma q x) :=
     funext (expPowerPDF_def μ Sigma q)
   rw [expPowerMeasure_def, hpdf]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_expPowerPDFReal μ Sigma q).aemeasurable
     (ae_of_all _ (expPowerPDFReal_nonneg μ Sigma q)) g
 
@@ -778,18 +786,18 @@ theorem integral_expPowerPDFReal [Nonempty ι] {q : ℝ} {Sigma : Matrix ι ι �
 /-- A random vector with law `expPowerMeasure μ Sigma q` admits a Lebesgue density (`HasPDF`). -/
 theorem hasPDF_expPowerMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → EuclideanSpace ℝ ι} {μ : EuclideanSpace ℝ ι} {Sigma : Matrix ι ι ℝ} {q : ℝ}
-    (hX : HasLaw X (expPowerMeasure μ Sigma q) P) : HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (aemeasurable_expPowerPDF μ Sigma q volume) hX
+    (hX : HasLaw X (expPowerMeasure μ Sigma q) P) : HasPDF X P := by
+  rw [expPowerMeasure_def] at hX
+  exact hX.hasPDF (aemeasurable_expPowerPDF μ Sigma q volume)
 
 /-- The Lebesgue density of a random vector with law `expPowerMeasure μ Sigma q` agrees almost
 everywhere with `expPowerPDF μ Sigma q`. -/
 theorem pdf_expPowerMeasure_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → EuclideanSpace ℝ ι} {μ : EuclideanSpace ℝ ι} {Sigma : Matrix ι ι ℝ} {q : ℝ}
     (hX : HasLaw X (expPowerMeasure μ Sigma q) P) :
-    pdf X P =ᵐ[volume] expPowerPDF μ Sigma q :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (aemeasurable_expPowerPDF μ Sigma q volume) hX
+    pdf X P =ᵐ[volume] expPowerPDF μ Sigma q := by
+  rw [expPowerMeasure_def] at hX
+  exact hX.pdf_eq (aemeasurable_expPowerPDF μ Sigma q volume)
 
 /-- The Radon–Nikodym derivative of `expPowerMeasure μ Sigma q` with respect to Lebesgue measure
 is `expPowerPDF μ Sigma q`. -/

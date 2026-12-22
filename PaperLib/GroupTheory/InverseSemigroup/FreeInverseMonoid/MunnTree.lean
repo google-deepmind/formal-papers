@@ -60,6 +60,9 @@ word-problem theorem, $F$-inverse/idempotent structure, and geodesic visit decom
   ISBN `981-02-3316-7`, `doi:10.1142/3645`.
 - J. M. Howie, *Fundamentals of Semigroup Theory*, Oxford University Press, 1995,
   ISBN `0-19-851194-9`, `doi:10.1093/oso/9780198511946.001.0001`.
+* Tara Macalister Brough, Marianne Johnson, Mark Kambites, Carl-Fredrik Nyberg-Brodda, *Free
+  inverse monoids are co-context-free*, arXiv:2511.00566 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -641,12 +644,12 @@ private abbrev IdempSub (α : Type*) :=
 
 private instance instCommMonoidIdempSub : CommMonoid (IdempSub α) where
   one := ⟨1, InverseSemigroup.mem_idempotents_iff.mpr (mul_one 1)⟩
-  mul e f := ⟨e.1 * f.1, InverseSemigroup.mul_mem_idempotents e.2 f.2⟩
-  mul_assoc a b c := Subtype.ext (mul_assoc a.1 b.1 c.1)
-  one_mul a := Subtype.ext (one_mul a.1); mul_one a := Subtype.ext (mul_one a.1)
-  mul_comm a b := Subtype.ext (InverseSemigroup.comm_of_idempotent a.2 b.2)
+  mul e f := ⟨e.val * f.val, InverseSemigroup.mul_mem_idempotents e.property f.property⟩
+  mul_assoc a b c := Subtype.ext (mul_assoc a.val b.val c.val)
+  one_mul a := Subtype.ext (one_mul a.val); mul_one a := Subtype.ext (mul_one a.val)
+  mul_comm a b := Subtype.ext (InverseSemigroup.comm_of_idempotent a.property b.property)
 
-private lemma idempSub_mul_self (e : IdempSub α) : e * e = e := Subtype.ext e.2
+private lemma idempSub_mul_self (e : IdempSub α) : e * e = e := Subtype.ext e.property
 
 private lemma prod_union_idempSub {β : Type*} [DecidableEq β] (φ : β → IdempSub α)
     (A B : Finset β) : (∏ x ∈ A ∪ B, φ x) = (∏ x ∈ A, φ x) * (∏ x ∈ B, φ x) := by
@@ -685,14 +688,15 @@ private lemma scheiblichIdemp_union [DecidableEq α] (A B : Finset (FreeGroup α
   simp only [scheiblichIdemp, prod_union_idempSub, map_mul]
 
 private lemma scheiblich_step [DecidableEq α] (g : FreeGroup α) (x : α × Bool) :
-    (prefixIdemp g).1 * (wordLift g * mk (.of x)) =
-      (prefixIdemp g).1 * (prefixIdemp (g * FreeGroup.mk [x])).1 *
+    (prefixIdemp g).val * (wordLift g * mk (.of x)) =
+      (prefixIdemp g).val * (prefixIdemp (g * FreeGroup.mk [x])).val *
         wordLift (g * FreeGroup.mk [x]) := by
   rcases x with ⟨a, b⟩
   let h := g * FreeGroup.mk [(a, b)]; let s : FreeInverseMonoid α := mk (.of (a, b))
-  have he_h : (prefixIdemp h).1 * wordLift h = wordLift h :=
+  have he_h : (prefixIdemp h).val * wordLift h = wordLift h :=
     InverseSemigroup.mul_star_mul_self (wordLift h)
-  change (prefixIdemp g).1 * (wordLift g * s) = (prefixIdemp g).1 * (prefixIdemp h).1 * wordLift h
+  change (prefixIdemp g).val * (wordLift g * s) =
+      (prefixIdemp g).val * (prefixIdemp h).val * wordLift h
   by_cases hlast : g.toWord.getLast? = some (a, !b)
   · have hg_word : g.toWord = h.toWord ++ [(a, !b)] := by
       have hh : h.toWord = g.toWord.dropLast := by
@@ -702,7 +706,7 @@ private lemma scheiblich_step [DecidableEq α] (g : FreeGroup α) (x : α × Boo
       change mk (.ofList g.toWord) = mk (.ofList h.toWord) * star (mk (.of (a, b)))
       rw [hg_word, FreeMonoid.ofList_append, map_mul, FreeMonoid.ofList_singleton, star_mk,
         FreeMonoid.signedStar_of]
-    have hcalc : (prefixIdemp g).1 * wordLift h = wordLift g * s := by
+    have hcalc : (prefixIdemp g).val * wordLift h = wordLift g * s := by
       change (wordLift g * star (wordLift g)) * wordLift h = wordLift g * s
       rw [hwl_g, star_mul, star_star]
       calc (wordLift h * star s * (s * star (wordLift h))) * wordLift h
@@ -714,10 +718,10 @@ private lemma scheiblich_step [DecidableEq α] (g : FreeGroup α) (x : α × Boo
               (InverseSemigroup.star_mul_self_mem_idempotents (wordLift h))]
         _ = wordLift h * star s * s := by
             simp only [← mul_assoc, InverseSemigroup.mul_star_mul_self (wordLift h)]
-    calc (prefixIdemp g).1 * (wordLift g * s)
-        = ((prefixIdemp g).1 * (prefixIdemp g).1) * wordLift h := by rw [← hcalc, mul_assoc]
-      _ = (prefixIdemp g).1 * (prefixIdemp h).1 * wordLift h := by
-          rw [(prefixIdemp g).2]; nth_rw 1 [← he_h]; rw [← mul_assoc]
+    calc (prefixIdemp g).val * (wordLift g * s)
+        = ((prefixIdemp g).val * (prefixIdemp g).val) * wordLift h := by rw [← hcalc, mul_assoc]
+      _ = (prefixIdemp g).val * (prefixIdemp h).val * wordLift h := by
+          rw [(prefixIdemp g).property]; nth_rw 1 [← he_h]; rw [← mul_assoc]
   · have hwl_h : wordLift h = wordLift g * s := by
       change mk (.ofList h.toWord) = mk (.ofList g.toWord) * mk (.of (a, b))
       simp only [h, FreeGroup.toWord_mul_mk_eq, hlast, ↓reduceIte, List.concat_eq_append,
@@ -733,7 +737,7 @@ private theorem mk_ofList_eq_scheiblich [DecidableEq α] (w : List (α × Bool))
     rw [FreeGroup.toWord_one, FreeMonoid.ofList_nil]
   | append_singleton u x ih =>
     let g := FreeGroup.mk u; let h := g * FreeGroup.mk [x]
-    have heg : scheiblichIdemp (munnVertsWord u) * (prefixIdemp g).1 =
+    have heg : scheiblichIdemp (munnVertsWord u) * (prefixIdemp g).val =
         scheiblichIdemp (munnVertsWord u) := by
       have h1 := scheiblichIdemp_union (munnVertsWord u) {g}
       rw [Finset.union_eq_left.mpr (Finset.singleton_subset_iff.mpr (mk_mem_munnVertsWord u))] at h1
@@ -744,14 +748,15 @@ private theorem mk_ofList_eq_scheiblich [DecidableEq α] (w : List (α × Bool))
       refine ⟨?_, fun hy ↦ hy.elim Or.inl (Or.inr ∘ Or.inr)⟩
       rintro (hy | rfl | rfl); exacts [Or.inl hy, Or.inl (mk_mem_munnVertsWord u), Or.inr rfl]
     rw [FreeMonoid.ofList_append, map_mul, FreeMonoid.ofList_singleton, ih, ← FreeGroup.mul_mk,
-      hverts_ux, scheiblichIdemp_union, show scheiblichIdemp {h} = (prefixIdemp h).1 by
+      hverts_ux, scheiblichIdemp_union, show scheiblichIdemp {h} = (prefixIdemp h).val by
         simp only [scheiblichIdemp, Finset.prod_singleton]; rfl]
     calc (scheiblichIdemp (munnVertsWord u) * wordLift g) * mk (.of x)
-        = scheiblichIdemp (munnVertsWord u) * ((prefixIdemp g).1 * (wordLift g * mk (.of x))) := by
+        = scheiblichIdemp (munnVertsWord u) * ((prefixIdemp g).val * (wordLift g * mk
+            (.of x))) := by
           nth_rw 1 [← heg]; simp only [mul_assoc]
       _ = scheiblichIdemp (munnVertsWord u) *
-            ((prefixIdemp g).1 * (prefixIdemp h).1 * wordLift h) := by rw [scheiblich_step]
-      _ = scheiblichIdemp (munnVertsWord u) * (prefixIdemp h).1 * wordLift h := by
+            ((prefixIdemp g).val * (prefixIdemp h).val * wordLift h) := by rw [scheiblich_step]
+      _ = scheiblichIdemp (munnVertsWord u) * (prefixIdemp h).val * wordLift h := by
           simp only [← mul_assoc, heg]
 
 /-- **Injectivity of `toExelMonoid`**: the canonical homomorphism from `FreeInverseMonoid α` into
@@ -1077,7 +1082,7 @@ theorem exists_lastVisit_isReduced {r z : List (α × Bool)} (hr : FreeGroup.IsR
   obtain ⟨es, rest, hinv_eq, hes⟩ := exists_firstVisit_isReduced hr.invRev hmem
   have hlen : (FreeGroup.invRev r).length = r.length := FreeGroup.invRev_length
   let idx (i : Fin r.length) : Fin (FreeGroup.invRev r).length :=
-    ⟨r.length - 1 - i.1, by rw [hlen]; omega⟩
+    ⟨r.length - 1 - i.val, by rw [hlen]; omega⟩
   let fs (i : Fin r.length) : List (α × Bool) := FreeGroup.invRev (es (idx i))
   refine ⟨FreeGroup.invRev rest, fs, ?_, ?_, fun i ↦ ?_⟩
   · have hz_eq := congrArg FreeGroup.invRev hinv_eq

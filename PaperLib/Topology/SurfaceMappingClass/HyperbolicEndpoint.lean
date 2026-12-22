@@ -41,8 +41,8 @@ def sphereZeroOneHomeoCircle : Metric.sphere (0 : ℂ) 1 ≃ₜ Circle where
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun :=
-    Continuous.subtype_mk continuous_subtype_val (fun u ↦ by simp [Submonoid.unitSphere])
-  continuous_invFun := Continuous.subtype_mk continuous_subtype_val
+    Continuous.subtype_mk continuous_subtypeVal (fun u ↦ by simp [Submonoid.unitSphere])
+  continuous_invFun := Continuous.subtype_mk continuous_subtypeVal
     (fun z ↦ mem_sphere_zero_iff_norm.mpr (Circle.norm_coe z))
 
 @[simp] theorem coe_sphereZeroOneHomeoCircle (u : Metric.sphere (0 : ℂ) 1) :
@@ -333,7 +333,7 @@ private theorem nonempty_inter_normalized_of_janiszewski {δ : ℝ} (hδ0 : 0 < 
     ((isCompact_Icc.image (Complex.continuous_ofReal.mul continuous_const)).union
       (isCompact_Icc.image (Complex.continuous_ofReal.mul continuous_const))).union
       (isCompact_Icc.image
-        (continuous_const.mul (continuous_subtype_val.comp Circle.exp.continuous)))
+        (continuous_const.mul (continuous_subtypeVal.comp Circle.exp.continuous)))
   have hΓe_inter_T : Γe ∩ T ⊆ {(Circle.exp (-δ) : ℂ), (Circle.exp δ : ℂ)} := by
     rintro z ⟨((⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩) | ⟨t, _, rfl⟩), hzT⟩
     · have hn := mem_closedBall_zero_iff.mp hzT
@@ -356,7 +356,7 @@ private theorem nonempty_inter_normalized_of_janiszewski {δ : ℝ} (hδ0 : 0 < 
   let q : ℂ := ((3 / 2 : ℝ) : ℂ) * (b₁ : ℂ)
   have hTsep : q ∈ connectedComponentIn Tᶜ p := by
     refine (isPreconnected_univ.image (fun u : Circle ↦ ((3 / 2 : ℝ) : ℂ) * (u : ℂ))
-      (continuous_const.mul continuous_subtype_val).continuousOn).subset_connectedComponentIn
+      (continuous_const.mul continuous_subtypeVal).continuousOn).subset_connectedComponentIn
       ⟨b₂, Set.mem_univ _, rfl⟩ ?_ ⟨b₁, Set.mem_univ _, rfl⟩
     rintro _ ⟨u, _, rfl⟩ huT
     have hn := mem_closedBall_zero_iff.mp huT
@@ -438,17 +438,17 @@ private theorem nonempty_inter_normalized_of_janiszewski {δ : ℝ} (hδ0 : 0 < 
     have hp_norm : ‖p‖ = 3 / 2 := by simp [p]
     refine ⟨by linarith, by linarith, ?_⟩
     rwa [show Complex.arg p = Complex.arg (b₂ : ℂ) from
-      Complex.arg_real_mul (b₂ : ℂ) (by positivity)]
+      Complex.arg_ofReal_mul (by positivity) (b₂ : ℂ)]
   have hqQ : q ∉ Q := fun ⟨_, _, ha⟩ ↦ by
     rw [show Complex.arg q = Complex.arg (b₁ : ℂ) from
-      Complex.arg_real_mul (b₁ : ℂ) (by positivity)] at ha
+      Complex.arg_ofReal_mul (by positivity) (b₁ : ℂ)] at ha
     linarith
   have hQ_sub : Q ⊆ (S ∪ T)ᶜ := fun z ⟨h1, h2, ha⟩ hzST ↦ by
     rcases hzST with (hzK | ((⟨r, hr, rfl⟩ | ⟨r, hr, rfl⟩) | ⟨t, _, rfl⟩)) | hzT
     · linarith [mem_closedBall_zero_iff.mp (hK₁b hzK)]
-    · rw [Complex.arg_real_mul _ (by linarith [hr.1] : 0 < r),
+    · rw [Complex.arg_ofReal_mul (by linarith [hr.1] : 0 < r),
         Circle.arg_exp (by linarith) (by linarith), abs_of_pos hδ0] at ha; linarith
-    · rw [Complex.arg_real_mul _ (by linarith [hr.1] : 0 < r),
+    · rw [Complex.arg_ofReal_mul (by linarith [hr.1] : 0 < r),
         Circle.arg_exp (by linarith) (by linarith), abs_neg, abs_of_pos hδ0] at ha; linarith
     · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), Circle.norm_coe,
         mul_one] at h2; linarith
@@ -459,7 +459,7 @@ private theorem nonempty_inter_normalized_of_janiszewski {δ : ℝ} (hδ0 : 0 < 
     have hQbar_cl : IsClosed Qbar :=
       ((isCompact_Icc.prod isCompact_Icc).image
         ((Complex.continuous_ofReal.comp continuous_fst).mul
-          ((continuous_subtype_val.comp Circle.exp.continuous).comp continuous_snd))).isClosed
+          ((continuous_subtypeVal.comp Circle.exp.continuous).comp continuous_snd))).isClosed
     have hQ_sub_bar : Q ⊆ Qbar := by
       rintro w ⟨h1, h2, ha⟩
       exact ⟨(‖w‖, Complex.arg w), ⟨⟨h1.le, h2.le⟩, abs_le.mp ha.le⟩, by
@@ -469,7 +469,7 @@ private theorem nonempty_inter_normalized_of_janiszewski {δ : ℝ} (hδ0 : 0 < 
     have hrn : ‖(r : ℂ) * (Circle.exp t : ℂ)‖ = r := by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by linarith), Circle.norm_coe, mul_one]
     have hta : Complex.arg ((r : ℂ) * (Circle.exp t : ℂ)) = t := by
-      rw [Complex.arg_real_mul _ (by linarith : 0 < r), Circle.arg_exp (by linarith) (by linarith)]
+      rw [Complex.arg_ofReal_mul (by linarith : 0 < r), Circle.arg_exp (by linarith) (by linarith)]
     rcases eq_or_lt_of_le hr1 with rfl | hr1'
     · exact Or.inr (mem_closedBall_zero_iff.mpr hrn.le)
     rcases eq_or_lt_of_le hr2 with rfl | hr2'
@@ -520,14 +520,14 @@ theorem nonempty_inter_of_endpointsLink_of_isClosed {C₁ C₂ : Set ℍ}
       continuous_invFun := continuous_const.mul continuous_id }
   have hrot_norm : ∀ z : ℂ, ‖rot z‖ = ‖z‖ := fun z ↦ by simp [rot]
   let rotS : Metric.sphere (0 : ℂ) 1 ≃ₜ Metric.sphere (0 : ℂ) 1 :=
-    { toFun := fun x ↦ ⟨rot (x : ℂ), by simp [hrot_norm, mem_sphere_zero_iff_norm.mp x.2]⟩
-      invFun := fun x ↦ ⟨rot.symm (x : ℂ), by simp [rot, mem_sphere_zero_iff_norm.mp x.2]⟩
+    { toFun := fun x ↦ ⟨rot (x : ℂ), by simp [hrot_norm, mem_sphere_zero_iff_norm.mp x.property]⟩
+      invFun := fun x ↦ ⟨rot.symm (x : ℂ), by simp [rot, mem_sphere_zero_iff_norm.mp x.property]⟩
       left_inv := fun x ↦ Subtype.ext (rot.symm_apply_apply _)
       right_inv := fun x ↦ Subtype.ext (rot.apply_symm_apply _)
-      continuous_toFun := Continuous.subtype_mk (rot.continuous.comp continuous_subtype_val)
-        (fun x ↦ by simp [hrot_norm, mem_sphere_zero_iff_norm.mp x.2])
-      continuous_invFun := Continuous.subtype_mk (rot.symm.continuous.comp continuous_subtype_val)
-        (fun x ↦ by simp [rot, mem_sphere_zero_iff_norm.mp x.2]) }
+      continuous_toFun := Continuous.subtype_mk (rot.continuous.comp continuous_subtypeVal)
+        (fun x ↦ by simp [hrot_norm, mem_sphere_zero_iff_norm.mp x.property])
+      continuous_invFun := Continuous.subtype_mk (rot.symm.continuous.comp continuous_subtypeVal)
+        (fun x ↦ by simp [rot, mem_sphere_zero_iff_norm.mp x.property]) }
   have hrot_a₁ : rot (a₁ : ℂ) = (Circle.exp (-δ) : ℂ) := by
     calc rot (a₁ : ℂ) = (u : ℂ) * (z₁ : ℂ) := by simp [rot, z₁]
       _ = ((u * z₁ : Circle) : ℂ) := (Circle.coe_mul u z₁).symm
@@ -614,7 +614,7 @@ theorem nonempty_inter_of_endpointsLink_of_isClosed {C₁ C₂ : Set ℍ}
   let K₂ : Set ℂ := rot '' closure (cayleyEmbed '' C₂)
   have hcl_ball : ∀ C : Set ℍ, closure (cayleyEmbed '' C) ⊆ Metric.closedBall 0 1 := fun C ↦
     closure_minimal
-      (by rintro _ ⟨w, _, rfl⟩; exact ball_subset_closedBall (cayleyBallHomeomorph w).2)
+      (by rintro _ ⟨w, _, rfl⟩; exact ball_subset_closedBall (cayleyBallHomeomorph w).property)
       isClosed_closedBall
   have hball : ∀ C : Set ℍ, rot '' closure (cayleyEmbed '' C) ⊆ Metric.closedBall 0 1 := by
     rintro C _ ⟨z, hz, rfl⟩; rw [mem_closedBall_zero_iff, hrot_norm]
@@ -632,11 +632,11 @@ theorem nonempty_inter_of_endpointsLink_of_isClosed {C₁ C₂ : Set ℍ}
   have hK_inter : (K₁ ∩ K₂).Nonempty := by
     have hK₁p : IsPreconnected K₁ :=
       (hC₁c.isPreconnected.image _
-        (continuous_subtype_val.comp cayleyBallHomeomorph.continuous).continuousOn).closure.image
+        (continuous_subtypeVal.comp cayleyBallHomeomorph.continuous).continuousOn).closure.image
         _ rot.continuous.continuousOn
     have hK₂p : IsPreconnected K₂ :=
       (hC₂c.isPreconnected.image _
-        (continuous_subtype_val.comp cayleyBallHomeomorph.continuous).continuousOn).closure.image
+        (continuous_subtypeVal.comp cayleyBallHomeomorph.continuous).continuousOn).closure.image
         _ rot.continuous.continuousOn
     rcases lt_or_gt_of_ne hrb₁_ne with h1 | h1 <;> rcases lt_or_gt_of_ne hrb₂_ne with h2 | h2
     · exact absurd (Or.inl ⟨h1, h2⟩) hnot_same
@@ -762,9 +762,9 @@ theorem closure_cayleyEmbed_inter_sphere_of_bounded_dist {h : PSL(2, ℝ)} {C : 
     let e := cayleyClosedBallHomeo h
     let emb : Metric.closedBall (0 : ℂ) 1 → ℂ := Subtype.val
     let S' : Set (Metric.closedBall (0 : ℂ) 1) :=
-      (fun z : ℍ ↦ ⟨cayleyEmbed z, ball_subset_closedBall (cayleyBallHomeomorph z).2⟩) '' C'
+      (fun z : ℍ ↦ ⟨cayleyEmbed z, ball_subset_closedBall (cayleyBallHomeomorph z).property⟩) '' C'
     let S : Set (Metric.closedBall (0 : ℂ) 1) :=
-      (fun z : ℍ ↦ ⟨cayleyEmbed z, ball_subset_closedBall (cayleyBallHomeomorph z).2⟩) '' C
+      (fun z : ℍ ↦ ⟨cayleyEmbed z, ball_subset_closedBall (cayleyBallHomeomorph z).property⟩) '' C
     have heS : e '' S' = S := by
       ext w; simp only [S, S', Set.mem_image]
       constructor
@@ -773,7 +773,7 @@ theorem closure_cayleyEmbed_inter_sphere_of_bounded_dist {h : PSL(2, ℝ)} {C : 
         dsimp only [e, cayleyEmbed]
         rw [coe_cayleyClosedBallHomeo_ball, smul_inv_smul]
       · rintro ⟨z, hz, rfl⟩
-        refine ⟨⟨cayleyEmbed (h⁻¹ • z), ball_subset_closedBall (cayleyBallHomeomorph _).2⟩,
+        refine ⟨⟨cayleyEmbed (h⁻¹ • z), ball_subset_closedBall (cayleyBallHomeomorph _).property⟩,
           ⟨h⁻¹ • z, ⟨z, hz, rfl⟩, rfl⟩, Subtype.ext ?_⟩
         dsimp only [e, cayleyEmbed]
         rw [coe_cayleyClosedBallHomeo_ball, smul_inv_smul]
@@ -794,7 +794,7 @@ theorem closure_cayleyEmbed_inter_sphere_of_bounded_dist {h : PSL(2, ℝ)} {C : 
         · have hmem : (e v : ℂ) ∈ emb '' closure S := ⟨e v, hwcl, rfl⟩
           rwa [hemb_cl, himg_eq] at hmem
         · have hv : (v : ℂ) ∈ Metric.sphere (0 : ℂ) 1 := hvS
-          have hvv := (cayleySphereHomeo h ⟨(v : ℂ), hv⟩).2
+          have hvv := (cayleySphereHomeo h ⟨(v : ℂ), hv⟩).property
           simpa [e, coe_cayleySphereHomeo] using hvv
       · rintro ⟨hzcl, hzs⟩
         have hzB : z ∈ Metric.closedBall (0 : ℂ) 1 := sphere_subset_closedBall hzs
@@ -805,14 +805,14 @@ theorem closure_cayleyEmbed_inter_sphere_of_bounded_dist {h : PSL(2, ℝ)} {C : 
           exact hwe' ▸ hw
         refine ⟨⟨z, hzB⟩, ⟨hwcl, e.symm ⟨z, hzB⟩, ?_, e.apply_symm_apply _⟩, rfl⟩
         dsimp only [e]; rw [cayleyClosedBallHomeo_symm]
-        have hvv := (cayleySphereHomeo h⁻¹ ⟨z, hzs⟩).2
+        have hvv := (cayleySphereHomeo h⁻¹ ⟨z, hzs⟩).property
         simpa [coe_cayleySphereHomeo] using hvv
     rw [← hsph_img]
     have hbaseS : closure S' ∩ {w : Metric.closedBall (0 : ℂ) 1 | (w : ℂ) ∈ Metric.sphere 0 1} =
         {⟨(onePointCayleyEquiv ((0 : ℝ) : OnePoint ℝ) : ℂ),
-            sphere_subset_closedBall (onePointCayleyEquiv _).2⟩,
+            sphere_subset_closedBall (onePointCayleyEquiv _).property⟩,
          ⟨(onePointCayleyEquiv (∞ : OnePoint ℝ) : ℂ),
-            sphere_subset_closedBall (onePointCayleyEquiv _).2⟩} := by
+            sphere_subset_closedBall (onePointCayleyEquiv _).property⟩} := by
       ext w
       have hiff : w ∈ closure S' ↔ (w : ℂ) ∈ closure (cayleyEmbed '' C') := by
         rw [← himg_eq', ← hemb_cl]

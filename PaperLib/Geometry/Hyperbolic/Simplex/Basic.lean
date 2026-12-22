@@ -37,6 +37,11 @@ Intrinsic Lorentzian geometry of `n`-simplices on `TauCeti.hyperboloid (Euclidea
   `congruent_iff_edgeMatrix_eq_iff_faceGramMatrix_eq`, `orthogonalSimplex`,
   `edgeMatrix_orthogonalSimplex_three`, `faceGramMatrix_orthogonalSimplex_three`,
   `not_isNondegenerateSimplex_const`.
+
+## References
+
+* Nikolay Abrosimov, Bao Vuong, *Explicit volume formula for a hyperbolic tetrahedron in terms
+  of edge lengths*, arXiv:2107.03004 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -373,7 +378,7 @@ theorem lorentzForm_dualVec_self_pos (hn : 1 ≤ n) (hv : IsNondegenerateSimplex
     have h0 := lorentzForm_dualVec_vertex_of_ne hv hki
     rw [lorentzForm_comm, lorentzForm_apply] at h0; exact (mem_tangent (v k) _).mpr (by linarith)
   refine lorentzForm_self_pos (v k) ⟨dualVec v i, hmem⟩ fun h0 ↦ ?_
-  have h := lorentzForm_dualVec_vertex_self hv i; have hval : dualVec v i = 0 := congrArg (·.1) h0
+  have h := lorentzForm_dualVec_vertex_self hv i; have hval : dualVec v i = 0 := congrArg (·.val) h0
   rw [hval, map_zero, zero_apply] at h; norm_num at h
 
 /-- For `n ≥ 1`, the diagonal entries of `-(edgeMatrix v)⁻¹` are strictly positive. -/
@@ -938,7 +943,7 @@ theorem existsUnique_lorentz_of_edgeMatrix_eq {n : ℕ}
     have hmq : 0 < minkowskiNormSq (L x) := by rw [hq x]; exact minkowskiNormSq_pos hx
     have hneg : lorentzForm (L x) (w 0 : ℝ × E) < 0 := by
       rw [← hLv 0, hform]
-      exact lorentzForm_neg_of_mem_futureCone hx (hyperboloid_subset_futureCone (v 0).2)
+      exact lorentzForm_neg_of_mem_futureCone hx (hyperboloid_subset_futureCone (v 0).property)
     have hsq : ‖(L x).2‖ ^ 2 < (L x).1 ^ 2 := by rw [minkowskiNormSq_def] at hmq; linarith
     have habs : ‖(L x).2‖ < |(L x).1| :=
       (pow_lt_pow_iff_left₀ (norm_nonneg _) (abs_nonneg _) two_ne_zero).mp
@@ -948,7 +953,7 @@ theorem existsUnique_lorentz_of_edgeMatrix_eq {n : ℕ}
       have hcontra := lorentzForm_neg_of_mem_futureCone
         (show (-(L x).1, -(L x).2) ∈ futureCone E by
           rw [TauCeti.mem_futureCone, norm_neg]; rwa [abs_of_nonpos hle] at habs)
-        (hyperboloid_subset_futureCone (w 0).2)
+        (hyperboloid_subset_futureCone (w 0).property)
       rw [lorentzForm_apply] at hcontra hneg; simp only [inner_neg_left, neg_mul] at hcontra
       linarith
     rw [TauCeti.mem_futureCone]; rwa [abs_of_pos hpos] at habs

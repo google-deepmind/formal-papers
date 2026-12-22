@@ -36,6 +36,11 @@ for all non-singular probability measures $\mu, \nu$ (`¬ μ ⟂ₘ ν`).
   `InformationTheory.toReal_renyiDiv_half_eq_add_klDiv`: finiteness of the marginal KL divergences
   and exact order-$\frac{1}{2}$ Rényi–KL decomposition in `ℝ≥0∞` and `ℝ`.
 * `InformationTheory.exists_bool_hellingerMidpoint_klDiv_pos_lt_top`: non-vacuity witness on `Bool`.
+
+## References
+
+* Zhuoer Shen, *A statistical theory for blind denoising: minimax estimation of the noise level
+  from a single sample*, arXiv:2609.33008 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

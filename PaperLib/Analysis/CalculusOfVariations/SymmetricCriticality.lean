@@ -41,6 +41,11 @@ real inner product space.
   Hilbert subspace, and radial Palais symmetric criticality.
 - `TauCeti.exists_isometricFixedSubspace_witnesses_euclidean_fin_two`:
   nontrivial positive and negative membership witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Bruno Barton-Singer, *Modelling the elliptical instability of magnetic skyrmions*,
+  arXiv:2401.04569 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,7 +115,7 @@ theorem fderiv_restrict_isometricFixedSubspace_eq_comp {ρ : ι → (E ≃ₗᵢ
     {x : isometricFixedSubspace ρ} (hI : DifferentiableAt ℝ I x) :
     fderiv ℝ (fun y : isometricFixedSubspace ρ ↦ I y) x =
       (fderiv ℝ I x).comp (isometricFixedSubspace ρ).subtypeL :=
-  fderiv_restrict_isometricFixedSubspace x.2 hI.hasFDerivAt
+  fderiv_restrict_isometricFixedSubspace x.property hI.hasFDerivAt
 
 /-- At a fixed point `x ∈ isometricFixedSubspace ρ`, the Fréchet derivative of a `ρ`-invariant
 functional is `ρ`-invariant. -/
@@ -215,7 +220,7 @@ theorem norm_fderiv_restrict_isometricFixedSubspace {ρ : ι → (E ≃ₗᵢ[�
     (hI : DifferentiableAt ℝ I x) :
     ‖fderiv ℝ (fun y : isometricFixedSubspace ρ ↦ I y) x‖ = ‖fderiv ℝ I x‖ := by
   rw [fderiv_restrict_isometricFixedSubspace_eq_comp hI,
-    norm_comp_subtypeL_isometricFixedSubspace hinv x.2 hI.hasFDerivAt]
+    norm_comp_subtypeL_isometricFixedSubspace hinv x.property hI.hasFDerivAt]
 
 /-- **Palais--Smale norm-preservation corollary.** If a sequence `u` in `isometricFixedSubspace ρ`
 has vanishing restricted Fréchet derivatives for a `ρ`-invariant functional `I`, then its ambient

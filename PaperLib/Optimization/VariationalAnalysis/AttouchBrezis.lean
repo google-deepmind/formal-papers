@@ -12,7 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Baire.CompleteMetrizable
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Strong Relative Interior, Robinson–Ursescu Regularity, and Attouch–Brezis Duality
@@ -54,6 +54,8 @@ This module develops the theory under standard Lean axioms:
   see also *J. Math. Pures Appl.* 65 (1986), 109–131.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, CMS Books in Mathematics, Springer, 2011, §6.2, §15.3, §16.4.
+* Buris Tongnoi, *Tseng's Algorithm with Extrapolation from the Past Endowed with Variable
+  Metrics and Error Terms*, arXiv:2207.11107 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -304,7 +306,7 @@ theorem intrinsicInterior_subset_strongRelInterior {E : Type*} [NormedAddCommGro
     set t : ℝ := ε / (2 * (‖v‖ + 1))
     have ht : 0 < t := div_pos hε hden
     let zA : affineSpan ℝ C :=
-      ⟨t • v + (xA : E), AffineSubspace.vadd_mem_of_mem_direction (V.smul_mem t hv) xA.2⟩
+      ⟨t • v + (xA : E), AffineSubspace.vadd_mem_of_mem_direction (V.smul_mem t hv) xA.property⟩
     have hz_dist : dist zA xA < ε := by
       rw [Subtype.dist_eq, dist_eq_norm]
       change ‖(t • v + (xA : E)) - (xA : E)‖ < ε
@@ -315,7 +317,7 @@ theorem intrinsicInterior_subset_strongRelInterior {E : Type*} [NormedAddCommGro
     exact ⟨t⁻¹, inv_pos.2 ht, t • v, ⟨zA, hball hz_dist, add_sub_cancel_right _ _⟩,
       inv_smul_smul₀ ht.ne' v⟩
   · rintro w ⟨t, _, _, ⟨y, hy, rfl⟩, rfl⟩
-    exact V.smul_mem t (AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ C hy) xA.2)
+    exact V.smul_mem t (AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ C hy) xA.property)
 
 /-- **Finite-dimensional coincidence of strong relative interior and relative interior**: for any
 convex subset `C` of a finite-dimensional real normed space `E`,
@@ -348,7 +350,7 @@ theorem strongRelInterior_eq_intrinsicInterior_of_convex {E : Type*} [NormedAddC
     exact ⟨δ, hδ, hscale ht₁ hs₁ heq₁ (min_le_left _ _), hscale ht₂ hs₂ heq₂ (min_le_right _ _)⟩
   let b := Module.finBasis ℝ V
   choose δ hδ_pos hδ_pos_mem hδ_neg_mem using fun k : Fin (Module.finrank ℝ V) ↦
-    hS_neg_pos (b k : E) (b k).2
+    hS_neg_pos (b k : E) (b k).property
   let φ : V → ℝ := fun u ↦ ∑ k : Fin (Module.finrank ℝ V), |b.coord k u| / δ k
   have hφ_cont : Continuous φ := continuous_finsetSum Finset.univ fun k _ ↦
     (continuous_abs.comp (b.coord k).continuous_of_finiteDimensional).div_const (δ k)
@@ -387,10 +389,10 @@ theorem strongRelInterior_eq_intrinsicInterior_of_convex {E : Type*} [NormedAddC
   let xA : affineSpan ℝ C := ⟨x, subset_affineSpan ℝ C hxC⟩
   refine mem_intrinsicInterior.2 ⟨xA, mem_interior.2
     ⟨((fun z : E ↦ z - x) ∘ Subtype.val) ⁻¹' W, ?_,
-      hW_open.preimage ((continuous_id.sub continuous_const).comp continuous_subtype_val),
+      hW_open.preimage ((continuous_id.sub continuous_const).comp continuous_subtypeVal),
       by simpa [xA] using h0W⟩, rfl⟩
   intro zA hzA
-  have hzu : (⟨(zA : E) - x, haff_le zA zA.2⟩ : V) ∈ {u : V | φ u < 1} := hW_pre ▸ hzA
+  have hzu : (⟨(zA : E) - x, haff_le zA zA.property⟩ : V) ∈ {u : V | φ u < 1} := hW_pre ▸ hzA
   rcases hφ_mem _ hzu with ⟨y, hyC, hy_eq⟩
   change (zA : E) ∈ C
   rwa [sub_left_inj.1 hy_eq.symm]
@@ -424,7 +426,7 @@ theorem robinson_ursescu_at_zero {X Y : Type*}
     · rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]; nlinarith
     · simpa [Prod.smul_mk, Prod.mk_add_mk] using hG_conv hG₁ hG₂ ha hb hab
   have habsorb : ∀ v : V, ∃ n : ℕ, v ∈ (((n + 1 : ℕ) : ℝ) • S) := fun v ↦ by
-    rcases (hV_cone ▸ SetLike.mem_coe.2 v.2 : (v : Y) ∈ posConeGen (Prod.snd '' G)) with
+    rcases (hV_cone ▸ SetLike.mem_coe.2 v.property : (v : Y) ∈ posConeGen (Prod.snd '' G)) with
       ⟨t, ht, _, ⟨⟨x₀, y₀⟩, hG₀, rfl⟩, hy₀⟩
     dsimp only at hy₀
     obtain ⟨n, hn⟩ := exists_nat_ge (max t (t * ‖x₀‖))
@@ -485,7 +487,7 @@ theorem robinson_ursescu_at_zero {X Y : Type*}
   have hstep_exists : ∀ w : {w : V // ‖w‖ ≤ 2 * r},
       ∃ (s : V) (u : X), ‖u‖ ≤ 1 ∧ (u, (s : Y)) ∈ G ∧ ‖(w : V) - s‖ ≤ r := fun w ↦ by
     obtain ⟨s, ⟨u, hu_norm, huG⟩, hdist⟩ :=
-      Metric.mem_closure_iff.1 (hcball_zero (by simpa using w.2)) r hr
+      Metric.mem_closure_iff.1 (hcball_zero (by simpa using w.property)) r hr
     exact ⟨s, u, hu_norm, huG, dist_eq_norm (w : V) s ▸ hdist.le⟩
   choose sStep hStep using hstep_exists
   choose uStep hu_norm hu_G hw_rem using hStep
@@ -563,7 +565,7 @@ theorem robinson_ursescu_at_zero {X Y : Type*}
         (𝓝 0) := by
       refine squeeze_zero_norm (a := fun n : ℕ ↦ r * (2⁻¹ : ℝ) ^ n) (fun n ↦ ?_) ?_
       · rw [norm_smul, Submodule.norm_coe, Real.norm_of_nonneg (by positivity), pow_succ]
-        nlinarith [(wSeq n).2, pow_nonneg (by positivity : (0 : ℝ) ≤ 2⁻¹) n]
+        nlinarith [(wSeq n).property, pow_nonneg (by positivity : (0 : ℝ) ≤ 2⁻¹) n]
       · simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
           (by norm_num : (2⁻¹ : ℝ) < 1)).const_mul r
     have hsub_lim := tendsto_const_nhds (x := y).sub hrem_zero
@@ -705,7 +707,7 @@ theorem attouch_brezis_duality_banach {X Y : Type*}
   have hbox_sub : Metric.ball (0 : V) ρ ×ˢ Ioi M_bd ⊆ K := by
     rintro ⟨v, t⟩ ⟨hv_ball, ht_gt⟩
     have hv_norm : ‖(v : Y)‖ ≤ ρ := (by simpa using Metric.mem_ball.1 hv_ball : ‖v‖ < ρ).le
-    obtain ⟨⟨dx, dα, dβ⟩, hp_norm, hfx, hgx⟩ := hru (v : Y) v.2 hv_norm
+    obtain ⟨⟨dx, dα, dβ⟩, hp_norm, hfx, hgx⟩ := hru (v : Y) v.property hv_norm
     dsimp only at hfx hgx
     have hdα : dα ≤ 1 := (le_abs_self dα).trans <| by
       simpa [Prod.norm_def] using (le_max_left _ _).trans ((le_max_right _ _).trans hp_norm)

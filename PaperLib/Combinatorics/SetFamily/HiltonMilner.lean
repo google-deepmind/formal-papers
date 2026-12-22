@@ -33,6 +33,11 @@ together with attainment via `Finset.hiltonMilnerFamily` and `[Nontrivial]` boun
   `Finset.exists_sized_intersecting_not_isStarFamily_card_eq_hiltonMilner`,
   `Finset.exists_hiltonMilner_counterexample_fin_five`: exact attainment and `[Nontrivial]`
   boundary sharpness witnesses.
+
+## References
+
+* Stijn Cambie, Jaehoon Kim, Hong Liu, Tuan Tran, *A proof of Frankl's conjecture on cross-union
+  families*, arXiv:2202.10365 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -810,7 +815,8 @@ private lemma hiltonMilner_shift_star_step {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 *
     have heq : (univ : Finset α).map emb = (univ : Finset (Fin n)) \ {x₀, j} := by
       ext x; simp only [emb, mem_map, mem_univ, Function.Embedding.coeFn_mk, true_and, mem_sdiff]
       refine ⟨fun ⟨a, hax⟩ ↦ hax ▸ fun h ↦ ?_, fun ha ↦ ⟨⟨x, ?_⟩, rfl⟩⟩
-      · exact (mem_insert.mp h).elim (fun h1 ↦ a.2.1 h1) fun h2 ↦ a.2.2 (mem_singleton.mp h2)
+      · exact (mem_insert.mp h).elim (fun h1 ↦ a.property.1 h1) fun h2 ↦ a.property.2
+          (mem_singleton.mp h2)
       · exact ⟨fun h ↦ ha (mem_insert.mpr (Or.inl h)),
           fun h ↦ ha (mem_insert.mpr (Or.inr (mem_singleton.mpr h)))⟩
     rw [← card_univ, ← card_map emb, heq, card_sdiff_of_subset (subset_univ _), card_univ,
@@ -887,7 +893,7 @@ private lemma hiltonMilner_shift_star_step {n k : ℕ} (hk : 3 ≤ k) (h2k : 2 *
   omega
 
 private def prefixTail {n : ℕ} (k : ℕ) (hk : k < n) : Finset (Fin n) :=
-  (Finset.Icc 1 k).attach.image fun i ↦ ⟨i.1, (mem_Icc.mp i.2).2.trans_lt hk⟩
+  (Finset.Icc 1 k).attach.image fun i ↦ ⟨i.val, (mem_Icc.mp i.property).2.trans_lt hk⟩
 
 private lemma mem_prefixTail_iff {n k : ℕ} {hk : k < n} {x : Fin n} :
     x ∈ prefixTail k hk ↔ 1 ≤ x.val ∧ x.val ≤ k := by

@@ -60,6 +60,11 @@ languages:
   `Language.natCard_liveNerodeQuotient_le_of_accepts_eq`, `AutomaticSequence.PartialDFA`,
   `Language.natCard_liveNerodeQuotient_le_of_partialDFA_accepts_eq`,
   `Language.card_le_liveStateCount_of_distinguishable`.
+
+## References
+
+* Delaram Moradi, Narad Rampersad, Jeffrey Shallit, *Complexity of Linear Subsequences of
+  $k$-Automatic Sequences*, arXiv:2512.10017 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -601,10 +606,10 @@ theorem card_le_natCard_wordQuotient_of_distinguishable {f : List α → Δ}
     [Finite (WordQuotient f)] (S : Finset (List α))
     (hdist : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ WordCongruence f u v) :
     S.card ≤ Nat.card (WordQuotient f) := by
-  have hinj : Function.Injective (fun u : S ↦ wordQuotientMk f u.1) := by
+  have hinj : Function.Injective (fun u : S ↦ wordQuotientMk f u.val) := by
     intro u v huv
     by_contra hne
-    exact hdist u.1 u.2 v.1 v.2 (fun h ↦ hne (Subtype.ext h))
+    exact hdist u.val u.property v.val v.property (fun h ↦ hne (Subtype.ext h))
       ((wordQuotientMk_eq_iff f).mp huv)
   simpa using Nat.card_le_card_of_injective _ hinj
 
@@ -798,10 +803,10 @@ noncomputable def lsdWordQuotientEquivKernel {k : ℕ} {Δ : Type*} (hk : 2 ≤ 
             simp only [Quotient.liftOn_mk] at hfun
             simpa only [lsdWordMap_apply, lsdVal_append,
               add_comm (lsdVal k u), add_comm (lsdVal k v)] using hfun
-      · obtain ⟨e, r, hr, hb⟩ := mem_kernel.mp b.2
+      · obtain ⟨e, r, hr, hb⟩ := mem_kernel.mp b.property
         refine ⟨wordQuotientMk (lsdWordMap k h) (paddedDigitsWord k e r), Subtype.ext ?_⟩
         change (fun n ↦ h (k ^ (paddedDigitsWord k e r).length * n +
-            lsdVal k (paddedDigitsWord k e r))) = b.1
+            lsdVal k (paddedDigitsWord k e r))) = b.val
         rw [length_paddedDigitsWord hk hr]
         have hval : lsdVal k (paddedDigitsWord k e r) = r := by
           simpa [lsdVal_def] using ofDigits_map_val_paddedDigitsWord hk e r
@@ -948,7 +953,7 @@ theorem eq_of_isDeadNerodeClass {L : Language α} {q₁ q₂ : NerodeQuotient L}
 /-- A language has at most one dead Nerode equivalence class. -/
 theorem subsingleton_isDeadNerodeClass (L : Language α) :
     Subsingleton {q : NerodeQuotient L // L.IsDeadNerodeClass q} :=
-  ⟨fun q₁ q₂ ↦ Subtype.ext (eq_of_isDeadNerodeClass q₁.2 q₂.2)⟩
+  ⟨fun q₁ q₂ ↦ Subtype.ext (eq_of_isDeadNerodeClass q₁.property q₂.property)⟩
 
 /-- The subtype of live (non-dead) Myhill–Nerode equivalence classes of `L`. -/
 def LiveNerodeQuotient (L : Language α) : Type _ :=
@@ -993,11 +998,11 @@ theorem isRegular_iff_finite_liveNerodeQuotient (L : Language α) :
 
 /-- For every live Nerode class `q : L.LiveNerodeQuotient`, `M.eval q.1.out` is live in `M`. -/
 theorem isLiveState_eval_out_of_mem_liveNerodeQuotient {M : DFA α σ} {L : Language α}
-    (hM : M.accepts = L) (q : L.LiveNerodeQuotient) : M.IsLiveState (M.eval q.1.out) := by
-  have hnot : ¬ L.IsDeadNerodeClass (L.nerodeQuotientMk q.1.out) := by
-    simpa [nerodeQuotientMk_out] using q.2
-  obtain ⟨w, hw⟩ := (not_isDeadNerodeClass_mk_iff L q.1.out).mp hnot
-  have hacc : q.1.out ++ w ∈ M.accepts := hM ▸ hw
+    (hM : M.accepts = L) (q : L.LiveNerodeQuotient) : M.IsLiveState (M.eval q.val.out) := by
+  have hnot : ¬ L.IsDeadNerodeClass (L.nerodeQuotientMk q.val.out) := by
+    simpa [nerodeQuotientMk_out] using q.property
+  obtain ⟨w, hw⟩ := (not_isDeadNerodeClass_mk_iff L q.val.out).mp hnot
+  have hacc : q.val.out ++ w ∈ M.accepts := hM ▸ hw
   rw [DFA.mem_accepts, DFA.eval_append] at hacc
   exact ⟨w, hacc⟩
 
@@ -1006,7 +1011,7 @@ theorem finite_liveNerodeQuotient_of_accepts_eq {M : DFA α σ} {L : Language α
     [Finite {q : σ // M.IsLiveState q}] (hM : M.accepts = L) : Finite L.LiveNerodeQuotient :=
   Finite.of_injective
     (fun q : L.LiveNerodeQuotient ↦
-      (⟨nerodeQuotientToState M q.1, isLiveState_eval_out_of_mem_liveNerodeQuotient hM q⟩ :
+      (⟨nerodeQuotientToState M q.val, isLiveState_eval_out_of_mem_liveNerodeQuotient hM q⟩ :
         {q : σ // M.IsLiveState q}))
     fun _ _ h ↦ Subtype.ext (nerodeQuotientToState_injective hM (congrArg Subtype.val h))
 
@@ -1017,7 +1022,7 @@ theorem natCard_liveNerodeQuotient_le_of_accepts_eq {M : DFA α σ} {L : Languag
     Nat.card L.LiveNerodeQuotient ≤ Nat.card {q : σ // M.IsLiveState q} :=
   Nat.card_le_card_of_injective
     (fun q : L.LiveNerodeQuotient ↦
-      (⟨nerodeQuotientToState M q.1, isLiveState_eval_out_of_mem_liveNerodeQuotient hM q⟩ :
+      (⟨nerodeQuotientToState M q.val, isLiveState_eval_out_of_mem_liveNerodeQuotient hM q⟩ :
         {q : σ // M.IsLiveState q}))
     fun _ _ h ↦ Subtype.ext (nerodeQuotientToState_injective hM (congrArg Subtype.val h))
 
@@ -1028,12 +1033,14 @@ theorem card_le_liveStateCount_of_distinguishable (L : Language α) [Finite L.Li
     (hdist : ∀ u ∈ S, ∀ v ∈ S, u ≠ v → ¬ NerodeCongruence L u v)
     (hlive : ∀ u ∈ S, ∃ w : List α, u ++ w ∈ L) : S.card ≤ L.liveStateCount := by
   let f : S → L.LiveNerodeQuotient :=
-    fun u ↦ ⟨L.nerodeQuotientMk u.1, (not_isDeadNerodeClass_mk_iff L u.1).mpr (hlive u.1 u.2)⟩
+    fun u ↦ ⟨L.nerodeQuotientMk u.val, (not_isDeadNerodeClass_mk_iff L u.val).mpr
+        (hlive u.val u.property)⟩
   have hinj : Function.Injective f := by
     intro u v huv
     by_contra hne
-    have heq : L.nerodeQuotientMk u.1 = L.nerodeQuotientMk v.1 := congrArg Subtype.val huv
-    exact hdist u.1 u.2 v.1 v.2 (fun h ↦ hne (Subtype.ext h)) (L.nerodeQuotientMk_eq_iff.mp heq)
+    have heq : L.nerodeQuotientMk u.val = L.nerodeQuotientMk v.val := congrArg Subtype.val huv
+    exact hdist u.val u.property v.val v.property (fun h ↦ hne (Subtype.ext h))
+        (L.nerodeQuotientMk_eq_iff.mp heq)
   simpa [liveStateCount_def] using Nat.card_le_card_of_injective f hinj
 
 /-- Distinguishability lower bound on `L.liveStateCount` for `u : Fin n → List α`. -/
@@ -1172,15 +1179,15 @@ space `σ` and `M.toDFA.accepts = L`, then `Nat.card L.LiveNerodeQuotient ≤ Na
 theorem natCard_liveNerodeQuotient_le_of_partialDFA_accepts_eq {α σ : Type*} [Finite σ]
     {M : AutomaticSequence.PartialDFA α σ} {L : Language α} (hM : M.toDFA.accepts = L) :
     Nat.card L.LiveNerodeQuotient ≤ Nat.card σ := by
-  have hsome (q : {q : Option σ // M.toDFA.IsLiveState q}) : q.1.isSome := by
-    rcases hq : q.1 with _ | s
+  have hsome (q : {q : Option σ // M.toDFA.IsLiveState q}) : q.val.isSome := by
+    rcases hq : q.val with _ | s
     · exact False.elim
-        (M.toDFA.isDeadState_iff_not_isLiveState.mp M.toDFA_isDeadState_none (hq ▸ q.2))
+        (M.toDFA.isDeadState_iff_not_isLiveState.mp M.toDFA_isDeadState_none (hq ▸ q.property))
     · rfl
-  let f : {q : Option σ // M.toDFA.IsLiveState q} → σ := fun q ↦ q.1.get (hsome q)
+  let f : {q : Option σ // M.toDFA.IsLiveState q} → σ := fun q ↦ q.val.get (hsome q)
   have hinj : Function.Injective f := fun q₁ q₂ hf ↦ Subtype.ext <| by
-    have h1 : q₁.1 = some (f q₁) := (Option.some_get (hsome q₁)).symm
-    have h2 : q₂.1 = some (f q₂) := (Option.some_get (hsome q₂)).symm
+    have h1 : q₁.val = some (f q₁) := (Option.some_get (hsome q₁)).symm
+    have h2 : q₂.val = some (f q₂) := (Option.some_get (hsome q₂)).symm
     rw [h1, h2, hf]
   exact (natCard_liveNerodeQuotient_le_of_accepts_eq hM).trans
     (Nat.card_le_card_of_injective f hinj)

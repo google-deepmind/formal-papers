@@ -24,6 +24,8 @@ contour shifting of individual pole terms, and Jensen's local zero-count bound.
 
 ## Main declarations
 
+* `PaperLib.ZetaDerivativeMoments.exists_gonek_landau_top_line_bound_of_ge`: sharper top-line
+  bound `O(x * log(2T') * log log(3x))` for any zero-free height `T' ≥ 10`.
 * `PaperLib.ZetaDerivativeMoments.exists_gonek_landau_top_line_bound`: uniform bound
   `‖∫_{1-c}^c (ζ'/ζ)(σ + T' * I) x^(σ + T' * I) dσ‖ ≤ C * x * log(2xT) * log log(3x)`.
 
@@ -33,6 +35,8 @@ contour shifting of individual pole terms, and Jensen's local zero-count bound.
   zeta-function*, Contemporary Mathematics **143** (1993), 395–413, Lemma 1–2 & Theorem 1.
 * H. Davenport, *Multiplicative Number Theory*, 2nd ed., Graduate Texts in Mathematics **74**,
   Springer-Verlag (1980), Chapter 17.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -326,16 +330,16 @@ private lemma norm_integral_cpow_div_sub_le {x T' : ℝ} {ρ : ℂ} (hx : 1 < x)
     have hv2 := hv_down (1 - c) (by linarith) h1c_sep
     linarith
 
-/-- Uniform top-horizontal-line bound along `Im s = T'` (`T ≤ T' ≤ T + 1`, `T ≥ 10`, zero-free):
-`‖∫_{1-c}^c (ζ'/ζ)(σ + T' * I) x^(σ + T' * I) dσ‖ ≤ C * x * log(2xT) * log log(3x)`. -/
-theorem exists_gonek_landau_top_line_bound :
-    ∃ C > 0, ∀ {x T T' : ℝ}, 1 < x → 10 ≤ T → T ≤ T' → T' ≤ T + 1 →
+/-- Uniform top-horizontal-line bound along `Im s = T'` (`10 ≤ T'`, zero-free):
+`‖∫_{1-c}^c (ζ'/ζ)(σ + T' * I) x^(σ + T' * I) dσ‖ ≤ C * x * log(2T') * log log(3x)`. -/
+theorem exists_gonek_landau_top_line_bound_of_ge :
+    ∃ C > 0, ∀ {x T' : ℝ}, 1 < x → 10 ≤ T' →
       (∀ ρ : ℂ, riemannZeta ρ = 0 → ρ.im ≠ T') →
       let c : ℝ := 1 + 1 / Real.log (3 * x)
       ‖∫ σ in (1 - c)..c,
           logDeriv riemannZeta ((σ : ℂ) + (T' : ℂ) * I) *
             (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖ ≤
-        C * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
+        C * x * Real.log (2 * T') * Real.log (Real.log (3 * x)) := by
   obtain ⟨C₀, hC₀, hpf⟩ := RiemannZeta.exists_norm_logDeriv_riemannZeta_sub_sum_le
   obtain ⟨C₁, hC₁, hcnt⟩ := RiemannZeta.exists_sum_zetaZeroOrder_closedBall_le
   have hll3_pos : 0 < Real.log (Real.log 3) :=
@@ -344,7 +348,7 @@ theorem exists_gonek_landau_top_line_bound :
       simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h)
   set K : ℝ := (3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) /
       Real.log (Real.log 3) + 4 * C₁ * Real.exp 1
-  refine ⟨K, by positivity, fun {x T T'} hx1 hT hTT' hT'1 hnozero ↦ ?_⟩
+  refine ⟨K, by positivity, fun {x T'} hx1 hT' hnozero ↦ ?_⟩
   have hx_pos : 0 < x := by linarith
   have hlog3x_gt1 : 1 < Real.log (3 * x) := by
     have h : Real.exp 1 < 3 * x := by linarith [Real.exp_one_lt_d9]
@@ -361,10 +365,9 @@ theorem exists_gonek_landau_top_line_bound :
   have hll3x_pos : 0 < Real.log (Real.log (3 * x)) := hll3_pos.trans_le hll3x_ge
   have h1_le_ll : 1 ≤ Real.log (Real.log (3 * x)) / Real.log (Real.log 3) :=
     (one_le_div hll3_pos).mpr hll3x_ge
-  have hlogT'_le : Real.log (|T'| + 2) ≤ Real.log (2 * x * T) := by
+  have hlogT'_le : Real.log (|T'| + 2) ≤ Real.log (2 * T') := by
     rw [abs_of_pos (by linarith)]
-    refine Real.log_le_log (by linarith) ?_
-    nlinarith
+    exact Real.log_le_log (by linarith) (by linarith)
   have hlogT'_gt1 : 1 < Real.log (|T'| + 2) := by
     rw [abs_of_pos (by linarith)]
     have h : Real.exp 1 < T' + 2 := by linarith [Real.exp_one_lt_d9]
@@ -509,10 +512,10 @@ theorem exists_gonek_landau_top_line_bound :
   -- Bound the remainder integral `‖∫ R * x^s‖`.
   have hR_int_bd :
       ‖∫ σ in (1 - c)..c, R ((σ : ℂ) + (T' : ℂ) * I) * (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖ ≤
-        3 * Real.exp 1 * (C₀ + 1) * x * Real.log (2 * x * T) := by
+        3 * Real.exp 1 * (C₀ + 1) * x * Real.log (2 * T') := by
     have hpt : ∀ σ ∈ Set.uIoc (1 - c) c,
         ‖R ((σ : ℂ) + (T' : ℂ) * I) * (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖ ≤
-          Real.exp 1 * (C₀ + 1) * x * Real.log (2 * x * T) := by
+          Real.exp 1 * (C₀ + 1) * x * Real.log (2 * T') := by
       intro σ hσ
       rw [Set.uIoc_of_le (by linarith)] at hσ
       have h1 := hR_bd σ ⟨hσ.1.le, hσ.2⟩
@@ -525,22 +528,22 @@ theorem exists_gonek_landau_top_line_bound :
       calc ‖R ((σ : ℂ) + (T' : ℂ) * I)‖ * ‖(x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖
           ≤ ((C₀ + 1) * Real.log (|T'| + 2)) * (Real.exp 1 * x) :=
             mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
-        _ ≤ ((C₀ + 1) * Real.log (2 * x * T)) * (Real.exp 1 * x) := by gcongr
-        _ = Real.exp 1 * (C₀ + 1) * x * Real.log (2 * x * T) := by ring
+        _ ≤ ((C₀ + 1) * Real.log (2 * T')) * (Real.exp 1 * x) := by gcongr
+        _ = Real.exp 1 * (C₀ + 1) * x * Real.log (2 * T') := by ring
     have h1 := intervalIntegral.norm_integral_le_of_norm_le_const hpt
     have hlen : |c - (1 - c)| ≤ 3 := by rw [abs_of_nonneg (by linarith)]; linarith
-    have hlog2xT_pos : 0 < Real.log (2 * x * T) := Real.log_pos (by nlinarith)
-    calc _ ≤ Real.exp 1 * (C₀ + 1) * x * Real.log (2 * x * T) * |c - (1 - c)| := h1
-      _ ≤ Real.exp 1 * (C₀ + 1) * x * Real.log (2 * x * T) * 3 := by gcongr
-      _ = 3 * Real.exp 1 * (C₀ + 1) * x * Real.log (2 * x * T) := by ring
+    have hlog2T'_pos : 0 < Real.log (2 * T') := Real.log_pos (by linarith)
+    calc _ ≤ Real.exp 1 * (C₀ + 1) * x * Real.log (2 * T') * |c - (1 - c)| := h1
+      _ ≤ Real.exp 1 * (C₀ + 1) * x * Real.log (2 * T') * 3 := by gcongr
+      _ = 3 * Real.exp 1 * (C₀ + 1) * x * Real.log (2 * T') := by ring
   -- Bound the sum of pole integrals over `ρ ∈ S`.
   have hS_bd :
       ‖∑ ρ ∈ S, (RiemannZeta.zetaZeroOrder ρ : ℂ) *
           ∫ σ in (1 - c)..c, (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I) /
             (((σ : ℂ) + (T' : ℂ) * I) - ρ)‖ ≤
-        C₁ * Real.exp 1 * (3 + 4 * Real.log 2) * x * Real.log (2 * x * T) +
-        4 * C₁ * Real.exp 1 * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
-    have hsum_ord : (∑ ρ ∈ S, (RiemannZeta.zetaZeroOrder ρ : ℝ)) ≤ C₁ * Real.log (2 * x * T) := by
+        C₁ * Real.exp 1 * (3 + 4 * Real.log 2) * x * Real.log (2 * T') +
+        4 * C₁ * Real.exp 1 * (x * Real.log (2 * T') * Real.log (Real.log (3 * x))) := by
+    have hsum_ord : (∑ ρ ∈ S, (RiemannZeta.zetaZeroOrder ρ : ℝ)) ≤ C₁ * Real.log (2 * T') := by
       have h1 := hcnt T'
       have hcast : ((∑ ρ ∈ S, RiemannZeta.zetaZeroOrder ρ : ℕ) : ℝ) =
           ∑ ρ ∈ S, (RiemannZeta.zetaZeroOrder ρ : ℝ) := by push_cast; rfl
@@ -560,7 +563,7 @@ theorem exists_gonek_landau_top_line_bound :
       _ = (∑ ρ ∈ S, (RiemannZeta.zetaZeroOrder ρ : ℝ)) *
             (Real.exp 1 * x * (3 + 4 * (Real.log 2 + Real.log (Real.log (3 * x))))) :=
           (Finset.sum_mul _ _ _).symm
-      _ ≤ (C₁ * Real.log (2 * x * T)) *
+      _ ≤ (C₁ * Real.log (2 * T')) *
             (Real.exp 1 * x * (3 + 4 * (Real.log 2 + Real.log (Real.log (3 * x))))) := by
           have : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
           gcongr
@@ -568,8 +571,8 @@ theorem exists_gonek_landau_top_line_bound :
   have htri : ‖∫ σ in (1 - c)..c, logDeriv riemannZeta ((σ : ℂ) + (T' : ℂ) * I) *
         (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖ ≤
       (3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) *
-        x * Real.log (2 * x * T) +
-      4 * C₁ * Real.exp 1 * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
+        x * Real.log (2 * T') +
+      4 * C₁ * Real.exp 1 * (x * Real.log (2 * T') * Real.log (Real.log (3 * x))) := by
     rw [hsplit_int]
     have hadd := norm_add_le
       (∫ σ in (1 - c)..c, R ((σ : ℂ) + (T' : ℂ) * I) * (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I))
@@ -578,25 +581,63 @@ theorem exists_gonek_landau_top_line_bound :
     linarith
   have hconst_le :
       (3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) *
-          x * Real.log (2 * x * T) ≤
+          x * Real.log (2 * T') ≤
         ((3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) /
           Real.log (Real.log 3)) *
-          (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
-    have hlog2xT_pos : 0 < Real.log (2 * x * T) := Real.log_pos (by nlinarith)
+          (x * Real.log (2 * T') * Real.log (Real.log (3 * x))) := by
+    have hlog2T'_pos : 0 < Real.log (2 * T') := Real.log_pos (by linarith)
     have hlog2_nn : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
     calc _ = (3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) *
-              x * Real.log (2 * x * T) * 1 := by ring
+              x * Real.log (2 * T') * 1 := by ring
       _ ≤ (3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) *
-              x * Real.log (2 * x * T) *
+              x * Real.log (2 * T') *
               (Real.log (Real.log (3 * x)) / Real.log (Real.log 3)) := by gcongr
       _ = _ := by ring
-  have hK_eq : K * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) =
+  have hK_eq : K * x * Real.log (2 * T') * Real.log (Real.log (3 * x)) =
       ((3 * Real.exp 1 * (C₀ + 1) + C₁ * Real.exp 1 * (3 + 4 * Real.log 2)) /
         Real.log (Real.log 3)) *
-        (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) +
-      4 * C₁ * Real.exp 1 * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
+        (x * Real.log (2 * T') * Real.log (Real.log (3 * x))) +
+      4 * C₁ * Real.exp 1 * (x * Real.log (2 * T') * Real.log (Real.log (3 * x))) := by
     dsimp only [K]; ring
   linarith
+
+/-- Uniform top-horizontal-line bound along `Im s = T'` (`T ≤ T' ≤ T + 1`, `T ≥ 10`, zero-free):
+`‖∫_{1-c}^c (ζ'/ζ)(σ + T' * I) x^(σ + T' * I) dσ‖ ≤ C * x * log(2xT) * log log(3x)`. -/
+theorem exists_gonek_landau_top_line_bound :
+    ∃ C > 0, ∀ {x T T' : ℝ}, 1 < x → 10 ≤ T → T ≤ T' → T' ≤ T + 1 →
+      (∀ ρ : ℂ, riemannZeta ρ = 0 → ρ.im ≠ T') →
+      let c : ℝ := 1 + 1 / Real.log (3 * x)
+      ‖∫ σ in (1 - c)..c,
+          logDeriv riemannZeta ((σ : ℂ) + (T' : ℂ) * I) *
+            (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖ ≤
+        C * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by
+  obtain ⟨C, hC, hbd⟩ := exists_gonek_landau_top_line_bound_of_ge
+  refine ⟨2 * C, by positivity, fun {x T T'} hx1 hT _ hT'1 hnozero ↦ ?_⟩
+  have hT'10 : 10 ≤ T' := by linarith
+  have hmain := hbd hx1 hT'10 hnozero
+  have hlog2T_gt1 : 1 < Real.log (2 * T) := by
+    have h : Real.exp 1 < 2 * T := by linarith [Real.exp_one_lt_d9]
+    simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h
+  have hlog2_lt1 : Real.log 2 < 1 := by
+    have h : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+    simpa [Real.log_exp] using Real.log_lt_log two_pos h
+  have hlog_le : Real.log (2 * T') ≤ 2 * Real.log (2 * x * T) := by
+    calc Real.log (2 * T')
+        ≤ Real.log (2 * (2 * T)) := Real.log_le_log (by linarith) (by linarith)
+      _ = Real.log 2 + Real.log (2 * T) := Real.log_mul two_ne_zero (by linarith)
+      _ ≤ 2 * Real.log (2 * T) := by linarith
+      _ ≤ 2 * Real.log (2 * x * T) := by gcongr; nlinarith
+  have hll3x_nn : 0 ≤ Real.log (Real.log (3 * x)) := by
+    have h : Real.exp 1 < 3 * x := by linarith [Real.exp_one_lt_d9]
+    have h1 : 1 < Real.log (3 * x) := by
+      simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 1) h
+    exact Real.log_nonneg h1.le
+  calc ‖∫ σ in (1 - (1 + 1 / Real.log (3 * x)))..(1 + 1 / Real.log (3 * x)),
+          logDeriv riemannZeta ((σ : ℂ) + (T' : ℂ) * I) *
+            (x : ℂ) ^ ((σ : ℂ) + (T' : ℂ) * I)‖
+      ≤ C * x * Real.log (2 * T') * Real.log (Real.log (3 * x)) := hmain
+    _ ≤ C * x * (2 * Real.log (2 * x * T)) * Real.log (Real.log (3 * x)) := by gcongr
+    _ = 2 * C * (x * Real.log (2 * x * T) * Real.log (Real.log (3 * x))) := by ring
 
 
 end PaperLib.ZetaDerivativeMoments

@@ -6,6 +6,8 @@ public import PaperLib.RingTheory.DerivedMorita.TiltingDGModel
 import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 import Mathlib.Algebra.Homology.DerivedCategory.Linear
 import Mathlib.CategoryTheory.Triangulated.Subcategory
+import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.CategoryTheory.Linear.LinearFunctor
 
@@ -37,6 +39,11 @@ equivalences of Rickard–Keller:
 * `TauCeti.RickardTilting.rickardKeller_derivedCategoryEquivalences_of_tilting_proof`: complete
   proof under standard Lean axioms of
   `TauCeti.rickardKeller_derivedCategoryEquivalences_of_tilting`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +65,7 @@ section ScalarTransfer
 @[instance_reducible]
 private def algebraOfSubringCenter (B : Type u) [Ring B] : Algebra (Subring.center B) B where
   algebraMap := (Subring.center B).subtype
-  commutes' z b := (Subring.mem_center_iff.mp z.2 b).symm
+  commutes' z b := (Subring.mem_center_iff.mp z.property b).symm
   smul_def' _ _ := rfl
 
 private lemma algebraMap_end_eq_subringCenter_apply
@@ -119,8 +126,8 @@ private noncomputable def tiltingAlgEquivCenter
     A ≃ₐ[Subring.center B] (End T)ᵐᵒᵖ :=
   let _ : Algebra (Subring.center B) B := algebraOfSubringCenter B
   let _ : Algebra (Subring.center B) A := algebraCenterOnDomain R T φ
-  { φ.toRingEquiv with
-    commutes' := fun z ↦ φ.apply_symm_apply (algebraMap (Subring.center B) (End T)ᵐᵒᵖ z) }
+  AlgEquiv.ofCommutes φ.toRingEquiv fun z ↦
+    φ.apply_symm_apply (algebraMap (Subring.center B) (End T)ᵐᵒᵖ z)
 
 private lemma smul_derivedCategory_eq_of_algebraMap
     {R : Type w} [CommRing R] {R₀ : Type u} [CommRing R₀]
@@ -183,7 +190,7 @@ private lemma closedHom_freeTensorBimoduleClosedIso_conj_eq
           (DGKeller.tensorBimoduleClosedFunctor X).map
             (DGKProjective.closedHomFromFree hΓ (DGKProjective.freeObj hΓ) z) ≫
           (DGKeller.freeTensorBimoduleClosedIso X).hom) u =
-      @SMul.smul Γ X X.moduleLeft.toSMul z.1.1 v := by
+      @SMul.smul Γ X X.moduleLeft.toSMul z.val.val v := by
   subst huv
   exact DGKeller.closedHom_freeTensorBimoduleClosedIso_conj X z u
 
@@ -221,17 +228,18 @@ private lemma derivedTensorBimoduleP_smul_eq
     let X := DGTilting.tiltingBimoduleP (R₀ := R₀) T
     let P := DGTilting.tiltingRepComplex T
     (DGDerivedCompare.ofCochainCarrier P
-      (@SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.1.1
+      (@SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.val.val
         (DirectSum.of (fun r ↦ DGDerivedCompare.AsOpRight R₀ B (P.X r)) p ⟨x⟩ : X)) p).val =
-      ((DGTilting.tiltingDGEndDegreeZeroHom (R₀ := R₀) z.1.1).f p).hom x := by
+      ((DGTilting.tiltingDGEndDegreeZeroHom (R₀ := R₀) z.val.val).f p).hom x := by
   intro X P
   let hΓ := DGTilting.tiltingDGEnd_isDGAlgebra R₀ T
-  have hz_deg : (z.1.1 : DGEnd R₀ P) ∈ DGEnd.grading R₀ P 0 :=
+  have hz_deg : (z.val.val : DGEnd R₀ P) ∈ DGEnd.grading R₀ P 0 :=
     (Subalgebra.mem_grading_iff _ _).mp (DGTilting.freeObj_cyclesDeg_zero_mem_grading hΓ z)
-  refine (dgEndActLinearMap_of_mem_grading_zero P (z.1.1 : DGEnd R₀ P) hz_deg p x).trans ?_
+  refine (dgEndActLinearMap_of_mem_grading_zero P (z.val.val : DGEnd R₀ P) hz_deg p x).trans ?_
   exact (congrArg (fun φ ↦ φ.hom x)
     (cochainHomLinearEquivDGCycles_symm_apply_f R₀
-      ⟨(z.1.1 : DGEnd R₀ P) 0, DGTilting.tiltingDGEnd_coeff_zero_mem_dgCycles z.1.1⟩ p)).symm
+      ⟨(z.val.val : DGEnd R₀ P) 0,
+        DGTilting.tiltingDGEnd_coeff_zero_mem_dgCycles z.val.val⟩ p)).symm
 
 private lemma derivedTensorBimoduleP_cochain_eq
     {R₀ : Type u} [CommRing R₀] {B : Type u} [Ring B] [Algebra R₀ B]
@@ -248,7 +256,7 @@ private lemma derivedTensorBimoduleP_cochain_eq
         (DGKProjective.closedHomFromFree hΓ (DGKProjective.freeObj hΓ) z) ≫
       (DGKeller.freeTensorBimoduleClosedIso X).hom
     isoP.inv ≫ DGDerivedCompare.toCochainMap ψ ≫ isoP.hom =
-      DGTilting.tiltingDGEndDegreeZeroHom (R₀ := R₀) z.1.1 := by
+      DGTilting.tiltingDGEndDegreeZeroHom (R₀ := R₀) z.val.val := by
   intro hΓ X P isoP ψ
   apply HomologicalComplex.hom_ext; intro p
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
@@ -270,7 +278,7 @@ private lemma derivedTensorBimoduleP_cochain_eq
       (DGDerivedCompare.toCochainVal_toCochainMap ψ p ((isoP.inv.f p).hom x)))
   have h2 : CurvedDGRightModuleCat.closedHom ψ
         (DGDerivedCompare.toCochainVal ((isoP.inv.f p).hom x)) =
-      @SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.1.1
+      @SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.val.val
         (DirectSum.of (fun r ↦ DGDerivedCompare.AsOpRight R₀ B (P.X r)) p ⟨x⟩ : X) :=
     closedHom_freeTensorBimoduleClosedIso_conj_eq hΓ X z hinv
   exact h1.trans ((congrArg (fun u ↦ (DGDerivedCompare.ofCochainCarrier P u p).val) h2).trans
@@ -293,7 +301,7 @@ private lemma derivedTensorBimoduleP_map_conj
           (DGKProjective.closedHomFromFree hΓ (DGKProjective.freeObj hΓ) z))) ≫
         eFG.hom =
       (boundedProjectiveToDerived B).map
-        (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.1.1).asHom := by
+        (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.val.val).asHom := by
   intro hΓ X F G eFG
   rw [DGTilting.boundedProjectiveToDerived_map_tiltingDGEndToEndAlgHom]
   let P := DGTilting.tiltingRepComplex T
@@ -420,7 +428,7 @@ private lemma derivedTensorBimoduleA_cochain_eq
       (DGKeller.tensorBimoduleClosedFunctor X).map
         (DGKProjective.closedHomFromFree hΓ (DGKProjective.freeObj hΓ) z) ≫
       (DGKeller.freeTensorBimoduleClosedIso X).hom
-    let a : A := φ₀.symm (op (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.1.1))
+    let a : A := φ₀.symm (op (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.val.val))
     isoA.inv ≫ DGDerivedCompare.toCochainMap ψ ≫ isoA.hom =
       (CochainComplex.singleFunctor (ModuleCat.{u} A) 0).map
         (ModuleCat.ofHom (LinearMap.mulRight A a)) := by
@@ -457,9 +465,9 @@ private lemma derivedTensorBimoduleA_cochain_eq
         (DGDerivedCompare.toCochainVal_toCochainMap ψ 0 ((isoA.inv.f 0).hom (eSelf.inv.hom c))))
     have h2 : CurvedDGRightModuleCat.closedHom ψ
           (DGDerivedCompare.toCochainVal ((isoA.inv.f 0).hom (eSelf.inv.hom c))) =
-        @SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.1.1 (op c : X) :=
+        @SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.val.val (op c : X) :=
       closedHom_freeTensorBimoduleClosedIso_conj_eq hΓ X z hinv
-    have hact : unop ((@SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.1.1
+    have hact : unop ((@SMul.smul (DGTilting.tiltingDGEnd R₀ T) X X.moduleLeft.toSMul z.val.val
           (op c : X) : X) : Aᵐᵒᵖ) = c * a := by
       change unop (op a * op c) = c * a; rw [← op_mul]; rfl
     refine h1.trans ((congrArg (fun u ↦ eSelf.inv.hom (unop u)) h2).trans ?_)
@@ -513,9 +521,9 @@ private theorem isEquivalence_derivedTensorBimoduleA
       ext f
       obtain ⟨z, hf_eq⟩ := DGTilting.freeKProjective_hom_eq_closedHomFromFree hΓ f
       rw [Function.comp_apply, Function.comp_apply, hf_eq,
-        show eSrc _ = φ₀.symm (op (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.1.1)) from
+        show eSrc _ = φ₀.symm (op (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.val.val)) from
           congrArg eEndA (DGTilting.freeKProjectiveEndEquivEnd_closedHomFromFree (R₀ := R₀) T z)]
-      let a : A := φ₀.symm (op (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.1.1))
+      let a : A := φ₀.symm (op (DGTilting.tiltingDGEndToEndAlgHom R₀ T z.val.val))
       let isoA : DGDerivedCompare.toCochainObj X.toDGRightModuleCat.toCurved ≅
           (CochainComplex.singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) :=
         DGDerivedCompare.toCochainObjFreeObjIso R₀ A
@@ -739,10 +747,13 @@ private lemma isZero_homology_iff_subsingleton_hom
     IsZero ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) n).obj X) ↔
       Subsingleton ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶
         X⟦n⟧) := by
-  let e1 := DGDerivedCompare.regularSingleHomAddEquiv C (X⟦n⟧)
+  let H0X := (DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).obj (X⟦n⟧)
+  let e1 := homFromProjectiveSingleAddEquiv (ModuleCat.of C C) (X⟦n⟧) 0
+  let eR : (ModuleCat.of C C ⟶ H0X) ≃+ H0X :=
+    ((moduleCatPreadditiveCoyonedaRingIso C).app H0X).addCommGroupIsoToAddEquiv
   let e2 := (((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).shiftIso
     n 0 n (add_zero n)).app X).toLinearEquiv.toAddEquiv
-  let e := e1.trans e2
+  let e := e1.trans (eR.trans e2)
   constructor
   · intro hz
     have : Subsingleton (((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).shift n).obj X) :=
@@ -1136,9 +1147,15 @@ private lemma exists_shift_hom_hitting_homology
   let Hr := DerivedCategory.homologyFunctor (ModuleCat.{u} C) r
   let shIso := H0.shiftIso r 0 r (add_zero r)
   let y₀ : H0.obj (X⟦r⟧) := (shIso.inv.app X).hom y
-  let g : C0 ⟶ X⟦r⟧ := (DGDerivedCompare.regularSingleHomAddEquiv C (X⟦r⟧)).symm y₀
-  have hg : DGDerivedCompare.evalOneHomologyZero C (X⟦r⟧) g = y₀ :=
-    (DGDerivedCompare.regularSingleHomAddEquiv C (X⟦r⟧)).apply_symm_apply y₀
+  let g : C0 ⟶ X⟦r⟧ :=
+    (homFromProjectiveSingleAddEquiv (ModuleCat.of C C) (X⟦r⟧) 0).symm
+      (ModuleCat.ofHom (LinearMap.toSpanSingleton C (H0.obj (X⟦r⟧)) y₀))
+  have hg : ((DerivedCategory.singleFunctorCompHomologyFunctorIso (ModuleCat.{u} C) 0).inv.app
+      (ModuleCat.of C C) ≫ H0.map g).hom (1 : C) = y₀ := by
+    have h := congrArg (fun φ ↦ φ.hom (1 : C))
+      ((homFromProjectiveSingleAddEquiv_apply (ModuleCat.of C C) (X⟦r⟧) 0 g).symm.trans
+        ((homFromProjectiveSingleAddEquiv (ModuleCat.of C C) (X⟦r⟧) 0).apply_symm_apply _))
+    simpa only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply, one_smul] using h
   let eC : C0⟦-r⟧⟦r⟧ ≅ C0 :=
     (shiftFunctorCompIsoId (DerivedCategory (ModuleCat.{u} C)) (-r) r (neg_add_cancel r)).app C0
   let eX : X⟦r⟧⟦-r⟧ ≅ X :=
@@ -1177,7 +1194,8 @@ private lemma exists_shift_hom_hitting_homology
     simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id,
       LinearMap.id_apply] using h
   rw [hinv]
-  have hval : (H0.map g).hom one₀ = y₀ := hg
+  have hval : (H0.map g).hom one₀ = y₀ := by
+    simpa only [one₀, ModuleCat.hom_comp, LinearMap.comp_apply] using hg
   rw [hval]
   exact LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp (Iso.inv_hom_id_app shIso X)) y
 

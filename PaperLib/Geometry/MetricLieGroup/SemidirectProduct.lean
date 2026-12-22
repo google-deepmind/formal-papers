@@ -5,17 +5,22 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Geometry.MetricLieGroup.SolvableSemidirect
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Convex.Contractible
 public import TauCeti.Geometry.Lie.Exponential.OneParameter
 public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 
+import TauCeti.Geometry.Lie.Functor
+
 /-!
 # Three-dimensional semidirect-product metric Lie groups `ℝ² ⋊_A ℝ`
 
 Given a real `2 × 2` matrix `A`, the semidirect product `ℝ² ⋊_A ℝ` is the simply connected
-three-dimensional real-analytic Lie group with underlying manifold `ℝ³` (`EuclideanSpace ℝ (Fin 3)`)
-and multiplication `(v, t) * (w, s) = (v + exp(t A) w, t + s)`. Equipping `ℝ² ⋊_A ℝ` with the
+three-dimensional real-analytic Lie group obtained by specializing the canonical solvable
+semidirect product `TauCeti.SemidirectProdR` to `EuclideanSpace ℝ (Fin 2)` and the linear operator
+`TauCeti.SemidirectR2R.Aop A`, equipped with the global `EuclideanSpace ℝ (Fin 3)` chart and
+multiplication `(v, t) * (w, s) = (v + exp(t A) w, t + s)`. Equipping `ℝ² ⋊_A ℝ` with the
 left-invariant Riemannian metric extending the standard Euclidean inner product on
 `T₁(ℝ² ⋊_A ℝ) ≅ ℝ³` yields a complete, homogeneous, simply connected three-dimensional metric Lie
 group. Every three-dimensional non-unimodular Lie group (as well as the unimodular solvable groups
@@ -23,9 +28,10 @@ group. Every three-dimensional non-unimodular Lie group (as well as the unimodul
 
 ## Main declarations
 
-* `TauCeti.SemidirectR2R`: the simply connected real-analytic Lie group `ℝ² ⋊_A ℝ` as a type
-  synonym for `EuclideanSpace ℝ (Fin 3)`, with coordinates `x`, `y`, `z`, `horiz`, `vert`,
-  constructors `mk` and `mkHorizVert`, and global diffeomorphism `toVecDiffeomorph`.
+* `TauCeti.SemidirectR2R`: the simply connected real-analytic Lie group `ℝ² ⋊_A ℝ`, factored onto
+  `TauCeti.SemidirectProdR (TauCeti.SemidirectR2R.Aop A)`, with `EuclideanSpace ℝ (Fin 3)`
+  coordinates `x`, `y`, `z`, `horiz`, `vert`, constructors `mk` and `mkHorizVert`, global
+  diffeomorphism `toVecDiffeomorph`, and real-analytic Lie group isomorphism `toSemidirectProdR`.
 * `TauCeti.SemidirectR2R.Aop`, `TauCeti.SemidirectR2R.expOp`: the continuous linear operator on
   `EuclideanSpace ℝ (Fin 2)` induced by `A` and its real-analytic one-parameter group
   `t ↦ exp (t • Aop A)`.
@@ -49,6 +55,11 @@ group. Every three-dimensional non-unimodular Lie group (as well as the unimodul
   `TauCeti.SemidirectR2R.range_mulLeftIsom_ne_top`, `TauCeti.SemidirectR2R.diagFlipXIsom`,
   `TauCeti.SemidirectR2R.diagFlipYIsom`: explicit isometric automorphisms fixing `1`, showing that
   left translations never exhaust `Isom(SemidirectR2R A)` for any `2 × 2` matrix `A`.
+
+## References
+
+* David Moya, *Vertically invariant minimal surfaces in unimodular semidirect products*,
+  arXiv:2307.14716 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,10 +71,17 @@ noncomputable section
 
 namespace TauCeti
 
+/-- Continuous linear operator on `ℝ²` induced by a `2 × 2` real matrix `A`. -/
+def SemidirectR2R.Aop (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  A.toEuclideanLin.toContinuousLinearMap
+
 /-- The three-dimensional semidirect-product Lie group `ℝ² ⋊_A ℝ` associated to a real `2 × 2`
-matrix `A`, defined as a type synonym for `EuclideanSpace ℝ (Fin 3)` so that it carries its own
-group, Lie group, and left-invariant Riemannian bundle instances. -/
-def SemidirectR2R (_A : Matrix (Fin 2) (Fin 2) ℝ) : Type := EuclideanSpace ℝ (Fin 3)
+matrix `A`, defined as a type synonym for `SemidirectProdR (SemidirectR2R.Aop A)` so that it
+inherits the canonical semidirect-product group structure while carrying its `EuclideanSpace ℝ
+(Fin 3)` chart and left-invariant Riemannian bundle instances. -/
+def SemidirectR2R (A : Matrix (Fin 2) (Fin 2) ℝ) : Type :=
+  SemidirectProdR (SemidirectR2R.Aop A)
 
 namespace SemidirectR2R
 
@@ -72,37 +90,13 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 local notation "E2" => EuclideanSpace ℝ (Fin 2)
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 local notation "J3" => 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))
+local notation "J2R" => 𝓘(ℝ, EuclideanSpace ℝ (Fin 2) × ℝ)
 
 /-! ### Coordinates and model-space decompositions -/
 
 section Coordinates
 
 variable {A : Matrix (Fin 2) (Fin 2) ℝ}
-
-/-- Global coordinate equivalence `SemidirectR2R A ≃ EuclideanSpace ℝ (Fin 3)`. -/
-def toVec (A : Matrix (Fin 2) (Fin 2) ℝ) : SemidirectR2R A ≃ E3 := Equiv.refl _
-
-/-- Topology inherited from `EuclideanSpace ℝ (Fin 3)`. -/
-instance : TopologicalSpace (SemidirectR2R A) := inferInstanceAs (TopologicalSpace E3)
-
-/-- `SemidirectR2R A` is Hausdorff. -/
-instance : T2Space (SemidirectR2R A) := inferInstanceAs (T2Space E3)
-
-/-- `SemidirectR2R A` is contractible, being homeomorphic to `ℝ³`. -/
-instance : ContractibleSpace (SemidirectR2R A) := inferInstanceAs (ContractibleSpace E3)
-
-/-- `SemidirectR2R A` is simply connected, as a contractible space. -/
-instance : SimplyConnectedSpace (SemidirectR2R A) :=
-  SimplyConnectedSpace.ofContractible (SemidirectR2R A)
-
-/-- `SemidirectR2R A` is nontrivial. -/
-instance : Nontrivial (SemidirectR2R A) := inferInstanceAs (Nontrivial E3)
-
-/-- Global chart of `SemidirectR2R A` modelled on `EuclideanSpace ℝ (Fin 3)`. -/
-instance : ChartedSpace E3 (SemidirectR2R A) := inferInstanceAs (ChartedSpace E3 E3)
-
-/-- `SemidirectR2R A` is a real-analytic (and hence `C^∞`) manifold modelled on `ℝ³`. -/
-instance : IsManifold J3 ω (SemidirectR2R A) := inferInstanceAs (IsManifold J3 ω E3)
 
 /-- Horizontal projection `ℝ³ →L[ℝ] ℝ²` onto the first two coordinates. -/
 def horizCLM : E3 →L[ℝ] E2 :=
@@ -163,84 +157,230 @@ theorem inner_eq_horiz_add_vert (v w : E3) :
     inner ℝ v w = inner ℝ (horizCLM v) (horizCLM w) + vertCLM v * vertCLM w := by
   simp [PiLp.inner_apply, Fin.sum_univ_three, Fin.sum_univ_two, mul_comm, add_assoc]
 
+private def prodToE3 : (E2 × ℝ) ≃L[ℝ] E3 :=
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (horizEmbedCLM.comp (ContinuousLinearMap.fst ℝ E2 ℝ) +
+      vertEmbedCLM.comp (ContinuousLinearMap.snd ℝ E2 ℝ))
+    (horizCLM.prod vertCLM)
+    (ContinuousLinearMap.ext fun v ↦ horizEmbedCLM_add_vertEmbedCLM v)
+    (ContinuousLinearMap.ext fun ⟨_, _⟩ ↦ Prod.ext (by simp) (by simp))
+
+private theorem prodToE3_apply (x : E2 × ℝ) :
+    prodToE3 x = horizEmbedCLM x.1 + vertEmbedCLM x.2 := (rfl)
+
+private theorem prodToE3_symm_apply (v : E3) :
+    prodToE3.symm v = (horizCLM v, vertCLM v) := (rfl)
+
+/-- Topology inherited from `SemidirectProdR (Aop A)`. -/
+instance : TopologicalSpace (SemidirectR2R A) :=
+  inferInstanceAs (TopologicalSpace (SemidirectProdR (Aop A)))
+
+/-- `SemidirectR2R A` is Hausdorff. -/
+instance : T2Space (SemidirectR2R A) :=
+  inferInstanceAs (T2Space (SemidirectProdR (Aop A)))
+
+/-- `SemidirectR2R A` is contractible, being homeomorphic to `ℝ² × ℝ`. -/
+instance : ContractibleSpace (SemidirectR2R A) :=
+  inferInstanceAs (ContractibleSpace (SemidirectProdR (Aop A)))
+
+/-- `SemidirectR2R A` is simply connected, as a contractible space. -/
+instance : SimplyConnectedSpace (SemidirectR2R A) :=
+  inferInstanceAs (SimplyConnectedSpace (SemidirectProdR (Aop A)))
+
+/-- `SemidirectR2R A` is nontrivial. -/
+instance : Nontrivial (SemidirectR2R A) :=
+  inferInstanceAs (Nontrivial (SemidirectProdR (Aop A)))
+
+private def toVecHomeomorph (A : Matrix (Fin 2) (Fin 2) ℝ) : SemidirectR2R A ≃ₜ E3 :=
+  (SemidirectProdR.toProdDiffeomorph (Aop A)).toHomeomorph.trans prodToE3.toHomeomorph
+
+/-- Global coordinate equivalence `SemidirectR2R A ≃ EuclideanSpace ℝ (Fin 3)`. -/
+def toVec (A : Matrix (Fin 2) (Fin 2) ℝ) : SemidirectR2R A ≃ E3 :=
+  (toVecHomeomorph A).toEquiv
+
+private theorem toVec_apply_eq (p : SemidirectR2R A) :
+    toVec A p = prodToE3 (SemidirectProdR.toProd (Aop A) p) := by
+  change prodToE3 ((SemidirectProdR.toProdDiffeomorph (Aop A)) p) = _
+  rw [SemidirectProdR.coe_toProdDiffeomorph]
+
+private theorem toVec_symm_apply_eq (v : E3) :
+    (toVec A).symm v = (SemidirectProdR.toProd (Aop A)).symm (prodToE3.symm v) := by
+  change (SemidirectProdR.toProdDiffeomorph (Aop A)).symm (prodToE3.symm v) = _
+  rw [SemidirectProdR.coe_toProdDiffeomorph_symm]
+
+/-- Global chart of `SemidirectR2R A` modelled on `EuclideanSpace ℝ (Fin 3)`. -/
+instance : ChartedSpace E3 (SemidirectR2R A) :=
+  let e : OpenPartialHomeomorph (SemidirectR2R A) E3 :=
+    { toPartialEquiv := (toVec A).toPartialEquiv
+      open_source := isOpen_univ
+      open_target := isOpen_univ
+      continuousOn_toFun := by exact (toVecHomeomorph A).continuous.continuousOn
+      continuousOn_invFun := by exact (toVecHomeomorph A).symm.continuous.continuousOn }
+  { atlas := {e}
+    chartAt := fun _ ↦ e
+    mem_chart_source := fun _ ↦ Set.mem_univ _
+    chart_mem_atlas := fun _ ↦ Set.mem_singleton _ }
+
+/-- `SemidirectR2R A` is a real-analytic (and hence `C^∞`) manifold modelled on `ℝ³`. -/
+instance : IsManifold J3 ω (SemidirectR2R A) where
+  compatible := by
+    rintro e₁ e₂ h₁ h₂
+    rw [show atlas E3 (SemidirectR2R A) = {chartAt E3 ((toVec A).symm 0)} from rfl,
+      Set.mem_singleton_iff] at h₁ h₂
+    subst h₁; subst h₂
+    exact (contDiffGroupoid ω J3).mem_of_eqOnSource (contDiffGroupoid ω J3).id_mem
+      ⟨by ext x; simp [chartAt], fun x _ ↦ by simp [chartAt]⟩
+
 /-- Construct a point of `SemidirectR2R A` from coordinates `(x, y, z)`. -/
-def mk (x y z : ℝ) : SemidirectR2R A := (toVec A).symm (WithLp.toLp 2 ![x, y, z])
+def mk (x y z : ℝ) : SemidirectR2R A :=
+  SemidirectProdR.mk (A := Aop A) (WithLp.toLp 2 ![x, y]) z
 
 /-- Construct a point of `SemidirectR2R A` from horizontal `v ∈ ℝ²` and vertical `t ∈ ℝ`. -/
 def mkHorizVert (v : E2) (t : ℝ) : SemidirectR2R A :=
-  (toVec A).symm (horizEmbedCLM v + vertEmbedCLM t)
-
-/-- First coordinate of a point of `SemidirectR2R A`. -/
-def x (p : SemidirectR2R A) : ℝ := (toVec A p) 0
-
-/-- Second coordinate of a point of `SemidirectR2R A`. -/
-def y (p : SemidirectR2R A) : ℝ := (toVec A p) 1
-
-/-- Third coordinate of a point of `SemidirectR2R A`. -/
-def z (p : SemidirectR2R A) : ℝ := (toVec A p) 2
+  SemidirectProdR.mk (A := Aop A) v t
 
 /-- Horizontal component `(p.x, p.y) ∈ ℝ²` of a point of `SemidirectR2R A`. -/
-def horiz (p : SemidirectR2R A) : E2 := horizCLM (toVec A p)
+def horiz (p : SemidirectR2R A) : E2 := SemidirectProdR.horiz (A := Aop A) p
 
 /-- Vertical component `p.z ∈ ℝ` of a point of `SemidirectR2R A`. -/
-def vert (p : SemidirectR2R A) : ℝ := vertCLM (toVec A p)
+def vert (p : SemidirectR2R A) : ℝ := SemidirectProdR.vert (A := Aop A) p
+
+/-- First coordinate of a point of `SemidirectR2R A`. -/
+def x (p : SemidirectR2R A) : ℝ := p.horiz 0
+
+/-- Second coordinate of a point of `SemidirectR2R A`. -/
+def y (p : SemidirectR2R A) : ℝ := p.horiz 1
+
+/-- Third coordinate of a point of `SemidirectR2R A`. -/
+def z (p : SemidirectR2R A) : ℝ := p.vert
 
 /-- The vertical projection `vert` coincides with the third coordinate `z`. -/
 theorem vert_eq_z (p : SemidirectR2R A) : p.vert = p.z := (rfl)
 
-@[simp] theorem x_mk (a b c : ℝ) : (mk (A := A) a b c).x = a := (rfl)
+@[simp] theorem horiz_mk (a b c : ℝ) : (mk (A := A) a b c).horiz = WithLp.toLp 2 ![a, b] :=
+  SemidirectProdR.horiz_mk _ _
 
-@[simp] theorem y_mk (a b c : ℝ) : (mk (A := A) a b c).y = b := (rfl)
+@[simp] theorem x_mk (a b c : ℝ) : (mk (A := A) a b c).x = a := by
+  change (mk (A := A) a b c).horiz 0 = a; rw [horiz_mk]; rfl
 
-@[simp] theorem z_mk (a b c : ℝ) : (mk (A := A) a b c).z = c := (rfl)
+@[simp] theorem y_mk (a b c : ℝ) : (mk (A := A) a b c).y = b := by
+  change (mk (A := A) a b c).horiz 1 = b; rw [horiz_mk]; rfl
 
-@[simp] theorem vert_mk (a b c : ℝ) : (mk (A := A) a b c).vert = c := (rfl)
+@[simp] theorem vert_mk (a b c : ℝ) : (mk (A := A) a b c).vert = c :=
+  SemidirectProdR.vert_mk _ _
+
+@[simp] theorem z_mk (a b c : ℝ) : (mk (A := A) a b c).z = c := vert_mk a b c
 
 @[simp] theorem horiz_apply_zero (p : SemidirectR2R A) : p.horiz 0 = p.x := (rfl)
 
 @[simp] theorem horiz_apply_one (p : SemidirectR2R A) : p.horiz 1 = p.y := (rfl)
 
-@[simp] theorem toVec_mk (a b c : ℝ) : toVec A (mk (A := A) a b c) = WithLp.toLp 2 ![a, b, c] :=
-  (rfl)
+@[simp] theorem toVec_mk (a b c : ℝ) : toVec A (mk (A := A) a b c) = WithLp.toLp 2 ![a, b, c] := by
+  rw [toVec_apply_eq, mk, SemidirectProdR.toProd_mk, prodToE3_apply]
+  ext i; fin_cases i <;> simp
 
 @[simp] theorem toVec_mkHorizVert (v : E2) (t : ℝ) :
-    toVec A (mkHorizVert (A := A) v t) = horizEmbedCLM v + vertEmbedCLM t := (rfl)
+    toVec A (mkHorizVert (A := A) v t) = horizEmbedCLM v + vertEmbedCLM t := by
+  rw [toVec_apply_eq, mkHorizVert, SemidirectProdR.toProd_mk, prodToE3_apply]
 
-@[simp] theorem horiz_mk (a b c : ℝ) : (mk (A := A) a b c).horiz = WithLp.toLp 2 ![a, b] := by
-  ext i; fin_cases i <;> rfl
+@[simp] theorem horiz_mkHorizVert (v : E2) (t : ℝ) : (mkHorizVert (A := A) v t).horiz = v :=
+  SemidirectProdR.horiz_mk v t
 
-@[simp] theorem horiz_mkHorizVert (v : E2) (t : ℝ) : (mkHorizVert (A := A) v t).horiz = v := by
-  simp [mkHorizVert, horiz]
-
-@[simp] theorem vert_mkHorizVert (v : E2) (t : ℝ) : (mkHorizVert (A := A) v t).vert = t := by
-  simp [mkHorizVert, vert]
+@[simp] theorem vert_mkHorizVert (v : E2) (t : ℝ) : (mkHorizVert (A := A) v t).vert = t :=
+  SemidirectProdR.vert_mk v t
 
 @[simp] theorem z_mkHorizVert (v : E2) (t : ℝ) : (mkHorizVert (A := A) v t).z = t :=
   vert_mkHorizVert (A := A) v t
 
+/-- Two points of `SemidirectR2R A` are equal iff their horizontal and vertical parts coincide. -/
+theorem ext_horiz_vert {p q : SemidirectR2R A} (hh : p.horiz = q.horiz) (hv : p.vert = q.vert) :
+    p = q :=
+  SemidirectProdR.ext hh hv
+
 /-- Two points of `SemidirectR2R A` are equal iff their three coordinates coincide. -/
 @[ext]
 theorem ext {p q : SemidirectR2R A} (hx : p.x = q.x) (hy : p.y = q.y) (hz : p.z = q.z) : p = q := by
-  apply (toVec A).injective
+  apply ext_horiz_vert _ hz
   ext i; fin_cases i
   · exact hx
   · exact hy
-  · exact hz
 
-/-- Two points of `SemidirectR2R A` are equal iff their horizontal and vertical parts coincide. -/
-theorem ext_horiz_vert {p q : SemidirectR2R A} (hh : p.horiz = q.horiz) (hv : p.vert = q.vert) :
-    p = q := ext (congrArg (fun u ↦ u 0) hh) (congrArg (fun u ↦ u 1) hh) hv
-
-@[simp] theorem mk_x_y_z (p : SemidirectR2R A) : mk p.x p.y p.z = p := by ext <;> rfl
+@[simp] theorem mk_x_y_z (p : SemidirectR2R A) : mk p.x p.y p.z = p := by ext <;> simp
 
 @[simp] theorem mkHorizVert_horiz_vert (p : SemidirectR2R A) : mkHorizVert p.horiz p.vert = p :=
-  ext_horiz_vert (by simp) (by simp)
+  SemidirectProdR.mk_horiz_vert p
+
+private theorem horizCLM_toVec (p : SemidirectR2R A) : horizCLM (toVec A p) = p.horiz := by
+  rw [toVec_apply_eq, prodToE3_apply, map_add, horizCLM_horizEmbedCLM, horizCLM_vertEmbedCLM,
+    add_zero]
+  exact (SemidirectProdR.horiz_def (A := Aop A) p).symm
+
+private theorem vertCLM_toVec (p : SemidirectR2R A) : vertCLM (toVec A p) = p.vert := by
+  rw [toVec_apply_eq, prodToE3_apply, map_add, vertCLM_horizEmbedCLM, vertCLM_vertEmbedCLM,
+    zero_add]
+  exact (SemidirectProdR.vert_def (A := Aop A) p).symm
+
+private theorem extChartAt_eq_toVec (p q : SemidirectR2R A) :
+    extChartAt J3 p q = toVec A q := (rfl)
+
+private theorem extChartAt_symm_eq_toVec_symm (p : SemidirectR2R A) (v : E3) :
+    (extChartAt J3 p).symm v = (toVec A).symm v := (rfl)
+
+private theorem contMDiff_toVec (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    ContMDiff J3 J3 ω (toVec A) := by
+  intro p
+  rw [contMDiffAt_iff]
+  refine ⟨(toVecHomeomorph A).continuous.continuousAt, ?_⟩
+  have hfun : extChartAt J3 (toVec A p) ∘ toVec A ∘ (extChartAt J3 p).symm = id := by
+    funext v
+    simp only [Function.comp_apply, extChartAt_symm_eq_toVec_symm, id_eq]
+    exact (toVec A).apply_symm_apply v
+  rw [hfun]
+  exact contDiffWithinAt_id
+
+private theorem contMDiff_toVec_symm (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    ContMDiff J3 J3 ω (toVec A).symm := by
+  intro x
+  rw [contMDiffAt_iff]
+  refine ⟨(toVecHomeomorph A).symm.continuous.continuousAt, ?_⟩
+  have hfun : extChartAt J3 ((toVec A).symm x) ∘ (toVec A).symm ∘ (extChartAt J3 x).symm = id := by
+    funext v
+    simp only [Function.comp_apply, extChartAt_eq_toVec, id_eq]
+    exact (toVec A).apply_symm_apply v
+  rw [hfun]
+  exact contDiffWithinAt_id
+
+private theorem hasMFDerivAt_toVec (p : SemidirectR2R A) :
+    HasMFDerivAt J3 J3 (toVec A) p (tangentSpaceCastModel J3 p : TangentSpace J3 p →L[ℝ] E3) := by
+  refine ⟨(toVecHomeomorph A).continuous.continuousAt, ?_⟩
+  have hfun : writtenInExtChartAt J3 J3 p (toVec A) = id := by
+    funext v
+    change (extChartAt J3 (toVec A p)) (toVec A ((extChartAt J3 p).symm v)) = v
+    rw [extChartAt_symm_eq_toVec_symm]
+    exact (toVec A).apply_symm_apply v
+  rw [hfun]
+  convert (hasFDerivAt_id (extChartAt J3 p p)).hasFDerivWithinAt using 1
+  ext v; rfl
+
+private theorem hasMFDerivAt_toVec_symm (x : E3) :
+    HasMFDerivAt J3 J3 (toVec A).symm x
+      ((tangentSpaceCastModel J3 ((toVec A).symm x)).symm :
+        E3 →L[ℝ] TangentSpace J3 ((toVec A).symm x)) := by
+  refine ⟨(toVecHomeomorph A).symm.continuous.continuousAt, ?_⟩
+  have hfun : writtenInExtChartAt J3 J3 x (toVec A).symm = id := by
+    funext v
+    change (extChartAt J3 ((toVec A).symm x)) ((toVec A).symm ((extChartAt J3 x).symm v)) = v
+    rw [extChartAt_eq_toVec]
+    exact (toVec A).apply_symm_apply v
+  rw [hfun]
+  convert (hasFDerivAt_id (extChartAt J3 x x)).hasFDerivWithinAt using 1
+  ext v; rfl
 
 /-- Global coordinate diffeomorphism `SemidirectR2R A ≃ₘ EuclideanSpace ℝ (Fin 3)`. -/
 def toVecDiffeomorph (A : Matrix (Fin 2) (Fin 2) ℝ) : SemidirectR2R A ≃ₘ⟮J3, J3⟯ E3 where
   toEquiv := toVec A
-  contMDiff_toFun := contMDiff_id
-  contMDiff_invFun := contMDiff_id
+  contMDiff_toFun := (contMDiff_toVec A).of_le (by simp)
+  contMDiff_invFun := (contMDiff_toVec_symm A).of_le (by simp)
 
 @[simp] theorem coe_toVecDiffeomorph : ⇑(toVecDiffeomorph A) = toVec A := (rfl)
 
@@ -248,15 +388,126 @@ def toVecDiffeomorph (A : Matrix (Fin 2) (Fin 2) ℝ) : SemidirectR2R A ≃ₘ�
 
 @[simp] theorem mfderiv_toVecDiffeomorph (p : SemidirectR2R A) (v : TangentSpace J3 p) :
     mfderiv J3 J3 (toVecDiffeomorph A) p v = tangentSpaceCastModel J3 p v := by
-  have h : mfderiv J3 J3 (id : E3 → E3) (toVec A p) (tangentSpaceCastModel J3 p v) =
-      tangentSpaceCastModel J3 p v := by rw [mfderiv_id]; rfl
-  exact h
+  change mfderiv J3 J3 (toVec A) p v = tangentSpaceCastModel J3 p v
+  rw [(hasMFDerivAt_toVec p).mfderiv]
+  rfl
 
 @[simp] theorem tangentSpaceCastModel_mfderiv_toVecDiffeomorph_symm (x : E3) (v : E3) :
     tangentSpaceCastModel J3 ((toVecDiffeomorph A).symm x)
       (mfderiv J3 J3 (toVecDiffeomorph A).symm x v) = v := by
-  have h : mfderiv J3 J3 (id : E3 → E3) x v = v := by rw [mfderiv_id]; rfl
-  exact h
+  change tangentSpaceCastModel J3 ((toVec A).symm x) (mfderiv J3 J3 (toVec A).symm x v) = v
+  rw [(hasMFDerivAt_toVec_symm x).mfderiv]
+  rfl
+
+/-- Canonical real-analytic diffeomorphism identifying `SemidirectR2R A` with
+`SemidirectProdR (Aop A)`. -/
+def toSemidirectProdR (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    SemidirectR2R A ≃ₘ^ω⟮J3, J2R⟯ SemidirectProdR (Aop A) where
+  toEquiv := Equiv.refl _
+  contMDiff_toFun := by
+    let f : SemidirectR2R A → SemidirectProdR (Aop A) := fun p ↦ p
+    have h : f = (SemidirectProdR.toProd (Aop A)).symm ∘ prodToE3.symm ∘ toVec A := by
+      funext p
+      simp only [f, Function.comp_apply, toVec_apply_eq, ContinuousLinearEquiv.symm_apply_apply]
+      exact ((SemidirectProdR.toProd (Aop A)).symm_apply_apply p).symm
+    change ContMDiff J3 J2R ω f
+    rw [h]
+    exact (SemidirectProdR.contMDiff_toProd_symm (Aop A)).comp
+      (prodToE3.symm.contDiff.contMDiff.comp (contMDiff_toVec A))
+  contMDiff_invFun := by
+    let g : SemidirectProdR (Aop A) → SemidirectR2R A := fun p ↦ p
+    have h : g = (toVec A).symm ∘ prodToE3 ∘ SemidirectProdR.toProd (Aop A) := by
+      funext p
+      simp only [g, Function.comp_apply, toVec_symm_apply_eq,
+        ContinuousLinearEquiv.symm_apply_apply]
+      exact ((SemidirectProdR.toProd (Aop A)).symm_apply_apply p).symm
+    change ContMDiff J2R J3 ω g
+    rw [h]
+    exact (contMDiff_toVec_symm A).comp
+      (prodToE3.contDiff.contMDiff.comp (SemidirectProdR.contMDiff_toProd (Aop A)))
+
+@[simp] theorem horiz_toSemidirectProdR (p : SemidirectR2R A) :
+    (toSemidirectProdR A p).horiz = p.horiz := (rfl)
+
+@[simp] theorem vert_toSemidirectProdR (p : SemidirectR2R A) :
+    (toSemidirectProdR A p).vert = p.vert := (rfl)
+
+@[simp] theorem horiz_toSemidirectProdR_symm (p : SemidirectProdR (Aop A)) :
+    ((toSemidirectProdR A).symm p).horiz = p.horiz := (rfl)
+
+@[simp] theorem vert_toSemidirectProdR_symm (p : SemidirectProdR (Aop A)) :
+    ((toSemidirectProdR A).symm p).vert = p.vert := (rfl)
+
+private theorem tangentSpaceCastModel_mfderiv_congr
+    {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    {f g : M → M'} (h : f = g) (p : M) (v : TangentSpace I p) :
+    tangentSpaceCastModel I' (f p) (mfderiv I I' f p v) =
+      tangentSpaceCastModel I' (g p) (mfderiv I I' g p v) := by
+  subst h; rfl
+
+/-- Differential of `toSemidirectProdR A` in model coordinates: `v ↦ (horizCLM v, vertCLM v)`. -/
+theorem tangentSpaceCastModel_mfderiv_toSemidirectProdR (p : SemidirectR2R A)
+    (v : TangentSpace J3 p) :
+    tangentSpaceCastModel J2R (toSemidirectProdR A p)
+        (mfderiv J3 J2R (toSemidirectProdR A) p v) =
+      (horizCLM (tangentSpaceCastModel J3 p v), vertCLM (tangentSpaceCastModel J3 p v)) := by
+  have hfun : ⇑(toSemidirectProdR A) =
+      (SemidirectProdR.toProdDiffeomorph (Aop A)).symm ∘
+        (prodToE3.symm ∘ toVecDiffeomorph A) := by
+    funext q
+    simp only [Function.comp_apply, coe_toVecDiffeomorph,
+      SemidirectProdR.coe_toProdDiffeomorph_symm, toVec_apply_eq,
+      ContinuousLinearEquiv.symm_apply_apply]
+    exact ((SemidirectProdR.toProd (Aop A)).symm_apply_apply q).symm
+  have h1 : MDifferentiableAt J3 J3 (toVecDiffeomorph A) p :=
+    (toVecDiffeomorph A).contMDiff.mdifferentiable (by simp) p
+  have h2 : MDifferentiableAt J3 J2R prodToE3.symm (toVecDiffeomorph A p) :=
+    prodToE3.symm.hasFDerivAt.hasMFDerivAt.mdifferentiableAt
+  have h3 : MDifferentiableAt J2R J2R (SemidirectProdR.toProdDiffeomorph (Aop A)).symm
+      (prodToE3.symm (toVecDiffeomorph A p)) :=
+    (SemidirectProdR.toProdDiffeomorph (Aop A)).symm.contMDiff.mdifferentiable (by simp) _
+  rw [tangentSpaceCastModel_mfderiv_congr hfun p v,
+    mfderiv_comp_apply p h3 (h2.comp p h1) v, mfderiv_comp_apply p h2 h1 v]
+  dsimp only [Function.comp_apply]
+  have hmid := SemidirectProdR.tangentSpaceCastModel_mfderiv_toProdDiffeomorph_symm (A := Aop A)
+    (prodToE3.symm (toVecDiffeomorph A p))
+    (mfderiv J3 J2R prodToE3.symm (toVecDiffeomorph A p) (mfderiv J3 J3 (toVecDiffeomorph A) p v))
+  rw [hmid, mfderiv_toVecDiffeomorph, prodToE3.symm.hasFDerivAt.hasMFDerivAt.mfderiv]; rfl
+
+/-- Differential of `(toSemidirectProdR A).symm` in model coordinates:
+`(u, τ) ↦ horizEmbedCLM u + vertEmbedCLM τ`. -/
+theorem tangentSpaceCastModel_mfderiv_toSemidirectProdR_symm (p : SemidirectProdR (Aop A))
+    (v : TangentSpace J2R p) :
+    tangentSpaceCastModel J3 ((toSemidirectProdR A).symm p)
+        (mfderiv J2R J3 (toSemidirectProdR A).symm p v) =
+      horizEmbedCLM (tangentSpaceCastModel J2R p v).1 +
+        vertEmbedCLM (tangentSpaceCastModel J2R p v).2 := by
+  have hfun : ⇑(toSemidirectProdR A).symm =
+      (toVecDiffeomorph A).symm ∘ (prodToE3 ∘ SemidirectProdR.toProdDiffeomorph (Aop A)) := by
+    funext q
+    simp only [Function.comp_apply, coe_toVecDiffeomorph_symm,
+      SemidirectProdR.coe_toProdDiffeomorph, toVec_symm_apply_eq,
+      ContinuousLinearEquiv.symm_apply_apply]
+    exact ((SemidirectProdR.toProd (Aop A)).symm_apply_apply q).symm
+  have h1 : MDifferentiableAt J2R J2R (SemidirectProdR.toProdDiffeomorph (Aop A)) p :=
+    (SemidirectProdR.toProdDiffeomorph (Aop A)).contMDiff.mdifferentiable (by simp) p
+  have h2 : MDifferentiableAt J2R J3 prodToE3 (SemidirectProdR.toProdDiffeomorph (Aop A) p) :=
+    prodToE3.hasFDerivAt.hasMFDerivAt.mdifferentiableAt
+  have h3 : MDifferentiableAt J3 J3 (toVecDiffeomorph A).symm
+      (prodToE3 (SemidirectProdR.toProdDiffeomorph (Aop A) p)) :=
+    (toVecDiffeomorph A).symm.contMDiff.mdifferentiable (by simp) _
+  rw [tangentSpaceCastModel_mfderiv_congr hfun p v,
+    mfderiv_comp_apply p h3 (h2.comp p h1) v, mfderiv_comp_apply p h2 h1 v]
+  dsimp only [Function.comp_apply]
+  have hmid := tangentSpaceCastModel_mfderiv_toVecDiffeomorph_symm (A := A)
+    (prodToE3 (SemidirectProdR.toProdDiffeomorph (Aop A) p))
+    (mfderiv J2R J3 prodToE3 (SemidirectProdR.toProdDiffeomorph (Aop A) p)
+      (mfderiv J2R J2R (SemidirectProdR.toProdDiffeomorph (Aop A)) p v))
+  rw [hmid, SemidirectProdR.mfderiv_toProdDiffeomorph, prodToE3.hasFDerivAt.hasMFDerivAt.mfderiv]
+  rfl
 
 end Coordinates
 
@@ -265,9 +516,6 @@ end Coordinates
 section Exponential
 
 variable (A : Matrix (Fin 2) (Fin 2) ℝ)
-
-/-- Continuous linear operator on `ℝ²` induced by a `2 × 2` real matrix `A`. -/
-def Aop : E2 →L[ℝ] E2 := A.toEuclideanLin.toContinuousLinearMap
 
 /-- Matrix-vector entrywise formula for `Aop A`. -/
 theorem Aop_apply (u : E2) (i : Fin 2) : Aop A u i = ∑ j : Fin 2, A i j * u j := by
@@ -280,78 +528,53 @@ theorem Aop_apply (u : E2) (i : Fin 2) : Aop A u i = ∑ j : Fin 2, A i j * u j 
   rw [Aop_apply, Fin.sum_univ_two]
 
 /-- Real-analytic one-parameter group `t ↦ exp (t • Aop A)` on `ℝ²`. -/
-def expOp (t : ℝ) : E2 →L[ℝ] E2 := NormedSpace.exp (t • Aop A)
+def expOp (t : ℝ) : E2 →L[ℝ] E2 := SemidirectProdR.expOp (Aop A) t
 
-@[simp] theorem expOp_zero : expOp A 0 = 1 := by simp [expOp]
+@[simp] theorem expOp_zero : expOp A 0 = 1 := SemidirectProdR.expOp_zero (Aop A)
 
 /-- Group homomorphism law `exp((s + t) A) = exp(s A) ∘ exp(t A)`. -/
-theorem expOp_add (s t : ℝ) : expOp A (s + t) = expOp A s * expOp A t := by
-  unfold expOp; rw [add_smul]
-  exact NormedSpace.exp_add_of_commute ((Commute.refl (Aop A)).smul_left s |>.smul_right t)
+theorem expOp_add (s t : ℝ) : expOp A (s + t) = expOp A s * expOp A t :=
+  SemidirectProdR.expOp_add (Aop A) s t
 
-@[simp] theorem expOp_neg_mul (t : ℝ) : expOp A (-t) * expOp A t = 1 := by
-  rw [← expOp_add, neg_add_cancel, expOp_zero]
+@[simp] theorem expOp_neg_mul (t : ℝ) : expOp A (-t) * expOp A t = 1 :=
+  SemidirectProdR.expOp_neg_mul (Aop A) t
 
-@[simp] theorem expOp_mul_neg (t : ℝ) : expOp A t * expOp A (-t) = 1 := by
-  rw [← expOp_add, add_neg_cancel, expOp_zero]
+@[simp] theorem expOp_mul_neg (t : ℝ) : expOp A t * expOp A (-t) = 1 :=
+  SemidirectProdR.expOp_mul_neg (Aop A) t
 
-@[simp] theorem expOp_neg_apply (t : ℝ) (u : E2) : expOp A (-t) (expOp A t u) = u := by
-  change (expOp A (-t) * expOp A t) u = u; rw [expOp_neg_mul]; rfl
+@[simp] theorem expOp_neg_apply (t : ℝ) (u : E2) : expOp A (-t) (expOp A t u) = u :=
+  SemidirectProdR.expOp_neg_apply (Aop A) t u
 
-@[simp] theorem expOp_apply_neg (t : ℝ) (u : E2) : expOp A t (expOp A (-t) u) = u := by
-  change (expOp A t * expOp A (-t)) u = u; rw [expOp_mul_neg]; rfl
+@[simp] theorem expOp_apply_neg (t : ℝ) (u : E2) : expOp A t (expOp A (-t) u) = u :=
+  SemidirectProdR.expOp_apply_neg (Aop A) t u
 
 /-- The operator exponential curve `t ↦ expOp A t` is real-analytic. -/
-theorem contDiff_expOp : ContDiff ℝ ω (expOp A) := TauCeti.contDiff_exp_smul (Aop A)
+theorem contDiff_expOp : ContDiff ℝ ω (expOp A) := SemidirectProdR.contDiff_expOp (Aop A)
 
 /-- The derivative of `t ↦ expOp A t` at `t` is `expOp A t * Aop A`. -/
 theorem hasDerivAt_expOp (t : ℝ) : HasDerivAt (expOp A) (expOp A t * Aop A) t :=
-  hasDerivAt_exp_smul_const (Aop A) t
+  SemidirectProdR.hasDerivAt_expOp (Aop A) t
 
 /-- At `t = 0`, the derivative of `t ↦ expOp A t` is `Aop A`. -/
-theorem hasDerivAt_expOp_zero : HasDerivAt (expOp A) (Aop A) 0 := by
-  simpa using hasDerivAt_expOp A 0
+theorem hasDerivAt_expOp_zero : HasDerivAt (expOp A) (Aop A) 0 :=
+  SemidirectProdR.hasDerivAt_expOp_zero (Aop A)
 
 /-- For any `u ∈ ℝ²`, the derivative of `t ↦ expOp A t u` at `t` is `expOp A t (Aop A u)`. -/
 theorem hasDerivAt_expOp_apply (u : E2) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ expOp A s u) (expOp A t (Aop A u)) t :=
-  (ContinuousLinearMap.apply ℝ E2 u).hasFDerivAt.comp_hasDerivAt t (hasDerivAt_expOp A t)
+  SemidirectProdR.hasDerivAt_expOp_apply (Aop A) u t
 
 /-- If `u` is an eigenvector of `Aop A` with eigenvalue `c`, then `expOp A t u = exp (t * c) • u`
 for every `t : ℝ`. -/
 theorem expOp_apply_of_eigen {A : Matrix (Fin 2) (Fin 2) ℝ} {u : E2} {c : ℝ}
-    (hu : Aop A u = c • u) (t : ℝ) : expOp A t u = Real.exp (t * c) • u := by
-  let f : ℝ → E2 := fun s ↦ Real.exp (-(s * c)) • expOp A s u
-  have hf_deriv : ∀ s : ℝ, HasDerivAt f 0 s := fun s ↦ by
-    have hlin : HasDerivAt (fun r : ℝ ↦ -(r * c)) (-c) s := by
-      have h := ((hasDerivAt_id s).mul_const c).neg; rw [one_mul] at h; exact h
-    have h2 : HasDerivAt (fun r : ℝ ↦ expOp A r u) (c • expOp A s u) s := by
-      have h := hasDerivAt_expOp_apply A u s; rwa [hu, map_smul] at h
-    convert hlin.exp.smul h2 using 1
-    simp [smul_smul, mul_comm]
-  have hconst : f t = f 0 :=
-    is_const_of_deriv_eq_zero (fun s ↦ (hf_deriv s).differentiableAt)
-      (fun s ↦ (hf_deriv s).deriv) t 0
-  have h0 : f 0 = u := by simp [f]
-  rw [h0] at hconst
-  calc
-    expOp A t u = Real.exp (t * c) • f t := by simp [f, smul_smul, ← Real.exp_add]
-    _ = Real.exp (t * c) • u := by rw [hconst]
+    (hu : Aop A u = c • u) (t : ℝ) : expOp A t u = Real.exp (t * c) • u :=
+  SemidirectProdR.expOp_apply_of_eigen hu t
 
 /-- If a continuous linear equivalence `Q` on `ℝ²` intertwines `Aop A` with `ε • Aop A`, then `Q`
 intertwines `expOp A t` with `expOp A (ε * t)` for all `t : ℝ`. -/
 theorem expOp_intertwine (Q : E2 ≃L[ℝ] E2) (ε : ℝ) (hQ : ∀ u, Q (Aop A u) = ε • Aop A (Q u))
-    (t : ℝ) (u : E2) : Q (expOp A t u) = expOp A (ε * t) (Q u) := by
-  let qU : (E2 →L[ℝ] E2)ˣ :=
-    { val := Q.toContinuousLinearMap, inv := Q.symm.toContinuousLinearMap
-      val_inv := by ext v; simp, inv_val := by ext v; simp }
-  have hconj : (qU : E2 →L[ℝ] E2) * (t • Aop A) * ↑qU⁻¹ = (ε * t) • Aop A := by
-    ext v i
-    change Q (t • Aop A (Q.symm v)) i = ((ε * t) • Aop A) v i
-    rw [map_smul, hQ, ContinuousLinearEquiv.apply_symm_apply, smul_smul, mul_comm t ε]; rfl
-  have hexp := NormedSpace.exp_units_conj qU (t • Aop A)
-  rw [hconj] at hexp
-  simpa [expOp, qU, mul_apply_eq_comp] using (congrArg (fun L : E2 →L[ℝ] E2 ↦ L (Q u)) hexp).symm
+    (t : ℝ) (u : E2) : Q (expOp A t u) = expOp A (ε * t) (Q u) :=
+  SemidirectProdR.expOp_intertwine (Aop A) Q ε hQ t u
 
 end Exponential
 
@@ -362,86 +585,85 @@ section GroupStructure
 variable {A : Matrix (Fin 2) (Fin 2) ℝ}
 
 /-- Semidirect-product multiplication `(v, t) * (w, s) = (v + exp(t A) w, t + s)`. -/
-instance : Mul (SemidirectR2R A) :=
-  ⟨fun p q ↦ mkHorizVert (p.horiz + expOp A p.vert q.horiz) (p.vert + q.vert)⟩
+instance : Mul (SemidirectR2R A) := inferInstanceAs (Mul (SemidirectProdR (Aop A)))
 
 /-- Identity element `(0, 0, 0)` of `SemidirectR2R A`. -/
-instance : One (SemidirectR2R A) := ⟨(toVec A).symm 0⟩
+instance : One (SemidirectR2R A) := inferInstanceAs (One (SemidirectProdR (Aop A)))
 
 /-- Inversion `(v, t)⁻¹ = (-exp(-t A) v, -t)` in `SemidirectR2R A`. -/
-instance : Inv (SemidirectR2R A) :=
-  ⟨fun p ↦ mkHorizVert (-(expOp A (-p.vert) p.horiz)) (-p.vert)⟩
+instance : Inv (SemidirectR2R A) := inferInstanceAs (Inv (SemidirectProdR (Aop A)))
 
 @[simp] theorem horiz_mul (p q : SemidirectR2R A) :
-    (p * q).horiz = p.horiz + expOp A p.vert q.horiz := by
-  change (mkHorizVert (p.horiz + expOp A p.vert q.horiz) (p.vert + q.vert)).horiz = _; simp
+    (p * q).horiz = p.horiz + expOp A p.vert q.horiz :=
+  SemidirectProdR.horiz_mul p q
 
-@[simp] theorem vert_mul (p q : SemidirectR2R A) : (p * q).vert = p.vert + q.vert := by
-  change (mkHorizVert (p.horiz + expOp A p.vert q.horiz) (p.vert + q.vert)).vert = _; simp
+@[simp] theorem vert_mul (p q : SemidirectR2R A) : (p * q).vert = p.vert + q.vert :=
+  SemidirectProdR.vert_mul p q
 
 @[simp] theorem z_mul (p q : SemidirectR2R A) : (p * q).z = p.z + q.z := vert_mul p q
 
-@[simp] theorem toVec_one : toVec A (1 : SemidirectR2R A) = 0 := (rfl)
+@[simp] theorem toVec_one : toVec A (1 : SemidirectR2R A) = 0 := by
+  rw [toVec_apply_eq]
+  change prodToE3 (SemidirectProdR.toProd (Aop A) (1 : SemidirectProdR (Aop A))) = 0
+  rw [SemidirectProdR.toProd_one, map_zero]
 
-@[simp] theorem horiz_one : (1 : SemidirectR2R A).horiz = 0 := by ext i; fin_cases i <;> rfl
+@[simp] theorem horiz_one : (1 : SemidirectR2R A).horiz = 0 := SemidirectProdR.horiz_one
 
-@[simp] theorem vert_one : (1 : SemidirectR2R A).vert = 0 := (rfl)
+@[simp] theorem vert_one : (1 : SemidirectR2R A).vert = 0 := SemidirectProdR.vert_one
 
-@[simp] theorem x_one : (1 : SemidirectR2R A).x = 0 := (rfl)
+@[simp] theorem x_one : (1 : SemidirectR2R A).x = 0 := by
+  change (1 : SemidirectR2R A).horiz 0 = 0; rw [horiz_one]; rfl
 
-@[simp] theorem y_one : (1 : SemidirectR2R A).y = 0 := (rfl)
+@[simp] theorem y_one : (1 : SemidirectR2R A).y = 0 := by
+  change (1 : SemidirectR2R A).horiz 1 = 0; rw [horiz_one]; rfl
 
-@[simp] theorem z_one : (1 : SemidirectR2R A).z = 0 := (rfl)
+@[simp] theorem z_one : (1 : SemidirectR2R A).z = 0 := SemidirectProdR.vert_one
 
-@[simp] theorem horiz_inv (p : SemidirectR2R A) : p⁻¹.horiz = -(expOp A (-p.vert) p.horiz) := by
-  change (mkHorizVert (-(expOp A (-p.vert) p.horiz)) (-p.vert)).horiz = _; simp
+@[simp] theorem horiz_inv (p : SemidirectR2R A) : p⁻¹.horiz = -(expOp A (-p.vert) p.horiz) :=
+  SemidirectProdR.horiz_inv p
 
-@[simp] theorem vert_inv (p : SemidirectR2R A) : p⁻¹.vert = -p.vert := by
-  change (mkHorizVert (-(expOp A (-p.vert) p.horiz)) (-p.vert)).vert = _; simp
+@[simp] theorem vert_inv (p : SemidirectR2R A) : p⁻¹.vert = -p.vert :=
+  SemidirectProdR.vert_inv p
 
 @[simp] theorem z_inv (p : SemidirectR2R A) : p⁻¹.z = -p.z := vert_inv p
 
 /-- `SemidirectR2R A` is a group under the semidirect-product law. -/
-instance instGroup : Group (SemidirectR2R A) where
-  mul_assoc p q r := by
-    apply ext_horiz_vert
-    · simp only [horiz_mul, vert_mul, map_add, expOp_add, mul_apply_eq_comp]; abel
-    · simp only [vert_mul]; ring
-  one_mul p := by apply ext_horiz_vert <;> simp
-  mul_one p := by apply ext_horiz_vert <;> simp
-  inv_mul_cancel p := by apply ext_horiz_vert <;> simp
+instance instGroup : Group (SemidirectR2R A) := inferInstanceAs (Group (SemidirectProdR (Aop A)))
 
-private theorem contDiff_mul_model (A : Matrix (Fin 2) (Fin 2) ℝ) :
-    ContDiff ℝ ω (fun pq : E3 × E3 ↦ toVec A ((toVec A).symm pq.1 * (toVec A).symm pq.2)) := by
-  have h : (fun pq : E3 × E3 ↦ toVec A ((toVec A).symm pq.1 * (toVec A).symm pq.2)) =
-      fun pq ↦ horizEmbedCLM (horizCLM pq.1 + (expOp A (vertCLM pq.1)) (horizCLM pq.2)) +
-        vertEmbedCLM (vertCLM pq.1 + vertCLM pq.2) := funext fun _ ↦ rfl
-  rw [h]
-  have hact : ContDiff ℝ ω (fun pq : E3 × E3 ↦ (expOp A (vertCLM pq.1)) (horizCLM pq.2)) :=
-    ((contDiff_expOp A).comp (vertCLM.contDiff.comp contDiff_fst)).clm_apply
-      (horizCLM.contDiff.comp contDiff_snd)
-  exact (horizEmbedCLM.contDiff.comp ((horizCLM.contDiff.comp contDiff_fst).add hact)).add
-    (vertEmbedCLM.contDiff.comp
-      ((vertCLM.contDiff.comp contDiff_fst).add (vertCLM.contDiff.comp contDiff_snd)))
+@[simp] theorem toSemidirectProdR_one : toSemidirectProdR A (1 : SemidirectR2R A) = 1 := (rfl)
 
-private theorem contDiff_inv_model (A : Matrix (Fin 2) (Fin 2) ℝ) :
-    ContDiff ℝ ω (fun p : E3 ↦ toVec A ((toVec A).symm p)⁻¹) := by
-  have h : (fun p : E3 ↦ toVec A ((toVec A).symm p)⁻¹) =
-      fun p ↦ horizEmbedCLM (-(expOp A (-(vertCLM p)) (horizCLM p))) +
-        vertEmbedCLM (-(vertCLM p)) := funext fun _ ↦ rfl
-  rw [h]
-  have hact : ContDiff ℝ ω (fun p : E3 ↦ (expOp A (-(vertCLM p))) (horizCLM p)) :=
-    ((contDiff_expOp A).comp vertCLM.contDiff.neg).clm_apply horizCLM.contDiff
-  exact (horizEmbedCLM.contDiff.comp hact.neg).add (vertEmbedCLM.contDiff.comp vertCLM.contDiff.neg)
+@[simp] theorem toSemidirectProdR_mul (p q : SemidirectR2R A) :
+    toSemidirectProdR A (p * q) = toSemidirectProdR A p * toSemidirectProdR A q := (rfl)
 
-/-- `SemidirectR2R A` is a real-analytic (and hence `C^∞`) Lie group modelled on `ℝ³`. -/
+@[simp] theorem toSemidirectProdR_inv (p : SemidirectR2R A) :
+    toSemidirectProdR A p⁻¹ = (toSemidirectProdR A p)⁻¹ := (rfl)
+
+/-- `SemidirectR2R A` is a real-analytic (and hence `C^∞`) Lie group modelled on `ℝ³`, obtained by
+transporting `SemidirectProdR.instLieGroup` along `toSemidirectProdR`. -/
 instance instLieGroup : LieGroup J3 ω (SemidirectR2R A) where
   contMDiff_mul := by
-    change ContMDiff (ModelWithCorners.prod J3 J3) J3 ω
-      (fun pq : E3 × E3 ↦ toVec A ((toVec A).symm pq.1 * (toVec A).symm pq.2))
-    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-    exact (contDiff_mul_model A).contMDiff
-  contMDiff_inv := (contDiff_inv_model A).contMDiff
+    let f := toSemidirectProdR A
+    have hmul : (fun pq : SemidirectR2R A × SemidirectR2R A ↦ pq.1 * pq.2) =
+        f.symm ∘ (fun pq : SemidirectProdR (Aop A) × SemidirectProdR (Aop A) ↦ pq.1 * pq.2) ∘
+          Prod.map f f := rfl
+    rw [hmul]
+    exact f.symm.contMDiff.comp
+      ((contMDiff_mul (I := J2R) (n := ω) (G := SemidirectProdR (Aop A))).comp
+        (f.contMDiff.prodMap f.contMDiff))
+  contMDiff_inv := by
+    let f := toSemidirectProdR A
+    have hinv : (fun p : SemidirectR2R A ↦ p⁻¹) =
+        f.symm ∘ (fun p : SemidirectProdR (Aop A) ↦ p⁻¹) ∘ f := rfl
+    rw [hinv]
+    exact f.symm.contMDiff.comp
+      ((contMDiff_inv (I := J2R) (n := ω) (G := SemidirectProdR (Aop A))).comp f.contMDiff)
+
+private def toSemidirectProdRMorphism (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    ContMDiffMonoidMorphism J3 J2R ∞ (SemidirectR2R A) (SemidirectProdR (Aop A)) where
+  toFun := toSemidirectProdR A
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  contMDiff_toFun := (toSemidirectProdR A).contMDiff.of_le (by simp)
 
 end GroupStructure
 
@@ -465,25 +687,39 @@ theorem horizCLM_mulLeftLinearPart (A : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) (v
 theorem vertCLM_mulLeftLinearPart (A : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) (v : E3) :
     vertCLM (mulLeftLinearPart A t v) = vertCLM v := by simp [mulLeftLinearPart]
 
-private theorem mul_left_eq_affine (p : SemidirectR2R A) :
-    (p * ·) = (toVec A).symm ∘ (fun r ↦ mulLeftLinearPart A p.vert r + toVec A p) ∘ toVec A := by
-  funext q
-  apply ext_horiz_vert
-  · rw [horiz_mul]; simp [horiz, add_comm]
-  · rw [vert_mul]; simp [vert, add_comm]
-
-private theorem hasMFDerivAt_mul_left (p q : SemidirectR2R A) :
-    HasMFDerivAt J3 J3 (p * ·) q (mulLeftLinearPart A p.vert) := by
-  rw [mul_left_eq_affine]
-  exact ((mulLeftLinearPart A p.vert).hasFDerivAt.add_const (toVec A p)).hasMFDerivAt
-
 /-- Differential of left multiplication by `p` at `q`, read in model coordinates `ℝ³`. -/
 theorem tangentSpaceCastModel_mfderiv_mul_left (p q : SemidirectR2R A) (v : TangentSpace J3 q) :
     tangentSpaceCastModel J3 (p * q) (mfderiv J3 J3 (p * ·) q v) =
       horizEmbedCLM (expOp A p.vert (horizCLM (tangentSpaceCastModel J3 q v))) +
-        vertEmbedCLM (vertCLM (tangentSpaceCastModel J3 q v)) :=
-  congrArg (fun L : TangentSpace J3 q →L[ℝ] TangentSpace J3 (p * q) ↦
-    tangentSpaceCastModel J3 (p * q) (L v)) (hasMFDerivAt_mul_left p q).mfderiv
+        vertEmbedCLM (vertCLM (tangentSpaceCastModel J3 q v)) := by
+  let f := toSemidirectProdR A
+  have hfun : (p * · : SemidirectR2R A → SemidirectR2R A) = f.symm ∘ ((f p * ·) ∘ f) := rfl
+  have h1 : MDifferentiableAt J3 J2R f q := f.contMDiff.mdifferentiable (by simp) q
+  have h2 : MDifferentiableAt J2R J2R (f p * ·) (f q) :=
+    (SemidirectProdR.hasMFDerivAt_mul_left (f p) (f q)).mdifferentiableAt
+  have h3 : MDifferentiableAt J2R J3 f.symm (f p * f q) :=
+    f.symm.contMDiff.mdifferentiable (by simp) _
+  have hcomp : tangentSpaceCastModel J3 (p * q) (mfderiv J3 J3 (p * ·) q v) =
+      tangentSpaceCastModel J3 (f.symm (f p * f q))
+        (mfderiv J2R J3 f.symm (f p * f q)
+          (mfderiv J2R J2R (f p * ·) (f q) (mfderiv J3 J2R f q v))) := by
+    have hstep : ∀ g : SemidirectR2R A → SemidirectR2R A,
+        g = f.symm ∘ ((f p * ·) ∘ f) →
+        tangentSpaceCastModel J3 (g q) (mfderiv J3 J3 g q v) =
+          tangentSpaceCastModel J3 (f.symm (f p * f q))
+            (mfderiv J2R J3 f.symm (f p * f q)
+              (mfderiv J2R J2R (f p * ·) (f q) (mfderiv J3 J2R f q v))) := by
+      rintro _ rfl
+      rw [mfderiv_comp_apply (g := f.symm) (f := (f p * ·) ∘ f) q h3 (h2.comp q h1) v,
+        mfderiv_comp_apply (g := (f p * ·)) (f := f) q h2 h1 v]
+      rfl
+    exact hstep (p * ·) hfun
+  rw [hcomp]
+  have hsymm := tangentSpaceCastModel_mfderiv_toSemidirectProdR_symm (A := A) (f p * f q)
+    (mfderiv J2R J2R (f p * ·) (f q) (mfderiv J3 J2R f q v))
+  rw [SemidirectProdR.mfderiv_mul_left_apply (f p) (f q),
+    tangentSpaceCastModel_mfderiv_toSemidirectProdR q] at hsymm
+  exact hsymm
 
 @[simp] theorem horizCLM_mfderiv_mul_left (p q : SemidirectR2R A) (v : TangentSpace J3 q) :
     horizCLM (tangentSpaceCastModel J3 (p * q) (mfderiv J3 J3 (p * ·) q v)) =
@@ -649,6 +885,9 @@ def tangentOneIso : TangentSpace J3 (1 : SemidirectR2R A) ≃ₗᵢ[ℝ] E3 wher
     rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner, inner_one_apply,
       inner_eq_horiz_add_vert]; rfl
 
+@[simp] theorem tangentOneIso_apply (v : TangentSpace J3 (1 : SemidirectR2R A)) :
+    tangentOneIso A v = tangentSpaceCastModel J3 (1 : SemidirectR2R A) v := (rfl)
+
 /-- Canonical orthonormal basis `(E₁, E₂, E₃)` of `T₁(SemidirectR2R A)`. -/
 def stdBasis : OrthonormalBasis (Fin 3) ℝ (TangentSpace J3 (1 : SemidirectR2R A)) :=
   (EuclideanSpace.basisFun (Fin 3) ℝ).map (tangentOneIso A).symm
@@ -708,31 +947,6 @@ section LieBracket
 
 variable {A : Matrix (Fin 2) (Fin 2) ℝ}
 
-private theorem hasFDerivAt_mulInvariantVectorField_zero
-    (v : GroupLieAlgebra J3 (SemidirectR2R A)) :
-    HasFDerivAt
-      (fun p : E3 ↦
-        tangentSpaceCastModel J3 ((toVec A).symm p) (mulInvariantVectorField v ((toVec A).symm p)))
-      ((horizEmbedCLM.comp
-          (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ)
-            (Aop A (horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) v))))).comp
-        vertCLM)
-      0 := by
-  set v0 : E3 := tangentSpaceCastModel J3 (1 : SemidirectR2R A) v
-  have hfun : (fun p : E3 ↦
-      tangentSpaceCastModel J3 ((toVec A).symm p) (mulInvariantVectorField v ((toVec A).symm p))) =
-      fun p ↦ horizEmbedCLM (expOp A (vertCLM p) (horizCLM v0)) + vertEmbedCLM (vertCLM v0) :=
-    funext fun p ↦ tangentSpaceCastModel_mulInvariantVectorField v ((toVec A).symm p)
-  rw [hfun]
-  have h1 : HasDerivAt (fun s : ℝ ↦ expOp A s (horizCLM v0)) (Aop A (horizCLM v0)) 0 := by
-    simpa using hasDerivAt_expOp_apply A (horizCLM v0) 0
-  have h3 : HasFDerivAt (fun p : E3 ↦ expOp A (vertCLM p) (horizCLM v0))
-      ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (Aop A (horizCLM v0))).comp vertCLM) 0 := by
-    have h2 := h1.hasFDerivAt
-    have hv0 : vertCLM (0 : E3) = 0 := map_zero _
-    rw [← hv0] at h2; exact h2.comp 0 vertCLM.hasFDerivAt
-  exact (horizEmbedCLM.hasFDerivAt.comp 0 h3).add_const (vertEmbedCLM (vertCLM v0))
-
 /-- Explicit formula for the Lie bracket on the Lie algebra of `SemidirectR2R A`:
 `⁅(u₁, τ₁), (u₂, τ₂)⁆ = (τ₁ • A u₂ - τ₂ • A u₁, 0)`. -/
 theorem bracket_apply (v w : GroupLieAlgebra J3 (SemidirectR2R A)) :
@@ -742,58 +956,19 @@ theorem bracket_apply (v w : GroupLieAlgebra J3 (SemidirectR2R A)) :
             Aop A (horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) w)) -
           vertCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) w) •
             Aop A (horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) v))) := by
+  let φ := toSemidirectProdRMorphism A
+  have hlie := congrArg (SemidirectProdR.ofProd (Aop A)).symm (φ.groupLieAlgebraMap_lie v w)
+  have hmap : ∀ u : GroupLieAlgebra J3 (SemidirectR2R A),
+      (SemidirectProdR.ofProd (Aop A)).symm (φ.toMonoidHom.groupLieAlgebraMap J3 J2R u) =
+        (horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) u),
+          vertCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) u)) := fun u ↦ by
+    rw [MonoidHom.groupLieAlgebraMap_apply, SemidirectProdR.ofProd_symm_eq]
+    exact tangentSpaceCastModel_mfderiv_toSemidirectProdR (1 : SemidirectR2R A) u
+  rw [SemidirectProdR.ofProd_symm_bracket, hmap ⁅v, w⁆, hmap v, hmap w] at hlie
   apply (tangentSpaceCastModel J3 (1 : SemidirectR2R A)).injective
-  rw [tangentSpaceCastModel_horizLie]
-  let V : E3 → E3 := fun p ↦
-    tangentSpaceCastModel J3 ((toVec A).symm p) (mulInvariantVectorField v ((toVec A).symm p))
-  let W : E3 → E3 := fun p ↦
-    tangentSpaceCastModel J3 ((toVec A).symm p) (mulInvariantVectorField w ((toVec A).symm p))
-  have hbr : tangentSpaceCastModel J3 (1 : SemidirectR2R A) ⁅v, w⁆ =
-      VectorField.lieBracket ℝ V W 0 := by
-    have hpull := VectorField.mpullback_mlieBracket (I := J3) (I' := J3) (n := ∞)
-      (f := (toVecDiffeomorph A).symm)
-      (V := mulInvariantVectorField v) (W := mulInvariantVectorField w) (x₀ := (0 : E3))
-      (mdifferentiableAt_mulInvariantVectorField v) (mdifferentiableAt_mulInvariantVectorField w)
-      (toVecDiffeomorph A).symm.contMDiff.contMDiffAt (by simp)
-    have hmf_inv : ∀ (x : E3) (u : TangentSpace J3 ((toVecDiffeomorph A).symm x)),
-        (mfderiv J3 J3 (toVecDiffeomorph A).symm x).inverse u =
-          tangentSpaceCastModel J3 ((toVecDiffeomorph A).symm x) u := fun x u ↦ by
-      have hleft : (mfderiv J3 J3 (toVecDiffeomorph A) ((toVecDiffeomorph A).symm x)).comp
-          (mfderiv J3 J3 (toVecDiffeomorph A).symm x) = ContinuousLinearMap.id ℝ _ := by
-        ext u'; exact (toVecDiffeomorph A).symm.mfderiv_symm_apply_mfderiv_apply (by simp) x u'
-      have hright : (mfderiv J3 J3 (toVecDiffeomorph A).symm x).comp
-          (mfderiv J3 J3 (toVecDiffeomorph A) ((toVecDiffeomorph A).symm x)) =
-          ContinuousLinearMap.id ℝ _ := by
-        ext u'; exact (toVecDiffeomorph A).symm.mfderiv_apply_mfderiv_symm_apply (by simp) x u'
-      rw [ContinuousLinearMap.inverse_eq hright hleft]
-      exact congrArg (fun L ↦ L u) (ContinuousLinearMap.id ℝ E3).mfderiv_eq
-    have hV_eq : VectorField.mpullback J3 J3 (toVecDiffeomorph A).symm
-        (mulInvariantVectorField v) = V := funext fun x ↦ hmf_inv x _
-    have hW_eq : VectorField.mpullback J3 J3 (toVecDiffeomorph A).symm
-        (mulInvariantVectorField w) = W := funext fun x ↦ hmf_inv x _
-    have hL : VectorField.mpullback J3 J3 (toVecDiffeomorph A).symm
-        (VectorField.mlieBracket J3 (mulInvariantVectorField v)
-          (mulInvariantVectorField w)) 0 =
-        tangentSpaceCastModel J3 (1 : SemidirectR2R A) ⁅v, w⁆ := hmf_inv 0 _
-    rw [hL, hV_eq, hW_eq] at hpull
-    have hE : VectorField.mlieBracket J3 V W 0 = VectorField.lieBracket ℝ V W 0 := by
-      let V' : Π x : E3, TangentSpace J3 x := V
-      let W' : Π x : E3, TangentSpace J3 x := W
-      have h := VectorField.mlieBracketWithin_eq_lieBracketWithin
-        (𝕜 := ℝ) (E := E3) (s := Set.univ) (V := V') (W := W')
-      rw [VectorField.mlieBracketWithin_univ, VectorField.lieBracketWithin_univ] at h
-      exact congrFun h (0 : E3)
-    exact hpull.trans hE
-  rw [hbr, VectorField.lieBracket,
-    (hasFDerivAt_mulInvariantVectorField_zero v).fderiv,
-    (hasFDerivAt_mulInvariantVectorField_zero w).fderiv]
-  have hV0 : V 0 = tangentSpaceCastModel J3 (1 : SemidirectR2R A) v := by
-    change tangentSpaceCastModel J3 (1 : SemidirectR2R A) (mulInvariantVectorField v 1) = _
-    rw [mulInvariantVectorField_one]
-  have hW0 : W 0 = tangentSpaceCastModel J3 (1 : SemidirectR2R A) w := by
-    change tangentSpaceCastModel J3 (1 : SemidirectR2R A) (mulInvariantVectorField w 1) = _
-    rw [mulInvariantVectorField_one]
-  rw [hV0, hW0]; simp [map_sub]
+  rw [tangentSpaceCastModel_horizLie, ← horizEmbedCLM_add_vertEmbedCLM
+    (tangentSpaceCastModel J3 (1 : SemidirectR2R A) ⁅v, w⁆)]
+  rw [(Prod.mk.inj hlie).1, (Prod.mk.inj hlie).2, map_zero, add_zero]
 
 @[simp] theorem horizCLM_bracket (v w : GroupLieAlgebra J3 (SemidirectR2R A)) :
     horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) ⁅v, w⁆) =
@@ -842,42 +1017,8 @@ variable {A : Matrix (Fin 2) (Fin 2) ℝ}
 `(v, t) * (w, s) * (v, t)⁻¹ = (v + exp(t A) w - exp(s A) v, s)`. -/
 theorem conj_eq (p q : SemidirectR2R A) :
     p * q * p⁻¹ =
-      mkHorizVert (p.horiz + expOp A p.vert q.horiz - expOp A q.vert p.horiz) q.vert := by
-  apply ext_horiz_vert
-  · simp only [horiz_mul, vert_mul, horiz_inv, horiz_mkHorizVert, map_neg]
-    have hmul : expOp A (p.vert + q.vert) (expOp A (-p.vert) p.horiz) = expOp A q.vert p.horiz := by
-      change (expOp A (p.vert + q.vert) * expOp A (-p.vert)) p.horiz = _
-      rw [← expOp_add]; congr 2; ring
-    rw [hmul, sub_eq_add_neg]
-  · simp
-
-private theorem hasMFDerivAt_conj (p : SemidirectR2R A) :
-    HasMFDerivAt J3 J3 (TauCeti.Lie.conjDiffeomorph (I := J3) (n := 1) p) 1
-      (horizEmbedCLM.comp
-          ((expOp A p.vert).comp horizCLM -
-            (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (Aop A p.horiz)).comp vertCLM) +
-        vertEmbedCLM.comp vertCLM) := by
-  have hfun : (TauCeti.Lie.conjDiffeomorph (I := J3) (n := 1) p :
-      SemidirectR2R A → SemidirectR2R A) =
-      (toVec A).symm ∘
-        (fun q : E3 ↦
-          horizEmbedCLM (p.horiz + expOp A p.vert (horizCLM q) - expOp A (vertCLM q) p.horiz) +
-            vertEmbedCLM (vertCLM q)) ∘
-        toVec A := by
-    funext q; rw [TauCeti.Lie.conjDiffeomorph_apply, conj_eq]; rfl
-  rw [hfun]
-  have h1 : HasFDerivAt (fun q : E3 ↦ p.horiz + expOp A p.vert (horizCLM q))
-      ((expOp A p.vert).comp horizCLM) 0 :=
-    ((expOp A p.vert).comp horizCLM).hasFDerivAt.const_add p.horiz
-  have h2_deriv : HasDerivAt (fun s : ℝ ↦ expOp A s p.horiz) (Aop A p.horiz) 0 := by
-    simpa using hasDerivAt_expOp_apply A p.horiz 0
-  have h2 : HasFDerivAt (fun q : E3 ↦ expOp A (vertCLM q) p.horiz)
-      ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (Aop A p.horiz)).comp vertCLM) 0 := by
-    have h2' := h2_deriv.hasFDerivAt
-    have hv0 : vertCLM (0 : E3) = 0 := map_zero _
-    rw [← hv0] at h2'; exact h2'.comp 0 vertCLM.hasFDerivAt
-  exact ((horizEmbedCLM.hasFDerivAt.comp 0 (h1.sub h2)).add
-    (vertEmbedCLM.comp vertCLM).hasFDerivAt).hasMFDerivAt
+      mkHorizVert (p.horiz + expOp A p.vert q.horiz - expOp A q.vert p.horiz) q.vert :=
+  SemidirectProdR.conj_eq p q
 
 /-- Explicit formula for `Ad_p` on `T₁(SemidirectR2R A)` in model coordinates:
 `Ad_{(v, t)} (u, τ) = (exp(t A) u - τ • A v, τ)`. -/
@@ -889,12 +1030,21 @@ theorem tangentSpaceCastModel_adjointContinuousLinearMap (p : SemidirectR2R A)
           (expOp A p.vert (horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) v)) -
             vertCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) v) • Aop A p.horiz) +
         vertEmbedCLM (vertCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) v)) := by
-  rw [TauCeti.Lie.adjointContinuousLinearMap_apply, (hasMFDerivAt_conj p).mfderiv]
-  change (horizEmbedCLM.comp
-      ((expOp A p.vert).comp horizCLM -
-        (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (Aop A p.horiz)).comp vertCLM) +
-    vertEmbedCLM.comp vertCLM) (tangentSpaceCastModel J3 (1 : SemidirectR2R A) v) = _
-  simp [map_sub]
+  let φ := (toSemidirectProdRMorphism A).toMonoidHom
+  have hAd := congrArg (tangentSpaceCastModel J2R (1 : SemidirectProdR (Aop A)))
+    (φ.groupLieAlgebraMap_adjointContinuousLinearMap (J := J3) (I := J2R) p v)
+  have hmap : ∀ u : GroupLieAlgebra J3 (SemidirectR2R A),
+      tangentSpaceCastModel J2R (1 : SemidirectProdR (Aop A)) (φ.groupLieAlgebraMap J3 J2R u) =
+        (horizCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) u),
+          vertCLM (tangentSpaceCastModel J3 (1 : SemidirectR2R A) u)) := fun u ↦ by
+    rw [MonoidHom.groupLieAlgebraMap_apply]
+    exact tangentSpaceCastModel_mfderiv_toSemidirectProdR (1 : SemidirectR2R A) u
+  rw [SemidirectProdR.tangentSpaceCastModel_adjointContinuousLinearMap, hmap, hmap] at hAd
+  rw [← horizEmbedCLM_add_vertEmbedCLM
+    (tangentSpaceCastModel J3 (1 : SemidirectR2R A)
+      (TauCeti.Lie.adjointContinuousLinearMap (I := J3) p v))]
+  rw [(Prod.mk.inj hAd).1, (Prod.mk.inj hAd).2]
+  rfl
 
 /-- Explicit formula for `tangentAd p` in model coordinates. -/
 theorem tangentAd_apply (p : SemidirectR2R A) (v : GroupLieAlgebra J3 (SemidirectR2R A)) :
@@ -972,7 +1122,9 @@ private theorem orthAutCLM_apply (Q : E2 ≃ₗᵢ[ℝ] E2) (ε : ℝ) (v : E3) 
 private theorem orthAutFun_eq (A : Matrix (Fin 2) (Fin 2) ℝ) (Q : E2 ≃ₗᵢ[ℝ] E2) (ε : ℝ) :
     (fun p : SemidirectR2R A ↦ mkHorizVert (A := A) (Q p.horiz) (ε * p.vert)) =
       (toVec A).symm ∘ orthAutCLM Q ε ∘ toVec A := by
-  funext p; apply (toVec A).injective; simp [orthAutCLM_apply, horiz, vert]
+  funext p; apply (toVec A).injective
+  simp only [Function.comp_apply, Equiv.apply_symm_apply, toVec_mkHorizVert,
+    orthAutCLM_apply, horizCLM_toVec, vertCLM_toVec]
 
 section OrthAut
 
@@ -995,20 +1147,42 @@ def orthAutIsom : Isom J3 (SemidirectR2R A) where
     · simp only [vert_mkHorizVert, ← mul_assoc]; rcases hε with rfl | rfl <;> simp
   contMDiff_toFun := by
     change ContMDiff J3 J3 ∞ (fun p : SemidirectR2R A ↦ mkHorizVert (Q p.horiz) (ε * p.vert))
-    rw [orthAutFun_eq]; exact (orthAutCLM Q ε).contDiff.contMDiff
+    rw [orthAutFun_eq]
+    exact ((contMDiff_toVec_symm A).of_le (by simp)).comp
+      ((orthAutCLM Q ε).contDiff.contMDiff.comp ((contMDiff_toVec A).of_le (by simp)))
   contMDiff_invFun := by
     change ContMDiff J3 J3 ∞ (fun p : SemidirectR2R A ↦ mkHorizVert (Q.symm p.horiz) (ε * p.vert))
-    rw [orthAutFun_eq]; exact (orthAutCLM Q.symm ε).contDiff.contMDiff
+    rw [orthAutFun_eq]
+    exact ((contMDiff_toVec_symm A).of_le (by simp)).comp
+      ((orthAutCLM Q.symm ε).contDiff.contMDiff.comp ((contMDiff_toVec A).of_le (by simp)))
   inner_mfderiv' p v w := by
     let Φf : SemidirectR2R A → SemidirectR2R A := fun q ↦ mkHorizVert (Q q.horiz) (ε * q.vert)
     have hderiv : ∀ u : TangentSpace J3 p,
         tangentSpaceCastModel J3 (Φf p) (mfderiv J3 J3 Φf p u) =
           orthAutCLM Q ε (tangentSpaceCastModel J3 p u) := fun u ↦ by
-      have hmf : mfderiv J3 J3 Φf p = orthAutCLM Q ε := by
-        change mfderiv J3 J3 (fun q : SemidirectR2R A ↦ mkHorizVert (Q q.horiz) (ε * q.vert)) p = _
-        rw [orthAutFun_eq]; exact (orthAutCLM Q ε).hasFDerivAt.hasMFDerivAt.mfderiv
-      exact congrArg (fun L : TangentSpace J3 p →L[ℝ] TangentSpace J3 (Φf p) ↦
-        tangentSpaceCastModel J3 (Φf p) (L u)) hmf
+      have hfun : Φf = (toVecDiffeomorph A).symm ∘ (orthAutCLM Q ε ∘ toVecDiffeomorph A) :=
+        orthAutFun_eq A Q ε
+      have h1 : MDifferentiableAt J3 J3 (toVecDiffeomorph A) p :=
+        (toVecDiffeomorph A).contMDiff.mdifferentiable (by simp) p
+      have h2 : MDifferentiableAt J3 J3 (orthAutCLM Q ε) (toVecDiffeomorph A p) :=
+        (orthAutCLM Q ε).hasFDerivAt.hasMFDerivAt.mdifferentiableAt
+      have h3 : MDifferentiableAt J3 J3 (toVecDiffeomorph A).symm
+          (orthAutCLM Q ε (toVecDiffeomorph A p)) :=
+        (toVecDiffeomorph A).symm.contMDiff.mdifferentiable (by simp) _
+      have hstep : ∀ g : SemidirectR2R A → SemidirectR2R A,
+          g = (toVecDiffeomorph A).symm ∘ (orthAutCLM Q ε ∘ toVecDiffeomorph A) →
+          tangentSpaceCastModel J3 (g p) (mfderiv J3 J3 g p u) =
+            orthAutCLM Q ε (tangentSpaceCastModel J3 p u) := by
+        rintro _ rfl
+        rw [mfderiv_comp_apply p h3 (h2.comp p h1) u, mfderiv_comp_apply p h2 h1 u]
+        dsimp only [Function.comp_apply]
+        have hmid := tangentSpaceCastModel_mfderiv_toVecDiffeomorph_symm (A := A)
+          (orthAutCLM Q ε (toVecDiffeomorph A p))
+          (mfderiv J3 J3 (orthAutCLM Q ε) (toVecDiffeomorph A p)
+            (mfderiv J3 J3 (toVecDiffeomorph A) p u))
+        rw [hmid, mfderiv_toVecDiffeomorph, (orthAutCLM Q ε).hasFDerivAt.hasMFDerivAt.mfderiv]
+        rfl
+      exact hstep Φf hfun
     change inner ℝ (mfderiv J3 J3 Φf p v) (mfderiv J3 J3 Φf p w) = inner ℝ v w
     rw [inner_apply, inner_apply, hderiv v, hderiv w]
     have hhoriz : ∀ u : E3,
@@ -1238,9 +1412,7 @@ theorem bracket_zero_matrix (v w : GroupLieAlgebra J3 (SemidirectR2R 0)) : ⁅v,
   have hA : Aop (0 : Matrix (Fin 2) (Fin 2) ℝ) = 0 := by ext u i; fin_cases i <;> simp
   apply (tangentSpaceCastModel J3 (1 : SemidirectR2R 0)).injective; simp [hA]
 
-/-- Unimodular Sol-type witness `A = diag(1, -1)`: `trace A = 0`, `⁅E₃, E₁⁆ = E₁`, and
-`⁅E₂, E₃⁆ = E₂`. -/
-theorem solMatrix_witness :
+private theorem solMatrix_witness :
     let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![1, -1]
     Matrix.trace A = 0 ∧
       ⁅stdBasis A 2, stdBasis A 0⁆ = stdBasis A 0 ∧
@@ -1250,9 +1422,7 @@ theorem solMatrix_witness :
   · rw [bracket_e2_e0]; simp
   · rw [bracket_e1_e2]; simp
 
-/-- Non-unimodular diagonal witness `A = diag(2, 1)`: `trace A = 3 ≠ 0`, `⁅E₃, E₁⁆ = 2 • E₁`,
-`⁅E₂, E₃⁆ = -E₂`, and left translations do not exhaust `Isom(SemidirectR2R A)`. -/
-theorem nonUnimodularDiagonal_witness :
+private theorem nonUnimodularDiagonal_witness :
     let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![2, 1]
     Matrix.trace A = 3 ∧
       ⁅stdBasis A 2, stdBasis A 0⁆ = (2 : ℝ) • stdBasis A 0 ∧
@@ -1263,10 +1433,7 @@ theorem nonUnimodularDiagonal_witness :
   · rw [bracket_e2_e0]; simp
   · rw [bracket_e1_e2]; simp
 
-/-- Non-diagonal shear witness `A = Matrix.of (fun i j ↦ if i = 0 ∧ j = 1 then 1 else 0)`:
-`A 0 1 = 1`, `⁅E₂, E₃⁆ = -E₁`, and `horizNegIsom A` still witnesses that left translations do not
-exhaust the isometry group. -/
-theorem nonDiagonalShear_witness :
+private theorem nonDiagonalShear_witness :
     let A : Matrix (Fin 2) (Fin 2) ℝ :=
       Matrix.of fun i j : Fin 2 ↦ if i = 0 ∧ j = 1 then 1 else 0
     A 0 1 = 1 ∧

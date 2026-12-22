@@ -54,6 +54,8 @@ proves:
 * K. M. R. Audenaert, *A norm compression inequality for block partitioned positive semidefinite
   matrices*, Linear Algebra Appl. 413(1):155–176, 2006.
 * R. Bhatia, *Matrix Analysis*, Springer, 1997.
+* Xing Li, Bin Zhou, *A negative exponent range for Audenaert's complementary McCarthy trace
+  inequality*, arXiv:2608.20937 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

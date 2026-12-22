@@ -42,6 +42,11 @@ sufficiency criterion.
   from initial data.
 * `MeasureTheory.isWeakDirichletHeatEvolution_of_hasDerivAt_w1p0`: sufficient condition from a
   differentiable `W^{1,2}_0(Ω)` trajectory.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -214,7 +219,7 @@ private lemma continuousOn_Icc_memLp_Ioo {F : Type*} [NormedAddCommGroup F] (a b
 
 private def w1p0GradientL (Ω : Opens E) :
     TauCeti.W1p0 volume Ω 2 →L[ℝ] Lp E 2 (volume.restrict (Ω : Set E)) :=
-  (TauCeti.W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+  (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
     (TauCeti.w1p0Submodule volume Ω 2).toSubmodule.subtypeL
 
 private lemma w1p0GradientL_apply (Ω : Opens E) (w : TauCeti.W1p0 volume Ω 2) :
@@ -267,7 +272,7 @@ theorem isWeakDirichletHeatEvolution_zero {Ω : Opens E} {T : ℝ} (hT : 0 < T) 
   · exact (TauCeti.hasWeakLineDerivOn_zero (μ := volume) (Ω := ⟨Ioo 0 T, isOpen_Ioo⟩)
       (F := StrongDual ℝ (TauCeti.W1p0 volume Ω 2)) (v := 1)).congr_ae
       (.of_forall fun _ ↦ by simp)
-  · simp [← TauCeti.W1p.gradientL_apply]
+  · simp
 
 /-- Sums of weak Dirichlet heat evolutions solve the summed problem. -/
 theorem IsWeakDirichletHeatEvolution.add {Ω : Opens E} {T : ℝ}
@@ -284,7 +289,7 @@ theorem IsWeakDirichletHeatEvolution.add {Ω : Opens E} {T : ℝ}
       hu₁'.add hu₂', (hwd₁.add hwd₂).congr_ae (.of_forall fun t ↦ by simp), ?_⟩
   · filter_upwards [hae₁, hae₂] with t ht₁ ht₂; simp only [Pi.add_apply, map_add, ht₁, ht₂]
   · filter_upwards [hpde₁, hpde₂] with t ht₁ ht₂ v
-    simp only [Pi.add_apply, add_apply, Submodule.coe_add, TauCeti.W1p.gradient_add,
+    simp only [Pi.add_apply, add_apply, Submodule.coe_add, map_add,
       inner_add_left]; linarith [ht₁ v, ht₂ v]
 
 /-- Scalar multiples of weak Dirichlet heat evolutions solve the scaled problem. -/

@@ -63,8 +63,8 @@ private theorem exists_discs_for_9_2 {S : Type} [TopologicalSpace S] [T2Space S]
     exists_chord_in_closedDisc hD hn₁_bd hn₃_bd h13
   obtain ⟨ev, hev0, hev1⟩ := hF₁_line
   let u₀ : 𝕀 := ⟨1 / 2, by constructor <;> norm_num⟩
-  let n₀ : S := (ev u₀).1
-  have hn₀_F₁ : n₀ ∈ F₁ := (ev u₀).2
+  let n₀ : S := (ev u₀).val
+  have hn₀_F₁ : n₀ ∈ F₁ := (ev u₀).property
   have hn₀_ne_n₁ : n₀ ≠ n₁ := fun h => by
     have hEq : ev u₀ = ev 0 := Subtype.ext (h.trans hev0.symm)
     have hval := congrArg Subtype.val (ev.injective hEq)
@@ -256,13 +256,14 @@ theorem theorem_9_2_proof
       exact hpair_le n₁ n₂
     omega
   have hunion_le : ∀ {H₁ H₂ H : Hypergraph α β}, H₁ ≤ H → H₂ ≤ H → H₁ ∪ H₂ ≤ H :=
-    fun {H₁ H₂ H} h₁ h₂ => ⟨union_subset h₁.1 h₂.1, union_subset h₁.2 h₂.2, fun e he => by
+    fun {H₁ H₂ H} h₁ h₂ => ⟨union_subset h₁.vertexSet_subset h₂.vertexSet_subset, union_subset
+        h₁.edgeSet_subset h₂.edgeSet_subset, fun e he => by
       ext x
       change x ∈ H.ends e ↔ x ∈ H₁.ends e ∨ x ∈ H₂.ends e
-      exact ⟨fun hx => he.elim (fun he₁ => Or.inl ((h₁.3 e he₁) ▸ hx))
-          (fun he₂ => Or.inr ((h₂.3 e he₂) ▸ hx)),
-        fun hx => hx.elim (fun h => (h₁.3 e (H₁.edge_mem_of_inc h)).symm ▸ h)
-          (fun h => (h₂.3 e (H₂.edge_mem_of_inc h)).symm ▸ h)⟩⟩
+      exact ⟨fun hx => he.elim (fun he₁ => Or.inl ((h₁.ends_eq e he₁) ▸ hx))
+          (fun he₂ => Or.inr ((h₂.ends_eq e he₂) ▸ hx)),
+        fun hx => hx.elim (fun h => (h₁.ends_eq e (H₁.edge_mem_of_inc h)).symm ▸ h)
+          (fun h => (h₂.ends_eq e (H₂.edge_mem_of_inc h)).symm ▸ h)⟩⟩
   have hA₁₃_le : A₁ ∪ A₃ ≤ π.cellGraph c₀ := hunion_le hA₁_le hA₃_le
   have hA₂₃_le : A₂ ∪ A₃ ≤ π.cellGraph c₀ := hunion_le hA₂_le hA₃_le
   have hsep_1_23 : (π.cellGraph c₀).IsSeparation A₁ (A₂ ∪ A₃) := by
@@ -508,7 +509,7 @@ theorem theorem_9_2_proof
         exact ⟨n₀, ⟨Or.inl rfl, Or.inl rfl⟩, hnodeV₁_n₀⟩
       · rw [hcellG₁_other d hdI] at hwd
         obtain ⟨n, ⟨hn_tc₀, hn_dom⟩, hnw⟩ :=
-          π.p5 c₀ hc₀ hint₀ w (hA₁₃_le.1 hwc) ⟨d, hdI.1, hdI.2, hwd⟩
+          π.p5 c₀ hc₀ hint₀ w (hA₁₃_le.vertexSet_subset hwc) ⟨d, hdI.1, hdI.2, hwd⟩
         have hnN : n ∈ π.Γ.N := hdom ▸ hn_dom
         rw [htc₀] at hn_tc₀
         rcases hn_tc₀ with hEq | hEq | hEq
@@ -530,7 +531,7 @@ theorem theorem_9_2_proof
       · exact (hne_dc rfl).elim
       · rw [hcellG₁_other d hdI] at hwd
         obtain ⟨n, ⟨hn_tc₀, hn_dom⟩, hnw⟩ :=
-          π.p5 c₀ hc₀ hint₀ w (hA₂_le.1 hwc) ⟨d, hdI.1, hdI.2, hwd⟩
+          π.p5 c₀ hc₀ hint₀ w (hA₂_le.vertexSet_subset hwc) ⟨d, hdI.1, hdI.2, hwd⟩
         have hnN : n ∈ π.Γ.N := hdom ▸ hn_dom
         rw [htc₀] at hn_tc₀
         rcases hn_tc₀ with hEq | hEq | hEq
@@ -551,9 +552,9 @@ theorem theorem_9_2_proof
       apply hsub
       rcases hd with rfl | rfl | hdI
       · rw [hcellG₁_c₁] at hwd
-        exact π.p5 c hcI.1 hint w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁₃_le.1 hwd⟩
+        exact π.p5 c hcI.1 hint w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁₃_le.vertexSet_subset hwd⟩
       · rw [hcellG₁_c₂] at hwd
-        exact π.p5 c hcI.1 hint w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.1 hwd⟩
+        exact π.p5 c hcI.1 hint w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.vertexSet_subset hwd⟩
       · rw [hcellG₁_other d hdI] at hwd
         exact π.p5 c hcI.1 hint w hwc ⟨d, hdI.1, hne_dc, hwd⟩
   have hΘ_bd : ∀ Θ ∈ cuffs π.S, Θ ⊆ bd π.S := by
@@ -580,7 +581,7 @@ theorem theorem_9_2_proof
       domγ_subset := Subset.rfl
       nodeVertex_mem := fun n hn => by
         rcases hn with rfl | hnN
-        · rw [hnodeV₁_n₀]; exact (π.cellGraph_le c₀ hc₀).1 hv
+        · rw [hnodeV₁_n₀]; exact (π.cellGraph_le c₀ hc₀).vertexSet_subset hv
         · rw [hnodeV₁_other n hnN]; exact π.nodeVertex_mem n (hdom ▸ hnN)
       nodeVertex_injOn := fun x hx y hy hEq => by
         rcases hx with rfl | hxN <;> rcases hy with rfl | hyN
@@ -620,16 +621,16 @@ theorem theorem_9_2_proof
         · rw [hcellG₁_c₁, hcellG₁_c₂]
           exact hsep_13_2.disjoint_edgeSet
         · rw [hcellG₁_c₁, hcellG₁_other d₂ hd₂I]
-          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₁₃_le.2
+          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₁₃_le.edgeSet_subset
         · rw [hcellG₁_c₂, hcellG₁_c₁]
           exact hsep_13_2.disjoint_edgeSet.symm
         · exact (hne rfl).elim
         · rw [hcellG₁_c₂, hcellG₁_other d₂ hd₂I]
-          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₂_le.2
+          exact (π.p1_disjoint c₀ hc₀ d₂ hd₂I.1 (Ne.symm hd₂I.2)).mono_left hA₂_le.edgeSet_subset
         · rw [hcellG₁_other d₁ hd₁I, hcellG₁_c₁]
-          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₁₃_le.2
+          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₁₃_le.edgeSet_subset
         · rw [hcellG₁_other d₁ hd₁I, hcellG₁_c₂]
-          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₂_le.2
+          exact (π.p1_disjoint d₁ hd₁I.1 c₀ hc₀ hd₁I.2).mono_right hA₂_le.edgeSet_subset
         · rw [hcellG₁_other d₁ hd₁I, hcellG₁_other d₂ hd₂I]
           exact π.p1_disjoint d₁ hd₁I.1 d₂ hd₂I.1 hne
       p2 := fun c hc n hn => by
@@ -680,9 +681,9 @@ theorem theorem_9_2_proof
           have hw_bp : ∃ n ∈ tilde c, w ∈ π.borderSet n ∨ (n ∈ π.domγ ∧ w = π.nodeVertex n) := by
             rcases hd with rfl | rfl | hdI
             · rw [hcellG₁_c₁] at hwd
-              exact π.p6 c hcI.1 hbd w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁₃_le.1 hwd⟩
+              exact π.p6 c hcI.1 hbd w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₁₃_le.vertexSet_subset hwd⟩
             · rw [hcellG₁_c₂] at hwd
-              exact π.p6 c hcI.1 hbd w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.1 hwd⟩
+              exact π.p6 c hcI.1 hbd w hwc ⟨c₀, hc₀, Ne.symm hcI.2, hA₂_le.vertexSet_subset hwd⟩
             · rw [hcellG₁_other d hdI] at hwd
               exact π.p6 c hcI.1 hbd w hwc ⟨d, hdI.1, hne_dc, hwd⟩
           rcases hw_bp with ⟨n, hn_tc, hwn | ⟨hn_dom, hwn⟩⟩
@@ -716,7 +717,7 @@ theorem theorem_9_2_proof
         obtain ⟨d, hd, hed⟩ := π₁.p1_edge e heG
         have hd_ne : d ≠ c₁ := fun h => he_not (h ▸ hed)
         have hwd : w ∈ (cellG₁ d).vertexSet := by
-          have hends := (π₁.cellGraph_le d hd).3 e hed
+          have hends := (π₁.cellGraph_le d hd).ends_eq e hed
           exact (cellG₁ d).vertex_mem_of_inc
               (by change w ∈ (cellG₁ d).ends e; rw [← hends]; exact hinc)
         exact hp5_aux₁ c₁ hc₁_C₁ hint₁ w hwc₁ ⟨d, hd, hd_ne, hwd⟩
@@ -734,7 +735,7 @@ theorem theorem_9_2_proof
         obtain ⟨d, hd, hed⟩ := π₁.p1_edge e heG
         have hd_ne : d ≠ c₂ := fun h => he_not (h ▸ hed)
         have hwd : w ∈ (cellG₁ d).vertexSet := by
-          have hends := (π₁.cellGraph_le d hd).3 e hed
+          have hends := (π₁.cellGraph_le d hd).ends_eq e hed
           exact (cellG₁ d).vertex_mem_of_inc
               (by change w ∈ (cellG₁ d).ends e; rw [← hends]; exact hinc)
         exact hp5_aux₁ c₂ hc₂_C₁ hint₂ w hwc₂ ⟨d, hd, hd_ne, hwd⟩
@@ -842,7 +843,7 @@ theorem theorem_9_2_proof
     refine ⟨subset_union_left, subset_union_left, fun e he => ?_⟩
     ext x
     exact ⟨fun hx => hx.elim id (fun hx₃ =>
-        (hA₁_le.3 e he ▸ (hA₃_le.3 e (A₃.edge_mem_of_inc hx₃)).symm ▸ hx₃)),
+        (hA₁_le.ends_eq e he ▸ (hA₃_le.ends_eq e (A₃.edge_mem_of_inc hx₃)).symm ▸ hx₃)),
       fun hx => Or.inl hx⟩
   have hA₃_le₁ : A₃ ≤ π₁.cellGraph c₁ := by
     change A₃ ≤ cellG₁ c₁
@@ -850,7 +851,7 @@ theorem theorem_9_2_proof
     refine ⟨subset_union_right, subset_union_right, fun e he => ?_⟩
     ext x
     exact ⟨fun hx => hx.elim (fun hx₁ =>
-        (hA₃_le.3 e he ▸ (hA₁_le.3 e (A₁.edge_mem_of_inc hx₁)).symm ▸ hx₁)) id,
+        (hA₃_le.ends_eq e he ▸ (hA₁_le.ends_eq e (A₁.edge_mem_of_inc hx₁)).symm ▸ hx₁)) id,
       fun hx => Or.inr hx⟩
   have hA₁₃_union_V : A₁.vertexSet ∪ A₃.vertexSet = (π₁.cellGraph c₁).vertexSet := by
     change A₁.vertexSet ∪ A₃.vertexSet = (cellG₁ c₁).vertexSet
@@ -903,7 +904,7 @@ theorem theorem_9_2_proof
       (by omega) hn₁_tc₁ hn₃_tc₁ h13 hA₁_le₁ hA₃_le₁ hA₁₃_union_V hA₁₃_union_E hA₁₃_disj_E
       hA₁_tc₁ hA₃_tc₁ hA₁_not_n₃ hA₃_not_n₁ hA₁₃_inter_V
   have hπ'_truer : π'.IsTruer π := by
-    refine ⟨0, fun i hi => (Nat.not_lt_zero i.1 hi).elim, ?_⟩
+    refine ⟨0, fun i hi => (Nat.not_lt_zero i.val hi).elim, ?_⟩
     exact (hπ'_3 htc₁_card).1.trans_eq hπ₁_truth0
   have hπ'_res : π'.Resembles π := (hπ'_3 htc₁_card).2 π.warpAt hπ₁_warpAt
   exact htrue.2.2 π' hπ'_central hπ'_truer hπ'_res

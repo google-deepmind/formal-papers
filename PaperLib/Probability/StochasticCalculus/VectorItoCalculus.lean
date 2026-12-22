@@ -30,6 +30,12 @@ completeness or right-continuity hypotheses):
 4. **Cauchy $L^2$-limit extraction**:
    `ProbabilityTheory.exists_brownianIntegrable_vec_ae_eq_of_tendsto_eLpNorm` and
    `ProbabilityTheory.exists_stronglyMeasurable_vec_ae_eq_of_tendsto_eLpNorm`.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,7 +390,7 @@ theorem brownianIntegrable_caratheodory_comp {m : Type*} [Fintype m] {W : Type*}
     convert isStronglyPredictable_caratheodory_comp hG_pred hG_cont hu_meas i using 2 with t ω
     dsimp only [G]; split_ifs <;> simp
   refine ⟨hpred, fun S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have haesm : AEStronglyMeasurable
       (fun p : ℝ≥0 × Ω ↦ if p.1 ≤ T then (F p.1 p.2 (u p.1 p.2)).ofLp i else 0)
       ((timeMeasure S).prod P) :=
@@ -451,7 +457,7 @@ theorem brownianIntegrable_caratheodory_comp {m : Type*} [Fintype m] {W : Type*}
             have hpt : p.1 ≤ T := hp.1
             rw [ite_eq_left hpt, eNorm_norm]
         _ ≤ ∫⁻ p, ‖u p.1 p.2‖ₑ ^ (2 : ℝ≥0∞).toReal ∂μT := lintegral_mono' hsub_meas le_rfl
-    exact heLp.trans_lt hu_lp.eLpNorm_lt_top
+    exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (heLp.trans_lt hu_lp.eLpNorm_lt_top)
   refine (hf0Norm_lp.add (hu_S.const_mul (max L 0))).mono haesm (.of_forall fun p ↦ ?_)
   change ‖if p.1 ≤ T then (F p.1 p.2 (u p.1 p.2)).ofLp i else 0‖ ≤
     ‖f0Norm p + max L 0 * if p.1 ≤ T then ‖u p.1 p.2‖ else 0‖
@@ -530,11 +536,11 @@ theorem exists_brownianIntegrable_vec_ae_eq_of_tendsto_eLpNorm [IsProbabilityMea
         (continuous_coe_real_ereal.tendsto (g i q)).comp hlim
       rw [ite_eq_left hqle, hlim_e.limsup_eq, EReal.toReal_coe]
     refine ⟨ZLim_i, ⟨hZLim_pred, fun S ↦ ?_⟩, fun t ω ht ↦ ?_, hZLim_ae⟩
-    · rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    · rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
       have haesm (S'' : ℝ≥0) :
           AEStronglyMeasurable (Function.uncurry ZLim_i) ((timeMeasure S'').prod P) :=
         (hZLim_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
-      change eLpNorm (Function.uncurry ZLim_i) 2 ((timeMeasure S).prod P) < ∞
+      rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
       refine lt_of_le_of_lt ?_ ((Lp.memLp (g i)).ae_eq hZLim_ae.symm).eLpNorm_lt_top
       rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (haesm S),
         eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top (haesm T)]

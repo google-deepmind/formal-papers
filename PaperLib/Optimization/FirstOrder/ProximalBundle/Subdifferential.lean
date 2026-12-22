@@ -7,7 +7,7 @@ module
 public import PaperLib.Analysis.Convex.BrondstedRockafellar
 public import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Approximate Subdifferentials, Composite Linearization Proximal Steps, and Bundle Aggregation
@@ -70,6 +70,9 @@ and Hilbert spaces `H`, building on `TauCeti.epsSubdifferential` (imported from
   DOI: `10.1515/9781400873173`.
 - J. F. Bonnans, J. C. Gilbert, C. Lemaréchal, and C. A. Sagastizábal, *Numerical Optimization*,
   Springer (2006), DOI: `10.1007/978-3-540-35447-5`.
+* Jiaming Liang, Renato D. C. Monteiro, *A unified analysis of a class of proximal bundle
+  methods for solving hybrid convex composite optimization problems*, arXiv:2110.01084 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

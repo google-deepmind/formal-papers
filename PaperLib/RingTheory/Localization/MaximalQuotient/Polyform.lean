@@ -82,6 +82,11 @@ self-injective.
 ## Formalization notes
 
 None.
+
+## References
+
+* Gangyong Lee, *The rational hull of modules*, arXiv:2309.12621 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ theorem Module.IsNonsingular.isPolyform (h : Module.IsNonsingular A M) :
     have hI_ess : TauCeti.IsEssential I := hN.comap (LinearMap.toSpanSingleton A M m)
     have hnot_le : ¬ I ≤ Ideal.torsionOf A M x := fun hle ↦
       hx (Module.isNonsingular_iff_forall_ne_zero.mp h x (hI_ess.mono hle))
-    obtain ⟨a, haI, hax⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+    obtain ⟨a, haI, hax⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
     exact ⟨a, by simpa [I] using haI, by simpa [Ideal.mem_torsionOf_iff] using hax⟩
 
 end PolyformSemiring
@@ -236,7 +241,7 @@ theorem Module.isPolyform_iff_forall_ker_isEssential_eq_zero :
     ext p
     rw [LinearMap.zero_apply]
     by_contra hαp
-    obtain ⟨a, hap, haαp⟩ := Submodule.isDenseSubmodule_iff.mp hden p.1 (α p) hαp
+    obtain ⟨a, hap, haαp⟩ := Submodule.isDenseSubmodule_iff.mp hden p.val (α p) hαp
     obtain ⟨k', ⟨k, hk_ker, rfl⟩, c, hcC, hsum⟩ := Submodule.mem_sup.mp hap
     have hc0 : c = 0 := Submodule.disjoint_def.mp hC.prop c
       ((eq_sub_of_add_eq' hsum) ▸ sub_mem ⟨a • p, rfl⟩ ⟨k, rfl⟩) hcC
@@ -357,7 +362,7 @@ theorem Module.IsPolyform.rationalHull [Module.IsPolyform A M] :
         (X ⊓ LinearMap.range j).comap (LinearMap.range j).subtype := by
       ext z
       obtain ⟨m, rfl⟩ := e.surjective z
-      simp only [Submodule.mem_map, LinearEquiv.coe_coe, EmbeddingLike.apply_eq_iff_eq,
+      simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, EmbeddingLike.apply_eq_iff_eq,
         exists_eq_right, Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_inf]
       exact ⟨fun hm ↦ ⟨hm, ⟨m, rfl⟩⟩, fun hm ↦ hm.1⟩
     have htrace_den :
@@ -385,7 +390,8 @@ private noncomputable def prodEquivSup {N C : Submodule A M} (hdisj : Disjoint N
     (N × C) ≃ₗ[A] ↥(N ⊔ C) :=
   LinearEquiv.ofBijective
     (((N.subtype ∘ₗ LinearMap.fst A N C) + (C.subtype ∘ₗ LinearMap.snd A N C)).codRestrict
-      (N ⊔ C) fun x ↦ add_mem (Submodule.mem_sup_left x.1.2) (Submodule.mem_sup_right x.2.2))
+      (N ⊔ C) fun x ↦ add_mem (Submodule.mem_sup_left x.1.property)
+          (Submodule.mem_sup_right x.2.property))
     ⟨fun ⟨x₁, x₂⟩ ⟨y₁, y₂⟩ h ↦ by
       have heq : (x₁ : M) + x₂ = y₁ + y₂ := congrArg Subtype.val h
       have hsub : (x₁ : M) - y₁ = y₂ - x₂ := by
@@ -393,7 +399,7 @@ private noncomputable def prodEquivSup {N C : Submodule A M} (hdisj : Disjoint N
           _ = (y₁ + y₂) - y₁ - x₂ := by rw [heq]
           _ = y₂ - x₂ := by abel
       have h0 : (x₁ : M) - y₁ = 0 := Submodule.disjoint_def.mp hdisj _
-        (sub_mem x₁.2 y₁.2) (hsub ▸ sub_mem y₂.2 x₂.2)
+        (sub_mem x₁.property y₁.property) (hsub ▸ sub_mem y₂.property x₂.property)
       have hx : x₁ = y₁ := Subtype.ext (sub_eq_zero.mp h0)
       subst hx
       exact Prod.ext rfl (Subtype.ext (add_left_cancel heq)),
@@ -432,9 +438,9 @@ theorem Module.IsQuasiInjective.of_isPolyform_of_isRationallyComplete
     let e := prodEquivSup hC.prop
     let φ₀ : ↥(N ⊔ C) →ₗ[A] M := φ ∘ₗ LinearMap.fst A N C ∘ₗ e.symm.toLinearMap
     refine ⟨hNC_rel.extensionOfIsRationallyComplete φ₀, LinearMap.ext fun n ↦ ?_⟩
-    have hn_mem : (n : M) ∈ N ⊔ C := Submodule.mem_sup_left n.2
-    have he_eq : e (n, 0) = ⟨n.1, hn_mem⟩ := Subtype.ext (add_zero n.1)
-    change hNC_rel.extensionOfIsRationallyComplete φ₀ (⟨n.1, hn_mem⟩ : ↥(N ⊔ C)).1 = φ n
+    have hn_mem : (n : M) ∈ N ⊔ C := Submodule.mem_sup_left n.property
+    have he_eq : e (n, 0) = ⟨n.val, hn_mem⟩ := Subtype.ext (add_zero n.val)
+    change hNC_rel.extensionOfIsRationallyComplete φ₀ (⟨n.val, hn_mem⟩ : ↥(N ⊔ C)).val = φ n
     rw [hNC_rel.extensionOfIsRationallyComplete_apply_coe, ← he_eq]
     change φ (LinearMap.fst A N C (e.symm (e (n, 0)))) = φ n
     rw [e.symm_apply_apply]; rfl
@@ -566,7 +572,7 @@ theorem Module.isVonNeumannRegular_end_of_isPolyform_of_isQuasiInjective
   have hαD_inj : Function.Injective αD := by
     rw [injective_iff_map_eq_zero]
     intro d hd
-    exact Subtype.ext (Submodule.disjoint_def.mp hD.prop d.1 hd d.2)
+    exact Subtype.ext (Submodule.disjoint_def.mp hD.prop d.val hd d.property)
   let e : D ≃ₗ[A] LinearMap.range αD := LinearEquiv.ofInjective αD hαD_inj
   obtain ⟨β, hβ⟩ := (LinearMap.isRelInjective_iff _ _).mp
     (Module.IsQuasiInjective.isRelInjective_subtype (LinearMap.range αD))
@@ -601,29 +607,29 @@ theorem Module.isRightSelfInjective_end_of_isPolyform_of_isQuasiInjective
         simpa [mul_assoc] using hx }
   rw [Ring.isRightSelfInjective_iff_baer, Module.baer_iff_forall_isBaerMultiplier]
   intro J Φ
-  let ev : (J →₀ M) →ₗ[A] M := finsuppEndEval fun γ : J ↦ γ.1.unop
+  let ev : (J →₀ M) →ₗ[A] M := finsuppEndEval fun γ : J ↦ γ.val.unop
   let evΦ : (J →₀ M) →ₗ[A] M := finsuppEndEval fun γ : J ↦ Φ γ
   have hker_le : LinearMap.ker ev ≤ LinearMap.ker evΦ := fun x hx ↦ by
     set I : Ideal Sᵐᵒᵖ := Ideal.span ((Subtype.val : J → Sᵐᵒᵖ) '' (x.support : Set J))
     have hI_fg : I.FG := ⟨x.support.image Subtype.val, by rw [Finset.coe_image]⟩
-    have hIJ : I ≤ J := Ideal.span_le.mpr (by rintro _ ⟨γ, _, rfl⟩; exact γ.2)
+    have hIJ : I ≤ J := Ideal.span_le.mpr (by rintro _ ⟨γ, _, rfl⟩; exact γ.property)
     obtain ⟨e_op, he_op, hI_eq⟩ :=
       Ring.IsVonNeumannRegular.exists_isIdempotentElem_eq_span_of_fg hI_fg
     let eJ : J := ⟨e_op, hIJ (hI_eq ▸ Ideal.mem_span_singleton_self e_op)⟩
-    have hΦ_term : ∀ γ ∈ x.support, Φ γ (x γ) = Φ eJ (γ.1.unop (x γ)) := fun γ hγ ↦ by
-      have hγ_mem : γ.1 ∈ Ideal.span ({e_op} : Set Sᵐᵒᵖ) :=
+    have hΦ_term : ∀ γ ∈ x.support, Φ γ (x γ) = Φ eJ (γ.val.unop (x γ)) := fun γ hγ ↦ by
+      have hγ_mem : γ.val ∈ Ideal.span ({e_op} : Set Sᵐᵒᵖ) :=
         hI_eq ▸ Ideal.subset_span ⟨γ, hγ, rfl⟩
       obtain ⟨u, hu⟩ := Ideal.mem_span_singleton'.mp hγ_mem
-      have hmul : γ.1 * e_op = γ.1 := by
-        calc γ.1 * e_op = (u * e_op) * e_op := by rw [hu]
+      have hmul : γ.val * e_op = γ.val := by
+        calc γ.val * e_op = (u * e_op) * e_op := by rw [hu]
           _ = u * (e_op * e_op) := mul_assoc u e_op e_op
           _ = u * e_op := by rw [he_op.eq]
-          _ = γ.1 := hu
-      have hsmul : (γ.1 : Sᵐᵒᵖ) • eJ = γ := Subtype.ext hmul
-      have hΦ_eq : Φ γ = Φ eJ * γ.1.unop := calc
-        Φ γ = Φ ((γ.1 : Sᵐᵒᵖ) • eJ) := congrArg Φ hsmul.symm
-        _ = (γ.1 : Sᵐᵒᵖ) • Φ eJ := Φ.map_smul γ.1 eJ
-        _ = Φ eJ * γ.1.unop := MulOpposite.smul_eq_mul_unop γ.1 (Φ eJ)
+          _ = γ.val := hu
+      have hsmul : (γ.val : Sᵐᵒᵖ) • eJ = γ := Subtype.ext hmul
+      have hΦ_eq : Φ γ = Φ eJ * γ.val.unop := calc
+        Φ γ = Φ ((γ.val : Sᵐᵒᵖ) • eJ) := congrArg Φ hsmul.symm
+        _ = (γ.val : Sᵐᵒᵖ) • Φ eJ := Φ.map_smul γ.val eJ
+        _ = Φ eJ * γ.val.unop := MulOpposite.smul_eq_mul_unop γ.val (Φ eJ)
       rw [hΦ_eq]; rfl
     change x.support.sum (fun γ ↦ Φ γ (x γ)) = 0
     rw [Finset.sum_congr rfl hΦ_term, ← map_sum (Φ eJ)]
@@ -635,7 +641,7 @@ theorem Module.isRightSelfInjective_end_of_isPolyform_of_isQuasiInjective
     (Module.IsQuasiInjective.isRelInjective_subtype (LinearMap.range ev)) θ₀
   refine ⟨ψ, fun γ ↦ LinearMap.ext fun m ↦ ?_⟩
   let s : J →₀ M := Finsupp.single γ m
-  have hev_s : ev s = γ.1.unop m := finsuppEndEval_single (fun δ : J ↦ δ.1.unop) γ m
+  have hev_s : ev s = γ.val.unop m := finsuppEndEval_single (fun δ : J ↦ δ.val.unop) γ m
   have hevΦ_s : evΦ s = Φ γ m := finsuppEndEval_single (fun δ : J ↦ Φ δ) γ m
   have hθ_s : θ₀ (ev.rangeRestrict s) = evΦ s := by
     have hq : ev.quotKerEquivRange.symm (ev.rangeRestrict s) = (LinearMap.ker ev).mkQ s :=
@@ -646,7 +652,7 @@ theorem Module.isRightSelfInjective_end_of_isPolyform_of_isQuasiInjective
   have hψ_s : ψ (ev s) = θ₀ (ev.rangeRestrict s) :=
     LinearMap.congr_fun hψ (ev.rangeRestrict s)
   rw [MulOpposite.smul_eq_mul_unop]
-  change Φ γ m = ψ (γ.1.unop m)
+  change Φ γ m = ψ (γ.val.unop m)
   rw [← hev_s, hψ_s, hθ_s, hevΦ_s]
 
 /-- Explicit `Module.Injective` form of Utumi's right self-injectivity theorem for

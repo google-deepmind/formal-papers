@@ -187,7 +187,7 @@ private lemma measurable_im_resolventTransform_spectralMeasure
       (fun q : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} × ℝ ↦
         stdSemicircleDensity E * ∑ j : Fin N,
           η / ((q.2 - (N : ℝ) * stdSemicircleDensity E *
-            (q.1.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + η ^ 2)) := by
+            (q.1.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + η ^ 2)) := by
     refine continuous_const.mul (continuous_finsetSum Finset.univ fun j _ ↦ ?_)
     refine continuous_const.div ?_ fun q ↦ by positivity
     refine ((continuous_snd.sub (continuous_const.mul ?_)).pow 2).add continuous_const
@@ -199,7 +199,7 @@ private lemma measurable_im_resolventTransform_spectralMeasure
       (fun q : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} × ℝ ↦
         stdSemicircleDensity E * ∑ j : Fin N,
           η / ((q.2 - (N : ℝ) * stdSemicircleDensity E *
-            (q.1.2.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + η ^ 2)) ∘
+            (q.1.property.eigenvalues₀ (j.cast (Fintype.card_fin N).symm) - E)) ^ 2 + η ^ 2)) ∘
         fun p : Ω × ℝ ↦ (⟨H p.1, hH p.1⟩, p.2) := by
     ext ⟨ω, x⟩
     exact im_resolventTransform_spectralMeasure_eq_sum (H ω) (hH ω) E hρ x hη
@@ -251,7 +251,7 @@ private lemma integrable_prod_bulkLinearStat
       (fun ω ↦ (⟨H ω, hH ω⟩ : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian})) :=
     (Matrix.measurable_iff.mpr hH_meas).subtype_mk
   have hcont : Continuous (fun A : {A : Matrix (Fin N) (Fin N) ℂ // A.IsHermitian} ↦
-      ∏ a : Fin m, bulkLinearStat A.1 A.2 E ρ (ψ a)) := by
+      ∏ a : Fin m, bulkLinearStat A.val A.property E ρ (ψ a)) := by
     refine continuous_finsetProd Finset.univ fun a _ ↦ ?_
     simp_rw [bulkLinearStat_def]
     refine continuous_finsetSum Finset.univ fun j _ ↦ (hψ_cont a).comp ?_

@@ -48,6 +48,12 @@ thresholds in favor of their sharp generating-series support bounds under standa
   `Nat.Partition.ballantineMercaRegularSymPentagonalConjecture_of_pentagonal`,
   `Nat.Partition.ballantineMercaDistinctSymPentagonalConjecture_of_pentagonal`: disproofs of the
   two raw strictness thresholds and conditional implications under standard Lean axioms.
+
+## References
+
+* Cristina Ballantine, Mircea Merca, *$6$-regular partitions: new combinatorial properties,
+  congruences, and linear inequalities*, arXiv:2302.01253 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

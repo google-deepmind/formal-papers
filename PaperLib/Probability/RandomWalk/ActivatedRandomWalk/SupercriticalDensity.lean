@@ -9,7 +9,11 @@ public import PaperLib.Probability.InteractingParticleSystem.ActivatedRandomWalk
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -32,6 +36,11 @@ In `namespace PaperLib.ProbabilityTheory`:
 - `arwCriticalDensity_le_one_all_dim`: `arwCriticalDensity d lam ≤ 1` for all `d ≥ 1` and `lam`.
 - `staysActive_ae_of_arwCriticalDensity_lt_all_dim`: almost-sure activity in all dimensions `d ≥ 1`
   for every `ℤ^d`-ergodic initial law of density `ζ > arwCriticalDensity d lam`.
+
+## References
+
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

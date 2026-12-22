@@ -62,6 +62,11 @@ complex Hilbert spaces:
   `LinearPMap.intertwines_borelCalculus_realSpectralPVM`
 * `LinearPMap.exists_isNormal_not_isSelfAdjoint_euclideanSpace`,
   `LinearPMap.exists_not_isNormal_euclideanSpace`
+
+## References
+
+* Dorin Ervin Dutkay, Palle E. T. Jorgensen, *The momentum operator on a union of intervals and
+  the Fuglede conjecture*, arXiv:2301.11377 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,67 +170,38 @@ private lemma mem_cutSet_eventually (φ : X → ℂ) (x : X) : ∀ᶠ n : ℕ in
   filter_upwards [eventually_ge_atTop (Nat.ceil ‖φ x‖)] with n hn
   exact (Nat.le_ceil ‖φ x‖).trans (by exact_mod_cast hn)
 
-/-- Bounded Borel truncation `φ_n = φ · 1_{|φ| ≤ n}` of a measurable function `φ : X → ℂ`. -/
-private def truncSymbol (φ : X → ℂ) (hφ : Measurable φ) (n : ℕ) : BoundedBorelFunction X :=
-  BoundedBorelFunction.ofFunction ((cutSet φ n).indicator φ)
-    (hφ.indicator (measurableSet_cutSet hφ n))
-    ⟨n, Nat.cast_nonneg n, fun x ↦ by
-      by_cases hx : x ∈ cutSet φ n
-      · rw [indicator_of_mem hx]; exact hx
-      · rw [indicator_of_notMem hx, norm_zero]; exact Nat.cast_nonneg n⟩
-
-private lemma truncSymbol_apply {φ : X → ℂ} (hφ : Measurable φ) (n : ℕ) (x : X) :
-    truncSymbol φ hφ n x = (cutSet φ n).indicator φ x :=
-  BoundedBorelFunction.ofFunction_apply _ _ _ x
-
-private lemma norm_truncSymbol_le {φ : X → ℂ} (hφ : Measurable φ) (n : ℕ) (x : X) :
-    ‖truncSymbol φ hφ n x‖ ≤ ‖φ x‖ := by
-  rw [truncSymbol_apply]
-  by_cases hx : x ∈ cutSet φ n
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, norm_zero]; exact norm_nonneg _
-
-private lemma tendsto_truncSymbol {φ : X → ℂ} (hφ : Measurable φ) (x : X) :
-    Tendsto (fun n : ℕ ↦ truncSymbol φ hφ n x) atTop (𝓝 (φ x)) :=
-  tendsto_const_nhds.congr' <| by
-    filter_upwards [mem_cutSet_eventually φ x] with n hn
-    rw [truncSymbol_apply, indicator_of_mem hn]
-
-private lemma star_truncSymbol {φ : X → ℂ} (hφ : Measurable φ) (n : ℕ) :
-    star (truncSymbol φ hφ n) =
-      truncSymbol (fun x ↦ star (φ x)) (continuous_star.measurable.comp hφ) n := by
-  ext x
-  have hcut : cutSet (fun y ↦ star (φ y)) n = cutSet φ n := by ext y; simp [cutSet]
-  simp only [BoundedBorelFunction.star_apply, truncSymbol_apply, hcut]
-  by_cases hx : x ∈ cutSet φ n
-  · rw [indicator_of_mem hx, indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, indicator_of_notMem hx, star_zero]
+private lemma tendsto_truncate_nat {φ : X → ℂ} (hφ : Measurable φ) (x : X) :
+    Tendsto (fun n : ℕ ↦ BoundedBorelFunction.truncate φ hφ (n : ℝ) x) atTop (𝓝 (φ x)) :=
+  (BoundedBorelFunction.tendsto_truncate_apply hφ x).comp tendsto_natCast_atTop_atTop
 
 private def cutIndicator (φ : X → ℂ) (hφ : Measurable φ) (n : ℕ) : BoundedBorelFunction X :=
   BoundedBorelFunction.indicator (cutSet φ n) (measurableSet_cutSet hφ n) 1
 
 private lemma cutIndicator_apply {φ : X → ℂ} (hφ : Measurable φ) (n : ℕ) (x : X) :
     cutIndicator φ hφ n x = (cutSet φ n).indicator (fun _ ↦ (1 : ℂ)) x := by
-  simp only [cutIndicator, BoundedBorelFunction.indicator_apply, BoundedBorelFunction.coe_one,
-    Pi.one_def]
+  simp only [cutIndicator, BoundedBorelFunction.indicator_apply, FunLike.coe_one, Pi.one_def]
 
 private lemma integral_cutIndicator (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
     (n : ℕ) :
     P.integral (cutIndicator φ hφ n) = P.proj (cutSet φ n) (measurableSet_cutSet hφ n) :=
   P.integral_indicator (measurableSet_cutSet hφ n)
 
-private lemma cutIndicator_mul_truncSymbol {φ : X → ℂ} (hφ : Measurable φ) {m n : ℕ} (hmn : m ≤ n) :
-    cutIndicator φ hφ m * truncSymbol φ hφ n = truncSymbol φ hφ m := by
+private lemma cutIndicator_mul_truncate {φ : X → ℂ} (hφ : Measurable φ) {m n : ℕ} (hmn : m ≤ n) :
+    cutIndicator φ hφ m * BoundedBorelFunction.truncate φ hφ (n : ℝ) =
+      BoundedBorelFunction.truncate φ hφ (m : ℝ) := by
   ext x
-  simp only [BoundedBorelFunction.mul_apply, cutIndicator_apply, truncSymbol_apply]
+  simp only [_root_.mul_apply, cutIndicator_apply, BoundedBorelFunction.truncate_apply]
+  change (cutSet φ m).indicator (fun _ ↦ (1 : ℂ)) x * (cutSet φ n).indicator φ x =
+    (cutSet φ m).indicator φ x
   by_cases hxm : x ∈ cutSet φ m
   · rw [indicator_of_mem hxm, indicator_of_mem (cutSet_mono φ hmn hxm), indicator_of_mem hxm,
       one_mul]
   · rw [indicator_of_notMem hxm, indicator_of_notMem hxm, zero_mul]
 
-private lemma truncSymbol_mul_cutIndicator {φ : X → ℂ} (hφ : Measurable φ) {m n : ℕ} (hmn : m ≤ n) :
-    truncSymbol φ hφ n * cutIndicator φ hφ m = truncSymbol φ hφ m := by
-  rw [mul_comm, cutIndicator_mul_truncSymbol hφ hmn]
+private lemma truncate_mul_cutIndicator {φ : X → ℂ} (hφ : Measurable φ) {m n : ℕ} (hmn : m ≤ n) :
+    BoundedBorelFunction.truncate φ hφ (n : ℝ) * cutIndicator φ hφ m =
+      BoundedBorelFunction.truncate φ hφ (m : ℝ) := by
+  rw [mul_comm, cutIndicator_mul_truncate hφ hmn]
 
 /-- Bounded symbol `x ↦ ((1 + ‖φ x‖)⁻¹ : ℂ)` dominating `φ` and `1` simultaneously. -/
 private def weightSymbol (φ : X → ℂ) (hφ : Measurable φ) : BoundedBorelFunction X :=
@@ -256,61 +232,27 @@ private lemma diag_real_apply (P : ProjValMeasure X H) (s : Set X) (hs : Measura
     (u : H) : (P.diag u).real s = ‖P.proj s hs u‖ ^ 2 := by
   rw [measureReal_def, ← P.norm_sq_proj_apply s hs u]
 
-private lemma diag_add_le (P : ProjValMeasure X H) (u v : H) :
-    P.diag (u + v) ≤ (2 : ℝ≥0) • P.diag u + (2 : ℝ≥0) • P.diag v := by
-  refine Measure.le_iff.mpr fun s hs ↦ ?_
-  have hreal : (P.diag (u + v)).real s ≤ 2 * (P.diag u).real s + 2 * (P.diag v).real s := by
-    rw [P.diag_real_apply s hs, P.diag_real_apply s hs, P.diag_real_apply s hs, map_add]
-    have h1 := norm_add_le (P.proj s hs u) (P.proj s hs v)
-    have h2 : ‖P.proj s hs u + P.proj s hs v‖ ^ 2 ≤ (‖P.proj s hs u‖ + ‖P.proj s hs v‖) ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) h1 2
-    nlinarith [sq_nonneg (‖P.proj s hs u‖ - ‖P.proj s hs v‖)]
-  have h1 : P.diag (u + v) s = ENNReal.ofReal ((P.diag (u + v)).real s) :=
-    (ofReal_measureReal (μ := P.diag (u + v)) (s := s)).symm
-  have h2 : ((2 : ℝ≥0) • P.diag u + (2 : ℝ≥0) • P.diag v) s =
-      ENNReal.ofReal (2 * (P.diag u).real s + 2 * (P.diag v).real s) := by
-    rw [add_apply, smul_apply, smul_apply, ENNReal.smul_def, ENNReal.smul_def,
-      ENNReal.ofReal_add (by positivity) (by positivity),
-      ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
-      ofReal_measureReal, ofReal_measureReal]; norm_cast
-  rw [h1, h2]; exact ENNReal.ofReal_le_ofReal hreal
-
-private lemma diag_smul_eq (P : ProjValMeasure X H) (c : ℂ) (u : H) :
-    P.diag (c • u) = (‖c‖₊ ^ 2 : ℝ≥0) • P.diag u := by
-  refine Measure.ext fun s hs ↦ ?_
-  have hreal : (P.diag (c • u)).real s = ‖c‖ ^ 2 * (P.diag u).real s := by
-    rw [P.diag_real_apply s hs, P.diag_real_apply s hs, map_smul, norm_smul, mul_pow]
-  rw [← ofReal_measureReal (μ := P.diag (c • u)), hreal,
-    ENNReal.ofReal_mul (sq_nonneg _), ofReal_measureReal, smul_apply, ENNReal.smul_def, smul_eq_mul]
-  congr 1
-  rw [ENNReal.ofReal_pow (norm_nonneg c), ofReal_norm, eNorm_eq_nnNorm, ENNReal.coe_pow]
-
 /-- The maximal domain `{h : H | Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag h)}` of the unbounded
 measurable Borel functional calculus `P.borelCalculus φ hφ`. -/
 def borelCalculusDomain (P : ProjValMeasure X H) (φ : X → ℂ) : Submodule ℂ H where
   carrier := {h : H | Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag h)}
-  zero_mem' := by
-    have h0 : P.diag (0 : H) = 0 := Measure.ext fun s hs ↦ by
-      rw [← ofReal_measureReal, P.diag_real_apply s hs, map_zero, norm_zero, zero_pow two_ne_zero,
-        ENNReal.ofReal_zero]
-      simp
-    simp [h0]
+  zero_mem' := by simp [P.diag_zero]
   add_mem' {u v} hu hv :=
     ((hu.smul_measure (by simp : (2 : ℝ≥0∞) ≠ ⊤)).add_measure
       (hv.smul_measure (by simp : (2 : ℝ≥0∞) ≠ ⊤))).mono_measure (P.diag_add_le u v)
   smul_mem' c {u} hu := by
     change Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag (c • u))
-    rw [P.diag_smul_eq c u]
-    exact hu.smul_measure ENNReal.coe_ne_top
+    rw [P.diag_smul c u]
+    exact hu.smul_measure (ENNReal.pow_lt_top eNorm_lt_top).ne
 
 @[simp]
 theorem mem_borelCalculusDomain_iff (P : ProjValMeasure X H) (φ : X → ℂ) (h : H) :
     h ∈ P.borelCalculusDomain φ ↔ Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag h) :=
   Iff.rfl
 
-private lemma cauchySeq_truncSymbol_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
+private lemma cauchySeq_truncate_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
     {h : H} (hh : h ∈ P.borelCalculusDomain φ) :
-    CauchySeq (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) h) := by
+    CauchySeq (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) h) := by
   have hint : Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag h) := hh
   rw [Metric.cauchySeq_iff]; intro ε hε
   have htail : Tendsto (fun n : ℕ ↦
@@ -329,32 +271,36 @@ private lemma cauchySeq_truncSymbol_apply (P : ProjValMeasure X H) {φ : X → �
   refine ⟨N, fun m hm n hn ↦ ?_⟩
   rw [dist_eq_norm]; refine (sq_lt_sq₀ (norm_nonneg _) hε.le).1 ?_
   rw [← _root_.sub_apply, ← _root_.map_sub, P.norm_sq_integral_apply]
-  have hle : ∫ x, ‖(truncSymbol φ hφ m - truncSymbol φ hφ n) x‖ ^ 2 ∂(P.diag h) ≤
+  have hle : ∫ x, ‖(BoundedBorelFunction.truncate φ hφ (m : ℝ) -
+        BoundedBorelFunction.truncate φ hφ (n : ℝ)) x‖ ^ 2 ∂(P.diag h) ≤
       ∫ x, (cutSet φ N)ᶜ.indicator (fun y ↦ ‖φ y‖ ^ 2) x ∂(P.diag h) := by
     refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
       (hint.indicator (measurableSet_cutSet hφ N).compl) (Eventually.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [_root_.sub_apply, BoundedBorelFunction.truncate_apply, BoundedBorelFunction.truncate_apply]
+    change ‖(cutSet φ m).indicator φ x - (cutSet φ n).indicator φ x‖ ^ 2 ≤
+      (cutSet φ N)ᶜ.indicator (fun y ↦ ‖φ y‖ ^ 2) x
     by_cases hxN : x ∈ cutSet φ N
-    · simp only [BoundedBorelFunction.sub_apply, truncSymbol_apply,
-        indicator_of_mem (cutSet_mono φ hm hxN), indicator_of_mem (cutSet_mono φ hn hxN),
-        sub_self, norm_zero, zero_pow two_ne_zero]
+    · simp only [indicator_of_mem (cutSet_mono φ hm hxN),
+        indicator_of_mem (cutSet_mono φ hn hxN), sub_self, norm_zero, zero_pow two_ne_zero]
       exact indicator_nonneg (fun _ _ ↦ sq_nonneg _) x
-    · rw [indicator_of_mem (by simpa using hxN)]
-      simp only [BoundedBorelFunction.sub_apply, truncSymbol_apply]
+    · rw [indicator_of_mem (Set.mem_compl hxN)]
       by_cases hxm : x ∈ cutSet φ m <;> by_cases hxn : x ∈ cutSet φ n
-      · simp [indicator_of_mem hxm, indicator_of_mem hxn]
-      · simp [indicator_of_mem hxm, indicator_of_notMem hxn]
-      · simp [indicator_of_notMem hxm, indicator_of_mem hxn]
-      · simp [indicator_of_notMem hxm, indicator_of_notMem hxn]
+      · rw [indicator_of_mem hxm, indicator_of_mem hxn]; simp
+      · rw [indicator_of_mem hxm, indicator_of_notMem hxn]; simp
+      · rw [indicator_of_notMem hxm, indicator_of_mem hxn]; simp
+      · rw [indicator_of_notMem hxm, indicator_of_notMem hxn]; simp
   have hNlt := hN N le_rfl
   rw [Real.dist_eq, sub_zero, abs_of_nonneg
     (integral_nonneg fun _ ↦ indicator_nonneg (fun _ _ ↦ sq_nonneg _) _)] at hNlt
   exact hle.trans_lt hNlt
 
-private lemma tendsto_truncSymbol_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
+private lemma tendsto_truncate_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
     {h : H} (hh : h ∈ P.borelCalculusDomain φ) :
-    Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) h) atTop
-      (𝓝 (limUnder atTop fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) h)) :=
-  tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (P.cauchySeq_truncSymbol_apply hφ hh))
+    Tendsto (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) h) atTop
+      (𝓝 (limUnder atTop fun n : ℕ ↦
+        P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) h)) :=
+  tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (P.cauchySeq_truncate_apply hφ hh))
 
 /-- **Unbounded measurable Borel functional calculus**: given a projection-valued measure `P` on
 `X` and a measurable function `φ : X → ℂ`, `P.borelCalculus φ hφ : H →ₗ.[ℂ] H` is the closed,
@@ -363,29 +309,36 @@ of the bounded truncations `∫ (φ · 1_{|φ| ≤ n}) dP`. -/
 def borelCalculus (P : ProjValMeasure X H) (φ : X → ℂ) (hφ : Measurable φ) : H →ₗ.[ℂ] H where
   domain := P.borelCalculusDomain φ
   toFun :=
-    { toFun := fun h ↦ limUnder atTop fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (h : H)
+    { toFun := fun h ↦ limUnder atTop fun n : ℕ ↦
+        P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H)
       map_add' := fun u v ↦ by
-        have hu := P.tendsto_truncSymbol_apply hφ u.2
-        have hv := P.tendsto_truncSymbol_apply hφ v.2
-        have huv := P.tendsto_truncSymbol_apply hφ (u + v).2
-        have hsum : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) ((u : H) + (v : H)))
-            atTop (𝓝 ((limUnder atTop fun n ↦ P.integral (truncSymbol φ hφ n) (u : H)) +
-              (limUnder atTop fun n ↦ P.integral (truncSymbol φ hφ n) (v : H)))) := by
+        have hu := P.tendsto_truncate_apply hφ u.property
+        have hv := P.tendsto_truncate_apply hφ v.property
+        have huv := P.tendsto_truncate_apply hφ (u + v).property
+        have hsum : Tendsto
+            (fun n : ℕ ↦
+              P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) ((u : H) + (v : H)))
+            atTop (𝓝 ((limUnder atTop fun n : ℕ ↦
+              P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (u : H)) +
+              (limUnder atTop fun n : ℕ ↦
+                P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (v : H)))) := by
           simpa only [map_add] using hu.add hv
         exact tendsto_nhds_unique huv hsum
       map_smul' := fun c u ↦ by
-        have hu := P.tendsto_truncSymbol_apply hφ u.2
-        have hcu := P.tendsto_truncSymbol_apply hφ (c • u).2
-        have hsm : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (c • (u : H)))
-            atTop (𝓝 (c • limUnder atTop fun n ↦ P.integral (truncSymbol φ hφ n) (u : H))) := by
+        have hu := P.tendsto_truncate_apply hφ u.property
+        have hcu := P.tendsto_truncate_apply hφ (c • u).property
+        have hsm : Tendsto
+            (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (c • (u : H)))
+            atTop (𝓝 (c • limUnder atTop fun n : ℕ ↦
+              P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (u : H))) := by
           simpa only [map_smul] using hu.const_smul c
         exact tendsto_nhds_unique hcu hsm }
 
 private lemma tendsto_borelCalculus_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
     (h : (P.borelCalculus φ hφ).domain) :
-    Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (h : H)) atTop
+    Tendsto (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H)) atTop
       (𝓝 (P.borelCalculus φ hφ h)) :=
-  P.tendsto_truncSymbol_apply hφ h.2
+  P.tendsto_truncate_apply hφ h.property
 
 /-- **Domain characterization** of the unbounded Borel functional calculus:
 `h ∈ D(φ(A)) ↔ Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag h)`. -/
@@ -412,25 +365,9 @@ theorem mem_borelCalculus_domain_iff_lintegral_lt_top (P : ProjValMeasure X H) {
 private lemma cutProj_mem_borelCalculus_domain (P : ProjValMeasure X H) {φ : X → ℂ}
     (hφ : Measurable φ) (n : ℕ) (h : H) :
     P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h ∈ (P.borelCalculus φ hφ).domain := by
-  rw [mem_borelCalculus_domain_iff]
-  have hdiag : P.diag (P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h) =
-      (P.diag h).withDensity fun x ↦ ENNReal.ofReal (‖cutIndicator φ hφ n x‖ ^ 2) := by
-    rw [← P.integral_cutIndicator hφ n]; exact P.diag_integral_apply _ h
-  have hle : P.diag (P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h) ≤
-      (P.diag h).restrict (cutSet φ n) := by
-    rw [hdiag]; refine Measure.le_iff.mpr fun s hs ↦ ?_
-    rw [withDensity_apply _ hs, Measure.restrict_apply hs]
-    have hfun : ∀ x ∈ s, ENNReal.ofReal (‖cutIndicator φ hφ n x‖ ^ 2) =
-        (cutSet φ n).indicator (fun _ ↦ (1 : ℝ≥0∞)) x := fun x _ ↦ by
-      rw [cutIndicator_apply]
-      by_cases hx : x ∈ cutSet φ n
-      · rw [indicator_of_mem hx, indicator_of_mem hx, norm_one, one_pow, ENNReal.ofReal_one]
-      · rw [indicator_of_notMem hx, indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero,
-          ENNReal.ofReal_zero]
-    rw [setLIntegral_congr_fun hs hfun, lintegral_indicator (measurableSet_cutSet hφ n),
-      setLIntegral_const, one_mul, Measure.restrict_apply (measurableSet_cutSet hφ n), inter_comm]
-  refine (Integrable.mono' (g := fun _ ↦ ((n : ℝ) ^ 2)) (integrableOn_const (measure_ne_top _ _))
-    (hφ.norm.pow_const 2).aestronglyMeasurable ?_).mono_measure hle
+  rw [mem_borelCalculus_domain_iff, P.diag_proj (cutSet φ n) (measurableSet_cutSet hφ n) h]
+  refine Integrable.mono' (g := fun _ ↦ ((n : ℝ) ^ 2)) (integrableOn_const (measure_ne_top _ _))
+    (hφ.norm.pow_const 2).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem (measurableSet_cutSet hφ n)] with x hx
   rw [Real.norm_of_nonneg (sq_nonneg _)]
   exact pow_le_pow_left₀ (norm_nonneg _) hx 2
@@ -438,71 +375,60 @@ private lemma cutProj_mem_borelCalculus_domain (P : ProjValMeasure X H) {φ : X 
 private lemma borelCalculus_apply_cutProj (P : ProjValMeasure X H) {φ : X → ℂ}
     (hφ : Measurable φ) (n : ℕ) (h : H) :
     P.borelCalculus φ hφ ⟨P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h,
-      P.cutProj_mem_borelCalculus_domain hφ n h⟩ = P.integral (truncSymbol φ hφ n) h := by
+      P.cutProj_mem_borelCalculus_domain hφ n h⟩ =
+      P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) h := by
   have ht := P.tendsto_borelCalculus_apply hφ
     ⟨P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h, P.cutProj_mem_borelCalculus_domain hφ n h⟩
-  have hev : ∀ᶠ m : ℕ in atTop, P.integral (truncSymbol φ hφ m)
-      (P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h) = P.integral (truncSymbol φ hφ n) h := by
+  have hev : ∀ᶠ m : ℕ in atTop, P.integral (BoundedBorelFunction.truncate φ hφ (m : ℝ))
+      (P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h) =
+      P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) h := by
     filter_upwards [eventually_ge_atTop n] with m hm
     rw [← P.integral_cutIndicator hφ n, ← mul_apply_eq_comp,
-      ← map_mul, truncSymbol_mul_cutIndicator hφ hm]
+      ← map_mul, truncate_mul_cutIndicator hφ hm]
   exact tendsto_nhds_unique ht (tendsto_const_nhds.congr' <| hev.mono fun _ h ↦ h.symm)
 
 private lemma cutProj_borelCalculus_apply (P : ProjValMeasure X H) {φ : X → ℂ}
     (hφ : Measurable φ) (n : ℕ) (h : (P.borelCalculus φ hφ).domain) :
     P.proj (cutSet φ n) (measurableSet_cutSet hφ n) (P.borelCalculus φ hφ h) =
-      P.integral (truncSymbol φ hφ n) (h : H) := by
+      P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H) := by
   have ht := ((P.proj (cutSet φ n) (measurableSet_cutSet hφ n)).continuous.tendsto _).comp
     (P.tendsto_borelCalculus_apply hφ h)
   have hev : ∀ᶠ m : ℕ in atTop, P.proj (cutSet φ n) (measurableSet_cutSet hφ n)
-      (P.integral (truncSymbol φ hφ m) (h : H)) = P.integral (truncSymbol φ hφ n) (h : H) := by
+      (P.integral (BoundedBorelFunction.truncate φ hφ (m : ℝ)) (h : H)) =
+      P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H) := by
     filter_upwards [eventually_ge_atTop n] with m hm
     rw [← P.integral_cutIndicator hφ n, ← mul_apply_eq_comp,
-      ← map_mul, cutIndicator_mul_truncSymbol hφ hm]
+      ← map_mul, cutIndicator_mul_truncate hφ hm]
   exact tendsto_nhds_unique ht (tendsto_const_nhds.congr' <| hev.mono fun _ h ↦ h.symm)
 
 /-- **Density of the domain**: for every measurable `φ : X → ℂ`, `D(φ(A))` is dense in `H`. -/
 theorem dense_borelCalculus_domain (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ) :
-    Dense ((P.borelCalculus φ hφ).domain : Set H) := by
-  rw [dense_iff_closure_eq]; refine Set.eq_univ_of_forall fun h ↦ ?_
-  have ht : Tendsto (fun n : ℕ ↦ P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h)
-      atTop (𝓝 h) := by
-    have hconv := P.tendsto_integral_apply_filter_of_dominated_convergence
-      (F := fun n ↦ cutIndicator φ hφ n) (f := 1) (M := 1)
-      (Eventually.of_forall fun n ↦ Eventually.of_forall fun x ↦ by
-        rw [cutIndicator_apply]
-        by_cases hx : x ∈ cutSet φ n
-        · rw [indicator_of_mem hx, norm_one]
-        · rw [indicator_of_notMem hx, norm_zero]; exact zero_le_one)
-      (Eventually.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
-        filter_upwards [mem_cutSet_eventually φ x] with n hn
-        simp [cutIndicator_apply, indicator_of_mem hn]) h
-    have h1 : P.integral 1 h = h := by rw [map_one, one_apply_eq_self]
-    have h2 (n : ℕ) : P.integral (cutIndicator φ hφ n) h =
-        P.proj (cutSet φ n) (measurableSet_cutSet hφ n) h := by
-      rw [P.integral_cutIndicator hφ n]
-    simpa only [h1, h2] using hconv
-  exact mem_closure_of_tendsto ht (Eventually.of_forall fun n ↦
-    P.cutProj_mem_borelCalculus_domain hφ n h)
+    Dense ((P.borelCalculus φ hφ).domain : Set H) := fun h ↦
+  mem_closure_of_tendsto ((P.tendsto_proj_norm_le_apply hφ h).comp tendsto_natCast_atTop_atTop)
+    (Eventually.of_forall fun n ↦ P.cutProj_mem_borelCalculus_domain hφ n h)
 
 /-- **Norm identity**: for every `h ∈ D(φ(A))`, `‖φ(A) h‖² = ∫ ‖φ x‖² dE_{h, h}(x)`. -/
 theorem norm_sq_borelCalculus_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : Measurable φ)
     (h : (P.borelCalculus φ hφ).domain) :
     ‖P.borelCalculus φ hφ h‖ ^ 2 = ∫ x, ‖φ x‖ ^ 2 ∂(P.diag (h : H)) := by
-  have ht1 : Tendsto (fun n : ℕ ↦ ‖P.integral (truncSymbol φ hφ n) (h : H)‖ ^ 2) atTop
-      (𝓝 (‖P.borelCalculus φ hφ h‖ ^ 2)) :=
+  have ht1 : Tendsto (fun n : ℕ ↦
+        ‖P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H)‖ ^ 2)
+      atTop (𝓝 (‖P.borelCalculus φ hφ h‖ ^ 2)) :=
     ((P.tendsto_borelCalculus_apply hφ h).norm).pow 2
-  have ht2 : Tendsto (fun n : ℕ ↦ ∫ x, ‖truncSymbol φ hφ n x‖ ^ 2 ∂(P.diag (h : H))) atTop
-      (𝓝 (∫ x, ‖φ x‖ ^ 2 ∂(P.diag (h : H)))) := by
+  have ht2 : Tendsto (fun n : ℕ ↦
+        ∫ x, ‖BoundedBorelFunction.truncate φ hφ (n : ℝ) x‖ ^ 2 ∂(P.diag (h : H)))
+      atTop (𝓝 (∫ x, ‖φ x‖ ^ 2 ∂(P.diag (h : H)))) := by
     refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖φ x‖ ^ 2)
-      (fun n ↦ ((truncSymbol φ hφ n).measurable.norm.pow_const 2).aestronglyMeasurable) h.2
+      (fun n ↦ ((BoundedBorelFunction.truncate φ hφ (n : ℝ)).measurable.norm.pow_const
+        2).aestronglyMeasurable) h.property
       (fun n ↦ Eventually.of_forall fun x ↦ by
         rw [Real.norm_of_nonneg (sq_nonneg _)]
-        exact pow_le_pow_left₀ (norm_nonneg _) (norm_truncSymbol_le hφ n x) 2)
-      (Eventually.of_forall fun x ↦ ((tendsto_truncSymbol hφ x).norm).pow 2)
-  have heq : (fun n : ℕ ↦ ‖P.integral (truncSymbol φ hφ n) (h : H)‖ ^ 2) =
-      fun n : ℕ ↦ ∫ x, ‖truncSymbol φ hφ n x‖ ^ 2 ∂(P.diag (h : H)) :=
-    funext fun n ↦ P.norm_sq_integral_apply (truncSymbol φ hφ n) (h : H)
+        exact pow_le_pow_left₀ (norm_nonneg _)
+          (BoundedBorelFunction.norm_truncate_apply_le φ hφ (n : ℝ) x) 2)
+      (Eventually.of_forall fun x ↦ ((tendsto_truncate_nat hφ x).norm).pow 2)
+  have heq : (fun n : ℕ ↦ ‖P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H)‖ ^ 2) =
+      fun n : ℕ ↦ ∫ x, ‖BoundedBorelFunction.truncate φ hφ (n : ℝ) x‖ ^ 2 ∂(P.diag (h : H)) :=
+    funext fun n ↦ P.norm_sq_integral_apply (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H)
   rw [heq] at ht1; exact tendsto_nhds_unique ht1 ht2
 
 /-- Diagonal measure of `φ(A) h`: `P.diag (φ(A) h) = (P.diag h).withDensity (‖φ x‖ₑ ^ 2)`. -/
@@ -511,33 +437,39 @@ theorem diag_borelCalculus_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ 
     P.diag (P.borelCalculus φ hφ h) = (P.diag (h : H)).withDensity fun x ↦ ‖φ x‖ₑ ^ 2 := by
   refine Measure.ext fun s hs ↦ ?_
   have hproj_int (n : ℕ) :
-      P.proj s hs (P.integral (truncSymbol φ hφ n) (h : H)) =
-        P.integral (BoundedBorelFunction.indicator s hs 1 * truncSymbol φ hφ n) (h : H) := by
+      P.proj s hs (P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H)) =
+        P.integral (BoundedBorelFunction.indicator s hs 1 *
+          BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H) := by
     rw [← P.integral_indicator hs, ← mul_apply_eq_comp, ← map_mul]
-  have ht1 : Tendsto (fun n : ℕ ↦ ‖P.proj s hs (P.integral (truncSymbol φ hφ n) (h : H))‖ ^ 2)
+  have ht1 : Tendsto (fun n : ℕ ↦
+        ‖P.proj s hs (P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H))‖ ^ 2)
       atTop (𝓝 (‖P.proj s hs (P.borelCalculus φ hφ h)‖ ^ 2)) :=
     (((P.proj s hs).continuous.tendsto _).comp (P.tendsto_borelCalculus_apply hφ h)).norm.pow 2
   have ht2 : Tendsto (fun n : ℕ ↦
-        ∫ x, s.indicator (fun y ↦ ‖truncSymbol φ hφ n y‖ ^ 2) x ∂(P.diag (h : H)))
+        ∫ x, s.indicator (fun y ↦ ‖BoundedBorelFunction.truncate φ hφ (n : ℝ) y‖ ^ 2) x
+          ∂(P.diag (h : H)))
       atTop (𝓝 (∫ x, s.indicator (fun y ↦ ‖φ y‖ ^ 2) x ∂(P.diag (h : H)))) := by
     refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖φ x‖ ^ 2)
-      (fun n ↦ ((truncSymbol φ hφ n).measurable.norm.pow_const 2).aestronglyMeasurable.indicator hs)
-      h.2
+      (fun n ↦ ((BoundedBorelFunction.truncate φ hφ (n : ℝ)).measurable.norm.pow_const
+        2).aestronglyMeasurable.indicator hs)
+      h.property
       (fun n ↦ Eventually.of_forall fun x ↦ by
         by_cases hx : x ∈ s
         · rw [indicator_of_mem hx, Real.norm_of_nonneg (sq_nonneg _)]
-          exact pow_le_pow_left₀ (norm_nonneg _) (norm_truncSymbol_le hφ n x) 2
+          exact pow_le_pow_left₀ (norm_nonneg _)
+            (BoundedBorelFunction.norm_truncate_apply_le φ hφ (n : ℝ) x) 2
         · rw [indicator_of_notMem hx, norm_zero]; positivity)
       (Eventually.of_forall fun x ↦ by
         by_cases hx : x ∈ s
-        · simpa only [indicator_of_mem hx] using ((tendsto_truncSymbol hφ x).norm).pow 2
+        · simpa only [indicator_of_mem hx] using ((tendsto_truncate_nat hφ x).norm).pow 2
         · simp [indicator_of_notMem hx])
-  have heq : (fun n : ℕ ↦ ‖P.proj s hs (P.integral (truncSymbol φ hφ n) (h : H))‖ ^ 2) =
-      fun n : ℕ ↦ ∫ x, s.indicator (fun y ↦ ‖truncSymbol φ hφ n y‖ ^ 2) x ∂(P.diag (h : H)) := by
+  have heq : (fun n : ℕ ↦
+        ‖P.proj s hs (P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H))‖ ^ 2) =
+      fun n : ℕ ↦ ∫ x, s.indicator (fun y ↦ ‖BoundedBorelFunction.truncate φ hφ (n : ℝ) y‖ ^ 2) x
+        ∂(P.diag (h : H)) := by
     funext n; rw [hproj_int, P.norm_sq_integral_apply]
     refine MeasureTheory.integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-    simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-      BoundedBorelFunction.coe_one]
+    simp only [_root_.mul_apply, BoundedBorelFunction.indicator_apply, FunLike.coe_one]
     by_cases hx : x ∈ s
     · rw [indicator_of_mem hx, indicator_of_mem hx, Pi.one_apply, one_mul]
     · rw [indicator_of_notMem hx, indicator_of_notMem hx, zero_mul, norm_zero, zero_pow two_ne_zero]
@@ -546,7 +478,8 @@ theorem diag_borelCalculus_apply (P : ProjValMeasure X H) {φ : X → ℂ} (hφ 
       ∫ x, s.indicator (fun y ↦ ‖φ y‖ ^ 2) x ∂(P.diag (h : H)) := by
     rw [P.diag_real_apply s hs]; exact tendsto_nhds_unique ht1 ht2
   rw [← ofReal_measureReal, hreal, withDensity_apply _ hs, ← lintegral_indicator hs]
-  have hint_s : Integrable (s.indicator fun y ↦ ‖φ y‖ ^ 2) (P.diag (h : H)) := h.2.indicator hs
+  have hint_s : Integrable (s.indicator fun y ↦ ‖φ y‖ ^ 2) (P.diag (h : H)) :=
+      h.property.indicator hs
   have hlt : ∫⁻ a, ENNReal.ofReal (s.indicator (fun y ↦ ‖φ y‖ ^ 2) a) ∂(P.diag (h : H)) ≠ ⊤ := by
     have hfin : ∫⁻ a, ‖s.indicator (fun y ↦ ‖φ y‖ ^ 2) a‖ₑ ∂(P.diag (h : H)) < ⊤ := hint_s.2
     refine ne_of_lt (lt_of_eq_of_lt (lintegral_congr fun a ↦ ?_) hfin)
@@ -570,7 +503,7 @@ private lemma exists_weight_factor (P : ProjValMeasure X H) {φ : X → ℂ} (h�
   have hψ : Measurable ψ := Complex.continuous_ofReal.measurable.comp (measurable_const.add hφ.norm)
   have hmem : (h : H) ∈ (P.borelCalculus ψ hψ).domain := by
     rw [mem_borelCalculus_domain_iff]
-    refine Integrable.mono' ((integrable_const (2 : ℝ)).add (h.2.const_mul 2))
+    refine Integrable.mono' ((integrable_const (2 : ℝ)).add (h.property.const_mul 2))
       (hψ.norm.pow_const 2).aestronglyMeasurable (Eventually.of_forall fun x ↦ ?_)
     rw [Real.norm_of_nonneg (sq_nonneg _), Complex.norm_real,
       Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖φ x‖)]
@@ -578,10 +511,12 @@ private lemma exists_weight_factor (P : ProjValMeasure X H) {φ : X → ℂ} (h�
     nlinarith [sq_nonneg (‖φ x‖ - 1)]
   let z : H := P.borelCalculus ψ hψ ⟨(h : H), hmem⟩
   have hw_mul (n : ℕ) :
-      weightSymbol φ hφ * truncSymbol ψ hψ n = cutIndicator ψ hψ n := by
+      weightSymbol φ hφ * BoundedBorelFunction.truncate ψ hψ (n : ℝ) = cutIndicator ψ hψ n := by
     ext x
-    simp only [BoundedBorelFunction.mul_apply, weightSymbol_apply, truncSymbol_apply,
+    simp only [_root_.mul_apply, weightSymbol_apply, BoundedBorelFunction.truncate_apply,
       cutIndicator_apply]
+    change (((1 + ‖φ x‖)⁻¹ : ℝ) : ℂ) * (cutSet ψ n).indicator ψ x =
+      (cutSet ψ n).indicator (fun _ ↦ (1 : ℂ)) x
     by_cases hx : x ∈ cutSet ψ n
     · rw [indicator_of_mem hx, indicator_of_mem hx]
       dsimp only [ψ]
@@ -590,43 +525,38 @@ private lemma exists_weight_factor (P : ProjValMeasure X H) {φ : X → ℂ} (h�
     · rw [indicator_of_notMem hx, indicator_of_notMem hx, mul_zero]
   have hz_eq : (h : H) = P.integral (weightSymbol φ hφ) z := by
     have ht1 : Tendsto (fun n : ℕ ↦ P.integral (weightSymbol φ hφ)
-        (P.integral (truncSymbol ψ hψ n) (h : H))) atTop (𝓝 (P.integral (weightSymbol φ hφ) z)) :=
+        (P.integral (BoundedBorelFunction.truncate ψ hψ (n : ℝ)) (h : H)))
+        atTop (𝓝 (P.integral (weightSymbol φ hφ) z)) :=
       ((P.integral (weightSymbol φ hφ)).continuous.tendsto z).comp
         (P.tendsto_borelCalculus_apply hψ ⟨(h : H), hmem⟩)
     have ht2 : Tendsto (fun n : ℕ ↦ P.integral (cutIndicator ψ hψ n) (h : H))
-        atTop (𝓝 (h : H)) := by
-      have hconv := P.tendsto_integral_apply_filter_of_dominated_convergence
-        (F := fun n ↦ cutIndicator ψ hψ n) (f := 1) (M := 1)
-        (Eventually.of_forall fun n ↦ Eventually.of_forall fun x ↦ by
-          rw [cutIndicator_apply]
-          by_cases hx : x ∈ cutSet ψ n
-          · rw [indicator_of_mem hx, norm_one]
-          · rw [indicator_of_notMem hx, norm_zero]; exact zero_le_one)
-        (Eventually.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
-          filter_upwards [mem_cutSet_eventually ψ x] with n hn
-          simp [cutIndicator_apply, indicator_of_mem hn]) (h : H)
-      simpa only [map_one, one_apply_eq_self] using hconv
+        atTop (𝓝 (h : H)) :=
+      ((P.tendsto_proj_norm_le_apply hψ (h : H)).comp tendsto_natCast_atTop_atTop).congr fun n ↦
+        (congrArg (fun M : H →L[ℂ] H ↦ M (h : H)) (P.integral_cutIndicator hψ n)).symm
     have heq : (fun n : ℕ ↦ P.integral (weightSymbol φ hφ)
-          (P.integral (truncSymbol ψ hψ n) (h : H))) =
+          (P.integral (BoundedBorelFunction.truncate ψ hψ (n : ℝ)) (h : H))) =
         fun n : ℕ ↦ P.integral (cutIndicator ψ hψ n) (h : H) :=
       funext fun n ↦ by rw [← mul_apply_eq_comp, ← map_mul, hw_mul]
     rw [heq] at ht1; exact tendsto_nhds_unique ht2 ht1
   refine ⟨z, hz_eq, ?_⟩
-  have h1 : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (P.integral (weightSymbol φ hφ) z))
+  have h1 : Tendsto (fun n : ℕ ↦
+        P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (P.integral (weightSymbol φ hφ) z))
       atTop (𝓝 (P.borelCalculus φ hφ h)) := by
     simpa only [← hz_eq] using P.tendsto_borelCalculus_apply hφ h
-  have h2 : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n * weightSymbol φ hφ) z)
+  have h2 : Tendsto (fun n : ℕ ↦
+        P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ) * weightSymbol φ hφ) z)
       atTop (𝓝 (P.integral (weightedPhiSymbol φ hφ) z)) := by
-    refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
+    refine P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1) z
       (Eventually.of_forall fun n ↦ Eventually.of_forall fun x ↦ by
-        rw [BoundedBorelFunction.mul_apply, norm_mul, weightSymbol_apply, Complex.norm_real,
+        rw [_root_.mul_apply, norm_mul, weightSymbol_apply, Complex.norm_real,
           Real.norm_of_nonneg (by positivity), ← div_eq_mul_inv, div_le_one (by positivity)]
-        linarith [norm_truncSymbol_le hφ n x, norm_nonneg (φ x)])
+        linarith [BoundedBorelFunction.norm_truncate_apply_le φ hφ (n : ℝ) x, norm_nonneg (φ x)])
       (Eventually.of_forall fun x ↦ by
-        simpa only [BoundedBorelFunction.mul_apply, weightedPhiSymbol_apply, weightSymbol_apply]
-          using (tendsto_truncSymbol hφ x).mul_const ((((1 + ‖φ x‖)⁻¹ : ℝ) : ℂ))) z
-  have heq : (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (P.integral (weightSymbol φ hφ) z)) =
-      fun n : ℕ ↦ P.integral (truncSymbol φ hφ n * weightSymbol φ hφ) z :=
+        simpa only [_root_.mul_apply, weightedPhiSymbol_apply, weightSymbol_apply]
+          using (tendsto_truncate_nat hφ x).mul_const ((((1 + ‖φ x‖)⁻¹ : ℝ) : ℂ)))
+  have heq : (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ))
+        (P.integral (weightSymbol φ hφ) z)) =
+      fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ) * weightSymbol φ hφ) z :=
     funext fun n ↦ by rw [← mul_apply_eq_comp, ← map_mul]
   rw [heq] at h1; exact tendsto_nhds_unique h1 h2
 
@@ -656,12 +586,14 @@ theorem borelCalculus_ofBoundedBorel (P : ProjValMeasure X H) (f : BoundedBorelF
         exact pow_le_pow_left₀ (norm_nonneg _) (f.norm_coe_le_norm x) 2)
   refine LinearPMap.ext hdom fun h hh _ ↦ ?_
   have ht1 := P.tendsto_borelCalculus_apply f.measurable ⟨h, hh⟩
-  have ht2 : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol f f.measurable n) h) atTop
-      (𝓝 (P.integral f h)) :=
-    P.tendsto_integral_apply_filter_of_dominated_convergence (M := ‖f‖)
+  have ht2 : Tendsto
+      (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate f f.measurable (n : ℝ)) h)
+      atTop (𝓝 (P.integral f h)) :=
+    P.tendsto_integral_apply_filter_of_dominated_convergence (M := ‖f‖) h
       (Eventually.of_forall fun n ↦ Eventually.of_forall fun x ↦
-        (norm_truncSymbol_le f.measurable n x).trans (f.norm_coe_le_norm x))
-      (Eventually.of_forall fun x ↦ tendsto_truncSymbol f.measurable x) h
+        (BoundedBorelFunction.norm_truncate_apply_le f f.measurable (n : ℝ) x).trans
+          (f.norm_coe_le_norm x))
+      (Eventually.of_forall fun x ↦ tendsto_truncate_nat f.measurable x)
   exact tendsto_nhds_unique ht1 ht2
 
 /-- **Adjoint of the unbounded Borel functional calculus**: `(∫ φ dP)† = ∫ (conj ∘ φ) dP`. -/
@@ -669,21 +601,29 @@ theorem borelCalculus_adjoint (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : M
     (P.borelCalculus φ hφ)† =
       P.borelCalculus (fun x ↦ star (φ x)) (continuous_star.measurable.comp hφ) := by
   have hφs : Measurable (fun x ↦ star (φ x)) := continuous_star.measurable.comp hφ
+  have hst (n : ℕ) :
+      BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ) =
+        star (BoundedBorelFunction.truncate φ hφ (n : ℝ)) :=
+    (BoundedBorelFunction.star_truncate φ hφ (n : ℝ)).symm
   have hinner (g : H) (hg : g ∈ (P.borelCalculus (fun x ↦ star (φ x)) hφs).domain)
       (u : (P.borelCalculus φ hφ).domain) :
       ⟪P.borelCalculus (fun x ↦ star (φ x)) hφs ⟨g, hg⟩, (u : H)⟫_ℂ =
         ⟪g, P.borelCalculus φ hφ u⟫_ℂ := by
     have ht1 : Tendsto
-        (fun n : ℕ ↦ ⟪P.integral (truncSymbol (fun x ↦ star (φ x)) hφs n) g, (u : H)⟫_ℂ)
+        (fun n : ℕ ↦ ⟪P.integral (BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ)) g,
+          (u : H)⟫_ℂ)
         atTop (𝓝 ⟪P.borelCalculus (fun x ↦ star (φ x)) hφs ⟨g, hg⟩, (u : H)⟫_ℂ) :=
       (P.tendsto_borelCalculus_apply hφs ⟨g, hg⟩).inner tendsto_const_nhds
-    have ht2 : Tendsto (fun n : ℕ ↦ ⟪g, P.integral (truncSymbol φ hφ n) (u : H)⟫_ℂ)
+    have ht2 : Tendsto (fun n : ℕ ↦
+          ⟪g, P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (u : H)⟫_ℂ)
         atTop (𝓝 ⟪g, P.borelCalculus φ hφ u⟫_ℂ) :=
       tendsto_const_nhds.inner (P.tendsto_borelCalculus_apply hφ u)
-    have heq : (fun n : ℕ ↦ ⟪P.integral (truncSymbol (fun x ↦ star (φ x)) hφs n) g, (u : H)⟫_ℂ) =
-        fun n : ℕ ↦ ⟪g, P.integral (truncSymbol φ hφ n) (u : H)⟫_ℂ :=
+    have heq : (fun n : ℕ ↦
+          ⟪P.integral (BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ)) g,
+            (u : H)⟫_ℂ) =
+        fun n : ℕ ↦ ⟪g, P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (u : H)⟫_ℂ :=
       funext fun n ↦ by
-        rw [← star_truncSymbol hφ n, map_star, ContinuousLinearMap.star_eq_adjoint,
+        rw [hst n, map_star, ContinuousLinearMap.star_eq_adjoint,
           ContinuousLinearMap.adjoint_inner_left]
     rw [heq] at ht1; exact tendsto_nhds_unique ht1 ht2
   have hdom_eq : (P.borelCalculus φ hφ)†.domain =
@@ -692,12 +632,13 @@ theorem borelCalculus_adjoint (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : M
     · intro hg
       let y : H := (P.borelCalculus φ hφ)† ⟨g, hg⟩
       have hy_trunc (n : ℕ) :
-          P.integral (truncSymbol (fun x ↦ star (φ x)) hφs n) g =
+          P.integral (BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ)) g =
             P.proj (cutSet φ n) (measurableSet_cutSet hφ n) y := by
         refine ext_inner_left ℂ fun u ↦ ?_
-        have h1 : ⟪u, P.integral (truncSymbol (fun x ↦ star (φ x)) hφs n) g⟫_ℂ =
-            ⟪P.integral (truncSymbol φ hφ n) u, g⟫_ℂ := by
-          rw [← star_truncSymbol hφ n, map_star, ContinuousLinearMap.star_eq_adjoint,
+        have h1 : ⟪u, P.integral (BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ))
+              g⟫_ℂ =
+            ⟪P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) u, g⟫_ℂ := by
+          rw [hst n, map_star, ContinuousLinearMap.star_eq_adjoint,
             ContinuousLinearMap.adjoint_inner_right]
         have h2 : ⟪u, P.proj (cutSet φ n) (measurableSet_cutSet hφ n) y⟫_ℂ =
             ⟪P.proj (cutSet φ n) (measurableSet_cutSet hφ n) u, y⟫_ℂ := by
@@ -708,49 +649,14 @@ theorem borelCalculus_adjoint (P : ProjValMeasure X H) {φ : X → ℂ} (hφ : M
         exact (LinearPMap.adjoint_isFormalAdjoint (P.dense_borelCalculus_domain hφ)).symm
           ⟨P.proj (cutSet φ n) (measurableSet_cutSet hφ n) u,
             P.cutProj_mem_borelCalculus_domain hφ n u⟩ ⟨g, hg⟩
-      rw [mem_borelCalculus_domain_iff_lintegral_lt_top]
-      have hmon : Monotone (fun n : ℕ ↦ fun x ↦
-          ‖truncSymbol (fun x ↦ star (φ x)) hφs n x‖ₑ ^ 2) :=
-        fun m n hmn x ↦ by
-          simp only [truncSymbol_apply]
-          by_cases hx : x ∈ cutSet (fun y ↦ star (φ y)) m
-          · rw [indicator_of_mem hx, indicator_of_mem (cutSet_mono _ hmn hx)]
-          · rw [indicator_of_notMem hx, eNorm_zero, zero_pow two_ne_zero]; exact bot_le
-      have hsup : (fun x ↦ ‖star (φ x)‖ₑ ^ 2) =
-          fun x ↦ ⨆ n : ℕ, ‖truncSymbol (fun x ↦ star (φ x)) hφs n x‖ₑ ^ 2 := by
-        funext x; refine le_antisymm ?_ (iSup_le fun n ↦
-          pow_le_pow_left' (by
-            simpa only [← ofReal_norm] using
-              ENNReal.ofReal_le_ofReal (norm_truncSymbol_le hφs n x)) 2)
-        obtain ⟨n, hn⟩ := (mem_cutSet_eventually (fun y ↦ star (φ y)) x).exists
-        refine le_iSup_of_le n ?_
-        rw [truncSymbol_apply, indicator_of_mem hn]
-      rw [hsup, lintegral_iSup (fun n ↦ ((truncSymbol _ hφs n).measurable.eNorm).pow_const 2) hmon]
+      rw [mem_borelCalculus_domain_iff_lintegral_lt_top,
+        ← BoundedBorelFunction.iSup_lintegral_enorm_pow_truncate hφs 2 (P.diag g)]
       refine lt_of_le_of_lt (iSup_le fun n ↦ ?_)
         (ENNReal.pow_lt_top (n := 2) (eNorm_lt_top (x := y)))
-      have hint_n : Integrable (fun x ↦ ‖truncSymbol (fun x ↦ star (φ x)) hφs n x‖ ^ 2)
-          (P.diag g) := by
-        refine Integrable.mono' (integrable_const (‖truncSymbol _ hφs n‖ ^ 2))
-          ((truncSymbol _ hφs n).measurable.norm.pow_const 2).aestronglyMeasurable
-          (Eventually.of_forall fun x ↦ ?_)
-        rw [Real.norm_of_nonneg (sq_nonneg _)]
-        exact pow_le_pow_left₀ (norm_nonneg _) ((truncSymbol _ hφs n).norm_coe_le_norm x) 2
-      have hlt_n : ∫⁻ x, ENNReal.ofReal (‖truncSymbol (fun x ↦ star (φ x)) hφs n x‖ ^ 2)
-          ∂(P.diag g) ≠ ⊤ := by
-        have hf : ∫⁻ x, ‖‖truncSymbol (fun x ↦ star (φ x)) hφs n x‖ ^ 2‖ₑ ∂(P.diag g) < ⊤ :=
-          hint_n.2
-        refine ne_of_lt (lt_of_eq_of_lt (lintegral_congr fun x ↦ ?_) hf)
-        rw [← ofReal_norm, Real.norm_of_nonneg (sq_nonneg _)]
-      have hl_eq : ∫⁻ x, ‖truncSymbol (fun x ↦ star (φ x)) hφs n x‖ₑ ^ 2 ∂(P.diag g) =
-          ENNReal.ofReal (‖P.integral (truncSymbol (fun x ↦ star (φ x)) hφs n) g‖ ^ 2) := by
-        rw [P.norm_sq_integral_apply, integral_eq_lintegral_of_nonneg_ae
-          (Eventually.of_forall fun _ ↦ sq_nonneg _) hint_n.aestronglyMeasurable,
-          ENNReal.ofReal_toReal hlt_n]
-        exact lintegral_congr fun x ↦ by
-          rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-      rw [hl_eq, hy_trunc n, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg y)]
-      refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
-      exact P.norm_proj_apply_le (cutSet φ n) (measurableSet_cutSet hφ n) y
+      rw [← P.enorm_sq_integral_apply (BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs n) g,
+        hy_trunc n]
+      exact pow_le_pow_left (eNorm_le_iff_norm_le.2
+        (P.norm_proj_apply_le (cutSet φ n) (measurableSet_cutSet hφ n) y)) 2
     · intro hg
       exact LinearPMap.mem_adjoint_domain_of_exists g
         ⟨P.borelCalculus (fun x ↦ star (φ x)) hφs ⟨g, hg⟩, hinner g hg⟩
@@ -812,18 +718,24 @@ theorem adjoint_pcomp_borelCalculus (P : ProjValMeasure X H) {φ : X → ℂ} (h
   have ht1 := P.tendsto_borelCalculus_apply hφs ⟨P.borelCalculus φ hφ ⟨h, hh_dom⟩, hφh_dom⟩
   have ht2 := P.tendsto_borelCalculus_apply hψ ⟨h, hh2⟩
   -- Compare along the subsequence `n ↦ n^2` where `{|φ| ≤ n}` coincides with `{|ψ| ≤ n^2}`.
-  have hsub2 : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol ψ hψ (n ^ 2)) h) atTop
-      (𝓝 (P.borelCalculus ψ hψ ⟨h, hh2⟩)) :=
+  have hsub2 : Tendsto
+      (fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate ψ hψ ((n ^ 2 : ℕ) : ℝ)) h)
+      atTop (𝓝 (P.borelCalculus ψ hψ ⟨h, hh2⟩)) :=
     ht2.comp (tendsto_pow_atTop two_ne_zero)
-  have heq : (fun n : ℕ ↦ P.integral (truncSymbol (fun x ↦ star (φ x)) hφs n)
-        (P.borelCalculus φ hφ ⟨h, hh_dom⟩)) =
-      fun n : ℕ ↦ P.integral (truncSymbol ψ hψ (n ^ 2)) h := by
+  have heq : (fun n : ℕ ↦
+        P.integral (BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ))
+          (P.borelCalculus φ hφ ⟨h, hh_dom⟩)) =
+      fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate ψ hψ ((n ^ 2 : ℕ) : ℝ)) h := by
     funext n
-    have hmul1 : truncSymbol (fun x ↦ star (φ x)) hφs n =
-        truncSymbol (fun x ↦ star (φ x)) hφs n * cutIndicator φ hφ n := by
+    have hmul1 : BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ) =
+        BoundedBorelFunction.truncate (fun x ↦ star (φ x)) hφs (n : ℝ) * cutIndicator φ hφ n := by
       ext x
       have hcut : cutSet (fun y ↦ star (φ y)) n = cutSet φ n := by ext y; simp [cutSet]
-      simp only [BoundedBorelFunction.mul_apply, truncSymbol_apply, cutIndicator_apply, hcut]
+      simp only [_root_.mul_apply, BoundedBorelFunction.truncate_apply, cutIndicator_apply]
+      change (cutSet (fun y ↦ star (φ y)) n).indicator (fun x ↦ star (φ x)) x =
+        (cutSet (fun y ↦ star (φ y)) n).indicator (fun x ↦ star (φ x)) x *
+          (cutSet φ n).indicator (fun _ ↦ (1 : ℂ)) x
+      rw [hcut]
       by_cases hx : x ∈ cutSet φ n
       · rw [indicator_of_mem hx, indicator_of_mem hx, mul_one]
       · rw [indicator_of_notMem hx, indicator_of_notMem hx, mul_zero]
@@ -838,7 +750,11 @@ theorem adjoint_pcomp_borelCalculus (P : ProjValMeasure X H) {φ : X → ℂ} (h
       ext y; simp only [cutSet, ψ, Set.mem_ofPred_eq, Complex.norm_real,
         Real.norm_of_nonneg (sq_nonneg _), Nat.cast_pow]
       exact sq_le_sq₀ (norm_nonneg _) (Nat.cast_nonneg n)
-    simp only [BoundedBorelFunction.mul_apply, truncSymbol_apply, hcut_star, hcut_sq]
+    simp only [_root_.mul_apply, BoundedBorelFunction.truncate_apply]
+    change (cutSet (fun y ↦ star (φ y)) n).indicator (fun x ↦ star (φ x)) x *
+        (cutSet φ n).indicator φ x =
+      (cutSet ψ (n ^ 2)).indicator ψ x
+    rw [hcut_star, hcut_sq]
     by_cases hx : x ∈ cutSet φ n
     · rw [indicator_of_mem hx, indicator_of_mem hx, indicator_of_mem hx]
       simp only [ψ, Complex.star_def, mul_comm, Complex.mul_conj', Complex.ofReal_pow]
@@ -889,17 +805,21 @@ theorem intertwines_borelCalculus_of_forall_commute_proj (P : ProjValMeasure X H
     exact ENNReal.ofReal_le_ofReal hreal
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · change Integrable (fun x ↦ ‖φ x‖ ^ 2) (P.diag (B (h : H)))
-    exact (h.2.smul_measure ENNReal.coe_ne_top).mono_measure (hdiag_le (h : H))
-  · have ht1 : Tendsto (fun n : ℕ ↦ B (P.integral (truncSymbol φ hφ n) (h : H))) atTop
+    exact (h.property.smul_measure ENNReal.coe_ne_top).mono_measure (hdiag_le (h : H))
+  · have ht1 : Tendsto (fun n : ℕ ↦
+          B (P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H))) atTop
         (𝓝 (B (P.borelCalculus φ hφ h))) :=
       (B.continuous.tendsto _).comp (P.tendsto_borelCalculus_apply hφ h)
-    have ht2 : Tendsto (fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (B (h : H))) atTop
+    have ht2 : Tendsto (fun n : ℕ ↦
+          P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (B (h : H))) atTop
         (𝓝 (P.borelCalculus φ hφ ⟨B (h : H),
-          (h.2.smul_measure ENNReal.coe_ne_top).mono_measure (hdiag_le (h : H))⟩)) :=
+          (h.property.smul_measure ENNReal.coe_ne_top).mono_measure (hdiag_le (h : H))⟩)) :=
       P.tendsto_borelCalculus_apply hφ ⟨B (h : H), _⟩
-    have heq : (fun n : ℕ ↦ B (P.integral (truncSymbol φ hφ n) (h : H))) =
-        fun n : ℕ ↦ P.integral (truncSymbol φ hφ n) (B (h : H)) :=
-      funext fun n ↦ congrArg (fun M : H →L[ℂ] H ↦ M (h : H)) (hB_int (truncSymbol φ hφ n)).eq
+    have heq : (fun n : ℕ ↦ B (P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (h : H))) =
+        fun n : ℕ ↦ P.integral (BoundedBorelFunction.truncate φ hφ (n : ℝ)) (B (h : H)) :=
+      funext fun n ↦
+        congrArg (fun M : H →L[ℂ] H ↦ M (h : H))
+          (hB_int (BoundedBorelFunction.truncate φ hφ (n : ℝ))).eq
     rw [heq] at ht1; exact tendsto_nhds_unique ht1 ht2
 
 end UnboundedBorelCalculus
@@ -940,10 +860,10 @@ theorem eq_realSpectralPVM_of_borelCalculus_ofReal {A : H →ₗ.[ℂ] H} (hA : 
   refine eq_realSpectralPVM_of_inner_apply hA fun x ψ ↦ ?_
   have hxQ : (x : H) ∈ (Q.borelCalculus (fun t : ℝ ↦ (t : ℂ))
       Complex.continuous_ofReal.measurable).domain := by
-    rw [hQ]; exact x.2
+    rw [hQ]; exact x.property
   have hval : Q.borelCalculus (fun t : ℝ ↦ (t : ℂ)) Complex.continuous_ofReal.measurable
       ⟨(x : H), hxQ⟩ = A x :=
-    (LinearPMap.ext_iff.mp hQ).2 (x := (x : H)) (hf := hxQ) (hg := x.2)
+    (LinearPMap.ext_iff.mp hQ).2 (x := (x : H)) (hf := hxQ) (hg := x.property)
   rw [← hval]
   exact Q.inner_borelCalculus_eq_integral Complex.continuous_ofReal.measurable ψ ⟨(x : H), hxQ⟩
 

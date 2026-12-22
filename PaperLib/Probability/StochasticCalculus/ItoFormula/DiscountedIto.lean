@@ -3,7 +3,7 @@ module
 public import PaperLib.Probability.StochasticCalculus.ItoFormula.ItoProcess
 public import PaperLib.Probability.StochasticCalculus.LocalIntegral.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Probability.Process.HittingTime
+public import Mathlib.Dynamics.HittingTime
 public import TauCeti.Probability.BrownianMotion.Geometric.Basic
 
 import PaperLib.Probability.FunctionalLimit.Donsker
@@ -40,6 +40,11 @@ transforms on open sets, together with the `IsItoProcess` representation of
 ## Formalization notes
 
 None.
+
+## References
+
+* Shuqing Jiang, Zongxia Liang, Weiming Wu, *Stock loan with Automatic termination clause, cap
+  and margin*, arXiv:1005.1357 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -689,8 +694,9 @@ theorem exists_discounted_ito_gbm_witness :
       Nontrivial Ω ∧ IsFilteredPreBrownianReal ℱ W P ∧
       let S := geometricBrownianMotion 1 0 1 W
       IsItoProcess ℱ W P S (fun _ _ ↦ 0) (fun t ω ↦ S t ω) ∧
-      let τ : Ω → WithTop ℝ≥0 :=
-        min (hittingAfter S (Iic (1 / 2)) 0) (hittingAfter S (Ici 2) 0)
+      let τ : Ω → WithTop ℝ≥0 := fun ω ↦
+        min (Function.hittingAfter (S · ω) (Iic (1 / 2)) 0)
+          (Function.hittingAfter (S · ω) (Ici 2) 0)
       (∫ ω, Real.exp (-(((min (τ ω) (1 : WithTop ℝ≥0)).untopD 0 : ℝ≥0) : ℝ)) *
           S ((min (τ ω) (1 : WithTop ℝ≥0)).untopD 0) ω ∂P) - 1 =
         ∫ ω, (∫ s in Set.Ioc (0 : ℝ≥0) ((min (τ ω) (1 : WithTop ℝ≥0)).untopD 0),
@@ -713,17 +719,18 @@ theorem exists_discounted_ito_gbm_witness :
         (((continuous_const.mul NNReal.continuous_coe).add
           (continuous_const.mul (hcW ω)))))
   let S := geometricBrownianMotion 1 0 1 gluedWienerProcess
-  let τ : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 :=
-    min (hittingAfter S (Iic (1 / 2)) 0) (hittingAfter S (Ici 2) 0)
+  let τ : (ℕ → C(unitInterval, ℝ)) → WithTop ℝ≥0 := fun ω ↦
+    min (Function.hittingAfter (S · ω) (Iic (1 / 2)) 0)
+      (Function.hittingAfter (S · ω) (Ici 2) 0)
   have hτ : IsStoppingTime ℱ τ :=
     (hS_ad.isStoppingTime_hittingAfter_of_isClosed hS_cont isClosed_Iic 0).min
       (hS_ad.isStoppingTime_hittingAfter_of_isClosed hS_cont isClosed_Ici 0)
   have hXU : ∀ᵐ ω ∂stdWienerInfinitePi, ∀ t : ℝ≥0,
       (t : WithTop ℝ≥0) ≤ min (τ ω) (1 : WithTop ℝ≥0) → S t ω ∈ Ioo (1 / 4 : ℝ) 3 := by
     filter_upwards with ω t ht
-    have ht1 : (t : WithTop ℝ≥0) ≤ hittingAfter S (Iic (1 / 2)) 0 ω :=
+    have ht1 : (t : WithTop ℝ≥0) ≤ Function.hittingAfter (S · ω) (Iic (1 / 2)) 0 :=
       ht.trans ((min_le_left _ _).trans (min_le_left _ _))
-    have ht2 : (t : WithTop ℝ≥0) ≤ hittingAfter S (Ici 2) 0 ω :=
+    have ht2 : (t : WithTop ℝ≥0) ≤ Function.hittingAfter (S · ω) (Ici 2) 0 :=
       ht.trans ((min_le_left _ _).trans (min_le_right _ _))
     have hS0 : S 0 ω = 1 := by
       simp [S, geometricBrownianMotion_def, gluedWienerProcess_zero]
@@ -736,8 +743,9 @@ theorem exists_discounted_ito_gbm_witness :
         (zero_le : (0 : ℝ≥0) ≤ t) (hS_cont ω).continuousOn
         (by rw [hS0]; exact ⟨hyt.le, by linarith⟩)
       have hut : u < t := hu.2.lt_of_ne (fun h ↦ by subst h; dsimp only at huy; linarith)
-      have hhit : hittingAfter S (Iic (1 / 2)) 0 ω < (t : WithTop ℝ≥0) :=
-        (hittingAfter_le_of_mem hu.1 (show S u ω ≤ 1 / 2 by dsimp only at huy; linarith)).trans_lt
+      have hhit : Function.hittingAfter (S · ω) (Iic (1 / 2)) 0 < (t : WithTop ℝ≥0) :=
+        (Function.hittingAfter_le_of_mem hu.1
+          (show S u ω ≤ 1 / 2 by dsimp only at huy; linarith)).trans_lt
           (WithTop.coe_lt_coe.mpr hut)
       exact hhit.not_ge ht1
     have hhi : S t ω ≤ 2 := by
@@ -749,8 +757,9 @@ theorem exists_discounted_ito_gbm_witness :
         (zero_le : (0 : ℝ≥0) ≤ t) (hS_cont ω).continuousOn
         (by rw [hS0]; exact ⟨by linarith, hyt.le⟩)
       have hut : u < t := hu.2.lt_of_ne (fun h ↦ by subst h; dsimp only at huy; linarith)
-      have hhit : hittingAfter S (Ici 2) 0 ω < (t : WithTop ℝ≥0) :=
-        (hittingAfter_le_of_mem hu.1 (show 2 ≤ S u ω by dsimp only at huy; linarith)).trans_lt
+      have hhit : Function.hittingAfter (S · ω) (Ici 2) 0 < (t : WithTop ℝ≥0) :=
+        (Function.hittingAfter_le_of_mem hu.1
+          (show 2 ≤ S u ω by dsimp only at huy; linarith)).trans_lt
           (WithTop.coe_lt_coe.mpr hut)
       exact hhit.not_ge ht2
     exact ⟨by linarith, by linarith⟩

@@ -42,6 +42,12 @@ structural transformations and discrete-time embedded jump-chain / holding-time 
 * `ProbabilityTheory.zeroQMatrix`, `ProbabilityTheory.twoStateKillQMatrix`,
   `ProbabilityTheory.pureBirthQMatrix`:
   non-degenerate finite and infinite countable-state witnesses.
+
+## References
+
+* R. Loeffen, P. Patie, J. Wang, *Fluctuation theory of continuous-time skip-free downward
+  Markov chains with applications to branching processes with immigration*, arXiv:2208.14425
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,39 +314,39 @@ lemma equiv_totalRate (e : S ≃ S') (Q : QMatrix S) (x' : S') :
 /-- Killing (restriction) of `Q` upon hitting a subset `A : Set S`: the killed chain evolves on
 the state space `↥Aᶜ` with rates `Q^A(x, y) = Q(x, y)` for `x, y ∈ Aᶜ`. -/
 noncomputable def restrictSet (Q : QMatrix S) (A : Set S) : QMatrix ↥Aᶜ where
-  rate x y := Q x.1 y.1
-  nonneg_offDiag x y hxy := Q.nonneg_offDiag x.1 y.1 (fun h ↦ hxy (Subtype.ext h))
-  diag_nonpos x := Q.diag_nonpos x.1
+  rate x y := Q x.val y.val
+  nonneg_offDiag x y hxy := Q.nonneg_offDiag x.val y.val (fun h ↦ hxy (Subtype.ext h))
+  diag_nonpos x := Q.diag_nonpos x.val
   summable_offDiag x := by
-    have hcomp := (Q.summable_offDiag x.1).subtype (fun y ↦ y ∈ Aᶜ)
+    have hcomp := (Q.summable_offDiag x.val).subtype (fun y ↦ y ∈ Aᶜ)
     refine hcomp.congr fun y ↦ ?_
     by_cases hy : y = x
     · subst hy; simp
-    · have hne : y.1 ≠ x.1 := fun h ↦ hy (Subtype.ext h)
+    · have hne : y.val ≠ x.val := fun h ↦ hy (Subtype.ext h)
       simp [Function.comp_apply, Set.indicator_of_mem, hy, hne]
   subconservative x := by
-    have hle : (∑' y : ↥Aᶜ, Set.indicator {x}ᶜ (fun z ↦ Q x.1 z.1) y) ≤
-        ∑' y : S, Set.indicator {x.1}ᶜ (Q x.1) y := by
-      calc ∑' y : ↥Aᶜ, Set.indicator {x}ᶜ (fun z ↦ Q x.1 z.1) y
-          = ∑' y : ↥Aᶜ, Set.indicator {x.1}ᶜ (Q x.1) y.1 := by
+    have hle : (∑' y : ↥Aᶜ, Set.indicator {x}ᶜ (fun z ↦ Q x.val z.val) y) ≤
+        ∑' y : S, Set.indicator {x.val}ᶜ (Q x.val) y := by
+      calc ∑' y : ↥Aᶜ, Set.indicator {x}ᶜ (fun z ↦ Q x.val z.val) y
+          = ∑' y : ↥Aᶜ, Set.indicator {x.val}ᶜ (Q x.val) y.val := by
             refine tsum_congr fun y ↦ ?_
             by_cases hy : y = x
             · subst hy; simp
-            · have hne : y.1 ≠ x.1 := fun h ↦ hy (Subtype.ext h)
+            · have hne : y.val ≠ x.val := fun h ↦ hy (Subtype.ext h)
               simp [Set.indicator_of_mem, hy, hne]
-        _ ≤ ∑' y : S, Set.indicator {x.1}ᶜ (Q x.1) y :=
-            Summable.tsum_subtype_le _ Aᶜ (fun y ↦ Q.indicator_nonneg x.1 y)
-              (Q.summable_offDiag x.1)
-    exact hle.trans (Q.subconservative x.1)
+        _ ≤ ∑' y : S, Set.indicator {x.val}ᶜ (Q x.val) y :=
+            Summable.tsum_subtype_le _ Aᶜ (fun y ↦ Q.indicator_nonneg x.val y)
+              (Q.summable_offDiag x.val)
+    exact hle.trans (Q.subconservative x.val)
 
 /-- Pointwise evaluation of `Q.restrictSet A`. -/
 @[simp, grind =]
 lemma restrictSet_apply (Q : QMatrix S) (A : Set S) (x y : ↥Aᶜ) :
-    Q.restrictSet A x y = Q x.1 y.1 := by unfold restrictSet; rfl
+    Q.restrictSet A x y = Q x.val y.val := by unfold restrictSet; rfl
 
 /-- Total exit rate of `Q.restrictSet A` agrees with `Q.totalRate` on `Aᶜ`. -/
 lemma restrictSet_totalRate (Q : QMatrix S) (A : Set S) (x : ↥Aᶜ) :
-    (Q.restrictSet A).totalRate x = Q.totalRate x.1 := by
+    (Q.restrictSet A).totalRate x = Q.totalRate x.val := by
   simp [totalRate_apply]
 
 /-- Stopping of `Q` upon hitting a subset `A : Set S`: rows `x ∈ A` are set identically to `0`,
@@ -561,7 +567,8 @@ lemma dual_restrictSet_rate (Q : QMatrix S) (π : S → ℝ) (hπ_pos : ∀ x, 0
     (hπ_sum : ∀ y, Summable (fun x ↦ π x * Set.indicator {y}ᶜ (fun z ↦ Q z y) x))
     (hπ_exc : ∀ y, (∑' x, π x * Set.indicator {y}ᶜ (fun z ↦ Q z y) x) ≤ -(π y * Q y y))
     (A : Set S) (y x : ↥Aᶜ) :
-    (Q.dual π hπ_pos hπ_sum hπ_exc).restrictSet A y x = π x.1 * Q.restrictSet A x y / π y.1 := by
+    (Q.dual π hπ_pos hπ_sum hπ_exc).restrictSet A y x =
+      π x.val * Q.restrictSet A x y / π y.val := by
   simp [restrictSet_apply, dual_apply]
 
 end Transformations

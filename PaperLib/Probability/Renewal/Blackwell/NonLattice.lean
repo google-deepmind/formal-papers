@@ -55,6 +55,11 @@ exponential-decay, lattice-measure integration, and Cesàro averaging lemmas:
   `ProbabilityTheory.tendsto_const_mul_exp_neg_atTop`, `ProbabilityTheory.exists_exp_tail_lt`,
   `ProbabilityTheory.periodic_abs_bound`, `ProbabilityTheory.setIntegral_Ioc_periodicRenewalLimit`,
   `ProbabilityTheory.tendsto_cesaro_of_tendsto`, `ProbabilityTheory.tendsto_cesaro_of_periodic`
+
+## References
+
+* Rohit Pandey, *A simple proof of Blackwell's renewal theorem by mapping to integers*,
+  arXiv:2108.00535 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -362,7 +367,7 @@ theorem summable_exp_neg_int_abs {a : ℝ} (ha : 0 < a) :
       Summable (fun n : ℕ ↦ Real.exp (-a * |((s n : ℤ) : ℝ)|)) := by
     rw [show (fun n : ℕ ↦ Real.exp (-a * |((s n : ℤ) : ℝ)|)) =
         fun n : ℕ ↦ (Real.exp (-a)) ^ n from by
-      ext n; rw [hs n, ← Real.exp_nat_mul]; ring_nf]
+      ext n; rw [hs n, ← Real.exp_natCast_mul]; ring_nf]
     exact summable_geometric_of_lt_one (Real.exp_pos _).le
       (Real.exp_lt_one_iff.2 (by linarith))
   exact summable_int_iff_summable_nat_and_neg.2

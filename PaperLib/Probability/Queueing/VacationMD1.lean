@@ -57,6 +57,12 @@ $\mathbb{N}_{\ge 1}$:
   `ProbabilityTheory.pgf_mvMD1Stationary_eq`,
   `ProbabilityTheory.integral_natCast_mvMD1Stationary`,
   `ProbabilityTheory.integral_natCast_mvMD1Stationary_eq_div`.
+
+## References
+
+* Zhengru Fang, Jingjing Wang, Yong Ren, Zhu Han, H. Vincent Poor, et al., *Age of Information
+  in Energy Harvesting Aided Massive Multiple Access Networks*, arXiv:2112.12326 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section

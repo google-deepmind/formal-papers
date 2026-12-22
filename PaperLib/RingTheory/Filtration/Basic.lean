@@ -189,7 +189,7 @@ lemma stepSubmodule_def (F : I.Filtration M) (n : ℕ) :
 /-- Membership in `F.stepSubmodule n` reduces to membership in `F.N (n + 1)`. -/
 @[simp, grind =]
 lemma mem_stepSubmodule_iff (F : I.Filtration M) (n : ℕ) (x : F.N n) :
-    x ∈ F.stepSubmodule n ↔ x.1 ∈ F.N (n + 1) := by
+    x ∈ F.stepSubmodule n ↔ x.val ∈ F.N (n + 1) := by
   rw [stepSubmodule_def, Submodule.mem_comap, Submodule.subtype_apply]
 
 /-- The degree-`n` associated graded piece `F.N n ⧸ F.stepSubmodule n` of an `I`-filtration `F`. -/
@@ -210,7 +210,7 @@ theorem gradedProj_surjective (F : I.Filtration M) (n : ℕ) :
 /-- Kernel characterization of `Ideal.Filtration.gradedProj`. -/
 @[simp, grind =]
 lemma gradedProj_eq_zero_iff (F : I.Filtration M) (n : ℕ) (x : F.N n) :
-    F.gradedProj n x = 0 ↔ x.1 ∈ F.N (n + 1) := by
+    F.gradedProj n x = 0 ↔ x.val ∈ F.N (n + 1) := by
   rw [gradedProj_def, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_stepSubmodule_iff]
 
 /-- The associated graded `R`-module `⨁ n : ℕ, F.GradedPiece n` of an `I`-filtration `F` on `M`. -/
@@ -221,7 +221,7 @@ theorem smul_gradedPiece_eq_zero (F : I.Filtration M) (n : ℕ) {r : R} (hr : r 
     (z : F.GradedPiece n) : r • z = 0 := by
   obtain ⟨x, rfl⟩ := F.gradedProj_surjective n z
   rw [← map_smul, gradedProj_eq_zero_iff]
-  exact F.smul_le n (Submodule.smul_mem_smul hr x.2)
+  exact F.smul_le n (Submodule.smul_mem_smul hr x.property)
 
 /-- Every scalar `r ∈ I` annihilates the associated graded module `F.AssociatedGraded`. -/
 theorem smul_associatedGraded_eq_zero (F : I.Filtration M) {r : R} (hr : r ∈ I)
@@ -257,7 +257,7 @@ def mapGradedPiece (F : I.Filtration M) (G : I.Filtration N) (f : M →ₗ[R] N)
 lemma mapGradedPiece_gradedProj (F : I.Filtration M) (G : I.Filtration N) (f : M →ₗ[R] N)
     (hf : IsFilteredLinearMap F G f) (n : ℕ) (x : F.N n) :
     mapGradedPiece F G f hf n (F.gradedProj n x) =
-      G.gradedProj n ⟨f x.1, (isFilteredLinearMap_iff F G f).mp hf n x.2⟩ := (rfl)
+      G.gradedProj n ⟨f x.val, (isFilteredLinearMap_iff F G f).mp hf n x.property⟩ := (rfl)
 
 /-- Canonical `R`-linear map `F.AssociatedGraded →ₗ[R] G.AssociatedGraded` induced by `f`. -/
 def mapAssociatedGraded (F : I.Filtration M) (G : I.Filtration N) (f : M →ₗ[R] N)
@@ -340,13 +340,14 @@ noncomputable def adicFiltrationGradedPieceEquiv (I : Ideal R) (n : ℕ) :
 theorem adicFiltrationGradedPieceEquiv_gradedProj (I : Ideal R) (n : ℕ)
     (x : (I.adicFiltration R).N n) :
     I.adicFiltrationGradedPieceEquiv n ((I.adicFiltration R).gradedProj n x) =
-      Submodule.Quotient.mk ⟨x.1, I.adicFiltration_ring_N n ▸ x.2⟩ := (rfl)
+      Submodule.Quotient.mk ⟨x.val, I.adicFiltration_ring_N n ▸ x.property⟩ := (rfl)
 
 /-- Inverse evaluation of `Ideal.adicFiltrationGradedPieceEquiv` on quotient classes. -/
 @[simp]
 theorem adicFiltrationGradedPieceEquiv_symm_mk (I : Ideal R) (n : ℕ) (x : ↥(I ^ n)) :
     (I.adicFiltrationGradedPieceEquiv n).symm (Submodule.Quotient.mk x) =
-      (I.adicFiltration R).gradedProj n ⟨x.1, (I.adicFiltration_ring_N n).symm ▸ x.2⟩ := (rfl)
+      (I.adicFiltration R).gradedProj n ⟨x.val, (I.adicFiltration_ring_N n).symm ▸ x.property⟩ :=
+        (rfl)
 
 /-- `R`-linear equivalence `(I.adicFiltration R).AssociatedGraded ≃ₗ[R] I.AssociatedGraded`. -/
 noncomputable def adicFiltrationAssociatedGradedEquiv (I : Ideal R) :
@@ -393,7 +394,7 @@ theorem mem_N_iff_single_mem_submodule (F : I.Filtration M) (n : ℕ) (m : M) :
   refine ⟨fun hm i ↦ ?_, fun h ↦ by simpa [PolynomialModule.coeff_single] using h n⟩
   rw [PolynomialModule.coeff_single, Finsupp.single_apply]
   split_ifs with h
-  · rwa [← h]
+  · rwa [h]
   · exact (F.N i).zero_mem
 
 /-- An `I`-filtration `F` on `M` is uniquely determined by its Rees submodule `F.submodule`. -/

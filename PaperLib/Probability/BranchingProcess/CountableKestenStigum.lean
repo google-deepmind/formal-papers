@@ -19,6 +19,11 @@ normalized left Perron eigenvector `w`.
 * `ProbabilityTheory.ae_substLimit_pos_of_llogL`: almost sure positivity on survival.
 * `ProbabilityTheory.ae_tendsto_sum_atTop_and_ratio_of_llogL`: survival growth and empirical type
   proportion convergence.
+
+## References
+
+* Jung-Chao Ban, Jyy-I Hong, Cheng-Yu Tsai, Yu-Liang Wu, *Projected Spread Models*,
+  arXiv:2501.01091 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

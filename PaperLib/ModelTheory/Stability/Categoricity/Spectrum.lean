@@ -105,32 +105,32 @@ variable {T : L.Theory} {V : Type w}
 
 /-- Underlying $\mathcal{L}$-structure on $V$ of a fixed-carrier model `S : CarrierModel T V`. -/
 @[expose, instance_reducible]
-def «structure» (S : CarrierModel T V) : L.Structure V := S.1
+def «structure» (S : CarrierModel T V) : L.Structure V := S.val
 
 /-- Definitional equality between `S.structure` and the underlying subtype value `S.1`. -/
 @[simp, grind =]
-theorem structure_eq_val (S : CarrierModel T V) : S.«structure» = S.1 := rfl
+theorem structure_eq_val (S : CarrierModel T V) : S.«structure» = S.val := rfl
 
 /-- Extensionality for `CarrierModel`: two fixed-carrier models on $V$ are equal if and only if
 their underlying $\mathcal{L}$-structures on $V$ coincide. -/
 @[ext]
-theorem ext {S₁ S₂ : CarrierModel T V} (h : S₁.1 = S₂.1) : S₁ = S₂ :=
+theorem ext {S₁ S₂ : CarrierModel T V} (h : S₁.val = S₂.val) : S₁ = S₂ :=
   Subtype.ext h
 
 /-- Nonemptiness of the carrier $V$ witnessed by a fixed-carrier model `S : CarrierModel T V`. -/
-theorem nonempty (S : CarrierModel T V) : Nonempty V := S.2.1
+theorem nonempty (S : CarrierModel T V) : Nonempty V := S.property.1
 
 /-- Satisfaction $(V, \mathcal{S}) \models T$ witnessed by `S : CarrierModel T V`. -/
 theorem is_model (S : CarrierModel T V) :
-    @_root_.FirstOrder.Language.Theory.Model L V S.1 T :=
-  S.2.2
+    @_root_.FirstOrder.Language.Theory.Model L V S.val T :=
+  S.property.2
 
 /-- Bundled `Theory.ModelType` associated to a fixed-carrier model `S : CarrierModel T V`. -/
 @[expose]
 def toModelType (S : CarrierModel T V) :
     _root_.FirstOrder.Language.Theory.ModelType.{u, v, w} T where
   Carrier := V
-  struc := S.1
+  struc := S.val
   is_model := S.is_model
   nonempty' := S.nonempty
 
@@ -140,7 +140,7 @@ theorem coe_toModelType (S : CarrierModel T V) : (S.toModelType : Type w) = V :=
 
 /-- The underlying structure of `S.toModelType` agrees with `S.1`. -/
 @[simp, grind =]
-theorem struc_toModelType (S : CarrierModel T V) : S.toModelType.struc = S.1 := rfl
+theorem struc_toModelType (S : CarrierModel T V) : S.toModelType.struc = S.val := rfl
 
 /-- The cardinality of `S.toModelType` equals `#V`. -/
 @[simp]
@@ -153,11 +153,11 @@ models of $T$ on $V$ if and only if their underlying $\mathcal{L}$-structures ar
 $\mathcal{L}$-isomorphic. -/
 @[expose]
 def carrierModelIsoSetoid (T : L.Theory) (V : Type w) : Setoid (CarrierModel T V) where
-  r S₁ S₂ := Nonempty (@Language.Equiv L V V S₁.1 S₂.1)
+  r S₁ S₂ := Nonempty (@Language.Equiv L V V S₁.val S₂.val)
   iseqv :=
-    { refl := fun S ↦ ⟨@Language.Equiv.refl L V S.1⟩
-      symm := fun {S₁ S₂} ⟨f⟩ ↦ ⟨@Language.Equiv.symm L V V S₁.1 S₂.1 f⟩
-      trans := fun {S₁ S₂ S₃} ⟨f⟩ ⟨g⟩ ↦ ⟨@Language.Equiv.comp L V V S₁.1 S₂.1 V S₃.1 g f⟩ }
+    { refl := fun S ↦ ⟨@Language.Equiv.refl L V S.val⟩
+      symm := fun {S₁ S₂} ⟨f⟩ ↦ ⟨@Language.Equiv.symm L V V S₁.val S₂.val f⟩
+      trans := fun {S₁ S₂ S₃} ⟨f⟩ ⟨g⟩ ↦ ⟨@Language.Equiv.comp L V V S₁.val S₂.val V S₃.val g f⟩ }
 
 /-- Explicit relation of `carrierModelIsoSetoid`. -/
 @[simp, grind =]
@@ -165,12 +165,12 @@ theorem carrierModelIsoSetoid_rel_iff {T : L.Theory} {V : Type w}
     {S₁ S₂ : CarrierModel T V} :
     @HasEquiv.Equiv (CarrierModel T V)
         (@instHasEquivOfSetoid _ (carrierModelIsoSetoid T V)) S₁ S₂ ↔
-      Nonempty (@Language.Equiv L V V S₁.1 S₂.1) := Iff.rfl
+      Nonempty (@Language.Equiv L V V S₁.val S₂.val) := Iff.rfl
 
 /-- Pointwise characterization of `(carrierModelIsoSetoid T V).r`. -/
 theorem carrierModelIsoSetoid_apply {T : L.Theory} {V : Type w}
     {S₁ S₂ : CarrierModel T V} :
-    (carrierModelIsoSetoid T V).r S₁ S₂ ↔ Nonempty (@Language.Equiv L V V S₁.1 S₂.1) := Iff.rfl
+    (carrierModelIsoSetoid T V).r S₁ S₂ ↔ Nonempty (@Language.Equiv L V V S₁.val S₂.val) := Iff.rfl
 
 /-- Quotient $\mathrm{Mod}_T(V) / {\sim_{T, V}}$ of fixed-carrier nonempty models of $T$ on $V$
 modulo first-order $\mathcal{L}$-isomorphism. -/
@@ -194,7 +194,7 @@ $\mathcal{L}$-structures on $V$ are isomorphic. -/
 theorem CarrierModelClasses.mk_eq_mk_iff {T : L.Theory} {V : Type w}
     {S₁ S₂ : CarrierModel T V} :
     CarrierModelClasses.mk S₁ = CarrierModelClasses.mk S₂ ↔
-      Nonempty (@Language.Equiv L V V S₁.1 S₂.1) :=
+      Nonempty (@Language.Equiv L V V S₁.val S₂.val) :=
   Quotient.eq (r := carrierModelIsoSetoid T V)
 
 /-- The cardinal isomorphism spectrum $I(T, \kappa)$ of a first-order $\mathcal{L}$-theory $T$ at
@@ -230,19 +230,19 @@ nonempty models of $T$ forward and backward along a carrier bijection $g : V \si
 def carrierModelEquivOfEquiv (T : L.Theory) {V : Type w} {W : Type w₁} (g : V ≃ W) :
     CarrierModel T V ≃ CarrierModel T W where
   toFun S :=
-    let _ : L.Structure V := S.1
+    let _ : L.Structure V := S.val
     let _ : Nonempty V := S.nonempty
     let _ : V ⊨ T := S.is_model
     let SW : L.Structure W := g.inducedStructure
     ⟨SW, g.symm.nonempty,
-      @StrongHomClass.theory_model L V W S.1 SW T _ _ _ g.inducedStructureEquiv S.is_model⟩
+      @StrongHomClass.theory_model L V W S.val SW T _ _ _ g.inducedStructureEquiv S.is_model⟩
   invFun S :=
-    let _ : L.Structure W := S.1
+    let _ : L.Structure W := S.val
     let _ : Nonempty W := S.nonempty
     let _ : W ⊨ T := S.is_model
     let SV : L.Structure V := g.symm.inducedStructure
     ⟨SV, g.nonempty,
-      @StrongHomClass.theory_model L W V S.1 SV T _ _ _ g.symm.inducedStructureEquiv S.is_model⟩
+      @StrongHomClass.theory_model L W V S.val SV T _ _ _ g.symm.inducedStructureEquiv S.is_model⟩
   left_inv S := by
     apply CarrierModel.ext
     dsimp only
@@ -256,7 +256,7 @@ def carrierModelEquivOfEquiv (T : L.Theory) {V : Type w} {W : Type w₁} (g : V 
 @[simp, grind =]
 theorem carrierModelEquivOfEquiv_apply_fst (T : L.Theory) {V : Type w} {W : Type w₁} (g : V ≃ W)
     (S : CarrierModel T V) :
-    (carrierModelEquivOfEquiv T g S).1 = @_root_.Equiv.inducedStructure L V W S.1 g := rfl
+    (carrierModelEquivOfEquiv T g S).val = @_root_.Equiv.inducedStructure L V W S.val g := rfl
 
 /-- Inverting `carrierModelEquivOfEquiv g` agrees with `carrierModelEquivOfEquiv g.symm`. -/
 @[simp]
@@ -267,8 +267,8 @@ theorem carrierModelEquivOfEquiv_symm (T : L.Theory) {V : Type w} {W : Type w₁
 `g.symm`. -/
 theorem carrierModelEquivOfEquiv_symm_apply_fst (T : L.Theory) {V : Type w} {W : Type w₁}
     (g : V ≃ W) (S : CarrierModel T W) :
-    ((carrierModelEquivOfEquiv T g).symm S).1 =
-      @_root_.Equiv.inducedStructure L W V S.1 g.symm := rfl
+    ((carrierModelEquivOfEquiv T g).symm S).val =
+      @_root_.Equiv.inducedStructure L W V S.val g.symm := rfl
 
 /-- Transporting fixed-carrier models along `Equiv.refl` is the identity equivalence. -/
 @[simp]
@@ -276,7 +276,7 @@ theorem carrierModelEquivOfEquiv_refl (T : L.Theory) (V : Type w) :
     carrierModelEquivOfEquiv T (_root_.Equiv.refl V) = _root_.Equiv.refl (CarrierModel T V) := by
   ext S : 1
   apply CarrierModel.ext
-  exact inducedStructure_refl S.1
+  exact inducedStructure_refl S.val
 
 /-- Transporting fixed-carrier models is functorial under composition of carrier equivalences. -/
 @[simp]
@@ -286,7 +286,7 @@ theorem carrierModelEquivOfEquiv_trans (T : L.Theory) {V : Type w} {W : Type w�
       (carrierModelEquivOfEquiv T g₁).trans (carrierModelEquivOfEquiv T g₂) := by
   ext S : 1
   apply CarrierModel.ext
-  exact (inducedStructure_trans S.1 g₁ g₂).symm
+  exact (inducedStructure_trans S.val g₁ g₂).symm
 
 /-- `carrierModelEquivOfEquiv` preserves and reflects first-order isomorphism of structures. -/
 theorem carrierModelIsoSetoid_carrierModelEquivOfEquiv_iff (T : L.Theory)
@@ -294,19 +294,19 @@ theorem carrierModelIsoSetoid_carrierModelEquivOfEquiv_iff (T : L.Theory)
     (carrierModelIsoSetoid T W).r (carrierModelEquivOfEquiv T g S₁)
         (carrierModelEquivOfEquiv T g S₂) ↔
       (carrierModelIsoSetoid T V).r S₁ S₂ := by
-  let SW₁ : L.Structure W := @_root_.Equiv.inducedStructure L V W S₁.1 g
-  let SW₂ : L.Structure W := @_root_.Equiv.inducedStructure L V W S₂.1 g
-  let iso₁ : @Language.Equiv L V W S₁.1 SW₁ :=
-    @_root_.Equiv.inducedStructureEquiv L V W S₁.1 g
-  let iso₂ : @Language.Equiv L V W S₂.1 SW₂ :=
-    @_root_.Equiv.inducedStructureEquiv L V W S₂.1 g
+  let SW₁ : L.Structure W := @_root_.Equiv.inducedStructure L V W S₁.val g
+  let SW₂ : L.Structure W := @_root_.Equiv.inducedStructure L V W S₂.val g
+  let iso₁ : @Language.Equiv L V W S₁.val SW₁ :=
+    @_root_.Equiv.inducedStructureEquiv L V W S₁.val g
+  let iso₂ : @Language.Equiv L V W S₂.val SW₂ :=
+    @_root_.Equiv.inducedStructureEquiv L V W S₂.val g
   refine ⟨fun ⟨f⟩ ↦ ⟨?_⟩, fun ⟨f⟩ ↦ ⟨?_⟩⟩
-  · exact @Language.Equiv.comp L V W S₁.1 SW₂ V S₂.1
-      (@Language.Equiv.symm L V W S₂.1 SW₂ iso₂)
-      (@Language.Equiv.comp L V W S₁.1 SW₁ W SW₂ f iso₁)
-  · exact @Language.Equiv.comp L W V SW₁ S₁.1 W SW₂
-      (@Language.Equiv.comp L V V S₁.1 S₂.1 W SW₂ iso₂ f)
-      (@Language.Equiv.symm L V W S₁.1 SW₁ iso₁)
+  · exact @Language.Equiv.comp L V W S₁.val SW₂ V S₂.val
+      (@Language.Equiv.symm L V W S₂.val SW₂ iso₂)
+      (@Language.Equiv.comp L V W S₁.val SW₁ W SW₂ f iso₁)
+  · exact @Language.Equiv.comp L W V SW₁ S₁.val W SW₂
+      (@Language.Equiv.comp L V V S₁.val S₂.val W SW₂ iso₂ f)
+      (@Language.Equiv.symm L V W S₁.val SW₁ iso₁)
 
 /-- Induced bijection $(\mathrm{Mod}_T(V) / {\sim_{T, V}}) \xrightarrow{\sim}
 (\mathrm{Mod}_T(W) / {\sim_{T, W}})$ on isomorphism-class quotients along a carrier bijection
@@ -495,7 +495,7 @@ theorem isomorphismSpectrum_le_of_carrier_model_imp {T₁ T₂ : L.Theory} {κ :
     (himp : ∀ [L.Structure κ.out] [Nonempty κ.out], κ.out ⊨ T₁ → κ.out ⊨ T₂) :
     isomorphismSpectrum T₁ κ ≤ isomorphismSpectrum T₂ κ := by
   let ι : CarrierModel T₁ κ.out → CarrierModel T₂ κ.out :=
-    fun S ↦ ⟨S.1, S.nonempty, @himp S.1 S.nonempty S.is_model⟩
+    fun S ↦ ⟨S.val, S.nonempty, @himp S.val S.nonempty S.is_model⟩
   let ιQ : CarrierModelClasses T₁ κ.out → CarrierModelClasses T₂ κ.out :=
     Quotient.map (sa := carrierModelIsoSetoid T₁ κ.out) (sb := carrierModelIsoSetoid T₂ κ.out)
       ι fun _ _ h ↦ h
@@ -576,16 +576,16 @@ reducts along a first-order language equivalence $e : \mathcal{L} \simeq \mathca
 def carrierModelEquiv (e : L ≃ᴸ L') (T : L.Theory) (V : Type w) :
     Theory.CarrierModel (e.toLHom.onTheory T) V ≃ Theory.CarrierModel T V where
   toFun S :=
-    ⟨@LHom.reduct L L' e.toLHom V S.1,
+    ⟨@LHom.reduct L L' e.toLHom V S.val,
       S.nonempty,
-      (@LHom.onTheory_model L L' V (@LHom.reduct L L' e.toLHom V S.1) S.1 e.toLHom
-        (@LHom.isExpansionOn_reduct L L' e.toLHom V S.1) T).mp S.is_model⟩
+      (@LHom.onTheory_model L L' V (@LHom.reduct L L' e.toLHom V S.val) S.val e.toLHom
+        (@LHom.isExpansionOn_reduct L L' e.toLHom V S.val) T).mp S.is_model⟩
   invFun S :=
-    ⟨@LHom.reduct L' L e.invLHom V S.1,
+    ⟨@LHom.reduct L' L e.invLHom V S.val,
       S.nonempty,
       by
-        let S' : L'.Structure V := @LHom.reduct L' L e.invLHom V S.1
-        have hred : @LHom.reduct L L' e.toLHom V S' = S.1 := by
+        let S' : L'.Structure V := @LHom.reduct L' L e.invLHom V S.val
+        have hred : @LHom.reduct L L' e.toLHom V S' = S.val := by
           rw [reduct_comp, e.left_inv, reduct_id]
         have hmod : @_root_.FirstOrder.Language.Theory.Model L V
             (@LHom.reduct L L' e.toLHom V S') T :=
@@ -605,29 +605,29 @@ def carrierModelEquiv (e : L ≃ᴸ L') (T : L.Theory) (V : Type w) :
 @[simp, grind =]
 theorem carrierModelEquiv_apply_fst (e : L ≃ᴸ L') (T : L.Theory) (V : Type w)
     (S : Theory.CarrierModel (e.toLHom.onTheory T) V) :
-    (carrierModelEquiv e T V S).1 = @LHom.reduct L L' e.toLHom V S.1 := rfl
+    (carrierModelEquiv e T V S).val = @LHom.reduct L L' e.toLHom V S.val := rfl
 
 /-- Evaluating `(LEquiv.carrierModelEquiv e).symm` at `S` takes the reduct along `e.invLHom`. -/
 @[simp]
 theorem carrierModelEquiv_symm_apply_fst (e : L ≃ᴸ L') (T : L.Theory) (V : Type w)
     (S : Theory.CarrierModel T V) :
-    ((carrierModelEquiv e T V).symm S).1 = @LHom.reduct L' L e.invLHom V S.1 := rfl
+    ((carrierModelEquiv e T V).symm S).val = @LHom.reduct L' L e.invLHom V S.val := rfl
 
 /-- Along the identity language equivalence, `carrierModelEquiv` preserves the underlying
 structure. -/
 theorem carrierModelEquiv_refl_apply_fst (T : L.Theory) (V : Type w)
     (S : Theory.CarrierModel ((_root_.FirstOrder.Language.LEquiv.refl L).toLHom.onTheory T) V) :
-    (carrierModelEquiv (_root_.FirstOrder.Language.LEquiv.refl L) T V S).1 = S.1 :=
-  reduct_id S.1
+    (carrierModelEquiv (_root_.FirstOrder.Language.LEquiv.refl L) T V S).val = S.val :=
+  reduct_id S.val
 
 /-- Along a composite language equivalence, `carrierModelEquiv` composes the corresponding
 reducts. -/
 theorem carrierModelEquiv_trans_apply_fst {L'' : Language} (e₁ : L ≃ᴸ L') (e₂ : L' ≃ᴸ L'')
     (T : L.Theory) (V : Type w)
     (S : Theory.CarrierModel ((e₁.trans e₂).toLHom.onTheory T) V) :
-    (carrierModelEquiv (e₁.trans e₂) T V S).1 =
-      @LHom.reduct L L' e₁.toLHom V (@LHom.reduct L' L'' e₂.toLHom V S.1) :=
-  (reduct_comp e₂.toLHom e₁.toLHom S.1).symm
+    (carrierModelEquiv (e₁.trans e₂) T V S).val =
+      @LHom.reduct L L' e₁.toLHom V (@LHom.reduct L' L'' e₂.toLHom V S.val) :=
+  (reduct_comp e₂.toLHom e₁.toLHom S.val).symm
 
 /-- `carrierModelEquiv` preserves and reflects first-order isomorphism on $V$. -/
 theorem carrierModelIsoSetoid_carrierModelEquiv_iff (e : L ≃ᴸ L') (T : L.Theory) (V : Type w)
@@ -635,13 +635,13 @@ theorem carrierModelIsoSetoid_carrierModelEquiv_iff (e : L ≃ᴸ L') (T : L.The
     (Theory.carrierModelIsoSetoid T V).r
         (carrierModelEquiv e T V S₁) (carrierModelEquiv e T V S₂) ↔
       (Theory.carrierModelIsoSetoid (e.toLHom.onTheory T) V).r S₁ S₂ := by
-  refine ⟨fun ⟨f⟩ ↦ ⟨@equivOfReduct L L' e V V S₁.1 S₂.1 f⟩, fun ⟨f⟩ ↦ ⟨?_⟩⟩
-  let _ : L.Structure V := @LHom.reduct L L' e.toLHom V S₁.1
-  let hS₂ : L.Structure V := @LHom.reduct L L' e.toLHom V S₂.1
-  exact @Language.Equiv.mk L V V (@LHom.reduct L L' e.toLHom V S₁.1) hS₂
-    (@Language.Equiv.toEquiv L' V V S₁.1 S₂.1 f)
-    (fun fn x ↦ @Language.Equiv.map_fun' L' V V S₁.1 S₂.1 f _ (e.toLHom.onFunction fn) x)
-    (fun r x ↦ @Language.Equiv.map_rel' L' V V S₁.1 S₂.1 f _ (e.toLHom.onRelation r) x)
+  refine ⟨fun ⟨f⟩ ↦ ⟨@equivOfReduct L L' e V V S₁.val S₂.val f⟩, fun ⟨f⟩ ↦ ⟨?_⟩⟩
+  let _ : L.Structure V := @LHom.reduct L L' e.toLHom V S₁.val
+  let hS₂ : L.Structure V := @LHom.reduct L L' e.toLHom V S₂.val
+  exact @Language.Equiv.mk L V V (@LHom.reduct L L' e.toLHom V S₁.val) hS₂
+    (@Language.Equiv.toEquiv L' V V S₁.val S₂.val f)
+    (fun fn x ↦ @Language.Equiv.map_fun' L' V V S₁.val S₂.val f _ (e.toLHom.onFunction fn) x)
+    (fun r x ↦ @Language.Equiv.map_rel' L' V V S₁.val S₂.val f _ (e.toLHom.onRelation r) x)
 
 /-- Bijection $(\mathrm{Mod}_{e_*(T)}(V) / {\sim_{e_*(T), V}}) \xrightarrow{\sim}
 (\mathrm{Mod}_T(V) / {\sim_{T, V}})$ on fixed-carrier isomorphism classes induced by a language
@@ -735,13 +735,13 @@ theorem Cardinal.categorical_iff_subsingleton_carrierModelClasses {κ : _root_.C
         FirstOrder.Language.Theory.CarrierModelClasses.mk S₂' :=
       @Subsingleton.elim (FirstOrder.Language.Theory.CarrierModelClasses T κ.out) hsub _ _
     obtain ⟨f⟩ := (FirstOrder.Language.Theory.CarrierModelClasses.mk_eq_mk_iff).mp hq
-    let iso₁ : @Language.Equiv L M₁ κ.out M₁.struc S₁'.1 :=
+    let iso₁ : @Language.Equiv L M₁ κ.out M₁.struc S₁'.val :=
       @_root_.Equiv.inducedStructureEquiv L M₁ κ.out M₁.struc g₁
-    let iso₂ : @Language.Equiv L M₂ κ.out M₂.struc S₂'.1 :=
+    let iso₂ : @Language.Equiv L M₂ κ.out M₂.struc S₂'.val :=
       @_root_.Equiv.inducedStructureEquiv L M₂ κ.out M₂.struc g₂
-    exact ⟨@Language.Equiv.comp L M₁ κ.out M₁.struc S₂'.1 M₂ M₂.struc
-      (@Language.Equiv.symm L M₂ κ.out M₂.struc S₂'.1 iso₂)
-      (@Language.Equiv.comp L M₁ κ.out M₁.struc S₁'.1 κ.out S₂'.1 f iso₁)⟩
+    exact ⟨@Language.Equiv.comp L M₁ κ.out M₁.struc S₂'.val M₂ M₂.struc
+      (@Language.Equiv.symm L M₂ κ.out M₂.struc S₂'.val iso₂)
+      (@Language.Equiv.comp L M₁ κ.out M₁.struc S₁'.val κ.out S₂'.val f iso₁)⟩
 
 /-- Spectral characterization of $\kappa$-categoricity: $T$ is $\kappa$-categorical if and only if
 $I(T, \kappa) \le 1$. -/
@@ -898,12 +898,12 @@ noncomputable def propFlagEmptyCarrierModelClassesEquivBool (V : Type w) [hV : N
     @Quotient.lift _ Bool (carrierModelIsoSetoid (∅ : propFlagLanguage.Theory) V)
       (fun S ↦ by
         classical
-        exact decide (@Structure.RelMap propFlagLanguage V S.1 0 () finZeroElim))
+        exact decide (@Structure.RelMap propFlagLanguage V S.val 0 () finZeroElim))
       (fun S₁ S₂ ⟨f⟩ ↦ by
         classical
         simp only [decide_eq_decide]
         have hcomp : (f ∘ finZeroElim : Fin 0 → V) = finZeroElim := Subsingleton.elim _ _
-        have hiff := @Language.Equiv.map_rel propFlagLanguage V V S₁.1 S₂.1 f 0 () finZeroElim
+        have hiff := @Language.Equiv.map_rel propFlagLanguage V V S₁.val S₂.val f 0 () finZeroElim
         rw [hcomp] at hiff
         exact hiff.symm)
   invFun b :=
@@ -918,10 +918,10 @@ noncomputable def propFlagEmptyCarrierModelClassesEquivBool (V : Type w) [hV : N
     induction q using Quotient.inductionOn with
     | h S =>
       classical
-      by_cases hrel : @Structure.RelMap propFlagLanguage V S.1 0 () finZeroElim
-      · have hd : decide (@Structure.RelMap propFlagLanguage V S.1 0 () finZeroElim) = true :=
+      by_cases hrel : @Structure.RelMap propFlagLanguage V S.val 0 () finZeroElim
+      · have hd : decide (@Structure.RelMap propFlagLanguage V S.val 0 () finZeroElim) = true :=
           decide_eq_true hrel
-        change (match decide (@Structure.RelMap propFlagLanguage V S.1 0 () finZeroElim) with
+        change (match decide (@Structure.RelMap propFlagLanguage V S.val 0 () finZeroElim) with
           | true => CarrierModelClasses.mk ⟨propFlagTrueStructure V, hV,
               @Language.model_empty propFlagLanguage V (propFlagTrueStructure V)⟩
           | false => CarrierModelClasses.mk ⟨propFlagFalseStructure V, hV,
@@ -930,10 +930,10 @@ noncomputable def propFlagEmptyCarrierModelClassesEquivBool (V : Type w) [hV : N
         rw [hd]
         apply congrArg CarrierModelClasses.mk
         apply CarrierModel.ext
-        exact (eq_propFlagTrueStructure_of_relMap S.1 hrel).symm
-      · have hd : decide (@Structure.RelMap propFlagLanguage V S.1 0 () finZeroElim) = false :=
+        exact (eq_propFlagTrueStructure_of_relMap S.val hrel).symm
+      · have hd : decide (@Structure.RelMap propFlagLanguage V S.val 0 () finZeroElim) = false :=
           decide_eq_false hrel
-        change (match decide (@Structure.RelMap propFlagLanguage V S.1 0 () finZeroElim) with
+        change (match decide (@Structure.RelMap propFlagLanguage V S.val 0 () finZeroElim) with
           | true => CarrierModelClasses.mk ⟨propFlagTrueStructure V, hV,
               @Language.model_empty propFlagLanguage V (propFlagTrueStructure V)⟩
           | false => CarrierModelClasses.mk ⟨propFlagFalseStructure V, hV,
@@ -942,7 +942,7 @@ noncomputable def propFlagEmptyCarrierModelClassesEquivBool (V : Type w) [hV : N
         rw [hd]
         apply congrArg CarrierModelClasses.mk
         apply CarrierModel.ext
-        exact (eq_propFlagFalseStructure_of_not_relMap S.1 hrel).symm
+        exact (eq_propFlagFalseStructure_of_not_relMap S.val hrel).symm
   right_inv b := by
     classical
     cases b with

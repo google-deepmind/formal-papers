@@ -35,6 +35,12 @@ witnesses.
 * `MeasureTheory.isMuckenhouptA1_realPowerWeight_neg_half`,
   `MeasureTheory.exists_isMuckenhouptA1_volume_real`,
   `MeasureTheory.exists_not_isMuckenhouptAp_two_volume_real`: nontriviality witnesses.
+
+## References
+
+* Dariusz Kosz, Javier Martínez Perales, Victoria Paternostro, Ezequiel Rela, Luz Roncal,
+  *Maximal operators on the infinite-dimensional torus*, arXiv:2109.04811 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

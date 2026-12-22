@@ -52,6 +52,11 @@ Lean axioms:
   `Polynomial.hasFullSymmetricGaloisGroup_X_sq_sub_two`,
   `Polynomial.isSquare_discr_X_sq_sub_one`,
   `Polynomial.not_hasFullSymmetricGaloisGroup_X_sq_sub_one`.
+
+## References
+
+* Lior Bary-Soroker, Noam Goldgraber, *Full Galois groups of polynomials with slowly growing
+  coefficients*, arXiv:2404.13559 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -281,7 +286,7 @@ theorem hasFullSymmetricGaloisGroup_of_containsAlternating_of_not_isSquare_discr
   have hnotle : ¬ (Gal.galActionHom f f.SplittingField).range ≤
       alternatingGroup (f.rootSet f.SplittingField) :=
     (hsep.isSquare_discr_iff_range_le_alternatingGroup (E := f.SplittingField) hchar).not.mp hnsq
-  rw [IsConcreteLE.not_le_iff_exists] at hnotle
+  rw [not_le_iff_exists_mem_notMem] at hnotle
   obtain ⟨τ, hτH, hτnotA⟩ := hnotle
   have hsignτ : Equiv.Perm.sign τ = -1 := by
     rw [Equiv.Perm.mem_alternatingGroup] at hτnotA

@@ -28,6 +28,11 @@ where the weight of a nonempty block $(b_1, \dots, b_s)$ is the number of entrie
   polynomial factorization
   $\sum_{\ell} W(\ell, n, m) X^\ell = \sum_{\pi \in \mathcal{W}(0, n, m)} \prod_{B \in \pi}
   (1 + X + \cdots + X^{|B| - 1})$.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -370,7 +375,7 @@ theorem weightedLah_pos_of_le {l n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) (hl :
   have hlen_le : len₀ ≤ n := by omega
   let base₀ : List (Fin n) := (List.finRange len₀).map (Fin.castLE hlen_le)
   let B₀ : List (Fin n) := base₀.rotate l
-  let sing : Fin (m - 1) → List (Fin n) := fun i ↦ [⟨len₀ + i.1, by omega⟩]
+  let sing : Fin (m - 1) → List (Fin n) := fun i ↦ [⟨len₀ + i.val, by omega⟩]
   let P : Finset (List (Fin n)) := insert B₀ (Finset.univ.image sing)
   have hblen : base₀.length = len₀ := by simp [base₀]
   have hB₀_len : B₀.length = len₀ := by simp [B₀, hblen]
@@ -378,9 +383,9 @@ theorem weightedLah_pos_of_le {l n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) (hl :
     (List.Nodup.map (Fin.castLE_injective hlen_le) (List.nodup_finRange len₀))
   have hB₀_ne : B₀ ≠ [] := List.ne_nil_of_length_pos (by omega)
   have hB₀_pos : 0 < B₀.length := List.length_pos_iff.mpr hB₀_ne
-  have hB₀_mem : ∀ x, x ∈ B₀ ↔ x.1 < len₀ := fun x ↦ by
+  have hB₀_mem : ∀ x, x ∈ B₀ ↔ x.val < len₀ := fun x ↦ by
     simp only [B₀, (List.rotate_perm _ _).mem_iff, base₀, List.mem_map, List.mem_finRange]
-    exact ⟨fun ⟨i, _, hi⟩ ↦ hi ▸ i.isLt, fun hx ↦ ⟨⟨x.1, hx⟩, trivial, Fin.ext rfl⟩⟩
+    exact ⟨fun ⟨i, _, hi⟩ ↦ hi ▸ i.isLt, fun hx ↦ ⟨⟨x.val, hx⟩, trivial, Fin.ext rfl⟩⟩
   have hB₀_0 : B₀[0]'hB₀_pos = ⟨l, by omega⟩ := by
     simp only [B₀, List.getElem_rotate, Nat.zero_add, hblen,
       Nat.mod_eq_of_lt (by omega : l < len₀), base₀, List.getElem_map, List.getElem_finRange]
@@ -388,7 +393,7 @@ theorem weightedLah_pos_of_le {l n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) (hl :
   have hB₀_wt : B₀.blockWeight = l := by
     rw [List.blockWeight_eq_card_filter hB₀_ne hB₀_nd, hB₀_0]
     have hbij : (B₀.toFinset.filter (· < ⟨l, by omega⟩)).card = (Finset.range l).card := by
-      refine Finset.card_bij (fun x _ ↦ x.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ ↦ x.val) ?_ ?_ ?_
       · intro x hx
         simp only [Finset.mem_filter, List.mem_toFinset, Fin.lt_def] at hx
         exact Finset.mem_range.mpr hx.2
@@ -405,7 +410,7 @@ theorem weightedLah_pos_of_le {l n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) (hl :
     obtain ⟨i, _, hi⟩ := Finset.mem_image.mp h
     have hge : B₀[0]'hB₀_pos ∈ B₀ := List.getElem_mem hB₀_pos
     rw [hB₀_0, ← hi, List.mem_singleton] at hge
-    have hval : l = len₀ + i.1 := congrArg Fin.val hge
+    have hval : l = len₀ + i.val := congrArg Fin.val hge
     omega
   have hsing_inj : Function.Injective sing := fun i j h ↦ by
     have h0 := congrArg (fun L ↦ L[0]?.map Fin.val) h
@@ -429,26 +434,26 @@ theorem weightedLah_pos_of_le {l n m : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) (hl :
     · exact hne rfl
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp h₂
       simp only [sing, List.mem_singleton] at hx₂
-      have hxlt : x.1 < len₀ := (hB₀_mem x).mp hx₁
-      have hxeq : x.1 = len₀ + i.1 := congrArg Fin.val hx₂
+      have hxlt : x.val < len₀ := (hB₀_mem x).mp hx₁
+      have hxeq : x.val = len₀ + i.val := congrArg Fin.val hx₂
       omega
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp h₁
       simp only [sing, List.mem_singleton] at hx₁
-      have hxlt : x.1 < len₀ := (hB₀_mem x).mp hx₂
-      have hxeq : x.1 = len₀ + i.1 := congrArg Fin.val hx₁
+      have hxlt : x.val < len₀ := (hB₀_mem x).mp hx₂
+      have hxeq : x.val = len₀ + i.val := congrArg Fin.val hx₁
       omega
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp h₁
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp h₂
       simp only [sing, List.mem_singleton] at hx₁ hx₂
-      have hveq : len₀ + i.1 = len₀ + j.1 := congrArg Fin.val (hx₁.symm.trans hx₂)
+      have hveq : len₀ + i.val = len₀ + j.val := congrArg Fin.val (hx₁.symm.trans hx₂)
       have hij : i = j := Fin.ext (by omega)
       exact hne (by subst hij; rfl)
   · ext x
     simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_image, Finset.mem_univ,
       true_and, List.mem_toFinset, iff_true, P]
-    by_cases hx : x.1 < len₀
+    by_cases hx : x.val < len₀
     · exact ⟨B₀, Or.inl rfl, (hB₀_mem x).mpr hx⟩
-    · refine ⟨sing ⟨x.1 - len₀, by omega⟩, Or.inr ⟨⟨x.1 - len₀, by omega⟩, rfl⟩, ?_⟩
+    · refine ⟨sing ⟨x.val - len₀, by omega⟩, Or.inr ⟨⟨x.val - len₀, by omega⟩, rfl⟩, ?_⟩
       simp [sing, Fin.ext_iff]; omega
   · rw [Finset.sum_insert hnot, hB₀_wt, Finset.sum_image (fun _ _ _ _ h ↦ hsing_inj h)]
     simp [sing, List.blockWeight_cons]
@@ -768,7 +773,7 @@ theorem weightPoly_eq_sum (α : Type*) [Fintype α] [LinearOrder α] (m : ℕ) :
   have hprod_coeff : ∀ P ∈ weightedLahSetOn α 0 m,
       (∏ L ∈ P, ∑ j ∈ Finset.range L.length, (X : Polynomial ℕ) ^ j).coeff l =
         (P.pi (fun L ↦ Finset.range L.length) |>.filter fun w ↦
-          ∑ L ∈ P.attach, w L.1 L.2 = l).card := by
+          ∑ L ∈ P.attach, w L.val L.property = l).card := by
     intro P _
     rw [Finset.prod_sum]
     simp_rw [prod_X_pow, finsetSum_coeff, coeff_X_pow, Finset.card_filter]
@@ -825,11 +830,12 @@ theorem weightPoly_eq_sum (α : Type*) [Fintype α] [LinearOrder α] (m : ℕ) :
       exact (rotateToRank_perm L (w L hLP)).mem_iff.mpr (List.mem_toFinset.mp haL)
     · rw [Finset.sum_image hinj]
       calc ∑ L ∈ P, (if hL : L ∈ P then rotateToRank L (w L hL) else L).blockWeight
-          = ∑ L ∈ P.attach, (rotateToRank L.1 (w L.1 L.2)).blockWeight := by
+          = ∑ L ∈ P.attach, (rotateToRank L.val (w L.val L.property)).blockWeight := by
             rw [← Finset.sum_attach P]
-            refine Finset.sum_congr rfl fun L _ ↦ by simp [L.2]
-        _ = ∑ L ∈ P.attach, w L.1 L.2 := Finset.sum_congr rfl fun L _ ↦
-            (rotateToRank_props (hnd L.1 L.2).1 (hnd L.1 L.2).2 (hw_dom L.1 L.2)).2.2.2.2
+            refine Finset.sum_congr rfl fun L _ ↦ by simp [L.property]
+        _ = ∑ L ∈ P.attach, w L.val L.property := Finset.sum_congr rfl fun L _ ↦
+            (rotateToRank_props (hnd L.val L.property).1 (hnd L.val L.property).2
+              (hw_dom L.val L.property)).2.2.2.2
         _ = l := hw_sum
   · rintro ⟨P₁, w₁⟩ hpw₁ ⟨P₂, w₂⟩ hpw₂ hEq
     simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_pi, Finset.mem_range] at hpw₁ hpw₂
@@ -939,12 +945,13 @@ theorem weightPoly_eq_sum (α : Type*) [Fintype α] [LinearOrder α] (m : ℕ) :
         simpa [hinvL_cm L hL] using hlen0
       rw [hlen]
       exact List.blockWeight_lt_length (hnd' _ hmem).1 (hnd' _ hmem).2
-    have hw_sum : ∑ L ∈ P.attach, w L.1 L.2 = l := by
-      have hbij_inv : ∑ L ∈ P.attach, w L.1 L.2 = ∑ L' ∈ P', L'.blockWeight := by
-        refine Finset.sum_bij (fun L _ ↦ invL L.1 L.2) (fun L _ ↦ hinvL_mem L.1 L.2) ?_ ?_ ?_
+    have hw_sum : ∑ L ∈ P.attach, w L.val L.property = l := by
+      have hbij_inv : ∑ L ∈ P.attach, w L.val L.property = ∑ L' ∈ P', L'.blockWeight := by
+        refine Finset.sum_bij (fun L _ ↦ invL L.val L.property)
+          (fun L _ ↦ hinvL_mem L.val L.property) ?_ ?_ ?_
         · intro L₁ _ L₂ _ hEq
-          have hcm1 := hinvL_cm L₁.1 L₁.2
-          have hcm2 := hinvL_cm L₂.1 L₂.2
+          have hcm1 := hinvL_cm L₁.val L₁.property
+          have hcm2 := hinvL_cm L₂.val L₂.property
           exact Subtype.ext (by rw [← hcm1, ← hcm2, hEq])
         · intro L' hL'
           have hmem : canonMinHead L' ∈ P := Finset.mem_image.mpr ⟨L', hL', rfl⟩

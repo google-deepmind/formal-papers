@@ -58,6 +58,11 @@ pointwise multiplication by real $L^\infty$ functions on real $L^2$ spaces.
   `MeasureTheory.Lp.inner_lpInfMulL2CLM_self_nonneg`, `MeasureTheory.Lp.lpInfMulL2CLM_congr_ae`:
   bounded real $L^\infty$ multiplication operators on $L^2(\mu; \mathbb{R})$ via Hölder's
   inequality.
+
+## References
+
+* Vishal Vasan, Manisha, Didier Auroux, *Ocean-depth measurement using shallow-water wave
+  models*, arXiv:2106.00964 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

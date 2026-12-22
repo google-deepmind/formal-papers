@@ -65,6 +65,8 @@ This module collects arithmetic and special-value foundations for level-one Eise
   `doi:10.1017/9781009004091`.
 - D. A. Cox, *The Arithmetic-Geometric Mean of Gauss*, in *Pi: A Source Book*, Springer, 1997,
   `doi:10.1007/978-1-4757-2736-4_55`.
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -299,7 +301,7 @@ private lemma neg_I_mul_cpow_half_pow_eight (z : ℍ) :
   have hz : -Complex.I * (z : ℂ) ≠ 0 :=
     mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) z.ne_zero
   have hsq : ((-Complex.I * (z : ℂ)) ^ (1 / 2 : ℂ)) ^ 2 = -Complex.I * (z : ℂ) := by
-    rw [Complex.cpow_def_of_ne_zero hz, ← Complex.exp_nat_mul]
+    rw [Complex.cpow_def_of_ne_zero hz, ← exp_natCast_mul]
     have h2 : (2 : ℕ) * (Complex.log (-Complex.I * (z : ℂ)) * (1 / 2 : ℂ)) =
         Complex.log (-Complex.I * (z : ℂ)) := by
       push_cast
@@ -528,7 +530,7 @@ private noncomputable def thetaFourModularForm : ModularForm 𝒮ℒ 4 :=
     rw [modular_T_smul, coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ) z, jacobiThetaTwo_add_one,
       jacobiThetaThree_add_one, jacobiThetaFour_add_one, mul_pow,
       show (Complex.exp (Real.pi * Complex.I / 4)) ^ 8 = 1 by
-        rw [← Complex.exp_nat_mul, show (8 : ℕ) * (Real.pi * Complex.I / 4) =
+        rw [← exp_natCast_mul, show (8 : ℕ) * (Real.pi * Complex.I / 4) =
           2 * Real.pi * Complex.I by push_cast; ring, Complex.exp_two_pi_mul_I], one_mul]
     ring
   -- Step 2: weight-4 slash-invariance under inversion `S`.
@@ -584,7 +586,7 @@ private lemma jacobiThetaFour_I :
       (n : ℂ) * (Real.pi * Complex.I) + ((-Real.pi * (n : ℝ) ^ 2 * 1 : ℝ) : ℂ) by
     push_cast
     linear_combination Real.pi * (n : ℂ) ^ 2 * Complex.I_sq]
-  rw [Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I, ← Complex.ofReal_exp]
+  rw [Complex.exp_add, exp_intCast_mul, Complex.exp_pi_mul_I, ← Complex.ofReal_exp]
   push_cast
   ring
 

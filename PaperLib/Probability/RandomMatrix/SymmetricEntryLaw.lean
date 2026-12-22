@@ -89,14 +89,14 @@ whose upper-triangular entries `(A_{i,j})_{i ≤ j}` are mutually independent wi
 public def HasSymmEntryLaw {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     (A : Ω → Matrix (Fin n) (Fin n) ℝ) (μ : Measure ℝ) (P : Measure Ω) : Prop :=
   (∀ ω, (A ω).IsSymm) ∧ (∀ i j, Measurable fun ω ↦ A ω i j) ∧
-    iIndepFun (fun p : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ fun ω ↦ A ω p.1.1 p.1.2) P ∧
+    iIndepFun (fun p : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ fun ω ↦ A ω p.val.1 p.val.2) P ∧
     ∀ i j, i ≤ j → HasLaw (fun ω ↦ A ω i j) μ P
 
 /-- Characterization of `PaperLib.ProbabilityTheory.HasSymmEntryLaw`. -/
 public theorem hasSymmEntryLaw_iff {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     (A : Ω → Matrix (Fin n) (Fin n) ℝ) (μ : Measure ℝ) (P : Measure Ω) :
     HasSymmEntryLaw A μ P ↔ (∀ ω, (A ω).IsSymm) ∧ (∀ i j, Measurable fun ω ↦ A ω i j) ∧
-      iIndepFun (fun p : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ fun ω ↦ A ω p.1.1 p.1.2) P ∧
+      iIndepFun (fun p : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ fun ω ↦ A ω p.val.1 p.val.2) P ∧
       ∀ i j, i ≤ j → HasLaw (fun ω ↦ A ω i j) μ P := Iff.rfl
 
 section BasicMatrixAPI
@@ -141,7 +141,7 @@ public theorem HasSymmEntryLaw.measurable {A : Ω → Matrix (Fin n) (Fin n) ℝ
 /-- Upper-triangular mutual independence for `HasSymmEntryLaw`. -/
 public theorem HasSymmEntryLaw.iIndepFun_upperTri {A : Ω → Matrix (Fin n) (Fin n) ℝ}
     (hA : HasSymmEntryLaw A μ P) :
-    iIndepFun (fun p : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ fun ω ↦ A ω p.1.1 p.1.2) P :=
+    iIndepFun (fun p : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ fun ω ↦ A ω p.val.1 p.val.2) P :=
   hA.2.2.1
 
 /-- Every entry `A ω i j` (including below the diagonal, by symmetry) has law `μ`. -/
@@ -175,10 +175,11 @@ public theorem HasSymmEntryLaw.submatrix_succAbove {Ω : Type*} [MeasurableSpace
       ((Fin.strictMono_succAbove i).monotone hab)⟩
   let U := {ij : Fin (n + 1) × Fin (n + 1) // ij.1 ≤ ij.2}
   let g : {ab : Fin n × Fin n // ab.1 ≤ ab.2} → U :=
-    fun p ↦ ⟨(i.succAbove p.1.1, i.succAbove p.1.2), (Fin.strictMono_succAbove i).monotone p.2⟩
+    fun p ↦ ⟨(i.succAbove p.val.1, i.succAbove p.val.2),
+        (Fin.strictMono_succAbove i).monotone p.property⟩
   have hg : Function.Injective g := fun p₁ p₂ hEq ↦ Subtype.ext (Prod.ext
-    ((Fin.strictMono_succAbove i).injective (congrArg (fun q : U ↦ q.1.1) hEq))
-    ((Fin.strictMono_succAbove i).injective (congrArg (fun q : U ↦ q.1.2) hEq)))
+    ((Fin.strictMono_succAbove i).injective (congrArg (fun q : U ↦ q.val.1) hEq))
+    ((Fin.strictMono_succAbove i).injective (congrArg (fun q : U ↦ q.val.2) hEq)))
   exact hA.iIndepFun_upperTri.precomp hg
 
 /-- The off-diagonal column `(fun ω j ↦ A ω (i.succAbove j) i)` of a `HasSymmEntryLaw` matrix
@@ -194,12 +195,12 @@ public theorem HasSymmEntryLaw.hasColEntryLaw_succAbove {Ω : Type*} [Measurable
     if h : i.succAbove j ≤ i then ⟨(i.succAbove j, i), h⟩ else ⟨(i, i.succAbove j), le_of_not_ge h⟩
   have hg_inj : Function.Injective g := fun j₁ j₂ hEq ↦ by
     dsimp only [g] at hEq; split_ifs at hEq with h1 h2 h2
-    · exact (Fin.strictMono_succAbove i).injective (congrArg (fun p : UIdx ↦ p.1.1) hEq)
-    · exact absurd (congrArg (fun p : UIdx ↦ p.1.1) hEq) (Fin.succAbove_ne i j₁)
-    · exact absurd (congrArg (fun p : UIdx ↦ p.1.1) hEq).symm (Fin.succAbove_ne i j₂)
-    · exact (Fin.strictMono_succAbove i).injective (congrArg (fun p : UIdx ↦ p.1.2) hEq)
+    · exact (Fin.strictMono_succAbove i).injective (congrArg (fun p : UIdx ↦ p.val.1) hEq)
+    · exact absurd (congrArg (fun p : UIdx ↦ p.val.1) hEq) (Fin.succAbove_ne i j₁)
+    · exact absurd (congrArg (fun p : UIdx ↦ p.val.1) hEq).symm (Fin.succAbove_ne i j₂)
+    · exact (Fin.strictMono_succAbove i).injective (congrArg (fun p : UIdx ↦ p.val.2) hEq)
   have hEq : (fun (j : Fin n) ω ↦ A ω (i.succAbove j) i) =
-      fun j ω ↦ A ω (g j).1.1 (g j).1.2 := by
+      fun j ω ↦ A ω (g j).val.1 (g j).val.2 := by
     ext j ω; dsimp only [g]; split_ifs with h
     · rfl
     · exact hA.apply_symm ω i (i.succAbove j)
@@ -212,14 +213,14 @@ public theorem HasSymmEntryLaw.indepFun_submatrix_succAbove {Ω : Type*} [Measur
     IndepFun (fun ω ↦ (A ω).submatrix i.succAbove i.succAbove)
       (fun ω j ↦ A ω (i.succAbove j) i) P := by
   let UIdx := {ij : Fin (n + 1) × Fin (n + 1) // ij.1 ≤ ij.2}
-  let S_min : Finset UIdx := Finset.univ.filter fun p : UIdx ↦ p.1.1 ≠ i ∧ p.1.2 ≠ i
+  let S_min : Finset UIdx := Finset.univ.filter fun p : UIdx ↦ p.val.1 ≠ i ∧ p.val.2 ≠ i
   let S_col : Finset UIdx := Finset.univ.filter fun p : UIdx ↦
-    (p.1.1 = i ∧ p.1.2 ≠ i) ∨ (p.1.1 ≠ i ∧ p.1.2 = i)
+    (p.val.1 = i ∧ p.val.2 ≠ i) ∨ (p.val.1 ≠ i ∧ p.val.2 = i)
   have hdisj : Disjoint S_min S_col := Finset.disjoint_left.mpr fun p h1 h2 ↦ by
     simp only [S_min, S_col, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
     exact h2.elim (fun h ↦ h1.1 h.1) (fun h ↦ h1.2 h.2)
   have hind_sets := hA.iIndepFun_upperTri.indepFun_finset S_min S_col hdisj
-    (fun p ↦ hA.measurable_entry p.1.1 p.1.2)
+    (fun p ↦ hA.measurable_entry p.val.1 p.val.2)
   let fMin : (S_min → ℝ) → Matrix (Fin n) (Fin n) ℝ := fun u a b ↦
     if h : i.succAbove a ≤ i.succAbove b then
       u ⟨⟨(i.succAbove a, i.succAbove b), h⟩,
@@ -235,16 +236,16 @@ public theorem HasSymmEntryLaw.indepFun_submatrix_succAbove {Ω : Type*} [Measur
   have hfCol : Measurable fCol := measurable_pi_iff.mpr fun j ↦ by
     dsimp only [fCol]; split_ifs <;> exact measurable_pi_apply _
   have hcomp := hind_sets.comp hfMin hfCol
-  have hEqMin : (fMin ∘ fun ω (p : S_min) ↦ A ω p.1.1.1 p.1.1.2) =
+  have hEqMin : (fMin ∘ fun ω (p : S_min) ↦ A ω p.val.val.1 p.val.val.2) =
       fun ω ↦ (A ω).submatrix i.succAbove i.succAbove := by
     ext ω a b
-    change fMin (fun p ↦ A ω p.1.1.1 p.1.1.2) a b = A ω (i.succAbove a) (i.succAbove b)
+    change fMin (fun p ↦ A ω p.val.val.1 p.val.val.2) a b = A ω (i.succAbove a) (i.succAbove b)
     dsimp only [fMin]; split_ifs with h
     · rfl
     · exact hA.apply_symm ω (i.succAbove a) (i.succAbove b)
-  have hEqCol : (fCol ∘ fun ω (p : S_col) ↦ A ω p.1.1.1 p.1.1.2) =
+  have hEqCol : (fCol ∘ fun ω (p : S_col) ↦ A ω p.val.val.1 p.val.val.2) =
       fun ω j ↦ A ω (i.succAbove j) i := by
-    ext ω j; change fCol (fun p ↦ A ω p.1.1.1 p.1.1.2) j = A ω (i.succAbove j) i
+    ext ω j; change fCol (fun p ↦ A ω p.val.val.1 p.val.val.2) j = A ω (i.succAbove j) i
     dsimp only [fCol]; split_ifs with h
     · rfl
     · exact hA.apply_symm ω (i.succAbove j) i
@@ -302,8 +303,7 @@ private lemma sum_sq_transpose_mul_self_le {m n : ℕ} (M : Matrix (Fin m) (Fin 
       simp [c, Matrix.mul_apply, Matrix.mulVec, dotProduct, Real.norm_eq_abs]
   have hc_norm : ‖c‖ ^ 2 = ∑ i : Fin m, M i j₂ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq]; simp [c, Real.norm_eq_abs]
-  have htr_norm : ‖Mᵀ‖ = ‖M‖ := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose M
+  have htr_norm : ‖Mᵀ‖ = ‖M‖ := Matrix.l2_opNorm_transpose M
   rw [hcol, ← hc_norm, ← mul_pow, ← htr_norm]
   exact pow_le_pow_left₀ (norm_nonneg _) (Mᵀ.l2_opNorm_mulVec c) 2
 
@@ -441,7 +441,7 @@ private lemma sum_symm_eq_sum_upperTri {n : ℕ} (g : Fin n → Fin n → ℝ)
     (hg : ∀ i j, g j i = g i j) :
     ∑ i : Fin n, ∑ j : Fin n, g i j =
       ∑ p : {ij : Fin n × Fin n // ij.1 ≤ ij.2},
-        (if p.1.1 = p.1.2 then g p.1.1 p.1.2 else 2 * g p.1.1 p.1.2) := by
+        (if p.val.1 = p.val.2 then g p.val.1 p.val.2 else 2 * g p.val.1 p.val.2) := by
   rw [← Fintype.sum_prod_type' g,
     ← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin n × Fin n))
       (fun p ↦ p.1 = p.2), sum_filter_diag_real,
@@ -463,9 +463,10 @@ private lemma sum_symm_eq_sum_upperTri {n : ℕ} (g : Fin n → Fin n → ℝ)
       (fun ⟨i, j⟩ h ↦ ⟨(j, i), by simpa using h, rfl⟩) (fun ⟨i, j⟩ _ ↦ hg j i)
   rw [hlt_eq, hgt_eq, hswap, ← two_mul]
   let h : Fin n → Fin n → ℝ := fun i j ↦ if i = j then g i j else 2 * g i j
-  have hsub : ∑ p : {ij : Fin n × Fin n // ij.1 ≤ ij.2}, h p.1.1 p.1.2 =
+  have hsub : ∑ p : {ij : Fin n × Fin n // ij.1 ≤ ij.2}, h p.val.1 p.val.2 =
       ∑ p ∈ (Finset.univ : Finset (Fin n × Fin n)).filter (fun p ↦ p.1 ≤ p.2), h p.1 p.2 :=
-    Finset.sum_bij (fun p _ ↦ p.1) (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩)
+    Finset.sum_bij (fun p _ ↦ p.val)
+        (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩)
       (fun _ _ _ _ h' ↦ Subtype.ext h')
       (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.mp hp).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   rw [hsub, ← Finset.sum_filter_add_sum_filter_not
@@ -486,7 +487,8 @@ private lemma sum_symm_eq_sum_upperTri {n : ℕ} (g : Fin n → Fin n → ℝ)
 private lemma symm_quadForm_eq_upperTri_sum {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
     (hM : M.IsSymm) (y : Fin n → ℝ) :
     y ⬝ᵥ (M *ᵥ y) = ∑ p : {ij : Fin n × Fin n // ij.1 ≤ ij.2},
-      (if p.1.1 = p.1.2 then y p.1.1 ^ 2 else 2 * y p.1.1 * y p.1.2) * M p.1.1 p.1.2 := by
+      (if p.val.1 = p.val.2 then y p.val.1 ^ 2 else 2 * y p.val.1 * y p.val.2) *
+        M p.val.1 p.val.2 := by
   have hsum_all : y ⬝ᵥ (M *ᵥ y) = ∑ i : Fin n, ∑ j : Fin n, y i * M i j * y j := by
     simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -582,10 +584,10 @@ public theorem HasSymmEntryLaw.measureReal_l2_opNorm_gt_le {Ω : Type*} [Measura
       rw [finrank_euclideanSpace_fin] at hScard; exact hScard.trans_eq (by norm_num)
     set K : ℝ≥0 := ⟨32 * B ^ 2, by positivity⟩
     let UIdx := {ij : Fin n × Fin n // ij.1 ≤ ij.2}
-    let X : UIdx → Ω → ℝ := fun p ω ↦ A ω p.1.1 p.1.2
+    let X : UIdx → Ω → ℝ := fun p ω ↦ A ω p.val.1 p.val.2
     have hX_subG : ∀ p : UIdx, HasSubgaussianMGF (X p) K P := fun p ↦
-      (HasSubgaussianMGF.id_map_iff (hA.measurable_entry p.1.1 p.1.2).aemeasurable).mp
-        ((hA.2.2.2 p.1.1 p.1.2 p.2).map_eq ▸ IsSubgaussianUnitVar.hasSubgaussianMGF hμ)
+      (HasSubgaussianMGF.id_map_iff (hA.measurable_entry p.val.1 p.val.2).aemeasurable).mp
+        ((hA.2.2.2 p.val.1 p.val.2 p.property).map_eq ▸ IsSubgaussianUnitVar.hasSubgaussianMGF hμ)
     let u : ℝ := t * B * Real.sqrt n / 2
     have hu_nn : 0 ≤ u := by dsimp [u]; positivity
     have hsub : {ω | t * B * Real.sqrt n < ‖A ω‖} ⊆
@@ -599,16 +601,16 @@ public theorem HasSymmEntryLaw.measureReal_l2_opNorm_gt_le {Ω : Type*} [Measura
         P.real {ω | u ≤ |y.ofLp ⬝ᵥ (A ω *ᵥ y.ofLp)|} ≤
           2 * Real.exp (-(t ^ 2 / 512) * (n : ℝ)) := by
       let coeff : UIdx → ℝ := fun p ↦
-        if p.1.1 = p.1.2 then y.ofLp p.1.1 ^ 2 else 2 * y.ofLp p.1.1 * y.ofLp p.1.2
+        if p.val.1 = p.val.2 then y.ofLp p.val.1 ^ 2 else 2 * y.ofLp p.val.1 * y.ofLp p.val.2
       have hfun : (fun ω ↦ y.ofLp ⬝ᵥ (A ω *ᵥ y.ofLp)) = fun ω ↦ ∑ p : UIdx, coeff p * X p ω :=
         funext fun ω ↦ symm_quadForm_eq_upperTri_sum (hA.isSymm ω) y.ofLp
       have hvar_sum : ∑ p : UIdx, coeff p ^ 2 ≤ 2 := by
         have hdom : ∑ p : UIdx, coeff p ^ 2 ≤
-            ∑ p : UIdx, (if p.1.1 = p.1.2 then 2 * (y.ofLp p.1.1 ^ 2 * y.ofLp p.1.2 ^ 2)
-              else 2 * (2 * (y.ofLp p.1.1 ^ 2 * y.ofLp p.1.2 ^ 2))) := by
+            ∑ p : UIdx, (if p.val.1 = p.val.2 then 2 * (y.ofLp p.val.1 ^ 2 * y.ofLp p.val.2 ^ 2)
+              else 2 * (2 * (y.ofLp p.val.1 ^ 2 * y.ofLp p.val.2 ^ 2))) := by
           refine Finset.sum_le_sum fun p _ ↦ ?_
           dsimp [coeff]; split_ifs with heq
-          · rw [heq]; nlinarith [pow_nonneg (sq_nonneg (y.ofLp p.1.2)) 2]
+          · rw [heq]; nlinarith [pow_nonneg (sq_nonneg (y.ofLp p.val.2)) 2]
           · linarith
         rw [← sum_symm_eq_sum_upperTri (fun i j ↦ 2 * (y.ofLp i ^ 2 * y.ofLp j ^ 2))
           (fun _ _ ↦ by ring)] at hdom
@@ -658,7 +660,7 @@ public theorem HasSymmEntryLaw.measureReal_l2_opNorm_gt_le {Ω : Type*} [Measura
       field_simp [hB_pos.ne']; ring
     have h9_le : (9 : ℝ) ≤ Real.exp 3 := by
       have he : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      rw [show Real.exp 3 = Real.exp 1 ^ 3 by rw [← Real.exp_nat_mul]; norm_num]
+      rw [show Real.exp 3 = Real.exp 1 ^ 3 by rw [← exp_natCast_mul]; norm_num]
       exact (by norm_num : (9 : ℝ) ≤ (27 / 10) ^ 3).trans (pow_le_pow_left₀ (by positivity) he 3)
     have hcard_exp : (S.card : ℝ) * Real.exp (-(t ^ 2 / 512) * (n : ℝ)) ≤
         Real.exp (-(1 / 1024 : ℝ) * t ^ 2 * (n : ℝ)) := by
@@ -666,7 +668,7 @@ public theorem HasSymmEntryLaw.measureReal_l2_opNorm_gt_le {Ω : Type*} [Measura
         mul_le_mul_of_nonneg_right (by nlinarith) hn_pos.le
       refine (mul_le_mul_of_nonneg_right
         (hScard9.trans (pow_le_pow_left₀ (by positivity) h9_le n)) (Real.exp_nonneg _)).trans ?_
-      rw [← Real.exp_nat_mul, ← Real.exp_add, show (n : ℝ) * 3 = 3 * (n : ℝ) by ring]
+      rw [← exp_natCast_mul, ← Real.exp_add, show (n : ℝ) * 3 = 3 * (n : ℝ) by ring]
       exact Real.exp_le_exp.mpr (by linarith)
     calc P.real {ω | t * B * Real.sqrt n < ‖A ω‖}
         ≤ ∑ y ∈ S, P.real {ω | u ≤ |y.ofLp ⬝ᵥ (A ω *ᵥ y.ofLp)|} :=
@@ -742,8 +744,8 @@ public theorem hasSymmEntryLaw_symmMatrixOfUpperTri_pi {n : ℕ} (μ : Measure �
     · simpa only [symmMatrixOfUpperTri_apply_of_ge _ hji] using
         measurable_pi_apply (⟨(j, i), hji⟩ : {ij : Fin n × Fin n // ij.1 ≤ ij.2})
   · have hEq : (fun (p : {ij : Fin n × Fin n // ij.1 ≤ ij.2}) u ↦
-        symmMatrixOfUpperTri u p.1.1 p.1.2) = fun p u ↦ u p := by
-      ext p u; simpa using symmMatrixOfUpperTri_apply_of_le u p.2
+        symmMatrixOfUpperTri u p.val.1 p.val.2) = fun p u ↦ u p := by
+      ext p u; simpa using symmMatrixOfUpperTri_apply_of_le u p.property
     rw [hEq]; exact iIndepFun_pi fun _ ↦ aemeasurable_id
   · rw [show (fun u : {ij : Fin n × Fin n // ij.1 ≤ ij.2} → ℝ ↦ symmMatrixOfUpperTri u i j) =
         fun u ↦ u ⟨(i, j), hij⟩ from funext fun u ↦ symmMatrixOfUpperTri_apply_of_le u hij]

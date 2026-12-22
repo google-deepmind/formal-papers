@@ -54,6 +54,11 @@ infinite Rademacher sequence space `ProbabilityTheory.rademacherMeasure`.
   `ProbabilityTheory.littlewood_offord_complex_zero_sharpness_witness`,
   `ProbabilityTheory.rademacherMeasure_complex_ball_sub_measurable_witness`:
   concrete `[Nontrivial]` positive and hypothesis-sharpness witnesses.
+
+## References
+
+* Marcus Michelen, Oren Yakir, *Dragon curves in Littlewood roots*, arXiv:2606.25440 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,16 +167,16 @@ section RealRademacher
 private lemma rademacherBoolSign_sum_sub_of_subset {ι : Type*} [Fintype ι]
     {S : Finset ι} {v : ι → ℝ} {r : ℝ} (hr : 0 < r) (hv : ∀ j ∈ S, r ≤ |v j|)
     {x₁ x₂ : ι → Bool} (houtside : ∀ j ∉ S, x₁ j = x₂ j)
-    (hsub : Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₁ j.1 else !x₁ j.1) ⊂
-      Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₂ j.1 else !x₂ j.1)) :
+    (hsub : Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₁ j.val else !x₁ j.val) ⊂
+      Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₂ j.val else !x₂ j.val)) :
     2 * r ≤ (∑ j, rademacherBoolSign (x₂ j) * v j) - ∑ j, rademacherBoolSign (x₁ j) * v j := by
   classical
-  let A := Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₁ j.1 else !x₁ j.1)
-  let B := Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x₂ j.1 else !x₂ j.1)
+  let A := Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₁ j.val else !x₁ j.val)
+  let B := Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x₂ j.val else !x₂ j.val)
   change A ⊂ B at hsub
   have hdiff :
       (∑ j, rademacherBoolSign (x₂ j) * v j) - (∑ j, rademacherBoolSign (x₁ j) * v j) =
-        ∑ j : S, (rademacherBoolSign (x₂ j.1) - rademacherBoolSign (x₁ j.1)) * v j.1 := by
+        ∑ j : S, (rademacherBoolSign (x₂ j.val) - rademacherBoolSign (x₁ j.val)) * v j.val := by
     rw [← Finset.sum_sub_distrib, ← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ S)]
     have hzero : ∑ j ∈ Finset.univ.filter (· ∉ S),
         (rademacherBoolSign (x₂ j) * v j - rademacherBoolSign (x₁ j) * v j) = 0 := by
@@ -181,15 +186,15 @@ private lemma rademacherBoolSign_sum_sub_of_subset {ι : Type*} [Fintype ι]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hdiff]
   have hterm : ∀ j : S,
-      (rademacherBoolSign (x₂ j.1) - rademacherBoolSign (x₁ j.1)) * v j.1 =
-        if j ∈ B \ A then 2 * |v j.1| else 0 := by
+      (rademacherBoolSign (x₂ j.val) - rademacherBoolSign (x₁ j.val)) * v j.val =
+        if j ∈ B \ A then 2 * |v j.val| else 0 := by
     intro j
-    have hvne : v j.1 ≠ 0 := abs_pos.mp (hr.trans_le (hv j.1 j.2))
+    have hvne : v j.val ≠ 0 := abs_pos.mp (hr.trans_le (hv j.val j.property))
     have hjAB : j ∈ A → j ∈ B := fun h ↦ hsub.subset h
-    by_cases hpos : 0 < v j.1
-    · have hjA : j ∈ A ↔ x₁ j.1 = true := by simp [A, hpos]
-      have hjB : j ∈ B ↔ x₂ j.1 = true := by simp [B, hpos]
-      cases hx₁ : x₁ j.1 <;> cases hx₂ : x₂ j.1
+    by_cases hpos : 0 < v j.val
+    · have hjA : j ∈ A ↔ x₁ j.val = true := by simp [A, hpos]
+      have hjB : j ∈ B ↔ x₂ j.val = true := by simp [B, hpos]
+      cases hx₁ : x₁ j.val <;> cases hx₂ : x₂ j.val
       · simp [hjA, hjB, hx₁, hx₂]
       · have hmem : j ∈ B \ A := Finset.mem_sdiff.mpr ⟨hjB.mpr hx₂, by simp [hjA, hx₁]⟩
         simp only [hmem, ↓reduceIte, rademacherBoolSign_false, rademacherBoolSign_true]
@@ -197,10 +202,10 @@ private lemma rademacherBoolSign_sum_sub_of_subset {ι : Type*} [Fintype ι]
         ring
       · exfalso; exact absurd (hjAB (hjA.mpr hx₁)) (by simp [hjB, hx₂])
       · simp [hjA, hjB, hx₁, hx₂]
-    · have hneg : v j.1 < 0 := lt_of_le_of_ne (not_lt.mp hpos) hvne
-      have hjA : j ∈ A ↔ x₁ j.1 = false := by simp [A, hpos]
-      have hjB : j ∈ B ↔ x₂ j.1 = false := by simp [B, hpos]
-      cases hx₁ : x₁ j.1 <;> cases hx₂ : x₂ j.1
+    · have hneg : v j.val < 0 := lt_of_le_of_ne (not_lt.mp hpos) hvne
+      have hjA : j ∈ A ↔ x₁ j.val = false := by simp [A, hpos]
+      have hjB : j ∈ B ↔ x₂ j.val = false := by simp [B, hpos]
+      cases hx₁ : x₁ j.val <;> cases hx₂ : x₂ j.val
       · simp [hjA, hjB, hx₁, hx₂]
       · exfalso; exact absurd (hjAB (hjA.mpr hx₁)) (by simp [hjB, hx₂])
       · have hmem : j ∈ B \ A := Finset.mem_sdiff.mpr ⟨hjB.mpr hx₂, by simp [hjA, hx₁]⟩
@@ -213,8 +218,9 @@ private lemma rademacherBoolSign_sum_sub_of_subset {ι : Type*} [Fintype ι]
   rw [hfilter]
   obtain ⟨j₀, hj₀B, hj₀A⟩ := (Finset.ssubset_iff_of_subset hsub.subset).mp hsub
   have hj₀ : j₀ ∈ B \ A := Finset.mem_sdiff.mpr ⟨hj₀B, hj₀A⟩
-  have hle : 2 * r ≤ 2 * |v j₀.1| := mul_le_mul_of_nonneg_left (hv j₀.1 j₀.2) zero_le_two
-  exact hle.trans (Finset.single_le_sum (fun j _ ↦ mul_nonneg zero_le_two (abs_nonneg (v j.1))) hj₀)
+  have hle : 2 * r ≤ 2 * |v j₀.val| := mul_le_mul_of_nonneg_left (hv j₀.val j₀.property) zero_le_two
+  exact hle.trans (Finset.single_le_sum (fun j _ ↦ mul_nonneg zero_le_two (abs_nonneg
+      (v j.val))) hj₀)
 
 /-- Sperner counting bound for real Rademacher sums landing in any set `P` of diameter strictly
 less than `2 * r`, when `∀ j ∈ S, r ≤ |v j|` with `0 < r`. -/
@@ -232,9 +238,9 @@ theorem ncard_boolCube_rademacherSum_mem_le_choose {ι : Type*} [Fintype ι]
     ext x
     simp [T]
   rw [hTcard]
-  let outside : (ι → Bool) → ({j : ι // j ∉ S} → Bool) := fun x j ↦ x j.1
+  let outside : (ι → Bool) → ({j : ι // j ∉ S} → Bool) := fun x j ↦ x j.val
   let toSubset : (ι → Bool) → Finset S :=
-    fun x ↦ Finset.univ.filter (fun j : S ↦ if 0 < v j.1 then x j.1 else !x j.1)
+    fun x ↦ Finset.univ.filter (fun j : S ↦ if 0 < v j.val then x j.val else !x j.val)
   have hfiber : ∀ y : {j : ι // j ∉ S} → Bool,
       (T.filter (fun x ↦ outside x = y)).card ≤ S.card.choose (S.card / 2) := by
     intro y
@@ -632,16 +638,16 @@ theorem measurePreserving_restrict_rademacherMeasure (S : Finset ℕ) :
 the coordinates inside `S` and the complementary tail coordinates outside `S`. -/
 @[expose] def rademacherSplitEquiv (S : Finset ℕ) :
     (ℕ → Bool) ≃ᵐ (S → Bool) × ({k : ℕ // k ∉ S} → Bool) where
-  toFun ω := (fun j ↦ ω j.1, fun k ↦ ω k.1)
+  toFun ω := (fun j ↦ ω j.val, fun k ↦ ω k.val)
   invFun p k := if hk : k ∈ S then p.1 ⟨k, hk⟩ else p.2 ⟨k, hk⟩
   left_inv ω := by ext k; by_cases hk : k ∈ S <;> simp [hk]
   right_inv p := by
     ext j
-    · simp [j.2]
-    · simp [j.2]
+    · simp [j.property]
+    · simp [j.property]
   measurable_toFun := Measurable.prodMk
-    (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1)
-    (measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.1)
+    (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val)
+    (measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.val)
   measurable_invFun := by
     rw [measurable_pi_iff]
     intro k
@@ -663,7 +669,7 @@ the coordinates inside `S` and the complementary tail coordinates outside `S`. -
 
 @[simp]
 theorem rademacherSplitEquiv_apply (S : Finset ℕ) (ω : ℕ → Bool) :
-    rademacherSplitEquiv S ω = (fun j : S ↦ ω j.1, fun k : {k : ℕ // k ∉ S} ↦ ω k.1) :=
+    rademacherSplitEquiv S ω = (fun j : S ↦ ω j.val, fun k : {k : ℕ // k ∉ S} ↦ ω k.val) :=
   rfl
 
 @[simp]
@@ -682,17 +688,17 @@ theorem measurePreserving_rademacherSplitEquiv (S : Finset ℕ) :
         (Measure.infinitePi fun _ : {k : ℕ // k ∉ S} ↦
           bernoulliMeasure true false ⟨1 / 2, by norm_num⟩)) := by
   refine ⟨(rademacherSplitEquiv S).measurable, ?_⟩
-  have hind : IndepFun (fun ω (j : S) ↦ ω j.1) (fun ω (k : {k : ℕ // k ∉ S}) ↦ ω k.1)
+  have hind : IndepFun (fun ω (j : S) ↦ ω j.val) (fun ω (k : {k : ℕ // k ∉ S}) ↦ ω k.val)
       rademacherMeasure := by
     rw [rademacherMeasure_eq_infinitePi]
     exact (iIndepFun_infinitePi (X := fun _ (b : Bool) ↦ b) (fun _ ↦ measurable_id)).indepFun_set
       (S : Set ℕ) ((S : Set ℕ)ᶜ) disjoint_compl_right fun i ↦ measurable_pi_apply i
   have hprod := hind.map_prod_eq_prod_map_map
-    (measurable_pi_iff.mpr fun j : S ↦ measurable_pi_apply j.1).aemeasurable
-    (measurable_pi_iff.mpr fun k : {k : ℕ // k ∉ S} ↦ measurable_pi_apply k.1).aemeasurable
+    (measurable_pi_iff.mpr fun j : S ↦ measurable_pi_apply j.val).aemeasurable
+    (measurable_pi_iff.mpr fun k : {k : ℕ // k ∉ S} ↦ measurable_pi_apply k.val).aemeasurable
   have hto : ⇑(rademacherSplitEquiv S) =
-      fun ω ↦ (fun j : S ↦ ω j.1, fun k : {k : ℕ // k ∉ S} ↦ ω k.1) := rfl
-  have hfst : Measure.map (fun (ω : ℕ → Bool) (j : S) ↦ ω j.1) rademacherMeasure =
+      fun ω ↦ (fun j : S ↦ ω j.val, fun k : {k : ℕ // k ∉ S} ↦ ω k.val) := rfl
+  have hfst : Measure.map (fun (ω : ℕ → Bool) (j : S) ↦ ω j.val) rademacherMeasure =
       uniformBoolCubeMeasure S :=
     (measurePreserving_restrict_rademacherMeasure S).map_eq
   rw [hto, hprod, hfst]
@@ -709,11 +715,11 @@ theorem rademacherMeasure_complex_ball_le (S : Finset ℕ) (c : ℕ → ℂ) (ζ
   have heq :
       {ω : ℕ → Bool | ‖(∑ j ∈ S, rademacherCoeff j ω * c j) - ζ‖ ≤ R} =
         S.restrict ⁻¹'
-          {x : S → Bool | ‖(∑ j : S, (if x j then (1 : ℂ) else -1) * c j.1) - ζ‖ ≤ R} := by
+          {x : S → Bool | ‖(∑ j : S, (if x j then (1 : ℂ) else -1) * c j.val) - ζ‖ ≤ R} := by
     ext ω
     simp only [Set.mem_preimage, Set.mem_ofPred_eq]
     have hsum : (∑ j ∈ S, rademacherCoeff j ω * c j) =
-        ∑ j : S, (if S.restrict ω j then (1 : ℂ) else -1) * c j.1 := by
+        ∑ j : S, (if S.restrict ω j then (1 : ℂ) else -1) * c j.val := by
       rw [← Finset.sum_coe_sort S]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [rademacherCoeff_eq]
@@ -722,8 +728,8 @@ theorem rademacherMeasure_complex_ball_le (S : Finset ℕ) (c : ℕ → ℂ) (ζ
   rw [heq, (measurePreserving_restrict_rademacherMeasure S).measureReal_preimage
     (Set.Finite.measurableSet (Set.toFinite _)).nullMeasurableSet]
   simpa [Finset.card_univ, Fintype.card_coe] using
-    littlewood_offord_complex_ball_le_of_le (fun j : S ↦ c j.1) Finset.univ ζ hR
-      fun j _ ↦ hc j.1 j.2
+    littlewood_offord_complex_ball_le_of_le (fun j : S ↦ c j.val) Finset.univ ζ hR
+      fun j _ ↦ hc j.val j.property
 
 /-- Conditioned complex Littlewood–Offord bound on `ProbabilityTheory.rademacherMeasure`: if `Z`
 is measurable and depends only on coordinates outside `S`, then
@@ -760,23 +766,23 @@ theorem rademacherMeasure_complex_ball_sub_measurable_le (S : Finset ℕ) (c : �
     intro y
     let ζ : ℂ := Z ((rademacherSplitEquiv S).symm (fun _ ↦ false, y))
     have hslice : ((fun x : S → Bool ↦ (x, y)) ⁻¹' E') =
-        {x : S → Bool | ‖(∑ j : S, (if x j then (1 : ℂ) else -1) * c j.1) - ζ‖ ≤ R} := by
+        {x : S → Bool | ‖(∑ j : S, (if x j then (1 : ℂ) else -1) * c j.val) - ζ‖ ≤ R} := by
       ext x
       simp only [Set.mem_preimage, E', E, Set.mem_ofPred_eq]
       have hZxy : Z ((rademacherSplitEquiv S).symm (x, y)) = ζ := by
         refine hZ _ _ fun k hk ↦ ?_
         simp [hk]
       have hsum_xy : (∑ j ∈ S, rademacherCoeff j ((rademacherSplitEquiv S).symm (x, y)) * c j) =
-          ∑ j : S, (if x j then (1 : ℂ) else -1) * c j.1 := by
+          ∑ j : S, (if x j then (1 : ℂ) else -1) * c j.val := by
         rw [← Finset.sum_coe_sort S]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp [rademacherCoeff_eq, j.2]
+        simp [rademacherCoeff_eq, j.property]
       rw [hZxy, hsum_xy]
     rw [hslice, ← ENNReal.ofReal_toReal (measure_ne_top ν₁ _), ← measureReal_def]
     refine ENNReal.ofReal_le_ofReal ?_
     simpa [ν₁, Finset.card_univ, Fintype.card_coe] using
-      littlewood_offord_complex_ball_le_of_le (fun j : S ↦ c j.1) Finset.univ ζ hR
-        fun j _ ↦ hc j.1 j.2
+      littlewood_offord_complex_ball_le_of_le (fun j : S ↦ c j.val) Finset.univ ζ hR
+        fun j _ ↦ hc j.val j.property
   have hprod_le : (ν₁.prod ν₂) E' ≤
       ENNReal.ofReal (2 * Real.sqrt 2 / Real.sqrt (S.card + 1)) := by
     rw [Measure.prod_apply_symm hE'_meas]
@@ -800,15 +806,15 @@ theorem rademacherMeasure_complex_ball_sub_prefix_le (m : ℕ) (S : Finset ℕ)
     (Z : (Fin (m + 1) → Bool) → ℂ) :
     rademacherMeasure.real
         {ω | ‖(∑ j ∈ S, rademacherCoeff j ω * c j) -
-          Z (fun i : Fin (m + 1) ↦ ω i.1)‖ ≤ R} ≤
+          Z (fun i : Fin (m + 1) ↦ ω i.val)‖ ≤ R} ≤
       2 * Real.sqrt 2 / Real.sqrt (S.card + 1) := by
-  let Z' : (ℕ → Bool) → ℂ := fun ω ↦ Z (fun i : Fin (m + 1) ↦ ω i.1)
+  let Z' : (ℕ → Bool) → ℂ := fun ω ↦ Z (fun i : Fin (m + 1) ↦ ω i.val)
   have hZm : Measurable Z' :=
-    (measurable_of_finite Z).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1)
+    (measurable_of_finite Z).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val)
   have hZ : ∀ ω₁ ω₂, (∀ k ∉ S, ω₁ k = ω₂ k) → Z' ω₁ = Z' ω₂ := by
     intro ω₁ ω₂ hω
     refine congrArg Z (funext fun i ↦ ?_)
-    exact hω i.1 fun hi ↦ by have := hS i.1 hi; omega
+    exact hω i.val fun hi ↦ by have := hS i.val hi; omega
   exact rademacherMeasure_complex_ball_sub_measurable_le S c hR hc hZm hZ
 
 /-- Infinite-series complex Littlewood–Offord bound on `ProbabilityTheory.rademacherMeasure`:

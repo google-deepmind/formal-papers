@@ -43,6 +43,12 @@ $A \in M_n(K)$, $B \in M_{n \times m}(K)$, and $C \in M_{m \times n}(K)$.
   `Matrix.exists_not_hasRegularRelativeDegree_mul_left_fin_two_rat`: explicit $2 \times 2$
   rational witnesses for existence and failure of regular relative degree under output
   transformation.
+
+## References
+
+* Shida Cao, Bin Zhou, Guang-Ren Duan, *Determination of the output injection of invertible
+  linear systems for guaranteeing a regular relative degree*, arXiv:2609.20018 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,14 +199,14 @@ theorem hasRegularRelativeDegree_iff {n m : ℕ} {K : Type*} [CommRing K]
 def outputControllabilityMatrix {n m : ℕ} {K : Type*} [Semiring K]
     (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) (Fin m) K)
     (C : Matrix (Fin m) (Fin n) K) (i : ℕ) : Matrix (Fin m) (Fin i × Fin m) K :=
-  Matrix.of fun a p ↦ (C * A ^ p.1.1 * B) a p.2
+  Matrix.of fun a p ↦ (C * A ^ p.1.val * B) a p.2
 
 /-- Definitional unfolding of `Matrix.outputControllabilityMatrix`. -/
 theorem outputControllabilityMatrix_def {n m : ℕ} {K : Type*} [Semiring K]
     (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) (Fin m) K)
     (C : Matrix (Fin m) (Fin n) K) (i : ℕ) :
     outputControllabilityMatrix A B C i =
-      Matrix.of fun a p ↦ (C * A ^ p.1.1 * B) a p.2 := by
+      Matrix.of fun a p ↦ (C * A ^ p.1.val * B) a p.2 := by
   unfold outputControllabilityMatrix; rfl
 
 /-- Entrywise evaluation of `Matrix.outputControllabilityMatrix`. -/
@@ -208,7 +214,7 @@ theorem outputControllabilityMatrix_def {n m : ℕ} {K : Type*} [Semiring K]
 theorem outputControllabilityMatrix_apply {n m : ℕ} {K : Type*} [Semiring K]
     (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) (Fin m) K)
     (C : Matrix (Fin m) (Fin n) K) (i : ℕ) (a : Fin m) (p : Fin i × Fin m) :
-    outputControllabilityMatrix A B C i a p = (C * A ^ p.1.1 * B) a p.2 := by
+    outputControllabilityMatrix A B C i a p = (C * A ^ p.1.val * B) a p.2 := by
   simp [outputControllabilityMatrix_def]
 
 /-- The order-`0` output controllability matrix is empty (hence zero). -/
@@ -239,7 +245,8 @@ theorem invertibilityMatrix_apply {n m : ℕ} {K : Type*} [Semiring K]
     (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) (Fin m) K)
     (C : Matrix (Fin m) (Fin n) K) (i : ℕ) (p q : Fin i × Fin m) :
     invertibilityMatrix A B C i p q =
-      if p.1.1 + q.1.1 < i - 1 then 0 else (C * A ^ (p.1.1 + q.1.1 + 1 - i) * B) p.2 q.2 := by
+      if p.1.val + q.1.val < i - 1 then 0
+      else (C * A ^ (p.1.val + q.1.val + 1 - i) * B) p.2 q.2 := by
   simp [invertibilityMatrix_def]
 
 /-- The order-`0` invertibility matrix is empty (hence zero). -/
@@ -341,15 +348,15 @@ private lemma isUnit_det_of_rank_eq_fin {K : Type*} [Field K] {m : ℕ}
     (M : Matrix (Fin m) (Fin m) K) (h : M.rank = m) : IsUnit M.det := by
   have hcol : LinearIndependent K M.transpose.col :=
     linearIndependent_iff_card_eq_finrank_span.mpr
-      (by rw [Fintype.card_fin]; exact h.symm.trans (Matrix.rank_eq_finrank_span_row M))
-  have hsurj : Function.Surjective (Matrix.toLin' M.transpose) :=
+      (by rw [Fintype.card_fin]; exact h.symm.trans (Matrix.finrank_span_range_row M).symm)
+  have hsurj : Function.Surjective M.transpose.mulVecLin :=
     LinearMap.injective_iff_surjective.mp (Matrix.mulVec_injective_iff.mpr hcol)
   choose B hB using fun j : Fin m ↦ hsurj (Pi.single j 1)
   have hmul : M.transpose * Matrix.of (fun r c ↦ B c r) = 1 := by
     ext r c
     have hc := congr_fun (hB c) r
-    simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-      Pi.single_apply, eq_comm] using hc
+    simpa [Matrix.mulVecLin_apply, Matrix.mulVec, Matrix.vecMul, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, Pi.single_apply, mul_comm] using hc
   exact IsUnit.of_mul_eq_one _ (by rw [← Matrix.det_transpose M, ← Matrix.det_mul, hmul,
     Matrix.det_one])
 
@@ -476,11 +483,11 @@ theorem hasRegularRelativeDegreeWith_conj_iff {n m : ℕ} {K : Type*} [CommRing 
     mimoCouplingMatrix_conj A B C Tx Tu hTx, Matrix.det_mul]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ h.mul hTu_inv⟩
   rcases h with ⟨u, hu⟩
-  refine IsUnit.of_mul_eq_one (Tu⁻¹.det * (u⁻¹ : Kˣ).1) ?_
+  refine IsUnit.of_mul_eq_one (Tu⁻¹.det * (u⁻¹ : Kˣ).val) ?_
   calc
-    (mimoCouplingMatrix A B C r).det * (Tu⁻¹.det * (u⁻¹ : Kˣ).1) =
-        ((mimoCouplingMatrix A B C r).det * Tu⁻¹.det) * (u⁻¹ : Kˣ).1 := by ring
-    _ = (u : K) * (u⁻¹ : Kˣ).1 := by rw [hu]
+    (mimoCouplingMatrix A B C r).det * (Tu⁻¹.det * (u⁻¹ : Kˣ).val) =
+        ((mimoCouplingMatrix A B C r).det * Tu⁻¹.det) * (u⁻¹ : Kˣ).val := by ring
+    _ = (u : K) * (u⁻¹ : Kˣ).val := by rw [hu]
     _ = 1 := u.mul_inv
 
 /-- `HasRegularRelativeDegree` is invariant under state and input coordinate transformations. -/
@@ -546,11 +553,11 @@ private def feedbackUpperTriangular {n m : ℕ} {K : Type*} [Semiring K]
     (Kf : Matrix (Fin m) (Fin n) K) (i : ℕ) :
     Matrix (Fin i × Fin m) (Fin i × Fin m) K :=
   Matrix.of fun p q ↦
-    if p.1.1 ≤ q.1.1 then feedbackSeries A B Kf (q.1.1 - p.1.1) p.2 q.2 else 0
+    if p.1.val ≤ q.1.val then feedbackSeries A B Kf (q.1.val - p.1.val) p.2 q.2 else 0
 
 private lemma val_finProdFinEquiv_symm {i m : ℕ} (x : Fin (i * m)) :
-    (x : ℕ) = (finProdFinEquiv.symm x).1.1 * m + (finProdFinEquiv.symm x).2.1 := by
-  have h : (finProdFinEquiv (finProdFinEquiv.symm x) : ℕ) = x.1 :=
+    (x : ℕ) = (finProdFinEquiv.symm x).1.val * m + (finProdFinEquiv.symm x).2.val := by
+  have h : (finProdFinEquiv (finProdFinEquiv.symm x) : ℕ) = x.val :=
     congrArg Fin.val (finProdFinEquiv.apply_symm_apply x)
   rw [← h]
   simp only [finProdFinEquiv, Equiv.coe_fn_mk, Fin.val_mk]
@@ -566,17 +573,17 @@ private lemma isUnit_det_feedbackUpperTriangular {n m : ℕ} {K : Type*} [CommRi
     change feedbackUpperTriangular A B Kf i
       (finProdFinEquiv.symm x) (finProdFinEquiv.symm y) = 0
     simp only [feedbackUpperTriangular, Matrix.of_apply]
-    have hlt_val : (finProdFinEquiv.symm y).1.1 * m + (finProdFinEquiv.symm y).2.1 <
-        (finProdFinEquiv.symm x).1.1 * m + (finProdFinEquiv.symm x).2.1 := by
+    have hlt_val : (finProdFinEquiv.symm y).1.val * m + (finProdFinEquiv.symm y).2.val <
+        (finProdFinEquiv.symm x).1.val * m + (finProdFinEquiv.symm x).2.val := by
       rw [← val_finProdFinEquiv_symm y, ← val_finProdFinEquiv_symm x]
       exact hlt
-    have hy2 := (finProdFinEquiv.symm y).2.2
-    have hx2 := (finProdFinEquiv.symm x).2.2
+    have hy2 := (finProdFinEquiv.symm y).2.isLt
+    have hx2 := (finProdFinEquiv.symm x).2.isLt
     split_ifs with hle
-    · have heq1 : (finProdFinEquiv.symm y).1.1 = (finProdFinEquiv.symm x).1.1 := by nlinarith
+    · have heq1 : (finProdFinEquiv.symm y).1.val = (finProdFinEquiv.symm x).1.val := by nlinarith
       have hne2 : (finProdFinEquiv.symm x).2 ≠ (finProdFinEquiv.symm y).2 := by
         intro heq2
-        have hlt2 : (finProdFinEquiv.symm y).2.1 < (finProdFinEquiv.symm x).2.1 := by nlinarith
+        have hlt2 : (finProdFinEquiv.symm y).2.val < (finProdFinEquiv.symm x).2.val := by nlinarith
         exact lt_irrefl _ (heq2 ▸ hlt2)
       rw [heq1, Nat.sub_self, feedbackSeries, Matrix.one_apply_ne hne2]
     · rfl
@@ -604,7 +611,8 @@ private lemma outputControllabilityMatrix_add_mul_left {n m : ℕ} {K : Type*} [
         outputControllabilityMatrix A B C i a (q, c) *
           feedbackUpperTriangular A B Kf i (q, c) p) =
       ∑ q : Fin i,
-        if q.1 ≤ p.1.1 then ((C * A ^ q.1 * B) * feedbackSeries A B Kf (p.1.1 - q.1)) a p.2
+        if q.val ≤ p.1.val then
+          ((C * A ^ q.val * B) * feedbackSeries A B Kf (p.1.val - q.val)) a p.2
         else 0 := by
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp only [outputControllabilityMatrix_apply, feedbackUpperTriangular, Matrix.of_apply]
@@ -613,16 +621,16 @@ private lemma outputControllabilityMatrix_add_mul_left {n m : ℕ} {K : Type*} [
     · simp only [mul_zero, Finset.sum_const_zero]
   rw [hsplit, ← Finset.sum_filter]
   have hbij :
-      (∑ q ∈ Finset.univ.filter (fun q : Fin i ↦ q.1 ≤ p.1.1),
-        ((C * A ^ q.1 * B) * feedbackSeries A B Kf (p.1.1 - q.1)) a p.2) =
-      ∑ j ∈ Finset.range (p.1.1 + 1),
-        ((C * A ^ j * B) * feedbackSeries A B Kf (p.1.1 - j)) a p.2 := by
+      (∑ q ∈ Finset.univ.filter (fun q : Fin i ↦ q.val ≤ p.1.val),
+        ((C * A ^ q.val * B) * feedbackSeries A B Kf (p.1.val - q.val)) a p.2) =
+      ∑ j ∈ Finset.range (p.1.val + 1),
+        ((C * A ^ j * B) * feedbackSeries A B Kf (p.1.val - j)) a p.2 := by
     refine Finset.sum_nbij Fin.val (fun q hq ↦ ?_) (fun q₁ _ q₂ _ h ↦ Fin.ext h)
       (fun j hj ↦ ?_) (fun _ _ ↦ rfl)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
       exact Finset.mem_range.mpr (by omega)
-    · have hj' : j ≤ p.1.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      exact ⟨⟨j, lt_of_le_of_lt hj' p.1.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj'⟩, rfl⟩
+    · have hj' : j ≤ p.1.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      exact ⟨⟨j, lt_of_le_of_lt hj' p.1.isLt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj'⟩, rfl⟩
   rw [hbij, Matrix.sum_apply]
 
 private lemma invertibilityMatrix_add_mul_left {n m : ℕ} {K : Type*} [Semiring K]
@@ -638,17 +646,17 @@ private lemma invertibilityMatrix_add_mul_left {n m : ℕ} {K : Type*} [Semiring
       (∑ q : Fin i, ∑ c : Fin m,
         invertibilityMatrix A B C i p (q, c) * feedbackUpperTriangular A B Kf i (q, c) q') =
       ∑ q : Fin i,
-        if i - 1 ≤ p.1.1 + q.1 ∧ q.1 ≤ q'.1.1 then
-          ((C * A ^ (p.1.1 + q.1 + 1 - i) * B) *
-            feedbackSeries A B Kf (q'.1.1 - q.1)) p.2 q'.2
+        if i - 1 ≤ p.1.val + q.val ∧ q.val ≤ q'.1.val then
+          ((C * A ^ (p.1.val + q.val + 1 - i) * B) *
+            feedbackSeries A B Kf (q'.1.val - q.val)) p.2 q'.2
         else 0 := by
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp only [invertibilityMatrix_apply, feedbackUpperTriangular, Matrix.of_apply]
-    by_cases h1 : p.1.1 + q.1 < i - 1
-    · have hnot : ¬(i - 1 ≤ p.1.1 + q.1 ∧ q.1 ≤ q'.1.1) := by omega
+    by_cases h1 : p.1.val + q.val < i - 1
+    · have hnot : ¬(i - 1 ≤ p.1.val + q.val ∧ q.val ≤ q'.1.val) := by omega
       simp only [h1, hnot, ↓reduceIte, zero_mul, Finset.sum_const_zero]
-    · by_cases h2 : q.1 ≤ q'.1.1
-      · have hyes : i - 1 ≤ p.1.1 + q.1 ∧ q.1 ≤ q'.1.1 := by omega
+    · by_cases h2 : q.val ≤ q'.1.val
+      · have hyes : i - 1 ≤ p.1.val + q.val ∧ q.val ≤ q'.1.val := by omega
         simp only [h1, h2, hyes, ↓reduceIte, Matrix.mul_apply, and_self]
       · simp only [h1, h2, ↓reduceIte, and_false, mul_zero, Finset.sum_const_zero]
   rw [hinner, ← Finset.sum_filter]
@@ -659,8 +667,8 @@ private lemma invertibilityMatrix_add_mul_left {n m : ℕ} {K : Type*} [Semiring
     omega
   · rw [markov_add_mul_left, Matrix.sum_apply]
     symm
-    set k := p.1.1 + q'.1.1 + 1 - i
-    refine Finset.sum_nbij (fun q : Fin i ↦ p.1.1 + q.1 + 1 - i)
+    set k := p.1.val + q'.1.val + 1 - i
+    refine Finset.sum_nbij (fun q : Fin i ↦ p.1.val + q.val + 1 - i)
       (fun q hq ↦ ?_) (fun q₁ hq₁ q₂ hq₂ h ↦ ?_) (fun u hu ↦ ?_) (fun q hq ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
       exact Finset.mem_range.mpr (by omega)
@@ -669,13 +677,13 @@ private lemma invertibilityMatrix_add_mul_left {n m : ℕ} {K : Type*} [Semiring
       dsimp at h
       exact Fin.ext (by omega)
     · have hu' : u ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hu)
-      let qval := u + i - 1 - p.1.1
+      let qval := u + i - 1 - p.1.val
       have hq_lt : qval < i := by omega
       exact ⟨⟨qval, hq_lt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp [qval]; omega⟩,
         by dsimp [qval]; omega⟩
     · have hq' := (Finset.mem_filter.mp hq).2
       exact congrArg
-        (fun d ↦ ((C * A ^ (p.1.1 + q.1 + 1 - i) * B) * feedbackSeries A B Kf d) p.2 q'.2)
+        (fun d ↦ ((C * A ^ (p.1.val + q.val + 1 - i) * B) * feedbackSeries A B Kf d) p.2 q'.2)
         (by dsimp [k]; omega)
 
 /-- The rank of `invertibilityMatrix A B C i` is invariant under state feedback
@@ -702,12 +710,12 @@ private lemma transpose_invertibilityMatrix {n m : ℕ} {K : Type*} [CommRing K]
     (C : Matrix (Fin m) (Fin n) K) (i : ℕ) :
     (invertibilityMatrix A B C i)ᵀ = invertibilityMatrix Aᵀ Cᵀ Bᵀ i := by
   ext p q
-  simp only [Matrix.transpose_apply, invertibilityMatrix_apply, Nat.add_comm q.1.1 p.1.1]
+  simp only [Matrix.transpose_apply, invertibilityMatrix_apply, Nat.add_comm q.1.val p.1.val]
   split_ifs with hlt
   · rfl
   · have htr :
-        ((C * A ^ (p.1.1 + q.1.1 + 1 - i) * B)ᵀ) p.2 q.2 =
-          (C * A ^ (p.1.1 + q.1.1 + 1 - i) * B) q.2 p.2 := rfl
+        ((C * A ^ (p.1.val + q.1.val + 1 - i) * B)ᵀ) p.2 q.2 =
+          (C * A ^ (p.1.val + q.1.val + 1 - i) * B) q.2 p.2 := rfl
     rw [← htr, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_pow,
       Matrix.mul_assoc]
 
@@ -768,15 +776,16 @@ theorem rank_invertibilityMatrix_equiv {n m : ℕ} {K : Type*} [Field K]
         blockDiagRepeat Ty i * invertibilityMatrix A B C i * blockDiagRepeat Tu⁻¹ i := by
     ext ⟨p₁, p₂⟩ ⟨q₁, q₂⟩
     have hmark :
-        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ (p₁.1 + q₁.1 + 1 - i) * (Tx * B * Tu⁻¹) =
-          Ty * (C * A ^ (p₁.1 + q₁.1 + 1 - i) * B) * Tu⁻¹ := by
+        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ (p₁.val + q₁.val + 1 - i) * (Tx * B * Tu⁻¹) =
+          Ty * (C * A ^ (p₁.val + q₁.val + 1 - i) * B) * Tu⁻¹ := by
       calc
-        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ (p₁.1 + q₁.1 + 1 - i) * (Tx * B * Tu⁻¹) =
-            Ty * ((C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ (p₁.1 + q₁.1 + 1 - i) * (Tx * B * Tu⁻¹)) := by
+        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ (p₁.val + q₁.val + 1 - i) * (Tx * B * Tu⁻¹) =
+            Ty * ((C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ (p₁.val + q₁.val + 1 - i) *
+              (Tx * B * Tu⁻¹)) := by
           simp only [Matrix.mul_assoc]
-        _ = Ty * (C * A ^ (p₁.1 + q₁.1 + 1 - i) * B * Tu⁻¹) := by
+        _ = Ty * (C * A ^ (p₁.val + q₁.val + 1 - i) * B * Tu⁻¹) := by
           rw [conj_markov A B C Tx Tu hTx]
-        _ = Ty * (C * A ^ (p₁.1 + q₁.1 + 1 - i) * B) * Tu⁻¹ := by
+        _ = Ty * (C * A ^ (p₁.val + q₁.val + 1 - i) * B) * Tu⁻¹ := by
           simp only [Matrix.mul_assoc]
     rw [invertibilityMatrix_apply,
       Matrix.mul_apply (M := blockDiagRepeat Ty i * invertibilityMatrix A B C i)
@@ -789,7 +798,7 @@ theorem rank_invertibilityMatrix_equiv {n m : ℕ} {K : Type*} [Field K]
             (blockDiagRepeat Ty i * invertibilityMatrix A B C i) (p₁, p₂) (q₁, x) *
               blockDiagRepeat Tu⁻¹ i (q₁, x) (q₁, q₂)) =
           ∑ x : Fin m, (∑ x₂ : Fin m, Ty p₂ x₂ *
-            if p₁.1 + q₁.1 < i - 1 then 0 else (C * A ^ (p₁.1 + q₁.1 + 1 - i) * B) x₂ x) *
+            if p₁.val + q₁.val < i - 1 then 0 else (C * A ^ (p₁.val + q₁.val + 1 - i) * B) x₂ x) *
             Tu⁻¹ x q₂ := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         have hbr : blockDiagRepeat Tu⁻¹ i (q₁, x) (q₁, q₂) = Tu⁻¹ x q₂ := by
@@ -833,18 +842,18 @@ theorem rank_outputControllabilityMatrix_equiv {n m : ℕ} {K : Type*} [Field K]
         Ty * outputControllabilityMatrix A B C i * blockDiagRepeat Tu⁻¹ i := by
     ext a ⟨q₁, q₂⟩
     have hmark :
-        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ q₁.1 * (Tx * B * Tu⁻¹) =
-          Ty * (C * A ^ q₁.1 * B) * Tu⁻¹ := by
+        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ q₁.val * (Tx * B * Tu⁻¹) =
+          Ty * (C * A ^ q₁.val * B) * Tu⁻¹ := by
       calc
-        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ q₁.1 * (Tx * B * Tu⁻¹) =
-            Ty * ((C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ q₁.1 * (Tx * B * Tu⁻¹)) := by
+        (Ty * C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ q₁.val * (Tx * B * Tu⁻¹) =
+            Ty * ((C * Tx⁻¹) * (Tx * A * Tx⁻¹) ^ q₁.val * (Tx * B * Tu⁻¹)) := by
           simp only [Matrix.mul_assoc]
-        _ = Ty * (C * A ^ q₁.1 * B * Tu⁻¹) := by rw [conj_markov A B C Tx Tu hTx]
-        _ = Ty * (C * A ^ q₁.1 * B) * Tu⁻¹ := by simp only [Matrix.mul_assoc]
+        _ = Ty * (C * A ^ q₁.val * B * Tu⁻¹) := by rw [conj_markov A B C Tx Tu hTx]
+        _ = Ty * (C * A ^ q₁.val * B) * Tu⁻¹ := by simp only [Matrix.mul_assoc]
     rw [outputControllabilityMatrix_apply, hmark]
     calc
-      (Ty * (C * A ^ q₁.1 * B) * Tu⁻¹) a q₂ =
-          ∑ c : Fin m, (∑ x : Fin m, Ty a x * (C * A ^ q₁.1 * B) x c) * Tu⁻¹ c q₂ := rfl
+      (Ty * (C * A ^ q₁.val * B) * Tu⁻¹) a q₂ =
+          ∑ c : Fin m, (∑ x : Fin m, Ty a x * (C * A ^ q₁.val * B) x c) * Tu⁻¹ c q₂ := rfl
       _ = (Ty * outputControllabilityMatrix A B C i * blockDiagRepeat Tu⁻¹ i) a (q₁, q₂) := by
         rw [Matrix.mul_apply (M := Ty * outputControllabilityMatrix A B C i)
           (N := blockDiagRepeat Tu⁻¹ i), Fintype.sum_prod_type, Finset.sum_eq_single q₁]

@@ -17,16 +17,14 @@ limitations under the License.
 module
 
 public import PaperLib.NumericalAnalysis.Approximation.BSpline
-public import PaperLib.NumericalAnalysis.Approximation.BSplineCalculus
 public import PaperLib.NumericalAnalysis.Approximation.BSplineRiesz.Marsden
 public import PaperLib.NumericalAnalysis.Approximation.SplineProduct.Closure
-public import PaperLib.NumericalAnalysis.Quadrature.LagrangeInterpolation
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.Taylor
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Matrix.Basic
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.Tactic
+
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Auxiliary Lemmas for Spline Quasi-Interpolation and Superconvergent Quadrature
@@ -38,9 +36,15 @@ Internal supporting lemmas for `PaperLib.NumericalAnalysis.Quadrature.SplineQuas
 * two-sided Taylor remainder and affine chain-rule bounds on compact intervals;
 * abstract unit-interval even-degree superconvergence error bound via local Taylor expansion and
   interior reflection cancellation.
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Polynomial
 open MeasureTheory
@@ -678,6 +682,7 @@ lemma abs_uniformNode_sub_le_of_clampedBasis_ne_zero {n p : ℕ} (hn : 1 ≤ n)
 
 /-- Clamped unit-interval spline quasi-interpolant for an arbitrary nodal-to-B-spline matrix `A`
 on uniform nodes `r / n`. -/
+@[expose]
 noncomputable def unitClampedQI {n p : ℕ} (Ξ₀ : BSpline.KnotVector)
     (A : Matrix (Fin (n + 1)) (Fin (n + p)) ℝ) (g : ℝ → ℝ) (x : ℝ) : ℝ :=
   ∑ m : Fin (n + p),

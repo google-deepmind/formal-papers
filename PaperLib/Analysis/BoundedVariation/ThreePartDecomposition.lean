@@ -35,6 +35,12 @@ continuous) part `u_c`, matching the Lebesgue–atomic decomposition of `derivSi
 * `MeasureTheory.three_part_decomposition_unitInterval_witness`: concrete non-vacuity witness
   `u(x) = x + 1_{[1/2, ∞)}(x) + cantorFunction(x)` on `(0, 1)` with simultaneously nonzero
   absolutely continuous, atomic, and singular-continuous derivative parts.
+
+## References
+
+* Veronika Auer-Volkmann, Lisa Beck, Bernd Schmidt, *Eigendamage: an Eigendeformation model for
+  the variational approximation of cohesive fracture -- a one-dimensional case study*,
+  arXiv:2106.06470 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,7 +59,7 @@ def mapSignedMeasureIoo (a b : ℝ) (σ : SignedMeasure (Ioo a b)) : SignedMeasu
 @[simp] theorem mapSignedMeasureIoo_apply (a b : ℝ) (σ : SignedMeasure (Ioo a b))
     {s : Set ℝ} (hs : MeasurableSet s) :
     mapSignedMeasureIoo a b σ s = σ (((↑) : Ioo a b → ℝ) ⁻¹' s) :=
-  VectorMeasure.map_apply σ measurable_subtype_coe hs
+  VectorMeasure.map_apply σ measurable_subtypeVal hs
 
 theorem comapSignedMeasureIoo_mapSignedMeasureIoo (a b : ℝ) (σ : SignedMeasure (Ioo a b)) :
     comapSignedMeasureIoo a b (mapSignedMeasureIoo a b σ) = σ := by
@@ -82,25 +88,25 @@ private lemma cumulative_mapSignedMeasureIoo_props {a b : ℝ} (σ : SignedMeasu
     rw [mapSignedMeasureIoo_apply a b σ measurableSet_Iic]
     have hemp : ((↑) : Ioo a b → ℝ) ⁻¹' Iic x = ∅ := by
       ext z; simp only [mem_preimage, mem_Iic, mem_empty_iff_false, iff_false]
-      exact (hx.trans_lt z.2.1).not_ge
+      exact (hx.trans_lt z.property.1).not_ge
     rw [hemp, VectorMeasure.empty]
   have hge_b : ∀ x ≥ b, F x = σ univ := fun x hx ↦ by
     dsimp [F, μ]
     rw [mapSignedMeasureIoo_apply a b σ measurableSet_Iic]
     have huniv : ((↑) : Ioo a b → ℝ) ⁻¹' Iic x = univ := by
       ext z; simp only [mem_preimage, mem_Iic, mem_univ, iff_true]
-      exact z.2.2.le.trans hx
+      exact z.property.2.le.trans hx
     rw [huniv]
   have hvar_le : eVariationOn F univ ≤ μ.variation univ := by
     refine iSup_le fun ⟨n, p, hp_mono, _⟩ ↦ ?_
     have hstep (i : Finset.range n) :
-        edist (F (p (i.1 + 1))) (F (p i.1)) ≤ μ.variation (Ioc (p i.1) (p (i.1 + 1))) := by
-      have hle : p i.1 ≤ p (i.1 + 1) := hp_mono (Nat.le_succ i.1)
-      have hdiff : F (p (i.1 + 1)) - F (p i.1) = μ (Ioc (p i.1) (p (i.1 + 1))) := by
+        edist (F (p (i.val + 1))) (F (p i.val)) ≤ μ.variation (Ioc (p i.val) (p (i.val + 1))) := by
+      have hle : p i.val ≤ p (i.val + 1) := hp_mono (Nat.le_succ i.val)
+      have hdiff : F (p (i.val + 1)) - F (p i.val) = μ (Ioc (p i.val) (p (i.val + 1))) := by
         dsimp [F]
-        have hu : Iic (p i.1) ∪ Ioc (p i.1) (p (i.1 + 1)) = Iic (p (i.1 + 1)) :=
+        have hu : Iic (p i.val) ∪ Ioc (p i.val) (p (i.val + 1)) = Iic (p (i.val + 1)) :=
           Iic_union_Ioc_eq_Iic hle
-        have hd : Disjoint (Iic (p i.1)) (Ioc (p i.1) (p (i.1 + 1))) :=
+        have hd : Disjoint (Iic (p i.val)) (Ioc (p i.val) (p (i.val + 1))) :=
           Set.disjoint_left.mpr fun z hz₁ hz₂ ↦ hz₂.1.not_ge hz₁
         have hadd := VectorMeasure.of_union (v := μ) hd measurableSet_Iic measurableSet_Ioc
         rw [hu] at hadd; linarith
@@ -231,7 +237,7 @@ private lemma cumulative_mapSignedMeasureIoo_props {a b : ℝ} (σ : SignedMeasu
 /-- Cumulative **pure jump function** on `ℝ` associated to `u` on `(a, b)`, summing
 `approxJump u y` over all `y ∈ approxJumpSet a b u` with `y ≤ x`. -/
 def pureJumpFunction (a b : ℝ) (u : ℝ → ℝ) (x : ℝ) : ℝ :=
-  ∑' y : {y : ℝ // y ∈ approxJumpSet a b u ∧ y ≤ x}, approxJump u y.1
+  ∑' y : {y : ℝ // y ∈ approxJumpSet a b u ∧ y ≤ x}, approxJump u y.val
 
 private lemma pureJumpFunction_eq_atomicPart_Iic {a b : ℝ} (hab : a < b) {u : ℝ → ℝ}
     (hu : MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u) (x : ℝ) :
@@ -239,35 +245,35 @@ private lemma pureJumpFunction_eq_atomicPart_Iic {a b : ℝ} (hab : a < b) {u : 
       mapSignedMeasureIoo a b (derivSignedMeasure a b u).atomicPart (Iic x) := by
   let μ := derivSignedMeasure a b u
   let S : Set (Ioo a b) := ((↑) : Ioo a b → ℝ) ⁻¹' Iic x
-  have hSm : MeasurableSet S := measurableSet_Iic.preimage measurable_subtype_coe
+  have hSm : MeasurableSet S := measurableSet_Iic.preimage measurable_subtypeVal
   rw [mapSignedMeasureIoo_apply a b μ.atomicPart measurableSet_Iic]
   change pureJumpFunction a b u x = μ.atomicPart S
   obtain ⟨hcnt, -, -⟩ := countable_approxJumpSet_and_summable_of_memBV hab hu
   let J := approxJumpSet a b u
   have hpure_eq : pureJumpFunction a b u x =
-      ∑' y : J, if y.1 ≤ x then approxJump u y.1 else 0 := by
-    let P : Set J := {y : J | y.1 ≤ x}
+      ∑' y : J, if y.val ≤ x then approxJump u y.val else 0 := by
+    let P : Set J := {y : J | y.val ≤ x}
     let e : {y : ℝ // y ∈ J ∧ y ≤ x} ≃ P :=
-      { toFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
-        invFun := fun y ↦ ⟨y.1.1, ⟨y.1.2, y.2⟩⟩
+      { toFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
+        invFun := fun y ↦ ⟨y.val.val, ⟨y.val.property, y.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     calc
       pureJumpFunction a b u x
-          = ∑' y : P, approxJump u y.1.1 :=
-            e.tsum_eq (fun y : P ↦ approxJump u y.1.1) |>.symm ▸ rfl
-      _ = ∑' y : J, P.indicator (fun y : J ↦ approxJump u y.1) y :=
-            tsum_subtype P (fun y : J ↦ approxJump u y.1)
-      _ = ∑' y : J, if y.1 ≤ x then approxJump u y.1 else 0 := by
+          = ∑' y : P, approxJump u y.val.val :=
+            e.tsum_eq (fun y : P ↦ approxJump u y.val.val) |>.symm ▸ rfl
+      _ = ∑' y : J, P.indicator (fun y : J ↦ approxJump u y.val) y :=
+            tsum_subtype P (fun y : J ↦ approxJump u y.val)
+      _ = ∑' y : J, if y.val ≤ x then approxJump u y.val else 0 := by
             refine tsum_congr fun y ↦ ?_
-            by_cases hy : y.1 ≤ x
+            by_cases hy : y.val ≤ x
             · simp [P, hy]
             · simp [P, hy]
   rw [hpure_eq]
   have _ : Countable J := hcnt.to_subtype
-  let g : J → Ioo a b := fun y ↦ ⟨y.1, y.2.1⟩
+  let g : J → Ioo a b := fun y ↦ ⟨y.val, y.property.1⟩
   have hg_inj : Function.Injective g := fun y₁ y₂ h ↦
-    Subtype.ext (congrArg (fun z : Ioo a b ↦ z.1) h)
+    Subtype.ext (congrArg (fun z : Ioo a b ↦ z.val) h)
   have hrange_cnt : (range g).Countable := countable_range g
   have hrange_meas : MeasurableSet (range g) := hrange_cnt.measurableSet
   have hcompl_zero : μ.atomicPart (S \ range g) = 0 := by
@@ -277,15 +283,15 @@ private lemma pureJumpFunction_eq_atomicPart_Iic {a b : ℝ} (hab : a < b) {u : 
         have hcnt_inter : ((S \ range g) ∩ A).Countable := hAc.mono inter_subset_right
         let T : Set (Ioo a b) := (S \ range g) ∩ A
         have _ : Countable T := hcnt_inter.to_subtype
-        have hsub : T ⊆ ⋃ z : T, {z.1} := fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_singleton z⟩
-        have hzero (z : T) : μ.atomicPart.totalVariation {z.1} = 0 := by
-          refine le_antisymm ((SignedMeasure.totalVariation_atomicPart_le μ {z.1}).trans ?_)
+        have hsub : T ⊆ ⋃ z : T, {z.val} := fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_singleton z⟩
+        have hzero (z : T) : μ.atomicPart.totalVariation {z.val} = 0 := by
+          refine le_antisymm ((SignedMeasure.totalVariation_atomicPart_le μ {z.val}).trans ?_)
             zero_le
           rw [SignedMeasure.totalVariation_eq_variation, VectorMeasure.variation_apply_singleton,
-            le_zero_iff, eNorm_eq_zero]
+            nonpos_iff_eq_zero, eNorm_eq_zero]
           by_contra hnez
-          rw [derivSignedMeasure_singleton_eq_approxJump_of_memBV hab hu z.1] at hnez
-          exact z.2.1.2 ⟨⟨z.1.1, z.1.2, hnez⟩, rfl⟩
+          rw [derivSignedMeasure_singleton_eq_approxJump_of_memBV hab hu z.val] at hnez
+          exact z.property.1.2 ⟨⟨z.val.val, z.val.property, hnez⟩, rfl⟩
         refine le_antisymm ((measure_mono hsub).trans ((measure_iUnion_le _).trans ?_)) zero_le
         simp [hzero]
       have h2 : μ.atomicPart.totalVariation ((S \ range g) \ A) = 0 :=
@@ -300,7 +306,7 @@ private lemma pureJumpFunction_eq_atomicPart_Iic {a b : ℝ} (hab : a < b) {u : 
         _ = 0 := by rw [h1, h2, add_zero]
     exact abs_nonpos_iff.mp <| (μ.atomicPart.norm_le_totalVariation (S \ range g)).trans <| by
       simp [measureReal_def, hvar0]
-  let fset : J → Set (Ioo a b) := fun y ↦ if y.1 ≤ x then {g y} else ∅
+  let fset : J → Set (Ioo a b) := fun y ↦ if y.val ≤ x then {g y} else ∅
   have hfset_meas (y : J) : MeasurableSet (fset y) := by
     dsimp [fset]; split_ifs <;> simp
   have hfset_disj : Pairwise (Disjoint on fset) := by
@@ -318,9 +324,9 @@ private lemma pureJumpFunction_eq_atomicPart_Iic {a b : ℝ} (hab : a < b) {u : 
         exact ⟨hyx, y, rfl⟩
       · exact False.elim hy
     · rintro ⟨hzS, y, rfl⟩
-      have hyx : y.1 ≤ x := hzS
+      have hyx : y.val ≤ x := hzS
       exact ⟨y, by simp [hyx]⟩
-  have hatom_single (y : J) : μ.atomicPart {g y} = approxJump u y.1 := by
+  have hatom_single (y : J) : μ.atomicPart {g y} = approxJump u y.val := by
     have hsplit := congrArg (fun m : SignedMeasure (Ioo a b) ↦ m {g y})
       (SignedMeasure.atomicPart_add_diffusePart μ)
     simp only [add_apply, SignedMeasure.isDiffuseSignedMeasure_diffusePart μ (g y),
@@ -343,11 +349,12 @@ private lemma derivSignedMeasure_of_absolutelyContinuousOnInterval {a b : ℝ} (
     {f : ℝ → ℝ} (hf : AbsolutelyContinuousOnInterval f a b) :
     MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ f ∧
       derivSignedMeasure a b f =
-        (lebesgueIoo a b).withDensityᵥ (fun x : Ioo a b ↦ deriv f x.1) := by
-  let f_ext : ℝ → ℝ := IccExtend hab.le (fun x : Icc a b ↦ f x.1)
+        (lebesgueIoo a b).withDensityᵥ (fun x : Ioo a b ↦ deriv f x.val) := by
+  let f_ext : ℝ → ℝ := IccExtend hab.le (fun x : Icc a b ↦ f x.val)
   have hf_bv_icc : BoundedVariationOn f (Icc a b) := by
     simpa [uIcc_of_le hab.le] using hf.boundedVariationOn
-  have hf_ext_bv : BoundedVariationOn f_ext univ := BoundedVariationOn.IccExtend hf_bv_icc hab.le
+  have hf_ext_bv : BoundedVariationOn f_ext univ :=
+    (boundedVariationOn_IccExtend_iff hab.le).mpr hf_bv_icc
   have hf_ext_eq : EqOn f_ext f (Icc a b) := fun x hx ↦ IccExtend_of_mem hab.le _ hx
   have hf_ae : f_ext =ᵐ[volume.restrict (Ioo a b)] f :=
     ae_restrict_of_forall_mem measurableSet_Ioo fun x hx ↦ hf_ext_eq (Ioo_subset_Icc_self hx)
@@ -361,7 +368,7 @@ private lemma derivSignedMeasure_of_absolutelyContinuousOnInterval {a b : ℝ} (
     rwa [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le] at hii
   have hderiv_int_ioo : IntegrableOn (deriv f) (Ioo a b) volume :=
     hderiv_int_ioc.mono_set Ioo_subset_Ioc_self
-  have hderiv_int_sub : Integrable (fun x : Ioo a b ↦ deriv f x.1) (lebesgueIoo a b) :=
+  have hderiv_int_sub : Integrable (fun x : Ioo a b ↦ deriv f x.val) (lebesgueIoo a b) :=
     (integrable_lebesgueIoo_iff_integrableOn a b (deriv f)).mpr hderiv_int_ioo
   refine signedMeasure_ext_of_testFunction_Ioo fun ψ ↦ ?_
   have h₁ := integral_deriv_testFunction_eq_neg_integral_derivSignedMeasure hf_memBV ψ
@@ -382,17 +389,17 @@ private lemma derivSignedMeasure_of_absolutelyContinuousOnInterval {a b : ℝ} (
       rw [h0, mul_zero]]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ mul_comm _ _)
   have hrhs : ∫ x in a..b, deriv f x * ψ x =
-      ∫ᵛ x : Ioo a b, ψ x.1 ∂[mul ℝ ℝ; (lebesgueIoo a b).withDensityᵥ
-        (fun x : Ioo a b ↦ deriv f x.1)] := by
+      ∫ᵛ x : Ioo a b, ψ x.val ∂[mul ℝ ℝ; (lebesgueIoo a b).withDensityᵥ
+        (fun x : Ioo a b ↦ deriv f x.val)] := by
     obtain ⟨Cψ, hCψ⟩ := ψ.hasCompactSupport.exists_bound_of_continuous ψ.continuous
-    have hψ_int₂ : ((lebesgueIoo a b).withDensityᵥ (fun x : Ioo a b ↦ deriv f x.1)).Integrable
-        (fun x : Ioo a b ↦ ψ x.1) :=
+    have hψ_int₂ : ((lebesgueIoo a b).withDensityᵥ (fun x : Ioo a b ↦ deriv f x.val)).Integrable
+        (fun x : Ioo a b ↦ ψ x.val) :=
       VectorMeasure.integrable_withDensityᵥ_of_bound
-        (ψ.continuous.comp continuous_subtype_val).aestronglyMeasurable Cψ
-        (Eventually.of_forall fun x ↦ hCψ x.1)
+        (ψ.continuous.comp continuous_subtypeVal).aestronglyMeasurable Cψ
+        (Eventually.of_forall fun x ↦ hCψ x.val)
     rw [VectorMeasure.integral_withDensityᵥ (mul ℝ ℝ) hderiv_int_sub hψ_int₂]
     simp only [mul_apply']
-    have heq_mul : ∫ x : Ioo a b, ψ x.1 * deriv f x.1 ∂lebesgueIoo a b =
+    have heq_mul : ∫ x : Ioo a b, ψ x.val * deriv f x.val ∂lebesgueIoo a b =
         ∫ x in Ioo a b, ψ x * deriv f x :=
       integral_lebesgueIoo_eq_setIntegral a b (fun x ↦ ψ x * deriv f x)
     rw [heq_mul, intervalIntegral.integral_of_le hab.le,
@@ -427,8 +434,8 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
       MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u_a ∧
       derivSignedMeasure a b u_a = (derivSignedMeasure a b u).acPart (lebesgueIoo a b) ∧
       (∀ᵐ x : Ioo a b ∂lebesgueIoo a b,
-        deriv u_a x.1 = (derivSignedMeasure a b u).rnDeriv (lebesgueIoo a b) x) ∧
-      (∀ x, u_j x = ∑' y : {y : ℝ // y ∈ approxJumpSet a b u ∧ y ≤ x}, approxJump u y.1) ∧
+        deriv u_a x.val = (derivSignedMeasure a b u).rnDeriv (lebesgueIoo a b) x) ∧
+      (∀ x, u_j x = ∑' y : {y : ℝ // y ∈ approxJumpSet a b u ∧ y ≤ x}, approxJump u y.val) ∧
       MemBV volume ⟨Ioo a b, isOpen_Ioo⟩ u_j ∧
       derivSignedMeasure a b u_j = (derivSignedMeasure a b u).atomicPart ∧
       ContinuousOn u_c (Icc a b) ∧
@@ -438,11 +445,11 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
   let ν := lebesgueIoo a b
   let μ := derivSignedMeasure a b u
   let w : ℝ → ℝ := fun x ↦ if hx : x ∈ Ioo a b then μ.rnDeriv ν ⟨x, hx⟩ else 0
-  have hw_coe (x : Ioo a b) : w x.1 = μ.rnDeriv ν x := by
-    dsimp [w]; rw [dite_eq_left x.2]
+  have hw_coe (x : Ioo a b) : w x.val = μ.rnDeriv ν x := by
+    dsimp [w]; rw [dite_eq_left x.property]
   have hw_int_ioo : IntegrableOn w (Ioo a b) volume := by
     refine (integrable_lebesgueIoo_iff_integrableOn a b w).mp ?_
-    have heq : (fun x : Ioo a b ↦ w x.1) = μ.rnDeriv ν := funext hw_coe
+    have heq : (fun x : Ioo a b ↦ w x.val) = μ.rnDeriv ν := funext hw_coe
     rw [heq]; exact SignedMeasure.integrable_rnDeriv μ ν
   have hw_int_univ : Integrable w volume := by
     refine (integrableOn_iff_integrable_of_support_subset (s := Ioo a b) ?_).mp hw_int_ioo
@@ -461,7 +468,7 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
     have hd : HasDerivAt u_a (0 + w x) x := (hasDerivAt_const x (uR a)).add (hx a)
     rw [zero_add] at hd
     exact hd.deriv
-  have hua_deriv_ae_ν : ∀ᵐ x : Ioo a b ∂ν, deriv u_a x.1 = μ.rnDeriv ν x := by
+  have hua_deriv_ae_ν : ∀ᵐ x : Ioo a b ∂ν, deriv u_a x.val = μ.rnDeriv ν x := by
     have hae := ae_lebesgueIoo_iff.mpr hua_deriv_ae_vol
     filter_upwards [hae] with x hx
     exact hx.trans (hw_coe x)
@@ -479,10 +486,10 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
       mapSignedMeasureIoo_apply a b (μ.acPart ν) measurableSet_Iic,
       SignedMeasure.acPart_def, measureIota_def,
       withDensityᵥ_apply (SignedMeasure.integrable_rnDeriv μ ν)
-        (measurableSet_Iic.preimage measurable_subtype_coe),
-      ← integral_indicator (measurableSet_Iic.preimage measurable_subtype_coe)]
+        (measurableSet_Iic.preimage measurable_subtypeVal),
+      ← integral_indicator (measurableSet_Iic.preimage measurable_subtypeVal)]
     have hae_ind : (fun z : Ioo a b ↦ (((↑) : Ioo a b → ℝ) ⁻¹' Iic x).indicator (μ.rnDeriv ν) z)
-        =ᵐ[ν] (fun z : Ioo a b ↦ (Ioo a x).indicator w z.1) := by
+        =ᵐ[ν] (fun z : Ioo a b ↦ (Ioo a x).indicator w z.val) := by
       have hne_pt : ∀ᵐ z : Ioo a b ∂ν, z ≠ ⟨x, hx⟩ := by
         rw [ae_iff]
         have hset : {z : Ioo a b | ¬z ≠ ⟨x, hx⟩} = ({⟨x, hx⟩} : Set (Ioo a b)) := by
@@ -490,13 +497,13 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
         rw [hset]
         exact measure_singleton (⟨x, hx⟩ : Ioo a b)
       filter_upwards [hne_pt] with z hz_ne
-      by_cases hzx : z.1 ≤ x
+      by_cases hzx : z.val ≤ x
       · have hz_pre : z ∈ ((↑) : Ioo a b → ℝ) ⁻¹' Iic x := hzx
-        have hlt : z.1 < x := lt_of_le_of_ne hzx fun heq ↦ hz_ne (Subtype.ext heq)
-        have hz_ioo : z.1 ∈ Ioo a x := ⟨z.2.1, hlt⟩
+        have hlt : z.val < x := lt_of_le_of_ne hzx fun heq ↦ hz_ne (Subtype.ext heq)
+        have hz_ioo : z.val ∈ Ioo a x := ⟨z.property.1, hlt⟩
         rw [indicator_of_mem hz_pre, indicator_of_mem hz_ioo, hw_coe z]
       · have hz_pre : z ∉ ((↑) : Ioo a b → ℝ) ⁻¹' Iic x := hzx
-        have hz_ioo : z.1 ∉ Ioo a x := fun h ↦ hzx h.2.le
+        have hz_ioo : z.val ∉ Ioo a x := fun h ↦ hzx h.2.le
         rw [indicator_of_notMem hz_pre, indicator_of_notMem hz_ioo]
     rw [integral_congr_ae hae_ind, integral_lebesgueIoo_eq_setIntegral,
       setIntegral_indicator measurableSet_Ioo, inter_eq_right.mpr (Ioo_subset_Ioo_right hx.2.le)]
@@ -517,14 +524,14 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
     have _ : NullSingletonClass (mapSignedMeasureIoo a b μ_sc).variation := by
       rw [variation_mapSignedMeasureIoo]
       refine ⟨fun y ↦ ?_⟩
-      rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton y)]
+      rw [Measure.map_apply measurable_subtypeVal (measurableSet_singleton y)]
       by_cases hy : y ∈ Ioo a b
       · have hpre : ((↑) : Ioo a b → ℝ) ⁻¹' {y} = {⟨y, hy⟩} := by
           ext z; simp [Subtype.ext_iff]
         rw [hpre, measure_singleton]
       · have hpre : ((↑) : Ioo a b → ℝ) ⁻¹' {y} = ∅ := by
           ext z; simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
-          exact fun heq ↦ hy (heq ▸ z.2)
+          exact fun heq ↦ hy (heq ▸ z.property)
         rw [hpre, measure_empty]
     have h1_int : (mapSignedMeasureIoo a b μ_sc).Integrable (fun _ : ℝ ↦ (1 : ℝ)) :=
       integrable_const 1
@@ -541,14 +548,14 @@ theorem exists_three_part_decomposition_Ioo {a b : ℝ} (hab : a < b) {u uR : �
         huR_rlim a ⟨le_rfl, hab⟩]
     have h_ioc_sub : Ioc a x ⊆ Ioo a b := fun z hz ↦ ⟨hz.1, hz.2.trans_lt hx.2⟩
     have h_pre_eq : ((↑) : Ioo a b → ℝ) ⁻¹' Iic x = ((↑) : Ioo a b → ℝ) ⁻¹' Ioc a x := by
-      ext z; simp [z.2.1]
+      ext z; simp [z.property.1]
     have h_img_pre : ((↑) : Ioo a b → ℝ) '' (((↑) : Ioo a b → ℝ) ⁻¹' Ioc a x) = Ioc a x :=
       image_preimage_eq_of_subset (by rwa [Subtype.range_coe_subtype, ofPred_mem_eq])
     have hμ_apply : μ (((↑) : Ioo a b → ℝ) ⁻¹' Iic x) = huR_bv.vectorMeasure (Ioc a x) := by
       dsimp [μ]
       rw [h_pre_eq, derivSignedMeasure_congr_ae huR_ae.symm,
         derivSignedMeasure_eq_comap_vectorMeasure huR_bv,
-        comapSignedMeasureIoo_apply a b _ (measurableSet_Ioc.preimage measurable_subtype_coe),
+        comapSignedMeasureIoo_apply a b _ (measurableSet_Ioc.preimage measurable_subtypeVal),
         h_img_pre]
     have hthree := SignedMeasure.acPart_add_singularContinuousPart_add_atomicPart μ ν
     have hthree_eval := congrArg
@@ -620,12 +627,12 @@ theorem three_part_decomposition_unitInterval_witness :
       isCompact_Icc |>.mono_set Ioo_subset_Icc_self, hu₂_bv_univ.totalVariationOn_lt_top Ω⟩
   have hu₃_bv : MemBV volume Ω u₃ := memBV_cantorFunction Ω hvol_lt
   have hu_bv : MemBV volume Ω u := (hu₁_bv.add hu₂_bv).add hu₃_bv
-  let u₁_ext : ℝ → ℝ := IccExtend zero_le_one (fun x : Icc (0 : ℝ) 1 ↦ x.1)
+  let u₁_ext : ℝ → ℝ := IccExtend zero_le_one (fun x : Icc (0 : ℝ) 1 ↦ x.val)
   have hu₁_bv_icc : BoundedVariationOn u₁ (Icc 0 1) := by
     simpa [uIcc_of_le zero_le_one] using hu₁_ac.boundedVariationOn
   have hu₁_ext_bv : BoundedVariationOn u₁_ext univ :=
-    BoundedVariationOn.IccExtend hu₁_bv_icc zero_le_one
-  have hu₁_ext_cont : Continuous u₁_ext := continuous_subtype_val.Icc_extend'
+    (boundedVariationOn_IccExtend_iff zero_le_one).mpr hu₁_bv_icc
+  have hu₁_ext_cont : Continuous u₁_ext := continuous_subtypeVal.Icc_extend'
   let uR : ℝ → ℝ := fun x ↦ u₁_ext x + u₂ x + u₃ x
   have huR_bv_univ : BoundedVariationOn uR univ :=
     BoundedVariationOn.add (BoundedVariationOn.add hu₁_ext_bv hu₂_bv_univ)

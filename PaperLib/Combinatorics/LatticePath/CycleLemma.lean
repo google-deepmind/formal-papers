@@ -43,6 +43,11 @@ and the Nakamigawa–Tokushige boundary-distance sum formulas.
   `Combinatorics.minVertDist_pos_iff_isStrictlyAboveLine`,
   `Combinatorics.sum_max_zero_minVertDist_eq`, `Combinatorics.sum_minVertDist_strictlyAbove_eq`,
   `Combinatorics.sum_minHorizDist_strictlyAbove_eq`.
+
+## References
+
+* Benjamin Lou, Lucas Augustus Brown, *Minimal Bridges and a Rotation-Based Bijection*,
+  arXiv:2608.11005 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -412,14 +417,14 @@ theorem reflectDiagPrefix_diag (P : LatticePath (0, 0) E) (m : ℕ)
 def reflectDiagPrefixEquiv (E : ℤ × ℤ) (m : ℕ) :
     {P : LatticePath (0, 0) E // (P.vertex m).1 = (P.vertex m).2} ≃
       {P : LatticePath (0, 0) E // (P.vertex m).1 = (P.vertex m).2} :=
-  ⟨fun P ↦ ⟨P.1.reflectDiagPrefix m P.2, P.1.reflectDiagPrefix_diag m P.2⟩,
-   fun P ↦ ⟨P.1.reflectDiagPrefix m P.2, P.1.reflectDiagPrefix_diag m P.2⟩,
-   fun P ↦ Subtype.ext (P.1.reflectDiagPrefix_reflectDiagPrefix m P.2),
-   fun P ↦ Subtype.ext (P.1.reflectDiagPrefix_reflectDiagPrefix m P.2)⟩
+  ⟨fun P ↦ ⟨P.val.reflectDiagPrefix m P.property, P.val.reflectDiagPrefix_diag m P.property⟩,
+   fun P ↦ ⟨P.val.reflectDiagPrefix m P.property, P.val.reflectDiagPrefix_diag m P.property⟩,
+   fun P ↦ Subtype.ext (P.val.reflectDiagPrefix_reflectDiagPrefix m P.property),
+   fun P ↦ Subtype.ext (P.val.reflectDiagPrefix_reflectDiagPrefix m P.property)⟩
 
 @[simp, grind =] theorem coe_reflectDiagPrefixEquiv_apply (E : ℤ × ℤ) (m : ℕ)
     (P : {P : LatticePath (0, 0) E // (P.vertex m).1 = (P.vertex m).2}) :
-    (reflectDiagPrefixEquiv E m P).1 = P.1.reflectDiagPrefix m P.2 := rfl
+    (reflectDiagPrefixEquiv E m P).val = P.val.reflectDiagPrefix m P.property := rfl
 
 @[simp] theorem reflectDiagPrefixEquiv_symm (E : ℤ × ℤ) (m : ℕ) :
     (reflectDiagPrefixEquiv E m).symm = reflectDiagPrefixEquiv E m := rfl
@@ -633,9 +638,9 @@ def raneyCycleEquiv {s : List ℤ} {r : ℕ}
         rw [Nat.add_zero, Nat.add_zero] at h1; change periodicPrefixSum s hM t = _ at hval
         linarith⟩
     invFun := fun j ↦
-      ⟨((periodicPrefixSum s hM j.1.val) % (r : ℤ)).toNat, by
-        have := Int.emod_nonneg (periodicPrefixSum s hM j.1.val) hrZ.ne'
-        have := Int.emod_lt_of_pos (periodicPrefixSum s hM j.1.val) hrZ; omega⟩
+      ⟨((periodicPrefixSum s hM j.val.val) % (r : ℤ)).toNat, by
+        have := Int.emod_nonneg (periodicPrefixSum s hM j.val.val) hrZ.ne'
+        have := Int.emod_lt_of_pos (periodicPrefixSum s hM j.val.val) hrZ; omega⟩
     left_inv := fun ℓ ↦ by
       apply Fin.ext; dsimp only; set t := raneyLastPassage hM ℓ.val
       have hval := periodicPrefixSum_raneyLastPassage hM hstep hr hsum ℓ.val
@@ -680,7 +685,7 @@ def raneyCycleEquiv {s : List ℤ} {r : ℕ}
 theorem raneyCycleEquiv_apply_val {s : List ℤ} {r : ℕ}
     (hstep : ∀ x ∈ s, x ≤ 1) (hr : 0 < r) (hsum : s.sum = (r : ℤ))
     (hM : 0 < s.length) (ℓ : Fin r) :
-    (raneyCycleEquiv hstep hr hsum ℓ).1.val = raneyLastPassage hM ℓ.val % s.length := by
+    (raneyCycleEquiv hstep hr hsum ℓ).val.val = raneyLastPassage hM ℓ.val % s.length := by
   simp [raneyCycleEquiv]
 
 /-- **Raney's Cycle Lemma**: if `s : List ℤ` satisfies `x ≤ 1` for every `x ∈ s` and `s.sum = r`
@@ -794,14 +799,14 @@ private def posPrefixPathEquivSubline (k m n : ℕ) :
     {R : PaperLib.CylindricPartition.LatticePath (0, 0) ((m + 1 : ℕ), (n : ℕ)) //
         HasPosPrefixSums (R.steps.map (ballotWeight k))} ≃ SublineLatticePath k m n where
   toFun R :=
-    have ht := steps_eq_false_cons_tail R.1 R.2
-    ⟨⟨R.1.steps.tail, by
-        have hcf := R.1.count_false; have hct := R.1.count_true; rw [ht] at hcf hct
+    have ht := steps_eq_false_cons_tail R.val R.property
+    ⟨⟨R.val.steps.tail, by
+        have hcf := R.val.count_false; have hct := R.val.count_true; rw [ht] at hcf hct
         simp only [List.count_cons_self,
           List.count_cons_of_ne (by decide : false ≠ true)] at hcf hct
         ext <;> simp only [PaperLib.CylindricPartition.endPoint_def] <;> omega⟩,
       (isSublinePath_iff_le_length k _).mpr fun u hu ↦ by
-        have hpos := R.2 (u + 1) (by omega)
+        have hpos := R.property (u + 1) (by omega)
           (by rw [List.length_map, ht, List.length_cons]; dsimp only at hu; omega)
         rw [ht, List.map_cons, List.take_succ_cons, List.sum_cons, ← List.map_take,
           sum_map_ballotWeight] at hpos
@@ -810,22 +815,22 @@ private def posPrefixPathEquivSubline (k m n : ℕ) :
           zero_add]
         simp only [ballotWeight] at hpos; linarith⟩
   invFun P :=
-    ⟨⟨false :: P.1.steps, by
-        have hcf := P.1.count_false; have hct := P.1.count_true
+    ⟨⟨false :: P.val.steps, by
+        have hcf := P.val.count_false; have hct := P.val.count_true
         simp only [PaperLib.CylindricPartition.endPoint_def, List.count_cons_self,
           List.count_cons_of_ne (by decide : false ≠ true)]
         ext <;> dsimp only <;> omega⟩,
       fun p hp1 _ ↦ by
         rcases p with _ | u
         · omega
-        · have hp_u := P.2 u
+        · have hp_u := P.property u
           rw [List.map_cons, List.take_succ_cons, List.sum_cons, ← List.map_take,
             sum_map_ballotWeight]
           rw [PaperLib.CylindricPartition.LatticePath.vertex_def,
             PaperLib.CylindricPartition.endPoint_def] at hp_u
           simp only [ballotWeight]; dsimp only at hp_u; linarith⟩
   left_inv R := Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext
-    (steps_eq_false_cons_tail R.1 R.2).symm)
+    (steps_eq_false_cons_tail R.val R.property).symm)
   right_inv _ := Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext rfl)
 
 /-- **Generalized Ballot Theorem (unreduced form)**: for `k * n ≤ m`,
@@ -846,13 +851,13 @@ theorem mul_add_one_card_sublineLatticePath_eq {k m n : ℕ} (hkm : k * n ≤ m)
       rw [hcf, hct, Nat.cast_sub (by omega : k * n ≤ m + 1)]; push_cast; ring
     rw [← card_posPrefixSums_rotate_eq hstep hr hsum, ← Fintype.card_coe, ← Fintype.card_coe]
     refine Fintype.card_congr
-      { toFun := fun j ↦ ⟨Fin.cast hlenQ.symm j.1, by
-          have hj := (Finset.mem_filter.mp j.2).2
+      { toFun := fun j ↦ ⟨Fin.cast hlenQ.symm j.val, by
+          have hj := (Finset.mem_filter.mp j.property).2
           rw [PaperLib.CylindricPartition.LatticePath.cyclicShift_steps, List.map_rotate] at hj
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
-        invFun := fun j ↦ ⟨Fin.cast hlenQ j.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+        invFun := fun j ↦ ⟨Fin.cast hlenQ j.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
           rw [PaperLib.CylindricPartition.LatticePath.cyclicShift_steps, List.map_rotate]
-          exact (Finset.mem_filter.mp j.2).2⟩⟩
+          exact (Finset.mem_filter.mp j.property).2⟩⟩
         left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
         right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
   have hdouble :
@@ -916,19 +921,19 @@ theorem card_sublineLatticePath_eq {k m n : ℕ} (hkm : k * n ≤ m) :
 `reverseSteps`. -/
 def sublineEquivSuperline (k n : ℕ) :
     SublineLatticePath k (k * n) n ≃ SuperlineLatticePath k (k * n) n :=
-  ⟨fun P ↦ ⟨P.1.reverseSteps, (isSuperlinePath_reverseSteps_iff k n P.1).mpr P.2⟩,
-   fun P ↦ ⟨P.1.reverseSteps,
-     (isSuperlinePath_reverseSteps_iff k n P.1.reverseSteps).mp (by simpa using P.2)⟩,
-   fun P ↦ Subtype.ext P.1.reverseSteps_reverseSteps,
-   fun P ↦ Subtype.ext P.1.reverseSteps_reverseSteps⟩
+  ⟨fun P ↦ ⟨P.val.reverseSteps, (isSuperlinePath_reverseSteps_iff k n P.val).mpr P.property⟩,
+   fun P ↦ ⟨P.val.reverseSteps,
+     (isSuperlinePath_reverseSteps_iff k n P.val.reverseSteps).mp (by simpa using P.property)⟩,
+   fun P ↦ Subtype.ext P.val.reverseSteps_reverseSteps,
+   fun P ↦ Subtype.ext P.val.reverseSteps_reverseSteps⟩
 
 @[simp, grind =] theorem coe_sublineEquivSuperline_apply (k n : ℕ)
     (P : SublineLatticePath k (k * n) n) :
-    (sublineEquivSuperline k n P).1 = P.1.reverseSteps := rfl
+    (sublineEquivSuperline k n P).val = P.val.reverseSteps := rfl
 
 @[simp, grind =] theorem coe_sublineEquivSuperline_symm_apply (k n : ℕ)
     (P : SuperlineLatticePath k (k * n) n) :
-    ((sublineEquivSuperline k n).symm P).1 = P.1.reverseSteps := rfl
+    ((sublineEquivSuperline k n).symm P).val = P.val.reverseSteps := rfl
 
 /-- **Fuss–Catalan Sub-line Enumeration**: `|SublineLatticePath k (k * n) n| =
 PaperLib.Nat.fussCatalan k n`. -/

@@ -117,7 +117,7 @@ lemma IsBorel.comap {F : Setoid Y} (hF : F.IsBorel) {f : X → Y} (hf : Measurab
 /-- Restriction of a Borel equivalence relation `E` on `X` to a subset `s : Set X` is Borel. -/
 lemma IsBorel.subtype {E : Setoid X} (hE : E.IsBorel) (s : Set X) :
     (E.comap (Subtype.val : s → X)).IsBorel :=
-  hE.comap measurable_subtype_coe
+  hE.comap measurable_subtypeVal
 
 /-- An equivalence relation `E : Setoid X` is **finite Borel** (`E.IsFiniteBorel`) if it is Borel
 and every `E`-equivalence class `{y : X | E x y}` is finite. -/
@@ -146,7 +146,7 @@ lemma isFiniteBorel_bot [MeasurableEq X] : (⊥ : Setoid X).IsFiniteBorel :=
 /-- Restriction of a finite Borel equivalence relation to a subset `s : Set X` is finite Borel. -/
 lemma IsFiniteBorel.subtype {E : Setoid X} (hE : E.IsFiniteBorel) (s : Set X) :
     (E.comap (Subtype.val : s → X)).IsFiniteBorel :=
-  ⟨hE.isBorel.subtype s, fun x ↦ (hE.finite_equivClass x.1).preimage Subtype.coe_injective.injOn⟩
+  ⟨hE.isBorel.subtype s, fun x ↦ (hE.finite_equivClass x.val).preimage Subtype.coe_injective.injOn⟩
 
 /-- Bridge from `Setoid.IsCountableBorel` (`PaperLib.Dynamics.OrbitEquivalence.BorelEquivalence`)
 to `Setoid.IsBorel`. -/
@@ -162,7 +162,7 @@ theorem IsFiniteBorel.isCountableBorel {E : Setoid X} (hE : E.IsFiniteBorel) :
 Borel. -/
 lemma IsCountableBorel.subtype {E : Setoid X} (hE : E.IsCountableBorel) (s : Set X) :
     (E.comap (Subtype.val : s → X)).IsCountableBorel :=
-  ⟨hE.isBorel.subtype s, fun x ↦ (hE.countable_equivClass x.1).preimage Subtype.coe_injective⟩
+  ⟨hE.isBorel.subtype s, fun x ↦ (hE.countable_equivClass x.val).preimage Subtype.coe_injective⟩
 
 /-- A sequence `F : ℕ → Setoid X` is an increasing **finite Borel exhaustion**
 (`E.HasFiniteBorelExhaustion F`) of `E : Setoid X` if every `F n` is a finite Borel equivalence
@@ -219,7 +219,7 @@ lemma HasFiniteBorelExhaustion.subtype {E : Setoid X} {F : ℕ → Setoid X}
     (E.comap (Subtype.val : s → X)).HasFiniteBorelExhaustion
       (fun n ↦ (F n).comap (Subtype.val : s → X)) :=
   ⟨fun n ↦ (h.isFiniteBorel n).subtype s,
-    fun _ _ hmn _ _ hxy ↦ h.mono hmn hxy, fun x y ↦ h.rel_iff x.1 y.1⟩
+    fun _ _ hmn _ _ hxy ↦ h.mono hmn hxy, fun x y ↦ h.rel_iff x.val y.val⟩
 
 /-- An equivalence relation `E : Setoid X` is **hyperfinite Borel** (`E.IsHyperfiniteBorel`) if it
 is Borel and admits an increasing finite Borel exhaustion `F : ℕ → Setoid X`. -/
@@ -273,16 +273,16 @@ theorem IsHyperfiniteBorel.subtype {E : Setoid X} (hE : E.IsHyperfiniteBorel) (s
 theorem isBorel_eZero : TauCeti.eZero.IsBorel := TauCeti.measurableSet_eZero
 
 private def eZeroStage (n : ℕ) : Setoid (ℕ → Bool) :=
-  Setoid.comap (fun x : ℕ → Bool ↦ fun k : {k : ℕ // n ≤ k} ↦ x k.1) ⊥
+  Setoid.comap (fun x : ℕ → Bool ↦ fun k : {k : ℕ // n ≤ k} ↦ x k.val) ⊥
 
 private lemma isFiniteBorel_eZeroStage (n : ℕ) : (eZeroStage n).IsFiniteBorel := by
-  have hmeas : Measurable (fun x : ℕ → Bool ↦ fun k : {k : ℕ // n ≤ k} ↦ x k.1) :=
-    Measurable.of_eval fun k ↦ measurable_pi_apply k.1
+  have hmeas : Measurable (fun x : ℕ → Bool ↦ fun k : {k : ℕ // n ≤ k} ↦ x k.val) :=
+    Measurable.of_eval fun k ↦ measurable_pi_apply k.val
   refine ⟨isBorel_bot.comap hmeas, fun x ↦ ?_⟩
   let g : (Fin n → Bool) → (ℕ → Bool) := fun f m ↦ if h : m < n then f ⟨m, h⟩ else x m
   refine (finite_range g).subset fun y hy ↦ ?_
   have hy' : ∀ m, n ≤ m → x m = y m := fun m hm ↦ congr_fun hy ⟨m, hm⟩
-  refine ⟨fun i ↦ y i.1, funext fun m ↦ ?_⟩
+  refine ⟨fun i ↦ y i.val, funext fun m ↦ ?_⟩
   dsimp [g]; split_ifs with h
   · rfl
   · exact hy' m (Nat.le_of_not_lt h)
@@ -290,9 +290,9 @@ private lemma isFiniteBorel_eZeroStage (n : ℕ) : (eZeroStage n).IsFiniteBorel 
 /-- Eventual equality `TauCeti.eZero` on Cantor space `ℕ → Bool` is hyperfinite Borel. -/
 theorem isHyperfiniteBorel_eZero : TauCeti.eZero.IsHyperfiniteBorel := by
   refine HasFiniteBorelExhaustion.isHyperfiniteBorel (F := eZeroStage) ⟨isFiniteBorel_eZeroStage,
-    fun m n hmn x y hxy ↦ funext fun k ↦ congr_fun hxy ⟨k.1, hmn.trans k.2⟩, fun x y ↦ ?_⟩
+    fun m n hmn x y hxy ↦ funext fun k ↦ congr_fun hxy ⟨k.val, hmn.trans k.property⟩, fun x y ↦ ?_⟩
   rw [TauCeti.eZero_iff, eventually_atTop]
-  exact ⟨fun ⟨n, hn⟩ ↦ ⟨n, funext fun k ↦ hn k.1 k.2⟩,
+  exact ⟨fun ⟨n, hn⟩ ↦ ⟨n, funext fun k ↦ hn k.val k.property⟩,
     fun ⟨n, hn⟩ ↦ ⟨n, fun k hk ↦ congr_fun hn ⟨k, hk⟩⟩⟩
 
 end BorelEquivalence
@@ -660,7 +660,7 @@ lemma isBorelPartialBijection_symm_iff [MeasurableSpace X] {G : SimpleGraph X}
 theorem IsBorelPartialBijection.measurableSet_graphOn [MeasurableSpace X] [MeasurableEq X]
     {G : SimpleGraph X} {φ : PartialEquiv X X} (h : G.IsBorelPartialBijection φ) :
     MeasurableSet (φ.source.graphOn φ) :=
-  h.measurableSet_source.graphOn (h.measurable.comp measurable_subtype_coe)
+  h.measurableSet_source.graphOn (h.measurable.comp measurable_subtypeVal)
 
 /-- Every pair `(x, y)` with `y ∈ φ.toPEquiv x` for a Borel partial bijection `φ` of `G` forms an
 edge `G.Adj x y`. -/

@@ -53,6 +53,12 @@ and explicit three-dimensional witnesses of second-class constraint resolution.
   `Dynamics.faddeevJackiwMatrix_bnwExtendedOneForm_secondClassThree_det`,
   `Dynamics.faddeevJackiwMatrix_bnwExtendedOneForm_secondClassThree_det_ne_zero`,
   `Dynamics.exists_isKernelField_not_isGaugeZeroMode_bnw_det_ne_zero`.
+
+## References
+
+* Jorge Mauricio Paulin Fuentes, Carlos Manuel López Arellano, Jaime Manuel Cabrera, *Singular
+  Lagrangians and the Faddeev-Jackiw Formalism in Classical Mechanics*, arXiv:2311.09407 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

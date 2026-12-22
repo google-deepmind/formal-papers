@@ -57,6 +57,11 @@ together with the sign-flipped SQP convention $c + J p \ge 0$ (`A = -J`, `b = c`
   `dotProduct_grad_eq_neg_quad_sub_lam_of_isQPKKT_neg`, `dotProduct_grad_le_of_isQPKKT_neg`.
 - `exists_strictlyConvex_qp_witness_fin2`, `exists_infeasible_qp_witness_fin2`,
   `exists_feasible_not_kkt_witness_fin2`, `exists_nonunique_posSemidef_qp_witness_fin2`.
+
+## References
+
+* Anugrah Jo Joshy, John T. Hwang, *OpenSQP: A Reconfigurable Open-Source SQP Algorithm in
+  Python for Nonlinear Optimization*, arXiv:2512.05392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

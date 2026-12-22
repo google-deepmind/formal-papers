@@ -61,6 +61,9 @@ physical units.
   doi:10.1209/0295-5075/17/6/001.
 * R. J. LeVeque, *Finite Difference Methods for Ordinary and Partial Differential Equations*,
   SIAM, 2007, doi:10.1137/1.9780898717839.
+* Alexander Schlüter, Henning Müller, Sikang Yan, Erik Faust, Ralf Müller, *A Lattice Boltzmann
+  Method for Elastic Solids Under Plane Strain Deformation*, arXiv:2301.00228 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

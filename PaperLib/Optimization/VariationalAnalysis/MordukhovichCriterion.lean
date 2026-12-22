@@ -50,6 +50,12 @@ Aubin (Lipschitz-like) property for set-valued maps `F : H₁ → Set H₂`:
   `VariationalAnalysis.hasAubinPropertyAt_iff_innerLimitingCoderivative_zero_eq_singleton_zero`.
 - `VariationalAnalysis.hasAubinPropertyAt_abs_branch_real`,
   `VariationalAnalysis.not_hasAubinPropertyAt_cube_sq_real`.
+
+## References
+
+* Duong Thi Kim Huyen, Jen-Chih Yao, Nguyen Dong Yen, *Sensitivity Analysis of a Stationary
+  Point Set Map under Total Perturbations. Part 1: Lipschitzian Stability*, arXiv:1811.05144
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

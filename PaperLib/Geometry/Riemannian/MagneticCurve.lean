@@ -1,7 +1,9 @@
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
-public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Complex
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 public import TauCeti.Geometry.Manifold.Riemannian.Killing.Basic
 public import TauCeti.Geometry.Manifold.TwoForm.Closed
 
@@ -55,7 +57,7 @@ def IsMagneticField (F : SmoothTwoForm I M) : Prop := F.IsClosed
 theorem isMagneticField_def (F : SmoothTwoForm I M) : IsMagneticField I F ↔ F.IsClosed := (Iff.rfl)
 
 @[simp, grind =] theorem isMagneticField_iff (F : SmoothTwoForm I M) :
-    IsMagneticField I F ↔ mextDeriv F.1 = 0 := SmoothForm.isClosed_def F
+    IsMagneticField I F ↔ mextDeriv F.val = 0 := SmoothForm.isClosed_def F
 
 /-- The zero two-form is a magnetic field. -/
 theorem isMagneticField_zero : IsMagneticField I (0 : SmoothTwoForm I M) := SmoothForm.isClosed_zero
@@ -85,18 +87,18 @@ def lorentzForce (F : SmoothTwoForm I M) (x : M) : TangentSpace I x →L[ℝ] Ta
   ((Riemannian.Tensor.rieszDual (I := I) x).toContinuousLinearEquiv.toContinuousLinearMap.comp
     ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := TangentSpace I x) (F := ℝ)
       (0 : Fin 1)).symm.toContinuousLinearEquiv.toContinuousLinearMap)).comp
-    (F.1 x).curryLeft
+    (F.val x).curryLeft
 
 theorem lorentzForce_def (F : SmoothTwoForm I M) (x : M) (u : TangentSpace I x) :
     lorentzForce I F x u = Riemannian.Tensor.rieszDual (I := I) x
       ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := TangentSpace I x) (F := ℝ)
-        (0 : Fin 1)).symm ((F.1 x).curryLeft u)) := by rfl
+        (0 : Fin 1)).symm ((F.val x).curryLeft u)) := by rfl
 
 /-- The defining Riesz identity `⟪lorentzForce I F x u, v⟫ = F_x(u, v)`. -/
 @[simp, grind =] theorem inner_lorentzForce (F : SmoothTwoForm I M) (x : M)
     (u v : TangentSpace I x) : ⟪lorentzForce I F x u, v⟫ = SmoothBundleForm.eval₂ F x u v := by
   rw [lorentzForce_def, Riemannian.Tensor.inner_rieszDual, SmoothBundleForm.eval₂_apply]
-  change ((F.1 x).curryLeft u) (fun _ ↦ v) = (F.1 x) ![u, v]
+  change ((F.val x).curryLeft u) (fun _ ↦ v) = (F.val x) ![u, v]
   rw [ContinuousAlternatingMap.curryLeft_apply_apply]; congr 1; ext i; fin_cases i <;> rfl
 
 /-- The Lorentz force is everywhere orthogonal to its input: `⟪Φ_x u, u⟫ = 0`. -/
@@ -169,7 +171,8 @@ theorem isMagneticCurveOn_iff : IsMagneticCurveOn I F γ s ↔
     UniqueDiffOn ℝ s ∧ ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s ∧ ∀ r ∈ s,
       accelerationWithin (leviCivitaConnection I M) γ s r =
         lorentzForce I F (γ r) (curveVelocityWithin I γ s r) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨hu, hc, ha⟩ ↦ ⟨hu, hc, ha⟩⟩
+  ⟨fun h ↦ ⟨h.uniqueDiffOn, h.contMDiffOn, h.accelerationWithin_eq_lorentzForce⟩, fun ⟨hu, hc,
+    ha⟩ ↦ ⟨hu, hc, ha⟩⟩
 
 /-- Every constant curve is a magnetic curve on any parameter set with unique derivatives. -/
 theorem isMagneticCurveOn_const (hs : UniqueDiffOn ℝ s) (x : M) :
@@ -188,7 +191,8 @@ theorem isMagneticCurve_iff : IsMagneticCurve I F γ ↔ ContMDiff 𝓘(ℝ, ℝ
     ∀ t : ℝ, acceleration (leviCivitaConnection I M) γ t =
       lorentzForce I F (γ t) (curveVelocity I γ t) :=
   ⟨fun h ↦ ⟨contMDiffOn_univ.mp h.contMDiffOn, fun t ↦ by
-      simpa [accelerationWithin_univ, curveVelocityWithin_univ] using h.3 t (mem_univ t)⟩,
+      simpa [accelerationWithin_univ,
+        curveVelocityWithin_univ] using h.accelerationWithin_eq_lorentzForce t (mem_univ t)⟩,
     fun ⟨hc, ha⟩ ↦ ⟨uniqueDiffOn_univ, contMDiffOn_univ.mpr hc, fun t _ ↦ by
       simpa [accelerationWithin_univ, curveVelocityWithin_univ] using ha t⟩⟩
 
@@ -277,8 +281,10 @@ theorem isNormalMagneticCurve_iff_norm_eq_one (t₀ : ℝ) :
 /-- Magnetic curves for the zero magnetic field on `s` are precisely the geodesics on `s`. -/
 theorem isMagneticCurveOn_zero_iff_isGeodesicCurveOn :
     IsMagneticCurveOn I (0 : SmoothTwoForm I M) γ s ↔ IsGeodesicCurveOn I γ s :=
-  ⟨fun h ↦ ⟨h.1, h.2, fun r hr ↦ by simpa [lorentzForce_zero] using h.3 r hr⟩,
-    fun h ↦ ⟨h.1, h.2, fun r hr ↦ by simpa [lorentzForce_zero] using h.3 r hr⟩⟩
+  ⟨fun h ↦ ⟨h.uniqueDiffOn, h.contMDiffOn,
+    fun r hr ↦ by simpa [lorentzForce_zero] using h.accelerationWithin_eq_lorentzForce r hr⟩,
+    fun h ↦ ⟨h.uniqueDiffOn, h.contMDiffOn,
+      fun r hr ↦ by simpa [lorentzForce_zero] using h.accelerationWithin_eq_zero r hr⟩⟩
 
 /-- All-time magnetic curves for the zero magnetic field are precisely the all-time geodesics. -/
 theorem isMagneticCurve_zero_iff_isGeodesicCurve :
@@ -646,7 +652,7 @@ theorem exists_not_isMagneticField_euclideanThree :
     ∃ F : SmoothTwoForm 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) (EuclideanSpace ℝ (Fin 3)),
       ¬ IsMagneticField 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) F := by
   let p₂ : E3 →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)
-  let φ : RoughForm I3 E3 ℝ 2 := fun x ↦ p₂ x • constVerticalMagneticForm.1 x
+  let φ : RoughForm I3 E3 ℝ 2 := fun x ↦ p₂ x • constVerticalMagneticForm.val x
   refine ⟨⟨φ, (constVerticalMagneticForm.isSmoothForm.fun_smul
     (contMDiff_iff_contDiff.mpr p₂.contDiff)).mem_smoothBundleForms⟩, fun hclosed ↦ ?_⟩
   rw [isMagneticField_iff] at hclosed
@@ -657,7 +663,7 @@ theorem exists_not_isMagneticField_euclideanThree :
   have hval' : extDeriv (fun x : E3 ↦ p₂ x • α₀) 0 ![e3 0, e3 1, e3 2] = 0 := by
     change extDeriv (fun x : E3 ↦ (φ x : E3 [⋀^Fin 2]→L[ℝ] ℝ)) 0 ![e3 0, e3 1, e3 2] = 0 at hval
     rwa [show (fun x : E3 ↦ (φ x : E3 [⋀^Fin 2]→L[ℝ] ℝ)) = fun x ↦ p₂ x • α₀ from by
-      funext x; ext v; change p₂ x * (constVerticalMagneticForm.1 x) v = p₂ x * α₀ v
+      funext x; ext v; change p₂ x * (constVerticalMagneticForm.val x) v = p₂ x * α₀ v
       rw [constVerticalMagneticForm, SmoothTwoForm.const_eq, SmoothForm.const_apply]; rfl] at hval
   have hterm (i : Fin 3) : fderiv ℝ (fun x : E3 ↦ (p₂ x • α₀) (i.removeNth ![e3 0, e3 1, e3 2]))
       0 (![e3 0, e3 1, e3 2] i) =
@@ -675,7 +681,7 @@ theorem exists_not_isMagneticField_euclideanThree :
       show Fin.removeNth (2 : Fin 3) ![e3 0, e3 1, e3 2] = ![e3 0, e3 1] from by
         ext i; fin_cases i <;> rfl,
       show α₀ ![e3 0, e3 1] = 1 from by
-        simp only [α₀, ContinuousAlternatingMap.smul_apply,
+        simp only [α₀, smul_apply,
           ContinuousAlternatingMap.alternatizeBilinCLM_apply, smul_eq_mul,
           Matrix.cons_val_zero, Matrix.cons_val_one]
         change (2⁻¹ : ℝ) * ((e3 0 0 * e3 1 1 - e3 0 1 * e3 1 0) -
@@ -842,7 +848,7 @@ theorem not_forall_eq_killingMagneticForm_of_wedge_eq_volumeForm
       ext v; rw [ContinuousAlternatingMap.wedge_assoc,
         show α₁.wedge α₀ = (-1 : ℝ) • (α₀.wedge α₁) from by
           ext u; rw [ContinuousAlternatingMap.wedge_comm]; simp,
-        ContinuousAlternatingMap.wedge_smul_right, ContinuousAlternatingMap.smul_apply,
+        ContinuousAlternatingMap.wedge_smul_right, smul_apply,
         (ContinuousAlternatingMap.wedge_assoc α₀ α₀ α₁ v).symm, hself]
       simp [ContinuousAlternatingMap.wedge_def]
     rw [ContinuousAlternatingMap.wedge_add_left, hwedge_extra, add_zero]
@@ -858,7 +864,7 @@ theorem not_forall_eq_killingMagneticForm_of_wedge_eq_volumeForm
     change inner ℝ (e3 0) (e3 0) * inner ℝ (e3 1) (e3 1) -
       inner ℝ (e3 0) (e3 1) * inner ℝ (e3 1) (e3 0) = 1
     simp [e3, EuclideanSpace.inner_single_left]
-  simp only [α, ContinuousAlternatingMap.add_apply, hFV0, hextra1, zero_add] at hval
+  simp only [α, add_apply, hFV0, hextra1, zero_add] at hval
   norm_num at hval
 end EuclideanWitnesses
 end TauCeti.Manifold

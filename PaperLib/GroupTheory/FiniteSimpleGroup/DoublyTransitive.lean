@@ -138,10 +138,10 @@ theorem MulAction.socle_affineSemidirectSubgroup_eq_translations {p d : ℕ} (hp
   have hT_normal : T.Normal := by
     refine ⟨fun t ht h ↦ ?_⟩
     obtain ⟨v, hv⟩ := ht
-    change (h.1 * t.1 * h.1⁻¹) ∈ (AffineEquiv.constVAddHom (ZMod p) V).range
-    have ht_eq : t.1 = AffineEquiv.constVAdd (ZMod p) V v.toAdd := hv.symm
-    refine ⟨Multiplicative.ofAdd (h.1.linear v.toAdd), ?_⟩
-    change AffineEquiv.constVAdd (ZMod p) V (h.1.linear v.toAdd) = h.1 * t.1 * h.1⁻¹
+    change (h.val * t.val * h.val⁻¹) ∈ (AffineEquiv.constVAddHom (ZMod p) V).range
+    have ht_eq : t.val = AffineEquiv.constVAdd (ZMod p) V v.toAdd := hv.symm
+    refine ⟨Multiplicative.ofAdd (h.val.linear v.toAdd), ?_⟩
+    change AffineEquiv.constVAdd (ZMod p) V (h.val.linear v.toAdd) = h.val * t.val * h.val⁻¹
     rw [ht_eq, conj_constVAdd_eq]
   have hT_ne_bot : T ≠ ⊥ := by
     intro hbot
@@ -149,7 +149,7 @@ theorem MulAction.socle_affineSemidirectSubgroup_eq_translations {p d : ℕ} (hp
     let τ : H := ⟨AffineEquiv.constVAdd (ZMod p) V e₀, affineSemidirectSubgroup_constVAdd_mem G₀ e₀⟩
     have hτT : τ ∈ T := ⟨Multiplicative.ofAdd e₀, rfl⟩
     rw [hbot, Subgroup.mem_bot] at hτT
-    have h0 : τ.1 0 = (1 : H).1 0 := congrArg (fun x : H ↦ x.1 0) hτT
+    have h0 : τ.val 0 = (1 : H).val 0 := congrArg (fun x : H ↦ x.val 0) hτT
     have he₀ : e₀ = 0 := by
       simpa only [τ, AffineEquiv.constVAdd_apply, vadd_eq_add, add_zero, Subgroup.coe_one,
         AffineEquiv.coe_one, id_eq] using h0
@@ -157,8 +157,8 @@ theorem MulAction.socle_affineSemidirectSubgroup_eq_translations {p d : ℕ} (hp
       have h0' : e₀ ⟨0, by omega⟩ = (0 : ZMod p) := congrFun he₀ ⟨0, by omega⟩
       simpa only [e₀, Pi.single_eq_same] using h0'
     exact one_ne_zero h10
-  have hT_min : PaperLib.Subgroup.IsMinimalNormal T := by
-    refine ⟨hT_normal, hT_ne_bot, fun N hN hNT ↦ ?_⟩
+  have hT_min : _root_.Subgroup.IsMinimalNormal T := by
+    refine _root_.Subgroup.isMinimalNormal_iff.mpr ⟨hT_normal, hT_ne_bot, fun N hNT hN ↦ ?_⟩
     by_cases hNbot : N = ⊥
     · exact Or.inl hNbot
     · right
@@ -166,7 +166,7 @@ theorem MulAction.socle_affineSemidirectSubgroup_eq_translations {p d : ℕ} (hp
       obtain ⟨v, hv⟩ := ht
       by_cases hv0 : v.toAdd = 0
       · have ht1 : t = 1 := Subtype.ext <| AffineEquiv.ext fun x ↦ by
-          have ht_eq : t.1 = AffineEquiv.constVAdd (ZMod p) V v.toAdd := hv.symm
+          have ht_eq : t.val = AffineEquiv.constVAdd (ZMod p) V v.toAdd := hv.symm
           rw [ht_eq, hv0]; exact zero_add x
         rw [ht1]; exact N.one_mem
       · have hN_ne : ∃ n ∈ N, n ≠ 1 := by
@@ -175,45 +175,45 @@ theorem MulAction.socle_affineSemidirectSubgroup_eq_translations {p d : ℕ} (hp
         obtain ⟨n, hnN, hn1⟩ := hN_ne
         obtain ⟨u, hu⟩ := hNT hnN
         have hu0 : u.toAdd ≠ 0 := fun hu0 ↦ hn1 <| Subtype.ext <| AffineEquiv.ext fun x ↦ by
-          have hn_eq : n.1 = AffineEquiv.constVAdd (ZMod p) V u.toAdd := hu.symm
+          have hn_eq : n.val = AffineEquiv.constVAdd (ZMod p) V u.toAdd := hu.symm
           rw [hn_eq, hu0]; exact zero_add x
         obtain ⟨g₀, hg₀⟩ := htrans u.toAdd v.toAdd hu0 hv0
         let hlin : H := PaperLib.MulAction.affineSemidirectMulEquiv (ZMod p) V G₀ ⟨1, g₀⟩
         have hconj : hlin * n * hlin⁻¹ ∈ N := hN.conj_mem n hnN hlin
         have hconj_eq : hlin * n * hlin⁻¹ = t := by
           apply Subtype.ext
-          change hlin.1 * n.1 * hlin.1⁻¹ = t.1
-          have hn_eq : n.1 = AffineEquiv.constVAdd (ZMod p) V u.toAdd := hu.symm
-          have ht_eq : t.1 = AffineEquiv.constVAdd (ZMod p) V v.toAdd := hv.symm
+          change hlin.val * n.val * hlin.val⁻¹ = t.val
+          have hn_eq : n.val = AffineEquiv.constVAdd (ZMod p) V u.toAdd := hu.symm
+          have ht_eq : t.val = AffineEquiv.constVAdd (ZMod p) V v.toAdd := hv.symm
           rw [hn_eq, conj_constVAdd_eq, ht_eq]
-          have hlin_eq : hlin.1.linear = (g₀ : V ≃ₗ[ZMod p] V) :=
+          have hlin_eq : hlin.val.linear = (g₀ : V ≃ₗ[ZMod p] V) :=
             PaperLib.MulAction.affineSemidirectToAGL_linear G₀ ⟨1, g₀⟩
           rw [hlin_eq, hg₀]
         rwa [← hconj_eq]
   refine le_antisymm (Subgroup.socle_le_iff.mpr fun N hN ↦ ?_)
-    (Subgroup.le_socle_of_isMinimalNormal hT_min)
+    (_root_.Subgroup.le_socle hT_min)
   by_cases hNT : N = T
   · exact hNT.le
   · exfalso
     have hcent : N ≤ Subgroup.centralizer (T : Set H) :=
       hT_min.le_centralizer_of_ne hN (Ne.symm hNT)
     have hNleT : N ≤ T := fun n hn ↦ by
-      have hn_lin : n.1.linear = 1 := by
+      have hn_lin : n.val.linear = 1 := by
         apply _root_.LinearEquiv.ext
         intro w
         let τw : H := ⟨AffineEquiv.constVAdd (ZMod p) V w,
           affineSemidirectSubgroup_constVAdd_mem G₀ w⟩
         have hτwT : τw ∈ T := ⟨Multiplicative.ofAdd w, rfl⟩
         have hcomm : τw * n = n * τw := hcent hn τw hτwT
-        have h0 := congrArg (fun x : H ↦ x.1 0) hcomm
-        change w + n.1 0 = n.1 (w + 0) at h0
-        rw [add_zero, affineSemidirectSubgroup_apply_eq_add_linear n.1 w, add_comm w] at h0
+        have h0 := congrArg (fun x : H ↦ x.val 0) hcomm
+        change w + n.val 0 = n.val (w + 0) at h0
+        rw [add_zero, affineSemidirectSubgroup_apply_eq_add_linear n.val w, add_comm w] at h0
         exact add_left_cancel h0.symm
-      refine ⟨Multiplicative.ofAdd (n.1 0), AffineEquiv.ext fun x ↦ ?_⟩
-      change n.1 0 + x = n.1 x
-      rw [affineSemidirectSubgroup_apply_eq_add_linear n.1 x, hn_lin]
+      refine ⟨Multiplicative.ofAdd (n.val 0), AffineEquiv.ext fun x ↦ ?_⟩
+      change n.val 0 + x = n.val x
+      rw [affineSemidirectSubgroup_apply_eq_add_linear n.val x, hn_lin]
       rfl
-    have hinf : N ⊓ T = ⊥ := hN.inf_eq_bot_of_ne hT_min hNT
+    have hinf : N ⊓ T = ⊥ := disjoint_iff.mp (hN.disjoint_of_ne hT_min hNT)
     have hNbot : N = ⊥ := by rwa [inf_eq_left.mpr hNleT] at hinf
     exact hN.ne_bot hNbot
 
@@ -232,7 +232,7 @@ theorem MulAction.HasHeringAffineDecomposition.isAffineTwoTransitive {G Ω : Typ
     change (Subgroup.socle G).map (φ : G →* H) = T
     rw [φ.map_socle, hsocH]
   let eTV : T ≃* Multiplicative V :=
-    { toFun := fun t ↦ Multiplicative.ofAdd (t.1.1 0)
+    { toFun := fun t ↦ Multiplicative.ofAdd (t.val.val 0)
       invFun := fun v ↦ ⟨⟨AffineEquiv.constVAdd (ZMod p) V v.toAdd,
         affineSemidirectSubgroup_constVAdd_mem G₀ v.toAdd⟩, ⟨v, rfl⟩⟩
       left_inv := fun ⟨⟨f, hf⟩, ⟨v, hv⟩⟩ ↦ Subtype.ext <| Subtype.ext <| AffineEquiv.ext fun x ↦ by
@@ -257,7 +257,7 @@ theorem MulAction.HasHeringAffineDecomposition.isAffineTwoTransitive {G Ω : Typ
     refine ⟨eSocT.symm t, e.injective ?_⟩
     change e ((eSocT.symm t : G) • x) = e y
     rw [heq]
-    have hφt : φ (eSocT.symm t : G) = t.1 := by
+    have hφt : φ (eSocT.symm t : G) = t.val := by
       have happly := eSocT.apply_symm_apply t
       exact congrArg Subtype.val happly
     rw [hφt]
@@ -337,15 +337,15 @@ theorem LinearEquiv.IsHeringTransitiveLinear.of_conj {p d : ℕ} [Fact p.Prime]
     (h' : PaperLib.LinearEquiv.IsHeringTransitiveLinear p d G₀') :
     PaperLib.LinearEquiv.IsHeringTransitiveLinear p d G₀ := by
   let α : G₀ ≃* G₀' :=
-    { toFun := fun g ↦ ⟨(L.symm.trans g.1).trans L, (hconj g.1).mp g.2⟩
-      invFun := fun g' ↦ ⟨(L.trans g'.1).trans L.symm, (hconj _).mpr <| by
-        have heq : (L.symm.trans ((L.trans g'.1).trans L.symm)).trans L = g'.1 := by
+    { toFun := fun g ↦ ⟨(L.symm.trans g.val).trans L, (hconj g.val).mp g.property⟩
+      invFun := fun g' ↦ ⟨(L.trans g'.val).trans L.symm, (hconj _).mpr <| by
+        have heq : (L.symm.trans ((L.trans g'.val).trans L.symm)).trans L = g'.val := by
           ext v; simp
-        rw [heq]; exact g'.2⟩
+        rw [heq]; exact g'.property⟩
       left_inv := fun g ↦ Subtype.ext <| _root_.LinearEquiv.ext fun v ↦ by simp
       right_inv := fun g' ↦ Subtype.ext <| _root_.LinearEquiv.ext fun v ↦ by simp
       map_mul' := fun g₁ g₂ ↦ Subtype.ext <| _root_.LinearEquiv.ext fun v ↦ by
-        change L (g₁.1 (g₂.1 (L.symm v))) = L (g₁.1 (L.symm (L (g₂.1 (L.symm v)))))
+        change L (g₁.val (g₂.val (L.symm v))) = L (g₁.val (L.symm (L (g₂.val (L.symm v)))))
         rw [L.symm_apply_apply] }
   have hcard : Nat.card G₀ = Nat.card G₀' := Nat.card_congr α.toEquiv
   have trNormal : ∀ {T : Type} [Group T],
@@ -537,13 +537,13 @@ theorem LinearEquiv.hering_transitiveLinear {p d : ℕ} [Fact p.Prime] (hd : 1 �
   let H := MulAction.affineSemidirectSubgroup (ZMod p) V G₀
   have hp : p.Prime := Fact.out
   let instAct : MulAction H V :=
-    { smul := fun h v ↦ h.1 v
+    { smul := fun h v ↦ h.val v
       one_smul := fun _ ↦ rfl
       mul_smul := fun _ _ _ ↦ rfl }
   have instFaith : FaithfulSMul H V :=
     ⟨fun h ↦ Subtype.ext (AffineEquiv.ext h)⟩
   have instFinH : Finite H :=
-    Finite.of_injective (fun h : H ↦ (h.1 : V → V))
+    Finite.of_injective (fun h : H ↦ (h.val : V → V))
       (fun _ _ h ↦ Subtype.ext (AffineEquiv.ext (congrFun h)))
   have hcardV : Nat.card V = p ^ d := by
     simp only [V, Nat.card_pi, Nat.card_zmod, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
@@ -579,10 +579,10 @@ theorem LinearEquiv.hering_transitiveLinear {p d : ℕ} [Fact p.Prime] (hd : 1 �
     let φ₁ : H ≃* H' := φ.trans (MulAut.conj t₀)
     let e₁ : V ≃ V := e.trans (Equiv.addLeft (-e 0))
     have he₁0 : e₁ 0 = 0 := neg_add_cancel (e 0)
-    have heq₁ : ∀ (h : H) (v : V), e₁ (h • v) = (φ₁ h).1 (e₁ v) := fun h v ↦ by
-      change -e 0 + e (h • v) = t₀.1 ((φ h).1 (t₀.1.symm (-e 0 + e v)))
-      have hsymm : t₀.1.symm (-e 0 + e v) = e v :=
-        t₀.1.injective (by
+    have heq₁ : ∀ (h : H) (v : V), e₁ (h • v) = (φ₁ h).val (e₁ v) := fun h v ↦ by
+      change -e 0 + e (h • v) = t₀.val ((φ h).val (t₀.val.symm (-e 0 + e v)))
+      have hsymm : t₀.val.symm (-e 0 + e v) = e v :=
+        t₀.val.injective (by
           rw [AffineEquiv.apply_symm_apply]
           rfl)
       rw [hsymm, ← heq h v]
@@ -596,7 +596,7 @@ theorem LinearEquiv.hering_transitiveLinear {p d : ℕ} [Fact p.Prime] (hd : 1 �
       have hφτ : φ₁ τu ∈ Subgroup.socle H' := by rw [← φ₁.map_socle]; exact ⟨τu, hτuSoc, rfl⟩
       rw [hsocH'] at hφτ
       obtain ⟨w, hw⟩ := hφτ
-      have hw_eq : (φ₁ τu).1 = AffineEquiv.constVAdd (ZMod p) V w.toAdd := hw.symm
+      have hw_eq : (φ₁ τu).val = AffineEquiv.constVAdd (ZMod p) V w.toAdd := hw.symm
       have hw_val : w.toAdd = e₁ u := by
         have h0 := heq₁ τu 0
         rw [he₁0, hw_eq] at h0
@@ -612,55 +612,57 @@ theorem LinearEquiv.hering_transitiveLinear {p d : ℕ} [Fact p.Prime] (hd : 1 �
       constructor
       · intro hg
         let h : H := MulAction.affineSemidirectMulEquiv (ZMod p) V G₀ ⟨1, ⟨g, hg⟩⟩
-        have hφ0 : (φ₁ h).1 0 = 0 := by
+        have hφ0 : (φ₁ h).val 0 = 0 := by
           have h0 := heq₁ h 0
           rw [he₁0] at h0
-          change e₁ (0 + g 0) = (φ₁ h).1 0 at h0
+          change e₁ (0 + g 0) = (φ₁ h).val 0 at h0
           rw [map_zero, add_zero, he₁0] at h0
           exact h0.symm
-        have hlin_eq : (L.symm.trans g).trans L = (φ₁ h).1.linear := by
+        have hlin_eq : (L.symm.trans g).trans L = (φ₁ h).val.linear := by
           apply LinearEquiv.ext
           intro v
           have hv := heq₁ h (L.symm v)
           have hL : ∀ x : V, e₁ x = L x := fun _ ↦ rfl
           rw [hL, hL, L.apply_symm_apply,
-            PaperLib.affineSemidirectSubgroup_apply_eq_add_linear (φ₁ h).1 v, hφ0, zero_add] at hv
-          change L (0 + g (L.symm v)) = (φ₁ h).1.linear v at hv
+            PaperLib.affineSemidirectSubgroup_apply_eq_add_linear (φ₁ h).val v, hφ0, zero_add] at hv
+          change L (0 + g (L.symm v)) = (φ₁ h).val.linear v at hv
           rwa [zero_add] at hv
         rw [hlin_eq]
-        exact MulAction.mem_affineSemidirectSubgroup_iff_linear_mem.mp (φ₁ h).2
+        exact MulAction.mem_affineSemidirectSubgroup_iff_linear_mem.mp (φ₁ h).property
       · intro hg'
         let h' : H' := MulAction.affineSemidirectMulEquiv (ZMod p) V G₀'
           ⟨1, ⟨(L.symm.trans g).trans L, hg'⟩⟩
         let h : H := φ₁.symm h'
-        have hhv : ∀ v : V, h.1 v = g v := fun v ↦ L.injective <| by
+        have hhv : ∀ v : V, h.val v = g v := fun v ↦ L.injective <| by
           have hv := heq₁ h v
           rw [φ₁.apply_symm_apply] at hv
-          change L (h.1 v) = 0 + L (g (L.symm (L v))) at hv
+          change L (h.val v) = 0 + L (g (L.symm (L v))) at hv
           simpa only [zero_add, L.symm_apply_apply] using hv
-        have hlin_eq : g = h.1.linear := by
+        have hlin_eq : g = h.val.linear := by
           apply LinearEquiv.ext
           intro v
-          have h0 : h.1 0 = 0 := by rw [hhv 0, map_zero]
-          have hv := PaperLib.affineSemidirectSubgroup_apply_eq_add_linear h.1 v
+          have h0 : h.val 0 = 0 := by rw [hhv 0, map_zero]
+          have hv := PaperLib.affineSemidirectSubgroup_apply_eq_add_linear h.val v
           rw [h0, zero_add, hhv v] at hv
           exact hv
         rw [hlin_eq]
-        exact MulAction.mem_affineSemidirectSubgroup_iff_linear_mem.mp h.2
+        exact MulAction.mem_affineSemidirectSubgroup_iff_linear_mem.mp h.property
     exact PaperLib.LinearEquiv.IsHeringTransitiveLinear.of_conj L hconj hHering'
   · exfalso
     have hcomm : IsMulCommutative (Subgroup.socle H) := .of_comm fun a b ↦ by
-      have ha : a.1 ∈ (AffineEquiv.constVAddHom (ZMod p) V).range.subgroupOf H := hsocH ▸ a.2
-      have hb : b.1 ∈ (AffineEquiv.constVAddHom (ZMod p) V).range.subgroupOf H := hsocH ▸ b.2
+      have ha : a.val ∈ (AffineEquiv.constVAddHom (ZMod p) V).range.subgroupOf H :=
+          hsocH ▸ a.property
+      have hb : b.val ∈ (AffineEquiv.constVAddHom (ZMod p) V).range.subgroupOf H :=
+          hsocH ▸ b.property
       obtain ⟨va, hva⟩ := ha
       obtain ⟨vb, hvb⟩ := hb
       apply Subtype.ext
       apply Subtype.ext
       apply AffineEquiv.ext
       intro x
-      have ha_eq : a.1.1 = AffineEquiv.constVAdd (ZMod p) V va.toAdd := hva.symm
-      have hb_eq : b.1.1 = AffineEquiv.constVAdd (ZMod p) V vb.toAdd := hvb.symm
-      change a.1.1 (b.1.1 x) = b.1.1 (a.1.1 x)
+      have ha_eq : a.val.val = AffineEquiv.constVAdd (ZMod p) V va.toAdd := hva.symm
+      have hb_eq : b.val.val = AffineEquiv.constVAdd (ZMod p) V vb.toAdd := hvb.symm
+      change a.val.val (b.val.val x) = b.val.val (a.val.val x)
       rw [ha_eq, hb_eq]
       change va.toAdd + (vb.toAdd + x) = vb.toAdd + (va.toAdd + x)
       abel
@@ -729,17 +731,17 @@ private def permZMod3EquivAffine :
       MulAction.mem_affineSemidirectSubgroup_iff_linear_mem.mpr (Subgroup.mem_top _)⟩
   invFun f :=
     (Equiv.funUnique (Fin 1) (ZMod 3)).symm.trans
-      (f.1.toEquiv.trans (Equiv.funUnique (Fin 1) (ZMod 3)))
+      (f.val.toEquiv.trans (Equiv.funUnique (Fin 1) (ZMod 3)))
   left_inv σ := Equiv.ext fun x ↦ (perm_zmod3_apply_eq σ x).symm
   right_inv f := Subtype.ext <| AffineEquiv.ext fun v ↦ funext fun i ↦ by
     fin_cases i
     have h0 : uniqueElim (0 : ZMod 3) = (0 : Fin 1 → ZMod 3) := by ext j; fin_cases j; rfl
     have h1 : uniqueElim (1 : ZMod 3) = (1 : Fin 1 → ZMod 3) := by ext j; fin_cases j; rfl
     have hv : v = v 0 • (1 : Fin 1 → ZMod 3) := by ext j; fin_cases j; simp
-    have hlin : ∀ w : Fin 1 → ZMod 3, f.1 w = f.1 0 + f.1.linear w := fun w ↦ by
-      simpa only [vadd_eq_add, add_zero, add_comm] using f.1.map_vadd 0 w
-    change (f.1 (uniqueElim 0)) 0 + ((f.1 (uniqueElim 1)) 0 - (f.1 (uniqueElim 0)) 0) * v 0 =
-      (f.1 v) 0
+    have hlin : ∀ w : Fin 1 → ZMod 3, f.val w = f.val 0 + f.val.linear w := fun w ↦ by
+      simpa only [vadd_eq_add, add_zero, add_comm] using f.val.map_vadd 0 w
+    change (f.val (uniqueElim 0)) 0 + ((f.val (uniqueElim 1)) 0 - (f.val (uniqueElim 0)) 0) * v 0 =
+      (f.val v) 0
     rw [h0, h1, hlin 1, hlin v, hv, map_smul]
     simp only [Pi.add_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul]; ring
   map_mul' σ τ := Subtype.ext <| AffineEquiv.ext fun v ↦ funext fun i ↦ by
@@ -765,7 +767,7 @@ theorem MulAction.isAffineTwoTransitive_perm_zmod_three :
   · rw [Subgroup.socle_perm_zmod_three]
     have hall : ∀ τ : Equiv.Perm (ZMod 3), Equiv.Perm.sign τ = 1 → ∀ y : ZMod 3, τ y = τ 0 + y :=
       by decide
-    refine ⟨{ toFun := fun g ↦ Multiplicative.ofAdd (fun _ ↦ g.1 0)
+    refine ⟨{ toFun := fun g ↦ Multiplicative.ofAdd (fun _ ↦ g.val 0)
               invFun := fun v ↦ ⟨Equiv.addLeft (v.toAdd 0),
                 addLeft_mem_alternatingGroup_zmod3 (v.toAdd 0)⟩
               left_inv := fun ⟨σ, hσ⟩ ↦ Subtype.ext <| Equiv.ext fun x ↦
@@ -794,7 +796,7 @@ theorem MulAction.isAffineTwoTransitive_perm_zmod_three :
       fun ⟨v, hv⟩ ↦ ⟨Equiv.addLeft (v.toAdd 0), addLeft_mem_alternatingGroup_zmod3 (v.toAdd 0),
         Subtype.ext ?_⟩⟩
     · have hdiff : ∀ τ : Equiv.Perm (ZMod 3), Equiv.Perm.sign τ = 1 → τ 1 - τ 0 = 1 := by decide
-      have hf_eq : f = (permZMod3EquivAffine σ).1 := (congrArg Subtype.val hφ).symm
+      have hf_eq : f = (permZMod3EquivAffine σ).val := (congrArg Subtype.val hφ).symm
       rw [hf_eq]; apply AffineEquiv.ext; intro x; ext i; fin_cases i
       change σ 0 + x 0 = σ 0 + (σ 1 - σ 0) * x 0
       rw [hdiff σ (Equiv.Perm.mem_alternatingGroup.mp hσ), one_mul]
@@ -882,9 +884,9 @@ theorem MulAction.cameronPraeger_sharpness_zpowers_addLeft_zmod_four :
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hg; rw [zpow_addLeft_one_zmod4]; simp
   let eC4 : Multiplicative (ZMod 4) ≃* C₄ :=
     { toFun := fun a ↦ ⟨Equiv.addLeft a.toAdd, hmem a.toAdd⟩
-      invFun := fun g ↦ Multiplicative.ofAdd (g.1 0)
+      invFun := fun g ↦ Multiplicative.ofAdd (g.val 0)
       left_inv := fun a ↦ Multiplicative.toAdd.injective (by simp)
-      right_inv := fun g ↦ Subtype.ext (hC4_eq g.1 g.2).symm
+      right_inv := fun g ↦ Subtype.ext (hC4_eq g.val g.property).symm
       map_mul' := fun a b ↦ Subtype.ext (map_mul addLeftHomZMod4 a b) }
   have htrans : MulAction.IsPretransitive C₄ (ZMod 4) :=
     ⟨fun x y ↦ ⟨⟨Equiv.addLeft (y - x), hmem (y - x)⟩, by
@@ -918,7 +920,7 @@ theorem MulAction.cameronPraeger_sharpness_zpowers_addLeft_zmod_four :
       generalize (eSoc g1).toAdd i = z; fin_cases z <;> rfl
     have h0 : (Equiv.addLeft (1 : ZMod 4) * Equiv.addLeft (1 : ZMod 4)) 0 =
         (1 : Equiv.Perm (ZMod 4)) 0 :=
-      DFunLike.congr_fun (congrArg (fun x : Subgroup.socle C₄ ↦ x.1.1) hsq) 0
+      DFunLike.congr_fun (congrArg (fun x : Subgroup.socle C₄ ↦ x.val.val) hsq) 0
     revert h0; decide
   exact ⟨by rw [Nat.card_zmod]; omega, htrans, hnot2, hnotAff, hnotAS⟩
 
@@ -959,7 +961,7 @@ private noncomputable def linearEquivToGLFinTwoZModTwo :
           LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id],
         by rw [← LinearMap.toMatrix_comp, LinearEquiv.comp_coe, LinearEquiv.self_trans_symm,
           LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id]⟩
-    invFun := fun g ↦ LinearEquiv.ofLinearMap (Matrix.toLin B B g.1) (Matrix.toLin B B g⁻¹.1)
+    invFun := fun g ↦ LinearEquiv.ofLinearMap (Matrix.toLin B B g.val) (Matrix.toLin B B g⁻¹.val)
       (by rw [← Matrix.toLin_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.toLin_one])
       (by rw [← Matrix.toLin_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.toLin_one])
     left_inv := fun _ ↦ LinearEquiv.ext fun _ ↦ by
@@ -987,8 +989,8 @@ theorem LinearEquiv.hering_baseCase_top_two_two :
         A * B = 1 ∧ B * A = 1 ∧ Matrix.mulVec A x = y := by decide
     obtain ⟨A, B, hAB, hBA, hAu⟩ := h u w hu hw
     refine ⟨⟨linearEquivToGLFinTwoZModTwo.symm ⟨A, B, hAB, hBA⟩, Subgroup.mem_top _⟩, ?_⟩
-    change Matrix.toLin (Pi.basisFun (ZMod 2) (Fin 2)) (Pi.basisFun (ZMod 2) (Fin 2)) A u = w
-    rwa [Matrix.toLin_eq_toLin', Matrix.toLin'_apply]
+    change Matrix.mulVecLin A u = w
+    rwa [Matrix.mulVecLin_apply]
   · refine Or.inl (Or.inr (Or.inl ⟨2, 1, le_rfl, le_rfl, rfl, ?_, ⊤, inferInstance, ?_⟩))
     · rw [Subgroup.card_top, Nat.card_congr eGL.toEquiv, mul_one]
     · have hbij : Function.Bijective (Matrix.SpecialLinearGroup.mapGL (GaloisField 2 1) :
@@ -1002,7 +1004,7 @@ theorem LinearEquiv.hering_baseCase_top_two_two :
           generalize (ψ uGF).val = z at hne; fin_cases z
           · exact absurd rfl hne
           · rfl
-        exact ⟨⟨g.1, congrArg Units.val (ψ.injective ((Units.ext hv1).trans (map_one ψ).symm))⟩,
+        exact ⟨⟨g.val, congrArg Units.val (ψ.injective ((Units.ext hv1).trans (map_one ψ).symm))⟩,
           Units.ext rfl⟩
       exact ⟨(Subgroup.topEquiv.trans Subgroup.topEquiv).trans
         (eGL.trans (MulEquiv.ofBijective _ hbij).symm)⟩
@@ -1085,7 +1087,7 @@ theorem LinearEquiv.hering_sharpness_zpowers_swap_two_three :
       ((⟨_, _, _⟩ | ⟨_, _, _⟩) |
         (⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩ | ⟨_, _, _⟩)))
     · let ι : G₀ →* LinearEquiv.semilinearOne (ZMod 2) (GaloisField 2 3) :=
-        { toFun := fun g ↦ ⟨(e.symm.trans g.1).trans e, he g.1 g.2⟩
+        { toFun := fun g ↦ ⟨(e.symm.trans g.val).trans e, he g.val g.property⟩
           map_one' := Subtype.ext <| LinearEquiv.ext fun x ↦ by simp
           map_mul' := fun x y ↦ Subtype.ext <| LinearEquiv.ext fun v ↦ by simp }
       have hinj : Function.Injective ι := fun x y hxy ↦ Subtype.ext <| LinearEquiv.ext fun v ↦ by

@@ -78,6 +78,8 @@ $\iota_m(A v)$ by $\tilde{\iota}_{m, \gamma}(A v)$ in any composite objective $P
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, Springer (2017), DOI `10.1007/978-3-319-48311-5`.
 * A. Beck, *First-Order Methods in Optimization*, SIAM (2017), DOI `10.1137/1.9781611974997`.
+* Yizun Lin, Yangyu Zhang, Zhao-Rong Lai, Cheng Li, *Autonomous Sparse Mean-CVaR Portfolio
+  Optimization*, arXiv:2405.08047 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -264,7 +266,7 @@ theorem IsTopKSupport.sum_sq_ge {m : ℕ} {w : EuclideanSpace ℝ ι} {J : Finse
     · rw [hemp, Finset.sum_empty]
       exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_max_image (T \ J) (fun j ↦ w j ^ 2)
-      (Finset.nonempty_iff_ne_empty.mpr hemp)
+      (Finset.ne_empty_iff_nonempty.mp hemp)
     exact ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
       (nsmul_le_nsmul_left (sq_nonneg (w j₀)) hcard_sdiff)).trans <|
       Finset.card_nsmul_le_sum (J \ T) (fun i ↦ w i ^ 2) (w j₀ ^ 2) fun i hi ↦ by

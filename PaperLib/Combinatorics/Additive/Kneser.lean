@@ -50,6 +50,12 @@ stabilizer `H := (A * B).mulStabilizer` (additively `H := (A + B).addStabilizer`
   `Finset.card_add_card_le_card_add_add_natCard_stabilizer`: `Subgroup`-carrier `Nat.card` form.
 - `Finset.exists_kneser_add_tight_nontrivial_stabilizer`: concrete non-vacuity and sharpness
   witness in `ZMod 6` with nontrivial stabilizer of cardinality `2`.
+
+## References
+
+* Marcelo Campos, Matthew Coulson, Oriol Serra, Maximilian Wötzel, *The Typical Approximate
+  Structure of Sets with Bounded Sumset*, arXiv:2108.06253 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

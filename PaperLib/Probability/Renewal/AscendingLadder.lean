@@ -38,6 +38,11 @@ all-time supremum survival probability of a real-valued i.i.d. random walk `S_n 
 * `ProbabilityTheory.exists_binaryNegDrift_ascLadder_witness`,
   `ProbabilityTheory.zeroWalk_ascLadder_witness`,
   `ProbabilityTheory.unitPosDrift_ascLadder_witness`
+
+## References
+
+* Andrius Grigutis, Arvydas Karbonskis, Jonas Šiaulys, *Ruin probability for renewal risk models
+  with neutral net profit condition*, arXiv:2306.01502 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -384,7 +389,7 @@ theorem convolutionPower_ascLadderMeasure_univ_le_one {P : Measure Ω} [IsProbab
   rw [convolutionPower_ascLadderMeasure_univ]
   have huniv : ascLadderMeasure P Y Set.univ ≤ 1 := by
     rw [ascLadderMeasure_univ hmeas]; exact (measure_mono (Set.subset_univ _)).trans_eq measure_univ
-  exact pow_le_one' huniv n
+  exact pow_le_one huniv n
 
 /-- Under a probability measure `P` with measurable increments, every convolution power of
 `ascLadderMeasure P Y` assigns real mass at most `1` to every set `s ⊆ ℝ`. -/
@@ -559,7 +564,7 @@ theorem ascLadderMeasure_real_univ_eq_one_sub {P : Measure Ω} [IsProbabilityMea
 
 omit [MeasurableSpace Ω] in
 private lemma finPrefSum_eq_walkSum_zero (Y : ℕ → Ω → ℝ) (m r : ℕ) (hr : r ≤ m) (ω : Ω) :
-    finPrefSum (fun i : Fin m ↦ Y i.1 ω) r = walkSum Y r ω := by
+    finPrefSum (fun i : Fin m ↦ Y i.val ω) r = walkSum Y r ω := by
   simpa using finPrefSum_eq_walkSum Y 0 m r hr ω
 
 private lemma tendsto_walkSurv_fin {P : Measure Ω} [IsFiniteMeasure P] (Z : ℕ → Ω → ℝ)
@@ -590,12 +595,12 @@ private lemma lintegral_ladder_prod_fin {P : Measure Ω} [IsProbabilityMeasure P
       P {ω | ∀ r ∈ Finset.Icc 1 R, walkSum Y r ω ≤ u - s} ∂μ_k := by
   classical
   intro E_k A_fin μ_k
-  let U : Ω → Fin (k + 1) → ℝ := fun ω i ↦ Y i.1 ω
-  let V : Ω → Fin R → ℝ := fun ω i ↦ Y (k + 1 + i.1) ω
-  let V₀ : Ω → Fin R → ℝ := fun ω i ↦ Y i.1 ω
-  have hU_m : Measurable U := measurable_pi_iff.mpr fun i ↦ hmeas i.1
-  have hV_m : Measurable V := measurable_pi_iff.mpr fun i ↦ hmeas (k + 1 + i.1)
-  have hV₀_m : Measurable V₀ := measurable_pi_iff.mpr fun i ↦ hmeas i.1
+  let U : Ω → Fin (k + 1) → ℝ := fun ω i ↦ Y i.val ω
+  let V : Ω → Fin R → ℝ := fun ω i ↦ Y (k + 1 + i.val) ω
+  let V₀ : Ω → Fin R → ℝ := fun ω i ↦ Y i.val ω
+  have hU_m : Measurable U := measurable_pi_iff.mpr fun i ↦ hmeas i.val
+  have hV_m : Measurable V := measurable_pi_iff.mpr fun i ↦ hmeas (k + 1 + i.val)
+  have hV₀_m : Measurable V₀ := measurable_pi_iff.mpr fun i ↦ hmeas i.val
   have hindUV : IndepFun U V P :=
     indepFun_fin_blocks hind (fun i ↦ (hmeas i).aemeasurable) (k + 1) R
   have hV_id : IdentDistrib V V₀ P P := identDistrib_fin_shift hind hident (k + 1) R
@@ -1121,12 +1126,12 @@ private lemma shift_event_prob_eq {P : Measure (ℕ → ℝ)} [IsProbabilityMeas
       exact Finset.measurableSet_biInter _ fun n _ ↦
         measurableSet_le (measurable_finPrefSum n) measurable_const
     have hpre1 : {ω | ∀ n ∈ Finset.Icc 1 R, walkSum (fun i ↦ Y (K + i)) n ω ≤ v} =
-        (fun ω (i : Fin R) ↦ Y (K + i.1) ω) ⁻¹' A := by
+        (fun ω (i : Fin R) ↦ Y (K + i.val) ω) ⁻¹' A := by
       ext ω; simp only [A, Set.mem_preimage, Set.mem_ofPred_eq]
       exact forall₂_congr fun n hn ↦ by
         rw [finPrefSum_eq_walkSum Y K R n (Finset.mem_Icc.mp hn).2 ω]
     have hpre2 : {ω | ∀ n ∈ Finset.Icc 1 R, walkSum Y n ω ≤ v} =
-        (fun ω (i : Fin R) ↦ Y i.1 ω) ⁻¹' A := by
+        (fun ω (i : Fin R) ↦ Y i.val ω) ⁻¹' A := by
       ext ω; simp only [A, Set.mem_preimage, Set.mem_ofPred_eq]
       exact forall₂_congr fun n hn ↦ by
         rw [finPrefSum_eq_walkSum_zero Y R n (Finset.mem_Icc.mp hn).2 ω]
@@ -1247,15 +1252,15 @@ theorem exists_binaryNegDrift_ascLadder_witness :
           rw [walkSum_def, Finset.sum_congr rfl fun i hi ↦ hp i hi]
           simp [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
         linarith [hs (n - K) (by omega)]
-    let S₁ : Set ℕ := Set.range (fun i : Fin K ↦ i.1)
+    let S₁ : Set ℕ := Set.range (fun i : Fin K ↦ i.val)
     let S₂ : Set ℕ := Set.range (fun i : ℕ ↦ K + i)
     have hdisj : Disjoint S₁ S₂ := by
-      rw [Set.disjoint_left]; rintro _ ⟨i, rfl⟩ ⟨j, hj⟩; have := i.2; dsimp at hj; omega
-    let g₁ : (S₁ → ℝ) → (Fin K → ℝ) := fun x i ↦ x ⟨i.1, Set.mem_range_self i⟩
+      rw [Set.disjoint_left]; rintro _ ⟨i, rfl⟩ ⟨j, hj⟩; have := i.isLt; dsimp at hj; omega
+    let g₁ : (S₁ → ℝ) → (Fin K → ℝ) := fun x i ↦ x ⟨i.val, Set.mem_range_self i⟩
     let g₂ : (S₂ → ℝ) → (ℕ → ℝ) := fun x i ↦ x ⟨K + i, Set.mem_range_self i⟩
     have hg₁ : Measurable g₁ := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
     have hg₂ : Measurable g₂ := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
-    have hind_blocks : IndepFun (fun ω (i : Fin K) ↦ Y i.1 ω)
+    have hind_blocks : IndepFun (fun ω (i : Fin K) ↦ Y i.val ω)
         (fun ω (i : ℕ) ↦ Y (K + i) ω) P :=
       (hind.indepFun_set S₁ S₂ hdisj hmeas).comp hg₁ hg₂
     have hEp_m : MeasurableSet {x : Fin K → ℝ | ∀ i : Fin K, x i = -2} := by
@@ -1267,9 +1272,9 @@ theorem exists_binaryNegDrift_ascLadder_witness :
           ⋂ r : ℕ, ⋂ (_ : 1 ≤ r), {z | (∑ i ∈ Finset.range r, z i) ≤ 2 * (K : ℝ)} by ext; simp]
       exact MeasurableSet.iInter fun r ↦ MeasurableSet.iInter fun _ ↦
         measurableSet_le (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) measurable_const
-    have hE_pref_eq : E_pref = (fun ω (i : Fin K) ↦ Y i.1 ω) ⁻¹' {x | ∀ i : Fin K, x i = -2} := by
+    have hE_pref_eq : E_pref = (fun ω (i : Fin K) ↦ Y i.val ω) ⁻¹' {x | ∀ i : Fin K, x i = -2} := by
       ext ω; simp only [E_pref, Set.mem_preimage, Set.mem_ofPred_eq, Finset.mem_range]
-      exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩
+      exact ⟨fun h i ↦ h i.val i.isLt, fun h i hi ↦ h ⟨i, hi⟩⟩
     have hmul : P.real (E_pref ∩ E_suff) = P.real E_pref * P.real E_suff := by
       rw [hE_pref_eq, show E_suff = (fun ω (i : ℕ) ↦ Y (K + i) ω) ⁻¹'
           {z : ℕ → ℝ | ∀ r : ℕ, 1 ≤ r → (∑ i ∈ Finset.range r, z i) ≤ 2 * (K : ℝ)} from rfl,

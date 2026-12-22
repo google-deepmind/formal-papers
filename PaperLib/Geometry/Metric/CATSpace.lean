@@ -60,6 +60,11 @@ canonical positive/negative separation witnesses ($\mathbb{R}$, `HyperboloidSpac
   `Metric.not_isCATSpace_euclideanSpace_fin_two_of_neg`,
   `Metric.asymptoticLimsup_neg_one_pow`, `Metric.asymptoticRadiusOn_univ_neg_one_pow`,
   `Metric.asymptoticCenterOn_univ_neg_one_pow`.
+
+## References
+
+* Aleksandra Huczek, Andrzej Wiśnicki, *Wolff-Denjoy theorems in geodesic spaces*,
+  arXiv:2105.05509 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -600,9 +605,10 @@ theorem IsGeodesicallyConvex.isGeodesicSpace_subtype {X : Type*} [PseudoMetricSp
     [TauCeti.IsGeodesicSpace X] {K : Set X} (hK : IsGeodesicallyConvex K) :
     TauCeti.IsGeodesicSpace K where
   exists_isGeodesicSegment x y := by
-    obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x.1 y.1
+    obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x.val y.val
     refine ⟨fun t ↦ ⟨γ (projIcc (0 : ℝ) 1 zero_le_one t),
-        isGeodesicallyConvex_iff.1 hK hγ x.2 y.2 _ (projIcc (0 : ℝ) 1 zero_le_one t).2⟩,
+        isGeodesicallyConvex_iff.1 hK hγ x.property y.property _ (projIcc
+            (0 : ℝ) 1 zero_le_one t).property⟩,
       ?_, ?_, fun s hs t ht ↦ ?_⟩
     · ext; simp [hγ.source]
     · ext; simp [hγ.target]
@@ -615,7 +621,7 @@ theorem IsGeodesicallyConvex.isCATZeroSpace_subtype {X : Type*} [PseudoMetricSpa
     [TauCeti.IsCATZeroSpace X] {K : Set X} (hK : IsGeodesicallyConvex K) :
     TauCeti.IsCATZeroSpace K :=
   have _ : TauCeti.IsGeodesicSpace K := hK.isGeodesicSpace_subtype
-  TauCeti.IsCATZeroSpace.of_isometry isometry_subtype_coe
+  TauCeti.IsCATZeroSpace.of_isometry isometry_subtypeVal
 
 /-- Every geodesically convex subset of a $\mathrm{CAT}(-1)$ pseudometric space is
 $\mathrm{CAT}(-1)$. -/
@@ -623,7 +629,7 @@ theorem IsGeodesicallyConvex.isCATNegOneSpace_subtype {X : Type*} [PseudoMetricS
     [IsCATNegOneSpace X] {K : Set X} (hK : IsGeodesicallyConvex K) :
     IsCATNegOneSpace K :=
   have _ : TauCeti.IsGeodesicSpace K := hK.isGeodesicSpace_subtype
-  IsCATNegOneSpace.of_isometry isometry_subtype_coe
+  IsCATNegOneSpace.of_isometry isometry_subtypeVal
 
 /-- Every geodesically convex subset of a Busemann metric space is a Busemann space. -/
 theorem IsGeodesicallyConvex.isBusemannSpace_subtype {X : Type*} [MetricSpace X]
@@ -631,9 +637,10 @@ theorem IsGeodesicallyConvex.isBusemannSpace_subtype {X : Type*} [MetricSpace X]
     IsBusemannSpace K where
   toIsGeodesicSpace := hK.isGeodesicSpace_subtype
   dist_midpoint_le {x y z m₁ m₂} hm₁ hm₂ :=
-    IsBusemannSpace.dist_midpoint_le (x := x.1) (y := y.1) (z := z.1) (m₁ := m₁.1) (m₂ := m₂.1)
-      (isometry_subtype_coe.isMetricMidpoint_iff.2 hm₁)
-      (isometry_subtype_coe.isMetricMidpoint_iff.2 hm₂)
+    IsBusemannSpace.dist_midpoint_le (x := x.val) (y := y.val) (z := z.val) (m₁ :=
+        m₁.val) (m₂ := m₂.val)
+      (isometry_subtypeVal.isMetricMidpoint_iff.2 hm₁)
+      (isometry_subtypeVal.isMetricMidpoint_iff.2 hm₂)
 
 /-- Every geodesically convex subset of a $\mathrm{CAT}(\kappa)$ pseudometric space ($\kappa \le 0$)
 is $\mathrm{CAT}(\kappa)$. -/
@@ -641,7 +648,7 @@ theorem IsCATSpace.subtype {κ : ℝ} {X : Type*} [PseudoMetricSpace X] (hX : Is
     {K : Set X} (hK : IsGeodesicallyConvex K) : IsCATSpace κ K :=
   have _ : TauCeti.IsGeodesicSpace X := hX.toIsGeodesicSpace
   have _ : TauCeti.IsGeodesicSpace K := hK.isGeodesicSpace_subtype
-  hX.of_isometry isometry_subtype_coe
+  hX.of_isometry isometry_subtypeVal
 
 end ConvexSubspace
 

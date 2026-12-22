@@ -34,6 +34,11 @@ Dirichlet series along pairwise distinct one-variable integer shifts $y \mapsto 
   `Dynamics.norm_sieveDirichletSum_shift_le`,
   `Dynamics.tendsto_prod_localEulerFactor_shift`,
   `Dynamics.sum_localBeta_gyCutoff_shift_eq_integral`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

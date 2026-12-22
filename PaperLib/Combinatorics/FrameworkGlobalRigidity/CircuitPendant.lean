@@ -99,20 +99,20 @@ def shrinkGraph (G : SimpleGraph V) (B : Finset V) (p q z : V) :
 /-- Adjacency in `shrinkGraph` agrees with `G` whenever at least one endpoint lies in `Bᶜ`. -/
 theorem shrinkGraph_adj_of_mem_compl {G : SimpleGraph V} {B : Finset V} {p q z : V}
     (hpB : p ∈ B) (hqB : q ∈ B) (hzB : z ∈ B)
-    {u w : ↥((shrinkSet B p q z : Finset V) : Set V)} (hu : u.1 ∈ Bᶜ) :
-    (shrinkGraph G B p q z).Adj u w ↔ G.Adj u.1 w.1 := by
-  have hup : u.1 ≠ p := fun h ↦ (Finset.mem_compl.mp hu) (by rwa [h])
-  have huq : u.1 ≠ q := fun h ↦ (Finset.mem_compl.mp hu) (by rwa [h])
-  have huz : u.1 ≠ z := fun h ↦ (Finset.mem_compl.mp hu) (by rwa [h])
+    {u w : ↥((shrinkSet B p q z : Finset V) : Set V)} (hu : u.val ∈ Bᶜ) :
+    (shrinkGraph G B p q z).Adj u w ↔ G.Adj u.val w.val := by
+  have hup : u.val ≠ p := fun h ↦ (Finset.mem_compl.mp hu) (by rwa [h])
+  have huq : u.val ≠ q := fun h ↦ (Finset.mem_compl.mp hu) (by rwa [h])
+  have huz : u.val ≠ z := fun h ↦ (Finset.mem_compl.mp hu) (by rwa [h])
   simp only [shrinkGraph, SimpleGraph.induce_adj, addEdge_adj, Sym2.eq_iff]
   tauto
 
 /-- Distinct vertices among `{p, q, z}` are adjacent in `shrinkGraph`. -/
 theorem shrinkGraph_adj_of_mem_triple {G : SimpleGraph V} {B : Finset V} {p q z : V}
     {u w : ↥((shrinkSet B p q z : Finset V) : Set V)}
-    (hu : u.1 ∈ ({p, q, z} : Finset V)) (hw : w.1 ∈ ({p, q, z} : Finset V)) (hne : u ≠ w) :
+    (hu : u.val ∈ ({p, q, z} : Finset V)) (hw : w.val ∈ ({p, q, z} : Finset V)) (hne : u ≠ w) :
     (shrinkGraph G B p q z).Adj u w := by
-  have hne' : u.1 ≠ w.1 := fun h ↦ hne (Subtype.ext h)
+  have hne' : u.val ≠ w.val := fun h ↦ hne (Subtype.ext h)
   simp only [Finset.mem_insert, Finset.mem_singleton] at hu hw
   simp only [shrinkGraph, SimpleGraph.induce_adj, addEdge_adj]
   rcases hu with h1 | h1 | h1 <;> rcases hw with h2 | h2 | h2 <;>
@@ -174,21 +174,21 @@ theorem IsPlanarCircuit.two_le_card_nbrs_sdiff {G : SimpleGraph V} [DecidableRel
       insert q (G.neighborFinset p ∩ (A \ B)) := by
     intro x hx
     obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
-    have hadj : (G.addEdge p q).Adj p y.1 :=
+    have hadj : (G.addEdge p q).Adj p y.val :=
       (SimpleGraph.mem_neighborFinset ((G.addEdge p q).induce (A : Set V)) ⟨p, hpA⟩ y).mp hy
-    by_cases hyq : y.1 = q
+    by_cases hyq : y.val = q
     · exact Finset.mem_insert.mpr (Or.inl hyq)
     · refine Finset.mem_insert.mpr (Or.inr (Finset.mem_inter.mpr ⟨?_, ?_⟩))
-      · have hpy : G.Adj p y.1 := by
-          rcases (G.addEdge_adj p q p y.1).mp hadj with h1 | ⟨_, h2⟩
+      · have hpy : G.Adj p y.val := by
+          rcases (G.addEdge_adj p q p y.val).mp hadj with h1 | ⟨_, h2⟩
           · exact h1
           · rcases Sym2.eq_iff.mp h2 with ⟨_, hq'⟩ | ⟨hpq', _⟩
             · exact (hyq hq').elim
             · exact (hsep.2.2.1 hpq').elim
-        exact (G.mem_neighborFinset p y.1).mpr hpy
-      · refine Finset.mem_sdiff.mpr ⟨Finset.mem_coe.mp y.2, fun hyB ↦ ?_⟩
-        have hyAB : y.1 ∈ ({p, q} : Finset V) :=
-          hsep.2.1 ▸ Finset.mem_inter.mpr ⟨Finset.mem_coe.mp y.2, hyB⟩
+        exact (G.mem_neighborFinset p y.val).mpr hpy
+      · refine Finset.mem_sdiff.mpr ⟨Finset.mem_coe.mp y.property, fun hyB ↦ ?_⟩
+        have hyAB : y.val ∈ ({p, q} : Finset V) :=
+          hsep.2.1 ▸ Finset.mem_inter.mpr ⟨Finset.mem_coe.mp y.property, hyB⟩
         rcases Finset.mem_insert.mp hyAB with hyp | hyq'
         · exact hadj.ne hyp.symm
         · exact hyq (Finset.mem_singleton.mp hyq')
@@ -233,22 +233,22 @@ private def induce_addEdge_iso_oneReduce {G : SimpleGraph V} {v x y : V}
     {B' : Finset {u : V // u ≠ v}} {p' q' : {u : V // u ≠ v}}
     (hx : x ≠ v) (hy : y ≠ v) (hxy : ¬ (⟨x, hx⟩ ∈ B' ∧ ⟨y, hy⟩ ∈ B')) :
     ((G.oneReduce v x y).addEdge p' q').induce (B' : Set {u : V // u ≠ v}) ≃g
-      (G.addEdge p'.1 q'.1).induce
+      (G.addEdge p'.val q'.val).induce
         ((B'.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V) :=
-  { toFun := fun a ↦ ⟨a.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a.1, a.2, rfl⟩)⟩
+  { toFun := fun a ↦ ⟨a.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a.val, a.property, rfl⟩)⟩
     invFun := fun b ↦
-      have hb : ∃ a ∈ B', a.1 = b.1 := Finset.mem_map.mp (Finset.mem_coe.mp b.2)
-      have hbv : b.1 ≠ v := by obtain ⟨a, _, ha⟩ := hb; exact ha ▸ a.2
-      ⟨⟨b.1, hbv⟩, Finset.mem_coe.mpr (by
+      have hb : ∃ a ∈ B', a.val = b.val := Finset.mem_map.mp (Finset.mem_coe.mp b.property)
+      have hbv : b.val ≠ v := by obtain ⟨a, _, ha⟩ := hb; exact ha ▸ a.property
+      ⟨⟨b.val, hbv⟩, Finset.mem_coe.mpr (by
         obtain ⟨a, ha, haeq⟩ := hb
-        have heq : (⟨b.1, hbv⟩ : {u : V // u ≠ v}) = a := Subtype.ext haeq.symm
+        have heq : (⟨b.val, hbv⟩ : {u : V // u ≠ v}) = a := Subtype.ext haeq.symm
         exact heq ▸ ha)⟩
     left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
     right_inv := fun _ ↦ Subtype.ext rfl
     map_rel_iff' := by
       intro a b
-      change (G.addEdge p'.1 q'.1).Adj a.1.1 b.1.1 ↔
-        ((G.oneReduce v x y).addEdge p' q').Adj a.1 b.1
+      change (G.addEdge p'.val q'.val).Adj a.val.val b.val.val ↔
+        ((G.oneReduce v x y).addEdge p' q').Adj a.val b.val
       simp only [addEdge_adj, oneReduce_adj, Sym2.eq_iff]
       constructor
       · rintro (h1 | ⟨hne, h2⟩)
@@ -261,10 +261,10 @@ private def induce_addEdge_iso_oneReduce {G : SimpleGraph V} {v x y : V}
         · exact Or.inl h1
         · exfalso
           rcases h2 with ⟨hax, hby⟩ | ⟨hay, hbx⟩
-          · exact hxy ⟨(Subtype.ext hax : a.1 = ⟨x, hx⟩) ▸ Finset.mem_coe.mp a.2,
-              (Subtype.ext hby : b.1 = ⟨y, hy⟩) ▸ Finset.mem_coe.mp b.2⟩
-          · exact hxy ⟨(Subtype.ext hbx : b.1 = ⟨x, hx⟩) ▸ Finset.mem_coe.mp b.2,
-              (Subtype.ext hay : a.1 = ⟨y, hy⟩) ▸ Finset.mem_coe.mp a.2⟩
+          · exact hxy ⟨(Subtype.ext hax : a.val = ⟨x, hx⟩) ▸ Finset.mem_coe.mp a.property,
+              (Subtype.ext hby : b.val = ⟨y, hy⟩) ▸ Finset.mem_coe.mp b.property⟩
+          · exact hxy ⟨(Subtype.ext hbx : b.val = ⟨x, hx⟩) ▸ Finset.mem_coe.mp b.property,
+              (Subtype.ext hay : a.val = ⟨y, hy⟩) ▸ Finset.mem_coe.mp a.property⟩
         · refine Or.inr ⟨fun h ↦ hne (Subtype.ext h), ?_⟩
           rcases h3 with ⟨h4, h5⟩ | ⟨h4, h5⟩
           · exact Or.inl ⟨congrArg Subtype.val h4, congrArg Subtype.val h5⟩
@@ -333,20 +333,20 @@ theorem IsPlanarCircuit.exists_isOnePendant_of_not_threeConn {G : SimpleGraph V}
     · exact hxy_adj.ne (h1.trans h2.symm)
   let A : Finset V := A'.map ⟨Subtype.val, Subtype.val_injective⟩
   let B : Finset V := B'.map ⟨Subtype.val, Subtype.val_injective⟩
-  let p : V := p'.1
-  let q : V := q'.1
+  let p : V := p'.val
+  let q : V := q'.val
   have hAcard : A.card = A'.card := Finset.card_map _
   have hBcard : B.card = B'.card := Finset.card_map _
-  have hvA : v ∉ A := fun h ↦ by obtain ⟨u, _, hu⟩ := Finset.mem_map.mp h; exact u.2 hu
-  have hvB : v ∉ B := fun h ↦ by obtain ⟨u, _, hu⟩ := Finset.mem_map.mp h; exact u.2 hu
+  have hvA : v ∉ A := fun h ↦ by obtain ⟨u, _, hu⟩ := Finset.mem_map.mp h; exact u.property hu
+  have hvB : v ∉ B := fun h ↦ by obtain ⟨u, _, hu⟩ := Finset.mem_map.mp h; exact u.property hu
   have hAB_union : A ∪ B = ({v} : Finset V)ᶜ := by
     ext u
     simp only [A, B, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
       Finset.mem_compl, Finset.mem_singleton]
     constructor
     · rintro (⟨a, _, rfl⟩ | ⟨b, _, rfl⟩)
-      · exact a.2
-      · exact b.2
+      · exact a.property
+      · exact b.property
     · intro huv
       rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ (⟨u, huv⟩ : {a : V // a ≠ v})) with
         hA | hB
@@ -384,19 +384,20 @@ theorem IsPlanarCircuit.exists_isOnePendant_of_not_threeConn {G : SimpleGraph V}
   have hBcrit : G.IsCritical B := by
     have hBne : B ≠ Finset.univ := fun h ↦ hvB (h.symm ▸ Finset.mem_univ v)
     have hB_iso : (G.oneReduce v x y).induce (B' : Set _) ≃g G.induce (B : Set V) :=
-      { toFun := fun a ↦ ⟨a.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a.1, a.2, rfl⟩)⟩
+      { toFun := fun a ↦ ⟨a.val.val, Finset.mem_coe.mpr
+          (Finset.mem_map.mpr ⟨a.val, a.property, rfl⟩)⟩
         invFun := fun b ↦
-          have hb : ∃ a ∈ B', a.1 = b.1 := Finset.mem_map.mp (Finset.mem_coe.mp b.2)
-          have hbv : b.1 ≠ v := by obtain ⟨a, _, ha⟩ := hb; exact ha ▸ a.2
-          ⟨⟨b.1, hbv⟩, Finset.mem_coe.mpr (by
+          have hb : ∃ a ∈ B', a.val = b.val := Finset.mem_map.mp (Finset.mem_coe.mp b.property)
+          have hbv : b.val ≠ v := by obtain ⟨a, _, ha⟩ := hb; exact ha ▸ a.property
+          ⟨⟨b.val, hbv⟩, Finset.mem_coe.mpr (by
             obtain ⟨a, ha, haeq⟩ := hb
-            have heq : (⟨b.1, hbv⟩ : {u : V // u ≠ v}) = a := Subtype.ext haeq.symm
+            have heq : (⟨b.val, hbv⟩ : {u : V // u ≠ v}) = a := Subtype.ext haeq.symm
             exact heq ▸ ha)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := by
           intro a b
-          change G.Adj a.1.1 b.1.1 ↔ (G.addEdge x y).Adj a.1.1 b.1.1
+          change G.Adj a.val.val b.val.val ↔ (G.addEdge x y).Adj a.val.val b.val.val
           rw [addEdge_adj, Sym2.eq_iff]
           constructor
           · exact Or.inl
@@ -404,10 +405,10 @@ theorem IsPlanarCircuit.exists_isOnePendant_of_not_threeConn {G : SimpleGraph V}
             · exact h1
             · exfalso
               rcases h2 with ⟨hax, hby⟩ | ⟨hay, hbx⟩
-              · exact hxy_notB' ⟨(Subtype.ext hax : a.1 = x') ▸ Finset.mem_coe.mp a.2,
-                  (Subtype.ext hby : b.1 = y') ▸ Finset.mem_coe.mp b.2⟩
-              · exact hxy_notB' ⟨(Subtype.ext hbx : b.1 = x') ▸ Finset.mem_coe.mp b.2,
-                  (Subtype.ext hay : a.1 = y') ▸ Finset.mem_coe.mp a.2⟩ }
+              · exact hxy_notB' ⟨(Subtype.ext hax : a.val = x') ▸ Finset.mem_coe.mp a.property,
+                  (Subtype.ext hby : b.val = y') ▸ Finset.mem_coe.mp b.property⟩
+              · exact hxy_notB' ⟨(Subtype.ext hbx : b.val = x') ▸ Finset.mem_coe.mp b.property,
+                  (Subtype.ext hay : a.val = y') ▸ Finset.mem_coe.mp a.property⟩ }
     have hedge : Nat.card (G.induce (B : Set V)).edgeSet = 2 * B.card - 3 := by
       rw [← Nat.card_congr hB_iso.mapEdgeSet, hBcrit'.2.2, hBcard]
     exact ⟨hBne, by omega, hedge⟩
@@ -591,15 +592,15 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
     · exact hpq_adj.ne (h1.trans h2.symm)
   let C : Finset V := C'.map ⟨Subtype.val, Subtype.val_injective⟩
   let D : Finset V := D'.map ⟨Subtype.val, Subtype.val_injective⟩
-  let a : V := a'.1
-  let b : V := b'.1
+  let a : V := a'.val
+  let b : V := b'.val
   have hCcard : C.card = C'.card := Finset.card_map _
   have hDcard : D.card = D'.card := Finset.card_map _
   have hCD_union : C ∪ D = B := by
     ext u
     simp only [C, D, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk]
     constructor
-    · rintro (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩) <;> exact Finset.mem_coe.mp x.2
+    · rintro (⟨x, _, rfl⟩ | ⟨x, _, rfl⟩) <;> exact Finset.mem_coe.mp x.property
     · intro huB
       rcases Finset.mem_union.mp (hsep.1.symm ▸ Finset.mem_univ (⟨u, huB⟩ : ↥(B : Set V))) with
         hC | hD
@@ -711,19 +712,19 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
     · rintro rfl
       exact ⟨hzv, z, hz_in_Dsdiff, v, Finset.mem_compl.mpr hvD, rfl⟩
   have hD_iso : ((G.addEdge p q).induce (B : Set V)).induce (D' : Set _) ≃g G.induce (D : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+    { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
       invFun := fun y ↦
-        have hy : ∃ x ∈ D', x.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have hyB : y.1 ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.2
-        ⟨⟨y.1, hyB⟩, Finset.mem_coe.mpr (by
+        have hy : ∃ x ∈ D', x.val = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have hyB : y.val ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.property
+        ⟨⟨y.val, hyB⟩, Finset.mem_coe.mpr (by
           obtain ⟨x, hx, hxeq⟩ := hy
-          have heq : (⟨y.1, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
+          have heq : (⟨y.val, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
           exact heq ▸ hx)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := by
         intro x y
-        change G.Adj x.1.1 y.1.1 ↔ (G.addEdge p q).Adj x.1.1 y.1.1
+        change G.Adj x.val.val y.val.val ↔ (G.addEdge p q).Adj x.val.val y.val.val
         rw [addEdge_adj, Sym2.eq_iff]
         constructor
         · exact Or.inl
@@ -731,10 +732,10 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
           · exact h1
           · exfalso
             rcases h2 with ⟨hxp, hyq⟩ | ⟨hxq, hyp⟩
-            · exact hpq_notD' ⟨(Subtype.ext hxp : x.1 = p') ▸ Finset.mem_coe.mp x.2,
-                (Subtype.ext hyq : y.1 = q') ▸ Finset.mem_coe.mp y.2⟩
-            · exact hpq_notD' ⟨(Subtype.ext hyp : y.1 = p') ▸ Finset.mem_coe.mp y.2,
-                (Subtype.ext hxq : x.1 = q') ▸ Finset.mem_coe.mp x.2⟩ }
+            · exact hpq_notD' ⟨(Subtype.ext hxp : x.val = p') ▸ Finset.mem_coe.mp x.property,
+                (Subtype.ext hyq : y.val = q') ▸ Finset.mem_coe.mp y.property⟩
+            · exact hpq_notD' ⟨(Subtype.ext hyp : y.val = p') ▸ Finset.mem_coe.mp y.property,
+                (Subtype.ext hxq : x.val = q') ▸ Finset.mem_coe.mp x.property⟩ }
   have hDcrit : G.IsCritical D := by
     have hDne : D ≠ Finset.univ := fun h ↦ hvD (h.symm ▸ Finset.mem_univ v)
     have hedge : Nat.card (G.induce (D : Set V)).edgeSet = 2 * D.card - 3 := by
@@ -743,20 +744,20 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
   have hGD_iso :
       (((G.addEdge p q).induce (B : Set V)).addEdge a' b').induce (D' : Set _) ≃g
         (G.addEdge a b).induce (D : Set V) :=
-    { toFun := fun x ↦ ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+    { toFun := fun x ↦ ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
       invFun := fun y ↦
-        have hy : ∃ x ∈ D', x.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have hyB : y.1 ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.2
-        ⟨⟨y.1, hyB⟩, Finset.mem_coe.mpr (by
+        have hy : ∃ x ∈ D', x.val = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have hyB : y.val ∈ (B : Set V) := by obtain ⟨x, _, hx⟩ := hy; exact hx ▸ x.property
+        ⟨⟨y.val, hyB⟩, Finset.mem_coe.mpr (by
           obtain ⟨x, hx, hxeq⟩ := hy
-          have heq : (⟨y.1, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
+          have heq : (⟨y.val, hyB⟩ : ↥(B : Set V)) = x := Subtype.ext hxeq.symm
           exact heq ▸ hx)⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_rel_iff' := by
         intro x y
-        change (G.addEdge a b).Adj x.1.1 y.1.1 ↔
-          (((G.addEdge p q).induce (B : Set V)).addEdge a' b').Adj x.1 y.1
+        change (G.addEdge a b).Adj x.val.val y.val.val ↔
+          (((G.addEdge p q).induce (B : Set V)).addEdge a' b').Adj x.val y.val
         simp only [addEdge_adj, SimpleGraph.induce_adj, Sym2.eq_iff]
         constructor
         · rintro (h1 | ⟨hne, h2⟩)
@@ -769,10 +770,10 @@ theorem IsOnePendant.exists_minimal_threeConn {G : SimpleGraph V} [DecidableRel 
           · exact Or.inl h1
           · exfalso
             rcases h2 with ⟨hxp, hyq⟩ | ⟨hxq, hyp⟩
-            · exact hpq_notD' ⟨(Subtype.ext hxp : x.1 = p') ▸ Finset.mem_coe.mp x.2,
-                (Subtype.ext hyq : y.1 = q') ▸ Finset.mem_coe.mp y.2⟩
-            · exact hpq_notD' ⟨(Subtype.ext hyp : y.1 = p') ▸ Finset.mem_coe.mp y.2,
-                (Subtype.ext hxq : x.1 = q') ▸ Finset.mem_coe.mp x.2⟩
+            · exact hpq_notD' ⟨(Subtype.ext hxp : x.val = p') ▸ Finset.mem_coe.mp x.property,
+                (Subtype.ext hyq : y.val = q') ▸ Finset.mem_coe.mp y.property⟩
+            · exact hpq_notD' ⟨(Subtype.ext hyp : y.val = p') ▸ Finset.mem_coe.mp y.property,
+                (Subtype.ext hxq : x.val = q') ▸ Finset.mem_coe.mp x.property⟩
           · refine Or.inr ⟨fun h ↦ hne (Subtype.ext h), ?_⟩
             rcases h3 with ⟨h4, h5⟩ | ⟨h4, h5⟩
             · exact Or.inl ⟨congrArg Subtype.val h4, congrArg Subtype.val h5⟩
@@ -1027,10 +1028,10 @@ theorem IsOnePendant.shrinkGraph_isPlanarCircuit {G : SimpleGraph V} [DecidableR
     let T : Finset V := T'.map ⟨Subtype.val, Subtype.val_injective⟩
     have hTcard : T.card = T'.card := Finset.card_map _
     have hTS : T ⊆ S := fun u hu ↦ by
-      obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hu; exact Finset.mem_coe.mp a.2
+      obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hu; exact Finset.mem_coe.mp a.property
     have hTneS : T ≠ S := fun hEq ↦ hTne <| by
       ext a; simp only [Finset.mem_univ, iff_true]
-      have ha : a.1 ∈ T := hEq ▸ Finset.mem_coe.mp a.2
+      have ha : a.val ∈ T := hEq ▸ Finset.mem_coe.mp a.property
       obtain ⟨b, hb, hba⟩ := Finset.mem_map.mp ha
       exact Subtype.ext hba ▸ hb
     change Nat.card ((H.induce (S : Set V)).induce (T' : Set _)).edgeSet ≤ 2 * T'.card - 3
@@ -1169,15 +1170,15 @@ theorem IsOnePendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V} [De
       · by_cases huq : u = q'
         · simp [huq]
         · have hu_ne_z : u ≠ z' := hadj.ne'
-          have huc : u.1 ∈ Bᶜ := by
-            rcases Finset.mem_union.mp (Finset.mem_coe.mp u.2) with h1 | h2
+          have huc : u.val ∈ Bᶜ := by
+            rcases Finset.mem_union.mp (Finset.mem_coe.mp u.property) with h1 | h2
             · exact h1
             · simp only [Finset.mem_insert, Finset.mem_singleton] at h2
               rcases h2 with h3' | h3' | h3'
               · exact (hup (Subtype.ext h3')).elim
               · exact (huq (Subtype.ext h3')).elim
               · exact (hu_ne_z (Subtype.ext h3')).elim
-          have hGzu : G.Adj z u.1 :=
+          have hGzu : G.Adj z u.val :=
             ((shrinkGraph_adj_of_mem_compl h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 huc).mp hadj.symm).symm
           have hz_sdiff : z ∈ B \ {p, q} :=
             Finset.mem_sdiff.mpr ⟨h.2.2.2.2.1, by
@@ -1201,7 +1202,7 @@ theorem IsOnePendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V} [De
     · exact hzb' h2
   let AV : Finset V := A'.map ⟨Subtype.val, Subtype.val_injective⟩
   let BV : Finset V := B'.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ B
-  have hGsep : IsTwoSep G AV BV a'.1 b'.1 := by
+  have hGsep : IsTwoSep G AV BV a'.val b'.val := by
     refine ⟨?_, ?_, fun heq ↦ hsep.2.2.1 (Subtype.ext heq), ?_, ?_, ?_⟩
     · ext u; simp only [AV, BV, Finset.mem_union, Finset.mem_map, Function.Embedding.coeFn_mk,
         Finset.mem_univ, iff_true]
@@ -1222,7 +1223,7 @@ theorem IsOnePendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V} [De
           · exact Or.inl rfl
           · exact Or.inr (congrArg Subtype.val (Finset.mem_singleton.mp hb))
         · have hxB' : x ∈ B' := by
-            rcases Finset.mem_union.mp (Finset.mem_coe.mp x.2) with hxc | hxtri
+            rcases Finset.mem_union.mp (Finset.mem_coe.mp x.property) with hxc | hxtri
             · exact ((Finset.mem_compl.mp hxc) hxB).elim
             · simp only [Finset.mem_insert, Finset.mem_singleton] at hxtri
               rcases hxtri with h1 | h1 | h1
@@ -1247,8 +1248,8 @@ theorem IsOnePendant.shrinkGraph_isVertexConnected_three {G : SimpleGraph V} [De
       obtain ⟨u', hu'A, rfl⟩ := Finset.mem_map.mp huAV
       have hu'B : u' ∉ B' := fun h' ↦
         huBV (Finset.mem_union_left _ (Finset.mem_map.mpr ⟨u', h', rfl⟩))
-      have hu_notB : u'.1 ∉ B := fun h' ↦ huBV (Finset.mem_union_right _ h')
-      have hu_compl : u'.1 ∈ Bᶜ := Finset.mem_compl.mpr hu_notB
+      have hu_notB : u'.val ∉ B := fun h' ↦ huBV (Finset.mem_union_right _ h')
+      have hu_compl : u'.val ∈ Bᶜ := Finset.mem_compl.mpr hu_notB
       rcases Finset.mem_union.mp hwBV with hwB' | hwB
       · obtain ⟨w', hw'B, rfl⟩ := Finset.mem_map.mp hwB'
         have hw'A : w' ∉ A' := fun h' ↦ hwAV (Finset.mem_map.mpr ⟨w', h', rfl⟩)

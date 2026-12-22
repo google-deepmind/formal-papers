@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Normed.Rosenthal
 public import PaperLib.Analysis.LocallyConvex.WeakAngelic
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
+public import TauCeti.Analysis.Normed.Module.Dual.ClosedRangeCounterexample
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 import PaperLib.Analysis.Normed.WeakStarBlocks
@@ -14,7 +15,10 @@ import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Reflexive
 
@@ -55,7 +59,7 @@ base cases together with hypothesis-sharpness counterexamples under standard Lea
      space containing no `ℓ¹`-sequence, yet fail the weak-$*$-null vanishing hypothesis and admit
      no weak limit (`ZeroAtInftyContinuousMap.bourgainDiestel_counterexample_c0_real`).
    - *Necessity of `[CompleteSpace E]`*: on the incomplete finitely-supported subspace
-     `lp.finiteSupportSubmodule` of `ℓ²(ℕ, ℝ)`, no `ℓ¹`-sequence exists and the dyadic partial
+     `TauCeti.finiteSupportL2 ℝ` of `ℓ²(ℕ, ℝ)`, no `ℓ¹`-sequence exists and the dyadic partial
      sums `lp.dyadicPartialSum` satisfy both weak Cauchyness and bounded weak-$*$-null vanishing,
      yet admit no weak limit (`lp.bourgainDiestel_counterexample_incomplete_lp_two_real`).
 
@@ -64,8 +68,8 @@ base cases together with hypothesis-sharpness counterexamples under standard Lea
 - `NormedSpace.IsLimitedSet`: limited subsets of a normed space.
 - `ZeroAtInftyContinuousMap.partialSumOne`: partial sums in `C₀(ℕ, 𝕜)` used in the weak-$*$-null
   sharpness counterexample.
-- `lp.finiteSupportSubmodule`, `lp.dyadicPartialSum`: finitely supported subspace and dyadic
-  partial sums in `ℓ²(ℕ, ℝ)` used in the completeness sharpness counterexample.
+- `lp.dyadicPartialSum`: dyadic partial sums in `TauCeti.finiteSupportL2 ℝ` used in the
+  completeness sharpness counterexample.
 
 ## Main results
 
@@ -87,7 +91,7 @@ base cases together with hypothesis-sharpness counterexamples under standard Lea
   `ZeroAtInftyContinuousMap.isWeaklyCauchySeq_partialSumOne`,
   `ZeroAtInftyContinuousMap.not_exists_tendsto_toWeakSpace_partialSumOne`,
   `ZeroAtInftyContinuousMap.bourgainDiestel_counterexample_c0_real`
-- `lp.not_completeSpace_finiteSupportSubmodule`, `lp.not_isEllOneSeq_finiteSupportSubmodule`,
+- `lp.not_isEllOneSeq_finiteSupportL2`,
   `lp.isWeaklyCauchySeq_dyadicPartialSum`, `lp.eventually_norm_apply_dyadicPartialSum_lt`,
   `lp.not_exists_tendsto_toWeakSpace_dyadicPartialSum`,
   `lp.bourgainDiestel_counterexample_incomplete_lp_two_real`
@@ -102,6 +106,8 @@ base cases together with hypothesis-sharpness counterexamples under standard Lea
   Theory*, CMS Books in Mathematics, Springer, 2010, doi:10.1007/978-1-4419-7515-7.
 * Fernando Albiac and Nigel J. Kalton, *Topics in Banach Space Theory*, Graduate Texts in
   Mathematics, vol. 233, Springer, 2016, doi:10.1007/978-3-319-31557-7.
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -129,10 +135,8 @@ variable {𝕜 E : Type*} [RCLike 𝕜]
 
 /-- Every weakly Cauchy sequence in a real or complex seminormed space is norm-bounded. -/
 theorem IsWeaklyCauchySeq.isBounded_range [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {x : ℕ → E} (hx : IsWeaklyCauchySeq 𝕜 x) : IsBounded (range x) := by
-  refine (TauCeti.NormedSpace.isBounded_iff_forall_dual_isBounded 𝕜).mpr fun φ ↦ ?_
-  rw [← range_comp]
-  exact isBounded_range_of_cauchySeq_metric (hx φ)
+    {x : ℕ → E} (hx : IsWeaklyCauchySeq 𝕜 x) : IsBounded (range x) :=
+  TauCeti.isBounded_range_of_forall_cauchySeq hx
 
 /-- Along any weakly convergent sequence `x n → z` in a topological vector space over `𝕜 ∈ {ℝ, ℂ}`
 and any weak-$*$-null sequence `χ m → 0` in `StrongDual 𝕜 E`, the evaluations `‖χ m (x n)‖` are
@@ -145,7 +149,7 @@ theorem eventually_norm_apply_lt_of_tendsto_toWeakSpace [AddCommGroup E] [Module
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ m in atTop, ∀ᶠ n in atTop, ‖χ m (x n)‖ < ε := by
   have hχz : Tendsto (fun m ↦ χ m z) atTop (𝓝 0) :=
-    ((WeakDual.eval_continuous z).tendsto 0).comp hχ
+    ((WeakDual.continuous_eval continuous_id z).tendsto 0).comp hχ
   filter_upwards [(Metric.tendsto_nhds.mp hχz) (ε / 2) (half_pos hε)] with m hm
   rw [dist_zero_right] at hm
   have hxn : Tendsto (fun n ↦ χ m (x n)) atTop (𝓝 (χ m z)) :=
@@ -171,7 +175,7 @@ theorem isBounded_range_of_tendsto_toWeakDual_zero {𝕜 E : Type*} [RCLike 𝕜
     IsBounded (range χ) := by
   have hpt (y : E) : ∃ C : ℝ, ∀ m : ℕ, ‖χ m y‖ ≤ C := by
     have hy : Tendsto (fun m ↦ χ m y) atTop (𝓝 0) :=
-      ((WeakDual.eval_continuous y).tendsto 0).comp hχ
+      ((WeakDual.continuous_eval continuous_id y).tendsto 0).comp hχ
     obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp
       (isBounded_range_of_cauchySeq_metric hy.cauchySeq)
     exact ⟨C, fun m ↦ hC _ (mem_range_self m)⟩
@@ -476,7 +480,8 @@ theorem tendsto_toWeakSpace_of_isWeaklyCauchySeq_of_not_isEllOneSeq.{u, v}
         _ = 1 := hwsum k
     have hg_zero_Y (y : Y) : g (y : E) = 0 := by
       have hg_eval : Tendsto (fun k ↦ gk k (y : E)) atTop (𝓝 (g (y : E))) :=
-        ((WeakDual.eval_continuous (y : E)).tendsto (StrongDual.toWeakDual g)).comp hg_tend
+        ((WeakDual.continuous_eval continuous_id (y : E)).tendsto
+          (StrongDual.toWeakDual g)).comp hg_tend
       have hgk_zero : Tendsto (fun k ↦ gk k (y : E)) atTop (𝓝 0) := by
         rw [Metric.tendsto_nhds]
         intro ε hε
@@ -1019,43 +1024,13 @@ namespace lp
 
 section IncompleteCounterexample
 
-/-- The dense incomplete normed subspace `{f : lp (fun _ : ℕ ↦ ℝ) 2 | (support f).Finite}` of
-finitely supported sequences in the real Hilbert space `ℓ²(ℕ, ℝ)`. -/
-@[expose] def finiteSupportSubmodule : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) where
-  carrier := {f : lp (fun _ : ℕ ↦ ℝ) 2 | (Function.support (f : ℕ → ℝ)).Finite}
-  add_mem' {f g} hf hg := (hf.union hg).subset (Function.support_add (f : ℕ → ℝ) (g : ℕ → ℝ))
-  zero_mem' := by
-    refine Set.finite_empty.subset fun k hk ↦ ?_
-    exact False.elim (Function.mem_support.mp hk (by simp))
-  smul_mem' c {f} hf := hf.subset fun k hk ↦ by
-    rw [Function.mem_support, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at hk
-    exact Function.mem_support.mpr (right_ne_zero_of_mul hk)
-
-/-- Explicit equational characterization of the carrier of `lp.finiteSupportSubmodule`. -/
-lemma finiteSupportSubmodule_def :
-    (finiteSupportSubmodule : Set (lp (fun _ : ℕ ↦ ℝ) 2)) =
-      {f : lp (fun _ : ℕ ↦ ℝ) 2 | (Function.support (f : ℕ → ℝ)).Finite} :=
-  rfl
-
-/-- Membership characterization for `lp.finiteSupportSubmodule`. -/
-@[simp, grind =]
-theorem mem_finiteSupportSubmodule_iff {f : lp (fun _ : ℕ ↦ ℝ) 2} :
-    f ∈ finiteSupportSubmodule ↔ (Function.support (f : ℕ → ℝ)).Finite :=
-  Iff.rfl
-
-private lemma single_mem_finiteSupportSubmodule (k : ℕ) (c : ℝ) :
-    lp.single (E := fun _ : ℕ ↦ ℝ) 2 k c ∈ finiteSupportSubmodule := by
-  rw [mem_finiteSupportSubmodule_iff]
+private lemma single_mem_finiteSupportL2 (k : ℕ) (c : ℝ) :
+    lp.single (E := fun _ : ℕ ↦ ℝ) 2 k c ∈ TauCeti.finiteSupportL2 ℝ := by
+  rw [TauCeti.mem_finiteSupportL2_iff]
   refine (Set.finite_singleton k).subset fun j hj ↦ ?_
   by_contra hne
   rw [Set.mem_singleton_iff] at hne
   exact Function.mem_support.mp hj (by simp [lp.single_apply, hne])
-
-private lemma dense_finiteSupportSubmodule :
-    Dense (finiteSupportSubmodule : Set (lp (fun _ : ℕ ↦ ℝ) 2)) := fun y ↦
-  mem_closure_of_tendsto (lp.hasSum_single (p := 2) (by norm_num) y)
-    (Eventually.of_forall fun s ↦
-      finiteSupportSubmodule.sum_mem fun k _ ↦ single_mem_finiteSupportSubmodule k (y k))
 
 private noncomputable def dyadicLimit : lp (fun _ : ℕ ↦ ℝ) 2 :=
   ⟨fun k : ℕ ↦ (2 : ℝ)⁻¹ ^ k,
@@ -1069,12 +1044,12 @@ private noncomputable def dyadicLimit : lp (fun _ : ℕ ↦ ℝ) 2 :=
         _ = ((2 : ℝ)⁻¹ ^ k) ^ 2 := (sq _).symm⟩
 
 /-- The `n`-th dyadic partial sum `∑ k ∈ Finset.range (n + 1), (2 : ℝ)⁻¹ ^ k • lp.single 2 k 1`
-viewed in `lp.finiteSupportSubmodule`. -/
-@[expose] noncomputable def dyadicPartialSum (n : ℕ) : finiteSupportSubmodule :=
+viewed in `TauCeti.finiteSupportL2 ℝ`. -/
+@[expose] noncomputable def dyadicPartialSum (n : ℕ) : TauCeti.finiteSupportL2 ℝ :=
   ⟨∑ k ∈ Finset.range (n + 1), ((2 : ℝ)⁻¹ ^ k) • lp.single (E := fun _ : ℕ ↦ ℝ) 2 k 1,
-    finiteSupportSubmodule.sum_mem fun k _ ↦
-      finiteSupportSubmodule.smul_mem _ (by
-        rw [mem_finiteSupportSubmodule_iff]
+    (TauCeti.finiteSupportL2 ℝ).sum_mem fun k _ ↦
+      (TauCeti.finiteSupportL2 ℝ).smul_mem _ (by
+        rw [TauCeti.mem_finiteSupportL2_iff]
         refine (Set.finite_singleton k).subset fun j hj ↦ ?_
         by_contra hne
         rw [Set.mem_singleton_iff] at hne
@@ -1097,7 +1072,7 @@ private lemma tendsto_coe_dyadicPartialSum :
     Tendsto (fun n ↦ (dyadicPartialSum n : lp (fun _ : ℕ ↦ ℝ) 2)) atTop (𝓝 dyadicLimit) := by
   have hsum : HasSum (fun k : ℕ ↦ ((2 : ℝ)⁻¹ ^ k) • lp.single (E := fun _ : ℕ ↦ ℝ) 2 k 1)
       dyadicLimit := by
-    simpa only [← lp.single_smul, smul_eq_mul, mul_one, dyadicLimit] using
+    simpa only [← lp.single_smul, smul_eq_mul, mul_one, dyadicLimit, lp.coe_mk] using
       lp.hasSum_single (p := 2) (by norm_num) dyadicLimit
   exact (hsum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)).congr fun _ ↦ rfl
 
@@ -1107,67 +1082,52 @@ private lemma cauchySeq_dyadicPartialSum : CauchySeq dyadicPartialSum := by
   obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp tendsto_coe_dyadicPartialSum.cauchySeq ε hε
   exact ⟨N, fun m hm n hn ↦ by simpa only [Subtype.dist_eq] using hN m hm n hn⟩
 
-/-- The normed subspace `lp.finiteSupportSubmodule` of `ℓ²(ℕ, ℝ)` is not complete. -/
-theorem not_completeSpace_finiteSupportSubmodule : ¬ CompleteSpace finiteSupportSubmodule := by
-  intro hcomp
-  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete cauchySeq_dyadicPartialSum
-  have hzeq : (z : lp (fun _ : ℕ ↦ ℝ) 2) = dyadicLimit :=
-    tendsto_nhds_unique ((continuous_subtype_val.tendsto z).comp hz) tendsto_coe_dyadicPartialSum
-  have hzfin : (Function.support ((z : lp (fun _ : ℕ ↦ ℝ) 2) : ℕ → ℝ)).Finite :=
-    mem_finiteSupportSubmodule_iff.mp z.property
-  have hsupp : (Set.univ : Set ℕ) ⊆ Function.support ((z : lp (fun _ : ℕ ↦ ℝ) 2) : ℕ → ℝ) :=
-    fun k _ ↦ by
-      rw [Function.mem_support, hzeq]
-      change (2 : ℝ)⁻¹ ^ k ≠ 0
-      positivity
-  exact Set.infinite_univ (hzfin.subset hsupp)
-
-/-- The normed subspace `lp.finiteSupportSubmodule` of `ℓ²(ℕ, ℝ)` contains no `ℓ¹`-sequence. -/
-theorem not_isEllOneSeq_finiteSupportSubmodule (y : ℕ → finiteSupportSubmodule) :
-    ¬ IsEllOneSeq ℝ y := by
+/-- The normed subspace `TauCeti.finiteSupportL2 𝕜` of `ℓ²(ℕ, 𝕜)` contains no `ℓ¹`-sequence. -/
+theorem not_isEllOneSeq_finiteSupportL2 {𝕜 : Type*} [RCLike 𝕜]
+    (y : ℕ → TauCeti.finiteSupportL2 𝕜) : ¬ IsEllOneSeq 𝕜 y := by
   intro hy
   obtain ⟨δ, hδ, hlow⟩ := hy.exists_lower_bound
   have hbdd_S : IsBounded (range y) := NormedSpace.isBounded_range_of_isEllOneSeq hy
-  have hbdd_lp : IsBounded (range fun n ↦ (y n : lp (fun _ : ℕ ↦ ℝ) 2)) := by
-    have himg := finiteSupportSubmodule.subtypeL.lipschitzWith.isBounded_image hbdd_S
+  have hbdd_lp : IsBounded (range fun n ↦ (y n : lp (fun _ : ℕ ↦ 𝕜) 2)) := by
+    have himg := (TauCeti.finiteSupportL2 𝕜).subtypeL.lipschitzWith.isBounded_image hbdd_S
     rwa [← range_comp] at himg
-  have hy_lp : IsEllOneSeq ℝ (fun n ↦ (y n : lp (fun _ : ℕ ↦ ℝ) 2)) := by
+  have hy_lp : IsEllOneSeq 𝕜 (fun n ↦ (y n : lp (fun _ : ℕ ↦ 𝕜) 2)) := by
     rw [isEllOneSeq_iff_exists_lower_bound hbdd_lp]
     refine ⟨δ, hδ, fun s a ↦ ?_⟩
-    have hcoe : (↑(∑ n ∈ s, a n • y n) : lp (fun _ : ℕ ↦ ℝ) 2) =
-        ∑ n ∈ s, a n • (y n : lp (fun _ : ℕ ↦ ℝ) 2) := by
+    have hcoe : (↑(∑ n ∈ s, a n • y n) : lp (fun _ : ℕ ↦ 𝕜) 2) =
+        ∑ n ∈ s, a n • (y n : lp (fun _ : ℕ ↦ 𝕜) 2) := by
       simp
     rw [← hcoe, Submodule.norm_coe]
     exact hlow s a
-  have hsurj : Surjective (NormedSpace.inclusionInDoubleDual ℝ (lp (fun _ : ℕ ↦ ℝ) 2)) :=
+  have hsurj : Surjective (NormedSpace.inclusionInDoubleDual 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2)) :=
     lp.surjective_inclusionInDoubleDual (by norm_num) (by norm_num)
   exact NormedSpace.not_isEllOneSeq_of_surjective_inclusionInDoubleDual hsurj _ hy_lp
 
-/-- The sequence `lp.dyadicPartialSum` is weakly Cauchy in `lp.finiteSupportSubmodule`. -/
+/-- The sequence `lp.dyadicPartialSum` is weakly Cauchy in `TauCeti.finiteSupportL2 ℝ`. -/
 theorem isWeaklyCauchySeq_dyadicPartialSum :
     WeakSpace.IsWeaklyCauchySeq ℝ dyadicPartialSum :=
   fun φ ↦ φ.uniformContinuous.comp_cauchySeq cauchySeq_dyadicPartialSum
 
 /-- The sequence `lp.dyadicPartialSum` satisfies the bounded weak-$*$-null iterated vanishing
-condition on `lp.finiteSupportSubmodule`. -/
-theorem eventually_norm_apply_dyadicPartialSum_lt {χ : ℕ → StrongDual ℝ finiteSupportSubmodule}
-    (hbdd : IsBounded (range χ))
+condition on `TauCeti.finiteSupportL2 ℝ`. -/
+theorem eventually_norm_apply_dyadicPartialSum_lt
+    {χ : ℕ → StrongDual ℝ (TauCeti.finiteSupportL2 ℝ)} (hbdd : IsBounded (range χ))
     (hwstar : Tendsto (fun m ↦ StrongDual.toWeakDual (χ m)) atTop (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ m in atTop, ∀ᶠ n in atTop, ‖χ m (dyadicPartialSum n)‖ < ε := by
   obtain ⟨C, hC, hCχ⟩ := hbdd.exists_pos_norm_le
   have hex (m : ℕ) : ∃ ξ : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 2),
-      (∀ s : finiteSupportSubmodule, ξ s = χ m s) ∧ ‖ξ‖ = ‖χ m‖ := by
-    obtain ⟨ξ, hξ, hnorm⟩ := exists_extension_norm_eq finiteSupportSubmodule (χ m)
+      (∀ s : TauCeti.finiteSupportL2 ℝ, ξ s = χ m s) ∧ ‖ξ‖ = ‖χ m‖ := by
+    obtain ⟨ξ, hξ, hnorm⟩ := exists_extension_norm_eq (TauCeti.finiteSupportL2 ℝ) (χ m)
     exact ⟨ξ, hξ, hnorm⟩
   choose ξ hξ_ext hξ_norm using hex
   have h4C : 0 < 4 * C := by positivity
-  obtain ⟨s₀, hs₀_dist, hs₀_mem⟩ := Metric.dense_iff.mp dense_finiteSupportSubmodule dyadicLimit
-    (ε / (4 * C)) (div_pos hε h4C)
-  let s : finiteSupportSubmodule := ⟨s₀, hs₀_mem⟩
+  obtain ⟨s₀, hs₀_dist, hs₀_mem⟩ := Metric.dense_iff.mp (TauCeti.dense_finiteSupportL2 ℝ)
+    dyadicLimit (ε / (4 * C)) (div_pos hε h4C)
+  let s : TauCeti.finiteSupportL2 ℝ := ⟨s₀, hs₀_mem⟩
   rw [Metric.mem_ball, dist_eq_norm, norm_sub_rev] at hs₀_dist
   have hχs : Tendsto (fun m ↦ χ m s) atTop (𝓝 0) :=
-    ((WeakDual.eval_continuous s).tendsto 0).comp hwstar
+    ((WeakDual.continuous_eval continuous_id s).tendsto 0).comp hwstar
   have hn_ev : ∀ᶠ n in atTop, ‖(dyadicPartialSum n : lp (fun _ : ℕ ↦ ℝ) 2) - dyadicLimit‖ <
       ε / (4 * C) := by
     filter_upwards [(Metric.tendsto_nhds.mp tendsto_coe_dyadicPartialSum) (ε / (4 * C))
@@ -1206,15 +1166,15 @@ theorem eventually_norm_apply_dyadicPartialSum_lt {χ : ℕ → StrongDual ℝ f
     _ < ε / 4 + ε / 4 + ε / 4 := add_lt_add (add_lt_add h1 h2) hm
     _ < ε := by linarith
 
-/-- The sequence `lp.dyadicPartialSum` admits no weak limit in `lp.finiteSupportSubmodule`. -/
+/-- The sequence `lp.dyadicPartialSum` admits no weak limit in `TauCeti.finiteSupportL2 ℝ`. -/
 theorem not_exists_tendsto_toWeakSpace_dyadicPartialSum :
-    ¬ ∃ z : finiteSupportSubmodule,
-      Tendsto (fun n ↦ toWeakSpace ℝ finiteSupportSubmodule (dyadicPartialSum n)) atTop
-        (𝓝 (toWeakSpace ℝ finiteSupportSubmodule z)) := by
+    ¬ ∃ z : TauCeti.finiteSupportL2 ℝ,
+      Tendsto (fun n ↦ toWeakSpace ℝ (TauCeti.finiteSupportL2 ℝ) (dyadicPartialSum n)) atTop
+        (𝓝 (toWeakSpace ℝ (TauCeti.finiteSupportL2 ℝ) z)) := by
   rintro ⟨z, hz⟩
   have hzk (k : ℕ) : (z : lp (fun _ : ℕ ↦ ℝ) 2) k = (2 : ℝ)⁻¹ ^ k := by
-    let δk : StrongDual ℝ finiteSupportSubmodule :=
-      (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 k).comp finiteSupportSubmodule.subtypeL
+    let δk : StrongDual ℝ (TauCeti.finiteSupportL2 ℝ) :=
+      (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 k).comp (TauCeti.finiteSupportL2 ℝ).subtypeL
     have hev : Tendsto (fun n ↦ δk (dyadicPartialSum n)) atTop (𝓝 (δk z)) :=
       TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hz δk
     have hev' : Tendsto (fun n ↦ δk (dyadicPartialSum (n + k))) atTop (𝓝 (δk z)) :=
@@ -1223,7 +1183,7 @@ theorem not_exists_tendsto_toWeakSpace_dyadicPartialSum :
       change (∑ j ∈ Finset.range (n + k + 1),
         ((2 : ℝ)⁻¹ ^ j) • lp.single (E := fun _ : ℕ ↦ ℝ) 2 j 1) k = _
       have hk_mem : k ∈ Finset.range (n + k + 1) := Finset.mem_range.mpr (by omega)
-      rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single k]
+      rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single k]
       · simp
       · intro j _ hjk
         simp [lp.single_apply, hjk.symm]
@@ -1231,7 +1191,7 @@ theorem not_exists_tendsto_toWeakSpace_dyadicPartialSum :
         exact False.elim (hk_not hk_mem)
     exact tendsto_nhds_unique hev' (by simpa only [hconst] using tendsto_const_nhds)
   have hzfin : (Function.support ((z : lp (fun _ : ℕ ↦ ℝ) 2) : ℕ → ℝ)).Finite :=
-    mem_finiteSupportSubmodule_iff.mp z.property
+    (TauCeti.mem_finiteSupportL2_iff ℝ _).mp z.property
   have hsupp : (Set.univ : Set ℕ) ⊆ Function.support ((z : lp (fun _ : ℕ ↦ ℝ) 2) : ℕ → ℝ) :=
     fun k _ ↦ by
       rw [Function.mem_support, hzk k]
@@ -1239,25 +1199,25 @@ theorem not_exists_tendsto_toWeakSpace_dyadicPartialSum :
   exact Set.infinite_univ (hzfin.subset hsupp)
 
 /-- **Hypothesis-sharpness counterexample 2 (necessity of `[CompleteSpace E]`)**: on the nontrivial
-incomplete normed subspace `lp.finiteSupportSubmodule` of `ℓ²(ℕ, ℝ)`, no `ℓ¹`-sequence exists and
+incomplete normed subspace `TauCeti.finiteSupportL2 ℝ` of `ℓ²(ℕ, ℝ)`, no `ℓ¹`-sequence exists and
 `lp.dyadicPartialSum` satisfies both `WeakSpace.IsWeaklyCauchySeq` and bounded weak-$*$-null
-iterated vanishing, yet admits no weak limit in `lp.finiteSupportSubmodule`. -/
+iterated vanishing, yet admits no weak limit in `TauCeti.finiteSupportL2 ℝ`. -/
 theorem bourgainDiestel_counterexample_incomplete_lp_two_real :
-    Nontrivial finiteSupportSubmodule ∧
-      ¬ CompleteSpace finiteSupportSubmodule ∧
-      (∀ y : ℕ → finiteSupportSubmodule, ¬ IsEllOneSeq ℝ y) ∧
+    Nontrivial (TauCeti.finiteSupportL2 ℝ) ∧
+      ¬ CompleteSpace (TauCeti.finiteSupportL2 ℝ) ∧
+      (∀ y : ℕ → TauCeti.finiteSupportL2 ℝ, ¬ IsEllOneSeq ℝ y) ∧
       WeakSpace.IsWeaklyCauchySeq ℝ dyadicPartialSum ∧
-      (∀ χ : ℕ → StrongDual ℝ finiteSupportSubmodule, IsBounded (range χ) →
+      (∀ χ : ℕ → StrongDual ℝ (TauCeti.finiteSupportL2 ℝ), IsBounded (range χ) →
         Tendsto (fun m ↦ StrongDual.toWeakDual (χ m)) atTop (𝓝 0) →
           ∀ ε : ℝ, 0 < ε → ∀ᶠ m in atTop, ∀ᶠ n in atTop, ‖χ m (dyadicPartialSum n)‖ < ε) ∧
-      ¬ ∃ z : finiteSupportSubmodule,
-        Tendsto (fun n ↦ toWeakSpace ℝ finiteSupportSubmodule (dyadicPartialSum n)) atTop
-          (𝓝 (toWeakSpace ℝ finiteSupportSubmodule z)) :=
-  ⟨⟨⟨lp.single 2 0 1, single_mem_finiteSupportSubmodule 0 1⟩, 0, fun h ↦ by
-      have h0 := congrArg (fun u : finiteSupportSubmodule ↦ (u : lp (fun _ : ℕ ↦ ℝ) 2) 0) h
+      ¬ ∃ z : TauCeti.finiteSupportL2 ℝ,
+        Tendsto (fun n ↦ toWeakSpace ℝ (TauCeti.finiteSupportL2 ℝ) (dyadicPartialSum n)) atTop
+          (𝓝 (toWeakSpace ℝ (TauCeti.finiteSupportL2 ℝ) z)) :=
+  ⟨⟨⟨lp.single 2 0 1, single_mem_finiteSupportL2 0 1⟩, 0, fun h ↦ by
+      have h0 := congrArg (fun u : TauCeti.finiteSupportL2 ℝ ↦ (u : lp (fun _ : ℕ ↦ ℝ) 2) 0) h
       simp at h0⟩,
-    not_completeSpace_finiteSupportSubmodule,
-    not_isEllOneSeq_finiteSupportSubmodule,
+    TauCeti.not_completeSpace_finiteSupportL2 ℝ,
+    not_isEllOneSeq_finiteSupportL2,
     isWeaklyCauchySeq_dyadicPartialSum,
     fun _ hbdd hwstar _ hε ↦ eventually_norm_apply_dyadicPartialSum_lt hbdd hwstar hε,
     not_exists_tendsto_toWeakSpace_dyadicPartialSum⟩

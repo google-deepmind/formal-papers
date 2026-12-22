@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import TauCeti.Algebra.Module.Torsion.Localization
 public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
-
-import PaperLib.RingTheory.Submodule.ColonLocalization
 
 /-!
 # Localization of Quotient Tensors, Ideal Annihilators, and Cyclic Quotient Hom
@@ -31,8 +30,8 @@ the ideal in the annihilator and `Hom` formulas. All results are proved under st
      (`Localization.AtPrime P` / `LocalizedModule P.primeCompl M`) specializations
      `LocalizedModule.quotSMulEquivAtPrime` and `LocalizedModule.quotTensorEquivAtPrime`.
 2. **Localization of ideal annihilators and cyclic quotient Hom**:
-   - Unconditional inclusion `Submodule.localized'_torsionBySet_le` and exact equality
-     `Submodule.localized'_torsionBySet_of_fg` under `hI : I.FG`.
+   - Unconditional inclusion `Submodule.localized'_torsionBySet_le` (complementing TauCeti's exact
+     equality `Submodule.localized'_torsionBySet_ideal` under `hI : I.FG`).
    - Canonical `Rₛ`-linear equivalences `IsLocalizedModule.localizedTorsionBySetEquiv` and
      `IsLocalizedModule.localizedQuotientHomEquiv` under `hI : I.FG`, plus `LocalizedModule S`
      equivalences `LocalizedModule.torsionBySetEquiv` and `LocalizedModule.quotientHomEquiv` and
@@ -64,8 +63,8 @@ the ideal in the annihilator and `Hom` formulas. All results are proved under st
 
 * `Submodule.localized'_ideal_smul_top`: unconditional equality
   `(I • ⊤).localized' Rₛ S f = I.map (algebraMap R Rₛ) • ⊤`.
-* `Submodule.localized'_torsionBySet_le`, `Submodule.localized'_torsionBySet_of_fg`: unconditional
-  inclusion and finitely generated equality for localized ideal-annihilator submodules.
+* `Submodule.localized'_torsionBySet_le`: unconditional inclusion for localized ideal-annihilator
+  submodules.
 * `Module.HomLocalizationCounterexample.not_fg_finitelySupportedIdeal`,
   `Module.HomLocalizationCounterexample.torsionBySet_eq_bot`,
   `Module.HomLocalizationCounterexample.nontrivial_localization`,
@@ -83,6 +82,8 @@ the ideal in the annihilator and `Hom` formulas. All results are proved under st
   doi:10.1017/cbo9781139171762, ISBN 9781139171762.
 * J. J. Rotman, *An Introduction to Homological Algebra*, 2nd ed., Springer, New York, 2009,
   Proposition 4.84 and Lemma 4.87.
+* Sholastica Luambano, David Ssevviiri, *Locally prime modules*, arXiv:2602.18804 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -125,7 +126,7 @@ private lemma mk'_comp_symm
   apply (IsLocalization.map_units Rₛ s).smul_left_cancel.mp
   rw [algebraMap_smul Rₛ, algebraMap_smul Rₛ, ← Submonoid.smul_def, ← Submonoid.smul_def,
     IsLocalizedModule.mk'_cancel', IsLocalizedModule.mk'_cancel', LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 section GeneralRₛ
 
@@ -406,46 +407,6 @@ theorem Submodule.localized'_torsionBySet_le (I : Ideal R) :
   | add c d _ _ hc hd => rw [add_smul, hc, hd, add_zero]
   | smul r c _ hc => rw [smul_eq_mul, mul_smul, hc, smul_zero]
 
-/-- **Exact localization of `(0 :_M I)` for finitely generated ideals (Rotman 2009).**
-When `I : Ideal R` is finitely generated (`hI : I.FG`), localizing `Submodule.torsionBySet R M I`
-along `f : M →ₗ[R] Mₛ` equals `Submodule.torsionBySet Rₛ Mₛ (I.map (algebraMap R Rₛ))`. -/
-theorem Submodule.localized'_torsionBySet_of_fg {I : Ideal R} (hI : I.FG) :
-    (Submodule.torsionBySet R M I).localized' Rₛ S f =
-      Submodule.torsionBySet Rₛ Mₛ (I.map (algebraMap R Rₛ)) := by
-  classical
-  refine le_antisymm (Submodule.localized'_torsionBySet_le S Rₛ f I) fun z hz ↦ ?_
-  obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f z
-  dsimp only [Function.uncurry_apply_pair] at hz ⊢
-  rw [Submodule.mk'_mem_localized'_iff]
-  obtain ⟨G, hG⟩ := hI
-  have hann : ∀ g ∈ G, ∃ u : S, (u : R) • (g • m) = 0 := by
-    intro g hg
-    have hg_map : algebraMap R Rₛ g ∈ I.map (algebraMap R Rₛ) :=
-      Ideal.mem_map_of_mem (algebraMap R Rₛ) (hG ▸ Submodule.subset_span hg)
-    have hzero : (⟨algebraMap R Rₛ g, hg_map⟩ : (I.map (algebraMap R Rₛ) : Set Rₛ)) •
-        IsLocalizedModule.mk' f m s = 0 :=
-      (Submodule.mem_torsionBySet_iff _ _).mp hz ⟨algebraMap R Rₛ g, hg_map⟩
-    change algebraMap R Rₛ g • IsLocalizedModule.mk' f m s = 0 at hzero
-    rw [algebraMap_smul, ← IsLocalizedModule.mk'_smul, IsLocalizedModule.mk'_eq_zero,
-      IsLocalizedModule.eq_zero_iff S f] at hzero
-    exact hzero
-  choose u hu using hann
-  refine ⟨∏ g ∈ G.attach, u g.1 g.2, (Submodule.mem_torsionBySet_iff _ _).mpr fun ⟨a, ha⟩ ↦ ?_⟩
-  suffices ∀ b ∈ Ideal.span (G : Set R),
-      b • (((∏ g ∈ G.attach, u g.1 g.2 : S) : R) • m) = 0 from
-    this a (hG.symm ▸ ha)
-  intro b hb
-  induction hb using Submodule.span_induction with
-  | mem g hg =>
-    have hsplit : (∏ x ∈ G.attach, u x.1 x.2 : S) =
-        (∏ x ∈ G.attach.erase ⟨g, hg⟩, u x.1 x.2) * u g hg :=
-      (Finset.prod_erase_mul G.attach (fun x ↦ u x.1 x.2) (Finset.mem_attach G ⟨g, hg⟩)).symm
-    rw [hsplit, Submonoid.coe_mul, mul_smul, smul_comm g _ ((u g hg : R) • m),
-      smul_comm g (u g hg : R) m, hu g hg, smul_zero]
-  | zero => exact zero_smul R _
-  | add c d _ _ hc hd => rw [add_smul, hc, hd, add_zero]
-  | smul r c _ hc => rw [smul_eq_mul, mul_smul, hc, smul_zero]
-
 namespace IsLocalizedModule
 
 section TorsionEquiv
@@ -463,7 +424,7 @@ def localizedTorsionBySetEquiv :
   ((IsLocalizedModule.linearEquiv S g
       ((Submodule.torsionBySet R M I).toLocalized' Rₛ S f)).extendScalarsOfIsLocalization
       S Rₛ) ≪≫ₗ
-    LinearEquiv.ofEq _ _ (Submodule.localized'_torsionBySet_of_fg S Rₛ f hI)
+    LinearEquiv.ofEq _ _ (Submodule.localized'_torsionBySet_ideal S f I hI)
 
 /-- Explicit definition of `IsLocalizedModule.localizedTorsionBySetEquiv`. -/
 theorem localizedTorsionBySetEquiv_def :
@@ -471,13 +432,13 @@ theorem localizedTorsionBySetEquiv_def :
       (((IsLocalizedModule.linearEquiv S g
           ((Submodule.torsionBySet R M I).toLocalized' Rₛ S f)).extendScalarsOfIsLocalization
           S Rₛ) ≪≫ₗ
-        LinearEquiv.ofEq _ _ (Submodule.localized'_torsionBySet_of_fg S Rₛ f hI)) := by rfl
+        LinearEquiv.ofEq _ _ (Submodule.localized'_torsionBySet_ideal S f I hI)) := by rfl
 
 /-- Underlying element of `IsLocalizedModule.localizedTorsionBySetEquiv` evaluated on a fraction. -/
 @[simp, grind =]
 theorem coe_localizedTorsionBySetEquiv_mk' (x : Submodule.torsionBySet R M I) (s : S) :
     (localizedTorsionBySetEquiv S Rₛ f hI g (IsLocalizedModule.mk' g x s) : Mₛ) =
-      IsLocalizedModule.mk' f x.1 s := by
+      IsLocalizedModule.mk' f x.val s := by
   apply (IsLocalization.map_units Rₛ s).smul_left_cancel.mp
   rw [← SetLike.val_smul, ← map_smul, algebraMap_smul Rₛ, ← Submonoid.smul_def,
     IsLocalizedModule.mk'_cancel', algebraMap_smul Rₛ, ← Submonoid.smul_def,
@@ -566,7 +527,7 @@ theorem torsionBySetEquiv_def (M : Type*) [AddCommGroup M] [Module R M] {I : Ide
 theorem coe_torsionBySetEquiv_mk {M : Type*} [AddCommGroup M] [Module R M] {I : Ideal R}
     (hI : I.FG) (x : Submodule.torsionBySet R M I) (s : S) :
     (torsionBySetEquiv S M hI (LocalizedModule.mk x s) : LocalizedModule S M) =
-      LocalizedModule.mk x.1 s := by
+      LocalizedModule.mk x.val s := by
   rw [torsionBySetEquiv_def, ← mkLinearMap_mk' S x s,
     IsLocalizedModule.coe_localizedTorsionBySetEquiv_mk', mkLinearMap_mk']
 
@@ -631,7 +592,7 @@ theorem coe_torsionBySetEquivAtPrime_mk (P : Ideal R) [P.IsPrime] {M : Type*} [A
     (s : P.primeCompl) :
     (torsionBySetEquivAtPrime P M hI (LocalizedModule.mk x s) :
         LocalizedModule P.primeCompl M) =
-      LocalizedModule.mk x.1 s := by
+      LocalizedModule.mk x.val s := by
   rw [torsionBySetEquivAtPrime_def, coe_torsionBySetEquiv_mk]
 
 /-- Prime-localization specialization of `LocalizedModule.quotientHomEquiv` at `P : Ideal R`

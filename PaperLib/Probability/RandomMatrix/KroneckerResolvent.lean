@@ -40,6 +40,12 @@ Gaussian channels. All results are proved under standard Lean axioms.
   weighted and bilinear resolvent traces, `kroneckerDiagLogDetMI`, and its characteristic function.
 * Time derivative `hasDerivAt_log_det_one_add_smul_re`, FTC `log_det_one_add_smul_re_eq_integral`,
   diagonalization invariance, and integrability of `kroneckerDiagLogDetMI`.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,12 +255,12 @@ private lemma posSemidef_unitary_mul_conjTranspose {n : Type*} [Fintype n] [Deci
     {A : Matrix n n ℂ} (hA : A.PosSemidef) :
     (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ) *
       (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ)ᴴ = 1 :=
-  Matrix.mem_unitaryGroup_iff.1 hA.isHermitian.eigenvectorUnitary.2
+  Matrix.mem_unitaryGroup_iff.1 hA.isHermitian.eigenvectorUnitary.property
 private lemma posSemidef_conjTranspose_mul_unitary {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.PosSemidef) :
     (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ)ᴴ *
       (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ) = 1 :=
-  Matrix.mem_unitaryGroup_iff'.1 hA.isHermitian.eigenvectorUnitary.2
+  Matrix.mem_unitaryGroup_iff'.1 hA.isHermitian.eigenvectorUnitary.property
 private lemma posSemidef_eq_spectral {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.PosSemidef) :
     A = (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ) *
@@ -267,7 +273,7 @@ private lemma posSemidef_unitary_conj_eq_diagonal {n : Type*} [Fintype n] [Decid
     (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ)ᴴ * A *
       (hA.isHermitian.eigenvectorUnitary : Matrix n n ℂ) =
       Matrix.diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : ℂ)) := by
-  set U : Matrix n n ℂ := hA.isHermitian.eigenvectorUnitary.1
+  set U : Matrix n n ℂ := hA.isHermitian.eigenvectorUnitary.val
   conv_lhs => arg 1; arg 2; rw [posSemidef_eq_spectral hA]
   rw [show Uᴴ * (U * Matrix.diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : ℂ)) * Uᴴ) * U =
       (Uᴴ * U) * Matrix.diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : ℂ)) * (Uᴴ * U) by
@@ -275,7 +281,7 @@ private lemma posSemidef_unitary_conj_eq_diagonal {n : Type*} [Fintype n] [Decid
     Matrix.mul_one]
 private lemma posSemidef_spectral_one_add_smul {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.PosSemidef) (t : ℝ) :
-    let U : Matrix n n ℂ := hA.isHermitian.eigenvectorUnitary.1
+    let U : Matrix n n ℂ := hA.isHermitian.eigenvectorUnitary.val
     1 + (t : ℂ) • A =
       U * Matrix.diagonal (fun i ↦ ((1 + t * hA.isHermitian.eigenvalues i : ℝ) : ℂ)) * Uᴴ := by
   intro U
@@ -289,7 +295,7 @@ private lemma posSemidef_spectral_one_add_smul {n : Type*} [Fintype n] [Decidabl
         congr 2; ext i j; by_cases hij : i = j <;> simp [hij]
 private lemma kroneckerResolventR_spectral {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.PosSemidef) {t : ℝ} (ht : 0 ≤ t) :
-    let U : Matrix n n ℂ := hA.isHermitian.eigenvectorUnitary.1
+    let U : Matrix n n ℂ := hA.isHermitian.eigenvectorUnitary.val
     kroneckerResolventR A t =
       U * Matrix.diagonal (fun i ↦ (((1 + t * hA.isHermitian.eigenvalues i)⁻¹ : ℝ) : ℂ)) * Uᴴ := by
   intro U
@@ -355,7 +361,7 @@ theorem norm_smul_conjTranspose_mul_kroneckerLeftRes_mul_le {Nr Nt : ℕ}
     (H : Matrix (Fin Nr) (Fin Nt) ℂ) {t : ℝ} (ht : 0 ≤ t) :
     ‖(t : ℂ) • (Hᴴ * kroneckerLeftRes H t * H)‖ ≤ 1 := by
   have hB := Matrix.posSemidef_conjTranspose_mul_self H
-  set U : Matrix (Fin Nt) (Fin Nt) ℂ := hB.isHermitian.eigenvectorUnitary.1
+  set U : Matrix (Fin Nt) (Fin Nt) ℂ := hB.isHermitian.eigenvectorUnitary.val
   rw [show (t : ℂ) • (Hᴴ * kroneckerLeftRes H t * H) = U * Matrix.diagonal (fun j ↦
       (((t * hB.isHermitian.eigenvalues j) /
         (1 + t * hB.isHermitian.eigenvalues j) : ℝ) : ℂ)) * Uᴴ by
@@ -391,7 +397,7 @@ theorem norm_sqrt_smul_kroneckerLeftRes_mul_le {Nr Nt : ℕ}
   have hsq : ‖M‖ * ‖M‖ ≤ (1 / 2 : ℝ) * (1 / 2) := by
     rw [← Matrix.l2_opNorm_conjTranspose_mul_self]
     have hB := Matrix.posSemidef_conjTranspose_mul_self H
-    set U : Matrix (Fin Nt) (Fin Nt) ℂ := hB.isHermitian.eigenvectorUnitary.1
+    set U : Matrix (Fin Nt) (Fin Nt) ℂ := hB.isHermitian.eigenvectorUnitary.val
     rw [show Mᴴ * M = (t : ℂ) • (Hᴴ * H * (kroneckerRightRes H t * kroneckerRightRes H t)) by
         simp only [M, Matrix.conjTranspose_smul, Matrix.conjTranspose_mul,
           conjTranspose_kroneckerLeftRes H ht, Complex.star_def, Complex.conj_ofReal,
@@ -674,7 +680,7 @@ theorem contDiff_mul_kroneckerLeftRes_mul_apply {t : ℝ} (ht : 0 ≤ t)
     ContDiff ℝ 1 (fun z ↦ (A * kroneckerLeftRes (kroneckerDiagChannel α lamR lamT z) t *
         kroneckerDiagChannel α lamR lamT z) a k) :=
   ((entryCLM a k).contDiff.comp (Matrix.isBoundedBilinearMap_matrix_mul.contDiff.comp
-    (((Matrix.mulLeftCLM (k := Fin Nr) A).contDiff.comp
+    (((mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap.contDiff.comp
       (contDiff_kroneckerLeftRes_diag α lamR lamT ht)).prodMk
       (contDiff_kroneckerDiagChannel α lamR lamT)))).of_le (by simp)
 /-- Real differentiability of entry `(a, k)` of `A * Q * H` for `0 ≤ t`. -/
@@ -697,8 +703,8 @@ theorem differentiable_kroneckerLeftRes_mul_apply {t : ℝ} (ht : 0 ≤ t) (a : 
 theorem contDiff_trace_mul_kroneckerLeftRes {t : ℝ} (ht : 0 ≤ t)
     (A : Matrix (Fin Nr) (Fin Nr) ℂ) :
     ContDiff ℝ 1 (fun z ↦ (A * kroneckerLeftRes (kroneckerDiagChannel α lamR lamT z) t).trace) :=
-  ((Matrix.traceCLM (Fin Nr)).contDiff.comp ((Matrix.mulLeftCLM (k := Fin Nr) A).contDiff.comp
-    (contDiff_kroneckerLeftRes_diag α lamR lamT ht))).of_le (by simp)
+  ((Matrix.traceCLM (Fin Nr)).contDiff.comp ((mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap
+    |>.contDiff.comp (contDiff_kroneckerLeftRes_diag α lamR lamT ht))).of_le (by simp)
 /-- Real differentiability of `tr(A * Q)` for `0 ≤ t`. -/
 theorem differentiable_trace_mul_kroneckerLeftRes {t : ℝ} (ht : 0 ≤ t)
     (A : Matrix (Fin Nr) (Fin Nr) ℂ) :
@@ -709,8 +715,8 @@ theorem differentiable_trace_mul_kroneckerLeftRes {t : ℝ} (ht : 0 ≤ t)
 theorem contDiff_trace_mul_kroneckerRightRes {t : ℝ} (ht : 0 ≤ t)
     (B : Matrix (Fin Nt) (Fin Nt) ℂ) :
     ContDiff ℝ 1 (fun z ↦ (B * kroneckerRightRes (kroneckerDiagChannel α lamR lamT z) t).trace) :=
-  ((Matrix.traceCLM (Fin Nt)).contDiff.comp ((Matrix.mulLeftCLM (k := Fin Nt) B).contDiff.comp
-    (contDiff_kroneckerRightRes_diag α lamR lamT ht))).of_le (by simp)
+  ((Matrix.traceCLM (Fin Nt)).contDiff.comp ((mulLeftLinearMap (Fin Nt) ℝ B).toContinuousLinearMap
+    |>.contDiff.comp (contDiff_kroneckerRightRes_diag α lamR lamT ht))).of_le (by simp)
 /-- Real differentiability of `tr(B * Q̃)` for `0 ≤ t`. -/
 theorem differentiable_trace_mul_kroneckerRightRes {t : ℝ} (ht : 0 ≤ t)
     (B : Matrix (Fin Nt) (Fin Nt) ℂ) :
@@ -725,8 +731,9 @@ theorem contDiff_trace_mul_kroneckerLeftRes_mul_kroneckerLeftRes {t : ℝ} (ht :
   have hQ := contDiff_kroneckerLeftRes_diag α lamR lamT ht
   exact ((Matrix.traceCLM (Fin Nr)).contDiff.comp
     (Matrix.isBoundedBilinearMap_matrix_mul.contDiff.comp
-      (((Matrix.mulRightCLM (m := Fin Nr) B).contDiff.comp
-        ((Matrix.mulLeftCLM (k := Fin Nr) A).contDiff.comp hQ)).prodMk hQ))).of_le (by simp)
+      (((mulRightLinearMap (Fin Nr) ℝ B).toContinuousLinearMap.contDiff.comp
+        ((mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap.contDiff.comp hQ)).prodMk
+        hQ))).of_le (by simp)
 /-- Real differentiability of `tr(A * Q * B * Q)` for `0 ≤ t`. -/
 theorem differentiable_trace_mul_kroneckerLeftRes_mul_kroneckerLeftRes {t : ℝ} (ht : 0 ≤ t)
     (A B : Matrix (Fin Nr) (Fin Nr) ℂ) :
@@ -741,9 +748,9 @@ theorem contDiff_trace_kroneckerLeftRes_channel_quad {t : ℝ} (ht : 0 ≤ t)
       let Q := kroneckerLeftRes H t; (A * Q * H * B * Hᴴ * Q).trace) := by
   have hH := contDiff_kroneckerDiagChannel α lamR lamT
   have hQ := contDiff_kroneckerLeftRes_diag α lamR lamT ht
-  have h2 := (Matrix.mulRightCLM (m := Fin Nr) B).contDiff.comp
+  have h2 := (mulRightLinearMap (Fin Nr) ℝ B).toContinuousLinearMap.contDiff.comp
     (Matrix.isBoundedBilinearMap_matrix_mul.contDiff.comp
-      (((Matrix.mulLeftCLM (k := Fin Nr) A).contDiff.comp hQ).prodMk hH))
+      (((mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap.contDiff.comp hQ).prodMk hH))
   have h3 := Matrix.isBoundedBilinearMap_matrix_mul.contDiff.comp
     (h2.prodMk ((Matrix.conjTransposeCLM (Fin Nr) (Fin Nt)).contDiff.comp hH))
   exact ((Matrix.traceCLM (Fin Nr)).contDiff.comp
@@ -841,7 +848,7 @@ private lemma hasFDerivAt_mul_kroneckerLeftRes_mul_split {t : ℝ} (ht : 0 ≤ t
         -(t : ℂ) • (A * Q * H * (kroneckerDiagChannel α lamR lamT v)ᴴ * (Q * H)) := by
   intro H Q Qt
   obtain ⟨LQ, hQ, hQv⟩ := hasFDerivAt_kroneckerLeftRes_split α lamR lamT ht z
-  have hAQ := (Matrix.mulLeftCLM (k := Fin Nr) A).hasFDerivAt.comp z hQ
+  have hAQ := (mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap.hasFDerivAt.comp z hQ
   have hH : HasFDerivAt (kroneckerDiagChannel α lamR lamT)
       (kroneckerDiagChannelCLM α lamR lamT) z := (kroneckerDiagChannelCLM α lamR lamT).hasFDerivAt
   refine ⟨_, hAQ.matrix_mul hH, fun v ↦ ?_⟩
@@ -911,7 +918,8 @@ private lemma hasFDerivAt_trace_mul_kroneckerLeftRes_split {t : ℝ} (ht : 0 ≤
       ∀ v, L v = -(t : ℂ) * (Hᴴ * Q * A * Q * kroneckerDiagChannel α lamR lamT v).trace +
         -(t : ℂ) * (Q * A * Q * H * (kroneckerDiagChannel α lamR lamT v)ᴴ).trace := by
   obtain ⟨LQ, hQ, hQv⟩ := hasFDerivAt_kroneckerLeftRes_split α lamR lamT ht z
-  refine ⟨_, ((Matrix.mulLeftCLM (k := Fin Nr) A).hasFDerivAt.comp z hQ).trace, fun v ↦ ?_⟩
+  have hAQ := (mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap.hasFDerivAt.comp z hQ
+  refine ⟨_, hAQ.trace, fun v ↦ ?_⟩
   change (A * LQ v).trace = _; rw [hQv v]; exact trace_mul_leftRes_deriv α lamR lamT A z v
 /-- Wirtinger derivatives `∂ tr(A * Q) / ∂z_{ij}` and `∂ tr(A * Q) / ∂z̄_{ij}`. -/
 theorem wirtingerDeriv_trace_mul_kroneckerLeftRes {t : ℝ} (ht : 0 ≤ t)
@@ -942,7 +950,8 @@ private lemma hasFDerivAt_trace_mul_kroneckerRightRes_split {t : ℝ} (ht : 0 �
         -(t : ℂ) * (H * Qt * B * Qt * (kroneckerDiagChannel α lamR lamT v)ᴴ).trace := by
   intro H Qt
   obtain ⟨LQ, hQ, hQv⟩ := hasFDerivAt_kroneckerRightRes_split α lamR lamT ht z
-  refine ⟨_, ((Matrix.mulLeftCLM (k := Fin Nt) B).hasFDerivAt.comp z hQ).trace, fun v ↦ ?_⟩
+  have hBQ := (mulLeftLinearMap (Fin Nt) ℝ B).toContinuousLinearMap.hasFDerivAt.comp z hQ
+  refine ⟨_, hBQ.trace, fun v ↦ ?_⟩
   change (B * LQ v).trace = _
   rw [hQv v, Matrix.mul_add, Matrix.trace_add, Matrix.mul_smul, Matrix.mul_smul,
     Matrix.trace_smul, Matrix.trace_smul]; simp only [smul_eq_mul]
@@ -982,8 +991,8 @@ private lemma hasFDerivAt_trace_AQBQ_split {t : ℝ} (ht : 0 ≤ t)
             (kroneckerDiagChannel α lamR lamT v)ᴴ).trace := by
   intro H Q
   obtain ⟨LQ, hQ, hQv⟩ := hasFDerivAt_kroneckerLeftRes_split α lamR lamT ht z
-  have hAQB := (Matrix.mulRightCLM (m := Fin Nr) B).hasFDerivAt.comp z
-    ((Matrix.mulLeftCLM (k := Fin Nr) A).hasFDerivAt.comp z hQ)
+  have hAQB := (mulRightLinearMap (Fin Nr) ℝ B).toContinuousLinearMap.hasFDerivAt.comp z
+    ((mulLeftLinearMap (Fin Nr) ℝ A).toContinuousLinearMap.hasFDerivAt.comp z hQ)
   refine ⟨_, (hAQB.matrix_mul hQ).trace, fun v ↦ ?_⟩
   change (A * Q * B * LQ v + A * LQ v * B * Q).trace = _
   rw [show (A * Q * B * LQ v + A * LQ v * B * Q).trace =
@@ -1035,11 +1044,11 @@ private lemma hasFDerivAt_trace_AQHBHQ_split {t : ℝ} (ht : 0 ≤ t)
       ((Matrix.conjTransposeCLM (Fin Nr) (Fin Nt)).comp L₁) z :=
     hF.conjTranspose.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w ↦ by
       simp only [Matrix.conjTranspose_mul, conjTranspose_kroneckerLeftRes _ ht])
-  have hAFB := (Matrix.mulRightCLM (m := Fin Nr) B).hasFDerivAt.comp z
-    ((Matrix.mulLeftCLM (k := Fin Nt) A).hasFDerivAt.comp z hF)
+  have hAFB := (mulRightLinearMap (Fin Nr) ℝ B).toContinuousLinearMap.hasFDerivAt.comp z
+    ((mulLeftLinearMap (Fin Nt) ℝ A).toContinuousLinearMap.hasFDerivAt.comp z hF)
   refine ⟨_, (hAFB.matrix_mul hG).trace.congr_of_eventuallyEq (Filter.Eventually.of_forall fun w ↦
-    by simp only [Function.comp_apply, Matrix.mulRightCLM_apply, Matrix.mulLeftCLM_apply,
-      Matrix.mul_assoc]), fun v ↦ ?_⟩
+    by simp only [Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
+      mulRightLinearMap_apply, mulLeftLinearMap_apply, Matrix.mul_assoc]), fun v ↦ ?_⟩
   change (A * (Q * H) * B * (L₁ v)ᴴ + A * L₁ v * B * (Hᴴ * Q)).trace = _
   set E := kroneckerDiagChannel α lamR lamT v
   have hQ_adj : Qᴴ = Q := conjTranspose_kroneckerLeftRes H ht
@@ -1347,8 +1356,8 @@ theorem map_kroneckerLogDetMI_properGaussian_eq_map_diagLogDetMI {Nr Nt N M : �
   have hRR := Matrix.posSemidef_self_mul_conjTranspose A
   have hRT := Matrix.posSemidef_conjTranspose_mul_self B
   set lamR := hRR.isHermitian.eigenvalues; set lamT := hRT.isHermitian.eigenvalues
-  set U : Matrix (Fin Nr) (Fin Nr) ℂ := hRR.isHermitian.eigenvectorUnitary.1
-  set V : Matrix (Fin Nt) (Fin Nt) ℂ := hRT.isHermitian.eigenvectorUnitary.1
+  set U : Matrix (Fin Nr) (Fin Nr) ℂ := hRR.isHermitian.eigenvectorUnitary.val
+  set V : Matrix (Fin Nt) (Fin Nt) ℂ := hRT.isHermitian.eigenvectorUnitary.val
   let Φ : (Fin Nr × Fin Nt → ℂ) → ℝ := fun y ↦
     let X : Matrix (Fin Nr) (Fin Nt) ℂ := Matrix.of fun i j ↦ y (i, j)
     Real.log (1 + (ρ : ℂ) • (X * Xᴴ)).det.re

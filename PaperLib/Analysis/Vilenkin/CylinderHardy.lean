@@ -35,6 +35,11 @@ Vilenkin martingale `p`-atoms.
   cylinders `I_N(x₀)`, translation invariance (`Vilenkin.isMartingaleAtomOn_translate`),
   integrability (`Vilenkin.integrable_of_isMartingaleAtomOn`), and cylinder `L^p` bounds
   (`Vilenkin.lintegral_cylinder_rpow_le_of_bound`).
+
+## References
+
+* George Tephnadze, *On The maximal operators of Vilenkin-Fejér means*, arXiv:1410.6416 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

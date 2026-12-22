@@ -37,6 +37,11 @@ prime, and square-free non-trivial factorizations of natural numbers under stand
 * `Nat.card_primeOrderedFactorizations_cardFactors`,
   `Nat.card_primeOrderedFactorizations_cardFactors_eq_finsupp_multinomial`,
   `Nat.card_primeOrderedFactorizations_of_squarefree`.
+
+## References
+
+* Harry Hylock, Matthew C. Lettington, Karl Michael Schmidt, *On c-polynomial factorisations*,
+  arXiv:2609.38567 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -383,24 +388,24 @@ private lemma card_factorizations_succ_aux (P : ℕ → Prop) [DecidablePred P]
 def fixedLengthFactorizationsSuccEquiv (L n : ℕ) :
     fixedLengthFactorizations (L + 1) n ≃
       Σ ab : n.divisorsAntidiagonal.filter (fun x ↦ 1 < x.1),
-        fixedLengthFactorizations L ab.1.2 where
+        fixedLengthFactorizations L ab.val.2 where
   toFun f :=
-    ⟨⟨(f.1 0, ∏ i : Fin L, f.1 i.succ), by
-        obtain ⟨hlt, hp⟩ := mem_fixedLengthFactorizations.mp f.2
+    ⟨⟨(f.val 0, ∏ i : Fin L, f.val i.succ), by
+        obtain ⟨hlt, hp⟩ := mem_fixedLengthFactorizations.mp f.property
         have hn0 : n ≠ 0 :=
           hp ▸ Finset.prod_ne_zero_iff.mpr fun i _ ↦ (zero_lt_one.trans (hlt i)).ne'
         exact Finset.mem_filter.mpr
           ⟨Nat.mem_divisorsAntidiagonal.mpr ⟨by rw [← Fin.prod_univ_succ, hp], hn0⟩, hlt 0⟩⟩,
-      ⟨Fin.tail f.1, mem_fixedLengthFactorizations.mpr
-        ⟨fun i ↦ (mem_fixedLengthFactorizations.mp f.2).1 i.succ, rfl⟩⟩⟩
+      ⟨Fin.tail f.val, mem_fixedLengthFactorizations.mpr
+        ⟨fun i ↦ (mem_fixedLengthFactorizations.mp f.property).1 i.succ, rfl⟩⟩⟩
   invFun x :=
-    ⟨Fin.cons x.1.1.1 x.2.1, by
-      obtain ⟨hanti, ha⟩ := Finset.mem_filter.mp x.1.2
-      obtain ⟨hg, hprod⟩ := mem_fixedLengthFactorizations.mp x.2.2
+    ⟨Fin.cons x.1.val.1 x.2.val, by
+      obtain ⟨hanti, ha⟩ := Finset.mem_filter.mp x.1.property
+      obtain ⟨hg, hprod⟩ := mem_fixedLengthFactorizations.mp x.2.property
       refine mem_fixedLengthFactorizations.mpr ⟨Fin.cases ha hg, ?_⟩
       rw [Fin.prod_univ_succ, Fin.cons_zero]
       simp only [Fin.cons_succ, hprod, (Nat.mem_divisorsAntidiagonal.mp hanti).1]⟩
-  left_inv f := Subtype.ext (Fin.cons_self_tail f.1)
+  left_inv f := Subtype.ext (Fin.cons_self_tail f.val)
   right_inv x := by
     rcases x with ⟨⟨⟨a, b⟩, hab⟩, ⟨g, hg⟩⟩
     change g ∈ fixedLengthFactorizations L b at hg
@@ -409,20 +414,21 @@ def fixedLengthFactorizationsSuccEquiv (L n : ℕ) :
 @[simp]
 theorem fixedLengthFactorizationsSuccEquiv_apply_fst (L n : ℕ)
     (f : fixedLengthFactorizations (L + 1) n) :
-    ((fixedLengthFactorizationsSuccEquiv L n f).1 : ℕ × ℕ) = (f.1 0, ∏ i : Fin L, f.1 i.succ) := by
+    ((fixedLengthFactorizationsSuccEquiv L n f).1 : ℕ × ℕ) =
+      (f.val 0, ∏ i : Fin L, f.val i.succ) := by
   rfl
 
 @[simp]
 theorem fixedLengthFactorizationsSuccEquiv_apply_snd (L n : ℕ)
     (f : fixedLengthFactorizations (L + 1) n) :
-    ((fixedLengthFactorizationsSuccEquiv L n f).2 : Fin L → ℕ) = Fin.tail f.1 := by rfl
+    ((fixedLengthFactorizationsSuccEquiv L n f).2 : Fin L → ℕ) = Fin.tail f.val := by rfl
 
 @[simp]
 theorem fixedLengthFactorizationsSuccEquiv_symm_apply (L n : ℕ)
     (x : Σ ab : n.divisorsAntidiagonal.filter (fun x ↦ 1 < x.1),
-      fixedLengthFactorizations L ab.1.2) :
+      fixedLengthFactorizations L ab.val.2) :
     ((fixedLengthFactorizationsSuccEquiv L n).symm x : Fin (L + 1) → ℕ) =
-      Fin.cons x.1.1.1 x.2.1 := by
+      Fin.cons x.1.val.1 x.2.val := by
   rfl
 
 /-- Antidiagonal recurrence for `#(fixedLengthFactorizations (L + 1) n)`. -/
@@ -444,24 +450,24 @@ theorem card_fixedLengthFactorizations_succ (L n : ℕ) :
 def sqfreeOrderedFactorizationsSuccEquiv (L n : ℕ) :
     sqfreeOrderedFactorizations (L + 1) n ≃
       Σ ab : n.divisorsAntidiagonal.filter (fun x ↦ 1 < x.1 ∧ Squarefree x.1),
-        sqfreeOrderedFactorizations L ab.1.2 where
+        sqfreeOrderedFactorizations L ab.val.2 where
   toFun f :=
-    ⟨⟨(f.1 0, ∏ i : Fin L, f.1 i.succ), by
-        obtain ⟨hsq, hp⟩ := mem_sqfreeOrderedFactorizations.mp f.2
+    ⟨⟨(f.val 0, ∏ i : Fin L, f.val i.succ), by
+        obtain ⟨hsq, hp⟩ := mem_sqfreeOrderedFactorizations.mp f.property
         have hn0 : n ≠ 0 :=
           hp ▸ Finset.prod_ne_zero_iff.mpr fun i _ ↦ (zero_lt_one.trans (hsq i).1).ne'
         exact Finset.mem_filter.mpr
           ⟨Nat.mem_divisorsAntidiagonal.mpr ⟨by rw [← Fin.prod_univ_succ, hp], hn0⟩, hsq 0⟩⟩,
-      ⟨Fin.tail f.1, mem_sqfreeOrderedFactorizations.mpr
-        ⟨fun i ↦ (mem_sqfreeOrderedFactorizations.mp f.2).1 i.succ, rfl⟩⟩⟩
+      ⟨Fin.tail f.val, mem_sqfreeOrderedFactorizations.mpr
+        ⟨fun i ↦ (mem_sqfreeOrderedFactorizations.mp f.property).1 i.succ, rfl⟩⟩⟩
   invFun x :=
-    ⟨Fin.cons x.1.1.1 x.2.1, by
-      obtain ⟨hanti, ha⟩ := Finset.mem_filter.mp x.1.2
-      obtain ⟨hg, hprod⟩ := mem_sqfreeOrderedFactorizations.mp x.2.2
+    ⟨Fin.cons x.1.val.1 x.2.val, by
+      obtain ⟨hanti, ha⟩ := Finset.mem_filter.mp x.1.property
+      obtain ⟨hg, hprod⟩ := mem_sqfreeOrderedFactorizations.mp x.2.property
       refine mem_sqfreeOrderedFactorizations.mpr ⟨Fin.cases ha hg, ?_⟩
       rw [Fin.prod_univ_succ, Fin.cons_zero]
       simp only [Fin.cons_succ, hprod, (Nat.mem_divisorsAntidiagonal.mp hanti).1]⟩
-  left_inv f := Subtype.ext (Fin.cons_self_tail f.1)
+  left_inv f := Subtype.ext (Fin.cons_self_tail f.val)
   right_inv x := by
     rcases x with ⟨⟨⟨a, b⟩, hab⟩, ⟨g, hg⟩⟩
     change g ∈ sqfreeOrderedFactorizations L b at hg
@@ -470,20 +476,21 @@ def sqfreeOrderedFactorizationsSuccEquiv (L n : ℕ) :
 @[simp]
 theorem sqfreeOrderedFactorizationsSuccEquiv_apply_fst (L n : ℕ)
     (f : sqfreeOrderedFactorizations (L + 1) n) :
-    ((sqfreeOrderedFactorizationsSuccEquiv L n f).1 : ℕ × ℕ) = (f.1 0, ∏ i : Fin L, f.1 i.succ) :=
+    ((sqfreeOrderedFactorizationsSuccEquiv L n f).1 : ℕ × ℕ) =
+      (f.val 0, ∏ i : Fin L, f.val i.succ) :=
   by rfl
 
 @[simp]
 theorem sqfreeOrderedFactorizationsSuccEquiv_apply_snd (L n : ℕ)
     (f : sqfreeOrderedFactorizations (L + 1) n) :
-    ((sqfreeOrderedFactorizationsSuccEquiv L n f).2 : Fin L → ℕ) = Fin.tail f.1 := by rfl
+    ((sqfreeOrderedFactorizationsSuccEquiv L n f).2 : Fin L → ℕ) = Fin.tail f.val := by rfl
 
 @[simp]
 theorem sqfreeOrderedFactorizationsSuccEquiv_symm_apply (L n : ℕ)
     (x : Σ ab : n.divisorsAntidiagonal.filter (fun x ↦ 1 < x.1 ∧ Squarefree x.1),
-      sqfreeOrderedFactorizations L ab.1.2) :
+      sqfreeOrderedFactorizations L ab.val.2) :
     ((sqfreeOrderedFactorizationsSuccEquiv L n).symm x : Fin (L + 1) → ℕ) =
-      Fin.cons x.1.1.1 x.2.1 := by rfl
+      Fin.cons x.1.val.1 x.2.val := by rfl
 
 /-- Antidiagonal recurrence for `#(sqfreeOrderedFactorizations (L + 1) n)`. -/
 theorem card_sqfreeOrderedFactorizations_succ_eq_sum_divisorsAntidiagonal (L n : ℕ) :
@@ -507,23 +514,23 @@ theorem card_sqfreeOrderedFactorizations_succ (L n : ℕ) :
 def primeOrderedFactorizationsSuccEquiv (L n : ℕ) :
     primeOrderedFactorizations (L + 1) n ≃
       Σ ab : n.divisorsAntidiagonal.filter (fun x ↦ x.1.Prime),
-        primeOrderedFactorizations L ab.1.2 where
+        primeOrderedFactorizations L ab.val.2 where
   toFun f :=
-    ⟨⟨(f.1 0, ∏ i : Fin L, f.1 i.succ), by
-        obtain ⟨hpr, hp⟩ := mem_primeOrderedFactorizations.mp f.2
+    ⟨⟨(f.val 0, ∏ i : Fin L, f.val i.succ), by
+        obtain ⟨hpr, hp⟩ := mem_primeOrderedFactorizations.mp f.property
         have hn0 : n ≠ 0 := hp ▸ Finset.prod_ne_zero_iff.mpr fun i _ ↦ (hpr i).ne_zero
         exact Finset.mem_filter.mpr
           ⟨Nat.mem_divisorsAntidiagonal.mpr ⟨by rw [← Fin.prod_univ_succ, hp], hn0⟩, hpr 0⟩⟩,
-      ⟨Fin.tail f.1, mem_primeOrderedFactorizations.mpr
-        ⟨fun i ↦ (mem_primeOrderedFactorizations.mp f.2).1 i.succ, rfl⟩⟩⟩
+      ⟨Fin.tail f.val, mem_primeOrderedFactorizations.mpr
+        ⟨fun i ↦ (mem_primeOrderedFactorizations.mp f.property).1 i.succ, rfl⟩⟩⟩
   invFun x :=
-    ⟨Fin.cons x.1.1.1 x.2.1, by
-      obtain ⟨hanti, ha⟩ := Finset.mem_filter.mp x.1.2
-      obtain ⟨hg, hprod⟩ := mem_primeOrderedFactorizations.mp x.2.2
+    ⟨Fin.cons x.1.val.1 x.2.val, by
+      obtain ⟨hanti, ha⟩ := Finset.mem_filter.mp x.1.property
+      obtain ⟨hg, hprod⟩ := mem_primeOrderedFactorizations.mp x.2.property
       refine mem_primeOrderedFactorizations.mpr ⟨Fin.cases ha hg, ?_⟩
       rw [Fin.prod_univ_succ, Fin.cons_zero]
       simp only [Fin.cons_succ, hprod, (Nat.mem_divisorsAntidiagonal.mp hanti).1]⟩
-  left_inv f := Subtype.ext (Fin.cons_self_tail f.1)
+  left_inv f := Subtype.ext (Fin.cons_self_tail f.val)
   right_inv x := by
     rcases x with ⟨⟨⟨a, b⟩, hab⟩, ⟨g, hg⟩⟩
     change g ∈ primeOrderedFactorizations L b at hg
@@ -532,20 +539,21 @@ def primeOrderedFactorizationsSuccEquiv (L n : ℕ) :
 @[simp]
 theorem primeOrderedFactorizationsSuccEquiv_apply_fst (L n : ℕ)
     (f : primeOrderedFactorizations (L + 1) n) :
-    ((primeOrderedFactorizationsSuccEquiv L n f).1 : ℕ × ℕ) = (f.1 0, ∏ i : Fin L, f.1 i.succ) :=
+    ((primeOrderedFactorizationsSuccEquiv L n f).1 : ℕ × ℕ) =
+      (f.val 0, ∏ i : Fin L, f.val i.succ) :=
   by rfl
 
 @[simp]
 theorem primeOrderedFactorizationsSuccEquiv_apply_snd (L n : ℕ)
     (f : primeOrderedFactorizations (L + 1) n) :
-    ((primeOrderedFactorizationsSuccEquiv L n f).2 : Fin L → ℕ) = Fin.tail f.1 := by rfl
+    ((primeOrderedFactorizationsSuccEquiv L n f).2 : Fin L → ℕ) = Fin.tail f.val := by rfl
 
 @[simp]
 theorem primeOrderedFactorizationsSuccEquiv_symm_apply (L n : ℕ)
     (x : Σ ab : n.divisorsAntidiagonal.filter (fun x ↦ x.1.Prime),
-      primeOrderedFactorizations L ab.1.2) :
+      primeOrderedFactorizations L ab.val.2) :
     ((primeOrderedFactorizationsSuccEquiv L n).symm x : Fin (L + 1) → ℕ) =
-      Fin.cons x.1.1.1 x.2.1 := by rfl
+      Fin.cons x.1.val.1 x.2.val := by rfl
 
 /-- Prime-divisor recurrence for `#(primeOrderedFactorizations (L + 1) n)`. -/
 theorem card_primeOrderedFactorizations_succ (L n : ℕ) :

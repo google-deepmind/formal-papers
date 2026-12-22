@@ -42,6 +42,8 @@ its domination by the synchronous whole-space capacity-excess odometer `capExces
 
 * L. T. Rolla, V. Sidoravicius, and O. Zindy, *Universality and sharpness in activated random
   walks*, Ann. Henri Poincaré 20 (2019), 1823–1835, Lemma 2.
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +97,7 @@ theorem isErgodicInitialLawOfDensity_poissonLatticeLaw (d : ℕ) [NeZero d] (r :
     IsErgodicInitialLawOfDensity d (poissonLatticeLaw d r) (r : ℝ) := by
   have hint_p : Integrable (fun n : ℕ ↦ (n : ℝ)) (poissonMeasure r) := by
     simpa only [Real.rpow_one] using
-      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r zero_le_one
+      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure r 1
   have hmap : (poissonLatticeLaw d r).map (fun η : (Fin d → ℤ) → ℕ ↦ η 0) =
       poissonMeasure r := by
     rw [poissonLatticeLaw_def]
@@ -253,15 +255,16 @@ private lemma forced_step_leastActionMoveOdometer_le {V : Type*} [DecidableEq V]
 
 private def firstCapExcessSite {V : Type*} (Λ : Finset V) (e : Fin Λ.card ≃ ↥Λ)
     (cap η : V → ℕ) : Option V :=
-  (List.finRange Λ.card).findSome? fun i ↦ if cap (e i).1 < η (e i).1 then some (e i).1 else none
+  (List.finRange Λ.card).findSome? fun i ↦ if cap (e i).val < η (e i).val then some
+      (e i).val else none
 
 private lemma firstCapExcessSite_eq_some {V : Type*} {Λ : Finset V} {e : Fin Λ.card ≃ ↥Λ}
     {cap η : V → ℕ} {x : V} (h : firstCapExcessSite Λ e cap η = some x) :
     x ∈ Λ ∧ cap x < η x := by
   unfold firstCapExcessSite at h; rw [List.findSome?_eq_some_iff] at h
   rcases h with ⟨_, i, _, _, hi, _⟩
-  by_cases hlt : cap (e i).1 < η (e i).1
-  · simp only [ite_eq_left hlt, Option.some.injEq] at hi; subst hi; exact ⟨(e i).2, hlt⟩
+  by_cases hlt : cap (e i).val < η (e i).val
+  · simp only [ite_eq_left hlt, Option.some.injEq] at hi; subst hi; exact ⟨(e i).property, hlt⟩
   · simp [hlt] at hi
 
 private lemma firstCapExcessSite_eq_none {V : Type*} {Λ : Finset V} {e : Fin Λ.card ≃ ↥Λ}

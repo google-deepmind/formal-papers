@@ -21,6 +21,12 @@ import TauCeti.Probability.Distributions.Gaussian.Quantile
 Develops Plackett's bivariate normal rectangle monotonicity, peakedness monotonicity in the mixing
 weight `ρ` for `truncGaussianMixLaw K a ρ`, antitonicity and continuity of the two-sided quantiles
 `truncGaussianMixQuantile K a α ρ`, and standard normal quantile comparisons.
+
+## References
+
+* Zhen Zhong, Per Johansson, Junni L. Zhang, *A Two-stage Inference Procedure for Sample Local
+  Average Treatment Effects in Randomized Experiments*, arXiv:2409.13300 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

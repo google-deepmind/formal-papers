@@ -38,6 +38,11 @@ cyclic-shift equivariance, and nontrivial non-vacuity witnesses.
   $\Gamma_N^{\mathbf{A}} = \Gamma_{\mathbf{A}}$.
 - `AffineWeyl.reflA_comp_cyclicShiftPerm`, `AffineWeyl.comp_cyclicShiftPerm_mem_orbitA_iff`,
   `AffineWeyl.comp_cyclicShiftPerm_symm_mem_orbitA_iff`: cyclic-shift equivariance.
+
+## References
+
+* Leilei Cui, Zhaohu Nie, Wen Yang, *Affine Toda system of $\mathbf{A}$ and $\mathbf{C}^t$ type:
+  compactness and affine Weyl group*, arXiv:2305.01221 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

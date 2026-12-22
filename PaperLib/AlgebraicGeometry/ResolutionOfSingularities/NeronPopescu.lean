@@ -265,7 +265,7 @@ theorem of_algEquiv {R' : Type u} [CommRing R'] [Algebra A R'] (e : R ≃ₐ[A] 
   have : IsScalarTower A B R' := .of_algebraMap_eq fun a ↦ by
     change algebraMap A R' a = e (algebraMap B R (algebraMap A B a))
     rw [← IsScalarTower.algebraMap_apply A B R a, e.commutes]
-  let eB : R ≃ₐ[B] R' := { e.toRingEquiv with commutes' := fun _ ↦ rfl }
+  let eB : R ≃ₐ[B] R' := AlgEquiv.ofCommutes e.toRingEquiv fun _ ↦ rfl
   have : IsLocalization S R' := IsLocalization.isLocalization_of_algEquiv S eB
   exact ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, S, hsm, inferInstance⟩
 
@@ -408,7 +408,7 @@ private noncomputable def localizedMap (c : Cocone D) {i j : I} (f : i ⟶ j) :
     (f := (IsScalarTower.toAlgHom A (D.obj j)
       (Localization (unitPreimageSubmonoid c j))).comp (D.map f).hom)
     fun y ↦ IsLocalization.map_units (Localization (unitPreimageSubmonoid c j))
-      ⟨(D.map f).hom y.1, map_mem_unitPreimageSubmonoid c f y.2⟩
+      ⟨(D.map f).hom y.val, map_mem_unitPreimageSubmonoid c f y.property⟩
 
 private lemma localizedMap_algebraMap (c : Cocone D) {i j : I} (f : i ⟶ j) (b : D.obj i) :
     localizedMap c f (algebraMap (D.obj i) (Localization (unitPreimageSubmonoid c i)) b) =
@@ -419,9 +419,9 @@ private lemma localizedMap_mk' (c : Cocone D) {i j : I} (f : i ⟶ j) (b : D.obj
     (s : unitPreimageSubmonoid c i) :
     localizedMap c f (IsLocalization.mk' (Localization (unitPreimageSubmonoid c i)) b s) =
       IsLocalization.mk' (Localization (unitPreimageSubmonoid c j)) ((D.map f).hom b)
-        ⟨(D.map f).hom s.1, map_mem_unitPreimageSubmonoid c f s.2⟩ := by
+        ⟨(D.map f).hom s.val, map_mem_unitPreimageSubmonoid c f s.property⟩ := by
   apply IsLocalization.eq_mk'_iff_mul_eq.mpr; dsimp only
-  rw [← localizedMap_algebraMap c f s.1, ← map_mul, IsLocalization.mk'_spec,
+  rw [← localizedMap_algebraMap c f s.val, ← map_mul, IsLocalization.mk'_spec,
     localizedMap_algebraMap]
 
 private lemma localizedHom_ext (c : Cocone D) (i : I) {T : CommAlgCat.{u} A}
@@ -448,7 +448,7 @@ private noncomputable def localizedDiagram (c : Cocone D) : I ⥤ CommAlgCat.{u}
 private noncomputable def localizedLeg (c : Cocone D) (i : I) :
     Localization (unitPreimageSubmonoid c i) →ₐ[A] c.pt :=
   IsLocalization.liftAlgHom (M := unitPreimageSubmonoid c i)
-    (S := Localization (unitPreimageSubmonoid c i)) (f := (c.ι.app i).hom) fun y ↦ y.2
+    (S := Localization (unitPreimageSubmonoid c i)) (f := (c.ι.app i).hom) fun y ↦ y.property
 
 private lemma localizedLeg_algebraMap (c : Cocone D) (i : I) (b : D.obj i) :
     localizedLeg c i (algebraMap (D.obj i) (Localization (unitPreimageSubmonoid c i)) b) =
@@ -468,12 +468,13 @@ private noncomputable def localizedCocone (c : Cocone D) : Cocone (localizedDiag
 private lemma isLocalHom_localizedLeg (c : Cocone D) (i : I) : IsLocalHom (localizedLeg c i) := by
   refine ⟨fun x hx ↦ ?_⟩
   obtain ⟨⟨b, s⟩, rfl⟩ := IsLocalization.mk'_surjective (unitPreimageSubmonoid c i) x
-  have hmk : algebraMap (D.obj i) _ s.1 *
+  have hmk : algebraMap (D.obj i) _ s.val *
       IsLocalization.mk' (Localization (unitPreimageSubmonoid c i)) b s =
       algebraMap (D.obj i) _ b := IsLocalization.mk'_spec' _ b s
   have hψ := congrArg (localizedLeg c i) hmk
   rw [map_mul, localizedLeg_algebraMap, localizedLeg_algebraMap] at hψ
-  have hub : b ∈ unitPreimageSubmonoid c i := show IsUnit ((c.ι.app i).hom b) from hψ ▸ s.2.mul hx
+  have hub : b ∈ unitPreimageSubmonoid c i :=
+      show IsUnit ((c.ι.app i).hom b) from hψ ▸ s.property.mul hx
   have hunit_b : IsUnit (algebraMap (D.obj i) (Localization (unitPreimageSubmonoid c i)) b) :=
     IsLocalization.map_units (Localization (unitPreimageSubmonoid c i)) ⟨b, hub⟩
   exact isUnit_of_mul_isUnit_right (hmk.symm ▸ hunit_b)
@@ -498,18 +499,18 @@ private noncomputable def isColimit_localizedCocone [IsFiltered I] (c : Cocone D
     have hR₂ := congrArg (localizedLeg c i) (IsLocalization.mk'_spec'
       (Localization (unitPreimageSubmonoid c i)) b₂ s₂)
     rw [map_mul, localizedLeg_algebraMap, localizedLeg_algebraMap] at hR₁ hR₂
-    have hcross : (c.ι.app i).hom (b₁ * s₂.1) = (c.ι.app i).hom (b₂ * s₁.1) := by
+    have hcross : (c.ι.app i).hom (b₁ * s₂.val) = (c.ι.app i).hom (b₂ * s₁.val) := by
       rw [map_mul, map_mul, ← hR₁, ← hR₂]
       change localizedLeg c i _ = localizedLeg c i _ at hxy; rw [hxy]; ring
     obtain ⟨j, f, hfj⟩ :=
       (Types.FilteredColimit.isColimit_eq_iff'
-        (isColimitOfPreserves (forget (CommAlgCat.{u} A)) hc) (b₁ * s₂.1) (b₂ * s₁.1)).mp hcross
+        (isColimitOfPreserves (forget (CommAlgCat.{u} A)) hc) (b₁ * s₂.val) (b₂ * s₁.val)).mp hcross
     refine ⟨j, f, ?_⟩
     change localizedMap c f _ = localizedMap c f _
     rw [localizedMap_mk', localizedMap_mk', IsLocalization.mk'_eq_iff_eq]; dsimp only
-    rw [← map_mul, ← map_mul, mul_comm s₂.1 b₁]
-    change (D.map f).hom (b₁ * s₂.1) = (D.map f).hom (b₂ * s₁.1) at hfj
-    rw [hfj, mul_comm b₂ s₁.1]
+    rw [← map_mul, ← map_mul, mul_comm s₂.val b₁]
+    change (D.map f).hom (b₁ * s₂.val) = (D.map f).hom (b₂ * s₁.val) at hfj
+    rw [hfj, mul_comm b₂ s₁.val]
 
 private lemma finite_maximalSpectrum_localization_unitPreimage (c : Cocone D)
     [Finite (MaximalSpectrum c.pt)] (i : I) :

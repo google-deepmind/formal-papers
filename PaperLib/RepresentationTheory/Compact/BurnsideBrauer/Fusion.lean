@@ -62,7 +62,7 @@ theorem character_tprod (π : ContRepresentation 𝕜 G V) (ρ : ContRepresentat
     (hπ : Continuous π) (hρ : Continuous ρ) :
     character (π.tprod ρ) (continuous_tprod π ρ hπ hρ) = character π hπ * character ρ hρ := by
   ext g
-  rw [ContinuousMap.mul_apply, congrFun (coe_character _ _) g, congrFun (coe_character _ _) g,
+  rw [mul_apply, congrFun (coe_character _ _) g, congrFun (coe_character _ _) g,
     congrFun (coe_character _ _) g, toRepresentation_tprod, Representation.char_tensor,
     Pi.mul_apply]
 
@@ -152,7 +152,7 @@ theorem fusionMultiplicity_eq_integral_character (models : ι → IrrepModel ℂ
   refine integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)
   dsimp only
   rw [ContRepresentation.character_tprod (models i).rep (models j).rep
-    (models i).continuous_rep (models j).continuous_rep, ContinuousMap.mul_apply]
+    (models i).continuous_rep (models j).continuous_rep, mul_apply]
 
 /-- **`L²` inner-product formula for fusion multiplicities**:
 `(N_{i, j}^k : ℂ) = ⟪characterLp π_k, characterLp (π_i ⊗ π_j)⟫_ℂ`. -/
@@ -245,10 +245,10 @@ theorem character_mul_eq_tsum_fusionMultiplicity (h : IsIrrepSkeleton models) (i
   have hF_apply : F g = ContRepresentation.character (models i).rep (models i).continuous_rep g *
       ContRepresentation.character (models j).rep (models j).continuous_rep g := by
     change ContRepresentation.character ((models i).rep.tprod (models j).rep) htcont g = _
-    rw [ContRepresentation.character_tprod, ContinuousMap.mul_apply]
+    rw [ContRepresentation.character_tprod, mul_apply]
   rw [← hF_apply, hg, show Gsum g = ∑ k ∈ S, (fusionMultiplicity models i j k : ℂ) *
       ContRepresentation.character (models k).rep (models k).continuous_rep g by
-    simp [Gsum, ContinuousMap.coe_sum, Finset.sum_apply, smul_eq_mul]]
+    simp [Gsum, smul_eq_mul]]
   refine (tsum_eq_sum (s := S) fun k hk ↦ ?_).symm
   rw [Set.Finite.mem_toFinset, Function.mem_support, not_not] at hk
   rw [hk, Nat.cast_zero, zero_mul]
@@ -289,7 +289,7 @@ theorem tsum_sq_fusionMultiplicity (h : IsIrrepSkeleton models) (i j : ι) :
   let f_cl : classFunctionLp ℂ ℂ 2 (haarProb G) :=
     ⟨ContRepresentation.characterLp ((models i).rep.tprod (models j).rep) htcont,
       ContRepresentation.characterLp_mem_classFunctionLp _ _⟩
-  have hparseval := (characterBasis h).tsum_norm_sq_inner f_cl
+  have hparseval := (characterBasis h).tsum_norm_inner_sq f_cl
   have hterm : ∀ k : ι,
       ‖⟪characterBasis h k, f_cl⟫_ℂ‖ ^ 2 = (fusionMultiplicity models i j k : ℝ) ^ 2 := fun k ↦ by
     rw [coe_characterBasis, Submodule.coe_inner, coe_characterFamily,
@@ -309,7 +309,7 @@ theorem tsum_sq_fusionMultiplicity (h : IsIrrepSkeleton models) (i j : ι) :
   change (∫ x : G, ‖F x‖ ^ 2 ∂haarProb G) = _
   refine integral_congr_ae (Filter.Eventually.of_forall fun g ↦ ?_)
   change ‖ContRepresentation.character ((models i).rep.tprod (models j).rep) htcont g‖ ^ 2 = _
-  rw [ContRepresentation.character_tprod, ContinuousMap.mul_apply]
+  rw [ContRepresentation.character_tprod, mul_apply]
 
 /-- **Associativity of Clebsch–Gordan fusion multiplicities**:
 `\sum_{k \in \iota} N_{i, j}^k N_{k, r}^s = \sum_{k \in \iota} N_{i, k}^s N_{j, r}^k`. -/
@@ -327,11 +327,11 @@ theorem tsum_fusionMultiplicity_assoc (h : IsIrrepSkeleton models) (i j r s : ι
         (fusionMultiplicity models a b k : ℂ) •
           ContRepresentation.character (models k).rep (models k).continuous_rep := fun a b ↦ by
     ext g
-    rw [ContinuousMap.mul_apply, h.character_mul_eq_tsum_fusionMultiplicity a b g,
+    rw [mul_apply, h.character_mul_eq_tsum_fusionMultiplicity a b g,
       tsum_eq_sum (s := (h.finite_support_fusionMultiplicity a b).toFinset) fun k hk ↦ by
         rw [Set.Finite.mem_toFinset, Function.mem_support, not_not] at hk
         rw [hk, Nat.cast_zero, zero_mul]]
-    simp [ContinuousMap.coe_sum, Finset.sum_apply, smul_eq_mul]
+    simp [smul_eq_mul]
   set F₁ : C(G, ℂ) := (ContRepresentation.character (models i).rep (models i).continuous_rep *
     ContRepresentation.character (models j).rep (models j).continuous_rep) *
     ContRepresentation.character (models r).rep (models r).continuous_rep

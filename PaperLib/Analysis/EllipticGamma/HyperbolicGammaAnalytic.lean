@@ -261,7 +261,7 @@ private theorem den_eq_zero_imp {z ω₁ ω₂ : ℂ} (hω : 0 < (ω₁ / ω₂)
     by_contra hall; push Not at hall
     exact TauCeti.qPochhammerInf_ne_zero (norm_qt_lt_one hω) hall h0
   rcases hex with ⟨k, hk⟩
-  rw [← Complex.exp_nat_mul, ← Complex.exp_add, Complex.exp_eq_one_iff] at hk
+  rw [← exp_natCast_mul, ← Complex.exp_add, Complex.exp_eq_one_iff] at hk
   rcases hk with ⟨m, hm⟩
   have hm' := congr_arg (· * ω₁) hm; field_simp [hne.1] at hm'
   exact ⟨m, k, by linear_combination -hm'⟩
@@ -278,7 +278,7 @@ private theorem num_eq_zero_imp {z ω₁ ω₂ : ℂ} (hω : 0 < (ω₁ / ω₂)
     by_contra hall; push Not at hall
     exact TauCeti.qPochhammerInf_ne_zero (norm_q_lt_one hω) hall h0
   rcases hex with ⟨j, hj⟩
-  rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add, Complex.exp_eq_one_iff] at hj
+  rw [← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add, Complex.exp_eq_one_iff] at hj
   rcases hj with ⟨n, hn⟩
   have hn' := congr_arg (· * ω₂) hn; field_simp [hne.2] at hn'
   exact ⟨j, n, by push_cast; linear_combination -hn'⟩
@@ -412,7 +412,7 @@ theorem hyperbolicGammaMer_ne_zero {z ω₁ ω₂ : ℂ} (hω : 0 < (ω₁ / ω�
     · apply hden
       rw [TauCeti.qPochhammerInf_eq_qPochhammer_mul (norm_qt_lt_one hω) _ (n.toNat + 1),
         TauCeti.qPochhammer_eq_zero_iff.mpr ⟨n.toNat, Nat.lt_succ_self _, ?_⟩, zero_mul]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add, hz_eq]
+      rw [← exp_natCast_mul, ← Complex.exp_add, hz_eq]
       have htoNat : ((n.toNat : ℕ) : ℂ) = (n : ℂ) := by
         exact_mod_cast Int.toNat_of_nonneg hn
       let k : ℤ := -((j + 1 : ℕ) : ℤ)
@@ -575,7 +575,7 @@ private theorem not_mem_poles_of_norm_exp_lt_one {z ω₁ ω₂ : ℂ} (hω : 0 
   rintro ⟨m, n, rfl⟩
   have harg : cexp (-2 * π * I * -((m : ℂ) * ω₁ + (n : ℂ) * ω₂) / ω₁) =
       (cexp (-2 * π * I * ω₂ / ω₁) ^ n)⁻¹ := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_neg,
+    rw [← exp_natCast_mul, ← Complex.exp_neg,
       show -2 * π * I * -((m : ℂ) * ω₁ + (n : ℂ) * ω₂) / ω₁ =
         ((m : ℤ) : ℂ) * (2 * π * I) + -((n : ℂ) * (-2 * π * I * ω₂ / ω₁)) by
           field_simp [hne.1]; push_cast; ring,

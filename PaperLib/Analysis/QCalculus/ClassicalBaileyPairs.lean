@@ -58,7 +58,7 @@ Purely algebraic Layer 3 library of seven classical Bailey pairs over arbitrary 
 namespace QCalculus
 
 open TauCeti (qPochhammer qPochhammer_zero qPochhammer_one qPochhammer_succ
-  qPochhammer_succ_left qPochhammer_add)
+  qPochhammer_succ' qPochhammer_add)
 
 section FieldTheory
 
@@ -200,7 +200,7 @@ private lemma deltaBailey_partial_sum {a q : F}
   have h1qn : 1 - q ^ n ≠ 0 := by rw [hn]; exact one_sub_pow_succ_ne_zero hq (n - 1)
   induction R with
   | zero =>
-    simp only [zero_add, Finset.range_one, Finset.sum_singleton, deltaBaileyAlpha_zero, add_zero,
+    simp only [zero_add, Finset.range_one, Finset.sum_singleton, deltaBaileyAlpha_zero,
       Nat.sub_zero, pow_zero, Nat.zero_div, qPochhammer_zero, mul_one]
     rw [hn, qPochhammer_succ_pow q (n - 1), ← hn]; field_simp [h1qn, ha n, hq (n - 1)]
   | succ R ih =>
@@ -363,12 +363,12 @@ theorem isBaileyPair_slaterPentagonal {q : F} (hq : ∀ m : ℕ, qPochhammer q q
     IsBaileyPair q q (slaterPentagonalAlpha q) (slaterPentagonalBeta q) := by
   have h1q : 1 - q ≠ 0 := by simpa using hq 1
   have ha : ∀ m : ℕ, qPochhammer (q * q) q m ≠ 0 := fun m ↦
-    right_ne_zero_of_mul (qPochhammer_succ_left q q m ▸ hq (m + 1))
+    right_ne_zero_of_mul (qPochhammer_succ' q q m ▸ hq (m + 1))
   refine (isBaileyPair_pentagonal (a := q) hq ha).congr ?_ (fun _ ↦ rfl)
   intro r; cases r with
   | zero => simp [slaterPentagonalAlpha_def, div_self h1q]
   | succ r =>
-    rw [pentagonalBaileyAlpha_succ, slaterPentagonalAlpha_def, qPochhammer_succ_left q q r]
+    rw [pentagonalBaileyAlpha_succ, slaterPentagonalAlpha_def, qPochhammer_succ' q q r]
     have hdvd : 2 ∣ (r + 1) * (3 * (r + 1) - 1) := by
       obtain ⟨t, ht⟩ := two_dvd_mul_pred (r + 1)
       have ht' : (r + 1) * r = 2 * t := by simpa using ht
@@ -481,7 +481,7 @@ theorem isBaileyPair_patkowski {q : F} (hq : ∀ m : ℕ, qPochhammer q q m ≠ 
             ext j; simp only [Finset.mem_filter, Finset.mem_Icc]; omega,
           mul_div_right_comm, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hql := qPochhammer_succ_left q q (n + r)
+        have hql := qPochhammer_succ' q q (n + r)
         rw [hql]; field_simp [h1q, right_ne_zero_of_mul (hql ▸ hq (n + r + 1)), hq (n - r)]
     _ = ∑ j ∈ Finset.Icc (-(n : ℤ)) n, (-1 : F) ^ j.natAbs /
           (qPochhammer q q (n + j.natAbs) * qPochhammer q q (n - j.natAbs)) := by
@@ -533,14 +533,14 @@ theorem andrewsHickersonBeta_def (q : F) (n : ℕ) :
     andrewsHickersonBeta q n = (qPochhammer (-q) q (2 * n + 1))⁻¹ := rfl
 
 @[simp, grind =] theorem andrewsHickersonBeta_zero (q : F) :
-    andrewsHickersonBeta q 0 = (1 + q)⁻¹ := by simp [andrewsHickersonBeta_def, sub_neg_eq_add]
+    andrewsHickersonBeta q 0 = (1 + q)⁻¹ := by simp [andrewsHickersonBeta_def]
 
 /-- Andrews--Hickerson Bailey pair relative to `(q ^ 2, q ^ 2)` over any field `F`. -/
 theorem isBaileyPair_andrewsHickerson {q : F}
     (hq2 : ∀ m : ℕ, qPochhammer (q ^ 2) (q ^ 2) m ≠ 0) :
     IsBaileyPair (q ^ 2) (q ^ 2) (andrewsHickersonAlpha q) (andrewsHickersonBeta q) := by
   have ha2 : ∀ m : ℕ, qPochhammer (q ^ 2 * q ^ 2) (q ^ 2) m ≠ 0 := fun m ↦
-    right_ne_zero_of_mul (qPochhammer_succ_left (q ^ 2) (q ^ 2) m ▸ hq2 (m + 1))
+    right_ne_zero_of_mul (qPochhammer_succ' (q ^ 2) (q ^ 2) m ▸ hq2 (m + 1))
   refine (((isBaileyPair_patkowski (qPochhammer_self_ne_zero_of_sq hq2)).baseChangeB1 hq2 ha2).smul
     (1 + q)⁻¹).congr
     (fun r ↦ by
@@ -554,7 +554,7 @@ theorem isBaileyPair_andrewsHickerson {q : F}
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [patkowskiBeta_def, ← pow_add, add_comm j (j ^ 2), pow_sq_add_eq_sq_choose_two, pow_add]
     ring
-  rw [hsum, mul_one, ← mul_inv, ← sub_neg_eq_add, ← qPochhammer_succ_left]
+  rw [hsum, mul_one, ← mul_inv, ← sub_neg_eq_add, ← qPochhammer_succ']
 
 /-! ### Bringmann--Kane Bailey pair relative to $(1, q)$ -/
 

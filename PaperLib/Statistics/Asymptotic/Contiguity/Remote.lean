@@ -81,6 +81,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1017/cbo9780511802256`, ISBN 978-0-521-78450-4.
 - P. Billingsley, *Convergence of Probability Measures*, 2nd ed., Wiley Series in Probability and
   Statistics, John Wiley & Sons, New York, 1999, `doi:10.1002/9780470316962`.
+* B. J. K. Kleijn, J. van Waaij, *Asymptotic uncertainty quantification for communities in
+  sparse planted bi-section models*, arXiv:1810.09533 (2018) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -465,7 +467,7 @@ theorem tendsto_integral_of_rescaledInvRnDeriv_tight {l : Filter ι} {d : ι →
   -- Step 1: Choose `M = M₀ + 1` bounding the upper tail of `rescaledInvRnDeriv` by `ε / 2`
   obtain ⟨M₀, hM₀⟩ := htight (ε / 2) (half_pos hε)
   let M : ℝ≥0 := M₀ + 1
-  have hM_pos : 0 < M := add_pos_of_nonneg_of_pos M₀.2 zero_lt_one
+  have hM_pos : 0 < M := add_pos_of_nonneg_of_pos M₀.val_nonneg zero_lt_one
   have hM_real_pos : 0 < (M : ℝ) := NNReal.coe_pos.mpr hM_pos
   have hc_pos : 0 < ε / (2 * (M : ℝ)) := div_pos hε (mul_pos zero_lt_two hM_real_pos)
   filter_upwards [hd, hM₀, isLittleO_iff.mp hφ_o hc_pos] with i hdi hM₀i hφi
@@ -784,8 +786,10 @@ theorem hasTightRescaledInvRnDerivSubseq_iff_eventually_tail_lt {d : ℕ → ℝ
           ← ENNReal.ofReal_toReal (measure_ne_top (Q (φ k)) {ω | (M₀ : ℝ≥0∞) < R (φ k) ω})]
         exact ENNReal.ofReal_le_ofReal (hN (φ k) hφk).le
     -- Step 3: Extract weakly convergent subsequence `μ₀` on `ℝ≥0` and verify total mass `1`
-    obtain ⟨μ₀, ψ, hμ₀_fin, hψ_strict, -, hlim_σ⟩ :=
-      TauCeti.finite_measure_subseq_limit σ 1 hσ_mass hσ_tight
+    obtain ⟨μ₀, ψ, hμ₀_fin, hψ_strict, -, -, hlim_σ⟩ :=
+      TauCeti.exists_subseq_tendsto_integral_of_isTightMeasureSet σ 1
+        (by rintro _ ⟨k, rfl⟩; exact hσ_mass k) hσ_tight
+        (Filter.Frequently.of_forall fun k ↦ Set.mem_range_self k)
     let _ : IsFiniteMeasure μ₀ := hμ₀_fin
     have hF_compl (k : ℕ) : (F k)ᶜ = {ω | R (φ k) ω = ⊤} := by
       ext ω; simp only [F, mem_compl_iff, mem_ofPred_eq, not_lt, top_le_iff]

@@ -43,6 +43,11 @@ generalized effect algebras (`Order.GeneralizedEffectAlgebra`) and effect algebr
   `Order.instEffectAlgebraBool`, `Order.instEffectAlgebraULiftBool`,
   `Order.instEffectAlgebraPUnit`, `Order.instGeneralizedEffectAlgebraProd`,
   `Order.instEffectAlgebraProd`.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -688,7 +693,7 @@ private lemma ofAxioms_rotate {E : Type u} (oadd? : E → E → Option E) (compl
 addition `oadd?`, and `compl` satisfying commutativity, associativity,
 `oadd? a b = some 1 ↔ b = compl a`, and `(oadd? a 1).isSome ↔ a = 0`, the remaining generalized
 effect algebra axioms follow automatically. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofAxioms {E : Type u} [Zero E] [One E] (oadd? : E → E → Option E) (compl : E → E)
     (comm : ∀ a b : E, oadd? a b = oadd? b a)
     (assoc : ∀ a b c : E,
@@ -699,7 +704,7 @@ def ofAxioms {E : Type u} [Zero E] [One E] (oadd? : E → E → Option E) (compl
   compl := compl
   oadd?_comm := comm
   oadd?_assoc := assoc
-  zero_oadd? := ofAxioms_zero_oadd? oadd? compl comm assoc eq_one_iff ortho_one_iff
+  zero_oadd? := by exact ofAxioms_zero_oadd? oadd? compl comm assoc eq_one_iff ortho_one_iff
   oadd?_cancel {a b c s} hab hac := by
     have hb1 := ofAxioms_rotate oadd? compl 1 assoc eq_one_iff hab
     have hc1 := ofAxioms_rotate oadd? compl 1 assoc eq_one_iff hac
@@ -1209,6 +1214,81 @@ theorem GeneralizedEffectAlgebra.prod_osub_of_le
   osub_eq_of_oadd (prod_oadd?_eq_some_iff.mpr ⟨osub_spec h1, osub_spec h2⟩)
 
 end ProdSimp
+
+section ULiftModel
+
+/-- Universe-lifted `GeneralizedEffectAlgebra` structure on `ULift.{v} E` (provided as an explicit
+definition rather than a global instance to avoid diamonds with `instEffectAlgebraULiftBool`). -/
+@[expose, instance_reducible]
+def GeneralizedEffectAlgebra.ulift {E : Type u} [GeneralizedEffectAlgebra E] :
+    GeneralizedEffectAlgebra (ULift.{v} E) where
+  zero := ULift.up 0
+  oadd? a b := (oadd? a.down b.down).map ULift.up
+  oadd?_comm a b := by rw [oadd?_comm a.down b.down]
+  oadd?_assoc a b c := by
+    have hL : ((oadd? a.down b.down).map ULift.up).bind
+          (fun ab ↦ (oadd? ab.down c.down).map ULift.up) =
+        ((oadd? a.down b.down).bind (fun ab ↦ oadd? ab c.down)).map ULift.up := by
+      cases oadd? a.down b.down <;> rfl
+    have hR : ((oadd? b.down c.down).map ULift.up).bind
+          (fun bc ↦ (oadd? a.down bc.down).map ULift.up) =
+        ((oadd? b.down c.down).bind (fun bc ↦ oadd? a.down bc)).map ULift.up := by
+      cases oadd? b.down c.down <;> rfl
+    rw [hL, hR, oadd?_assoc]
+  zero_oadd? a := by
+    change (oadd? (0 : E) a.down).map ULift.up = some a
+    rw [zero_oadd?]; rfl
+  oadd?_cancel {a b c s} hab hac := by
+    rcases Option.map_eq_some_iff.mp hab with ⟨u, hu, hus⟩
+    rcases Option.map_eq_some_iff.mp hac with ⟨v, hv, hvs⟩
+    have huv : u = v := ULift.up.inj (hus.trans hvs.symm)
+    subst huv
+    exact ULift.ext (oadd?_cancel hu hv)
+  eq_zero_of_oadd?_eq_zero {a b} hab := by
+    rcases Option.map_eq_some_iff.mp hab with ⟨u, hu, hu0⟩
+    have h0 : u = 0 := ULift.up.inj hu0
+    exact ULift.ext (eq_zero_of_oadd?_eq_zero (h0 ▸ hu))
+
+/-- Universe-lifted `EffectAlgebra` structure on `ULift.{v} E` (provided as an explicit definition
+rather than a global instance to avoid diamonds with `instEffectAlgebraULiftBool`). -/
+@[expose, instance_reducible]
+def EffectAlgebra.ulift {E : Type u} [EffectAlgebra E] : EffectAlgebra (ULift.{v} E) where
+  toGeneralizedEffectAlgebra := GeneralizedEffectAlgebra.ulift
+  one := ULift.up 1
+  compl a := ULift.up (compl a.down)
+  oadd?_eq_one_iff a b := by
+    change (oadd? a.down b.down).map ULift.up = some (ULift.up 1) ↔ b = ULift.up (compl a.down)
+    rw [Option.map_eq_some_iff]
+    constructor
+    · rintro ⟨w, hw, hw1⟩
+      have h1 : w = 1 := ULift.up.inj hw1
+      exact ULift.ext ((oadd?_eq_one_iff a.down b.down).mp (h1 ▸ hw))
+    · rintro rfl
+      exact ⟨1, (oadd?_eq_one_iff a.down (compl a.down)).mpr rfl, rfl⟩
+  ortho_one_iff a := by
+    change ((oadd? a.down 1).map ULift.up).isSome = true ↔ a = ULift.up 0
+    rw [Option.isSome_map, ortho_one_iff]
+    exact ⟨fun h ↦ ULift.ext h, fun h ↦ congrArg ULift.down h⟩
+
+theorem GeneralizedEffectAlgebra.ulift_oadd?_eq_some_iff {E : Type u} [GeneralizedEffectAlgebra E]
+    {a b c : ULift.{v} E} :
+    @oadd? (ULift.{v} E) GeneralizedEffectAlgebra.ulift a b = some c ↔
+      oadd? a.down b.down = some c.down := by
+  change (oadd? a.down b.down).map ULift.up = some c ↔ _
+  rw [Option.map_eq_some_iff]
+  exact ⟨fun ⟨w, hw, hwc⟩ ↦ hwc ▸ hw, fun h ↦ ⟨c.down, h, rfl⟩⟩
+
+theorem GeneralizedEffectAlgebra.ulift_le_iff {E : Type u} [GeneralizedEffectAlgebra E]
+    {a b : ULift.{v} E} :
+    @LE.le (ULift.{v} E) (@GeneralizedEffectAlgebra.instPartialOrder _
+      GeneralizedEffectAlgebra.ulift).toLE a b ↔ a.down ≤ b.down := by
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨c.down, ulift_oadd?_eq_some_iff.mp hc⟩
+  · rintro ⟨c, hc⟩
+    exact ⟨ULift.up c, ulift_oadd?_eq_some_iff.mpr hc⟩
+
+end ULiftModel
 
 end CanonicalInstances
 

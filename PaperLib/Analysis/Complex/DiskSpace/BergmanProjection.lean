@@ -10,6 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
@@ -76,6 +79,12 @@ expansion, monomial action $P(z^p \bar{z}^q)$, and agreement with the $L^2$ orth
   `Complex.bergmanProj_pow_mul_star_pow`:
   $L^1$ integral Bergman projection, holomorphicity, continuity into the compact-open topology,
   monomial projection formula $P(z^p \bar{z}^q)$, and agreement on $L^2(\mathbb{D}, \mathrm{d}A)$.
+
+## References
+
+* Xianchi Tian, Jiawei Wang, Xianfeng Zhao, *Commuting analytic and co-analytic Toeplitz
+  operators on the harmonic Bergman space*, arXiv:2609.14635 (2026) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -277,9 +286,9 @@ private lemma eq_of_eq_on_monomial_two {E : Type*} [NormedAddCommGroup E] [Norme
 private lemma taylorCoeffCLM_two_monomial (n k : ℕ) :
     taylorCoeffCLM 2 n (monomial 2 k) = if n = k then 1 else 0 := by
   rw [taylorCoeffCLM_apply,
-    (Filter.eventuallyEq_iff_exists_mem.mpr ⟨ball (0 : ℂ) 1,
+    Filter.EventuallyEq.iteratedDeriv_eq n (Filter.eventuallyEq_iff_exists_mem.mpr ⟨ball (0 : ℂ) 1,
       isOpen_ball.mem_nhds (mem_ball_self zero_lt_one),
-      fun _ hz ↦ monomial_apply_of_mem 2 k hz⟩).iteratedDeriv_eq n,
+      fun _ hz ↦ monomial_apply_of_mem 2 k hz⟩),
     iteratedDeriv_fun_pow_zero]
   split_ifs with h
   · subst h; exact inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))
@@ -868,10 +877,10 @@ theorem differentiableOn_bergmanProjL1Fun {f : ℂ → ℂ} (hf : Integrable f d
       simpa using ((hasDerivAt_id z).mul_const (star w)).const_sub (1 : ℂ)
     have hpow2 : HasDerivAt (fun u : ℂ ↦ (1 - u * star w) ^ 2)
         (2 * (1 - z * star w) * (-star w)) z := by
-      simpa using hlin.fun_pow 2
+      simpa using HasDerivAt.fun_pow hlin 2
     have hinv : HasDerivAt (fun u : ℂ ↦ ((1 - u * star w) ^ 2)⁻¹)
         (-(2 * (1 - z * star w) * (-star w)) / ((1 - z * star w) ^ 2) ^ 2) z :=
-      hpow2.inv (pow_ne_zero 2 hden)
+      HasDerivAt.inv hpow2 (pow_ne_zero 2 hden)
     have hmul := hinv.const_mul (f w)
     have heq : (fun u : ℂ ↦ f w * ((1 - u * star w) ^ 2)⁻¹) = fun u : ℂ ↦ F u w := by
       ext u; simp [F, div_eq_mul_inv]
@@ -935,18 +944,18 @@ as a $\mathbb{C}$-linear map into `C(↥(Metric.ball (0 : ℂ) 1), ℂ)` equippe
 compact-open topology. -/
 def bergmanProjL1 : Lp ℂ 1 diskAreaMeasure →ₗ[ℂ] C(↥(ball (0 : ℂ) 1), ℂ) where
   toFun f :=
-    { toFun := fun z ↦ bergmanProjL1Fun (f : ℂ → ℂ) z.1
+    { toFun := fun z ↦ bergmanProjL1Fun (f : ℂ → ℂ) z.val
       continuous_toFun :=
         (continuousOn_iff_continuous_domRestrict.mp
           (differentiableOn_bergmanProjL1Fun (L1.integrable_coeFn f)).continuousOn) }
   map_add' f g := by
     ext z
-    change bergmanProjL1Fun ((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.1 =
-      bergmanProjL1Fun (f : ℂ → ℂ) z.1 + bergmanProjL1Fun (g : ℂ → ℂ) z.1
-    have hz : z.1 ∈ ball (0 : ℂ) 1 := z.2
+    change bergmanProjL1Fun ((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.val =
+      bergmanProjL1Fun (f : ℂ → ℂ) z.val + bergmanProjL1Fun (g : ℂ → ℂ) z.val
+    have hz : z.val ∈ ball (0 : ℂ) 1 := z.property
     have hcongr : (fun w ↦ ((f + g : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) w /
-        (1 - z.1 * star w) ^ 2) =ᵐ[diskAreaMeasure]
-        fun w ↦ f w / (1 - z.1 * star w) ^ 2 + g w / (1 - z.1 * star w) ^ 2 := by
+        (1 - z.val * star w) ^ 2) =ᵐ[diskAreaMeasure]
+        fun w ↦ f w / (1 - z.val * star w) ^ 2 + g w / (1 - z.val * star w) ^ 2 := by
       filter_upwards [Lp.coeFn_add f g] with w hw
       rw [hw, Pi.add_apply, add_div]
     rw [bergmanProjL1Fun_def, integral_congr_ae hcongr,
@@ -955,11 +964,11 @@ def bergmanProjL1 : Lp ℂ 1 diskAreaMeasure →ₗ[ℂ] C(↥(ball (0 : ℂ) 1)
     rfl
   map_smul' c f := by
     ext z
-    change bergmanProjL1Fun ((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.1 =
-      c * bergmanProjL1Fun (f : ℂ → ℂ) z.1
+    change bergmanProjL1Fun ((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) z.val =
+      c * bergmanProjL1Fun (f : ℂ → ℂ) z.val
     have hcongr : (fun w ↦ ((c • f : Lp ℂ 1 diskAreaMeasure) : ℂ → ℂ) w /
-        (1 - z.1 * star w) ^ 2) =ᵐ[diskAreaMeasure]
-        fun w ↦ c * (f w / (1 - z.1 * star w) ^ 2) := by
+        (1 - z.val * star w) ^ 2) =ᵐ[diskAreaMeasure]
+        fun w ↦ c * (f w / (1 - z.val * star w) ^ 2) := by
       filter_upwards [Lp.coeFn_smul c f] with w hw
       rw [hw, Pi.smul_apply, smul_eq_mul, mul_div_assoc]
     rw [bergmanProjL1Fun_def, integral_congr_ae hcongr, integral_const_mul]
@@ -967,12 +976,12 @@ def bergmanProjL1 : Lp ℂ 1 diskAreaMeasure →ₗ[ℂ] C(↥(ball (0 : ℂ) 1)
 
 /-- Definitional expansion of `Complex.bergmanProjL1`. -/
 theorem bergmanProjL1_def (f : Lp ℂ 1 diskAreaMeasure) (z : ↥(ball (0 : ℂ) 1)) :
-    bergmanProjL1 f z = bergmanProjL1Fun (f : ℂ → ℂ) z.1 :=
+    bergmanProjL1 f z = bergmanProjL1Fun (f : ℂ → ℂ) z.val :=
   rfl
 
 @[simp, grind =]
 theorem bergmanProjL1_apply (f : Lp ℂ 1 diskAreaMeasure) (z : ↥(ball (0 : ℂ) 1)) :
-    bergmanProjL1 f z = bergmanProjL1Fun (f : ℂ → ℂ) z.1 :=
+    bergmanProjL1 f z = bergmanProjL1Fun (f : ℂ → ℂ) z.val :=
   rfl
 
 private lemma L1_dist_eq_integral_norm (g f : Lp ℂ 1 diskAreaMeasure) :
@@ -996,16 +1005,16 @@ theorem continuous_bergmanProjL1 :
   rw [ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn]
   intro K hK
   by_cases hne : K.Nonempty
-  · have hK_val : IsCompact (Subtype.val '' K) := hK.image continuous_subtype_val
+  · have hK_val : IsCompact (Subtype.val '' K) := hK.image continuous_subtypeVal
     obtain ⟨z₀, hz₀_mem, hmax⟩ := hK_val.exists_isMaxOn (hne.image _) continuous_norm.continuousOn
     obtain ⟨w₀, _, rfl⟩ := hz₀_mem
-    have hρ : ‖w₀.1‖ < 1 := mem_ball_zero_iff.mp w₀.2
-    have h1ρ : 0 < 1 - ‖w₀.1‖ := sub_pos.mpr hρ
-    have hK_sub : Subtype.val '' K ⊆ closedBall (0 : ℂ) ‖w₀.1‖ := fun z hz ↦
+    have hρ : ‖w₀.val‖ < 1 := mem_ball_zero_iff.mp w₀.property
+    have h1ρ : 0 < 1 - ‖w₀.val‖ := sub_pos.mpr hρ
+    have hK_sub : Subtype.val '' K ⊆ closedBall (0 : ℂ) ‖w₀.val‖ := fun z hz ↦
       mem_closedBall_zero_iff.mpr (hmax hz)
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
-    let δ : ℝ := (1 - ‖w₀.1‖) ^ 2 * ε
+    let δ : ℝ := (1 - ‖w₀.val‖) ^ 2 * ε
     have hδ : 0 < δ := mul_pos (pow_pos h1ρ 2) hε
     filter_upwards [Metric.ball_mem_nhds f hδ] with g hg z hz
     have hdist_lt : ∫ w, ‖g w - f w‖ ∂diskAreaMeasure < δ := by
@@ -1014,9 +1023,9 @@ theorem continuous_bergmanProjL1 :
     have hle := norm_bergmanProjL1Fun_sub_le (L1.integrable_coeFn g) (L1.integrable_coeFn f)
       hK_sub hρ (mem_image_of_mem Subtype.val hz)
     rw [dist_eq_norm, norm_sub_rev, bergmanProjL1_apply, bergmanProjL1_apply]
-    calc ‖bergmanProjL1Fun (g : ℂ → ℂ) z.1 - bergmanProjL1Fun (f : ℂ → ℂ) z.1‖
-        ≤ (1 - ‖w₀.1‖)⁻¹ ^ 2 * ∫ w, ‖g w - f w‖ ∂diskAreaMeasure := hle
-      _ < (1 - ‖w₀.1‖)⁻¹ ^ 2 * δ := mul_lt_mul_of_pos_left hdist_lt (by positivity)
+    calc ‖bergmanProjL1Fun (g : ℂ → ℂ) z.val - bergmanProjL1Fun (f : ℂ → ℂ) z.val‖
+        ≤ (1 - ‖w₀.val‖)⁻¹ ^ 2 * ∫ w, ‖g w - f w‖ ∂diskAreaMeasure := hle
+      _ < (1 - ‖w₀.val‖)⁻¹ ^ 2 * δ := mul_lt_mul_of_pos_left hdist_lt (by positivity)
       _ = ε := by dsimp only [δ]; rw [inv_pow]; field_simp [h1ρ.ne']
   · rw [not_nonempty_iff_eq_empty] at hne
     subst hne

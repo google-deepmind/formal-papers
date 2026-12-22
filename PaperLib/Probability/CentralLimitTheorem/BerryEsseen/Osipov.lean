@@ -34,6 +34,12 @@ witness with infinite third moment.
   distance formulation of Osipov's truncated Berry–Esseen inequality.
 * `ProbabilityTheory.exists_osipov_pareto_witness`: active witness for `paretoMeasure 1 (5 / 2)`
   having finite variance and infinite third moment.
+
+## References
+
+* Armen Petrosyan, *The Weighted Kolmogorov Metric Does Not Restore the Berry--Esseen Rate:
+  Exact Rates for Heavy-Tailed Sums and an Impossibility Theorem*, arXiv:2601.04490 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +58,7 @@ private lemma abs_mul_gaussianPDFReal_zero_one_le (u : ℝ) :
       have hexp : 1 + u ^ 2 / 2 ≤ Real.exp (u ^ 2 / 2) := by
         linarith [Real.add_one_le_exp (u ^ 2 / 2)]
       have hexp2 : Real.exp (u ^ 2) = (Real.exp (u ^ 2 / 2)) ^ 2 := by
-        rw [← Real.exp_nat_mul, Nat.cast_ofNat]; congr 1; ring
+        rw [← exp_natCast_mul, Nat.cast_ofNat]; congr 1; ring
       nlinarith [sq_nonneg (Real.exp (u ^ 2 / 2) - 1)]
     calc |u| = √(u ^ 2) := (Real.sqrt_sq_eq_abs u).symm
       _ ≤ √((Real.exp (u ^ 2 / 2)) ^ 2) := Real.sqrt_le_sqrt hsq

@@ -49,6 +49,12 @@ fractional integrals and Caputo fractional derivatives:
   `MeasureTheory.caputoDerivOrder_one_id`,
   `MeasureTheory.caputoDerivOrder_one_self_id_ne_deriv`: boundary non-integrability, Gamma-pole
   obstruction, and explicit identity-function witnesses.
+
+## References
+
+* Saleh S. Redhwan, Sadikali L. Shaikh, Mohammed S. Abdo, *Some properties of Sadik transform
+  and its applications of fractional-order dynamical systems in control theory*,
+  arXiv:1912.11484 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

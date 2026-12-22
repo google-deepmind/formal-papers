@@ -54,6 +54,11 @@ together with nontrivial separating witnesses on `Forcing.BinaryTreeCond` and `S
 - `Forcing.inlTopBinaryTreeCond`, `Forcing.isCompleteEmbedding_inlTopBinaryTreeCond`,
   `Forcing.not_isDenseEmbedding_inlTopBinaryTreeCond`, `Forcing.diagBinaryTreeCond`,
   `Forcing.not_isCompleteEmbedding_diagBinaryTreeCond`: nontrivial separating witnesses.
+
+## References
+
+* Vera Fischer, Corey Bacal Switzer, *Cohen Preservation and Independence*, arXiv:2208.09854
+  (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open Function
@@ -570,11 +575,11 @@ section ToCompleteEmbedding
 variable {A B : Type*} [CompleteBooleanAlgebra A] [CompleteBooleanAlgebra B]
 /-- Compatibility in `{a : A // a ≠ ⊥}` holds if and only if `x.1 ⊓ y.1 ≠ ⊥`. -/
 theorem compat_subtype_ne_bot_iff {x y : {a : A // a ≠ ⊥}} :
-    Forcing.Compat x y ↔ x.1 ⊓ y.1 ≠ ⊥ := by
+    Forcing.Compat x y ↔ x.val ⊓ y.val ≠ ⊥ := by
   rw [Forcing.compat_iff]
-  refine ⟨fun ⟨z, hzx, hzy⟩ hbot ↦ z.2 (le_bot_iff.mp ((le_inf (Subtype.coe_le_coe.mpr hzx)
+  refine ⟨fun ⟨z, hzx, hzy⟩ hbot ↦ z.property (le_bot_iff.mp ((le_inf (Subtype.coe_le_coe.mpr hzx)
       (Subtype.coe_le_coe.mpr hzy)).trans_eq hbot)),
-    fun hne ↦ ⟨⟨x.1 ⊓ y.1, hne⟩, Subtype.coe_le_coe.mp inf_le_left,
+    fun hne ↦ ⟨⟨x.val ⊓ y.val, hne⟩, Subtype.coe_le_coe.mp inf_le_left,
       Subtype.coe_le_coe.mp inf_le_right⟩⟩
 
 /-- The **canonical Boolean projection** `φ.proj b = sInf {a : A | b ≤ φ a}` associated with a
@@ -609,13 +614,13 @@ theorem proj_ne_bot (φ : CompleteLatticeHom A B) {b : B} (hb : b ≠ ⊥) : φ.
 homomorphism `φ : CompleteLatticeHom A B` to nonzero elements. -/
 def toNonzero (φ : CompleteLatticeHom A B) (hφ : Injective φ)
     (a : {a : A // a ≠ ⊥}) : {b : B // b ≠ ⊥} :=
-  ⟨φ a.1, (map_ne_bot_iff_of_injective hφ).mpr a.2⟩
+  ⟨φ a.val, (map_ne_bot_iff_of_injective hφ).mpr a.property⟩
 
 theorem toNonzero_def (φ : CompleteLatticeHom A B) (hφ : Injective φ) (a : {a : A // a ≠ ⊥}) :
-    φ.toNonzero hφ a = ⟨φ a.1, (map_ne_bot_iff_of_injective hφ).mpr a.2⟩ := rfl
+    φ.toNonzero hφ a = ⟨φ a.val, (map_ne_bot_iff_of_injective hφ).mpr a.property⟩ := rfl
 
 @[simp, grind =] theorem coe_toNonzero_apply (φ : CompleteLatticeHom A B) (hφ : Injective φ)
-    (a : {a : A // a ≠ ⊥}) : (φ.toNonzero hφ a : B) = φ a.1 := rfl
+    (a : {a : A // a ≠ ⊥}) : (φ.toNonzero hφ a : B) = φ a.val := rfl
 
 /-- In any nontrivial complete Boolean algebra `A`, `{a : A // a ≠ ⊥}` is nonempty (`⊤ ≠ ⊥`). -/
 instance instNonemptySubtypeNeBot [Nontrivial A] : Nonempty {a : A // a ≠ ⊥} := ⟨⟨⊤, top_ne_bot⟩⟩
@@ -624,15 +629,15 @@ instance instNonemptySubtypeNeBot [Nontrivial A] : Nonempty {a : A // a ≠ ⊥}
 `⟨φ.proj b.1, φ.proj_ne_bot b.2⟩` is a `(φ.toNonzero hφ)`-reduct of `b`. -/
 theorem isReduct_toNonzero_proj (φ : CompleteLatticeHom A B) (hφ : Injective φ)
     (b : {b : B // b ≠ ⊥}) :
-    Forcing.IsReduct (φ.toNonzero hφ) b ⟨φ.proj b.1, φ.proj_ne_bot b.2⟩ := by
+    Forcing.IsReduct (φ.toNonzero hφ) b ⟨φ.proj b.val, φ.proj_ne_bot b.property⟩ := by
   rw [Forcing.isReduct_iff]; intro a' ha'
   rw [compat_subtype_ne_bot_iff, coe_toNonzero_apply]; intro hdisj
-  have hle_compl : b.1 ≤ φ a'.1ᶜ := by
+  have hle_compl : b.val ≤ φ a'.valᶜ := by
     rw [map_compl, le_compl_iff_disjoint_left, disjoint_iff]; exact hdisj
-  have ha'_le_bot : a'.1 ≤ ⊥ :=
+  have ha'_le_bot : a'.val ≤ ⊥ :=
     (le_inf le_rfl ((Subtype.coe_le_coe.mpr ha').trans (φ.proj_le_iff.mpr hle_compl))).trans_eq
       inf_compl_eq_bot
-  exact a'.2 (le_bot_iff.mp ha'_le_bot)
+  exact a'.property (le_bot_iff.mp ha'_le_bot)
 
 /-- **Complete Embedding of Nonzero Boolean Algebras**: every injective complete Boolean algebra
 homomorphism `φ : CompleteLatticeHom A B` (in particular on `[Nontrivial A] [Nontrivial B]`, where
@@ -641,7 +646,7 @@ both `{a : A // a ≠ ⊥}` and `{b : B // b ≠ ⊥}` are nonempty) restricts t
 theorem isCompleteEmbedding_toNonzero (φ : CompleteLatticeHom A B) (hφ : Injective φ) :
     Forcing.IsCompleteEmbedding (φ.toNonzero hφ) := by
   refine ⟨fun _ _ hxy ↦ OrderHomClass.mono φ hxy, fun x y hcompat ↦ ?_,
-    fun b ↦ ⟨⟨φ.proj b.1, φ.proj_ne_bot b.2⟩, φ.isReduct_toNonzero_proj hφ b⟩⟩
+    fun b ↦ ⟨⟨φ.proj b.val, φ.proj_ne_bot b.property⟩, φ.isReduct_toNonzero_proj hφ b⟩⟩
   rw [compat_subtype_ne_bot_iff] at hcompat ⊢
   rwa [coe_toNonzero_apply, coe_toNonzero_apply, ← map_inf,
     map_ne_bot_iff_of_injective hφ] at hcompat

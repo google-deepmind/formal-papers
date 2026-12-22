@@ -43,6 +43,12 @@ reproducing-kernel Hilbert-space interpolation, and singular-spectrum Fourier-ch
   `RKHS.fourierAtom_strictPosDef_sharpness_euclideanFinTwo`: nonzero plane-wave Fourier
   characters are smooth, unit-norm, non-constant, and difference-positive-definite yet fail strict
   difference-positive-definiteness.
+
+## References
+
+* Michael Herty, Chiara Segala, Giuseppe Visconti, *Controllability of continuous networks and a
+  kernel-based learning approximation*, arXiv:2403.08690 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

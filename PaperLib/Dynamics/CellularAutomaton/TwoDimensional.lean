@@ -35,6 +35,11 @@ support decoupling, the least-common-multiple oscillator period theorem, and con
 * `Dynamics.conwayLife`, `Dynamics.blockConfig`, `Dynamics.blinkerConfig`, `Dynamics.gliderConfig`,
   `Dynamics.not_isOmniperiodic_outerTotalisticCA_empty`: Conway's Game of Life (`B3/S23`), block,
   blinker, glider, separation-`2` counterexample, and non-omniperiodicity of birthless rules.
+
+## References
+
+* Nico Brown, Carson Cheng, Tanner Jacobi, Maia Karpovich, Matthias Merzenich, et al., *Conway's
+  Game of Life is Omniperiodic*, arXiv:2312.02799 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,14 +128,14 @@ theorem mooreLiveCount_eq_zero_iff {x : ℤ × ℤ → Bool} {c : ℤ × ℤ} :
 and survival set `S`. -/
 def outerTotalisticRule (B S : Finset ℕ) (w : mooreWindow → Bool) : Bool :=
   let liveCount := (mooreNeighbors.attach.filter fun d ↦
-    w ⟨d.1, mem_mooreWindow_of_mem_mooreNeighbors d.2⟩ = true).card
+    w ⟨d.val, mem_mooreWindow_of_mem_mooreNeighbors d.property⟩ = true).card
   if w ⟨(0, 0), zero_zero_mem_mooreWindow⟩ then decide (liveCount ∈ S) else decide (liveCount ∈ B)
 
 /-- Definitional expansion of `Dynamics.outerTotalisticRule`. -/
 theorem outerTotalisticRule_def (B S : Finset ℕ) (w : mooreWindow → Bool) :
     outerTotalisticRule B S w =
       let liveCount := (mooreNeighbors.attach.filter fun d ↦
-        w ⟨d.1, mem_mooreWindow_of_mem_mooreNeighbors d.2⟩ = true).card
+        w ⟨d.val, mem_mooreWindow_of_mem_mooreNeighbors d.property⟩ = true).card
       if w ⟨(0, 0), zero_zero_mem_mooreWindow⟩ then decide (liveCount ∈ S)
       else decide (liveCount ∈ B) := rfl
 
@@ -151,12 +156,12 @@ theorem outerTotalisticCA_def (B S : Finset ℕ) :
     outerTotalisticRule_def]
   have h0 : c + (0, 0) = c := add_zero c
   have hcard :
-      (mooreNeighbors.attach.filter fun d ↦ x (c + d.1) = true).card = mooreLiveCount x c := by
+      (mooreNeighbors.attach.filter fun d ↦ x (c + d.val) = true).card = mooreLiveCount x c := by
     rw [mooreLiveCount_def]
-    refine Finset.card_bij (fun d _ ↦ d.1) (fun d hd ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Finset.card_bij (fun d _ ↦ d.val) (fun d hd ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       fun d hd ↦ ⟨⟨d, (Finset.mem_filter.mp hd).1⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (Finset.mem_filter.mp hd).2⟩, rfl⟩
-    exact Finset.mem_filter.mpr ⟨d.2, (Finset.mem_filter.mp hd).2⟩
+    exact Finset.mem_filter.mpr ⟨d.property, (Finset.mem_filter.mp hd).2⟩
   dsimp only; rw [h0, hcard]
 
 /-- Locality of `Dynamics.outerTotalisticCA` on `c + mooreWindow`. -/

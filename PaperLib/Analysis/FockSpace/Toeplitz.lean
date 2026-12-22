@@ -185,7 +185,7 @@ theorem BargmannFockSpace.norm_ofEntire_le_exp_mul_derivTypeNorm1_general {α r 
           hparseval.summable.tsum_le_tsum hle hmaj.summable
       _ = derivTypeNorm1 r h ^ 2 * Real.exp (r ^ 2 / α) := hmaj.tsum_eq
       _ = (Real.exp (r ^ 2 / (2 * α)) * derivTypeNorm1 r h) ^ 2 := by
-          rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, mul_comm (derivTypeNorm1 r h ^ 2)]
+          rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, mul_comm (derivTypeNorm1 r h ^ 2)]
           congr 2; field_simp [hpos.ne']
   exact le_of_sq_le_sq hsq_le (by positivity)
 
@@ -643,7 +643,7 @@ theorem MemFockGrowth.memLp_gaussianPlanarMeasure {c : ℝ} (hc : c < 1 / 2) {u 
   have hsq : ‖u z‖ ^ 2 ≤ M ^ 2 * Real.exp (2 * c * ‖z‖ ^ 2) := by
     calc ‖u z‖ ^ 2 ≤ (M * Real.exp (c * ‖z‖ ^ 2)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hz 2
       _ = M ^ 2 * Real.exp (2 * c * ‖z‖ ^ 2) := by
-          rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]; ring_nf
+          rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]; ring_nf
   have hexp_mul : Real.exp (-1 * ‖z‖ ^ 2) * Real.exp (2 * c * ‖z‖ ^ 2) =
       Real.exp (-(1 - 2 * c) * ‖z‖ ^ 2) := by
     rw [← Real.exp_add]; congr 1; ring
@@ -975,8 +975,8 @@ theorem fockToeplitz_mem_fockInvariantSubmodule {φ : ℂ → ℂ} (hφ : IsFock
 on the dense invariant subspace `fockInvariantSubmodule`. -/
 def fockToeplitzInvariantLM (φ : ℂ → ℂ) (hφ : IsFockSymbol φ) :
     fockInvariantSubmodule →ₗ[ℂ] fockInvariantSubmodule where
-  toFun h := ⟨fockToeplitz φ h.1 (inFockToeplitzDom_of_isFockSymbol hφ h.2),
-    fockToeplitz_mem_fockInvariantSubmodule hφ h.2⟩
+  toFun h := ⟨fockToeplitz φ h.val (inFockToeplitzDom_of_isFockSymbol hφ h.property),
+    fockToeplitz_mem_fockInvariantSubmodule hφ h.property⟩
   map_add' _ _ := Subtype.ext (fockToeplitz_add φ _ _)
   map_smul' c _ := Subtype.ext (fockToeplitz_smul φ c _)
 
@@ -984,7 +984,7 @@ def fockToeplitzInvariantLM (φ : ℂ → ℂ) (hφ : IsFockSymbol φ) :
 @[simp, grind =] theorem coe_fockToeplitzInvariantLM (φ : ℂ → ℂ) (hφ : IsFockSymbol φ)
     (h : fockInvariantSubmodule) :
     (fockToeplitzInvariantLM φ hφ h : BargmannFockSpace 1) =
-      fockToeplitz φ h.1 (inFockToeplitzDom_of_isFockSymbol hφ h.2) := rfl
+      fockToeplitz φ h.val (inFockToeplitzDom_of_isFockSymbol hφ h.property) := rfl
 
 /-- Finite product $T_{\varphi_0} \circ \cdots \circ T_{\varphi_{N-1}}$ of Toeplitz operators
 with symbols in $\mathrm{Sym}(\mathbb{C})$, acting as a linear endomorphism on
@@ -1030,7 +1030,7 @@ theorem fockToeplitzProd_two (φ : Fin 2 → ℂ → ℂ) (hφ : ∀ j, IsFockSy
 are equal. -/
 theorem continuousLinearMap_eq_of_eq_on_fockInvariantSubmodule
     {L₁ L₂ : BargmannFockSpace 1 →L[ℂ] BargmannFockSpace 1}
-    (h : ∀ v : fockInvariantSubmodule, L₁ v.1 = L₂ v.1) : L₁ = L₂ := by
+    (h : ∀ v : fockInvariantSubmodule, L₁ v.val = L₂ v.val) : L₁ = L₂ := by
   have hdense : Dense (fockInvariantSubmodule : Set (BargmannFockSpace 1)) := by
     rw [dense_iff_closure_eq]
     simpa only [Submodule.topologicalClosure_coe, Submodule.top_coe] using
@@ -1046,7 +1046,7 @@ BargmannFockSpace 1` agreeing with `L` on `fockInvariantSubmodule` and equal to 
 theorem existsUnique_continuousLinearMap_extension_eq_zero_iff
     (L : fockInvariantSubmodule →ₗ[ℂ] BargmannFockSpace 1) :
     (∃! L_ext : BargmannFockSpace 1 →L[ℂ] BargmannFockSpace 1,
-        (∀ h : fockInvariantSubmodule, L_ext h.1 = L h) ∧ L_ext = 0) ↔ L = 0 := by
+        (∀ h : fockInvariantSubmodule, L_ext h.val = L h) ∧ L_ext = 0) ↔ L = 0 := by
   constructor
   · rintro ⟨L_ext, ⟨hext, rfl⟩, _⟩
     apply LinearMap.ext; intro h; simpa using (hext h).symm
@@ -1058,7 +1058,7 @@ continuous linear extension of `L` to `BargmannFockSpace 1`. -/
 theorem existsUnique_continuousLinearMap_extension_of_eq_zero
     {L : fockInvariantSubmodule →ₗ[ℂ] BargmannFockSpace 1} (hL : L = 0) :
     ∃! L_ext : BargmannFockSpace 1 →L[ℂ] BargmannFockSpace 1,
-      ∀ h : fockInvariantSubmodule, L_ext h.1 = L h := by
+      ∀ h : fockInvariantSubmodule, L_ext h.val = L h := by
   refine ⟨0, fun h ↦ by simp [hL], fun L_ext hExt ↦
     continuousLinearMap_eq_of_eq_on_fockInvariantSubmodule fun h ↦ by simp [hExt h, hL]⟩
 
@@ -1069,7 +1069,7 @@ def FockToeplitzProdEqZeroOnFock {N : ℕ} (φ : Fin N → ℂ → ℂ)
     (hφ : ∀ j, IsFockSymbol (φ j)) : Prop :=
   ∃ L_ext : BargmannFockSpace 1 →L[ℂ] BargmannFockSpace 1,
     (∀ h : fockInvariantSubmodule,
-      L_ext h.1 = (fockToeplitzProd φ hφ h : BargmannFockSpace 1)) ∧ L_ext = 0
+      L_ext h.val = (fockToeplitzProd φ hφ h : BargmannFockSpace 1)) ∧ L_ext = 0
 
 /-- Definitional unfolding of `Complex.FockToeplitzProdEqZeroOnFock`. -/
 theorem fockToeplitzProdEqZeroOnFock_def {N : ℕ} (φ : Fin N → ℂ → ℂ)
@@ -1077,7 +1077,7 @@ theorem fockToeplitzProdEqZeroOnFock_def {N : ℕ} (φ : Fin N → ℂ → ℂ)
     FockToeplitzProdEqZeroOnFock φ hφ ↔
       ∃ L_ext : BargmannFockSpace 1 →L[ℂ] BargmannFockSpace 1,
         (∀ h : fockInvariantSubmodule,
-          L_ext h.1 = (fockToeplitzProd φ hφ h : BargmannFockSpace 1)) ∧ L_ext = 0 := Iff.rfl
+          L_ext h.val = (fockToeplitzProd φ hφ h : BargmannFockSpace 1)) ∧ L_ext = 0 := Iff.rfl
 
 /-- Equivalence between `FockToeplitzProdEqZeroOnFock φ hφ` and vanishing of
 `fockToeplitzProd φ hφ` on `fockInvariantSubmodule`. -/
@@ -1096,7 +1096,7 @@ theorem FockToeplitzProdEqZeroOnFock.existsUnique_extension {N : ℕ} {φ : Fin 
     {hφ : ∀ j, IsFockSymbol (φ j)} (h : FockToeplitzProdEqZeroOnFock φ hφ) :
     ∃! L_ext : BargmannFockSpace 1 →L[ℂ] BargmannFockSpace 1,
       ∀ v : fockInvariantSubmodule,
-        L_ext v.1 = (fockToeplitzProd φ hφ v : BargmannFockSpace 1) := by
+        L_ext v.val = (fockToeplitzProd φ hφ v : BargmannFockSpace 1) := by
   have h0 : fockToeplitzProd φ hφ = 0 := (fockToeplitzProdEqZeroOnFock_iff φ hφ).mp h
   exact existsUnique_continuousLinearMap_extension_of_eq_zero
     (L := fockInvariantSubmodule.subtype.comp (fockToeplitzProd φ hφ)) (by simp [h0])

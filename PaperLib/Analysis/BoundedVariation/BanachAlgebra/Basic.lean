@@ -31,6 +31,11 @@ continuous-linear/isometric postcomposition functoriality.
   `BoundedVariationFun.postcompCLM`, `BoundedVariationFun.postcompCLE`,
   `BoundedVariationFun.postcompLIE`: order-monotonicity and continuous-linear/isometric
   functoriality.
+
+## References
+
+* Nahid Bayati, Fereshteh Sady, *Multiplicative spectral functions on some Banach function
+  algebras*, arXiv:2605.04575 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -626,9 +631,9 @@ theorem norm_postcompCLM_le (T : E →L[ℝ] F) : ‖postcompCLM (α := α) T‖
 /-- A continuous linear equivalence `T : E ≃L[ℝ] F` induces a continuous linear equivalence
 `BoundedVariationFun α E ≃L[ℝ] BoundedVariationFun α F` by postcomposition. -/
 def postcompCLE (T : E ≃L[ℝ] F) : BoundedVariationFun α E ≃L[ℝ] BoundedVariationFun α F :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (postcompCLM (α := α) (T : E →L[ℝ] F)) (postcompCLM (α := α) (T.symm : F →L[ℝ] E))
-    (fun f ↦ ext fun x ↦ by simp) (fun g ↦ ext fun x ↦ by simp)
+    (by ext g x; simp) (by ext f x; simp)
 
 /-- Defining formula relating `postcompCLE T` to `postcompCLM (T : E →L[ℝ] F)`. -/
 theorem postcompCLE_def (T : E ≃L[ℝ] F) (f : BoundedVariationFun α E) :

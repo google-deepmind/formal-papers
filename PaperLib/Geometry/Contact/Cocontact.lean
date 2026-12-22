@@ -7,13 +7,20 @@ public import TauCeti.Geometry.Contact.Basic
 public import TauCeti.Geometry.Contact.Contactization
 public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Contact.Symplectization.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Volume
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Symplectic.Volume
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
@@ -33,6 +40,9 @@ the musical isomorphism `CocontactStructure.flatEquiv` (`TM ≃ T*M`), commuting
 - M. de León, J. Gaset, M. Lainz, M. C. Muñoz-Lecanda, N. Román-Roy,
   *A geometric framework for time-dependent contact mechanics*, J. Math. Phys. 64 (2023), 092901.
 - X. Rivas, *Nonautonomous contact Hamiltonian systems*, J. Geom. Phys. 191 (2023), 104894.
+* Begüm Ateşli, Oğul Esen, Manuel de León, Cristina Sardón, *On Non-autonomous Hamiltonian
+  Dynamics, Dual Spaces, and Kinetic Lifts*, arXiv:2308.10336 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -50,18 +60,18 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
 
 private theorem oneForm_smul (φ : TauCeti.SmoothForm I M ℝ 1) (x : M) (c : ℝ)
-    (v : TangentSpace I x) : φ.1 x ![c • v] = c * φ.1 x ![v] := by
+    (v : TangentSpace I x) : φ.val x ![c • v] = c * φ.val x ![v] := by
   rw [← TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec, map_smul,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec, smul_eq_mul]
 
 private theorem oneForm_sub (φ : TauCeti.SmoothForm I M ℝ 1) (x : M) (v w : TangentSpace I x) :
-    φ.1 x ![v - w] = φ.1 x ![v] - φ.1 x ![w] := by
+    φ.val x ![v - w] = φ.val x ![v] - φ.val x ![w] := by
   rw [← TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec, map_sub,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec]
 
 private theorem oneForm_add (φ : TauCeti.SmoothForm I M ℝ 1) (x : M) (v w : TangentSpace I x) :
-    φ.1 x ![v + w] = φ.1 x ![v] + φ.1 x ![w] := by
+    φ.val x ![v + w] = φ.val x ![v] + φ.val x ![w] := by
   rw [← TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec, map_add,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec]
@@ -77,18 +87,18 @@ theorem cocontactTopForm_def (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) :
 
 /-- Pointwise evaluation of `cocontactTopForm`. -/
 @[simp] theorem cocontactTopForm_apply (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) (x : M)
-    (v : Fin (1 + 2 * n + 1) → TangentSpace I x) : (cocontactTopForm τ η n).1 x v =
-      ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).1 x v := by rfl
+    (v : Fin (1 + 2 * n + 1) → TangentSpace I x) : (cocontactTopForm τ η n).val x v =
+      ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).val x v := by rfl
 
 /-- An **almost cocontact condition** of rank `n` for two smooth `1`-forms `τ, η`: the top-degree
 form `(τ ∧ (dη)ⁿ) ∧ η` vanishes nowhere on `M`. -/
 def IsAlmostCocontact (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) : Prop :=
-  ∀ x : M, ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).1 x ≠ 0
+  ∀ x : M, ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).val x ≠ 0
 
 /-- Definitional characterization of `IsAlmostCocontact`. -/
 theorem isAlmostCocontact_def (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) :
     IsAlmostCocontact τ η n ↔
-      ∀ x : M, ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).1 x ≠ 0 := Iff.rfl
+      ∀ x : M, ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).val x ≠ 0 := Iff.rfl
 
 /-- The normalized **cocontact volume form** `(n!)⁻¹ τ ∧ η ∧ (dη)ⁿ` of degree `2n + 2`. -/
 def cocontactVolumeForm (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) :
@@ -132,49 +142,50 @@ private theorem pairedWedge_wedgePow_wedge_eq_cast (a b : E [⋀^Fin 1]→L[ℝ]
 /-- Pointwise relation between `(τ ∧ (dη)ⁿ) ∧ η` and `τ ∧ (η ∧ (dη)ⁿ)`. -/
 theorem cocontactTopForm_apply_eq_wedge_wedge (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ)
     (x : M) (v : Fin (1 + 2 * n + 1) → TangentSpace I x) :
-    (cocontactTopForm τ η n).1 x v = (τ.wedge (η.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n))).1
+    (cocontactTopForm τ η n).val x v =
+        (τ.wedge (η.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n))).val
       x (v ∘ Fin.cast (by omega : 1 + (1 + 2 * n) = 1 + 2 * n + 1)) := by
   rw [cocontactTopForm_def]; simp only [TauCeti.SmoothForm.coe_wedge, TauCeti.RoughForm.wedge_def,
     TauCeti.RoughForm.wedgeWith_apply', TauCeti.SmoothForm.wedgePow_apply]
-  exact pairedWedge_wedgePow_wedge_eq_cast (E := E) (τ.1 x) (η.1 x)
-    ((TauCeti.mextDerivₗ I 1 η).1 x) n v
+  exact pairedWedge_wedgePow_wedge_eq_cast (E := E) (τ.val x) (η.val x)
+    ((TauCeti.mextDerivₗ I 1 η).val x) n v
 
 /-- Pointwise evaluation of `cocontactVolumeForm` in terms of `cocontactTopForm`. -/
 theorem cocontactVolumeForm_apply_eq (τ η : TauCeti.SmoothForm I M ℝ 1) (n : ℕ) (x : M)
     (v : Fin (2 * n + 2) → TangentSpace I x) :
-    (cocontactVolumeForm τ η n).1 x v = (n.factorial : ℝ)⁻¹ * (cocontactTopForm τ η n).1 x
+    (cocontactVolumeForm τ η n).val x v = (n.factorial : ℝ)⁻¹ * (cocontactTopForm τ η n).val x
       (v ∘ Fin.cast (by omega : 1 + 2 * n + 1 = 2 * n + 2)) := by
   let _ : IsManifold I 1 M := IsManifold.of_le one_le_two
   rw [cocontactVolumeForm_def, TauCeti.SmoothForm.smul_toRoughForm, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, TauCeti.SmoothForm.castDegree_apply_eval,
+    smul_apply, smul_eq_mul, TauCeti.SmoothForm.castDegree_apply_eval,
     cocontactTopForm_apply_eq_wedge_wedge]; congr 2
 
 /-- `cocontactVolumeForm` vanishes nowhere on `M` if and only if `(τ, η)` is almost cocontact. -/
 theorem cocontactVolumeForm_ne_zero_iff_isAlmostCocontact (τ η : TauCeti.SmoothForm I M ℝ 1)
-    (n : ℕ) : (∀ x : M, (cocontactVolumeForm τ η n).1 x ≠ 0) ↔ IsAlmostCocontact τ η n := by
+    (n : ℕ) : (∀ x : M, (cocontactVolumeForm τ η n).val x ≠ 0) ↔ IsAlmostCocontact τ η n := by
   refine forall_congr' fun x ↦ not_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext v; have hv := congrArg (fun A : TangentSpace I x [⋀^Fin (2 * n + 2)]→L[ℝ] ℝ ↦
       A (v ∘ Fin.cast (by omega : 2 * n + 2 = 1 + 2 * n + 1))) h
     rw [cocontactVolumeForm_apply_eq] at hv
-    simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, mul_eq_zero, inv_eq_zero,
+    simp only [FunLike.coe_zero, Pi.zero_apply, mul_eq_zero, inv_eq_zero,
       Nat.cast_eq_zero, n.factorial_ne_zero, false_or] at hv
     simpa [Function.comp_def] using hv
-  · ext v; rw [cocontactVolumeForm_apply_eq, show (cocontactTopForm τ η n).1 x = 0 from h]; simp
+  · ext v; rw [cocontactVolumeForm_apply_eq, show (cocontactTopForm τ η n).val x = 0 from h]; simp
 
 private theorem exists_dualFraming_of_apply_ne_zero (x : M) {τ η : TauCeti.SmoothForm I M ℝ 1}
-    (hη0 : (η.1 x).compContinuousLinearMap (τ.kerDistribution x).subtypeL ≠ 0)
-    {r : TangentSpace I x} (hr : τ.1 x ![r] = 1) :
+    (hη0 : (η.val x).compContinuousLinearMap (τ.kerDistribution x).subtypeL ≠ 0)
+    {r : TangentSpace I x} (hr : τ.val x ![r] = 1) :
     ∃ vτ vη : TangentSpace I x,
-      τ.1 x ![vτ] = 1 ∧ η.1 x ![vτ] = 0 ∧ τ.1 x ![vη] = 0 ∧ η.1 x ![vη] = 1 := by
-  obtain ⟨u, hu⟩ : ∃ u : τ.kerDistribution x, η.1 x ![u.1] ≠ 0 := by
+      τ.val x ![vτ] = 1 ∧ η.val x ![vτ] = 0 ∧ τ.val x ![vη] = 0 ∧ η.val x ![vη] = 1 := by
+  obtain ⟨u, hu⟩ : ∃ u : τ.kerDistribution x, η.val x ![u.val] ≠ 0 := by
     by_contra! h0; apply hη0; ext w
-    have hw : (⇑(τ.kerDistribution x).subtypeL ∘ w) = ![(w 0).1] := by ext i; fin_cases i; rfl
+    have hw : (⇑(τ.kerDistribution x).subtypeL ∘ w) = ![(w 0).val] := by ext i; fin_cases i; rfl
     rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hw]; exact h0 (w 0)
-  let vη : TangentSpace I x := (η.1 x ![u.1])⁻¹ • u.1
-  have hvητ : τ.1 x ![vη] = 0 := by
-    rw [oneForm_smul, TauCeti.SmoothForm.mem_kerDistribution.mp u.2, mul_zero]
-  have hvηη : η.1 x ![vη] = 1 := by rw [oneForm_smul, inv_mul_cancel₀ hu]
-  exact ⟨r - η.1 x ![r] • vη, vη,
+  let vη : TangentSpace I x := (η.val x ![u.val])⁻¹ • u.val
+  have hvητ : τ.val x ![vη] = 0 := by
+    rw [oneForm_smul, TauCeti.SmoothForm.mem_kerDistribution.mp u.property, mul_zero]
+  have hvηη : η.val x ![vη] = 1 := by rw [oneForm_smul, inv_mul_cancel₀ hu]
+  exact ⟨r - η.val x ![r] • vη, vη,
     by rw [oneForm_sub, oneForm_smul, hr, hvητ, mul_zero, sub_zero],
     by rw [oneForm_sub, oneForm_smul, hvηη, mul_one, sub_self], hvητ, hvηη⟩
 
@@ -185,32 +196,33 @@ theorem isAlmostCocontact_iff_ker [FiniteDimensional ℝ E] {n : ℕ} (hn : finr
     (τ η : TauCeti.SmoothForm I M ℝ 1) :
     IsAlmostCocontact τ η n ↔ ∀ x : M,
       (∃ vτ vη : TangentSpace I x,
-        τ.1 x ![vτ] = 1 ∧ η.1 x ![vτ] = 0 ∧ τ.1 x ![vη] = 0 ∧ η.1 x ![vη] = 1) ∧
-      ∀ v : TangentSpace I x, τ.1 x ![v] = 0 → η.1 x ![v] = 0 →
-        (∀ w : TangentSpace I x, τ.1 x ![w] = 0 → η.1 x ![w] = 0 →
-          (TauCeti.mextDerivₗ I 1 η).1 x ![v, w] = 0) → v = 0 := by
+        τ.val x ![vτ] = 1 ∧ η.val x ![vτ] = 0 ∧ τ.val x ![vη] = 0 ∧ η.val x ![vη] = 1) ∧
+      ∀ v : TangentSpace I x, τ.val x ![v] = 0 → η.val x ![v] = 0 →
+        (∀ w : TangentSpace I x, τ.val x ![w] = 0 → η.val x ![w] = 0 →
+          (TauCeti.mextDerivₗ I 1 η).val x ![v, w] = 0) → v = 0 := by
   refine forall_congr' fun x ↦ ?_
-  let μ := ContinuousLinearMap.mul ℝ ℝ; let a := τ.1 x; let b := η.1 x
-  let σ := (TauCeti.mextDerivₗ I 1 η).1 x; let K := τ.kerDistribution x
-  have htop : ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).1 x ≠ 0 ↔
+  let μ := ContinuousLinearMap.mul ℝ ℝ; let a := τ.val x; let b := η.val x
+  let σ := (TauCeti.mextDerivₗ I 1 η).val x; let K := τ.kerDistribution x
+  have htop : ((τ.wedge ((TauCeti.mextDerivₗ I 1 η).wedgePow n)).wedge η).val x ≠ 0 ↔
       ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ a
         (ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ b (σ.wedgePow n)) ≠ 0 :=
     not_congr ⟨fun h ↦ by
       ext v; have h' := cocontactTopForm_apply_eq_wedge_wedge τ η n x
         (v ∘ Fin.cast (by omega : 1 + 2 * n + 1 = 1 + (1 + 2 * n)))
-      rw [cocontactTopForm_def, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h'
+      rw [cocontactTopForm_def, h, FunLike.coe_zero, Pi.zero_apply] at h'
       simpa [a, b, σ, μ, TauCeti.SmoothForm.coe_wedge, TauCeti.RoughForm.wedge_def,
         TauCeti.RoughForm.wedgeWith_apply', TauCeti.SmoothForm.wedgePow_apply,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply, Function.comp_def] using h'.symm,
+        Function.comp_def] using h'.symm,
     fun h ↦ by
       ext v; have h' := cocontactTopForm_apply_eq_wedge_wedge τ η n x v
       rw [cocontactTopForm_def] at h'
       simpa only [a, b, σ, μ, TauCeti.SmoothForm.coe_wedge, TauCeti.RoughForm.wedge_def,
         TauCeti.RoughForm.wedgeWith_apply', TauCeti.SmoothForm.wedgePow_apply, h,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply] using h'⟩
+        FunLike.coe_zero, Pi.zero_apply] using h'⟩
   have hnE : finrank ℝ (TangentSpace I x) = (1 + 2 * n) + 1 := by change finrank ℝ E = _; omega
-  have hc₁ (u : K) : (⇑K.subtypeL ∘ ![u]) = ![u.1] := by ext i; fin_cases i; rfl
-  have hc₂ (u₁ u₂ : K) : (⇑K.subtypeL ∘ ![u₁, u₂]) = ![u₁.1, u₂.1] := by ext i; fin_cases i <;> rfl
+  have hc₁ (u : K) : (⇑K.subtypeL ∘ ![u]) = ![u.val] := by ext i; fin_cases i; rfl
+  have hc₂ (u₁ u₂ : K) : (⇑K.subtypeL ∘ ![u₁, u₂]) = ![u₁.val, u₂.val] := by
+      ext i; fin_cases i <;> rfl
   have hker {r : TangentSpace I x} (hτ0 : a ≠ 0) (hr : a ![r] = 1) :
       ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ a
           (ContinuousAlternatingMap.pairedWedge μ μ.continuous₂ b (σ.wedgePow n)) ≠ 0 ↔
@@ -244,15 +256,15 @@ theorem isAlmostCocontact_iff_ker [FiniteDimensional ℝ E] {n : ℕ} (hn : finr
       (by rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hc₁]; exact hvη) fun w hw ↦ ?_
     rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hc₁] at hw
     rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hc₂]
-    exact hvw w.1 (TauCeti.SmoothForm.mem_kerDistribution.mp w.2) hw
+    exact hvw w.val (TauCeti.SmoothForm.mem_kerDistribution.mp w.property) hw
   · rintro ⟨⟨vτ, vη, hvττ, _, hvητ, hvηη⟩, hnd⟩
     have hτ0 : a ≠ 0 := fun h0 ↦ by simp [a, h0] at hvττ
     refine (hker hτ0 hvττ).2 ⟨fun h0 ↦ (one_ne_zero (α := ℝ)) ?_, fun v hv hvw ↦ ?_⟩
     · have h1 := congrArg (fun f ↦ f ![⟨vη, TauCeti.SmoothForm.mem_kerDistribution.mpr hvητ⟩]) h0
       rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hc₁,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h1; exact hvηη.symm.trans h1
+        FunLike.coe_zero, Pi.zero_apply] at h1; exact hvηη.symm.trans h1
     · rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hc₁] at hv
-      refine Subtype.ext <| hnd v.1 (TauCeti.SmoothForm.mem_kerDistribution.mp v.2) hv
+      refine Subtype.ext <| hnd v.val (TauCeti.SmoothForm.mem_kerDistribution.mp v.property) hv
         fun w hwτ hwη ↦ ?_
       have h1 := hvw ⟨w, TauCeti.SmoothForm.mem_kerDistribution.mpr hwτ⟩
         (by rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hc₁]; exact hwη)
@@ -293,7 +305,7 @@ include S
 /-! ### Musical isomorphism and two Reeb vector fields -/
 
 private def flatTwoAt (x : M) : TangentSpace I x →L[ℝ] (TangentSpace I x →L[ℝ] ℝ) :=
-  ContinuousAlternatingMap.flatL ℝ E ℝ ((TauCeti.mextDerivₗ I 1 S.eta).1 x)
+  ContinuousAlternatingMap.flatL ℝ E ℝ ((TauCeti.mextDerivₗ I 1 S.eta).val x)
 
 /-- The **cocontact musical flat map** `♭_x : T_x M → T_x^* M` at `x`, defined by
 `♭_x(v) = τ_x(v) τ_x + ι_v dη_x + η_x(v) η_x`. -/
@@ -305,25 +317,26 @@ def flatAt (x : M) : TangentSpace I x →L[ℝ] (TangentSpace I x →L[ℝ] ℝ)
 
 /-- Pointwise evaluation formula `♭_x(v)(w) = τ_x(v) τ_x(w) + dη_x(v, w) + η_x(v) η_x(w)`. -/
 @[simp, grind =] theorem flatAt_apply (x : M) (v w : TangentSpace I x) :
-    S.flatAt x v w = S.tau.1 x ![v] * S.tau.1 x ![w] +
-      (TauCeti.mextDerivₗ I 1 S.eta).1 x ![v, w] + S.eta.1 x ![v] * S.eta.1 x ![w] := by
+    S.flatAt x v w = S.tau.val x ![v] * S.tau.val x ![w] +
+      (TauCeti.mextDerivₗ I 1 S.eta).val x ![v, w] + S.eta.val x ![v] * S.eta.val x ![w] := by
   simp only [flatAt, add_apply, ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec]
-  exact congrArg (fun t ↦ S.tau.1 x ![v] * S.tau.1 x ![w] + t + S.eta.1 x ![v] * S.eta.1 x ![w])
-    (ContinuousAlternatingMap.flatL_apply_apply (E := E) ((TauCeti.mextDerivₗ I 1 S.eta).1 x) v w)
+  exact congrArg (fun t ↦ S.tau.val x ![v] * S.tau.val x ![w] + t +
+      S.eta.val x ![v] * S.eta.val x ![w])
+    (ContinuousAlternatingMap.flatL_apply_apply (E := E) ((TauCeti.mextDerivₗ I 1 S.eta).val x) v w)
 
 /-- `♭_x` is injective at every point of a `(2n + 2)`-dimensional cocontact manifold. -/
 theorem injective_flatAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2) (x : M) :
     Injective (S.flatAt x) := by
   rw [injective_iff_map_eq_zero]; intro v hv
   have hvv : S.flatAt x v v = 0 := by rw [hv, zero_apply]
-  have halt : (TauCeti.mextDerivₗ I 1 S.eta).1 x ![v, v] = 0 :=
-    ((TauCeti.mextDerivₗ I 1 S.eta).1 x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one
+  have halt : (TauCeti.mextDerivₗ I 1 S.eta).val x ![v, v] = 0 :=
+    ((TauCeti.mextDerivₗ I 1 S.eta).val x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one
   rw [flatAt_apply, halt, add_zero] at hvv
-  have hτv : S.tau.1 x ![v] = 0 := by
-    nlinarith [sq_nonneg (S.tau.1 x ![v]), sq_nonneg (S.eta.1 x ![v])]
-  have hηv : S.eta.1 x ![v] = 0 := by
-    nlinarith [sq_nonneg (S.tau.1 x ![v]), sq_nonneg (S.eta.1 x ![v])]
+  have hτv : S.tau.val x ![v] = 0 := by
+    nlinarith [sq_nonneg (S.tau.val x ![v]), sq_nonneg (S.eta.val x ![v])]
+  have hηv : S.eta.val x ![v] = 0 := by
+    nlinarith [sq_nonneg (S.tau.val x ![v]), sq_nonneg (S.eta.val x ![v])]
   refine ((isAlmostCocontact_iff_ker hn S.tau S.eta).1 S.nondegenerate x).2 v hτv hηv
     fun w _ _ ↦ ?_
   have hvw : S.flatAt x v w = 0 := by rw [hv, zero_apply]
@@ -373,23 +386,23 @@ def reebEtaAt (x : M) : TangentSpace I x := S.sharpAt x (TauCeti.SmoothForm.degr
 
 private theorem exists_reebVectorsAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2)
     (x : M) :
-    (∃ rτ : TangentSpace I x, S.tau.1 x ![rτ] = 1 ∧ S.eta.1 x ![rτ] = 0 ∧
-        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![rτ, w] = 0) ∧
-      (∃ rη : TangentSpace I x, S.tau.1 x ![rη] = 0 ∧ S.eta.1 x ![rη] = 1 ∧
-        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![rη, w] = 0) := by
+    (∃ rτ : TangentSpace I x, S.tau.val x ![rτ] = 1 ∧ S.eta.val x ![rτ] = 0 ∧
+        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).val x ![rτ, w] = 0) ∧
+      (∃ rη : TangentSpace I x, S.tau.val x ![rη] = 0 ∧ S.eta.val x ![rη] = 1 ∧
+        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).val x ![rη, w] = 0) := by
   let B := (TauCeti.mextDerivₗ I 1 S.eta).bilinFormAt x
   have hBalt : B.IsAlt := TauCeti.SmoothForm.isAlt_bilinFormAt (TauCeti.mextDerivₗ I 1 S.eta) x
   let K : Submodule ℝ (TangentSpace I x) := LinearMap.ker B
-  have hKm : ∀ v, v ∈ K ↔ ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![v, w] = 0 := fun v ↦ by
+  have hKm : ∀ v, v ∈ K ↔ ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).val x ![v, w] = 0 := fun v ↦ by
     simp [K, B, LinearMap.mem_ker, LinearMap.ext_iff, TauCeti.SmoothForm.bilinFormAt_apply,
       TauCeti.SmoothBundleForm.eval₂_apply]
   have hdim_succ : finrank ℝ (TangentSpace I x) = 2 * (n + 1) := by change finrank ℝ E = _; omega
   have hKne : K ≠ ⊥ := fun hKbot ↦ by
-    have hpow0 : ((TauCeti.mextDerivₗ I 1 S.eta).1 x).wedgePow (n + 1) = 0 := by
+    have hpow0 : ((TauCeti.mextDerivₗ I 1 S.eta).val x).wedgePow (n + 1) = 0 := by
       simpa [TauCeti.SmoothForm.wedgePow_apply] using
-        congrArg (fun φ : TauCeti.SmoothForm I M ℝ (2 * (n + 1)) ↦ φ.1 x) S.wedgePow_mextDeriv_eta
+        congrArg (fun φ : TauCeti.SmoothForm I M ℝ (2 * (n + 1)) ↦ φ.val x) S.wedgePow_mextDeriv_eta
     refine ((ContinuousAlternatingMap.wedgePow_ne_zero_iff hdim_succ
-      ((TauCeti.mextDerivₗ I 1 S.eta).1 x)).2 fun v hv ↦ ?_) hpow0
+      ((TauCeti.mextDerivₗ I 1 S.eta).val x)).2 fun v hv ↦ ?_) hpow0
     have hmem : v ∈ K := (hKm v).mpr hv; rwa [hKbot, Submodule.mem_bot] at hmem
   let Bq₁ : TangentSpace I x →ₗ[ℝ] (TangentSpace I x ⧸ K →ₗ[ℝ] ℝ) :=
     { toFun := fun v ↦ K.liftQ (B v) fun w hw ↦ LinearMap.mem_ker.mpr <| by
@@ -416,12 +429,12 @@ private theorem exists_reebVectorsAt [FiniteDimensional ℝ E] (hn : finrank ℝ
   let Φ : K →ₗ[ℝ] ℝ × ℝ :=
     ((TauCeti.SmoothForm.degreeOneEquiv S.tau x).toLinearMap.comp K.subtype).prod
       ((TauCeti.SmoothForm.degreeOneEquiv S.eta x).toLinearMap.comp K.subtype)
-  have hΦ_app (v : K) : Φ v = (S.tau.1 x ![v.1], S.eta.1 x ![v.1]) := Prod.ext
-    (TauCeti.SmoothForm.degreeOneEquiv_coe_apply S.tau x v.1)
-    (TauCeti.SmoothForm.degreeOneEquiv_coe_apply S.eta x v.1)
+  have hΦ_app (v : K) : Φ v = (S.tau.val x ![v.val], S.eta.val x ![v.val]) := Prod.ext
+    (TauCeti.SmoothForm.degreeOneEquiv_coe_apply S.tau x v.val)
+    (TauCeti.SmoothForm.degreeOneEquiv_coe_apply S.eta x v.val)
   have hΦ_inj : Injective Φ := (injective_iff_map_eq_zero Φ).2 fun v hv ↦ Subtype.ext <| by
     rw [hΦ_app] at hv; exact ((isAlmostCocontact_iff_ker hn S.tau S.eta).1 S.nondegenerate x).2
-      v.1 (congrArg Prod.fst hv) (congrArg Prod.snd hv) fun w _ _ ↦ (hKm v.1).mp v.2 w
+      v.val (congrArg Prod.fst hv) (congrArg Prod.snd hv) fun w _ _ ↦ (hKm v.val).mp v.property w
   have hdim_eq : finrank ℝ K = finrank ℝ (ℝ × ℝ) := by
     have hle := LinearMap.finrank_le_finrank_of_injective hΦ_inj
     have hprod : finrank ℝ (ℝ × ℝ) = 2 := by simp
@@ -429,14 +442,14 @@ private theorem exists_reebVectorsAt [FiniteDimensional ℝ E] (hn : finrank ℝ
   have hΦ_surj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim_eq).mp hΦ_inj
   obtain ⟨rτ, hrτ⟩ := hΦ_surj (1, 0); obtain ⟨rη, hrη⟩ := hΦ_surj (0, 1)
   rw [hΦ_app] at hrτ hrη
-  exact ⟨⟨rτ.1, congrArg Prod.fst hrτ, congrArg Prod.snd hrτ, (hKm rτ.1).mp rτ.2⟩,
-    ⟨rη.1, congrArg Prod.fst hrη, congrArg Prod.snd hrη, (hKm rη.1).mp rη.2⟩⟩
+  exact ⟨⟨rτ.val, congrArg Prod.fst hrτ, congrArg Prod.snd hrτ, (hKm rτ.val).mp rτ.property⟩,
+    ⟨rη.val, congrArg Prod.fst hrη, congrArg Prod.snd hrη, (hKm rη.val).mp rη.property⟩⟩
 
 private theorem reebVectorsAt_spec [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2) (x : M) :
-    (S.tau.1 x ![S.reebTauAt x] = 1 ∧ S.eta.1 x ![S.reebTauAt x] = 0 ∧
-        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![S.reebTauAt x, w] = 0) ∧
-      (S.tau.1 x ![S.reebEtaAt x] = 0 ∧ S.eta.1 x ![S.reebEtaAt x] = 1 ∧
-        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![S.reebEtaAt x, w] = 0) := by
+    (S.tau.val x ![S.reebTauAt x] = 1 ∧ S.eta.val x ![S.reebTauAt x] = 0 ∧
+        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).val x ![S.reebTauAt x, w] = 0) ∧
+      (S.tau.val x ![S.reebEtaAt x] = 0 ∧ S.eta.val x ![S.reebEtaAt x] = 1 ∧
+        ∀ w, (TauCeti.mextDerivₗ I 1 S.eta).val x ![S.reebEtaAt x, w] = 0) := by
   obtain ⟨⟨rτ, hτ₁, hτ₂, hτ₃⟩, ⟨rη, hη₁, hη₂, hη₃⟩⟩ := S.exists_reebVectorsAt hn x
   have hRτ : S.reebTauAt x = rτ := S.injective_flatAt hn x <| by
     ext w; rw [S.flatAt_reebTauAt hn x, TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec,
@@ -447,62 +460,62 @@ private theorem reebVectorsAt_spec [FiniteDimensional ℝ E] (hn : finrank ℝ E
   exact ⟨hRτ ▸ ⟨hτ₁, hτ₂, hτ₃⟩, hRη ▸ ⟨hη₁, hη₂, hη₃⟩⟩
 
 private theorem eval_swap_eq_zero {x : M} {v w : TangentSpace I x}
-    (h : TauCeti.mextDeriv S.eta.1 x ![v, w] = 0) :
-    TauCeti.mextDeriv S.eta.1 x ![w, v] = 0 := by
-  have hswap := ((TauCeti.mextDerivₗ I 1 S.eta).1 x).map_swap ![w, v] Fin.zero_ne_one
+    (h : TauCeti.mextDeriv S.eta.val x ![v, w] = 0) :
+    TauCeti.mextDeriv S.eta.val x ![w, v] = 0 := by
+  have hswap := ((TauCeti.mextDerivₗ I 1 S.eta).val x).map_swap ![w, v] Fin.zero_ne_one
   have hvec : (![w, v] ∘ Equiv.swap (0 : Fin 2) 1) = ![v, w] := by ext i; fin_cases i <;> rfl
-  change (TauCeti.mextDerivₗ I 1 S.eta).1 x (![w, v] ∘ Equiv.swap (0 : Fin 2) 1) =
-    -(TauCeti.mextDerivₗ I 1 S.eta).1 x ![w, v] at hswap
+  change (TauCeti.mextDerivₗ I 1 S.eta).val x (![w, v] ∘ Equiv.swap (0 : Fin 2) 1) =
+    -(TauCeti.mextDerivₗ I 1 S.eta).val x ![w, v] at hswap
   rw [TauCeti.mextDerivₗ_apply, hvec, h] at hswap
   exact neg_eq_zero.mp hswap.symm
 
 /-- `τ(R^τ) = 1` at every point. -/
 @[simp] theorem tau_reebTauAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2) (x : M) :
-    S.tau.1 x ![S.reebTauAt x] = 1 := (S.reebVectorsAt_spec hn x).1.1
+    S.tau.val x ![S.reebTauAt x] = 1 := (S.reebVectorsAt_spec hn x).1.1
 
 /-- `η(R^τ) = 0` at every point. -/
 @[simp] theorem eta_reebTauAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2) (x : M) :
-    S.eta.1 x ![S.reebTauAt x] = 0 := (S.reebVectorsAt_spec hn x).1.2.1
+    S.eta.val x ![S.reebTauAt x] = 0 := (S.reebVectorsAt_spec hn x).1.2.1
 
 /-- `ι_{R^τ} dη = 0` at every point. -/
 @[simp] theorem mextDeriv_eta_reebTauAt_left [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 2) (x : M) (w : TangentSpace I x) :
-    TauCeti.mextDeriv S.eta.1 x ![S.reebTauAt x, w] = 0 := by
+    TauCeti.mextDeriv S.eta.val x ![S.reebTauAt x, w] = 0 := by
   have h := (S.reebVectorsAt_spec hn x).1.2.2 w
   rwa [TauCeti.mextDerivₗ_apply] at h
 
 /-- Skew-symmetric counterpart `dη_x(w, R^τ(x)) = 0`. -/
 @[simp] theorem mextDeriv_eta_reebTauAt_right [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 2) (x : M) (w : TangentSpace I x) :
-    TauCeti.mextDeriv S.eta.1 x ![w, S.reebTauAt x] = 0 :=
+    TauCeti.mextDeriv S.eta.val x ![w, S.reebTauAt x] = 0 :=
   S.eval_swap_eq_zero (S.mextDeriv_eta_reebTauAt_left hn x w)
 
 /-- `τ(R^η) = 0` at every point. -/
 @[simp] theorem tau_reebEtaAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2) (x : M) :
-    S.tau.1 x ![S.reebEtaAt x] = 0 := (S.reebVectorsAt_spec hn x).2.1
+    S.tau.val x ![S.reebEtaAt x] = 0 := (S.reebVectorsAt_spec hn x).2.1
 
 /-- `η(R^η) = 1` at every point. -/
 @[simp] theorem eta_reebEtaAt [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2) (x : M) :
-    S.eta.1 x ![S.reebEtaAt x] = 1 := (S.reebVectorsAt_spec hn x).2.2.1
+    S.eta.val x ![S.reebEtaAt x] = 1 := (S.reebVectorsAt_spec hn x).2.2.1
 
 /-- `ι_{R^η} dη = 0` at every point. -/
 @[simp] theorem mextDeriv_eta_reebEtaAt_left [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 2) (x : M) (w : TangentSpace I x) :
-    TauCeti.mextDeriv S.eta.1 x ![S.reebEtaAt x, w] = 0 := by
+    TauCeti.mextDeriv S.eta.val x ![S.reebEtaAt x, w] = 0 := by
   have h := (S.reebVectorsAt_spec hn x).2.2.2 w
   rwa [TauCeti.mextDerivₗ_apply] at h
 
 /-- Skew-symmetric counterpart `dη_x(w, R^η(x)) = 0`. -/
 @[simp] theorem mextDeriv_eta_reebEtaAt_right [FiniteDimensional ℝ E]
     (hn : finrank ℝ E = 2 * n + 2) (x : M) (w : TangentSpace I x) :
-    TauCeti.mextDeriv S.eta.1 x ![w, S.reebEtaAt x] = 0 :=
+    TauCeti.mextDeriv S.eta.val x ![w, S.reebEtaAt x] = 0 :=
   S.eval_swap_eq_zero (S.mextDeriv_eta_reebEtaAt_left hn x w)
 
 /-- **Uniqueness of `R^τ`**: `v = R^τ(x)` iff `τ_x(v) = 1`, `η_x(v) = 0`, and `ι_v dη_x = 0`. -/
 theorem eq_reebTauAt_iff [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2)
     {x : M} {v : TangentSpace I x} :
-    v = S.reebTauAt x ↔ S.tau.1 x ![v] = 1 ∧ S.eta.1 x ![v] = 0 ∧
-      ∀ w : TangentSpace I x, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![v, w] = 0 := by
+    v = S.reebTauAt x ↔ S.tau.val x ![v] = 1 ∧ S.eta.val x ![v] = 0 ∧
+      ∀ w : TangentSpace I x, (TauCeti.mextDerivₗ I 1 S.eta).val x ![v, w] = 0 := by
   refine ⟨by rintro rfl; exact (S.reebVectorsAt_spec hn x).1, fun ⟨hτ, hη, hd⟩ ↦ ?_⟩
   apply S.injective_flatAt hn x; ext w; rw [flatAt_apply, hτ, hη, hd w, one_mul, zero_mul,
     add_zero, add_zero, S.flatAt_reebTauAt hn x, TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec]
@@ -510,8 +523,8 @@ theorem eq_reebTauAt_iff [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n +
 /-- **Uniqueness of `R^η`**: `v = R^η(x)` iff `τ_x(v) = 0`, `η_x(v) = 1`, and `ι_v dη_x = 0`. -/
 theorem eq_reebEtaAt_iff [FiniteDimensional ℝ E] (hn : finrank ℝ E = 2 * n + 2)
     {x : M} {v : TangentSpace I x} :
-    v = S.reebEtaAt x ↔ S.tau.1 x ![v] = 0 ∧ S.eta.1 x ![v] = 1 ∧
-      ∀ w : TangentSpace I x, (TauCeti.mextDerivₗ I 1 S.eta).1 x ![v, w] = 0 := by
+    v = S.reebEtaAt x ↔ S.tau.val x ![v] = 0 ∧ S.eta.val x ![v] = 1 ∧
+      ∀ w : TangentSpace I x, (TauCeti.mextDerivₗ I 1 S.eta).val x ![v, w] = 0 := by
   refine ⟨by rintro rfl; exact (S.reebVectorsAt_spec hn x).2, fun ⟨hτ, hη, hd⟩ ↦ ?_⟩
   apply S.injective_flatAt hn x; ext w; rw [flatAt_apply, hτ, hη, hd w, zero_mul, one_mul,
     zero_add, zero_add, S.flatAt_reebEtaAt hn x, TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec]
@@ -539,8 +552,8 @@ theorem isCompl_ker_inf_span_reeb [FiniteDimensional ℝ E]
     IsCompl (S.tau.kerDistribution x ⊓ S.eta.kerDistribution x)
       (Submodule.span ℝ {S.reebTauAt x, S.reebEtaAt x}) := by
   have eval_lin (a b : ℝ) (φ : TauCeti.SmoothForm I M ℝ 1) :
-      φ.1 x ![a • S.reebTauAt x + b • S.reebEtaAt x] =
-        a * φ.1 x ![S.reebTauAt x] + b * φ.1 x ![S.reebEtaAt x] := by
+      φ.val x ![a • S.reebTauAt x + b • S.reebEtaAt x] =
+        a * φ.val x ![S.reebTauAt x] + b * φ.val x ![S.reebEtaAt x] := by
     rw [oneForm_add, oneForm_smul, oneForm_smul]
   rw [isCompl_iff, disjoint_iff, codisjoint_iff]; constructor
   · rw [Submodule.eq_bot_iff]; rintro v hv
@@ -551,7 +564,7 @@ theorem isCompl_ker_inf_span_reeb [FiniteDimensional ℝ E]
     rw [eval_lin, S.eta_reebTauAt hn x, S.eta_reebEtaAt hn x, mul_zero, mul_one, zero_add] at hη
     rw [hτ, hη, zero_smul, zero_smul, add_zero]
   · rw [eq_top_iff]; intro v _; rw [Submodule.mem_sup]
-    let c₁ := S.tau.1 x ![v]; let c₂ := S.eta.1 x ![v]
+    let c₁ := S.tau.val x ![v]; let c₂ := S.eta.val x ![v]
     refine ⟨v - (c₁ • S.reebTauAt x + c₂ • S.reebEtaAt x), ?_,
       c₁ • S.reebTauAt x + c₂ • S.reebEtaAt x, Submodule.mem_span_pair.mpr ⟨c₁, c₂, rfl⟩,
       sub_add_cancel _ _⟩
@@ -562,7 +575,7 @@ theorem isCompl_ker_inf_span_reeb [FiniteDimensional ℝ E]
 
 omit S in
 private theorem interior_one_eq_one {φ : TauCeti.SmoothForm I M ℝ 1}
-    {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (h : ∀ x, φ.1 x ![X x] = 1) :
+    {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (h : ∀ x, φ.val x ![X x] = 1) :
     φ.interior X = TauCeti.SmoothForm.ofFunction (1 : C^∞⟮I, M; ℝ⟯) := by
   ext x v; have hv : Matrix.vecCons (X x) v = ![X x] := by ext i; fin_cases i; rfl
   rw [TauCeti.SmoothForm.interior_apply, hv, h x, TauCeti.SmoothForm.coe_ofFunction,
@@ -570,7 +583,7 @@ private theorem interior_one_eq_one {φ : TauCeti.SmoothForm I M ℝ 1}
 
 omit S in
 private theorem interior_one_eq_zero {φ : TauCeti.SmoothForm I M ℝ 1}
-    {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (h : ∀ x, φ.1 x ![X x] = 0) :
+    {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (h : ∀ x, φ.val x ![X x] = 0) :
     φ.interior X = 0 := by
   ext x v; have hv : Matrix.vecCons (X x) v = ![X x] := by ext i; fin_cases i; rfl
   rw [TauCeti.SmoothForm.interior_apply, hv, h x]; rfl
@@ -578,7 +591,7 @@ private theorem interior_one_eq_zero {φ : TauCeti.SmoothForm I M ℝ 1}
 omit S in
 private theorem interior_mextDeriv_eq_zero {φ : TauCeti.SmoothForm I M ℝ 1}
     {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
-    (h : ∀ x w, TauCeti.mextDeriv φ.1 x ![X x, w] = 0) :
+    (h : ∀ x w, TauCeti.mextDeriv φ.val x ![X x, w] = 0) :
     (TauCeti.mextDerivₗ I 1 φ).interior X = 0 := by
   ext x v; have hv : Matrix.vecCons (X x) v = ![X x, v 0] := by ext i; fin_cases i <;> rfl
   rw [TauCeti.SmoothForm.interior_apply, hv, TauCeti.mextDerivₗ_apply, h x (v 0)]; rfl
@@ -597,7 +610,7 @@ def flatSection : Cₛ^∞⟮I; E →L[ℝ] (E →L[ℝ] ℝ),
       ⟨S.tau.contactFlat, S.tau.contMDiff_contactFlat⟩ +
         ⟨S.eta.contactFlat, S.eta.contMDiff_contactFlat⟩
     have hsum : S.flatAt = ⇑fSum := by
-      ext x v w; have hτ0 : TauCeti.mextDeriv S.tau.1 x = 0 := by
+      ext x v w; have hτ0 : TauCeti.mextDeriv S.tau.val x = 0 := by
         rw [(TauCeti.SmoothForm.isClosed_def _).1 S.closed_tau, Pi.zero_apply]
       simp [fSum, flatAt_apply, TauCeti.SmoothForm.contactFlat_apply, TauCeti.mextDerivₗ_apply,
         hτ0]; ring
@@ -614,11 +627,11 @@ def flat (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) : TauCeti.SmoothForm 
 
 /-- Pointwise evaluation of `S.flat X`. -/
 @[simp] theorem flat_apply (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) (x : M)
-    (w : Fin 1 → TangentSpace I x) : (S.flat X).1 x w = S.flatAt x (X x) (w 0) := by
+    (w : Fin 1 → TangentSpace I x) : (S.flat X).val x w = S.flatAt x (X x) (w 0) := by
   have hw : w = ![w 0] := by ext i; fin_cases i; rfl
-  rw [hw]; change ((TauCeti.SmoothForm.evalVectorField S.tau X) • S.tau).1 x ![w 0] +
-    (TauCeti.SmoothTwoForm.interiorₗ (TauCeti.mextDerivₗ I 1 S.eta) X).1 x ![w 0] +
-    ((TauCeti.SmoothForm.evalVectorField S.eta X) • S.eta).1 x ![w 0] = S.flatAt x (X x) (w 0)
+  rw [hw]; change ((TauCeti.SmoothForm.evalVectorField S.tau X) • S.tau).val x ![w 0] +
+    (TauCeti.SmoothTwoForm.interiorₗ (TauCeti.mextDerivₗ I 1 S.eta) X).val x ![w 0] +
+    ((TauCeti.SmoothForm.evalVectorField S.eta X) • S.eta).val x ![w 0] = S.flatAt x (X x) (w 0)
   simp only [TauCeti.SmoothTwoForm.coe_interiorₗ, TauCeti.RoughForm.interior_apply,
     TauCeti.SmoothForm.smul_contMDiffMap_apply, TauCeti.SmoothForm.evalVectorField_apply,
     TauCeti.SmoothForm.degreeOneEquiv_apply_apply_vec, smul_eq_mul, flatAt_apply]
@@ -745,12 +758,12 @@ theorem mlieBracket_reebTau_reebEta [FiniteDimensional ℝ E] (hn : finrank ℝ 
       add_zero] at h; exact h.symm
   rw [← TauCeti.LieAlgebroid.tangent_bracket_apply]; change B x = 0
   apply S.injective_flatAt hn x; ext w
-  have h1 : S.tau.1 x ![B x] = 0 := by
-    simpa [TauCeti.SmoothForm.interior_apply] using congrArg (fun φ ↦ φ.1 x 0) hBτ
-  have h2 : S.eta.1 x ![B x] = 0 := by
-    simpa [TauCeti.SmoothForm.interior_apply] using congrArg (fun φ ↦ φ.1 x 0) hBη
-  have h3 : (TauCeti.mextDerivₗ I 1 S.eta).1 x ![B x, w] = 0 := by
-    simpa [TauCeti.SmoothForm.interior_apply] using congrArg (fun φ ↦ φ.1 x ![w]) hBdη
+  have h1 : S.tau.val x ![B x] = 0 := by
+    simpa [TauCeti.SmoothForm.interior_apply] using congrArg (fun φ ↦ φ.val x 0) hBτ
+  have h2 : S.eta.val x ![B x] = 0 := by
+    simpa [TauCeti.SmoothForm.interior_apply] using congrArg (fun φ ↦ φ.val x 0) hBη
+  have h3 : (TauCeti.mextDerivₗ I 1 S.eta).val x ![B x, w] = 0 := by
+    simpa [TauCeti.SmoothForm.interior_apply] using congrArg (fun φ ↦ φ.val x ![w]) hBdη
   rw [flatAt_apply, h1, h2, h3, zero_mul, zero_mul, add_zero, add_zero, map_zero, zero_apply]
 
 end SmoothSections
@@ -781,20 +794,20 @@ private theorem wedgePow_mextDeriv_eq_zero_of_mpullback [FiniteDimensional ℝ E
 
 private theorem mpullback_fst_single (φ : TauCeti.SmoothForm I M ℝ 1) (p : M × M')
     (v : TangentSpace (I.prod I') p) :
-    (TauCeti.SmoothForm.mpullback Prod.fst contMDiff_fst φ).1 p ![v] =
-      φ.1 p.1 ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := I') p v).1] := by
+    (TauCeti.SmoothForm.mpullback Prod.fst contMDiff_fst φ).val p ![v] =
+      φ.val p.1 ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := I') p v).1] := by
   rw [TauCeti.SmoothForm.mpullback_fst_apply]; congr 1; ext i; fin_cases i; rfl
 
 private theorem mpullback_snd_single (φ : TauCeti.SmoothForm I' M' ℝ 1) (p : M × M')
     (v : TangentSpace (I.prod I') p) :
-    (TauCeti.SmoothForm.mpullback Prod.snd contMDiff_snd φ).1 p ![v] =
-      φ.1 p.2 ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := I') p v).2] := by
+    (TauCeti.SmoothForm.mpullback Prod.snd contMDiff_snd φ).val p ![v] =
+      φ.val p.2 ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := I') p v).2] := by
   rw [TauCeti.SmoothForm.mpullback_snd_apply]; congr 1; ext i; fin_cases i; rfl
 
 private theorem mpullback_fst_realLineCoordForm_symm (p : ℝ × M') (t : ℝ)
     (v : TangentSpace I' p.2) :
     (TauCeti.SmoothForm.mpullback Prod.fst contMDiff_fst
-        TauCeti.SmoothForm.realLineCoordForm).1 p
+        TauCeti.SmoothForm.realLineCoordForm).val p
       ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I') p).symm (t, v)] = t := by
   rw [mpullback_fst_single, ContinuousLinearEquiv.apply_symm_apply,
     TauCeti.SmoothForm.realLineCoordForm_apply]; rfl
@@ -802,8 +815,8 @@ private theorem mpullback_fst_realLineCoordForm_symm (p : ℝ × M') (t : ℝ)
 private theorem mextDeriv_mpullback_snd_apply (φ : TauCeti.SmoothForm I' M' ℝ 1) (p : M × M')
     (v w : TangentSpace (I.prod I') p) :
     (TauCeti.mextDerivₗ (I.prod I') 1
-        (TauCeti.SmoothForm.mpullback Prod.snd contMDiff_snd φ)).1 p ![v, w] =
-      (TauCeti.mextDerivₗ I' 1 φ).1 p.2
+        (TauCeti.SmoothForm.mpullback Prod.snd contMDiff_snd φ)).val p ![v, w] =
+      (TauCeti.mextDerivₗ I' 1 φ).val p.2
         ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := I') p v).2,
           (TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := I') p w).2] := by
   have h := TauCeti.SmoothForm.eval₂_mpullback_snd (TauCeti.mextDerivₗ I' 1 φ) p v w
@@ -812,16 +825,16 @@ private theorem mextDeriv_mpullback_snd_apply (φ : TauCeti.SmoothForm I' M' ℝ
 
 private theorem contactization_symm_apply (Θ : TauCeti.SmoothForm I M ℝ 1) (p : M × ℝ)
     (v : TangentSpace I p.1) (z : ℝ) :
-    Θ.contactization.1 p
+    Θ.contactization.val p
       ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := 𝓘(ℝ)) p).symm (v, z)] =
-      z - Θ.1 p.1 ![v] := by
+      z - Θ.val p.1 ![v] := by
   rw [TauCeti.SmoothForm.contactization_apply, ContinuousLinearEquiv.apply_symm_apply,
     NormedSpace.fromTangentSpace_apply]
 
 private theorem mextDeriv_contactization_apply (Θ : TauCeti.SmoothForm I M ℝ 1) (p : M × ℝ)
     (v w : TangentSpace (I.prod 𝓘(ℝ)) p) :
-    (TauCeti.mextDerivₗ (I.prod 𝓘(ℝ)) 1 Θ.contactization).1 p ![v, w] =
-      (-TauCeti.mextDerivₗ I 1 Θ).1 p.1
+    (TauCeti.mextDerivₗ (I.prod 𝓘(ℝ)) 1 Θ.contactization).val p ![v, w] =
+      (-TauCeti.mextDerivₗ I 1 Θ).val p.1
         ![(TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := 𝓘(ℝ)) p v).1,
           (TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := 𝓘(ℝ)) p w).1] := by
   have h := TauCeti.SmoothForm.eval₂_mextDerivₗ_contactization Θ p v w
@@ -860,11 +873,11 @@ theorem isAlmostCocontact_prod_iff_isContactForm {n : ℕ} (hn : finrank ℝ E' 
     have h0 : (e (e.symm (0, v))).2 = (e 0).2 := congrArg (fun u ↦ (e u).2) hv'
     rwa [ContinuousLinearEquiv.apply_symm_apply, map_zero, Prod.snd_zero] at h0
   · intro hη p; let e := TauCeti.Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := J) p
-    obtain ⟨r, hr⟩ := (hη p.2).1; let r₁ : TangentSpace J p.2 := (η.1 p.2 ![r])⁻¹ • r
-    have hr₁ : η.1 p.2 ![r₁] = 1 := by rw [oneForm_smul, inv_mul_cancel₀ hr]
+    obtain ⟨r, hr⟩ := (hη p.2).1; let r₁ : TangentSpace J p.2 := (η.val p.2 ![r])⁻¹ • r
+    have hr₁ : η.val p.2 ![r₁] = 1 := by rw [oneForm_smul, inv_mul_cancel₀ hr]
     refine ⟨⟨e.symm ((1 : ℝ), 0), e.symm (0, r₁), mpullback_fst_realLineCoordForm_symm p 1 0,
         (by rw [mpullback_snd_single, ContinuousLinearEquiv.apply_symm_apply]
-            exact (η.1 p.2).map_coord_zero 0 rfl),
+            exact (η.val p.2).map_coord_zero 0 rfl),
         mpullback_fst_realLineCoordForm_symm p 0 r₁,
         (by rw [mpullback_snd_single, ContinuousLinearEquiv.apply_symm_apply, hr₁])⟩, ?_⟩
     intro v hvτ hvη hvw
@@ -923,10 +936,10 @@ def cocontactizationOfContact {n : ℕ} (hn : finrank ℝ E' = 2 * n + 1)
       (by simp [Module.finrank_prod, hn]; omega)).2
     ⟨mpullback_fst_realLineCoordForm_symm p 1 0,
       (by rw [cocontactizationOfContact_eta, mpullback_snd_single,
-          ContinuousLinearEquiv.apply_symm_apply]; exact (η.1 p.2).map_coord_zero 0 rfl),
+          ContinuousLinearEquiv.apply_symm_apply]; exact (η.val p.2).map_coord_zero 0 rfl),
       fun w ↦ by rw [cocontactizationOfContact_eta, mextDeriv_mpullback_snd_apply,
         ContinuousLinearEquiv.apply_symm_apply,
-        ((TauCeti.mextDerivₗ J 1 η).1 p.2).map_coord_zero 0 rfl]⟩
+        ((TauCeti.mextDerivₗ J 1 η).val p.2).map_coord_zero 0 rfl]⟩
 
 /-- For `cocontactizationOfContact`, `R^η = (0, R_η)`. -/
 @[simp] theorem cocontactizationOfContact_reebEtaAt {n : ℕ} (hn : finrank ℝ E' = 2 * n + 1)
@@ -968,22 +981,22 @@ def cocontactizationOfExactCosymplectic {n : ℕ} (hn : finrank ℝ E = 2 * n + 
     let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
     have hnd := (CosymplecticGeometry.isAlmostCosymplectic_iff_ker hn S.twoForm S.oneForm).1
       S.nondegenerate p.1
-    refine ⟨⟨e.symm (S.reebAt p.1, Θ.1 p.1 ![S.reebAt p.1]), e.symm (0, (1 : ℝ)),
+    refine ⟨⟨e.symm (S.reebAt p.1, Θ.val p.1 ![S.reebAt p.1]), e.symm (0, (1 : ℝ)),
         (by rw [mpullback_fst_single, ContinuousLinearEquiv.apply_symm_apply]
             exact S.oneForm_reebAt hn p.1),
         (by rw [contactization_symm_apply, sub_self]),
         (by rw [mpullback_fst_single, ContinuousLinearEquiv.apply_symm_apply]
-            exact (S.oneForm.1 p.1).map_coord_zero 0 rfl),
-        (by rw [contactization_symm_apply, (Θ.1 p.1).map_coord_zero 0 rfl, sub_zero])⟩, ?_⟩
+            exact (S.oneForm.val p.1).map_coord_zero 0 rfl),
+        (by rw [contactization_symm_apply, (Θ.val p.1).map_coord_zero 0 rfl, sub_zero])⟩, ?_⟩
     intro v hvτ hvη hvw; rw [mpullback_fst_single] at hvτ
     rw [TauCeti.SmoothForm.contactization_apply, sub_eq_zero] at hvη
     have hev1 : (e v).1 = 0 := hnd.2 (e v).1 hvτ fun w hw ↦ by
-      have h0 := hvw (e.symm (w, Θ.1 p.1 ![w]))
+      have h0 := hvw (e.symm (w, Θ.val p.1 ![w]))
         (by rw [mpullback_fst_single, ContinuousLinearEquiv.apply_symm_apply]; exact hw)
         (by rw [contactization_symm_apply, sub_self])
       rwa [mextDeriv_contactization_apply, ContinuousLinearEquiv.apply_symm_apply, hΘ] at h0
     have hev2 : (e v).2 = 0 := by
-      rw [hev1, (Θ.1 p.1).map_coord_zero 0 rfl] at hvη
+      rw [hev1, (Θ.val p.1).map_coord_zero 0 rfl] at hvη
       exact (NormedSpace.fromTangentSpace p.2).map_eq_zero_iff.1 hvη
     exact e.injective (by rw [map_zero]; exact Prod.ext hev1 hev2)
 
@@ -1006,7 +1019,7 @@ def cocontactizationOfExactCosymplectic {n : ℕ} (hn : finrank ℝ E = 2 * n + 
     {Θ : TauCeti.SmoothForm I M ℝ 1} (hΘ : -TauCeti.mextDerivₗ I 1 Θ = S.twoForm) (p : M × ℝ) :
     (cocontactizationOfExactCosymplectic hn S hΘ).reebTauAt p =
       (TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := 𝓘(ℝ)) p).symm
-        (S.reebAt p.1, Θ.1 p.1 ![S.reebAt p.1]) := by
+        (S.reebAt p.1, Θ.val p.1 ![S.reebAt p.1]) := by
   refine Eq.symm <| ((cocontactizationOfExactCosymplectic hn S hΘ).eq_reebTauAt_iff
       (by simp [Module.finrank_prod, hn])).2
     ⟨(by rw [cocontactizationOfExactCosymplectic_tau, mpullback_fst_single,
@@ -1024,11 +1037,11 @@ def cocontactizationOfExactCosymplectic {n : ℕ} (hn : finrank ℝ E = 2 * n + 
   refine Eq.symm <| ((cocontactizationOfExactCosymplectic hn S hΘ).eq_reebEtaAt_iff
       (by simp [Module.finrank_prod, hn])).2
     ⟨(by rw [cocontactizationOfExactCosymplectic_tau, mpullback_fst_single,
-          ContinuousLinearEquiv.apply_symm_apply]; exact (S.oneForm.1 p.1).map_coord_zero 0 rfl),
+          ContinuousLinearEquiv.apply_symm_apply]; exact (S.oneForm.val p.1).map_coord_zero 0 rfl),
       (by rw [cocontactizationOfExactCosymplectic_eta, contactization_symm_apply,
-          (Θ.1 p.1).map_coord_zero 0 rfl, sub_zero]),
+          (Θ.val p.1).map_coord_zero 0 rfl, sub_zero]),
       fun w ↦ by rw [cocontactizationOfExactCosymplectic_eta, mextDeriv_contactization_apply,
-        ContinuousLinearEquiv.apply_symm_apply, hΘ, (S.twoForm.1 p.1).map_coord_zero 0 rfl]⟩
+        ContinuousLinearEquiv.apply_symm_apply, hΘ, (S.twoForm.val p.1).map_coord_zero 0 rfl]⟩
 
 end OfExactCosymplectic
 
@@ -1082,10 +1095,10 @@ def cocontactizationOfExactSymplectic {n : ℕ} (hn : finrank ℝ E = 2 * n)
   rw [cocontactizationOfExactSymplectic, cocontactizationOfContact_reebEtaAt]; congr 2
   refine Eq.symm <|
     (TauCeti.SmoothForm.isContactForm_contactization_iff.mpr hΘ).eq_reebVectorField_iff.2
-      ⟨(by rw [contactization_symm_apply, (Θ.1 p.2.1).map_coord_zero 0 rfl, sub_zero]),
+      ⟨(by rw [contactization_symm_apply, (Θ.val p.2.1).map_coord_zero 0 rfl, sub_zero]),
         fun w ↦ by rw [← TauCeti.mextDerivₗ_apply, mextDeriv_contactization_apply,
           ContinuousLinearEquiv.apply_symm_apply,
-          ((-TauCeti.mextDerivₗ I 1 Θ).1 p.2.1).map_coord_zero 0 rfl]⟩
+          ((-TauCeti.mextDerivₗ I 1 Θ).val p.2.1).map_coord_zero 0 rfl]⟩
 
 end OfExactSymplectic
 
@@ -1113,8 +1126,8 @@ def stdCocontactOneFormTau (n : ℕ) :
 /-- Coordinate evaluation of `stdCocontactOneFormTau`. -/
 @[simp] theorem stdCocontactOneFormTau_apply (n : ℕ) (x : CocontactDarbouxSpace n)
     (v : Fin 1 → TangentSpace (modelWithCornersSelf ℝ (CocontactDarbouxSpace n)) x) :
-    (stdCocontactOneFormTau n).1 x v = (v 0).1 := by
-  change (TauCeti.SmoothForm.const _).1 x v = _; rw [TauCeti.SmoothForm.const_apply]; rfl
+    (stdCocontactOneFormTau n).val x v = (v 0).1 := by
+  change (TauCeti.SmoothForm.const _).val x v = _; rw [TauCeti.SmoothForm.const_apply]; rfl
 
 private def stdDarbouxDzCLM (n : ℕ) : CocontactDarbouxSpace n →L[ℝ] ℝ :=
   (ContinuousLinearMap.snd ℝ (Fin n → ℝ) ℝ).comp ((ContinuousLinearMap.snd ℝ (Fin n → ℝ)
@@ -1149,7 +1162,7 @@ def stdCocontactOneFormEta (n : ℕ) :
 /-- Coordinate evaluation of `stdCocontactOneFormEta`. -/
 @[simp] theorem stdCocontactOneFormEta_apply (n : ℕ) (x : CocontactDarbouxSpace n)
     (v : Fin 1 → TangentSpace (modelWithCornersSelf ℝ (CocontactDarbouxSpace n)) x) :
-    (stdCocontactOneFormEta n).1 x v = (v 0).2.2.2 - ∑ i : Fin n, x.2.2.1 i * (v 0).2.1 i := by
+    (stdCocontactOneFormEta n).val x v = (v 0).2.2.2 - ∑ i : Fin n, x.2.2.1 i * (v 0).2.1 i := by
   let v₀ : Fin 1 → CocontactDarbouxSpace n := v
   change (stdDarbouxDzCLM n - ∑ i : Fin n, (stdDarbouxDpCLM n i x) • stdDarbouxDqCLM n i)
     (v₀ 0) = (v₀ 0).2.2.2 - ∑ i : Fin n, x.2.2.1 i * (v₀ 0).2.1 i
@@ -1159,16 +1172,16 @@ def stdCocontactOneFormEta (n : ℕ) :
 /-- Coordinate formula for `dη = ∑ i dq^i ∧ dp_i` on `CocontactDarbouxSpace n`. -/
 @[simp] theorem mextDeriv_stdCocontactOneFormEta_apply (n : ℕ) (x : CocontactDarbouxSpace n)
     (v w : TangentSpace (modelWithCornersSelf ℝ (CocontactDarbouxSpace n)) x) :
-    TauCeti.mextDeriv (stdCocontactOneFormEta n).1 x ![v, w] =
+    TauCeti.mextDeriv (stdCocontactOneFormEta n).val x ![v, w] =
       ∑ i : Fin n, (v.2.1 i * w.2.2.1 i - w.2.1 i * v.2.2.1 i) := by
   let v₀ : CocontactDarbouxSpace n := v; let w₀ : CocontactDarbouxSpace n := w
-  have hm : TauCeti.mextDeriv (stdCocontactOneFormEta n).1 x ![v₀, w₀] =
+  have hm : TauCeti.mextDeriv (stdCocontactOneFormEta n).val x ![v₀, w₀] =
       extDeriv (stdCocontactEtaFun n) x ![v₀, w₀] :=
     congrArg (fun A : CocontactDarbouxSpace n [⋀^Fin 2]→L[ℝ] ℝ ↦ A ![v₀, w₀])
-      (TauCeti.mextDeriv_eq_extDeriv (stdCocontactOneFormEta n).1 x)
+      (TauCeti.mextDeriv_eq_extDeriv (stdCocontactOneFormEta n).val x)
   have hdiff : DifferentiableAt ℝ (stdCocontactEtaFun n) x :=
     (contDiff_stdCocontactEtaFun n).differentiable (by simp) x
-  change TauCeti.mextDeriv (stdCocontactOneFormEta n).1 x ![v₀, w₀] = _
+  change TauCeti.mextDeriv (stdCocontactOneFormEta n).val x ![v₀, w₀] = _
   rw [hm, TauCeti.extDeriv_apply_pair_of_differentiableAt hdiff v₀ w₀]
   have hder (u z : CocontactDarbouxSpace n) :
       fderiv ℝ (fun y ↦ stdCocontactEtaFun n y (fun _ ↦ u)) x z =
@@ -1215,7 +1228,7 @@ def stdCocontact (n : ℕ) : CocontactStructure (modelWithCornersSelf ℝ (Cocon
       rw [hv, TauCeti.mextDerivₗ_apply, mextDeriv_stdCocontactOneFormEta_apply,
         TauCeti.SmoothForm.const_apply]; rfl
     rw [hηd]; ext x v
-    have hconst : (TauCeti.SmoothForm.const (ωQP.compContinuousLinearMap prQP)).1 x =
+    have hconst : (TauCeti.SmoothForm.const (ωQP.compContinuousLinearMap prQP)).val x =
         ωQP.compContinuousLinearMap (prQP.comp (NormedSpace.fromTangentSpace (𝕜 := ℝ)
           (E := CocontactDarbouxSpace n) x).toContinuousLinearMap) := by
       ext w; rw [TauCeti.SmoothForm.const_apply]; rfl

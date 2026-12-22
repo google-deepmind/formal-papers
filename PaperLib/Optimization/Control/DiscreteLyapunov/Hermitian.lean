@@ -79,6 +79,12 @@ complex square matrices `Matrix n n ℂ` under standard Lean axioms:
   `Matrix.posSemidef_of_hermitianSteinMap_ge_conj_gram`,
   `Matrix.isComplexSchurStable_fin_two_witness`,
   `Matrix.unit_circle_posSemidef_hermitianSteinMap_ge_conj_gram_fin_two_witness`.
+
+## References
+
+* Chun-Yueh Chiang, Hung-Yuan Fan, *An efficient iteration for the extremal solutions of
+  discrete-time algebraic Riccati equations*, arXiv:2111.08923 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -929,13 +935,13 @@ theorem posDef_of_posSemidef_hermitianSteinMap_sub_gram [Fintype m]
   have : Nontrivial (T.eigenspace lam) := Submodule.nontrivial_iff_ne_bot.mpr hlam_eig
   obtain ⟨⟨w, hw_mem⟩, hw_ne⟩ := exists_ne (0 : T.eigenspace lam)
   rw [Module.End.mem_eigenspace_iff] at hw_mem
-  let v : n → ℂ := w.1
+  let v : n → ℂ := w.val
   have hv_ne : v ≠ 0 := fun hv0 ↦ hw_ne (Subtype.ext (Subtype.ext hv0))
   have hAv : A *ᵥ v = lam • v := by simpa [v, T] using congr_arg Subtype.val hw_mem
   have hlam_spec : lam ∈ spectrum ℂ A :=
     Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨v, hv_ne, hAv⟩
   have hv_inter : v ∈ LinearMap.ker (A - lam • 1).mulVecLin ⊓ LinearMap.ker Bᴴ.mulVecLin :=
-    ⟨by simp [LinearMap.mem_ker, hAv], by simpa [LinearMap.mem_ker] using (hstep v w.2).2⟩
+    ⟨by simp [LinearMap.mem_ker, hAv], by simpa [LinearMap.mem_ker] using (hstep v w.property).2⟩
   rw [hobs lam hlam_spec, Submodule.mem_bot] at hv_inter
   exact hv_ne hv_inter
 

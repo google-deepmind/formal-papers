@@ -38,6 +38,8 @@ composition (`trans`).
   doi:10.1093/acprof:oso/9780199296866.001.0001.
 * A. Yekutieli (2019), *Derived Categories*, Cambridge University Press,
   doi:10.1017/9781108292825.
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

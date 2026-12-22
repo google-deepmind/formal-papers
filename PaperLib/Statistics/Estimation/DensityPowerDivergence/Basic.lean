@@ -91,6 +91,9 @@ framework of `PaperLib.InformationTheory.Divergence.Bregman.Generators`:
 - A. Ghosh and A. Basu, *Robust estimation for independent non-homogeneous observations using
   density power divergence with applications to linear regression*, Electron. J. Stat. 7 (2013),
   2420–2456, DOI: `10.1214/13-ejs847`.
+* Narayanaswamy Balakrishnan, María Jaenada, Leandro Pardo, *The restricted minimum density
+  power divergence estimator for non-destructive one-shot device testing the under step-stress
+  model with exponential lifetimes*, arXiv:2205.07103 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

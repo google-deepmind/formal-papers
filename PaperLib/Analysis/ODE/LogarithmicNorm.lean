@@ -65,6 +65,11 @@ linear propagator on Banach spaces.
   `ODE.exp_neg_integral_logNorm_le_norm_l1LinearPropagator`, `ODE.norm_l1LinearPropagator_bounds`,
   `ODE.norm_l1LinearPropagator_le_exp_integral_norm`, `ODE.l1LinearPropagator_const`.
 * `Matrix.planarSkewMatrix`, `ODE.l1LinearPropagator_indicator_zero_two`.
+
+## References
+
+* Gerhard Kirsten, Luca Saluzzi, *A multilinear HJB-POD method for the optimal control of PDEs*,
+  arXiv:2305.08803 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

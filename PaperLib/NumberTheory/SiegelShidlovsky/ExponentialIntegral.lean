@@ -440,7 +440,7 @@ private lemma coeff_expBaseDeriv (B : Polynomial (Polynomial ℂ)) (k : ℕ) :
     (expBaseDeriv B).coeff k = (B.coeff k).derivative + (k : Polynomial ℂ) * B.coeff k := by
   dsimp only [expBaseDeriv]
   rw [finsetSum_coeff]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hk
   · rfl
   · rw [notMem_support_iff.mp hk]; simp
@@ -517,7 +517,7 @@ private lemma coeff_expIntegralPolyProlong
   rw [finsetSum_coeff]
   simp_rw [coeff_add]; rw [Finset.sum_add_distrib]
   congr 1
-  · simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+  · simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
     split_ifs with hm
     · rfl
     · rw [notMem_support_iff.mp hm, expBaseDeriv_zero, mul_zero]
@@ -528,9 +528,6 @@ private lemma coeff_expIntegralPolyProlong
       · simp
       · simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, coeff_monomial,
           Finsupp.single_apply, Nat.add_right_cancel_iff]
-        by_cases hmj : m = j
-        · subst hmj; simp
-        · simp [hmj, Ne.symm hmj]
     simp_rw [hite]; rw [Finset.sum_ite_eq]
     split_ifs with hm1
     · rfl
@@ -551,18 +548,18 @@ private lemma expIntegralPolyProlong_monomial (j : ℕ) (A : Polynomial (Polynom
     rw [coeff_expIntegralPolyProlong, coeff_add]
     rcases j with _ | j
     · simp only [↓reduceIte, coeff_zero, add_zero, coeff_monomial, Finsupp.single_apply]
-      have h1 : (if 0 = m + 1 then A else 0) = 0 := by simp
+      have h1 : (if m + 1 = 0 then A else 0) = 0 := by simp
       rw [h1, mul_zero, add_zero]
-      by_cases hm0 : 0 = m
+      by_cases hm0 : m = 0
       · subst hm0; simp
       · simp [hm0, expBaseDeriv_zero]
     · simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, coeff_monomial,
         Finsupp.single_apply]
       congr 1
-      · by_cases hmj : j + 1 = m
+      · by_cases hmj : m = j + 1
         · subst hmj; simp
         · simp [hmj, expBaseDeriv_zero]
-      · by_cases hmj : j = m
+      · by_cases hmj : m = j
         · subst hmj; simp
         · simp [hmj]
 

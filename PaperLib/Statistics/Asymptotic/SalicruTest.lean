@@ -251,7 +251,7 @@ theorem tendsto_measureReal_le_chiSquaredQuantile {S : (i : ι) → Ω i → ℝ
     hW.map_eq.symm ▸ nullSingletonClass_chiSquaredMeasure hk
   have hcdf := ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt hS.tendsto
     (Measure.continuous_cdf_of_noAtoms (P'.map W)).continuousAt (x := c)
-  simp only [ProbabilityMeasure.coe_mk] at hcdf
+  simp only [Measure.coe_toProbabilityMeasure] at hcdf
   have hlim : cdf (P'.map W) c = 1 - α := by
     rw [hW.map_eq]
     exact cdf_chiSquaredMeasure_quantile hk hα₀ hα₁
@@ -308,13 +308,13 @@ private lemma eventually_measureReal_abs_gt_lt_of_tendsto_gaussian {Z : (i : ι)
       (𝓝 (cdf (gaussianReal 0 1) (-M))) := by
     have h := ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt hZ.tendsto
       (Measure.continuous_cdf_of_noAtoms (P'.map Z₀)).continuousAt (x := -M)
-    simp only [ProbabilityMeasure.coe_mk, hZ₀.map_eq] at h
+    simp only [Measure.coe_toProbabilityMeasure, hZ₀.map_eq] at h
     exact h.congr fun i ↦ Measure.cdf_map (P i) (Z i) (hZ.forall_aemeasurable i) (-M)
   have hlim_pos : Tendsto (fun i ↦ 1 - (P i).real {ω | Z i ω ≤ M}) l
       (𝓝 (1 - cdf (gaussianReal 0 1) M)) := by
     have h := ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt hZ.tendsto
       (Measure.continuous_cdf_of_noAtoms (P'.map Z₀)).continuousAt (x := M)
-    simp only [ProbabilityMeasure.coe_mk, hZ₀.map_eq] at h
+    simp only [Measure.coe_toProbabilityMeasure, hZ₀.map_eq] at h
     exact (tendsto_const_nhds.sub h).congr fun i ↦ by
       rw [Measure.cdf_map (P i) (Z i) (hZ.forall_aemeasurable i) M]; rfl
   refine ⟨M, hM_pos, ?_⟩
@@ -473,9 +473,9 @@ theorem tendstoInDistribution_twoSampleDivergenceStat_chiSquared_one {Ω'' : Typ
     have hcomp : (fun ω' ↦ (Z₀ ω') ^ 2) = (fun x : ℝ ↦ x ^ 2) ∘ Z₀ := rfl
     rw [hcomp, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hZ₀.aemeasurable, hZ₀.map_eq,
       gaussianReal_map_sq]
-  have hlim_eq : (⟨P'.map (fun ω' ↦ (Z₀ ω') ^ 2), inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨P''.map W, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hsq_law.trans hW.map_eq.symm)
+  have hlim_eq : (P'.map (fun ω' ↦ (Z₀ ω') ^ 2)).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hsq_law.trans hW.map_eq.symm)
   exact ⟨hT_Zsq.forall_aemeasurable, hW.aemeasurable, hlim_eq ▸ hT_Zsq.tendsto⟩
 
 /-- **Asymptotic acceptance probability for the two-sample Salicrú divergence test**: under the

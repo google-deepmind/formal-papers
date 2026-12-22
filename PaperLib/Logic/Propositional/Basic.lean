@@ -36,6 +36,16 @@ This module develops classical propositional logic over an arbitrary proposition
   `PropositionalLogic.semEquiv_disjFinset_compatibleAtoms`,
   `PropositionalLogic.truthSet_eq_biUnion_compatibleAtoms`: atom completeness and atomic
   disjunctive normal form over finite signatures.
+
+## References
+
+* Enderton, H. B. (2001), A Mathematical Introduction to Logic (2nd ed.), Academic Press —
+  standard textbook reference for classical propositional syntax, truth-assignment semantics,
+  and normal forms (lacking in module docstring and annotations).
+* Carnap, R. (1950), Logical Foundations of Probability, University of Chicago Press — classical
+  source for complete state descriptions (atoms) over a finite propositional signature.
+* Adam Bjorndahl, Joseph Y. Halpern, *Language-based Decisions*, arXiv:2106.11494 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

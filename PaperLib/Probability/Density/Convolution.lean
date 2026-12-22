@@ -32,6 +32,12 @@ convolution of Borel measures on `ℝ` and independent summation of real-valued 
 * `ProbabilityTheory.ae_integrableOn_mul_of_integrable`,
   `ProbabilityTheory.conv_withDensity_ofReal_Ioi_eq`: half-line convolution density formula for
   nonnegative integrable densities supported on `(0, ∞)`.
+
+## References
+
+* Sergey G. Bobkov, Alexey A. Naumov, Vladimir V. Ulyanov, *Two-sided inequalities for the
+  density function's maximum of weighted sum of chi-square variables*, arXiv:2012.10747 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

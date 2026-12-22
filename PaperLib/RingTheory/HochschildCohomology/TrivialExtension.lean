@@ -34,6 +34,11 @@ and two-sided self-injective whenever `Λ` is finite-dimensional.
   `RingTheory.TrivialExtension.isSymmetricFrobeniusFunctional_frobeniusFunctional`,
   `RingTheory.TrivialExtension.isQuasiFrobenius_trivialExtension`,
   `RingTheory.TrivialExtension.isSelfInjective_trivialExtension`.
+
+## References
+
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

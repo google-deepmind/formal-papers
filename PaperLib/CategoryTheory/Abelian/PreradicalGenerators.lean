@@ -57,6 +57,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Ch. I, Proposition I.1.2.
 * [B. Stenström, *Rings of quotients*][stenstrom1975] (1975), Springer-Verlag, Ch. VI,
   MR389953.
+* Sebastian Pardo G., Gabriel A. Silva, *A category theory approach using preradicals to model
+  information flows in networks*, arXiv:2012.02886 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -281,7 +283,7 @@ private def liftDirectSum {ι : Type w} {M : ι → Type v}
     [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
     {S : ∀ i, Submodule R (M i)} (x : ⨁ i, M i) (hx : ∀ i, x i ∈ S i) : ⨁ i, ↥(S i) :=
   DFinsupp.mk' (fun i ↦ ⟨x i, hx i⟩)
-    (x.support'.map fun s ↦ ⟨s.1, fun i ↦ (s.2 i).imp_right Subtype.ext⟩)
+    (x.support'.map fun s ↦ ⟨s.val, fun i ↦ (s.property i).imp_right Subtype.ext⟩)
 
 private lemma lmap_subtype_liftDirectSum {ι : Type w} {M : ι → Type v}
     [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
@@ -301,7 +303,7 @@ private lemma directSum_mem_iSup_of_forall_mem {ι : Type w} [DecidableEq ι]
   | of i z =>
     rw [DirectSum.lmap_of, ← DirectSum.lof_eq_of R]
     exact le_iSup (fun j : ι ↦ (S j).map (DirectSum.lof R ι M j)) i
-      (Submodule.mem_map_of_mem z.2)
+      (Submodule.mem_map_of_mem z.property)
   | add _ _ ha hb => rw [map_add]; exact add_mem ha hb
 
 private def uliftComponent {ι : Type w} (M : ι → Type v)
@@ -390,9 +392,10 @@ theorem directSum_eq_iSup (σ : ModulePreradical.{max v w, u} R)
   toFun y :=
     ⟨DirectSum.lmap (fun i ↦ ((σ (ModuleCat.of R (ULift.{max v w} (M i)))).comap
       (ULift.moduleEquiv (R := R) (M := M i)).symm.toLinearMap).subtype) y,
-      (σ.mem_directSum_ulift_iff _).mpr fun i ↦ (y i).2⟩
-  invFun x := DFinsupp.mk' (fun i ↦ ⟨(x : ⨁ j, M j) i, (σ.mem_directSum_ulift_iff x.1).mp x.2 i⟩)
-    (x.1.support'.map fun s ↦ ⟨s.1, fun i ↦ (s.2 i).imp_right Subtype.ext⟩)
+      (σ.mem_directSum_ulift_iff _).mpr fun i ↦ (y i).property⟩
+  invFun x := DFinsupp.mk' (fun i ↦ ⟨(x : ⨁ j, M j) i,
+      (σ.mem_directSum_ulift_iff x.val).mp x.property i⟩)
+    (x.val.support'.map fun s ↦ ⟨s.val, fun i ↦ (s.property i).imp_right Subtype.ext⟩)
   map_add' y₁ y₂ := Subtype.ext (map_add _ y₁ y₂)
   map_smul' r y := Subtype.ext (map_smul _ r y)
   left_inv _ := DFinsupp.ext fun _ ↦ Subtype.ext rfl
@@ -405,9 +408,9 @@ theorem directSum_eq_iSup (σ : ModulePreradical.{max v w, u} R)
     (⨁ i, ↥(σ (ModuleCat.of R (M i)))) ≃ₗ[R] ↥(σ (ModuleCat.of R (⨁ i, M i))) where
   toFun y :=
     ⟨DirectSum.lmap (fun i ↦ (σ (ModuleCat.of R (M i))).subtype) y,
-      (σ.mem_directSum_iff _).mpr fun i ↦ (y i).2⟩
-  invFun x := DFinsupp.mk' (fun i ↦ ⟨(x : ⨁ j, M j) i, (σ.mem_directSum_iff x.1).mp x.2 i⟩)
-    (x.1.support'.map fun s ↦ ⟨s.1, fun i ↦ (s.2 i).imp_right Subtype.ext⟩)
+      (σ.mem_directSum_iff _).mpr fun i ↦ (y i).property⟩
+  invFun x := DFinsupp.mk' (fun i ↦ ⟨(x : ⨁ j, M j) i, (σ.mem_directSum_iff x.val).mp x.property i⟩)
+    (x.val.support'.map fun s ↦ ⟨s.val, fun i ↦ (s.property i).imp_right Subtype.ext⟩)
   map_add' y₁ y₂ := Subtype.ext (map_add _ y₁ y₂)
   map_smul' r y := Subtype.ext (map_smul _ r y)
   left_inv _ := DFinsupp.ext fun _ ↦ Subtype.ext rfl
@@ -424,7 +427,7 @@ theorem directSum_eq_iSup (σ : ModulePreradical.{max v w, u} R)
     {ι : Type w} {M : ι → Type (max v w)} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
     (x : ↥(σ (ModuleCat.of R (⨁ i, M i)))) (i : ι) :
     (σ.directSumEquiv.{v, u, w}.symm x) i =
-      ⟨(x : ⨁ j, M j) i, (σ.mem_directSum_iff.{v, u, w} x.1).mp x.2 i⟩ := rfl
+      ⟨(x : ⨁ j, M j) i, (σ.mem_directSum_iff.{v, u, w} x.val).mp x.property i⟩ := rfl
 
 /-- Compatibility of `directSumEquiv` with summand inclusions `DirectSum.lof`. -/
 @[simp, grind =] theorem directSumEquiv_lof (σ : ModulePreradical.{max v w, u} R)
@@ -432,7 +435,7 @@ theorem directSum_eq_iSup (σ : ModulePreradical.{max v w, u} R)
     [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] (i : ι)
     (z : ↥(σ (ModuleCat.of R (M i)))) :
     (σ.directSumEquiv.{v, u, w} (DirectSum.lof R ι _ i z) : ⨁ j, M j) =
-      DirectSum.lof R ι M i z.1 :=
+      DirectSum.lof R ι M i z.val :=
   DirectSum.lmap_lof (fun j ↦ (σ (ModuleCat.of R (M j))).subtype) i z
 
 /-- Coordinate membership characterization of `σ` on a binary product `M₁ × M₂`. -/
@@ -461,9 +464,9 @@ and `↥(σ (ModuleCat.of R (M₁ × M₂)))`. -/
     (M₁ M₂ : Type v) [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂] :
     (↥(σ (ModuleCat.of R M₁)) × ↥(σ (ModuleCat.of R M₂))) ≃ₗ[R]
       ↥(σ (ModuleCat.of R (M₁ × M₂))) where
-  toFun y := ⟨(y.1.1, y.2.1), (σ.mem_prod_iff _).mpr ⟨y.1.2, y.2.2⟩⟩
-  invFun x := (⟨x.1.1, ((σ.mem_prod_iff x.1).mp x.2).1⟩,
-    ⟨x.1.2, ((σ.mem_prod_iff x.1).mp x.2).2⟩)
+  toFun y := ⟨(y.1.val, y.2.val), (σ.mem_prod_iff _).mpr ⟨y.1.property, y.2.property⟩⟩
+  invFun x := (⟨x.val.1, ((σ.mem_prod_iff x.val).mp x.property).1⟩,
+    ⟨x.val.2, ((σ.mem_prod_iff x.val).mp x.property).2⟩)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -473,19 +476,19 @@ and `↥(σ (ModuleCat.of R (M₁ × M₂)))`. -/
 @[simp, grind =] theorem prodEquiv_apply_coe (σ : ModulePreradical.{v, u} R)
     (M₁ M₂ : Type v) [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
     (y : ↥(σ (ModuleCat.of R M₁)) × ↥(σ (ModuleCat.of R M₂))) :
-    (σ.prodEquiv M₁ M₂ y : M₁ × M₂) = (y.1.1, y.2.1) := rfl
+    (σ.prodEquiv M₁ M₂ y : M₁ × M₂) = (y.1.val, y.2.val) := rfl
 
 /-- First coordinate of `(prodEquiv M₁ M₂).symm x`. -/
 @[simp, grind =] theorem prodEquiv_symm_apply_fst (σ : ModulePreradical.{v, u} R)
     (M₁ M₂ : Type v) [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
     (x : ↥(σ (ModuleCat.of R (M₁ × M₂)))) :
-    ((σ.prodEquiv M₁ M₂).symm x).1 = ⟨x.1.1, ((σ.mem_prod_iff x.1).mp x.2).1⟩ := rfl
+    ((σ.prodEquiv M₁ M₂).symm x).1 = ⟨x.val.1, ((σ.mem_prod_iff x.val).mp x.property).1⟩ := rfl
 
 /-- Second coordinate of `(prodEquiv M₁ M₂).symm x`. -/
 @[simp, grind =] theorem prodEquiv_symm_apply_snd (σ : ModulePreradical.{v, u} R)
     (M₁ M₂ : Type v) [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
     (x : ↥(σ (ModuleCat.of R (M₁ × M₂)))) :
-    ((σ.prodEquiv M₁ M₂).symm x).2 = ⟨x.1.2, ((σ.mem_prod_iff x.1).mp x.2).2⟩ := rfl
+    ((σ.prodEquiv M₁ M₂).symm x).2 = ⟨x.val.2, ((σ.mem_prod_iff x.val).mp x.property).2⟩ := rfl
 
 end DirectSums
 end ModulePreradical

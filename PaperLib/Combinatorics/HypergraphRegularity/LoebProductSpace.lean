@@ -34,7 +34,7 @@ section Space
 
 /-- A finite-stage coordinate tuple over the part subset `S`. -/
 abbrev Coord {m : ℕ} (V : ℕ → Fin m → Type) (S : Finset (Fin m)) (n : ℕ) : Type :=
-  ∀ t : S, V n t.1
+  ∀ t : S, V n t.val
 
 /-- The no-quotient ultraproduct space over part subset `S`, tagged by the ultrafilter `𝒰` so that
 it carries a canonical Loeb `MeasurableSpace` instance. -/
@@ -56,7 +56,7 @@ instance instNonemptySpace [∀ n t, Nonempty (V n t)] (S : Finset (Fin m)) :
 /-- Restriction of a finite-stage coordinate tuple along `S ⊆ R`. -/
 def projCoord {S R : Finset (Fin m)} (hSR : S ⊆ R) (n : ℕ)
     (x : Coord V R n) : Coord V S n :=
-  fun t ↦ x ⟨t.1, hSR t.2⟩
+  fun t ↦ x ⟨t.val, hSR t.property⟩
 
 /-- Coordinate projection along `S ⊆ R`. -/
 def projSub {S R : Finset (Fin m)} (hSR : S ⊆ R)
@@ -91,14 +91,14 @@ def splitCoord {S R : Finset (Fin m)} (hSR : S ⊆ R) (n : ℕ) :
     Coord V R n ≃ Coord V S n × Coord V (R \ S) n where
   toFun x := (projCoord V hSR n x, projCoord V Finset.sdiff_subset n x)
   invFun p t :=
-    if h : t.1 ∈ S then p.1 ⟨t.1, h⟩ else p.2 ⟨t.1, Finset.mem_sdiff.mpr ⟨t.2, h⟩⟩
+    if h : t.val ∈ S then p.1 ⟨t.val, h⟩ else p.2 ⟨t.val, Finset.mem_sdiff.mpr ⟨t.property, h⟩⟩
   left_inv x := by
     funext t
-    by_cases h : t.1 ∈ S <;> simp [projCoord, h]
+    by_cases h : t.val ∈ S <;> simp [projCoord, h]
   right_inv p := by
     ext t
-    · simp [projCoord, t.2]
-    · have ht : t.1 ∉ S := (Finset.mem_sdiff.mp t.2).2
+    · simp [projCoord, t.property]
+    · have ht : t.val ∉ S := (Finset.mem_sdiff.mp t.property).2
       simp [projCoord, ht]
 
 /-- Splitting `Space V 𝒰 R` into `Space V 𝒰 S × Space V 𝒰 (R \ S)`. -/
@@ -194,10 +194,10 @@ lemma projFull_splitSpace_symm_eq (S R : Finset (Fin m))
   ext n t
   simp only [projFull_atStage, splitSpace_symm_atStage, projCoord, splitCoord,
     Equiv.coe_fn_symm_mk, projSub_atStage]
-  by_cases hS : t.1 ∈ S
-  · have hRS : t.1 ∈ R ∩ S := Finset.mem_inter.mpr ⟨t.2, hS⟩
+  by_cases hS : t.val ∈ S
+  · have hRS : t.val ∈ R ∩ S := Finset.mem_inter.mpr ⟨t.property, hS⟩
     simp [hS, hRS]
-  · have hRS : t.1 ∉ R ∩ S := fun h ↦ hS (Finset.mem_inter.mp h).2
+  · have hRS : t.val ∉ R ∩ S := fun h ↦ hS (Finset.mem_inter.mp h).2
     simp [hS, hRS]
 
 end Space
@@ -330,7 +330,7 @@ lemma intSet_eq_empty_iff [∀ n t, Nonempty (V n t)] (S : Finset (Fin m))
       have hc : ({n | A n = ∅}ᶜ : Set ℕ) ∈ 𝒰 := Ultrafilter.compl_mem_iff_notMem.mpr hNot
       convert hc using 1
       ext n
-      simp [Set.nonempty_iff_ne_empty]
+      simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, Set.ne_empty_iff_nonempty]
     let x : Space V 𝒰 S :=
       ⟨fun n ↦ if h : (A n).Nonempty then h.choose else Classical.arbitrary _⟩
     have hx : x ∈ intSet V 𝒰 S A := by
@@ -417,7 +417,7 @@ theorem loeb_saturation [∀ n t, Nonempty (V n t)]
         exact hNe.ne_empty rfl
       convert Ultrafilter.compl_mem_iff_notMem.mpr hNot using 1
       ext n
-      simp [Set.nonempty_iff_ne_empty]
+      simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, Set.ne_empty_iff_nonempty]
     have hMem₂ : Set.Ici N ∈ (𝒰 : Filter ℕ) := h𝒰 (Filter.mem_atTop N)
     exact Filter.inter_mem hMem₂ hMem₁
   let K : ℕ → Finset ℕ := fun n ↦

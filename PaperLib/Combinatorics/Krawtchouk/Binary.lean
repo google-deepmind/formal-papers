@@ -51,6 +51,11 @@ binary identities, inequalities, and nonsingularity results:
   `Krawtchouk.eq_zero_of_sum_tauCeti_two_arg_dropZeroOne_eq_zero`,
   `Krawtchouk.linearIndependent_tauCeti_two_dropZero`,
   `Krawtchouk.linearIndependent_tauCeti_two_dropZeroOne`.
+
+## References
+
+* Rupert Li, *Unique Optima of the Delsarte Linear Program*, arXiv:2204.06090 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

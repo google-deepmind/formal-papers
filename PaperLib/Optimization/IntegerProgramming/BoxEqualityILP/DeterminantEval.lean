@@ -38,6 +38,11 @@ base-`(k + 1)` permutation codes (`r ≤ k`), polynomial-time computability of d
 - **Polynomial-time evaluation**: `Optimization.computableInPolyTime_tupleDigit`,
   `Optimization.computableInPolyTime_matrixDet`.
 - **Non-vacuity witness**: `Optimization.exists_det_eval_witness`.
+
+## References
+
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,11 +88,11 @@ theorem tupleDigit_eq_zero_of_lt_pow {b code m p : ℕ} (hcode : code < b ^ m) (
     rw [Nat.div_eq_of_lt (hcode.trans_le hpow), Nat.zero_mod]
 
 /-- Base-`b` positional encoding `∑ p : Fin m, f p * b ^ p.1` of a length-`m` tuple. -/
-def tupleCode {m : ℕ} (b : ℕ) (f : Fin m → ℕ) : ℕ := ∑ p : Fin m, f p * b ^ p.1
+def tupleCode {m : ℕ} (b : ℕ) (f : Fin m → ℕ) : ℕ := ∑ p : Fin m, f p * b ^ p.val
 
 /-- Definitional equality for `Optimization.tupleCode`. -/
 theorem tupleCode_def {m : ℕ} (b : ℕ) (f : Fin m → ℕ) :
-    tupleCode b f = ∑ p : Fin m, f p * b ^ p.1 := by rfl
+    tupleCode b f = ∑ p : Fin m, f p * b ^ p.val := by rfl
 
 /-- The base-`b` positional code of an empty tuple `Fin 0 → ℕ` is `0`. -/
 @[simp, grind =]
@@ -124,7 +129,7 @@ theorem tupleCode_lt_pow {m b : ℕ} (hb : 0 < b) (f : Fin m → ℕ) (hf : ∀ 
 /-- Extracting the `p`-th base-`b` digit from `tupleCode b f` recovers `f p` when all digits are
 strictly less than `b`. -/
 theorem tupleDigit_tupleCode {m b : ℕ} {f : Fin m → ℕ} (hf : ∀ p, f p < b) (p : Fin m) :
-    tupleDigit b (tupleCode b f) p.1 = f p := by
+    tupleDigit b (tupleCode b f) p.val = f p := by
   induction m with
   | zero => exact p.elim0
   | succ m ih =>
@@ -141,7 +146,7 @@ theorem tupleDigit_tupleCode {m b : ℕ} {f : Fin m → ℕ} (hf : ∀ p, f p < 
 
 /-- Re-encoding the first `m` base-`b` digits of `code < b ^ m` recovers `code`. -/
 theorem tupleCode_tupleDigit {m b code : ℕ} (hb : 0 < b) (hcode : code < b ^ m) :
-    tupleCode b (fun p : Fin m ↦ tupleDigit b code p.1) = code := by
+    tupleCode b (fun p : Fin m ↦ tupleDigit b code p.val) = code := by
   induction m generalizing code with
   | zero =>
     simp only [pow_zero] at hcode
@@ -154,8 +159,8 @@ theorem tupleCode_tupleDigit {m b code : ℕ} (hb : 0 < b) (hcode : code < b ^ m
     have hdiv_lt : code / b < b ^ m := by
       rw [pow_succ'] at hcode
       exact (Nat.div_lt_iff_lt_mul hb).mpr (by rw [mul_comm]; exact hcode)
-    have hstep : (fun q : Fin m ↦ tupleDigit b code q.succ.1) =
-        fun q : Fin m ↦ tupleDigit b (code / b) q.1 := by
+    have hstep : (fun q : Fin m ↦ tupleDigit b code q.succ.val) =
+        fun q : Fin m ↦ tupleDigit b (code / b) q.val := by
       ext q
       simp [tupleDigit_def, Fin.val_succ, pow_succ', ← Nat.div_div_eq_div_mul]
     rw [h0, hstep, ih hdiv_lt, Nat.mod_add_div]
@@ -254,17 +259,18 @@ private lemma neg_one_pow_eq_ite_mod_two (n : ℕ) :
 
 private lemma isInjTupleCode_tupleCode {k r : ℕ} (hrk : r ≤ k) (σ : Fin r → Fin r)
     (hσ : Function.Injective σ) :
-    isInjTupleCode k r (tupleCode (k + 1) fun p ↦ (σ p).1) = true := by
-  let sigCode := tupleCode (k + 1) (fun p : Fin r ↦ (σ p).1)
-  have hf : ∀ p : Fin r, (σ p).1 < k + 1 := fun p ↦ (σ p).2.trans_le (hrk.trans (Nat.le_succ k))
+    isInjTupleCode k r (tupleCode (k + 1) fun p ↦ (σ p).val) = true := by
+  let sigCode := tupleCode (k + 1) (fun p : Fin r ↦ (σ p).val)
+  have hf : ∀ p : Fin r, (σ p).val < k + 1 :=
+    fun p ↦ (σ p).isLt.trans_le (hrk.trans (Nat.le_succ k))
   have hsig_lt : sigCode < (k + 1) ^ r := tupleCode_lt_pow (Nat.succ_pos k) _ hf
-  have hdig : ∀ (p : ℕ) (hp : p < r), tupleDigit (k + 1) sigCode p = (σ ⟨p, hp⟩).1 :=
+  have hdig : ∀ (p : ℕ) (hp : p < r), tupleDigit (k + 1) sigCode p = (σ ⟨p, hp⟩).val :=
     fun p hp ↦ tupleDigit_tupleCode hf ⟨p, hp⟩
   rw [isInjTupleCode_def]
   simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
     decide_eq_true_eq]
   refine ⟨⟨fun p hp ↦ ?_, fun p _ ↦ ?_⟩, fun p hp q hq ↦ ?_⟩
-  · rw [hdig p hp]; exact (σ ⟨p, hp⟩).2
+  · rw [hdig p hp]; exact (σ ⟨p, hp⟩).isLt
   · by_cases hpr : p < r
     · exact Or.inl hpr
     · exact Or.inr (tupleDigit_eq_zero_of_lt_pow hsig_lt (not_lt.mp hpr))
@@ -284,10 +290,11 @@ private lemma length_filter_range_eq_card (n : ℕ) (P : ℕ → Bool) :
     Finset.mem_range]
 
 private lemma tupleCodeInvCount_tupleCode {k r : ℕ} (hrk : r ≤ k) (σ : Fin r → Fin r) :
-    tupleCodeInvCount k r (tupleCode (k + 1) fun p ↦ (σ p).1) = Matrix.permInvCount r σ := by
-  let sigCode := tupleCode (k + 1) (fun p : Fin r ↦ (σ p).1)
-  have hf : ∀ p : Fin r, (σ p).1 < k + 1 := fun p ↦ (σ p).2.trans_le (hrk.trans (Nat.le_succ k))
-  have hdig : ∀ (p : ℕ) (hp : p < r), tupleDigit (k + 1) sigCode p = (σ ⟨p, hp⟩).1 :=
+    tupleCodeInvCount k r (tupleCode (k + 1) fun p ↦ (σ p).val) = Matrix.permInvCount r σ := by
+  let sigCode := tupleCode (k + 1) (fun p : Fin r ↦ (σ p).val)
+  have hf : ∀ p : Fin r, (σ p).val < k + 1 :=
+    fun p ↦ (σ p).isLt.trans_le (hrk.trans (Nat.le_succ k))
+  have hdig : ∀ (p : ℕ) (hp : p < r), tupleDigit (k + 1) sigCode p = (σ ⟨p, hp⟩).val :=
     fun p hp ↦ tupleDigit_tupleCode hf ⟨p, hp⟩
   rw [tupleCodeInvCount_def, Matrix.permInvCount_def, length_filter_range_eq_card]
   rcases eq_or_ne r 0 with rfl | hr0
@@ -309,27 +316,27 @@ private lemma tupleCodeInvCount_tupleCode {k r : ℕ} (hrk : r ≤ k) (σ : Fin 
       rw [← hdig (pq % r) hq, ← hdig (pq / r) hp]
       exact hpq.2.2
     · intro pq₁ _ pq₂ _ h
-      have hd : pq₁ / r = pq₂ / r := congrArg (fun x : Fin r × Fin r ↦ x.1.1) h
-      have hm : pq₁ % r = pq₂ % r := congrArg (fun x : Fin r × Fin r ↦ x.2.1) h
+      have hd : pq₁ / r = pq₂ / r := congrArg (fun x : Fin r × Fin r ↦ x.1.val) h
+      have hm : pq₁ % r = pq₂ % r := congrArg (fun x : Fin r × Fin r ↦ x.2.val) h
       rw [← Nat.div_add_mod pq₁ r, ← Nat.div_add_mod pq₂ r, hd, hm]
     · rintro ⟨p, q⟩ hpq
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hpq
-      have hdiv : (p.1 * r + q.1) / r = p.1 := by
-        rw [mul_comm p.1 r, Nat.mul_add_div hrpos, Nat.div_eq_of_lt q.2, Nat.add_zero]
-      have hmod : (p.1 * r + q.1) % r = q.1 := by
-        rw [mul_comm p.1 r, Nat.mul_add_mod, Nat.mod_eq_of_lt q.2]
-      refine ⟨p.1 * r + q.1, ?_, Prod.ext (Fin.ext hdiv) (Fin.ext hmod)⟩
-      have hmul : p.1 * r + q.1 < r * r := by
-        have hp1 : p.1 + 1 ≤ r := p.2
-        have h1 : (p.1 + 1) * r ≤ r * r := Nat.mul_le_mul_right r hp1
+      have hdiv : (p.val * r + q.val) / r = p.val := by
+        rw [mul_comm p.val r, Nat.mul_add_div hrpos, Nat.div_eq_of_lt q.isLt, Nat.add_zero]
+      have hmod : (p.val * r + q.val) % r = q.val := by
+        rw [mul_comm p.val r, Nat.mul_add_mod, Nat.mod_eq_of_lt q.isLt]
+      refine ⟨p.val * r + q.val, ?_, Prod.ext (Fin.ext hdiv) (Fin.ext hmod)⟩
+      have hmul : p.val * r + q.val < r * r := by
+        have hp1 : p.val + 1 ≤ r := p.isLt
+        have h1 : (p.val + 1) * r ≤ r * r := Nat.mul_le_mul_right r hp1
         rw [Nat.add_one_mul] at h1
-        have hq1 : q.1 < r := q.2
+        have hq1 : q.val < r := q.isLt
         omega
       simp only [Finset.mem_filter, Finset.mem_range, Bool.and_eq_true, decide_eq_true_eq,
         hdiv, hmod]
       refine ⟨hmul, hpq.1, ?_⟩
       dsimp only [sigCode] at hdig
-      rw [hdig q.1 q.2, hdig p.1 p.2]
+      rw [hdig q.val q.isLt, hdig p.val p.isLt]
       exact hpq.2
 
 /-- For every `r ≤ k` and `M : Matrix (Fin r) (Fin r) ℤ`, summing `detTermOfCode k M sigCode`
@@ -348,21 +355,22 @@ theorem sum_range_detTermOfCode_eq_det {k r : ℕ} (hrk : r ≤ k)
     · simp [detTermOfCode_def, hc]
   rw [hfilter, Matrix.det_eq_sum_injFun M]
   symm
-  refine Finset.sum_bij (fun σ _ ↦ tupleCode (k + 1) fun p : Fin r ↦ (σ p).1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun σ _ ↦ tupleCode (k + 1) fun p : Fin r ↦ (σ p).val) ?_ ?_ ?_ ?_
   · intro σ hσ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-    have hf : ∀ p : Fin r, (σ p).1 < k + 1 := fun p ↦ (σ p).2.trans_le (hrk.trans (Nat.le_succ k))
-    have hlt_r : tupleCode (k + 1) (fun p : Fin r ↦ (σ p).1) < (k + 1) ^ r :=
+    have hf : ∀ p : Fin r, (σ p).val < k + 1 :=
+      fun p ↦ (σ p).isLt.trans_le (hrk.trans (Nat.le_succ k))
+    have hlt_r : tupleCode (k + 1) (fun p : Fin r ↦ (σ p).val) < (k + 1) ^ r :=
       tupleCode_lt_pow (Nat.succ_pos k) _ hf
-    have hlt_k : tupleCode (k + 1) (fun p : Fin r ↦ (σ p).1) < (k + 1) ^ k :=
+    have hlt_k : tupleCode (k + 1) (fun p : Fin r ↦ (σ p).val) < (k + 1) ^ k :=
       lt_of_lt_of_le hlt_r (Nat.pow_le_pow_right (Nat.succ_pos k) hrk)
     exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt_k, isInjTupleCode_tupleCode hrk σ hσ⟩
   · intro σ₁ _ σ₂ _ h
     ext p
-    have h1 : ∀ q : Fin r, (σ₁ q).1 < k + 1 :=
-      fun q ↦ (σ₁ q).2.trans_le (hrk.trans (Nat.le_succ k))
-    have h2 : ∀ q : Fin r, (σ₂ q).1 < k + 1 :=
-      fun q ↦ (σ₂ q).2.trans_le (hrk.trans (Nat.le_succ k))
+    have h1 : ∀ q : Fin r, (σ₁ q).val < k + 1 :=
+      fun q ↦ (σ₁ q).isLt.trans_le (hrk.trans (Nat.le_succ k))
+    have h2 : ∀ q : Fin r, (σ₂ q).val < k + 1 :=
+      fun q ↦ (σ₂ q).isLt.trans_le (hrk.trans (Nat.le_succ k))
     have hd1 := tupleDigit_tupleCode h1 p
     have hd2 := tupleDigit_tupleCode h2 p
     rw [h] at hd1
@@ -374,20 +382,20 @@ theorem sum_range_detTermOfCode_eq_det {k r : ℕ} (hrk : r ≤ k)
     simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
       decide_eq_true_eq] at hinj
     rcases hinj with ⟨⟨h1, h2⟩, h3⟩
-    let σ : Fin r → Fin r := fun p ↦ ⟨tupleDigit (k + 1) sigCode p.1, h1 p.1 p.2⟩
+    let σ : Fin r → Fin r := fun p ↦ ⟨tupleDigit (k + 1) sigCode p.val, h1 p.val p.isLt⟩
     have hσ_inj : Function.Injective σ := by
       intro p q hpq
       by_contra hne
-      have hpq_val : tupleDigit (k + 1) sigCode p.1 = tupleDigit (k + 1) sigCode q.1 :=
+      have hpq_val : tupleDigit (k + 1) sigCode p.val = tupleDigit (k + 1) sigCode q.val :=
         congrArg Fin.val hpq
-      rcases h3 p.1 p.2 q.1 q.2 with heq | hneq
+      rcases h3 p.val p.isLt q.val q.isLt with heq | hneq
       · exact hne (Fin.ext heq)
       · exact hneq hpq_val
     refine ⟨σ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hσ_inj⟩, ?_⟩
     have hback := tupleCode_tupleDigit (Nat.succ_pos k) hsig_lt
     have hsum_eq :
-        tupleCode (k + 1) (fun p : Fin k ↦ tupleDigit (k + 1) sigCode p.1) =
-          tupleCode (k + 1) (fun p : Fin r ↦ (σ p).1) := by
+        tupleCode (k + 1) (fun p : Fin k ↦ tupleDigit (k + 1) sigCode p.val) =
+          tupleCode (k + 1) (fun p : Fin r ↦ (σ p).val) := by
       simp only [tupleCode_def, σ]
       rw [Fin.sum_univ_eq_sum_range (fun p ↦ tupleDigit (k + 1) sigCode p * (k + 1) ^ p) k,
         Fin.sum_univ_eq_sum_range (fun p ↦ tupleDigit (k + 1) sigCode p * (k + 1) ^ p) r]
@@ -399,8 +407,9 @@ theorem sum_range_detTermOfCode_eq_det {k r : ℕ} (hrk : r ≤ k)
     rw [← hsum_eq, hback]
   · intro σ hσ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
-    let sigCode := tupleCode (k + 1) (fun p : Fin r ↦ (σ p).1)
-    have hf : ∀ p : Fin r, (σ p).1 < k + 1 := fun p ↦ (σ p).2.trans_le (hrk.trans (Nat.le_succ k))
+    let sigCode := tupleCode (k + 1) (fun p : Fin r ↦ (σ p).val)
+    have hf : ∀ p : Fin r, (σ p).val < k + 1 :=
+      fun p ↦ (σ p).isLt.trans_le (hrk.trans (Nat.le_succ k))
     have hinj : isInjTupleCode k r sigCode = true := isInjTupleCode_tupleCode hrk σ hσ
     have hinv : tupleCodeInvCount k r sigCode = Matrix.permInvCount r σ :=
       tupleCodeInvCount_tupleCode hrk σ
@@ -412,8 +421,8 @@ theorem sum_range_detTermOfCode_eq_det {k r : ℕ} (hrk : r ≤ k)
           else 0) = ∏ p : Fin r, M p (σ p) := by
       rw [← Fin.prod_univ_eq_prod_range]
       refine Finset.prod_congr rfl fun p _ ↦ ?_
-      have hdig : tupleDigit (k + 1) sigCode p.1 = (σ p).1 := tupleDigit_tupleCode hf p
-      simp only [p.2, ↓reduceDIte, hdig, (σ p).2]
+      have hdig : tupleDigit (k + 1) sigCode p.val = (σ p).val := tupleDigit_tupleCode hf p
+      simp only [p.isLt, ↓reduceDIte, hdig, (σ p).isLt]
     rw [detTermOfCode_def, ite_eq_left_iff.mpr (fun h ↦ absurd hinj h), hinv,
       neg_one_pow_eq_ite_mod_two, hprod]
 

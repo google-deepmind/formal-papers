@@ -631,9 +631,9 @@ theorem exists_hamiltonianChord_of_quadraticFiberBounds
     gal_critPt_uniform_bounds hG_cd hcLo hC₀ hC₂ hM hG_euler hG_dp hG_dq q₀ q₁ α
   let I := Set.Icc (0 : ℝ) 1
   let zSeq : ℕ → C(I, E × E) := fun n ↦
-    ⟨fun t ↦ (galQ q₀ q₁ (n + 1) (uSeq n) t.1, galP α (n + 1) (uSeq n) t.1),
+    ⟨fun t ↦ (galQ q₀ q₁ (n + 1) (uSeq n) t.val, galP α (n + 1) (uSeq n) t.val),
       ((continuous_galQ q₀ q₁ (n + 1) (uSeq n)).prodMk (continuous_galP α (n + 1) (uSeq n))).comp
-        continuous_subtype_val⟩
+        continuous_subtypeVal⟩
   set Ch := max (Real.sqrt (Kq + 1)) (Real.sqrt (Kp + 1))
   have hC_hold : 0 < Ch := lt_of_lt_of_le (Real.sqrt_pos.mpr (by linarith)) (le_max_left _ _)
   have heq_global : Equicontinuous (fun n : ℕ ↦ (zSeq n : I → E × E)) := by
@@ -641,10 +641,11 @@ theorem exists_hamiltonianChord_of_quadraticFiberBounds
     rw [Metric.equicontinuousAt_iff]
     intro ε hε
     refine ⟨(ε / Ch) ^ 2, by positivity, fun x hx n ↦ ?_⟩
-    have hbd := (hUnif (n + 1) (uSeq n) (huCrit n) (huUpper n)).1 x₀.1 x₀.2 x.1 x.2
+    have hbd := (hUnif (n +
+        1) (uSeq n) (huCrit n) (huUpper n)).1 x₀.val x₀.property x.val x.property
     have hdist : dist (zSeq n x₀) (zSeq n x) ≤ Ch * Real.sqrt (dist x x₀) := by
       rw [dist_comm, Prod.dist_eq, dist_eq_norm, dist_eq_norm]
-      have hdx : |x.1 - x₀.1| = dist x x₀ := rfl
+      have hdx : |x.val - x₀.val| = dist x x₀ := rfl
       rw [hdx] at hbd
       exact max_le
         (hbd.1.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.sqrt_nonneg _)))
@@ -660,7 +661,7 @@ theorem exists_hamiltonianChord_of_quadraticFiberBounds
     (isCompact_closedBall (0 : E × E) Rbd).of_isClosed_subset isClosed_closure
       (closure_minimal (by
         rintro _ ⟨n, rfl⟩; rw [Metric.mem_closedBall, dist_zero_right]
-        exact (hUnif (n + 1) (uSeq n) (huCrit n) (huUpper n)).2 x.1 x.2)
+        exact (hUnif (n + 1) (uSeq n) (huCrit n) (huUpper n)).2 x.val x.property)
         Metric.isClosed_closedBall)
   obtain ⟨σ, hσ, zLim, hzLim⟩ :=
     PaperLib.ContinuousMap.exists_subseq_tendsto_of_equicontinuousOn heq_all hpt

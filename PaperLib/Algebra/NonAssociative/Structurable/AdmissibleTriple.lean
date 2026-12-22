@@ -47,6 +47,11 @@ its separation properties (`¬ IsFlexible`, `¬ IsJordan`, `¬ IsAlternative`, n
 - `zeroTriple`, `not_isAdmissibleTriple_zeroTriple`, `zeroTriple_not_traceForm_nondeg_left`,
   `unitCubicTriple`, `not_isAdmissibleTriple_unitCubicTriple`, `exists_isAdmissibleTriple`,
   `exists_not_isAdmissibleTriple`
+
+## References
+
+* Ivan Kaygorodov, Elizaveta Okhapkina, *$δ$-derivations of semisimple finite-dimensional
+  structurable algebras*, arXiv:1212.0618 (2012) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -225,7 +230,9 @@ theorem isAdmissibleTriple_iff {F J J' : Type*} [CommRing F] [AddCommGroup J] [M
       (∃ j' k' l' : J', t.norm' j' k' l' ≠ 0) ∧
       (∀ j : J, t.sharpJ' (t.sharpJ j) = ⅟(6 : F) • (t.norm j j j • j)) ∧
       (∀ j' : J', t.sharpJ (t.sharpJ' j') = ⅟(6 : F) • (t.norm' j' j' j' • j')) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10⟩,
+  ⟨fun h ↦ ⟨h.traceForm_nondeg_left, h.traceForm_nondeg_right, h.traceForm_crossJ,
+      h.traceForm_crossJ', h.norm_symm_23, h.norm'_symm_23, h.norm_nontrivial, h.norm'_nontrivial,
+          h.adjoint_J, h.adjoint_J'⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩⟩
 
 namespace IsAdmissibleTriple

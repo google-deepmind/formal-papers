@@ -40,6 +40,11 @@ tensorization of `InformationTheory.klDiv` and `InformationTheory.jeffreysDiv`.
   `klDiv_infinitePi_eq_sum_of_eq_notMem`, `jeffreysDiv_infinitePi_eq_sum_of_eq_notMem`,
   `klDiv_infinitePi_eq_sum_of_eq_ge`, `exists_binaryJeffreys_pos_lt_top`,
   `binaryJeffreys_zero_one`.
+
+## References
+
+* Doron Cohen, Aryeh Kontorovich, Roi Weiss, *The Empirical Mean is Minimax Optimal for Local
+  Glivenko-Cantelli*, arXiv:2410.02835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +237,7 @@ private lemma continuousOn_binaryJeffreysFun {q : ℝ} (hq : q ∈ Ioo (0 : ℝ)
 /-- For fixed `q ∈ (0, 1)`, `r ↦ (binaryJeffreys q r).toReal` is continuous on `(0, 1)`. -/
 theorem continuousOn_toReal_binaryJeffreys {q : unitInterval} (hq : (q : ℝ) ∈ Ioo (0 : ℝ) 1) :
     ContinuousOn (fun r : unitInterval ↦ (binaryJeffreys q r).toReal) (Ioo 0 1) := by
-  refine ((continuousOn_binaryJeffreysFun hq).comp continuous_subtype_val.continuousOn
+  refine ((continuousOn_binaryJeffreysFun hq).comp continuous_subtypeVal.continuousOn
     fun (r : unitInterval) (hr : r ∈ Ioo (0 : unitInterval) 1) ↦ ⟨hr.1, hr.2⟩).congr fun r hr ↦ ?_
   rw [toReal_binaryJeffreys_of_mem_Ioo hq ⟨hr.1, hr.2⟩, binaryJeffreys_real_swap (q : ℝ) (r : ℝ)]
   rfl
@@ -285,7 +290,7 @@ $d_{\mathrm{bin}}(q \Vert q') \le d_{\mathrm{bin}}(q' \Vert q)$. -/
 theorem binaryKL_le_binaryKL_swap_of_le_half {q q' : unitInterval}
     (hqq' : (q : ℝ) ≤ q') (hq' : (q' : ℝ) ≤ 1 / 2) :
     binaryKL q q' ≤ binaryKL q' q := by
-  rcases eq_or_lt_of_le q.2.1 with hq0 | hq0
+  rcases eq_or_lt_of_le q.property.1 with hq0 | hq0
   · have hqz : q = 0 := Subtype.ext hq0.symm
     subst hqz
     by_cases hq'z : q' = 0
@@ -530,13 +535,13 @@ private noncomputable def piSplitFinset (X : ι → Type*) [∀ i, MeasurableSpa
     (s : Finset ι) : (Π i : ι, X i) ≃ᵐ (Π i : s, X i) × (Π i : {i : ι // i ∉ s}, X i) := by
   classical
   exact
-    { toFun := fun x ↦ (fun i ↦ x i.1, fun i ↦ x i.1)
+    { toFun := fun x ↦ (fun i ↦ x i.val, fun i ↦ x i.val)
       invFun := fun p i ↦ if hi : i ∈ s then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
       left_inv := fun x ↦ by funext i; by_cases hi : i ∈ s <;> simp [hi]
-      right_inv := fun p ↦ by ext i <;> simp [i.2]
+      right_inv := fun p ↦ by ext i <;> simp [i.property]
       measurable_toFun :=
-        (Measurable.of_eval fun i : s ↦ measurable_pi_apply i.1).prodMk
-          (Measurable.of_eval fun i : {i : ι // i ∉ s} ↦ measurable_pi_apply i.1)
+        (Measurable.of_eval fun i : s ↦ measurable_pi_apply i.val).prodMk
+          (Measurable.of_eval fun i : {i : ι // i ∉ s} ↦ measurable_pi_apply i.val)
       measurable_invFun := Measurable.of_eval fun i ↦ by
         by_cases hi : i ∈ s
         · convert (measurable_pi_apply (⟨i, hi⟩ : s)).comp measurable_fst using 1
@@ -547,27 +552,26 @@ private noncomputable def piSplitFinset (X : ι → Type*) [∀ i, MeasurableSpa
 private lemma map_infinitePi_piSplitFinset (ρ : (i : ι) → Measure (X i))
     [∀ i, IsProbabilityMeasure (ρ i)] (s : Finset ι) :
     (Measure.infinitePi ρ).map (piSplitFinset X s) =
-      (Measure.pi fun i : s ↦ ρ i.1).prod
-        (Measure.infinitePi fun i : {i : ι // i ∉ s} ↦ ρ i.1) := by
+      (Measure.pi fun i : s ↦ ρ i.val).prod
+        (Measure.infinitePi fun i : {i : ι // i ∉ s} ↦ ρ i.val) := by
   classical
   let e := piSplitFinset X s
   rw [MeasurableEquiv.map_apply_eq_iff_map_symm_apply_eq]
   refine (Measure.eq_infinitePi (μ := ρ) fun t E hE ↦ ?_).symm
-  rw [Measure.map_apply e.symm.measurable
-    (MeasurableSet.pi (Finset.countable_toSet t) fun i _ ↦ hE i)]
-  let E₁ : (i : s) → Set (X i) := fun i ↦ if i.1 ∈ t then E i.1 else Set.univ
+  rw [Measure.map_apply e.symm.measurable (MeasurableSet.pi (Finset.countable_toSet t) hE)]
+  let E₁ : (i : s) → Set (X i) := fun i ↦ if i.val ∈ t then E i.val else Set.univ
   let emb : ↥(t \ s) ↪ {i : ι // i ∉ s} :=
-    ⟨fun x ↦ ⟨x.1, (Finset.mem_sdiff.mp x.2).2⟩,
-      fun _ _ hxy ↦ Subtype.ext (by simpa using congrArg (fun z : {i : ι // i ∉ s} ↦ z.1) hxy)⟩
+    ⟨fun x ↦ ⟨x.val, (Finset.mem_sdiff.mp x.property).2⟩,
+      fun _ _ hxy ↦ Subtype.ext (by simpa using congrArg (fun z : {i : ι // i ∉ s} ↦ z.val) hxy)⟩
   let t₂ : Finset {i : ι // i ∉ s} := (t \ s).attach.map emb
   have hpre : e.symm ⁻¹' ((t : Set ι).pi E) =
-      ((Set.univ : Set s).pi E₁) ×ˢ ((t₂ : Set {i : ι // i ∉ s}).pi fun i ↦ E i.1) := by
+      ((Set.univ : Set s).pi E₁) ×ˢ ((t₂ : Set {i : ι // i ∉ s}).pi fun i ↦ E i.val) := by
     ext ⟨a, b⟩
     simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_prod, Set.mem_univ,
       forall_true_left, E₁, t₂, emb, Finset.mem_map, Finset.mem_attach, true_and]
     refine ⟨fun h ↦ ⟨fun i ↦ ?_, fun j ⟨⟨k, hk⟩, hkj⟩ ↦ ?_⟩, fun ⟨ha, hb⟩ i hit ↦ ?_⟩
     · split_ifs with hit
-      · simpa [e, piSplitFinset, i.2] using h i.1 hit
+      · simpa [e, piSplitFinset, i.property] using h i.val hit
       · exact Set.mem_univ _
     · rcases Finset.mem_sdiff.mp hk with ⟨hkt, hks⟩
       have hkj' : j = ⟨k, hks⟩ := hkj.symm; subst hkj'
@@ -576,14 +580,20 @@ private lemma map_infinitePi_piSplitFinset (ρ : (i : ι) → Measure (X i))
       · simpa [e, piSplitFinset, his, hit] using ha ⟨i, his⟩
       · simpa [e, piSplitFinset, his] using
           hb ⟨i, his⟩ ⟨⟨i, Finset.mem_sdiff.mpr ⟨hit, his⟩⟩, rfl⟩
-  rw [hpre, Measure.prod_prod, Measure.pi_pi, Measure.infinitePi_pi _ fun i _ ↦ hE i.1]
-  have hμs : ∏ i : s, ρ i.1 (E₁ i) = ∏ i ∈ t ∩ s, ρ i (E i) := by
-    have h1 : ∏ i : s, ρ i.1 (E₁ i) = ∏ i ∈ s, if i ∈ t then ρ i (E i) else 1 := by
+  rw [hpre, Measure.prod_prod, Measure.pi_pi,
+    Measure.infinitePi_pi _ fun i hi ↦ hE i.val <| by
+      simp only [t₂, emb, Finset.mem_map, Finset.mem_attach, true_and] at hi
+      rcases hi with ⟨⟨k, hk⟩, hki⟩
+      have h1 : i.val = k := congrArg Subtype.val hki.symm
+      rw [h1]
+      exact (Finset.mem_sdiff.mp hk).1]
+  have hμs : ∏ i : s, ρ i.val (E₁ i) = ∏ i ∈ t ∩ s, ρ i (E i) := by
+    have h1 : ∏ i : s, ρ i.val (E₁ i) = ∏ i ∈ s, if i ∈ t then ρ i (E i) else 1 := by
       rw [← Finset.prod_coe_sort s]
       refine Finset.prod_congr rfl fun i _ ↦ by dsimp only [E₁]; split_ifs <;> simp [measure_univ]
     rw [h1, Finset.prod_ite, Finset.prod_const_one, mul_one]
     congr 1; ext i; simp [Finset.mem_inter, and_comm]
-  have hμc : ∏ i ∈ t₂, ρ i.1 (E i.1) = ∏ i ∈ t \ s, ρ i (E i) := by
+  have hμc : ∏ i ∈ t₂, ρ i.val (E i.val) = ∏ i ∈ t \ s, ρ i (E i) := by
     simp only [t₂, emb, Finset.prod_map]; exact Finset.prod_attach (t \ s) fun i ↦ ρ i (E i)
   rw [hμs, hμc, Finset.prod_inter_mul_prod_sdiff]
 
@@ -593,8 +603,8 @@ theorem klDiv_infinitePi_eq_sum_of_eq_notMem {μ ν : (i : ι) → Measure (X i)
     [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)]
     {s : Finset ι} (h : ∀ i ∉ s, μ i = ν i) :
     klDiv (Measure.infinitePi μ) (Measure.infinitePi ν) = ∑ i ∈ s, klDiv (μ i) (ν i) := by
-  have htail : (fun i : {i : ι // i ∉ s} ↦ μ i.1) = fun i : {i : ι // i ∉ s} ↦ ν i.1 :=
-    funext fun i ↦ h i.1 i.2
+  have htail : (fun i : {i : ι // i ∉ s} ↦ μ i.val) = fun i : {i : ι // i ∉ s} ↦ ν i.val :=
+    funext fun i ↦ h i.val i.property
   rw [← klDiv_map_measurableEquiv _ _ (piSplitFinset X s), map_infinitePi_piSplitFinset μ s,
     map_infinitePi_piSplitFinset ν s, TauCeti.klDiv_prod_prod, klDiv_pi_eq_sum, htail,
     klDiv_self, add_zero, Finset.sum_coe_sort s fun i ↦ klDiv (μ i) (ν i)]

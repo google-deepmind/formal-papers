@@ -11,7 +11,11 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 import TauCeti.Analysis.PDE.HeatKernel.Semigroup
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -689,10 +693,11 @@ theorem memLp_parabolicLapOp {ε T : ℝ} (hε : 0 < ε) (hεT : ε ≤ T)
     {q : ℝ≥0∞} (hq : 1 ≤ q) {F : ℝ × EuclideanSpace ℝ (Fin d) → ℝ}
     (hF : MemLp F q volume) :
     MemLp (parabolicLapOp d ε T F) q volume :=
-  (eLpNorm_parabolicLapOp_le_young hε hεT hq hF.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top
-      (memLp_one_iff_integrable.2 (integrable_parabolicLapKernel hε hεT)).eLpNorm_lt_top
-      hF.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hq)).2 <|
+    (eLpNorm_parabolicLapOp_le_young hε hεT hq hF.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top
+        (memLp_one_iff_integrable.2 (integrable_parabolicLapKernel hε hεT)).eLpNorm_lt_top
+        hF.eLpNorm_lt_top)
 
 theorem parabolicLapOp_add_ae {ε T : ℝ} (hε : 0 < ε) (hεT : ε ≤ T)
     {q : ℝ≥0∞} (hq : 1 ≤ q) (hqtop : q ≠ ∞)
@@ -908,7 +913,8 @@ private lemma memLp_two_sections_ae
     exact (ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < 1 / 2)).1 h
   filter_upwards [ae_lt_top' (hF2.aestronglyMeasurable.eNorm.pow_const 2).lintegral_prod_right'
     hfin.ne, hF1_sec] with t ht h1t
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
     h1t.aestronglyMeasurable, ENNReal.toReal_ofNat]
   exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ht.ne
 
@@ -1042,7 +1048,7 @@ private lemma lintegral_sq_timeConv_le {ε T : ℝ} (hε : 0 < ε) (hεT : ε �
   have hconv1 : Integrable (m ⋆[ContinuousLinearMap.mul ℂ ℂ] f) volume :=
     hm_int.integrable_convolution (ContinuousLinearMap.mul ℂ ℂ) hf1
   have hconv2 : MemLp (m ⋆[ContinuousLinearMap.mul ℂ ℂ] f) 2 volume := by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
     refine (MeasureTheory.eLpNorm_convolution_le (ContinuousLinearMap.mul ℂ ℂ)
       hm_int.aestronglyMeasurable hf2.aestronglyMeasurable one_le_two).trans_lt ?_
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_ne_top.lt_top
@@ -1119,7 +1125,8 @@ private lemma spatialFourier_L2_xi_ae {F : ℝ × EuclideanSpace ℝ (Fin d) →
         ≤ ∫ x : E, ‖𝐞 (-⟪x, ξ⟫) • (F (t, x) : ℂ)‖ := norm_integral_le_integral_norm _
       _ = ∫ x : E, ‖F (t, x)‖ :=
           integral_congr_ae (.of_forall fun x => by simp [Circle.smul_def])
-  · rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hξm,
+  · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hξm,
       ENNReal.toReal_ofNat]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hξ2.ne
 

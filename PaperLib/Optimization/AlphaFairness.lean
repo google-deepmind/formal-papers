@@ -63,6 +63,12 @@ objective $\Psi_\alpha(x) = \sum_{k \in K} \psi_\alpha(x_k)$ for $\alpha \ge 0$:
   `Optimization.not_isMaxOn_alphaFairnessObj_budgetSimplexTwo_threeHalves`,
   `Optimization.exists_ne_isMaxOn_alphaFairnessObj_zero_budgetSimplexTwo`,
   `Optimization.exists_isMaxOn_alphaFairnessObj_half_not_pos`.
+
+## References
+
+* Yue Yu, Zhenyu Gao, Sarah H. Q. Li, Qinshuang Wei, John-Paul Clarke, et al., *Alpha-Fair
+  Routing in Urban Air Mobility with Risk-Aware Constraints*, arXiv:2310.00135 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -436,7 +442,7 @@ theorem upperSemicontinuous_alphaUtility (α : ℝ) : UpperSemicontinuous (alpha
           rcases lt_trichotomy z 0 with hz' | rfl | hz'
           · rw [alphaUtility_of_neg hz']; exact EReal.bot_lt_coe b
           · rw [alphaUtility_zero_of_lt_one hα]; exact hxb
-          · rw [alphaUtility_ne_one_of_pos hα.ne hz', EReal.coe_lt_coe_iff]
+          · rw [alphaUtility_ne_one_of_pos hα.ne hz', gt_iff_lt, EReal.coe_lt_coe_iff]
             simpa [g, max_eq_left hz'.le] using hz
         · have hα1 : 1 ≤ α := not_lt.1 hα
           have hbot_np : ∀ {z : ℝ}, z ≤ 0 → alphaUtility α z < (b : EReal) :=
@@ -447,7 +453,7 @@ theorem upperSemicontinuous_alphaUtility (α : ℝ) : UpperSemicontinuous (alpha
           · filter_upwards [isOpen_Iio.mem_nhds (Real.exp_pos b)] with z hz
             rcases le_or_gt z 0 with hz0 | hz0
             · exact hbot_np hz0
-            · rw [alphaUtility_one_of_pos hz0, EReal.coe_lt_coe_iff]
+            · rw [alphaUtility_one_of_pos hz0, gt_iff_lt, EReal.coe_lt_coe_iff]
               exact (Real.log_lt_iff_lt_exp hz0).2 hz
           · let B : ℝ := max (b * (1 - α)) 0 + 1
             have hB_pos : 0 < B := by positivity
@@ -455,7 +461,7 @@ theorem upperSemicontinuous_alphaUtility (α : ℝ) : UpperSemicontinuous (alpha
               (Real.rpow_pos_of_pos (inv_pos.2 hB_pos) _ : 0 < (B⁻¹) ^ ((α - 1)⁻¹))] with z hz
             rcases le_or_gt z 0 with hz0 | hz0
             · exact hbot_np hz0
-            · rw [alphaUtility_ne_one_of_pos h1α.ne' hz0, EReal.coe_lt_coe_iff]
+            · rw [alphaUtility_ne_one_of_pos h1α.ne' hz0, gt_iff_lt, EReal.coe_lt_coe_iff]
               have hexp_pos : 0 < α - 1 := sub_pos.2 h1α
               have hpow_lt : z ^ (α - 1) < B⁻¹ := (Real.rpow_lt_rpow hz0.le hz hexp_pos).trans_eq
                 (by rw [← Real.rpow_mul (inv_pos.2 hB_pos).le, inv_mul_cancel₀ hexp_pos.ne',

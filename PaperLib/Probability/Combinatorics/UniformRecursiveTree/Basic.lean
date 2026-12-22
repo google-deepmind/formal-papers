@@ -73,6 +73,8 @@ Descendant subtree decompositions, Pólya-urn moments, and uniform random recurs
   `doi:10.1002/rsa.3240050207`.
 * S. Janson, "Asymptotic degree distribution in random recursive trees",
   *Random Structures & Algorithms* **26** (2004), no. 1–2, 69–83, `doi:10.1002/rsa.20046`.
+* Simon Briend, Francisco Calvillo, Gábor Lugosi, *Archaeology of random recursive dags and
+  Cooper-Frieze random networks*, arXiv:2207.14601 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,9 +98,9 @@ theorem attachmentSeq_def (n : ℕ) :
 
 private def posFinEquiv (n : ℕ) : Fin (n - 1) ≃ {i : Fin n // 0 < (i : ℕ)} where
   toFun j := ⟨⟨(j : ℕ) + 1, by omega⟩, Nat.succ_pos _⟩
-  invFun i := ⟨(i.1 : ℕ) - 1, by have := i.1.isLt; have := i.2; omega⟩
+  invFun i := ⟨(i.val : ℕ) - 1, by have := i.val.isLt; have := i.property; omega⟩
   left_inv j := by ext; simp
-  right_inv i := by apply Subtype.ext; ext; have := i.2; dsimp; omega
+  right_inv i := by apply Subtype.ext; ext; have := i.property; dsimp; omega
 
 /-- There are `(n - 1)!` attachment sequences of order `n`. -/
 theorem card_attachmentSeq (n : ℕ) : Fintype.card (AttachmentSeq n) = (n - 1).factorial := by
@@ -290,14 +292,18 @@ theorem IsIncreasingTree.support_isChain_lt_of_isPath {n : ℕ} {G : SimpleGraph
 noncomputable def IsIncreasingTree.toAttachmentSeq {n : ℕ} {G : SimpleGraph (Fin n)}
     (hG : IsIncreasingTree G) : AttachmentSeq n :=
   fun i ↦
-    ⟨(@Classical.choose (Fin n) (fun u ↦ u < i.1 ∧ G.Adj u i.1) (hG i.1 i.2).exists : ℕ),
-      (@Classical.choose_spec (Fin n) (fun u ↦ u < i.1 ∧ G.Adj u i.1) (hG i.1 i.2).exists).1⟩
+    ⟨(@Classical.choose (Fin n) (fun u ↦ u < i.val ∧ G.Adj u i.val)
+        (hG i.val i.property).exists : ℕ),
+      (@Classical.choose_spec (Fin n) (fun u ↦ u < i.val ∧ G.Adj u i.val)
+        (hG i.val i.property).exists).1⟩
 
 /-- The parent chosen by `toAttachmentSeq` is adjacent to the vertex in `G`. -/
 theorem IsIncreasingTree.toAttachmentSeq_spec {n : ℕ} {G : SimpleGraph (Fin n)}
     (hG : IsIncreasingTree G) (i : {i : Fin n // 0 < (i : ℕ)}) :
-    G.Adj ⟨(hG.toAttachmentSeq i : ℕ), Nat.lt_trans (hG.toAttachmentSeq i).isLt i.1.isLt⟩ i.1 :=
-  (@Classical.choose_spec (Fin n) (fun u ↦ u < i.1 ∧ G.Adj u i.1) (hG i.1 i.2).exists).2
+    G.Adj ⟨(hG.toAttachmentSeq i : ℕ),
+      Nat.lt_trans (hG.toAttachmentSeq i).isLt i.val.isLt⟩ i.val :=
+  (@Classical.choose_spec (Fin n) (fun u ↦ u < i.val ∧ G.Adj u i.val)
+    (hG i.val i.property).exists).2
 
 @[simp]
 theorem recursiveTreeOfParent_toAttachmentSeq {n : ℕ} {G : SimpleGraph (Fin n)}
@@ -315,7 +321,7 @@ theorem recursiveTreeOfParent_toAttachmentSeq {n : ℕ} {G : SimpleGraph (Fin n)
           Nat.lt_trans (hG.toAttachmentSeq i).isLt v.isLt⟩ : Fin n) = u :=
         Fin.ext (congrArg (fun x : Fin (v : ℕ) ↦ (x : ℕ)) heq)
       rwa [hcast] at hadj
-    · obtain ⟨_, _, hz⟩ := hG v i.2
+    · obtain ⟨_, _, hz⟩ := hG v i.property
       have h1 := hz ⟨(hG.toAttachmentSeq i : ℕ),
         Nat.lt_trans (hG.toAttachmentSeq i).isLt v.isLt⟩
         ⟨(hG.toAttachmentSeq i).isLt, hG.toAttachmentSeq_spec i⟩
@@ -335,9 +341,9 @@ theorem toAttachmentSeq_recursiveTreeOfParent {n : ℕ} (π : AttachmentSeq n) :
 noncomputable def attachmentSeqEquivIncreasingTree (n : ℕ) :
     AttachmentSeq n ≃ {G : SimpleGraph (Fin n) // IsIncreasingTree G} where
   toFun π := ⟨recursiveTreeOfParent π, isIncreasingTree_recursiveTreeOfParent π⟩
-  invFun G := G.2.toAttachmentSeq
+  invFun G := G.property.toAttachmentSeq
   left_inv := toAttachmentSeq_recursiveTreeOfParent
-  right_inv G := Subtype.ext (recursiveTreeOfParent_toAttachmentSeq G.2)
+  right_inv G := Subtype.ext (recursiveTreeOfParent_toAttachmentSeq G.property)
 
 @[simp]
 theorem attachmentSeqEquivIncreasingTree_apply (n : ℕ) (π : AttachmentSeq n) :
@@ -347,7 +353,7 @@ theorem attachmentSeqEquivIncreasingTree_apply (n : ℕ) (π : AttachmentSeq n) 
 @[simp]
 theorem attachmentSeqEquivIncreasingTree_symm_apply (n : ℕ)
     (G : {G : SimpleGraph (Fin n) // IsIncreasingTree G}) :
-    (attachmentSeqEquivIncreasingTree n).symm G = G.2.toAttachmentSeq := by rfl
+    (attachmentSeqEquivIncreasingTree n).symm G = G.property.toAttachmentSeq := by rfl
 
 noncomputable instance instFintypeIncreasingTree (n : ℕ) :
     Fintype {G : SimpleGraph (Fin n) // IsIncreasingTree G} :=
@@ -388,7 +394,7 @@ private noncomputable abbrev attachmentSeqMeasure (n : ℕ) : Measure (Attachmen
 
 private lemma isProbabilityMeasure_factor (n : ℕ) (i : {i : Fin n // 0 < (i : ℕ)}) :
     IsProbabilityMeasure (ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i : ℕ)))) :=
-  let _ : Nonempty (Fin (i : ℕ)) := ⟨⟨0, i.2⟩⟩; inferInstance
+  let _ : Nonempty (Fin (i : ℕ)) := ⟨⟨0, i.property⟩⟩; inferInstance
 
 private instance instIsProbabilityMeasureAttachmentSeqMeasure (n : ℕ) :
     IsProbabilityMeasure (attachmentSeqMeasure n) := by
@@ -404,7 +410,8 @@ private lemma attachmentSeqMeasure_singleton {n : ℕ} (π : AttachmentSeq n) :
   rw [show attachmentSeqMeasure n {π} = (Measure.pi fun i : {i : Fin n // 0 < (i : ℕ)} ↦
     ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i : ℕ)))) {π} from rfl, hpi]
   have hfac : ∀ i : {i : Fin n // 0 < (i : ℕ)},
-      ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i : ℕ))) {π i} = ((i.1 : ℕ) : ℝ≥0∞)⁻¹ := by
+      ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i : ℕ))) {π i} =
+        ((i.val : ℕ) : ℝ≥0∞)⁻¹ := by
     intro i; rw [ProbabilityTheory.uniformOn_univ]; simp
   simp_rw [hfac, ← Equiv.prod_comp (posFinEquiv n)]
   have hprod : ∀ m : ℕ, (∏ j : Fin m, (((j : ℕ) + 1 : ℕ) : ℝ≥0∞)⁻¹) = (m.factorial : ℝ≥0∞)⁻¹ := by
@@ -415,7 +422,7 @@ private lemma attachmentSeqMeasure_singleton {n : ℕ} (π : AttachmentSeq n) :
       rw [ih, Nat.factorial_succ, Nat.cast_mul,
         ENNReal.mul_inv (Or.inl (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)))
           (Or.inl (ENNReal.natCast_ne_top _)), mul_comm]
-  have hrew : (∏ x : Fin (n - 1), (((posFinEquiv n x).1 : ℕ) : ℝ≥0∞)⁻¹) =
+  have hrew : (∏ x : Fin (n - 1), (((posFinEquiv n x).val : ℕ) : ℝ≥0∞)⁻¹) =
       ∏ j : Fin (n - 1), (((j : ℕ) + 1 : ℕ) : ℝ≥0∞)⁻¹ := Finset.prod_congr rfl fun _ _ ↦ rfl
   rw [hrew, hprod (n - 1), one_div]
 
@@ -491,13 +498,13 @@ theorem ae_isIncreasingTree_uniformRecursiveTreeMeasure (n : ℕ) :
 
 /-- Restrict an attachment sequence from `Fin n` to a prefix `Fin k` (`k ≤ n`). -/
 def attachmentSeqRestrict {k n : ℕ} (hkn : k ≤ n) (π : AttachmentSeq n) : AttachmentSeq k :=
-  fun i ↦ π ⟨Fin.castLE hkn i.1, i.2⟩
+  fun i ↦ π ⟨Fin.castLE hkn i.val, i.property⟩
 
 /-- Definitional evaluation of `PaperLib.SimpleGraph.attachmentSeqRestrict`. -/
 @[simp, grind =]
 theorem attachmentSeqRestrict_apply {k n : ℕ} (hkn : k ≤ n) (π : AttachmentSeq n)
     (i : {i : Fin k // 0 < (i : ℕ)}) :
-    attachmentSeqRestrict hkn π i = π ⟨Fin.castLE hkn i.1, i.2⟩ := by rfl
+    attachmentSeqRestrict hkn π i = π ⟨Fin.castLE hkn i.val, i.property⟩ := by rfl
 
 /-- Pulling back `recursiveTreeOfParent π` along `Fin.castLE hkn` equals restricting `π`. -/
 theorem comap_castLE_recursiveTreeOfParent {k n : ℕ} (hkn : k ≤ n) (π : AttachmentSeq n) :
@@ -509,35 +516,40 @@ private lemma map_attachmentSeqRestrict_attachmentSeqMeasure {k n : ℕ} (hkn : 
   have := isProbabilityMeasure_factor n
   refine (Measure.pi_eq fun s hs ↦ ?_).symm
   rw [Measure.map_apply (measurable_of_countable _) (MeasurableSet.univ_pi hs)]
-  let t : ∀ j : {j : Fin n // 0 < (j : ℕ)}, Set (Fin (j.1 : ℕ)) := fun j ↦
-    if h : (j.1 : ℕ) < k then show Set (Fin (j.1 : ℕ)) from s ⟨⟨(j.1 : ℕ), h⟩, j.2⟩ else Set.univ
+  let t : ∀ j : {j : Fin n // 0 < (j : ℕ)}, Set (Fin (j.val : ℕ)) := fun j ↦
+    if h : (j.val : ℕ) < k then
+      show Set (Fin (j.val : ℕ)) from s ⟨⟨(j.val : ℕ), h⟩, j.property⟩
+    else Set.univ
   have hpre : attachmentSeqRestrict hkn ⁻¹' Set.univ.pi s = Set.univ.pi t := by
     ext π; simp only [Set.mem_preimage, Set.mem_univ_pi, attachmentSeqRestrict, t]
-    exact ⟨fun h j ↦ by split_ifs with hjk; exacts [h ⟨⟨(j.1 : ℕ), hjk⟩, j.2⟩, Set.mem_univ _],
-      fun h i ↦ by simpa [i.1.isLt] using h ⟨Fin.castLE hkn i.1, i.2⟩⟩
+    exact ⟨fun h j ↦ by
+        split_ifs with hjk
+        exacts [h ⟨⟨(j.val : ℕ), hjk⟩, j.property⟩, Set.mem_univ _],
+      fun h i ↦ by simpa [i.val.isLt] using h ⟨Fin.castLE hkn i.val, i.property⟩⟩
   rw [hpre, Measure.pi_pi]
   let emb : {i : Fin k // 0 < (i : ℕ)} ↪ {j : Fin n // 0 < (j : ℕ)} :=
-    ⟨fun i ↦ ⟨Fin.castLE hkn i.1, i.2⟩, fun _ _ heq ↦
+    ⟨fun i ↦ ⟨Fin.castLE hkn i.val, i.property⟩, fun _ _ heq ↦
       Subtype.ext (Fin.castLE_injective hkn (congrArg Subtype.val heq))⟩
   let g : {j : Fin n // 0 < (j : ℕ)} → ℝ≥0∞ :=
-    fun j ↦ ProbabilityTheory.uniformOn (Set.univ : Set (Fin (j.1 : ℕ))) (t j)
+    fun j ↦ ProbabilityTheory.uniformOn (Set.univ : Set (Fin (j.val : ℕ))) (t j)
   change ∏ i : {j : Fin n // 0 < (j : ℕ)}, g i =
     ∏ i : {i : Fin k // 0 < (i : ℕ)},
-      ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i.1 : ℕ))) (s i)
+      ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i.val : ℕ))) (s i)
   rw [← Finset.prod_subset (Finset.subset_univ (Finset.univ.map emb)) (f := g) fun j _ hj ↦ ?_,
     Finset.prod_map]
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hik : ((emb i).1 : ℕ) < k := i.1.isLt
-    change ProbabilityTheory.uniformOn (Set.univ : Set (Fin ((emb i).1 : ℕ))) (t (emb i)) =
-      ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i.1 : ℕ))) (s i)
-    have hsub : (⟨⟨((emb i).1 : ℕ), hik⟩, (emb i).2⟩ : {i : Fin k // 0 < (i : ℕ)}) = i :=
+    have hik : ((emb i).val : ℕ) < k := i.val.isLt
+    change ProbabilityTheory.uniformOn (Set.univ : Set (Fin ((emb i).val : ℕ))) (t (emb i)) =
+      ProbabilityTheory.uniformOn (Set.univ : Set (Fin (i.val : ℕ))) (s i)
+    have hsub :
+        (⟨⟨((emb i).val : ℕ), hik⟩, (emb i).property⟩ : {i : Fin k // 0 < (i : ℕ)}) = i :=
       Subtype.ext (Fin.ext rfl)
-    have hteq : t (emb i) = s ⟨⟨((emb i).1 : ℕ), hik⟩, (emb i).2⟩ := by
+    have hteq : t (emb i) = s ⟨⟨((emb i).val : ℕ), hik⟩, (emb i).property⟩ := by
       dsimp [t]; split_ifs; rfl
     rw [hteq]
     cases hsub; rfl
-  · have hnot : ¬ (j.1 : ℕ) < k := fun hlt ↦
-      hj (Finset.mem_map.mpr ⟨⟨⟨(j.1 : ℕ), hlt⟩, j.2⟩, Finset.mem_univ _, by
+  · have hnot : ¬ (j.val : ℕ) < k := fun hlt ↦
+      hj (Finset.mem_map.mpr ⟨⟨⟨(j.val : ℕ), hlt⟩, j.property⟩, Finset.mem_univ _, by
         apply Subtype.ext; ext; rfl⟩)
     simp [g, t, hnot]
 
@@ -567,7 +579,7 @@ private def liftWalkCastLE {k n : ℕ} {G : SimpleGraph (Fin n)} (hkn : k ≤ n)
   | _, _, .cons hadj p, hsupp, hu, hv => by
     have hw : (_ : ℕ) < k := hsupp _ (List.mem_cons_of_mem _ (Walk.start_mem_support p))
     have hp := liftWalkCastLE hkn p (fun z hz ↦ hsupp z (List.mem_cons_of_mem _ hz)) hw hv
-    exact ⟨.cons (by simpa [comap_adj] using hadj) hp.1, congrArg (· + 1) hp.2⟩
+    exact ⟨.cons (by simpa [comap_adj] using hadj) hp.val, congrArg (· + 1) hp.property⟩
 
 /-- In any increasing tree `G` on `Fin n`, restricting to the prefix `Fin k` (`0 < k ≤ n`)
 preserves all root distances from `0`. -/
@@ -888,7 +900,7 @@ private lemma exp_mul_div_exp_pow_le_factorial {h : ℕ} (hh : 1 ≤ h) :
       calc (1 / ((1 + k : ℕ) : ℝ) + 1) ^ (1 + k)
           ≤ (Real.exp (1 / ((1 + k : ℕ) : ℝ))) ^ (1 + k) :=
             pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) _
-        _ = Real.exp 1 := by rw [← Real.exp_nat_mul]; congr 1; field_simp [hm.ne']
+        _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; congr 1; field_simp [hm.ne']
     have hpow : (((1 + (k + 1) : ℕ) : ℝ)) ^ (1 + k) ≤
         Real.exp 1 * (((1 + k : ℕ) : ℝ)) ^ (1 + k) := by
       rwa [div_pow, div_le_iff₀ (pow_pos hm _)] at h1
@@ -921,7 +933,7 @@ private lemma div_pow_le_exp_sub {A : ℝ} (hA : 0 ≤ A) {h : ℕ} (hh : 1 ≤ 
       = ((A / (h : ℝ) - 1) + 1) ^ h := by ring
     _ ≤ (Real.exp (A / (h : ℝ) - 1)) ^ h :=
         pow_le_pow_left₀ (by linarith [div_nonneg hA hh_pos.le]) (Real.add_one_le_exp _) h
-    _ = Real.exp (A - h) := by rw [← Real.exp_nat_mul]; congr 1; field_simp [hh_pos.ne']
+    _ = Real.exp (A - h) := by rw [← Real.exp_natCast_mul]; congr 1; field_simp [hh_pos.ne']
 
 private lemma uniformRecursiveTreeMeasure_real_exists_dist_ge_exp_tail_le_of_le_one
     {n : ℕ} (hn : 0 < n) {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ ≤ 1) :

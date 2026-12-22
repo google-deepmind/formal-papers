@@ -29,6 +29,11 @@ the `x`-axis `(0, 0)–(1, 0)` coincide with `D`'s `+` and `*` for every off-axi
   `Configuration.LeftAffineLine.lineAdd_xAxis`, `Configuration.LeftAffineLine.lineMul_xAxis`,
   `Configuration.LeftAffineLine.isSkewFieldOps_xAxis`: identification of geometric line arithmetic
   with `(D, +, *)` independently of `B₁`.
+
+## References
+
+* Orgest Zaka, James F. Peters, *Advances in the Geometry of the Ratio of Linear Points in the
+  Desargues Affine Plane Skew Field*, arXiv:2208.12745 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -808,25 +813,25 @@ private lemma finrank_affineSubspaceOfLeftAffine {K : Type*} [Field K] (l : Left
   exact finrank_span_singleton hv
 
 private def leftAffineOfCoord {K : Type*} [Field K] (s : AffinePlaneLine K) : LeftAffineLine K where
-  carrier := (s.1 : Set (K × K))
+  carrier := (s.val : Set (K × K))
   exists_param := by
-    have hs_ne : s.1 ≠ ⊥ := fun hbot ↦ by
-      have hd := s.2; rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hd
+    have hs_ne : s.val ≠ ⊥ := fun hbot ↦ by
+      have hd := s.property; rw [hbot, AffineSubspace.direction_bot, finrank_bot] at hd
       exact zero_ne_one hd
-    obtain ⟨p₀, hp₀⟩ := (AffineSubspace.nonempty_iff_ne_bot s.1).mpr hs_ne
-    obtain ⟨⟨v, hv_mem⟩, hv₀, hv_span⟩ := finrank_eq_one_iff'.mp s.2
+    obtain ⟨p₀, hp₀⟩ := (AffineSubspace.nonempty_iff_ne_bot s.val).mpr hs_ne
+    obtain ⟨⟨v, hv_mem⟩, hv₀, hv_span⟩ := finrank_eq_one_iff'.mp s.property
     refine ⟨p₀, v, Subtype.coe_ne_coe.mpr hv₀, ?_⟩
     ext p; constructor
     · intro hp
-      have hdir : p -ᵥ p₀ ∈ s.1.direction := AffineSubspace.vsub_mem_direction hp hp₀
+      have hdir : p -ᵥ p₀ ∈ s.val.direction := AffineSubspace.vsub_mem_direction hp hp₀
       obtain ⟨t, ht⟩ := hv_span ⟨p -ᵥ p₀, hdir⟩
       have htv : t • v = p - p₀ := congrArg Subtype.val ht
       have h1 := congrArg Prod.fst htv; have h2 := congrArg Prod.snd htv
       dsimp at h1 h2
       refine ⟨t, Prod.ext ?_ ?_⟩ <;> [linear_combination -h1; linear_combination -h2]
     · rintro ⟨t, rfl⟩
-      have hmem : t • v +ᵥ p₀ ∈ s.1 :=
-        AffineSubspace.vadd_mem_of_mem_direction (s.1.direction.smul_mem t hv_mem) hp₀
+      have hmem : t • v +ᵥ p₀ ∈ s.val :=
+        AffineSubspace.vadd_mem_of_mem_direction (s.val.direction.smul_mem t hv_mem) hp₀
       have hp : (p₀.1 + t * v.1, p₀.2 + t * v.2) = t • v +ᵥ p₀ :=
         Prod.ext (by dsimp; ring) (by dsimp; ring)
       exact hp ▸ hmem
@@ -881,9 +886,9 @@ def LeftAffineLine.xAxisPoint {D : Type*} [DivisionRing D] (x : D) :
 def LeftAffineLine.xAxisEquiv (D : Type*) [DivisionRing D] :
     D ≃ AffinePlane.LinePoint (lineOf (LeftAffineLine D) (xAxisO_ne_xAxisI D)) where
   toFun := LeftAffineLine.xAxisPoint
-  invFun p := p.1.1
+  invFun p := p.val.1
   left_inv _ := rfl
-  right_inv p := Subtype.ext (Prod.ext rfl ((mem_xAxis_iff p.1).mp p.2).symm)
+  right_inv p := Subtype.ext (Prod.ext rfl ((mem_xAxis_iff p.val).mp p.property).symm)
 
 /-- Applying `LeftAffineLine.xAxisEquiv D` yields `(x, 0)`. -/
 @[simp] lemma LeftAffineLine.xAxisEquiv_apply {D : Type*} [DivisionRing D] (x : D) :
@@ -893,7 +898,7 @@ def LeftAffineLine.xAxisEquiv (D : Type*) [DivisionRing D] :
 /-- Applying `(LeftAffineLine.xAxisEquiv D).symm` extracts the first coordinate. -/
 @[simp] lemma LeftAffineLine.xAxisEquiv_symm_apply {D : Type*} [DivisionRing D]
     (p : AffinePlane.LinePoint (lineOf (LeftAffineLine D) (xAxisO_ne_xAxisI D))) :
-    (LeftAffineLine.xAxisEquiv D).symm p = p.1.1 := by
+    (LeftAffineLine.xAxisEquiv D).symm p = p.val.1 := by
   unfold LeftAffineLine.xAxisEquiv; rfl
 
 /-- Zero on the `x`-axis corresponds to `0 : D`. -/
@@ -936,7 +941,7 @@ theorem LeftAffineLine.lineAdd_xAxis {D : Type*} [DivisionRing D] {B₁ : D × D
   have hOB₁ : ((0 : D), (0 : D)) ≠ B₁ :=
     fun e ↦ hB₁ (e ▸ mem_lineOf_left (xAxisO_ne_xAxisI D))
   have hBB₁ : ((y : D), (0 : D)) ≠ B₁ :=
-    fun e ↦ hB₁ (e ▸ (LeftAffineLine.xAxisEquiv D y).2)
+    fun e ↦ hB₁ (e ▸ (LeftAffineLine.xAxisEquiv D y).property)
   refine ⟨(x + B₁.1, B₁.2), ?_, ?_, ?_⟩
   · rw [leftAffine_mem_parallelThrough_iff (xAxisO_ne_xAxisI D)
       (mem_lineOf_left (xAxisO_ne_xAxisI D)) (mem_lineOf_right (xAxisO_ne_xAxisI D))]
@@ -961,7 +966,7 @@ theorem LeftAffineLine.lineMul_xAxis {D : Type*} [DivisionRing D] {B₁ : D × D
   have hIB₁ : ((1 : D), (0 : D)) ≠ B₁ :=
     fun e ↦ hB₁ (e ▸ mem_lineOf_right (xAxisO_ne_xAxisI D))
   have hBB₁ : ((y : D), (0 : D)) ≠ B₁ :=
-    fun e ↦ hB₁ (e ▸ (LeftAffineLine.xAxisEquiv D y).2)
+    fun e ↦ hB₁ (e ▸ (LeftAffineLine.xAxisEquiv D y).property)
   refine ⟨(x * B₁.1, x * B₁.2), ?_, ?_, ?_⟩
   · rw [leftAffine_mem_parallelThrough_iff hIB₁ (mem_lineOf_left hIB₁) (mem_lineOf_right hIB₁)]
     refine ⟨x, Prod.ext (by dsimp; noncomm_ring) (by dsimp; noncomm_ring)⟩

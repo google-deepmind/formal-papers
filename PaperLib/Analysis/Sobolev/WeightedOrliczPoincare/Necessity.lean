@@ -54,6 +54,11 @@ measurable weight `w : ℝ → ℝ≥0∞`:
   `MeasureTheory.poincareTildeRightConst_le_of_poincare`,
   `MeasureTheory.poincareTildeConst_le_of_poincare`,
   `MeasureTheory.poincareTildeConst_lt_top_of_one_lt`
+
+## References
+
+* Lucas Yong, *Weighted Orlicz-Poincaré inequalities in product spaces*, arXiv:2409.19102 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -76,7 +81,7 @@ private lemma ae_measure_singleton_zero_of_ne_top (m : Measure ℝ) {a b : ℝ}
     have hunion : (⋃ x : Icc a b, As x) = Icc a b := by
       ext z
       simp only [mem_iUnion, mem_singleton_iff, As]
-      exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
+      exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
     rw [hunion]; exact hm
   let bad : Set ℝ := Subtype.val '' {x : Icc a b | 0 < m (As x)}
   have hbad_res : (volume.restrict (Ioo a b)) bad = 0 :=

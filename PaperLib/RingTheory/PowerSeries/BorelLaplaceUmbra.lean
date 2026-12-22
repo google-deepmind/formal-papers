@@ -51,6 +51,9 @@ over `k`, verified under standard Lean axioms.
   (1980), 175–188, doi:10.1016/s0195-6698(80)80051-5.
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press, 1999,
   doi:10.1017/cbo9780511609589.
+* George Spahn, Doron Zeilberger, *Counting Permutations Where The Difference Between Entries
+  Located $r$ Places Apart Can never be $s$ (For any given positive integers $r$ and $s$)*,
+  arXiv:2211.02550 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +409,8 @@ theorem isDFinite_of_inhomogeneous_ode {k K : Type*} [Field k] [Field K] [Algebr
   have : Module.Finite (RatFunc k) Y := Module.Finite.span_of_finite _ (Set.finite_range _)
   have hM_fin : Module.Finite (RatFunc k) M := by
     refine Module.Finite.of_surjective ((LinearMap.coprod Mg.subtype Y.subtype).codRestrict M
-      fun ⟨u, v⟩ ↦ Submodule.add_mem _ (Submodule.mem_sup_left u.2) (Submodule.mem_sup_right v.2))
+      fun ⟨u, v⟩ ↦ Submodule.add_mem _ (Submodule.mem_sup_left u.property)
+          (Submodule.mem_sup_right v.property))
       fun ⟨_, hz⟩ ↦ ?_
     obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp hz; exact ⟨(⟨u, hu⟩, ⟨v, hv⟩), rfl⟩
   have hode_laurent : ∑ i : Fin (n + 1), algebraMap k[X] (RatFunc k) (a i) •
@@ -678,7 +682,7 @@ private theorem isDFinite_of_degZ_zero {k : Type*} [Field k] (P Q : (k[X])[X])
   have hp_umb : borelLaplaceUmbra P.toPowerSeries = (p_umb : k⟦X⟧) := by
     ext n; rw [coeff_borelLaplaceUmbra, Polynomial.coeff_coe, Polynomial.coeff_coe,
       Polynomial.finsetSum_coeff]
-    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Polynomial.mem_support_iff]
+    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
     split_ifs with h
     · rfl
     · rw [Polynomial.notMem_support_iff.mp h, map_zero]
@@ -727,7 +731,7 @@ theorem isDFinite_borelLaplaceUmbra_of_mul_eq {k : Type*} [Field k] (P Q : (k[X]
     let T_sub : Polynomial.degreeLT (RatFunc k) M →ₗ[RatFunc k]
         Polynomial.degreeLT (RatFunc k) (M + r) :=
       (T.comp (Polynomial.degreeLT (RatFunc k) M).subtype).codRestrict _
-        fun B ↦ umbraDiffOp_mem_degreeLT hQ_rat_ne hQdeg B.2
+        fun B ↦ umbraDiffOp_mem_degreeLT hQ_rat_ne hQdeg B.property
     let S_poly : Fin (r + 1) → (k[X])[X] := fun j ↦
       Polynomial.Bivariate.swap (rationalIterNum P Q j * Q ^ (r - (j : ℕ)))
     have hS_mem : ∀ j : Fin (r + 1),
@@ -773,14 +777,15 @@ theorem isDFinite_borelLaplaceUmbra_of_mul_eq {k : Type*} [Field k] (P Q : (k[X]
     obtain ⟨⟨c, B_deg⟩, hker, hne⟩ :=
       Submodule.exists_mem_ne_zero_of_ne_bot (LinearMap.ker_ne_bot_of_finrank_lt (f := Φ) hrank)
     rw [LinearMap.mem_ker] at hker
-    have hrel_rat : ∑ j : Fin (r + 1), c j • ((S_poly j).map ι) = T B_deg.1 := by
+    have hrel_rat : ∑ j : Fin (r + 1), c j • ((S_poly j).map ι) = T B_deg.val := by
       dsimp only [Φ] at hker
       simpa [S_rat, T_sub] using congrArg Subtype.val (sub_eq_zero.mp hker)
     have hc_ne : c ≠ 0 := fun hc0 ↦ hne (Prod.ext hc0 (Subtype.ext
-      (umbraDiffOp_injective hQ_rat_ne r ((by simpa [hc0] using hrel_rat.symm : T B_deg.1 = 0).trans
+      (umbraDiffOp_injective hQ_rat_ne r ((by simpa [hc0] using hrel_rat.symm : T B_deg.val =
+          0).trans
         (map_zero _).symm))))
     -- Step 3: Clear denominators in `k[X]` and swap variables back to `(k[Z])[X]`.
-    obtain ⟨D, a, B', hD_ne, ha_map, hB'_map⟩ := exists_clear_denom c B_deg.1
+    obtain ⟨D, a, B', hD_ne, ha_map, hB'_map⟩ := exists_clear_denom c B_deg.val
     have ha_ne : a ≠ 0 := fun ha0 ↦ hc_ne <| funext fun j ↦ by
       have h0 := congrArg ι (congrFun ha0 j); rw [ha_map j, Pi.zero_apply, map_zero] at h0
       exact (mul_eq_zero.mp h0).resolve_left ((hinj.ne_iff' (map_zero _)).mpr hD_ne)
@@ -795,7 +800,7 @@ theorem isDFinite_borelLaplaceUmbra_of_mul_eq {k : Type*} [Field k] (P Q : (k[X]
           rw [Polynomial.map_mul, Polynomial.map_C, ha_map j, Polynomial.C_mul, mul_assoc]
       have hRHS : (Q_swap * (B'.derivative - B') -
           ((r : ℕ) : (k[X])[X]) * Q_swap.derivative * B').map ι =
-          Polynomial.C (ι D) * T B_deg.1 := by
+          Polynomial.C (ι D) * T B_deg.val := by
         dsimp [T, umbraDiffOp, Q_rat]
         rw [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_mul, Polynomial.map_mul,
           Polynomial.map_sub, Polynomial.map_natCast, Polynomial.C_eq_natCast,

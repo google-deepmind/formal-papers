@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -18,9 +19,10 @@ as the inverse of $w \mapsto w e^w$ on $[-1, \infty)$ onto $[-e^{-1}, \infty)$, 
 characterizing functional equations, special values, sign and monotonicity properties, continuity,
 strict differentiability and derivative formulas on $(-e^{-1}, \infty)$, elementary and
 Hoorfar--Hassani upper/lower bounds, unbounded growth and two-term asymptotic expansion at
-$+\infty$, power-tower inversion $(x / c)^x \le a \implies x \le \ln a / W_0(\ln a / c)$, and
-closed-form solutions of log-linear equations $a x + b \ln x = c$ and
-$\ln(u / a + 1) + b u + c = 0$.
+$+\infty$, power-tower inversion $(x / c)^x \le a \implies x \le \ln a / W_0(\ln a / c)$,
+closed-form solutions of log-linear equations $a x + b \ln x = c$,
+$\ln(u / a + 1) + b u + c = 0$, and $1 - e^{-\xi} = a (1 - \xi)$, and six-decimal bounds on the
+omega constant $\Omega = W_0(1)$.
 
 ## Main declarations
 
@@ -33,7 +35,8 @@ $\ln(u / a + 1) + b u + c = 0$.
   `Real.lambertW_nonneg_iff`, `Real.lambertW_pos_iff`, `Real.lambertW_eq_zero_iff`:
   special values and sign characterizations.
 * `Real.lambertW_strictMonoOn`, `Real.lambertW_monoOn`, `Real.lambertW_le_iff`,
-  `Real.le_lambertW_iff`, `Real.continuousOn_lambertW`, `Real.continuousAt_lambertW`,
+  `Real.le_lambertW_iff`, `Real.lambertW_lt_iff`, `Real.lt_lambertW_iff`,
+  `Real.continuousOn_lambertW`, `Real.continuousAt_lambertW`,
   `Real.tendsto_lambertW_atTop`: monotonicity, order equivalences, continuity, and growth to
   $+\infty$.
 * `Real.hasStrictDerivAt_lambertW`, `Real.hasDerivAt_lambertW`,
@@ -57,6 +60,9 @@ $\ln(u / a + 1) + b u + c = 0$.
   $y \ln y = x$ on $(1, \infty)$ via $x / W_0(x)$.
 * `Real.tendsto_lambertW_mul_rpow_sub`: power-argument asymptotic expansion
   $W_0(c(B) B^{1/m}) = \frac{1}{m} \ln B - \ln\ln B + \ln m + \ln c_0 + o(1)$.
+* `Real.exp_neg_lambertW_one`, `Real.lambertW_one_bounds`,
+  `Real.one_sub_exp_neg_eq_mul_one_sub_iff`, `Real.one_sub_exp_neg_eq_one_sub_iff`:
+  omega-constant bounds and exponential-linear intersection $1 - e^{-\xi} = a (1 - \xi)$.
 -/
 
 public section
@@ -219,18 +225,18 @@ theorem lambertW_eq_zero_iff {x : ℝ} (hx : -exp (-1) ≤ x) : lambertW x = 0 �
   simp [eq_comm]
 
 private def wewOrderIso : Ici (-1 : ℝ) ≃o Ici (-exp (-1)) where
-  toFun w := ⟨w.1 * exp w.1, mapsTo_mul_exp w.2⟩
-  invFun x := ⟨lambertW x.1, lambertW_ge_neg_one x.2⟩
-  left_inv w := Subtype.ext (lambertW_mul_exp_self w.2)
-  right_inv x := Subtype.ext (lambertW_mul_exp x.2)
+  toFun w := ⟨w.val * exp w.val, mapsTo_mul_exp w.property⟩
+  invFun x := ⟨lambertW x.val, lambertW_ge_neg_one x.property⟩
+  left_inv w := Subtype.ext (lambertW_mul_exp_self w.property)
+  right_inv x := Subtype.ext (lambertW_mul_exp x.property)
   map_rel_iff' {u v} := by
-    change u.1 * exp u.1 ≤ v.1 * exp v.1 ↔ u.1 ≤ v.1
-    exact strictMonoOn_mul_exp.le_iff_le u.2 v.2
+    change u.val * exp u.val ≤ v.val * exp v.val ↔ u.val ≤ v.val
+    exact strictMonoOn_mul_exp.le_iff_le u.property v.property
 
 /-- The principal Lambert $W$ branch is continuous on $[-e^{-1}, \infty)$. -/
 theorem continuousOn_lambertW : ContinuousOn lambertW (Ici (-exp (-1))) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp wewOrderIso.toHomeomorph.symm.continuous
+  exact continuous_subtypeVal.comp wewOrderIso.toHomeomorph.symm.continuous
 
 /-- The principal Lambert $W$ branch is continuous at every $x > -e^{-1}$. -/
 theorem continuousAt_lambertW {x : ℝ} (hx : -exp (-1) < x) : ContinuousAt lambertW x :=
@@ -428,6 +434,18 @@ theorem le_lambertW_iff {x w : ℝ} (hx : -exp (-1) ≤ x) (hw : -1 ≤ w) :
   · intro h
     calc w = lambertW (w * exp w) := (lambertW_mul_exp_self hw).symm
       _ ≤ lambertW x := lambertW_monoOn hxw hx h
+
+/-- Strict order characterization: for $x \ge -e^{-1}$ and $w \ge -1$, $W_0(x) < w$ if and only
+if $x < w e^w$. -/
+theorem lambertW_lt_iff {x w : ℝ} (hx : -exp (-1) ≤ x) (hw : -1 ≤ w) :
+    lambertW x < w ↔ x < w * exp w := by
+  rw [← strictMonoOn_mul_exp.lt_iff_lt (lambertW_ge_neg_one hx) hw, lambertW_mul_exp hx]
+
+/-- Strict order characterization: for $x \ge -e^{-1}$ and $w \ge -1$, $w < W_0(x)$ if and only
+if $w e^w < x$. -/
+theorem lt_lambertW_iff {x w : ℝ} (hx : -exp (-1) ≤ x) (hw : -1 ≤ w) :
+    w < lambertW x ↔ w * exp w < x := by
+  rw [← strictMonoOn_mul_exp.lt_iff_lt hw (lambertW_ge_neg_one hx), lambertW_mul_exp hx]
 
 /-- Lower bound $\ln x - \ln(\ln x) \le W_0(x)$ for all $x \ge e$. -/
 theorem log_sub_log_log_le_lambertW {x : ℝ} (hx : exp 1 ≤ x) :
@@ -838,5 +856,98 @@ theorem tendsto_lambertW_mul_rpow_sub {m c₀ : ℝ} (hm : 0 < m) (hc₀ : 0 < c
     log_div one_ne_zero hm.ne', log_one, hlogX]
   dsimp only [X]
   ring
+
+/-! ### Omega constant bounds and exponential-linear intersection -/
+
+/-- Exponential identity $e^{-W_0(1)} = W_0(1)$ for the omega constant $\Omega = W_0(1)$. -/
+theorem exp_neg_lambertW_one : exp (-lambertW 1) = lambertW 1 := by
+  have h1 : -exp (-1) ≤ (1 : ℝ) := neg_exp_neg_one_lt_zero.le.trans zero_le_one
+  have hmul := lambertW_mul_exp h1
+  rw [exp_neg]
+  have hne : exp (lambertW 1) ≠ 0 := (exp_pos _).ne'
+  field_simp
+  linarith
+
+/-- Six-decimal enclosure of the omega constant:
+$567143 / 1000000 < W_0(1) < 567144 / 1000000$. -/
+theorem lambertW_one_bounds :
+    (567143 / 1000000 : ℝ) < lambertW 1 ∧ lambertW 1 < (567144 / 1000000 : ℝ) := by
+  have hdom : -exp (-1) ≤ (1 : ℝ) := neg_exp_neg_one_lt_zero.le.trans zero_le_one
+  constructor
+  · rw [lt_lambertW_iff hdom (by norm_num)]
+    set u : ℝ := 567143 / 1000000
+    have hsum := Real.exp_bound (x := u) (by norm_num [u]) (n := 8) (by norm_num)
+    rw [abs_le] at hsum
+    have hhi : exp u < (17632224 / 10000000 : ℝ) := by
+      have h2 := hsum.2
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, _root_.Nat.factorial] at h2
+      norm_num [u] at h2
+      linarith
+    have hu_pos : 0 < u := by norm_num [u]
+    calc u * exp u < u * (17632224 / 10000000) := mul_lt_mul_of_pos_left hhi hu_pos
+      _ < 1 := by norm_num [u]
+  · rw [lambertW_lt_iff hdom (by norm_num)]
+    set v : ℝ := 567144 / 1000000
+    have hsum := Real.exp_bound (x := v) (by norm_num [v]) (n := 8) (by norm_num)
+    rw [abs_le] at hsum
+    have hlo : (1763223 / 1000000 : ℝ) < exp v := by
+      have h1 := hsum.1
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, _root_.Nat.factorial] at h1
+      norm_num [v] at h1
+      have hv_eq : (70893 / 125000 : ℝ) = v := by norm_num [v]
+      rw [hv_eq] at h1
+      linarith
+    have hv_pos : 0 < v := by norm_num [v]
+    calc (1 : ℝ) < v * (1763223 / 1000000) := by norm_num [v]
+      _ < v * exp v := mul_lt_mul_of_pos_left hlo hv_pos
+
+/-- Exact solution of $1 - e^{-\xi} = a (1 - \xi)$ for $a > 0$: the unique real root is
+$\xi = W_0(a^{-1} e^{a^{-1} - 1}) - a^{-1} + 1$. -/
+theorem one_sub_exp_neg_eq_mul_one_sub_iff {a ξ : ℝ} (ha : 0 < a) :
+    1 - exp (-ξ) = a * (1 - ξ) ↔
+      ξ = lambertW (a⁻¹ * exp (a⁻¹ - 1)) - a⁻¹ + 1 := by
+  set z : ℝ := a⁻¹ * exp (a⁻¹ - 1)
+  have hz_pos : 0 < z := mul_pos (inv_pos.mpr ha) (exp_pos _)
+  have hz_dom : -exp (-1) ≤ z := neg_exp_neg_one_lt_zero.le.trans hz_pos.le
+  have hne_a : a ≠ 0 := ha.ne'
+  constructor
+  · intro h
+    have hexp_eq : exp (-ξ) = a * (ξ + a⁻¹ - 1) := by
+      have : a * (ξ + a⁻¹ - 1) = 1 - a * (1 - ξ) := by field_simp; ring
+      linarith
+    set w : ℝ := ξ + a⁻¹ - 1
+    have hw_pos : 0 < w := by
+      have : 0 < a * w := hexp_eq ▸ exp_pos (-ξ)
+      exact pos_of_mul_pos_right this ha.le
+    have hwe : w * exp w = z := by
+      have hξ : -ξ = (a⁻¹ - 1) - w := by simp only [w]; ring
+      rw [hξ, exp_sub, div_eq_iff (exp_pos w).ne'] at hexp_eq
+      simp only [z]
+      rw [hexp_eq]
+      field_simp
+    have hw_eq : w = lambertW z := ((lambertW_eq_iff hz_dom (by linarith)).mpr hwe).symm
+    linarith
+  · rintro rfl
+    set w := lambertW z
+    have hwe : w * exp w = z := lambertW_mul_exp hz_dom
+    have hneg : -(w - a⁻¹ + 1) = (a⁻¹ - 1) - w := by ring
+    have hexp_val : exp (-(w - a⁻¹ + 1)) = a * w := by
+      rw [hneg, exp_sub, div_eq_iff (exp_pos w).ne']
+      have : exp (a⁻¹ - 1) = a * z := by simp only [z]; field_simp
+      rw [this, ← hwe]
+      ring
+    rw [hexp_val]
+    have : a * (1 - (w - a⁻¹ + 1)) = 1 - a * w := by field_simp; ring
+    linarith
+
+/-- Special case $a = 1$: $1 - e^{-\xi} = 1 - \xi \iff \xi = W_0(1)$. -/
+theorem one_sub_exp_neg_eq_one_sub_iff {ξ : ℝ} :
+    1 - exp (-ξ) = 1 - ξ ↔ ξ = lambertW 1 := by
+  simpa using one_sub_exp_neg_eq_mul_one_sub_iff (a := 1) (ξ := ξ) zero_lt_one
+
+example : (432856 / 1000000 : ℝ) < 1 - lambertW 1 ∧
+    1 - lambertW 1 < (432857 / 1000000 : ℝ) := by
+  have h := lambertW_one_bounds
+  exact ⟨by linarith, by linarith⟩
 
 end Real

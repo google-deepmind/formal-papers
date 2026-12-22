@@ -44,6 +44,11 @@ fraction field $\mathbb{C}[x^{-1}]\{x\}$ inside `K⟦X⟧` and `K⸨X⸩`:
   formal Laurent series and characterization via $x^n g$.
 * `LaurentSeries.convergentSubfield`, `LaurentSeries.convergentSubalgebra`: the subfield
   $K[x^{-1}]\{x\} \subseteq K⸨X⸩$ of convergent Laurent germs.
+
+## References
+
+* Changgui Zhang, *On the positive powers of $q$-analogs of Euler series*, arXiv:2107.03536
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -350,7 +355,7 @@ theorem mem_convergentSubalgebra_iff (f : K⟦X⟧) :
 
 /-- Multiplicative inverse inside `PowerSeries.convergentSubalgebra K`. -/
 noncomputable def convergentInv (f : convergentSubalgebra K) : convergentSubalgebra K :=
-  ⟨(f : K⟦X⟧)⁻¹, PowerSeries.IsConvergent.inv f.2⟩
+  ⟨(f : K⟦X⟧)⁻¹, PowerSeries.IsConvergent.inv f.property⟩
 
 @[simp]
 theorem coe_convergentInv (f : convergentSubalgebra K) :
@@ -368,9 +373,9 @@ theorem mul_convergentInv (f : convergentSubalgebra K) (hf0 : constantCoeff (f :
 noncomputable def convergentRescale (q : Kˣ) :
     convergentSubalgebra K ≃ₐ[K] convergentSubalgebra K where
   toFun f := ⟨rescale (q : K) (f : K⟦X⟧),
-    (isConvergent_rescale_iff q (f : K⟦X⟧)).mpr ((mem_convergentSubalgebra_iff _).mp f.2)⟩
+    (isConvergent_rescale_iff q (f : K⟦X⟧)).mpr ((mem_convergentSubalgebra_iff _).mp f.property)⟩
   invFun f := ⟨rescale ((q⁻¹ : Kˣ) : K) (f : K⟦X⟧),
-    (isConvergent_rescale_iff q⁻¹ (f : K⟦X⟧)).mpr ((mem_convergentSubalgebra_iff _).mp f.2)⟩
+    (isConvergent_rescale_iff q⁻¹ (f : K⟦X⟧)).mpr ((mem_convergentSubalgebra_iff _).mp f.property)⟩
   left_inv f := Subtype.ext <| by
     dsimp only
     rw [rescale_rescale, Units.val_inv_eq_inv_val, mul_inv_cancel₀ q.ne_zero, rescale_one]
@@ -381,7 +386,7 @@ noncomputable def convergentRescale (q : Kˣ) :
     rfl
   map_mul' f g := Subtype.ext (map_mul _ _ _)
   map_add' f g := Subtype.ext (map_add _ _ _)
-  commutes' a := Subtype.ext <| by simp [algebraMap_eq]
+  map_smul' a f := Subtype.ext (by simp [Algebra.smul_def, algebraMap_eq])
 
 /-- Coercion of `convergentRescale q f` to `K⟦X⟧` equals `PowerSeries.rescale q f`. -/
 @[simp, grind =]

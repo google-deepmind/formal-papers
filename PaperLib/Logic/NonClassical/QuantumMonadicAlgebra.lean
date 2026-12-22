@@ -83,6 +83,10 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   (2022), 394001, `doi:10.1088/1751-8121/ac845b`.
 * G. Kalmbach, *Orthomodular Lattices*, London Mathematical Society Monographs, Academic Press,
   London, 1983, ISBN 0-12-394580-1, MR0716496, Zbl 0528.06012.
+* J. C. Abbott (1967), 'Semi-boolean algebra', Mat. Vesnik 4(19), 177-198 — missing classical
+  citation in ImplicationBridge.lean.
+* Joseph McDonald, *Orthogonality relations and operators on bounded quasi-implication
+  algebras*, arXiv:2507.17724 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

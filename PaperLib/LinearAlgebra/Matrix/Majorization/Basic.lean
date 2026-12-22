@@ -70,6 +70,11 @@ establishes the foundational theory of vector and matrix majorization:
 * `Matrix.exists_strongMajorizedBy_not_perm_fin2`,
   `Matrix.exists_weaklyMajorizedBy_not_directionalMajorizedBy_fin2`,
   `Matrix.exists_directionalMajorizedBy_not_strongMajorizedBy_fin42`.
+
+## References
+
+* Pavel Shteyner, *Majorizations for probability distributions, column stochastic matrices and
+  their linear preservers*, arXiv:2504.07908 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,14 +407,14 @@ theorem majorizedBy_zeroOneVecSet_iff {a b : Fin n → ℝ}
     simp only [Function.comp_apply, σ, Equiv.trans_apply]
     by_cases hai : a i = 1
     · rw [Equiv.sumCompl_symm_apply_of_pos (p := fun i : Fin n ↦ a i = 1) hai]
-      have hbi : b ((Fintype.equivOfCardEq hc1) ⟨i, hai⟩).1 = 1 :=
-        ((Fintype.equivOfCardEq hc1) ⟨i, hai⟩).2
+      have hbi : b ((Fintype.equivOfCardEq hc1) ⟨i, hai⟩).val = 1 :=
+        ((Fintype.equivOfCardEq hc1) ⟨i, hai⟩).property
       simpa [hai] using hbi.symm
     · rw [Equiv.sumCompl_symm_apply_of_neg (p := fun i : Fin n ↦ a i = 1) hai]
       have ha0 : a i = 0 := (ha i).resolve_right hai
-      have hbne : b ((Fintype.equivOfCardEq hc2) ⟨i, hai⟩).1 ≠ 1 :=
-        ((Fintype.equivOfCardEq hc2) ⟨i, hai⟩).2
-      have hb0 : b ((Fintype.equivOfCardEq hc2) ⟨i, hai⟩).1 = 0 :=
+      have hbne : b ((Fintype.equivOfCardEq hc2) ⟨i, hai⟩).val ≠ 1 :=
+        ((Fintype.equivOfCardEq hc2) ⟨i, hai⟩).property
+      have hb0 : b ((Fintype.equivOfCardEq hc2) ⟨i, hai⟩).val = 0 :=
         (hb _).resolve_right hbne
       simpa [ha0] using hb0.symm
   rw [hcomp]
@@ -985,14 +990,14 @@ theorem exists_directionalMajorizedBy_not_strongMajorizedBy_fin42 :
     ∃ A B : Matrix (Fin 4) (Fin 2) ℝ,
       DirectionalMajorizedBy A B ∧ ¬ StrongMajorizedBy A B := by
   let A : Matrix (Fin 4) (Fin 2) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 2 / 3 | 0, 1 => 1 / 3
     | 1, 0 => 1 / 3 | 1, 1 => 2 / 3
     | 2, 0 => -(1 / 2) | 2, 1 => -(1 / 2)
     | 3, 0 => -(1 / 2) | 3, 1 => -(1 / 2)
     | _, _ => 0
   let B : Matrix (Fin 4) (Fin 2) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 1 | 0, 1 => 1
     | 1, 0 => 0 | 1, 1 => 0
     | 2, 0 => -1 | 2, 1 => 0

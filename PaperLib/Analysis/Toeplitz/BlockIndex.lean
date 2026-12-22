@@ -46,6 +46,12 @@ block Laurent operators with continuous `(k × k)` matrix-valued symbols on `Uni
 * `Toeplitz.blockLaurentLp`, `Toeplitz.blockLaurentLp_single_apply`,
   `Toeplitz.isFredholm_blockLaurentLp_iff`, `Toeplitz.essentialSpectrum_blockLaurentLp`,
   `Toeplitz.spectrum_blockLaurentLp`.
+
+## References
+
+* Habib Ammari, Silvio Barandun, Yannick De Bruijn, Ping Liu, Clemens Thalhammer, *Spectra and
+  pseudo-spectra of tridiagonal $k$-Toeplitz matrices and the topological origin of the
+  non-Hermitian skin effect*, arXiv:2401.12626 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,14 +118,14 @@ private lemma three_pow_add_lt_succ (m : ℕ) : 3 ^ m + m < 3 ^ (m + 1) := by
 
 private def hardyDirichletSum (t₀ : UnitAddCircle) (n : ℕ) : TauCeti.HardySpace :=
   ∑ j ∈ Finset.range (n + 1),
-    (fourier (T := 1) (-1) t₀) ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j)
+    (AddCircle.fourier (T := 1) (-1) t₀) ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j)
 
 private def hardyDirichletPacket (t₀ : UnitAddCircle) (n : ℕ) : TauCeti.HardySpace :=
   (((Real.sqrt (n + 1 : ℝ))⁻¹ : ℝ) : ℂ) • hardyDirichletSum t₀ n
 
 private lemma norm_fourier_unitAddCircle (m : ℤ) (t : UnitAddCircle) :
-    ‖fourier (T := 1) m t‖ = 1 := by
-  rw [fourier_apply]
+    ‖AddCircle.fourier (T := 1) m t‖ = 1 := by
+  rw [AddCircle.fourier_apply]
   exact Circle.norm_coe _
 
 private lemma inner_hardyDirichletSum_self (t₀ : UnitAddCircle) (n : ℕ) :
@@ -127,9 +133,10 @@ private lemma inner_hardyDirichletSum_self (t₀ : UnitAddCircle) (n : ℕ) :
   classical
   rw [hardyDirichletSum, sum_inner]
   have hterm (j : ℕ) :
-      ⟪(fourier (T := 1) (-1) t₀) ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j),
+      ⟪(AddCircle.fourier (T := 1) (-1) t₀) ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j),
         ∑ l ∈ Finset.range (n + 1),
-          (fourier (T := 1) (-1) t₀) ^ (3 ^ n + l) • TauCeti.hardyBasis (3 ^ n + l)⟫_ℂ =
+          (AddCircle.fourier (T := 1) (-1) t₀) ^ (3 ^ n + l) •
+            TauCeti.hardyBasis (3 ^ n + l)⟫_ℂ =
         if j ∈ Finset.range (n + 1) then (1 : ℂ) else 0 := by
     rw [inner_sum]
     by_cases hj : j ∈ Finset.range (n + 1)
@@ -139,9 +146,13 @@ private lemma inner_hardyDirichletSum_self (t₀ : UnitAddCircle) (n : ℕ) :
           TauCeti.hardyBasis.orthonormal.1]
         simp only [RCLike.ofReal_one, one_pow, mul_one]
         rw [map_pow, ← mul_pow]
-        have hmul : (starRingEnd ℂ) (fourier (T := 1) (-1) t₀) * fourier (T := 1) (-1) t₀ = 1 := by
-          have hs : (starRingEnd ℂ) (fourier (T := 1) (-1) t₀) = fourier (T := 1) 1 t₀ := by
-            rw [← fourier_neg, neg_neg]
+        have hmul :
+            (starRingEnd ℂ) (AddCircle.fourier (T := 1) (-1) t₀) *
+              AddCircle.fourier (T := 1) (-1) t₀ = 1 := by
+          have hs :
+              (starRingEnd ℂ) (AddCircle.fourier (T := 1) (-1) t₀) =
+                AddCircle.fourier (T := 1) 1 t₀ := by
+            rw [← AddCircle.fourier_neg, neg_neg]
           rw [hs, mul_comm, TauCeti.fourier_neg_mul_fourier]
         rw [hmul, one_pow]
       · intro l _ hlj
@@ -156,7 +167,7 @@ private lemma inner_hardyDirichletSum_self (t₀ : UnitAddCircle) (n : ℕ) :
       rw [inner_smul_left (𝕜 := ℂ), inner_smul_right (𝕜 := ℂ),
         TauCeti.hardyBasis.orthonormal.2 hne, mul_zero, mul_zero]
   calc ∑ j ∈ Finset.range (n + 1),
-        ⟪(fourier (T := 1) (-1) t₀) ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j),
+        ⟪(AddCircle.fourier (T := 1) (-1) t₀) ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j),
           hardyDirichletSum t₀ n⟫_ℂ
       = ∑ j ∈ Finset.range (n + 1), (1 : ℂ) :=
           Finset.sum_congr rfl fun j hj ↦ by
@@ -184,9 +195,10 @@ private lemma inner_hardyDirichletPacket_of_ne (t₀ : UnitAddCircle) {m n : ℕ
     rw [hardyDirichletPacket, hardyDirichletPacket, inner_smul_left (𝕜 := ℂ),
       inner_smul_right (𝕜 := ℂ), hardyDirichletSum, hardyDirichletSum, sum_inner]
     have h0 : ∑ j ∈ Finset.range (a + 1),
-        ⟪(fourier (T := 1) (-1) t₀) ^ (3 ^ a + j) • TauCeti.hardyBasis (3 ^ a + j),
+        ⟪(AddCircle.fourier (T := 1) (-1) t₀) ^ (3 ^ a + j) • TauCeti.hardyBasis (3 ^ a + j),
           ∑ l ∈ Finset.range (b + 1),
-            (fourier (T := 1) (-1) t₀) ^ (3 ^ b + l) • TauCeti.hardyBasis (3 ^ b + l)⟫_ℂ = 0 := by
+            (AddCircle.fourier (T := 1) (-1) t₀) ^ (3 ^ b + l) •
+              TauCeti.hardyBasis (3 ^ b + l)⟫_ℂ = 0 := by
       refine Finset.sum_eq_zero fun j hj ↦ ?_
       rw [inner_sum]
       refine Finset.sum_eq_zero fun l _ ↦ ?_
@@ -203,13 +215,13 @@ private lemma inner_hardyDirichletPacket_of_ne (t₀ : UnitAddCircle) {m n : ℕ
   · rw [← inner_conj_symm, hlt n m h, map_zero]
 
 private lemma norm_shift_hardyDirichletSum_sub_le (t₀ : UnitAddCircle) (n : ℕ) :
-    ‖TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) (hardyDirichletSum t₀ n) -
-        fourier (T := 1) 1 t₀ • hardyDirichletSum t₀ n‖ ≤ 2 := by
-  set z₀ : ℂ := fourier (T := 1) 1 t₀
-  set w₀ : ℂ := fourier (T := 1) (-1) t₀
+    ‖TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) (hardyDirichletSum t₀ n) -
+        AddCircle.fourier (T := 1) 1 t₀ • hardyDirichletSum t₀ n‖ ≤ 2 := by
+  set z₀ : ℂ := AddCircle.fourier (T := 1) 1 t₀
+  set w₀ : ℂ := AddCircle.fourier (T := 1) (-1) t₀
   have hzw : z₀ * w₀ = 1 := by
     dsimp [z₀, w₀]; rw [mul_comm]; exact TauCeti.fourier_neg_mul_fourier 1 t₀
-  have hS : TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) (hardyDirichletSum t₀ n) =
+  have hS : TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) (hardyDirichletSum t₀ n) =
       (∑ j ∈ Finset.range n, w₀ ^ (3 ^ n + j) • TauCeti.hardyBasis (3 ^ n + j + 1)) +
         w₀ ^ (3 ^ n + n) • TauCeti.hardyBasis (3 ^ n + n + 1) := by
     rw [hardyDirichletSum, map_sum, Finset.sum_range_succ]
@@ -243,27 +255,27 @@ private lemma norm_shift_hardyDirichletSum_sub_le (t₀ : UnitAddCircle) (n : �
 
 private lemma tendsto_shift_hardyDirichletPacket (t₀ : UnitAddCircle) :
     Tendsto (fun n : ℕ ↦
-      ‖TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) (hardyDirichletPacket t₀ n) -
-        fourier (T := 1) 1 t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
+      ‖TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) (hardyDirichletPacket t₀ n) -
+        AddCircle.fourier (T := 1) 1 t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
   have hsqrt_top : Tendsto (fun n : ℕ ↦ Real.sqrt ((n : ℝ) + 1)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp (tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop)
   have hbound_zero : Tendsto (fun n : ℕ ↦ (Real.sqrt ((n : ℝ) + 1))⁻¹ * 2) atTop (𝓝 0) := by
     simpa using (tendsto_inv_atTop_zero.comp hsqrt_top).mul_const (2 : ℝ)
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hbound_zero
   have hpos : 0 ≤ (Real.sqrt ((n : ℝ) + 1))⁻¹ := by positivity
-  have hrw : TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) (hardyDirichletPacket t₀ n) -
-      fourier (T := 1) 1 t₀ • hardyDirichletPacket t₀ n =
+  have hrw : TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) (hardyDirichletPacket t₀ n) -
+      AddCircle.fourier (T := 1) 1 t₀ • hardyDirichletPacket t₀ n =
       (((Real.sqrt ((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) •
-        (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) (hardyDirichletSum t₀ n) -
-          fourier (T := 1) 1 t₀ • hardyDirichletSum t₀ n) := by
-    rw [hardyDirichletPacket, map_smul, smul_comm (fourier (T := 1) 1 t₀), smul_sub]
+        (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) (hardyDirichletSum t₀ n) -
+          AddCircle.fourier (T := 1) 1 t₀ • hardyDirichletSum t₀ n) := by
+    rw [hardyDirichletPacket, map_smul, smul_comm (AddCircle.fourier (T := 1) 1 t₀), smul_sub]
   rw [hrw, norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hpos]
   exact mul_le_mul_of_nonneg_left (norm_shift_hardyDirichletSum_sub_le t₀ n) hpos
 
 private lemma adjoint_shift_comp_shift (x : TauCeti.HardySpace) :
-    (ContinuousLinearMap.adjoint (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)))
-      (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) x) = x := by
-  let S := TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)
+    (ContinuousLinearMap.adjoint (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))
+      (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) x) = x := by
+  let S := TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hS_iso : Isometry S := by
     simpa [S] using TauCeti.isometry_toeplitz_fourierLp_natCast 1
   have hS_norm : ∀ v : TauCeti.HardySpace, ‖S.toLinearMap v‖ = ‖v‖ := fun v ↦ by
@@ -274,12 +286,12 @@ private lemma adjoint_shift_comp_shift (x : TauCeti.HardySpace) :
 
 private lemma tendsto_adjoint_shift_hardyDirichletPacket (t₀ : UnitAddCircle) :
     Tendsto (fun n : ℕ ↦
-      ‖ContinuousLinearMap.adjoint (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1))
+      ‖ContinuousLinearMap.adjoint (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1))
           (hardyDirichletPacket t₀ n) -
-        fourier (T := 1) (-1) t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
-  let S := TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)
-  let z₀ := fourier (T := 1) 1 t₀
-  let w₀ := fourier (T := 1) (-1) t₀
+        AddCircle.fourier (T := 1) (-1) t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
+  let S := TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
+  let z₀ := AddCircle.fourier (T := 1) 1 t₀
+  let w₀ := AddCircle.fourier (T := 1) (-1) t₀
   have hwz : w₀ * z₀ = 1 := TauCeti.fourier_neg_mul_fourier 1 t₀
   have hrw (n : ℕ) :
       S.adjoint (hardyDirichletPacket t₀ n) - w₀ • hardyDirichletPacket t₀ n =
@@ -316,18 +328,18 @@ private lemma tendsto_pow_apply_sub_pow_smul {H : Type*} [NormedAddCommGroup H]
       (add_le_add (T.le_opNorm _) (by rw [norm_smul]))
 
 private lemma fourier_natCast_eq_pow (m : ℕ) (t : UnitAddCircle) :
-    fourier (T := 1) (m : ℤ) t = (fourier (T := 1) 1 t) ^ m := by
+    AddCircle.fourier (T := 1) (m : ℤ) t = (AddCircle.fourier (T := 1) 1 t) ^ m := by
   induction m with
   | zero => simp
-  | succ m ih => rw [Nat.cast_succ, fourier_add, ih, pow_succ]
+  | succ m ih => rw [Nat.cast_succ, AddCircle.fourier_add, ih, pow_succ]
 
 private lemma fourier_neg_natCast_eq_pow (m : ℕ) (t : UnitAddCircle) :
-    fourier (T := 1) (-(m : ℤ)) t = (fourier (T := 1) (-1) t) ^ m := by
+    AddCircle.fourier (T := 1) (-(m : ℤ)) t = (AddCircle.fourier (T := 1) (-1) t) ^ m := by
   induction m with
   | zero => simp
   | succ m ih =>
     have hidx : -((m + 1 : ℕ) : ℤ) = -(m : ℤ) + (-1) := by omega
-    rw [hidx, fourier_add, ih, pow_succ]
+    rw [hidx, AddCircle.fourier_add, ih, pow_succ]
 
 private lemma adjoint_pow_clm {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] (T : H →L[ℂ] H) (m : ℕ) :
@@ -345,12 +357,13 @@ private lemma adjoint_pow_clm {H : Type*} [NormedAddCommGroup H] [InnerProductSp
 private lemma tendsto_toeplitz_fourier_hardyDirichletPacket (t₀ : UnitAddCircle) (d : ℤ) :
     Tendsto (fun n : ℕ ↦
       ‖TauCeti.toeplitz
-          (ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ (fourier (T := 1) d))
+          (ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ
+            (AddCircle.fourier (T := 1) d))
           (hardyDirichletPacket t₀ n) -
-        fourier (T := 1) d t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
+        AddCircle.fourier (T := 1) d t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
   change Tendsto (fun n : ℕ ↦
-    ‖TauCeti.toeplitz (fourierLp (T := 1) ∞ d) (hardyDirichletPacket t₀ n) -
-      fourier (T := 1) d t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0)
+    ‖TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ d) (hardyDirichletPacket t₀ n) -
+      AddCircle.fourier (T := 1) d t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0)
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg d
   · rw [TauCeti.toeplitz_fourierLp_natCast, fourier_natCast_eq_pow]
     exact tendsto_pow_apply_sub_pow_smul _ _ _ (tendsto_shift_hardyDirichletPacket t₀) m
@@ -376,7 +389,7 @@ private def hardyAsymptoticSubmodule (t₀ : UnitAddCircle) : Submodule ℂ C(Un
             (hardyDirichletPacket t₀ n) - g₁ t₀ • hardyDirichletPacket t₀ n) +
           (TauCeti.toeplitz (ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ g₂)
             (hardyDirichletPacket t₀ n) - g₂ t₀ • hardyDirichletPacket t₀ n) := by
-      rw [map_add, map_add, add_apply, ContinuousMap.add_apply, add_smul]
+      rw [map_add, map_add, add_apply, add_apply, add_smul]
       abel
     rw [hrw]
     exact norm_add_le _ _
@@ -387,7 +400,7 @@ private def hardyAsymptoticSubmodule (t₀ : UnitAddCircle) : Submodule ℂ C(Un
             (hardyDirichletPacket t₀ n) - (c • g) t₀ • hardyDirichletPacket t₀ n‖ =
           ‖c‖ * ‖TauCeti.toeplitz (ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ g)
             (hardyDirichletPacket t₀ n) - g t₀ • hardyDirichletPacket t₀ n‖ := by
-      rw [map_smul, map_smul, smul_apply, ContinuousMap.smul_apply,
+      rw [map_smul, map_smul, smul_apply, smul_apply,
         smul_eq_mul, mul_smul, ← smul_sub, norm_smul]
     simp_rw [hrw]
     rw [← mul_zero ‖c‖]
@@ -459,12 +472,15 @@ private lemma tendsto_toeplitz_toLp_hardyDirichletPacket (t₀ : UnitAddCircle)
       ‖TauCeti.toeplitz (ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ g)
           (hardyDirichletPacket t₀ n) -
         g t₀ • hardyDirichletPacket t₀ n‖) atTop (𝓝 0) := by
-  have hspan : Submodule.span ℂ (Set.range (fourier (T := 1))) ≤ hardyAsymptoticSubmodule t₀ := by
+  have hspan :
+      Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1))) ≤
+        hardyAsymptoticSubmodule t₀ := by
     rw [Submodule.span_le]
     rintro _ ⟨d, rfl⟩
     exact tendsto_toeplitz_fourier_hardyDirichletPacket t₀ d
-  have hg : g ∈ (Submodule.span ℂ (Set.range (fourier (T := 1)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]
+  have hg :
+      g ∈ (Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]
     exact Submodule.mem_top
   exact Submodule.topologicalClosure_minimal _ hspan (isClosed_hardyAsymptoticSubmodule t₀) hg
 
@@ -630,9 +646,9 @@ theorem essentialSpectrum_blockToeplitz {k : ℕ}
 
 private lemma toLp_one_eq_fourierLp_zero :
     ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ
-      (1 : C(UnitAddCircle, ℂ)) = fourierLp (T := 1) ∞ 0 := by
-  have h1 : (1 : C(UnitAddCircle, ℂ)) = fourier (T := 1) 0 := by
-    ext t; exact (fourier_zero (x := t)).symm
+      (1 : C(UnitAddCircle, ℂ)) = AddCircle.fourierLp (T := 1) ∞ 0 := by
+  have h1 : (1 : C(UnitAddCircle, ℂ)) = AddCircle.fourier (T := 1) 0 := by
+    ext t; exact (AddCircle.fourier_zero (x := t)).symm
   rw [h1]
 
 /-- **Gohberg's index theorem for block Toeplitz operators** (Gohberg--Goldberg--Kaashoek, Ch.
@@ -663,7 +679,7 @@ theorem index_blockToeplitz {k : ℕ}
     have h0_eq : H.curry 0 = f := by ext t i j; exact congrFun (congrFun (hH0 t) i) j
     let lastIdx : Fin k := ⟨k - 1, Nat.sub_lt hk Nat.one_pos⟩
     let d : Fin k → C(UnitAddCircle, ℂ) :=
-      fun i ↦ if i = lastIdx then fourier (T := 1) w else 1
+      fun i ↦ if i = lastIdx then AddCircle.fourier (T := 1) w else 1
     have h1_eq : H.curry 1 = continuousDiagonal d := by
       ext t a b
       have ht := congrFun (congrFun (hH1 t) a) b
@@ -675,7 +691,8 @@ theorem index_blockToeplitz {k : ℕ}
       · simp [Matrix.diagonal_apply_ne _ hab]
     have hd_toLp (i : Fin k) :
         ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ (d i) =
-          if i = lastIdx then fourierLp (T := 1) ∞ w else fourierLp (T := 1) ∞ 0 := by
+          if i = lastIdx then AddCircle.fourierLp (T := 1) ∞ w
+          else AddCircle.fourierLp (T := 1) ∞ 0 := by
       by_cases hi : i = lastIdx
       · simp [d, hi]
       · simp only [d, hi, ↓reduceIte]; exact toLp_one_eq_fourierLp_zero
@@ -784,55 +801,55 @@ theorem blockToeplitzLp_sub_smul {k : ℕ} (hk : 0 < k)
   rw [hconst, blockToeplitzLp_sub, blockToeplitzLp_smul, blockToeplitzLp_one]
 
 private lemma hardyVecEquivLp_symm_single {k : ℕ} (hk : 0 < k) (n : ℕ) (j : Fin k) :
-    (hardyVecEquivLp hk).symm (lp.single 2 (n * k + j.1) (1 : ℂ)) =
+    (hardyVecEquivLp hk).symm (lp.single 2 (n * k + j.val) (1 : ℂ)) =
       PiLp.single 2 j (TauCeti.hardyBasis n) := by
   refine (hardyVecEquivLp hk).injective ?_
   rw [LinearIsometryEquiv.apply_symm_apply]
   refine lp.ext (funext fun q ↦ ?_)
   rw [lp.single_apply, hardyVecEquivLp_apply]
   by_cases hqj : (⟨q % k, Nat.mod_lt q hk⟩ : Fin k) = j
-  · have hmod : q % k = j.1 := congrArg Fin.val hqj
+  · have hmod : q % k = j.val := congrArg Fin.val hqj
     rw [hqj, PiLp.single_eq_same, HilbertBasis.repr_self, lp.single_apply]
     by_cases hqn : n = q / k
     · subst hqn
-      have hdiv : q / k * k + j.1 = q := by
+      have hdiv : q / k * k + j.val = q := by
         rw [← hmod, mul_comm]; exact Nat.div_add_mod q k
       simp [hdiv]
-    · have hneq : n * k + j.1 ≠ q := by
+    · have hneq : n * k + j.val ≠ q := by
         intro heq
         apply hqn
-        have hdiv : (n * k + j.1) / k = n := by
-          rw [mul_comm, Nat.mul_add_div hk, Nat.div_eq_of_lt j.2, add_zero]
+        have hdiv : (n * k + j.val) / k = n := by
+          rw [mul_comm, Nat.mul_add_div hk, Nat.div_eq_of_lt j.isLt, add_zero]
         rw [← heq, hdiv]
       simp [hqn, Ne.symm hneq]
-  · have hmod_ne : q % k ≠ j.1 := fun hm ↦ hqj (Fin.ext hm)
-    have hneq : q ≠ n * k + j.1 := by
+  · have hmod_ne : q % k ≠ j.val := fun hm ↦ hqj (Fin.ext hm)
+    have hneq : q ≠ n * k + j.val := by
       intro heq
       apply hmod_ne
-      rw [heq, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+      rw [heq, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
     have hzero :
         (PiLp.single 2 j (TauCeti.hardyBasis n) : HardyVecSpace k) ⟨q % k, Nat.mod_lt q hk⟩ =
           0 := by
       simp [hqj]
-    rw [hzero, map_zero, lp.coeFn_zero, Pi.zero_apply, Pi.single_eq_of_ne hneq]
+    rw [hzero, map_zero, FunLike.coe_zero, Pi.zero_apply, Pi.single_eq_of_ne hneq]
 
 /-- **Block-Toeplitz Fourier matrix entry formula on `ℓ²(ℕ, ℂ)`**: in the `k`-interleaved standard
 basis, the `(m * k + i, n * k + j)` matrix entry of `blockToeplitzLp hk f` is the `(m - n)`-th
 Fourier coefficient of `t ↦ f t i j`. -/
 theorem blockToeplitzLp_single_apply {k : ℕ} (hk : 0 < k)
     (f : C(UnitAddCircle, Matrix (Fin k) (Fin k) ℂ)) (m n : ℕ) (i j : Fin k) :
-    blockToeplitzLp hk f (lp.single 2 (n * k + j.1) (1 : ℂ)) (m * k + i.1) =
-      fourierCoeff (fun t : UnitAddCircle ↦ f t i j) ((m : ℤ) - (n : ℤ)) := by
-  have hmod_val : (m * k + i.1) % k = i.1 := by
-    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt i.2]
-  have hmod : (⟨(m * k + i.1) % k, Nat.mod_lt _ hk⟩ : Fin k) = i := Fin.ext hmod_val
-  have hdiv : (m * k + i.1) / k = m := by
-    rw [mul_comm, Nat.mul_add_div hk, Nat.div_eq_of_lt i.2, add_zero]
+    blockToeplitzLp hk f (lp.single 2 (n * k + j.val) (1 : ℂ)) (m * k + i.val) =
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ f t i j) ((m : ℤ) - (n : ℤ)) := by
+  have hmod_val : (m * k + i.val) % k = i.val := by
+    rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
+  have hmod : (⟨(m * k + i.val) % k, Nat.mod_lt _ hk⟩ : Fin k) = i := Fin.ext hmod_val
+  have hdiv : (m * k + i.val) / k = m := by
+    rw [mul_comm, Nat.mul_add_div hk, Nat.div_eq_of_lt i.isLt, add_zero]
   rw [blockToeplitzLp_apply, hardyVecEquivLp_symm_single hk n j, hardyVecEquivLp_apply,
     hmod, hdiv, blockToeplitz_apply, Finset.sum_eq_single j]
   · rw [PiLp.single_eq_same, HilbertBasis.repr_apply_apply,
       TauCeti.inner_hardyBasis_toeplitz_hardyBasis, continuousMatrixToLinf_apply]
-    exact congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ)
+    exact congrFun (AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ)
       (μ := AddCircle.haarAddCircle (T := 1)) (𝕜 := ℂ) (p := ∞)
       (ContinuousMap.comp ⟨fun M : Matrix (Fin k) (Fin k) ℂ ↦ M i j,
         continuous_apply_apply i j⟩ f))) ((m : ℤ) - (n : ℤ))
@@ -905,8 +922,8 @@ theorem blockLaurentLp_sub_smul {k : ℕ} (hk : 0 < k)
   rw [hconst, blockLaurentLp_sub, blockLaurentLp_smul, blockLaurentLp_one]
 
 private lemma circleL2VecEquivLp_symm_single {k : ℕ} (hk : 0 < k) (n : ℤ) (j : Fin k) :
-    (circleL2VecEquivLp hk).symm (lp.single 2 (n * (k : ℤ) + (j.1 : ℤ)) (1 : ℂ)) =
-      PiLp.single 2 j ((fourierBasis (T := 1)) n) := by
+    (circleL2VecEquivLp hk).symm (lp.single 2 (n * (k : ℤ) + (j.val : ℤ)) (1 : ℂ)) =
+      PiLp.single 2 j ((AddCircle.fourierBasis (T := 1)) n) := by
   have hkZ : (0 : ℤ) < (k : ℤ) := Nat.cast_pos.mpr hk
   refine (circleL2VecEquivLp hk).injective ?_
   rw [LinearIsometryEquiv.apply_symm_apply]
@@ -918,78 +935,79 @@ private lemma circleL2VecEquivLp_symm_single {k : ℕ} (hk : 0 < k) (n : ℤ) (j
     change (q % (k : ℤ)).toNat < k
     omega⟩
   by_cases hqj : r_q = j
-  · have hmod : q % (k : ℤ) = (j.1 : ℤ) := by
-      have hval : (q % (k : ℤ)).toNat = j.1 := congrArg Fin.val hqj
+  · have hmod : q % (k : ℤ) = (j.val : ℤ) := by
+      have hval : (q % (k : ℤ)).toNat = j.val := congrArg Fin.val hqj
       have h0 : 0 ≤ q % (k : ℤ) := Int.emod_nonneg q hkZ.ne'
       omega
     rw [hqj, PiLp.single_eq_same, HilbertBasis.repr_self, lp.single_apply]
     by_cases hqn : n = q.ediv (k : ℤ)
     · subst hqn
-      have hdiv : q.ediv (k : ℤ) * (k : ℤ) + (j.1 : ℤ) = q := by
-        change (q / (k : ℤ)) * (k : ℤ) + (j.1 : ℤ) = q
+      have hdiv : q.ediv (k : ℤ) * (k : ℤ) + (j.val : ℤ) = q := by
+        change (q / (k : ℤ)) * (k : ℤ) + (j.val : ℤ) = q
         rw [← hmod, Int.ediv_mul_add_emod]
       simp [hdiv]
-    · have hneq : n * (k : ℤ) + (j.1 : ℤ) ≠ q := by
+    · have hneq : n * (k : ℤ) + (j.val : ℤ) ≠ q := by
         intro heq
         apply hqn
-        have hj0 : (0 : ℤ) ≤ (j.1 : ℤ) := Nat.cast_nonneg j.1
-        have hjk : (j.1 : ℤ) < (k : ℤ) := Nat.cast_lt.mpr j.2
-        have hdiv : (n * (k : ℤ) + (j.1 : ℤ)).ediv (k : ℤ) = n := by
-          change (n * (k : ℤ) + (j.1 : ℤ)) / (k : ℤ) = n
+        have hj0 : (0 : ℤ) ≤ (j.val : ℤ) := Nat.cast_nonneg j.val
+        have hjk : (j.val : ℤ) < (k : ℤ) := Nat.cast_lt.mpr j.isLt
+        have hdiv : (n * (k : ℤ) + (j.val : ℤ)).ediv (k : ℤ) = n := by
+          change (n * (k : ℤ) + (j.val : ℤ)) / (k : ℤ) = n
           rw [Int.add_comm, Int.add_mul_ediv_right _ _ hkZ.ne', Int.ediv_eq_zero_of_lt hj0 hjk,
             zero_add]
         rw [← heq, hdiv]
       simp [hqn, Ne.symm hneq]
-  · have hmod_ne : q % (k : ℤ) ≠ (j.1 : ℤ) := by
+  · have hmod_ne : q % (k : ℤ) ≠ (j.val : ℤ) := by
       intro hm
       apply hqj
       ext
-      change (q % (k : ℤ)).toNat = j.1
+      change (q % (k : ℤ)).toNat = j.val
       rw [hm, Int.toNat_natCast]
-    have hneq : q ≠ n * (k : ℤ) + (j.1 : ℤ) := by
+    have hneq : q ≠ n * (k : ℤ) + (j.val : ℤ) := by
       intro heq
       apply hmod_ne
-      have hj0 : (0 : ℤ) ≤ (j.1 : ℤ) := Nat.cast_nonneg j.1
-      have hjk : (j.1 : ℤ) < (k : ℤ) := Nat.cast_lt.mpr j.2
+      have hj0 : (0 : ℤ) ≤ (j.val : ℤ) := Nat.cast_nonneg j.val
+      have hjk : (j.val : ℤ) < (k : ℤ) := Nat.cast_lt.mpr j.isLt
       rw [heq, Int.add_comm, Int.add_mul_emod_self_right, Int.emod_eq_of_lt hj0 hjk]
     have hzero :
-        (PiLp.single 2 j ((fourierBasis (T := 1)) n) : CircleL2VecSpace k) r_q = 0 := by
+        (PiLp.single 2 j ((AddCircle.fourierBasis (T := 1)) n) : CircleL2VecSpace k) r_q = 0 := by
       simp [hqj]
-    rw [hzero, map_zero, lp.coeFn_zero, Pi.zero_apply, Pi.single_eq_of_ne hneq]
+    rw [hzero, map_zero, FunLike.coe_zero, Pi.zero_apply, Pi.single_eq_of_ne hneq]
 
 /-- **Block-Laurent Fourier matrix entry formula on `ℓ²(ℤ, ℂ)`**: in the `k`-interleaved bilateral
 standard basis, the `(m * k + i, n * k + j)` matrix entry of `blockLaurentLp hk f` is the
 `(m - n)`-th Fourier coefficient of `t ↦ f t i j`. -/
 theorem blockLaurentLp_single_apply {k : ℕ} (hk : 0 < k)
     (f : C(UnitAddCircle, Matrix (Fin k) (Fin k) ℂ)) (m n : ℤ) (i j : Fin k) :
-    blockLaurentLp hk f (lp.single 2 (n * (k : ℤ) + (j.1 : ℤ)) (1 : ℂ))
-      (m * (k : ℤ) + (i.1 : ℤ)) =
-      fourierCoeff (fun t : UnitAddCircle ↦ f t i j) (m - n) := by
+    blockLaurentLp hk f (lp.single 2 (n * (k : ℤ) + (j.val : ℤ)) (1 : ℂ))
+      (m * (k : ℤ) + (i.val : ℤ)) =
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ f t i j) (m - n) := by
   have hkZ : (0 : ℤ) < (k : ℤ) := Nat.cast_pos.mpr hk
-  have hi0 : (0 : ℤ) ≤ (i.1 : ℤ) := Nat.cast_nonneg i.1
-  have hik : (i.1 : ℤ) < (k : ℤ) := Nat.cast_lt.mpr i.2
-  have hmod_val : ((m * (k : ℤ) + (i.1 : ℤ)).emod (k : ℤ)).toNat = i.1 := by
-    change ((m * (k : ℤ) + (i.1 : ℤ)) % (k : ℤ)).toNat = i.1
+  have hi0 : (0 : ℤ) ≤ (i.val : ℤ) := Nat.cast_nonneg i.val
+  have hik : (i.val : ℤ) < (k : ℤ) := Nat.cast_lt.mpr i.isLt
+  have hmod_val : ((m * (k : ℤ) + (i.val : ℤ)).emod (k : ℤ)).toNat = i.val := by
+    change ((m * (k : ℤ) + (i.val : ℤ)) % (k : ℤ)).toNat = i.val
     rw [Int.add_comm, Int.add_mul_emod_self_right, Int.emod_eq_of_lt hi0 hik, Int.toNat_natCast]
-  have hmod : (⟨((m * (k : ℤ) + (i.1 : ℤ)).emod (k : ℤ)).toNat, by
-      have := Int.emod_nonneg (m * (k : ℤ) + (i.1 : ℤ)) hkZ.ne'
-      have := Int.emod_lt_of_pos (m * (k : ℤ) + (i.1 : ℤ)) hkZ
-      change ((m * (k : ℤ) + (i.1 : ℤ)) % (k : ℤ)).toNat < k
+  have hmod : (⟨((m * (k : ℤ) + (i.val : ℤ)).emod (k : ℤ)).toNat, by
+      have := Int.emod_nonneg (m * (k : ℤ) + (i.val : ℤ)) hkZ.ne'
+      have := Int.emod_lt_of_pos (m * (k : ℤ) + (i.val : ℤ)) hkZ
+      change ((m * (k : ℤ) + (i.val : ℤ)) % (k : ℤ)).toNat < k
       omega⟩ : Fin k) = i := Fin.ext hmod_val
-  have hdiv : (m * (k : ℤ) + (i.1 : ℤ)).ediv (k : ℤ) = m := by
-    change (m * (k : ℤ) + (i.1 : ℤ)) / (k : ℤ) = m
+  have hdiv : (m * (k : ℤ) + (i.val : ℤ)).ediv (k : ℤ) = m := by
+    change (m * (k : ℤ) + (i.val : ℤ)) / (k : ℤ) = m
     rw [Int.add_comm, Int.add_mul_ediv_right _ _ hkZ.ne', Int.ediv_eq_zero_of_lt hi0 hik,
       zero_add]
   rw [blockLaurentLp_apply, circleL2VecEquivLp_symm_single hk n j, circleL2VecEquivLp_apply,
     hmod, hdiv, blockLaurent_apply, Finset.sum_eq_single j]
-  · rw [PiLp.single_eq_same, fourierBasis_repr, TauCeti.fourierCoeff_smul_fourierBasis,
+  · rw [PiLp.single_eq_same, AddCircle.fourierBasis_repr, TauCeti.fourierCoeff_smul_fourierBasis,
       continuousMatrixToLinf_apply]
-    exact congrFun (fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ)
+    exact congrFun (AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ)
       (μ := AddCircle.haarAddCircle (T := 1)) (𝕜 := ℂ) (p := ∞)
       (ContinuousMap.comp ⟨fun M : Matrix (Fin k) (Fin k) ℂ ↦ M i j,
         continuous_apply_apply i j⟩ f))) (m - n)
   · intro r _ hrj
-    have hzero : (PiLp.single 2 j ((fourierBasis (T := 1)) n) : CircleL2VecSpace k) r = 0 := by
+    have hzero :
+        (PiLp.single 2 j ((AddCircle.fourierBasis (T := 1)) n) : CircleL2VecSpace k) r = 0 := by
       simp [hrj]
     rw [hzero, ← Lp.multiplicationOperator_apply, map_zero]
   · intro hj; exact absurd (Finset.mem_univ j) hj

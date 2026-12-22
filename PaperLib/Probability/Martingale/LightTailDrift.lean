@@ -58,6 +58,9 @@ Reusable concentration and drift machinery for discrete-time adapted stochastic 
 * H. Yu, M. J. Neely, and X. Wei, *SIAM J. Optim.* 27(2), 2017, Lemmas 5 and 9 (piecewise queue
   drift and bad-event Azuma inequality, strengthening the `1 ≤ t` index range in Lemma 5 to all
   `t : ℕ` and generalizing `0 < μ < 1` to all `0 < μ`).
+* Liwei Zhang, Yule Zhang, Jia Wu, Xiantao Xiao, *Solving Stochastic Optimization with
+  Expectation Constraints Efficiently by a Stochastic Augmented Lagrangian-Type Algorithm*,
+  arXiv:2106.11577 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1170,7 +1173,7 @@ theorem exists_nontrivial_one_le_piecewise_drift_counterexample :
     rw [Real.log_lt_iff_lt_exp (by norm_num)]
     have h1 := Real.exp_one_gt_d9
     have h3 : (Real.exp 1) ^ 3 = Real.exp 3 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     rw [← h3]
     calc (8 : ℝ) < (2.7 : ℝ) ^ 3 := by norm_num
       _ < (Real.exp 1) ^ 3 := by gcongr; exact h1.trans' (by norm_num)

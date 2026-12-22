@@ -43,6 +43,8 @@ All results in this module are proved under standard Lean axioms.
   12(3), 265–279.
 - J. van Oosten (2008), *Realizability: An Introduction to its Categorical Side*, Studies in Logic
   and the Foundations of Mathematics 152, Elsevier.
+* Samuele Maschio, *Implicative models of intuitionistic set theory*, arXiv:2301.11740 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,33 +97,33 @@ def eqObj {X Y : TriposSet P} (F G : FunctionalRel X Y) : TriposSet P where
     simp only [← P.subst_comp, Function.comp_def]
     let Q := {p : (X.carrier × X.carrier) × (X.carrier × Y.carrier) // p.1.2 = p.2.1}
     refine P.le_subst_ex_of_witness
-      (fun p : Q ↦ p.1.1.1)
+      (fun p : Q ↦ p.val.1.1)
       (_root_.Prod.fst : X.carrier × Y.carrier → X.carrier)
-      (fun p : Q ↦ (p.1.1.1, p.1.2.2)) rfl ?_
+      (fun p : Q ↦ (p.val.1.1, p.val.2.2)) rfl ?_
     simp only [P.subst_inf]
     refine le_inf ?_ ?_
     · refine le_trans ?_
-        (F.subst_relExt (fun p : Q ↦ p.1.1.1) (fun p : Q ↦ p.1.1.2)
-          (fun p : Q ↦ p.1.2.2) (fun p : Q ↦ p.1.2.2))
-      have hF : P.subst (fun p : Q ↦ (p.1.1.2, p.1.2.2)) F.rel =
-          P.subst (fun p : Q ↦ (p.1.2.1, p.1.2.2)) F.rel := by
-        congr 2; funext p; exact Prod.ext p.2 rfl
+        (F.subst_relExt (fun p : Q ↦ p.val.1.1) (fun p : Q ↦ p.val.1.2)
+          (fun p : Q ↦ p.val.2.2) (fun p : Q ↦ p.val.2.2))
+      have hF : P.subst (fun p : Q ↦ (p.val.1.2, p.val.2.2)) F.rel =
+          P.subst (fun p : Q ↦ (p.val.2.1, p.val.2.2)) F.rel := by
+        congr 2; funext p; exact Prod.ext p.property rfl
       refine le_inf (le_inf (inf_le_right.trans
-        (X.subst_swap_rel (fun p : Q ↦ p.1.1.2) (fun p : Q ↦ p.1.1.1))) ?_) ?_
+        (X.subst_swap_rel (fun p : Q ↦ p.val.1.2) (fun p : Q ↦ p.val.1.1))) ?_) ?_
       · rw [hF]; exact inf_le_left.trans inf_le_left
       · exact (inf_le_left.trans inf_le_left).trans
-          (F.subst_strict_rel_right (fun p : Q ↦ p.1.2.1) (fun p : Q ↦ p.1.2.2))
+          (F.subst_strict_rel_right (fun p : Q ↦ p.val.2.1) (fun p : Q ↦ p.val.2.2))
     · refine le_trans ?_
-        (G.subst_relExt (fun p : Q ↦ p.1.1.1) (fun p : Q ↦ p.1.1.2)
-          (fun p : Q ↦ p.1.2.2) (fun p : Q ↦ p.1.2.2))
-      have hG : P.subst (fun p : Q ↦ (p.1.1.2, p.1.2.2)) G.rel =
-          P.subst (fun p : Q ↦ (p.1.2.1, p.1.2.2)) G.rel := by
-        congr 2; funext p; exact Prod.ext p.2 rfl
+        (G.subst_relExt (fun p : Q ↦ p.val.1.1) (fun p : Q ↦ p.val.1.2)
+          (fun p : Q ↦ p.val.2.2) (fun p : Q ↦ p.val.2.2))
+      have hG : P.subst (fun p : Q ↦ (p.val.1.2, p.val.2.2)) G.rel =
+          P.subst (fun p : Q ↦ (p.val.2.1, p.val.2.2)) G.rel := by
+        congr 2; funext p; exact Prod.ext p.property rfl
       refine le_inf (le_inf (inf_le_right.trans
-        (X.subst_swap_rel (fun p : Q ↦ p.1.1.2) (fun p : Q ↦ p.1.1.1))) ?_) ?_
+        (X.subst_swap_rel (fun p : Q ↦ p.val.1.2) (fun p : Q ↦ p.val.1.1))) ?_) ?_
       · rw [hG]; exact inf_le_left.trans inf_le_right
       · exact (inf_le_left.trans inf_le_right).trans
-          (G.subst_strict_rel_right (fun p : Q ↦ p.1.2.1) (fun p : Q ↦ p.1.2.2))
+          (G.subst_strict_rel_right (fun p : Q ↦ p.val.2.1) (fun p : Q ↦ p.val.2.2))
   trans := by
     rw [eqRel_def]
     simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
@@ -202,50 +204,50 @@ private lemma eqIncl_comp_eq {X Y : TriposSet P} (F G : FunctionalRel X Y) :
   rw [← P.subst_comp]
   let Q := {p : (X.carrier × X.carrier × Y.carrier) × (X.carrier × Y.carrier) // p.1.1 = p.2.1}
   refine P.le_subst_ex_of_witness
-    (fun q : Q ↦ (q.1.1.1, q.1.1.2.2))
+    (fun q : Q ↦ (q.val.1.1, q.val.1.2.2))
     (fun t : X.carrier × X.carrier × Y.carrier ↦ (t.1, t.2.2))
-    (fun q : Q ↦ (q.1.1.1, q.1.1.2.1, q.1.1.2.2)) rfl ?_
+    (fun q : Q ↦ (q.val.1.1, q.val.1.2.1, q.val.1.2.2)) rfl ?_
   simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-  have hF0 : P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2)) F'.rel =
-      P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) F'.rel := by
-    congr 2; funext q; exact Prod.ext q.2 rfl
-  have hG0 : P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2)) G'.rel =
-      P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) G'.rel := by
-    congr 2; funext q; exact Prod.ext q.2 rfl
-  have hF1 : P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2.1)) X.rel ⊓
-      P.subst (fun q : Q ↦ (q.1.1.2.1, q.1.1.2.2)) F'.rel ≤
-      P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2.2)) F'.rel := by
+  have hF0 : P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2)) F'.rel =
+      P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) F'.rel := by
+    congr 2; funext q; exact Prod.ext q.property rfl
+  have hG0 : P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2)) G'.rel =
+      P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) G'.rel := by
+    congr 2; funext q; exact Prod.ext q.property rfl
+  have hF1 : P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2.1)) X.rel ⊓
+      P.subst (fun q : Q ↦ (q.val.1.2.1, q.val.1.2.2)) F'.rel ≤
+      P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2.2)) F'.rel := by
     refine le_trans ?_
-      (F'.subst_relExt (fun q : Q ↦ q.1.1.1) (fun q : Q ↦ q.1.1.2.1)
-        (fun q : Q ↦ q.1.1.2.2) (fun q : Q ↦ q.1.1.2.2))
+      (F'.subst_relExt (fun q : Q ↦ q.val.1.1) (fun q : Q ↦ q.val.1.2.1)
+        (fun q : Q ↦ q.val.1.2.2) (fun q : Q ↦ q.val.1.2.2))
     refine le_inf (le_inf inf_le_left inf_le_right) ?_
     exact inf_le_right.trans
-      (F'.subst_strict_rel_right (fun q : Q ↦ q.1.1.2.1) (fun q : Q ↦ q.1.1.2.2))
-  have hY : P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2)) F'.rel ⊓
-      P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2.2)) F'.rel ≤
-      P.subst (fun q : Q ↦ (q.1.2.2, q.1.1.2.2)) Y.rel :=
-    F'.subst_singleValued (fun q : Q ↦ q.1.1.1) (fun q : Q ↦ q.1.2.2) (fun q : Q ↦ q.1.1.2.2)
+      (F'.subst_strict_rel_right (fun q : Q ↦ q.val.1.2.1) (fun q : Q ↦ q.val.1.2.2))
+  have hY : P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2)) F'.rel ⊓
+      P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2.2)) F'.rel ≤
+      P.subst (fun q : Q ↦ (q.val.2.2, q.val.1.2.2)) Y.rel :=
+    F'.subst_singleValued (fun q : Q ↦ q.val.1.1) (fun q : Q ↦ q.val.2.2) (fun q : Q ↦ q.val.1.2.2)
   have hG2 :
-      (P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) F'.rel ⊓
-        P.subst (fun q ↦ (q.1.2.1, q.1.2.2)) G'.rel) ⊓
-      (P.subst (fun q ↦ (q.1.1.1, q.1.1.2.1)) X.rel ⊓
-        P.subst (fun q ↦ (q.1.1.2.1, q.1.1.2.2)) F'.rel) ≤
-      P.subst (fun q : Q ↦ (q.1.1.2.1, q.1.1.2.2)) G'.rel := by
+      (P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) F'.rel ⊓
+        P.subst (fun q ↦ (q.val.2.1, q.val.2.2)) G'.rel) ⊓
+      (P.subst (fun q ↦ (q.val.1.1, q.val.1.2.1)) X.rel ⊓
+        P.subst (fun q ↦ (q.val.1.2.1, q.val.1.2.2)) F'.rel) ≤
+      P.subst (fun q : Q ↦ (q.val.1.2.1, q.val.1.2.2)) G'.rel := by
     refine le_trans ?_
-      (G'.subst_relExt (fun q : Q ↦ q.1.1.2.1) (fun q : Q ↦ q.1.1.1)
-        (fun q : Q ↦ q.1.2.2) (fun q : Q ↦ q.1.1.2.2))
+      (G'.subst_relExt (fun q : Q ↦ q.val.1.2.1) (fun q : Q ↦ q.val.1.1)
+        (fun q : Q ↦ q.val.2.2) (fun q : Q ↦ q.val.1.2.2))
     refine le_inf (le_inf ?_ ?_) ?_
     · exact (inf_le_right.trans inf_le_left).trans
-        (X.subst_swap_rel (fun q : Q ↦ q.1.1.1) (fun q : Q ↦ q.1.1.2.1))
+        (X.subst_swap_rel (fun q : Q ↦ q.val.1.1) (fun q : Q ↦ q.val.1.2.1))
     · rw [← hG0]; exact inf_le_left.trans inf_le_right
     · refine le_trans ?_ hY
       refine le_inf ?_ ?_
       · rw [hF0]; exact inf_le_left.trans inf_le_left
       · exact inf_le_right.trans hF1
   refine le_inf (le_inf (inf_le_right.trans inf_le_left) ?_) hG2
-  refine P.le_subst_ex_of_witness (fun q : Q ↦ q.1.1.1)
+  refine P.le_subst_ex_of_witness (fun q : Q ↦ q.val.1.1)
     (_root_.Prod.fst : X.carrier × Y.carrier → X.carrier)
-    (fun q : Q ↦ (q.1.1.1, q.1.2.2)) rfl ?_
+    (fun q : Q ↦ (q.val.1.1, q.val.2.2)) rfl ?_
   rw [P.subst_inf, hF0, hG0]
   exact inf_le_left
 
@@ -276,77 +278,78 @@ private lemma eqLift_bound {Z X Y : TriposSet P} {F G : FunctionalRel X Y}
       (P.ex (_root_.Prod.fst : X.carrier × Y.carrier → X.carrier) (F.rel ⊓ G.rel))) ?_
   rw [← P.subst_comp]
   let Q := {p : (Z.carrier × X.carrier) × (X.carrier × Y.carrier) // p.1.2 = p.2.1}
-  have hHF : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) F.rel ⊓
-      P.subst (fun q : Q ↦ (q.1.1.1, q.1.1.2)) H.rel ≤
-      P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2))
+  have hHF : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) F.rel ⊓
+      P.subst (fun q : Q ↦ (q.val.1.1, q.val.1.2)) H.rel ≤
+      P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2))
         (FunctionalRel.comp H F).rel := by
     rw [FunctionalRel.comp_rel]
     refine P.le_subst_ex_of_witness
-      (fun q : Q ↦ (q.1.1.1, q.1.2.2))
+      (fun q : Q ↦ (q.val.1.1, q.val.2.2))
       (fun t : Z.carrier × X.carrier × Y.carrier ↦ (t.1, t.2.2))
-      (fun q : Q ↦ (q.1.1.1, q.1.1.2, q.1.2.2)) rfl ?_
+      (fun q : Q ↦ (q.val.1.1, q.val.1.2, q.val.2.2)) rfl ?_
     simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-    have hF : P.subst (fun q : Q ↦ (q.1.1.2, q.1.2.2)) F.rel =
-        P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.2)) F.rel := by
-      congr 2; funext q; exact Prod.ext q.2 rfl
+    have hF : P.subst (fun q : Q ↦ (q.val.1.2, q.val.2.2)) F.rel =
+        P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.2)) F.rel := by
+      congr 2; funext q; exact Prod.ext q.property rfl
     rw [hF]
     exact le_inf inf_le_right inf_le_left
-  have hHG : P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2))
+  have hHG : P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2))
       (FunctionalRel.comp H F).rel ≤
-      P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2))
+      P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2))
         (FunctionalRel.comp H G).rel :=
-    le_of_eq (congrArg (fun K ↦ P.subst (fun q : Q ↦ (q.1.1.1, q.1.2.2)) K.rel) h)
+    le_of_eq (congrArg (fun K ↦ P.subst (fun q : Q ↦ (q.val.1.1, q.val.2.2)) K.rel) h)
   rw [FunctionalRel.comp_rel] at hHG
   refine (le_inf (le_inf (hHF.trans hHG) inf_le_left) inf_le_right).trans ?_
   rw [inf_assoc]
   refine P.subst_ex_inf_le
-    (fun q : Q ↦ (q.1.1.1, q.1.2.2))
+    (fun q : Q ↦ (q.val.1.1, q.val.2.2))
     (fun t : Z.carrier × X.carrier × Y.carrier ↦ (t.1, t.2.2))
     (P.subst (fun t : Z.carrier × X.carrier × Y.carrier ↦ (t.1, t.2.1)) H.rel ⊓
       P.subst (fun t : Z.carrier × X.carrier × Y.carrier ↦ (t.2.1, t.2.2)) G.rel)
     _ _ ?_
   simp only [← P.subst_comp, Function.comp_def]
   let R := {r : Q × (Z.carrier × X.carrier × Y.carrier) //
-    (r.1.1.1.1, r.1.1.2.2) = (r.2.1, r.2.2.2)}
+    (r.1.val.1.1, r.1.val.2.2) = (r.2.1, r.2.2.2)}
   refine P.le_subst_ex_of_witness
-    (fun r : R ↦ r.1.1.1.1.2)
+    (fun r : R ↦ r.val.1.val.1.2)
     (_root_.Prod.fst : X.carrier × Y.carrier → X.carrier)
-    (fun r : R ↦ (r.1.1.1.1.2, r.1.1.1.2.2)) rfl ?_
+    (fun r : R ↦ (r.val.1.val.1.2, r.val.1.val.2.2)) rfl ?_
   simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-  have hF : P.subst (fun r : R ↦ (r.1.1.1.1.2, r.1.1.1.2.2)) F.rel =
-      P.subst (fun r : R ↦ (r.1.1.1.2.1, r.1.1.1.2.2)) F.rel := by
+  have hF : P.subst (fun r : R ↦ (r.val.1.val.1.2, r.val.1.val.2.2)) F.rel =
+      P.subst (fun r : R ↦ (r.val.1.val.2.1, r.val.1.val.2.2)) F.rel := by
     congr 2; funext r
-    exact Prod.ext r.1.1.property rfl
-  have hH2 : P.subst (fun r : R ↦ (r.1.1.1.1.1, r.1.2.2.1)) H.rel =
-      P.subst (fun r : R ↦ (r.1.2.1, r.1.2.2.1)) H.rel := by
-    congr 2; funext r; exact Prod.ext (Prod.ext_iff.mp r.2).1 rfl
-  have hG2 : P.subst (fun r : R ↦ (r.1.2.2.1, r.1.1.1.2.2)) G.rel =
-      P.subst (fun r : R ↦ (r.1.2.2.1, r.1.2.2.2)) G.rel := by
-    congr 2; funext r; exact Prod.ext rfl (Prod.ext_iff.mp r.2).2
-  have hX : P.subst (fun r : R ↦ (r.1.1.1.1.1, r.1.1.1.1.2)) H.rel ⊓
-      P.subst (fun r : R ↦ (r.1.2.1, r.1.2.2.1)) H.rel ≤
-      P.subst (fun r : R ↦ (r.1.1.1.1.2, r.1.2.2.1)) X.rel := by
+    exact Prod.ext r.val.1.property rfl
+  have hH2 : P.subst (fun r : R ↦ (r.val.1.val.1.1, r.val.2.2.1)) H.rel =
+      P.subst (fun r : R ↦ (r.val.2.1, r.val.2.2.1)) H.rel := by
+    congr 2; funext r; exact Prod.ext (Prod.ext_iff.mp r.property).1 rfl
+  have hG2 : P.subst (fun r : R ↦ (r.val.2.2.1, r.val.1.val.2.2)) G.rel =
+      P.subst (fun r : R ↦ (r.val.2.2.1, r.val.2.2.2)) G.rel := by
+    congr 2; funext r; exact Prod.ext rfl (Prod.ext_iff.mp r.property).2
+  have hX : P.subst (fun r : R ↦ (r.val.1.val.1.1, r.val.1.val.1.2)) H.rel ⊓
+      P.subst (fun r : R ↦ (r.val.2.1, r.val.2.2.1)) H.rel ≤
+      P.subst (fun r : R ↦ (r.val.1.val.1.2, r.val.2.2.1)) X.rel := by
     refine le_trans ?_
-      (H.subst_singleValued (fun r : R ↦ r.1.1.1.1.1) (fun r ↦ r.1.1.1.1.2) (fun r ↦ r.1.2.2.1))
+      (H.subst_singleValued (fun r : R ↦ r.val.1.val.1.1) (fun r ↦ r.val.1.val.1.2)
+          (fun r ↦ r.val.2.2.1))
     refine le_inf inf_le_left ?_
     rw [hH2]; exact inf_le_right
-  have hG : (P.subst (fun r : R ↦ (r.1.1.1.1.1, r.1.1.1.1.2)) H.rel ⊓
-      P.subst (fun r : R ↦ (r.1.2.1, r.1.2.2.1)) H.rel) ⊓
-      P.subst (fun r : R ↦ (r.1.2.2.1, r.1.2.2.2)) G.rel ≤
-      P.subst (fun r : R ↦ (r.1.1.1.1.2, r.1.1.1.2.2)) G.rel := by
+  have hG : (P.subst (fun r : R ↦ (r.val.1.val.1.1, r.val.1.val.1.2)) H.rel ⊓
+      P.subst (fun r : R ↦ (r.val.2.1, r.val.2.2.1)) H.rel) ⊓
+      P.subst (fun r : R ↦ (r.val.2.2.1, r.val.2.2.2)) G.rel ≤
+      P.subst (fun r : R ↦ (r.val.1.val.1.2, r.val.1.val.2.2)) G.rel := by
     refine le_trans ?_
-      (G.subst_relExt (fun r : R ↦ r.1.1.1.1.2) (fun r ↦ r.1.2.2.1)
-        (fun r : R ↦ r.1.1.1.2.2) (fun r : R ↦ r.1.1.1.2.2))
+      (G.subst_relExt (fun r : R ↦ r.val.1.val.1.2) (fun r ↦ r.val.2.2.1)
+        (fun r : R ↦ r.val.1.val.2.2) (fun r : R ↦ r.val.1.val.2.2))
     refine le_inf (le_inf (inf_le_left.trans hX) ?_) ?_
     · rw [hG2]; exact inf_le_right
-    · have hY2 : P.subst (fun r : R ↦ (r.1.2.2.2, r.1.2.2.2)) Y.rel =
-          P.subst (fun r : R ↦ (r.1.1.1.2.2, r.1.1.1.2.2)) Y.rel := by
+    · have hY2 : P.subst (fun r : R ↦ (r.val.2.2.2, r.val.2.2.2)) Y.rel =
+          P.subst (fun r : R ↦ (r.val.1.val.2.2, r.val.1.val.2.2)) Y.rel := by
         congr 2; funext r
-        have hy : r.1.2.2.2 = r.1.1.1.2.2 := (Prod.ext_iff.mp r.2).2.symm
+        have hy : r.val.2.2.2 = r.val.1.val.2.2 := (Prod.ext_iff.mp r.property).2.symm
         exact Prod.ext hy hy
       rw [← hY2]
       exact inf_le_right.trans
-        (G.subst_strict_rel_right (fun r : R ↦ r.1.2.2.1) (fun r : R ↦ r.1.2.2.2))
+        (G.subst_strict_rel_right (fun r : R ↦ r.val.2.2.1) (fun r : R ↦ r.val.2.2.2))
   refine le_inf ?_ ?_
   · rw [hF]
     exact inf_le_right.trans inf_le_left
@@ -543,25 +546,25 @@ theorem mono_of_injective {U X : TriposSet P} (M : FunctionalRel U X)
       let Q := {q : T × (Z.carrier × U.carrier × X.carrier) //
         (q.1.1.1, q.1.2) = (q.2.1, q.2.2.2)}
       refine le_trans ?_
-        (G.subst_relExt (fun q : Q ↦ q.1.1.1.1) (fun q ↦ q.1.2.1)
-          (fun q ↦ q.1.2.2.1) (fun q ↦ q.1.1.1.2))
-      have hZ_eq : P.subst (fun q : Q ↦ (q.1.2.1, q.1.2.1)) Z.rel =
-          P.subst (fun q : Q ↦ (q.1.1.1.1, q.1.2.1)) Z.rel := by
-        congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).1.symm rfl
-      have hM1_eq : P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.2.2.2)) M.rel =
-          P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.2)) M.rel := by
-        congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.2).2.symm
-      have hU_rel : P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.2)) M.rel ⊓
-          P.subst (fun q : Q ↦ (q.1.1.1.2, q.1.1.2)) M.rel ≤
-          P.subst (fun q : Q ↦ (q.1.2.2.1, q.1.1.1.2)) U.rel := by
+        (G.subst_relExt (fun q : Q ↦ q.val.1.1.1) (fun q ↦ q.val.2.1)
+          (fun q ↦ q.val.2.2.1) (fun q ↦ q.val.1.1.2))
+      have hZ_eq : P.subst (fun q : Q ↦ (q.val.2.1, q.val.2.1)) Z.rel =
+          P.subst (fun q : Q ↦ (q.val.1.1.1, q.val.2.1)) Z.rel := by
+        congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).1.symm rfl
+      have hM1_eq : P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.2.2.2)) M.rel =
+          P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.2)) M.rel := by
+        congr 2; funext q; exact Prod.ext rfl (Prod.ext_iff.mp q.property).2.symm
+      have hU_rel : P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.2)) M.rel ⊓
+          P.subst (fun q : Q ↦ (q.val.1.1.2, q.val.1.2)) M.rel ≤
+          P.subst (fun q : Q ↦ (q.val.2.2.1, q.val.1.1.2)) U.rel := by
         let k : Q → U.carrier × U.carrier × X.carrier :=
-          fun q ↦ (q.1.2.2.1, q.1.1.1.2, q.1.1.2)
+          fun q ↦ (q.val.2.2.1, q.val.1.1.2, q.val.1.2)
         simpa only [P.subst_inf, ← P.subst_comp, Function.comp_def] using
           (P.subst k).monotone hinj
       refine le_inf (le_inf ?_ ?_) ?_
       · rw [← hZ_eq]
         exact (inf_le_left.trans inf_le_left).trans
-          (G.subst_strict_rel_left (fun q : Q ↦ q.1.2.1) (fun q ↦ q.1.2.2.1))
+          (G.subst_strict_rel_left (fun q : Q ↦ q.val.2.1) (fun q ↦ q.val.2.2.1))
       · exact inf_le_left.trans inf_le_left
       · exact (le_inf (hM1_eq ▸ (inf_le_left.trans inf_le_right)) inf_le_right).trans hU_rel
     rw [← _root_.Quotient.out_eq f, ← _root_.Quotient.out_eq g]
@@ -663,33 +666,33 @@ theorem injective_of_mono {U X : TriposSet P} (M : FunctionalRel U X)
     refine P.subst_ex_inf_le p₁ (fun t : (U.carrier × U.carrier) × X.carrier ↦ t.1) _ _ _ ?_
     rw [← P.subst_comp, ← P.subst_comp]
     let Q := {q : Γ × ((U.carrier × U.carrier) × X.carrier) // p₁ q.1 = q.2.1}
-    refine P.le_subst_ex_of_witness (fun q : Q ↦ p₂ q.1.1)
+    refine P.le_subst_ex_of_witness (fun q : Q ↦ p₂ q.val.1)
       (fun t : (U.carrier × U.carrier) × X.carrier ↦ t.1)
-      (fun q : Q ↦ (p₂ q.1.1, q.1.2.2)) rfl ?_
+      (fun q : Q ↦ (p₂ q.val.1, q.val.2.2)) rfl ?_
     simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-    have hm1 : P.subst (fun q : Q ↦ ((p₁ q.1.1).1, q.1.2.2)) M.rel =
-        P.subst (fun q : Q ↦ (q.1.2.1.1, q.1.2.2)) M.rel := by
-      congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).1 rfl
-    have hm2 : P.subst (fun q : Q ↦ ((p₁ q.1.1).2, q.1.2.2)) M.rel =
-        P.subst (fun q : Q ↦ (q.1.2.1.2, q.1.2.2)) M.rel := by
-      congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.2).2 rfl
+    have hm1 : P.subst (fun q : Q ↦ ((p₁ q.val.1).1, q.val.2.2)) M.rel =
+        P.subst (fun q : Q ↦ (q.val.2.1.1, q.val.2.2)) M.rel := by
+      congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).1 rfl
+    have hm2 : P.subst (fun q : Q ↦ ((p₁ q.val.1).2, q.val.2.2)) M.rel =
+        P.subst (fun q : Q ↦ (q.val.2.1.2, q.val.2.2)) M.rel := by
+      congr 2; funext q; exact Prod.ext (Prod.ext_iff.mp q.property).2 rfl
     refine le_inf ?_ ?_
     · refine le_trans ?_
-        (M.subst_relExt (fun q : Q ↦ (p₂ q.1.1).1) (fun q ↦ (p₁ q.1.1).1)
-          (fun q ↦ q.1.2.2) (fun q ↦ q.1.2.2))
+        (M.subst_relExt (fun q : Q ↦ (p₂ q.val.1).1) (fun q ↦ (p₁ q.val.1).1)
+          (fun q ↦ q.val.2.2) (fun q ↦ q.val.2.2))
       rw [hm1]
       refine le_inf (le_inf ((inf_le_right.trans inf_le_left).trans
         (U.subst_swap_rel _ _)) (inf_le_left.trans inf_le_left)) ?_
       exact (inf_le_left.trans inf_le_left).trans
-        (M.subst_strict_rel_right (fun q : Q ↦ q.1.2.1.1) (fun q ↦ q.1.2.2))
+        (M.subst_strict_rel_right (fun q : Q ↦ q.val.2.1.1) (fun q ↦ q.val.2.2))
     · refine le_trans ?_
-        (M.subst_relExt (fun q : Q ↦ (p₂ q.1.1).2) (fun q ↦ (p₁ q.1.1).2)
-          (fun q ↦ q.1.2.2) (fun q ↦ q.1.2.2))
+        (M.subst_relExt (fun q : Q ↦ (p₂ q.val.1).2) (fun q ↦ (p₁ q.val.1).2)
+          (fun q ↦ q.val.2.2) (fun q ↦ q.val.2.2))
       rw [hm2]
       refine le_inf (le_inf ((inf_le_right.trans inf_le_right).trans
         (U.subst_swap_rel _ _)) (inf_le_left.trans inf_le_right)) ?_
       exact (inf_le_left.trans inf_le_right).trans
-        (M.subst_strict_rel_right (fun q : Q ↦ q.1.2.1.2) (fun q ↦ q.1.2.2))
+        (M.subst_strict_rel_right (fun q : Q ↦ q.val.2.1.2) (fun q ↦ q.val.2.2))
   let K := restrictObj (prodObj U U) witness hwitness_ext
   let incl := restrictIncl (prodObj U U) witness hwitness_ext
   let K₁ := FunctionalRel.comp incl (prodFst U U)
@@ -708,104 +711,104 @@ theorem injective_of_mono {U X : TriposSet P} (M : FunctionalRel U X)
       ((U.carrier × U.carrier) × (U.carrier × U.carrier) × U.carrier) //
       (q.1.1, q.1.2.1) = (q.2.1, q.2.2.2)}
     simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-    rw [inf_assoc (P.subst (fun x : Q₁ ↦ (x.1.2.1.1, x.1.2.2.1.1)) U.rel ⊓
-      P.subst (fun x : Q₁ ↦ (x.1.2.1.2, x.1.2.2.1.2)) U.rel), inf_left_comm, inf_assoc]
+    rw [inf_assoc (P.subst (fun x : Q₁ ↦ (x.val.2.1.1, x.val.2.2.1.1)) U.rel ⊓
+      P.subst (fun x : Q₁ ↦ (x.val.2.1.2, x.val.2.2.1.2)) U.rel), inf_left_comm, inf_assoc]
     refine P.subst_ex_inf_le
-      (fun q : Q₁ ↦ q.1.2.1)
+      (fun q : Q₁ ↦ q.val.2.1)
       (fun w : (U.carrier × U.carrier) × X.carrier ↦ w.1) _ _ _ ?_
     rw [← P.subst_comp]
-    let Q := {r : Q₁ × ((U.carrier × U.carrier) × X.carrier) // r.1.1.2.1 = r.2.1}
+    let Q := {r : Q₁ × ((U.carrier × U.carrier) × X.carrier) // r.1.val.2.1 = r.2.1}
     refine P.le_subst_ex_of_witness
-      (fun r : Q ↦ (r.1.1.1.1.1, r.1.1.1.1.2.2))
+      (fun r : Q ↦ (r.val.1.val.1.1, r.val.1.val.1.2.2))
       (fun t : (U.carrier × U.carrier) × U.carrier × X.carrier ↦ (t.1, t.2.2))
-      (fun r : Q ↦ (r.1.1.1.1.1, r.1.1.1.2.1.2, r.1.1.1.1.2.2)) rfl ?_
+      (fun r : Q ↦ (r.val.1.val.1.1, r.val.1.val.2.1.2, r.val.1.val.1.2.2)) rfl ?_
     simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
     have hM_u1 :
-        P.subst (fun r : Q ↦ (r.1.1.1.2.1.1, r.1.1.1.2.2.1.1)) U.rel ⊓
-          (P.subst (fun r : Q ↦ (r.1.1.1.2.2.1.1, r.1.1.1.2.2.2)) U.rel ⊓
-            P.subst (fun r : Q ↦ (r.1.1.1.1.2.1, r.1.1.1.1.2.2)) M.rel) ≤
-        P.subst (fun r : Q ↦ (r.1.2.1.1, r.1.1.1.1.2.2)) M.rel := by
-      have hm1 : P.subst (fun r : Q ↦ (r.1.1.1.2.2.2, r.1.1.1.1.2.2)) M.rel =
-          P.subst (fun r : Q ↦ (r.1.1.1.1.2.1, r.1.1.1.1.2.2)) M.rel :=
+        P.subst (fun r : Q ↦ (r.val.1.val.2.1.1, r.val.1.val.2.2.1.1)) U.rel ⊓
+          (P.subst (fun r : Q ↦ (r.val.1.val.2.2.1.1, r.val.1.val.2.2.2)) U.rel ⊓
+            P.subst (fun r : Q ↦ (r.val.1.val.1.2.1, r.val.1.val.1.2.2)) M.rel) ≤
+        P.subst (fun r : Q ↦ (r.val.2.1.1, r.val.1.val.1.2.2)) M.rel := by
+      have hm1 : P.subst (fun r : Q ↦ (r.val.1.val.2.2.2, r.val.1.val.1.2.2)) M.rel =
+          P.subst (fun r : Q ↦ (r.val.1.val.1.2.1, r.val.1.val.1.2.2)) M.rel :=
         congrArg (fun p ↦ P.subst p M.rel) (funext fun r ↦
-          Prod.ext (Prod.ext_iff.mp r.1.1.2).2.symm rfl)
-      have hm2 : P.subst (fun r : Q ↦ (r.1.1.1.2.1.1, r.1.1.1.1.2.2)) M.rel =
-          P.subst (fun r : Q ↦ (r.1.2.1.1, r.1.1.1.1.2.2)) M.rel :=
+          Prod.ext (Prod.ext_iff.mp r.val.1.property).2.symm rfl)
+      have hm2 : P.subst (fun r : Q ↦ (r.val.1.val.2.1.1, r.val.1.val.1.2.2)) M.rel =
+          P.subst (fun r : Q ↦ (r.val.2.1.1, r.val.1.val.1.2.2)) M.rel :=
         congrArg (fun p ↦ P.subst p M.rel) (funext fun r ↦
-          Prod.ext (Prod.ext_iff.mp r.2).1 rfl)
+          Prod.ext (Prod.ext_iff.mp r.property).1 rfl)
       have hmid :
-          P.subst (fun r : Q ↦ (r.1.1.1.2.2.1.1, r.1.1.1.2.2.2)) U.rel ⊓
-            P.subst (fun r : Q ↦ (r.1.1.1.1.2.1, r.1.1.1.1.2.2)) M.rel ≤
-          P.subst (fun r : Q ↦ (r.1.1.1.2.2.1.1, r.1.1.1.1.2.2)) M.rel := by
+          P.subst (fun r : Q ↦ (r.val.1.val.2.2.1.1, r.val.1.val.2.2.2)) U.rel ⊓
+            P.subst (fun r : Q ↦ (r.val.1.val.1.2.1, r.val.1.val.1.2.2)) M.rel ≤
+          P.subst (fun r : Q ↦ (r.val.1.val.2.2.1.1, r.val.1.val.1.2.2)) M.rel := by
         refine le_trans ?_
-          (M.subst_relExt (fun r : Q ↦ r.1.1.1.2.2.1.1) (fun r ↦ r.1.1.1.2.2.2)
-            (fun r ↦ r.1.1.1.1.2.2) (fun r ↦ r.1.1.1.1.2.2))
+          (M.subst_relExt (fun r : Q ↦ r.val.1.val.2.2.1.1) (fun r ↦ r.val.1.val.2.2.2)
+            (fun r ↦ r.val.1.val.1.2.2) (fun r ↦ r.val.1.val.1.2.2))
         rw [hm1]
         exact le_inf (le_inf inf_le_left inf_le_right)
           (inf_le_right.trans (M.subst_strict_rel_right _ _))
       rw [← hm2]
       refine le_trans (inf_le_inf_left _ hmid) ?_
       refine le_trans ?_
-        (M.subst_relExt (fun r : Q ↦ r.1.1.1.2.1.1) (fun r ↦ r.1.1.1.2.2.1.1)
-          (fun r ↦ r.1.1.1.1.2.2) (fun r ↦ r.1.1.1.1.2.2))
+        (M.subst_relExt (fun r : Q ↦ r.val.1.val.2.1.1) (fun r ↦ r.val.1.val.2.2.1.1)
+          (fun r ↦ r.val.1.val.1.2.2) (fun r ↦ r.val.1.val.1.2.2))
       exact le_inf (le_inf inf_le_left inf_le_right)
         (inf_le_right.trans (M.subst_strict_rel_right _ _))
     have hX :
-        P.subst (fun r : Q ↦ (r.1.1.1.2.1.1, r.1.1.1.2.2.1.1)) U.rel ⊓
-          (P.subst (fun r : Q ↦ (r.1.1.1.2.2.1.1, r.1.1.1.2.2.2)) U.rel ⊓
-            P.subst (fun r : Q ↦ (r.1.1.1.1.2.1, r.1.1.1.1.2.2)) M.rel) ⊓
-          P.subst (fun r : Q ↦ (r.1.2.1.1, r.1.2.2)) M.rel ≤
-        P.subst (fun r : Q ↦ (r.1.1.1.1.2.2, r.1.2.2)) X.rel :=
+        P.subst (fun r : Q ↦ (r.val.1.val.2.1.1, r.val.1.val.2.2.1.1)) U.rel ⊓
+          (P.subst (fun r : Q ↦ (r.val.1.val.2.2.1.1, r.val.1.val.2.2.2)) U.rel ⊓
+            P.subst (fun r : Q ↦ (r.val.1.val.1.2.1, r.val.1.val.1.2.2)) M.rel) ⊓
+          P.subst (fun r : Q ↦ (r.val.2.1.1, r.val.2.2)) M.rel ≤
+        P.subst (fun r : Q ↦ (r.val.1.val.1.2.2, r.val.2.2)) X.rel :=
       (inf_le_inf_right _ hM_u1).trans
-        (M.subst_singleValued (fun r : Q ↦ r.1.2.1.1)
-          (fun r ↦ r.1.1.1.1.2.2) (fun r ↦ r.1.2.2))
+        (M.subst_singleValued (fun r : Q ↦ r.val.2.1.1)
+          (fun r ↦ r.val.1.val.1.2.2) (fun r ↦ r.val.2.2))
     have hM_u2 :
-        P.subst (fun r : Q ↦ (r.1.2.1.2, r.1.2.2)) M.rel ⊓
-          (P.subst (fun r : Q ↦ (r.1.1.1.2.1.1, r.1.1.1.2.2.1.1)) U.rel ⊓
-            (P.subst (fun r : Q ↦ (r.1.1.1.2.2.1.1, r.1.1.1.2.2.2)) U.rel ⊓
-              P.subst (fun r : Q ↦ (r.1.1.1.1.2.1, r.1.1.1.1.2.2)) M.rel) ⊓
-            P.subst (fun r : Q ↦ (r.1.2.1.1, r.1.2.2)) M.rel) ≤
-        P.subst (fun r : Q ↦ (r.1.1.1.2.1.2, r.1.1.1.1.2.2)) M.rel := by
-      have hm3 : P.subst (fun r : Q ↦ (r.1.2.1.2, r.1.2.2)) M.rel =
-          P.subst (fun r : Q ↦ (r.1.1.1.2.1.2, r.1.2.2)) M.rel :=
+        P.subst (fun r : Q ↦ (r.val.2.1.2, r.val.2.2)) M.rel ⊓
+          (P.subst (fun r : Q ↦ (r.val.1.val.2.1.1, r.val.1.val.2.2.1.1)) U.rel ⊓
+            (P.subst (fun r : Q ↦ (r.val.1.val.2.2.1.1, r.val.1.val.2.2.2)) U.rel ⊓
+              P.subst (fun r : Q ↦ (r.val.1.val.1.2.1, r.val.1.val.1.2.2)) M.rel) ⊓
+            P.subst (fun r : Q ↦ (r.val.2.1.1, r.val.2.2)) M.rel) ≤
+        P.subst (fun r : Q ↦ (r.val.1.val.2.1.2, r.val.1.val.1.2.2)) M.rel := by
+      have hm3 : P.subst (fun r : Q ↦ (r.val.2.1.2, r.val.2.2)) M.rel =
+          P.subst (fun r : Q ↦ (r.val.1.val.2.1.2, r.val.2.2)) M.rel :=
         congrArg (fun p ↦ P.subst p M.rel) (funext fun r ↦
-          Prod.ext (Prod.ext_iff.mp r.2).2.symm rfl)
+          Prod.ext (Prod.ext_iff.mp r.property).2.symm rfl)
       refine le_trans ?_
-        (M.subst_relExt (fun r : Q ↦ r.1.1.1.2.1.2) (fun r ↦ r.1.1.1.2.1.2)
-          (fun r ↦ r.1.2.2) (fun r ↦ r.1.1.1.1.2.2))
+        (M.subst_relExt (fun r : Q ↦ r.val.1.val.2.1.2) (fun r ↦ r.val.1.val.2.1.2)
+          (fun r ↦ r.val.2.2) (fun r ↦ r.val.1.val.1.2.2))
       rw [hm3]
       refine le_inf (le_inf ?_ inf_le_left) ((inf_le_right.trans hX).trans (X.subst_swap_rel _ _))
       exact inf_le_left.trans
-        (M.subst_strict_rel_left (fun r : Q ↦ r.1.1.1.2.1.2) (fun r ↦ r.1.2.2))
+        (M.subst_strict_rel_left (fun r : Q ↦ r.val.1.val.2.1.2) (fun r ↦ r.val.2.2))
     refine le_inf ?_ ?_
     · refine P.le_subst_ex_of_witness
-        (fun r : Q ↦ (r.1.1.1.1.1, r.1.1.1.2.1.2))
+        (fun r : Q ↦ (r.val.1.val.1.1, r.val.1.val.2.1.2))
         (fun s : (U.carrier × U.carrier) × (U.carrier × U.carrier) × U.carrier ↦ (s.1, s.2.2))
-        (fun r : Q ↦ (r.1.1.1.1.1, r.1.1.1.2.2.1, r.1.1.1.2.1.2)) rfl ?_
+        (fun r : Q ↦ (r.val.1.val.1.1, r.val.1.val.2.2.1, r.val.1.val.2.1.2)) rfl ?_
       simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
       have hconj1 :
-          P.subst (fun r : Q ↦ (r.1.1.1.2.1.1, r.1.1.1.2.2.1.1)) U.rel ≤
-          P.subst (fun r : Q ↦ (r.1.1.1.1.1.1, r.1.1.1.2.2.1.1)) U.rel :=
+          P.subst (fun r : Q ↦ (r.val.1.val.2.1.1, r.val.1.val.2.2.1.1)) U.rel ≤
+          P.subst (fun r : Q ↦ (r.val.1.val.1.1.1, r.val.1.val.2.2.1.1)) U.rel :=
         le_of_eq (congrArg (fun p ↦ P.subst p U.rel) (funext fun r ↦
-          Prod.ext (Prod.ext_iff.mp (Prod.ext_iff.mp r.1.1.2).1).1.symm rfl))
+          Prod.ext (Prod.ext_iff.mp (Prod.ext_iff.mp r.val.1.property).1).1.symm rfl))
       have hconj2 :
-          P.subst (fun r : Q ↦ (r.1.1.1.2.1.2, r.1.1.1.2.2.1.2)) U.rel ≤
-          P.subst (fun r : Q ↦ (r.1.1.1.1.1.2, r.1.1.1.2.2.1.2)) U.rel :=
+          P.subst (fun r : Q ↦ (r.val.1.val.2.1.2, r.val.1.val.2.2.1.2)) U.rel ≤
+          P.subst (fun r : Q ↦ (r.val.1.val.1.1.2, r.val.1.val.2.2.1.2)) U.rel :=
         le_of_eq (congrArg (fun p ↦ P.subst p U.rel) (funext fun r ↦
-          Prod.ext (Prod.ext_iff.mp (Prod.ext_iff.mp r.1.1.2).1).2.symm rfl))
+          Prod.ext (Prod.ext_iff.mp (Prod.ext_iff.mp r.val.1.property).1).2.symm rfl))
       have hconj3 :
-          P.subst (fun r : Q ↦ (r.1.2.1.1, r.1.2.2)) M.rel ⊓
-            P.subst (fun r : Q ↦ (r.1.2.1.2, r.1.2.2)) M.rel ≤
-          P.subst (fun r : Q ↦ r.1.1.1.1.1) witness := by
-        have hw_eq : P.subst (fun r : Q ↦ r.1.1.1.1.1) witness =
-            P.subst (fun r : Q ↦ r.1.2.1) witness :=
+          P.subst (fun r : Q ↦ (r.val.2.1.1, r.val.2.2)) M.rel ⊓
+            P.subst (fun r : Q ↦ (r.val.2.1.2, r.val.2.2)) M.rel ≤
+          P.subst (fun r : Q ↦ r.val.1.val.1.1) witness := by
+        have hw_eq : P.subst (fun r : Q ↦ r.val.1.val.1.1) witness =
+            P.subst (fun r : Q ↦ r.val.2.1) witness :=
           congrArg (fun p ↦ P.subst p witness) (funext fun r ↦
-            ((Prod.ext_iff.mp r.1.1.2).1).trans r.2)
+            ((Prod.ext_iff.mp r.val.1.property).1).trans r.property)
         rw [hw_eq]
         dsimp only [witness]
-        refine P.le_subst_ex_of_witness (fun r : Q ↦ r.1.2.1)
+        refine P.le_subst_ex_of_witness (fun r : Q ↦ r.val.2.1)
           (fun t : (U.carrier × U.carrier) × X.carrier ↦ t.1)
-          (fun r : Q ↦ (r.1.2.1, r.1.2.2)) rfl ?_
+          (fun r : Q ↦ (r.val.2.1, r.val.2.2)) rfl ?_
         simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
         exact le_rfl
       refine le_inf (le_inf (le_inf ?_ ?_) ?_) (le_inf ?_ ?_)
@@ -813,9 +816,9 @@ theorem injective_of_mono {U X : TriposSet P} (M : FunctionalRel U X)
       · exact (inf_le_right.trans (inf_le_left.trans (inf_le_left.trans inf_le_right))).trans hconj2
       · exact inf_le_left.trans hconj3
       · exact (inf_le_right.trans (inf_le_left.trans (inf_le_right.trans inf_le_left))).trans
-          (U.subst_rel_le_eqDiag_left (fun r : Q ↦ r.1.1.1.2.2.1.1) (fun r ↦ r.1.1.1.2.2.2))
+          (U.subst_rel_le_eqDiag_left (fun r : Q ↦ r.val.1.val.2.2.1.1) (fun r ↦ r.val.1.val.2.2.2))
       · exact (inf_le_right.trans (inf_le_left.trans (inf_le_left.trans inf_le_right))).trans
-          (U.subst_swap_rel (fun r : Q ↦ r.1.1.1.2.1.2) (fun r ↦ r.1.1.1.2.2.1.2))
+          (U.subst_swap_rel (fun r : Q ↦ r.val.1.val.2.1.2) (fun r ↦ r.val.1.val.2.2.1.2))
     · refine (le_inf (inf_le_left.trans inf_le_right)
         (le_inf (le_inf (inf_le_right.trans (inf_le_left.trans (inf_le_left.trans inf_le_left)))
           (le_inf (inf_le_right.trans (inf_le_left.trans (inf_le_right.trans inf_le_left)))
@@ -882,16 +885,16 @@ theorem injective_of_mono {U X : TriposSet P} (M : FunctionalRel U X)
       ((U.carrier × U.carrier) × (U.carrier × U.carrier) × U.carrier) //
       ((q.1.1, q.1.2.1), q.1.1) = (q.2.1, q.2.2.2)}
     simp only [P.subst_inf, ← P.subst_comp, Function.comp_def]
-    have h1 : P.subst (fun q : Q ↦ (q.1.1.2.1, q.1.2.2.1.2)) U.rel =
-        P.subst (fun q : Q ↦ (q.1.2.1.2, q.1.2.2.1.2)) U.rel := by
+    have h1 : P.subst (fun q : Q ↦ (q.val.1.2.1, q.val.2.2.1.2)) U.rel =
+        P.subst (fun q : Q ↦ (q.val.2.1.2, q.val.2.2.1.2)) U.rel := by
       congr 2; funext q
-      exact Prod.ext (congrArg _root_.Prod.snd (Prod.ext_iff.mp q.2).1) rfl
-    have h2 : P.subst (fun q : Q ↦ (q.1.2.2.1.2, q.1.2.2.2)) U.rel =
-        P.subst (fun q : Q ↦ (q.1.2.2.1.2, q.1.1.1)) U.rel := by
+      exact Prod.ext (congrArg _root_.Prod.snd (Prod.ext_iff.mp q.property).1) rfl
+    have h2 : P.subst (fun q : Q ↦ (q.val.2.2.1.2, q.val.2.2.2)) U.rel =
+        P.subst (fun q : Q ↦ (q.val.2.2.1.2, q.val.1.1)) U.rel := by
       congr 2; funext q
-      exact Prod.ext rfl (Prod.ext_iff.mp q.2).2.symm
-    have htrans := U.subst_trans_rel (fun q : Q ↦ q.1.1.2.1) (fun q ↦ q.1.2.2.1.2)
-      (fun q ↦ q.1.1.1)
+      exact Prod.ext rfl (Prod.ext_iff.mp q.property).2.symm
+    have htrans := U.subst_trans_rel (fun q : Q ↦ q.val.1.2.1) (fun q ↦ q.val.2.2.1.2)
+      (fun q ↦ q.val.1.1)
     rw [h1] at htrans
     rw [h2]
     exact (le_inf (inf_le_left.trans (inf_le_left.trans inf_le_right))

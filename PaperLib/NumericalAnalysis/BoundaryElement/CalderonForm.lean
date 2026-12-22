@@ -33,6 +33,11 @@ $\langle \cdot, \cdot \rangle_\Gamma : H^{-1/2}(\Gamma) \times H^{1/2}(\Gamma) \
   $D$.
 * `BoundaryElement.exists_coercive_skewCalderonForm_witness`: non-vacuity witness on
   $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Erik Burman, Peter Hansbo, Mats G. Larson, *Boundary Value Correction for the Boundary Element
+  Method*, arXiv:2609.31555 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,12 @@ homogeneous polynomial API via `PaperLib.ContinuousHomogeneousPoly`, vanishing-o
 - `Complex.eq_const_of_norm_eq_one_on_ball`, `Complex.iteratedFDeriv_eq_zero_of_norm_zero_eq_one`,
   `Complex.taylorHomogPoly_eq_zero_of_norm_zero_eq_one`: maximum-modulus constancy and vanishing of
   higher Taylor terms on `Metric.ball (0 : E) 1` when `‖f 0‖ = 1`.
+
+## References
+
+* Nabadwip Sarkar, Pradip Das, *Improved Bohr inequalities involving Fréchet derivatives
+  associated with Holomorphic mappings in Banach spaces*, arXiv:2607.25269 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +88,7 @@ private lemma pow_self_le_three_pow_mul_factorial (k : ℕ) :
         have h2 : ((k : ℝ)⁻¹ + 1) ^ k ≤ Real.exp (k * (k : ℝ)⁻¹) := by
           calc ((k : ℝ)⁻¹ + 1) ^ k ≤ (Real.exp ((k : ℝ)⁻¹)) ^ k :=
                 pow_le_pow_left₀ hnn (Real.add_one_le_exp _) k
-            _ = Real.exp (k * (k : ℝ)⁻¹) := by rw [← Real.exp_nat_mul]
+            _ = Real.exp (k * (k : ℝ)⁻¹) := by rw [← Real.exp_natCast_mul]
         rw [mul_inv_cancel₀ hk_pos.ne'] at h2
         exact h1 ▸ h2.trans (Real.exp_one_lt_d9.le.trans (by norm_num))
       have hpow : (k + 1 : ℝ) ^ (k + 1) = (k + 1 : ℝ) * ((k : ℝ) ^ k * ((k + 1 : ℝ) / k) ^ k) := by
@@ -541,9 +547,10 @@ private lemma norm_taylorTerm_le {f : E → F} {z₀ : E} {R M : ℝ} (hR : 0 < 
         ∫ _ : ℝ in 0..2 * Real.pi, M :=
       intervalIntegral.integral_mono_on Real.two_pi_pos.le
         ((hg_diff.continuousOn.comp_continuous (continuous_circleMap 0 ρ) fun θ ↦
-          Metric.sphere_subset_closedBall (circleMap_mem_sphere 0 ρ.2 θ)).norm.intervalIntegrable
+          Metric.sphere_subset_closedBall
+              (circleMap_mem_sphere 0 ρ.val_nonneg θ)).norm.intervalIntegrable
           _ _) intervalIntegrable_const fun θ _ ↦
-        hbound _ (hmem _ (Metric.sphere_subset_closedBall (circleMap_mem_sphere 0 ρ.2 θ)))
+        hbound _ (hmem _ (Metric.sphere_subset_closedBall (circleMap_mem_sphere 0 ρ.val_nonneg θ)))
     have hconst_int :
         (2 * Real.pi)⁻¹ * ∫ _ : ℝ in 0..2 * Real.pi, M = M := by
       rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul,
@@ -674,7 +681,7 @@ theorem analyticAt_of_completeSpace (hf : DifferentiableOn ℂ f s) (hs : s ∈ 
     refine A.le_radius_of_bound M fun k ↦ ?_
     have hnormA : ‖A k‖ ≤ M * (6 / R) ^ k :=
       MultilinearMap.mkContinuous_norm_le _ (mul_nonneg hM_nn (pow_nonneg (by positivity) k)) _
-    refine (mul_le_mul_of_nonneg_right hnormA (pow_nonneg r₆.2 k)).trans_eq ?_
+    refine (mul_le_mul_of_nonneg_right hnormA (pow_nonneg r₆.val_nonneg k)).trans_eq ?_
     change M * (6 / R) ^ k * (R / 6) ^ k = M
     have h6R : (6 / R) * (R / 6) = 1 := by field_simp [hR_pos.ne']
     rw [mul_assoc, ← mul_pow, h6R, one_pow, mul_one]

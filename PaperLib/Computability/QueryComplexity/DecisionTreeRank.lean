@@ -1,12 +1,11 @@
 module
 
-public import CslibFrontier.Computability.DecisionTree.Composition
-public import CslibFrontier.Computability.DecisionTree.Dual
-public import CslibFrontier.Computability.DecisionTree.Leaves
-public import CslibFrontier.Computability.DecisionTree.Prune
-public import CslibFrontier.Foundations.Data.BitString.PartialAssignment
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Logic.Function.Const
+public import Mathlib.Order.Lattice.Nat
 
+import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -14,7 +13,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Ehrenfeucht–Haussler Decision Tree Rank, Leaf Size, and Weighted Complexity
 
-For a binary decision tree `t : Cslib.DecisionTree ι β`, the Ehrenfeucht–Haussler (Strahler) rank
+For a binary decision tree `t : DecisionTree ι β`, the Ehrenfeucht–Haussler (Strahler) rank
 `t.rank` measures branching complexity, `t.leafCount` counts structural leaves, and
 `t.weightedDepth w` measures worst-case root-to-leaf query cost under weights `w : ι → ℕ`. Under
 standard Lean axioms, this module develops constructive tree reduction (eliminating repeated
@@ -27,7 +26,7 @@ Ehrenfeucht–Haussler rank-size sandwich
 ## Main definitions
 
 * `PaperLib.DecisionTree.IsReduced`, `PaperLib.DecisionTree.reduce`: read-once-per-path predicate
-  and constructive reduction of `Cslib.DecisionTree ι β`.
+  and constructive reduction of `DecisionTree ι β`.
 * `PaperLib.DecisionTree.leafCountVal`: count of structural leaves carrying a given output label.
 * `PaperLib.DecisionTree.IsComplete`, `PaperLib.DecisionTree.AllLeavesDepthGE`,
   `PaperLib.DecisionTree.HasLeafVal`, `PaperLib.DecisionTree.AllSubtreesBivalent`: structural tree
@@ -66,59 +65,420 @@ Ehrenfeucht–Haussler rank-size sandwich
 public section
 
 open scoped BigOperators
-open Cslib Cslib.BitString
 
-namespace PaperLib.DecisionTree
+namespace PaperLib
+
+/-- Binary decision tree querying coordinates in `ι` and returning leaves in `β`. -/
+inductive DecisionTree (ι β : Type*) where
+  /-- Leaf outputting `b`. -/
+  | leaf (b : β) : DecisionTree ι β
+  /-- Internal query node branching on coordinate `i` (`false` left, `true` right). -/
+  | node (i : ι) (left right : DecisionTree ι β) : DecisionTree ι β
+
+namespace DecisionTree
+
+section BaseDefs
+
+/-- Partial Boolean assignment on coordinate set `ι`. -/
+abbrev PartialAssignment (ι : Type*) : Type _ := ι → Option Bool
+
+namespace PartialAssignment
+
+/-- The everywhere-unassigned partial assignment. -/
+@[expose] def empty {ι : Type*} : PartialAssignment ι := fun _ ↦ none
+
+/-- Fill unassigned coordinates of `ρ` using `x`. -/
+@[expose] def fill {ι : Type*} (ρ : PartialAssignment ι) (x : ι → Bool) (i : ι) : Bool :=
+  (ρ i).getD (x i)
+
+private lemma fill_of_eq_some {ι : Type*} {ρ : PartialAssignment ι} {x : ι → Bool} {i : ι}
+    {b : Bool} (h : ρ i = some b) : ρ.fill x i = b := by
+  simp [fill, h]
+
+private lemma fill_of_eq_none {ι : Type*} {ρ : PartialAssignment ι} {x : ι → Bool} {i : ι}
+    (h : ρ i = none) : ρ.fill x i = x i := by
+  simp [fill, h]
+
+end PartialAssignment
+
+variable {ι ι' β γ : Type*}
+
+/-- Evaluate decision tree `t` on input `x`. -/
+@[expose] def eval : DecisionTree ι β → (ι → Bool) → β
+  | .leaf b, _ => b
+  | .node i l r, x => cond (x i) (r.eval x) (l.eval x)
+
+@[simp] private lemma eval_leaf (b : β) (x : ι → Bool) :
+    (DecisionTree.leaf b : DecisionTree ι β).eval x = b := rfl
+
+@[simp] private lemma eval_node (i : ι) (l r : DecisionTree ι β) (x : ι → Bool) :
+    (DecisionTree.node i l r).eval x = cond (x i) (r.eval x) (l.eval x) := rfl
+
+/-- `t` computes `f` if `t.eval x = f x` on all inputs `x`. -/
+@[expose] def Computes (t : DecisionTree ι β) (f : (ι → Bool) → β) : Prop :=
+  ∀ x, t.eval x = f x
+
+/-- Worst-case query depth of `t`. -/
+@[expose] def depth : DecisionTree ι β → ℕ
+  | .leaf _ => 0
+  | .node _ l r => max l.depth r.depth + 1
+
+@[simp] private lemma depth_leaf (b : β) :
+    (DecisionTree.leaf b : DecisionTree ι β).depth = 0 := rfl
+
+@[simp] private lemma depth_node (i : ι) (l r : DecisionTree ι β) :
+    (DecisionTree.node i l r).depth = max l.depth r.depth + 1 := rfl
+
+/-- Ehrenfeucht–Haussler (Strahler) rank of `t`. -/
+@[expose] def rank : DecisionTree ι β → ℕ
+  | .leaf _ => 0
+  | .node _ l r => if l.rank = r.rank then l.rank + 1 else max l.rank r.rank
+
+@[simp] private lemma rank_leaf (b : β) :
+    (DecisionTree.leaf b : DecisionTree ι β).rank = 0 := rfl
+
+private lemma rank_node (i : ι) (l r : DecisionTree ι β) :
+    (DecisionTree.node i l r).rank = if l.rank = r.rank then l.rank + 1 else max l.rank r.rank :=
+  rfl
+
+private lemma rank_left_le_rank_node (i : ι) (l r : DecisionTree ι β) :
+    l.rank ≤ (DecisionTree.node i l r).rank := by
+  rw [rank_node]; split_ifs <;> omega
+
+private lemma rank_right_le_rank_node (i : ι) (l r : DecisionTree ι β) :
+    r.rank ≤ (DecisionTree.node i l r).rank := by
+  rw [rank_node]; split_ifs <;> omega
+
+private lemma rank_node_le_rank_node {i : ι} {l₁ r₁ l₂ r₂ : DecisionTree ι β}
+    (hl : l₁.rank ≤ l₂.rank) (hr : r₁.rank ≤ r₂.rank) :
+    (DecisionTree.node i l₁ r₁).rank ≤ (DecisionTree.node i l₂ r₂).rank := by
+  rw [rank_node, rank_node]; split_ifs <;> omega
+
+private lemma rank_le_depth (t : DecisionTree ι β) : t.rank ≤ t.depth := by
+  induction t with
+  | leaf _ => exact le_rfl
+  | node _ _ _ ihl ihr => rw [rank_node, depth_node]; split_ifs <;> omega
+
+/-- Number of structural leaves of `t`. -/
+@[expose] def leafCount : DecisionTree ι β → ℕ
+  | .leaf _ => 1
+  | .node _ l r => l.leafCount + r.leafCount
+
+private lemma leafCount_pos (t : DecisionTree ι β) : 0 < t.leafCount := by
+  induction t with
+  | leaf _ => exact Nat.one_pos
+  | node _ _ _ ihl _ => simp only [leafCount]; omega
+
+private lemma two_pow_rank_le_leafCount (t : DecisionTree ι β) : 2 ^ t.rank ≤ t.leafCount := by
+  induction t with
+  | leaf _ => simp [leafCount]
+  | node _ l r ihl ihr =>
+    rw [rank_node, leafCount]
+    split_ifs with h
+    · rw [pow_succ, mul_two]; rw [← h] at ihr; omega
+    · rcases le_total l.rank r.rank with h' | h'
+      · rw [max_eq_right h']; omega
+      · rw [max_eq_left h']; omega
+
+private lemma leafCount_le_two_pow_depth (t : DecisionTree ι β) : t.leafCount ≤ 2 ^ t.depth := by
+  induction t with
+  | leaf _ => simp [leafCount]
+  | node _ l r ihl ihr =>
+    rw [leafCount, depth_node, pow_succ, mul_two]
+    have h1 : 2 ^ l.depth ≤ 2 ^ max l.depth r.depth :=
+      Nat.pow_le_pow_right (by decide) (le_max_left _ _)
+    have h2 : 2 ^ r.depth ≤ 2 ^ max l.depth r.depth :=
+      Nat.pow_le_pow_right (by decide) (le_max_right _ _)
+    omega
+
+private lemma leafCount_le_sum_choose_of_rank_le (t : DecisionTree ι β) {r d : ℕ}
+    (hr : t.rank ≤ r) (hd : t.depth ≤ d) :
+    t.leafCount ≤ ∑ j ∈ Finset.range (r + 1), d.choose j := by
+  induction t generalizing r d with
+  | leaf _ =>
+    have h0 : d.choose 0 ≤ ∑ j ∈ Finset.range (r + 1), d.choose j :=
+      Finset.single_le_sum (f := fun j ↦ d.choose j) (fun _ _ ↦ Nat.zero_le _)
+        (Finset.mem_range.2 (Nat.succ_pos r))
+    simpa [leafCount] using h0
+  | node i l r' ihl ihr =>
+    rw [depth_node] at hd
+    rw [rank_node] at hr
+    obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
+    obtain ⟨r₀, rfl⟩ : ∃ r₀, r = r₀ + 1 := ⟨r - 1, by
+      by_cases heq : l.rank = r'.rank
+      · rw [ite_eq_left heq] at hr; omega
+      · rw [ite_eq_right heq] at hr; omega⟩
+    have hlr : (l.rank ≤ r₀ ∧ r'.rank ≤ r₀ + 1) ∨ (l.rank ≤ r₀ + 1 ∧ r'.rank ≤ r₀) := by
+      split_ifs at hr <;> omega
+    have hsum : (∑ j ∈ Finset.range (r₀ + 1), d'.choose j) +
+        (∑ j ∈ Finset.range (r₀ + 1 + 1), d'.choose j) =
+        ∑ j ∈ Finset.range (r₀ + 1 + 1), (d' + 1).choose j := by
+      rw [Finset.sum_range_succ' (fun j ↦ d'.choose j) (r₀ + 1),
+        Finset.sum_range_succ' (fun j ↦ (d' + 1).choose j) (r₀ + 1),
+        Nat.choose_zero_right, Nat.choose_zero_right]
+      have hpad : (∑ j ∈ Finset.range (r₀ + 1), d'.choose j) +
+          (∑ j ∈ Finset.range (r₀ + 1), d'.choose (j + 1)) =
+          ∑ j ∈ Finset.range (r₀ + 1), (d' + 1).choose (j + 1) := by
+        rw [← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun j _ ↦ (Nat.choose_succ_succ d' j).symm
+      omega
+    rw [leafCount]
+    rcases hlr with ⟨hl, hr''⟩ | ⟨hl, hr''⟩
+    · have h1 := ihl (d := d') hl (by omega)
+      have h2 := ihr (d := d') hr'' (by omega)
+      omega
+    · have h1 := ihl (d := d') hl (by omega)
+      have h2 := ihr (d := d') hr'' (by omega)
+      omega
+
+/-- Weighted worst-case query depth under variable weights `w : ι → ℕ`. -/
+@[expose] def weightedDepth (w : ι → ℕ) : DecisionTree ι β → ℕ
+  | .leaf _ => 0
+  | .node i l r => w i + max (l.weightedDepth w) (r.weightedDepth w)
+
+@[simp] private lemma weightedDepth_leaf (w : ι → ℕ) (b : β) :
+    (DecisionTree.leaf b : DecisionTree ι β).weightedDepth w = 0 := rfl
+
+private lemma weightedDepth_node (w : ι → ℕ) (i : ι) (l r : DecisionTree ι β) :
+    (DecisionTree.node i l r).weightedDepth w =
+      w i + max (l.weightedDepth w) (r.weightedDepth w) := rfl
+
+private lemma weightedDepth_const (t : DecisionTree ι β) (c : ℕ) :
+    t.weightedDepth (fun _ ↦ c) = t.depth * c := by
+  induction t with
+  | leaf _ => simp
+  | node _ l r ihl ihr =>
+    rw [weightedDepth_node, depth_node, ihl, ihr, Nat.add_mul, Nat.one_mul, Nat.add_comm c]
+    rcases le_total l.depth r.depth with h | h
+    · rw [max_eq_right h, max_eq_right (Nat.mul_le_mul_right c h)]
+    · rw [max_eq_left h, max_eq_left (Nat.mul_le_mul_right c h)]
+
+private lemma weightedDepth_mono (t : DecisionTree ι β) {w₁ w₂ : ι → ℕ}
+    (hw : ∀ i, w₁ i ≤ w₂ i) : t.weightedDepth w₁ ≤ t.weightedDepth w₂ := by
+  induction t with
+  | leaf _ => exact le_rfl
+  | node i _ _ ihl ihr =>
+    rw [weightedDepth_node, weightedDepth_node]
+    have := hw i; omega
+
+/-- Root-to-leaf branch trace taken on input `x`. -/
+@[expose] def path : DecisionTree ι β → (ι → Bool) → List Bool
+  | .leaf _, _ => []
+  | .node i l r, x => cond (x i) (true :: r.path x) (false :: l.path x)
+
+/-- Prune redundant queries using accumulated partial assignment `ρ`. -/
+@[expose] def prune [DecidableEq ι] : DecisionTree ι β → PartialAssignment ι → DecisionTree ι β
+  | .leaf b, _ => .leaf b
+  | .node i l r, ρ => match ρ i with
+    | some false => l.prune ρ
+    | some true => r.prune ρ
+    | none => .node i (l.prune (Function.update ρ i (some false)))
+        (r.prune (Function.update ρ i (some true)))
+
+private lemma eval_prune_of_agrees [DecidableEq ι] (t : DecisionTree ι β)
+    (ρ : PartialAssignment ι) (x : ι → Bool) (hx : ∀ i b, ρ i = some b → x i = b) :
+    (t.prune ρ).eval x = t.eval x := by
+  induction t generalizing ρ with
+  | leaf _ => rfl
+  | node i l r ihl ihr =>
+    simp only [prune]
+    cases hρ : ρ i with
+    | some b =>
+      have hxi := hx i b hρ
+      cases b <;> simp [hxi, ihl ρ hx, ihr ρ hx]
+    | none =>
+      have hupd : ∀ j b, Function.update ρ i (some (x i)) j = some b → x j = b := fun j b hj ↦ by
+        rcases eq_or_ne j i with rfl | hne
+        · simp only [Function.update_self, Option.some.injEq] at hj; exact hj
+        · rw [Function.update_of_ne hne] at hj; exact hx j b hj
+      cases hxi : x i <;> simp only [eval_node, hxi, Bool.cond_false, Bool.cond_true]
+      · exact ihl _ (hxi ▸ hupd)
+      · exact ihr _ (hxi ▸ hupd)
+
+private lemma eval_prune_empty [DecidableEq ι] (t : DecisionTree ι β) (x : ι → Bool) :
+    (t.prune PartialAssignment.empty).eval x = t.eval x :=
+  eval_prune_of_agrees t PartialAssignment.empty x
+    fun _ _ h ↦ by simp [PartialAssignment.empty] at h
+
+/-- Map a function over leaf outputs. -/
+@[expose] def map (f : β → γ) : DecisionTree ι β → DecisionTree ι γ
+  | .leaf b => .leaf (f b)
+  | .node i l r => .node i (l.map f) (r.map f)
+
+private lemma eval_map (f : β → γ) (t : DecisionTree ι β) (x : ι → Bool) :
+    (t.map f).eval x = f (t.eval x) := by
+  induction t with
+  | leaf _ => rfl
+  | node i _ _ ihl ihr => simp only [map, eval_node]; cases x i <;> simp [ihl, ihr]
+
+/-- Monadic bind substituting trees at leaves. -/
+@[expose] def bind (t : DecisionTree ι β) (k : β → DecisionTree ι γ) : DecisionTree ι γ :=
+  match t with
+  | .leaf b => k b
+  | .node i l r => .node i (l.bind k) (r.bind k)
+
+@[simp] private lemma leaf_bind (b : β) (k : β → DecisionTree ι γ) :
+    (DecisionTree.leaf b).bind k = k b := rfl
+
+private lemma node_bind (i : ι) (l r : DecisionTree ι β) (k : β → DecisionTree ι γ) :
+    (DecisionTree.node i l r).bind k = .node i (l.bind k) (r.bind k) := rfl
+
+private lemma eval_bind (t : DecisionTree ι β) (k : β → DecisionTree ι γ) (x : ι → Bool) :
+    (t.bind k).eval x = (k (t.eval x)).eval x := by
+  induction t with
+  | leaf _ => rfl
+  | node i _ _ ihl ihr => simp only [node_bind, eval_node]; cases x i <;> simp [ihl, ihr]
+
+/-- Dual of a Boolean decision tree: swap branches and negate leaves. -/
+@[expose] def dual : DecisionTree ι Bool → DecisionTree ι Bool
+  | .leaf b => .leaf !b
+  | .node i l r => .node i r.dual l.dual
+
+private lemma dual_node (i : ι) (l r : DecisionTree ι Bool) :
+    (DecisionTree.node i l r).dual = .node i r.dual l.dual := rfl
+
+private lemma eval_dual (t : DecisionTree ι Bool) (x : ι → Bool) :
+    t.dual.eval x = !t.eval fun i ↦ !x i := by
+  induction t with
+  | leaf _ => rfl
+  | node i _ _ ihl ihr => simp only [dual_node, eval_node, ihl, ihr]; cases x i <;> rfl
+
+private lemma Computes.dual {t : DecisionTree ι Bool} {f : (ι → Bool) → Bool}
+    (ht : t.Computes f) : t.dual.Computes fun x ↦ !f fun i ↦ !x i := fun x ↦ by
+  rw [eval_dual, ht]
+
+/-- Relabel queried coordinates along `σ : ι → ι'`. -/
+@[expose] def mapQueries (σ : ι → ι') : DecisionTree ι β → DecisionTree ι' β
+  | .leaf b => .leaf b
+  | .node i l r => .node (σ i) (l.mapQueries σ) (r.mapQueries σ)
+
+private lemma eval_mapQueries (σ : ι → ι') (t : DecisionTree ι β) (x : ι' → Bool) :
+    (t.mapQueries σ).eval x = t.eval (x ∘ σ) := by
+  induction t with
+  | leaf _ => rfl
+  | node i _ _ ihl ihr => simp only [mapQueries, eval_node, Function.comp_apply, ihl, ihr]
+
+private lemma rank_mapQueries (σ : ι → ι') (t : DecisionTree ι β) :
+    (t.mapQueries σ).rank = t.rank := by
+  induction t with
+  | leaf _ => rfl
+  | node _ _ _ ihl ihr => simp [mapQueries, rank_node, ihl, ihr]
+
+private lemma leafCount_mapQueries (σ : ι → ι') (t : DecisionTree ι β) :
+    (t.mapQueries σ).leafCount = t.leafCount := by
+  induction t with
+  | leaf _ => rfl
+  | node _ _ _ ihl ihr => simp [mapQueries, leafCount, ihl, ihr]
+
+private lemma depth_mapQueries (σ : ι → ι') (t : DecisionTree ι β) :
+    (t.mapQueries σ).depth = t.depth := by
+  induction t with
+  | leaf _ => rfl
+  | node _ _ _ ihl ihr => simp [mapQueries, depth_node, ihl, ihr]
+
+private lemma weightedDepth_mapQueries (σ : ι → ι') (t : DecisionTree ι β) (w : ι' → ℕ) :
+    (t.mapQueries σ).weightedDepth w = t.weightedDepth (w ∘ σ) := by
+  induction t with
+  | leaf _ => rfl
+  | node _ _ _ ihl ihr =>
+    simp [mapQueries, weightedDepth_node, Function.comp_apply, ihl, ihr]
+
+private lemma exists_computes_fin :
+    ∀ (n : ℕ) (f : (Fin n → Bool) → β), ∃ t : DecisionTree (Fin n) β, t.Computes f ∧ t.depth ≤ n
+  | 0, f => ⟨.leaf (f Fin.elim0), fun x ↦ by
+      have hx : x = Fin.elim0 := funext fun i ↦ Fin.elim0 i
+      simp [hx], le_rfl⟩
+  | n + 1, f => by
+    obtain ⟨t₀, ht₀, hd₀⟩ := exists_computes_fin n (fun x ↦ f (Fin.cons false x))
+    obtain ⟨t₁, ht₁, hd₁⟩ := exists_computes_fin n (fun x ↦ f (Fin.cons true x))
+    refine ⟨.node 0 (t₀.mapQueries Fin.succ) (t₁.mapQueries Fin.succ), fun x ↦ ?_, ?_⟩
+    · simp only [eval_node, eval_mapQueries]
+      have hx : Fin.cons (x 0) (x ∘ Fin.succ) = x := Fin.cons_self_tail x
+      cases h0 : x 0
+      · rw [Bool.cond_false, ht₀]; dsimp only; rw [← h0, hx]
+      · rw [Bool.cond_true, ht₁]; dsimp only; rw [← h0, hx]
+    · simp only [depth_node, depth_mapQueries]; omega
+
+private lemma exists_computes [Fintype ι] (f : (ι → Bool) → β) :
+    ∃ t : DecisionTree ι β, t.Computes f ∧ t.depth ≤ Fintype.card ι := by
+  let e := Fintype.equivFin ι
+  obtain ⟨t, ht, hd⟩ := exists_computes_fin (Fintype.card ι) (fun y ↦ f (y ∘ e))
+  refine ⟨t.mapQueries e.symm, fun x ↦ ?_, by rw [depth_mapQueries]; exact hd⟩
+  rw [eval_mapQueries, ht]
+  dsimp only
+  congr 1; funext i; simp
+
+/-- Deterministic decision tree depth complexity `D(f)`. -/
+@[expose] noncomputable def complexity (f : (ι → Bool) → β) : ℕ :=
+  sInf {k : ℕ | ∃ t : DecisionTree ι β, t.Computes f ∧ t.depth = k}
+
+private lemma complexity_le_depth {f : (ι → Bool) → β} {t : DecisionTree ι β}
+    (ht : t.Computes f) : complexity f ≤ t.depth :=
+  Nat.sInf_le ⟨t, ht, rfl⟩
+
+private lemma exists_computes_depth_eq_complexity [Finite ι] (f : (ι → Bool) → β) :
+    ∃ t : DecisionTree ι β, t.Computes f ∧ t.depth = complexity f := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  obtain ⟨t₀, ht₀, _⟩ := exists_computes f
+  exact Nat.sInf_mem (s := {k : ℕ | ∃ t : DecisionTree ι β, t.Computes f ∧ t.depth = k})
+    ⟨t₀.depth, t₀, ht₀, rfl⟩
+
+private lemma complexity_le_card [Fintype ι] (f : (ι → Bool) → β) :
+    complexity f ≤ Fintype.card ι := by
+  obtain ⟨t, ht, hd⟩ := exists_computes f
+  exact (complexity_le_depth ht).trans hd
+
+end BaseDefs
 
 section TreeStructure
 
 variable {ι β : Type*}
 
 /-- Rank of a decision tree vanishes if and only if the tree is a single leaf. -/
-theorem rank_eq_zero_iff {t : Cslib.DecisionTree ι β} :
+theorem rank_eq_zero_iff {t : DecisionTree ι β} :
     t.rank = 0 ↔ ∃ b : β, t = .leaf b := by
   cases t with
   | leaf b => simp
   | node _ l r =>
     refine ⟨fun h ↦ ?_, fun ⟨_, h⟩ ↦ by cases h⟩
-    rw [Cslib.DecisionTree.rank_node] at h
+    rw [DecisionTree.rank_node] at h
     split_ifs at h with heq
     have h1 : l.rank = 0 := Nat.eq_zero_of_le_zero ((le_max_left _ _).trans h.le)
     have h2 : r.rank = 0 := Nat.eq_zero_of_le_zero ((le_max_right _ _).trans h.le)
     exact absurd (h1.trans h2.symm) heq
 
 /-- At any internal node, `1 + min left.rank right.rank ≤ (node i left right).rank`. -/
-theorem one_add_min_rank_le_rank_node (i : ι) (left right : Cslib.DecisionTree ι β) :
-    1 + min left.rank right.rank ≤ (Cslib.DecisionTree.node i left right).rank := by
-  rw [Cslib.DecisionTree.rank_node]
+theorem one_add_min_rank_le_rank_node (i : ι) (left right : DecisionTree ι β) :
+    1 + min left.rank right.rank ≤ (DecisionTree.node i left right).rank := by
+  rw [DecisionTree.rank_node]
   split_ifs <;> omega
 
 /-- Number of structural leaves of `t` carrying a specific output value `b₀`. -/
-def leafCountVal [DecidableEq β] : Cslib.DecisionTree ι β → β → ℕ
+def leafCountVal [DecidableEq β] : DecisionTree ι β → β → ℕ
   | .leaf b, b₀ => if b = b₀ then 1 else 0
   | .node _ left right, b₀ => leafCountVal left b₀ + leafCountVal right b₀
 
 /-- `leafCountVal` on a leaf is `1` on matching label and `0` otherwise. -/
 @[simp] theorem leafCountVal_leaf [DecidableEq β] (b b₀ : β) :
-    leafCountVal (.leaf b : Cslib.DecisionTree ι β) b₀ = if b = b₀ then 1 else 0 := by rfl
+    leafCountVal (.leaf b : DecisionTree ι β) b₀ = if b = b₀ then 1 else 0 := by rfl
 
 /-- `leafCountVal` on an internal node sums the left and right child counts. -/
-@[simp] theorem leafCountVal_node [DecidableEq β] (i : ι) (left right : Cslib.DecisionTree ι β)
+@[simp] theorem leafCountVal_node [DecidableEq β] (i : ι) (left right : DecisionTree ι β)
     (b₀ : β) :
     leafCountVal (.node i left right) b₀ = leafCountVal left b₀ + leafCountVal right b₀ := by rfl
 
 /-- For Boolean-output trees, `false`-leaves and `true`-leaves partition `t.leafCount`. -/
-theorem leafCountVal_false_add_true (t : Cslib.DecisionTree ι Bool) :
+theorem leafCountVal_false_add_true (t : DecisionTree ι Bool) :
     leafCountVal t false + leafCountVal t true = t.leafCount := by
   induction t with
   | leaf b => cases b <;> rfl
   | node _ _ _ ihl ihr =>
-    simp only [leafCountVal_node, Cslib.DecisionTree.leafCount]
+    simp only [leafCountVal_node, DecisionTree.leafCount]
     omega
 
 /-- If `S` is a finite set of inputs evaluating to `b₀` with pairwise distinct root-to-leaf paths
 in `t`, then `S.card ≤ leafCountVal t b₀`. -/
-theorem card_le_leafCountVal_of_injOn_path [DecidableEq β] (t : Cslib.DecisionTree ι β)
+theorem card_le_leafCountVal_of_injOn_path [DecidableEq β] (t : DecisionTree ι β)
     (S : Finset (ι → Bool)) (b₀ : β) (heval : ∀ x ∈ S, t.eval x = b₀)
     (hinj : Set.InjOn t.path (S : Set (ι → Bool))) :
     S.card ≤ leafCountVal t b₀ := by
@@ -145,36 +505,36 @@ theorem card_le_leafCountVal_of_injOn_path [DecidableEq β] (t : Cslib.DecisionT
       refine ihl S₀ (fun x hx ↦ ?_) (fun x hx y hy hp ↦ ?_)
       · obtain ⟨hxS, hxi⟩ := Finset.mem_filter.mp hx
         have he := heval x hxS
-        rwa [Cslib.DecisionTree.eval_node, hxi, Bool.cond_false] at he
+        rwa [DecisionTree.eval_node, hxi, Bool.cond_false] at he
       · obtain ⟨hxS, hxi⟩ := Finset.mem_filter.mp hx
         obtain ⟨hyS, hyi⟩ := Finset.mem_filter.mp hy
         apply hinj hxS hyS
-        simp [Cslib.DecisionTree.path, hxi, hyi, hp]
+        simp [DecisionTree.path, hxi, hyi, hp]
     have hr : S₁.card ≤ leafCountVal right b₀ := by
       refine ihr S₁ (fun x hx ↦ ?_) (fun x hx y hy hp ↦ ?_)
       · obtain ⟨hxS, hxi⟩ := Finset.mem_filter.mp hx
         have he := heval x hxS
-        rwa [Cslib.DecisionTree.eval_node, hxi, Bool.cond_true] at he
+        rwa [DecisionTree.eval_node, hxi, Bool.cond_true] at he
       · obtain ⟨hxS, hxi⟩ := Finset.mem_filter.mp hx
         obtain ⟨hyS, hyi⟩ := Finset.mem_filter.mp hy
         apply hinj hxS hyS
-        simp [Cslib.DecisionTree.path, hxi, hyi, hp]
+        simp [DecisionTree.path, hxi, hyi, hp]
     rw [hcard, leafCountVal_node]
     omega
 
 /-- Auxiliary predicate asserting `t` queries no variable in `seen` and no variable twice along any
 root-to-leaf path. -/
-@[expose] def IsReducedAux : Set ι → Cslib.DecisionTree ι β → Prop
+@[expose] def IsReducedAux : Set ι → DecisionTree ι β → Prop
   | _, .leaf _ => True
   | seen, .node i left right =>
     i ∉ seen ∧ IsReducedAux (insert i seen) left ∧ IsReducedAux (insert i seen) right
 
 /-- A binary decision tree is reduced if no variable is queried more than once along any
 root-to-leaf path. -/
-@[expose] def IsReduced (t : Cslib.DecisionTree ι β) : Prop :=
+@[expose] def IsReduced (t : DecisionTree ι β) : Prop :=
   IsReducedAux ∅ t
 
-private lemma isReducedAux_antitone {s₁ s₂ : Set ι} {t : Cslib.DecisionTree ι β}
+private lemma isReducedAux_antitone {s₁ s₂ : Set ι} {t : DecisionTree ι β}
     (hs : s₁ ⊆ s₂) (ht : IsReducedAux s₂ t) : IsReducedAux s₁ t := by
   induction t generalizing s₁ s₂ with
   | leaf _ => trivial
@@ -183,16 +543,16 @@ private lemma isReducedAux_antitone {s₁ s₂ : Set ι} {t : Cslib.DecisionTree
       ihr (Set.insert_subset_insert hs) ht.2.2⟩
 
 /-- Constructively eliminates repeated variable queries along every root-to-leaf path of `t`,
-delegating to `Cslib.DecisionTree.prune`. -/
-def reduce [DecidableEq ι] (t : Cslib.DecisionTree ι β) : Cslib.DecisionTree ι β :=
+delegating to `DecisionTree.prune`. -/
+def reduce [DecidableEq ι] (t : DecisionTree ι β) : DecisionTree ι β :=
   t.prune PartialAssignment.empty
 
-private lemma isReducedAux_prune [DecidableEq ι] (t : Cslib.DecisionTree ι β)
+private lemma isReducedAux_prune [DecidableEq ι] (t : DecisionTree ι β)
     (ρ : PartialAssignment ι) : IsReducedAux {i | (ρ i).isSome} (t.prune ρ) := by
   induction t generalizing ρ with
   | leaf _ => trivial
   | node i left right ihl ihr =>
-    simp only [Cslib.DecisionTree.prune]
+    simp only [DecisionTree.prune]
     cases hρ : ρ i with
     | some b =>
       cases b
@@ -208,23 +568,23 @@ private lemma isReducedAux_prune [DecidableEq ι] (t : Cslib.DecisionTree ι β)
         rcases eq_or_ne j i with rfl | hne <;> simp_all
 
 /-- Reducing any decision tree produces a reduced decision tree. -/
-theorem isReduced_reduce [DecidableEq ι] (t : Cslib.DecisionTree ι β) : IsReduced (reduce t) :=
+theorem isReduced_reduce [DecidableEq ι] (t : DecisionTree ι β) : IsReduced (reduce t) :=
   isReducedAux_antitone (Set.empty_subset _) (isReducedAux_prune t PartialAssignment.empty)
 
 /-- Tree reduction preserves evaluation at every input `x`. -/
-@[simp] theorem eval_reduce [DecidableEq ι] (t : Cslib.DecisionTree ι β) (x : ι → Bool) :
+@[simp] theorem eval_reduce [DecidableEq ι] (t : DecisionTree ι β) (x : ι → Bool) :
     (reduce t).eval x = t.eval x :=
-  Cslib.DecisionTree.eval_prune_empty t x
+  DecisionTree.eval_prune_empty t x
 
-private lemma prune_measure_le [DecidableEq ι] {m : Cslib.DecisionTree ι β → ℕ}
-    (hnode : ∀ i (l r : Cslib.DecisionTree ι β), m l ≤ m (.node i l r) ∧ m r ≤ m (.node i l r))
-    (hmono : ∀ i (l₁ r₁ l₂ r₂ : Cslib.DecisionTree ι β),
+private lemma prune_measure_le [DecidableEq ι] {m : DecisionTree ι β → ℕ}
+    (hnode : ∀ i (l r : DecisionTree ι β), m l ≤ m (.node i l r) ∧ m r ≤ m (.node i l r))
+    (hmono : ∀ i (l₁ r₁ l₂ r₂ : DecisionTree ι β),
       m l₁ ≤ m l₂ → m r₁ ≤ m r₂ → m (.node i l₁ r₁) ≤ m (.node i l₂ r₂))
-    (t : Cslib.DecisionTree ι β) (ρ : PartialAssignment ι) : m (t.prune ρ) ≤ m t := by
+    (t : DecisionTree ι β) (ρ : PartialAssignment ι) : m (t.prune ρ) ≤ m t := by
   induction t generalizing ρ with
   | leaf _ => exact le_rfl
   | node i l r ihl ihr =>
-    simp only [Cslib.DecisionTree.prune]
+    simp only [DecisionTree.prune]
     cases ρ i with
     | some b =>
       cases b
@@ -234,73 +594,73 @@ private lemma prune_measure_le [DecidableEq ι] {m : Cslib.DecisionTree ι β �
       exact hmono i _ _ l r (ihl _) (ihr _)
 
 /-- Tree reduction does not increase worst-case depth. -/
-theorem depth_reduce_le [DecidableEq ι] (t : Cslib.DecisionTree ι β) :
+theorem depth_reduce_le [DecidableEq ι] (t : DecisionTree ι β) :
     (reduce t).depth ≤ t.depth :=
-  prune_measure_le (fun _ _ _ ↦ by simp only [Cslib.DecisionTree.depth_node]; omega)
-    (fun _ _ _ _ _ _ _ ↦ by simp only [Cslib.DecisionTree.depth_node]; omega)
+  prune_measure_le (fun _ _ _ ↦ by simp only [DecisionTree.depth_node]; omega)
+    (fun _ _ _ _ _ _ _ ↦ by simp only [DecisionTree.depth_node]; omega)
     t PartialAssignment.empty
 
 /-- Tree reduction does not increase the number of structural leaves. -/
-theorem leafCount_reduce_le [DecidableEq ι] (t : Cslib.DecisionTree ι β) :
+theorem leafCount_reduce_le [DecidableEq ι] (t : DecisionTree ι β) :
     (reduce t).leafCount ≤ t.leafCount :=
-  prune_measure_le (fun _ _ _ ↦ by simp only [Cslib.DecisionTree.leafCount]; omega)
-    (fun _ _ _ _ _ _ _ ↦ by simp only [Cslib.DecisionTree.leafCount]; omega)
+  prune_measure_le (fun _ _ _ ↦ by simp only [DecisionTree.leafCount]; omega)
+    (fun _ _ _ _ _ _ _ ↦ by simp only [DecisionTree.leafCount]; omega)
     t PartialAssignment.empty
 
 /-- Tree reduction does not increase Ehrenfeucht–Haussler rank. -/
-theorem rank_reduce_le [DecidableEq ι] (t : Cslib.DecisionTree ι β) :
+theorem rank_reduce_le [DecidableEq ι] (t : DecisionTree ι β) :
     (reduce t).rank ≤ t.rank :=
   prune_measure_le
-    (fun i l r ↦ ⟨Cslib.DecisionTree.rank_left_le_rank_node i l r,
-      Cslib.DecisionTree.rank_right_le_rank_node i l r⟩)
-    (fun _ _ _ _ _ hl hr ↦ Cslib.DecisionTree.rank_node_le_rank_node hl hr)
+    (fun i l r ↦ ⟨DecisionTree.rank_left_le_rank_node i l r,
+      DecisionTree.rank_right_le_rank_node i l r⟩)
+    (fun _ _ _ _ _ hl hr ↦ DecisionTree.rank_node_le_rank_node hl hr)
     t PartialAssignment.empty
 
 /-- Tree reduction does not increase weighted depth for any weight function `w`. -/
-theorem weightedDepth_reduce_le [DecidableEq ι] (t : Cslib.DecisionTree ι β) (w : ι → ℕ) :
+theorem weightedDepth_reduce_le [DecidableEq ι] (t : DecisionTree ι β) (w : ι → ℕ) :
     (reduce t).weightedDepth w ≤ t.weightedDepth w :=
   prune_measure_le (m := fun q ↦ q.weightedDepth w)
-    (fun _ _ _ ↦ by simp only [Cslib.DecisionTree.weightedDepth_node]; omega)
-    (fun _ _ _ _ _ _ _ ↦ by simp only [Cslib.DecisionTree.weightedDepth_node]; omega)
+    (fun _ _ _ ↦ by simp only [DecisionTree.weightedDepth_node]; omega)
+    (fun _ _ _ _ _ _ _ ↦ by simp only [DecisionTree.weightedDepth_node]; omega)
     t PartialAssignment.empty
 
 private lemma weightedDepth_eq_of_mem_seen [DecidableEq ι] {seen : Set ι}
-    {t : Cslib.DecisionTree ι β} (ht : IsReducedAux seen t) {i : ι} (hi : i ∈ seen)
+    {t : DecisionTree ι β} (ht : IsReducedAux seen t) {i : ι} (hi : i ∈ seen)
     (w : ι → ℕ) (v : ℕ) :
     t.weightedDepth (Function.update w i v) = t.weightedDepth w := by
   induction t generalizing seen with
   | leaf _ => rfl
   | node j l r ihl ihr =>
     obtain ⟨hj, hfl, hfr⟩ := ht
-    simp only [Cslib.DecisionTree.weightedDepth_node,
+    simp only [DecisionTree.weightedDepth_node,
       Function.update_of_ne (fun h : j = i ↦ hj (h ▸ hi))]
     rw [ihl hfl (Set.mem_insert_of_mem j hi), ihr hfr (Set.mem_insert_of_mem j hi)]
 
 private lemma weightedDepth_update_succ_le_aux [DecidableEq ι] {seen : Set ι}
-    {t : Cslib.DecisionTree ι β} (ht : IsReducedAux seen t) (w : ι → ℕ) (i : ι) :
+    {t : DecisionTree ι β} (ht : IsReducedAux seen t) (w : ι → ℕ) (i : ι) :
     t.weightedDepth (Function.update w i (w i + 1)) ≤ t.weightedDepth w + 1 := by
   induction t generalizing seen with
   | leaf _ => simp
   | node j l r ihl ihr =>
     obtain ⟨_, hfl, hfr⟩ := ht
     rcases eq_or_ne j i with rfl | hne
-    · simp only [Cslib.DecisionTree.weightedDepth_node, Function.update_self]
+    · simp only [DecisionTree.weightedDepth_node, Function.update_self]
       rw [weightedDepth_eq_of_mem_seen hfl (Set.mem_insert j seen),
         weightedDepth_eq_of_mem_seen hfr (Set.mem_insert j seen)]
       omega
-    · simp only [Cslib.DecisionTree.weightedDepth_node, Function.update_of_ne hne]
+    · simp only [DecisionTree.weightedDepth_node, Function.update_of_ne hne]
       have h1 := ihl hfl
       have h2 := ihr hfr
       omega
 
 /-- Incrementing a single variable's weight by `1` increases the weighted depth of a reduced
 decision tree by at most `1`. -/
-theorem weightedDepth_update_succ_le [DecidableEq ι] {t : Cslib.DecisionTree ι β}
+theorem weightedDepth_update_succ_le [DecidableEq ι] {t : DecisionTree ι β}
     (ht : IsReduced t) (w : ι → ℕ) (i : ι) :
     t.weightedDepth (Function.update w i (w i + 1)) ≤ t.weightedDepth w + 1 :=
   weightedDepth_update_succ_le_aux ht w i
 
-private lemma depth_le_of_isReducedAux {seen : Set ι} {t : Cslib.DecisionTree ι β} {m : ℕ}
+private lemma depth_le_of_isReducedAux {seen : Set ι} {t : DecisionTree ι β} {m : ℕ}
     (ht : IsReducedAux seen t) (hm : ∀ s : Finset ι, Disjoint (s : Set ι) seen → s.card ≤ m) :
     t.depth ≤ m := by
   classical
@@ -322,23 +682,23 @@ private lemma depth_le_of_isReducedAux {seen : Set ι} {t : Cslib.DecisionTree �
         omega
       have hl := ihl hfl hm'
       have hr := ihr hfr hm'
-      rw [Cslib.DecisionTree.depth_node]
+      rw [DecisionTree.depth_node]
       omega
 
 /-- Every reduced decision tree over `ι` has depth at most `Fintype.card ι`. -/
-theorem depth_le_card_of_isReduced [Fintype ι] {t : Cslib.DecisionTree ι β} (ht : IsReduced t) :
+theorem depth_le_card_of_isReduced [Fintype ι] {t : DecisionTree ι β} (ht : IsReduced t) :
     t.depth ≤ Fintype.card ι :=
   depth_le_of_isReducedAux ht fun s _ ↦ s.card_le_univ
 
 /-- For any reduced decision tree over `ι`, the number of structural leaves is at most
 `∑ k ∈ Finset.range (t.rank + 1), (Fintype.card ι).choose k`. -/
-theorem leafCount_le_sum_choose_of_isReduced [Fintype ι] {t : Cslib.DecisionTree ι β}
+theorem leafCount_le_sum_choose_of_isReduced [Fintype ι] {t : DecisionTree ι β}
     (ht : IsReduced t) :
     t.leafCount ≤ ∑ k ∈ Finset.range (t.rank + 1), (Fintype.card ι).choose k :=
   t.leafCount_le_sum_choose_of_rank_le le_rfl (depth_le_card_of_isReduced ht)
 
 private lemma exists_path_all_vars_of_isReducedAux [Fintype ι] [DecidableEq ι]
-    {seen : Finset ι} {t : Cslib.DecisionTree ι β}
+    {seen : Finset ι} {t : DecisionTree ι β}
     (ht : IsReducedAux (seen : Set ι) t)
     (hd : Fintype.card ι - seen.card ≤ t.depth) (w : ι → ℕ) :
     (∑ i ∈ Finset.univ \ seen, w i) ≤ t.weightedDepth w := by
@@ -346,7 +706,7 @@ private lemma exists_path_all_vars_of_isReducedAux [Fintype ι] [DecidableEq ι]
   | leaf _ =>
     have hcard : seen.card = Fintype.card ι := by
       have hle := seen.card_le_univ
-      simp only [Cslib.DecisionTree.depth_leaf] at hd
+      simp only [DecisionTree.depth_leaf] at hd
       omega
     have heq : seen = Finset.univ := Finset.eq_univ_of_card seen hcard
     simp [heq]
@@ -358,12 +718,12 @@ private lemma exists_path_all_vars_of_isReducedAux [Fintype ι] [DecidableEq ι]
     have hcard_ins : (insert i seen).card = seen.card + 1 := Finset.card_insert_of_notMem hi_fin
     have hcard_le : seen.card + 1 ≤ Fintype.card ι :=
       hcard_ins ▸ (insert i seen).card_le_univ
-    rw [Cslib.DecisionTree.depth_node] at hd
+    rw [DecisionTree.depth_node] at hd
     have hsdiff : Finset.univ \ seen = insert i (Finset.univ \ insert i seen) := by
       ext j
       rcases eq_or_ne j i with rfl | hne <;> simp [*]
     have hi_not_sdiff : i ∉ Finset.univ \ insert i seen := by simp
-    rw [hsdiff, Finset.sum_insert hi_not_sdiff, Cslib.DecisionTree.weightedDepth_node]
+    rw [hsdiff, Finset.sum_insert hi_not_sdiff, DecisionTree.weightedDepth_node]
     rcases le_total l.depth r.depth with hlr | hrl
     · have ihr' := ihr hfr (by omega)
       omega
@@ -373,7 +733,7 @@ private lemma exists_path_all_vars_of_isReducedAux [Fintype ι] [DecidableEq ι]
 /-- If a reduced decision tree over `ι` has maximal depth `Fintype.card ι`, then its weighted depth
 is at least `∑ i, w i`. -/
 theorem sum_le_weightedDepth_of_isReduced_of_card_le_depth [Fintype ι]
-    {t : Cslib.DecisionTree ι β} (ht : IsReduced t) (hd : Fintype.card ι ≤ t.depth) (w : ι → ℕ) :
+    {t : DecisionTree ι β} (ht : IsReduced t) (hd : Fintype.card ι ≤ t.depth) (w : ι → ℕ) :
     (∑ i : ι, w i) ≤ t.weightedDepth w := by
   classical
   have ht' : IsReducedAux ((∅ : Finset ι) : Set ι) t := by
@@ -389,28 +749,28 @@ variable {ι β γ : Type*}
 
 /-- A binary decision tree is complete if both subtrees at every internal node are complete and
 have equal depth. -/
-@[expose] def IsComplete : Cslib.DecisionTree ι β → Prop
+@[expose] def IsComplete : DecisionTree ι β → Prop
   | .leaf _ => True
   | .node _ left right => IsComplete left ∧ IsComplete right ∧ left.depth = right.depth
 
 /-- For a complete binary decision tree, the Strahler rank equals the depth. -/
-theorem IsComplete.rank_eq_depth {t : Cslib.DecisionTree ι β} (ht : IsComplete t) :
+theorem IsComplete.rank_eq_depth {t : DecisionTree ι β} (ht : IsComplete t) :
     t.rank = t.depth := by
   induction t with
   | leaf _ => rfl
   | node _ l r ihl ihr =>
     obtain ⟨hcl, hcr, hdeq⟩ := ht
-    rw [Cslib.DecisionTree.rank_node, Cslib.DecisionTree.depth_node, ihl hcl, ihr hcr, hdeq,
+    rw [DecisionTree.rank_node, DecisionTree.depth_node, ihl hcl, ihr hcr, hdeq,
       ite_eq_left rfl, max_self]
 
 /-- Predicate asserting that every structural leaf of `t` lies at depth at least `r`. -/
-@[expose] def AllLeavesDepthGE : ℕ → Cslib.DecisionTree ι β → Prop
+@[expose] def AllLeavesDepthGE : ℕ → DecisionTree ι β → Prop
   | 0, _ => True
   | _ + 1, .leaf _ => False
   | r + 1, .node _ left right => AllLeavesDepthGE r left ∧ AllLeavesDepthGE r right
 
 /-- If every structural leaf of `t` lies at depth at least `r`, then `r ≤ t.rank`. -/
-theorem le_rank_of_allLeavesDepthGE {r : ℕ} {t : Cslib.DecisionTree ι β}
+theorem le_rank_of_allLeavesDepthGE {r : ℕ} {t : DecisionTree ι β}
     (h : AllLeavesDepthGE r t) : r ≤ t.rank := by
   induction r generalizing t with
   | zero => exact Nat.zero_le _
@@ -424,121 +784,121 @@ theorem le_rank_of_allLeavesDepthGE {r : ℕ} {t : Cslib.DecisionTree ι β}
       omega
 
 /-- Predicate asserting that `t` contains at least one structural leaf labeled `b₀`. -/
-@[expose] def HasLeafVal (b₀ : β) : Cslib.DecisionTree ι β → Prop
+@[expose] def HasLeafVal (b₀ : β) : DecisionTree ι β → Prop
   | .leaf b => b = b₀
   | .node _ left right => HasLeafVal b₀ left ∨ HasLeafVal b₀ right
 
 /-- A leaf labeled `b` satisfies `HasLeafVal b₀` iff `b = b₀`. -/
 @[simp] theorem hasLeafVal_leaf (b₀ b : β) :
-    HasLeafVal b₀ (.leaf b : Cslib.DecisionTree ι β) ↔ b = b₀ := Iff.rfl
+    HasLeafVal b₀ (.leaf b : DecisionTree ι β) ↔ b = b₀ := Iff.rfl
 
 /-- An internal node satisfies `HasLeafVal b₀` iff its left or right child does. -/
-@[simp] theorem hasLeafVal_node (b₀ : β) (i : ι) (left right : Cslib.DecisionTree ι β) :
+@[simp] theorem hasLeafVal_node (b₀ : β) (i : ι) (left right : DecisionTree ι β) :
     HasLeafVal b₀ (.node i left right) ↔ HasLeafVal b₀ left ∨ HasLeafVal b₀ right := Iff.rfl
 
 /-- Predicate on Boolean-output decision trees asserting that every non-leaf subtree contains both
 a `false`-leaf and a `true`-leaf. -/
-@[expose] def AllSubtreesBivalent : Cslib.DecisionTree ι Bool → Prop
+@[expose] def AllSubtreesBivalent : DecisionTree ι Bool → Prop
   | .leaf _ => True
   | .node i left right =>
     HasLeafVal false (.node i left right) ∧ HasLeafVal true (.node i left right) ∧
       AllSubtreesBivalent left ∧ AllSubtreesBivalent right
 
-/-- One-hole context in a binary decision tree `Cslib.DecisionTree ι β` for subtree replacement. -/
+/-- One-hole context in a binary decision tree `DecisionTree ι β` for subtree replacement. -/
 inductive Context (ι β : Type*) where
   /-- Empty context representing the hole itself. -/
   | hole : Context ι β
   /-- Hole located inside the `false` branch of an internal query node. -/
-  | left (i : ι) (ctx : Context ι β) (rightTree : Cslib.DecisionTree ι β) : Context ι β
+  | left (i : ι) (ctx : Context ι β) (rightTree : DecisionTree ι β) : Context ι β
   /-- Hole located inside the `true` branch of an internal query node. -/
-  | right (i : ι) (leftTree : Cslib.DecisionTree ι β) (ctx : Context ι β) : Context ι β
+  | right (i : ι) (leftTree : DecisionTree ι β) (ctx : Context ι β) : Context ι β
 
 /-- Plugs a subtree `t` into the hole of a context `c`. -/
-@[expose] def Context.plug : Context ι β → Cslib.DecisionTree ι β → Cslib.DecisionTree ι β
+@[expose] def Context.plug : Context ι β → DecisionTree ι β → DecisionTree ι β
   | .hole, t => t
   | .left i ctx r, t => .node i (ctx.plug t) r
   | .right i l ctx, t => .node i l (ctx.plug t)
 
 /-- Replacing a subtree inside any context `c` by a tree of at least as large rank does not
 decrease the rank of the resulting tree. -/
-theorem Context.rank_plug_mono {t₁ t₂ : Cslib.DecisionTree ι β} (c : Context ι β)
+theorem Context.rank_plug_mono {t₁ t₂ : DecisionTree ι β} (c : Context ι β)
     (h : t₁.rank ≤ t₂.rank) : (c.plug t₁).rank ≤ (c.plug t₂).rank := by
   induction c with
   | hole => exact h
-  | left _ _ r ih => exact Cslib.DecisionTree.rank_node_le_rank_node ih le_rfl
-  | right _ l _ ih => exact Cslib.DecisionTree.rank_node_le_rank_node le_rfl ih
+  | left _ _ r ih => exact DecisionTree.rank_node_le_rank_node ih le_rfl
+  | right _ l _ ih => exact DecisionTree.rank_node_le_rank_node le_rfl ih
 
 /-- Rank of `t.map f` equals `t.rank`. -/
-@[simp] theorem rank_map (f : β → γ) (t : Cslib.DecisionTree ι β) : (t.map f).rank = t.rank := by
+@[simp] theorem rank_map (f : β → γ) (t : DecisionTree ι β) : (t.map f).rank = t.rank := by
   induction t with
   | leaf _ => rfl
-  | node _ _ _ ihl ihr => simp [Cslib.DecisionTree.map, Cslib.DecisionTree.rank_node, ihl, ihr]
+  | node _ _ _ ihl ihr => simp [DecisionTree.map, DecisionTree.rank_node, ihl, ihr]
 
 /-- Leaf count of `t.map f` equals `t.leafCount`. -/
-@[simp] theorem leafCount_map (f : β → γ) (t : Cslib.DecisionTree ι β) :
+@[simp] theorem leafCount_map (f : β → γ) (t : DecisionTree ι β) :
     (t.map f).leafCount = t.leafCount := by
   induction t with
   | leaf _ => rfl
-  | node _ _ _ ihl ihr => simp [Cslib.DecisionTree.map, Cslib.DecisionTree.leafCount, ihl, ihr]
+  | node _ _ _ ihl ihr => simp [DecisionTree.map, DecisionTree.leafCount, ihl, ihr]
 
 /-- Weighted depth of `t.map f` equals `t.weightedDepth w`. -/
-@[simp] theorem weightedDepth_map (f : β → γ) (t : Cslib.DecisionTree ι β) (w : ι → ℕ) :
+@[simp] theorem weightedDepth_map (f : β → γ) (t : DecisionTree ι β) (w : ι → ℕ) :
     (t.map f).weightedDepth w = t.weightedDepth w := by
   induction t with
   | leaf _ => rfl
   | node _ _ _ ihl ihr =>
-    simp [Cslib.DecisionTree.map, Cslib.DecisionTree.weightedDepth_node, ihl, ihr]
+    simp [DecisionTree.map, DecisionTree.weightedDepth_node, ihl, ihr]
 
 /-- Rank of `t.dual` equals `t.rank`. -/
-@[simp] theorem rank_dual (t : Cslib.DecisionTree ι Bool) : t.dual.rank = t.rank := by
+@[simp] theorem rank_dual (t : DecisionTree ι Bool) : t.dual.rank = t.rank := by
   induction t with
   | leaf _ => rfl
   | node _ _ _ ihl ihr =>
-    simp only [Cslib.DecisionTree.dual_node, Cslib.DecisionTree.rank_node, ihl, ihr]
+    simp only [DecisionTree.dual_node, DecisionTree.rank_node, ihl, ihr]
     split_ifs <;> omega
 
 /-- Leaf count of `t.dual` equals `t.leafCount`. -/
-@[simp] theorem leafCount_dual (t : Cslib.DecisionTree ι Bool) :
+@[simp] theorem leafCount_dual (t : DecisionTree ι Bool) :
     t.dual.leafCount = t.leafCount := by
   induction t with
   | leaf _ => rfl
   | node _ _ _ ihl ihr =>
-    simp only [Cslib.DecisionTree.dual_node, Cslib.DecisionTree.leafCount, ihl, ihr]
+    simp only [DecisionTree.dual_node, DecisionTree.leafCount, ihl, ihr]
     omega
 
 /-- Weighted depth of `t.dual` equals `t.weightedDepth w`. -/
-@[simp] theorem weightedDepth_dual (t : Cslib.DecisionTree ι Bool) (w : ι → ℕ) :
+@[simp] theorem weightedDepth_dual (t : DecisionTree ι Bool) (w : ι → ℕ) :
     t.dual.weightedDepth w = t.weightedDepth w := by
   induction t with
   | leaf _ => rfl
   | node _ _ _ ihl ihr =>
-    simp only [Cslib.DecisionTree.dual_node, Cslib.DecisionTree.weightedDepth_node, ihl, ihr,
+    simp only [DecisionTree.dual_node, DecisionTree.weightedDepth_node, ihl, ihr,
       max_comm]
 
 /-- Grafts `t₀` onto every `false`-leaf of `t` and `t₁` onto every `true`-leaf of `t`. -/
-def graftBool (t t₀ t₁ : Cslib.DecisionTree ι Bool) : Cslib.DecisionTree ι Bool :=
+def graftBool (t t₀ t₁ : DecisionTree ι Bool) : DecisionTree ι Bool :=
   t.bind fun b ↦ cond b t₁ t₀
 
 /-- Evaluating `graftBool t t₀ t₁` branches to `t₁` when `t` evaluates to `true` and `t₀` when
 `false`. -/
-@[simp] theorem eval_graftBool (t t₀ t₁ : Cslib.DecisionTree ι Bool) (x : ι → Bool) :
+@[simp] theorem eval_graftBool (t t₀ t₁ : DecisionTree ι Bool) (x : ι → Bool) :
     (graftBool t t₀ t₁).eval x = cond (t.eval x) (t₁.eval x) (t₀.eval x) := by
-  rw [graftBool, Cslib.DecisionTree.eval_bind]
+  rw [graftBool, DecisionTree.eval_bind]
   cases t.eval x <;> rfl
 
 /-- Attaching `t₀` to `false`-leaves and `t₁` to `true`-leaves of `t` yields rank at most
 `t.rank + max t₀.rank t₁.rank`. -/
-theorem rank_graftBool_le (t t₀ t₁ : Cslib.DecisionTree ι Bool) :
+theorem rank_graftBool_le (t t₀ t₁ : DecisionTree ι Bool) :
     (graftBool t t₀ t₁).rank ≤ t.rank + max t₀.rank t₁.rank := by
   induction t with
   | leaf b => cases b <;> simp [graftBool]
   | node _ _ _ ihl ihr =>
-    simp only [graftBool, Cslib.DecisionTree.node_bind, Cslib.DecisionTree.rank_node] at ihl ihr ⊢
+    simp only [graftBool, DecisionTree.node_bind, DecisionTree.rank_node] at ihl ihr ⊢
     split_ifs <;> omega
 
 /-- If `t` is a complete binary tree and `t₀.rank = t₁.rank`, grafting `t₀` and `t₁` onto `t`
 yields rank `t.rank + t₀.rank`. -/
-theorem rank_graftBool_eq_of_isComplete {t t₀ t₁ : Cslib.DecisionTree ι Bool}
+theorem rank_graftBool_eq_of_isComplete {t t₀ t₁ : DecisionTree ι Bool}
     (ht : IsComplete t) (hr : t₀.rank = t₁.rank) :
     (graftBool t t₀ t₁).rank = t.rank + t₀.rank := by
   induction t with
@@ -546,15 +906,15 @@ theorem rank_graftBool_eq_of_isComplete {t t₀ t₁ : Cslib.DecisionTree ι Boo
   | node _ l r ihl ihr =>
     obtain ⟨hcl, hcr, hdeq⟩ := ht
     have heq : l.rank = r.rank := by rw [hcl.rank_eq_depth, hcr.rank_eq_depth, hdeq]
-    simp only [graftBool, Cslib.DecisionTree.node_bind, Cslib.DecisionTree.rank_node] at ihl ihr ⊢
+    simp only [graftBool, DecisionTree.node_bind, DecisionTree.rank_node] at ihl ihr ⊢
     rw [ihl hcl, ihr hcr, heq, ite_eq_left rfl, ite_eq_left rfl]
     omega
 
-private lemma depth_eq_zero_iff_leaf {t : Cslib.DecisionTree ι β} :
+private lemma depth_eq_zero_iff_leaf {t : DecisionTree ι β} :
     t.depth = 0 ↔ ∃ b : β, t = .leaf b := by
   cases t <;> simp
 
-private lemma one_le_rank_iff_one_le_depth {t : Cslib.DecisionTree ι β} :
+private lemma one_le_rank_iff_one_le_depth {t : DecisionTree ι β} :
     1 ≤ t.rank ↔ 1 ≤ t.depth := by
   constructor <;> intro h
   · by_contra hd
@@ -566,7 +926,7 @@ private lemma one_le_rank_iff_one_le_depth {t : Cslib.DecisionTree ι β} :
 
 /-- If `t` has depth at least `1` and every non-leaf subtree of `t` has both a `false`-leaf and a
 `true`-leaf, then `(graftBool t t₀ t₁).rank ≥ t.rank + max t₀.rank t₁.rank - 1`. -/
-theorem le_rank_graftBool_of_allSubtreesBivalent {t t₀ t₁ : Cslib.DecisionTree ι Bool}
+theorem le_rank_graftBool_of_allSubtreesBivalent {t t₀ t₁ : DecisionTree ι Bool}
     (hd : 1 ≤ t.depth) (hbiv : AllSubtreesBivalent t) :
     t.rank + max t₀.rank t₁.rank - 1 ≤ (graftBool t t₀ t₁).rank := by
   induction t with
@@ -579,8 +939,8 @@ theorem le_rank_graftBool_of_allSubtreesBivalent {t t₀ t₁ : Cslib.DecisionTr
       · obtain ⟨b1, hb1⟩ := rank_eq_zero_iff.mp hr1
         subst hb0 hb1
         simp only [HasLeafVal] at hhas0 hhas1
-        simp only [graftBool, Cslib.DecisionTree.node_bind, Cslib.DecisionTree.leaf_bind,
-          Cslib.DecisionTree.rank_node, Cslib.DecisionTree.rank_leaf]
+        simp only [graftBool, DecisionTree.node_bind, DecisionTree.leaf_bind,
+          DecisionTree.rank_node, DecisionTree.rank_leaf]
         rcases hhas0 with rfl | rfl <;> rcases hhas1 with h1 | h1
         · cases h1
         · subst h1
@@ -589,26 +949,26 @@ theorem le_rank_graftBool_of_allSubtreesBivalent {t t₀ t₁ : Cslib.DecisionTr
           by_cases heq : t₁.rank = t₀.rank <;> simp [heq, max_comm]
         · cases h1
       · have ih1 := ihr (one_le_rank_iff_one_le_depth.mp (by omega)) hbiv1
-        have hnr : (Cslib.DecisionTree.node i l r).rank = r.rank := by
-          simp [Cslib.DecisionTree.rank_node, hr0, hr1.symm]
+        have hnr : (DecisionTree.node i l r).rank = r.rank := by
+          simp [DecisionTree.rank_node, hr0, hr1.symm]
         rw [hnr]
-        exact ih1.trans (Cslib.DecisionTree.rank_right_le_rank_node i _ _)
+        exact ih1.trans (DecisionTree.rank_right_le_rank_node i _ _)
     · rcases eq_or_ne r.rank 0 with hr1 | hr1
       · have ih0 := ihl (one_le_rank_iff_one_le_depth.mp (by omega)) hbiv0
-        have hnr : (Cslib.DecisionTree.node i l r).rank = l.rank := by
-          simp [Cslib.DecisionTree.rank_node, hr1, hr0]
+        have hnr : (DecisionTree.node i l r).rank = l.rank := by
+          simp [DecisionTree.rank_node, hr1, hr0]
         rw [hnr]
-        exact ih0.trans (Cslib.DecisionTree.rank_left_le_rank_node i _ _)
+        exact ih0.trans (DecisionTree.rank_left_le_rank_node i _ _)
       · have ih0 := ihl (one_le_rank_iff_one_le_depth.mp (by omega)) hbiv0
         have ih1 := ihr (one_le_rank_iff_one_le_depth.mp (by omega)) hbiv1
-        simp only [graftBool, Cslib.DecisionTree.node_bind, Cslib.DecisionTree.rank_node]
+        simp only [graftBool, DecisionTree.node_bind, DecisionTree.rank_node]
           at ih0 ih1 ⊢
         split_ifs <;> omega
 
 /-- If `t` is a complete binary tree of depth at least `1`, every non-leaf subtree of `t` has both
 a `false`-leaf and a `true`-leaf, and `t₀.rank ≠ t₁.rank`, then
 `(graftBool t t₀ t₁).rank = t.rank + max t₀.rank t₁.rank - 1`. -/
-theorem rank_graftBool_eq_of_isComplete_of_ne {t t₀ t₁ : Cslib.DecisionTree ι Bool}
+theorem rank_graftBool_eq_of_isComplete_of_ne {t t₀ t₁ : DecisionTree ι Bool}
     (hd : 1 ≤ t.depth) (hbiv : AllSubtreesBivalent t) (hc : IsComplete t)
     (hne : t₀.rank ≠ t₁.rank) :
     (graftBool t t₀ t₁).rank = t.rank + max t₀.rank t₁.rank - 1 := by
@@ -621,8 +981,8 @@ theorem rank_graftBool_eq_of_isComplete_of_ne {t t₀ t₁ : Cslib.DecisionTree 
     · obtain ⟨b0, rfl⟩ := depth_eq_zero_iff_leaf.mp hd0
       obtain ⟨b1, rfl⟩ := depth_eq_zero_iff_leaf.mp (hdeq.symm.trans hd0)
       simp only [HasLeafVal] at hhas0 hhas1
-      simp only [graftBool, Cslib.DecisionTree.node_bind, Cslib.DecisionTree.leaf_bind,
-        Cslib.DecisionTree.rank_node, Cslib.DecisionTree.rank_leaf]
+      simp only [graftBool, DecisionTree.node_bind, DecisionTree.leaf_bind,
+        DecisionTree.rank_node, DecisionTree.rank_leaf]
       rcases hhas0 with rfl | rfl <;> rcases hhas1 with h1 | h1
       · cases h1
       · subst h1
@@ -635,7 +995,7 @@ theorem rank_graftBool_eq_of_isComplete_of_ne {t t₀ t₁ : Cslib.DecisionTree 
       have ih1 := ihr (by omega) hbiv1 hc1
       have hreq : l.rank = r.rank := by rw [hc0.rank_eq_depth, hc1.rank_eq_depth, hdeq]
       have hrpos : 1 ≤ l.rank := one_le_rank_iff_one_le_depth.mpr hd0'
-      simp only [graftBool, Cslib.DecisionTree.node_bind, Cslib.DecisionTree.rank_node]
+      simp only [graftBool, DecisionTree.node_bind, DecisionTree.rank_node]
         at ih0 ih1 ⊢
       rw [ih0, ih1, hreq, ite_eq_left rfl, ite_eq_left rfl]
       omega
@@ -649,29 +1009,29 @@ variable {ι β : Type*}
 /-- Decision tree leaf-size complexity `DTSize(f)`: minimum leaf count of a decision tree computing
 `f`. -/
 noncomputable def sizeComplexity (f : (ι → Bool) → β) : ℕ :=
-  sInf {k : ℕ | ∃ t : Cslib.DecisionTree ι β, t.Computes f ∧ t.leafCount = k}
+  sInf {k : ℕ | ∃ t : DecisionTree ι β, t.Computes f ∧ t.leafCount = k}
 
 /-- Decision tree rank complexity `Rank(f)`: minimum Ehrenfeucht–Haussler rank of a decision tree
 computing `f`. -/
 noncomputable def rankComplexity (f : (ι → Bool) → β) : ℕ :=
-  sInf {k : ℕ | ∃ t : Cslib.DecisionTree ι β, t.Computes f ∧ t.rank = k}
+  sInf {k : ℕ | ∃ t : DecisionTree ι β, t.Computes f ∧ t.rank = k}
 
 /-- Weighted decision tree depth complexity `Depth_w(f, w)` with query weights `w : ι → ℕ`. -/
 noncomputable def weightedComplexity (f : (ι → Bool) → β) (w : ι → ℕ) : ℕ :=
-  sInf {k : ℕ | ∃ t : Cslib.DecisionTree ι β, t.Computes f ∧ t.weightedDepth w = k}
+  sInf {k : ℕ | ∃ t : DecisionTree ι β, t.Computes f ∧ t.weightedDepth w = k}
 
 /-- Any decision tree computing `f` bounds `sizeComplexity f` by its leaf count. -/
-theorem sizeComplexity_le_leafCount {f : (ι → Bool) → β} {t : Cslib.DecisionTree ι β}
+theorem sizeComplexity_le_leafCount {f : (ι → Bool) → β} {t : DecisionTree ι β}
     (ht : t.Computes f) : sizeComplexity f ≤ t.leafCount :=
   Nat.sInf_le ⟨t, ht, rfl⟩
 
 /-- Any decision tree computing `f` bounds `rankComplexity f` by its rank. -/
-theorem rankComplexity_le_rank {f : (ι → Bool) → β} {t : Cslib.DecisionTree ι β}
+theorem rankComplexity_le_rank {f : (ι → Bool) → β} {t : DecisionTree ι β}
     (ht : t.Computes f) : rankComplexity f ≤ t.rank :=
   Nat.sInf_le ⟨t, ht, rfl⟩
 
 /-- Any decision tree computing `f` bounds `weightedComplexity f w` by its weighted depth. -/
-theorem weightedComplexity_le_weightedDepth {f : (ι → Bool) → β} {t : Cslib.DecisionTree ι β}
+theorem weightedComplexity_le_weightedDepth {f : (ι → Bool) → β} {t : DecisionTree ι β}
     (ht : t.Computes f) (w : ι → ℕ) : weightedComplexity f w ≤ t.weightedDepth w :=
   Nat.sInf_le ⟨t, ht, rfl⟩
 
@@ -679,44 +1039,44 @@ section FiniteVars
 
 variable [Finite ι]
 
-private lemma exists_isReduced_opt {m : Cslib.DecisionTree ι β → ℕ}
-    (hred : ∀ [DecidableEq ι] (t : Cslib.DecisionTree ι β), m (reduce t) ≤ m t)
+private lemma exists_isReduced_opt {m : DecisionTree ι β → ℕ}
+    (hred : ∀ [DecidableEq ι] (t : DecisionTree ι β), m (reduce t) ≤ m t)
     (f : (ι → Bool) → β) :
-    ∃ t : Cslib.DecisionTree ι β, IsReduced t ∧ t.Computes f ∧
-      m t = sInf {k : ℕ | ∃ q : Cslib.DecisionTree ι β, q.Computes f ∧ m q = k} := by
+    ∃ t : DecisionTree ι β, IsReduced t ∧ t.Computes f ∧
+      m t = sInf {k : ℕ | ∃ q : DecisionTree ι β, q.Computes f ∧ m q = k} := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
-  obtain ⟨t₀, ht₀, _⟩ := Cslib.DecisionTree.exists_computes f
+  obtain ⟨t₀, ht₀, _⟩ := DecisionTree.exists_computes f
   obtain ⟨t, ht, hm⟩ :=
-    Nat.sInf_mem (s := {k : ℕ | ∃ q : Cslib.DecisionTree ι β, q.Computes f ∧ m q = k})
+    Nat.sInf_mem (s := {k : ℕ | ∃ q : DecisionTree ι β, q.Computes f ∧ m q = k})
       ⟨m t₀, t₀, ht₀, rfl⟩
   have hrc : (reduce t).Computes f := fun x ↦ (eval_reduce t x).trans (ht x)
   exact ⟨reduce t, isReduced_reduce t, hrc,
     le_antisymm ((hred t).trans_eq hm) (Nat.sInf_le ⟨reduce t, hrc, rfl⟩)⟩
 
-/-- Attainment of `Cslib.DecisionTree.complexity f` by a reduced decision tree. -/
+/-- Attainment of `DecisionTree.complexity f` by a reduced decision tree. -/
 theorem exists_isReduced_computes_complexity (f : (ι → Bool) → β) :
-    ∃ t : Cslib.DecisionTree ι β, IsReduced t ∧ t.Computes f ∧
-      t.depth = Cslib.DecisionTree.complexity f := by
+    ∃ t : DecisionTree ι β, IsReduced t ∧ t.Computes f ∧
+      t.depth = DecisionTree.complexity f := by
   classical
-  obtain ⟨t, ht, hd⟩ := Cslib.DecisionTree.exists_computes_depth_eq_complexity f
+  obtain ⟨t, ht, hd⟩ := DecisionTree.exists_computes_depth_eq_complexity f
   have hrc : (reduce t).Computes f := fun x ↦ (eval_reduce t x).trans (ht x)
   exact ⟨reduce t, isReduced_reduce t, hrc,
-    le_antisymm ((depth_reduce_le t).trans_eq hd) (Cslib.DecisionTree.complexity_le_depth hrc)⟩
+    le_antisymm ((depth_reduce_le t).trans_eq hd) (DecisionTree.complexity_le_depth hrc)⟩
 
 /-- Attainment of `sizeComplexity f` by a reduced decision tree. -/
 theorem exists_isReduced_computes_sizeComplexity (f : (ι → Bool) → β) :
-    ∃ t : Cslib.DecisionTree ι β, IsReduced t ∧ t.Computes f ∧ t.leafCount = sizeComplexity f :=
+    ∃ t : DecisionTree ι β, IsReduced t ∧ t.Computes f ∧ t.leafCount = sizeComplexity f :=
   exists_isReduced_opt leafCount_reduce_le f
 
 /-- Attainment of `rankComplexity f` by a reduced decision tree. -/
 theorem exists_isReduced_computes_rankComplexity (f : (ι → Bool) → β) :
-    ∃ t : Cslib.DecisionTree ι β, IsReduced t ∧ t.Computes f ∧ t.rank = rankComplexity f :=
+    ∃ t : DecisionTree ι β, IsReduced t ∧ t.Computes f ∧ t.rank = rankComplexity f :=
   exists_isReduced_opt rank_reduce_le f
 
 /-- Attainment of `weightedComplexity f w` by a reduced decision tree. -/
 theorem exists_isReduced_computes_weightedComplexity (f : (ι → Bool) → β) (w : ι → ℕ) :
-    ∃ t : Cslib.DecisionTree ι β, IsReduced t ∧ t.Computes f ∧
+    ∃ t : DecisionTree ι β, IsReduced t ∧ t.Computes f ∧
       t.weightedDepth w = weightedComplexity f w :=
   exists_isReduced_opt (fun t ↦ weightedDepth_reduce_le t w) f
 
@@ -738,27 +1098,27 @@ theorem one_le_sizeComplexity (f : (ι → Bool) → β) : 1 ≤ sizeComplexity 
 
 /-- Decision tree rank is bounded above by decision tree depth complexity. -/
 theorem rankComplexity_le_complexity (f : (ι → Bool) → β) :
-    rankComplexity f ≤ Cslib.DecisionTree.complexity f := by
-  obtain ⟨t, ht, hd⟩ := Cslib.DecisionTree.exists_computes_depth_eq_complexity f
+    rankComplexity f ≤ DecisionTree.complexity f := by
+  obtain ⟨t, ht, hd⟩ := DecisionTree.exists_computes_depth_eq_complexity f
   exact (rankComplexity_le_rank ht).trans (t.rank_le_depth.trans_eq hd)
 
 /-- Decision tree leaf-size complexity is at most `2 ^ complexity f`. -/
 theorem sizeComplexity_le_two_pow_complexity (f : (ι → Bool) → β) :
-    sizeComplexity f ≤ 2 ^ Cslib.DecisionTree.complexity f := by
-  obtain ⟨t, ht, hd⟩ := Cslib.DecisionTree.exists_computes_depth_eq_complexity f
+    sizeComplexity f ≤ 2 ^ DecisionTree.complexity f := by
+  obtain ⟨t, ht, hd⟩ := DecisionTree.exists_computes_depth_eq_complexity f
   rw [← hd]
   exact (sizeComplexity_le_leafCount ht).trans t.leafCount_le_two_pow_depth
 
 /-- With constant weight `c`, `weightedComplexity f (fun _ ↦ c) = complexity f * c`. -/
 theorem weightedComplexity_const (f : (ι → Bool) → β) (c : ℕ) :
-    weightedComplexity f (fun _ ↦ c) = Cslib.DecisionTree.complexity f * c := by
+    weightedComplexity f (fun _ ↦ c) = DecisionTree.complexity f * c := by
   refine le_antisymm ?_ ?_
-  · obtain ⟨t, ht, hd⟩ := Cslib.DecisionTree.exists_computes_depth_eq_complexity f
+  · obtain ⟨t, ht, hd⟩ := DecisionTree.exists_computes_depth_eq_complexity f
     exact (weightedComplexity_le_weightedDepth ht _).trans_eq
       ((t.weightedDepth_const c).trans (by rw [hd]))
   · obtain ⟨t, _, ht, hw⟩ := exists_isReduced_computes_weightedComplexity f (fun _ ↦ c)
     rw [← hw, t.weightedDepth_const]
-    exact Nat.mul_le_mul_right c (Cslib.DecisionTree.complexity_le_depth ht)
+    exact Nat.mul_le_mul_right c (DecisionTree.complexity_le_depth ht)
 
 /-- Monotonicity of `weightedComplexity` in the variable weights. -/
 theorem weightedComplexity_mono (f : (ι → Bool) → β) {w₁ w₂ : ι → ℕ} (hw : ∀ i, w₁ i ≤ w₂ i) :
@@ -787,7 +1147,7 @@ section InvarianceAndRestrictions
       obtain ⟨t, _, hc, hr⟩ := exists_isReduced_computes_rankComplexity g
       refine (rankComplexity_le_rank (t := t.map (!·)) fun x ↦ ?_).trans_eq
         ((rank_map (!·) t).trans hr)
-      simp [Cslib.DecisionTree.eval_map, hc x]
+      simp [DecisionTree.eval_map, hc x]
   exact le_antisymm (hle f) (by simpa using hle fun x ↦ !f x)
 
 /-- Complement invariance of decision tree leaf-size complexity. -/
@@ -798,7 +1158,7 @@ section InvarianceAndRestrictions
       obtain ⟨t, _, hc, hs⟩ := exists_isReduced_computes_sizeComplexity g
       refine (sizeComplexity_le_leafCount (t := t.map (!·)) fun x ↦ ?_).trans_eq
         ((leafCount_map (!·) t).trans hs)
-      simp [Cslib.DecisionTree.eval_map, hc x]
+      simp [DecisionTree.eval_map, hc x]
   exact le_antisymm (hle f) (by simpa using hle fun x ↦ !f x)
 
 /-- Complement invariance of weighted decision tree complexity. -/
@@ -809,7 +1169,7 @@ section InvarianceAndRestrictions
     obtain ⟨t, _, hc, hw⟩ := exists_isReduced_computes_weightedComplexity g w
     refine (weightedComplexity_le_weightedDepth (t := t.map (!·)) (fun x ↦ ?_) w).trans_eq
       ((weightedDepth_map (!·) t w).trans hw)
-    simp [Cslib.DecisionTree.eval_map, hc x]
+    simp [DecisionTree.eval_map, hc x]
   exact le_antisymm (hle f) (by simpa using hle fun x ↦ !f x)
 
 /-- Dual invariance of decision tree rank. -/
@@ -845,8 +1205,8 @@ private lemma rankComplexity_comp_equiv_le {α₁ α₂ : Type*} [Finite α₁] 
     rankComplexity (fun y : α₂ → Bool ↦ g (y ∘ σ)) ≤ rankComplexity g := by
   obtain ⟨t, _, hc, hr⟩ := exists_isReduced_computes_rankComplexity g
   refine (rankComplexity_le_rank (t := t.mapQueries σ) fun y ↦ ?_).trans_eq
-    ((Cslib.DecisionTree.rank_mapQueries σ t).trans hr)
-  rw [Cslib.DecisionTree.eval_mapQueries, hc]
+    ((DecisionTree.rank_mapQueries σ t).trans hr)
+  rw [DecisionTree.eval_mapQueries, hc]
 
 /-- Coordinate-bijection invariance of decision tree rank. -/
 theorem rankComplexity_comp_equiv {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] (e : ι₁ ≃ ι₂)
@@ -860,8 +1220,8 @@ private lemma sizeComplexity_comp_equiv_le {α₁ α₂ : Type*} [Finite α₁] 
     sizeComplexity (fun y : α₂ → Bool ↦ g (y ∘ σ)) ≤ sizeComplexity g := by
   obtain ⟨t, _, hc, hs⟩ := exists_isReduced_computes_sizeComplexity g
   refine (sizeComplexity_le_leafCount (t := t.mapQueries σ) fun y ↦ ?_).trans_eq
-    ((Cslib.DecisionTree.leafCount_mapQueries σ t).trans hs)
-  rw [Cslib.DecisionTree.eval_mapQueries, hc]
+    ((DecisionTree.leafCount_mapQueries σ t).trans hs)
+  rw [DecisionTree.eval_mapQueries, hc]
 
 /-- Coordinate-bijection invariance of decision tree leaf-size complexity. -/
 theorem sizeComplexity_comp_equiv {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] (e : ι₁ ≃ ι₂)
@@ -872,18 +1232,18 @@ theorem sizeComplexity_comp_equiv {ι₁ ι₂ : Type*} [Finite ι₁] [Finite �
 
 private lemma complexity_comp_equiv_le {α₁ α₂ : Type*} [Finite α₁] [Finite α₂] (σ : α₁ ≃ α₂)
     (g : (α₁ → Bool) → β) :
-    Cslib.DecisionTree.complexity (fun y : α₂ → Bool ↦ g (y ∘ σ)) ≤
-      Cslib.DecisionTree.complexity g := by
-  obtain ⟨t, hc, hd⟩ := Cslib.DecisionTree.exists_computes_depth_eq_complexity g
-  refine (Cslib.DecisionTree.complexity_le_depth (t := t.mapQueries σ) fun y ↦ ?_).trans_eq
-    ((Cslib.DecisionTree.depth_mapQueries σ t).trans hd)
-  rw [Cslib.DecisionTree.eval_mapQueries, hc]
+    DecisionTree.complexity (fun y : α₂ → Bool ↦ g (y ∘ σ)) ≤
+      DecisionTree.complexity g := by
+  obtain ⟨t, hc, hd⟩ := DecisionTree.exists_computes_depth_eq_complexity g
+  refine (DecisionTree.complexity_le_depth (t := t.mapQueries σ) fun y ↦ ?_).trans_eq
+    ((DecisionTree.depth_mapQueries σ t).trans hd)
+  rw [DecisionTree.eval_mapQueries, hc]
 
 /-- Coordinate-bijection invariance of decision tree depth complexity. -/
 theorem complexity_comp_equiv {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] (e : ι₁ ≃ ι₂)
     (f : (ι₁ → Bool) → β) :
-    Cslib.DecisionTree.complexity (fun y : ι₂ → Bool ↦ f (y ∘ e)) =
-      Cslib.DecisionTree.complexity f :=
+    DecisionTree.complexity (fun y : ι₂ → Bool ↦ f (y ∘ e)) =
+      DecisionTree.complexity f :=
   le_antisymm (complexity_comp_equiv_le e f)
     (by simpa [Function.comp_def] using complexity_comp_equiv_le e.symm fun y ↦ f (y ∘ e))
 
@@ -894,18 +1254,18 @@ theorem weightedComplexity_comp_equiv {ι₁ ι₂ : Type*} [Finite ι₁] [Fini
   refine le_antisymm ?_ ?_
   · obtain ⟨t, _, hc, hw⟩ := exists_isReduced_computes_weightedComplexity f (w ∘ e)
     refine (weightedComplexity_le_weightedDepth (t := t.mapQueries e) (fun y ↦ ?_) w).trans_eq
-      ((Cslib.DecisionTree.weightedDepth_mapQueries e t w).trans hw)
-    rw [Cslib.DecisionTree.eval_mapQueries, hc]
+      ((DecisionTree.weightedDepth_mapQueries e t w).trans hw)
+    rw [DecisionTree.eval_mapQueries, hc]
   · obtain ⟨t, _, hc, hw⟩ :=
       exists_isReduced_computes_weightedComplexity (fun y : ι₂ → Bool ↦ f (y ∘ e)) w
     refine (weightedComplexity_le_weightedDepth (t := t.mapQueries e.symm) (fun x ↦ ?_)
       (w ∘ e)).trans_eq ?_
-    · rw [Cslib.DecisionTree.eval_mapQueries, hc]
+    · rw [DecisionTree.eval_mapQueries, hc]
       change f ((x ∘ e.symm) ∘ e) = f x
       congr 1
       ext i
       simp
-    · rw [Cslib.DecisionTree.weightedDepth_mapQueries]
+    · rw [DecisionTree.weightedDepth_mapQueries]
       have hw_eq : (w ∘ e) ∘ e.symm = w := funext fun j ↦ by simp
       rw [hw_eq, hw]
 
@@ -936,7 +1296,7 @@ def extendFree {ι : Type*} (ρ : PartialAssignment ι)
   · rfl
 
 private def restrictTreeToSubtype {ι β : Type*} (ρ : PartialAssignment ι) :
-    Cslib.DecisionTree ι β → Cslib.DecisionTree {i : ι // ρ i = none} β
+    DecisionTree ι β → DecisionTree {i : ι // ρ i = none} β
   | .leaf b => .leaf b
   | .node i left right =>
     match h : ρ i with
@@ -945,29 +1305,29 @@ private def restrictTreeToSubtype {ι β : Type*} (ρ : PartialAssignment ι) :
     | none => .node ⟨i, h⟩ (restrictTreeToSubtype ρ left) (restrictTreeToSubtype ρ right)
 
 private lemma eval_restrictTreeToSubtype {ι β : Type*} (ρ : PartialAssignment ι)
-    (t : Cslib.DecisionTree ι β) (y : {i : ι // ρ i = none} → Bool) :
+    (t : DecisionTree ι β) (y : {i : ι // ρ i = none} → Bool) :
     (restrictTreeToSubtype ρ t).eval y = t.eval (extendFree ρ y) := by
   induction t with
   | leaf _ => rfl
   | node i l r ihl ihr =>
-    simp only [restrictTreeToSubtype, Cslib.DecisionTree.eval_node]
+    simp only [restrictTreeToSubtype, DecisionTree.eval_node]
     split
     · next h => rw [extendFree_of_eq_some y h, Bool.cond_false, ihl]
     · next h => rw [extendFree_of_eq_some y h, Bool.cond_true, ihr]
     · next h =>
-      simp only [Cslib.DecisionTree.eval_node, extendFree_of_eq_none y h]
+      simp only [DecisionTree.eval_node, extendFree_of_eq_none y h]
       cases y ⟨i, h⟩ <;> simp [ihl, ihr]
 
 private lemma rank_restrictTreeToSubtype_le {ι β : Type*} (ρ : PartialAssignment ι)
-    (t : Cslib.DecisionTree ι β) : (restrictTreeToSubtype ρ t).rank ≤ t.rank := by
+    (t : DecisionTree ι β) : (restrictTreeToSubtype ρ t).rank ≤ t.rank := by
   induction t with
   | leaf _ => simp [restrictTreeToSubtype]
   | node i l r ihl ihr =>
     simp only [restrictTreeToSubtype]
     split
-    · exact ihl.trans (Cslib.DecisionTree.rank_left_le_rank_node i l r)
-    · exact ihr.trans (Cslib.DecisionTree.rank_right_le_rank_node i l r)
-    · rw [Cslib.DecisionTree.rank_node, Cslib.DecisionTree.rank_node]
+    · exact ihl.trans (DecisionTree.rank_left_le_rank_node i l r)
+    · exact ihr.trans (DecisionTree.rank_right_le_rank_node i l r)
+    · rw [DecisionTree.rank_node, DecisionTree.rank_node]
       split_ifs <;> omega
 
 /-- Restricting `f : (ι → Bool) → β` to the free coordinates `{i : ι // ρ i = none}` of a partial
@@ -988,7 +1348,7 @@ theorem rankComplexity_comp_fill_le [Finite ι] (f : (ι → Bool) → β)
   obtain ⟨t, _, hc, hr⟩ := exists_isReduced_computes_rankComplexity f
   let proj : {i : ι // ρ i = none} → ι := Subtype.val
   have hcomp : ((restrictTreeToSubtype ρ t).mapQueries proj).Computes (f ∘ ρ.fill) := fun x ↦ by
-    rw [Cslib.DecisionTree.eval_mapQueries, eval_restrictTreeToSubtype, hc]
+    rw [DecisionTree.eval_mapQueries, eval_restrictTreeToSubtype, hc]
     dsimp only [Function.comp_apply]
     congr 1
     ext i
@@ -996,7 +1356,7 @@ theorem rankComplexity_comp_fill_le [Finite ι] (f : (ι → Bool) → β)
     | some b => rw [extendFree_of_eq_some _ h, PartialAssignment.fill_of_eq_some h]
     | none => rw [extendFree_of_eq_none _ h, PartialAssignment.fill_of_eq_none h]; rfl
   exact (rankComplexity_le_rank hcomp).trans
-    ((Cslib.DecisionTree.rank_mapQueries proj _).trans_le
+    ((DecisionTree.rank_mapQueries proj _).trans_le
       ((rank_restrictTreeToSubtype_le ρ t).trans_eq hr))
 
 end InvarianceAndRestrictions
@@ -1031,19 +1391,19 @@ theorem sum_choose_le_exp_mul_div_pow {n r : ℕ} (hr : 1 ≤ r) (hrn : r ≤ n)
     calc
       (1 + x) ^ n ≤ (Real.exp x) ^ n :=
         pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp x]) n
-      _ = Real.exp (n * x) := (Real.exp_nat_mul x n).symm
+      _ = Real.exp (n * x) := (Real.exp_natCast_mul n x).symm
       _ = Real.exp r := congrArg Real.exp (mul_div_cancel₀ (r : ℝ) hn_pos.ne')
   have hdiv : (∑ k ∈ Finset.range (r + 1), (n.choose k : ℝ)) ≤ Real.exp r / x ^ r :=
     (le_div_iff₀ (pow_pos hx_pos r)).mpr ((hsum1.trans hsum2).trans (hbinom.trans_le hexp))
   refine hdiv.trans_eq ?_
-  rw [show Real.exp (r : ℝ) = (Real.exp 1) ^ r by rw [← Real.exp_nat_mul, mul_one], ← div_pow]
+  rw [show Real.exp (r : ℝ) = (Real.exp 1) ^ r by rw [← Real.exp_natCast_mul, mul_one], ← div_pow]
   congr 1
   dsimp [x]
   rw [div_div_eq_mul_div]
 
 /-- Tree-level rank-size-depth logarithmic chain:
 `(t.rank : ℝ) ≤ log₂(t.leafCount) ∧ log₂(t.leafCount) ≤ t.depth`. -/
-theorem rank_le_logb_leafCount_le_depth {ι β : Type*} (t : Cslib.DecisionTree ι β) :
+theorem rank_le_logb_leafCount_le_depth {ι β : Type*} (t : DecisionTree ι β) :
     (t.rank : ℝ) ≤ Real.logb 2 (t.leafCount : ℝ) ∧
       Real.logb 2 (t.leafCount : ℝ) ≤ (t.depth : ℝ) := by
   have hpos : (0 : ℝ) < (t.leafCount : ℝ) := Nat.cast_pos.mpr t.leafCount_pos
@@ -1074,7 +1434,7 @@ theorem logb_sizeComplexity_le_rankComplexity_mul_logb {ι β : Type*} [Fintype 
     by_contra h0
     exact hf (rankComplexity_eq_zero_iff_isConst.mp (by omega))
   have hrn : rankComplexity f ≤ Fintype.card ι :=
-    (rankComplexity_le_complexity f).trans (Cslib.DecisionTree.complexity_le_card f)
+    (rankComplexity_le_complexity f).trans (DecisionTree.complexity_le_card f)
   have hsize_le : (sizeComplexity f : ℝ) ≤
       (Real.exp 1 * (Fintype.card ι : ℝ) / (rankComplexity f : ℝ)) ^ rankComplexity f := by
     calc
@@ -1096,4 +1456,6 @@ end RankSizeSandwich
 
 end FunctionMeasures
 
-end PaperLib.DecisionTree
+end DecisionTree
+
+end PaperLib

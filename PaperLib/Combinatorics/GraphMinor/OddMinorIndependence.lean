@@ -39,6 +39,11 @@ $2$ contains an odd $K_{\lceil |V|/3 \rceil}$-minor:
 * `SimpleGraph.hasOddCliqueMinor_add_of_isCompleteBetween`
 * `SimpleGraph.hasOddCliqueMinor_card_ceil_div_three_of_indepNum_le_two`
 * `SimpleGraph.hasOddCliqueMinor_ceil_div_three_of_indepNum_le_two`
+
+## References
+
+* Marcus Kühn, Lisa Sauermann, Raphael Steiner, Yuval Wigderson, *Disproof of the Odd Hadwiger
+  Conjecture*, arXiv:2512.20392 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,11 +93,11 @@ theorem IsOddMinorModel.exists_forall_exists_color_false {G : SimpleGraph V} {B 
     cases p with
     | nil => exact False.elim (hxy rfl)
     | @cons _ z _ hadj _ =>
-      have hcne : c x ≠ c z.1 := hadj.2
+      have hcne : c x ≠ c z.val := hadj.2
       cases hcx : c x
       · exact ⟨x, hx, hcx⟩
-      · cases hcz : c z.1
-        · exact ⟨z.1, z.2, hcz⟩
+      · cases hcz : c z.val
+        · exact ⟨z.val, z.property, hcz⟩
         · exact False.elim (hcne (hcx.trans hcz.symm))
 
 /-- Every graph with an odd $K_t$-minor admits an odd $K_t$-minor model in which every branch set
@@ -115,13 +120,13 @@ theorem HasOddCliqueMinor.of_induce {G : SimpleGraph V} {S : Set V} {k : ℕ}
 theorem IsClique.hasOddCliqueMinor {G : SimpleGraph V} {s : Finset V}
     (hs : G.IsClique (s : Set V)) : G.HasOddCliqueMinor s.card := by
   let e : Fin s.card ≃ s := s.equivFin.symm
-  let f : Fin s.card → V := fun i ↦ (e i).1
+  let f : Fin s.card → V := fun i ↦ (e i).val
   have hf : Function.Injective f := Subtype.val_injective.comp e.injective
   refine IsOddMinor.of_injective_of_adj hf fun i j hij ↦ ?_
-  exact hs (e i).2 (e j).2 (hf.ne hij)
+  exact hs (e i).property (e j).property (hf.ne hij)
 
 private lemma cut_connected_image_subtype {G : SimpleGraph V} {S : Set V} {T : Set S}
-    {cS : S → Bool} {c : V → Bool} (hc : ∀ x : S, c x.1 = cS x)
+    {cS : S → Bool} {c : V → Bool} (hc : ∀ x : S, c x.val = cS x)
     (hconn : (((G.induce S).cutSubgraph cS).induce T).Connected) :
     ((G.cutSubgraph c).induce (Subtype.val '' T)).Connected := by
   let ψ : (((G.induce S).cutSubgraph cS).induce T) ≃g
@@ -129,9 +134,9 @@ private lemma cut_connected_image_subtype {G : SimpleGraph V} {S : Set V} {T : S
     { toEquiv := Equiv.Set.image Subtype.val T Subtype.val_injective
       map_rel_iff' := by
         intro a b
-        change (G.Adj a.1.1 b.1.1 ∧ c a.1.1 ≠ c b.1.1) ↔
-          (G.Adj a.1.1 b.1.1 ∧ cS a.1 ≠ cS b.1)
-        rw [hc a.1, hc b.1] }
+        change (G.Adj a.val.val b.val.val ∧ c a.val.val ≠ c b.val.val) ↔
+          (G.Adj a.val.val b.val.val ∧ cS a.val ≠ cS b.val)
+        rw [hc a.val, hc b.val] }
   exact ψ.connected_iff.mp hconn
 
 private lemma isOddMinor_completeGraph_fin_add {G : SimpleGraph V} {a b : ℕ}
@@ -159,12 +164,12 @@ theorem hasOddCliqueMinor_add_of_isCompleteBetween {G : SimpleGraph V} {A B : Se
     | .inr j => Subtype.val '' BB j
   let c : V → Bool := fun v ↦
     if hvA : v ∈ A then cA ⟨v, hvA⟩ else if hvB : v ∈ B then cB ⟨v, hvB⟩ else false
-  have hcA : ∀ x : A, c x.1 = cA x := fun x ↦ by simp [c, x.2]
-  have hcB : ∀ y : B, c y.1 = cB y := fun y ↦ by
-    have hyA : y.1 ∉ A := fun h ↦ Set.disjoint_left.mp hdisj h y.2
-    simp [c, hyA, y.2]
-  have hsubA : ∀ i : Fin a, Subtype.val '' BA i ⊆ A := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
-  have hsubB : ∀ j : Fin b, Subtype.val '' BB j ⊆ B := fun j _ ⟨y, _, hy⟩ ↦ hy ▸ y.2
+  have hcA : ∀ x : A, c x.val = cA x := fun x ↦ by simp [c, x.property]
+  have hcB : ∀ y : B, c y.val = cB y := fun y ↦ by
+    have hyA : y.val ∉ A := fun h ↦ Set.disjoint_left.mp hdisj h y.property
+    simp [c, hyA, y.property]
+  have hsubA : ∀ i : Fin a, Subtype.val '' BA i ⊆ A := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
+  have hsubB : ∀ j : Fin b, Subtype.val '' BB j ⊆ B := fun j _ ⟨y, _, hy⟩ ↦ hy ▸ y.property
   have hsum : IsOddMinor (completeGraph (Fin a ⊕ Fin b)) G := by
     refine ⟨Bsum, c, fun u ↦ ?_, fun u ↦ ?_, fun u v hne ↦ ?_, fun {u v} hne ↦ ?_⟩
     · rcases u with i | j
@@ -184,19 +189,19 @@ theorem hasOddCliqueMinor_add_of_isCompleteBetween {G : SimpleGraph V} {A B : Se
       · obtain ⟨x, hx, y, hy, hadj, hc⟩ :=
           hBA.exists_adj_mono (show (completeGraph (Fin a)).Adj i₁ i₂ from
             fun h ↦ hne (congrArg Sum.inl h))
-        exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hadj, by rw [hcA, hcA, hc]⟩
+        exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hadj, by rw [hcA, hcA, hc]⟩
       · obtain ⟨x, hx, hcx⟩ := hwA i₁
         obtain ⟨y, hy, hcy⟩ := hwB j₂
-        exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hcomp x.2 y.2, by
+        exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hcomp x.property y.property, by
           rw [hcA, hcB, hcx, hcy]⟩
       · obtain ⟨x, hx, hcx⟩ := hwA i₂
         obtain ⟨y, hy, hcy⟩ := hwB j₁
-        exact ⟨y.1, ⟨y, hy, rfl⟩, x.1, ⟨x, hx, rfl⟩, (hcomp x.2 y.2).symm, by
+        exact ⟨y.val, ⟨y, hy, rfl⟩, x.val, ⟨x, hx, rfl⟩, (hcomp x.property y.property).symm, by
           rw [hcB, hcA, hcy, hcx]⟩
       · obtain ⟨x, hx, y, hy, hadj, hc⟩ :=
           hBB.exists_adj_mono (show (completeGraph (Fin b)).Adj j₁ j₂ from
             fun h ↦ hne (congrArg Sum.inr h))
-        exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hadj, by rw [hcB, hcB, hc]⟩
+        exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hadj, by rw [hcB, hcB, hc]⟩
   exact isOddMinor_completeGraph_fin_add hsum
 
 end OddMinorGluing
@@ -282,28 +287,28 @@ private lemma hasOddCliqueMinor_card_ceil_div_three_aux.{u} :
         | .inr _ => (T : Set V)
       let c : V → Bool := fun x ↦
         if hx : x ∈ S then c₀ ⟨x, hx⟩ else decide (x = v)
-      have hcS : ∀ x : S, c x.1 = c₀ x := fun x ↦ by simp [c, x.2]
+      have hcS : ∀ x : S, c x.val = c₀ x := fun x ↦ by simp [c, x.property]
       have hu_nS : u ∉ S := by simp [S, T]
       have hv_nS : v ∉ S := by simp [S, T]
       have hw_nS : w ∉ S := by simp [S, T]
       have hcu : c u = false := by simp [c, hu_nS, huv_ne]
       have hcv : c v = true := by simp [c, hv_nS]
       have hcw : c w = false := by simp [c, hw_nS, hvw_ne.symm]
-      have hT_sub : ∀ i : Fin k, Subtype.val '' B₀ i ⊆ S := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+      have hT_sub : ∀ i : Fin k, Subtype.val '' B₀ i ⊆ S := fun i _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
       have hdisjST : Disjoint S (T : Set V) := disjoint_compl_left
       have hbridge : ∀ idx : Fin k, ∃ x ∈ Subtype.val '' B₀ idx,
           ∃ y ∈ (T : Set V), G.Adj x y ∧ c x = c y := fun idx ↦ by
         obtain ⟨x, hx, hcx⟩ := hw₀ idx
-        have hxS : x.1 ∈ S := x.2
-        have hxu : x.1 ≠ u := fun h ↦ hu_nS (h ▸ hxS)
-        have hxw : x.1 ≠ w := fun h ↦ hw_nS (h ▸ hxS)
-        have hadj_uw : G.Adj x.1 u ∨ G.Adj x.1 w := by
+        have hxS : x.val ∈ S := x.property
+        have hxu : x.val ≠ u := fun h ↦ hu_nS (h ▸ hxS)
+        have hxw : x.val ≠ w := fun h ↦ hw_nS (h ▸ hxS)
+        have hadj_uw : G.Adj x.val u ∨ G.Adj x.val w := by
           by_contra hnot
           push Not at hnot
           exact not_indep_triple_of_indepNum_le_two hα hxu huw hxw hnot.1 hnuw hnot.2
         rcases hadj_uw with hxu_adj | hxw_adj
-        · exact ⟨x.1, ⟨x, hx, rfl⟩, u, by simp [T], hxu_adj, by rw [hcS, hcx, hcu]⟩
-        · exact ⟨x.1, ⟨x, hx, rfl⟩, w, by simp [T], hxw_adj, by rw [hcS, hcx, hcw]⟩
+        · exact ⟨x.val, ⟨x, hx, rfl⟩, u, by simp [T], hxu_adj, by rw [hcS, hcx, hcu]⟩
+        · exact ⟨x.val, ⟨x, hx, rfl⟩, w, by simp [T], hxw_adj, by rw [hcS, hcx, hcw]⟩
       have hsum : IsOddMinor (completeGraph (Fin k ⊕ Fin 1)) G := by
         refine ⟨B, c, fun i ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, fun {i j} hij ↦ ?_⟩
         · rcases i with i | _
@@ -336,7 +341,7 @@ private lemma hasOddCliqueMinor_card_ceil_div_three_aux.{u} :
           · obtain ⟨x, hx, y, hy, hadj, hc⟩ :=
               hB₀.exists_adj_mono (show (completeGraph (Fin k)).Adj i j from
                 fun h ↦ hij (congrArg Sum.inl h))
-            exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hadj, by rw [hcS, hcS, hc]⟩
+            exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hadj, by rw [hcS, hcS, hc]⟩
           · exact hbridge i
           · obtain ⟨x, hx, y, hy, hadj, hc⟩ := hbridge j
             exact ⟨y, hy, x, hx, hadj.symm, hc.symm⟩

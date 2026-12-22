@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 import PaperLib.Analysis.Complex.DiskSpace.Bergman
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -48,6 +49,12 @@ Wiener coefficient bounds, and the extremal Möbius maps `Complex.bohrExtremal`.
 * `Complex.bohrExtremal`, `Complex.isUnitDiscSelfMap_bohrExtremal`,
   `Complex.taylorCoeffAtZero_bohrExtremal_succ`, `Complex.bohrMajorant_bohrExtremal`,
   `Complex.discSubdiskArea_bohrExtremal_div_pi`: extremal Möbius automorphisms.
+
+## References
+
+* Goutam Haldar, Rakesh Sarkar, Sujoy Majumder, Abhijit Banerjee, *Bohr type inequalities with
+  one parameter for the class of self analytic maps on unit disc*, arXiv:2608.09172 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -789,12 +796,12 @@ private lemma rootOfUnity_filter_sum {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
   intro ω
   have hk_ne : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hωk : ω ^ k = 1 := by
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hk_ne, Complex.exp_two_pi_mul_I]
+    rw [← exp_natCast_mul, mul_div_cancel₀ _ hk_ne, Complex.exp_two_pi_mul_I]
   split_ifs with hdvd
   · obtain ⟨m, rfl⟩ := hdvd
     rw [pow_mul, hωk, one_pow]; simp [hk_ne]
   · have hωn_ne : ω ^ n ≠ 1 := fun h1 ↦ by
-      rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h1
+      rw [← exp_natCast_mul, Complex.exp_eq_one_iff] at h1
       obtain ⟨m, hm⟩ := h1
       have h2pi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
         mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'))
@@ -850,7 +857,7 @@ theorem IsUnitDiscSelfMap.norm_taylorCoeffAtZero_le {f : ℂ → ℂ} (hf : IsUn
       have hk_cne : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk_pos.ne'
       let z : ℂ := Complex.exp (Complex.log w / (k : ℂ))
       have hzk : z ^ k = w := by
-        rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hk_cne, Complex.exp_log hw0]
+        rw [← exp_natCast_mul, mul_div_cancel₀ _ hk_cne, Complex.exp_log hw0]
       have hz_lt : ‖z‖ < 1 := by
         rw [Complex.norm_exp, ← Complex.ofReal_natCast, Complex.div_ofReal_re, Complex.log_re,
           Real.exp_lt_one_iff]

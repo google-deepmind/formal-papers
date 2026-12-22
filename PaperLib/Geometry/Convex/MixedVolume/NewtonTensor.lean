@@ -51,6 +51,11 @@ For a real vector space `W` of dimension `m = Module.finrank ℝ W` and `T : W �
 - `LinearMap.elemSymm_newtonTensor_fin_two_pos_witness`,
   `LinearMap.elemSymm_newtonTensor_fin_two_indefinite_witness`: concrete `[Nontrivial]` positive
   definite and indefinite sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Mohammad N. Ivaki, Emanuel Milman, *Uniqueness of solutions to a class of isotropic curvature
+  problems*, arXiv:2304.12839 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,27 +249,27 @@ private lemma sum_powersetCard_erase_eq_map {m : ℕ} (j : Fin (m + 1))
 private lemma matrix_mixedDiscriminant_cofactor_step {m k' : ℕ}
     (ih : ∀ d : Fin m → ℝ,
       ((m.choose k' : ℕ) : ℝ) *
-          Matrix.mixedDiscriminant (fun i : Fin m ↦ if i.1 < k' then Matrix.diagonal d else 1) =
+          Matrix.mixedDiscriminant (fun i : Fin m ↦ if i.val < k' then Matrix.diagonal d else 1) =
         ∑ I ∈ (Finset.univ : Finset (Fin m)).powersetCard k', ∏ y ∈ I, d y)
     (M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) (lam : Fin (m + 1) → ℝ) :
     ((k' + 1 : ℕ) : ℝ) * (((m + 1).choose (k' + 1) : ℕ) : ℝ) *
         Matrix.mixedDiscriminant
           (fun i : Fin (m + 1) ↦
-            if i.1 = 0 then M else if i.1 < k' + 1 then Matrix.diagonal lam else 1) =
+            if i.val = 0 then M else if i.val < k' + 1 then Matrix.diagonal lam else 1) =
       ∑ j : Fin (m + 1),
         M j j *
           ∑ J ∈ ((Finset.univ : Finset (Fin (m + 1))).erase j).powersetCard k',
             ∏ x ∈ J, lam x := by
   let B : Fin (m + 1) → Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
-    fun i ↦ if i.1 < k' + 1 then Matrix.diagonal lam else 1
+    fun i ↦ if i.val < k' + 1 then Matrix.diagonal lam else 1
   have htuple :
       (fun i : Fin (m + 1) ↦
-          if i.1 = 0 then M else if i.1 < k' + 1 then Matrix.diagonal lam else 1) =
+          if i.val = 0 then M else if i.val < k' + 1 then Matrix.diagonal lam else 1) =
         Function.update B 0 M := by
     funext i
     by_cases hi : i = 0
     · subst hi; simp [B]
-    · simp [B, hi, show i.1 ≠ 0 from fun h ↦ hi (Fin.ext h)]
+    · simp [B, hi, show i.val ≠ 0 from fun h ↦ hi (Fin.ext h)]
   have hB_diag : ∀ i : Fin (m + 1), i ≠ 0 → ∀ r c : Fin (m + 1), r ≠ c → B i r c = 0 := by
     intro i _ r c hrc; dsimp only [B]; split_ifs
     · exact Matrix.diagonal_apply_ne _ hrc
@@ -275,9 +280,9 @@ private lemma matrix_mixedDiscriminant_cofactor_step {m k' : ℕ}
   rw [Matrix.mixedDiscriminant_update_smul, matrix_mixedDiscriminant_update_single]
   have hsub : ∀ i : Fin m,
       (B i.succ).submatrix (Equiv.swap 0 j ∘ Fin.succ) (Equiv.swap 0 j ∘ Fin.succ) =
-        if i.1 < k' then Matrix.diagonal (lam ∘ (Equiv.swap 0 j ∘ Fin.succ)) else 1 := by
+        if i.val < k' then Matrix.diagonal (lam ∘ (Equiv.swap 0 j ∘ Fin.succ)) else 1 := by
     intro i
-    have hlt : (i.succ.1 < k' + 1) ↔ (i.1 < k') := by simp [Fin.val_succ]
+    have hlt : (i.succ.val < k' + 1) ↔ (i.val < k') := by simp [Fin.val_succ]
     dsimp only [B]; rw [if_congr hlt rfl rfl]; split_ifs
     · ext r c; simp [Matrix.diagonal_apply]
     · ext r c; simp [Matrix.one_apply]
@@ -295,11 +300,12 @@ private lemma matrix_mixedDiscriminant_cofactor_step {m k' : ℕ}
     ((k' + 1 : ℕ) : ℝ) * (((m + 1).choose (k' + 1) : ℕ) : ℝ) *
         (M.diag j * ((1 / ((m + 1 : ℕ) : ℝ)) * Matrix.mixedDiscriminant
           (fun i : Fin m ↦
-            if i.1 < k' then Matrix.diagonal (lam ∘ (Equiv.swap 0 j ∘ Fin.succ)) else 1)))
+            if i.val < k' then Matrix.diagonal (lam ∘ (Equiv.swap 0 j ∘ Fin.succ)) else 1)))
         = M j j * ((((k' + 1 : ℕ) : ℝ) * (((m + 1).choose (k' + 1) : ℕ) : ℝ) *
             (1 / ((m + 1 : ℕ) : ℝ))) * Matrix.mixedDiscriminant
               (fun i : Fin m ↦
-                if i.1 < k' then Matrix.diagonal (lam ∘ (Equiv.swap 0 j ∘ Fin.succ)) else 1)) := by
+                if i.val < k' then Matrix.diagonal (lam ∘
+                    (Equiv.swap 0 j ∘ Fin.succ)) else 1)) := by
           simp only [Matrix.diag_apply]; ring
     _ = M j j * ∑ J ∈ ((Finset.univ : Finset (Fin (m + 1))).erase j).powersetCard k',
           ∏ x ∈ J, lam x := by
@@ -310,7 +316,7 @@ private lemma matrix_mixedDiscriminant_diagonal_ite :
     ∀ {m k : ℕ}, k ≤ m → ∀ lam : Fin m → ℝ,
       ((m.choose k : ℕ) : ℝ) *
           Matrix.mixedDiscriminant
-            (fun i : Fin m ↦ if i.1 < k then Matrix.diagonal lam else 1) =
+            (fun i : Fin m ↦ if i.val < k then Matrix.diagonal lam else 1) =
         ∑ J ∈ (Finset.univ : Finset (Fin m)).powersetCard k, ∏ j ∈ J, lam j
   | 0, k, hk, _ => by obtain rfl : k = 0 := Nat.eq_zero_of_le_zero hk; simp
   | m + 1, 0, _, _ => by simp
@@ -320,10 +326,10 @@ private lemma matrix_mixedDiscriminant_diagonal_ite :
       (fun d ↦ matrix_mixedDiscriminant_diagonal_ite hk' d) (Matrix.diagonal lam) lam
     have hite :
         (fun i : Fin (m + 1) ↦
-            if i.1 = 0 then Matrix.diagonal lam else
-              if i.1 < k' + 1 then Matrix.diagonal lam else 1) =
-          fun i : Fin (m + 1) ↦ if i.1 < k' + 1 then Matrix.diagonal lam else 1 := by
-      funext i; by_cases hi0 : i.1 = 0 <;> simp [hi0]
+            if i.val = 0 then Matrix.diagonal lam else
+              if i.val < k' + 1 then Matrix.diagonal lam else 1) =
+          fun i : Fin (m + 1) ↦ if i.val < k' + 1 then Matrix.diagonal lam else 1 := by
+      funext i; by_cases hi0 : i.val = 0 <;> simp [hi0]
     simp only [hite, Matrix.diagonal_apply_eq] at hstep
     rw [sum_mul_sum_erase_powersetCard] at hstep
     have hk1_ne : ((k' + 1 : ℕ) : ℝ) ≠ 0 := by positivity
@@ -333,7 +339,7 @@ private lemma matrix_mixedDiscriminant_if_zero_diagonal {m k : ℕ} (hk1 : 1 ≤
     (M : Matrix (Fin m) (Fin m) ℝ) (lam : Fin m → ℝ) :
     (k : ℝ) * ((m.choose k : ℕ) : ℝ) *
         Matrix.mixedDiscriminant
-          (fun i : Fin m ↦ if i.1 = 0 then M else if i.1 < k then Matrix.diagonal lam else 1) =
+          (fun i : Fin m ↦ if i.val = 0 then M else if i.val < k then Matrix.diagonal lam else 1) =
       ∑ j : Fin m,
         M j j * ∑ J ∈ ((Finset.univ : Finset (Fin m)).erase j).powersetCard (k - 1),
           ∏ x ∈ J, lam x := by
@@ -363,7 +369,7 @@ def elemSymm (k : ℕ) (T : W →ₗ[ℝ] W) : ℝ :=
   if k ≤ Module.finrank ℝ W then
     ((Module.finrank ℝ W).choose k : ℝ) *
       LinearMap.mixedDiscriminant
-        (fun i : Fin (Module.finrank ℝ W) ↦ if i.1 < k then T else LinearMap.id)
+        (fun i : Fin (Module.finrank ℝ W) ↦ if i.val < k then T else LinearMap.id)
   else 0
 
 /-- Definitional unfolding of `LinearMap.elemSymm`. -/
@@ -372,7 +378,7 @@ theorem elemSymm_def (k : ℕ) (T : W →ₗ[ℝ] W) :
       if k ≤ Module.finrank ℝ W then
         ((Module.finrank ℝ W).choose k : ℝ) *
           LinearMap.mixedDiscriminant
-            (fun i : Fin (Module.finrank ℝ W) ↦ if i.1 < k then T else LinearMap.id)
+            (fun i : Fin (Module.finrank ℝ W) ↦ if i.val < k then T else LinearMap.id)
       else 0 := by
   rfl
 
@@ -381,7 +387,7 @@ theorem elemSymm_of_le {k : ℕ} (hk : k ≤ Module.finrank ℝ W) (T : W →ₗ
     elemSymm k T =
       ((Module.finrank ℝ W).choose k : ℝ) *
         LinearMap.mixedDiscriminant
-          (fun i : Fin (Module.finrank ℝ W) ↦ if i.1 < k then T else LinearMap.id) := by
+          (fun i : Fin (Module.finrank ℝ W) ↦ if i.val < k then T else LinearMap.id) := by
   simp [elemSymm_def, hk]
 
 /-- For `Module.finrank ℝ W < k`, `LinearMap.elemSymm k T` vanishes. -/
@@ -451,11 +457,11 @@ theorem elemSymm_conj {W' : Type*} [AddCommGroup W'] [Module ℝ W']
     congr 1
     have hsum :
         (∑ i ∈ Equiv.finsetCongr φ.symm I,
-            if i.1 < k then e.conj T else (LinearMap.id : W' →ₗ[ℝ] W')) =
-          e.conj (∑ j ∈ I, if j.1 < k then T else (LinearMap.id : W →ₗ[ℝ] W)) := by
+            if i.val < k then e.conj T else (LinearMap.id : W' →ₗ[ℝ] W')) =
+          e.conj (∑ j ∈ I, if j.val < k then T else (LinearMap.id : W →ₗ[ℝ] W)) := by
       rw [map_sum]
       refine Finset.sum_equiv φ (fun i ↦ by simp [Equiv.finsetCongr_apply]) fun i _ ↦ ?_
-      have hval : (φ i).1 = i.1 := rfl
+      have hval : (φ i).val = i.val := rfl
       rw [hval]
       split_ifs
       · rfl
@@ -478,13 +484,13 @@ theorem elemSymm_one (T : W →ₗ[ℝ] W) : elemSymm 1 T = LinearMap.trace ℝ 
   · rw [elemSymm_of_le hm, Nat.choose_one_right]
     let i₀ : Fin (Module.finrank ℝ W) := ⟨0, hm⟩
     have hfun :
-        (fun i : Fin (Module.finrank ℝ W) ↦ if i.1 < 1 then T else LinearMap.id) =
+        (fun i : Fin (Module.finrank ℝ W) ↦ if i.val < 1 then T else LinearMap.id) =
           Function.update
             (fun _ : Fin (Module.finrank ℝ W) ↦ (LinearMap.id : W →ₗ[ℝ] W)) i₀ T := by
       funext i
       by_cases hi : i = i₀
       · subst hi; simp [i₀]
-      · simp [hi, show ¬ (i.1 < 1) from fun h ↦ hi (Fin.ext (Nat.lt_one_iff.mp h))]
+      · simp [hi, show ¬ (i.val < 1) from fun h ↦ hi (Fin.ext (Nat.lt_one_iff.mp h))]
     have hm_ne : (Module.finrank ℝ W : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     rw [hfun, LinearMap.mixedDiscriminant_update_id]
     field_simp [hm_ne]
@@ -500,7 +506,7 @@ theorem elemSymm_finrank (T : W →ₗ[ℝ] W) :
   rw [elemSymm_of_le le_rfl, Nat.choose_self, Nat.cast_one, one_mul]
   have hfun :
       (fun i : Fin (Module.finrank ℝ W) ↦
-          if i.1 < Module.finrank ℝ W then T else LinearMap.id) = fun _ ↦ T := by
+          if i.val < Module.finrank ℝ W then T else LinearMap.id) = fun _ ↦ T := by
     funext i; simp [i.isLt]
   rw [hfun, LinearMap.mixedDiscriminant_const]
 
@@ -538,17 +544,17 @@ theorem elemSymm_smul (k : ℕ) (c : ℝ) (T : W →ₗ[ℝ] W) :
   by_cases hk : k ≤ Module.finrank ℝ W
   · rw [elemSymm_of_le hk, elemSymm_of_le hk]
     let S : Finset (Fin (Module.finrank ℝ W)) :=
-      Finset.univ.filter (fun i : Fin (Module.finrank ℝ W) ↦ i.1 < k)
+      Finset.univ.filter (fun i : Fin (Module.finrank ℝ W) ↦ i.val < k)
     have hcard : S.card = k := by
       have hbij : S.card = (Finset.range k).card := by
-        refine Finset.card_bij (fun i _ ↦ i.1)
+        refine Finset.card_bij (fun i _ ↦ i.val)
           (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
           (fun _ _ _ _ h ↦ Fin.ext h) fun r hr ↦ ?_
         have hrk : r < k := Finset.mem_range.mp hr
         exact ⟨⟨r, lt_of_lt_of_le hrk hk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hrk⟩, rfl⟩
       rw [hbij, Finset.card_range]
     have hrew : ∀ X : W →ₗ[ℝ] W,
-        (fun i : Fin (Module.finrank ℝ W) ↦ if i.1 < k then X else LinearMap.id) =
+        (fun i : Fin (Module.finrank ℝ W) ↦ if i.val < k then X else LinearMap.id) =
           fun i ↦ if i ∈ S then X else LinearMap.id := fun X ↦ by funext i; simp [S]
     rw [hrew (c • T), hrew T, mixedDiscriminant_ite_smul_end, hcard]; ring
   · rw [elemSymm_of_gt (Nat.lt_of_not_ge hk), elemSymm_of_gt (Nat.lt_of_not_ge hk), mul_zero]
@@ -607,11 +613,11 @@ theorem elemSymm_eq_sum_powersetCard_of_orthonormalBasis {ι : Type*} [Fintype �
         mul_one, Finsupp.single_apply]
       by_cases hrc : r = c
       · subst hrc; simp
-      · simp [hrc, Ne.symm hrc]
+      · simp [hrc]
     have htuple :
         (fun i : Fin (Module.finrank ℝ W) ↦
-            LinearMap.toMatrix b' b' (if i.1 < k then T else LinearMap.id)) =
-          fun i ↦ if i.1 < k then Matrix.diagonal (lam ∘ e.symm) else 1 := by
+            LinearMap.toMatrix b' b' (if i.val < k then T else LinearMap.id)) =
+          fun i ↦ if i.val < k then Matrix.diagonal (lam ∘ e.symm) else 1 := by
       funext i; split_ifs
       · exact hmat_T
       · exact LinearMap.toMatrix_id b'
@@ -742,7 +748,7 @@ theorem IsSymmetric.trace_newtonTensor_comp {T : W →ₗ[ℝ] W} (hT : T.IsSymm
       (k : ℝ) * ((Module.finrank ℝ W).choose k : ℝ) *
         LinearMap.mixedDiscriminant
           (fun j : Fin (Module.finrank ℝ W) ↦
-            if j.1 = 0 then M else if j.1 < k then T else LinearMap.id) := by
+            if j.val = 0 then M else if j.val < k then T else LinearMap.id) := by
   let hn : Module.finrank ℝ W = Module.finrank ℝ W := rfl
   let eb := (hT.eigenvectorBasis hn).toBasis
   rw [LinearMap.trace_eq_sum_inner _ (hT.eigenvectorBasis hn),
@@ -751,9 +757,10 @@ theorem IsSymmetric.trace_newtonTensor_comp {T : W →ₗ[ℝ] W} (hT : T.IsSymm
     simpa [eb] using hT.toMatrix_eigenvectorBasis hn
   have htuple :
       (fun j : Fin (Module.finrank ℝ W) ↦
-          LinearMap.toMatrix eb eb (if j.1 = 0 then M else if j.1 < k then T else LinearMap.id)) =
-        fun j ↦ if j.1 = 0 then LinearMap.toMatrix eb eb M
-          else if j.1 < k then Matrix.diagonal (hT.eigenvalues hn) else 1 := by
+          LinearMap.toMatrix eb eb (if j.val =
+              0 then M else if j.val < k then T else LinearMap.id)) =
+        fun j ↦ if j.val = 0 then LinearMap.toMatrix eb eb M
+          else if j.val < k then Matrix.diagonal (hT.eigenvalues hn) else 1 := by
     funext j; split_ifs
     · rfl
     · exact hmat_T
@@ -780,7 +787,7 @@ theorem IsSymmetric.sum_inner_newtonTensor_eq_mixedDiscriminant {T : W →ₗ[�
       (k : ℝ) * ((Module.finrank ℝ W).choose k : ℝ) *
         LinearMap.mixedDiscriminant
           (fun j : Fin (Module.finrank ℝ W) ↦
-            if j.1 = 0 then M else if j.1 < k then T else LinearMap.id) := by
+            if j.val = 0 then M else if j.val < k then T else LinearMap.id) := by
   have hsym := hT.newtonTensor k
   have htr :
       ∑ i : ι, ⟪LinearMap.newtonTensor k T (b i), M (b i)⟫_ℝ =
@@ -799,7 +806,7 @@ theorem IsSymmetric.trace_comp_newtonTensor {T : W →ₗ[ℝ] W} (hT : T.IsSymm
     · have hk1 : 1 ≤ k := Nat.pos_of_ne_zero hk0
       rw [commute_newtonTensor, hT.trace_newtonTensor_comp hk1 hkm T, elemSymm_of_le hkm, mul_assoc]
       congr 3; funext j
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · simp [hj0, hk0]
       · simp [hj0]
     · have hgt : Module.finrank ℝ W < k := Nat.lt_of_not_ge hkm

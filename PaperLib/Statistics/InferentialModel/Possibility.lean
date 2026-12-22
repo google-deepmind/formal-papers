@@ -873,7 +873,7 @@ private lemma ae_withDensity_pos_and_lt_top [MeasurableSpace Sample] [Measurable
     exact setLIntegral_eq_zero (measurableSet_eq_fun hpθ_meas measurable_const) fun _ hx ↦ hx
   have hpos_ae : ∀ᵐ x ∂(μ.withDensity (p θ)), 0 < p θ x := by
     rw [ae_iff]
-    simpa [not_lt, le_zero_iff] using hzero_null
+    simpa [not_lt, nonpos_iff_eq_zero] using hzero_null
   filter_upwards [hmQ_lt_with, hpos_ae] with x h1 h2
   exact ENNReal.div_lt_top h1.ne h2.ne'
 
@@ -952,7 +952,7 @@ theorem measureReal_bayesFactorENNReal_le [MeasurableSpace Sample] [MeasurableSp
     exact setLIntegral_eq_zero (measurableSet_eq_fun hpθ_meas measurable_const) fun _ hx ↦ hx
   have hpos_ae : ∀ᵐ x ∂Pθ, 0 < p θ x := by
     rw [ae_iff]
-    simpa [not_lt, le_zero_iff] using hzero_null
+    simpa [not_lt, nonpos_iff_eq_zero] using hzero_null
   rcases hα.eq_or_lt with rfl | hα_pos
   · have hzero : Pθ {x : Sample | bayesFactorENNReal p Q x θ ≤ ENNReal.ofReal 0} = 0 := by
       rw [ENNReal.ofReal_zero, ← nonpos_iff_eq_zero]
@@ -1083,14 +1083,14 @@ p_\vartheta(x)$ in `ℝ≥0∞`, taking the infimum over all probability measure
 relative likelihood ratio $p_\theta(x) / \sup_\vartheta p_\vartheta(x)$. -/
 theorem iInf_bayesFactorENNReal_eq [MeasurableSpace Param] (p : Param → Sample → ℝ≥0∞)
     (x : Sample) (θ : Param) (hp_meas : Measurable (fun ϑ ↦ p ϑ x)) :
-    (⨅ Q : ProbabilityMeasure Param, bayesFactorENNReal p Q.1 x θ) =
+    (⨅ Q : ProbabilityMeasure Param, bayesFactorENNReal p Q.val x θ) =
       p θ x / ⨆ ϑ : Param, p ϑ x := by
-  set L : ℝ≥0∞ := ⨅ Q : ProbabilityMeasure Param, bayesFactorENNReal p Q.1 x θ
+  set L : ℝ≥0∞ := ⨅ Q : ProbabilityMeasure Param, bayesFactorENNReal p Q.val x θ
   set S : ℝ≥0∞ := ⨆ ϑ : Param, p ϑ x
   refine le_antisymm ?_ ?_
   · have hdirac : ∀ ϑ : Param, L ≤ p θ x / p ϑ x := fun ϑ ↦ by
       let δ : ProbabilityMeasure Param := ⟨Measure.dirac ϑ, inferInstance⟩
-      have hle := iInf_le (fun Q : ProbabilityMeasure Param ↦ bayesFactorENNReal p Q.1 x θ) δ
+      have hle := iInf_le (fun Q : ProbabilityMeasure Param ↦ bayesFactorENNReal p Q.val x θ) δ
       simpa [L, bayesFactorENNReal_apply, δ, lintegral_dirac' _ hp_meas] using hle
     have hL_le_one : L ≤ 1 := (hdirac θ).trans ENNReal.div_self_le_one
     have hL_top : L ≠ ⊤ := (hL_le_one.trans_lt ENNReal.one_lt_top).ne
@@ -1127,8 +1127,8 @@ theorem iInf_bayesFactorENNReal_eq [MeasurableSpace Param] (p : Param → Sample
   · refine le_iInf fun Q ↦ ?_
     rw [bayesFactorENNReal_apply]
     refine ENNReal.div_le_div_left ?_ _
-    calc ∫⁻ ϑ, p ϑ x ∂Q.1
-        ≤ ∫⁻ _, S ∂Q.1 := lintegral_mono fun ϑ ↦ le_iSup (fun ϑ' ↦ p ϑ' x) ϑ
+    calc ∫⁻ ϑ, p ϑ x ∂Q.val
+        ≤ ∫⁻ _, S ∂Q.val := lintegral_mono fun ϑ ↦ le_iSup (fun ϑ' ↦ p ϑ' x) ϑ
       _ = S := by rw [lintegral_const, Q.prop.measure_univ, mul_one]
 
 end BayesFactors

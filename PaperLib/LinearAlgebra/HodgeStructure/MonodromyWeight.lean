@@ -78,17 +78,18 @@ variable (W : ℤ → Submodule R V) (N : V →ₗ[R] V) (hN : ∀ k : ℤ, ∀ 
 /-- The single-step graded map $\mathrm{gr}^W_k V \to \mathrm{gr}^W_{k - 2} V$ induced by `N`. -/
 def filtrationGradedStepMap (k : ℤ) : filtrationGraded W k →ₗ[R] filtrationGraded W (k - 2) :=
   Submodule.mapQ _ _ (N.restrict fun x hx ↦ hN k x hx) fun x hx ↦ by
-    change N x.1 ∈ W (k - 2 - 1); rw [show k - 2 - 1 = k - 1 - 2 by omega]; exact hN (k - 1) x.1 hx
+    change N x.val ∈ W (k - 2 - 1); rw [show k - 2 - 1 =
+      k - 1 - 2 by omega]; exact hN (k - 1) x.val hx
 
 theorem filtrationGradedStepMap_def (k : ℤ) :
     filtrationGradedStepMap W N hN k =
       Submodule.mapQ _ _ (N.restrict fun x hx ↦ hN k x hx) (fun x hx ↦ by
-        change N x.1 ∈ W (k - 2 - 1); rw [show k - 2 - 1 = k - 1 - 2 by omega]
-        exact hN (k - 1) x.1 hx) := (rfl)
+        change N x.val ∈ W (k - 2 - 1); rw [show k - 2 - 1 = k - 1 - 2 by omega]
+        exact hN (k - 1) x.val hx) := (rfl)
 
 @[simp, grind =] theorem filtrationGradedStepMap_mk (k : ℤ) (x : W k) :
     filtrationGradedStepMap W N hN k (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨N x, hN k x x.2⟩ := (rfl)
+      Submodule.Quotient.mk ⟨N x, hN k x x.property⟩ := (rfl)
 
 /-- Reflection map $\mathrm{gr}^W_{w + r} V \to \mathrm{gr}^W_{w - r} V$ induced by `N ^ r`. -/
 def monodromyGradedMap (w : ℤ) (r : ℕ) :
@@ -96,7 +97,7 @@ def monodromyGradedMap (w : ℤ) (r : ℕ) :
   Submodule.mapQ _ _ ((N ^ r).restrict fun _ hx ↦ pow_apply_mem_filtration_sub hN w r hx)
     fun x hx ↦ by
       have h := pow_apply_mem_filtration hN r (w + (r : ℤ) - 1) hx
-      change (N ^ r) x.1 ∈ W (w - (r : ℤ) - 1)
+      change (N ^ r) x.val ∈ W (w - (r : ℤ) - 1)
       rwa [show w + (r : ℤ) - 1 - 2 * (r : ℤ) = w - (r : ℤ) - 1 by omega] at h
 
 theorem monodromyGradedMap_def (w : ℤ) (r : ℕ) :
@@ -104,12 +105,12 @@ theorem monodromyGradedMap_def (w : ℤ) (r : ℕ) :
       Submodule.mapQ _ _ ((N ^ r).restrict fun _ hx ↦ pow_apply_mem_filtration_sub hN w r hx)
         (fun x hx ↦ by
           have h := pow_apply_mem_filtration hN r (w + (r : ℤ) - 1) hx
-          change (N ^ r) x.1 ∈ W (w - (r : ℤ) - 1)
+          change (N ^ r) x.val ∈ W (w - (r : ℤ) - 1)
           rwa [show w + (r : ℤ) - 1 - 2 * (r : ℤ) = w - (r : ℤ) - 1 by omega] at h) := (rfl)
 
 @[simp, grind =] theorem monodromyGradedMap_mk (w : ℤ) (r : ℕ) (x : W (w + (r : ℤ))) :
     monodromyGradedMap W N hN w r (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨(N ^ r) x, pow_apply_mem_filtration_sub hN w r x.2⟩ := (rfl)
+      Submodule.Quotient.mk ⟨(N ^ r) x, pow_apply_mem_filtration_sub hN w r x.property⟩ := (rfl)
 
 @[simp, grind =] theorem monodromyGradedMap_zero (w : ℤ) :
     monodromyGradedMap W N hN w 0 = LinearMap.id := by ext x; rfl
@@ -126,11 +127,11 @@ theorem monodromyPrimitiveMap_def (w : ℤ) (r : ℕ) :
 @[simp, grind =] theorem monodromyPrimitiveMap_mk (w : ℤ) (r : ℕ) (x : W (w + (r : ℤ))) :
     monodromyPrimitiveMap W N hN w r (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨(N ^ (r + 1)) x, by
-        have h := pow_apply_mem_filtration hN (r + 1) (w + (r : ℤ)) x.2
+        have h := pow_apply_mem_filtration hN (r + 1) (w + (r : ℤ)) x.property
         rwa [show w + (r : ℤ) - 2 * ((r + 1 : ℕ) : ℤ) = w - (r : ℤ) - 2 by push_cast; ring]
           at h⟩ := by
   rw [monodromyPrimitiveMap_def, comp_apply, monodromyGradedMap_mk, filtrationGradedStepMap_mk]
-  exact congrArg Submodule.Quotient.mk (Subtype.ext (pow_succ_apply' N r x.1).symm)
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (pow_succ_apply' N r x.val).symm)
 end GradedMaps
 
 /-- Elementwise criterion for injectivity of `monodromyGradedMap W N hN w r`. -/
@@ -144,7 +145,7 @@ theorem injective_monodromyGradedMap_iff {W : ℤ → Submodule R V} {N : V →�
     rwa [Submodule.Quotient.mk_eq_zero] at h0
   · induction q using Submodule.Quotient.induction_on with | _ x =>
       rw [mem_ker, monodromyGradedMap_mk, Submodule.Quotient.mk_eq_zero] at hq
-      exact (Submodule.Quotient.mk_eq_zero _).mpr (h x.1 x.2 hq)
+      exact (Submodule.Quotient.mk_eq_zero _).mpr (h x.val x.property hq)
 
 /-- Elementwise criterion for surjectivity of `monodromyGradedMap W N hN w r`. -/
 theorem surjective_monodromyGradedMap_iff {W : ℤ → Submodule R V} {N : V →ₗ[R] V}
@@ -154,9 +155,9 @@ theorem surjective_monodromyGradedMap_iff {W : ℤ → Submodule R V} {N : V →
   refine ⟨fun h y hy ↦ ?_, fun h q ↦ ?_⟩
   · obtain ⟨q, hq⟩ := h (Submodule.Quotient.mk ⟨y, hy⟩)
     induction q using Submodule.Quotient.induction_on with | _ x =>
-      rw [monodromyGradedMap_mk, Submodule.Quotient.eq] at hq; exact ⟨x.1, x.2, hq⟩
+      rw [monodromyGradedMap_mk, Submodule.Quotient.eq] at hq; exact ⟨x.val, x.property, hq⟩
   · induction q using Submodule.Quotient.induction_on with | _ y =>
-      obtain ⟨x, hx, hxy⟩ := h y.1 y.2
+      obtain ⟨x, hx, hxy⟩ := h y.val y.property
       exact ⟨Submodule.Quotient.mk ⟨x, hx⟩,
         by rw [monodromyGradedMap_mk, Submodule.Quotient.eq]; exact hxy⟩
 
@@ -357,21 +358,21 @@ private theorem pow_apply_mem_ker_pow {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m
 private def subquotientEndo {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m + 2) = 0) :
     subquotientCarrier N m →ₗ[R] subquotientCarrier N m :=
   Submodule.mapQ _ _ (N.restrict fun x _ ↦ apply_mem_ker_pow hd x) fun x hx ↦ by
-    have h0 : N x.1 = 0 := apply_eq_zero_of_mem_range_pow hd hx
-    change N x.1 ∈ range (N ^ (m + 1)); rw [h0]; exact Submodule.zero_mem _
+    have h0 : N x.val = 0 := apply_eq_zero_of_mem_range_pow hd hx
+    change N x.val ∈ range (N ^ (m + 1)); rw [h0]; exact Submodule.zero_mem _
 
 private theorem subquotientEndo_pow_mk {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m + 2) = 0) :
     ∀ (r : ℕ) (x : ker (N ^ (m + 1))), ((subquotientEndo hd) ^ r) (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨(N ^ r) x.1, pow_apply_mem_ker_pow hd r x.2⟩
+      Submodule.Quotient.mk ⟨(N ^ r) x.val, pow_apply_mem_ker_pow hd r x.property⟩
   | 0, _ => rfl
   | r + 1, x => by
     rw [pow_succ_apply', subquotientEndo_pow_mk hd r x, subquotientEndo, Submodule.mapQ_apply]
-    exact congrArg Submodule.Quotient.mk (Subtype.ext (pow_succ_apply' N r x.1).symm)
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (pow_succ_apply' N r x.val).symm)
 
 private theorem subquotientEndo_pow_eq_zero {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m + 2) = 0) :
     (subquotientEndo hd) ^ (m + 1) = 0 := by
   ext x; change ((subquotientEndo hd) ^ (m + 1)) (Submodule.Quotient.mk x) = 0
-  rw [subquotientEndo_pow_mk hd (m + 1) x, Submodule.Quotient.mk_eq_zero]; exact ⟨x.1, rfl⟩
+  rw [subquotientEndo_pow_mk hd (m + 1) x, Submodule.Quotient.mk_eq_zero]; exact ⟨x.val, rfl⟩
 
 private def liftSubquotientStep {N : V →ₗ[R] V} {m : ℕ}
     (S : Submodule R (subquotientCarrier N m)) : Submodule R V :=
@@ -398,7 +399,7 @@ private theorem lift_projSubquotientStep {N : V →ₗ[R] V} {m : ℕ} {U : Subm
   ext x; rw [mem_liftSubquotientStep_iff]
   refine ⟨fun ⟨_, ⟨u, hu, hmk⟩⟩ ↦ ?_, fun hx ↦ ⟨hB hx, ⟨⟨x, hB hx⟩, hx, rfl⟩⟩⟩
   rw [Submodule.mkQ_apply, Submodule.Quotient.eq] at hmk
-  exact (show u.1 - (u.1 - x) = x by abel) ▸ U.sub_mem hu (hA hmk)
+  exact (show u.val - (u.val - x) = x by abel) ▸ U.sub_mem hu (hA hmk)
 
 private def liftSubquotientFiltration {N : V →ₗ[R] V} {m : ℕ}
     (W' : ℤ → Submodule R (subquotientCarrier N m)) (k : ℤ) : Submodule R V :=
@@ -436,11 +437,11 @@ private theorem bijective_mid_iff {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m + 2
     fun ⟨hinj', hsurj'⟩ ↦ ⟨fun x hx hNx ↦ ?_, fun y hy ↦ ?_⟩⟩
   · induction q using Submodule.Quotient.induction_on with | _ u =>
       rw [subquotientEndo_pow_mk hd r u] at hNq
-      exact ((hmem (by omega) (by omega)).mp (hinj u.1
-        ((hmem (by omega) (by omega)).mpr ⟨u.2, hq⟩)
+      exact ((hmem (by omega) (by omega)).mp (hinj u.val
+        ((hmem (by omega) (by omega)).mpr ⟨u.property, hq⟩)
         ((hmem (by omega) (by omega)).mpr ⟨_, hNq⟩))).2
   · induction q using Submodule.Quotient.induction_on with | _ y =>
-      obtain ⟨x, hxW, hxyW⟩ := hsurj y.1 ((hmem (by omega) (by omega)).mpr ⟨y.2, hq⟩)
+      obtain ⟨x, hxW, hxyW⟩ := hsurj y.val ((hmem (by omega) (by omega)).mpr ⟨y.property, hq⟩)
       rw [hmem (by omega) (by omega)] at hxW hxyW
       exact ⟨Submodule.Quotient.mk ⟨x, hxW.1⟩, hxW.2,
         by rw [subquotientEndo_pow_mk hd r ⟨x, hxW.1⟩]; exact hxyW.2⟩
@@ -451,8 +452,9 @@ private theorem bijective_mid_iff {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m + 2
     obtain ⟨q, hqW', hqdiff⟩ := hsurj' (Submodule.Quotient.mk ⟨y, hy.1⟩) hy.2
     induction q using Submodule.Quotient.induction_on with | _ u =>
       rw [subquotientEndo_pow_mk hd r u] at hqdiff
-      exact ⟨u.1, (hmem (by omega) (by omega)).mpr ⟨u.2, hqW'⟩, (hmem (by omega) (by omega)).mpr
-        ⟨Submodule.sub_mem _ (pow_apply_mem_ker_pow hd r u.2) hy.1, hqdiff⟩⟩
+      exact ⟨u.val, (hmem (by omega) (by omega)).mpr ⟨u.property, hqW'⟩,
+        (hmem (by omega) (by omega)).mpr
+        ⟨Submodule.sub_mem _ (pow_apply_mem_ker_pow hd r u.property) hy.1, hqdiff⟩⟩
 
 private theorem liftSubquotientFiltration_map_mem {N : V →ₗ[R] V} {m : ℕ} (hd : N ^ (m + 2) = 0)
     {W' : ℤ → Submodule R (subquotientCarrier N m)}
@@ -478,9 +480,9 @@ private theorem liftSubquotientFiltration_map_mem {N : V →ₗ[R] V} {m : ℕ} 
           change ((subquotientEndo hd) ^ m) (Submodule.Quotient.mk u) =
             Submodule.Quotient.mk ⟨x, hxB⟩ at hq
           rw [subquotientEndo_pow_mk hd m u, Submodule.Quotient.eq] at hq
-          have hu0 : N ((N ^ m) u.1) = 0 := by rw [← pow_succ_apply']; exact mem_ker.mp u.2
-          have hdiff0 : N ((N ^ m) u.1 - x) = 0 := apply_eq_zero_of_mem_range_pow hd hq
-          rw [show x = (N ^ m) u.1 - ((N ^ m) u.1 - x) by abel, map_sub, hu0, hdiff0, sub_zero]
+          have hu0 : N ((N ^ m) u.val) = 0 := by rw [← pow_succ_apply']; exact mem_ker.mp u.property
+          have hdiff0 : N ((N ^ m) u.val - x) = 0 := apply_eq_zero_of_mem_range_pow hd hq
+          rw [show x = (N ^ m) u.val - ((N ^ m) u.val - x) by abel, map_sub, hu0, hdiff0, sub_zero]
           exact Submodule.zero_mem _
       · rw [liftSubquotientFiltration_of_mid (by omega) (by omega), mem_liftSubquotientStep_iff]
           at hx ⊢
@@ -565,7 +567,8 @@ private theorem isMonodromyWeightFiltration_projSubquotientStep {N : V →ₗ[R]
     rw [show m + 2 - 1 = m + 1 by omega] at hA; rw [projSubquotientStep, hA, Submodule.mkQ_map_self]
   have hmap' : ∀ k : ℤ, ∀ q ∈ projSubquotientStep (N := N) (m := m) (W k),
       subquotientEndo hd q ∈ projSubquotientStep (N := N) (m := m) (W (k - 2)) := by
-    rintro k _ ⟨u, hu, rfl⟩; exact ⟨⟨N u.1, apply_mem_ker_pow hd u.1⟩, hW.map_mem k u.1 hu, rfl⟩
+    rintro k _ ⟨u, hu, rfl⟩; exact ⟨⟨N u.val, apply_mem_ker_pow hd u.val⟩, hW.map_mem k u.val hu,
+      rfl⟩
   refine ⟨hlift, fun _ _ hjk ↦ projSubquotientStep_mono (hW.monotone hjk),
     ⟨((m + 2 : ℕ) : ℤ) - 2, htop'⟩, ⟨1 - ((m + 2 : ℕ) : ℤ), hbot'⟩, hmap', fun r ↦ ?_⟩
   rcases eq_or_ne r 0 with rfl | hr0

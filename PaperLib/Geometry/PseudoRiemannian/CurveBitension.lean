@@ -4,6 +4,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.NondegenerateMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
@@ -11,18 +12,17 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 /-!
 # Causal Character, Left-Invariant Nondegenerate Metrics, and Curve Bitension
 
-Domain-agnostic pseudo-Riemannian infrastructure for causal classification of vectors and curves,
-left-invariant nondegenerate metrics and Milnor's Koszul formula on Lie groups, and higher-order
-covariant calculus (tension, bitension, harmonicity, and biharmonicity) along curves on smooth
-manifolds.
+Domain-agnostic pseudo-Riemannian infrastructure for causal classification of tangent vectors and
+curves (built on `TauCeti.LinearAlgebra.BilinearForm.CausalCharacter`), left-invariant
+nondegenerate metrics and Milnor's Koszul formula on Lie groups, and higher-order covariant
+calculus (tension, bitension, harmonicity, and biharmonicity) along curves on smooth manifolds.
 
 ## Main declarations
 
-- `TauCeti.Manifold.IsSpacelikeVec`, `TauCeti.Manifold.IsTimelikeVec`,
-  `TauCeti.Manifold.IsNullVec`, `TauCeti.Manifold.IsNonNullVec`
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsSpacelikeAt`,
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsTimelikeAt`,
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullAt`,
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsCausalAt`,
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNonNullAt`
 - `TauCeti.Manifold.IsConstantSpeedCurveWithin`, `TauCeti.Manifold.IsConstantSpeedCurve`,
   `TauCeti.Manifold.IsUnitSpeedCurveWithin`, `TauCeti.Manifold.IsUnitSpeedCurve`,
@@ -54,107 +54,7 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
-/-! ### 1. Causal Character of Vectors, Tangent Vectors, and Curves -/
-
-section BilinCausal
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] (B : LinearMap.BilinForm ℝ V) {v : V}
-
-/-- A vector `v` is *spacelike* with respect to a bilinear form `B` if `0 < B v v`. -/
-def IsSpacelikeVec (v : V) : Prop := 0 < B v v
-
-/-- A vector `v` is *timelike* with respect to a bilinear form `B` if `B v v < 0`. -/
-def IsTimelikeVec (v : V) : Prop := B v v < 0
-
-/-- A vector `v` is *null* (or lightlike) with respect to a bilinear form `B` if `B v v = 0`. -/
-def IsNullVec (v : V) : Prop := B v v = 0
-
-/-- A vector `v` is *non-null* with respect to a bilinear form `B` if `B v v ≠ 0`. -/
-def IsNonNullVec (v : V) : Prop := B v v ≠ 0
-
-theorem isSpacelikeVec_def (v : V) : IsSpacelikeVec B v ↔ 0 < B v v := Iff.rfl
-
-theorem isTimelikeVec_def (v : V) : IsTimelikeVec B v ↔ B v v < 0 := Iff.rfl
-
-theorem isNullVec_def (v : V) : IsNullVec B v ↔ B v v = 0 := Iff.rfl
-
-theorem isNonNullVec_def (v : V) : IsNonNullVec B v ↔ B v v ≠ 0 := Iff.rfl
-
-@[simp, grind =] theorem isSpacelikeVec_iff (v : V) : IsSpacelikeVec B v ↔ 0 < B v v := Iff.rfl
-
-@[simp, grind =] theorem isTimelikeVec_iff (v : V) : IsTimelikeVec B v ↔ B v v < 0 := Iff.rfl
-
-@[simp, grind =] theorem isNullVec_iff (v : V) : IsNullVec B v ↔ B v v = 0 := Iff.rfl
-
-@[simp, grind =] theorem isNonNullVec_iff (v : V) : IsNonNullVec B v ↔ B v v ≠ 0 := Iff.rfl
-
-/-- **Causal trichotomy** for a bilinear form: every vector is spacelike, timelike, or null. -/
-theorem isSpacelikeVec_or_isTimelikeVec_or_isNullVec (v : V) :
-    IsSpacelikeVec B v ∨ IsTimelikeVec B v ∨ IsNullVec B v := by
-  rcases lt_trichotomy (B v v) 0 with h | h | h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr h)
-  · exact Or.inl h
-
-theorem isNonNullVec_iff_not_isNullVec (v : V) : IsNonNullVec B v ↔ ¬ IsNullVec B v := Iff.rfl
-
-/-- A vector is non-null if and only if it is either spacelike or timelike. -/
-theorem isNonNullVec_iff_isSpacelikeVec_or_isTimelikeVec (v : V) :
-    IsNonNullVec B v ↔ IsSpacelikeVec B v ∨ IsTimelikeVec B v := by
-  simp only [isNonNullVec_iff, isSpacelikeVec_iff, isTimelikeVec_iff, ne_iff_lt_or_gt, or_comm]
-
-theorem isNullVec_zero : IsNullVec B 0 := by simp
-
-variable {B}
-
-theorem IsSpacelikeVec.not_isTimelikeVec (hv : IsSpacelikeVec B v) : ¬ IsTimelikeVec B v :=
-  hv.asymm
-
-theorem IsSpacelikeVec.not_isNullVec (hv : IsSpacelikeVec B v) : ¬ IsNullVec B v := hv.ne'
-
-theorem IsTimelikeVec.not_isSpacelikeVec (hv : IsTimelikeVec B v) : ¬ IsSpacelikeVec B v :=
-  hv.asymm
-
-theorem IsTimelikeVec.not_isNullVec (hv : IsTimelikeVec B v) : ¬ IsNullVec B v := hv.ne
-
-theorem IsNullVec.not_isSpacelikeVec (hv : IsNullVec B v) : ¬ IsSpacelikeVec B v :=
-  fun h ↦ h.not_isNullVec hv
-
-theorem IsNullVec.not_isTimelikeVec (hv : IsNullVec B v) : ¬ IsTimelikeVec B v :=
-  fun h ↦ h.not_isNullVec hv
-
-theorem IsSpacelikeVec.isNonNullVec (hv : IsSpacelikeVec B v) : IsNonNullVec B v := hv.not_isNullVec
-
-theorem IsTimelikeVec.isNonNullVec (hv : IsTimelikeVec B v) : IsNonNullVec B v := hv.not_isNullVec
-
-variable (B)
-
-theorem isSpacelikeVec_neg (v : V) : IsSpacelikeVec B (-v) ↔ IsSpacelikeVec B v := by simp
-
-theorem isTimelikeVec_neg (v : V) : IsTimelikeVec B (-v) ↔ IsTimelikeVec B v := by simp
-
-theorem isNullVec_neg (v : V) : IsNullVec B (-v) ↔ IsNullVec B v := by simp
-
-theorem isNonNullVec_neg (v : V) : IsNonNullVec B (-v) ↔ IsNonNullVec B v := by simp
-
-theorem isSpacelikeVec_smul {c : ℝ} (hc : c ≠ 0) (v : V) :
-    IsSpacelikeVec B (c • v) ↔ IsSpacelikeVec B v := by
-  simp only [isSpacelikeVec_iff, map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc,
-    mul_pos_iff_of_pos_left (mul_self_pos.mpr hc)]
-
-theorem isTimelikeVec_smul {c : ℝ} (hc : c ≠ 0) (v : V) :
-    IsTimelikeVec B (c • v) ↔ IsTimelikeVec B v := by
-  simp only [isTimelikeVec_iff, map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc,
-    mul_neg_iff, mul_self_pos.mpr hc, true_and, not_lt_of_gt (mul_self_pos.mpr hc), false_and,
-    or_false]
-
-theorem isNullVec_smul {c : ℝ} (hc : c ≠ 0) (v : V) :
-    IsNullVec B (c • v) ↔ IsNullVec B v := by simp [hc]
-
-theorem isNonNullVec_smul {c : ℝ} (hc : c ≠ 0) (v : V) :
-    IsNonNullVec B (c • v) ↔ IsNonNullVec B v := by simp [hc]
-
-end BilinCausal
+/-! ### 1. Causal Character of Tangent Vectors and Curves -/
 
 namespace ContMDiffNondegenerateMetric
 
@@ -165,39 +65,56 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffNondegenerateMetric (I := I) (M := M))
 
-/-- A tangent vector `v` at `x` is *spacelike* with respect to `g` if `0 < g x v v`. -/
-def IsSpacelikeAt (x : M) (v : TangentSpace I x) : Prop := IsSpacelikeVec (g x).toBilinForm v
+/-- A tangent vector `v` at `x` is *spacelike* with respect to `g` if `0 < g x v v` or `v = 0`
+(O'Neill's convention, matching `LinearMap.BilinForm.IsSpacelike`). -/
+def IsSpacelikeAt (x : M) (v : TangentSpace I x) : Prop := (g x).toBilinForm.IsSpacelike v
 
 /-- A tangent vector `v` at `x` is *timelike* with respect to `g` if `g x v v < 0`. -/
-def IsTimelikeAt (x : M) (v : TangentSpace I x) : Prop := IsTimelikeVec (g x).toBilinForm v
+def IsTimelikeAt (x : M) (v : TangentSpace I x) : Prop := (g x).toBilinForm.IsTimelike v
 
-/-- A tangent vector `v` at `x` is *null* with respect to `g` if `g x v v = 0`. -/
-def IsNullAt (x : M) (v : TangentSpace I x) : Prop := IsNullVec (g x).toBilinForm v
+/-- A tangent vector `v` at `x` is *null* (or lightlike) with respect to `g` if `g x v v = 0`
+and `v ≠ 0`. -/
+def IsNullAt (x : M) (v : TangentSpace I x) : Prop := (g x).toBilinForm.IsNull v
+
+/-- A tangent vector `v` at `x` is *causal* with respect to `g` if it is timelike or null. -/
+def IsCausalAt (x : M) (v : TangentSpace I x) : Prop := (g x).toBilinForm.IsCausal v
 
 /-- A tangent vector `v` at `x` is *non-null* with respect to `g` if `g x v v ≠ 0`. -/
-def IsNonNullAt (x : M) (v : TangentSpace I x) : Prop := IsNonNullVec (g x).toBilinForm v
+def IsNonNullAt (x : M) (v : TangentSpace I x) : Prop := g x v v ≠ 0
 
-theorem isSpacelikeAt_def (x : M) (v : TangentSpace I x) : g.IsSpacelikeAt x v ↔ 0 < g x v v :=
-  Iff.rfl
+theorem isSpacelikeAt_def (x : M) (v : TangentSpace I x) :
+    g.IsSpacelikeAt x v ↔ (g x).toBilinForm.IsSpacelike v := Iff.rfl
 
-theorem isTimelikeAt_def (x : M) (v : TangentSpace I x) : g.IsTimelikeAt x v ↔ g x v v < 0 :=
-  Iff.rfl
+theorem isTimelikeAt_def (x : M) (v : TangentSpace I x) :
+    g.IsTimelikeAt x v ↔ (g x).toBilinForm.IsTimelike v := Iff.rfl
 
-theorem isNullAt_def (x : M) (v : TangentSpace I x) : g.IsNullAt x v ↔ g x v v = 0 := Iff.rfl
+theorem isNullAt_def (x : M) (v : TangentSpace I x) :
+    g.IsNullAt x v ↔ (g x).toBilinForm.IsNull v := Iff.rfl
+
+theorem isCausalAt_def (x : M) (v : TangentSpace I x) :
+    g.IsCausalAt x v ↔ (g x).toBilinForm.IsCausal v := Iff.rfl
 
 theorem isNonNullAt_def (x : M) (v : TangentSpace I x) : g.IsNonNullAt x v ↔ g x v v ≠ 0 :=
   Iff.rfl
 
 @[simp, grind =]
-theorem isSpacelikeAt_iff (x : M) (v : TangentSpace I x) : g.IsSpacelikeAt x v ↔ 0 < g x v v :=
-  Iff.rfl
+theorem isSpacelikeAt_iff (x : M) (v : TangentSpace I x) :
+    g.IsSpacelikeAt x v ↔ 0 < g x v v ∨ v = 0 :=
+  LinearMap.BilinForm.isSpacelike_iff
 
 @[simp, grind =]
 theorem isTimelikeAt_iff (x : M) (v : TangentSpace I x) : g.IsTimelikeAt x v ↔ g x v v < 0 :=
-  Iff.rfl
+  LinearMap.BilinForm.isTimelike_iff
 
 @[simp, grind =]
-theorem isNullAt_iff (x : M) (v : TangentSpace I x) : g.IsNullAt x v ↔ g x v v = 0 := Iff.rfl
+theorem isNullAt_iff (x : M) (v : TangentSpace I x) :
+    g.IsNullAt x v ↔ g x v v = 0 ∧ v ≠ 0 :=
+  LinearMap.BilinForm.isNull_iff
+
+@[simp, grind =]
+theorem isCausalAt_iff (x : M) (v : TangentSpace I x) :
+    g.IsCausalAt x v ↔ g x v v ≤ 0 ∧ v ≠ 0 :=
+  LinearMap.BilinForm.isCausal_iff
 
 @[simp, grind =]
 theorem isNonNullAt_iff (x : M) (v : TangentSpace I x) : g.IsNonNullAt x v ↔ g x v v ≠ 0 :=
@@ -206,38 +123,79 @@ theorem isNonNullAt_iff (x : M) (v : TangentSpace I x) : g.IsNonNullAt x v ↔ g
 /-- **Causal trichotomy** for a smooth nondegenerate metric: every tangent vector is spacelike,
 timelike, or null. -/
 theorem isSpacelikeAt_or_isTimelikeAt_or_isNullAt (x : M) (v : TangentSpace I x) :
-    g.IsSpacelikeAt x v ∨ g.IsTimelikeAt x v ∨ g.IsNullAt x v :=
-  isSpacelikeVec_or_isTimelikeVec_or_isNullVec (g x).toBilinForm v
+    g.IsSpacelikeAt x v ∨ g.IsTimelikeAt x v ∨ g.IsNullAt x v := by
+  rcases (g x).toBilinForm.isCausal_or_isSpacelike v with hc | hsp
+  · rcases LinearMap.BilinForm.isCausal_iff_or.mp hc with htl | hnl
+    · exact Or.inr (Or.inl htl)
+    · exact Or.inr (Or.inr hnl)
+  · exact Or.inl hsp
 
-theorem isNonNullAt_iff_isSpacelikeAt_or_isTimelikeAt (x : M) (v : TangentSpace I x) :
-    g.IsNonNullAt x v ↔ g.IsSpacelikeAt x v ∨ g.IsTimelikeAt x v :=
-  isNonNullVec_iff_isSpacelikeVec_or_isTimelikeVec (g x).toBilinForm v
+theorem isNonNullAt_iff_isSpacelikeAt_and_ne_zero_or_isTimelikeAt (x : M) (v : TangentSpace I x) :
+    g.IsNonNullAt x v ↔ (g.IsSpacelikeAt x v ∧ v ≠ 0) ∨ g.IsTimelikeAt x v := by
+  constructor
+  · intro hv
+    have hv0 : v ≠ 0 := by rintro rfl; simp [isNonNullAt_iff] at hv
+    rcases lt_or_gt_of_ne hv with hlt | hgt
+    · exact Or.inr ((g.isTimelikeAt_iff x v).mpr hlt)
+    · exact Or.inl ⟨(g.isSpacelikeAt_iff x v).mpr (Or.inl hgt), hv0⟩
+  · rintro (⟨hsp, hv0⟩ | htl)
+    · rcases (g.isSpacelikeAt_iff x v).mp hsp with hpos | rfl
+      · exact hpos.ne'
+      · exact absurd rfl hv0
+    · exact ((g.isTimelikeAt_iff x v).mp htl).ne
+
+theorem isSpacelikeAt_zero (x : M) : g.IsSpacelikeAt x 0 :=
+  (g x).toBilinForm.isSpacelike_zero
+
+theorem not_isTimelikeAt_zero (x : M) : ¬ g.IsTimelikeAt x 0 :=
+  (g x).toBilinForm.not_isTimelike_zero
+
+theorem not_isNullAt_zero (x : M) : ¬ g.IsNullAt x 0 :=
+  (g x).toBilinForm.not_isNull_zero
+
+theorem not_isCausalAt_zero (x : M) : ¬ g.IsCausalAt x 0 :=
+  (g x).toBilinForm.not_isCausal_zero
 
 variable {g} {x : M} {v : TangentSpace I x}
 
 theorem IsSpacelikeAt.not_isTimelikeAt (hv : g.IsSpacelikeAt x v) : ¬ g.IsTimelikeAt x v :=
-  IsSpacelikeVec.not_isTimelikeVec hv
+  fun h ↦ h.not_isSpacelike hv
 
 theorem IsSpacelikeAt.not_isNullAt (hv : g.IsSpacelikeAt x v) : ¬ g.IsNullAt x v :=
-  IsSpacelikeVec.not_isNullVec hv
+  fun h ↦ h.not_isSpacelike hv
 
 theorem IsTimelikeAt.not_isSpacelikeAt (hv : g.IsTimelikeAt x v) : ¬ g.IsSpacelikeAt x v :=
-  IsTimelikeVec.not_isSpacelikeVec hv
+  LinearMap.BilinForm.IsTimelike.not_isSpacelike hv
 
 theorem IsTimelikeAt.not_isNullAt (hv : g.IsTimelikeAt x v) : ¬ g.IsNullAt x v :=
-  IsTimelikeVec.not_isNullVec hv
+  LinearMap.BilinForm.IsTimelike.not_isNull hv
+
+theorem IsTimelikeAt.isCausalAt (hv : g.IsTimelikeAt x v) : g.IsCausalAt x v :=
+  LinearMap.BilinForm.IsTimelike.isCausal hv
 
 theorem IsNullAt.not_isSpacelikeAt (hv : g.IsNullAt x v) : ¬ g.IsSpacelikeAt x v :=
-  IsNullVec.not_isSpacelikeVec hv
+  LinearMap.BilinForm.IsNull.not_isSpacelike hv
 
 theorem IsNullAt.not_isTimelikeAt (hv : g.IsNullAt x v) : ¬ g.IsTimelikeAt x v :=
-  IsNullVec.not_isTimelikeVec hv
+  fun h ↦ h.not_isNullAt hv
 
-theorem IsSpacelikeAt.isNonNullAt (hv : g.IsSpacelikeAt x v) : g.IsNonNullAt x v :=
-  IsSpacelikeVec.isNonNullVec hv
+theorem IsNullAt.isCausalAt (hv : g.IsNullAt x v) : g.IsCausalAt x v :=
+  LinearMap.BilinForm.IsNull.isCausal hv
+
+theorem IsCausalAt.not_isSpacelikeAt (hv : g.IsCausalAt x v) : ¬ g.IsSpacelikeAt x v :=
+  LinearMap.BilinForm.IsCausal.not_isSpacelike hv
+
+theorem IsSpacelikeAt.isNonNullAt (hv : g.IsSpacelikeAt x v) (hv0 : v ≠ 0) : g.IsNonNullAt x v :=
+  (g.isNonNullAt_iff_isSpacelikeAt_and_ne_zero_or_isTimelikeAt x v).mpr (Or.inl ⟨hv, hv0⟩)
 
 theorem IsTimelikeAt.isNonNullAt (hv : g.IsTimelikeAt x v) : g.IsNonNullAt x v :=
-  IsTimelikeVec.isNonNullVec hv
+  ((g.isTimelikeAt_iff x v).mp hv).ne
+
+theorem IsNonNullAt.ne_zero (hv : g.IsNonNullAt x v) : v ≠ 0 := by
+  rintro rfl; exact hv (by simp)
+
+theorem IsNonNullAt.not_isNullAt (hv : g.IsNonNullAt x v) : ¬ g.IsNullAt x v :=
+  fun h ↦ hv ((g.isNullAt_iff x v).mp h).1
 
 end ManifoldCausal
 
@@ -520,8 +478,9 @@ theorem IsLeviCivitaConnection.two_apply_mulInvariantVectorField
   refine (hcov.two_apply_eq_koszul (mdifferentiableAt_mulInvariantVectorField a)
     (mdifferentiableAt_mulInvariantVectorField b)
     (mdifferentiableAt_mulInvariantVectorField c)).trans ?_
-  rw [g.koszul_apply, ← mulInvariantVector_mlieBracket a b,
-    ← mulInvariantVector_mlieBracket a c, ← mulInvariantVector_mlieBracket b c]
+  rw [g.koszul_apply, ← mulInvariantVectorField_mlieBracket a b,
+    ← mulInvariantVectorField_mlieBracket a c,
+    ← mulInvariantVectorField_mlieBracket b c]
   simp only [hL, mvfderiv_const, zero_apply, ← GroupLieAlgebra.bracket_def]
   rw [← lie_skew c a, map_neg, neg_apply]
   ring
@@ -624,7 +583,7 @@ private theorem mk_alongCurveWithin_congr_curve
   have hchart_r : (extChartAt I x₀ ∘ γ₁) r = (extChartAt I x₀ ∘ γ₂) r :=
     congrArg (extChartAt I x₀) hγr
   let readCoord : TangentBundle I M → E :=
-    fun z ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ z.proj z.2
+    fun z ↦ (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ z.proj z.snd
   have hcoord_ev : sectionCoord ℝ (F := E) γ₁ V₁ x₀ =ᶠ[𝓝[s] r] sectionCoord ℝ (F := E) γ₂ V₂ x₀ :=
     hV.mono fun y hy ↦ by simp only [sectionCoord_apply]; exact congrArg readCoord hy
   have hcoord_r : sectionCoord ℝ (F := E) γ₁ V₁ x₀ r = sectionCoord ℝ (F := E) γ₂ V₂ x₀ r := by
@@ -1014,21 +973,26 @@ private theorem minkowskiBilin3_nondegenerate : minkowskiBilin3.Nondegenerate :=
 with strict mutual exclusivity. -/
 theorem exists_causal_witnesses_fin3 :
     ∃ B : LinearMap.BilinForm ℝ (Fin 3 → ℝ), B.IsSymm ∧ B.Nondegenerate ∧
-      (∃ v, IsSpacelikeVec B v ∧ ¬ IsTimelikeVec B v ∧ ¬ IsNullVec B v) ∧
-      (∃ v, IsTimelikeVec B v ∧ ¬ IsSpacelikeVec B v ∧ ¬ IsNullVec B v) ∧
-      (∃ v, IsNullVec B v ∧ ¬ IsNonNullVec B v) := by
+      (∃ v, B.IsSpacelike v ∧ v ≠ 0 ∧ ¬ B.IsTimelike v ∧ ¬ B.IsNull v) ∧
+      (∃ v, B.IsTimelike v ∧ ¬ B.IsSpacelike v ∧ ¬ B.IsNull v) ∧
+      (∃ v, B.IsNull v ∧ ¬ B.IsSpacelike v ∧ ¬ B.IsTimelike v) := by
   refine ⟨minkowskiBilin3, minkowskiBilin3_symm, minkowskiBilin3_nondegenerate, ?_, ?_, ?_⟩
   · refine ⟨![1, 0, 0], ?_⟩
-    have hv : IsSpacelikeVec minkowskiBilin3 ![1, 0, 0] := by
-      simp [isSpacelikeVec_iff, minkowskiBilin3]
-    exact ⟨hv, hv.not_isTimelikeVec, hv.not_isNullVec⟩
+    have hv0 : (![1, 0, 0] : Fin 3 → ℝ) ≠ 0 := by
+      intro h; have := congrFun h 0; norm_num at this
+    have hv : minkowskiBilin3.IsSpacelike ![1, 0, 0] := by
+      simp [LinearMap.BilinForm.isSpacelike_iff, minkowskiBilin3]
+    exact ⟨hv, hv0, fun h ↦ h.not_isSpacelike hv, fun h ↦ h.not_isSpacelike hv⟩
   · refine ⟨![0, 0, 1], ?_⟩
-    have hv : IsTimelikeVec minkowskiBilin3 ![0, 0, 1] := by
-      simp [isTimelikeVec_iff, minkowskiBilin3]
-    exact ⟨hv, hv.not_isSpacelikeVec, hv.not_isNullVec⟩
+    have hv : minkowskiBilin3.IsTimelike ![0, 0, 1] := by
+      simp [LinearMap.BilinForm.isTimelike_iff, minkowskiBilin3]
+    exact ⟨hv, hv.not_isSpacelike, hv.not_isNull⟩
   · refine ⟨![1, 0, 1], ?_⟩
-    have hv : IsNullVec minkowskiBilin3 ![1, 0, 1] := by simp [isNullVec_iff, minkowskiBilin3]
-    exact ⟨hv, not_not.mpr hv⟩
+    have hv0 : (![1, 0, 1] : Fin 3 → ℝ) ≠ 0 := by
+      intro h; have := congrFun h 0; norm_num at this
+    have hv : minkowskiBilin3.IsNull ![1, 0, 1] := by
+      simp [LinearMap.BilinForm.isNull_iff, minkowskiBilin3, hv0]
+    exact ⟨hv, hv.not_isSpacelike, fun h ↦ h.not_isNull hv⟩
 
 private theorem deriv_smul_const_id (v : EuclideanSpace ℝ (Fin 3)) (t : ℝ) :
     deriv (fun r : ℝ ↦ r • v) t = v := by

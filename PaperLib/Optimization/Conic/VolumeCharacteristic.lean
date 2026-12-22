@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Optimization.Conic.SecondOrderCone
 public import PaperLib.Optimization.Conic.SemidefiniteCone
+public import PaperLib.Optimization.Conic.VectorPreorder
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -50,6 +51,11 @@ cones.
   `PaperLib.Optimization.Conic.volumeCharacteristic_real_nonneg`,
   `PaperLib.Optimization.Conic.hasVolumeCharacteristic_nonnegOrthant`,
   `PaperLib.Optimization.Conic.hasVolumeCharacteristic_secondOrderCone_one`.
+
+## References
+
+* Lahcen Oussi, Janusz Wysoczański, *Analogues of Poisson type limit theorems in discrete
+  bm-Fock spaces*, arXiv:2210.12559 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +70,8 @@ section GeneralConeOrder
 variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [Module ℝ E]
 
 /-- The cone-induced relation `x ⪯_K y` defined by `y - x ∈ K`. -/
-@[expose] def ConeLe (K : _root_.ProperCone ℝ E) (x y : E) : Prop := y - x ∈ K
+@[expose] def ConeLe (K : _root_.ProperCone ℝ E) (x y : E) : Prop :=
+  (K : PointedCone ℝ E).ConeLe x y
 
 lemma coneLe_def (K : _root_.ProperCone ℝ E) (x y : E) : ConeLe K x y = (y - x ∈ K) := rfl
 
@@ -72,25 +79,25 @@ lemma coneLe_def (K : _root_.ProperCone ℝ E) (x y : E) : ConeLe K x y = (y - x
     ConeLe K x y ↔ y - x ∈ K := .rfl
 
 /-- Reflexivity of `PaperLib.ProperCone.ConeLe`. -/
-theorem coneLe_refl (K : _root_.ProperCone ℝ E) (x : E) : ConeLe K x x := by
-  rw [coneLe_iff, sub_self]; exact K.zero_mem
+theorem coneLe_refl (K : _root_.ProperCone ℝ E) (x : E) : ConeLe K x x :=
+  PointedCone.coneLe_refl (K : PointedCone ℝ E) x
 
 /-- Transitivity of `PaperLib.ProperCone.ConeLe`. -/
 theorem coneLe_trans {K : _root_.ProperCone ℝ E} {x y z : E}
-    (hxy : ConeLe K x y) (hyz : ConeLe K y z) : ConeLe K x z := by
-  rw [coneLe_iff, show z - x = (z - y) + (y - x) by abel]; exact K.add_mem hyz hxy
+    (hxy : ConeLe K x y) (hyz : ConeLe K y z) : ConeLe K x z :=
+  PointedCone.coneLe_trans hxy hyz
 
 /-- Antisymmetry of `PaperLib.ProperCone.ConeLe` for any salient proper cone `K`. -/
 theorem coneLe_antisymm {K : _root_.ProperCone ℝ E} (hK : K.IsSalient) {x y : E}
     (hxy : ConeLe K x y) (hyx : ConeLe K y x) : x = y :=
-  (sub_eq_zero.mp (hK hxy (by rwa [coneLe_iff, ← neg_sub] at hyx))).symm
+  PointedCone.coneLe_antisymm (_root_.ProperCone.isSalient_iff_salient_toConvexCone.mp hK) hxy hyx
 
-lemma zero_coneLe_iff {K : _root_.ProperCone ℝ E} {x : E} : ConeLe K 0 x ↔ x ∈ K := by
-  rw [coneLe_iff, sub_zero]
+lemma zero_coneLe_iff {K : _root_.ProperCone ℝ E} {x : E} : ConeLe K 0 x ↔ x ∈ K :=
+  PointedCone.zero_coneLe_iff
 
 /-- The cone order interval `[0, ξ]_K = {ρ ∈ K | ρ ⪯_K ξ}`. -/
 @[expose] def coneInterval (K : _root_.ProperCone ℝ E) (ξ : E) : Set E :=
-  {ρ | ρ ∈ K ∧ ConeLe K ρ ξ}
+  (K : PointedCone ℝ E).coneInterval ξ
 
 lemma coneInterval_def (K : _root_.ProperCone ℝ E) (ξ : E) :
     coneInterval K ξ = {ρ | ρ ∈ K ∧ ConeLe K ρ ξ} := rfl
@@ -100,11 +107,13 @@ lemma coneInterval_def (K : _root_.ProperCone ℝ E) (ξ : E) :
 
 /-- `0` belongs to `coneInterval K ξ` whenever `ξ ∈ K`. -/
 theorem zero_mem_coneInterval {K : _root_.ProperCone ℝ E} {ξ : E} (hξ : ξ ∈ K) :
-    0 ∈ coneInterval K ξ := ⟨K.zero_mem, zero_coneLe_iff.mpr hξ⟩
+    0 ∈ coneInterval K ξ :=
+  PointedCone.zero_mem_coneInterval hξ
 
 /-- `ξ` belongs to `coneInterval K ξ` whenever `ξ ∈ K`. -/
 theorem self_mem_coneInterval {K : _root_.ProperCone ℝ E} {ξ : E} (hξ : ξ ∈ K) :
-    ξ ∈ coneInterval K ξ := ⟨hξ, coneLe_refl K ξ⟩
+    ξ ∈ coneInterval K ξ :=
+  PointedCone.self_mem_coneInterval hξ
 
 /-- In a topological group with continuous subtraction, `coneInterval K ξ` is closed. -/
 theorem isClosed_coneInterval [ContinuousSub E] (K : _root_.ProperCone ℝ E) (ξ : E) :
@@ -202,9 +211,8 @@ section SymmetricConeInfty
 
 /-- Coordinatewise characterization of the cone order on `ProperCone.nonnegOrthant n`. -/
 theorem coneLe_nonnegOrthant_iff {n : Type*} {ρ ξ : EuclideanSpace ℝ n} :
-    ConeLe (_root_.ProperCone.nonnegOrthant n) ρ ξ ↔ ∀ j, ρ.ofLp j ≤ ξ.ofLp j := by
-  rw [coneLe_iff, _root_.ProperCone.mem_nonnegOrthant_iff]
-  exact forall_congr' fun j ↦ by simp [sub_nonneg]
+    ConeLe (_root_.ProperCone.nonnegOrthant n) ρ ξ ↔ ∀ j, ρ.ofLp j ≤ ξ.ofLp j :=
+  PointedCone.nonnegOrthant_coneLe_iff
 
 /-- Membership in `atConeInfty (nonnegOrthant n)` for finite `n` holds iff a property holds
 whenever all coordinates exceed a uniform threshold `M`. -/
@@ -437,7 +445,7 @@ a linearly independent family `u : Fin n → EuclideanSpace ℝ (Fin n)`. -/
   zero_mem' := ⟨0, fun _ ↦ le_rfl, by simp⟩
   smul_mem' := by
     rintro c _ ⟨a, ha, rfl⟩
-    exact ⟨fun j ↦ (c : ℝ) * a j, fun j ↦ mul_nonneg c.2 (ha j), by
+    exact ⟨fun j ↦ (c : ℝ) * a j, fun j ↦ mul_nonneg c.val_nonneg (ha j), by
       rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun j _ ↦ mul_smul (c : ℝ) (a j) (u j)⟩
   isClosed' := by
     let b := basisOfLinearIndependentOfCardEqFinrank' u hu (by simp [finrank_euclideanSpace])
@@ -447,7 +455,7 @@ a linearly independent family `u : Fin n → EuclideanSpace ℝ (Fin n)`. -/
       ext x; simp only [Set.mem_ofPred_eq, Set.mem_iInter]
       exact sectorialCone_mem_iff_basis_repr u hu x]
     exact isClosed_iInter fun j ↦ isClosed_Ici.preimage
-      (((Finsupp.lapply j).comp b.repr.toLinearMap).continuous_of_finiteDimensional)
+      (b.coord j).continuous_of_finiteDimensional
 
 lemma sectorialCone_def {n : ℕ} (u : Fin n → EuclideanSpace ℝ (Fin n))
     (hu : LinearIndependent ℝ u) :
@@ -504,10 +512,10 @@ theorem sectorialCone_basisFun_eq_nonnegOrthant (n : ℕ) :
   zero_mem' := by simp
   smul_mem' c {a} ha := by
     simp only [Set.mem_ofPred_eq] at ha ⊢
-    change 0 ≤ c.1 * a.fst ∧ ‖c.1 • a.snd‖ ≤ (c.1 * a.fst) * Real.tan θ
-    refine ⟨mul_nonneg c.2 ha.1, ?_⟩
-    rw [norm_smul, Real.norm_of_nonneg c.2, mul_assoc]
-    exact mul_le_mul_of_nonneg_left ha.2 c.2
+    change 0 ≤ c.val * a.fst ∧ ‖c.val • a.snd‖ ≤ (c.val * a.fst) * Real.tan θ
+    refine ⟨mul_nonneg c.val_nonneg ha.1, ?_⟩
+    rw [norm_smul, Real.norm_of_nonneg c.val_nonneg, mul_assoc]
+    exact mul_le_mul_of_nonneg_left ha.2 c.val_nonneg
   isClosed' := by
     rw [show {z : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d)) |
         0 ≤ z.fst ∧ ‖z.snd‖ ≤ z.fst * Real.tan θ} =
@@ -800,7 +808,7 @@ theorem psdUnitVolume_pos (n : Type*) [Fintype n] [DecidableEq n] : 0 < psdUnitV
     (coneInterval (_root_.ProperCone.psdCone n) (psdUnitApex n))
   let c : Matrix.SymmFrobenius n := (1 / 2 : ℝ) • psdUnitApex n
   refine volume_real_pos_of_ball_subset_closedBall (c := c) (r := 1 / 4)
-    (R := ‖psdUnitApex n‖) (by norm_num) (fun X hX ↦ ?_) (fun X ⟨hX, hle⟩ ↦ ?_)
+    (R := ‖psdUnitApex n‖) (by norm_num) (fun X hX ↦ ?_) (fun X hX_int ↦ ?_)
   · have hnorm_Y : ‖X - c‖ < 1 / 4 := by simpa [Metric.mem_ball, dist_eq_norm] using hX
     have houter_c : ∀ v : EuclideanSpace ℝ n,
         inner ℝ (Matrix.SymmFrobenius.outerSelf v) c = (1 / 2 : ℝ) * ‖v‖ ^ 2 := fun v ↦ by
@@ -815,6 +823,7 @@ theorem psdUnitVolume_pos (n : Type*) [Fintype n] [DecidableEq n] : 0 < psdUnitV
         _ = ‖v‖ ^ 2 * ‖X - c‖ := by rw [Matrix.SymmFrobenius.norm_outerSelf]
         _ ≤ ‖v‖ ^ 2 * (1 / 4) := mul_le_mul_of_nonneg_left hnorm_Y.le (sq_nonneg _)
         _ = (1 / 4 : ℝ) * ‖v‖ ^ 2 := mul_comm _ _
+    rw [mem_coneInterval_iff]
     refine ⟨?_, ?_⟩
     · rw [_root_.ProperCone.mem_psdCone_iff, Matrix.SymmFrobenius.posSemidef_toMatrix_iff]
       intro v
@@ -829,7 +838,8 @@ theorem psdUnitVolume_pos (n : Type*) [Fintype n] [DecidableEq n] : 0 < psdUnitV
       rw [← Matrix.SymmFrobenius.inner_outerSelf_eq_inner_toLp,
         show psdUnitApex n - X = c - (X - c) by dsimp [c]; module, inner_sub_right, houter_c]
       nlinarith [sq_nonneg ‖v‖]
-  · rw [Metric.mem_closedBall, dist_zero_right]
+  · obtain ⟨hX, hle⟩ := mem_coneInterval_iff.mp hX_int
+    rw [Metric.mem_closedBall, dist_zero_right]
     have htr : 0 ≤ (X.toMatrix * (psdUnitApex n - X).toMatrix).trace :=
       Matrix.PosSemidef.trace_mul_nonneg (_root_.ProperCone.mem_psdCone_iff.mp hX)
         (_root_.ProperCone.mem_psdCone_iff.mp hle)

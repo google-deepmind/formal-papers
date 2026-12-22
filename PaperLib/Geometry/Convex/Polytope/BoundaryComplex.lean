@@ -54,6 +54,11 @@ preserves polytopal spheres.
   `AbstractSimplicialComplex.not_isPolytopalSphere_bot`:
   benchmark witness realizing the boundary of `TauCeti.fullSimplex (k + 1)` as a polytopal
   $k$-sphere and a non-polytopal sharpness witness.
+
+## References
+
+* Suyoung Choi, Hyeontae Jang, *A Finite-Geometric Obstruction and a Polytopal Separation of
+  Buchstaber Invariants*, arXiv:2610.07631 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1129,32 +1134,32 @@ private lemma exists_compactSimpleHPolytope_of_zero_mem_interior {ι : Type*} [F
       obtain ⟨sG, hGs⟩ := hP's.exists_affineSimplex_of_isFacet hintP' hG
       have hextG : G.extremePoints ℝ = Set.range sG.points := by
         nth_rw 1 [hGs]; exact PaperLib.Convex.extremePoints_closedSimplex sG
-      have hmap_in : ∀ f : σ, p' f.1 ∈ Set.range sG.points := fun f ↦ by
+      have hmap_in : ∀ f : σ, p' f.val ∈ Set.range sG.points := fun f ↦ by
         rw [← hextG, hG.isFace.extremePoints_eq]
-        exact ⟨hp'_range ▸ ⟨f.1, rfl⟩, hsubG ⟨f.1, f.2, rfl⟩⟩
+        exact ⟨hp'_range ▸ ⟨f.val, rfl⟩, hsubG ⟨f.val, f.property, rfl⟩⟩
       choose idx hidx using hmap_in
       have hidx_inj : Function.Injective idx := fun f₁ f₂ heq ↦
         Subtype.ext <| hp'_inj <| by rw [← hidx f₁, ← hidx f₂, heq]
-      have haff : AffineIndependent ℝ (fun f : σ ↦ p' f.1) := by
-        have hcomp : (fun f : σ ↦ p' f.1) = sG.points ∘ idx := funext fun f ↦ (hidx f).symm
+      have haff : AffineIndependent ℝ (fun f : σ ↦ p' f.val) := by
+        have hcomp : (fun f : σ ↦ p' f.val) = sG.points ∘ idx := funext fun f ↦ (hidx f).symm
         rw [hcomp]
         exact sG.independent.comp_embedding ⟨idx, hidx_inj⟩
       obtain ⟨w, _, hw_eq⟩ :=
         Convex.exists_mem_extremePoints_dualFace_eq_singleton_of_isFacet hP's.isPolytope h0P' hG
       have hw_df : w ∈ Convex.dualFace Q G := hw_eq ▸ Set.mem_singleton w
-      have hli_p' : LinearIndependent ℝ (fun f : σ ↦ p' f.1) := by
+      have hli_p' : LinearIndependent ℝ (fun f : σ ↦ p' f.val) := by
         rw [Fintype.linearIndependent_iff]
         intro c hc
         have hsum_zero : ∑ f : σ, c f = 0 := by
-          have h0 : ⟪∑ f : σ, c f • p' f.1, w⟫ = 0 := by rw [hc, inner_zero_left]
+          have h0 : ⟪∑ f : σ, c f • p' f.val, w⟫ = 0 := by rw [hc, inner_zero_left]
           rw [sum_inner] at h0
-          have h1 : ∀ f : σ, ⟪c f • p' f.1, w⟫ = c f := fun f ↦ by
-            rw [real_inner_smul_left, hw_df.2 (p' f.1) (hsubG ⟨f.1, f.2, rfl⟩), mul_one]
+          have h1 : ∀ f : σ, ⟪c f • p' f.val, w⟫ = c f := fun f ↦ by
+            rw [real_inner_smul_left, hw_df.2 (p' f.val) (hsubG ⟨f.val, f.property, rfl⟩), mul_one]
           simpa [h1] using h0
-        have hcomb : Finset.univ.weightedVSub (fun f : σ ↦ p' f.1) c = 0 := by
+        have hcomb : Finset.univ.weightedVSub (fun f : σ ↦ p' f.val) c = 0 := by
           rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hsum_zero 0]
           simpa [Finset.weightedVSubOfPoint_apply] using hc
-        exact fun f ↦ affineIndependent_iff_of_fintype ℝ (fun f : σ ↦ p' f.1) |>.mp haff c
+        exact fun f ↦ affineIndependent_iff_of_fintype ℝ (fun f : σ ↦ p' f.val) |>.mp haff c
           hsum_zero hcomb f
       exact hli_p'.map' (EuclideanSpace.equiv (Fin (k + 1)) ℝ).toLinearMap
         (LinearEquiv.ker _)

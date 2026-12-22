@@ -18,6 +18,11 @@ This module proves the prime-distribution asymptotics used in Sono's multidimens
 2. Prime-reciprocal Riemann-sum convergence `tendsto_sum_prime_inv_mul_continuous`.
 3. Dyadic Prime Number Theorem `tendsto_piFlat_div`.
 4. Coprime $E_2$-minorant asymptotic `tendsto_piBetaCoprime_one_div`.
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

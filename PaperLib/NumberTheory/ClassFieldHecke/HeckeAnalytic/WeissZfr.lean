@@ -49,8 +49,8 @@ open PaperLib.LSeries
 private lemma rayClassCharacter_prime_value {K : Type} [Field K] [NumberField K]
     {𝔪 : GlobalNumberFields.Modulus K} (χ : GlobalNumberFields.RayClassCharacter 𝔪)
     (P : HeightOneSpectrum (𝓞 K)) :
-    (P ∈ 𝔪.support → χ.toUnitaryIdealWeight.1 P.asIdeal = 0) ∧
-    (P ∉ 𝔪.support → ‖χ.toUnitaryIdealWeight.1 P.asIdeal‖ = 1) := by
+    (P ∈ 𝔪.support → χ.toUnitaryIdealWeight.val P.asIdeal = 0) ∧
+    (P ∉ 𝔪.support → ‖χ.toUnitaryIdealWeight.val P.asIdeal‖ = 1) := by
   constructor
   · intro hP
     rw [GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
@@ -58,15 +58,15 @@ private lemma rayClassCharacter_prime_value {K : Type} [Field K] [NumberField K]
       GlobalNumberFields.RayClassCharacter.badPrimes_toMultiplicativeIdealWeight]
     exact hP
   · intro hP
-    have hbad : P ∉ χ.toUnitaryIdealWeight.1.badPrimes := by
+    have hbad : P ∉ χ.toUnitaryIdealWeight.val.badPrimes := by
       rw [GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
         GlobalNumberFields.RayClassCharacter.badPrimes_toMultiplicativeIdealWeight]
       exact hP
-    exact χ.toUnitaryIdealWeight.2 P hbad
+    exact χ.toUnitaryIdealWeight.property P hbad
 
 private lemma rayClassCharacter_one_prime_val {K : Type} [Field K] [NumberField K]
     {𝔪 : GlobalNumberFields.Modulus K} {P : HeightOneSpectrum (𝓞 K)} (hP : P ∉ 𝔪.support) :
-    (1 : GlobalNumberFields.RayClassCharacter 𝔪).toUnitaryIdealWeight.1 P.asIdeal = 1 := by
+    (1 : GlobalNumberFields.RayClassCharacter 𝔪).toUnitaryIdealWeight.val P.asIdeal = 1 := by
   have hgood : Ideal.IsPrimeTo P.asIdeal 𝔪.support :=
     Ideal.isPrimeTo_asIdeal_iff.mpr (by simpa using hP)
   rw [GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
@@ -76,8 +76,8 @@ private lemma rayClassCharacter_one_prime_val {K : Type} [Field K] [NumberField 
 private lemma rayClassCharacter_mul_prime_val {K : Type} [Field K] [NumberField K]
     {𝔪 : GlobalNumberFields.Modulus K} (χ₁ χ₂ : GlobalNumberFields.RayClassCharacter 𝔪)
     (P : HeightOneSpectrum (𝓞 K)) :
-    (χ₁ * χ₂).toUnitaryIdealWeight.1 P.asIdeal =
-      χ₁.toUnitaryIdealWeight.1 P.asIdeal * χ₂.toUnitaryIdealWeight.1 P.asIdeal := by
+    (χ₁ * χ₂).toUnitaryIdealWeight.val P.asIdeal =
+      χ₁.toUnitaryIdealWeight.val P.asIdeal * χ₂.toUnitaryIdealWeight.val P.asIdeal := by
   rw [GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
     GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
     GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
@@ -87,10 +87,10 @@ private lemma rayClassCharacter_mul_prime_val {K : Type} [Field K] [NumberField 
 private lemma rayClassCharacter_prime_re_eq {K : Type} [Field K] [NumberField K]
     {𝔪 : GlobalNumberFields.Modulus K} (χ : GlobalNumberFields.RayClassCharacter 𝔪)
     (P : HeightOneSpectrum (𝓞 K)) (e : ℕ) (σ t : ℝ) :
-    ((χ.toUnitaryIdealWeight.1 P.asIdeal /
+    ((χ.toUnitaryIdealWeight.val P.asIdeal /
         (Ideal.absNorm P.asIdeal : ℂ) ^ ((σ : ℂ) + (t : ℂ) * Complex.I)) ^ (e + 1)).re =
       (Ideal.absNorm P.asIdeal : ℝ) ^ (-((e + 1 : ℕ) : ℝ) * σ) *
-        ((χ.toUnitaryIdealWeight.1 P.asIdeal *
+        ((χ.toUnitaryIdealWeight.val P.asIdeal *
           (Ideal.absNorm P.asIdeal : ℂ) ^ (-((t : ℂ) * Complex.I))) ^ (e + 1)).re := by
   have hNpos : (0 : ℝ) < (Ideal.absNorm P.asIdeal : ℝ) :=
     lt_of_lt_of_le zero_lt_two (TauCeti.two_le_absNorm_asIdeal_real P)
@@ -104,17 +104,17 @@ private lemma rayClassCharacter_prime_re_eq {K : Type} [Field K] [NumberField K]
       (((Ideal.absNorm P.asIdeal : ℝ) ^ (-((e + 1 : ℕ) : ℝ) * σ) : ℝ) : ℂ) := by
     rw [← Complex.ofReal_pow, ← Real.rpow_natCast, ← Real.rpow_mul hNpos.le]
     congr 2; ring
-  have hrew : (χ.toUnitaryIdealWeight.1 P.asIdeal /
+  have hrew : (χ.toUnitaryIdealWeight.val P.asIdeal /
         (Ideal.absNorm P.asIdeal : ℂ) ^ ((σ : ℂ) + (t : ℂ) * Complex.I)) ^ (e + 1) =
       (((Ideal.absNorm P.asIdeal : ℝ) ^ (-((e + 1 : ℕ) : ℝ) * σ) : ℝ) : ℂ) *
-        (χ.toUnitaryIdealWeight.1 P.asIdeal *
+        (χ.toUnitaryIdealWeight.val P.asIdeal *
           (Ideal.absNorm P.asIdeal : ℂ) ^ (-((t : ℂ) * Complex.I))) ^ (e + 1) := by
     rw [div_eq_mul_inv, ← Complex.cpow_neg, hdiv,
-      show χ.toUnitaryIdealWeight.1 P.asIdeal *
+      show χ.toUnitaryIdealWeight.val P.asIdeal *
         ((((Ideal.absNorm P.asIdeal : ℝ) ^ (-σ) : ℝ) : ℂ) *
           (Ideal.absNorm P.asIdeal : ℂ) ^ (-((t : ℂ) * Complex.I))) =
         (((Ideal.absNorm P.asIdeal : ℝ) ^ (-σ) : ℝ) : ℂ) *
-          (χ.toUnitaryIdealWeight.1 P.asIdeal *
+          (χ.toUnitaryIdealWeight.val P.asIdeal *
             (Ideal.absNorm P.asIdeal : ℂ) ^ (-((t : ℂ) * Complex.I))) by ring,
       mul_pow, hpow_real]
   rw [hrew, Complex.re_ofReal_mul]
@@ -159,7 +159,7 @@ private lemma positivity_three_four_one {K : Type} [Field K] [NumberField K]
     set r : ℝ := Real.log (Ideal.absNorm pe.1.asIdeal) *
       (Ideal.absNorm pe.1.asIdeal : ℝ) ^ (-((pe.2 + 1 : ℕ) : ℝ) * σ)
     have hr_nn : 0 ≤ r := mul_nonneg hlog_nn (Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    set z : ℂ := (χ.toUnitaryIdealWeight.1 pe.1.asIdeal *
+    set z : ℂ := (χ.toUnitaryIdealWeight.val pe.1.asIdeal *
       (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (-((t : ℂ) * Complex.I))) ^ (pe.2 + 1)
     have hNpos : (0 : ℝ) < (Ideal.absNorm pe.1.asIdeal : ℝ) :=
       lt_of_lt_of_le zero_lt_two (TauCeti.two_le_absNorm_asIdeal_real pe.1)
@@ -170,11 +170,11 @@ private lemma positivity_three_four_one {K : Type} [Field K] [NumberField K]
         rw [show (Ideal.absNorm pe.1.asIdeal : ℂ) = ((Ideal.absNorm pe.1.asIdeal : ℝ) : ℂ) from rfl,
           Complex.norm_cpow_eq_rpow_re_of_pos hNpos]; simp
       rw [norm_pow, norm_mul, (rayClassCharacter_prime_value χ pe.1).2 hP, hcpow, mul_one, one_pow]
-    have hsq_eq : ((χ ^ 2).toUnitaryIdealWeight.1 pe.1.asIdeal *
+    have hsq_eq : ((χ ^ 2).toUnitaryIdealWeight.val pe.1.asIdeal *
         (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (-(((2 * t : ℝ) : ℂ) * Complex.I))) ^ (pe.2 + 1) =
         z ^ 2 := by
-      have hwsq : (χ ^ 2).toUnitaryIdealWeight.1 pe.1.asIdeal =
-          (χ.toUnitaryIdealWeight.1 pe.1.asIdeal) ^ 2 := by
+      have hwsq : (χ ^ 2).toUnitaryIdealWeight.val pe.1.asIdeal =
+          (χ.toUnitaryIdealWeight.val pe.1.asIdeal) ^ 2 := by
         rw [sq, rayClassCharacter_mul_prime_val, ← sq]
       have hcp : (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (-(((2 * t : ℝ) : ℂ) * Complex.I)) =
           ((Ideal.absNorm pe.1.asIdeal : ℂ) ^ (-((t : ℂ) * Complex.I))) ^ 2 := by
@@ -198,8 +198,8 @@ private lemma positivity_three_four_one {K : Type} [Field K] [NumberField K]
 private lemma realChar_prime_val_eq_one_or_neg_one {K : Type} [Field K] [NumberField K]
     {𝔪 : GlobalNumberFields.Modulus K} {χ : GlobalNumberFields.RayClassCharacter 𝔪}
     (hreal : χ ^ 2 = 1) (P : HeightOneSpectrum (𝓞 K)) (hP : P ∉ 𝔪.support) :
-    χ.toUnitaryIdealWeight.1 P.asIdeal = 1 ∨ χ.toUnitaryIdealWeight.1 P.asIdeal = -1 := by
-  have hsq : (χ.toUnitaryIdealWeight.1 P.asIdeal) ^ 2 = 1 := by
+    χ.toUnitaryIdealWeight.val P.asIdeal = 1 ∨ χ.toUnitaryIdealWeight.val P.asIdeal = -1 := by
+  have hsq : (χ.toUnitaryIdealWeight.val P.asIdeal) ^ 2 = 1 := by
     rw [sq, ← rayClassCharacter_mul_prime_val, ← sq, hreal]
     exact rayClassCharacter_one_prime_val hP
   exact sq_eq_one_iff.mp hsq
@@ -244,10 +244,10 @@ private lemma positivity_four_real {K : Type} [Field K] [NumberField K]
       mul_one] at hre0 hre1 hre2 hre3
     rw [hre0, hre1, hre2, hre3, rayClassCharacter_one_prime_val hP, one_pow, Complex.one_re,
       mul_one, rayClassCharacter_mul_prime_val, mul_pow]
-    have hge : 0 ≤ 1 + (χ₁.toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1)).re +
-        (χ₂.toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1)).re +
-        (χ₁.toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1) *
-          χ₂.toUnitaryIdealWeight.1 pe.1.asIdeal ^ (pe.2 + 1)).re := by
+    have hge : 0 ≤ 1 + (χ₁.toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1)).re +
+        (χ₂.toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1)).re +
+        (χ₁.toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1) *
+          χ₂.toUnitaryIdealWeight.val pe.1.asIdeal ^ (pe.2 + 1)).re := by
       rcases realChar_prime_val_eq_one_or_neg_one hreal₁ pe.1 hP with ha | ha <;>
         rcases realChar_prime_val_eq_one_or_neg_one hreal₂ pe.1 hP with hb | hb
       · rw [ha, hb]; norm_num

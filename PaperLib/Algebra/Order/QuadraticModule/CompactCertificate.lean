@@ -28,6 +28,12 @@ Positivstellensatz on `MvPolynomial σ ℝ` directly from Wörmann's theorem and
   `MvPolynomial.hyperbolaSectorSet_compactCertificate_sharpness`: active unit-square certificate
   witness and Jacobi–Prestel sharpness contrast showing compactness of `basicClosedSet {u}` cannot
   be weakened to compactness of `basicClosedSet G`.
+
+## References
+
+* Soumya Kundu, Marian Anghel, *A Sum-of-Squares approach to the Stability and Control of
+  Interconnected Systems using Vector Lyapunov Functions*, arXiv:1501.05266 (2015) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section

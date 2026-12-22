@@ -42,6 +42,11 @@ sharpness of `[TauCeti.IsLengthSpace]` for the embedding theorem.
   `Metric.busemannRayPoint`, `Metric.IsBusemannPoint`, `Metric.instNontrivialHoroboundaryReal`,
   `Metric.busemannRayPoint_smul_apply`, `Metric.instNontrivialHoroboundaryEuclideanTwo`,
   `Metric.not_isEmbedding_horofunctionMap_starMetric`.
+
+## References
+
+* Aitor Azemar, *A qualitative description of the horoboundary of the Teichm\"uller metric*,
+  arXiv:2108.11698 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,7 +317,7 @@ theorem firstCountableTopology_horofunctionCompactification [ProperSpace X] (b :
 namespace HorofunctionCompactification
 /-- Every element of `HorofunctionCompactification b` is $1$-Lipschitz. -/
 theorem lipschitzWith_one_val {b : X} (ξ : HorofunctionCompactification b) :
-    LipschitzWith 1 (ξ.1 : X → ℝ) := by
+    LipschitzWith 1 (ξ.val : X → ℝ) := by
   refine LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ ?_
   have hcl : IsClosed {f : C(X, ℝ) | dist (f x₁) (f x₂) ≤ dist x₁ x₂} :=
     isClosed_le ((continuous_eval_const x₁).dist (continuous_eval_const x₂)) continuous_const
@@ -321,17 +326,17 @@ theorem lipschitzWith_one_val {b : X} (ξ : HorofunctionCompactification b) :
     rintro _ ⟨y, rfl⟩; change dist (horofunctionMap b y x₁) (horofunctionMap b y x₂) ≤ dist x₁ x₂
     simpa only [NNReal.coe_one, one_mul] using
       (lipschitzWith_one_horofunctionMap b y).dist_le_mul x₁ x₂
-  have hmem : dist (ξ.1 x₁) (ξ.1 x₂) ≤ dist x₁ x₂ := closure_minimal hsub hcl ξ.2
+  have hmem : dist (ξ.val x₁) (ξ.val x₂) ≤ dist x₁ x₂ := closure_minimal hsub hcl ξ.property
   simpa only [NNReal.coe_one, one_mul] using hmem
 
 /-- Every element of `HorofunctionCompactification b` vanishes at the basepoint $b$. -/
-@[simp] theorem val_apply_base {b : X} (ξ : HorofunctionCompactification b) : ξ.1 b = 0 := by
+@[simp] theorem val_apply_base {b : X} (ξ : HorofunctionCompactification b) : ξ.val b = 0 := by
   have hcl : IsClosed {f : C(X, ℝ) | f b = 0} :=
     isClosed_eq (continuous_eval_const b) continuous_const
-  exact closure_minimal (by rintro _ ⟨y, rfl⟩; exact horofunctionMap_apply_base b y) hcl ξ.2
+  exact closure_minimal (by rintro _ ⟨y, rfl⟩; exact horofunctionMap_apply_base b y) hcl ξ.property
 
 /-- Pointwise bound $|\xi(x)| \le d(x, b)$ for every $\xi \in \overline{X}^h_b$. -/
-theorem abs_val_le {b : X} (ξ : HorofunctionCompactification b) (x : X) : |ξ.1 x| ≤ dist x b := by
+theorem abs_val_le {b : X} (ξ : HorofunctionCompactification b) (x : X) : |ξ.val x| ≤ dist x b := by
   simpa only [Real.dist_eq, val_apply_base, sub_zero, NNReal.coe_one, one_mul] using
     ξ.lipschitzWith_one_val.dist_le_mul x b
 end HorofunctionCompactification
@@ -344,10 +349,10 @@ theorem horofunctionEmb_def (b y : X) :
     horofunctionEmb b y = ⟨horofunctionMap b y, subset_closure ⟨y, rfl⟩⟩ := rfl
 
 @[simp, grind =] theorem coe_horofunctionEmb (b y : X) :
-    (horofunctionEmb b y).1 = horofunctionMap b y := rfl
+    (horofunctionEmb b y).val = horofunctionMap b y := rfl
 
 @[simp, grind =] theorem horofunctionEmb_apply (b y x : X) :
-    (horofunctionEmb b y).1 x = dist x y - dist b y := rfl
+    (horofunctionEmb b y).val x = dist x y - dist b y := rfl
 
 @[continuity, fun_prop] theorem continuous_horofunctionEmb (b : X) :
     Continuous (horofunctionEmb b) := (continuous_horofunctionMap b).subtype_mk _
@@ -356,7 +361,7 @@ theorem horofunctionEmb_def (b y : X) :
 theorem denseRange_horofunctionEmb (b : X) : DenseRange (horofunctionEmb b) := by
   intro ξ; rw [_root_.mem_closure_iff]; intro U hU hξU
   rcases isOpen_induced_iff.mp hU with ⟨V, hV, rfl⟩
-  rcases _root_.mem_closure_iff.mp ξ.2 V hV hξU with ⟨_, hVmem, y, rfl⟩
+  rcases _root_.mem_closure_iff.mp ξ.property V hV hξU with ⟨_, hVmem, y, rfl⟩
   exact ⟨horofunctionEmb b y, hVmem, y, rfl⟩
 
 /-- The *horoboundary* $\partial_h X_b$ is the compactification remainder of `horofunctionEmb b`. -/
@@ -464,31 +469,31 @@ def horofunctionShift (b : X) (f : C(X, ℝ)) : C(X, ℝ) :=
 /-- `horofunctionShift b₂` maps `HorofunctionCompactification b₁` into
 `HorofunctionCompactification b₂`. -/
 theorem horofunctionShift_mem_closure (b₁ b₂ : X) (ξ : HorofunctionCompactification b₁) :
-    horofunctionShift b₂ ξ.1 ∈ closure (Set.range (horofunctionMap b₂)) := by
+    horofunctionShift b₂ ξ.val ∈ closure (Set.range (horofunctionMap b₂)) := by
   have himg : horofunctionShift b₂ '' Set.range (horofunctionMap b₁) ⊆
       Set.range (horofunctionMap b₂) := by
     rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
     exact ⟨y, ContinuousMap.ext fun x ↦ by
       simp only [horofunctionMap_apply, horofunctionShift_apply]; ring⟩
   exact (closure_mono himg)
-    (image_closure_subset_closure_image (continuous_horofunctionShift b₂) ⟨ξ.1, ξ.2, rfl⟩)
+    (image_closure_subset_closure_image (continuous_horofunctionShift b₂) ⟨ξ.val, ξ.property, rfl⟩)
 
 /-- Canonical basepoint-change homeomorphism
 `HorofunctionCompactification b₁ ≃ₜ HorofunctionCompactification b₂`. -/
 def horofunctionChangeBase (b₁ b₂ : X) :
     HorofunctionCompactification b₁ ≃ₜ HorofunctionCompactification b₂ where
-  toFun ξ := ⟨horofunctionShift b₂ ξ.1, horofunctionShift_mem_closure b₁ b₂ ξ⟩
-  invFun η := ⟨horofunctionShift b₁ η.1, horofunctionShift_mem_closure b₂ b₁ η⟩
+  toFun ξ := ⟨horofunctionShift b₂ ξ.val, horofunctionShift_mem_closure b₁ b₂ ξ⟩
+  invFun η := ⟨horofunctionShift b₁ η.val, horofunctionShift_mem_closure b₂ b₁ η⟩
   left_inv ξ := Subtype.ext <| ContinuousMap.ext fun x ↦ by
     simp only [horofunctionShift_apply, HorofunctionCompactification.val_apply_base]; ring
   right_inv η := Subtype.ext <| ContinuousMap.ext fun x ↦ by
     simp only [horofunctionShift_apply, HorofunctionCompactification.val_apply_base]; ring
-  continuous_toFun := ((continuous_horofunctionShift b₂).comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_horofunctionShift b₁).comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := ((continuous_horofunctionShift b₂).comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_horofunctionShift b₁).comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =] theorem horofunctionChangeBase_apply (b₁ b₂ : X)
     (ξ : HorofunctionCompactification b₁) (x : X) :
-    (horofunctionChangeBase b₁ b₂ ξ).1 x = ξ.1 x - ξ.1 b₂ := rfl
+    (horofunctionChangeBase b₁ b₂ ξ).val x = ξ.val x - ξ.val b₂ := rfl
 
 @[simp] theorem horofunctionChangeBase_symm (b₁ b₂ : X) :
     (horofunctionChangeBase b₁ b₂).symm = horofunctionChangeBase b₂ b₁ := rfl
@@ -662,13 +667,13 @@ theorem tendsto_horofunctionEmb_busemannPoint (b : X) (γ : ℝ → X) (hγ : Is
 /-- Pointwise limit characterization of `busemannPoint b γ hγ`. -/
 theorem tendsto_horofunctionMap_busemannPoint (b : X) (γ : ℝ → X) (hγ : IsAlmostGeodesic γ)
     (x : X) :
-    Tendsto (fun t : ℝ ↦ horofunctionMap b (γ t) x) atTop (𝓝 ((busemannPoint b γ hγ).1 x)) :=
-  ((continuous_eval_const x).comp continuous_subtype_val).continuousAt.tendsto.comp
+    Tendsto (fun t : ℝ ↦ horofunctionMap b (γ t) x) atTop (𝓝 ((busemannPoint b γ hγ).val x)) :=
+  ((continuous_eval_const x).comp continuous_subtypeVal).continuousAt.tendsto.comp
     (tendsto_horofunctionEmb_busemannPoint b γ hγ)
 
 /-- Evaluation formula for `busemannPoint b γ hγ` as a limit along `atTop`. -/
 theorem busemannPoint_apply_eq_limUnder (b : X) (γ : ℝ → X) (hγ : IsAlmostGeodesic γ) (x : X) :
-    (busemannPoint b γ hγ).1 x = limUnder atTop (fun t : ℝ ↦ dist x (γ t) - dist b (γ t)) :=
+    (busemannPoint b γ hγ).val x = limUnder atTop (fun t : ℝ ↦ dist x (γ t) - dist b (γ t)) :=
   (tendsto_horofunctionMap_busemannPoint b γ hγ x).limUnder_eq.symm
 
 /-- Every Busemann point `busemannPoint b γ hγ` belongs to `Horoboundary b`. -/
@@ -677,7 +682,7 @@ theorem busemannPoint_mem_horoboundary (b : X) (γ : ℝ → X) (hγ : IsAlmostG
   rintro ⟨y, hy⟩; obtain ⟨N, hN⟩ := hγ 1 zero_lt_one
   let s : ℝ := max N (dist b (γ 0) + dist b y + 4); have hsN : N ≤ s := le_max_left _ _
   have hss := (abs_lt.mp (by simpa only [dist_self, add_zero] using hN s s hsN le_rfl)).1
-  have hle : (busemannPoint b γ hγ).1 (γ s) ≤ dist b (γ 0) + 3 - s := by
+  have hle : (busemannPoint b γ hγ).val (γ s) ≤ dist b (γ 0) + 3 - s := by
     refine le_of_tendsto (tendsto_horofunctionMap_busemannPoint b γ hγ (γ s)) ?_
     filter_upwards [eventually_ge_atTop s] with t hst
     have hst1 := (abs_lt.mp (hN s t hsN hst)).2
@@ -685,7 +690,7 @@ theorem busemannPoint_mem_horoboundary (b : X) (γ : ℝ → X) (hγ : IsAlmostG
       (abs_lt.mp (by simpa only [dist_self, add_zero] using hN t t (hsN.trans hst) le_rfl)).1
     have htri := dist_triangle (γ 0) b (γ t); rw [dist_comm (γ 0) b] at htri
     rw [horofunctionMap_apply]; linarith
-  have hge : -dist b y ≤ (busemannPoint b γ hγ).1 (γ s) := by
+  have hge : -dist b y ≤ (busemannPoint b γ hγ).val (γ s) := by
     rw [← hy, horofunctionEmb_apply]; linarith [dist_nonneg (x := γ s) (y := y)]
   linarith [le_max_right N (dist b (γ 0) + dist b y + 4)]
 
@@ -718,7 +723,7 @@ noncomputable def busemannRayPoint (b : X) (γ : ℝ → X) (hγ : IsIsometricRa
       (Eventually.of_forall fun t ↦ ⟨γ t, rfl⟩)⟩
 
 @[simp, grind =] theorem busemannRayPoint_apply (b : X) (γ : ℝ → X) (hγ : IsIsometricRay γ)
-    (h0 : γ 0 = b) (x : X) : (busemannRayPoint b γ hγ h0).1 x = busemannRay γ x := rfl
+    (h0 : γ 0 = b) (x : X) : (busemannRayPoint b γ hγ h0).val x = busemannRay γ x := rfl
 
 /-- Convergence of `horofunctionEmb b ∘ γ` to `busemannRayPoint b γ hγ h0`. -/
 theorem tendsto_horofunctionEmb_busemannRayPoint (b : X) (γ : ℝ → X) (hγ : IsIsometricRay γ)
@@ -798,13 +803,13 @@ theorem not_isAlmostGeodesic_const : ¬ IsAlmostGeodesic (fun _ : ℝ ↦ (0 : �
   linarith [le_abs_self (max N 2), le_max_right N (2 : ℝ)]
 
 theorem busemannRayPoint_id_apply (x : ℝ) :
-    (busemannRayPoint (0 : ℝ) id isIsometricLine_id.isIsometricRay rfl).1 x = -x := by
+    (busemannRayPoint (0 : ℝ) id isIsometricLine_id.isIsometricRay rfl).val x = -x := by
   rw [busemannRayPoint_apply, ← busemannPos_def]
   exact busemannPos_apply_line isIsometricLine_id x
 
 theorem busemannRayPoint_neg_apply (x : ℝ) :
     (busemannRayPoint (0 : ℝ) (fun t : ℝ ↦ -t) isIsometricLine_id.isIsometricRay_neg
-      neg_zero).1 x = x := by
+      neg_zero).val x = x := by
   rw [busemannRayPoint_apply]; change busemannRay (fun t ↦ id (-t)) x = x
   rw [← busemannNeg_def]; exact busemannNeg_apply_line isIsometricLine_id x
 
@@ -814,7 +819,7 @@ theorem horoboundary_real_nontrivial : (Horoboundary (0 : ℝ)).Nontrivial := by
     busemannRayPoint_mem_horoboundary _ _ _ _,
     busemannRayPoint (0 : ℝ) (fun t : ℝ ↦ -t) isIsometricLine_id.isIsometricRay_neg neg_zero,
     busemannRayPoint_mem_horoboundary _ _ _ _, fun h ↦ ?_⟩
-  have h1 := congrArg (fun ξ : HorofunctionCompactification (0 : ℝ) ↦ ξ.1 1) h
+  have h1 := congrArg (fun ξ : HorofunctionCompactification (0 : ℝ) ↦ ξ.val 1) h
   simp only [busemannRayPoint_id_apply, busemannRayPoint_neg_apply] at h1; norm_num at h1
 
 /-- `Horoboundary (0 : ℝ)` is `[Nontrivial]`. -/
@@ -871,14 +876,14 @@ theorem busemannRay_smul_of_norm_eq_one {E : Type*} [NormedAddCommGroup E]
 theorem busemannRayPoint_smul_apply {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {v : E} (hv : ‖v‖ = 1) (x : E) :
     (busemannRayPoint (0 : E) (fun t : ℝ ↦ t • v) (isIsometricRay_smul_of_norm_eq_one hv)
-      (zero_smul ℝ v)).1 x = -⟪x, v⟫ := busemannRay_smul_of_norm_eq_one hv x
+      (zero_smul ℝ v)).val x = -⟪x, v⟫ := busemannRay_smul_of_norm_eq_one hv x
 
 /-- On `EuclideanSpace ℝ (Fin 2)` at $0$, every unit vector $v$ yields the explicit Busemann
 horofunction $x \mapsto -\langle x, v \rangle$. -/
 theorem busemannRayPoint_euclideanTwo_apply {v : EuclideanSpace ℝ (Fin 2)} (hv : ‖v‖ = 1)
     (x : EuclideanSpace ℝ (Fin 2)) :
     (busemannRayPoint (0 : EuclideanSpace ℝ (Fin 2)) (fun t : ℝ ↦ t • v)
-      (isIsometricRay_smul_of_norm_eq_one hv) (zero_smul ℝ v)).1 x = -⟪x, v⟫ :=
+      (isIsometricRay_smul_of_norm_eq_one hv) (zero_smul ℝ v)).val x = -⟪x, v⟫ :=
   busemannRayPoint_smul_apply hv x
 
 /-- `Horoboundary (0 : EuclideanSpace ℝ (Fin 2))` is `[Nontrivial]`. -/
@@ -892,7 +897,7 @@ instance instNontrivialHoroboundaryEuclideanTwo :
       (zero_smul ℝ e₀), busemannRayPoint_mem_horoboundary _ _ _ _⟩,
     ⟨busemannRayPoint 0 (fun t : ℝ ↦ t • e₁) (isIsometricRay_smul_of_norm_eq_one he₁)
       (zero_smul ℝ e₁), busemannRayPoint_mem_horoboundary _ _ _ _⟩, fun h ↦ ?_⟩
-  have hval := congrArg (fun ξ : Horoboundary (0 : EuclideanSpace ℝ (Fin 2)) ↦ ξ.1.1 e₀) h
+  have hval := congrArg (fun ξ : Horoboundary (0 : EuclideanSpace ℝ (Fin 2)) ↦ ξ.val.val e₀) h
   dsimp only at hval
   rw [busemannRayPoint_smul_apply he₀, busemannRayPoint_smul_apply he₁] at hval
   simp only [e₀, e₁, EuclideanSpace.inner_single_left] at hval; simp at hval

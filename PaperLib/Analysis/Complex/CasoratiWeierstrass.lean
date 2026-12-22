@@ -4,8 +4,11 @@ public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Polynomial.Basic
 
 /-!
 # Isolated Essential Singularities and the Casorati--Weierstrass Theorem
@@ -49,6 +52,12 @@ examples:
   `Complex.isTranscendentalEntire_add_exp_sub_one`,
   `Complex.add_exp_sub_one_two_pi_I_mul_int`,
   `Complex.isTranscendentalEntire_const_mul_exp_add`: concrete transcendental entire functions.
+
+## References
+
+* Bishnu Hari Subedi, Ajaya Singh, *Dynamics on the Wandering Components of the Fatou Set of
+  Three Transcendental Entire Functions and Their Composites*, arXiv:1803.09259 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

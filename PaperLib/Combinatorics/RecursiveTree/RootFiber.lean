@@ -28,6 +28,12 @@ with `1 ≤ b(v, τ)`, `∑ v ∈ t.vertexFinset, b(v, τ) = 2 * t.nodeCount - 1
   `OrderedTree.subset_of_mem_rootFiber`, `OrderedTree.one_le_rootMultiplicity`,
   `OrderedTree.sum_rootMultiplicity`, `OrderedTree.card_upperTubes_rootFiber`: nested root fibers
   and root multiplicities.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -367,49 +373,49 @@ theorem bipartitionEdge_spec {t : OrderedTree α} (ht : t.IsDistinctLabels)
     · simp [hx]
   exact ⟨heA, h1_rt_low, hcross_dir.1, hcross_dir.2, hins⟩
 
-/-- **Edge–bipartition bijection** (`\label{prop:binary-tubing-root-fibers}` part 1): on a
+/-- **Edge–bipartition bijection** ( part 1): on a
 distinct-label tree `t` with binary tubing `τ`, `A ↦ t.bipartitionEdge τ A` defines a bijection
 between `nonSingletonTubes τ` and `t.edgeFinset`. -/
 noncomputable def bipartitionEquivEdge {t : OrderedTree α} (ht : t.IsDistinctLabels)
     {τ : Finset (Finset α)} (hτ : t.IsBinaryTubing τ) :
     {A // A ∈ nonSingletonTubes τ} ≃ {e // e ∈ t.edgeFinset} := by
   let f : {A // A ∈ nonSingletonTubes τ} → {e // e ∈ t.edgeFinset} := fun A ↦
-    ⟨t.bipartitionEdge τ A.1,
-      (mem_inducedEdgeFinset_iff.mp (bipartitionEdge_spec ht hτ A.2).1).1⟩
+    ⟨t.bipartitionEdge τ A.val,
+      (mem_inducedEdgeFinset_iff.mp (bipartitionEdge_spec ht hτ A.property).1).1⟩
   have hinj : Function.Injective f := by
     intro A₁ A₂ hEq
-    have he : t.bipartitionEdge τ A₁.1 = t.bipartitionEdge τ A₂.1 := congrArg Subtype.val hEq
-    obtain ⟨heA₁, _, he1_low₁, he2_up₁, _⟩ := bipartitionEdge_spec ht hτ A₁.2
-    obtain ⟨heA₂, _, he1_low₂, he2_up₂, _⟩ := bipartitionEdge_spec ht hτ A₂.2
-    have hA₁τ := (mem_nonSingletonTubes_iff.mp A₁.2).1
-    have hA₂τ := (mem_nonSingletonTubes_iff.mp A₂.2).1
-    have hu_in : (t.bipartitionEdge τ A₁.1).1 ∈ A₁.1 ∩ A₂.1 :=
+    have he : t.bipartitionEdge τ A₁.val = t.bipartitionEdge τ A₂.val := congrArg Subtype.val hEq
+    obtain ⟨heA₁, _, he1_low₁, he2_up₁, _⟩ := bipartitionEdge_spec ht hτ A₁.property
+    obtain ⟨heA₂, _, he1_low₂, he2_up₂, _⟩ := bipartitionEdge_spec ht hτ A₂.property
+    have hA₁τ := (mem_nonSingletonTubes_iff.mp A₁.property).1
+    have hA₂τ := (mem_nonSingletonTubes_iff.mp A₂.property).1
+    have hu_in : (t.bipartitionEdge τ A₁.val).1 ∈ A₁.val ∩ A₂.val :=
       Finset.mem_inter.mpr ⟨(mem_inducedEdgeFinset_iff.mp heA₁).2.1,
         he ▸ (mem_inducedEdgeFinset_iff.mp heA₂).2.1⟩
     apply Subtype.ext
-    rcases (isLaminar_def _).mp hτ.isLaminar A₁.1 hA₁τ A₂.1 hA₂τ ⟨_, hu_in⟩ with h12 | h21
+    rcases (isLaminar_def _).mp hτ.isLaminar A₁.val hA₁τ A₂.val hA₂τ ⟨_, hu_in⟩ with h12 | h21
     · by_contra hne
-      obtain ⟨hup₂, hlow₂, _, _, _, _⟩ := upperPart_and_lowerPart_spec ht hτ A₂.2
+      obtain ⟨hup₂, hlow₂, _, _, _, _⟩ := upperPart_and_lowerPart_spec ht hτ A₂.property
       rcases ssubset_subset_bipartition hτ.isLaminar hup₂ hlow₂ (hτ.isTube hup₂).nonempty
-        (t.disjoint_upperPart_lowerPart τ A₂.1) (t.upperPart_union_lowerPart τ A₂.1)
+        (t.disjoint_upperPart_lowerPart τ A₂.val) (t.upperPart_union_lowerPart τ A₂.val)
         hA₁τ (hτ.isTube hA₁τ).nonempty (Finset.ssubset_iff_subset_ne.mpr ⟨h12, hne⟩) with
         hsub_up | hsub_low
       · have h1_up₂ := hsub_up (mem_inducedEdgeFinset_iff.mp heA₁).2.1
         rw [he] at h1_up₂
-        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₂.1) h1_up₂ he1_low₂
+        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₂.val) h1_up₂ he1_low₂
       · have h2_low₂ := hsub_low (mem_inducedEdgeFinset_iff.mp heA₁).2.2
         rw [he] at h2_low₂
-        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₂.1) he2_up₂ h2_low₂
+        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₂.val) he2_up₂ h2_low₂
     · by_contra hne
-      obtain ⟨hup₁, hlow₁, _, _, _, _⟩ := upperPart_and_lowerPart_spec ht hτ A₁.2
+      obtain ⟨hup₁, hlow₁, _, _, _, _⟩ := upperPart_and_lowerPart_spec ht hτ A₁.property
       rcases ssubset_subset_bipartition hτ.isLaminar hup₁ hlow₁ (hτ.isTube hup₁).nonempty
-        (t.disjoint_upperPart_lowerPart τ A₁.1) (t.upperPart_union_lowerPart τ A₁.1)
+        (t.disjoint_upperPart_lowerPart τ A₁.val) (t.upperPart_union_lowerPart τ A₁.val)
         hA₂τ (hτ.isTube hA₂τ).nonempty (Finset.ssubset_iff_subset_ne.mpr ⟨h21, Ne.symm hne⟩) with
         hsub_up | hsub_low
       · have h1_up₁ := hsub_up (he ▸ (mem_inducedEdgeFinset_iff.mp heA₂).2.1)
-        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₁.1) h1_up₁ he1_low₁
+        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₁.val) h1_up₁ he1_low₁
       · have h2_low₁ := hsub_low (he ▸ (mem_inducedEdgeFinset_iff.mp heA₂).2.2)
-        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₁.1) he2_up₁ h2_low₁
+        exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A₁.val) he2_up₁ h2_low₁
   have hcard : Fintype.card {A // A ∈ nonSingletonTubes τ} =
       Fintype.card {e // e ∈ t.edgeFinset} := by
     rw [Fintype.card_coe, Fintype.card_coe, card_nonSingletonTubes ht hτ,
@@ -420,40 +426,40 @@ noncomputable def bipartitionEquivEdge {t : OrderedTree α} (ht : t.IsDistinctLa
 theorem coe_bipartitionEquivEdge_apply {t : OrderedTree α} (ht : t.IsDistinctLabels)
     {τ : Finset (Finset α)} (hτ : t.IsBinaryTubing τ)
     (A : {A // A ∈ nonSingletonTubes τ}) :
-    ((t.bipartitionEquivEdge ht hτ A) : α × α) = t.bipartitionEdge τ A.1 := by rfl
+    ((t.bipartitionEquivEdge ht hτ A) : α × α) = t.bipartitionEdge τ A.val := by rfl
 
 /-- The inverse of `bipartitionEquivEdge` maps each directed edge `e = (u, v) ∈ t.edgeFinset` to
 the unique inclusion-minimal tube in `τ` containing both `u` and `v`. -/
 theorem symm_bipartitionEquivEdge_minimal {t : OrderedTree α} (ht : t.IsDistinctLabels)
     {τ : Finset (Finset α)} (hτ : t.IsBinaryTubing τ) (e : {e // e ∈ t.edgeFinset}) :
-    let A := ((t.bipartitionEquivEdge ht hτ).symm e).1
-    e.1.1 ∈ A ∧ e.1.2 ∈ A ∧ ∀ A' ∈ τ, e.1.1 ∈ A' → e.1.2 ∈ A' → A ⊆ A' := by
+    let A := ((t.bipartitionEquivEdge ht hτ).symm e).val
+    e.val.1 ∈ A ∧ e.val.2 ∈ A ∧ ∀ A' ∈ τ, e.val.1 ∈ A' → e.val.2 ∈ A' → A ⊆ A' := by
   let A_sub := (t.bipartitionEquivEdge ht hτ).symm e
-  have hfe : t.bipartitionEdge τ A_sub.1 = e.1 :=
+  have hfe : t.bipartitionEdge τ A_sub.val = e.val :=
     congrArg Subtype.val ((t.bipartitionEquivEdge ht hτ).apply_symm_apply e)
-  obtain ⟨heA, _, he1_low, he2_up, _⟩ := bipartitionEdge_spec ht hτ A_sub.2
+  obtain ⟨heA, _, he1_low, he2_up, _⟩ := bipartitionEdge_spec ht hτ A_sub.property
   obtain ⟨_, he1A, he2A⟩ := mem_inducedEdgeFinset_iff.mp heA
   rw [hfe] at he1A he2A he1_low he2_up
   refine ⟨he1A, he2A, fun A' hA'τ huA' hvA' ↦ ?_⟩
-  have hAτ := (mem_nonSingletonTubes_iff.mp A_sub.2).1
-  rcases (isLaminar_def _).mp hτ.isLaminar A_sub.1 hAτ A' hA'τ
-      ⟨e.1.1, Finset.mem_inter.mpr ⟨he1A, huA'⟩⟩ with
+  have hAτ := (mem_nonSingletonTubes_iff.mp A_sub.property).1
+  rcases (isLaminar_def _).mp hτ.isLaminar A_sub.val hAτ A' hA'τ
+      ⟨e.val.1, Finset.mem_inter.mpr ⟨he1A, huA'⟩⟩ with
     hsub | hsup
   · exact hsub
-  · by_cases hEq : A' = A_sub.1
+  · by_cases hEq : A' = A_sub.val
     · exact hEq ▸ Finset.Subset.refl _
     · exfalso
-      obtain ⟨hup, hlow, _, _, _, _⟩ := upperPart_and_lowerPart_spec ht hτ A_sub.2
+      obtain ⟨hup, hlow, _, _, _, _⟩ := upperPart_and_lowerPart_spec ht hτ A_sub.property
       rcases ssubset_subset_bipartition hτ.isLaminar hup hlow (hτ.isTube hup).nonempty
-        (t.disjoint_upperPart_lowerPart τ A_sub.1) (t.upperPart_union_lowerPart τ A_sub.1)
+        (t.disjoint_upperPart_lowerPart τ A_sub.val) (t.upperPart_union_lowerPart τ A_sub.val)
         hA'τ (hτ.isTube hA'τ).nonempty (Finset.ssubset_iff_subset_ne.mpr ⟨hsup, hEq⟩) with
         hsub_up | hsub_low
-      · exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A_sub.1)
+      · exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A_sub.val)
           (hsub_up huA') he1_low
-      · exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A_sub.1)
+      · exact Finset.disjoint_left.mp (t.disjoint_upperPart_lowerPart τ A_sub.val)
           he2_up (hsub_low hvA')
 
-/-- **Lower-tubes–vertex bijection** (`\label{prop:binary-tubing-root-fibers}` part 2):
+/-- **Lower-tubes–vertex bijection** ( part 2):
 restricting `t.tubeRoot` to `t.lowerTubes τ` defines a bijection onto `t.vertexFinset`. -/
 noncomputable def lowerTubesEquivVertex {t : OrderedTree α} (ht : t.IsDistinctLabels)
     {τ : Finset (Finset α)} (hτ : t.IsBinaryTubing τ) :
@@ -462,17 +468,19 @@ noncomputable def lowerTubesEquivVertex {t : OrderedTree α} (ht : t.IsDistinctL
   have hL_in_τ : ∀ L ∈ t.lowerTubes τ, L ∈ τ :=
     fun L hL ↦ hpart.1 ▸ Finset.mem_union_right _ hL
   let f : {L // L ∈ t.lowerTubes τ} → {v // v ∈ t.vertexFinset} := fun L ↦
-    ⟨t.tubeRoot L.1,
-      (hτ.isTube (hL_in_τ L.1 L.2)).subset_vertexFinset
-        (tubeRoot_mem ht (hτ.isTube (hL_in_τ L.1 L.2)))⟩
+    ⟨t.tubeRoot L.val,
+      (hτ.isTube (hL_in_τ L.val L.property)).subset_vertexFinset
+        (tubeRoot_mem ht (hτ.isTube (hL_in_τ L.val L.property)))⟩
   have hinj : Function.Injective f := by
     intro L₁ L₂ hEq
-    have hrt : t.tubeRoot L₁.1 = t.tubeRoot L₂.1 := congrArg Subtype.val hEq
+    have hrt : t.tubeRoot L₁.val = t.tubeRoot L₂.val := congrArg Subtype.val hEq
     apply Subtype.ext
-    have hL₁_mem : L₁.1 ∈ insert t.vertexFinset ((nonSingletonTubes τ).image (t.lowerPart τ)) := by
-      rw [← lowerTubes_def]; exact L₁.2
-    have hL₂_mem : L₂.1 ∈ insert t.vertexFinset ((nonSingletonTubes τ).image (t.lowerPart τ)) := by
-      rw [← lowerTubes_def]; exact L₂.2
+    have hL₁_mem :
+        L₁.val ∈ insert t.vertexFinset ((nonSingletonTubes τ).image (t.lowerPart τ)) := by
+      rw [← lowerTubes_def]; exact L₁.property
+    have hL₂_mem :
+        L₂.val ∈ insert t.vertexFinset ((nonSingletonTubes τ).image (t.lowerPart τ)) := by
+      rw [← lowerTubes_def]; exact L₂.property
     rcases Finset.mem_insert.mp hL₁_mem with h₁ | h₁ <;>
       rcases Finset.mem_insert.mp hL₂_mem with h₂ | h₂
     · exact h₁.trans h₂.symm
@@ -512,7 +520,7 @@ noncomputable def lowerTubesEquivVertex {t : OrderedTree α} (ht : t.IsDistinctL
 @[simp, grind =]
 theorem coe_lowerTubesEquivVertex_apply {t : OrderedTree α} (ht : t.IsDistinctLabels)
     {τ : Finset (Finset α)} (hτ : t.IsBinaryTubing τ) (L : {L // L ∈ t.lowerTubes τ}) :
-    ((t.lowerTubesEquivVertex ht hτ L) : α) = t.tubeRoot L.1 := by
+    ((t.lowerTubesEquivVertex ht hτ L) : α) = t.tubeRoot L.val := by
   dsimp only [lowerTubesEquivVertex]; rfl
 
 /-- Root fiber `τ_v = {C ∈ τ | t.tubeRoot C = v}` of tubes in `τ` rooted at `v`. -/
@@ -575,26 +583,26 @@ theorem lowerTube_mem_rootFiber {t : OrderedTree α} (ht : t.IsDistinctLabels)
       t.lowerTubeAt τ v ∈ t.rootFiber τ v ∧
       (t.lowerTubes τ).filter (fun L ↦ t.tubeRoot L = v) = {t.lowerTubeAt τ v} := by
   let L₀ := (t.lowerTubesEquivVertex ht hτ).symm ⟨v, hv⟩
-  have hrt₀ : t.tubeRoot L₀.1 = v := by
+  have hrt₀ : t.tubeRoot L₀.val = v := by
     rw [← coe_lowerTubesEquivVertex_apply ht hτ L₀]
     exact congrArg Subtype.val ((t.lowerTubesEquivVertex ht hτ).apply_symm_apply ⟨v, hv⟩)
-  have hfilt : (t.lowerTubes τ).filter (fun L ↦ t.tubeRoot L = v) = {L₀.1} := by
+  have hfilt : (t.lowerTubes τ).filter (fun L ↦ t.tubeRoot L = v) = {L₀.val} := by
     ext L
     rw [Finset.mem_filter, Finset.mem_singleton]
-    refine ⟨fun ⟨hL, hrt⟩ ↦ ?_, fun hEq ↦ hEq ▸ ⟨L₀.2, hrt₀⟩⟩
+    refine ⟨fun ⟨hL, hrt⟩ ↦ ?_, fun hEq ↦ hEq ▸ ⟨L₀.property, hrt₀⟩⟩
     have hEq_sub : (⟨L, hL⟩ : {L // L ∈ t.lowerTubes τ}) = L₀ := by
       apply (t.lowerTubesEquivVertex ht hτ).injective
       apply Subtype.ext
       rw [coe_lowerTubesEquivVertex_apply, coe_lowerTubesEquivVertex_apply, hrt, hrt₀]
     exact congrArg Subtype.val hEq_sub
-  have hlow_eq : t.lowerTubeAt τ v = L₀.1 := by
+  have hlow_eq : t.lowerTubeAt τ v = L₀.val := by
     dsimp only [lowerTubeAt]
     rw [hfilt, Finset.sup_singleton, id_eq]
-  have hL₀_τ : L₀.1 ∈ τ :=
-    (Finset.ext_iff.mp (upperTubes_and_lowerTubes_partition ht hτ).1 L₀.1).mp
-      (Finset.mem_union_right _ L₀.2)
+  have hL₀_τ : L₀.val ∈ τ :=
+    (Finset.ext_iff.mp (upperTubes_and_lowerTubes_partition ht hτ).1 L₀.val).mp
+      (Finset.mem_union_right _ L₀.property)
   rw [hlow_eq]
-  exact ⟨L₀.2, mem_rootFiber_iff.mpr ⟨hL₀_τ, hrt₀⟩, hfilt⟩
+  exact ⟨L₀.property, mem_rootFiber_iff.mpr ⟨hL₀_τ, hrt₀⟩, hfilt⟩
 
 /-- Every tube `C ∈ t.rootFiber τ v` is contained in `t.lowerTubeAt τ v` (so `t.lowerTubeAt τ v`
 is the unique outermost tube in `t.rootFiber τ v`). -/

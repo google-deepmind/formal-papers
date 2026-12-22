@@ -16,12 +16,10 @@ import TauCeti.RingTheory.Polynomial.ScaleRoots
 This module develops the divisible-value-group normalization, quadratic scalar-extension
 isomorphism, and polynomial/power descent machinery for Hahn series fields:
 
-1. **Divisible ordered abelian groups (`HahnSeries.nonempty_divisibleBy_nat_iff`,
-   `HahnSeries.nsmul_strictMono_of_pos`, `HahnSeries.eq_div_iff_nsmul_eq`,
-   `HahnSeries.div_le_div_iff_of_pos`, `HahnSeries.nsmul_div_le_iff`)**: torsion-freeness and strict
-   monotonicity of `n • ·` (`n ≠ 0` / `0 < n`) on linearly ordered additive commutative groups,
-   equivalence between `Nonempty (DivisibleBy Γ ℕ)` and existential divisibility via
-   `divisibleByOfSMulRightSurj`, and uniqueness and order-comparison laws for `DivisibleBy.div`.
+1. **Divisible ordered abelian groups (`HahnSeries.existsUnique_nsmul_eq`,
+   `HahnSeries.le_iff_of_nsmul_eq`, `HahnSeries.nsmul_le_iff_of_nsmul_eq`)**: unique divisibility
+   under `IsDivisibleBy Γ ℕ` and cross-multiplication order-comparison laws for `n • ·` on linearly
+   ordered additive commutative groups.
 2. **Newton slope normalization over divisible value groups
    (`HahnSeries.exists_monic_nonnegSubring_scaleRoots`,
    `HahnSeries.exists_monic_nonnegSubring_scaleRoots_of_nextCoeff_eq_zero`,
@@ -40,16 +38,15 @@ isomorphism, and polynomial/power descent machinery for Hahn series fields:
    (`HahnSeries.mem_nonnegSubring_and_isRoot_coeff_zero_of_monic_isRoot`,
    `HahnSeries.exists_nsmul_eq_and_pow_eq_of_pow_eq`, `HahnSeries.isSquare_C_iff`,
    `HahnSeries.isAlgClosed_of_isAlgClosed_hahnSeries`,
-   `HahnSeries.nonempty_divisibleBy_of_isAlgClosed_hahnSeries`,
+   `HahnSeries.isDivisibleBy_of_isAlgClosed_hahnSeries`,
    `HahnSeries.isRealClosed_of_isRealClosed_hahnSeries`,
-   `HahnSeries.nonempty_divisibleBy_of_isRealClosed_hahnSeries`)**, together with concrete
+   `HahnSeries.isDivisibleBy_of_isRealClosed_hahnSeries`)**, together with concrete
    separating witnesses on `ℝ⟦ℤ⟧`, `ℂ⟦ℤ⟧`, and `ℚ⟦ℚ⟧`.
 
 ## Main declarations
 
-* `HahnSeries.nonempty_divisibleBy_nat_iff`, `HahnSeries.nsmul_strictMono_of_pos`,
-  `HahnSeries.nsmul_injective_of_ne_zero`, `HahnSeries.eq_div_iff_nsmul_eq`,
-  `HahnSeries.div_le_div_iff_of_pos`, `HahnSeries.nsmul_div_le_iff`
+* `HahnSeries.existsUnique_nsmul_eq`, `HahnSeries.le_iff_of_nsmul_eq`,
+  `HahnSeries.nsmul_le_iff_of_nsmul_eq`
 * `HahnSeries.isRoot_scaleRoots_single_mul`, `HahnSeries.exists_monic_nonnegSubring_scaleRoots`,
   `HahnSeries.exists_monic_nonnegSubring_scaleRoots_of_nextCoeff_eq_zero`
 * `HahnSeries.instAlgebraQuadraticAlgebra`, `HahnSeries.quadraticAlgebraAlgEquiv`,
@@ -59,11 +56,11 @@ isomorphism, and polynomial/power descent machinery for Hahn series fields:
   `HahnSeries.exists_nsmul_eq_and_pow_eq_of_pow_eq`, `HahnSeries.isSquare_C_iff`,
   `HahnSeries.not_isSquare_neg_one_hahnSeries_iff`,
   `HahnSeries.mem_nonnegSubring_and_isRoot_coeff_zero_of_monic_isRoot`
-* `HahnSeries.rootableBy_and_divisibleBy_of_forall_exists_pow_eq`,
+* `HahnSeries.isRootableBy_and_isDivisibleBy_of_forall_exists_pow_eq`,
   `HahnSeries.isAlgClosed_of_isAlgClosed_hahnSeries`,
-  `HahnSeries.nonempty_divisibleBy_of_isAlgClosed_hahnSeries`,
+  `HahnSeries.isDivisibleBy_of_isAlgClosed_hahnSeries`,
   `HahnSeries.isRealClosed_of_isRealClosed_hahnSeries`,
-  `HahnSeries.nonempty_divisibleBy_of_isRealClosed_hahnSeries`
+  `HahnSeries.isDivisibleBy_of_isRealClosed_hahnSeries`
 * `HahnSeries.not_isSquare_single_one_int_real`,
   `HahnSeries.not_isRealClosed_hahnSeries_int_real`,
   `HahnSeries.not_isAlgClosed_hahnSeries_int_complex`,
@@ -80,84 +77,28 @@ namespace HahnSeries
 
 section DivisibleOrdered
 
-variable {Γ : Type*}
+variable {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
 
-section AddMonoid
+/-- Unique divisibility by `n ≠ 0` in a divisible linearly ordered abelian group `Γ`. -/
+theorem existsUnique_nsmul_eq [IsDivisibleBy Γ ℕ] {n : ℕ} (hn : n ≠ 0) (g : Γ) :
+    ∃! h : Γ, n • h = g := by
+  obtain ⟨h, hh⟩ := IsDivisibleBy.exists_div g hn
+  exact ⟨h, hh, fun h' hh' ↦ nsmul_right_injective hn (hh'.trans hh.symm)⟩
 
-variable [AddMonoid Γ]
-
-/-- Existential characterization of `Nonempty (DivisibleBy Γ ℕ)` on any additive monoid `Γ`: a
-constructive `DivisibleBy Γ ℕ` structure exists if and only if scalar multiplication by every
-nonzero `n : ℕ` is surjective on `Γ` (constructed via `divisibleByOfSMulRightSurj`). -/
-theorem nonempty_divisibleBy_nat_iff :
-    Nonempty (DivisibleBy Γ ℕ) ↔ ∀ (n : ℕ), n ≠ 0 → ∀ g : Γ, ∃ h : Γ, n • h = g :=
-  ⟨fun ⟨_⟩ _ hn g ↦ DivisibleBy.surjective_smul Γ ℕ hn g,
-    fun H ↦ ⟨divisibleByOfSMulRightSurj Γ ℕ fun {n} hn g ↦ H n hn g⟩⟩
-
-end AddMonoid
-
-section OrderedGroup
-
-variable [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
-
-/-- On a linearly ordered additive commutative group `Γ`, multiplication by any positive natural
-number `0 < n` is strictly monotone. -/
-theorem nsmul_strictMono_of_pos {n : ℕ} (hn : 0 < n) : StrictMono (fun g : Γ ↦ n • g) := by
-  intro a b hab
-  induction n, hn using Nat.le_induction with
-  | base => simpa using hab
-  | succ k _ ih =>
-    change (k + 1) • a < (k + 1) • b
-    rw [succ_nsmul, succ_nsmul]
-    exact add_lt_add ih hab
-
-/-- On a linearly ordered additive commutative group `Γ`, multiplication by any nonzero natural
-number `n ≠ 0` is injective. -/
-theorem nsmul_injective_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
-    Function.Injective (fun g : Γ ↦ n • g) :=
-  (nsmul_strictMono_of_pos (Nat.pos_of_ne_zero hn)).injective
-
-/-- Every linearly ordered additive commutative group `Γ` is torsion-free: `n • g = 0 ↔ g = 0` for
-`n ≠ 0`. -/
-@[grind =]
-theorem nsmul_eq_zero_iff_of_ne_zero {n : ℕ} (hn : n ≠ 0) {g : Γ} :
-    n • g = 0 ↔ g = 0 := by
-  have h0 : (0 : Γ) = n • (0 : Γ) := (nsmul_zero n).symm
-  conv_lhs => rw [h0]
-  exact (nsmul_injective_of_ne_zero hn).eq_iff
-
-section Divisible
-
-variable [DivisibleBy Γ ℕ]
-
-/-- Uniqueness of division by `n ≠ 0` in a divisible linearly ordered abelian group `Γ`:
-`h = DivisibleBy.div g n` if and only if `n • h = g`. -/
-theorem eq_div_iff_nsmul_eq {n : ℕ} (hn : n ≠ 0) {g h : Γ} :
-    h = DivisibleBy.div g n ↔ n • h = g := by
-  refine ⟨fun hh ↦ hh ▸ DivisibleBy.div_cancel g hn, fun hh ↦ ?_⟩
-  exact nsmul_injective_of_ne_zero hn (hh.trans (DivisibleBy.div_cancel g hn).symm)
-
-/-- Cross-multiplication comparison for `DivisibleBy.div` at positive denominators `0 < m` and
-`0 < n` in a divisible linearly ordered abelian group `Γ`. -/
-theorem div_le_div_iff_of_pos {m n : ℕ} (hm : 0 < m) (hn : 0 < n) {a b : Γ} :
-    DivisibleBy.div a m ≤ DivisibleBy.div b n ↔ n • a ≤ m • b := by
-  rw [← (nsmul_strictMono_of_pos (Nat.mul_pos hm hn)).le_iff_le]
-  have hL : (m * n) • DivisibleBy.div a m = n • a := by
-    rw [mul_comm, mul_nsmul', DivisibleBy.div_cancel a hm.ne']
-  have hR : (m * n) • DivisibleBy.div b n = m • b := by
-    rw [mul_nsmul', DivisibleBy.div_cancel b hn.ne']
-  change (m * n) • DivisibleBy.div a m ≤ (m * n) • DivisibleBy.div b n ↔ n • a ≤ m • b
+/-- Cross-multiplication comparison at nonzero denominators `m` and `n` in a linearly ordered
+abelian group `Γ`: if `m • x = a` and `n • y = b`, then `x ≤ y ↔ n • a ≤ m • b`. -/
+theorem le_iff_of_nsmul_eq {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) {a b x y : Γ}
+    (hx : m • x = a) (hy : n • y = b) :
+    x ≤ y ↔ n • a ≤ m • b := by
+  rw [← nsmul_le_nsmul_iff_right (Nat.mul_ne_zero hm hn)]
+  have hL : (m * n) • x = n • a := by rw [mul_comm, mul_nsmul', hx]
+  have hR : (m * n) • y = m • b := by rw [mul_nsmul', hy]
   rw [hL, hR]
 
-/-- Clearing a positive denominator `0 < m` in `n • DivisibleBy.div a m ≤ b`. -/
-theorem nsmul_div_le_iff {m n : ℕ} (hm : 0 < m) {a b : Γ} :
-    n • DivisibleBy.div a m ≤ b ↔ n • a ≤ m • b := by
-  rw [← (nsmul_strictMono_of_pos hm).le_iff_le, ← mul_nsmul', mul_comm, mul_nsmul',
-    DivisibleBy.div_cancel a hm.ne']
-
-end Divisible
-
-end OrderedGroup
+/-- Clearing a nonzero denominator `m` in `n • x ≤ b` when `m • x = a`. -/
+theorem nsmul_le_iff_of_nsmul_eq {m n : ℕ} (hm : m ≠ 0) {a b x : Γ} (hx : m • x = a) :
+    n • x ≤ b ↔ n • a ≤ m • b := by
+  rw [← nsmul_le_nsmul_iff_right hm, ← mul_nsmul', mul_comm, mul_nsmul', hx]
 
 end DivisibleOrdered
 
@@ -174,7 +115,7 @@ theorem isRoot_scaleRoots_single_mul {Q : (nonnegSubring Γ K)[X]} {s : Γ} {z :
     ((Q.map (nonnegSubring Γ K).subtype).scaleRoots (single s 1)).IsRoot (single s 1 * z) := by
   rw [IsRoot.def, scaleRoots_eval_mul, hz.eq_zero, mul_zero]
 
-variable [DivisibleBy Γ ℕ]
+variable [IsDivisibleBy Γ ℕ]
 
 /-- Newton slope normalization over a divisible linearly ordered abelian group `Γ`: for any monic
 polynomial `P : K⟦Γ⟧[X]` with `0 < P.natDegree` and `P ≠ X ^ P.natDegree`, there exist an exponent
@@ -206,13 +147,18 @@ theorem exists_monic_nonnegSubring_scaleRoots {P : K⟦Γ⟧[X]} (hP : P.Monic)
       rw [hj0, coeff_X_pow, ite_eq_right hjm.ne]
     · rw [hP.coeff_natDegree, coeff_X_pow_self]
     · rw [coeff_eq_zero_of_natDegree_lt hmj, coeff_X_pow, ite_eq_right hmj.ne']
-  obtain ⟨j₀, hj₀mem, hmin⟩ :=
-    Finset.exists_min_image _ (fun j ↦ DivisibleBy.div (P.coeff j).order (m - j)) hJ
+  let q : ℕ → Γ := fun j ↦
+    if hj : j < m then
+      (IsDivisibleBy.exists_div (P.coeff j).order (Nat.sub_pos_of_lt hj).ne').choose
+    else 0
+  have hq : ∀ j < m, (m - j) • q j = (P.coeff j).order := fun j hj ↦ by
+    simpa [q, hj] using
+      (IsDivisibleBy.exists_div (P.coeff j).order (Nat.sub_pos_of_lt hj).ne').choose_spec
+  obtain ⟨j₀, hj₀mem, hmin⟩ := Finset.exists_min_image _ q hJ
   obtain ⟨hj₀m, hj₀ne⟩ := Finset.mem_filter.mp hj₀mem
   rw [Finset.mem_range] at hj₀m
-  set s : Γ := DivisibleBy.div (P.coeff j₀).order (m - j₀)
-  have hms_j₀ : (m - j₀) • s = (P.coeff j₀).order :=
-    DivisibleBy.div_cancel _ (Nat.sub_pos_of_lt hj₀m).ne'
+  set s : Γ := q j₀
+  have hms_j₀ : (m - j₀) • s = (P.coeff j₀).order := hq j₀ hj₀m
   have hlifts : P.scaleRoots (single (-s) 1) ∈ lifts (nonnegSubring Γ K).subtype := by
     refine (lifts_iff_coeff_lifts _).mpr fun j ↦ ?_
     refine ⟨⟨(P.scaleRoots (single (-s) 1)).coeff j, ?_⟩, rfl⟩
@@ -222,11 +168,11 @@ theorem exists_monic_nonnegSubring_scaleRoots {P : K⟦Γ⟧[X]} (hP : P.Monic)
     by_cases hj : P.coeff j = 0
     · simp [hj]
     rcases (le_natDegree_of_ne_zero hj).lt_or_eq with hjm | rfl
-    · have hs_le : s ≤ DivisibleBy.div (P.coeff j).order (m - j) :=
+    · have hs_le : s ≤ q j :=
         hmin j (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hjm, hj⟩)
       have hord_le : (m - j) • s ≤ (P.coeff j).order := by
-        have h1 := (nsmul_strictMono_of_pos (Nat.sub_pos_of_lt hjm)).monotone hs_le
-        rwa [DivisibleBy.div_cancel _ (Nat.sub_pos_of_lt hjm).ne'] at h1
+        have h1 := (nsmul_right_strictMono (Nat.sub_pos_of_lt hjm).ne').monotone hs_le
+        rwa [hq j hjm] at h1
       rw [orderTop_mul, ← order_eq_orderTop_of_ne_zero hj, orderTop_single one_ne_zero,
         ← WithTop.coe_add, ← WithTop.coe_zero, WithTop.coe_le_coe, ← sub_eq_add_neg]
       exact sub_nonneg.mpr hord_le
@@ -357,15 +303,17 @@ variable (Γ) in
 `QuadraticAlgebra R⟦Γ⟧ (C a) (C b)` with Hahn series `(QuadraticAlgebra R a b)⟦Γ⟧` over the
 quadratic coefficient algebra. -/
 noncomputable def quadraticAlgebraAlgEquiv (a b : R) :
-    QuadraticAlgebra R⟦Γ⟧ (C a) (C b) ≃ₐ[R⟦Γ⟧] HahnSeries Γ (QuadraticAlgebra R a b) where
-  toFun z := ⟨fun g ↦ ⟨z.re.coeff g, z.im.coeff g⟩, by exact isPWO_quadraticHahn_support a b z⟩
-  invFun w := ⟨w.map (QuadraticAlgebra.reₗ a b).toAddMonoidHom.toZeroHom,
-    w.map (QuadraticAlgebra.imₗ a b).toAddMonoidHom.toZeroHom⟩
-  left_inv z := by ext <;> rfl
-  right_inv w := by ext <;> rfl
-  map_mul' z₁ z₂ := by exact quadraticHahn_map_mul a b z₁ z₂
-  map_add' z₁ z₂ := by ext <;> rfl
-  commutes' x := by ext <;> simp
+    QuadraticAlgebra R⟦Γ⟧ (C a) (C b) ≃ₐ[R⟦Γ⟧] HahnSeries Γ (QuadraticAlgebra R a b) :=
+  AlgEquiv.ofCommutes
+    { toFun := fun z ↦
+        ⟨fun g ↦ ⟨z.re.coeff g, z.im.coeff g⟩, by exact isPWO_quadraticHahn_support a b z⟩
+      invFun := fun w ↦ ⟨w.map (QuadraticAlgebra.reₗ a b).toAddMonoidHom.toZeroHom,
+        w.map (QuadraticAlgebra.imₗ a b).toAddMonoidHom.toZeroHom⟩
+      left_inv := fun z ↦ by ext <;> rfl
+      right_inv := fun w ↦ by ext <;> rfl
+      map_mul' := fun z₁ z₂ ↦ by exact quadraticHahn_map_mul a b z₁ z₂
+      map_add' := fun z₁ z₂ ↦ by ext <;> rfl }
+    (fun x ↦ by ext <;> simp)
 
 /-- Explicit coefficientwise characterization of `quadraticAlgebraAlgEquiv`. -/
 theorem quadraticAlgebraAlgEquiv_def (a b : R) (z : QuadraticAlgebra R⟦Γ⟧ (C a) (C b)) (g : Γ) :
@@ -411,7 +359,7 @@ variable (Γ R) in
 `QuadraticAlgebra R⟦Γ⟧ (-1) 0` (`R⟦Γ⟧[i]`) with `(QuadraticAlgebra R (-1) 0)⟦Γ⟧` (`R[i]⟦Γ⟧`). -/
 noncomputable def quadraticAlgebraNegOneZeroAlgEquiv :
     QuadraticAlgebra R⟦Γ⟧ (-1) 0 ≃ₐ[R⟦Γ⟧] HahnSeries Γ (QuadraticAlgebra R (-1) 0) :=
-  (AlgEquiv.ofRingEquiv (f :=
+  (AlgEquiv.ofCommutes (e :=
     { toFun := fun z : QuadraticAlgebra R⟦Γ⟧ (-1) 0 ↦
         (⟨z.re, z.im⟩ : QuadraticAlgebra R⟦Γ⟧ (C (-1)) (C 0))
       invFun := fun z : QuadraticAlgebra R⟦Γ⟧ (C (-1)) (C 0) ↦
@@ -468,7 +416,7 @@ instance instIsQuadraticExtensionQuadraticAlgebra [StrongRankCondition R⟦Γ⟧
 
 end QuadraticExtension
 
-/-! ### Integral-root bound and descent of `RootableBy`, `IsAlgClosed`, and `IsRealClosed` -/
+/-! ### Integral-root bound and descent of `IsRootableBy`, `IsDivisibleBy`, and closures -/
 
 section IntegralRootAndDescent
 
@@ -478,7 +426,7 @@ variable {Γ K : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid �
 `y.leadingCoeff ^ n = x.leadingCoeff`. -/
 theorem nsmul_order_and_leadingCoeff_pow_of_pow_eq {x y : K⟦Γ⟧} {n : ℕ} (hyn : y ^ n = x) :
     n • y.order = x.order ∧ y.leadingCoeff ^ n = x.leadingCoeff := by
-  rw [← hyn, order_pow, TauCeti.hahnSeries_leadingCoeff_pow]
+  rw [← hyn, order_pow, HahnSeries.leadingCoeff_pow]
   exact ⟨rfl, rfl⟩
 
 /-- Necessity direction of the `n`-th power criterion in `K⟦Γ⟧`: if `y ^ n = x`, then `x.order` is
@@ -535,7 +483,7 @@ theorem mem_nonnegSubring_and_isRoot_coeff_zero_of_monic_isRoot {p : K[X]} (hp :
         add_comm] at h0
       exact h0
     have hxd : (x ^ d).orderTop = ((d • x.order : Γ) : WithTop Γ) := by
-      rw [TauCeti.hahnSeries_orderTop_pow, ← order_eq_orderTop_of_ne_zero hx_ne, WithTop.coe_nsmul]
+      rw [HahnSeries.orderTop_pow, ← order_eq_orderTop_of_ne_zero hx_ne, WithTop.coe_nsmul]
     have hrest_gt : (x ^ d).orderTop < rest.orderTop := by
       rw [hxd]
       by_cases hr0 : rest = 0
@@ -554,12 +502,12 @@ theorem mem_nonnegSubring_and_isRoot_coeff_zero_of_monic_isRoot {p : K[X]} (hp :
         by_cases hcj : p.coeff j = 0
         · simp [hcj]
         · rw [orderTop_mul, C_apply, orderTop_single hcj, WithTop.coe_zero, zero_add,
-            TauCeti.hahnSeries_orderTop_pow, ← order_eq_orderTop_of_ne_zero hx_ne,
+            HahnSeries.orderTop_pow, ← order_eq_orderTop_of_ne_zero hx_ne,
             ← WithTop.coe_nsmul, WithTop.coe_lt_coe]
           refine lt_of_le_of_lt hle ?_
           obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hj
           have hkn : (k + 1) • x.order < 0 := by
-            simpa using nsmul_strictMono_of_pos (Nat.succ_pos k) hord_neg
+            simpa using nsmul_right_strictMono (Nat.succ_ne_zero k) hord_neg
           rw [hk, add_assoc]
           simpa [add_nsmul] using add_lt_add_right hkn (j • x.order)
     have hord_sum := orderTop_add_eq_left hrest_gt
@@ -582,11 +530,10 @@ theorem mem_nonnegSubring_and_isRoot_coeff_zero_of_monic_isRoot {p : K[X]} (hp :
 
 /-- If every nonzero element of `K⟦Γ⟧` is an `n`-th power for every `n ≠ 0`, then `K` is rootable
 by `ℕ` and `Γ` is divisible by `ℕ`. -/
-theorem rootableBy_and_divisibleBy_of_forall_exists_pow_eq
+theorem isRootableBy_and_isDivisibleBy_of_forall_exists_pow_eq
     (H : ∀ {n : ℕ}, n ≠ 0 → ∀ x : K⟦Γ⟧, x ≠ 0 → ∃ y : K⟦Γ⟧, y ^ n = x) :
-    Nonempty (RootableBy K ℕ) ∧ Nonempty (DivisibleBy Γ ℕ) := by
-  refine ⟨⟨rootableByOfPowLeftSurj K ℕ fun {n} hn a ↦ ?_⟩,
-    ⟨divisibleByOfSMulRightSurj Γ ℕ fun {n} hn g ↦ ?_⟩⟩
+    IsRootableBy K ℕ ∧ IsDivisibleBy Γ ℕ := by
+  refine ⟨⟨fun a {n} hn ↦ ?_⟩, ⟨fun g {n} hn ↦ ?_⟩⟩
   · by_cases ha : a = 0
     · exact ⟨0, by simp [ha, zero_pow hn]⟩
     · obtain ⟨y, hy⟩ := H hn (C a) (C_ne_zero ha)
@@ -606,9 +553,9 @@ theorem isAlgClosed_of_isAlgClosed_hahnSeries [IsAlgClosed K⟦Γ⟧] : IsAlgClo
   exact ⟨x.coeff 0, (mem_nonnegSubring_and_isRoot_coeff_zero_of_monic_isRoot hpmon hx).2⟩
 
 /-- If `K⟦Γ⟧` is algebraically closed, then the value group `Γ` is divisible by `ℕ`. -/
-theorem nonempty_divisibleBy_of_isAlgClosed_hahnSeries [IsAlgClosed K⟦Γ⟧] :
-    Nonempty (DivisibleBy Γ ℕ) := by
-  refine ⟨divisibleByOfSMulRightSurj Γ ℕ fun {n} hn g ↦ ?_⟩
+theorem isDivisibleBy_of_isAlgClosed_hahnSeries [IsAlgClosed K⟦Γ⟧] :
+    IsDivisibleBy Γ ℕ := by
+  refine ⟨fun g {n} hn ↦ ?_⟩
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (single g (1 : K)) (Nat.pos_of_ne_zero hn)
   refine ⟨y.order, ?_⟩
   simpa using (nsmul_order_and_leadingCoeff_pow_of_pow_eq hy).1
@@ -652,8 +599,8 @@ theorem isRealClosed_of_isRealClosed_hahnSeries [IsRealClosed R⟦Γ⟧] :
     exact ⟨x.coeff 0, hpx⟩
 
 /-- If `R⟦Γ⟧` is real closed, then the value group `Γ` is divisible by `ℕ`. -/
-theorem nonempty_divisibleBy_of_isRealClosed_hahnSeries [IsRealClosed R⟦Γ⟧] :
-    Nonempty (DivisibleBy Γ ℕ) := by
+theorem isDivisibleBy_of_isRealClosed_hahnSeries [IsRealClosed R⟦Γ⟧] :
+    IsDivisibleBy Γ ℕ := by
   have hdiv2 : ∀ h : Γ, ∃ w : Γ, 2 • w = h := fun h ↦ by
     rcases IsRealClosed.isSquare_or_isSquare_neg (single h (1 : R)) with ⟨u, hu⟩ | ⟨u, hu⟩
     · have hu2 : u ^ 2 = single h (1 : R) := by simpa [sq] using hu.symm
@@ -664,17 +611,14 @@ theorem nonempty_divisibleBy_of_isRealClosed_hahnSeries [IsRealClosed R⟦Γ⟧]
       have hu2 : u ^ 2 = single h (-1 : R) := by simpa [sq] using hu.symm
       have hne : (-1 : R) ≠ 0 := neg_ne_zero.mpr one_ne_zero
       exact ⟨u.order, by simpa [hne] using (nsmul_order_and_leadingCoeff_pow_of_pow_eq hu2).1⟩
-  refine ⟨divisibleByOfSMulRightSurj Γ ℕ fun {n} hn g ↦ ?_⟩
+  refine ⟨fun g {n} hn ↦ ?_⟩
   induction n using Nat.strong_induction_on generalizing g with
   | ind n ih =>
     rcases Nat.even_or_odd n with ⟨m, rfl⟩ | hodd
     · have hm0 : m ≠ 0 := by omega
       obtain ⟨u, hu⟩ := hdiv2 g
-      obtain ⟨v, hv⟩ := ih m (by omega) hm0 u
-      refine ⟨v, ?_⟩
-      change (m + m) • v = g
-      have hmv : m • v = u := hv
-      rw [add_nsmul, hmv, ← two_nsmul, hu]
+      obtain ⟨v, hv⟩ := ih m (by omega) u hm0
+      exact ⟨v, by rw [add_nsmul, hv, ← two_nsmul, hu]⟩
     · obtain ⟨u, hu⟩ := IsRealClosed.exists_eq_pow_of_odd (single g (1 : R)) hodd
       refine ⟨u.order, ?_⟩
       simpa using (nsmul_order_and_leadingCoeff_pow_of_pow_eq hu.symm).1
@@ -700,9 +644,9 @@ theorem not_isRealClosed_hahnSeries_int_real :
     ¬ IsRealClosed ℝ⟦ℤ⟧ := by
   intro hrc
   have : IsRealClosed ℝ⟦ℤ⟧ := hrc
-  obtain ⟨d⟩ := nonempty_divisibleBy_of_isRealClosed_hahnSeries (Γ := ℤ) (R := ℝ)
-  have h := d.div_cancel (1 : ℤ) (two_ne_zero : (2 : ℕ) ≠ 0)
-  rw [nsmul_eq_mul] at h
+  have hdiv := isDivisibleBy_of_isRealClosed_hahnSeries (Γ := ℤ) (R := ℝ)
+  obtain ⟨m, hm⟩ := hdiv.exists_div (1 : ℤ) (two_ne_zero : (2 : ℕ) ≠ 0)
+  rw [nsmul_eq_mul] at hm
   omega
 
 /-- Separating witness: although `ℂ` is algebraically closed, `ℂ⟦ℤ⟧` is not algebraically closed
@@ -711,9 +655,9 @@ theorem not_isAlgClosed_hahnSeries_int_complex :
     ¬ IsAlgClosed ℂ⟦ℤ⟧ := by
   intro hac
   have : IsAlgClosed ℂ⟦ℤ⟧ := hac
-  obtain ⟨d⟩ := nonempty_divisibleBy_of_isAlgClosed_hahnSeries (Γ := ℤ) (K := ℂ)
-  have h := d.div_cancel (1 : ℤ) (two_ne_zero : (2 : ℕ) ≠ 0)
-  rw [nsmul_eq_mul] at h
+  have hdiv := isDivisibleBy_of_isAlgClosed_hahnSeries (Γ := ℤ) (K := ℂ)
+  obtain ⟨m, hm⟩ := hdiv.exists_div (1 : ℤ) (two_ne_zero : (2 : ℕ) ≠ 0)
+  rw [nsmul_eq_mul] at hm
   omega
 
 /-- Separating witness: although the value group `ℚ` is divisible by `ℕ`, `ℚ⟦ℚ⟧` is not real closed

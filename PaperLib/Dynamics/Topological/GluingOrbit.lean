@@ -62,6 +62,12 @@ the Bomfim–Varandas gluing-orbit property, and induced Vietoris hyperspace hom
 - `Dynamics.IsSinglePeriodicOrbit`, `Dynamics.HasGluingOrbit.perfectSpace_or_isSinglePeriodicOrbit`:
   single periodic orbits and the isolated-point gluing dichotomy.
 - `Homeomorph.nonemptyCompactsMap`: induced homeomorphism on `TopologicalSpace.NonemptyCompacts`.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Welington Cordeiro, José Cueto, *Gluing-orbit property,
+  local stable/unstable sets, and induced dynamics on hyperspace*, arXiv:2405.17574 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -465,12 +471,12 @@ theorem gluingStartTime_succ (m t : ℕ → ℕ) (j : ℕ) :
 /-- Cumulative start time `s_j = ∑_{i < j} (m_i + t_i)` for finite block-length and gap sequences
 `m t : Fin k → ℕ`. -/
 def finGluingStartTime {k : ℕ} (m t : Fin k → ℕ) (j : Fin k) : ℕ :=
-  ∑ i : Fin j.1, (m ⟨i.1, i.2.trans j.2⟩ + t ⟨i.1, i.2.trans j.2⟩)
+  ∑ i : Fin j.val, (m ⟨i.val, i.isLt.trans j.isLt⟩ + t ⟨i.val, i.isLt.trans j.isLt⟩)
 
 /-- Definitional unfolding of `Dynamics.finGluingStartTime`. -/
 lemma finGluingStartTime_def {k : ℕ} (m t : Fin k → ℕ) (j : Fin k) :
     finGluingStartTime m t j =
-      ∑ i : Fin j.1, (m ⟨i.1, i.2.trans j.2⟩ + t ⟨i.1, i.2.trans j.2⟩) := rfl
+      ∑ i : Fin j.val, (m ⟨i.val, i.isLt.trans j.isLt⟩ + t ⟨i.val, i.isLt.trans j.isLt⟩) := rfl
 
 /-- At `⟨0, hk⟩`, `Dynamics.finGluingStartTime` is `0`. -/
 @[simp]
@@ -485,11 +491,11 @@ theorem finGluingStartTime_succ {k : ℕ} (m t : Fin k → ℕ) {j : ℕ} (hj : 
   dsimp only [finGluingStartTime]; rw [Fin.sum_univ_castSucc]; rfl
 
 private lemma finGluingStartTime_eq_gluingStartTime {k : ℕ} {m t : Fin k → ℕ} {m' t' : ℕ → ℕ}
-    {j : Fin k} (hm : ∀ (i : ℕ) (hi : i < j.1), m' i = m ⟨i, hi.trans j.2⟩)
-    (ht : ∀ (i : ℕ) (hi : i < j.1), t' i = t ⟨i, hi.trans j.2⟩) :
-    finGluingStartTime m t j = gluingStartTime m' t' j.1 := by
+    {j : Fin k} (hm : ∀ (i : ℕ) (hi : i < j.val), m' i = m ⟨i, hi.trans j.isLt⟩)
+    (ht : ∀ (i : ℕ) (hi : i < j.val), t' i = t ⟨i, hi.trans j.isLt⟩) :
+    finGluingStartTime m t j = gluingStartTime m' t' j.val := by
   rw [finGluingStartTime_def, gluingStartTime_def, ← Fin.sum_univ_eq_sum_range]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [hm i.1 i.2, ht i.1 i.2]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hm i.val i.isLt, ht i.val i.isLt]
 
 variable {X : Type*} [PseudoMetricSpace X]
 
@@ -564,14 +570,14 @@ theorem HasGluingOrbit.trace_fin {f : X → X} (h : HasGluingOrbit f) {ε : ℝ}
   refine ⟨M, hM_pos, fun k hk C ↦ ?_⟩
   let C' : ℕ → X × ℕ := fun i ↦ if hi : i < k then C ⟨i, hi⟩ else C ⟨0, hk⟩
   obtain ⟨t', ht', z, hz⟩ := htrace C'
-  let t : Fin k → ℕ := fun j ↦ t' j.1
-  refine ⟨t, fun j ↦ ht' j.1, z, fun j l hl ↦ ?_⟩
+  let t : Fin k → ℕ := fun j ↦ t' j.val
+  refine ⟨t, fun j ↦ ht' j.val, z, fun j l hl ↦ ?_⟩
   have hstart : finGluingStartTime (fun i ↦ (C i).2) t j =
-      gluingStartTime (fun i ↦ (C' i).2) t' j.1 :=
-    finGluingStartTime_eq_gluingStartTime (fun i hi ↦ by simp [C', hi.trans j.2]) (fun _ _ ↦ rfl)
-  have hCj : C' j.1 = C j := dite_eq_left j.2
+      gluingStartTime (fun i ↦ (C' i).2) t' j.val :=
+    finGluingStartTime_eq_gluingStartTime (fun i hi ↦ by simp [C', hi.trans j.isLt]) (fun _ _ ↦ rfl)
+  have hCj : C' j.val = C j := dite_eq_left j.isLt
   rw [hstart]
-  have hstep := hz j.1 l (by simpa only [hCj] using hl)
+  have hstep := hz j.val l (by simpa only [hCj] using hl)
   rwa [hCj] at hstep
 
 /-- Two-piece orbit-segment `ε`-tracing extracted uniformly in `M` from `Dynamics.HasGluingOrbit`:
@@ -583,7 +589,7 @@ theorem HasGluingOrbit.trace_pair {f : X → X} (h : HasGluingOrbit f) {ε : ℝ
         (∀ l ≤ m₂, dist (f^[m₁ + t + l] z) (f^[l] x₂) ≤ ε) := by
   obtain ⟨M, hM_pos, hfin⟩ := h.trace_fin hε
   refine ⟨M, hM_pos, fun x₁ m₁ x₂ m₂ ↦ ?_⟩
-  let C : Fin 2 → X × ℕ := fun j ↦ if j.1 = 0 then (x₁, m₁) else (x₂, m₂)
+  let C : Fin 2 → X × ℕ := fun j ↦ if j.val = 0 then (x₁, m₁) else (x₂, m₂)
   obtain ⟨t, ht, z, hz⟩ := hfin 2 (by omega) C
   have hs0 : finGluingStartTime (fun i ↦ (C i).2) t 0 = 0 :=
     finGluingStartTime_zero (by omega) _ _
@@ -623,9 +629,9 @@ theorem hasGluingOrbit_iff_finite {X : Type*} [PseudoMetricSpace X] [CompactSpac
       (f^[l] (C j).1) ≤ ε}
   have hS_closed : ∀ j l : ℕ, IsClosed (S j l) := by
     intro j l
-    let proj : (ℕ → ZMod M) → (Fin j → ZMod M) := fun τ i ↦ τ i.1
-    have hproj_cont : Continuous proj := continuous_pi fun i ↦ continuous_apply i.1
-    let sFin : (Fin j → ZMod M) → ℕ := fun σ ↦ ∑ i : Fin j, ((C i.1).2 + gapVal (σ i))
+    let proj : (ℕ → ZMod M) → (Fin j → ZMod M) := fun τ i ↦ τ i.val
+    have hproj_cont : Continuous proj := continuous_pi fun i ↦ continuous_apply i.val
+    let sFin : (Fin j → ZMod M) → ℕ := fun σ ↦ ∑ i : Fin j, ((C i.val).2 + gapVal (σ i))
     have hs_eq : ∀ τ : ℕ → ZMod M,
         gluingStartTime (fun i ↦ (C i).2) (fun i ↦ gapVal (τ i)) j = sFin (proj τ) := fun τ ↦ by
       rw [gluingStartTime_def, ← Fin.sum_univ_eq_sum_range]
@@ -648,7 +654,7 @@ theorem hasGluingOrbit_iff_finite {X : Type*} [PseudoMetricSpace X] [CompactSpac
     exact fun j hj l hl ↦ hp j (by omega) l hl
   have hF_nonempty : ∀ N : ℕ, (F N).Nonempty := by
     intro N
-    let Cfin : Fin (N + 1) → X × ℕ := fun j ↦ C j.1
+    let Cfin : Fin (N + 1) → X × ℕ := fun j ↦ C j.val
     obtain ⟨tfin, htfin, z, hz⟩ := htrace (N + 1) (Nat.succ_pos N) Cfin
     let τ : ℕ → ZMod M := fun i ↦ if hi : i < N + 1 then ((tfin ⟨i, hi⟩ - 1 : ℕ) : ZMod M) else 0
     have hgap_τ : ∀ (i : ℕ) (hi : i < N + 1), gapVal (τ i) = tfin ⟨i, hi⟩ := by
@@ -731,11 +737,11 @@ theorem HasGluingOrbit.symm {X : Type*} [PseudoMetricSpace X] [CompactSpace X] {
   obtain ⟨M, hM_pos, hfin⟩ := hf.trace_fin hε
   refine ⟨M, hM_pos, fun k hk C ↦ ?_⟩
   let m : Fin k → ℕ := fun j ↦ (C j).2
-  let rev : Fin k → Fin k := fun j ↦ ⟨k - 1 - j.1, by omega⟩
+  let rev : Fin k → Fin k := fun j ↦ ⟨k - 1 - j.val, by omega⟩
   let C' : Fin k → X × ℕ := fun j' ↦ ((⇑f.symm)^[m (rev j')] (C (rev j')).1, m (rev j'))
   obtain ⟨t', ht', z, hz⟩ := hfin k hk C'
   let t : Fin k → ℕ := fun j ↦
-    if hj : j.1 + 1 < k then t' ⟨k - 1 - (j.1 + 1), by omega⟩ else t' ⟨0, hk⟩
+    if hj : j.val + 1 < k then t' ⟨k - 1 - (j.val + 1), by omega⟩ else t' ⟨0, hk⟩
   have ht_bounds : ∀ j : Fin k, 1 ≤ t j ∧ t j ≤ M := fun j ↦ by
     dsimp only [t]; split_ifs with hj <;> exact ht' _
   let s : Fin k → ℕ := finGluingStartTime m t
@@ -769,7 +775,7 @@ theorem HasGluingOrbit.symm {X : Type*} [PseudoMetricSpace X] [CompactSpace X] {
   change l ≤ m j at hl
   have hrev_rev : rev (rev j) = j := by ext; dsimp only [rev]; omega
   have hS_eq : (s j + l) + (s' (rev j) + (m j - l)) = S := by
-    have hinv := hsum_inv j.1 j.2
+    have hinv := hsum_inv j.val j.isLt
     change s j + s' (rev j) + m j = S at hinv
     omega
   have hlhs : (⇑f.symm)^[s j + l] ((⇑f)^[S] z) = (⇑f)^[s' (rev j) + (m j - l)] z := by
@@ -852,10 +858,10 @@ theorem HasTwoSidedShadowing.hasGluingOrbit {X : Type*} [MetricSpace X] [Compact
     exact ⟨p, hpF, hxp⟩
   have hhit_pos := isTopologicallyTransitive_iff_exists_pos.mp htrans
   have hbridge_ex : ∀ (p q : F), ∃ tw : ℕ × X,
-      1 ≤ tw.1 ∧ dist tw.2 p.1 < η ∧ dist ((⇑f)^[tw.1] tw.2) q.1 < η := fun p q ↦ by
-    obtain ⟨τ, hτ_pos, _, ⟨w, hw, rfl⟩, hfw⟩ := hhit_pos (Metric.ball p.1 η) (Metric.ball q.1 η)
-      Metric.isOpen_ball ⟨p.1, Metric.mem_ball_self hη_pos⟩
-      Metric.isOpen_ball ⟨q.1, Metric.mem_ball_self hη_pos⟩
+      1 ≤ tw.1 ∧ dist tw.2 p.val < η ∧ dist ((⇑f)^[tw.1] tw.2) q.val < η := fun p q ↦ by
+    obtain ⟨τ, hτ_pos, _, ⟨w, hw, rfl⟩, hfw⟩ := hhit_pos (Metric.ball p.val η) (Metric.ball q.val η)
+      Metric.isOpen_ball ⟨p.val, Metric.mem_ball_self hη_pos⟩
+      Metric.isOpen_ball ⟨q.val, Metric.mem_ball_self hη_pos⟩
     exact ⟨(τ, w), hτ_pos, Metric.mem_ball.mp hw, Metric.mem_ball.mp hfw⟩
   choose bridgePair hbridge_ge1 hbridge_start hbridge_end using hbridge_ex
   let bridgeTime : F → F → ℕ := fun p q ↦ (bridgePair p q).1
@@ -899,19 +905,19 @@ theorem HasTwoSidedShadowing.hasGluingOrbit {X : Type*} [MetricSpace X] [Compact
         have hτ1 : 1 ≤ τ := hbridge_ge1 p q
         have hτM : τ ≤ M := hbridge_le_M p q
         let t : Fin (k + 1) → ℕ := fun j ↦
-          if hj : j.1 < k - 1 then tinit ⟨j.1, by omega⟩ else τ
+          if hj : j.val < k - 1 then tinit ⟨j.val, by omega⟩ else τ
         have ht_bounds : ∀ j : Fin (k + 1), 1 ≤ t j ∧ t j ≤ M := fun j ↦ by
           dsimp only [t]; split_ifs with hj
-          · exact htinit ⟨j.1, by omega⟩
+          · exact htinit ⟨j.val, by omega⟩
           · exact ⟨hτ1, hτM⟩
         have hs_cast : ∀ j : Fin k, finGluingStartTime (fun i ↦ (C i).2) t j.castSucc =
             finGluingStartTime (fun i ↦ (Cinit i).2) tinit j := by
           intro j
           dsimp only [finGluingStartTime]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hij : i.1 < j.1 := i.2
-          have hi_lt : i.1 < k - 1 := by have := j.2; omega
-          have ht_i : t ⟨i.1, by omega⟩ = tinit ⟨i.1, by omega⟩ := dite_eq_left hi_lt
+          have hij : i.val < j.val := i.isLt
+          have hi_lt : i.val < k - 1 := by have := j.isLt; omega
+          have ht_i : t ⟨i.val, by omega⟩ = tinit ⟨i.val, by omega⟩ := dite_eq_left hi_lt
           simp only [Cinit, Fin.castSucc_mk, ht_i]
         have hs_last : finGluingStartTime (fun i ↦ (C i).2) t (Fin.last k) = E + τ := by
           have hsucc := finGluingStartTime_succ (fun i ↦ (C i).2) t (j := k - 1) (by omega)
@@ -939,16 +945,16 @@ theorem HasTwoSidedShadowing.hasGluingOrbit {X : Type*} [MetricSpace X] [Compact
             rw [h1, h2]
             have hfuw : dist (f u) (f w) < δ / 2 := huc (by
               have hwp := hbridge_start p q
-              linarith [dist_triangle u p.1 w, dist_comm p.1 w])
+              linarith [dist_triangle u p.val w, dist_comm p.val w])
             split_ifs with hlt
             · rw [Nat.add_sub_cancel_left, Function.iterate_one]
               exact hfuw.trans (half_lt_self hδ_pos)
             · have hτ_eq : τ = 1 := by omega
               have hsub0 : E + 1 - (E + τ) = 0 := by omega
               rw [hsub0, Function.iterate_zero, id_eq]
-              have hfwq : dist ((⇑f)^[τ] w) q.1 < η := hbridge_end p q
+              have hfwq : dist ((⇑f)^[τ] w) q.val < η := hbridge_end p q
               rw [hτ_eq, Function.iterate_one] at hfwq
-              linarith [dist_triangle (f u) (f w) v, dist_triangle (f w) q.1 v, dist_comm q.1 v]
+              linarith [dist_triangle (f u) (f w) v, dist_triangle (f w) q.val v, dist_comm q.val v]
           · have h1 : ξnat n = if n < E + τ then (⇑f)^[n - E] w else (⇑f)^[n - (E + τ)] v :=
               ite_eq_right (by omega)
             have h2 : ξnat (n + 1) =
@@ -968,7 +974,7 @@ theorem HasTwoSidedShadowing.hasGluingOrbit {X : Type*} [MetricSpace X] [Compact
                   rw [← hsubτ, Function.iterate_succ_apply']
                 rw [hsub0, Function.iterate_zero, id_eq, hf_iter]
                 have hfwq := hbridge_end p q
-                linarith [dist_triangle ((⇑f)^[τ] w) q.1 v, dist_comm q.1 v]
+                linarith [dist_triangle ((⇑f)^[τ] w) q.val v, dist_comm q.val v]
             · rw [ite_eq_right hn_lt, ite_eq_right (by omega)]
               have hstep : n + 1 - (E + τ) = (n - (E + τ)) + 1 := by omega
               rw [hstep, Function.iterate_succ_apply', dist_self]; exact hδ_pos
@@ -998,7 +1004,7 @@ theorem HasTwoSidedShadowing.hasGluingOrbit {X : Type*} [MetricSpace X] [Compact
                 have hs_b1 := finGluingStartTime_succ (fun i ↦ (Cinit i).2) tinit hb1
                 omega
             have hle_E : finGluingStartTime (fun i ↦ (Cinit i).2) tinit j₀ + l ≤ E :=
-              (Nat.add_le_add_left hl _).trans (hs_mono (k - 1 - j₀.1) j₀.1 j₀.2 (by omega))
+              (Nat.add_le_add_left hl _).trans (hs_mono (k - 1 - j₀.val) j₀.val j₀.isLt (by omega))
             have h1 : ξnat (finGluingStartTime (fun i ↦ (Cinit i).2) tinit j₀ + l) =
                 ξinit (finGluingStartTime (fun i ↦ (Cinit i).2) tinit j₀ + l) :=
               ite_eq_left hle_E
@@ -1109,13 +1115,13 @@ theorem HasGluingOrbit.perfectSpace_or_isSinglePeriodicOrbit {X : Type*} [Metric
   refine ⟨x, g, hg1, hfgx, Subset.antisymm (fun y _ ↦ ?_) (subset_univ _)⟩
   by_contra hy
   simp only [Set.mem_ofPred_eq, not_exists, not_and] at hy
-  let S : Finset ℝ := insert ε ((Finset.univ : Finset (Fin g)).image fun k ↦ dist (f^[k.1] x) y)
+  let S : Finset ℝ := insert ε ((Finset.univ : Finset (Fin g)).image fun k ↦ dist (f^[k.val] x) y)
   have hS_ne : S.Nonempty := Finset.insert_nonempty _ _
   have hS_pos : 0 < S.min' hS_ne := (S.lt_min'_iff hS_ne).mpr fun r hr ↦ by
     rcases Finset.mem_insert.mp hr with rfl | hr'
     · exact hε_pos
     · obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hr'
-      exact dist_pos.mpr (hy k.1 k.2)
+      exact dist_pos.mpr (hy k.val k.isLt)
   let δ := S.min' hS_ne / 2
   have hδ_lt_min : δ < S.min' hS_ne := half_lt_self hS_pos
   have hδ_lt_ε : δ < ε := hδ_lt_min.trans_le (Finset.min'_le S ε (Finset.mem_insert_self ε _))

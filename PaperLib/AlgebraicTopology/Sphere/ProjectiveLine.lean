@@ -50,11 +50,11 @@ private lemma eq_affineParam_one_zero_of_notMem_affineOpen_zero {p : ComplexProj
     (hp : p ∉ affineOpen (0 : Fin 2)) : p = affineParam 1 0 := by
   induction p using ComplexProjectiveSpace.inductionOn with
   | h v =>
-    have hv0 : v.1 0 = 0 := by simpa [mk_mem_affineOpen_iff] using hp
-    have hvnorm : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-      have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℂ) v.1).symm
-      rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.2, one_pow] at h; exact h
-    have hv1 : ‖v.1 1‖ = 1 := by rw [hv0, norm_zero] at hvnorm; nlinarith [norm_nonneg (v.1 1)]
+    have hv0 : v.val 0 = 0 := by simpa [mk_mem_affineOpen_iff] using hp
+    have hvnorm : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+      have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℂ) v.val).symm
+      rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.property, one_pow] at h; exact h
+    have hv1 : ‖v.val 1‖ = 1 := by rw [hv0, norm_zero] at hvnorm; nlinarith [norm_nonneg (v.val 1)]
     have hmem : mk 1 v ∈ affineOpen 1 :=
       (mk_mem_affineOpen_iff 1 v).2 (norm_ne_zero_iff.1 (hv1.trans_ne one_ne_zero))
     have hrec := affineParam_ratio 1 hmem
@@ -148,14 +148,14 @@ theorem homeomorphOnePoint_affineParam_one_zero :
 $v_1 / v_0$. -/
 @[simp, grind =]
 theorem homeomorphOnePoint_mk_of_ne_zero {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
-    (hv : v.1 0 ≠ 0) :
-    homeomorphOnePoint (mk 1 v) = ((v.1 1 / v.1 0 : ℂ) : OnePoint ℂ) := by
+    (hv : v.val 0 ≠ 0) :
+    homeomorphOnePoint (mk 1 v) = ((v.val 1 / v.val 0 : ℂ) : OnePoint ℂ) := by
   rw [homeomorphOnePoint_apply_of_mem_affineOpen ((mk_mem_affineOpen_iff 0 v).2 hv), ratio_mk]
 
 /-- On homogeneous representatives with $v_0 = 0$, `homeomorphOnePoint` evaluates to $\infty$. -/
 @[simp, grind =]
 theorem homeomorphOnePoint_mk_of_eq_zero {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
-    (hv : v.1 0 = 0) :
+    (hv : v.val 0 = 0) :
     homeomorphOnePoint (mk 1 v) = ∞ :=
   homeomorphOnePoint_apply_of_notMem_affineOpen (by simp [hv])
 
@@ -190,13 +190,13 @@ private lemma continuous_classicalHopfVec : Continuous classicalHopfVec := by
   · exact continuous_const.mul (Complex.continuous_im.comp ((continuous_star.comp c0).mul c1))
 
 private lemma classicalHopfVec_mem_sphere (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    classicalHopfVec v.1 ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
+    classicalHopfVec v.val ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := by
   rw [mem_sphere_zero_iff_norm]
-  have hv : ‖v.1.ofLp 0‖ ^ 2 + ‖v.1.ofLp 1‖ ^ 2 = 1 := by
-    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℂ) v.1).symm
-    rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.2, one_pow] at h; exact h
-  have hsq : ‖classicalHopfVec v.1‖ ^ 2 = 1 := by rw [norm_classicalHopfVec_sq, hv, one_pow]
-  nlinarith [norm_nonneg (classicalHopfVec v.1)]
+  have hv : ‖v.val.ofLp 0‖ ^ 2 + ‖v.val.ofLp 1‖ ^ 2 = 1 := by
+    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℂ) v.val).symm
+    rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.property, one_pow] at h; exact h
+  have hsq : ‖classicalHopfVec v.val‖ ^ 2 = 1 := by rw [norm_classicalHopfVec_sq, hv, one_pow]
+  nlinarith [norm_nonneg (classicalHopfVec v.val)]
 
 /-- The explicit classical quadratic Hopf map
 $S(\mathbb{C}^2) \to S^2 \subseteq \mathbb{R}^3$ sending $(z_0, z_1)$ to
@@ -204,45 +204,46 @@ $(\lvert z_0 \rvert^2 - \lvert z_1 \rvert^2, 2\,\mathrm{Re}(\overline{z_0} z_1),
 2\,\mathrm{Im}(\overline{z_0} z_1))$. -/
 def classicalHopfMap :
     C(sphere (0 : EuclideanSpace ℂ (Fin 2)) 1, sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) where
-  toFun v := ⟨classicalHopfVec v.1, classicalHopfVec_mem_sphere v⟩
-  continuous_toFun := (continuous_classicalHopfVec.comp continuous_subtype_val).subtype_mk _
+  toFun v := ⟨classicalHopfVec v.val, classicalHopfVec_mem_sphere v⟩
+  continuous_toFun := (continuous_classicalHopfVec.comp continuous_subtypeVal).subtype_mk _
 
 /-- Coordinate vector formula for `TauCeti.classicalHopfMap`. -/
 theorem classicalHopfMap_def (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) =
-      !₂[‖v.1 0‖ ^ 2 - ‖v.1 1‖ ^ 2, 2 * (star (v.1 0) * v.1 1).re,
-        2 * (star (v.1 0) * v.1 1).im] := by rfl
+      !₂[‖v.val 0‖ ^ 2 - ‖v.val 1‖ ^ 2, 2 * (star (v.val 0) * v.val 1).re,
+        2 * (star (v.val 0) * v.val 1).im] := by rfl
 
 /-- Zeroth coordinate of `TauCeti.classicalHopfMap v`. -/
 @[simp, grind =]
 theorem classicalHopfMap_apply_zero (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) 0 = ‖v.1 0‖ ^ 2 - ‖v.1 1‖ ^ 2 := by rfl
+    (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) 0 = ‖v.val 0‖ ^ 2 - ‖v.val 1‖ ^ 2 := by rfl
 
 /-- First coordinate of `TauCeti.classicalHopfMap v`. -/
 @[simp, grind =]
 theorem classicalHopfMap_apply_one (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) 1 = 2 * (star (v.1 0) * v.1 1).re := by rfl
+    (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) 1 = 2 * (star (v.val 0) * v.val 1).re := by rfl
 
 /-- Second coordinate of `TauCeti.classicalHopfMap v`. -/
 @[simp, grind =]
 theorem classicalHopfMap_apply_two (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) 2 = 2 * (star (v.1 0) * v.1 1).im := by rfl
+    (classicalHopfMap v : EuclideanSpace ℝ (Fin 3)) 2 = 2 * (star (v.val 0) * v.val 1).im := by rfl
 
 /-- `TauCeti.classicalHopfMap` is invariant under the unit-circle scalar action on `S(ℂ²)`. -/
 @[simp, grind =]
 theorem classicalHopfMap_smul (c : sphere (0 : ℂ) 1)
     (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     classicalHopfMap (c • v) = classicalHopfMap v := by
-  have hc : ‖(c : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.1 c.2
+  have hc : ‖(c : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.1 c.property
   have hc_star : star (c : ℂ) * (c : ℂ) = 1 := by
     rw [mul_comm, Complex.star_def, Complex.mul_conj', hc]; simp
   apply Subtype.ext; rw [classicalHopfMap_def, classicalHopfMap_def]
-  have h0 : ‖(c • v).1 0‖ ^ 2 - ‖(c • v).1 1‖ ^ 2 = ‖v.1 0‖ ^ 2 - ‖v.1 1‖ ^ 2 := by simp [hc]
-  have hmul : star ((c • v).1 0) * (c • v).1 1 = star (v.1 0) * v.1 1 := by
+  have h0 : ‖(c • v).val 0‖ ^ 2 - ‖(c • v).val 1‖ ^ 2 = ‖v.val 0‖ ^ 2 - ‖v.val 1‖ ^ 2 := by
+    simp [hc]
+  have hmul : star ((c • v).val 0) * (c • v).val 1 = star (v.val 0) * v.val 1 := by
     simp only [Sphere.coe_sphere_smul, PiLp.smul_apply, smul_eq_mul, star_mul]
-    calc star (v.1 0) * star (c : ℂ) * ((c : ℂ) * v.1 1)
-        = star (v.1 0) * (star (c : ℂ) * (c : ℂ)) * v.1 1 := by ring
-      _ = star (v.1 0) * v.1 1 := by rw [hc_star, mul_one]
+    calc star (v.val 0) * star (c : ℂ) * ((c : ℂ) * v.val 1)
+        = star (v.val 0) * (star (c : ℂ) * (c : ℂ)) * v.val 1 := by ring
+      _ = star (v.val 0) * v.val 1 := by rw [hc_star, mul_one]
   rw [h0, hmul]
 
 private def complexSouthUnit : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 :=
@@ -263,22 +264,22 @@ normalization of $(1, (x_1 + i x_2) / (1 + x_0))$. -/
 def complexHopfSection (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 := by
   classical
-  exact if x.1 0 = -1 then complexSouthUnit
-    else complexChartUnit (((x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I) / (1 + (x.1 0 : ℂ)))
+  exact if x.val 0 = -1 then complexSouthUnit
+    else complexChartUnit (((x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I) / (1 + (x.val 0 : ℂ)))
 
 /-- At the south pole `x₀ = -1`, `TauCeti.complexHopfSection` evaluates to `(0, 1)`. -/
 theorem complexHopfSection_of_eq_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hx : x.1 0 = -1) :
+    (hx : x.val 0 = -1) :
     (complexHopfSection x : EuclideanSpace ℂ (Fin 2)) = !₂[0, 1] := by
   simp [complexHopfSection, complexSouthUnit, hx]
 
 /-- Away from `x₀ = -1`, `TauCeti.complexHopfSection` evaluates to the unit normalization of
 `(1, (x₁ + i x₂) / (1 + x₀))`. -/
 theorem complexHopfSection_of_ne_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hx : x.1 0 ≠ -1) :
+    (hx : x.val 0 ≠ -1) :
     (complexHopfSection x : EuclideanSpace ℂ (Fin 2)) =
-      NormedSpace.normalize !₂[1, ((x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I) /
-        (1 + (x.1 0 : ℂ))] := by
+      NormedSpace.normalize !₂[1, ((x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I) /
+        (1 + (x.val 0 : ℂ))] := by
   simp [complexHopfSection, complexChartUnit, hx]
 
 namespace ComplexProjectiveSpace
@@ -293,9 +294,9 @@ private lemma affineParam_zero_eq_mk_chart (z : ℂ) :
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]; change ‖(1 : ℂ)‖ ^ 2 + ‖z‖ ^ 2 = 1 + ‖z‖ ^ 2; simp
   have hw_ne : w ≠ 0 := fun h0 ↦ one_ne_zero (congrArg (fun u : EuclideanSpace ℂ (Fin 2) ↦ u 0) h0)
   have hn_ne : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw_ne
-  have hu0 : (complexChartUnit z).1 0 = (‖w‖⁻¹ : ℝ) := by
+  have hu0 : (complexChartUnit z).val 0 = (‖w‖⁻¹ : ℝ) := by
     simp [complexChartUnit, NormedSpace.normalize, w]
-  have hu1 : (complexChartUnit z).1 1 = (‖w‖⁻¹ : ℝ) * z := by
+  have hu1 : (complexChartUnit z).val 1 = (‖w‖⁻¹ : ℝ) * z := by
     simp [complexChartUnit, NormedSpace.normalize, w, Complex.real_smul]
   have hmem : mk 1 (complexChartUnit z) ∈ affineOpen 0 := by
     rw [mk_mem_affineOpen_iff, hu0]; exact Complex.ofReal_ne_zero.2 (inv_ne_zero hn_ne)
@@ -307,14 +308,14 @@ private lemma affineParam_zero_eq_mk_chart (z : ℂ) :
     rw [hfun]; exact affineParam_zero_const_ratio hmem
   refine ⟨hmk, ?_⟩
   rw [classicalHopfMap_def]
-  have hstar : star ((complexChartUnit z).1 0) * (complexChartUnit z).1 1 =
+  have hstar : star ((complexChartUnit z).val 0) * (complexChartUnit z).val 1 =
       ((‖w‖ ^ 2)⁻¹ : ℝ) * z := by
     rw [hu0, hu1, Complex.star_def, Complex.conj_ofReal]; push_cast; ring
-  have hre : 2 * (star ((complexChartUnit z).1 0) * (complexChartUnit z).1 1).re =
+  have hre : 2 * (star ((complexChartUnit z).val 0) * (complexChartUnit z).val 1).re =
       2 * z.re / (1 + ‖z‖ ^ 2) := by rw [hstar, hnorm_sq, Complex.re_ofReal_mul]; ring
-  have him : 2 * (star ((complexChartUnit z).1 0) * (complexChartUnit z).1 1).im =
+  have him : 2 * (star ((complexChartUnit z).val 0) * (complexChartUnit z).val 1).im =
       2 * z.im / (1 + ‖z‖ ^ 2) := by rw [hstar, hnorm_sq, Complex.im_ofReal_mul]; ring
-  have hdiff : ‖(complexChartUnit z).1 0‖ ^ 2 - ‖(complexChartUnit z).1 1‖ ^ 2 =
+  have hdiff : ‖(complexChartUnit z).val 0‖ ^ 2 - ‖(complexChartUnit z).val 1‖ ^ 2 =
       (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) := by
     rw [hu0, hu1, norm_mul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg w))]
     calc (‖w‖⁻¹) ^ 2 - (‖w‖⁻¹ * ‖z‖) ^ 2 = (1 - ‖z‖ ^ 2) * (‖w‖ ^ 2)⁻¹ := by ring
@@ -351,13 +352,14 @@ private def hopfFromSphere2 (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
   mk 1 (complexHopfSection x)
 
 private lemma hopfFromSphere2_of_eq_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hx : x.1 0 = -1) : hopfFromSphere2 x = affineParam 1 0 := by
+    (hx : x.val 0 = -1) : hopfFromSphere2 x = affineParam 1 0 := by
   simp [hopfFromSphere2, complexHopfSection, hx, affineParam_one_zero_eq_mk_south.1.symm]
 
 private lemma hopfFromSphere2_of_ne_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hx : x.1 0 ≠ -1) :
+    (hx : x.val 0 ≠ -1) :
     hopfFromSphere2 x =
-      affineParam 0 (fun _ ↦ ((x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I) / (1 + (x.1 0 : ℂ))) := by
+      affineParam 0 (fun _ ↦ ((x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I) / (1 +
+        (x.val 0 : ℂ))) := by
   simp [hopfFromSphere2, complexHopfSection, hx, (affineParam_zero_eq_mk_chart _).1.symm]
 
 private lemma hopfSphere2Equiv_left_inv (p : ComplexProjectiveSpace 1) :
@@ -366,22 +368,22 @@ private lemma hopfSphere2Equiv_left_inv (p : ComplexProjectiveSpace 1) :
   · set z := ratio 0 1 p
     obtain ⟨hmk, hu⟩ := affineParam_zero_eq_mk_chart z
     rw [← affineParam_zero_const_ratio hp, hmk, hopfToSphere2_mk]
-    have hx0 : (classicalHopfMap (complexChartUnit z)).1 0 = (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) := by
+    have hx0 : (classicalHopfMap (complexChartUnit z)).val 0 = (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) := by
       rw [hu]; rfl
     have hpos : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
-    have h1x0 : 1 + (classicalHopfMap (complexChartUnit z)).1 0 = 2 / (1 + ‖z‖ ^ 2) := by
+    have h1x0 : 1 + (classicalHopfMap (complexChartUnit z)).val 0 = 2 / (1 + ‖z‖ ^ 2) := by
       rw [hx0]; field_simp; ring
-    have hne : (classicalHopfMap (complexChartUnit z)).1 0 ≠ -1 := fun hneg ↦ by
+    have hne : (classicalHopfMap (complexChartUnit z)).val 0 ≠ -1 := fun hneg ↦ by
       rw [hneg] at h1x0; linarith [show (0 : ℝ) < 2 / (1 + ‖z‖ ^ 2) by positivity]
     rw [hopfFromSphere2_of_ne_neg_one hne]
-    have hcoord : (((classicalHopfMap (complexChartUnit z)).1 1 : ℂ) +
-        ((classicalHopfMap (complexChartUnit z)).1 2 : ℂ) * Complex.I) /
-        (1 + ((classicalHopfMap (complexChartUnit z)).1 0 : ℂ)) = z := by
-      have hx1 : (classicalHopfMap (complexChartUnit z)).1 1 = 2 * z.re / (1 + ‖z‖ ^ 2) := by
+    have hcoord : (((classicalHopfMap (complexChartUnit z)).val 1 : ℂ) +
+        ((classicalHopfMap (complexChartUnit z)).val 2 : ℂ) * Complex.I) /
+        (1 + ((classicalHopfMap (complexChartUnit z)).val 0 : ℂ)) = z := by
+      have hx1 : (classicalHopfMap (complexChartUnit z)).val 1 = 2 * z.re / (1 + ‖z‖ ^ 2) := by
         rw [hu]; rfl
-      have hx2 : (classicalHopfMap (complexChartUnit z)).1 2 = 2 * z.im / (1 + ‖z‖ ^ 2) := by
+      have hx2 : (classicalHopfMap (complexChartUnit z)).val 2 = 2 * z.im / (1 + ‖z‖ ^ 2) := by
         rw [hu]; rfl
-      have hden : (1 : ℂ) + ((classicalHopfMap (complexChartUnit z)).1 0 : ℂ) =
+      have hden : (1 : ℂ) + ((classicalHopfMap (complexChartUnit z)).val 0 : ℂ) =
           (2 : ℂ) / (1 + ‖z‖ ^ 2 : ℝ) := by exact_mod_cast h1x0
       have hd0' : (1 : ℂ) + (‖z‖ : ℂ) ^ 2 ≠ 0 := by exact_mod_cast hpos.ne'
       rw [hx1, hx2, hden]; push_cast; field_simp [hd0']; rw [Complex.re_add_im]
@@ -389,41 +391,41 @@ private lemma hopfSphere2Equiv_left_inv (p : ComplexProjectiveSpace 1) :
   · rw [eq_affineParam_one_zero_of_notMem_affineOpen_zero hp]
     obtain ⟨hmk, hu⟩ := affineParam_one_zero_eq_mk_south
     rw [hmk, hopfToSphere2_mk]
-    have hx0 : (classicalHopfMap complexSouthUnit).1 0 = -1 := by rw [hu]; rfl
+    have hx0 : (classicalHopfMap complexSouthUnit).val 0 = -1 := by rw [hu]; rfl
     rw [hopfFromSphere2_of_eq_neg_one hx0, hmk]
 
 private lemma hopfSphere2Equiv_right_inv (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     hopfToSphere2 (hopfFromSphere2 x) = x := by
-  have hxnorm : (x.1 0) ^ 2 + (x.1 1) ^ 2 + (x.1 2) ^ 2 = 1 := by
-    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 3 ↦ ℝ) x.1).symm
-    rw [Fin.sum_univ_three, mem_sphere_zero_iff_norm.1 x.2, one_pow] at h
+  have hxnorm : (x.val 0) ^ 2 + (x.val 1) ^ 2 + (x.val 2) ^ 2 = 1 := by
+    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 3 ↦ ℝ) x.val).symm
+    rw [Fin.sum_univ_three, mem_sphere_zero_iff_norm.1 x.property, one_pow] at h
     simpa [Real.norm_eq_abs, sq_abs] using h
-  by_cases hx0 : x.1 0 = -1
+  by_cases hx0 : x.val 0 = -1
   · rw [hopfFromSphere2_of_eq_neg_one hx0]
     obtain ⟨hmk, hu⟩ := affineParam_one_zero_eq_mk_south
     rw [hmk, hopfToSphere2_mk]; apply Subtype.ext; rw [hu]; ext i; fin_cases i
     · exact hx0.symm
-    · exact (by nlinarith : x.1 1 = 0).symm
-    · exact (by nlinarith : x.1 2 = 0).symm
+    · exact (by nlinarith : x.val 1 = 0).symm
+    · exact (by nlinarith : x.val 2 = 0).symm
   · rw [hopfFromSphere2_of_ne_neg_one hx0]
-    have h1x0_pos : 0 < 1 + x.1 0 := lt_of_le_of_ne (by nlinarith) (fun h ↦ hx0 (by linarith))
-    set z : ℂ := ((x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I) / (1 + (x.1 0 : ℂ))
+    have h1x0_pos : 0 < 1 + x.val 0 := lt_of_le_of_ne (by nlinarith) (fun h ↦ hx0 (by linarith))
+    set z : ℂ := ((x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I) / (1 + (x.val 0 : ℂ))
     obtain ⟨hmk, hu⟩ := affineParam_zero_eq_mk_chart z
     rw [hmk, hopfToSphere2_mk]
-    have hz_eq : z = (((1 + x.1 0)⁻¹ : ℝ) : ℂ) * ((x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I) := by
+    have hz_eq : z = (((1 + x.val 0)⁻¹ : ℝ) : ℂ) * ((x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I) := by
       rw [Complex.ofReal_inv, ← div_eq_inv_mul]; push_cast; rfl
-    have hz_re : z.re = x.1 1 / (1 + x.1 0) := by
+    have hz_re : z.re = x.val 1 / (1 + x.val 0) := by
       rw [hz_eq, Complex.re_ofReal_mul]; simp [div_eq_inv_mul]
-    have hz_im : z.im = x.1 2 / (1 + x.1 0) := by
+    have hz_im : z.im = x.val 2 / (1 + x.val 0) := by
       rw [hz_eq, Complex.im_ofReal_mul]; simp [div_eq_inv_mul]
-    have hz_sq : ‖z‖ ^ 2 = (1 - x.1 0) / (1 + x.1 0) := by
+    have hz_sq : ‖z‖ ^ 2 = (1 - x.val 0) / (1 + x.val 0) := by
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hz_re, hz_im]
       field_simp [h1x0_pos.ne']; linarith
-    have hden : 1 + ‖z‖ ^ 2 = 2 / (1 + x.1 0) := by rw [hz_sq]; field_simp [h1x0_pos.ne']; ring
+    have hden : 1 + ‖z‖ ^ 2 = 2 / (1 + x.val 0) := by rw [hz_sq]; field_simp [h1x0_pos.ne']; ring
     apply Subtype.ext; rw [hu]; ext i; fin_cases i
-    · change (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) = x.1 0; rw [hz_sq]; field_simp [h1x0_pos.ne']; ring
-    · change 2 * z.re / (1 + ‖z‖ ^ 2) = x.1 1; rw [hz_re, hden]; field_simp [h1x0_pos.ne']
-    · change 2 * z.im / (1 + ‖z‖ ^ 2) = x.1 2; rw [hz_im, hden]; field_simp [h1x0_pos.ne']
+    · change (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) = x.val 0; rw [hz_sq]; field_simp [h1x0_pos.ne']; ring
+    · change 2 * z.re / (1 + ‖z‖ ^ 2) = x.val 1; rw [hz_re, hden]; field_simp [h1x0_pos.ne']
+    · change 2 * z.im / (1 + ‖z‖ ^ 2) = x.val 2; rw [hz_im, hden]; field_simp [h1x0_pos.ne']
 
 /-- Explicit homeomorphism $\mathbb{CP}^1 \simeq_t S^2$ obtained by descending `classicalHopfMap`
 along the complex Hopf projection `mk 1`, with explicit stereographic inverse away from
@@ -459,15 +461,15 @@ theorem mk_complexHopfSection (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
 
 /-- At the south pole $(-1, 0, 0)$, `hopfHomeomorphSphere2.symm` evaluates to $[0 : 1]$. -/
 theorem hopfHomeomorphSphere2_symm_of_eq_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hx : x.1 0 = -1) : hopfHomeomorphSphere2.symm x = affineParam 1 0 :=
+    (hx : x.val 0 = -1) : hopfHomeomorphSphere2.symm x = affineParam 1 0 :=
   hopfFromSphere2_of_eq_neg_one hx
 
 /-- Away from $(-1, 0, 0)$, `hopfHomeomorphSphere2.symm` sends $(x_0, x_1, x_2)$ to
 $[1 : (x_1 + i x_2) / (1 + x_0)]$. -/
 theorem hopfHomeomorphSphere2_symm_of_ne_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hx : x.1 0 ≠ -1) :
+    (hx : x.val 0 ≠ -1) :
     hopfHomeomorphSphere2.symm x =
-      affineParam 0 (fun _ ↦ ((x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I) / (1 + (x.1 0 : ℂ))) :=
+      affineParam 0 (fun _ ↦ ((x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I) / (1 + (x.val 0 : ℂ))) :=
   hopfFromSphere2_of_ne_neg_one hx
 
 /-- Explicit inverse-stereographic coordinates of `hopfHomeomorphSphere2 (affineParam 0 z)`. -/
@@ -505,11 +507,11 @@ private lemma eq_affineParam_one_zero_of_notMem_affineOpen_zero {p : Quaternioni
     (hp : p ∉ affineOpen (0 : Fin 2)) : p = affineParam 1 0 := by
   induction p using QuaternionicProjectiveSpace.inductionOn with
   | h v =>
-    have hv0 : v.1 0 = 0 := by simpa [mk_mem_affineOpen_iff] using hp
-    have hvnorm : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-      have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℍ) v.1).symm
-      rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.2, one_pow] at h; exact h
-    have hv1 : ‖v.1 1‖ = 1 := by rw [hv0, norm_zero] at hvnorm; nlinarith [norm_nonneg (v.1 1)]
+    have hv0 : v.val 0 = 0 := by simpa [mk_mem_affineOpen_iff] using hp
+    have hvnorm : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+      have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℍ) v.val).symm
+      rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.property, one_pow] at h; exact h
+    have hv1 : ‖v.val 1‖ = 1 := by rw [hv0, norm_zero] at hvnorm; nlinarith [norm_nonneg (v.val 1)]
     have hmem : mk 1 v ∈ affineOpen 1 :=
       (mk_mem_affineOpen_iff 1 v).2 (norm_ne_zero_iff.1 (hv1.trans_ne one_ne_zero))
     have hrec := affineParam_ratio 1 hmem
@@ -603,14 +605,14 @@ theorem homeomorphOnePoint_affineParam_one_zero :
 $v_1 v_0^{-1}$. -/
 @[simp, grind =]
 theorem homeomorphOnePoint_mk_of_ne_zero {v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1}
-    (hv : v.1 0 ≠ 0) :
-    homeomorphOnePoint (mk 1 v) = ((v.1 1 * (v.1 0)⁻¹ : ℍ) : OnePoint ℍ) := by
+    (hv : v.val 0 ≠ 0) :
+    homeomorphOnePoint (mk 1 v) = ((v.val 1 * (v.val 0)⁻¹ : ℍ) : OnePoint ℍ) := by
   rw [homeomorphOnePoint_apply_of_mem_affineOpen ((mk_mem_affineOpen_iff 0 v).2 hv), ratio_mk]
 
 /-- On homogeneous representatives with $v_0 = 0$, `homeomorphOnePoint` evaluates to $\infty$. -/
 @[simp, grind =]
 theorem homeomorphOnePoint_mk_of_eq_zero {v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1}
-    (hv : v.1 0 = 0) :
+    (hv : v.val 0 = 0) :
     homeomorphOnePoint (mk 1 v) = ∞ :=
   homeomorphOnePoint_apply_of_notMem_affineOpen (by simp [hv])
 
@@ -653,14 +655,14 @@ private lemma continuous_quaternionicHopfVec : Continuous quaternionicHopfVec :=
   · exact continuous_const.mul (Quaternion.continuous_imK.comp cp)
 
 private lemma quaternionicHopfVec_mem_sphere (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
-    quaternionicHopfVec v.1 ∈ sphere (0 : EuclideanSpace ℝ (Fin 5)) 1 := by
+    quaternionicHopfVec v.val ∈ sphere (0 : EuclideanSpace ℝ (Fin 5)) 1 := by
   rw [mem_sphere_zero_iff_norm]
-  have hv : ‖v.1.ofLp 0‖ ^ 2 + ‖v.1.ofLp 1‖ ^ 2 = 1 := by
-    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℍ) v.1).symm
-    rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.2, one_pow] at h; exact h
-  have hsq : ‖quaternionicHopfVec v.1‖ ^ 2 = 1 := by
+  have hv : ‖v.val.ofLp 0‖ ^ 2 + ‖v.val.ofLp 1‖ ^ 2 = 1 := by
+    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 2 ↦ ℍ) v.val).symm
+    rw [Fin.sum_univ_two, mem_sphere_zero_iff_norm.1 v.property, one_pow] at h; exact h
+  have hsq : ‖quaternionicHopfVec v.val‖ ^ 2 = 1 := by
     rw [norm_quaternionicHopfVec_sq, hv, one_pow]
-  nlinarith [norm_nonneg (quaternionicHopfVec v.1)]
+  nlinarith [norm_nonneg (quaternionicHopfVec v.val)]
 
 /-- The explicit quadratic quaternionic Hopf map
 $S(\mathbb{H}^2) \to S^4 \subseteq \mathbb{R}^5$ sending a unit pair $(q_0, q_1)$ to
@@ -669,59 +671,63 @@ $(\lvert q_0 \rvert^2 - \lvert q_1 \rvert^2, 2(q_1 \overline{q_0})_{\mathrm{re}}
 2(q_1 \overline{q_0})_{\mathbf{k}})$. -/
 def quaternionicHopfMap :
     C(sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1, sphere (0 : EuclideanSpace ℝ (Fin 5)) 1) where
-  toFun v := ⟨quaternionicHopfVec v.1, quaternionicHopfVec_mem_sphere v⟩
-  continuous_toFun := (continuous_quaternionicHopfVec.comp continuous_subtype_val).subtype_mk _
+  toFun v := ⟨quaternionicHopfVec v.val, quaternionicHopfVec_mem_sphere v⟩
+  continuous_toFun := (continuous_quaternionicHopfVec.comp continuous_subtypeVal).subtype_mk _
 
 /-- Coordinate vector formula for `TauCeti.quaternionicHopfMap`. -/
 theorem quaternionicHopfMap_def (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
     (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) =
-      !₂[‖v.1 0‖ ^ 2 - ‖v.1 1‖ ^ 2, 2 * (v.1 1 * star (v.1 0)).re,
-        2 * (v.1 1 * star (v.1 0)).imI, 2 * (v.1 1 * star (v.1 0)).imJ,
-        2 * (v.1 1 * star (v.1 0)).imK] := by rfl
+      !₂[‖v.val 0‖ ^ 2 - ‖v.val 1‖ ^ 2, 2 * (v.val 1 * star (v.val 0)).re,
+        2 * (v.val 1 * star (v.val 0)).imI, 2 * (v.val 1 * star (v.val 0)).imJ,
+        2 * (v.val 1 * star (v.val 0)).imK] := by rfl
 
 /-- Zeroth coordinate of `TauCeti.quaternionicHopfMap v`. -/
 @[simp, grind =]
 theorem quaternionicHopfMap_apply_zero (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
-    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 0 = ‖v.1 0‖ ^ 2 - ‖v.1 1‖ ^ 2 := by rfl
+    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 0 = ‖v.val 0‖ ^ 2 - ‖v.val 1‖ ^ 2 := by rfl
 
 /-- First coordinate of `TauCeti.quaternionicHopfMap v`. -/
 @[simp, grind =]
 theorem quaternionicHopfMap_apply_one (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
-    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 1 = 2 * (v.1 1 * star (v.1 0)).re := by rfl
+    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 1 = 2 * (v.val 1 * star (v.val 0)).re := by
+      rfl
 
 /-- Second coordinate of `TauCeti.quaternionicHopfMap v`. -/
 @[simp, grind =]
 theorem quaternionicHopfMap_apply_two (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
-    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 2 = 2 * (v.1 1 * star (v.1 0)).imI := by rfl
+    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 2 = 2 * (v.val 1 * star (v.val 0)).imI := by
+      rfl
 
 /-- Third coordinate of `TauCeti.quaternionicHopfMap v`. -/
 @[simp, grind =]
 theorem quaternionicHopfMap_apply_three (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
-    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 3 = 2 * (v.1 1 * star (v.1 0)).imJ := by rfl
+    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 3 = 2 * (v.val 1 * star (v.val 0)).imJ := by
+      rfl
 
 /-- Fourth coordinate of `TauCeti.quaternionicHopfMap v`. -/
 @[simp, grind =]
 theorem quaternionicHopfMap_apply_four (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
-    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 4 = 2 * (v.1 1 * star (v.1 0)).imK := by rfl
+    (quaternionicHopfMap v : EuclideanSpace ℝ (Fin 5)) 4 = 2 * (v.val 1 * star (v.val 0)).imK := by
+      rfl
 
 /-- `TauCeti.quaternionicHopfMap` is invariant under the right unit-quaternion action on `S(ℍ²)`. -/
 @[simp, grind =]
 theorem quaternionicHopfMap_op_smul (u : sphere (0 : ℍ) 1)
     (v : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1) :
     quaternionicHopfMap (v <• u) = quaternionicHopfMap v := by
-  have hu : ‖(u : ℍ)‖ = 1 := mem_sphere_zero_iff_norm.1 u.2
+  have hu : ‖(u : ℍ)‖ = 1 := mem_sphere_zero_iff_norm.1 u.property
   have hu_star : (u : ℍ) * star (u : ℍ) = 1 := by
     rw [Quaternion.self_mul_star, Quaternion.normSq_eq_norm_mul_self, hu, mul_one,
       Quaternion.coe_one]
   apply Subtype.ext; rw [quaternionicHopfMap_def, quaternionicHopfMap_def]
-  have h0 : ‖(v <• u).1 0‖ ^ 2 - ‖(v <• u).1 1‖ ^ 2 = ‖v.1 0‖ ^ 2 - ‖v.1 1‖ ^ 2 := by
+  have h0 : ‖(v <• u).val 0‖ ^ 2 - ‖(v <• u).val 1‖ ^ 2 = ‖v.val 0‖ ^ 2 - ‖v.val 1‖ ^ 2 := by
     simp [Sphere.coe_op_sphere_smul, hu]
-  have hmul : (v <• u).1 1 * star ((v <• u).1 0) = v.1 1 * star (v.1 0) := by
+  have hmul : (v <• u).val 1 * star ((v <• u).val 0) = v.val 1 * star (v.val 0) := by
     simp only [Sphere.coe_op_sphere_smul, PiLp.smul_apply, op_smul_eq_mul,
       MulOpposite.unop_op, star_mul]
-    calc v.1 1 * (u : ℍ) * (star (u : ℍ) * star (v.1 0))
-        = v.1 1 * ((u : ℍ) * star (u : ℍ)) * star (v.1 0) := by noncomm_ring
-      _ = v.1 1 * star (v.1 0) := by rw [hu_star, mul_one]
+    calc v.val 1 * (u : ℍ) * (star (u : ℍ) * star (v.val 0))
+        = v.val 1 * ((u : ℍ) * star (u : ℍ)) * star (v.val 0) := by noncomm_ring
+      _ = v.val 1 * star (v.val 0) := by rw [hu_star, mul_one]
   rw [h0, hmul]
 
 private def quatSouthUnit : sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1 :=
@@ -743,21 +749,22 @@ $(1, (1 + x_0)^{-1}(x_1 + x_2 \mathbf{i} + x_3 \mathbf{j} + x_4 \mathbf{k}))$. -
 def quaternionicHopfSection (x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1) :
     sphere (0 : PiLp 2 fun _ : Fin 2 ↦ ℍ) 1 := by
   classical
-  exact if x.1 0 = -1 then quatSouthUnit
-    else quatChartUnit ((1 + x.1 0)⁻¹ • (⟨x.1 1, x.1 2, x.1 3, x.1 4⟩ : ℍ))
+  exact if x.val 0 = -1 then quatSouthUnit
+    else quatChartUnit ((1 + x.val 0)⁻¹ • (⟨x.val 1, x.val 2, x.val 3, x.val 4⟩ : ℍ))
 
 /-- At the south pole `x₀ = -1`, `TauCeti.quaternionicHopfSection` evaluates to `(0, 1)`. -/
 theorem quaternionicHopfSection_of_eq_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1}
-    (hx : x.1 0 = -1) :
+    (hx : x.val 0 = -1) :
     (quaternionicHopfSection x : PiLp 2 fun _ : Fin 2 ↦ ℍ) = !₂[0, 1] := by
   simp [quaternionicHopfSection, quatSouthUnit, hx]
 
 /-- Away from `x₀ = -1`, `TauCeti.quaternionicHopfSection` evaluates to the unit normalization of
 `(1, (1 + x₀)⁻¹ • ⟨x₁, x₂, x₃, x₄⟩)`. -/
 theorem quaternionicHopfSection_of_ne_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1}
-    (hx : x.1 0 ≠ -1) :
+    (hx : x.val 0 ≠ -1) :
     (quaternionicHopfSection x : PiLp 2 fun _ : Fin 2 ↦ ℍ) =
-      NormedSpace.normalize !₂[1, (1 + x.1 0)⁻¹ • (⟨x.1 1, x.1 2, x.1 3, x.1 4⟩ : ℍ)] := by
+      NormedSpace.normalize !₂[1, (1 +
+        x.val 0)⁻¹ • (⟨x.val 1, x.val 2, x.val 3, x.val 4⟩ : ℍ)] := by
   simp [quaternionicHopfSection, quatChartUnit, hx]
 
 namespace QuaternionicProjectiveSpace
@@ -773,9 +780,9 @@ private lemma affineParam_zero_eq_mk_chart (q : ℍ) :
     rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]; change ‖(1 : ℍ)‖ ^ 2 + ‖q‖ ^ 2 = 1 + ‖q‖ ^ 2; simp
   have hw_ne : w ≠ 0 := fun h0 ↦ one_ne_zero (congrArg (fun u : PiLp 2 fun _ : Fin 2 ↦ ℍ ↦ u 0) h0)
   have hn_ne : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw_ne
-  have hu0 : (quatChartUnit q).1 0 = (‖w‖⁻¹ : ℝ) • (1 : ℍ) := by
+  have hu0 : (quatChartUnit q).val 0 = (‖w‖⁻¹ : ℝ) • (1 : ℍ) := by
     simp [quatChartUnit, NormedSpace.normalize, w]
-  have hu1 : (quatChartUnit q).1 1 = (‖w‖⁻¹ : ℝ) • q := by
+  have hu1 : (quatChartUnit q).val 1 = (‖w‖⁻¹ : ℝ) • q := by
     simp [quatChartUnit, NormedSpace.normalize, w]
   have hmem : mk 1 (quatChartUnit q) ∈ affineOpen 0 :=
     (mk_mem_affineOpen_iff 0 _).2 (hu0 ▸ smul_ne_zero (inv_ne_zero hn_ne) one_ne_zero)
@@ -788,11 +795,11 @@ private lemma affineParam_zero_eq_mk_chart (q : ℍ) :
     rw [hfun]; exact affineParam_zero_const_ratio hmem
   refine ⟨hmk, ?_⟩
   rw [quaternionicHopfMap_def]
-  have hprod : (quatChartUnit q).1 1 * star ((quatChartUnit q).1 0) =
+  have hprod : (quatChartUnit q).val 1 * star ((quatChartUnit q).val 0) =
       (1 + ‖q‖ ^ 2)⁻¹ • q := by
     rw [hu0, hu1, Quaternion.star_smul, star_one, smul_mul_smul_comm, mul_one, ← sq, inv_pow,
       hnorm_sq]
-  have hdiff : ‖(quatChartUnit q).1 0‖ ^ 2 - ‖(quatChartUnit q).1 1‖ ^ 2 =
+  have hdiff : ‖(quatChartUnit q).val 0‖ ^ 2 - ‖(quatChartUnit q).val 1‖ ^ 2 =
       (1 - ‖q‖ ^ 2) / (1 + ‖q‖ ^ 2) := by
     rw [hu0, hu1, norm_smul, norm_smul, norm_one, mul_one,
       Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg w))]
@@ -835,13 +842,13 @@ private def hopfFromSphere4 (x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1) :
   mk 1 (quaternionicHopfSection x)
 
 private lemma hopfFromSphere4_of_eq_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1}
-    (hx : x.1 0 = -1) : hopfFromSphere4 x = affineParam 1 0 := by
+    (hx : x.val 0 = -1) : hopfFromSphere4 x = affineParam 1 0 := by
   simp [hopfFromSphere4, quaternionicHopfSection, hx, affineParam_one_zero_eq_mk_south.1.symm]
 
 private lemma hopfFromSphere4_of_ne_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1}
-    (hx : x.1 0 ≠ -1) :
+    (hx : x.val 0 ≠ -1) :
     hopfFromSphere4 x =
-      affineParam 0 (fun _ ↦ (1 + x.1 0)⁻¹ • (⟨x.1 1, x.1 2, x.1 3, x.1 4⟩ : ℍ)) := by
+      affineParam 0 (fun _ ↦ (1 + x.val 0)⁻¹ • (⟨x.val 1, x.val 2, x.val 3, x.val 4⟩ : ℍ)) := by
   simp [hopfFromSphere4, quaternionicHopfSection, hx, (affineParam_zero_eq_mk_chart _).1.symm]
 
 private lemma hopfSphere4Equiv_left_inv (p : QuaternionicProjectiveSpace 1) :
@@ -851,17 +858,17 @@ private lemma hopfSphere4Equiv_left_inv (p : QuaternionicProjectiveSpace 1) :
     obtain ⟨hmk, hu⟩ := affineParam_zero_eq_mk_chart q
     rw [← affineParam_zero_const_ratio hp, hmk, hopfToSphere4_mk]
     set y := quaternionicHopfMap (quatChartUnit q)
-    have hy0 : y.1 0 = (1 - ‖q‖ ^ 2) / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
+    have hy0 : y.val 0 = (1 - ‖q‖ ^ 2) / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
     have hpos : (0 : ℝ) < 1 + ‖q‖ ^ 2 := by positivity
-    have h1y0 : 1 + y.1 0 = 2 / (1 + ‖q‖ ^ 2) := by rw [hy0]; field_simp; ring
-    have hne : y.1 0 ≠ -1 := fun hneg ↦ by
+    have h1y0 : 1 + y.val 0 = 2 / (1 + ‖q‖ ^ 2) := by rw [hy0]; field_simp; ring
+    have hne : y.val 0 ≠ -1 := fun hneg ↦ by
       rw [hneg] at h1y0; linarith [show (0 : ℝ) < 2 / (1 + ‖q‖ ^ 2) by positivity]
     rw [hopfFromSphere4_of_ne_neg_one hne]
-    have hcoord : (1 + y.1 0)⁻¹ • (⟨y.1 1, y.1 2, y.1 3, y.1 4⟩ : ℍ) = q := by
-      have hy1 : y.1 1 = 2 * q.re / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
-      have hy2 : y.1 2 = 2 * q.imI / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
-      have hy3 : y.1 3 = 2 * q.imJ / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
-      have hy4 : y.1 4 = 2 * q.imK / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
+    have hcoord : (1 + y.val 0)⁻¹ • (⟨y.val 1, y.val 2, y.val 3, y.val 4⟩ : ℍ) = q := by
+      have hy1 : y.val 1 = 2 * q.re / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
+      have hy2 : y.val 2 = 2 * q.imI / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
+      have hy3 : y.val 3 = 2 * q.imJ / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
+      have hy4 : y.val 4 = 2 * q.imK / (1 + ‖q‖ ^ 2) := by rw [hu]; rfl
       rw [h1y0, hy1, hy2, hy3, hy4]
       ext <;>
         simp only [Quaternion.re_smul, Quaternion.imI_smul, Quaternion.imJ_smul,
@@ -871,44 +878,45 @@ private lemma hopfSphere4Equiv_left_inv (p : QuaternionicProjectiveSpace 1) :
   · rw [eq_affineParam_one_zero_of_notMem_affineOpen_zero hp]
     obtain ⟨hmk, hu⟩ := affineParam_one_zero_eq_mk_south
     rw [hmk, hopfToSphere4_mk]
-    have hx0 : (quaternionicHopfMap quatSouthUnit).1 0 = -1 := by rw [hu]; rfl
+    have hx0 : (quaternionicHopfMap quatSouthUnit).val 0 = -1 := by rw [hu]; rfl
     rw [hopfFromSphere4_of_eq_neg_one hx0, hmk]
 
 private lemma hopfSphere4Equiv_right_inv (x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1) :
     hopfToSphere4 (hopfFromSphere4 x) = x := by
-  have hxnorm : (x.1 0) ^ 2 + (x.1 1) ^ 2 + (x.1 2) ^ 2 + (x.1 3) ^ 2 + (x.1 4) ^ 2 = 1 := by
-    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 5 ↦ ℝ) x.1).symm
-    rw [Fin.sum_univ_five, mem_sphere_zero_iff_norm.1 x.2, one_pow] at h
+  have hxnorm : (x.val 0) ^ 2 + (x.val 1) ^ 2 + (x.val 2) ^ 2 + (x.val 3) ^ 2 + (x.val 4) ^ 2 =
+    1 := by
+    have h := (PiLp.norm_sq_eq_of_L2 (fun _ : Fin 5 ↦ ℝ) x.val).symm
+    rw [Fin.sum_univ_five, mem_sphere_zero_iff_norm.1 x.property, one_pow] at h
     simpa [Real.norm_eq_abs, sq_abs, add_assoc] using h
-  by_cases hx0 : x.1 0 = -1
+  by_cases hx0 : x.val 0 = -1
   · rw [hopfFromSphere4_of_eq_neg_one hx0]
     obtain ⟨hmk, hu⟩ := affineParam_one_zero_eq_mk_south
     rw [hmk, hopfToSphere4_mk]; apply Subtype.ext; rw [hu]; ext i; fin_cases i
     · exact hx0.symm
-    · exact (by nlinarith : x.1 1 = 0).symm
-    · exact (by nlinarith : x.1 2 = 0).symm
-    · exact (by nlinarith : x.1 3 = 0).symm
-    · exact (by nlinarith : x.1 4 = 0).symm
+    · exact (by nlinarith : x.val 1 = 0).symm
+    · exact (by nlinarith : x.val 2 = 0).symm
+    · exact (by nlinarith : x.val 3 = 0).symm
+    · exact (by nlinarith : x.val 4 = 0).symm
   · rw [hopfFromSphere4_of_ne_neg_one hx0]
-    have h1x0_pos : 0 < 1 + x.1 0 := lt_of_le_of_ne (by nlinarith) (fun h ↦ hx0 (by linarith))
-    set q : ℍ := (1 + x.1 0)⁻¹ • ⟨x.1 1, x.1 2, x.1 3, x.1 4⟩
+    have h1x0_pos : 0 < 1 + x.val 0 := lt_of_le_of_ne (by nlinarith) (fun h ↦ hx0 (by linarith))
+    set q : ℍ := (1 + x.val 0)⁻¹ • ⟨x.val 1, x.val 2, x.val 3, x.val 4⟩
     obtain ⟨hmk, hu⟩ := affineParam_zero_eq_mk_chart q
     rw [hmk, hopfToSphere4_mk]
-    have hq_sq : ‖q‖ ^ 2 = (1 - x.1 0) / (1 + x.1 0) := by
+    have hq_sq : ‖q‖ ^ 2 = (1 - x.val 0) / (1 + x.val 0) := by
       rw [sq, ← Quaternion.normSq_eq_norm_mul_self, Quaternion.normSq_def']
       simp only [q, Quaternion.re_smul, Quaternion.imI_smul, Quaternion.imJ_smul,
         Quaternion.imK_smul, smul_eq_mul]
       field_simp [h1x0_pos.ne']; linarith
-    have hden : 1 + ‖q‖ ^ 2 = 2 / (1 + x.1 0) := by rw [hq_sq]; field_simp [h1x0_pos.ne']; ring
+    have hden : 1 + ‖q‖ ^ 2 = 2 / (1 + x.val 0) := by rw [hq_sq]; field_simp [h1x0_pos.ne']; ring
     apply Subtype.ext; rw [hu]; ext i; fin_cases i
-    · change (1 - ‖q‖ ^ 2) / (1 + ‖q‖ ^ 2) = x.1 0; rw [hq_sq]; field_simp [h1x0_pos.ne']; ring
-    · change 2 * q.re / (1 + ‖q‖ ^ 2) = x.1 1
+    · change (1 - ‖q‖ ^ 2) / (1 + ‖q‖ ^ 2) = x.val 0; rw [hq_sq]; field_simp [h1x0_pos.ne']; ring
+    · change 2 * q.re / (1 + ‖q‖ ^ 2) = x.val 1
       simp only [q, Quaternion.re_smul, smul_eq_mul, hden]; field_simp [h1x0_pos.ne']
-    · change 2 * q.imI / (1 + ‖q‖ ^ 2) = x.1 2
+    · change 2 * q.imI / (1 + ‖q‖ ^ 2) = x.val 2
       simp only [q, Quaternion.imI_smul, smul_eq_mul, hden]; field_simp [h1x0_pos.ne']
-    · change 2 * q.imJ / (1 + ‖q‖ ^ 2) = x.1 3
+    · change 2 * q.imJ / (1 + ‖q‖ ^ 2) = x.val 3
       simp only [q, Quaternion.imJ_smul, smul_eq_mul, hden]; field_simp [h1x0_pos.ne']
-    · change 2 * q.imK / (1 + ‖q‖ ^ 2) = x.1 4
+    · change 2 * q.imK / (1 + ‖q‖ ^ 2) = x.val 4
       simp only [q, Quaternion.imK_smul, smul_eq_mul, hden]; field_simp [h1x0_pos.ne']
 
 /-- Explicit homeomorphism $\mathbb{HP}^1 \simeq_t S^4$ obtained by descending
@@ -946,16 +954,16 @@ theorem mk_quaternionicHopfSection (x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 
 
 /-- At the south pole $(-1, 0, 0, 0, 0)$, `hopfHomeomorphSphere4.symm` evaluates to $[0 : 1]$. -/
 theorem hopfHomeomorphSphere4_symm_of_eq_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1}
-    (hx : x.1 0 = -1) : hopfHomeomorphSphere4.symm x = affineParam 1 0 :=
+    (hx : x.val 0 = -1) : hopfHomeomorphSphere4.symm x = affineParam 1 0 :=
   hopfFromSphere4_of_eq_neg_one hx
 
 /-- Away from $(-1, 0, 0, 0, 0)$, `hopfHomeomorphSphere4.symm` sends
 $(x_0, x_1, x_2, x_3, x_4)$ to
 $[1 : (1 + x_0)^{-1}(x_1 + x_2 \mathbf{i} + x_3 \mathbf{j} + x_4 \mathbf{k})]$. -/
 theorem hopfHomeomorphSphere4_symm_of_ne_neg_one {x : sphere (0 : EuclideanSpace ℝ (Fin 5)) 1}
-    (hx : x.1 0 ≠ -1) :
+    (hx : x.val 0 ≠ -1) :
     hopfHomeomorphSphere4.symm x =
-      affineParam 0 (fun _ ↦ (1 + x.1 0)⁻¹ • (⟨x.1 1, x.1 2, x.1 3, x.1 4⟩ : ℍ)) :=
+      affineParam 0 (fun _ ↦ (1 + x.val 0)⁻¹ • (⟨x.val 1, x.val 2, x.val 3, x.val 4⟩ : ℍ)) :=
   hopfFromSphere4_of_ne_neg_one hx
 
 /-- Explicit inverse-stereographic coordinates of `hopfHomeomorphSphere4 (affineParam 0 q)`. -/

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.WeightedGraph.WeightedLp
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Combinatorics.SimpleGraph.Finite
@@ -17,6 +18,10 @@ simple graphs $G = (V, E)$, parameterized directly by a strictly positive vertex
 $\omega : V \to \mathbb{R}$ and edge conductance $c : V \to V \to \mathbb{R}$ without global
 typeclass assumptions.
 
+The vertex-weighted Hilbert space `SimpleGraph.WeightedL2 ω hω` is realized directly as an
+abbreviation for the canonical `WeightedGraph.WeightedLp` space at $p = 2$ with measure
+$x \mapsto \omega(x)^2$.
+
 ## Main declarations
 
 - **Vertex-weighted Hilbert space**: `SimpleGraph.WeightedL2`, `SimpleGraph.weightedL2Equiv`,
@@ -26,6 +31,12 @@ typeclass assumptions.
   `SimpleGraph.dense_finsuppToRealL2_range`, `SimpleGraph.finsuppToWeightedL2`,
   `SimpleGraph.dense_finsuppToWeightedL2_range`,
   `SimpleGraph.weightedL2Equiv_finsuppToWeightedL2`.
+- **Bridges to `WeightedGraph`**: `SimpleGraph.weightedL2_eq_weightedLp`,
+  `SimpleGraph.weightedL2EquivWeightedLp`, `SimpleGraph.conductanceWeight`,
+  `SimpleGraph.isGraphWeight_conductanceWeight`, `SimpleGraph.supportGraph_conductanceWeight_le`,
+  `SimpleGraph.weightedDegree_conductanceWeight`, `SimpleGraph.formalLaplacian_conductanceWeight`,
+  `SimpleGraph.formalWeightedLaplacian_eq_weightedLaplacian`,
+  `SimpleGraph.schrodingerForm_conductanceWeight`.
 - **Formal operators and discrete Green identities**: `SimpleGraph.formalWeightedLaplacian`,
   `SimpleGraph.formalSchrodinger`, `SimpleGraph.rescaledConductance`,
   `SimpleGraph.unitaryPotential`, `SimpleGraph.formalWeightedLaplacian_conjugate`,
@@ -64,7 +75,7 @@ typeclass assumptions.
 - R. K. Wojciechowski, *Stochastic completeness of graphs*, Ph.D. thesis, CUNY (2008).
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace LinearPMap
 
@@ -77,114 +88,44 @@ section WeightedL2Space
 variable {V : Type*} {ω : V → ℝ} {hω : ∀ x : V, 0 < ω x}
 
 /-- The real vertex-weighted Hilbert space $\ell^2_\omega(V; \mathbb{R})$ of functions
-$f : V \to \mathbb{R}$ with $\sum_{x \in V} \omega(x)^2 f(x)^2 < \infty$, represented via its
-unitary image $u(x) = \omega(x) f(x)$ in $\ell^2(V; \mathbb{R})$. -/
-structure WeightedL2 {V : Type*} (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) where
-  /-- The underlying $\ell^2(V; \mathbb{R})$ vector $x \mapsto \omega(x) f(x)$. -/
-  toLp : lp (fun _ : V ↦ ℝ) 2
+$f : V \to \mathbb{R}$ with $\sum_{x \in V} \omega(x)^2 f(x)^2 < \infty$, unified with
+`WeightedGraph.WeightedLp (fun x ↦ (ω x) ^ 2) _ 2`. -/
+abbrev WeightedL2 {V : Type*} (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) : Type _ :=
+  WeightedGraph.WeightedLp (fun x ↦ (ω x) ^ 2) (fun x ↦ sq_pos_of_pos (hω x)) 2
 
-/-- Coercion of an element of `WeightedL2 ω hω` to a function $V \to \mathbb{R}$ via
-$f(x) = f.\mathrm{toLp}(x) / \omega(x)$. -/
-noncomputable instance instFunLikeWeightedL2 : FunLike (WeightedL2 ω hω) V ℝ where
-  coe f x := f.toLp x / ω x
-  coe_injective f g h := by
-    cases f; cases g; congr 1; ext x
-    exact (div_left_inj₀ (hω x).ne').mp (congrFun h x)
-
-lemma weightedL2_toLp_apply (f : WeightedL2 ω hω) (x : V) : f.toLp x = ω x * f x :=
-  (mul_div_cancel₀ (f.toLp x) (hω x).ne').symm
+lemma weightedL2_toLp_apply (f : WeightedL2 ω hω) (x : V) : f.toLp x = ω x * f x := by
+  rw [WeightedGraph.WeightedLp.toLp_apply_two, Real.sqrt_sq (hω x).le]
 
 /-- Two elements of `WeightedL2 ω hω` are equal if they agree pointwise on all vertices. -/
 @[ext]
 theorem weightedL2_ext {f g : WeightedL2 ω hω} (h : ∀ x : V, f x = g x) : f = g :=
-  DFunLike.ext f g h
+  WeightedGraph.WeightedLp.ext h
 
-/-- The `NormedAddCommGroup` structure on `WeightedL2 ω hω` transferred via `WeightedL2.toLp`. -/
-noncomputable instance instNormedAddCommGroupWeightedL2 :
-    NormedAddCommGroup (WeightedL2 ω hω) where
-  zero := ⟨0⟩
-  add f g := ⟨f.toLp + g.toLp⟩
-  neg f := ⟨-f.toLp⟩
-  sub f g := ⟨f.toLp - g.toLp⟩
-  nsmul n f := ⟨n • f.toLp⟩
-  zsmul n f := ⟨n • f.toLp⟩
-  add_assoc f g h := by cases f; cases g; cases h; exact congrArg WeightedL2.mk (add_assoc _ _ _)
-  zero_add f := by cases f; exact congrArg WeightedL2.mk (zero_add _)
-  add_zero f := by cases f; exact congrArg WeightedL2.mk (add_zero _)
-  nsmul_zero f := by cases f; exact congrArg WeightedL2.mk (zero_nsmul _)
-  nsmul_succ n f := by cases f; exact congrArg WeightedL2.mk (succ_nsmul _ _)
-  zsmul_zero' f := by cases f; exact congrArg WeightedL2.mk (zero_zsmul _)
-  zsmul_succ' n f := by
-    cases f; refine congrArg WeightedL2.mk ?_
-    change ((n + 1 : ℕ) : ℤ) • _ = (n : ℤ) • _ + _; push_cast; rw [add_zsmul, one_zsmul]
-  zsmul_neg' n f := by
-    cases f; refine congrArg WeightedL2.mk ?_
-    change Int.negSucc n • _ = -(((n + 1 : ℕ) : ℤ) • _); rw [negSucc_zsmul, natCast_zsmul]
-  add_comm f g := by cases f; cases g; exact congrArg WeightedL2.mk (add_comm _ _)
-  sub_eq_add_neg f g := by cases f; cases g; exact congrArg WeightedL2.mk (sub_eq_add_neg _ _)
-  neg_add_cancel f := by cases f; exact congrArg WeightedL2.mk (neg_add_cancel _)
-  norm f := ‖f.toLp‖
-  dist f g := dist f.toLp g.toLp
-  edist f g := edist f.toLp g.toLp
-  dist_self f := dist_self f.toLp
-  dist_comm f g := dist_comm f.toLp g.toLp
-  dist_triangle f g h := dist_triangle f.toLp g.toLp h.toLp
-  edist_dist f g := edist_dist f.toLp g.toLp
-  dist_eq f g := by
-    change dist f.toLp g.toLp = ‖-f.toLp + g.toLp‖
-    rw [dist_comm, dist_eq_norm, sub_eq_neg_add, add_comm]
-  eq_of_dist_eq_zero {f g} h := by
-    cases f; cases g; exact congrArg WeightedL2.mk (eq_of_dist_eq_zero h)
+lemma weightedL2_apply_zero (x : V) : (0 : WeightedL2 ω hω) x = 0 :=
+  WeightedGraph.WeightedLp.zero_apply x
 
-/-- Scalar multiplication on `WeightedL2 ω hω` transferred from `lp (fun _ : V ↦ ℝ) 2`. -/
-noncomputable instance instSMulWeightedL2 : SMul ℝ (WeightedL2 ω hω) where smul c f := ⟨c • f.toLp⟩
+@[grind =] lemma weightedL2_apply_add (f g : WeightedL2 ω hω) (x : V) :
+    (f + g) x = f x + g x :=
+  WeightedGraph.WeightedLp.add_apply f g x
 
-/-- The weighted inner product on `WeightedL2 ω hω` transferred from `lp (fun _ : V ↦ ℝ) 2`. -/
-noncomputable instance instInnerWeightedL2 : Inner ℝ (WeightedL2 ω hω) where
-  inner f g := ⟪f.toLp, g.toLp⟫_ℝ
+@[grind =] lemma weightedL2_apply_neg (f : WeightedL2 ω hω) (x : V) : (-f) x = -f x :=
+  WeightedGraph.WeightedLp.neg_apply f x
 
-/-- The `InnerProductSpace ℝ` (and `NormedSpace ℝ`) structure on `WeightedL2 ω hω`. -/
-noncomputable instance instInnerProductSpaceWeightedL2 :
-    InnerProductSpace ℝ (WeightedL2 ω hω) where
-  one_smul f := by cases f; exact congrArg WeightedL2.mk (one_smul ℝ _)
-  mul_smul a b f := by cases f; exact congrArg WeightedL2.mk (mul_smul a b _)
-  smul_zero a := congrArg WeightedL2.mk (smul_zero a)
-  smul_add a f g := by cases f; cases g; exact congrArg WeightedL2.mk (smul_add a _ _)
-  add_smul a b f := by cases f; exact congrArg WeightedL2.mk (add_smul a b _)
-  zero_smul f := by cases f; exact congrArg WeightedL2.mk (zero_smul ℝ _)
-  norm_smul_le a f := norm_smul_le a f.toLp
-  norm_sq_eq_re_inner f := norm_sq_eq_re_inner (𝕜 := ℝ) f.toLp
-  conj_inner_symm f g := inner_conj_symm (𝕜 := ℝ) f.toLp g.toLp
-  add_left f₁ f₂ g := inner_add_left f₁.toLp f₂.toLp g.toLp
-  smul_left f g c := inner_smul_left f.toLp g.toLp c
+@[grind =] lemma weightedL2_apply_sub (f g : WeightedL2 ω hω) (x : V) :
+    (f - g) x = f x - g x :=
+  WeightedGraph.WeightedLp.sub_apply f g x
 
-@[simp, grind =] lemma weightedL2_apply_zero (x : V) : (0 : WeightedL2 ω hω) x = 0 := by
-  change (0 : lp (fun _ : V ↦ ℝ) 2) x / ω x = 0; simp
-
-@[simp, grind =] lemma weightedL2_apply_add (f g : WeightedL2 ω hω) (x : V) :
-    (f + g) x = f x + g x := by
-  change (f.toLp + g.toLp) x / ω x = _; rw [lp.coeFn_add, Pi.add_apply, add_div]; rfl
-
-@[simp, grind =] lemma weightedL2_apply_neg (f : WeightedL2 ω hω) (x : V) : (-f) x = -f x := by
-  change (-f.toLp) x / ω x = _; rw [lp.coeFn_neg, Pi.neg_apply, neg_div]; rfl
-
-@[simp, grind =] lemma weightedL2_apply_sub (f g : WeightedL2 ω hω) (x : V) :
-    (f - g) x = f x - g x := by
-  change (f.toLp - g.toLp) x / ω x = _; rw [lp.coeFn_sub, Pi.sub_apply, sub_div]; rfl
-
-@[simp, grind =] lemma weightedL2_apply_smul (c : ℝ) (f : WeightedL2 ω hω) (x : V) :
-    (c • f) x = c * f x := by
-  change (c • f.toLp) x / ω x = _
-  rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]; rfl
+@[grind =] lemma weightedL2_apply_smul (c : ℝ) (f : WeightedL2 ω hω) (x : V) :
+    (c • f) x = c * f x :=
+  WeightedGraph.WeightedLp.smul_apply c f x
 
 /-- The canonical unitary equivalence $U_\omega : \ell^2_\omega(V; \mathbb{R}) \simeq_{\mathrm{li}}
 \ell^2(V; \mathbb{R})$ given by $(U_\omega f)(x) = \omega(x) f(x)$ and
 $(U_\omega^{-1} u)(x) = u(x) / \omega(x)$. -/
-noncomputable def weightedL2Equiv (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
-    WeightedL2 ω hω ≃ₗᵢ[ℝ] lp (fun _ : V ↦ ℝ) 2 where
-  toFun := WeightedL2.toLp; invFun := WeightedL2.mk
-  left_inv _ := rfl; right_inv _ := rfl
-  map_add' _ _ := rfl; map_smul' _ _ := rfl; norm_map' _ := rfl
+@[expose] noncomputable def weightedL2Equiv (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
+    WeightedL2 ω hω ≃ₗᵢ[ℝ] lp (fun _ : V ↦ ℝ) 2 :=
+  WeightedGraph.WeightedLp.toLpLinearIsometryEquiv (fun x ↦ (ω x) ^ 2)
+    (fun x ↦ sq_pos_of_pos (hω x)) 2
 
 lemma weightedL2Equiv_def (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (f : WeightedL2 ω hω) :
     weightedL2Equiv ω hω f = f.toLp := rfl
@@ -194,54 +135,42 @@ lemma weightedL2Equiv_def (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (f : Weig
   weightedL2_toLp_apply f x
 
 @[simp, grind =] lemma weightedL2Equiv_symm_apply (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x)
-    (u : lp (fun _ : V ↦ ℝ) 2) (x : V) : (weightedL2Equiv ω hω).symm u x = u x / ω x := rfl
-
-/-- Completeness of `WeightedL2 ω hω`, transferred from `lp (fun _ : V ↦ ℝ) 2`. -/
-noncomputable instance instCompleteSpaceWeightedL2 : CompleteSpace (WeightedL2 ω hω) := by
-  let e : WeightedL2 ω hω ≃ᵤ lp (fun _ : V ↦ ℝ) 2 :=
-    { toEquiv := (weightedL2Equiv ω hω).toEquiv
-      uniformContinuous_toFun := (weightedL2Equiv ω hω).isometry.uniformContinuous
-      uniformContinuous_invFun := (weightedL2Equiv ω hω).symm.isometry.uniformContinuous }
-  exact e.completeSpace_iff.mpr inferInstance
-
-private lemma lp_inner_eq_tsum_mul (u v : lp (fun _ : V ↦ ℝ) 2) :
-    ⟪u, v⟫_ℝ = ∑' x : V, u x * v x := by
-  rw [lp.inner_eq_tsum]; exact tsum_congr fun _ ↦ by rw [RCLike.inner_apply, conj_trivial, mul_comm]
+    (u : lp (fun _ : V ↦ ℝ) 2) (x : V) : (weightedL2Equiv ω hω).symm u x = u x / ω x := by
+  rw [weightedL2Equiv, WeightedGraph.WeightedLp.toLpLinearIsometryEquiv_symm_apply,
+    WeightedGraph.WeightedLp.coe_mk, ENNReal.toReal_ofNat, inv_eq_one_div, ← Real.sqrt_eq_rpow,
+    Real.sqrt_sq (hω x).le]
 
 /-- For every $f \in \ell^2_\omega(V; \mathbb{R})$, $\sum_x \omega(x)^2 f(x)^2$ is summable. -/
 theorem weightedL2_summable_sq_mul_sq (f : WeightedL2 ω hω) :
     Summable (fun x : V ↦ (ω x) ^ 2 * (f x) ^ 2) :=
-  (lp.summable_inner (𝕜 := ℝ) f.toLp f.toLp).congr fun x ↦ by
-    rw [RCLike.inner_apply, conj_trivial, weightedL2_toLp_apply f x]; ring
+  (WeightedGraph.WeightedLp.summable_mul_mul_two f f).congr fun _ ↦ by ring
 
 /-- The inner product on `WeightedL2 ω hω` equals $\sum_{x \in V} \omega(x)^2 f(x) g(x)$. -/
 theorem weightedL2_inner_eq_tsum (f g : WeightedL2 ω hω) :
     ⟪f, g⟫_ℝ = ∑' x : V, (ω x) ^ 2 * f x * g x := by
-  change ⟪f.toLp, g.toLp⟫_ℝ = _; rw [lp_inner_eq_tsum_mul]
-  exact tsum_congr fun x ↦ by rw [weightedL2_toLp_apply f x, weightedL2_toLp_apply g x]; ring
+  rw [WeightedGraph.WeightedLp.inner_two_eq_tsum]
+  exact tsum_congr fun _ ↦ by ring
 
 /-- The squared norm on `WeightedL2 ω hω` equals $\sum_{x \in V} \omega(x)^2 f(x)^2$. -/
 theorem weightedL2_norm_sq_eq_tsum (f : WeightedL2 ω hω) :
-    ‖f‖ ^ 2 = ∑' x : V, (ω x) ^ 2 * (f x) ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, weightedL2_inner_eq_tsum]; exact tsum_congr fun _ ↦ by ring
+    ‖f‖ ^ 2 = ∑' x : V, (ω x) ^ 2 * (f x) ^ 2 :=
+  (WeightedGraph.WeightedLp.norm_two_sq_eq_tsum f).trans (tsum_congr fun _ ↦ by ring)
 
 /-- Construct an element of `WeightedL2 ω hω` from $f : V \to \mathbb{R}$ with
 $\sum_{x \in V} \omega(x)^2 f(x)^2 < \infty$. -/
-noncomputable def weightedL2OfFun (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (f : V → ℝ)
+@[expose] noncomputable def weightedL2OfFun (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (f : V → ℝ)
     (hf : Summable (fun x : V ↦ (ω x) ^ 2 * (f x) ^ 2)) : WeightedL2 ω hω :=
-  ⟨⟨fun x ↦ ω x * f x, by
-    change Memℓp (fun x : V ↦ ω x * f x) 2
-    rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)]
-    refine hf.congr fun x ↦ ?_
-    have h2 : (2 : ENNReal).toReal = (2 : ℕ) := by norm_num
-    rw [h2, Real.rpow_natCast, Real.norm_eq_abs, sq_abs]; ring⟩⟩
+  WeightedGraph.WeightedLp.ofMem (fun x ↦ sq_pos_of_pos (hω x)) f
+    ((WeightedGraph.memWeightedLp_gen_iff (p := 2) (fun x ↦ sq_pos_of_pos (hω x))
+      (by norm_num) f).mpr (hf.congr fun x ↦ by norm_num; ring))
 
 @[simp, grind =] lemma weightedL2OfFun_apply (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (f : V → ℝ)
     (hf : Summable (fun x : V ↦ (ω x) ^ 2 * (f x) ^ 2)) (x : V) :
-    weightedL2OfFun ω hω f hf x = f x := mul_div_cancel_left₀ (f x) (hω x).ne'
+    weightedL2OfFun ω hω f hf x = f x :=
+  WeightedGraph.WeightedLp.coe_ofMem _ f _ x
 
 /-- Pointwise multiplication by $\omega : V \to \mathbb{R}$ on $C_0(V) = V \to_0 \mathbb{R}$. -/
-noncomputable def finsuppMulWeight (ω : V → ℝ) : (V →₀ ℝ) →ₗ[ℝ] (V →₀ ℝ) where
+@[expose] noncomputable def finsuppMulWeight (ω : V → ℝ) : (V →₀ ℝ) →ₗ[ℝ] (V →₀ ℝ) where
   toFun φ := Finsupp.onFinset φ.support (fun x ↦ ω x * φ x) fun x hx ↦
     Finsupp.mem_support_iff.mpr fun h0 ↦ hx (by rw [h0, mul_zero])
   map_add' φ ψ := by ext x; simp [mul_add]
@@ -251,7 +180,7 @@ noncomputable def finsuppMulWeight (ω : V → ℝ) : (V →₀ ℝ) →ₗ[ℝ]
     finsuppMulWeight ω φ x = ω x * φ x := rfl
 
 /-- Canonical embedding of finitely supported functions $C_0(V)$ into $\ell^2(V; \mathbb{R})$. -/
-noncomputable def finsuppToRealL2 : (V →₀ ℝ) →ₗ[ℝ] lp (fun _ : V ↦ ℝ) 2 where
+@[expose] noncomputable def finsuppToRealL2 : (V →₀ ℝ) →ₗ[ℝ] lp (fun _ : V ↦ ℝ) 2 where
   toFun φ := ⟨(φ : V → ℝ), by
     change Memℓp (φ : V → ℝ) 2
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)]
@@ -271,9 +200,12 @@ theorem finsuppToRealL2_injective : Function.Injective (finsuppToRealL2 (V := V)
 /-- Inner product of `finsuppToRealL2 φ` with $u \in \ell^2(V; \mathbb{R})$ as a finite sum. -/
 theorem inner_finsuppToRealL2_eq_sum (φ : V →₀ ℝ) (u : lp (fun _ : V ↦ ℝ) 2) :
     ⟪finsuppToRealL2 φ, u⟫_ℝ = ∑ x ∈ φ.support, φ x * u x := by
-  rw [lp_inner_eq_tsum_mul, tsum_eq_sum (s := φ.support)]
-  · exact Finset.sum_congr rfl fun _ _ ↦ rfl
-  · intro x hx; rw [finsuppToRealL2_apply, Finsupp.notMem_support_iff.mp hx, zero_mul]
+  rw [lp.inner_eq_tsum, tsum_eq_sum (s := φ.support)]
+  · exact Finset.sum_congr rfl fun _ _ ↦ by
+      rw [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply, mul_comm]
+  · intro x hx
+    rw [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply,
+      Finsupp.notMem_support_iff.mp hx, mul_zero]
 
 /-- Inner product of $u \in \ell^2(V; \mathbb{R})$ with `finsuppToRealL2 φ` as a finite sum. -/
 theorem inner_realL2_finsupp_eq_sum (u : lp (fun _ : V ↦ ℝ) 2) (φ : V →₀ ℝ) :
@@ -294,40 +226,31 @@ theorem dense_finsuppToRealL2_range :
   exact hx
 
 /-- Canonical embedding of finitely supported functions $C_0(V)$ into `WeightedL2 ω hω`. -/
-noncomputable def finsuppToWeightedL2 (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
-    (V →₀ ℝ) →ₗ[ℝ] WeightedL2 ω hω where
-  toFun φ := weightedL2OfFun ω hω φ
-    (summable_of_ne_finset_zero (s := φ.support) fun x hx ↦ by
-      rw [Finsupp.notMem_support_iff.mp hx, zero_pow two_ne_zero, mul_zero])
-  map_add' φ ψ := weightedL2_ext fun x ↦ by
-    simp only [weightedL2_apply_add, weightedL2OfFun_apply, Finsupp.coe_add, Pi.add_apply]
-  map_smul' c φ := weightedL2_ext fun x ↦ by
-    simp only [RingHom.id_apply, weightedL2_apply_smul, weightedL2OfFun_apply, Finsupp.coe_smul,
-      Pi.smul_apply, smul_eq_mul]
+@[expose] noncomputable def finsuppToWeightedL2 (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
+    (V →₀ ℝ) →ₗ[ℝ] WeightedL2 ω hω :=
+  WeightedGraph.WeightedLp.ofFinsupp (fun x ↦ (ω x) ^ 2) (fun x ↦ sq_pos_of_pos (hω x)) 2
 
 @[simp, grind =]
 lemma finsuppToWeightedL2_apply (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (φ : V →₀ ℝ) (x : V) :
     finsuppToWeightedL2 ω hω φ x = φ x :=
-  mul_div_cancel_left₀ (φ x) (hω x).ne'
+  WeightedGraph.WeightedLp.coe_ofFinsupp φ x
 
 /-- The embedding `finsuppToWeightedL2 ω hω` is injective. -/
 theorem finsuppToWeightedL2_injective (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
-    Function.Injective (finsuppToWeightedL2 ω hω) := fun _ _ h ↦
-  Finsupp.ext fun x ↦ by simpa using DFunLike.congr_fun h x
+    Function.Injective (finsuppToWeightedL2 ω hω) :=
+  WeightedGraph.WeightedLp.ofFinsupp_injective
 
 /-- Inner product of `finsuppToWeightedL2 ω hω φ` with $f \in \ell^2_\omega(V; \mathbb{R})$. -/
 theorem inner_finsuppToWeightedL2_eq_sum (φ : V →₀ ℝ) (f : WeightedL2 ω hω) :
-    ⟪finsuppToWeightedL2 ω hω φ, f⟫_ℝ = ∑ x ∈ φ.support, (ω x) ^ 2 * φ x * f x := by
-  rw [weightedL2_inner_eq_tsum, tsum_eq_sum (s := φ.support)]
-  · exact Finset.sum_congr rfl fun _ _ ↦ by rw [finsuppToWeightedL2_apply]
-  · intro x hx
-    rw [finsuppToWeightedL2_apply, Finsupp.notMem_support_iff.mp hx, mul_zero, zero_mul]
+    ⟪finsuppToWeightedL2 ω hω φ, f⟫_ℝ = ∑ x ∈ φ.support, (ω x) ^ 2 * φ x * f x :=
+  (WeightedGraph.WeightedLp.inner_two_ofFinsupp_left φ f).trans
+    (Finset.sum_congr rfl fun _ _ ↦ by ring)
 
 /-- Inner product of $f \in \ell^2_\omega(V; \mathbb{R})$ with `finsuppToWeightedL2 ω hω φ`. -/
 theorem inner_weightedL2_finsupp_eq_sum (f : WeightedL2 ω hω) (φ : V →₀ ℝ) :
-    ⟪f, finsuppToWeightedL2 ω hω φ⟫_ℝ = ∑ x ∈ φ.support, (ω x) ^ 2 * f x * φ x := by
-  rw [real_inner_comm, inner_finsuppToWeightedL2_eq_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    ⟪f, finsuppToWeightedL2 ω hω φ⟫_ℝ = ∑ x ∈ φ.support, (ω x) ^ 2 * f x * φ x :=
+  (WeightedGraph.WeightedLp.inner_two_ofFinsupp_right f φ).trans
+    (Finset.sum_congr rfl fun _ _ ↦ by ring)
 
 /-- `weightedL2Equiv` intertwines `finsuppToWeightedL2` and `finsuppToRealL2` via $\omega$. -/
 theorem weightedL2Equiv_finsuppToWeightedL2 (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (φ : V →₀ ℝ) :
@@ -337,16 +260,9 @@ theorem weightedL2Equiv_finsuppToWeightedL2 (ω : V → ℝ) (hω : ∀ x : V, 0
 
 /-- The range of `finsuppToWeightedL2 ω hω` is dense in `WeightedL2 ω hω`. -/
 theorem dense_finsuppToWeightedL2_range (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
-    Dense (LinearMap.range (finsuppToWeightedL2 ω hω) : Set (WeightedL2 ω hω)) := by
-  classical
-  rw [dense_iff_closure_eq, ← Submodule.topologicalClosure_coe, ← Submodule.top_coe (R := ℝ),
-    SetLike.coe_set_eq, Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
-  intro f hf; ext x
-  have hx := hf (finsuppToWeightedL2 ω hω (Finsupp.single x 1)) ⟨Finsupp.single x 1, rfl⟩
-  rw [inner_finsuppToWeightedL2_eq_sum, Finsupp.support_single x one_ne_zero,
-    Finset.sum_singleton, Finsupp.single_eq_same, mul_one] at hx
-  rw [weightedL2_apply_zero]
-  exact (mul_eq_zero.mp hx).resolve_left (pow_ne_zero 2 (hω x).ne')
+    Dense (LinearMap.range (finsuppToWeightedL2 ω hω) : Set (WeightedL2 ω hω)) :=
+  WeightedGraph.WeightedLp.denseRange_ofFinsupp
+    (μ := fun x ↦ (ω x) ^ 2) (hμ := fun x ↦ sq_pos_of_pos (hω x)) (p := 2) (by norm_num)
 
 end WeightedL2Space
 
@@ -358,7 +274,8 @@ variable {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
 
 /-- The formal weighted graph Laplacian
 $(\Delta_{\omega, c} f)(x) = \frac{1}{\omega(x)^2} \sum_{y \sim x} c(x, y) (f(x) - f(y))$. -/
-noncomputable def formalWeightedLaplacian (ω : V → ℝ) (c : V → V → ℝ) (f : V → ℝ) (x : V) : ℝ :=
+@[expose] noncomputable def formalWeightedLaplacian (ω : V → ℝ) (c : V → V → ℝ) (f : V → ℝ)
+    (x : V) : ℝ :=
   (1 / (ω x) ^ 2) * ∑ y ∈ G.neighborFinset x, c x y * (f x - f y)
 
 lemma formalWeightedLaplacian_def (ω : V → ℝ) (c : V → V → ℝ) (f : V → ℝ) (x : V) :
@@ -388,7 +305,7 @@ lemma formalWeightedLaplacian_const (ω : V → ℝ) (c : V → V → ℝ) (r : 
 
 /-- The formal combinatorial Schrödinger operator
 $((\Delta_{1, a} + W) f)(x) = \sum_{y \sim x} a(x, y) (f(x) - f(y)) + W(x) f(x)$. -/
-def formalSchrodinger (a : V → V → ℝ) (W : V → ℝ) (f : V → ℝ) (x : V) : ℝ :=
+@[expose] def formalSchrodinger (a : V → V → ℝ) (W : V → ℝ) (f : V → ℝ) (x : V) : ℝ :=
   (∑ y ∈ G.neighborFinset x, a x y * (f x - f y)) + W x * f x
 
 lemma formalSchrodinger_def (a : V → V → ℝ) (W : V → ℝ) (f : V → ℝ) (x : V) :
@@ -416,7 +333,7 @@ lemma formalSchrodinger_smul (a : V → V → ℝ) (W : V → ℝ) (r : ℝ) (f 
   · ring
 
 /-- Rescaled edge conductance $a(x, y) = c(x, y) / (\omega(x) \omega(y))$. -/
-noncomputable def rescaledConductance (ω : V → ℝ) (c : V → V → ℝ) (x y : V) : ℝ :=
+@[expose] noncomputable def rescaledConductance (ω : V → ℝ) (c : V → V → ℝ) (x y : V) : ℝ :=
   c x y / (ω x * ω y)
 
 lemma rescaledConductance_def (ω : V → ℝ) (c : V → V → ℝ) (x y : V) :
@@ -424,7 +341,7 @@ lemma rescaledConductance_def (ω : V → ℝ) (c : V → V → ℝ) (x y : V) :
 
 /-- The induced potential
 $W(x) = \frac{1}{\omega(x)} \sum_{y \sim x} c(x, y) (\omega(x)^{-1} - \omega(y)^{-1})$. -/
-noncomputable def unitaryPotential (ω : V → ℝ) (c : V → V → ℝ) (x : V) : ℝ :=
+@[expose] noncomputable def unitaryPotential (ω : V → ℝ) (c : V → V → ℝ) (x : V) : ℝ :=
   (1 / ω x) * ∑ y ∈ G.neighborFinset x, c x y * (1 / ω x - 1 / ω y)
 
 lemma unitaryPotential_def (ω : V → ℝ) (c : V → V → ℝ) (x : V) :
@@ -445,7 +362,7 @@ theorem formalWeightedLaplacian_conjugate {ω : V → ℝ} (hω : ∀ x : V, 0 <
   have hx := (hω x).ne'; have hy := (hω y).ne'; field_simp [hx, hy]; ring
 
 /-- Symmetric unoriented bilinear edge Dirichlet summand on `Sym2 V`. -/
-def edgeDirichletTerm (c : V → V → ℝ) (hc : ∀ x y : V, c x y = c y x)
+@[expose] def edgeDirichletTerm (c : V → V → ℝ) (hc : ∀ x y : V, c x y = c y x)
     (f g : V → ℝ) : Sym2 V → ℝ :=
   Sym2.lift ⟨fun x y ↦ c x y * (f x - f y) * (g x - g y),
     fun x y ↦ by dsimp only; rw [hc x y]; ring⟩
@@ -460,7 +377,7 @@ lemma edgeDirichletTerm_def (c : V → V → ℝ) (hc : ∀ x y : V, c x y = c y
     edgeDirichletTerm c hc f g s(x, y) = c x y * (f x - f y) * (g x - g y) := rfl
 
 /-- The formal weighted Laplacian restricted to finitely supported functions. -/
-noncomputable def formalWeightedLaplacianFinsupp (ω : V → ℝ) (c : V → V → ℝ) :
+@[expose] noncomputable def formalWeightedLaplacianFinsupp (ω : V → ℝ) (c : V → V → ℝ) :
     (V →₀ ℝ) →ₗ[ℝ] (V →₀ ℝ) where
   toFun φ := by
     classical
@@ -481,7 +398,7 @@ noncomputable def formalWeightedLaplacianFinsupp (ω : V → ℝ) (c : V → V �
     G.formalWeightedLaplacianFinsupp ω c φ x = G.formalWeightedLaplacian ω c φ x := rfl
 
 /-- The formal combinatorial Schrödinger operator restricted to finitely supported functions. -/
-noncomputable def formalSchrodingerFinsupp (a : V → V → ℝ) (W : V → ℝ) :
+@[expose] noncomputable def formalSchrodingerFinsupp (a : V → V → ℝ) (W : V → ℝ) :
     (V →₀ ℝ) →ₗ[ℝ] (V →₀ ℝ) where
   toFun φ := by
     classical
@@ -776,7 +693,8 @@ variable {V : Type*} (G : SimpleGraph V) [G.LocallyFinite]
 
 /-- The unbounded weighted graph Laplacian $\Delta_{\omega, c}$ on `WeightedL2 ω hω` with core
 domain $C_0(V) = \mathrm{range}(\mathrm{finsuppToWeightedL2})$. -/
-noncomputable def weightedLaplacianPMap (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) (c : V → V → ℝ) :
+@[expose] noncomputable def weightedLaplacianPMap (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x)
+    (c : V → V → ℝ) :
     WeightedL2 ω hω →ₗ.[ℝ] WeightedL2 ω hω where
   domain := LinearMap.range (finsuppToWeightedL2 ω hω)
   toFun := (finsuppToWeightedL2 ω hω).comp ((G.formalWeightedLaplacianFinsupp ω c).comp
@@ -785,7 +703,7 @@ noncomputable def weightedLaplacianPMap (ω : V → ℝ) (hω : ∀ x : V, 0 < �
 
 /-- The unbounded combinatorial Schrödinger operator $\Delta_{1, a} + W$ on $\ell^2(V; \mathbb{R})$
 with core domain $C_0(V) = \mathrm{range}(\mathrm{finsuppToRealL2})$. -/
-noncomputable def schrodingerPMap (a : V → V → ℝ) (W : V → ℝ) :
+@[expose] noncomputable def schrodingerPMap (a : V → V → ℝ) (W : V → ℝ) :
     lp (fun _ : V ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : V ↦ ℝ) 2 where
   domain := LinearMap.range (finsuppToRealL2 (V := V))
   toFun := (finsuppToRealL2 (V := V)).comp ((G.formalSchrodingerFinsupp a W).comp
@@ -834,9 +752,10 @@ theorem isFormalAdjoint_schrodingerPMap {a : V → V → ℝ} (ha : ∀ x y : V,
     (G.schrodingerPMap a W).IsFormalAdjoint (G.schrodingerPMap a W) := by
   rintro ⟨_, φ, rfl⟩ ⟨_, ψ, rfl⟩
   rw [G.schrodingerPMap_apply_finsupp, G.schrodingerPMap_apply_finsupp,
-    lp_inner_eq_tsum_mul, lp_inner_eq_tsum_mul]
-  simp only [finsuppToRealL2_apply, formalSchrodingerFinsupp_apply]
-  exact G.tsum_mul_formalSchrodinger_eq_symm ha W φ ψ
+    lp.inner_eq_tsum, lp.inner_eq_tsum]
+  simp only [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply,
+    formalSchrodingerFinsupp_apply]
+  simpa only [mul_comm] using G.tsum_mul_formalSchrodinger_eq_symm ha W φ ψ
 
 /-- For symmetric conductance $c \ge 0$ on edges, `weightedLaplacianPMap` is nonnegative. -/
 theorem inner_weightedLaplacianPMap_self_nonneg {ω : V → ℝ} (hω : ∀ x : V, 0 < ω x)
@@ -860,15 +779,17 @@ theorem inner_schrodingerPMap_self_ge {a : V → V → ℝ} (ha : ∀ x y : V, a
     κ * ‖(u : lp (fun _ : V ↦ ℝ) 2)‖ ^ 2 ≤
       ⟪G.schrodingerPMap a W u, (u : lp (fun _ : V ↦ ℝ) 2)⟫_ℝ := by
   rcases u with ⟨_, φ, rfl⟩
-  rw [G.schrodingerPMap_apply_finsupp, lp_inner_eq_tsum_mul]
-  simp only [finsuppToRealL2_apply, formalSchrodingerFinsupp_apply]
+  rw [G.schrodingerPMap_apply_finsupp, lp.inner_eq_tsum]
+  simp_rw [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply, formalSchrodingerFinsupp_apply,
+    mul_comm (φ _) (G.formalSchrodinger a W φ _)]
   rw [G.tsum_mul_formalSchrodinger_self ha W φ]
   have hdir : 0 ≤ (1 / 2) * ∑' x : V, ∑ y ∈ G.neighborFinset x, a x y * (φ x - φ y) ^ 2 :=
     mul_nonneg (by norm_num) (tsum_nonneg fun x ↦ Finset.sum_nonneg fun y hy ↦
       mul_nonneg (ha_nonneg x y ((mem_neighborFinset G x y).mp hy)) (sq_nonneg _))
   have hnorm : κ * ‖finsuppToRealL2 φ‖ ^ 2 = ∑' x : V, κ * (φ x) ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, lp_inner_eq_tsum_mul, ← tsum_mul_left]
-    exact tsum_congr fun x ↦ by rw [finsuppToRealL2_apply, sq]
+    rw [← real_inner_self_eq_norm_sq, lp.inner_eq_tsum, ← tsum_mul_left]
+    exact tsum_congr fun x ↦ by
+      rw [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply, sq]
   rw [hnorm]
   have hpot : ∑' x : V, κ * (φ x) ^ 2 ≤ ∑' x : V, W x * (φ x) ^ 2 :=
     Summable.tsum_le_tsum (fun x ↦ mul_le_mul_of_nonneg_right (hW x) (sq_nonneg _))
@@ -944,8 +865,10 @@ theorem adjoint_schrodingerPMap_apply {a : V → V → ℝ} (ha : ∀ x y : V, a
   have hR : ⟪(u : lp (fun _ : V ↦ ℝ) 2),
       finsuppToRealL2 (G.formalSchrodingerFinsupp a W (Finsupp.single x 1))⟫_ℝ =
       G.formalSchrodinger a W (u : lp (fun _ : V ↦ ℝ) 2) x := by
-    rw [real_inner_comm, lp_inner_eq_tsum_mul]
-    simp only [finsuppToRealL2_apply, formalSchrodingerFinsupp_apply]
+    rw [real_inner_comm, lp.inner_eq_tsum]
+    simp_rw [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply,
+      formalSchrodingerFinsupp_apply,
+      mul_comm ((u : lp (fun _ : V ↦ ℝ) 2) _) (G.formalSchrodinger a W (Finsupp.single x 1) _)]
     rw [G.tsum_mul_formalSchrodinger_eq_symm ha W (Finsupp.single x 1)
       (u : lp (fun _ : V ↦ ℝ) 2), tsum_eq_sum (s := {x})]
     · rw [Finset.sum_singleton, Finsupp.single_eq_same, one_mul]
@@ -975,11 +898,11 @@ theorem mem_adjoint_schrodingerPMap_domain_iff {a : V → V → ℝ} (ha : ∀ x
     refine LinearPMap.mem_adjoint_domain_of_exists u
       ⟨⟨G.formalSchrodinger a W u, hmem⟩, ?_⟩
     rintro ⟨_, φ, rfl⟩
-    rw [G.schrodingerPMap_apply_finsupp, real_inner_comm _ u,
-      lp_inner_eq_tsum_mul, lp_inner_eq_tsum_mul]
-    simp only [finsuppToRealL2_apply, formalSchrodingerFinsupp_apply]
-    rw [G.tsum_mul_formalSchrodinger_eq_symm ha W φ u]
-    exact tsum_congr fun _ ↦ mul_comm _ _
+    rw [G.schrodingerPMap_apply_finsupp, real_inner_comm _ u, lp.inner_eq_tsum, lp.inner_eq_tsum]
+    simp only [RCLike.inner_apply, conj_trivial, finsuppToRealL2_apply,
+      formalSchrodingerFinsupp_apply]
+    exact (G.tsum_mul_formalSchrodinger_eq_symm ha W φ u).symm.trans
+      (tsum_congr fun x ↦ by ring)
 
 end UnboundedOperators
 
@@ -1032,15 +955,16 @@ theorem eq_zero_of_formalWeightedLaplacian_add_eq_zero_of_ray
     G.exists_adj_lt_of_formalWeightedLaplacian_lt_zero ω hc_nonneg
       (by have := mul_pos hlam hgx; linarith [hg_sol x])
   let step : {x : V // 0 < g x} → {x : V // 0 < g x} := fun p ↦
-    ⟨Classical.choose (hstep p.1 p.2), lt_trans p.2 (Classical.choose_spec (hstep p.1 p.2)).2⟩
+    ⟨Classical.choose (hstep p.val p.property),
+      lt_trans p.property (Classical.choose_spec (hstep p.val p.property)).2⟩
   let seq : ℕ → {x : V // 0 < g x} := fun n ↦ step^[n] ⟨x₀, hx₀⟩
-  let γ : ℕ → V := fun n ↦ (seq n).1
-  have hγ_succ : ∀ n : ℕ, γ (n + 1) = (step (seq n)).1 := fun n ↦
+  let γ : ℕ → V := fun n ↦ (seq n).val
+  have hγ_succ : ∀ n : ℕ, γ (n + 1) = (step (seq n)).val := fun n ↦
     congrArg Subtype.val (Function.iterate_succ_apply' step n _)
   have hγ_adj : ∀ n : ℕ, G.Adj (γ n) (γ (n + 1)) := fun n ↦ by
-    rw [hγ_succ n]; exact (Classical.choose_spec (hstep (seq n).1 (seq n).2)).1
+    rw [hγ_succ n]; exact (Classical.choose_spec (hstep (seq n).val (seq n).property)).1
   have hγ_mono : StrictMono (fun n ↦ g (γ n)) := strictMono_nat_of_lt_succ fun n ↦ by
-    rw [hγ_succ n]; exact (Classical.choose_spec (hstep (seq n).1 (seq n).2)).2
+    rw [hγ_succ n]; exact (Classical.choose_spec (hstep (seq n).val (seq n).property)).2
   have hγ_inj : Function.Injective γ := fun _ _ hmn ↦ hγ_mono.injective (congrArg g hmn)
   have hsum_scaled : Summable (fun n : ℕ ↦ (g x₀) ^ 2 * (ω (γ n)) ^ 2) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
@@ -1051,6 +975,167 @@ theorem eq_zero_of_formalWeightedLaplacian_add_eq_zero_of_ray
     inv_mul_cancel_left₀ (pow_ne_zero 2 hx₀.ne') _)
 
 end KellerLenzRayCriterion
+
+/-! ### Bridges to `WeightedGraph` -/
+
+section WeightedGraphBridge
+
+variable {V : Type*}
+
+/-- `SimpleGraph.WeightedL2 ω hω` is definitionally equal to `WeightedGraph.WeightedLp` at
+exponent $p = 2$ with vertex measure $x \mapsto \omega(x)^2$. -/
+theorem weightedL2_eq_weightedLp (ω : V → ℝ) (hω : ∀ x : V, 0 < ω x) :
+    WeightedL2 ω hω =
+      WeightedGraph.WeightedLp (fun x ↦ (ω x) ^ 2) (fun x ↦ sq_pos_of_pos (hω x)) 2 :=
+  rfl
+
+/-- Canonical linear isometric equivalence between `SimpleGraph.WeightedL2 (Real.sqrt ∘ μ)`
+and `WeightedGraph.WeightedLp μ hμ 2` for an arbitrary positive vertex measure
+$\mu : V \to (0, \infty)$. -/
+@[expose] noncomputable def weightedL2EquivWeightedLp (μ : V → ℝ) (hμ : ∀ x : V, 0 < μ x) :
+    WeightedL2 (fun x ↦ Real.sqrt (μ x)) (fun x ↦ Real.sqrt_pos.mpr (hμ x)) ≃ₗᵢ[ℝ]
+      WeightedGraph.WeightedLp μ hμ 2 where
+  toFun f := ⟨f.toLp⟩
+  invFun u := ⟨u.toLp⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  norm_map' _ := rfl
+
+@[simp, grind =] lemma weightedL2EquivWeightedLp_apply (μ : V → ℝ) (hμ : ∀ x : V, 0 < μ x)
+    (f : WeightedL2 (fun x ↦ Real.sqrt (μ x)) (fun x ↦ Real.sqrt_pos.mpr (hμ x))) (x : V) :
+    weightedL2EquivWeightedLp μ hμ f x = f x := by
+  change f.toLp x / (μ x) ^ (2 : ENNReal).toReal⁻¹ = f x
+  rw [weightedL2_toLp_apply, ENNReal.toReal_ofNat, inv_eq_one_div, ← Real.sqrt_eq_rpow,
+    mul_div_cancel_left₀ _ (Real.sqrt_pos.mpr (hμ x)).ne']
+
+@[simp, grind =] lemma weightedL2EquivWeightedLp_symm_apply (μ : V → ℝ) (hμ : ∀ x : V, 0 < μ x)
+    (u : WeightedGraph.WeightedLp μ hμ 2) (x : V) :
+    (weightedL2EquivWeightedLp μ hμ).symm u x = u x := by
+  change u.toLp x / ((Real.sqrt (μ x)) ^ 2) ^ (2 : ENNReal).toReal⁻¹ = u x
+  rw [WeightedGraph.WeightedLp.toLp_apply_two, ENNReal.toReal_ofNat, inv_eq_one_div,
+    ← Real.sqrt_eq_rpow, Real.sqrt_sq (Real.sqrt_nonneg (μ x)),
+    mul_div_cancel_left₀ _ (Real.sqrt_pos.mpr (hμ x)).ne']
+
+/-- The edge-weight kernel associated with a simple graph `G` and conductance function `c`,
+equal to `c x y` on adjacent pairs and `0` elsewhere. -/
+@[expose] noncomputable def conductanceWeight (G : SimpleGraph V) (c : V → V → ℝ)
+    (x y : V) : ℝ := by
+  classical exact if G.Adj x y then c x y else 0
+
+lemma conductanceWeight_eq_ite (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → V → ℝ)
+    (x y : V) : G.conductanceWeight c x y = if G.Adj x y then c x y else 0 := by
+  classical rw [conductanceWeight]; split_ifs <;> rfl
+
+@[simp, grind =] lemma conductanceWeight_of_adj (G : SimpleGraph V) {c : V → V → ℝ} {x y : V}
+    (h : G.Adj x y) : G.conductanceWeight c x y = c x y := by
+  classical simp [conductanceWeight_eq_ite, h]
+
+@[simp, grind =] lemma conductanceWeight_of_not_adj (G : SimpleGraph V) {c : V → V → ℝ} {x y : V}
+    (h : ¬ G.Adj x y) : G.conductanceWeight c x y = 0 := by
+  classical simp [conductanceWeight_eq_ite, h]
+
+/-- Every symmetric conductance `c` that is nonnegative on edges of a locally finite simple graph
+`G` induces a `WeightedGraph.IsGraphWeight`. -/
+theorem isGraphWeight_conductanceWeight (G : SimpleGraph V) [G.LocallyFinite] {c : V → V → ℝ}
+    (hc : ∀ x y : V, c x y = c y x) (hc_nonneg : ∀ x y : V, G.Adj x y → 0 ≤ c x y) :
+    WeightedGraph.IsGraphWeight (G.conductanceWeight c) := by
+  classical
+  refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [G.conductanceWeight_eq_ite]; split_ifs with h
+    · exact hc_nonneg x y h
+    · exact le_rfl
+  · rw [G.conductanceWeight_eq_ite, G.conductanceWeight_eq_ite, G.adj_comm, hc x y]
+  · exact G.conductanceWeight_of_not_adj (G.loopless.irrefl x)
+  · refine summable_of_ne_finset_zero (s := G.neighborFinset x) fun y hy ↦ ?_
+    exact G.conductanceWeight_of_not_adj fun h ↦ hy ((G.mem_neighborFinset x y).mpr h)
+
+/-- The `WeightedGraph.supportGraph` of `G.conductanceWeight c` is a subgraph of `G`. -/
+theorem supportGraph_conductanceWeight_le (G : SimpleGraph V) {c : V → V → ℝ}
+    (hb : WeightedGraph.IsGraphWeight (G.conductanceWeight c)) :
+    WeightedGraph.supportGraph (G.conductanceWeight c) hb ≤ G := fun x y h ↦ by
+  rw [WeightedGraph.supportGraph_adj] at h
+  by_contra hn
+  rw [G.conductanceWeight_of_not_adj hn] at h
+  exact lt_irrefl 0 h
+
+/-- The `WeightedGraph.weightedDegree` of `G.conductanceWeight c` equals the neighbor sum of `c`.
+-/
+theorem weightedDegree_conductanceWeight (G : SimpleGraph V) [G.LocallyFinite] (c : V → V → ℝ)
+    (x : V) :
+    WeightedGraph.weightedDegree (G.conductanceWeight c) x = ∑ y ∈ G.neighborFinset x, c x y := by
+  rw [WeightedGraph.weightedDegree_def, tsum_eq_sum (s := G.neighborFinset x)]
+  · exact Finset.sum_congr rfl fun y hy ↦
+      G.conductanceWeight_of_adj ((G.mem_neighborFinset x y).mp hy)
+  · intro y hy
+    exact G.conductanceWeight_of_not_adj fun h ↦ hy ((G.mem_neighborFinset x y).mpr h)
+
+/-- `WeightedGraph.formalLaplacian` for `G.conductanceWeight c` agrees pointwise with the
+unnormalized neighbor difference sum on `G`. -/
+theorem formalLaplacian_conductanceWeight (G : SimpleGraph V) [G.LocallyFinite] (c : V → V → ℝ)
+    (f : V → ℝ) (x : V) :
+    WeightedGraph.formalLaplacian (G.conductanceWeight c) f x =
+      ∑ y ∈ G.neighborFinset x, c x y * (f x - f y) := by
+  rw [WeightedGraph.formalLaplacian_def, tsum_eq_sum (s := G.neighborFinset x)]
+  · exact Finset.sum_congr rfl fun y hy ↦ by
+      rw [G.conductanceWeight_of_adj ((G.mem_neighborFinset x y).mp hy)]
+  · intro y hy
+    rw [G.conductanceWeight_of_not_adj fun h ↦ hy ((G.mem_neighborFinset x y).mpr h), zero_mul]
+
+/-- `SimpleGraph.formalWeightedLaplacian` coincides pointwise with
+`WeightedGraph.weightedLaplacian` for `G.conductanceWeight c` and vertex measure
+$x \mapsto \omega(x)^2$. -/
+theorem formalWeightedLaplacian_eq_weightedLaplacian (G : SimpleGraph V) [G.LocallyFinite]
+    (ω : V → ℝ) (c : V → V → ℝ) (f : V → ℝ) (x : V) :
+    G.formalWeightedLaplacian ω c f x =
+      WeightedGraph.weightedLaplacian (G.conductanceWeight c) (fun y ↦ (ω y) ^ 2) f x := by
+  rw [G.formalWeightedLaplacian_def, WeightedGraph.weightedLaplacian_def,
+    G.formalLaplacian_conductanceWeight, one_div_mul_eq_div]
+
+/-- `WeightedGraph.schrodingerForm` with zero potential for `G.conductanceWeight c` agrees
+with the discrete Dirichlet energy on `G`. -/
+theorem schrodingerForm_conductanceWeight (G : SimpleGraph V) [G.LocallyFinite] (c : V → V → ℝ)
+    (φ : V →₀ ℝ) :
+    WeightedGraph.schrodingerForm (G.conductanceWeight c) 0 φ =
+      (1 / 2 : ℝ) * ∑' x : V, ∑ y ∈ G.neighborFinset x, c x y * (φ x - φ y) ^ 2 := by
+  classical
+  rw [WeightedGraph.schrodingerForm_eq]
+  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
+  congr 1
+  let S : Finset V := φ.support ∪ φ.support.biUnion (fun y ↦ G.neighborFinset y)
+  have hvan : ∀ x y : V, (x ∉ S ∨ y ∉ S) → G.Adj x y →
+      G.conductanceWeight c x y * (φ x - φ y) ^ 2 = 0 := by
+    intro x y hxy hadj
+    rcases hxy with hx | hy
+    · obtain ⟨hx0, hy0⟩ := G.formal_vanish_outside_closedSupport φ hx
+      rw [hx0, hy0 y ((G.mem_neighborFinset x y).mpr hadj), sub_self, zero_pow two_ne_zero,
+        mul_zero]
+    · obtain ⟨hy0, hx0⟩ := G.formal_vanish_outside_closedSupport φ hy
+      rw [hy0, hx0 x ((G.mem_neighborFinset y x).mpr hadj.symm), sub_self, zero_pow two_ne_zero,
+        mul_zero]
+  have hp : ∀ p : V × V, p ∉ S ×ˢ S → G.conductanceWeight c p.1 p.2 * (φ p.1 - φ p.2) ^ 2 = 0 := by
+    rintro ⟨x, y⟩ hp
+    by_cases hadj : G.Adj x y
+    · exact hvan x y (not_and_or.mp fun h ↦ hp (Finset.mem_product.mpr h)) hadj
+    · rw [G.conductanceWeight_of_not_adj hadj, zero_mul]
+  rw [tsum_eq_sum hp, Finset.sum_product, tsum_eq_sum (s := S)]
+  · refine Finset.sum_congr rfl fun x _ ↦ ?_
+    simp_rw [G.conductanceWeight_eq_ite, ite_mul, zero_mul]
+    rw [← Finset.sum_filter]
+    refine Finset.sum_subset_zero_on_sdiff (fun y hy ↦ ?_) (fun y hy ↦ ?_) fun _ _ ↦ rfl
+    · exact (G.mem_neighborFinset x y).mpr (Finset.mem_filter.mp hy).2
+    · obtain ⟨hyN, hyNot⟩ := Finset.mem_sdiff.mp hy
+      have hadj : G.Adj x y := (G.mem_neighborFinset x y).mp hyN
+      have hyNotS : y ∉ S := fun hyS ↦ hyNot (Finset.mem_filter.mpr ⟨hyS, hadj⟩)
+      have h0 := hvan x y (Or.inr hyNotS) hadj
+      rwa [G.conductanceWeight_of_adj hadj] at h0
+  · intro x hx
+    obtain ⟨hx0, hy0⟩ := G.formal_vanish_outside_closedSupport φ hx
+    exact Finset.sum_eq_zero fun y hy ↦ by
+      rw [hx0, hy0 y hy, sub_self, zero_pow two_ne_zero, mul_zero]
+
+end WeightedGraphBridge
 
 /-! ### Concrete Nontrivial Witness on $K_2$ -/
 

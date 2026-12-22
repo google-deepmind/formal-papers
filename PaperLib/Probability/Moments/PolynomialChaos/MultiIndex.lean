@@ -1,19 +1,18 @@
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
-public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Finsupp.Lex
+public import Mathlib.Data.Finsupp.MonomialOrder.DegLex
 public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.RingTheory.MvPolynomial.Basic
 
+import Mathlib.Algebra.MvPolynomial.Degrees
+import Mathlib.Basic.Real.Basic
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Choose.Vandermonde
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
 # Multi-Index Sets and Dimensionally Decomposed Polynomial Subspaces
@@ -29,20 +28,19 @@ generalized polynomial chaos expansion (GPCE) and dimensionally decomposed GPCE 
    most `S`, inclusion and saturation when `card ι ≤ S` or `m ≤ S`, exact cardinality formula
    `1 + ∑ s ∈ Icc 1 S, choose N s * choose m s`, univariate (`N * m + 1`) and bivariate
    specializations, and Chu–Vandermonde identity.
-3. **Canonical graded lexicographic enumeration `PaperLib.Finsupp.gradedEnum`**: a bijection
-   `Fin s.card ≃ s` ordering any finite multi-index set `s` monotonically by total degree with `0`
-   at index `0`.
-4. **Polynomial spans `PaperLib.MvPolynomial.totalDegSubmodule` and
-   `PaperLib.MvPolynomial.ddSubmodule`**: the submodules of `MvPolynomial ι ℝ` spanned by
-   total-degree and dimensionally decomposed monomials, monotonicity, saturation, and exhaustion
-   of `MvPolynomial ι ℝ`.
+3. **Canonical graded lexicographic enumeration `PaperLib.Finsupp.gradedEnum`**: a computable
+   bijection `Fin s.card ≃ s` ordering any finite multi-index set `s` monotonically by Mathlib's
+   `DegLex` order (`toDegLex`) with `0` at index `0`.
+4. **Dimensionally decomposed polynomial subspaces `PaperLib.MvPolynomial.ddSubmodule`**: the
+   submodules of `MvPolynomial ι R` (via `MvPolynomial.restrictSupport`) spanned by
+   dimensionally decomposed monomials, comparison and saturation with Mathlib's
+   `MvPolynomial.restrictTotalDegree`, and exhaustion of `MvPolynomial ι R`.
 
 ## Main definitions
 
 * `PaperLib.Finsupp.totalDegFinset`, `PaperLib.Finsupp.ddMultiIndexFinset`,
-  `PaperLib.Finsupp.gradedKey`, `PaperLib.Finsupp.gradedLe`, `PaperLib.Finsupp.gradedList`,
-  `PaperLib.Finsupp.gradedEnum`.
-* `PaperLib.MvPolynomial.totalDegSubmodule`, `PaperLib.MvPolynomial.ddSubmodule`.
+  `PaperLib.Finsupp.gradedList`, `PaperLib.Finsupp.gradedEnum`.
+* `PaperLib.MvPolynomial.ddSubmodule`.
 
 ## Main results
 
@@ -58,10 +56,12 @@ generalized polynomial chaos expansion (GPCE) and dimensionally decomposed GPCE 
   `PaperLib.Finsupp.card_ddMultiIndexFinset_two`.
 * `PaperLib.Finsupp.gradedEnum_zero`, `PaperLib.Finsupp.degree_gradedEnum_mono`,
   `PaperLib.Finsupp.gradedEnum_totalDegFinset_fin_one`.
-* `PaperLib.MvPolynomial.mem_totalDegSubmodule_iff`, `PaperLib.MvPolynomial.mem_ddSubmodule_iff`,
-  `PaperLib.MvPolynomial.iSup_totalDegSubmodule_eq_top`,
-  `PaperLib.MvPolynomial.iSup_ddSubmodule_eq_top`,
-  `PaperLib.MvPolynomial.linearIndependent_monomial_one`.
+* `PaperLib.MvPolynomial.mem_ddSubmodule_iff`,
+  `PaperLib.MvPolynomial.ddSubmodule_le_restrictTotalDegree`,
+  `PaperLib.MvPolynomial.ddSubmodule_eq_restrictTotalDegree_of_le`,
+  `PaperLib.MvPolynomial.ddSubmodule_eq_restrictTotalDegree_of_card_le`,
+  `PaperLib.MvPolynomial.iSup_restrictTotalDegree_eq_top`,
+  `PaperLib.MvPolynomial.iSup_ddSubmodule_eq_top`.
 
 ## References
 
@@ -78,20 +78,14 @@ generalized polynomial chaos expansion (GPCE) and dimensionally decomposed GPCE 
 * J. D. Jakeman, F. Franzelin, A. Narayan, M. Eldred, and D. Pflüger, *Polynomial chaos
   expansions for dependent random variables*, Comput. Methods Appl. Mech. Engrg. 351 (2019),
   643–666, `doi:10.1016/j.cma.2019.03.049`.
+* Dongjin Lee, Boris Kramer, *Bi-fidelity conditional value-at-risk estimation by dimensionally
+  decomposed generalized polynomial chaos expansion*, arXiv:2204.03133 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.Finsupp
-
-section SupportDegree
-
-/-- Every multi-index `α : ι →₀ ℕ` has at most `α.degree` nonzero coordinates. -/
-theorem card_support_le_degree {ι : Type*} (α : ι →₀ ℕ) : α.support.card ≤ α.degree := by
-  rw [_root_.Finsupp.degree_apply, Finset.card_eq_sum_ones]
-  exact Finset.sum_le_sum fun i hi ↦ Nat.pos_of_ne_zero (_root_.Finsupp.mem_support_iff.mp hi)
-
-end SupportDegree
 
 section TotalDegreeAndDD
 
@@ -249,7 +243,7 @@ theorem ddMultiIndexFinset_eq_totalDegFinset_of_le {S m : ℕ} (hmS : m ≤ S) :
   ext α
   simp only [mem_ddMultiIndexFinset_iff, mem_totalDegFinset_iff, and_iff_left_iff_imp]
   intro hdeg
-  exact (card_support_le_degree α).trans (hdeg.trans hmS)
+  exact (_root_.Finsupp.card_support_le_degree α).trans (hdeg.trans hmS)
 
 private lemma card_filter_support_eq (U : Finset ι) (m : ℕ) :
     ((totalDegFinset ι m).filter fun α ↦ α.support = U).card = m.choose U.card := by
@@ -257,17 +251,15 @@ private lemma card_filter_support_eq (U : Finset ι) (m : ℕ) :
   · rw [Nat.choose_eq_zero_of_lt hmU, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro α hα hsupp
     have h1 := mem_totalDegFinset_iff.mp hα
-    have h2 := card_support_le_degree α
+    have h2 := _root_.Finsupp.card_support_le_degree α
     rw [hsupp] at h2
     omega
   · have hUm : U.card ≤ m := Nat.le_of_not_gt hmU
     let offset : ι →₀ ℕ := ∑ i ∈ U, _root_.Finsupp.single i 1
     have hoffset_apply (i : ι) : offset i = if i ∈ U then 1 else 0 := by
       dsimp only [offset]
-      change (_root_.Finsupp.applyAddHom i) (∑ x ∈ U, _root_.Finsupp.single x 1) =
-        if i ∈ U then 1 else 0
-      rw [map_sum]
-      simp [_root_.Finsupp.single_apply]
+      rw [← FunLike.evalAddMonoidHom_apply (ι →₀ ℕ) i, map_sum]
+      simp [FunLike.evalAddMonoidHom_apply, _root_.Finsupp.single_apply]
     have hoffset_deg : offset.degree = U.card := by
       dsimp only [offset]
       rw [_root_.Finsupp.degree_eq_weight_one, map_sum]
@@ -297,7 +289,7 @@ private lemma card_filter_support_eq (U : Finset ι) (m : ℕ) :
             ext ⟨i, hi⟩
             simp [_root_.Finsupp.mem_support_iff]
           rw [hsub_supp]
-          refine Finset.sum_bij (fun x _ ↦ x.1) (fun x hx ↦ Finset.mem_subtype.mp hx)
+          refine Finset.sum_bij (fun x _ ↦ x.val) (fun x hx ↦ Finset.mem_subtype.mp hx)
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun y hy ↦ ⟨⟨y, hsupp_sub hy⟩, Finset.mem_subtype.mpr hy, rfl⟩)
             (fun _ _ ↦ rfl)
@@ -337,7 +329,7 @@ private lemma card_filter_support_eq (U : Finset ι) (m : ℕ) :
         · rw [Finset.mem_filter, mem_totalDegFinset_iff]
           have hsupp : (β.extendDomain + offset).support = U := by
             ext i
-            rw [_root_.Finsupp.mem_support_iff, _root_.Finsupp.add_apply, hoffset_apply,
+            rw [_root_.Finsupp.mem_support_iff, add_apply, hoffset_apply,
               _root_.Finsupp.extendDomain_apply]
             by_cases hi : i ∈ U
             · simp [hi]
@@ -445,115 +437,59 @@ theorem sum_choose_mul_choose_eq (N m : ℕ) :
 
 end TotalDegreeAndDD
 
-section GradedKey
-
-/-- Graded lexicographic comparison key `Lex (ℕ × Lex (ι →₀ ℕ))` for ordering multi-indices by
-total degree first and lexicographically within each degree. -/
-@[expose]
-def gradedKey {ι : Type*} (α : ι →₀ ℕ) : Lex (ℕ × Lex (ι →₀ ℕ)) :=
-  toLex (α.degree, toLex α)
-
-/-- Definitional formula for `PaperLib.Finsupp.gradedKey`. -/
-theorem gradedKey_def {ι : Type*} (α : ι →₀ ℕ) :
-    gradedKey α = toLex (α.degree, toLex α) :=
-  rfl
-
-/-- `PaperLib.Finsupp.gradedKey` is injective. -/
-theorem gradedKey_injective {ι : Type*} : Function.Injective (gradedKey (ι := ι)) := by
-  intro α β h
-  have h2 := congrArg (fun k ↦ ofLex (ofLex k).2) h
-  simpa [gradedKey_def] using h2
-
-end GradedKey
-
 section GradedEnumeration
 
 variable {ι : Type*} [LinearOrder ι]
 
-/-- Total graded-lexicographic order `gradedLe α β` induced by `PaperLib.Finsupp.gradedKey`. -/
-@[expose]
-def gradedLe (α β : ι →₀ ℕ) : Prop :=
-  gradedKey α ≤ gradedKey β
-
-/-- Definitional formula for `PaperLib.Finsupp.gradedLe`. -/
-theorem gradedLe_def (α β : ι →₀ ℕ) : gradedLe α β = (gradedKey α ≤ gradedKey β) :=
-  rfl
-
-/-- Decidable comparison for the graded-lexicographic order `PaperLib.Finsupp.gradedLe`. -/
-instance : DecidableRel (gradedLe (ι := ι)) :=
-  fun α β ↦ decidable_of_iff (gradedKey α ≤ gradedKey β) Iff.rfl
-
-/-- Transitivity of the graded-lexicographic order `PaperLib.Finsupp.gradedLe`. -/
-instance : IsTrans (ι →₀ ℕ) (gradedLe (ι := ι)) :=
-  ⟨fun _ _ _ h₁ h₂ ↦ le_trans h₁ h₂⟩
-
-/-- Antisymmetry of the graded-lexicographic order `PaperLib.Finsupp.gradedLe`. -/
-instance : Std.Antisymm (gradedLe (ι := ι)) :=
-  ⟨fun _ _ h₁ h₂ ↦ gradedKey_injective (le_antisymm h₁ h₂)⟩
-
-/-- Totality of the graded-lexicographic order `PaperLib.Finsupp.gradedLe`. -/
-instance : Std.Total (gradedLe (ι := ι)) :=
-  ⟨fun α β ↦ le_total (gradedKey α) (gradedKey β)⟩
-
-/-- `0` is the minimum element under `PaperLib.Finsupp.gradedLe`. -/
-theorem gradedLe_zero (α : ι →₀ ℕ) : gradedLe 0 α := by
-  rw [gradedLe_def, gradedKey_def, gradedKey_def]
-  rcases eq_or_ne α 0 with rfl | hα
-  · exact le_rfl
-  · left
-    have hpos : 0 < α.degree := Nat.pos_of_ne_zero fun h0 ↦
-      hα ((_root_.Finsupp.degree_eq_zero_iff α).mp h0)
-    simpa using hpos
-
-/-- Total degree is monotone along `PaperLib.Finsupp.gradedLe`. -/
-theorem degree_le_of_gradedLe {α β : ι →₀ ℕ} (h : gradedLe α β) : α.degree ≤ β.degree := by
-  rw [gradedLe_def, gradedKey_def, gradedKey_def, Prod.Lex.toLex_le_toLex] at h
-  rcases h with hlt | ⟨heq, _⟩
-  · exact hlt.le
-  · exact heq.le
-
-/-- Canonical graded-lexicographic sorted list of a finite set `s : Finset (ι →₀ ℕ)`. -/
+/-- Canonical graded-lexicographic sorted list of a finite set `s : Finset (ι →₀ ℕ)` under
+Mathlib's `DegLex` order (`toDegLex`), using a computable `DecidableRel` witness since
+`Finsupp.DegLex.instLinearOrderDegLexNat` is noncomputable. -/
 @[expose]
 def gradedList (s : Finset (ι →₀ ℕ)) : List (ι →₀ ℕ) :=
-  s.sort (gradedLe (ι := ι))
-
-/-- Definitional formula for `PaperLib.Finsupp.gradedList`. -/
-theorem gradedList_def (s : Finset (ι →₀ ℕ)) : gradedList s = s.sort (gradedLe (ι := ι)) :=
-  rfl
+  @Finset.sort (ι →₀ ℕ) s (fun α β ↦ toDegLex α ≤ toDegLex β)
+    (fun α β ↦ decidable_of_iff (toLex (α.degree, toLex α) ≤ toLex (β.degree, toLex β))
+      (by simp [_root_.Finsupp.DegLex.le_iff, Prod.Lex.toLex_le_toLex]))
+    _ ⟨fun _ _ h₁ h₂ ↦ toDegLex.injective (le_antisymm h₁ h₂)⟩ _
 
 /-- Length of `PaperLib.Finsupp.gradedList s` equals `s.card`. -/
 @[simp]
 theorem length_gradedList (s : Finset (ι →₀ ℕ)) : (gradedList s).length = s.card := by
-  rw [gradedList_def, Finset.length_sort]
+  rw [gradedList, Finset.length_sort]
 
 /-- Membership in `PaperLib.Finsupp.gradedList s` coincides with membership in `s`. -/
 @[simp]
 theorem mem_gradedList_iff {s : Finset (ι →₀ ℕ)} {α : ι →₀ ℕ} :
     α ∈ gradedList s ↔ α ∈ s := by
-  rw [gradedList_def, Finset.mem_sort]
+  rw [gradedList, Finset.mem_sort]
 
 /-- `PaperLib.Finsupp.gradedList s` has no duplicates. -/
 theorem nodup_gradedList (s : Finset (ι →₀ ℕ)) : (gradedList s).Nodup := by
-  rw [gradedList_def]
-  exact Finset.sort_nodup _ _
+  unfold gradedList
+  exact @Finset.sort_nodup _ s _ _ _ ⟨fun _ _ h₁ h₂ ↦ toDegLex.injective (le_antisymm h₁ h₂)⟩ _
+
+/-- `PaperLib.Finsupp.gradedList s` is pairwise sorted by Mathlib's `DegLex` order. -/
+theorem pairwise_gradedList (s : Finset (ι →₀ ℕ)) :
+    (gradedList s).Pairwise fun α β ↦ toDegLex α ≤ toDegLex β := by
+  unfold gradedList
+  exact @Finset.pairwise_sort _ s _ _ _ ⟨fun _ _ h₁ h₂ ↦ toDegLex.injective (le_antisymm h₁ h₂)⟩ _
 
 /-- Canonical graded-lexicographic enumeration `Fin s.card ≃ s` of any finite multi-index set
 `s : Finset (ι →₀ ℕ)`. -/
 @[expose]
 def gradedEnum (s : Finset (ι →₀ ℕ)) : Fin s.card ≃ s where
   toFun i :=
-    ⟨(gradedList s)[i.1]'(by rw [length_gradedList]; exact i.2),
+    ⟨(gradedList s)[i.val]'(by rw [length_gradedList]; exact i.isLt),
       mem_gradedList_iff.mp (List.getElem_mem _)⟩
   invFun α :=
-    ⟨(gradedList s).idxOf α.1, by
+    ⟨(gradedList s).idxOf α.val, by
       rw [← length_gradedList s]
-      exact List.idxOf_lt_length_of_mem (mem_gradedList_iff.mpr α.2)⟩
+      exact List.idxOf_lt_length_of_mem (mem_gradedList_iff.mpr α.property)⟩
   left_inv i := by
     ext
-    have hlt : (gradedList s).idxOf (gradedList s)[i.1] < (gradedList s).length :=
+    have hlt : (gradedList s).idxOf (gradedList s)[i.val] < (gradedList s).length :=
       List.idxOf_lt_length_of_mem (List.getElem_mem _)
     exact (nodup_gradedList s).getElem_inj_iff.mp
-      (List.getElem_idxOf (xs := gradedList s) (x := (gradedList s)[i.1]) hlt)
+      (List.getElem_idxOf (xs := gradedList s) (x := (gradedList s)[i.val]) hlt)
   right_inv α := by
     ext
     simp [List.getElem_idxOf]
@@ -562,12 +498,12 @@ def gradedEnum (s : Finset (ι →₀ ℕ)) : Fin s.card ≃ s where
 theorem gradedEnum_def (s : Finset (ι →₀ ℕ)) :
     gradedEnum s =
       { toFun := fun i ↦
-          ⟨(gradedList s)[i.1]'(by rw [length_gradedList]; exact i.2),
+          ⟨(gradedList s)[i.val]'(by rw [length_gradedList]; exact i.isLt),
             mem_gradedList_iff.mp (List.getElem_mem _)⟩
         invFun := fun α ↦
-          ⟨(gradedList s).idxOf α.1, by
+          ⟨(gradedList s).idxOf α.val, by
             rw [← length_gradedList s]
-            exact List.idxOf_lt_length_of_mem (mem_gradedList_iff.mpr α.2)⟩
+            exact List.idxOf_lt_length_of_mem (mem_gradedList_iff.mpr α.property)⟩
         left_inv := (gradedEnum s).left_inv
         right_inv := (gradedEnum s).right_inv } :=
   rfl
@@ -575,31 +511,29 @@ theorem gradedEnum_def (s : Finset (ι →₀ ℕ)) :
 /-- Forward evaluation of `PaperLib.Finsupp.gradedEnum` in `ι →₀ ℕ`. -/
 @[simp]
 theorem gradedEnum_apply (s : Finset (ι →₀ ℕ)) (i : Fin s.card) :
-    (gradedEnum s i : ι →₀ ℕ) = (gradedList s)[i.1]'(by rw [length_gradedList]; exact i.2) :=
+    (gradedEnum s i : ι →₀ ℕ) = (gradedList s)[i.val]'(by rw [length_gradedList]; exact i.isLt) :=
   rfl
 
 /-- Inverse evaluation of `PaperLib.Finsupp.gradedEnum` in `ℕ`. -/
 @[simp]
 theorem gradedEnum_symm_apply (s : Finset (ι →₀ ℕ)) (α : s) :
-    ((gradedEnum s).symm α : ℕ) = (gradedList s).idxOf α.1 :=
+    ((gradedEnum s).symm α : ℕ) = (gradedList s).idxOf α.val :=
   rfl
 
 /-- Whenever `0 ∈ s`, the first element (`i = 0`) of `PaperLib.Finsupp.gradedEnum s` is `0`. -/
 theorem gradedEnum_zero {s : Finset (ι →₀ ℕ)} (h0 : (0 : ι →₀ ℕ) ∈ s)
     (hi : 0 < s.card := Finset.card_pos.mpr ⟨0, h0⟩) :
     (gradedEnum s ⟨0, hi⟩ : ι →₀ ℕ) = 0 := by
-  have hsorted : (gradedList s).Pairwise (gradedLe (ι := ι)) := by
-    rw [gradedList_def]
-    exact Finset.pairwise_sort s (gradedLe (ι := ι))
+  have hsorted := pairwise_gradedList s
   have hmem : (0 : ι →₀ ℕ) ∈ gradedList s := mem_gradedList_iff.mpr h0
   obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp hmem
   have hlen : 0 < (gradedList s).length := by rw [length_gradedList]; exact hi
-  have hle : gradedLe (gradedList s)[0] (gradedList s)[k] := by
+  have hle : toDegLex (gradedList s)[0] ≤ toDegLex (gradedList s)[k] := by
     rcases Nat.eq_zero_or_pos k with rfl | hkpos
     · exact le_rfl
     · exact (List.pairwise_iff_getElem.mp hsorted) 0 k hlen hk hkpos
   rw [hget] at hle
-  exact gradedKey_injective (le_antisymm hle (gradedLe_zero _))
+  exact toDegLex.injective (le_antisymm hle bot_le)
 
 /-- Total degree is monotone along `PaperLib.Finsupp.gradedEnum s`. -/
 theorem degree_gradedEnum_mono (s : Finset (ι →₀ ℕ)) :
@@ -607,19 +541,17 @@ theorem degree_gradedEnum_mono (s : Finset (ι →₀ ℕ)) :
   intro i j hij
   rcases hij.eq_or_lt with rfl | hlt
   · exact le_rfl
-  · have hsorted : (gradedList s).Pairwise (gradedLe (ι := ι)) := by
-      rw [gradedList_def]
-      exact Finset.pairwise_sort s (gradedLe (ι := ι))
-    have hi : i.1 < (gradedList s).length := by rw [length_gradedList]; exact i.2
-    have hj : j.1 < (gradedList s).length := by rw [length_gradedList]; exact j.2
-    exact degree_le_of_gradedLe ((List.pairwise_iff_getElem.mp hsorted) i.1 j.1 hi hj hlt)
+  · have hi : i.val < (gradedList s).length := by rw [length_gradedList]; exact i.isLt
+    have hj : j.val < (gradedList s).length := by rw [length_gradedList]; exact j.isLt
+    exact _root_.Finsupp.DegLex.monotone_degree
+      ((List.pairwise_iff_getElem.mp (pairwise_gradedList s)) i.val j.val hi hj hlt)
 
 /-- In dimension `1`, the `i`-th element of
 `PaperLib.Finsupp.gradedEnum (PaperLib.Finsupp.totalDegFinset (Fin 1) m)` satisfies
 `(gradedEnum (totalDegFinset (Fin 1) m) i : Fin 1 →₀ ℕ) 0 = i.1`. -/
 theorem gradedEnum_totalDegFinset_fin_one (m : ℕ)
     (i : Fin (totalDegFinset (Fin 1) m).card) :
-    (gradedEnum (totalDegFinset (Fin 1) m) i : Fin 1 →₀ ℕ) 0 = i.1 := by
+    (gradedEnum (totalDegFinset (Fin 1) m) i : Fin 1 →₀ ℕ) 0 = i.val := by
   have hs_card : (totalDegFinset (Fin 1) m).card = m + 1 := by
     rw [card_totalDegFinset_fin, add_comm 1 m, Nat.choose_succ_self_right]
   let deg : Fin (m + 1) → ℕ :=
@@ -630,7 +562,7 @@ theorem gradedEnum_totalDegFinset_fin_one (m : ℕ)
       simp [_root_.Finsupp.notMem_support_iff.mp hd]).trans (Fin.sum_univ_one α)
   have hdeg_le : ∀ j : Fin (m + 1), deg j ≤ m := fun j ↦ by
     have hmem := mem_totalDegFinset_iff.mp
-      (gradedEnum (totalDegFinset (Fin 1) m) (j.cast hs_card.symm)).2
+      (gradedEnum (totalDegFinset (Fin 1) m) (j.cast hs_card.symm)).property
     dsimp only [deg]
     rwa [← hdeg_eq]
   have hdeg_strictMono : StrictMono deg := by
@@ -650,7 +582,7 @@ theorem gradedEnum_totalDegFinset_fin_one (m : ℕ)
     have hcast_eq : j₁.cast hs_card.symm = j₂.cast hs_card.symm :=
       (gradedEnum (totalDegFinset (Fin 1) m)).injective (Subtype.ext hfin)
     exact Fin.ext (by simpa using congrArg Fin.val hcast_eq)
-  have h_ge : ∀ j : Fin (m + 1), j.1 ≤ deg j := by
+  have h_ge : ∀ j : Fin (m + 1), j.val ≤ deg j := by
     intro j
     induction j using Fin.induction with
     | zero => exact Nat.zero_le _
@@ -658,16 +590,16 @@ theorem gradedEnum_totalDegFinset_fin_one (m : ℕ)
       have hk : deg k.castSucc < deg k.succ := hdeg_strictMono k.castSucc_lt_succ
       rw [Fin.val_succ]
       exact Nat.succ_le_of_lt (lt_of_le_of_lt (by simpa using ih) hk)
-  have h_le : ∀ j : Fin (m + 1), deg j ≤ j.1 := by
+  have h_le : ∀ j : Fin (m + 1), deg j ≤ j.val := by
     intro j
     induction j using Fin.reverseInduction with
     | last => simpa [Fin.val_last] using hdeg_le (Fin.last m)
     | cast k ih =>
       have hk : deg k.castSucc < deg k.succ := hdeg_strictMono k.castSucc_lt_succ
-      have hsucc : deg k.succ ≤ k.1 + 1 := by simpa [Fin.val_succ] using ih
+      have hsucc : deg k.succ ≤ k.val + 1 := by simpa [Fin.val_succ] using ih
       rw [Fin.val_castSucc]
       omega
-  have hj : deg (i.cast hs_card) = (i.cast hs_card).1 :=
+  have hj : deg (i.cast hs_card) = (i.cast hs_card).val :=
     le_antisymm (h_le _) (h_ge _)
   simpa [deg] using hj
 
@@ -681,143 +613,88 @@ open _root_.MvPolynomial
 
 section PolySubmodules
 
-/-- The `ℝ`-submodule of `MvPolynomial ι ℝ` spanned by monomials of total degree at most `m`. -/
+/-- The `R`-submodule of `MvPolynomial ι R` spanned by `S`-variate `m`-th-order DD-GPCE
+monomials, defined via `MvPolynomial.restrictSupport`. -/
 @[expose]
-noncomputable def totalDegSubmodule (ι : Type*) [Fintype ι] [DecidableEq ι] (m : ℕ) :
-    Submodule ℝ (_root_.MvPolynomial ι ℝ) :=
-  Submodule.span ℝ ((fun α : ι →₀ ℕ ↦ monomial α (1 : ℝ)) ''
-    (PaperLib.Finsupp.totalDegFinset ι m : Set (ι →₀ ℕ)))
-
-/-- Definitional formula for `PaperLib.MvPolynomial.totalDegSubmodule`. -/
-theorem totalDegSubmodule_def (ι : Type*) [Fintype ι] [DecidableEq ι] (m : ℕ) :
-    totalDegSubmodule ι m =
-      Submodule.span ℝ ((fun α : ι →₀ ℕ ↦ monomial α (1 : ℝ)) ''
-        (PaperLib.Finsupp.totalDegFinset ι m : Set (ι →₀ ℕ))) :=
-  rfl
-
-/-- The `ℝ`-submodule of `MvPolynomial ι ℝ` spanned by `S`-variate `m`-th-order DD-GPCE monomials.
--/
-@[expose]
-noncomputable def ddSubmodule (ι : Type*) [Fintype ι] [DecidableEq ι] (S m : ℕ) :
-    Submodule ℝ (_root_.MvPolynomial ι ℝ) :=
-  Submodule.span ℝ ((fun α : ι →₀ ℕ ↦ monomial α (1 : ℝ)) ''
-    (PaperLib.Finsupp.ddMultiIndexFinset ι S m : Set (ι →₀ ℕ)))
+noncomputable def ddSubmodule (ι R : Type*) [CommSemiring R] (S m : ℕ) :
+    Submodule R (_root_.MvPolynomial ι R) :=
+  _root_.MvPolynomial.restrictSupport R {α : ι →₀ ℕ | α.degree ≤ m ∧ α.support.card ≤ S}
 
 /-- Definitional formula for `PaperLib.MvPolynomial.ddSubmodule`. -/
-theorem ddSubmodule_def (ι : Type*) [Fintype ι] [DecidableEq ι] (S m : ℕ) :
-    ddSubmodule ι S m =
-      Submodule.span ℝ ((fun α : ι →₀ ℕ ↦ monomial α (1 : ℝ)) ''
-        (PaperLib.Finsupp.ddMultiIndexFinset ι S m : Set (ι →₀ ℕ))) :=
+theorem ddSubmodule_def (ι R : Type*) [CommSemiring R] (S m : ℕ) :
+    ddSubmodule ι R S m =
+      _root_.MvPolynomial.restrictSupport R {α : ι →₀ ℕ | α.degree ≤ m ∧ α.support.card ≤ S} :=
   rfl
 
-private lemma mem_span_monomial_finset_iff {ι : Type*} (s : Finset (ι →₀ ℕ))
-    (p : _root_.MvPolynomial ι ℝ) :
-    p ∈ Submodule.span ℝ ((fun α : ι →₀ ℕ ↦ monomial α (1 : ℝ)) '' (s : Set (ι →₀ ℕ))) ↔
-      ∀ α ∈ p.support, α ∈ s := by
-  classical
-  constructor
-  · intro hp
-    induction hp using Submodule.span_induction with
-    | mem x hx =>
-      rcases hx with ⟨α, hα, rfl⟩
-      intro β hβ
-      rw [mem_support_iff, coeff_monomial] at hβ
-      split_ifs at hβ with heq
-      · exact heq ▸ hα
-      · exact absurd rfl hβ
-    | zero => simp
-    | add x y _ _ ihx ihy =>
-      intro α hα
-      rcases Finset.mem_union.mp (support_add hα) with hx | hy
-      · exact ihx α hx
-      · exact ihy α hy
-    | smul c x _ ihx =>
-      intro α hα
-      exact ihx α (_root_.Finsupp.support_smul hα)
-  · intro hp
-    rw [← p.support_sum_monomial_coeff]
-    refine Submodule.sum_mem _ fun α hα ↦ ?_
-    have hsmul : monomial α (p.coeff α) = p.coeff α • monomial α (1 : ℝ) := by
-      rw [smul_monomial, smul_eq_mul, mul_one]
-    rw [hsmul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨α, hp α hα, rfl⟩)
+variable {ι R : Type*} [CommSemiring R]
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- Membership in `PaperLib.MvPolynomial.totalDegSubmodule ι m` holds iff `p.totalDegree ≤ m`. -/
-@[simp, grind =]
-theorem mem_totalDegSubmodule_iff {m : ℕ} {p : _root_.MvPolynomial ι ℝ} :
-    p ∈ totalDegSubmodule ι m ↔ p.totalDegree ≤ m := by
-  rw [totalDegSubmodule_def, mem_span_monomial_finset_iff, totalDegree]
-  simp only [PaperLib.Finsupp.mem_totalDegFinset_iff, Finset.sup_le_iff]
-  exact ⟨fun h α hα ↦ h α hα, fun h α hα ↦ h α hα⟩
-
-/-- Membership in `PaperLib.MvPolynomial.ddSubmodule ι S m` holds iff every monomial in the
+/-- Membership in `PaperLib.MvPolynomial.ddSubmodule ι R S m` holds iff every monomial in the
 support of `p` has total degree at most `m` and at most `S` active variables. -/
 @[grind =]
-theorem mem_ddSubmodule_iff {S m : ℕ} {p : _root_.MvPolynomial ι ℝ} :
-    p ∈ ddSubmodule ι S m ↔ ∀ α ∈ p.support, α.degree ≤ m ∧ α.support.card ≤ S := by
-  rw [ddSubmodule_def, mem_span_monomial_finset_iff]
-  simp only [PaperLib.Finsupp.mem_ddMultiIndexFinset_iff]
+theorem mem_ddSubmodule_iff {S m : ℕ} {p : _root_.MvPolynomial ι R} :
+    p ∈ ddSubmodule ι R S m ↔ ∀ α ∈ p.support, α.degree ≤ m ∧ α.support.card ≤ S := by
+  rw [ddSubmodule_def, _root_.MvPolynomial.mem_restrictSupport_iff, Set.subset_def]
+  rfl
 
-/-- Every DD-GPCE polynomial submodule is contained in the corresponding total-degree submodule. -/
-theorem ddSubmodule_le_totalDegSubmodule (S m : ℕ) :
-    ddSubmodule ι S m ≤ totalDegSubmodule ι m := fun _ hp ↦
-  mem_totalDegSubmodule_iff.mpr (Finset.sup_le fun α hα ↦ (mem_ddSubmodule_iff.mp hp α hα).1)
+/-- For finite index type `ι`, `PaperLib.MvPolynomial.ddSubmodule ι R S m` is the `R`-span of
+monomials indexed by `PaperLib.Finsupp.ddMultiIndexFinset ι S m`. -/
+theorem ddSubmodule_eq_span [Fintype ι] [DecidableEq ι] (S m : ℕ) :
+    ddSubmodule ι R S m = Submodule.span R ((fun α : ι →₀ ℕ ↦ monomial α (1 : R)) ''
+      (PaperLib.Finsupp.ddMultiIndexFinset ι S m : Set (ι →₀ ℕ))) := by
+  rw [ddSubmodule_def, _root_.MvPolynomial.restrictSupport_eq_span]
+  congr 1
+  ext α
+  simp [PaperLib.Finsupp.mem_ddMultiIndexFinset_iff]
 
-/-- The total-degree submodules exhaust all of `MvPolynomial ι ℝ`. -/
-theorem iSup_totalDegSubmodule_eq_top : ⨆ m : ℕ, totalDegSubmodule ι m = ⊤ := by
+/-- Every DD-GPCE polynomial submodule is contained in `MvPolynomial.restrictTotalDegree`. -/
+theorem ddSubmodule_le_restrictTotalDegree (S m : ℕ) :
+    ddSubmodule ι R S m ≤ _root_.MvPolynomial.restrictTotalDegree ι R m := by
+  rw [ddSubmodule_def, _root_.MvPolynomial.restrictTotalDegree_eq_restrictSupport]
+  exact _root_.MvPolynomial.restrictSupport_mono R fun _ h ↦ h.1
+
+/-- The total-degree submodules `MvPolynomial.restrictTotalDegree` exhaust `MvPolynomial ι R`. -/
+theorem iSup_restrictTotalDegree_eq_top :
+    ⨆ m : ℕ, _root_.MvPolynomial.restrictTotalDegree ι R m = ⊤ := by
   rw [eq_top_iff]
   intro p _
-  exact Submodule.mem_iSup_of_mem p.totalDegree (mem_totalDegSubmodule_iff.mpr le_rfl)
+  exact Submodule.mem_iSup_of_mem p.totalDegree
+    ((_root_.MvPolynomial.mem_restrictTotalDegree ι p.totalDegree p).mpr le_rfl)
 
-/-- When `m ≤ S`, `ddSubmodule ι S m` coincides with `totalDegSubmodule ι m`. -/
-theorem ddSubmodule_eq_totalDegSubmodule_of_le {S m : ℕ} (hmS : m ≤ S) :
-    ddSubmodule ι S m = totalDegSubmodule ι m := by
-  rw [ddSubmodule_def, totalDegSubmodule_def,
-    PaperLib.Finsupp.ddMultiIndexFinset_eq_totalDegFinset_of_le hmS]
+/-- When `m ≤ S`, `ddSubmodule ι R S m` coincides with `MvPolynomial.restrictTotalDegree`. -/
+theorem ddSubmodule_eq_restrictTotalDegree_of_le {S m : ℕ} (hmS : m ≤ S) :
+    ddSubmodule ι R S m = _root_.MvPolynomial.restrictTotalDegree ι R m := by
+  rw [ddSubmodule_def, _root_.MvPolynomial.restrictTotalDegree_eq_restrictSupport]
+  congr 1
+  ext α
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, (_root_.Finsupp.card_support_le_degree α).trans (h.trans hmS)⟩⟩
 
-/-- When `Fintype.card ι ≤ S`, `ddSubmodule ι S m` coincides with `totalDegSubmodule ι m`. -/
-theorem ddSubmodule_eq_totalDegSubmodule_of_card_le {S : ℕ} (hS : Fintype.card ι ≤ S) (m : ℕ) :
-    ddSubmodule ι S m = totalDegSubmodule ι m := by
-  rw [ddSubmodule_def, totalDegSubmodule_def,
-    PaperLib.Finsupp.ddMultiIndexFinset_eq_totalDegFinset_of_card_le hS m]
+/-- When `Fintype.card ι ≤ S`, `ddSubmodule ι R S m` coincides with
+`MvPolynomial.restrictTotalDegree`. -/
+theorem ddSubmodule_eq_restrictTotalDegree_of_card_le [Fintype ι] {S : ℕ}
+    (hS : Fintype.card ι ≤ S) (m : ℕ) :
+    ddSubmodule ι R S m = _root_.MvPolynomial.restrictTotalDegree ι R m := by
+  rw [ddSubmodule_def, _root_.MvPolynomial.restrictTotalDegree_eq_restrictSupport]
+  congr 1
+  ext α
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, (Finset.card_le_univ α.support).trans (by simpa using hS)⟩⟩
 
-/-- The diagonal DD-GPCE submodules exhaust all of `MvPolynomial ι ℝ`. -/
-theorem iSup_ddSubmodule_eq_top : ⨆ m : ℕ, ddSubmodule ι m m = ⊤ := by
-  simp_rw [ddSubmodule_eq_totalDegSubmodule_of_le (ι := ι) le_rfl]
-  exact iSup_totalDegSubmodule_eq_top
-
-/-- Monomials indexed by distinct multi-indices `e : κ → ι →₀ ℕ` are linearly independent over
-`ℝ`. -/
-theorem linearIndependent_monomial_one {ι κ : Type*} (e : κ → ι →₀ ℕ)
-    (he : Function.Injective e) :
-    LinearIndependent ℝ (fun k : κ ↦ (monomial (e k) (1 : ℝ))) := by
-  classical
-  refine linearIndependent_iff'.mpr fun s g hsum k hk ↦ ?_
-  have hcoeff := congrArg (fun p : _root_.MvPolynomial ι ℝ ↦ p.coeff (e k)) hsum
-  simp only [_root_.MvPolynomial.coeff_sum, _root_.MvPolynomial.coeff_smul, smul_eq_mul,
-    _root_.MvPolynomial.coeff_monomial, mul_ite, mul_one, mul_zero] at hcoeff
-  have hterm : (∑ i ∈ s, if e i = e k then g i else 0) = g k := by
-    rw [Finset.sum_eq_single k]
-    · simp
-    · intro i _ hik
-      simp [he.ne hik]
-    · exact fun hnk ↦ absurd hk hnk
-  exact hterm ▸ hcoeff
+/-- The diagonal DD-GPCE submodules exhaust all of `MvPolynomial ι R`. -/
+theorem iSup_ddSubmodule_eq_top : ⨆ m : ℕ, ddSubmodule ι R m m = ⊤ := by
+  simp_rw [ddSubmodule_eq_restrictTotalDegree_of_le (ι := ι) (R := R) le_rfl]
+  exact iSup_restrictTotalDegree_eq_top
 
 end PolySubmodules
 
 section Witnesses
 
-/-- Concrete separation witness on `Fin 2`: `X₀ * X₁` lies in `totalDegSubmodule (Fin 2) 2`
-but not in the univariate DD-GPCE submodule `ddSubmodule (Fin 2) 1 2`, and `ddMultiIndexFinset`
-is strictly smaller (`5 < 6`). -/
+/-- Concrete separation witness on `Fin 2`: `X₀ * X₁` lies in
+`MvPolynomial.restrictTotalDegree (Fin 2) ℝ 2` but not in the univariate DD-GPCE submodule
+`ddSubmodule (Fin 2) ℝ 1 2`, and `ddMultiIndexFinset` is strictly smaller (`5 < 6`). -/
 private theorem ddMultiIndexFinset_fin_two_strict_witness :
     (PaperLib.Finsupp.ddMultiIndexFinset (Fin 2) 1 2).card = 5 ∧
       (PaperLib.Finsupp.totalDegFinset (Fin 2) 2).card = 6 ∧
-      X (0 : Fin 2) * X 1 ∈ totalDegSubmodule (Fin 2) 2 ∧
-      X (0 : Fin 2) * X 1 ∉ ddSubmodule (Fin 2) 1 2 := by
+      X (0 : Fin 2) * X 1 ∈ _root_.MvPolynomial.restrictTotalDegree (Fin 2) ℝ 2 ∧
+      X (0 : Fin 2) * X 1 ∉ ddSubmodule (Fin 2) ℝ 1 2 := by
   have hdd : (PaperLib.Finsupp.ddMultiIndexFinset (Fin 2) 1 2).card = 5 := by
     rw [PaperLib.Finsupp.card_ddMultiIndexFinset_one, Fintype.card_fin]
   have htot : (PaperLib.Finsupp.totalDegFinset (Fin 2) 2).card = 6 := by
@@ -826,10 +703,10 @@ private theorem ddMultiIndexFinset_fin_two_strict_witness :
   have hprod : (X (0 : Fin 2) * X 1 : _root_.MvPolynomial (Fin 2) ℝ) =
       monomial (_root_.Finsupp.single 0 1 + _root_.Finsupp.single 1 1) 1 := by
     simp [X, monomial_mul_monomial]
-  have hmem : X (0 : Fin 2) * X 1 ∈ totalDegSubmodule (Fin 2) 2 := by
-    rw [hprod, mem_totalDegSubmodule_iff, totalDegree_monomial _ one_ne_zero]
+  have hmem : X (0 : Fin 2) * X 1 ∈ _root_.MvPolynomial.restrictTotalDegree (Fin 2) ℝ 2 := by
+    rw [hprod, _root_.MvPolynomial.mem_restrictTotalDegree, totalDegree_monomial _ one_ne_zero]
     simp [_root_.Finsupp.sum_add_index']
-  have hnot : X (0 : Fin 2) * X 1 ∉ ddSubmodule (Fin 2) 1 2 := by
+  have hnot : X (0 : Fin 2) * X 1 ∉ ddSubmodule (Fin 2) ℝ 1 2 := by
     rw [hprod, mem_ddSubmodule_iff]
     intro h
     have hs := h (_root_.Finsupp.single 0 1 + _root_.Finsupp.single 1 1) (by simp)

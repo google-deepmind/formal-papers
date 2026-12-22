@@ -70,6 +70,12 @@ grade preservation under real symmetric matrices, and the Faber--Liesen--Tichý 
   `Matrix.IsHermitian.restartedArnoldi_clusterPt_spec`,
   `Matrix.IsHermitian.tendsto_odd_of_tendsto_even_restartedArnoldiSeq`.
 - `Matrix.exists_restartedArnoldi_fin_three_witness`.
+
+## References
+
+* Vance Faber, Jarek Liesen, Jörg Liesen, Petr Tichý, *On the cyclic limiting behavior of the
+  restarted Arnoldi algorithm for real symmetric matrices with restart length $s=2$*,
+  arXiv:2610.16492 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

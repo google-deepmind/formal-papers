@@ -39,6 +39,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   longest-element extension in type `B_{2n-1}`.
 * `DemazureString.exists_longest_extension_typeC_cflDemazureWord`: existence of a reduced
   longest-element extension in type `C_{2n-1}`.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,9 +74,9 @@ private lemma root_typeBSimpleIndex_eq_weight_sub (m : ℕ) (i : Fin m) :
   split_ifs <;> omega
 
 private lemma coroot'_typeBSimpleIndex_weight (m : ℕ) (i : Fin m) (k : Fin m) :
-    (typeBSimplyConnectedRootDatum m).coroot' (typeBSimpleIndex m i) (TypeB.weight m k.1) =
-      if k.1 = i.1 then (if i.1 + 1 = m then 2 else 1)
-      else if k.1 = i.1 + 1 ∧ i.1 + 1 < m then -1 else 0 := by
+    (typeBSimplyConnectedRootDatum m).coroot' (typeBSimpleIndex m i) (TypeB.weight m k.val) =
+      if k.val = i.val then (if i.val + 1 = m then 2 else 1)
+      else if k.val = i.val + 1 ∧ i.val + 1 < m then -1 else 0 := by
   rw [LinearMap.flip_apply, toLinearMap_typeBSimplyConnectedRootDatum, coroot_typeBSimpleIndex,
     dotProduct_single, mul_one, TypeB.weight_apply]
   split_ifs <;> omega
@@ -84,8 +89,8 @@ private lemma simple_smul_typeBSignedBasis (m : ℕ) (i : Fin m) (v : Fin m × B
   let P := typeBSimplyConnectedRootDatum m
   let b := typeBSimplyConnectedBase m
   have hsmul : ∀ u : Fin m,
-      (weylCoxeterSystem P b).simple (typeBSimpleSupport m i) • TypeB.weight m u.1 =
-        TypeB.weight m (typeBSignedStep m i (u, true)).1.1 *
+      (weylCoxeterSystem P b).simple (typeBSimpleSupport m i) • TypeB.weight m u.val =
+        TypeB.weight m (typeBSignedStep m i (u, true)).1.val *
           (if (typeBSignedStep m i (u, true)).2 then 1 else -1) := by
     intro u
     rw [weylCoxeterSystem_simple, coe_typeBSimpleSupport,
@@ -94,36 +99,36 @@ private lemma simple_smul_typeBSignedBasis (m : ℕ) (i : Fin m) (v : Fin m × B
       root_typeBSimpleIndex_eq_weight_sub m i]
     have hi := i.isLt
     have hu := u.isLt
-    by_cases hlt : i.1 + 1 < m
+    by_cases hlt : i.val + 1 < m
     · simp only [typeBSignedStep, hlt, ↓reduceDIte, ↓reduceIte, mul_one]
-      by_cases hui : u.1 = i.1
-      · have hnot : i.1 + 1 ≠ m := by omega
+      by_cases hui : u.val = i.val
+      · have hnot : i.val + 1 ≠ m := by omega
         rw [ite_eq_left hui, ite_eq_right hnot, ite_eq_left hui, one_smul, hui, sub_sub_cancel]
-      · by_cases hui1 : u.1 = i.1 + 1
-        · rw [ite_eq_right hui, ite_eq_left (⟨hui1, trivial⟩ : u.1 = i.1 + 1 ∧ True),
+      · by_cases hui1 : u.val = i.val + 1
+        · rw [ite_eq_right hui, ite_eq_left (⟨hui1, trivial⟩ : u.val = i.val + 1 ∧ True),
             ite_eq_right hui, ite_eq_left hui1, neg_one_smul, sub_neg_eq_add, hui1]
           abel
-        · rw [ite_eq_right hui, ite_eq_right (show ¬ (u.1 = i.1 + 1 ∧ True) by simp [hui1]),
+        · rw [ite_eq_right hui, ite_eq_right (show ¬ (u.val = i.val + 1 ∧ True) by simp [hui1]),
             ite_eq_right hui, ite_eq_right hui1, zero_smul, sub_zero]
-    · have hlast : i.1 + 1 = m := by omega
-      have him : i.1 = m - 1 := by omega
-      have hw0 : TypeB.weight m (i.1 + 1) = 0 := TypeB.weight_eq_zero_of_le (le_of_eq hlast.symm)
+    · have hlast : i.val + 1 = m := by omega
+      have him : i.val = m - 1 := by omega
+      have hw0 : TypeB.weight m (i.val + 1) = 0 := TypeB.weight_eq_zero_of_le (le_of_eq hlast.symm)
       simp only [typeBSignedStep, hlt, ↓reduceDIte, hw0, sub_zero]
-      by_cases hum : u.1 = m - 1
+      by_cases hum : u.val = m - 1
       · simp only [hum, ↓reduceIte, him, Bool.not_true, Bool.false_eq_true]
         rw [ite_eq_left (show m - 1 + 1 = m by omega)]
         ext k
         simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.mul_apply, Pi.one_apply,
           Pi.neg_apply, mul_neg, mul_one]
         ring
-      · have hui : u.1 ≠ i.1 := by omega
+      · have hui : u.val ≠ i.val := by omega
         simp [hum, hui]
   cases hb : v.2
   · simp only [typeBSignedBasisToWeight, hb, Bool.false_eq_true, ↓reduceIte, smul_neg]
     have hs := hsmul v.1
     change (weylCoxeterSystem (typeBSimplyConnectedRootDatum m)
       (typeBSimplyConnectedBase m)).simple (typeBSimpleSupport m i) •
-      TypeB.weight m v.1.1 = _ at hs
+      TypeB.weight m v.1.val = _ at hs
     rw [hs]
     have hstep : typeBSignedStep m i (v.1, false) =
         ((typeBSignedStep m i (v.1, true)).1, !(typeBSignedStep m i (v.1, true)).2) := by
@@ -136,7 +141,7 @@ private lemma simple_smul_typeBSignedBasis (m : ℕ) (i : Fin m) (v : Fin m × B
     have hs := hsmul v.1
     change (weylCoxeterSystem (typeBSimplyConnectedRootDatum m)
       (typeBSimplyConnectedBase m)).simple (typeBSimpleSupport m i) •
-      TypeB.weight m v.1.1 = _ at hs
+      TypeB.weight m v.1.val = _ at hs
     rw [hs]
     have hv_eq : v = (v.1, true) := Prod.ext rfl hb
     rw [hv_eq]
@@ -157,11 +162,11 @@ private lemma wordProd_inv_smul_typeBSignedBasis (m : ℕ) (ω : List (Fin m)) (
 private lemma foldl_typeBSignedStep_range_from {m : ℕ} (a l : ℕ) (hal : a + l < m)
     (v : Fin m × Bool) :
     ((List.finRange l).map fun t : Fin l ↦
-        (⟨a + t.1, by have := t.isLt; omega⟩ : Fin m)).foldl
+        (⟨a + t.val, by have := t.isLt; omega⟩ : Fin m)).foldl
         (fun acc i ↦ typeBSignedStep m i acc) v =
-      if v.1.1 < a then v
-      else if v.1.1 = a then (⟨a + l, by omega⟩, v.2)
-      else if v.1.1 ≤ a + l then (⟨v.1.1 - 1, by omega⟩, v.2)
+      if v.1.val < a then v
+      else if v.1.val = a then (⟨a + l, by omega⟩, v.2)
+      else if v.1.val ≤ a + l then (⟨v.1.val - 1, by omega⟩, v.2)
       else v := by
   induction l generalizing a v with
   | zero =>
@@ -173,9 +178,9 @@ private lemma foldl_typeBSignedStep_range_from {m : ℕ} (a l : ℕ) (hal : a + 
     · rfl
   | succ l ih =>
     have h1 : (List.finRange (l + 1)).map (fun t : Fin (l + 1) ↦
-        (⟨a + t.1, by have := t.isLt; omega⟩ : Fin m)) =
+        (⟨a + t.val, by have := t.isLt; omega⟩ : Fin m)) =
         ⟨a, by omega⟩ :: (List.finRange l).map
-          fun t : Fin l ↦ (⟨a + 1 + t.1, by have := t.isLt; omega⟩ : Fin m) := by
+          fun t : Fin l ↦ (⟨a + 1 + t.val, by have := t.isLt; omega⟩ : Fin m) := by
       refine List.ext_getElem (by simp) fun k hk₁ hk₂ ↦ ?_
       cases k with
       | zero => simp
@@ -184,11 +189,11 @@ private lemma foldl_typeBSignedStep_range_from {m : ℕ} (a l : ℕ) (hal : a + 
         exact Fin.ext (by dsimp; omega)
     rw [h1, List.foldl_cons]
     have ha_lt : a + 1 < m := by omega
-    by_cases hlt : v.1.1 < a
+    by_cases hlt : v.1.val < a
     · have hstep : typeBSignedStep m ⟨a, by omega⟩ v = v := by
-        simp [typeBSignedStep, ha_lt, show v.1.1 ≠ a by omega, show v.1.1 ≠ a + 1 by omega]
-      rw [hstep, ih (a + 1) (by omega) v, ite_eq_left (by omega : v.1.1 < a + 1), ite_eq_left hlt]
-    · by_cases heq : v.1.1 = a
+        simp [typeBSignedStep, ha_lt, show v.1.val ≠ a by omega, show v.1.val ≠ a + 1 by omega]
+      rw [hstep, ih (a + 1) (by omega) v, ite_eq_left (by omega : v.1.val < a + 1), ite_eq_left hlt]
+    · by_cases heq : v.1.val = a
       · have hstep : typeBSignedStep m ⟨a, by omega⟩ v = (⟨a + 1, ha_lt⟩, v.2) := by
           simp [typeBSignedStep, ha_lt, heq]
         rw [hstep, ih (a + 1) (by omega) _]
@@ -196,35 +201,35 @@ private lemma foldl_typeBSignedStep_range_from {m : ℕ} (a l : ℕ) (hal : a + 
         rw [ite_eq_right (by omega : ¬ a + 1 < a + 1), ite_eq_left rfl,
           ite_eq_right hlt, ite_eq_left heq]
         exact Prod.ext (Fin.ext (by dsimp; omega)) rfl
-      · by_cases heq1 : v.1.1 = a + 1
+      · by_cases heq1 : v.1.val = a + 1
         · have hstep : typeBSignedStep m ⟨a, by omega⟩ v = (⟨a, by omega⟩, v.2) := by
             simp [typeBSignedStep, ha_lt, heq1]
           rw [hstep, ih (a + 1) (by omega) _]
           dsimp only
           rw [ite_eq_left (by omega : a < a + 1), ite_eq_right hlt, ite_eq_right heq,
-            ite_eq_left (by omega : v.1.1 ≤ a + (l + 1))]
+            ite_eq_left (by omega : v.1.val ≤ a + (l + 1))]
           exact Prod.ext (Fin.ext (by dsimp; omega)) rfl
         · have hstep : typeBSignedStep m ⟨a, by omega⟩ v = v := by
             simp [typeBSignedStep, ha_lt, heq, heq1]
-          rw [hstep, ih (a + 1) (by omega) v, ite_eq_right (by omega : ¬ v.1.1 < a + 1),
+          rw [hstep, ih (a + 1) (by omega) v, ite_eq_right (by omega : ¬ v.1.val < a + 1),
             ite_eq_right heq1, ite_eq_right hlt, ite_eq_right heq]
-          by_cases hle : v.1.1 ≤ a + (l + 1)
-          · rw [ite_eq_left (by omega : v.1.1 ≤ a + 1 + l), ite_eq_left hle]
-          · rw [ite_eq_right (by omega : ¬ v.1.1 ≤ a + 1 + l), ite_eq_right hle]
+          by_cases hle : v.1.val ≤ a + (l + 1)
+          · rw [ite_eq_left (by omega : v.1.val ≤ a + 1 + l), ite_eq_left hle]
+          · rw [ite_eq_right (by omega : ¬ v.1.val ≤ a + 1 + l), ite_eq_right hle]
 
 private lemma foldl_typeBSignedStep_tauBlock {m : ℕ} (j : ℕ) (hj : j + 1 ≤ m)
     (v : Fin m × Bool) :
     ((List.finRange (m - j)).map fun a : Fin (m - j) ↦
-        (⟨j + a.1, by have := a.isLt; omega⟩ : Fin m)).foldl
+        (⟨j + a.val, by have := a.isLt; omega⟩ : Fin m)).foldl
         (fun acc i ↦ typeBSignedStep m i acc) v =
-      if v.1.1 < j then v
-      else if v.1.1 = j then (⟨m - 1, by omega⟩, !v.2)
-      else (⟨v.1.1 - 1, by omega⟩, v.2) := by
+      if v.1.val < j then v
+      else if v.1.val = j then (⟨m - 1, by omega⟩, !v.2)
+      else (⟨v.1.val - 1, by omega⟩, v.2) := by
   let l' := m - 1 - j
   have hdecomp :
       ((List.finRange (m - j)).map fun a : Fin (m - j) ↦
-        (⟨j + a.1, by have := a.isLt; omega⟩ : Fin m)) =
-      ((List.finRange l').map fun t : Fin l' ↦ (⟨j + t.1, by have := t.isLt; omega⟩ : Fin m)) ++
+        (⟨j + a.val, by have := a.isLt; omega⟩ : Fin m)) =
+      ((List.finRange l').map fun t : Fin l' ↦ (⟨j + t.val, by have := t.isLt; omega⟩ : Fin m)) ++
         [⟨m - 1, by omega⟩] := by
     refine List.ext_getElem (by simp [l']; omega) fun t ht₁ ht₂ ↦ ?_
     by_cases htl : t < l'
@@ -239,30 +244,30 @@ private lemma foldl_typeBSignedStep_tauBlock {m : ℕ} (j : ℕ) (hj : j + 1 ≤
       exact Fin.ext (by dsimp; omega)
   rw [hdecomp, List.foldl_append, List.foldl_cons, List.foldl_nil,
     foldl_typeBSignedStep_range_from j l' (by omega)]
-  simp only [typeBSignedStep, show ¬ ((⟨m - 1, by omega⟩ : Fin m).1 + 1 < m) by simp; omega,
+  simp only [typeBSignedStep, show ¬ ((⟨m - 1, by omega⟩ : Fin m).val + 1 < m) by simp; omega,
     ↓reduceDIte]
-  by_cases h1 : v.1.1 < j
-  · have hnot : ¬ v.1.1 = m - 1 := by omega
+  by_cases h1 : v.1.val < j
+  · have hnot : ¬ v.1.val = m - 1 := by omega
     rw [ite_eq_left h1, ite_eq_left h1]
     exact ite_eq_right hnot
-  · by_cases h2 : v.1.1 = j
+  · by_cases h2 : v.1.val = j
     · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_right h1, ite_eq_left h2]
       dsimp only
       rw [ite_eq_left (show j + l' = m - 1 by omega)]
       exact Prod.ext (Fin.ext (by dsimp [l']; omega)) rfl
-    · have h3 : v.1.1 ≤ j + l' := by have := v.1.isLt; omega
+    · have h3 : v.1.val ≤ j + l' := by have := v.1.isLt; omega
       rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3, ite_eq_right h1, ite_eq_right h2]
       dsimp only
-      rw [ite_eq_right (show ¬ v.1.1 - 1 = m - 1 by omega)]
+      rw [ite_eq_right (show ¬ v.1.val - 1 = m - 1 by omega)]
 
 private lemma foldl_typeBSignedStep_tauTake {n : ℕ} (hn : 0 < n) (s : ℕ) (hs : s ≤ n - 1)
     (v : Fin (2 * n - 1) × Bool) :
     (((List.finRange (n - 1)).reverse.take s).flatMap fun r : Fin (n - 1) ↦
-      (List.finRange (n - 1 - r.1)).map fun a : Fin (n - 1 - r.1) ↦
-        (⟨n + r.1 + a.1, by have := r.isLt; have := a.isLt; omega⟩ : Fin (2 * n - 1))).foldl
+      (List.finRange (n - 1 - r.val)).map fun a : Fin (n - 1 - r.val) ↦
+        (⟨n + r.val + a.val, by have := r.isLt; have := a.isLt; omega⟩ : Fin (2 * n - 1))).foldl
         (fun acc i ↦ typeBSignedStep (2 * n - 1) i acc) v =
-      if hv : v.1.1 < 2 * n - 1 - s then v
-      else (⟨(2 * n - 1 - s) + (2 * n - 2 - v.1.1), by omega⟩, !v.2) := by
+      if hv : v.1.val < 2 * n - 1 - s then v
+      else (⟨(2 * n - 1 - s) + (2 * n - 2 - v.1.val), by omega⟩, !v.2) := by
   induction s generalizing v with
   | zero =>
     simp only [List.take_zero, List.flatMap_nil, List.foldl_nil, Nat.sub_zero]
@@ -282,30 +287,30 @@ private lemma foldl_typeBSignedStep_tauTake {n : ℕ} (hn : 0 < n) (s : ℕ) (hs
     let j := 2 * n - 1 - (s + 1)
     have hblock_eq :
         ((List.finRange (n - 1 - (n - 2 - s))).map fun a : Fin (n - 1 - (n - 2 - s)) ↦
-          (⟨n + (n - 2 - s) + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) =
+          (⟨n + (n - 2 - s) + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) =
         ((List.finRange ((2 * n - 1) - j)).map fun a : Fin ((2 * n - 1) - j) ↦
-          (⟨j + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) := by
+          (⟨j + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) := by
       refine List.ext_getElem (by simp [j]; omega) fun t ht₁ ht₂ ↦ ?_
       simp only [List.getElem_map, List.getElem_finRange]
       exact Fin.ext (by dsimp [j]; omega)
     rw [hblock_eq, foldl_typeBSignedStep_tauBlock j (by omega)]
-    by_cases hv1 : v.1.1 < j
+    by_cases hv1 : v.1.val < j
     · rw [dite_eq_left (by omega), ite_eq_left hv1, dite_eq_left hv1]
-    · by_cases hv2 : v.1.1 = j
+    · by_cases hv2 : v.1.val = j
       · rw [dite_eq_left (by omega), ite_eq_right hv1, ite_eq_left hv2, dite_eq_right hv1]
         exact Prod.ext (Fin.ext (by dsimp [j]; omega)) rfl
-      · have hge : 2 * n - 1 - s ≤ v.1.1 := by omega
+      · have hge : 2 * n - 1 - s ≤ v.1.val := by omega
         rw [dite_eq_right (Nat.not_lt.mpr hge), dite_eq_right hv1]
         dsimp only
-        have hgt : ¬ (2 * n - 1 - s + (2 * n - 2 - v.1.1) < j) := by dsimp [j]; omega
-        have hne : 2 * n - 1 - s + (2 * n - 2 - v.1.1) ≠ j := by dsimp [j]; omega
+        have hgt : ¬ (2 * n - 1 - s + (2 * n - 2 - v.1.val) < j) := by dsimp [j]; omega
+        have hne : 2 * n - 1 - s + (2 * n - 2 - v.1.val) ≠ j := by dsimp [j]; omega
         rw [ite_eq_right hgt, ite_eq_right hne]
         exact Prod.ext (Fin.ext (by dsimp [j]; omega)) rfl
 
 private lemma foldl_typeBSignedStep_tauWord {n : ℕ} (hn : 0 < n) (k : Fin (2 * n - 1)) :
     (cflTauWord n).foldl (fun acc i ↦ typeBSignedStep (2 * n - 1) i acc) (k, true) =
-      if hk : k.1 < n then (k, true)
-      else (⟨n + (2 * n - 2 - k.1), by have := k.isLt; omega⟩, false) := by
+      if hk : k.val < n then (k, true)
+      else (⟨n + (2 * n - 2 - k.val), by have := k.isLt; omega⟩, false) := by
   have htake : (List.finRange (n - 1)).reverse = (List.finRange (n - 1)).reverse.take (n - 1) := by
     rw [List.take_of_length_le (by simp)]
   have h := foldl_typeBSignedStep_tauTake hn (n - 1) le_rfl (k, true)
@@ -318,19 +323,19 @@ private lemma foldl_typeBSignedStep_tauWord {n : ℕ} (hn : 0 < n) (k : Fin (2 *
 private lemma foldl_typeBSignedStep_sigmaStep (n : ℕ) (hn : 0 < n) (t : ℕ) (ht : t < n - 1)
     (v : Fin (2 * n - 1) × Bool) :
     ((List.finRange (t + 1)).map fun a : Fin (t + 1) ↦
-        (⟨t + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))).foldl
+        (⟨t + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))).foldl
         (fun acc i ↦ typeBSignedStep (2 * n - 1) i acc) v =
-      if v.1.1 < t then v
-      else if v.1.1 = t then (⟨2 * t + 1, by omega⟩, v.2)
-      else if v.1.1 ≤ 2 * t + 1 then (⟨v.1.1 - 1, by omega⟩, v.2)
+      if v.1.val < t then v
+      else if v.1.val = t then (⟨2 * t + 1, by omega⟩, v.2)
+      else if v.1.val ≤ 2 * t + 1 then (⟨v.1.val - 1, by omega⟩, v.2)
       else v := by
   rw [foldl_typeBSignedStep_range_from t (t + 1) (by omega) v]
-  by_cases h1 : v.1.1 < t
+  by_cases h1 : v.1.val < t
   · rw [ite_eq_left h1, ite_eq_left h1]
-  · by_cases h2 : v.1.1 = t
+  · by_cases h2 : v.1.val = t
     · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_right h1, ite_eq_left h2]
       exact Prod.ext (Fin.ext (by dsimp; omega)) rfl
-    · by_cases h3 : v.1.1 ≤ 2 * t + 1
+    · by_cases h3 : v.1.val ≤ 2 * t + 1
       · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left (by omega),
           ite_eq_right h1, ite_eq_right h2, ite_eq_left h3]
       · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right (by omega),
@@ -339,15 +344,15 @@ private lemma foldl_typeBSignedStep_sigmaStep (n : ℕ) (hn : 0 < n) (t : ℕ) (
 private lemma foldl_typeBSignedStep_sigmaTake {n : ℕ} (hn : 0 < n) (s : ℕ) (hs : 1 ≤ s)
     (hsn : s ≤ n) (k : Fin (2 * n - 1)) :
     (((List.finRange n).reverse.take s).flatMap fun c : Fin n ↦
-      (List.finRange (c.1 + 1)).map fun a : Fin (c.1 + 1) ↦
-        (⟨c.1 + a.1, by have := c.isLt; have := a.isLt; omega⟩ : Fin (2 * n - 1))).foldl
+      (List.finRange (c.val + 1)).map fun a : Fin (c.val + 1) ↦
+        (⟨c.val + a.val, by have := c.isLt; have := a.isLt; omega⟩ : Fin (2 * n - 1))).foldl
         (fun acc i ↦ typeBSignedStep (2 * n - 1) i acc)
         ((cflTauWord n).foldl (fun acc i ↦ typeBSignedStep (2 * n - 1) i acc) (k, true)) =
-      if hk1 : k.1 < n - s then (k, true)
-      else if hk2 : k.1 < n - 1 then (⟨2 * k.1 + 1, by omega⟩, true)
-      else if _hk3 : n - s ≤ 2 * n - 2 - k.1 then
-        (⟨2 * (2 * n - 2 - k.1), by have := k.isLt; omega⟩, false)
-      else (⟨(n - s) + (2 * n - 2 - k.1), by have := k.isLt; omega⟩, false) := by
+      if hk1 : k.val < n - s then (k, true)
+      else if hk2 : k.val < n - 1 then (⟨2 * k.val + 1, by omega⟩, true)
+      else if _hk3 : n - s ≤ 2 * n - 2 - k.val then
+        (⟨2 * (2 * n - 2 - k.val), by have := k.isLt; omega⟩, false)
+      else (⟨(n - s) + (2 * n - 2 - k.val), by have := k.isLt; omega⟩, false) := by
   induction s with
   | zero => omega
   | succ s ih =>
@@ -365,19 +370,19 @@ private lemma foldl_typeBSignedStep_sigmaTake {n : ℕ} (hn : 0 < n) (s : ℕ) (
       have hn' : (2 * n - 1) - (n - 1) = n := by omega
       have hblock :
           ((List.finRange (n - 1 + 1)).map fun a : Fin (n - 1 + 1) ↦
-            (⟨n - 1 + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) =
+            (⟨n - 1 + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) =
           ((List.finRange ((2 * n - 1) - (n - 1))).map fun a : Fin ((2 * n - 1) - (n - 1)) ↦
-            (⟨n - 1 + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) := by
+            (⟨n - 1 + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) := by
         refine List.ext_getElem (by simp; omega) fun t ht₁ ht₂ ↦ ?_
         simp only [List.getElem_map, List.getElem_finRange]
         rfl
       rw [hblock, foldl_typeBSignedStep_tauBlock (n - 1) (by omega)]
       have hk := k.isLt
-      by_cases hk1 : k.1 < n - 1
+      by_cases hk1 : k.val < n - 1
       · rw [dite_eq_left (by omega)]
         dsimp only
         rw [ite_eq_left hk1, dite_eq_left (by omega)]
-      · by_cases hk2 : k.1 = n - 1
+      · by_cases hk2 : k.val = n - 1
         · rw [dite_eq_left (by omega)]
           dsimp only
           rw [ite_eq_right hk1, ite_eq_left hk2, dite_eq_right (by omega),
@@ -402,38 +407,38 @@ private lemma foldl_typeBSignedStep_sigmaTake {n : ℕ} (hn : 0 < n) (s : ℕ) (
         ih hs_pos (by omega)]
       have hstep_eq :
           ((List.finRange (n - 1 - s + 1)).map fun a : Fin (n - 1 - s + 1) ↦
-            (⟨n - 1 - s + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) =
+            (⟨n - 1 - s + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) =
           ((List.finRange (t + 1)).map fun a : Fin (t + 1) ↦
-            (⟨t + a.1, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) := by
+            (⟨t + a.val, by have := a.isLt; omega⟩ : Fin (2 * n - 1))) := by
         refine List.ext_getElem (by simp [t]; omega) fun u hu₁ hu₂ ↦ ?_
         simp only [List.getElem_map, List.getElem_finRange]
         exact Fin.ext (by dsimp [t]; omega)
       rw [hstep_eq, foldl_typeBSignedStep_sigmaStep n hn t (by omega)]
       have hk := k.isLt
-      by_cases hk1 : k.1 < t
+      by_cases hk1 : k.val < t
       · rw [dite_eq_left (by dsimp [t] at hk1; omega)]
         dsimp only
         rw [ite_eq_left hk1, dite_eq_left (by dsimp [t] at hk1; exact hk1)]
-      · by_cases hk2 : k.1 = t
+      · by_cases hk2 : k.val = t
         · rw [dite_eq_left (by dsimp [t] at hk2; omega)]
           dsimp only
           rw [ite_eq_right hk1, ite_eq_left hk2, dite_eq_right (by dsimp [t] at hk2; omega),
             dite_eq_left (by dsimp [t] at hk2; omega)]
           exact Prod.ext (Fin.ext (by dsimp [t]; omega)) rfl
-        · by_cases hk3 : k.1 < n - 1
+        · by_cases hk3 : k.val < n - 1
           · rw [dite_eq_right (by dsimp [t] at *; omega), dite_eq_left hk3]
             dsimp only
             rw [ite_eq_right (by dsimp [t]; omega), ite_eq_right (by dsimp [t]; omega),
               ite_eq_right (by dsimp [t]; omega), dite_eq_right (by dsimp [t] at *; omega),
               dite_eq_left hk3]
           · rw [dite_eq_right (by dsimp [t] at *; omega), dite_eq_right hk3]
-            by_cases hd1 : n - s ≤ 2 * n - 2 - k.1
+            by_cases hd1 : n - s ≤ 2 * n - 2 - k.val
             · rw [dite_eq_left hd1]
               dsimp only
               rw [ite_eq_right (by dsimp [t]; omega), ite_eq_right (by dsimp [t]; omega),
                 ite_eq_right (by dsimp [t]; omega), dite_eq_right (by dsimp [t] at *; omega),
                 dite_eq_right hk3, dite_eq_left (by dsimp [t] at *; omega)]
-            · by_cases hd2 : 2 * n - 2 - k.1 = t
+            · by_cases hd2 : 2 * n - 2 - k.val = t
               · rw [dite_eq_right hd1]
                 dsimp only
                 rw [ite_eq_right (by dsimp [t]; omega), ite_eq_right (by dsimp [t]; omega),
@@ -450,8 +455,8 @@ private lemma foldl_typeBSignedStep_sigmaTake {n : ℕ} (hn : 0 < n) (s : ℕ) (
 private lemma foldl_typeBSignedStep_cflDemazureWord {n : ℕ} (hn : 0 < n)
     (k : Fin (2 * n - 1)) :
     (cflDemazureWord n).foldl (fun acc i ↦ typeBSignedStep (2 * n - 1) i acc) (k, true) =
-      if hk : k.1 < n - 1 then (⟨2 * k.1 + 1, by omega⟩, true)
-      else (⟨2 * (2 * n - 2 - k.1), by have := k.isLt; omega⟩, false) := by
+      if hk : k.val < n - 1 then (⟨2 * k.val + 1, by omega⟩, true)
+      else (⟨2 * (2 * n - 2 - k.val), by have := k.isLt; omega⟩, false) := by
   have htake : (List.finRange n).reverse = (List.finRange n).reverse.take n := by
     rw [List.take_of_length_le (by simp)]
   rw [cflDemazureWord_def, List.foldl_append]
@@ -465,13 +470,13 @@ private lemma wordProd_inv_cflDemazureWord_weight {n : ℕ} (hn : 0 < n) (k : Fi
     ((weylCoxeterSystem (typeBSimplyConnectedRootDatum (2 * n - 1))
         (typeBSimplyConnectedBase (2 * n - 1))).wordProd
         (typeBWord (2 * n - 1) (cflDemazureWord n)))⁻¹ •
-      TypeB.weight (2 * n - 1) k.1 =
-    if k.1 < n - 1 then TypeB.weight (2 * n - 1) (2 * k.1 + 1)
-    else -TypeB.weight (2 * n - 1) (2 * (2 * n - 2 - k.1)) := by
+      TypeB.weight (2 * n - 1) k.val =
+    if k.val < n - 1 then TypeB.weight (2 * n - 1) (2 * k.val + 1)
+    else -TypeB.weight (2 * n - 1) (2 * (2 * n - 2 - k.val)) := by
   have h := wordProd_inv_smul_typeBSignedBasis (2 * n - 1) (cflDemazureWord n) (k, true)
   simp only [typeBSignedBasisToWeight, ite_true] at h
   rw [h, foldl_typeBSignedStep_cflDemazureWord hn k]
-  by_cases hk : k.1 < n - 1
+  by_cases hk : k.val < n - 1
   · simp [hk]
   · simp [hk]
 
@@ -537,8 +542,8 @@ private lemma typeB_weight_sub_mem_posRootCone {m x y : ℕ} (hxy : x < y) (hy :
 
 private noncomputable def cflInversionRootVec (n : ℕ) (c : FFLVIdx n) :
     Fin (2 * n - 1) → ℤ :=
-  let a := 2 * n - 2 - c.col.1
-  let b := 2 * n - 2 - c.row.1
+  let a := 2 * n - 2 - c.col.val
+  let b := 2 * n - 2 - c.row.val
   if a = b then TypeB.weight (2 * n - 1) b
   else TypeB.weight (2 * n - 1) a + TypeB.weight (2 * n - 1) b
 
@@ -550,10 +555,10 @@ private lemma cflInversionRootVec_injective (n : ℕ) :
   have hrow₂ := c₂.row_le_col
   have hcol₂ := c₂.col_le
   have hn := c₁.rank_pos
-  let a₁ := 2 * n - 2 - c₁.col.1
-  let b₁ := 2 * n - 2 - c₁.row.1
-  let a₂ := 2 * n - 2 - c₂.col.1
-  let b₂ := 2 * n - 2 - c₂.row.1
+  let a₁ := 2 * n - 2 - c₁.col.val
+  let b₁ := 2 * n - 2 - c₁.row.val
+  let a₂ := 2 * n - 2 - c₂.col.val
+  let b₂ := 2 * n - 2 - c₂.row.val
   have hab₁ : a₁ ≤ b₁ := by omega
   have hab₂ : a₂ ≤ b₂ := by omega
   have ha₁ : a₁ < 2 * n - 1 := by omega
@@ -659,8 +664,8 @@ private lemma cflInversionRootVec_mem_vectorInversions (n : ℕ) (c : FFLVIdx n)
   have hcol := c.col_le
   have hsum := c.sum_le
   have hle := c.row_le_col
-  let a := 2 * n - 2 - c.col.1
-  let b' := 2 * n - 2 - c.row.1
+  let a := 2 * n - 2 - c.col.val
+  let b' := 2 * n - 2 - c.row.val
   have ha_lt : a < m := by omega
   have hb_lt : b' < m := by omega
   have hmem_range : cflInversionRootVec n c ∈ Set.range P.root := by

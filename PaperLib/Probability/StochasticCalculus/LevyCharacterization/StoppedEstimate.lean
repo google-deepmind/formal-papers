@@ -334,8 +334,9 @@ theorem integral_sq_sum_sub_sq_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : M
 theorem abs_stoppedProcess_hittingAfter_Ici_le {Ω : Type*} {W : ℝ≥0 → Ω → ℝ}
     (hc : ∀ ω, Continuous (fun r ↦ W r ω)) (h0 : ∀ ω, W 0 ω = 0)
     {K : ℝ} (hK : 0 < K) (r : ℝ≥0) (ω : Ω) :
-    |stoppedProcess W (hittingAfter (fun u ω' ↦ |W u ω'|) (Set.Ici K) 0) r ω| ≤ K := by
-  let τ : Ω → WithTop ℝ≥0 := hittingAfter (fun u ω' ↦ |W u ω'|) (Set.Ici K) 0
+    |stoppedProcess W (fun ω' ↦ Function.hittingAfter (fun u ↦ |W u ω'|) (Set.Ici K) 0) r ω| ≤
+      K := by
+  let τ : Ω → WithTop ℝ≥0 := fun ω' ↦ Function.hittingAfter (fun u ↦ |W u ω'|) (Set.Ici K) 0
   let v : ℝ≥0 := (min (r : WithTop ℝ≥0) (τ ω)).untopA
   have hv_coe : (v : WithTop ℝ≥0) = min (r : WithTop ℝ≥0) (τ ω) := by
     cases hτ : τ ω with
@@ -349,7 +350,7 @@ theorem abs_stoppedProcess_hittingAfter_Ici_le {Ω : Type*} {W : ℝ≥0 → Ω 
   have hqlt : (q : WithTop ℝ≥0) < (v : WithTop ℝ≥0) :=
     WithTop.coe_lt_coe.mpr (lt_of_le_of_ne hqIcc.2 fun hqv ↦ hgt.ne' (hqv ▸ hqeq))
   exact not_lt_of_ge (hv_coe ▸ min_le_right (r : WithTop ℝ≥0) (τ ω))
-    ((hittingAfter_le_of_mem hqIcc.1 (by simp [hqeq])).trans_lt hqlt)
+    ((Function.hittingAfter_le_of_mem hqIcc.1 (by simp [hqeq])).trans_lt hqlt)
 
 /-- Third-order complex-plus-real exponential Taylor remainder estimate for a single stopped Lévy
 exponential increment `z * (exp (i θ dx + θ² dt / 2) - 1)` relative to its martingale linear-plus-

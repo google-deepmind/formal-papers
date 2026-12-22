@@ -43,6 +43,11 @@ real normed spaces of dimension at least $2$.
   `Homeomorph.isTupleTransitive_rigidStabilizerRestrictMonoidHom_range`,
   `Homeomorph.isTupleTransitive_compactSupportSubgroup_subtype`,
   `TopologicalSpace.isNHomogeneous_subtype_of_isOpen_of_isConnected`).
+
+## References
+
+* A. Karassev, E. Shchepin, V. Valov, *On homogeneity of $\mathbb N^\tau$*, arXiv:2205.07105
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -394,15 +399,15 @@ theorem not_exists_homeomorph_Icc_zero_one_apply_zero_eq_half :
   rintro ⟨h, hh0⟩
   let x₀ : Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩; let x₁ : Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
   let xh : Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num⟩
-  let inc : Ioc (0 : ℝ) 1 → Icc (0 : ℝ) 1 := fun t ↦ ⟨t.1, Ioc_subset_Icc_self t.2⟩
+  let inc : Ioc (0 : ℝ) 1 → Icc (0 : ℝ) 1 := fun t ↦ ⟨t.val, Ioc_subset_Icc_self t.property⟩
   have hrange_inc : range inc = ({x₀}ᶜ : Set (Icc (0 : ℝ) 1)) := by
     ext y
-    exact ⟨fun ⟨t, ht⟩ h0 ↦ t.2.1.ne' (congrArg Subtype.val (ht.trans h0)), fun hy0 ↦
-      ⟨⟨y.1, lt_of_le_of_ne y.2.1 fun h0 ↦ hy0 (Subtype.ext h0.symm), y.2.2⟩, rfl⟩⟩
+    exact ⟨fun ⟨t, ht⟩ h0 ↦ t.property.1.ne' (congrArg Subtype.val (ht.trans h0)), fun hy0 ↦
+      ⟨⟨y.val, lt_of_le_of_ne y.property.1 fun h0 ↦ hy0 (Subtype.ext h0.symm), y.property.2⟩, rfl⟩⟩
   have : PreconnectedSpace (Ioc (0 : ℝ) 1) :=
     isPreconnected_iff_preconnectedSpace.mp isPreconnected_Ioc
   have hS_pre : IsPreconnected ({x₀}ᶜ : Set (Icc (0 : ℝ) 1)) :=
-    hrange_inc ▸ isPreconnected_range (continuous_subtype_val.subtype_mk _)
+    hrange_inc ▸ isPreconnected_range (continuous_subtypeVal.subtype_mk _)
   have himg : h '' ({x₀}ᶜ : Set (Icc (0 : ℝ) 1)) = {xh}ᶜ := by
     ext z
     refine ⟨fun ⟨y, hy0, hyz⟩ hzh ↦ hy0 (h.injective (hyz.trans (hzh.trans hh0.symm))), fun hzh ↦
@@ -410,7 +415,7 @@ theorem not_exists_homeomorph_Icc_zero_one_apply_zero_eq_half :
     have hz := congrArg h hy0; rwa [h.apply_symm_apply, hh0] at hz
   have hT_pre : IsPreconnected (Subtype.val '' ({xh}ᶜ : Set (Icc (0 : ℝ) 1))) :=
     himg ▸ (hS_pre.image h h.continuous.continuousOn).image Subtype.val
-      continuous_subtype_val.continuousOn
+      continuous_subtypeVal.continuousOn
   have h0_mem : (0 : ℝ) ∈ Subtype.val '' ({xh}ᶜ : Set (Icc (0 : ℝ) 1)) :=
     ⟨x₀, fun h0 ↦ by have := congrArg Subtype.val h0; norm_num [x₀, xh] at this, rfl⟩
   have h1_mem : (1 : ℝ) ∈ Subtype.val '' ({xh}ᶜ : Set (Icc (0 : ℝ) 1)) :=
@@ -665,24 +670,26 @@ def normedBallPushRestrictHom (U : Set V) : normedBallPushSubgroup U →* (U ≃
 /-- `(normedBallPushRestrictHom U).range ≤ (rigidStabilizerRestrictMonoidHom U).range`. -/
 theorem normedBallPushRestrictHom_range_le_rigidStabilizerRestrictMonoidHom_range (U : Set V) :
     (normedBallPushRestrictHom U).range ≤ (rigidStabilizerRestrictMonoidHom U).range := by
-  rintro _ ⟨h, rfl⟩; exact ⟨⟨h.1, normedBallPushSubgroup_le_rigidStabilizer U h.2⟩, rfl⟩
+  rintro _ ⟨h, rfl⟩; exact ⟨⟨h.val, normedBallPushSubgroup_le_rigidStabilizer U h.property⟩, rfl⟩
 
 /-- In finite dimensions, every restricted ball-push element on `U` belongs to
 `Homeomorph.compactSupportSubgroup U`. -/
 theorem normedBallPushRestrictHom_mem_compactSupportSubgroup [FiniteDimensional ℝ V] {U : Set V}
     (h : normedBallPushSubgroup U) :
     normedBallPushRestrictHom U h ∈ compactSupportSubgroup U := by
-  let K : Set V := h.1.topologicalSupport
-  have hKU : K ⊆ U := topologicalSupport_subset_of_mem_normedBallPushSubgroup h.2
+  let K : Set V := h.val.topologicalSupport
+  have hKU : K ⊆ U := topologicalSupport_subset_of_mem_normedBallPushSubgroup h.property
   have hKU_compact : IsCompact (Subtype.val ⁻¹' K : Set U) := by
     rw [Topology.IsInducing.subtypeVal.isCompact_iff, Subtype.image_preimage_coe,
       inter_eq_right.mpr hKU]
     exact hasCompactTopologicalSupport_iff.mp
-      (mem_compactSupportSubgroup_iff.mp (normedBallPushSubgroup_le_compactSupportSubgroup U h.2))
+      (mem_compactSupportSubgroup_iff.mp
+          (normedBallPushSubgroup_le_compactSupportSubgroup U h.property))
   rw [mem_compactSupportSubgroup_iff, hasCompactTopologicalSupport_iff_hasCompactFixedSupport]
   refine Function.HasCompactFixedSupport_iff'.mpr
-    ⟨Subtype.val ⁻¹' K, h.1.isClosed_topologicalSupport.preimage continuous_subtype_val,
-      hKU_compact, fun z hz ↦ h.1.subset_topologicalSupport (mem_movedPts_iff.mpr fun heq ↦ hz ?_)⟩
+    ⟨Subtype.val ⁻¹' K, h.val.isClosed_topologicalSupport.preimage continuous_subtypeVal,
+      hKU_compact, fun z hz ↦ h.val.subset_topologicalSupport
+          (mem_movedPts_iff.mpr fun heq ↦ hz ?_)⟩
   exact Subtype.ext ((coe_normedBallPushRestrictHom_apply h z).trans heq)
 
 /-- In finite dimensions, `(normedBallPushRestrictHom U).range ≤ compactSupportSubgroup U`. -/
@@ -702,11 +709,11 @@ theorem exists_mem_normedBallPushSubgroup_apply_eq {U : Set V} (hUo : IsOpen U)
   have hopen : ∀ p : U, IsOpen {q : U | ∃ g ∈ G', g p = q} := by
     intro p; rw [isOpen_iff_mem_nhds]; rintro q₀ ⟨g₀, ⟨h₀, rfl⟩, rfl⟩
     let c : V := normedBallPushRestrictHom U h₀ p
-    obtain ⟨ε, hε, hballε⟩ := Metric.isOpen_iff.mp hUo c (normedBallPushRestrictHom U h₀ p).2
+    obtain ⟨ε, hε, hballε⟩ := Metric.isOpen_iff.mp hUo c (normedBallPushRestrictHom U h₀ p).property
     have hR : 0 < ε / 2 := half_pos hε
     have hcball : closedBall c (ε / 2) ⊆ U :=
       (closedBall_subset_ball (half_lt_self hε)).trans hballε
-    refine Filter.mem_of_superset ((isOpen_ball.preimage continuous_subtype_val).mem_nhds
+    refine Filter.mem_of_superset ((isOpen_ball.preimage continuous_subtypeVal).mem_nhds
       (mem_ball_self hR)) fun q hq ↦ ?_
     have hv : ‖(q : V) - c‖ < ε / 2 := by simpa only [mem_preimage, mem_ball, dist_eq_norm] using hq
     let ψ : normedBallPushSubgroup U :=
@@ -714,9 +721,9 @@ theorem exists_mem_normedBallPushSubgroup_apply_eq {U : Set V} (hUo : IsOpen U)
     refine ⟨normedBallPushRestrictHom U (ψ * h₀), ⟨ψ * h₀, rfl⟩, Subtype.ext ?_⟩
     rw [coe_normedBallPushRestrictHom_apply, Subgroup.coe_mul, mul_apply,
       ← coe_normedBallPushRestrictHom_apply h₀ p]
-    change normedBallPush c hR hv c = q.1; rw [normedBallPush_center, add_sub_cancel]
+    change normedBallPush c hR hv c = q.val; rw [normedBallPush_center, add_sub_cancel]
   obtain ⟨g, ⟨h, rfl⟩, hxy⟩ := exists_mem_apply_eq_of_isOpen_orbit G' hopen ⟨x, hx⟩ ⟨y, hy⟩
-  exact ⟨h.1, h.2, (coe_normedBallPushRestrictHom_apply h ⟨x, hx⟩).symm.trans
+  exact ⟨h.val, h.property, (coe_normedBallPushRestrictHom_apply h ⟨x, hx⟩).symm.trans
     (congrArg Subtype.val hxy)⟩
 
 /-- On any connected open subset `U ⊆ V`, any `x ∈ U` can be sent to any `y ∈ U` by
@@ -880,7 +887,7 @@ theorem isTupleTransitive_normedBallPushRestrictHom_range
   intro u v hu hv
   obtain ⟨h, hh, heq⟩ := exists_mem_normedBallPushSubgroup_apply_eq_of_injective hlind hUo hUc
     (Subtype.val_injective.comp hu) (Subtype.val_injective.comp hv)
-    (fun i ↦ (u i).2) (fun i ↦ (v i).2)
+    (fun i ↦ (u i).property) (fun i ↦ (v i).property)
   exact ⟨normedBallPushRestrictHom U ⟨h, hh⟩, ⟨⟨h, hh⟩, rfl⟩, fun i ↦
     Subtype.ext ((coe_normedBallPushRestrictHom_apply ⟨h, hh⟩ (u i)).trans (heq i))⟩
 

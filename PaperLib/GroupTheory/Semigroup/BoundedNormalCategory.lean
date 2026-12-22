@@ -42,6 +42,11 @@ resulting regular monoid structure on their cones:
   `Semigroup.NormalCatIso.functor_obj_topObj`, `Semigroup.NormalCatIso.mapCone_one`.
 - `Semigroup.instIsBoundedAboveNormalCategoryNonemptySubCat`, `Semigroup.topObj_nonemptySubCat`,
   `Semigroup.not_isBoundedAboveNormalCategory_codiscrete_bool`.
+
+## References
+
+* P. A. Azeef Muhammed, Gracinda M. S. Gomes, *Left reductive regular semigroups*,
+  arXiv:2501.06676 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,7 +310,7 @@ instance instIsBoundedAboveNormalCategoryNonemptySubCat (X : Type u) [Nonempty X
 /-- The largest object of `NonemptySubCat X` has underlying set `Set.univ`. -/
 @[simp]
 theorem topObj_nonemptySubCat (X : Type u) [Nonempty X] :
-    (topObj (NonemptySubCat X)).1 = Set.univ := by
+    (topObj (NonemptySubCat X)).val = Set.univ := by
   have h : topObj (NonemptySubCat X) = (⟨Set.univ, Set.univ_nonempty⟩ : NonemptySubCat X) :=
     topObj_eq_of_forall_subLE fun _ _ _ ↦ Set.mem_univ _
   exact congrArg Subtype.val h

@@ -48,6 +48,12 @@ Green's kernel `ODE.ThirdOrderBVP.greenKernel` and its absolute value `|greenKer
   `ODE.ThirdOrderBVP.greenL1Norm_mixedDirichletNeumannBC`,
   `ODE.ThirdOrderBVP.greenL1Bound_mixedDirichletNeumannBC`,
   `ODE.ThirdOrderBVP.compositeTrapezoidal_mixedDirichletNeumannBC_abs_greenKernel_le`
+
+## References
+
+* Dang Quang A, Dang Quang Long, *A unified approach to study the existence and numerical
+  solution of functional differential equation*, arXiv:2101.09519 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 namespace ODE.ThirdOrderBVP

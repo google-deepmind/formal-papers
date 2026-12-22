@@ -54,6 +54,11 @@ theory, conditioning and asymptotic scaling laws, and square-grid symmetry degen
 * `NumericalAnalysis.dirichletLaplacian2DEig_swap`,
   `NumericalAnalysis.card_image_dirichletLaplacian2DEig_le`,
   `NumericalAnalysis.card_image_dirichletLaplacian2DEig_lt_sq`.
+
+## References
+
+* Krishnan Suresh, *Spectrally Corrected Polynomial Approximation for Quantum Singular Value
+  Transformation*, arXiv:2603.03998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +131,7 @@ theorem dirichletLaplacian1DEig_def (m : ℕ) (h : ℝ) (k : Fin m) :
 `λ_k(L_{m,h}) = (4 / h ^ 2) * sin(((k + 1) π) / (2(m + 1))) ^ 2`. -/
 theorem dirichletLaplacian1DEig_eq (m : ℕ) (h : ℝ) (k : Fin m) :
     dirichletLaplacian1DEig m h k =
-      (4 / h ^ 2) * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
+      (4 / h ^ 2) * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))) ^ 2 := by
   rw [dirichletLaplacian1DEig_def, Matrix.poissonTridiagEig_def]
   ring
 
@@ -177,8 +182,8 @@ theorem dirichletLaplacian2DEig_apply (m₁ m₂ : ℕ) (h₁ h₂ : ℝ) (j : F
 /-- Sine-squared closed form of `NumericalAnalysis.dirichletLaplacian2DEig`. -/
 theorem dirichletLaplacian2DEig_eq (m₁ m₂ : ℕ) (h₁ h₂ : ℝ) (j : Fin m₁) (k : Fin m₂) :
     dirichletLaplacian2DEig m₁ m₂ h₁ h₂ (j, k) =
-      (4 / h₁ ^ 2) * Real.sin (((j.1 + 1 : ℝ) * Real.pi) / (2 * ((m₁ : ℝ) + 1))) ^ 2 +
-        (4 / h₂ ^ 2) * Real.sin (((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m₂ : ℝ) + 1))) ^ 2 := by
+      (4 / h₁ ^ 2) * Real.sin (((j.val + 1 : ℝ) * Real.pi) / (2 * ((m₁ : ℝ) + 1))) ^ 2 +
+        (4 / h₂ ^ 2) * Real.sin (((k.val + 1 : ℝ) * Real.pi) / (2 * ((m₂ : ℝ) + 1))) ^ 2 := by
   rw [dirichletLaplacian2DEig_apply, dirichletLaplacian1DEig_eq, dirichletLaplacian1DEig_eq]
 
 /-- Every 2D Dirichlet Laplacian eigenvalue is nonnegative (including degenerate spacings). -/
@@ -419,18 +424,18 @@ section MonotonicityConditioning
 increasing on `Fin m`. -/
 theorem strictMono_poissonTridiagEig (m : ℕ) : StrictMono (Matrix.poissonTridiagEig m) := by
   intro k l hkl
-  let α : ℝ := ((k.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
-  let β : ℝ := ((l.1 + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
+  let α : ℝ := ((k.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
+  let β : ℝ := ((l.val + 1 : ℝ) * Real.pi) / (2 * ((m : ℝ) + 1))
   have hα_pos : 0 < α := by dsimp [α]; positivity
   have hα_lt_β : α < β := by
     dsimp [α, β]
     refine div_lt_div_of_pos_right ?_ (by positivity)
-    have hkl' : (k.1 : ℝ) + 1 < (l.1 : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ hkl
+    have hkl' : (k.val : ℝ) + 1 < (l.val : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ hkl
     exact mul_lt_mul_of_pos_right hkl' Real.pi_pos
   have hβ_lt : β < Real.pi / 2 := by
     dsimp [β]
     rw [div_lt_div_iff₀ (by positivity) two_pos]
-    have hl : (l.1 : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ l.isLt
+    have hl : (l.val : ℝ) + 1 < (m : ℝ) + 1 := by exact_mod_cast Nat.succ_lt_succ l.isLt
     nlinarith [Real.pi_pos]
   have hsin_lt : Real.sin α < Real.sin β :=
     Real.strictMonoOn_sin ⟨by linarith [Real.pi_pos], (hα_lt_β.trans hβ_lt).le⟩
@@ -458,7 +463,7 @@ theorem monotone_dirichletLaplacian1DEig (m : ℕ) (h : ℝ) :
 /-- Every 1D eigenvalue is bounded below by the `0`-th mode whenever `1 ≤ m`. -/
 theorem dirichletLaplacian1DEig_min_le (m : ℕ) (hm : 1 ≤ m) (h : ℝ) (k : Fin m) :
     dirichletLaplacian1DEig m h ⟨0, hm⟩ ≤ dirichletLaplacian1DEig m h k :=
-  monotone_dirichletLaplacian1DEig m h (Fin.mk_le_mk.mpr (Nat.zero_le k.1))
+  monotone_dirichletLaplacian1DEig m h (Fin.mk_le_mk.mpr (Nat.zero_le k.val))
 
 /-- Every 1D eigenvalue is bounded above by the `(m - 1)`-th mode whenever `1 ≤ m`. -/
 theorem dirichletLaplacian1DEig_le_max (m : ℕ) (hm : 1 ≤ m) (h : ℝ) (k : Fin m) :
@@ -616,9 +621,9 @@ theorem dirichletLaplacian1DEig_max_div_min (N : ℕ) (hN : 1 ≤ N) {h : ℝ} (
     dirichletLaplacian1DEig N h ⟨N - 1, Nat.sub_lt hN one_pos⟩ /
       dirichletLaplacian1DEig N h ⟨0, hN⟩ = dirichletLaplacian1DCond N := by
   rw [dirichletLaplacian1DEig_eq, dirichletLaplacian1DEig_eq, dirichletLaplacian1DCond_def]
-  have hnum : (((⟨N - 1, Nat.sub_lt hN one_pos⟩ : Fin N).1 : ℝ) + 1) = (N : ℝ) := by
+  have hnum : (((⟨N - 1, Nat.sub_lt hN one_pos⟩ : Fin N).val : ℝ) + 1) = (N : ℝ) := by
     exact_mod_cast Nat.sub_add_cancel hN
-  have hden : (((⟨0, hN⟩ : Fin N).1 : ℝ) + 1) = 1 := by simp
+  have hden : (((⟨0, hN⟩ : Fin N).val : ℝ) + 1) = 1 := by simp
   rw [hnum, hden, one_mul, mul_div_mul_left _ _ (by positivity : 4 / h ^ 2 ≠ 0)]
 
 /-- For every `N ≥ 1`, `1 ≤ dirichletLaplacian1DCond N`. -/
@@ -839,9 +844,9 @@ theorem dirichletLaplacian2DEig_swap (m : ℕ) (h : ℝ) (j k : Fin m) :
   exact add_comm _ _
 
 private lemma card_upperTriangular_finProd (m : ℕ) :
-    (Finset.univ.filter (fun p : Fin m × Fin m ↦ p.1.1 ≤ p.2.1)).card = m * (m + 1) / 2 := by
-  let U : Finset (Fin m × Fin m) := Finset.univ.filter (fun p ↦ p.1.1 ≤ p.2.1)
-  let L : Finset (Fin m × Fin m) := Finset.univ.filter (fun p ↦ p.2.1 ≤ p.1.1)
+    (Finset.univ.filter (fun p : Fin m × Fin m ↦ p.1.val ≤ p.2.val)).card = m * (m + 1) / 2 := by
+  let U : Finset (Fin m × Fin m) := Finset.univ.filter (fun p ↦ p.1.val ≤ p.2.val)
+  let L : Finset (Fin m × Fin m) := Finset.univ.filter (fun p ↦ p.2.val ≤ p.1.val)
   have hL_eq : L = U.map ⟨Prod.swap, Prod.swap_injective⟩ := by
     ext ⟨a, b⟩
     simp only [L, U, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
@@ -856,7 +861,7 @@ private lemma card_upperTriangular_finProd (m : ℕ) :
   have hunion : U ∪ L = Finset.univ := by
     ext ⟨a, b⟩
     simp only [U, L, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    exact le_total a.1 b.1
+    exact le_total a.val b.val
   have hinter : U ∩ L = Finset.univ.image (fun i : Fin m ↦ (i, i)) := by
     ext ⟨a, b⟩
     simp only [U, L, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -882,15 +887,15 @@ private lemma card_upperTriangular_finProd (m : ℕ) :
 eigenvalues on an `m × m` square grid is at most `m * (m + 1) / 2`. -/
 theorem card_image_dirichletLaplacian2DEig_le (m : ℕ) (h : ℝ) :
     (Finset.univ.image (dirichletLaplacian2DEig m m h h)).card ≤ m * (m + 1) / 2 := by
-  let U : Finset (Fin m × Fin m) := Finset.univ.filter (fun p ↦ p.1.1 ≤ p.2.1)
+  let U : Finset (Fin m × Fin m) := Finset.univ.filter (fun p ↦ p.1.val ≤ p.2.val)
   have himg : Finset.univ.image (dirichletLaplacian2DEig m m h h) ⊆
       U.image (dirichletLaplacian2DEig m m h h) := by
     intro y hy
     rw [Finset.mem_image] at hy ⊢
     rcases hy with ⟨⟨j, k⟩, _, rfl⟩
-    by_cases hjk : j.1 ≤ k.1
+    by_cases hjk : j.val ≤ k.val
     · exact ⟨(j, k), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjk⟩, rfl⟩
-    · have hkj : k.1 ≤ j.1 := Nat.le_of_not_ge hjk
+    · have hkj : k.val ≤ j.val := Nat.le_of_not_ge hjk
       exact ⟨(k, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hkj⟩,
         (dirichletLaplacian2DEig_swap m h j k).symm⟩
   calc (Finset.univ.image (dirichletLaplacian2DEig m m h h)).card
@@ -906,7 +911,7 @@ theorem dirichletLaplacian2DEig_zero_one_eq_one_zero (m : ℕ) (hm : 2 ≤ m) (h
         dirichletLaplacian2DEig m m h h (⟨1, hm⟩, ⟨0, by omega⟩) := by
   refine ⟨?_, dirichletLaplacian2DEig_swap m h ⟨0, by omega⟩ ⟨1, hm⟩⟩
   intro heq
-  have h01 := congrArg (fun p : Fin m × Fin m ↦ p.1.1) heq
+  have h01 := congrArg (fun p : Fin m × Fin m ↦ p.1.val) heq
   simp at h01
 
 /-- **Strict degeneracy on square grids (`m ≥ 2`)**: the number of distinct 2D Dirichlet
@@ -958,7 +963,7 @@ section Witnesses
 private lemma dirichletLaplacian1DEig_one_zero (h : ℝ) :
     dirichletLaplacian1DEig 1 h 0 = 2 / h ^ 2 := by
   rw [dirichletLaplacian1DEig_eq]
-  have harg : (((0 : Fin 1).1 : ℝ) + 1) * Real.pi / (2 * (((1 : ℕ) : ℝ) + 1)) =
+  have harg : (((0 : Fin 1).val : ℝ) + 1) * Real.pi / (2 * (((1 : ℕ) : ℝ) + 1)) =
       Real.pi / 4 := by
     norm_num
   rw [harg, Real.sin_pi_div_four, div_pow, Real.sq_sqrt (by norm_num)]
@@ -967,7 +972,7 @@ private lemma dirichletLaplacian1DEig_one_zero (h : ℝ) :
 private lemma dirichletLaplacian1DEig_two_zero (h : ℝ) :
     dirichletLaplacian1DEig 2 h 0 = 1 / h ^ 2 := by
   rw [dirichletLaplacian1DEig_eq]
-  have harg : (((0 : Fin 2).1 : ℝ) + 1) * Real.pi / (2 * (((2 : ℕ) : ℝ) + 1)) =
+  have harg : (((0 : Fin 2).val : ℝ) + 1) * Real.pi / (2 * (((2 : ℕ) : ℝ) + 1)) =
       Real.pi / 6 := by
     norm_num
   rw [harg, Real.sin_pi_div_six]
@@ -976,7 +981,7 @@ private lemma dirichletLaplacian1DEig_two_zero (h : ℝ) :
 private lemma dirichletLaplacian1DEig_two_one (h : ℝ) :
     dirichletLaplacian1DEig 2 h 1 = 3 / h ^ 2 := by
   rw [dirichletLaplacian1DEig_eq]
-  have harg : (((1 : Fin 2).1 : ℝ) + 1) * Real.pi / (2 * (((2 : ℕ) : ℝ) + 1)) =
+  have harg : (((1 : Fin 2).val : ℝ) + 1) * Real.pi / (2 * (((2 : ℕ) : ℝ) + 1)) =
       Real.pi / 3 := by
     simp
     ring

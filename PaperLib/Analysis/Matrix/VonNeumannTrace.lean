@@ -176,7 +176,7 @@ theorem exists_orthogonal_posSemidef_mul (A : Matrix m m ℝ) :
   obtain ⟨D, hD⟩ := exists_fullSVD Af
   have hUr : D.U * D.Uᵀ = 1 := (Matrix.mem_orthogonalGroup_iff _ _).mp hD.1
   have hVl : D.Vᵀ * D.V = 1 := (Matrix.mem_orthogonalGroup_iff' _ _).mp hD.2.1
-  let Uf := D.V * D.Uᵀ; let ds : Fin (Fintype.card m) → ℝ := fun i ↦ D.s ⟨i.1, by simp [i.2]⟩
+  let Uf := D.V * D.Uᵀ; let ds : Fin (Fintype.card m) → ℝ := fun i ↦ D.s ⟨i.val, by simp [i.isLt]⟩
   have hsig : D.sigmaMatrix = Matrix.diagonal ds := by
     ext i j; by_cases hij : i = j
     · subst hij; simp [FullSVD.sigmaMatrix_apply, ds]
@@ -331,42 +331,43 @@ theorem isDoublySubstochastic_sq_transpose_mul {m r s : Type*} [Fintype m] [Fint
 
 /-! #### Abel Summation (Summation by Parts) -/
 private def abelDiff {r : ℕ} (σ : Fin r → ℝ) (k : Fin r) : ℝ :=
-  if h : k.1 + 1 < r then σ k - σ ⟨k.1 + 1, h⟩ else σ k
+  if h : k.val + 1 < r then σ k - σ ⟨k.val + 1, h⟩ else σ k
 
 private lemma abelDiff_nonneg {r : ℕ} {σ : Fin r → ℝ} (hnn : ∀ i, 0 ≤ σ i)
     (hanti : Antitone σ) (k : Fin r) : 0 ≤ abelDiff σ k := by
   unfold abelDiff; split_ifs with h
-  · exact sub_nonneg.mpr (hanti (Fin.mk_le_mk.mpr (Nat.le_succ k.1)))
+  · exact sub_nonneg.mpr (hanti (Fin.mk_le_mk.mpr (Nat.le_succ k.val)))
   · exact hnn k
 
 private lemma card_filter_le_fin {r : ℕ} (p : Fin r) :
-    (Finset.univ.filter (fun i : Fin r ↦ i ≤ p)).card = p.1 + 1 := by
-  rw [show Finset.univ.filter (· ≤ p) = Finset.univ.filter (fun i : Fin r ↦ i.1 < p.1 + 1) by
+    (Finset.univ.filter (fun i : Fin r ↦ i ≤ p)).card = p.val + 1 := by
+  rw [show Finset.univ.filter (· ≤ p) = Finset.univ.filter (fun i : Fin r ↦ i.val < p.val + 1) by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.lt_succ_iff]; rfl,
     Fin.card_filter_val_lt]; omega
 
 private lemma sum_abelDiff_eq {r : ℕ} (σ : Fin r → ℝ) (i : Fin r) :
     (∑ k : Fin r, if i ≤ k then abelDiff σ k else 0) = σ i := by
   let f : ℕ → ℝ := fun k ↦ if h : k < r then σ ⟨k, h⟩ else 0
-  have htel : ∀ n, ∑ m ∈ Finset.range n, (f (i.1 + m) - f (i.1 + m + 1)) = f i.1 - f (i.1 + n) :=
+  have htel : ∀ n, ∑ m ∈ Finset.range n, (f (i.val + m) - f (i.val + m + 1)) =
+      f i.val - f (i.val + n) :=
     fun n ↦ by induction n with
       | zero => simp
       | succ n ih => rw [Finset.sum_range_succ, ih, Nat.add_assoc]; ring
   rw [← Finset.sum_filter, show ∑ k ∈ Finset.univ.filter (i ≤ ·), abelDiff σ k =
-      ∑ m ∈ Finset.range (r - i.1), (f (i.1 + m) - f (i.1 + m + 1)) by
-    refine Finset.sum_nbij (fun k ↦ k.1 - i.1) (fun k hk ↦ ?_) (fun a ha b hb h ↦ ?_)
+      ∑ m ∈ Finset.range (r - i.val), (f (i.val + m) - f (i.val + m + 1)) by
+    refine Finset.sum_nbij (fun k ↦ k.val - i.val) (fun k hk ↦ ?_) (fun a ha b hb h ↦ ?_)
       (fun m hm ↦ ?_) (fun k hk ↦ ?_)
-    · have : i.1 ≤ k.1 := (Finset.mem_filter.mp hk).2; exact Finset.mem_range.mpr (by omega)
-    · have : i.1 ≤ a.1 := (Finset.mem_filter.mp ha).2
-      have : i.1 ≤ b.1 := (Finset.mem_filter.mp hb).2
+    · have : i.val ≤ k.val := (Finset.mem_filter.mp hk).2; exact Finset.mem_range.mpr (by omega)
+    · have : i.val ≤ a.val := (Finset.mem_filter.mp ha).2
+      have : i.val ≤ b.val := (Finset.mem_filter.mp hb).2
       dsimp at h; exact Fin.ext (by omega)
     · have hm' := Finset.mem_range.mp hm
-      exact ⟨⟨i.1 + m, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        change i.1 ≤ i.1 + m; omega⟩, by dsimp; omega⟩
-    · have hi : i.1 ≤ k.1 := (Finset.mem_filter.mp hk).2
-      have hkeq : i.1 + (k.1 - i.1) = k.1 := by omega
-      simp only [abelDiff, f, hkeq, k.2, ↓reduceDIte]; split_ifs <;> simp, htel (r - i.1)]
-  simp [f, i.2]
+      exact ⟨⟨i.val + m, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+        change i.val ≤ i.val + m; omega⟩, by dsimp; omega⟩
+    · have hi : i.val ≤ k.val := (Finset.mem_filter.mp hk).2
+      have hkeq : i.val + (k.val - i.val) = k.val := by omega
+      simp only [abelDiff, f, hkeq, k.isLt, ↓reduceDIte]; split_ifs <;> simp, htel (r - i.val)]
+  simp [f, i.isLt]
 
 private lemma abel_sum_bilinear_eq {r₁ r₂ : ℕ} (σ : Fin r₁ → ℝ) (γ : Fin r₂ → ℝ)
     (W : Matrix (Fin r₁) (Fin r₂) ℝ) : ∑ i : Fin r₁, ∑ j : Fin r₂, σ i * γ j * W i j =
@@ -392,25 +393,31 @@ private lemma abel_gap_identity {r₁ r₂ : ℕ} (σ : Fin r₁ → ℝ) (γ : 
     (W : Matrix (Fin r₁) (Fin r₂) ℝ) :
     (∑ k : Fin (min r₁ r₂), σ (k.castLE (min_le_left _ _)) * γ (k.castLE (min_le_right _ _))) -
       ∑ i : Fin r₁, ∑ j : Fin r₂, σ i * γ j * W i j =
-      ∑ p : Fin r₁, ∑ q : Fin r₂, abelDiff σ p * abelDiff γ q * (min (p.1 + 1 : ℝ) (q.1 + 1 : ℝ) -
+      ∑ p : Fin r₁, ∑ q : Fin r₂, abelDiff σ p * abelDiff γ q * (min (p.val + 1 : ℝ) (q.val +
+          1 : ℝ) -
         ∑ i ∈ Finset.univ.filter (· ≤ p), ∑ j ∈ Finset.univ.filter (· ≤ q), W i j) := by
   rw [show (∑ k : Fin (min r₁ r₂),
         σ (k.castLE (min_le_left _ _)) * γ (k.castLE (min_le_right _ _))) =
-      ∑ p : Fin r₁, ∑ q : Fin r₂, abelDiff σ p * abelDiff γ q * min (p.1 + 1 : ℝ) (q.1 + 1 : ℝ) by
+      ∑ p : Fin r₁, ∑ q : Fin r₂, abelDiff σ p * abelDiff γ q * min (p.val + 1 : ℝ) (q.val +
+          1 : ℝ) by
       simp_rw [show ∀ k : Fin (min r₁ r₂),
           σ (k.castLE (min_le_left _ _)) * γ (k.castLE (min_le_right _ _)) =
             ∑ p : Fin r₁, ∑ q : Fin r₂,
-              (if k.1 ≤ p.1 then abelDiff σ p else 0) * (if k.1 ≤ q.1 then abelDiff γ q else 0)
+              (if k.val ≤ p.val then abelDiff σ p else 0) * (if k.val ≤
+                  q.val then abelDiff γ q else 0)
         from fun k ↦ by rw [← sum_abelDiff_eq σ (k.castLE _), ← sum_abelDiff_eq γ (k.castLE _),
           Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by rw [Finset.mul_sum]; rfl]
       rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun p _ ↦ ?_; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
       simp_rw [show ∀ k : Fin (min r₁ r₂),
-          (if k.1 ≤ p.1 then abelDiff σ p else 0) * (if k.1 ≤ q.1 then abelDiff γ q else 0) =
-            if k.1 < min (p.1 + 1) (q.1 + 1) then abelDiff σ p * abelDiff γ q else 0 from fun k ↦ by
-          by_cases h1 : k.1 ≤ p.1 <;> by_cases h2 : k.1 ≤ q.1 <;> simp [h1, h2],
+          (if k.val ≤ p.val then abelDiff σ p else 0) * (if k.val ≤
+              q.val then abelDiff γ q else 0) =
+            if k.val < min (p.val + 1) (q.val +
+                1) then abelDiff σ p * abelDiff γ q else 0 from fun k ↦ by
+          by_cases h1 : k.val ≤ p.val <;> by_cases h2 : k.val ≤ q.val <;> simp [h1, h2],
         ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Fin.card_filter_val_lt]
-      rw [min_eq_right (le_min (le_trans (min_le_left _ _) p.2) (le_trans (min_le_right _ _) q.2)),
+      rw [min_eq_right (le_min (le_trans (min_le_left _ _) p.isLt) (le_trans
+          (min_le_right _ _) q.isLt)),
         mul_comm]; push_cast [Nat.cast_min]; rfl,
     abel_sum_bilinear_eq, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -422,7 +429,7 @@ variable (hσ_nn : ∀ i, 0 ≤ σ i) (hσ : Antitone σ) (hγ_nn : ∀ j, 0 ≤
 variable {W : Matrix (Fin r₁) (Fin r₂) ℝ} (hW : W.IsDoublySubstochastic)
 include hσ_nn hσ hγ_nn hγ hW in
 private lemma abel_block_term_nonneg (p : Fin r₁) (q : Fin r₂) :
-    0 ≤ abelDiff σ p * abelDiff γ q * (min (p.1 + 1 : ℝ) (q.1 + 1 : ℝ) -
+    0 ≤ abelDiff σ p * abelDiff γ q * (min (p.val + 1 : ℝ) (q.val + 1 : ℝ) -
       ∑ i ∈ Finset.univ.filter (· ≤ p), ∑ j ∈ Finset.univ.filter (· ≤ q), W i j) := by
   refine mul_nonneg (mul_nonneg (abelDiff_nonneg hσ_nn hσ p) (abelDiff_nonneg hγ_nn hγ q)) ?_
   have hblk := hW.sum_block_le (Finset.univ.filter (· ≤ p)) (Finset.univ.filter (· ≤ q))
@@ -444,7 +451,7 @@ private lemma abel_eq_block_sum
       ∑ k : Fin (min r₁ r₂), σ (k.castLE (min_le_left _ _)) * γ (k.castLE (min_le_right _ _)))
     {p : Fin r₁} {q : Fin r₂} (hp : 0 < abelDiff σ p) (hq : 0 < abelDiff γ q) :
     ∑ i ∈ Finset.univ.filter (· ≤ p), ∑ j ∈ Finset.univ.filter (· ≤ q), W i j =
-      min (p.1 + 1 : ℝ) (q.1 + 1 : ℝ) := by
+      min (p.val + 1 : ℝ) (q.val + 1 : ℝ) := by
   have hgap := abel_gap_identity σ γ W; rw [heq, sub_self] at hgap
   have h0 := double_sum_eq_zero_at (abel_block_term_nonneg hσ_nn hσ hγ_nn hγ hW) hgap.symm p q
   rcases mul_eq_zero.mp h0 with h | h <;> linarith [mul_pos hp hq]
@@ -465,7 +472,7 @@ theorem eq_one_of_sum_mul_mul_eq_of_strictAnti_pos {r : ℕ} {σ γ : Fin r → 
     (heq : ∑ i : Fin r, ∑ j : Fin r, σ i * γ j * W i j = ∑ i : Fin r, σ i * γ i) : W = 1 := by
   have hdiff : ∀ {f : Fin r → ℝ}, (∀ i, 0 < f i) → StrictAnti f → ∀ p, 0 < abelDiff f p :=
     fun hpos hf p ↦ by unfold abelDiff; split_ifs with h
-                       · exact sub_pos.mpr (hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self p.1)))
+                       · exact sub_pos.mpr (hf (Fin.mk_lt_mk.mpr (Nat.lt_succ_self p.val)))
                        · exact hpos p
   have hblk : ∀ p : Fin r, ∑ i ∈ Finset.univ.filter (· ≤ p), ∑ j ∈ Finset.univ.filter (· ≤ p),
       W i j = ((Finset.univ.filter (· ≤ p)).card : ℝ) := fun p ↦ by
@@ -615,7 +622,7 @@ private lemma singularValues_submatrix_equiv {m n : Type*} [Fintype m] [Fintype 
   have hcomp : toEuclideanLin (X.submatrix e₁ e₂) =
       U.toLinearEquiv.toLinearMap ∘ₗ toEuclideanLin X ∘ₗ V.toLinearEquiv.toLinearMap := by
     ext x i; simp only [U, V, LinearMap.comp_apply, toEuclideanLin, toLpLin_apply,
-      LinearIsometryEquiv.coe_toLinearEquiv, LinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toLinearEquiv, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
       Equiv.symm_symm, mulVec, dotProduct, submatrix_apply]
     exact (Finset.sum_congr rfl fun j _ ↦ by simp).trans
@@ -674,7 +681,7 @@ private def prefixProj {n : Type*} {r : ℕ} (V : Matrix n (Fin r) ℝ) (p : Fin
 private lemma prefixProj_transpose {n : Type*} {r : ℕ} (V : Matrix n (Fin r) ℝ) (p : Fin r) :
     (prefixProj V p)ᵀ = prefixProj V p := by rw [prefixProj, transpose_mul, transpose_transpose]
 
-private lemma prefixProj_posSemidef {n : Type*} [Finite n] {r : ℕ} (V : Matrix n (Fin r) ℝ)
+private lemma prefixProj_posSemidef {n : Type*} {r : ℕ} (V : Matrix n (Fin r) ℝ)
     (p : Fin r) : (prefixProj V p).PosSemidef := by
   simpa only [prefixProj, conjTranspose_eq_transpose_of_trivial] using
     posSemidef_self_mul_conjTranspose (truncCols V p)
@@ -707,7 +714,7 @@ private lemma prefixProj_mul_eq_left_of_sat {n : Type*} [Fintype n] {r₁ r₂ :
     {V₁ : Matrix n (Fin r₁) ℝ} {V₂ : Matrix n (Fin r₂) ℝ}
     (hV₁ : V₁ᵀ * V₁ = 1) (hV₂ : V₂ᵀ * V₂ = 1) {p : Fin r₁} {q : Fin r₂}
     (hsat : ∑ i ∈ Finset.univ.filter (· ≤ p), ∑ j ∈ Finset.univ.filter (· ≤ q),
-        ((V₁ᵀ * V₂) i j) ^ 2 = (p.1 + 1 : ℝ)) :
+        ((V₁ᵀ * V₂) i j) ^ 2 = (p.val + 1 : ℝ)) :
     prefixProj V₁ p * prefixProj V₂ q = prefixProj V₁ p := by
   let M₁ := truncCols V₁ p; let M₂ := truncCols V₂ q; let P₂ := prefixProj V₂ q
   have hP₂T : P₂ᵀ = P₂ := prefixProj_transpose V₂ q
@@ -719,10 +726,10 @@ private lemma prefixProj_mul_eq_left_of_sat {n : Type*} [Fintype n] {r₁ r₂ :
     rw [transpose_sub, transpose_mul, hP₂T, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub]
     simp only [Matrix.mul_assoc]; rw [← Matrix.mul_assoc P₂ P₂, show P₂ * P₂ = P₂ by
       change P₂ * (M₂ * M₂ᵀ) = M₂ * M₂ᵀ; rw [← Matrix.mul_assoc, hP₂M₂]]; abel
-  have htr1 : (M₁ᵀ * M₁).trace = (p.1 + 1 : ℝ) := by
+  have htr1 : (M₁ᵀ * M₁).trace = (p.val + 1 : ℝ) := by
     rw [truncCols_transpose_mul hV₁ p, trace_diagonal, ← Finset.sum_filter, Finset.sum_const,
       nsmul_eq_mul, mul_one, card_filter_le_fin p]; push_cast; rfl
-  have htr2 : (M₁ᵀ * P₂ * M₁).trace = (p.1 + 1 : ℝ) := by
+  have htr2 : (M₁ᵀ * P₂ * M₁).trace = (p.val + 1 : ℝ) := by
     rw [show (M₁ᵀ * P₂ * M₁).trace = ((M₁ᵀ * M₂) * (M₁ᵀ * M₂)ᵀ).trace by
       simp only [P₂, M₂, prefixProj, transpose_mul, transpose_transpose, Matrix.mul_assoc],
       Matrix.trace, ← hsat, Finset.sum_filter]
@@ -783,7 +790,7 @@ theorem svd_trace_eq_imp_posSemidef_transpose_mul :
       · rw [svd_trace_eq_imp_inner_eq hU₁ hV₁ hU₂ hV₂ hσ_nn hσ hγ_nn hγ heq hp hq]
   rw [show (U₁ * Matrix.diagonal σ * V₁ᵀ)ᵀ * (U₂ * Matrix.diagonal γ * V₂ᵀ) =
       ∑ p : Fin r₁, ∑ q : Fin r₂, (abelDiff σ p * abelDiff γ q) •
-        (if p.1 ≤ q.1 then prefixProj V₁ p else prefixProj V₂ q) by
+        (if p.val ≤ q.val then prefixProj V₁ p else prefixProj V₂ q) by
     rw [show (U₁ * Matrix.diagonal σ * V₁ᵀ)ᵀ * (U₂ * Matrix.diagonal γ * V₂ᵀ) =
         (V₁ * Matrix.diagonal σ * V₁ᵀ) * (V₂ * Matrix.diagonal γ * V₂ᵀ) by
       rw [show (U₁ * Matrix.diagonal σ * V₁ᵀ)ᵀ * (U₂ * Matrix.diagonal γ * V₂ᵀ) =
@@ -801,14 +808,14 @@ theorem svd_trace_eq_imp_posSemidef_transpose_mul :
           (isDoublySubstochastic_sq_transpose_mul hV₁ hV₂)
           (by simpa only [of_apply] using hsplit.2.2) hppos hqpos
         simp only [of_apply] at hsat; congr 1
-        by_cases hpq : p.1 ≤ q.1
+        by_cases hpq : p.val ≤ q.val
         · simp only [hpq, ite_true]
           rw [min_eq_left (by exact_mod_cast Nat.succ_le_succ hpq)] at hsat
           exact prefixProj_mul_eq_left_of_sat hV₁ hV₂ hsat
         · simp only [hpq, ite_false]
           rw [min_eq_right (by exact_mod_cast Nat.succ_le_succ (le_of_not_ge hpq))] at hsat
           have hsat' : ∑ j ∈ Finset.univ.filter (· ≤ q), ∑ i ∈ Finset.univ.filter (· ≤ p),
-              ((V₂ᵀ * V₁) j i) ^ 2 = (q.1 + 1 : ℝ) :=
+              ((V₂ᵀ * V₁) j i) ^ 2 = (q.val + 1 : ℝ) :=
             (Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
               by rw [transpose_mul_apply_symm]).trans hsat
           simpa only [transpose_mul, prefixProj_transpose] using

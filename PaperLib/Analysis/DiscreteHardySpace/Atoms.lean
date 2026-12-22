@@ -60,6 +60,11 @@ integer lattice `ℤ^n` (`Fin n → ℤ`), polynomial-moment annihilation, and c
   `MeasureTheory.IsDiscreteAtom.sum_of_isLatticePolyOfDeg_eq_zero`.
 * `MeasureTheory.isDiscreteAtom_zero`, `MeasureTheory.exists_nonzero_isDiscreteAtom_one`,
   `MeasureTheory.exists_nonzero_isDiscreteAtom_two`, `MeasureTheory.not_isLatticePolyOfDeg_single`.
+
+## References
+
+* Pablo Rocha, *A note about the discrete Riesz potential on $\mathbb{Z}^n$*, arXiv:2407.15262
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

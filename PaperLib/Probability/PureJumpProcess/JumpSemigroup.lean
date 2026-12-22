@@ -24,6 +24,12 @@ witnesses.
 * `boolFlipJumpMap`, `boolFlipJumpRate`, `isMarkovGenerator_boolFlip`,
   `integral_jumpProcess_boolFlip_eq`, `boolAbsorbJumpRate`, `ae_jumpProcess_boolAbsorb_true`,
   `jumpProcess_boolAbsorb_false_prob`, `exists_not_isMarkovGenerator_jumpOpMatrix`.
+
+## References
+
+* Quentin Badolle, Ankit Gupta, Mustafa Khammash, *Unbiased Estimation of Second-Order Parameter
+  Sensitivities for Stochastic Reaction Networks*, arXiv:2410.11471 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -44,6 +44,12 @@ strict monotonicity and exact image criterion `m ∈ Set.range fibSuccShift ↔ 
   `n ↦ (n.zeckendorf.map fun k ↦ fib (k + 1)).sum`, with Zeckendorf shift law
   `zeckendorf_fibSuccShift`, strict monotonicity `fibSuccShift_strictMono`, inflation bounds
   `le_fibSuccShift` and `lt_fibSuccShift`, and range characterization `mem_range_fibSuccShift_iff`.
+
+## References
+
+* Johan Kok, Susanth C., Sunny Joseph Kalayathankal, *Contemplating on Brush Numbers of
+  Mycielski Jaco Graphs, $\mu(J_n(1)), n \in \Bbb N$*, arXiv:1501.01381 (2015) (source licensed
+  under CC BY 3.0).
 -/
 
 public section

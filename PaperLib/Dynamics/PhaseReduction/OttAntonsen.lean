@@ -70,6 +70,12 @@ natural-frequency distributions:
   `Dynamics.existsUnique_rationalSelfConsistent_of_div_lt`,
   `Dynamics.not_exists_two_rationalSelfConsistent_of_le_div_sq`,
   `Dynamics.not_rationalSelfConsistent_of_lt_saddleNode`.
+
+## References
+
+* Md Sayeed Anwar, Gourab Kumar Sar, Timoteo Carletti, Dibakar Ghosh, *A two-dimensional
+  swarmalator model with higher-order interactions*, arXiv:2504.16599 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

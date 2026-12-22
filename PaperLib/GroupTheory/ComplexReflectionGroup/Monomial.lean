@@ -26,6 +26,11 @@ $A_{|\iota|-1}$ quotient and zero-sum hyperplane actions, bridged to `TauCeti.mo
 - `diagOneSubspace`, `zeroSumHyperplane`, `permQuotientLinearEquiv`, `permZeroSumLinearEquiv`,
   `permZeroSumRepresentation`, `zeroSumQuotientLinearEquiv`, `det_one_add_smul_permLinearEquiv`,
   `fixedSubmodule_permutationGroup`, `isIrreducible_permZeroSumRepresentation`.
+
+## References
+
+* Emmanuel Breuillard, *An exposition of Jordan's original proof of his theorem on finite
+  subgroups of $\GL_n(\C)$*, arXiv:2305.00722 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +206,7 @@ theorem imprimitiveGroupG1_one_eq_permutationGroup :
   refine ⟨?_, fun ⟨σ, hσ⟩ ↦ ⟨1, σ, by rw [← hσ, permLinearEquiv_def]; rfl⟩⟩
   rintro ⟨u, σ, rfl⟩
   have hu : (fun i ↦ (u i : Rˣ)) = 1 := funext fun i ↦ by
-    simpa using (mem_rootsOfUnity 1 (u i : Rˣ)).mp (u i).2
+    simpa using (mem_rootsOfUnity 1 (u i : Rˣ)).mp (u i).property
   exact ⟨σ, by rw [hu, ← permLinearEquiv_def]⟩
 
 /-- Over a nontrivial commutative semiring $R$, `monomialSemidirectHom m` is injective. -/
@@ -333,9 +338,9 @@ theorem imprimitiveGroupG1_le_imprimitiveGroupG (d e : ℕ) :
     imprimitiveGroupG1 R ι d ≤ imprimitiveGroupG R ι d e := by
   intro g hg; rcases mem_imprimitiveGroupG1_iff.mp hg with ⟨u, σ, rfl⟩
   refine mem_imprimitiveGroupG_iff.mpr ⟨fun i ↦ ⟨(u i : Rˣ), ?_⟩, σ, ?_, rfl⟩
-  · rw [mem_rootsOfUnity, pow_mul, (mem_rootsOfUnity d (u i : Rˣ)).mp (u i).2, one_pow]
+  · rw [mem_rootsOfUnity, pow_mul, (mem_rootsOfUnity d (u i : Rˣ)).mp (u i).property, one_pow]
   · rw [← Finset.prod_pow]
-    exact Finset.prod_eq_one fun i _ ↦ (mem_rootsOfUnity d (u i : Rˣ)).mp (u i).2
+    exact Finset.prod_eq_one fun i _ ↦ (mem_rootsOfUnity d (u i : Rˣ)).mp (u i).property
 
 /-- At $e = 1$, $G(d, 1, \iota) = \mathrm{imprimitiveGroupG1}(R, \iota, d)$. -/
 @[simp] theorem imprimitiveGroupG_one (d : ℕ) :
@@ -383,15 +388,15 @@ section MonomialDeterminantAndFiniteness
 variable {R ι : Type*} [CommRing R]
 section Determinant
 variable [Fintype ι]
-private theorem toLinearMap_monomialLinearEquiv_eq_toLin' [DecidableEq ι] (c : ι → Rˣ)
+private theorem toLinearMap_monomialLinearEquiv_eq_mulVecLin [DecidableEq ι] (c : ι → Rˣ)
     (σ : Equiv.Perm ι) : (monomialLinearEquiv c σ).toLinearMap =
-      Matrix.toLin' (Matrix.diagonal (fun i ↦ (c i : R)) * Equiv.Perm.permMatrix R σ⁻¹) := by
+      Matrix.mulVecLin (Matrix.diagonal (fun i ↦ (c i : R)) * Equiv.Perm.permMatrix R σ⁻¹) := by
   ext j i; simp [Matrix.mulVec_diagonal, Equiv.Perm.inv_def, Pi.single_apply]
 
 /-- Determinant $\det M(c, \sigma) = \mathrm{sgn}(\sigma) \prod_{i \in \iota} c_i$ in $R$. -/
 theorem coe_det_monomialLinearEquiv [DecidableEq ι] (c : ι → Rˣ) (σ : Equiv.Perm ι) :
     ((monomialLinearEquiv c σ).det : R) = (Equiv.Perm.sign σ : R) * ∏ i, (c i : R) := by
-  rw [LinearEquiv.coe_det, toLinearMap_monomialLinearEquiv_eq_toLin', LinearMap.det_toLin',
+  rw [LinearEquiv.coe_det, toLinearMap_monomialLinearEquiv_eq_mulVecLin, Matrix.det_mulVecLin,
     Matrix.det_mul, Matrix.det_diagonal, Matrix.det_permutation, Equiv.Perm.sign_inv, mul_comm]
 
 /-- Unit-valued determinant formula for `monomialLinearEquiv c σ`. -/
@@ -446,7 +451,7 @@ theorem isUnitary_monomialLinearEquiv_of_mem_rootsOfUnity {m n : ℕ} (hm : 1 �
   have hunit : ∀ i : Fin n, star ((u i : ℂˣ) : ℂ) * ((u i : ℂˣ) : ℂ) = 1 := fun i ↦ by
     rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
       Complex.norm_eq_one_of_pow_eq_one (n := m) (by rw [← Units.val_pow_eq_pow_val,
-        (mem_rootsOfUnity m (u i : ℂˣ)).mp (u i).2, Units.val_one]) (by omega),
+        (mem_rootsOfUnity m (u i : ℂˣ)).mp (u i).property, Units.val_one]) (by omega),
       one_pow, Complex.ofReal_one]
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans
     (Fintype.sum_equiv σ⁻¹ (fun i ↦ star (x (σ⁻¹ i)) * y (σ⁻¹ i))
@@ -630,7 +635,8 @@ theorem isReflectionGroup_imprimitiveGroupG {K ι : Type*} [Field K] [Fintype ι
         hpair (Finset.ne_of_mem_erase hi) (u i)
     · simpa [Hc, ← coordScaleLinearEquiv_def] using hcoord_d i₀ (∏ i, (u i : Kˣ))
         ((Finset.prod_pow Finset.univ (d * e) _).symm.trans
-          (Finset.prod_eq_one fun i _ ↦ (mem_rootsOfUnity (d * e) (u i : Kˣ)).mp (u i).2)) hu_pow
+          (Finset.prod_eq_one fun i _ ↦ (mem_rootsOfUnity (d * e) (u i : Kˣ)).mp
+              (u i).property)) hu_pow
 
 /-- Over any field $K$ and finite index type $\iota$, $G(m, 1, \iota)$ is a reflection group. -/
 theorem isReflectionGroup_imprimitiveGroupG1 {K ι : Type*} [Field K] [Finite ι] (m : ℕ) :
@@ -644,7 +650,8 @@ theorem isIrreducible_linearRepresentation_mono {K V : Type*} [Field K] [AddComm
     (hH : H.linearRepresentation.IsIrreducible) : G.linearRepresentation.IsIrreducible := by
   have : H.linearRepresentation.IsIrreducible := hH; have : Nontrivial V := hH.nontrivial
   refine ⟨fun S ↦ (eq_bot_or_eq_top (⟨S.toSubmodule, fun g _ hv ↦
-    S.apply_mem_toSubmodule ⟨g.1, hle g.2⟩ hv⟩ : Subrepresentation H.linearRepresentation)).imp
+    S.apply_mem_toSubmodule ⟨g.val, hle g.property⟩ hv⟩ : Subrepresentation
+        H.linearRepresentation)).imp
     (fun hb ↦ Subrepresentation.toSubmodule_injective (by simpa using congr_arg (·.toSubmodule) hb))
     fun ht ↦ Subrepresentation.toSubmodule_injective (by simpa using congr_arg (·.toSubmodule) ht)⟩
 
@@ -790,7 +797,7 @@ theorem not_isIrreducible_imprimitiveGroupG_two_two_two :
         rintro ⟨g, hg⟩ v hv; rcases mem_imprimitiveGroupG_iff.mp hg with ⟨u, σ, hprod, rfl⟩
         rcases mem_diagOneSubspace_iff.mp hv with ⟨r, rfl⟩; rw [Fin.prod_univ_two, pow_one] at hprod
         have hu0_sq : (u 0 : ℂˣ) * (u 0 : ℂˣ) = 1 := by
-          simpa [sq] using (mem_rootsOfUnity (1 * 2) (u 0 : ℂˣ)).mp (u 0).2
+          simpa [sq] using (mem_rootsOfUnity (1 * 2) (u 0 : ℂˣ)).mp (u 0).property
         have hu01 : (u 1 : ℂˣ) = (u 0 : ℂˣ) := mul_left_cancel (hprod.trans hu0_sq.symm)
         exact mem_diagOneSubspace_iff.mpr ⟨((u 0 : ℂˣ) : ℂ) * r,
           fin2_ext (by simp [mul_comm]) (by simp [hu01, mul_comm])⟩ }
@@ -845,21 +852,22 @@ theorem permLinearEquiv_mem_zeroSumHyperplane [Fintype ι] (σ : Equiv.Perm ι) 
 /-- Restriction $P_\sigma|_{H_0}$ of `permLinearEquiv` to `zeroSumHyperplane R ι`. -/
 def permZeroSumLinearEquiv [Fintype ι] :
     Equiv.Perm ι →* (zeroSumHyperplane R ι ≃ₗ[R] zeroSumHyperplane R ι) :=
-  { toFun := fun σ ↦ ⟨⟨⟨fun v ↦ ⟨permLinearEquiv (R := R) σ v.1,
-        permLinearEquiv_mem_zeroSumHyperplane σ v.2⟩,
-      fun u v ↦ Subtype.ext (map_add (permLinearEquiv (R := R) σ) u.1 v.1)⟩,
-      fun r v ↦ Subtype.ext (map_smul (permLinearEquiv (R := R) σ) r v.1)⟩,
-      fun v ↦ ⟨permLinearEquiv (R := R) σ⁻¹ v.1, permLinearEquiv_mem_zeroSumHyperplane σ⁻¹ v.2⟩,
+  { toFun := fun σ ↦ ⟨⟨⟨fun v ↦ ⟨permLinearEquiv (R := R) σ v.val,
+        permLinearEquiv_mem_zeroSumHyperplane σ v.property⟩,
+      fun u v ↦ Subtype.ext (map_add (permLinearEquiv (R := R) σ) u.val v.val)⟩,
+      fun r v ↦ Subtype.ext (map_smul (permLinearEquiv (R := R) σ) r v.val)⟩,
+      fun v ↦ ⟨permLinearEquiv (R :=
+          R) σ⁻¹ v.val, permLinearEquiv_mem_zeroSumHyperplane σ⁻¹ v.property⟩,
       fun _ ↦ Subtype.ext (by ext; simp), fun _ ↦ Subtype.ext (by ext; simp)⟩,
     map_one' := by ext; simp, map_mul' := fun _ _ ↦ by ext; simp }
 
 @[simp, grind =] theorem coe_permZeroSumLinearEquiv_apply [Fintype ι] (σ : Equiv.Perm ι)
     (v : zeroSumHyperplane R ι) :
-    (permZeroSumLinearEquiv σ v : ι → R) = permLinearEquiv σ v.1 := rfl
+    (permZeroSumLinearEquiv σ v : ι → R) = permLinearEquiv σ v.val := rfl
 
 @[simp, grind =] theorem coe_permZeroSumLinearEquiv_symm_apply [Fintype ι] (σ : Equiv.Perm ι)
     (v : zeroSumHyperplane R ι) :
-    ((permZeroSumLinearEquiv σ).symm v : ι → R) = permLinearEquiv σ⁻¹ v.1 := rfl
+    ((permZeroSumLinearEquiv σ).symm v : ι → R) = permLinearEquiv σ⁻¹ v.val := rfl
 
 variable (R ι) in
 /-- The $R$-linear representation of $\mathrm{Perm}(\iota)$ on $H_0(R, \iota)$. -/
@@ -905,7 +913,7 @@ theorem zeroSumQuotientLinearEquiv_def [Fintype ι] (hcard : IsUnit (Fintype.car
 
 @[simp, grind =] theorem zeroSumQuotientLinearEquiv_apply [Fintype ι]
     (hcard : IsUnit (Fintype.card ι : R)) (v : zeroSumHyperplane R ι) :
-    zeroSumQuotientLinearEquiv hcard v = Submodule.Quotient.mk v.1 := rfl
+    zeroSumQuotientLinearEquiv hcard v = Submodule.Quotient.mk v.val := rfl
 
 @[simp, grind =] theorem coe_zeroSumQuotientLinearEquiv_symm_apply [Fintype ι]
     (hcard : IsUnit (Fintype.card ι : R)) (x : ι → R) :
@@ -925,16 +933,16 @@ theorem permQuotientLinearEquiv_zeroSumQuotientLinearEquiv [Fintype ι]
       zeroSumQuotientLinearEquiv hcard (permZeroSumLinearEquiv (R := R) σ v) := rfl
 
 private def diagOneScalarLinearEquiv (i₀ : ι) : diagOneSubspace R ι ≃ₗ[R] R :=
-  { toFun := fun u ↦ u.1 i₀, invFun := fun r ↦ ⟨r • 1, mem_diagOneSubspace_iff.mpr ⟨r, rfl⟩⟩,
+  { toFun := fun u ↦ u.val i₀, invFun := fun r ↦ ⟨r • 1, mem_diagOneSubspace_iff.mpr ⟨r, rfl⟩⟩,
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, right_inv := fun _ ↦ (by simp),
     left_inv := fun u ↦ Subtype.ext <| by
-      rcases mem_diagOneSubspace_iff.mp u.2 with ⟨r, hr⟩
-      dsimp only; rw [show u.1 i₀ = r by simpa using congr_fun hr.symm i₀, hr] }
+      rcases mem_diagOneSubspace_iff.mp u.property with ⟨r, hr⟩
+      dsimp only; rw [show u.val i₀ = r by simpa using congr_fun hr.symm i₀, hr] }
 
 private def quotDiagOneLinearEquiv [DecidableEq ι] (i₀ : ι) :
     ((ι → R) ⧸ diagOneSubspace R ι) ≃ₗ[R] ({i : ι // i ≠ i₀} → R) :=
   let φ : (ι → R) →ₗ[R] ({i : ι // i ≠ i₀} → R) :=
-    { toFun := fun v j ↦ v j.1 - v i₀, map_add' := fun _ _ ↦ (by ext; simp; ring),
+    { toFun := fun v j ↦ v j.val - v i₀, map_add' := fun _ _ ↦ (by ext; simp; ring),
       map_smul' := fun _ _ ↦ (by ext; simp; ring) }
   let ψ : ({i : ι // i ≠ i₀} → R) →ₗ[R] (ι → R) :=
     { toFun := fun c k ↦ if hk : k = i₀ then 0 else c ⟨k, hk⟩,
@@ -945,7 +953,7 @@ private def quotDiagOneLinearEquiv [DecidableEq ι] (i₀ : ι) :
     ((diagOneSubspace R ι).mkQ ∘ₗ ψ)
     (LinearMap.ext fun c ↦ funext fun j ↦ by
       rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.liftQ_apply]
-      simp [φ, ψ, j.2])
+      simp [φ, ψ, j.property])
     (LinearMap.ext fun q ↦ Submodule.Quotient.induction_on _ q fun v ↦ by
       rw [LinearMap.comp_apply, Submodule.liftQ_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
         LinearMap.id_apply, Submodule.Quotient.eq]
@@ -1018,13 +1026,13 @@ theorem fixedSubmodule_imprimitiveGroupG1_one [Nonempty ι] :
 private noncomputable def augmentationEquivZeroSum [Fintype ι] :
     (TauCeti.augmentationSubrepresentation K (Equiv.Perm ι) ι).toSubmodule ≃ₗ[K]
       zeroSumHyperplane K ι :=
-  { toFun := fun v ↦ ⟨fun i ↦ v.1.coeff i, by
-      have hv := TauCeti.mem_augmentationSubrepresentation_iff.mp v.2
+  { toFun := fun v ↦ ⟨fun i ↦ v.val.coeff i, by
+      have hv := TauCeti.mem_augmentationSubrepresentation_iff.mp v.property
       rw [Module.Basis.coe_sumCoords_of_fintype] at hv; simpa [mem_zeroSumHyperplane_iff] using hv⟩,
-    invFun := fun w ↦ ⟨MonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm w.1), by
+    invFun := fun w ↦ ⟨MonoidAlgebra.ofCoeff (Finsupp.equivFunOnFinite.symm w.val), by
       rw [Subrepresentation.mem_toSubmodule, TauCeti.mem_augmentationSubrepresentation_iff,
         Module.Basis.coe_sumCoords_of_fintype]
-      simpa using (mem_zeroSumHyperplane_iff (v := w.1)).mp w.2⟩,
+      simpa using (mem_zeroSumHyperplane_iff (v := w.val)).mp w.property⟩,
     map_add' := fun _ _ ↦ (by ext; simp), map_smul' := fun _ _ ↦ (by ext; simp),
     left_inv := fun _ ↦ Subtype.ext <| MonoidAlgebra.coeff_inj.mp <| Finsupp.ext fun _ ↦ (by simp),
     right_inv := fun _ ↦ Subtype.ext <| funext fun _ ↦ (by simp) }
@@ -1038,7 +1046,7 @@ theorem isIrreducible_permZeroSumRepresentation [Fintype ι] (hcard2 : 2 ≤ Fin
     (fun σ v ↦ Subtype.ext (funext fun i ↦ ?_))
     (TauCeti.isIrreducible_standardRepresentation hcard2 (Or.inr hchar))
   rw [permZeroSumRepresentation_apply, coe_permZeroSumLinearEquiv_apply, permLinearEquiv_apply]
-  change ((TauCeti.standardRepresentation K ι σ v).1).coeff i = v.1.coeff (σ⁻¹ i)
+  change ((TauCeti.standardRepresentation K ι σ v).val).coeff i = v.val.coeff (σ⁻¹ i)
   rw [TauCeti.coe_standardRepresentation_apply, Representation.coeff_ofMulAction,
     Equiv.Perm.smul_def]
 

@@ -171,11 +171,11 @@ private lemma shannonEntropyRVReal_fintype_congr {Ω Y : Type*} [MeasurableSpace
 
 private lemma measurable_finset_restrict {I : Type*} {X : I → Type*} [∀ i, MeasurableSpace (X i)]
     (S : Finset I) : Measurable (S.restrict : (∀ i : I, X i) → (∀ i : S, X i)) :=
-  measurable_pi_iff.mpr fun (i : ↥S) ↦ measurable_pi_apply i.1
+  measurable_pi_iff.mpr fun (i : ↥S) ↦ measurable_pi_apply i.val
 
 private lemma measurable_finset_restrict₂ {I : Type*} {X : I → Type*} [∀ i, MeasurableSpace (X i)]
     {S T : Finset I} (hST : S ⊆ T) : Measurable (Finset.restrict₂ (π := X) hST) :=
-  measurable_pi_iff.mpr fun (i : ↥S) ↦ measurable_pi_apply (⟨i.1, hST i.2⟩ : ↥T)
+  measurable_pi_iff.mpr fun (i : ↥S) ↦ measurable_pi_apply (⟨i.val, hST i.property⟩ : ↥T)
 
 /-- Real-valued joint Shannon entropy $h_\mu(S) = H_{\mathbb{R}}((\pi_S)_\# \mu)$ of the coordinate
 projection `S.restrict : (∀ i : I, X i) → (∀ i : S, X i)` under a measure `μ`. -/
@@ -203,7 +203,7 @@ theorem subsetEntropyReal_eq_shannonEntropyReal {I : Type*} [DecidableEq I] {X :
     subsetEntropyReal μ ∅ = 0 := by
   classical
   rw [subsetEntropyReal_eq_shannonEntropyReal]
-  let x₀ : ∀ i : (∅ : Finset I), X i := fun i ↦ False.elim (Finset.notMem_empty _ i.2)
+  let x₀ : ∀ i : (∅ : Finset I), X i := fun i ↦ False.elim (Finset.notMem_empty _ i.property)
   have hmap : μ.map (∅ : Finset I).restrict = Measure.dirac x₀ := by
     ext s hs
     have hs_eq : s = ∅ ∨ s = Set.univ := by
@@ -234,13 +234,14 @@ theorem subsetEntropyReal_eq_shannonEntropyReal {I : Type*} [DecidableEq I] {X :
 `(fun ω (i : S) ↦ U i.1 ω)` of random variables `U : ∀ i : I, Ω → X i` under `P`. -/
 def subsetEntropyRVReal {Ω I : Type*} [MeasurableSpace Ω] {X : I → Type*} [∀ i, Fintype (X i)]
     [∀ i, MeasurableSpace (X i)] (U : ∀ i : I, Ω → X i) (P : Measure Ω) (S : Finset I) : ℝ := by
-  classical exact shannonEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) P
+  classical exact shannonEntropyRVReal (fun ω (i : S) ↦ U i.val ω) P
 
 /-- Definitional unfolding of `subsetEntropyRVReal`. -/
 lemma subsetEntropyRVReal_def {Ω I : Type*} [MeasurableSpace Ω] {X : I → Type*}
     [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)] (U : ∀ i : I, Ω → X i) (P : Measure Ω)
     (S : Finset I) :
-    subsetEntropyRVReal U P S = by classical exact shannonEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) P
+    subsetEntropyRVReal U P S =
+        by classical exact shannonEntropyRVReal (fun ω (i : S) ↦ U i.val ω) P
       := rfl
 
 /-- When `[DecidableEq I]` is in scope, `subsetEntropyRVReal U P S` equals
@@ -248,9 +249,9 @@ lemma subsetEntropyRVReal_def {Ω I : Type*} [MeasurableSpace Ω] {X : I → Typ
 theorem subsetEntropyRVReal_eq_shannonEntropyRVReal {Ω I : Type*} [MeasurableSpace Ω]
     [DecidableEq I] {X : I → Type*} [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)]
     (U : ∀ i : I, Ω → X i) (P : Measure Ω) (S : Finset I) :
-    subsetEntropyRVReal U P S = shannonEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) P := by
+    subsetEntropyRVReal U P S = shannonEntropyRVReal (fun ω (i : S) ↦ U i.val ω) P := by
   rw [subsetEntropyRVReal_def]
-  exact shannonEntropyRVReal_fintype_congr _ _ (fun ω (i : S) ↦ U i.1 ω) P
+  exact shannonEntropyRVReal_fintype_congr _ _ (fun ω (i : S) ↦ U i.val ω) P
 
 /-- When every coordinate `U i` is measurable, `subsetEntropyRVReal U P S` coincides with
 `subsetEntropyReal (P.map fun ω i ↦ U i ω) S`. -/
@@ -270,8 +271,8 @@ theorem subsetEntropyRVReal_eq_subsetEntropyReal_map {Ω I : Type*} [MeasurableS
     subsetEntropyRVReal U P ∅ = 0 := by
   classical
   rw [subsetEntropyRVReal_eq_shannonEntropyRVReal, shannonEntropyRVReal_def]
-  let x₀ : ∀ i : (∅ : Finset I), X i := fun i ↦ False.elim (Finset.notMem_empty _ i.2)
-  rw [show (fun ω (i : (∅ : Finset I)) ↦ U i.1 ω) = fun _ : Ω ↦ x₀ by
+  let x₀ : ∀ i : (∅ : Finset I), X i := fun i ↦ False.elim (Finset.notMem_empty _ i.property)
+  rw [show (fun ω (i : (∅ : Finset I)) ↦ U i.val ω) = fun _ : Ω ↦ x₀ by
         funext ω; exact Subsingleton.elim _ _,
     Measure.map_const, measure_univ, one_smul, shannonEntropyReal_dirac]
 
@@ -463,13 +464,13 @@ private lemma pmf_conditional_subadd {A B C : Type*} [Fintype A] [Fintype B] [Fi
 private def unionSplitEquiv {I : Type*} [DecidableEq I] {X : I → Type*} (S T : Finset I) :
     (∀ i : ↥(S ∪ T), X i) ≃
       (∀ i : ↥(S \ T), X i) × (∀ i : ↥(T \ S), X i) × (∀ i : ↥(S ∩ T), X i) where
-  toFun f := (fun i ↦ f ⟨i.1, Finset.mem_union_left T (Finset.mem_sdiff.mp i.2).1⟩,
-    fun i ↦ f ⟨i.1, Finset.mem_union_right S (Finset.mem_sdiff.mp i.2).1⟩,
-    fun i ↦ f ⟨i.1, Finset.mem_union_left T (Finset.mem_inter.mp i.2).1⟩)
-  invFun x i := if hS : i.1 ∈ S then
-      if hT : i.1 ∈ T then x.2.2 ⟨i.1, Finset.mem_inter.mpr ⟨hS, hT⟩⟩
-      else x.1 ⟨i.1, Finset.mem_sdiff.mpr ⟨hS, hT⟩⟩
-    else x.2.1 ⟨i.1, Finset.mem_sdiff.mpr ⟨(Finset.mem_union.mp i.2).resolve_left hS, hS⟩⟩
+  toFun f := (fun i ↦ f ⟨i.val, Finset.mem_union_left T (Finset.mem_sdiff.mp i.property).1⟩,
+    fun i ↦ f ⟨i.val, Finset.mem_union_right S (Finset.mem_sdiff.mp i.property).1⟩,
+    fun i ↦ f ⟨i.val, Finset.mem_union_left T (Finset.mem_inter.mp i.property).1⟩)
+  invFun x i := if hS : i.val ∈ S then
+      if hT : i.val ∈ T then x.2.2 ⟨i.val, Finset.mem_inter.mpr ⟨hS, hT⟩⟩
+      else x.1 ⟨i.val, Finset.mem_sdiff.mpr ⟨hS, hT⟩⟩
+    else x.2.1 ⟨i.val, Finset.mem_sdiff.mpr ⟨(Finset.mem_union.mp i.property).resolve_left hS, hS⟩⟩
   left_inv f := by ext ⟨i, _⟩; by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> simp [hS, hT]
   right_inv := fun ⟨_, _, _⟩ ↦ by
     ext1
@@ -479,10 +480,10 @@ private def unionSplitEquiv {I : Type*} [DecidableEq I] {X : I → Type*} (S T :
 
 private def sdiffInterEquiv {I : Type*} [DecidableEq I] {X : I → Type*} (S T : Finset I) :
     (∀ i : ↥S, X i) ≃ (∀ i : ↥(S \ T), X i) × (∀ i : ↥(S ∩ T), X i) where
-  toFun f := (fun i ↦ f ⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩,
-    fun i ↦ f ⟨i.1, (Finset.mem_inter.mp i.2).1⟩)
-  invFun x i := if hT : i.1 ∈ T then x.2 ⟨i.1, Finset.mem_inter.mpr ⟨i.2, hT⟩⟩
-    else x.1 ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hT⟩⟩
+  toFun f := (fun i ↦ f ⟨i.val, (Finset.mem_sdiff.mp i.property).1⟩,
+    fun i ↦ f ⟨i.val, (Finset.mem_inter.mp i.property).1⟩)
+  invFun x i := if hT : i.val ∈ T then x.2 ⟨i.val, Finset.mem_inter.mpr ⟨i.property, hT⟩⟩
+    else x.1 ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hT⟩⟩
   left_inv f := by ext ⟨i, _⟩; by_cases hT : i ∈ T <;> simp [hT]
   right_inv := fun ⟨_, _⟩ ↦ by
     ext1 <;> [ (ext ⟨i, hi⟩; simp [(Finset.mem_sdiff.mp hi).2]);
@@ -528,8 +529,8 @@ theorem subsetEntropyReal_submodular {I : Type*} [DecidableEq I] {X : I → Type
   let eT : (∀ i : ↥T, X i) ≃ (∀ i : ↥(T \ S), X i) × (∀ i : ↥(S ∩ T), X i) :=
     (sdiffInterEquiv (X := X) T S).trans
       (Equiv.prodCongr (Equiv.refl _)
-        { toFun := fun f i ↦ f ⟨i.1, Finset.inter_comm S T ▸ i.2⟩
-          invFun := fun f i ↦ f ⟨i.1, Finset.inter_comm T S ▸ i.2⟩
+        { toFun := fun f i ↦ f ⟨i.val, Finset.inter_comm S T ▸ i.property⟩
+          invFun := fun f i ↦ f ⟨i.val, Finset.inter_comm T S ▸ i.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl })
   have hT_map : (r.map (Finset.restrict₂ (π := X) Finset.subset_union_right)).map eT =
       p.map (fun z ↦ (z.2.1, z.2.2)) := by
@@ -556,21 +557,21 @@ private lemma subsetEntropyRVReal_eq_filter {Ω I : Type*} [MeasurableSpace Ω] 
     {X : I → Type*} [∀ i, Fintype (X i)] [∀ i, MeasurableSpace (X i)]
     [∀ i, MeasurableSingletonClass (X i)] {U : ∀ i : I, Ω → X i} {P : Measure Ω}
     (hU : ∀ i, AEMeasurable (U i) P) {W A : Finset I} (hAW : A ⊆ W) :
-    subsetEntropyRVReal U P A = subsetEntropyReal (P.map fun ω (i : ↥W) ↦ U i.1 ω)
-      (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ A) := by
+    subsetEntropyRVReal U P A = subsetEntropyReal (P.map fun ω (i : ↥W) ↦ U i.val ω)
+      (Finset.univ.filter fun i : ↥W ↦ i.val ∈ A) := by
   rw [subsetEntropyRVReal_eq_shannonEntropyRVReal, subsetEntropyReal_eq_shannonEntropyReal,
     shannonEntropyRVReal_def]
-  let AF : Finset ↥W := Finset.univ.filter fun i : ↥W ↦ i.1 ∈ A
-  let e : (∀ j : ↥AF, X j.1.1) ≃ᵐ (∀ i : ↥A, X i.1) :=
-    ⟨⟨fun f i ↦ f ⟨⟨i.1, hAW i.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩⟩,
-      fun g j ↦ g ⟨j.1.1, (Finset.mem_filter.mp j.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+  let AF : Finset ↥W := Finset.univ.filter fun i : ↥W ↦ i.val ∈ A
+  let e : (∀ j : ↥AF, X j.val.val) ≃ᵐ (∀ i : ↥A, X i.val) :=
+    ⟨⟨fun f i ↦ f ⟨⟨i.val, hAW i.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩⟩,
+      fun g j ↦ g ⟨j.val.val, (Finset.mem_filter.mp j.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
       Measurable.of_discrete, Measurable.of_discrete⟩
-  rw [← shannonEntropyReal_map_equiv e ((P.map fun ω (i : ↥W) ↦ U i.1 ω).map AF.restrict),
+  rw [← shannonEntropyReal_map_equiv e ((P.map fun ω (i : ↥W) ↦ U i.val ω).map AF.restrict),
     AEMeasurable.map_map_of_aemeasurable e.measurable.aemeasurable
       (measurable_finset_restrict AF).aemeasurable,
     AEMeasurable.map_map_of_aemeasurable
       (e.measurable.comp (measurable_finset_restrict AF)).aemeasurable
-      (AEMeasurable.of_eval fun i : ↥W ↦ hU i.1)]; rfl
+      (AEMeasurable.of_eval fun i : ↥W ↦ hU i.val)]; rfl
 
 /-- Random-variable form of Fujishige's entropic polymatroid theorem for a family of
 a.e.-measurable random variables `U : ∀ i : I, Ω → X i` on a probability space `(Ω, P)`. -/
@@ -588,12 +589,12 @@ theorem isPolymatroidRank_subsetEntropyRVReal {Ω I : Type*} [MeasurableSpace Ω
       subsetEntropyRVReal_eq_filter hU (W := W) Finset.inter_subset_union,
       subsetEntropyRVReal_eq_filter hU (W := W) Finset.subset_union_left,
       subsetEntropyRVReal_eq_filter hU (W := W) Finset.subset_union_right,
-      show (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ W) =
-        (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ S) ∪ (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ T) by
+      show (Finset.univ.filter fun i : ↥W ↦ i.val ∈ W) =
+        (Finset.univ.filter fun i : ↥W ↦ i.val ∈ S) ∪ (Finset.univ.filter fun i : ↥W ↦ i.val ∈ T) by
         ext i; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun h ↦ Finset.mem_union.mp h, fun h ↦ Finset.mem_union.mpr h⟩,
-      show (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ S ∩ T) =
-        (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ S) ∩ (Finset.univ.filter fun i : ↥W ↦ i.1 ∈ T) by
+      show (Finset.univ.filter fun i : ↥W ↦ i.val ∈ S ∩ T) =
+        (Finset.univ.filter fun i : ↥W ↦ i.val ∈ S) ∩ (Finset.univ.filter fun i : ↥W ↦ i.val ∈ T) by
         ext i; simp [Finset.mem_inter]]
     exact subsetEntropyReal_submodular _ _ _
 
@@ -697,7 +698,8 @@ theorem IsPolymatroidRank.card_pred_mul_le_sum_erase {I : Type*} [DecidableEq I]
     have hsh := hg.mul_univ_le_sum_mul Finset.univ (fun j : ↥T ↦ Finset.univ.erase j)
       (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) hcov
     have huniv_img : (Finset.univ : Finset ↥T).image Subtype.val = T := by ext x; simp
-    have herase_img : ∀ j : ↥T, (Finset.univ.erase j).image Subtype.val = T.erase j.1 := fun j ↦ by
+    have herase_img : ∀ j : ↥T, (Finset.univ.erase j).image Subtype.val = T.erase j.val :=
+        fun j ↦ by
       ext x; simp
     simp only [g, huniv_img, herase_img, one_mul] at hsh
     rwa [Finset.sum_coe_sort T (fun x ↦ f (T.erase x))] at hsh
@@ -853,7 +855,7 @@ theorem card_rpow_le_prod_card_image_restrict_rpow {I α : Type*} [Finite I] [De
     let Y : I → Type _ := fun i ↦ ↥(A.image fun x ↦ x i)
     let _ : ∀ i, MeasurableSpace (Y i) := fun _ ↦ ⊤
     have _ : ∀ i, MeasurableSingletonClass (Y i) := fun _ ↦ ⟨fun _ ↦ trivial⟩
-    let g : ↥A → ∀ i : I, Y i := fun x i ↦ ⟨x.1 i, Finset.mem_image_of_mem _ x.2⟩
+    let g : ↥A → ∀ i : I, Y i := fun x i ↦ ⟨x.val i, Finset.mem_image_of_mem _ x.property⟩
     have hg_inj : Function.Injective g := fun x₁ x₂ h ↦ Subtype.ext <| funext fun i ↦
       congrArg Subtype.val (congrFun h i)
     let uA : PMF ↥A := PMF.uniformFintype ↥A
@@ -869,10 +871,10 @@ theorem card_rpow_le_prod_card_image_restrict_rpow {I α : Type*} [Finite I] [De
       rw [subsetEntropyReal_eq_shannonEntropyReal, hmap_p, shannonEntropyReal_toMeasure,
         PMF.map_comp]
       let projA : ↥A → ↥(A.image (S a).restrict) :=
-        fun x ↦ ⟨(S a).restrict x.1, Finset.mem_image_of_mem _ x.2⟩
+        fun x ↦ ⟨(S a).restrict x.val, Finset.mem_image_of_mem _ x.property⟩
       let embA : ↥(A.image (S a).restrict) → ∀ i : S a, Y i := fun y i ↦
-        ⟨y.1 i, by
-          obtain ⟨x, hx, hxy⟩ := Finset.mem_image.mp y.2
+        ⟨y.val i, by
+          obtain ⟨x, hx, hxy⟩ := Finset.mem_image.mp y.property
           rw [← hxy]; exact Finset.mem_image_of_mem _ hx⟩
       have hemb_inj : Function.Injective embA := fun y₁ y₂ h ↦ Subtype.ext <| funext fun i ↦
         congrArg Subtype.val (congrFun h i)

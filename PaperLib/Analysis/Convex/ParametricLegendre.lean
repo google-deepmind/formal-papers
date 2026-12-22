@@ -53,6 +53,12 @@ function `H : E × F → ℝ` on distinct real inner product spaces `E` and `F`,
     `Convex.exp_strictConvexOn_not_superlinear_and_not_bddAbove`: sharpness counterexample
     showing that `C²` local uniform (and strict) convexity without superlinearity does not yield
     a bounded-above Fenchel range.
+
+## References
+
+* Shaolin Ji, Shige Peng, Ying Peng, Xichuan Zhang, *A Novel Control Method for Solving
+  High-Dimensional Hamiltonian Systems Through Deep Neural Networks*, arXiv:2111.02636 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

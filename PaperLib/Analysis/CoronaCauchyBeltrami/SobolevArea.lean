@@ -64,14 +64,14 @@ theorem sobolev_subseq_tendstoUnif_closedBall {u : ℕ → ℂ → ℂ} {M C α 
   -- Build the nested family `(ψ m, hψ_mono m)` by recursion on `m`.
   let recSeq : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} :=
     Nat.rec ⟨id, strictMono_id⟩ fun m prev ↦
-      let σ := Classical.choose (hstep prev.1 m prev.2)
-      let hσ := (Classical.choose_spec (hstep prev.1 m prev.2)).1
-      ⟨prev.1 ∘ σ, prev.2.comp hσ⟩
-  let ψ : ℕ → ℕ → ℕ := fun m ↦ (recSeq m).1
-  have hψ_mono : ∀ m, StrictMono (ψ m) := fun m ↦ (recSeq m).2
+      let σ := Classical.choose (hstep prev.val m prev.property)
+      let hσ := (Classical.choose_spec (hstep prev.val m prev.property)).1
+      ⟨prev.val ∘ σ, prev.property.comp hσ⟩
+  let ψ : ℕ → ℕ → ℕ := fun m ↦ (recSeq m).val
+  have hψ_mono : ∀ m, StrictMono (ψ m) := fun m ↦ (recSeq m).property
   have hψ_conv : ∀ m, ∃ w : ℂ,
       Tendsto (fun k ↦ v (ψ (m + 1) k) (q m)) atTop (𝓝 w) := fun m ↦
-    (Classical.choose_spec (hstep (recSeq m).1 m (recSeq m).2)).2
+    (Classical.choose_spec (hstep (recSeq m).val m (recSeq m).property)).2
   have hψ_sub : ∀ m₁ m₂, m₁ ≤ m₂ →
       ∃ τ : ℕ → ℕ, StrictMono τ ∧ ψ m₂ = ψ m₁ ∘ τ := by
     intro m₁ m₂ hle
@@ -79,19 +79,20 @@ theorem sobolev_subseq_tendstoUnif_closedBall {u : ℕ → ℂ → ℂ} {M C α 
     | refl => exact ⟨id, strictMono_id, rfl⟩
     | @step m hle ih =>
       obtain ⟨τ, hτ_mono, hτ_eq⟩ := ih
-      let σ := Classical.choose (hstep (recSeq m).1 m (recSeq m).2)
+      let σ := Classical.choose (hstep (recSeq m).val m (recSeq m).property)
       have hσ_mono : StrictMono σ :=
-        (Classical.choose_spec (hstep (recSeq m).1 m (recSeq m).2)).1
+        (Classical.choose_spec (hstep (recSeq m).val m (recSeq m).property)).1
       refine ⟨τ ∘ σ, hτ_mono.comp hσ_mono, ?_⟩
-      change (recSeq m).1 ∘ σ = ψ m₁ ∘ (τ ∘ σ)
+      change (recSeq m).val ∘ σ = ψ m₁ ∘ (τ ∘ σ)
       change ψ m = ψ m₁ ∘ τ at hτ_eq
       change ψ m ∘ σ = ψ m₁ ∘ (τ ∘ σ)
       rw [hτ_eq]; rfl
   let φ : ℕ → ℕ := fun k ↦ ψ k k
   have hφ_mono : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun k ↦ ?_
-    let σ := Classical.choose (hstep (recSeq k).1 k (recSeq k).2)
-    have hσ_mono : StrictMono σ := (Classical.choose_spec (hstep (recSeq k).1 k (recSeq k).2)).1
+    let σ := Classical.choose (hstep (recSeq k).val k (recSeq k).property)
+    have hσ_mono : StrictMono σ :=
+        (Classical.choose_spec (hstep (recSeq k).val k (recSeq k).property)).1
     have hge : k + 1 ≤ σ (k + 1) := hσ_mono.id_le (k + 1)
     have hlt : k < σ (k + 1) := lt_of_lt_of_le (Nat.lt_succ_self k) hge
     exact (hψ_mono k) hlt

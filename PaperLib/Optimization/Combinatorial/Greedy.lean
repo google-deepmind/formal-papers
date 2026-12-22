@@ -35,6 +35,11 @@ combinatorial greedy selection on hereditary set families and the Rado–Edmonds
 * `rado_edmonds_matroid_iff_greedy`, `rado_edmonds_tfae`,
   `exists_isPolymatroidFn_greedyVec_optimal_fin_two`, `nonMatroidFamilyFinThree`,
   `not_exists_matroid_nonMatroidFamilyFinThree`, `exists_hereditary_not_greedy_optimal_fin_three`.
+
+## References
+
+* Sophie Rehberg, *Pruned Inside-Out Polytopes, Combinatorial Reciprocity Theorems and
+  Generalized Permutahedra*, arXiv:2103.09073 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

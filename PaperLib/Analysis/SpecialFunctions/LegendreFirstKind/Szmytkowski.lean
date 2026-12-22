@@ -22,6 +22,11 @@ at $m = 0$ and $m = p$.
   $0 \le m \le p$ on $(1, \infty)$.
 * `Real.deriv_assocLegendreFirst_degree_natCast_self`: specialization at $m = p$ on $(1, \infty)$
   involving `Real.eulerMascheroniConstant`.
+
+## References
+
+* Howard S. Cohl, *Fourier expansions for a logarithmic fundamental solution of the polyharmonic
+  equation*, arXiv:1202.1811 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

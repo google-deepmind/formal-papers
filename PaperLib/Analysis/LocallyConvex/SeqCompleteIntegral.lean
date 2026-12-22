@@ -49,6 +49,11 @@ dominated term-by-term scalar circle integration.
   circle contour integrals under `[SeqCompleteSpace E]`.
 * `Complex.circleIntegral_tsum_of_norm_bound`: dominated term-by-term integration of countable
   series along circles in `ℂ`.
+
+## References
+
+* Marko Kostic, *Multidimensional vector-valued $Z$-transform and its applications*,
+  arXiv:2602.13381 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -83,7 +88,7 @@ theorem summable_of_countable_of_seminorm (hp : WithSeminorms p) {f : β → E}
     simpa [Function.comp_def, hg_enc] using hf i
   let S : ℕ → E := fun N ↦ ∑ n ∈ Finset.range N, g n
   have hS_cauchy : CauchySeq S := by
-    rw [cauchySeq_iff]
+    rw [_root_.cauchySeq_iff]
     intro U hU
     rw [uniformity_eq_comap_nhds_zero E] at hU
     obtain ⟨V, hV, hVU⟩ := hU
@@ -172,9 +177,9 @@ variable {E β : Type*} [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalar
 theorem summable_of_countable_of_continuous_seminorm {f : β → E}
     (hf : ∀ p : Seminorm ℂ E, Continuous p → Summable fun b ↦ p (f b)) : Summable f := by
   have : PolynormableSpace ℂ E := polynormableSpace_complex
-  have hws : WithSeminorms (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.1) :=
+  have hws : WithSeminorms (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.val) :=
     PolynormableSpace.withSeminorms ℂ E
-  exact hws.summable_of_countable_of_seminorm fun p ↦ hf p.1 p.2
+  exact hws.summable_of_countable_of_seminorm fun p ↦ hf p.val p.property
 
 end Summability
 
@@ -394,7 +399,7 @@ private lemma cauchySeq_seqDyadicSum {g : ℝ → E} {a b : ℝ} (hab : a ≤ b)
     (hg : ContinuousOn g (Icc a b)) :
     CauchySeq (seqDyadicSum g a b) := by
   have : PolynormableSpace ℂ E := polynormableSpace_complex
-  have hws : WithSeminorms (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.1) :=
+  have hws : WithSeminorms (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.val) :=
     PolynormableSpace.withSeminorms ℂ E
   have huc : UniformContinuousOn g (Icc a b) :=
     isCompact_Icc.uniformContinuousOn_of_continuous hg
@@ -409,7 +414,7 @@ private lemma cauchySeq_seqDyadicSum {g : ℝ → E} {a b : ℝ} (hab : a ≤ b)
   · refine ⟨0, fun m _ n _ ↦ hVU ?_⟩
     simp [seqDyadicSum, mem_of_mem_nhds hV]
   have hba : 0 < b - a := sub_pos.2 hlt
-  let P : Seminorm ℂ E := s.sup (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.1)
+  let P : Seminorm ℂ E := s.sup (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.val)
   have hP_ball : P.ball 0 (r / (3 * (b - a))) ∈ 𝓝 (0 : E) := by
     refine hws.hasBasis.mem_of_mem ?_
     rw [SeminormFamily.basisSets_iff]

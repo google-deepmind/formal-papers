@@ -30,6 +30,11 @@ theorem** (`f(4) = 11`: every finite triangle-free simple graph on at most `10` 
   `SimpleGraph.minTriangleFreeOrder_three`.
 - `SimpleGraph.colorable_three_of_cliqueFree_three_of_card_le_ten`,
   `SimpleGraph.eleven_le_minTriangleFreeOrder_four`, `SimpleGraph.minTriangleFreeOrder_four`.
+
+## References
+
+* Saieed Akbari, Arash Beikmohammadi, *Bounds for the Vertex Chromatic Number of Connected
+  Triangle-Free Graphs*, arXiv:2609.07014 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,17 +194,17 @@ private lemma colorable_three_of_colorable_two_induce_compl_insert_neighborSet {
 private lemma exists_c0_not_adj_both_of_card_four {W : Type*} [Fintype W] {H : SimpleGraph W}
     [DecidableRel H.Adj] (hcf : H.CliqueFree 3) (v : W) (hdeg_v : H.degree v = 4)
     (u : Fin 5 ≃ ((insert v (H.neighborSet v))ᶜ : Set W))
-    (hu_adj : ∀ i : Fin 5, H.Adj (u i).1 (u (i + 1)).1) :
+    (hu_adj : ∀ i : Fin 5, H.Adj (u i).val (u (i + 1)).val) :
     ∃ c₀ : Fin 5, ∀ x ∈ H.neighborFinset v,
-      ¬ (H.Adj x (u (c₀ - 1)).1 ∧ H.Adj x (u (c₀ + 1)).1) := by
+      ¬ (H.Adj x (u (c₀ - 1)).val ∧ H.Adj x (u (c₀ + 1)).val) := by
   classical
   have hN_card : (H.neighborFinset v).card = 4 := by
     rw [card_neighborFinset_eq_degree, hdeg_v]
-  let adjSet : W → Finset (Fin 5) := fun x ↦ Finset.univ.filter fun i : Fin 5 ↦ H.Adj x (u i).1
+  let adjSet : W → Finset (Fin 5) := fun x ↦ Finset.univ.filter fun i : Fin 5 ↦ H.Adj x (u i).val
   have hno_consec : ∀ (x : W) (i : Fin 5), ¬ (i ∈ adjSet x ∧ i + 1 ∈ adjSet x) := by
     rintro x i ⟨hi, hi1⟩
     simp only [adjSet, Finset.mem_filter, Finset.mem_univ, true_and] at hi hi1
-    exact hcf {x, (u i).1, (u (i + 1)).1} (is3Clique_triple_iff.mpr ⟨hi, hi1, hu_adj i⟩)
+    exact hcf {x, (u i).val, (u (i + 1)).val} (is3Clique_triple_iff.mpr ⟨hi, hi1, hu_adj i⟩)
   let badPair : Fin 5 → Finset (Fin 5) := fun c ↦ {c - 1, c + 1}
   have hbad_inj : Function.Injective badPair := by
     have hdec : ∀ a b : Fin 5, ({a - 1, a + 1} : Finset (Fin 5)) = {b - 1, b + 1} → a = b := by
@@ -247,13 +252,13 @@ private lemma exists_c0_not_adj_both_of_card_four {W : Type*} [Fintype W] {H : S
 private lemma five_cycle_adj_eq_succ_or_pred {W : Type*} {H : SimpleGraph W}
     (hcf : H.CliqueFree 3) (v : W)
     (u : Fin 5 ≃ ((insert v (H.neighborSet v))ᶜ : Set W))
-    (hu_adj : ∀ i : Fin 5, H.Adj (u i).1 (u (i + 1)).1)
-    (i j : Fin 5) (hij : H.Adj (u i).1 (u j).1) : j = i + 1 ∨ j = i - 1 := by
+    (hu_adj : ∀ i : Fin 5, H.Adj (u i).val (u (i + 1)).val)
+    (i j : Fin 5) (hij : H.Adj (u i).val (u j).val) : j = i + 1 ∨ j = i - 1 := by
   classical
   have h4_eq : ∀ a : Fin 5, a + 4 = a - 1 := by decide
   have h34_eq : ∀ a : Fin 5, (a + 3) + 1 = a + 4 := by decide
   have h41_eq : ∀ a : Fin 5, (a + 4) + 1 = a := by decide
-  have hd : ∀ d : Fin 5, H.Adj (u i).1 (u (i + d)).1 → i + d = i + 1 ∨ i + d = i - 1 := by
+  have hd : ∀ d : Fin 5, H.Adj (u i).val (u (i + d)).val → i + d = i + 1 ∨ i + d = i - 1 := by
     intro d hd_adj
     fin_cases d
     · simp at hd_adj
@@ -261,12 +266,12 @@ private lemma five_cycle_adj_eq_succ_or_pred {W : Type*} {H : SimpleGraph W}
     · exact absurd
         (is3Clique_triple_iff.mpr
           ⟨hu_adj i, hd_adj, by simpa [add_assoc] using hu_adj (i + 1)⟩)
-        (hcf {(u i).1, (u (i + 1)).1, (u (i + 2)).1})
-    · change H.Adj (u i).1 (u (i + 3)).1 at hd_adj
+        (hcf {(u i).val, (u (i + 1)).val, (u (i + 2)).val})
+    · change H.Adj (u i).val (u (i + 3)).val at hd_adj
       exact absurd
         (is3Clique_triple_iff.mpr
           ⟨hd_adj, (h41_eq i ▸ hu_adj (i + 4)).symm, h34_eq i ▸ hu_adj (i + 3)⟩)
-        (hcf {(u i).1, (u (i + 3)).1, (u (i + 4)).1})
+        (hcf {(u i).val, (u (i + 3)).val, (u (i + 4)).val})
     · change i + 4 = i + 1 ∨ i + 4 = i - 1
       exact Or.inr (h4_eq i)
   have hres := hd (j - i) (by simpa using hij)
@@ -275,7 +280,7 @@ private lemma five_cycle_adj_eq_succ_or_pred {W : Type*} {H : SimpleGraph W}
 private lemma colorable_three_of_five_cycle_compl {W : Type*} [Fintype W] {H : SimpleGraph W}
     [DecidableRel H.Adj] (hcf : H.CliqueFree 3) (v : W) (hdeg_v : H.degree v = 4)
     (u : Fin 5 ≃ ((insert v (H.neighborSet v))ᶜ : Set W))
-    (hu_adj : ∀ i : Fin 5, H.Adj (u i).1 (u (i + 1)).1) : H.Colorable 3 := by
+    (hu_adj : ∀ i : Fin 5, H.Adj (u i).val (u (i + 1)).val) : H.Colorable 3 := by
   classical
   let N_fin : Finset W := H.neighborFinset v
   have h4_eq : ∀ a : Fin 5, a + 4 = a - 1 := by decide
@@ -288,24 +293,24 @@ private lemma colorable_three_of_five_cycle_compl {W : Type*} [Fintype W] {H : S
   let col : W → Fin 3 := fun x ↦
     if hx : x = v then 2
     else if hxN : x ∈ H.neighborSet v then
-      if H.Adj x (u (c₀ + 1)).1 ∨ H.Adj x (u (c₀ + 3)).1 then 1 else 0
+      if H.Adj x (u (c₀ + 1)).val ∨ H.Adj x (u (c₀ + 3)).val then 1 else 0
     else off (u.symm ⟨x, fun hmem ↦ (Set.mem_insert_iff.mp hmem).elim hx hxN⟩ - c₀)
   have hcol_v : col v = 2 := by simp [col]
   have hcol_N : ∀ x ∈ H.neighborSet v,
-      col x = if H.Adj x (u (c₀ + 1)).1 ∨ H.Adj x (u (c₀ + 3)).1 then 1 else 0 := by
+      col x = if H.Adj x (u (c₀ + 1)).val ∨ H.Adj x (u (c₀ + 3)).val then 1 else 0 := by
     intro x hxN
     have hxv : x ≠ v := H.ne_of_adj hxN.symm
     have hxN' : H.Adj v x := hxN
     simp only [col, hxv, hxN', ↓reduceDIte, mem_neighborSet]
-  have hcol_u : ∀ i : Fin 5, col (u i).1 = off (i - c₀) := by
+  have hcol_u : ∀ i : Fin 5, col (u i).val = off (i - c₀) := by
     intro i
-    have hnot : (u i).1 ∉ insert v (H.neighborSet v) := (u i).2
-    have hne : (u i).1 ≠ v := fun heq ↦ hnot (by rw [heq]; exact Set.mem_insert _ _)
-    have hnotN : (u i).1 ∉ H.neighborSet v := fun hmem ↦ hnot (Set.mem_insert_of_mem _ hmem)
+    have hnot : (u i).val ∉ insert v (H.neighborSet v) := (u i).property
+    have hne : (u i).val ≠ v := fun heq ↦ hnot (by rw [heq]; exact Set.mem_insert _ _)
+    have hnotN : (u i).val ∉ H.neighborSet v := fun hmem ↦ hnot (Set.mem_insert_of_mem _ hmem)
     simp only [col, hne, hnotN, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
   have hN_ind : H.IsIndepSet (H.neighborSet v) := H.isIndepSet_neighborSet_of_triangleFree hcf v
-  have hN_compl : ∀ (x : W), x ∈ H.neighborSet v → ∀ (i : Fin 5), H.Adj x (u i).1 →
-      col x ≠ col (u i).1 := by
+  have hN_compl : ∀ (x : W), x ∈ H.neighborSet v → ∀ (i : Fin 5), H.Adj x (u i).val →
+      col x ≠ col (u i).val := by
     intro x hxN i hxi
     have hx_fin : x ∈ N_fin := (mem_neighborFinset H v x).mpr hxN
     rw [hcol_N x hxN, hcol_u i]
@@ -314,28 +319,29 @@ private lemma colorable_three_of_five_cycle_compl {W : Type*} [Fintype W] {H : S
     rw [hi] at hxi
     rw [hd]
     fin_cases d
-    · change (if H.Adj x (u (c₀ + 1)).1 ∨ H.Adj x (u (c₀ + 3)).1 then (1 : Fin 3) else 0) ≠ off 0
+    · change (if H.Adj x (u (c₀ + 1)).val ∨
+        H.Adj x (u (c₀ + 3)).val then (1 : Fin 3) else 0) ≠ off 0
       split_ifs <;> decide
-    · have hcond : H.Adj x (u (c₀ + 1)).1 ∨ H.Adj x (u (c₀ + 3)).1 := Or.inl hxi
+    · have hcond : H.Adj x (u (c₀ + 1)).val ∨ H.Adj x (u (c₀ + 3)).val := Or.inl hxi
       simp only [hcond, ↓reduceIte]
       decide
-    · change H.Adj x (u (c₀ + 2)).1 at hxi
-      have hnot1 : ¬ H.Adj x (u (c₀ + 1)).1 := fun h1 ↦
-        hcf {x, (u (c₀ + 1)).1, (u (c₀ + 2)).1}
+    · change H.Adj x (u (c₀ + 2)).val at hxi
+      have hnot1 : ¬ H.Adj x (u (c₀ + 1)).val := fun h1 ↦
+        hcf {x, (u (c₀ + 1)).val, (u (c₀ + 2)).val}
           (is3Clique_triple_iff.mpr ⟨h1, hxi, by simpa [add_assoc] using hu_adj (c₀ + 1)⟩)
-      have hnot3 : ¬ H.Adj x (u (c₀ + 3)).1 := fun h3 ↦
-        hcf {x, (u (c₀ + 2)).1, (u (c₀ + 3)).1}
+      have hnot3 : ¬ H.Adj x (u (c₀ + 3)).val := fun h3 ↦
+        hcf {x, (u (c₀ + 2)).val, (u (c₀ + 3)).val}
           (is3Clique_triple_iff.mpr ⟨hxi, h3, by simpa [add_assoc] using hu_adj (c₀ + 2)⟩)
       simp only [hnot1, hnot3, or_self, ↓reduceIte]
       decide
-    · have hcond : H.Adj x (u (c₀ + 3)).1 := hxi
+    · have hcond : H.Adj x (u (c₀ + 3)).val := hxi
       simp only [hcond, or_true, ↓reduceIte]
       decide
-    · change H.Adj x (u (c₀ + 4)).1 at hxi
-      have hnot1 : ¬ H.Adj x (u (c₀ + 1)).1 := fun h1 ↦
+    · change H.Adj x (u (c₀ + 4)).val at hxi
+      have hnot1 : ¬ H.Adj x (u (c₀ + 1)).val := fun h1 ↦
         hc₀ x hx_fin ⟨by simpa only [h4_eq c₀] using hxi, h1⟩
-      have hnot3 : ¬ H.Adj x (u (c₀ + 3)).1 := fun h3 ↦
-        hcf {x, (u (c₀ + 3)).1, (u (c₀ + 4)).1}
+      have hnot3 : ¬ H.Adj x (u (c₀ + 3)).val := fun h3 ↦
+        hcf {x, (u (c₀ + 3)).val, (u (c₀ + 4)).val}
           (is3Clique_triple_iff.mpr ⟨h3, hxi, h34_eq c₀ ▸ hu_adj (c₀ + 3)⟩)
       simp only [hnot1, hnot3, or_self, ↓reduceIte]
       decide
@@ -354,12 +360,12 @@ private lemma colorable_three_of_five_cycle_compl {W : Type*} [Fintype W] {H : S
       · have hyS : y ∈ (insert v (H.neighborSet v))ᶜ := fun hmem ↦
           (Set.mem_insert_iff.mp hmem).elim hyv hyN
         set j : Fin 5 := u.symm ⟨y, hyS⟩
-        have hy_eq : y = (u j).1 := (congrArg Subtype.val (u.apply_symm_apply ⟨y, hyS⟩)).symm
+        have hy_eq : y = (u j).val := (congrArg Subtype.val (u.apply_symm_apply ⟨y, hyS⟩)).symm
         exact hy_eq ▸ hN_compl x hxN j (hy_eq ▸ hxy)
       · have hxS : x ∈ (insert v (H.neighborSet v))ᶜ := fun hmem ↦
           (Set.mem_insert_iff.mp hmem).elim hxv hxN
         set i : Fin 5 := u.symm ⟨x, hxS⟩
-        have hx_eq : x = (u i).1 := (congrArg Subtype.val (u.apply_symm_apply ⟨x, hxS⟩)).symm
+        have hx_eq : x = (u i).val := (congrArg Subtype.val (u.apply_symm_apply ⟨x, hxS⟩)).symm
         exact (hx_eq ▸ hN_compl y hyN i (hx_eq ▸ hxy.symm)).symm
       · have hxS : x ∈ (insert v (H.neighborSet v))ᶜ := fun hmem ↦
           (Set.mem_insert_iff.mp hmem).elim hxv hxN
@@ -367,8 +373,8 @@ private lemma colorable_three_of_five_cycle_compl {W : Type*} [Fintype W] {H : S
           (Set.mem_insert_iff.mp hmem).elim hyv hyN
         set i : Fin 5 := u.symm ⟨x, hxS⟩
         set j : Fin 5 := u.symm ⟨y, hyS⟩
-        have hx_eq : x = (u i).1 := (congrArg Subtype.val (u.apply_symm_apply ⟨x, hxS⟩)).symm
-        have hy_eq : y = (u j).1 := (congrArg Subtype.val (u.apply_symm_apply ⟨y, hyS⟩)).symm
+        have hx_eq : x = (u i).val := (congrArg Subtype.val (u.apply_symm_apply ⟨x, hxS⟩)).symm
+        have hy_eq : y = (u j).val := (congrArg Subtype.val (u.apply_symm_apply ⟨y, hyS⟩)).symm
         rw [hx_eq, hy_eq, hcol_u i, hcol_u j]
         rcases hcycle_adj i j (hx_eq ▸ hy_eq ▸ hxy) with hij | hij
         · rw [hij, add_sub_right_comm]
@@ -430,13 +436,13 @@ theorem colorable_three_of_cliqueFree_three_of_card_le_ten {V : Type*} [Fintype 
     have hlen : c.length = 5 := by omega
     let uFun : Fin 5 → (Sᶜ : Set H.verts) := fun i ↦ c.getVert i.val
     have hu_inj : Function.Injective uFun := fun i j hij ↦ by
-      have hi : i.val ≤ c.length - 1 := by omega
-      have hj : j.val ≤ c.length - 1 := by omega
+      have hi : i.val < c.length := by omega
+      have hj : j.val < c.length := by omega
       exact Fin.ext (hc_cyc.getVert_injOn' hi hj hij)
     have hu_bij : Function.Bijective uFun :=
       (Fintype.bijective_iff_injective_and_card uFun).mpr ⟨hu_inj, by simp [hSc_card]⟩
     let u : Fin 5 ≃ (Sᶜ : Set H.verts) := Equiv.ofBijective uFun hu_bij
-    have hu_adj : ∀ i : Fin 5, H.coe.Adj (u i).1 (u (i + 1)).1 := fun i ↦ by
+    have hu_adj : ∀ i : Fin 5, H.coe.Adj (u i).val (u (i + 1)).val := fun i ↦ by
       change R.Adj (c.getVert i.val) (c.getVert (i + 1).val)
       by_cases hi : i.val + 1 < 5
       · have h1 : (i + 1).val = i.val + 1 := by

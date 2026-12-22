@@ -58,6 +58,8 @@ property $N$ (`PaperLib.Finset.HasPropertyN c`) rules out all such subset-sum co
 
 * M. B. Nathanson, *Sidon sets for linear forms*, J. Number Theory (2021),
   `doi:10.1016/j.jnt.2021.11.011`.
+* Csaba Sándor, Quan-Hui Yang, Jun-Yu Zhou, *Note on a problem of Nathanson related to the
+  $\varphi$-Sidon set*, arXiv:2111.15485 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -860,7 +862,7 @@ theorem linearFormImage_zero_one_two_pow {h : ℕ} :
           _root_.Finset.range h := by
       intro k hk
       rcases _root_.Finset.mem_map.mp hk with ⟨i, _, rfl⟩
-      exact _root_.Finset.mem_range.mpr i.2
+      exact _root_.Finset.mem_range.mpr i.isLt
     have hle_univ :
         ∑ i ∈ _root_.Finset.univ.filter (fun i : Fin h ↦ x i = 1), (2 : ℤ) ^ (i : ℕ) ≤
           (2 : ℤ) ^ h - 1 := by

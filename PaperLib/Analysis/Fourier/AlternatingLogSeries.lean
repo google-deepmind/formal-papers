@@ -36,6 +36,11 @@ their shifted Lerch/cotangent extensions on `(-π, π)` and shifted intervals:
 5. Shifted-interval and unalternated Lerch/cotangent exponential Fourier series.
 
 All declarations depend only on standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Parker Kuklinski, Michael Warnock, David A. Hague, *A Generalized Lerche-Newberger Formula*,
+  arXiv:2201.00630 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ private lemma sum_Icc_neg_one_pow_mul_cexp_div_eq_integral (N : ℕ)
         rw [intervalIntegral.integral_ofReal, integral_pow]; simp,
       show (-w) ^ j = (-1 : ℂ) ^ j * w ^ j by rw [← mul_pow]; ring,
       show Complex.exp (Complex.I * ((j + 1 : ℕ) : ℂ) * θ) = w ^ (j + 1) by
-        rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring,
+        rw [← exp_natCast_mul]; congr 1; push_cast; ring,
       show (-1 : ℂ) ^ (j + 1) = -(-1 : ℂ) ^ j by ring]; ring
   have hsum_int : ∑ k ∈ Finset.Icc 1 N, (-1 : ℂ) ^ k / (k : ℂ) * Complex.exp (Complex.I * k * θ) =
       -∫ t in (0 : ℝ)..1, w * ∑ j ∈ Finset.range N, (-(t : ℂ) * w) ^ j := by
@@ -976,7 +981,7 @@ private lemma sin_pi_mul_ne_zero {μ : ℂ} (hμ : ∀ k : ℤ, μ ≠ k) :
 private lemma cexp_I_mul_int_mul_pi (n : ℤ) :
     Complex.exp (Complex.I * (n : ℂ) * Real.pi) = (-1 : ℂ) ^ n := by
   rw [show Complex.I * (n : ℂ) * (Real.pi : ℂ) = (n : ℂ) * ((Real.pi : ℂ) * Complex.I) by ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma cexp_neg_I_mul_int_mul_pi (n : ℤ) :
     Complex.exp (-Complex.I * (n : ℂ) * Real.pi) = (-1 : ℂ) ^ n := by
@@ -1031,19 +1036,20 @@ private def lerchCircleCMap {μ : ℂ} (hμ : ∀ k : ℤ, μ ≠ k) : C(AddCirc
 
 private lemma fourier_two_pi_coe (n : ℤ) (θ : ℝ) :
     have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-    fourier n (θ : AddCircle (2 * Real.pi)) = Complex.exp (Complex.I * (n : ℂ) * θ) := by
+    AddCircle.fourier n (θ : AddCircle (2 * Real.pi)) = Complex.exp (Complex.I * (n : ℂ) * θ) := by
   have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-  rw [fourier_coe_apply]; congr 1; push_cast
+  rw [AddCircle.fourier_coe_apply]; congr 1; push_cast
   field_simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero]
 
 private lemma fourierCoeff_lerchCircleCMap_zero {μ : ℂ} (hμ : ∀ k : ℤ, μ ≠ k) :
     have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-    fourierCoeff (lerchCircleCMap hμ) 0 = μ⁻¹ := by
+    AddCircle.fourierCoeff (lerchCircleCMap hμ) 0 = μ⁻¹ := by
   have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
   have hsin := sin_pi_mul_ne_zero hμ; have hμ0 : μ ≠ 0 := by simpa using hμ 0
-  change fourierCoeff (AddCircle.liftIoc (2 * Real.pi) (-Real.pi) (lerchCircleFun μ)) 0 = μ⁻¹
-  rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral]
-  simp only [neg_zero, fourier_zero, one_mul, smul_eq_mul,
+  change AddCircle.fourierCoeff (AddCircle.liftIoc (2 * Real.pi) (-Real.pi) (lerchCircleFun μ)) 0 =
+    μ⁻¹
+  rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral]
+  simp only [neg_zero, AddCircle.fourier_zero, one_mul, smul_eq_mul,
     show (-Real.pi + 2 * Real.pi) = Real.pi by ring]
   let c : ℂ := Real.pi / Complex.sin (Real.pi * μ)
   let G : ℝ → ℂ := fun θ ↦
@@ -1067,16 +1073,17 @@ private lemma fourierCoeff_lerchCircleCMap_zero {μ : ℂ} (hμ : ∀ k : ℤ, �
 private lemma fourierCoeff_lerchCircleCMap_ne_zero {μ : ℂ} (hμ : ∀ k : ℤ, μ ≠ k)
     {n : ℤ} (hn : n ≠ 0) :
     have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-    fourierCoeff (lerchCircleCMap hμ) n =
+    AddCircle.fourierCoeff (lerchCircleCMap hμ) n =
       (-1 : ℂ) ^ n / ((n : ℂ) + μ) - (-1 : ℂ) ^ n / (n : ℂ) := by
   have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
   have hsin := sin_pi_mul_ne_zero hμ; have hn_c : (n : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hn
   have hnm : (n : ℂ) + μ ≠ 0 := int_add_ne_zero hμ n
-  change fourierCoeff (AddCircle.liftIoc (2 * Real.pi) (-Real.pi) (lerchCircleFun μ)) n = _
-  rw [fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral,
+  change AddCircle.fourierCoeff (AddCircle.liftIoc (2 * Real.pi) (-Real.pi) (lerchCircleFun μ)) n =
+    _
+  rw [AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral,
     show (-Real.pi + 2 * Real.pi) - (-Real.pi) = 2 * Real.pi by ring,
     show (-Real.pi + 2 * Real.pi) = Real.pi by ring]
-  simp_rw [smul_eq_mul, show ∀ θ : ℝ, fourier (-n) (θ : AddCircle (2 * Real.pi)) =
+  simp_rw [smul_eq_mul, show ∀ θ : ℝ, AddCircle.fourier (-n) (θ : AddCircle (2 * Real.pi)) =
     Complex.exp (-Complex.I * (n : ℂ) * θ) from fun θ ↦ by
     rw [fourier_two_pi_coe]; congr 1; push_cast; ring]
   let c : ℂ := Real.pi / Complex.sin (Real.pi * μ)
@@ -1122,9 +1129,9 @@ private lemma fourierCoeff_lerchCircleCMap_ne_zero {μ : ℂ} (hμ : ∀ k : ℤ
 
 private lemma summable_fourierCoeff_lerchCircleCMap {μ : ℂ} (hμ : ∀ k : ℤ, μ ≠ k) :
     have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-    Summable (fourierCoeff (lerchCircleCMap hμ)) := by
+    Summable (AddCircle.fourierCoeff (lerchCircleCMap hμ)) := by
   have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-  have hpos : Summable (fun k : ℕ ↦ ‖fourierCoeff (lerchCircleCMap hμ) (k : ℤ)‖) := by
+  have hpos : Summable (fun k : ℕ ↦ ‖AddCircle.fourierCoeff (lerchCircleCMap hμ) (k : ℤ)‖) := by
     refine (summable_nat_add_iff 1).mp
       ((summable_lerch_remainder_norm μ).of_norm_bounded fun k ↦ ?_)
     rw [Real.norm_of_nonneg (norm_nonneg _),
@@ -1132,7 +1139,7 @@ private lemma summable_fourierCoeff_lerchCircleCMap {μ : ℂ} (hμ : ∀ k : �
     have hnorm := norm_inv_add_sub_inv_eq μ (n := ((k + 1 : ℕ) : ℤ))
       (by omega) (add_nat_succ_ne_zero hμ k)
     rw [Int.cast_natCast, zpow_natCast, Complex.norm_natCast] at hnorm; exact hnorm.le
-  have hneg : Summable (fun k : ℕ ↦ ‖fourierCoeff (lerchCircleCMap hμ) (-(k : ℤ))‖) := by
+  have hneg : Summable (fun k : ℕ ↦ ‖AddCircle.fourierCoeff (lerchCircleCMap hμ) (-(k : ℤ))‖) := by
     refine (summable_nat_add_iff 1).mp
       ((summable_lerch_remainder_norm (-μ)).of_norm_bounded fun k ↦ ?_)
     rw [Real.norm_of_nonneg (norm_nonneg _),
@@ -1186,12 +1193,13 @@ theorem tendsto_sum_neg_one_pow_div_add_mul_cexp {μ : ℂ} (hμ : ∀ k : ℤ, 
         (-1 : ℂ) ^ n / ((n : ℂ) + μ) * Complex.exp (Complex.I * n * θ))
       atTop (𝓝 (Real.pi / Complex.sin (Real.pi * μ) * Complex.exp (-Complex.I * μ * θ))) := by
   have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
-  have hhasSum := has_pointwise_sum_fourier_series_of_summable
+  have hhasSum := AddCircle.hasSum_fourier_series_apply_of_summable
     (summable_fourierCoeff_lerchCircleCMap hμ) (θ : AddCircle (2 * Real.pi))
   dsimp only [lerchCircleCMap, ContinuousMap.coe_mk] at hhasSum
   rw [AddCircle.liftIoc_coe_apply ⟨hθ.1, le_of_lt (by linarith [hθ.2])⟩] at hhasSum
   have hrew (n : ℤ) :
-      fourierCoeff (lerchCircleCMap hμ) n • fourier n (θ : AddCircle (2 * Real.pi)) +
+      AddCircle.fourierCoeff (lerchCircleCMap hμ) n • AddCircle.fourier n (θ : AddCircle
+        (2 * Real.pi)) +
         (if n = 0 then (0 : ℂ) else (-1 : ℂ) ^ n / (n : ℂ) * Complex.exp (Complex.I * n * θ)) =
         (-1 : ℂ) ^ n / ((n : ℂ) + μ) * Complex.exp (Complex.I * n * θ) := by
     rw [smul_eq_mul, fourier_two_pi_coe]; rcases eq_or_ne n 0 with rfl | hn
@@ -1201,7 +1209,8 @@ theorem tendsto_sum_neg_one_pow_div_add_mul_cexp {μ : ℂ} (hμ : ∀ k : ℤ, 
   simp_rw [show ∀ N : ℕ, ∑ n ∈ Finset.Icc (-(N : ℤ)) N,
       (-1 : ℂ) ^ n / ((n : ℂ) + μ) * Complex.exp (Complex.I * n * θ) =
       (∑ n ∈ Finset.Icc (-(N : ℤ)) N,
-        fourierCoeff (lerchCircleCMap hμ) n • fourier n (θ : AddCircle (2 * Real.pi))) +
+        AddCircle.fourierCoeff (lerchCircleCMap hμ) n • AddCircle.fourier n (θ : AddCircle
+          (2 * Real.pi))) +
       2 * Complex.I *
         ((∑ k ∈ Finset.Icc 1 N, (-1 : ℝ) ^ k / (k : ℝ) * Real.sin (k * θ) : ℝ) : ℂ)
     from fun N ↦ by simp_rw [← hrew, Finset.sum_add_distrib, sum_Icc_neg_to_pos_sawtooth_eq] ]

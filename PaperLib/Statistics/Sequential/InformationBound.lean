@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 # Binary KL Divergence and the Wald–Hoeffding Sample-Size Lower Bound
 
 This module develops `InformationTheory.binaryKLDiv`, its event data-processing inequality against
-`InformationTheory.klDiv` (`\label{prop:binary_kl_divergence}`), and the Wald–Hoeffding information
+`InformationTheory.klDiv`, and the Wald–Hoeffding information
 lower bound on the expected sample size of sequential procedures
-(`\label{thm:wald_hoeffding_sample_size_bound}`), together with an active `[Nontrivial]` witness on
+, together with an active `[Nontrivial]` witness on
 `ℕ → Bool`.
 
 ## Main declarations
@@ -30,6 +30,11 @@ lower bound on the expected sample size of sequential procedures
   `ProbabilityTheory.ofReal_binaryKLDiv_le_lintegral_mul_klDiv`,
   `ProbabilityTheory.div_toReal_klDiv_le_toReal_lintegral`,
   `ProbabilityTheory.exists_nontrivial_wald_hoeffding_witness`.
+
+## References
+
+* Yuling Yan, Gen Li, Yuxin Chen, Jianqing Fan, *Model-Based Reinforcement Learning for Offline
+  Zero-Sum Markov Games*, arXiv:2206.04044 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

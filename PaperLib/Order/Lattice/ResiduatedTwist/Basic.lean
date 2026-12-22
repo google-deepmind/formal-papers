@@ -54,6 +54,11 @@ This module develops the order-algebraic foundations of residuated twist structu
 - `ResiduatedLattice.RLFilter.ofLeOne`, `ResiduatedLattice.NormalRLFilter.ofLeOne`,
   `ResiduatedLattice.mem_cTheta_one_iff_of_le_one`,
   `ResiduatedLattice.eq_one_or_eq_one_of_sup_eq_one_of_bot_meetIrred`.
+
+## References
+
+* Manuela Busaniche, Nikolaos Galatos, Miguel Andrés Marcos, *Twist structures and Nelson
+  conuclei*, arXiv:2107.14198 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -389,12 +394,12 @@ def generalizedHeytingAlgebraEquivIdempotentIntegralRL (A : Type*) :
       (@CommResiduatedLattice.toResiduatedLattice A
         (@GeneralizedHeytingAlgebra.toCommResiduatedLattice A inst))).mp (fun _ _ ↦ rfl)⟩
   invFun s :=
-    @toGeneralizedHeytingAlgebra A s.1
-      ((@mul_eq_inf_iff_isIntegral_and_mul_self A s.1).mpr s.2)
+    @toGeneralizedHeytingAlgebra A s.val
+      ((@mul_eq_inf_iff_isIntegral_and_mul_self A s.val).mpr s.property)
   left_inv inst :=
     GeneralizedHeytingAlgebra.toGeneralizedHeytingAlgebra_toCommResiduatedLattice inst
-  right_inv s := Subtype.ext (toCommResiduatedLattice_toGeneralizedHeytingAlgebra s.1
-    ((@mul_eq_inf_iff_isIntegral_and_mul_self A s.1).mpr s.2))
+  right_inv s := Subtype.ext (toCommResiduatedLattice_toGeneralizedHeytingAlgebra s.val
+    ((@mul_eq_inf_iff_isIntegral_and_mul_self A s.val).mpr s.property))
 
 end ResiduatedLattice
 
@@ -590,49 +595,51 @@ def instResiduatedLatticeSemigroupOfWeak
     (hδ : Order.ResiduatedLatticeSemigroup.IsWeakConucleus δ) :
     Order.ResiduatedLatticeSemigroup (ConucleusImage δ) :=
   { (Subtype.partialOrder _) with
-    sup x y := ⟨x.1 ⊔ y.1, hδ.map_sup_of_fixed x.2 y.2⟩
+    sup x y := ⟨x.val ⊔ y.val, hδ.map_sup_of_fixed x.property y.property⟩
     le_sup_left _ _ := le_sup_left
     le_sup_right _ _ := le_sup_right
     sup_le _ _ _ := sup_le
-    inf x y := ⟨δ (x.1 ⊓ y.1), hδ.idempotent (x.1 ⊓ y.1)⟩
-    inf_le_left x y := (hδ.le_self (x.1 ⊓ y.1)).trans inf_le_left
-    inf_le_right x y := (hδ.le_self (x.1 ⊓ y.1)).trans inf_le_right
-    le_inf x _ _ hxy hxz := (hδ.1.le_iff_le_apply x.2).mp (le_inf hxy hxz)
-    mul x y := ⟨x.1 * y.1, hδ.map_mul_of_fixed x.2 y.2⟩
-    mul_assoc x y z := ext (mul_assoc x.1 y.1 z.1)
-    ldiv x z := ⟨δ (ResiduatedSemigroup.ldiv x.1 z.1),
-      hδ.idempotent (ResiduatedSemigroup.ldiv x.1 z.1)⟩
-    rdiv z y := ⟨δ (ResiduatedSemigroup.rdiv z.1 y.1),
-      hδ.idempotent (ResiduatedSemigroup.rdiv z.1 y.1)⟩
+    inf x y := ⟨δ (x.val ⊓ y.val), hδ.idempotent (x.val ⊓ y.val)⟩
+    inf_le_left x y := (hδ.le_self (x.val ⊓ y.val)).trans inf_le_left
+    inf_le_right x y := (hδ.le_self (x.val ⊓ y.val)).trans inf_le_right
+    le_inf x _ _ hxy hxz := (hδ.1.le_iff_le_apply x.property).mp (le_inf hxy hxz)
+    mul x y := ⟨x.val * y.val, hδ.map_mul_of_fixed x.property y.property⟩
+    mul_assoc x y z := ext (mul_assoc x.val y.val z.val)
+    ldiv x z := ⟨δ (ResiduatedSemigroup.ldiv x.val z.val),
+      hδ.idempotent (ResiduatedSemigroup.ldiv x.val z.val)⟩
+    rdiv z y := ⟨δ (ResiduatedSemigroup.rdiv z.val y.val),
+      hδ.idempotent (ResiduatedSemigroup.rdiv z.val y.val)⟩
     mul_le_iff_le_rdiv x y z :=
-      (ResiduatedSemigroup.mul_le_iff_le_rdiv x.1 y.1 z.1).trans (hδ.1.le_iff_le_apply x.2)
+      (ResiduatedSemigroup.mul_le_iff_le_rdiv x.val y.val z.val).trans
+          (hδ.1.le_iff_le_apply x.property)
     mul_le_iff_le_ldiv x y z :=
-      (ResiduatedSemigroup.mul_le_iff_le_ldiv x.1 y.1 z.1).trans (hδ.1.le_iff_le_apply y.2) }
+      (ResiduatedSemigroup.mul_le_iff_le_ldiv x.val y.val z.val).trans
+          (hδ.1.le_iff_le_apply y.property) }
 
 @[simp, grind =] lemma val_sup_ofWeak {hδ : Order.ResiduatedLatticeSemigroup.IsWeakConucleus δ}
     (x y : ConucleusImage δ) :
-    (@Max.max _ (instResiduatedLatticeSemigroupOfWeak hδ).toMax x y).1 = x.1 ⊔ y.1 := rfl
+    (@Max.max _ (instResiduatedLatticeSemigroupOfWeak hδ).toMax x y).val = x.val ⊔ y.val := rfl
 
 @[simp, grind =] lemma val_inf_ofWeak {hδ : Order.ResiduatedLatticeSemigroup.IsWeakConucleus δ}
     (x y : ConucleusImage δ) :
-    (@Min.min _ (instResiduatedLatticeSemigroupOfWeak hδ).toMin x y).1 = δ (x.1 ⊓ y.1) := rfl
+    (@Min.min _ (instResiduatedLatticeSemigroupOfWeak hδ).toMin x y).val = δ (x.val ⊓ y.val) := rfl
 
 @[simp, grind =] lemma val_mul_ofWeak {hδ : Order.ResiduatedLatticeSemigroup.IsWeakConucleus δ}
     (x y : ConucleusImage δ) :
-    (@HMul.hMul _ _ _ (@instHMul _ (instResiduatedLatticeSemigroupOfWeak hδ).toMul) x y).1 =
-      x.1 * y.1 := rfl
+    (@HMul.hMul _ _ _ (@instHMul _ (instResiduatedLatticeSemigroupOfWeak hδ).toMul) x y).val =
+      x.val * y.val := rfl
 
 @[simp, grind =] lemma val_ldiv_ofWeak {hδ : Order.ResiduatedLatticeSemigroup.IsWeakConucleus δ}
     (x z : ConucleusImage δ) :
     (@ResiduatedSemigroup.ldiv _
-      (instResiduatedLatticeSemigroupOfWeak hδ).toResiduatedSemigroup x z).1 =
-      δ (ResiduatedSemigroup.ldiv x.1 z.1) := rfl
+      (instResiduatedLatticeSemigroupOfWeak hδ).toResiduatedSemigroup x z).val =
+      δ (ResiduatedSemigroup.ldiv x.val z.val) := rfl
 
 @[simp, grind =] lemma val_rdiv_ofWeak {hδ : Order.ResiduatedLatticeSemigroup.IsWeakConucleus δ}
     (z y : ConucleusImage δ) :
     (@ResiduatedSemigroup.rdiv _
-      (instResiduatedLatticeSemigroupOfWeak hδ).toResiduatedSemigroup z y).1 =
-      δ (ResiduatedSemigroup.rdiv z.1 y.1) := rfl
+      (instResiduatedLatticeSemigroupOfWeak hδ).toResiduatedSemigroup z y).val =
+      δ (ResiduatedSemigroup.rdiv z.val y.val) := rfl
 
 end WeakSemigroup
 
@@ -645,53 +652,59 @@ $x \backslash_\delta z = \delta(x \backslash z)$ and $z /_\delta y = \delta(z / 
 def instResiduatedLatticeOfWeakUnital (hδ : IsWeakUnitalConucleus δ) :
     ResiduatedLattice (ConucleusImage δ) :=
   { (Subtype.partialOrder _) with
-    sup x y := ⟨x.1 ⊔ y.1, hδ.1.map_sup_of_fixed x.2 y.2⟩
+    sup x y := ⟨x.val ⊔ y.val, hδ.1.map_sup_of_fixed x.property y.property⟩
     le_sup_left _ _ := le_sup_left
     le_sup_right _ _ := le_sup_right
     sup_le _ _ _ := sup_le
-    inf x y := ⟨δ (x.1 ⊓ y.1), hδ.idempotent (x.1 ⊓ y.1)⟩
-    inf_le_left x y := (hδ.le_self (x.1 ⊓ y.1)).trans inf_le_left
-    inf_le_right x y := (hδ.le_self (x.1 ⊓ y.1)).trans inf_le_right
-    le_inf x _ _ hxy hxz := (hδ.1.1.le_iff_le_apply x.2).mp (le_inf hxy hxz)
-    mul x y := ⟨x.1 * y.1, hδ.1.map_mul_of_fixed x.2 y.2⟩
+    inf x y := ⟨δ (x.val ⊓ y.val), hδ.idempotent (x.val ⊓ y.val)⟩
+    inf_le_left x y := (hδ.le_self (x.val ⊓ y.val)).trans inf_le_left
+    inf_le_right x y := (hδ.le_self (x.val ⊓ y.val)).trans inf_le_right
+    le_inf x _ _ hxy hxz := (hδ.1.1.le_iff_le_apply x.property).mp (le_inf hxy hxz)
+    mul x y := ⟨x.val * y.val, hδ.1.map_mul_of_fixed x.property y.property⟩
     one := ⟨δ 1, hδ.idempotent 1⟩
-    mul_assoc x y z := ext (mul_assoc x.1 y.1 z.1)
-    one_mul x := ext ((congrArg (δ 1 * ·) x.2.symm).trans ((hδ.map_one_mul_apply x.1).trans x.2))
-    mul_one x := ext ((congrArg (· * δ 1) x.2.symm).trans ((hδ.mul_map_one_apply x.1).trans x.2))
-    ldiv x z := ⟨δ (ldiv x.1 z.1), hδ.idempotent (ldiv x.1 z.1)⟩
-    rdiv z y := ⟨δ (rdiv z.1 y.1), hδ.idempotent (rdiv z.1 y.1)⟩
+    mul_assoc x y z := ext (mul_assoc x.val y.val z.val)
+    one_mul x := ext ((congrArg (δ 1 * ·) x.property.symm).trans
+        ((hδ.map_one_mul_apply x.val).trans x.property))
+    mul_one x := ext ((congrArg (· * δ 1) x.property.symm).trans
+        ((hδ.mul_map_one_apply x.val).trans x.property))
+    ldiv x z := ⟨δ (ldiv x.val z.val), hδ.idempotent (ldiv x.val z.val)⟩
+    rdiv z y := ⟨δ (rdiv z.val y.val), hδ.idempotent (rdiv z.val y.val)⟩
     mul_le_iff_le_rdiv x y z :=
-      (ResiduatedLattice.mul_le_iff_le_rdiv x.1 y.1 z.1).trans (hδ.1.1.le_iff_le_apply x.2)
+      (ResiduatedLattice.mul_le_iff_le_rdiv x.val y.val z.val).trans
+          (hδ.1.1.le_iff_le_apply x.property)
     mul_le_iff_le_ldiv x y z :=
-      (ResiduatedLattice.mul_le_iff_le_ldiv x.1 y.1 z.1).trans (hδ.1.1.le_iff_le_apply y.2) }
+      (ResiduatedLattice.mul_le_iff_le_ldiv x.val y.val z.val).trans
+          (hδ.1.1.le_iff_le_apply y.property) }
 
 @[simp] lemma val_one_ofWeakUnital {hδ : IsWeakUnitalConucleus δ} :
     (@OfNat.ofNat (ConucleusImage δ) 1
-      (@One.toOfNat1 (ConucleusImage δ) (instResiduatedLatticeOfWeakUnital hδ).toOne)).1 = δ 1 :=
+      (@One.toOfNat1 (ConucleusImage δ) (instResiduatedLatticeOfWeakUnital hδ).toOne)).val = δ 1 :=
   rfl
 
 @[simp, grind =] lemma val_sup_ofWeakUnital {hδ : IsWeakUnitalConucleus δ}
     (x y : ConucleusImage δ) :
-    (@Max.max _ (instResiduatedLatticeOfWeakUnital hδ).toMax x y).1 = x.1 ⊔ y.1 := rfl
+    (@Max.max _ (instResiduatedLatticeOfWeakUnital hδ).toMax x y).val = x.val ⊔ y.val := rfl
 
 @[simp, grind =] lemma val_inf_ofWeakUnital {hδ : IsWeakUnitalConucleus δ}
     (x y : ConucleusImage δ) :
-    (@Min.min _ (instResiduatedLatticeOfWeakUnital hδ).toMin x y).1 = δ (x.1 ⊓ y.1) := rfl
+    (@Min.min _ (instResiduatedLatticeOfWeakUnital hδ).toMin x y).val = δ (x.val ⊓ y.val) := rfl
 
 @[simp, grind =] lemma val_mul_ofWeakUnital {hδ : IsWeakUnitalConucleus δ}
     (x y : ConucleusImage δ) :
-    (@HMul.hMul _ _ _ (@instHMul _ (instResiduatedLatticeOfWeakUnital hδ).toMul) x y).1 =
-      x.1 * y.1 := rfl
+    (@HMul.hMul _ _ _ (@instHMul _ (instResiduatedLatticeOfWeakUnital hδ).toMul) x y).val =
+      x.val * y.val := rfl
 
 @[simp, grind =] lemma val_ldiv_ofWeakUnital {hδ : IsWeakUnitalConucleus δ}
     (x z : ConucleusImage δ) :
     (@ResiduatedLatticeOps.ldiv _
-      (instResiduatedLatticeOfWeakUnital hδ).toResiduatedLatticeOps x z).1 = δ (ldiv x.1 z.1) := rfl
+      (instResiduatedLatticeOfWeakUnital hδ).toResiduatedLatticeOps x z).val =
+          δ (ldiv x.val z.val) := rfl
 
 @[simp, grind =] lemma val_rdiv_ofWeakUnital {hδ : IsWeakUnitalConucleus δ}
     (z y : ConucleusImage δ) :
     (@ResiduatedLatticeOps.rdiv _
-      (instResiduatedLatticeOfWeakUnital hδ).toResiduatedLatticeOps z y).1 = δ (rdiv z.1 y.1) := rfl
+      (instResiduatedLatticeOfWeakUnital hδ).toResiduatedLatticeOps z y).val =
+          δ (rdiv z.val y.val) := rfl
 
 end ConucleusImage
 
@@ -884,14 +897,14 @@ namespace DoubleDivImage
 lemma doubleDivImage_def {S : Type*} [Mul S] (p : S) :
     DoubleDivImage p = {a : S // a * p = a ∧ p * a = a} := rfl
 
-@[ext] lemma ext {S : Type*} [Mul S] {p : S} {x y : DoubleDivImage p} (h : x.1 = y.1) : x = y :=
+@[ext] lemma ext {S : Type*} [Mul S] {p : S} {x y : DoubleDivImage p} (h : x.val = y.val) : x = y :=
   Subtype.ext h
 
 @[simp, grind =] lemma val_mul_self_right {S : Type*} [Mul S] {p : S} (x : DoubleDivImage p) :
-    x.1 * p = x.1 := x.2.1
+    x.val * p = x.val := x.property.1
 
 @[simp, grind =] lemma self_mul_val_left {S : Type*} [Mul S] {p : S} (x : DoubleDivImage p) :
-    p * x.1 = x.1 := x.2.2
+    p * x.val = x.val := x.property.2
 
 section Closure
 variable {S : Type*} [Order.ResiduatedLatticeSemigroup S] {p : S}
@@ -947,44 +960,44 @@ and with all five binary operations (`⊔`, `⊓`, `*`, `ldiv`, `rdiv`) inherite
 def instResiduatedLattice (hp : IsPositiveIdempotent p) :
     ResiduatedLattice (DoubleDivImage p) :=
   { (Subtype.partialOrder _) with
-    sup x y := ⟨x.1 ⊔ y.1, sup_mem x.2 y.2⟩
+    sup x y := ⟨x.val ⊔ y.val, sup_mem x.property y.property⟩
     le_sup_left _ _ := le_sup_left
     le_sup_right _ _ := le_sup_right
     sup_le _ _ _ := sup_le
-    inf x y := ⟨x.1 ⊓ y.1, inf_mem hp.2 x.2 y.2⟩
+    inf x y := ⟨x.val ⊓ y.val, inf_mem hp.2 x.property y.property⟩
     inf_le_left _ _ := inf_le_left
     inf_le_right _ _ := inf_le_right
     le_inf _ _ _ := le_inf
-    mul x y := ⟨x.1 * y.1, mul_mem x.2 y.2⟩
+    mul x y := ⟨x.val * y.val, mul_mem x.property y.property⟩
     one := ⟨p, hp.1, hp.1⟩
-    mul_assoc x y z := ext (mul_assoc x.1 y.1 z.1)
-    one_mul x := ext x.2.2
-    mul_one x := ext x.2.1
-    ldiv x z := ⟨ResiduatedSemigroup.ldiv x.1 z.1, ldiv_mem hp.2 x.2 z.2⟩
-    rdiv z y := ⟨ResiduatedSemigroup.rdiv z.1 y.1, rdiv_mem hp.2 y.2 z.2⟩
-    mul_le_iff_le_rdiv x y z := ResiduatedSemigroup.mul_le_iff_le_rdiv x.1 y.1 z.1
-    mul_le_iff_le_ldiv x y z := ResiduatedSemigroup.mul_le_iff_le_ldiv x.1 y.1 z.1 }
+    mul_assoc x y z := ext (mul_assoc x.val y.val z.val)
+    one_mul x := ext x.property.2
+    mul_one x := ext x.property.1
+    ldiv x z := ⟨ResiduatedSemigroup.ldiv x.val z.val, ldiv_mem hp.2 x.property z.property⟩
+    rdiv z y := ⟨ResiduatedSemigroup.rdiv z.val y.val, rdiv_mem hp.2 y.property z.property⟩
+    mul_le_iff_le_rdiv x y z := ResiduatedSemigroup.mul_le_iff_le_rdiv x.val y.val z.val
+    mul_le_iff_le_ldiv x y z := ResiduatedSemigroup.mul_le_iff_le_ldiv x.val y.val z.val }
 
 @[simp, grind =] lemma val_sup {hp : IsPositiveIdempotent p} (x y : DoubleDivImage p) :
-    (@Max.max _ (instResiduatedLattice hp).toMax x y).1 = x.1 ⊔ y.1 := rfl
+    (@Max.max _ (instResiduatedLattice hp).toMax x y).val = x.val ⊔ y.val := rfl
 
 @[simp, grind =] lemma val_inf {hp : IsPositiveIdempotent p} (x y : DoubleDivImage p) :
-    (@Min.min _ (instResiduatedLattice hp).toMin x y).1 = x.1 ⊓ y.1 := rfl
+    (@Min.min _ (instResiduatedLattice hp).toMin x y).val = x.val ⊓ y.val := rfl
 
 @[simp, grind =] lemma val_mul {hp : IsPositiveIdempotent p} (x y : DoubleDivImage p) :
-    (@HMul.hMul _ _ _ (@instHMul _ (instResiduatedLattice hp).toMul) x y).1 = x.1 * y.1 := rfl
+    (@HMul.hMul _ _ _ (@instHMul _ (instResiduatedLattice hp).toMul) x y).val = x.val * y.val := rfl
 
 @[simp] lemma val_one {hp : IsPositiveIdempotent p} :
     (@OfNat.ofNat (DoubleDivImage p) 1
-      (@One.toOfNat1 (DoubleDivImage p) (instResiduatedLattice hp).toOne)).1 = p := rfl
+      (@One.toOfNat1 (DoubleDivImage p) (instResiduatedLattice hp).toOne)).val = p := rfl
 
 @[simp, grind =] lemma val_ldiv {hp : IsPositiveIdempotent p} (x z : DoubleDivImage p) :
-    (@ResiduatedLatticeOps.ldiv _ (instResiduatedLattice hp).toResiduatedLatticeOps x z).1 =
-      ResiduatedSemigroup.ldiv x.1 z.1 := rfl
+    (@ResiduatedLatticeOps.ldiv _ (instResiduatedLattice hp).toResiduatedLatticeOps x z).val =
+      ResiduatedSemigroup.ldiv x.val z.val := rfl
 
 @[simp, grind =] lemma val_rdiv {hp : IsPositiveIdempotent p} (z y : DoubleDivImage p) :
-    (@ResiduatedLatticeOps.rdiv _ (instResiduatedLattice hp).toResiduatedLatticeOps z y).1 =
-      ResiduatedSemigroup.rdiv z.1 y.1 := rfl
+    (@ResiduatedLatticeOps.rdiv _ (instResiduatedLattice hp).toResiduatedLatticeOps z y).val =
+      ResiduatedSemigroup.rdiv z.val y.val := rfl
 
 end Closure
 
@@ -1087,7 +1100,7 @@ namespace NormalRLFilter
 multiplicative $1$-filter (`NormalRLFilter A`). -/
 def ofLeOne (hcomm : IsComm A) {a : A} (ha : a ≤ 1) : NormalRLFilter A where
   val := RLFilter.ofLeOne ha
-  property := hcomm.isNormalRLFilter_of_isMultiplicativeOneFilter (RLFilter.ofLeOne ha).2
+  property := hcomm.isNormalRLFilter_of_isMultiplicativeOneFilter (RLFilter.ofLeOne ha).property
 
 lemma ofLeOne_def (hcomm : IsComm A) {a : A} (ha : a ≤ 1) :
     (ofLeOne hcomm ha : Set A) = {z : A | ∃ n : ℕ, a ^ n ≤ z} := rfl

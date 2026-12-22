@@ -13,12 +13,15 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 
@@ -51,6 +54,12 @@ Nelson's Gaussian hypercontractivity via Gross's differential inequality
   `ProbabilityTheory.sphericalHarmonic_l4_le_three_rpow_mul_l2`
 * `ProbabilityTheory.exists_hypercontractivity_witness`,
   `ProbabilityTheory.exists_sphericalHarmonic_reverseHolder_witness`
+
+## References
+
+* Jean Dolbeault, Maria J. Esteban, Alessio Figalli, Rupert L. Frank, Michael Loss, *Sharp
+  stability for Sobolev and log-Sobolev inequalities, with optimal dimensional dependence*,
+  arXiv:2209.08651 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1292,7 +1301,9 @@ theorem integral_abs_eval_rpow_stdGaussian_eq_mul_uniformSphereMeasure [Nonempty
       setLIntegral_measure_zero _ _ (measure_singleton (0 : E))]
   have hae_eq : (fun x : E ↦ |eval x.ofLp P| ^ q) =ᵐ[stdGaussian E]
       fun x : E ↦ |sphereEval P (sphereDirection e x)| ^ q * ‖x‖ ^ (q * (k : ℝ)) := by
-    filter_upwards [hae_ne] with x hx; have hrad := hP.eval_eq_norm_pow_mul_sphereEval hx
+    filter_upwards [hae_ne] with x hx
+    have hrad := hP.eval_algebraMap_eq_norm_pow_smul_sphereEval hx
+    simp only [Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul] at hrad
     have hdir : (⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.2 (norm_smul_inv_norm hx)⟩ :
         sphere (0 : E) 1) = sphereDirection e x :=
       Subtype.ext (coe_sphereDirection_of_ne_zero e hx).symm

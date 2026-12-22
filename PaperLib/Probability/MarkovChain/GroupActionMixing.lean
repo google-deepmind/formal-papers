@@ -712,7 +712,8 @@ theorem card_mul_norm_sq_starProjection_basisFun_eq_finrank {𝕜 : Type*} [RCLi
     have hinner : ⟪b l, U.orthogonalProjectionOnto (EuclideanSpace.basisFun X 𝕜 y)⟫_𝕜 =
         ⟪(b l : EuclideanSpace 𝕜 X), U.starProjection (EuclideanSpace.basisFun X 𝕜 y)⟫_𝕜 := rfl
     rw [hinner]
-    have horth := U.starProjection_inner_eq_zero (EuclideanSpace.basisFun X 𝕜 y) (b l) (b l).2
+    have horth := U.starProjection_inner_eq_zero (EuclideanSpace.basisFun X 𝕜 y) (b l)
+        (b l).property
     have horth' : ⟪(b l : EuclideanSpace 𝕜 X),
         EuclideanSpace.basisFun X 𝕜 y - U.starProjection (EuclideanSpace.basisFun X 𝕜 y)⟫_𝕜 =
         0 := by
@@ -754,7 +755,7 @@ theorem norm_sq_groupActionSemigroupLin_starProjection_le {𝕜 : Type*} [RCLike
   have hU_inv : ∀ u ∈ U, groupActionLaplacian 𝕜 c u ∈ U :=
     fun _ hu ↦ groupActionLaplacian_mem_of_permAction_mem c hU hu
   let T_U : U →ₗ[𝕜] U := (groupActionLaplacian 𝕜 c).restrict hU_inv
-  have hT_symm : T_U.IsSymmetric := fun x y ↦ isSymmetric_groupActionLaplacian hc_symm x.1 y.1
+  have hT_symm : T_U.IsSymmetric := fun x y ↦ isSymmetric_groupActionLaplacian hc_symm x.val y.val
   let n : ℕ := Module.finrank 𝕜 U
   let b : OrthonormalBasis (Fin n) 𝕜 U := hT_symm.eigenvectorBasis rfl
   let μ : Fin n → ℝ := hT_symm.eigenvalues rfl
@@ -764,7 +765,7 @@ theorem norm_sq_groupActionSemigroupLin_starProjection_le {𝕜 : Type*} [RCLike
     congrArg Subtype.val (hT_symm.apply_eigenvectorBasis rfl l)
   have hμ_ge (l : Fin n) : lam ≤ μ l := by
     have hnorm : ‖(b l : EuclideanSpace 𝕜 X)‖ = 1 := b.orthonormal.1 l
-    have hle := hlam (b l) (b l).2
+    have hle := hlam (b l) (b l).property
     rw [heig l, inner_smul_right, inner_self_eq_norm_sq_to_K, hnorm] at hle
     simpa using hle
   let u₀ : U := U.orthogonalProjectionOnto v
@@ -778,7 +779,7 @@ theorem norm_sq_groupActionSemigroupLin_starProjection_le {𝕜 : Type*} [RCLike
     simp only [w, Submodule.coe_sum, Submodule.coe_smul_of_tower, LinearMap.map_smul]
     refine sum_congr rfl fun l _ ↦ ?_
     rw [groupActionSemigroupLin_of_laplacian_eq_smul c t (μ l) (heig l), smul_smul, mul_comm]
-  refine ⟨hPt_eq ▸ w.2, ?_⟩
+  refine ⟨hPt_eq ▸ w.property, ?_⟩
   have hnorm_w : ‖w‖ ^ 2 = ∑ l : Fin n, Real.exp (-2 * t * μ l) * ‖⟪b l, u₀⟫_𝕜‖ ^ 2 := by
     rw [← b.sum_sq_norm_inner_right w]
     refine sum_congr rfl fun l _ ↦ ?_
@@ -791,7 +792,7 @@ theorem norm_sq_groupActionSemigroupLin_starProjection_le {𝕜 : Type*} [RCLike
       · intro j _ hjl; rw [b.orthonormal.2 hjl.symm, mul_zero]
       · intro hl; exact absurd (mem_univ l) hl
     rw [hcoord, norm_mul, RCLike.norm_ofReal, abs_of_pos (Real.exp_pos _), mul_pow,
-      ← Real.exp_nat_mul]
+      ← Real.exp_natCast_mul]
     congr 2; ring
   have hnorm_u₀ : ‖U.starProjection v‖ ^ 2 = ∑ l : Fin n, ‖⟪b l, u₀⟫_𝕜‖ ^ 2 := by
     change ‖u₀‖ ^ 2 = _
@@ -1261,7 +1262,8 @@ theorem four_mul_sq_tvDistVec_swapRateFinTwo_eq_spectral_bound (x : Fin 2) (t : 
     rw [hterm 0, hterm 1]; ring
   simp only [univ_unique, PUnit.default_eq_unit, sum_singleton, hfinrank, Nat.cast_one, one_mul,
     hrow]
-  rw [mul_pow, ← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * (-2 * t) = -2 * t * 2 by push_cast; ring]
+  rw [mul_pow, ← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * (-2 * t) =
+      -2 * t * 2 by push_cast; ring]
   ring
 
 /-- Negative / non-mixing witness: for the zero jump-rate function on `Equiv.Perm (Fin 2)`, the

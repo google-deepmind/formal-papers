@@ -64,6 +64,8 @@ finite-product reduction for finite algebras in $Q(\mathcal{F})$, proved under s
   implication-free intuitionism", *Ann. Pure Appl. Logic* 176(9), 103610, 2025.
 - T. Kowalski and K. Słomczyńska, "Quasivarieties of $p$-Algebras: Some New Results", *Studia
   Logica*, 2025.
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,16 +119,16 @@ private def ppSubtypeGe {X : Type*} [PartialOrder X] (p : X) :
     · rintro ⟨r, hpr, ⟨hqr, hrmax⟩, rfl⟩
       exact ⟨hqr, fun z hrz ↦ @hrmax ⟨z, hpr.trans hrz⟩ hrz⟩
     · rintro ⟨hqm, hmmax⟩
-      exact ⟨m, q.2.trans hqm, ⟨hqm, fun ⟨z, _⟩ hmz ↦ hmmax hmz⟩, rfl⟩
+      exact ⟨m, q.property.trans hqm, ⟨hqm, fun ⟨z, _⟩ hmz ↦ hmmax hmz⟩, rfl⟩
 
 private def ppSubtypeNeMax {X : Type*} [PartialOrder X] (hAll : ∀ x : X, IsMax x) (p : X) :
     {q : X // q ≠ p} →ₚₚ X where
   toFun := Subtype.val
   monotone' _ _ h := h
   map_maxAbove' q := by
-    have hsubMax : IsMax q := fun ⟨z, _⟩ hqz ↦ hAll q.1 hqz
+    have hsubMax : IsMax q := fun ⟨z, _⟩ hqz ↦ hAll q.val hqz
     rw [Order.maxAbove_eq_singleton hsubMax, Set.image_singleton,
-      Order.maxAbove_eq_singleton (hAll q.1)]
+      Order.maxAbove_eq_singleton (hAll q.val)]
 
 private lemma injective_dualHom_or_of_cover {X Y₁ Y₂ : Type*} [PartialOrder X] [Finite X]
     [PartialOrder Y₁] [Finite Y₁] [PartialOrder Y₂] [Finite Y₂]
@@ -214,7 +216,7 @@ theorem exists_orderIso_leePoset_of_isSubdirectlyIrreducible {X : Type*} [Partia
       if h : q = p then LeePoset.bot else LeePoset.atom (eM ⟨q, h⟩)
     let ofLee : LeePoset (Fintype.card M) → X
       | .bot => p
-      | .atom i => (eM.symm i).1
+      | .atom i => (eM.symm i).val
     have hleft : ∀ q : X, ofLee (toLee q) = q := fun q ↦ by
       dsimp only [toLee, ofLee]
       split_ifs with h
@@ -225,7 +227,7 @@ theorem exists_orderIso_leePoset_of_isSubdirectlyIrreducible {X : Type*} [Partia
       | bot => simp [toLee, ofLee]
       | atom i =>
         dsimp only [toLee, ofLee]
-        have hne_p : (eM.symm i).1 ≠ p := (eM.symm i).2
+        have hne_p : (eM.symm i).val ≠ p := (eM.symm i).property
         simp [hne_p]
     refine ⟨Fintype.card M, ⟨{
       toEquiv := { toFun := toLee, invFun := ofLee, left_inv := hleft, right_inv := hright }
@@ -399,13 +401,13 @@ theorem isLocallyFiniteClass_pAlgClass : IsLocallyFiniteClass pAlgClass.{w} := b
   let _ : Fintype hsfin.toFinset := hsfin.toFinset.fintypeCoeSort
   let k := Fintype.card hsfin.toFinset
   let e : Fin k ≃ hsfin.toFinset := (Fintype.equivFin hsfin.toFinset).symm
-  let ν : Fin k → B := fun i ↦ (e i).1
+  let ν : Fin k → B := fun i ↦ (e i).val
   have hrange : Set.range ν = s := by
     ext b
     simp only [Set.mem_range, ν]
     refine ⟨?_, fun hbs ↦ ?_⟩
     · rintro ⟨i, rfl⟩
-      exact hsfin.mem_toFinset.mp (e i).2
+      exact hsfin.mem_toFinset.mp (e i).property
     · refine ⟨e.symm ⟨b, hsfin.mem_toFinset.mpr hbs⟩, ?_⟩
       exact congrArg Subtype.val (e.apply_symm_apply _)
   have hsurj_eval : Function.Surjective (Term.evalHom (L := pAlgLanguage) ν) := by
@@ -837,10 +839,10 @@ theorem exists_finite_pi_embedding_freePAlgebraPoset_of_models_relFree
   let _ : Fintype I := Fintype.ofFinite I
   have hfac : ∀ i : I, ∃ (m k : ℕ)
       (ψ : B →[pAlgLanguage] (_root_.UpperSet (FreePAlgebraPoset m k))ᵒᵈ)
-      (ι : (_root_.UpperSet (FreePAlgebraPoset m k))ᵒᵈ →[pAlgLanguage] A i.1),
+      (ι : (_root_.UpperSet (FreePAlgebraPoset m k))ᵒᵈ →[pAlgLanguage] A i.val),
       Function.Injective ι ∧ ι.comp ψ =
-        (Hom.proj pAlgLanguage (fun j ↦ (A j : Type w)) i.1).comp emb.toHom := fun i ↦
-    exists_fin_factorization_of_mem_relFree_nontrivial (hAK i.1) i.2 _
+        (Hom.proj pAlgLanguage (fun j ↦ (A j : Type w)) i.val).comp emb.toHom := fun i ↦
+    exists_fin_factorization_of_mem_relFree_nontrivial (hAK i.val) i.property _
   choose m k ψ ι hι_inj hcomp using hfac
   let _ : pAlgLanguage.Structure
       (∀ i : I, (_root_.UpperSet (FreePAlgebraPoset (m i) (k i)))ᵒᵈ) :=

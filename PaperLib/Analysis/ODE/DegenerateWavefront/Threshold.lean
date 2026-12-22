@@ -31,6 +31,12 @@ on a compact interval `[p, q]` (`p < q`) with `h, D, g ∈ C⁰[p, q]`, `D g > 0
   threshold speed `c_*`, upper/lower bounds, and shooting interval `[β_val, 0]` for `c > c_*`.
 * `ODE.tendsto_singularFlux_div_left_of_threshold`: `[BCM1, Cor 9.4]` critical boundary slope
   asymptotics `z φ / (φ - p) → h p - c_*` as `φ → p⁺`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

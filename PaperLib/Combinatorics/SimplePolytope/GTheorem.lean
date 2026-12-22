@@ -49,6 +49,11 @@ characterizing the $f$-vectors of compact simple $H$-polytopes in $\mathbb{R}^d$
     `GeomHPolytope.IsCompactSimpleHPolytope.lowerBound_fVector_zero`,
     `GeomHPolytope.IsCompactSimpleHPolytope.dim_add_one_le_fVector_zero`,
     `GeomHPolytope.exists_isCompactSimpleHPolytope_of_isMcMullenFVector`.
+
+## References
+
+* David Allen, José J. La Luz, Guarionex Salivia, Jonathan Hardwick, *Non-detectable patterns
+  hidden within sequences of bits*, arXiv:2405.03587 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -538,18 +543,19 @@ private lemma injective_lefschetzMulMap_of_hardLefschetz_aux {d m : ℕ}
   obtain ⟨P, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   obtain ⟨Q, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   rw [(lefschetzMulMap_apply T), (lefschetzMulMap_apply T), Submodule.Quotient.eq] at hxy
-  have hmem : supportLinearForm h * P.1 - supportLinearForm h * Q.1 ∈ (polytopeAnnIdeal T) := hxy
+  have hmem : supportLinearForm h * P.val -
+      supportLinearForm h * Q.val ∈ (polytopeAnnIdeal T) := hxy
   have hL_eq : supportLinearForm h = supportLinearFormN h := by
     rw [supportLinearForm_def, supportLinearFormN_def]
-  have hpow_mem : (supportLinearFormN h) ^ (d - 2 * k) * P.1 -
-      (supportLinearFormN h) ^ (d - 2 * k) * Q.1 ∈ (polytopeAnnIdeal T) := by
+  have hpow_mem : (supportLinearFormN h) ^ (d - 2 * k) * P.val -
+      (supportLinearFormN h) ^ (d - 2 * k) * Q.val ∈ (polytopeAnnIdeal T) := by
     have h1 : (supportLinearFormN h) ^ (d - 2 * k - 1) *
-        (supportLinearForm h * P.1 - supportLinearForm h * Q.1) ∈ (polytopeAnnIdeal T) :=
+        (supportLinearForm h * P.val - supportLinearForm h * Q.val) ∈ (polytopeAnnIdeal T) :=
       Ideal.mul_mem_left _ _ hmem
     have hexp : (supportLinearFormN h) ^ (d - 2 * k - 1) *
-        (supportLinearForm h * P.1 - supportLinearForm h * Q.1) =
-        (supportLinearFormN h) ^ (d - 2 * k) * P.1 -
-          (supportLinearFormN h) ^ (d - 2 * k) * Q.1 := by
+        (supportLinearForm h * P.val - supportLinearForm h * Q.val) =
+        (supportLinearFormN h) ^ (d - 2 * k) * P.val -
+          (supportLinearFormN h) ^ (d - 2 * k) * Q.val := by
       rw [hL_eq, mul_sub, ← mul_assoc, ← mul_assoc, ← pow_succ,
         show d - 2 * k - 1 + 1 = d - 2 * k by omega]
     rwa [← hexp]
@@ -803,7 +809,8 @@ theorem IsCompactSimpleHPolytope.isMcMullenFVector {F : Type*} [Fintype F] {d : 
       simpa [e.injective.eq_iff] using hj
     · rw [hQ_faceSet] at hσ
       have hli := hP.geomSimple (σ.map e.toEmbedding) hσ
-      let φ : σ → σ.map e.toEmbedding := fun x ↦ ⟨e x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+      let φ : σ → σ.map e.toEmbedding :=
+          fun x ↦ ⟨e x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
       have hφ : Function.Injective φ := fun a b h ↦
         Subtype.ext (e.injective (congrArg Subtype.val h))
       exact hli.comp φ hφ

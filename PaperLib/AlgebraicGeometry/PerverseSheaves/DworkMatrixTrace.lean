@@ -226,16 +226,17 @@ theorem tendsto_trace_pow_finiteCompression {A : Matrix ι ι R} {σ : ℝ}
   simp only [Matrix.trace, Matrix.diag_apply, matrix_pow_succ_apply_eq_sum_pathProd,
     ← Fintype.sum_prod_type']
   have hpath : ∀ {m : ℕ} (u v : S) (γ : Fin m → S),
-      pathProd A_S u γ v = pathProd A u.1 (fun j ↦ (γ j).1) v.1 := by
+      pathProd A_S u γ v = pathProd A u.val (fun j ↦ (γ j).val) v.val := by
     intro m; induction m with
     | zero => intro _ _ _; rfl
     | succ m ih => intro u v γ; rw [pathProd_succ, pathProd_succ, ih]; rfl
   refine sum_bij (fun p hp ↦ (⟨p.1, (mem_product.mp hp).1⟩,
       fun j ↦ ⟨p.2 j, (Fintype.mem_piFinset.mp (mem_product.mp hp).2) j⟩))
     (fun _ _ ↦ mem_univ _)
-    (fun _ _ _ _ h ↦ Prod.ext (congrArg (·.1.1) h) (funext fun j ↦ congrArg (fun x ↦ (x.2 j).1) h))
-    (fun q _ ↦ ⟨(q.1.1, fun j ↦ (q.2 j).1),
-      mem_product.mpr ⟨q.1.2, Fintype.mem_piFinset.mpr fun j ↦ (q.2 j).2⟩,
+    (fun _ _ _ _ h ↦ Prod.ext (congrArg (·.1.val) h) (funext fun j ↦ congrArg (fun x ↦
+        (x.2 j).val) h))
+    (fun q _ ↦ ⟨(q.1.val, fun j ↦ (q.2 j).val),
+      mem_product.mpr ⟨q.1.property, Fintype.mem_piFinset.mpr fun j ↦ (q.2 j).property⟩,
       Prod.ext (Subtype.ext rfl) (funext fun _ ↦ rfl)⟩)
     (fun p hp ↦ (hpath ⟨p.1, (mem_product.mp hp).1⟩ ⟨p.1, (mem_product.mp hp).1⟩
       (fun j ↦ ⟨p.2 j, (Fintype.mem_piFinset.mp (mem_product.mp hp).2) j⟩)).symm)

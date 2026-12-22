@@ -46,6 +46,12 @@ moment identities.
   `Polynomial.not_isOrthonormalOn_zero_weight`,
   `Polynomial.orthoProjCoeff_qes_vanishing_witness`: positive, negative, and QES vanishing
   non-vacuity witnesses.
+
+## References
+
+* Carlos R. Handy, Daniel Vrinceanu, Rahul Gupta, *A Moments' Analysis of Quasi-Exactly Solvable
+  Systems: A New Perspective on the Sextic Anharmonic and Bender-Dunne Potentials*,
+  arXiv:1402.5868 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -570,7 +576,7 @@ private lemma memLp_poly_withDensity {s : Set ℝ} {w : ℝ → ℝ} {P : ℕ �
     ring
   have hmem_μ : MeasureTheory.MemLp (fun x ↦ √(w x) * (P n).eval x) 2 μ :=
     (MeasureTheory.memLp_two_iff_integrable_sq hsqrt_meas).2 hsq_int
-  refine MeasureTheory.memLp_iff.2 ?_
+  refine (MeasureTheory.memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 ?_
   rw [← TauCeti.eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ w hwm hg_meas]
   exact hmem_μ.eLpNorm_lt_top
 
@@ -601,7 +607,7 @@ private lemma memLp_div_weight_withDensity {s : Set ℝ} {w : ℝ → ℝ}
     field_simp [hwx]
   have hmem_μ : MeasureTheory.MemLp (fun x ↦ √(w x) * (Ψ x / w x)) 2 μ :=
     (MeasureTheory.memLp_two_iff_integrable_sq hsqrt_meas).2 hsq_int
-  refine MeasureTheory.memLp_iff.2 ?_
+  refine (MeasureTheory.memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 ?_
   rw [← TauCeti.eLpNorm_sqrt_smul_eq_eLpNorm_withDensity μ w hwm hf_meas]
   exact hmem_μ.eLpNorm_lt_top
 

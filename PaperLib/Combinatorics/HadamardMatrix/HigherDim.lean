@@ -54,6 +54,11 @@ This module develops reusable infrastructure for $n$-dimensional Hadamard matric
   `Matrix.isHadamardArray_fourDimOfSqOrder_submatrix`, `Matrix.isHadamardArray_fourDimOfEquiv`,
   `Matrix.twoDimLayer_isHadamard_and_not_isHadamardArray_fin_one`, `Matrix.properThreeDimFinTwo`,
   `Matrix.isProperHadamardArray_properThreeDimFinTwo`
+
+## References
+
+* Vedran Krčadinac, Mario Osvin Pavčević, Kristijan Tabak, *Three-dimensional Hadamard matrices
+  of Paley type*, arXiv:2305.12415 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,7 @@ theorem insertCoord_ne {n : ℕ} {ι : Type*} (j : Fin n) (a : ι)
 /-- Reconstructing `y : Fin n → ι` from its `j`-th coordinate and complementary restriction. -/
 @[simp]
 theorem insertCoord_eta {n : ℕ} {ι : Type*} (j : Fin n) (y : Fin n → ι) :
-    insertCoord j (y j) (fun k ↦ y k.1) = y := by
+    insertCoord j (y j) (fun k ↦ y k.val) = y := by
   ext k; by_cases hk : k = j <;> simp [hk]
 
 /-- Updating the `j`-th coordinate of `insertCoord j a x` replaces `a` by `b`. -/
@@ -106,11 +111,11 @@ theorem update_insertCoord_self {n : ℕ} {ι : Type*} (j : Fin n) (a b : ι)
 def insertCoordEquiv (n : ℕ) (ι : Type*) (j : Fin n) :
     ι × ({k : Fin n // k ≠ j} → ι) ≃ (Fin n → ι) where
   toFun p := insertCoord j p.1 p.2
-  invFun y := (y j, fun k ↦ y k.1)
+  invFun y := (y j, fun k ↦ y k.val)
   left_inv := fun ⟨a, x⟩ ↦ by
     ext1
     · simp
-    · ext k; exact insertCoord_ne j a x k.2
+    · ext k; exact insertCoord_ne j a x k.property
   right_inv y := insertCoord_eta j y
 
 @[simp, grind =]
@@ -121,7 +126,7 @@ theorem insertCoordEquiv_apply {n : ℕ} {ι : Type*} (j : Fin n)
 
 @[simp, grind =]
 theorem insertCoordEquiv_symm_apply {n : ℕ} {ι : Type*} (j : Fin n) (y : Fin n → ι) :
-    (insertCoordEquiv n ι j).symm y = (y j, fun k ↦ y k.1) :=
+    (insertCoordEquiv n ι j).symm y = (y j, fun k ↦ y k.val) :=
   rfl
 
 /-- The `(n - 1)`-dimensional hyperplane slice of an `n`-dimensional array `H` obtained by fixing
@@ -385,7 +390,7 @@ theorem isProperHadamardArray_fin_two_iff {ι : Type*} [Fintype ι] [DecidableEq
 
 private def finThreeComplEquiv (ι : Type*) (j : Fin 3) :
     (ι × ι) ≃ ({k : Fin 3 // k ≠ j} → ι) where
-  toFun p k := if k.1 = j.succAbove 0 then p.1 else p.2
+  toFun p k := if k.val = j.succAbove 0 then p.1 else p.2
   invFun f :=
     (f ⟨j.succAbove 0, Fin.succAbove_ne j 0⟩, f ⟨j.succAbove 1, Fin.succAbove_ne j 1⟩)
   left_inv := fun ⟨x, y⟩ ↦ by
@@ -460,10 +465,10 @@ theorem IsHadamardArray.comp_perm {n : ℕ} {ι : Type*} [Fintype ι] {H : (Fin 
     IsHadamardArray (fun x ↦ H (x ∘ σ)) := by
   refine ⟨fun x ↦ hH.apply_mem (x ∘ σ), fun j a b hab ↦ ?_⟩
   let eSub : {r : Fin n // r ≠ σ.symm j} ≃ {k : Fin n // k ≠ j} :=
-    { toFun := fun r ↦ ⟨σ r.1, fun h ↦ r.2 (by simpa using congrArg σ.symm h)⟩
-      invFun := fun k ↦ ⟨σ.symm k.1, fun h ↦ k.2 (by simpa using congrArg σ h)⟩
-      left_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.1)
-      right_inv := fun k ↦ Subtype.ext (σ.apply_symm_apply k.1) }
+    { toFun := fun r ↦ ⟨σ r.val, fun h ↦ r.property (by simpa using congrArg σ.symm h)⟩
+      invFun := fun k ↦ ⟨σ.symm k.val, fun h ↦ k.property (by simpa using congrArg σ h)⟩
+      left_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.val)
+      right_inv := fun k ↦ Subtype.ext (σ.apply_symm_apply k.val) }
   let ePi : ({k : Fin n // k ≠ j} → ι) ≃ ({r : Fin n // r ≠ σ.symm j} → ι) :=
     Equiv.arrowCongr eSub.symm (Equiv.refl ι)
   have hcomp : ∀ (c : ι) (x : {k : Fin n // k ≠ j} → ι),
@@ -518,8 +523,8 @@ theorem IsHadamardArray.comp_pi_equiv {n : ℕ} {ι κ : Type*} [Fintype ι] [Fi
     IsHadamardArray (fun x ↦ H (fun i ↦ e i (x i))) := by
   refine ⟨fun x ↦ hH.apply_mem (fun i ↦ e i (x i)), fun j a b hab ↦ ?_⟩
   let ePi : ({k : Fin n // k ≠ j} → κ) ≃ ({k : Fin n // k ≠ j} → ι) :=
-    { toFun := fun x k ↦ e k.1 (x k)
-      invFun := fun y k ↦ (e k.1).symm (y k)
+    { toFun := fun x k ↦ e k.val (x k)
+      invFun := fun y k ↦ (e k.val).symm (y k)
       left_inv := fun x ↦ by ext k; simp
       right_inv := fun y ↦ by ext k; simp }
   have hcomp : ∀ (c : κ) (x : {k : Fin n // k ≠ j} → κ),
@@ -680,7 +685,7 @@ section ProperAndReshape
 private def subtypeInsertEquiv {α ι : Type*} [DecidableEq α] (m₀ : α) :
     (ι × ({r : α // r ≠ m₀} → ι)) ≃ (α → ι) where
   toFun p r := if h : r = m₀ then p.1 else p.2 ⟨r, h⟩
-  invFun f := (f m₀, fun r ↦ f r.1)
+  invFun f := (f m₀, fun r ↦ f r.val)
   left_inv := fun ⟨_, _⟩ ↦ by
     ext1
     · simp
@@ -754,8 +759,8 @@ theorem fourDimOfSqOrder_apply {ι : Type*} (h : Matrix (ι × ι) (ι × ι) �
 private def finFourComplEquiv (ι : Type*) (j : Fin 4) :
     (ι × (ι × ι)) ≃ ({k : Fin 4 // k ≠ j} → ι) where
   toFun p k :=
-    if k.1 = j.succAbove 0 then p.1
-    else if k.1 = j.succAbove 1 then p.2.1
+    if k.val = j.succAbove 0 then p.1
+    else if k.val = j.succAbove 1 then p.2.1
     else p.2.2
   invFun f :=
     (f ⟨j.succAbove 0, Fin.succAbove_ne j 0⟩,

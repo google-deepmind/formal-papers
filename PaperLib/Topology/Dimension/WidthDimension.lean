@@ -63,6 +63,9 @@ standard Lean axioms.
   Heldermann Verlag, Lemgo, 1995, ISBN 3-88538-010-2.
 - W. Hurewicz and H. Wallman, *Dimension Theory*, Princeton Mathematical Series 4, Princeton
   University Press, Princeton, NJ, 1941, doi:10.1515/9781400875665.
+* Sebastián Donoso, Lei Jin, Alejandro Maass, Yixiao Qiao, *Directional mean dimension and
+  continuum-wise expansive $\mathbb{Z}^k$-actions*, arXiv:2108.06308 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 open Function Set Filter Metric Topology TopologicalSpace
@@ -80,14 +83,14 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- The *mesh* $\mathrm{mesh}(\mathcal{U}, d) = \sup(\{0\} \cup \{\mathrm{diam}(U) \mid U \in
 \mathcal{U}\})$ of a finite collection $\mathcal{U}$. -/
 @[expose] noncomputable def coverMesh (𝒰 : Finset (Set X)) : ℝ :=
-  sSup (insert (0 : ℝ) (Set.range fun U : 𝒰 ↦ diam U.1))
+  sSup (insert (0 : ℝ) (Set.range fun U : 𝒰 ↦ diam U.val))
 
 /-- Definitional characterization of `PaperLib.Metric.coverMesh`. -/
 theorem coverMesh_def (𝒰 : Finset (Set X)) :
-    coverMesh 𝒰 = sSup (insert (0 : ℝ) (Set.range fun U : 𝒰 ↦ diam U.1)) := rfl
+    coverMesh 𝒰 = sSup (insert (0 : ℝ) (Set.range fun U : 𝒰 ↦ diam U.val)) := rfl
 
 private lemma finite_coverMesh_set (𝒰 : Finset (Set X)) :
-    (insert (0 : ℝ) (Set.range fun U : 𝒰 ↦ diam U.1)).Finite :=
+    (insert (0 : ℝ) (Set.range fun U : 𝒰 ↦ diam U.val)).Finite :=
   (Set.finite_range _).insert 0
 
 /-- The mesh of any finite collection is nonnegative. -/
@@ -96,7 +99,7 @@ theorem coverMesh_nonneg (𝒰 : Finset (Set X)) : 0 ≤ coverMesh 𝒰 :=
 
 /-- The mesh of the empty collection is `0`. -/
 @[simp, grind =] theorem coverMesh_empty : coverMesh (∅ : Finset (Set X)) = 0 := by
-  have heq : insert (0 : ℝ) (Set.range fun U : (∅ : Finset (Set X)) ↦ diam U.1) = {0} := by
+  have heq : insert (0 : ℝ) (Set.range fun U : (∅ : Finset (Set X)) ↦ diam U.val) = {0} := by
     ext r
     simp
   rw [coverMesh, heq, csSup_singleton]
@@ -110,7 +113,7 @@ theorem diam_le_coverMesh {𝒰 : Finset (Set X)} {U : Set X} (hU : U ∈ 𝒰) 
 theorem coverMesh_le_iff {𝒰 : Finset (Set X)} {r : ℝ} (hr : 0 ≤ r) :
     coverMesh 𝒰 ≤ r ↔ ∀ U ∈ 𝒰, diam U ≤ r :=
   ⟨fun h _ hU ↦ (diam_le_coverMesh hU).trans h, fun h ↦ csSup_le (insert_nonempty _ _) fun _ hx ↦
-    hx.elim (fun h0 ↦ h0 ▸ hr) fun ⟨U, hU⟩ ↦ hU ▸ h U.1 U.2⟩
+    hx.elim (fun h0 ↦ h0 ▸ hr) fun ⟨U, hU⟩ ↦ hU ▸ h U.val U.property⟩
 
 /-- For $0 < r$, `coverMesh 𝒰 < r` iff every $U \in \mathcal{U}$ has diameter $< r$. -/
 theorem coverMesh_lt_iff {𝒰 : Finset (Set X)} {r : ℝ} (hr : 0 < r) :
@@ -123,7 +126,7 @@ theorem coverMesh_lt_iff {𝒰 : Finset (Set X)} {r : ℝ} (hr : 0 < r) :
     hm_max x ((finite_coverMesh_set 𝒰).mem_toFinset.mpr hx)
   rcases (finite_coverMesh_set 𝒰).mem_toFinset.mp hmS with rfl | ⟨U, rfl⟩
   · exact hsup.trans_lt hr
-  · exact hsup.trans_lt (h U.1 U.2)
+  · exact hsup.trans_lt (h U.val U.property)
 
 /-- Bounded members $U \in \mathcal{U}$ satisfy $\mathrm{dist}(x, y) < r$ whenever
 `coverMesh 𝒰 < r`. -/
@@ -244,10 +247,10 @@ private lemma exists_lebesgue_number_of_finset {X : Type*} [PseudoMetricSpace X]
     {𝒰 : Finset (Set X)} (h𝒰o : ∀ U ∈ 𝒰, IsOpen U) (h𝒰c : (⋃ U ∈ 𝒰, U) = univ) :
     ∃ lam > 0, ∀ x : X, ∃ U ∈ 𝒰, ball x lam ⊆ U := by
   obtain ⟨lam, hlam, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_univ
-    (fun U : 𝒰 ↦ h𝒰o U.1 U.2) fun x _ ↦ by
+    (fun U : 𝒰 ↦ h𝒰o U.val U.property) fun x _ ↦ by
       obtain ⟨U, hU, hxU⟩ := mem_iUnion₂.mp (h𝒰c ▸ mem_univ x)
       exact mem_iUnion.mpr ⟨⟨U, hU⟩, hxU⟩
-  exact ⟨lam, hlam, fun x ↦ let ⟨U, hU⟩ := hleb x (mem_univ x); ⟨U.1, U.2, hU⟩⟩
+  exact ⟨lam, hlam, fun x ↦ let ⟨U, hU⟩ := hleb x (mem_univ x); ⟨U.val, U.property, hU⟩⟩
 
 /-- For compact $X$ and $\varepsilon > 0$, `widthDim X ε ≤ l` iff $X$ admits a continuous
 $\varepsilon$-embedding into a compact metric space of covering dimension at most $l$. -/
@@ -396,29 +399,29 @@ theorem tendsto_widthDim_atTop_of_coveringDim_eq_top {X : Type*} [PseudoMetricSp
 in `WithBot ℕ∞` for every nonempty compact pseudometric space $X$. -/
 theorem iSup_widthDim_eq_coveringDim (X : Type*) [PseudoMetricSpace X] [CompactSpace X]
     [Nonempty X] :
-    (⨆ ε : Ioi (0 : ℝ), ((widthDim X ε.1 : ℕ) : WithBot ℕ∞)) = coveringDim X := by
+    (⨆ ε : Ioi (0 : ℝ), ((widthDim X ε.val : ℕ) : WithBot ℕ∞)) = coveringDim X := by
   rcases hd : coveringDim X with _ | _ | n
   · exact absurd (coveringDim_eq_bot_iff.mp hd) (not_isEmpty_of_nonempty X)
   · refine eq_top_iff.mpr (le_of_forall_lt fun a ha ↦ ?_)
     rcases a with _ | _ | m
     · exact bot_lt_iff_ne_bot.mpr (ne_of_gt <| lt_of_lt_of_le (by simp)
-        (le_iSup (fun ε : Ioi (0 : ℝ) ↦ ((widthDim X ε.1 : ℕ) : WithBot ℕ∞)) ⟨1, zero_lt_one⟩))
+        (le_iSup (fun ε : Ioi (0 : ℝ) ↦ ((widthDim X ε.val : ℕ) : WithBot ℕ∞)) ⟨1, zero_lt_one⟩))
     · exact False.elim (lt_irrefl _ ha)
     · obtain ⟨ε, hε_ge, hε_pos⟩ :=
         ((Filter.tendsto_atTop.mp (tendsto_widthDim_atTop_of_coveringDim_eq_top hd) (m + 1)).and
           self_mem_nhdsWithin).exists
       have hlt : ((m : ℕ) : WithBot ℕ∞) < ((widthDim X ε : ℕ) : WithBot ℕ∞) := by
         exact_mod_cast Nat.lt_of_lt_of_le (Nat.lt_succ_self m) hε_ge
-      exact hlt.trans_le (le_iSup (fun δ : Ioi (0 : ℝ) ↦ ((widthDim X δ.1 : ℕ) : WithBot ℕ∞))
+      exact hlt.trans_le (le_iSup (fun δ : Ioi (0 : ℝ) ↦ ((widthDim X δ.val : ℕ) : WithBot ℕ∞))
         ⟨ε, hε_pos⟩)
   · have hdn : coveringDim X = (n : WithBot ℕ∞) := hd
-    change (⨆ ε : Ioi (0 : ℝ), ((widthDim X ε.1 : ℕ) : WithBot ℕ∞)) = (n : WithBot ℕ∞)
+    change (⨆ ε : Ioi (0 : ℝ), ((widthDim X ε.val : ℕ) : WithBot ℕ∞)) = (n : WithBot ℕ∞)
     refine le_antisymm (iSup_le fun ε ↦ ?_) ?_
-    · exact_mod_cast widthDim_le_of_hasCoveringDimLE (coveringDim_le_iff.mp hdn.le) ε.2
+    · exact_mod_cast widthDim_le_of_hasCoveringDimLE (coveringDim_le_iff.mp hdn.le) ε.property
     · obtain ⟨ε, hε_eq, hε_pos⟩ :=
         ((eventually_widthDim_eq_of_coveringDim_eq hdn).and self_mem_nhdsWithin).exists
       rw [← hε_eq]
-      exact le_iSup (fun δ : Ioi (0 : ℝ) ↦ ((widthDim X δ.1 : ℕ) : WithBot ℕ∞)) ⟨ε, hε_pos⟩
+      exact le_iSup (fun δ : Ioi (0 : ℝ) ↦ ((widthDim X δ.val : ℕ) : WithBot ℕ∞)) ⟨ε, hε_pos⟩
 
 end EpsEmbeddingAndWidim
 
@@ -436,12 +439,12 @@ theorem widthDim_twoPointReal_half : widthDim ({(0 : ℝ), 1} : Set ℝ) (1 / 2)
 
 private lemma hasCoveringDimLE_unitInterval_one : HasCoveringDimLE unitInterval 1 := by
   let e : unitInterval ≃ₜ Icc (0 : Fin 1 → ℝ) 1 :=
-    { toFun := fun x ↦ ⟨fun _ ↦ x.1, fun _ ↦ x.2.1, fun _ ↦ x.2.2⟩
-      invFun := fun y ↦ ⟨y.1 0, y.2.1 0, y.2.2 0⟩
+    { toFun := fun x ↦ ⟨fun _ ↦ x.val, fun _ ↦ x.property.1, fun _ ↦ x.property.2⟩
+      invFun := fun y ↦ ⟨y.val 0, y.property.1 0, y.property.2 0⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun y ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
-      continuous_toFun := (continuous_pi fun _ ↦ continuous_subtype_val).subtype_mk _
-      continuous_invFun := ((continuous_apply 0).comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_pi fun _ ↦ continuous_subtypeVal).subtype_mk _
+      continuous_invFun := ((continuous_apply 0).comp continuous_subtypeVal).subtype_mk _ }
   exact (e.hasCoveringDimLE 1).mpr (hasCoveringDimLE_unitCube_pi 1)
 
 /-- Nontrivial width-dimension evaluation on `unitInterval`:
@@ -470,8 +473,8 @@ theorem widthDim_unitInterval_half : widthDim unitInterval (1 / 2) = 1 := by
 theorem widthDim_unitInterval_two : widthDim unitInterval 2 = 0 :=
   widthDim_eq_zero_of_diam_lt fun x y ↦ by
     rw [Subtype.dist_eq, Real.dist_eq, abs_lt]
-    have hx := x.2
-    have hy := y.2
+    have hx := x.property
+    have hy := y.property
     exact ⟨by linarith [hx.1, hy.2], by linarith [hx.2, hy.1]⟩
 
 /-- Exact asymptotic width-dimension evaluation on every $k$-dimensional unit cube $[0, 1]^k$. -/

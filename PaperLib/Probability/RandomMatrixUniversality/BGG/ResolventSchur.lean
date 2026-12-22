@@ -66,32 +66,18 @@ section DeterministicSchur
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 private lemma sum_compl_singleton_add {M : Type*} [AddCommMonoid M] (i : n) (f : n → M) :
-    f i + ∑ j : {a : n // a ≠ i}, f j.1 = ∑ x : n, f x := by
+    f i + ∑ j : {a : n // a ≠ i}, f j.val = ∑ x : n, f x := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ i)]
-  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : {a : n // a ≠ i}) _ ↦ j.1)
-    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : {a : n // a ≠ i}) _ ↦ j.val)
+    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl))
 
 /-- Complex Euclidean `L^2` operator norm is bounded by the Frobenius norm. -/
 theorem l2_opNorm_complex_le_sqrt_sum_sq (A : Matrix n n ℂ) :
-    ‖A‖ ≤ Real.sqrt (∑ i : n, ∑ j : n, ‖A i j‖ ^ 2) := by
-  rw [← Matrix.l2_opNorm_toEuclideanCLM]
-  refine (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A).opNorm_le_bound (Real.sqrt_nonneg _) fun v ↦ ?_
-  refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))).mp ?_
-  have hsum_nn : 0 ≤ ∑ i : n, ∑ j : n, ‖A i j‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  rw [mul_pow, Real.sq_sqrt hsum_nn, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-  simp_rw [Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct]
-  calc ∑ i : n, ‖∑ j : n, A i j * v.ofLp j‖ ^ 2
-      ≤ ∑ i : n, (∑ j : n, ‖A i j‖ * ‖v.ofLp j‖) ^ 2 :=
-        Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _)
-          ((norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul _ _).le)) 2
-    _ ≤ ∑ i : n, (∑ j : n, ‖A i j‖ ^ 2) * (∑ j : n, ‖v.ofLp j‖ ^ 2) :=
-        Finset.sum_le_sum fun i _ ↦
-          Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ ‖A i j‖) (fun j ↦ ‖v.ofLp j‖)
-    _ = (∑ i : n, ∑ j : n, ‖A i j‖ ^ 2) * ∑ j : n, ‖v.ofLp j‖ ^ 2 := by rw [← Finset.sum_mul]
+    ‖A‖ ≤ Real.sqrt (∑ i : n, ∑ j : n, ‖A i j‖ ^ 2) :=
+  Real.le_sqrt_of_sq_le (Matrix.l2_opNorm_sq_le_sum_sum_norm_sq A)
 
 /-- Entrywise norm bound `‖(A - z • 1)⁻¹ i j‖ ≤ (z.im)⁻¹` for Hermitian `A` and `0 < z.im`. -/
 theorem norm_resolvent_apply_le {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
@@ -144,15 +130,8 @@ theorem sum_norm_resolvent_col_sq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z :
 /-- Row Ward identity `∑_a ‖G_{ja}‖² = Im(G_{jj}) / Im(z)` for Hermitian `A` and `0 < z.im`. -/
 theorem sum_norm_resolvent_row_sq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
     (j : n) :
-    ∑ a : n, ‖(A - z • 1)⁻¹ j a‖ ^ 2 = ((A - z • 1)⁻¹ j j).im / z.im := by
-  rw [← sum_norm_resolvent_col_sq hA hz j]
-  have hsym := hA.sum_norm_conjTranspose_inv_sub_smul_one_mulVec_sq hz.ne' (Pi.single j (1 : ℂ))
-  have hcol (a : n) : ((A - z • 1)⁻¹ *ᵥ Pi.single j (1 : ℂ)) a = (A - z • 1)⁻¹ a j := by
-    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-  have hrow (a : n) : ‖((A - z • 1)⁻¹ᴴ *ᵥ Pi.single j (1 : ℂ)) a‖ = ‖(A - z • 1)⁻¹ j a‖ := by
-    simp [Matrix.mulVec, dotProduct, Pi.single_apply, Matrix.conjTranspose_apply]
-  simp_rw [hcol, hrow] at hsym
-  exact hsym
+    ∑ a : n, ‖(A - z • 1)⁻¹ j a‖ ^ 2 = ((A - z • 1)⁻¹ j j).im / z.im :=
+  hA.sum_norm_inv_sub_smul_one_apply_sq (by simpa using hz.ne') j
 
 /-- Frobenius Ward identity `∑_i ∑_j ‖G_{ij}‖² = Im(tr G) / Im(z)` for Hermitian `A`. -/
 theorem sum_norm_resolvent_sq_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im) :
@@ -182,8 +161,8 @@ theorem resolvent_transpose_of_realSym {A : Matrix n n ℂ} (hA : A.IsHermitian)
 `G_{ik} = -G_{ii} ∑_{a ≠ i} A_{ia} G^{(i)}_{ak}` for Hermitian `A` and `k ≠ i`. -/
 theorem resolvent_offDiag_row_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0)
     (i : n) (k : {a : n // a ≠ i}) :
-    (A - z • 1)⁻¹ i k.1 = -((A - z • 1)⁻¹ i i) *
-      ∑ a : {a : n // a ≠ i}, A i a.1 *
+    (A - z • 1)⁻¹ i k.val = -((A - z • 1)⁻¹ i i) *
+      ∑ a : {a : n // a ≠ i}, A i a.val *
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) a k := by
   let pM : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (A - z • 1).submatrix (↑) (↑)
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ :=
@@ -196,22 +175,22 @@ theorem resolvent_offDiag_row_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : 
     ((hA.submatrix ((↑) : {a // a ≠ i} → n)).isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
   have hinv_right : pM * R' = 1 := by rw [hsub]; exact Matrix.mul_nonsing_inv _ hu'
   have hmul_left : (A - z • 1)⁻¹ * (A - z • 1) = 1 := Matrix.nonsing_inv_mul _ hu
-  have hsys : (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i l.1) ᵥ* pM =
-      -((A - z • 1)⁻¹ i i • fun m : {a // a ≠ i} ↦ A i m.1) := by
+  have hsys : (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i l.val) ᵥ* pM =
+      -((A - z • 1)⁻¹ i i • fun m : {a // a ≠ i} ↦ A i m.val) := by
     ext m
-    have hm := congrFun (congrFun hmul_left i) m.1
+    have hm := congrFun (congrFun hmul_left i) m.val
     rw [Matrix.mul_apply, ← sum_compl_singleton_add i,
-      show (1 : Matrix n n ℂ) i m.1 = 0 by simp [m.2.symm],
-      show (A - z • 1) i m.1 = A i m.1 by simp [m.2.symm]] at hm
-    change ∑ l : {a // a ≠ i}, (A - z • 1)⁻¹ i l.1 * (A - z • 1) l.1 m.1 =
-      -((A - z • 1)⁻¹ i i * A i m.1)
+      show (1 : Matrix n n ℂ) i m.val = 0 by simp [m.property.symm],
+      show (A - z • 1) i m.val = A i m.val by simp [m.property.symm]] at hm
+    change ∑ l : {a // a ≠ i}, (A - z • 1)⁻¹ i l.val * (A - z • 1) l.val m.val =
+      -((A - z • 1)⁻¹ i i * A i m.val)
     linear_combination hm
-  have hvec : (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i l.1) =
-      -((A - z • 1)⁻¹ i i • ((fun m : {a // a ≠ i} ↦ A i m.1) ᵥ* R')) := by
-    calc (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i l.1)
-        = (fun l ↦ (A - z • 1)⁻¹ i l.1) ᵥ* (pM * R') := by rw [hinv_right, Matrix.vecMul_one]
-      _ = ((fun l ↦ (A - z • 1)⁻¹ i l.1) ᵥ* pM) ᵥ* R' := (Matrix.vecMul_vecMul _ _ _).symm
-      _ = -((A - z • 1)⁻¹ i i • ((fun m : {a // a ≠ i} ↦ A i m.1) ᵥ* R')) := by
+  have hvec : (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i l.val) =
+      -((A - z • 1)⁻¹ i i • ((fun m : {a // a ≠ i} ↦ A i m.val) ᵥ* R')) := by
+    calc (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ i l.val)
+        = (fun l ↦ (A - z • 1)⁻¹ i l.val) ᵥ* (pM * R') := by rw [hinv_right, Matrix.vecMul_one]
+      _ = ((fun l ↦ (A - z • 1)⁻¹ i l.val) ᵥ* pM) ᵥ* R' := (Matrix.vecMul_vecMul _ _ _).symm
+      _ = -((A - z • 1)⁻¹ i i • ((fun m : {a // a ≠ i} ↦ A i m.val) ᵥ* R')) := by
           rw [hsys, Matrix.neg_vecMul, Matrix.smul_vecMul]
   have hk := congrFun hvec k
   simpa [Matrix.vecMul, dotProduct, neg_mul] using hk
@@ -220,9 +199,10 @@ theorem resolvent_offDiag_row_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : 
 `G_{ji} = -G_{ii} ∑_{a ≠ i} G^{(i)}_{ja} A_{ai}` for Hermitian `A` and `j ≠ i`. -/
 theorem resolvent_offDiag_col_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0)
     (i : n) (j : {a : n // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 i = -((A - z • 1)⁻¹ i i) *
+    (A - z • 1)⁻¹ j.val i = -((A - z • 1)⁻¹ i i) *
       ∑ a : {a : n // a ≠ i},
-        (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a * A a.1 i := by
+        (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) -
+            z • 1)⁻¹) j a * A a.val i := by
   let pM : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (A - z • 1).submatrix (↑) (↑)
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ :=
     ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹
@@ -234,22 +214,22 @@ theorem resolvent_offDiag_col_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : 
     ((hA.submatrix ((↑) : {a // a ≠ i} → n)).isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
   have hinv_left : R' * pM = 1 := by rw [hsub]; exact Matrix.nonsing_inv_mul _ hu'
   have hmul_right : (A - z • 1) * (A - z • 1)⁻¹ = 1 := Matrix.mul_nonsing_inv _ hu
-  have hsys : pM *ᵥ (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ l.1 i) =
-      -((A - z • 1)⁻¹ i i • fun m : {a // a ≠ i} ↦ A m.1 i) := by
+  have hsys : pM *ᵥ (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ l.val i) =
+      -((A - z • 1)⁻¹ i i • fun m : {a // a ≠ i} ↦ A m.val i) := by
     ext m
-    have hm := congrFun (congrFun hmul_right m.1) i
+    have hm := congrFun (congrFun hmul_right m.val) i
     rw [Matrix.mul_apply, ← sum_compl_singleton_add i,
-      show (1 : Matrix n n ℂ) m.1 i = 0 by simp [m.2],
-      show (A - z • 1) m.1 i = A m.1 i by simp [m.2]] at hm
-    change ∑ l : {a // a ≠ i}, (A - z • 1) m.1 l.1 * (A - z • 1)⁻¹ l.1 i =
-      -((A - z • 1)⁻¹ i i * A m.1 i)
+      show (1 : Matrix n n ℂ) m.val i = 0 by simp [m.property],
+      show (A - z • 1) m.val i = A m.val i by simp [m.property]] at hm
+    change ∑ l : {a // a ≠ i}, (A - z • 1) m.val l.val * (A - z • 1)⁻¹ l.val i =
+      -((A - z • 1)⁻¹ i i * A m.val i)
     linear_combination hm
-  have hvec : (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ l.1 i) =
-      -((A - z • 1)⁻¹ i i • (R' *ᵥ fun m : {a // a ≠ i} ↦ A m.1 i)) := by
-    calc (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ l.1 i)
-        = R' *ᵥ (pM *ᵥ fun l ↦ (A - z • 1)⁻¹ l.1 i) := by
+  have hvec : (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ l.val i) =
+      -((A - z • 1)⁻¹ i i • (R' *ᵥ fun m : {a // a ≠ i} ↦ A m.val i)) := by
+    calc (fun l : {a // a ≠ i} ↦ (A - z • 1)⁻¹ l.val i)
+        = R' *ᵥ (pM *ᵥ fun l ↦ (A - z • 1)⁻¹ l.val i) := by
           rw [Matrix.mulVec_mulVec, hinv_left, Matrix.one_mulVec]
-      _ = -((A - z • 1)⁻¹ i i • (R' *ᵥ fun m : {a // a ≠ i} ↦ A m.1 i)) := by
+      _ = -((A - z • 1)⁻¹ i i • (R' *ᵥ fun m : {a // a ≠ i} ↦ A m.val i)) := by
           rw [hsys, Matrix.mulVec_neg, Matrix.mulVec_smul]
   have hj := congrFun hvec j
   simpa [Matrix.mulVec, dotProduct, neg_mul] using hj
@@ -258,24 +238,25 @@ theorem resolvent_offDiag_col_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : 
 `G_{jk} - G^{(i)}_{jk} = G_{ji} G_{ik} / G_{ii}` for Hermitian `A` and `j, k ≠ i`. -/
 theorem resolvent_sub_minor_eq_div {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : 0 < z.im)
     (i : n) (j k : {a : n // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 k.1 -
+    (A - z • 1)⁻¹ j.val k.val -
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j k =
-      (A - z • 1)⁻¹ j.1 i * (A - z • 1)⁻¹ i k.1 / (A - z • 1)⁻¹ i i := by
+      (A - z • 1)⁻¹ j.val i * (A - z • 1)⁻¹ i k.val / (A - z • 1)⁻¹ i i := by
   have him := hA.im_inv_sub_smul_one_apply_self_pos (by simpa using hz) i
   have hGii_ne : (A - z • 1)⁻¹ i i ≠ 0 := fun h0 ↦ by simp [h0] at him
   have hmin := hA.inv_sub_smul_one_apply_minor hz.ne' i j k
   have hcol := resolvent_offDiag_col_eq hA hz.ne' i j
   have hrow := resolvent_offDiag_row_eq hA hz.ne' i k
-  have hstar_row (a : {a // a ≠ i}) : star (A a.1 i) = A i a.1 := hA.apply i a.1
-  have hrow_eq : (star (fun a : {a // a ≠ i} ↦ A a.1 i) ᵥ*
+  have hstar_row (a : {a // a ≠ i}) : star (A a.val i) = A i a.val := hA.apply i a.val
+  have hrow_eq : (star (fun a : {a // a ≠ i} ↦ A a.val i) ᵥ*
       (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹)) k =
-      ∑ a : {a // a ≠ i}, A i a.1 *
+      ∑ a : {a // a ≠ i}, A i a.val *
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) a k := by
     simp [Matrix.vecMul, dotProduct, hstar_row]
   have hcol_eq : ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-      fun a : {a // a ≠ i} ↦ A a.1 i) j =
+      fun a : {a // a ≠ i} ↦ A a.val i) j =
       ∑ a : {a // a ≠ i},
-        (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a * A a.1 i := by
+        (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) -
+            z • 1)⁻¹) j a * A a.val i := by
     rfl
   rw [hrow_eq, hcol_eq] at hmin
   rw [hcol, hrow]
@@ -287,16 +268,16 @@ if `0 ≤ w j ≤ M`, then `‖∑_{j ≠ i} w_j (G_{jj} - G^{(i)}_{jj})‖ ≤ 
 theorem norm_sum_mul_resolvent_diag_sub_minor_le {A : Matrix n n ℂ} (hA : A.IsHermitian)
     {z : ℂ} (hz : 0 < z.im) (i : n) (w : n → ℝ) {M : ℝ} (hw_nn : ∀ j, 0 ≤ w j)
     (hw_le : ∀ j, w j ≤ M) :
-    ‖∑ j : {a : n // a ≠ i}, (w j.1 : ℂ) * ((A - z • 1)⁻¹ j.1 j.1 -
+    ‖∑ j : {a : n // a ≠ i}, (w j.val : ℂ) * ((A - z • 1)⁻¹ j.val j.val -
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j)‖ ≤
       M / z.im := by
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ :=
     ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹
-  let aᵢ : {a // a ≠ i} → ℂ := fun a ↦ A a.1 i
+  let aᵢ : {a // a ≠ i} → ℂ := fun a ↦ A a.val i
   have hM_nn : 0 ≤ M := (hw_nn i).trans (hw_le i)
   have hB : (A.submatrix ((↑) : {a // a ≠ i} → n) (↑)).IsHermitian := hA.submatrix _
   have hdiff (j : {a // a ≠ i}) :
-      (A - z • 1)⁻¹ j.1 j.1 - R' j j =
+      (A - z • 1)⁻¹ j.val j.val - R' j j =
         (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j * (star aᵢ ᵥ* R') j) := by
     have h := hA.inv_sub_smul_one_apply_minor hz.ne' i j j
     linear_combination h
@@ -326,18 +307,19 @@ theorem norm_sum_mul_resolvent_diag_sub_minor_le {A : Matrix n n ℂ} (hA : A.Is
       Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     nlinarith [sq_nonneg ((∑ j : {a // a ≠ i}, ‖(R' *ᵥ aᵢ) j‖ * ‖(R'ᴴ *ᵥ aᵢ) j‖) -
       ∑ j : {a // a ≠ i}, ‖(R' *ᵥ aᵢ) j‖ ^ 2)]
-  calc ‖∑ j : {a // a ≠ i}, (w j.1 : ℂ) * ((A - z • 1)⁻¹ j.1 j.1 - R' j j)‖
-      ≤ ∑ j : {a // a ≠ i}, ‖(w j.1 : ℂ) * ((A - z • 1)⁻¹ j.1 j.1 - R' j j)‖ := norm_sum_le _ _
+  calc ‖∑ j : {a // a ≠ i}, (w j.val : ℂ) * ((A - z • 1)⁻¹ j.val j.val - R' j j)‖
+      ≤ ∑ j : {a // a ≠ i}, ‖(w j.val : ℂ) * ((A - z • 1)⁻¹ j.val j.val - R' j j)‖ :=
+          norm_sum_le _ _
     _ = ∑ j : {a // a ≠ i},
-          w j.1 * ‖(A - z • 1)⁻¹ i i‖ * (‖(R' *ᵥ aᵢ) j‖ * ‖(R'ᴴ *ᵥ aᵢ) j‖) :=
+          w j.val * ‖(A - z • 1)⁻¹ i i‖ * (‖(R' *ᵥ aᵢ) j‖ * ‖(R'ᴴ *ᵥ aᵢ) j‖) :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [hdiff j, norm_mul, norm_mul, norm_mul, Complex.norm_real,
-            Real.norm_of_nonneg (hw_nn j.1), hstar_norm j]; ring
+            Real.norm_of_nonneg (hw_nn j.val), hstar_norm j]; ring
     _ ≤ ∑ j : {a // a ≠ i},
           M * ‖(A - z • 1)⁻¹ i i‖ * (‖(R' *ᵥ aᵢ) j‖ * ‖(R'ᴴ *ᵥ aᵢ) j‖) :=
         Finset.sum_le_sum fun j _ ↦
           mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_right (hw_le j.1) (norm_nonneg _))
+            (mul_le_mul_of_nonneg_right (hw_le j.val) (norm_nonneg _))
             (mul_nonneg (norm_nonneg _) (norm_nonneg _))
     _ = M * ‖(A - z • 1)⁻¹ i i‖ * ∑ j : {a // a ≠ i}, ‖(R' *ᵥ aᵢ) j‖ * ‖(R'ᴴ *ᵥ aᵢ) j‖ := by
         rw [← Finset.mul_sum]
@@ -353,31 +335,31 @@ theorem norm_sum_mul_resolvent_diag_sub_minor_le {A : Matrix n n ℂ} (hA : A.Is
 `A_{ii} - (a_iᴴ G^{(i)} a_i - ∑_{j≠i} S_{ij} G^{(i)}_{jj})`. -/
 def wignerQuadFluct (A : Matrix n n ℂ) (S : n → n → ℝ) (z : ℂ) (i : n) : ℂ :=
   A i i -
-    (star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+    (star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-          fun a : {a // a ≠ i} ↦ A a.1 i) -
-      ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+          fun a : {a // a ≠ i} ↦ A a.val i) -
+      ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j)
 
 /-- Definitional expansion of `ProbabilityTheory.wignerQuadFluct`. -/
 theorem wignerQuadFluct_def (A : Matrix n n ℂ) (S : n → n → ℝ) (z : ℂ) (i : n) :
     wignerQuadFluct A S z i = A i i -
-      (star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+      (star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-            fun a : {a // a ≠ i} ↦ A a.1 i) -
-        ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+            fun a : {a // a ≠ i} ↦ A a.val i) -
+        ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j) := (rfl)
 
 /-- Weighted leave-one-out minor shift `∑_{j ≠ i} S_{ij} (G_{jj} - G^{(i)}_{jj})`. -/
 def wignerMinorShift (A : Matrix n n ℂ) (S : n → n → ℝ) (z : ℂ) (i : n) : ℂ :=
-  ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
-    ((A - z • 1)⁻¹ j.1 j.1 -
+  ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
+    ((A - z • 1)⁻¹ j.val j.val -
       (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j)
 
 /-- Definitional expansion of `ProbabilityTheory.wignerMinorShift`. -/
 theorem wignerMinorShift_def (A : Matrix n n ℂ) (S : n → n → ℝ) (z : ℂ) (i : n) :
-    wignerMinorShift A S z i = ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
-      ((A - z • 1)⁻¹ j.1 j.1 -
+    wignerMinorShift A S z i = ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
+      ((A - z • 1)⁻¹ j.val j.val -
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j) := (rfl)
 
 /-- Total generalized Wigner self-consistent error
@@ -402,17 +384,17 @@ theorem resolvent_diag_mul_selfConsistent_eq_neg_one {A : Matrix n n ℂ} (hA : 
   have hinv := hA.inv_inv_sub_smul_one_apply_self (by simpa using hz.ne') i
   have hsum_split : ∑ j : n, (S i j : ℂ) * (A - z • 1)⁻¹ j j =
       (S i i : ℂ) * (A - z • 1)⁻¹ i i +
-        ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) * (A - z • 1)⁻¹ j.1 j.1 :=
+        ∑ j : {a // a ≠ i}, (S i j.val : ℂ) * (A - z • 1)⁻¹ j.val j.val :=
     (sum_compl_singleton_add i fun j ↦ (S i j : ℂ) * (A - z • 1)⁻¹ j j).symm
-  have hshift_sum : ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) * (A - z • 1)⁻¹ j.1 j.1 -
+  have hshift_sum : ∑ j : {a // a ≠ i}, (S i j.val : ℂ) * (A - z • 1)⁻¹ j.val j.val -
       wignerMinorShift A S z i =
-      ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+      ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j := by
     rw [wignerMinorShift_def, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   have hinside : z + (∑ j : n, (S i j : ℂ) * (A - z • 1)⁻¹ j j) - wignerSchurError A S z i =
       -((A - z • 1)⁻¹ i i)⁻¹ := by
-    rw [wignerSchurError_def, wignerQuadFluct_def, hsum_split, hinv]
+    rw [wignerSchurError_def, wignerQuadFluct_def, hsum_split, hinv, Matrix.minorResolvent_def]
     linear_combination hshift_sum
   rw [hinside, mul_neg, mul_inv_cancel₀ hGii_ne]
 
@@ -425,7 +407,7 @@ theorem norm_wignerMinorShift_le_of_offDiag_le {A : Matrix n n ℂ} (hA : A.IsHe
     (hoff : ∀ j : {a : n // a ≠ i},
       ‖∑ a : {a : n // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im)) :
@@ -435,25 +417,26 @@ theorem norm_wignerMinorShift_le_of_offDiag_le {A : Matrix n n ℂ} (hA : A.IsHe
           z.im) := by
   let Bmat : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := A.submatrix (↑) (↑)
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (Bmat - z • 1)⁻¹
-  let aᵢ : {a // a ≠ i} → ℂ := fun a ↦ A a.1 i
+  let aᵢ : {a // a ≠ i} → ℂ := fun a ↦ A a.val i
   have hB_herm : Bmat.IsHermitian := hA.submatrix _
-  have hB_real : ∀ a b, (Bmat a b).im = 0 := fun a b ↦ hR a.1 b.1
+  have hB_real : ∀ a b, (Bmat a b).im = 0 := fun a b ↦ hR a.val b.val
   have hR'_t : R'ᵀ = R' := resolvent_transpose_of_realSym hB_herm hB_real z
   have hM_nn : 0 ≤ M := (hS_nn i).trans (hS_le i)
   have hsym_vec (j : {a // a ≠ i}) : (star aᵢ ᵥ* R') j = (R' *ᵥ aᵢ) j := by
     simp only [Matrix.vecMul, Matrix.mulVec, dotProduct]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hstar : star (aᵢ a) = aᵢ a := Complex.conj_eq_iff_im.mpr (hR a.1 i)
+    have hstar : star (aᵢ a) = aᵢ a := Complex.conj_eq_iff_im.mpr (hR a.val i)
     have hRa : R' a j = R' j a := by
       have := congrFun (congrFun hR'_t j) a
       simpa [Matrix.transpose_apply] using this
     rw [Pi.star_apply, hstar, hRa, mul_comm]
   have hdiff_norm (j : {a // a ≠ i}) :
-      ‖(A - z • 1)⁻¹ j.1 j.1 - R' j j‖ ≤
+      ‖(A - z • 1)⁻¹ j.val j.val - R' j j‖ ≤
         ‖(A - z • 1)⁻¹ i i‖ * B ^ 2 * ((R' j j).im / z.im) := by
-    have h1 : (A - z • 1)⁻¹ j.1 j.1 - R' j j = (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j) ^ 2 := by
+    have h1 : (A - z • 1)⁻¹ j.val j.val - R' j j = (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j) ^ 2 := by
       have h := hA.inv_sub_smul_one_apply_minor hz.ne' i j j
-      change (A - z • 1)⁻¹ j.1 j.1 = R' j j + (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j * (star aᵢ ᵥ* R') j)
+      change (A - z • 1)⁻¹ j.val j.val =
+          R' j j + (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j * (star aᵢ ᵥ* R') j)
         at h
       rw [hsym_vec j] at h
       linear_combination h
@@ -470,12 +453,13 @@ theorem norm_wignerMinorShift_le_of_offDiag_le {A : Matrix n n ℂ} (hA : A.IsHe
           mul_le_mul_of_nonneg_left hsq (norm_nonneg _)
       _ = ‖(A - z • 1)⁻¹ i i‖ * B ^ 2 * ((R' j j).im / z.im) := by ring
   rw [wignerMinorShift_def]
-  calc ‖∑ j : {a // a ≠ i}, (S i j.1 : ℂ) * ((A - z • 1)⁻¹ j.1 j.1 - R' j j)‖
-      ≤ ∑ j : {a // a ≠ i}, ‖(S i j.1 : ℂ) * ((A - z • 1)⁻¹ j.1 j.1 - R' j j)‖ := norm_sum_le _ _
+  calc ‖∑ j : {a // a ≠ i}, (S i j.val : ℂ) * ((A - z • 1)⁻¹ j.val j.val - R' j j)‖
+      ≤ ∑ j : {a // a ≠ i}, ‖(S i j.val : ℂ) * ((A - z • 1)⁻¹ j.val j.val - R' j j)‖ :=
+          norm_sum_le _ _
     _ ≤ ∑ j : {a // a ≠ i}, M * (‖(A - z • 1)⁻¹ i i‖ * B ^ 2 * ((R' j j).im / z.im)) :=
         Finset.sum_le_sum fun j _ ↦ by
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn j.1)]
-          exact mul_le_mul (hS_le j.1) (hdiff_norm j) (norm_nonneg _) hM_nn
+          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hS_nn j.val)]
+          exact mul_le_mul (hS_le j.val) (hdiff_norm j) (norm_nonneg _) hM_nn
     _ = ‖(A - z • 1)⁻¹ i i‖ * M * B ^ 2 * (∑ j : {a // a ≠ i}, (R' j j).im / z.im) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ by ring
@@ -512,61 +496,14 @@ theorem symMatrixOfUpper_apply_eq_upperIdx {N : ℕ}
   rw [symMatrixOfUpper_def, upperIdx_def, Matrix.of_apply]
   split_ifs <;> rfl
 
-private lemma continuous_resolvent_of_continuous_hermitian {α m : Type*} [TopologicalSpace α]
-    [Fintype m] [DecidableEq m] (f : α → Matrix m m ℂ)
-    (hf_cont : ∀ p q : m, Continuous fun x ↦ f x p q) (hf_herm : ∀ x, (f x).IsHermitian)
-    {z : ℂ} (hz : 0 < z.im) :
-    Continuous fun x : α ↦ (f x - z • 1)⁻¹ := by
-  refine continuous_pi fun a ↦ continuous_pi fun b ↦ ?_
-  rw [continuous_iff_continuousAt]
-  intro x
-  rw [ContinuousAt, Metric.tendsto_nhds]
-  intro ε hε
-  set M : ℝ := (Fintype.card m : ℝ) + 1
-  have hM_pos : 0 < M := by positivity
-  set δ_e : ℝ := ε * z.im ^ 2 / M
-  have hδe_pos : 0 < δ_e := by positivity
-  have hopen : IsOpen {y : α | ∀ p q : m, ‖f y p q - f x p q‖ < δ_e} := by
-    have hfin : {y : α | ∀ p q : m, ‖f y p q - f x p q‖ < δ_e} =
-        ⋂ p : m, ⋂ q : m, {y : α | ‖f y p q - f x p q‖ < δ_e} := by ext y; simp
-    rw [hfin]
-    exact isOpen_iInter_of_finite fun p ↦ isOpen_iInter_of_finite fun q ↦
-      isOpen_lt (((hf_cont p q).sub continuous_const).norm) continuous_const
-  have hmem : x ∈ {y : α | ∀ p q : m, ‖f y p q - f x p q‖ < δ_e} := by
-    intro p q; simpa using hδe_pos
-  have hnhds : {y : α | ∀ p q : m, ‖f y p q - f x p q‖ < δ_e} ∈ 𝓝 x := hopen.mem_nhds hmem
-  filter_upwards [hnhds] with y hentry
-  rw [dist_eq_norm]
-  have hop : ‖f y - f x‖ ≤ (Fintype.card m : ℝ) * δ_e := by
-    refine (l2_opNorm_complex_le_sqrt_sum_sq _).trans ?_
-    have hsq : ∑ p : m, ∑ q : m, ‖(f y - f x) p q‖ ^ 2 ≤ ((Fintype.card m : ℝ) * δ_e) ^ 2 := by
-      calc ∑ p : m, ∑ q : m, ‖(f y - f x) p q‖ ^ 2
-          ≤ ∑ _p : m, ∑ _q : m, δ_e ^ 2 :=
-            Finset.sum_le_sum fun p _ ↦ Finset.sum_le_sum fun q _ ↦
-              pow_le_pow_left₀ (norm_nonneg _) (hentry p q).le 2
-        _ = ((Fintype.card m : ℝ) * δ_e) ^ 2 := by simp [Finset.sum_const, nsmul_eq_mul]; ring
-    exact (Real.sqrt_le_sqrt hsq).trans_eq (Real.sqrt_sq (by positivity))
-  have hEntry : ‖(f y - z • 1)⁻¹ a b - (f x - z • 1)⁻¹ a b‖ ≤
-      ‖(f y - z • 1)⁻¹ - (f x - z • 1)⁻¹‖ := by
-    simpa [Matrix.sub_apply] using
-      Matrix.norm_apply_le_l2_opNorm ((f y - z • 1)⁻¹ - (f x - z • 1)⁻¹) a b
-  calc ‖(f y - z • 1)⁻¹ a b - (f x - z • 1)⁻¹ a b‖
-      ≤ ‖f y - f x‖ / z.im ^ 2 :=
-        hEntry.trans (norm_resolvent_sub_matrix_le (hf_herm y) (hf_herm x) hz)
-    _ ≤ ((Fintype.card m : ℝ) * δ_e) / z.im ^ 2 := div_le_div_of_nonneg_right hop (sq_nonneg _)
-    _ = ε * ((Fintype.card m : ℝ) / M) := by dsimp only [δ_e]; field_simp [hz.ne', hM_pos.ne']
-    _ < ε * 1 := by
-        refine mul_lt_mul_of_pos_left ?_ hε
-        rw [div_lt_one hM_pos]; dsimp only [M]; linarith
-    _ = ε := mul_one ε
-
 /-- Continuity of the resolvent `x ↦ (symMatrixOfUpper x - z • 1)⁻¹` for `0 < z.im`. -/
 @[fun_prop]
 theorem continuous_resolvent_symMatrixOfUpper {N : ℕ} {z : ℂ} (hz : 0 < z.im) :
     Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
       (symMatrixOfUpper x - z • 1)⁻¹ :=
-  continuous_resolvent_of_continuous_hermitian symMatrixOfUpper
-    (fun p q ↦ continuous_symMatrixOfUpper_apply p q) isHermitian_symMatrixOfUpper hz
+  (continuous_pi fun p ↦ continuous_pi fun q ↦
+    continuous_symMatrixOfUpper_apply p q).matrix_inv_sub_smul_one
+    isHermitian_symMatrixOfUpper (by simpa using hz.ne')
 
 /-- Continuity of the `i`-th principal minor resolvent of `symMatrixOfUpper x` for `0 < z.im`. -/
 @[fun_prop]
@@ -574,10 +511,9 @@ theorem continuous_minorResolvent_symMatrixOfUpper {N : ℕ} {z : ℂ} (hz : 0 <
     Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
       (((symMatrixOfUpper x).submatrix (↑) (↑) :
         Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ :=
-  continuous_resolvent_of_continuous_hermitian
-    (fun x ↦ (symMatrixOfUpper x).submatrix ((↑) : {a // a ≠ i} → Fin N) (↑))
-    (fun p q ↦ continuous_symMatrixOfUpper_apply p.1 q.1)
-    (fun x ↦ (isHermitian_symMatrixOfUpper x).submatrix _) hz
+  (continuous_pi fun p : {a : Fin N // a ≠ i} ↦ continuous_pi fun q : {a : Fin N // a ≠ i} ↦
+    continuous_symMatrixOfUpper_apply p.val q.val).matrix_inv_sub_smul_one
+    (fun x ↦ (isHermitian_symMatrixOfUpper x).submatrix _) (by simpa using hz.ne')
 
 /-- Coordinate projections on a finite product space inherit `HasSubgaussianMGF`. -/
 theorem hasSubgaussianMGF_eval_pi {ι : Type*} [Fintype ι]
@@ -777,41 +713,41 @@ theorem continuous_minorImTrace {N : ℕ} {z : ℂ} (hz : 0 < z.im) (i : Fin N) 
 
 private def rowOffDiagPred {N : ℕ} (i : Fin N)
     (e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : Prop :=
-  (e.1.1 = i ∨ e.1.2 = i) ∧ e.1.1 ≠ e.1.2
+  (e.val.1 = i ∨ e.val.2 = i) ∧ e.val.1 ≠ e.val.2
 
 private instance instBggU1 {N : ℕ} (i : Fin N) : DecidablePred (rowOffDiagPred i) :=
   fun _ ↦ inferInstanceAs (Decidable ((_ = _ ∨ _ = _) ∧ _ ≠ _))
 
 private lemma rowOffDiagPred_upperIdx {N : ℕ} (i : Fin N) (a : {a : Fin N // a ≠ i}) :
-    rowOffDiagPred i (upperIdx i a.1) := by
+    rowOffDiagPred i (upperIdx i a.val) := by
   rw [upperIdx_def, rowOffDiagPred]
   split_ifs with h
-  · exact ⟨Or.inl rfl, a.2.symm⟩
-  · exact ⟨Or.inr rfl, a.2⟩
+  · exact ⟨Or.inl rfl, a.property.symm⟩
+  · exact ⟨Or.inr rfl, a.property⟩
 
 private lemma not_rowOffDiagPred_upperIdx_minor {N : ℕ} (i : Fin N)
     (a b : {a : Fin N // a ≠ i}) :
-    ¬rowOffDiagPred i (upperIdx a.1 b.1) := by
+    ¬rowOffDiagPred i (upperIdx a.val b.val) := by
   rw [upperIdx_def, rowOffDiagPred]
   split_ifs with h
   · rintro ⟨h1 | h2, _⟩
-    · exact a.2 h1
-    · exact b.2 h2
+    · exact a.property h1
+    · exact b.property h2
   · rintro ⟨h1 | h2, _⟩
-    · exact b.2 h1
-    · exact a.2 h2
+    · exact b.property h1
+    · exact a.property h2
 
 private lemma upperIdx_row_injective {N : ℕ} (i : Fin N) :
     Function.Injective (fun a : {a : Fin N // a ≠ i} ↦
-      (⟨upperIdx i a.1, rowOffDiagPred_upperIdx i a⟩ : Subtype (rowOffDiagPred i))) := by
+      (⟨upperIdx i a.val, rowOffDiagPred_upperIdx i a⟩ : Subtype (rowOffDiagPred i))) := by
   intro a b hab
-  have hval : upperIdx i a.1 = upperIdx i b.1 := congrArg Subtype.val hab
-  have hpair : (upperIdx i a.1).1 = (upperIdx i b.1).1 := congrArg Subtype.val hval
+  have hval : upperIdx i a.val = upperIdx i b.val := congrArg Subtype.val hab
+  have hpair : (upperIdx i a.val).val = (upperIdx i b.val).val := congrArg Subtype.val hval
   rw [upperIdx_def, upperIdx_def] at hpair
   split_ifs at hpair with ha hb hb
   · exact Subtype.ext (congrArg Prod.snd hpair)
-  · exfalso; exact b.2 (congrArg Prod.fst hpair).symm
-  · exfalso; exact a.2 (congrArg Prod.fst hpair)
+  · exfalso; exact b.property (congrArg Prod.fst hpair).symm
+  · exfalso; exact a.property (congrArg Prod.fst hpair)
   · exact Subtype.ext (congrArg Prod.fst hpair)
 
 private lemma minor_eq_of_slice {N : ℕ} (i : Fin N)
@@ -835,8 +771,8 @@ private lemma row_entry_of_slice {N : ℕ} (i : Fin N)
     symMatrixOfUpper
       ((MeasurableEquiv.piEquivPiSubtypeProd
         (fun _ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ ℝ) (rowOffDiagPred i)).symm
-          (u, y)) a.1 i =
-    (u ⟨upperIdx i a.1, rowOffDiagPred_upperIdx i a⟩ : ℂ) := by
+          (u, y)) a.val i =
+    (u ⟨upperIdx i a.val, rowOffDiagPred_upperIdx i a⟩ : ℂ) := by
   rw [symMatrixOfUpper_apply_eq_upperIdx, upperIdx_comm]
   have hp := rowOffDiagPred_upperIdx i a
   simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd_symm_apply, hp]
@@ -853,7 +789,7 @@ theorem measureReal_wignerOffDiagSum_selfNorm_ge_le {N : ℕ}
           ‖∑ a : {a // a ≠ i},
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j a *
-                symMatrixOfUpper x a.1 i‖} ≤
+                symMatrixOfUpper x a.val i‖} ≤
       4 * Real.exp (-(t ^ 2 / 4)) := by
   have hmeas : MeasurableSet
       {x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ |
@@ -861,7 +797,7 @@ theorem measureReal_wignerOffDiagSum_selfNorm_ge_le {N : ℕ}
           ‖∑ a : {a // a ≠ i},
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j a *
-                symMatrixOfUpper x a.1 i‖} := by
+                symMatrixOfUpper x a.val i‖} := by
     refine (isClosed_le ?_ ?_).measurableSet
     · exact continuous_const.mul
         ((continuous_const.mul (continuous_minorImDiag hz i j)).sqrt)
@@ -869,26 +805,27 @@ theorem measureReal_wignerOffDiagSum_selfNorm_ge_le {N : ℕ}
           ∑ a : {a // a ≠ i},
             (((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j a *
-              symMatrixOfUpper x a.1 i := by fun_prop
+              symMatrixOfUpper x a.val i := by fun_prop
       exact hsum.norm
   refine measureReal_pi_le_of_slice ν (rowOffDiagPred i) hmeas (by positivity) fun y ↦ ?_
   let e := MeasurableEquiv.piEquivPiSubtypeProd
     (fun _ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ ℝ) (rowOffDiagPred i)
   let μ₁ : Measure (Subtype (rowOffDiagPred i) → ℝ) :=
-    Measure.pi fun r : Subtype (rowOffDiagPred i) ↦ ν r.1
+    Measure.pi fun r : Subtype (rowOffDiagPred i) ↦ ν r.val
   let x₀ := e.symm (0, y)
   let Bmat : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (symMatrixOfUpper x₀).submatrix (↑) (↑)
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (Bmat - z • 1)⁻¹
   have hB_herm : Bmat.IsHermitian := (isHermitian_symMatrixOfUpper x₀).submatrix _
   let emb : {a : Fin N // a ≠ i} → Subtype (rowOffDiagPred i) :=
-    fun a ↦ ⟨upperIdx i a.1, rowOffDiagPred_upperIdx i a⟩
+    fun a ↦ ⟨upperIdx i a.val, rowOffDiagPred_upperIdx i a⟩
   let X : {a : Fin N // a ≠ i} → (Subtype (rowOffDiagPred i) → ℝ) → ℝ :=
     fun a u ↦ u (emb a)
   have hindep : iIndepFun X μ₁ :=
     (iIndepFun_pi (X := fun _ ↦ id) (fun _ ↦ aemeasurable_id)).precomp
       (upperIdx_row_injective i)
   have hX : ∀ a : {a // a ≠ i}, HasSubgaussianMGF (X a) K μ₁ := fun a ↦
-    hasSubgaussianMGF_eval_pi (fun r : Subtype (rowOffDiagPred i) ↦ ν r.1) (emb a) (hν (emb a).1)
+    hasSubgaussianMGF_eval_pi (fun r : Subtype (rowOffDiagPred i) ↦ ν r.val) (emb a) (hν
+        (emb a).val)
   have hward : ∑ a : {a // a ≠ i}, ‖R' j a‖ ^ 2 = minorImDiag x₀ z i j :=
     sum_norm_resolvent_row_sq hB_herm hz j
   have hdiag_pos : 0 < minorImDiag x₀ z i j := minorImDiag_pos x₀ hz i j
@@ -899,7 +836,7 @@ theorem measureReal_wignerOffDiagSum_selfNorm_ge_le {N : ℕ}
         ‖∑ a : {a // a ≠ i},
             (((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j a *
-              symMatrixOfUpper x a.1 i‖}} =
+              symMatrixOfUpper x a.val i‖}} =
       {u | t * Real.sqrt c ≤ ‖∑ a : {a // a ≠ i}, R' j a * (X a u : ℂ)‖} := by
     ext u
     simp only [mem_ofPred_eq]
@@ -909,7 +846,7 @@ theorem measureReal_wignerOffDiagSum_selfNorm_ge_le {N : ℕ}
     have hsum_eq : ∑ a : {a // a ≠ i},
         (((symMatrixOfUpper (e.symm (u, y))).submatrix (↑) (↑) :
           Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j a *
-          symMatrixOfUpper (e.symm (u, y)) a.1 i =
+          symMatrixOfUpper (e.symm (u, y)) a.val i =
         ∑ a : {a // a ≠ i}, R' j a * (X a u : ℂ) := by
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [row_entry_of_slice i u y a]
@@ -935,34 +872,34 @@ theorem measureReal_wignerQuadForm_selfNorm_ge_le {N : ℕ} (hN : 2 ≤ N)
     {z : ℂ} (hz : 0 < z.im) (i : Fin N) {u : ℝ} (hu : 64 ≤ u) :
     (Measure.pi ν).real
       {x | u * (K : ℝ) * Real.sqrt (minorImTrace x z i) ≤
-          ‖star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.1 i) ⬝ᵥ
+          ‖star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.val i) ⬝ᵥ
               ((((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-                fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.1 i) -
-            ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+                fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.val i) -
+            ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j j‖} ≤
       4 * Real.exp (-(u / 64)) := by
   have hmeas : MeasurableSet
       {x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ |
         u * (K : ℝ) * Real.sqrt (minorImTrace x z i) ≤
-          ‖star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.1 i) ⬝ᵥ
+          ‖star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.val i) ⬝ᵥ
               ((((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-                fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.1 i) -
-            ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+                fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.val i) -
+            ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j j‖} := by
     refine (isClosed_le ?_ ?_).measurableSet
     · exact continuous_const.mul (continuous_minorImTrace hz i).sqrt
     · have h1 : Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
-          ∑ a : {a // a ≠ i}, star (symMatrixOfUpper x a.1 i) *
+          ∑ a : {a // a ≠ i}, star (symMatrixOfUpper x a.val i) *
             ∑ b : {a // a ≠ i},
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ a b *
-                symMatrixOfUpper x b.1 i := by fun_prop
+                symMatrixOfUpper x b.val i := by fun_prop
       have h2 : Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
-          ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+          ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
             (((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j j := by fun_prop
       exact (h1.sub h2).norm
@@ -970,26 +907,27 @@ theorem measureReal_wignerQuadForm_selfNorm_ge_le {N : ℕ} (hN : 2 ≤ N)
   let e := MeasurableEquiv.piEquivPiSubtypeProd
     (fun _ : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ ℝ) (rowOffDiagPred i)
   let μ₁ : Measure (Subtype (rowOffDiagPred i) → ℝ) :=
-    Measure.pi fun r : Subtype (rowOffDiagPred i) ↦ ν r.1
+    Measure.pi fun r : Subtype (rowOffDiagPred i) ↦ ν r.val
   let x₀ := e.symm (0, y)
   let Bmat : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (symMatrixOfUpper x₀).submatrix (↑) (↑)
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (Bmat - z • 1)⁻¹
   have hB_herm : Bmat.IsHermitian := (isHermitian_symMatrixOfUpper x₀).submatrix _
   let emb : {a : Fin N // a ≠ i} → Subtype (rowOffDiagPred i) :=
-    fun a ↦ ⟨upperIdx i a.1, rowOffDiagPred_upperIdx i a⟩
+    fun a ↦ ⟨upperIdx i a.val, rowOffDiagPred_upperIdx i a⟩
   let X : {a : Fin N // a ≠ i} → (Subtype (rowOffDiagPred i) → ℝ) → ℝ :=
     fun a v ↦ v (emb a)
   have hindep : iIndepFun X μ₁ :=
     (iIndepFun_pi (X := fun _ ↦ id) (fun _ ↦ aemeasurable_id)).precomp
       (upperIdx_row_injective i)
   have hX : ∀ a : {a // a ≠ i}, HasSubgaussianMGF (X a) K μ₁ := fun a ↦
-    hasSubgaussianMGF_eval_pi (fun r : Subtype (rowOffDiagPred i) ↦ ν r.1) (emb a) (hν (emb a).1)
+    hasSubgaussianMGF_eval_pi (fun r : Subtype (rowOffDiagPred i) ↦ ν r.val) (emb a) (hν
+        (emb a).val)
   have hward : ∑ a : {a // a ≠ i}, ∑ b : {a // a ≠ i}, ‖R' a b‖ ^ 2 = minorImTrace x₀ z i :=
     sum_norm_resolvent_sq_eq hB_herm hz
   have hS_pos : 0 < minorImTrace x₀ z i := minorImTrace_pos hN x₀ hz i
   have hvar (j : {a // a ≠ i}) :
-      ∫ v', X j v' ^ 2 ∂μ₁ = ∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) := by
-    have hmp := measurePreserving_eval (fun r : Subtype (rowOffDiagPred i) ↦ ν r.1) (emb j)
+      ∫ v', X j v' ^ 2 ∂μ₁ = ∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) := by
+    have hmp := measurePreserving_eval (fun r : Subtype (rowOffDiagPred i) ↦ ν r.val) (emb j)
     have hmap := integral_map (μ := μ₁) (φ := Function.eval (emb j)) (f := fun r : ℝ ↦ r ^ 2)
       (measurable_pi_apply (emb j)).aemeasurable
       (continuous_pow 2 : Continuous fun r : ℝ ↦ r ^ 2).aestronglyMeasurable
@@ -997,11 +935,11 @@ theorem measureReal_wignerQuadForm_selfNorm_ge_le {N : ℕ} (hN : 2 ≤ N)
     exact hmap.symm
   have hset_eq : {v : Subtype (rowOffDiagPred i) → ℝ |
       e.symm (v, y) ∈ {x | u * (K : ℝ) * Real.sqrt (minorImTrace x z i) ≤
-        ‖star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.1 i) ⬝ᵥ
+        ‖star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.val i) ⬝ᵥ
             ((((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-              fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.1 i) -
-          ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+              fun a : {a // a ≠ i} ↦ symMatrixOfUpper x a.val i) -
+          ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
             (((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j j‖}} =
       {v | u * (K : ℝ) * Real.sqrt (minorImTrace x₀ z i) ≤
@@ -1017,15 +955,15 @@ theorem measureReal_wignerQuadForm_selfNorm_ge_le {N : ℕ} (hN : 2 ≤ N)
         Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ = R' :=
       congrArg (fun M ↦ (M - z • 1)⁻¹) hm
     have hquad_eq :
-        star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper (e.symm (v, y)) a.1 i) ⬝ᵥ
-          (R' *ᵥ fun a : {a // a ≠ i} ↦ symMatrixOfUpper (e.symm (v, y)) a.1 i) =
+        star (fun a : {a // a ≠ i} ↦ symMatrixOfUpper (e.symm (v, y)) a.val i) ⬝ᵥ
+          (R' *ᵥ fun a : {a // a ≠ i} ↦ symMatrixOfUpper (e.symm (v, y)) a.val i) =
         ∑ a : {a // a ≠ i}, ∑ b : {a // a ≠ i}, (X a v : ℂ) * R' a b * (X b v : ℂ) := by
       simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Finset.mul_sum]
       refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
       rw [row_entry_of_slice i v y a, row_entry_of_slice i v y b]
       simp [X, emb, mul_assoc]
     have hdiag_eq :
-        ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) * R' j j =
+        ∑ j : {a // a ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) * R' j j =
         ∑ j : {a // a ≠ i}, ((∫ v', X j v' ^ 2 ∂μ₁ : ℝ) : ℂ) * R' j j :=
       Finset.sum_congr rfl fun j _ ↦ by rw [hvar j]
     rw [htr_eq, hM, hquad_eq, hdiag_eq]

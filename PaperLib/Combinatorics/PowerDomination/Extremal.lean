@@ -23,6 +23,11 @@ equality for finite connected simple graphs of order at least `3`, due to Zhao, 
 - `SimpleGraph.three_mul_powerDomNumber_eq_natCard_iff`: for any finite connected graph `G` with
   `3 ≤ Nat.card V`, `3 * G.powerDomNumber = Nat.card V` if and only if `G.IsZKCGraph` or
   `Nonempty (G ≃g completeBipartiteGraph (Fin 3) (Fin 3))`.
+
+## References
+
+* Beth Bjorkman, Esther Conrad, *Introduction to Robust Power Domination*, arXiv:2305.13430
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ private lemma small_comp_subset_closure [Finite V] {G : SimpleGraph V} {A C S : 
       cases p with
       | nil => exact absurd rfl (Ne.symm heq)
       | @cons _ w _ hs₁w _ =>
-        have hw_pair : w.1 ∈ ({s₁, s₂} : Set V) := hSeq ▸ w.2
+        have hw_pair : w.val ∈ ({s₁, s₂} : Set V) := hSeq ▸ w.property
         rcases hw_pair with hw1 | hw2
         · exact absurd (hw1 ▸ hs₁w : G.Adj s₁ s₁) (G.loopless.irrefl s₁)
         · exact hw2 ▸ hs₁w
@@ -166,14 +171,14 @@ private lemma subset_small_of_closed_outside [Finite V] {G : SimpleGraph V}
   have hK_sub_X : K ⊆ X := by
     intro y hyK
     obtain ⟨p⟩ := hKconn ⟨x, hxK⟩ ⟨y, hyK⟩
-    have hwalk : ∀ {a b : K} (q : (G.induce K).Walk a b), a.1 ∈ X → b.1 ∈ X := by
+    have hwalk : ∀ {a b : K} (q : (G.induce K).Walk a b), a.val ∈ X → b.val ∈ X := by
       intro a b q
       induction q with
       | nil => exact id
       | @cons a c b hac _ ih =>
         intro haX
-        have hcv : c.1 ≠ v := fun h ↦ hKsub_Dc c.2 (h ▸ hvD)
-        exact ih (hXclosed a.1 haX c.1 hcv hac)
+        have hcv : c.val ≠ v := fun h ↦ hKsub_Dc c.property (h ▸ hvD)
+        exact ih (hXclosed a.val haX c.val hcv hac)
     exact hwalk p hxX
   have hle := Set.ncard_le_ncard hK_sub_X (Set.toFinite X)
   omega
@@ -475,7 +480,7 @@ private lemma branch_max_deg_ge_three [Finite V] {G : SimpleGraph V} (hconn : G.
       (fun K hK ↦ (hlg₁_p K hK).2.2) (hA₁_sub_zf hv₀S) hD₁_sub_C
       (fun K hK ↦ hIH K (hlg₁_p K hK).1 (hK_lt K hK) (hlg₁_p K hK).2.1)).1
     omega
-  · have hR_ne : R.Nonempty := Set.nonempty_iff_ne_empty.mpr hR_empty
+  · have hR_ne : R.Nonempty := Set.ne_empty_iff_nonempty.mp hR_empty
     have hgain_le2 : ∀ x ∈ D₁ \ S, (C_of (insert x S) ∩ R).ncard ≤ 2 := by
       intro x hx
       by_contra hgt
@@ -764,7 +769,7 @@ private lemma branch_max_deg_ge_three [Finite V] {G : SimpleGraph V} (hconn : G.
         by_cases hQ_empty : Q = ∅
         · subst hQ_empty
           exact ⟨∅, Set.Subset.rfl, by simp, Set.empty_subset _, by simp⟩
-        · obtain ⟨y, hyQ⟩ := Set.nonempty_iff_ne_empty.mpr hQ_empty
+        · obtain ⟨y, hyQ⟩ := Set.ne_empty_iff_nonempty.mp hQ_empty
           have hyR : y ∈ R := hQR hyQ
           have hπQ : π y ∈ Q := hQπ y hyQ
           obtain ⟨hπR, hπne, hCy_eq, _, _⟩ := hπ_spec y hyR

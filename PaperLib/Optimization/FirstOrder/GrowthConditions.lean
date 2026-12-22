@@ -35,6 +35,12 @@ and noisy stochastic optimization:
   `Optimization.exists_nontrivial_growth_conditions_witness`: Jensen lower bound on aggregate
   gradients, SGC-to-WGC implication under aggregate `L`-smoothness, `μ / L ≤ α` lower bound
   under the Polyak–Łojasiewicz condition, and a sharp concrete quadratic witness on `Fin 2 → ℝ`.
+
+## References
+
+* Chen Fan, Christos Thrampoulidis, Mark Schmidt, *Fast Convergence of Random Reshuffling under
+  Over-Parameterization and the Polyak-\L ojasiewicz Condition*, arXiv:2304.00459 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

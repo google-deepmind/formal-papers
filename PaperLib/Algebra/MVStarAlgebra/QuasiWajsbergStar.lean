@@ -35,6 +35,11 @@ terms, congruences (`μ` and `τ`), and regular/flat models.
   `muQuotientWajsbergStarEquivRegular`, `subdirectEmbedHom`, `subdirectEmbedHom_injective`.
 - `[Nontrivial]` witnesses & diamond checks: `StandardWajsbergStar`, `FlatStrongWSInt`,
   `FlatNonStrongWSInt`.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -532,38 +537,40 @@ def toWajsbergStarAlgebraOfIsRegularAlgebra (h : IsRegularAlgebra W) : WajsbergS
 instance instWajsbergStarAlgebraRegularSubalgebra : WajsbergStarAlgebra (RegularSubalgebra W) :=
   let instQ : QuasiWajsbergStarAlgebra (RegularSubalgebra W) :=
     ofInjective Subtype.val Subtype.val_injective
-      (fun x y ↦ ⟨qwsImp x.1 y.1, isRegular_qwsImp x.1 y.1⟩)
-      (fun x ↦ ⟨qwsNeg x.1, isRegular_neg x.2⟩)
-      (fun x ↦ ⟨qwsPos x.1, isRegular_qwsPos_of_isRegular x.2⟩)
-      (fun x ↦ ⟨qwsNegPart x.1, isRegular_qwsNegPart_of_isRegular x.2⟩)
+      (fun x y ↦ ⟨qwsImp x.val y.val, isRegular_qwsImp x.val y.val⟩)
+      (fun x ↦ ⟨qwsNeg x.val, isRegular_neg x.property⟩)
+      (fun x ↦ ⟨qwsPos x.val, isRegular_qwsPos_of_isRegular x.property⟩)
+      (fun x ↦ ⟨qwsNegPart x.val, isRegular_qwsNegPart_of_isRegular x.property⟩)
       ⟨qwsOne, isRegular_qwsOne⟩ rfl (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
-  @toWajsbergStarAlgebraOfIsRegularAlgebra (RegularSubalgebra W) instQ fun x ↦ Subtype.ext x.2
+  @toWajsbergStarAlgebraOfIsRegularAlgebra
+      (RegularSubalgebra W) instQ fun x ↦ Subtype.ext x.property
 
 namespace RegularSubalgebra
 open WajsbergStarAlgebra hiding posPart_def negPart_def
 variable (x y : RegularSubalgebra W)
-@[simp] theorem coe_wsOne : (wsOne : RegularSubalgebra W).1 = qwsOne := rfl
+@[simp] theorem coe_wsOne : (wsOne : RegularSubalgebra W).val = qwsOne := rfl
 
-@[simp] theorem coe_wsZero : (wsZero : RegularSubalgebra W).1 = qwsZero := rfl
+@[simp] theorem coe_wsZero : (wsZero : RegularSubalgebra W).val = qwsZero := rfl
 
-@[simp, grind =] theorem coe_wsNeg : (wsNeg x).1 = qwsNeg x.1 := rfl
+@[simp, grind =] theorem coe_wsNeg : (wsNeg x).val = qwsNeg x.val := rfl
 
-@[simp, grind =] theorem coe_wsImp : (wsImp x y).1 = qwsImp x.1 y.1 := rfl
+@[simp, grind =] theorem coe_wsImp : (wsImp x y).val = qwsImp x.val y.val := rfl
 
-@[simp, grind =] theorem coe_posPart : (posPart x).1 = qwsPos x.1 := (qwsPos_of_isRegular x.2).symm
+@[simp, grind =] theorem coe_posPart : (posPart x).val = qwsPos x.val :=
+    (qwsPos_of_isRegular x.property).symm
 
-@[simp, grind =] theorem coe_negPart : (negPart x).1 = qwsNegPart x.1 :=
-  (qwsNegPart_of_isRegular x.2).symm
+@[simp, grind =] theorem coe_negPart : (negPart x).val = qwsNegPart x.val :=
+  (qwsNegPart_of_isRegular x.property).symm
 
-@[simp, grind =] theorem coe_wsSup : (wsSup x y).1 = qwsSup x.1 y.1 := by
+@[simp, grind =] theorem coe_wsSup : (wsSup x y).val = qwsSup x.val y.val := by
   simp only [wsSup_def, coe_wsImp, coe_posPart, coe_negPart, coe_wsNeg, qwsSup_def]
 
-@[simp, grind =] theorem wsLe_iff : wsLe x y ↔ qwsLe x.1 y.1 := by
-  rw [wsLe_def, Subtype.ext_iff, coe_wsSup, qwsLe_def, y.2]
+@[simp, grind =] theorem wsLe_iff : wsLe x y ↔ qwsLe x.val y.val := by
+  rw [wsLe_def, Subtype.ext_iff, coe_wsSup, qwsLe_def, y.property]
 
 @[simp, grind =] theorem isDesignated_iff :
-    WajsbergStarAlgebra.IsDesignated x ↔ QuasiWajsbergStarAlgebra.IsDesignated x.1 := by
-  refine ⟨fun ⟨c, hc⟩ ↦ ⟨c.1, ?_⟩, fun ⟨c, hc⟩ ↦ ⟨⟨qwsImp qwsZero c, isRegular_qwsImp _ _⟩, ?_⟩⟩
+    WajsbergStarAlgebra.IsDesignated x ↔ QuasiWajsbergStarAlgebra.IsDesignated x.val := by
+  refine ⟨fun ⟨c, hc⟩ ↦ ⟨c.val, ?_⟩, fun ⟨c, hc⟩ ↦ ⟨⟨qwsImp qwsZero c, isRegular_qwsImp _ _⟩, ?_⟩⟩
   · have hv := congrArg Subtype.val hc; rwa [WajsbergStarAlgebra.posPart_def] at hv
   · refine Subtype.ext ?_
     rw [WajsbergStarAlgebra.posPart_def, coe_wsImp, coe_wsImp, coe_wsOne, qwsImp_zero_left]
@@ -692,18 +699,19 @@ def regProjHom : QuasiWajsbergStarHom W (RegularSubalgebra W) where
 
 /-- Canonical inclusion homomorphism `R(W) → W` of the regular subalgebra. -/
 def regInclHom : QuasiWajsbergStarHom (RegularSubalgebra W) W :=
-  ⟨Subtype.val, rfl, fun _ ↦ rfl, fun x ↦ (qwsPos_of_isRegular x.2).symm,
-    fun x ↦ (qwsNegPart_of_isRegular x.2).symm, fun _ _ ↦ rfl⟩
+  ⟨Subtype.val, rfl, fun _ ↦ rfl, fun x ↦ (qwsPos_of_isRegular x.property).symm,
+    fun x ↦ (qwsNegPart_of_isRegular x.property).symm, fun _ _ ↦ rfl⟩
 
-@[simp, grind =] theorem coe_regProjHom (x : W) : (regProjHom W x).1 = qwsImp qwsZero x := rfl
+@[simp, grind =] theorem coe_regProjHom (x : W) : (regProjHom W x).val = qwsImp qwsZero x := rfl
 
 @[simp, grind =] theorem coe_regInclHom : ⇑(regInclHom W) = Subtype.val := rfl
 
 @[simp, grind =] theorem regProjHom_comp_regInclHom :
     (regProjHom W).comp (regInclHom W) = .id (RegularSubalgebra W) :=
-  QuasiWajsbergStarHom.ext fun x ↦ Subtype.ext x.2
+  QuasiWajsbergStarHom.ext fun x ↦ Subtype.ext x.property
 
-theorem regProjHom_surjective : Function.Surjective (regProjHom W) := fun r ↦ ⟨r.1, Subtype.ext r.2⟩
+theorem regProjHom_surjective : Function.Surjective (regProjHom W) :=
+    fun r ↦ ⟨r.val, Subtype.ext r.property⟩
 end RegularHom
 end QuasiWajsbergStarAlgebra
 
@@ -843,8 +851,10 @@ variable (S : QuasiWajsbergStarSubalgebra W)
 /-- Induced `QuasiWajsbergStarAlgebra` instance on the subtype `S` of a subalgebra. -/
 instance instQuasiWajsbergStarAlgebraSubtype : QuasiWajsbergStarAlgebra S :=
   ofInjective Subtype.val Subtype.val_injective
-    (fun x y ↦ ⟨qwsImp x.1 y.1, S.qwsImp_mem' x.2 y.2⟩) (fun x ↦ ⟨qwsNeg x.1, S.qwsNeg_mem' x.2⟩)
-    (fun x ↦ ⟨qwsPos x.1, S.qwsPos_mem' x.2⟩) (fun x ↦ ⟨qwsNegPart x.1, S.qwsNegPart_mem' x.2⟩)
+    (fun x y ↦ ⟨qwsImp x.val y.val, S.qwsImp_mem' x.property y.property⟩)
+        (fun x ↦ ⟨qwsNeg x.val, S.qwsNeg_mem' x.property⟩)
+    (fun x ↦ ⟨qwsPos x.val, S.qwsPos_mem' x.property⟩)
+        (fun x ↦ ⟨qwsNegPart x.val, S.qwsNegPart_mem' x.property⟩)
     ⟨qwsOne, S.qwsOne_mem'⟩ rfl (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Canonical inclusion homomorphism `S → W` of a quasi-Wajsberg*-subalgebra. -/
@@ -1318,10 +1328,10 @@ def muQuotientWajsbergStarAlgebra : WajsbergStarAlgebra (muCon W).Quotient :=
 /-- Canonical isomorphism `W / μ ≃ R(W)` of quasi-Wajsberg* algebras. -/
 def muQuotientEquivRegular : QuasiWajsbergStarEquiv (muCon W).Quotient (RegularSubalgebra W) :=
   let h := (muCon W).liftHom (regProjHom W) fun _ _ h ↦ Subtype.ext (qwsZero_qwsImp_eq_iff.mp h)
-  ⟨⟨h, fun r ↦ (muCon W).toQuot r.1,
+  ⟨⟨h, fun r ↦ (muCon W).toQuot r.val,
     fun q ↦ _root_.Quotient.inductionOn q fun x ↦
       (muCon W).sound (qwsZero_qwsImp_eq_iff.mpr (qwsZero_qwsImp_idem x)),
-    fun r ↦ Subtype.ext r.2⟩,
+    fun r ↦ Subtype.ext r.property⟩,
     h.map_qwsOne, h.map_qwsNeg, h.map_qwsPos, h.map_qwsNegPart, h.map_qwsImp⟩
 
 /-- Canonical `WajsbergStarEquiv` between `W / μ` (with `muQuotientWajsbergStarAlgebra`) and

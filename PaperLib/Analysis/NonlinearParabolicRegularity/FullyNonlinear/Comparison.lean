@@ -30,6 +30,11 @@ zeroth-order Lipschitz condition, together with nontrivial positive and negative
   `TauCeti.PDE.exists_isParabolicViscositySolutionOn_and_not_isParabolicViscositySolutionOn`,
   `TauCeti.PDE.pucciMax_smul_neg_one_ne_neg_mul_pucciMin`: nontrivial positive and negative
   witnesses.
+
+## References
+
+* Arunima Bhattacharya, Micah Warren, Daniel Weser, *A Liouville type theorem for ancient
+  Lagrangian mean curvature flows*, arXiv:2407.12733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

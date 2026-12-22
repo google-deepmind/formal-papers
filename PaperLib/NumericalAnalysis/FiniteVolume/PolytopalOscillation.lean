@@ -866,7 +866,7 @@ private lemma sum_disj_prod_le
           linarith
       rw [hinter, measure_empty, zero_mul]
   have hU2 : U_set = ⋃ p : (Finset.range N_act ×ˢ S),
-      (Set.Ioo ((p.1.1 : ℝ) * dt) (((p.1.1 + 1 : ℕ) : ℝ) * dt) ×ˢ cell p.1.2) := by
+      (Set.Ioo ((p.val.1 : ℝ) * dt) (((p.val.1 + 1 : ℕ) : ℝ) * dt) ×ˢ cell p.val.2) := by
     ext q; simp [U_set]
   have hsum_eq : ∑ n ∈ Finset.range N_act, ∑ κ ∈ S,
         ∫ p in Set.Ioo ((n : ℝ) * dt) (((n + 1 : ℕ) : ℝ) * dt) ×ˢ cell κ, f p ∂μ_prod =
@@ -875,9 +875,9 @@ private lemma sum_disj_prod_le
     symm
     have hiU := integral_iUnion_ae
       (s := fun p : (Finset.range N_act ×ˢ S) ↦
-        Set.Ioo ((p.1.1 : ℝ) * dt) (((p.1.1 + 1 : ℕ) : ℝ) * dt) ×ˢ cell p.1.2)
-      (fun p ↦ (measurableSet_Ioo.prod (hcell_meas p.1.2)).nullMeasurableSet)
-      (fun a b hab ↦ hdisj a.2 b.2 (Subtype.coe_ne_coe.mpr hab))
+        Set.Ioo ((p.val.1 : ℝ) * dt) (((p.val.1 + 1 : ℕ) : ℝ) * dt) ×ˢ cell p.val.2)
+      (fun p ↦ (measurableSet_Ioo.prod (hcell_meas p.val.2)).nullMeasurableSet)
+      (fun a b hab ↦ hdisj a.property b.property (Subtype.coe_ne_coe.mpr hab))
       (hU2 ▸ hf_int.mono_set hU_sub)
     rw [hiU, tsum_fintype, Finset.univ_eq_attach]
     exact Finset.sum_attach (Finset.range N_act ×ˢ S) fun p ↦
@@ -1051,11 +1051,11 @@ private lemma cell_osc_part3_inner_le
     Set.iUnion₂_subset fun κ' hκ' x hx ↦ by
       rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev]
       exact hneigh_near κ κ' hκ' p.2 hp_mem x hx
-  have hU2 : (⋃ κ' ∈ hneigh κ, cell κ') = ⋃ κ' : hneigh κ, cell κ'.1 := by ext x; simp
+  have hU2 : (⋃ κ' ∈ hneigh κ, cell κ') = ⋃ κ' : hneigh κ, cell κ'.val := by ext x; simp
   have hsum_eq : ∑ κ' ∈ hneigh κ, ∫ x in cell κ', |u p.1 x - u p.1 p.2| =
       ∫ x in (⋃ κ' ∈ hneigh κ, cell κ'), |u p.1 x - u p.1 p.2| := by
     rw [hU2]; symm
-    rw [integral_iUnion_ae (fun κ' : hneigh κ ↦ (hcell_meas κ'.1).nullMeasurableSet)
+    rw [integral_iUnion_ae (fun κ' : hneigh κ ↦ (hcell_meas κ'.val).nullMeasurableSet)
       (fun a b hab ↦ hcell_disj (Subtype.coe_ne_coe.mpr hab)) (hU2 ▸ hint_ball.mono_set hU_sub),
       tsum_fintype, Finset.univ_eq_attach]
     exact Finset.sum_attach (hneigh κ) fun κ' ↦ ∫ x in cell κ', |u p.1 x - u p.1 p.2|

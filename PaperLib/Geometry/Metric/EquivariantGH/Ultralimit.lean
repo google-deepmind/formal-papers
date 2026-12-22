@@ -37,6 +37,11 @@ $\mathrm{CAT}(0)$, and geodesic ray extension structures.
   `Metric.instIsCATZeroSpaceMetricUltralimit`,
   `Metric.hasGeodesicRayExtension_metricUltralimit_of_eventually`,
   `Metric.hasGeodesicRayExtension_metricUltralimit`: geometric permanence under ultralimits.
+
+## References
+
+* Nicola Cavallucci, Andrea Sambusetti, *Convergence and collapsing of CAT$(0)$-lattices*,
+  arXiv:2405.01595 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,53 +234,53 @@ def UltralimitBoundedSeq : Type _ :=
 variable {X x ω}
 
 private lemma exists_eventually_dist_le (y z : UltralimitBoundedSeq X x ω) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ j in (ω : Filter ι), dist (y.1 j) (z.1 j) ≤ M := by
-  obtain ⟨M₁, hM₁⟩ := y.2
-  obtain ⟨M₂, hM₂⟩ := z.2
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ᶠ j in (ω : Filter ι), dist (y.val j) (z.val j) ≤ M := by
+  obtain ⟨M₁, hM₁⟩ := y.property
+  obtain ⟨M₂, hM₂⟩ := z.property
   refine ⟨max M₁ 0 + max M₂ 0, by positivity, ?_⟩
   filter_upwards [hM₁, hM₂] with j hj₁ hj₂
-  calc dist (y.1 j) (z.1 j) ≤ dist (y.1 j) (x j) + dist (x j) (z.1 j) := dist_triangle _ _ _
-    _ = dist (y.1 j) (x j) + dist (z.1 j) (x j) := by rw [dist_comm (x j)]
+  calc dist (y.val j) (z.val j) ≤ dist (y.val j) (x j) + dist (x j) (z.val j) := dist_triangle _ _ _
+    _ = dist (y.val j) (x j) + dist (z.val j) (x j) := by rw [dist_comm (x j)]
     _ ≤ max M₁ 0 + max M₂ 0 :=
       add_le_add (hj₁.trans (le_max_left _ _)) (hj₂.trans (le_max_left _ _))
 
 /-- Pairwise coordinate distances between $\omega$-bounded selections converge along `ω` to their
 `Filter.limUnder`. -/
 theorem tendsto_dist_ultralimitBoundedSeq (y z : UltralimitBoundedSeq X x ω) :
-    Tendsto (fun j ↦ dist (y.1 j) (z.1 j)) (ω : Filter ι)
-      (𝓝 ((ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (z.1 j))) := by
+    Tendsto (fun j ↦ dist (y.val j) (z.val j)) (ω : Filter ι)
+      (𝓝 ((ω : Filter ι).limUnder fun j ↦ dist (y.val j) (z.val j))) := by
   obtain ⟨M, _, hM⟩ := exists_eventually_dist_le y z
-  have hmem : closedBall (0 : ℝ) M ∈ ω.map (fun j ↦ dist (y.1 j) (z.1 j)) := by
+  have hmem : closedBall (0 : ℝ) M ∈ ω.map (fun j ↦ dist (y.val j) (z.val j)) := by
     refine mem_map.mpr ?_
     filter_upwards [hM] with j hj
     rw [mem_preimage, mem_closedBall, Real.dist_eq, sub_zero, abs_of_nonneg dist_nonneg]
     exact hj
   obtain ⟨r, -, hr⟩ := (isCompact_closedBall (0 : ℝ) M).ultrafilter_le_nhds' _ hmem
-  have ht : Tendsto (fun j ↦ dist (y.1 j) (z.1 j)) (ω : Filter ι) (𝓝 r) := hr
+  have ht : Tendsto (fun j ↦ dist (y.val j) (z.val j)) (ω : Filter ι) (𝓝 r) := hr
   rwa [ht.limUnder_eq]
 
 lemma limUnder_dist_ultralimitBoundedSeq_nonneg (y z : UltralimitBoundedSeq X x ω) :
-    0 ≤ (ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (z.1 j) :=
+    0 ≤ (ω : Filter ι).limUnder fun j ↦ dist (y.val j) (z.val j) :=
   ge_of_tendsto (tendsto_dist_ultralimitBoundedSeq y z) (Eventually.of_forall fun _ ↦ dist_nonneg)
 
 lemma limUnder_dist_ultralimitBoundedSeq_comm (y z : UltralimitBoundedSeq X x ω) :
-    ((ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (z.1 j)) =
-      (ω : Filter ι).limUnder fun j ↦ dist (z.1 j) (y.1 j) := by
+    ((ω : Filter ι).limUnder fun j ↦ dist (y.val j) (z.val j)) =
+      (ω : Filter ι).limUnder fun j ↦ dist (z.val j) (y.val j) := by
   simp_rw [dist_comm]
 
 lemma limUnder_dist_ultralimitBoundedSeq_triangle (y w z : UltralimitBoundedSeq X x ω) :
-    ((ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (z.1 j)) ≤
-      ((ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (w.1 j)) +
-        (ω : Filter ι).limUnder fun j ↦ dist (w.1 j) (z.1 j) :=
+    ((ω : Filter ι).limUnder fun j ↦ dist (y.val j) (z.val j)) ≤
+      ((ω : Filter ι).limUnder fun j ↦ dist (y.val j) (w.val j)) +
+        (ω : Filter ι).limUnder fun j ↦ dist (w.val j) (z.val j) :=
   le_of_tendsto_of_tendsto (tendsto_dist_ultralimitBoundedSeq y z)
     ((tendsto_dist_ultralimitBoundedSeq y w).add (tendsto_dist_ultralimitBoundedSeq w z))
-    (Eventually.of_forall fun j ↦ dist_triangle (y.1 j) (w.1 j) (z.1 j))
+    (Eventually.of_forall fun j ↦ dist_triangle (y.val j) (w.val j) (z.val j))
 
 variable (X x ω) in
 /-- Equivalence relation on `Metric.UltralimitBoundedSeq X x ω` identifying two $\omega$-bounded
 selections whose coordinate distance has $\omega$-limit zero. -/
 instance ultralimitSetoid : Setoid (UltralimitBoundedSeq X x ω) where
-  r y z := ((ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (z.1 j)) = 0
+  r y z := ((ω : Filter ι).limUnder fun j ↦ dist (y.val j) (z.val j)) = 0
   iseqv :=
     { refl := fun _ ↦ by
         simpa only [dist_self] using (tendsto_const_nhds (x := (0 : ℝ))).limUnder_eq
@@ -306,26 +311,26 @@ instance instNonemptyMetricUltralimit : Nonempty (MetricUltralimit X x ω) :=
 
 lemma limUnder_dist_ultralimitBoundedSeq_congr {y₁ y₂ z₁ z₂ : UltralimitBoundedSeq X x ω}
     (hy : y₁ ≈ y₂) (hz : z₁ ≈ z₂) :
-    ((ω : Filter ι).limUnder fun j ↦ dist (y₁.1 j) (z₁.1 j)) =
-      (ω : Filter ι).limUnder fun j ↦ dist (y₂.1 j) (z₂.1 j) := by
+    ((ω : Filter ι).limUnder fun j ↦ dist (y₁.val j) (z₁.val j)) =
+      (ω : Filter ι).limUnder fun j ↦ dist (y₂.val j) (z₂.val j) := by
   have haux {a₁ a₂ b₁ b₂ : UltralimitBoundedSeq X x ω} (ha : a₁ ≈ a₂) (hb : b₁ ≈ b₂) :
-      ((ω : Filter ι).limUnder fun j ↦ dist (a₁.1 j) (b₁.1 j)) ≤
-        (ω : Filter ι).limUnder fun j ↦ dist (a₂.1 j) (b₂.1 j) := by
-    have ha0 : ((ω : Filter ι).limUnder fun j ↦ dist (a₁.1 j) (a₂.1 j)) = 0 := ha
-    have hb0 : ((ω : Filter ι).limUnder fun j ↦ dist (b₂.1 j) (b₁.1 j)) = 0 := Setoid.symm hb
-    calc ((ω : Filter ι).limUnder fun j ↦ dist (a₁.1 j) (b₁.1 j))
-        ≤ ((ω : Filter ι).limUnder fun j ↦ dist (a₁.1 j) (a₂.1 j)) +
-            (((ω : Filter ι).limUnder fun j ↦ dist (a₂.1 j) (b₂.1 j)) +
-              (ω : Filter ι).limUnder fun j ↦ dist (b₂.1 j) (b₁.1 j)) :=
+      ((ω : Filter ι).limUnder fun j ↦ dist (a₁.val j) (b₁.val j)) ≤
+        (ω : Filter ι).limUnder fun j ↦ dist (a₂.val j) (b₂.val j) := by
+    have ha0 : ((ω : Filter ι).limUnder fun j ↦ dist (a₁.val j) (a₂.val j)) = 0 := ha
+    have hb0 : ((ω : Filter ι).limUnder fun j ↦ dist (b₂.val j) (b₁.val j)) = 0 := Setoid.symm hb
+    calc ((ω : Filter ι).limUnder fun j ↦ dist (a₁.val j) (b₁.val j))
+        ≤ ((ω : Filter ι).limUnder fun j ↦ dist (a₁.val j) (a₂.val j)) +
+            (((ω : Filter ι).limUnder fun j ↦ dist (a₂.val j) (b₂.val j)) +
+              (ω : Filter ι).limUnder fun j ↦ dist (b₂.val j) (b₁.val j)) :=
           (limUnder_dist_ultralimitBoundedSeq_triangle a₁ a₂ b₁).trans
             (add_le_add le_rfl (limUnder_dist_ultralimitBoundedSeq_triangle a₂ b₂ b₁))
-      _ = (ω : Filter ι).limUnder fun j ↦ dist (a₂.1 j) (b₂.1 j) := by linarith
+      _ = (ω : Filter ι).limUnder fun j ↦ dist (a₂.val j) (b₂.val j) := by linarith
   exact le_antisymm (haux hy hz) (haux (Setoid.symm hy) (Setoid.symm hz))
 
 /-- Canonical `MetricSpace` structure on `Metric.MetricUltralimit X x ω` with distance
 $d_\omega([y], [z]) = \omega\text{-}\lim_j d_j(y_j, z_j)$. -/
 noncomputable instance instMetricSpaceMetricUltralimit : MetricSpace (MetricUltralimit X x ω) where
-  dist := Quotient.lift₂ (fun y z ↦ (ω : Filter ι).limUnder fun j ↦ dist (y.1 j) (z.1 j))
+  dist := Quotient.lift₂ (fun y z ↦ (ω : Filter ι).limUnder fun j ↦ dist (y.val j) (z.val j))
     fun _ _ _ _ hy hz ↦ limUnder_dist_ultralimitBoundedSeq_congr hy hz
   dist_self u := Quotient.inductionOn u fun y ↦ (ultralimitSetoid X x ω).iseqv.refl y
   dist_comm u v := Quotient.inductionOn₂ u v fun y z ↦ limUnder_dist_ultralimitBoundedSeq_comm y z
@@ -390,15 +395,15 @@ theorem exists_rep_forall_dist_le (u : MetricUltralimit X x ω) :
         ∀ j : ι, dist (y j) (x j) ≤ dist u (ultralimitBasepoint X x ω) + 1 := by
   classical
   refine Quotient.inductionOn u fun y₀ ↦ ?_
-  let u₀ : MetricUltralimit X x ω := ultralimitMk y₀.1 y₀.2
+  let u₀ : MetricUltralimit X x ω := ultralimitMk y₀.val y₀.property
   change ∃ (y : ∀ j, X j) (hy : ∃ M : ℝ, ∀ᶠ j in (ω : Filter ι), dist (y j) (x j) ≤ M),
     ultralimitMk y hy = u₀ ∧ ∀ j : ι, dist (y j) (x j) ≤ dist u₀ (ultralimitBasepoint X x ω) + 1
   set R := dist u₀ (ultralimitBasepoint X x ω)
-  have hlt : ∀ᶠ j in (ω : Filter ι), dist (y₀.1 j) (x j) < R + 1 :=
-    (tendsto_dist_ultralimitMk y₀.1 x y₀.2
+  have hlt : ∀ᶠ j in (ω : Filter ι), dist (y₀.val j) (x j) < R + 1 :=
+    (tendsto_dist_ultralimitMk y₀.val x y₀.property
       ⟨0, Eventually.of_forall fun _ ↦ by simp⟩).eventually
       (gt_mem_nhds (lt_add_of_pos_right R one_pos))
-  let y : ∀ j, X j := fun j ↦ if dist (y₀.1 j) (x j) ≤ R + 1 then y₀.1 j else x j
+  let y : ∀ j, X j := fun j ↦ if dist (y₀.val j) (x j) ≤ R + 1 then y₀.val j else x j
   have hall : ∀ j : ι, dist (y j) (x j) ≤ R + 1 := fun j ↦ by
     dsimp only [y]
     split_ifs with hj
@@ -407,7 +412,7 @@ theorem exists_rep_forall_dist_le (u : MetricUltralimit X x ω) :
       linarith [dist_nonneg (x := u₀) (y := ultralimitBasepoint X x ω)]
   have hy : ∃ M : ℝ, ∀ᶠ j in (ω : Filter ι), dist (y j) (x j) ≤ M :=
     ⟨R + 1, Eventually.of_forall hall⟩
-  refine ⟨y, hy, ultralimitMk_congr hy y₀.2 ?_, hall⟩
+  refine ⟨y, hy, ultralimitMk_congr hy y₀.property ?_, hall⟩
   filter_upwards [hlt] with j hj
   exact ite_eq_left hj.le
 
@@ -645,8 +650,8 @@ theorem isGeodesicSpace_metricUltralimit_of_eventually_isLengthSpace
       set τ : unitInterval := projIcc 0 1 zero_le_one t
       have hdτ : dist τ (0 : unitInterval) ≤ 1 := by
         change |(τ : ℝ) - 0| ≤ 1
-        rw [sub_zero, abs_of_nonneg τ.2.1]
-        exact τ.2.2
+        rw [sub_zero, abs_of_nonneg τ.property.1]
+        exact τ.property.2
       have hstep := hlip.dist_le_mul τ 0
       rw [h0, Real.coe_toNNReal _ (by positivity)] at hstep
       have hd0 := hstep.trans (mul_le_of_le_one_right (by positivity) hdτ)

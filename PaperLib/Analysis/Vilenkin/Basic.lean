@@ -29,6 +29,11 @@ pairwise-disjoint shell partition of $G_m \setminus I_M$.
   `VilenkinHarmonic.disjoint_twoJumpShell_singleJumpShell`,
   `VilenkinHarmonic.setLIntegral_compl_vilenkinZeroInterval_eq_sum`: disjoint shell partition of
   $G_m \setminus I_M$ and additive Lebesgue integral decomposition.
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

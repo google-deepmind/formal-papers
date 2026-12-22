@@ -45,6 +45,11 @@ off compact supports, and subharmonicity of `-U^\mu` on `ℂ` and `U^\nu - U^\mu
   `MeasureTheory.restrict_compl_le_iff`,
   `MeasureTheory.subharmonicOn_logPotential_sub_of_le_compl`: subharmonicity of `-U^\mu` on `ℂ`
   and of `U^\nu - U^\mu` on `ℂ \ F`.
+
+## References
+
+* Arno B. J. Kuijlaars, *Extremal polynomials on the $n$-grid*, arXiv:2301.01591 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,8 +228,8 @@ private lemma integral_neg_log_norm_sub_uniformMeasure_approx_diff_le (m : ℕ) 
     _ = δ := by rw [hg_val]; ring
 
 /-- **Global continuity of the uniform logarithmic potential**
-(`\label{thm:dominated-log-potential-continuity}(i)`):
-`logPotential (uniformMeasure (-1 : ℝ) 1)` is continuous everywhere on `ℂ`. -/
+(`(i)`):
+`logPotential (uniformMeasure (-1: ℝ) 1)` is continuous everywhere on `ℂ`. -/
 @[fun_prop]
 theorem continuous_logPotential_uniformMeasure :
     Continuous (logPotential (uniformMeasure (-1 : ℝ) 1)) := by
@@ -329,8 +334,8 @@ theorem extLogPotential_eq_coe_logPotential_of_le_smul_uniformMeasure {μ : Meas
     (integrable_neg_log_norm_sub_of_le_smul_uniformMeasure hμ z)
 
 /-- **Global continuity under uniform Lebesgue domination**
-(`\label{thm:dominated-log-potential-continuity}(ii)`):
-if `μ ≤ (c : ℝ≥0∞) • uniformMeasure (-1) 1`, then `logPotential μ` is continuous everywhere on
+(`(ii)`):
+if `μ ≤ (c: ℝ≥0∞) • uniformMeasure (-1) 1`, then `logPotential μ` is continuous everywhere on
 `ℂ`. -/
 theorem continuous_logPotential_of_le_smul_uniformMeasure {μ : Measure ℝ} {c : ℝ≥0}
     (hμ : μ ≤ (c : ℝ≥0∞) • uniformMeasure (-1 : ℝ) 1) : Continuous (logPotential μ) := by
@@ -436,7 +441,7 @@ theorem continuousOn_logPotential_compl {η : Measure ℝ} [IsFiniteMeasure η]
       (norm_pos_iff.mpr hne).ne').neg
 
 /-- **Harmonicity off compact support**
-(`\label{thm:log-potential-subharmonic-minimum-principle}(i)`):
+(`(i)`):
 for any finite measure `η` supported on a compact set `K ⊂ ℝ`, `logPotential η` is harmonic on
 `(Complex.ofReal '' K)ᶜ`. -/
 theorem harmonicOnNhd_logPotential_compl {η : Measure ℝ} [IsFiniteMeasure η]
@@ -789,8 +794,8 @@ private lemma integral_abs_log_norm_sub_uniformMeasure_le (z : ℂ) {L : ℝ} (h
     _ = (2 : ℝ)⁻¹ * (∫ u in Icc (-(L + 1)) (L + 1), |Real.log u| ∂volume) + Real.log (L + 1) := by
         ring
 
-/-- **Subharmonicity of `-U^\mu`** (`\label{thm:log-potential-subharmonic-minimum-principle}(ii)`):
-for any `μ ≤ (c : ℝ≥0∞) • uniformMeasure (-1) 1`, `-logPotential μ` is subharmonic everywhere
+/-- **Subharmonicity of `-U^\mu`** (`(ii)`):
+for any `μ ≤ (c: ℝ≥0∞) • uniformMeasure (-1) 1`, `-logPotential μ` is subharmonic everywhere
 on `ℂ`. -/
 theorem subharmonicOn_neg_logPotential {μ : Measure ℝ} {c : ℝ≥0}
     (hμ : μ ≤ (c : ℝ≥0∞) • uniformMeasure (-1 : ℝ) 1) :
@@ -882,8 +887,8 @@ theorem restrict_compl_le_iff {μ ν : Measure ℝ} {F : Set ℝ} (hF : Measurab
     exact h (hA.inter hF.compl) Set.inter_subset_right
 
 /-- **Subharmonicity of `U^\nu - U^\mu` off `F`**
-(`\label{thm:log-potential-subharmonic-minimum-principle}(ii)`):
-if `μ, ν ≤ (c : ℝ≥0∞) • uniformMeasure (-1) 1`, `F ⊆ ℝ` is closed, and `ν A ≤ μ A` for every
+(`(ii)`):
+if `μ, ν ≤ (c: ℝ≥0∞) • uniformMeasure (-1) 1`, `F ⊆ ℝ` is closed, and `ν A ≤ μ A` for every
 Borel set `A ⊆ Fᶜ`, then `logPotential ν - logPotential μ` is subharmonic on
 `(Complex.ofReal '' F)ᶜ`. -/
 theorem subharmonicOn_logPotential_sub_of_le_compl {μ ν : Measure ℝ} {c : ℝ≥0} {F : Set ℝ}

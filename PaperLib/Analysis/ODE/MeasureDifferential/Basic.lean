@@ -29,6 +29,12 @@ and `h ∈ L¹([a, b])`.
   `ODE.eqOn_zero_of_isMeasureDiffEqSol_zero_at`,
   `ODE.tendstoUniformlyOn_mdeSol_of_tendsto_weakDualIcc`, `ODE.mdeSol_dirac_half_witness`,
   `ODE.mdeSol_lebesgue_sine_witness`.
+
+## References
+
+* Gang Meng, Yuzhou Tian, Bing Xie, Meirong Zhang, *Characterization of Maximizers for Sums of
+  the First Two Eigenvalues of Sturm-Liouville Operators*, arXiv:2603.06019 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -85,28 +91,30 @@ private lemma bv_sub {f g : ℝ → ℝ} {s : Set ℝ} (hf : BoundedVariationOn 
 private lemma bv_setIntegral_nonneg {a b : ℝ} (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ]
     {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a b)) (hgnn : ∀ t ∈ Icc a b, 0 ≤ g t) :
     BoundedVariationOn
-      (fun t ↦ if t ≤ a then (0 : ℝ) else ∫ x in {x : Icc a b | x.1 ∈ Icc a t}, g x.1 ∂ρ)
+      (fun t ↦ if t ≤ a then (0 : ℝ) else ∫ x in {x : Icc a b | x.val ∈ Icc a t}, g x.val ∂ρ)
       (Icc a b) := by
   obtain ⟨M, hM0, hM⟩ := mde_bound hg
-  have hgi : Integrable (fun x : Icc a b ↦ g x.1) ρ := Continuous.integrable_of_hasCompactSupport
-    (hg.comp_continuous continuous_subtype_val fun x ↦ x.2) (HasCompactSupport.of_compactSpace _)
+  have hgi : Integrable (fun x : Icc a b ↦ g x.val) ρ := Continuous.integrable_of_hasCompactSupport
+    (hg.comp_continuous continuous_subtypeVal fun x ↦ x.property)
+    (HasCompactSupport.of_compactSpace _)
   have hm : MonotoneOn (fun t ↦ if t ≤ a then (0 : ℝ) else
-      ∫ x in {x : Icc a b | x.1 ∈ Icc a t}, g x.1 ∂ρ) (Icc a b) := fun s _ t _ hst ↦ by
+      ∫ x in {x : Icc a b | x.val ∈ Icc a t}, g x.val ∂ρ) (Icc a b) := fun s _ t _ hst ↦ by
     by_cases hsa : s ≤ a
     · by_cases hta : t ≤ a <;> simp only [hsa, hta, ↓reduceIte, le_rfl]
-      exact setIntegral_nonneg (measurable_subtype_coe measurableSet_Icc) fun x _ ↦ hgnn x.1 x.2
+      exact setIntegral_nonneg (measurable_subtypeVal measurableSet_Icc)
+        fun x _ ↦ hgnn x.val x.property
     · have hta : ¬t ≤ a := fun hlt ↦ hsa (hst.trans hlt); simp only [hsa, hta, ↓reduceIte]
-      exact setIntegral_mono_set hgi.integrableOn (ae_of_all _ fun x ↦ hgnn x.1 x.2)
+      exact setIntegral_mono_set hgi.integrableOn (ae_of_all _ fun x ↦ hgnn x.val x.property)
         (Eventually.of_forall fun _ hx ↦ ⟨hx.1, hx.2.trans hst⟩)
   refine hm.boundedVariationOn (C := M * ρ.real univ) fun t _ ↦ ?_
   by_cases hta : t ≤ a
   · simp only [hta, ↓reduceIte, abs_zero]; exact mul_nonneg hM0 measureReal_nonneg
   · simp only [hta, ↓reduceIte]
-    have hnn : 0 ≤ ∫ x in {x : Icc a b | x.1 ∈ Icc a t}, g x.1 ∂ρ :=
-      setIntegral_nonneg (measurable_subtype_coe measurableSet_Icc) fun x _ ↦ hgnn x.1 x.2
-    have hle := norm_integral_le_of_norm_le_const (μ := ρ.restrict {x : Icc a b | x.1 ∈ Icc a t})
-      (f := fun x : Icc a b ↦ g x.1) (C := M)
-      (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hM x.1 x.2)
+    have hnn : 0 ≤ ∫ x in {x : Icc a b | x.val ∈ Icc a t}, g x.val ∂ρ :=
+      setIntegral_nonneg (measurable_subtypeVal measurableSet_Icc) fun x _ ↦ hgnn x.val x.property
+    have hle := norm_integral_le_of_norm_le_const (μ := ρ.restrict {x : Icc a b | x.val ∈ Icc a t})
+      (f := fun x : Icc a b ↦ g x.val) (C := M)
+      (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hM x.val x.property)
     rw [Real.norm_eq_abs, abs_of_nonneg hnn, measureReal_restrict_apply_univ] at hle
     rw [abs_of_nonneg hnn]
     exact hle.trans (mul_le_mul_of_nonneg_left (measureReal_mono (subset_univ _)) hM0)
@@ -114,7 +122,7 @@ private lemma tendsto_mde_shrink {a b : ℝ} (μ : RadonSignedMeasure (Icc a b))
     (hf : ContinuousOn f (Icc a b)) {l : Filter ℝ} {S : ℝ → Set ℝ}
     (hSm : ∀ t, MeasurableSet (S t)) (A : ℕ → Set (Icc a b)) (hAm : ∀ n, MeasurableSet (A n))
     (hanti : Antitone A) (hempty : ⋂ n, A n = ∅)
-    (hevent : ∀ N, ∀ᶠ t in l, {x : Icc a b | x.1 ∈ S t} ⊆ A N) :
+    (hevent : ∀ N, ∀ᶠ t in l, {x : Icc a b | x.val ∈ S t} ⊆ A N) :
     Tendsto (fun t ↦ mdeIntegral μ f (S t)) l (𝓝 0) := by
   obtain ⟨M, hM0, hM⟩ := mde_bound hf; let ρ := μ.toSignedMeasure.totalVariation
   have hseq := tendsto_measure_iInter_atTop (μ := ρ)
@@ -128,7 +136,7 @@ private lemma tendsto_mde_shrink {a b : ℝ} (μ : RadonSignedMeasure (Icc a b))
   have hN0 : ρ.real (A N) < ε / (M + 1) := by
     simpa only [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg] using hN N le_rfl
   filter_upwards [hevent N] with t ht; rw [Real.dist_eq, sub_zero]
-  calc |mdeIntegral μ f (S t)| ≤ M * ρ.real {x : Icc a b | x.1 ∈ S t} :=
+  calc |mdeIntegral μ f (S t)| ≤ M * ρ.real {x : Icc a b | x.val ∈ S t} :=
         abs_mdeIntegral_le_totalVariation μ (hSm t) fun r hr ↦ hM r hr.1
     _ ≤ M * ρ.real (A N) := mul_le_mul_of_nonneg_left (measureReal_mono ht) hM0
     _ < (M + 1) * (ε / (M + 1)) := by
@@ -139,7 +147,7 @@ private lemma bielecki_exp_bound {β x : ℝ} (hβ : 0 < β) (hx : 0 ≤ x) :
     x * Real.exp (-β * x) ≤ 1 / (2 * β) := by
   have hsq : (β * x / 2 + 1) ^ 2 ≤ (Real.exp (β * x / 2)) ^ 2 := by
     gcongr; exact Real.add_one_le_exp _
-  rw [← Real.exp_nat_mul] at hsq
+  rw [← Real.exp_natCast_mul] at hsq
   have heq : Real.exp ((2 : ℕ) * (β * x / 2)) = Real.exp (β * x) := by
     simp only [Nat.cast_ofNat]; ring_nf
   have h2 :=
@@ -296,13 +304,15 @@ private lemma bv_mdeIntegral_Icc (μ : RadonSignedMeasure (Icc a b)) {f : ℝ �
   split_ifs with hta
   · simp
   · have hpi (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
-        Integrable (fun x : Icc a b ↦ fp x.1) ρ := Continuous.integrable_of_hasCompactSupport
-      (hfp.comp_continuous continuous_subtype_val fun x ↦ x.2) (HasCompactSupport.of_compactSpace _)
+        Integrable (fun x : Icc a b ↦ fp x.val) ρ := Continuous.integrable_of_hasCompactSupport
+      (hfp.comp_continuous continuous_subtypeVal fun x ↦ x.property)
+      (HasCompactSupport.of_compactSpace _)
     have hmi (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
-        Integrable (fun x : Icc a b ↦ fm x.1) ρ := Continuous.integrable_of_hasCompactSupport
-      (hfm.comp_continuous continuous_subtype_val fun x ↦ x.2) (HasCompactSupport.of_compactSpace _)
-    have heq : (fun x : Icc a b ↦ f x.1) = fun x : Icc a b ↦ fp x.1 - fm x.1 := by
-      ext x; simp only [fp, fm]; rcases le_total (f x.1) 0 with hle | hge
+        Integrable (fun x : Icc a b ↦ fm x.val) ρ := Continuous.integrable_of_hasCompactSupport
+      (hfm.comp_continuous continuous_subtypeVal fun x ↦ x.property)
+      (HasCompactSupport.of_compactSpace _)
+    have heq : (fun x : Icc a b ↦ f x.val) = fun x : Icc a b ↦ fp x.val - fm x.val := by
+      ext x; simp only [fp, fm]; rcases le_total (f x.val) 0 with hle | hge
       · simp [max_eq_right hle, max_eq_left (neg_nonneg.mpr hle)]
       · simp [max_eq_left hge, max_eq_right (neg_nonpos.mpr hge)]
     rw [mdeIntegral_def, heq, integral_sub (hpi p).integrableOn (hmi p).integrableOn,
@@ -326,9 +336,10 @@ theorem intervalIntegrable_dy_of_isMeasureDiffEqSol (hab : a ≤ b)
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) : IntervalIntegrable dy volume a b :=
   (boundedVariationOn_dy_of_isMeasureDiffEqSol hab hsol).intervalIntegrable (uIcc_of_le hab).subset
 private lemma bv_projIcc_dy (hab : a ≤ b) (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
-    BoundedVariationOn (fun t ↦ dy (Set.projIcc a b hab t).1) univ :=
-  ((eVariationOn.comp_le_of_monotoneOn dy (fun t ↦ (Set.projIcc a b hab t).1)
-    (fun _ _ _ _ h ↦ Set.monotone_projIcc hab h) fun t _ ↦ (Set.projIcc a b hab t).2).trans_lt
+    BoundedVariationOn (fun t ↦ dy (Set.projIcc a b hab t).val) univ :=
+  ((eVariationOn.comp_le_of_monotoneOn dy (fun t ↦ (Set.projIcc a b hab t).val)
+    (fun _ _ _ _ h ↦ Set.monotone_projIcc hab h)
+    fun t _ ↦ (Set.projIcc a b hab t).property).trans_lt
     (lt_top_iff_ne_top.mpr (boundedVariationOn_dy_of_isMeasureDiffEqSol hab hsol))).ne
 theorem IsMeasureDiffEqSol.add {h₁ h₂ y₁ y₂ dy₁ dy₂ : ℝ → ℝ} {y₁₀ y₂₀ z₁₀ z₂₀ : ℝ}
     (hs₁ : IsMeasureDiffEqSol a b μ h₁ y₁ dy₁ y₁₀ z₁₀)
@@ -393,16 +404,16 @@ private lemma smaf_projIcc_dy (hab : a ≤ b) (hsol : IsMeasureDiffEqSol a b μ 
     ((bv_projIcc_dy hab hsol).stronglyMeasurable.aestronglyMeasurable.mono_measure
       Measure.restrict_le_self |>.congr (by
         filter_upwards [ae_restrict_mem hs_m] with t ht
-        exact congrArg (fun x : Icc a b ↦ dy x.1) (Set.projIcc_of_mem hab (hs_sub ht)))) hs_l
+        exact congrArg (fun x : Icc a b ↦ dy x.val) (Set.projIcc_of_mem hab (hs_sub ht)))) hs_l
 theorem ae_hasDerivAt_of_isMeasureDiffEqSol (hab : a ≤ b)
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
     ∀ᵐ t ∂volume.restrict (Ioo a b), HasDerivAt y (dy t) t := by
-  have hca : ∀ᵐ t ∂volume, ContinuousAt (fun s ↦ dy (Set.projIcc a b hab s).1) t :=
+  have hca : ∀ᵐ t ∂volume, ContinuousAt (fun s ↦ dy (Set.projIcc a b hab s).val) t :=
     ae_iff.mpr ((bv_projIcc_dy hab hsol).countable_not_continuousAt.measure_zero _)
   filter_upwards [ae_restrict_of_ae hca, ae_restrict_mem measurableSet_Ioo] with t ht_c ht_mem
-  have heq_dy : (fun s ↦ dy (Set.projIcc a b hab s).1) =ᶠ[𝓝 t] dy := by
+  have heq_dy : (fun s ↦ dy (Set.projIcc a b hab s).val) =ᶠ[𝓝 t] dy := by
     filter_upwards [isOpen_Ioo.mem_nhds ht_mem] with s hs
-    exact congrArg (fun x : Icc a b ↦ dy x.1) (Set.projIcc_of_mem hab (Ioo_subset_Icc_self hs))
+    exact congrArg (fun x : Icc a b ↦ dy x.val) (Set.projIcc_of_mem hab (Ioo_subset_Icc_self hs))
   have hsm := smaf_projIcc_dy hab hsol measurableSet_Ioo Ioo_subset_Icc_self
     (isOpen_Ioo.mem_nhds ht_mem)
   have hidy := ii_mono (intervalIntegrable_dy_of_isMeasureDiffEqSol hab hsol)
@@ -414,7 +425,7 @@ theorem ae_deriv_eq_of_isMeasureDiffEqSol (hab : a ≤ b)
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
     ∀ᵐ t ∂volume.restrict (Ioo a b), deriv y t = dy t :=
   (ae_hasDerivAt_of_isMeasureDiffEqSol hab hsol).mono fun _ hd ↦ hd.deriv
-/-- Sobolev `W^{1,∞}(a, b)` embedding (`\label{w100}`). -/
+/-- Sobolev `W^{1,∞}(a, b)` embedding. -/
 theorem exists_w1p_top_of_isMeasureDiffEqSol (hab : a ≤ b)
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
     ∃ u : TauCeti.W1p volume ⟨Ioo a b, isOpen_Ioo⟩ ⊤,
@@ -425,7 +436,8 @@ theorem exists_w1p_top_of_isMeasureDiffEqSol (hab : a ≤ b)
     (bv_projIcc_dy hab hsol).stronglyMeasurable.aestronglyMeasurable.mono_measure
       Measure.restrict_le_self |>.congr (by
         filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-        exact congrArg (fun x : Icc a b ↦ dy x.1) (Set.projIcc_of_mem hab (Ioo_subset_Icc_self ht)))
+        exact congrArg (fun x : Icc a b ↦ dy x.val)
+          (Set.projIcc_of_mem hab (Ioo_subset_Icc_self ht)))
   have hmem_dy : MemLp dy ⊤ (volume.restrict (Ioo a b)) := memLp_top_of_bound hsm K (by
     filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
     simpa [Real.norm_eq_abs] using hK t (Ioo_subset_Icc_self ht))
@@ -458,12 +470,12 @@ private lemma tendsto_mde_Ioc_r (μ : RadonSignedMeasure (Icc a b)) {f : ℝ →
     (hf : ContinuousOn f (Icc a b)) (c : ℝ) :
     Tendsto (fun t ↦ mdeIntegral μ f (Ioc c t)) (𝓝[>] c) (𝓝 0) :=
   tendsto_mde_shrink μ hf (fun _ ↦ measurableSet_Ioc)
-    (fun n ↦ {x : Icc a b | x.1 ∈ Ioc c (c + 1 / (n + 1 : ℝ))})
-    (fun _ ↦ measurable_subtype_coe measurableSet_Ioc)
+    (fun n ↦ {x : Icc a b | x.val ∈ Ioc c (c + 1 / (n + 1 : ℝ))})
+    (fun _ ↦ measurable_subtypeVal measurableSet_Ioc)
     (fun _ _ h x hx ↦ ⟨hx.1, hx.2.trans (by gcongr)⟩) (by
       ext x; simp only [mem_iInter, mem_ofPred_eq, mem_Ioc, mem_empty_iff_false, iff_false,
         not_forall]
-      by_cases hcx : c < x.1
+      by_cases hcx : c < x.val
       · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr hcx)
         exact ⟨n, fun h ↦ by linarith [h.2]⟩
       · exact ⟨0, fun h ↦ hcx h.1⟩) (fun N ↦ by
@@ -473,22 +485,22 @@ private lemma tendsto_mde_Ioo_l (μ : RadonSignedMeasure (Icc a b)) {f : ℝ →
     (hf : ContinuousOn f (Icc a b)) (c : ℝ) :
     Tendsto (fun s ↦ mdeIntegral μ f (Ioo s c)) (𝓝[<] c) (𝓝 0) :=
   tendsto_mde_shrink μ hf (fun _ ↦ measurableSet_Ioo)
-    (fun n ↦ {x : Icc a b | x.1 ∈ Ioo (c - 1 / (n + 1 : ℝ)) c})
-    (fun _ ↦ measurable_subtype_coe measurableSet_Ioo)
+    (fun n ↦ {x : Icc a b | x.val ∈ Ioo (c - 1 / (n + 1 : ℝ)) c})
+    (fun _ ↦ measurable_subtypeVal measurableSet_Ioo)
     (fun _ _ h x hx ↦ ⟨(sub_le_sub_left (by gcongr) c).trans_lt hx.1, hx.2⟩) (by
       ext x; simp only [mem_iInter, mem_ofPred_eq, mem_Ioo, mem_empty_iff_false, iff_false,
         not_forall]
-      by_cases hxc : x.1 < c
+      by_cases hxc : x.val < c
       · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr hxc)
         exact ⟨n, fun h ↦ by linarith [h.1]⟩
       · exact ⟨0, fun h ↦ hxc h.2⟩) (fun N ↦ by
       filter_upwards [Ioo_mem_nhdsLT (sub_lt_self c (by positivity : 0 < 1 / (N + 1 : ℝ)))]
         with s hs _ hx using ⟨hs.1.trans_le hx.1.le, hx.2⟩)
 theorem tendsto_dy_right_at_left (hab : a < b) (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
-    Tendsto dy (𝓝[>] a) (𝓝 (z₀ - y a * μ {x : Icc a b | x.1 = a})) := by
-  have hlim : Tendsto (fun t ↦ z₀ - y a * μ {x : Icc a b | x.1 = a} -
+    Tendsto dy (𝓝[>] a) (𝓝 (z₀ - y a * μ {x : Icc a b | x.val = a})) := by
+  have hlim : Tendsto (fun t ↦ z₀ - y a * μ {x : Icc a b | x.val = a} -
       mdeIntegral μ y (Ioc a t) + ∫ s in a..t, h s) (𝓝[>] a)
-      (𝓝 (z₀ - y a * μ {x : Icc a b | x.1 = a} - 0 + 0)) :=
+      (𝓝 (z₀ - y a * μ {x : Icc a b | x.val = a} - 0 + 0)) :=
     (tendsto_const_nhds.sub (tendsto_mde_Ioc_r μ hsol.continuousOn_y a)).add
       (tendsto_intervalIntegral_zero_right hab.le hsol.intervalIntegrable_h (left_mem_Ico.mpr hab))
   rw [sub_zero, add_zero] at hlim
@@ -505,10 +517,10 @@ theorem tendsto_dy_right (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) {t 
   refine hlim.congr' ?_; filter_upwards [Ioo_mem_nhdsGT ht.2] with s hs
   exact (hsol.dy_sub_eq ht.1 hs.2.le hs.1.le).symm
 theorem tendsto_dy_left (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) {t : ℝ}
-    (ht : t ∈ Ioc a b) : Tendsto dy (𝓝[<] t) (𝓝 (dy t + y t * μ {x : Icc a b | x.1 = t})) := by
-  have hlim : Tendsto (fun s ↦ dy t + y t * μ {x : Icc a b | x.1 = t} +
+    (ht : t ∈ Ioc a b) : Tendsto dy (𝓝[<] t) (𝓝 (dy t + y t * μ {x : Icc a b | x.val = t})) := by
+  have hlim : Tendsto (fun s ↦ dy t + y t * μ {x : Icc a b | x.val = t} +
       mdeIntegral μ y (Ioo s t) - ∫ r in s..t, h r) (𝓝[<] t)
-      (𝓝 (dy t + y t * μ {x : Icc a b | x.1 = t} + 0 - 0)) :=
+      (𝓝 (dy t + y t * μ {x : Icc a b | x.val = t} + 0 - 0)) :=
     (tendsto_const_nhds.add (tendsto_mde_Ioo_l μ hsol.continuousOn_y t)).sub
       (tendsto_intervalIntegral_zero_left (ht.1.trans_le ht.2).le hsol.intervalIntegrable_h ht)
   rw [add_zero, sub_zero] at hlim
@@ -529,18 +541,18 @@ private lemma hasDerivWithinAt_right_of_tendsto_dy (hab : a < b)
   filter_upwards [Ico_mem_nhdsGE ht.2] with s hs using hsol.y_eq ⟨ht.1.trans hs.1, hs.2.le⟩
 theorem hasDerivWithinAt_right_at_left_of_isMeasureDiffEqSol (hab : a < b)
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
-    HasDerivWithinAt y (z₀ - y a * μ {x : Icc a b | x.1 = a}) (Ici a) a :=
+    HasDerivWithinAt y (z₀ - y a * μ {x : Icc a b | x.val = a}) (Ici a) a :=
   hasDerivWithinAt_right_of_tendsto_dy hab hsol (left_mem_Ico.mpr hab)
     (tendsto_dy_right_at_left hab hsol)
 
-/-- Classical right derivative on `(a, b)` (`\label{dd}`): `y'_+(t) = dy t`. -/
+/-- Classical right derivative on `(a, b)`: `y'_+(t) = dy t`. -/
 theorem hasDerivWithinAt_right_of_isMeasureDiffEqSol (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀)
     {t : ℝ} (ht : t ∈ Ioo a b) : HasDerivWithinAt y (dy t) (Ici t) t :=
   hasDerivWithinAt_right_of_tendsto_dy (ht.1.trans ht.2) hsol (Ioo_subset_Ico_self ht)
     (tendsto_dy_right hsol ht)
 theorem hasDerivWithinAt_left_of_isMeasureDiffEqSol (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀)
     {t : ℝ} (ht : t ∈ Ioc a b) :
-    HasDerivWithinAt y (dy t + y t * μ {x : Icc a b | x.1 = t}) (Iic t) t := by
+    HasDerivWithinAt y (dy t + y t * μ {x : Icc a b | x.val = t}) (Iic t) t := by
   have hab : a < b := ht.1.trans_le ht.2
   have hinf_le : 𝓝[Iic t] t ⊓ ae volume ≤ 𝓝[<] t :=
     le_inf (inf_le_left.trans nhdsWithin_le_nhds) (Filter.le_principal_iff.mpr <| by
@@ -556,7 +568,7 @@ theorem hasDerivWithinAt_left_of_isMeasureDiffEqSol (hsol : IsMeasureDiffEqSol a
   filter_upwards [Ioc_mem_nhdsLE ht.1] with s hs using hsol.y_eq ⟨hs.1.le, hs.2.trans ht.2⟩
 theorem hasDerivAt_of_isMeasureDiffEqSol_of_measure_singleton_zero
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) {t : ℝ} (ht : t ∈ Ioo a b)
-    (h0 : μ {x : Icc a b | x.1 = t} = 0) : HasDerivAt y (dy t) t := by
+    (h0 : μ {x : Icc a b | x.val = t} = 0) : HasDerivAt y (dy t) t := by
   have hL := hasDerivWithinAt_left_of_isMeasureDiffEqSol hsol (Ioo_subset_Ioc_self ht)
   rw [h0, mul_zero, add_zero] at hL
   simpa [Iic_union_Ici] using hL.union (hasDerivWithinAt_right_of_isMeasureDiffEqSol hsol ht)
@@ -565,8 +577,8 @@ theorem hasDerivAt_y_of_radonSignedMeasureOfIntegrable {q : ℝ → ℝ}
     (hsol : IsMeasureDiffEqSol a b (radonSignedMeasureOfIntegrable hq) h y dy y₀ z₀)
     {t : ℝ} (ht : t ∈ Ioo a b) : HasDerivAt y (dy t) t := by
   refine hasDerivAt_of_isMeasureDiffEqSol_of_measure_singleton_zero hsol ht ?_
-  have hm : MeasurableSet {x : Icc a b | x.1 = t} :=
-    measurable_subtype_coe (measurableSet_singleton t)
+  have hm : MeasurableSet {x : Icc a b | x.val = t} :=
+    measurable_subtypeVal (measurableSet_singleton t)
   rw [radonSignedMeasureOfIntegrable_apply hq hm]
   exact setIntegral_measure_zero _ (measure_mono_null (by rintro _ ⟨_, hx, rfl⟩; exact hx)
     Real.volume_singleton)
@@ -649,47 +661,47 @@ theorem abs_mdeGreenKernel_sub_le (t t' s : ℝ) :
     abs_max_sub_max_le_abs (t - s) (t' - s) 0
 private lemma intervalIntegral_mdeIntegral_swap {a b u v : ℝ} (huv : u ≤ v)
     (μ : RadonSignedMeasure (Icc a b)) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b))
-    (S : ℝ → Set ℝ) (hSm : MeasurableSet {p : ℝ × Icc a b | p.2.1 ∈ S p.1})
+    (S : ℝ → Set ℝ) (hSm : MeasurableSet {p : ℝ × Icc a b | p.2.val ∈ S p.1})
     (T : Set ℝ) (hT : MeasurableSet T) (K : ℝ → ℝ)
-    (hK : ∀ x : Icc a b, volume.real (Ioc u v ∩ {s | x.1 ∈ S s}) = T.indicator K x.1) :
+    (hK : ∀ x : Icc a b, volume.real (Ioc u v ∩ {s | x.val ∈ S s}) = T.indicator K x.val) :
     IntervalIntegrable (fun s ↦ mdeIntegral μ f (S s)) volume u v ∧
       ∫ s in u..v, mdeIntegral μ f (S s) = mdeIntegral μ (fun r ↦ K r * f r) T := by
   obtain ⟨M, hM0, hM⟩ := mde_bound hf; let μ₁ : Measure ℝ := volume.restrict (Ioc u v)
   have hfin₁ : IsFiniteMeasure μ₁ :=
     isFiniteMeasure_restrict.mpr (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_lt_top.ne)
   let F : ℝ → Icc a b → ℝ := fun s x ↦
-    {p : ℝ × Icc a b | p.2.1 ∈ S p.1}.indicator (fun p ↦ f p.2.1) (s, x)
-  have hfm := (hf.comp_continuous continuous_subtype_val fun x ↦ x.2).measurable
+    {p : ℝ × Icc a b | p.2.val ∈ S p.1}.indicator (fun p ↦ f p.2.val) (s, x)
+  have hfm := (hf.comp_continuous continuous_subtypeVal fun x ↦ x.property).measurable
   have hFi (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
       Integrable (Function.uncurry F) (μ₁.prod ρ) := Integrable.of_bound
     ((hfm.comp measurable_snd).stronglyMeasurable.indicator hSm |>.aestronglyMeasurable) M
     (ae_of_all _ fun ⟨s, x⟩ ↦ by
       simp only [Function.uncurry, F]
-      by_cases h : x.1 ∈ S s <;> simp [h, Real.norm_eq_abs, hM x.1 x.2, hM0])
+      by_cases h : x.val ∈ S s <;> simp [h, Real.norm_eq_abs, hM x.val x.property, hM0])
   have hpart (ρ : Measure (Icc a b)) [IsFiniteMeasure ρ] :
-      IntervalIntegrable (fun s ↦ ∫ x in {x : Icc a b | x.1 ∈ S s}, f x.1 ∂ρ) volume u v ∧
-      ∫ s in u..v, (∫ x in {x : Icc a b | x.1 ∈ S s}, f x.1 ∂ρ) =
-        ∫ x in {x : Icc a b | x.1 ∈ T}, K x.1 * f x.1 ∂ρ := by
-    have hSx (s : ℝ) : MeasurableSet {x : Icc a b | x.1 ∈ S s} :=
+      IntervalIntegrable (fun s ↦ ∫ x in {x : Icc a b | x.val ∈ S s}, f x.val ∂ρ) volume u v ∧
+      ∫ s in u..v, (∫ x in {x : Icc a b | x.val ∈ S s}, f x.val ∂ρ) =
+        ∫ x in {x : Icc a b | x.val ∈ T}, K x.val * f x.val ∂ρ := by
+    have hSx (s : ℝ) : MeasurableSet {x : Icc a b | x.val ∈ S s} :=
       hSm.preimage (measurable_const.prodMk measurable_id)
-    have hL : ∀ s, (∫ x in {x : Icc a b | x.1 ∈ S s}, f x.1 ∂ρ) = ∫ x, F s x ∂ρ := fun s ↦ by
+    have hL : ∀ s, (∫ x in {x : Icc a b | x.val ∈ S s}, f x.val ∂ρ) = ∫ x, F s x ∂ρ := fun s ↦ by
       rw [← integral_indicator (hSx s)]; rfl
     refine ⟨(intervalIntegrable_iff_integrableOn_Ioc_of_le huv).mpr
       ((hFi ρ).integral_prod_left.congr (ae_of_all _ fun s ↦ (hL s).symm)), ?_⟩
-    have hET : MeasurableSet {x : Icc a b | x.1 ∈ T} := measurable_subtype_coe hT
+    have hET : MeasurableSet {x : Icc a b | x.val ∈ T} := measurable_subtypeVal hT
     simp_rw [hL, intervalIntegral.integral_of_le huv]; change ∫ s, ∫ x, F s x ∂ρ ∂μ₁ = _
     rw [MeasureTheory.integral_integral_swap (hFi ρ), ← integral_indicator hET]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    have hSs : MeasurableSet {s : ℝ | x.1 ∈ S s} :=
+    have hSs : MeasurableSet {s : ℝ | x.val ∈ S s} :=
       hSm.preimage (measurable_id.prodMk measurable_const)
-    have hFx : (fun s ↦ F s x) = {s : ℝ | x.1 ∈ S s}.indicator (fun _ ↦ f x.1) := rfl
+    have hFx : (fun s ↦ F s x) = {s : ℝ | x.val ∈ S s}.indicator (fun _ ↦ f x.val) := rfl
     dsimp only; rw [hFx, integral_indicator hSs, Measure.restrict_restrict hSs, Set.inter_comm]
-    change ∫ _ in Ioc u v ∩ {s | x.1 ∈ S s}, f x.1 = _
+    change ∫ _ in Ioc u v ∩ {s | x.val ∈ S s}, f x.val = _
     rw [setIntegral_const, smul_eq_mul, hK x]
-    by_cases hx : x.1 ∈ T
-    · rw [indicator_of_mem hx, indicator_of_mem (show x ∈ {x : Icc a b | x.1 ∈ T} from hx)]
+    by_cases hx : x.val ∈ T
+    · rw [indicator_of_mem hx, indicator_of_mem (show x ∈ {x : Icc a b | x.val ∈ T} from hx)]
     · rw [indicator_of_notMem hx,
-        indicator_of_notMem (show x ∉ {x : Icc a b | x.1 ∈ T} from hx), zero_mul]
+        indicator_of_notMem (show x ∉ {x : Icc a b | x.val ∈ T} from hx), zero_mul]
   have hp := hpart μ.toSignedMeasure.toJordanDecomposition.posPart
   have hn := hpart μ.toSignedMeasure.toJordanDecomposition.negPart
   refine ⟨hp.1.sub hn.1, ?_⟩
@@ -699,22 +711,22 @@ private lemma intervalIntegral_mdeIntegral_Icc_pair {a b t : ℝ} (ht : t ∈ Ic
     IntervalIntegrable (fun s ↦ mdeIntegral μ f (Icc a s)) volume a t ∧
       ∫ s in a..t, mdeIntegral μ f (Icc a s) =
         mdeIntegral μ (fun r ↦ mdeGreenKernel t r * f r) (Icc a b) := by
-  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.1 ∈ Icc a p.1} :=
-    (measurableSet_le measurable_const (measurable_subtype_coe.comp measurable_snd)).inter
-      (measurableSet_le (measurable_subtype_coe.comp measurable_snd) measurable_fst)
+  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.val ∈ Icc a p.1} :=
+    (measurableSet_le measurable_const (measurable_subtypeVal.comp measurable_snd)).inter
+      (measurableSet_le (measurable_subtypeVal.comp measurable_snd) measurable_fst)
   refine intervalIntegral_mdeIntegral_swap ht.1 μ hf _ hSm _ measurableSet_Icc
     (mdeGreenKernel t) fun x ↦ ?_
-  rw [indicator_of_mem x.2]; by_cases hxt : x.1 ≤ t
-  · have heq : Ioc a t ∩ {s | x.1 ∈ Icc a s} =ᵐ[volume] Ioc x.1 t := by
-      rcases x.2.1.eq_or_lt with hxa | hax
-      · rw [show Ioc a t ∩ {s | x.1 ∈ Icc a s} = Ioc x.1 t from by
+  rw [indicator_of_mem x.property]; by_cases hxt : x.val ≤ t
+  · have heq : Ioc a t ∩ {s | x.val ∈ Icc a s} =ᵐ[volume] Ioc x.val t := by
+      rcases x.property.1.eq_or_lt with hxa | hax
+      · rw [show Ioc a t ∩ {s | x.val ∈ Icc a s} = Ioc x.val t from by
           rw [← hxa]; ext s; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, le_rfl, h.1.le⟩⟩]
-      · rw [show Ioc a t ∩ {s | x.1 ∈ Icc a s} = Icc x.1 t from by
+      · rw [show Ioc a t ∩ {s | x.val ∈ Icc a s} = Icc x.val t from by
           ext s; exact ⟨fun ⟨⟨_, h1⟩, ⟨_, h2⟩⟩ ↦ ⟨h2, h1⟩,
-            fun ⟨h1, h2⟩ ↦ ⟨⟨hax.trans_le h1, h2⟩, x.2.1, h1⟩⟩]; exact Ioc_ae_eq_Icc.symm
+            fun ⟨h1, h2⟩ ↦ ⟨⟨hax.trans_le h1, h2⟩, x.property.1, h1⟩⟩]; exact Ioc_ae_eq_Icc.symm
     rw [measureReal_def, measure_congr heq, Real.volume_Ioc,
       ENNReal.toReal_ofReal (sub_nonneg.mpr hxt), mdeGreenKernel_of_gt hxt]
-  · rw [show Ioc a t ∩ {s | x.1 ∈ Icc a s} = ∅ from by
+  · rw [show Ioc a t ∩ {s | x.val ∈ Icc a s} = ∅ from by
         ext s; exact ⟨fun ⟨⟨_, h1⟩, ⟨_, h2⟩⟩ ↦ hxt (h2.trans h1), False.elim⟩,
       measureReal_empty, mdeGreenKernel_of_le (not_le.mp hxt).le]
 theorem intervalIntegral_mdeIntegral_Icc {a b t : ℝ} (ht : t ∈ Icc a b)
@@ -726,36 +738,36 @@ private lemma intervalIntegral_mdeIntegral_Ioc_fwd {a b t₀ t : ℝ} (ht₀t : 
     (μ : RadonSignedMeasure (Icc a b)) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
     ∫ s in t₀..t, mdeIntegral μ f (Ioc t₀ s) =
       mdeIntegral μ (fun r ↦ mdeGreenKernel t r * f r) (Ioc t₀ t) := by
-  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.1 ∈ Ioc t₀ p.1} :=
-    (measurableSet_lt measurable_const (measurable_subtype_coe.comp measurable_snd)).inter
-      (measurableSet_le (measurable_subtype_coe.comp measurable_snd) measurable_fst)
+  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.val ∈ Ioc t₀ p.1} :=
+    (measurableSet_lt measurable_const (measurable_subtypeVal.comp measurable_snd)).inter
+      (measurableSet_le (measurable_subtypeVal.comp measurable_snd) measurable_fst)
   refine (intervalIntegral_mdeIntegral_swap ht₀t μ hf _ hSm _ measurableSet_Ioc
     (mdeGreenKernel t) fun x ↦ ?_).2
-  by_cases hx : x.1 ∈ Ioc t₀ t
-  · rw [show Ioc t₀ t ∩ {s | x.1 ∈ Ioc t₀ s} = Icc x.1 t from by
+  by_cases hx : x.val ∈ Ioc t₀ t
+  · rw [show Ioc t₀ t ∩ {s | x.val ∈ Ioc t₀ s} = Icc x.val t from by
         ext s; exact ⟨fun ⟨⟨_, h1⟩, ⟨_, h2⟩⟩ ↦ ⟨h2, h1⟩,
           fun ⟨h1, h2⟩ ↦ ⟨⟨hx.1.trans_le h1, h2⟩, hx.1, h1⟩⟩,
       measureReal_def, Real.volume_Icc, ENNReal.toReal_ofReal (sub_nonneg.mpr hx.2),
       indicator_of_mem hx, mdeGreenKernel_of_gt hx.2]
-  · rw [show Ioc t₀ t ∩ {s | x.1 ∈ Ioc t₀ s} = ∅ from by
+  · rw [show Ioc t₀ t ∩ {s | x.val ∈ Ioc t₀ s} = ∅ from by
         ext s; exact ⟨fun ⟨⟨_, h1⟩, ⟨h2, h3⟩⟩ ↦ hx ⟨h2, h3.trans h1⟩, False.elim⟩,
       measureReal_empty, indicator_of_notMem hx]
 private lemma intervalIntegral_mdeIntegral_Ioo_bwd {a b t t₀ : ℝ} (htt₀ : t ≤ t₀)
     (μ : RadonSignedMeasure (Icc a b)) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
     ∫ s in t..t₀, mdeIntegral μ f (Ioo s t₀) =
       mdeIntegral μ (fun r ↦ (r - t) * f r) (Ioo t t₀) := by
-  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.1 ∈ Ioo p.1 t₀} :=
-    (measurableSet_lt measurable_fst (measurable_subtype_coe.comp measurable_snd)).inter
-      (measurableSet_lt (measurable_subtype_coe.comp measurable_snd) measurable_const)
+  have hSm : MeasurableSet {p : ℝ × Icc a b | p.2.val ∈ Ioo p.1 t₀} :=
+    (measurableSet_lt measurable_fst (measurable_subtypeVal.comp measurable_snd)).inter
+      (measurableSet_lt (measurable_subtypeVal.comp measurable_snd) measurable_const)
   refine (intervalIntegral_mdeIntegral_swap htt₀ μ hf _ hSm _ measurableSet_Ioo
     (fun r ↦ r - t) fun x ↦ ?_).2
-  by_cases hx : x.1 ∈ Ioo t t₀
-  · rw [show Ioc t t₀ ∩ {s | x.1 ∈ Ioo s t₀} = Ioo t x.1 from by
+  by_cases hx : x.val ∈ Ioo t t₀
+  · rw [show Ioc t t₀ ∩ {s | x.val ∈ Ioo s t₀} = Ioo t x.val from by
         ext s; exact ⟨fun ⟨⟨h1, _⟩, ⟨h2, _⟩⟩ ↦ ⟨h1, h2⟩,
           fun ⟨h1, h2⟩ ↦ ⟨⟨h1, h2.le.trans hx.2.le⟩, h2, hx.2⟩⟩,
       measureReal_def, Real.volume_Ioo, ENNReal.toReal_ofReal (sub_nonneg.mpr hx.1.le),
       indicator_of_mem hx]
-  · rw [show Ioc t t₀ ∩ {s | x.1 ∈ Ioo s t₀} = ∅ from by
+  · rw [show Ioc t t₀ ∩ {s | x.val ∈ Ioo s t₀} = ∅ from by
         ext s; exact ⟨fun ⟨⟨h1, _⟩, ⟨h2, h3⟩⟩ ↦ hx ⟨h1.trans h2, h3⟩, False.elim⟩,
       measureReal_empty, indicator_of_notMem hx]
 private lemma intervalIntegral_primitive_eq {a t : ℝ} {h : ℝ → ℝ}
@@ -808,19 +820,19 @@ theorem isMeasureDiffEqSol_iff_volterra {a b : ℝ} (hab : a ≤ b)
 private lemma continuous_mdeIntegral_greenKernel {a b : ℝ} (hab : a ≤ b)
     (μ : RadonSignedMeasure (Icc a b)) (g : C(Icc a b, ℝ)) :
     Continuous (fun t : Icc a b ↦
-      mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s * g (Set.projIcc a b hab s)) (Icc a b)) := by
+      mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s * g (Set.projIcc a b hab s)) (Icc a b)) := by
   have hg_c : ContinuousOn (fun s ↦ g (Set.projIcc a b hab s)) (Icc a b) :=
     (g.continuous.comp continuous_projIcc).continuousOn
   refine LipschitzWith.continuous (K := ‖g‖₊ * ‖μ‖₊) (LipschitzWith.of_dist_le_mul fun t t' ↦ ?_)
   have hk_c (u : ℝ) : ContinuousOn (fun s ↦ mdeGreenKernel u s) (Icc a b) :=
     ((continuous_const.sub continuous_id).max continuous_const).continuousOn
-  rw [Real.dist_eq, mdeIntegral_sub_mul μ (hk_c t.1) (hk_c t'.1) hg_c hg_c
-    (fun s ↦ (mdeGreenKernel t.1 s - mdeGreenKernel t'.1 s) * g (Set.projIcc a b hab s))
+  rw [Real.dist_eq, mdeIntegral_sub_mul μ (hk_c t.val) (hk_c t'.val) hg_c hg_c
+    (fun s ↦ (mdeGreenKernel t.val s - mdeGreenKernel t'.val s) * g (Set.projIcc a b hab s))
     (fun s _ ↦ by ring)]
   have hbd : ∀ s ∈ Icc a b ∩ Icc a b,
-      |(mdeGreenKernel t.1 s - mdeGreenKernel t'.1 s) * g (Set.projIcc a b hab s)| ≤
-        |t.1 - t'.1| * ‖g‖ := fun s _ ↦ by
-    rw [abs_mul]; exact mul_le_mul (abs_mdeGreenKernel_sub_le t.1 t'.1 s)
+      |(mdeGreenKernel t.val s - mdeGreenKernel t'.val s) * g (Set.projIcc a b hab s)| ≤
+        |t.val - t'.val| * ‖g‖ := fun s _ ↦ by
+    rw [abs_mul]; exact mul_le_mul (abs_mdeGreenKernel_sub_le t.val t'.val s)
       (by simpa [Real.norm_eq_abs] using g.norm_coe_le_norm (Set.projIcc a b hab s))
       (abs_nonneg _) (abs_nonneg _)
   have hle := abs_mdeIntegral_le_of_bound μ measurableSet_Icc
@@ -833,9 +845,9 @@ private lemma bielecki_bound_set {a b c d M : ℝ} (hM : 0 ≤ M)
     (hsub : ∀ r ∈ Icc a b ∩ S, r ∈ Icc c d)
     (hK : ∀ r ∈ Icc a b ∩ S, K r = 0 ∨ (0 ≤ σ * (t - r) ∧ |K r| ≤ σ * (t - r))) :
     let β : ℝ := 2 * (M + 1)
-    let w : C(Icc c d, ℝ) := ⟨fun x ↦ Real.exp (-β * (σ * (x.1 - t₀))) * e x.1,
+    let w : C(Icc c d, ℝ) := ⟨fun x ↦ Real.exp (-β * (σ * (x.val - t₀))) * e x.val,
       (Real.continuous_exp.comp (by fun_prop)).mul
-        (he.comp_continuous continuous_subtype_val fun x ↦ x.2)⟩
+        (he.comp_continuous continuous_subtypeVal fun x ↦ x.property)⟩
     Real.exp (-β * (σ * (t - t₀))) * |mdeIntegral ν (fun r ↦ K r * e r) S| ≤
       (1 / 4 : ℝ) * ‖w‖ := by
   intro β w; have hβ : 0 < β := by positivity
@@ -875,9 +887,9 @@ private lemma bielecki_mdeIntegral_le {a b M : ℝ} (hM : 0 ≤ M)
     {ν : RadonSignedMeasure (Icc a b)} (hν : ‖ν‖ ≤ M) {e : ℝ → ℝ} (he : ContinuousOn e (Icc a b))
     (t : ℝ) :
     let β : ℝ := 2 * (M + 1)
-    let w : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.1 - a)) * e x.1,
+    let w : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.val - a)) * e x.val,
       (Real.continuous_exp.comp (by fun_prop)).mul
-        (he.comp_continuous continuous_subtype_val fun x ↦ x.2)⟩
+        (he.comp_continuous continuous_subtypeVal fun x ↦ x.property)⟩
     Real.exp (-β * (t - a)) * |mdeIntegral ν (fun s ↦ mdeGreenKernel t s * e s) (Icc a b)| ≤
       (1 / 4 : ℝ) * ‖w‖ := by
   simpa only [one_mul] using bielecki_bound_set hM hν 1 a t measurableSet_Icc he
@@ -888,42 +900,44 @@ private lemma bielecki_mdeIntegral_le {a b M : ℝ} (hM : 0 ≤ M)
       · left; exact mdeGreenKernel_of_le hgt.le
 private lemma continuous_volterra_forcing {a b : ℝ} (hab : a ≤ b) {h : ℝ → ℝ}
     (hh : IntervalIntegrable h volume a b) :
-    Continuous (fun t : Icc a b ↦ ∫ s in a..t.1, (t.1 - s) * h s) := by
+    Continuous (fun t : Icc a b ↦ ∫ s in a..t.val, (t.val - s) * h s) := by
   have hh_x : IntervalIntegrable (fun s ↦ s * h s) volume a b := by
     simpa only [id_eq] using hh.continuousOn_mul continuousOn_id
   have hp1 := (intervalIntegral.continuousOn_primitive_interval' hh
-    (by rw [uIcc_of_le hab]; exact left_mem_Icc.mpr hab)).comp_continuous continuous_subtype_val
-    fun x ↦ by rw [uIcc_of_le hab]; exact x.2
+    (by rw [uIcc_of_le hab]; exact left_mem_Icc.mpr hab)).comp_continuous continuous_subtypeVal
+    fun x ↦ by rw [uIcc_of_le hab]; exact x.property
   have hp2 := (intervalIntegral.continuousOn_primitive_interval' hh_x
-    (by rw [uIcc_of_le hab]; exact left_mem_Icc.mpr hab)).comp_continuous continuous_subtype_val
-    fun x ↦ by rw [uIcc_of_le hab]; exact x.2
-  have heq : (fun t : Icc a b ↦ ∫ s in a..t.1, (t.1 - s) * h s) =
-      fun t : Icc a b ↦ t.1 * (∫ s in a..t.1, h s) - ∫ s in a..t.1, s * h s := funext fun t ↦ by
-    simp_rw [sub_mul]
-    rw [intervalIntegral.integral_sub ((ii_mono hh le_rfl t.2.1 t.2.2).const_mul t.1)
-      (ii_mono hh_x le_rfl t.2.1 t.2.2), intervalIntegral.integral_const_mul]
-  rw [heq]; exact (continuous_subtype_val.mul hp1).sub hp2
-/-- Existence and uniqueness of continuous solutions on `[a, b]` (`\label{sol1}`–`\label{sol2}`). -/
+    (by rw [uIcc_of_le hab]; exact left_mem_Icc.mpr hab)).comp_continuous continuous_subtypeVal
+    fun x ↦ by rw [uIcc_of_le hab]; exact x.property
+  have heq : (fun t : Icc a b ↦ ∫ s in a..t.val, (t.val - s) * h s) =
+      fun t : Icc a b ↦ t.val * (∫ s in a..t.val, h s) - ∫ s in a..t.val, s * h s :=
+    funext fun t ↦ by
+      simp_rw [sub_mul]
+      rw [intervalIntegral.integral_sub
+        ((ii_mono hh le_rfl t.property.1 t.property.2).const_mul t.val)
+        (ii_mono hh_x le_rfl t.property.1 t.property.2), intervalIntegral.integral_const_mul]
+  rw [heq]; exact (continuous_subtypeVal.mul hp1).sub hp2
+/-- Existence and uniqueness of continuous solutions on `[a, b]` ( – ). -/
 theorem existsUnique_isMeasureDiffEqSol {a b : ℝ} (hab : a ≤ b)
     (μ : RadonSignedMeasure (Icc a b)) {h : ℝ → ℝ} (hh : IntervalIntegrable h volume a b)
     (y₀ z₀ : ℝ) : ∃! y : C(Icc a b, ℝ), ∃ dy : ℝ → ℝ,
       IsMeasureDiffEqSol a b μ h (fun t ↦ y (Set.projIcc a b hab t)) dy y₀ z₀ := by
   let β : ℝ := 2 * (‖μ‖ + 1)
   let T : C(Icc a b, ℝ) → C(Icc a b, ℝ) := fun y ↦
-    { toFun := fun t ↦ y₀ + z₀ * (t.1 - a) -
-        mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s * y (Set.projIcc a b hab s)) (Icc a b) +
-        ∫ s in a..t.1, (t.1 - s) * h s
+    { toFun := fun t ↦ y₀ + z₀ * (t.val - a) -
+        mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s * y (Set.projIcc a b hab s)) (Icc a b) +
+        ∫ s in a..t.val, (t.val - s) * h s
       continuous_toFun := ((continuous_const.add (continuous_const.mul
-        (continuous_subtype_val.sub continuous_const))).sub
+        (continuous_subtypeVal.sub continuous_const))).sub
         (continuous_mdeIntegral_greenKernel hab μ y)).add (continuous_volterra_forcing hab hh) }
   let S : C(Icc a b, ℝ) → C(Icc a b, ℝ) := fun v ↦
-    { toFun := fun t ↦ Real.exp (-β * (t.1 - a)) * T ⟨fun x ↦ Real.exp (β * (x.1 - a)) * v x,
+    { toFun := fun t ↦ Real.exp (-β * (t.val - a)) * T ⟨fun x ↦ Real.exp (β * (x.val - a)) * v x,
         (Real.continuous_exp.comp (by fun_prop)).mul v.continuous⟩ t
       continuous_toFun := (Real.continuous_exp.comp (by fun_prop)).mul (T _).continuous }
   have hS : ContractingWith (1 / 4 : ℝ≥0) S := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun v₁ v₂ ↦ ?_⟩
     rw [dist_eq_norm, dist_eq_norm, ContinuousMap.norm_le _ (by positivity)]; intro t
-    have hk_c : ContinuousOn (fun s ↦ mdeGreenKernel t.1 s) (Icc a b) :=
+    have hk_c : ContinuousOn (fun s ↦ mdeGreenKernel t.val s) (Icc a b) :=
       ((continuous_const.sub continuous_id).max continuous_const).continuousOn
     have h_mc (v : C(Icc a b, ℝ)) : ContinuousOn
         (fun s ↦ Real.exp (β * (s - a)) * v (Set.projIcc a b hab s)) (Icc a b) :=
@@ -933,40 +947,40 @@ theorem existsUnique_isMeasureDiffEqSol {a b : ℝ} (hab : a ≤ b)
         (v₁ (Set.projIcc a b hab s) - v₂ (Set.projIcc a b hab s))) (Icc a b) :=
       (Real.continuous_exp.comp (by fun_prop)).continuousOn.mul
         ((v₁ - v₂).continuous.comp continuous_projIcc).continuousOn
-    have hcp (v : C(Icc a b, ℝ)) : mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s *
-        (Real.exp (β * ((Set.projIcc a b hab s).1 - a)) * v (Set.projIcc a b hab s))) (Icc a b) =
-        mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s *
+    have hcp (v : C(Icc a b, ℝ)) : mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s *
+        (Real.exp (β * ((Set.projIcc a b hab s).val - a)) * v (Set.projIcc a b hab s))) (Icc a b) =
+        mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s *
           (Real.exp (β * (s - a)) * v (Set.projIcc a b hab s))) (Icc a b) :=
       mdeIntegral_congr_Icc μ (fun s hs ↦ by rw [Set.projIcc_of_mem hab hs]) _
-    have hdiff : (S v₁ - S v₂) t = -Real.exp (-β * (t.1 - a)) *
-        mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s * (Real.exp (β * (s - a)) *
+    have hdiff : (S v₁ - S v₂) t = -Real.exp (-β * (t.val - a)) *
+        mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s * (Real.exp (β * (s - a)) *
           (v₁ (Set.projIcc a b hab s) - v₂ (Set.projIcc a b hab s)))) (Icc a b) := by
-      simp only [ContinuousMap.sub_apply, ContinuousMap.coe_mk, S, T]; rw [hcp v₁, hcp v₂]
+      simp only [sub_apply, ContinuousMap.coe_mk, S, T]; rw [hcp v₁, hcp v₂]
       have hm := mdeIntegral_sub_mul μ hk_c hk_c (h_mc v₁) (h_mc v₂)
-        (fun s ↦ mdeGreenKernel t.1 s * (Real.exp (β * (s - a)) *
+        (fun s ↦ mdeGreenKernel t.val s * (Real.exp (β * (s - a)) *
           (v₁ (Set.projIcc a b hab s) - v₂ (Set.projIcc a b hab s)))) (fun s _ ↦ by ring)
-      rw [← mul_sub, show (y₀ + z₀ * (t.1 - a) - _ + _) - (y₀ + z₀ * (t.1 - a) - _ + _) =
-        -(mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s * (Real.exp (β * (s - a)) *
-          v₁ (Set.projIcc a b hab s))) (Icc a b) - mdeIntegral μ (fun s ↦ mdeGreenKernel t.1 s *
+      rw [← mul_sub, show (y₀ + z₀ * (t.val - a) - _ + _) - (y₀ + z₀ * (t.val - a) - _ + _) =
+        -(mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s * (Real.exp (β * (s - a)) *
+          v₁ (Set.projIcc a b hab s))) (Icc a b) - mdeIntegral μ (fun s ↦ mdeGreenKernel t.val s *
           (Real.exp (β * (s - a)) * v₂ (Set.projIcc a b hab s))) (Icc a b)) by ring, hm]; ring
     rw [Real.norm_eq_abs, hdiff, neg_mul, abs_neg, abs_mul, abs_of_pos (Real.exp_pos _)]
-    have hbd := bielecki_mdeIntegral_le (norm_nonneg μ) le_rfl he_c t.1; dsimp only at hbd
-    have hw_eq : (⟨fun x : Icc a b ↦ Real.exp (-β * (x.1 - a)) * (Real.exp (β * (x.1 - a)) *
-        (v₁ (Set.projIcc a b hab x.1) - v₂ (Set.projIcc a b hab x.1))),
+    have hbd := bielecki_mdeIntegral_le (norm_nonneg μ) le_rfl he_c t.val; dsimp only at hbd
+    have hw_eq : (⟨fun x : Icc a b ↦ Real.exp (-β * (x.val - a)) * (Real.exp (β * (x.val - a)) *
+        (v₁ (Set.projIcc a b hab x.val) - v₂ (Set.projIcc a b hab x.val))),
         (Real.continuous_exp.comp (by fun_prop)).mul
-          (he_c.comp_continuous continuous_subtype_val fun x ↦ x.2)⟩ : C(Icc a b, ℝ)) =
+          (he_c.comp_continuous continuous_subtypeVal fun x ↦ x.property)⟩ : C(Icc a b, ℝ)) =
         v₁ - v₂ := by
-      ext x; simp only [ContinuousMap.coe_mk, ContinuousMap.sub_apply, Set.projIcc_of_mem hab x.2]
-      rw [← mul_assoc, mul_comm (Real.exp (-β * (x.1 - a))), exp_mul_cancel, one_mul]
+      ext x; simp only [ContinuousMap.coe_mk, sub_apply, Set.projIcc_of_mem hab x.property]
+      rw [← mul_assoc, mul_comm (Real.exp (-β * (x.val - a))), exp_mul_cancel, one_mul]
     rw [hw_eq] at hbd; exact hbd.trans_eq (by norm_num)
   have : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.mpr hab⟩⟩
   let v₀ := hS.fixedPoint S
-  let y_sol : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (β * (x.1 - a)) * v₀ x,
+  let y_sol : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (β * (x.val - a)) * v₀ x,
     (Real.continuous_exp.comp (by fun_prop)).mul v₀.continuous⟩
   have hy_fix : T y_sol = y_sol := by
     ext t; have hv := ContinuousMap.congr_fun hS.fixedPoint_isFixedPt t
     simp only [S, ContinuousMap.coe_mk] at hv
-    rw [show (T y_sol) t = Real.exp (β * (t.1 - a)) * (Real.exp (-β * (t.1 - a)) * T y_sol t) by
+    rw [show (T y_sol) t = Real.exp (β * (t.val - a)) * (Real.exp (-β * (t.val - a)) * T y_sol t) by
       rw [← mul_assoc, exp_mul_cancel, one_mul], hv]; rfl
   refine ⟨y_sol, ⟨fun t ↦ if t ≤ a then z₀ else z₀ - mdeIntegral μ
       (fun s ↦ y_sol (Set.projIcc a b hab s)) (Icc a t) + ∫ s in a..t, h s, ?_⟩,
@@ -977,17 +991,17 @@ theorem existsUnique_isMeasureDiffEqSol {a b : ℝ} (hab : a ≤ b)
     simpa [T, Set.projIcc_of_mem hab ht] using (ContinuousMap.congr_fun hy_fix ⟨t, ht⟩).symm
   · have hvol' := ((isMeasureDiffEqSol_iff_volterra hab μ h _ dy' y₀ z₀).mp hsol').2.2.2.2
     have hy'_fix : T y' = y' := by
-      ext t; simpa [T, Set.projIcc_of_mem hab t.2] using (hvol' t.1 t.2).symm
-    let v' : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.1 - a)) * y' x,
+      ext t; simpa [T, Set.projIcc_of_mem hab t.property] using (hvol' t.val t.property).symm
+    let v' : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.val - a)) * y' x,
       (Real.continuous_exp.comp (by fun_prop)).mul y'.continuous⟩
     have hv'_fix : S v' = v' := by
-      ext t; have hy'_eq : (⟨fun x ↦ Real.exp (β * (x.1 - a)) * v' x,
+      ext t; have hy'_eq : (⟨fun x ↦ Real.exp (β * (x.val - a)) * v' x,
           (Real.continuous_exp.comp (by fun_prop)).mul v'.continuous⟩ : C(Icc a b, ℝ)) = y' := by
         ext x; simp only [v', ContinuousMap.coe_mk, ← mul_assoc, exp_mul_cancel, one_mul]
       simp only [S, ContinuousMap.coe_mk, hy'_eq, hy'_fix]; rfl
     have hv'_eq := ContinuousMap.congr_fun (hS.fixedPoint_unique hv'_fix)
     ext t
-    calc y' t = Real.exp (β * (t.1 - a)) * v' t := by
+    calc y' t = Real.exp (β * (t.val - a)) * v' t := by
           simp only [v', ContinuousMap.coe_mk, ← mul_assoc, exp_mul_cancel, one_mul]
       _ = y_sol t := by rw [hv'_eq t]; rfl
 
@@ -1034,8 +1048,8 @@ theorem eqOn_mdeSol_of_isMeasureDiffEqSol {a b : ℝ} (hab : a ≤ b)
     (hsol : IsMeasureDiffEqSol a b μ h y dy y₀ z₀) :
     EqOn y (mdeSol a b μ h y₀ z₀) (Icc a b) := by
   classical
-  let yc : C(Icc a b, ℝ) := ⟨fun x ↦ y x.1,
-    hsol.continuousOn_y.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+  let yc : C(Icc a b, ℝ) := ⟨fun x ↦ y x.val,
+    hsol.continuousOn_y.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have h1 : ∃ dy', IsMeasureDiffEqSol a b μ h (fun t ↦ yc (Set.projIcc a b hab t)) dy' y₀ z₀ :=
     ⟨dy, hsol.congr (fun _ _ ↦ rfl) (fun s hs ↦ by simp [yc, Set.projIcc_of_mem hab hs])
       (fun _ _ ↦ rfl) hab⟩
@@ -1066,34 +1080,38 @@ theorem mdeSol_smul {a b : ℝ} (hab : a ≤ b) (μ : RadonSignedMeasure (Icc a 
 private lemma mdeIntegral_eq_Icc_of_vanish {a b : ℝ} (μ : RadonSignedMeasure (Icc a b))
     {f : ℝ → ℝ} {S : Set ℝ} (hS : MeasurableSet S) (h0 : ∀ r ∈ Icc a b, r ∉ S → f r = 0) :
     mdeIntegral μ f S = mdeIntegral μ f (Icc a b) := by
-  have hE : MeasurableSet {x : Icc a b | x.1 ∈ S} := measurable_subtype_coe hS
-  have huniv : {x : Icc a b | x.1 ∈ Icc a b} = Set.univ := by ext x; simp
+  have hE : MeasurableSet {x : Icc a b | x.val ∈ S} := measurable_subtypeVal hS
+  have huniv : {x : Icc a b | x.val ∈ Icc a b} = Set.univ := by ext x; simp
   rw [mdeIntegral_def, mdeIntegral_def, huniv, Measure.restrict_univ, Measure.restrict_univ,
     ← integral_indicator hE, ← integral_indicator hE]
-  congr 1 <;> refine integral_congr_ae (ae_of_all _ fun x ↦ ?_) <;> by_cases hx : x.1 ∈ S
-  · exact indicator_of_mem (show x ∈ {x : Icc a b | x.1 ∈ S} from hx) _
-  · dsimp only; rw [indicator_of_notMem (show x ∉ {x : Icc a b | x.1 ∈ S} from hx), h0 x.1 x.2 hx]
-  · exact indicator_of_mem (show x ∈ {x : Icc a b | x.1 ∈ S} from hx) _
-  · dsimp only; rw [indicator_of_notMem (show x ∉ {x : Icc a b | x.1 ∈ S} from hx), h0 x.1 x.2 hx]
+  congr 1 <;> refine integral_congr_ae (ae_of_all _ fun x ↦ ?_) <;> by_cases hx : x.val ∈ S
+  · exact indicator_of_mem (show x ∈ {x : Icc a b | x.val ∈ S} from hx) _
+  · dsimp only
+    rw [indicator_of_notMem (show x ∉ {x : Icc a b | x.val ∈ S} from hx), h0 x.val x.property hx]
+  · exact indicator_of_mem (show x ∈ {x : Icc a b | x.val ∈ S} from hx) _
+  · dsimp only
+    rw [indicator_of_notMem (show x ∉ {x : Icc a b | x.val ∈ S} from hx), h0 x.val x.property hx]
 private lemma bielecki_bwd_zero {a b t₀ : ℝ} {μ : RadonSignedMeasure (Icc a b)}
     {y dy : ℝ → ℝ} {y₀ z₀ : ℝ} (hsol : IsMeasureDiffEqSol a b μ 0 y dy y₀ z₀)
     (ht₀ : t₀ ∈ Icc a b) (hy_t₀ : y t₀ = 0) (hdy_t₀ : dy t₀ = 0) :
     ∀ t ∈ Icc a t₀, y t = 0 := by
   let β : ℝ := 2 * (‖μ‖ + 1)
-  let wb : C(Icc a t₀, ℝ) := ⟨fun x ↦ Real.exp (-β * (t₀ - x.1)) * y x.1,
+  let wb : C(Icc a t₀, ℝ) := ⟨fun x ↦ Real.exp (-β * (t₀ - x.val)) * y x.val,
     (Real.continuous_exp.comp (by fun_prop)).mul
       ((hsol.continuousOn_y.mono (Icc_subset_Icc_right ht₀.2)).comp_continuous
-        continuous_subtype_val fun x ↦ x.2)⟩
+        continuous_subtypeVal fun x ↦ x.property)⟩
   have hwb_bd : ‖wb‖ ≤ (1 / 4 : ℝ) * ‖wb‖ := by
     rw [ContinuousMap.norm_le _ (by positivity)]; intro t
-    have hy_b : y t.1 = -mdeIntegral μ (fun r ↦ (r - t.1) * y r) (Ioo t.1 t₀) := by
-      have hy_sub : y t.1 = -∫ s in t.1..t₀, dy s := by
-        have hs' := hsol.y_sub_eq (Icc_subset_Icc_right ht₀.2 t.2) ht₀; rw [hy_t₀] at hs'; linarith
-      have hcongr : ∫ s in t.1..t₀, dy s = ∫ s in t.1..t₀, mdeIntegral μ y (Ioo s t₀) := by
-        rw [intervalIntegral.integral_of_le t.2.2, intervalIntegral.integral_of_le t.2.2,
+    have hy_b : y t.val = -mdeIntegral μ (fun r ↦ (r - t.val) * y r) (Ioo t.val t₀) := by
+      have hy_sub : y t.val = -∫ s in t.val..t₀, dy s := by
+        have hs' := hsol.y_sub_eq (Icc_subset_Icc_right ht₀.2 t.property) ht₀
+        rw [hy_t₀] at hs'; linarith
+      have hcongr : ∫ s in t.val..t₀, dy s = ∫ s in t.val..t₀, mdeIntegral μ y (Ioo s t₀) := by
+        rw [intervalIntegral.integral_of_le t.property.2,
+          intervalIntegral.integral_of_le t.property.2,
           integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
         refine setIntegral_congr_ae measurableSet_Ioo (ae_of_all _ fun s hs ↦ ?_)
-        have hsd := hsol.dy_sub_eq (t.2.1.trans_lt hs.1) ht₀.2 hs.2.le
+        have hsd := hsol.dy_sub_eq (t.property.1.trans_lt hs.1) ht₀.2 hs.2.le
         have h0 : ∫ r in s..t₀, (0 : ℝ → ℝ) r = 0 := by simp
         rw [hdy_t₀, h0, add_zero] at hsd
         have hsplit : mdeIntegral μ y (Ioc s t₀) =
@@ -1101,10 +1119,10 @@ private lemma bielecki_bwd_zero {a b t₀ : ℝ} {μ : RadonSignedMeasure (Icc a
           rw [← Ioo_union_right hs.2]; exact mdeIntegral_union_disjoint μ hsol.continuousOn_y _
             (measurableSet_singleton t₀) (disjoint_singleton_right.mpr fun hm ↦ hm.2.ne rfl)
         rw [hsplit, mdeIntegral_singleton, hy_t₀, zero_mul, add_zero] at hsd; linarith
-      rw [hy_sub, hcongr, intervalIntegral_mdeIntegral_Ioo_bwd t.2.2 μ hsol.continuousOn_y]
-    have hbd := bielecki_bound_set (norm_nonneg μ) le_rfl (-1) t₀ t.1 measurableSet_Ioo
+      rw [hy_sub, hcongr, intervalIntegral_mdeIntegral_Ioo_bwd t.property.2 μ hsol.continuousOn_y]
+    have hbd := bielecki_bound_set (norm_nonneg μ) le_rfl (-1) t₀ t.val measurableSet_Ioo
       (hsol.continuousOn_y.mono (Icc_subset_Icc_right ht₀.2))
-      (fun r hr ↦ ⟨t.2.1.trans hr.2.1.le, hr.2.2.le⟩)
+      (fun r hr ↦ ⟨t.property.1.trans hr.2.1.le, hr.2.2.le⟩)
       (fun r hr ↦ Or.inr ⟨by linarith [hr.2.1],
         by rw [abs_of_nonneg (sub_nonneg.mpr hr.2.1.le)]; linarith⟩)
     dsimp only [wb, ContinuousMap.coe_mk] at hbd ⊢
@@ -1133,25 +1151,25 @@ theorem eqOn_zero_of_isMeasureDiffEqSol_zero_at {a b t₀ : ℝ} (hab : a ≤ b)
       have hyf_c : ContinuousOn yf (Icc a b) := hsol.continuousOn_y.comp
         (continuous_id.max continuous_const).continuousOn
         fun s hs ↦ ⟨hs.1.trans (le_max_left _ _), max_le hs.2 ht₀.2⟩
-      let wf : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.1 - a)) * yf x.1,
+      let wf : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.val - a)) * yf x.val,
         (Real.continuous_exp.comp (by fun_prop)).mul
-          (hyf_c.comp_continuous continuous_subtype_val fun x ↦ x.2)⟩
+          (hyf_c.comp_continuous continuous_subtypeVal fun x ↦ x.property)⟩
       have hwf_bd : ‖wf‖ ≤ (1 / 4 : ℝ) * ‖wf‖ := by
         rw [ContinuousMap.norm_le _ (by positivity)]; intro t
-        by_cases htt₀ : t.1 ≤ t₀
+        by_cases htt₀ : t.val ≤ t₀
         · simp [wf, yf, max_eq_right htt₀, hy_t₀]
-        · have ht₀t : t₀ ≤ t.1 := (lt_of_not_ge htt₀).le
-          have hy_t : yf t.1 =
-              -mdeIntegral μ (fun r ↦ mdeGreenKernel t.1 r * yf r) (Icc a b) := by
-            have hy_eq : yf t.1 = ∫ s in t₀..t.1, dy s := by
-              have hs := hsol.y_sub_eq ht₀ t.2
+        · have ht₀t : t₀ ≤ t.val := (lt_of_not_ge htt₀).le
+          have hy_t : yf t.val =
+              -mdeIntegral μ (fun r ↦ mdeGreenKernel t.val r * yf r) (Icc a b) := by
+            have hy_eq : yf t.val = ∫ s in t₀..t.val, dy s := by
+              have hs := hsol.y_sub_eq ht₀ t.property
               rw [hy_t₀, zero_add] at hs; simp [yf, max_eq_left ht₀t, hs]
-            have hcongr : ∫ s in t₀..t.1, dy s =
-                -∫ s in t₀..t.1, mdeIntegral μ yf (Ioc t₀ s) := by
+            have hcongr : ∫ s in t₀..t.val, dy s =
+                -∫ s in t₀..t.val, mdeIntegral μ yf (Ioc t₀ s) := by
               rw [← intervalIntegral.integral_neg, intervalIntegral.integral_of_le ht₀t,
                 intervalIntegral.integral_of_le ht₀t]
               refine setIntegral_congr_ae measurableSet_Ioc (ae_of_all _ fun s hs ↦ ?_)
-              have hsd := hsol.dy_sub_eq hat₀ (hs.2.trans t.2.2) hs.1.le
+              have hsd := hsol.dy_sub_eq hat₀ (hs.2.trans t.property.2) hs.1.le
               have h0 : ∫ r in t₀..s, (0 : ℝ → ℝ) r = 0 := by simp
               rw [hdy_t₀, zero_sub, h0, add_zero] at hsd; rw [hsd]; congr 1
               exact mdeIntegral_congr_fun μ measurableSet_Ioc
@@ -1163,7 +1181,7 @@ theorem eqOn_zero_of_isMeasureDiffEqSol_zero_at {a b t₀ : ℝ} (hab : a ≤ b)
             · simp [mdeGreenKernel_of_le (not_le.mp (fun h ↦ hr ⟨hgt, h⟩)).le]
           dsimp only [wf, ContinuousMap.coe_mk]
           rw [Real.norm_eq_abs, hy_t, abs_mul, abs_of_pos (Real.exp_pos _), abs_neg]
-          exact bielecki_mdeIntegral_le (norm_nonneg μ) le_rfl hyf_c t.1
+          exact bielecki_mdeIntegral_le (norm_nonneg μ) le_rfl hyf_c t.val
       have hwf0 : ‖wf‖ = 0 := le_antisymm (by linarith) (norm_nonneg _)
       intro t ht; by_cases htt₀ : t ≤ t₀
       · exact bielecki_bwd_zero hsol ht₀ hy_t₀ hdy_t₀ t ⟨ht.1, htt₀⟩
@@ -1200,7 +1218,7 @@ theorem eqOn_of_isMeasureDiffEqSol_eq_at {a b t₀ : ℝ} (hab : a ≤ b)
 
 end VolterraAndWellPosedness
 
-/-! ### 5. Weak* continuous dependence (`\label{hypzp}`) -/
+/-! ### 5. Weak* continuous dependence -/
 
 section WeakStarDependence
 
@@ -1220,9 +1238,9 @@ private lemma tendsto_mdeIntegral_greenKernel_unif {a b M Cy : ℝ} (hM : 0 ≤ 
       |mdeIntegral (μ n) (fun s ↦ mdeGreenKernel t s * y_sol s) (Icc a b) -
         mdeIntegral μ₀ (fun s ↦ mdeGreenKernel t s * y_sol s) (Icc a b)| < η / 3 := by
     rw [eventually_all_finset]; intro t _
-    let g_t : C(Icc a b, ℝ) := ⟨fun x ↦ mdeGreenKernel t x.1 * y_sol x.1,
-      ((continuous_const.sub continuous_subtype_val).max continuous_const).mul
-        (hy_sol_c.comp_continuous continuous_subtype_val fun x ↦ x.2)⟩
+    let g_t : C(Icc a b, ℝ) := ⟨fun x ↦ mdeGreenKernel t x.val * y_sol x.val,
+      ((continuous_const.sub continuous_subtypeVal).max continuous_const).mul
+        (hy_sol_c.comp_continuous continuous_subtypeVal fun x ↦ x.property)⟩
     have h_eq (ν : RadonSignedMeasure (Icc a b)) : mdeIntegral ν
         (fun s ↦ mdeGreenKernel t s * y_sol s) (Icc a b) = signedRieszMarkovEquiv.symm ν g_t := by
       rw [signedRieszMarkovEquiv_symm_apply]
@@ -1278,7 +1296,7 @@ private lemma weakStar_forcing_bound {a b u : ℝ} (hau : a ≤ u) (hub : u ≤ 
       (Eventually.of_forall fun _ ↦ abs_nonneg _) (hg₁.sub hg₂).abs)
     (sub_nonneg.mpr (hau.trans hub)))
 
-/-- **Weak* continuous dependence** (`\label{hypzp}`). -/
+/-- **Weak* continuous dependence**. -/
 theorem tendstoUniformlyOn_mdeSol_of_tendsto_weakDualIcc {a b : ℝ} (hab : a ≤ b)
     {μ : ℕ → RadonSignedMeasure (Icc a b)} {μ₀ : RadonSignedMeasure (Icc a b)}
     {h_n : ℕ → ℝ → ℝ} {h : ℝ → ℝ} {y₀_n z₀_n : ℕ → ℝ} {y₀ z₀ : ℝ}
@@ -1316,55 +1334,57 @@ theorem tendstoUniformlyOn_mdeSol_of_tendsto_weakDualIcc {a b : ℝ} (hab : a �
   filter_upwards [hF_ev, hA_ev, hB_ev] with n hFn hAn hBn t ht
   have he_c : ContinuousOn (fun s ↦ y_n n s - y_sol s) (Icc a b) :=
     (continuousOn_mdeSol hab (μ n) (hh_n n) (y₀_n n) (z₀_n n)).sub hy_sol_c
-  let wn : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.1 - a)) * (y_n n x.1 - y_sol x.1),
+  let wn : C(Icc a b, ℝ) := ⟨fun x ↦ Real.exp (-β * (x.val - a)) * (y_n n x.val - y_sol x.val),
     (Real.continuous_exp.comp (by fun_prop)).mul
-      (he_c.comp_continuous continuous_subtype_val fun x ↦ x.2)⟩
+      (he_c.comp_continuous continuous_subtypeVal fun x ↦ x.property)⟩
   have hwn_bd : ‖wn‖ ≤ (4 / 3 : ℝ) * (3 * η) := by
     have hpt : ∀ u : Icc a b, ‖wn u‖ ≤ 3 * η + (1 / 4 : ℝ) * ‖wn‖ := fun u ↦ by
-      have hk : ContinuousOn (fun s ↦ mdeGreenKernel u.1 s) (Icc a b) :=
+      have hk : ContinuousOn (fun s ↦ mdeGreenKernel u.val s) (Icc a b) :=
         ((continuous_const.sub continuous_id).max continuous_const).continuousOn
       have hm1 := mdeIntegral_sub_mul (μ n) hk hk
         (continuousOn_mdeSol hab (μ n) (hh_n n) (y₀_n n) (z₀_n n)) hy_sol_c
-        (fun s ↦ mdeGreenKernel u.1 s * (y_n n s - y_sol s)) (fun s _ ↦ by ring)
-      have hc_lin : ContinuousOn (fun s : ℝ ↦ u.1 - s) (uIcc a b) :=
+        (fun s ↦ mdeGreenKernel u.val s * (y_n n s - y_sol s)) (fun s _ ↦ by ring)
+      have hc_lin : ContinuousOn (fun s : ℝ ↦ u.val - s) (uIcc a b) :=
         continuousOn_const.sub continuousOn_id
-      have hi_sub : ∫ s in a..u.1, (u.1 - s) * (h_n n s - h s) =
-          (∫ s in a..u.1, (u.1 - s) * h_n n s) - ∫ s in a..u.1, (u.1 - s) * h s := by
+      have hi_sub : ∫ s in a..u.val, (u.val - s) * (h_n n s - h s) =
+          (∫ s in a..u.val, (u.val - s) * h_n n s) - ∫ s in a..u.val, (u.val - s) * h s := by
         rw [← intervalIntegral.integral_sub
-          (ii_mono ((hh_n n).continuousOn_mul hc_lin) le_rfl u.2.1 u.2.2)
-          (ii_mono (hh.continuousOn_mul hc_lin) le_rfl u.2.1 u.2.2)]
+          (ii_mono ((hh_n n).continuousOn_mul hc_lin) le_rfl u.property.1 u.property.2)
+          (ii_mono (hh.continuousOn_mul hc_lin) le_rfl u.property.1 u.property.2)]
         exact intervalIntegral.integral_congr fun s _ ↦ by ring
-      have hvn := hvol_n n u.1 u.2; have hvs := hvol_sol u.1 u.2
-      change y_n n u.1 = _ at hvn; change y_sol u.1 = _ at hvs
-      change mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * y_n n s) (Icc a b) -
-        mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * y_sol s) (Icc a b) =
-        mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * (y_n n s - y_sol s)) (Icc a b) at hm1
-      have hvol_diff : y_n n u.1 - y_sol u.1 = ((y₀_n n - y₀) + (z₀_n n - z₀) * (u.1 - a)) -
-          mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * (y_n n s - y_sol s)) (Icc a b) -
-          (mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * y_sol s) (Icc a b) -
-            mdeIntegral μ₀ (fun s ↦ mdeGreenKernel u.1 s * y_sol s) (Icc a b)) +
-          ∫ s in a..u.1, (u.1 - s) * (h_n n s - h s) := by rw [← hm1, hi_sub, hvn, hvs]; ring
-      have h_exp_le : Real.exp (-β * (u.1 - a)) ≤ 1 := Real.exp_le_one_iff.mpr
-        (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ.le) (sub_nonneg.mpr u.2.1))
-      have hT1 : |(y₀_n n - y₀) + (z₀_n n - z₀) * (u.1 - a)| < η := by
-        have := abs_add_le (y₀_n n - y₀) ((z₀_n n - z₀) * (u.1 - a))
-        rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr u.2.1)] at this
-        exact this.trans_lt (by nlinarith [abs_nonneg (z₀_n n - z₀), sub_le_sub_right u.2.2 a])
-      have hT2 := (weakStar_forcing_bound u.2.1 u.2.2 (hh_n n) hh).trans_lt hBn
-      have hT4 := bielecki_mdeIntegral_le hM ((hM₀ n).trans (le_max_left _ _)) he_c u.1
+      have hvn := hvol_n n u.val u.property; have hvs := hvol_sol u.val u.property
+      change y_n n u.val = _ at hvn; change y_sol u.val = _ at hvs
+      change mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * y_n n s) (Icc a b) -
+        mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * y_sol s) (Icc a b) =
+        mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * (y_n n s - y_sol s)) (Icc a b) at hm1
+      have hvol_diff : y_n n u.val - y_sol u.val = ((y₀_n n - y₀) + (z₀_n n - z₀) * (u.val - a)) -
+          mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * (y_n n s - y_sol s)) (Icc a b) -
+          (mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * y_sol s) (Icc a b) -
+            mdeIntegral μ₀ (fun s ↦ mdeGreenKernel u.val s * y_sol s) (Icc a b)) +
+          ∫ s in a..u.val, (u.val - s) * (h_n n s - h s) := by rw [← hm1, hi_sub, hvn, hvs]; ring
+      have h_exp_le : Real.exp (-β * (u.val - a)) ≤ 1 := Real.exp_le_one_iff.mpr
+        (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hβ.le) (sub_nonneg.mpr u.property.1))
+      have hT1 : |(y₀_n n - y₀) + (z₀_n n - z₀) * (u.val - a)| < η := by
+        have := abs_add_le (y₀_n n - y₀) ((z₀_n n - z₀) * (u.val - a))
+        rw [abs_mul, abs_of_nonneg (sub_nonneg.mpr u.property.1)] at this
+        exact this.trans_lt
+          (by nlinarith [abs_nonneg (z₀_n n - z₀), sub_le_sub_right u.property.2 a])
+      have hT2 := (weakStar_forcing_bound u.property.1 u.property.2 (hh_n n) hh).trans_lt hBn
+      have hT4 := bielecki_mdeIntegral_le hM ((hM₀ n).trans (le_max_left _ _)) he_c u.val
       dsimp only at hT4; dsimp only [wn, ContinuousMap.coe_mk]
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      have h_tri : |y_n n u.1 - y_sol u.1| ≤ |(y₀_n n - y₀) + (z₀_n n - z₀) * (u.1 - a)| +
-          |mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * (y_n n s - y_sol s)) (Icc a b)| +
-          |mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.1 s * y_sol s) (Icc a b) -
-            mdeIntegral μ₀ (fun s ↦ mdeGreenKernel u.1 s * y_sol s) (Icc a b)| +
-          |∫ s in a..u.1, (u.1 - s) * (h_n n s - h s)| := by
+      have h_tri : |y_n n u.val - y_sol u.val| ≤ |(y₀_n n - y₀) + (z₀_n n - z₀) * (u.val - a)| +
+          |mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * (y_n n s - y_sol s)) (Icc a b)| +
+          |mdeIntegral (μ n) (fun s ↦ mdeGreenKernel u.val s * y_sol s) (Icc a b) -
+            mdeIntegral μ₀ (fun s ↦ mdeGreenKernel u.val s * y_sol s) (Icc a b)| +
+          |∫ s in a..u.val, (u.val - s) * (h_n n s - h s)| := by
         rw [hvol_diff]; exact (abs_add_le _ _).trans
           (add_le_add ((abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl)) le_rfl)
-      have h_mul := mul_le_mul_of_nonneg_left h_tri (Real.exp_pos (-β * (u.1 - a))).le
+      have h_mul := mul_le_mul_of_nonneg_left h_tri (Real.exp_pos (-β * (u.val - a))).le
       simp only [mul_add] at h_mul
       linarith [(mul_le_mul h_exp_le hT1.le (abs_nonneg _) zero_le_one).trans_eq (one_mul _),
-        (mul_le_mul h_exp_le (hFn u.1 u.2).le (abs_nonneg _) zero_le_one).trans_eq (one_mul _),
+        (mul_le_mul h_exp_le (hFn u.val u.property).le (abs_nonneg _) zero_le_one).trans_eq
+          (one_mul _),
         (mul_le_mul h_exp_le hT2.le (abs_nonneg _) zero_le_one).trans_eq (one_mul _)]
     linarith [(ContinuousMap.norm_le _ (by positivity)).mpr hpt]
   have hwn_t := wn.norm_coe_le_norm ⟨t, ht⟩
@@ -1420,10 +1440,10 @@ theorem mdeSol_dirac_half_witness :
         dsimp only [y]; rw [zero_add, ← intervalIntegral.integral_add_adjacent_intervals
           (hdy_ii 0 (1 / 2)) (hdy_ii (1 / 2) t), hL, hR]; norm_num [min_eq_right hgt.le]
     · dsimp only [μ, dy]; by_cases ht12 : t < 1 / 2
-      · have hnot : p₁₂.1 ∉ Icc (0 : ℝ) t := fun hm ↦ ht12.not_ge hm.2
+      · have hnot : p₁₂.val ∉ Icc (0 : ℝ) t := fun hm ↦ ht12.not_ge hm.2
         rw [mdeIntegral_smul, mdeIntegral_dirac_of_notMem p₁₂ _ hnot,
           Set.indicator_of_mem (Set.mem_Iio.mpr ht12)]; simp
-      · have hmem : p₁₂.1 ∈ Icc (0 : ℝ) t := ⟨by norm_num [p₁₂], not_lt.mp ht12⟩
+      · have hmem : p₁₂.val ∈ Icc (0 : ℝ) t := ⟨by norm_num [p₁₂], not_lt.mp ht12⟩
         rw [mdeIntegral_smul, mdeIntegral_dirac_of_mem p₁₂ _ hmem,
           Set.indicator_of_notMem (Set.mem_Iio.not.mpr ht12)]; simp [y, p₁₂]
   have hy_eq := eqOn_mdeSol_of_isMeasureDiffEqSol zero_le_one hsol

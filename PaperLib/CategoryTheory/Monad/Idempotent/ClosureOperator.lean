@@ -44,6 +44,11 @@ This module complements `PaperLib.CategoryTheory.Monad.Idempotent.Basic` and
   `CategoryTheory.isEmpty_maxOneNatMonad_toFunctor_iso_id`,
   `CategoryTheory.isEmpty_maxOneNatMonad_iso_id`,
   `CategoryTheory.not_isIdempotent_coprodMonad`.
+
+## References
+
+* David I. Spivak, *Kleisli Database Instances*, arXiv:1209.1011 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section

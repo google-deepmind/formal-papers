@@ -67,6 +67,8 @@ elimination, and positive-definiteness inheritance along the Schur sweep inside
   DOI: `10.1137/s1064827597317016`.
 - Y. Saad, *Iterative Methods for Sparse Linear Systems*, 2nd ed., SIAM, Philadelphia, PA, 2003,
   DOI: `10.1137/1.9780898718003`.
+* Anna Yesypenko, Per-Gunnar Martinsson, *SlabLU: A Two-Level Sparse Direct Solver for Elliptic
+  PDEs*, arXiv:2211.07572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,16 +87,16 @@ private lemma sigma_blockTridiag_cases (i j : Σ k : Fin (m + 1), ν k) :
     (∃ (k : Fin (m + 1)) (x y : ν k), i = ⟨k, x⟩ ∧ j = ⟨k, y⟩) ∨
       (∃ (k : Fin m) (x : ν k.succ) (y : ν k.castSucc), i = ⟨k.succ, x⟩ ∧ j = ⟨k.castSucc, y⟩) ∨
       (∃ (k : Fin m) (x : ν k.castSucc) (y : ν k.succ), i = ⟨k.castSucc, x⟩ ∧ j = ⟨k.succ, y⟩) ∨
-      (i.1 ≠ j.1 ∧ j.1.1 + 1 ≠ i.1.1 ∧ i.1.1 + 1 ≠ j.1.1) := by
+      (i.1 ≠ j.1 ∧ j.1.val + 1 ≠ i.1.val ∧ i.1.val + 1 ≠ j.1.val) := by
   obtain ⟨a, x⟩ := i; obtain ⟨b, y⟩ := j
   by_cases hd : a = b
   · subst hd; exact Or.inl ⟨a, x, y, rfl, rfl⟩
-  · by_cases hL : b.1 + 1 = a.1
-    · obtain ⟨k, rfl⟩ : ∃ k : Fin m, b = k.castSucc := ⟨⟨b.1, by omega⟩, Fin.ext rfl⟩
+  · by_cases hL : b.val + 1 = a.val
+    · obtain ⟨k, rfl⟩ : ∃ k : Fin m, b = k.castSucc := ⟨⟨b.val, by omega⟩, Fin.ext rfl⟩
       obtain rfl : a = k.succ := Fin.ext hL.symm
       exact Or.inr (Or.inl ⟨k, x, y, rfl, rfl⟩)
-    · by_cases hU : a.1 + 1 = b.1
-      · obtain ⟨k, rfl⟩ : ∃ k : Fin m, a = k.castSucc := ⟨⟨a.1, by omega⟩, Fin.ext rfl⟩
+    · by_cases hU : a.val + 1 = b.val
+      · obtain ⟨k, rfl⟩ : ∃ k : Fin m, a = k.castSucc := ⟨⟨a.val, by omega⟩, Fin.ext rfl⟩
         obtain rfl : b = k.succ := Fin.ext hU.symm
         exact Or.inr (Or.inr (Or.inl ⟨k, x, y, rfl, rfl⟩))
       · exact Or.inr (Or.inr (Or.inr ⟨hd, hL, hU⟩))
@@ -113,13 +115,13 @@ def blockTridiag : Matrix (Σ k : Fin (m + 1), ν k) (Σ k : Fin (m + 1), ν k) 
   Matrix.of fun i j ↦
     if h : i.1 = j.1 then
       D i.1 i.2 (h ▸ j.2)
-    else if hL : j.1.1 + 1 = i.1.1 then
-      let k : Fin m := ⟨j.1.1, by omega⟩
+    else if hL : j.1.val + 1 = i.1.val then
+      let k : Fin m := ⟨j.1.val, by omega⟩
       have hi : i.1 = k.succ := Fin.ext hL.symm
       have hj : j.1 = k.castSucc := Fin.ext rfl
       L k (hi ▸ i.2) (hj ▸ j.2)
-    else if hU : i.1.1 + 1 = j.1.1 then
-      let k : Fin m := ⟨i.1.1, by omega⟩
+    else if hU : i.1.val + 1 = j.1.val then
+      let k : Fin m := ⟨i.1.val, by omega⟩
       have hi : i.1 = k.castSucc := Fin.ext rfl
       have hj : j.1 = k.succ := Fin.ext hU.symm
       U k (hi ▸ i.2) (hj ▸ j.2)
@@ -131,13 +133,13 @@ theorem blockTridiag_def :
     blockTridiag D L U = Matrix.of fun (i j : Σ k : Fin (m + 1), ν k) ↦
       if h : i.1 = j.1 then
         D i.1 i.2 (h ▸ j.2)
-      else if hL : j.1.1 + 1 = i.1.1 then
-        let k : Fin m := ⟨j.1.1, by omega⟩
+      else if hL : j.1.val + 1 = i.1.val then
+        let k : Fin m := ⟨j.1.val, by omega⟩
         have hi : i.1 = k.succ := Fin.ext hL.symm
         have hj : j.1 = k.castSucc := Fin.ext rfl
         L k (hi ▸ i.2) (hj ▸ j.2)
-      else if hU : i.1.1 + 1 = j.1.1 then
-        let k : Fin m := ⟨i.1.1, by omega⟩
+      else if hU : i.1.val + 1 = j.1.val then
+        let k : Fin m := ⟨i.1.val, by omega⟩
         have hi : i.1 = k.castSucc := Fin.ext rfl
         have hj : j.1 = k.succ := Fin.ext hU.symm
         U k (hi ▸ i.2) (hj ▸ j.2)
@@ -165,7 +167,7 @@ theorem blockTridiag_apply_castSucc_succ (k : Fin m) (x : ν k.castSucc) (y : ν
 /-- Entries of `PaperLib.Matrix.blockTridiag` outside the diagonal, subdiagonal, and
 superdiagonal blocks vanish. -/
 theorem blockTridiag_apply_eq_zero {i j : Σ k : Fin (m + 1), ν k}
-    (hd : i.1 ≠ j.1) (hL : j.1.1 + 1 ≠ i.1.1) (hU : i.1.1 + 1 ≠ j.1.1) :
+    (hd : i.1 ≠ j.1) (hL : j.1.val + 1 ≠ i.1.val) (hU : i.1.val + 1 ≠ j.1.val) :
     blockTridiag D L U i j = 0 := by
   simp [blockTridiag, hd, hL, hU]
 
@@ -188,8 +190,8 @@ private lemma blockTriangular_blockTridiag_zero_left :
     BlockTriangular (blockTridiag D (fun _ ↦ 0) U) Sigma.fst := by
   rintro ⟨a, x⟩ ⟨b, y⟩ hlt
   change b < a at hlt
-  by_cases hL : b.1 + 1 = a.1
-  · obtain ⟨k, rfl⟩ : ∃ k : Fin m, b = k.castSucc := ⟨⟨b.1, by omega⟩, Fin.ext rfl⟩
+  by_cases hL : b.val + 1 = a.val
+  · obtain ⟨k, rfl⟩ : ∃ k : Fin m, b = k.castSucc := ⟨⟨b.val, by omega⟩, Fin.ext rfl⟩
     obtain rfl : a = k.succ := Fin.ext hL.symm
     simp
   · exact blockTridiag_apply_eq_zero _ _ _ (ne_of_gt hlt) hL (by dsimp; omega)
@@ -320,7 +322,7 @@ theorem blockTridiag_mulVec_zero (x : ν 0) :
       congrArg (· * v ⟨(0 : Fin (m + 1)).succ, y⟩) (blockTridiag_apply_castSucc_succ D L U 0 x y))
   · intro j hj0 hj1
     refine Finset.sum_eq_zero fun y _ ↦ ?_
-    have hv1 : j.1 ≠ 1 := fun h ↦ hj1 (Fin.ext h)
+    have hv1 : j.val ≠ 1 := fun h ↦ hj1 (Fin.ext h)
     rw [blockTridiag_apply_eq_zero D L U hj0.symm (by dsimp; omega) (by dsimp; omega), zero_mul]
 
 /-- Interior-row three-term block equation (`k.castSucc.succ` for `k : Fin m`) for
@@ -340,9 +342,9 @@ theorem blockTridiag_mulVec_castSucc_succ (k : Fin m) (x : ν k.castSucc.succ) :
       congrArg (· * v ⟨k.succ.succ, y⟩) (blockTridiag_apply_castSucc_succ D L U k.succ x y))
   · intro j hj0 hj1 hj2
     refine Finset.sum_eq_zero fun y _ ↦ ?_
-    have hv0 : j.1 ≠ k.1 := fun h ↦ hj0 (Fin.ext h)
-    have hv1 : j.1 ≠ k.1 + 1 := fun h ↦ hj1 (Fin.ext h)
-    have hv2 : j.1 ≠ k.1 + 2 := fun h ↦ hj2 (Fin.ext h)
+    have hv0 : j.val ≠ k.val := fun h ↦ hj0 (Fin.ext h)
+    have hv1 : j.val ≠ k.val + 1 := fun h ↦ hj1 (Fin.ext h)
+    have hv2 : j.val ≠ k.val + 2 := fun h ↦ hj2 (Fin.ext h)
     rw [blockTridiag_apply_eq_zero D L U hj1.symm
       (by dsimp [Fin.val_succ, Fin.val_castSucc]; omega)
       (by dsimp [Fin.val_succ, Fin.val_castSucc]; omega), zero_mul]
@@ -362,8 +364,8 @@ theorem blockTridiag_mulVec_last (x : ν (Fin.last (m + 1))) :
         (blockTridiag_apply_succ_castSucc D L U (Fin.last m) x y))
   · intro j hj0 hj1
     refine Finset.sum_eq_zero fun y _ ↦ ?_
-    have hv0 : j.1 ≠ m := fun h ↦ hj0 (Fin.ext h)
-    have hv1 : j.1 ≠ m + 1 := fun h ↦ hj1 (Fin.ext h)
+    have hv0 : j.val ≠ m := fun h ↦ hj0 (Fin.ext h)
+    have hv1 : j.val ≠ m + 1 := fun h ↦ hj1 (Fin.ext h)
     rw [blockTridiag_apply_eq_zero D L U hj1.symm (by dsimp; omega) (by dsimp; omega), zero_mul]
 
 end MultiBlockMulVec
@@ -698,15 +700,15 @@ private lemma blockTridiag_eq_mul_blockDiagonal'_mul_of_castSucc
   symm; ext i j
   simp only [Matrix.mul_apply, Fintype.sum_sigma]
   have hA_zero : ∀ (a l : Fin (m + 1)) (x : ν a) (z : ν l),
-      a ≠ l → l.1 + 1 ≠ a.1 → A ⟨a, x⟩ ⟨l, z⟩ = 0 := fun a l x z hal hLa ↦ by
-    by_cases hUa : a.1 + 1 = l.1
-    · obtain ⟨k, rfl⟩ : ∃ k : Fin m, a = k.castSucc := ⟨⟨a.1, by omega⟩, Fin.ext rfl⟩
+      a ≠ l → l.val + 1 ≠ a.val → A ⟨a, x⟩ ⟨l, z⟩ = 0 := fun a l x z hal hLa ↦ by
+    by_cases hUa : a.val + 1 = l.val
+    · obtain ⟨k, rfl⟩ : ∃ k : Fin m, a = k.castSucc := ⟨⟨a.val, by omega⟩, Fin.ext rfl⟩
       obtain rfl : l = k.succ := Fin.ext hUa.symm; simp [A]
     · exact blockTridiag_apply_eq_zero _ _ _ hal hLa hUa
   have hB_zero : ∀ (l b : Fin (m + 1)) (z : ν l) (y : ν b),
-      l ≠ b → l.1 + 1 ≠ b.1 → B ⟨l, z⟩ ⟨b, y⟩ = 0 := fun l b z y hlb hUb ↦ by
-    by_cases hLb : b.1 + 1 = l.1
-    · obtain ⟨k, rfl⟩ : ∃ k : Fin m, b = k.castSucc := ⟨⟨b.1, by omega⟩, Fin.ext rfl⟩
+      l ≠ b → l.val + 1 ≠ b.val → B ⟨l, z⟩ ⟨b, y⟩ = 0 := fun l b z y hlb hUb ↦ by
+    by_cases hLb : b.val + 1 = l.val
+    · obtain ⟨k, rfl⟩ : ∃ k : Fin m, b = k.castSucc := ⟨⟨b.val, by omega⟩, Fin.ext rfl⟩
       obtain rfl : l = k.succ := Fin.ext hLb.symm; simp [B, blockTridiagUnitUpper_def]
     · exact blockTridiag_apply_eq_zero _ _ _ hlb hLb hUb
   rcases sigma_blockTridiag_cases i j with
@@ -724,7 +726,7 @@ private lemma blockTridiag_eq_mul_blockDiagonal'_mul_of_castSucc
           Matrix.mul_one, ← Matrix.mul_assoc]
         simp [S]
       · intro l hl0 hl1; refine Finset.sum_eq_zero fun z _ ↦ ?_
-        have hv0 : l.1 ≠ k₀.1 := fun h ↦ hl0 (Fin.ext h)
+        have hv0 : l.val ≠ k₀.val := fun h ↦ hl0 (Fin.ext h)
         rw [hA_zero k₀.succ l x₁ z hl1.symm (by simp [Fin.val_succ]; omega), zero_mul]
   · rw [Fintype.sum_eq_single k.castSucc]
     · simp [A, B, blockTridiagUnitUpper_def, ← Matrix.mul_apply]
@@ -733,7 +735,7 @@ private lemma blockTridiag_eq_mul_blockDiagonal'_mul_of_castSucc
       · subst hls
         rw [hB_zero k.succ k.castSucc z y (by simp [Fin.ext_iff])
           (by simp [Fin.val_succ, Fin.val_castSucc]; omega), mul_zero]
-      · have hv0 : l.1 ≠ k.1 := fun h ↦ hl (Fin.ext h)
+      · have hv0 : l.val ≠ k.val := fun h ↦ hl (Fin.ext h)
         rw [hA_zero k.succ l x z (Ne.symm hls) (by simp [Fin.val_succ]; omega), zero_mul]
   · rw [Fintype.sum_eq_single k.castSucc]
     · have hinv : S k.castSucc * (S k.castSucc)⁻¹ = 1 :=
@@ -743,17 +745,17 @@ private lemma blockTridiag_eq_mul_blockDiagonal'_mul_of_castSucc
         simp [A, B, blockTridiagUnitUpper_def, S, ← Matrix.mul_apply]
       rw [hlhs, ← Matrix.mul_assoc, hinv, Matrix.one_mul, blockTridiag_apply_castSucc_succ]
     · intro l hl; refine Finset.sum_eq_zero fun z _ ↦ ?_
-      by_cases hLa : l.1 + 1 = k.castSucc.1
+      by_cases hLa : l.val + 1 = k.castSucc.val
       · rw [hB_zero l k.succ z y (by intro h; subst h; simp at hLa; omega)
           (by simp [Fin.val_succ, Fin.val_castSucc] at hLa ⊢; omega), mul_zero]
       · rw [hA_zero k.castSucc l x z hl.symm hLa, zero_mul]
   · rw [blockTridiag_apply_eq_zero _ _ _ hd hL hU]
     refine Finset.sum_eq_zero fun l _ ↦ Finset.sum_eq_zero fun z _ ↦ ?_
     obtain ⟨a, x⟩ := i; obtain ⟨b, y⟩ := j
-    change a ≠ b at hd; change b.1 + 1 ≠ a.1 at hL; change a.1 + 1 ≠ b.1 at hU
+    change a ≠ b at hd; change b.val + 1 ≠ a.val at hL; change a.val + 1 ≠ b.val at hU
     by_cases hal : a = l
     · subst hal; rw [hB_zero a b z y hd hU, mul_zero]
-    · by_cases hLa : l.1 + 1 = a.1
+    · by_cases hLa : l.val + 1 = a.val
       · rw [hB_zero l b z y (fun h ↦ hL (h ▸ hLa)) (fun h ↦ hd (Fin.ext (by omega))), mul_zero]
       · rw [hA_zero a l x z hal hLa, zero_mul]
 
@@ -989,14 +991,15 @@ private lemma blockTridiag_submatrix_blockSplitEquiv {R : Type*} [Zero R]
       simp
     · cases h1; cases h2
       simp
-    · change a ≠ b at hd; change b.1 + 1 ≠ a.1 at hL; change a.1 + 1 ≠ b.1 at hU
+    · change a ≠ b at hd; change b.val + 1 ≠ a.val at hL; change a.val + 1 ≠ b.val at hU
       rw [blockTridiag_apply_eq_zero _ _ _ (by simpa [Fin.ext_iff] using hd) hL hU,
         blockTridiag_apply_eq_zero _ _ _ hd hL hU]
   · simp only [submatrix_apply, fromBlocks_apply₁₂, blockBorderCol, of_apply]
     change blockTridiag D L U ⟨a.castSucc, x⟩ ⟨Fin.last (m + 1), y⟩ = _
     by_cases h : a = Fin.last m
     · subst h; simpa using blockTridiag_apply_castSucc_succ D L U (Fin.last m) x y
-    · have ha : a.1 < m := lt_of_le_of_ne (Nat.le_of_lt_succ a.2) (by simpa [Fin.ext_iff] using h)
+    · have ha : a.val < m :=
+      lt_of_le_of_ne (Nat.le_of_lt_succ a.isLt) (by simpa [Fin.ext_iff] using h)
       rw [dite_eq_right_iff.mpr fun h' ↦ False.elim (h h')]
       exact blockTridiag_apply_eq_zero D L U (by simp [Fin.ext_iff]; omega)
         (by dsimp; omega) (by dsimp; omega)
@@ -1004,7 +1007,8 @@ private lemma blockTridiag_submatrix_blockSplitEquiv {R : Type*} [Zero R]
     change blockTridiag D L U ⟨Fin.last (m + 1), x⟩ ⟨b.castSucc, y⟩ = _
     by_cases h : b = Fin.last m
     · subst h; simpa using blockTridiag_apply_succ_castSucc D L U (Fin.last m) x y
-    · have hb : b.1 < m := lt_of_le_of_ne (Nat.le_of_lt_succ b.2) (by simpa [Fin.ext_iff] using h)
+    · have hb : b.val < m :=
+      lt_of_le_of_ne (Nat.le_of_lt_succ b.isLt) (by simpa [Fin.ext_iff] using h)
       rw [dite_eq_right_iff.mpr fun h' ↦ False.elim (h h')]
       exact blockTridiag_apply_eq_zero D L U (by simp [Fin.ext_iff]; omega)
         (by dsimp; omega) (by dsimp; omega)

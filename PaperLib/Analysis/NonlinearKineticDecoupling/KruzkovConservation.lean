@@ -39,6 +39,12 @@ global well-posedness and finite-speed Kato cone contraction theorem, and its st
   `kruzkov_ae_eq_of_ae_eq`, `kruzkov_essInf_le_ae`, `kruzkov_ae_le_essSup`,
   `kruzkov_essInf_le_ae_prod`, `kruzkov_ae_le_essSup_prod`, `kruzkov_eLpNorm_sub_le`,
   `kruzkov_eLpNorm_spatialShift_sub_le`, `kruzkov_ae_eq_on_ball_of_ae_eq_on_cone`.
+
+## References
+
+* Jiangfu Wang, Huazhong Tang, *A second-order direct Eulerian GRP scheme for ten-moment
+  Gaussian closure equations with source terms*, arXiv:2407.03712 (2024) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -122,7 +128,7 @@ section StandardAxiomsWitnesses
 taking value $1$ at $(2, 0)$. -/
 lemma exists_spaceTimeBumpTest_real :
     ∃ φ : {φ : ℝ × ℝ → ℝ // φ (2, 0) = 1},
-      IsNonnegSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) φ.1 := by
+      IsNonnegSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) φ.val := by
   let b : ContDiffBump ((2 : ℝ), (0 : ℝ)) := ⟨1, 3 / 2, zero_lt_one, by norm_num⟩
   refine ⟨⟨b, b.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)⟩,
     ⟨b.contDiff, b.hasCompactSupport, ?_⟩, fun _ ↦ b.nonneg⟩
@@ -133,7 +139,7 @@ lemma exists_spaceTimeBumpTest_real :
 /-- Positive non-zero witness for `IsSmoothCompactTestOn` on $(0, \infty) \times \mathbb{R}$. -/
 theorem exists_isSmoothCompactTestOn :
     ∃ φ : {φ : ℝ × ℝ → ℝ // φ (2, 0) ≠ 0},
-      IsSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) φ.1 :=
+      IsSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) φ.val :=
   let ⟨⟨φ, h1⟩, hφ⟩ := exists_spaceTimeBumpTest_real; ⟨⟨φ, by linarith⟩, hφ.1⟩
 
 /-- Non-tautology witness for `IsSmoothCompactTestOn` on $(0, \infty) \times \mathbb{R}$. -/
@@ -148,7 +154,7 @@ theorem exists_not_isSmoothCompactTestOn :
 /-- Positive witness for `IsNonnegSmoothCompactTestOn` on $(0, \infty) \times \mathbb{R}$. -/
 theorem exists_isNonnegSmoothCompactTestOn :
     ∃ φ : {φ : ℝ × ℝ → ℝ // φ (2, 0) ≠ 0},
-      IsNonnegSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) φ.1 :=
+      IsNonnegSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) φ.val :=
   let ⟨⟨φ, h1⟩, hφ⟩ := exists_spaceTimeBumpTest_real; ⟨⟨φ, by linarith⟩, hφ⟩
 
 /-- Non-tautology witness for `IsNonnegSmoothCompactTestOn` on $(0, \infty) \times \mathbb{R}$. -/
@@ -159,7 +165,7 @@ theorem exists_not_isNonnegSmoothCompactTestOn :
 /-- Positive distinct-state Burgers shock witness for `SatisfiesRankineHugoniot`. -/
 theorem exists_satisfiesRankineHugoniot :
     ∃ (F : ℝ → ℝ) (σ : ℝ) (p : {p : ℝ × ℝ // p.1 ≠ p.2}),
-      SatisfiesRankineHugoniot F σ p.1.1 p.1.2 :=
+      SatisfiesRankineHugoniot F σ p.val.1 p.val.2 :=
   ⟨fun u ↦ u ^ 2 / 2, 1 / 2, ⟨(1, 0), one_ne_zero⟩,
     by rw [satisfiesRankineHugoniot_iff, smul_eq_mul]; norm_num⟩
 
@@ -171,7 +177,7 @@ theorem exists_not_satisfiesRankineHugoniot :
 /-- Positive distinct-state Burgers shock witness for `SatisfiesShockEntropyDissipation`. -/
 theorem exists_satisfiesShockEntropyDissipation :
     ∃ (η q : ℝ → ℝ) (σ : ℝ) (p : {p : ℝ × ℝ // p.1 ≠ p.2}),
-      SatisfiesShockEntropyDissipation η q σ p.1.1 p.1.2 :=
+      SatisfiesShockEntropyDissipation η q σ p.val.1 p.val.2 :=
   ⟨fun u ↦ u ^ 2 / 2, fun u ↦ u ^ 3 / 3, 1 / 2, ⟨(1, 0), one_ne_zero⟩,
     by rw [satisfiesShockEntropyDissipation_iff]; norm_num⟩
 
@@ -194,7 +200,7 @@ theorem exists_not_strictlyBetween : ∃ a b k : ℝ, ¬ StrictlyBetween a b k :
 `SatisfiesOleinikChordCondition`. -/
 theorem exists_satisfiesOleinikChordCondition :
     ∃ (F : ℝ → ℝ) (σ : ℝ) (p : {p : ℝ × ℝ // p.1 ≠ p.2}),
-      SatisfiesOleinikChordCondition F σ p.1.1 p.1.2 := by
+      SatisfiesOleinikChordCondition F σ p.val.1 p.val.2 := by
   refine ⟨fun u ↦ u ^ 2 / 2, 1 / 2, ⟨(1, 0), one_ne_zero⟩, fun k hk ↦ ?_⟩
   rcases hk with ⟨h1, h0⟩ | ⟨h0, h1⟩
   · linarith
@@ -207,7 +213,7 @@ theorem exists_satisfiesOleinikChordCondition :
 /-- Non-tautology expansive Burgers jump witness for `SatisfiesOleinikChordCondition`. -/
 theorem exists_not_satisfiesOleinikChordCondition :
     ∃ (F : ℝ → ℝ) (σ : ℝ) (p : {p : ℝ × ℝ // p.1 ≠ p.2}),
-      ¬ SatisfiesOleinikChordCondition F σ p.1.1 p.1.2 := by
+      ¬ SatisfiesOleinikChordCondition F σ p.val.1 p.val.2 := by
   refine ⟨fun u ↦ u ^ 2 / 2, 1 / 2, ⟨(0, 1), zero_ne_one⟩, fun h ↦ ?_⟩
   have hmid := h (1 / 2) (Or.inl ⟨by norm_num, by norm_num⟩); norm_num at hmid
 
@@ -400,7 +406,7 @@ theorem exists_satisfiesKruzkovEntropyOn :
     ∃ (F : ℝ → EuclideanSpace ℝ (Fin 2))
       (u : {u : ℝ × EuclideanSpace ℝ (Fin 2) → ℝ //
         u (0, 0) ≠ u (0, 2 • EuclideanSpace.single (0 : Fin 2) 1)}),
-      SatisfiesKruzkovEntropyOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) F u.1 :=
+      SatisfiesKruzkovEntropyOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) F u.val :=
   ⟨fun w ↦ w • EuclideanSpace.single 0 1,
     ⟨fun p ↦ originBump (inner ℝ p.2 (EuclideanSpace.single 0 1) - p.1), originBump_advection_ne⟩,
     satisfiesKruzkovEntropyOn_linearAdvection (originBump.contDiff (n := (1 : ℕ∞))).continuous
@@ -433,7 +439,7 @@ theorem exists_isKruzkovEntropySolution :
     ∃ (F : ℝ → EuclideanSpace ℝ (Fin 2)) (u₀ : EuclideanSpace ℝ (Fin 2) → ℝ)
       (u : {u : ℝ → EuclideanSpace ℝ (Fin 2) → ℝ //
         u 0 0 ≠ u 0 (2 • EuclideanSpace.single (0 : Fin 2) 1)}),
-      IsKruzkovEntropySolution F u₀ u.1 := by
+      IsKruzkovEntropySolution F u₀ u.val := by
   let e0 : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   have he0 : ‖e0‖ = 1 := by simp [e0]
   have hb_cd : ContDiff ℝ ∞ (originBump : ℝ → ℝ) := originBump.contDiff
@@ -479,7 +485,7 @@ theorem exists_kruzkovScalarKatoConeContraction :
     ∃ (F : ℝ → EuclideanSpace ℝ (Fin 2)) (u₀ v₀ : EuclideanSpace ℝ (Fin 2) → ℝ)
       (u : {u : ℝ → EuclideanSpace ℝ (Fin 2) → ℝ //
         u 0 0 ≠ u 0 (2 • EuclideanSpace.single (0 : Fin 2) 1)})
-      (v : ℝ → EuclideanSpace ℝ (Fin 2) → ℝ), KruzkovScalarKatoConeContraction F u₀ v₀ u.1 v := by
+      (v : ℝ → EuclideanSpace ℝ (Fin 2) → ℝ), KruzkovScalarKatoConeContraction F u₀ v₀ u.val v := by
   let b : ContDiffBump (0 : ℝ) := ⟨1 / 2, 1, by positivity, by norm_num⟩
   let e0 : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
   let u₀ : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ b (x 0)

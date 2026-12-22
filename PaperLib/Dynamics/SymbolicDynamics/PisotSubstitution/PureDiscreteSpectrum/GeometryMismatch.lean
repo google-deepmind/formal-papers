@@ -167,8 +167,8 @@ theorem exists_regular_row_separation (atoms : Ω → A → ℝ →₀ ℤ) {I :
     exact ha (by simp [D, hn _ rfl, hn _ w.property.symm])
   have hprobe (i : A) (b : ℝ) (hb : b ∈ I) : Continuous (fun w ↦ startProbe r b (D w i)) := by
     simp only [D, map_sub]
-    exact ((htest i b hb).comp continuous_subtype_val.fst).sub
-      ((htest i b hb).comp continuous_subtype_val.snd)
+    exact ((htest i b hb).comp continuous_subtypeVal.fst).sub
+      ((htest i b hb).comp continuous_subtypeVal.snd)
   obtain ⟨B, hB, hcover, hdetect⟩ := exists_closed_mismatch_event D hI hr hprobe
     (fun w i a haI ha u hu hua ↦ by
       obtain ⟨x, hx, hxa⟩ := hrow w i a ha
@@ -181,7 +181,7 @@ theorem exists_regular_row_separation (atoms : Ω → A → ℝ →₀ ℤ) {I :
     rcases B.eq_empty_or_nonempty with h | h
     · exact ⟨1, one_pos, by simp [h]⟩
     · have hcont : Continuous (fun w : samePhasePairs p ↦ dist w.val.1 w.val.2) :=
-        continuous_subtype_val.fst.dist continuous_subtype_val.snd
+        continuous_subtypeVal.fst.dist continuous_subtypeVal.snd
       obtain ⟨w, hw, hmin⟩ := hB.isCompact.exists_isMinOn h hcont.continuousOn
       exact ⟨_, hpos w hw, isMinOn_iff.mp hmin⟩
   refine ⟨δ, hδ, ?_⟩

@@ -39,6 +39,12 @@ Formalization of Sturm–Liouville hypergroups on `Set.Ici (0 : ℝ)` and their 
 * `SturmLiouvilleHypergroup.eq_zero_of_sturmLiouville_ode_zero`: Grönwall uniqueness at `0`.
 * `SturmLiouvilleHypergroup.finrank_mSineSubmodule_le_one`: `finrank ≤ 1` for `mSineSubmodule`.
 * `SturmLiouvilleHypergroup.cosine`: concrete cosine Sturm–Liouville hypergroup (`A = 1`).
+
+## References
+
+* Żywilla Fechner, Eszter Gselmann, László Székelyhidi, *Moment functions and exponential
+  monomials on commutative hypergroups*, arXiv:2104.14295 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -68,7 +74,7 @@ theorem evenExt_apply (f : Set.Ici (0 : ℝ) → ℂ) (x : ℝ) : evenExt f x = 
 theorem evenExt_nonpos (f : Set.Ici (0 : ℝ) → ℂ) {x : ℝ} (hx : x ≤ 0) :
     evenExt f x = f ⟨-x, neg_nonneg.mpr hx⟩ := by simp [evenExt_apply, abs_of_nonpos hx]
 @[simp, grind =] theorem evenExt_coe (f : Set.Ici (0 : ℝ) → ℂ) (x : Set.Ici (0 : ℝ)) :
-    evenExt f (x : ℝ) = f x := evenExt_nonneg f x.2
+    evenExt f (x : ℝ) = f x := evenExt_nonneg f x.property
 @[simp, grind =] theorem evenExt_zero (x : ℝ) : evenExt (0 : Set.Ici (0 : ℝ) → ℂ) x = 0 := rfl
 @[simp, grind =] theorem evenExt_add (f g : Set.Ici (0 : ℝ) → ℂ) (x : ℝ) :
     evenExt (f + g) x = evenExt f x + evenExt g x := rfl
@@ -111,17 +117,17 @@ structure SturmLiouvilleHypergroup (A : ℝ → ℝ) where
   /-- Topological support containment `|x - y| ≤ t ≤ x + y` for point-mass convolutions. -/
   support_conv_subset : ∀ x y t : Set.Ici (0 : ℝ),
     t ∈ (toCommHypergroup.conv x y : Measure (Set.Ici (0 : ℝ))).support →
-      |x.1 - y.1| ≤ t.1 ∧ t.1 ≤ x.1 + y.1
+      |x.val - y.val| ≤ t.val ∧ t.val ≤ x.val + y.val
   /-- Symmetry of convolution pairing against the Haar measure `A(y) dy`. -/
   haar_integral_symm : ∀ (f g : C(Set.Ici (0 : ℝ), ℂ)) (x : Set.Ici (0 : ℝ)) (R : ℝ), 0 < R →
-    (∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → g y = 0) → ∀ M : ℝ, x.1 + R ≤ M →
+    (∀ y : Set.Ici (0 : ℝ), R ≤ y.val → g y = 0) → ∀ M : ℝ, x.val + R ≤ M →
       ∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
           toCommHypergroup.toHypergroup g x ⟨y, hy⟩ * f ⟨y, hy⟩ * (A y : ℂ) else 0) =
       ∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
           toCommHypergroup.toHypergroup f x ⟨y, hy⟩ * g ⟨y, hy⟩ * (A y : ℂ) else 0)
   /-- Smoothness and hyperbolic Sturm–Liouville PDE for test functions `η(t²)`. -/
   hyperbolic_pde_test : ∀ η : ℝ → ℝ, ContDiff ℝ ∞ η → HasCompactSupport η →
-    let U : ℝ × ℝ → ℝ := fun p ↦ ∫ t, η (t.1 ^ 2) ∂(toCommHypergroup.conv
+    let U : ℝ × ℝ → ℝ := fun p ↦ ∫ t, η (t.val ^ 2) ∂(toCommHypergroup.conv
       ⟨|p.1|, abs_nonneg p.1⟩ ⟨|p.2|, abs_nonneg p.2⟩ : Measure (Set.Ici (0 : ℝ)))
     ContDiff ℝ 2 U ∧ ∀ x y : ℝ, 0 < x → 0 < y →
       deriv (fun u ↦ deriv (fun v ↦ U (v, y)) u) x +
@@ -144,10 +150,10 @@ private lemma differentiableAt_A {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup
     (hx : 0 < x) : DifferentiableAt ℝ A x :=
   ((S.contDiffOn_A x hx).contDiffAt (isOpen_Ioi.mem_nhds hx)).differentiableAt one_ne_zero
 private noncomputable def testFun (η : ℝ → ℝ) (hη : ContDiff ℝ ∞ η) : C(Set.Ici (0 : ℝ), ℂ) :=
-  ⟨fun t ↦ (η (t.1 ^ 2) : ℂ), Complex.continuous_ofReal.comp
-    ((hη.continuous.comp (continuous_pow 2)).comp continuous_subtype_val)⟩
+  ⟨fun t ↦ (η (t.val ^ 2) : ℂ), Complex.continuous_ofReal.comp
+    ((hη.continuous.comp (continuous_pow 2)).comp continuous_subtypeVal)⟩
 private noncomputable def testU {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A) (η : ℝ → ℝ)
-    (p : ℝ × ℝ) : ℝ := ∫ t, η (t.1 ^ 2) ∂(S.toCommHypergroup.conv ⟨|p.1|, abs_nonneg p.1⟩
+    (p : ℝ × ℝ) : ℝ := ∫ t, η (t.val ^ 2) ∂(S.toCommHypergroup.conv ⟨|p.1|, abs_nonneg p.1⟩
       ⟨|p.2|, abs_nonneg p.2⟩ : Measure (Set.Ici (0 : ℝ)))
 private lemma ofReal_testU_eq {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     {η : ℝ → ℝ} (hη : ContDiff ℝ ∞ η) (u y : ℝ) : ((testU S η (u, y) : ℝ) : ℂ) =
@@ -158,12 +164,12 @@ private lemma ofReal_testU_eq {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     ⟨|y|, abs_nonneg y⟩ : Measure (Set.Ici (0 : ℝ))))).symm
 private lemma testU_eq_zero_of_support {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     {η : ℝ → ℝ} {R u y : ℝ} (_hR : 0 < R)
-    (hη : ∀ t : Set.Ici (0 : ℝ), R ≤ t.1 → η (t.1 ^ 2) = 0) (hy : |u| + R ≤ y) :
+    (hη : ∀ t : Set.Ici (0 : ℝ), R ≤ t.val → η (t.val ^ 2) = 0) (hy : |u| + R ≤ y) :
     testU S η (u, y) = 0 := by
   refine integral_eq_zero_of_ae <| (S.toCommHypergroup.ae_mem_support_conv
     ⟨|u|, abs_nonneg u⟩ ⟨|y|, abs_nonneg y⟩).mono fun t ht ↦ ?_
   have hsub := (S.support_conv_subset ⟨|u|, abs_nonneg u⟩ ⟨|y|, abs_nonneg y⟩ t ht).1
-  change |(|u| - |y|)| ≤ t.1 at hsub
+  change |(|u| - |y|)| ≤ t.val at hsub
   rw [abs_of_nonneg (by linarith [abs_nonneg u, _hR] : 0 ≤ y), abs_sub_comm] at hsub
   exact hη t (by linarith [(le_abs_self (y - |u|)).trans hsub])
 private lemma deriv_testU_snd_zero {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
@@ -205,7 +211,7 @@ private lemma continuous_convEval_left {A : ℝ → ℝ} (S : SturmLiouvilleHype
 private lemma exists_bump_integral_ne_zero {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     {m : C(Set.Ici (0 : ℝ), ℂ)} (hm0 : m ⟨0, le_rfl⟩ = 1) :
     ∃ (η : ℝ → ℝ) (R : ℝ), ContDiff ℝ ∞ η ∧ HasCompactSupport η ∧ 0 < R ∧
-      (∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0) ∧ ∀ M : ℝ, R ≤ M → (∫ y in (0 : ℝ)..M,
+      (∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0) ∧ ∀ M : ℝ, R ≤ M → (∫ y in (0 : ℝ)..M,
         (if hy : 0 ≤ y then m ⟨y, hy⟩ * (η (y ^ 2) : ℂ) * (A y : ℂ) else 0)) ≠ 0 := by
   obtain ⟨δ, hδ_pos, hδ_ball⟩ := Metric.continuousAt_iff.mp
     ((Complex.continuous_re.comp m.continuous).continuousAt (x := ⟨0, le_rfl⟩)) (1 / 2)
@@ -213,9 +219,9 @@ private lemma exists_bump_integral_ne_zero {A : ℝ → ℝ} (S : SturmLiouville
   let R := min (δ / 2) 1; have hR_pos : 0 < R := lt_min (half_pos hδ_pos) zero_lt_one
   let b : ContDiffBump (0 : ℝ) :=
     ⟨R ^ 2 / 16, R ^ 2 / 4, by positivity, by linarith [sq_pos_of_pos hR_pos]⟩
-  have hb_zero : ∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → (b : ℝ → ℝ) (y.1 ^ 2) = 0 := fun y hy ↦ by
-    apply b.zero_of_le_dist; rw [Real.dist_eq, sub_zero, abs_of_nonneg (sq_nonneg y.1)]
-    change R ^ 2 / 4 ≤ y.1 ^ 2; nlinarith [Set.mem_Ici.mp y.2, sq_pos_of_pos hR_pos]
+  have hb_zero : ∀ y : Set.Ici (0 : ℝ), R ≤ y.val → (b : ℝ → ℝ) (y.val ^ 2) = 0 := fun y hy ↦ by
+    apply b.zero_of_le_dist; rw [Real.dist_eq, sub_zero, abs_of_nonneg (sq_nonneg y.val)]
+    change R ^ 2 / 4 ≤ y.val ^ 2; nlinarith [Set.mem_Ici.mp y.property, sq_pos_of_pos hR_pos]
   refine ⟨b, R, b.contDiff, b.hasCompactSupport, hR_pos, hb_zero, fun M hRM ↦ ?_⟩
   have hM0 : 0 ≤ M := hR_pos.le.trans hRM
   rw [integral_evenExt_eq_dite m (fun y ↦ ((b (y ^ 2) : ℝ) : ℂ)) hM0]
@@ -255,7 +261,7 @@ private lemma exists_bump_integral_ne_zero {A : ℝ → ℝ} (S : SturmLiouville
 private lemma eq_zero_of_forall_bump_integral_eq_zero {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     {Φ : Set.Ici (0 : ℝ) → ℂ} (hΦ : Continuous Φ) {x₀ : ℝ} (hx₀ : 0 ≤ x₀)
     (hint : ∀ (η : ℝ → ℝ) (R : ℝ), ContDiff ℝ ∞ η → HasCompactSupport η → 0 < R →
-      (∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0) → ∫ y in (0 : ℝ)..(x₀ + R + 1),
+      (∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0) → ∫ y in (0 : ℝ)..(x₀ + R + 1),
         (if hy : 0 ≤ y then Φ ⟨y, hy⟩ * (η (y ^ 2) : ℂ) * (A y : ℂ) else 0) = 0) :
     ∀ y : Set.Ici (0 : ℝ), Φ y = 0 := by
   have hpos : ∀ y₀ : ℝ, 0 < y₀ → evenExt Φ y₀ = 0 := by
@@ -291,7 +297,7 @@ private lemma eq_zero_of_forall_bump_integral_eq_zero {A : ℝ → ℝ} (S : Stu
         have hr2 : r ≤ y₀ ^ 2 - (y₀ - δ) ^ 2 := min_le_left _ _
         rw [abs_sub_comm]; exact (by linarith : r ≤ y₀ ^ 2 - y ^ 2).trans (le_abs_self _)
     have hzero := hint b R b.contDiff b.hasCompactSupport (by linarith) fun y hy ↦ by
-      apply hb_out y.1 (Set.mem_Ici.mp y.2); rw [abs_of_nonneg (by linarith)]; linarith
+      apply hb_out y.val (Set.mem_Ici.mp y.property); rw [abs_of_nonneg (by linarith)]; linarith
     let M := x₀ + R + 1; have hM_pos : 0 < M := by linarith
     rw [integral_evenExt_eq_dite Φ (fun y ↦ ((b (y ^ 2) : ℝ) : ℂ)) hM_pos.le] at hzero
     have hL_eq : ∫ y in (0 : ℝ)..M, L (evenExt Φ y) * b (y ^ 2) * A y = 0 := by
@@ -322,14 +328,14 @@ private lemma eq_zero_of_forall_bump_integral_eq_zero {A : ℝ → ℝ} (S : Stu
         rw [b.one_of_mem_closedBall (Metric.mem_closedBall_self (half_pos hr_pos).le), mul_one]
         exact mul_pos hL_pos (S.A_pos y₀ hy₀)⟩
     rw [intervalIntegral.integral_zero, hL_eq] at hlt; exact lt_irrefl 0 hlt
-  intro y; rcases (Set.mem_Ici.mp y.2).eq_or_lt with hy_eq | hy_lt
+  intro y; rcases (Set.mem_Ici.mp y.property).eq_or_lt with hy_eq | hy_lt
   · rw [show y = ⟨0, le_rfl⟩ from Subtype.ext hy_eq.symm]
     have hc := (continuous_evenExt hΦ).continuousAt (x := (0 : ℝ))
     rw [ContinuousAt, evenExt_nonneg Φ le_rfl] at hc
     exact tendsto_nhds_unique (hc.mono_left nhdsWithin_le_nhds) (Tendsto.congr'
       (eventually_mem_nhdsWithin.mono fun t ht ↦ (hpos t (Set.mem_Ioi.mp ht)).symm)
       tendsto_const_nhds)
-  · rw [← evenExt_nonneg Φ hy_lt.le]; exact hpos y.1 hy_lt
+  · rw [← evenExt_nonneg Φ hy_lt.le]; exact hpos y.val hy_lt
 
 private noncomputable def partialFst (U : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ U p (1, 0)
 private noncomputable def partialSnd (U : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ U p (0, 1)
@@ -427,8 +433,8 @@ private lemma contDiff_integral_mul_testU {U : ℝ × ℝ → ℝ} (hU : ContDif
     exact intervalIntegral.integral_congr fun y _ ↦ by rw [deriv_partialFst_fst hU x y]
 private noncomputable def sturmLiouvilleOp {A : ℝ → ℝ} (α₀ : ℝ) (φ : Set.Ici (0 : ℝ) → ℂ)
     (y : Set.Ici (0 : ℝ)) : ℂ :=
-  if y.1 = 0 then (1 + (α₀ : ℂ)) * deriv (deriv (evenExt φ)) 0
-  else deriv (deriv (evenExt φ)) y.1 + (deriv A y.1 / A y.1 : ℂ) * deriv (evenExt φ) y.1
+  if y.val = 0 then (1 + (α₀ : ℂ)) * deriv (deriv (evenExt φ)) 0
+  else deriv (deriv (evenExt φ)) y.val + (deriv A y.val / A y.val : ℂ) * deriv (evenExt φ) y.val
 private lemma continuous_sturmLiouvilleOp {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     {α₀ : ℝ} (hα₀ : Tendsto (fun x : ℝ ↦ x * deriv A x / A x) (𝓝[>] 0) (𝓝 α₀))
     {φ : Set.Ici (0 : ℝ) → ℂ} (hφ : ContDiff ℝ 2 (evenExt φ)) :
@@ -436,7 +442,7 @@ private lemma continuous_sturmLiouvilleOp {A : ℝ → ℝ} (S : SturmLiouvilleH
   have hd1_cd : ContDiff ℝ 1 (deriv (evenExt φ)) :=
     (contDiff_succ_iff_deriv.mp (hφ.of_le (by norm_num))).2.2
   have hd2_cont := hd1_cd.continuous_deriv le_rfl; rw [continuous_iff_continuousAt]; intro y₀
-  rcases (Set.mem_Ici.mp y₀.2).eq_or_lt with hy₀ | hy₀
+  rcases (Set.mem_Ici.mp y₀.property).eq_or_lt with hy₀ | hy₀
   · rw [show y₀ = ⟨0, le_rfl⟩ from Subtype.ext hy₀.symm]
     have hval0 : sturmLiouvilleOp (A := A) α₀ φ ⟨0, le_rfl⟩ =
         (1 + (α₀ : ℂ)) * deriv (deriv (evenExt φ)) 0 := by simp [sturmLiouvilleOp]
@@ -457,32 +463,33 @@ private lemma continuous_sturmLiouvilleOp {A : ℝ → ℝ} (S : SturmLiouvilleH
     obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhdsWithin_iff.mp
       (hsum_tend (Metric.ball_mem_nhds _ hε))
     rw [Metric.eventually_nhds_iff]; refine ⟨δ, hδ_pos, fun z hz ↦ ?_⟩
-    rcases (Set.mem_Ici.mp z.2).eq_or_lt with hz0 | hz_pos
+    rcases (Set.mem_Ici.mp z.property).eq_or_lt with hz0 | hz_pos
     · rw [show z = ⟨0, le_rfl⟩ from Subtype.ext hz0.symm, hval0, dist_self]; exact hε
     · have hmem := hδ_sub ⟨by
         rw [Subtype.dist_eq, Real.dist_eq, sub_zero, abs_of_pos hz_pos] at hz
         simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos hz_pos] using hz, hz_pos⟩
       have hvalz : sturmLiouvilleOp (A := A) α₀ φ z =
-          deriv (deriv (evenExt φ)) z.1 +
-            ((z.1 * deriv A z.1 / A z.1 : ℝ) : ℂ) * (deriv (evenExt φ) z.1 / (z.1 : ℂ)) := by
+          deriv (deriv (evenExt φ)) z.val +
+            ((z.val * deriv A z.val / A z.val : ℝ) : ℂ) * (deriv (evenExt φ) z.val /
+                (z.val : ℂ)) := by
         dsimp only [sturmLiouvilleOp]; rw [ite_eq_right (fun h ↦ absurd h hz_pos.ne')]
         push_cast; field_simp [Complex.ofReal_ne_zero.mpr hz_pos.ne']
       rwa [hvalz]
   · refine ContinuousAt.congr_of_eventuallyEq ?_ (by
-      filter_upwards [(isOpen_Ioi.preimage continuous_subtype_val).mem_nhds hy₀] with z hz
+      filter_upwards [(isOpen_Ioi.preimage continuous_subtypeVal).mem_nhds hy₀] with z hz
       exact ite_eq_right (fun h ↦ absurd h (ne_of_gt hz)))
-    have hdA_r : ContinuousAt (fun z : Set.Ici (0 : ℝ) ↦ deriv A z.1) y₀ :=
+    have hdA_r : ContinuousAt (fun z : Set.Ici (0 : ℝ) ↦ deriv A z.val) y₀ :=
       ((S.contDiffOn_A.continuousOn_deriv_of_isOpen isOpen_Ioi le_rfl).continuousAt
-        (isOpen_Ioi.mem_nhds hy₀)).comp continuous_subtype_val.continuousAt
-    have hA_r : ContinuousAt (fun z : Set.Ici (0 : ℝ) ↦ A z.1) y₀ :=
+        (isOpen_Ioi.mem_nhds hy₀)).comp continuous_subtypeVal.continuousAt
+    have hA_r : ContinuousAt (fun z : Set.Ici (0 : ℝ) ↦ A z.val) y₀ :=
       ((S.continuousOn_A.mono Set.Ioi_subset_Ici_self).continuousAt
-        (isOpen_Ioi.mem_nhds hy₀)).comp continuous_subtype_val.continuousAt
-    have hdiv_at : ContinuousAt (fun z : Set.Ici (0 : ℝ) ↦ (deriv A z.1 / A z.1 : ℂ)) y₀ :=
+        (isOpen_Ioi.mem_nhds hy₀)).comp continuous_subtypeVal.continuousAt
+    have hdiv_at : ContinuousAt (fun z : Set.Ici (0 : ℝ) ↦ (deriv A z.val / A z.val : ℂ)) y₀ :=
       (Complex.continuous_ofReal.continuousAt.comp hdA_r).div
         (Complex.continuous_ofReal.continuousAt.comp hA_r)
-        (Complex.ofReal_ne_zero.mpr (S.A_pos y₀.1 hy₀).ne')
-    exact (hd2_cont.continuousAt.comp continuous_subtype_val.continuousAt).add
-      (hdiv_at.mul (hd1_cd.continuous.continuousAt.comp continuous_subtype_val.continuousAt))
+        (Complex.ofReal_ne_zero.mpr (S.A_pos y₀.val hy₀).ne')
+    exact (hd2_cont.continuousAt.comp continuous_subtypeVal.continuousAt).add
+      (hdiv_at.mul (hd1_cd.continuous.continuousAt.comp continuous_subtypeVal.continuousAt))
 
 private lemma tendsto_intervalIntegral_Ioi_zero {f : ℝ → ℂ} {M : ℝ} (hM : 0 < M)
     (hf : ContinuousOn f (Set.Icc 0 M)) :
@@ -497,7 +504,7 @@ private lemma ode_integral_identity {A : ℝ → ℝ} (S : SturmLiouvilleHypergr
     {α₀ : ℝ} (hα₀ : Tendsto (fun x : ℝ ↦ x * deriv A x / A x) (𝓝[>] 0) (𝓝 α₀))
     {φ : C(Set.Ici (0 : ℝ), ℂ)} (hφ : ContDiff ℝ 2 (evenExt φ))
     {η : ℝ → ℝ} (hη : ContDiff ℝ ∞ η) (hηs : HasCompactSupport η)
-    {R : ℝ} (hR : 0 < R) (hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0)
+    {R : ℝ} (hR : 0 < R) (hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0)
     {x : ℝ} (hx : 0 < x) (G : ℝ → ℂ)
     (hG : ∀ u ∈ Set.Ioo (-(x + 1)) (x + 1),
       G u = ∫ y in (0 : ℝ)..(x + R + 1), (testU S η (u, y) : ℂ) * evenExt φ y * (A y : ℂ)) :
@@ -642,7 +649,7 @@ private lemma ode_integral_identity {A : ℝ → ℝ} (S : SturmLiouvilleHypergr
   · exact absurd hy.1 hy0
 private lemma haar_symm_testU {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A)
     (φ : C(Set.Ici (0 : ℝ), ℂ)) {η : ℝ → ℝ} (hη : ContDiff ℝ ∞ η) {R : ℝ} (hR : 0 < R)
-    (hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0) {u M : ℝ} (hu : |u| + R ≤ M) :
+    (hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0) {u M : ℝ} (hu : |u| + R ≤ M) :
     ∫ y in (0 : ℝ)..M, (testU S η (u, y) : ℂ) * evenExt φ y * (A y : ℂ) =
       ∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
         S.toCommHypergroup.toHypergroup φ ⟨|u|, abs_nonneg u⟩ ⟨y, hy⟩ * (η (y ^ 2) : ℂ) * (A y : ℂ)
@@ -685,7 +692,7 @@ private lemma convEval_eq_of_ode_rep {A : ℝ → ℝ} (S : SturmLiouvilleHyperg
     {φ : C(Set.Ici (0 : ℝ), ℂ)} (hφ : ContDiff ℝ 2 (evenExt φ))
     (f : Set.Ici (0 : ℝ) → C(Set.Ici (0 : ℝ), ℂ))
     (hf : ∀ (x : ℝ) (hx : 0 < x) (η : ℝ → ℝ) (_hη : ContDiff ℝ ∞ η) (_hηs : HasCompactSupport η)
-      (R : ℝ) (_hR : 0 < R) (_hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0),
+      (R : ℝ) (_hR : 0 < R) (_hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0),
       ∃ G : ℝ → ℂ, (∀ u ∈ Set.Ioo (-(x + 1)) (x + 1), G u = ∫ y in (0 : ℝ)..(x + R + 1),
           (testU S η (u, y) : ℂ) * evenExt φ y * (A y : ℂ)) ∧
         deriv (deriv G) x + (deriv A x / A x : ℂ) * deriv G x = ∫ y in (0 : ℝ)..(x + R + 1),
@@ -780,7 +787,7 @@ theorem exponential_contDiff_and_ode {A : ℝ → ℝ} (S : SturmLiouvilleHyperg
   let cm : (ℝ → ℝ) → ℝ → ℂ := fun η M ↦
     ∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then m ⟨y, hy⟩ * (η (y ^ 2) : ℂ) * (A y : ℂ) else 0)
   have hrep_m : ∀ (η : ℝ → ℝ) (_hη : ContDiff ℝ ∞ η) (R : ℝ) (_hR : 0 < R)
-      (_hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0)
+      (_hηR : ∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0)
       (M : ℝ) (u : ℝ) (_hu : |u| + R ≤ M),
       ∫ y in (0 : ℝ)..M, (testU S η (u, y) : ℂ) * evenExt m y * (A y : ℂ) =
         cm η M * evenExt m u := fun η hη R hR hηR M u hu ↦ by
@@ -813,11 +820,11 @@ theorem exponential_contDiff_and_ode {A : ℝ → ℝ} (S : SturmLiouvilleHyperg
       dsimp only [cm]; rw [← intervalIntegral.integral_const_mul]
       refine intervalIntegral.integral_congr fun y hy ↦ ?_
       rw [Set.uIcc_of_le (by linarith : 0 ≤ M)] at hy; split_ifs with hy0
-      · simp [ContinuousMap.smul_apply]; ring
+      · simp [smul_apply]; ring
       · exact absurd hy.1 hy0
   refine ⟨hcontDiff, hm0, hd0, Lm ⟨0, le_rfl⟩, fun x hx ↦ ?_⟩
   have heq := eq_const_mul_m_of_convEval_eq S hm0 (fun x hx y ↦ by
-    simpa [ContinuousMap.smul_apply] using hconv_Lm x hx y) x hx
+    simpa [smul_apply] using hconv_Lm x hx y) x hx
   have hLm_x : Lm ⟨x, hx.le⟩ =
       deriv (deriv (evenExt m)) x + (deriv A x / A x : ℂ) * deriv (evenExt m) x :=
     ite_eq_right fun h ↦ absurd h hx.ne'
@@ -858,7 +865,7 @@ theorem mSine_contDiff_and_ode {A : ℝ → ℝ} (S : SturmLiouvilleHypergroup A
     dsimp only [cm, cs]; rw [integral_evenExt_eq_dite m (fun y ↦ ((η (y ^ 2) : ℝ) : ℂ)) hM,
       integral_evenExt_eq_dite s (fun y ↦ ((η (y ^ 2) : ℝ) : ℂ)) hM]
   have hrep_s : ∀ (η : ℝ → ℝ), ContDiff ℝ ∞ η → ∀ (R : ℝ), 0 < R →
-      (∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → η (y.1 ^ 2) = 0) →
+      (∀ y : Set.Ici (0 : ℝ), R ≤ y.val → η (y.val ^ 2) = 0) →
       ∀ (M : ℝ) (u : ℝ), |u| + R ≤ M →
       ∫ y in (0 : ℝ)..M, (testU S η (u, y) : ℂ) * evenExt s y * (A y : ℂ) =
         cm η M * evenExt s u + cs η M * evenExt m u := fun η hη R hR hηR M u hu ↦ by
@@ -1074,7 +1081,7 @@ theorem finrank_mSineSubmodule_le_one {A : ℝ → ℝ} (S : SturmLiouvilleHyper
   have hc₀_ne : c₀ ≠ 0 := fun hc0 ↦ hs₀_ne (DFunLike.ext _ _ fun t ↦ by
     rw [← evenExt_coe s₀ t]; exact S.eq_zero_of_sturmLiouville_ode_zero hs₀_cd
       (by rw [evenExt_nonneg _ le_rfl, hs₀_0]) hds₀_0
-      (fun x hx ↦ by simpa [hc0] using hc₀ x hx) t.1 (Set.mem_Ici.mp t.2))
+      (fun x hx ↦ by simpa [hc0] using hc₀ x hx) t.val (Set.mem_Ici.mp t.property))
   have hle : M ≤ ℂ ∙ s₀ := fun s hs_mem ↦ by
     have hs_ms : @Hypergroup.IsMSine (Set.Ici (0 : ℝ)) _ _ _ _ _ S.toCommHypergroup.toHypergroup m
         s := ((@Hypergroup.mem_mSineSubmodule_iff (Set.Ici (0 : ℝ)) _ _ _ _ _
@@ -1089,9 +1096,9 @@ theorem finrank_mSineSubmodule_le_one {A : ℝ → ℝ} (S : SturmLiouvilleHyper
         rw [hdw2 x, hdw1 x]; dsimp only [w]; linear_combination c₀ * hc x hx - c * hc₀ x hx)
     rw [Submodule.mem_span_singleton]; refine ⟨c / c₀, DFunLike.ext _ _ fun t ↦ ?_⟩
     have hmul : c₀ * s t = c * s₀ t := by
-      have := hw_zero t.1 (Set.mem_Ici.mp t.2); dsimp only [w] at this
+      have := hw_zero t.val (Set.mem_Ici.mp t.property); dsimp only [w] at this
       rw [evenExt_coe, evenExt_coe] at this; linear_combination this
-    simp only [ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [smul_apply, smul_eq_mul]
     rw [div_mul_eq_mul_div, div_eq_iff hc₀_ne]; linear_combination -hmul
   exact (Submodule.finrank_mono hle).trans (finrank_span_singleton hs₀_ne).le
 end SpectralTheory
@@ -1099,8 +1106,8 @@ end SpectralTheory
 section Cosine
 
 private noncomputable def cosineMeasure (x y : Set.Ici (0 : ℝ)) : Measure (Set.Ici (0 : ℝ)) :=
-  (1 / 2 : ENNReal) • Measure.dirac ⟨|x.1 - y.1|, abs_nonneg _⟩ +
-    (1 / 2 : ENNReal) • Measure.dirac ⟨x.1 + y.1, add_nonneg x.2 y.2⟩
+  (1 / 2 : ENNReal) • Measure.dirac ⟨|x.val - y.val|, abs_nonneg _⟩ +
+    (1 / 2 : ENNReal) • Measure.dirac ⟨x.val + y.val, add_nonneg x.property y.property⟩
 private lemma support_half_dirac_add (a b : Set.Ici (0 : ℝ)) :
     ((1 / 2 : ENNReal) • Measure.dirac a + (1 / 2 : ENNReal) • Measure.dirac b).support =
       {a, b} := by
@@ -1121,8 +1128,8 @@ private lemma support_half_dirac_add (a b : Set.Ici (0 : ℝ)) :
 private lemma integral_cosineMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (h : Set.Ici (0 : ℝ) → E) (x y : Set.Ici (0 : ℝ)) :
     ∫ t, h t ∂(cosineMeasure x y) =
-      (1 / 2 : ℝ) • h ⟨|x.1 - y.1|, abs_nonneg _⟩ +
-        (1 / 2 : ℝ) • h ⟨x.1 + y.1, add_nonneg x.2 y.2⟩ := by
+      (1 / 2 : ℝ) • h ⟨|x.val - y.val|, abs_nonneg _⟩ +
+        (1 / 2 : ℝ) • h ⟨x.val + y.val, add_nonneg x.property y.property⟩ := by
   have hhalf : (1 / 2 : ENNReal) ≠ ⊤ := by norm_num
   rw [cosineMeasure, integral_add_measure ((integrable_dirac (by simp)).smul_measure hhalf)
     ((integrable_dirac (by simp)).smul_measure hhalf), integral_smul_measure,
@@ -1158,14 +1165,14 @@ private lemma cosine_assoc_real {E : Type*} [AddCommMonoid E] (h : ℝ → E) {a
 @[expose]
 noncomputable def cosineConv (x y : Set.Ici (0 : ℝ)) :
     MeasureTheory.ProbabilityMeasure (Set.Ici (0 : ℝ)) :=
-  ⟨(1 / 2 : ENNReal) • Measure.dirac ⟨|x.1 - y.1|, abs_nonneg _⟩ +
-    (1 / 2 : ENNReal) • Measure.dirac ⟨x.1 + y.1, add_nonneg x.2 y.2⟩,
+  ⟨(1 / 2 : ENNReal) • Measure.dirac ⟨|x.val - y.val|, abs_nonneg _⟩ +
+    (1 / 2 : ENNReal) • Measure.dirac ⟨x.val + y.val, add_nonneg x.property y.property⟩,
     ⟨by simp [ENNReal.inv_two_add_inv_two]⟩⟩
 /-- Definitional unfolding of `SturmLiouvilleHypergroup.cosineConv`. -/
 theorem cosineConv_def (x y : Set.Ici (0 : ℝ)) :
     (cosineConv x y : Measure (Set.Ici (0 : ℝ))) =
-      (1 / 2 : ENNReal) • Measure.dirac ⟨|x.1 - y.1|, abs_nonneg _⟩ +
-        (1 / 2 : ENNReal) • Measure.dirac ⟨x.1 + y.1, add_nonneg x.2 y.2⟩ := rfl
+      (1 / 2 : ENNReal) • Measure.dirac ⟨|x.val - y.val|, abs_nonneg _⟩ +
+        (1 / 2 : ENNReal) • Measure.dirac ⟨x.val + y.val, add_nonneg x.property y.property⟩ := rfl
 private lemma cosineConv_eq_cosineMeasure (x y : Set.Ici (0 : ℝ)) :
     (cosineConv x y : Measure (Set.Ici (0 : ℝ))) = cosineMeasure x y := rfl
 /-- The commutative hypergroup structure underlying the cosine hypergroup on `Set.Ici (0 : ℝ)`. -/
@@ -1174,16 +1181,18 @@ noncomputable def cosineCommHypergroup : CommHypergroup (Set.Ici (0 : ℝ)) wher
   idElem := ⟨0, le_rfl⟩; inv := id; conv := cosineConv
   continuous_inv := continuous_id; inv_inv _ := rfl; inv_idElem := rfl
   conv_idElem_left x := by
-    rw [cosineConv_eq_cosineMeasure, cosineMeasure]; have hx0 : 0 ≤ x.1 := Set.mem_Ici.mp x.2
-    rw [show (⟨|(0 : ℝ) - x.1|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) = x from by
+    rw [cosineConv_eq_cosineMeasure, cosineMeasure]; have hx0 : 0 ≤ x.val :=
+        Set.mem_Ici.mp x.property
+    rw [show (⟨|(0 : ℝ) - x.val|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) = x from by
         ext; simp [abs_of_nonneg hx0],
-      show (⟨(0 : ℝ) + x.1, add_nonneg le_rfl hx0⟩ : Set.Ici (0 : ℝ)) = x from by ext; simp,
+      show (⟨(0 : ℝ) + x.val, add_nonneg le_rfl hx0⟩ : Set.Ici (0 : ℝ)) = x from by ext; simp,
       ← add_smul, ENNReal.add_halves 1, one_smul]
   conv_idElem_right x := by
-    rw [cosineConv_eq_cosineMeasure, cosineMeasure]; have hx0 : 0 ≤ x.1 := Set.mem_Ici.mp x.2
-    rw [show (⟨|x.1 - (0 : ℝ)|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) = x from by
+    rw [cosineConv_eq_cosineMeasure, cosineMeasure]; have hx0 : 0 ≤ x.val :=
+        Set.mem_Ici.mp x.property
+    rw [show (⟨|x.val - (0 : ℝ)|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) = x from by
         ext; simp [abs_of_nonneg hx0],
-      show (⟨x.1 + (0 : ℝ), add_nonneg hx0 le_rfl⟩ : Set.Ici (0 : ℝ)) = x from by ext; simp,
+      show (⟨x.val + (0 : ℝ), add_nonneg hx0 le_rfl⟩ : Set.Ici (0 : ℝ)) = x from by ext; simp,
       ← add_smul, ENNReal.add_halves 1, one_smul]
   isCompact_support_conv x y := by
     rw [cosineConv_eq_cosineMeasure, cosineMeasure, support_half_dirac_add]
@@ -1191,78 +1200,83 @@ noncomputable def cosineCommHypergroup : CommHypergroup (Set.Ici (0 : ℝ)) wher
   ae_mem_support_conv x y := by
     rw [cosineConv_eq_cosineMeasure, cosineMeasure, support_half_dirac_add, ae_iff]
     let S : Set (Set.Ici (0 : ℝ)) :=
-      {⟨|x.1 - y.1|, abs_nonneg _⟩, ⟨x.1 + y.1, add_nonneg x.2 y.2⟩}
+      {⟨|x.val - y.val|, abs_nonneg _⟩, ⟨x.val + y.val, add_nonneg x.property y.property⟩}
     have hms : MeasurableSet (Sᶜ) :=
       (isClosed_singleton.union isClosed_singleton).isOpen_compl.measurableSet
-    have ha : (⟨|x.1 - y.1|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) ∉ Sᶜ := fun h ↦ h (Or.inl rfl)
-    have hb : (⟨x.1 + y.1, add_nonneg x.2 y.2⟩ : Set.Ici (0 : ℝ)) ∉ Sᶜ := fun h ↦ h (Or.inr rfl)
+    have ha : (⟨|x.val - y.val|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) ∉ Sᶜ := fun h ↦ h (Or.inl rfl)
+    have hb : (⟨x.val + y.val, add_nonneg x.property y.property⟩ : Set.Ici (0 : ℝ)) ∉ Sᶜ :=
+        fun h ↦ h (Or.inr rfl)
     rw [show {t : Set.Ici (0 : ℝ) | ¬t ∈ S} = Sᶜ from rfl]
     simp [Measure.dirac_apply' _ hms, ha, hb]
   support_conv_compact_subset K L hK hL := by
-    refine ⟨(fun p : Set.Ici (0 : ℝ) × Set.Ici (0 : ℝ) ↦ ⟨|p.1.1 - p.2.1|, abs_nonneg _⟩) ''
+    refine ⟨(fun p : Set.Ici (0 : ℝ) × Set.Ici (0 : ℝ) ↦ ⟨|p.1.val - p.2.val|, abs_nonneg _⟩) ''
         (K ×ˢ L) ∪ (fun p : Set.Ici (0 : ℝ) × Set.Ici (0 : ℝ) ↦
-          ⟨p.1.1 + p.2.1, add_nonneg p.1.2 p.2.2⟩) '' (K ×ˢ L),
-      ((hK.prod hL).image ((continuous_abs.comp ((continuous_subtype_val.comp continuous_fst).sub
-        (continuous_subtype_val.comp continuous_snd))).subtype_mk fun _ ↦ abs_nonneg _)).union
-      ((hK.prod hL).image (((continuous_subtype_val.comp continuous_fst).add
-        (continuous_subtype_val.comp continuous_snd)).subtype_mk fun p ↦
-          add_nonneg p.1.2 p.2.2)), fun x hx y hy t ht ↦ ?_⟩
+          ⟨p.1.val + p.2.val, add_nonneg p.1.property p.2.property⟩) '' (K ×ˢ L),
+      ((hK.prod hL).image ((continuous_abs.comp ((continuous_subtypeVal.comp continuous_fst).sub
+        (continuous_subtypeVal.comp continuous_snd))).subtype_mk fun _ ↦ abs_nonneg _)).union
+      ((hK.prod hL).image (((continuous_subtypeVal.comp continuous_fst).add
+        (continuous_subtypeVal.comp continuous_snd)).subtype_mk fun p ↦
+          add_nonneg p.1.property p.2.property)), fun x hx y hy t ht ↦ ?_⟩
     rw [cosineConv_eq_cosineMeasure, cosineMeasure, support_half_dirac_add] at ht
     rcases ht with rfl | rfl <;> [exact Or.inl ⟨(x, y), ⟨hx, hy⟩, rfl⟩;
       exact Or.inr ⟨(x, y), ⟨hx, hy⟩, rfl⟩]
   continuous_integral_conv h := by
     rw [show (fun p : Set.Ici (0 : ℝ) × Set.Ici (0 : ℝ) ↦
         ∫ t, h t ∂(cosineConv p.1 p.2 : Measure (Set.Ici (0 : ℝ)))) = fun p ↦
-        ((1 / 2 : ℝ) • h ⟨|p.1.1 - p.2.1|, abs_nonneg _⟩ +
-          (1 / 2 : ℝ) • h ⟨p.1.1 + p.2.1, add_nonneg p.1.2 p.2.2⟩) from
+        ((1 / 2 : ℝ) • h ⟨|p.1.val - p.2.val|, abs_nonneg _⟩ +
+          (1 / 2 : ℝ) • h ⟨p.1.val + p.2.val, add_nonneg p.1.property p.2.property⟩) from
       funext fun p ↦ by rw [cosineConv_eq_cosineMeasure]; exact integral_cosineMeasure h p.1 p.2]
-    exact ((h.continuous.comp ((continuous_abs.comp ((continuous_subtype_val.comp
-        continuous_fst).sub (continuous_subtype_val.comp continuous_snd))).subtype_mk
+    exact ((h.continuous.comp ((continuous_abs.comp ((continuous_subtypeVal.comp
+        continuous_fst).sub (continuous_subtypeVal.comp continuous_snd))).subtype_mk
         fun _ ↦ abs_nonneg _)).const_smul (1 / 2 : ℝ)).add
-      ((h.continuous.comp (((continuous_subtype_val.comp continuous_fst).add
-        (continuous_subtype_val.comp continuous_snd)).subtype_mk
-        fun p ↦ add_nonneg p.1.2 p.2.2)).const_smul (1 / 2 : ℝ))
+      ((h.continuous.comp (((continuous_subtypeVal.comp continuous_fst).add
+        (continuous_subtypeVal.comp continuous_snd)).subtype_mk
+        fun p ↦ add_nonneg p.1.property p.2.property)).const_smul (1 / 2 : ℝ))
   conv_assoc_integral h x y z := by
     let h₀ : ℝ → ℂ := fun r ↦ h ⟨max r 0, le_max_right r 0⟩
     have hrw : ∀ a b : Set.Ici (0 : ℝ),
         (∫ t, h t ∂(cosineConv a b : Measure (Set.Ici (0 : ℝ)))) =
-          (1 / 2 : ℝ) • h₀ |a.1 - b.1| + (1 / 2 : ℝ) • h₀ (a.1 + b.1) := fun a b ↦ by
+          (1 / 2 : ℝ) • h₀ |a.val - b.val| + (1 / 2 : ℝ) • h₀ (a.val + b.val) := fun a b ↦ by
       rw [cosineConv_eq_cosineMeasure, integral_cosineMeasure]
       congr 2 <;> exact congrArg h (Subtype.ext (max_eq_left (by
-        first | exact abs_nonneg _ | exact add_nonneg a.2 b.2)).symm)
+        first | exact abs_nonneg _ | exact add_nonneg a.property b.property)).symm)
     have hsmul : ∀ (a b c d : ℂ), (1 / 2 : ℝ) • ((1 / 2 : ℝ) • a + (1 / 2 : ℝ) • b) +
         (1 / 2 : ℝ) • ((1 / 2 : ℝ) • c + (1 / 2 : ℝ) • d) =
         ((1 / 4 : ℝ) • (a + b + (c + d))) := fun a b c d ↦ by
       simp only [Complex.real_smul]; push_cast; ring
     simp_rw [hrw]; rw [cosineConv_eq_cosineMeasure, integral_cosineMeasure,
       cosineConv_eq_cosineMeasure, integral_cosineMeasure]; dsimp only
-    rw [hsmul, hsmul, cosine_assoc_real h₀ (Set.mem_Ici.mp x.2) (Set.mem_Ici.mp y.2)
-      (Set.mem_Ici.mp z.2)]
+    rw [hsmul, hsmul, cosine_assoc_real h₀ (Set.mem_Ici.mp x.property) (Set.mem_Ici.mp y.property)
+      (Set.mem_Ici.mp z.property)]
   conv_inv x y := by
     simp only [id_eq, Measure.map_id, cosineConv_eq_cosineMeasure]
     rw [cosineMeasure, cosineMeasure,
-      show (⟨|x.1 - y.1|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) = ⟨|y.1 - x.1|, abs_nonneg _⟩ from
-        by ext; exact abs_sub_comm x.1 y.1,
-      show (⟨x.1 + y.1, add_nonneg x.2 y.2⟩ : Set.Ici (0 : ℝ)) =
-        ⟨y.1 + x.1, add_nonneg y.2 x.2⟩ from by ext; exact add_comm x.1 y.1]
+      show (⟨|x.val - y.val|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) =
+          ⟨|y.val - x.val|, abs_nonneg _⟩ from
+        by ext; exact abs_sub_comm x.val y.val,
+      show (⟨x.val + y.val, add_nonneg x.property y.property⟩ : Set.Ici (0 : ℝ)) =
+        ⟨y.val + x.val, add_nonneg y.property x.property⟩ from by ext; exact add_comm x.val y.val]
   idElem_mem_support_conv_iff x y := by
     rw [cosineConv_eq_cosineMeasure, cosineMeasure, support_half_dirac_add]
     simp only [id_eq, Set.mem_insert_iff, Set.mem_singleton_iff, Subtype.ext_iff]
-    have hx0 : 0 ≤ x.1 := Set.mem_Ici.mp x.2; have hy0 : 0 ≤ y.1 := Set.mem_Ici.mp y.2
+    have hx0 : 0 ≤ x.val := Set.mem_Ici.mp x.property; have hy0 : 0 ≤ y.val :=
+        Set.mem_Ici.mp y.property
     refine ⟨?_, fun hxy ↦ by rw [hxy]; exact Or.inl (by simp)⟩; rintro (h | h)
     · exact sub_eq_zero.mp (abs_eq_zero.mp h.symm)
-    · exact (by linarith : x.1 = 0).trans (by linarith : y.1 = 0).symm
+    · exact (by linarith : x.val = 0).trans (by linarith : y.val = 0).symm
   conv_comm x y := by apply MeasureTheory.ProbabilityMeasure.toMeasure_injective; rw [
       cosineConv_eq_cosineMeasure, cosineConv_eq_cosineMeasure, cosineMeasure, cosineMeasure,
-      show (⟨|x.1 - y.1|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) = ⟨|y.1 - x.1|, abs_nonneg _⟩ from
-        by ext; exact abs_sub_comm x.1 y.1,
-      show (⟨x.1 + y.1, add_nonneg x.2 y.2⟩ : Set.Ici (0 : ℝ)) =
-        ⟨y.1 + x.1, add_nonneg y.2 x.2⟩ from by ext; exact add_comm x.1 y.1]
+      show (⟨|x.val - y.val|, abs_nonneg _⟩ : Set.Ici (0 : ℝ)) =
+          ⟨|y.val - x.val|, abs_nonneg _⟩ from
+        by ext; exact abs_sub_comm x.val y.val,
+      show (⟨x.val + y.val, add_nonneg x.property y.property⟩ : Set.Ici (0 : ℝ)) =
+        ⟨y.val + x.val, add_nonneg y.property x.property⟩ from by ext; exact add_comm x.val y.val]
 /-- Convolution evaluation formula for `cosineCommHypergroup`. -/
 @[simp, grind =] theorem convEval_cosineCommHypergroup (h : C(Set.Ici (0 : ℝ), ℂ))
     (x y : Set.Ici (0 : ℝ)) :
     @Hypergroup.convEval _ _ _ _ _ _ cosineCommHypergroup.toHypergroup h x y =
-      (1 / 2 : ℂ) * (h ⟨|x.1 - y.1|, abs_nonneg _⟩ + h ⟨x.1 + y.1, add_nonneg x.2 y.2⟩) := by
+      (1 / 2 : ℂ) * (h ⟨|x.val - y.val|, abs_nonneg _⟩ + h ⟨x.val +
+          y.val, add_nonneg x.property y.property⟩) := by
   rw [@Hypergroup.convEval_def _ _ _ _ _ _ cosineCommHypergroup.toHypergroup]
   have heq : ((cosineCommHypergroup.conv x y) : Measure (Set.Ici (0 : ℝ))) =
       cosineMeasure x y := cosineConv_eq_cosineMeasure x y
@@ -1284,8 +1298,9 @@ private lemma abs_sub_sq_add_add_sq_symm {E : Type*} (φ : ℝ → E) (x y : ℝ
       rw [abs_of_neg hx, abs_of_nonneg hy]; exact ⟨congrArg φ (by ring), congrArg φ (by ring)⟩
 private theorem cosine_support_conv_subset (x y t : Set.Ici (0 : ℝ))
     (ht : t ∈ (cosineCommHypergroup.conv x y : Measure (Set.Ici (0 : ℝ))).support) :
-    |x.1 - y.1| ≤ t.1 ∧ t.1 ≤ x.1 + y.1 := by
-  have hx0 : 0 ≤ x.1 := Set.mem_Ici.mp x.2; have hy0 : 0 ≤ y.1 := Set.mem_Ici.mp y.2
+    |x.val - y.val| ≤ t.val ∧ t.val ≤ x.val + y.val := by
+  have hx0 : 0 ≤ x.val := Set.mem_Ici.mp x.property; have hy0 : 0 ≤ y.val :=
+      Set.mem_Ici.mp y.property
   have hsup : (cosineCommHypergroup.conv x y : Measure (Set.Ici (0 : ℝ))) = cosineMeasure x y :=
     cosineConv_eq_cosineMeasure x y
   rw [hsup, cosineMeasure, support_half_dirac_add] at ht; rcases ht with rfl | rfl
@@ -1304,114 +1319,110 @@ private lemma intervalIntegral_tail_eq_zero {f : ℝ → ℂ} {a b c : ℝ} (hab
 private lemma cosine_conv_integral_split (p q : C(Set.Ici (0 : ℝ), ℂ)) (x : Set.Ici (0 : ℝ))
     {M : ℝ} (hM : 0 ≤ M) : (∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
       cosineCommHypergroup.toHypergroup p x ⟨y, hy⟩ * q ⟨y, hy⟩ * ((1 : ℝ) : ℂ) else 0)) =
-      (1 / 2 : ℂ) * ((∫ y in (0 : ℝ)..M, evenExt p |x.1 - y| * evenExt q y) +
-        ∫ y in (0 : ℝ)..M, evenExt p (x.1 + y) * evenExt q y) := by
-  have hx0 : 0 ≤ x.1 := Set.mem_Ici.mp x.2
+      (1 / 2 : ℂ) * ((∫ y in (0 : ℝ)..M, evenExt p |x.val - y| * evenExt q y) +
+        ∫ y in (0 : ℝ)..M, evenExt p (x.val + y) * evenExt q y) := by
+  have hx0 : 0 ≤ x.val := Set.mem_Ici.mp x.property
   have hp := continuous_evenExt p.continuous; have hq := continuous_evenExt q.continuous
   have hc : ∀ y ∈ Set.uIcc 0 M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
         cosineCommHypergroup.toHypergroup p x ⟨y, hy⟩ * q ⟨y, hy⟩ * ((1 : ℝ) : ℂ) else 0) =
-      (1 / 2 : ℂ) * (evenExt p |x.1 - y| * evenExt q y +
-        evenExt p (x.1 + y) * evenExt q y) := fun y hy ↦ by
+      (1 / 2 : ℂ) * (evenExt p |x.val - y| * evenExt q y +
+        evenExt p (x.val + y) * evenExt q y) := fun y hy ↦ by
     rw [Set.uIcc_of_le hM] at hy; split_ifs with hy0
     · rw [convEval_cosineCommHypergroup, ← evenExt_nonneg p (abs_nonneg _),
         ← evenExt_nonneg p (add_nonneg hx0 hy0), ← evenExt_nonneg q hy0]; push_cast; ring
     · exact absurd hy.1 hy0
-  have hi1 : IntervalIntegrable (fun y ↦ evenExt p |x.1 - y| * evenExt q y) volume 0 M :=
+  have hi1 : IntervalIntegrable (fun y ↦ evenExt p |x.val - y| * evenExt q y) volume 0 M :=
     ((hp.comp (continuous_abs.comp (continuous_const.sub continuous_id))).mul hq).intervalIntegrable
       _ _
-  have hi2 : IntervalIntegrable (fun y ↦ evenExt p (x.1 + y) * evenExt q y) volume 0 M :=
+  have hi2 : IntervalIntegrable (fun y ↦ evenExt p (x.val + y) * evenExt q y) volume 0 M :=
     ((hp.comp (continuous_const.add continuous_id)).mul hq).intervalIntegrable _ _
   rw [intervalIntegral.integral_congr hc, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_add hi1 hi2]
 private theorem cosine_haar_integral_symm (f g : C(Set.Ici (0 : ℝ), ℂ)) (x : Set.Ici (0 : ℝ))
-    (R : ℝ) (hR : 0 < R) (hg : ∀ y : Set.Ici (0 : ℝ), R ≤ y.1 → g y = 0)
-    (M : ℝ) (hM : x.1 + R ≤ M) :
+    (R : ℝ) (hR : 0 < R) (hg : ∀ y : Set.Ici (0 : ℝ), R ≤ y.val → g y = 0)
+    (M : ℝ) (hM : x.val + R ≤ M) :
     ∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
       cosineCommHypergroup.toHypergroup g x ⟨y, hy⟩ * f ⟨y, hy⟩ * ((1 : ℝ) : ℂ) else 0) =
     ∫ y in (0 : ℝ)..M, (if hy : 0 ≤ y then @Hypergroup.convEval _ _ _ _ _ _
       cosineCommHypergroup.toHypergroup f x ⟨y, hy⟩ * g ⟨y, hy⟩ * ((1 : ℝ) : ℂ) else 0) := by
-  have hx0 : 0 ≤ x.1 := Set.mem_Ici.mp x.2; have hM0 : 0 ≤ M := by linarith
+  have hx0 : 0 ≤ x.val := Set.mem_Ici.mp x.property; have hM0 : 0 ≤ M := by linarith
   have hRM : R ≤ M := by linarith
-  have hxM : x.1 ≤ M := by linarith
+  have hxM : x.val ≤ M := by linarith
   have hf := continuous_evenExt f.continuous; have hg_c := continuous_evenExt g.continuous
   have hg_zero : ∀ u : ℝ, R ≤ u → evenExt g u = 0 := fun u hu ↦ by
     rw [evenExt_nonneg g (hR.le.trans hu)]; exact hg ⟨u, hR.le.trans hu⟩ hu
   rw [cosine_conv_integral_split g f x hM0, cosine_conv_integral_split f g x hM0,
-    intervalIntegral.integral_congr (f := fun y ↦ evenExt f |x.1 - y| * evenExt g y)
-      (g := fun u ↦ evenExt g u * evenExt f |x.1 - u|) fun _ _ ↦ mul_comm _ _,
-    intervalIntegral.integral_congr (f := fun y ↦ evenExt f (x.1 + y) * evenExt g y)
-      (g := fun u ↦ evenExt g u * evenExt f (x.1 + u)) fun _ _ ↦ mul_comm _ _]
+    intervalIntegral.integral_congr (f := fun y ↦ evenExt f |x.val - y| * evenExt g y)
+      (g := fun u ↦ evenExt g u * evenExt f |x.val - u|) fun _ _ ↦ mul_comm _ _,
+    intervalIntegral.integral_congr (f := fun y ↦ evenExt f (x.val + y) * evenExt g y)
+      (g := fun u ↦ evenExt g u * evenExt f (x.val + u)) fun _ _ ↦ mul_comm _ _]
   congr 1
-  have hint_abs : IntervalIntegrable (fun y ↦ evenExt g |x.1 - y| * evenExt f y) volume 0 M :=
+  have hint_abs : IntervalIntegrable (fun y ↦ evenExt g |x.val - y| * evenExt f y) volume 0 M :=
     ((hg_c.comp (continuous_abs.comp (continuous_const.sub continuous_id))).mul
       hf).intervalIntegrable _ _
-  have hmem_x : x.1 ∈ Set.uIcc 0 M := by rw [Set.uIcc_of_le hM0]; exact ⟨hx0, hxM⟩
+  have hmem_x : x.val ∈ Set.uIcc 0 M := by rw [Set.uIcc_of_le hM0]; exact ⟨hx0, hxM⟩
   have hsplit1 := (intervalIntegral.integral_add_adjacent_intervals
     (hint_abs.mono_set (Set.uIcc_subset_uIcc_left hmem_x))
     (hint_abs.mono_set (Set.uIcc_subset_uIcc_right hmem_x))).symm
-  have hpart1 : ∫ y in (0 : ℝ)..x.1, evenExt g |x.1 - y| * evenExt f y =
-      ∫ u in (0 : ℝ)..x.1, evenExt g u * evenExt f |x.1 - u| := by
-    calc ∫ y in (0 : ℝ)..x.1, evenExt g |x.1 - y| * evenExt f y
-        = ∫ y in (0 : ℝ)..x.1, evenExt g (x.1 - y) * evenExt f y :=
+  have hpart1 : ∫ y in (0 : ℝ)..x.val, evenExt g |x.val - y| * evenExt f y =
+      ∫ u in (0 : ℝ)..x.val, evenExt g u * evenExt f |x.val - u| := by
+    calc ∫ y in (0 : ℝ)..x.val, evenExt g |x.val - y| * evenExt f y
+        = ∫ y in (0 : ℝ)..x.val, evenExt g (x.val - y) * evenExt f y :=
             intervalIntegral.integral_congr fun y hy ↦ by
               rw [Set.uIcc_of_le hx0] at hy; rw [abs_of_nonneg (sub_nonneg.mpr hy.2)]
-      _ = ∫ u in (0 : ℝ)..x.1, evenExt g u * evenExt f (x.1 - u) := by
+      _ = ∫ u in (0 : ℝ)..x.val, evenExt g u * evenExt f (x.val - u) := by
             simpa [sub_sub_cancel] using intervalIntegral.integral_comp_sub_left
-              (fun u ↦ evenExt g u * evenExt f (x.1 - u)) x.1 (a := 0) (b := x.1)
-      _ = ∫ u in (0 : ℝ)..x.1, evenExt g u * evenExt f |x.1 - u| :=
+              (fun u ↦ evenExt g u * evenExt f (x.val - u)) x.val (a := 0) (b := x.val)
+      _ = ∫ u in (0 : ℝ)..x.val, evenExt g u * evenExt f |x.val - u| :=
             intervalIntegral.integral_congr fun u hu ↦ by
               rw [Set.uIcc_of_le hx0] at hu; rw [abs_of_nonneg (sub_nonneg.mpr hu.2)]
-  have hpart2 : ∫ y in x.1..M, evenExt g |x.1 - y| * evenExt f y =
-      ∫ u in (0 : ℝ)..M, evenExt g u * evenExt f (x.1 + u) := by
-    have hsub : ∫ y in x.1..M, evenExt g |x.1 - y| * evenExt f y =
-        ∫ u in (0 : ℝ)..(M - x.1), evenExt g u * evenExt f (x.1 + u) := by
-      calc ∫ y in x.1..M, evenExt g |x.1 - y| * evenExt f y
-          = ∫ y in x.1..M, evenExt g (y - x.1) * evenExt f y :=
+  have hpart2 : ∫ y in x.val..M, evenExt g |x.val - y| * evenExt f y =
+      ∫ u in (0 : ℝ)..M, evenExt g u * evenExt f (x.val + u) := by
+    have hsub : ∫ y in x.val..M, evenExt g |x.val - y| * evenExt f y =
+        ∫ u in (0 : ℝ)..(M - x.val), evenExt g u * evenExt f (x.val + u) := by
+      calc ∫ y in x.val..M, evenExt g |x.val - y| * evenExt f y
+          = ∫ y in x.val..M, evenExt g (y - x.val) * evenExt f y :=
               intervalIntegral.integral_congr fun y hy ↦ by
                 rw [Set.uIcc_of_le hxM] at hy
                 rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hy.1)]
-        _ = ∫ u in (0 : ℝ)..(M - x.1), evenExt g u * evenExt f (x.1 + u) := by
+        _ = ∫ u in (0 : ℝ)..(M - x.val), evenExt g u * evenExt f (x.val + u) := by
               simpa [add_sub_cancel, sub_self, add_comm] using
                 intervalIntegral.integral_comp_sub_right
-                  (fun u ↦ evenExt g u * evenExt f (x.1 + u)) x.1 (a := x.1) (b := M)
-    have hcont : Continuous (fun u ↦ evenExt g u * evenExt f (x.1 + u)) :=
+                  (fun u ↦ evenExt g u * evenExt f (x.val + u)) x.val (a := x.val) (b := M)
+    have hcont : Continuous (fun u ↦ evenExt g u * evenExt f (x.val + u)) :=
       hg_c.mul (hf.comp (continuous_const.add continuous_id))
-    have hzero : ∀ u, R ≤ u → evenExt g u * evenExt f (x.1 + u) = 0 :=
+    have hzero : ∀ u, R ≤ u → evenExt g u * evenExt f (x.val + u) = 0 :=
       fun u hu ↦ by simp [hg_zero u hu]
     rw [hsub, intervalIntegral_tail_eq_zero hR.le (by linarith) hcont hzero,
       ← intervalIntegral_tail_eq_zero hR.le hRM hcont hzero]
-  have hpart3 : ∫ y in (0 : ℝ)..M, evenExt g (x.1 + y) * evenExt f y =
-      ∫ u in x.1..M, evenExt g u * evenExt f |x.1 - u| := by
-    have hsub : ∫ y in (0 : ℝ)..M, evenExt g (x.1 + y) * evenExt f y =
-        ∫ u in x.1..(x.1 + M), evenExt g u * evenExt f (u - x.1) := by
+  have hpart3 : ∫ y in (0 : ℝ)..M, evenExt g (x.val + y) * evenExt f y =
+      ∫ u in x.val..M, evenExt g u * evenExt f |x.val - u| := by
+    have hsub : ∫ y in (0 : ℝ)..M, evenExt g (x.val + y) * evenExt f y =
+        ∫ u in x.val..(x.val + M), evenExt g u * evenExt f (u - x.val) := by
       simpa [add_sub_cancel_left, add_zero] using intervalIntegral.integral_comp_add_left
-        (fun u ↦ evenExt g u * evenExt f (u - x.1)) x.1 (a := 0) (b := M)
-    have hcont : Continuous (fun u ↦ evenExt g u * evenExt f (u - x.1)) :=
-      hg_c.mul (hf.comp (continuous_id.sub continuous_const))
-    rw [hsub, intervalIntegral_tail_eq_zero hxM (le_add_of_nonneg_left hx0) hcont
+        (fun u ↦ evenExt g u * evenExt f (u - x.val)) x.val (a := 0) (b := M)
+    rw [hsub, intervalIntegral_tail_eq_zero hxM (le_add_of_nonneg_left hx0)
+      (by fun_prop : Continuous fun u ↦ evenExt g u * evenExt f (u - x.val))
       (fun u hu ↦ by simp [hg_zero u (hRM.trans hu)])]
     exact intervalIntegral.integral_congr fun u hu ↦ by
       rw [Set.uIcc_of_le hxM] at hu; rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hu.1)]
-  have hint_abs' : IntervalIntegrable (fun u ↦ evenExt g u * evenExt f |x.1 - u|) volume 0 M :=
-    (hg_c.mul (hf.comp (continuous_abs.comp
-      (continuous_const.sub continuous_id)))).intervalIntegrable _ _
-  have hcomb := intervalIntegral.integral_add_adjacent_intervals
+  have hint_abs' : IntervalIntegrable (fun u ↦ evenExt g u * evenExt f |x.val - u|) volume 0 M :=
+    (by fun_prop : Continuous _).intervalIntegrable _ _
+  rw [hsplit1, hpart1, hpart2, hpart3]
+  linear_combination intervalIntegral.integral_add_adjacent_intervals
     (hint_abs'.mono_set (Set.uIcc_subset_uIcc_left hmem_x))
     (hint_abs'.mono_set (Set.uIcc_subset_uIcc_right hmem_x))
-  rw [hsplit1, hpart1, hpart2, hpart3]; linear_combination hcomb
 private lemma deriv_half_shift_add {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (c₁ c₂ s₁ s₂ b₁ b₂ x : ℝ) :
     deriv (fun t ↦ c₁ * f (s₁ * t + b₁) + c₂ * f (s₂ * t + b₂)) x =
       c₁ * s₁ * deriv f (s₁ * x + b₁) + c₂ * s₂ * deriv f (s₂ * x + b₂) := by
-  have hd : ∀ z : ℝ, DifferentiableAt ℝ f z := hf.differentiable one_ne_zero
-  have h1 : HasDerivAt (fun t ↦ f (s₁ * t + b₁)) (s₁ * deriv f (s₁ * x + b₁)) x := by
-    simpa only [Function.comp_def, id_eq] using ((hd (s₁ * x + b₁)).hasDerivAt.comp x
-      (((hasDerivAt_id x).const_mul s₁).add_const b₁)).congr_deriv (by ring)
-  have h2 : HasDerivAt (fun t ↦ f (s₂ * t + b₂)) (s₂ * deriv f (s₂ * x + b₂)) x := by
-    simpa only [Function.comp_def, id_eq] using ((hd (s₂ * x + b₂)).hasDerivAt.comp x
-      (((hasDerivAt_id x).const_mul s₂).add_const b₂)).congr_deriv (by ring)
-  exact (((h1.const_mul c₁).fun_add (h2.const_mul c₂)).congr_deriv (by ring)).deriv
+  have hshift (s b : ℝ) : HasDerivAt (fun t ↦ f (s * t + b)) (s * deriv f (s * x + b)) x := by
+    simpa only [Function.comp_def, id_eq] using (((hf.differentiable one_ne_zero)
+      (s * x + b)).hasDerivAt.comp x (((hasDerivAt_id x).const_mul s).add_const b)).congr_deriv
+      (by ring)
+  exact ((((hshift s₁ b₁).const_mul c₁).fun_add ((hshift s₂ b₂).const_mul c₂)).congr_deriv
+    (by ring)).deriv
 private theorem cosine_hyperbolic_pde_test (η : ℝ → ℝ) (hη : ContDiff ℝ ∞ η) :
-    let U : ℝ × ℝ → ℝ := fun p ↦ ∫ t, η (t.1 ^ 2) ∂(cosineCommHypergroup.conv
+    let U : ℝ × ℝ → ℝ := fun p ↦ ∫ t, η (t.val ^ 2) ∂(cosineCommHypergroup.conv
       ⟨|p.1|, abs_nonneg p.1⟩ ⟨|p.2|, abs_nonneg p.2⟩ : Measure (Set.Ici (0 : ℝ)))
     ContDiff ℝ 2 U ∧ ∀ x y : ℝ, 0 < x → 0 < y →
       deriv (fun u ↦ deriv (fun v ↦ U (v, y)) u) x +
@@ -1421,7 +1432,7 @@ private theorem cosine_hyperbolic_pde_test (η : ℝ → ℝ) (hη : ContDiff �
   intro U; let g : ℝ → ℝ := fun z ↦ η (z ^ 2)
   have hg : ContDiff ℝ ∞ g := hη.comp (contDiff_id.pow 2)
   have hU_g : U = fun p : ℝ × ℝ ↦ (1 / 2 : ℝ) * g (p.1 - p.2) + (1 / 2 : ℝ) * g (p.1 + p.2) := by
-    ext ⟨x, y⟩; change ∫ t, η (t.1 ^ 2) ∂(cosineCommHypergroup.conv ⟨|x|, abs_nonneg x⟩
+    ext ⟨x, y⟩; change ∫ t, η (t.val ^ 2) ∂(cosineCommHypergroup.conv ⟨|x|, abs_nonneg x⟩
       ⟨|y|, abs_nonneg y⟩ : Measure (Set.Ici (0 : ℝ))) = _
     rw [show (cosineCommHypergroup.conv ⟨|x|, abs_nonneg x⟩ ⟨|y|, abs_nonneg y⟩ :
         Measure (Set.Ici (0 : ℝ))) = cosineMeasure ⟨|x|, abs_nonneg x⟩ ⟨|y|, abs_nonneg y⟩ from rfl,
@@ -1443,16 +1454,15 @@ private theorem cosine_hyperbolic_pde_test (η : ℝ → ℝ) (hη : ContDiff �
     Pi.zero_apply, zero_div, zero_mul, add_zero]
   have hg1_cd : ContDiff ℝ 1 g := hg.of_le (by simp)
   have hdg1 : ContDiff ℝ 1 (deriv g) := (contDiff_succ_iff_deriv.mp (hg.of_le (by simp))).2.2
-  have hdu : ∀ u : ℝ, deriv (fun v ↦ U (v, y)) u =
-      (1 / 2 : ℝ) * deriv g (u - y) + (1 / 2 : ℝ) * deriv g (u + y) := fun u ↦ by
+  have hdu (u : ℝ) : deriv (fun v ↦ U (v, y)) u =
+      (1 / 2 : ℝ) * deriv g (u - y) + (1 / 2 : ℝ) * deriv g (u + y) := by
     rw [show (fun v ↦ U (v, y)) = fun v ↦ (1 / 2 : ℝ) * g (1 * v + (-y)) +
         (1 / 2 : ℝ) * g (1 * v + y) from funext fun v ↦ by rw [hU_g]; simp [sub_eq_add_neg],
       deriv_half_shift_add hg1_cd]; simp [sub_eq_add_neg]
-  have hdv : ∀ v : ℝ, deriv (fun u ↦ U (x, u)) v =
-      -(1 / 2 : ℝ) * deriv g (x - v) + (1 / 2 : ℝ) * deriv g (x + v) := fun v ↦ by
+  have hdv (v : ℝ) : deriv (fun u ↦ U (x, u)) v =
+      -(1 / 2 : ℝ) * deriv g (x - v) + (1 / 2 : ℝ) * deriv g (x + v) := by
     rw [show (fun u ↦ U (x, u)) = fun u ↦ (1 / 2 : ℝ) * g ((-1) * u + x) +
-        (1 / 2 : ℝ) * g (1 * u + x) from funext fun u ↦ by
-          rw [hU_g]; simp [sub_eq_add_neg, add_comm],
+        (1 / 2 : ℝ) * g (1 * u + x) from funext fun u ↦ by simp [hU_g, sub_eq_add_neg, add_comm],
       deriv_half_shift_add hg1_cd]; simp [sub_eq_add_neg, add_comm]
   rw [show (fun u ↦ deriv (fun v ↦ U (v, y)) u) = fun u ↦ (1 / 2 : ℝ) * deriv g (1 * u + (-y)) +
       (1 / 2 : ℝ) * deriv g (1 * u + y) from funext fun u ↦ by rw [hdu u]; simp [sub_eq_add_neg],
@@ -1462,31 +1472,26 @@ private theorem cosine_hyperbolic_pde_test (η : ℝ → ℝ) (hη : ContDiff �
   simp [add_comm]
 /-- Concrete realization of the cosine Sturm–Liouville hypergroup on `Set.Ici (0 : ℝ)` with
 `A(x) = 1` and convolution `(1 / 2) δ_{|x - y|} + (1 / 2) δ_{x + y}`. -/
-@[expose]
-noncomputable def cosine : SturmLiouvilleHypergroup (fun _ : ℝ ↦ (1 : ℝ)) where
+@[expose] noncomputable def cosine : SturmLiouvilleHypergroup (fun _ : ℝ ↦ (1 : ℝ)) where
   toCommHypergroup := cosineCommHypergroup; idElem_eq := rfl; inv_eq := rfl
-  continuousOn_A := continuousOn_const; contDiffOn_A := contDiffOn_const
-  A_pos _ _ := zero_lt_one; tendsto_mul_deriv_div_A := ⟨0, by simp⟩
+  continuousOn_A := continuousOn_const; contDiffOn_A := contDiffOn_const; A_pos _ _ := zero_lt_one
+  tendsto_mul_deriv_div_A := ⟨0, by simp⟩
   A_ratio_bdd_near_zero := ⟨1, zero_lt_one, 1, zero_lt_one, fun _ _ _ _ _ ↦ by norm_num⟩
   support_conv_subset := by exact cosine_support_conv_subset
   haar_integral_symm := by exact cosine_haar_integral_symm
   hyperbolic_pde_test η hη _ := by exact cosine_hyperbolic_pde_test η hη
 /-- On the cosine hypergroup, the constant function `1` is exponential. -/
 theorem isExponential_one_cosine : @Hypergroup.IsExponential (Set.Ici (0 : ℝ)) _ _ _ _ _
-    cosineCommHypergroup.toHypergroup (1 : C(Set.Ici (0 : ℝ), ℂ)) := by
-  refine ⟨fun h0 ↦ ?_, fun x y ↦ ?_⟩
-  · have := DFunLike.congr_fun h0 ⟨0, le_rfl⟩; simp at this
-  · rw [convEval_cosineCommHypergroup]; simp; ring
+    cosineCommHypergroup.toHypergroup (1 : C(Set.Ici (0 : ℝ), ℂ)) :=
+  ⟨fun h0 ↦ by simpa using DFunLike.congr_fun h0 ⟨0, le_rfl⟩,
+    fun x y ↦ by rw [convEval_cosineCommHypergroup]; simp; ring⟩
 /-- On the cosine hypergroup, `x ↦ (x : ℂ)^2` is a `1`-sine function. -/
 theorem isMSine_one_sq_cosine : @Hypergroup.IsMSine (Set.Ici (0 : ℝ)) _ _ _ _ _
     cosineCommHypergroup.toHypergroup (1 : C(Set.Ici (0 : ℝ), ℂ))
-    ⟨fun t : Set.Ici (0 : ℝ) ↦ (t.1 : ℂ) ^ 2,
-      (Complex.continuous_ofReal.comp continuous_subtype_val).pow 2⟩ := by
-  intro x y; rw [convEval_cosineCommHypergroup]
-  have hsq : |x.1 - y.1| ^ 2 = (x.1 - y.1) ^ 2 := sq_abs _
-  simp only [ContinuousMap.coe_mk, ContinuousMap.one_apply, mul_one, one_mul]
-  norm_cast; rw [hsq]; push_cast; ring
+    ⟨fun t : Set.Ici (0 : ℝ) ↦ (t.val : ℂ) ^ 2,
+      (Complex.continuous_ofReal.comp continuous_subtypeVal).pow 2⟩ := fun x y ↦ by
+  rw [convEval_cosineCommHypergroup]; simp only [ContinuousMap.coe_mk, one_apply, mul_one, one_mul]
+  norm_cast; rw [sq_abs]; push_cast; ring
 end Cosine
 end SturmLiouvilleHypergroup
-
 end PaperLib

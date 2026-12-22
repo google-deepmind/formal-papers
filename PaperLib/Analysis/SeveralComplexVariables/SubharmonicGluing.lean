@@ -2,7 +2,11 @@ module
 
 public import PaperLib.Analysis.SeveralComplexVariables.Plurisubharmonic.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 
 import PaperLib.Analysis.SeveralComplexVariables.LeviCriterion
@@ -44,6 +48,11 @@ real-valued subharmonic functions on `ℂ`.
   functions, general `C²`-boundary normal-derivative gluing (in both same-normal and outer-normal
   sum forms, with a bounded non-circular ellipse witness), and radial-derivative disk gluing for
   continuous real-valued functions.
+
+## References
+
+* Adi Glücksam, Shira Tanny, *On the (Dis)connection Between Growth and Primitive Periodic
+  Points*, arXiv:2503.20034 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,10 +283,11 @@ theorem subharmonicOn_of_isPlurisubharmonicOn_coe {u : ℂ → ℝ} {U : Set ℂ
   have hrU : closedBall z r ⊆ U := (closedBall_subset_closedBall hr.2.le).trans hεU
   have hS_eq : {w : ℂ | 0 ≤ ‖w - z‖ ∧ ‖w - z‖ ≤ r} = closedBall z r := by
     ext w; simp [mem_closedBall, dist_eq_norm]
-  have hpolar_u := TauCeti.integral_annulus_eq_integral_circleMap (f := u) (z₀ := z)
-    le_rfl hr.1.le (hS_eq.symm ▸ hu_cont.mono hrU)
+  have hpolar_u := TauCeti.integral_annulus_eq_integral_circleMap (f := u) (z₀ := z) le_rfl
+    hr.1.le (hS_eq.symm ▸ (hu_cont.mono hrU).integrableOn_compact (isCompact_closedBall z r))
   have hpolar_c := TauCeti.integral_annulus_eq_integral_circleMap (f := fun _ : ℂ ↦ u z)
-    (z₀ := z) le_rfl hr.1.le continuousOn_const
+    (z₀ := z) le_rfl hr.1.le
+    (hS_eq.symm ▸ continuousOn_const.integrableOn_compact (isCompact_closedBall z r))
   rw [hS_eq] at hpolar_u hpolar_c
   have hslice_eq : ∀ s : ℝ, (∫ θ in -π..π, u (circleMap z s θ)) =
       (2 * π) * Real.circleAverage u z s := fun s ↦ by

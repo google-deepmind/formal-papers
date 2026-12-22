@@ -45,6 +45,11 @@ Laplacian relations. All declarations in this file are proved under standard Lea
   one-dimensional elliptic regularity upgrading modal relations
   $\langle v, e_k \rangle = -a^2 \lambda_k \langle x, e_k \rangle$ to
   $x \in H^2(0, l) \cap H_0^1(0, l)$ with $a^2 x'' = v$ in $L^2(0, l)$.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -168,7 +173,7 @@ private lemma exists_dirichletSinMode {l : ℝ} (hl : 0 < l) (k : ℕ) :
         =ᵐ[volume.restrict (Ioo 0 l)] dirichletSinFun l k ∧
       (W1p.gradient (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) : ℝ → ℝ)
         =ᵐ[volume.restrict (Ioo 0 l)] deriv (dirichletSinFun l k) ∧
-      ∀ z : Icc 0 l, dirichletH10RepL hl x z = dirichletSinFun l k z.1 := by
+      ∀ z : Icc 0 l, dirichletH10RepL hl x z = dirichletSinFun l k z.val := by
   refine ofContDiffOnDirichletH10 hl
     ((contDiff_dirichletSinFun l k).of_le one_le_two).contDiffOn ?_ ?_
   · simp [dirichletSinFun]
@@ -186,7 +191,7 @@ def dirichletSinMode {l : ℝ} (hl : 0 < l) (k : ℕ) : DirichletH10Space l :=
 /-- Continuous representative of `dirichletSinMode hl k` on `[0, l]`. -/
 theorem dirichletH10RepL_dirichletSinMode {l : ℝ} (hl : 0 < l) (k : ℕ) (z : Icc 0 l) :
     dirichletH10RepL hl (dirichletSinMode hl k) z =
-      (Real.sqrt (2 / l) / dirichletFreq l k) * Real.sin (dirichletFreq l k * z.1) := by
+      (Real.sqrt (2 / l) / dirichletFreq l k) * Real.sin (dirichletFreq l k * z.val) := by
   exact (exists_dirichletSinMode hl k).choose_spec.2.2 z
 
 /-- Almost-everywhere `L²(0, l)` formula for `dirichletSinMode hl k`. -/
@@ -416,7 +421,7 @@ private lemma orthogonal_span_dirichletSinMode_eq_bot {l : ℝ} (hl : 0 < l) :
   ext1
   apply Subtype.ext
   change (u.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) = 0
-  exact W1p.ext_value (hval0.trans (by simp [← W1p.valueL_apply]))
+  exact W1p.ext_value (hval0.trans (map_zero _).symm)
 
 /-- The Dirichlet sine orthonormal Hilbert basis of `DirichletH10Space l` (`0 < l`). -/
 def dirichletH10Basis {l : ℝ} (hl : 0 < l) : HilbertBasis ℕ ℝ (DirichletH10Space l) :=

@@ -41,6 +41,11 @@ $X \times Y \subseteq X \times Z$, and parametric optimization over projection-a
   `PaperLib.MeasureTheory.lowerSemianalytic_indicator_one_iff`,
   `PaperLib.MeasureTheory.exists_not_upperSemianalytic_real`: indicator criteria and witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Eugenio Clerico, *Borel selection of dominating hyperplanes*, arXiv:2603.19973 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,11 +268,11 @@ variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 theorem upperSemianalytic_real_iff_rat {f : X → ℝ} :
     UpperSemianalytic f ↔ ∀ q : ℚ, IsBorelAnalytic {x : X | (q : ℝ) < f x} := by
   refine ⟨fun hf q ↦ hf q, fun h c ↦ ?_⟩
-  have heq : {x : X | c < f x} = ⋃ q : {q : ℚ // c < (q : ℝ)}, {x : X | (q.1 : ℝ) < f x} := by
+  have heq : {x : X | c < f x} = ⋃ q : {q : ℚ // c < (q : ℝ)}, {x : X | (q.val : ℝ) < f x} := by
     ext x; simp only [mem_ofPred_eq, mem_iUnion, Subtype.exists]
     exact ⟨fun hx ↦ let ⟨q, hcq, hqf⟩ := exists_rat_btwn hx; ⟨q, hcq, hqf⟩,
       fun ⟨_, hcq, hqf⟩ ↦ hcq.trans hqf⟩
-  exact heq ▸ IsBorelAnalytic.iUnion fun q ↦ h q.1
+  exact heq ▸ IsBorelAnalytic.iUnion fun q ↦ h q.val
 
 /-- Rational-threshold characterization of lower semi-analyticity for $f : X \to \mathbb{R}$. -/
 theorem lowerSemianalytic_real_iff_rat {f : X → ℝ} :
@@ -308,10 +313,10 @@ theorem upperSemianalytic_ereal_iff_rat {f : X → EReal} :
   rw [upperSemianalytic_ereal_iff_real]
   refine ⟨fun h q ↦ h q, fun h γ ↦ ?_⟩
   have heq : {x : X | (γ : EReal) < f x} =
-      ⋃ q : {q : ℚ // γ < (q : ℝ)}, {x : X | ((q.1 : ℝ) : EReal) < f x} := by
+      ⋃ q : {q : ℚ // γ < (q : ℝ)}, {x : X | ((q.val : ℝ) : EReal) < f x} := by
     ext x; simp only [mem_ofPred_eq, mem_iUnion, Subtype.exists]
     rw [EReal.lt_iff_exists_rat_btwn]; simp only [EReal.coe_lt_coe_iff, exists_prop]
-  exact heq ▸ IsBorelAnalytic.iUnion fun q ↦ h q.1
+  exact heq ▸ IsBorelAnalytic.iUnion fun q ↦ h q.val
 
 /-- Rational-threshold characterization of lower semi-analyticity for $f : X \to [-\infty,
 \infty]$. -/
@@ -337,17 +342,17 @@ theorem UpperSemianalytic.isBorelAnalytic_ge {β : Type*} [LinearOrder β] [Topo
   · push Not at hgap
     obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense (Set.Iio c)
     have hD_cnt : Countable D := hD_count.to_subtype
-    have heq : {x : X | c ≤ f x} = ⋂ d : D, {x : X | (d.1 : β) < f x} := by
+    have heq : {x : X | c ≤ f x} = ⋂ d : D, {x : X | (d.val : β) < f x} := by
       ext x; simp only [mem_ofPred_eq, mem_iInter]
-      refine ⟨fun hcf d ↦ d.1.2.trans_le hcf, fun hall ↦ ?_⟩
+      refine ⟨fun hcf d ↦ d.val.property.trans_le hcf, fun hall ↦ ?_⟩
       by_contra hlt
       have hopen : IsOpen ((Subtype.val : Set.Iio c → β) ⁻¹' Set.Ioo (f x) c) :=
-        isOpen_Ioo.preimage continuous_subtype_val
+        isOpen_Ioo.preimage continuous_subtypeVal
       have hne : ((Subtype.val : Set.Iio c → β) ⁻¹' Set.Ioo (f x) c).Nonempty :=
         let ⟨b, hfb, hbc⟩ := hgap (f x) (not_le.mp hlt); ⟨⟨b, hbc⟩, hfb, hbc⟩
       rcases hD_dense.inter_open_nonempty _ hopen hne with ⟨y, ⟨hfy, _⟩, hyD⟩
       exact (hall ⟨y, hyD⟩).not_gt hfy
-    exact heq ▸ IsBorelAnalytic.iInter fun d ↦ hf d.1
+    exact heq ▸ IsBorelAnalytic.iInter fun d ↦ hf d.val
 
 /-- Non-strict sublevel sets of a lower semi-analytic map into a second-countable linearly ordered
 topological space are projection-analytic. -/
@@ -731,10 +736,10 @@ theorem upperSemianalyticSubdomain_iff_upperSemianalytic {β : Type*} [Preorder 
     (hY : MeasurableSet Y) {f : X × Y → β} :
     UpperSemianalyticSubdomain Y f ↔ UpperSemianalytic f := by
   have hSBY : StandardBorelSpace Y := hY.standardBorel
-  have he : MeasurableEmbedding (fun p : X × Y ↦ (p.1, p.2.1)) :=
-    _root_.MeasurableEmbedding.id.prodMap (_root_.MeasurableEmbedding.subtype_coe hY)
+  have he : MeasurableEmbedding (fun p : X × Y ↦ (p.1, p.2.val)) :=
+    _root_.MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtypeVal hY)
   refine forall_congr' fun c ↦ ?_
-  have himg : (fun p : X × Y ↦ (p.1, p.2.1)) '' {q : X × Y | c < f q} =
+  have himg : (fun p : X × Y ↦ (p.1, p.2.val)) '' {q : X × Y | c < f q} =
       {p : X × Z | ∃ hy : p.2 ∈ Y, c < f (p.1, ⟨p.2, hy⟩)} := by
     ext ⟨x, z⟩; simp only [mem_image, mem_ofPred_eq, Prod.exists, Subtype.exists]
     exact ⟨fun ⟨_, _, hz', hcf, hxz⟩ ↦ by cases hxz; exact ⟨hz', hcf⟩,
@@ -748,11 +753,11 @@ theorem upperSemianalyticSubdomain_real_iff_rat {Y : Set Z} {f : X × Y → ℝ}
   refine ⟨fun hf q ↦ hf q, fun h c ↦ ?_⟩
   have heq : {p : X × Z | ∃ hy : p.2 ∈ Y, c < f (p.1, ⟨p.2, hy⟩)} =
       ⋃ q : {q : ℚ // c < (q : ℝ)},
-        {p : X × Z | ∃ hy : p.2 ∈ Y, (q.1 : ℝ) < f (p.1, ⟨p.2, hy⟩)} := by
+        {p : X × Z | ∃ hy : p.2 ∈ Y, (q.val : ℝ) < f (p.1, ⟨p.2, hy⟩)} := by
     ext p; simp only [mem_ofPred_eq, mem_iUnion, Subtype.exists]
     exact ⟨fun ⟨hy, hcf⟩ ↦ let ⟨q, hcq, hqf⟩ := exists_rat_btwn hcf; ⟨q, hcq, hy, hqf⟩,
       fun ⟨_, hcq, hy, hqf⟩ ↦ ⟨hy, hcq.trans hqf⟩⟩
-  exact heq ▸ IsBorelAnalytic.iUnion fun q ↦ h q.1
+  exact heq ▸ IsBorelAnalytic.iUnion fun q ↦ h q.val
 
 /-- **Automatic analyticity of the subdomain**: if $X$ is nonempty and $f : X \times Y \to
 \mathbb{R}$ is extended upper semi-analytic, then $Y \subseteq Z$ is projection-analytic. -/

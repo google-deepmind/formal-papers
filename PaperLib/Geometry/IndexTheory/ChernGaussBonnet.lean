@@ -48,25 +48,6 @@ variable {r : ℕ} {M : Type*} [TopologicalSpace M]
   [IsContMDiffRiemannianBundle (𝓡 (2 * r)) ∞ (EuclideanSpace ℝ (Fin (2 * r)))
     (fun x : M ↦ TangentSpace (𝓡 (2 * r)) x)]
 
-omit [T2Space M] [IsContMDiffRiemannianBundle (𝓡 (2 * r)) ∞ (EuclideanSpace ℝ (Fin (2 * r)))
-  (fun x : M ↦ TangentSpace (𝓡 (2 * r)) x)] in
-/-- In positive even dimension `2 * r` (`1 ≤ r`), every singleton has Riemannian volume zero. -/
-theorem riemannianVolume_singleton_eq_zero (hr : 1 ≤ r)
-    [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
-    [IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin (2 * r)))
-      (fun x : M ↦ TangentSpace (𝓡 (2 * r)) x)]
-    (p : M) :
-    riemannianVolume (𝓡 (2 * r)) M {p} = 0 := by
-  let E := EuclideanSpace ℝ (Fin (2 * r))
-  have hsub : ({p} : Set M) ⊆ (extChartAt (𝓡 (2 * r)) p).source :=
-    singleton_subset_iff.mpr (mem_extChartAt_source p)
-  rw [riemannianVolume_eq_zero_iff_image_of_subset hsub (Module.finBasis ℝ E).addHaar,
-    image_singleton]
-  let _ : Nontrivial E := ⟨⟨EuclideanSpace.single ⟨0, by omega⟩ 1, 0, fun h ↦ by
-    have h0 := congrArg (fun v : E ↦ v ⟨0, by omega⟩) h
-    simp at h0⟩⟩
-  exact measure_singleton _
-
 /-- The Chern–Gauss–Bonnet Euler density is continuous on a smooth Riemannian `2r`-manifold. -/
 theorem continuous_chernGaussBonnetDensity
     (hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin (2 * r))) = 2 * r) :
@@ -88,8 +69,8 @@ theorem continuous_chernGaussBonnetDensity
       ∑ σ : Equiv.Perm (Fin (2 * r)), ∑ τ : Equiv.Perm (Fin (2 * r)),
         (Equiv.Perm.sign σ : ℝ) * (Equiv.Perm.sign τ : ℝ) *
           ∏ a : Fin r, ⟪(leviCivitaConnection (𝓡 (2 * r)) M).curvatureTensor x
-            (e (τ ⟨2 * a.1, by omega⟩) x) (e (τ ⟨2 * a.1 + 1, by omega⟩) x)
-            (e (σ ⟨2 * a.1 + 1, by omega⟩) x), e (σ ⟨2 * a.1, by omega⟩) x⟫
+            (e (τ ⟨2 * a.val, by omega⟩) x) (e (τ ⟨2 * a.val + 1, by omega⟩) x)
+            (e (σ ⟨2 * a.val + 1, by omega⟩) x), e (σ ⟨2 * a.val, by omega⟩) x⟫
   have hev : chernGaussBonnetDensity (𝓡 (2 * r)) M r hdim =ᶠ[𝓝 x₀] g := by
     filter_upwards [hN.isOpen_image.mem_nhds hx₀U] with x hx
     let bx : OrthonormalBasis (Fin (2 * r)) ℝ (TangentSpace (𝓡 (2 * r)) x) :=
@@ -283,7 +264,7 @@ private theorem integral_cutoff_mul_chernGaussBonnetDensity_eq_sum {r : ℕ} (hr
         rw [hρ_eq_ball hp hxR,
           localChernCutoff_eq_zero_of_mem_ball (hR_norm p hp).2 hε (h2ε p hp) hx]
       have hsum0 : (∑ q ∈ Crit, localAnnulusForm o hr q (R q) ε s) x v = 0 := by
-        simp only [Finset.sum_apply, ContinuousAlternatingMap.sum_apply]
+        simp only [Finset.sum_apply, sum_apply]
         refine Finset.sum_eq_zero fun q hq ↦ ?_
         rw [localAnnulusForm_def, castForm_apply, RoughForm.wedge_apply]
         by_cases hqp : q = p
@@ -329,7 +310,7 @@ private theorem integral_cutoff_mul_chernGaussBonnetDensity_eq_sum {r : ℕ} (hr
         have hdη := congrArg (fun α ↦ α v)
           (mextDeriv_chernTransgressionForm o hr hU_grad hxU hs_sm hs_unit)
         rw [castForm_apply] at hdη
-        simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, neg_mul] at hdη ⊢
+        simp only [smul_apply, smul_eq_mul, neg_mul] at hdη ⊢
         rw [hdη]
         ring
       have hterm1 : (mextDeriv (RoughForm.ofFunction (𝓡 (2 * r)) ρ_ε)).wedge
@@ -343,7 +324,7 @@ private theorem integral_cutoff_mul_chernGaussBonnetDensity_eq_sum {r : ℕ} (hr
             v ∘ Fin.cast (by omega : 0 + 1 + (2 * r - 1) = 2 * r) := by
           ext i; rfl
         rw [hcomp]
-        simp only [Finset.sum_apply, ContinuousAlternatingMap.sum_apply]
+        simp only [Finset.sum_apply, sum_apply]
         by_cases hball : ∃ p ∈ Crit,
             x ∈ riemannianExp (𝓡 (2 * r)) M p '' Metric.ball 0 (R p)
         · rcases hball with ⟨p, hp, hx⟩
@@ -386,7 +367,7 @@ private theorem integral_cutoff_mul_chernGaussBonnetDensity_eq_sum {r : ℕ} (hr
             rw [hmf]
             exact mfderiv_const
           rw [RoughForm.wedge_apply, hdρ0]
-          simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply, zero_mul, smul_zero,
+          simp only [FunLike.coe_zero, Pi.zero_apply, zero_mul, smul_zero,
             Finset.sum_const_zero]
           symm
           refine Finset.sum_eq_zero fun p hp ↦ ?_
@@ -530,7 +511,7 @@ theorem chernGaussBonnet_euclidean {r : ℕ} (hr : 1 ≤ r)
       MeasureTheory.integral_neg] at hstokes
     linarith
   -- Case 2: nonempty finite critical set `Crit`.
-  · have hne : Crit.Nonempty := Finset.nonempty_iff_ne_empty.mpr hCrit
+  · have hne : Crit.Nonempty := Finset.ne_empty_iff_nonempty.mp hCrit
     obtain ⟨R, hR_norm, hR_disj⟩ := exists_disjoint_normalBalls (r := r) Crit
     let Rmin : ℝ := Crit.inf' hne R
     have hRmin_pos : 0 < Rmin :=
@@ -623,11 +604,16 @@ theorem chernGaussBonnet_euclidean {r : ℕ} (hr : 1 ≤ r)
           _ = |chernGaussBonnetDensity (𝓡 (2 * r)) M r hdim x| := one_mul _
       · exact hK_cont.abs.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
       · have hCrit_null : riemannianVolume (𝓡 (2 * r)) M (Crit : Set M) = 0 := by
+          let _ : Nontrivial E := ⟨⟨EuclideanSpace.single ⟨0, by omega⟩ 1, 0, fun h ↦ by
+            have h0 := congrArg (fun v : E ↦ v ⟨0, by omega⟩) h
+            simp at h0⟩⟩
+          have _ : NullSingletonClass (riemannianVolume (𝓡 (2 * r)) M) :=
+            nullSingletonClass_riemannianVolume
           rw [← Set.biUnion_of_singleton (Crit : Set M)]
           exact (measure_biUnion_null_iff (Finset.countable_toSet Crit)).mpr fun p _ ↦
-            riemannianVolume_singleton_eq_zero hr p
+            measure_singleton p
         have hae : ∀ᵐ x ∂riemannianVolume (𝓡 (2 * r)) M, x ∉ (Crit : Set M) := by
-          rw [ae_iff]
+          rw [MeasureTheory.ae_iff]
           simpa using hCrit_null
         filter_upwards [hae] with x hx
         have hρ_tendsto : Tendsto (fun ε ↦ ρ ε x) (𝓝[>] 0) (𝓝 1) := by

@@ -30,6 +30,11 @@ results are proved under standard Lean axioms.
   `Matroid.isIso_twoSumSum_unif_two_three_unif_two_four_of_unique_three_dep`,
   `Matroid.isIso_parallelConnSum_unif_two_three_of_two_three_dep`,
   `Matroid.isIso_whirl_three_of_three_dep`.
+
+## References
+
+* Matthew Mizell, James Oxley, *Matroids Arising From Nested Sequences of Flats In Projective
+  And Affine Geometries*, arXiv:2307.02423 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -413,7 +418,7 @@ private noncomputable def equivSetOfEmb {α : Type*} {S : Set α} (hfin : S.Fini
   have hrEq : Set.range f = S := eq_of_subset_of_ncard_le hfS
     (by rw [hcard, Set.ncard_range_of_injective f.injective, Nat.card_eq_fintype_card,
           Fintype.card_fin]) hfin
-  have hmem : ∀ y : S, ∃ i : Fin n, f i = y.1 := fun y ↦ hrEq.symm.subset y.2
+  have hmem : ∀ y : S, ∃ i : Fin n, f i = y.val := fun y ↦ hrEq.symm.subset y.property
   { toFun := fun i ↦ ⟨f i, hfS ⟨i, rfl⟩⟩, invFun := fun y ↦ (hmem y).choose
     left_inv := fun i ↦ f.injective (hmem ⟨f i, hfS ⟨i, rfl⟩⟩).choose_spec
     right_inv := fun y ↦ Subtype.ext (hmem y).choose_spec }
@@ -446,7 +451,8 @@ private lemma vectorMatroid_fin6_simple {K : Type*} [Field K] {V : Type*}
     (vectorMatroid K v Set.univ).Simple := by
   have hsing : ∀ a : Fin 6, (vectorMatroid K v Set.univ).Indep {a} := fun a ↦ by
     rw [vectorMatroid_indep_iff, and_iff_right (Set.subset_univ _), Fintype.linearIndependent_iff]
-    intro g hg i; obtain rfl : i = ⟨a, mem_singleton a⟩ := Subtype.ext (mem_singleton_iff.mp i.2)
+    intro g hg i; obtain rfl : i = ⟨a, mem_singleton a⟩ :=
+        Subtype.ext (mem_singleton_iff.mp i.property)
     exact (smul_eq_zero.mp (by simpa [Finset.univ_unique] using hg)).resolve_right (h1 a)
   rw [simple_iff_loopless_and_forall_pair_indep, loopless_iff_forall_isNonloop]
   refine ⟨fun a _ ↦ indep_singleton.mp (hsing a), fun a b _ _ ↦ ?_⟩

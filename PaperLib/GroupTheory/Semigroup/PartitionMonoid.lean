@@ -125,7 +125,7 @@ private def j01 : X ⊕ X → Fin 4 × X := Sum.elim (0, ·) (1, ·)
 private def j12 : X ⊕ X → Fin 4 × X := Sum.elim (1, ·) (2, ·)
 private def j23 : X ⊕ X → Fin 4 × X := Sum.elim (2, ·) (3, ·)
 private def j03 : X ⊕ X → Fin 4 × X := Sum.elim (0, ·) (3, ·)
-private def k012 : Fin 3 × X → Fin 4 × X := fun p ↦ (⟨p.1.1, by omega⟩, p.2)
+private def k012 : Fin 3 × X → Fin 4 × X := fun p ↦ (⟨p.1.val, by omega⟩, p.2)
 private def k023 : Fin 3 × X → Fin 4 × X := fun p ↦
   match p.1 with | 0 => (0, p.2) | 1 => (2, p.2) | 2 => (3, p.2)
 private def graph4 (a b c : PartitionDiagram X) : Setoid (Fin 4 × X) :=
@@ -204,7 +204,7 @@ private lemma mul_assoc_left_rel_iff (a b c : PartitionDiagram X) (u v : X ⊕ X
 
 /-- Reverse horizontal symmetry for `star` on products. -/
 theorem star_mul_eq (a b : PartitionDiagram X) : star (a * b) = star b * star a := by
-  let rev : Fin 3 × X → Fin 3 × X := fun p ↦ (⟨2 - p.1.1, by omega⟩, p.2)
+  let rev : Fin 3 × X → Fin 3 × X := fun p ↦ (⟨2 - p.1.val, by omega⟩, p.2)
   have h01 : ∀ w : X ⊕ X, rev (Sum.elim (0, ·) (1, ·) w) = Sum.elim (1, ·) (2, ·) w.swap := by
     rintro (x | x) <;> rfl
   have h12 : ∀ w : X ⊕ X, rev (Sum.elim (1, ·) (2, ·) w) = Sum.elim (0, ·) (1, ·) w.swap := by
@@ -231,7 +231,7 @@ theorem star_mul_eq (a b : PartitionDiagram X) : star (a * b) = star b * star a 
   · have h' := h1 huv; change (prodGraphSetoid a b) (rev _) (rev _) at h'
     rwa [hswap u, hswap v] at h'
 
-private def rev4 (p : Fin 4 × X) : Fin 4 × X := (⟨3 - p.1.1, by omega⟩, p.2)
+private def rev4 (p : Fin 4 × X) : Fin 4 × X := (⟨3 - p.1.val, by omega⟩, p.2)
 
 private lemma graph4_rev_le (a b c : PartitionDiagram X) :
     graph4 (star c) (star b) (star a) ≤ (graph4 a b c).comap (rev4 (X := X)) := by
@@ -602,13 +602,13 @@ noncomputable def domQuotEquivTransversal (a : PartitionDiagram X) :
   let toF : Quotient (a.ker.comap (Subtype.val : a.dom → X)) →
       { q : Quotient a.toSetoid //
         (∃ x, Quotient.mk _ (Sum.inl x) = q) ∧ (∃ y, Quotient.mk _ (Sum.inr y) = q) } :=
-    Quotient.lift (fun x ↦ ⟨Quotient.mk _ (Sum.inl x.1), ⟨x.1, rfl⟩,
-      let ⟨y, hy⟩ := x.2; ⟨y, Quotient.sound (a.rel_symm hy)⟩⟩)
+    Quotient.lift (fun x ↦ ⟨Quotient.mk _ (Sum.inl x.val), ⟨x.val, rfl⟩,
+      let ⟨y, hy⟩ := x.property; ⟨y, Quotient.sound (a.rel_symm hy)⟩⟩)
       fun _ _ h ↦ Subtype.ext (Quotient.sound h)
   Equiv.ofBijective toF ⟨fun q₁ q₂ h ↦ by
       induction q₁ using Quotient.inductionOn with | _ x₁ =>
       induction q₂ using Quotient.inductionOn with | _ x₂ =>
-      exact Quotient.sound (show a.Rel (Sum.inl x₁.1) (Sum.inl x₂.1) from
+      exact Quotient.sound (show a.Rel (Sum.inl x₁.val) (Sum.inl x₂.val) from
         Quotient.exact (congrArg Subtype.val h)),
     fun ⟨_, ⟨x, hx⟩, ⟨y, hy⟩⟩ ↦
       ⟨Quotient.mk _ ⟨x, ⟨y, Quotient.exact (hx.trans hy.symm)⟩⟩, Subtype.ext hx⟩⟩
@@ -673,15 +673,17 @@ theorem rank_mul_le_left [Finite X] (a b : PartitionDiagram X) : (a * b).rank �
     Nat.card_le_card_of_surjective (Setoid.map_of_le fun _ _ h ↦ ker_le_ker_mul a b h)
       (Quotient.ind fun x ↦ ⟨Quotient.mk ε₂ x, rfl⟩)
   let ι : Quotient ε₂ → Quotient (a.ker.comap (Subtype.val : a.dom → X)) :=
-    Quotient.lift (fun x ↦ Quotient.mk _ ⟨x.1, dom_mul_subset a b x.2⟩)
+    Quotient.lift (fun x ↦ Quotient.mk _ ⟨x.val, dom_mul_subset a b x.property⟩)
       fun _ _ h ↦ Quotient.sound h
   have hι : Function.Injective ι := fun q₁ q₂ hq ↦ by
     induction q₁ using Quotient.inductionOn with | _ x₁ =>
     induction q₂ using Quotient.inductionOn with | _ x₂ =>
-    change Quotient.mk (a.ker.comap (Subtype.val : a.dom → X)) ⟨x₁.1, dom_mul_subset a b x₁.2⟩ =
-      Quotient.mk _ ⟨x₂.1, dom_mul_subset a b x₂.2⟩ at hq
+    change Quotient.mk (a.ker.comap (Subtype.val : a.dom →
+        X)) ⟨x₁.val, dom_mul_subset a b x₁.property⟩ =
+      Quotient.mk _ ⟨x₂.val, dom_mul_subset a b x₂.property⟩ at hq
     have h' : (a.ker.comap (Subtype.val : a.dom → X))
-        ⟨x₁.1, dom_mul_subset a b x₁.2⟩ ⟨x₂.1, dom_mul_subset a b x₂.2⟩ := Quotient.exact hq
+        ⟨x₁.val, dom_mul_subset a b x₁.property⟩ ⟨x₂.val, dom_mul_subset a b x₂.property⟩ :=
+            Quotient.exact hq
     exact Quotient.sound h'
   exact le_trans h1 (Nat.card_le_card_of_injective ι hι)
 
@@ -1054,26 +1056,27 @@ noncomputable def transversalEquiv {p x : PartitionDiagram X} (hx : x ∈ greenH
   have hpdom : ∀ {u : X}, u ∈ x.dom → u ∈ p.dom := fun h ↦ hp.1 ▸ h
   have hpcod : ∀ {u : X}, u ∈ x.codom → u ∈ p.codom := fun h ↦ hp.2.2.1 ▸ h
   refine
-    { toFun := Quotient.lift (fun z : p.dom ↦ (Quotient.mk _ ⟨Classical.choose (hdom z.2),
-            hpcod ⟨z.1, Classical.choose_spec (hdom z.2)⟩⟩ :
+    { toFun := Quotient.lift (fun z : p.dom ↦ (Quotient.mk _ ⟨Classical.choose (hdom z.property),
+            hpcod ⟨z.val, Classical.choose_spec (hdom z.property)⟩⟩ :
             Quotient (p.coker.comap (Subtype.val : p.codom → X))))
         fun z₁ z₂ h ↦ Quotient.sound <| (Setoid.ext_iff.mp hp.2.2.2 _ _).mp <|
-          x.rel_trans (x.rel_symm (Classical.choose_spec (hdom z₁.2)))
-            (x.rel_trans ((Setoid.ext_iff.mp hp.2.1 _ _).mpr h) (Classical.choose_spec (hdom z₂.2)))
-      invFun := Quotient.lift (fun w : p.codom ↦ (Quotient.mk _ ⟨Classical.choose (hcod w.2),
-            hpdom ⟨w.1, Classical.choose_spec (hcod w.2)⟩⟩ :
+          x.rel_trans (x.rel_symm (Classical.choose_spec (hdom z₁.property)))
+            (x.rel_trans ((Setoid.ext_iff.mp hp.2.1 _ _).mpr h) (Classical.choose_spec
+                (hdom z₂.property)))
+      invFun := Quotient.lift (fun w : p.codom ↦ (Quotient.mk _ ⟨Classical.choose (hcod w.property),
+            hpdom ⟨w.val, Classical.choose_spec (hcod w.property)⟩⟩ :
             Quotient (p.ker.comap (Subtype.val : p.dom → X))))
         fun w₁ w₂ h ↦ Quotient.sound <| (Setoid.ext_iff.mp hp.2.1 _ _).mp <|
-          x.rel_trans (Classical.choose_spec (hcod w₁.2))
+          x.rel_trans (Classical.choose_spec (hcod w₁.property))
             (x.rel_trans ((Setoid.ext_iff.mp hp.2.2.2 _ _).mpr h)
-              (x.rel_symm (Classical.choose_spec (hcod w₂.2))))
+              (x.rel_symm (Classical.choose_spec (hcod w₂.property))))
       left_inv := fun q ↦ by induction q using Quotient.inductionOn with | _ z =>
-        have h1 := Classical.choose_spec (hdom z.2)
-        have h2 := Classical.choose_spec (hcod (hpcod ⟨z.1, h1⟩))
+        have h1 := Classical.choose_spec (hdom z.property)
+        have h2 := Classical.choose_spec (hcod (hpcod ⟨z.val, h1⟩))
         exact Quotient.sound ((Setoid.ext_iff.mp hp.2.1 _ _).mp (x.rel_trans h2 (x.rel_symm h1)))
       right_inv := fun q ↦ by induction q using Quotient.inductionOn with | _ w =>
-        have h1 := Classical.choose_spec (hcod w.2)
-        have h2 := Classical.choose_spec (hdom (hpdom ⟨w.1, h1⟩))
+        have h1 := Classical.choose_spec (hcod w.property)
+        have h2 := Classical.choose_spec (hdom (hpdom ⟨w.val, h1⟩))
         exact Quotient.sound
           ((Setoid.ext_iff.mp hp.2.2.2 _ _).mp (x.rel_trans (x.rel_symm h2) h1)) }
 
@@ -1125,21 +1128,21 @@ noncomputable def maximalSubgroupMulEquivPerm [Fintype X]
     obtain ⟨hd, hk, hcd, hck⟩ := diagramOfTransversalEquiv_params p p e'
     let hc : diagramOfTransversalEquiv p p e' ∈ greenHClass p := greenH_iff.mpr ⟨hd, hk, hcd, hck⟩
     refine ⟨hc, ?_⟩; ext q; induction q using Quotient.inductionOn with | _ z =>
-    have hz_dom : z.1 ∈ (diagramOfTransversalEquiv p p e').dom := by rw [hd]; exact z.2
+    have hz_dom : z.val ∈ (diagramOfTransversalEquiv p p e').dom := by rw [hd]; exact z.property
     obtain ⟨w, hzw⟩ := hz_dom
-    have hw : w ∈ p.codom := by rw [← hcd]; exact ⟨z.1, hzw⟩
-    rw [transversalEquiv_apply hc z.2 hw hzw]
-    change diagramOfTransversalEquivFun p p e' (Sum.inl z.1) =
+    have hw : w ∈ p.codom := by rw [← hcd]; exact ⟨z.val, hzw⟩
+    rw [transversalEquiv_apply hc z.property hw hzw]
+    change diagramOfTransversalEquivFun p p e' (Sum.inl z.val) =
       diagramOfTransversalEquivFun p p e' (Sum.inr w) at hzw
-    rw [dTE_inl_pos z.2, dTE_inr_pos hw] at hzw; exact (Sum.inl.inj hzw).symm
+    rw [dTE_inl_pos z.property, dTE_inr_pos hw] at hzw; exact (Sum.inl.inj hzw).symm
   have htr_mul : ∀ x y : IdempotentPoset.MaximalSubgroup e,
       transversalEquiv (x * y).mem =
         ((transversalEquiv x.mem).trans ep.symm).trans (transversalEquiv y.mem) := by
     intro x y; ext q; induction q using Quotient.inductionOn with | _ z =>
     have hpx := greenH_iff.mp x.mem; have hpy := greenH_iff.mp y.mem
-    have hz_x : z.1 ∈ x.val.dom := by rw [hpx.1]; exact z.2
+    have hz_x : z.val ∈ x.val.dom := by rw [hpx.1]; exact z.property
     obtain ⟨w, hzw⟩ := hz_x
-    have hw : w ∈ p.codom := by rw [← hpx.2.2.1]; exact ⟨z.1, hzw⟩
+    have hw : w ∈ p.codom := by rw [← hpx.2.2.1]; exact ⟨z.val, hzw⟩
     have ⟨z', hz'w⟩ := hw; have hz' : z' ∈ p.dom := ⟨w, hz'w⟩
     have hz'_y : z' ∈ y.val.dom := by rw [hpy.1]; exact hz'
     obtain ⟨w', hz'w'⟩ := hz'_y
@@ -1153,14 +1156,15 @@ noncomputable def maximalSubgroupMulEquivPerm [Fintype X]
           (show y.val.Rel (Sum.inl u) (Sum.inl v) from hu)) :
         x.val.coker ⊔ y.val.ker ≤ (prodGraphSetoid x.val y.val).comap (1, ·))
         (by rw [hpx.2.2.2, hpy.2.1, sup_comm]; exact hsup)
-    have hprod : (x.val * y.val).Rel (Sum.inl z.1) (Sum.inr w') :=
+    have hprod : (x.val * y.val).Rel (Sum.inl z.val) (Sum.inr w') :=
       (prodGraphSetoid x.val y.val).trans' ((le_prodUpper x.val y.val) hzw)
         ((prodGraphSetoid x.val y.val).trans' h1 ((le_prodLower x.val y.val) hz'w'))
     have h3 : ep.symm (Quotient.mk _ ⟨w, hw⟩) = Quotient.mk _ ⟨z', hz'⟩ :=
       ep.symm_apply_eq.mpr (transversalEquiv_apply (mem_greenHClass_self p) hz' hw hz'w).symm
     dsimp only [Equiv.trans_apply]
-    rw [transversalEquiv_apply (x * y).mem z.2 hw' hprod,
-      transversalEquiv_apply x.mem z.2 hw hzw, h3, transversalEquiv_apply y.mem hz' hw' hz'w']
+    rw [transversalEquiv_apply (x * y).mem z.property hw' hprod,
+      transversalEquiv_apply x.mem z.property hw hzw, h3, transversalEquiv_apply y.mem hz' hw'
+          hz'w']
   have heqv : IdempotentPoset.MaximalSubgroup e ≃* Equiv.Perm K :=
     { toFun := fun x ↦ ep.trans (transversalEquiv x.mem).symm
       invFun := fun σ ↦ ⟨diagramOfTransversalEquiv p p (σ⁻¹.trans ep), (htr_diag _).1⟩
@@ -1328,12 +1332,12 @@ theorem endOp_greenD_iff [Finite X] {a b : (Function.End X)ᵐᵒᵖ} :
     have hcard' : Fintype.card (Quotient (Setoid.ker fb)) = Fintype.card (Set.range fa) := by
       rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hker_range fb]; exact hcard.symm
     let e := Fintype.equivOfCardEq hcard'
-    let c : Function.End X := fun x ↦ (e (Quotient.mk _ x)).1
+    let c : Function.End X := fun x ↦ (e (Quotient.mk _ x)).val
     refine ⟨MulOpposite.op c, ?_, ?_⟩
     · rw [← MulOpposite.op_unop a, endOp_greenL_iff_range_eq]
-      refine Set.ext fun y ↦ ⟨fun ⟨x, hx⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ (e (Quotient.mk _ x)).2⟩
+      refine Set.ext fun y ↦ ⟨fun ⟨x, hx⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ hx ▸ (e (Quotient.mk _ x)).property⟩
       obtain ⟨q, hq⟩ := e.surjective ⟨y, ⟨x, hx⟩⟩; obtain ⟨x', hx'⟩ := Quotient.exists_rep q
-      exact ⟨x', by change (e (Quotient.mk _ x')).1 = y; rw [hx', hq]⟩
+      exact ⟨x', by change (e (Quotient.mk _ x')).val = y; rw [hx', hq]⟩
     · rw [← MulOpposite.op_unop b, endOp_greenR_iff_ker_eq]
       exact Setoid.ext fun x₁ x₂ ↦ ⟨fun h ↦ Quotient.exact (e.injective (Subtype.ext h)),
         fun h ↦ congrArg Subtype.val (congrArg e (Quotient.sound h))⟩
@@ -1389,7 +1393,7 @@ private def fin3Const1 : Fin 3 → Fin 3 := fun _ ↦ 1
 private def fin3Proj01 : Fin 3 → Fin 3 := fun i ↦ if i = 0 then 0 else 1
 
 private lemma natCard_range_fin3Proj01 : Nat.card (Set.range fin3Proj01) = 2 := by
-  refine (Nat.card_congr ⟨fun y ↦ if y.1 = 0 then 0 else 1,
+  refine (Nat.card_congr ⟨fun y ↦ if y.val = 0 then 0 else 1,
     fun i ↦ if i = 0 then ⟨0, ⟨0, rfl⟩⟩ else ⟨1, ⟨1, rfl⟩⟩,
     fun ⟨y, x, hx⟩ ↦ Subtype.ext (by fin_cases x <;> simp [fin3Proj01] at hx <;> simp [← hx]),
     fun i ↦ by fin_cases i <;> rfl⟩).trans (Nat.card_eq_fintype_card.trans (Fintype.card_fin 2))
@@ -1425,7 +1429,7 @@ theorem exists_greenD_not_greenR_not_greenL_fin3 :
     ∃ a b : PartitionDiagram (Fin 3), GreenD a b ∧ ¬ GreenR a b ∧ ¬ GreenL a b := by
   let g : Fin 3 → Fin 3 := fun i ↦ if i = 2 then 2 else 1
   have hrg : Nat.card (Set.range g) = 2 := by
-    refine (Nat.card_congr ⟨fun y ↦ if y.1 = 1 then 0 else 1,
+    refine (Nat.card_congr ⟨fun y ↦ if y.val = 1 then 0 else 1,
       fun i ↦ if i = 0 then ⟨1, ⟨0, rfl⟩⟩ else ⟨2, ⟨2, rfl⟩⟩,
       fun ⟨y, x, hx⟩ ↦ Subtype.ext (by fin_cases x <;> simp [g] at hx <;> simp [← hx]),
       fun i ↦ by fin_cases i <;> rfl⟩).trans (Nat.card_eq_fintype_card.trans (Fintype.card_fin 2))

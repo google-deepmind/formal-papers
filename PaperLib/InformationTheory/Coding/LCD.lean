@@ -37,19 +37,28 @@ with positive and negative witnesses over `ZMod 3`.
 * `Matrix.isUnit_mul_transpose_iff_linearIndependent_and_isLCD`,
   `Matrix.det_mul_transpose_ne_zero_iff_linearIndependent_and_isLCD`,
   `Matrix.generatedBy_isLCD_iff_isUnit_mul_transpose`,
-  `Matrix.generatedBy_isLCD_iff_det_mul_transpose_ne_zero`: Massey's 1992 Gram-matrix criterion
+  `Matrix.generatedBy_isLCD_iff_det_mul_transpose_ne_zero`,
+  `Matrix.isLCD_generatedBy_map_of_det_ne_zero`: Massey's 1992 Gram-matrix criterion
   characterizing row linear independence and the LCD property of `G.generatedBy` via invertibility
-  and nonvanishing determinant of `G * Gᵀ`.
+  and nonvanishing determinant of `G * Gᵀ`, and subfield lifting under field homomorphisms.
 * `TauCeti.LinearCode.isLCD_iff_checkedBy_inf_eq_bot`,
   `TauCeti.LinearCode.isLCD_iff_rank_fromRows_eq`,
   `TauCeti.LinearCode.isLCD_iff_isUnit_mul_transpose`,
   `TauCeti.LinearCode.isLCD_iff_det_mul_transpose_ne_zero`,
+  `TauCeti.LinearCode.linearIndependent_and_isLCD_of_det_mul_transpose_ne_zero`,
+  `TauCeti.LinearCode.isLCD_of_det_mul_transpose_ne_zero`,
+  `TauCeti.LinearCode.isLCD_iff_det_parityCheck_mul_transpose_ne_zero`,
   `TauCeti.LinearCode.isLCD_tfae`: generator/parity-check kernel intersection, stacked full-rank,
-  Gram-matrix, and `List.TFAE` characterizations of LCD linear codes.
+  Gram-matrix, parity-check Gram, and `List.TFAE` characterizations of LCD linear codes.
 * `TauCeti.isLCD_repetitionCode_iff`, `TauCeti.isLCD_singleParityCheckCode_iff`,
   `TauCeti.isLCD_repetitionCode_zmod_three_fin_two`,
   `TauCeti.not_isLCD_repetitionCode_zmod_three_fin_three`: characteristic criterion for repetition
   and single-parity-check codes and concrete ternary positive/negative witnesses.
+
+## References
+
+* Zhonghao Liang, Qunying Liao, *Four classes of LCD codes from (*)-(L,P)-twisted generalized
+  Reed-Solomon codes*, arXiv:2509.14878 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,6 +274,20 @@ theorem generatedBy_isLCD_iff_det_mul_transpose_ne_zero {G : Matrix κ ι F}
     G.generatedBy.IsLCD ↔ (G * Gᵀ).det ≠ 0 := by
   rw [det_mul_transpose_ne_zero_iff_linearIndependent_and_isLCD, and_iff_right hG]
 
+/-- **Subfield lifting of Euclidean LCD matrices**: if a matrix `G` over `F` satisfies
+`det (G * Gᵀ) ≠ 0`, then under any ring homomorphism `φ : F →+* L` into a field `L`, the lifted
+matrix generates an LCD code over `L`. -/
+theorem isLCD_generatedBy_map_of_det_ne_zero {L : Type*} [Field L] (φ : F →+* L)
+    {G : Matrix κ ι F} (hdet : (G * Gᵀ).det ≠ 0) :
+    (G.map φ).generatedBy.IsLCD := by
+  refine ((det_mul_transpose_ne_zero_iff_linearIndependent_and_isLCD (G.map φ)).mp ?_).2
+  have hmul : (G.map φ) * (G.map φ)ᵀ = (G * Gᵀ).map φ := by
+    ext r s
+    simp [Matrix.mul_apply]
+  have hmap : (G * Gᵀ).map φ = φ.mapMatrix (G * Gᵀ) := rfl
+  rw [hmul, hmap, ← RingHom.map_det φ (G * Gᵀ)]
+  exact fun h ↦ hdet ((map_eq_zero φ).mp h)
+
 end Massey
 
 end Matrix
@@ -320,6 +343,34 @@ theorem isLCD_iff_det_mul_transpose_ne_zero {κ : Type*} [Fintype κ] [Decidable
     C.IsLCD ↔ (G * Gᵀ).det ≠ 0 := by
   rw [← (isGeneratorMatrix_def C G).mp hG,
     Matrix.generatedBy_isLCD_iff_det_mul_transpose_ne_zero hli]
+
+/-- Sufficient Gram-determinant criterion: if `G` generates `C` and `det (G * Gᵀ) ≠ 0`, then the
+rows of `G` are linearly independent and `C` is LCD. -/
+theorem linearIndependent_and_isLCD_of_det_mul_transpose_ne_zero {κ : Type*} [Fintype κ]
+    [DecidableEq κ] {C : LinearCode F ι} {G : Matrix κ ι F} (hG : C.IsGeneratorMatrix G)
+    (hdet : (G * Gᵀ).det ≠ 0) :
+    LinearIndependent F G.row ∧ C.IsLCD := by
+  rw [isGeneratorMatrix_def] at hG
+  subst hG
+  exact (Matrix.det_mul_transpose_ne_zero_iff_linearIndependent_and_isLCD G).mp hdet
+
+/-- Sufficient Gram-determinant criterion: if `G` generates `C` and `det (G * Gᵀ) ≠ 0`, then `C` is
+LCD. -/
+theorem isLCD_of_det_mul_transpose_ne_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {C : LinearCode F ι} {G : Matrix κ ι F} (hG : C.IsGeneratorMatrix G)
+    (hdet : (G * Gᵀ).det ≠ 0) :
+    C.IsLCD :=
+  (linearIndependent_and_isLCD_of_det_mul_transpose_ne_zero hG hdet).2
+
+/-- **Massey's parity-check Gram criterion**: given a full-row-rank parity-check matrix `H` for `C`,
+`C` is LCD if and only if `det (H * Hᵀ) ≠ 0`. -/
+theorem isLCD_iff_det_parityCheck_mul_transpose_ne_zero {ρ : Type*} [Fintype ρ] [DecidableEq ρ]
+    {C : LinearCode F ι} {H : Matrix ρ ι F} (hH : C.IsParityCheckMatrix H)
+    (hli : LinearIndependent F H.row) :
+    C.IsLCD ↔ (H * Hᵀ).det ≠ 0 := by
+  rw [← Submodule.isLCD_euclideanDual_iff]
+  exact isLCD_iff_det_mul_transpose_ne_zero
+    (isParityCheckMatrix_iff_isGeneratorMatrix_euclideanDual.mp hH) hli
 
 /-- **Equivalent characterizations of LCD linear codes (`List.TFAE`)**: for a linear code `C` with
 full-row-rank generator matrix `G` and parity-check matrix `H`, the LCD property, spanning with the

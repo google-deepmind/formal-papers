@@ -47,6 +47,11 @@ solely from the standard Lean axioms.
   `PaperLib.MultidimYoungDiagram.koutschanKauersZeilberger_qTSPP_div`,
   `PaperLib.MultidimYoungDiagram.stembridge_tspp_nat`,
   `PaperLib.MultidimYoungDiagram.stembridge_tspp_rat`.
+
+## References
+
+* Seth Ireland, *A bijection between strongly stable and totally symmetric partitions*,
+  arXiv:2302.02505 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,17 +131,17 @@ section BaseCases
 /-- Unconditional $n = 0$ base case of the $q$-TSPP polynomial identity: in the $0$-box only `⊥`
 occurs, so both sides equal $1 \in \mathbb{Z}[X]$. -/
 theorem qTSPP_base_zero :
-    (∑ D : {D : BoxMultidimDiagram 3 0 // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 0 // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.orbitCount) *
       (∏ t ∈ tsppTriples 0, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples 0, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 1) := by
-  let D₀ : {D : BoxMultidimDiagram 3 0 // D.1.IsTotallySymmetric} :=
+  let D₀ : {D : BoxMultidimDiagram 3 0 // D.val.IsTotallySymmetric} :=
     ⟨⟨⊥, fitsInBox_bot 0⟩, isTotallySymmetric_bot⟩
-  have huniv : (Finset.univ : Finset {D : BoxMultidimDiagram 3 0 // D.1.IsTotallySymmetric}) =
-      {D₀} := by
+  have huniv :
+      (Finset.univ : Finset {D : BoxMultidimDiagram 3 0 // D.val.IsTotallySymmetric}) = {D₀} := by
     ext D
     simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-    exact Subtype.ext (Subtype.ext ((fitsInBox_zero_iff (by decide : 0 < 3)).mp D.1.2))
+    exact Subtype.ext (Subtype.ext ((fitsInBox_zero_iff (by decide : 0 < 3)).mp D.val.property))
   rw [huniv, Finset.sum_singleton, tsppTriples_zero, Finset.prod_empty]
   simp [D₀]
 
@@ -144,13 +149,13 @@ private lemma fitsInBox_one_unitBox (d : ℕ) : (unitBox d).FitsInBox 1 :=
   fitsInBox_iff.mpr fun _ hα _ ↦ by rw [mem_unitBox] at hα; subst hα; simp
 
 private lemma univ_boxTotallySymmetric_three_one :
-    (Finset.univ : Finset {D : BoxMultidimDiagram 3 1 // D.1.IsTotallySymmetric}) =
+    (Finset.univ : Finset {D : BoxMultidimDiagram 3 1 // D.val.IsTotallySymmetric}) =
       {⟨⟨⊥, fitsInBox_bot 1⟩, isTotallySymmetric_bot⟩,
        ⟨⟨unitBox 3, fitsInBox_one_unitBox 3⟩, isTotallySymmetric_unitBox⟩} := by
   ext D
   simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-  have hfit := fitsInBox_iff.mp D.1.2
-  by_cases h0 : (0 : Fin 3 → ℕ) ∈ D.1.1
+  have hfit := fitsInBox_iff.mp D.val.property
+  by_cases h0 : (0 : Fin 3 → ℕ) ∈ D.val.val
   · right
     refine Subtype.ext (Subtype.ext (MultidimYoungDiagram.ext (Finset.ext fun α ↦ ?_)))
     rw [mem_cells, mem_cells, mem_unitBox]
@@ -166,17 +171,17 @@ private lemma univ_boxTotallySymmetric_three_one :
 `unitBox 3` has orbit count $1$, and `tsppTriples 1 = {(1, 1, 1)}`, yielding $(1 + X) \cdot 1 =
 1 + X$ in $\mathbb{Z}[X]$. -/
 theorem qTSPP_base_one :
-    (∑ D : {D : BoxMultidimDiagram 3 1 // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 1 // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.orbitCount) *
       (∏ t ∈ tsppTriples 1, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples 1, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 1) := by
-  let D₀ : {D : BoxMultidimDiagram 3 1 // D.1.IsTotallySymmetric} :=
+  let D₀ : {D : BoxMultidimDiagram 3 1 // D.val.IsTotallySymmetric} :=
     ⟨⟨⊥, fitsInBox_bot 1⟩, isTotallySymmetric_bot⟩
-  let D₁ : {D : BoxMultidimDiagram 3 1 // D.1.IsTotallySymmetric} :=
+  let D₁ : {D : BoxMultidimDiagram 3 1 // D.val.IsTotallySymmetric} :=
     ⟨⟨unitBox 3, fitsInBox_one_unitBox 3⟩, isTotallySymmetric_unitBox⟩
   have hne : D₀ ≠ D₁ := fun h ↦ by
-    have hvol := congrArg (fun E : {D : BoxMultidimDiagram 3 1 // D.1.IsTotallySymmetric} ↦
-      E.1.1.volume) h
+    have hvol := congrArg (fun E : {D : BoxMultidimDiagram 3 1 // D.val.IsTotallySymmetric} ↦
+      E.val.val.volume) h
     simp [D₀, D₁] at hvol
   rw [univ_boxTotallySymmetric_three_one, Finset.sum_pair hne, tsppTriples_one,
     Finset.prod_singleton, Finset.prod_singleton]
@@ -187,7 +192,7 @@ theorem qTSPP_base_one :
 private def cubeCellsThreeTwo : Finset (Fin 3 → ℕ) :=
   Fintype.piFinset fun _ : Fin 3 ↦ Finset.range 2
 
-private def tsppThreeTwo (k : Fin 5) : {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric} :=
+private def tsppThreeTwo (k : Fin 5) : {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric} :=
   ⟨⟨⟨cubeCellsThreeTwo.filter fun α ↦ (∑ i : Fin 3, α i) < k.val,
       fun α β hβα hα ↦ by
         simp only [cubeCellsThreeTwo, Finset.mem_coe, Finset.mem_filter, Fintype.mem_piFinset,
@@ -217,9 +222,9 @@ private lemma monotone_fin3_iff {α : Fin 3 → ℕ} :
     omega
 
 private lemma orbitCount_tsppThreeTwo (k : Fin 5) :
-    (tsppThreeTwo k).1.1.orbitCount = k.val := by
-  rw [(tsppThreeTwo k).2.orbitCount_eq_card_filter_monotone]
-  have hfilt : ((tsppThreeTwo k).1.1.cells.filter fun α : Fin 3 → ℕ ↦ Monotone α) =
+    (tsppThreeTwo k).val.val.orbitCount = k.val := by
+  rw [(tsppThreeTwo k).property.orbitCount_eq_card_filter_monotone]
+  have hfilt : ((tsppThreeTwo k).val.val.cells.filter fun α : Fin 3 → ℕ ↦ Monotone α) =
       cubeCellsThreeTwo.filter fun α : Fin 3 → ℕ ↦
         (∑ i : Fin 3, α i) < k.val ∧ α 0 ≤ α 1 ∧ α 1 ≤ α 2 := by
     ext α
@@ -228,19 +233,19 @@ private lemma orbitCount_tsppThreeTwo (k : Fin 5) :
   fin_cases k <;> decide
 
 private lemma volume_tsppThreeTwo (k : Fin 5) :
-    (tsppThreeTwo k).1.1.volume = ![0, 1, 4, 7, 8] k := by
+    (tsppThreeTwo k).val.val.volume = ![0, 1, 4, 7, 8] k := by
   rw [volume_def]
   change (cubeCellsThreeTwo.filter fun α : Fin 3 → ℕ ↦ (∑ i : Fin 3, α i) < k.val).card =
     ![0, 1, 4, 7, 8] k
   fin_cases k <;> decide
 
 private noncomputable def equivTSPPThreeTwo :
-    Fin 5 ≃ {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric} :=
+    Fin 5 ≃ {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric} :=
   Equiv.ofBijective tsppThreeTwo <|
     (Fintype.bijective_iff_injective_and_card tsppThreeTwo).mpr
       ⟨fun k l hkl ↦ Fin.ext <| by
-          have := congrArg (fun D : {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric} ↦
-            D.1.1.orbitCount) hkl
+          have := congrArg (fun D : {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric} ↦
+            D.val.val.orbitCount) hkl
           simpa [orbitCount_tsppThreeTwo] using this,
         by rw [Fintype.card_fin, card_boxTotallySymmetric_three_two]⟩
 
@@ -254,12 +259,12 @@ plane partitions in the $2 \times 2 \times 2$ box correspond to the $5$ lower se
 $4$-element chain `MonotoneBoxTuple 3 2` with orbit counts $0, 1, 2, 3, 4$, yielding
 $[5]_X \cdot ([1]_X [2]_X [3]_X [4]_X) = [2]_X [3]_X [4]_X [5]_X$ in $\mathbb{Z}[X]$. -/
 theorem qTSPP_base_two :
-    (∑ D : {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.orbitCount) *
       (∏ t ∈ tsppTriples 2, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples 2, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 1) := by
-  have hsum : (∑ D : {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.orbitCount) = QAnalogue.polyQInt ℤ 5 := by
+  have hsum : (∑ D : {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.orbitCount) = QAnalogue.polyQInt ℤ 5 := by
     rw [← Equiv.sum_comp equivTSPPThreeTwo]
     simp only [equivTSPPThreeTwo, Equiv.ofBijective_apply, orbitCount_tsppThreeTwo]
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ (Polynomial.X : Polynomial ℤ) ^ i) 5]
@@ -275,7 +280,7 @@ theorem qTSPP_base_two :
 
 /-- Unconditional $n = 2$ base case of Stembridge's TSPP enumeration formula: $5 \cdot 24 = 120$. -/
 theorem stembridge_base_two :
-    Fintype.card {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric} *
+    Fintype.card {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric} *
       (∏ t ∈ tsppTriples 2, (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples 2, (t.1 + t.2.1 + t.2.2 - 1) := by
   rw [card_boxTotallySymmetric_three_two, tsppTriples_two]
@@ -287,18 +292,18 @@ end BaseCases
 
 section Sharpness
 
-/-- **Sharpness of the orbit-count statistic**: replacing `D.1.1.orbitCount` by the total cell
-volume `D.1.1.volume` falsifies the $q$-TSPP polynomial identity at $n = 2$, because the $5$
+/-- **Sharpness of the orbit-count statistic**: replacing `D.val.val.orbitCount` by the total cell
+volume `D.val.val.volume` falsifies the $q$-TSPP polynomial identity at $n = 2$, because the $5$
 totally symmetric plane partitions in the $2 \times 2 \times 2$ box have volumes $0, 1, 4, 7, 8$
 (giving $1 + X + X^4 + X^7 + X^8$ rather than $[5]_X$). -/
 theorem not_qTSPP_volume_two :
-    (∑ D : {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.volume) *
+    (∑ D : {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.volume) *
       (∏ t ∈ tsppTriples 2, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 2)) ≠
     ∏ t ∈ tsppTriples 2, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 1) := by
   intro h
-  have hsum : (∑ D : {D : BoxMultidimDiagram 3 2 // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.volume) =
+  have hsum : (∑ D : {D : BoxMultidimDiagram 3 2 // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.volume) =
       1 + Polynomial.X + Polynomial.X ^ 4 + Polynomial.X ^ 7 + Polynomial.X ^ 8 := by
     rw [← Equiv.sum_comp equivTSPPThreeTwo]
     simp only [equivTSPPThreeTwo, Equiv.ofBijective_apply, volume_tsppThreeTwo, Fin.sum_univ_five]
@@ -324,8 +329,8 @@ dropping the hypothesis $\forall t \in \mathrm{tsppTriples}(n),\; q^{t_1 + t_2 +
 fails at $n = 1$ and $q = 1 \in \mathbb{Q}$, where the left-hand side evaluates to $2$ while the
 unguarded quotient $(1 - 1^2) / (1 - 1^1)$ evaluates to $0 / 0 = 0$. -/
 theorem not_qTSPP_div_at_one_one :
-    (∑ D : {D : BoxMultidimDiagram 3 1 // D.1.IsTotallySymmetric},
-        (1 : ℚ) ^ D.1.1.orbitCount) ≠
+    (∑ D : {D : BoxMultidimDiagram 3 1 // D.val.IsTotallySymmetric},
+        (1 : ℚ) ^ D.val.val.orbitCount) ≠
       ∏ t ∈ tsppTriples 1,
         (1 - (1 : ℚ) ^ (t.1 + t.2.1 + t.2.2 - 1)) /
           (1 - (1 : ℚ) ^ (t.1 + t.2.1 + t.2.2 - 2)) := by
@@ -351,8 +356,8 @@ $n \times n \times n$ box satisfies the denominator-cleared $q$-integer product 
 \]
 in $\mathbb{Z}[X]$. -/
 megatheorem koutschanKauersZeilberger_qTSPP (n : ℕ) :
-    (∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric},
-        (Polynomial.X : Polynomial ℤ) ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric},
+        (Polynomial.X : Polynomial ℤ) ^ D.val.val.orbitCount) *
       (∏ t ∈ tsppTriples n, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples n, QAnalogue.polyQInt ℤ (t.1 + t.2.1 + t.2.2 - 1)
 
@@ -360,7 +365,7 @@ megatheorem koutschanKauersZeilberger_qTSPP (n : ℕ) :
 $q \in R$ of any commutative ring $R$. -/
 @[megatheorem_corollary]
 theorem koutschanKauersZeilberger_qTSPP_eval {R : Type*} [CommRing R] (n : ℕ) (q : R) :
-    (∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric}, q ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric}, q ^ D.val.val.orbitCount) *
       (∏ t ∈ tsppTriples n, QAnalogue.qInt q (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples n, QAnalogue.qInt q (t.1 + t.2.1 + t.2.2 - 1) := by
   have h := congrArg (Polynomial.aeval q) (koutschanKauersZeilberger_qTSPP n)
@@ -372,18 +377,20 @@ any commutative ring $R$, obtained by multiplying `koutschanKauersZeilberger_qTS
 $(1 - q)^{|\Delta(n)|}$. -/
 @[megatheorem_corollary]
 theorem koutschanKauersZeilberger_qTSPP_one_sub {R : Type*} [CommRing R] (n : ℕ) (q : R) :
-    (∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric}, q ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric}, q ^ D.val.val.orbitCount) *
       (∏ t ∈ tsppTriples n, (1 - q ^ (t.1 + t.2.1 + t.2.2 - 2))) =
     ∏ t ∈ tsppTriples n, (1 - q ^ (t.1 + t.2.1 + t.2.2 - 1)) := by
   calc
-    (∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric}, q ^ D.1.1.orbitCount) *
+    (∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric}, q ^ D.val.val.orbitCount) *
         (∏ t ∈ tsppTriples n, (1 - q ^ (t.1 + t.2.1 + t.2.2 - 2)))
-      = (∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric}, q ^ D.1.1.orbitCount) *
+      = (∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric},
+            q ^ D.val.val.orbitCount) *
           ((1 - q) ^ (tsppTriples n).card *
             ∏ t ∈ tsppTriples n, QAnalogue.qInt q (t.1 + t.2.1 + t.2.2 - 2)) := by
           simp only [← QAnalogue.one_sub_mul_qInt, Finset.prod_mul_distrib, Finset.prod_const]
     _ = (1 - q) ^ (tsppTriples n).card *
-          ((∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric}, q ^ D.1.1.orbitCount) *
+          ((∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric},
+              q ^ D.val.val.orbitCount) *
             ∏ t ∈ tsppTriples n, QAnalogue.qInt q (t.1 + t.2.1 + t.2.2 - 2)) := by ring
     _ = (1 - q) ^ (tsppTriples n).card *
           ∏ t ∈ tsppTriples n, QAnalogue.qInt q (t.1 + t.2.1 + t.2.2 - 1) := by
@@ -396,7 +403,7 @@ $F$ whenever $q^{i + j + k - 2} \ne 1$ for every $(i, j, k) \in \mathrm{tsppTrip
 @[megatheorem_corollary]
 theorem koutschanKauersZeilberger_qTSPP_div {F : Type*} [Field F] {n : ℕ} {q : F}
     (hq : ∀ t ∈ tsppTriples n, q ^ (t.1 + t.2.1 + t.2.2 - 2) ≠ 1) :
-    (∑ D : {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric}, q ^ D.1.1.orbitCount) =
+    (∑ D : {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric}, q ^ D.val.val.orbitCount) =
       ∏ t ∈ tsppTriples n,
         (1 - q ^ (t.1 + t.2.1 + t.2.2 - 1)) / (1 - q ^ (t.1 + t.2.1 + t.2.2 - 2)) := by
   have hprod : (∏ t ∈ tsppTriples n, (1 - q ^ (t.1 + t.2.1 + t.2.2 - 2))) ≠ 0 :=
@@ -412,7 +419,7 @@ theorem koutschanKauersZeilberger_qTSPP_div {F : Type*} [Field F] {n : ℕ} {q :
 \] -/
 @[megatheorem_corollary]
 theorem stembridge_tspp_nat (n : ℕ) :
-    Fintype.card {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric} *
+    Fintype.card {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric} *
       (∏ t ∈ tsppTriples n, (t.1 + t.2.1 + t.2.2 - 2)) =
     ∏ t ∈ tsppTriples n, (t.1 + t.2.1 + t.2.2 - 1) := by
   have h := koutschanKauersZeilberger_qTSPP_eval n (1 : ℤ)
@@ -427,7 +434,7 @@ every $n \in \mathbb{N}$,
 \] -/
 @[megatheorem_corollary]
 theorem stembridge_tspp_rat (n : ℕ) :
-    (Fintype.card {D : BoxMultidimDiagram 3 n // D.1.IsTotallySymmetric} : ℚ) =
+    (Fintype.card {D : BoxMultidimDiagram 3 n // D.val.IsTotallySymmetric} : ℚ) =
       ∏ t ∈ tsppTriples n,
         ((t.1 + t.2.1 + t.2.2 - 1 : ℕ) : ℚ) / ((t.1 + t.2.1 + t.2.2 - 2 : ℕ) : ℚ) := by
   have hprod : (∏ t ∈ tsppTriples n, ((t.1 + t.2.1 + t.2.2 - 2 : ℕ) : ℚ)) ≠ 0 :=

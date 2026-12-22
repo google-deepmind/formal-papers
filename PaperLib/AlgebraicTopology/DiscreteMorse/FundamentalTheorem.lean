@@ -103,29 +103,34 @@ private lemma homotopyEquiv_of_collapse {ι : Type u}
     (hcoll : ElementaryCollapsesTo Knext Kprev) :
     Nonempty (Kprev.Realization ≃ₕ Knext.Realization) := by
   obtain ⟨r, hr, ⟨H⟩⟩ := hcoll.exists_strong_deformation_retraction (le_top Knext)
-  let S : Set Knext.Realization := {x | x.1.1.support ∈ Kprev}
+  let S : Set Knext.Realization := {x | x.val.val.support ∈ Kprev}
   let e : S ≃ₜ Kprev.Realization :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hcoll.le y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hcoll.le y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+        (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   let r' : C((univ : Set Knext.Realization), S) :=
-    ⟨fun x ↦ r x.1, r.continuous.comp continuous_subtype_val⟩
+    ⟨fun x ↦ r x.val, r.continuous.comp continuous_subtypeVal⟩
   let hr' : ∀ a : S, r' (ContinuousMap.inclusion (Set.subset_univ S) a) = a := fun a ↦ hr a
   let H' : ((ContinuousMap.inclusion (Set.subset_univ S)).comp r').Homotopy
       (ContinuousMap.id (univ : Set Knext.Realization)) :=
-    { toFun := fun p ↦ ⟨H.toHomotopy.symm (p.1, p.2.1), Set.mem_univ _⟩
+    { toFun := fun p ↦ ⟨H.toHomotopy.symm (p.1, p.2.val), Set.mem_univ _⟩
       continuous_toFun :=
         (H.toHomotopy.symm.continuous.comp
-          (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
-      map_zero_left := fun x ↦ Subtype.ext (H.toHomotopy.symm.apply_zero x.1)
-      map_one_left := fun x ↦ Subtype.ext (H.toHomotopy.symm.apply_one x.1) }
+          (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
+      map_zero_left := fun x ↦ Subtype.ext (H.toHomotopy.symm.apply_zero x.val)
+      map_one_left := fun x ↦ Subtype.ext (H.toHomotopy.symm.apply_one x.val) }
   let heq : S ≃ₕ (univ : Set Knext.Realization) :=
-    ContinuousMap.HomotopyEquiv.ofRetraction (Set.subset_univ S) r' hr' H'
+    { toFun := ContinuousMap.inclusion (Set.subset_univ S)
+      invFun := r'
+      left_inv := by
+        rw [show r'.comp (ContinuousMap.inclusion (Set.subset_univ S)) = ContinuousMap.id S from
+          ContinuousMap.ext hr']
+      right_inv := ⟨H'⟩ }
   exact ⟨e.symm.toHomotopyEquiv.trans (heq.trans (Homeomorph.Set.univ _).toHomotopyEquiv)⟩
 
 private lemma isClosedEmbedding_inclusion_realization {ι : Type u}
@@ -138,7 +143,7 @@ private lemma isClosedEmbedding_inclusion_realization {ι : Type u}
       (le_top Kprev)).isClosedEmbedding_subtypeVal
   refine .of_continuous_injective_isClosedMap
     (PreAbstractSimplicialComplex.inclusion hle).continuous
-    (fun a b h ↦ Subtype.ext (congrArg (fun y : Knext.Realization ↦ y.1) h)) fun A hA ↦ ?_
+    (fun a b h ↦ Subtype.ext (congrArg (fun y : Knext.Realization ↦ y.val) h)) fun A hA ↦ ?_
   have himg_closed :
       IsClosed ((Subtype.val : Kprev.Realization →
         AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι)) '' A) :=
@@ -156,7 +161,7 @@ private lemma isClosedEmbedding_inclusion_realization {ι : Type u}
     · rintro ⟨a, ha, rfl⟩
       exact ⟨a, ha, rfl⟩
   rw [← hpre]
-  exact himg_closed.preimage continuous_subtype_val
+  exact himg_closed.preimage continuous_subtypeVal
 
 private lemma discreteMorseStep_cw_step {ι : Type u} {K : PreAbstractSimplicialComplex ι}
     {V : DiscreteVectorField K} {Kprev Knext : PreAbstractSimplicialComplex ι}
@@ -181,69 +186,69 @@ private lemma discreteMorseStep_cw_step {ι : Type u} {K : PreAbstractSimplicial
     let d : ℕ := σ.card - 1
     have hcard_eq : σ.card = d + 1 := (Nat.sub_add_cancel hσ_pos).symm
     let eσ : Fin (d + 1) ≃ σ := (σ.equivFinOfCardEq hcard_eq).symm
-    let f : Fin (d + 1) ↪ ι := ⟨fun i ↦ (eσ i).1, fun a b hab ↦
+    let f : Fin (d + 1) ↪ ι := ⟨fun i ↦ (eσ i).val, fun a b hab ↦
       eσ.injective (Subtype.ext hab)⟩
     have hf_img : Finset.univ.image f = σ := by
       ext x
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩
-        exact (eσ i).2
+        exact (eσ i).property
       · intro hx
         refine ⟨eσ.symm ⟨x, hx⟩, ?_⟩
-        change (eσ (eσ.symm ⟨x, hx⟩)).1 = x
+        change (eσ (eσ.symm ⟨x, hx⟩)).val = x
         rw [Equiv.apply_symm_apply]
     have hf_top : Finset.univ.image f ∈ (⊤ : AbstractSimplicialComplex ι) :=
       ⟨f 0, Finset.mem_image_of_mem f (Finset.mem_univ 0)⟩
     let castSub :
         {x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-          x.1.support ⊆ Finset.univ.image f} ≃ₜ
+          x.val.support ⊆ Finset.univ.image f} ≃ₜ
         {x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-          x.1.support ⊆ σ} :=
-      { toFun := fun x ↦ ⟨x.1, hf_img ▸ x.2⟩
-        invFun := fun x ↦ ⟨x.1, hf_img.symm ▸ x.2⟩
+          x.val.support ⊆ σ} :=
+      { toFun := fun x ↦ ⟨x.val, hf_img ▸ x.property⟩
+        invFun := fun x ↦ ⟨x.val, hf_img.symm ▸ x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
-        continuous_toFun := continuous_subtype_val.subtype_mk _
-        continuous_invFun := continuous_subtype_val.subtype_mk _ }
+        continuous_toFun := continuous_subtypeVal.subtype_mk _
+        continuous_invFun := continuous_subtypeVal.subtype_mk _ }
     let ballHomeo : closedBall (0 : Fin d → ℝ) 1 ≃ₜ
         {x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-          x.1.support ⊆ σ} :=
+          x.val.support ⊆ σ} :=
       (AbstractSimplicialComplex.simplexClosedBallHomeomorph
         (⊤ : AbstractSimplicialComplex ι) f hf_top).trans castSub
     let diskHomeo : TopCat.disk.{u} d ≃ₜ
         {x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-          x.1.support ⊆ σ} :=
+          x.val.support ⊆ σ} :=
       (TauCeti.diskHomeomorphClosedBall.{u} d).trans ballHomeo
     have hdisk_support_ne (z : TopCat.disk.{u} d) :
-        (diskHomeo z).1.1.support ≠ σ ↔ z ∈ Set.range (TopCat.diskBoundaryInclusion.{u} d) := by
-      have hsupp : (diskHomeo z).1.1.support =
+        (diskHomeo z).val.val.support ≠ σ ↔ z ∈ Set.range (TopCat.diskBoundaryInclusion.{u} d) := by
+      have hsupp : (diskHomeo z).val.val.support =
           (AbstractSimplicialComplex.simplexClosedBallHomeomorph
             (⊤ : AbstractSimplicialComplex ι) f hf_top
-            (TauCeti.diskHomeomorphClosedBall.{u} d z)).1.1.support := rfl
+            (TauCeti.diskHomeomorphClosedBall.{u} d z)).val.val.support := rfl
       rw [hsupp, ← hf_img,
         AbstractSimplicialComplex.simplexClosedBallHomeomorph_support_ne_iff
           (⊤ : AbstractSimplicialComplex ι) f hf_top (TauCeti.diskHomeomorphClosedBall.{u} d z),
         TauCeti.norm_diskHomeomorphClosedBall_eq_one_iff.{u} z]
     have hdisk_mem_prev (z : TopCat.disk.{u} d)
         (hz : z ∈ Set.range (TopCat.diskBoundaryInclusion.{u} d)) :
-        (diskHomeo z).1.1.support ∈ Kprev := by
-      have hne : (diskHomeo z).1.1.support ≠ σ := (hdisk_support_ne z).mpr hz
-      have hsub : (diskHomeo z).1.1.support ⊆ σ := (diskHomeo z).2
-      have hne_supp : (diskHomeo z).1.1.support.Nonempty := by
+        (diskHomeo z).val.val.support ∈ Kprev := by
+      have hne : (diskHomeo z).val.val.support ≠ σ := (hdisk_support_ne z).mpr hz
+      have hsub : (diskHomeo z).val.val.support ⊆ σ := (diskHomeo z).property
+      have hne_supp : (diskHomeo z).val.val.support.Nonempty := by
         by_contra hemp
-        have hempeq : (diskHomeo z).1.1.support = ∅ := Finset.not_nonempty_iff_eq_empty.mp hemp
-        have hzero : (diskHomeo z).1.1 = 0 := Finsupp.support_eq_empty.mp hempeq
+        have hempeq : (diskHomeo z).val.val.support = ∅ := Finset.not_nonempty_iff_eq_empty.mp hemp
+        have hzero : (diskHomeo z).val.val = 0 := Finsupp.support_eq_empty.mp hempeq
         have hsum := AbstractSimplicialComplex.Realization.sum_eq_one
-          (⊤ : AbstractSimplicialComplex ι) (diskHomeo z).1
+          (⊤ : AbstractSimplicialComplex ι) (diskHomeo z).val
         rw [hzero, Finsupp.sum_zero_index] at hsum
         norm_num at hsum
       exact hfaces _ hne_supp (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
     have hdisk_mem_next (z : TopCat.disk.{u} d) :
-        (diskHomeo z).1.1.support ∈ Knext := by
+        (diskHomeo z).val.val.support ∈ Knext := by
       by_cases hbd : z ∈ Set.range (TopCat.diskBoundaryInclusion.{u} d)
       · exact (hmem _).mpr (Or.inl (hdisk_mem_prev z hbd))
-      · have heq : (diskHomeo z).1.1.support = σ := by
+      · have heq : (diskHomeo z).val.val.support = σ := by
           by_contra hne
           exact hbd ((hdisk_support_ne z).mp hne)
         exact (hmem _).mpr (Or.inr heq)
@@ -251,13 +256,13 @@ private lemma discreteMorseStep_cw_step {ι : Type u} {K : PreAbstractSimplicial
     let inclMap : TopCat.of Kprev.Realization ⟶ TopCat.of Knext.Realization :=
       TopCat.ofHom (PreAbstractSimplicialComplex.inclusion hle)
     let jMap : TopCat.disk.{u} d ⟶ TopCat.of Knext.Realization :=
-      TopCat.ofHom ⟨fun z ↦ ⟨(diskHomeo z).1, hdisk_mem_next z⟩,
-        (continuous_subtype_val.comp diskHomeo.continuous).subtype_mk _⟩
+      TopCat.ofHom ⟨fun z ↦ ⟨(diskHomeo z).val, hdisk_mem_next z⟩,
+        (continuous_subtypeVal.comp diskHomeo.continuous).subtype_mk _⟩
     let aMap : TopCat.diskBoundary.{u} d ⟶ TopCat.of Kprev.Realization :=
       TopCat.ofHom ⟨fun s ↦
-        ⟨(diskHomeo (TopCat.diskBoundaryInclusion.{u} d s)).1,
+        ⟨(diskHomeo (TopCat.diskBoundaryInclusion.{u} d s)).val,
           hdisk_mem_prev _ ⟨s, rfl⟩⟩,
-        (continuous_subtype_val.comp
+        (continuous_subtypeVal.comp
           (diskHomeo.continuous.comp
             (TopCat.diskBoundaryInclusion.{u} d).hom.continuous)).subtype_mk _⟩
     have hw_sq : ∀ _ : PUnit.{u + 1}, aMap ≫ inclMap =
@@ -272,16 +277,16 @@ private lemma discreteMorseStep_cw_step {ι : Type u} {K : PreAbstractSimplicial
           isCompact_iff_compactSpace.1 (isCompact_closedBall 0 1)
         exact (TauCeti.diskHomeomorphClosedBall.{u} d).symm.compactSpace
       refine jMap.hom.continuous.isClosedEmbedding fun z₁ z₂ hz ↦ ?_
-      exact diskHomeo.injective (Subtype.ext (congrArg (fun x : Knext.Realization ↦ x.1) hz))
+      exact diskHomeo.injective (Subtype.ext (congrArg (fun x : Knext.Realization ↦ x.val) hz))
     have hcover : Set.range inclMap ∪ ⋃ _ : PUnit.{u + 1}, Set.range jMap = Set.univ := by
       refine Set.eq_univ_of_forall fun y ↦ ?_
-      rcases (hmem y.1.1.support).mp y.2 with hy | hy
-      · exact Or.inl ⟨⟨y.1, hy⟩, rfl⟩
+      rcases (hmem y.val.val.support).mp y.property with hy | hy
+      · exact Or.inl ⟨⟨y.val, hy⟩, rfl⟩
       · refine Or.inr (Set.mem_iUnion.mpr ⟨PUnit.unit, ?_⟩)
         let y' : {x : AbstractSimplicialComplex.Realization (⊤ : AbstractSimplicialComplex ι) //
-            x.1.support ⊆ σ} := ⟨y.1, hy.le⟩
+            x.val.support ⊆ σ} := ⟨y.val, hy.le⟩
         refine ⟨diskHomeo.symm y', Subtype.ext ?_⟩
-        change (diskHomeo (diskHomeo.symm y')).1 = y.1
+        change (diskHomeo (diskHomeo.symm y')).val = y.val
         rw [Homeomorph.apply_symm_apply]
     have hjj : Pairwise fun (_ _ : PUnit.{u + 1}) ↦
         Set.range jMap ∩ Set.range jMap ⊆ Set.range inclMap :=
@@ -290,15 +295,15 @@ private lemma discreteMorseStep_cw_step {ι : Type u} {K : PreAbstractSimplicial
         inclMap x = jMap z → ∃ s : TopCat.diskBoundary.{u} d,
           aMap s = x ∧ TopCat.diskBoundaryInclusion.{u} d s = z := by
       intro _ x z hxz
-      have heq_val : x.1 = (diskHomeo z).1 := congrArg Subtype.val hxz
-      have hne : (diskHomeo z).1.1.support ≠ σ := by
+      have heq_val : x.val = (diskHomeo z).val := congrArg Subtype.val hxz
+      have hne : (diskHomeo z).val.val.support ≠ σ := by
         intro heq
         apply hnotprev
         rw [← heq, ← heq_val]
-        exact x.2
+        exact x.property
       obtain ⟨s, hs⟩ := (hdisk_support_ne z).mp hne
       refine ⟨s, Subtype.ext ?_, hs⟩
-      change (diskHomeo (TopCat.diskBoundaryInclusion.{u} d s)).1 = x.1
+      change (diskHomeo (TopCat.diskBoundaryInclusion.{u} d s)).val = x.val
       rw [hs, heq_val]
     have hpo : IsPushout (Sigma.desc (fun _ : PUnit.{u + 1} ↦ aMap))
         (Limits.Sigma.map (fun _ : PUnit.{u + 1} ↦ TopCat.diskBoundaryInclusion.{u} d))
@@ -349,7 +354,7 @@ private lemma discreteMorseStep_cw_step {ι : Type u} {K : PreAbstractSimplicial
             · subst hτ; simp
             · simp [hτ] }
       exact ⟨cellEq.trans ((Equiv.sumCongr ec eadd).trans ecrit)⟩
-    · have hempty : IsEmpty {i : PUnit.{u + 1} // d = p} := ⟨fun x ↦ hpd x.2.symm⟩
+    · have hempty : IsEmpty {i : PUnit.{u + 1} // d = p} := ⟨fun x ↦ hpd x.property.symm⟩
       let ecrit : {τ : Finset ι // τ ∈ Kprev ∧ V.IsCritical τ ∧ τ.card = p + 1} ≃
           {τ : Finset ι // τ ∈ Knext ∧ V.IsCritical τ ∧ τ.card = p + 1} :=
         { toFun := fun ⟨τ, hτp, hτc, hτcard⟩ ↦
@@ -412,7 +417,7 @@ theorem exists_cwComplex_homotopyEquiv {ι : Type u} {K : PreAbstractSimplicialC
       let _ : CWComplex (univ : Set PEmpty.{u + 1}) := emptyCWComplex.{u}
       have hfin0 : RelCWComplex.Finite (univ : Set PEmpty.{u + 1}) := finite_emptyCWComplex.{u}
       have hempty : IsEmpty (F 0).Realization := ⟨fun x ↦ by
-        have hx : x.1.1.support ∈ (⊥ : PreAbstractSimplicialComplex ι) := hF0 ▸ x.2
+        have hx : x.val.val.support ∈ (⊥ : PreAbstractSimplicialComplex ι) := hF0 ▸ x.property
         exact hx⟩
       let eh : PEmpty.{u + 1} ≃ₜ (F 0).Realization :=
         { toEquiv := Equiv.equivOfIsEmpty PEmpty.{u + 1} (F 0).Realization
@@ -424,7 +429,7 @@ theorem exists_cwComplex_homotopyEquiv {ι : Type u} {K : PreAbstractSimplicialC
         ⟨fun x ↦ PEmpty.elim (show PEmpty.{u + 1} from x)⟩
       have hemp_crit : IsEmpty {σ : Finset ι // σ ∈ F 0 ∧ V.IsCritical σ ∧ σ.card = p + 1} :=
         ⟨fun x ↦ by
-          have hx : x.1 ∈ (⊥ : PreAbstractSimplicialComplex ι) := hF0 ▸ x.2.1
+          have hx : x.val ∈ (⊥ : PreAbstractSimplicialComplex ι) := hF0 ▸ x.property.1
           exact hx⟩
       exact Equiv.equivOfIsEmpty _ _
     | succ i ih =>
@@ -432,12 +437,12 @@ theorem exists_cwComplex_homotopyEquiv {ι : Type u} {K : PreAbstractSimplicialC
       exact discreteMorseStep_cw_step (hsteps i) W hfinW hW hcells
   obtain ⟨W, _, _, _, _, ⟨hW⟩, hcells⟩ := hind (Fin.last m)
   let hreal_homeo : K.Realization ≃ₜ (F (Fin.last m)).Realization :=
-    { toFun := fun x ↦ ⟨x.1, hFm.symm ▸ x.2⟩
-      invFun := fun x ↦ ⟨x.1, hFm ▸ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hFm.symm ▸ x.property⟩
+      invFun := fun x ↦ ⟨x.val, hFm ▸ x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   refine ⟨W, ‹_›, ‹_›, ‹_›, ‹_›, ⟨hreal_homeo.toHomotopyEquiv.trans hW.symm⟩, fun p ↦ ?_⟩
   obtain ⟨ec⟩ := hcells p
   let eK : {σ : Finset ι // σ ∈ F (Fin.last m) ∧ V.IsCritical σ ∧ σ.card = p + 1} ≃
@@ -613,7 +618,7 @@ theorem triangleCyclic_no_empty_cw_model :
     · exact hne.ne_empty (by ext x; fin_cases x <;> simp [h0, h1, h2])
   · rintro ⟨heq⟩
     have hv :
-        (AbstractSimplicialComplex.vertex (⊤ : AbstractSimplicialComplex (Fin 3)) 0).1.support ∈
+        (AbstractSimplicialComplex.vertex (⊤ : AbstractSimplicialComplex (Fin 3)) 0).val.support ∈
           triangleBoundary := by
       rw [AbstractSimplicialComplex.support_vertex, mem_triangleBoundary_iff]
       decide

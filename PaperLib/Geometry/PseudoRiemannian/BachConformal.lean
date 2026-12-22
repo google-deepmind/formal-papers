@@ -38,6 +38,11 @@ manifolds, and constructs the four-dimensional Minkowski metric witness in `Pseu
   `PseudoRiemannian.isLorentzianMetric_minkowskiMetric4`,
   `PseudoRiemannian.exists_minkowski4_bachTensor_eq_zero`: four-dimensional Minkowski metric of
   Lorentzian signature `(3, 1)` and Bach-flat witness.
+
+## References
+
+* Sjors Heefer, Lorens F. Niehof, Andrea Fuster, *New class of non-Einstein pp-wave solutions to
+  quadratic gravity*, arXiv:2406.19147 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,7 +381,7 @@ theorem bachTensor_eq_zero_of_ricciTensor_eq_smul
     let b := finBasis ℝ (TangentSpace I x)
     rw [ricciNormSq_def, LinearMap.trace_eq_matrix_trace ℝ b]
     have hcomp : ∀ i, b.repr ((g.ricciOp cov x) ((g.ricciOp cov x) (b i))) i = c ^ 2 := fun i ↦ by
-      rw [hricOp, hricOp, smul_smul, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+      rw [hricOp, hricOp, smul_smul, map_smul, FunLike.coe_smul, Pi.smul_apply,
         b.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one, ← sq]
     simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply, LinearMap.comp_apply,
       hcomp, Finset.sum_const, Finset.card_univ, Fintype.card_fin, h4, nsmul_eq_mul]

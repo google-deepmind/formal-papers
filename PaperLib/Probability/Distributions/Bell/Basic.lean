@@ -50,6 +50,11 @@ on `Nat.bell`, `PMF`, `MeasureTheory.Measure`, and `TauCeti.Probability.pgf`.
   `ProbabilityTheory.variance_natCast_bellMeasure`,
   `ProbabilityTheory.integral_lt_variance_bellMeasure`,
   `ProbabilityTheory.variance_div_integral_bellMeasure`.
+
+## References
+
+* Ying Wang, Shuang Chen, Lianyong Qian, *Bell-INGARCH Model*, arXiv:2311.11352 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,7 @@ theorem hasSum_bell_div_factorial_mul_pow (x : ℝ) :
       have hfac : |(n ! : ℝ)| = (n ! : ℝ) := abs_of_nonneg (by positivity)
       have hkfac : |(k ! : ℝ)| = (k ! : ℝ) := abs_of_nonneg (by positivity)
       rw [hfac, hkfac]
-    · rw [← Real.exp_eq_exp_ℝ, Real.exp_nat_mul]
+    · rw [← Real.exp_eq_exp_ℝ, exp_natCast_mul]
       ring
   have hF_norm_summable : Summable (fun p : ℕ × ℕ ↦ ‖F p‖) := by
     rw [summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)]
@@ -166,7 +171,7 @@ theorem hasSum_bell_div_factorial_mul_pow (x : ℝ) :
       HasSum (fun n : ℕ ↦ F (k, n)) (Real.exp (-1) * (Real.exp x ^ k / (k ! : ℝ))) := by
     convert (NormedSpace.expSeries_div_hasSum_exp ((k : ℝ) * x)).mul_left
         (Real.exp (-1) / (k ! : ℝ)) using 1
-    · rw [← Real.exp_eq_exp_ℝ, Real.exp_nat_mul]
+    · rw [← Real.exp_eq_exp_ℝ, exp_natCast_mul]
       ring
   have htotal_k :
       HasSum (fun k : ℕ ↦ Real.exp (-1) * (Real.exp x ^ k / (k ! : ℝ)))
@@ -339,7 +344,7 @@ theorem integrable_exp_mul_natCast_bellMeasure (θ : ℝ≥0) (t : ℝ) :
     Integrable (fun z : ℕ ↦ Real.exp (t * (z : ℝ))) (bellMeasure θ) := by
   have heq : (fun z : ℕ ↦ Real.exp (t * (z : ℝ))) = fun z : ℕ ↦ Real.exp t ^ z := by
     ext z
-    rw [mul_comm t, Real.exp_nat_mul]
+    rw [mul_comm t, exp_natCast_mul]
   rw [heq]
   exact integrable_pow_bellMeasure θ (Real.exp t)
 

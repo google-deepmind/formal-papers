@@ -10,10 +10,15 @@ public import PaperLib.AlgebraicGeometry.Variety.PolynomialImageDim
 public import PaperLib.RingTheory.Jacobian.Smoothness
 
 import PaperLib.AlgebraicGeometry.Variety.AffineDimensionFiber
+import Mathlib.RingTheory.RingHom.StandardSmooth
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
+import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.Jacobson.FiniteType
+import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.QuasiFinite.Height
 import TauCeti.RingTheory.Smooth.Jacobian
-import TauCeti.RingTheory.Smooth.KrullDimension
+import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.Topology.Constructible.Basic
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -69,6 +74,11 @@ establishes exact topological Krull dimension theorems for subsets of `σ → K`
   `AlgebraicGeometry.topologicalKrullDim_proj_hyperbola_complex`,
   `AlgebraicGeometry.exists_polynomialMap_infinite_fiber_dim_drop_complex`,
   `AlgebraicGeometry.topologicalKrullDim_prod_hyperbola_complex`.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,7 +119,7 @@ theorem topologicalKrullDim_closedPoints_eq {X : Type*} [TopologicalSpace X] [Ja
           obtain ⟨w, ⟨hwU, hwV⟩, hwC, hwc⟩ :=
             mem_closure_iff.1 hz_cl (U ∩ V) (hU.inter hV) ⟨hzU, hzV⟩
           exact ⟨⟨w, hwc⟩, hwC, hwU, hwV⟩
-      isClosed' := C.isClosed.preimage continuous_subtype_val }
+      isClosed' := C.isClosed.preimage continuous_subtypeVal }
   refine Order.krullDim_le_of_strictMono f fun C₁ C₂ hlt ↦
     lt_of_le_of_ne (Set.preimage_mono hlt.le) fun heq ↦ hlt.ne ?_
   have himg (D : IrreducibleCloseds X) :
@@ -128,13 +138,13 @@ private lemma jacobsonSpace_of_isLocallyClosed {X : Type*} [TopologicalSpace X] 
   obtain ⟨_, ⟨z, hzZ, rfl⟩, hyc⟩ := nonempty_inter_closedPoints (hZne.image Subtype.val)
     (hZ.image IsEmbedding.subtypeVal.isInducing hSrange)
   refine ⟨z, hzZ, ?_⟩; rw [mem_closedPoints_iff] at hyc ⊢
-  have hpre : (Subtype.val : S → X) ⁻¹' {z.1} = ({z} : Set S) := by ext w; simp [Subtype.ext_iff]
-  exact hpre ▸ hyc.preimage continuous_subtype_val
+  have hpre : (Subtype.val : S → X) ⁻¹' {z.val} = ({z} : Set S) := by ext w; simp [Subtype.ext_iff]
+  exact hpre ▸ hyc.preimage continuous_subtypeVal
 
 private lemma preimage_closedPoints_of_isLocallyClosed {X : Type*} [TopologicalSpace X]
     [JacobsonSpace X] {S : Set X} (hS : IsLocallyClosed S) :
     (Subtype.val : S → X) ⁻¹' closedPoints X = closedPoints S := by
-  refine subset_antisymm (preimage_closedPoints_subset Subtype.val_injective continuous_subtype_val)
+  refine subset_antisymm (preimage_closedPoints_subset Subtype.val_injective continuous_subtypeVal)
     fun x hx ↦ ?_
   rw [Set.mem_preimage, mem_closedPoints_iff]; apply isClosed_singleton_of_isLocallyClosed_singleton
   have hSrange : IsLocallyClosed (Set.range (Subtype.val : S → X)) := by
@@ -164,23 +174,23 @@ private lemma topologicalKrullDim_closure_primeSpectrum_of_isLocallyClosed
   refine le_antisymm ?_
     (IsEmbedding.inclusion (subset_closure (s := S))).isInducing.topologicalKrullDim_le
   rw [TauCeti.topologicalKrullDim_eq_iSup_irreducibleComponents]; refine iSup_le fun C ↦ ?_
-  let Z : Set (PrimeSpectrum A) := Subtype.val '' C.1
-  have hZ : IsIrreducible Z := C.2.1.image _ continuous_subtype_val.continuousOn
+  let Z : Set (PrimeSpectrum A) := Subtype.val '' C.val
+  have hZ : IsIrreducible Z := C.property.1.image _ continuous_subtypeVal.continuousOn
   have hZc : IsClosed Z := isClosed_closure.isClosedEmbedding_subtypeVal.isClosedMap _
-    (isClosed_of_mem_irreducibleComponents _ C.2)
+    (isClosed_of_mem_irreducibleComponents _ C.property)
   have hd : Dense ((Subtype.val : closure S → PrimeSpectrum A) ⁻¹' S) := by
     rw [Subtype.dense_iff, Subtype.image_preimage_coe,
       Set.inter_eq_right.mpr (subset_closure (s := S))]
   obtain ⟨V, hV, hVne, hVC⟩ :=
-    NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent C.1 C.2
+    NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent C.val C.property
   obtain ⟨y, hyV, hyS⟩ := hd.inter_open_nonempty V hV hVne
-  have hZU : (Z ∩ coborder S).Nonempty := ⟨y.1, ⟨y, hVC hyV, rfl⟩, subset_coborder hyS⟩
+  have hZU : (Z ∩ coborder S).Nonempty := ⟨y.val, ⟨y, hVC hyV, rfl⟩, subset_coborder hyS⟩
   have hsub : Z ∩ coborder S ⊆ S := by
     rintro x ⟨⟨z, _, rfl⟩, hx⟩
-    have hz : z.1 ∈ coborder S ∩ closure S := ⟨hx, z.2⟩; rwa [coborder_inter_closure] at hz
+    have hz : z.val ∈ coborder S ∩ closure S := ⟨hx, z.property⟩; rwa [coborder_inter_closure] at hz
   calc
-    topologicalKrullDim C.1 = topologicalKrullDim Z :=
-      IsEmbedding.subtypeVal.homeomorphImage C.1 |>.isHomeomorph.topologicalKrullDim_eq
+    topologicalKrullDim C.val = topologicalKrullDim Z :=
+      IsEmbedding.subtypeVal.homeomorphImage C.val |>.isHomeomorph.topologicalKrullDim_eq
     _ = topologicalKrullDim ↥(Z ∩ coborder S) :=
       (TauCeti.topologicalKrullDim_inter_eq_of_finiteType K hZ hZc hS.isOpen_coborder hZU).symm
     _ ≤ topologicalKrullDim S := (IsEmbedding.inclusion hsub).isInducing.topologicalKrullDim_le
@@ -270,17 +280,17 @@ private lemma exists_basicOpen_subset_inter_irreducibleComponent {K σ : Type*} 
     (C : @irreducibleComponents (@closure (σ → K) (affineZariskiTopology K σ) S)
       (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K σ))) :
     ∃ u₀ : MvPolynomial σ K,
-      ((Subtype.val '' C.1) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0}).Nonempty ∧
-        (Subtype.val '' C.1) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0} ⊆ S ∧
-        @IsClosed (σ → K) (affineZariskiTopology K σ) (Subtype.val '' C.1) ∧
-        @IsIrreducible (σ → K) (affineZariskiTopology K σ) (Subtype.val '' C.1) := by
+      ((Subtype.val '' C.val) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0}).Nonempty ∧
+        (Subtype.val '' C.val) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0} ⊆ S ∧
+        @IsClosed (σ → K) (affineZariskiTopology K σ) (Subtype.val '' C.val) ∧
+        @IsIrreducible (σ → K) (affineZariskiTopology K σ) (Subtype.val '' C.val) := by
   let _ : TopologicalSpace (σ → K) := affineZariskiTopology K σ
-  let C' : Set (σ → K) := Subtype.val '' C.1
+  let C' : Set (σ → K) := Subtype.val '' C.val
   have hC'_closed : IsClosed C' := isClosed_closure.isClosedEmbedding_subtypeVal.isClosedMap _
-    (isClosed_of_mem_irreducibleComponents _ C.2)
-  have hC'_irr : IsIrreducible C' := C.2.1.image _ continuous_subtype_val.continuousOn
+    (isClosed_of_mem_irreducibleComponents _ C.property)
+  have hC'_irr : IsIrreducible C' := C.property.1.image _ continuous_subtypeVal.continuousOn
   obtain ⟨V, hVopen, hVne, hVC⟩ :=
-    NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent C.1 C.2
+    NoetherianSpace.exists_isOpen_nonempty_subset_irreducibleComponent C.val C.property
   obtain ⟨W₀, hW₀open, hW₀eq⟩ := isOpen_induced_iff.1 hVopen
   let V' : Set (σ → K) := Subtype.val '' V
   have hV'eq : V' = W₀ ∩ closure S := by
@@ -295,7 +305,7 @@ private lemma exists_basicOpen_subset_inter_irreducibleComponent {K σ : Type*} 
       have hy_mem : y ∈ W₀ ∩ closure S := hV'eq ▸ hyV; exact ⟨y, hV'sub hyV, hy_mem.1⟩
     obtain ⟨z, hzC, hzU, hzW⟩ := hC'_irr.isPreirreducible U W₀ hU hW₀open ⟨x, hxC, hxU⟩ hC_W₀
     have hz_cl : z ∈ closure S := by
-      have hzC_sub : C' ⊆ closure S := by rintro _ ⟨w, _, rfl⟩; exact w.2
+      have hzC_sub : C' ⊆ closure S := by rintro _ ⟨w, _, rfl⟩; exact w.property
       exact hzC_sub hzC
     obtain ⟨w, ⟨hwU, hwW⟩, hwS⟩ := mem_closure_iff.1 hz_cl (U ∩ W₀) (hU.inter hW₀open) ⟨hzU, hzW⟩
     exact ⟨w, hwU, hwS, by rw [hV'eq]; exact ⟨hwW, subset_closure hwS⟩⟩
@@ -303,7 +313,7 @@ private lemma exists_basicOpen_subset_inter_irreducibleComponent {K σ : Type*} 
     (isConstructible_affineZariski_of_isOpen hW₀open).inter
       (isConstructible_affineZariski_of_isClosed isClosed_closure)
   have hrel_cons : Topology.IsConstructible ((Subtype.val : C' → σ → K) ⁻¹' (S ∩ V')) :=
-    hSV'_cons.preimage continuous_subtype_val fun _ _ _ ↦ isRetrocompact_of_noetherian _
+    hSV'_cons.preimage continuous_subtypeVal fun _ _ _ ↦ isRetrocompact_of_noetherian _
   have hrel_dense : Dense ((Subtype.val : C' → σ → K) ⁻¹' (S ∩ V')) := by
     rw [Subtype.dense_iff, Subtype.image_preimage_coe,
       Set.inter_eq_right.2 (Set.inter_subset_right.trans hV'sub)]; exact hSV'_dense
@@ -312,12 +322,12 @@ private lemma exists_basicOpen_subset_inter_irreducibleComponent {K σ : Type*} 
   obtain ⟨U₁, hU₁open, hU₁eq⟩ := isOpen_induced_iff.1
     (isOpen_interior : IsOpen (interior ((Subtype.val : C' → σ → K) ⁻¹' (S ∩ V'))))
   obtain ⟨K₀, hK₀⟩ := isOpen_affineZariski_iff.1 hU₁open
-  have hy_U₁ : y.1 ∈ U₁ := by rw [← hU₁eq] at hy; exact hy
-  have hy_notK₀ : y.1 ∉ MvPolynomial.zeroLocus K K₀ := by
+  have hy_U₁ : y.val ∈ U₁ := by rw [← hU₁eq] at hy; exact hy
+  have hy_notK₀ : y.val ∉ MvPolynomial.zeroLocus K K₀ := by
     rw [hK₀]; exact Set.notMem_compl_iff.2 hy_U₁
   rw [MvPolynomial.mem_zeroLocus_iff] at hy_notK₀; push Not at hy_notK₀
   obtain ⟨u₀, hu₀K₀, hyu₀⟩ := hy_notK₀
-  refine ⟨u₀, ⟨y.1, y.2, hyu₀⟩, fun z ⟨hzC, hzu₀⟩ ↦ ?_, hC'_closed, hC'_irr⟩
+  refine ⟨u₀, ⟨y.val, y.property, hyu₀⟩, fun z ⟨hzC, hzu₀⟩ ↦ ?_, hC'_closed, hC'_irr⟩
   have hzU₁ : z ∈ U₁ := by
     by_contra hz_not
     have hzK₀ : z ∈ MvPolynomial.zeroLocus K K₀ := by rw [hK₀]; exact hz_not
@@ -344,10 +354,10 @@ theorem topologicalKrullDim_zariskiClosure_of_isConstructible {K σ : Type*} [Fi
   refine iSup_le fun C ↦ ?_
   obtain ⟨u₀, hU₀_ne, hU₀_sub, hC'_closed, hC'_irr⟩ :=
     exists_basicOpen_subset_inter_irreducibleComponent hS C
-  let U₀ : Set (σ → K) := (Subtype.val '' C.1) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0}
+  let U₀ : Set (σ → K) := (Subtype.val '' C.val) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0}
   have hU₀_lc : IsLocallyClosed U₀ :=
     hC'_closed.isLocallyClosed.inter (isOpen_affineZariski_basicOpen u₀).isLocallyClosed
-  have hU₀_cl : MvPolynomial.zariskiClosure K U₀ = Subtype.val '' C.1 := by
+  have hU₀_cl : MvPolynomial.zariskiClosure K U₀ = Subtype.val '' C.val := by
     rw [← closure_affineZariski_eq_zariskiClosure]
     refine subset_antisymm (closure_minimal Set.inter_subset_left hC'_closed) fun x hxC ↦ ?_
     by_contra hxcl
@@ -356,8 +366,8 @@ theorem topologicalKrullDim_zariskiClosure_of_isConstructible {K σ : Type*} [Fi
       (isOpen_affineZariski_basicOpen u₀) isClosed_closure.isOpen_compl hU₀_ne ⟨x, hxC, hxcl⟩
     exact hzcl (subset_closure ⟨hzC, hzu⟩)
   calc
-    topologicalKrullDim C.1 = topologicalKrullDim (Subtype.val '' C.1) :=
-      IsEmbedding.subtypeVal.homeomorphImage C.1 |>.isHomeomorph.topologicalKrullDim_eq
+    topologicalKrullDim C.val = topologicalKrullDim (Subtype.val '' C.val) :=
+      IsEmbedding.subtypeVal.homeomorphImage C.val |>.isHomeomorph.topologicalKrullDim_eq
     _ = topologicalKrullDim U₀ :=
       hU₀_cl ▸ (topologicalKrullDim_zariskiClosure_of_isLocallyClosed hU₀_lc).symm
     _ ≤ topologicalKrullDim S := topologicalKrullDim_subspace_mono hU₀_sub
@@ -404,8 +414,8 @@ theorem topologicalKrullDim_iUnion_of_isClosed {X ι : Type*} [TopologicalSpace 
   let U := {x : X // x ∈ ⋃ i, Z i}
   let W : ι → Set U := fun i ↦ ((↑) : U → X) ⁻¹' Z i
   rw [TauCeti.topologicalKrullDim_eq_iSup_of_isClosed W
-    (fun i ↦ (hZ i).preimage continuous_subtype_val)
-    (fun y ↦ by simpa [W] using Set.mem_iUnion.1 y.2)]
+    (fun i ↦ (hZ i).preimage continuous_subtypeVal)
+    (fun y ↦ by simpa [W] using Set.mem_iUnion.1 y.property)]
   refine iSup_congr fun i ↦ ?_
   rw [IsEmbedding.subtypeVal.topologicalKrullDim_preimage (Z i), Subtype.range_val,
     Set.inter_eq_left.2 (Set.subset_iUnion Z i)]
@@ -415,21 +425,6 @@ end JacobsonAndClosedSets
 /-! ### Exact Krull dimension of Jacobian-smooth complete-intersection loci -/
 
 section JacobianSmoothDimension
-
-private lemma exists_embedding_det_submatrix_ne_zero_of_rank_eq
-    {K τ σ : Type*} [Field K] [Fintype τ] [DecidableEq τ] [Fintype σ] {M : Matrix τ σ K}
-    (hM : M.rank = Fintype.card τ) :
-    ∃ col : τ ↪ σ, (M.submatrix id col).det ≠ 0 := by
-  obtain ⟨r, c, hdet⟩ := Matrix.le_rank_iff_exists_det_submatrix_ne_zero.1 hM.ge
-  let e : Fin (Fintype.card τ) ≃ τ :=
-    Equiv.ofBijective r ((Fintype.bijective_iff_injective_and_card r).2
-      ⟨r.injective, Fintype.card_fin _⟩)
-  refine ⟨e.symm.toEmbedding.trans c, ?_⟩
-  have hr_eq (i : τ) : r (e.symm i) = i := e.apply_symm_apply i
-  have hsub : M.submatrix id (e.symm.toEmbedding.trans c) =
-      (M.submatrix r c).submatrix e.symm e.symm := by
-    ext i j; simp [hr_eq]
-  rw [hsub, Matrix.det_submatrix_equiv_self]; exact hdet
 
 private lemma ringKrullDim_localization_away_quotient_eq_of_jacobianSmooth
     {K σ τ : Type*} [Field K] [IsAlgClosed K] [Fintype σ] [Fintype τ]
@@ -508,8 +503,9 @@ private lemma ringKrullDim_localization_away_quotient_eq_of_jacobianSmooth
         rw [IsScalarTower.algebraMap_apply (MvPolynomial σ K) Q A]
         exact IsLocalization.Away.algebraMap_isUnit hbar
       exact hm_max.ne_top (Ideal.eq_top_of_isUnit_mem m hh_van hunit)
-    obtain ⟨col, hcol⟩ := exists_embedding_det_submatrix_ne_zero_of_rank_eq
-      ((MvPolynomial.isJacobianSmoothAt_iff.1 (hsmooth x ⟨hx_zero, hx_h⟩)).2)
+    obtain ⟨col, hcol⟩ := Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.1
+      (Matrix.mulVec_surjective_iff_linearIndependent_row.1
+        (MvPolynomial.isJacobianSmoothAt_iff_mulVec_surjective.1 (hsmooth x ⟨hx_zero, hx_h⟩)).2)
     have hj_eval : MvPolynomial.aeval x (J_col col) = 0 := by
       have hj_u : J_col col ∈ m.under (MvPolynomial σ K) := hm_le (Ideal.subset_span ⟨col, rfl⟩)
       rwa [hx_eq, MvPolynomial.mem_vanishingIdeal_singleton_iff] at hj_u
@@ -547,22 +543,44 @@ private lemma ringKrullDim_localization_away_quotient_eq_of_jacobianSmooth
       (fun col : τ ↪ σ ↦ PrimeSpectrum.comap (algebraMap A (Localization.Away (j_col col))))
       (fun col ↦ PrimeSpectrum.localization_away_isOpenEmbedding
         (Localization.Away (j_col col)) (j_col col)) hcover]
+  have hdim_std {S : Type _} [CommRing S] [Algebra K S]
+      [Algebra.IsStandardSmoothOfRelativeDimension (Fintype.card σ - Fintype.card τ) K S]
+      [Nontrivial S] :
+      ringKrullDim S = ((Fintype.card σ - Fintype.card τ : ℕ) : WithBot ℕ∞) := by
+    have hmax (q : Ideal S) [q.IsMaximal] :
+        q.height = ((Fintype.card σ - Fintype.card τ : ℕ) : ℕ∞) := by
+      obtain ⟨g₀, hg₀⟩ := Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial
+        (Fintype.card σ - Fintype.card τ) K S
+      let P := MvPolynomial (Fin (Fintype.card σ - Fintype.card τ)) K
+      let := g₀.toRingHom.toAlgebra
+      have : Algebra.Etale P S := hg₀
+      have : IsScalarTower K P S := .of_algebraMap_eq fun r ↦ (g₀.commutes r).symm
+      have : Algebra.IsStandardSmooth K S :=
+        Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth
+          (Fintype.card σ - Fintype.card τ)
+      have : IsNoetherianRing S := Algebra.FiniteType.isNoetherianRing K S
+      have := q.isMaximal_under_of_finiteType K (A := P)
+      rw [Ideal.height_eq_height_under_of_quasiFinite (R := P) q,
+        MvPolynomial.height_eq_natCard_of_isMaximal (q.under P), Nat.card_fin]
+    refine le_antisymm ((ringKrullDim_le_iff_height_le _).mpr fun p hp ↦ ?_) ?_
+    · obtain ⟨m, hm, hpm⟩ := p.exists_le_maximal hp.ne_top
+      exact WithBot.coe_le_coe.mpr (hmax m ▸ Ideal.height_mono hpm)
+    · obtain ⟨m, hm⟩ := Ideal.exists_maximal S
+      have hm_le := Ideal.height_le_ringKrullDim_of_ne_top hm.ne_top
+      rwa [hmax m] at hm_le
   refine le_antisymm (iSup_le fun col ↦ ?_) ?_
   · rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
     cases subsingleton_or_nontrivial (Localization.Away (j_col col)) with
     | inl _ => rw [ringKrullDim_eq_bot_of_subsingleton]; exact bot_le
     | inr _ =>
       have _ := hsmooth_std col
-      rw [TauCeti.ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension K
-        (Fintype.card σ - Fintype.card τ)]
+      rw [hdim_std]
   · obtain ⟨p₀⟩ := hA_ne; obtain ⟨col₀, q₀, _⟩ := hcover p₀
     have _ : Nontrivial (Localization.Away (j_col col₀)) :=
       not_subsingleton_iff_nontrivial.1 fun _ ↦ IsEmpty.false q₀
     have _ := hsmooth_std col₀
     refine le_iSup_of_le col₀ ?_
-    rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim,
-      TauCeti.ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension K
-        (Fintype.card σ - Fintype.card τ)]
+    rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim, hdim_std]
 
 /-- Over an algebraically closed field `K` and finite types `σ, τ`, if `V(g) ∩ D(h)` is nonempty
 and Jacobian-smooth at every point `x` in it, its Zariski Krull dimension is
@@ -650,20 +668,20 @@ theorem topologicalKrullDim_zeroLocus_inter_open_eq_of_jacobianSmooth
   obtain ⟨J, hJ⟩ := isOpen_affineZariski_iff.1 hU
   let Z := MvPolynomial.zeroLocus K (Ideal.span (Set.range g)) ∩ U
   let ι := {h : J // (MvPolynomial.zeroLocus K (Ideal.span (Set.range g)) ∩
-    {x : σ → K | MvPolynomial.aeval x h.1 ≠ 0}).Nonempty}
+    {x : σ → K | MvPolynomial.aeval x h.val ≠ 0}).Nonempty}
   have hsub (h : ι) : MvPolynomial.zeroLocus K (Ideal.span (Set.range g)) ∩
-      {x : σ → K | MvPolynomial.aeval x h.1.1 ≠ 0} ⊆ Z := fun x ⟨hxg, hxh⟩ ↦ ⟨hxg, by
+      {x : σ → K | MvPolynomial.aeval x h.val.val ≠ 0} ⊆ Z := fun x ⟨hxg, hxh⟩ ↦ ⟨hxg, by
     by_contra hxU
-    exact hxh ((by rw [hJ]; exact hxU : x ∈ MvPolynomial.zeroLocus K J) h.1.1 h.1.2)⟩
+    exact hxh ((by rw [hJ]; exact hxU : x ∈ MvPolynomial.zeroLocus K J) h.val.val h.val.property)⟩
   let emb (h : ι) : {x // x ∈ MvPolynomial.zeroLocus K (Ideal.span (Set.range g)) ∩
-      {x : σ → K | MvPolynomial.aeval x h.1.1 ≠ 0}} → {x // x ∈ Z} := Set.inclusion (hsub h)
+      {x : σ → K | MvPolynomial.aeval x h.val.val ≠ 0}} → {x // x ∈ Z} := Set.inclusion (hsub h)
   have hemb_open (h : ι) : IsOpenEmbedding (emb h) := by
     refine { toIsEmbedding := IsEmbedding.inclusion (hsub h), isOpen_range := ?_ }
     have hrange : Set.range (emb h) = (Subtype.val : {x // x ∈ Z} → σ → K) ⁻¹'
-        {x : σ → K | MvPolynomial.aeval x h.1.1 ≠ 0} := by
+        {x : σ → K | MvPolynomial.aeval x h.val.val ≠ 0} := by
       ext ⟨x, hxZ⟩; simp only [emb, Set.range_inclusion, Set.mem_ofPred_eq, Set.mem_preimage]
       exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨hxZ.1, hx⟩⟩
-    exact hrange ▸ (isOpen_affineZariski_basicOpen h.1.1).preimage continuous_subtype_val
+    exact hrange ▸ (isOpen_affineZariski_basicOpen h.val.val).preimage continuous_subtypeVal
   have hcov : ∀ z : {x // x ∈ Z}, ∃ h : ι, z ∈ Set.range (emb h) := by
     rintro ⟨x, hxg, hxU⟩
     have hx_notJ : x ∉ MvPolynomial.zeroLocus K J := by rw [hJ]; exact Set.notMem_compl_iff.2 hxU
@@ -672,15 +690,15 @@ theorem topologicalKrullDim_zeroLocus_inter_open_eq_of_jacobianSmooth
   obtain ⟨z₀, hz₀⟩ := hne; obtain ⟨h₀, _⟩ := hcov ⟨z₀, hz₀⟩; have _ : Nonempty ι := ⟨h₀⟩
   have heq_sup : topologicalKrullDim {x // x ∈ Z} = ⨆ h : ι, @topologicalKrullDim
       {x // x ∈ MvPolynomial.zeroLocus K (Ideal.span (Set.range g)) ∩
-        {x : σ → K | MvPolynomial.aeval x h.1.1 ≠ 0}}
+        {x : σ → K | MvPolynomial.aeval x h.val.val ≠ 0}}
       (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K σ)) :=
     TauCeti.topologicalKrullDim_eq_iSup_of_isOpenEmbedding emb hemb_open hcov
   have hval (h : ι) : @topologicalKrullDim
       {x // x ∈ MvPolynomial.zeroLocus K (Ideal.span (Set.range g)) ∩
-        {x : σ → K | MvPolynomial.aeval x h.1.1 ≠ 0}}
+        {x : σ → K | MvPolynomial.aeval x h.val.val ≠ 0}}
       (@instTopologicalSpaceSubtype _ _ (affineZariskiTopology K σ)) =
       ((Fintype.card σ - Fintype.card τ : ℕ) : WithBot ℕ∞) :=
-    topologicalKrullDim_zeroLocus_inter_basicOpen_eq_of_jacobianSmooth g h.1.1 h.2
+    topologicalKrullDim_zeroLocus_inter_basicOpen_eq_of_jacobianSmooth g h.val.val h.property
       fun x hx ↦ hsmooth x (hsub h hx)
   exact heq_sup.trans ((iSup_congr hval).trans iSup_const)
 
@@ -741,12 +759,12 @@ theorem topologicalKrullDim_image_eq_of_finite_fibers
       ((MvPolynomial.zariskiClosure K).isClosed_closure S))
   refine le_antisymm ?_ ?_
   · let Z₀ : Set (σ → K) := closure Z
-    let C' (C : irreducibleComponents Z₀) : Set (σ → K) := Subtype.val '' C.1
+    let C' (C : irreducibleComponents Z₀) : Set (σ → K) := Subtype.val '' C.val
     have hC'_closed (C : irreducibleComponents Z₀) : IsClosed (C' C) :=
       isClosed_closure.isClosedEmbedding_subtypeVal.isClosedMap _
-        (isClosed_of_mem_irreducibleComponents _ C.2)
+        (isClosed_of_mem_irreducibleComponents _ C.property)
     have hC'_irr (C : irreducibleComponents Z₀) : IsIrreducible (C' C) :=
-      C.2.1.image _ continuous_subtype_val.continuousOn
+      C.property.1.image _ continuous_subtypeVal.continuousOn
     have hZ_sub : f '' Z ⊆ ⋃ C : irreducibleComponents Z₀,
         MvPolynomial.zariskiClosure K (f '' C' C) := by
       rintro _ ⟨x, hxZ, rfl⟩
@@ -805,7 +823,7 @@ theorem topologicalKrullDim_image_eq_of_finite_fibers
       _ = @topologicalKrullDim {x // x ∈ C' C} _ :=
             (topologicalKrullDim_eq_ringKrullDim_vanishingIdeal_of_isClosed (hC'_closed C)).symm
       _ ≤ @topologicalKrullDim {x // x ∈ Z₀} _ :=
-            topologicalKrullDim_subspace_mono (by rintro _ ⟨w, _, rfl⟩; exact w.2)
+            topologicalKrullDim_subspace_mono (by rintro _ ⟨w, _, rfl⟩; exact w.property)
       _ = @topologicalKrullDim {x // x ∈ Z} _ := by
             rw [(Homeomorph.setCongr hcl_eq).isHomeomorph.topologicalKrullDim_eq]
             exact (topologicalKrullDim_zariskiClosure_of_isConstructible hZ).symm
@@ -815,7 +833,7 @@ theorem topologicalKrullDim_image_eq_of_finite_fibers
     refine iSup_le fun C ↦ ?_
     obtain ⟨u₀, hU₀_ne, hU₀_sub, hC'_closed, hC'_irr⟩ :=
       exists_basicOpen_subset_inter_irreducibleComponent hZ C
-    let U₀ : Set (σ → K) := (Subtype.val '' C.1) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0}
+    let U₀ : Set (σ → K) := (Subtype.val '' C.val) ∩ {x : σ → K | MvPolynomial.aeval x u₀ ≠ 0}
     have hring_le := ringKrullDim_le_of_finite_fibers_irreducible p hC'_closed hC'_irr hU₀_ne
       fun y ↦ (hfin y).subset (Set.inter_subset_inter_left _ hU₀_sub)
     have hU₀_img_cons :
@@ -824,9 +842,9 @@ theorem topologicalKrullDim_image_eq_of_finite_fibers
         ((isConstructible_affineZariski_of_isClosed hC'_closed).inter
           (isConstructible_affineZariski_of_isOpen (isOpen_affineZariski_basicOpen u₀)))
     calc
-      topologicalKrullDim C.1 = topologicalKrullDim (Subtype.val '' C.1) :=
-        IsEmbedding.subtypeVal.homeomorphImage C.1 |>.isHomeomorph.topologicalKrullDim_eq
-      _ = ringKrullDim (MvPolynomial σ K ⧸ MvPolynomial.vanishingIdeal K (Subtype.val '' C.1)) :=
+      topologicalKrullDim C.val = topologicalKrullDim (Subtype.val '' C.val) :=
+        IsEmbedding.subtypeVal.homeomorphImage C.val |>.isHomeomorph.topologicalKrullDim_eq
+      _ = ringKrullDim (MvPolynomial σ K ⧸ MvPolynomial.vanishingIdeal K (Subtype.val '' C.val)) :=
         topologicalKrullDim_eq_ringKrullDim_vanishingIdeal_of_isClosed hC'_closed
       _ ≤ ringKrullDim (MvPolynomial τ K ⧸ MvPolynomial.vanishingIdeal K (f '' U₀)) := hring_le
       _ = @topologicalKrullDim {y // y ∈ MvPolynomial.zariskiClosure K (f '' U₀)} _ := by
@@ -907,78 +925,6 @@ private lemma zariskiClosure_prod_eq {K σ τ : Type*} [Field K]
     rw [hzeq, ← hq_eval]
     exact MvPolynomial.mem_zariskiClosure_iff.1 hzS q_σ fun x hx ↦ (hq_eval x).symm ▸ hinl x hx
 
-private noncomputable def prodQuotientAlgEquiv {K σ τ : Type*} [Field K]
-    (J₁ : Ideal (MvPolynomial σ K)) (J₂ : Ideal (MvPolynomial τ K)) :
-    (MvPolynomial σ K ⧸ J₁) ⊗[K] (MvPolynomial τ K ⧸ J₂) ≃ₐ[K]
-      MvPolynomial (σ ⊕ τ) K ⧸
-        (J₁.map (MvPolynomial.rename (R := K) Sum.inl).toRingHom ⊔
-          J₂.map (MvPolynomial.rename (R := K) Sum.inr).toRingHom) :=
-  let I := J₁.map (MvPolynomial.rename (R := K) Sum.inl).toRingHom ⊔
-    J₂.map (MvPolynomial.rename (R := K) Sum.inr).toRingHom
-  let f₁ : (MvPolynomial σ K ⧸ J₁) →ₐ[K] (MvPolynomial (σ ⊕ τ) K ⧸ I) :=
-    Ideal.Quotient.liftₐ J₁ ((Ideal.Quotient.mkₐ K I).comp (MvPolynomial.rename Sum.inl))
-      fun p hp ↦ by
-        change Ideal.Quotient.mk I (MvPolynomial.rename Sum.inl p) = 0
-        rw [Ideal.Quotient.eq_zero_iff_mem]; exact Ideal.mem_sup_left (Ideal.mem_map_of_mem _ hp)
-  let f₂ : (MvPolynomial τ K ⧸ J₂) →ₐ[K] (MvPolynomial (σ ⊕ τ) K ⧸ I) :=
-    Ideal.Quotient.liftₐ J₂ ((Ideal.Quotient.mkₐ K I).comp (MvPolynomial.rename Sum.inr))
-      fun q hq ↦ by
-        change Ideal.Quotient.mk I (MvPolynomial.rename Sum.inr q) = 0
-        rw [Ideal.Quotient.eq_zero_iff_mem]; exact Ideal.mem_sup_right (Ideal.mem_map_of_mem _ hq)
-  let fwd := Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ Commute.all _ _
-  let g_eval : MvPolynomial (σ ⊕ τ) K →ₐ[K]
-      (MvPolynomial σ K ⧸ J₁) ⊗[K] (MvPolynomial τ K ⧸ J₂) :=
-    MvPolynomial.aeval (Sum.elim
-      (fun s ↦ Ideal.Quotient.mk J₁ (MvPolynomial.X s) ⊗ₜ[K] 1)
-      (fun t ↦ 1 ⊗ₜ[K] Ideal.Quotient.mk J₂ (MvPolynomial.X t)))
-  have hg_inl (p : MvPolynomial σ K) :
-      g_eval (MvPolynomial.rename Sum.inl p) = Ideal.Quotient.mk J₁ p ⊗ₜ[K] 1 :=
-    DFunLike.congr_fun (by ext s; simp [g_eval] :
-      (g_eval.comp (MvPolynomial.rename (R := K) Sum.inl) : MvPolynomial σ K →ₐ[K] _) =
-        Algebra.TensorProduct.includeLeft.comp (Ideal.Quotient.mkₐ K J₁)) p
-  have hg_inr (q : MvPolynomial τ K) :
-      g_eval (MvPolynomial.rename Sum.inr q) = 1 ⊗ₜ[K] Ideal.Quotient.mk J₂ q :=
-    DFunLike.congr_fun (by ext t; simp [g_eval] :
-      (g_eval.comp (MvPolynomial.rename (R := K) Sum.inr) : MvPolynomial τ K →ₐ[K] _) =
-        Algebra.TensorProduct.includeRight.comp (Ideal.Quotient.mkₐ K J₂)) q
-  have hker_le : I ≤ RingHom.ker g_eval := sup_le
-    (Ideal.map_le_iff_le_comap.2 fun p hpJ ↦ by
-      change g_eval (MvPolynomial.rename Sum.inl p) = 0
-      rw [hg_inl, (Ideal.Quotient.eq_zero_iff_mem).2 hpJ, TensorProduct.zero_tmul])
-    (Ideal.map_le_iff_le_comap.2 fun q hqJ ↦ by
-      change g_eval (MvPolynomial.rename Sum.inr q) = 0
-      rw [hg_inr, (Ideal.Quotient.eq_zero_iff_mem).2 hqJ, TensorProduct.tmul_zero])
-  let bwd := Ideal.Quotient.liftₐ I g_eval fun r hr ↦ RingHom.mem_ker.1 (hker_le hr)
-  have hf₁ (p : MvPolynomial σ K) :
-      f₁ (Ideal.Quotient.mk J₁ p) = Ideal.Quotient.mk I (MvPolynomial.rename Sum.inl p) :=
-    Ideal.Quotient.liftₐ_apply J₁ _ _ p
-  have hf₂ (q : MvPolynomial τ K) :
-      f₂ (Ideal.Quotient.mk J₂ q) = Ideal.Quotient.mk I (MvPolynomial.rename Sum.inr q) :=
-    Ideal.Quotient.liftₐ_apply J₂ _ _ q
-  have hfwd (a : MvPolynomial σ K ⧸ J₁) (b : MvPolynomial τ K ⧸ J₂) :
-      fwd (a ⊗ₜ[K] b) = f₁ a * f₂ b :=
-    Algebra.TensorProduct.lift_tmul f₁ f₂ _ a b
-  have hbwd (r : MvPolynomial (σ ⊕ τ) K) : bwd (Ideal.Quotient.mk I r) = g_eval r :=
-    Ideal.Quotient.liftₐ_apply I _ _ r
-  AlgEquiv.ofAlgHom fwd bwd
-    (Ideal.Quotient.algHom_ext K (MvPolynomial.algHom_ext fun u ↦ by
-      cases u with
-      | inl s =>
-        change fwd (bwd (Ideal.Quotient.mk I (MvPolynomial.X (Sum.inl s)))) =
-          Ideal.Quotient.mk I (MvPolynomial.X (Sum.inl s))
-        rw [hbwd, ← MvPolynomial.rename_X (R := K) Sum.inl s, hg_inl, hfwd, hf₁, map_one, mul_one]
-      | inr t =>
-        change fwd (bwd (Ideal.Quotient.mk I (MvPolynomial.X (Sum.inr t)))) =
-          Ideal.Quotient.mk I (MvPolynomial.X (Sum.inr t))
-        rw [hbwd, ← MvPolynomial.rename_X (R := K) Sum.inr t, hg_inr, hfwd, hf₂, map_one, one_mul]))
-    (Algebra.TensorProduct.ext' fun a b ↦ by
-      obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
-      obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective b
-      change bwd (fwd (Ideal.Quotient.mk J₁ p ⊗ₜ[K] Ideal.Quotient.mk J₂ q)) =
-        Ideal.Quotient.mk J₁ p ⊗ₜ[K] Ideal.Quotient.mk J₂ q
-      rw [hfwd, hf₁, hf₂, ← map_mul, hbwd, map_mul, hg_inl, hg_inr,
-        Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul])
-
 /-- Over an algebraically closed field `K` and finite coordinate types `σ, τ`, the Zariski Krull
 dimension of `{z : (σ ⊕ τ) → K | z ∘ Sum.inl ∈ S ∧ z ∘ Sum.inr ∈ T}` for Zariski-constructible
 sets `S, T` equals the sum of their Zariski Krull dimensions. -/
@@ -1031,7 +977,7 @@ theorem topologicalKrullDim_prod_affineZariski
   have hdim_eq :
       ringKrullDim ((MvPolynomial σ K ⧸ J₁) ⊗[K] (MvPolynomial τ K ⧸ J₂)) =
         ringKrullDim (MvPolynomial (σ ⊕ τ) K ⧸ I) :=
-    ringKrullDim_eq_of_ringEquiv (prodQuotientAlgEquiv J₁ J₂).toRingEquiv
+    ringKrullDim_eq_of_ringEquiv (MvPolynomial.quotientTensorQuotientEquivSum J₁ J₂).toRingEquiv
   rw [topologicalKrullDim_zariskiClosure_of_isConstructible hP_cons,
     topologicalKrullDim_zariskiClosure_of_isConstructible hS,
     topologicalKrullDim_zariskiClosure_of_isConstructible hT,
@@ -1062,7 +1008,7 @@ theorem topologicalKrullDim_hyperbola_complex :
   have hsmooth : ∀ x ∈ MvPolynomial.zeroLocus ℂ (Ideal.span (Set.range g)),
       MvPolynomial.IsJacobianSmoothAt g x := fun x hx ↦ by
     rw [MvPolynomial.isJacobianSmoothAt_iff]
-    refine ⟨(TauCeti.affineZeroLocus_eq_zeroLocus (K := ℂ) (p := g)).symm ▸ hx, ?_⟩
+    refine ⟨by simpa [← TauCeti.affineZeroLocus_map_eq_zeroLocus (k := ℂ)] using hx, ?_⟩
     rw [hZ] at hx; have hx1 : x 1 ≠ 0 := fun h0 ↦ by simp [h0] at hx
     exact Matrix.mulVec_surjective_iff_rank_eq_card.1 fun y ↦ ⟨![y 0 / x 1, 0], by
       ext i; fin_cases i
@@ -1094,7 +1040,7 @@ theorem topologicalKrullDim_doubleLine_complex :
   have hsmooth : ∀ x ∈ MvPolynomial.zeroLocus ℂ (Ideal.span (Set.range g)),
       MvPolynomial.IsJacobianSmoothAt g x := fun x hx ↦
     MvPolynomial.isJacobianSmoothAt_iff.2
-      ⟨(TauCeti.affineZeroLocus_eq_zeroLocus (K := ℂ) (p := g)).symm ▸ hx,
+      ⟨by simpa [← TauCeti.affineZeroLocus_map_eq_zeroLocus (k := ℂ)] using hx,
         Matrix.mulVec_surjective_iff_rank_eq_card.1 fun y ↦ ⟨![y 0, 0], by
           ext i; fin_cases i
           simp [g, Matrix.mulVec, dotProduct, Fin.sum_univ_two, TauCeti.jacobiMatrixAt_apply]⟩⟩
@@ -1172,7 +1118,7 @@ theorem topologicalKrullDim_nodalCubic_away_complex :
       {x : Fin 2 → ℂ | MvPolynomial.aeval x (MvPolynomial.X 1 : MvPolynomial (Fin 2) ℂ) ≠ 0},
       MvPolynomial.IsJacobianSmoothAt g x := fun x ⟨hxg, hxh⟩ ↦ by
     rw [MvPolynomial.isJacobianSmoothAt_iff]
-    refine ⟨(TauCeti.affineZeroLocus_eq_zeroLocus (K := ℂ) (p := g)).symm ▸ hxg, ?_⟩
+    refine ⟨by simpa [← TauCeti.affineZeroLocus_map_eq_zeroLocus (k := ℂ)] using hxg, ?_⟩
     have hx1 : x 1 ≠ 0 := by simpa using hxh
     exact Matrix.mulVec_surjective_iff_rank_eq_card.1 fun y ↦ ⟨![0, y 0 / (2 * x 1)], by
       ext i; fin_cases i

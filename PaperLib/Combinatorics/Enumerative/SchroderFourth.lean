@@ -54,6 +54,12 @@ We establish:
 * `Combinatorics.schroderFourth_cast_pos`, `Combinatorics.one_le_schroderFourth_cast`,
   `Combinatorics.monotone_schroderFourth_cast`,
   `Combinatorics.schroderFourth_cast_eq_sum_orderedFinpartition`: real-cast counterparts.
+
+## References
+
+* Elena Celledoni, Helge Glöckner, Jørgen Riseth, Alexander Schmeding, *Deep neural networks on
+  diffeomorphism groups for optimal shape reparameterization*, arXiv:2207.11141 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +170,7 @@ private def orderedToFinpartition {k : ℕ} (c : OrderedFinpartition k) :
 
 private def blockMaxima {k : ℕ} (P : Finpartition (Finset.univ : Finset (Fin k))) :
     Finset (Fin k) :=
-  P.parts.attach.image fun I ↦ I.1.max' (P.nonempty_of_mem_parts I.2)
+  P.parts.attach.image fun I ↦ I.val.max' (P.nonempty_of_mem_parts I.property)
 
 private lemma card_blockMaxima {k : ℕ} (P : Finpartition (Finset.univ : Finset (Fin k))) :
     (blockMaxima P).card = P.parts.card := by
@@ -179,7 +185,7 @@ private lemma card_blockMaxima {k : ℕ} (P : Finpartition (Finset.univ : Finset
 
 private lemma mem_blockMaxima_iff {k : ℕ} (P : Finpartition (Finset.univ : Finset (Fin k)))
     {x : Fin k} :
-    x ∈ blockMaxima P ↔ ∃ I : P.parts, I.1.max' (P.nonempty_of_mem_parts I.2) = x := by
+    x ∈ blockMaxima P ↔ ∃ I : P.parts, I.val.max' (P.nonempty_of_mem_parts I.property) = x := by
   simp [blockMaxima]
 
 private lemma part_mem_of_mem_blockMaxima {k : ℕ} (P : Finpartition (Finset.univ : Finset (Fin k)))
@@ -382,35 +388,35 @@ private noncomputable def finpartitionEquivFin {α : Type*} [DecidableEq α] {s 
   refine
     { toFun := fun P ↦
         Finpartition.ofExistsUnique
-          (P.parts.image fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ I)
+          (P.parts.image fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).val ∈ I)
           (fun _ _ ↦ Finset.subset_univ _)
           (fun i _ ↦ by
-            obtain ⟨J, ⟨hJ, hxJ⟩, huniq⟩ := P.existsUnique_mem (e.symm i).2
-            refine ⟨Finset.univ.filter fun j ↦ (e.symm j).1 ∈ J,
+            obtain ⟨J, ⟨hJ, hxJ⟩, huniq⟩ := P.existsUnique_mem (e.symm i).property
+            refine ⟨Finset.univ.filter fun j ↦ (e.symm j).val ∈ J,
               ⟨Finset.mem_image_of_mem _ hJ, Finset.mem_filter.2 ⟨Finset.mem_univ _, hxJ⟩⟩, ?_⟩
             rintro B ⟨hB, hiB⟩
             rcases Finset.mem_image.1 hB with ⟨J', hJ', rfl⟩
-            have hmem : (e.symm i).1 ∈ J' := (Finset.mem_filter.1 hiB).2
+            have hmem : (e.symm i).val ∈ J' := (Finset.mem_filter.1 hiB).2
             rw [huniq J' ⟨hJ', hmem⟩])
           (fun h ↦ by
             rcases Finset.mem_image.1 h with ⟨J, hJ, hJ0⟩
             obtain ⟨x, hxJ⟩ := P.nonempty_of_mem_parts hJ
             have hx_s : x ∈ s := P.le hJ hxJ
-            have : e ⟨x, hx_s⟩ ∈ Finset.univ.filter fun j : Fin k ↦ (e.symm j).1 ∈ J := by
+            have : e ⟨x, hx_s⟩ ∈ Finset.univ.filter fun j : Fin k ↦ (e.symm j).val ∈ J := by
               simp [hxJ]
             rw [hJ0] at this
             exact Finset.notMem_empty _ this)
       invFun := fun Q ↦
         Finpartition.ofExistsUnique
-          (Q.parts.image fun B ↦ B.image fun i ↦ (e.symm i).1)
+          (Q.parts.image fun B ↦ B.image fun i ↦ (e.symm i).val)
           (fun J hJ ↦ by
             rcases Finset.mem_image.1 hJ with ⟨B, -, rfl⟩
             intro x hx
             rcases Finset.mem_image.1 hx with ⟨i, -, rfl⟩
-            exact (e.symm i).2)
+            exact (e.symm i).property)
           (fun x hx ↦ by
             obtain ⟨B, ⟨hB, hiB⟩, huniq⟩ := Q.existsUnique_mem (Finset.mem_univ (e ⟨x, hx⟩))
-            refine ⟨B.image fun i ↦ (e.symm i).1,
+            refine ⟨B.image fun i ↦ (e.symm i).val,
               ⟨Finset.mem_image_of_mem _ hB,
                 Finset.mem_image.2 ⟨e ⟨x, hx⟩, hiB, by simp⟩⟩, ?_⟩
             rintro J ⟨hJ, hxJ⟩
@@ -424,13 +430,14 @@ private noncomputable def finpartitionEquivFin {α : Type*} [DecidableEq α] {s 
           (fun h ↦ by
             rcases Finset.mem_image.1 h with ⟨B, hB, hB0⟩
             obtain ⟨i, hiB⟩ := Q.nonempty_of_mem_parts hB
-            have : (e.symm i).1 ∈ B.image fun j ↦ (e.symm j).1 := Finset.mem_image_of_mem _ hiB
+            have : (e.symm i).val ∈ B.image fun j ↦ (e.symm j).val := Finset.mem_image_of_mem _ hiB
             rw [hB0] at this
             exact Finset.notMem_empty _ this)
       left_inv := fun P ↦ by
         ext J
-        change J ∈ (P.parts.image fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ I).image
-          (fun B ↦ B.image fun i ↦ (e.symm i).1) ↔ J ∈ P.parts
+        change J ∈ (P.parts.image fun I ↦ Finset.univ.filter fun i : Fin k ↦
+          (e.symm i).val ∈ I).image
+          (fun B ↦ B.image fun i ↦ (e.symm i).val) ↔ J ∈ P.parts
         simp only [Finset.mem_image]
         constructor
         · rintro ⟨_, ⟨I, hI, rfl⟩, rfl⟩
@@ -440,15 +447,15 @@ private noncomputable def finpartitionEquivFin {α : Type*} [DecidableEq α] {s 
           exact ⟨fun ⟨i, hi, hix⟩ ↦ hix ▸ hi,
             fun hxI ↦ ⟨e ⟨x, P.le hI hxI⟩, by simpa using hxI, by simp⟩⟩
         · intro hJ
-          refine ⟨Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ J, ⟨J, hJ, rfl⟩, ?_⟩
+          refine ⟨Finset.univ.filter fun i : Fin k ↦ (e.symm i).val ∈ J, ⟨J, hJ, rfl⟩, ?_⟩
           ext x
           simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
           exact ⟨fun ⟨i, hi, hix⟩ ↦ hix ▸ hi,
             fun hxJ ↦ ⟨e ⟨x, P.le hJ hxJ⟩, by simpa using hxJ, by simp⟩⟩
       right_inv := fun Q ↦ by
         ext B
-        change B ∈ (Q.parts.image fun C ↦ C.image fun i ↦ (e.symm i).1).image
-          (fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ I) ↔ B ∈ Q.parts
+        change B ∈ (Q.parts.image fun C ↦ C.image fun i ↦ (e.symm i).val).image
+          (fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).val ∈ I) ↔ B ∈ Q.parts
         simp only [Finset.mem_image]
         constructor
         · rintro ⟨_, ⟨C, hC, rfl⟩, rfl⟩
@@ -462,7 +469,7 @@ private noncomputable def finpartitionEquivFin {α : Type*} [DecidableEq α] {s 
           · intro hiC
             exact ⟨i, hiC, rfl⟩
         · intro hB
-          refine ⟨B.image fun i ↦ (e.symm i).1, ⟨B, hB, rfl⟩, ?_⟩
+          refine ⟨B.image fun i ↦ (e.symm i).val, ⟨B, hB, rfl⟩, ?_⟩
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
           constructor
@@ -476,11 +483,11 @@ private lemma prod_card_finpartitionEquivFin {α : Type*} [DecidableEq α] {s : 
     (hs : s.card = k) {M : Type*} [CommMonoid M] (w : ℕ → M) (P : Finpartition s) :
     ∏ B ∈ (finpartitionEquivFin hs P).parts, w B.card = ∏ I ∈ P.parts, w I.card := by
   let e : ↥s ≃ Fin k := s.equivFinOfCardEq hs
-  change ∏ B ∈ P.parts.image (fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ I),
+  change ∏ B ∈ P.parts.image (fun I ↦ Finset.univ.filter fun i : Fin k ↦ (e.symm i).val ∈ I),
     w B.card = ∏ I ∈ P.parts, w I.card
   rw [Finset.prod_image]
   · refine Finset.prod_congr rfl fun I hI ↦ congrArg w ?_
-    refine Finset.card_bij (fun i _ ↦ (e.symm i).1) (fun i hi ↦ (Finset.mem_filter.1 hi).2)
+    refine Finset.card_bij (fun i _ ↦ (e.symm i).val) (fun i hi ↦ (Finset.mem_filter.1 hi).2)
       (fun i₁ _ i₂ _ h ↦ e.symm.injective (Subtype.ext h))
       (fun x hx ↦ ⟨e ⟨x, P.le hI hx⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, by simpa using hx⟩,
         by simp⟩)
@@ -490,13 +497,13 @@ private lemma prod_card_finpartitionEquivFin {α : Type*} [DecidableEq α] {s : 
     constructor
     · intro hx
       have hmem : e ⟨x, P.le hI₁ hx⟩ ∈
-          Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ I₁ :=
+          Finset.univ.filter fun i : Fin k ↦ (e.symm i).val ∈ I₁ :=
         Finset.mem_filter.2 ⟨Finset.mem_univ _, by simpa using hx⟩
       rw [hEq] at hmem
       simpa using (Finset.mem_filter.1 hmem).2
     · intro hx
       have hmem : e ⟨x, P.le hI₂ hx⟩ ∈
-          Finset.univ.filter fun i : Fin k ↦ (e.symm i).1 ∈ I₂ :=
+          Finset.univ.filter fun i : Fin k ↦ (e.symm i).val ∈ I₂ :=
         Finset.mem_filter.2 ⟨Finset.mem_univ _, by simpa using hx⟩
       rw [← hEq] at hmem
       simpa using (Finset.mem_filter.1 hmem).2
@@ -543,7 +550,7 @@ private def extendByBlock {α : Type*} [DecidableEq α] {s : Finset α} {a : α}
         · exact huniq I ⟨hIQ, hxI⟩)
     (fun h ↦ by
       rcases Finset.mem_insert.1 h with h0 | hQ0
-      · exact Finset.insert_ne_empty a B h0.symm
+      · exact (Finset.insert_nonempty a B).ne_empty h0.symm
       · exact Q.ne_empty hQ0 rfl)
 
 private lemma insert_notMem_sdiff_parts {α : Type*} [DecidableEq α] {s : Finset α} {a : α}
@@ -553,7 +560,7 @@ private lemma insert_notMem_sdiff_parts {α : Type*} [DecidableEq α] {s : Finse
 
 private def eraseBlockPartsEquiv {α : Type*} [DecidableEq α] {s : Finset α} {a : α}
     (ha : a ∉ s) :
-    Finpartition (insert a s) ≃ Σ B : s.powerset, Finpartition (s \ B.1) where
+    Finpartition (insert a s) ≃ Σ B : s.powerset, Finpartition (s \ B.val) where
   toFun P :=
     have ha_in : a ∈ insert a s := Finset.mem_insert_self a s
     have hsub : P.part a \ {a} ⊆ s := fun x hx ↦
@@ -581,7 +588,7 @@ private def eraseBlockPartsEquiv {α : Type*} [DecidableEq α] {s : Finset α} {
           rintro J ⟨hJ, hxJ⟩
           exact huniq J ⟨Finset.mem_of_mem_erase hJ, hxJ⟩)
         (fun h ↦ P.ne_empty (Finset.mem_of_mem_erase h) rfl)⟩
-  invFun q := extendByBlock ha (Finset.mem_powerset.1 q.1.2) q.2
+  invFun q := extendByBlock ha (Finset.mem_powerset.1 q.1.property) q.2
   left_inv P := by
     ext I
     have ha_in : a ∈ insert a s := Finset.mem_insert_self a s
@@ -622,7 +629,7 @@ private lemma sum_finpartition_prod_card_insert {α : Type*} [DecidableEq α] {R
         ∑ Q : Finpartition (s \ B), ∏ J ∈ Q.parts, w J.card := by
   have h1 :
       ∑ P : Finpartition (insert a s), (∏ I ∈ P.parts, w I.card) =
-        ∑ q : Σ B : s.powerset, Finpartition (s \ B.1),
+        ∑ q : Σ B : s.powerset, Finpartition (s \ B.val),
           ∏ I ∈ ((eraseBlockPartsEquiv ha).symm q).parts, w I.card :=
     (Equiv.sum_comp (eraseBlockPartsEquiv ha).symm
       (fun P : Finpartition (insert a s) ↦ ∏ I ∈ P.parts, w I.card)).symm
@@ -630,11 +637,11 @@ private lemma sum_finpartition_prod_card_insert {α : Type*} [DecidableEq α] {R
   rw [← Finset.sum_coe_sort s.powerset
     (fun B ↦ w (B.card + 1) * ∑ Q : Finpartition (s \ B), ∏ J ∈ Q.parts, w J.card)]
   refine Finset.sum_congr rfl fun B _ ↦ ?_
-  have hBs : B.1 ⊆ s := Finset.mem_powerset.1 B.2
-  have haB : a ∉ B.1 := fun h ↦ ha (hBs h)
+  have hBs : B.val ⊆ s := Finset.mem_powerset.1 B.property
+  have haB : a ∉ B.val := fun h ↦ ha (hBs h)
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun Q _ ↦ ?_
-  change ∏ I ∈ insert (insert a B.1) Q.parts, w I.card = _
+  change ∏ I ∈ insert (insert a B.val) Q.parts, w I.card = _
   rw [Finset.prod_insert (insert_notMem_sdiff_parts ha Q), Finset.card_insert_of_notMem haB]
 
 /-- Block-containing-zero binomial recurrence for any block-cardinality weighted sum over
@@ -684,8 +691,8 @@ end WeightedFinpartition
   | 1 => 1
   | n + 2 =>
     ∑ i : Fin (n + 1),
-      (n + 1).choose i.1 * schroderFourth (i.1 + 1) *
-        (if n + 1 - i.1 ≤ 1 then 1 else 2 * schroderFourth (n + 1 - i.1))
+      (n + 1).choose i.val * schroderFourth (i.val + 1) *
+        (if n + 1 - i.val ≤ 1 then 1 else 2 * schroderFourth (n + 1 - i.val))
 termination_by k => k
 decreasing_by all_goals omega
 
@@ -789,7 +796,7 @@ theorem schroderFourth_eq_sum_finpartition {k : ℕ} (hk : 2 ≤ k) :
           (fun P : Finpartition (Finset.univ : Finset (Fin k)) ↦ 2 ≤ P.parts.card),
         ∏ I ∈ P.parts, schroderFourth I.card := by
   have huniv_ne : (Finset.univ : Finset (Fin k)) ≠ ⊥ := by
-    rw [Finset.bot_eq_empty, ← Finset.nonempty_iff_ne_empty]
+    rw [Finset.bot_eq_empty, Finset.ne_empty_iff_nonempty]
     exact ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
   let Ptop : Finpartition (Finset.univ : Finset (Fin k)) := Finpartition.indiscrete huniv_ne
   have hsplit := Finset.sum_filter_add_sum_filter_not
@@ -1074,7 +1081,7 @@ private def singletonComplementPartition {k : ℕ} (hk : 3 ≤ k) (a : Fin k) :
         · exact Finset.mem_singleton.1 hI')
     (fun h ↦ by
       rcases Finset.mem_insert.1 h with h0 | h0
-      · exact Finset.singleton_ne_empty a h0.symm
+      · exact (Finset.singleton_nonempty a).ne_empty h0.symm
       · have hcard : (Finset.univ.erase a).card = k - 1 := by
           rw [Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_univ, Fintype.card_fin]
         rw [← Finset.mem_singleton.1 h0] at hcard

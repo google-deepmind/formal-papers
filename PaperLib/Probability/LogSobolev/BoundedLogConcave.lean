@@ -49,6 +49,11 @@ product space `E`, in Lean with standard axioms (`propext`, `Classical.choice`, 
   `MeasureTheory.Measure.isLogConcaveMeasure_tilted_sqrt_one_add_sq`,
   `MeasureTheory.Measure.exists_isLogConcaveMeasure_not_logSobolevInequality`:
   uniform-body positive witnesses and unbounded log-concave sharpness witness.
+
+## References
+
+* Curtis McDonald, Andrew R. Barron, *Rapid Bayesian Computation and Estimation for Neural
+  Networks via Log-Concave Coupling*, arXiv:2411.17667 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

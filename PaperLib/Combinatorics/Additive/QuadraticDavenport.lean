@@ -27,6 +27,11 @@ and concrete non-vacuity and sharpness witnesses.
 - **Adhikari–Gun–Rath theorem and extremal characterization**:
   `ZMod.weightedDavenport_unitPowSet_two_prime`, `ZMod.isWeightedExtremal_unitPowSet_two_prime_iff`.
 - **Concrete witness**: `ZMod.five_unitPowSet_two_witness`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *Zero-sum constants related to the Jacobi
+  symbol*, arXiv:2111.14477 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,7 @@ theorem three_unitPowSet_two_smul_add_eq_univ_primePow {p r : ℕ} (hp : p.Prime
       have hcard3 : Fintype.card (Fin 3) ≤ Nat.card {i : Fin S.length // IsUnit S[i]} := by
         rw [Nat.card_eq_fintype_card]
         refine Fintype.card_le_of_injective
-          (fun j : Fin 3 ↦ ⟨⟨j.1, by simp [S]; omega⟩, ?_⟩) (fun j₁ j₂ h ↦ ?_)
+          (fun j : Fin 3 ↦ ⟨⟨j.val, by simp [S]; omega⟩, ?_⟩) (fun j₁ j₂ h ↦ ?_)
         · fin_cases j <;> simp [S, Units.isUnit]
         · simpa [Fin.ext_iff] using congrArg Subtype.val h
       simpa using hcard3
@@ -150,7 +155,7 @@ theorem three_unitPowSet_two_smul_add_eq_univ_primePow {p r : ℕ} (hp : p.Prime
         a ⟨1, by simp [S]⟩ * (c₂ : ZMod (p ^ r)) +
         a ⟨2, by simp [S]⟩ * (c₃ : ZMod (p ^ r)) -
         a ⟨3, by simp [S]⟩ * z = 0 := by
-      have h' : ∑ i : Fin 4, a (i.cast (by simp [S])) • S[i.1] = 0 := by
+      have h' : ∑ i : Fin 4, a (i.cast (by simp [S])) • S[i.val] = 0 := by
         refine (Fintype.sum_equiv (finCongr (by simp [S])) _ _ fun i ↦ ?_).trans hzero
         simp
       rw [Fin.sum_univ_four] at h'
@@ -257,7 +262,7 @@ theorem weightedDavenport_unitPowSet_two_prime {p : ℕ} (hp : p.Prime) (hp2 : p
                 Nat.card {i : Fin ([x, y, z].map e).length // IsUnit ([x, y, z].map e)[i]} := by
               rw [Nat.card_eq_fintype_card]
               refine Fintype.card_le_of_injective
-                (fun j : Fin 3 ↦ ⟨⟨j.1, by simp⟩, ?_⟩) (fun j₁ j₂ h ↦ ?_)
+                (fun j : Fin 3 ↦ ⟨⟨j.val, by simp⟩, ?_⟩) (fun j₁ j₂ h ↦ ?_)
               · fin_cases j <;> simp [isUnit_iff_ne_zero, hx, hy, hz]
               · exact Fin.ext (Fin.ext_iff.mp (congrArg Subtype.val h))
             simpa using hcard3

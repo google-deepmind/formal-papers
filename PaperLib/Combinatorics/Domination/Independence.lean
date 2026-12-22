@@ -67,6 +67,11 @@ non-vanishing at $-1$, $-1/3$, $-1/2$, and concrete witnesses.
   `SimpleGraph.independencePolynomial_cycleGraph_three`,
   `SimpleGraph.independencePolynomial_cycleGraph_four`,
   `SimpleGraph.independencePolynomial_cycleGraph_five`.
+
+## References
+
+* Boon Leong Ng, *Independence equivalence classes of cycles*, arXiv:2104.10080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -409,11 +414,11 @@ theorem indepSetCount_three_eq [Fintype V] [DecidableEq V] (G : SimpleGraph V)
         _ = ∑ _e ∈ G.edgeFinset, (Fintype.card V - 2) := Finset.sum_congr rfl fun e he ↦ by
             rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
             exact card_powersetCard_three_filter_edge G e he
-        _ = G.edgeFinset.card * (Fintype.card V - 2) := by simp [Finset.sum_const, smul_eq_mul]
+        _ = G.edgeFinset.card * (Fintype.card V - 2) := by simp [Finset.sum_const]
     by_cases hE : G.edgeFinset = ∅
     · rw [hE, Finset.card_empty, Nat.cast_zero, zero_mul]
       exact Finset.sum_eq_zero fun S _ ↦ by simp [edgesIn, hE]
-    · obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hE
+    · obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hE
       have h2le : 2 ≤ Fintype.card V :=
         (G.card_toFinset_mem_edgeFinset ⟨e, he⟩) ▸ e.toFinset.card_le_univ
       have hz := congrArg (Nat.cast (R := ℤ)) hnat; push_cast [h2le] at hz; exact hz
@@ -481,7 +486,7 @@ private lemma independencePolynomial_induce_eq_sum_filter [Fintype V] (G : Simpl
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
       obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hb)
       exact hJind hx hy (fun h ↦ hab (congrArg Subtype.val h)) hadj
-    · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx); exact y.2
+    · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx); exact y.property
   · rw [Finset.mem_filter, mem_indepFinsets] at hI
     refine ⟨I.preimage e e.injective.injOn, ((G.induce S).mem_indepFinsets _).mpr
       fun x hx y hy hxy hadj ↦ ?_, Finset.ext fun w ↦ ?_⟩

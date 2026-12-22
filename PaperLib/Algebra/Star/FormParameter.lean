@@ -722,11 +722,11 @@ instance instQuotientStar [StarAddMonoid R] (I : Ideal R) [I.IsStarClosed] :
 ring `R`. -/
 instance instQuotientStarRing [StarRing R] (I : Ideal R) [I.IsTwoSided] [I.IsStarClosed] :
     StarRing (R ⧸ I) where
-  star_involutive x := Quotient.inductionOn' x fun a ↦
+  star_involutive x := Quotient.inductionOn x fun a ↦
     congrArg (Ideal.Quotient.mk I) (star_star a)
-  star_mul x y := Quotient.inductionOn₂' x y fun a b ↦
+  star_mul x y := Quotient.inductionOn₂ x y fun a b ↦
     congrArg (Ideal.Quotient.mk I) (StarMul.star_mul a b)
-  star_add x y := Quotient.inductionOn₂' x y fun a b ↦
+  star_add x y := Quotient.inductionOn₂ x y fun a b ↦
     congrArg (Ideal.Quotient.mk I) (star_add a b)
 
 end PaperLib.Algebra.Star

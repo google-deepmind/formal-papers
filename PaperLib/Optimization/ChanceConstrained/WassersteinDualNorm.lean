@@ -1,7 +1,13 @@
 module
 
 public import Mathlib.Basic.Real.Sign
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+public import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+public import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 

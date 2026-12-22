@@ -7,7 +7,10 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Metric
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 import PaperLib.Combinatorics.SimpleGraph.HereditaryGraph.RadiusTwoCore
@@ -283,14 +286,15 @@ private lemma prependTruncPathGraphEmbedding_apply_pos {V : Type*} {G : SimpleGr
 private noncomputable def connectedComponentIsoInduceSupp {V : Type*} {G : SimpleGraph V}
     {B : Set V} (D : (G.induce B).ConnectedComponent) :
     D.toSimpleGraph ≃g G.induce (Subtype.val '' D.supp) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨y.2.choose, y.2.choose_spec.1⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨y.property.choose, y.property.choose_spec.1⟩
   left_inv x := by
     ext1
-    exact Subtype.ext (Classical.choose_spec (⟨x.1, x.2, rfl⟩ : x.1.1 ∈ Subtype.val '' D.supp)).2
+    exact Subtype.ext (Classical.choose_spec
+        (⟨x.val, x.property, rfl⟩ : x.val.val ∈ Subtype.val '' D.supp)).2
   right_inv y := by
     ext1
-    exact (Classical.choose_spec y.2).2
+    exact (Classical.choose_spec y.property).2
   map_rel_iff' {x₁ x₂} := Iff.rfl
 
 private lemma exists_connected_subset_not_colorable {V : Type*} {G : SimpleGraph V} {B : Set V}
@@ -362,19 +366,19 @@ private lemma exists_pathGraph_extension_of_not_colorable {V : Type*} {G : Simpl
     have hDC : D ⊆ C := fun y hy ↦ (hDB hy).1
     obtain ⟨⟨z₀, hz₀D⟩⟩ := hD_conn.nonempty
     obtain ⟨walk⟩ := hC.preconnected ⟨z₀, hDC hz₀D⟩ ⟨w₀, hw₀C⟩
-    let S : Set C := {y : C | y.1 ∈ D}
+    let S : Set C := {y : C | y.val ∈ D}
     have hw₀_notS : (⟨w₀, hw₀C⟩ : C) ∉ S := fun hwS ↦ (hDB hwS).2 ⟨hw₀C, hw₀u⟩
     obtain ⟨d, -, hd_fst, hd_snd⟩ := walk.exists_boundary_dart S hz₀D hw₀_notS
-    have hd_snd_notB : d.snd.1 ∉ B' := fun hB ↦
-      hd_snd (hD_closed d.fst.1 hd_fst d.snd.1 hB d.adj)
-    have hd_snd_A : d.snd.1 ∈ A' := by
-      refine ⟨d.snd.2, ?_⟩
+    have hd_snd_notB : d.snd.val ∉ B' := fun hB ↦
+      hd_snd (hD_closed d.fst.val hd_fst d.snd.val hB d.adj)
+    have hd_snd_A : d.snd.val ∈ A' := by
+      refine ⟨d.snd.property, ?_⟩
       by_contra hnadj
-      exact hd_snd_notB ⟨d.snd.2, fun hA ↦ hnadj hA.2⟩
-    let v_new := d.snd.1
+      exact hd_snd_notB ⟨d.snd.property, fun hA ↦ hnadj hA.2⟩
+    let v_new := d.snd.val
     let p' : pathGraph (m + 1) ↪g G := extendPathGraphEmbedding hm p
-      (fun j hj ↦ hp_out j (hj ▸ d.snd.2))
-      (fun j hj ↦ hp_nonadj j hj v_new d.snd.2)
+      (fun j hj ↦ hp_out j (hj ▸ d.snd.property))
+      (fun j hj ↦ hp_nonadj j hj v_new d.snd.property)
       hd_snd_A.2
     have hp'_lt : ∀ {j : Fin (m + 1)} (hj : j.val < m), p' j = p ⟨j.val, hj⟩ := fun hj ↦
       extendPathGraphEmbedding_apply_lt hm p _ _ _ hj
@@ -399,8 +403,8 @@ private lemma exists_pathGraph_extension_of_not_colorable {V : Type*} {G : Simpl
         intro hadj
         exact (hDB hx).2 ⟨hDC hx, hadj⟩
     have hw_ex : ∃ w ∈ D, G.Adj (p' ⟨m, by omega⟩) w := by
-      refine ⟨d.fst.1, hd_fst, ?_⟩
-      change G.Adj (p' ⟨m, Nat.lt_succ_self m⟩) d.fst.1
+      refine ⟨d.fst.val, hd_fst, ?_⟩
+      change G.Adj (p' ⟨m, Nat.lt_succ_self m⟩) d.fst.val
       rw [hp'_last]
       exact d.adj.symm
     obtain ⟨q₀, hq₀_pref, hq₀_tail⟩ := ih (m + 1) (by omega) D hD_conn p' hp'_out hp'_nonadj
@@ -419,7 +423,7 @@ private lemma exists_pathGraph_extension_of_not_colorable {V : Type*} {G : Simpl
         have hidx : (⟨j.val, by omega⟩ : Fin (m + 1 + r)) =
             ⟨(⟨m, Nat.lt_succ_self m⟩ : Fin (m + 1)).val, by omega⟩ := Fin.ext hjm
         rw [hidx, h1, hp'_last]
-        exact d.snd.2
+        exact d.snd.property
       · exact hDC (hq₀_tail ⟨j.val, by omega⟩ (by dsimp; omega))
 
 /-- **Gyárfás rooted-path extraction**: if every open neighborhood in `G` is `c`-colorable and `C`
@@ -617,17 +621,17 @@ private lemma exists_anticomplete_pathGraph_embeddings_aux {V : Type*} [Finite V
         obtain ⟨y_init, hy_init⟩ := hJ_set_ne
         obtain ⟨⟨z₀, hz₀D⟩⟩ := hD_conn.nonempty
         obtain ⟨walk⟩ := hYc_conn.preconnected ⟨z₀, hDYc hz₀D⟩ ⟨y_init, hy_init.1⟩
-        let S_cut : Set Yc := {v : Yc | v.1 ∈ D}
+        let S_cut : Set Yc := {v : Yc | v.val ∈ D}
         have hy_init_notS : (⟨y_init, hy_init.1⟩ : Yc) ∉ S_cut := fun hmem ↦
           (hDsub hmem).2 hy_init.2
         obtain ⟨dart, -, hdart_fst, hdart_snd⟩ := walk.exists_boundary_dart S_cut hz₀D hy_init_notS
-        let y := dart.snd.1
-        have hy_Yc : y ∈ Yc := dart.snd.2
+        let y := dart.snd.val
+        have hy_Yc : y ∈ Yc := dart.snd.property
         have hy_NJ : y ∈ setNeighborhood G (J : Set V) := by
           by_contra hy_notN
-          exact hdart_snd (hD_closed dart.fst.1 hdart_fst y ⟨hy_Yc, hy_notN⟩ dart.adj)
+          exact hdart_snd (hD_closed dart.fst.val hdart_fst y ⟨hy_Yc, hy_notN⟩ dart.adj)
         have hy_notD : y ∉ D := fun hmem ↦ (hDsub hmem).2 hy_NJ
-        have hy_adjD : ∃ w ∈ D, G.Adj y w := ⟨dart.fst.1, hdart_fst, dart.adj.symm⟩
+        have hy_adjD : ∃ w ∈ D, G.Adj y w := ⟨dart.fst.val, hdart_fst, dart.adj.symm⟩
         obtain ⟨P₀, hP₀_0, hP₀_pos⟩ :=
           exists_rooted_pathGraph_embedding_of_not_colorable hc hD_conn hy_notD hy_adjD hD_not
         have hlen : l - 1 + 1 = l := by omega
@@ -1063,20 +1067,20 @@ private lemma not_exists_anticomplete_paths_at_layer {V : Type*} {G : SimpleGrap
         Function.Embedding.nonempty_of_card_le (by simpa using hT_card)
       obtain ⟨emb⟩ := hEmb
       apply hfree
-      refine ⟨w i, fun k ↦ P (emb k).1, ?_, ?_, ?_⟩
+      refine ⟨w i, fun k ↦ P (emb k).val, ?_, ?_, ?_⟩
       · intro k t
-        exact (hw_ne_P i (emb k).1 t).symm
+        exact (hw_ne_P i (emb k).val t).symm
       · intro k t
         constructor
         · intro hadj
           by_contra ht0
-          exact hw_nonadj_pos i (emb k).1 t (by omega) hadj
+          exact hw_nonadj_pos i (emb k).val t (by omega) hadj
         · intro ht0
           have hteq : t = ⟨0, by omega⟩ := Fin.ext ht0
           rw [hteq]
-          exact (Finset.mem_filter.mp (emb k).2).2.2
+          exact (Finset.mem_filter.mp (emb k).property).2.2
       · intro k₁ k₂ hne
-        exact hPanti (emb k₁).1 (emb k₂).1 (fun h ↦ hne (emb.injective (Subtype.ext h)))
+        exact hPanti (emb k₁).val (emb k₂).val (fun h ↦ hne (emb.injective (Subtype.ext h)))
     obtain ⟨S₁, hS₁_sub, hS₁_card, hS₁_ind⟩ :=
       exists_finset_indep_of_rel_outDegree_le S₀ R hdeg
     have hS₁_ge : N_prev ≤ S₁.card := by
@@ -1091,61 +1095,62 @@ private lemma not_exists_anticomplete_paths_at_layer {V : Type*} {G : SimpleGrap
     obtain ⟨e⟩ := hEmb₁
     -- For each k : Fin N_prev, prepend w (e k) to P (e k)
     let Q : Fin N_prev → pathGraph l ↪g G := fun k ↦
-      prependTruncPathGraphEmbedding hl (P (e k).1)
-        (fun t _ ↦ hw_ne_P (e k).1 (e k).1 t)
-        (hw_adj (e k).1)
-        (fun t ht _ ↦ hw_nonadj_pos (e k).1 (e k).1 t ht)
-    have hQ_0 : ∀ k, Q k ⟨0, by omega⟩ = w (e k).1 := fun k ↦
-      prependTruncPathGraphEmbedding_apply_zero hl (P (e k).1) _ _ _
-    have hQ_pos : ∀ k {t : Fin l} (ht : 0 < t.val), Q k t = P (e k).1 ⟨t.val - 1, by omega⟩ :=
-      fun k {_} ht ↦ prependTruncPathGraphEmbedding_apply_pos hl (P (e k).1) _ _ _ ht
+      prependTruncPathGraphEmbedding hl (P (e k).val)
+        (fun t _ ↦ hw_ne_P (e k).val (e k).val t)
+        (hw_adj (e k).val)
+        (fun t ht _ ↦ hw_nonadj_pos (e k).val (e k).val t ht)
+    have hQ_0 : ∀ k, Q k ⟨0, by omega⟩ = w (e k).val := fun k ↦
+      prependTruncPathGraphEmbedding_apply_zero hl (P (e k).val) _ _ _
+    have hQ_pos : ∀ k {t : Fin l} (ht : 0 < t.val), Q k t = P (e k).val ⟨t.val - 1, by omega⟩ :=
+      fun k {_} ht ↦ prependTruncPathGraphEmbedding_apply_pos hl (P (e k).val) _ _ _ ht
     have hQ0 : ∀ k, G.edist v₀ (Q k ⟨0, by omega⟩) = ((s + 1 : ℕ) : ℕ∞) := fun k ↦ by
       rw [hQ_0]
-      exact hw_dist (e k).1
+      exact hw_dist (e k).val
     have hQpos : ∀ k (t : Fin l), 0 < t.val → ((s + 1 : ℕ) : ℕ∞) < G.edist v₀ (Q k t) := by
       intro k t ht
       rw [hQ_pos k ht]
       by_cases ht1 : t.val - 1 = 0
       · have hidx : (⟨t.val - 1, by omega⟩ : Fin l) = ⟨0, by omega⟩ := Fin.ext ht1
-        rw [hidx, hP0 (e k).1]
+        rw [hidx, hP0 (e k).val]
         norm_cast
         omega
-      · have hgt := hPpos (e k).1 ⟨t.val - 1, by omega⟩ (by dsimp; omega)
+      · have hgt := hPpos (e k).val ⟨t.val - 1, by omega⟩ (by dsimp; omega)
         have hlt : ((s + 1 : ℕ) : ℕ∞) < (((s + 1) + 1 : ℕ) : ℕ∞) := by norm_cast; omega
         exact hlt.trans hgt
     have hQanti : ∀ k₁ k₂, k₁ ≠ k₂ → ∀ t₁ t₂ : Fin l,
         Q k₁ t₁ ≠ Q k₂ t₂ ∧ ¬ G.Adj (Q k₁ t₁) (Q k₂ t₂) := by
       intro k₁ k₂ hne t₁ t₂
-      have he_ne : (e k₁).1 ≠ (e k₂).1 := fun h ↦ hne (e.injective (Subtype.ext h))
-      have h1S₀ : (e k₁).1 ∈ S₀ := hS₁_sub (e k₁).2
-      have h2S₀ : (e k₂).1 ∈ S₀ := hS₁_sub (e k₂).2
+      have he_ne : (e k₁).val ≠ (e k₂).val := fun h ↦ hne (e.injective (Subtype.ext h))
+      have h1S₀ : (e k₁).val ∈ S₀ := hS₁_sub (e k₁).property
+      have h2S₀ : (e k₂).val ∈ S₀ := hS₁_sub (e k₂).property
       by_cases ht₁ : 0 < t₁.val <;> by_cases ht₂ : 0 < t₂.val
       · rw [hQ_pos k₁ ht₁, hQ_pos k₂ ht₂]
-        exact hPanti (e k₁).1 (e k₂).1 he_ne _ _
+        exact hPanti (e k₁).val (e k₂).val he_ne _ _
       · have ht₂0 : t₂ = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [ht₂0, hQ_pos k₁ ht₁, hQ_0 k₂]
-        refine ⟨(hw_ne_P (e k₂).1 (e k₁).1 _).symm, ?_⟩
+        refine ⟨(hw_ne_P (e k₂).val (e k₁).val _).symm, ?_⟩
         by_cases ht1' : t₁.val - 1 = 0
         · have hidx : (⟨t₁.val - 1, by omega⟩ : Fin l) = ⟨0, by omega⟩ := Fin.ext ht1'
           rw [hidx]
-          exact fun hadj ↦ hS₁_ind (e k₂).1 (e k₂).2 (e k₁).1 (e k₁).2 he_ne.symm hadj.symm
-        · exact fun hadj ↦ hw_nonadj_pos (e k₂).1 (e k₁).1 ⟨t₁.val - 1, by omega⟩
+          exact fun hadj ↦ hS₁_ind (e k₂).val (e k₂).property (e k₁).val
+              (e k₁).property he_ne.symm hadj.symm
+        · exact fun hadj ↦ hw_nonadj_pos (e k₂).val (e k₁).val ⟨t₁.val - 1, by omega⟩
             (by dsimp; omega) hadj.symm
       · have ht₁0 : t₁ = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [ht₁0, hQ_0 k₁, hQ_pos k₂ ht₂]
-        refine ⟨hw_ne_P (e k₁).1 (e k₂).1 _, ?_⟩
+        refine ⟨hw_ne_P (e k₁).val (e k₂).val _, ?_⟩
         by_cases ht2' : t₂.val - 1 = 0
         · have hidx : (⟨t₂.val - 1, by omega⟩ : Fin l) = ⟨0, by omega⟩ := Fin.ext ht2'
           rw [hidx]
-          exact hS₁_ind (e k₁).1 (e k₁).2 (e k₂).1 (e k₂).2 he_ne
-        · exact hw_nonadj_pos (e k₁).1 (e k₂).1 ⟨t₂.val - 1, by omega⟩ (by dsimp; omega)
+          exact hS₁_ind (e k₁).val (e k₁).property (e k₂).val (e k₂).property he_ne
+        · exact hw_nonadj_pos (e k₁).val (e k₂).val ⟨t₂.val - 1, by omega⟩ (by dsimp; omega)
       · have ht₁0 : t₁ = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
         have ht₂0 : t₂ = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [ht₁0, ht₂0, hQ_0 k₁, hQ_0 k₂]
-        refine ⟨?_, hS₀_nonadj (e k₁).1 h1S₀ (e k₂).1 h2S₀⟩
+        refine ⟨?_, hS₀_nonadj (e k₁).val h1S₀ (e k₂).val h2S₀⟩
         intro heqw
-        have hadj : G.Adj (w (e k₁).1) (P (e k₂).1 ⟨0, by omega⟩) := heqw ▸ hw_adj (e k₂).1
-        exact hS₁_ind (e k₁).1 (e k₁).2 (e k₂).1 (e k₂).2 he_ne hadj
+        have hadj : G.Adj (w (e k₁).val) (P (e k₂).val ⟨0, by omega⟩) := heqw ▸ hw_adj (e k₂).val
+        exact hS₁_ind (e k₁).val (e k₁).property (e k₂).val (e k₂).property he_ne hadj
     exact ih (fun k hk ↦ hcol k (Nat.le_succ_of_le hk)) ⟨Q, hQ0, hQpos, hQanti⟩
 
 private lemma colorable_distLayer_of_not_hasInducedSubdividedStar {V : Type*} [Finite V]

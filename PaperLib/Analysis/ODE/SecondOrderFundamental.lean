@@ -62,6 +62,12 @@ second-order linear ordinary differential equation
   `ODE.eq_intervalIntegral_secondOrderFundamentalFun`,
   `ODE.eq_intervalIntegral_secondOrderFundamentalFun_of_isSecondOrderDampedMildSol`: Cramer
   variation-of-parameters representation formulas on compact intervals.
+
+## References
+
+* Leonid Berezansky, Elena Braverman, *Exponential stability for a system of second and first
+  order delay differential equations*, arXiv:2206.05792 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

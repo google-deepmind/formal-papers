@@ -57,6 +57,11 @@ for a linearly ordered vertex type `[LinearOrder V]`, proved under standard Lean
   `SimpleGraph.hasse_int_unique_lt_adj_and_not_isOrderIncreasingTree`,
   `SimpleGraph.isOrderIncreasingTree_starGraph_fin_three`,
   `SimpleGraph.isOrderIncreasingTree_pathGraph_three`
+
+## References
+
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,20 +356,20 @@ theorem isOrderIncreasingTree_comap_iff {V₁ V₂ : Type*} [LinearOrder V₁] [
 /-- Transport of increasing trees along an order isomorphism `e : V₁ ≃o V₂`. -/
 def IncreasingTree.congrOrderIso {V₁ V₂ : Type*} [LinearOrder V₁] [LinearOrder V₂]
     (e : V₁ ≃o V₂) : IncreasingTree V₁ ≃ IncreasingTree V₂ where
-  toFun T := ⟨T.1.comap e.symm, (isOrderIncreasingTree_comap_iff e.symm T.1).mpr T.2⟩
-  invFun T' := ⟨T'.1.comap e, (isOrderIncreasingTree_comap_iff e T'.1).mpr T'.2⟩
+  toFun T := ⟨T.val.comap e.symm, (isOrderIncreasingTree_comap_iff e.symm T.val).mpr T.property⟩
+  invFun T' := ⟨T'.val.comap e, (isOrderIncreasingTree_comap_iff e T'.val).mpr T'.property⟩
   left_inv T := Subtype.ext <| by ext u v; simp
   right_inv T' := Subtype.ext <| by ext u v; simp
 
 @[simp, grind =]
 theorem IncreasingTree.congrOrderIso_apply {V₁ V₂ : Type*} [LinearOrder V₁] [LinearOrder V₂]
     (e : V₁ ≃o V₂) (T : IncreasingTree V₁) :
-    (IncreasingTree.congrOrderIso e T).1 = T.1.comap e.symm := by rfl
+    (IncreasingTree.congrOrderIso e T).val = T.val.comap e.symm := by rfl
 
 @[simp, grind =]
 theorem IncreasingTree.congrOrderIso_symm_apply {V₁ V₂ : Type*} [LinearOrder V₁] [LinearOrder V₂]
     (e : V₁ ≃o V₂) (T' : IncreasingTree V₂) :
-    ((IncreasingTree.congrOrderIso e).symm T').1 = T'.1.comap e := by rfl
+    ((IncreasingTree.congrOrderIso e).symm T').val = T'.val.comap e := by rfl
 
 /-- The unique minimum vertex of a finite nonempty linearly ordered vertex type `V`. -/
 def minVertex (V : Type*) [Fintype V] [LinearOrder V] [Nonempty V] : V :=
@@ -434,92 +439,96 @@ theorem exists_iterate_eq_minVertex_of_lt (p : V → V)
 /-- Explicit bijection between increasing trees on `V` and sub-diagonal parent maps sending every
 non-minimum vertex `v ≠ minVertex V` to some `u < v`. -/
 noncomputable def increasingTreeEquivParentMap :
-    IncreasingTree V ≃ ∀ v : {v : V // v ≠ minVertex V}, {u : V // u < v.1} where
-  toFun T v := ⟨T.2.isTree.rootParent (minVertex V) v.1,
-    T.2.rootParent_lt_of_ne T.2.isTree minVertex_le v.2⟩
+    IncreasingTree V ≃ ∀ v : {v : V // v ≠ minVertex V}, {u : V // u < v.val} where
+  toFun T v := ⟨T.property.isTree.rootParent (minVertex V) v.val,
+    T.property.rootParent_lt_of_ne T.property.isTree minVertex_le v.property⟩
   invFun f := by
     classical
-    let p : V → V := fun v ↦ if hv : v = minVertex V then minVertex V else (f ⟨v, hv⟩).1
+    let p : V → V := fun v ↦ if hv : v = minVertex V then minVertex V else (f ⟨v, hv⟩).val
     have hp_root : p (minVertex V) = minVertex V := by simp [p]
     have hp_lt : ∀ v : V, v ≠ minVertex V → p v < v := fun v hv ↦ by
-      simp only [p, hv, ↓reduceDIte]; exact (f ⟨v, hv⟩).2
+      simp only [p, hv, ↓reduceDIte]; exact (f ⟨v, hv⟩).property
     let T0 := (rootedTreeEquivParentMap (minVertex V)).symm
       ⟨p, hp_root, exists_iterate_eq_minVertex_of_lt p hp_lt⟩
-    have hroot : T0.2.rootParent (minVertex V) = p := congrArg Subtype.val <|
+    have hroot : T0.property.rootParent (minVertex V) = p := congrArg Subtype.val <|
       Equiv.apply_symm_apply (rootedTreeEquivParentMap (minVertex V))
         ⟨p, hp_root, exists_iterate_eq_minVertex_of_lt p hp_lt⟩
-    exact ⟨T0.1, ⟨T0.2, minVertex V, minVertex_le, fun v hv ↦ hroot ▸ hp_lt v hv⟩⟩
+    exact ⟨T0.val, ⟨T0.property, minVertex V, minVertex_le, fun v hv ↦ hroot ▸ hp_lt v hv⟩⟩
   left_inv T := by
     classical
     refine Subtype.ext ?_
     dsimp only
     let p : V → V := fun v ↦
-      if hv : v = minVertex V then minVertex V else T.2.isTree.rootParent (minVertex V) v
-    have hpeq : p = T.2.isTree.rootParent (minVertex V) := by
+      if hv : v = minVertex V then minVertex V else T.property.isTree.rootParent (minVertex V) v
+    have hpeq : p = T.property.isTree.rootParent (minVertex V) := by
       ext v; by_cases hv : v = minVertex V <;> simp [p, hv]
     have hsub :
         (⟨p, by simp [p], exists_iterate_eq_minVertex_of_lt p (fun v hv ↦ by
           simp only [p, hv, ↓reduceDIte]
-          exact T.2.rootParent_lt_of_ne T.2.isTree minVertex_le hv)⟩ :
+          exact T.property.rootParent_lt_of_ne T.property.isTree minVertex_le hv)⟩ :
             {p : V → V // p (minVertex V) = minVertex V ∧ ∀ v, ∃ k, p^[k] v = minVertex V}) =
-          rootedTreeEquivParentMap (minVertex V) ⟨T.1, T.2.isTree⟩ :=
-      Subtype.ext <| (rootedTreeEquivParentMap_apply (minVertex V) ⟨T.1, T.2.isTree⟩).symm ▸ hpeq
-    have hsymm := Equiv.symm_apply_apply (rootedTreeEquivParentMap (minVertex V)) ⟨T.1, T.2.isTree⟩
+          rootedTreeEquivParentMap (minVertex V) ⟨T.val, T.property.isTree⟩ :=
+      Subtype.ext <| (rootedTreeEquivParentMap_apply
+          (minVertex V) ⟨T.val, T.property.isTree⟩).symm ▸ hpeq
+    have hsymm := Equiv.symm_apply_apply (rootedTreeEquivParentMap
+        (minVertex V)) ⟨T.val, T.property.isTree⟩
     exact congrArg Subtype.val
       ((congrArg (rootedTreeEquivParentMap (minVertex V)).symm hsub).trans hsymm)
   right_inv f := by
     classical
     ext v; dsimp only
-    let p : V → V := fun w ↦ if hw : w = minVertex V then minVertex V else (f ⟨w, hw⟩).1
+    let p : V → V := fun w ↦ if hw : w = minVertex V then minVertex V else (f ⟨w, hw⟩).val
     have hp_root : p (minVertex V) = minVertex V := by simp [p]
     have hp_lt : ∀ w : V, w ≠ minVertex V → p w < w := fun w hw ↦ by
-      simp only [p, hw, ↓reduceDIte]; exact (f ⟨w, hw⟩).2
+      simp only [p, hw, ↓reduceDIte]; exact (f ⟨w, hw⟩).property
     have hval := congrFun (congrArg Subtype.val (Equiv.apply_symm_apply
       (rootedTreeEquivParentMap (minVertex V))
-      ⟨p, hp_root, exists_iterate_eq_minVertex_of_lt p hp_lt⟩)) v.1
+      ⟨p, hp_root, exists_iterate_eq_minVertex_of_lt p hp_lt⟩)) v.val
     rw [rootedTreeEquivParentMap_apply] at hval
     change (((rootedTreeEquivParentMap (minVertex V)).symm
-      ⟨p, hp_root, exists_iterate_eq_minVertex_of_lt p hp_lt⟩).2.rootParent
-        (minVertex V)) v.1 = (f v).1
-    rw [hval]; simp [p, v.2]
+      ⟨p, hp_root, exists_iterate_eq_minVertex_of_lt p hp_lt⟩).property.rootParent
+        (minVertex V)) v.val = (f v).val
+    rw [hval]; simp [p, v.property]
 
 @[simp, grind =]
 theorem increasingTreeEquivParentMap_apply (T : IncreasingTree V)
     (v : {v : V // v ≠ minVertex V}) :
-    (increasingTreeEquivParentMap T v).1 = T.2.isTree.rootParent (minVertex V) v.1 := by rfl
+    (increasingTreeEquivParentMap T v).val = T.property.isTree.rootParent (minVertex V) v.val :=
+        by rfl
 
 /-- Evaluating `rootParent` on the inverse image of a sub-diagonal parent map `f` recovers `f`. -/
 theorem increasingTreeEquivParentMap_symm_apply_rootParent
-    (f : ∀ v : {v : V // v ≠ minVertex V}, {u : V // u < v.1})
+    (f : ∀ v : {v : V // v ≠ minVertex V}, {u : V // u < v.val})
     (v : {v : V // v ≠ minVertex V}) :
-    ((increasingTreeEquivParentMap (V := V)).symm f).2.isTree.rootParent (minVertex V) v.1 =
-      (f v).1 :=
+    ((increasingTreeEquivParentMap (V :=
+        V)).symm f).property.isTree.rootParent (minVertex V) v.val =
+      (f v).val :=
   congrArg Subtype.val
     (congrFun (Equiv.apply_symm_apply (increasingTreeEquivParentMap (V := V)) f) v)
 
 @[simp, grind =]
 theorem increasingTreeEquivParentMap_symm_apply
-    (f : ∀ v : {v : V // v ≠ minVertex V}, {u : V // u < v.1}) (u v : V) :
-    ((increasingTreeEquivParentMap (V := V)).symm f).1.Adj u v ↔
-      (∃ hu : u ≠ minVertex V, (f ⟨u, hu⟩).1 = v) ∨
-        (∃ hv : v ≠ minVertex V, (f ⟨v, hv⟩).1 = u) := by
+    (f : ∀ v : {v : V // v ≠ minVertex V}, {u : V // u < v.val}) (u v : V) :
+    ((increasingTreeEquivParentMap (V := V)).symm f).val.Adj u v ↔
+      (∃ hu : u ≠ minVertex V, (f ⟨u, hu⟩).val = v) ∨
+        (∃ hv : v ≠ minVertex V, (f ⟨v, hv⟩).val = u) := by
   let T := (increasingTreeEquivParentMap (V := V)).symm f
-  change T.1.Adj u v ↔ _
-  rw [T.2.isTree.adj_iff_rootParent (minVertex V) u v]
+  change T.val.Adj u v ↔ _
+  rw [T.property.isTree.adj_iff_rootParent (minVertex V) u v]
   constructor
   · rintro ⟨hne, hpu | hpv⟩
     · have hu : u ≠ minVertex V := by
-        rintro rfl; rw [T.2.isTree.rootParent_self] at hpu; exact hne hpu
+        rintro rfl; rw [T.property.isTree.rootParent_self] at hpu; exact hne hpu
       exact Or.inl ⟨hu, (increasingTreeEquivParentMap_symm_apply_rootParent f ⟨u, hu⟩).symm.trans
         hpu⟩
     · have hv : v ≠ minVertex V := by
-        rintro rfl; rw [T.2.isTree.rootParent_self] at hpv; exact hne hpv.symm
+        rintro rfl; rw [T.property.isTree.rootParent_self] at hpv; exact hne hpv.symm
       exact Or.inr ⟨hv, (increasingTreeEquivParentMap_symm_apply_rootParent f ⟨v, hv⟩).symm.trans
         hpv⟩
   · rintro (⟨hu, hfu⟩ | ⟨hv, hfv⟩)
-    · exact ⟨ne_of_gt (hfu ▸ (f ⟨u, hu⟩).2), Or.inl <|
+    · exact ⟨ne_of_gt (hfu ▸ (f ⟨u, hu⟩).property), Or.inl <|
         (increasingTreeEquivParentMap_symm_apply_rootParent f ⟨u, hu⟩).trans hfu⟩
-    · exact ⟨ne_of_lt (hfv ▸ (f ⟨v, hv⟩).2), Or.inr <|
+    · exact ⟨ne_of_lt (hfv ▸ (f ⟨v, hv⟩).property), Or.inr <|
         (increasingTreeEquivParentMap_symm_apply_rootParent f ⟨v, hv⟩).trans hfv⟩
 
 end FiniteOrder
@@ -533,16 +542,16 @@ noncomputable def orderIsoFinOfCardEq {V : Type*} [Fintype V] [LinearOrder V] {k
 /-- Explicit bijection between increasing trees on `Fin (n + 1)` and sub-diagonal parent sequences
 `∀ i : Fin n, Fin (i.1 + 1)`, sending `i` to the parent of `i.succ`. -/
 noncomputable def increasingTreeFinSuccEquiv (n : ℕ) :
-    IncreasingTree (Fin (n + 1)) ≃ ∀ i : Fin n, Fin (i.1 + 1) where
-  toFun T i := ⟨((increasingTreeEquivParentMap T) ⟨i.succ, by simp⟩).1.1,
-    ((increasingTreeEquivParentMap T) ⟨i.succ, by simp⟩).2⟩
+    IncreasingTree (Fin (n + 1)) ≃ ∀ i : Fin n, Fin (i.val + 1) where
+  toFun T i := ⟨((increasingTreeEquivParentMap T) ⟨i.succ, by simp⟩).val.val,
+    ((increasingTreeEquivParentMap T) ⟨i.succ, by simp⟩).property⟩
   invFun f := (increasingTreeEquivParentMap (V := Fin (n + 1))).symm fun v ↦
-    let i := v.1.pred (by simpa [minVertex_fin] using v.2)
-    ⟨⟨(f i).1, by omega⟩, by
-      change (f i).1 < v.1.1
-      have hv0 : v.1 ≠ 0 := by simpa [minVertex_fin] using v.2
-      have hlt : (f i).1 < i.1 + 1 := (f i).2
-      have hval : i.1 + 1 = v.1.1 := by rw [← Fin.val_succ, Fin.succ_pred v.1 hv0]
+    let i := v.val.pred (by simpa [minVertex_fin] using v.property)
+    ⟨⟨(f i).val, by omega⟩, by
+      change (f i).val < v.val.val
+      have hv0 : v.val ≠ 0 := by simpa [minVertex_fin] using v.property
+      have hlt : (f i).val < i.val + 1 := (f i).isLt
+      have hval : i.val + 1 = v.val.val := by rw [← Fin.val_succ, Fin.succ_pred v.val hv0]
       omega⟩
   left_inv T := by
     apply increasingTreeEquivParentMap.injective
@@ -556,8 +565,8 @@ noncomputable def increasingTreeFinSuccEquiv (n : ℕ) :
 @[simp, grind =]
 theorem increasingTreeFinSuccEquiv_apply_val (n : ℕ)
     (T : IncreasingTree (Fin (n + 1))) (i : Fin n) :
-    (increasingTreeFinSuccEquiv n T i).1 =
-      (T.2.isTree.rootParent (minVertex (Fin (n + 1))) i.succ).1 := by rfl
+    (increasingTreeFinSuccEquiv n T i).val =
+      (T.property.isTree.rootParent (minVertex (Fin (n + 1))) i.succ).val := by rfl
 
 /-- The number of increasing trees on a finite nonempty linearly ordered vertex type `V` is
 `(Fintype.card V - 1)!`. -/
@@ -565,7 +574,7 @@ theorem fintypeCard_increasingTree (V : Type*) [Fintype V] [LinearOrder V] [None
     Fintype.card (IncreasingTree V) = (Fintype.card V - 1)! := by
   let n := Fintype.card V - 1
   have hcard : Fintype.card V = n + 1 := (Nat.sub_add_cancel (@Fintype.card_pos V _ _)).symm
-  have heqv : IncreasingTree V ≃ ∀ i : Fin n, Fin (i.1 + 1) :=
+  have heqv : IncreasingTree V ≃ ∀ i : Fin n, Fin (i.val + 1) :=
     (IncreasingTree.congrOrderIso (orderIsoFinOfCardEq hcard).symm).trans
       (increasingTreeFinSuccEquiv n)
   rw [Fintype.card_congr heqv, Fintype.card_pi]
@@ -608,11 +617,11 @@ private lemma isTree_induce_sector_aux (hT : T.IsTree) (r v : V) :
   have hne : Nonempty ↥(hT.sector r v) := hT.nonempty_sector r v
   refine ⟨⟨fun x y ↦ ?_⟩, hT.isAcyclic.induce _⟩
   have rx : (T.induce (hT.sector r v)).Reachable ⟨v, hT.self_mem_sector r v⟩ x :=
-    ((hT.uniquePath v x.1).induce (hT.sector r v)
-      fun u hu ↦ mem_sector_of_mem_uniquePath_support hT x.2 hu).reachable
+    ((hT.uniquePath v x.val).induce (hT.sector r v)
+      fun u hu ↦ mem_sector_of_mem_uniquePath_support hT x.property hu).reachable
   have ry : (T.induce (hT.sector r v)).Reachable ⟨v, hT.self_mem_sector r v⟩ y :=
-    ((hT.uniquePath v y.1).induce (hT.sector r v)
-      fun u hu ↦ mem_sector_of_mem_uniquePath_support hT y.2 hu).reachable
+    ((hT.uniquePath v y.val).induce (hT.sector r v)
+      fun u hu ↦ mem_sector_of_mem_uniquePath_support hT y.property hu).reachable
   exact rx.symm.trans ry
 
 /-- When `v ≠ r`, the root `r` lies in the complement `(hT.sector r v)ᶜ`. -/
@@ -645,11 +654,11 @@ private lemma isTree_induce_compl_sector_aux (hT : T.IsTree) {r v : V} (hv : v �
   have hne : Nonempty ↥(hT.sector r v)ᶜ := hT.nonempty_compl_sector hv
   refine ⟨⟨fun x y ↦ ?_⟩, hT.isAcyclic.induce _⟩
   have rx : (T.induce (hT.sector r v)ᶜ).Reachable ⟨r, hT.root_mem_compl_sector hv⟩ x :=
-    ((hT.uniquePath r x.1).induce (hT.sector r v)ᶜ
-      fun u hu ↦ mem_compl_sector_of_mem_uniquePath_support hT x.2 hu).reachable
+    ((hT.uniquePath r x.val).induce (hT.sector r v)ᶜ
+      fun u hu ↦ mem_compl_sector_of_mem_uniquePath_support hT x.property hu).reachable
   have ry : (T.induce (hT.sector r v)ᶜ).Reachable ⟨r, hT.root_mem_compl_sector hv⟩ y :=
-    ((hT.uniquePath r y.1).induce (hT.sector r v)ᶜ
-      fun u hu ↦ mem_compl_sector_of_mem_uniquePath_support hT y.2 hu).reachable
+    ((hT.uniquePath r y.val).induce (hT.sector r v)ᶜ
+      fun u hu ↦ mem_compl_sector_of_mem_uniquePath_support hT y.property hu).reachable
   exact rx.symm.trans ry
 
 /-- When `v ≠ r`, the unique edge of `T` crossing between `hT.sector r v` and `(hT.sector r v)ᶜ`
@@ -735,15 +744,15 @@ theorem IsOrderIncreasingTree.induce_sector {T : SimpleGraph V} (h : T.IsOrderIn
   rw [isOrderIncreasingTree_iff_uniquePath_isChain]
   have hTS : (T.induce (hT.sector r v)).IsTree := isTree_induce_sector_aux hT r v
   refine ⟨hTS, ⟨v, hT.self_mem_sector r v⟩, fun w ↦ ?_⟩
-  have hmem : ∀ u ∈ (hT.uniquePath v w.1).support, u ∈ hT.sector r v :=
-    fun u hu ↦ mem_sector_of_mem_uniquePath_support hT w.2 hu
-  have hp_eq : (hT.uniquePath v w.1).induce (hT.sector r v) hmem =
+  have hmem : ∀ u ∈ (hT.uniquePath v w.val).support, u ∈ hT.sector r v :=
+    fun u hu ↦ mem_sector_of_mem_uniquePath_support hT w.property hu
+  have hp_eq : (hT.uniquePath v w.val).induce (hT.sector r v) hmem =
       hTS.uniquePath ⟨v, hT.self_mem_sector r v⟩ w :=
-    hTS.uniquePath_eq_of_isPath (isPath_induce (hT.uniquePath_isPath v w.1) hmem)
+    hTS.uniquePath_eq_of_isPath (isPath_induce (hT.uniquePath_isPath v w.val) hmem)
   have hc : ((hTS.uniquePath ⟨v, hT.self_mem_sector r v⟩ w).support.map Subtype.val).IsChain
       (· < ·) := by
     rw [← hp_eq, support_induce_map_val]
-    exact uniquePath_isChain_of_isAncestor h hT hr (hT.mem_sector_iff.mp w.2)
+    exact uniquePath_isChain_of_isAncestor h hT hr (hT.mem_sector_iff.mp w.property)
   exact List.isChain_of_isChain_map Subtype.val (fun _ _ hlt ↦ hlt) hc
 
 /-- In an increasing tree `T` with global minimum `r`, for any non-root vertex `v ≠ r`, the
@@ -754,15 +763,15 @@ theorem IsOrderIncreasingTree.induce_compl_sector {T : SimpleGraph V} (h : T.IsO
   rw [isOrderIncreasingTree_iff_uniquePath_isChain]
   have hTSc : (T.induce (hT.sector r v)ᶜ).IsTree := isTree_induce_compl_sector_aux hT hv
   refine ⟨hTSc, ⟨r, hT.root_mem_compl_sector hv⟩, fun w ↦ ?_⟩
-  have hmem : ∀ u ∈ (hT.uniquePath r w.1).support, u ∈ (hT.sector r v)ᶜ :=
-    fun u hu ↦ mem_compl_sector_of_mem_uniquePath_support hT w.2 hu
-  have hp_eq : (hT.uniquePath r w.1).induce (hT.sector r v)ᶜ hmem =
+  have hmem : ∀ u ∈ (hT.uniquePath r w.val).support, u ∈ (hT.sector r v)ᶜ :=
+    fun u hu ↦ mem_compl_sector_of_mem_uniquePath_support hT w.property hu
+  have hp_eq : (hT.uniquePath r w.val).induce (hT.sector r v)ᶜ hmem =
       hTSc.uniquePath ⟨r, hT.root_mem_compl_sector hv⟩ w :=
-    hTSc.uniquePath_eq_of_isPath (isPath_induce (hT.uniquePath_isPath r w.1) hmem)
+    hTSc.uniquePath_eq_of_isPath (isPath_induce (hT.uniquePath_isPath r w.val) hmem)
   have hc : ((hTSc.uniquePath ⟨r, hT.root_mem_compl_sector hv⟩ w).support.map Subtype.val).IsChain
       (· < ·) := by
     rw [← hp_eq, support_induce_map_val]
-    exact h.uniquePath_isChain hT hr w.1
+    exact h.uniquePath_isChain hT hr w.val
   exact List.isChain_of_isChain_map Subtype.val (fun _ _ hlt ↦ hlt) hc
 
 end IncreasingSector
@@ -774,48 +783,50 @@ variable {V : Type*} [Fintype V] [LinearOrder V] [Nonempty V]
 /-- For `T : IncreasingTree V` and `v : V`, `v` is the minimum element of its descendant sector
 `T.2.isTree.sector (minVertex V) v`. -/
 theorem IncreasingTree.le_of_mem_sector (T : IncreasingTree V) {v w : V}
-    (hw : w ∈ T.2.isTree.sector (minVertex V) v) : v ≤ w :=
-  T.2.le_of_mem_sector T.2.isTree minVertex_le hw
+    (hw : w ∈ T.property.isTree.sector (minVertex V) v) : v ≤ w :=
+  T.property.le_of_mem_sector T.property.isTree minVertex_le hw
 
 /-- For `T : IncreasingTree V` and `v : V`, the induced subgraph on
 `T.2.isTree.sector (minVertex V) v` is an increasing tree. -/
 theorem IncreasingTree.isOrderIncreasingTree_induce_sector (T : IncreasingTree V) (v : V) :
-    (T.1.induce (T.2.isTree.sector (minVertex V) v)).IsOrderIncreasingTree :=
-  T.2.induce_sector T.2.isTree minVertex_le v
+    (T.val.induce (T.property.isTree.sector (minVertex V) v)).IsOrderIncreasingTree :=
+  T.property.induce_sector T.property.isTree minVertex_le v
 
 /-- Bundled descendant subtree of `T : IncreasingTree V` rooted at `v : V`. -/
 def IncreasingTree.induceSector (T : IncreasingTree V) (v : V) :
-    IncreasingTree ↥(T.2.isTree.sector (minVertex V) v) :=
-  ⟨T.1.induce (T.2.isTree.sector (minVertex V) v), T.isOrderIncreasingTree_induce_sector v⟩
+    IncreasingTree ↥(T.property.isTree.sector (minVertex V) v) :=
+  ⟨T.val.induce (T.property.isTree.sector (minVertex V) v), T.isOrderIncreasingTree_induce_sector v⟩
 
 @[simp, grind =]
 theorem IncreasingTree.induceSector_val (T : IncreasingTree V) (v : V) :
-    (T.induceSector v).1 = T.1.induce (T.2.isTree.sector (minVertex V) v) := by rfl
+    (T.induceSector v).val = T.val.induce (T.property.isTree.sector (minVertex V) v) := by rfl
 
 /-- For `T : IncreasingTree V` and `v ≠ minVertex V`, `minVertex V` belongs to the complement
 `(T.2.isTree.sector (minVertex V) v)ᶜ` and is its minimum element. -/
 theorem IncreasingTree.minVertex_mem_compl_sector (T : IncreasingTree V) {v : V}
     (hv : v ≠ minVertex V) :
-    minVertex V ∈ (T.2.isTree.sector (minVertex V) v)ᶜ :=
-  T.2.isTree.root_mem_compl_sector hv
+    minVertex V ∈ (T.property.isTree.sector (minVertex V) v)ᶜ :=
+  T.property.isTree.root_mem_compl_sector hv
 
 /-- For `T : IncreasingTree V` and `v ≠ minVertex V`, the induced subgraph on the complement
 `(T.2.isTree.sector (minVertex V) v)ᶜ` is an increasing tree. -/
 theorem IncreasingTree.isOrderIncreasingTree_induce_compl_sector (T : IncreasingTree V) {v : V}
     (hv : v ≠ minVertex V) :
-    (T.1.induce (T.2.isTree.sector (minVertex V) v)ᶜ).IsOrderIncreasingTree :=
-  T.2.induce_compl_sector T.2.isTree minVertex_le hv
+    (T.val.induce (T.property.isTree.sector (minVertex V) v)ᶜ).IsOrderIncreasingTree :=
+  T.property.induce_compl_sector T.property.isTree minVertex_le hv
 
 /-- Bundled complement subtree of `T : IncreasingTree V` after excising the sector at
 `v ≠ minVertex V`. -/
 def IncreasingTree.induceComplSector (T : IncreasingTree V) {v : V} (hv : v ≠ minVertex V) :
-    IncreasingTree ↥(T.2.isTree.sector (minVertex V) v)ᶜ :=
-  ⟨T.1.induce (T.2.isTree.sector (minVertex V) v)ᶜ, T.isOrderIncreasingTree_induce_compl_sector hv⟩
+    IncreasingTree ↥(T.property.isTree.sector (minVertex V) v)ᶜ :=
+  ⟨T.val.induce (T.property.isTree.sector
+      (minVertex V) v)ᶜ, T.isOrderIncreasingTree_induce_compl_sector hv⟩
 
 @[simp, grind =]
 theorem IncreasingTree.induceComplSector_val (T : IncreasingTree V) {v : V}
     (hv : v ≠ minVertex V) :
-    (T.induceComplSector hv).1 = T.1.induce (T.2.isTree.sector (minVertex V) v)ᶜ := by rfl
+    (T.induceComplSector hv).val = T.val.induce (T.property.isTree.sector (minVertex V) v)ᶜ := by
+        rfl
 
 end BundledIncreasingSector
 

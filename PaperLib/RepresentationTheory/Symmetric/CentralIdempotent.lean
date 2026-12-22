@@ -74,6 +74,12 @@ arbitrary field $F$ with $\mathrm{char}(F) = 0$ or $d < \mathrm{char}(F)$ (equiv
   `TauCeti.spechtMult_ofMulAction_eq_of_almostConjugate`: Frobenius reciprocity for fixed spaces,
   isotypic decomposition of invariants, characteristic invariance of dimensions, and Gassmann
   invariance over semisimple fields.
+
+## References
+
+* Wouter Castryck, Floris Vermeulen, Yongqiang Zhao, *Scrollar invariants, syzygies and
+  representations of the symmetric group*, arXiv:2201.06322 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -162,7 +168,7 @@ private theorem spechtBlockSumInt_coeff {d : ℕ} (μ : d.Partition) (σ : Equiv
       (Module.finrank ℚ (spechtModule (R := ℚ) μ) : ℤ) * spechtChar μ σ := by
   classical
   rw [spechtBlockSumInt, MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, Finset.sum_eq_single σ (fun _ _ h ↦ by simp [h]) (by simp)]; simp
+    sum_apply, Finset.sum_eq_single σ (fun _ _ h ↦ by simp [h]) (by simp)]; simp
 
 private theorem mapRingHom_spechtBlockSumInt_rat {d : ℕ} (μ : d.Partition) :
     MonoidAlgebra.mapRingHom _ (Int.castRingHom ℚ) (spechtBlockSumInt μ) =
@@ -197,7 +203,7 @@ theorem spechtBlockIdempotent_coeff (F : Type*) [Field F] {d : ℕ} (μ : d.Part
         (spechtChar μ σ : F) := by
   classical
   rw [spechtBlockIdempotent_def, MonoidAlgebra.coeff_smul_apply, smul_eq_mul,
-    MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single σ (fun _ _ h ↦ by simp [h]) (by simp)]; simp
 
 /-- The coefficient of `1` in `spechtBlockIdempotent F μ` is `(d! : F)⁻¹ * (f^μ : F)^2`. -/
@@ -382,7 +388,7 @@ theorem asAlgebraHom_spechtBlockIdempotent_spechtModule (F : Type*) [Field F] {d
     | zero => split_ifs <;> simp
     | add _ _ _ _ hx hy => rw [map_add, smul_add, hx, hy]; split_ifs <;> simp
     | smul _ _ _ hx => rw [map_smul, smul_comm, hx]; split_ifs <;> simp
-  rw [hgoal _ (spechtSubrepresentation_toSubmodule (R := F) (ofPartition ν) ▸ v.2)]
+  rw [hgoal _ (spechtSubrepresentation_toSubmodule (R := F) (ofPartition ν) ▸ v.property)]
   split_ifs <;> rfl
 
 /-- `spechtBlockIdempotent F μ` acts as the identity on `spechtModule (R := F) μ`. -/
@@ -622,7 +628,7 @@ private theorem spechtIdealOver_equiv_spechtSubrepresentation {F : Type*} [Field
     let cI : I := ⟨c, Ideal.subset_span rfl⟩
     refine ⟨fun _ _ hrs ↦ smul_left_injective F hc_ne
       (congrArg (fun f : IntertwiningMap ρI ρI ↦ (f cI : A)) hrs), fun f ↦ ?_⟩
-    obtain ⟨a, ha⟩ := (hmemI (f cI : A)).mp (f cI).2
+    obtain ⟨a, ha⟩ := (hmemI (f cI : A)).mp (f cI).property
     obtain ⟨κ, hκ⟩ := exists_eq_smul_youngSymmetrizer_mul_mul_over F t a
     have hfc : (f cI : A) = (H⁻¹ * κ) • c := by
       have h1 : H • cI = ρI.asAlgebraHom c cI := Subtype.ext <| by
@@ -633,19 +639,19 @@ private theorem spechtIdealOver_equiv_spechtSubrepresentation {F : Type*} [Field
       rwa [Submodule.coe_smul_of_tower, hρI_act, ← ha, ← mul_assoc, hκ, ha, smul_smul,
         inv_mul_cancel₀ hhook_ne, one_smul, smul_smul] at h2
     refine ⟨H⁻¹ * κ, IntertwiningMap.ext (LinearMap.ext fun x ↦ Subtype.ext ?_)⟩
-    obtain ⟨b, hb⟩ := (hmemI (x : A)).mp x.2
+    obtain ⟨b, hb⟩ := (hmemI (x : A)).mp x.property
     have hx : x = ρI.asAlgebraHom b cI := Subtype.ext (by rw [hρI_act]; exact hb.symm)
     change ((H⁻¹ * κ) • (x : A)) = (f x : A)
     rw [hx, f.apply_asAlgebraHom b cI, hρI_act, hρI_act, hfc, mul_smul_comm]
   have hmemS : ∀ x : I, P.asAlgebraHom (x : A) (MonoidAlgebra.single (tabloid t) 1) ∈
       spechtSubrepresentation (R := F) μ := fun x ↦ by
-    obtain ⟨a, ha⟩ := (hmemI (x : A)).mp x.2; rw [← ha]; dsimp only [c]
+    obtain ⟨a, ha⟩ := (hmemI (x : A)).mp x.property; rw [← ha]; dsimp only [c]
     rw [youngSymmetrizer_def, ← mul_assoc, map_mul, mul_apply_eq_comp, ← polytabloid_def]
     let p : (spechtSubrepresentation (R := F) μ).toSubmodule :=
       ⟨polytabloid (R := F) t, polytabloid_mem_spechtSubrepresentation t⟩
     rw [show polytabloid (R := F) t = (p : _) from rfl,
       ← Subrepresentation.coe_toRepresentation_asAlgebraHom_apply]
-    exact ((spechtSubrepresentation (R := F) μ).toRepresentation.asAlgebraHom _ p).2
+    exact ((spechtSubrepresentation (R := F) μ).toRepresentation.asAlgebraHom _ p).property
   let φ : IntertwiningMap ρI (spechtSubrepresentation (R := F) μ).toRepresentation :=
     { toLinearMap :=
         { toFun := fun x ↦ ⟨P.asAlgebraHom (x : A) (MonoidAlgebra.single (tabloid t) 1), hmemS x⟩
@@ -1068,7 +1074,7 @@ private theorem asAlgebraHom_spechtBlockIdempotent_isotypic [NeZero (d.factorial
     (spechtIsotypicComponent ρ μ).toRepresentation.asAlgebraHom
       (spechtBlockIdempotent F μ) = LinearMap.id := LinearMap.ext fun v ↦ Subtype.ext <| by
   rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
-    (mem_spechtIsotypicComponent_iff ρ μ).mp v.2]; rfl
+    (mem_spechtIsotypicComponent_iff ρ μ).mp v.property]; rfl
 
 /-- **Dimension of a Specht isotypic component**: for finite-dimensional `ρ`,
 `finrank F (spechtIsotypicComponent ρ μ) = spechtMult ρ μ * finrank F (spechtModule (R := F) μ)`. -/
@@ -1145,15 +1151,17 @@ noncomputable def intertwiningMapOfMulActionQuotientEquivInvariants {R G V : Typ
       Representation.invariants (ρ.comp H.subtype) where
   toFun f := ⟨f (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1),
     (Representation.mem_invariants _ _).mpr fun h ↦ by
-      change ρ h.1 (f (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1)) = _
-      rw [← f.isIntertwining _ _ h.1 (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1),
+      change ρ h.val (f (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1)) = _
+      rw [← f.isIntertwining _ _ h.val (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1),
         Representation.ofMulAction_single,
-        show h.1 • (QuotientGroup.mk 1 : G ⧸ H) = QuotientGroup.mk 1 by
-          rw [MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, QuotientGroup.eq]; simp [h.2]]⟩
+        show h.val • (QuotientGroup.mk 1 : G ⧸ H) = QuotientGroup.mk 1 by
+          rw [MulAction.Quotient.smul_coe, smul_eq_mul, mul_one,
+            QuotientGroup.eq]; simp [h.property]]⟩
   invFun v :=
     { toLinearMap := (MonoidAlgebra.basis (G ⧸ H) R).constr R fun q ↦
-        Quotient.liftOn' q (fun g ↦ ρ g v.1) fun g₁ g₂ hrel ↦ by
-          have hv : ρ (g₁⁻¹ * g₂) v.1 = v.1 := v.2 ⟨g₁⁻¹ * g₂, QuotientGroup.leftRel_apply.mp hrel⟩
+        Quotient.liftOn' q (fun g ↦ ρ g v.val) fun g₁ g₂ hrel ↦ by
+          have hv : ρ (g₁⁻¹ * g₂) v.val = v.val :=
+            v.property ⟨g₁⁻¹ * g₂, QuotientGroup.leftRel_apply.mp hrel⟩
           exact (congrArg (ρ g₁) hv.symm).trans
             (by rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left])
       isIntertwining' := fun g ↦ (MonoidAlgebra.basis (G ⧸ H) R).ext fun q ↦ by
@@ -1163,7 +1171,7 @@ noncomputable def intertwiningMapOfMulActionQuotientEquivInvariants {R G V : Typ
             MonoidAlgebra.basis_apply, Representation.ofMulAction_single,
             MulAction.Quotient.smul_coe, smul_eq_mul, ← MonoidAlgebra.basis_apply,
             Module.Basis.constr_basis]
-          change ρ (g * x) v.1 = ρ g (ρ x v.1); rw [map_mul, mul_apply_eq_comp] }
+          change ρ (g * x) v.val = ρ g (ρ x v.val); rw [map_mul, mul_apply_eq_comp] }
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
   left_inv f := IntertwiningMap.ext <| (MonoidAlgebra.basis (G ⧸ H) R).ext fun q ↦ by
@@ -1178,8 +1186,8 @@ noncomputable def intertwiningMapOfMulActionQuotientEquivInvariants {R G V : Typ
         Representation.ofMulAction_single, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
   right_inv v := Subtype.ext <| by
     change ((MonoidAlgebra.basis (G ⧸ H) R).constr R _)
-      (MonoidAlgebra.basis (G ⧸ H) R (QuotientGroup.mk 1)) = v.1
-    rw [Module.Basis.constr_basis]; change ρ 1 v.1 = v.1; simp
+      (MonoidAlgebra.basis (G ⧸ H) R (QuotientGroup.mk 1)) = v.val
+    rw [Module.Basis.constr_basis]; change ρ 1 v.val = v.val; simp
 
 @[simp, grind =]
 theorem coe_intertwiningMapOfMulActionQuotientEquivInvariants_apply {R G V : Type*} [CommRing R]
@@ -1194,9 +1202,9 @@ theorem intertwiningMapOfMulActionQuotientEquivInvariants_symm_single {R G V : T
     (v : Representation.invariants (ρ.comp H.subtype)) (g : G) :
     (intertwiningMapOfMulActionQuotientEquivInvariants H ρ).symm v
         (MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ H) 1) =
-      ρ g v.1 := by
+      ρ g v.val := by
   change ((MonoidAlgebra.basis (G ⧸ H) R).constr R _)
-    (MonoidAlgebra.basis (G ⧸ H) R (QuotientGroup.mk g)) = ρ g v.1
+    (MonoidAlgebra.basis (G ⧸ H) R (QuotientGroup.mk g)) = ρ g v.val
   rw [Module.Basis.constr_basis]; rfl
 
 /-- **Fixed space and induced multiplicity**: for any finite-dimensional representation `ρ` of
@@ -1240,20 +1248,20 @@ theorem isInternal_invariants_spechtIsotypicComponent {F : Type*} [Field F] {d :
         (Representation.invariants (ρ.comp H.subtype)).subtype ≤
         ⨆ (ν : d.Partition) (_ : ν ≠ μ), (spechtIsotypicComponent ρ ν).toSubmodule := by
       simp only [Submodule.map_iSup]; exact iSup₂_mono fun _ _ ↦ Submodule.map_comap_le _ _
-    exact Submodule.disjoint_def.mp (hind.1 μ) x.1 hx (hle (Submodule.mem_map_of_mem hx'))
-  · have hmem : ∀ μ : d.Partition, ρ.asAlgebraHom (spechtBlockIdempotent F μ) v.1 ∈
+    exact Submodule.disjoint_def.mp (hind.1 μ) x.val hx (hle (Submodule.mem_map_of_mem hx'))
+  · have hmem : ∀ μ : d.Partition, ρ.asAlgebraHom (spechtBlockIdempotent F μ) v.val ∈
         Representation.invariants (ρ.comp H.subtype) := fun μ ↦
       (Representation.mem_invariants _ _).mpr fun h ↦ by
         have hact := LinearMap.congr_fun (congrArg ρ.asAlgebraHom
           (Subalgebra.mem_center_iff.mp (spechtBlockIdempotent_mem_center F μ)
-            (MonoidAlgebra.single h.1 1))) v.1
+            (MonoidAlgebra.single h.val 1))) v.val
         simp only [map_mul, mul_apply_eq_comp, Representation.asAlgebraHom_single_one] at hact
-        exact hact.trans (congrArg (ρ.asAlgebraHom (spechtBlockIdempotent F μ)) (v.2 h))
-    have hsum : ∑ μ : d.Partition, (⟨ρ.asAlgebraHom (spechtBlockIdempotent F μ) v.1, hmem μ⟩ :
+        exact hact.trans (congrArg (ρ.asAlgebraHom (spechtBlockIdempotent F μ)) (v.property h))
+    have hsum : ∑ μ : d.Partition, (⟨ρ.asAlgebraHom (spechtBlockIdempotent F μ) v.val, hmem μ⟩ :
         Representation.invariants (ρ.comp H.subtype)) = v := Subtype.ext <| by
       rw [Submodule.coe_sum, ← LinearMap.sum_apply, ← map_sum, sum_spechtBlockIdempotent_eq_one,
         map_one]; rfl
-    rw [← hsum]; exact Submodule.sum_mem _ fun μ _ ↦ Submodule.mem_iSup_of_mem μ ⟨v.1, rfl⟩
+    rw [← hsum]; exact Submodule.sum_mem _ fun μ _ ↦ Submodule.mem_iSup_of_mem μ ⟨v.val, rfl⟩
 
 /-- **Dimension of `H`-invariants of an isotypic component**:
 `finrank F (spechtIsotypicComponent ρ μ)^H = spechtMult ρ μ * finrank F (S^μ)^H`. -/
@@ -1283,35 +1291,37 @@ private theorem exists_fin_linearIndependent_comp {F ι V : Type*} [Field F] [Fi
     have hfr := finrank_span_eq_card hs_li
     rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq, hs_span] at hfr; exact hfr.symm
   let e := (Fintype.equivFinOfCardEq hs_card).symm
-  choose c hc using fun a ↦ hs_sub (e a).2
+  choose c hc using fun a ↦ hs_sub (e a).property
   exact ⟨c, (show f ∘ c = (fun x : s ↦ (x : V)) ∘ e from funext hc) ▸ hs_li.comp e e.injective⟩
 
-private theorem rank_map_intCast_le {ι : Type*} [Fintype ι] (F : Type*) [Field F]
+private theorem rank_map_intCast_le {ι : Type*} [Finite ι] (F : Type*) [Field F]
     (M : Matrix ι ι ℤ) :
     (M.map (Int.castRingHom F)).rank ≤ (M.map (Int.castRingHom ℚ)).rank := by
   classical
+  let _ : Fintype ι := Fintype.ofFinite ι
   let MF := M.map (Int.castRingHom F); let MQ := M.map (Int.castRingHom ℚ)
   obtain ⟨c, hcol_li⟩ := exists_fin_linearIndependent_comp (F := F) MF.col
   have hB_rank : (MF.submatrix id c).rank = MF.rank := by
-    rw [Matrix.rank_eq_finrank_span_cols, show (MF.submatrix id c).col = MF.col ∘ c from rfl,
-      finrank_span_eq_card hcol_li, Fintype.card_fin, Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.finrank_span_range_col (MF.submatrix id c),
+      show (MF.submatrix id c).col = MF.col ∘ c from rfl,
+      finrank_span_eq_card hcol_li, Fintype.card_fin, ← Matrix.finrank_span_range_col MF]
   obtain ⟨r', hrow_li'⟩ := exists_fin_linearIndependent_comp (F := F) (MF.submatrix id c).row
   have hcard : Module.finrank F (Submodule.span F (Set.range (MF.submatrix id c).row)) =
       Module.finrank F (Submodule.span F (Set.range MF.col)) := by
-    rw [← Matrix.rank_eq_finrank_span_row, hB_rank, Matrix.rank_eq_finrank_span_cols]
+    rw [Matrix.finrank_span_range_row, hB_rank, ← Matrix.finrank_span_range_col MF]
   let r := r' ∘ finCongr hcard.symm
   have hdetF : (MF.submatrix r c).det ≠ 0 := isUnit_iff_ne_zero.mp <|
     (Matrix.isUnit_iff_isUnit_det _).mp <| Matrix.linearIndependent_row_iff_isUnit.mp <|
       hrow_li'.comp (finCongr hcard.symm) (finCongr hcard.symm).injective
   have hdetQ : (MQ.submatrix r c).det ≠ 0 := by
-    rw [show (MQ.submatrix r c).det = ((M.submatrix r c).det : ℚ) by
-      simpa [MQ, Matrix.submatrix_map] using
-        (RingHom.map_det (Int.castRingHom ℚ) (M.submatrix r c)).symm]
+    rw [show (MQ.submatrix r c).det = ((M.submatrix r c).det : ℚ) from
+      (RingHom.map_det_submatrix (Int.castRingHom ℚ) M r c).symm]
     exact Int.cast_ne_zero.mpr fun h0 ↦ hdetF <| by
-      simpa [MF, Matrix.submatrix_map, h0] using
-        (RingHom.map_det (Int.castRingHom F) (M.submatrix r c)).symm
+      have h := (RingHom.map_det_submatrix (Int.castRingHom F) M r c).symm
+      rw [h0, map_zero] at h
+      exact h
   calc MF.rank = Fintype.card (Fin (Module.finrank F (Submodule.span F (Set.range MF.col)))) := by
-        rw [Fintype.card_fin, Matrix.rank_eq_finrank_span_cols]
+        rw [Fintype.card_fin, Matrix.finrank_span_range_col]
     _ = (MQ.submatrix r c).rank := (Matrix.rank_of_det_ne_zero hdetQ).symm
     _ ≤ MQ.rank := Matrix.rank_submatrix_le MQ r c
 

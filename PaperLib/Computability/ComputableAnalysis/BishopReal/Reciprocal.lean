@@ -31,6 +31,11 @@ dyadic regularity is preserved without eliminating `Prop` disjunctions into `Typ
   `binarySeries_eq_one_of_forall_true`, `halfPow_succ_le_binarySeries_of_true`,
   `binarySeries_pos_of_exists_true`, `exists_true_of_binarySeries_pos`,
   `abs_binarySeries_sub_partialSum_le`, and `abs_binarySeries_sub_le_of_eq_lt`.
+
+## References
+
+* Douglas S. Bridges, *Monotone convergence theorems equivalent to Markov's principle*,
+  arXiv:2606.08863 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -419,7 +419,7 @@ private theorem coeff_polyCoeffDerivFun (D : Derivation C K K) (p : K[X]) (n : �
     map_sum (Polynomial.lcoeff K n) _ _
   rw [hsum]
   simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hn
   · rfl
   · rw [Polynomial.notMem_support_iff.mp hn, D.map_zero]
@@ -551,7 +551,7 @@ private theorem exists_submatrix_det_ne_zero_of_linearIndependent {r N : ℕ}
   have hcard' : Fintype.card s = r := by
     rw [← Nat.card_eq_fintype_card, hcard]
   let e : Fin r ≃ s := (Fintype.equivFinOfCardEq hcard').symm
-  have hmem_range : ∀ k : Fin r, (e k : Fin r → K) ∈ Set.range col := fun k ↦ hs_sub (e k).2
+  have hmem_range : ∀ k : Fin r, (e k : Fin r → K) ∈ Set.range col := fun k ↦ hs_sub (e k).property
   let σ : Fin r → Fin N := fun k ↦ Classical.choose (hmem_range k)
   have hσ : ∀ k : Fin r, col (σ k) = (e k : Fin r → K) := fun k ↦
     Classical.choose_spec (hmem_range k)

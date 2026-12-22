@@ -29,6 +29,12 @@ Nielsen--Magesan--Johnston--Kribs Kraus formulas (`Matrix.processFidelity_krausC
   pure-state independence and unitary conjugation invariance of average gate fidelity.
 * `Matrix.processFidelity_krausChannel`, `Matrix.averageGateFidelity_krausChannel`: exact
   Kraus operator formulas for process fidelity and average gate fidelity.
+
+## References
+
+* Denis Janković, Jean-Gabriel Hartmann, Mario Ruben, Paul-Antoine Hervieux, *Noisy Qudit vs
+  Multiple Qubits : Conditions on Gate Efficiency for Enhancing Fidelity*, arXiv:2302.04543
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +181,7 @@ private lemma trace_pure_conj_linear_integral [Nonempty d]
         fun _ ↦ (Ψ 1).trace := by
       funext V
       have hUU : (V : Matrix d d ℂ) * (V : Matrix d d ℂ)ᴴ = 1 := by
-        rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem V.2]
+        rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem V.property]
       simp_rw [hρ1, Matrix.mul_one, hUU, Matrix.one_mul]
     rw [hfun, integral_const, probReal_univ, one_smul]
     have hsum : (∑ i : d, ∑ j : d, Ψ (Matrix.single i j (1 : ℂ)) i j) = (Ψ 1).trace := by
@@ -198,7 +204,7 @@ private lemma trace_pure_conj_linear_integral [Nonempty d]
   · have hd2 : 2 ≤ Fintype.card d := Nat.succ_le_of_lt hgt
     have hfV : Continuous (fun V : Matrix.unitaryGroup d ℂ ↦
         (V : Matrix d d ℂ) * ρ * (V : Matrix d d ℂ)ᴴ) :=
-      (continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.matrix_conjTranspose
+      (continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.matrix_conjTranspose
     have hsplit (V : Matrix.unitaryGroup d ℂ) :
         (((V : Matrix d d ℂ) * ρ * (V : Matrix d d ℂ)ᴴ) *
           Ψ ((V : Matrix d d ℂ) * ρ * (V : Matrix d d ℂ)ᴴ)).trace =
@@ -320,7 +326,7 @@ theorem averageGateFidelity_eq_processFidelity [Nonempty d]
     · intro x _ hx; simp [hx.symm]
     · simp
   have hUUinv : (U : Matrix d d ℂ) * (U : Matrix d d ℂ)ᴴ = 1 := by
-    rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.2]
+    rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.property]
   have hconj : (fun V : Matrix.unitaryGroup d ℂ ↦
       (((U : Matrix d d ℂ) * ((V : Matrix d d ℂ) * ρ₀ * (V : Matrix d d ℂ)ᴴ) *
         (U : Matrix d d ℂ)ᴴ) * Φ ((V : Matrix d d ℂ) * ρ₀ * (V : Matrix d d ℂ)ᴴ)).trace) =
@@ -338,7 +344,7 @@ theorem averageGateFidelity_eq_processFidelity [Nonempty d]
     simp only [Matrix.mul_assoc]
   have hfV : Continuous (fun V : Matrix.unitaryGroup d ℂ ↦
       (V : Matrix d d ℂ) * ρ₀ * (V : Matrix d d ℂ)ᴴ) :=
-    (continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.matrix_conjTranspose
+    (continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.matrix_conjTranspose
   have hint_c : Integrable (fun V : Matrix.unitaryGroup d ℂ ↦
       (((V : Matrix d d ℂ) * ρ₀ * (V : Matrix d d ℂ)ᴴ) *
         Ψ ((V : Matrix d d ℂ) * ρ₀ * (V : Matrix d d ℂ)ᴴ)).trace)
@@ -413,7 +419,7 @@ theorem averageGateFidelity_eq_integral [Nonempty d]
     simp only [Matrix.mul_assoc]
   have hfV : Continuous (fun V : Matrix.unitaryGroup d ℂ ↦
       (V : Matrix d d ℂ) * ρ * (V : Matrix d d ℂ)ᴴ) :=
-    (continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.matrix_conjTranspose
+    (continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.matrix_conjTranspose
   have hint_c : Integrable (fun V : Matrix.unitaryGroup d ℂ ↦
       (((V : Matrix d d ℂ) * ρ * (V : Matrix d d ℂ)ᴴ) *
         Ψ ((V : Matrix d d ℂ) * ρ * (V : Matrix d d ℂ)ᴴ)).trace)
@@ -439,7 +445,7 @@ theorem averageGateFidelity_eq_integral [Nonempty d]
     simpa [Complex.reCLM_apply] using Complex.reCLM.integral_comp_comm hint_c
   rw [hre, trace_pure_conj_linear_integral Ψ hρtr hρidem, averageGateFidelity_eq_processFidelity]
   have hUUinv : (U : Matrix d d ℂ) * (U : Matrix d d ℂ)ᴴ = 1 := by
-    rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.2]
+    rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.property]
   have hΨ1 : (Ψ 1).trace = (Φ 1).trace := by
     simp only [Ψ, LinearMap.comp_apply, unitaryChannel_apply, conjTranspose_conjTranspose]
     rw [trace_mul_cycle, hUUinv, Matrix.one_mul]
@@ -481,7 +487,7 @@ theorem averageGateFidelity_unitary_conj (Φ : Matrix d d ℂ →ₗ[ℂ] Matrix
         rw [← Unitary.star_eq_inv, Unitary.coe_star, star_eq_conjTranspose]
       simp [Submonoid.coe_mul, hRinv]
     have hRRinv : (R : Matrix d d ℂ) * (R : Matrix d d ℂ)ᴴ = 1 := by
-      rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem R.2]
+      rw [← star_eq_conjTranspose, Unitary.mul_star_self_of_mem R.property]
     have hfun : (fun V : Matrix.unitaryGroup d ℂ ↦
         RCLike.re ((((R⁻¹ * U * R : Matrix.unitaryGroup d ℂ) : Matrix d d ℂ) *
           ((V : Matrix d d ℂ) * ρ₀ * (V : Matrix d d ℂ)ᴴ) *

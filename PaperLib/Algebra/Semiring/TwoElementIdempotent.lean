@@ -32,6 +32,11 @@ pairwise separation witnesses.
 - `AddIdempSemiring.isFinitelyBased_L2`, `AddIdempSemiring.isFinitelyBased_R2`,
   `AddIdempSemiring.isFinitelyBased_M2`, `AddIdempSemiring.isFinitelyBased_D2`,
   `AddIdempSemiring.isFinitelyBased_T2`, `AddIdempSemiring.isFinitelyBased_N2`.
+
+## References
+
+* Xiaolei Shao, Mengya Yue, *The unique limit subvariety of the max-plus variety and finite
+  basis properties*, arXiv:2609.25843 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

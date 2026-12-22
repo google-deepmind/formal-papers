@@ -33,6 +33,11 @@ multilinear grid approximation, and finite-dimensional Prokhorov convergence to
 - **Positive `[Nontrivial]` witness and discontinuity counterexample**:
   `ProbabilityTheory.exists_tendstoInDistribution_cubeEmpiricalProcessD_stdBrownianBridge`,
   `ProbabilityTheory.not_tendstoInDistribution_atomic_twoPoint`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -58,7 +63,7 @@ private lemma countable_ratOneCubeSet (l : ℕ) : (ratOneCubeSet l).Countable :=
   have : Countable {y : ℝ // y ∈ T} :=
     ((Set.countable_range _).union (Set.countable_singleton _)).to_subtype
   exact Function.Injective.countable
-    (f := fun x : ratOneCubeSet l ↦ fun r ↦ (⟨(x.1 r : ℝ), x.2 r⟩ : {y : ℝ // y ∈ T}))
+    (f := fun x : ratOneCubeSet l ↦ fun r ↦ (⟨(x.val r : ℝ), x.property r⟩ : {y : ℝ // y ∈ T}))
     fun _ _ h ↦ Subtype.ext (funext fun r ↦ Subtype.ext
       (congrArg (Subtype.val : {y : ℝ // y ∈ T} → ℝ) (congrFun h r)))
 
@@ -68,7 +73,7 @@ private lemma exists_antitone_ratOneCubeSet_tendsto {l : ℕ} (x : Cube01 l) :
   have hcoord (r : Fin l) : ∃ s : ℕ → I,
       (∀ m, (s m : ℝ) ∈ Set.range ((↑) : ℚ → ℝ) ∪ {(1 : ℝ)}) ∧ (∀ m, x r ≤ s m) ∧
       Antitone s ∧ Tendsto (fun m ↦ (s m : ℝ)) atTop (𝓝 (x r : ℝ)) := by
-    rcases eq_or_lt_of_le (x r).2.2 with hx1 | hx1
+    rcases eq_or_lt_of_le (x r).property.2 with hx1 | hx1
     · exact ⟨fun _ ↦ 1, fun _ ↦ Or.inr rfl, fun _ ↦ unitInterval.le_one',
         fun _ _ _ ↦ le_rfl, by simp [hx1]⟩
     · choose q₀ hgt hlt using fun m : ℕ ↦ exists_rat_btwn (lt_min hx1
@@ -79,7 +84,7 @@ private lemma exists_antitone_ratOneCubeSet_tendsto {l : ℕ} (x : Cube01 l) :
         obtain ⟨j, _, hj⟩ := Finset.exists_mem_eq_inf'
           ⟨0, Finset.mem_range.mpr (Nat.succ_pos m)⟩ q₀
         change sℚ m = q₀ j at hj; exact ⟨hj ▸ (hgt j).le, hj ▸ (hlt j).le.trans (min_le_left _ _)⟩
-      refine ⟨fun m ↦ ⟨sℚ m, (x r).2.1.trans (hb m).1, (hb m).2⟩, fun m ↦ Or.inl ⟨sℚ m, rfl⟩,
+      refine ⟨fun m ↦ ⟨sℚ m, (x r).property.1.trans (hb m).1, (hb m).2⟩, fun m ↦ Or.inl ⟨sℚ m, rfl⟩,
         fun m ↦ (hb m).1, fun _ _ h ↦ Rat.cast_le.mpr
           (Finset.inf'_mono q₀ (Finset.range_mono (Nat.succ_le_succ h)) _),
         tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (by simpa using
@@ -112,13 +117,15 @@ private lemma bddAbove_range_abs_cubeEmpiricalProcess {l : ℕ} {Ω : Type*} (k 
 private lemma sSup_abs_cubeEmpiricalProcess_eq_ratOne {l : ℕ} {Ω : Type*} (k : ℕ)
     (Y : ℕ → Ω → Cube01 l) (ν : Measure (Cube01 l)) [IsFiniteMeasure ν] (ω : Ω) :
     sSup (Set.range fun x : Cube01 l ↦ |cubeEmpiricalProcess k Y (cubeCdf ν) ω x|) =
-      sSup (Set.range fun q : ratOneCubeSet l ↦ |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1|) := by
+      sSup (Set.range fun q : ratOneCubeSet l ↦ |cubeEmpiricalProcess k Y
+          (cubeCdf ν) ω q.val|) := by
   obtain ⟨B, hB⟩ := bddAbove_range_abs_cubeEmpiricalProcess k Y ν ω
   have hbddS : BddAbove (Set.range fun q : ratOneCubeSet l ↦
-      |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1|) :=
-    ⟨B, by rintro _ ⟨q, rfl⟩; exact hB ⟨q.1, rfl⟩⟩
+      |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.val|) :=
+    ⟨B, by rintro _ ⟨q, rfl⟩; exact hB ⟨q.val, rfl⟩⟩
   refine le_antisymm (csSup_le (Set.range_nonempty _) ?_)
-    (csSup_le ⟨_, ⟨⟨1, fun _ ↦ Or.inr rfl⟩, rfl⟩⟩ fun _ ⟨q, hq⟩ ↦ hq ▸ le_csSup ⟨B, hB⟩ ⟨q.1, rfl⟩)
+    (csSup_le ⟨_, ⟨⟨1, fun _ ↦ Or.inr rfl⟩, rfl⟩⟩ fun _ ⟨q, hq⟩ ↦ hq ▸ le_csSup ⟨B, hB⟩ ⟨q.val,
+        rfl⟩)
   rintro _ ⟨x, rfl⟩; dsimp only
   obtain ⟨q, hq_mem, hq_ge, hq_anti, hq_tend⟩ := exists_antitone_ratOneCubeSet_tendsto x
   have hInter : (⋂ m : ℕ, cubeQuadrant (q m)) = cubeQuadrant x := by
@@ -160,23 +167,23 @@ private lemma measurable_sSup_abs_cubeEmpiricalProcess {l : ℕ} {Ω : Type*} [M
   have : Countable (ratOneCubeSet l) := (countable_ratOneCubeSet l).to_subtype
   have heq : (fun ω ↦ sSup (Set.range fun x : Cube01 l ↦
         |cubeEmpiricalProcess k Y (cubeCdf ν) ω x|)) = fun ω ↦ (⨆ q : ratOneCubeSet l,
-        ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1|).toReal := by
+        ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.val|).toReal := by
     ext ω; rw [sSup_abs_cubeEmpiricalProcess_eq_ratOne]
     obtain ⟨B, hB⟩ := bddAbove_range_abs_cubeEmpiricalProcess k Y ν ω
     have hbdd : BddAbove (Set.range fun q : ratOneCubeSet l ↦
-        |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1|) :=
-      ⟨B, by rintro _ ⟨q, rfl⟩; exact hB ⟨q.1, rfl⟩⟩
+        |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.val|) :=
+      ⟨B, by rintro _ ⟨q, rfl⟩; exact hB ⟨q.val, rfl⟩⟩
     have htop : (⨆ q : ratOneCubeSet l,
-        ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1|) ≠ ⊤ :=
+        ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.val|) ≠ ⊤ :=
       ne_top_of_le_ne_top ENNReal.ofReal_ne_top
         (iSup_le fun q ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨q, rfl⟩))
     have hen : ENNReal.ofReal (sSup (Set.range fun q : ratOneCubeSet l ↦
-          |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1|)) =
-        ⨆ q : ratOneCubeSet l, ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.1| :=
+          |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.val|)) =
+        ⨆ q : ratOneCubeSet l, ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω q.val| :=
       le_antisymm ((ENNReal.ofReal_le_iff_le_toReal htop).mpr <| csSup_le ⟨_, ⟨⟨1,
         fun _ ↦ Or.inr rfl⟩, rfl⟩⟩ fun _ ⟨q, hq⟩ ↦ hq ▸ (ENNReal.ofReal_le_iff_le_toReal htop).mp
         (le_iSup (fun y : ratOneCubeSet l ↦
-          ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω y.1|) q))
+          ENNReal.ofReal |cubeEmpiricalProcess k Y (cubeCdf ν) ω y.val|) q))
         (iSup_le fun q ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨q, rfl⟩))
     rw [← hen, ENNReal.toReal_ofReal
       (le_csSup_of_le hbdd ⟨⟨1, fun _ ↦ Or.inr rfl⟩, rfl⟩ (abs_nonneg _))]
@@ -184,7 +191,7 @@ private lemma measurable_sSup_abs_cubeEmpiricalProcess {l : ℕ} {Ω : Type*} [M
     ENNReal.measurable_ofReal.comp <| continuous_abs.measurable.comp ?_
   simp_rw [cubeEmpiricalProcess_def, cubeEmpiricalCdf_def]
   exact measurable_const.mul ((measurable_const.mul (Finset.measurable_sum _ fun i hi ↦
-    (measurable_cubeQuadrantIndicator q.1).comp (hY i (Finset.mem_range.mp hi)))).sub
+    (measurable_cubeQuadrantIndicator q.val).comp (hY i (Finset.mem_range.mp hi)))).sub
       measurable_const)
 
 end MeasurableSupremum
@@ -207,7 +214,7 @@ private lemma tendstoInDistribution_of_measurePreserving {Ω Ω' : ℕ → Type*
     TendstoInDistribution Φ atTop Z P μ :=
   ⟨fun n ↦ (hΦ n).aemeasurable, hbig.aemeasurable_limit, hbig.tendsto.congr fun n ↦
     ProbabilityMeasure.toMeasure_injective (by
-      simp only [ProbabilityMeasure.coe_mk]
+      simp only [Measure.coe_toProbabilityMeasure]
       change (P' n).map (Φ n ∘ π n) = (P n).map (Φ n)
       rw [← Measure.map_map (hΦ n) (hmp n).measurable, (hmp n).map_eq])⟩
 
@@ -289,7 +296,7 @@ private lemma exists_row_sklar_pit_coupling {l : ℕ} {Ω : Type u} [MeasurableS
     have hU_ind : iIndepFun ((Finset.range 0).restrict U) P' := by
       rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S _ _
       have hS : S = ∅ := Finset.eq_empty_of_forall_notMem fun x _ ↦
-        (Nat.not_lt_zero x.1 (Finset.mem_range.mp x.2)).elim
+        (Nat.not_lt_zero x.val (Finset.mem_range.mp x.property)).elim
       rw [hS, Finset.prod_empty]; simp
     have hU_lip : HasLipschitzCubeMarginals (P'.map (U 0)) := by
       have : IsProbabilityMeasure (P'.map (U 0)) :=
@@ -308,7 +315,7 @@ private lemma exists_row_sklar_pit_coupling {l : ℕ} {Ω : Type u} [MeasurableS
       change P'.real ((U 0) ⁻¹' {z : Cube01 l | z r ≤ t}) = _
       rw [measureReal_congr hset_eq, show {p : Ω × (Fin l → ℝ) | p.2 r ≤ (t : ℝ)} =
         (fun p ↦ p.2 r) ⁻¹' Set.Iic (t : ℝ) from rfl, ← map_measureReal_apply hm_θ
-        measurableSet_Iic, hθ_law r, measureReal_Iic_unitUniformMeasure_of_mem_Icc t.2]
+        measurableSet_Iic, hθ_law r, measureReal_Iic_unitUniformMeasure_of_mem_Icc t.property]
     exact ⟨Ω × (Fin l → ℝ), inferInstance, P', inferInstance, Prod.fst, U, measurePreserving_fst,
       fun _ hi ↦ absurd hi (Nat.not_lt_zero _), hU0_meas, hU_ind,
       fun _ hi ↦ absurd hi (Nat.not_lt_zero _), hU_lip, fun h1 ↦ absurd h1 (by omega)⟩
@@ -332,13 +339,14 @@ private lemma exists_row_sklar_pit_coupling {l : ℕ} {Ω : Type u} [MeasurableS
         (((hY_meas i hi).comp measurable_fst).prodMk ((measurable_pi_apply _).comp measurable_snd))
     have hU_ind : iIndepFun ((Finset.range k).restrict U) P' := by
       rw [show (Finset.range k).restrict U = fun r : Finset.range k ↦ fun p ↦
-          pitMap (Y r.1 p.1, p.2 ⟨r.1, Finset.mem_range.mp r.2⟩) from
-        funext fun r ↦ funext fun p ↦ by simp [U, Finset.mem_range.mp r.2]]
-      exact ((iIndepFun_prod_pi (ν₀ := ν_coord) (fun j : Fin k ↦ hY_meas j.1 j.2)
-        (hindep.precomp (g := fun j : Fin k ↦ (⟨j.1, Finset.mem_range.mpr j.2⟩ : Finset.range k))
+          pitMap (Y r.val p.1, p.2 ⟨r.val, Finset.mem_range.mp r.property⟩) from
+        funext fun r ↦ funext fun p ↦ by simp [U, Finset.mem_range.mp r.property]]
+      exact ((iIndepFun_prod_pi (ν₀ := ν_coord) (fun j : Fin k ↦ hY_meas j.val j.isLt)
+        (hindep.precomp (g :=
+            fun j : Fin k ↦ (⟨j.val, Finset.mem_range.mpr j.isLt⟩ : Finset.range k))
           fun _ _ h ↦ Fin.ext (congrArg Subtype.val h))).comp
         (fun _ ↦ pitMap) (fun _ ↦ hpit_meas)).precomp
-        (g := fun r : Finset.range k ↦ (⟨r.1, Finset.mem_range.mp r.2⟩ : Fin k))
+        (g := fun r : Finset.range k ↦ (⟨r.val, Finset.mem_range.mp r.property⟩ : Fin k))
         fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)
     have hU_iid (i : ℕ) (hi : i < k) : P'.map (U i) = P'.map (U 0) := by
       let pairMap (j : ℕ) (hj : j < k) (p : Ω × (Fin k → Fin l → ℝ)) := (Y j p.1, p.2 ⟨j, hj⟩)
@@ -365,13 +373,14 @@ private lemma exists_row_sklar_pit_coupling {l : ℕ} {Ω : Type u} [MeasurableS
         ((measurable_pi_apply j).comp measurable_snd)).aemeasurable measurableSet_Icc).mp
         (hθ_law j r ▸ ae_mem_Icc_unitUniformMeasure)
     have hY_cdf (j : Fin k) (r : Fin l) (y : ℝ) :
-        P'.real {p : Ω × (Fin k → Fin l → ℝ) | (Y j.1 p.1 r : ℝ) ≤ y} = F r y := by
-      have hm_yr := (measurable_cubeCoordReal r).comp (hY_meas j.1 j.2)
-      change P'.real (Prod.fst ⁻¹' (((fun z : Cube01 l ↦ (z r : ℝ)) ∘ Y j.1) ⁻¹' Set.Iic y)) = _
+        P'.real {p : Ω × (Fin k → Fin l → ℝ) | (Y j.val p.1 r : ℝ) ≤ y} = F r y := by
+      have hm_yr := (measurable_cubeCoordReal r).comp (hY_meas j.val j.isLt)
+      change P'.real (Prod.fst ⁻¹' (((fun z : Cube01 l ↦ (z r : ℝ)) ∘ Y j.val) ⁻¹' Set.Iic y)) = _
       rw [← map_measureReal_apply measurable_fst (hm_yr measurableSet_Iic),
         measurePreserving_fst.map_eq, Set.preimage_comp,
-        ← map_measureReal_apply (hY_meas j.1 j.2) ((measurable_cubeCoordReal r) measurableSet_Iic),
-        hiid j.1 j.2]; simp only [F, cubeMarginalUnitCdf_def, cdf_eq_real]
+        ← map_measureReal_apply (hY_meas j.val j.isLt)
+            ((measurable_cubeCoordReal r) measurableSet_Iic),
+        hiid j.val j.isLt]; simp only [F, cubeMarginalUnitCdf_def, cdf_eq_real]
       rw [map_measureReal_apply (measurable_cubeCoordReal r) measurableSet_Iic]
     have hU_lip : HasLipschitzCubeMarginals (P'.map (U 0)) := by
       have : IsProbabilityMeasure (P'.map (U 0)) :=
@@ -396,30 +405,30 @@ private lemma exists_row_sklar_pit_coupling {l : ℕ} {Ω : Type u} [MeasurableS
         ((measurable_pi_apply r).comp ((measurable_pi_apply j0).comp measurable_snd))
         (fun y ↦ by simpa only [Function.comp_def, j0] using hY_cdf j0 r y) (hθ_law j0 r)
         (indepFun_prod (μ := P) (ν := ν) ((measurable_cubeCoordReal r).comp (hY_meas 0 hk_pos))
-          ((measurable_pi_apply r).comp (measurable_pi_apply j0))) t.2
+          ((measurable_pi_apply r).comp (measurable_pi_apply j0))) t.property
     have hae_all : ∀ᵐ p ∂P', ∀ i < k, ∀ x : Cube01 l, cubeQuadrantIndicator x (Y i p.1) =
         cubeQuadrantIndicator (cubeMarginalMap (P.map (Y 0)) x) (U i p) := by
-      have hae_i (j : Fin k) : ∀ᵐ p ∂P', ∀ x : Cube01 l, cubeQuadrantIndicator x (Y j.1 p.1) =
-          cubeQuadrantIndicator (cubeMarginalMap (P.map (Y 0)) x) (U j.1 p) := by
+      have hae_i (j : Fin k) : ∀ᵐ p ∂P', ∀ x : Cube01 l, cubeQuadrantIndicator x (Y j.val p.1) =
+          cubeQuadrantIndicator (cubeMarginalMap (P.map (Y 0)) x) (U j.val p) := by
         have hae_rec (r : Fin l) : ∀ᵐ p ∂P', unitQuantile (F r)
-            (distributionalTransform (F r) (Y j.1 p.1 r : ℝ) (p.2 j r)) = (Y j.1 p.1 r : ℝ) :=
+            (distributionalTransform (F r) (Y j.val p.1 r : ℝ) (p.2 j r)) = (Y j.val p.1 r : ℝ) :=
           ae_unitQuantile_distributionalTransform_eq (hF r)
-            ((measurable_cubeCoordReal r).comp ((hY_meas j.1 j.2).comp measurable_fst))
+            ((measurable_cubeCoordReal r).comp ((hY_meas j.val j.isLt).comp measurable_fst))
             ((measurable_pi_apply r).comp ((measurable_pi_apply j).comp measurable_snd))
             (hY_cdf j r) (hθ_law j r)
         filter_upwards [hae_θ j, ae_all_iff.mpr hae_rec] with p hpθ hprec x
-        have hiff : Y j.1 p.1 ∈ cubeQuadrant x ↔
-            U j.1 p ∈ cubeQuadrant (cubeMarginalMap (P.map (Y 0)) x) := forall_congr' fun r ↦ by
-          have hpU : (U j.1 p r : ℝ) =
-              distributionalTransform (F r) (Y j.1 p.1 r : ℝ) (p.2 j r) := by
-            simp only [U, j.2, ↓reduceDIte, pitMap]
+        have hiff : Y j.val p.1 ∈ cubeQuadrant x ↔
+            U j.val p ∈ cubeQuadrant (cubeMarginalMap (P.map (Y 0)) x) := forall_congr' fun r ↦ by
+          have hpU : (U j.val p r : ℝ) =
+              distributionalTransform (F r) (Y j.val p.1 r : ℝ) (p.2 j r) := by
+            simp only [U, j.isLt, ↓reduceDIte, pitMap]
             exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
               (distributionalTransform_mem_Icc (hF r) _ (hpθ r)))
-          change (Y j.1 p.1 r : ℝ) ≤ (x r : ℝ) ↔
-            (U j.1 p r : ℝ) ≤ cubeMarginalCdf (P.map (Y 0)) r (x r)
-          rw [← hprec r, ← hpU, unitQuantile_le_iff (hF r) (U j.1 p r).2.2 (x r).2]
+          change (Y j.val p.1 r : ℝ) ≤ (x r : ℝ) ↔
+            (U j.val p r : ℝ) ≤ cubeMarginalCdf (P.map (Y 0)) r (x r)
+          rw [← hprec r, ← hpU, unitQuantile_le_iff (hF r) (U j.val p r).property.2 (x r).property]
           dsimp only [F]; rw [cubeMarginalUnitCdf_coe]
-        by_cases hx : Y j.1 p.1 ∈ cubeQuadrant x
+        by_cases hx : Y j.val p.1 ∈ cubeQuadrant x
         · rw [cubeQuadrantIndicator_of_mem hx, cubeQuadrantIndicator_of_mem (hiff.mp hx)]
         · rw [cubeQuadrantIndicator_of_notMem hx, cubeQuadrantIndicator_of_notMem (mt hiff.mpr hx)]
       filter_upwards [ae_all_iff.mpr hae_i] with p hp i hi x; exact hp ⟨i, hi⟩ x
@@ -557,20 +566,21 @@ private lemma exists_coupled_continuous_approx {l : ℕ}
     have hFDD_Y := tendstoInDistribution_evalFinset_cubeEmpiricalProcess hk hY_meas hindep hiid
       hcont (fun x ↦ hJ.tendsto_at x) T
     let V_eval (n : ℕ) (p : Ω_big n) (x : T) : ℝ :=
-      empV (k n) (Y n) ((P n).map (Y n 0)) (π n p) x.1
+      empV (k n) (Y n) ((P n).map (Y n 0)) (π n p) x.val
     have hFDD_V : TendstoInDistribution V_eval atTop (ContinuousMap.evalFinset T) P_big
         (pinnedBridgeLaw μ hcont : Measure C(Cube01 l, ℝ)) := by
       have hm_base (n : ℕ) : Measurable (fun ω (x : T) ↦
-          empV (k n) (Y n) ((P n).map (Y n 0)) ω x.1) := measurable_pi_iff.mpr fun x ↦ by
+          empV (k n) (Y n) ((P n).map (Y n 0)) ω x.val) := measurable_pi_iff.mpr fun x ↦ by
         simp only [empV, cubeEmpiricalProcess_def, cubeEmpiricalCdf_def]
         exact measurable_const.mul ((measurable_const.mul (Finset.measurable_sum _ fun i hi ↦
-          (measurable_cubeQuadrantIndicator x.1).comp
+          (measurable_cubeQuadrantIndicator x.val).comp
             (hY_meas n i (Finset.mem_range.mp hi)))).sub measurable_const)
       refine ⟨fun n ↦ ((hm_base n).comp (hrow n).1.measurable).aemeasurable,
         hFDD_Y.aemeasurable_limit, hFDD_Y.tendsto.congr fun n ↦
           ProbabilityMeasure.toMeasure_injective ?_⟩
-      simp only [ProbabilityMeasure.coe_mk]
-      change _ = (P_big n).map ((fun ω (x : T) ↦ empV (k n) (Y n) ((P n).map (Y n 0)) ω x.1) ∘ π n)
+      simp only [Measure.coe_toProbabilityMeasure]
+      change _ = (P_big n).map ((fun ω (x : T) ↦
+        empV (k n) (Y n) ((P n).map (Y n 0)) ω x.val) ∘ π n)
       rw [← Measure.map_map (hm_base n) (hrow n).1.measurable, (hrow n).1.map_eq]
     refine tendstoInDistribution_of_tendsto_measure_dist_ge hFDD_V
       (fun n ↦ ((ContinuousMap.measurable_evalFinset T).comp (hW_meas n)).aemeasurable)
@@ -581,7 +591,7 @@ private lemma exists_coupled_continuous_approx {l : ℕ}
       (π n p) (W_hat n p) (ContinuousMap.norm_coe_le_norm (W_hat n p))
     exact hp.trans ((dist_pi_le_iff (le_csSup_of_le hbdd ⟨0, rfl⟩ (abs_nonneg _))).mpr fun a ↦ by
       simpa [Real.dist_eq, abs_sub_comm, ContinuousMap.evalFinset_apply, V_eval] using
-        le_csSup hbdd ⟨a.1, rfl⟩)
+        le_csSup hbdd ⟨a.val, rfl⟩)
   exact ⟨Ω_big, inferInstance, P_big, inferInstance, π, W_hat, fun n ↦ (hrow n).1,
     tendstoInDistribution_continuousMap_iff_isTightMeasureSet_and_forall_finset.mpr
       ⟨hTight_W, hFDD_W⟩, hdisc⟩
@@ -896,7 +906,7 @@ theorem exists_tendstoInDistribution_cubeEmpiricalProcessD_stdBrownianBridge :
       (stdBrownianBridgeMeasure : Measure C(I, ℝ)).map continuousMapCube01OneEquiv.symm := by
     have h1 := map_continuousMapCube01OneEquiv_pinnedBridgeLaw_volume_eq_stdWienerChord
     have h2 : (fun w : C(I, ℝ) ↦ (⟨fun t : I ↦ w t - (t : ℝ) * w 1,
-        w.continuous.sub (continuous_subtype_val.mul continuous_const)⟩ : C(I, ℝ))) =
+        w.continuous.sub (continuous_subtypeVal.mul continuous_const)⟩ : C(I, ℝ))) =
         ⇑bridgeProjCLM := by ext w t; rfl
     rw [h2, ← coe_stdBrownianBridgeMeasure] at h1
     rw [← h1, Measure.map_map continuousMapCube01OneEquiv.symm.continuous.measurable
@@ -905,38 +915,27 @@ theorem exists_tendstoInDistribution_cubeEmpiricalProcessD_stdBrownianBridge :
       continuousMapCube01OneEquiv.symm) :=
     (DavydovZitikisSpace.continuous_ofContinuous (l := 1) (D := SkorokhodD01)).comp
       continuousMapCube01OneEquiv.symm.continuous
-  have hD_pm : (⟨(pinnedBridgeLaw (volume : Measure (Cube01 1)) continuous_cubeCdf_volume :
-        Measure C(Cube01 1, ℝ)).map DavydovZitikisSpace.ofContinuous,
-      (Measure.isProbabilityMeasure_map_iff hD.aemeasurable_limit).mpr inferInstance⟩ :
-      ProbabilityMeasure SkorokhodD01) =
-    ⟨(stdBrownianBridgeMeasure : Measure C(I, ℝ)).map
-        (DavydovZitikisSpace.ofContinuous ∘ continuousMapCube01OneEquiv.symm),
-      (Measure.isProbabilityMeasure_map_iff
-        hD_lim_meas.measurable.aemeasurable).mpr inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective <| by
-      simp only [ProbabilityMeasure.coe_mk]
+  have hD_bb : TendstoInDistribution
+      (fun n ω ↦ cubeEmpiricalProcessD SkorokhodD01 (n + 1) Y₀ (P₀.map (Y₀ 0)) ω)
+      atTop (DavydovZitikisSpace.ofContinuous ∘ continuousMapCube01OneEquiv.symm)
+      (fun _ ↦ P₀) (stdBrownianBridgeMeasure : Measure C(I, ℝ)) :=
+    ⟨hD.forall_aemeasurable, hD_lim_meas.measurable.aemeasurable, by
+      convert hD.tendsto using 2
+      refine ((Measure.toProbabilityMeasure_inj _ _).mpr ?_).symm
       rw [hmap_bridge, Measure.map_map DavydovZitikisSpace.continuous_ofContinuous.measurable
-        continuousMapCube01OneEquiv.symm.continuous.measurable]
-  have hS_pm : (⟨(pinnedBridgeLaw (volume : Measure (Cube01 1)) continuous_cubeCdf_volume :
-        Measure C(Cube01 1, ℝ)).map (fun f : C(Cube01 1, ℝ) ↦ ‖f‖),
-      (Measure.isProbabilityMeasure_map_iff hS.aemeasurable_limit).mpr inferInstance⟩ :
-      ProbabilityMeasure ℝ) =
-    ⟨(stdBrownianBridgeMeasure : Measure C(I, ℝ)).map (fun γ : C(I, ℝ) ↦ ‖γ‖),
-      (Measure.isProbabilityMeasure_map_iff
-        continuous_norm.measurable.aemeasurable).mpr inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective <| by
-      simp only [ProbabilityMeasure.coe_mk]
-      rw [hmap_bridge, Measure.map_map continuous_norm.measurable
-        continuousMapCube01OneEquiv.symm.continuous.measurable]
-      congr 1; ext γ; exact continuousMapCube01OneEquiv.symm.norm_map γ
+        continuousMapCube01OneEquiv.symm.continuous.measurable]⟩
   have hS_bb : TendstoInDistribution
       (fun n ω ↦ sSup (Set.range fun x : Cube01 1 ↦
         |cubeEmpiricalProcess (n + 1) Y₀ (cubeCdf (P₀.map (Y₀ 0))) ω x|))
       atTop (fun γ : C(I, ℝ) ↦ ‖γ‖) (fun _ ↦ P₀) (stdBrownianBridgeMeasure : Measure C(I, ℝ)) :=
-    ⟨hS.forall_aemeasurable, continuous_norm.measurable.aemeasurable, hS_pm ▸ hS.tendsto⟩
+    ⟨hS.forall_aemeasurable, continuous_norm.measurable.aemeasurable, by
+      convert hS.tendsto using 2
+      refine ((Measure.toProbabilityMeasure_inj _ _).mpr ?_).symm
+      rw [hmap_bridge, Measure.map_map continuous_norm.measurable
+        continuousMapCube01OneEquiv.symm.continuous.measurable]
+      congr 1; ext γ; exact continuousMapCube01OneEquiv.symm.norm_map γ⟩
   exact ⟨hnt_pi, inferInstance, cubeOneUnifSeqMeasure, inferInstance, inferInstance,
-    ⟨hD.forall_aemeasurable, hD_lim_meas.measurable.aemeasurable, hD_pm ▸ hD.tendsto⟩,
-    hS_bb, tendsto_measureReal_le_of_tendstoInDistribution_bridge_norm hS_bb⟩
+    hD_bb, hS_bb, tendsto_measureReal_le_of_tendstoInDistribution_bridge_norm hS_bb⟩
 
 private def atomicTwoPointBase : Cube01 1 := fun _ ↦ ⟨1 / 2, by norm_num, by norm_num⟩
 
@@ -978,7 +977,7 @@ theorem not_tendstoInDistribution_atomic_twoPoint :
     have h0 := congrArg (fun x : Cube01 1 ↦ (x 0 : ℝ)) h
     norm_num [x0, xh, atomicTwoPointBase] at h0
   have hcdf_lt {t : Cube01 1} (ht : (t 0 : ℝ) < 1 / 2) : cubeCdf μ_atom t = 1 / 2 := by
-    have h0 : (0 : Cube01 1) ∈ cubeQuadrant t := fun r ↦ (t r).2.1
+    have h0 : (0 : Cube01 1) ∈ cubeQuadrant t := fun r ↦ (t r).property.1
     have hh : atomicTwoPointBase ∉ cubeQuadrant t :=
       fun hm ↦ by linarith [show (1 / 2 : ℝ) ≤ t 0 from hm 0]
     rw [cubeCdf_def, measureReal_def, show μ_atom = atomicTwoPointMeasure from rfl,
@@ -989,7 +988,8 @@ theorem not_tendstoInDistribution_atomic_twoPoint :
   have hcdf_xh : cubeCdf μ_atom xh = 1 := by
     rw [cubeCdf_def, measureReal_def, show μ_atom = atomicTwoPointMeasure from rfl,
       atomicTwoPointMeasure, add_apply, smul_apply, smul_apply,
-      Measure.dirac_apply_of_mem (fun r ↦ (xh r).2.1), Measure.dirac_apply_of_mem (fun _ ↦ le_rfl)]
+      Measure.dirac_apply_of_mem (fun r ↦ (xh r).property.1), Measure.dirac_apply_of_mem
+          (fun _ ↦ le_rfl)]
     simp only [smul_eq_mul, mul_one, one_div, ENNReal.inv_two_add_inv_two, ENNReal.toReal_one]
   let xm : ℕ → Cube01 1 := fun m _ ↦ ⟨1 / 2 - 1 / ((m : ℝ) + 4),
     by have : (0 : ℝ) < (m : ℝ) + 4 := by positivity
@@ -1030,7 +1030,7 @@ theorem not_tendstoInDistribution_atomic_twoPoint :
       variance_eq_integral hg0_meas.aemeasurable, hmean_μ]; simp_rw [sub_zero]
     have hx0_in : x0 ∈ cubeQuadrant x0 := fun _ ↦ le_rfl
     have hxh_out : xh ∉ cubeQuadrant x0 := fun hmem ↦ hx0_ne_xh (funext fun r ↦ le_antisymm
-      (by change (0 : ℝ) ≤ (xh r : ℝ); exact (xh r).2.1) (hmem r))
+      (by change (0 : ℝ) ≤ (xh r : ℝ); exact (xh r).property.1) (hmem r))
     have hi0 : Integrable (fun z ↦ g0 z ^ 2) ((1 / 2 : ℝ≥0∞) • Measure.dirac x0) :=
       (integrable_dirac (f := fun z ↦ g0 z ^ 2) (by simp)).smul_measure (by simp)
     have hih : Integrable (fun z ↦ g0 z ^ 2) ((1 / 2 : ℝ≥0∞) • Measure.dirac xh) :=
@@ -1102,7 +1102,7 @@ theorem not_tendstoInDistribution_atomic_twoPoint :
           (cubeQuadrantIndicator xh (Y_atom i ω) - 1) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
           have hxhi : Y_atom i ω ∈ cubeQuadrant xh := (hω i).elim
-            (fun h0 ↦ by simp only [Y_atom, h0]; exact fun r ↦ (xh r).2.1)
+            (fun h0 ↦ by simp only [Y_atom, h0]; exact fun r ↦ (xh r).property.1)
             (fun hh ↦ by simp only [Y_atom, hh]; exact fun _ ↦ le_rfl)
           simp [hxhi]
       have hsum_xm : ∑ i ∈ Finset.range (n + 1),
@@ -1113,13 +1113,13 @@ theorem not_tendstoInDistribution_atomic_twoPoint :
           linarith [show (0 : ℝ) < 1 / ((m : ℝ) + 4) by positivity]
         rcases hω i with h0 | hh
         · have h1 : Y_atom i ω ∈ cubeQuadrant (xm m) := by
-            simp only [Y_atom, h0]; exact fun r ↦ (xm m r).2.1
+            simp only [Y_atom, h0]; exact fun r ↦ (xm m r).property.1
           have h2 : Y_atom i ω ∈ cubeQuadrant x0 := by simp only [Y_atom, h0]; exact fun _ ↦ le_rfl
           simp [X, g0, h1, h2]
         · have h1 : Y_atom i ω ∉ cubeQuadrant (xm m) := fun hm ↦ by
             simp only [Y_atom, hh] at hm; exact hxm_lt.not_ge (hm 0)
           have h2 : Y_atom i ω ∉ cubeQuadrant x0 := fun hm ↦ hx0_ne_xh (funext fun r ↦ le_antisymm
-            (by change (0 : ℝ) ≤ (xh r : ℝ); exact (xh r).2.1)
+            (by change (0 : ℝ) ≤ (xh r : ℝ); exact (xh r).property.1)
             (by simp only [Y_atom, hh] at hm; exact hm r))
           simp [X, g0, h1, h2]
       rw [hsum_xh, mul_zero, zero_sub, abs_neg, hsum_xm]
@@ -1127,7 +1127,7 @@ theorem not_tendstoInDistribution_atomic_twoPoint :
         (fun _ ↦ P_atom) (gaussianReal 0 v₀) :=
       ⟨fun n ↦ hcomp_Q.forall_aemeasurable n, hclt_abs.aemeasurable_limit,
         hclt_abs.tendsto.congr fun n ↦ ProbabilityMeasure.toMeasure_injective (by
-          simp only [ProbabilityMeasure.coe_mk]; exact (Measure.map_congr (hae_n n)).symm)⟩
+          simp only [Measure.coe_toProbabilityMeasure]; exact (Measure.map_congr (hae_n n)).symm)⟩
     simpa [g_m, DavydovZitikisSpace.eval_ofContinuous] using
       congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hclt_gm.tendsto hcomp_Q.tendsto)
   let φ : ℝ → ℝ := fun t ↦ min 1 (max 0 t)

@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.LatticePath.GenDyckPoly
 
 import PaperLib.Combinatorics.Analytic.SaddlePoint
 import Mathlib.Analysis.Analytic.IteratedFDeriv
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
@@ -36,6 +37,11 @@ closed form `betaConst 1 h = 4 * Real.cos (Real.pi / (h + 2)) ^ 2`.
   Chebyshev trigonometric evaluation and `m = 1` closed form.
 - `Combinatorics.genDyckCharPoly_one_two`, `Combinatorics.betaConst_one_one`,
   `Combinatorics.betaConst_one_two`: concrete non-vacuity and closed-form witnesses.
+
+## References
+
+* Adam Sanitt, John Talbot, *The density Tur\'an problem for hypergraphs*, arXiv:2108.13709
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +265,7 @@ private theorem onOpenDisc_and_evalAt_of_mul_eq_poly {P Q : Polynomial ℝ} {R :
         filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hR₁] with z hz
         rw [Metric.mem_ball, dist_zero_right] at hz
         exact hH_eval z hz
-      have hser_zero := hH_ser.hasFPowerSeriesAt.eq_zero_of_eventually hH_zero
+      have hser_zero := HasFPowerSeriesAt.eq_zero_of_eventually hH_ser.hasFPowerSeriesAt hH_zero
       have hcoeff0 : ∀ n : ℕ, PowerSeries.coeff n H = 0 := fun n ↦ by
         have := congrFun hser_zero n
         simpa [FormalMultilinearSeries.ofScalars_eq_zero] using this
@@ -699,7 +705,7 @@ theorem betaConst_lt_mul_exp {m : ℕ} (hm : 1 ≤ m) (h : ℕ) :
   have hpow : (1 + 1 / (m : ℝ)) ^ m < Real.exp 1 := by
     calc (1 + 1 / (m : ℝ)) ^ m
         < (Real.exp (1 / (m : ℝ))) ^ m := pow_lt_pow_left₀ hlt1 (by positivity) (by omega)
-      _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((m : ℝ) * (1 / (m : ℝ))) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp 1 := by rw [mul_one_div_cancel hm0.ne']
   exact (betaConst_lt_gammaConst hm h).trans (mul_lt_mul_of_pos_left hpow (by positivity))
 
@@ -713,7 +719,7 @@ private theorem coeff_geom_inv {r : ℝ} (_hr : r ≠ 0) :
       ite_eq_right_iff.mpr (fun h ↦ absurd h (Nat.succ_ne_zero t)), pow_succ', sub_self]
 
 /-- Exponential upper bound on closed `h`-height-bounded `m`-Dyck paths
-(`\label{thm:gendyck-height-bound}`): for `1 ≤ m` and `m ≤ h`, there exists `c_b > 0` such that
+: for `1 ≤ m` and `m ≤ h`, there exists `c_b > 0` such that
 `#(genDyckFinset m (t * (m + 1)) 0 0 (some h) none) ≤ c_b * (betaConst m h) ^ t` for all `t`. -/
 theorem exists_const_card_genDyckFinset_height_le {m h : ℕ} (hm : 1 ≤ m) (hh : m ≤ h) :
     ∃ c_b > 0, ∀ t : ℕ,
@@ -932,7 +938,7 @@ private theorem eval_genDyckCharPoly_one_eq_U (y : ℝ) (hy : y ≠ 0) (n : ℕ)
       ring
 
 /-- Chebyshev trigonometric evaluation of `genDyckCharPoly 1 n`
-(`\label{thm:gendyck-roots-chebyshev}`). -/
+. -/
 theorem eval_genDyckCharPoly_one {x θ : ℝ} (hx : 0 < x) (hxθ : x = 1 / (4 * (Real.cos θ) ^ 2))
     (hsin : Real.sin θ ≠ 0) (n : ℕ) :
     (2 * Real.cos θ) ^ n * (genDyckCharPoly 1 n).eval x =

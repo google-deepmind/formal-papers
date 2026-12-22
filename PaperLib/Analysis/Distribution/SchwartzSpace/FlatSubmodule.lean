@@ -500,9 +500,9 @@ noncomputable def orthantRestrictCLM (d : ℕ) (σ : Fin d → Bool) :
       Submodule ℂ 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) →L[ℂ] orthantSchwartzSubmodule d σ where
   toFun f :=
     ⟨{ toFun := Set.indicator (closedOrthant d σ) (f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
-       smooth' := contDiff_indicator_closedOrthant σ f.2
+       smooth' := contDiff_indicator_closedOrthant σ f.property
        decay' := fun k n ↦ ⟨SchwartzMap.seminorm ℂ k n (f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)),
-         decay_indicator_closedOrthant σ f.2 k n⟩ },
+         decay_indicator_closedOrthant σ f.property k n⟩ },
       fun _ hx ↦ Set.indicator_of_notMem hx _⟩
   map_add' _ _ := by ext x; exact congrFun (Set.indicator_add (closedOrthant d σ) _ _) x
   map_smul' c _ := by ext x; exact congrFun (Set.indicator_const_smul (closedOrthant d σ) c _) x
@@ -513,9 +513,9 @@ noncomputable def orthantRestrictCLM (d : ℕ) (σ : Fin d → Bool) :
     let L : S →ₗ[ℂ] 𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
       { toFun := fun f ↦
           { toFun := Set.indicator (closedOrthant d σ) (f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
-            smooth' := contDiff_indicator_closedOrthant σ f.2
+            smooth' := contDiff_indicator_closedOrthant σ f.property
             decay' := fun k n ↦ ⟨SchwartzMap.seminorm ℂ k n (f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)),
-              decay_indicator_closedOrthant σ f.2 k n⟩ }
+              decay_indicator_closedOrthant σ f.property k n⟩ }
         map_add' := fun _ _ ↦ by ext x; exact congrFun (Set.indicator_add (closedOrthant d σ) _ _) x
         map_smul' := fun c _ ↦ by
           ext x; exact congrFun (Set.indicator_const_smul (closedOrthant d σ) c _) x }
@@ -526,7 +526,7 @@ noncomputable def orthantRestrictCLM (d : ℕ) (σ : Fin d → Bool) :
         rw [Finset.sup_singleton, one_smul, SeminormFamily.comp_apply, Seminorm.comp_apply,
           Seminorm.comp_apply, schwartzSeminormFamily_apply, Submodule.coe_subtype]
         exact seminorm_le_bound ℂ p.1 p.2 (L f) (apply_nonneg _ _)
-          (decay_indicator_closedOrthant σ f.2 p.1 p.2)⟩
+          (decay_indicator_closedOrthant σ f.property p.1 p.2)⟩
 
 @[simp]
 theorem orthantRestrictCLM_apply_coe (d : ℕ) (σ : Fin d → Bool)
@@ -549,12 +549,12 @@ noncomputable def flatAllHyperplanesCLE (d : ℕ) :
   invFun g :=
     ⟨∑ σ : Fin d → Bool, (g σ : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)),
       Submodule.sum_mem _ fun σ _ ↦
-        orthantSchwartzSubmodule_le_flatSubmodule_allHyperplanes d σ (g σ).2⟩
+        orthantSchwartzSubmodule_le_flatSubmodule_allHyperplanes d σ (g σ).property⟩
   left_inv f := by
     ext x; simp only [sum_apply]
     by_cases hxhyp : x ∈ coordHyperplaneUnion d Set.univ
     · have hfx : (f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) x = 0 :=
-        apply_eq_zero_of_mem_flatSubmodule f.2 hxhyp
+        apply_eq_zero_of_mem_flatSubmodule f.property hxhyp
       rw [hfx]
       refine Finset.sum_eq_zero fun σ _ ↦ ?_
       change Set.indicator (closedOrthant d σ) (f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) x = 0
@@ -581,15 +581,15 @@ noncomputable def flatAllHyperplanesCLE (d : ℕ) :
     · rw [Set.indicator_of_mem hxcl, sum_apply]
       by_cases hxop : x ∈ openOrthant d σ
       · rw [Finset.sum_eq_single σ]
-        · exact fun τ _ hne ↦ (g τ).2 x
+        · exact fun τ _ hne ↦ (g τ).property x
             (Set.disjoint_left.mp (disjoint_openOrthant_closedOrthant hne.symm) hxop)
         · exact fun h ↦ absurd (Finset.mem_univ σ) h
       · have hzero : ∀ τ, (g τ : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) x = 0 := fun τ ↦
           apply_eq_zero_of_mem_flatSubmodule
-            (orthantSchwartzSubmodule_le_flatSubmodule_allHyperplanes d τ (g τ).2)
+            (orthantSchwartzSubmodule_le_flatSubmodule_allHyperplanes d τ (g τ).property)
             (closedOrthant_diff_openOrthant_subset d σ ⟨hxcl, hxop⟩)
         simp [hzero]
-    · rw [Set.indicator_of_notMem hxcl, (g σ).2 x hxcl]
+    · rw [Set.indicator_of_notMem hxcl, (g σ).property x hxcl]
   continuous_toFun := continuous_pi fun σ ↦ (orthantRestrictCLM d σ).continuous
   continuous_invFun := Continuous.subtype_mk (by fun_prop) _
 
@@ -617,7 +617,7 @@ theorem iteratedFDeriv_flatAllHyperplanesCLE_apply (d : ℕ)
         𝓢(EuclideanSpace ℝ (Fin d), ℂ)) : EuclideanSpace ℝ (Fin d) → ℂ) =
       Set.indicator (closedOrthant d σ)
         (iteratedFDeriv ℝ n ((f : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) : _ → ℂ)) :=
-  (iteratedFDeriv_indicator_closedOrthant_aux σ f.2 n).1
+  (iteratedFDeriv_indicator_closedOrthant_aux σ f.property n).1
 
 end Orthants
 
@@ -873,12 +873,13 @@ theorem dense_hasCompactSupport_disjoint_tsupport_flatSubmodule [FiniteDimension
   let b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hmem : φ ∈ closure {ψ : 𝓢(E, ℂ) |
       ψ ∈ flatSubmodule ℂ A ∧ HasCompactSupport (ψ : E → ℂ)} := by
-    refine mem_closure_of_tendsto ((tendsto_smulLeftCLM_comp_smul b.contDiff b.hasCompactSupport
-      b.eventuallyEq_one φ).mono_left (nhdsWithin_le_nhds (s := ({0} : Set ℝ)ᶜ))) ?_
+    let g : 𝓢(E, ℝ) := b.hasCompactSupport.toSchwartzMap b.contDiff
+    refine mem_closure_of_tendsto ((tendsto_smulLeftCLM_comp_smul φ (g := g)
+      b.eventuallyEq_one.self_of_nhds).mono_left (nhdsWithin_le_nhds (s := ({0} : Set ℝ)ᶜ))) ?_
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    have hcs : HasCompactSupport (fun x ↦ b (ε • x)) := b.hasCompactSupport.comp_smul hε
-    have htg : (fun x ↦ b (ε • x)).HasTemperateGrowth :=
-      hcs.hasTemperateGrowth (b.contDiff.comp (contDiff_const_smul _))
+    have hcs : HasCompactSupport (fun x ↦ g (ε • x)) := b.hasCompactSupport.comp_smul hε
+    have htg : (fun x ↦ g (ε • x)).HasTemperateGrowth :=
+      hcs.hasTemperateGrowth ((g.smooth ⊤).comp (contDiff_const_smul _))
     exact ⟨by rw [(smulLeftCLM_ofReal ℂ htg φ).symm]; exact smulLeftCLM_mem_flatSubmodule _ hφ,
       by rw [smulLeftCLM_apply htg]; exact hcs.smul_right⟩
   refine closure_minimal ?_ isClosed_closure hmem
@@ -903,7 +904,8 @@ private theorem apply_eq_zero_of_hasCompactSupport_disjoint_dsupport [FiniteDime
     (hdisj : Disjoint (tsupport (ψ : E → ℂ)) (Distribution.dsupport T)) : T ψ = 0 := by
   classical
   choose U hU_van hU_open hxU using
-    fun x : {x : E // x ∉ Distribution.dsupport T} ↦ (Distribution.notMem_dsupport_iff x.1).mp x.2
+    fun x : {x : E // x ∉ Distribution.dsupport T} ↦
+      (Distribution.notMem_dsupport_iff x.val).mp x.property
   obtain ⟨s, hs⟩ := hψc.elim_finite_subcover U hU_open fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, Set.disjoint_left.mp hdisj hx⟩, hxU _⟩
   have hs' : tsupport (ψ : E → ℂ) ⊆ ⋃ i : s, U i := fun x hx ↦ by

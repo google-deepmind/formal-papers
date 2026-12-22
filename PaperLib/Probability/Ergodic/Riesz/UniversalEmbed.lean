@@ -39,6 +39,11 @@ multiplicative intertwining properties:
   `VectorLattice.isOrderContinuous_univEmbed`,
   `VectorLattice.univEmbed_idealPosMul`,
   `VectorLattice.univEmbed_real_surjective`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,22 +429,24 @@ theorem principalOrderIdeal_one_eq_range (e : E) [IsWeakOrderUnit e]
     UniversalCompletion.le_mk_iff] at hle_pos
   rw [univEmbed_eq_mk_of_orthPartition e (-r • e) a.part hpe_neg,
     UniversalCompletion.le_mk_iff] at hle_neg
-  let sec (p : a.part.carrier) : E := a.val p.1 + r • p.1
+  let sec (p : a.part.carrier) : E := a.val p.val + r • p.val
   have hsec0 : ∀ p : a.part.carrier, 0 ≤ sec p := fun p ↦ by
-    have h1 := hle_neg p.1 p.2
-    rw [map_smul, principalBandProj_self_of_isFragment (a.part.isFragment p.1 p.2), neg_smul] at h1
-    have h2 := add_le_add_left h1 (r • p.1)
+    have h1 := hle_neg p.val p.property
+    rw [map_smul, principalBandProj_self_of_isFragment
+        (a.part.isFragment p.val p.property), neg_smul] at h1
+    have h2 := add_le_add_left h1 (r • p.val)
     simpa [sec, neg_add_cancel] using h2
-  have hsec_mem : ∀ p : a.part.carrier, sec p ∈ principalBand p.1 := fun p ↦
-    (principalBand p.1).add_mem (mem_principalBand_of_mem_principalOrderIdeal (a.mem p.1 p.2))
-      ((principalBand p.1).smul_mem r (mem_principalBand_self p.1))
+  have hsec_mem : ∀ p : a.part.carrier, sec p ∈ principalBand p.val := fun p ↦
+    (principalBand p.val).add_mem (mem_principalBand_of_mem_principalOrderIdeal
+        (a.mem p.val p.property))
+      ((principalBand p.val).smul_mem r (mem_principalBand_self p.val))
   have hsec_ub : ∀ y ∈ Set.range sec, y ≤ (2 * r) • e := by
     rintro _ ⟨p, rfl⟩
-    have h1 := hle_pos p.1 p.2
-    rw [map_smul, principalBandProj_self_of_isFragment (a.part.isFragment p.1 p.2)] at h1
-    calc a.val p.1 + r • p.1 ≤ r • p.1 + r • p.1 := add_le_add_left h1 _
-      _ = (2 * r) • p.1 := by rw [← add_smul]; ring_nf
-      _ ≤ (2 * r) • e := smul_le_smul_of_nonneg_left (a.part.le_unit he p.2) (by positivity)
+    have h1 := hle_pos p.val p.property
+    rw [map_smul, principalBandProj_self_of_isFragment (a.part.isFragment p.val p.property)] at h1
+    calc a.val p.val + r • p.val ≤ r • p.val + r • p.val := add_le_add_left h1 _
+      _ = (2 * r) • p.val := by rw [← add_smul]; ring_nf
+      _ ≤ (2 * r) • e := smul_le_smul_of_nonneg_left (a.part.le_unit he p.property) (by positivity)
   obtain ⟨z, hz_lub, hz_proj⟩ := exists_glue_of_orthPartition he a.part sec hsec0 hsec_mem
     ⟨(2 * r) • e, hsec_ub⟩
   obtain ⟨p₀, hp₀⟩ := a.part.nonempty
@@ -578,24 +585,28 @@ theorem isOrderIdeal_range_univEmbed (e : E) [IsWeakOrderUnit e] :
     at habs_le
   rw [UniversalCompletion.neg_mk, UniversalCompletion.sup_mk,
     univEmbed_eq_mk_of_orthPartition e |x| P hpx, UniversalCompletion.le_mk_iff] at habs_le
-  have hsec_pos_bdd : BddAbove (Set.range fun p : P.carrier ↦ (a'.val p.1)⁺) := ⟨|x|, by
+  have hsec_pos_bdd : BddAbove (Set.range fun p : P.carrier ↦ (a'.val p.val)⁺) := ⟨|x|, by
     rintro _ ⟨p, rfl⟩
-    have hsup_le : a'.val p.1 ⊔ -a'.val p.1 ≤ principalBandProj p.1 |x| := habs_le p.1 p.2
-    calc (a'.val p.1)⁺ ≤ a'.val p.1 ⊔ -a'.val p.1 := sup_le le_sup_left (abs_nonneg _)
-      _ ≤ principalBandProj p.1 |x| := hsup_le
+    have hsup_le : a'.val p.val ⊔ -a'.val p.val ≤ principalBandProj p.val |x| :=
+        habs_le p.val p.property
+    calc (a'.val p.val)⁺ ≤ a'.val p.val ⊔ -a'.val p.val := sup_le le_sup_left (abs_nonneg _)
+      _ ≤ principalBandProj p.val |x| := hsup_le
       _ ≤ |x| := bandProj_le _ _ (abs_nonneg x)⟩
-  have hsec_neg_bdd : BddAbove (Set.range fun p : P.carrier ↦ (a'.val p.1)⁻) := ⟨|x|, by
+  have hsec_neg_bdd : BddAbove (Set.range fun p : P.carrier ↦ (a'.val p.val)⁻) := ⟨|x|, by
     rintro _ ⟨p, rfl⟩
-    have hsup_le : a'.val p.1 ⊔ -a'.val p.1 ≤ principalBandProj p.1 |x| := habs_le p.1 p.2
-    calc (a'.val p.1)⁻ ≤ a'.val p.1 ⊔ -a'.val p.1 := sup_le le_sup_right (abs_nonneg _)
-      _ ≤ principalBandProj p.1 |x| := hsup_le
+    have hsup_le : a'.val p.val ⊔ -a'.val p.val ≤ principalBandProj p.val |x| :=
+        habs_le p.val p.property
+    calc (a'.val p.val)⁻ ≤ a'.val p.val ⊔ -a'.val p.val := sup_le le_sup_right (abs_nonneg _)
+      _ ≤ principalBandProj p.val |x| := hsup_le
       _ ≤ |x| := bandProj_le _ _ (abs_nonneg x)⟩
-  obtain ⟨y₁, _, hy₁⟩ := exists_glue_of_orthPartition he P (fun p ↦ (a'.val p.1)⁺)
+  obtain ⟨y₁, _, hy₁⟩ := exists_glue_of_orthPartition he P (fun p ↦ (a'.val p.val)⁺)
     (fun _ ↦ posPart_nonneg _)
-    (fun p ↦ mem_principalBand_of_mem_principalOrderIdeal (posMem (a'.mem p.1 p.2))) hsec_pos_bdd
-  obtain ⟨y₂, _, hy₂⟩ := exists_glue_of_orthPartition he P (fun p ↦ (a'.val p.1)⁻)
+    (fun p ↦ mem_principalBand_of_mem_principalOrderIdeal (posMem
+        (a'.mem p.val p.property))) hsec_pos_bdd
+  obtain ⟨y₂, _, hy₂⟩ := exists_glue_of_orthPartition he P (fun p ↦ (a'.val p.val)⁻)
     (fun _ ↦ negPart_nonneg _)
-    (fun p ↦ mem_principalBand_of_mem_principalOrderIdeal (negMem (a'.mem p.1 p.2))) hsec_neg_bdd
+    (fun p ↦ mem_principalBand_of_mem_principalOrderIdeal (negMem
+        (a'.mem p.val p.property))) hsec_neg_bdd
   refine ⟨y₁ - y₂, ?_⟩
   have hpy : ∀ p ∈ P.carrier, principalBandProj p (y₁ - y₂) ∈ principalOrderIdeal p :=
     fun p hp ↦ by

@@ -74,6 +74,11 @@ Cantor complements:
   `Set.natCount_mixedRadixEvenSet_two_mul_prefixMax_add_prod`,
   `Set.natCount_mixedRadixOddSet_two_mul_prefixMax_add_prod`,
   `Set.mixedRadix_prod_div_ge_of_mem_Icc`: shifted prefix counting and Fang–Sándor interval bound.
+
+## References
+
+* Jin-Hui Fang, Csaba Sándor, *On disjoint sets*, arXiv:2208.11357 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -792,7 +797,7 @@ private lemma evenPrefixMaxVec_apply (m : ℕ → ℕ) (k j : ℕ) :
   induction k with
   | zero => simp [evenPrefixMaxVec]
   | succ k ih =>
-    rw [evenPrefixMaxVec, Finset.sum_range_succ, Finsupp.add_apply]
+    rw [evenPrefixMaxVec, Finset.sum_range_succ, add_apply]
     change evenPrefixMaxVec m k j + Finsupp.single (2 * k) (m (2 * k) - 1) j = _
     rw [ih, Finsupp.single_apply]
     by_cases hjk : 2 * k = j
@@ -862,7 +867,7 @@ theorem natCount_mixedRadixEvenSet_two_mul_prefixMax_add_prod {m : ℕ → ℕ} 
     rw [Nat.mixedRadixEval_add, Nat.mixedRadixEval_single, mixedRadixEval_evenPrefixMaxVec]
   have hd₁_lt : ∀ i, d₁ i < m i := fun i ↦ by
     dsimp only [d₁]
-    rw [Finsupp.add_apply, Finsupp.single_apply]
+    rw [add_apply, Finsupp.single_apply]
     split_ifs with h
     · subst h
       rw [evenPrefixMaxVec_apply]
@@ -871,15 +876,14 @@ theorem natCount_mixedRadixEvenSet_two_mul_prefixMax_add_prod {m : ℕ → ℕ} 
       exact evenPrefixMaxVec_lt hm k i
   have hd₁_odd : ∀ i, d₁ (2 * i + 1) = 0 := fun i ↦ by
     dsimp only [d₁]
-    rw [Finsupp.add_apply, Finsupp.single_apply, evenPrefixMaxVec_odd]
-    simp [show 2 * k ≠ 2 * i + 1 by omega]
+    rw [add_apply, Finsupp.single_apply, evenPrefixMaxVec_odd, ite_eq_right (by omega), add_zero]
   have hd₁_prefix : ∀ i < k, d₁ (2 * i) = m (2 * i) - 1 := fun i hi ↦ by
     dsimp only [d₁]
-    rw [Finsupp.add_apply, Finsupp.single_apply, evenPrefixMaxVec_prefix k hi]
-    simp [show 2 * k ≠ 2 * i by omega]
+    rw [add_apply, Finsupp.single_apply, evenPrefixMaxVec_prefix k hi,
+      ite_eq_right (by omega), add_zero]
   have hd₁_top : d₁ (2 * k) < m (2 * k) - 1 := by
     dsimp only [d₁]
-    rw [Finsupp.add_apply, Finsupp.single_apply, evenPrefixMaxVec_apply]
+    rw [add_apply, Finsupp.single_apply, evenPrefixMaxVec_apply]
     split_ifs <;> omega
   have hcount_step : (mixedRadixEvenSet m).natCount (N + 2 * P) =
       3 * ∏ i ∈ Finset.range k, m (2 * i) := by
@@ -926,7 +930,7 @@ theorem natCount_mixedRadixEvenSet_two_mul_prefixMax_add_prod {m : ℕ → ℕ} 
       rcases Nat.even_or_odd j with ⟨i, rfl⟩ | ⟨i, rfl⟩
       · rw [show i + i = 2 * i by omega]
         dsimp only [d₂]
-        rw [Finsupp.add_apply, Finsupp.single_apply]
+        rw [add_apply, Finsupp.single_apply]
         rcases lt_trichotomy i k with hik | rfl | hik
         · rw [ite_eq_right_iff.mpr fun h ↦ absurd h (by omega), add_zero,
             evenPrefixMaxVec_prefix k hik]

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.Complex.Conformal.Schwarzian
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -26,6 +27,11 @@ transformation `z ↦ (a * z + b) / (c * z + d)` (`a * d - b * c ≠ 0`, `c * z 
 * `Complex.schwarzian_exp`, `Complex.not_eqOn_moebius_exp`: concrete non-Möbius witness showing
   `Complex.exp` has constant Schwarzian derivative `-1 / 2` and agrees with no Möbius map on any
   nonempty open connected domain.
+
+## References
+
+* Abhishek Pandey, *A complete classification of isometries of quasihyperbolic domains*,
+  arXiv:2611.24282 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

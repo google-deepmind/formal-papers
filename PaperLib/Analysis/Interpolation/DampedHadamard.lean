@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Hadamard
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -561,17 +562,20 @@ private theorem integrable_mul_fiberInd (T : SimpleFunc α ℂ →ₗ[ℂ] (β �
       Integrable (fun y ↦ T (fiberInd f c) y * fiberInd g d y) ν := by
   intro c _ hc d _ hd
   have hχ : MemLp (fiberInd f c) p₀ μ :=
-    memLp_fiberInd f (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 0) hc <| memLp_iff.2 <|
-      (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero f hp₀ hp₁ hθ hp hf (by simp)).trans_lt
-        ENNReal.one_lt_top
+    memLp_fiberInd f (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 0) hc <|
+      (memLp_iff_eLpNorm_of_ne_zero hp₀).2 <|
+        (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero f hp₀ hp₁ hθ hp hf (by simp)).trans_lt
+          ENNReal.one_lt_top
   have hχr : MemLp (fiberInd f c) rα μ :=
     memLp_fiberInd f (w := 1) hc (by rwa [map_powSign_one])
   have hTχ : MemLp (T (fiberInd f c)) q₀ ν :=
-    memLp_iff.2 ((h₀ _ hχr).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hχ.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q₀ q₀')).2
+      ((h₀ _ hχr).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hχ.eLpNorm_lt_top))
   have hχ' : MemLp (fiberInd g d) q₀' ν :=
-    memLp_fiberInd g (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 0) hd <| memLp_iff.2 <|
-      (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero g hq₀' hq₁' hθ hq' hg (by simp)).trans_lt
-        ENNReal.one_lt_top
+    memLp_fiberInd g (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 0) hd <|
+      (memLp_iff_eLpNorm_of_ne_zero hq₀').2 <|
+        (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero g hq₀' hq₁' hθ hq' hg (by simp)).trans_lt
+          ENNReal.one_lt_top
   exact hTχ.integrable_mul hχ'
 
 private theorem integrable_mul_fiberInd_of_re_eq_one (T : SimpleFunc α ℂ →ₗ[ℂ] (β →ₘ[ν] ℂ))
@@ -588,17 +592,20 @@ private theorem integrable_mul_fiberInd_of_re_eq_one (T : SimpleFunc α ℂ →�
       Integrable (fun y ↦ T (fiberInd f c) y * fiberInd g d y) ν := by
   intro c _ hc d _ hd
   have hχ : MemLp (fiberInd f c) p₁ μ :=
-    memLp_fiberInd f (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 1) hc <| memLp_iff.2 <|
-      (eLpNorm_map_powSign_expo_le_one_of_re_eq_one f hp₀ hp₁ hθ hp hf (by simp)).trans_lt
-        ENNReal.one_lt_top
+    memLp_fiberInd f (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 1) hc <|
+      (memLp_iff_eLpNorm_of_ne_zero hp₁).2 <|
+        (eLpNorm_map_powSign_expo_le_one_of_re_eq_one f hp₀ hp₁ hθ hp hf (by simp)).trans_lt
+          ENNReal.one_lt_top
   have hχr : MemLp (fiberInd f c) rα μ :=
     memLp_fiberInd f (w := 1) hc (by rwa [map_powSign_one])
   have hTχ : MemLp (T (fiberInd f c)) q₁ ν :=
-    memLp_iff.2 ((h₁ _ hχr).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hχ.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero q₁ q₁')).2
+      ((h₁ _ hχr).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hχ.eLpNorm_lt_top))
   have hχ' : MemLp (fiberInd g d) q₁' ν :=
-    memLp_fiberInd g (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 1) hd <| memLp_iff.2 <|
-      (eLpNorm_map_powSign_expo_le_one_of_re_eq_one g hq₀' hq₁' hθ hq' hg (by simp)).trans_lt
-        ENNReal.one_lt_top
+    memLp_fiberInd g (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 1) hd <|
+      (memLp_iff_eLpNorm_of_ne_zero hq₁').2 <|
+        (eLpNorm_map_powSign_expo_le_one_of_re_eq_one g hq₀' hq₁' hθ hq' hg (by simp)).trans_lt
+          ENNReal.one_lt_top
   exact hTχ.integrable_mul hχ'
 
 /-- Continuity on a set is closed under finite sums. -/
@@ -682,21 +689,21 @@ private theorem norm_integral_mul_le_of_le_one_scaled
   set P := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ with hP
   set Q := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ with hQ
   have hfib_f₀ : ∀ c ∈ f.range, c ≠ 0 → MemLp (fiberInd f c) p₀ μ := fun c _ hc ↦
-    memLp_fiberInd f (w := P 0) hc <| memLp_iff.2 <|
+    memLp_fiberInd f (w := P 0) hc <| (memLp_iff_eLpNorm_of_ne_zero hp₀).2 <|
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero f hp₀ hp₁ hθ hp hf (by simp)).trans_lt
         ENNReal.one_lt_top
   have hfib_f₁ : ∀ c ∈ f.range, c ≠ 0 → MemLp (fiberInd f c) p₁ μ := fun c _ hc ↦
-    memLp_fiberInd f (w := P 1) hc <| memLp_iff.2 <|
+    memLp_fiberInd f (w := P 1) hc <| (memLp_iff_eLpNorm_of_ne_zero hp₁).2 <|
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_one f hp₀ hp₁ hθ hp hf (by simp)).trans_lt
         ENNReal.one_lt_top
   have hfib_fr : ∀ c ∈ f.range, c ≠ 0 → MemLp (fiberInd f c) rα μ := fun c _ hc ↦
     memLp_fiberInd f (w := 1) hc (by rwa [map_powSign_one])
   have hfib_g₀ : ∀ d ∈ g.range, d ≠ 0 → MemLp (fiberInd g d) q₀' ν := fun d _ hd ↦
-    memLp_fiberInd g (w := Q 0) hd <| memLp_iff.2 <|
+    memLp_fiberInd g (w := Q 0) hd <| (memLp_iff_eLpNorm_of_ne_zero hq₀').2 <|
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero g hq₀' hq₁' hθ hq' hg (by simp)).trans_lt
         ENNReal.one_lt_top
   have hfib_g₁ : ∀ d ∈ g.range, d ≠ 0 → MemLp (fiberInd g d) q₁' ν := fun d _ hd ↦
-    memLp_fiberInd g (w := Q 1) hd <| memLp_iff.2 <|
+    memLp_fiberInd g (w := Q 1) hd <| (memLp_iff_eLpNorm_of_ne_zero hq₁').2 <|
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_one g hq₀' hq₁' hθ hq' hg (by simp)).trans_lt
         ENNReal.one_lt_top
   have hfib_gr : ∀ d ∈ g.range, d ≠ 0 → MemLp (fiberInd g d) rβ ν := fun d _ hd ↦
@@ -843,7 +850,8 @@ private theorem enorm_integral_mul_le_mul_scaled
       rcases eq_or_ne q' ∞ with hq't | hq't
       · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hq').1 hq't
         exact ⟨g.memLp_top ν, g.memLp_top ν⟩
-      · have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hq'0 hq't g (memLp_iff.2 hg.lt_top)
+      · have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hq't g
+          ((memLp_iff_eLpNorm_of_ne_zero hq'0).2 hg.lt_top)
         exact ⟨SimpleFunc.memLp_of_finite_measure_preimage q₀' hfib,
           SimpleFunc.memLp_of_finite_measure_preimage q₁' hfib⟩
     have hzero : ‖∫ y, T θ f y * g y ∂ν‖ ≤ 0 := by
@@ -884,19 +892,23 @@ private theorem enorm_integral_mul_le_mul_scaled
       Integrable (fun y ↦ T θ (fiberInd f' c) y * fiberInd g' d y) ν := by
     intro c _ hc d _ hd
     refine hintθ _ _ ?_ ?_ ?_ ?_ ?_ ?_
-    · exact memLp_fiberInd f' (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 0) hc <| memLp_iff.2 <|
-        (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero f' hp₀ hp₁ hθ hp hfa (by simp)).trans_lt
-          ENNReal.one_lt_top
-    · exact memLp_fiberInd f' (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 1) hc <| memLp_iff.2 <|
-        (eLpNorm_map_powSign_expo_le_one_of_re_eq_one f' hp₀ hp₁ hθ hp hfa (by simp)).trans_lt
-          ENNReal.one_lt_top
+    · exact memLp_fiberInd f' (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 0) hc <|
+        (memLp_iff_eLpNorm_of_ne_zero hp₀).2 <|
+          (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero f' hp₀ hp₁ hθ hp hfa (by simp)).trans_lt
+            ENNReal.one_lt_top
+    · exact memLp_fiberInd f' (w := expo (p₀⁻¹).toReal (p₁⁻¹).toReal θ 1) hc <|
+        (memLp_iff_eLpNorm_of_ne_zero hp₁).2 <|
+          (eLpNorm_map_powSign_expo_le_one_of_re_eq_one f' hp₀ hp₁ hθ hp hfa (by simp)).trans_lt
+            ENNReal.one_lt_top
     · exact memLp_fiberInd f' (w := 1) hc (by rwa [map_powSign_one])
-    · exact memLp_fiberInd g' (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 0) hd <| memLp_iff.2 <|
-        (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero g' hq₀' hq₁' hθ hq' hgb (by simp)).trans_lt
-          ENNReal.one_lt_top
-    · exact memLp_fiberInd g' (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 1) hd <| memLp_iff.2 <|
-        (eLpNorm_map_powSign_expo_le_one_of_re_eq_one g' hq₀' hq₁' hθ hq' hgb (by simp)).trans_lt
-          ENNReal.one_lt_top
+    · exact memLp_fiberInd g' (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 0) hd <|
+        (memLp_iff_eLpNorm_of_ne_zero hq₀').2 <|
+          (eLpNorm_map_powSign_expo_le_one_of_re_eq_zero g' hq₀' hq₁' hθ hq' hgb (by simp)).trans_lt
+            ENNReal.one_lt_top
+    · exact memLp_fiberInd g' (w := expo (q₀'⁻¹).toReal (q₁'⁻¹).toReal θ 1) hd <|
+        (memLp_iff_eLpNorm_of_ne_zero hq₁').2 <|
+          (eLpNorm_map_powSign_expo_le_one_of_re_eq_one g' hq₀' hq₁' hθ hq' hgb (by simp)).trans_lt
+            ENNReal.one_lt_top
     · exact memLp_fiberInd g' (w := 1) hd (by rwa [map_powSign_one])
   have key := norm_integral_mul_le_of_le_one_scaled T hp₀ hp₁ hθ hp hq' hB₀ hB₁ hδ
     hcont hdiff hgrow h₀ h₁ hfa hgb hfr' hgr' hint_norm
@@ -964,13 +976,13 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite_scaled
     rcases eq_or_ne p ∞ with hptop | hptop
     · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hp).1 hptop
       exact ⟨f.memLp_top μ, f.memLp_top μ⟩
-    · have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hptop f hf
+    · have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hptop f hf
       exact ⟨SimpleFunc.memLp_of_finite_measure_preimage p₀ hfib,
         SimpleFunc.memLp_of_finite_measure_preimage p₁ hfib⟩
   have hTq : MemLp (T θ f) q ν := hmem f hf₀ hf₁
   have hintθ : ∀ (u : SimpleFunc α ℂ) (v : SimpleFunc β ℂ),
-      MemLp u p₀ μ → MemLp u p₁ μ → MemLp u 0 μ →
-      MemLp v q₀.conjExponent ν → MemLp v q₁.conjExponent ν → MemLp v 0 ν →
+      MemLp u p₀ μ → MemLp u p₁ μ → MemLp u ∞ μ →
+      MemLp v q₀.conjExponent ν → MemLp v q₁.conjExponent ν → MemLp v ∞ ν →
       Integrable (fun y ↦ T θ u y * v y) ν := by
     intro u v hu₀ hu₁ _ hv₀ hv₁ _
     have hTu : MemLp (T θ u) q ν := hmem u hu₀ hu₁
@@ -986,15 +998,14 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite_scaled
         ENNReal.ofReal ((B₀ * Real.exp (δ * θ ^ 2 + c₀ ^ 2 / (4 * δ))) ^ (1 - θ) *
           (B₁ * Real.exp (δ * (1 - θ) ^ 2 + c₁ ^ 2 / (4 * δ))) ^ θ) *
           eLpNorm f p μ * eLpNorm g q.conjExponent ν := fun g hg ↦
-    enorm_integral_mul_le_mul_scaled (rα := 0) (rβ := 0) T hp₀ hp₁ hp0
+    enorm_integral_mul_le_mul_scaled (rα := ∞) (rβ := ∞) T hp₀ hp₁ hp0
       (ENNReal.HolderConjugate.ne_zero _ q) hθ hp hq' hB₀ hB₁ hδ
       (fun u v hu₀ hu₁ _ hv₀ hv₁ _ ↦ hcont u v hu₀ hu₁ hv₀ hv₁)
       (fun u v hu₀ hu₁ _ hv₀ hv₁ _ ↦ hdiff u v hu₀ hu₁ hv₀ hv₁)
       (fun u v hu₀ hu₁ _ hv₀ hv₁ _ ↦ hgrow u v hu₀ hu₁ hv₀ hv₁)
       (fun t u _ ↦ h₀ t u) (fun t u _ ↦ h₁ t u)
       hf_ne hg.eLpNorm_lt_top.ne
-      (memLp_zero_iff_aestronglyMeasurable.2 f.aestronglyMeasurable)
-      (memLp_zero_iff_aestronglyMeasurable.2 g.aestronglyMeasurable) hintθ
+      (f.memLp_top μ) (g.memLp_top ν) hintθ
   rcases hν with hqtop | hν
   · exact hTq.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top hqtop key
   · exact hTq.eLpNorm_le_of_forall_enorm_integral_mul_le key

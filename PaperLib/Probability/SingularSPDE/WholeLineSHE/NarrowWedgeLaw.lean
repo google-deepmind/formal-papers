@@ -58,7 +58,7 @@ private lemma lineHeatKernel_two_alpha_sq_eq {α t : ℝ} (hα : 0 < α) (ht : 0
     rw [← Real.rpow_natCast, ← Real.rpow_mul h1.le,
       show -(1 / 2 : ℝ) * (2 : ℕ) = -1 by norm_num, Real.rpow_neg_one]
     congr 1; ring
-  rw [mul_pow, hc, ← Real.exp_nat_mul]
+  rw [mul_pow, hc, ← exp_natCast_mul]
   congr 2
   have hne : α * t ≠ 0 := by positivity
   push_cast; field_simp [hne]
@@ -72,7 +72,7 @@ private lemma lineHeatKernel_sq_eq_two_mul_exp_mul_two_alpha_sq {α t : ℝ} (h�
   have hc : ((2 * Real.pi * α * t) ^ (-(1 / 2 : ℝ))) ^ 2 = (2 * Real.pi * α * t)⁻¹ := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul h1.le,
       show -(1 / 2 : ℝ) * (2 : ℕ) = -1 by norm_num, Real.rpow_neg_one]
-  rw [mul_pow, hc, ← Real.exp_nat_mul]
+  rw [mul_pow, hc, ← exp_natCast_mul]
   have hcoef : (2 * Real.pi * α * t)⁻¹ = 2 * (4 * Real.pi * α * t)⁻¹ := by
     have hne : Real.pi * α * t ≠ 0 := by positivity
     field_simp [hne]; ring
@@ -408,7 +408,7 @@ private lemma narrowWedgeMildShe_memLp_pow14 {Ω : Type*} [mΩ : MeasurableSpace
     (hZ : IsNarrowWedgeMildSheSolution μ ℱ T J α lam Z) :
     ∃ B ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
       MemLp (fun om ↦ Z om t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
-        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * lineHeatKernel α t.1 x ^ (2 * 7) := by
+        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * lineHeatKernel α t.val x ^ (2 * 7) := by
   obtain ⟨Z', hZ', B, hB, hmom⟩ := exists_narrowWedgeMildShe_on (lam := lam) hα hT hJ
   have hae : Z =ᵐ[μ] Z' := narrowWedgeMildShe_pathwise_unique hα hT hJ hZ hZ'
   refine ⟨B, hB, fun t x ↦ ?_⟩
@@ -450,92 +450,92 @@ private lemma narrowWedge_cell_inc_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
     {B : ℝ} (hB : 0 ≤ B)
     (hZ14 : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
       MemLp (fun om ↦ Z om t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
-        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * lineHeatKernel α t.1 x ^ (2 * 7))
+        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * lineHeatKernel α t.val x ^ (2 * 7))
     {J_t : ℕ} (hJt : 1 ≤ J_t) {A_max L_ker : ℝ} (hAmax : 0 ≤ A_max) (hLker : 0 ≤ L_ker)
     (hJ_inc : ∀ (j : ℕ), j < J_t → ∀ (k : ℤ) (t₁ t₂ : Ioc (0 : ℝ) T) (x₁ x₂ : ℝ),
-      t₁.1 ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
-      t₂.1 ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
+      t₁.val ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
+      t₂.val ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
       x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
       ∫ om, (J (lineNarrowWedgeMildIntegrand α lam Z t₁ x₁) om -
           J (lineNarrowWedgeMildIntegrand α lam Z t₂ x₂) om) ^ (2 * 7) ∂μ ≤
-        A_max * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ (3 : ℝ))
+        A_max * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ (3 : ℝ))
     (hG_lip : ∀ r₁ r₂ u₁ u₂ : ℝ, T / ((J_t : ℝ) + 1) ≤ r₁ → T / ((J_t : ℝ) + 1) ≤ r₂ →
       |lineHeatKernel α r₁ u₁ - lineHeatKernel α r₂ u₂| ≤ L_ker * (|r₁ - r₂| + |u₁ - u₂|))
     (g : ClampGrid) (hga₀ : g.a₀ = T / ((J_t : ℝ) + 1))
     (hgdt : g.dt ≤ T / ((J_t : ℝ) * ((J_t : ℝ) + 1)))
     (m : Fin g.K) (l : Fin g.nX) {s y : ℝ} (hz : (s, y) ∈ g.cell m l)
-    (hs : s ∈ Ioc (0 : ℝ) T) (htm : g.tGrid m.1 ∈ Ioc (0 : ℝ) T) :
-    ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.1, htm⟩ (g.yGrid l.1)) ^ 2 ∂μ ≤
+    (hs : s ∈ Ioc (0 : ℝ) T) (htm : g.tGrid m.val ∈ Ioc (0 : ℝ) T) :
+    ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.val, htm⟩ (g.yGrid l.val)) ^ 2 ∂μ ≤
       2 * (L_ker * (g.dt + g.dx)) ^ 2 +
         16 * (A_max * (g.dt + g.dx) ^ (3 : ℝ)) ^ ((1 : ℝ) / 7) := by
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   let t₁ : Ioc (0 : ℝ) T := ⟨s, hs⟩
-  let t₂ : Ioc (0 : ℝ) T := ⟨g.tGrid m.1, htm⟩
+  let t₂ : Ioc (0 : ℝ) T := ⟨g.tGrid m.val, htm⟩
   obtain ⟨hp1, heq1⟩ := hZ.mild_eq t₁ y
-  obtain ⟨hp2, heq2⟩ := hZ.mild_eq t₂ (g.yGrid l.1)
-  have hdiff_ae : (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.1)) =ᵐ[μ]
-      fun om ↦ (lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) +
+  obtain ⟨hp2, heq2⟩ := hZ.mild_eq t₂ (g.yGrid l.val)
+  have hdiff_ae : (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.val)) =ᵐ[μ]
+      fun om ↦ (lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) +
         (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) := by
+          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) := by
     filter_upwards [heq1, heq2] with om h1 h2
     rw [h1, h2]; ring
   have hJ1_lp : MemLp (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y)) 2 μ := (hJ.isometry _ hp1).1
-  have hJ2_lp : MemLp (J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1))) 2 μ :=
+  have hJ2_lp : MemLp (J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val))) 2 μ :=
     (hJ.isometry _ hp2).1
   have hJdiff_lp : MemLp (fun om ↦ J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-      J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) 2 μ := hJ1_lp.sub hJ2_lp
-  have hZdiff_lp : MemLp (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.1)) 2 μ :=
+      J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) 2 μ := hJ1_lp.sub hJ2_lp
+  have hZdiff_lp : MemLp (fun om ↦ Z om t₁ y - Z om t₂ (g.yGrid l.val)) 2 μ :=
     (memLp_two_of_memLp_even (by norm_num) (hZ14 t₁ y).1).sub
-      (memLp_two_of_memLp_even (by norm_num) (hZ14 t₂ (g.yGrid l.1)).1)
-  have hcongr : ∫ om, (Z om t₁ y - Z om t₂ (g.yGrid l.1)) ^ 2 ∂μ =
-      ∫ om, ((lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) +
+      (memLp_two_of_memLp_even (by norm_num) (hZ14 t₂ (g.yGrid l.val)).1)
+  have hcongr : ∫ om, (Z om t₁ y - Z om t₂ (g.yGrid l.val)) ^ 2 ∂μ =
+      ∫ om, ((lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) +
         (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2 ∂μ :=
+          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2 ∂μ :=
     integral_congr_ae (hdiff_ae.mono fun om hom ↦ by dsimp only at hom ⊢; rw [hom])
   rw [hcongr]
-  have hsplit : ∫ om, ((lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) +
+  have hsplit : ∫ om, ((lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) +
         (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2 ∂μ ≤
-      2 * (lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) ^ 2 +
+          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2 ∂μ ≤
+      2 * (lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) ^ 2 +
         2 * ∫ om, (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 ∂μ := by
-    have hpt : ∀ om, ((lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) +
+          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 ∂μ := by
+    have hpt : ∀ om, ((lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) +
           (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2 ≤
-        2 * (lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) ^ 2 +
+            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2 ≤
+        2 * (lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) ^ 2 +
           2 * (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 := fun om ↦ by
-      nlinarith [sq_nonneg ((lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) -
+            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 := fun om ↦ by
+      nlinarith [sq_nonneg ((lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) -
         (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om))]
+          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om))]
     have hintL : Integrable (fun om ↦
-          ((lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) +
+          ((lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) +
           (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om)) ^ 2) μ :=
+            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om)) ^ 2) μ :=
       hZdiff_lp.integrable_sq.congr (hdiff_ae.mono fun om hom ↦ by dsimp only at hom ⊢; rw [hom])
     have hintR : Integrable (fun om ↦
-          2 * (lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) ^ 2 +
+          2 * (lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) ^ 2 +
           2 * (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2) μ :=
+            J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2) μ :=
       (integrable_const _).add (hJdiff_lp.integrable_sq.const_mul 2)
     have hmono := integral_mono hintL hintR hpt
     rw [integral_add (integrable_const _) (hJdiff_lp.integrable_sq.const_mul 2),
       integral_const, probReal_univ, one_smul, integral_const_mul] at hmono
     exact hmono
-  have ht₂_lo : T / ((J_t : ℝ) + 1) ≤ t₂.1 := by
+  have ht₂_lo : T / ((J_t : ℝ) + 1) ≤ t₂.val := by
     rw [← hga₀, ← g.tGrid_zero]; exact g.tGrid_strictMono.monotone (Nat.zero_le _)
-  have h12 : t₂.1 < t₁.1 := hz.1.1
-  have hdiff_t : t₁.1 ≤ t₂.1 + g.dt := by linarith [hz.1.2, g.tGrid_succ_sub m.1]
-  have hdt_abs : |t₁.1 - t₂.1| ≤ g.dt := by
+  have h12 : t₂.val < t₁.val := hz.1.1
+  have hdiff_t : t₁.val ≤ t₂.val + g.dt := by linarith [hz.1.2, g.tGrid_succ_sub m.val]
+  have hdt_abs : |t₁.val - t₂.val| ≤ g.dt := by
     rw [abs_of_nonneg (sub_nonneg.mpr h12.le)]; linarith
-  have hdx_abs : |y - g.yGrid l.1| ≤ g.dx := by
+  have hdx_abs : |y - g.yGrid l.val| ≤ g.dx := by
     rw [abs_of_nonneg (sub_nonneg.mpr hz.2.1.le)]
-    linarith [hz.2.2, g.yGrid_succ_sub l.1]
-  have hG_sq : (lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1)) ^ 2 ≤
+    linarith [hz.2.2, g.yGrid_succ_sub l.val]
+  have hG_sq : (lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val)) ^ 2 ≤
       (L_ker * (g.dt + g.dx)) ^ 2 := by
-    rw [← sq_abs (lineHeatKernel α t₁.1 y - lineHeatKernel α t₂.1 (g.yGrid l.1))]
-    have h1 := hG_lip t₁.1 t₂.1 y (g.yGrid l.1) (ht₂_lo.trans h12.le) ht₂_lo
-    have h2 : L_ker * (|t₁.1 - t₂.1| + |y - g.yGrid l.1|) ≤ L_ker * (g.dt + g.dx) :=
+    rw [← sq_abs (lineHeatKernel α t₁.val y - lineHeatKernel α t₂.val (g.yGrid l.val))]
+    have h1 := hG_lip t₁.val t₂.val y (g.yGrid l.val) (ht₂_lo.trans h12.le) ht₂_lo
+    have h2 : L_ker * (|t₁.val - t₂.val| + |y - g.yGrid l.val|) ≤ L_ker * (g.dt + g.dx) :=
       mul_le_mul_of_nonneg_left (add_le_add hdt_abs hdx_abs) hLker
     exact pow_le_pow_left₀ (abs_nonneg _) (h1.trans h2) 2
   obtain ⟨k_int, -, hyl_k, hyl1_k⟩ := g.cell_y_mem_intBox l
@@ -548,7 +548,7 @@ private lemma narrowWedge_cell_inc_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
   have hZ_mom0 : ∀ (u : Ioc (0 : ℝ) T) (w : ℝ),
       MemLp (fun om ↦ Z om u w) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
         ∫ om, (Z om u w) ^ (2 * 7) ∂μ ≤
-          B * Real.exp (0 * u.1) * lineHeatKernel α u.1 w ^ (2 * 7) := fun u w ↦ by
+          B * Real.exp (0 * u.val) * lineHeatKernel α u.val w ^ (2 * 7) := fun u w ↦ by
     simpa only [zero_mul, Real.exp_zero, mul_one] using hZ14 u w
   have hJ14 : ∀ (u : Ioc (0 : ℝ) T) (w : ℝ),
       MemLp (J (lineNarrowWedgeMildIntegrand α lam Z u w)) ((2 * 7 : ℕ) : ℝ≥0∞) μ := fun u w ↦
@@ -557,20 +557,20 @@ private lemma narrowWedge_cell_inc_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
   let f₁ : Ω → ℝ := fun om ↦ J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
     J (lineNarrowWedgeMildIntegrand α lam Z tₘ y) om
   let f₂ : Ω → ℝ := fun om ↦ J (lineNarrowWedgeMildIntegrand α lam Z tₘ y) om -
-    J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om
+    J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om
   have hf1_14 : MemLp f₁ ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hJ14 t₁ y).sub (hJ14 tₘ y)
-  have hf2_14 : MemLp f₂ ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hJ14 tₘ y).sub (hJ14 t₂ (g.yGrid l.1))
+  have hf2_14 : MemLp f₂ ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hJ14 tₘ y).sub (hJ14 t₂ (g.yGrid l.val))
   have hJ_split : ∫ om, (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-        J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 ∂μ ≤
+        J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 ∂μ ≤
       2 * ∫ om, f₁ om ^ 2 ∂μ + 2 * ∫ om, f₂ om ^ 2 ∂μ := by
     have hpt : ∀ om, (J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
-          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om) ^ 2 ≤
+          J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om) ^ 2 ≤
         2 * f₁ om ^ 2 + 2 * f₂ om ^ 2 := fun om ↦ by
       dsimp only [f₁, f₂]
       nlinarith [sq_nonneg ((J (lineNarrowWedgeMildIntegrand α lam Z t₁ y) om -
         J (lineNarrowWedgeMildIntegrand α lam Z tₘ y) om) -
         (J (lineNarrowWedgeMildIntegrand α lam Z tₘ y) om -
-        J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.1)) om))]
+        J (lineNarrowWedgeMildIntegrand α lam Z t₂ (g.yGrid l.val)) om))]
     have hi1 : Integrable (fun om ↦ 2 * f₁ om ^ 2) μ :=
       (memLp_two_of_memLp_even (by norm_num) hf1_14).integrable_sq.const_mul 2
     have hi2 : Integrable (fun om ↦ 2 * f₂ om ^ 2) μ :=
@@ -582,7 +582,7 @@ private lemma narrowWedge_cell_inc_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
   have hf1_bd : ∫ om, f₁ om ^ 2 ∂μ ≤
       2 * (A_max * (g.dt + g.dx) ^ (3 : ℝ)) ^ ((1 : ℝ) / 7) := by
     have h14 := hJ_inc j₂ hj₂ k_int t₁ tₘ y y ht₁_j₂ hmid_j₂ hy_k hy_k
-    have hd : |t₁.1 - tₘ.1| + |y - y| ≤ g.dt + g.dx := by
+    have hd : |t₁.val - tₘ.val| + |y - y| ≤ g.dt + g.dx := by
       rw [sub_self, abs_zero, add_zero, abs_of_nonneg (sub_nonneg.mpr hmid_in.2)]
       linarith [hmid_in.1, g.dx_pos]
     have h14' : ∫ om, f₁ om ^ (2 * 7) ∂μ ≤ A_max * (g.dt + g.dx) ^ (3 : ℝ) :=
@@ -593,8 +593,8 @@ private lemma narrowWedge_cell_inc_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
         (integral_nonneg fun _ ↦ (even_two_mul 7).pow_nonneg _) h14' (by norm_num)) zero_le_two)
   have hf2_bd : ∫ om, f₂ om ^ 2 ∂μ ≤
       2 * (A_max * (g.dt + g.dx) ^ (3 : ℝ)) ^ ((1 : ℝ) / 7) := by
-    have h14 := hJ_inc j₁ hj₁ k_int tₘ t₂ y (g.yGrid l.1) hmid_j₁ ht₂_j₁ hy_k hyl_k
-    have hd : |tₘ.1 - t₂.1| + |y - g.yGrid l.1| ≤ g.dt + g.dx := by
+    have h14 := hJ_inc j₁ hj₁ k_int tₘ t₂ y (g.yGrid l.val) hmid_j₁ ht₂_j₁ hy_k hyl_k
+    have hd : |tₘ.val - t₂.val| + |y - g.yGrid l.val| ≤ g.dt + g.dx := by
       rw [abs_of_nonneg (sub_nonneg.mpr hmid_in.1)]
       linarith [hmid_in.2]
     have h14' : ∫ om, f₂ om ^ (2 * 7) ∂μ ≤ A_max * (g.dt + g.dx) ^ (3 : ℝ) :=
@@ -721,7 +721,7 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
     {B γ : ℝ} (hB : 0 ≤ B) (hγ : 0 ≤ γ)
     (hZ14 : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
       MemLp (fun om ↦ Z om t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ ∧
-        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * lineHeatKernel α t.1 x ^ (2 * 7))
+        ∫ om, (Z om t x) ^ (2 * 7) ∂μ ≤ B * lineHeatKernel α t.val x ^ (2 * 7))
     (hγ_contr : ∀ t ∈ Ioc (0 : ℝ) T,
       (6 * Real.exp 1 * lam ^ 2 / √(2 * Real.pi * α)) *
         (√t * ∫ s in Ioo (0 : ℝ) t, Real.exp (-(γ * (t - s))) * (√((t - s) * s))⁻¹) ≤ 1 / 2)
@@ -734,8 +734,8 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
       (fun t x ↦ lineHeatKernel α t x) V_grid V_query)
     {η_cell : ℝ} (hη_cell : 0 ≤ η_cell)
     (hcell : ∀ (m : Fin g.K) (l : Fin g.nX) (s y : ℝ) (hs : s ∈ Ioc (0 : ℝ) T)
-      (htm : g.tGrid m.1 ∈ Ioc (0 : ℝ) T), (s, y) ∈ g.cell m l →
-      ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.1, htm⟩ (g.yGrid l.1)) ^ 2 ∂μ ≤ η_cell) :
+      (htm : g.tGrid m.val ∈ Ioc (0 : ℝ) T), (s, y) ∈ g.cell m l →
+      ∫ om, (Z om ⟨s, hs⟩ y - Z om ⟨g.tGrid m.val, htm⟩ (g.yGrid l.val)) ^ 2 ∂μ ≤ η_cell) :
     let B₂ : ℝ := 2 * B ^ ((1 : ℝ) / 7)
     let c_G : ℝ := (4 * Real.pi * α * T)⁻¹ * Real.exp (-((g.lNat : ℝ) ^ 2) / (2 * α * g.a₀))
     let C_main : ℝ := 2 * B₂ * Real.exp (-((g.lNat : ℝ) ^ 2) / (2 * α * T)) +
@@ -754,14 +754,14 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
   have hE_nn : 0 ≤ E_err := by dsimp only [E_err]; positivity
   have hne_grid : (Finset.univ : Finset (Fin g.K × Fin g.nX)).Nonempty :=
     ⟨(⟨0, g.hK⟩, ⟨0, g.nX_pos⟩), Finset.mem_univ _⟩
-  have htGrid_ge : ∀ m : Fin g.K, g.a₀ ≤ g.tGrid m.1 := fun m ↦ by
+  have htGrid_ge : ∀ m : Fin g.K, g.a₀ ≤ g.tGrid m.val := fun m ↦ by
     rw [← g.tGrid_zero]; exact g.tGrid_strictMono.monotone (Nat.zero_le _)
-  have htGrid_mem : ∀ m : Fin g.K, g.tGrid m.1 ∈ Ioc (0 : ℝ) T := fun m ↦
-    ⟨hga₀_pos.trans_le (htGrid_ge m), hgT ▸ g.tGrid_le_T m.2.le⟩
+  have htGrid_mem : ∀ m : Fin g.K, g.tGrid m.val ∈ Ioc (0 : ℝ) T := fun m ↦
+    ⟨hga₀_pos.trans_le (htGrid_ge m), hgT ▸ g.tGrid_le_T m.isLt.le⟩
   let wGrid : Fin g.K × Fin g.nX → ℝ := fun p ↦
-    Real.exp (-(γ * g.tGrid p.1.1)) *
-      (lineHeatKernel (2 * α) (g.tGrid p.1.1) (g.yGrid p.2.1) ^ 2)⁻¹ *
-      ∫ om, (Z om ⟨g.tGrid p.1.1, htGrid_mem p.1⟩ (g.yGrid p.2.1) - V_grid p.1 p.2 om) ^ 2 ∂μ
+    Real.exp (-(γ * g.tGrid p.1.val)) *
+      (lineHeatKernel (2 * α) (g.tGrid p.1.val) (g.yGrid p.2.val) ^ 2)⁻¹ *
+      ∫ om, (Z om ⟨g.tGrid p.1.val, htGrid_mem p.1⟩ (g.yGrid p.2.val) - V_grid p.1 p.2 om) ^ 2 ∂μ
   let M : ℝ := Finset.univ.sup' hne_grid wGrid
   have hM_nn : 0 ≤ M := by
     have h0 := Finset.le_sup' wGrid (Finset.mem_univ (⟨0, g.hK⟩, ⟨0, g.nX_pos⟩))
@@ -769,68 +769,68 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
       mul_nonneg (by positivity) (integral_nonneg fun _ ↦ sq_nonneg _)
     exact hw0.trans h0
   have hM_bound : ∀ (m : Fin g.K) (l : Fin g.nX),
-      ∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) - V_grid m l om) ^ 2 ∂μ ≤
-        M * Real.exp (γ * g.tGrid m.1) *
-          lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 := fun m l ↦ by
+      ∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) - V_grid m l om) ^ 2 ∂μ ≤
+        M * Real.exp (γ * g.tGrid m.val) *
+          lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 := fun m l ↦ by
     have hle := Finset.le_sup' wGrid (Finset.mem_univ (m, l))
     dsimp only [wGrid] at hle
-    have hGpos : 0 < lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 :=
+    have hGpos : 0 < lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 :=
       pow_pos (lineHeatKernel_pos (by linarith) (htGrid_mem m).1 _) 2
     have hmul := mul_le_mul_of_nonneg_right hle
-      (mul_nonneg (Real.exp_pos (γ * g.tGrid m.1)).le hGpos.le)
-    have hcancel : Real.exp (-(γ * g.tGrid m.1)) *
-          (lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2)⁻¹ *
-          (∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) - V_grid m l om) ^ 2 ∂μ) *
-          (Real.exp (γ * g.tGrid m.1) *
-            lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2) =
-        ∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) - V_grid m l om) ^ 2 ∂μ := by
-      have h1 : Real.exp (-(γ * g.tGrid m.1)) * Real.exp (γ * g.tGrid m.1) = 1 := by
+      (mul_nonneg (Real.exp_pos (γ * g.tGrid m.val)).le hGpos.le)
+    have hcancel : Real.exp (-(γ * g.tGrid m.val)) *
+          (lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2)⁻¹ *
+          (∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) - V_grid m l om) ^ 2 ∂μ) *
+          (Real.exp (γ * g.tGrid m.val) *
+            lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2) =
+        ∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) - V_grid m l om) ^ 2 ∂μ := by
+      have h1 : Real.exp (-(γ * g.tGrid m.val)) * Real.exp (γ * g.tGrid m.val) = 1 := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      have h2 : (lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2)⁻¹ *
-          lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 = 1 :=
+      have h2 : (lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2)⁻¹ *
+          lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 = 1 :=
         inv_mul_cancel₀ hGpos.ne'
-      linear_combination (∫ om, (Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1) -
+      linear_combination (∫ om, (Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val) -
         V_grid m l om) ^ 2 ∂μ) *
-        ((lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2)⁻¹ *
-          lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 * h1 + h2)
+        ((lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2)⁻¹ *
+          lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 * h1 + h2)
     rw [hcancel] at hmul
     linarith
-  have hstep : ∀ (t : Ioc (0 : ℝ) T) (_ : g.a₀ ≤ t.1) (x : ℝ) (V_pt : Ω → ℝ),
-      V_pt =ᵐ[μ] (fun om ↦ lineHeatKernel α t.1 x + J (g.schemeIntegrand V_grid t.1 x) om) →
+  have hstep : ∀ (t : Ioc (0 : ℝ) T) (_ : g.a₀ ≤ t.val) (x : ℝ) (V_pt : Ω → ℝ),
+      V_pt =ᵐ[μ] (fun om ↦ lineHeatKernel α t.val x + J (g.schemeIntegrand V_grid t.val x) om) →
       ∫ om, (Z om t x - V_pt om) ^ 2 ∂μ ≤
-        (E_err + (1 / 2) * M) * Real.exp (γ * t.1) * lineHeatKernel (2 * α) t.1 x ^ 2 := by
+        (E_err + (1 / 2) * M) * Real.exp (γ * t.val) * lineHeatKernel (2 * α) t.val x ^ 2 := by
     intro t ht_ge x V_pt hV_pt
     obtain ⟨hpZ, hZ_eq⟩ := hZ.mild_eq t x
-    have hpS : IsLinePredictableWalshIntegrand μ ℱ T (g.schemeIntegrand V_grid t.1 x) :=
-      hgT ▸ hReal.scheme_pred t.1 x
+    have hpS : IsLinePredictableWalshIntegrand μ ℱ T (g.schemeIntegrand V_grid t.val x) :=
+      hgT ▸ hReal.scheme_pred t.val x
     have hdiff_ae : (fun om ↦ Z om t x - V_pt om) =ᵐ[μ]
-        J (lineNarrowWedgeMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.1 x) := by
+        J (lineNarrowWedgeMildIntegrand α lam Z t x - g.schemeIntegrand V_grid t.val x) := by
       filter_upwards [hZ_eq, hV_pt, hJ.map_sub hpZ hpS] with om h1 h2 hsub
       rw [h1, h2, hsub, Pi.sub_apply]; ring
     have hcongr : ∫ om, (Z om t x - V_pt om) ^ 2 ∂μ =
         ∫ om, (J (lineNarrowWedgeMildIntegrand α lam Z t x -
-          g.schemeIntegrand V_grid t.1 x) om) ^ 2 ∂μ :=
+          g.schemeIntegrand V_grid t.val x) om) ^ 2 ∂μ :=
       integral_congr_ae (hdiff_ae.mono fun om hom ↦ by dsimp only at hom ⊢; rw [hom])
     rw [hcongr]
     rw [(hJ.isometry _ (hpZ.sub hpS)).2.2]
     let D_fun : ℝ × ℝ → Ω → ℝ := fun z om ↦
-      lineNarrowWedgeMildIntegrand α lam Z t x z om - g.schemeIntegrand V_grid t.1 x z om
+      lineNarrowWedgeMildIntegrand α lam Z t x z om - g.schemeIntegrand V_grid t.val x z om
     have hD_int : Integrable (fun p : (ℝ × ℝ) × Ω ↦ (D_fun p.1 p.2) ^ 2)
         (posHalfLineSpaceTimeMeasure.prod μ) := (hpZ.sub hpS).1.integrable_sq
     rw [show (fun zom : (ℝ × ℝ) × Ω ↦
           ((lineNarrowWedgeMildIntegrand α lam Z t x -
-            g.schemeIntegrand V_grid t.1 x) zom.1 zom.2) ^ 2) =
+            g.schemeIntegrand V_grid t.val x) zom.1 zom.2) ^ 2) =
         fun p ↦ (D_fun p.1 p.2) ^ 2 from rfl,
       integral_prod _ hD_int]
     let Dom : ℝ × ℝ → ℝ := fun z ↦
-      if 0 < z.1 ∧ z.1 < t.1 then
-        lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2 *
+      if 0 < z.1 ∧ z.1 < t.val then
+        lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2 *
           lineHeatKernel (2 * α) z.1 z.2 ^ 2 *
           (C_main + 6 * Real.exp 1 * M * Real.exp (γ * z.1) +
             if z.1 ≤ g.a₀ then 2 * B₂ else 0)
       else 0
     have hDom_meas : Measurable Dom := by
-      have hm1 : MeasurableSet {z : ℝ × ℝ | 0 < z.1 ∧ z.1 < t.1} :=
+      have hm1 : MeasurableSet {z : ℝ × ℝ | 0 < z.1 ∧ z.1 < t.val} :=
         (measurableSet_lt measurable_const measurable_fst).inter
           (measurableSet_lt measurable_fst measurable_const)
       have hm2 : MeasurableSet {z : ℝ × ℝ | z.1 ≤ g.a₀} :=
@@ -843,30 +843,30 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
           (Real.continuous_exp.measurable.comp (measurable_const.mul measurable_fst)))).add
           (measurable_const.ite hm2 measurable_const))).ite hm1 measurable_const))
     have hinner_le : ∀ z : ℝ × ℝ, ∫ om, (D_fun z om) ^ 2 ∂μ ≤ Dom z := fun z ↦ by
-      by_cases hzt : 0 < z.1 ∧ z.1 < t.1
+      by_cases hzt : 0 < z.1 ∧ z.1 < t.val
       · dsimp only [Dom]; rw [ite_eq_left hzt]
-        have hs_mem : z.1 ∈ Ioc (0 : ℝ) T := ⟨hzt.1, hzt.2.le.trans t.2.2⟩
+        have hs_mem : z.1 ∈ Ioc (0 : ℝ) T := ⟨hzt.1, hzt.2.le.trans t.property.2⟩
         have hHZ : ∀ om, lineNarrowWedgeMildIntegrand α lam Z t x z om =
-            lam * lineHeatKernel α (t.1 - z.1) (x - z.2) * Z om ⟨z.1, hs_mem⟩ z.2 := fun om ↦ by
+            lam * lineHeatKernel α (t.val - z.1) (x - z.2) * Z om ⟨z.1, hs_mem⟩ z.2 := fun om ↦ by
           rw [lineNarrowWedgeMildIntegrand_def, dite_eq_left hzt]
         by_cases hbox : z.1 ∈ Ioc g.a₀ g.T ∧ z.2 ∈ Ioc (-(g.lNat : ℝ)) (g.lNat : ℝ)
         · obtain ⟨m, l, hz_cell⟩ := (g.exists_cell_mem_iff z).mpr hbox
-          have hHS : ∀ om, g.schemeIntegrand V_grid t.1 x z om =
-              lam * lineHeatKernel α (t.1 - z.1) (x - z.2) * clampR g.R (V_grid m l om) :=
+          have hHS : ∀ om, g.schemeIntegrand V_grid t.val x z om =
+              lam * lineHeatKernel α (t.val - z.1) (x - z.2) * clampR g.R (V_grid m l om) :=
             fun om ↦ by
-              rw [g.schemeIntegrand_of_mem_cell V_grid t.1 x hz_cell hzt om, hgα, hglam]
+              rw [g.schemeIntegrand_of_mem_cell V_grid t.val x hz_cell hzt om, hgα, hglam]
           have hfact : ∀ om, (D_fun z om) ^ 2 =
-              lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2 *
+              lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2 *
                 (Z om ⟨z.1, hs_mem⟩ z.2 - clampR g.R (V_grid m l om)) ^ 2 := fun om ↦ by
             dsimp only [D_fun]; rw [hHZ om, hHS om]; ring
           simp_rw [hfact, integral_const_mul]
-          rw [mul_assoc (lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2)]
+          rw [mul_assoc (lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2)]
           refine mul_le_mul_of_nonneg_left ?_ (by positivity)
           let u : Ω → ℝ := fun om ↦ Z om ⟨z.1, hs_mem⟩ z.2
-          let v : Ω → ℝ := fun om ↦ Z om ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1)
+          let v : Ω → ℝ := fun om ↦ Z om ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val)
           let w : Ω → ℝ := V_grid m l
           have hu2 : MemLp u 2 μ := memLp_two_of_memLp_even (by norm_num) (hZ14 ⟨z.1, hs_mem⟩ z.2).1
-          have hv14 : MemLp v ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hZ14 ⟨g.tGrid m.1, htGrid_mem m⟩ _).1
+          have hv14 : MemLp v ((2 * 7 : ℕ) : ℝ≥0∞) μ := (hZ14 ⟨g.tGrid m.val, htGrid_mem m⟩ _).1
           have hv2 : MemLp v 2 μ := memLp_two_of_memLp_even (by norm_num) hv14
           have hw2 : MemLp w 2 μ := hReal.grid_memLp m l
           have hcw_lp : MemLp (fun om ↦ clampR g.R (w om)) 2 μ :=
@@ -889,18 +889,18 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
           rw [integral_add h12_int h3_int, integral_add h1_int h2_int,
             integral_const_mul, integral_const_mul, integral_const_mul, integral_div] at hmono
           have hy_box : |z.2| ≤ (g.lNat : ℝ) := abs_le.mpr ⟨hbox.2.1.le, hbox.2.2⟩
-          have hyl_box : |g.yGrid l.1| ≤ (g.lNat : ℝ) := by
-            have h0 : -(g.lNat : ℝ) ≤ g.yGrid l.1 := by
+          have hyl_box : |g.yGrid l.val| ≤ (g.lNat : ℝ) := by
+            have h0 : -(g.lNat : ℝ) ≤ g.yGrid l.val := by
               rw [← g.yGrid_zero]; exact g.yGrid_strictMono.monotone (Nat.zero_le _)
-            have hN : g.yGrid l.1 ≤ (g.lNat : ℝ) := by
-              rw [← g.yGrid_nX]; exact g.yGrid_strictMono.monotone l.2.le
+            have hN : g.yGrid l.val ≤ (g.lNat : ℝ) := by
+              rw [← g.yGrid_nX]; exact g.yGrid_strictMono.monotone l.isLt.le
             exact abs_le.mpr ⟨h0, hN⟩
-          have hdy : |z.2 - g.yGrid l.1| ≤ g.dx := by
+          have hdy : |z.2 - g.yGrid l.val| ≤ g.dx := by
             rw [abs_of_nonneg (sub_nonneg.mpr hz_cell.2.1.le)]
-            linarith [hz_cell.2.2, g.yGrid_succ_sub l.1]
-          have hs_le : z.1 ≤ g.tGrid m.1 + g.a₀ := by
-            linarith [hz_cell.1.2, g.tGrid_succ_sub m.1]
-          have hratio : lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 ≤
+            linarith [hz_cell.2.2, g.yGrid_succ_sub l.val]
+          have hs_le : z.1 ≤ g.tGrid m.val + g.a₀ := by
+            linarith [hz_cell.1.2, g.tGrid_succ_sub m.val]
+          have hratio : lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 ≤
               2 * Real.exp 1 * lineHeatKernel (2 * α) z.1 z.2 ^ 2 :=
             lineHeatKernel_two_alpha_sq_cell_ratio hα hga₀_pos (htGrid_ge m) hz_cell.1.1 hs_le
               hyl_box hy_box hdy hgLdx
@@ -918,32 +918,32 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
           have hb2 : 3 * ((∫ om, v om ^ 14 ∂μ) / g.R ^ 12) ≤
               (12 * Real.exp 1 * B * (2 * Real.pi * α * g.a₀)⁻¹ ^ 6 / g.R ^ 12) *
                 lineHeatKernel (2 * α) z.1 z.2 ^ 2 := by
-            have h14 := (hZ14 ⟨g.tGrid m.1, htGrid_mem m⟩ (g.yGrid l.1)).2
-            have hGsq_le : lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 2 ≤
+            have h14 := (hZ14 ⟨g.tGrid m.val, htGrid_mem m⟩ (g.yGrid l.val)).2
+            have hGsq_le : lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 2 ≤
                 (2 * Real.pi * α * g.a₀)⁻¹ := by
               have h1 := pow_le_pow_left₀ (lineHeatKernel_nonneg _ _ _)
-                (lineHeatKernel_le hα (htGrid_mem m).1 (g.yGrid l.1)) 2
-              have hpos : 0 < 2 * Real.pi * α * g.tGrid m.1 := by
+                (lineHeatKernel_le hα (htGrid_mem m).1 (g.yGrid l.val)) 2
+              have hpos : 0 < 2 * Real.pi * α * g.tGrid m.val := by
                 have := (htGrid_mem m).1; positivity
-              have hrp : ((2 * Real.pi * α * g.tGrid m.1) ^ (-(1 / 2 : ℝ))) ^ 2 =
-                  (2 * Real.pi * α * g.tGrid m.1)⁻¹ := by
+              have hrp : ((2 * Real.pi * α * g.tGrid m.val) ^ (-(1 / 2 : ℝ))) ^ 2 =
+                  (2 * Real.pi * α * g.tGrid m.val)⁻¹ := by
                 rw [← Real.rpow_natCast, ← Real.rpow_mul hpos.le,
                   show -(1 / 2 : ℝ) * (2 : ℕ) = -1 by norm_num, Real.rpow_neg_one]
               rw [hrp] at h1
               exact h1.trans (inv_anti₀ (by positivity) (by
                 have : 0 ≤ 2 * Real.pi * α := by positivity
                 nlinarith [htGrid_ge m]))
-            have hG14 : lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 14 ≤
+            have hG14 : lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 14 ≤
                 (2 * Real.pi * α * g.a₀)⁻¹ ^ 6 *
                   (4 * Real.exp 1 * lineHeatKernel (2 * α) z.1 z.2 ^ 2) := by
-              have hsplit : lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 14 =
-                  (lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 2) ^ 6 *
-                    lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 2 := by ring
+              have hsplit : lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 14 =
+                  (lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 2) ^ 6 *
+                    lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 2 := by ring
               rw [hsplit]
-              have h6 : (lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 2) ^ 6 ≤
+              have h6 : (lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 2) ^ 6 ≤
                   (2 * Real.pi * α * g.a₀)⁻¹ ^ 6 :=
                 pow_le_pow_left₀ (sq_nonneg _) hGsq_le 6
-              have h2 : lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 2 ≤
+              have h2 : lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 2 ≤
                   4 * Real.exp 1 * lineHeatKernel (2 * α) z.1 z.2 ^ 2 :=
                 (lineHeatKernel_sq_le_two_mul_two_alpha_sq hα (htGrid_mem m).1 _).trans
                   (by linarith)
@@ -952,7 +952,7 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
                 4 * Real.exp 1 * B * (2 * Real.pi * α * g.a₀)⁻¹ ^ 6 *
                   lineHeatKernel (2 * α) z.1 z.2 ^ 2 := by
               calc ∫ om, v om ^ 14 ∂μ
-                  ≤ B * lineHeatKernel α (g.tGrid m.1) (g.yGrid l.1) ^ 14 := h14
+                  ≤ B * lineHeatKernel α (g.tGrid m.val) (g.yGrid l.val) ^ 14 := h14
                 _ ≤ B * ((2 * Real.pi * α * g.a₀)⁻¹ ^ 6 *
                       (4 * Real.exp 1 * lineHeatKernel (2 * α) z.1 z.2 ^ 2)) :=
                     mul_le_mul_of_nonneg_left hG14 hB
@@ -963,11 +963,11 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
             refine hmul3.trans_eq ?_; ring
           have hb3 : 3 * ∫ om, (v om - w om) ^ 2 ∂μ ≤
               (6 * Real.exp 1 * M * Real.exp (γ * z.1)) * lineHeatKernel (2 * α) z.1 z.2 ^ 2 := by
-            have hexp_t : Real.exp (γ * g.tGrid m.1) ≤ Real.exp (γ * z.1) :=
+            have hexp_t : Real.exp (γ * g.tGrid m.val) ≤ Real.exp (γ * z.1) :=
               Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hz_cell.1.1.le hγ)
             have h1 := hM_bound m l
-            have h2 : M * Real.exp (γ * g.tGrid m.1) *
-                  lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 ≤
+            have h2 : M * Real.exp (γ * g.tGrid m.val) *
+                  lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 ≤
                 M * Real.exp (γ * z.1) *
                   (2 * Real.exp 1 * lineHeatKernel (2 * α) z.1 z.2 ^ 2) :=
               mul_le_mul (mul_le_mul_of_nonneg_left hexp_t hM_nn) hratio (sq_nonneg _)
@@ -982,14 +982,14 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
           dsimp only [C_main]
           rw [mul_comm (lineHeatKernel (2 * α) z.1 z.2 ^ 2)]
           simp only [add_mul]; linarith
-        · have hHS : ∀ om, g.schemeIntegrand V_grid t.1 x z om = 0 := fun om ↦
-            g.schemeIntegrand_of_not_mem V_grid t.1 x om (Or.inl hbox)
+        · have hHS : ∀ om, g.schemeIntegrand V_grid t.val x z om = 0 := fun om ↦
+            g.schemeIntegrand_of_not_mem V_grid t.val x om (Or.inl hbox)
           have hfact : ∀ om, (D_fun z om) ^ 2 =
-              lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2 *
+              lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2 *
                 (Z om ⟨z.1, hs_mem⟩ z.2) ^ 2 := fun om ↦ by
             dsimp only [D_fun]; rw [hHZ om, hHS om, sub_zero]; ring
           simp_rw [hfact, integral_const_mul]
-          rw [mul_assoc (lam ^ 2 * lineHeatKernel α (t.1 - z.1) (x - z.2) ^ 2)]
+          rw [mul_assoc (lam ^ 2 * lineHeatKernel α (t.val - z.1) (x - z.2) ^ 2)]
           refine mul_le_mul_of_nonneg_left ?_ (by positivity)
           have hZ2 := (narrowWedge_sq_le_of_pow14 hB (lineHeatKernel_nonneg _ _ _)
             (hZ14 ⟨z.1, hs_mem⟩ z.2)).2
@@ -1035,24 +1035,24 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
       · dsimp only [Dom]; rw [ite_eq_right hzt]
         have hzero : ∀ om, D_fun z om = 0 := fun om ↦ by
           dsimp only [D_fun]
-          rw [g.schemeIntegrand_of_not_mem V_grid t.1 x om (Or.inr hzt), sub_zero,
+          rw [g.schemeIntegrand_of_not_mem V_grid t.val x om (Or.inr hzt), sub_zero,
             lineNarrowWedgeMildIntegrand_def]
           exact dite_eq_right hzt
         simp [hzero]
     let g_s : ℝ → ℝ := fun s ↦
-      (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.1 x ^ 2 *
-        (√t.1 * (√((t.1 - s) * s))⁻¹) *
+      (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.val x ^ 2 *
+        (√t.val * (√((t.val - s) * s))⁻¹) *
         (C_main + 6 * Real.exp 1 * M * Real.exp (γ * s) +
           if s ≤ g.a₀ then 2 * B₂ else 0)
     have hinner_Dom : ∀ s : ℝ, ∫⁻ y : ℝ, ENNReal.ofReal (Dom (s, y)) ≤
-        (Ioo 0 t.1).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s := fun s ↦ by
-      by_cases hs : 0 < s ∧ s < t.1
+        (Ioo 0 t.val).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s := fun s ↦ by
+      by_cases hs : 0 < s ∧ s < t.val
       · rw [indicator_of_mem hs]
         let coef : ℝ := lam ^ 2 * (C_main + 6 * Real.exp 1 * M * Real.exp (γ * s) +
           if s ≤ g.a₀ then 2 * B₂ else 0)
         have hcoef_nn : 0 ≤ coef := by dsimp only [coef]; split_ifs <;> positivity
         have hDom_eq : (fun y : ℝ ↦ Dom (s, y)) = fun y ↦
-            coef * (lineHeatKernel α (t.1 - s) (x - y) ^ 2 * lineHeatKernel (2 * α) s y ^ 2) := by
+            coef * (lineHeatKernel α (t.val - s) (x - y) ^ 2 * lineHeatKernel (2 * α) s y ^ 2) := by
           ext y; dsimp only [Dom, coef]; rw [ite_eq_left hs]; ring
         have hint_y : Integrable (fun y : ℝ ↦ Dom (s, y)) := by
           rw [hDom_eq]
@@ -1067,11 +1067,11 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
       · rw [indicator_of_notMem hs]
         have h0 : ∀ y : ℝ, Dom (s, y) = 0 := fun y ↦ by dsimp only [Dom]; exact ite_eq_right hs
         simp [h0]
-    have hbase : IntegrableOn (fun s : ℝ ↦ (√((t.1 - s) * s))⁻¹) (Ioo 0 t.1) := by
-      simpa only [sub_zero] using integrableOn_inv_sqrt_mul_sqrt t.2.1
-    have hgs_int : IntegrableOn g_s (Ioo 0 t.1) := by
-      let C_ub : ℝ := (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.1 x ^ 2 *
-        √t.1 * (C_main + 6 * Real.exp 1 * M * Real.exp (γ * t.1) + 2 * B₂)
+    have hbase : IntegrableOn (fun s : ℝ ↦ (√((t.val - s) * s))⁻¹) (Ioo 0 t.val) := by
+      simpa only [sub_zero] using integrableOn_inv_sqrt_mul_sqrt t.property.1
+    have hgs_int : IntegrableOn g_s (Ioo 0 t.val) := by
+      let C_ub : ℝ := (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.val x ^ 2 *
+        √t.val * (C_main + 6 * Real.exp 1 * M * Real.exp (γ * t.val) + 2 * B₂)
       refine (hbase.const_mul C_ub).mono' ?_ ?_
       · have hm2 : MeasurableSet {s : ℝ | s ≤ g.a₀} :=
           measurableSet_le measurable_id measurable_const
@@ -1084,30 +1084,30 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
         exact hgs_m.aestronglyMeasurable
       · filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
         rw [Real.norm_of_nonneg (by dsimp only [g_s]; split_ifs <;> positivity)]
-        have hexp : Real.exp (γ * s) ≤ Real.exp (γ * t.1) :=
+        have hexp : Real.exp (γ * s) ≤ Real.exp (γ * t.val) :=
           Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs.2.le hγ)
         have hst_le : (if s ≤ g.a₀ then 2 * B₂ else 0) ≤ 2 * B₂ := by
           split_ifs <;> linarith
         have hsum : C_main + 6 * Real.exp 1 * M * Real.exp (γ * s) +
               (if s ≤ g.a₀ then 2 * B₂ else 0) ≤
-            C_main + 6 * Real.exp 1 * M * Real.exp (γ * t.1) + 2 * B₂ := by
+            C_main + 6 * Real.exp 1 * M * Real.exp (γ * t.val) + 2 * B₂ := by
           have hme := mul_le_mul_of_nonneg_left hexp (by positivity : 0 ≤ 6 * Real.exp 1 * M)
           linarith
         dsimp only [g_s, C_ub]
-        have hpre : 0 ≤ (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.1 x ^ 2 *
-            (√t.1 * (√((t.1 - s) * s))⁻¹) := by positivity
-        calc (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.1 x ^ 2 *
-              (√t.1 * (√((t.1 - s) * s))⁻¹) *
+        have hpre : 0 ≤ (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.val x ^ 2 *
+            (√t.val * (√((t.val - s) * s))⁻¹) := by positivity
+        calc (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.val x ^ 2 *
+              (√t.val * (√((t.val - s) * s))⁻¹) *
               (C_main + 6 * Real.exp 1 * M * Real.exp (γ * s) +
                 if s ≤ g.a₀ then 2 * B₂ else 0)
-            ≤ (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.1 x ^ 2 *
-              (√t.1 * (√((t.1 - s) * s))⁻¹) *
-              (C_main + 6 * Real.exp 1 * M * Real.exp (γ * t.1) + 2 * B₂) :=
+            ≤ (lam ^ 2 / √(2 * Real.pi * α)) * lineHeatKernel (2 * α) t.val x ^ 2 *
+              (√t.val * (√((t.val - s) * s))⁻¹) *
+              (C_main + 6 * Real.exp 1 * M * Real.exp (γ * t.val) + 2 * B₂) :=
               mul_le_mul_of_nonneg_left hsum hpre
           _ = _ := by ring
     have hDom_nn : ∀ z, 0 ≤ Dom z := fun z ↦ by
       dsimp only [Dom]
-      by_cases hzt : 0 < z.1 ∧ z.1 < t.1
+      by_cases hzt : 0 < z.1 ∧ z.1 < t.val
       · rw [ite_eq_left hzt]
         exact mul_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _)) (sq_nonneg _))
           (add_nonneg (add_nonneg hCmain_nn (mul_nonneg (mul_nonneg (mul_nonneg
@@ -1122,55 +1122,56 @@ private lemma narrowWedge_clampGrid_query_error {Ω : Type*} [mΩ : MeasurableSp
           (by norm_num) (Real.exp_pos 1).le) hM_nn) (Real.exp_pos _).le))
           (by split_ifs <;> linarith [hB₂_nn]))
     have hDom_lint : ∫⁻ z, ENNReal.ofReal (Dom z) ∂posHalfLineSpaceTimeMeasure ≤
-        ENNReal.ofReal (∫ s in Ioo 0 t.1, g_s s) := by
+        ENNReal.ofReal (∫ s in Ioo 0 t.val, g_s s) := by
       rw [posHalfLineSpaceTimeMeasure_def, lintegral_prod _ hDom_meas.ennreal_ofReal.aemeasurable]
       calc ∫⁻ s in Ioi (0 : ℝ), ∫⁻ y : ℝ, ENNReal.ofReal (Dom (s, y))
-          ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo 0 t.1).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s :=
+          ≤ ∫⁻ s in Ioi (0 : ℝ), (Ioo 0 t.val).indicator (fun s ↦ ENNReal.ofReal (g_s s)) s :=
             lintegral_mono hinner_Dom
-        _ = ∫⁻ s in Ioo 0 t.1, ENNReal.ofReal (g_s s) := by
+        _ = ∫⁻ s in Ioo 0 t.val, ENNReal.ofReal (g_s s) := by
             rw [lintegral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo,
               inter_eq_self_of_subset_left Ioo_subset_Ioi_self]
-        _ = ENNReal.ofReal (∫ s in Ioo 0 t.1, g_s s) :=
+        _ = ENNReal.ofReal (∫ s in Ioo 0 t.val, g_s s) :=
             (ofReal_integral_eq_lintegral_ofReal hgs_int (.of_forall hgs_nn)).symm
     have hDom_int : Integrable Dom posHalfLineSpaceTimeMeasure := by
       refine ⟨hDom_meas.aestronglyMeasurable, ?_⟩
       change ∫⁻ z, ‖Dom z‖ₑ ∂posHalfLineSpaceTimeMeasure < ⊤
       simp_rw [Real.eNorm_eq_ofReal_abs, abs_of_nonneg (hDom_nn _)]
       exact hDom_lint.trans_lt ENNReal.ofReal_lt_top
-    have hDom_le : ∫ z, Dom z ∂posHalfLineSpaceTimeMeasure ≤ ∫ s in Ioo 0 t.1, g_s s := by
+    have hDom_le : ∫ z, Dom z ∂posHalfLineSpaceTimeMeasure ≤ ∫ s in Ioo 0 t.val, g_s s := by
       rw [← ofReal_integral_eq_lintegral_ofReal hDom_int (.of_forall hDom_nn)] at hDom_lint
       exact (ENNReal.ofReal_le_ofReal_iff (setIntegral_nonneg measurableSet_Ioo
         fun s _ ↦ hgs_nn s)).mp hDom_lint
-    have hgs_le : ∫ s in Ioo 0 t.1, g_s s ≤
-        (E_err + (1 / 2) * M) * Real.exp (γ * t.1) * lineHeatKernel (2 * α) t.1 x ^ 2 := by
-      simpa only [g_s, E_err, add_assoc] using narrowWedge_gs_integral_le hα hγ hga₀_pos ht_ge t.2
-        hB₂_nn hCmain_nn hM_nn (hγ_contr t.1 t.2) (x := x)
+    have hgs_le : ∫ s in Ioo 0 t.val, g_s s ≤
+        (E_err + (1 / 2) * M) * Real.exp (γ * t.val) * lineHeatKernel (2 * α) t.val x ^ 2 := by
+      simpa only [g_s, E_err, add_assoc] using narrowWedge_gs_integral_le hα hγ hga₀_pos ht_ge
+          t.property
+        hB₂_nn hCmain_nn hM_nn (hγ_contr t.val t.property) (x := x)
     have hD_prod_int : Integrable (fun z ↦ ∫ om, (D_fun z om) ^ 2 ∂μ)
         posHalfLineSpaceTimeMeasure := hD_int.integral_prod_left
     exact (integral_mono hD_prod_int hDom_int hinner_le).trans (hDom_le.trans hgs_le)
   have hM_le : M ≤ E_err + (1 / 2) * M := by
     refine Finset.sup'_le hne_grid _ fun p _ ↦ ?_
     rcases p with ⟨m, l⟩
-    have h1 := hstep ⟨g.tGrid m.1, htGrid_mem m⟩ (htGrid_ge m) (g.yGrid l.1)
+    have h1 := hstep ⟨g.tGrid m.val, htGrid_mem m⟩ (htGrid_ge m) (g.yGrid l.val)
       (V_grid m l) (hReal.grid_eq m l)
     dsimp only [wGrid]
-    have hGpos : 0 < lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 :=
+    have hGpos : 0 < lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 :=
       pow_pos (lineHeatKernel_pos (by linarith) (htGrid_mem m).1 _) 2
     have hmul := mul_le_mul_of_nonneg_left h1
-      (mul_nonneg (Real.exp_pos (-(γ * g.tGrid m.1))).le (inv_nonneg.mpr hGpos.le))
-    have hcancel : Real.exp (-(γ * g.tGrid m.1)) *
-          (lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2)⁻¹ *
-          ((E_err + (1 / 2) * M) * Real.exp (γ * g.tGrid m.1) *
-            lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2) =
+      (mul_nonneg (Real.exp_pos (-(γ * g.tGrid m.val))).le (inv_nonneg.mpr hGpos.le))
+    have hcancel : Real.exp (-(γ * g.tGrid m.val)) *
+          (lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2)⁻¹ *
+          ((E_err + (1 / 2) * M) * Real.exp (γ * g.tGrid m.val) *
+            lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2) =
         E_err + (1 / 2) * M := by
-      have h1e : Real.exp (-(γ * g.tGrid m.1)) * Real.exp (γ * g.tGrid m.1) = 1 := by
+      have h1e : Real.exp (-(γ * g.tGrid m.val)) * Real.exp (γ * g.tGrid m.val) = 1 := by
         rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      have h2e : (lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2)⁻¹ *
-          lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 = 1 :=
+      have h2e : (lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2)⁻¹ *
+          lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 = 1 :=
         inv_mul_cancel₀ hGpos.ne'
       linear_combination (E_err + (1 / 2) * M) *
-        ((lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2)⁻¹ *
-          lineHeatKernel (2 * α) (g.tGrid m.1) (g.yGrid l.1) ^ 2 * h1e + h2e)
+        ((lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2)⁻¹ *
+          lineHeatKernel (2 * α) (g.tGrid m.val) (g.yGrid l.val) ^ 2 * h1e + h2e)
     linarith
   have hM_2E : M ≤ 2 * E_err := by linarith
   intro q
@@ -1209,12 +1210,12 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
   have hB : 0 ≤ B := le_trans hB₁ (le_max_left _ _)
   have hZ14_1 : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
       MemLp (fun om ↦ Z₁ om t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ₁ ∧
-        ∫ om, (Z₁ om t x) ^ (2 * 7) ∂μ₁ ≤ B * lineHeatKernel α t.1 x ^ (2 * 7) := fun t x ↦
+        ∫ om, (Z₁ om t x) ^ (2 * 7) ∂μ₁ ≤ B * lineHeatKernel α t.val x ^ (2 * 7) := fun t x ↦
     ⟨(hZ14₁ t x).1, (hZ14₁ t x).2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
       (pow_nonneg (lineHeatKernel_nonneg _ _ _) _))⟩
   have hZ14_2 : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
       MemLp (fun om ↦ Z₂ om t x) ((2 * 7 : ℕ) : ℝ≥0∞) μ₂ ∧
-        ∫ om, (Z₂ om t x) ^ (2 * 7) ∂μ₂ ≤ B * lineHeatKernel α t.1 x ^ (2 * 7) := fun t x ↦
+        ∫ om, (Z₂ om t x) ^ (2 * 7) ∂μ₂ ≤ B * lineHeatKernel α t.val x ^ (2 * 7) := fun t x ↦
     ⟨(hZ14₂ t x).1, (hZ14₂ t x).2.trans (mul_le_mul_of_nonneg_right (le_max_right _ _)
       (pow_nonneg (lineHeatKernel_nonneg _ _ _) _))⟩
   obtain ⟨A₁, hA₁_nn, hA₁⟩ := walsh_narrowWedgeMild_increment_exists (lam := lam) hα hT hB hJ₁
@@ -1258,15 +1259,15 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
           have hne : K_diff + 1 ≠ 0 := by positivity
           field_simp [hne]
   let W_q : ℝ := (r : ℝ) * ∑ q : Fin r, ξ q ^ 2 *
-    (Real.exp (γ * (tq q).1) * lineHeatKernel (2 * α) (tq q).1 (xq q) ^ 2)
+    (Real.exp (γ * (tq q).val) * lineHeatKernel (2 * α) (tq q).val (xq q) ^ 2)
   have hWq_nn : 0 ≤ W_q :=
     mul_nonneg (Nat.cast_nonneg r) (Finset.sum_nonneg fun _ _ ↦ by positivity)
   let η : ℝ := (ε / 2) ^ 2 / (2 * (W_q + 1))
   have hη_pos : 0 < η := by positivity
   -- Step 1: choose cutoff δ₀ = T / (J_t + 1) below min_q tq q and making small-time error ≤ η/4
-  let t_min : ℝ := Finset.univ.inf' hne_r fun q ↦ (tq q).1
+  let t_min : ℝ := Finset.univ.inf' hne_r fun q ↦ (tq q).val
   have htmin_pos : 0 < t_min :=
-    (Finset.lt_inf'_iff hne_r).mpr fun q _ ↦ (tq q).2.1
+    (Finset.lt_inf'_iff hne_r).mpr fun q _ ↦ (tq q).property.1
   let C_st : ℝ := 2 * B₂ * lam ^ 2 * Real.pi * √2 / √(2 * Real.pi * α)
   let δ_target : ℝ := min t_min (((η / 4) / (C_st + 1)) ^ 2)
   have hδt_pos : 0 < δ_target := lt_min htmin_pos (by positivity)
@@ -1290,7 +1291,7 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
     calc C_st * √δ₀ ≤ (C_st + 1) * ((η / 4) / (C_st + 1)) :=
           mul_le_mul (by linarith) hsq (Real.sqrt_nonneg _) (by positivity)
       _ = η / 4 := mul_div_cancel₀ _ (by positivity)
-  have htq_ge : ∀ q : Fin r, δ₀ ≤ (tq q).1 := fun q ↦
+  have htq_ge : ∀ q : Fin r, δ₀ ≤ (tq q).val := fun q ↦
     (hδ₀_le_target.trans (min_le_left _ _)).trans (Finset.inf'_le _ (Finset.mem_univ q))
   -- Step 2: choose spatial cutoff lNat making spatial tail ≤ η/4
   let C_pre : ℝ := lam ^ 2 * Real.pi * √T / √(2 * Real.pi * α)
@@ -1342,9 +1343,9 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
   obtain ⟨mX, hMx, hMx_dx⟩ := exists_nat_ge_div (a := 1) hδm_pos
   let g : ClampGrid :=
     { α := α, lam := lam, T := T, a₀ := δ₀, K := K, lNat := lNat, mX := mX, R := R,
-      r := r, tq := fun q ↦ (tq q).1, xq := xq,
+      r := r, tq := fun q ↦ (tq q).val, xq := xq,
       hα := hα, ha₀ := hδ₀_pos.le, ha₀T := hδ₀_lt_T, hK := hK, hL := hL,
-      hMx := hMx, hR := hR, htq := fun q ↦ ⟨(tq q).2.1.le, (tq q).2.2⟩ }
+      hMx := hMx, hR := hR, htq := fun q ↦ ⟨(tq q).property.1.le, (tq q).property.2⟩ }
   have hg_dt_le : g.dt ≤ δ_mesh := hK_dt
   have hg_dx_le : g.dx ≤ δ_mesh := hMx_dx
   have hgdt_a₀ : g.dt ≤ g.a₀ := hg_dt_le.trans ((min_le_left _ _).trans (min_le_left _ _))
@@ -1426,12 +1427,12 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
     calc (2 * η) * W_q ≤ (2 * η) * (W_q + 1) := by gcongr; linarith
       _ = (ε / 2) ^ 2 := by dsimp only [η]; field_simp [show (W_q + 1) ≠ 0 by positivity]
   have hJ1_inc : ∀ (j : ℕ), j < J_t → ∀ (k : ℤ) (t₁ t₂ : Ioc (0 : ℝ) T) (x₁ x₂ : ℝ),
-      t₁.1 ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
-      t₂.1 ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
+      t₁.val ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
+      t₂.val ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
       x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
       ∫ om, (J₁ (lineNarrowWedgeMildIntegrand α lam Z₁ t₁ x₁) om -
           J₁ (lineNarrowWedgeMildIntegrand α lam Z₁ t₂ x₂) om) ^ (2 * 7) ∂μ₁ ≤
-        A_max * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ (3 : ℝ) := by
+        A_max * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ (3 : ℝ) := by
     intro j hj k t₁ t₂ x₁ x₂ ht₁ ht₂ hx₁ hx₂
     have h1 := hA₁ hZ₁.measurable hZ₁.adapted hZ14_1 j k t₁ t₂ x₁ x₂ ht₁ ht₂ hx₁ hx₂
     have hA : A₁ j ≤ A_max :=
@@ -1439,12 +1440,12 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
     exact h1.trans (mul_le_mul_of_nonneg_right hA
       (Real.rpow_nonneg (add_nonneg (abs_nonneg _) (abs_nonneg _)) _))
   have hJ2_inc : ∀ (j : ℕ), j < J_t → ∀ (k : ℤ) (t₁ t₂ : Ioc (0 : ℝ) T) (x₁ x₂ : ℝ),
-      t₁.1 ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
-      t₂.1 ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
+      t₁.val ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
+      t₂.val ∈ Icc (T / ((j : ℝ) + 2)) (T / ((j : ℝ) + 1)) →
       x₁ ∈ Icc (k : ℝ) ((k : ℝ) + 1) → x₂ ∈ Icc (k : ℝ) ((k : ℝ) + 1) →
       ∫ om, (J₂ (lineNarrowWedgeMildIntegrand α lam Z₂ t₁ x₁) om -
           J₂ (lineNarrowWedgeMildIntegrand α lam Z₂ t₂ x₂) om) ^ (2 * 7) ∂μ₂ ≤
-        A_max * (|t₁.1 - t₂.1| + |x₁ - x₂|) ^ (3 : ℝ) := by
+        A_max * (|t₁.val - t₂.val| + |x₁ - x₂|) ^ (3 : ℝ) := by
     intro j hj k t₁ t₂ x₁ x₂ ht₁ ht₂ hx₁ hx₂
     have h2 := hA₂ hZ₂.measurable hZ₂.adapted hZ14_2 j k t₁ t₂ x₁ x₂ ht₁ ht₂ hx₁ hx₂
     have hA : A₂ j ≤ A_max :=
@@ -1463,22 +1464,22 @@ theorem narrowWedgeMildShe_law_unique {Ω₁ Ω₂ : Type*}
       2 * (C_pre * (2 * B₂ * Real.exp (-((g.lNat : ℝ) ^ 2) / (2 * α * T)) +
           12 * Real.exp 1 * B * (2 * Real.pi * α * g.a₀)⁻¹ ^ 6 / g.R ^ 12 +
           3 * η_cell / c_G) + C_st * √g.a₀) *
-          Real.exp (γ * (tq q).1) * lineHeatKernel (2 * α) (tq q).1 (xq q) ^ 2 ≤
-        (2 * η) * (Real.exp (γ * (tq q).1) * lineHeatKernel (2 * α) (tq q).1 (xq q) ^ 2) :=
+          Real.exp (γ * (tq q).val) * lineHeatKernel (2 * α) (tq q).val (xq q) ^ 2 ≤
+        (2 * η) * (Real.exp (γ * (tq q).val) * lineHeatKernel (2 * α) (tq q).val (xq q) ^ 2) :=
     fun q ↦ by rw [← mul_assoc (2 * η)]; gcongr
   have hbound₁ : ‖∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * Z₁ om (tq q) (xq q)) * Complex.I) ∂μ₁ -
       ∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * V₁_q q om) * Complex.I) ∂μ₁‖ ≤ ε / 2 :=
     norm_integral_cexp_lincomb_sub_le
       (fun q ↦ memLp_two_of_memLp_even (by norm_num) (hZ14_1 (tq q) (xq q)).1)
       hR₁.query_memLp ξ
-      (fun q ↦ Real.exp (γ * (tq q).1) * lineHeatKernel (2 * α) (tq q).1 (xq q) ^ 2)
+      (fun q ↦ Real.exp (γ * (tq q).val) * lineHeatKernel (2 * α) (tq q).val (xq q) ^ 2)
       (by positivity) (fun q ↦ (hq₁ q).trans (hEq_le q)) hW_eta
   have hbound₂ : ‖∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * Z₂ om (tq q) (xq q)) * Complex.I) ∂μ₂ -
       ∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * V₂_q q om) * Complex.I) ∂μ₂‖ ≤ ε / 2 :=
     norm_integral_cexp_lincomb_sub_le
       (fun q ↦ memLp_two_of_memLp_even (by norm_num) (hZ14_2 (tq q) (xq q)).1)
       hR₂.query_memLp ξ
-      (fun q ↦ Real.exp (γ * (tq q).1) * lineHeatKernel (2 * α) (tq q).1 (xq q) ^ 2)
+      (fun q ↦ Real.exp (γ * (tq q).val) * lineHeatKernel (2 * α) (tq q).val (xq q) ^ 2)
       (by positivity) (fun q ↦ (hq₂ q).trans (hEq_le q)) hW_eta
   have htri : ‖(∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * Z₁ om (tq q) (xq q)) * Complex.I) ∂μ₁) -
         (∫ om, Complex.exp (↑(∑ q : Fin r, ξ q * Z₂ om (tq q) (xq q)) * Complex.I) ∂μ₂)‖ ≤

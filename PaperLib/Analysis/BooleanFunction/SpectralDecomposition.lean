@@ -486,7 +486,7 @@ private def dualHyperplaneEquiv (γ₀ : Module.Dual (ZMod 2) G) (a : G) (ha : �
     change γ (x + γ₀ x • a) + γ a * γ₀ x = γ x
     rw [map_add, map_smul, smul_eq_mul, mul_comm (γ a), add_assoc, add_self_eq_zero_zmod2, add_zero]
   right_inv := fun ⟨η, c⟩ ↦ Prod.ext (LinearMap.ext fun y ↦ by
-    have hy : γ₀ y = 0 := y.2; change η (hyperplaneEquiv γ₀ a ha (y : G)).1 + c * γ₀ y = η y
+    have hy : γ₀ y = 0 := y.property; change η (hyperplaneEquiv γ₀ a ha (y : G)).1 + c * γ₀ y = η y
     rw [hy, mul_zero, add_zero, show (hyperplaneEquiv γ₀ a ha (y : G)).1 = y from
       Subtype.ext (by simp [hyperplaneEquiv, hy])]) (by
     change η (hyperplaneEquiv γ₀ a ha a).1 + c * γ₀ a = c
@@ -522,7 +522,7 @@ private lemma walshFourier_ker_add_sub [Fintype G] (γ₀ : Module.Dual (ZMod 2)
         s * (h ((p.1 : G) + p.2 • a) * zmod2Sign ((γ + γ₀) ((p.1 : G) + p.2 • a))))
       (fun x ↦ by dsimp only [LinearEquiv.coe_toEquiv]; rw [hsymm x]), Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    have hy : γ₀ y = 0 := y.2
+    have hy : γ₀ y = 0 := y.property
     rw [sum_zmod2]; simp only [zero_smul, add_zero, one_smul, LinearMap.add_apply, map_add,
       hy, ha, add_zero, add_comm (y : G) a, zmod2Sign_add, zmod2Sign_one]; ring
   constructor
@@ -695,7 +695,8 @@ private lemma isCosetSum_lift {γ₀ : Module.Dual (ZMod 2) G} {b : G} {f : G �
     · rw [Set.indicator_of_notMem (mt hiff.mp hm), Set.indicator_of_notMem hm]
   · exact Finset.sum_eq_zero fun i _ ↦ Set.indicator_of_notMem (fun hx' ↦ by
       obtain ⟨v, _, rfl⟩ := (hmem i).mp hx'
-      exact hxb (by simp [map_add, LinearMap.mem_ker.mp (a i).2, LinearMap.mem_ker.mp v.2])) _
+      exact hxb (by simp [map_add, LinearMap.mem_ker.mp (a i).property,
+        LinearMap.mem_ker.mp v.property])) _
 
 private lemma isCosetSum_of_hyperplane {γ₀ : Module.Dual (ZMod 2) G} {a : G} (ha : γ₀ a = 1)
     {f : G → ℝ} {K₀ K₁ : ℕ} (hf₀ : IsCosetSum K₀ (fun y : LinearMap.ker γ₀ ↦ f y))

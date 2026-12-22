@@ -54,6 +54,11 @@ rectangular doubly stochastic arrays, complementing the lower bound
 - `Matrix.fin35Minimal_witness`, `Matrix.fin46Minimal_witness`,
   `Matrix.fin46ExtremalNine`, `Matrix.fin46ExtremalNine_witness`,
   `Matrix.fin35AllOnes`, `Matrix.fin35AllOnes_not_mem_extremePoints`
+
+## References
+
+* Mark Mordechai Etkind, Nir Lev, *Functions tiling simultaneously with two arithmetic
+  progressions*, arXiv:2211.16058 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem nwTransport_transpose {m n : ℕ} (r : Fin m → ℕ) (c : Fin n → ℕ
   simp [nwTransport_apply, min_comm, max_comm]
 
 private def natPrefixSum {k : ℕ} (f : Fin k → ℕ) (t : ℕ) : ℕ :=
-  ∑ x : Fin k, if x.1 < t then f x else 0
+  ∑ x : Fin k, if x.val < t then f x else 0
 
 private lemma natPrefixSum_zero {k : ℕ} (f : Fin k → ℕ) : natPrefixSum f 0 = 0 := by
   simp [natPrefixSum]
@@ -102,23 +107,23 @@ private lemma natPrefixSum_eq_sum {k : ℕ} (f : Fin k → ℕ) :
   simp [natPrefixSum, Fin.is_lt]
 
 private lemma natPrefixSum_val {k : ℕ} (f : Fin k → ℕ) (i : Fin k) :
-    natPrefixSum f i.1 = ∑ x ∈ Finset.Iio i, f x := by
+    natPrefixSum f i.val = ∑ x ∈ Finset.Iio i, f x := by
   rw [natPrefixSum, ← Finset.sum_filter]
   refine Finset.sum_congr ?_ fun _ _ ↦ rfl
   ext x
   simp [Finset.mem_filter, Finset.mem_Iio, Fin.val_fin_lt]
 
 private lemma natPrefixSum_succ {k : ℕ} (f : Fin k → ℕ) (i : Fin k) :
-    natPrefixSum f (i.1 + 1) = natPrefixSum f i.1 + f i := by
+    natPrefixSum f (i.val + 1) = natPrefixSum f i.val + f i := by
   rw [natPrefixSum, natPrefixSum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-  have h1 : (if i.1 < i.1 + 1 then f i else 0) = f i := by simp
+  have h1 : (if i.val < i.val + 1 then f i else 0) = f i := by simp
   rw [h1, add_comm, ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
-  have h0 : (if i.1 < i.1 then f i else 0) = 0 := by simp
+  have h0 : (if i.val < i.val then f i else 0) = 0 := by simp
   rw [h0, zero_add]
   congr 1
   refine Finset.sum_congr rfl fun x hx ↦ ?_
-  have hne : x.1 ≠ i.1 := Fin.val_ne_of_ne (Finset.ne_of_mem_erase hx)
-  have hiff : x.1 < i.1 + 1 ↔ x.1 < i.1 := by omega
+  have hne : x.val ≠ i.val := Fin.val_ne_of_ne (Finset.ne_of_mem_erase hx)
+  have hiff : x.val < i.val + 1 ↔ x.val < i.val := by omega
   simp [hiff]
 
 private lemma natPrefixSum_monotone {k : ℕ} (f : Fin k → ℕ) : Monotone (natPrefixSum f) := by
@@ -153,8 +158,8 @@ theorem sum_row_nwTransport_eq {m n : ℕ} (r : Fin m → ℕ) (c : Fin n → �
     ∑ j, nwTransport r c i j =
       min ((∑ a ∈ Finset.Iio i, r a) + r i) (∑ j, c j) -
         min (∑ a ∈ Finset.Iio i, r a) (∑ j, c j) := by
-  let a := natPrefixSum r i.1
-  let b := natPrefixSum r i.1 + r i
+  let a := natPrefixSum r i.val
+  let b := natPrefixSum r i.val + r i
   have ha : a = ∑ x ∈ Finset.Iio i, r x := natPrefixSum_val r i
   have hab : a ≤ b := Nat.le_add_right _ _
   let g : ℕ → ℕ := fun t ↦ min b (max a (natPrefixSum c t))
@@ -163,12 +168,12 @@ theorem sum_row_nwTransport_eq {m n : ℕ} (r : Fin m → ℕ) (c : Fin n → �
     have hc := natPrefixSum_monotone c ht
     dsimp only [g]
     omega
-  have hterm : ∀ j : Fin n, nwTransport r c i j = g (j.1 + 1) - g j.1 := fun j ↦ by
+  have hterm : ∀ j : Fin n, nwTransport r c i j = g (j.val + 1) - g j.val := fun j ↦ by
     rw [nwTransport_apply, ← ha, ← natPrefixSum_val c j, ← natPrefixSum_succ c j]
-    exact overlap_sub_eq_clamp_sub hab (natPrefixSum_monotone c (Nat.le_succ j.1))
+    exact overlap_sub_eq_clamp_sub hab (natPrefixSum_monotone c (Nat.le_succ j.val))
   calc
     ∑ j : Fin n, nwTransport r c i j
-        = ∑ j : Fin n, (g (j.1 + 1) - g j.1) := Finset.sum_congr rfl fun j _ ↦ hterm j
+        = ∑ j : Fin n, (g (j.val + 1) - g j.val) := Finset.sum_congr rfl fun j _ ↦ hterm j
     _ = ∑ t ∈ Finset.range n, (g (t + 1) - g t) :=
           Fin.sum_univ_eq_sum_range (fun t ↦ g (t + 1) - g t) n
     _ = g n - g 0 := sum_range_nat_sub g hg n
@@ -219,16 +224,16 @@ private lemma prefix_succ_le_prefix_of_lt {k : ℕ} (f : Fin k → ℕ) {i₁ i�
   rw [← natPrefixSum_val f i₁, ← natPrefixSum_succ f i₁, ← natPrefixSum_val f i₂]
   exact natPrefixSum_monotone f hlt
 
-/-- The anti-diagonal coordinate sum `(i, j) ↦ i.1 + j.1` is injective on the entry support
+/-- The anti-diagonal coordinate sum `(i, j) ↦ i.val + j.val` is injective on the entry support
 of `Matrix.nwTransport r c`. -/
 theorem injOn_add_entrySupport_nwTransport {m n : ℕ} (r : Fin m → ℕ) (c : Fin n → ℕ) :
-    (nwTransport r c).entrySupport.InjOn fun p : Fin m × Fin n ↦ p.1.1 + p.2.1 := by
+    (nwTransport r c).entrySupport.InjOn fun p : Fin m × Fin n ↦ p.1.val + p.2.val := by
   intro p₁ hp₁ p₂ hp₂ heq
   rcases p₁ with ⟨i₁, j₁⟩
   rcases p₂ with ⟨i₂, j₂⟩
   dsimp only at heq
   rcases lt_trichotomy i₁ i₂ with hi | rfl | hi
-  · have hi' : i₁.1 < i₂.1 := Fin.lt_def.mp hi
+  · have hi' : i₁.val < i₂.val := Fin.lt_def.mp hi
     have hj : j₂ < j₁ := Fin.lt_def.mpr (by omega)
     have h1 := (mem_entrySupport_nwTransport_iff r c i₁ j₁).mp hp₁
     have h2 := (mem_entrySupport_nwTransport_iff r c i₂ j₂).mp hp₂
@@ -237,7 +242,7 @@ theorem injOn_add_entrySupport_nwTransport {m n : ℕ} (r : Fin m → ℕ) (c : 
     omega
   · have hj : j₁ = j₂ := Fin.ext (by omega)
     exact congrArg (i₁, ·) hj
-  · have hi' : i₂.1 < i₁.1 := Fin.lt_def.mp hi
+  · have hi' : i₂.val < i₁.val := Fin.lt_def.mp hi
     have hj : j₁ < j₂ := Fin.lt_def.mpr (by omega)
     have h1 := (mem_entrySupport_nwTransport_iff r c i₁ j₁).mp hp₁
     have h2 := (mem_entrySupport_nwTransport_iff r c i₂ j₂).mp hp₂
@@ -255,16 +260,16 @@ theorem ncard_entrySupport_nwTransport_le {m n : ℕ} (r : Fin m → ℕ) (c : F
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [Set.eq_empty_of_isEmpty (nwTransport r c).entrySupport, Set.ncard_empty]
     exact Nat.zero_le _
-  have hsub : (fun p : Fin m × Fin n ↦ p.1.1 + p.2.1) '' (nwTransport r c).entrySupport ⊆
+  have hsub : (fun p : Fin m × Fin n ↦ p.1.val + p.2.val) '' (nwTransport r c).entrySupport ⊆
       ↑(Finset.range (m + n - 1)) := by
     rintro _ ⟨⟨i, j⟩, _, rfl⟩
     simp only [Finset.coe_range, Set.mem_Iio]
-    have hi : i.1 < m := i.is_lt
-    have hj : j.1 < n := j.is_lt
+    have hi : i.val < m := i.is_lt
+    have hj : j.val < n := j.is_lt
     omega
   calc
     (nwTransport r c).entrySupport.ncard
-        = ((fun p : Fin m × Fin n ↦ p.1.1 + p.2.1) ''
+        = ((fun p : Fin m × Fin n ↦ p.1.val + p.2.val) ''
             (nwTransport r c).entrySupport).ncard :=
           (injOn_add_entrySupport_nwTransport r c).ncard_image.symm
     _ ≤ (↑(Finset.range (m + n - 1)) : Set ℕ).ncard :=
@@ -288,7 +293,7 @@ theorem isAcyclic_supportGraph_nwTransport {m n : ℕ} (r : Fin m → ℕ) (c : 
   rintro ⟨s, hs, rows, cols, hrows, hcols, hr⟩
   have hne_s : NeZero s := ⟨by omega⟩
   have hne : (Finset.univ : Finset (Fin s)).Nonempty := ⟨0, Finset.mem_univ _⟩
-  obtain ⟨k₀, _, hk₀⟩ := Finset.univ.exists_min_image (fun k ↦ (rows k).1) hne
+  obtain ⟨k₀, _, hk₀⟩ := Finset.univ.exists_min_image (fun k ↦ (rows k).val) hne
   let kPrev : Fin s := k₀ - 1
   let kNext : Fin s := k₀ + 1
   have hprev_ne : kPrev ≠ k₀ := fun h ↦ by
@@ -322,7 +327,7 @@ theorem isAcyclic_supportGraph_nwTransport {m n : ℕ} (r : Fin m → ℕ) (c : 
       rwa [hone] at h2
 
 private lemma sum_Iio_const {k : ℕ} (c : ℕ) (i : Fin k) :
-    ∑ _a ∈ Finset.Iio i, c = i.1 * c := by
+    ∑ _a ∈ Finset.Iio i, c = i.val * c := by
   simp [Finset.sum_const, Fin.card_Iio]
 
 /-- Every entry of `Matrix.nwTransport (fun _ : Fin p ↦ q) (fun _ : Fin q ↦ p)` is divisible by
@@ -332,12 +337,12 @@ theorem gcd_dvd_nwTransport_const (p q : ℕ) (i : Fin p) (j : Fin q) :
   rw [nwTransport_apply, sum_Iio_const, sum_Iio_const]
   have hdp : Nat.gcd p q ∣ p := Nat.gcd_dvd_left p q
   have hdq : Nat.gcd p q ∣ q := Nat.gcd_dvd_right p q
-  have hmin : Nat.gcd p q ∣ min (i.1 * q + q) (j.1 * p + p) := by
-    rcases le_total (i.1 * q + q) (j.1 * p + p) with h | h
+  have hmin : Nat.gcd p q ∣ min (i.val * q + q) (j.val * p + p) := by
+    rcases le_total (i.val * q + q) (j.val * p + p) with h | h
     · rw [min_eq_left h]; exact dvd_add (dvd_mul_of_dvd_right hdq _) hdq
     · rw [min_eq_right h]; exact dvd_add (dvd_mul_of_dvd_right hdp _) hdp
-  have hmax : Nat.gcd p q ∣ max (i.1 * q) (j.1 * p) := by
-    rcases le_total (i.1 * q) (j.1 * p) with h | h
+  have hmax : Nat.gcd p q ∣ max (i.val * q) (j.val * p) := by
+    rcases le_total (i.val * q) (j.val * p) with h | h
     · rw [max_eq_right h]; exact dvd_mul_of_dvd_right hdp _
     · rw [max_eq_left h]; exact dvd_mul_of_dvd_right hdq _
   exact Nat.dvd_sub hmin hmax
@@ -401,7 +406,7 @@ theorem ncard_entrySupport_nwTransport_const (p q : ℕ) :
     have hd_le_p : d ≤ p := Nat.le_of_dvd hp (Nat.gcd_dvd_left p q)
     omega
   have himg_sub :
-      (fun u : Fin p × Fin q ↦ u.1.1 + u.2.1) '' (nwTransport r c).entrySupport ⊆
+      (fun u : Fin p × Fin q ↦ u.1.val + u.2.val) '' (nwTransport r c).entrySupport ⊆
         ↑(S \ G) := by
     rintro _ ⟨⟨i, j⟩, hij, rfl⟩
     have hij' := (mem_entrySupport_nwTransport_iff r c i j).mp hij
@@ -420,19 +425,20 @@ theorem ncard_entrySupport_nwTransport_const (p q : ℕ) :
         (k + 1) * p' * q = (k + 1) * p' * (d * q') := by rw [hq_eq]
         _ = (k + 1) * q' * (d * p') := by ring
         _ = (k + 1) * q' * p := by rw [hp_eq]
-    rcases lt_or_ge i.1 ((k + 1) * p') with hi_lt | hi_ge
-    · have hi1 : i.1 * q + q ≤ (k + 1) * p' * q := by
-        simpa [add_mul] using Nat.mul_le_mul_right q (by omega : i.1 + 1 ≤ (k + 1) * p')
-      have hj1 : (k + 1) * q' * p ≤ j.1 * p := Nat.mul_le_mul_right p (by omega)
+    rcases lt_or_ge i.val ((k + 1) * p') with hi_lt | hi_ge
+    · have hi1 : i.val * q + q ≤ (k + 1) * p' * q := by
+        simpa [add_mul] using Nat.mul_le_mul_right q (by omega : i.val + 1 ≤ (k + 1) * p')
+      have hj1 : (k + 1) * q' * p ≤ j.val * p := Nat.mul_le_mul_right p (by omega)
       omega
-    · have hj1 : j.1 * p + p ≤ (k + 1) * q' * p := by
-        simpa [add_mul] using Nat.mul_le_mul_right p (by omega : j.1 + 1 ≤ (k + 1) * q')
-      have hi1 : (k + 1) * p' * q ≤ i.1 * q := Nat.mul_le_mul_right q hi_ge
+    · have hj1 : j.val * p + p ≤ (k + 1) * q' * p := by
+        simpa [add_mul] using Nat.mul_le_mul_right p (by omega : j.val + 1 ≤ (k + 1) * q')
+      have hi1 : (k + 1) * p' * q ≤ i.val * q := Nat.mul_le_mul_right q hi_ge
       omega
   have hub : (nwTransport r c).entrySupport.ncard ≤ p + q - d := by
     calc
       (nwTransport r c).entrySupport.ncard
-          = ((fun u : Fin p × Fin q ↦ u.1.1 + u.2.1) '' (nwTransport r c).entrySupport).ncard :=
+          = ((fun u : Fin p × Fin q ↦ u.1.val + u.2.val) ''
+              (nwTransport r c).entrySupport).ncard :=
             (injOn_add_entrySupport_nwTransport r c).ncard_image.symm
       _ ≤ (↑(S \ G) : Set ℕ).ncard := Set.ncard_le_ncard himg_sub (Set.toFinite _)
       _ = p + q - d := by rw [Set.ncard_coe_finset, hSG_card]
@@ -685,20 +691,20 @@ theorem fin46Minimal_witness :
 /-- Explicit `4 × 6` doubly stochastic array whose support is a spanning tree on `4 + 6 = 10`
 vertices (`9` nonzero entries), separating extremality from minimum-cardinality support (`8`). -/
 def fin46ExtremalNine : Matrix (Fin 4) (Fin 6) ℝ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 4 | 0, 3 => 2
     | 1, 1 => 4 | 1, 4 => 2
     | 2, 2 => 4 | 2, 5 => 2
     | 3, 3 => 2 | 3, 4 => 2 | 3, 5 => 2
     | _, _ => 0
 
-private lemma fin46ExtremalNine_col_lt_three {j : Fin 6} (hj : j.1 < 3) {i : Fin 4}
-    (h : fin46ExtremalNine i j ≠ 0) : i.1 = j.1 := by
+private lemma fin46ExtremalNine_col_lt_three {j : Fin 6} (hj : j.val < 3) {i : Fin 4}
+    (h : fin46ExtremalNine i j ≠ 0) : i.val = j.val := by
   fin_cases i <;> fin_cases j <;> dsimp only at * <;>
     (try omega) <;> norm_num [fin46ExtremalNine] at h
 
-private lemma fin46ExtremalNine_row_ne_three {i : Fin 4} (hi : i ≠ 3) {j : Fin 6} (hj : 3 ≤ j.1)
-    (h : fin46ExtremalNine i j ≠ 0) : j.1 = i.1 + 3 := by
+private lemma fin46ExtremalNine_row_ne_three {i : Fin 4} (hi : i ≠ 3) {j : Fin 6} (hj : 3 ≤ j.val)
+    (h : fin46ExtremalNine i j ≠ 0) : j.val = i.val + 3 := by
   fin_cases i <;> fin_cases j <;> dsimp only at * <;>
     (try exact absurd rfl hi) <;> (try omega) <;>
     norm_num [fin46ExtremalNine] at h
@@ -727,11 +733,11 @@ theorem fin46ExtremalNine_witness :
     rintro ⟨s, hs, rows, cols, hrows, hcols, hr⟩
     have hne_s : NeZero s := ⟨by omega⟩
     have hone : (⟨1, by omega⟩ : Fin s) = 1 := by ext; simp [Nat.mod_eq_of_lt (by omega : 1 < s)]
-    have hcol_ge : ∀ k : Fin s, 3 ≤ (cols k).1 := by
+    have hcol_ge : ∀ k : Fin s, 3 ≤ (cols k).val := by
       intro k
       by_contra hlt
-      have h1' := fin46ExtremalNine_col_lt_three (by omega : (cols k).1 < 3) (hr k).1
-      have h2' := fin46ExtremalNine_col_lt_three (by omega : (cols k).1 < 3)
+      have h1' := fin46ExtremalNine_col_lt_three (by omega : (cols k).val < 3) (hr k).1
+      have h2' := fin46ExtremalNine_col_lt_three (by omega : (cols k).val < 3)
         (by simpa [hone] using (hr k).2)
       have hk : rows k = rows (k + 1) := Fin.ext (h1'.trans h2'.symm)
       have h1 : (1 : Fin s) = 0 := add_eq_left.mp (hrows hk).symm
@@ -741,11 +747,11 @@ theorem fin46ExtremalNine_witness :
     have hrow_eq3 : ∀ k : Fin s, rows k = 3 := by
       intro k
       by_contra hne3
-      have h1 : (cols k).1 = (rows k).1 + 3 :=
+      have h1 : (cols k).val = (rows k).val + 3 :=
         fin46ExtremalNine_row_ne_three hne3 (hcol_ge k) (hr k).1
       have hk2 : fin46ExtremalNine (rows k) (cols (k - 1)) ≠ 0 := by
         simpa [hone, sub_add_cancel] using (hr (k - 1)).2
-      have h2 : (cols (k - 1)).1 = (rows k).1 + 3 :=
+      have h2 : (cols (k - 1)).val = (rows k).val + 3 :=
         fin46ExtremalNine_row_ne_three hne3 (hcol_ge (k - 1)) hk2
       have hceq : cols k = cols (k - 1) := Fin.ext (h1.trans h2.symm)
       have h1eq : (1 : Fin s) = 0 := sub_eq_self.mp (hcols hceq).symm
@@ -783,7 +789,7 @@ theorem fin35AllOnes_not_mem_extremePoints :
   have hnot_acyc : ¬ fin35AllOnes.supportGraph.IsAcyclic := by
     rw [supportGraph_eq_bipartiteOfRel, SimpleGraph.isAcyclic_bipartiteOfRel_iff_no_cycle]
     push Not
-    refine ⟨2, le_rfl, fun k ↦ ⟨k.1, by omega⟩, fun k ↦ ⟨k.1, by omega⟩, ?_, ?_, fun k ↦ ?_⟩
+    refine ⟨2, le_rfl, fun k ↦ ⟨k.val, by omega⟩, fun k ↦ ⟨k.val, by omega⟩, ?_, ?_, fun k ↦ ?_⟩
     · intro a b hab; exact Fin.ext (by simpa using congrArg Fin.val hab)
     · intro a b hab; exact Fin.ext (by simpa using congrArg Fin.val hab)
     · fin_cases k <;> simp [fin35AllOnes]

@@ -76,6 +76,12 @@ operators on $C([a, b], \mathbb{R})$ with $0 \le \alpha < 1$, together with thei
   `MeasureTheory.existsUnique_one_add_unitInvSqrtVolterraCLM_eq`,
   `MeasureTheory.exists_nonzero_compact_volterra_and_not_compact_id_unitIcc`,
   `MeasureTheory.exists_compact_one_add_not_isUnit_unitIcc`.
+
+## References
+
+* Natalia Kopteva, Martin Stynes, *A posteriori error analysis for variable-coefficient
+  multiterm time-fractional subdiffusion equations*, arXiv:2202.13357 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,9 +150,9 @@ private lemma abs_integral_sub_rpow_neg_mul_le_of_bound {a b α c t M : ℝ} (ha
 /-- Pointwise bound on the weakly singular Volterra integral on `[a, t]` for `t : Set.Icc a b`. -/
 theorem abs_integral_weaklySingularKernel_le {a b α : ℝ} (hab : a ≤ b) (hα1 : α < 1)
     (ϕ : C(Set.Icc a b, ℝ)) (t : Set.Icc a b) :
-    |∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)| ≤
-      ‖ϕ‖ * (t.1 - a) ^ (1 - α) / (1 - α) :=
-  abs_integral_sub_rpow_neg_mul_le_of_bound hab hα1 ϕ t.2.1
+    |∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)| ≤
+      ‖ϕ‖ * (t.val - a) ^ (1 - α) / (1 - α) :=
+  abs_integral_sub_rpow_neg_mul_le_of_bound hab hα1 ϕ t.property.1
     fun s _ ↦ by simpa [Real.norm_eq_abs] using ϕ.norm_coe_le_norm _
 
 private lemma abs_integral_weaklySingularKernel_sub_le_of_le {a b α : ℝ} (hab : a ≤ b)
@@ -248,33 +254,33 @@ private lemma abs_integral_weaklySingularKernel_sub_le_of_le {a b α : ℝ} (hab
 /-- Symmetric Hölder modulus bound for the weakly singular integral operator kernel. -/
 theorem abs_integral_weaklySingularKernel_sub_le {a b α : ℝ} (hab : a ≤ b) (hα0 : 0 ≤ α)
     (hα1 : α < 1) (ϕ : C(Set.Icc a b, ℝ)) (t₁ t₂ : Set.Icc a b) :
-    |(∫ s in a..t₂.1, (t₂.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)) -
-        (∫ s in a..t₁.1, (t₁.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s))| ≤
+    |(∫ s in a..t₂.val, (t₂.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)) -
+        (∫ s in a..t₁.val, (t₁.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s))| ≤
       2 * ‖ϕ‖ * dist t₂ t₁ ^ (1 - α) / (1 - α) := by
-  have hdist : dist t₂ t₁ = |t₂.1 - t₁.1| := Real.dist_eq t₂.1 t₁.1
+  have hdist : dist t₂ t₁ = |t₂.val - t₁.val| := Real.dist_eq t₂.val t₁.val
   rw [hdist]
-  rcases le_total t₁.1 t₂.1 with h12 | h21
+  rcases le_total t₁.val t₂.val with h12 | h21
   · rw [abs_of_nonneg (sub_nonneg.mpr h12)]
-    exact abs_integral_weaklySingularKernel_sub_le_of_le hab hα0 hα1 ϕ t₁.2.1 h12
-  · rw [abs_sub_comm (∫ s in a..t₂.1, _), abs_of_nonpos (sub_nonpos.mpr h21), neg_sub]
-    exact abs_integral_weaklySingularKernel_sub_le_of_le hab hα0 hα1 ϕ t₂.2.1 h21
+    exact abs_integral_weaklySingularKernel_sub_le_of_le hab hα0 hα1 ϕ t₁.property.1 h12
+  · rw [abs_sub_comm (∫ s in a..t₂.val, _), abs_of_nonpos (sub_nonpos.mpr h21), neg_sub]
+    exact abs_integral_weaklySingularKernel_sub_le_of_le hab hα0 hα1 ϕ t₂.property.1 h21
 
 /-- Explicit uniform modulus estimate for `t ↦ g t * ∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ s`. -/
 theorem abs_weaklySingularVolterra_sub_le {a b α : ℝ} (hab : a ≤ b) (hα0 : 0 ≤ α)
     (hα1 : α < 1) (g ϕ : C(Set.Icc a b, ℝ)) (t₁ t₂ : Set.Icc a b) :
-    |(g t₂ * ∫ s in a..t₂.1, (t₂.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)) -
-        (g t₁ * ∫ s in a..t₁.1, (t₁.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s))| ≤
+    |(g t₂ * ∫ s in a..t₂.val, (t₂.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)) -
+        (g t₁ * ∫ s in a..t₁.val, (t₁.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s))| ≤
       ‖g‖ * (2 * ‖ϕ‖ * dist t₂ t₁ ^ (1 - α) / (1 - α)) +
         |g t₂ - g t₁| * (‖ϕ‖ * (b - a) ^ (1 - α) / (1 - α)) := by
-  let I : Set.Icc a b → ℝ := fun t ↦ ∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)
+  let I : Set.Icc a b → ℝ := fun t ↦ ∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)
   have h1α : 0 < 1 - α := sub_pos.mpr hα1
   have hsplit : g t₂ * I t₂ - g t₁ * I t₁ = g t₂ * (I t₂ - I t₁) + (g t₂ - g t₁) * I t₁ := by
     ring
   have hg_le : |g t₂| ≤ ‖g‖ := by simpa [Real.norm_eq_abs] using g.norm_coe_le_norm t₂
   have hI1_le : |I t₁| ≤ ‖ϕ‖ * (b - a) ^ (1 - α) / (1 - α) := by
     refine (abs_integral_weaklySingularKernel_le hab hα1 ϕ t₁).trans ?_
-    have hpow : (t₁.1 - a) ^ (1 - α) ≤ (b - a) ^ (1 - α) :=
-      Real.rpow_le_rpow (sub_nonneg.mpr t₁.2.1) (sub_le_sub_right t₁.2.2 a) h1α.le
+    have hpow : (t₁.val - a) ^ (1 - α) ≤ (b - a) ^ (1 - α) :=
+      Real.rpow_le_rpow (sub_nonneg.mpr t₁.property.1) (sub_le_sub_right t₁.property.2 a) h1α.le
     gcongr
   change |g t₂ * I t₂ - g t₁ * I t₁| ≤ _
   calc |g t₂ * I t₂ - g t₁ * I t₁|
@@ -292,7 +298,7 @@ theorem abs_weaklySingularVolterra_sub_le {a b α : ℝ} (hab : a ≤ b) (hα0 :
 theorem continuous_weaklySingularVolterra {a b α : ℝ} (hab : a ≤ b) (hα0 : 0 ≤ α)
     (hα1 : α < 1) (g ϕ : C(Set.Icc a b, ℝ)) :
     Continuous fun t : Set.Icc a b ↦
-      g t * ∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s) := by
+      g t * ∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s) := by
   rw [continuous_iff_continuousAt]
   intro t₁
   have h1α : 0 < 1 - α := sub_pos.mpr hα1
@@ -340,18 +346,18 @@ def weaklySingularVolterraCLM (hab : a ≤ b) (hα0 : 0 ≤ α) (hα1 : α < 1)
     (g : C(Set.Icc a b, ℝ)) : C(Set.Icc a b, ℝ) →L[ℝ] C(Set.Icc a b, ℝ) :=
   LinearMap.mkContinuous
     { toFun := fun ϕ ↦
-        ⟨fun t ↦ g t * ∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s),
+        ⟨fun t ↦ g t * ∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s),
           continuous_weaklySingularVolterra hab hα0 hα1 g ϕ⟩
       map_add' := fun ϕ₁ ϕ₂ ↦ by
         ext t
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, mul_add]
+        simp only [ContinuousMap.coe_mk, add_apply, mul_add]
         rw [intervalIntegral.integral_add
-          (intervalIntegrable_weaklySingularKernel_mul hab hα1 ϕ₁ a t.1)
-          (intervalIntegrable_weaklySingularKernel_mul hab hα1 ϕ₂ a t.1), mul_add]
+          (intervalIntegrable_weaklySingularKernel_mul hab hα1 ϕ₁ a t.val)
+          (intervalIntegrable_weaklySingularKernel_mul hab hα1 ϕ₂ a t.val), mul_add]
       map_smul' := fun c ϕ ↦ by
         ext t
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul,
-          RingHom.id_apply, mul_left_comm ((t.1 - _) ^ (-α)) c]
+        simp only [ContinuousMap.coe_mk, smul_apply, smul_eq_mul,
+          RingHom.id_apply, mul_left_comm ((t.val - _) ^ (-α)) c]
         rw [intervalIntegral.integral_const_mul]
         ring }
     (‖g‖ * (b - a) ^ (1 - α) / (1 - α))
@@ -364,13 +370,13 @@ def weaklySingularVolterraCLM (hab : a ≤ b) (hα0 : 0 ≤ α) (hα1 : α < 1)
       rw [abs_mul]
       have hg_le : |g t| ≤ ‖g‖ := by simpa [Real.norm_eq_abs] using g.norm_coe_le_norm t
       have hI_le :
-          |∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)| ≤
+          |∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)| ≤
             ‖ϕ‖ * (b - a) ^ (1 - α) / (1 - α) := by
         refine (abs_integral_weaklySingularKernel_le hab hα1 ϕ t).trans ?_
-        have hpow : (t.1 - a) ^ (1 - α) ≤ (b - a) ^ (1 - α) :=
-          Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (sub_le_sub_right t.2.2 a) h1α.le
+        have hpow : (t.val - a) ^ (1 - α) ≤ (b - a) ^ (1 - α) :=
+          Real.rpow_le_rpow (sub_nonneg.mpr t.property.1) (sub_le_sub_right t.property.2 a) h1α.le
         gcongr
-      calc |g t| * |∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)|
+      calc |g t| * |∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)|
           ≤ ‖g‖ * (‖ϕ‖ * (b - a) ^ (1 - α) / (1 - α)) :=
             mul_le_mul hg_le hI_le (abs_nonneg _) (norm_nonneg g)
         _ = ‖g‖ * (b - a) ^ (1 - α) / (1 - α) * ‖ϕ‖ := by ring)
@@ -379,13 +385,13 @@ def weaklySingularVolterraCLM (hab : a ≤ b) (hα0 : 0 ≤ α) (hα1 : α < 1)
 theorem weaklySingularVolterraCLM_def (hab : a ≤ b) (hα0 : 0 ≤ α) (hα1 : α < 1)
     (g ϕ : C(Set.Icc a b, ℝ)) :
     (weaklySingularVolterraCLM hab hα0 hα1 g ϕ : Set.Icc a b → ℝ) =
-      fun t ↦ g t * ∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s) := rfl
+      fun t ↦ g t * ∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s) := rfl
 
 @[simp, grind =]
 theorem weaklySingularVolterraCLM_apply (hab : a ≤ b) (hα0 : 0 ≤ α) (hα1 : α < 1)
     (g ϕ : C(Set.Icc a b, ℝ)) (t : Set.Icc a b) :
     weaklySingularVolterraCLM hab hα0 hα1 g ϕ t =
-      g t * ∫ s in a..t.1, (t.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s) := rfl
+      g t * ∫ s in a..t.val, (t.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s) := rfl
 
 /-- At the left endpoint `a`, `weaklySingularVolterraCLM` vanishes for every input `ϕ`. -/
 theorem weaklySingularVolterraCLM_left_apply (hab : a ≤ b) (hα0 : 0 ≤ α) (hα1 : α < 1)
@@ -515,8 +521,8 @@ theorem isCompactOperator_weaklySingularVolterraCLM {a b α : ℝ} (hab : a ≤ 
             mul_lt_mul_of_pos_left (lt_add_one _) (div_pos hε (by positivity))
         _ = ε / 2 := by field_simp [hCg_pos.ne']
     have hmain := abs_weaklySingularVolterra_sub_le hab hα0 hα1 g ϕ t₁ t₂
-    change |(g t₂ * ∫ s in a..t₂.1, (t₂.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s)) -
-        (g t₁ * ∫ s in a..t₁.1, (t₁.1 - s) ^ (-α) * ϕ (Set.projIcc a b hab s))| < ε
+    change |(g t₂ * ∫ s in a..t₂.val, (t₂.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s)) -
+        (g t₁ * ∫ s in a..t₁.val, (t₁.val - s) ^ (-α) * ϕ (Set.projIcc a b hab s))| < ε
     linarith
 
 /-- Regular Volterra integral operator (`α = 0` specialization of
@@ -533,7 +539,7 @@ theorem regularVolterraCLM_def {a b : ℝ} (hab : a ≤ b) (g : C(Set.Icc a b, �
 @[simp, grind =]
 theorem regularVolterraCLM_apply {a b : ℝ} (hab : a ≤ b) (g ϕ : C(Set.Icc a b, ℝ))
     (t : Set.Icc a b) :
-    regularVolterraCLM hab g ϕ t = g t * ∫ s in a..t.1, ϕ (Set.projIcc a b hab s) := by
+    regularVolterraCLM hab g ϕ t = g t * ∫ s in a..t.val, ϕ (Set.projIcc a b hab s) := by
   rw [regularVolterraCLM_def, weaklySingularVolterraCLM_apply]
   congr 1
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
@@ -634,12 +640,12 @@ theorem existsUnique_add_sum_weaklySingularVolterra_eq {a b : ℝ} (hab : a ≤ 
     (hinj : ∀ ϕ : C(Set.Icc a b, ℝ),
       (∀ t : Set.Icc a b,
         ϕ t + ∑ i : Fin m, g i t *
-          ∫ s in a..t.1, (t.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = 0) →
+          ∫ s in a..t.val, (t.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = 0) →
       ϕ = 0)
     (rhs : C(Set.Icc a b, ℝ)) :
     ∃! ϕ : C(Set.Icc a b, ℝ), ∀ t : Set.Icc a b,
       ϕ t + ∑ i : Fin m, g i t *
-        ∫ s in a..t.1, (t.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = rhs t := by
+        ∫ s in a..t.val, (t.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = rhs t := by
   let K : C(Set.Icc a b, ℝ) →L[ℝ] C(Set.Icc a b, ℝ) :=
     ∑ i : Fin m, weaklySingularVolterraCLM hab (hα0 i) (hα1 i) (g i)
   have hK : IsCompactOperator ⇑K := isCompactOperator_sum_weaklySingularVolterraCLM hab hα0 hα1 g
@@ -647,7 +653,7 @@ theorem existsUnique_add_sum_weaklySingularVolterra_eq {a b : ℝ} (hab : a ≤ 
       (1 + K) ϕ = f ↔
         ∀ t : Set.Icc a b,
           ϕ t + ∑ i : Fin m, g i t *
-            ∫ s in a..t.1, (t.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = f t := by
+            ∫ s in a..t.val, (t.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = f t := by
     intro ϕ f
     rw [ContinuousMap.ext_iff]
     refine forall_congr' fun t ↦ ?_
@@ -663,10 +669,10 @@ private lemma eq_zero_of_add_sum_step {a b : ℝ} (hab : a ≤ b) {m : ℕ} {α 
     (hϕ : (1 + ∑ i : Fin m, weaklySingularVolterraCLM hab (hα0 i) (hα1 i) (g i)) ϕ = 0)
     {η : ℝ} (hη_pos : 0 < η)
     (hsum_step : ∑ i : Fin m, ‖g i‖ * η ^ (1 - α i) / (1 - α i) ≤ 1 / 2)
-    (k : ℕ) (ih : ∀ t : Set.Icc a b, t.1 ≤ a + (k : ℝ) * η → ϕ t = 0) :
-    ∀ t : Set.Icc a b, t.1 ≤ a + ((k + 1 : ℕ) : ℝ) * η → ϕ t = 0 := by
-  let S : Set (Set.Icc a b) := {t : Set.Icc a b | t.1 ≤ a + ((k + 1 : ℕ) : ℝ) * η}
-  have hS_compact : IsCompact S := (isClosed_le continuous_subtype_val continuous_const).isCompact
+    (k : ℕ) (ih : ∀ t : Set.Icc a b, t.val ≤ a + (k : ℝ) * η → ϕ t = 0) :
+    ∀ t : Set.Icc a b, t.val ≤ a + ((k + 1 : ℕ) : ℝ) * η → ϕ t = 0 := by
+  let S : Set (Set.Icc a b) := {t : Set.Icc a b | t.val ≤ a + ((k + 1 : ℕ) : ℝ) * η}
+  have hS_compact : IsCompact S := (isClosed_le continuous_subtypeVal continuous_const).isCompact
   have hS_ne : S.Nonempty := ⟨⟨a, Set.left_mem_Icc.mpr hab⟩, by
     change a ≤ a + ((k + 1 : ℕ) : ℝ) * η
     exact le_add_of_nonneg_right (by positivity)⟩
@@ -674,67 +680,66 @@ private lemma eq_zero_of_add_sum_step {a b : ℝ} (hab : a ≤ b) {m : ℕ} {α 
   set M : ℝ := |ϕ t₀|
   have hM_nn : 0 ≤ M := abs_nonneg _
   have hM_le : M ≤ (1 / 2 : ℝ) * M := by
-    by_cases hle : t₀.1 ≤ a + (k : ℝ) * η
+    by_cases hle : t₀.val ≤ a + (k : ℝ) * η
     · simp [M, ih t₀ hle]
     · push Not at hle
       let c : ℝ := a + (k : ℝ) * η
       have hac : a ≤ c := le_add_of_nonneg_right (by positivity)
-      have hct₀ : c ≤ t₀.1 := hle.le
-      have ht₀c_le : t₀.1 - c ≤ η := by
-        have hmem : t₀.1 ≤ a + ((k + 1 : ℕ) : ℝ) * η := ht₀_mem
+      have hct₀ : c ≤ t₀.val := hle.le
+      have ht₀c_le : t₀.val - c ≤ η := by
+        have hmem : t₀.val ≤ a + ((k + 1 : ℕ) : ℝ) * η := ht₀_mem
         dsimp [c]
         push_cast at hmem
         linarith
       have hev := congrArg (fun f : C(Set.Icc a b, ℝ) ↦ f t₀) hϕ
-      simp only [ContinuousMap.coe_zero, Pi.zero_apply, add_apply, one_apply_eq_self,
-        sum_apply, ContinuousMap.add_apply, ContinuousMap.coe_sum, Finset.sum_apply,
+      simp only [FunLike.coe_zero, Pi.zero_apply, add_apply, one_apply_eq_self, sum_apply,
         weaklySingularVolterraCLM_apply] at hev
       have hϕt₀ : ϕ t₀ = -∑ i : Fin m, g i t₀ *
-          ∫ s in a..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) :=
+          ∫ s in a..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) :=
         eq_neg_of_add_eq_zero_left hev
       have hterm_bound : ∀ i : Fin m,
-          |g i t₀ * ∫ s in a..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)| ≤
+          |g i t₀ * ∫ s in a..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)| ≤
             (‖g i‖ * η ^ (1 - α i) / (1 - α i)) * M := fun i ↦ by
         have h1α : 0 < 1 - α i := sub_pos.mpr (hα1 i)
-        have hint_all := intervalIntegrable_weaklySingularKernel_mul hab (hα1 i) ϕ a t₀.1
+        have hint_all := intervalIntegrable_weaklySingularKernel_mul hab (hα1 i) ϕ a t₀.val
         have hint_ac : IntervalIntegrable
-            (fun s ↦ (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)) volume a c :=
+            (fun s ↦ (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)) volume a c :=
           hint_all.mono_set (uIcc_subset_uIcc_left (Set.mem_uIcc_of_le hac hct₀))
         have hint_ct : IntervalIntegrable
-            (fun s ↦ (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)) volume c t₀.1 :=
+            (fun s ↦ (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)) volume c t₀.val :=
           hint_all.mono_set (uIcc_subset_uIcc_right (Set.mem_uIcc_of_le hac hct₀))
-        have hzero_ac : ∫ s in a..c, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = 0 := by
+        have hzero_ac : ∫ s in a..c, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = 0 := by
           rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun s hs ↦ ?_,
             intervalIntegral.integral_zero]
           rw [uIcc_of_le hac] at hs
-          have hs_ab : s ∈ Set.Icc a b := ⟨hs.1, hs.2.trans (hct₀.trans t₀.2.2)⟩
+          have hs_ab : s ∈ Set.Icc a b := ⟨hs.1, hs.2.trans (hct₀.trans t₀.property.2)⟩
           rw [Set.projIcc_of_mem hab hs_ab, ih ⟨s, hs_ab⟩ hs.2, mul_zero]
         have hsplit_int :
-            ∫ s in a..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) =
-              ∫ s in c..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) := by
+            ∫ s in a..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) =
+              ∫ s in c..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) := by
           rw [← intervalIntegral.integral_add_adjacent_intervals hint_ac hint_ct,
             hzero_ac, zero_add]
         have hI_le := abs_integral_sub_rpow_neg_mul_le_of_bound hab (hα1 i) ϕ hct₀
           fun s hs ↦ by
-            have hs_ab : s ∈ Set.Icc a b := ⟨hac.trans hs.1, hs.2.trans t₀.2.2⟩
+            have hs_ab : s ∈ Set.Icc a b := ⟨hac.trans hs.1, hs.2.trans t₀.property.2⟩
             rw [Set.projIcc_of_mem hab hs_ab]
             exact ht₀_max (hs.2.trans ht₀_mem)
-        have hpow_le : (t₀.1 - c) ^ (1 - α i) ≤ η ^ (1 - α i) :=
+        have hpow_le : (t₀.val - c) ^ (1 - α i) ≤ η ^ (1 - α i) :=
           Real.rpow_le_rpow (sub_nonneg.mpr hct₀) ht₀c_le h1α.le
         have hg_le : |g i t₀| ≤ ‖g i‖ := by
           simpa [Real.norm_eq_abs] using (g i).norm_coe_le_norm t₀
         rw [abs_mul, hsplit_int]
-        calc |g i t₀| * |∫ s in c..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)|
-            ≤ ‖g i‖ * (M * (t₀.1 - c) ^ (1 - α i) / (1 - α i)) :=
+        calc |g i t₀| * |∫ s in c..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)|
+            ≤ ‖g i‖ * (M * (t₀.val - c) ^ (1 - α i) / (1 - α i)) :=
               mul_le_mul hg_le hI_le (abs_nonneg _) (norm_nonneg _)
           _ ≤ ‖g i‖ * (M * η ^ (1 - α i) / (1 - α i)) := by gcongr
           _ = (‖g i‖ * η ^ (1 - α i) / (1 - α i)) * M := by ring
       calc M = |ϕ t₀| := rfl
         _ = |∑ i : Fin m, g i t₀ *
-              ∫ s in a..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)| := by
+              ∫ s in a..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)| := by
             rw [hϕt₀, abs_neg]
         _ ≤ ∑ i : Fin m, |g i t₀ *
-              ∫ s in a..t₀.1, (t₀.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)| :=
+              ∫ s in a..t₀.val, (t₀.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s)| :=
             Finset.abs_sum_le_sum_abs _ _
         _ ≤ ∑ i : Fin m, (‖g i‖ * η ^ (1 - α i) / (1 - α i)) * M :=
             Finset.sum_le_sum fun i _ ↦ hterm_bound i
@@ -774,12 +779,12 @@ theorem eq_zero_of_add_sum_weaklySingularVolterraCLM_eq_zero {a b : ℝ} (hab : 
     exact half_lt_self hδ_pos)).le
   have hsum_step : ∑ i : Fin m, ‖g i‖ * η ^ (1 - α i) / (1 - α i) ≤ 1 / 2 := by
     simpa [F, max_eq_left hη_pos.le] using hδ
-  have h_ind : ∀ k : ℕ, ∀ t : Set.Icc a b, t.1 ≤ a + (k : ℝ) * η → ϕ t = 0 := by
+  have h_ind : ∀ k : ℕ, ∀ t : Set.Icc a b, t.val ≤ a + (k : ℝ) * η → ϕ t = 0 := by
     intro k
     induction k with
     | zero =>
       intro t ht
-      have hta : t.1 = a := le_antisymm (by simpa using ht) t.2.1
+      have hta : t.val = a := le_antisymm (by simpa using ht) t.property.1
       have ht_eq : t = ⟨a, Set.left_mem_Icc.mpr hab⟩ := Subtype.ext hta
       have hev := congrArg (fun f : C(Set.Icc a b, ℝ) ↦ f t) hϕ
       rw [ht_eq] at hev ⊢
@@ -789,7 +794,7 @@ theorem eq_zero_of_add_sum_weaklySingularVolterraCLM_eq_zero {a b : ℝ} (hab : 
   obtain ⟨K, hK⟩ := exists_nat_gt ((b - a) / η)
   have hba_le : b - a ≤ (K : ℝ) * η := (div_lt_iff₀ hη_pos).mp hK |>.le
   ext t
-  exact h_ind K t (by linarith [t.2.2])
+  exact h_ind K t (by linarith [t.property.2])
 
 /-- **Unconditional unique solvability** for finite sums of weakly singular Volterra integral
 equations on `C(Set.Icc a b, ℝ)`. -/
@@ -798,7 +803,7 @@ theorem existsUnique_add_sum_weaklySingularVolterra_eq_unconditional {a b : ℝ}
     (g : Fin m → C(Set.Icc a b, ℝ)) (rhs : C(Set.Icc a b, ℝ)) :
     ∃! ϕ : C(Set.Icc a b, ℝ), ∀ t : Set.Icc a b,
       ϕ t + ∑ i : Fin m, g i t *
-        ∫ s in a..t.1, (t.1 - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = rhs t := by
+        ∫ s in a..t.val, (t.val - s) ^ (-α i) * ϕ (Set.projIcc a b hab s) = rhs t := by
   refine existsUnique_add_sum_weaklySingularVolterra_eq hab hα0 hα1 g (fun ϕ hhom ↦ ?_) rhs
   refine eq_zero_of_add_sum_weaklySingularVolterraCLM_eq_zero hab hα0 hα1 g ?_
   ext t
@@ -826,13 +831,13 @@ theorem not_finiteDimensional_continuousMap_Icc {a b : ℝ} (hab : a < b) :
     calc a + (k : ℝ) * h ≤ a + (N : ℝ) * h := by gcongr
       _ = b := by dsimp [h]; field_simp [hN_pos.ne']; ring
   let φ : Fin N → C(Set.Icc a b, ℝ) := fun k ↦
-    ⟨fun t ↦ max 0 (1 - |t.1 - x k| / h), by fun_prop⟩
+    ⟨fun t ↦ max 0 (1 - |t.val - x k| / h), by fun_prop⟩
   have hli : LinearIndependent ℝ φ := by
     rw [Fintype.linearIndependent_iff]
     intro c hc j
     have heval := congrArg (fun f : C(Set.Icc a b, ℝ) ↦ f ⟨x j, hx_mem j⟩) hc
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
-      ContinuousMap.coe_zero, Pi.zero_apply] at heval
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
+      FunLike.coe_zero, Pi.zero_apply] at heval
     have hdiag : φ j ⟨x j, hx_mem j⟩ = 1 := by simp [φ, sub_self, abs_zero]
     have hoff : ∀ k : Fin N, k ≠ j → φ k ⟨x j, hx_mem j⟩ = 0 := fun k hkj ↦ by
       simp only [φ, ContinuousMap.coe_mk, max_eq_left_iff, sub_nonpos, le_div_iff₀ hh_pos, one_mul]
@@ -872,7 +877,7 @@ theorem unitInvSqrtVolterraCLM_def :
 @[simp, grind =]
 theorem unitInvSqrtVolterraCLM_apply (ϕ : C(Set.Icc (0 : ℝ) 1, ℝ)) (t : Set.Icc (0 : ℝ) 1) :
     unitInvSqrtVolterraCLM ϕ t =
-      ∫ s in (0 : ℝ)..t.1, (t.1 - s) ^ (-(1 / 2 : ℝ)) *
+      ∫ s in (0 : ℝ)..t.val, (t.val - s) ^ (-(1 / 2 : ℝ)) *
         ϕ (Set.projIcc (0 : ℝ) 1 zero_le_one s) := by
   simp [unitInvSqrtVolterraCLM]
 
@@ -884,7 +889,7 @@ theorem isCompactOperator_unitInvSqrtVolterraCLM :
 /-- Exact evaluation `unitInvSqrtVolterraCLM 1 ⟨1, _⟩ = 2`. -/
 theorem unitInvSqrtVolterraCLM_one_at_one : unitInvSqrtVolterraCLM 1 ⟨1, by norm_num⟩ = 2 := by
   rw [unitInvSqrtVolterraCLM_apply]
-  simp only [ContinuousMap.one_apply, mul_one]
+  simp only [one_apply, mul_one]
   rw [integral_sub_rpow_neg (by norm_num)]
   norm_num
 

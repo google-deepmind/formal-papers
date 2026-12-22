@@ -284,10 +284,10 @@ def IsUpRightLatticePath (M N : ℕ) (π : Fin (M + N - 1) → ℕ × ℕ) : Pro
 
 /-- Canonical L-shaped up-right lattice path $(1, 1) \to \dots \to (M, 1) \to \dots \to (M, N)$. -/
 def cornerUpRightPath (M N : ℕ) : Fin (M + N - 1) → ℕ × ℕ :=
-  fun r ↦ if r.1 < M - 1 then (r.1 + 1, 1) else (M, r.1 - (M - 1) + 1)
+  fun r ↦ if r.val < M - 1 then (r.val + 1, 1) else (M, r.val - (M - 1) + 1)
 lemma cornerUpRightPath_def (M N : ℕ) (r : Fin (M + N - 1)) :
     cornerUpRightPath M N r =
-      if r.1 < M - 1 then (r.1 + 1, 1) else (M, r.1 - (M - 1) + 1) := rfl
+      if r.val < M - 1 then (r.val + 1, 1) else (M, r.val - (M - 1) + 1) := rfl
 /-- For all $M, N \ge 1$, `cornerUpRightPath M N` is a valid up-right lattice path. -/
 theorem isUpRightLatticePath_cornerUpRightPath {M N : ℕ} (hM : 1 ≤ M) (hN : 1 ≤ N) :
     IsUpRightLatticePath M N (cornerUpRightPath M N) := by
@@ -315,11 +315,11 @@ lemma upRightPathWeight_def (W : ℕ → ℕ → ℝ) {M N : ℕ} (π : Fin (M +
 /-- Appending one terminal vertex $p$ to a lattice path $\pi$. -/
 def snocUpRightPath {M' N' M N : ℕ}
     (π : Fin (M' + N' - 1) → ℕ × ℕ) (p : ℕ × ℕ) : Fin (M + N - 1) → ℕ × ℕ :=
-  fun r ↦ if hr : r.1 < M' + N' - 1 then π ⟨r.1, hr⟩ else p
+  fun r ↦ if hr : r.val < M' + N' - 1 then π ⟨r.val, hr⟩ else p
 lemma snocUpRightPath_def {M' N' M N : ℕ}
     (π : Fin (M' + N' - 1) → ℕ × ℕ) (p : ℕ × ℕ) (r : Fin (M + N - 1)) :
     snocUpRightPath (M := M) (N := N) π p r =
-      if hr : r.1 < M' + N' - 1 then π ⟨r.1, hr⟩ else p := rfl
+      if hr : r.val < M' + N' - 1 then π ⟨r.val, hr⟩ else p := rfl
 
 /-- Directed last-passage percolation time $L(M, N)$ on $\mathbb{N}_{\ge 1}^2$ by corner DP
 with boundary $L(0, \cdot) = L(\cdot, 0) = 0$. -/
@@ -425,7 +425,7 @@ theorem upRightPathWeight_le_directedLastPassageTime (W : ℕ → ℕ → ℝ) {
   rwa [show upRightPathWeight W π = ∑ j ∈ range (M + N - 1),
       if hj : j < M + N - 1 then W (π ⟨j, hj⟩).1 (π ⟨j, hj⟩).2 else 0 by
     rw [upRightPathWeight_def, ← Fin.sum_univ_eq_sum_range]
-    exact sum_congr rfl fun r _ ↦ by simp [r.2]]
+    exact sum_congr rfl fun r _ ↦ by simp [r.isLt]]
 
 /-- Appending $p$ adds $W_p$ to `upRightPathWeight`. -/
 lemma upRightPathWeight_snocUpRightPath {M' N' M N : ℕ}
@@ -436,10 +436,10 @@ lemma upRightPathWeight_snocUpRightPath {M' N' M N : ℕ}
   let g : ℕ → ℝ := fun j ↦
     if hr : j < M' + N' - 1 then W (π ⟨j, hr⟩).1 (π ⟨j, hr⟩).2 else W p.1 p.2
   have hlhs : upRightPathWeight W (snocUpRightPath (M := M) (N := N) π p) =
-      ∑ r : Fin (M + N - 1), g r.1 :=
+      ∑ r : Fin (M + N - 1), g r.val :=
     sum_congr rfl fun r _ ↦ by simp only [snocUpRightPath_def, g]; split_ifs <;> rfl
-  have hrhs : upRightPathWeight W π = ∑ r : Fin (M' + N' - 1), g r.1 :=
-    sum_congr rfl fun r _ ↦ by simp [g, r.2]
+  have hrhs : upRightPathWeight W π = ∑ r : Fin (M' + N' - 1), g r.val :=
+    sum_congr rfl fun r _ ↦ by simp [g, r.isLt]
   rw [hlhs, hrhs, Fin.sum_univ_eq_sum_range, Fin.sum_univ_eq_sum_range, ← hLen, sum_range_succ]
   simp [g]
 
@@ -525,7 +525,7 @@ theorem directedLastPassageTime_nonneg {W : ℕ → ℕ → ℝ}
   rcases Nat.eq_zero_or_pos N with rfl | hN; · simp
   have hc := isUpRightLatticePath_cornerUpRightPath hM hN
   refine (sum_nonneg fun r _ ↦
-    hW _ _ (hc.coords_ge_one r.1 r.2).1 (hc.coords_ge_one r.1 r.2).2).trans
+    hW _ _ (hc.coords_ge_one r.val r.isLt).1 (hc.coords_ge_one r.val r.isLt).2).trans
       (upRightPathWeight_le_directedLastPassageTime W hc)
 
 /-- Unified dynamic-programming recurrence
@@ -1086,17 +1086,17 @@ private lemma exclusion_eq_sum_cylinderBoolConfig {S : Finset ℤ} {f : (ℤ →
     (hS : ∀ η₁ η₂ : ℤ → ℕ, (∀ x ∈ S, η₁ x = η₂ x) → f η₁ = f η₂) {ξ : ℤ → ℕ}
     (hξ : IsExclusionConfig ξ) :
     f ξ = ∑ σ : S → Bool, f (cylinderBoolConfig S σ) *
-      ∏ x : S, (if σ x then (ξ x.1 : ℝ) else 1 - (ξ x.1 : ℝ)) := by
-  let σ₀ : S → Bool := fun x ↦ decide (ξ x.1 = 1)
+      ∏ x : S, (if σ x then (ξ x.val : ℝ) else 1 - (ξ x.val : ℝ)) := by
+  let σ₀ : S → Bool := fun x ↦ decide (ξ x.val = 1)
   rw [sum_eq_single σ₀]
   · rw [hS ξ (cylinderBoolConfig S σ₀)
         fun y hy ↦ by rcases hξ y with h | h <;> simp [cylinderBoolConfig, hy, σ₀, h],
-      prod_eq_one fun x _ ↦ by rcases hξ x.1 with h | h <;> simp [σ₀, h], mul_one]
+      prod_eq_one fun x _ ↦ by rcases hξ x.val with h | h <;> simp [σ₀, h], mul_one]
   · intro σ _ hne
     obtain ⟨x, hx⟩ : ∃ x : S, σ x ≠ σ₀ x := by
       by_contra hall; exact hne (funext fun x ↦ by by_contra hx; exact hall ⟨x, hx⟩)
-    have h0 : (if σ x then (ξ x.1 : ℝ) else 1 - (ξ x.1 : ℝ)) = 0 := by
-      rcases hξ x.1 with h | h <;> cases hσ : σ x <;> simp_all [σ₀]
+    have h0 : (if σ x then (ξ x.val : ℝ) else 1 - (ξ x.val : ℝ)) = 0 := by
+      rcases hξ x.val with h | h <;> cases hσ : σ x <;> simp_all [σ₀]
     rw [prod_eq_zero (mem_univ x) h0, mul_zero]
   · exact fun h ↦ False.elim (h (mem_univ _))
 
@@ -1107,10 +1107,10 @@ private lemma IsCylinderConfigFun.exists_abs_le_of_isExclusionConfig {f : (ℤ �
   rw [exclusion_eq_sum_cylinderBoolConfig hS hξ]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun σ _ ↦ ?_)
   rw [abs_mul]; refine mul_le_of_le_one_right (abs_nonneg _) ?_
-  by_cases h0 : ∃ x : S, (if σ x then (ξ x.1 : ℝ) else 1 - (ξ x.1 : ℝ)) = 0
+  by_cases h0 : ∃ x : S, (if σ x then (ξ x.val : ℝ) else 1 - (ξ x.val : ℝ)) = 0
   · obtain ⟨x, hx⟩ := h0; rw [prod_eq_zero (mem_univ x) hx, abs_zero]; norm_num
   · rw [prod_eq_one, abs_one]; intro x _
-    rcases hξ x.1 with h | h <;> cases hσ : σ x <;>
+    rcases hξ x.val with h | h <;> cases hσ : σ x <;>
       first | (simp [h]; done) | exact False.elim (h0 ⟨x, by simp [h, hσ]⟩)
 
 private lemma tasepStepPos_eq_iff {w : ℕ → ℕ → ℝ}
@@ -1211,11 +1211,11 @@ private lemma IsCylinderConfigFun.aemeasurable_comp_isExclusionConfig {f : (ℤ 
     (hm : ∀ x : ℤ, AEMeasurable (fun ω ↦ ξ ω x) μ) : AEMeasurable (fun ω ↦ f (ξ ω)) μ := by
   rcases hf with ⟨S, hS⟩
   rw [show (fun ω ↦ f (ξ ω)) = fun ω ↦ ∑ σ : S → Bool, f (cylinderBoolConfig S σ) *
-      ∏ x : S, (if σ x then (ξ ω x.1 : ℝ) else 1 - (ξ ω x.1 : ℝ)) from
+      ∏ x : S, (if σ x then (ξ ω x.val : ℝ) else 1 - (ξ ω x.val : ℝ)) from
     funext fun ω ↦ exclusion_eq_sum_cylinderBoolConfig hS (hξ ω)]
   refine aemeasurable_fun_sum _ fun σ _ ↦ (aemeasurable_fun_prod _ fun x _ ↦ ?_).const_mul _
-  have hmx : AEMeasurable (fun ω ↦ (ξ ω x.1 : ℝ)) μ :=
-    measurable_from_top.comp_aemeasurable (hm x.1)
+  have hmx : AEMeasurable (fun ω ↦ (ξ ω x.val : ℝ)) μ :=
+    measurable_from_top.comp_aemeasurable (hm x.val)
   cases σ x
   · exact aemeasurable_const.sub hmx
   · exact hmx
@@ -1228,10 +1228,10 @@ private lemma measurable_tasepCoupledTrajectory_of_measurable
     measurable_tasepRegularizedWeights hmW hm hn
   have hocc : MeasurableSet {ω | ∃ j : ℕ, 1 ≤ j ∧ tasepStepPos (W' ω) t j = x} := by
     have heq : {ω | ∃ j : ℕ, 1 ≤ j ∧ tasepStepPos (W' ω) t j = x} =
-        ⋃ j : {j : ℕ // 1 ≤ j}, if x < 1 - (j.1 : ℤ) then ∅
-          else if x = 1 - (j.1 : ℤ) then {ω | t < directedLastPassageTime (W' ω) 1 j.1}
-          else {ω | directedLastPassageTime (W' ω) (x + (j.1 : ℤ) - 1).toNat j.1 ≤ t} ∩
-            {ω | t < directedLastPassageTime (W' ω) (x + (j.1 : ℤ)).toNat j.1} := by
+        ⋃ j : {j : ℕ // 1 ≤ j}, if x < 1 - (j.val : ℤ) then ∅
+          else if x = 1 - (j.val : ℤ) then {ω | t < directedLastPassageTime (W' ω) 1 j.val}
+          else {ω | directedLastPassageTime (W' ω) (x + (j.val : ℤ) - 1).toNat j.val ≤ t} ∩
+            {ω | t < directedLastPassageTime (W' ω) (x + (j.val : ℤ)).toNat j.val} := by
       ext ω; simp only [mem_ofPred, mem_iUnion, Subtype.exists, exists_prop]
       have hw0 : ∀ a b : ℕ, 1 ≤ a → 1 ≤ b → 0 ≤ W' ω a b := fun a b ha hb ↦
         (tasepRegularizedWeights_pos W ω ha hb).le
@@ -1242,8 +1242,8 @@ private lemma measurable_tasepCoupledTrajectory_of_measurable
       split_ifs <;> simp
     rw [heq]; refine MeasurableSet.iUnion fun j ↦ ?_; split_ifs
     · exact MeasurableSet.empty
-    · exact hmL 1 j.1 measurableSet_Ioi
-    · exact (hmL _ j.1 measurableSet_Iic).inter (hmL _ j.1 measurableSet_Ioi)
+    · exact hmL 1 j.val measurableSet_Ioi
+    · exact (hmL _ j.val measurableSet_Iic).inter (hmL _ j.val measurableSet_Ioi)
   rw [show (fun ω ↦ tasepCoupledTrajectory (W' ω) t x) =
       {ω | ∃ j : ℕ, 1 ≤ j ∧ tasepStepPos (W' ω) t j = x}.indicator 1 by
     ext ω; rw [tasepCoupledTrajectory_def]

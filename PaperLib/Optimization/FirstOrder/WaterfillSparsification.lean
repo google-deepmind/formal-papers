@@ -49,6 +49,12 @@ axioms):
   `Optimization.integral_card_sparseEncode_optimalSparsifyProb`.
 - `Optimization.exists_finThree_optimalSparsifyProb_witness`,
   `Optimization.exists_finThree_clipped_strictly_gt_unclipped`.
+
+## References
+
+* Maojun Zhang, Yang Li, Dongzhu Liu, Richeng Jin, Guangxu Zhu, et al., *Joint Compression and
+  Deadline Optimization for Wireless Federated Learning*, arXiv:2305.03969 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

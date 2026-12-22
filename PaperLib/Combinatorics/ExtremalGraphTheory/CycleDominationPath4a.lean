@@ -68,7 +68,7 @@ theorem exists_isPath_length_ge_two_of_isVertexConnected_two [Finite V]
     cases p with
     | nil => exact hza rfl
     | @cons _ w _ haw _ =>
-      exact w.2 ((H.mem_neighborFinset a w.1).mpr haw)
+      exact w.property ((H.mem_neighborFinset a w.val).mpr haw)
   have hpos : 0 < ((H.neighborFinset a).erase b).card := by
     have := Finset.pred_card_le_card_erase (s := H.neighborFinset a) (a := b)
     rw [H.card_neighborFinset_eq_degree] at this; omega
@@ -78,18 +78,18 @@ theorem exists_isPath_length_ge_two_of_isVertexConnected_two [Finite V]
   obtain ⟨p⟩ := (isVertexConnected_iff.mp h2).2 (s := {a})
     (by rw [Set.encard_singleton]; decide) ⟨w, haw.ne'⟩ ⟨b, hab.symm⟩
   let q := p.toPath
-  let qH : H.Walk w b := q.1.map (Embedding.induce (G := H) ({a}ᶜ : Set V)).toHom
-  have hqp : qH.IsPath := q.2.map Subtype.val_injective
+  let qH : H.Walk w b := q.val.map (Embedding.induce (G := H) ({a}ᶜ : Set V)).toHom
+  have hqp : qH.IsPath := q.property.map Subtype.val_injective
   have ha_not : a ∉ qH.support := by
     intro h
-    have hm : a ∈ (q.1.map (Embedding.induce (G := H) ({a}ᶜ : Set V)).toHom).support := h
+    have hm : a ∈ (q.val.map (Embedding.induce (G := H) ({a}ᶜ : Set V)).toHom).support := h
     rw [Walk.support_map, List.mem_map] at hm
-    obtain ⟨z, _, hz⟩ := hm; exact z.2 hz
+    obtain ⟨z, _, hz⟩ := hm; exact z.property hz
   refine ⟨Walk.cons haw qH, Walk.IsPath.cons hqp ha_not, ?_⟩
-  have hlen : qH.length = q.1.length := Walk.length_map _ _
-  have hq_pos : 1 ≤ q.1.length := by
+  have hlen : qH.length = q.val.length := Walk.length_map _ _
+  have hq_pos : 1 ≤ q.val.length := by
     by_contra h0
-    exact hwb (congrArg Subtype.val (Walk.eq_of_length_eq_zero (p := q.1) (by omega)))
+    exact hwb (congrArg Subtype.val (Walk.eq_of_length_eq_zero (p := q.val) (by omega)))
   rw [Walk.length_cons, hlen]; omega
 
 /-- If `G` is `2`-connected, `x ≠ c`, and `S ⊆ V \ {x, c}` is nonempty and closed under adjacency
@@ -108,25 +108,25 @@ theorem exists_isPath_ge_two_in_closed_component {G : SimpleGraph V}
     (by rw [Set.encard_singleton]; decide) ⟨s₀, fun h ↦ hcS (h ▸ hs₀)⟩ ⟨x, hxc⟩
   have hex_s1 : ∃ s₁ ∈ S, G.Adj x s₁ := by
     suffices ∀ {a b : ({c}ᶜ : Set V)} (q : (G.induce ({c}ᶜ : Set V)).Walk a b),
-        a.1 ∈ S → b.1 = x → ∃ s₁ ∈ S, G.Adj x s₁ from
+        a.val ∈ S → b.val = x → ∃ s₁ ∈ S, G.Adj x s₁ from
       this p0 hs₀ rfl
     intro a b q
     induction q with
     | nil => intro haS hEq; exact (hxS (hEq ▸ haS)).elim
     | @cons a d b had rest ih =>
       intro haS hEq
-      by_cases hdx : d.1 = x
-      · exact ⟨a.1, haS, by rw [← hdx]; exact had.symm⟩
-      · exact ih (hS_cl a.1 haS d.1 had hdx d.2) hEq
+      by_cases hdx : d.val = x
+      · exact ⟨a.val, haS, by rw [← hdx]; exact had.symm⟩
+      · exact ih (hS_cl a.val haS d.val had hdx d.property) hEq
   obtain ⟨s₁, hs₁S, hxs₁⟩ := hex_s1
   -- Step 2: take a simple path `q` from `s₁` to `c` in `G - x`; all vertices before `c` lie in `S`.
   obtain ⟨p1⟩ := (isVertexConnected_iff.mp h2).2 (s := {x})
     (by rw [Set.encard_singleton]; decide) ⟨s₁, hxs₁.ne'⟩ ⟨c, hxc.symm⟩
   let q := p1.toPath
-  have hq_in_S : ∀ z ∈ q.1.support, z.1 ≠ c → z.1 ∈ S := by
+  have hq_in_S : ∀ z ∈ q.val.support, z.val ≠ c → z.val ∈ S := by
     suffices ∀ {a b : ({x}ᶜ : Set V)} (w : (G.induce ({x}ᶜ : Set V)).Walk a b),
-        w.IsPath → a.1 ∈ S → b.1 = c → ∀ z ∈ w.support, z.1 ≠ c → z.1 ∈ S from
-      this q.1 q.2 hs₁S rfl
+        w.IsPath → a.val ∈ S → b.val = c → ∀ z ∈ w.support, z.val ≠ c → z.val ∈ S from
+      this q.val q.property hs₁S rfl
     intro a b w hw haS hb
     induction w with
     | nil => intro z hz hzc; rw [Walk.support_nil, List.mem_singleton] at hz; exact hz ▸ haS
@@ -135,7 +135,7 @@ theorem exists_isPath_ge_two_in_closed_component {G : SimpleGraph V}
       rw [Walk.support_cons, List.mem_cons] at hz
       rcases hz with rfl | hz
       · exact haS
-      · by_cases hdc : d.1 = c
+      · by_cases hdc : d.val = c
         · -- `d = b` (since `b.1 = c`), so `rest` is `nil` (as `w.IsPath`), hence `z = d`, absurd!
           have hdb : d = b := Subtype.ext (hdc.trans hb.symm)
           subst hdb
@@ -152,25 +152,25 @@ theorem exists_isPath_ge_two_in_closed_component {G : SimpleGraph V}
             rw [Walk.support_nil, List.mem_singleton] at hz
             exact (hzc (hz ▸ hdc)).elim
           | cons _ _ => simp at hrest0
-        · exact ih hw.of_cons (hS_cl a.1 haS d.1 had d.2 hdc) hb z hz hzc
-  let qG : G.Walk s₁ c := q.1.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom
-  have hqGp : qG.IsPath := q.2.map Subtype.val_injective
+        · exact ih hw.of_cons (hS_cl a.val haS d.val had d.property hdc) hb z hz hzc
+  let qG : G.Walk s₁ c := q.val.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom
+  have hqGp : qG.IsPath := q.property.map Subtype.val_injective
   have hx_not : x ∉ qG.support := fun h ↦ by
-    have hm : x ∈ (q.1.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom).support := h
+    have hm : x ∈ (q.val.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom).support := h
     rw [Walk.support_map, List.mem_map] at hm
-    obtain ⟨z, _, hz⟩ := hm; exact z.2 hz
+    obtain ⟨z, _, hz⟩ := hm; exact z.property hz
   refine ⟨Walk.cons hxs₁ qG, Walk.IsPath.cons hqGp hx_not, ?_, ?_⟩
-  · have hlen : qG.length = q.1.length := Walk.length_map _ _
-    have hpos : 1 ≤ q.1.length := by
+  · have hlen : qG.length = q.val.length := Walk.length_map _ _
+    have hpos : 1 ≤ q.val.length := by
       by_contra h0
-      have h1 : s₁ = c := congrArg Subtype.val (Walk.eq_of_length_eq_zero (p := q.1) (by omega))
+      have h1 : s₁ = c := congrArg Subtype.val (Walk.eq_of_length_eq_zero (p := q.val) (by omega))
       exact hcS (h1 ▸ hs₁S)
     rw [Walk.length_cons, hlen]; omega
   · intro z hz hzx hzc
     rw [Walk.support_cons, List.mem_cons] at hz
     rcases hz with rfl | hz
     · exact (hzx rfl).elim
-    · have hm : z ∈ (q.1.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom).support := hz
+    · have hm : z ∈ (q.val.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom).support := hz
       rw [Walk.support_map, List.mem_map] at hm
       obtain ⟨w, hw, rfl⟩ := hm
       exact hq_in_S w hw hzc
@@ -213,19 +213,19 @@ theorem isVertexConnected_two_option_add {W : Type u} [Finite W]
       exact lt_of_le_of_lt hle hs
     obtain ⟨p⟩ := (isVertexConnected_iff.mp h2).2 hsW ⟨x, hx⟩ ⟨y, hy⟩
     suffices ∀ {p1 p2 : (sWᶜ : Set W)} (q : (H.induce sWᶜ).Walk p1 p2),
-        (H'.induce sᶜ).Reachable ⟨some p1.1, p1.2⟩ ⟨some p2.1, p2.2⟩ from this p
+        (H'.induce sᶜ).Reachable ⟨some p1.val, p1.property⟩ ⟨some p2.val, p2.property⟩ from this p
     intro p1 p2 q
     induction q with
     | nil => exact Reachable.refl _
     | @cons p1 p3 p2 hp _ ih =>
-      have hadj : (H'.induce sᶜ).Adj ⟨some p1.1, p1.2⟩ ⟨some p3.1, p3.2⟩ := hp
+      have hadj : (H'.induce sᶜ).Adj ⟨some p1.val, p1.property⟩ ⟨some p3.val, p3.property⟩ := hp
       exact (Adj.reachable hadj).trans ih
   have hto_W : ∀ z : (sᶜ : Set (Option W)), ∃ (w : W) (hw : some w ∉ s),
       (H'.induce sᶜ).Reachable z ⟨some w, hw⟩ := by
     intro z
-    cases hz : z.1 with
+    cases hz : z.val with
     | some w =>
-      have hw : some w ∉ s := hz ▸ z.2
+      have hw : some w ∉ s := hz ▸ z.property
       have : z = ⟨some w, hw⟩ := Subtype.ext hz
       exact ⟨w, hw, this ▸ Reachable.refl _⟩
     | none =>
@@ -236,8 +236,8 @@ theorem isVertexConnected_two_option_add {W : Type u} [Finite W]
         rw [Set.encard_pair (fun h ↦ h12 (Option.some.inj h))] at hle
         exact not_lt_of_ge hle hs
       rcases h1 with hns | hns
-      · exact ⟨w₁, hns, Adj.reachable (by change H'.Adj z.1 (some w₁); rw [hz]; exact hw₁)⟩
-      · exact ⟨w₂, hns, Adj.reachable (by change H'.Adj z.1 (some w₂); rw [hz]; exact hw₂)⟩
+      · exact ⟨w₁, hns, Adj.reachable (by change H'.Adj z.val (some w₁); rw [hz]; exact hw₁)⟩
+      · exact ⟨w₂, hns, Adj.reachable (by change H'.Adj z.val (some w₂); rw [hz]; exact hw₂)⟩
   obtain ⟨wa, hwa, hra⟩ := hto_W a
   obtain ⟨wb, hwb, hrb⟩ := hto_W b
   exact hra.trans ((hW_reach wa wb hwa hwb).trans hrb.symm)
@@ -255,7 +255,7 @@ theorem isVertexConnected_two_erase_clique_subset {W : Type u} [Fintype W] [Deci
   | empty =>
     let e : H ≃g H.induce ((Finset.univ \ ∅ : Finset W) : Set W) :=
       { toFun := fun a ↦ ⟨a, by simp⟩
-        invFun := fun a ↦ a.1
+        invFun := fun a ↦ a.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := fun {_ _} ↦ Iff.rfl }
@@ -273,19 +273,19 @@ theorem isVertexConnected_two_erase_clique_subset {W : Type u} [Fintype W] [Deci
     have hcl_t : ∀ a ∈ H1.neighborFinset ⟨t, ht_mem⟩, ∀ b ∈ H1.neighborFinset ⟨t, ht_mem⟩,
         a ≠ b → H1.Adj a b := fun a ha b hb hab ↦ by
       rw [H1.mem_neighborFinset] at ha hb
-      exact hcl t (Finset.mem_insert_self _ _) a.1 b.1 ha hb (fun h ↦ hab (Subtype.ext h))
+      exact hcl t (Finset.mem_insert_self _ _) a.val b.val ha hb (fun h ↦ hab (Subtype.ext h))
     have h1_er := isVertexConnected_two_erase_of_isClique_neighborFinset h1_2
       (by rw [Fintype.card_of_subtype (Finset.univ \ T1) (fun _ ↦ by simp)]; omega) hcl_t
     let e : H1.induce ({(⟨t, ht_mem⟩ : ((Finset.univ \ T1 : Finset W) : Set W))}ᶜ :
           Set ((Finset.univ \ T1 : Finset W) : Set W)) ≃g
         H.induce ((Finset.univ \ insert t T1 : Finset W) : Set W) :=
-      { toFun := fun a ↦ ⟨a.1.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h ↦ by
+      { toFun := fun a ↦ ⟨a.val.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h ↦ by
           rcases Finset.mem_insert.mp h with hEq | h1
-          · exact a.2 (Subtype.ext hEq)
-          · exact (Finset.mem_sdiff.mp a.1.2).2 h1⟩⟩
-        invFun := fun a ↦ ⟨⟨a.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h ↦
-          (Finset.mem_sdiff.mp a.2).2 (Finset.mem_insert_of_mem h)⟩⟩,
-          fun h ↦ (Finset.mem_sdiff.mp a.2).2
+          · exact a.property (Subtype.ext hEq)
+          · exact (Finset.mem_sdiff.mp a.val.property).2 h1⟩⟩
+        invFun := fun a ↦ ⟨⟨a.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun h ↦
+          (Finset.mem_sdiff.mp a.property).2 (Finset.mem_insert_of_mem h)⟩⟩,
+          fun h ↦ (Finset.mem_sdiff.mp a.property).2
             ((congrArg Subtype.val h) ▸ Finset.mem_insert_self _ _)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
@@ -387,13 +387,14 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
                exact_mod_cast (by omega : 2 < B.card), fun s hs a b ↦ ?_⟩
     by_cases hemp : s = ∅
     · subst hemp
-      obtain ⟨p⟩ := hH_conn a.1.1 b.1.1
+      obtain ⟨p⟩ := hH_conn a.val.val b.val.val
       let q := p.toPath
-      have hqB : ∀ z ∈ q.1.support, z ∈ B := hpath_in_B q.1 q.2 a.1.2 b.1.2
+      have hqB : ∀ z ∈ q.val.support, z ∈ B :=
+          hpath_in_B q.val q.property a.val.property b.val.property
       suffices ∀ {p1 p2 : W} (w : H.Walk p1 p2) (hwB : ∀ z ∈ w.support, z ∈ B),
           ((H.induce (B : Set W)).induce (∅ : Set (B : Set W))ᶜ).Reachable
             ⟨⟨p1, hwB p1 w.start_mem_support⟩, by simp⟩
-            ⟨⟨p2, hwB p2 w.end_mem_support⟩, by simp⟩ from this q.1 hqB
+            ⟨⟨p2, hwB p2 w.end_mem_support⟩, by simp⟩ from this q.val hqB
       intro p1 p2 w hwB
       induction w with
       | nil => exact Reachable.refl _
@@ -402,7 +403,7 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
             ⟨⟨p1, hwB p1 (Walk.start_mem_support _)⟩, by simp⟩
             ⟨⟨p3, hwB p3 (List.mem_cons_of_mem _ (Walk.start_mem_support _))⟩, by simp⟩ := hp
         exact (Adj.reachable hadj).trans (ih fun z hz ↦ hwB z (List.mem_cons_of_mem _ hz))
-    · obtain ⟨c, hc⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨c, hc⟩ := Set.ne_empty_iff_nonempty.mp hemp
       have hs_eq : s = {c} := by
         ext z; simp only [Set.mem_singleton_iff]
         constructor
@@ -411,52 +412,56 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
             Set.encard_le_encard (Set.pair_subset hc hz)
           rw [Set.encard_pair (Ne.symm hne)] at hle; exact not_lt_of_ge hle hs
         · rintro rfl; exact hc
-      have hac : a.1.1 ≠ c.1 := fun h ↦ a.2 ((Subtype.ext h : a.1 = c).symm ▸ hc)
-      have hbc : b.1.1 ≠ c.1 := fun h ↦ b.2 ((Subtype.ext h : b.1 = c).symm ▸ hc)
-      have hr : (H.induce ({c.1}ᶜ : Set W)).Reachable ⟨a.1.1, hac⟩ ⟨b.1.1, hbc⟩ := by
-        by_cases hcy : c.1 = y
-        · obtain ⟨p⟩ := hy_nc ⟨a.1.1, fun h ↦ hac (h.trans hcy.symm)⟩
-            ⟨b.1.1, fun h ↦ hbc (h.trans hcy.symm)⟩
+      have hac : a.val.val ≠ c.val := fun h ↦ a.property ((Subtype.ext h : a.val = c).symm ▸ hc)
+      have hbc : b.val.val ≠ c.val := fun h ↦ b.property ((Subtype.ext h : b.val = c).symm ▸ hc)
+      have hr : (H.induce ({c.val}ᶜ : Set W)).Reachable ⟨a.val.val, hac⟩ ⟨b.val.val, hbc⟩ := by
+        by_cases hcy : c.val = y
+        · obtain ⟨p⟩ := hy_nc ⟨a.val.val, fun h ↦ hac (h.trans hcy.symm)⟩
+            ⟨b.val.val, fun h ↦ hbc (h.trans hcy.symm)⟩
           suffices ∀ {p1 p2 : ({y}ᶜ : Set W)} (w : (H.induce ({y}ᶜ : Set W)).Walk p1 p2),
-              (H.induce ({c.1}ᶜ : Set W)).Reachable
-                ⟨p1.1, fun h ↦ p1.2 (h.trans hcy)⟩ ⟨p2.1, fun h ↦ p2.2 (h.trans hcy)⟩ from this p
+              (H.induce ({c.val}ᶜ : Set W)).Reachable
+                ⟨p1.val, fun h ↦ p1.property (h.trans hcy)⟩ ⟨p2.val, fun h ↦ p2.property
+                    (h.trans hcy)⟩ from this p
           intro p1 p2 w
           induction w with
           | nil => exact Reachable.refl _
           | @cons p1 p3 p2 hp _ ih =>
-            have hadj : (H.induce ({c.1}ᶜ : Set W)).Adj
-                ⟨p1.1, fun h ↦ p1.2 (h.trans hcy)⟩ ⟨p3.1, fun h ↦ p3.2 (h.trans hcy)⟩ := hp
+            have hadj : (H.induce ({c.val}ᶜ : Set W)).Adj
+                ⟨p1.val, fun h ↦ p1.property (h.trans hcy)⟩ ⟨p3.val, fun h ↦ p3.property
+                    (h.trans hcy)⟩ := hp
             exact (Adj.reachable hadj).trans ih
-        · exact ((Finset.mem_filter.mp a.1.2).2 c.1 hcy hac.symm).symm.trans
-            ((Finset.mem_filter.mp b.1.2).2 c.1 hcy hbc.symm)
+        · exact ((Finset.mem_filter.mp a.val.property).2 c.val hcy hac.symm).symm.trans
+            ((Finset.mem_filter.mp b.val.property).2 c.val hcy hbc.symm)
       obtain ⟨p⟩ := hr
       let q := p.toPath
-      let qH : H.Walk a.1.1 b.1.1 := q.1.map (Embedding.induce (G := H) ({c.1}ᶜ : Set W)).toHom
-      have hqB : ∀ z ∈ q.1.support, z.1 ∈ B := fun z hz ↦
-        hpath_in_B qH (q.2.map Subtype.val_injective) a.1.2 b.1.2 z.1
-          (by change z.1 ∈ (q.1.map (Embedding.induce (G := H) ({c.1}ᶜ : Set W)).toHom).support
+      let qH : H.Walk a.val.val b.val.val := q.val.map (Embedding.induce (G :=
+          H) ({c.val}ᶜ : Set W)).toHom
+      have hqB : ∀ z ∈ q.val.support, z.val ∈ B := fun z hz ↦
+        hpath_in_B qH (q.property.map Subtype.val_injective) a.val.property b.val.property z.val
+          (by change z.val ∈ (q.val.map (Embedding.induce (G :=
+              H) ({c.val}ᶜ : Set W)).toHom).support
               rw [Walk.support_map]; exact List.mem_map.mpr ⟨z, hz, rfl⟩)
-      suffices ∀ {p1 p2 : ({c.1}ᶜ : Set W)} (w : (H.induce ({c.1}ᶜ : Set W)).Walk p1 p2)
-          (hwB : ∀ z ∈ w.support, z.1 ∈ B),
+      suffices ∀ {p1 p2 : ({c.val}ᶜ : Set W)} (w : (H.induce ({c.val}ᶜ : Set W)).Walk p1 p2)
+          (hwB : ∀ z ∈ w.support, z.val ∈ B),
           ((H.induce (B : Set W)).induce sᶜ).Reachable
-            ⟨⟨p1.1, hwB p1 w.start_mem_support⟩, fun h ↦ by
+            ⟨⟨p1.val, hwB p1 w.start_mem_support⟩, fun h ↦ by
               rw [hs_eq] at h
-              exact p1.2 (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩
-            ⟨⟨p2.1, hwB p2 w.end_mem_support⟩, fun h ↦ by
+              exact p1.property (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩
+            ⟨⟨p2.val, hwB p2 w.end_mem_support⟩, fun h ↦ by
               rw [hs_eq] at h
-              exact p2.2 (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩ from
-        this q.1 hqB
+              exact p2.property (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩ from
+        this q.val hqB
       intro p1 p2 w hwB
       induction w with
       | nil => exact Reachable.refl _
       | @cons p1 p3 p2 hp _ ih =>
         have hadj : ((H.induce (B : Set W)).induce sᶜ).Adj
-            ⟨⟨p1.1, hwB p1 (Walk.start_mem_support _)⟩, fun h ↦ by
+            ⟨⟨p1.val, hwB p1 (Walk.start_mem_support _)⟩, fun h ↦ by
               rw [hs_eq] at h
-              exact p1.2 (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩
-            ⟨⟨p3.1, hwB p3 (List.mem_cons_of_mem _ (Walk.start_mem_support _))⟩, fun h ↦ by
+              exact p1.property (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩
+            ⟨⟨p3.val, hwB p3 (List.mem_cons_of_mem _ (Walk.start_mem_support _))⟩, fun h ↦ by
               rw [hs_eq] at h
-              exact p3.2 (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩ := hp
+              exact p3.property (Subtype.ext_iff.mp (Set.mem_singleton_iff.mp h))⟩ := hp
         exact (Adj.reachable hadj).trans (ih fun z hz ↦ hwB z (List.mem_cons_of_mem _ hz))
   -- Property 5: properties of `S c` for `c ∈ Y`.
   have hS_props : ∀ c ∈ Y, (S c).Nonempty ∧ (∀ z ∈ S c, z ∉ B) ∧
@@ -483,12 +488,12 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
     let q := p.toPath
     -- Both `c1` and `c2` must lie on `q`!
     have hmem_of_sep : ∀ {c : W} (hcy : c ≠ y) (hcz : c ≠ z),
-        ¬ (H.induce ({c}ᶜ : Set W)).Reachable ⟨y, hcy.symm⟩ ⟨z, hcz.symm⟩ → c ∈ q.1.support := by
+        ¬ (H.induce ({c}ᶜ : Set W)).Reachable ⟨y, hcy.symm⟩ ⟨z, hcz.symm⟩ → c ∈ q.val.support := by
       intro c hcy hcz hnot
       by_contra hcn
       suffices ∀ {p1 p2 : W} (w : H.Walk p1 p2) (hp1 : p1 ≠ c) (hp2 : p2 ≠ c),
           c ∉ w.support → (H.induce ({c}ᶜ : Set W)).Reachable ⟨p1, hp1⟩ ⟨p2, hp2⟩ from
-        hnot (this q.1 hcy.symm hcz.symm hcn)
+        hnot (this q.val hcy.symm hcz.symm hcn)
       intro p1 p2 w
       induction w with
       | nil => intro _ _ _; exact Reachable.refl _
@@ -497,8 +502,8 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
         have hp3 : p3 ≠ c := fun h ↦ hcn (List.mem_cons_of_mem _ (h ▸ rest.start_mem_support))
         exact (Adj.reachable (show (H.induce ({c}ᶜ : Set W)).Adj ⟨p1, hp1⟩ ⟨p3, hp3⟩ from hp)).trans
           (ih hp3 hp2 (fun h ↦ hcn (List.mem_cons_of_mem _ h)))
-    have hc1q : c1 ∈ q.1.support := hmem_of_sep hc1y hc1z hnot1
-    have hc2q : c2 ∈ q.1.support := hmem_of_sep hc2y hc2z hnot2
+    have hc1q : c1 ∈ q.val.support := hmem_of_sep hc1y hc1z hnot1
+    have hc2q : c2 ∈ q.val.support := hmem_of_sep hc2y hc2z hnot2
     have hlift_avoid : ∀ {c a b : W} (w : H.Walk a b) (ha : a ≠ c) (hb : b ≠ c),
         c ∉ w.support → (H.induce ({c}ᶜ : Set W)).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
       intro c a b w
@@ -543,11 +548,11 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
               (List.mem_cons.mp (by rwa [Walk.support_cons] at hc2w)).resolve_left (Ne.symm ha2)
             simp only [Walk.dropUntil, ha1, ha2, ↓reduceDIte]
             exact ih hw.of_cons hc1r hc2r
-    rcases hdrop_dich q.1 q.2 hc1q hc2q with hc2_not | hc1_not
+    rcases hdrop_dich q.val q.property hc1q hc2q with hc2_not | hc1_not
     · exact hnot2 (((Finset.mem_filter.mp hc1B).2 c2 hc2y h12.symm).trans
-        (hlift_avoid (q.1.dropUntil c1 hc1q) h12 hc2z.symm hc2_not))
+        (hlift_avoid (q.val.dropUntil c1 hc1q) h12 hc2z.symm hc2_not))
     · exact hnot1 (((Finset.mem_filter.mp hc2B).2 c1 hc1y h12).trans
-        (hlift_avoid (q.1.dropUntil c2 hc2q) h12.symm hc1z.symm hc1_not))
+        (hlift_avoid (q.val.dropUntil c2 hc2q) h12.symm hc1z.symm hc1_not))
   -- Property 7: every `z ∉ B` belongs to `S c` for some `c ∈ Y`.
   have hcover : ∀ z : W, z ∉ B → ∃ c ∈ Y, z ∈ S c := by
     intro z hznot
@@ -555,7 +560,7 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
     -- `z` from `y` in `H`!
     obtain ⟨p⟩ := hH_conn y z
     let q := p.toPath
-    have hsep_ex : ∃ c ∈ q.1.support, ∃ (hcy : c ≠ y) (hcz : c ≠ z),
+    have hsep_ex : ∃ c ∈ q.val.support, ∃ (hcy : c ≠ y) (hcz : c ≠ z),
         ¬ (H.induce ({c}ᶜ : Set W)).Reachable ⟨y, hcy.symm⟩ ⟨z, hcz.symm⟩ := by
       simp only [B, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hznot
       obtain ⟨d, hdy, hdz, hnot⟩ := hznot
@@ -563,7 +568,7 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
       by_contra hdn
       suffices ∀ {p1 p2 : W} (w : H.Walk p1 p2) (hp1 : p1 ≠ d) (hp2 : p2 ≠ d),
           d ∉ w.support → (H.induce ({d}ᶜ : Set W)).Reachable ⟨p1, hp1⟩ ⟨p2, hp2⟩ from
-        hnot (this q.1 hdy.symm hdz.symm hdn)
+        hnot (this q.val hdy.symm hdz.symm hdn)
       intro p1 p2 w
       induction w with
       | nil => intro _ _ _; exact Reachable.refl _
@@ -574,14 +579,14 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
           (ih hp3 hp2 (fun h ↦ hdn (List.mem_cons_of_mem _ h)))
     -- Pick `c ∈ q.1.support` minimizing `(q.1.takeUntil c hc).length`!
     let P_sep : W → Prop := fun c ↦
-      ∃ (hc : c ∈ q.1.support) (hcy : c ≠ y) (hcz : c ≠ z),
+      ∃ (hc : c ∈ q.val.support) (hcy : c ≠ y) (hcz : c ≠ z),
         ¬ (H.induce ({c}ᶜ : Set W)).Reachable ⟨y, hcy.symm⟩ ⟨z, hcz.symm⟩
     let Cset : Finset W := Finset.univ.filter P_sep
     have hCne : Cset.Nonempty := by
       obtain ⟨c, hc, hcy, hcz, hnot⟩ := hsep_ex
       exact ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, hcy, hcz, hnot⟩⟩
     obtain ⟨c, hcC, hc_min⟩ := Cset.exists_min_image
-      (fun w ↦ if h : w ∈ q.1.support then (q.1.takeUntil w h).length else 0) hCne
+      (fun w ↦ if h : w ∈ q.val.support then (q.val.takeUntil w h).length else 0) hCne
     obtain ⟨hcq, hcy, hcz, hnot⟩ := (Finset.mem_filter.mp hcC).2
     have hzSc : z ∈ S c := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcy, hcz, hnot⟩
     -- Prove `c ∈ B`! If not, some `d ≠ y, c` separates `c` from `y`; then `d` also separates `z`
@@ -591,11 +596,11 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
       simp only [B, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hcnot
       obtain ⟨d, hdy, hdc, hnot_dc⟩ := hcnot
       -- `d` must lie on `q.takeUntil c hcq`!
-      have hd_take : d ∈ (q.1.takeUntil c hcq).support := by
+      have hd_take : d ∈ (q.val.takeUntil c hcq).support := by
         by_contra hdn
         suffices ∀ {p1 p2 : W} (w : H.Walk p1 p2) (hp1 : p1 ≠ d) (hp2 : p2 ≠ d),
             d ∉ w.support → (H.induce ({d}ᶜ : Set W)).Reachable ⟨p1, hp1⟩ ⟨p2, hp2⟩ from
-          hnot_dc (this (q.1.takeUntil c hcq) hdy.symm hdc.symm hdn)
+          hnot_dc (this (q.val.takeUntil c hcq) hdy.symm hdc.symm hdn)
         intro p1 p2 w
         induction w with
         | nil => intro _ _ _; exact Reachable.refl _
@@ -604,16 +609,17 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
           have hp3 : p3 ≠ d := fun h ↦ hdn (List.mem_cons_of_mem _ (h ▸ rest.start_mem_support))
           have hadj : (H.induce ({d}ᶜ : Set W)).Adj ⟨p1, hp1⟩ ⟨p3, hp3⟩ := hp
           exact (Adj.reachable hadj).trans (ih hp3 hp2 (fun h ↦ hdn (List.mem_cons_of_mem _ h)))
-      have hdq : d ∈ q.1.support := Walk.support_takeUntil_subset_support q.1 hcq hd_take
+      have hdq : d ∈ q.val.support := Walk.support_takeUntil_subset_support q.val hcq hd_take
       have hdz : d ≠ z := fun h ↦ by
         subst h
         -- `z ∈ (q.takeUntil c).support`, contradicting `q.IsPath` since `c ≠ z`!
-        have hnd := q.2.support_nodup
-        rw [← Walk.take_spec q.1 hcq, Walk.support_append, List.nodup_append] at hnd
-        have hz_tail : d ∈ (q.1.dropUntil c hcq).support.tail := by
-          have hsp : (q.1.dropUntil c hcq).support = c :: (q.1.dropUntil c hcq).support.tail := by
-            cases q.1.dropUntil c hcq <;> simp
-          have hmem : d ∈ (q.1.dropUntil c hcq).support := Walk.end_mem_support _
+        have hnd := q.property.support_nodup
+        rw [← Walk.take_spec q.val hcq, Walk.support_append, List.nodup_append] at hnd
+        have hz_tail : d ∈ (q.val.dropUntil c hcq).support.tail := by
+          have hsp : (q.val.dropUntil c hcq).support =
+              c :: (q.val.dropUntil c hcq).support.tail := by
+            cases q.val.dropUntil c hcq <;> simp
+          have hmem : d ∈ (q.val.dropUntil c hcq).support := Walk.end_mem_support _
           rw [hsp, List.mem_cons] at hmem
           exact hmem.resolve_left hdc
         exact hnd.2.2 d hd_take d hz_tail rfl
@@ -623,26 +629,26 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
         have hc_in_r : (⟨c, hdc.symm⟩ : ({d}ᶜ : Set W)) ∈ r.support := by
           by_contra hcn
           suffices ∀ {p1 p2 : ({d}ᶜ : Set W)} (w : (H.induce ({d}ᶜ : Set W)).Walk p1 p2)
-              (hp1 : p1.1 ≠ c) (hp2 : p2.1 ≠ c),
+              (hp1 : p1.val ≠ c) (hp2 : p2.val ≠ c),
               (⟨c, hdc.symm⟩ : ({d}ᶜ : Set W)) ∉ w.support →
-              (H.induce ({c}ᶜ : Set W)).Reachable ⟨p1.1, hp1⟩ ⟨p2.1, hp2⟩ from
+              (H.induce ({c}ᶜ : Set W)).Reachable ⟨p1.val, hp1⟩ ⟨p2.val, hp2⟩ from
             hnot (this r hcy.symm hcz.symm hcn)
           intro p1 p2 w
           induction w with
           | nil => intro _ _ _; exact Reachable.refl _
           | @cons p1 p3 p2 hp rest ih =>
             intro hp1 hp2 hcn
-            have hp3 : p3.1 ≠ c := fun h ↦ by
+            have hp3 : p3.val ≠ c := fun h ↦ by
               have hp3eq : p3 = ⟨c, hdc.symm⟩ := Subtype.ext h
               exact hcn (List.mem_cons_of_mem _ (hp3eq ▸ rest.start_mem_support))
-            have hadj : (H.induce ({c}ᶜ : Set W)).Adj ⟨p1.1, hp1⟩ ⟨p3.1, hp3⟩ := hp
+            have hadj : (H.induce ({c}ᶜ : Set W)).Adj ⟨p1.val, hp1⟩ ⟨p3.val, hp3⟩ := hp
             exact (Adj.reachable hadj).trans
               (ih hp3 hp2 (fun h ↦ hcn (List.mem_cons_of_mem _ h)))
         exact hnot_dc ⟨r.takeUntil ⟨c, hdc.symm⟩ hc_in_r⟩
       have hdC : d ∈ Cset := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdq, hdy, hdz, hnot_dz⟩
       have hle := hc_min d hdC
       rw [dite_eq_left_of_eq_true (eq_true hcq), dite_eq_left_of_eq_true (eq_true hdq)] at hle
-      have hlt : (q.1.takeUntil d hdq).length < (q.1.takeUntil c hcq).length := by
+      have hlt : (q.val.takeUntil d hdq).length < (q.val.takeUntil c hcq).length := by
         have hsub_gen : ∀ {a b : W} (w0 : H.Walk a b) (hc0 : c ∈ w0.support)
             (hd0 : d ∈ (w0.takeUntil c hc0).support),
             (w0.takeUntil d (Walk.support_takeUntil_subset_support w0 hc0 hd0)).length <
@@ -673,7 +679,7 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
                 have h1 := ih hc_rest hd_rest
                 simp only [Walk.takeUntil, had, hac, ↓reduceDIte, Walk.length_cons]
                 omega
-        exact hsub_gen q.1 hcq hd_take
+        exact hsub_gen q.val hcq hd_take
       omega
     exact ⟨c, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hcy, hcB⟩, ⟨z, hzSc⟩⟩, hzSc⟩
   -- Property 8: if `H` is separable and `3 ≤ |W|`, then `Y` is nonempty.
@@ -685,9 +691,9 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
       refine ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast (by omega : 2 < _),
         fun s hs a b ↦ ?_⟩
       by_cases hemp : s = ∅
-      · subst hemp; obtain ⟨p⟩ := hH_conn a.1 b.1
+      · subst hemp; obtain ⟨p⟩ := hH_conn a.val b.val
         exact ⟨p.induce _ (fun _ _ ↦ by simp)⟩
-      · obtain ⟨c, hc⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+      · obtain ⟨c, hc⟩ := Set.ne_empty_iff_nonempty.mp hemp
         have hs_eq : s = {c} := by
           ext z; simp only [Set.mem_singleton_iff]
           constructor
@@ -704,8 +710,9 @@ theorem exists_block_decomposition_of_non_cut {W : Type u} [Fintype W] [Decidabl
       by_contra hno; push Not at hno
       exact hnot_c (fun a b ↦ (hno a).symm.trans (hno b))
     obtain ⟨z, hznot⟩ := hex_z
-    have hz_not_B : z.1 ∉ B := fun hzB ↦ hznot ((Finset.mem_filter.mp hzB).2 c hcy (Ne.symm z.2))
-    obtain ⟨c', hc'Y, _⟩ := hcover z.1 hz_not_B
+    have hz_not_B : z.val ∉ B :=
+        fun hzB ↦ hznot ((Finset.mem_filter.mp hzB).2 c hcy (Ne.symm z.property))
+    obtain ⟨c', hc'Y, _⟩ := hcover z.val hz_not_B
     exact ⟨c', hc'Y⟩
   exact ⟨B, Y, S, hyB, hNyB, hYsub, hB2, hS_props, hS_disj, hcover, hY_ne⟩
 
@@ -750,25 +757,29 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
   have hy_nc :
       (H.induce ({(⟨y, hxy.symm⟩ : ({x}ᶜ : Set V))}ᶜ : Set ({x}ᶜ : Set V))).Preconnected := by
     intro a b
-    have ha : a.1.1 ∈ ({x, y}ᶜ : Set V) := by
+    have ha : a.val.val ∈ ({x, y}ᶜ : Set V) := by
       simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-      exact ⟨a.1.2, fun h ↦ a.2 (Subtype.ext h)⟩
-    have hb : b.1.1 ∈ ({x, y}ᶜ : Set V) := by
+      exact ⟨a.val.property, fun h ↦ a.property (Subtype.ext h)⟩
+    have hb : b.val.val ∈ ({x, y}ᶜ : Set V) := by
       simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-      exact ⟨b.1.2, fun h ↦ b.2 (Subtype.ext h)⟩
-    obtain ⟨p⟩ := hcl1 ⟨a.1.1, ha⟩ ⟨b.1.1, hb⟩
+      exact ⟨b.val.property, fun h ↦ b.property (Subtype.ext h)⟩
+    obtain ⟨p⟩ := hcl1 ⟨a.val.val, ha⟩ ⟨b.val.val, hb⟩
     suffices ∀ {p1 p2 : ({x, y}ᶜ : Set V)} (q : (G.induce ({x, y}ᶜ : Set V)).Walk p1 p2),
         (H.induce ({(⟨y, hxy.symm⟩ : ({x}ᶜ : Set V))}ᶜ : Set ({x}ᶜ : Set V))).Reachable
-          ⟨⟨p1.1, fun h ↦ p1.2 (Or.inl h)⟩, fun h ↦ p1.2 (Or.inr (congrArg Subtype.val h))⟩
-          ⟨⟨p2.1, fun h ↦ p2.2 (Or.inl h)⟩, fun h ↦ p2.2 (Or.inr (congrArg Subtype.val h))⟩ from
+          ⟨⟨p1.val, fun h ↦ p1.property (Or.inl h)⟩, fun h ↦ p1.property (Or.inr
+              (congrArg Subtype.val h))⟩
+          ⟨⟨p2.val, fun h ↦ p2.property (Or.inl h)⟩, fun h ↦ p2.property (Or.inr
+              (congrArg Subtype.val h))⟩ from
       this p
     intro p1 p2 q
     induction q with
     | nil => exact Reachable.refl _
     | @cons p1 p3 p2 hp _ ih =>
       have hadj : (H.induce ({(⟨y, hxy.symm⟩ : ({x}ᶜ : Set V))}ᶜ : Set ({x}ᶜ : Set V))).Adj
-          ⟨⟨p1.1, fun h ↦ p1.2 (Or.inl h)⟩, fun h ↦ p1.2 (Or.inr (congrArg Subtype.val h))⟩
-          ⟨⟨p3.1, fun h ↦ p3.2 (Or.inl h)⟩, fun h ↦ p3.2 (Or.inr (congrArg Subtype.val h))⟩ := hp
+          ⟨⟨p1.val, fun h ↦ p1.property (Or.inl h)⟩, fun h ↦ p1.property (Or.inr
+              (congrArg Subtype.val h))⟩
+          ⟨⟨p3.val, fun h ↦ p3.property (Or.inl h)⟩, fun h ↦ p3.property (Or.inr
+              (congrArg Subtype.val h))⟩ := hp
       exact (Adj.reachable hadj).trans ih
   obtain ⟨B, Y, S, hyB, hNyB, hYsub, hB2_of3, hS_props, hS_disj, hcover, hY_ne_of⟩ :=
     exists_block_decomposition_of_non_cut hH_conn hy_nc
@@ -795,7 +806,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
   have hY_ne : Y.Nonempty := hY_ne_of hsep hcardH3
   -- Fact 1: for every `c ∈ Y` with `2 ≤ (S c).card`, `2 * (S c ∩ F_H).card ≤ (S c).card - 2`!
   have hFact1 : ∀ c ∈ Y, 2 ≤ (S c).card →
-      2 * ((S c).filter fun w ↦ w.1 ∈ F).card ≤ (S c).card - 2 := by
+      2 * ((S c).filter fun w ↦ w.val ∈ F).card ≤ (S c).card - 2 := by
     intro c hcY hSc2
     by_contra hgt
     push Not at hgt
@@ -803,22 +814,22 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
     have hSV_card : SV.card = (S c).card :=
       Finset.card_image_of_injective _ Subtype.val_injective
     have hxSV : x ∉ SV := fun h ↦ by
-      obtain ⟨w, _, hw⟩ := Finset.mem_image.mp h; exact w.2 hw
-    have hcSV : c.1 ∉ SV := fun h ↦ by
+      obtain ⟨w, _, hw⟩ := Finset.mem_image.mp h; exact w.property hw
+    have hcSV : c.val ∉ SV := fun h ↦ by
       obtain ⟨w, hwS, hw⟩ := Finset.mem_image.mp h
       exact (hS_props c hcY).2.1 w hwS (Subtype.ext hw ▸ (Finset.mem_erase.mp (hYsub hcY)).2)
-    have hSV_cl : ∀ a ∈ SV, ∀ b : V, G.Adj a b → b ≠ x → b ≠ c.1 → b ∈ SV := by
+    have hSV_cl : ∀ a ∈ SV, ∀ b : V, G.Adj a b → b ≠ x → b ≠ c.val → b ∈ SV := by
       intro a ha b hab hbx hbc
       obtain ⟨aH, haS, rfl⟩ := Finset.mem_image.mp ha
       exact Finset.mem_image.mpr ⟨⟨b, hbx⟩,
         (hS_props c hcY).2.2 aH haS ⟨b, hbx⟩ hab (fun h ↦ hbc (congrArg Subtype.val h)), rfl⟩
     have hSV_ne : SV.Nonempty := (hS_props c hcY).1.image _
-    have hxc : x ≠ c.1 := Ne.symm c.2
-    let U : Finset V := insert x (insert c.1 SV)
+    have hxc : x ≠ c.val := Ne.symm c.property
+    let U : Finset V := insert x (insert c.val SV)
     let Gi : SimpleGraph (U : Set V) :=
       (G.induce (U : Set V)) ⊔ SimpleGraph.fromEdgeSet
         {s(⟨x, Finset.mem_insert_self _ _⟩,
-          ⟨c.1, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩)}
+          ⟨c.val, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩)}
     have hGi2 : Gi.IsVertexConnected 2 :=
       isVertexConnected_two_of_two_cut_add_edge h2 hxc hSV_ne hxSV hcSV hSV_cl
     have hU_card : U.card = (S c).card + 2 := by
@@ -843,7 +854,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
     -- Choose `T ⊆ NF` of size `min 2 NF.card`: `Gi - T` is `2`-connected and satisfies `hIH` with
     -- `k' = k - 2`!
     have hex_P : ∃ P : Gi.Walk ⟨x, Finset.mem_insert_self _ _⟩
-        ⟨c.1, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩,
+        ⟨c.val, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩,
         P.IsPath ∧ k - 2 ≤ P.length := by
       -- Let `T ⊆ NF` have size `min 2 NF.card`.
       have hT_ex : ∃ T : Finset V, T ⊆ NF ∧ T.card = min 2 NF.card := by
@@ -853,14 +864,14 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         · exact ⟨NF, Finset.Subset.rfl, by rw [min_eq_right (le_of_lt hlt2)]⟩
       obtain ⟨T, hTsub, hTcard⟩ := hT_ex
       have hT_le2 : T.card ≤ 2 := by omega
-      have hSVF_eq : (SV.filter fun w ↦ w ∈ F).card = ((S c).filter fun w ↦ w.1 ∈ F).card := by
+      have hSVF_eq : (SV.filter fun w ↦ w ∈ F).card = ((S c).filter fun w ↦ w.val ∈ F).card := by
         refine Finset.card_bij (fun a ha ↦ ⟨a, fun h ↦ hxSV (h ▸ (Finset.mem_filter.mp ha).1)⟩)
           (fun a ha ↦ ?_) (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun a ha ↦ ?_)
         · obtain ⟨haSV, haF⟩ := Finset.mem_filter.mp ha
           obtain ⟨aH, haS, rfl⟩ := Finset.mem_image.mp haSV
           exact Finset.mem_filter.mpr ⟨haS, haF⟩
         · obtain ⟨haS, haF⟩ := Finset.mem_filter.mp ha
-          exact ⟨a.1, Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨a, haS, rfl⟩, haF⟩,
+          exact ⟨a.val, Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨a, haS, rfl⟩, haF⟩,
             Subtype.ext rfl⟩
       have hNF_plus_F : NF.card + (SV.filter fun w ↦ w ∈ F).card = SV.card := by
         have h1 := Finset.card_filter_add_card_filter_not (s := SV) (p := fun w ↦ w ∈ F)
@@ -869,9 +880,9 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       -- Let `U' = U \ T`. Then `x, c.1 ∈ U'` and `Gi' = Gi.induce U'` is `2`-connected!
       let U' : Finset V := U \ T
       have hxT : x ∉ T := fun h ↦ hxSV (Finset.mem_filter.mp (hTsub h)).1
-      have hcT : c.1 ∉ T := fun h ↦ hcSV (Finset.mem_filter.mp (hTsub h)).1
+      have hcT : c.val ∉ T := fun h ↦ hcSV (Finset.mem_filter.mp (hTsub h)).1
       have hxU' : x ∈ U' := Finset.mem_sdiff.mpr ⟨Finset.mem_insert_self _ _, hxT⟩
-      have hcU' : c.1 ∈ U' := Finset.mem_sdiff.mpr
+      have hcU' : c.val ∈ U' := Finset.mem_sdiff.mpr
         ⟨Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), hcT⟩
       have hT_sub_U : T ⊆ U := fun w hw ↦
         Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_filter.mp (hTsub hw)).1)
@@ -882,30 +893,30 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       have hU'3 : 3 ≤ U'.card := by omega
       -- Helper: deleting `T` (size 0, 1, or 2) from `Gi` preserves `2`-connectedness!
       let Gi' : SimpleGraph (U' : Set V) :=
-        (G.induce (U' : Set V)) ⊔ SimpleGraph.fromEdgeSet {s(⟨x, hxU'⟩, ⟨c.1, hcU'⟩)}
+        (G.induce (U' : Set V)) ⊔ SimpleGraph.fromEdgeSet {s(⟨x, hxU'⟩, ⟨c.val, hcU'⟩)}
       have hGi'2 : Gi'.IsVertexConnected 2 := by
-        let TU : Finset (U : Set V) := Finset.univ.filter fun a ↦ a.1 ∈ T
+        let TU : Finset (U : Set V) := Finset.univ.filter fun a ↦ a.val ∈ T
         have hTU_cl : ∀ t ∈ TU, ∀ a b : (U : Set V),
             Gi.Adj t a → Gi.Adj t b → a ≠ b → Gi.Adj a b := by
           intro t ht a b hta htb hab
-          have htT : t.1 ∈ T := (Finset.mem_filter.mp ht).2
-          have htNF : t.1 ∈ NF := hTsub htT
-          have htSV : t.1 ∈ SV := (Finset.mem_filter.mp htNF).1
-          have htaG : G.Adj t.1 a.1 := hta.resolve_right fun ⟨hm, _⟩ ↦ by
+          have htT : t.val ∈ T := (Finset.mem_filter.mp ht).2
+          have htNF : t.val ∈ NF := hTsub htT
+          have htSV : t.val ∈ SV := (Finset.mem_filter.mp htNF).1
+          have htaG : G.Adj t.val a.val := hta.resolve_right fun ⟨hm, _⟩ ↦ by
             rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, _⟩ | ⟨h1, _⟩
-            · have h1' : t.1 = x := congrArg Subtype.val h1; exact hxSV (h1' ▸ htSV)
-            · have h1' : t.1 = c.1 := congrArg Subtype.val h1; exact hcSV (h1' ▸ htSV)
-          have htbG : G.Adj t.1 b.1 := htb.resolve_right fun ⟨hm, _⟩ ↦ by
+            · have h1' : t.val = x := congrArg Subtype.val h1; exact hxSV (h1' ▸ htSV)
+            · have h1' : t.val = c.val := congrArg Subtype.val h1; exact hcSV (h1' ▸ htSV)
+          have htbG : G.Adj t.val b.val := htb.resolve_right fun ⟨hm, _⟩ ↦ by
             rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, _⟩ | ⟨h1, _⟩
-            · have h1' : t.1 = x := congrArg Subtype.val h1; exact hxSV (h1' ▸ htSV)
-            · have h1' : t.1 = c.1 := congrArg Subtype.val h1; exact hcSV (h1' ▸ htSV)
-          exact Or.inl (hNF_clique t.1 htNF a.1 ((G.mem_neighborFinset t.1 a.1).mpr htaG)
-            b.1 ((G.mem_neighborFinset t.1 b.1).mpr htbG) (fun h ↦ hab (Subtype.ext h)))
+            · have h1' : t.val = x := congrArg Subtype.val h1; exact hxSV (h1' ▸ htSV)
+            · have h1' : t.val = c.val := congrArg Subtype.val h1; exact hcSV (h1' ▸ htSV)
+          exact Or.inl (hNF_clique t.val htNF a.val ((G.mem_neighborFinset t.val a.val).mpr htaG)
+            b.val ((G.mem_neighborFinset t.val b.val).mpr htbG) (fun h ↦ hab (Subtype.ext h)))
         have hcard3 : 3 ≤ (Finset.univ \ TU).card := by
           have heq : (Finset.univ \ TU).card = U'.card := by
-            refine Finset.card_bij (fun a _ ↦ a.1) (fun a ha ↦ ?_)
+            refine Finset.card_bij (fun a _ ↦ a.val) (fun a ha ↦ ?_)
               (fun _ _ _ _ h ↦ Subtype.ext h) (fun b hb ↦ ?_)
-            · refine Finset.mem_sdiff.mpr ⟨a.2, fun h ↦ ?_⟩
+            · refine Finset.mem_sdiff.mpr ⟨a.property, fun h ↦ ?_⟩
               exact (Finset.mem_sdiff.mp ha).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
             · obtain ⟨hbU, hbT⟩ := Finset.mem_sdiff.mp hb
               exact ⟨⟨b, hbU⟩, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
@@ -913,11 +924,11 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
           omega
         have hraw := isVertexConnected_two_erase_clique_subset hGi2 TU hTU_cl hcard3
         let e : Gi.induce ((Finset.univ \ TU : Finset (U : Set V)) : Set (U : Set V)) ≃g Gi' :=
-          { toFun := fun a ↦ ⟨a.1.1, Finset.mem_sdiff.mpr ⟨a.1.2, fun h ↦
-              (Finset.mem_sdiff.mp a.2).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩⟩
-            invFun := fun a ↦ ⟨⟨a.1, (Finset.mem_sdiff.mp a.2).1⟩,
+          { toFun := fun a ↦ ⟨a.val.val, Finset.mem_sdiff.mpr ⟨a.val.property, fun h ↦
+              (Finset.mem_sdiff.mp a.property).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)⟩⟩
+            invFun := fun a ↦ ⟨⟨a.val, (Finset.mem_sdiff.mp a.property).1⟩,
               Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,
-                fun h ↦ (Finset.mem_sdiff.mp a.2).2 (Finset.mem_filter.mp h).2⟩⟩
+                fun h ↦ (Finset.mem_sdiff.mp a.property).2 (Finset.mem_filter.mp h).2⟩⟩
             left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun _ ↦ Subtype.ext rfl
             map_rel_iff' := fun {a b} ↦ by
@@ -926,40 +937,40 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
                 · exact Or.inl hG
                 · right
                   refine ⟨?_, fun h ↦ by
-                    have h' : a.1.1 = b.1.1 := Subtype.ext_iff.mp h
+                    have h' : a.val.val = b.val.val := Subtype.ext_iff.mp h
                     exact hne (Subtype.ext h')⟩
                   rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                  · have h1' : a.1.1 = x := Subtype.ext_iff.mp h1
-                    have h2' : b.1.1 = c.1 := Subtype.ext_iff.mp h2
+                  · have h1' : a.val.val = x := Subtype.ext_iff.mp h1
+                    have h2' : b.val.val = c.val := Subtype.ext_iff.mp h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-                  · have h1' : a.1.1 = c.1 := Subtype.ext_iff.mp h1
-                    have h2' : b.1.1 = x := Subtype.ext_iff.mp h2
+                  · have h1' : a.val.val = c.val := Subtype.ext_iff.mp h1
+                    have h2' : b.val.val = x := Subtype.ext_iff.mp h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩))
               · rintro (hG | ⟨hm, hne⟩)
                 · exact Or.inl hG
                 · right
                   refine ⟨?_, fun h ↦ by
-                    have h' : a.1.1 = b.1.1 := congrArg (fun t : (U' : Set V) ↦ t.1) h
+                    have h' : a.val.val = b.val.val := congrArg (fun t : (U' : Set V) ↦ t.val) h
                     exact hne (Subtype.ext h')⟩
                   rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                  · have h1' : a.1.1 = x := Subtype.ext_iff.mp h1
-                    have h2' : b.1.1 = c.1 := Subtype.ext_iff.mp h2
+                  · have h1' : a.val.val = x := Subtype.ext_iff.mp h1
+                    have h2' : b.val.val = c.val := Subtype.ext_iff.mp h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-                  · have h1' : a.1.1 = c.1 := Subtype.ext_iff.mp h1
-                    have h2' : b.1.1 = x := Subtype.ext_iff.mp h2
+                  · have h1' : a.val.val = c.val := Subtype.ext_iff.mp h1
+                    have h2' : b.val.val = x := Subtype.ext_iff.mp h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩)) }
         exact isVertexConnected_two_of_iso e hraw
       -- Every `w ∈ SV ∩ F` lies in `U' \ {x, c.1}` and has `deg_{Gi'}(w) ≥ k - 2`!
       have hF'_le : Fintype.card (U' : Set V) - 1 ≤
           2 * (Finset.univ.filter fun a : (U' : Set V) ↦
-            a ≠ ⟨x, hxU'⟩ ∧ a ≠ ⟨c.1, hcU'⟩ ∧ k - 2 ≤ Gi'.degree a).card := by
+            a ≠ ⟨x, hxU'⟩ ∧ a ≠ ⟨c.val, hcU'⟩ ∧ k - 2 ≤ Gi'.degree a).card := by
         have hsub : (SV.filter fun w ↦ w ∈ F).card ≤
             (Finset.univ.filter fun a : (U' : Set V) ↦
-              a ≠ ⟨x, hxU'⟩ ∧ a ≠ ⟨c.1, hcU'⟩ ∧ k - 2 ≤ Gi'.degree a).card := by
+              a ≠ ⟨x, hxU'⟩ ∧ a ≠ ⟨c.val, hcU'⟩ ∧ k - 2 ≤ Gi'.degree a).card := by
           refine Finset.card_le_card_of_injOn
             (fun w ↦ if h : w ∈ U' then ⟨w, h⟩ else ⟨x, hxU'⟩)
             (fun w hw ↦ ?_) (fun a ha b hb hEq ↦ ?_)
@@ -970,7 +981,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
             simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
             rw [dite_eq_left_of_eq_true (eq_true hwU')]
             refine ⟨fun h ↦ by have h1 : w = x := congrArg Subtype.val h; exact hxSV (h1 ▸ hwSV),
-              fun h ↦ by have h1 : w = c.1 := congrArg Subtype.val h; exact hcSV (h1 ▸ hwSV), ?_⟩
+              fun h ↦ by have h1 : w = c.val := congrArg Subtype.val h; exact hcSV (h1 ▸ hwSV), ?_⟩
             have hdw : k ≤ G.degree w := (Finset.mem_filter.mp hwF).2.2.2
             have hdeg_ge : G.degree w - T.card ≤ Gi'.degree ⟨w, hwU'⟩ := by
               rw [← G.card_neighborFinset_eq_degree, ← Gi'.card_neighborFinset_eq_degree]
@@ -983,7 +994,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
                   have hbU : b ∈ U := by
                     by_cases hbx : b = x
                     · exact Finset.mem_insert.mpr (Or.inl hbx)
-                    · by_cases hbc : b = c.1
+                    · by_cases hbc : b = c.val
                       · exact Finset.mem_insert_of_mem (Finset.mem_insert.mpr (Or.inl hbc))
                       · exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
                           (hSV_cl w hwSV b hbw hbx hbc))
@@ -997,14 +1008,14 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
                   have ha1U' : a1 ∈ U' := Finset.mem_sdiff.mpr ⟨by
                     by_cases hbx : a1 = x
                     · exact Finset.mem_insert.mpr (Or.inl hbx)
-                    · by_cases hbc : a1 = c.1
+                    · by_cases hbc : a1 = c.val
                       · exact Finset.mem_insert_of_mem (Finset.mem_insert.mpr (Or.inl hbc))
                       · exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
                           (hSV_cl w hwSV a1 ha1w hbx hbc)), ha1T⟩
                   have ha2U' : a2 ∈ U' := Finset.mem_sdiff.mpr ⟨by
                     by_cases hbx : a2 = x
                     · exact Finset.mem_insert.mpr (Or.inl hbx)
-                    · by_cases hbc : a2 = c.1
+                    · by_cases hbc : a2 = c.val
                       · exact Finset.mem_insert_of_mem (Finset.mem_insert.mpr (Or.inl hbc))
                       · exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
                           (hSV_cl w hwSV a2 ha2w hbx hbc)), ha2T⟩
@@ -1029,27 +1040,27 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
             exact congrArg Subtype.val hEq
         rw [Fintype.card_of_subtype U' (fun _ ↦ by simp), hU'_card]
         omega
-      obtain ⟨P', hP'p, hP'l⟩ := hIH Gi' ⟨x, hxU'⟩ ⟨c.1, hcU'⟩
-        (fun h ↦ c.2 (congrArg Subtype.val h).symm) (k - 2) hGi'2 hF'_le
+      obtain ⟨P', hP'p, hP'l⟩ := hIH Gi' ⟨x, hxU'⟩ ⟨c.val, hcU'⟩
+        (fun h ↦ c.property (congrArg Subtype.val h).symm) (k - 2) hGi'2 hF'_le
         (show Prod.Lex (· < ·) (Prod.Lex (· < ·) (Prod.Lex (· < ·) (· < ·))) _ _ from
           Prod.Lex.left _ _ (by omega))
       -- Lift `P'` from `Gi'` to `Gi`!
       let f : Gi' →g Gi :=
-        { toFun := fun a ↦ ⟨a.1, (Finset.mem_sdiff.mp a.2).1⟩
+        { toFun := fun a ↦ ⟨a.val, (Finset.mem_sdiff.mp a.property).1⟩
           map_rel' := fun {a b} h ↦ by
             rcases h with hG | ⟨hm, hne⟩
             · exact Or.inl hG
             · right
               refine ⟨?_, fun h ↦ by
-                have h' : a.1 = b.1 := congrArg (fun t : (U : Set V) ↦ t.1) h
+                have h' : a.val = b.val := congrArg (fun t : (U : Set V) ↦ t.val) h
                 exact hne (Subtype.ext h')⟩
               rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-              · have h1' : a.1 = x := Subtype.ext_iff.mp h1
-                have h2' : b.1 = c.1 := Subtype.ext_iff.mp h2
+              · have h1' : a.val = x := Subtype.ext_iff.mp h1
+                have h2' : b.val = c.val := Subtype.ext_iff.mp h2
                 exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                   (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-              · have h1' : a.1 = c.1 := Subtype.ext_iff.mp h1
-                have h2' : b.1 = x := Subtype.ext_iff.mp h2
+              · have h1' : a.val = c.val := Subtype.ext_iff.mp h1
+                have h2' : b.val = x := Subtype.ext_iff.mp h2
                 exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                   (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩)) }
       exact ⟨P'.map f, hP'p.map (fun _ _ h ↦ by
@@ -1062,12 +1073,12 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       (show (⟨c, (Finset.mem_erase.mp (hYsub hcY)).2⟩ : (B : Set ({x}ᶜ : Set V))) ≠
         ⟨⟨y, hxy.symm⟩, hyB⟩ from
         fun h ↦ (Finset.mem_erase.mp (hYsub hcY)).1 (congrArg Subtype.val h))
-    let P1G : G.Walk x c.1 := P1.map (Embedding.induce (G := G) (U : Set V)).toHom
-    let QG : G.Walk c.1 y := Q.map ((Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom.comp
+    let P1G : G.Walk x c.val := P1.map (Embedding.induce (G := G) (U : Set V)).toHom
+    let QG : G.Walk c.val y := Q.map ((Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom.comp
       (Embedding.induce (G := H) (B : Set ({x}ᶜ : Set V))).toHom)
     have hP1Gp : P1G.IsPath := hP1p.map Subtype.val_injective
     have hQGp : QG.IsPath := hQp.map (Subtype.val_injective.comp Subtype.val_injective)
-    have hdisj : ∀ z ∈ P1G.support, z ∈ QG.support → z = c.1 := by
+    have hdisj : ∀ z ∈ P1G.support, z ∈ QG.support → z = c.val := by
       intro z hzP hzQ
       have hmP : z ∈ (P1.map (Embedding.induce (G := G) (U : Set V)).toHom).support := hzP
       have hmQ : z ∈ (Q.map ((Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom.comp
@@ -1075,29 +1086,29 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       rw [Walk.support_map, List.mem_map] at hmP hmQ
       obtain ⟨u1, _, rfl⟩ := hmP
       obtain ⟨u2, _, hu2⟩ := hmQ
-      rcases Finset.mem_insert.mp u1.2 with hxEq | hrest
-      · exact (u2.1.2 (hu2.trans hxEq)).elim
+      rcases Finset.mem_insert.mp u1.property with hxEq | hrest
+      · exact (u2.val.property (hu2.trans hxEq)).elim
       · rcases Finset.mem_insert.mp hrest with hcEq | hSV
         · exact hcEq
         · obtain ⟨wH, hwS, hwEq⟩ := Finset.mem_image.mp hSV
-          have : wH = u2.1 := Subtype.ext (hwEq.trans hu2.symm)
-          exact ((hS_props c hcY).2.1 wH hwS (this ▸ u2.2)).elim
+          have : wH = u2.val := Subtype.ext (hwEq.trans hu2.symm)
+          exact ((hS_props c hcY).2.1 wH hwS (this ▸ u2.property)).elim
     have hcomb_p : (P1G.append QG).IsPath := by
       rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
       refine ⟨hP1Gp.support_nodup, hQGp.support_nodup.tail, fun a ha b hb hEq ↦ ?_⟩
       subst hEq
       have haQ : a ∈ QG.support := List.mem_of_mem_tail hb
-      have hac : a = c.1 := hdisj a ha haQ
+      have hac : a = c.val := hdisj a ha haQ
       subst hac
       have hnd := hQGp.support_nodup
-      have hsp : QG.support = c.1 :: QG.support.tail := by cases QG <;> simp
+      have hsp : QG.support = c.val :: QG.support.tail := by cases QG <;> simp
       rw [hsp, List.nodup_cons] at hnd
       exact hnd.1 hb
     have hlen1 : P1G.length = P1.length := Walk.length_map _ _
     have hlen2 : QG.length = Q.length := Walk.length_map _ _
     exact hno ⟨P1G.append QG, hcomb_p, by rw [Walk.length_append, hlen1, hlen2]; omega⟩
   -- Build `G'` on `Option B` with `none = x'` adjacent to `y` and all `c ∈ Y`!
-  let P_adj (w : (B : Set ({x}ᶜ : Set V))) : Prop := w.1.1 = y ∨ w.1 ∈ Y
+  let P_adj (w : (B : Set ({x}ᶜ : Set V))) : Prop := w.val.val = y ∨ w.val ∈ Y
   obtain ⟨c0, hc0Y⟩ := hY_ne
   let G' : SimpleGraph (Option (B : Set ({x}ᶜ : Set V))) :=
     optionAddGraph (H.induce (B : Set ({x}ᶜ : Set V))) P_adj
@@ -1113,7 +1124,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       2 * (Finset.univ.filter fun a : Option (B : Set ({x}ᶜ : Set V)) ↦
         a ≠ none ∧ a ≠ some ⟨⟨y, hxy.symm⟩, hyB⟩ ∧ k - 1 ≤ G'.degree a).card := by
     -- First show `|B' ∩ F_H| ≤ |F'|`.
-    have hB'F_le : (B'.filter fun w ↦ w.1 ∈ F).card ≤
+    have hB'F_le : (B'.filter fun w ↦ w.val ∈ F).card ≤
         (Finset.univ.filter fun a : Option (B : Set ({x}ᶜ : Set V)) ↦
           a ≠ none ∧ a ≠ some ⟨⟨y, hxy.symm⟩, hyB⟩ ∧ k - 1 ≤ G'.degree a).card := by
       refine Finset.card_le_card_of_injOn
@@ -1125,7 +1136,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
         rw [dite_eq_left_of_eq_true (eq_true hwB)]
         refine ⟨Option.some_ne_none _, fun h ↦ hwy (congrArg Subtype.val (Option.some.inj h)), ?_⟩
-        have hdw : k ≤ G.degree w.1 := (Finset.mem_filter.mp hwF).2.2.2
+        have hdw : k ≤ G.degree w.val := (Finset.mem_filter.mp hwF).2.2.2
         -- Compute `G'.degree (some ⟨w, hwB⟩)`!
         by_cases hwY : w ∈ Y
         · -- `w ∈ Y` and `w ∉ Y₂`, so `(S w).card = 1`; `w` loses at most `{x} ∪ S w` (size 2)
@@ -1135,7 +1146,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
             have hlt : ¬ 2 ≤ (S w).card := fun h ↦ hwY₂ (Finset.mem_filter.mpr ⟨hwY, h⟩)
             omega
           obtain ⟨s0, hs0⟩ := Finset.card_eq_one.mp hSw1
-          have hsub : ((G.neighborFinset w.1).erase x |>.erase s0.1).card ≤
+          have hsub : ((G.neighborFinset w.val).erase x |>.erase s0.val).card ≤
               ((G'.neighborFinset (some ⟨w, hwB⟩)).erase none).card := by
             refine Finset.card_le_card_of_injOn
               (fun b ↦ if h : ∃ hb : b ≠ x, (⟨b, hb⟩ : ({x}ᶜ : Set V)) ∈ B then
@@ -1181,18 +1192,18 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
               have h2 : ∃ hb : a2 ≠ x, (⟨a2, hb⟩ : ({x}ᶜ : Set V)) ∈ B := ⟨ha2x, ha2B⟩
               dsimp only at hEq
               rw [dite_eq_left_of_eq_true (eq_true h1), dite_eq_left_of_eq_true (eq_true h2)] at hEq
-              exact congrArg (fun t : (B : Set ({x}ᶜ : Set V)) ↦ t.1.1) (Option.some.inj hEq)
+              exact congrArg (fun t : (B : Set ({x}ᶜ : Set V)) ↦ t.val.val) (Option.some.inj hEq)
           have hnone : none ∈ G'.neighborFinset (some ⟨w, hwB⟩) :=
             (G'.mem_neighborFinset _ _).mpr (Or.inr hwY)
           have hcard_er := Finset.card_erase_add_one hnone
           rw [G'.card_neighborFinset_eq_degree] at hcard_er
           have h1 :=
-            Finset.pred_card_le_card_erase (s := (G.neighborFinset w.1).erase x) (a := s0.1)
-          have h2 := Finset.pred_card_le_card_erase (s := G.neighborFinset w.1) (a := x)
+            Finset.pred_card_le_card_erase (s := (G.neighborFinset w.val).erase x) (a := s0.val)
+          have h2 := Finset.pred_card_le_card_erase (s := G.neighborFinset w.val) (a := x)
           rw [G.card_neighborFinset_eq_degree] at h2
           omega
         · -- `w ∉ Y`: all neighbors of `w` in `G - x` lie in `B`!
-          have hsub : ((G.neighborFinset w.1).erase x).card ≤
+          have hsub : ((G.neighborFinset w.val).erase x).card ≤
               (G'.neighborFinset (some ⟨w, hwB⟩)).card := by
             refine Finset.card_le_card_of_injOn
               (fun b ↦ if h : ∃ hb : b ≠ x, (⟨b, hb⟩ : ({x}ᶜ : Set V)) ∈ B then
@@ -1228,9 +1239,9 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
               have h2 : ∃ hb : a2 ≠ x, (⟨a2, hb⟩ : ({x}ᶜ : Set V)) ∈ B := ⟨ha2x, ha2B⟩
               dsimp only at hEq
               rw [dite_eq_left_of_eq_true (eq_true h1), dite_eq_left_of_eq_true (eq_true h2)] at hEq
-              exact congrArg (fun t : (B : Set ({x}ᶜ : Set V)) ↦ t.1.1) (Option.some.inj hEq)
+              exact congrArg (fun t : (B : Set ({x}ᶜ : Set V)) ↦ t.val.val) (Option.some.inj hEq)
           rw [G'.card_neighborFinset_eq_degree] at hsub
-          have h2 := Finset.pred_card_le_card_erase (s := G.neighborFinset w.1) (a := x)
+          have h2 := Finset.pred_card_le_card_erase (s := G.neighborFinset w.val) (a := x)
           rw [G.card_neighborFinset_eq_degree] at h2
           omega
       · obtain ⟨haB', _⟩ := Finset.mem_filter.mp ha
@@ -1241,13 +1252,13 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         rw [dite_eq_left_of_eq_true (eq_true haB), dite_eq_left_of_eq_true (eq_true hbB)] at hEq
         exact congrArg Subtype.val (Option.some.inj hEq)
     -- Now partition `F` across `B'`, `Y₂`, and `S c` (`c ∈ Y₂`)!
-    have hF_in_H : F.card ≤ (B'.filter fun w ↦ w.1 ∈ F).card + Y₂.card +
-        ∑ c ∈ Y₂, ((S c).filter fun w ↦ w.1 ∈ F).card := by
-      have hsub : (Finset.univ.filter fun w : ({x}ᶜ : Set V) ↦ w.1 ∈ F) ⊆
-          (B'.filter fun w ↦ w.1 ∈ F) ∪ Y₂ ∪
-            Y₂.biUnion (fun c ↦ (S c).filter fun w ↦ w.1 ∈ F) := by
+    have hF_in_H : F.card ≤ (B'.filter fun w ↦ w.val ∈ F).card + Y₂.card +
+        ∑ c ∈ Y₂, ((S c).filter fun w ↦ w.val ∈ F).card := by
+      have hsub : (Finset.univ.filter fun w : ({x}ᶜ : Set V) ↦ w.val ∈ F) ⊆
+          (B'.filter fun w ↦ w.val ∈ F) ∪ Y₂ ∪
+            Y₂.biUnion (fun c ↦ (S c).filter fun w ↦ w.val ∈ F) := by
         intro w hw
-        have hwF : w.1 ∈ F := (Finset.mem_filter.mp hw).2
+        have hwF : w.val ∈ F := (Finset.mem_filter.mp hw).2
         have hwy : w ≠ ⟨y, hxy.symm⟩ :=
           fun h ↦ (Finset.mem_filter.mp hwF).2.2.1 (congrArg Subtype.val h)
         by_cases hwB : w ∈ B
@@ -1261,13 +1272,13 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
             by_contra hlt
             have hSc1 : (S c).card = 1 := by
               have := (hS_props c hcY).1.card_pos; omega
-            have hdw2 : G.degree w.1 ≤ 2 := by
+            have hdw2 : G.degree w.val ≤ 2 := by
               rw [← G.card_neighborFinset_eq_degree]
-              have hsubN : G.neighborFinset w.1 ⊆ {x, c.1} := fun b hb ↦ by
+              have hsubN : G.neighborFinset w.val ⊆ {x, c.val} := fun b hb ↦ by
                 rw [G.mem_neighborFinset] at hb
                 by_cases hbx : b = x
                 · exact Finset.mem_insert.mpr (Or.inl hbx)
-                · by_cases hbc : b = c.1
+                · by_cases hbc : b = c.val
                   · exact Finset.mem_insert_of_mem (Finset.mem_singleton.mpr hbc)
                   · exfalso
                     have hbSc := (hS_props c hcY).2.2 w hwSc ⟨b, hbx⟩ hb
@@ -1276,26 +1287,27 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
                     rw [ht, Finset.mem_singleton] at hwSc hbSc
                     exact hb.ne (congrArg Subtype.val (hwSc.trans hbSc.symm))
               have h1 := Finset.card_le_card hsubN
-              have h2 := Finset.card_insert_le x {c.1}
+              have h2 := Finset.card_insert_le x {c.val}
               simp at h2; omega
             have := (Finset.mem_filter.mp hwF).2.2.2; omega
           exact Finset.mem_union_right _
             (Finset.mem_biUnion.mpr ⟨c, hcY₂, Finset.mem_filter.mpr ⟨hwSc, hwF⟩⟩)
-      have hFH_eq : F.card = (Finset.univ.filter fun w : ({x}ᶜ : Set V) ↦ w.1 ∈ F).card := by
+      have hFH_eq : F.card = (Finset.univ.filter fun w : ({x}ᶜ : Set V) ↦ w.val ∈ F).card := by
         refine Finset.card_bij (fun a ha ↦ ⟨a, (Finset.mem_filter.mp ha).2.1⟩)
           (fun a ha ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun a ha ↦ ⟨a.1, (Finset.mem_filter.mp ha).2, Subtype.ext rfl⟩)
+          (fun a ha ↦ ⟨a.val, (Finset.mem_filter.mp ha).2, Subtype.ext rfl⟩)
       rw [hFH_eq]
-      calc (Finset.univ.filter fun w : ({x}ᶜ : Set V) ↦ w.1 ∈ F).card
-          ≤ ((B'.filter fun w ↦ w.1 ∈ F) ∪ Y₂ ∪
-              Y₂.biUnion (fun c ↦ (S c).filter fun w ↦ w.1 ∈ F)).card := Finset.card_le_card hsub
-        _ ≤ ((B'.filter fun w ↦ w.1 ∈ F) ∪ Y₂).card +
-              (Y₂.biUnion (fun c ↦ (S c).filter fun w ↦ w.1 ∈ F)).card := Finset.card_union_le _ _
-        _ ≤ (B'.filter fun w ↦ w.1 ∈ F).card + Y₂.card +
-              ∑ c ∈ Y₂, ((S c).filter fun w ↦ w.1 ∈ F).card := by
-            have h1 := Finset.card_union_le (B'.filter fun w ↦ w.1 ∈ F) Y₂
-            have h2 := Finset.card_biUnion_le (s := Y₂) (t := fun c ↦ (S c).filter fun w ↦ w.1 ∈ F)
+      calc (Finset.univ.filter fun w : ({x}ᶜ : Set V) ↦ w.val ∈ F).card
+          ≤ ((B'.filter fun w ↦ w.val ∈ F) ∪ Y₂ ∪
+              Y₂.biUnion (fun c ↦ (S c).filter fun w ↦ w.val ∈ F)).card := Finset.card_le_card hsub
+        _ ≤ ((B'.filter fun w ↦ w.val ∈ F) ∪ Y₂).card +
+              (Y₂.biUnion (fun c ↦ (S c).filter fun w ↦ w.val ∈ F)).card := Finset.card_union_le _ _
+        _ ≤ (B'.filter fun w ↦ w.val ∈ F).card + Y₂.card +
+              ∑ c ∈ Y₂, ((S c).filter fun w ↦ w.val ∈ F).card := by
+            have h1 := Finset.card_union_le (B'.filter fun w ↦ w.val ∈ F) Y₂
+            have h2 := Finset.card_biUnion_le (s := Y₂) (t :=
+                fun c ↦ (S c).filter fun w ↦ w.val ∈ F)
             omega
     -- And `B.card + ∑ c ∈ Y₂, (S c).card ≤ Fintype.card V - 1`!
     have hV_ge : B.card + ∑ c ∈ Y₂, (S c).card ≤ Fintype.card V - 1 := by
@@ -1312,7 +1324,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         Fintype.card_of_subtype (Finset.univ.erase x) (by simp),
         Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_univ] at h1
       exact h1
-    have hsum_F1 : 2 * Y₂.card + 2 * ∑ c ∈ Y₂, ((S c).filter fun w ↦ w.1 ∈ F).card ≤
+    have hsum_F1 : 2 * Y₂.card + 2 * ∑ c ∈ Y₂, ((S c).filter fun w ↦ w.val ∈ F).card ≤
         ∑ c ∈ Y₂, (S c).card := by
       rw [Finset.mul_sum]
       have h1 : 2 * Y₂.card = ∑ _c ∈ Y₂, 2 := by simp [mul_comm]
@@ -1334,7 +1346,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
     cases v1 with
     | none => exact hnone_v1.elim
     | some cB =>
-      have hc_ne_y : cB.1.1 ≠ y := by
+      have hc_ne_y : cB.val.val ≠ y := by
         intro hEq
         have h1 : cB = ⟨⟨y, hxy.symm⟩, hyB⟩ := Subtype.ext (Subtype.ext hEq)
         subst h1
@@ -1347,7 +1359,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
             rw [Walk.support_cons, List.nodup_cons] at hnd
             exact hnd.1 rest2.end_mem_support
         rw [Walk.length_cons, hrest0] at hPl; omega
-      have hcY : cB.1 ∈ Y := hnone_v1.resolve_left hc_ne_y
+      have hcY : cB.val ∈ Y := hnone_v1.resolve_left hc_ne_y
       -- `rest` avoids `none` (since `P` is a simple path), so `rest` lies inside `B`!
       have hrest_no_none : none ∉ rest.support := by
         have hnd := hPp.support_nodup
@@ -1355,8 +1367,8 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       have hrest_lift : ∀ {p1 p2 : Option (B : Set ({x}ᶜ : Set V))} (w : G'.Walk p1 p2),
           none ∉ w.support → ∀ (a b : (B : Set ({x}ᶜ : Set V))),
             p1 = some a → p2 = some b →
-            ∃ q : G.Walk a.1.1 b.1.1, q.support = w.support.filterMap
-              (Option.map fun t ↦ t.1.1) := by
+            ∃ q : G.Walk a.val.val b.val.val, q.support = w.support.filterMap
+              (Option.map fun t ↦ t.val.val) := by
         intro p1 p2 w
         induction w with
         | nil =>
@@ -1370,7 +1382,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
           | some d =>
             subst h1
             obtain ⟨q, hqs⟩ := ih (fun h ↦ hnn (List.mem_cons_of_mem _ h)) d b rfl h2
-            have hpG : G.Adj a.1.1 d.1.1 := hp
+            have hpG : G.Adj a.val.val d.val.val := hp
             refine ⟨Walk.cons hpG q, ?_⟩
             rw [Walk.support_cons, Walk.support_cons, List.filterMap_cons, Option.map_some, hqs]
       obtain ⟨P_B, hP_B_sup⟩ := hrest_lift rest hrest_no_none cB ⟨⟨y, hxy.symm⟩, hyB⟩ rfl rfl
@@ -1381,7 +1393,8 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         cases o with
         | none => simp at ho
         | some t =>
-          simp only [Option.map_some, Option.some.injEq] at ho; subst ho; exact ⟨t.1.2, t.2⟩
+          simp only [Option.map_some, Option.some.injEq] at ho; subst ho; exact ⟨t.val.property,
+              t.property⟩
       have hP_B_p : P_B.IsPath := by
         rw [Walk.isPath_def, hP_B_sup]
         have hnd := hPp.of_cons.support_nodup
@@ -1392,7 +1405,7 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         have h1 := Walk.length_support P_B
         have h2 := Walk.length_support rest
         have h3 : ∀ l : List (Option (B : Set ({x}ᶜ : Set V))), none ∉ l →
-            (l.filterMap (Option.map fun t ↦ t.1.1)).length = l.length := by
+            (l.filterMap (Option.map fun t ↦ t.val.val)).length = l.length := by
           intro l
           induction l with
           | nil => intro _; rfl
@@ -1405,35 +1418,38 @@ theorem liNing_claim5 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
               rw [ih (fun h ↦ hnn (List.mem_cons_of_mem _ h))]
         rw [hP_B_sup, h3 rest.support hrest_no_none] at h1; omega
       -- Now get an `(x, cB.1.1)`-path `Q` of length `≥ 2` with all internal vertices in `S cB.1`!
-      let SV : Finset V := (S cB.1).image Subtype.val
-      have hxSV : x ∉ SV := fun h ↦ by obtain ⟨w, _, hw⟩ := Finset.mem_image.mp h; exact w.2 hw
-      have hcSV : cB.1.1 ∉ SV := fun h ↦ by
+      let SV : Finset V := (S cB.val).image Subtype.val
+      have hxSV : x ∉ SV := fun h ↦ by
+        obtain ⟨w, _, hw⟩ := Finset.mem_image.mp h
+        exact w.property hw
+      have hcSV : cB.val.val ∉ SV := fun h ↦ by
         obtain ⟨w, hwS, hw⟩ := Finset.mem_image.mp h
-        exact (hS_props cB.1 hcY).2.1 w hwS (Subtype.ext hw ▸ cB.2)
-      have hSV_cl : ∀ a ∈ SV, ∀ b : V, G.Adj a b → b ≠ x → b ≠ cB.1.1 → b ∈ SV := by
+        exact (hS_props cB.val hcY).2.1 w hwS (Subtype.ext hw ▸ cB.property)
+      have hSV_cl : ∀ a ∈ SV, ∀ b : V, G.Adj a b → b ≠ x → b ≠ cB.val.val → b ∈ SV := by
         intro a ha b hab hbx hbc
         obtain ⟨aH, haS, rfl⟩ := Finset.mem_image.mp ha
         exact Finset.mem_image.mpr ⟨⟨b, hbx⟩,
-          (hS_props cB.1 hcY).2.2 aH haS ⟨b, hbx⟩ hab (fun h ↦ hbc (congrArg Subtype.val h)), rfl⟩
-      obtain ⟨Q, hQp, hQl, hQ_in⟩ := exists_isPath_ge_two_in_closed_component h2 (Ne.symm cB.1.2)
-        ((hS_props cB.1 hcY).1.image _) hxSV hcSV hSV_cl
-      have hdisj : ∀ z ∈ Q.support, z ∈ P_B.support → z = cB.1.1 := by
+          (hS_props cB.val hcY).2.2 aH haS ⟨b, hbx⟩ hab (fun h ↦ hbc (congrArg Subtype.val h)), rfl⟩
+      obtain ⟨Q, hQp, hQl, hQ_in⟩ :=
+          exists_isPath_ge_two_in_closed_component h2 (Ne.symm cB.val.property)
+        ((hS_props cB.val hcY).1.image _) hxSV hcSV hSV_cl
+      have hdisj : ∀ z ∈ Q.support, z ∈ P_B.support → z = cB.val.val := by
         intro z hzQ hzP
         obtain ⟨hzx, hzB⟩ := hP_B_inB z hzP
         by_contra hzc
         have hzSV := hQ_in z hzQ hzx hzc
         obtain ⟨wH, hwS, hwEq⟩ := Finset.mem_image.mp hzSV
         have : wH = ⟨z, hzx⟩ := Subtype.ext hwEq
-        exact (hS_props cB.1 hcY).2.1 wH hwS (this ▸ hzB)
+        exact (hS_props cB.val hcY).2.1 wH hwS (this ▸ hzB)
       have hcomb_p : (Q.append P_B).IsPath := by
         rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
         refine ⟨hQp.support_nodup, hP_B_p.support_nodup.tail, fun a ha b hb hEq ↦ ?_⟩
         subst hEq
         have haP : a ∈ P_B.support := List.mem_of_mem_tail hb
-        have hac : a = cB.1.1 := hdisj a ha haP
+        have hac : a = cB.val.val := hdisj a ha haP
         subst hac
         have hnd := hP_B_p.support_nodup
-        have hsp : P_B.support = cB.1.1 :: P_B.support.tail := by cases P_B <;> simp
+        have hsp : P_B.support = cB.val.val :: P_B.support.tail := by cases P_B <;> simp
         rw [hsp, List.nodup_cons] at hnd
         exact hnd.1 hb
       exact hno ⟨Q.append P_B, hcomb_p, by

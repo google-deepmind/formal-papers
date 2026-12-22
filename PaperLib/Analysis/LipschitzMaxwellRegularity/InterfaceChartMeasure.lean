@@ -909,10 +909,10 @@ private lemma setIntegral_halfSpace_fderivDivergence {H : Euclid3 → Euclid3}
   -- Terms 0 and 1 vanish by integrating along the 0th or 1st coordinate over all of ℝ.
   have hterm_tang : ∀ k : Fin 2,
       ∫ y in {y : Euclid3 | 0 < y 2},
-        fderiv ℝ (fun z ↦ H z ⟨k.1, by omega⟩) y
-          (EuclideanSpace.single ⟨k.1, by omega⟩ 1) = 0 := by
+        fderiv ℝ (fun z ↦ H z ⟨k.val, by omega⟩) y
+          (EuclideanSpace.single ⟨k.val, by omega⟩ 1) = 0 := by
     intro k
-    let j : Fin 3 := ⟨k.1, by omega⟩
+    let j : Fin 3 := ⟨k.val, by omega⟩
     let fk : Euclid3 → ℝ := fun y ↦ fderiv ℝ (fun z ↦ H z j) y (EuclideanSpace.single j 1)
     have hchg := hmp_split.setIntegral_preimage_emb hemb_split fk {y : Euclid3 | 0 < y 2}
     change ∫ y in {y : Euclid3 | 0 < y 2}, fk y = 0
@@ -927,7 +927,7 @@ private lemma setIntegral_halfSpace_fderivDivergence {H : Euclid3 → Euclid3}
       let e2 : ℝ × ℝ → NsEuc2 := fun p ↦
         WithLp.toLp 2 (fun i : Fin 2 ↦ if i = k then p.1 else p.2)
       let equiv2 : NsEuc2 ≃ₗᵢ[ℝ] WithLp 2 (ℝ × ℝ) := LinearIsometryEquiv.ofBounds
-        { toFun := fun y' ↦ WithLp.toLp 2 (y' k, y' ⟨1 - k.1, by omega⟩)
+        { toFun := fun y' ↦ WithLp.toLp 2 (y' k, y' ⟨1 - k.val, by omega⟩)
           invFun := fun p ↦ e2 (WithLp.ofLp p)
           left_inv := fun y' ↦ by ext i; fin_cases k <;> fin_cases i <;> simp [e2]
           right_inv := fun p ↦ by
@@ -941,7 +941,7 @@ private lemma setIntegral_halfSpace_fderivDivergence {H : Euclid3 → Euclid3}
             ext <;> simp }
         (fun y' ↦ by
           rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
-          change ‖WithLp.toLp 2 (y' k, y' ⟨1 - k.1, by omega⟩)‖ ^ 2 ≤ ‖y'‖ ^ 2
+          change ‖WithLp.toLp 2 (y' k, y' ⟨1 - k.val, by omega⟩)‖ ^ 2 ≤ ‖y'‖ ^ 2
           rw [WithLp.prod_norm_sq_eq_of_L2, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
           fin_cases k <;> simp [Real.norm_eq_abs, sq_abs]; linarith)
         (fun p ↦ by

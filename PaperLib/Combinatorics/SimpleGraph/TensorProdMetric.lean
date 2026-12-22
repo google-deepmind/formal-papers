@@ -78,6 +78,11 @@ and block distance matrices for graph products on canonical Mathlib `SimpleGraph
   `SimpleGraph.walkIndex_top_fin_three`, `SimpleGraph.diam_top_fin_three_tensorProd_top_fin_four`,
   `SimpleGraph.two_lt_walkIndex_pathGraph_three`,
   `SimpleGraph.diam_pathGraph_three_tensorProd_top_fin_four`.
+
+## References
+
+* Priti Prasanna Mondal, Fouzul Atik, *On the distance spectrum of the Kronecker product of
+  distance regular graphs*, arXiv:2411.19784 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -61,6 +61,11 @@ resultant degree and irreducibility (Cox–Little–O'Shea 1998, Chapter 3, Theo
   `Hypermatrix.mem_spectrumMultiset_iff_isEigenvalue`, `Hypermatrix.charpoly_reindex`,
   `Hypermatrix.charpoly_permute`, `Hypermatrix.spectrumMultiset_reindex`,
   `Hypermatrix.spectrumMultiset_permute`, `Hypermatrix.charpoly_ofMajorizationMatrix`.
+
+## References
+
+* Jiayu Shao, Lihua You, *On some properties of three different types of triangular blocked
+  tensors*, arXiv:1604.08442 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -478,9 +483,9 @@ theorem not_exists_real_detPoly_order_three :
     rw [Polynomial.mem_roots hf_ne, Polynomial.IsRoot, heval_f, hP]
     refine ⟨![1, Real.sqrt (n : ℝ)], fun h0 ↦ one_ne_zero (congrFun h0 0), funext fun i ↦ ?_⟩
     rw [hcon]; fin_cases i <;> simp [Real.sq_sqrt (Nat.cast_nonneg n)]
-  let img := (Finset.univ : Finset (Fin (f.roots.card + 1))).image fun n ↦ -(n.1 : ℝ)
+  let img := (Finset.univ : Finset (Fin (f.roots.card + 1))).image fun n ↦ -(n.val : ℝ)
   have hsub : img ⊆ f.roots.toFinset := fun x hx ↦ by
-    rcases Finset.mem_image.mp hx with ⟨n, _, rfl⟩; exact Multiset.mem_toFinset.mpr (hroot n.1)
+    rcases Finset.mem_image.mp hx with ⟨n, _, rfl⟩; exact Multiset.mem_toFinset.mpr (hroot n.val)
   have hle : f.roots.card + 1 ≤ f.roots.card := by
     calc f.roots.card + 1 = img.card := by
           simp [img, Finset.card_image_of_injective _ fun a b h ↦
@@ -654,7 +659,7 @@ private lemma tailFinsupp_degree {n r : ℕ} (t : Fin r → Fin n) :
     have hstep : tailFinsupp t = Finsupp.single (t 0) 1 + tailFinsupp (fun j ↦ t j.succ) := by
       simp [tailFinsupp, Fin.sum_univ_succ]
     rw [hstep]
-    simp only [Finsupp.add_apply, Finset.sum_add_distrib, sum_finsupp_single_one, hprev]
+    simp only [add_apply, Finset.sum_add_distrib, sum_finsupp_single_one, hprev]
     omega
 
 private lemma exists_tailFinsupp_eq {n : ℕ} :
@@ -671,8 +676,8 @@ private lemma exists_tailFinsupp_eq {n : ℕ} :
       by_contra! hall; simp [hall] at hα
     let α' : Fin n →₀ ℕ := α - Finsupp.single a 1
     have hadd : α' + Finsupp.single a 1 = α := by
-      ext b; simp only [α', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hab : a = b
+      ext b; simp only [α', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hab : b = a
       · subst hab; simp only [↓reduceIte]; omega
       · simp [hab]
     have hα'_deg : α'.degree = r := by
@@ -701,7 +706,7 @@ private noncomputable def tensorResultantProj (n r : ℕ) (idx : Fin (r + 1) →
 private lemma surjective_tensorResultantProj (n r : ℕ) :
     Function.Surjective (tensorResultantProj n r) := by
   rintro ⟨i, β⟩
-  obtain ⟨t, ht⟩ := exists_tailFinsupp_eq β.1 β.2
+  obtain ⟨t, ht⟩ := exists_tailFinsupp_eq β.val β.property
   refine ⟨Fin.cons i t, Sigma.ext (by simp [tensorResultantProj]) ?_⟩
   rw [heq_iff_eq]
   exact Subtype.ext (by simpa [tensorResultantProj, tailMonomial] using ht)
@@ -782,15 +787,15 @@ private lemma eval_symmPullback_univResultant {n r : ℕ} (hn : 1 ≤ n) (hr : 1
     rw [Finset.sum_filter, ← Equiv.sum_comp equivCons, Fintype.sum_prod_type,
       tensorFormSystem_eq_sum_monomial, MvPolynomial.coeff_sum]
     have hiff (j : Fin n) (t : Fin r → Fin n) :
-        tensorResultantProj n r (equivCons (j, t)) = ⟨i, β⟩ ↔ j = i ∧ tailFinsupp t = β.1 := by
+        tensorResultantProj n r (equivCons (j, t)) = ⟨i, β⟩ ↔ j = i ∧ tailFinsupp t = β.val := by
       simp only [equivCons_apply, consIdx_def, tensorResultantProj, Fin.cons_zero, Fin.tail_cons,
         Sigma.mk.inj_iff, heq_iff_eq, Subtype.ext_iff, tailMonomial]
     rw [Finset.sum_eq_single i]
     · refine Finset.sum_congr rfl fun t _ ↦ ?_
       rw [MvPolynomial.coeff_monomial]
-      by_cases h : tailFinsupp t = β.1
-      · rw [ite_eq_left ((hiff i t).mpr ⟨rfl, h⟩), ite_eq_left h]; rfl
-      · rw [ite_eq_right (fun hp ↦ h ((hiff i t).mp hp).2), ite_eq_right h]
+      by_cases h : tailFinsupp t = β.val
+      · rw [ite_eq_left ((hiff i t).mpr ⟨rfl, h⟩), ite_eq_left h.symm]; rfl
+      · rw [ite_eq_right (fun hp ↦ h ((hiff i t).mp hp).2), ite_eq_right (Ne.symm h)]
     · intro j _ hji
       refine Finset.sum_eq_zero fun t _ ↦ ?_
       exact ite_eq_right fun h ↦ hji ((hiff j t).mp h).1

@@ -159,7 +159,8 @@ private lemma isAronszajnLine_of_orderDual (h : IsAronszajnLine Xᵒᵈ) : IsAro
   have hnegS : Uncountable negS :=
     (Equiv.Set.image (fun r : ℝ ↦ -r) S neg_injective).uncountable_iff.mp hS
   let g : negS ↪o Xᵒᵈ := OrderEmbedding.ofStrictMono
-    (fun r ↦ toDual (f ⟨-r.1, by rcases r.2 with ⟨s, hs, hs_eq⟩; simpa [← hs_eq] using hs⟩))
+    (fun r ↦ toDual (f ⟨-r.val, by rcases r.property with ⟨s, hs, hs_eq⟩; simpa [← hs_eq] using
+        hs⟩))
     (fun _ _ hab ↦ f.strictMono (neg_lt_neg hab))
   exact (h.isEmpty_real_subset_embedding hnegS).false g
 
@@ -422,8 +423,8 @@ theorem IsLeftSeparatedSpace.exists_closure_subset_initial_of_countable
     (he : ∀ b : (Cardinal.aleph.{u} 1).ord.ToType, IsClosed (e '' Set.Iio b))
     {D : Set X} (hD : D.Countable) :
     ∃ b : (Cardinal.aleph.{u} 1).ord.ToType, closure D ⊆ e '' Set.Iio b := by
-  have hr : ∀ x ∈ D, (e.symm x).toOrd.1 < ω₁ := fun x _ ↦
-    lt_of_lt_of_eq (e.symm x).toOrd.2 (Cardinal.ord_aleph 1)
+  have hr : ∀ x ∈ D, (e.symm x).toOrd.val < ω₁ := fun x _ ↦
+    lt_of_lt_of_eq (e.symm x).toOrd.property (Cardinal.ord_aleph 1)
   obtain ⟨β, hβ, hbound⟩ := hD.exists_lt_omega_one_forall_lt hr
   have hβ_ord : β < (Cardinal.aleph.{u} 1).ord := lt_of_lt_of_eq hβ (Cardinal.ord_aleph 1).symm
   let b : (Cardinal.aleph.{u} 1).ord.ToType := ToType.mk ⟨β, hβ_ord⟩
@@ -434,8 +435,8 @@ theorem IsLeftSeparatedSpace.exists_closure_subset_initial_of_countable
 private lemma countable_Iio_omega1 {b : (Cardinal.aleph.{u} 1).ord.ToType} :
     (Set.Iio b).Countable :=
   ((Cardinal.countable_Iio_of_lt_omega_one
-    (lt_of_lt_of_eq b.toOrd.2 (Cardinal.ord_aleph 1))).preimage
-    (f := fun x : (Cardinal.aleph.{u} 1).ord.ToType ↦ x.toOrd.1)
+    (lt_of_lt_of_eq b.toOrd.property (Cardinal.ord_aleph 1))).preimage
+    (f := fun x : (Cardinal.aleph.{u} 1).ord.ToType ↦ x.toOrd.val)
     fun _ _ h ↦ ToType.mk.symm.injective (Subtype.ext h)).mono fun _ hx ↦
       ToType.mk.symm.strictMono hx
 
@@ -466,10 +467,10 @@ theorem IsLeftSeparatedSpace.subtype_of_card_eq (h : IsLeftSeparatedSpace X) {S 
   have hκX : κ = #X := (Cardinal.mk_ord_toType κ).symm.trans (Cardinal.mk_congr e)
   let A : Set κ.ord.ToType := e ⁻¹' S
   let heA : A ≃ ↥S :=
-    { toFun := fun a ↦ ⟨e a.1, a.2⟩
-      invFun := fun s ↦ ⟨e.symm s.1, by simp [A]⟩
-      left_inv := fun a ↦ Subtype.ext (e.symm_apply_apply a.1)
-      right_inv := fun s ↦ Subtype.ext (e.apply_symm_apply s.1) }
+    { toFun := fun a ↦ ⟨e a.val, a.property⟩
+      invFun := fun s ↦ ⟨e.symm s.val, by simp [A]⟩
+      left_inv := fun a ↦ Subtype.ext (e.symm_apply_apply a.val)
+      right_inv := fun s ↦ Subtype.ext (e.apply_symm_apply s.val) }
   have hAcard : #A = κ := by rw [Cardinal.mk_congr heA, hS, hκX]
   have htype_le : typeLT ↥A ≤ κ.ord := by
     simpa [Ordinal.type_toType] using Ordinal.type_set_le A
@@ -481,18 +482,18 @@ theorem IsLeftSeparatedSpace.subtype_of_card_eq (h : IsLeftSeparatedSpace X) {S 
   obtain ⟨f⟩ := Ordinal.type_eq.mp htype_eq
   let eS : κ.ord.ToType ≃ ↥S := f.toEquiv.trans heA
   refine ⟨κ, hκ, eS, fun b ↦ ?_⟩
-  have heq : eS '' Set.Iio b = Subtype.val ⁻¹' (e '' Set.Iio (f b).1) := by
+  have heq : eS '' Set.Iio b = Subtype.val ⁻¹' (e '' Set.Iio (f b).val) := by
     ext s
-    refine ⟨fun ⟨i, hib, hi⟩ ↦ ⟨(f i).1, f.map_rel_iff.mpr hib, congr_arg Subtype.val hi⟩,
+    refine ⟨fun ⟨i, hib, hi⟩ ↦ ⟨(f i).val, f.map_rel_iff.mpr hib, congr_arg Subtype.val hi⟩,
       fun ⟨a, hab, ha_eq⟩ ↦ ?_⟩
-    have haA : a ∈ A := by change e a ∈ S; rw [ha_eq]; exact s.2
+    have haA : a ∈ A := by change e a ∈ S; rw [ha_eq]; exact s.property
     refine ⟨f.symm ⟨a, haA⟩, f.map_rel_iff.mp (by rw [f.apply_symm_apply]; exact hab), ?_⟩
     refine Subtype.ext ?_
-    change e (f (f.symm ⟨a, haA⟩)).1 = s.1
+    change e (f (f.symm ⟨a, haA⟩)).val = s.val
     rw [f.apply_symm_apply]
     exact ha_eq
   rw [heq]
-  exact (hclosed (f b).1).preimage continuous_subtype_val
+  exact (hclosed (f b).val).preimage continuous_subtypeVal
 
 /-- Every uncountable subspace $S$ of a left-separated space $X$ of cardinality $\#X \le \aleph_1$
 is itself left-separated. -/
@@ -513,7 +514,7 @@ theorem IsLeftSeparatedSpace.of_countable_infinite [T1Space X] [Infinite X] [Cou
   obtain ⟨e⟩ := Cardinal.eq.mp hcard
   refine ⟨Cardinal.aleph0, le_rfl, e, fun b ↦ ?_⟩
   have hfin : (Set.Iio b).Finite := by
-    rw [← Cardinal.lt_aleph0_iff_set_finite]
+    rw [← mk_set_lt_aleph0_iff]
     simpa [Cardinal.mk_ord_toType] using Cardinal.mk_Iio_lt b
       (by rw [Cardinal.mk_ord_toType, Ordinal.type_toType])
   exact (hfin.image e).isClosed
@@ -543,10 +544,10 @@ theorem not_isLeftSeparatedSpace_real : ¬ IsLeftSeparatedSpace ℝ := by
   have hcof : Cardinal.aleph0 < κ.ord.cof := by
     rw [hκ_eq, ← Cardinal.two_power_aleph0]
     exact Cardinal.lt_cof_ord_power le_rfl (by norm_num)
-  let f : ℚ → Ordinal.{0} := fun q ↦ (e.symm (q : ℝ)).toOrd.1
+  let f : ℚ → Ordinal.{0} := fun q ↦ (e.symm (q : ℝ)).toOrd.val
   have hQ_lt : #ℚ < κ.ord.cof := by rwa [Cardinal.mk_eq_aleph0 ℚ]
   have hs_lt : (⨆ q : ℚ, f q + 1) < κ.ord :=
-    Ordinal.iSup_add_one_lt_of_lt_cof hQ_lt fun q ↦ (e.symm (q : ℝ)).toOrd.2
+    Ordinal.iSup_add_one_lt_of_lt_cof hQ_lt fun q ↦ (e.symm (q : ℝ)).toOrd.property
   let b : κ.ord.ToType := ToType.mk ⟨⨆ q : ℚ, f q + 1, hs_lt⟩
   have hsub : Set.range ((↑) : ℚ → ℝ) ⊆ e '' Set.Iio b := by
     rintro _ ⟨q, rfl⟩
@@ -651,13 +652,13 @@ theorem exists_countable_subcover_of_hasSuslinProperty (hS : HasSuslinProperty X
       ⟨𝒱₁ ∪ 𝒱₂, Set.union_subset hsub₁ hsub₂, hcnt₁.union hcnt₂, by
         rw [Set.sUnion_union]
         exact (uIcc_subset_uIcc_union_uIcc x y z).trans (Set.union_subset_union hcov₁ hcov₂)⟩
-  let E : ↥U₀ → Set X := fun x ↦ {y : X | R x.1 y}
-  have hE_mem_self : ∀ x : ↥U₀, x.1 ∈ E x := fun x ↦ hR_refl x.1 x.2
+  let E : ↥U₀ → Set X := fun x ↦ {y : X | R x.val y}
+  have hE_mem_self : ∀ x : ↥U₀, x.val ∈ E x := fun x ↦ hR_refl x.val x.property
   have hE_sub : ∀ x : ↥U₀, E x ⊆ U₀ := by
     rintro x y ⟨𝒱, hsub, -, hcov⟩
     exact Set.sUnion_mono hsub (hcov Set.right_mem_uIcc)
   have hE_eq_or_disj : ∀ x y : ↥U₀, E x = E y ∨ Disjoint (E x) (E y) := fun x y ↦ by
-    by_cases hxy : R x.1 y.1
+    by_cases hxy : R x.val y.val
     · left; ext z; exact ⟨fun hxz ↦ hR_trans (hR_symm hxy) hxz, fun hyz ↦ hR_trans hxy hyz⟩
     · right; exact Set.disjoint_left.mpr fun z hxz hyz ↦ hxy (hR_trans hxz (hR_symm hyz))
   have hE_open : ∀ x : ↥U₀, IsOpen (E x) := fun x ↦ by
@@ -670,7 +671,7 @@ theorem exists_countable_subcover_of_hasSuslinProperty (hS : HasSuslinProperty X
         rw [Set.sUnion_singleton]; exact (hWconv.uIcc_subset hyW hzW).trans hWV⟩, hWo, hyW⟩
   let 𝒞 : Set (Set X) := Set.range E
   have hcell : IsCellularFamily 𝒞 := isCellularFamily_iff.mpr ⟨by
-    rintro _ ⟨x, rfl⟩; exact ⟨hE_open x, x.1, hE_mem_self x⟩, by
+    rintro _ ⟨x, rfl⟩; exact ⟨hE_open x, x.val, hE_mem_self x⟩, by
     rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hne; exact (hE_eq_or_disj x y).resolve_left hne⟩
   have h𝒞_cnt : 𝒞.Countable := Cardinal.le_aleph0_iff_set_countable.mp <|
     (card_le_cellularity_of_isCellularFamily hcell).trans
@@ -678,10 +679,10 @@ theorem exists_countable_subcover_of_hasSuslinProperty (hS : HasSuslinProperty X
   have hcover_class : ∀ C ∈ 𝒞, ∃ 𝒱 : Set (Set X), 𝒱 ⊆ 𝒰 ∧ 𝒱.Countable ∧ C ⊆ ⋃₀ 𝒱 := by
     rintro C ⟨x, rfl⟩
     obtain ⟨B, hBcnt, hBsub, hBcof⟩ :=
-      exists_countable_cofinal_of_hasSuslinProperty hS ⟨x.1, hE_mem_self x⟩
+      exists_countable_cofinal_of_hasSuslinProperty hS ⟨x.val, hE_mem_self x⟩
     obtain ⟨A', hA'cnt, hA'sub, hA'cof⟩ :=
       exists_countable_cofinal_of_hasSuslinProperty (X := Xᵒᵈ) hS
-        (C := OrderDual.ofDual ⁻¹' E x) ⟨toDual x.1, hE_mem_self x⟩
+        (C := OrderDual.ofDual ⁻¹' E x) ⟨toDual x.val, hE_mem_self x⟩
     let A : Set X := OrderDual.ofDual '' A'
     have hAcnt : A.Countable := hA'cnt.image _
     have hAsub : A ⊆ E x := by rintro _ ⟨a, ha, rfl⟩; exact hA'sub ha
@@ -689,7 +690,7 @@ theorem exists_countable_subcover_of_hasSuslinProperty (hS : HasSuslinProperty X
       obtain ⟨a, haA', hya⟩ := hA'cof (toDual y) hy
       exact ⟨ofDual a, Set.mem_image_of_mem _ haA', hya⟩
     choose 𝒱p h𝒱p_sub h𝒱p_cnt h𝒱p_cov using fun p : ↥A × ↥B ↦
-      hR_trans (hR_symm (hAsub p.1.2)) (hBsub p.2.2)
+      hR_trans (hR_symm (hAsub p.1.property)) (hBsub p.2.property)
     have : Countable ↥A := hAcnt.to_subtype
     have : Countable ↥B := hBcnt.to_subtype
     refine ⟨⋃ p : ↥A × ↥B, 𝒱p p, Set.iUnion_subset h𝒱p_sub, Set.countable_iUnion h𝒱p_cnt,
@@ -698,7 +699,7 @@ theorem exists_countable_subcover_of_hasSuslinProperty (hS : HasSuslinProperty X
     obtain ⟨b, hbB, hyb⟩ := hBcof y hy
     exact Set.sUnion_mono (Set.subset_iUnion 𝒱p (⟨a, haA⟩, ⟨b, hbB⟩))
       (h𝒱p_cov (⟨a, haA⟩, ⟨b, hbB⟩) (Set.Icc_subset_uIcc ⟨hay, hyb⟩))
-  choose 𝒱c h𝒱c_sub h𝒱c_cnt h𝒱c_cov using fun C : ↥𝒞 ↦ hcover_class C.1 C.2
+  choose 𝒱c h𝒱c_sub h𝒱c_cnt h𝒱c_cov using fun C : ↥𝒞 ↦ hcover_class C.val C.property
   have : Countable ↥𝒞 := h𝒞_cnt.to_subtype
   refine ⟨⋃ C : ↥𝒞, 𝒱c C, Set.iUnion_subset h𝒱c_sub, Set.countable_iUnion h𝒱c_cnt, ?_⟩
   refine Set.Subset.antisymm (Set.sUnion_mono (Set.iUnion_subset h𝒱c_sub)) fun x hx ↦ ?_
@@ -713,7 +714,7 @@ theorem isLindelof_of_hasSuslinProperty (hS : HasSuslinProperty X) (S : Set X) :
     exists_countable_subcover_of_hasSuslinProperty hS (𝒰 := Set.range U) (by
       rintro _ ⟨i, rfl⟩; exact hUo i)
   classical
-  choose g hg using fun V : ↥𝒱 ↦ h𝒱sub V.2
+  choose g hg using fun V : ↥𝒱 ↦ h𝒱sub V.property
   have : Countable ↥𝒱 := h𝒱cnt.to_subtype
   refine ⟨Set.range g, Set.countable_range g, fun x hxS ↦ ?_⟩
   have hxU : x ∈ ⋃₀ Set.range U := by rw [Set.sUnion_range]; exact hcov hxS
@@ -738,7 +739,7 @@ theorem lindelofDegree_subtype_le_aleph0_of_hasSuslinProperty (hS : HasSuslinPro
   rw [lindelofDegree_le_iff]
   intro 𝒰' h𝒰'
   classical
-  choose g hgo hgpre using fun W : ↥𝒰' ↦ isOpen_induced_iff.mp (h𝒰'.isOpen W.2)
+  choose g hgo hgpre using fun W : ↥𝒰' ↦ isOpen_induced_iff.mp (h𝒰'.isOpen W.property)
   obtain ⟨𝒱, h𝒱sub, h𝒱cnt, h𝒱eq⟩ :=
     exists_countable_subcover_of_hasSuslinProperty hS (𝒰 := Set.range g) (by
       rintro _ ⟨W, rfl⟩; exact hgo W)
@@ -748,11 +749,11 @@ theorem lindelofDegree_subtype_le_aleph0_of_hasSuslinProperty (hS : HasSuslinPro
     rcases h𝒱sub hV𝒱 with ⟨W, rfl⟩
     dsimp only
     rw [hgpre W]
-    exact W.2
+    exact W.property
   · ext s
     simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
     obtain ⟨W, hW𝒰', hsW⟩ := h𝒰'.exists_mem s
-    have hs_in : s.1 ∈ ⋃₀ Set.range g := by
+    have hs_in : s.val ∈ ⋃₀ Set.range g := by
       refine Set.mem_sUnion.mpr ⟨g ⟨W, hW𝒰'⟩, Set.mem_range_self _, ?_⟩
       change s ∈ Subtype.val ⁻¹' g ⟨W, hW𝒰'⟩
       rw [hgpre ⟨W, hW𝒰'⟩]
@@ -780,19 +781,19 @@ theorem not_lindelofSpace_omega1.{u} :
   intro hL
   obtain ⟨t, htcnt, htcov⟩ := isLindelof_univ.elim_countable_subcover
     (fun a : (Cardinal.aleph.{u} 1).ord.ToType ↦ Set.Iio a) (fun _ ↦ isOpen_Iio) fun x _ ↦ by
-      have hsucc : Order.succ x.toOrd.1 < (Cardinal.aleph.{u} 1).ord :=
-        (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).succ_lt x.toOrd.2
-      refine Set.mem_iUnion.mpr ⟨ToType.mk ⟨Order.succ x.toOrd.1, hsucc⟩, ?_⟩
+      have hsucc : Order.succ x.toOrd.val < (Cardinal.aleph.{u} 1).ord :=
+        (Cardinal.isSuccLimit_ord (Cardinal.aleph0_le_aleph 1)).succ_lt x.toOrd.property
+      refine Set.mem_iUnion.mpr ⟨ToType.mk ⟨Order.succ x.toOrd.val, hsucc⟩, ?_⟩
       simpa using ToType.mk.strictMono
-        (show x.toOrd < ⟨Order.succ x.toOrd.1, hsucc⟩ from Order.lt_succ x.toOrd.1)
-  have hr : ∀ a ∈ t, a.toOrd.1 < ω₁ := fun a _ ↦
-    lt_of_lt_of_eq a.toOrd.2 (Cardinal.ord_aleph 1)
+        (show x.toOrd < ⟨Order.succ x.toOrd.val, hsucc⟩ from Order.lt_succ x.toOrd.val)
+  have hr : ∀ a ∈ t, a.toOrd.val < ω₁ := fun a _ ↦
+    lt_of_lt_of_eq a.toOrd.property (Cardinal.ord_aleph 1)
   obtain ⟨β, hβ, hbound⟩ := htcnt.exists_lt_omega_one_forall_lt hr
   let b : (Cardinal.aleph.{u} 1).ord.ToType :=
     ToType.mk ⟨β, lt_of_lt_of_eq hβ (Cardinal.ord_aleph 1).symm⟩
   obtain ⟨a, hat, hba⟩ := Set.mem_iUnion₂.mp (htcov (Set.mem_univ b))
-  have hlt : b.toOrd.1 < a.toOrd.1 := ToType.mk.symm.strictMono hba
-  exact (show β < a.toOrd.1 by simpa [b] using hlt).not_gt (hbound a hat)
+  have hlt : b.toOrd.val < a.toOrd.val := ToType.mk.symm.strictMono hba
+  exact (show β < a.toOrd.val by simpa [b] using hlt).not_gt (hbound a hat)
 
 end OrderTopology
 

@@ -451,7 +451,7 @@ theorem simulated_of_outline (hd : χ.IsDisjoint) {X Y : Place χ} {τ : Arm X.P
     · rintro ⟨hy, hre⟩
       have hyM : y ∈ Y.L.M.vertexSet := hHverts ▸ hy
       refine ⟨?_, hyM⟩
-      have hc : ConnectedIn H x₀ y := connectedIn_iff.2 ⟨x.2, hy, hre⟩
+      have hc : ConnectedIn H x₀ y := connectedIn_iff.2 ⟨x.property, hy, hre⟩
       rcases connectedIn_induct hTr hTt hHT hc with rfl | ⟨v', hv', h₁', h₂'⟩
       · exact hx
       · obtain rfl := hdisj hv hv' hx h₁'
@@ -530,7 +530,7 @@ theorem simulated_of_outline (hd : χ.IsDisjoint) {X Y : Place χ} {τ : Arm X.P
     · refine hE₁ (fun f hf ↦ ?_) fun A hA ↦ ?_
       · rw [hηc f hf, h₁.φ_core f hf, h₂.φ_core _ (hEM f hf)]
         refine ι.le_iff_le.2 ?_
-        change (χ.unionWQO hd).le (X.P.colour hd f).1 (Y.P.colour hd (σe f)).1
+        change (χ.unionWQO hd).le (X.P.colour hd f).val (Y.P.colour hd (σe f)).val
         rw [X.P.colour_val hd hf.1, Y.P.colour_val hd (hσ.edge_mem f hf)]
         exact hcol f hf
       · rw [hηn A hA]

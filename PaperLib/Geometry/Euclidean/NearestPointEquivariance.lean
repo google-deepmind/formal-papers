@@ -38,6 +38,12 @@ point-cloud sampling operators in `Metric` and `EuclideanGeometry`:
   `EuclideanGeometry.fpsSubset`, `EuclideanGeometry.fillDistance_fpsSubset_le_two_mul`,
   `EuclideanGeometry.card_image_fpsSubset_eq_min`: indexed farthest-point sampling with
   isometry invariance and Gonzalez $2$-approximation optimality.
+
+## References
+
+* Julian Suk, Christoph Brune, Jelmer M. Wolterink, *SE(3) symmetry lets graph neural networks
+  learn arterial velocity estimation from small datasets*, arXiv:2302.08780 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,35 +517,36 @@ theorem fillDistance_fpsSubset_le_two_mul {n : ℕ} (p : Fin n → E) (i₀ : Fi
     let Splus := insert idxNext (fpsSubset p i₀ k)
     have hSplus_card : Splus.card = k + 1 := by
       rw [Finset.card_insert_of_notMem hidx_not, fpsSubset_card_eq_min, min_eq_left hlt.le]
-    have hnearest : ∀ s : Splus, ∃ t : T, dist (p s.1) t.1 = Metric.infDist (p s.1) (T : Set E) :=
-      fun s ↦ let ⟨t, ht, hdt⟩ := Metric.exists_mem_dist_eq_infDist hTne (p s.1); ⟨⟨t, ht⟩, hdt⟩
+    have hnearest : ∀ s : Splus, ∃ t : T, dist (p s.val) t.val =
+        Metric.infDist (p s.val) (T : Set E) :=
+      fun s ↦ let ⟨t, ht, hdt⟩ := Metric.exists_mem_dist_eq_infDist hTne (p s.val); ⟨⟨t, ht⟩, hdt⟩
     let assign : Splus → T := fun s ↦ (hnearest s).choose
     obtain ⟨s₁, s₂, hs_ne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt assign
       (by simp only [Fintype.card_coe, hSplus_card]; omega)
-    have hs₁₂ : s₁.1 ≠ s₂.1 := fun h ↦ hs_ne (Subtype.ext h)
+    have hs₁₂ : s₁.val ≠ s₂.val := fun h ↦ hs_ne (Subtype.ext h)
     let t := assign s₁
-    have hd1 : dist (p s₁.1) t.1 ≤ Metric.fillDistance (T : Set E) (Set.range p) := by
-      have hspec : dist (p s₁.1) t.1 = Metric.infDist (p s₁.1) (T : Set E) :=
+    have hd1 : dist (p s₁.val) t.val ≤ Metric.fillDistance (T : Set E) (Set.range p) := by
+      have hspec : dist (p s₁.val) t.val = Metric.infDist (p s₁.val) (T : Set E) :=
         (hnearest s₁).choose_spec
-      rw [hspec]; exact Metric.le_fillDistance_of_mem hrange_bd (Set.mem_range_self s₁.1)
-    have hd2 : dist (p s₂.1) t.1 ≤ Metric.fillDistance (T : Set E) (Set.range p) := by
-      have hspec : dist (p s₂.1) (assign s₂).1 = Metric.infDist (p s₂.1) (T : Set E) :=
+      rw [hspec]; exact Metric.le_fillDistance_of_mem hrange_bd (Set.mem_range_self s₁.val)
+    have hd2 : dist (p s₂.val) t.val ≤ Metric.fillDistance (T : Set E) (Set.range p) := by
+      have hspec : dist (p s₂.val) (assign s₂).val = Metric.infDist (p s₂.val) (T : Set E) :=
         (hnearest s₂).choose_spec
       rw [← heq] at hspec
-      have hspec' : dist (p s₂.1) t.1 = Metric.infDist (p s₂.1) (T : Set E) := hspec
-      rw [hspec']; exact Metric.le_fillDistance_of_mem hrange_bd (Set.mem_range_self s₂.1)
-    have htri : dist (p s₁.1) (p s₂.1) ≤ 2 * Metric.fillDistance (T : Set E) (Set.range p) := by
-      linarith [dist_triangle (p s₁.1) t.1 (p s₂.1), dist_comm t.1 (p s₂.1)]
+      have hspec' : dist (p s₂.val) t.val = Metric.infDist (p s₂.val) (T : Set E) := hspec
+      rw [hspec']; exact Metric.le_fillDistance_of_mem hrange_bd (Set.mem_range_self s₂.val)
+    have htri : dist (p s₁.val) (p s₂.val) ≤ 2 * Metric.fillDistance (T : Set E) (Set.range p) := by
+      linarith [dist_triangle (p s₁.val) t.val (p s₂.val), dist_comm t.val (p s₂.val)]
     have hcov :
         Metric.fillDistance (p '' (fpsSubset p i₀ k : Set (Fin n))) (Set.range p) ≤
-          dist (p s₁.1) (p s₂.1) := by
+          dist (p s₁.val) (p s₂.val) := by
       have hfd :
           Metric.fillDistance (p '' (fpsSubset p i₀ k : Set (Fin n))) (Set.range p) ≤
             pointSubsetDist p (fpsSubset p i₀ k) idxNext :=
         pointSubsetDist_fpsNextIndex_ge_fillDistance p i₀ hk le_rfl hrem
       rw [pointSubsetDist_def] at hfd
-      rcases Finset.mem_insert.mp s₁.2 with h1 | h1 <;>
-        rcases Finset.mem_insert.mp s₂.2 with h2 | h2
+      rcases Finset.mem_insert.mp s₁.property with h1 | h1 <;>
+        rcases Finset.mem_insert.mp s₂.property with h2 | h2
       · exact absurd (h1.trans h2.symm) hs₁₂
       · rw [h1]; exact hfd.trans (Metric.infDist_le_dist_of_mem (Set.mem_image_of_mem p h2))
       · rw [h2]; exact hfd.trans ((Metric.infDist_le_dist_of_mem

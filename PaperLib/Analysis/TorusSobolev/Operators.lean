@@ -41,6 +41,11 @@ identities, exact $H^1$ norm decomposition, genuine pointwise character multipli
   `UnitAddTorus.exists_L2_not_memTorusSobolev_one`,
   `UnitAddTorus.exists_torusSobolev_one_not_mem_two`: concrete spectral evaluation and strict
   separation witnesses $L^2 \setminus H^1$ and $H^1 \setminus H^2$.
+
+## References
+
+* Loris Arnold, *Behavior of Kreiss bounded $C_0$-semigroups on a Hilbert space*,
+  arXiv:2206.10426 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -621,7 +626,7 @@ theorem norm_mulCharL2 {d : ℕ} {L : ℝ} (k₀ : Fin d → ℤ)
       filter_upwards [coeFn_mulCharL2 k₀ h] with z hz
       rw [hz, RCLike.inner_apply, RCLike.inner_apply, map_mul]
       have hunit : mFourier k₀ z * conj (mFourier k₀ z) = 1 := by
-        rw [← mFourier_neg, ← mFourier_add, add_neg_cancel, mFourier_zero, ContinuousMap.one_apply]
+        rw [← mFourier_neg, ← mFourier_add, add_neg_cancel, mFourier_zero, one_apply]
       calc mFourier k₀ z * h z * (conj (mFourier k₀ z) * conj (h z))
           = (mFourier k₀ z * conj (mFourier k₀ z)) * (h z * conj (h z)) := by ring
         _ = h z * conj (h z) := by rw [hunit, one_mul]

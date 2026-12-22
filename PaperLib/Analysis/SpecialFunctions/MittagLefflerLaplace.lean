@@ -42,6 +42,12 @@ right half-plane via the identity theorem.
 - `Real.integrableOn_exp_neg_mul_rpow_mul_mittagLeffler_self_of_two_lt`,
   `Real.integral_exp_neg_mul_rpow_mul_mittagLeffler_self_of_two_lt`: integrability and exact
   Laplace transform for $\alpha > 2$, $c > 0$, $s > c^{1/\alpha} \cos(\pi / \alpha)$.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,11 @@ normed and Hilbert spaces without assuming Lipschitz continuity of the forward m
 * `ProbabilityTheory.exists_nonLipschitz_sqrt_abs_inverseProblem_witness`: concrete nontrivial
   witness on $\mathbb{R}$ with standard Gaussian prior and non-Lipschitz continuous forward map
   $G(\theta) = \sqrt{|\theta|}$.
+
+## References
+
+* Heiko Gimperlein, Michael Oberguggenberger, *A pedestrian's approach to Bayesian methods for
+  inverse problems*, arXiv:2610.18468 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

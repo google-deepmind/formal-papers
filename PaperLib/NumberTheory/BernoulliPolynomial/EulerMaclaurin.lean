@@ -24,6 +24,11 @@ identities for the complex digamma function (`Complex.sum_Ico_inv_add_eq_digamma
 - `Bernoulli.euler_maclaurin_sum_range`: Lampret's Euler–Maclaurin summation formula on $[0, 1]$.
 - `Complex.sum_Ico_inv_add_eq_digamma_sub`, `Complex.digamma_one_sub_sub_digamma_one_add`: finite
   shifted harmonic difference and shifted reflection identity for `Complex.digamma`.
+
+## References
+
+* Brian Nguyen, *Polynomial formulations of Multivariable Arithmetic Progressions of Alternating
+  Powers*, arXiv:2312.00974 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -63,36 +63,41 @@ $w(X) = \sup_{\|x\|_2 = 1} |\langle x, X x \rangle|$:
 
 ## Source correspondence
 
-- `\label{def:an-matrix-hadamard-finprod}`: `Matrix.hadamardFinProd`,
+- `Matrix.hadamardFinProd`,
   `Matrix.hadamardFinProd_def`, `Matrix.hadamardFinProd_apply`.
-- `\label{prop:an-matrix-hadamard-finprod-basic}`: `Matrix.hadamardFinProd_zero`,
+- `Matrix.hadamardFinProd_zero`,
   `Matrix.hadamardFinProd_one`, `Matrix.hadamardFinProd_two`, `Matrix.hadamardFinProd_succ`,
   `Matrix.hadamardFinProd_smul`, `Matrix.transpose_hadamardFinProd`,
   `Matrix.conjTranspose_hadamardFinProd`, `Matrix.isHermitian_hadamardFinProd`.
-- `\label{thm:an-matrix-numrad-sq}`: `Matrix.numericalRadius_sq_le`.
-- `\label{thm:an-matrix-numrad-mul}`: `Matrix.numericalRadius_mul_le_four_mul`,
+- `Matrix.numericalRadius_sq_le`.
+- `Matrix.numericalRadius_mul_le_four_mul`,
   `Matrix.Commute.numericalRadius_mul_le_two_mul`,
   `Matrix.Commute.numericalRadius_mul_le_of_isStarNormal_left`,
   `Matrix.Commute.numericalRadius_mul_le_of_isStarNormal_right`.
-- `\label{prop:an-matrix-numrad-kronecker-hadamard}`: `Matrix.numericalRadius_kronecker_one_le`,
+- `Matrix.numericalRadius_kronecker_one_le`,
   `Matrix.numericalRadius_one_kronecker_le`, `Matrix.numericalRadius_hadamard_le_kronecker`.
-- `\label{thm:an-matrix-numrad-hadamard-normal-ando}`:
+-
   `Matrix.numericalRadius_hadamard_le_of_isStarNormal_left`,
   `Matrix.numericalRadius_hadamard_le_of_isStarNormal_right`,
   `Matrix.numericalRadius_hadamardFinProd_le_of_isHermitian`,
   `Matrix.numericalRadius_hadamard_le_two_mul`.
-- `\label{thm:an-matrix-numrad-hadamard-possemidef}`:
+-
   `Matrix.PosSemidef.numericalRadius_hadamard_le_of_re_diag_le`,
   `Matrix.PosSemidef.numericalRadius_hadamard_le_sup'_re_diag_mul`,
   `Matrix.PosSemidef.numericalRadius_hadamard_le_of_diag_eq_one`.
-- `\label{def:an-matrix-nilpotent-shift-two}`: `Matrix.nilpotentShiftTwo`,
+- `Matrix.nilpotentShiftTwo`,
   `Matrix.nilpotentShiftTwo_def`, `Matrix.nilpotentShiftTwo_apply`.
-- `\label{prop:an-matrix-numrad-sharpness}`: `Matrix.numericalRadius_nilpotentShiftTwo`,
+- `Matrix.numericalRadius_nilpotentShiftTwo`,
   `Matrix.numericalRadius_transpose_nilpotentShiftTwo`,
   `Matrix.numericalRadius_mul_nilpotentShiftTwo_transpose`,
   `Matrix.numericalRadius_hadamard_nilpotentShiftTwo_self`,
   `Matrix.exists_commute_numericalRadius_mul_eq_two_mul`,
   `Matrix.numericalRadius_hadamard_of_one_nilpotentShiftTwo_lt_mul`.
+
+## References
+
+* Mohammad Alakhrass, *Numerical Radius of Products of Special Matrices*, arXiv:2207.08721
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

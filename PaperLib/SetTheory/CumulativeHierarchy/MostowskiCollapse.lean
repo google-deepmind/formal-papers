@@ -82,14 +82,14 @@ theorem _root_.Subrel.isExtensional_of_downwardClosed {α : Type*} {r : α → �
     [IsExtensional r] {p : α → Prop} (hp : ∀ ⦃x⦄, p x → ∀ ⦃y⦄, r y x → p y) :
     IsExtensional (Subrel r p) where
   extensional a b h := Subtype.ext <| IsExtensional.extensional (r := r) fun c ↦
-    ⟨fun hca ↦ (h ⟨c, hp a.2 hca⟩).mp hca, fun hcb ↦ (h ⟨c, hp b.2 hcb⟩).mpr hcb⟩
+    ⟨fun hca ↦ (h ⟨c, hp a.property hca⟩).mp hca, fun hcb ↦ (h ⟨c, hp b.property hcb⟩).mpr hcb⟩
 
 /-- Predecessor fibers of a subrelation `Subrel r p` inherit `Small.{u}` from the ambient relation
 `r`. -/
 instance _root_.Subrel.instSmallPredecessors {α : Type v} (r : α → α → Prop)
     [∀ a : α, Small.{u} {b : α // r b a}] (p : α → Prop) (a : Subtype p) :
     Small.{u} {b : Subtype p // Subrel r p b a} :=
-  small_of_injective (β := {b : α // r b a.1}) (f := fun b ↦ ⟨b.1.1, b.2⟩) fun _ _ h ↦
+  small_of_injective (β := {b : α // r b a.val}) (f := fun b ↦ ⟨b.val.val, b.property⟩) fun _ _ h ↦
     Subtype.ext (Subtype.ext (Subtype.mk.inj h))
 
 /-- Pulling back an extensional relation `s` along a relation embedding `f : r ↪r s` with downward
@@ -190,7 +190,7 @@ namespace ZFSet
 `M` is `u`-small. -/
 instance instSmallSubtypeSubrelMem (M : Set ZFSet.{u}) (a : M) :
     Small.{u} {b : M // Subrel (· ∈ ·) (· ∈ M) b a} :=
-  small_of_injective (β := a.1) (f := fun b ↦ ⟨b.1.1, b.2⟩) fun _ _ h ↦
+  small_of_injective (β := a.val) (f := fun b ↦ ⟨b.val.val, b.property⟩) fun _ _ h ↦
     Subtype.ext (Subtype.ext (Subtype.mk.inj h))
 
 section Collapse
@@ -201,13 +201,13 @@ variable {α : Type v}
 defined by well-founded recursion via $\pi_r(a) = \{\pi_r(b) \mid r\,b\,a\}$. -/
 noncomputable def mostowskiCollapse (r : α → α → Prop) [wf : WellFounded r]
     [∀ a : α, Small.{u} {b : α // r b a}] (a : α) : ZFSet.{u} :=
-  wf.fix (fun x ih ↦ ZFSet.range fun b : {b : α // r b x} ↦ ih b.1 b.2) a
+  wf.fix (fun x ih ↦ ZFSet.range fun b : {b : α // r b x} ↦ ih b.val b.property) a
 
 /-- Recursive unfolding equation for `ZFSet.mostowskiCollapse`. -/
 theorem mostowskiCollapse_def (r : α → α → Prop) [wf : WellFounded r]
     [∀ a : α, Small.{u} {b : α // r b a}] (a : α) :
     mostowskiCollapse.{u, v} r a =
-      ZFSet.range fun b : {b : α // r b a} ↦ mostowskiCollapse.{u, v} r b.1 :=
+      ZFSet.range fun b : {b : α // r b a} ↦ mostowskiCollapse.{u, v} r b.val :=
   wf.fix_eq _ a
 
 section SetLike
@@ -220,7 +220,7 @@ variable {r : α → α → Prop} [WellFounded r] [∀ a : α, Small.{u} {b : α
 theorem mem_mostowskiCollapse_iff {a : α} {y : ZFSet.{u}} :
     y ∈ mostowskiCollapse.{u, v} r a ↔ ∃ b : α, r b a ∧ mostowskiCollapse.{u, v} r b = y := by
   rw [mostowskiCollapse_def, mem_range]
-  exact ⟨fun ⟨b, hb⟩ ↦ ⟨b.1, b.2, hb⟩, fun ⟨b, hba, hb⟩ ↦ ⟨⟨b, hba⟩, hb⟩⟩
+  exact ⟨fun ⟨b, hb⟩ ↦ ⟨b.val, b.property, hb⟩, fun ⟨b, hba, hb⟩ ↦ ⟨⟨b, hba⟩, hb⟩⟩
 
 /-- Related elements map to `∈`-related sets under `ZFSet.mostowskiCollapse`. -/
 theorem mostowskiCollapse_mem_of_rel {a b : α} (h : r b a) :
@@ -302,7 +302,7 @@ theorem eq_and_class_eq_range_mostowskiCollapse_of_relIso {M : Set ZFSet.{u}}
     rw [eq_mostowskiCollapse_iff]
     intro a y
     refine ⟨fun hy ↦ ?_, ?_⟩
-    · have hyM : y ∈ M := hM (e a).1 (e a).2 y hy
+    · have hyM : y ∈ M := hM (e a).val (e a).property y hy
       refine ⟨e.symm ⟨y, hyM⟩, ?_, ?_⟩
       · rw [← e.map_rel_iff, e.apply_symm_apply]
         exact hy
@@ -314,7 +314,7 @@ theorem eq_and_class_eq_range_mostowskiCollapse_of_relIso {M : Set ZFSet.{u}}
   · rw [← hfeq, e.apply_symm_apply]
   · rintro ⟨a, rfl⟩
     rw [← hfeq]
-    exact (e a).2
+    exact (e a).property
 
 end SetLike
 
@@ -391,10 +391,10 @@ noncomputable def mostowskiCollapseRelIso (r : α → α → Prop) [WellFounded 
     [Relation.IsExtensional r] :
     r ≃r Subrel (· ∈ ·) (· ∈ mostowskiCollapseSet.{u, v} r) where
   toFun a := ⟨mostowskiCollapse.{u, v} r a, mostowskiCollapse_mem_mostowskiCollapseSet a⟩
-  invFun y := (mem_mostowskiCollapseSet_iff.mp y.2).choose
+  invFun y := (mem_mostowskiCollapseSet_iff.mp y.property).choose
   left_inv a := mostowskiCollapse_injective
     (mem_mostowskiCollapseSet_iff.mp (mostowskiCollapse_mem_mostowskiCollapseSet a)).choose_spec
-  right_inv y := Subtype.ext (mem_mostowskiCollapseSet_iff.mp y.2).choose_spec
+  right_inv y := Subtype.ext (mem_mostowskiCollapseSet_iff.mp y.property).choose_spec
   map_rel_iff' := mostowskiCollapse_mem_mostowskiCollapse_iff
 
 section SmallExtensional
@@ -411,7 +411,7 @@ theorem mostowskiCollapseRelIso_apply_coe (a : α) :
 /-- Applying `mostowskiCollapse r` to `(mostowskiCollapseRelIso r).symm y` recovers `y.1`. -/
 @[simp]
 theorem mostowskiCollapse_mostowskiCollapseRelIso_symm (y : mostowskiCollapseSet.{u, v} r) :
-    mostowskiCollapse.{u, v} r ((mostowskiCollapseRelIso.{u, v} r).symm y) = y.1 := by
+    mostowskiCollapse.{u, v} r ((mostowskiCollapseRelIso.{u, v} r).symm y) = y.val := by
   rw [← mostowskiCollapseRelIso_apply_coe, RelIso.apply_symm_apply]
 
 /-- Inverse evaluation of `mostowskiCollapseRelIso r` on a collapsed element. -/
@@ -454,7 +454,7 @@ section Rigidity
 
 /-- The Mostowski collapse of a transitive `ZFSet` under `∈` acts as the subtype coercion. -/
 theorem IsTransitive.mostowskiCollapse_subrel {T : ZFSet.{u}} (hT : T.IsTransitive) (x : T) :
-    mostowskiCollapse.{u, u + 1} (Subrel (· ∈ ·) (· ∈ T)) x = x.1 :=
+    mostowskiCollapse.{u, u + 1} (Subrel (· ∈ ·) (· ∈ T)) x = x.val :=
   ((eq_and_set_eq_mostowskiCollapseSet_of_relIso hT
     (RelIso.refl (Subrel (· ∈ ·) (· ∈ T)))).2 x).symm
 
@@ -468,7 +468,7 @@ theorem IsTransitive.mostowskiCollapseSet_subrel {T : ZFSet.{u}} (hT : T.IsTrans
 `T₁ = T₂` and acts as the identity on every element of `T₁`. -/
 theorem IsTransitive.eq_and_relIso_apply_eq {T₁ T₂ : ZFSet.{u}} (h₁ : T₁.IsTransitive)
     (h₂ : T₂.IsTransitive) (e : Subrel (· ∈ ·) (· ∈ T₁) ≃r Subrel (· ∈ ·) (· ∈ T₂)) :
-    T₁ = T₂ ∧ ∀ x : T₁, (e x : ZFSet.{u}) = x.1 := by
+    T₁ = T₂ ∧ ∀ x : T₁, (e x : ZFSet.{u}) = x.val := by
   obtain ⟨hT₂, he⟩ := eq_and_set_eq_mostowskiCollapseSet_of_relIso h₂ e
   exact ⟨h₁.mostowskiCollapseSet_subrel.symm.trans hT₂.symm,
     fun x ↦ (he x).trans (h₁.mostowskiCollapse_subrel x)⟩

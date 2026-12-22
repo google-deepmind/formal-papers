@@ -7,7 +7,6 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.PrincipalIdealDomain
 
-import PaperLib.GroupTheory.FiniteAbelian.InvariantFactors
 import Mathlib.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Divisibility
@@ -530,7 +529,7 @@ private lemma index_range_mulVecLin_eq_natAbs_det {d : ℕ} {N : Matrix (Fin d) 
     (LinearMap.range N.mulVecLin).toAddSubgroup.index = N.det.natAbs := by
   have h := LinearMap.index_range_eq_natAbs_det_toMatrix (Pi.basisFun ℤ (Fin d))
     (Pi.basisFun ℤ (Fin d)) N.mulVecLin
-  rwa [LinearMap.det_toMatrix, ← Matrix.toLin'_apply', LinearMap.det_toLin'] at h
+  rwa [LinearMap.det_toMatrix, Matrix.det_mulVecLin] at h
 
 private lemma exists_matrix_range_mulVecLin_of_finiteIndex (L : AddSubgroup (Fin 2 → ℤ))
     [L.FiniteIndex] :
@@ -544,14 +543,14 @@ private lemma exists_matrix_range_mulVecLin_of_finiteIndex (L : AddSubgroup (Fin
     simp only [Submodule.mem_toAddSubgroup, LinearMap.mem_range, AddMonoidHom.coe_toIntLinearMap,
       AddMonoidHom.coe_comp, Function.comp_apply, AddSubgroup.coe_subtype,
       AddEquiv.coe_toAddMonoidHom, f]
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e.symm y).2, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ (e.symm y).property, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
   let N : Matrix (Fin 2) (Fin 2) ℤ := LinearMap.toMatrix' f
-  have hN_lin : N.mulVecLin = f := by rw [← Matrix.toLin'_apply', Matrix.toLin'_toMatrix']
+  have hN_lin : N.mulVecLin = f := LinearMap.mulVecLin_toMatrix' f
   have hidx : L.index = N.det.natAbs := by
     have h := LinearMap.index_range_eq_natAbs_det_toMatrix (Pi.basisFun ℤ (Fin 2))
       (Pi.basisFun ℤ (Fin 2)) f
     rw [LinearMap.det_toMatrix] at h
-    rw [← hrange, h, ← hN_lin, ← Matrix.toLin'_apply', LinearMap.det_toLin']
+    rw [← hrange, h, ← hN_lin, Matrix.det_mulVecLin]
   have hN_det : N.det ≠ 0 := by
     rw [← Int.natAbs_ne_zero, ← hidx]; exact AddSubgroup.index_ne_zero_of_finite
   exact ⟨N, hN_det, by rw [hN_lin, hrange], hidx⟩
@@ -753,11 +752,16 @@ theorem isAddCyclic_quotient_iff_latticeMultiplicity2D_eq_one
   · intro hcyc
     by_contra hne
     have he_gt : 1 < e := lt_of_le_of_ne he_pos (Ne.symm hne)
-    have hgcd : 1 < Nat.gcd e q := by rwa [Nat.gcd_eq_left hedvd]
-    have hinv := AddCommGroup.invariantFactors_zmod_prod_zmod_of_one_lt_gcd hgcd
-    have hlen := AddCommGroup.isAddCyclic_iff_length_invariantFactors_le_one.mp hcyc
-    rw [hinv, List.length_cons, List.length_singleton] at hlen
-    omega
+    obtain ⟨g, hg⟩ := hcyc.exists_generator
+    have hord : addOrderOf g = e * q := by
+      rw [addOrderOf_eq_card_of_forall_mem_zmultiples hg, Nat.card_eq_fintype_card,
+        Fintype.card_prod, ZMod.card, ZMod.card]
+    have hqg : q • g = 0 := Prod.ext
+      (by rw [Prod.smul_fst, nsmul_eq_mul, Prod.fst_zero,
+        (ZMod.natCast_eq_zero_iff q e).mpr hedvd, zero_mul])
+      (by rw [Prod.smul_snd, nsmul_eq_mul, Prod.snd_zero, ZMod.natCast_self, zero_mul])
+    have hle : e * q ≤ q := Nat.le_of_dvd hq_pos (hord ▸ addOrderOf_dvd_of_nsmul_eq_zero hqg)
+    nlinarith
   · intro he1
     let hprod : (ZMod e × ZMod q) ≃+ ZMod q :=
       { toFun := fun p ↦ p.2

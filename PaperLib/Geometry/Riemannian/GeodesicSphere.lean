@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Nonsingular
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 
 /-!
 # Geodesic Spheres and Product Sphere-Euclidean Embeddings in Constant Curvature
@@ -23,8 +23,6 @@ round metrics of radius `curvatureSine b r'`, constant sectional curvature
 `geodesicSphereSectionalCurvature b r'`, and product sphere-Euclidean isometric embeddings.
 
 ## Main declarations
-* `TauCeti.curvatureSine_mul_sq_one_mul`: scaling identity
-  `curvatureSine (b * r' ^ 2) 1 * r' = curvatureSine b r'` for `0 ≤ r'`.
 * `TauCeti.geodesicSphereMap`, `TauCeti.geodesicSphereMap_def`, `TauCeti.geodesicSphereMap_apply`:
   geodesic-sphere parametrization `q ↦ exp_p (r' • e q)`.
 * `TauCeti.isIsometricEmbedding_geodesicSphereMap`, `TauCeti.range_geodesicSphereMap_eq`,
@@ -50,28 +48,9 @@ noncomputable section
 
 namespace TauCeti
 
-/-! ### 1. Curvature-sine scaling and geodesic spheres in constant curvature -/
+/-! ### 1. Geodesic spheres in constant curvature -/
 
 section GeodesicSphere
-
-/-- Scaling identity relating `curvatureSine (b * r' ^ 2) 1` and `curvatureSine b r'` for
-`0 ≤ r'`. -/
-theorem curvatureSine_mul_sq_one_mul {b r' : ℝ} (hr' : 0 ≤ r') :
-    curvatureSine (b * r' ^ 2) 1 * r' = curvatureSine b r' := by
-  rcases hr'.eq_or_lt with rfl | hr'pos
-  · simp
-  rcases lt_trichotomy 0 b with hb | rfl | hb
-  · have hbr : 0 < b * r' ^ 2 := mul_pos hb (pow_pos hr'pos 2)
-    rw [curvatureSine_of_pos hbr, curvatureSine_of_pos hb, mul_one,
-      Real.sqrt_mul hb.le, Real.sqrt_sq hr'pos.le]
-    have hne : Real.sqrt b ≠ 0 := (Real.sqrt_pos.mpr hb).ne'
-    field_simp [hr'pos.ne', hne]
-  · simp
-  · have hbr : b * r' ^ 2 < 0 := mul_neg_of_neg_of_pos hb (pow_pos hr'pos 2)
-    rw [curvatureSine_of_neg hbr, curvatureSine_of_neg hb, mul_one, ← neg_mul,
-      Real.sqrt_mul (neg_nonneg.mpr hb.le), Real.sqrt_sq hr'pos.le]
-    have hne : Real.sqrt (-b) ≠ 0 := (Real.sqrt_pos.mpr (neg_pos.mpr hb)).ne'
-    field_simp [hr'pos.ne', hne]
 
 section GeodesicSphereBasic
 
@@ -116,7 +95,7 @@ theorem range_geodesicSphereMap_eq {d : ℕ} (p : N)
   · rintro ⟨q, rfl⟩
     refine ⟨r' • e (q : EuclideanSpace ℝ (Fin (d + 1))), ?_, rfl⟩
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg hr'.le, e.norm_map,
-      mem_sphere_zero_iff_norm.mp q.2, mul_one]
+      mem_sphere_zero_iff_norm.mp q.property, mul_one]
   · rintro ⟨v, hv, rfl⟩
     have hvnorm : ‖v‖ = r' := mem_sphere_zero_iff_norm.mp hv
     let u : EuclideanSpace ℝ (Fin (d + 1)) := r'⁻¹ • e.symm v
@@ -157,7 +136,7 @@ theorem isIsometricEmbedding_geodesicSphereMap [J.Boundaryless] [T2Space N] {d :
     rw [mem_ball_zero_iff]
     change ‖r' • e (q : EuclideanSpace ℝ (Fin (d + 1)))‖ < r
     rw [norm_smul, Real.norm_of_nonneg hr'.le, e.norm_map,
-      mem_sphere_zero_iff_norm.mp q.2, mul_one]
+      mem_sphere_zero_iff_norm.mp q.property, mul_one]
     exact hrr'
   have hmem_exp (q : Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) :
       L (q : EuclideanSpace ℝ (Fin (d + 1))) ∈ Manifold.expDomain J N p :=
@@ -177,7 +156,7 @@ theorem isIsometricEmbedding_geodesicSphereMap [J.Boundaryless] [T2Space N] {d :
     have hxnorm : ‖x‖ = r' := by
       change ‖r' • e (q : EuclideanSpace ℝ (Fin (d + 1)))‖ = r'
       rw [norm_smul, Real.norm_of_nonneg hr'.le, e.norm_map,
-        mem_sphere_zero_iff_norm.mp q.2, mul_one]
+        mem_sphere_zero_iff_norm.mp q.property, mul_one]
     have hexp_diff :
         MDifferentiableAt 𝓘(ℝ, TangentSpace J p) J (Manifold.riemannianExp J N p) x :=
       ((Manifold.contMDiffOn_riemannianExp (I := J) (M := N) p _ (hmem_exp q)).contMDiffAt
@@ -200,7 +179,9 @@ theorem isIsometricEmbedding_geodesicSphereMap [J.Boundaryless] [T2Space N] {d :
       have h1 := mfderiv_comp_apply (I := 𝓡 d) (I' := 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))))
         (I'' := 𝓘(ℝ, TangentSpace J p)) q L.mdifferentiableAt hι u
       rw [L.mfderiv_eq] at h1
-      exact h1.trans (congrArg L (mvfderiv_apply_eq_mfderiv_apply _ q u).symm)
+      exact h1.trans (congrArg L
+        ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ q u).trans
+          (NormedSpace.fromTangentSpace_apply _ _)).symm)
     have hcomp_v (u : TangentSpace (𝓡 d) q) :
         mfderiv (𝓡 d) J (geodesicSphereMap J N p e r') q u =
           mfderiv 𝓘(ℝ, TangentSpace J p) J (Manifold.riemannianExp J N p) x
@@ -234,7 +215,7 @@ theorem isIsometricEmbedding_geodesicSphereMap [J.Boundaryless] [T2Space N] {d :
       change ⟪r' • e _, r' • e _⟫_ℝ = _
       rw [real_inner_smul_left, real_inner_smul_right, e.inner_map_map, ← mul_assoc, sq]
     refine hmetric.trans ?_
-    rw [hLinner, ← mul_assoc, ← mul_pow, curvatureSine_mul_sq_one_mul hr'.le]
+    rw [hLinner, ← mul_assoc, ← mul_pow, mul_comm _ r', mul_curvatureSine_mul_sq, mul_one]
     change _ = (sphereRoundMetricOfRadius (curvatureSine b r') hdom.curvatureSine_pos).inner q v w
     rw [sphereRoundMetricOfRadius_inner, inner_tangentSpace_sphere]
   exact isIsometricEmbedding_of_isIsometricImmersion_of_injective
@@ -260,7 +241,7 @@ theorem dist_geodesicSphereMap_eq {d : ℕ} {p : N}
     dist p (geodesicSphereMap J N p e r' q) = r' := by
   have hvnorm : ‖r' • e (q : EuclideanSpace ℝ (Fin (d + 1)))‖ = r' := by
     rw [norm_smul, Real.norm_of_nonneg hr'.le, e.norm_map,
-      mem_sphere_zero_iff_norm.mp q.2, mul_one]
+      mem_sphere_zero_iff_norm.mp q.property, mul_one]
   have hv : r' • e (q : EuclideanSpace ℝ (Fin (d + 1))) ∈ Metric.ball (0 : TangentSpace J p) r := by
     rw [mem_ball_zero_iff, hvnorm]
     exact hrr'

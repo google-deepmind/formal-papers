@@ -69,6 +69,11 @@ with `1 ≤ k` and `2 * k ≤ n`:
   `Finset.sum_card_le_of_pairwiseCrossIntersecting_coe`,
   `Finset.sum_card_eq_of_pairwiseCrossIntersecting_only_if`,
   `Finset.sum_card_eq_iff_isCrossIntersectingSumExtremalTuple`.
+
+## References
+
+* Mingyang Guo, Hongliang Lu, *A stability result for almost perfect matchings*,
+  arXiv:2404.09720 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -447,7 +452,7 @@ private lemma exists_perm_map_eq_of_card_eq {α : Type*} [Finite α] {E F : Fins
   change (Equiv.Set.sumCompl (F : Set α))
       ((Equiv.sumCongr e₁ e₂) ((Equiv.Set.sumCompl (E : Set α)).symm x)) ∈ F
   rw [hsum]
-  exact (e₁ ⟨x, hx⟩).2
+  exact (e₁ ⟨x, hx⟩).property
 
 /-- Permutation characterization of `Finset.IsCommonStarTuple` on `Fin n`: `𝒜` is a common
 `k`-star tuple if and only if some permutation of `Fin n` sends every `𝒜 i` to the canonical

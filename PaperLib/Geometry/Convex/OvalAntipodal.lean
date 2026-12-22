@@ -62,6 +62,12 @@ $\gamma'(u) = \rho(u)\,(\cos u, \sin u)$:
 - `ConvexGeometry.trefoilOvalRadius`, `ConvexGeometry.trefoilOvalCurve`,
   `ConvexGeometry.trefoilOvalRadius_antipodal_ncard_eq_three`: strictly convex $3$-fold oval
   showing sharpness of the lower bound $3$.
+
+## References
+
+* Michał Zwierzyński, *Singularities of the Wigner Caustic and the Centre Symmetry Set of
+  Frontal Curves in the Euclidean Plane*, arXiv:2609.14653 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -40,6 +40,14 @@ Multiplicative--Additive Classical Linear Logic ($\mathrm{MALL}$):
 - `LinearLogic.MALLDeriv.dne`, `LinearLogic.MALLProves.dne`,
   `LinearLogic.MALLDeriv.subs`, `LinearLogic.MALLDeriv.HasBotMinorPremises.subs`,
   `LinearLogic.MALLProves.subs`, `LinearLogic.MALLDeriv.tensorComm`.
+
+## References
+
+* Barroso-Nascimento, V., Piotrovskaya, E., & Pimentel, E. (2025), A Proof-Theoretic Approach to
+  the Semantics of Classical Linear Logic, arXiv:2504.08349 (originating CC-BY-4.0 paper
+  defining this bespoke MALL natural deduction presentation)
+* Girard, J.-Y. (1987), Linear Logic, Theoretical Computer Science 50(1):1-101,
+  doi:10.1016/0304-3975(87)90045-4 (classical foundational reference for MALL)
 -/
 
 @[expose] public section
@@ -962,14 +970,14 @@ private noncomputable def subsAux {α : Type u} {Γ : Multiset (MALLFormula α)}
 `d₂ : MALLDeriv (Δ + {φ}) ψ`, obtain a derivation of `MALLDeriv (Γ + Δ) ψ`. -/
 noncomputable def subs {α : Type u} {Γ Δ : Multiset (MALLFormula α)} {φ ψ : MALLFormula α}
     (d₁ : MALLDeriv Γ φ) (d₂ : MALLDeriv (Δ + {φ}) ψ) : MALLDeriv (Γ + Δ) ψ :=
-  (subsAux d₁ d₂ rfl).1
+  (subsAux d₁ d₂ rfl).val
 
 /-- Substitution admissibility preserves `HasBotMinorPremises`. -/
 theorem HasBotMinorPremises.subs {α : Type u} {Γ Δ : Multiset (MALLFormula α)}
     {φ ψ : MALLFormula α} {d₁ : MALLDeriv Γ φ} {d₂ : MALLDeriv (Δ + {φ}) ψ}
     (hd₁ : d₁.HasBotMinorPremises) (hd₂ : d₂.HasBotMinorPremises) :
     (d₁.subs d₂).HasBotMinorPremises :=
-  (subsAux d₁ d₂ rfl).2 hd₁ hd₂
+  (subsAux d₁ d₂ rfl).property hd₁ hd₂
 
 end SubstitutionAux
 

@@ -24,6 +24,12 @@ and Ball–Groenewald–Malakorn (2005):
 Kalman reachability, observability, minimality, reduction, and isomorphism theory live in
 `PaperLib.Optimization.RobustControl.DiscreteLFTRealization`.
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Mihály Petreczky, Ziad Alkhoury, Guillaume Mercère, *On the equivalence between functionally
+  affine LPV state-space representations and LFT models*, arXiv:2505.14993 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,7 +4,7 @@ public import PaperLib.Analysis.LaplaceTransform.AbateWhitt.DiniFourier
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Mittag-Leffler and Prabhakar Special Functions and Their Laplace Transforms
@@ -26,10 +26,12 @@ fractional power-kernel derivatives on $(0, \infty)$, and unilateral Laplace tra
   `Real.mittagLeffler_pos`: entireness, smoothness, and strict positivity.
 - `Complex.mittagLeffler_one_one`, `Complex.mul_mittagLeffler_one_two`,
   `Complex.mittagLeffler_two_one_sq`, `Complex.mittagLeffler_two_one_neg_sq`,
-  `Complex.mul_mittagLeffler_two_two_sq`, `Complex.mul_mittagLeffler_two_two_neg_sq`: classical
-  exponential, hyperbolic, and trigonometric special cases (with real counterparts).
+  `Complex.mul_mittagLeffler_two_two_sq`, `Complex.mul_mittagLeffler_two_two_neg_sq`,
+  `Real.mittagLefflerOne_three_neg_cube`, `Real.mittagLefflerOne_four_neg_pow_four`: classical
+  exponential, hyperbolic, trigonometric, and higher-integer special cases.
 - `Complex.mul_mittagLeffler_add_left`, `Complex.sub_one_mul_prabhakar_add`,
   `Complex.hasDerivAt_prabhakar`, `Complex.hasDerivAt_mittagLeffler`,
+  `Real.hasDerivAt_mittagLefflerOne`, `Real.mul_deriv_mittagLefflerOne`,
   `Real.hasDerivAt_rpow_mul_prabhakar`, `Real.hasDerivAt_mittagLefflerOne_mul_rpow`: parameter and
   fractional power-kernel differential recurrences.
 - `Real.integrableOn_exp_neg_mul_rpow_mul_prabhakar`,
@@ -40,7 +42,7 @@ fractional power-kernel derivatives on $(0, \infty)$, and unilateral Laplace tra
   `LaplaceTransform.realLaplaceTransform_mittagLefflerOne`: Laplace transforms on $|w| < s^\alpha$.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ContDiff ENNReal Nat Real Topology
@@ -50,7 +52,7 @@ namespace Complex
 /-! ### Complex Definitions, Origin Evaluations, and Pochhammer Reductions -/
 /-- Three-parameter complex Prabhakar function $E_{\alpha, \beta}^\gamma(z) = \sum_{n=0}^\infty
 \frac{(\gamma)_n}{n!\,\Gamma(\alpha n + \beta)} z^n$. -/
-noncomputable def prabhakar (α β γ z : ℂ) : ℂ :=
+@[expose] noncomputable def prabhakar (α β γ z : ℂ) : ℂ :=
   ∑' n : ℕ, (ascPochhammer ℂ n).eval γ / ((n.factorial : ℂ) * Complex.Gamma (α * n + β)) * z ^ n
 
 /-- Definitional unfolding of `Complex.prabhakar`. -/
@@ -59,14 +61,15 @@ lemma prabhakar_def (α β γ z : ℂ) : prabhakar α β γ z = ∑' n : ℕ,
 
 /-- Two-parameter complex Mittag-Leffler function $E_{\alpha, \beta}(z) = \sum_{n=0}^\infty
 \frac{z^n}{\Gamma(\alpha n + \beta)}$. -/
-noncomputable def mittagLeffler (α β z : ℂ) : ℂ := ∑' n : ℕ, z ^ n / Complex.Gamma (α * n + β)
+@[expose] noncomputable def mittagLeffler (α β z : ℂ) : ℂ :=
+  ∑' n : ℕ, z ^ n / Complex.Gamma (α * n + β)
 
 /-- Definitional unfolding of `Complex.mittagLeffler`. -/
 lemma mittagLeffler_def (α β z : ℂ) :
     mittagLeffler α β z = ∑' n : ℕ, z ^ n / Complex.Gamma (α * n + β) := rfl
 
 /-- One-parameter complex Mittag-Leffler function $E_\alpha(z) = E_{\alpha, 1}(z)$. -/
-noncomputable def mittagLefflerOne (α z : ℂ) : ℂ := mittagLeffler α 1 z
+@[expose] noncomputable def mittagLefflerOne (α z : ℂ) : ℂ := mittagLeffler α 1 z
 
 /-- Definitional unfolding of `Complex.mittagLefflerOne`. -/
 lemma mittagLefflerOne_def (α z : ℂ) : mittagLefflerOne α z = mittagLeffler α 1 z := rfl
@@ -109,19 +112,19 @@ namespace Real
 /-! ### Real Definitions, Origin Evaluations, and Pochhammer Reductions -/
 /-- Three-parameter real Prabhakar function $E_{\alpha, \beta}^\gamma(x)$, defined as the real
 part of `Complex.prabhakar` along $\mathbb{R}$. -/
-noncomputable def prabhakar (α β γ x : ℝ) : ℝ := (Complex.prabhakar α β γ x).re
+@[expose] noncomputable def prabhakar (α β γ x : ℝ) : ℝ := (Complex.prabhakar α β γ x).re
 
 /-- Definitional unfolding of `Real.prabhakar`. -/
 lemma prabhakar_def (α β γ x : ℝ) : prabhakar α β γ x = (Complex.prabhakar α β γ x).re := rfl
 
 /-- Two-parameter real Mittag-Leffler function $E_{\alpha, \beta}(x)$. -/
-noncomputable def mittagLeffler (α β x : ℝ) : ℝ := (Complex.mittagLeffler α β x).re
+@[expose] noncomputable def mittagLeffler (α β x : ℝ) : ℝ := (Complex.mittagLeffler α β x).re
 
 /-- Definitional unfolding of `Real.mittagLeffler`. -/
 lemma mittagLeffler_def (α β x : ℝ) : mittagLeffler α β x = (Complex.mittagLeffler α β x).re := rfl
 
 /-- One-parameter real Mittag-Leffler function $E_\alpha(x) = E_{\alpha, 1}(x)$. -/
-noncomputable def mittagLefflerOne (α x : ℝ) : ℝ := mittagLeffler α 1 x
+@[expose] noncomputable def mittagLefflerOne (α x : ℝ) : ℝ := mittagLeffler α 1 x
 
 /-- Definitional unfolding of `Real.mittagLefflerOne`. -/
 lemma mittagLefflerOne_def (α x : ℝ) : mittagLefflerOne α x = mittagLeffler α 1 x := rfl
@@ -237,10 +240,15 @@ theorem summable_pow_div_norm_Gamma {α : ℂ} (hα : 0 < α.re) (β : ℂ) {R :
     have hs_ne : s n ≠ 0 := fun h ↦ by simp [h] at hs_pos
     have harg : |(s n).arg| ≤ π - π / 2 := by
       linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs_pos)]
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-      (by positivity) (by linarith [Real.pi_pos]) harg hs_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-    have herr : 2 / ‖s n‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
+    have hst := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 2)
+      (by positivity) harg hs_ne).le
+    have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
+      rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four, div_pow,
+        Real.sq_sqrt (by norm_num)]
+      norm_num
+    rw [hsin, show (12 : ℝ) * (1 / 2) = 6 by norm_num] at hst
+    have herr : 1 / (6 * ‖s n‖) ≤ 2 :=
+      div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
     have hsn_le : ‖s n‖ ≤ (‖α‖ + ‖β‖ + 1) * (n : ℝ) := by
       have hn_ge : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn1
       calc ‖s n‖ ≤ ‖α * (n : ℂ)‖ + ‖β‖ := norm_add_le _ _
@@ -321,10 +329,10 @@ theorem analyticOnNhd_prabhakar {α : ℂ} (hα : 0 < α.re) (β γ : ℂ) :
     (ascPochhammer ℂ n).eval γ / ((n.factorial : ℂ) * Complex.Gamma (α * n + β))
   have hrad : p.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ p.le_radius_of_summable_norm ?_
-    refine (summable_norm_prabhakar_term hα β γ (Complex.ofReal r.1)).congr fun n ↦ ?_
+    refine (summable_norm_prabhakar_term hα β γ (Complex.ofReal r.val)).congr fun n ↦ ?_
     dsimp only [p]
     rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg r.2]
+      Real.norm_of_nonneg r.val_nonneg]
     rfl
   have hp : HasFPowerSeriesOnBall (prabhakar α β γ) p 0 ⊤ := by
     have h0 := p.hasFPowerSeriesOnBall (by simp [hrad])
@@ -569,6 +577,37 @@ theorem hasDerivAt_mittagLeffler {α : ℝ} (hα : 0 < α) (β x : ℝ) :
   rw [show mittagLeffler α β = prabhakar α β 1 from funext fun y ↦ (prabhakar_one_gamma α β y).symm]
   simpa [one_add_one_eq_two] using hasDerivAt_prabhakar hα β 1 x
 
+/-- Derivative of the one-parameter Mittag-Leffler function: for $\alpha > 0$ and
+$x \in \mathbb{R}$, $\frac{\mathrm{d}}{\mathrm{d}x} E_\alpha(x) = E_{\alpha, \alpha}(x) / \alpha$.
+-/
+theorem hasDerivAt_mittagLefflerOne {α : ℝ} (hα : 0 < α) (x : ℝ) :
+    HasDerivAt (Real.mittagLefflerOne α) (Real.mittagLeffler α α x / α) x := by
+  have hd : HasDerivAt (Real.mittagLefflerOne α) (Real.prabhakar α (α + 1) 2 x) x := by
+    rw [show Real.mittagLefflerOne α = Real.mittagLeffler α 1 from
+      funext fun y ↦ Real.mittagLefflerOne_def α y]
+    exact Real.hasDerivAt_mittagLeffler hα 1 x
+  refine hd.congr_deriv ?_
+  by_cases hx : x = 0
+  · subst hx
+    rw [Real.prabhakar_zero, Real.mittagLeffler_zero, Real.Gamma_add_one hα.ne', mul_inv,
+      div_eq_mul_inv, mul_comm]
+  · have h1 := Real.sub_one_mul_prabhakar_add hα 1 1 x
+    have h2 := Real.mul_mittagLeffler_add_left hα 0 x
+    rw [sub_self, zero_mul, zero_add, mul_one, one_add_one_eq_two,
+      Real.prabhakar_one_gamma] at h1
+    rw [add_zero, Real.Gamma_zero, inv_zero, sub_zero] at h2
+    have h3 : α * x * Real.prabhakar α (α + 1) 2 x = x * Real.mittagLeffler α α x :=
+      h1.trans h2.symm
+    have h4 : α * Real.prabhakar α (α + 1) 2 x = Real.mittagLeffler α α x := by
+      apply mul_right_cancel₀ hx
+      linarith
+    rw [← h4, mul_div_cancel_left₀ _ hα.ne']
+
+/-- Scaled derivative identity $\alpha E_\alpha'(x) = E_{\alpha, \alpha}(x)$ for $\alpha > 0$. -/
+theorem mul_deriv_mittagLefflerOne {α : ℝ} (hα : 0 < α) (x : ℝ) :
+    α * deriv (Real.mittagLefflerOne α) x = Real.mittagLeffler α α x := by
+  rw [(hasDerivAt_mittagLefflerOne hα x).deriv, mul_div_cancel₀ _ hα.ne']
+
 /-- Fractional power-kernel derivative on $(0, \infty)$: for $\alpha > 0$ and $t > 0$ (for all
 $\beta, \gamma, w \in \mathbb{R}$, including $\beta > 1$), the derivative of $t \mapsto t^{\beta
 - 1} E_{\alpha, \beta}^\gamma(w t^\alpha)$ at $t$ is $t^{\beta - 2} E_{\alpha, \beta -
@@ -704,6 +743,230 @@ theorem mul_mittagLeffler_two_two_sq (x : ℝ) : x * mittagLeffler 2 2 (x ^ 2) =
 theorem mul_mittagLeffler_two_two_neg_sq (x : ℝ) : x * mittagLeffler 2 2 (-x ^ 2) = Real.sin x :=
   Complex.ofReal_injective <| by
     simpa [Complex.ofReal_sin] using Complex.mul_mittagLeffler_two_two_neg_sq (x : ℂ)
+
+private lemma tsum_nat_mul_add_fin {m : ℕ} (hm : 0 < m) {f : ℕ → ℂ} (hf : Summable f) :
+    (∑' n : ℕ, f n) = ∑' k : ℕ, ∑ r : Fin m, f (m * k + r) := by
+  let e : ℕ × Fin m ≃ ℕ :=
+    { toFun := fun p ↦ m * p.1 + p.2
+      invFun := fun n ↦ (n / m, ⟨n % m, Nat.mod_lt n hm⟩)
+      left_inv := fun ⟨k, ⟨r, hr⟩⟩ ↦ by
+        ext
+        · dsimp only
+          rw [Nat.mul_add_div hm, Nat.div_eq_of_lt hr, add_zero]
+        · dsimp only
+          rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+      right_inv := fun n ↦ Nat.div_add_mod n m }
+  rw [← e.tsum_eq f]
+  have hf_prod : Summable (f ∘ e) := hf.comp_injective e.injective
+  change (∑' p : ℕ × Fin m, (f ∘ e) p) = _
+  rw [hf_prod.tsum_prod' (fun k ↦ (hasSum_fintype _).summable)]
+  congr 1; ext k; exact tsum_fintype _
+
+/-- Closed-form evaluation for $\alpha = 3$:
+$E_3(-x^3) = \frac{1}{3} \mathrm{e}^{-x} + \frac{2}{3} \mathrm{e}^{x/2} \cos(\frac{\sqrt{3}}{2} x)$.
+-/
+theorem mittagLefflerOne_three_neg_cube (x : ℝ) :
+    Real.mittagLefflerOne 3 (-(x ^ 3)) =
+      (1 / 3) * Real.exp (-x) + (2 / 3) * Real.exp (x / 2) * Real.cos (Real.sqrt 3 * x / 2) := by
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_mittagLefflerOne]
+  let ζ₁ : ℂ := -1
+  let ζ₂ : ℂ := ((1 : ℂ) + (Real.sqrt 3 : ℂ) * Complex.I) / 2
+  let ζ₃ : ℂ := ((1 : ℂ) - (Real.sqrt 3 : ℂ) * Complex.I) / 2
+  have hsq3 : (Real.sqrt 3 : ℂ) ^ 2 = 3 := by
+    norm_cast; exact Real.sq_sqrt (by norm_num)
+  have hsq3_3 : (Real.sqrt 3 : ℂ) ^ 3 = 3 * (Real.sqrt 3 : ℂ) := by
+    rw [pow_succ, hsq3]
+  have hI3 : Complex.I ^ 3 = -Complex.I := by
+    rw [pow_succ, Complex.I_sq]; ring
+  have hζ₁3 : ζ₁ ^ 3 = -1 := by dsimp [ζ₁]; ring
+  have hζ₂3 : ζ₂ ^ 3 = -1 := by
+    dsimp [ζ₂]; ring_nf; rw [hsq3, hsq3_3, Complex.I_sq, hI3]; ring
+  have hζ₃3 : ζ₃ ^ 3 = -1 := by
+    dsimp [ζ₃]; ring_nf; rw [hsq3, hsq3_3, Complex.I_sq, hI3]; ring
+  have hs1 : ζ₁ + ζ₂ + ζ₃ = 0 := by dsimp [ζ₁, ζ₂, ζ₃]; ring
+  have hs2 : ζ₁ ^ 2 + ζ₂ ^ 2 + ζ₃ ^ 2 = 0 := by
+    dsimp [ζ₁, ζ₂, ζ₃]; ring_nf; rw [hsq3, Complex.I_sq]; ring
+  have hcomb : ((1 / 3 : ℝ) : ℂ) * (Complex.exp (ζ₁ * x) + Complex.exp (ζ₂ * x) +
+      Complex.exp (ζ₃ * x)) =
+      ((1 / 3) * Real.exp (-x) +
+        (2 / 3) * Real.exp (x / 2) * Real.cos (Real.sqrt 3 * x / 2) : ℝ) := by
+    have h23 : Complex.exp (ζ₂ * x) + Complex.exp (ζ₃ * x) =
+        2 * Complex.exp ((x / 2 : ℝ) : ℂ) * Complex.cos ((Real.sqrt 3 * x / 2 : ℝ) : ℂ) := by
+      rw [Complex.cos]
+      have harg2 : ζ₂ * x = ((x / 2 : ℝ) : ℂ) + ((Real.sqrt 3 * x / 2 : ℝ) : ℂ) * Complex.I := by
+        dsimp [ζ₂]; push_cast; ring
+      have harg3 : ζ₃ * x = ((x / 2 : ℝ) : ℂ) - ((Real.sqrt 3 * x / 2 : ℝ) : ℂ) * Complex.I := by
+        dsimp [ζ₃]; push_cast; ring
+      rw [harg2, harg3, Complex.exp_add, sub_eq_add_neg, Complex.exp_add, neg_mul]
+      ring
+    rw [show ζ₁ * x = ((-x : ℝ) : ℂ) by dsimp [ζ₁]; push_cast; ring, add_assoc, h23]
+    push_cast
+    ring
+  rw [← hcomb]
+  have hf : ∀ ζ : ℂ, Summable fun n : ℕ ↦ (ζ * (x : ℂ)) ^ n / (n.factorial : ℂ) :=
+    fun ζ ↦ NormedSpace.expSeries_div_summable (𝔸 := ℂ) (ζ * x)
+  have hexp : ∀ ζ : ℂ,
+      Complex.exp (ζ * x) = ∑' n : ℕ, (ζ * (x : ℂ)) ^ n / (n.factorial : ℂ) :=
+    fun ζ ↦ by rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
+  rw [hexp ζ₁, hexp ζ₂, hexp ζ₃, ← (hf ζ₁).tsum_add (hf ζ₂),
+    ← ((hf ζ₁).add (hf ζ₂)).tsum_add (hf ζ₃)]
+  have hsum_all : Summable fun n : ℕ ↦
+      (ζ₁ * (x : ℂ)) ^ n / (n.factorial : ℂ) + (ζ₂ * (x : ℂ)) ^ n / (n.factorial : ℂ) +
+        (ζ₃ * (x : ℂ)) ^ n / (n.factorial : ℂ) :=
+    ((hf ζ₁).add (hf ζ₂)).add (hf ζ₃)
+  rw [tsum_nat_mul_add_fin (by decide : 0 < 3) hsum_all, ← tsum_mul_left,
+    Complex.mittagLefflerOne_def, Complex.mittagLeffler_def]
+  congr 1; ext k
+  rw [Fin.sum_univ_three]
+  simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
+  have hpow : ∀ (ζ : ℂ), ζ ^ 3 = -1 → ∀ r : ℕ, (ζ * (x : ℂ)) ^ (3 * k + r) =
+      (-1 : ℂ) ^ k * ζ ^ r * (x : ℂ) ^ (3 * k + r) := by
+    intro ζ hζ r
+    rw [mul_pow, pow_add, pow_mul, hζ]
+  rw [hpow ζ₁ hζ₁3 0, hpow ζ₂ hζ₂3 0, hpow ζ₃ hζ₃3 0,
+    hpow ζ₁ hζ₁3 1, hpow ζ₂ hζ₂3 1, hpow ζ₃ hζ₃3 1,
+    hpow ζ₁ hζ₁3 2, hpow ζ₂ hζ₂3 2, hpow ζ₃ hζ₃3 2]
+  simp only [add_zero]
+  have hG : Complex.Gamma (((3 : ℝ) : ℂ) * (k : ℂ) + 1) = ((3 * k).factorial : ℂ) := by
+    rw [show ((3 : ℝ) : ℂ) * (k : ℂ) + 1 = ((3 * k : ℕ) : ℂ) + 1 by push_cast; ring,
+      Complex.Gamma_nat_eq_factorial]
+  rw [hG]
+  have hpowx : ((-(x ^ 3) : ℝ) : ℂ) ^ k = (-1 : ℂ) ^ k * (x : ℂ) ^ (3 * k) := by
+    push_cast
+    rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul, mul_comm]
+  rw [hpowx]
+  have hr1 : (-1 : ℂ) ^ k * ζ₁ ^ 1 * (x : ℂ) ^ (3 * k + 1) / ((3 * k + 1).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ζ₂ ^ 1 * (x : ℂ) ^ (3 * k + 1) / ((3 * k + 1).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ζ₃ ^ 1 * (x : ℂ) ^ (3 * k + 1) / ((3 * k + 1).factorial : ℂ) = 0 := by
+    linear_combination
+      ((-1 : ℂ) ^ k * (x : ℂ) ^ (3 * k + 1) / ((3 * k + 1).factorial : ℂ)) * hs1
+  have hr2 : (-1 : ℂ) ^ k * ζ₁ ^ 2 * (x : ℂ) ^ (3 * k + 2) / ((3 * k + 2).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ζ₂ ^ 2 * (x : ℂ) ^ (3 * k + 2) / ((3 * k + 2).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ζ₃ ^ 2 * (x : ℂ) ^ (3 * k + 2) / ((3 * k + 2).factorial : ℂ) = 0 := by
+    linear_combination
+      ((-1 : ℂ) ^ k * (x : ℂ) ^ (3 * k + 2) / ((3 * k + 2).factorial : ℂ)) * hs2
+  push_cast
+  rw [hr1, hr2]; ring
+
+/-- Closed-form evaluation for $\alpha = 4$:
+$E_4(-x^4) = \cos(x / \sqrt{2}) \cosh(x / \sqrt{2})$. -/
+theorem mittagLefflerOne_four_neg_pow_four (x : ℝ) :
+    Real.mittagLefflerOne 4 (-(x ^ 4)) =
+      Real.cos (x / Real.sqrt 2) * Real.cosh (x / Real.sqrt 2) := by
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_mittagLefflerOne]
+  let s2 : ℂ := (Real.sqrt 2 : ℂ)
+  have hs2_sq : s2 ^ 2 = 2 := by dsimp [s2]; norm_cast; exact Real.sq_sqrt (by norm_num)
+  have hs2_ne : s2 ≠ 0 := by intro h; rw [h] at hs2_sq; norm_num at hs2_sq
+  let ξ₁ : ℂ := (1 + Complex.I) / s2
+  let ξ₂ : ℂ := (1 - Complex.I) / s2
+  let ξ₃ : ℂ := (-1 + Complex.I) / s2
+  let ξ₄ : ℂ := (-1 - Complex.I) / s2
+  have hξ : ∀ a b : ℂ, a ^ 2 = 1 → b ^ 2 = 1 → ((a + b * Complex.I) / s2) ^ 4 = -1 := by
+    intro a b ha hb
+    have hsq : ((a + b * Complex.I) / s2) ^ 2 = a * b * Complex.I := by
+      field_simp [hs2_ne]
+      ring_nf
+      rw [ha, hb, Complex.I_sq, hs2_sq]
+      ring
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hsq, mul_pow, mul_pow, ha, hb, Complex.I_sq]
+    ring
+  have hξ₁4 : ξ₁ ^ 4 = -1 := by simpa [ξ₁] using hξ 1 1 (by ring) (by ring)
+  have hξ₂4 : ξ₂ ^ 4 = -1 := by
+    simpa [ξ₂, sub_eq_add_neg] using hξ 1 (-1) (by ring) (by ring)
+  have hξ₃4 : ξ₃ ^ 4 = -1 := by simpa [ξ₃] using hξ (-1) 1 (by ring) (by ring)
+  have hξ₄4 : ξ₄ ^ 4 = -1 := by
+    simpa [ξ₄, sub_eq_add_neg] using hξ (-1) (-1) (by ring) (by ring)
+  have hs1 : ξ₁ + ξ₂ + ξ₃ + ξ₄ = 0 := by dsimp [ξ₁, ξ₂, ξ₃, ξ₄]; ring
+  have hs2 : ξ₁ ^ 2 + ξ₂ ^ 2 + ξ₃ ^ 2 + ξ₄ ^ 2 = 0 := by
+    dsimp [ξ₁, ξ₂, ξ₃, ξ₄]; field_simp [hs2_ne]; ring_nf; rw [Complex.I_sq]; ring
+  have hs3 : ξ₁ ^ 3 + ξ₂ ^ 3 + ξ₃ ^ 3 + ξ₄ ^ 3 = 0 := by
+    dsimp [ξ₁, ξ₂, ξ₃, ξ₄]; field_simp [hs2_ne]; ring
+  have hcomb : ((1 / 4 : ℝ) : ℂ) * (Complex.exp (ξ₁ * x) + Complex.exp (ξ₂ * x) +
+      Complex.exp (ξ₃ * x) + Complex.exp (ξ₄ * x)) =
+      ((Real.cos (x / Real.sqrt 2) * Real.cosh (x / Real.sqrt 2) : ℝ) : ℂ) := by
+    let u : ℂ := ((x / Real.sqrt 2 : ℝ) : ℂ)
+    have h1 : ξ₁ * x = u + u * Complex.I := by dsimp [ξ₁, u, s2]; push_cast; ring
+    have h2 : ξ₂ * x = u - u * Complex.I := by dsimp [ξ₂, u, s2]; push_cast; ring
+    have h3 : ξ₃ * x = -u + u * Complex.I := by dsimp [ξ₃, u, s2]; push_cast; ring
+    have h4 : ξ₄ * x = -u - u * Complex.I := by dsimp [ξ₄, u, s2]; push_cast; ring
+    have hprod_cos :
+        2 * Complex.cos u * (2 * Complex.cosh u) =
+          Complex.exp (u + u * Complex.I) + Complex.exp (u - u * Complex.I) +
+            Complex.exp (-u + u * Complex.I) + Complex.exp (-u - u * Complex.I) := by
+      rw [Complex.cos, Complex.cosh]
+      calc 2 * ((Complex.exp (u * Complex.I) + Complex.exp (-u * Complex.I)) / 2) *
+              (2 * ((Complex.exp u + Complex.exp (-u)) / 2))
+          = (Complex.exp (u * Complex.I) + Complex.exp (-u * Complex.I)) *
+              (Complex.exp u + Complex.exp (-u)) := by ring
+        _ = Complex.exp u * Complex.exp (u * Complex.I) +
+              Complex.exp u * Complex.exp (-u * Complex.I) +
+              Complex.exp (-u) * Complex.exp (u * Complex.I) +
+              Complex.exp (-u) * Complex.exp (-u * Complex.I) := by ring
+        _ = _ := by
+              simp only [sub_eq_add_neg, Complex.exp_add, neg_mul]
+    have hquarter : ((1 / 4 : ℝ) : ℂ) = 1 / 4 := by push_cast; rfl
+    rw [hquarter, h1, h2, h3, h4, Complex.ofReal_mul, Complex.ofReal_cos, Complex.ofReal_cosh,
+      show Complex.cos ((x / Real.sqrt 2 : ℝ) : ℂ) = Complex.cos u from rfl,
+      show Complex.cosh ((x / Real.sqrt 2 : ℝ) : ℂ) = Complex.cosh u from rfl]
+    linear_combination (1 / 4 : ℂ) * hprod_cos.symm
+  rw [← hcomb]
+  have hf : ∀ ξ : ℂ, Summable fun n : ℕ ↦ (ξ * (x : ℂ)) ^ n / (n.factorial : ℂ) :=
+    fun ξ ↦ NormedSpace.expSeries_div_summable (𝔸 := ℂ) (ξ * x)
+  have hexp : ∀ ξ : ℂ,
+      Complex.exp (ξ * x) = ∑' n : ℕ, (ξ * (x : ℂ)) ^ n / (n.factorial : ℂ) :=
+    fun ξ ↦ by rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
+  rw [hexp ξ₁, hexp ξ₂, hexp ξ₃, hexp ξ₄, ← (hf ξ₁).tsum_add (hf ξ₂),
+    ← ((hf ξ₁).add (hf ξ₂)).tsum_add (hf ξ₃),
+    ← (((hf ξ₁).add (hf ξ₂)).add (hf ξ₃)).tsum_add (hf ξ₄)]
+  have hsum_all : Summable fun n : ℕ ↦
+      (ξ₁ * (x : ℂ)) ^ n / (n.factorial : ℂ) + (ξ₂ * (x : ℂ)) ^ n / (n.factorial : ℂ) +
+        (ξ₃ * (x : ℂ)) ^ n / (n.factorial : ℂ) + (ξ₄ * (x : ℂ)) ^ n / (n.factorial : ℂ) :=
+    (((hf ξ₁).add (hf ξ₂)).add (hf ξ₃)).add (hf ξ₄)
+  rw [tsum_nat_mul_add_fin (by decide : 0 < 4) hsum_all, ← tsum_mul_left,
+    Complex.mittagLefflerOne_def, Complex.mittagLeffler_def]
+  congr 1; ext k
+  rw [Fin.sum_univ_four]
+  have hfin3 : ((3 : Fin 4) : ℕ) = 3 := rfl
+  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, hfin3]
+  have hpow : ∀ (ξ : ℂ), ξ ^ 4 = -1 → ∀ r : ℕ, (ξ * (x : ℂ)) ^ (4 * k + r) =
+      (-1 : ℂ) ^ k * ξ ^ r * (x : ℂ) ^ (4 * k + r) := by
+    intro ξ hξ4 r
+    rw [mul_pow, pow_add, pow_mul, hξ4]
+  rw [hpow ξ₁ hξ₁4 0, hpow ξ₂ hξ₂4 0, hpow ξ₃ hξ₃4 0, hpow ξ₄ hξ₄4 0,
+    hpow ξ₁ hξ₁4 1, hpow ξ₂ hξ₂4 1, hpow ξ₃ hξ₃4 1, hpow ξ₄ hξ₄4 1,
+    hpow ξ₁ hξ₁4 2, hpow ξ₂ hξ₂4 2, hpow ξ₃ hξ₃4 2, hpow ξ₄ hξ₄4 2,
+    hpow ξ₁ hξ₁4 3, hpow ξ₂ hξ₂4 3, hpow ξ₃ hξ₃4 3, hpow ξ₄ hξ₄4 3]
+  simp only [add_zero]
+  have hG : Complex.Gamma (((4 : ℝ) : ℂ) * (k : ℂ) + 1) = ((4 * k).factorial : ℂ) := by
+    rw [show ((4 : ℝ) : ℂ) * (k : ℂ) + 1 = ((4 * k : ℕ) : ℂ) + 1 by push_cast; ring,
+      Complex.Gamma_nat_eq_factorial]
+  rw [hG]
+  have hpowx : ((-(x ^ 4) : ℝ) : ℂ) ^ k = (-1 : ℂ) ^ k * (x : ℂ) ^ (4 * k) := by
+    push_cast
+    rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul, mul_comm]
+  rw [hpowx]
+  have hr1 : (-1 : ℂ) ^ k * ξ₁ ^ 1 * (x : ℂ) ^ (4 * k + 1) / ((4 * k + 1).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₂ ^ 1 * (x : ℂ) ^ (4 * k + 1) / ((4 * k + 1).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₃ ^ 1 * (x : ℂ) ^ (4 * k + 1) / ((4 * k + 1).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₄ ^ 1 * (x : ℂ) ^ (4 * k + 1) / ((4 * k + 1).factorial : ℂ) = 0 := by
+    linear_combination
+      ((-1 : ℂ) ^ k * (x : ℂ) ^ (4 * k + 1) / ((4 * k + 1).factorial : ℂ)) * hs1
+  have hr2 : (-1 : ℂ) ^ k * ξ₁ ^ 2 * (x : ℂ) ^ (4 * k + 2) / ((4 * k + 2).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₂ ^ 2 * (x : ℂ) ^ (4 * k + 2) / ((4 * k + 2).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₃ ^ 2 * (x : ℂ) ^ (4 * k + 2) / ((4 * k + 2).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₄ ^ 2 * (x : ℂ) ^ (4 * k + 2) / ((4 * k + 2).factorial : ℂ) = 0 := by
+    linear_combination
+      ((-1 : ℂ) ^ k * (x : ℂ) ^ (4 * k + 2) / ((4 * k + 2).factorial : ℂ)) * hs2
+  have hr3 : (-1 : ℂ) ^ k * ξ₁ ^ 3 * (x : ℂ) ^ (4 * k + 3) / ((4 * k + 3).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₂ ^ 3 * (x : ℂ) ^ (4 * k + 3) / ((4 * k + 3).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₃ ^ 3 * (x : ℂ) ^ (4 * k + 3) / ((4 * k + 3).factorial : ℂ) +
+      (-1 : ℂ) ^ k * ξ₄ ^ 3 * (x : ℂ) ^ (4 * k + 3) / ((4 * k + 3).factorial : ℂ) = 0 := by
+    linear_combination
+      ((-1 : ℂ) ^ k * (x : ℂ) ^ (4 * k + 3) / ((4 * k + 3).factorial : ℂ)) * hs3
+  push_cast
+  rw [hr1, hr2, hr3]; ring
 
 /-! ### Laplace Transforms of Prabhakar and Mittag-Leffler Kernels -/
 private noncomputable def prabhakarLaplaceTerm (α β γ w s : ℝ) (n : ℕ) (t : ℝ) : ℝ :=

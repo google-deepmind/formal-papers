@@ -31,6 +31,11 @@ concrete bound on `digitalNetZMod2WitnessMatrices`.
   weighted star discrepancy bounds for `(t, m, s)`-nets and projected `t`-value families.
 - `QMC.digitalNet_zmod2_linfStarDiscrepancy_le`: concrete discrepancy bound `≤ 19 / 6` on the
   `(0, 2, 2)`-net `digitalNetZMod2WitnessMatrices`.
+
+## References
+
+* Vishnupriya Anupindi, Peter Kritzer, *Reduced digital nets*, arXiv:2501.13659 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

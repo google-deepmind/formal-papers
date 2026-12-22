@@ -34,6 +34,11 @@ at `r : K`, and `|n| = n.degree` is the total degree of the finitely supported e
   `PaperLib.MvPowerSeries.lauricellaCoeff_finTwo_single_zero_one`: specialization to `Fin 1`
   matching `ordinaryHypergeometricCoefficient` (Gauss `₂F₁`) and the `Fin 2` Appell `F₁` degree-1
   coefficient formula.
+
+## References
+
+* Yuya Yamamoto, *The multiplicity-one theorem for the superspeciality of hyperelliptic curves*,
+  arXiv:2512.11385 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma prod_ascPochhammer_add_single {K : Type*} [Field K] {σ : Type*} [
   congr 1
   refine Finset.prod_congr rfl fun k hk ↦ ?_
   have hkl : k ≠ l := (Finset.mem_erase.mp hk).1
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hkl, add_zero]
+  rw [add_apply, Finsupp.single_eq_of_ne hkl, add_zero]
 
 /-- Single-step coordinate recurrence for `PaperLib.MvPowerSeries.lauricellaCoeff` over an
 arbitrary field: `(1 + n l) * (c + n.degree) * A_{n + e_l} = (b l + n l) * (a + n.degree) * A_n`

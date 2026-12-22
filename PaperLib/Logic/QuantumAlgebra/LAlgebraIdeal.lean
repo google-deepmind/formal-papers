@@ -736,26 +736,27 @@ def idealOrderIso (I : Ideal X) : Ideal (Quotient I) ≃o {J : Ideal X // I ≤ 
     rw [Ideal.mem_comap, mkHom_apply, (mk'_eq_one_iff I).2 hx]
     exact K.one_mem⟩
   invFun J :=
-    { carrier := mk' '' (J.1 : Set X)
-      one_mem' := ⟨1, J.1.one_mem, mk'_one I⟩
+    { carrier := mk' '' (J.val : Set X)
+      one_mem' := ⟨1, J.val.one_mem, mk'_one I⟩
       mem_of_lMul_mem' := by
         rintro _ q ⟨x, hxJ, rfl⟩ hpq
         induction q using ind with | h y =>
         rw [← mk'_lMul] at hpq
         rcases hpq with ⟨z, hzJ, hz⟩
-        exact ⟨y, J.1.mem_of_lMul_mem hxJ (J.1.mem_of_lMul_mem hzJ (J.2 (exact hz).1)), rfl⟩
+        exact ⟨y, J.val.mem_of_lMul_mem hxJ (J.val.mem_of_lMul_mem hzJ (J.property (exact hz).1)),
+          rfl⟩
       lMul_mem_left' := by
         rintro _ q ⟨x, hxJ, rfl⟩
         induction q using ind with | h y =>
-        exact ⟨lMul y x, J.1.lMul_mem y hxJ, mk'_lMul I y x⟩
+        exact ⟨lMul y x, J.val.lMul_mem y hxJ, mk'_lMul I y x⟩
       lMul_lMul_mem' := by
         rintro _ q ⟨x, hxJ, rfl⟩
         induction q using ind with | h y =>
-        exact ⟨lMul (lMul x y) y, J.1.lMul_lMul_mem y hxJ, by simp [mk'_lMul]⟩
+        exact ⟨lMul (lMul x y) y, J.val.lMul_lMul_mem y hxJ, by simp [mk'_lMul]⟩
       lMul_lMul_self_mem' := by
         rintro _ q ⟨x, hxJ, rfl⟩
         induction q using ind with | h y =>
-        exact ⟨lMul y (lMul x y), J.1.lMul_lMul_self_mem y hxJ, by simp [mk'_lMul]⟩ }
+        exact ⟨lMul y (lMul x y), J.val.lMul_lMul_self_mem y hxJ, by simp [mk'_lMul]⟩ }
   left_inv K := by
     ext q
     induction q using ind with | h x =>
@@ -766,7 +767,7 @@ def idealOrderIso (I : Ideal X) : Ideal (Quotient I) ≃o {J : Ideal X // I ≤ 
     rw [mem_idealMap_mk' I (Ideal.comap (mkHom I) K) hIK, Ideal.mem_comap, mkHom_apply]
   right_inv J := by
     ext x
-    exact mem_idealMap_mk' I J.1 J.2 x
+    exact mem_idealMap_mk' I J.val J.property x
   map_rel_iff' {K₁ K₂} := by
     refine ⟨fun h q hq ↦ ?_, fun h x hx ↦ h hx⟩
     induction q using ind with | h x =>
@@ -778,8 +779,8 @@ lemma coe_idealOrderIso_apply (I : Ideal X) (K : Ideal (Quotient I)) :
 
 @[simp]
 lemma mem_idealOrderIso_symm_mk' (I : Ideal X) (J : {J : Ideal X // I ≤ J}) (x : X) :
-    mk' x ∈ (idealOrderIso I).symm J ↔ x ∈ J.1 :=
-  mem_idealMap_mk' I J.1 J.2 x
+    mk' x ∈ (idealOrderIso I).symm J ↔ x ∈ J.val :=
+  mem_idealMap_mk' I J.val J.property x
 
 end MorphismsAndIsomorphisms
 
@@ -1077,7 +1078,7 @@ theorem ext {P Q : PrimeSpectrum X} (h : P.asIdeal = Q.asIdeal) : P = Q :=
 /-- Equivalence with the subtype `{P : Ideal X // P.IsPrime}`. -/
 def equivSubtype : PrimeSpectrum X ≃ {P : Ideal X // P.IsPrime} where
   toFun P := ⟨P.asIdeal, P.isPrime⟩
-  invFun P := ⟨P.1, P.2⟩
+  invFun P := ⟨P.val, P.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 

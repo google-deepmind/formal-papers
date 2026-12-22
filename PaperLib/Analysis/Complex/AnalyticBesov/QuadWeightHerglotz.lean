@@ -36,6 +36,11 @@ open unit disc $B(0, 1)$, together with:
 * `Complex.weightHerglotz_re_pos`: strict positivity of $\mathrm{Re}\, H_\delta$ on $B(0, 1)$.
 * `Complex.weightHerglotz_one_sub_four_inv_re_ge`: $(1+\delta)^n / 64 \le \mathrm{Re}\,
   H_\delta(1 - 4^{-n})$.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,11 @@ range whenever the Banach lattice is not a KB-space:
   `MeasureTheory.Lp.not_exists_pairwise_disjoint_norm_bdd`,
   `ZeroAtInftyContinuousMap.exists_pairwise_disjoint_norm_bdd_nat`,
   `ZeroAtInftyContinuousMap.exists_positive_compact_not_in_range_nat`
+
+## References
+
+* Eduard Emelyanov, *On Levi operators between normed and vector lattices*, arXiv:2506.12578
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,8 +445,8 @@ theorem exists_pairwise_disjoint_norm_bdd_of_not_isKBSpace (hnotKB : ¬ IsKBSpac
     rwa [hγ0]
   have hpeel : ∀ (m : ℕ) (s : { y : ℕ → F // Valid m y }),
       ∃ (u : F) (y' : ℕ → F),
-        0 ≤ u ∧ u ≤ s.1 1 ∧ η ≤ ‖u‖ ∧ Valid (m + 1) y' ∧
-        (∀ n, ∃ k, y' n ≤ s.1 k) ∧ (∀ n, u ⊓ y' n = 0) := fun m ⟨y, hy_m, hy_0, hy_dom, hy_j⟩ ↦ by
+        0 ≤ u ∧ u ≤ s.val 1 ∧ η ≤ ‖u‖ ∧ Valid (m + 1) y' ∧
+        (∀ n, ∃ k, y' n ≤ s.val k) ∧ (∀ n, u ⊓ y' n = 0) := fun m ⟨y, hy_m, hy_0, hy_dom, hy_j⟩ ↦ by
     have hy_norm : ∀ n, ‖y n‖ ≤ 1 := fun n ↦ by
       obtain ⟨N, hN⟩ := hy_dom n
       exact (norm_le_norm_of_nonneg_of_le (hy_0 n) hN).trans (hx₀_norm N)
@@ -469,7 +474,7 @@ theorem exists_pairwise_disjoint_norm_bdd_of_not_isKBSpace (hnotKB : ¬ IsKBSpac
   let tower : ∀ m : ℕ, { y : ℕ → F // Valid m y } :=
     Nat.rec ⟨y₀, hy₀_valid⟩ fun m s ↦ ⟨nxtY m s, hy_valid_step m s⟩
   let u : ℕ → F := fun m ↦ nxtU m (tower m)
-  have hsub_tower : ∀ {j m : ℕ}, j ≤ m → ∀ n : ℕ, ∃ k : ℕ, (tower m).1 n ≤ (tower j).1 k := by
+  have hsub_tower : ∀ {j m : ℕ}, j ≤ m → ∀ n : ℕ, ∃ k : ℕ, (tower m).val n ≤ (tower j).val k := by
     intro j m hjm
     induction hjm with
     | refl =>
@@ -493,7 +498,7 @@ theorem exists_pairwise_disjoint_norm_bdd_of_not_isKBSpace (hnotKB : ¬ IsKBSpac
     · rw [inf_comm]
       exact hu_lt_disj hgt
   have hu_dom : ∀ m : ℕ, ∃ N : ℕ, u m ≤ x₀ N := fun m ↦ by
-    obtain ⟨N, hN⟩ := (tower m).2.2.2.1 1
+    obtain ⟨N, hN⟩ := (tower m).property.2.2.1 1
     exact ⟨N, (hu_le_step m (tower m)).trans hN⟩
   choose idx hidx using hu_dom
   refine ⟨u, η, hη, fun m ↦ hu0_step m (tower m), hu_pairwise,

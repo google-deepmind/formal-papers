@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Complex.Poisson
 import PaperLib.Analysis.CoronaCauchyBeltrami.BlaschkeFactor
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 import TauCeti.Analysis.Complex.Poisson.Integral
 
 /-!
@@ -21,6 +22,11 @@ import TauCeti.Analysis.Complex.Poisson.Integral
 Outer functions, Blaschke and singular inner multipliers, canonical inner–outer factorization, and
 punctured-circle localization of singular inner factors on `TauCeti.HardySpace` ($H^2(\mathbb{T})$
 on `UnitAddCircle`),
+
+## References
+
+* João Carmo, Ben-Hur Eidt, Waleed Noor, *Universal operators: topology and consequences of ISP
+  failure*, arXiv:2610.22694 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,7 +52,7 @@ private abbrev pk (w : ℂ) (t : UnitAddCircle) : ℝ := poissonKernel 0 w (toC 
 private lemma haar_vol : (volume : Measure UnitAddCircle) = μT := by
   simp [μT, AddCircle.volume_eq_smul_haarAddCircle]
 
-private lemma cont_toC : Continuous toC := continuous_subtype_val.comp AddCircle.continuous_toCircle
+private lemma cont_toC : Continuous toC := continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private lemma cont_int {α E : Type*} [TopologicalSpace α] [CompactSpace α] [MeasurableSpace α]
     [OpensMeasurableSpace α] [NormedAddCommGroup E] (μ : Measure α)
@@ -98,8 +104,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+      smul_eq_mul, mul_one]
 
 private lemma toeplitz_circle_smul_one (u : Circle) :
     toeplitz ((u : ℂ) • (1 : LinfT)) = (u : ℂ) • ContinuousLinearMap.id ℂ HardySpace := by
@@ -205,7 +212,7 @@ theorem isBlaschkeMultiplier_one :
 
 /-- The first Fourier monomial `fourierLp ∞ 1` ($z$) is a Blaschke multiplier. -/
 theorem isBlaschkeMultiplier_fourierLp_one :
-    IsBlaschkeMultiplier (fourierLp (T := 1) ∞ 1) :=
+    IsBlaschkeMultiplier (AddCircle.fourierLp (T := 1) ∞ 1) :=
   ⟨isInnerMultiplier_fourierLp_natCast 1, Unit, inferInstance, 1, fun _ ↦ 0,
     Complex.isBlaschkeSeq_of_finite fun _ ↦ mem_ball_self zero_lt_one, fun _ _ ↦ by
       rw [toeplitz_fourierLp_one_hardyBasis, HardySpace.diskFunction_hardyBasis, pow_one,
@@ -228,10 +235,10 @@ theorem IsBlaschkeMultiplier.eq_smul_one_of_forall_diskFunction_ne_zero
     ∃ u : Circle, b = (u : ℂ) • 1 := by
   rcases hb with ⟨hb_in, ι, _, u, z, hz, hmap⟩
   have hB := Complex.blaschkeSeqHInfty_eq_algebraMap_of_forall_ne_zero u hz fun w ↦ by
-    rw [Complex.coe_blaschkeSeqHInfty_apply, ← hmap w.1 w.2]; exact hne w.1 w.2
+    rw [Complex.coe_blaschkeSeqHInfty_apply, ← hmap w.val w.property]; exact hne w.val w.property
   refine ⟨u, eq_of_eqOn_diskFunction_toeplitz hb_in.mem_hardyMultiplierAlgebra
     (Subalgebra.smul_mem hardyMultiplierAlgebra (one_mem _) (u : ℂ)) fun w hw ↦ ?_⟩
-  have hval := congrArg (fun F : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ F.1 ⟨w, hw⟩) hB
+  have hval := congrArg (fun F : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ F.val ⟨w, hw⟩) hB
   simp only [Complex.coe_blaschkeSeqHInfty_apply, Algebra.algebraMap_eq_smul_one] at hval
   rw [hmap w hw, hval, toeplitz_circle_smul_one, smul_apply, ContinuousLinearMap.id_apply,
     HardySpace.diskFunction_smul, HardySpace.diskFunction_hardyBasis, pow_zero, mul_one]
@@ -286,7 +293,7 @@ theorem not_isSingularInnerMultiplier_zero :
 
 /-- Negative witness: `fourierLp ∞ 1` ($z$) is inner yet not singular inner. -/
 theorem not_isSingularInnerMultiplier_fourierLp_one :
-    ¬ IsSingularInnerMultiplier (fourierLp (T := 1) ∞ 1) := fun h ↦
+    ¬ IsSingularInnerMultiplier (AddCircle.fourierLp (T := 1) ∞ 1) := fun h ↦
   h.2 0 (mem_ball_self zero_lt_one) (by
     rw [toeplitz_fourierLp_one_hardyBasis, HardySpace.diskFunction_hardyBasis, pow_one])
 
@@ -298,7 +305,7 @@ private def multiplierToHInfty {a : LinfT} (ha : a ∈ hardyMultiplierAlgebra) :
 private lemma isInnerElement_multiplierToHInfty {θ : LinfT} (hθ : IsInnerMultiplier θ) :
     Complex.IsInnerElement (multiplierToHInfty hθ.mem_hardyMultiplierAlgebra) := by
   refine ⟨(BoundedContinuousFunction.norm_le zero_le_one).mpr fun w ↦
-    (norm_diskFunction_toeplitz_hardyBasis_zero_le hθ.mem_hardyMultiplierAlgebra w.2).trans
+    (norm_diskFunction_toeplitz_hardyBasis_zero_le hθ.mem_hardyMultiplierAlgebra w.property).trans
       hθ.norm_eq_one.le, ?_⟩
   obtain ⟨ns, hns_mono, hae_seq⟩ := exists_radialSeq_tendsto_ae (toeplitz θ (hardyBasis 0))
   rw [haar_vol]
@@ -318,7 +325,7 @@ private lemma isInnerElement_multiplierToHInfty {θ : LinfT} (hθ : IsInnerMulti
 private lemma exists_multiplier_of_hInfty (F : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) :
     ∃ a : LinfT, a ∈ hardyMultiplierAlgebra ∧
       (∀ w ∈ Metric.ball (0 : ℂ) 1,
-        (toeplitz a (hardyBasis 0)).diskFunction w = Complex.bcfZeroExtend F.1 w) ∧
+        (toeplitz a (hardyBasis 0)).diskFunction w = Complex.bcfZeroExtend F.val w) ∧
       (Complex.IsInnerElement F → IsInnerMultiplier a) := by
   have hmem : MemLp (Complex.radialBoundaryValue F) ∞ μT := memLp_top_of_bound
     (haar_vol ▸ (Complex.integrable_radialBoundaryValue_hInfty F).aestronglyMeasurable)
@@ -353,7 +360,7 @@ private lemma list_map_prod_eq_fin_prod (f : ℂ → ℂ) (l : List ℂ) :
 private lemma isBlaschkeMultiplier_of_isBlaschkeElement {b : LinfT} (hb : IsInnerMultiplier b)
     {B : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1)} (hB : Complex.IsBlaschkeElement B)
     (heq : ∀ w ∈ Metric.ball (0 : ℂ) 1,
-      (toeplitz b (hardyBasis 0)).diskFunction w = Complex.bcfZeroExtend B.1 w) :
+      (toeplitz b (hardyBasis 0)).diskFunction w = Complex.bcfZeroExtend B.val w) :
     IsBlaschkeMultiplier b := by
   refine ⟨hb, ?_⟩
   rcases hB with ⟨u, A, hA, rfl⟩ | ⟨u, z, hz, rfl⟩
@@ -434,7 +441,8 @@ theorem exists_canonical_factorization {f : HardySpace} (hf : f ≠ 0) :
       rw [toeplitz_mul_analytic hs_alg,
         diskFunction_toeplitz_apply hb_alg _ (mem_ball_zero_iff.mp hw), hb_eq w hw,
         hs_eq w hw, Complex.bcfZeroExtend_of_mem _ hw, Complex.bcfZeroExtend_of_mem _ hw]
-      exact congrArg (fun H : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ H.1 ⟨w, hw⟩) hΘ_fac
+      exact congrArg (fun H : Complex.HInftyBanachAlg (Metric.ball
+          (0 : ℂ) 1) ↦ H.val ⟨w, hw⟩) hΘ_fac
   exact ⟨b, s, g,
     isBlaschkeMultiplier_of_isBlaschkeElement (hb_in hB_bl.isInnerElement) hB_bl hb_eq,
     ⟨hs_in (hS_in hΘ_in), fun w hw ↦ by
@@ -495,7 +503,7 @@ private lemma int_pk_mul {g : UnitAddCircle → ℝ} (hg : Integrable g μT) {w 
 
 private lemma cont_herglotzKernel {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
-  (continuous_subtype_val.add continuous_const).div (continuous_subtype_val.sub continuous_const)
+  (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
     fun z h0 ↦ by
       rw [sub_eq_zero] at h0; rw [← h0, mem_ball_zero_iff] at hw
       have hz1 : ‖(z : ℂ)‖ = 1 := Circle.norm_coe z; linarith
@@ -634,7 +642,7 @@ private lemma measure_eq_zero_of_uniform_re_herglotzTransform_le
   let K₀ : Set Circle := {z : Circle | dist (z : ℂ) (ζ₁ : ℂ) < δ / 2}
   let S : Set UnitAddCircle := {s : UnitAddCircle | dist (toC s) (ζ₁ : ℂ) ≤ δ}
   have hK₀_meas : MeasurableSet K₀ :=
-    (isOpen_lt (continuous_subtype_val.dist continuous_const : Continuous fun z : Circle ↦
+    (isOpen_lt (continuous_subtypeVal.dist continuous_const : Continuous fun z : Circle ↦
       dist (z : ℂ) (ζ₁ : ℂ)) continuous_const).measurableSet
   have hS_meas : MeasurableSet S :=
     (isClosed_le (cont_toC.dist continuous_const) continuous_const).measurableSet
@@ -733,7 +741,7 @@ private lemma measure_singleton_eq_zero_of_exp_decay_bound
     have hK_c : Continuous fun z : Circle ↦ poissonKernel 0 ((r : ℂ) * (ζ₀ : ℂ)) (z : ℂ) :=
       (TauCeti.continuousOn_poissonKernel (c := 0) (w := (r : ℂ) * (ζ₀ : ℂ)) (s := sphere 0 1)
         fun h ↦ (mem_ball_zero_iff.mp hw).ne (mem_sphere_zero_iff_norm.mp h)).comp_continuous
-        continuous_subtype_val fun _ ↦ by rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
+        continuous_subtypeVal fun _ ↦ by rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
     calc c₀ / (1 - r) ≤ c₀ * ((1 + r) / (1 - r)) := by
             rw [mul_div_assoc']; exact div_le_div_of_nonneg_right (by nlinarith) (by linarith)
       _ = ∫ z in ({ζ₀} : Set Circle), poissonKernel 0 ((r : ℂ) * (ζ₀ : ℂ)) (z : ℂ) ∂μ := by
@@ -764,7 +772,7 @@ private lemma measure_singleton_eq_zero_of_exp_decay_bound
   have hsq2 : c_low ^ 2 * (1 / t) ^ N ≤ C_g ^ 2 * Real.exp (-(2 * c₀ * t)) := by
     have h2 := pow_le_pow_left₀ (by positivity) ((hbound r ⟨max_lt hr_pos hr_gt_δ, hr_lt1⟩).trans
       (mul_le_mul_of_nonneg_right hexp_le (by positivity))) 2
-    rw [mul_pow, ← pow_mul, mul_pow, ← Real.exp_nat_mul, div_pow,
+    rw [mul_pow, ← pow_mul, mul_pow, ← Real.exp_natCast_mul, div_pow,
       Real.sq_sqrt (by nlinarith : 0 ≤ 1 - r ^ 2),
       show (2 : ℕ) * -(c₀ * t) = -(2 * c₀ * t) by push_cast; ring, mul_comm m 2] at h2
     have h1 := h2.trans (mul_le_mul_of_nonneg_left
@@ -814,7 +822,7 @@ private lemma measure_nhds_eq_zero_of_nonvanishing
   have hunif_sq := (isCompact_closedBall (ζ₁ : ℂ) (2 * η)).uniformContinuousOn_of_continuous
     (((hF_diff.continuousOn.mono fun w hw ↦ (hcb_sub w hw).1).norm).pow 2)
   refine ⟨{z : Circle | dist (z : ℂ) (ζ₁ : ℂ) < (η / 2) / 2},
-    (isOpen_lt (continuous_subtype_val.dist continuous_const) continuous_const).mem_nhds
+    (isOpen_lt (continuous_subtypeVal.dist continuous_const) continuous_const).mem_nhds
       (by change dist (ζ₁ : ℂ) (ζ₁ : ℂ) < _; rw [dist_self]; positivity),
     measure_eq_zero_of_uniform_re_herglotzTransform_le ζ₁ (δ := η / 2) (by positivity) ?_⟩
   intro ε hε; let η_ε : ℝ := 2 * ε * m₀ ^ 2
@@ -896,7 +904,7 @@ private lemma measure_nhds_eq_zero_of_nonvanishing
   have hsq_bd : ‖F w‖ ^ 2 * Real.exp (2 * (μ.herglotzTransform w).re) ≤
       ∫ s : UnitAddCircle, pk w s * u_f s ∂μT := by
     have h1 := pow_le_pow_left₀ (norm_nonneg _) (hF_le w hw_ball) 2
-    rw [mul_pow, ← Real.exp_nat_mul, show (2 : ℕ) * -(μ.herglotzTransform w).re =
+    rw [mul_pow, ← Real.exp_natCast_mul, show (2 : ℕ) * -(μ.herglotzTransform w).re =
       -(2 * (μ.herglotzTransform w).re) by push_cast; ring] at h1
     have h2 : ‖g.diskFunction w‖ ^ 2 ≤ ∫ s : UnitAddCircle, pk w s * u_f s ∂μT :=
       (norm_sq_diskFunction_le_pk_norm_sq g hw_ball).trans_eq <|
@@ -1030,7 +1038,7 @@ theorem exists_atomicSingularInner_of_analytic_punctured_closedBall
       (hg₀_ev.mono fun z hz ↦ by simpa [smul_eq_mul] using hz).and
         (hg₀_an.continuousAt.norm.eventually (Ici_mem_nhds (half_lt_self hg₀_pos)))
     refine ⟨⟨{z : Circle | dist (z : ℂ) (ζ₀ : ℂ) < δ},
-      (isOpen_lt (continuous_subtype_val.dist continuous_const) continuous_const).mem_nhds
+      (isOpen_lt (continuous_subtypeVal.dist continuous_const) continuous_const).mem_nhds
         (by change dist (ζ₀ : ℂ) (ζ₀ : ℂ) < δ; rwa [dist_self]), ?_⟩, ?_⟩
     · rintro z ⟨hz_dist, _, hz_F0⟩; by_contra hne
       obtain ⟨hfac_z, hge_z⟩ := hδ hz_dist

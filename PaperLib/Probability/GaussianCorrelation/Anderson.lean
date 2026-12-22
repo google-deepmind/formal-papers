@@ -57,6 +57,11 @@ quasiconcave/quasiconvex functionals via the layer-cake representation.
 - `ProbabilityTheory.anderson_gaussianReal_witness` and
   `ProbabilityTheory.anderson_not_symmetric_witness`: `[Nontrivial]` positive and sharpness
   witnesses on $\mathbb{R}$.
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

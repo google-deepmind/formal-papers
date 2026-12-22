@@ -11,8 +11,6 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import PaperLib.LinearAlgebra.QuantumInformation.PauliBellBasis
-public import PaperLib.LinearAlgebra.QuantumInformation.CliffordGroup
 
 /-!
 # Multi-Qubit Pauli Basis and Normalized Hilbert–Schmidt Inner Product
@@ -62,6 +60,12 @@ two-qubit witnesses.
   `QuantumInformation.pauliNSupport_smul_ne_zero`, `QuantumInformation.pauliNSupport_add_subset`,
   `QuantumInformation.pauliNSupport_conjTranspose`, `QuantumInformation.eq_sum_pauliNSupport`:
   finite Pauli support and restricted Pauli expansion, with concrete one- and two-qubit witnesses.
+
+## References
+
+* Sarah Chehade, Andrew Vlasic, Rebekah Herrman, Rick Mukherjee, *Pauli Supported Invariants for
+  Periodic Graphs-Derived Hamiltonians*, arXiv:2609.14209 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -250,8 +254,11 @@ lemma trace_pauliNMat {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
     obtain ⟨i, hi⟩ := hex
     have hprod : (∏ j : Fin n, (pauliBitMat (x j) (z j)).trace) = 0 := by
       refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-      rw [trace_pauliBitMat]
-      exact ite_eq_right_iff.mpr fun hc ↦ absurd hc hi
+      cases hx : x i <;> cases hz : z i
+      · exact absurd ⟨hx, hz⟩ hi
+      · simp [Matrix.trace, Fin.sum_univ_two]
+      · simp [Matrix.trace, Fin.sum_univ_two]
+      · simp [Matrix.trace, Fin.sum_univ_two]
     rw [hprod, mul_zero]
 
 /-- Every unphased $n$-qubit Pauli matrix `pauliNMat 0 x z` is Hermitian. -/

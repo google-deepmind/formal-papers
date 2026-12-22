@@ -272,7 +272,7 @@ theorem continuous_ofUnitaryMatrixHom (φ : G →ₜ* Matrix.unitaryGroup d ℂ)
       fun g ↦ toEuclideanContinuousLinearEquiv (d := d) (φ g : Matrix d d ℂ) := (rfl)
   rw [heq]
   exact (toEuclideanContinuousLinearEquiv (d := d)).continuous.comp
-    (continuous_subtype_val.comp φ.continuous)
+    (continuous_subtypeVal.comp φ.continuous)
 
 /-- Every representation `ofUnitaryMatrixHom φ` is unitary. -/
 theorem isUnitary_ofUnitaryMatrixHom (φ : G →ₜ* Matrix.unitaryGroup d ℂ) :
@@ -283,10 +283,10 @@ theorem isUnitary_ofUnitaryMatrixHom (φ : G →ₜ* Matrix.unitaryGroup d ℂ) 
   refine ⟨?_, ?_⟩
   · change star (Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ) (φ g : Matrix d d ℂ)) *
         Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ) (φ g : Matrix d d ℂ) = 1
-    rw [← map_star, ← map_mul, (φ g).2.1, map_one]
+    rw [← map_star, ← map_mul, (φ g).property.1, map_one]
   · change Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ) (φ g : Matrix d d ℂ) *
         star (Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ) (φ g : Matrix d d ℂ)) = 1
-    rw [← map_star, ← map_mul, (φ g).2.2, map_one]
+    rw [← map_star, ← map_mul, (φ g).property.2, map_one]
 
 /-- Package a norm-continuous unitary representation `π` on `EuclideanSpace ℂ d` as a continuous
 group homomorphism `G →ₜ* Matrix.unitaryGroup d ℂ`. -/
@@ -314,22 +314,22 @@ theorem coe_toUnitaryMatrixHom_apply (π : ContRepresentation ℂ G (EuclideanSp
 noncomputable def unitaryMatrixHomEquiv :
     {π : ContRepresentation ℂ G (EuclideanSpace ℂ d) // Continuous π ∧ π.IsUnitary} ≃
       (G →ₜ* Matrix.unitaryGroup d ℂ) where
-  toFun π := toUnitaryMatrixHom π.1 π.2.1 π.2.2
+  toFun π := toUnitaryMatrixHom π.val π.property.1 π.property.2
   invFun φ := ⟨ofUnitaryMatrixHom φ, continuous_ofUnitaryMatrixHom φ,
     isUnitary_ofUnitaryMatrixHom φ⟩
   left_inv π := Subtype.ext <| DFunLike.ext _ _ fun g ↦
-    (Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ)).apply_symm_apply (π.1 g)
+    (Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ)).apply_symm_apply (π.val g)
   right_inv φ := DFunLike.ext _ _ fun g ↦ Subtype.ext <|
     (Matrix.toEuclideanCLM (n := d) (𝕜 := ℂ)).symm_apply_apply (φ g : Matrix d d ℂ)
 
 /-- Forward evaluation of `unitaryMatrixHomEquiv` as `toUnitaryMatrixHom`. -/
 @[simp, grind =] theorem unitaryMatrixHomEquiv_apply
     (π : {π : ContRepresentation ℂ G (EuclideanSpace ℂ d) // Continuous π ∧ π.IsUnitary}) :
-    unitaryMatrixHomEquiv π = toUnitaryMatrixHom π.1 π.2.1 π.2.2 := (rfl)
+    unitaryMatrixHomEquiv π = toUnitaryMatrixHom π.val π.property.1 π.property.2 := (rfl)
 
 /-- Underlying representation of `unitaryMatrixHomEquiv.symm φ`. -/
 @[simp, grind =] theorem unitaryMatrixHomEquiv_symm_coe (φ : G →ₜ* Matrix.unitaryGroup d ℂ) :
-    ((unitaryMatrixHomEquiv.symm φ).1 : ContRepresentation ℂ G (EuclideanSpace ℂ d)) =
+    ((unitaryMatrixHomEquiv.symm φ).val : ContRepresentation ℂ G (EuclideanSpace ℂ d)) =
       ofUnitaryMatrixHom φ := (rfl)
 
 /-- Right-slot inner product formula for matrix entries: `⟪e_i, (ofUnitaryMatrixHom φ g) e_j⟫_ℂ =
@@ -399,7 +399,7 @@ theorem circleStdRep_def (z : Circle) :
 /-- `circleStdRep` is norm-continuous. -/
 theorem continuous_circleStdRep : Continuous circleStdRep := by
   have heq : ⇑circleStdRep = fun z : Circle ↦ (z : ℂ) • ContinuousLinearMap.id ℂ ℂ := (rfl)
-  rw [heq]; exact continuous_subtype_val.smul continuous_const
+  rw [heq]; exact continuous_subtypeVal.smul continuous_const
 
 /-- `circleStdRep` is unitary. -/
 theorem isUnitary_circleStdRep : circleStdRep.IsUnitary :=

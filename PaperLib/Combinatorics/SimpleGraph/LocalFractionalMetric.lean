@@ -58,6 +58,12 @@ dimension, local resolving functions, and local fractional metric dimension on c
   `SimpleGraph.Connected.localFracMetricDim_eq_one_iff_isBipartite`,
   `SimpleGraph.card_div_maxLocalResolvingCard_le_localFracMetricDim_of_vertexTransitive`.
 * `SimpleGraph.blowup`.
+
+## References
+
+* Amal S. Alali, Shahbaz Ali, Muhammad Adnan, Delfim F. M. Torres, *On Sharp Bounds of Local
+  Fractional Metric Dimension for Certain Symmetrical Algebraic Structure Graphs*,
+  arXiv:2311.03147 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +196,7 @@ theorem localResolvingCard_def (G : SimpleGraph V) (e : Sym2 V) :
 
 /-- Every edge `e ∈ G.edgeSet` has local resolving cardinality at least `2`. -/
 theorem two_le_localResolvingCard {G : SimpleGraph V} {e : G.edgeSet} :
-    2 ≤ G.localResolvingCard e.1 := by
+    2 ≤ G.localResolvingCard e.val := by
   classical
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
@@ -213,26 +219,26 @@ theorem localResolvingCard_le_card (G : SimpleGraph V) (e : Sym2 V) :
 /-- The minimum local resolving cardinality `\ell(G) = \min_{e ∈ E(G)} |R{e}|`
 (`0` if `E(G) = ∅`). -/
 noncomputable def minLocalResolvingCard (G : SimpleGraph V) : ℕ :=
-  sInf {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k}
+  sInf {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k}
 
 /-- Definitional expansion of `SimpleGraph.minLocalResolvingCard`. -/
 theorem minLocalResolvingCard_def (G : SimpleGraph V) :
-    G.minLocalResolvingCard = sInf {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k} := rfl
+    G.minLocalResolvingCard = sInf {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k} := rfl
 
 /-- The maximum local resolving cardinality `\beta(G) = \max_{e ∈ E(G)} |R{e}|`
 (`0` if `E(G) = ∅`). -/
 noncomputable def maxLocalResolvingCard (G : SimpleGraph V) : ℕ :=
-  sSup {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k}
+  sSup {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k}
 
 /-- Definitional expansion of `SimpleGraph.maxLocalResolvingCard`. -/
 theorem maxLocalResolvingCard_def (G : SimpleGraph V) :
-    G.maxLocalResolvingCard = sSup {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k} := rfl
+    G.maxLocalResolvingCard = sSup {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k} := rfl
 
 /-- When `G` has an edge, `2 ≤ G.minLocalResolvingCard`. -/
 theorem two_le_minLocalResolvingCard {G : SimpleGraph V} (hadj : ∃ u w : V, G.Adj u w) :
     2 ≤ G.minLocalResolvingCard := by
   obtain ⟨u, w, huw⟩ := hadj
-  have hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k}.Nonempty :=
+  have hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k}.Nonempty :=
     ⟨_, ⟨s(u, w), huw⟩, rfl⟩
   obtain ⟨e, he⟩ := Nat.sInf_mem hne
   rw [minLocalResolvingCard_def, ← he]
@@ -240,7 +246,7 @@ theorem two_le_minLocalResolvingCard {G : SimpleGraph V} (hadj : ∃ u w : V, G.
 
 /-- For every edge `e : G.edgeSet`, `G.minLocalResolvingCard ≤ G.localResolvingCard e.1`. -/
 theorem minLocalResolvingCard_le (G : SimpleGraph V) (e : G.edgeSet) :
-    G.minLocalResolvingCard ≤ G.localResolvingCard e.1 :=
+    G.minLocalResolvingCard ≤ G.localResolvingCard e.val :=
   Nat.sInf_le ⟨e, rfl⟩
 
 /-- When `G` has an edge, `G.minLocalResolvingCard ≤ Fintype.card V`. -/
@@ -251,9 +257,9 @@ theorem minLocalResolvingCard_le_card {G : SimpleGraph V} (hadj : ∃ u w : V, G
 
 /-- For every edge `e : G.edgeSet`, `G.localResolvingCard e.1 ≤ G.maxLocalResolvingCard`. -/
 theorem le_maxLocalResolvingCard (G : SimpleGraph V) (e : G.edgeSet) :
-    G.localResolvingCard e.1 ≤ G.maxLocalResolvingCard := by
+    G.localResolvingCard e.val ≤ G.maxLocalResolvingCard := by
   refine le_csSup ?_ ⟨e, rfl⟩
-  exact ⟨Fintype.card V, fun k ⟨e', he'⟩ ↦ he' ▸ G.localResolvingCard_le_card e'.1⟩
+  exact ⟨Fintype.card V, fun k ⟨e', he'⟩ ↦ he' ▸ G.localResolvingCard_le_card e'.val⟩
 
 /-- When `G` has an edge, `2 ≤ G.maxLocalResolvingCard`. -/
 theorem two_le_maxLocalResolvingCard {G : SimpleGraph V} (hadj : ∃ u w : V, G.Adj u w) :
@@ -265,21 +271,21 @@ theorem two_le_maxLocalResolvingCard {G : SimpleGraph V} (hadj : ∃ u w : V, G.
 /-- `G.maxLocalResolvingCard ≤ Fintype.card V`. -/
 theorem maxLocalResolvingCard_le_card (G : SimpleGraph V) :
     G.maxLocalResolvingCard ≤ Fintype.card V := by
-  by_cases hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k}.Nonempty
-  · exact csSup_le hne fun k ⟨e, he⟩ ↦ he ▸ G.localResolvingCard_le_card e.1
-  · have hem : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k} = ∅ :=
+  by_cases hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k}.Nonempty
+  · exact csSup_le hne fun k ⟨e, he⟩ ↦ he ▸ G.localResolvingCard_le_card e.val
+  · have hem : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k} = ∅ :=
       Set.not_nonempty_iff_eq_empty.mp hne
     rw [maxLocalResolvingCard_def, hem]
     simp
 
 /-- When `G` has an edge, there exists an edge `e` achieving `G.maxLocalResolvingCard`. -/
 theorem exists_edge_localResolvingCard_eq_max {G : SimpleGraph V} (hadj : ∃ u w : V, G.Adj u w) :
-    ∃ e : G.edgeSet, G.localResolvingCard e.1 = G.maxLocalResolvingCard := by
+    ∃ e : G.edgeSet, G.localResolvingCard e.val = G.maxLocalResolvingCard := by
   obtain ⟨u, w, huw⟩ := hadj
-  have hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k}.Nonempty :=
+  have hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k}.Nonempty :=
     ⟨_, ⟨s(u, w), huw⟩, rfl⟩
-  have hbdd : BddAbove {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k} :=
-    ⟨Fintype.card V, fun k ⟨e, he⟩ ↦ he ▸ G.localResolvingCard_le_card e.1⟩
+  have hbdd : BddAbove {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k} :=
+    ⟨Fintype.card V, fun k ⟨e, he⟩ ↦ he ▸ G.localResolvingCard_le_card e.val⟩
   exact Nat.sSup_mem hne hbdd
 
 /-- Graph isomorphisms preserve `localResolvingCard`. -/
@@ -422,13 +428,13 @@ variable {V W : Type*} [Fintype V]
 vertex `v` and `1 ≤ ∑ v ∈ G.localResolvingFinset e.1, ζ v` for every edge `e : G.edgeSet`. -/
 def IsLocalResolvingFun (G : SimpleGraph V) (ζ : V → ℝ) : Prop :=
   (∀ v : V, ζ v ∈ Set.Icc (0 : ℝ) 1) ∧
-    ∀ e : G.edgeSet, (1 : ℝ) ≤ ∑ v ∈ G.localResolvingFinset e.1, ζ v
+    ∀ e : G.edgeSet, (1 : ℝ) ≤ ∑ v ∈ G.localResolvingFinset e.val, ζ v
 
 /-- Definitional expansion of `SimpleGraph.IsLocalResolvingFun`. -/
 theorem isLocalResolvingFun_def (G : SimpleGraph V) (ζ : V → ℝ) :
     G.IsLocalResolvingFun ζ ↔
       (∀ v : V, ζ v ∈ Set.Icc (0 : ℝ) 1) ∧
-        ∀ e : G.edgeSet, (1 : ℝ) ≤ ∑ v ∈ G.localResolvingFinset e.1, ζ v := Iff.rfl
+        ∀ e : G.edgeSet, (1 : ℝ) ≤ ∑ v ∈ G.localResolvingFinset e.val, ζ v := Iff.rfl
 
 /-- Explicit component characterization of `SimpleGraph.IsLocalResolvingFun`. -/
 @[simp, grind =] theorem isLocalResolvingFun_iff (G : SimpleGraph V) (ζ : V → ℝ) :
@@ -451,7 +457,7 @@ theorem IsLocalResolvingFun.le_one {G : SimpleGraph V} {ζ : V → ℝ}
 /-- Edge-sum projection for a local resolving function. -/
 theorem IsLocalResolvingFun.one_le_sum {G : SimpleGraph V} {ζ : V → ℝ}
     (hζ : G.IsLocalResolvingFun ζ) (e : G.edgeSet) :
-    (1 : ℝ) ≤ ∑ v ∈ G.localResolvingFinset e.1, ζ v := hζ.2 e
+    (1 : ℝ) ≤ ∑ v ∈ G.localResolvingFinset e.val, ζ v := hζ.2 e
 
 /-- The constant function `1` is always a local resolving function. -/
 theorem isLocalResolvingFun_one (G : SimpleGraph V) :
@@ -459,7 +465,7 @@ theorem isLocalResolvingFun_one (G : SimpleGraph V) :
   refine ⟨fun _ ↦ ⟨zero_le_one, le_rfl⟩, fun e ↦ ?_⟩
   rw [Finset.sum_const, nsmul_eq_mul, mul_one]
   exact_mod_cast (by have := two_le_localResolvingCard (e := e); omega :
-    1 ≤ G.localResolvingCard e.1)
+    1 ≤ G.localResolvingCard e.val)
 
 /-- Indicator function of a finite local metric generator is a local resolving function. -/
 theorem IsLocalMetricGenerator.isLocalResolvingFun_indicator [DecidableEq V] {G : SimpleGraph V}
@@ -526,19 +532,19 @@ theorem localFracMetricDim_le_localMetricDim (G : SimpleGraph V) :
 /-- The finite set of edges `e` whose local resolving neighborhood contains `v`. -/
 noncomputable def resolvingEdgeFinset (G : SimpleGraph V) (v : V) : Finset G.edgeSet := by
   classical
-  exact (Set.toFinite {e : G.edgeSet | v ∈ G.edgeLocalResolvingNeighborhood e.1}).toFinset
+  exact (Set.toFinite {e : G.edgeSet | v ∈ G.edgeLocalResolvingNeighborhood e.val}).toFinset
 
 /-- Definitional expansion of `SimpleGraph.resolvingEdgeFinset`. -/
 theorem resolvingEdgeFinset_def (G : SimpleGraph V) (v : V) :
     G.resolvingEdgeFinset v =
-      let : Fintype {e : G.edgeSet | v ∈ G.edgeLocalResolvingNeighborhood e.1} :=
+      let : Fintype {e : G.edgeSet | v ∈ G.edgeLocalResolvingNeighborhood e.val} :=
         Fintype.ofFinite _
-      {e : G.edgeSet | v ∈ G.edgeLocalResolvingNeighborhood e.1}.toFinset := rfl
+      {e : G.edgeSet | v ∈ G.edgeLocalResolvingNeighborhood e.val}.toFinset := rfl
 
 /-- Membership characterization for `SimpleGraph.resolvingEdgeFinset`. -/
 @[simp, grind =] theorem mem_resolvingEdgeFinset_iff {G : SimpleGraph V} {v : V}
     {e : G.edgeSet} :
-    e ∈ G.resolvingEdgeFinset v ↔ v ∈ G.edgeLocalResolvingNeighborhood e.1 := by
+    e ∈ G.resolvingEdgeFinset v ↔ v ∈ G.edgeLocalResolvingNeighborhood e.val := by
   classical simp [resolvingEdgeFinset]
 
 /-- Dual packing predicate for local fractional metric dimension: an edge weight `y : G.edgeSet → ℝ`
@@ -562,11 +568,11 @@ theorem IsLocalResolvingDual.sum_le_sum_of_isLocalResolvingFun {G : SimpleGraph 
   classical
   calc
     ∑ e : G.edgeSet, y e
-        ≤ ∑ e : G.edgeSet, y e * ∑ v ∈ G.localResolvingFinset e.1, ζ v := by
+        ≤ ∑ e : G.edgeSet, y e * ∑ v ∈ G.localResolvingFinset e.val, ζ v := by
       refine Finset.sum_le_sum fun e _ ↦ ?_
       simpa using mul_le_mul_of_nonneg_left (hζ.one_le_sum e) (hy.1 e)
     _ = ∑ e : G.edgeSet, ∑ v : V,
-          if v ∈ G.localResolvingFinset e.1 then y e * ζ v else 0 := by
+          if v ∈ G.localResolvingFinset e.val then y e * ζ v else 0 := by
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       rw [Finset.mul_sum, ← Finset.sum_filter]
       refine Finset.sum_congr (by ext v; simp) fun _ _ ↦ rfl
@@ -589,10 +595,10 @@ section DualityStrong
 
 private noncomputable def localResolvingMatrix (G : SimpleGraph V) :
     Matrix G.edgeSet V ℝ := by
-  classical exact Matrix.of fun e v ↦ if v ∈ G.localResolvingFinset e.1 then 1 else 0
+  classical exact Matrix.of fun e v ↦ if v ∈ G.localResolvingFinset e.val then 1 else 0
 
 private lemma localResolvingMatrix_mulVec (G : SimpleGraph V) (x : V → ℝ) (e : G.edgeSet) :
-    (localResolvingMatrix G *ᵥ x) e = ∑ v ∈ G.localResolvingFinset e.1, x v := by
+    (localResolvingMatrix G *ᵥ x) e = ∑ v ∈ G.localResolvingFinset e.val, x v := by
   classical
   simp only [Matrix.mulVec, dotProduct, localResolvingMatrix, Matrix.of_apply,
     ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
@@ -633,14 +639,14 @@ theorem exists_isLocalResolvingFun_and_isLocalResolvingDual_sum_eq (G : SimpleGr
   let ζ : V → ℝ := fun v ↦ min (x v) 1
   have hζ : G.IsLocalResolvingFun ζ := by
     refine ⟨fun v ↦ ⟨le_min (hxFeas.nonneg v) zero_le_one, min_le_right _ _⟩, fun e ↦ ?_⟩
-    by_cases hge : ∃ u ∈ G.localResolvingFinset e.1, 1 ≤ x u
+    by_cases hge : ∃ u ∈ G.localResolvingFinset e.val, 1 ≤ x u
     · obtain ⟨u, hu, hux⟩ := hge
       have hζu : ζ u = 1 := min_eq_right hux
       rw [← hζu]
       exact Finset.single_le_sum (fun w _ ↦ le_min (hxFeas.nonneg w) zero_le_one) hu
     · push Not at hge
-      have hcongr : (∑ v ∈ G.localResolvingFinset e.1, ζ v) =
-          ∑ v ∈ G.localResolvingFinset e.1, x v :=
+      have hcongr : (∑ v ∈ G.localResolvingFinset e.val, ζ v) =
+          ∑ v ∈ G.localResolvingFinset e.val, x v :=
         Finset.sum_congr rfl fun v hv ↦ min_eq_left (hge v hv).le
       rw [hcongr, ← localResolvingMatrix_mulVec]
       exact hxFeas.le_mulVec e
@@ -737,9 +743,9 @@ theorem localFracMetricDim_le_card_div_minLocalResolvingCard {G : SimpleGraph V}
   have hζ : G.IsLocalResolvingFun (fun _ : V ↦ c) := by
     refine ⟨fun _ ↦ ⟨hc0, hc1⟩, fun e ↦ ?_⟩
     rw [Finset.sum_const, nsmul_eq_mul]
-    have hcard : (G.minLocalResolvingCard : ℝ) ≤ (G.localResolvingCard e.1 : ℝ) := by
+    have hcard : (G.minLocalResolvingCard : ℝ) ≤ (G.localResolvingCard e.val : ℝ) := by
       exact_mod_cast G.minLocalResolvingCard_le e
-    change 1 ≤ (G.localResolvingCard e.1 : ℝ) * (1 / (G.minLocalResolvingCard : ℝ))
+    change 1 ≤ (G.localResolvingCard e.val : ℝ) * (1 / (G.minLocalResolvingCard : ℝ))
     rw [mul_one_div, le_div_iff₀ hℓ_pos]
     simpa using hcard
   have hle := G.localFracMetricDim_le_of_isLocalResolvingFun hζ
@@ -785,7 +791,7 @@ theorem card_div_sub_localMetricDim_le_localFracMetricDim {G : SimpleGraph V}
       have hxR : x ∈ G.localResolvingNeighborhood u w := by
         simpa [mem_localResolvingFinset_iff, edgeLocalResolvingNeighborhood_mk] using hx
       have hne : ((T : Set V) ∩ G.localResolvingNeighborhood u w).Nonempty := ⟨x, hxT, hxR⟩
-      exact Set.nonempty_iff_ne_empty.mp hne hdisj
+      exact Set.ne_empty_iff_nonempty.mpr hne hdisj
     have hR_ne : (G.localResolvingFinset s(u, w)).Nonempty :=
       ⟨u, by rw [mem_localResolvingFinset_iff, edgeLocalResolvingNeighborhood_mk]
              exact left_mem_localResolvingNeighborhood huw.ne⟩
@@ -902,7 +908,7 @@ theorem Connected.localFracMetricDim_eq_one_iff_isBipartite {G : SimpleGraph V}
       have hℓ : G.minLocalResolvingCard = Fintype.card V := by
         refine le_antisymm (G.minLocalResolvingCard_le_card hadj) ?_
         obtain ⟨u, w, huw⟩ := hadj
-        have hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.1 = k}.Nonempty :=
+        have hne : {k : ℕ | ∃ e : G.edgeSet, G.localResolvingCard e.val = k}.Nonempty :=
           ⟨_, ⟨s(u, w), huw⟩, rfl⟩
         obtain ⟨⟨s, hs⟩, he⟩ := Nat.sInf_mem hne
         rw [minLocalResolvingCard_def, ← he]
@@ -930,16 +936,16 @@ theorem resolvingDegree_def (G : SimpleGraph V) (v : V) :
 
 /-- Sum of resolving degrees over all vertices equals sum of `localResolvingCard` over all edges. -/
 theorem sum_resolvingDegree_eq_sum_localResolvingCard (G : SimpleGraph V) [Fintype G.edgeSet] :
-    ∑ v : V, G.resolvingDegree v = ∑ e : G.edgeSet, G.localResolvingCard e.1 := by
+    ∑ v : V, G.resolvingDegree v = ∑ e : G.edgeSet, G.localResolvingCard e.val := by
   classical
   simp only [resolvingDegree_def, localResolvingCard_def, Finset.card_eq_sum_ones]
   have h1 : ∀ v : V, ∑ _ ∈ G.resolvingEdgeFinset v, (1 : ℕ) =
-      ∑ e : G.edgeSet, if v ∈ G.localResolvingFinset e.1 then 1 else 0 := by
+      ∑ e : G.edgeSet, if v ∈ G.localResolvingFinset e.val then 1 else 0 := by
     intro v
     rw [← Finset.sum_filter]
     exact Finset.sum_congr (by ext e; simp) fun _ _ ↦ rfl
-  have h2 : ∀ e : G.edgeSet, ∑ _ ∈ G.localResolvingFinset e.1, (1 : ℕ) =
-      ∑ v : V, if v ∈ G.localResolvingFinset e.1 then 1 else 0 := by
+  have h2 : ∀ e : G.edgeSet, ∑ _ ∈ G.localResolvingFinset e.val, (1 : ℕ) =
+      ∑ v : V, if v ∈ G.localResolvingFinset e.val then 1 else 0 := by
     intro e
     rw [← Finset.sum_filter]
     exact Finset.sum_congr (by ext v; simp) fun _ _ ↦ rfl
@@ -975,7 +981,7 @@ theorem resolvingDegree_ratio_mul_le_localFracMetricDim {G : SimpleGraph V}
             = ∑ _ : V, G.resolvingDegree v_min := by
                 rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
         _ ≤ ∑ v : V, G.resolvingDegree v := Finset.sum_le_sum fun v _ ↦ hmin v
-        _ = ∑ e : G.edgeSet, G.localResolvingCard e.1 :=
+        _ = ∑ e : G.edgeSet, G.localResolvingCard e.val :=
             G.sum_resolvingDegree_eq_sum_localResolvingCard
         _ ≤ ∑ _ : G.edgeSet, G.maxLocalResolvingCard :=
             Finset.sum_le_sum fun e _ ↦ G.le_maxLocalResolvingCard e
@@ -1320,7 +1326,7 @@ theorem localFracMetricDim_top_fin3 :
   have hy : (⊤ : SimpleGraph (Fin 3)).IsLocalResolvingDual y := by
     refine ⟨fun _ ↦ by norm_num, fun v ↦ ?_⟩
     have hsum : ∑ e ∈ (⊤ : SimpleGraph (Fin 3)).resolvingEdgeFinset v, y e =
-        ∑ _ ∈ (Finset.univ.filter fun e : (⊤ : SimpleGraph (Fin 3)).edgeSet ↦ v ∈ e.1),
+        ∑ _ ∈ (Finset.univ.filter fun e : (⊤ : SimpleGraph (Fin 3)).edgeSet ↦ v ∈ e.val),
           (1 / 2 : ℝ) := by
       refine Finset.sum_congr (by
         ext e
@@ -1334,7 +1340,7 @@ theorem localFracMetricDim_top_fin3 :
             Sym2.mem_iff]) fun _ _ ↦ rfl
     rw [hsum, Finset.sum_const, nsmul_eq_mul]
     have hcard : ∀ w : Fin 3, (Finset.univ.filter
-        fun e : (⊤ : SimpleGraph (Fin 3)).edgeSet ↦ w ∈ e.1).card = 2 := by
+        fun e : (⊤ : SimpleGraph (Fin 3)).edgeSet ↦ w ∈ e.val).card = 2 := by
       intro w; fin_cases w <;> decide
     rw [hcard v]
     norm_num

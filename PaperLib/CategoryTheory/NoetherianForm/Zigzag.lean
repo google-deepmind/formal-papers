@@ -31,6 +31,11 @@ Zigzags, exact pullback/pushout squares, and zigzag equivalence in a noetherian 
   `CategoryTheory.Functor.invImage_sup_dirImage_of_isProj`,
   `CategoryTheory.Functor.PullbackEmbedSquare.dirImage_invImage_eq`,
   `CategoryTheory.Functor.PushoutProjSquare.invImage_dirImage_eq`.
+
+## References
+
+* Kishan Dayaram, Amartya Goswami, Zurab Janelidze, *Isbell's subfactor projections in a
+  noetherian form*, arXiv:2408.05731 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

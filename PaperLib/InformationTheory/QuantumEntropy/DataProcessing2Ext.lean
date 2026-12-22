@@ -32,6 +32,11 @@ by depolarizing regularization and operator-monotonicity of the matrix logarithm
   matrices `ρ, σ : Matrix n n ℂ`, `relativeEntropy (Ψ ρ) (Ψ σ) ≤ relativeEntropy ρ σ`.
 - `Matrix.exists_strict_data_processing_gap_fin_two`: concrete `Fin 2` non-vacuity witness showing
   strict contraction of relative entropy from `log 2` to `0` under the depolarizing channel.
+
+## References
+
+* Eric A. Carlen, *A monotonicity version of a concavity theorem of Lieb*, arXiv:2203.02789
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,7 +235,7 @@ private lemma scalar_rpow_one_add_sub_bound {C t x : ℝ} (hC : 1 ≤ C) (hx0 : 
       have hz_sq : z ^ 2 / 4 ≤ Real.exp z := by
         calc z ^ 2 / 4 = (z / 2) ^ 2 := by ring
           _ ≤ (Real.exp (z / 2)) ^ 2 := pow_le_pow_left₀ (by positivity) hexp_half 2
-          _ = Real.exp z := by rw [← Real.exp_nat_mul]; congr 1; ring
+          _ = Real.exp z := by rw [← Real.exp_natCast_mul]; congr 1; ring
       have hx_exp : x = (Real.exp z)⁻¹ := by
         rw [← Real.exp_neg, show -z = Real.log x by simp [z], Real.exp_log hxpos]
       rw [hx_exp]

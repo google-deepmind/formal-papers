@@ -46,6 +46,11 @@ of commuting $m$-tuples in the symmetric groups*, Ann. Comb. **2** (1998), 1–6
   `Equiv.Perm.hasSum_card_isCommutingTuple_egf`.
 - `Equiv.Perm.commutingOrbitCount_two_three_one`, `Equiv.Perm.sum_commutingOrbitCount_two_three`,
   `Equiv.Perm.card_transitive_perm_pairs_fin_three`.
+
+## References
+
+* Abdelmalek Abdesselam, *Proof of a conjecture by Starr and log-concavity for random commuting
+  permutations*, arXiv:2506.06894 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +189,7 @@ theorem sum_commutingOrbitCount (ℓ n : ℕ) :
     ∑ k ∈ Finset.range (n + 1), commutingOrbitCount ℓ n k =
       Nat.card {σ : Fin ℓ → Equiv.Perm (Fin n) // IsCommutingTuple σ} := by
   let e : (Σ k : Fin (n + 1), {σ : Fin ℓ → Equiv.Perm (Fin n) //
-      IsCommutingTuple σ ∧ jointOrbitCount σ = k.1}) ≃
+      IsCommutingTuple σ ∧ jointOrbitCount σ = k.val}) ≃
       {σ : Fin ℓ → Equiv.Perm (Fin n) // IsCommutingTuple σ} :=
     { toFun := fun ⟨_, σ, hσ, _⟩ ↦ ⟨σ, hσ⟩
       invFun := fun ⟨σ, hσ⟩ ↦
@@ -248,98 +253,100 @@ private lemma jointOrbitCount_eq_one_iff {α : Type*} [Nonempty α] [Finite α] 
       (MulAction.orbitRel_apply.mpr (hall x y))⟩, ‹_›⟩⟩
 
 private noncomputable def finpartitionSigmaEquiv {n : ℕ}
-    (P : Finpartition (Finset.univ : Finset (Fin n))) : (Σ B : P.parts, Fin B.1.card) ≃ Fin n :=
-  (Equiv.sigmaCongrRight fun B ↦ (B.1.orderIsoOfFin rfl).toEquiv).trans
-    { toFun := fun p ↦ p.2.1
+    (P : Finpartition (Finset.univ : Finset (Fin n))) : (Σ B : P.parts, Fin B.val.card) ≃ Fin n :=
+  (Equiv.sigmaCongrRight fun B ↦ (B.val.orderIsoOfFin rfl).toEquiv).trans
+    { toFun := fun p ↦ p.2.val
       invFun := fun x ↦ ⟨⟨P.part x, P.part_mem.2 (Finset.mem_univ x)⟩,
         ⟨x, P.mem_part (Finset.mem_univ x)⟩⟩
       left_inv := fun ⟨⟨B, hB⟩, y⟩ ↦ by
-        have hEq : P.part y.1 = B := P.part_eq_of_mem hB y.2
+        have hEq : P.part y.val = B := P.part_eq_of_mem hB y.property
         exact Sigma.ext (Subtype.ext hEq)
           ((Subtype.heq_iff_coe_eq (fun _ ↦ by dsimp only; rw [hEq])).mpr rfl)
       right_inv := fun _ ↦ rfl }
 
 private noncomputable def fiberPartitionEquiv (ℓ n : ℕ)
     (P : Finpartition (Finset.univ : Finset (Fin n))) :
-    (∀ B : P.parts, {τ : Fin ℓ → Equiv.Perm (Fin B.1.card) //
+    (∀ B : P.parts, {τ : Fin ℓ → Equiv.Perm (Fin B.val.card) //
         IsCommutingTuple τ ∧ jointOrbitCount τ = 1}) ≃
       {σ : Fin ℓ → Equiv.Perm (Fin n) // IsCommutingTuple σ ∧ orbitFinpartition σ = P} := by
-  let isoB : ∀ B : P.parts, Fin B.1.card ≃ B.1 := fun B ↦ (B.1.orderIsoOfFin rfl).toEquiv
-  have hneB : ∀ B : P.parts, Nonempty (Fin B.1.card) := fun B ↦ Nonempty.map (isoB B).symm
-    (Finset.Nonempty.to_subtype (Finset.nonempty_iff_ne_empty.mpr (P.ne_bot B.2)))
+  let isoB : ∀ B : P.parts, Fin B.val.card ≃ B.val := fun B ↦ (B.val.orderIsoOfFin rfl).toEquiv
+  have hneB : ∀ B : P.parts, Nonempty (Fin B.val.card) := fun B ↦ Nonempty.map (isoB B).symm
+    (Finset.Nonempty.to_subtype (Finset.ne_empty_iff_nonempty.mp (P.ne_bot B.property)))
   let e := finpartitionSigmaEquiv P
-  let glueHom : (∀ B : P.parts, Equiv.Perm (Fin B.1.card)) →* Equiv.Perm (Fin n) :=
+  let glueHom : (∀ B : P.parts, Equiv.Perm (Fin B.val.card)) →* Equiv.Perm (Fin n) :=
     e.permCongrHom.toMonoidHom.comp (sigmaCongrRightHom _)
   have hglue_inj : Function.Injective glueHom :=
     e.permCongrHom.injective.comp sigmaCongrRightHom_injective
-  have hglue_apply : ∀ (π : ∀ B : P.parts, Equiv.Perm (Fin B.1.card)) (B : P.parts)
-      (i : Fin B.1.card), glueHom π (e ⟨B, i⟩) = e ⟨B, π B i⟩ := fun π B i ↦ by
+  have hglue_apply : ∀ (π : ∀ B : P.parts, Equiv.Perm (Fin B.val.card)) (B : P.parts)
+      (i : Fin B.val.card), glueHom π (e ⟨B, i⟩) = e ⟨B, π B i⟩ := fun π B i ↦ by
     change e (sigmaCongrRight π (e.symm (e ⟨B, i⟩))) = e ⟨B, π B i⟩; rw [e.symm_apply_apply]; rfl
-  have hmap_cl : ∀ {G : Type} [Group G] (f : (∀ B : P.parts, Equiv.Perm (Fin B.1.card)) →* G)
-      (π : Fin ℓ → ∀ B : P.parts, Equiv.Perm (Fin B.1.card)),
+  have hmap_cl : ∀ {G : Type} [Group G] (f : (∀ B : P.parts, Equiv.Perm (Fin B.val.card)) →* G)
+      (π : Fin ℓ → ∀ B : P.parts, Equiv.Perm (Fin B.val.card)),
       Subgroup.closure (Set.range fun k ↦ f (π k)) = (Subgroup.closure (Set.range π)).map f :=
     fun f π ↦ by rw [MonoidHom.map_closure, ← Set.range_comp]; rfl
   refine Equiv.ofBijective (fun τ ↦
-    let τ' : Fin ℓ → ∀ B : P.parts, Equiv.Perm (Fin B.1.card) := fun k B ↦ (τ B).1 k
+    let τ' : Fin ℓ → ∀ B : P.parts, Equiv.Perm (Fin B.val.card) := fun k B ↦ (τ B).val k
     let σ : Fin ℓ → Equiv.Perm (Fin n) := fun k ↦ glueHom (τ' k)
     have hsub₁ : jointOrbitSubgroup σ = (Subgroup.closure (Set.range τ')).map glueHom :=
       hmap_cl glueHom τ'
-    have hsub₂ : ∀ B : P.parts, jointOrbitSubgroup (τ B).1 =
+    have hsub₂ : ∀ B : P.parts, jointOrbitSubgroup (τ B).val =
         (Subgroup.closure (Set.range τ')).map (Pi.evalMonoidHom _ B) :=
       fun B ↦ hmap_cl (Pi.evalMonoidHom _ B) τ'
-    have horb_eq : ∀ (B : P.parts) (i : Fin B.1.card), orbitFinset σ (e ⟨B, i⟩) = B.1 := by
-      intro B i; have := hneB B; have htr := (jointOrbitCount_eq_one_iff (τ B).1).mp (τ B).2.2
+    have horb_eq : ∀ (B : P.parts) (i : Fin B.val.card), orbitFinset σ (e ⟨B, i⟩) = B.val := by
+      intro B i; have := hneB B; have htr :=
+        (jointOrbitCount_eq_one_iff (τ B).val).mp (τ B).property.2
       ext y; rw [mem_orbitFinset]; refine ⟨?_, fun hy ↦ ?_⟩
       · rintro ⟨⟨g, hg⟩, rfl⟩
         rcases Subgroup.mem_map.mp (hsub₁ ▸ hg) with ⟨π, _, rfl⟩
-        change glueHom π (e ⟨B, i⟩) ∈ B.1; rw [hglue_apply]; exact (isoB B (π B i)).2
+        change glueHom π (e ⟨B, i⟩) ∈ B.val; rw [hglue_apply]; exact (isoB B (π B i)).property
       · obtain ⟨⟨h, hh⟩, hji⟩ := htr ((isoB B).symm ⟨y, hy⟩) i
         rcases Subgroup.mem_map.mp (hsub₂ B ▸ hh) with ⟨π, hπ, rfl⟩
         refine ⟨⟨glueHom π, hsub₁ ▸ Subgroup.mem_map_of_mem _ hπ⟩, ?_⟩
-        change glueHom π (e ⟨B, i⟩) = y; rw [hglue_apply]; change (isoB B (π B i)).1 = y
+        change glueHom π (e ⟨B, i⟩) = y; rw [hglue_apply]; change (isoB B (π B i)).val = y
         change π B i = (isoB B).symm ⟨y, hy⟩ at hji; rw [hji, (isoB B).apply_symm_apply]
     ⟨σ, fun k₁ k₂ ↦ by
       simp only [σ, Commute, SemiconjBy, ← map_mul]
-      exact congrArg glueHom (funext fun B ↦ (τ B).2.1 k₁ k₂), by
+      exact congrArg glueHom (funext fun B ↦ (τ B).property.1 k₁ k₂), by
       ext B; change B ∈ Finset.univ.image (orbitFinset σ) ↔ B ∈ P.parts
       refine ⟨fun hB ↦ ?_, fun hB ↦ ?_⟩
       · rcases Finset.mem_image.mp hB with ⟨x, _, rfl⟩
-        obtain ⟨⟨C, i⟩, rfl⟩ := e.surjective x; rw [horb_eq C i]; exact C.2
+        obtain ⟨⟨C, i⟩, rfl⟩ := e.surjective x; rw [horb_eq C i]; exact C.property
       · obtain ⟨i⟩ := hneB ⟨B, hB⟩
         exact Finset.mem_image.mpr ⟨e ⟨⟨B, hB⟩, i⟩, Finset.mem_univ _, horb_eq ⟨B, hB⟩ i⟩⟩)
     ⟨fun τ₁ τ₂ h ↦ funext fun B ↦ Subtype.ext (funext fun k ↦
         congrFun (hglue_inj (congrFun (Subtype.ext_iff.mp h) k)) B), ?_⟩
   rintro ⟨σ, hσ, hP⟩
-  have horbB : ∀ (B : P.parts) {x : Fin n}, x ∈ B.1 → orbitFinset σ x = B.1 := fun B {x} hx ↦
+  have horbB : ∀ (B : P.parts) {x : Fin n}, x ∈ B.val → orbitFinset σ x = B.val := fun B {x} hx ↦
     (P.part_eq_of_mem (by rw [← hP]; exact Finset.mem_image_of_mem _ (Finset.mem_univ x))
-      (mem_orbitFinset.mpr (MulAction.mem_orbit_self x))).symm.trans (P.part_eq_of_mem B.2 hx)
-  have hinv : ∀ (k : Fin ℓ) (B : P.parts) (x : Fin n), σ k x ∈ B.1 ↔ x ∈ B.1 := fun k B x ↦
+      (mem_orbitFinset.mpr (MulAction.mem_orbit_self x))).symm.trans
+        (P.part_eq_of_mem B.property hx)
+  have hinv : ∀ (k : Fin ℓ) (B : P.parts) (x : Fin n), σ k x ∈ B.val ↔ x ∈ B.val := fun k B x ↦
     ⟨fun hx ↦ by
         rw [← horbB B hx, mem_orbitFinset]
         exact ⟨⟨(σ k)⁻¹, (jointOrbitSubgroup σ).inv_mem (apply_mem_jointOrbitSubgroup σ k)⟩,
           (σ k).symm_apply_apply x⟩,
       fun hx ↦ by
         rw [← horbB B hx, mem_orbitFinset]; exact ⟨⟨σ k, apply_mem_jointOrbitSubgroup σ k⟩, rfl⟩⟩
-  let π : Fin ℓ → ∀ B : P.parts, Equiv.Perm (Fin B.1.card) := fun k B ↦
+  let π : Fin ℓ → ∀ B : P.parts, Equiv.Perm (Fin B.val.card) := fun k B ↦
     (isoB B).permCongrHom.symm ((σ k).subtypePerm (hinv k B))
   have hπ : ∀ k : Fin ℓ, glueHom (π k) = σ k := fun k ↦ by
     ext y : 1; obtain ⟨⟨B, i⟩, rfl⟩ := e.surjective y; rw [hglue_apply]
-    change (isoB B ((isoB B).symm (((σ k).subtypePerm (hinv k B)) (isoB B i)))).1 =
-      σ k (isoB B i).1
+    change (isoB B ((isoB B).symm (((σ k).subtypePerm (hinv k B)) (isoB B i)))).val =
+      σ k (isoB B i).val
     rw [(isoB B).apply_symm_apply]; rfl
   refine ⟨fun B ↦ ⟨fun k ↦ π k B, fun k₁ k₂ ↦ ?_, ?_⟩, Subtype.ext (funext hπ)⟩
   · have hmul : π k₁ * π k₂ = π k₂ * π k₁ :=
       hglue_inj (by rw [map_mul, map_mul, hπ, hπ]; exact (hσ k₁ k₂).eq)
     exact congrFun hmul B
   · have := hneB B; rw [jointOrbitCount_eq_one_iff]; intro u v
-    have hu : (isoB B u).1 ∈ orbitFinset σ (isoB B v).1 := by
-      rw [horbB B (isoB B v).2]; exact (isoB B u).2
+    have hu : (isoB B u).val ∈ orbitFinset σ (isoB B v).val := by
+      rw [horbB B (isoB B v).property]; exact (isoB B u).property
     obtain ⟨⟨g, hg⟩, hgv⟩ := mem_orbitFinset.mp hu
     have hsub₁ : jointOrbitSubgroup σ = (Subgroup.closure (Set.range π)).map glueHom := by
       conv_lhs => rw [← funext hπ]
       exact hmap_cl glueHom π
     rcases Subgroup.mem_map.mp (hsub₁ ▸ hg) with ⟨ρ, hρ, rfl⟩
-    change glueHom ρ (e ⟨B, v⟩) = (isoB B u).1 at hgv; rw [hglue_apply] at hgv
+    change glueHom ρ (e ⟨B, v⟩) = (isoB B u).val at hgv; rw [hglue_apply] at hgv
     have hsub₂ : jointOrbitSubgroup (fun k ↦ π k B) =
         (Subgroup.closure (Set.range π)).map (Pi.evalMonoidHom _ B) :=
       hmap_cl (Pi.evalMonoidHom _ B) π
@@ -356,19 +363,20 @@ theorem commutingOrbitCount_eq_sum_finpartition (ℓ n k : ℕ) :
   let S := (Finset.univ : Finset (Finpartition (Finset.univ : Finset (Fin n)))).filter
     fun P ↦ P.parts.card = k
   let e : {σ : Fin ℓ → Equiv.Perm (Fin n) // IsCommutingTuple σ ∧ jointOrbitCount σ = k} ≃
-      Σ P : S, {σ : Fin ℓ → Equiv.Perm (Fin n) // IsCommutingTuple σ ∧ orbitFinpartition σ = P.1} :=
+      Σ P : S, {σ : Fin ℓ →
+        Equiv.Perm (Fin n) // IsCommutingTuple σ ∧ orbitFinpartition σ = P.val} :=
     { toFun := fun ⟨σ, hσ, hk⟩ ↦ ⟨⟨orbitFinpartition σ, Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, (card_parts_orbitFinpartition σ).trans hk⟩⟩, ⟨σ, hσ, rfl⟩⟩
       invFun := fun ⟨P, ⟨σ, hσ, hEq⟩⟩ ↦ ⟨σ, hσ, (card_parts_orbitFinpartition σ).symm.trans
-        ((congrArg (fun Q ↦ Q.parts.card) hEq).trans (Finset.mem_filter.mp P.2).2)⟩
+        ((congrArg (fun Q ↦ Q.parts.card) hEq).trans (Finset.mem_filter.mp P.property).2)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, ⟨_, _, rfl⟩⟩ ↦ rfl }
   rw [commutingOrbitCount_def, Nat.card_congr e, Nat.card_sigma]
   have hsum : ∀ P : S, Nat.card {σ : Fin ℓ → Equiv.Perm (Fin n) //
-      IsCommutingTuple σ ∧ orbitFinpartition σ = P.1} =
-      ∏ B ∈ P.1.parts, commutingOrbitCount ℓ B.card 1 := fun P ↦ by
-    rw [← Nat.card_congr (fiberPartitionEquiv ℓ n P.1), Nat.card_pi]
-    exact Finset.prod_coe_sort P.1.parts (fun B ↦ commutingOrbitCount ℓ B.card 1)
+      IsCommutingTuple σ ∧ orbitFinpartition σ = P.val} =
+      ∏ B ∈ P.val.parts, commutingOrbitCount ℓ B.card 1 := fun P ↦ by
+    rw [← Nat.card_congr (fiberPartitionEquiv ℓ n P.val), Nat.card_pi]
+    exact Finset.prod_coe_sort P.val.parts (fun B ↦ commutingOrbitCount ℓ B.card 1)
   simp_rw [hsum]
   exact Finset.sum_coe_sort S (fun P ↦ ∏ B ∈ P.parts, commutingOrbitCount ℓ B.card 1)
 
@@ -439,11 +447,11 @@ private lemma addHom_pi_int_ext {G : Type*} [AddGroup G] {ℓ : ℕ} {φ₁ φ�
 private def commutingTupleEquivAddHom (α : Type*) (ℓ : ℕ) :
     {σ : Fin ℓ → Equiv.Perm α // IsCommutingTuple σ} ≃
       ((Fin ℓ → ℤ) →+ Additive (Equiv.Perm α)) where
-  toFun s := commutingTupleAddHom s.1 s.2
+  toFun s := commutingTupleAddHom s.val s.property
   invFun φ := ⟨fun i ↦ Additive.toMul (φ (Pi.single i (1 : ℤ))), fun i j ↦ by
     change Additive.toMul (φ _ + φ _) = Additive.toMul (φ _ + φ _)
     rw [← map_add, ← map_add, add_comm]⟩
-  left_inv s := Subtype.ext (funext (tupleEval_single s.1))
+  left_inv s := Subtype.ext (funext (tupleEval_single s.val))
   right_inv _ := addHom_pi_int_ext fun i ↦ congrArg Additive.ofMul (tupleEval_single _ i)
 
 private lemma mem_jointOrbitSubgroup_iff_exists_tupleEval {α : Type*} {ℓ : ℕ}
@@ -556,10 +564,10 @@ private noncomputable def fiberSubgroupProdIntEquiv {A : Type*} [AddCommGroup A]
 private def addEquivSubgroupIndexEquiv {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     (e : A ≃+ B) (m : ℕ) :
     {H : AddSubgroup A // H.index = m} ≃ {K : AddSubgroup B // K.index = m} :=
-  { toFun := fun s ↦ ⟨s.1.comap e.symm.toAddMonoidHom,
-      (AddSubgroup.index_comap_of_surjective _ e.symm.surjective).trans s.2⟩
-    invFun := fun t ↦ ⟨t.1.comap e.toAddMonoidHom,
-      (AddSubgroup.index_comap_of_surjective _ e.surjective).trans t.2⟩
+  { toFun := fun s ↦ ⟨s.val.comap e.symm.toAddMonoidHom,
+      (AddSubgroup.index_comap_of_surjective _ e.symm.surjective).trans s.property⟩
+    invFun := fun t ↦ ⟨t.val.comap e.toAddMonoidHom,
+      (AddSubgroup.index_comap_of_surjective _ e.surjective).trans t.property⟩
     left_inv := fun _ ↦ Subtype.ext (by ext x; simp)
     right_inv := fun _ ↦ Subtype.ext (by ext y; simp) }
 
@@ -570,14 +578,15 @@ private lemma natCard_addSubgroup_prod_int {A : Type*} [AddCommGroup A] {m : ℕ
         Nat.card {H₀ : AddSubgroup A // H₀.index = m / d} * (m / d) := by
   classical
   let D := (Finset.Icc 1 m).filter (· ∣ m)
-  have hd_pos : ∀ d : D, 1 ≤ d.1 := fun d ↦ (Finset.mem_Icc.mp (Finset.mem_filter.mp d.2).1).1
-  have hdiv_pos : ∀ d : D, 1 ≤ m / d.1 := fun d ↦
-    Nat.div_pos (Finset.mem_Icc.mp (Finset.mem_filter.mp d.2).1).2 (hd_pos d)
-  let Fib (d : D) (H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.1}) :=
-    {H : AddSubgroup (A × ℤ) // H.comap (AddMonoidHom.inl A ℤ) = H₀.1 ∧
-      H.map (AddMonoidHom.snd A ℤ) = AddSubgroup.zmultiples (d.1 : ℤ)}
+  have hd_pos : ∀ d : D, 1 ≤ d.val :=
+    fun d ↦ (Finset.mem_Icc.mp (Finset.mem_filter.mp d.property).1).1
+  have hdiv_pos : ∀ d : D, 1 ≤ m / d.val := fun d ↦
+    Nat.div_pos (Finset.mem_Icc.mp (Finset.mem_filter.mp d.property).1).2 (hd_pos d)
+  let Fib (d : D) (H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.val}) :=
+    {H : AddSubgroup (A × ℤ) // H.comap (AddMonoidHom.inl A ℤ) = H₀.val ∧
+      H.map (AddMonoidHom.snd A ℤ) = AddSubgroup.zmultiples (d.val : ℤ)}
   let e : {H : AddSubgroup (A × ℤ) // H.index = m} ≃
-      Σ d : D, Σ H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.1}, Fib d H₀ :=
+      Σ d : D, Σ H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.val}, Fib d H₀ :=
     { toFun := fun ⟨H, hH⟩ ↦
         let H₀ := H.comap (AddMonoidHom.inl A ℤ)
         let I := H.map (AddMonoidHom.snd A ℤ)
@@ -592,25 +601,25 @@ private lemma natCard_addSubgroup_prod_int {A : Type*} [AddCommGroup A] {m : ℕ
           ⟨H₀, (Nat.mul_div_cancel H₀.index hI_pos).symm.trans (congrArg (· / I.index) hmul)⟩,
           ⟨H, rfl, eq_zmultiples_of_index_int hI_pos rfl⟩⟩
       invFun := fun ⟨d, H₀, ⟨H, hc, hmp⟩⟩ ↦ ⟨H, by
-        rw [addSubgroup_prod_int_index, hc, hmp, H₀.2, index_zmultiples_nat (hd_pos d)]
-        exact Nat.div_mul_cancel (Finset.mem_filter.mp d.2).2⟩
+        rw [addSubgroup_prod_int_index, hc, hmp, H₀.property, index_zmultiples_nat (hd_pos d)]
+        exact Nat.div_mul_cancel (Finset.mem_filter.mp d.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨d, hd⟩, ⟨_, _⟩, ⟨H, hc, hmp⟩⟩ ↦ by
         have hId : (H.map (AddMonoidHom.snd A ℤ)).index = d := by
           rw [hmp, index_zmultiples_nat (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).1]
         cases hId; cases hc; rfl }
-  have hcard_fib : ∀ (d : D) (H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.1}),
-      Nat.card (Fib d H₀) = m / d.1 :=
-    fun d H₀ ↦ (Nat.card_congr (fiberSubgroupProdIntEquiv H₀.1 (hd_pos d)).symm).trans H₀.2
-  have : ∀ d : D, Finite {H₀ : AddSubgroup A // H₀.index = m / d.1} := fun d ↦ hfin _ (hdiv_pos d)
-  have : ∀ (d : D) (H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.1}), Finite (Fib d H₀) :=
+  have hcard_fib : ∀ (d : D) (H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.val}),
+      Nat.card (Fib d H₀) = m / d.val :=
+    fun d H₀ ↦ (Nat.card_congr (fiberSubgroupProdIntEquiv H₀.val (hd_pos d)).symm).trans H₀.property
+  have : ∀ d : D, Finite {H₀ : AddSubgroup A // H₀.index = m / d.val} := fun d ↦ hfin _ (hdiv_pos d)
+  have : ∀ (d : D) (H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.val}), Finite (Fib d H₀) :=
     fun d H₀ ↦ Nat.finite_of_card_ne_zero (by rw [hcard_fib d H₀]; have := hdiv_pos d; omega)
-  have : ∀ d : D, Finite (Σ H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.1}, Fib d H₀) :=
+  have : ∀ d : D, Finite (Σ H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.val}, Fib d H₀) :=
     fun _ ↦ Finite.instSigma
   rw [Nat.card_congr e, Nat.card_sigma]
-  have hsum : ∀ d : D, Nat.card (Σ H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.1}, Fib d H₀) =
-      Nat.card {H₀ : AddSubgroup A // H₀.index = m / d.1} * (m / d.1) := fun d ↦ by
-    let _ := Fintype.ofFinite {H₀ : AddSubgroup A // H₀.index = m / d.1}
+  have hsum : ∀ d : D, Nat.card (Σ H₀ : {H₀ : AddSubgroup A // H₀.index = m / d.val}, Fib d H₀) =
+      Nat.card {H₀ : AddSubgroup A // H₀.index = m / d.val} * (m / d.val) := fun d ↦ by
+    let _ := Fintype.ofFinite {H₀ : AddSubgroup A // H₀.index = m / d.val}
     rw [Nat.card_sigma]; simp_rw [hcard_fib d]
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card]
   simp_rw [hsum]
@@ -746,7 +755,7 @@ private noncomputable def transitiveAddHomEquivSubgroupPair (A : Type*) [AddComm
     {m : ℕ} (hm : 1 ≤ m) :
     {φ : A →+ Additive (Equiv.Perm (Fin m)) //
         ∀ y : Fin m, ∃ v : A, Additive.toMul (φ v) ⟨0, hm⟩ = y} ≃
-      Σ H : {H : AddSubgroup A // H.index = m}, {β : A ⧸ H.1 ≃ Fin m // β 0 = ⟨0, hm⟩} := by
+      Σ H : {H : AddSubgroup A // H.index = m}, {β : A ⧸ H.val ≃ Fin m // β 0 = ⟨0, hm⟩} := by
   let x₀ : Fin m := ⟨0, hm⟩
   let mkPerm : ∀ {H : AddSubgroup A} (β : A ⧸ H ≃ Fin m) (v : A), Equiv.Perm (Fin m) := fun β v ↦
     { toFun := fun y ↦ β (QuotientAddGroup.mk v + β.symm y)
@@ -769,7 +778,7 @@ private noncomputable def transitiveAddHomEquivSubgroupPair (A : Type*) [AddComm
           change β (QuotientAddGroup.mk (u + v) + β.symm y) =
             β (QuotientAddGroup.mk u + β.symm (β (QuotientAddGroup.mk v + β.symm y)))
           rw [β.symm_apply_apply, QuotientAddGroup.mk_add, add_assoc] }
-  let inv : (Σ H : {H : AddSubgroup A // H.index = m}, {β : A ⧸ H.1 ≃ Fin m // β 0 = x₀}) →
+  let inv : (Σ H : {H : AddSubgroup A // H.index = m}, {β : A ⧸ H.val ≃ Fin m // β 0 = x₀}) →
       {φ : A →+ Additive (Equiv.Perm (Fin m)) //
         ∀ y : Fin m, ∃ v : A, Additive.toMul (φ v) x₀ = y} :=
     fun ⟨⟨H, _⟩, ⟨β, hβ⟩⟩ ↦ ⟨mkHom H β, fun y ↦ by
@@ -851,7 +860,7 @@ theorem commutingOrbitCount_one_eq (ℓ m : ℕ) (hℓ : 1 ≤ ℓ) (hm : 1 ≤ 
     { toFun := fun ⟨σ, hσ, h1⟩ ↦ ⟨commutingTupleAddHom σ hσ, (htrans_iff σ hσ).mp h1⟩
       invFun := fun ⟨φ, hφ⟩ ↦
         let s := (commutingTupleEquivAddHom (Fin m) (r + 1)).symm φ
-        ⟨s.1, s.2, (htrans_iff s.1 s.2).mpr fun y ↦ by
+        ⟨s.val, s.property, (htrans_iff s.val s.property).mpr fun y ↦ by
           obtain ⟨v, hv⟩ := hφ y
           rw [← (commutingTupleEquivAddHom (Fin m) (r + 1)).apply_symm_apply φ] at hv
           exact ⟨v, hv⟩⟩
@@ -864,10 +873,10 @@ theorem commutingOrbitCount_one_eq (ℓ m : ℕ) (hℓ : 1 ≤ ℓ) (hm : 1 ≤ 
   have : Finite {H : AddSubgroup A // H.index = m} := hfinA m hm
   let _ : Fintype {H : AddSubgroup A // H.index = m} := Fintype.ofFinite _
   have hcardβ : ∀ H : {H : AddSubgroup A // H.index = m},
-      Nat.card {β : A ⧸ H.1 ≃ Fin m // β 0 = ⟨0, hm⟩} = (m - 1).factorial :=
-    fun H ↦ natCard_pointedEquiv_fin 0 hm H.2
+      Nat.card {β : A ⧸ H.val ≃ Fin m // β 0 = ⟨0, hm⟩} = (m - 1).factorial :=
+    fun H ↦ natCard_pointedEquiv_fin 0 hm H.property
   have : ∀ H : {H : AddSubgroup A // H.index = m},
-      Finite {β : A ⧸ H.1 ≃ Fin m // β 0 = ⟨0, hm⟩} :=
+      Finite {β : A ⧸ H.val ≃ Fin m // β 0 = ⟨0, hm⟩} :=
     fun H ↦ Nat.finite_of_card_ne_zero (by rw [hcardβ H]; exact Nat.factorial_ne_zero _)
   rw [commutingOrbitCount_def, Nat.card_congr (e₁.trans (transitiveAddHomEquivSubgroupPair A hm)),
     Nat.card_sigma]; simp_rw [hcardβ]
@@ -885,7 +894,7 @@ private def pnatProdFiberEquiv (ℓ : ℕ) {m : ℕ} (hm : 0 < m) :
     ((fun δ : Fin ℓ → ℕ+ ↦ ∏ j : Fin ℓ, (δ j : ℕ)) ⁻¹' {m}) ≃
       (Fintype.piFinset fun _ : Fin ℓ ↦ Finset.Icc 1 m).filter (fun δ ↦ (∏ j : Fin ℓ, δ j) = m) :=
   { toFun := fun ⟨δ, hδ⟩ ↦ ⟨fun j ↦ (δ j : ℕ), Finset.mem_filter.mpr
-      ⟨Fintype.mem_piFinset.mpr fun j ↦ Finset.mem_Icc.mpr ⟨(δ j).2,
+      ⟨Fintype.mem_piFinset.mpr fun j ↦ Finset.mem_Icc.mpr ⟨(δ j).property,
         Nat.le_of_dvd hm (by rw [← hδ]; exact Finset.dvd_prod_of_mem _ (Finset.mem_univ j))⟩, hδ⟩⟩
     invFun := fun ⟨δ, hδ⟩ ↦ ⟨fun j ↦ ⟨δ j, (Finset.mem_Icc.mp
       (Fintype.mem_piFinset.mp (Finset.mem_filter.mp hδ).1 j)).1⟩, (Finset.mem_filter.mp hδ).2⟩
@@ -901,7 +910,8 @@ private lemma summable_norm_commutingOrbit_inner_series (ℓ : ℕ) {z : ℂ} (h
   rw [summable_partition (fun _ ↦ norm_nonneg _) (s := s) (fun δ ↦ ⟨p δ, rfl, fun _ h ↦ h.symm⟩)]
   refine ⟨fun m ↦ ?_, ?_⟩
   · rcases Nat.eq_zero_or_pos m with rfl | hm
-    · have : IsEmpty (s 0) := ⟨fun ⟨δ, hδ⟩ ↦ Nat.ne_of_gt (Finset.prod_pos fun j _ ↦ (δ j).2) hδ⟩
+    · have : IsEmpty (s 0) :=
+      ⟨fun ⟨δ, hδ⟩ ↦ Nat.ne_of_gt (Finset.prod_pos fun j _ ↦ (δ j).property) hδ⟩
       exact hasSum_empty.summable
     · let _ : Fintype (s m) := Fintype.ofEquiv _ (pnatProdFiberEquiv ℓ hm).symm
       exact (hasSum_fintype _).summable
@@ -910,7 +920,8 @@ private lemma summable_norm_commutingOrbit_inner_series (ℓ : ℕ) {z : ℂ} (h
         (by rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg z)]; exact hz)
     refine Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _) (fun m ↦ ?_) hdom
     rcases Nat.eq_zero_or_pos m with rfl | hm
-    · have : IsEmpty (s 0) := ⟨fun ⟨δ, hδ⟩ ↦ Nat.ne_of_gt (Finset.prod_pos fun j _ ↦ (δ j).2) hδ⟩
+    · have : IsEmpty (s 0) :=
+      ⟨fun ⟨δ, hδ⟩ ↦ Nat.ne_of_gt (Finset.prod_pos fun j _ ↦ (δ j).property) hδ⟩
       simp
     · let _ : Fintype (s m) := Fintype.ofEquiv _ (pnatProdFiberEquiv ℓ hm).symm
       rw [tsum_fintype]
@@ -918,13 +929,13 @@ private lemma summable_norm_commutingOrbit_inner_series (ℓ : ℕ) {z : ℂ} (h
         rw [Finset.card_univ, Fintype.card_congr (pnatProdFiberEquiv ℓ hm), Fintype.card_coe]
         exact (Finset.card_filter_le _ _).trans_eq (by simp)
       have hterm : ∀ x : s m,
-          ‖(∏ j : Fin ℓ, ((x.1 j : ℕ) : ℂ) ^ ((ℓ : ℤ) - 2 - (j : ℤ))) * z ^ p x.1‖ ≤
+          ‖(∏ j : Fin ℓ, ((x.val j : ℕ) : ℂ) ^ ((ℓ : ℤ) - 2 - (j : ℤ))) * z ^ p x.val‖ ≤
             (m : ℝ) ^ (ℓ * ℓ) * ‖z‖ ^ m := fun ⟨δ, hδ⟩ ↦ by
         have hm_eq : p δ = m := hδ; rw [norm_mul, hm_eq, norm_pow, norm_prod]
         refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg (norm_nonneg z) m)
         refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) (g := fun _ ↦ (m : ℝ) ^ ℓ)
           fun j _ ↦ ?_).trans_eq (by simp [← pow_mul])
-        have hd_pos : (1 : ℝ) ≤ (δ j : ℕ) := Nat.one_le_cast.mpr (δ j).2
+        have hd_pos : (1 : ℝ) ≤ (δ j : ℕ) := Nat.one_le_cast.mpr (δ j).property
         have hd_le : ((δ j : ℕ) : ℝ) ≤ m := mod_cast Nat.le_of_dvd hm
           (by rw [← hm_eq]; exact Finset.dvd_prod_of_mem _ (Finset.mem_univ j))
         have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.mpr hm
@@ -959,7 +970,7 @@ private lemma hasSum_transitive_egf_eq_inner_tsum {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
       (commutingOrbitCount ℓ m 1 : ℂ) * z ^ m / (m.factorial : ℂ) := fun m ↦ by
     rcases Nat.eq_zero_or_pos m with rfl | hm
     · have : IsEmpty (p ⁻¹' {0}) :=
-        ⟨fun ⟨δ, hδ⟩ ↦ Nat.ne_of_gt (Finset.prod_pos fun j _ ↦ (δ j).2) hδ⟩
+        ⟨fun ⟨δ, hδ⟩ ↦ Nat.ne_of_gt (Finset.prod_pos fun j _ ↦ (δ j).property) hδ⟩
       simp
     · classical
       let S := (Fintype.piFinset fun _ : Fin ℓ ↦ Finset.Icc 1 m).filter
@@ -967,9 +978,9 @@ private lemma hasSum_transitive_egf_eq_inner_tsum {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
       let _ : Fintype (p ⁻¹' {m}) := Fintype.ofEquiv S (pnatProdFiberEquiv ℓ hm).symm
       let gS : (Fin ℓ → ℕ) → ℂ := fun δ ↦
         (∏ j : Fin ℓ, ((δ j : ℂ)) ^ ((ℓ : ℤ) - 2 - (j : ℤ))) * z ^ (∏ j : Fin ℓ, δ j)
-      have heq_sum : (∑ b : p ⁻¹' {m}, f b.1) = ∑ δ ∈ S, gS δ := by
+      have heq_sum : (∑ b : p ⁻¹' {m}, f b.val) = ∑ δ ∈ S, gS δ := by
         rw [← Finset.sum_coe_sort S gS]
-        exact Fintype.sum_equiv (pnatProdFiberEquiv ℓ hm) (fun b ↦ f b.1) (fun x ↦ gS x.1)
+        exact Fintype.sum_equiv (pnatProdFiberEquiv ℓ hm) (fun b ↦ f b.val) (fun x ↦ gS x.val)
           fun _ ↦ rfl
       rw [tsum_fintype, heq_sum, commutingOrbitCount_one_eq ℓ m hℓ hm]
       have hm_fac : (m.factorial : ℂ) = ((m - 1).factorial : ℂ) * (m : ℂ) := by
@@ -1028,10 +1039,11 @@ private lemma orderedPartSum_succ_left (a : ℕ → ℕ) (k n : ℕ) :
       ext x; simp only [lastFib, mkF, Finset.mem_filter, Finset.mem_univ, true_and]
       split_ifs with hx <;> simp [hx, Fin.castSucc_ne_last]
     · intro g₁ _ g₂ _ hEq; funext i
-      simpa [mkF, (eS i).2, Fin.castSucc_inj] using congrFun hEq (eS i).1
+      simpa [mkF, (eS i).property, Fin.castSucc_inj] using congrFun hEq (eS i).val
     · intro f hf; have hfS : lastFib f = S := (Finset.mem_filter.mp hf).2
-      let g : Fin (n - S.card) → Fin k := fun i ↦ (f (eS i).1).castPred fun hlast ↦ (eS i).2 (by
-        let x0 : Fin n := (eS i).1; change x0 ∈ S; rw [← hfS]
+      let g : Fin (n - S.card) → Fin k :=
+        fun i ↦ (f (eS i).val).castPred fun hlast ↦ (eS i).property (by
+        let x0 : Fin n := (eS i).val; change x0 ∈ S; rw [← hfS]
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ x0, hlast⟩)
       refine ⟨g, Finset.mem_univ g, funext fun x ↦ ?_⟩
       by_cases hx : x ∈ S
@@ -1039,8 +1051,8 @@ private lemma orderedPartSum_succ_left (a : ℕ → ℕ) (k n : ℕ) :
         simp [mkF, hx, (Finset.mem_filter.mp hx').2]
       · simp [mkF, g, hx]
     · intro g _; rw [Fin.prod_univ_castSucc]; congr 1
-      · refine Finset.prod_congr rfl fun j _ ↦ congrArg a (Finset.card_bij (fun i _ ↦ (eS i).1)
-          (fun i hi ↦ by simp [mkF, (eS i).2, (Finset.mem_filter.mp hi).2])
+      · refine Finset.prod_congr rfl fun j _ ↦ congrArg a (Finset.card_bij (fun i _ ↦ (eS i).val)
+          (fun i hi ↦ by simp [mkF, (eS i).property, (Finset.mem_filter.mp hi).2])
           (fun _ _ _ _ h ↦ eS.injective (Subtype.ext h)) fun x hx ↦ ?_)
         have hfx := (Finset.mem_filter.mp hx).2
         by_cases hxS : x ∈ S
@@ -1100,20 +1112,21 @@ private lemma orderedPartSum_eq_factorial_mul_sum_finpartition (a : ℕ → ℕ)
   refine Finset.sum_congr rfl fun P hP ↦ ?_
   let mkSurj : (Fin k ≃ P.parts) → (Fin n → Fin k) :=
     fun eB x ↦ eB.symm ⟨P.part x, P.part_mem.2 (Finset.mem_univ x)⟩
-  have hmk_fib : ∀ (eB : Fin k ≃ P.parts) (j : Fin k), fib (mkSurj eB) j = (eB j).1 := fun eB j ↦ by
+  have hmk_fib : ∀ (eB : Fin k ≃ P.parts) (j : Fin k), fib (mkSurj eB) j = (eB j).val :=
+    fun eB j ↦ by
     ext x; simp only [fib, mkSurj, Finset.mem_filter, Finset.mem_univ, true_and,
-      Equiv.symm_apply_eq, Subtype.ext_iff]; exact P.part_eq_iff_mem (eB j).2
+      Equiv.symm_apply_eq, Subtype.ext_iff]; exact P.part_eq_iff_mem (eB j).property
   have hbij : ∑ f ∈ surjF.filter (fun f ↦ toPart f = P), ∏ j : Fin k, a (fib f j).card =
       ∑ _eB : Fin k ≃ P.parts, ∏ B ∈ P.parts, a B.card := by
     refine (Finset.sum_bij (fun (eB : Fin k ≃ P.parts) _ ↦ mkSurj eB) ?_ ?_ ?_ ?_).symm
     · intro eB _
       have hsurj : Function.Surjective (mkSurj eB) := fun j ↦ by
-        obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr (P.ne_bot (eB j).2)
-        exact ⟨x, (eB.symm_apply_eq).mpr (Subtype.ext (P.part_eq_of_mem (eB j).2 hx))⟩
+        obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp (P.ne_bot (eB j).property)
+        exact ⟨x, (eB.symm_apply_eq).mpr (Subtype.ext (P.part_eq_of_mem (eB j).property hx))⟩
       refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsurj⟩, ?_⟩
       ext B; rw [htoPart_parts hsurj, Finset.mem_image]
       simp only [Finset.mem_univ, true_and, hmk_fib]
-      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eB j).2, fun hB ↦ ⟨eB.symm ⟨B, hB⟩, by simp⟩⟩
+      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eB j).property, fun hB ↦ ⟨eB.symm ⟨B, hB⟩, by simp⟩⟩
     · intro e₁ _ e₂ _ hEq; ext j : 1; apply Subtype.ext; rw [← hmk_fib e₁ j, ← hmk_fib e₂ j, hEq]
     · intro f hf; rcases Finset.mem_filter.mp hf with ⟨hfs, hfP⟩
       have hsurj : Function.Surjective f := (Finset.mem_filter.mp hfs).2
@@ -1128,7 +1141,7 @@ private lemma orderedPartSum_eq_factorial_mul_sum_finpartition (a : ℕ → ℕ)
       exact (eB.symm_apply_eq).mpr (Subtype.ext (P.part_eq_of_mem hmemP
         (Finset.mem_filter.mpr ⟨Finset.mem_univ x, rfl⟩)))
     · intro eB _; simp_rw [hmk_fib eB]
-      rw [eB.prod_comp (fun B : P.parts ↦ a B.1.card), ← Finset.prod_coe_sort P.parts]
+      rw [eB.prod_comp (fun B : P.parts ↦ a B.val.card), ← Finset.prod_coe_sort P.parts]
   rw [hbij, Finset.sum_const, Finset.card_univ, smul_eq_mul]; congr 1
   have hcardP : Fintype.card P.parts = k := by simpa using (Finset.mem_filter.mp hP).2
   rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin k))
@@ -1267,7 +1280,7 @@ private lemma jointOrbitCount_fin_three_eq_one_iff (σ : Fin 2 → Equiv.Perm (F
   · by_contra! hfix
     have hsub : jointOrbitSubgroup σ ≤ MulAction.stabilizer (Equiv.Perm (Fin 3)) x := by
       rw [jointOrbitSubgroup_def, Subgroup.closure_le]; rintro _ ⟨i, rfl⟩; exact hfix i
-    let y : Fin 3 := ⟨(x.1 + 1) % 3, Nat.mod_lt _ (by decide)⟩
+    let y : Fin 3 := ⟨(x.val + 1) % 3, Nat.mod_lt _ (by decide)⟩
     have hyx : y ≠ x := by fin_cases x <;> decide
     obtain ⟨⟨g, hg⟩, hgx⟩ := hall y x; exact hyx (hgx.symm.trans (hsub hg))
   · by_contra hxy

@@ -61,6 +61,8 @@ standard Lean axioms.
   Univ. Press, 1993 (DOI: `10.1515/9781400882526`).
 * M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Springer, 2015
   (DOI: `10.1007/978-1-4939-2969-6`).
+* Ulrike Bücking, Christian Haase, Karin Schaller, Jan-Hendrik de Wiljes, *LDP polygons and the
+  number 12 revisited*, arXiv:2309.02339 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,69 +206,69 @@ private def deleteSmoothRay {c : ℕ} (r : Fin (c + 1) → (Fin 2 → ℤ)) (k :
   fun j ↦ r (k.succAbove j)
 
 private lemma val_succAbove_eq {c : ℕ} (k : Fin (c + 1)) (j : Fin c) :
-    (k.succAbove j).1 = if j.1 < k.1 then j.1 else j.1 + 1 := by
+    (k.succAbove j).val = if j.val < k.val then j.val else j.val + 1 := by
   simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
   split_ifs <;> simp
 
 private lemma cyclicNext_succAbove_eq {c : ℕ} (hc : 3 ≤ c) (k : Fin (c + 1)) (j : Fin c) :
     (k.succAbove (cyclicNext j) = cyclicNext (k.succAbove j) ∧ k.succAbove j ≠ cyclicPrev k) ∨
       (k.succAbove j = cyclicPrev k ∧ k.succAbove (cyclicNext j) = cyclicNext k) := by
-  have hk_lt : k.1 < c + 1 := k.2
-  have hj_lt : j.1 < c := j.2
+  have hk_lt : k.val < c + 1 := k.isLt
+  have hj_lt : j.val < c := j.isLt
   by_cases hprev : k.succAbove j = cyclicPrev k
   · right
     refine ⟨hprev, ?_⟩
     apply Fin.ext
-    have hprev_val : (k.succAbove j).1 = (k.1 + (c + 1) - 1) % (c + 1) :=
+    have hprev_val : (k.succAbove j).val = (k.val + (c + 1) - 1) % (c + 1) :=
       congrArg Fin.val hprev
     rw [val_succAbove_eq] at hprev_val
     rw [val_succAbove_eq, cyclicNext_val, cyclicNext_val]
-    by_cases hk0 : k.1 = 0
-    · have hmod_prev : (k.1 + (c + 1) - 1) % (c + 1) = c := by
+    by_cases hk0 : k.val = 0
+    · have hmod_prev : (k.val + (c + 1) - 1) % (c + 1) = c := by
         rw [hk0, zero_add, Nat.add_sub_cancel, Nat.mod_eq_of_lt (by omega)]
       rw [hmod_prev] at hprev_val
-      have hj_val : j.1 = c - 1 := by split_ifs at hprev_val <;> omega
-      have hmod_nextj : (j.1 + 1) % c = 0 := by
+      have hj_val : j.val = c - 1 := by split_ifs at hprev_val <;> omega
+      have hmod_nextj : (j.val + 1) % c = 0 := by
         rw [hj_val, show c - 1 + 1 = c by omega, Nat.mod_self]
       rw [hmod_nextj, hk0, ite_eq_right (by omega), zero_add, Nat.mod_eq_of_lt (by omega)]
-    · have hmod_prev : (k.1 + (c + 1) - 1) % (c + 1) = k.1 - 1 := by
-        rw [show k.1 + (c + 1) - 1 = k.1 - 1 + (c + 1) by omega, Nat.add_mod_right,
+    · have hmod_prev : (k.val + (c + 1) - 1) % (c + 1) = k.val - 1 := by
+        rw [show k.val + (c + 1) - 1 = k.val - 1 + (c + 1) by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)]
       rw [hmod_prev] at hprev_val
-      have hj_val : j.1 = k.1 - 1 := by split_ifs at hprev_val <;> omega
-      by_cases hkc : k.1 = c
-      · have hmod_nextj : (j.1 + 1) % c = 0 := by
+      have hj_val : j.val = k.val - 1 := by split_ifs at hprev_val <;> omega
+      by_cases hkc : k.val = c
+      · have hmod_nextj : (j.val + 1) % c = 0 := by
           rw [hj_val, hkc, show c - 1 + 1 = c by omega, Nat.mod_self]
         rw [hmod_nextj, hkc, ite_eq_left (by omega), Nat.mod_self]
-      · have hmod_nextj : (j.1 + 1) % c = k.1 := by
-          rw [hj_val, show k.1 - 1 + 1 = k.1 by omega, Nat.mod_eq_of_lt (by omega)]
+      · have hmod_nextj : (j.val + 1) % c = k.val := by
+          rw [hj_val, show k.val - 1 + 1 = k.val by omega, Nat.mod_eq_of_lt (by omega)]
         rw [hmod_nextj, ite_eq_right (by omega), Nat.mod_eq_of_lt (by omega)]
   · left
     refine ⟨?_, hprev⟩
     apply Fin.ext
-    have hprev_ne : (k.succAbove j).1 ≠ (k.1 + (c + 1) - 1) % (c + 1) :=
+    have hprev_ne : (k.succAbove j).val ≠ (k.val + (c + 1) - 1) % (c + 1) :=
       fun heq ↦ hprev (Fin.ext heq)
     rw [val_succAbove_eq] at hprev_ne
     rw [val_succAbove_eq, cyclicNext_val, cyclicNext_val, val_succAbove_eq]
-    by_cases hjlt : j.1 < k.1
-    · have hjk1 : j.1 + 1 < k.1 := by
-        have hk0 : k.1 ≠ 0 := by omega
-        have hmod : (k.1 + (c + 1) - 1) % (c + 1) = k.1 - 1 := by
-          rw [show k.1 + (c + 1) - 1 = k.1 - 1 + (c + 1) by omega, Nat.add_mod_right,
+    by_cases hjlt : j.val < k.val
+    · have hjk1 : j.val + 1 < k.val := by
+        have hk0 : k.val ≠ 0 := by omega
+        have hmod : (k.val + (c + 1) - 1) % (c + 1) = k.val - 1 := by
+          rw [show k.val + (c + 1) - 1 = k.val - 1 + (c + 1) by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)]
         rw [ite_eq_left hjlt, hmod] at hprev_ne
         omega
-      rw [ite_eq_left hjlt, Nat.mod_eq_of_lt (by omega : j.1 + 1 < c), ite_eq_left hjk1,
-        Nat.mod_eq_of_lt (by omega : j.1 + 1 < c + 1)]
+      rw [ite_eq_left hjlt, Nat.mod_eq_of_lt (by omega : j.val + 1 < c), ite_eq_left hjk1,
+        Nat.mod_eq_of_lt (by omega : j.val + 1 < c + 1)]
     · rw [ite_eq_right hjlt]
-      by_cases hjlast : j.1 + 1 < c
+      by_cases hjlast : j.val + 1 < c
       · rw [Nat.mod_eq_of_lt hjlast, ite_eq_right (by omega),
-          Nat.mod_eq_of_lt (by omega : j.1 + 1 + 1 < c + 1)]
-      · have hjc : j.1 = c - 1 := by omega
-        rw [show j.1 + 1 = c by omega, Nat.mod_self, Nat.mod_self]
-        have hkpos : 0 < k.1 := by
+          Nat.mod_eq_of_lt (by omega : j.val + 1 + 1 < c + 1)]
+      · have hjc : j.val = c - 1 := by omega
+        rw [show j.val + 1 = c by omega, Nat.mod_self, Nat.mod_self]
+        have hkpos : 0 < k.val := by
           by_contra hk0
-          have hk0' : k.1 = 0 := by omega
+          have hk0' : k.val = 0 := by omega
           rw [ite_eq_right hjlt, hk0', show 0 + (c + 1) - 1 = c by omega,
             Nat.mod_eq_of_lt (by omega : c < c + 1)] at hprev_ne
           omega
@@ -523,44 +525,44 @@ private lemma sum_three_add_divisorSelfInt_deleteSmoothRay {c : ℕ} (hc : 3 ≤
 
 private lemma cyclicPrev_reach {c : ℕ} (hc : 1 ≤ c) (a b : Fin c) :
     ∃ k : ℕ, cyclicPrev^[k] a = b := by
-  refine ⟨(a.1 + c - b.1) % c, ?_⟩
-  have hiter : ∀ t : ℕ, ∀ x : Fin c, (cyclicPrev^[t] x).1 = (x.1 + t * (c - 1)) % c := by
+  refine ⟨(a.val + c - b.val) % c, ?_⟩
+  have hiter : ∀ t : ℕ, ∀ x : Fin c, (cyclicPrev^[t] x).val = (x.val + t * (c - 1)) % c := by
     intro t
     induction t with
-    | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+    | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
     | succ t ih =>
       intro x
       rw [Function.iterate_succ_apply', cyclicPrev_val, ih]
-      have h1 : (x.1 + t * (c - 1)) % c + c - 1 =
-          ((x.1 + t * (c - 1)) % c) + (c - 1) := by omega
-      rw [h1, Nat.mod_add_mod, show x.1 + t * (c - 1) + (c - 1) =
-        x.1 + (t + 1) * (c - 1) by ring]
+      have h1 : (x.val + t * (c - 1)) % c + c - 1 =
+          ((x.val + t * (c - 1)) % c) + (c - 1) := by omega
+      rw [h1, Nat.mod_add_mod, show x.val + t * (c - 1) + (c - 1) =
+        x.val + (t + 1) * (c - 1) by ring]
   apply Fin.ext
   rw [hiter]
-  have h1 : (a.1 + (a.1 + c - b.1) % c * (c - 1)) % c =
-      (a.1 + (a.1 + c - b.1) * (c - 1)) % c := by
+  have h1 : (a.val + (a.val + c - b.val) % c * (c - 1)) % c =
+      (a.val + (a.val + c - b.val) * (c - 1)) % c := by
     rw [Nat.add_mod, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← Nat.add_mod]
   rw [h1]
-  have h3 : a.1 + (a.1 + c - b.1) * (c - 1) = b.1 + (a.1 + c - b.1 - 1) * c := by
-    have := a.2; have := b.2
-    zify [show b.1 ≤ a.1 + c by omega, hc, show 1 ≤ a.1 + c - b.1 by omega]
+  have h3 : a.val + (a.val + c - b.val) * (c - 1) = b.val + (a.val + c - b.val - 1) * c := by
+    have := a.isLt; have := b.isLt
+    zify [show b.val ≤ a.val + c by omega, hc, show 1 ≤ a.val + c - b.val by omega]
     ring
-  rw [h3, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt b.2]
+  rw [h3, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt b.isLt]
 
 private lemma cyclicNext_reach {c : ℕ} (a b : Fin c) :
     ∃ k : ℕ, cyclicNext^[k] a = b := by
-  refine ⟨(b.1 + c - a.1) % c, ?_⟩
-  have hiter : ∀ t : ℕ, ∀ x : Fin c, (cyclicNext^[t] x).1 = (x.1 + t) % c := by
+  refine ⟨(b.val + c - a.val) % c, ?_⟩
+  have hiter : ∀ t : ℕ, ∀ x : Fin c, (cyclicNext^[t] x).val = (x.val + t) % c := by
     intro t
     induction t with
-    | zero => intro x; simp [Nat.mod_eq_of_lt x.2]
+    | zero => intro x; simp [Nat.mod_eq_of_lt x.isLt]
     | succ t ih =>
       intro x
       rw [Function.iterate_succ_apply', cyclicNext_val, ih, Nat.mod_add_mod, add_assoc]
   apply Fin.ext
   rw [hiter, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-  have h2 : a.1 + (b.1 + c - a.1) = b.1 + c := by have := a.2; omega
-  rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt b.2]
+  have h2 : a.val + (b.val + c - a.val) = b.val + c := by have := a.isLt; omega
+  rw [h2, Nat.add_mod_right, Nat.mod_eq_of_lt b.isLt]
 
 /-- On a finite cycle `(Fin c, step)` where `step` is transitive and `φ : Fin c → ℤ` vanishes at
 `i₀` yet takes a positive value somewhere, there exists a global maximizer `m` whose
@@ -933,13 +935,13 @@ private lemma exists_neg_one_of_five_le_and_opposite {c : ℕ} (hc : 5 ≤ c)
     rw [← hpm_eq, cyclicNext_cyclicPrev, hnm_eq]
   have hval := congrArg Fin.val hstep
   simp only [cyclicNext_val] at hval
-  have h4 : (((((i0.1 + 1) % c + 1) % c + 1) % c + 1) % c) = (i0.1 + 4) % c := by
+  have h4 : (((((i0.val + 1) % c + 1) % c + 1) % c + 1) % c) = (i0.val + 4) % c := by
     simp only [Nat.mod_add_mod]
   rw [h4] at hval
-  have hi0_lt := i0.2
-  by_cases hlt : i0.1 + 4 < c
+  have hi0_lt := i0.isLt
+  by_cases hlt : i0.val + 4 < c
   · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-  · rw [show i0.1 + 4 = (i0.1 + 4 - c) + c by omega, Nat.add_mod_right,
+  · rw [show i0.val + 4 = (i0.val + 4 - c) + c by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)] at hval
     omega
 

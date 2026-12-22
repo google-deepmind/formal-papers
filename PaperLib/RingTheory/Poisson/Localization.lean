@@ -55,14 +55,14 @@ private lemma derivation_apply_mk' {R P T : Type*} [CommRing R] [CommRing P] [Co
     [Algebra R T] [Algebra P T] (S : Submonoid P) [IsLocalization S T]
     (D : Derivation R T T) (f : P) (s : S) :
     D (IsLocalization.mk' T f s) =
-      (algebraMap P T s.1 * D (algebraMap P T f) - algebraMap P T f * D (algebraMap P T s.1)) *
+      (algebraMap P T s.val * D (algebraMap P T f) - algebraMap P T f * D (algebraMap P T s.val)) *
         IsLocalization.mk' T 1 (s ^ 2) := by
-  have h1 : IsLocalization.mk' T 1 s * algebraMap P T s.1 = 1 := by
+  have h1 : IsLocalization.mk' T 1 s * algebraMap P T s.val = 1 := by
     rw [IsLocalization.mk'_spec, map_one]
   have hsq : IsLocalization.mk' T 1 s ^ 2 = IsLocalization.mk' T 1 (s ^ 2) := by
     rw [← IsLocalization.mk'_pow, one_pow]
-  have hs : IsLocalization.mk' T 1 s = algebraMap P T s.1 * IsLocalization.mk' T 1 (s ^ 2) := by
-    rw [← hsq, sq, ← mul_assoc, mul_comm (algebraMap P T s.1), h1, one_mul]
+  have hs : IsLocalization.mk' T 1 s = algebraMap P T s.val * IsLocalization.mk' T 1 (s ^ 2) := by
+    rw [← hsq, sq, ← mul_assoc, mul_comm (algebraMap P T s.val), h1, one_mul]
   rw [IsLocalization.mk'_eq_mul_mk'_one, D.leibniz, D.leibniz_of_mul_eq_one h1, hsq, hs]
   simp only [smul_eq_mul]; ring
 
@@ -112,7 +112,7 @@ theorem IsPoissonBracket.localizationBaseDerivation_algebraMap (f g : P) :
 @[simp, grind =]
 theorem IsPoissonBracket.localizationBaseDerivation_mk' (f g : P) (s : S) :
     hB.localizationBaseDerivation S T f (IsLocalization.mk' T g s) =
-      IsLocalization.mk' T (s.1 * B f g - g * B f s.1) (s ^ 2) := by
+      IsLocalization.mk' T (s.val * B f g - g * B f s.val) (s ^ 2) := by
   rw [localizationBaseDerivation_def, ← Derivation.localization_def,
     Derivation.localization_mk', hamiltonianDerivation_apply, hamiltonianDerivation_apply]
 
@@ -142,14 +142,14 @@ theorem IsPoissonBracket.localization_algebraMap (f₁ f₂ : P) :
 @[simp, grind =]
 theorem IsPoissonBracket.localization_algebraMap_mk' (f₁ f₂ : P) (s₂ : S) :
     hB.localization S T (algebraMap P T f₁) (IsLocalization.mk' T f₂ s₂) =
-      IsLocalization.mk' T (s₂.1 * B f₁ f₂ - f₂ * B f₁ s₂.1) (s₂ ^ 2) := by
+      IsLocalization.mk' T (s₂.val * B f₁ f₂ - f₂ * B f₁ s₂.val) (s₂ ^ 2) := by
   rw [localization_def, Derivation.extendOfIsLocalization_algebraMap,
     localizationBaseDerivation_mk']
 
 private lemma localization_mk'_left_aux (f₁ : P) (s₁ : S) (v : T) :
     hB.localization S T (IsLocalization.mk' T f₁ s₁) v =
-      (algebraMap P T s₁.1 * hB.localization S T (algebraMap P T f₁) v -
-          algebraMap P T f₁ * hB.localization S T (algebraMap P T s₁.1) v) *
+      (algebraMap P T s₁.val * hB.localization S T (algebraMap P T f₁) v -
+          algebraMap P T f₁ * hB.localization S T (algebraMap P T s₁.val) v) *
         IsLocalization.mk' T 1 (s₁ ^ 2) := by
   simpa only [Derivation.coe_comp, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     Derivation.coeFn_coe, Derivation.evalLinear_apply, ← hB.localization_def] using
@@ -160,7 +160,7 @@ private lemma localization_mk'_left_aux (f₁ : P) (s₁ : S) (v : T) :
 @[simp, grind =]
 theorem IsPoissonBracket.localization_mk'_algebraMap (f₁ : P) (s₁ : S) (f₂ : P) :
     hB.localization S T (IsLocalization.mk' T f₁ s₁) (algebraMap P T f₂) =
-      IsLocalization.mk' T (s₁.1 * B f₁ f₂ - f₁ * B s₁.1 f₂) (s₁ ^ 2) := by
+      IsLocalization.mk' T (s₁.val * B f₁ f₂ - f₁ * B s₁.val f₂) (s₁ ^ 2) := by
   rw [localization_mk'_left_aux, localization_algebraMap, localization_algebraMap,
     ← map_mul, ← map_mul, ← map_sub, ← IsLocalization.mk'_eq_mul_mk'_one]
 
@@ -169,21 +169,21 @@ theorem IsPoissonBracket.localization_mk'_algebraMap (f₁ : P) (s₁ : S) (f₂
 @[simp, grind =]
 theorem IsPoissonBracket.localization_mk' (f₁ f₂ : P) (s₁ s₂ : S) :
     hB.localization S T (IsLocalization.mk' T f₁ s₁) (IsLocalization.mk' T f₂ s₂) =
-      IsLocalization.mk' T (s₁.1 * s₂.1 * B f₁ f₂ - s₁.1 * f₂ * B f₁ s₂.1 -
-        f₁ * s₂.1 * B s₁.1 f₂ + f₁ * f₂ * B s₁.1 s₂.1) ((s₁ * s₂) ^ 2) := by
+      IsLocalization.mk' T (s₁.val * s₂.val * B f₁ f₂ - s₁.val * f₂ * B f₁ s₂.val -
+        f₁ * s₂.val * B s₁.val f₂ + f₁ * f₂ * B s₁.val s₂.val) ((s₁ * s₂) ^ 2) := by
   have hs : s₂ ^ 2 * s₁ ^ 2 = (s₁ * s₂) ^ 2 :=
     Subtype.ext (by simp only [Submonoid.coe_mul, SubmonoidClass.coe_pow]; ring)
   have hmul_mk : IsLocalization.mk' T 1 (s₂ ^ 2) * IsLocalization.mk' T 1 (s₁ ^ 2) =
       IsLocalization.mk' T 1 ((s₁ * s₂) ^ 2) := by
     rw [← IsLocalization.mk'_mul, mul_one, hs]
-  have hmap : algebraMap P T s₁.1 * algebraMap P T (s₂.1 * B f₁ f₂ - f₂ * B f₁ s₂.1) -
-        algebraMap P T f₁ * algebraMap P T (s₂.1 * B s₁.1 f₂ - f₂ * B s₁.1 s₂.1) =
-      algebraMap P T (s₁.1 * s₂.1 * B f₁ f₂ - s₁.1 * f₂ * B f₁ s₂.1 -
-        f₁ * s₂.1 * B s₁.1 f₂ + f₁ * f₂ * B s₁.1 s₂.1) := by
+  have hmap : algebraMap P T s₁.val * algebraMap P T (s₂.val * B f₁ f₂ - f₂ * B f₁ s₂.val) -
+        algebraMap P T f₁ * algebraMap P T (s₂.val * B s₁.val f₂ - f₂ * B s₁.val s₂.val) =
+      algebraMap P T (s₁.val * s₂.val * B f₁ f₂ - s₁.val * f₂ * B f₁ s₂.val -
+        f₁ * s₂.val * B s₁.val f₂ + f₁ * f₂ * B s₁.val s₂.val) := by
     rw [← map_mul, ← map_mul, ← map_sub]; congr 1; ring
   rw [localization_mk'_left_aux, localization_algebraMap_mk', localization_algebraMap_mk',
-    IsLocalization.mk'_eq_mul_mk'_one (S := T) (s₂.1 * B f₁ f₂ - _) (s₂ ^ 2),
-    IsLocalization.mk'_eq_mul_mk'_one (S := T) (s₂.1 * B s₁.1 f₂ - _) (s₂ ^ 2),
+    IsLocalization.mk'_eq_mul_mk'_one (S := T) (s₂.val * B f₁ f₂ - _) (s₂ ^ 2),
+    IsLocalization.mk'_eq_mul_mk'_one (S := T) (s₂.val * B s₁.val f₂ - _) (s₂ ^ 2),
     IsLocalization.mk'_eq_mul_mk'_one (S := T) _ ((s₁ * s₂) ^ 2), ← hmul_mk, ← hmap]
   ring
 
@@ -192,8 +192,8 @@ inverses of `IsLocalization.map_units`. -/
 theorem IsPoissonBracket.localization_mul_inv (f₁ f₂ : P) (s₁ s₂ : S) :
     hB.localization S T (algebraMap P T f₁ * ↑(IsLocalization.map_units T s₁).unit⁻¹)
         (algebraMap P T f₂ * ↑(IsLocalization.map_units T s₂).unit⁻¹) =
-      algebraMap P T (s₁.1 * s₂.1 * B f₁ f₂ - s₁.1 * f₂ * B f₁ s₂.1 -
-        f₁ * s₂.1 * B s₁.1 f₂ + f₁ * f₂ * B s₁.1 s₂.1) *
+      algebraMap P T (s₁.val * s₂.val * B f₁ f₂ - s₁.val * f₂ * B f₁ s₂.val -
+        f₁ * s₂.val * B s₁.val f₂ + f₁ * f₂ * B s₁.val s₂.val) *
         (↑(IsLocalization.map_units T (s₁ * s₂)).unit⁻¹ : T) ^ 2 := by
   have hmk : ∀ (f : P) (s : S),
       algebraMap P T f * ↑(IsLocalization.map_units T s).unit⁻¹ = IsLocalization.mk' T f s :=
@@ -223,8 +223,9 @@ private lemma localization_leibniz_left (u₁ u₂ v : T) :
 
 private lemma localization_apply_self (u : T) : hB.localization S T u u = 0 := by
   obtain ⟨f, s, rfl⟩ := IsLocalization.exists_mk'_eq S u
-  rw [hB.localization_mk' S T f f s s, hB.apply_self f, hB.apply_self s.1, hB.skew s.1 f]
-  have hnum : s.1 * s.1 * 0 - s.1 * f * B f s.1 - f * s.1 * -B f s.1 + f * f * 0 = 0 := by ring
+  rw [hB.localization_mk' S T f f s s, hB.apply_self f, hB.apply_self s.val, hB.skew s.val f]
+  have hnum : s.val * s.val * 0 - s.val * f * B f s.val - f * s.val * -B f s.val + f * f * 0 =
+      0 := by ring
   rw [hnum, IsLocalization.mk'_zero]
 
 private lemma localization_skew_aux (u v : T) :
@@ -401,13 +402,13 @@ theorem IsPoissonIdeal.map_localization {I : Ideal P} (hI : B.IsPoissonIdeal I) 
   rw [isPoissonIdeal_iff]; intro u v hv
   obtain ⟨f, t, rfl⟩ := IsLocalization.exists_mk'_eq S u
   obtain ⟨⟨a, s⟩, hvs⟩ := (IsLocalization.mem_map_algebraMap_iff S T).mp hv
-  rw [IsLocalization.eq_mk'_iff_mul_eq.mpr hvs, hB.localization_mk' S T f a.1 t s,
+  rw [IsLocalization.eq_mk'_iff_mul_eq.mpr hvs, hB.localization_mk' S T f a.val t s,
     IsLocalization.mk'_mem_iff]
   exact Ideal.mem_map_of_mem (algebraMap P T) <| I.add_mem
-    (I.sub_mem (I.sub_mem (I.mul_mem_left _ (hI' f a.1 a.2))
-      (I.mul_mem_right _ (I.mul_mem_left _ a.2)))
-      (I.mul_mem_left _ (hI' t.1 a.1 a.2)))
-    (I.mul_mem_right _ (I.mul_mem_left _ a.2))
+    (I.sub_mem (I.sub_mem (I.mul_mem_left _ (hI' f a.val a.property))
+      (I.mul_mem_right _ (I.mul_mem_left _ a.property)))
+      (I.mul_mem_left _ (hI' t.val a.val a.property)))
+    (I.mul_mem_right _ (I.mul_mem_left _ a.property))
 
 /-- Contraction `J.comap (algebraMap P T)` of a Poisson ideal `J : Ideal T` of a localized Poisson
 algebra is a Poisson ideal of `(P, B)`. -/
@@ -422,50 +423,52 @@ Poisson ideals of `(T, hB.localization S T)`, given by `Ideal.map (algebraMap P 
 def IsPoissonBracket.localizationPrimePoissonOrderIso :
     {I : Ideal P // I.IsPrime ∧ Disjoint (I : Set P) (S : Set P) ∧ B.IsPoissonIdeal I} ≃o
       {J : Ideal T // J.IsPrime ∧ (hB.localization S T).IsPoissonIdeal J} where
-  toFun I := ⟨I.1.map (algebraMap P T),
-    IsLocalization.isPrime_of_isPrime_disjoint S T I.1 I.2.1 I.2.2.1.symm,
-    I.2.2.2.map_localization hB S T⟩
-  invFun J := ⟨J.1.comap (algebraMap P T),
-    ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.1).mp J.2.1).1,
-    ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.1).mp J.2.1).2.symm,
-    hB.isPoissonIdeal_comap_localization S T J.2.2⟩
-  left_inv I := Subtype.ext (IsLocalization.under_map_of_isPrime_disjoint S T I.2.1 I.2.2.1.symm)
-  right_inv J := Subtype.ext (IsLocalization.map_under S T J.1)
+  toFun I := ⟨I.val.map (algebraMap P T),
+    IsLocalization.isPrime_of_isPrime_disjoint S T I.val I.property.1 I.property.2.1.symm,
+    I.property.2.2.map_localization hB S T⟩
+  invFun J := ⟨J.val.comap (algebraMap P T),
+    ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.val).mp J.property.1).1,
+    ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.val).mp J.property.1).2.symm,
+    hB.isPoissonIdeal_comap_localization S T J.property.2⟩
+  left_inv I := Subtype.ext
+      (IsLocalization.under_map_of_isPrime_disjoint S T I.property.1 I.property.2.1.symm)
+  right_inv J := Subtype.ext (IsLocalization.map_under S T J.val)
   map_rel_iff' {I₁ I₂} := ⟨fun h ↦ by
-    have hc : (I₁.1.map (algebraMap P T)).under P ≤ (I₂.1.map (algebraMap P T)).under P :=
+    have hc : (I₁.val.map (algebraMap P T)).under P ≤ (I₂.val.map (algebraMap P T)).under P :=
       Ideal.comap_mono h
-    rwa [IsLocalization.under_map_of_isPrime_disjoint S T I₁.2.1 I₁.2.2.1.symm,
-      IsLocalization.under_map_of_isPrime_disjoint S T I₂.2.1 I₂.2.2.1.symm] at hc,
+    rwa [IsLocalization.under_map_of_isPrime_disjoint S T I₁.property.1 I₁.property.2.1.symm,
+      IsLocalization.under_map_of_isPrime_disjoint S T I₂.property.1 I₂.property.2.1.symm] at hc,
     fun h ↦ Ideal.map_mono h⟩
 
 /-- Forward definition of `IsPoissonBracket.localizationPrimePoissonOrderIso`. -/
 theorem IsPoissonBracket.localizationPrimePoissonOrderIso_def
     (I : {I : Ideal P // I.IsPrime ∧ Disjoint (I : Set P) (S : Set P) ∧ B.IsPoissonIdeal I}) :
-    hB.localizationPrimePoissonOrderIso S T I = ⟨I.1.map (algebraMap P T),
-      IsLocalization.isPrime_of_isPrime_disjoint S T I.1 I.2.1 I.2.2.1.symm,
-      I.2.2.2.map_localization hB S T⟩ := by rfl
+    hB.localizationPrimePoissonOrderIso S T I = ⟨I.val.map (algebraMap P T),
+      IsLocalization.isPrime_of_isPrime_disjoint S T I.val I.property.1 I.property.2.1.symm,
+      I.property.2.2.map_localization hB S T⟩ := by rfl
 
 /-- Underlying ideal of `hB.localizationPrimePoissonOrderIso S T I` is
 `I.1.map (algebraMap P T)`. -/
 @[simp, grind =]
 theorem IsPoissonBracket.coe_localizationPrimePoissonOrderIso_apply
     (I : {I : Ideal P // I.IsPrime ∧ Disjoint (I : Set P) (S : Set P) ∧ B.IsPoissonIdeal I}) :
-    (hB.localizationPrimePoissonOrderIso S T I : Ideal T) = I.1.map (algebraMap P T) := by rfl
+    (hB.localizationPrimePoissonOrderIso S T I : Ideal T) = I.val.map (algebraMap P T) := by rfl
 
 /-- Inverse definition of `IsPoissonBracket.localizationPrimePoissonOrderIso`. -/
 theorem IsPoissonBracket.localizationPrimePoissonOrderIso_symm_def
     (J : {J : Ideal T // J.IsPrime ∧ (hB.localization S T).IsPoissonIdeal J}) :
-    (hB.localizationPrimePoissonOrderIso S T).symm J = ⟨J.1.comap (algebraMap P T),
-      ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.1).mp J.2.1).1,
-      ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.1).mp J.2.1).2.symm,
-      hB.isPoissonIdeal_comap_localization S T J.2.2⟩ := by rfl
+    (hB.localizationPrimePoissonOrderIso S T).symm J = ⟨J.val.comap (algebraMap P T),
+      ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.val).mp J.property.1).1,
+      ((IsLocalization.isPrime_iff_isPrime_disjoint S T J.val).mp J.property.1).2.symm,
+      hB.isPoissonIdeal_comap_localization S T J.property.2⟩ := by rfl
 
 /-- Underlying ideal of `(hB.localizationPrimePoissonOrderIso S T).symm J` is
 `J.1.comap (algebraMap P T)`. -/
 @[simp, grind =]
 theorem IsPoissonBracket.coe_localizationPrimePoissonOrderIso_symm_apply
     (J : {J : Ideal T // J.IsPrime ∧ (hB.localization S T).IsPoissonIdeal J}) :
-    ((hB.localizationPrimePoissonOrderIso S T).symm J : Ideal P) = J.1.comap (algebraMap P T) := by
+    ((hB.localizationPrimePoissonOrderIso S T).symm J : Ideal P) =
+        J.val.comap (algebraMap P T) := by
   rfl
 
 end ExtensionContractionAndPrimeIso
@@ -540,7 +543,7 @@ private lemma heisenbergEvalAlgHom_ι_Z (R : Type*) [CommRing R] (a b c : R) :
 private lemma isUnit_heisenbergEvalAlgHom_powers_X (R : Type*) [CommRing R] (b c : R)
     (s : Submonoid.powers (SymmetricAlgebra.ι R (TauCeti.heisenberg R) (TauCeti.heisenbergX R))) :
     IsUnit (heisenbergEvalAlgHom R 1 b c s) := by
-  obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff s.1 _).mp s.2
+  obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff s.val _).mp s.property
   rw [← hn, map_pow, heisenbergEvalAlgHom_ι_X, one_pow]; exact isUnit_one
 
 private noncomputable def heisenbergLiftAway (R : Type*) [CommRing R] (b c : R) :

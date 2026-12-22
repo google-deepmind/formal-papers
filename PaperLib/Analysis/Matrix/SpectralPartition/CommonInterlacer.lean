@@ -885,18 +885,21 @@ theorem exists_common_interlacer_of_pairwise_convex_splits {ι : Type*} (s : Fin
         (hsplits i hi j hj) hk1
     let hs_att : s.attach.Nonempty := Finset.attach_nonempty_iff.mpr hs
     let r : Fin (d - 1) → ℝ := fun k ↦
-      s.attach.sup' hs_att fun i ↦ (f i.1).sortedRootsDesc[k.val + 1]'(by
-        rw [length_sortedRootsDesc_of_splits (hf i.1 i.2).splits, hdeg i.1 i.2]
+      s.attach.sup' hs_att fun i ↦ (f i.val).sortedRootsDesc[k.val + 1]'(by
+        rw [length_sortedRootsDesc_of_splits (hf i.val i.property).splits, hdeg i.val i.property]
         omega)
     have hr_anti : ∀ j₁ j₂ : Fin (d - 1), j₁ ≤ j₂ → r j₂ ≤ r j₁ := by
       intro j₁ j₂ hj₁₂
       refine Finset.sup'_le hs_att _ fun i _ ↦ ?_
       refine le_trans (sortedRootsDesc_antitone
-        (by rw [length_sortedRootsDesc_of_splits (hf i.1 i.2).splits, hdeg i.1 i.2]; omega)
-        (by rw [length_sortedRootsDesc_of_splits (hf i.1 i.2).splits, hdeg i.1 i.2]; omega)
+        (by rw [length_sortedRootsDesc_of_splits
+            (hf i.val i.property).splits, hdeg i.val i.property]; omega)
+        (by rw [length_sortedRootsDesc_of_splits
+            (hf i.val i.property).splits, hdeg i.val i.property]; omega)
         (Nat.add_le_add_right hj₁₂ 1)) ?_
-      exact Finset.le_sup' (fun a : {x // x ∈ s} ↦ (f a.1).sortedRootsDesc[j₁.val + 1]'(by
-        rw [length_sortedRootsDesc_of_splits (hf a.1 a.2).splits, hdeg a.1 a.2]; omega))
+      exact Finset.le_sup' (fun a : {x // x ∈ s} ↦ (f a.val).sortedRootsDesc[j₁.val + 1]'(by
+        rw [length_sortedRootsDesc_of_splits
+            (hf a.val a.property).splits, hdeg a.val a.property]; omega))
         (Finset.mem_attach s i)
     let h : ℝ[X] := ∏ k : Fin (d - 1), (X - C (r k))
     obtain ⟨hh_monic, hh_pos, hh_deg, hh_sorted⟩ := prod_X_sub_C_sortedRootsDesc r hr_anti
@@ -918,10 +921,11 @@ theorem exists_common_interlacer_of_pairwise_convex_splits {ι : Type*} (s : Fin
     refine ⟨Or.inr (by omega), fun k hk hk' ↦ ?_, fun k hk hk' ↦ ?_⟩
     · rw [hget_h k hk]
       refine Finset.sup'_le hs_att _ fun j _ ↦ ?_
-      exact hpair j.1 j.2 i hi k (by omega)
+      exact hpair j.val j.property i hi k (by omega)
     · rw [hget_h k hk]
-      exact Finset.le_sup' (fun a : {x // x ∈ s} ↦ (f a.1).sortedRootsDesc[k + 1]'(by
-        rw [length_sortedRootsDesc_of_splits (hf a.1 a.2).splits, hdeg a.1 a.2]; omega))
+      exact Finset.le_sup' (fun a : {x // x ∈ s} ↦ (f a.val).sortedRootsDesc[k + 1]'(by
+        rw [length_sortedRootsDesc_of_splits
+            (hf a.val a.property).splits, hdeg a.val a.property]; omega))
         (Finset.mem_attach s ⟨i, hi⟩)
 
 end FellCommonInterlacer

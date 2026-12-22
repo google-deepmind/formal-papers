@@ -5,6 +5,7 @@ public import PaperLib.Optimization.Control.MaximumPrinciple.Basic
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 
 import PaperLib.Analysis.ODE.BarbalatSplit
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
@@ -51,6 +52,12 @@ continuous trajectories:
 - `Dynamics.sampledDataState`, `Dynamics.sampledDataControl`,
   `Dynamics.IsSampledDataMPCSequence`, `Dynamics.sampledDataMPC_recursiveFeasibility`,
   `Dynamics.sampledDataMPC_integrable_stageCost`, `Dynamics.sampledDataMPC_tendsto_output_zero`.
+
+## References
+
+* Janine Matschek, Johanna Bethge, Rolf Findeisen, *Safe Machine-Learning-supported Model
+  Predictive Force and Motion Control in Robotics*, arXiv:2303.04569 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -825,18 +832,19 @@ theorem exists_isSampledDataMPCSequence_of_feasible (hTs : 0 ≤ Ts) (hTsT : Ts 
   let StepType := { p : (ℝ → E) × (ℝ → U) //
     IsFeasibleOCP f X_set U_set F_term T (p.1 0) p.1 p.2 ∧
       IntervalIntegrable (fun τ ↦ L (p.1 τ) (p.2 τ)) volume 0 T }
-  have hstep : ∀ s : StepType, ∃ s' : StepType, s'.1.1 0 = s.1.1 Ts ∧
-      bolzaCost (fun _ ↦ L) E_term 0 T s'.1.1 s'.1.2 ≤
-        bolzaCost (fun _ ↦ L) E_term 0 T s.1.1 s.1.2 -
-          ∫ τ in (0 : ℝ)..Ts, L (s.1.1 τ) (s.1.2 τ) := fun s ↦ by
+  have hstep : ∀ s : StepType, ∃ s' : StepType, s'.val.1 0 = s.val.1 Ts ∧
+      bolzaCost (fun _ ↦ L) E_term 0 T s'.val.1 s'.val.2 ≤
+        bolzaCost (fun _ ↦ L) E_term 0 T s.val.1 s.val.2 -
+          ∫ τ in (0 : ℝ)..Ts, L (s.val.1 τ) (s.val.2 τ) := fun s ↦ by
     obtain ⟨xh, uh, hfh, hLh, hd⟩ :=
-      exists_isFeasibleOCP_step_dissipation hTs hTsT hterm s.2.1 s.2.2
-    have h0 : xh 0 = s.1.1 Ts := hfh.1.init
+      exists_isFeasibleOCP_step_dissipation hTs hTsT hterm s.property.1 s.property.2
+    have h0 : xh 0 = s.val.1 Ts := hfh.1.init
     exact ⟨⟨(xh, uh), ⟨by dsimp; rwa [h0], hLh⟩⟩, h0, hd⟩
   let s₀ : StepType := ⟨(x_init, u_init), ⟨by dsimp; rwa [hfeas₀.1.init], hL₀⟩⟩
   let seq : ℕ → StepType := fun k ↦ Nat.rec s₀ (fun _ s ↦ (hstep s).choose) k
-  refine ⟨fun k ↦ (seq k).1.1, fun k ↦ (seq k).1.2, rfl, rfl, hfeas₀.1.init, fun k ↦ ?_⟩
-  exact ⟨(seq k).2.1, (seq k).2.2, (hstep (seq k)).choose_spec.1, (hstep (seq k)).choose_spec.2⟩
+  refine ⟨fun k ↦ (seq k).val.1, fun k ↦ (seq k).val.2, rfl, rfl, hfeas₀.1.init, fun k ↦ ?_⟩
+  exact ⟨(seq k).property.1, (seq k).property.2, (hstep (seq k)).choose_spec.1, (hstep
+      (seq k)).choose_spec.2⟩
 
 /-- **Sampled-data optimal recursive feasibility**: if `OCP(x₀)` is feasible and every feasible
 state admits an optimal solution, there exists an optimal `IsSampledDataMPCSequence` from `x₀`. -/
@@ -856,17 +864,17 @@ theorem sampledDataMPC_recursiveFeasibility (hTs : 0 ≤ Ts) (hTsT : Ts ≤ T)
   have h0_ex := h_att x₀ hfeas₀
   have h0_opt := h0_ex.choose_spec.choose_spec
   let s₀ : OptStep := ⟨(h0_ex.choose, h0_ex.choose_spec.choose), by dsimp; rwa [h0_opt.1.1.init]⟩
-  have hnext : ∀ s : OptStep, ∃ s' : OptStep, s'.1.1 0 = s.1.1 Ts := fun s ↦ by
+  have hnext : ∀ s : OptStep, ∃ s' : OptStep, s'.val.1 0 = s.val.1 Ts := fun s ↦ by
     obtain ⟨xh, uh, hfh, hLh, _⟩ :=
-      exists_isFeasibleOCP_step_dissipation hTs hTsT hterm s.2.1 s.2.2.1
-    have hex := h_att (s.1.1 Ts) ⟨xh, uh, hfh, hLh⟩
+      exists_isFeasibleOCP_step_dissipation hTs hTsT hterm s.property.1 s.property.2.1
+    have hex := h_att (s.val.1 Ts) ⟨xh, uh, hfh, hLh⟩
     have hn := hex.choose_spec.choose_spec
     exact ⟨⟨(hex.choose, hex.choose_spec.choose), by dsimp; rwa [hn.1.1.init]⟩, hn.1.1.init⟩
   let seq : ℕ → OptStep := fun k ↦ Nat.rec s₀ (fun _ s ↦ (hnext s).choose) k
-  exact ⟨fun k ↦ (seq k).1.1, fun k ↦ (seq k).1.2,
+  exact ⟨fun k ↦ (seq k).val.1, fun k ↦ (seq k).val.2,
     isSampledDataMPCSequence_of_isOptimalOCP hTs hTsT hterm h0_opt.1.1.init
-      (fun k ↦ (hnext (seq k)).choose_spec) (fun k ↦ (seq k).2),
-    fun k ↦ (seq k).2⟩
+      (fun k ↦ (hnext (seq k)).choose_spec) (fun k ↦ (seq k).property),
+    fun k ↦ (seq k).property⟩
 
 private lemma isACTrajectoryOn_sampledData_step (hTs : 0 < Ts) (hTsT : Ts ≤ T) {x₀ : E}
     {x_seq : ℕ → ℝ → E} {u_seq : ℕ → ℝ → U}

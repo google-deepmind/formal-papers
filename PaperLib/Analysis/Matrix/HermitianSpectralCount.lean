@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.KnotTheory.TristramLevine.Nullity
 public import TauCeti.Analysis.Matrix.Frobenius
@@ -22,12 +24,10 @@ resolution and Frobenius trace-orthogonality theory of orthogonal projections (`
   `IsHermitian.aeval_eq_conj_diagonal`, `IsHermitian.card_eigenvalues_aeval`,
   `IsHermitian.card_eigenvalues_aeval_ge`, `IsHermitian.card_eigenvalues_aeval_le`:
   real polynomial functional calculus and exact spectral-mapping threshold counts.
-- `IsHermitian.card_eigenvalues_eq_card_eigenvalues₀`,
-  `IsHermitian.card_eigenvalues₀_eq_card_eigenvaluesInc`,
+- `IsHermitian.card_eigenvalues₀_eq_card_eigenvaluesInc`,
   `IsHermitian.card_eigenvalues_eq_card_eigenvaluesInc`: count equivalences across eigenvalue
   enumerations.
-- `IsHermitian.map_algebraMap_real`, `IsHermitian.eigenvalues₀_map_algebraMap_real`,
-  `IsHermitian.eigenvalues_map_algebraMap_real`,
+- `IsHermitian.map_algebraMap_real`, `IsHermitian.eigenvalues_map_algebraMap_real`,
   `IsHermitian.card_eigenvalues_map_algebraMap_real_ge`,
   `IsHermitian.card_eigenvalues_map_algebraMap_real_le`: invariance of Hermitian spectra under
   `algebraMap ℝ 𝕜`.
@@ -180,19 +180,6 @@ theorem IsHermitian.card_eigenvalues_aeval_le {A : Matrix n n 𝕜} (hA : A.IsHe
     #{i : n | (hA.aeval p).eigenvalues i ≤ c} = #{i : n | p.eval (hA.eigenvalues i) ≤ c} :=
   hA.card_eigenvalues_aeval p (fun x ↦ x ≤ c)
 
-/-- Eigenvalue predicate counts coincide between the matrix-indexed enumeration `eigenvalues` and
-the decreasing enumeration `eigenvalues₀`. -/
-theorem IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian)
-    (P : ℝ → Prop) [DecidablePred P] :
-    #{i : n | P (hA.eigenvalues i)} = #{i : Fin (Fintype.card n) | P (hA.eigenvalues₀ i)} := by
-  let e : Fin (Fintype.card n) ≃ n := Fintype.equivOfCardEq (Fintype.card_fin _)
-  refine Finset.card_bij (fun i _ ↦ e.symm i) (fun i hi ↦ ?_)
-    (fun _ _ _ _ h ↦ e.symm.injective h) (fun k hk ↦ ⟨e k, ?_, e.symm_apply_apply k⟩)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    exact hi
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-    simpa [IsHermitian.eigenvalues, e] using hk
-
 /-- Eigenvalue predicate counts coincide between the decreasing enumeration `eigenvalues₀` and the
 ascending enumeration `eigenvaluesInc`. -/
 theorem IsHermitian.card_eigenvalues₀_eq_card_eigenvaluesInc {A : Matrix n n 𝕜} (hA : A.IsHermitian)
@@ -211,35 +198,17 @@ theorem IsHermitian.card_eigenvalues₀_eq_card_eigenvaluesInc {A : Matrix n n �
 the ascending enumeration `eigenvaluesInc`. -/
 theorem IsHermitian.card_eigenvalues_eq_card_eigenvaluesInc {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     (P : ℝ → Prop) [DecidablePred P] :
-    #{i : n | P (hA.eigenvalues i)} = #{i : Fin (Fintype.card n) | P (hA.eigenvaluesInc i)} :=
-  (hA.card_eigenvalues_eq_card_eigenvalues₀ P).trans
+    #{i : n | P (hA.eigenvalues i)} = #{i : Fin (Fintype.card n) | P (hA.eigenvaluesInc i)} := by
+  rw [← Fintype.card_subtype]
+  exact (hA.card_eigenvalues_eq_card_eigenvalues₀ P).trans
     (hA.card_eigenvalues₀_eq_card_eigenvaluesInc P)
-
-/-- Casting a real symmetric matrix to an `RCLike` field `𝕜` preserves its sorted decreasing
-eigenvalue list `eigenvalues₀`. -/
-theorem IsHermitian.eigenvalues₀_map_algebraMap_real {A : Matrix n n ℝ} (hA : A.IsHermitian) :
-    (hA.map_algebraMap_real (𝕜 := 𝕜)).eigenvalues₀ = hA.eigenvalues₀ := by
-  have hchar : (A.map (algebraMap ℝ 𝕜)).charpoly =
-      ∏ i : n, (Polynomial.X - Polynomial.C (hA.eigenvalues i : 𝕜)) := by
-    rw [Matrix.charpoly_map, hA.charpoly_eq, Polynomial.map_prod]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp [RCLike.algebraMap_eq_ofReal]
-  have hmult := multiset_map_eigenvalues_eq_of_charpoly (hA.map_algebraMap_real (𝕜 := 𝕜)) hchar
-  have hsort : List.ofFn (hA.map_algebraMap_real (𝕜 := 𝕜)).eigenvalues₀ =
-      List.ofFn hA.eigenvalues₀ := by
-    rw [← (hA.map_algebraMap_real (𝕜 := 𝕜)).sort_roots_charpoly_eq_eigenvalues₀,
-      ← hA.sort_roots_charpoly_eq_eigenvalues₀,
-      (hA.map_algebraMap_real (𝕜 := 𝕜)).roots_charpoly_eq_eigenvalues,
-      hA.roots_charpoly_eq_eigenvalues]
-    simp only [Multiset.map_map, Function.comp_def, RCLike.ofReal_re, hmult]
-  exact List.ofFn_injective hsort
 
 /-- Casting a real symmetric matrix to an `RCLike` field `𝕜` preserves its matrix-indexed
 eigenvalue function `eigenvalues`. -/
 theorem IsHermitian.eigenvalues_map_algebraMap_real {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     (hA.map_algebraMap_real (𝕜 := 𝕜)).eigenvalues = hA.eigenvalues := by
   ext i
-  exact congrFun (hA.eigenvalues₀_map_algebraMap_real (𝕜 := 𝕜)) _
+  exact congrFun (hA.eigenvalues₀_map_algebraMap (hA.map_algebraMap_real (𝕜 := 𝕜))) _
 
 /-- Casting a real symmetric matrix to `𝕜` preserves upper-threshold eigenvalue counts. -/
 theorem IsHermitian.card_eigenvalues_map_algebraMap_real_ge {A : Matrix n n ℝ} (hA : A.IsHermitian)
@@ -319,7 +288,7 @@ theorem Interlaces.card_eigenvalues_ge_le {B : Matrix m m 𝕜} {A : Matrix n n 
   rw [hB.card_eigenvalues_eq_card_eigenvaluesInc (fun x ↦ c ≤ x),
     hA.card_eigenvalues_eq_card_eigenvaluesInc (fun x ↦ c ≤ x)]
   let f : Fin (Fintype.card m) → Fin (Fintype.card n) :=
-    fun j ↦ ⟨j.1 + (Fintype.card n - Fintype.card m), by have := j.2; have := h.card_le; omega⟩
+    fun j ↦ ⟨j.val + (Fintype.card n - Fintype.card m), by have := j.isLt; have := h.card_le; omega⟩
   refine Finset.card_le_card_of_injOn f (fun j hj ↦ ?_) (fun j₁ _ j₂ _ hEq ↦ ?_)
   · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
     exact hj.trans (h.eigenvaluesInc_le j)
@@ -653,8 +622,9 @@ theorem _root_.IsStarProjection.exists_orthonormal_sum_vecMulVec {P : Matrix n n
   let hH := hP.isHermitian
   let e : Fin P.rank ≃ {i : n // hH.eigenvalues i ≠ 0} :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, hH.rank_eq_card_non_zero_eigs])
-  refine ⟨fun k ↦ hH.eigenvectorBasis (e k).1,
-    hH.eigenvectorBasis.orthonormal.comp (fun k ↦ (e k).1) (Subtype.val_injective.comp e.injective),
+  refine ⟨fun k ↦ hH.eigenvectorBasis (e k).val,
+    hH.eigenvectorBasis.orthonormal.comp (fun k ↦ (e k).val)
+        (Subtype.val_injective.comp e.injective),
     ?_⟩
   ext a b
   have hspec : P = (hH.eigenvectorUnitary : Matrix n n 𝕜) *
@@ -678,7 +648,7 @@ theorem _root_.IsStarProjection.exists_orthonormal_sum_vecMulVec {P : Matrix n n
   have hsum : ∑ i : n, (hH.eigenvectorBasis i).ofLp a * (hH.eigenvalues i : 𝕜) *
         star ((hH.eigenvectorBasis i).ofLp b) =
       ∑ i : {i : n // hH.eigenvalues i ≠ 0},
-        (hH.eigenvectorBasis i.1).ofLp a * star ((hH.eigenvectorBasis i.1).ofLp b) := by
+        (hH.eigenvectorBasis i.val).ofLp a * star ((hH.eigenvectorBasis i.val).ofLp b) := by
     simp_rw [hterm, ← Finset.sum_filter]
     exact (Finset.sum_subtype (Finset.filter (fun i ↦ hH.eigenvalues i ≠ 0) Finset.univ)
       (p := fun i ↦ hH.eigenvalues i ≠ 0) (fun _ ↦ by simp)

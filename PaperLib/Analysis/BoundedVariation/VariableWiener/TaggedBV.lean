@@ -7,7 +7,6 @@ public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Basic
 
-import PaperLib.Meta.Linter.UnusedPropHyp
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -42,9 +41,14 @@ variable-exponent Wiener bounded variation space on compact real intervals `[a, 
   `VariableWiener.TaggedBVSpace.abs_apply_le_norm`, `VariableWiener.TaggedBVSpace.ramp`,
   `VariableWiener.TaggedBVSpace.norm_ramp`,
   `VariableWiener.TaggedBVSpace.instNontrivialTaggedBVSpace`: bundled normed space `TaggedBVSpace`.
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped ENNReal Topology
@@ -54,8 +58,10 @@ namespace VariableWiener
 /-! ### Herda's Two-Variable Modular -/
 
 
-/-- Herda's two-variable modular of `f : ℝ → ℝ` with exponent `p : ℝ → ℝ → ℝ` on `[a, b]`. -/
-noncomputable def eHerdaVar (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ) (a b : ℝ) : ℝ≥0∞ :=
+/-- Herda's two-variable modular of `f : ℝ → ℝ` with exponent `p : ℝ → ℝ → ℝ` on
+`[a, b]`. -/
+@[expose] noncomputable def eHerdaVar (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ) (a b : ℝ) :
+    ℝ≥0∞ :=
   ⨆ P : Partition a b,
     ∑ k : Fin P.n, ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^ p (P.right k) (P.left k))
 
@@ -65,9 +71,11 @@ theorem eHerdaVar_def (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ) (a b : ℝ) : 
       ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^ p (P.right k) (P.left k)) := rfl
 
 /-- Predicate stating that `f` has finite Herda two-variable variation on `[a, b]`. -/
-def HasFiniteHerdaVar (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ) (a b : ℝ) : Prop := eHerdaVar p f a b ≠ ⊤
+@[expose] def HasFiniteHerdaVar (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ) (a b : ℝ) : Prop :=
+  eHerdaVar p f a b ≠ ⊤
 
-@[simp, grind =] theorem hasFiniteHerdaVar_iff (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ) (a b : ℝ) :
+@[simp, grind =] theorem hasFiniteHerdaVar_iff (p : ℝ → ℝ → ℝ) (f : ℝ → ℝ)
+    (a b : ℝ) :
     HasFiniteHerdaVar p f a b ↔ eHerdaVar p f a b ≠ ⊤ := Iff.rfl
 
 /-- Harmonic-mean exponent identity for Herda's two-variable modular. -/
@@ -116,13 +124,13 @@ namespace TaggedPartition
 variable {a b : ℝ}
 
 /-- Left endpoint `tₖ` of the `k`-th cell of `P`. -/
-def left (P : TaggedPartition a b) (k : Fin P.n) : ℝ := P.pts k.castSucc
+@[expose] def left (P : TaggedPartition a b) (k : Fin P.n) : ℝ := P.pts k.castSucc
 
 /-- Right endpoint `tₖ₊₁` of the `k`-th cell of `P`. -/
-def right (P : TaggedPartition a b) (k : Fin P.n) : ℝ := P.pts k.succ
+@[expose] def right (P : TaggedPartition a b) (k : Fin P.n) : ℝ := P.pts k.succ
 
 /-- Forgetful projection from `TaggedPartition a b` to `Partition a b`. -/
-def toPartition (P : TaggedPartition a b) : Partition a b :=
+@[expose] def toPartition (P : TaggedPartition a b) : Partition a b :=
   ⟨P.n, P.hn, P.pts, P.strictMono, P.left_eq, P.right_eq⟩
 
 @[simp, grind =] theorem toPartition_n (P : TaggedPartition a b) : P.toPartition.n = P.n := rfl
@@ -171,8 +179,9 @@ theorem sum_sub_eq (P : TaggedPartition a b) (g : ℝ → ℝ) :
   exact h.trans (by rw [P.left_eq, show P.pts (Fin.last P.n) = b from P.right_eq])
 
 /-- Single-cell tagged partition of `[a, b]` with tag `x ∈ Set.Icc a b` when `a < b`. -/
-def single {a b : ℝ} (hab : a < b) (x : ℝ) (hx : x ∈ Set.Icc a b) : TaggedPartition a b :=
-  ⟨1, Nat.one_pos, fun i : Fin 2 ↦ if i.1 = 0 then a else b,
+@[expose] def single {a b : ℝ} (hab : a < b) (x : ℝ) (hx : x ∈ Set.Icc a b) :
+    TaggedPartition a b :=
+  ⟨1, Nat.one_pos, fun i : Fin 2 ↦ if i.val = 0 then a else b,
     Fin.strictMono_iff_lt_succ.mpr fun k ↦ by fin_cases k; simpa using hab,
     rfl, rfl, fun _ ↦ x, fun k ↦ by fin_cases k; simpa using hx⟩
 
@@ -192,16 +201,17 @@ end TaggedPartition
 
 private def twoCell {a m b : ℝ} (ham : a < m) (hmb : m < b) (t₀ t₁ : ℝ)
     (ht₀ : t₀ ∈ Set.Icc a m) (ht₁ : t₁ ∈ Set.Icc m b) : TaggedPartition a b :=
-  ⟨2, Nat.two_pos, fun i : Fin 3 ↦ if i.1 = 0 then a else if i.1 = 1 then m else b,
+  ⟨2, Nat.two_pos, fun i : Fin 3 ↦ if i.val = 0 then a else if i.val = 1 then m else b,
     Fin.strictMono_iff_lt_succ.mpr fun k ↦ by fin_cases k <;> simp [ham, hmb], rfl, rfl,
-    fun k : Fin 2 ↦ if k.1 = 0 then t₀ else t₁, fun k ↦ by fin_cases k <;> simpa using ‹_›⟩
+    fun k : Fin 2 ↦ if k.val = 0 then t₀ else t₁,
+    fun k ↦ by fin_cases k <;> simpa using ‹_›⟩
 
 private def threeCellMid {a x y b : ℝ} (hax : a < x) (hxy : x < y) (hyb : y < b) (z : ℝ)
     (hz : z ∈ Set.Icc x y) : TaggedPartition a b :=
   ⟨3, Nat.zero_lt_succ 2,
-    fun i : Fin 4 ↦ if i.1 = 0 then a else if i.1 = 1 then x else if i.1 = 2 then y else b,
+    fun i : Fin 4 ↦ if i.val = 0 then a else if i.val = 1 then x else if i.val = 2 then y else b,
     Fin.strictMono_iff_lt_succ.mpr fun k ↦ by fin_cases k <;> simp [hax, hxy, hyb], rfl, rfl,
-    fun k : Fin 3 ↦ if k.1 = 0 then a else if k.1 = 1 then z else y, fun k ↦ by
+    fun k : Fin 3 ↦ if k.val = 0 then a else if k.val = 1 then z else y, fun k ↦ by
       fin_cases k
       · exact ⟨le_rfl, hax.le⟩
       · exact hz
@@ -209,7 +219,8 @@ private def threeCellMid {a x y b : ℝ} (hax : a < x) (hxy : x < y) (hyb : y < 
 
 private lemma exists_taggedPartition_cell {a b x y z : ℝ} (hx : x ∈ Set.Icc a b)
     (hy : y ∈ Set.Icc a b) (hxy : x < y) (hz : z ∈ Set.Icc x y) :
-    ∃ (P : TaggedPartition a b) (k : Fin P.n), P.left k = x ∧ P.right k = y ∧ P.tag k = z := by
+    ∃ (P : TaggedPartition a b) (k : Fin P.n),
+      P.left k = x ∧ P.right k = y ∧ P.tag k = z := by
   rcases eq_or_lt_of_le hx.1 with rfl | hax <;> rcases eq_or_lt_of_le hy.2 with rfl | hyb
   · exact ⟨TaggedPartition.single hxy z hz, ⟨0, Nat.one_pos⟩, rfl, rfl, rfl⟩
   · exact ⟨twoCell hxy hyb z y hz ⟨le_rfl, hyb.le⟩, ⟨0, Nat.two_pos⟩, rfl, rfl, rfl⟩
@@ -218,8 +229,9 @@ private lemma exists_taggedPartition_cell {a b x y z : ℝ} (hx : x ∈ Set.Icc 
 
 /-! ### Tagged Variable-Exponent Variation and Modular Calculus -/
 
-/-- Castillo–Merentes–Rafeiro's extended tagged variable-exponent variation of `f` on `[a, b]`. -/
-noncomputable def eTaggedVar (p f : ℝ → ℝ) (a b : ℝ) : ℝ≥0∞ :=
+/-- Castillo–Merentes–Rafeiro's extended tagged variable-exponent variation of `f` on
+`[a, b]`. -/
+@[expose] noncomputable def eTaggedVar (p f : ℝ → ℝ) (a b : ℝ) : ℝ≥0∞ :=
   ⨆ P : TaggedPartition a b,
     ∑ k : Fin P.n, ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^ p (P.tag k))
 
@@ -229,17 +241,20 @@ theorem eTaggedVar_def (p f : ℝ → ℝ) (a b : ℝ) : eTaggedVar p f a b =
       ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^ p (P.tag k)) := rfl
 
 /-- Real-valued Castillo–Merentes–Rafeiro tagged variable-exponent variation on `[a, b]`. -/
-noncomputable def taggedVar (p f : ℝ → ℝ) (a b : ℝ) : ℝ := (eTaggedVar p f a b).toReal
+@[expose] noncomputable def taggedVar (p f : ℝ → ℝ) (a b : ℝ) : ℝ :=
+  (eTaggedVar p f a b).toReal
 
 /-- Unfolding of `taggedVar`. -/
 theorem taggedVar_def (p f : ℝ → ℝ) (a b : ℝ) :
     taggedVar p f a b = (eTaggedVar p f a b).toReal := rfl
 
 /-- Nonnegativity of `taggedVar`. -/
-theorem taggedVar_nonneg (p f : ℝ → ℝ) (a b : ℝ) : 0 ≤ taggedVar p f a b := ENNReal.toReal_nonneg
+theorem taggedVar_nonneg (p f : ℝ → ℝ) (a b : ℝ) : 0 ≤ taggedVar p f a b :=
+  ENNReal.toReal_nonneg
 
 /-- Predicate stating that `f` has finite tagged `p(·)`-variation on `[a, b]`. -/
-def HasFiniteTaggedVar (p f : ℝ → ℝ) (a b : ℝ) : Prop := eTaggedVar p f a b ≠ ⊤
+@[expose] def HasFiniteTaggedVar (p f : ℝ → ℝ) (a b : ℝ) : Prop :=
+  eTaggedVar p f a b ≠ ⊤
 
 @[simp, grind =] theorem hasFiniteTaggedVar_iff (p f : ℝ → ℝ) (a b : ℝ) :
     HasFiniteTaggedVar p f a b ↔ eTaggedVar p f a b ≠ ⊤ := Iff.rfl
@@ -252,14 +267,16 @@ theorem sum_le_eTaggedVar (p f : ℝ → ℝ) {a b : ℝ} (P : TaggedPartition a
     ∑ k : Fin Q.n, ENNReal.ofReal (|f (Q.right k) - f (Q.left k)| ^ p (Q.tag k))) P
 
 /-- Universal upper-bound characterization of `eTaggedVar p f a b ≤ C`. -/
-theorem eTaggedVar_le_iff (p f : ℝ → ℝ) (a b : ℝ) (C : ℝ≥0∞) : eTaggedVar p f a b ≤ C ↔
+theorem eTaggedVar_le_iff (p f : ℝ → ℝ) (a b : ℝ) (C : ℝ≥0∞) :
+    eTaggedVar p f a b ≤ C ↔
     ∀ P : TaggedPartition a b,
       ∑ k : Fin P.n, ENNReal.ofReal (|f (P.right k) - f (P.left k)| ^ p (P.tag k)) ≤ C :=
   iSup_le_iff
 
 @[simp, grind =] theorem eTaggedVar_of_le (p f : ℝ → ℝ) {a b : ℝ} (hab : b ≤ a) :
     eTaggedVar p f a b = 0 :=
-  le_zero_iff.mp ((eTaggedVar_le_iff p f a b 0).mpr fun P ↦ False.elim (not_lt_of_ge hab P.hab))
+  nonpos_iff_eq_zero.mp ((eTaggedVar_le_iff p f a b 0).mpr fun P ↦ False.elim
+      (not_lt_of_ge hab P.hab))
 
 @[simp, grind =] theorem taggedVar_of_le (p f : ℝ → ℝ) {a b : ℝ} (hab : b ≤ a) :
     taggedVar p f a b = 0 := by simp [taggedVar_def, hab]
@@ -273,17 +290,20 @@ theorem eTaggedVar_le_iff (p f : ℝ → ℝ) (a b : ℝ) (C : ℝ≥0∞) : eTa
     taggedVar p (fun x ↦ -f x) a b = taggedVar p f a b := by simp [taggedVar_def]
 
 /-- Congruence of `eTaggedVar` for functions agreeing on `Set.Icc a b`. -/
-theorem eTaggedVar_congr_Icc {p f g : ℝ → ℝ} {a b : ℝ} (hfg : ∀ x ∈ Set.Icc a b, f x = g x) :
+theorem eTaggedVar_congr_Icc {p f g : ℝ → ℝ} {a b : ℝ}
+    (hfg : ∀ x ∈ Set.Icc a b, f x = g x) :
     eTaggedVar p f a b = eTaggedVar p g a b := by
   refine iSup_congr fun P ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   rw [hfg (P.right k) (P.right_mem_Icc k), hfg (P.left k) (P.left_mem_Icc k)]
 
-@[simp] theorem eTaggedVar_zero {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.Icc a b, p x ≠ 0) :
+@[simp] theorem eTaggedVar_zero {p : ℝ → ℝ} {a b : ℝ}
+    (hp : ∀ x ∈ Set.Icc a b, p x ≠ 0) :
     eTaggedVar p 0 a b = 0 :=
-  le_zero_iff.mp ((eTaggedVar_le_iff p 0 a b 0).mpr fun P ↦ by
+  nonpos_iff_eq_zero.mp ((eTaggedVar_le_iff p 0 a b 0).mpr fun P ↦ by
     simp [Real.zero_rpow (hp _ (P.tag_mem_Icc _))])
 
-@[simp] theorem taggedVar_zero {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.Icc a b, p x ≠ 0) :
+@[simp] theorem taggedVar_zero {p : ℝ → ℝ} {a b : ℝ}
+    (hp : ∀ x ∈ Set.Icc a b, p x ≠ 0) :
     taggedVar p 0 a b = 0 := by rw [taggedVar_def, eTaggedVar_zero hp, ENNReal.toReal_zero]
 
 private lemma eTaggedVar_smul_div_eq (p f : ℝ → ℝ) (a b : ℝ) {c r : ℝ} (hc : c ≠ 0) :
@@ -371,17 +391,21 @@ private lemma exists_harmonicMean_tag {q : ℝ → ℝ} {a b u v : ℝ}
   let g : ℝ → ℝ := fun t ↦ (q t)⁻¹
   have hg_cont : ContinuousOn g (Set.Icc u v) :=
     (hq_cont.mono hsub).inv₀ fun t ht ↦ (hq_pos t (hsub ht)).ne'
-  obtain ⟨xmin, hxmin_m, hxmin⟩ := isCompact_Icc.exists_isMinOn ⟨u, left_mem_Icc.mpr huv.le⟩ hg_cont
-  obtain ⟨xmax, hxmax_m, hxmax⟩ := isCompact_Icc.exists_isMaxOn ⟨u, left_mem_Icc.mpr huv.le⟩ hg_cont
+  obtain ⟨xmin, hxmin_m, hxmin⟩ :=
+    isCompact_Icc.exists_isMinOn ⟨u, left_mem_Icc.mpr huv.le⟩ hg_cont
+  obtain ⟨xmax, hxmax_m, hxmax⟩ :=
+    isCompact_Icc.exists_isMaxOn ⟨u, left_mem_Icc.mpr huv.le⟩ hg_cont
   have hg_int : IntervalIntegrable g MeasureTheory.volume u v :=
     hg_cont.intervalIntegrable_of_Icc huv.le
   have hvu : 0 < v - u := sub_pos.mpr huv
   have havg : (v - u)⁻¹ * ∫ t in u..v, g t ∈ Set.Icc (g xmin) (g xmax) := by
     refine ⟨(le_inv_mul_iff₀ hvu).mpr ?_, (inv_mul_le_iff₀ hvu).mpr ?_⟩
     · simpa [intervalIntegral.integral_const, smul_eq_mul] using
-        intervalIntegral.integral_mono_on huv.le intervalIntegrable_const hg_int fun _ ht ↦ hxmin ht
+        intervalIntegral.integral_mono_on huv.le intervalIntegrable_const hg_int
+          fun _ ht ↦ hxmin ht
     · simpa [intervalIntegral.integral_const, smul_eq_mul] using
-        intervalIntegral.integral_mono_on huv.le hg_int intervalIntegrable_const fun _ ht ↦ hxmax ht
+        intervalIntegral.integral_mono_on huv.le hg_int intervalIntegrable_const
+          fun _ ht ↦ hxmax ht
   rcases le_total xmin xmax with hle | hle
   · obtain ⟨ξ, hξm, hξ⟩ := intermediate_value_Icc hle
       (hg_cont.mono (Set.Icc_subset_Icc hxmin_m.1 hxmax_m.2)) havg
@@ -397,7 +421,8 @@ variation for positive continuous exponent functions `q` on `[a, b]`. -/
 theorem eHerdaVar_harmonicMeanExp_le_eTaggedVar {q : ℝ → ℝ} {a b : ℝ}
     (hq_cont : ContinuousOn q (Set.Icc a b)) (hq_pos : ∀ x ∈ Set.Icc a b, 0 < q x)
     (f : ℝ → ℝ) :
-    eHerdaVar (fun y x ↦ ((x - y)⁻¹ * ∫ t in y..x, (q t)⁻¹)⁻¹) f a b ≤ eTaggedVar q f a b := by
+    eHerdaVar (fun y x ↦ ((x - y)⁻¹ * ∫ t in y..x, (q t)⁻¹)⁻¹) f a b ≤
+      eTaggedVar q f a b := by
   rw [eHerdaVar_harmonicMeanExp]; refine iSup_le fun P ↦ ?_
   choose tag htag_mem htag_eq using fun k : Fin P.n ↦ exists_harmonicMean_tag hq_cont hq_pos
     (P.mem_Icc_left k) (P.mem_Icc_right k) (P.left_lt_right k)
@@ -419,26 +444,30 @@ private lemma exists_tag_rpow_le {p : ℝ → ℝ} {a b c d : ℝ} (hac : a ≤ 
 /-- Modular comparison `eVarWBV p f a b ≤ eTaggedVar p f a b` for measurable exponents `p ≥ 1`
 on `[a, b]` (`a < b` and bounded-above range are retained to match the standard bounded-exponent
 statement). -/
-@[nolint unusedArguments unusedExplicitPropHyp]
 theorem eVarWBV_le_eTaggedVar {p : ℝ → ℝ} {a b : ℝ} :
     (hab : a < b) → (hp : Measurable p) → (hp1 : ∀ x ∈ Set.Icc a b, 1 ≤ p x) →
-    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.1)) → (f : ℝ → ℝ) →
+    (hp_bdd : BddAbove (Set.range fun x : Set.Icc a b ↦ p x.val)) → (f : ℝ → ℝ) →
     eVarWBV p f a b ≤ eTaggedVar p f a b := by
-  intro _ hp hp1 _ f
+  intro hab hp hp1 hp_bdd f
   classical
-  rw [eVarWBV_le_iff]; intro P
-  choose tag htag_mem htag_pow using fun k : Fin P.n ↦
-    exists_tag_rpow_le (P.mem_Icc_left k).1 (P.left_lt_right k) (P.mem_Icc_right k).2
-      hp hp1 (f (P.right k) - f (P.left k))
-  let P' : TaggedPartition a b := ⟨P.n, P.hn, P.pts, P.strictMono, P.left_eq, P.right_eq,
-    tag, htag_mem⟩
-  exact (Finset.sum_le_sum fun k _ ↦ ENNReal.ofReal_le_ofReal (htag_pow k)).trans
-    (sum_le_eTaggedVar p f P')
+  obtain ⟨M, hM⟩ := hp_bdd
+  have hM1 : 1 ≤ M :=
+    (hp1 a (left_mem_Icc.mpr hab.le)).trans (hM ⟨⟨a, left_mem_Icc.mpr hab.le⟩, rfl⟩)
+  rcases lt_or_ge M 1 with hlt | _
+  · exact absurd hlt hM1.not_gt
+  · rw [eVarWBV_le_iff]; intro P
+    choose tag htag_mem htag_pow using fun k : Fin P.n ↦
+      exists_tag_rpow_le (P.mem_Icc_left k).1 (P.left_lt_right k) (P.mem_Icc_right k).2
+        hp hp1 (f (P.right k) - f (P.left k))
+    let P' : TaggedPartition a b := ⟨P.n, P.hn, P.pts, P.strictMono, P.left_eq, P.right_eq,
+      tag, htag_mem⟩
+    exact (Finset.sum_le_sum fun k _ ↦ ENNReal.ofReal_le_ofReal (htag_pow k)).trans
+      (sum_le_eTaggedVar p f P')
 
 /-! ### Luxemburg Norm on Tagged Variable-Exponent BV Functions -/
 
 /-- The Luxemburg gauge `inf {r > 0 | eTaggedVar p (f / r) a b ≤ 1}` of `f` on `[a, b]`. -/
-noncomputable def taggedLuxemburg (p f : ℝ → ℝ) (a b : ℝ) : ℝ :=
+@[expose] noncomputable def taggedLuxemburg (p f : ℝ → ℝ) (a b : ℝ) : ℝ :=
   sInf {r : ℝ | 0 < r ∧ eTaggedVar p (fun x ↦ f x / r) a b ≤ 1}
 
 /-- Unfolding of `taggedLuxemburg`. -/
@@ -466,17 +495,22 @@ theorem taggedLuxemburg_le {p f : ℝ → ℝ} {a b r : ℝ} (hr : 0 < r)
     rw [show (fun x ↦ (-f x) / r) = fun x ↦ -(f x / r) from by ext x; ring, eTaggedVar_neg]
 
 /-- Congruence of `taggedLuxemburg` for functions agreeing on `Set.Icc a b`. -/
-theorem taggedLuxemburg_congr_Icc {p f g : ℝ → ℝ} {a b : ℝ} (hfg : ∀ x ∈ Set.Icc a b, f x = g x) :
+theorem taggedLuxemburg_congr_Icc {p f g : ℝ → ℝ} {a b : ℝ}
+    (hfg : ∀ x ∈ Set.Icc a b, f x = g x) :
     taggedLuxemburg p f a b = taggedLuxemburg p g a b := by
   rw [taggedLuxemburg_def, taggedLuxemburg_def]; congr 1; ext r
   exact and_congr_right fun _ ↦ by rw [eTaggedVar_congr_Icc fun x hx ↦ by rw [hfg x hx]]
 
-@[simp] theorem taggedLuxemburg_zero {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.Icc a b, p x ≠ 0) :
+@[simp] theorem taggedLuxemburg_zero {p : ℝ → ℝ} {a b : ℝ}
+    (hp : ∀ x ∈ Set.Icc a b, p x ≠ 0) :
     taggedLuxemburg p 0 a b = 0 := by
-  have hset : {r : ℝ | 0 < r ∧ eTaggedVar p (fun x ↦ (0 : ℝ → ℝ) x / r) a b ≤ 1} = Set.Ioi 0 := by
+  have hset : {r : ℝ | 0 < r ∧ eTaggedVar p (fun x ↦ (0 : ℝ → ℝ) x / r) a b ≤ 1} =
+      Set.Ioi 0 := by
     ext r; simp only [Set.mem_ofPred_eq, Pi.zero_apply, zero_div, Set.mem_Ioi,
       and_iff_left_iff_imp]
-    intro _; rw [show (fun _ : ℝ ↦ (0 : ℝ)) = 0 from rfl, eTaggedVar_zero hp]; exact zero_le_one
+    intro _
+    rw [show (fun _ : ℝ ↦ (0 : ℝ)) = 0 from rfl, eTaggedVar_zero hp]
+    exact zero_le_one
   rw [taggedLuxemburg_def, hset, csInf_Ioi]
 
 private lemma dist_le_taggedLuxemburg_of_lt {p : ℝ → ℝ} {a b : ℝ}
@@ -496,7 +530,8 @@ private lemma dist_le_taggedLuxemburg_of_lt {p : ℝ → ℝ} {a b : ℝ}
 
 /-- Pointwise oscillation bound `|f y - f x| ≤ taggedLuxemburg p f a b` for `x, y ∈ Set.Icc a b`
 when `1 ≤ p` on `[a, b]` and `f` lies in the modular space. -/
-theorem dist_le_taggedLuxemburg {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ u ∈ Set.Icc a b, 1 ≤ p u)
+theorem dist_le_taggedLuxemburg {p : ℝ → ℝ} {a b : ℝ}
+    (hp : ∀ u ∈ Set.Icc a b, 1 ≤ p u)
     {f : ℝ → ℝ} (hf : ∃ r : ℝ, 0 < r ∧ eTaggedVar p (fun u ↦ f u / r) a b ≤ 1)
     {x y : ℝ} (hx : x ∈ Set.Icc a b) (hy : y ∈ Set.Icc a b) :
     |f y - f x| ≤ taggedLuxemburg p f a b := by
@@ -512,13 +547,14 @@ private lemma eTaggedVar_convex_comb_div_le_one {p : ℝ → ℝ} {a b : ℝ}
     eTaggedVar p (fun x ↦ (f x + g x) / (r₁ + r₂)) a b ≤ 1 := by
   have hr12 : 0 < r₁ + r₂ := add_pos hr₁ hr₂
   rw [show (fun x ↦ (f x + g x) / (r₁ + r₂)) =
-      fun x ↦ (r₁ / (r₁ + r₂)) * (f x / r₁) + (r₂ / (r₁ + r₂)) * (g x / r₂) by ext x; field_simp]
+      fun x ↦ (r₁ / (r₁ + r₂)) * (f x / r₁) + (r₂ / (r₁ + r₂)) * (g x / r₂) by
+        ext x; field_simp]
   refine (eTaggedVar_convex_le hp _ _ (div_nonneg hr₁.le hr12.le) (div_nonneg hr₂.le hr12.le)
     (by field_simp)).trans ?_
   refine (add_le_add (mul_le_mul_right hf₁ _) (mul_le_mul_right hg₂ _)).trans_eq ?_
   rw [mul_one, mul_one, ← ENNReal.ofReal_add (div_nonneg hr₁.le hr12.le)
-    (div_nonneg hr₂.le hr12.le), show r₁ / (r₁ + r₂) + r₂ / (r₁ + r₂) = 1 by field_simp,
-    ENNReal.ofReal_one]
+    (div_nonneg hr₂.le hr12.le),
+    show r₁ / (r₁ + r₂) + r₂ / (r₁ + r₂) = 1 by field_simp, ENNReal.ofReal_one]
 
 /-- Subadditivity (triangle inequality) of `taggedLuxemburg` when `1 ≤ p` on `[a, b]`. -/
 theorem taggedLuxemburg_add_le {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x)
@@ -544,7 +580,8 @@ theorem taggedLuxemburg_smul {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.I
     have hSc_eq : {r : ℝ | 0 < r ∧ eTaggedVar p (fun x ↦ (c * f x) / r) a b ≤ 1} =
         (fun s ↦ |c| * s) '' S := by
       ext r; simp only [S, Set.mem_ofPred_eq, Set.mem_image]
-      refine ⟨fun ⟨hr, hmod⟩ ↦ ⟨r / |c|, ⟨div_pos hr hcpos, ?_⟩, mul_div_cancel₀ r hcpos.ne'⟩,
+      refine ⟨fun ⟨hr, hmod⟩ ↦ ⟨r / |c|, ⟨div_pos hr hcpos, ?_⟩,
+          mul_div_cancel₀ r hcpos.ne'⟩,
         fun ⟨s, ⟨hs, hmod⟩, hs_eq⟩ ↦ ?_⟩
       · rwa [← eTaggedVar_smul_div_eq p f a b hc]
       · subst hs_eq; refine ⟨mul_pos hcpos hs, ?_⟩
@@ -554,8 +591,10 @@ theorem taggedLuxemburg_smul {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.I
     · simp [hS]
     · have hS_bdd : BddBelow S := ⟨0, fun _ hx ↦ hx.1.le⟩
       refine le_antisymm ?_ ?_
-      · rw [← div_le_iff₀' hcpos]; refine le_csInf hS fun s hs ↦ ?_; rw [div_le_iff₀' hcpos]
-        exact csInf_le ⟨0, by rintro _ ⟨y, hy, rfl⟩; exact mul_nonneg hcpos.le hy.1.le⟩ ⟨s, hs, rfl⟩
+      · rw [← div_le_iff₀' hcpos]; refine le_csInf hS fun s hs ↦ ?_
+        rw [div_le_iff₀' hcpos]
+        exact csInf_le ⟨0, by rintro _ ⟨y, hy, rfl⟩; exact mul_nonneg hcpos.le hy.1.le⟩
+          ⟨s, hs, rfl⟩
       · refine le_csInf (hS.image _) ?_; rintro _ ⟨s, hs, rfl⟩
         exact mul_le_mul_of_nonneg_left (csInf_le hS_bdd hs) hcpos.le
 
@@ -570,9 +609,11 @@ theorem eq_zero_on_Icc_of_taggedLuxemburg_eq_zero {p : ℝ → ℝ} {a b : ℝ}
   rw [ha, sub_zero, h0] at hdist; exact abs_nonpos_iff.mp hdist
 
 /-- Equivalence characterization of `taggedLuxemburg p f a b = 0` for functions vanishing at `a`. -/
-theorem taggedLuxemburg_eq_zero_iff {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x)
+theorem taggedLuxemburg_eq_zero_iff {p : ℝ → ℝ} {a b : ℝ}
+    (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x)
     {f : ℝ → ℝ} (hf : ∃ r : ℝ, 0 < r ∧ eTaggedVar p (fun x ↦ f x / r) a b ≤ 1)
-    (ha : a ≤ b → f a = 0) : taggedLuxemburg p f a b = 0 ↔ ∀ x ∈ Set.Icc a b, f x = 0 := by
+    (ha : a ≤ b → f a = 0) :
+    taggedLuxemburg p f a b = 0 ↔ ∀ x ∈ Set.Icc a b, f x = 0 := by
   refine ⟨fun h0 x hx ↦ eq_zero_on_Icc_of_taggedLuxemburg_eq_zero hp hf
     (ha (hx.1.trans hx.2)) h0 x hx, fun hzero ↦ ?_⟩
   rw [taggedLuxemburg_congr_Icc (g := 0) hzero]
@@ -581,7 +622,7 @@ theorem taggedLuxemburg_eq_zero_iff {p : ℝ → ℝ} {a b : ℝ} (hp : ∀ x �
 /-! ### Bundled Normed Space `TaggedBVSpace` -/
 
 /-- Extend a function `g : Set.Icc a b → ℝ` by `0` outside `Set.Icc a b`. -/
-noncomputable def extendZero (a b : ℝ) (g : Set.Icc a b → ℝ) (x : ℝ) : ℝ :=
+@[expose] noncomputable def extendZero (a b : ℝ) (g : Set.Icc a b → ℝ) (x : ℝ) : ℝ :=
   if hx : x ∈ Set.Icc a b then g ⟨x, hx⟩ else 0
 
 @[simp, grind =] theorem extendZero_of_mem {a b : ℝ} (g : Set.Icc a b → ℝ) {x : ℝ}
@@ -593,14 +634,17 @@ noncomputable def extendZero (a b : ℝ) (g : Set.Icc a b → ℝ) (x : ℝ) : �
 @[simp] theorem extendZero_zero (a b : ℝ) :
     extendZero a b 0 = 0 := by ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
 
-@[simp] theorem extendZero_add (a b : ℝ) (g₁ g₂ : Set.Icc a b → ℝ) : extendZero a b (g₁ + g₂) =
-    extendZero a b g₁ + extendZero a b g₂ := by ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
+@[simp] theorem extendZero_add (a b : ℝ) (g₁ g₂ : Set.Icc a b → ℝ) :
+    extendZero a b (g₁ + g₂) = extendZero a b g₁ + extendZero a b g₂ := by
+  ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
 
 @[simp] theorem extendZero_neg (a b : ℝ) (g : Set.Icc a b → ℝ) :
-    extendZero a b (-g) = -extendZero a b g := by ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
+    extendZero a b (-g) = -extendZero a b g := by
+  ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
 
-@[simp] theorem extendZero_smul (a b : ℝ) (c : ℝ) (g : Set.Icc a b → ℝ) : extendZero a b (c • g) =
-    fun x ↦ c * extendZero a b g x := by ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
+@[simp] theorem extendZero_smul (a b : ℝ) (c : ℝ) (g : Set.Icc a b → ℝ) :
+    extendZero a b (c • g) = fun x ↦ c * extendZero a b g x := by
+  ext x; by_cases hx : x ∈ Set.Icc a b <;> simp [hx]
 
 /-- Castillo–Merentes–Rafeiro variable-exponent tagged bounded variation space on `[a, b]`,
 consisting of functions `toFun : Set.Icc a b → ℝ` normalized by `toFun a = 0` with finite
@@ -636,19 +680,22 @@ noncomputable instance instNormTaggedBVSpace :
 theorem norm_def (f : TaggedBVSpace a b p) :
     ‖f‖ = taggedLuxemburg p (extendZero a b f.toFun) a b := rfl
 
-noncomputable instance instZeroTaggedBVSpace [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instZeroTaggedBVSpace
+    [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     Zero (TaggedBVSpace a b p) :=
   ⟨⟨0, fun _ ↦ rfl, ⟨1, zero_lt_one, by
     rw [show (fun x ↦ extendZero a b 0 x / 1) = 0 by ext x; simp,
       eTaggedVar_zero fun x hx ↦ (zero_lt_one.trans_le (hp_fact.out x hx)).ne']
     exact zero_le_one⟩⟩⟩
 
-noncomputable instance instAddTaggedBVSpace [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instAddTaggedBVSpace
+    [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     Add (TaggedBVSpace a b p) :=
   ⟨fun f g ↦ ⟨f.toFun + g.toFun, fun h ↦ by simp [f.map_left' h, g.map_left' h], by
     rcases f.mem' with ⟨r₁, hr₁, hf₁⟩; rcases g.mem' with ⟨r₂, hr₂, hg₂⟩
     refine ⟨r₁ + r₂, add_pos hr₁ hr₂, ?_⟩
-    simpa [extendZero_add] using eTaggedVar_convex_comb_div_le_one hp_fact.out hr₁ hf₁ hr₂ hg₂⟩⟩
+    simpa [extendZero_add] using
+      eTaggedVar_convex_comb_div_le_one hp_fact.out hr₁ hf₁ hr₂ hg₂⟩⟩
 
 noncomputable instance instNegTaggedBVSpace : Neg (TaggedBVSpace a b p) :=
   ⟨fun f ↦ ⟨-f.toFun, fun h ↦ by simp [f.map_left' h], by
@@ -660,7 +707,8 @@ noncomputable instance instNegTaggedBVSpace : Neg (TaggedBVSpace a b p) :=
 noncomputable instance instSubTaggedBVSpace [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     Sub (TaggedBVSpace a b p) := ⟨fun f g ↦ f + -g⟩
 
-noncomputable instance instSMulTaggedBVSpace [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instSMulTaggedBVSpace
+    [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     SMul ℝ (TaggedBVSpace a b p) :=
   ⟨fun c f ↦ ⟨c • f.toFun, fun h ↦ by simp [f.map_left' h], by
     rcases eq_or_ne c 0 with rfl | hc
@@ -672,7 +720,8 @@ noncomputable instance instSMulTaggedBVSpace [hp_fact : Fact (∀ x ∈ Set.Icc 
         mul_div_cancel_left₀ r (abs_pos.mpr hc).ne']
       exact hf⟩⟩
 
-noncomputable instance instAddCommGroupTaggedBVSpace [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instAddCommGroupTaggedBVSpace
+    [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     AddCommGroup (TaggedBVSpace a b p) where
   nsmul := nsmulRec; zsmul := zsmulRec
   add_assoc f g h := by ext x; exact add_assoc _ _ _
@@ -682,7 +731,8 @@ noncomputable instance instAddCommGroupTaggedBVSpace [Fact (∀ x ∈ Set.Icc a 
   add_comm f g := by ext x; exact add_comm _ _
   sub_eq_add_neg _ _ := rfl
 
-noncomputable instance instModuleTaggedBVSpace [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instModuleTaggedBVSpace
+    [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     Module ℝ (TaggedBVSpace a b p) where
   one_smul f := by ext x; exact one_mul _
   mul_smul c₁ c₂ f := by ext x; exact mul_assoc _ _ _
@@ -699,9 +749,9 @@ theorem normedSpaceCore [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     have hp := hp_fact.out; rw [norm_def]
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩
     · ext x; have hz := eq_zero_on_Icc_of_taggedLuxemburg_eq_zero hp f.mem'
-        (by rw [extendZero_of_mem _ (left_mem_Icc.mpr (x.2.1.trans x.2.2)),
-          f.map_left' (x.2.1.trans x.2.2)]) h0 x.1 x.2
-      rwa [extendZero_of_mem _ x.2] at hz
+        (by rw [extendZero_of_mem _ (left_mem_Icc.mpr (x.property.1.trans x.property.2)),
+          f.map_left' (x.property.1.trans x.property.2)]) h0 x.val x.property
+      rwa [extendZero_of_mem _ x.property] at hz
     · rw [h0]; change taggedLuxemburg p (extendZero a b 0) a b = 0; rw [extendZero_zero]
       exact taggedLuxemburg_zero fun x hx ↦ (zero_lt_one.trans_le (hp x hx)).ne'
   norm_smul c f := by
@@ -714,11 +764,13 @@ theorem normedSpaceCore [hp_fact : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     exact taggedLuxemburg_add_le hp_fact.out f.mem' g.mem'
 
 /-- `NormedAddCommGroup` instance on `TaggedBVSpace a b p` when `1 ≤ p` on `[a, b]`. -/
-noncomputable instance instNormedAddCommGroupTaggedBVSpace [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instNormedAddCommGroupTaggedBVSpace
+    [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     NormedAddCommGroup (TaggedBVSpace a b p) := NormedAddCommGroup.ofCore normedSpaceCore
 
 /-- `NormedSpace ℝ` instance on `TaggedBVSpace a b p` when `1 ≤ p` on `[a, b]`. -/
-noncomputable instance instNormedSpaceTaggedBVSpace [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+noncomputable instance instNormedSpaceTaggedBVSpace
+    [Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     NormedSpace ℝ (TaggedBVSpace a b p) := NormedSpace.ofCore normedSpaceCore
 
 end Instances
@@ -745,13 +797,14 @@ variable {a b : ℝ} {p : ℝ → ℝ}
 /-- Pointwise oscillation bound `|f x - f y| ≤ ‖f‖` for `f : TaggedBVSpace a b p`. -/
 theorem abs_apply_sub_le_norm [hp_fact : Fact (∀ z ∈ Set.Icc a b, 1 ≤ p z)]
     (f : TaggedBVSpace a b p) (x y : Set.Icc a b) : |f x - f y| ≤ ‖f‖ := by
-  simpa [norm_def, extendZero_of_mem] using dist_le_taggedLuxemburg hp_fact.out f.mem' y.2 x.2
+  simpa [norm_def, extendZero_of_mem] using dist_le_taggedLuxemburg hp_fact.out f.mem' y.property
+      x.property
 
 /-- Pointwise uniform bound `|f x| ≤ ‖f‖` for `f : TaggedBVSpace a b p`. -/
 theorem abs_apply_le_norm [Fact (∀ z ∈ Set.Icc a b, 1 ≤ p z)]
     (f : TaggedBVSpace a b p) (x : Set.Icc a b) : |f x| ≤ ‖f‖ := by
-  simpa [map_left f (x.2.1.trans x.2.2)] using
-    abs_apply_sub_le_norm f x ⟨a, left_mem_Icc.mpr (x.2.1.trans x.2.2)⟩
+  simpa [map_left f (x.property.1.trans x.property.2)] using
+    abs_apply_sub_le_norm f x ⟨a, left_mem_Icc.mpr (x.property.1.trans x.property.2)⟩
 
 /-- Pointwise Lipschitz bound `|f x - g x| ≤ dist f g` on `TaggedBVSpace a b p`. -/
 theorem abs_sub_apply_le_dist [Fact (∀ z ∈ Set.Icc a b, 1 ≤ p z)]
@@ -761,10 +814,10 @@ theorem abs_sub_apply_le_dist [Fact (∀ z ∈ Set.Icc a b, 1 ≤ p z)]
 /-- Modular unit-ball bound for the affine ramp `x ↦ x - a` scaled by `b - a`. -/
 theorem eTaggedVar_ramp_div_le_one (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
     (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x) :
-    eTaggedVar p (fun x ↦ extendZero a b (fun y ↦ y.1 - a) x / (b - a)) a b ≤ 1 := by
+    eTaggedVar p (fun x ↦ extendZero a b (fun y ↦ y.val - a) x / (b - a)) a b ≤ 1 := by
   have hba : 0 < b - a := sub_pos.mpr hab; rw [eTaggedVar_le_iff]; intro P
-  have hterm : ∀ k : Fin P.n, ENNReal.ofReal (|extendZero a b (fun x ↦ x.1 - a) (P.right k) /
-      (b - a) - extendZero a b (fun x ↦ x.1 - a) (P.left k) / (b - a)| ^ p (P.tag k)) ≤
+  have hterm : ∀ k : Fin P.n, ENNReal.ofReal (|extendZero a b (fun x ↦ x.val - a) (P.right k) /
+      (b - a) - extendZero a b (fun x ↦ x.val - a) (P.left k) / (b - a)| ^ p (P.tag k)) ≤
       ENNReal.ofReal ((P.right k - P.left k) / (b - a)) := by
     intro k; rw [extendZero_of_mem _ (P.right_mem_Icc k), extendZero_of_mem _ (P.left_mem_Icc k)]
     have hpos : 0 < (P.right k - P.left k) / (b - a) :=
@@ -782,16 +835,17 @@ theorem eTaggedVar_ramp_div_le_one (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
     htel, div_self hba.ne', ENNReal.ofReal_one]
 
 /-- Canonical affine ramp `x ↦ x - a` in `TaggedBVSpace a b p` when `a < b` and `1 ≤ p`. -/
-noncomputable def ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
+@[expose] noncomputable def ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
     (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x) : TaggedBVSpace a b p :=
-  ⟨fun x ↦ x.1 - a, fun _ ↦ sub_self a,
+  ⟨fun x ↦ x.val - a, fun _ ↦ sub_self a,
     ⟨b - a, sub_pos.mpr hab, eTaggedVar_ramp_div_le_one a b p hab hp⟩⟩
 
 @[simp, grind =] theorem ramp_apply (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
-    (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x) (x : Set.Icc a b) : ramp a b p hab hp x = x.1 - a := rfl
+    (hp : ∀ x ∈ Set.Icc a b, 1 ≤ p x) (x : Set.Icc a b) : ramp a b p hab hp x = x.val - a := rfl
 
 /-- Exact norm evaluation `‖ramp a b p hab hp‖ = b - a`. -/
-theorem norm_ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b) [hp : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
+theorem norm_ramp (a b : ℝ) (p : ℝ → ℝ) (hab : a < b)
+    [hp : Fact (∀ x ∈ Set.Icc a b, 1 ≤ p x)] :
     ‖ramp a b p hab hp.out‖ = b - a :=
   le_antisymm (taggedLuxemburg_le (sub_pos.mpr hab) (eTaggedVar_ramp_div_le_one a b p hab hp.out))
     (by simpa [abs_of_pos (sub_pos.mpr hab)] using

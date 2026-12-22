@@ -20,6 +20,11 @@ arch-chain rerouting (`K33Subdiv.k33PlusV_of_arch_chain`).
   `K33Subdiv.internal_not_branch`, `K33Subdiv.internal_not_other_path`,
   `K33Subdiv.internal_ne_of_ne_pair`, `ArchChainProp`, `K33Subdiv.isTopologicalMinor_v8Graph`,
   `K33Subdiv.isTopologicalMinor_interlaceTenGraph`, `K33Subdiv.k33PlusV_of_arch_chain`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -31,7 +36,7 @@ open _root_.SimpleGraph
 /-! ### 1. Forbidden 8-Vertex and 10-Vertex Cubic Configurations -/
 section ForbiddenCubicLineGraphs
 private def v8AdjBool (x y : Fin 8) : Bool :=
-  let a := min x.1 y.1; let b := max x.1 y.1
+  let a := min x.val y.val; let b := max x.val y.val
   (a == 0 && (b == 4 || b == 5 || b == 6)) || (a == 1 && (b == 3 || b == 5 || b == 7)) ||
   (a == 2 && (b == 3 || b == 4 || b == 5)) || (a == 3 && b == 6) ||
   (a == 4 && b == 7) || (a == 6 && b == 7)
@@ -43,7 +48,7 @@ def v8Graph : SimpleGraph (Fin 8) where
   symm := ⟨fun x y h ↦ by revert h; fin_cases x <;> fin_cases y <;> decide⟩
   loopless := ⟨fun x h ↦ by revert h; fin_cases x <;> decide⟩
 private def interlaceTenAdjBool (x y : Fin 10) : Bool :=
-  let a := min x.1 y.1; let b := max x.1 y.1
+  let a := min x.val y.val; let b := max x.val y.val
   (a == 0 && (b == 5 || b == 6 || b == 8)) || (a == 1 && (b == 4 || b == 5 || b == 9)) ||
   (a == 2 && (b == 3 || b == 4 || b == 5)) || (a == 3 && (b == 7 || b == 9)) ||
   (a == 4 && b == 8) || (a == 6 && (b == 7 || b == 9)) || (a == 7 && b == 8)
@@ -104,7 +109,7 @@ private lemma isMinor_k33PlusV_lineGraph_of_validStarModel {n : ℕ} {G : Simple
   have hcL : ∀ k, c k ∈ L k := fun k ↦ hc_mem k (mem_k33PlusVVerts k)
   have hpAdj : ∀ k, ∀ p ∈ L k, G.Adj p.1 p.2 :=
     fun k p hp ↦ hadj p.1 p.2 (hadj_m k (mem_k33PlusVVerts k) p hp)
-  let B : Option (Fin 3 ⊕ Fin 3) → Set G.edgeSet := fun k ↦ {e | ∃ p ∈ L k, s(p.1, p.2) = e.1}
+  let B : Option (Fin 3 ⊕ Fin 3) → Set G.edgeSet := fun k ↦ {e | ∃ p ∈ L k, s(p.1, p.2) = e.val}
   rw [isMinor_iff]; refine ⟨B, (isMinorModel_iff k33PlusV G.lineGraph B).mpr
     ⟨fun k ↦ ⟨⟨s((c k).1, (c k).2), G.mem_edgeSet.mpr (hpAdj k (c k) (hcL k))⟩, c k, hcL k, rfl⟩,
      fun k ↦ ?_, fun k₁ k₂ hne ↦ ?_, fun k₁ k₂ hk12 ↦ ?_⟩⟩
@@ -637,21 +642,21 @@ private lemma K33Subdiv.isTopologicalMinor_of_sliceChord {W : Type*} {R : Simple
         · obtain ⟨k, hk⟩ := hbr_range (.inr e₁.p2); exact ⟨k, hbr.trans hk⟩
 
 private def fin6ToSum (k : Fin 6) : Fin 3 ⊕ Fin 3 :=
-  if h : k.1 < 3 then .inl ⟨k.1, h⟩ else .inr ⟨k.1 - 3, by omega⟩
+  if h : k.val < 3 then .inl ⟨k.val, h⟩ else .inr ⟨k.val - 3, by omega⟩
 
 private lemma fin6ToSum_bij : Function.Bijective fin6ToSum :=
   ⟨fun i j h ↦ by revert i j h; decide, fun w ↦ by revert w; decide⟩
 
 private def k33ExtMap {W : Type*} {R : SimpleGraph W} {r : ℕ} (S : K33Subdiv R)
     (extra : Fin r → W) (k : Fin (6 + r)) : W :=
-  if h : k.1 < 6 then S.f (fin6ToSum ⟨k.1, h⟩) else extra ⟨k.1 - 6, by omega⟩
+  if h : k.val < 6 then S.f (fin6ToSum ⟨k.val, h⟩) else extra ⟨k.val - 6, by omega⟩
 
 private lemma k33ExtMap_props {W : Type*} {R : SimpleGraph W} {r : ℕ} (S : K33Subdiv R)
     (extra : Fin r → W) (hnb : ∀ t w, extra t ≠ S.f w) (hinj : Function.Injective extra) :
     Function.Injective (k33ExtMap S extra) ∧
     (∀ w : Fin 3 ⊕ Fin 3, ∃ k : Fin (6 + r), S.f w = k33ExtMap S extra k) ∧
     ∀ k : Fin (6 + r), (∃ w, k33ExtMap S extra k = S.f w) ∨
-      ∃ t : Fin r, k.1 = 6 + t.1 ∧ k33ExtMap S extra k = extra t := by
+      ∃ t : Fin r, k.val = 6 + t.val ∧ k33ExtMap S extra k = extra t := by
   refine ⟨fun u v huv ↦ ?_, fun w ↦ ?_, fun k ↦ ?_⟩
   · dsimp only [k33ExtMap] at huv
     split_ifs at huv with hu hv hv
@@ -660,13 +665,13 @@ private lemma k33ExtMap_props {W : Type*} {R : SimpleGraph W} {r : ℕ} (S : K33
     · exact (hnb _ _ huv).elim
     · have hr := Fin.mk.inj (hinj huv); exact Fin.ext (by omega)
   · obtain ⟨k6, rfl⟩ := fin6ToSum_bij.2 w
-    exact ⟨⟨k6.1, by omega⟩, by simp [k33ExtMap, k6.2]⟩
-  · by_cases hk : k.1 < 6
-    · exact Or.inl ⟨fin6ToSum ⟨k.1, hk⟩, by simp [k33ExtMap, hk]⟩
-    · exact Or.inr ⟨⟨k.1 - 6, by omega⟩, by dsimp; omega, by simp [k33ExtMap, hk]⟩
+    exact ⟨⟨k6.val, by omega⟩, by simp [k33ExtMap, k6.isLt]⟩
+  · by_cases hk : k.val < 6
+    · exact Or.inl ⟨fin6ToSum ⟨k.val, hk⟩, by simp [k33ExtMap, hk]⟩
+    · exact Or.inr ⟨⟨k.val - 6, by omega⟩, by dsimp; omega, by simp [k33ExtMap, hk]⟩
 
 private def v8Tag (u v : Fin 8) : Fin 12 :=
-  match u.1, v.1 with
+  match u.val, v.val with
   | 0, 4 => 0 | 0, 5 => 1 | 0, 6 => 2 | 1, 3 => 3 | 1, 5 => 4 | 1, 7 => 5
   | 2, 3 => 6 | 2, 4 => 7 | 2, 5 => 8 | 3, 6 => 9 | 4, 7 => 10 | _, _ => 11
 private def v8Endpoints : Fin 12 → Fin 8 × Fin 8
@@ -774,7 +779,7 @@ theorem K33Subdiv.isTopologicalMinor_v8Graph {W : Type*} {R : SimpleGraph W}
       first | exact hne' rfl | exact Bool.noConfusion hc₁' | exact Bool.noConfusion hc₂'
 
 private def tenTag (u v : Fin 10) : Fin 15 :=
-  match u.1, v.1 with
+  match u.val, v.val with
   | 0, 5 => 0 | 0, 6 => 1 | 0, 8 => 2 | 1, 4 => 3 | 1, 5 => 4 | 1, 9 => 5
   | 2, 3 => 6 | 2, 4 => 7 | 2, 5 => 8 | 3, 7 => 9 | 3, 9 => 10 | 4, 8 => 11
   | 6, 7 => 12 | 6, 9 => 13 | _, _ => 14
@@ -1062,11 +1067,11 @@ abbrev ArchChainProp (L0 x y : ℕ) : ∀ m : ℕ, (Fin m → ℕ) → (Fin m �
   | m' + 1, pIdx, qIdx =>
     0 < pIdx 0 ∧ pIdx 0 < x ∧ y < qIdx ⟨m', Nat.lt_succ_self m'⟩ ∧
       qIdx ⟨m', Nat.lt_succ_self m'⟩ < L0 ∧
-      (∀ r : Fin m', pIdx ⟨r.1 + 1, Nat.add_lt_add_right r.2 1⟩ <
-        qIdx ⟨r.1, Nat.lt_succ_of_lt r.2⟩) ∧
+      (∀ r : Fin m', pIdx ⟨r.val + 1, Nat.add_lt_add_right r.isLt 1⟩ <
+        qIdx ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ∧
       (m' = 0 → x < y) ∧
       (∀ hpos : 0 < m', x < pIdx ⟨1, Nat.succ_lt_succ hpos⟩ ∧ qIdx ⟨m' - 1, by omega⟩ < y) ∧
-      ∀ (r₁ r₂ : Fin (m' + 1)), r₁.1 + 2 ≤ r₂.1 → qIdx r₁ < pIdx r₂
+      ∀ (r₁ r₂ : Fin (m' + 1)), r₁.val + 2 ≤ r₂.val → qIdx r₁ < pIdx r₂
 
 private def ArchChainStmt {W : Type*} (R : SimpleGraph W) (m : ℕ) : Prop :=
   ∀ (S : K33Subdiv R) {b c : ℕ}, 0 < b → b < (S.path 0 1).length →
@@ -1187,21 +1192,21 @@ private lemma archChainProp_step {L0 y len0 m'' : ℕ} {pIdx qIdx : Fin (m'' + 2
     (hstep : ∀ (k : ℕ) (hk : k + 1 < m'' + 2), pIdx ⟨k + 1, hk⟩ < qIdx ⟨k, by omega⟩)
     (hgap : ∀ (a b : ℕ) (ha : a < m'' + 2) (hb : b < m'' + 2), a + 2 ≤ b →
       qIdx ⟨a, ha⟩ < pIdx ⟨b, hb⟩)
-    (hp_gt_q0 : ∀ r : Fin m'', qIdx ⟨0, by omega⟩ < pIdx ⟨r.1 + 2, by omega⟩)
-    (hp_lt_q : ∀ r : Fin m'', pIdx ⟨r.1 + 2, by omega⟩ < qIdx ⟨r.1 + 2, by omega⟩) :
+    (hp_gt_q0 : ∀ r : Fin m'', qIdx ⟨0, by omega⟩ < pIdx ⟨r.val + 2, by omega⟩)
+    (hp_lt_q : ∀ r : Fin m'', pIdx ⟨r.val + 2, by omega⟩ < qIdx ⟨r.val + 2, by omega⟩) :
     let sh := fun idx ↦ pIdx ⟨0, by omega⟩ + len0 + (idx - qIdx ⟨0, by omega⟩)
     ArchChainProp (pIdx ⟨0, by omega⟩ + len0 + (L0 - qIdx ⟨0, by omega⟩))
       (sh (qIdx ⟨1, by omega⟩)) (sh y) m''
-      (fun r ↦ sh (pIdx ⟨r.1 + 2, by omega⟩)) (fun r ↦ sh (qIdx ⟨r.1 + 2, by omega⟩)) := by
+      (fun r ↦ sh (pIdx ⟨r.val + 2, by omega⟩)) (fun r ↦ sh (qIdx ⟨r.val + 2, by omega⟩)) := by
   intro sh
   have hmon : ∀ {u v : ℕ}, qIdx ⟨0, by omega⟩ ≤ u → u < v → sh u < sh v :=
     fun _ _ ↦ by dsimp only [sh]; omega
   cases m'' with
   | zero => exact hmon hy_gt_q0.le hyq_last
   | succ m₃ =>
-    have hp0'_eq : (fun r : Fin (m₃ + 1) ↦ sh (pIdx ⟨r.1 + 2, by omega⟩)) 0 =
+    have hp0'_eq : (fun r : Fin (m₃ + 1) ↦ sh (pIdx ⟨r.val + 2, by omega⟩)) 0 =
         sh (pIdx ⟨2, by omega⟩) := by
-      change (fun r : Fin (m₃ + 1) ↦ sh (pIdx ⟨r.1 + 2, by omega⟩)) ⟨0, Nat.succ_pos m₃⟩ = _; rfl
+      change (fun r : Fin (m₃ + 1) ↦ sh (pIdx ⟨r.val + 2, by omega⟩)) ⟨0, Nat.succ_pos m₃⟩ = _; rfl
     refine ⟨by rw [hp0'_eq]; dsimp only [sh]; omega,
       by rw [hp0'_eq]; exact hmon (hp_gt_q0 ⟨0, Nat.succ_pos m₃⟩).le (hstep 1 (by omega)),
       hmon hy_gt_q0.le hyq_last, ?_, fun r ↦ ?_, fun hm₃ ↦ ?_, fun _ ↦ ⟨?_, ?_⟩,
@@ -1211,7 +1216,7 @@ private lemma archChainProp_step {L0 y len0 m'' : ℕ} {pIdx qIdx : Fin (m'' + 2
         (hp_gt_q0 ⟨m₃, Nat.lt_succ_self m₃⟩).trans (hp_lt_q ⟨m₃, Nat.lt_succ_self m₃⟩)
       have hltL : qIdx ⟨m₃ + 2, by omega⟩ < L0 := hqL_last
       omega
-    · exact hmon (hp_gt_q0 ⟨r.1 + 1, by omega⟩).le (hstep (r.1 + 2) (by omega))
+    · exact hmon (hp_gt_q0 ⟨r.val + 1, by omega⟩).le (hstep (r.val + 2) (by omega))
     · subst hm₃; exact hmon hq0q1.le hqm_y
     · exact hmon hq0q1.le (hgap 1 3 (by omega) (by omega) (by omega))
     · have heq_idx : (⟨m₃ - 1 + 2, by omega⟩ : Fin (m₃ + 1 + 2)) =
@@ -1219,7 +1224,7 @@ private lemma archChainProp_step {L0 y len0 m'' : ℕ} {pIdx qIdx : Fin (m'' + 2
       exact hmon ((hp_gt_q0 ⟨m₃ - 1, by omega⟩).trans (hp_lt_q ⟨m₃ - 1, by omega⟩)).le
         (heq_idx.symm ▸ hqm_y)
     · exact hmon ((hp_gt_q0 r₁).trans (hp_lt_q r₁)).le
-        (hgap (r₁.1 + 2) (r₂.1 + 2) (by omega) (by omega) (by omega))
+        (hgap (r₁.val + 2) (r₂.val + 2) (by omega) (by omega) (by omega))
 
 private lemma archChainStmt_step {W : Type*} {R : SimpleGraph W} {m'' : ℕ}
     (ih : ArchChainStmt R m'') : ArchChainStmt R (m'' + 2) := by
@@ -1297,30 +1302,32 @@ private lemma archChainStmt_step {W : Type*} {R : SimpleGraph W} {m'' : ℕ}
       (hshift_vert hq0q1.le hq1L.le).symm (hS'_01.2.1 b).symm
   let Qv' : R.Walk ((S'.path 0 0).getVert y') ((S'.path 1 0).getVert c) :=
     Qv.copy (hshift_vert hy_gt_q0.le hyL.le).symm (hS'_10.2.1 c).symm
-  let pIdx' : Fin m'' → ℕ := fun r ↦ shiftIdx (pIdx ⟨r.1 + 2, by omega⟩)
-  let qIdx' : Fin m'' → ℕ := fun r ↦ shiftIdx (qIdx ⟨r.1 + 2, by omega⟩)
-  have hp_gt_q0 : ∀ r : Fin m'', qIdx ⟨0, by omega⟩ < pIdx ⟨r.1 + 2, by omega⟩ :=
-    fun r ↦ hgap 0 (r.1 + 2) (by omega) (by omega) (by omega)
-  have hp_lt_q : ∀ r : Fin m'', pIdx ⟨r.1 + 2, by omega⟩ < qIdx ⟨r.1 + 2, by omega⟩ := by
-    intro r; by_cases hlast : r.1 + 2 = m'' + 1
-    · have hr_eq : (⟨r.1 + 2, by omega⟩ : Fin (m'' + 2)) = ⟨m'' + 1, by omega⟩ := Fin.ext hlast
+  let pIdx' : Fin m'' → ℕ := fun r ↦ shiftIdx (pIdx ⟨r.val + 2, by omega⟩)
+  let qIdx' : Fin m'' → ℕ := fun r ↦ shiftIdx (qIdx ⟨r.val + 2, by omega⟩)
+  have hp_gt_q0 : ∀ r : Fin m'', qIdx ⟨0, by omega⟩ < pIdx ⟨r.val + 2, by omega⟩ :=
+    fun r ↦ hgap 0 (r.val + 2) (by omega) (by omega) (by omega)
+  have hp_lt_q : ∀ r : Fin m'', pIdx ⟨r.val + 2, by omega⟩ < qIdx ⟨r.val + 2, by omega⟩ := by
+    intro r; by_cases hlast : r.val + 2 = m'' + 1
+    · have hr_eq : (⟨r.val + 2, by omega⟩ : Fin (m'' + 2)) = ⟨m'' + 1, by omega⟩ := Fin.ext hlast
       have := hstep m'' (by omega); rw [hr_eq]; omega
-    · have h1 := hgap (r.1 + 1) (r.1 + 3) (by omega) (by omega) (by omega)
-      have h2 : pIdx ⟨r.1 + 2, by omega⟩ < qIdx ⟨r.1 + 1, by omega⟩ := hstep (r.1 + 1) (by omega)
-      have h3 : pIdx ⟨r.1 + 3, by omega⟩ < qIdx ⟨r.1 + 2, by omega⟩ := hstep (r.1 + 2) (by omega)
+    · have h1 := hgap (r.val + 1) (r.val + 3) (by omega) (by omega) (by omega)
+      have h2 : pIdx ⟨r.val + 2, by omega⟩ < qIdx ⟨r.val + 1, by omega⟩ :=
+          hstep (r.val + 1) (by omega)
+      have h3 : pIdx ⟨r.val + 3, by omega⟩ < qIdx ⟨r.val + 2, by omega⟩ :=
+          hstep (r.val + 2) (by omega)
       omega
-  have hq_lt_L0 : ∀ r : Fin m'', qIdx ⟨r.1 + 2, by omega⟩ < (S.path 0 0).length := by
-    intro r; by_cases hlast : r.1 + 2 = m'' + 1
-    · have hr_eq : (⟨r.1 + 2, by omega⟩ : Fin (m'' + 2)) = ⟨m'' + 1, by omega⟩ := Fin.ext hlast
+  have hq_lt_L0 : ∀ r : Fin m'', qIdx ⟨r.val + 2, by omega⟩ < (S.path 0 0).length := by
+    intro r; by_cases hlast : r.val + 2 = m'' + 1
+    · have hr_eq : (⟨r.val + 2, by omega⟩ : Fin (m'' + 2)) = ⟨m'' + 1, by omega⟩ := Fin.ext hlast
       rw [hr_eq]; exact hqL_last
-    · by_cases hpen : r.1 + 2 = m''
-      · have hr_eq : (⟨r.1 + 2, by omega⟩ : Fin (m'' + 2)) = ⟨m'', by omega⟩ := Fin.ext hpen
+    · by_cases hpen : r.val + 2 = m''
+      · have hr_eq : (⟨r.val + 2, by omega⟩ : Fin (m'' + 2)) = ⟨m'', by omega⟩ := Fin.ext hpen
         rw [hr_eq]; exact hqm_y'.trans hyL
-      · have := hgap (r.1 + 2) (m'' + 1) (by omega) (by omega) (by omega)
+      · have := hgap (r.val + 2) (m'' + 1) (by omega) (by omega) (by omega)
         have := hstep m'' (by omega); omega
   let Qa' : ∀ r : Fin m'', R.Walk ((S'.path 0 0).getVert (pIdx' r))
       ((S'.path 0 0).getVert (qIdx' r)) := fun r ↦
-    (Qa ⟨r.1 + 2, by omega⟩).copy
+    (Qa ⟨r.val + 2, by omega⟩).copy
       (hshift_vert (hp_gt_q0 r).le ((hp_lt_q r).trans (hq_lt_L0 r)).le).symm
       (hshift_vert ((hp_gt_q0 r).trans (hp_lt_q r)).le (hq_lt_L0 r).le).symm
   have hav_pass : ∀ {u v : W} {Wlk : R.Walk u v},
@@ -1417,26 +1424,26 @@ private lemma archChainStmt_step {W : Type*} {R : SimpleGraph W} {m'' : ℕ}
   · intro r i j z hzQr hzS'; dsimp only [Qa'] at hzQr; rw [Walk.support_copy] at hzQr
     rw [hshift_vert (hp_gt_q0 r).le ((hp_lt_q r).trans (hq_lt_L0 r)).le,
       hshift_vert ((hp_gt_q0 r).trans (hp_lt_q r)).le (hq_lt_L0 r).le]
-    exact hav_pass (hQa_av ⟨r.1 + 2, by omega⟩)
-      (hQa_disj ⟨0, by omega⟩ ⟨r.1 + 2, by omega⟩ (Fin.ne_of_val_ne (by dsimp; omega))) hzQr hzS'
+    exact hav_pass (hQa_av ⟨r.val + 2, by omega⟩)
+      (hQa_disj ⟨0, by omega⟩ ⟨r.val + 2, by omega⟩ (Fin.ne_of_val_ne (by dsimp; omega))) hzQr hzS'
   · intro r₁ r₂ hne z hz1 hz2; dsimp only [Qa'] at hz1 hz2; rw [Walk.support_copy] at hz1 hz2
-    exact hQa_disj ⟨r₁.1 + 2, by omega⟩ ⟨r₂.1 + 2, by omega⟩
+    exact hQa_disj ⟨r₁.val + 2, by omega⟩ ⟨r₂.val + 2, by omega⟩
       (fun h ↦ hne (Fin.ext (by have := Fin.mk.inj h; omega))) z hz1 hz2
   · intro r z hzQr hzQu'; dsimp only [Qa', Qu'] at hzQr hzQu'; rw [Walk.support_copy] at hzQr hzQu'
     rcases walk_mem_support_append_iff.mp hzQu' with hzQ1 | hzXQu
     · rw [Walk.support_reverse, List.mem_reverse] at hzQ1
-      exact hQa_disj ⟨r.1 + 2, by omega⟩ ⟨1, by omega⟩
+      exact hQa_disj ⟨r.val + 2, by omega⟩ ⟨1, by omega⟩
         (fun h ↦ by have := Fin.mk.inj h; omega) z hzQr hzQ1
     · rcases walk_mem_support_append_iff.mp hzXQu with hzX | hzQu
       · rw [Walk.support_reverse, List.mem_reverse] at hzX
         obtain ⟨k, _, _, rfl⟩ := (mem_support_walkSlice_iff _ hxp1.le hX_le z).mp hzX
         have hpr := hp_gt_q0 r; have hqr := hp_lt_q r; have hqL' := hq_lt_L0 r
-        rcases hQa_av ⟨r.1 + 2, by omega⟩ 0 0 _ hzQr ((S.path 0 0).getVert_mem_support k) with
+        rcases hQa_av ⟨r.val + 2, by omega⟩ 0 0 _ hzQr ((S.path 0 0).getVert_mem_support k) with
           heq | heq <;>
           (have := path_getVert_inj (S.isPath 0 0) (by omega) (by omega) heq; omega)
-      · exact hQa_Qu ⟨r.1 + 2, by omega⟩ z hzQr hzQu
+      · exact hQa_Qu ⟨r.val + 2, by omega⟩ z hzQr hzQu
   · intro r z hzQr hzQv'; dsimp only [Qa', Qv'] at hzQr hzQv'; rw [Walk.support_copy] at hzQr hzQv'
-    exact hQa_Qv ⟨r.1 + 2, by omega⟩ z hzQr hzQv'
+    exact hQa_Qv ⟨r.val + 2, by omega⟩ z hzQr hzQv'
 
 /-- **Arch-Chain Reduction**: if `S` has a path `Qu` from `P_{00}[x]` to `P_{01}[b]`, a path `Qv`
 from `P_{00}[y]` to `P_{10}[c]`, and `m` pairwise disjoint single-path arches `Qa r` on `P_{00}`

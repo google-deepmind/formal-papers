@@ -47,6 +47,11 @@ Dimension theory for left near-vector spaces over a scalar group under standard 
 * `NearVectorSpace.elemDim`, `NearVectorSpace.exists_finset_quasiKernel_sum_span_directSum`,
   `NearVectorSpace.elemDim_eq_nearDim_span`, `NearVectorSpace.elemDim_coe`,
   `NearVectorSpace.elemDim_directSum_of_isRegularDecompFamily`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,10 +119,10 @@ theorem mem_span_iff_finsupp {s : Set V} (hs : s ⊆ quasiKernel F V) {x : V} :
           have hf : ∀ b : s, f b ≠ 0 → b ∈ c₁.support ∪ c₂.support := fun b hfb ↦ by
             by_contra hb
             simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hb
-            exact hfb (by dsimp [f]; rw [hb.1, hb.2, addAt_zero_zero_eq_zero (hs b.2)])
+            exact hfb (by dsimp [f]; rw [hb.1, hb.2, addAt_zero_zero_eq_zero (hs b.property)])
           refine ⟨Finsupp.onFinset (c₁.support ∪ c₂.support) f hf, ?_⟩
           rw [Finsupp.onFinset_sum hf (fun _ ↦ zero_smul _),
-            Finset.sum_congr rfl fun b _ ↦ addAt_smul_eq_add (hs b.2) (c₁ b) (c₂ b),
+            Finset.sum_congr rfl fun b _ ↦ addAt_smul_eq_add (hs b.property) (c₁ b) (c₂ b),
             Finset.sum_add_distrib,
             ← Finsupp.sum_of_support_subset c₁ Finset.subset_union_left
               (fun b α ↦ α • (b : V)) (fun _ _ ↦ zero_smul _),
@@ -136,7 +141,8 @@ theorem mem_span_iff_finsupp {s : Set V} (hs : s ⊆ quasiKernel F V) {x : V} :
       ⟨Finsupp.single ⟨v, hv⟩ (1 : F), by rw [Finsupp.sum_single_index (zero_smul _), one_smul]⟩
     exact hle hx
   · rintro ⟨c, rfl⟩; rw [Finsupp.sum]
-    exact sum_mem fun b _ ↦ (NearSubspace.span F s).smul_mem (c b) (NearSubspace.subset_span b.2)
+    exact sum_mem fun b _ ↦
+      (NearSubspace.span F s).smul_mem (c b) (NearSubspace.subset_span b.property)
 
 /-- Membership in `NearSubspace.span F {q}` for `q ∈ Q(V)` is being a scalar multiple of `q`. -/
 @[simp]
@@ -147,7 +153,7 @@ theorem mem_span_singleton_iff {q : V} (hq : q ∈ quasiKernel F V) {x : V} :
     obtain ⟨c, hc⟩ := (mem_span_iff_finsupp (Set.singleton_subset_iff.mpr hq)).mp hx
     refine ⟨c ⟨q, rfl⟩, hc.symm ▸ ?_⟩; symm
     exact Finsupp.sum_eq_single (⟨q, rfl⟩ : ({q} : Set V))
-      (fun b _ hne ↦ absurd (Subtype.ext (Set.mem_singleton_iff.mp b.2)) hne)
+      (fun b _ hne ↦ absurd (Subtype.ext (Set.mem_singleton_iff.mp b.property)) hne)
       (fun _ ↦ zero_smul _)
   · rintro ⟨α, rfl⟩; exact (NearSubspace.span F {q}).smul_mem α (NearSubspace.subset_span rfl)
 
@@ -299,7 +305,7 @@ theorem ScalarLinearIndependent.smul_of_ne_zero [NearVectorSpace F V] {ι : Type
 /-- The empty set is scalarly linearly independent. -/
 theorem scalarLinearIndepOn_empty : ScalarLinearIndepOn F (∅ : Set V) := by
   rw [scalarLinearIndepOn_iff, scalarLinearIndependent_iff]
-  exact ⟨fun x ↦ False.elim x.2, fun _ _ ↦ by ext x; exact False.elim x.2⟩
+  exact ⟨fun x ↦ False.elim x.property, fun _ _ ↦ by ext x; exact False.elim x.property⟩
 
 /-- Monotonicity of `ScalarLinearIndepOn` under set inclusion. -/
 theorem ScalarLinearIndepOn.mono {s t : Set V} (hst : s ⊆ t) (ht : ScalarLinearIndepOn F t) :
@@ -322,8 +328,8 @@ theorem ScalarLinearIndependent.notMem_span_image_ne [NearVectorSpace F V] {ι :
   have hsubQ : b '' {i : ι | i ≠ i₀} ⊆ quasiKernel F V := by
     rintro y ⟨i, _, rfl⟩; exact hb.mem_quasiKernel i
   obtain ⟨c, hc⟩ := (mem_span_iff_finsupp hsubQ).mp hmem
-  let g : ↥(b '' {i : ι | i ≠ i₀}) → ι := fun y ↦ y.2.choose
-  have hg_spec : ∀ y, g y ≠ i₀ ∧ b (g y) = (y : V) := fun y ↦ y.2.choose_spec
+  let g : ↥(b '' {i : ι | i ≠ i₀}) → ι := fun y ↦ y.property.choose
+  have hg_spec : ∀ y, g y ≠ i₀ ∧ b (g y) = (y : V) := fun y ↦ y.property.choose_spec
   have hg_inj : Function.Injective g := fun y₁ y₂ h ↦
     Subtype.ext ((hg_spec y₁).2.symm.trans ((congrArg b h).trans (hg_spec y₂).2))
   let c₀ : ι →₀ F := c.embDomain ⟨g, hg_inj⟩
@@ -504,7 +510,7 @@ theorem IsScalarBasis.directSum_isInternal_span [NearVectorSpace F V] {ι : Type
       rw [map_sub, hxy, sub_self]
     rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum] at hz
     have hcoeff : ∀ i : ι, ∃ α : F, α • b i = (z i : V) := fun i ↦
-      (mem_span_singleton_iff (hb.mem_quasiKernel i)).mp (z i).2
+      (mem_span_singleton_iff (hb.mem_quasiKernel i)).mp (z i).property
     let f : ι → F := fun i ↦ if i ∈ z.support then (hcoeff i).choose else 0
     have hf : ∀ i, f i ≠ 0 → i ∈ z.support := fun i hfi ↦ by
       by_contra hnot; simp only [f, hnot, ↓reduceIte, ne_eq, not_true_eq_false] at hfi
@@ -556,11 +562,11 @@ theorem isScalarBasis_finsupp_single (F ι : Type*) [LeftNearField F] :
   rw [isScalarBasis_iff, scalarLinearIndependent_iff]
   refine ⟨⟨fun i ↦ single_mem_quasiKernel i 1, fun c hc ↦ ?_⟩, le_antisymm le_top ?_⟩
   · ext j; have hj := congrArg (fun f : ι →₀ F ↦ f j) hc
-    rw [Finsupp.sum, Finsupp.finsetSum_apply] at hj
+    rw [Finsupp.sum, sum_apply] at hj
     simp only [Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply,
-      Finsupp.zero_apply] at hj
+      zero_apply] at hj
     by_cases hjc : j ∈ c.support
-    · simp only [Finset.sum_ite_eq', hjc, ↓reduceIte] at hj; exact hj
+    · simp only [Finset.sum_ite_eq, hjc, ↓reduceIte] at hj; exact hj
     · exact Finsupp.notMem_support_iff.mp hjc
   · intro x _; rw [← Finsupp.sum_single x, Finsupp.sum]
     refine sum_mem fun i _ ↦ ?_
@@ -584,7 +590,7 @@ theorem ScalarLinearIndepOn.insert {s : Set V} (hs : ScalarLinearIndepOn F s) {u
   classical
   rw [scalarLinearIndepOn_iff, scalarLinearIndependent_iff]
   refine ⟨fun x ↦ ?_, fun c hc ↦ ?_⟩
-  · rcases Set.mem_insert_iff.mp x.2 with hx | hxs
+  · rcases Set.mem_insert_iff.mp x.property with hx | hxs
     · exact hx.symm ▸ huQ
     · exact hs.subset_quasiKernel hxs
   · let u₀ : ↥(Insert.insert u s) := ⟨u, Set.mem_insert u s⟩
@@ -597,14 +603,14 @@ theorem ScalarLinearIndepOn.insert {s : Set V} (hs : ScalarLinearIndepOn F s) {u
           (Finsupp.mem_support_iff.mpr hne)]
       have hmem_sum : ∑ b ∈ c.support.erase u₀, c b • (b : V) ∈ NearSubspace.span F s :=
         sum_mem fun b hb ↦ (NearSubspace.span F s).smul_mem (c b) (NearSubspace.subset_span
-          ((Set.mem_insert_iff.mp b.2).resolve_left
+          ((Set.mem_insert_iff.mp b.property).resolve_left
             fun heq ↦ (Finset.mem_erase.mp hb).1 (Subtype.ext heq)))
       apply hu; rw [← inv_smul_smul hne u, hsub]
       exact (NearSubspace.span F s).smul_mem (c u₀)⁻¹ ((NearSubspace.span F s).neg_mem hmem_sum)
     let inc := Set.inclusion (Set.subset_insert u s)
     let hinj := Set.inclusion_injective (Set.subset_insert u s)
     have hsub_range : (c.support : Set ↥(Insert.insert u s)) ⊆ Set.range inc := fun b hb ↦
-      ⟨⟨(b : V), (Set.mem_insert_iff.mp b.2).resolve_left fun heq ↦
+      ⟨⟨(b : V), (Set.mem_insert_iff.mp b.property).resolve_left fun heq ↦
         (fun heq' : b = u₀ ↦ Finsupp.mem_support_iff.mp hb (by rw [heq', hcu₀]))
           (Subtype.ext heq)⟩, rfl⟩
     let c' : s →₀ F := c.comapDomain inc hinj.injOn
@@ -628,14 +634,14 @@ theorem ScalarLinearIndepOn.exists_maximal_extension {s t : Set V} (hs : ScalarL
     refine ⟨⋃₀ C, ⟨Set.sUnion_subset fun u hu ↦ (hCS hu).1, ?_⟩,
       fun u hu ↦ Set.subset_sUnion_of_mem hu⟩
     rw [scalarLinearIndepOn_iff, scalarLinearIndependent_iff]
-    refine ⟨fun x ↦ ht (Set.sUnion_subset (fun u hu ↦ (hCS hu).1) x.2), fun c hc ↦ ?_⟩
+    refine ⟨fun x ↦ ht (Set.sUnion_subset (fun u hu ↦ (hCS hu).1) x.property), fun c hc ↦ ?_⟩
     have hchain : ∀ (A : Finset (⋃₀ C)), ∃ u₀ ∈ C, ∀ x ∈ A, (x : V) ∈ u₀ := by
       intro A; induction A using Finset.induction_on with
       | empty =>
         obtain ⟨u₀, hu₀⟩ := hCne
         exact ⟨u₀, hu₀, fun _ h ↦ False.elim (Finset.notMem_empty _ h)⟩
       | @insert x A _ ih =>
-        obtain ⟨u₁, hu₁, hA⟩ := ih; obtain ⟨u₂, hu₂, hxu₂⟩ := x.2
+        obtain ⟨u₁, hu₁, hA⟩ := ih; obtain ⟨u₂, hu₂, hxu₂⟩ := x.property
         rcases hC.total hu₁ hu₂ with h12 | h21
         · exact ⟨u₂, hu₂, fun y hy ↦ (Finset.mem_insert.mp hy).elim
             (fun h ↦ h ▸ hxu₂) (fun hyA ↦ h12 (hA y hyA))⟩
@@ -713,7 +719,7 @@ theorem ScalarLinearIndependent.fin_le_of_span_eq_top {m n : ℕ} {b₁ : Fin m 
           ⟨i, fun h ↦ Nat.ne_of_lt hi (congrArg Fin.val h), heq⟩
         exact hb₁.notMem_span_image_ne i₀ (NearSubspace.span_mono hS₁_sub hcS₁)
       obtain ⟨x₀, hx₀supp, hx₀S₁⟩ := hnot_all_S₁
-      obtain ⟨j₀, hj₀s, hj₀eq⟩ := (Set.mem_union _ _ _).mp x₀.2 |>.resolve_left hx₀S₁
+      obtain ⟨j₀, hj₀s, hj₀eq⟩ := (Set.mem_union _ _ _).mp x₀.property |>.resolve_left hx₀S₁
       have hspos : 0 < s.card := Finset.card_pos.mpr ⟨j₀, hj₀s⟩
       refine ⟨s.erase j₀, by rw [Finset.card_erase_of_mem hj₀s]; omega, ?_⟩
       let S₁' : Set V := b₁ '' {i : Fin m | (i : ℕ) < k + 1}
@@ -726,7 +732,7 @@ theorem ScalarLinearIndependent.fin_le_of_span_eq_top {m n : ℕ} {b₁ : Fin m 
             ∑ x ∈ c.support.erase x₀, c x • (x : V) ∈ NearSubspace.span F (S₁' ∪ S₂') := by
           refine sum_mem fun x hx ↦ (NearSubspace.span F _).smul_mem (c x)
             (NearSubspace.subset_span ?_)
-          rcases x.2 with hx1 | ⟨j, hj, hjeq⟩
+          rcases x.property with hx1 | ⟨j, hj, hjeq⟩
           · exact Or.inl (hS₁_sub hx1)
           · exact Or.inr ⟨j, Finset.mem_erase.mpr ⟨fun hjj₀ ↦
               (Finset.mem_erase.mp hx).1 (Subtype.ext (by rw [← hjeq, hjj₀, hj₀eq])), hj⟩, hjeq⟩
@@ -791,7 +797,7 @@ private theorem isScalarBasis_card_le_of_infinite {ι₁ : Type u} {ι₂ : Type
   rw [hunion, Cardinal.mk_univ] at hle_union
   have hsup : (⨆ i : ι₁, Cardinal.lift.{u} #(f i)) ≤ Cardinal.aleph0 := ciSup_le' fun i ↦
     (Cardinal.lift_lt_aleph0.mpr
-      (Cardinal.lt_aleph0_iff_finite.mpr (hb₂.repr (b₁ i)).support.finite_toSet)).le
+      (Cardinal.mk_lt_aleph0_iff.mpr (hb₂.repr (b₁ i)).support.finite_toSet.to_subtype)).le
   have hmul := mul_le_mul' (le_refl (Cardinal.lift.{v} #ι₁)) hsup
   rw [Cardinal.mul_aleph0_eq (Cardinal.aleph0_le_lift.mpr (Cardinal.aleph0_le_mk ι₁))] at hmul
   exact hle_union.trans hmul
@@ -892,7 +898,7 @@ theorem nearDim_le_of_le {W₁ W₂ : NearSubspace F V} (h : W₁ ≤ W₂) :
   let B₁ := Classical.choose (exists_scalarBasis F W₁)
   have hB₁ : IsScalarBasis F (Subtype.val : B₁ → W₁) :=
     Classical.choose_spec (exists_scalarBasis F W₁)
-  let f : B₁ → W₂ := fun x ↦ ⟨(x : W₁).1, h (x : W₁).2⟩
+  let f : B₁ → W₂ := fun x ↦ ⟨(x : W₁).val, h (x : W₁).property⟩
   have hf : ScalarLinearIndependent F f := by
     rw [scalarLinearIndependent_iff]
     refine ⟨fun x ↦ (NearSubspace.mem_quasiKernel_coe_iff W₂).mpr
@@ -1131,7 +1137,8 @@ private theorem isScalarBasis_finset_span {Θ : Finset V}
       (by simpa [Finsupp.sum, b] using congrArg Subtype.val hc)⟩,
     le_antisymm le_top fun w _ ↦ ?_⟩
   obtain ⟨c, hc⟩ :=
-    (mem_span_iff_finsupp (fun x hx ↦ hΘ.mem_quasiKernel ⟨x, hx⟩)).mp (hW ▸ w.2 : (w : V) ∈ _)
+    (mem_span_iff_finsupp (fun x hx ↦ hΘ.mem_quasiKernel ⟨x, hx⟩)).mp
+      (hW ▸ w.property : (w : V) ∈ _)
   have hcw : c.sum (fun q α ↦ α • b q) = w := Subtype.ext (by simpa [Finsupp.sum, b] using hc)
   rw [← hcw, Finsupp.sum]
   exact sum_mem fun q _ ↦
@@ -1166,9 +1173,9 @@ theorem exists_finset_quasiKernel_sum_span_directSum (v : V) :
   let W : NearSubspace F V := NearSubspace.span F {v}
   have hWU : W ≤ U := NearSubspace.span_le.mpr (Set.singleton_subset_iff.mpr
     (hΘ_sum ▸ sum_mem fun x hx ↦ NearSubspace.subset_span hx))
-  let bU : Θ → U := fun x ↦ ⟨(x : V), NearSubspace.subset_span x.2⟩
+  let bU : Θ → U := fun x ↦ ⟨(x : V), NearSubspace.subset_span x.property⟩
   have hbU : IsScalarBasis F bU :=
-    isScalarBasis_finset_span hΘ_ind U rfl fun x ↦ NearSubspace.subset_span x.2
+    isScalarBasis_finset_span hΘ_ind U rfl fun x ↦ NearSubspace.subset_span x.property
   have hW_le : nearDim F W ≤ (elemDim F v : Cardinal) := by
     have hU_dim : nearDim F U = (elemDim F v : Cardinal) := by
       rw [← hbU.mk_eq_nearDim, Cardinal.mk_fintype, Fintype.card_coe, hΘ_card]
@@ -1178,7 +1185,7 @@ theorem exists_finset_quasiKernel_sum_span_directSum (v : V) :
   have hBW : IsScalarBasis F (Subtype.val : BW → W) :=
     Classical.choose_spec (exists_scalarBasis F W)
   have hBW_fin : Finite BW :=
-    Cardinal.lt_aleph0_iff_finite.mp (hW_le.trans_lt Cardinal.natCast_lt_aleph0)
+    Cardinal.mk_lt_aleph0_iff.mp (hW_le.trans_lt Cardinal.natCast_lt_aleph0)
   let _ : Fintype BW := Fintype.ofFinite BW
   have hBW_card_le : Fintype.card BW ≤ elemDim F v := by
     rw [Cardinal.mk_fintype] at hW_le; exact Nat.cast_le.mp hW_le
@@ -1201,7 +1208,7 @@ theorem exists_finset_quasiKernel_sum_span_directSum (v : V) :
     by_contra hne
     obtain ⟨q₀, hq₀Θ, hq₀W⟩ := Set.not_subset.mp
       fun hsub ↦ hne (le_antisymm hWU (NearSubspace.span_le.mpr hsub))
-    let g : BW → U := fun b ↦ ⟨(b : W).1, hWU (b : W).2⟩
+    let g : BW → U := fun b ↦ ⟨(b : W).val, hWU (b : W).property⟩
     have hg_ind : ScalarLinearIndependent F g := by
       rw [scalarLinearIndependent_iff]
       refine ⟨fun b ↦ (NearSubspace.mem_quasiKernel_coe_iff U).mpr
@@ -1217,7 +1224,7 @@ theorem exists_finset_quasiKernel_sum_span_directSum (v : V) :
         NearSubspace.span_le.mpr (by
           rintro _ ⟨b, rfl⟩
           rw [SetLike.mem_coe, NearSubspace.mem_comap, NearSubspace.subtypeHom_apply]
-          exact (b : W).2)
+          exact (b : W).property)
       have hqW := (NearSubspace.mem_comap _ _).mp (hleW hmem)
       rw [NearSubspace.subtypeHom_apply] at hqW; exact hq₀W hqW
     have hins := (hg_ind.scalarLinearIndepOn_range).insert hq₀U_Q hq₀U_notMem
@@ -1238,18 +1245,18 @@ theorem exists_finset_quasiKernel_sum_span_directSum (v : V) :
     rw [Fintype.card_option, Fintype.card_coe, hBW_card, hΘ_card] at hle_opt; omega
   refine ⟨Θ, hΘ_prop, hΘ_sum, hΘ_card, hΘ_ind.iSupIndep_span, ?_, fun [DecidableEq Θ] ↦ ?_⟩
   · refine le_antisymm
-      (iSup_le fun x ↦ (NearSubspace.span_mono (Set.singleton_subset_iff.mpr x.2)).trans
+      (iSup_le fun x ↦ (NearSubspace.span_mono (Set.singleton_subset_iff.mpr x.property)).trans
         (le_of_eq hW_eq_U.symm)) ?_
     have hU_le : U ≤ ⨆ q : Θ, NearSubspace.span F {(q : V)} := NearSubspace.span_le.mpr
       fun x hx ↦ le_iSup (fun y : Θ ↦ NearSubspace.span F {(y : V)}) ⟨x, hx⟩
         (NearSubspace.subset_span rfl)
     exact (le_of_eq hW_eq_U).trans hU_le
-  · have hqW : ∀ q : Θ, (q : V) ∈ W := fun q ↦ hW_eq_U ▸ NearSubspace.subset_span q.2
+  · have hqW : ∀ q : Θ, (q : V) ∈ W := fun q ↦ hW_eq_U ▸ NearSubspace.subset_span q.property
     let bW' : Θ → W := fun q ↦ ⟨(q : V), hqW q⟩
     have hbW' := isScalarBasis_finset_span hΘ_ind W hW_eq_U hqW
     have hfun : (fun q : Θ ↦ (NearSubspace.span F {(q : V)}).comap W.subtypeHom) =
         (fun q : Θ ↦ NearSubspace.span F {bW' q}) :=
-      funext fun q ↦ NearSubspace.comap_subtypeHom_span_singleton W (hΘ_prop q q.2).1 (hqW q)
+      funext fun q ↦ NearSubspace.comap_subtypeHom_span_singleton W (hΘ_prop q q.property).1 (hqW q)
     rw [hfun]; exact hbW'.directSum_isInternal_span
 
 /-- For every vector `v : V`, its element dimension equals the dimension of `span F {v}`. -/
@@ -1265,7 +1272,7 @@ theorem elemDim_eq_nearDim_span (v : V) :
   let bW : Θ → W := fun q ↦ ⟨(q : V), hqW q⟩
   have hbW : IsScalarBasis F bW := by
     rw [isScalarBasis_iff, scalarLinearIndependent_iff]
-    refine ⟨⟨fun q ↦ (NearSubspace.mem_quasiKernel_coe_iff W).mpr (hΘ_prop q q.2).1,
+    refine ⟨⟨fun q ↦ (NearSubspace.mem_quasiKernel_coe_iff W).mpr (hΘ_prop q q.property).1,
       fun c hc ↦ ?_⟩, le_antisymm le_top fun w _ ↦ ?_⟩
     · let S : Θ → NearSubspace F W :=
         fun q ↦ (NearSubspace.span F {(q : V)}).comap W.subtypeHom
@@ -1292,13 +1299,13 @@ theorem elemDim_eq_nearDim_span (v : V) :
           rw [Finset.sum_eq_zero hzero, Finsupp.notMem_support_iff.mp hq, NearVectorSpace.zero_smul]
       have hq0 : (z q : W) = 0 := congrArg Subtype.val (congrArg (fun d : DirectSum Θ _ ↦ d q) hz0)
       have hval : c q • (q : V) = 0 := congrArg Subtype.val (hzq.symm.trans hq0)
-      exact (smul_eq_zero_iff.mp hval).resolve_right (hΘ_prop q q.2).2
+      exact (smul_eq_zero_iff.mp hval).resolve_right (hΘ_prop q q.property).2
     · obtain ⟨z, rfl⟩ := (hInt).2 w
       rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum]
       refine sum_mem fun q _ ↦ ?_
       have hmem : ((z q : W) : V) ∈ NearSubspace.span F {(q : V)} := by
-        simpa [NearSubspace.subtypeHom_apply] using (NearSubspace.mem_comap _ _).mp (z q).2
-      obtain ⟨α, hα⟩ := (mem_span_singleton_iff (hΘ_prop q q.2).1).mp hmem
+        simpa [NearSubspace.subtypeHom_apply] using (NearSubspace.mem_comap _ _).mp (z q).property
+      obtain ⟨α, hα⟩ := (mem_span_singleton_iff (hΘ_prop q q.property).1).mp hmem
       have hzq : (fun i (x : ↥((NearSubspace.span F {(i : V)}).comap W.subtypeHom)) ↦ (x : W))
           q (z q) = α • bW q := Subtype.ext hα.symm
       rw [hzq]; exact (NearSubspace.span F _).smul_mem α (NearSubspace.subset_span ⟨q, rfl⟩)
@@ -1312,7 +1319,7 @@ theorem elemDim_coe (W : NearSubspace F V) (w : W) : elemDim F (w : V) = elemDim
     (Set.singleton_subset_iff.mpr (NearSubspace.mem_comap _ _ |>.mpr
       (by simpa [NearSubspace.subtypeHom_apply] using NearSubspace.subset_span rfl)))
   have hmemV : ∀ x : U_W, ((x : W) : V) ∈ U_V := fun x ↦ by
-    simpa [NearSubspace.subtypeHom_apply] using (NearSubspace.mem_comap _ _).mp (hle x.2)
+    simpa [NearSubspace.subtypeHom_apply] using (NearSubspace.mem_comap _ _).mp (hle x.property)
   have hsurj : ∀ y ∈ (NearSubspace.span F {(w : V)}).toAddSubgroup,
       ∃ x : W, x ∈ U_W ∧ (x : V) = y := by
     intro y hy; rw [NearSubspace.toAddSubgroup_span] at hy
@@ -1327,10 +1334,10 @@ theorem elemDim_coe (W : NearSubspace F V) (w : W) : elemDim F (w : V) = elemDim
     | neg a _ iha =>
       obtain ⟨xa, hxa, ha⟩ := iha; exact ⟨-xa, U_W.neg_mem hxa, by simp [ha]⟩
   let θ : NearVectorSpaceLinearEquiv F U_W U_V :=
-    { toFun := fun x ↦ ⟨(x : W).1, hmemV x⟩
-      invFun := fun y ↦ ⟨(hsurj y.1 y.2).choose, (hsurj y.1 y.2).choose_spec.1⟩
-      left_inv := fun x ↦ Subtype.ext (Subtype.ext (hsurj (x : W).1 (hmemV x)).choose_spec.2)
-      right_inv := fun y ↦ Subtype.ext (hsurj y.1 y.2).choose_spec.2
+    { toFun := fun x ↦ ⟨(x : W).val, hmemV x⟩
+      invFun := fun y ↦ ⟨(hsurj y.val y.property).choose, (hsurj y.val y.property).choose_spec.1⟩
+      left_inv := fun x ↦ Subtype.ext (Subtype.ext (hsurj (x : W).val (hmemV x)).choose_spec.2)
+      right_inv := fun y ↦ Subtype.ext (hsurj y.val y.property).choose_spec.2
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hcard : (elemDim F w : Cardinal) = (elemDim F (w : V) : Cardinal) := by

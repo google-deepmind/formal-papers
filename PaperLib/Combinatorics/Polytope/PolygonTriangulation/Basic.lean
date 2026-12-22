@@ -50,6 +50,9 @@ Canonical combinatorial theory of triangulations of a convex `n`-gon built direc
   Computational Geometry **13** (1999), 179–188, DOI `10.1016/s0925-7721(99)00016-4`.
 - J. H. Conway and H. S. M. Coxeter, *Triangulated polygons and frieze patterns*, The Mathematical
   Gazette **57** (1973), 175–183, DOI `10.2307/3615561`.
+* Agustín Moreno Cañadas, Isaías David Marín Gaviria, Gabriel Bravo Rios, Pedro Fernando
+  Fernández Espinosa, *Coxeter's Frieze Patterns Arising from Dyck Paths*, arXiv:2102.09647
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -85,19 +88,20 @@ def toSubtypeEquiv (n : ℕ) :
     PolygonTriangulation n ≃
       { T : Finset (PolygonDiagonal n) // (polygonDiagonalGraph n).IsNClique (n - 3) T } where
   toFun T := ⟨T.diagonals, T.isNClique⟩
-  invFun T := ⟨T.1, T.2⟩
+  invFun T := ⟨T.val, T.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Definitional equation for `PolygonTriangulation.toSubtypeEquiv`. -/
 lemma toSubtypeEquiv_def (n : ℕ) :
     toSubtypeEquiv n =
-      ⟨fun T ↦ ⟨T.diagonals, T.isNClique⟩, fun T ↦ ⟨T.1, T.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ := by
+      ⟨fun T ↦ ⟨T.diagonals, T.isNClique⟩, fun T ↦ ⟨T.val, T.property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩ := by
   rfl
 
 /-- Applying `toSubtypeEquiv` extracts the underlying diagonal set. -/
 @[simp, grind =] lemma toSubtypeEquiv_apply {n : ℕ} (T : PolygonTriangulation n) :
-    (toSubtypeEquiv n T).1 = T.diagonals := by rfl
+    (toSubtypeEquiv n T).val = T.diagonals := by rfl
 
 /-- `PolygonTriangulation n` is finite for every `n`. -/
 instance instFintype (n : ℕ) : Fintype (PolygonTriangulation n) :=
@@ -460,7 +464,7 @@ def splitDiagonalEquiv {n : ℕ} (d : PolygonDiagonal n) :
       PolygonTriangulation (d.hi.val - d.lo.val + 1) ×
         PolygonTriangulation (n - (d.hi.val - d.lo.val) + 1) where
   toFun Th :=
-    let T := Th.1; let hd := Th.2
+    let T := Th.val; let hd := Th.property
     let n₁ := d.hi.val - d.lo.val + 1; let n₂ := n - (d.hi.val - d.lo.val) + 1
     let S₁ : Finset (PolygonDiagonal n₁) :=
       Finset.univ.filter (PolygonDiagonal.liftInner d · ∈ T.diagonals)
@@ -575,7 +579,7 @@ def splitDiagonalEquiv {n : ℕ} (d : PolygonDiagonal n) :
 @[simp] theorem splitDiagonalEquiv_symm_diagonals {n : ℕ} {d : PolygonDiagonal n}
     (p : PolygonTriangulation (d.hi.val - d.lo.val + 1) ×
       PolygonTriangulation (n - (d.hi.val - d.lo.val) + 1)) :
-    ((splitDiagonalEquiv d).symm p).1.diagonals =
+    ((splitDiagonalEquiv d).symm p).val.diagonals =
       insert d (p.1.diagonals.map (PolygonDiagonal.liftInner d) ∪
         p.2.diagonals.map (PolygonDiagonal.liftOuter d)) := by rfl
 

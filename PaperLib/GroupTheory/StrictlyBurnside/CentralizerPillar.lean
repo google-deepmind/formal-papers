@@ -55,6 +55,11 @@ counterexamples:
   `Monoid.Coprod.StrictlyBurnsideProduct.centralizer_inl_eq_zpowers`,
   `Monoid.Coprod.StrictlyBurnsideProduct.centralizer_inr_eq_zpowers`: binary
   `@[megatheorem_corollary]` consequences.
+
+## References
+
+* V. S. Atabekyan, *Regular automorphisms of periodic $p'$-groups need not be splitting*,
+  arXiv:2610.15360 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -87,6 +87,11 @@ probability measures (`ProbabilityTheory.multivariateGaussian`) on `EuclideanSpa
   `InformationTheory.toReal_klDiv_multivariateGaussian_one_equicorr_fin_two`,
   `InformationTheory.toReal_klDiv_multivariateGaussian_equicorr_fin`: equicorrelated covariance
   matrix API and closed-form multivariate Gaussian KL divergences.
+
+## References
+
+* Nabaneet Das, Subir K. Bhandari, *Bound on FWER for correlated normal distribution*,
+  arXiv:1908.02193 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -452,9 +457,8 @@ theorem inner_inv_diagonal_mul_mul_diagonal {d : ι → ℝ} (hd : ∀ i, d i �
       (Matrix.diagonal (fun i ↦ (d i)⁻¹) * R⁻¹ * Matrix.diagonal (fun i ↦ (d i)⁻¹)).mulVec
         (m₂ - m₁).ofLp := by
     rw [hinv]
-    simpa only [Matrix.toLin'_apply] using
-      Matrix.ofLp_toLpLin (p := 2) (q := 2)
-        (Matrix.diagonal (fun i ↦ (d i)⁻¹) * R⁻¹ * Matrix.diagonal (fun i ↦ (d i)⁻¹)) (m₂ - m₁)
+    exact Matrix.ofLp_toLpLin (p := 2) (q := 2)
+      (Matrix.diagonal (fun i ↦ (d i)⁻¹) * R⁻¹ * Matrix.diagonal (fun i ↦ (d i)⁻¹)) (m₂ - m₁)
   simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   change ((Matrix.diagonal d * R * Matrix.diagonal d)⁻¹.toEuclideanLin (m₂ - m₁)).ofLp i *
@@ -1113,30 +1117,28 @@ private def singleCoordMatrix (j : ι) : Matrix Unit ι ℝ :=
 private lemma singleCoordMatrix_toEuclideanLin (j : ι) (x : EuclideanSpace ℝ ι) :
     ((singleCoordMatrix j).toEuclideanLin x) () = x j := by
   have hmul : ((singleCoordMatrix j).toEuclideanLin x).ofLp =
-      (singleCoordMatrix j).mulVec x.ofLp := by
-    simpa only [Matrix.toLin'_apply] using
-      Matrix.ofLp_toLpLin (p := 2) (q := 2) (singleCoordMatrix j) x
+      (singleCoordMatrix j).mulVec x.ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) (singleCoordMatrix j) x
   change ((singleCoordMatrix j).toEuclideanLin x).ofLp () = x.ofLp j
   rw [hmul, Matrix.mulVec, dotProduct]
   simp [singleCoordMatrix]
 
 private def restCoordMatrix (j : ι) : Matrix {i : ι // i ≠ j} ι ℝ :=
-  Matrix.of fun i k ↦ if k = i.1 then 1 else 0
+  Matrix.of fun i k ↦ if k = i.val then 1 else 0
 
 private lemma restCoordMatrix_toEuclideanLin (j : ι) (x : EuclideanSpace ℝ ι)
     (i : {i : ι // i ≠ j}) :
-    ((restCoordMatrix j).toEuclideanLin x) i = x i.1 := by
+    ((restCoordMatrix j).toEuclideanLin x) i = x i.val := by
   have hmul : ((restCoordMatrix j).toEuclideanLin x).ofLp =
-      (restCoordMatrix j).mulVec x.ofLp := by
-    simpa only [Matrix.toLin'_apply] using
-      Matrix.ofLp_toLpLin (p := 2) (q := 2) (restCoordMatrix j) x
-  change ((restCoordMatrix j).toEuclideanLin x).ofLp i = x.ofLp i.1
+      (restCoordMatrix j).mulVec x.ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) (restCoordMatrix j) x
+  change ((restCoordMatrix j).toEuclideanLin x).ofLp i = x.ofLp i.val
   rw [hmul, Matrix.mulVec, dotProduct]
   simp [restCoordMatrix]
 
 private lemma singleCoordMatrix_mul_mul_transpose (S : Matrix ι ι ℝ) (j : ι) :
     singleCoordMatrix j * S * (restCoordMatrix j).transpose =
-      Matrix.of fun _ (i : {i : ι // i ≠ j}) ↦ S j i.1 := by
+      Matrix.of fun _ (i : {i : ι // i ≠ j}) ↦ S j i.val := by
   ext ⟨⟩ i
   simp [singleCoordMatrix, restCoordMatrix, Matrix.mul_apply]
 
@@ -1146,12 +1148,12 @@ if `S i j = 0` for all `i ≠ j`. -/
 theorem indepFun_eval_rest_multivariateGaussian_iff (m : EuclideanSpace ℝ ι)
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (j : ι) :
     IndepFun (fun x : EuclideanSpace ℝ ι ↦ x j)
-        (fun x (i : {i : ι // i ≠ j}) ↦ x i.1) (multivariateGaussian m S) ↔
+        (fun x (i : {i : ι // i ≠ j}) ↦ x i.val) (multivariateGaussian m S) ↔
       ∀ i ≠ j, S i j = 0 := by
   have hmat := indepFun_matrix_multivariateGaussian_iff m hS (singleCoordMatrix j)
     (restCoordMatrix j)
   rw [singleCoordMatrix_mul_mul_transpose] at hmat
-  have hzero : (Matrix.of fun (_ : Unit) (i : {i : ι // i ≠ j}) ↦ S j i.1) = 0 ↔
+  have hzero : (Matrix.of fun (_ : Unit) (i : {i : ι // i ≠ j}) ↦ S j i.val) = 0 ↔
       ∀ i ≠ j, S i j = 0 := by
     constructor
     · intro h i hij
@@ -1173,7 +1175,7 @@ theorem indepFun_eval_rest_multivariateGaussian_iff (m : EuclideanSpace ℝ ι)
   have he₁ : (fun x : EuclideanSpace ℝ ι ↦ x j) =
       e₁ ∘ (fun x : EuclideanSpace ℝ ι ↦ (singleCoordMatrix j).toEuclideanLin x) :=
     funext fun x ↦ (singleCoordMatrix_toEuclideanLin j x).symm
-  have he₂ : (fun x : EuclideanSpace ℝ ι ↦ fun i : {i : ι // i ≠ j} ↦ x i.1) =
+  have he₂ : (fun x : EuclideanSpace ℝ ι ↦ fun i : {i : ι // i ≠ j} ↦ x i.val) =
       e₂ ∘ (fun x : EuclideanSpace ℝ ι ↦ (restCoordMatrix j).toEuclideanLin x) :=
     funext fun x ↦ funext fun i ↦ (restCoordMatrix_toEuclideanLin j x i).symm
   have he₁s : (fun x : EuclideanSpace ℝ ι ↦ (singleCoordMatrix j).toEuclideanLin x) =
@@ -1183,10 +1185,10 @@ theorem indepFun_eval_rest_multivariateGaussian_iff (m : EuclideanSpace ℝ ι)
       rw [← singleCoordMatrix_toEuclideanLin j x]
       exact (e₁.symm_apply_apply _).symm
   have he₂s : (fun x : EuclideanSpace ℝ ι ↦ (restCoordMatrix j).toEuclideanLin x) =
-      e₂.symm ∘ (fun x : EuclideanSpace ℝ ι ↦ fun i : {i : ι // i ≠ j} ↦ x i.1) :=
+      e₂.symm ∘ (fun x : EuclideanSpace ℝ ι ↦ fun i : {i : ι // i ≠ j} ↦ x i.val) :=
     funext fun x ↦ by
       dsimp only [Function.comp_apply]
-      have hfun : (fun i : {i : ι // i ≠ j} ↦ x i.1) =
+      have hfun : (fun i : {i : ι // i ≠ j} ↦ x i.val) =
           e₂ ((restCoordMatrix j).toEuclideanLin x) :=
         funext fun i ↦ (restCoordMatrix_toEuclideanLin j x i).symm
       rw [hfun]
@@ -1199,7 +1201,7 @@ and `R.PosDef`, coordinate `x j` is independent of all remaining coordinates if 
 `∀ i ≠ j, R i j = 0`. -/
 theorem indepFun_eval_rest_multivariateGaussian_diagonal_mul_iff (m : EuclideanSpace ℝ ι)
     {d : ι → ℝ} (hd : ∀ i, d i ≠ 0) {R : Matrix ι ι ℝ} (hR : R.PosDef) (j : ι) :
-    IndepFun (fun x : EuclideanSpace ℝ ι ↦ x j) (fun x (i : {i : ι // i ≠ j}) ↦ x i.1)
+    IndepFun (fun x : EuclideanSpace ℝ ι ↦ x j) (fun x (i : {i : ι // i ≠ j}) ↦ x i.val)
         (multivariateGaussian m (Matrix.diagonal d * R * Matrix.diagonal d)) ↔
       ∀ i ≠ j, R i j = 0 := by
   have hS : (Matrix.diagonal d * R * Matrix.diagonal d).PosDef :=
@@ -1221,7 +1223,7 @@ correlation matrix `R` (`∀ i, R i i = 1`) and any nonzero scale vector `d` (`�
 theorem inv_diag_eq_one_iff_indepFun_eval_rest (m : EuclideanSpace ℝ ι) {d : ι → ℝ}
     (hd : ∀ i, d i ≠ 0) {R : Matrix ι ι ℝ} (hR : R.PosDef) (hdiag : ∀ i, R i i = 1) (j : ι) :
     R⁻¹ j j = 1 ↔
-      IndepFun (fun x : EuclideanSpace ℝ ι ↦ x j) (fun x (i : {i : ι // i ≠ j}) ↦ x i.1)
+      IndepFun (fun x : EuclideanSpace ℝ ι ↦ x j) (fun x (i : {i : ι // i ≠ j}) ↦ x i.val)
         (multivariateGaussian m (Matrix.diagonal d * R * Matrix.diagonal d)) :=
   (hR.inv_diag_eq_one_iff hdiag j).trans
     (indepFun_eval_rest_multivariateGaussian_diagonal_mul_iff m hd hR j).symm

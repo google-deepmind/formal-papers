@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.SimpleGraph.ParitySigned
 public import PaperLib.Combinatorics.VertexSpan.Metric
 public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import PaperLib.Probability.Independence.DependencyGraph
+public import Mathlib.Data.Nat.ModEq
 
 import Mathlib.Data.Int.GCD
 
@@ -44,6 +45,7 @@ step-graphs `SimpleGraph.stepGraph n j` on `Fin n`:
   `SimpleGraph.cycleDist_add_right`, `SimpleGraph.cycleDist_sub_right`,
   `SimpleGraph.cycleDist_triangle`.
 * **Cycle powers and circulants**: `SimpleGraph.cycleGraph_graphPower_adj_iff`,
+  `SimpleGraph.cycleGraph_graphPower_adj_iff_modEq`,
   `SimpleGraph.instDecidableRelCycleGraphPowerAdj`,
   `SimpleGraph.cycleGraph_graphPower_eq_circulantGraph`,
   `SimpleGraph.cycleGraph_graphPower_eq_top_of_half_le`,
@@ -90,7 +92,7 @@ step-graphs `SimpleGraph.stepGraph n j` on `Fin n`:
   `SimpleGraph.card_edgeBoundaryFinset_cycleGraph_graphPower_six_two_arc`.
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -156,6 +158,51 @@ theorem cycleGraph_graphPower_adj_iff {n d : ℕ} {u v : Fin n} :
     ((cycleGraph n).graphPower d).Adj u v ↔ u ≠ v ∧ cycleDist n u v ≤ d := by
   simp [graphPower_adj, edist_cycleGraph]
 
+/-- Modular-arithmetic adjacency characterization for `(cycleGraph n).graphPower d`: distinct
+vertices `u ≠ v` in `Fin n` are adjacent iff `v.val ≡ u.val + s [MOD n]` or
+`u.val ≡ v.val + s [MOD n]` for some `1 ≤ s ≤ d`. -/
+theorem cycleGraph_graphPower_adj_iff_modEq {n d : ℕ} {u v : Fin n} :
+    ((cycleGraph n).graphPower d).Adj u v ↔
+      u ≠ v ∧ ∃ s ∈ Finset.Icc 1 d,
+        v.val ≡ u.val + s [MOD n] ∨ u.val ≡ v.val + s [MOD n] := by
+  have : NeZero n := u.neZero
+  rw [cycleGraph_graphPower_adj_iff, cycleDist_def]
+  refine and_congr_right fun hne ↦ ⟨fun hle ↦ ?_, ?_⟩
+  · have h1 : 1 ≤ (v - u).val := fin_sub_val_pos_of_ne hne.symm
+    have h2 : 1 ≤ (u - v).val := fin_sub_val_pos_of_ne hne
+    rcases min_le_iff.mp hle with hv | hu
+    · refine ⟨(v - u).val, Finset.mem_Icc.mpr ⟨h1, hv⟩, Or.inl ?_⟩
+      have hadd := congrArg Fin.val (add_sub_cancel u v)
+      rw [Fin.val_add] at hadd
+      change v.val % n = (u.val + (v - u).val) % n
+      rw [Nat.mod_eq_of_lt v.isLt, hadd]
+    · refine ⟨(u - v).val, Finset.mem_Icc.mpr ⟨h2, hu⟩, Or.inr ?_⟩
+      have hadd := congrArg Fin.val (add_sub_cancel v u)
+      rw [Fin.val_add] at hadd
+      change u.val % n = (v.val + (u - v).val) % n
+      rw [Nat.mod_eq_of_lt u.isLt, hadd]
+  · rintro ⟨s, hs, hmod | hmod⟩
+    · have hs_le : s ≤ d := (Finset.mem_Icc.mp hs).2
+      change v.val % n = (u.val + s) % n at hmod
+      have hfin : u + Fin.ofNat n s = v := Fin.ext (by
+        simpa [Fin.val_add, Fin.val_ofNat, Nat.add_mod_mod, Nat.mod_eq_of_lt v.isLt]
+          using hmod.symm)
+      have hsub : v - u = Fin.ofNat n s := sub_eq_iff_eq_add'.mpr hfin.symm
+      have hval : (v - u).val ≤ s := by
+        rw [hsub, Fin.val_ofNat]
+        exact Nat.mod_le s n
+      exact min_le_of_left_le (hval.trans hs_le)
+    · have hs_le : s ≤ d := (Finset.mem_Icc.mp hs).2
+      change u.val % n = (v.val + s) % n at hmod
+      have hfin : v + Fin.ofNat n s = u := Fin.ext (by
+        simpa [Fin.val_add, Fin.val_ofNat, Nat.add_mod_mod, Nat.mod_eq_of_lt u.isLt]
+          using hmod.symm)
+      have hsub : u - v = Fin.ofNat n s := sub_eq_iff_eq_add'.mpr hfin.symm
+      have hval : (u - v).val ≤ s := by
+        rw [hsub, Fin.val_ofNat]
+        exact Nat.mod_le s n
+      exact min_le_of_right_le (hval.trans hs_le)
+
 /-- Adjacency in `(cycleGraph n).graphPower d` is decidable via `SimpleGraph.cycleDist`. -/
 instance instDecidableRelCycleGraphPowerAdj (n d : ℕ) :
     DecidableRel ((cycleGraph n).graphPower d).Adj :=
@@ -207,7 +254,7 @@ private lemma card_edgeBoundaryFinset_map_iso {V W : Type*} [Fintype V] [Decidab
       exact ⟨f.symm.map_adj_iff.mpr huv', hcr'⟩
 
 /-- Right translation `v ↦ v + c` as a graph automorphism of `(cycleGraph n).graphPower d`. -/
-def cycleGraphPowerAddRightIso (n d : ℕ) [NeZero n] (c : Fin n) :
+@[expose] def cycleGraphPowerAddRightIso (n d : ℕ) [NeZero n] (c : Fin n) :
     (cycleGraph n).graphPower d ≃g (cycleGraph n).graphPower d :=
   { Equiv.addRight c with
     map_rel_iff' := fun {u v} ↦ by
@@ -236,14 +283,15 @@ theorem card_edgeBoundaryFinset_cycleGraph_graphPower_map_addRight {n d : ℕ} [
 
 /-- Every distance power of `cycleGraph n` is vertex-transitive. -/
 theorem isVertexTransitive_cycleGraph_graphPower (n d : ℕ) :
-    ((cycleGraph n).graphPower d).IsVertexTransitive := fun u v ↦ by
+    ((cycleGraph n).graphPower d).IsVertexTransitive := isVertexTransitive_iff.mpr fun u v ↦ by
   have : NeZero n := u.neZero
   exact ⟨cycleGraphPowerAddRightIso n d (v - u), add_sub_cancel u v⟩
 
 /-- For `1 ≤ n` and `1 ≤ d`, the `d`-th distance power of `cycleGraph n` is connected. -/
 theorem connected_cycleGraph_graphPower {n d : ℕ} (hn : 1 ≤ n) (hd : 1 ≤ d) :
-    ((cycleGraph n).graphPower d).Connected :=
-  (connected_cycleGraph hn).mono
+    ((cycleGraph n).graphPower d).Connected := by
+  have : NeZero n := ⟨by omega⟩
+  exact connected_cycleGraph.mono
     (by simpa only [graphPower_one] using graphPower_mono (G := cycleGraph n) le_rfl hd)
 
 /-- Exact vertex degree of a finite circulant graph on `Fin n` whose jump set `S ⊆ {1, ..., ⌊n/2⌋}`
@@ -256,8 +304,8 @@ theorem degree_circulantGraph_fin {n : ℕ} [NeZero n] (S : Finset ℕ)
       if ∃ a ∈ S, 2 * a = n then 2 * S.card - 1 else 2 * S.card := by
   let G := circulantGraph {x : Fin n | x.val ∈ S}
   let posFin : ∀ a ∈ S, Fin n := fun a ha ↦ ⟨a, by have := hS a ha; omega⟩
-  let P : Finset (Fin n) := S.attach.image fun x ↦ posFin x.1 x.2
-  let N : Finset (Fin n) := S.attach.image fun x ↦ -posFin x.1 x.2
+  let P : Finset (Fin n) := S.attach.image fun x ↦ posFin x.val x.property
+  let N : Finset (Fin n) := S.attach.image fun x ↦ -posFin x.val x.property
   have hP_card : P.card = S.card := by
     rw [Finset.card_image_of_injective _ fun x y hxy ↦ Subtype.ext (congrArg Fin.val hxy),
       Finset.card_attach]
@@ -365,7 +413,7 @@ section StepGraph
 
 /-- The single-jump circulant graph on `Fin n` joining `u` and `v` whenever `u ≠ v` and
 `(u - v).val = j` or `(v - u).val = j`. -/
-def stepGraph (n j : ℕ) : SimpleGraph (Fin n) :=
+@[expose] def stepGraph (n j : ℕ) : SimpleGraph (Fin n) :=
   fromRel fun u v : Fin n ↦ (u - v).val = j
 
 /-- Definitional unfolding of `SimpleGraph.stepGraph`. -/
@@ -389,7 +437,7 @@ theorem stepGraph_eq_circulantGraph {n : ℕ} [NeZero n] (j : ℕ) :
   simp [stepGraph_adj_iff, circulantGraph_adj]
 
 /-- Right translation `v ↦ v + c` as a graph automorphism of `stepGraph n j`. -/
-def stepGraphAddRightIso (n j : ℕ) [NeZero n] (c : Fin n) :
+@[expose] def stepGraphAddRightIso (n j : ℕ) [NeZero n] (c : Fin n) :
     stepGraph n j ≃g stepGraph n j :=
   { Equiv.addRight c with
     map_rel_iff' := fun {u v} ↦ by
@@ -415,9 +463,10 @@ theorem card_edgeBoundaryFinset_stepGraph_map_addRight {n j : ℕ} [NeZero n]
   card_edgeBoundaryFinset_map_iso (stepGraphAddRightIso n j c) X
 
 /-- Every step-graph `SimpleGraph.stepGraph n j` is vertex-transitive. -/
-theorem isVertexTransitive_stepGraph (n j : ℕ) : (stepGraph n j).IsVertexTransitive := fun u v ↦ by
-  have : NeZero n := u.neZero
-  exact ⟨stepGraphAddRightIso n j (v - u), add_sub_cancel u v⟩
+theorem isVertexTransitive_stepGraph (n j : ℕ) : (stepGraph n j).IsVertexTransitive :=
+  isVertexTransitive_iff.mpr fun u v ↦ by
+    have : NeZero n := u.neZero
+    exact ⟨stepGraphAddRightIso n j (v - u), add_sub_cancel u v⟩
 
 /-- For `2 ≤ n`, the unit step-graph `stepGraph n 1` equals `cycleGraph n`. -/
 theorem stepGraph_one_eq_cycleGraph {n : ℕ} (hn : 2 ≤ n) : stepGraph n 1 = cycleGraph n := by
@@ -512,7 +561,7 @@ theorem card_edgeBoundaryFinset_cycleGraph_graphPower_eq_sum {n d : ℕ} (hd : 2
 
 /-- The `r`-th residue class modulo `Nat.gcd n j` inside `Fin n` (one orbit of the step
 `v ↦ v + j`). -/
-def stepCoset (n j r : ℕ) : Finset (Fin n) :=
+@[expose] def stepCoset (n j r : ℕ) : Finset (Fin n) :=
   Finset.univ.filter fun v : Fin n ↦ v.val % Nat.gcd n j = r
 
 /-- Definitional unfolding of `SimpleGraph.stepCoset`. -/
@@ -535,7 +584,7 @@ theorem mem_stepCoset_add_step_iff {n j r : ℕ} (hj : j < n) (v : Fin n) :
   rw [hmod]
 
 /-- The set of vertices `v ∈ X` whose forward `j`-step `v + ⟨j, hj⟩` exits `X`. -/
-def stepExitFinset (n j : ℕ) (hj : j < n) (X : Finset (Fin n)) : Finset (Fin n) :=
+@[expose] def stepExitFinset (n j : ℕ) (hj : j < n) (X : Finset (Fin n)) : Finset (Fin n) :=
   Finset.univ.filter fun v : Fin n ↦ v ∈ X ∧ v + ⟨j, hj⟩ ∉ X
 
 /-- Definitional unfolding of `SimpleGraph.stepExitFinset`. -/
@@ -549,7 +598,7 @@ theorem mem_stepExitFinset_iff {n j : ℕ} {hj : j < n} {X : Finset (Fin n)} {v 
   simp [stepExitFinset_def]
 
 /-- The set of vertices `v ∉ X` whose forward `j`-step `v + ⟨j, hj⟩` enters `X`. -/
-def stepEntryFinset (n j : ℕ) (hj : j < n) (X : Finset (Fin n)) : Finset (Fin n) :=
+@[expose] def stepEntryFinset (n j : ℕ) (hj : j < n) (X : Finset (Fin n)) : Finset (Fin n) :=
   Finset.univ.filter fun v : Fin n ↦ v ∉ X ∧ v + ⟨j, hj⟩ ∈ X
 
 /-- Definitional unfolding of `SimpleGraph.stepEntryFinset`. -/
@@ -563,7 +612,7 @@ theorem mem_stepEntryFinset_iff {n j : ℕ} {hj : j < n} {X : Finset (Fin n)} {v
   simp [stepEntryFinset_def]
 
 /-- The vertex reached from `a : Fin n` after `t` forward steps of length `j` modulo `n`. -/
-def stepAdvance {n : ℕ} (j : ℕ) (a : Fin n) (t : ℕ) : Fin n :=
+@[expose] def stepAdvance {n : ℕ} (j : ℕ) (a : Fin n) (t : ℕ) : Fin n :=
   ⟨(a.val + t * j) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt a.isLt)⟩
 
 /-- Definitional unfolding of `SimpleGraph.stepAdvance`. -/
@@ -740,7 +789,7 @@ theorem exists_stepAdvance_eq_of_mod_gcd_eq {n j : ℕ} {x y : Fin n}
   rw [hmod_n, Nat.mod_eq_of_lt y.isLt]
 
 /-- The `m`-vertex arithmetic-step arc `{a, a + j, ..., a + (m - 1) j}` in `Fin n`. -/
-def stepArc {n : ℕ} (j : ℕ) (a : Fin n) (m : ℕ) : Finset (Fin n) :=
+@[expose] def stepArc {n : ℕ} (j : ℕ) (a : Fin n) (m : ℕ) : Finset (Fin n) :=
   (Finset.range m).image (stepAdvance j a)
 
 /-- Definitional unfolding of `SimpleGraph.stepArc`. -/
@@ -1264,7 +1313,7 @@ theorem rnaNumber_cycleGraph {n : ℕ} (hn : 3 ≤ n) : (cycleGraph n).rnaNumber
 /-- **Cycle-power *rna* conjecture** (Sehrawat, Kumar, and Ahlawat, *On the rna number of powers of
 cycles*, *Indian J. Discret. Math.* 10(2), 93–103, 2024; `arXiv:2309.08514v1`): for all `n, d ∈ ℕ`
 with `4 ≤ d < ⌊n / 2⌋`, the *rna* number of `Cₙᵈ` equals `d * (d + 1)`. -/
-def CyclePowerRnaConjecture : Prop :=
+@[expose] def CyclePowerRnaConjecture : Prop :=
   ∀ ⦃n d : ℕ⦄, 4 ≤ d → d < n / 2 → ((cycleGraph n).graphPower d).rnaNumber = d * (d + 1)
 
 /-- Definitional expansion of `SimpleGraph.CyclePowerRnaConjecture`. -/

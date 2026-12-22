@@ -47,6 +47,11 @@ subinterval Taylor error estimates on `TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo
 * `Sobolev.exists_wkp_of_contDiffOn`, `Sobolev.intervalRepr_sub_taylorPoly_poly`,
   `Sobolev.exists_wkp_monomial_Ioo`: classical `C^k` constructor, polynomial exactness, and
   nontrivial monomial witness.
+
+## References
+
+* Tong Sun, *Numerical Smoothness and Error Analysis for Evolution Equations*, arXiv:2610.12888
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ private theorem abs_evalIteratedGradient_eq_norm : ∀ (j : ℕ) (A : IteratedGr
 private def singletonSMulL : (j : ℕ) → ℝ →L[ℝ] IteratedGradient ℝ j
   | 0 => ContinuousLinearMap.id ℝ ℝ
   | j + 1 =>
-      (ContinuousLinearMap.smulRightL ℝ ℝ (IteratedGradient ℝ j) (1 : ℝ →L[ℝ] ℝ)).comp
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ (IteratedGradient ℝ j) (1 : ℝ →L[ℝ] ℝ)).comp
         (singletonSMulL j)
 
 private theorem singletonSMulL_zero_apply (c : ℝ) : singletonSMulL 0 c = c := rfl
@@ -258,14 +263,11 @@ def nthDerivW1pL (k j : ℕ) (hj : j ≤ k) :
       map_add' := fun u v ↦ by
         apply TauCeti.W1p.ext_value
         dsimp only [nthDerivW1pFun]
-        rw [TauCeti.W1p.value_mk, map_add, ← TauCeti.W1p.valueL_apply, map_add,
-          TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply, TauCeti.W1p.value_mk,
-          TauCeti.W1p.value_mk]
+        rw [TauCeti.W1p.value_mk, map_add, map_add, TauCeti.W1p.value_mk, TauCeti.W1p.value_mk]
       map_smul' := fun c u ↦ by
         apply TauCeti.W1p.ext_value
         dsimp only [nthDerivW1pFun]
-        rw [RingHom.id_apply, TauCeti.W1p.value_mk, map_smul, ← TauCeti.W1p.valueL_apply,
-          map_smul, TauCeti.W1p.valueL_apply, TauCeti.W1p.value_mk] }
+        rw [RingHom.id_apply, TauCeti.W1p.value_mk, map_smul, map_smul, TauCeti.W1p.value_mk] }
     (‖weakDerivLpL a b p (k + 1) j‖ + ‖weakDerivLpL a b p (k + 1) (j + 1)‖) fun u ↦ by
       have hsum := TauCeti.W1p.norm_le_norm_value_add_norm_gradient (nthDerivW1pFun a b p k j hj u)
       have hv : TauCeti.W1p.value (nthDerivW1pFun a b p k j hj u) =
@@ -551,16 +553,16 @@ variable {a b : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 def taylorPoly (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) (x₀ : Icc a b) : ℝ[X] :=
   ∑ j : Fin (k + 1),
-    Polynomial.C (nthDerivReprL hab k j.1 (Nat.le_of_lt_succ j.2) u x₀ /
-      (j.1.factorial : ℝ)) * (Polynomial.X - Polynomial.C x₀.1) ^ j.1
+    Polynomial.C (nthDerivReprL hab k j.val (Nat.le_of_lt_succ j.isLt) u x₀ /
+      (j.val.factorial : ℝ)) * (Polynomial.X - Polynomial.C x₀.val) ^ j.val
 
 /-- Definitional formula for `taylorPoly`. -/
 theorem taylorPoly_def (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) (x₀ : Icc a b) :
     taylorPoly hab k u x₀ =
       ∑ j : Fin (k + 1),
-        Polynomial.C (nthDerivReprL hab k j.1 (Nat.le_of_lt_succ j.2) u x₀ /
-          (j.1.factorial : ℝ)) * (Polynomial.X - Polynomial.C x₀.1) ^ j.1 := by
+        Polynomial.C (nthDerivReprL hab k j.val (Nat.le_of_lt_succ j.isLt) u x₀ /
+          (j.val.factorial : ℝ)) * (Polynomial.X - Polynomial.C x₀.val) ^ j.val := by
   rfl
 
 /-- Evaluation formula for `taylorPoly`. -/
@@ -569,8 +571,8 @@ theorem taylorPoly_eval (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) (x₀ : Icc a b) (x : ℝ) :
     (taylorPoly hab k u x₀).eval x =
       ∑ j : Fin (k + 1),
-        (nthDerivReprL hab k j.1 (Nat.le_of_lt_succ j.2) u x₀ / (j.1.factorial : ℝ)) *
-          (x - x₀.1) ^ j.1 := by
+        (nthDerivReprL hab k j.val (Nat.le_of_lt_succ j.isLt) u x₀ / (j.val.factorial : ℝ)) *
+          (x - x₀.val) ^ j.val := by
   simp [taylorPoly_def, Polynomial.eval_finsetSum]
 
 /-- `taylorPoly hab k u x₀` belongs to `Polynomial.degreeLE ℝ k`. -/
@@ -580,46 +582,46 @@ theorem taylorPoly_mem_degreeLE (hab : a < b) (k : ℕ)
   rw [taylorPoly_def]
   refine Submodule.sum_mem _ fun j _ ↦ ?_
   rw [Polynomial.mem_degreeLE]
-  have h1 : (Polynomial.C (nthDerivReprL hab k j.1 (Nat.le_of_lt_succ j.2) u x₀ /
-      (j.1.factorial : ℝ))).degree ≤ 0 := Polynomial.degree_C_le
-  have h2 : ((Polynomial.X - Polynomial.C x₀.1) ^ j.1).degree ≤ (j.1 : WithBot ℕ) := by
-    calc ((Polynomial.X - Polynomial.C x₀.1) ^ j.1).degree
-        ≤ j.1 • (Polynomial.X - Polynomial.C x₀.1).degree :=
-          Polynomial.degree_pow_le (Polynomial.X - Polynomial.C x₀.1) j.1
-      _ = j.1 • (1 : WithBot ℕ) := by rw [Polynomial.degree_X_sub_C]
-      _ = (j.1 : WithBot ℕ) := by simp [nsmul_eq_mul]
-  calc (Polynomial.C (nthDerivReprL hab k j.1 (Nat.le_of_lt_succ j.2) u x₀ /
-        (j.1.factorial : ℝ)) * (Polynomial.X - Polynomial.C x₀.1) ^ j.1).degree
-      ≤ (Polynomial.C (nthDerivReprL hab k j.1 (Nat.le_of_lt_succ j.2) u x₀ /
-          (j.1.factorial : ℝ))).degree +
-          ((Polynomial.X - Polynomial.C x₀.1) ^ j.1).degree :=
+  have h1 : (Polynomial.C (nthDerivReprL hab k j.val (Nat.le_of_lt_succ j.isLt) u x₀ /
+      (j.val.factorial : ℝ))).degree ≤ 0 := Polynomial.degree_C_le
+  have h2 : ((Polynomial.X - Polynomial.C x₀.val) ^ j.val).degree ≤ (j.val : WithBot ℕ) := by
+    calc ((Polynomial.X - Polynomial.C x₀.val) ^ j.val).degree
+        ≤ j.val • (Polynomial.X - Polynomial.C x₀.val).degree :=
+          Polynomial.degree_pow_le (Polynomial.X - Polynomial.C x₀.val) j.val
+      _ = j.val • (1 : WithBot ℕ) := by rw [Polynomial.degree_X_sub_C]
+      _ = (j.val : WithBot ℕ) := by simp [nsmul_eq_mul]
+  calc (Polynomial.C (nthDerivReprL hab k j.val (Nat.le_of_lt_succ j.isLt) u x₀ /
+        (j.val.factorial : ℝ)) * (Polynomial.X - Polynomial.C x₀.val) ^ j.val).degree
+      ≤ (Polynomial.C (nthDerivReprL hab k j.val (Nat.le_of_lt_succ j.isLt) u x₀ /
+          (j.val.factorial : ℝ))).degree +
+          ((Polynomial.X - Polynomial.C x₀.val) ^ j.val).degree :=
         Polynomial.degree_mul_le _ _
-    _ ≤ 0 + (j.1 : WithBot ℕ) := add_le_add h1 h2
-    _ = (j.1 : WithBot ℕ) := zero_add _
-    _ ≤ (k : WithBot ℕ) := Nat.cast_le.mpr (Nat.le_of_lt_succ j.2)
+    _ ≤ 0 + (j.val : WithBot ℕ) := add_le_add h1 h2
+    _ = (j.val : WithBot ℕ) := zero_add _
+    _ ≤ (k : WithBot ℕ) := Nat.cast_le.mpr (Nat.le_of_lt_succ j.isLt)
 
 private theorem taylorPoly_eval_eq_taylorWithinEval (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) {c d : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d) (x : ℝ) :
+    (hx₀ : x₀.val ∈ Icc c d) (x : ℝ) :
     (taylorPoly hab k u x₀).eval x =
-      taylorWithinEval (intervalRepr hab k u) k (Icc c d) x₀.1 x := by
+      taylorWithinEval (intervalRepr hab k u) k (Icc c d) x₀.val x := by
   rw [taylorPoly_eval, taylor_within_apply, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [iteratedDerivWithin_intervalRepr_eq hab k u hc hd hcd j.1 (Nat.le_of_lt_succ j.2) hx₀,
+  rw [iteratedDerivWithin_intervalRepr_eq hab k u hc hd hcd j.val (Nat.le_of_lt_succ j.isLt) hx₀,
     smul_eq_mul]
-  have hx₀eq : (⟨x₀.1, Icc_subset_Icc hc.1 hd.2 hx₀⟩ : Icc a b) = x₀ := Subtype.ext rfl
+  have hx₀eq : (⟨x₀.val, Icc_subset_Icc hc.1 hd.2 hx₀⟩ : Icc a b) = x₀ := Subtype.ext rfl
   rw [hx₀eq]
   ring
 
 /-- Evaluating `taylorPoly hab k u x₀` at `x₀` recovers `intervalRepr hab k u x₀`. -/
 theorem taylorPoly_eval_self (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) (x₀ : Icc a b) :
-    (taylorPoly hab k u x₀).eval x₀.1 = intervalRepr hab k u x₀.1 := by
+    (taylorPoly hab k u x₀).eval x₀.val = intervalRepr hab k u x₀.val := by
   rw [taylorPoly_eval, Fin.sum_univ_succ]
-  have h0 : nthDerivReprL hab k 0 (Nat.le_of_lt_succ (0 : Fin (k + 1)).2) u x₀ =
-      intervalRepr hab k u x₀.1 := by
-    rw [intervalRepr_def, projIcc_of_mem hab.le x₀.2]
+  have h0 : nthDerivReprL hab k 0 (Nat.le_of_lt_succ (0 : Fin (k + 1)).isLt) u x₀ =
+      intervalRepr hab k u x₀.val := by
+    rw [intervalRepr_def, projIcc_of_mem hab.le x₀.property]
   simp [h0, zero_pow (Nat.succ_ne_zero _)]
 
 /-- **Integral Taylor remainder formula for `W^{k+1, p}(a, b)`.**
@@ -630,38 +632,38 @@ theorem intervalRepr_sub_taylorPoly_eq_integral (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1))
     {x₀ : Icc a b} {x : ℝ} (hx : x ∈ Icc a b) :
     intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x =
-      ∫ t in x₀.1..x, ((x - t) ^ k / (k.factorial : ℝ)) *
+      ∫ t in x₀.val..x, ((x - t) ^ k / (k.factorial : ℝ)) *
         weakDerivLpL a b p (k + 1) (k + 1) u t := by
-  rcases eq_or_ne x₀.1 x with heq | hne
+  rcases eq_or_ne x₀.val x with heq | hne
   · rw [← heq, taylorPoly_eval_self, sub_self, intervalIntegral.integral_same]
-  · set c := min x₀.1 x
-    set d := max x₀.1 x
+  · set c := min x₀.val x
+    set d := max x₀.val x
     have hcd : c < d := lt_of_le_of_ne min_le_max fun h ↦
-      hne (by rcases le_total x₀.1 x with hle | hle <;> simp_all [c, d])
-    have hc : c ∈ Icc a b := ⟨le_min x₀.2.1 hx.1, (min_le_left _ _).trans x₀.2.2⟩
-    have hd : d ∈ Icc a b := ⟨x₀.2.1.trans (le_max_left _ _), max_le x₀.2.2 hx.2⟩
-    have hx₀cd : x₀.1 ∈ Icc c d := ⟨min_le_left _ _, le_max_left _ _⟩
-    have hIcc : uIcc x₀.1 x = Icc c d := rfl
-    have hcont : ContDiffOn ℝ k (intervalRepr hab k u) (uIcc x₀.1 x) := by
+      hne (by rcases le_total x₀.val x with hle | hle <;> simp_all [c, d])
+    have hc : c ∈ Icc a b := ⟨le_min x₀.property.1 hx.1, (min_le_left _ _).trans x₀.property.2⟩
+    have hd : d ∈ Icc a b := ⟨x₀.property.1.trans (le_max_left _ _), max_le x₀.property.2 hx.2⟩
+    have hx₀cd : x₀.val ∈ Icc c d := ⟨min_le_left _ _, le_max_left _ _⟩
+    have hIcc : uIcc x₀.val x = Icc c d := rfl
+    have hcont : ContDiffOn ℝ k (intervalRepr hab k u) (uIcc x₀.val x) := by
       rw [hIcc]
       exact contDiffOn_intervalRepr_Icc hab k u hc hd hcd
     have hAC' : AbsolutelyContinuousOnInterval
         (iteratedDerivWithin k (intervalRepr hab k u) (uIcc c d)) c d :=
       absolutelyContinuousOnInterval_iteratedDerivWithin_intervalRepr hab k u hc hd hcd
     have hAC : AbsolutelyContinuousOnInterval
-        (iteratedDerivWithin k (intervalRepr hab k u) (uIcc x₀.1 x)) x₀.1 x := by
-      rcases le_or_gt x₀.1 x with hle | hgt
-      · have hceq : c = x₀.1 := min_eq_left hle
+        (iteratedDerivWithin k (intervalRepr hab k u) (uIcc x₀.val x)) x₀.val x := by
+      rcases le_or_gt x₀.val x with hle | hgt
+      · have hceq : c = x₀.val := min_eq_left hle
         have hdeq : d = x := max_eq_right hle
         simpa [c, d, hceq, hdeq] using hAC'
       · have hceq : c = x := min_eq_right hgt.le
-        have hdeq : d = x₀.1 := max_eq_left hgt.le
-        have hx₀x : x₀.1 = d := hdeq.symm
+        have hdeq : d = x₀.val := max_eq_left hgt.le
+        have hx₀x : x₀.val = d := hdeq.symm
         have hxx : x = c := hceq.symm
         rw [hIcc, hx₀x, hxx, ← uIcc_of_le hcd.le]
         exact hAC'.symm
     have hrem := taylor_integral_remainder_of_absolutelyContinuous hcont hAC
-    have hpoly : taylorWithinEval (intervalRepr hab k u) k (uIcc x₀.1 x) x₀.1 x =
+    have hpoly : taylorWithinEval (intervalRepr hab k u) k (uIcc x₀.val x) x₀.val x =
         (taylorPoly hab k u x₀).eval x := by
       rw [hIcc]
       exact (taylorPoly_eval_eq_taylorWithinEval hab k u hc hd hcd hx₀cd x).symm
@@ -670,10 +672,10 @@ theorem intervalRepr_sub_taylorPoly_eq_integral (hab : a < b) (k : ℕ)
     have hae := ae_iteratedDerivWithin_succ_intervalRepr hab k u hc hd hcd
     filter_upwards [hae] with t ht hmem
     have hmem_cd : t ∈ uIoc c d := by
-      rcases le_or_gt x₀.1 x with hle | hgt
+      rcases le_or_gt x₀.val x with hle | hgt
       · simpa [c, d, min_eq_left hle, max_eq_right hle] using hmem
       · simpa [c, d, min_eq_right hgt.le, max_eq_left hgt.le, uIoc_comm] using hmem
-    have huIcc : uIcc x₀.1 x = uIcc c d := by rw [hIcc, uIcc_of_le hcd.le]
+    have huIcc : uIcc x₀.val x = uIcc c d := by rw [hIcc, uIcc_of_le hcd.le]
     rw [huIcc, ht hmem_cd]
 
 /-- Pointwise `L¹`-remainder bound on a subinterval `[c, d] ⊆ [a, b]` (`c < d`) for any
@@ -681,7 +683,7 @@ theorem intervalRepr_sub_taylorPoly_eq_integral (hab : a < b) (k : ℕ)
 theorem abs_intervalRepr_sub_taylorPoly_le_integral_abs (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) {c d : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d) {x : ℝ} (hx : x ∈ Icc c d) :
+    (hx₀ : x₀.val ∈ Icc c d) {x : ℝ} (hx : x ∈ Icc c d) :
     |intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x| ≤
       ((d - c) ^ k / (k.factorial : ℝ)) *
         ∫ t in Ioo c d, |weakDerivLpL a b p (k + 1) (k + 1) u t| := by
@@ -694,20 +696,20 @@ theorem abs_intervalRepr_sub_taylorPoly_le_integral_abs (hab : a < b) (k : ℕ)
     hg_int_ab.mono_set (Ioo_subset_Ioo hc.1 hd.2)
   have hg_int_Icc : IntegrableOn g (Icc c d) volume := by
     simpa only [IntegrableOn, Measure.restrict_congr_set Ioo_ae_eq_Icc] using hg_int_cd
-  have hsub : uIoc x₀.1 x ⊆ Icc c d := uIoc_subset_uIcc.trans (uIcc_subset_Icc hx₀ hx)
-  set c' := min x₀.1 x
-  set d' := max x₀.1 x
+  have hsub : uIoc x₀.val x ⊆ Icc c d := uIoc_subset_uIcc.trans (uIcc_subset_Icc hx₀ hx)
+  set c' := min x₀.val x
+  set d' := max x₀.val x
   have hc'd' : c' ≤ d' := min_le_max
   have hIoc_sub : Ioc c' d' ⊆ Icc c d := by
-    change uIoc x₀.1 x ⊆ Icc c d
+    change uIoc x₀.val x ⊆ Icc c d
     exact hsub
   have hint_prod : IntegrableOn (fun t ↦ ((x - t) ^ k / (k.factorial : ℝ)) * g t)
       (Ioc c' d') volume := by
     have hcont : ContinuousOn (fun t ↦ (x - t) ^ k / (k.factorial : ℝ)) (Icc c d) := by fun_prop
     exact (hg_int_Icc.continuousOn_mul hcont isCompact_Icc).mono_set hIoc_sub
-  have hsym : |∫ t in x₀.1..x, ((x - t) ^ k / (k.factorial : ℝ)) * g t| =
+  have hsym : |∫ t in x₀.val..x, ((x - t) ^ k / (k.factorial : ℝ)) * g t| =
       |∫ t in c'..d', ((x - t) ^ k / (k.factorial : ℝ)) * g t| := by
-    rcases le_or_gt x₀.1 x with hle | hgt
+    rcases le_or_gt x₀.val x with hle | hgt
     · simp [c', d', min_eq_left hle, max_eq_right hle]
     · rw [intervalIntegral.integral_symm, abs_neg]
       simp [c', d', min_eq_right hgt.le, max_eq_left hgt.le]
@@ -739,7 +741,7 @@ theorem abs_intervalRepr_sub_taylorPoly_le_integral_abs (hab : a < b) (k : ℕ)
 theorem setIntegral_abs_intervalRepr_sub_taylorPoly_le_one (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) {c d : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d) :
+    (hx₀ : x₀.val ∈ Icc c d) :
     ∫ x in Ioo c d, |intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x| ≤
       ((d - c) ^ (k + 1) / (k.factorial : ℝ)) *
         ∫ t in Ioo c d, |weakDerivLpL a b p (k + 1) (k + 1) u t| := by
@@ -770,7 +772,7 @@ theorem setIntegral_abs_intervalRepr_sub_taylorPoly_le_one (hab : a < b) (k : �
 theorem sq_intervalRepr_sub_taylorPoly_le_two (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) {c d : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d)
+    (hx₀ : x₀.val ∈ Icc c d)
     (hg₂ : MemLp (weakDerivLpL a b p (k + 1) (k + 1) u : ℝ → ℝ) 2 (volume.restrict (Ioo c d)))
     {x : ℝ} (hx : x ∈ Icc c d) :
     (intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x) ^ 2 ≤
@@ -811,7 +813,7 @@ theorem sq_intervalRepr_sub_taylorPoly_le_two (hab : a < b) (k : ℕ)
 theorem setIntegral_sq_intervalRepr_sub_taylorPoly_le_two (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) {c d : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d)
+    (hx₀ : x₀.val ∈ Icc c d)
     (hg₂ : MemLp (weakDerivLpL a b p (k + 1) (k + 1) u : ℝ → ℝ) 2 (volume.restrict (Ioo c d))) :
     ∫ x in Ioo c d, (intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x) ^ 2 ≤
       ((d - c) ^ (2 * (k + 1)) / (k.factorial : ℝ) ^ 2) *
@@ -842,7 +844,7 @@ almost-everywhere upper bound `M` on `|weakDerivLpL a b p (k + 1) (k + 1) u|` on
 theorem abs_intervalRepr_sub_taylorPoly_le_of_ae_le (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p (k + 1)) {c d M : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d)
+    (hx₀ : x₀.val ∈ Icc c d)
     (hM : ∀ᵐ t ∂volume.restrict (Ioo c d), |weakDerivLpL a b p (k + 1) (k + 1) u t| ≤ M)
     {x : ℝ} (hx : x ∈ Icc c d) :
     |intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x| ≤
@@ -869,7 +871,7 @@ theorem abs_intervalRepr_sub_taylorPoly_le_of_ae_le (hab : a < b) (k : ℕ)
 theorem abs_intervalRepr_sub_taylorPoly_le_top (hab : a < b) (k : ℕ)
     (u : TauCeti.Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ ⊤ (k + 1)) {c d : ℝ}
     (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) (hcd : c < d) {x₀ : Icc a b}
-    (hx₀ : x₀.1 ∈ Icc c d) {x : ℝ} (hx : x ∈ Icc c d) :
+    (hx₀ : x₀.val ∈ Icc c d) {x : ℝ} (hx : x ∈ Icc c d) :
     |intervalRepr hab k u x - (taylorPoly hab k u x₀).eval x| ≤
       ((d - c) ^ (k + 1) / (k.factorial : ℝ)) *
         ‖weakDerivLpL a b ⊤ (k + 1) (k + 1) u‖ := by
@@ -1096,7 +1098,7 @@ theorem intervalRepr_sub_taylorPoly_poly (hab : a < b) (k : ℕ) {P : ℝ[X]}
     rw [hx, htop x]
   refine ⟨u, h0, fun x hx ↦ ?_⟩
   have hle := abs_intervalRepr_sub_taylorPoly_le_integral_abs hab k u (left_mem_Icc.2 hab.le)
-    (right_mem_Icc.2 hab.le) hab x₀.2 hx
+    (right_mem_Icc.2 hab.le) hab x₀.property hx
   have hint0 : ∫ t in Ioo a b, |weakDerivLpL a b p (k + 1) (k + 1) u t| = 0 := by
     have h0' : (fun t ↦ |weakDerivLpL a b p (k + 1) (k + 1) u t|) =ᵐ[volume.restrict (Ioo a b)]
         fun _ ↦ (0 : ℝ) := hu_top.mono fun t ht ↦ by simp [ht]

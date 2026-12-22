@@ -48,6 +48,23 @@ isomorphism invariance for logical matrices, and concrete positive and sharpness
   `MatrixLogic.emptyLang_not_isPostComplete`, `MatrixLogic.threeValNonPost_not_isPostComplete`,
   `MatrixLogic.boolCompleteMatrix_isFunctionallyComplete`,
   `MatrixLogic.boolCompleteMatrix_isPostComplete`.
+
+## References
+
+* Jerzy Slupecki (1939), Kryterium pelnosci wielowartosciowych systemow logiki zdan, Comptes
+  Rendus Soc. Sci. Lett. Varsovie Cl. III 32:102-109 — missing classical reference for
+  Slupecki's criterion in docstring and JSONL annotations.
+* Emil L. Post (1921), Introduction to a general theory of elementary propositions, Amer. J.
+  Math. 43(3):163-185 — missing classical reference for Post completeness and two-valued
+  functional completeness.
+* Marek Tokarz (1974/1977), Definitional completeness / connections between definitional and
+  Post completeness (e.g. Studia Logica) — missing classical reference for Tokarz's theorem
+  (IsDefinitionallyComplete.isPostComplete)
+* Ryszard Wojcicki (1988), Theory of Logical Calculi: Basic Theory of Consequence Operations,
+  Kluwer — missing canonical textbook reference for structural matrix consequence, definitional
+  completeness, and Post completeness.
+* Hitoshi Omori, Jonas R. B. Arenhart, *A note on Grigoriev and Zaitsev's system CNL$^2_4$*,
+  arXiv:2501.00500 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -823,13 +840,13 @@ private theorem slupecki_induction_claim [Fintype A] [DecidableEq A]
           apply eH.injective
           apply Fin.castLE_injective
           exact eI.symm.injective hx
-        have hI_ex : ∀ y : {z // z ∈ I}, ∃ p : A × A, p ∈ Ak ×ˢ Bk ∧ f p.1 p.2 = y.1 := by
+        have hI_ex : ∀ y : {z // z ∈ I}, ∃ p : A × A, p ∈ Ak ×ˢ Bk ∧ f p.1 p.2 = y.val := by
           rintro ⟨z, hz⟩
           obtain ⟨⟨a, b⟩, hab, hfab⟩ := Finset.mem_image.mp hz
           exact ⟨(a, b), hab, hfab⟩
         let pick : {z // z ∈ I} → A × A := fun y ↦ Classical.choose (hI_ex y)
         have hpick_mem : ∀ y, pick y ∈ Ak ×ˢ Bk := fun y ↦ (Classical.choose_spec (hI_ex y)).1
-        have hpick_eq : ∀ y, f (pick y).1 (pick y).2 = y.1 :=
+        have hpick_eq : ∀ y, f (pick y).1 (pick y).2 = y.val :=
           fun y ↦ (Classical.choose_spec (hI_ex y)).2
         let h₁ : (Fin m → A) → A :=
           fun v ↦ (pick (ι ⟨h v, Finset.mem_image_of_mem h (Finset.mem_univ v)⟩)).1
@@ -846,17 +863,17 @@ private theorem slupecki_induction_claim [Fintype A] [DecidableEq A]
         have hh1_def := ih_def hm h₁ ((Finset.card_le_card hh1_sub).trans hAk)
         have hh2_def := ih_def hm h₂ ((Finset.card_le_card hh2_sub).trans hBk)
         let u : A → A := fun z ↦
-          if hz : ∃ x : {x // x ∈ H}, (ι x).1 = z then (Classical.choose hz).1 else z
+          if hz : ∃ x : {x // x ∈ H}, (ι x).val = z then (Classical.choose hz).val else z
         have heq_h : h = fun v ↦ u (f (h₁ v) (h₂ v)) := by
           funext v
           let xv : {x // x ∈ H} := ⟨h v, Finset.mem_image_of_mem h (Finset.mem_univ v)⟩
-          have hf12 : f (h₁ v) (h₂ v) = (ι xv).1 := hpick_eq (ι xv)
+          have hf12 : f (h₁ v) (h₂ v) = (ι xv).val := hpick_eq (ι xv)
           rw [hf12]
-          have hex : ∃ x : {x // x ∈ H}, (ι x).1 = (ι xv).1 := ⟨xv, rfl⟩
-          have hu : u (ι xv).1 = (Classical.choose hex).1 := by
+          have hex : ∃ x : {x // x ∈ H}, (ι x).val = (ι xv).val := ⟨xv, rfl⟩
+          have hu : u (ι xv).val = (Classical.choose hex).val := by
             simp only [u, hex, ↓reduceDIte]
           rw [hu]
-          have hspec : (ι (Classical.choose hex)).1 = (ι xv).1 := Classical.choose_spec hex
+          have hspec : (ι (Classical.choose hex)).val = (ι xv).val := Classical.choose_spec hex
           exact (congrArg Subtype.val (hι_inj (Subtype.ext hspec))).symm
         rw [heq_h]
         exact isDefinable_comp_unary (hunary u) (isDefinable_comp_binary hf_bin hh1_def hh2_def)

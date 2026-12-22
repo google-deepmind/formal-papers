@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Data.Fin.Tuple.Sort
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -45,6 +46,11 @@ ordered real intervals:
 * `Convex.UniformConvexOn.sum_mul_modulus_le`, `Convex.UniformConvexOn.sum_mul_modulus_real_le`
 * `Convex.UniformConvexOn.adjacent_modulus_sum_le`,
   `Convex.UniformConvexOn.adjacent_modulus_sum_le_of_perm`
+
+## References
+
+* Shoshana Abramovich, *On Jensen Functional, Convexity and Uniform Convexity*, arXiv:2405.15681
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,8 +202,8 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
     ∀ (n : ℕ) (x p : Fin n → ℝ), (∀ i, x i ∈ s) → Monotone x → (∀ i, 0 ≤ p i) →
       ∑ i, p i = 1 →
       ∑ i : Fin (n - 1),
-          p ⟨i.1, Nat.lt_of_lt_pred i.2⟩ * p ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ *
-            φ (x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ - x ⟨i.1, Nat.lt_of_lt_pred i.2⟩) ≤
+          p ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩ * p ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ *
+            φ (x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ - x ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩) ≤
         ∑ i, p i * f (x i) - f (∑ i, p i * x i)
   | 0, _, _, _, _, _, hp₁ => by simp at hp₁
   | 1, x, p, _, _, _, hp₁ => by
@@ -209,34 +215,35 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
       set i1 : Fin (m + 2) := ⟨1, by omega⟩
       have hx01 : x i0 ≤ x i1 := hx_mono (Fin.zero_le i1)
       have hsplit_p : ∑ i : Fin (m + 2), p i =
-          p i0 + p i1 + ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ := by
+          p i0 + p i1 + ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ := by
         rw [Fin.sum_univ_succ, Fin.sum_univ_succ, ← add_assoc]
         rfl
       have hsplit_px : ∑ i : Fin (m + 2), p i * x i =
           p i0 * x i0 + p i1 * x i1 +
-            ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * x ⟨j.1 + 2, by omega⟩ := by
+            ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * x ⟨j.val + 2, by omega⟩ := by
         rw [Fin.sum_univ_succ, Fin.sum_univ_succ, ← add_assoc]
         rfl
       have hsplit_pf : ∑ i : Fin (m + 2), p i * f (x i) =
           p i0 * f (x i0) + p i1 * f (x i1) +
-            ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * f (x ⟨j.1 + 2, by omega⟩) := by
+            ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * f (x ⟨j.val + 2, by omega⟩) := by
         rw [Fin.sum_univ_succ, Fin.sum_univ_succ, ← add_assoc]
         rfl
       have hsplit_adj :
           ∑ i : Fin (m + 1),
-              p ⟨i.1, Nat.lt_of_lt_pred i.2⟩ * p ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ *
-                φ (x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ - x ⟨i.1, Nat.lt_of_lt_pred i.2⟩) =
+              p ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩ * p ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ *
+                φ (x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ -
+                    x ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩) =
             p i0 * p i1 * φ (x i1 - x i0) +
               ∑ j : Fin m,
-                p ⟨j.1 + 1, by omega⟩ * p ⟨j.1 + 2, by omega⟩ *
-                  φ (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) := by
+                p ⟨j.val + 1, by omega⟩ * p ⟨j.val + 2, by omega⟩ *
+                  φ (x ⟨j.val + 2, by omega⟩ - x ⟨j.val + 1, by omega⟩) := by
         rw [Fin.sum_univ_succ]
         congr 1
       by_cases hs : p i0 + p i1 = 0
       · have hp0_eq : p i0 = 0 := le_antisymm (by linarith [hp₀ i1]) (hp₀ i0)
         have hp1_eq : p i1 = 0 := le_antisymm (by linarith [hp₀ i0]) (hp₀ i1)
-        let x' : Fin (m + 1) → ℝ := fun k ↦ x ⟨k.1 + 1, by omega⟩
-        let p' : Fin (m + 1) → ℝ := fun k ↦ p ⟨k.1 + 1, by omega⟩
+        let x' : Fin (m + 1) → ℝ := fun k ↦ x ⟨k.val + 1, by omega⟩
+        let p' : Fin (m + 1) → ℝ := fun k ↦ p ⟨k.val + 1, by omega⟩
         have hp'₁ : ∑ k, p' k = 1 := by
           rw [hsplit_p, hp0_eq, hp1_eq, zero_add, zero_add] at hp₁
           rw [Fin.sum_univ_succ]
@@ -244,31 +251,31 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
           rw [hp'0, zero_add]
           simpa [p'] using hp₁
         have ih := adjacent_modulus_sum_le_aux hf hφ_nonneg hφ_mono (m + 1) x' p'
-          (fun k ↦ hx_mem ⟨k.1 + 1, by omega⟩)
+          (fun k ↦ hx_mem ⟨k.val + 1, by omega⟩)
           (fun a b hab ↦ hx_mono (Fin.mk_le_mk.mpr (by omega)))
-          (fun k ↦ hp₀ ⟨k.1 + 1, by omega⟩) hp'₁
+          (fun k ↦ hp₀ ⟨k.val + 1, by omega⟩) hp'₁
         have hih_pf : ∑ k : Fin (m + 1), p' k * f (x' k) =
-            ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * f (x ⟨j.1 + 2, by omega⟩) := by
+            ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * f (x ⟨j.val + 2, by omega⟩) := by
           rw [Fin.sum_univ_succ]
           have hp'0 : p' 0 = 0 := hp1_eq
           rw [hp'0, zero_mul, zero_add]
           rfl
         have hih_px : ∑ k : Fin (m + 1), p' k * x' k =
-            ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * x ⟨j.1 + 2, by omega⟩ := by
+            ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * x ⟨j.val + 2, by omega⟩ := by
           rw [Fin.sum_univ_succ]
           have hp'0 : p' 0 = 0 := hp1_eq
           rw [hp'0, zero_mul, zero_add]
           rfl
         rw [hih_pf, hih_px] at ih
         calc ∑ i : Fin (m + 1),
-              p ⟨i.1, Nat.lt_of_lt_pred i.2⟩ * p ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ *
-                φ (x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ - x ⟨i.1, Nat.lt_of_lt_pred i.2⟩)
+              p ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩ * p ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ *
+                φ (x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ - x ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩)
             = p i0 * p i1 * φ (x i1 - x i0) +
                 ∑ j : Fin m,
-                  p ⟨j.1 + 1, by omega⟩ * p ⟨j.1 + 2, by omega⟩ *
-                    φ (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) := hsplit_adj
-          _ ≤ ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * f (x ⟨j.1 + 2, by omega⟩) -
-                f (∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * x ⟨j.1 + 2, by omega⟩) := by
+                  p ⟨j.val + 1, by omega⟩ * p ⟨j.val + 2, by omega⟩ *
+                    φ (x ⟨j.val + 2, by omega⟩ - x ⟨j.val + 1, by omega⟩) := hsplit_adj
+          _ ≤ ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * f (x ⟨j.val + 2, by omega⟩) -
+                f (∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * x ⟨j.val + 2, by omega⟩) := by
               rw [hp0_eq, zero_mul, zero_mul, zero_add]
               exact ih
           _ = ∑ i, p i * f (x i) - f (∑ i, p i * x i) := by
@@ -276,7 +283,7 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
               simp
       · have hs_pos : 0 < p i0 + p i1 := lt_of_le_of_ne (add_nonneg (hp₀ i0) (hp₀ i1)) (Ne.symm hs)
         have hs_le : p i0 + p i1 ≤ 1 := by
-          have hrem : 0 ≤ ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ :=
+          have hrem : 0 ≤ ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ :=
             Finset.sum_nonneg fun j _ ↦ hp₀ _
           linarith
         let a : ℝ := p i0 / (p i0 + p i1)
@@ -314,18 +321,19 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
               (p i0 * p i1 / (p i0 + p i1)) * φ (x i1 - x i0) :=
             mul_le_mul_of_nonneg_right hdiv hφ_ge
           linarith
-        let x' : Fin (m + 1) → ℝ := Fin.cases xmid (fun j : Fin m ↦ x ⟨j.1 + 2, by omega⟩)
-        let p' : Fin (m + 1) → ℝ := Fin.cases (p i0 + p i1) (fun j : Fin m ↦ p ⟨j.1 + 2, by omega⟩)
-        have hx'_mem : ∀ k, x' k ∈ s := Fin.cases hxmid_mem (fun j ↦ hx_mem ⟨j.1 + 2, by omega⟩)
+        let x' : Fin (m + 1) → ℝ := Fin.cases xmid (fun j : Fin m ↦ x ⟨j.val + 2, by omega⟩)
+        let p' : Fin (m + 1) → ℝ :=
+            Fin.cases (p i0 + p i1) (fun j : Fin m ↦ p ⟨j.val + 2, by omega⟩)
+        have hx'_mem : ∀ k, x' k ∈ s := Fin.cases hxmid_mem (fun j ↦ hx_mem ⟨j.val + 2, by omega⟩)
         have hx'_mono : Monotone x' := by
           intro u v
           refine Fin.cases ?_ (fun u' ↦ ?_) u
           · refine Fin.cases (fun _ ↦ le_rfl) (fun v' _ ↦ ?_) v
             exact hxmid_le_x1.trans (hx_mono (Fin.mk_le_mk.mpr (by omega)))
           · refine Fin.cases (fun h ↦ False.elim (Nat.not_succ_le_zero _ h)) (fun v' h ↦ ?_) v
-            have huv' : u'.1 ≤ v'.1 := Nat.le_of_succ_le_succ h
-            exact hx_mono (Fin.mk_le_mk.mpr (show u'.1 + 2 ≤ v'.1 + 2 by omega))
-        have hp'₀ : ∀ k, 0 ≤ p' k := Fin.cases hs_pos.le (fun j ↦ hp₀ ⟨j.1 + 2, by omega⟩)
+            have huv' : u'.val ≤ v'.val := Nat.le_of_succ_le_succ h
+            exact hx_mono (Fin.mk_le_mk.mpr (show u'.val + 2 ≤ v'.val + 2 by omega))
+        have hp'₀ : ∀ k, 0 ≤ p' k := Fin.cases hs_pos.le (fun j ↦ hp₀ ⟨j.val + 2, by omega⟩)
         have hp'₁ : ∑ k, p' k = 1 := by
           rw [Fin.sum_univ_succ]
           simpa [p', hsplit_p] using hp₁
@@ -340,15 +348,16 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
           linarith
         have hpf'_eq : ∑ k, p' k * f (x' k) =
             (p i0 + p i1) * f xmid +
-              ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * f (x ⟨j.1 + 2, by omega⟩) := by
+              ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * f (x ⟨j.val + 2, by omega⟩) := by
           rw [Fin.sum_univ_succ]
           simp [p', x']
         have hadj'_ge : ∑ j : Fin m,
-            p ⟨j.1 + 1, by omega⟩ * p ⟨j.1 + 2, by omega⟩ *
-              φ (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) ≤
+            p ⟨j.val + 1, by omega⟩ * p ⟨j.val + 2, by omega⟩ *
+              φ (x ⟨j.val + 2, by omega⟩ - x ⟨j.val + 1, by omega⟩) ≤
             ∑ k : Fin m,
-              p' ⟨k.1, Nat.lt_of_lt_pred k.2⟩ * p' ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ *
-                φ (x' ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ - x' ⟨k.1, Nat.lt_of_lt_pred k.2⟩) := by
+              p' ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ * p' ⟨k.val + 1, Nat.add_lt_of_lt_sub k.isLt⟩ *
+                φ (x' ⟨k.val +
+                    1, Nat.add_lt_of_lt_sub k.isLt⟩ - x' ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩) := by
           cases m with
           | zero => simp
           | succ m' =>
@@ -371,29 +380,32 @@ private lemma adjacent_modulus_sum_le_aux {s : Set ℝ} {φ : ℝ → ℝ} {f : 
                   hφ_nonneg _ (sub_nonneg.mpr hx12)
                 exact (mul_le_mul_of_nonneg_right hprod_le hφ_ge0).trans
                   (mul_le_mul_of_nonneg_left hmono_phi (mul_nonneg hs_pos.le (hp₀ _)))
-              · have hp_l : p' ⟨r.succ.1, Nat.lt_of_lt_pred r.succ.2⟩ = p ⟨r.1 + 2, by omega⟩ := rfl
-                have hp_r : p' ⟨r.succ.1 + 1, Nat.add_lt_of_lt_sub r.succ.2⟩ =
-                    p ⟨r.1 + 3, by omega⟩ := rfl
-                have hx_l : x' ⟨r.succ.1, Nat.lt_of_lt_pred r.succ.2⟩ = x ⟨r.1 + 2, by omega⟩ := rfl
-                have hx_r : x' ⟨r.succ.1 + 1, Nat.add_lt_of_lt_sub r.succ.2⟩ =
-                    x ⟨r.1 + 3, by omega⟩ := rfl
+              · have hp_l : p' ⟨r.succ.val, Nat.lt_of_lt_pred r.succ.isLt⟩ =
+                  p ⟨r.val + 2, by omega⟩ := rfl
+                have hp_r : p' ⟨r.succ.val + 1, Nat.add_lt_of_lt_sub r.succ.isLt⟩ =
+                    p ⟨r.val + 3, by omega⟩ := rfl
+                have hx_l : x' ⟨r.succ.val, Nat.lt_of_lt_pred r.succ.isLt⟩ =
+                    x ⟨r.val + 2, by omega⟩ := rfl
+                have hx_r : x' ⟨r.succ.val + 1, Nat.add_lt_of_lt_sub r.succ.isLt⟩ =
+                    x ⟨r.val + 3, by omega⟩ := rfl
                 rw [hp_l, hp_r, hx_l, hx_r]
                 rfl
         have ih' : ∑ k : Fin m,
-              p' ⟨k.1, Nat.lt_of_lt_pred k.2⟩ * p' ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ *
-                φ (x' ⟨k.1 + 1, Nat.add_lt_of_lt_sub k.2⟩ - x' ⟨k.1, Nat.lt_of_lt_pred k.2⟩) ≤
+              p' ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩ * p' ⟨k.val + 1, Nat.add_lt_of_lt_sub k.isLt⟩ *
+                φ (x' ⟨k.val +
+                    1, Nat.add_lt_of_lt_sub k.isLt⟩ - x' ⟨k.val, Nat.lt_of_lt_pred k.isLt⟩) ≤
             (p i0 + p i1) * f xmid +
-              ∑ j : Fin m, p ⟨j.1 + 2, by omega⟩ * f (x ⟨j.1 + 2, by omega⟩) -
+              ∑ j : Fin m, p ⟨j.val + 2, by omega⟩ * f (x ⟨j.val + 2, by omega⟩) -
                 f (∑ i, p i * x i) := by
           rw [hpf'_eq, hpx'_eq] at ih
           exact ih
         calc ∑ i : Fin (m + 1),
-              p ⟨i.1, Nat.lt_of_lt_pred i.2⟩ * p ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ *
-                φ (x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ - x ⟨i.1, Nat.lt_of_lt_pred i.2⟩)
+              p ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩ * p ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ *
+                φ (x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ - x ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩)
             = p i0 * p i1 * φ (x i1 - x i0) +
                 ∑ j : Fin m,
-                  p ⟨j.1 + 1, by omega⟩ * p ⟨j.1 + 2, by omega⟩ *
-                    φ (x ⟨j.1 + 2, by omega⟩ - x ⟨j.1 + 1, by omega⟩) := hsplit_adj
+                  p ⟨j.val + 1, by omega⟩ * p ⟨j.val + 2, by omega⟩ *
+                    φ (x ⟨j.val + 2, by omega⟩ - x ⟨j.val + 1, by omega⟩) := hsplit_adj
           _ ≤ ∑ i, p i * f (x i) - f (∑ i, p i * x i) := by
               rw [hsplit_pf]
               linarith
@@ -405,8 +417,8 @@ theorem UniformConvexOn.adjacent_modulus_sum_le {n : ℕ} (hf : UniformConvexOn 
     {x p : Fin n → ℝ} (hx_mem : ∀ i, x i ∈ s) (hx_mono : Monotone x)
     (hp₀ : ∀ i, 0 ≤ p i) (hp₁ : ∑ i, p i = 1) :
     ∑ i : Fin (n - 1),
-        p ⟨i.1, Nat.lt_of_lt_pred i.2⟩ * p ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ *
-          φ (x ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩ - x ⟨i.1, Nat.lt_of_lt_pred i.2⟩) ≤
+        p ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩ * p ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ *
+          φ (x ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩ - x ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩) ≤
       ∑ i, p i * f (x i) - f (∑ i, p i * x i) :=
   adjacent_modulus_sum_le_aux hf hφ_nonneg hφ_mono n x p hx_mem hx_mono hp₀ hp₁
 
@@ -418,9 +430,9 @@ theorem UniformConvexOn.adjacent_modulus_sum_le_of_perm {n : ℕ} (hf : UniformC
     (hx_mem : ∀ i, x i ∈ s) (hx_mono : Monotone (x ∘ π))
     (hp₀ : ∀ i, 0 ≤ p i) (hp₁ : ∑ i, p i = 1) :
     ∑ i : Fin (n - 1),
-        p (π ⟨i.1, Nat.lt_of_lt_pred i.2⟩) * p (π ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) *
-          φ (x (π ⟨i.1 + 1, Nat.add_lt_of_lt_sub i.2⟩) -
-            x (π ⟨i.1, Nat.lt_of_lt_pred i.2⟩)) ≤
+        p (π ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩) * p (π ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) *
+          φ (x (π ⟨i.val + 1, Nat.add_lt_of_lt_sub i.isLt⟩) -
+            x (π ⟨i.val, Nat.lt_of_lt_pred i.isLt⟩)) ≤
       ∑ i, p i * f (x i) - f (∑ i, p i * x i) := by
   have h := UniformConvexOn.adjacent_modulus_sum_le hf hφ_nonneg hφ_mono
     (fun i ↦ hx_mem (π i)) hx_mono (fun i ↦ hp₀ (π i)) ((Equiv.sum_comp π p).trans hp₁)

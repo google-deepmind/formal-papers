@@ -330,7 +330,7 @@ private lemma exists_max_isMultifan {G : Graph α β} [Finite E(G)] {c : β → 
         (hF'.2.1 _ (List.getElem_mem _)).right_unique
           (heq ▸ hF'.2.1 _ (List.getElem_mem _))
       exact Fin.ext ((List.Nodup.getElem_inj_iff hF'.1
-        (i := i.1) (hi := by simp) (j := j.1) (hj := by simp)).1
+        (i := i.val) (hi := by simp) (j := j.val) (hj := by simp)).1
         (by simpa using hy))
     simpa [Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
   rw [hFlen]
@@ -636,7 +636,7 @@ private lemma card_freeFinset_ge {G : Graph α β} [Finite E(G)] {Δ μ : ℕ}
   have hfin : (G.incidenceSet v).Finite := G.finite_incidenceSet v
   have _ : Finite (G.incidenceSet v) := hfin.to_subtype
   have hinj : ∃ f : used → G.incidenceSet v, Function.Injective f := by
-    have hex : ∀ a : used, ∃ e : G.incidenceSet v, c e.1 = some a.1 := by
+    have hex : ∀ a : used, ∃ e : G.incidenceSet v, c e.val = some a.val := by
       intro ⟨a, ha⟩
       have hnot : ¬ IsFree G c v a := (Finset.mem_filter.1 ha).2
       simp only [IsFree, not_forall, Classical.not_not] at hnot
@@ -672,7 +672,7 @@ private lemma card_freeFinset_ge_succ {G : Graph α β} [Finite E(G)] {Δ μ : �
   have hfin_diff : (G.incidenceSet v \ {e₀}).Finite := hfin.sdiff
   have _ : Finite (G.incidenceSet v \ {e₀} : Set β) := hfin_diff.to_subtype
   have hinj : ∃ f : used → (G.incidenceSet v \ {e₀} : Set β), Function.Injective f := by
-    have hex : ∀ a : used, ∃ e : (G.incidenceSet v \ {e₀} : Set β), c e.1 = some a.1 := by
+    have hex : ∀ a : used, ∃ e : (G.incidenceSet v \ {e₀} : Set β), c e.val = some a.val := by
       intro ⟨a, ha⟩
       have hnot : ¬ IsFree G c v a := (Finset.mem_filter.1 ha).2
       simp only [IsFree, not_forall, Classical.not_not] at hnot
@@ -758,7 +758,7 @@ private lemma exists_shared_free_in_max_multifan {G : Graph α β} [Finite E(G)]
     exact hk.edge_mem
   have hS_fin : S.Finite := (Set.finite_coe_iff.mp inferInstance).subset hS_sub
   have _ : Finite S := hS_fin.to_subtype
-  have hex_edge : ∀ γ : U, ∃ e : S, c e.1 = some γ.1 := by
+  have hex_edge : ∀ γ : U, ∃ e : S, c e.val = some γ.val := by
     intro ⟨γ, hγ⟩
     obtain ⟨i, _, hγi⟩ := Finset.mem_biUnion.1 hγ
     have hfree_i : IsFree G c (F[i]).2 γ := mem_freeFinset.1 hγi
@@ -787,9 +787,9 @@ private lemma exists_shared_free_in_max_multifan {G : Graph α β} [Finite E(G)]
             exact ⟨p, hpt, a, by simpa [F', List.getElem_append_left htl] using hac,
               by simpa [F', List.getElem_append_left (lt_trans hpt htl)] using haf⟩
           · have ht_eq : t = F.length := by omega
-            refine ⟨i.1, by omega, γ, ?_, ?_⟩
+            refine ⟨i.val, by omega, γ, ?_, ?_⟩
             · simp [F', ht_eq, hce]
-            · simpa [F', List.getElem_append_left i.2] using hfree_i
+            · simpa [F', List.getElem_append_left i.isLt] using hfree_i
       have hle := hFmax F' hF' (by simpa [F', List.getElem_append_left hFpos] using hF0)
       simp [F'] at hle
     obtain ⟨q, hqF, hqz⟩ := List.mem_map.1 hz_mem
@@ -809,14 +809,14 @@ private lemma exists_shared_free_in_max_multifan {G : Graph α β} [Finite E(G)]
   have hS_upper : S.ncard ≤ F.length * μ := by
     have _ : Fintype E(G) := Fintype.ofFinite E(G)
     let T : Fin F.length → Finset E(G) :=
-      fun k ↦ Finset.univ.filter fun e : E(G) ↦ G.IsLink e.1 x (F[k]).2
+      fun k ↦ Finset.univ.filter fun e : E(G) ↦ G.IsLink e.val x (F[k]).2
     have hT_card : ∀ k : Fin F.length, (T k).card ≤ μ := by
       intro k
       have hEq : (T k).card = {e : β | G.IsLink e x (F[k]).2}.ncard := by
         rw [← Set.ncard_coe_finset]
         have hsub : {e : β | G.IsLink e x (F[k]).2} ⊆ E(G) := fun _ he ↦ he.edge_mem
         calc (↑(T k) : Set E(G)).ncard
-            = {e : E(G) | e.1 ∈ {e : β | G.IsLink e x (F[k]).2}}.ncard := by
+            = {e : E(G) | e.val ∈ {e : β | G.IsLink e x (F[k]).2}}.ncard := by
               congr 1; ext e; simp [T]
           _ = ({e : β | G.IsLink e x (F[k]).2} ∩ E(G)).ncard :=
               Set.ncard_subtype (fun e ↦ e ∈ E(G)) _
@@ -827,7 +827,7 @@ private lemma exists_shared_free_in_max_multifan {G : Graph α β} [Finite E(G)]
     have hS_eq : S.ncard = (Finset.univ.biUnion T).card := by
       rw [← Set.ncard_coe_finset]
       calc S.ncard = (S ∩ E(G)).ncard := by rw [Set.inter_eq_left.2 hS_sub]
-        _ = {e : E(G) | e.1 ∈ S}.ncard := (Set.ncard_subtype (fun e ↦ e ∈ E(G)) S).symm
+        _ = {e : E(G) | e.val ∈ S}.ncard := (Set.ncard_subtype (fun e ↦ e ∈ E(G)) S).symm
         _ = (↑(Finset.univ.biUnion T) : Set E(G)).ncard := by
           congr 1; ext e
           simp [S, T]
@@ -854,7 +854,7 @@ private lemma extend_partial_coloring {G : Graph α β} [G.Loopless] [Finite E(G
   by_cases hshared : ∃ i : Fin F.length, ∃ γ : Fin (Δ + μ),
       IsFree G c x γ ∧ IsFree G c (F[i]).2 γ
   · obtain ⟨i, γ, hxγ, hiγ⟩ := hshared
-    obtain ⟨L, hL, hL0, hLlast, _⟩ := exists_isLinearFan_of_isMultifan hF i.1 i.2
+    obtain ⟨L, hL, hL0, hLlast, _⟩ := exists_isLinearFan_of_isMultifan hF i.val i.isLt
     obtain ⟨c', hc', hsupp⟩ := shiftLinearFan_and_color x γ L c hL.2.2.1 hc hL hxγ
       (by simpa [hLlast] using hiγ)
     exact ⟨c', hc', fun e ↦ by simpa [hL0, hF0_edge] using hsupp e⟩
@@ -871,7 +871,7 @@ private lemma extend_partial_coloring {G : Graph α β} [G.Loopless] [Finite E(G
     have hne_j : x ≠ (F[j]).2 := (hF.2.1 _ (List.getElem_mem _)).ne
     have hne_ij : (F[i]).2 ≠ (F[j]).2 := fun h ↦
       hij (Fin.ext ((List.Nodup.getElem_inj_iff hF.1
-        (i := i.1) (hi := by simp) (j := j.1) (hj := by simp)).1
+        (i := i.val) (hi := by simp) (j := j.val) (hj := by simp)).1
         (by simpa using h)))
     have hnot_both : ¬ (kempeGraph G c γ δ).Reachable x (F[i]).2 ∨
         ¬ (kempeGraph G c γ δ).Reachable x (F[j]).2 :=
@@ -882,7 +882,7 @@ private lemma extend_partial_coloring {G : Graph α β} [G.Loopless] [Finite E(G
     obtain ⟨m, hmδ, hm_not⟩ : ∃ m : Fin F.length,
         IsFree G c (F[m]).2 δ ∧ ¬ (kempeGraph G c γ δ).Reachable x (F[m]).2 :=
       hnot_both.elim (fun h ↦ ⟨i, hiδ, h⟩) (fun h ↦ ⟨j, hjδ, h⟩)
-    obtain ⟨L, hL, hL0, hLlast, _⟩ := exists_isLinearFan_of_isMultifan hF m.1 m.2
+    obtain ⟨L, hL, hL0, hLlast, _⟩ := exists_isLinearFan_of_isMultifan hF m.val m.isLt
     obtain ⟨c', hc', hsupp⟩ := recolor_linearFan_via_kempe hc hL hγ
       (by simpa [hLlast] using hmδ) (by simpa [hLlast] using hm_not)
     exact ⟨c', hc', fun e ↦ by simpa [hL0, hF0_edge] using hsupp e⟩
@@ -893,38 +893,38 @@ private lemma exists_total_partial_coloring {G : Graph α β} [G.Loopless] [Fint
     (hmult : ∀ u v : α, {e : β | G.IsLink e u v}.ncard ≤ μ) :
     ∀ n : ℕ, ∀ c : β → Option (Fin (Δ + μ)),
       IsValidPartial G c →
-      (Finset.univ.filter fun e : E(G) ↦ (c e.1).isNone).card = n →
+      (Finset.univ.filter fun e : E(G) ↦ (c e.val).isNone).card = n →
       ∃ c' : β → Option (Fin (Δ + μ)), IsValidPartial G c' ∧ ∀ e ∈ E(G), (c' e).isSome
   | 0, c, hc, hcard => by
     refine ⟨c, hc, fun e he ↦ ?_⟩
     by_contra hnot
     have hnone : (c e).isNone := by cases hce : c e <;> simp_all
-    have hpos : 0 < (Finset.univ.filter fun e : E(G) ↦ (c e.1).isNone).card :=
+    have hpos : 0 < (Finset.univ.filter fun e : E(G) ↦ (c e.val).isNone).card :=
       Finset.card_pos.2 ⟨⟨e, he⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, hnone⟩⟩
     omega
   | n + 1, c, hc, hcard => by
     classical
-    have hpos : 0 < (Finset.univ.filter fun e : E(G) ↦ (c e.1).isNone).card := by omega
+    have hpos : 0 < (Finset.univ.filter fun e : E(G) ↦ (c e.val).isNone).card := by omega
     obtain ⟨e₀, he₀⟩ := Finset.card_pos.1 hpos
-    have he₀_none : c e₀.1 = none := Option.isNone_iff_eq_none.1 (Finset.mem_filter.1 he₀).2
-    obtain ⟨x, y₀, hlink⟩ := G.exists_isLink_of_mem_edgeSet e₀.2
+    have he₀_none : c e₀.val = none := Option.isNone_iff_eq_none.1 (Finset.mem_filter.1 he₀).2
+    obtain ⟨x, y₀, hlink⟩ := G.exists_isLink_of_mem_edgeSet e₀.property
     obtain ⟨c₁, hc₁, hsupp₁⟩ := extend_partial_coloring hdeg hmult hc hlink he₀_none
-    have hfilt : (Finset.univ.filter fun e : E(G) ↦ (c₁ e.1).isNone) =
-        (Finset.univ.filter fun e : E(G) ↦ (c e.1).isNone).erase e₀ := by
+    have hfilt : (Finset.univ.filter fun e : E(G) ↦ (c₁ e.val).isNone) =
+        (Finset.univ.filter fun e : E(G) ↦ (c e.val).isNone).erase e₀ := by
       ext e
       simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, true_and]
       constructor
       · intro hnone₁
-        have hnot_some : ¬ (c₁ e.1).isSome := by cases h : c₁ e.1 <;> simp_all
-        rw [hsupp₁ e.1, not_or] at hnot_some
+        have hnot_some : ¬ (c₁ e.val).isSome := by cases h : c₁ e.val <;> simp_all
+        rw [hsupp₁ e.val, not_or] at hnot_some
         exact ⟨fun heq ↦ hnot_some.1 (congrArg Subtype.val heq),
-          by cases h : c e.1 <;> simp_all⟩
+          by cases h : c e.val <;> simp_all⟩
       · rintro ⟨hne, hnone⟩
-        have hne' : e.1 ≠ e₀.1 := fun h ↦ hne (Subtype.ext h)
-        have hnot_some : ¬ (c e.1).isSome := by cases h : c e.1 <;> simp_all
-        have hnot_some₁ : ¬ (c₁ e.1).isSome := by rw [hsupp₁ e.1]; tauto
-        cases h : c₁ e.1 <;> simp_all
-    have hcard₁ : (Finset.univ.filter fun e : E(G) ↦ (c₁ e.1).isNone).card = n := by
+        have hne' : e.val ≠ e₀.val := fun h ↦ hne (Subtype.ext h)
+        have hnot_some : ¬ (c e.val).isSome := by cases h : c e.val <;> simp_all
+        have hnot_some₁ : ¬ (c₁ e.val).isSome := by rw [hsupp₁ e.val]; tauto
+        cases h : c₁ e.val <;> simp_all
+    have hcard₁ : (Finset.univ.filter fun e : E(G) ↦ (c₁ e.val).isNone).card = n := by
       rw [hfilt, Finset.card_erase_of_mem he₀, hcard]; omega
     exact exists_total_partial_coloring hdeg hmult n c₁ hc₁ hcard₁
 
@@ -950,13 +950,13 @@ theorem nonempty_edgeColoring_vizing (G : Graph α β) [G.Loopless] [Finite E(G)
   obtain ⟨c, hc, htot⟩ := exists_total_partial_coloring (G := G) hdeg hmult
     (Finset.univ.filter fun _ : E(G) ↦ (none : Option (Fin (Δ + μ))).isNone).card
     (fun _ ↦ none) (isValidPartial_none G) rfl
-  refine ⟨EdgeColoring.mk (fun e ↦ (c e.1).get (htot e.1 e.2)) ?_⟩
+  refine ⟨EdgeColoring.mk (fun e ↦ (c e.val).get (htot e.val e.property)) ?_⟩
   intro e f x hef hex hfx hcol
-  have hce : c e.1 = some ((c e.1).get (htot e.1 e.2)) := (Option.some_get _).symm
-  have hcf : c f.1 = some ((c e.1).get (htot e.1 e.2)) := by
+  have hce : c e.val = some ((c e.val).get (htot e.val e.property)) := (Option.some_get _).symm
+  have hcf : c f.val = some ((c e.val).get (htot e.val e.property)) := by
     rw [hcol]
     exact (Option.some_get _).symm
-  exact hef (Subtype.ext (hc.2 e.1 f.1 x _ hex hfx hce hcf))
+  exact hef (Subtype.ext (hc.2 e.val f.val x _ hex hfx hce hcf))
 
 /-- **Vizing's chromatic-index bound for multigraphs.** For every loopless multigraph `G` with
 finitely many edges whose vertex incidence counts are at most `Δ` and whose edge multiplicities are

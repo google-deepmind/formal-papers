@@ -73,6 +73,11 @@ spaces, finite measure spaces, and probability spaces:
   `ProbabilityTheory.variance_eq_factorialMoment_two_add_sub_sq`,
   `ProbabilityTheory.factorialMoment_id_map_cast_poissonMeasure`,
   `ProbabilityTheory.moment_id_map_cast_poissonMeasure`.
+
+## References
+
+* Emad-Eldin AA Aly, Nadjib Bouzar, *Stationary underdispersed INAR(1) models based on the
+  backward approach*, arXiv:2103.10471 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

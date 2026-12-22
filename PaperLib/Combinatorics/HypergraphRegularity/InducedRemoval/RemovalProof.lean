@@ -371,7 +371,7 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
       Finset.univ.filter fun t ↦
         Function.Injective t ∧
           ∀ e : {e // e ∈ E_r},
-            (t ∘ e.1.orderEmbOfFin (hEr e.1 e.2) ∈ H_fin n ↔ e.1 ∈ F.edges)
+            (t ∘ e.val.orderEmbOfFin (hEr e.val e.property) ∈ H_fin n ↔ e.val ∈ F.edges)
     have hGoodF_null : loebMeasure hN hU m (internalSet U GoodF_inj) = 0 := by
       rw [loebMeasure_internalSet hN hU]
       have hcard_bd : ∀ n : ℕ, #(GoodF_inj n) ≤ nonMemberSubsetsFin (Hseq n) P m * m.factorial := by
@@ -508,13 +508,13 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
         le_antisymm hdens_le (internalDensity_nonneg hN GoodF_inj)
       rw [hdens_eq0, ENNReal.ofReal_zero]
     have hLHS_eq0 :
-        ∫ x, (∏ e ∈ E_r.attach, f e.1 (x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2))))
+        ∫ x, (∏ e ∈ E_r.attach, f e.val (x.reindex (e.val.orderEmbOfFin (hEr e.val e.property))))
           ∂(loebMeasure hN hU m) = 0 := by
       let _ : MeasurableSpace (UltraTuple N U m) := loebMeasurableSpace hN U m
       have hae_inj : ∀ᵐ x ∂(loebMeasure hN hU m), Function.Injective x.coords := by
         rw [ae_iff]; exact loebMeasure_not_injective_eq_zero hN hU hN_inf m
       have hae_eq : (fun x : UltraTuple N U m ↦
-          ∏ e ∈ E_r.attach, f e.1 (x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2)))) =ᵐ[
+          ∏ e ∈ E_r.attach, f e.val (x.reindex (e.val.orderEmbOfFin (hEr e.val e.property)))) =ᵐ[
             loebMeasure hN hU m]
           (internalSet U GoodF_inj).indicator 1 := by
         filter_upwards [hae_inj] with x hx_inj
@@ -539,17 +539,18 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
             by_contra hne; exact hn (i, j) hne hij
         have hiff_mem : x ∈ internalSet U GoodF_inj ↔
             ∀ e ∈ E_r.attach,
-              (x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2)) ∈ H_set ↔ e.1 ∈ F.edges) := by
+              (x.reindex (e.val.orderEmbOfFin (hEr e.val e.property)) ∈ H_set ↔
+                  e.val ∈ F.edges) := by
           rw [mem_internalSet_iff]
           have hstep : ∀ e : {e // e ∈ E_r},
-              ((x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2)) ∈ H_set ↔ e.1 ∈ F.edges) ↔
+              ((x.reindex (e.val.orderEmbOfFin (hEr e.val e.property)) ∈ H_set ↔ e.val ∈ F.edges) ↔
                 ∀ᶠ n in (U : Filter ℕ),
-                  (repTuple x n ∘ e.1.orderEmbOfFin (hEr e.1 e.2) ∈ H_fin n ↔
-                    e.1 ∈ F.edges)) := fun e ↦ by
-            have hmem : x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2)) ∈ H_set ↔
+                  (repTuple x n ∘ e.val.orderEmbOfFin (hEr e.val e.property) ∈ H_fin n ↔
+                    e.val ∈ F.edges)) := fun e ↦ by
+            have hmem : x.reindex (e.val.orderEmbOfFin (hEr e.val e.property)) ∈ H_set ↔
                 ∀ᶠ n in (U : Filter ℕ),
-                  repTuple x n ∘ e.1.orderEmbOfFin (hEr e.1 e.2) ∈ H_fin n := Iff.rfl
-            by_cases heF : e.1 ∈ F.edges
+                  repTuple x n ∘ e.val.orderEmbOfFin (hEr e.val e.property) ∈ H_fin n := Iff.rfl
+            by_cases heF : e.val ∈ F.edges
             · simp only [heF, iff_true, hmem]
             · simp only [heF, iff_false, hmem, Ultrafilter.eventually_not]
           constructor
@@ -558,7 +559,8 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
             exact (Finset.mem_filter.mp hn).2.2 e
           · intro hall
             have hall_ev : ∀ᶠ n in (U : Filter ℕ), ∀ e : {e // e ∈ E_r},
-                (repTuple x n ∘ e.1.orderEmbOfFin (hEr e.1 e.2) ∈ H_fin n ↔ e.1 ∈ F.edges) :=
+                (repTuple x n ∘ e.val.orderEmbOfFin (hEr e.val e.property) ∈ H_fin n ↔
+                    e.val ∈ F.edges) :=
               Filter.eventually_all.mpr fun e ↦ (hstep e).mp (hall e (Finset.mem_attach E_r e))
             exact (hrep_inj.and hall_ev).mono fun n ⟨hi, hm⟩ ↦
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi, hm⟩
@@ -567,7 +569,7 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
           refine Finset.prod_eq_one fun e he ↦ ?_
           have hm := (hiff_mem.mp hx) e he
           dsimp only [f, indH]
-          by_cases heF : e.1 ∈ F.edges
+          by_cases heF : e.val ∈ F.edges
           · simp only [heF, ↓reduceIte, Set.indicator_of_mem (hm.mpr heF)]
           · simp only [heF, ↓reduceIte, Set.indicator_of_notMem (mt hm.mp heF), sub_zero]
         · rw [Set.indicator_of_notMem hx]
@@ -576,13 +578,13 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
           rcases hnot with ⟨e, he, hne⟩
           refine Finset.prod_eq_zero he ?_
           dsimp only [f, indH]
-          by_cases heF : e.1 ∈ F.edges
-          · have hnotH : x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2)) ∉ H_set := by
+          by_cases heF : e.val ∈ F.edges
+          · have hnotH : x.reindex (e.val.orderEmbOfFin (hEr e.val e.property)) ∉ H_set := by
               rcases hne with ⟨_, h⟩ | ⟨h, _⟩
               · exact absurd heF h
               · exact h
             simp only [heF, ↓reduceIte, Set.indicator_of_notMem hnotH]
-          · have hH : x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2)) ∈ H_set := by
+          · have hH : x.reindex (e.val.orderEmbOfFin (hEr e.val e.property)) ∈ H_set := by
               rcases hne with ⟨h, _⟩ | ⟨_, h⟩
               · exact h
               · exact absurd h heF
@@ -592,16 +594,16 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
     -- Rewrite RHS via pushforward to lowerMeasure m r and deduce G = 0 a.e.
     let G : (LowerFaces m r → ℝ) → ℝ := fun z ↦
       ∏ e ∈ E_r.attach,
-        if e.1 ∈ F.edges then W (restrictLower e.1 (hEr e.1 e.2) z)
-        else 1 - W (restrictLower e.1 (hEr e.1 e.2) z)
+        if e.val ∈ F.edges then W (restrictLower e.val (hEr e.val e.property) z)
+        else 1 - W (restrictLower e.val (hEr e.val e.property) z)
     have hG_meas : Measurable G := by
       refine Finset.measurable_prod E_r.attach fun e _ ↦ ?_
-      have hres : Measurable (restrictLower (α := ℝ) e.1 (hEr e.1 e.2)) :=
+      have hres : Measurable (restrictLower (α := ℝ) e.val (hEr e.val e.property)) :=
         measurable_pi_iff.mpr fun S ↦ by
           simpa only [restrictLower_apply] using
             measurable_pi_apply
-              (⟨S.1.map (e.1.orderEmbOfFin (hEr e.1 e.2)).toEmbedding,
-                by rw [Finset.card_map]; exact S.2⟩ : LowerFaces m r)
+              (⟨S.val.map (e.val.orderEmbOfFin (hEr e.val e.property)).toEmbedding,
+                by rw [Finset.card_map]; exact S.property⟩ : LowerFaces m r)
       split_ifs
       · exact hW_meas.comp hres
       · exact measurable_const.sub (hW_meas.comp hres)
@@ -611,18 +613,19 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
           ⟨mul_nonneg ha.1 hb.1, (mul_le_mul_of_nonneg_left hb.2 ha.1).trans (by linarith)⟩)
         ⟨zero_le_one, le_rfl⟩
         (fun e _ ↦ by
-          have hb := hW_bounds (restrictLower e.1 (hEr e.1 e.2) z)
+          have hb := hW_bounds (restrictLower e.val (hEr e.val e.property) z)
           split_ifs <;> exact ⟨by linarith, by linarith⟩)
     have hG_int0 : ∫ z, G z ∂(lowerMeasure m r) = 0 := by
       let _ : MeasurableSpace (UltraTuple N U m) := loebMeasurableSpace hN U m
       rw [← hW_map m, integral_map (measurable_coordMap_loeb hN hU hξm m).aemeasurable
         hG_meas.aestronglyMeasurable]
       have hfun : (fun x : UltraTuple N U m ↦ G (coordMap ξ m x)) =
-          fun x ↦ ∏ e ∈ E_r.attach, f' e.1 (x.reindex (e.1.orderEmbOfFin (hEr e.1 e.2))) := by
+          fun x ↦ ∏ e ∈ E_r.attach, f' e.val (x.reindex (e.val.orderEmbOfFin
+              (hEr e.val e.property))) := by
         funext x
         dsimp only [G, f']
         refine Finset.prod_congr rfl fun e _ ↦ ?_
-        rw [coordMap_reindex_orderEmb hξs e.1 (hEr e.1 e.2) x]
+        rw [coordMap_reindex_orderEmb hξs e.val (hEr e.val e.property) x]
       rw [hfun, ← hcount, hLHS_eq0]
     have hG_int : Integrable G (lowerMeasure m r) := by
       let _ : IsProbabilityMeasure (lowerMeasure m r) := isProbabilityMeasure_lowerMeasure m r
@@ -633,8 +636,8 @@ private lemma loeb_factor_forb {r : ℕ} (hr : 2 ≤ r)
         hG_int0
     filter_upwards [hG_ae0] with z hz
     rcases Finset.prod_eq_zero_iff.mp hz with ⟨e, _, he0⟩
-    refine ⟨e.1, hEr e.1 e.2, ?_⟩
-    by_cases heF : e.1 ∈ F.edges
+    refine ⟨e.val, hEr e.val e.property, ?_⟩
+    by_cases heF : e.val ∈ F.edges
     · simp only [heF, ↓reduceIte] at he0
       exact Or.inl ⟨heF, he0⟩
     · simp only [heF, ↓reduceIte] at he0
@@ -830,12 +833,13 @@ private lemma loeb_template_contradiction {r : ℕ}
   choose A hA_null using hA_exists
   -- Define finite lower-face colorings c_n and repaired hypergraphs H'_n.
   let c_n (n : ℕ) (F : LowerFaces (N n) r) : Fin k :=
-    if h : ∃ a : Fin k, (fun i : Fin #F.1 ↦ F.1.orderEmbOfFin rfl i) ∈ A #F.1 a n then h.choose
+    if h : ∃ a : Fin k, (fun i : Fin #F.val ↦ F.val.orderEmbOfFin rfl i) ∈ A #F.val a n then
+        h.choose
     else ⟨0, hk⟩
   have hc_n_eq : ∀ (n : ℕ) (F : LowerFaces (N n) r) (a₀ : Fin k),
-      (∀ a : Fin k, ((fun i : Fin #F.1 ↦ F.1.orderEmbOfFin rfl i) ∈ A #F.1 a n ↔ a = a₀)) →
+      (∀ a : Fin k, ((fun i : Fin #F.val ↦ F.val.orderEmbOfFin rfl i) ∈ A #F.val a n ↔ a = a₀)) →
       c_n n F = a₀ := fun n F a₀ huniq ↦ by
-    have hex : ∃ a : Fin k, (fun i : Fin #F.1 ↦ F.1.orderEmbOfFin rfl i) ∈ A #F.1 a n :=
+    have hex : ∃ a : Fin k, (fun i : Fin #F.val ↦ F.val.orderEmbOfFin rfl i) ∈ A #F.val a n :=
       ⟨a₀, (huniq a₀).mpr rfl⟩
     dsimp only [c_n]
     rw [dite_eq_left hex]
@@ -917,9 +921,10 @@ private lemma loeb_template_contradiction {r : ℕ}
   let Null1 : Set (UltraTuple N U r) := {x | ¬ Function.Injective x.coords}
   let Null2 : Set (UltraTuple N U r) :=
     ⋃ (π : Equiv.Perm (Fin r)) (S : LowerFaces r r) (a : Fin k),
-      UltraTuple.reindex (π ∘ S.1.orderEmbOfFin rfl) ⁻¹'
-        symmDiff {y : UltraTuple N U #S.1 | gridCell k hk (ξ #S.1 S.2.1 S.2.2 y) = a}
-          (internalSet U (A #S.1 a))
+      UltraTuple.reindex (π ∘ S.val.orderEmbOfFin rfl) ⁻¹'
+        symmDiff {y : UltraTuple N U #S.val | gridCell k hk
+            (ξ #S.val S.property.1 S.property.2 y) = a}
+          (internalSet U (A #S.val a))
   let Null3 : Set (UltraTuple N U r) :=
     (H_set ∩ {x | W (coordMap ξ r x) = 0}) ∪ (H_setᶜ ∩ {x | W (coordMap ξ r x) = 1})
   have hNull1 : loebMeasure hN hU r Null1 = 0 :=
@@ -927,12 +932,13 @@ private lemma loeb_template_contradiction {r : ℕ}
   have hNull2 : loebMeasure hN hU r Null2 = 0 := by
     let _ : MeasurableSpace (UltraTuple N U r) := loebMeasurableSpace hN U r
     refine measure_iUnion_null fun π ↦ measure_iUnion_null fun S ↦ measure_iUnion_null fun a ↦ ?_
-    have hφ_inj : Function.Injective (π ∘ S.1.orderEmbOfFin rfl) :=
-      π.injective.comp (S.1.orderEmbOfFin rfl).injective
+    have hφ_inj : Function.Injective (π ∘ S.val.orderEmbOfFin rfl) :=
+      π.injective.comp (S.val.orderEmbOfFin rfl).injective
     have hle := loebMeasure_preimage_reindex_le hN hU hφ_inj
-      (symmDiff {y : UltraTuple N U #S.1 | gridCell k hk (ξ #S.1 S.2.1 S.2.2 y) = a}
-        (internalSet U (A #S.1 a)))
-    exact le_antisymm (hle.trans_eq (hA_null #S.1 a S.2.1 S.2.2)) zero_le
+      (symmDiff {y : UltraTuple N U #S.val | gridCell k hk
+          (ξ #S.val S.property.1 S.property.2 y) = a}
+        (internalSet U (A #S.val a)))
+    exact le_antisymm (hle.trans_eq (hA_null #S.val a S.property.1 S.property.2)) zero_le
   have hNull3 : loebMeasure hN hU r Null3 = 0 := by
     let _ : MeasurableSpace (UltraTuple N U r) := loebMeasurableSpace hN U r
     have ⟨h0, h1⟩ := loeb_condExp_zero_one_null hN hU hH_meas hξm hW_meas hW_ce
@@ -948,12 +954,14 @@ private lemma loeb_template_contradiction {r : ℕ}
     have hx_Teq : T (gridMap hk (coordMap ξ r x)) = kernelClass W (coordMap ξ r x) := by
       by_contra h; exact hx_goodT (Or.inr h)
     have hx_grid : ∀ (π : Equiv.Perm (Fin r)) (S : LowerFaces r r) (a : Fin k),
-        gridCell k hk (ξ #S.1 S.2.1 S.2.2 (x.reindex (π ∘ S.1.orderEmbOfFin rfl))) = a ↔
-          x.reindex (π ∘ S.1.orderEmbOfFin rfl) ∈ internalSet U (A #S.1 a) := by
+        gridCell k hk (ξ #S.val S.property.1 S.property.2 (x.reindex
+            (π ∘ S.val.orderEmbOfFin rfl))) = a ↔
+          x.reindex (π ∘ S.val.orderEmbOfFin rfl) ∈ internalSet U (A #S.val a) := by
       intro π S a
-      have hnsd : x.reindex (π ∘ S.1.orderEmbOfFin rfl) ∉
-          symmDiff {y : UltraTuple N U #S.1 | gridCell k hk (ξ #S.1 S.2.1 S.2.2 y) = a}
-            (internalSet U (A #S.1 a)) := fun hmem ↦
+      have hnsd : x.reindex (π ∘ S.val.orderEmbOfFin rfl) ∉
+          symmDiff {y : UltraTuple N U #S.val | gridCell k hk
+              (ξ #S.val S.property.1 S.property.2 y) = a}
+            (internalSet U (A #S.val a)) := fun hmem ↦
         hx_not2 (Set.mem_iUnion.mpr ⟨π, Set.mem_iUnion.mpr ⟨S, Set.mem_iUnion.mpr ⟨a, hmem⟩⟩⟩)
       simp only [Set.mem_symmDiff, Set.mem_ofPred_eq, not_or, not_and, not_not] at hnsd
       exact ⟨hnsd.1, hnsd.2⟩
@@ -972,16 +980,17 @@ private lemma loeb_template_contradiction {r : ℕ}
     obtain ⟨π₀, hπ₀⟩ := Ultrafilter.eventually_exists_iff.mp hex_perm
     -- Pull back all lower-face grid cells along π₀ simultaneously along U.
     have hgrid_ev : ∀ᶠ n in (U : Filter ℕ), ∀ (S : LowerFaces r r) (a : Fin k),
-        ((fun i : Fin #S.1 ↦ repTuple x n (π₀ (S.1.orderEmbOfFin rfl i))) ∈ A #S.1 a n ↔
+        ((fun i : Fin #S.val ↦ repTuple x n (π₀ (S.val.orderEmbOfFin rfl i))) ∈ A #S.val a n ↔
           a = gridMap hk (coordMap ξ r (x.reindex π₀)) S) := by
       refine Filter.eventually_all.mpr fun S ↦ Filter.eventually_all.mpr fun a ↦ ?_
       have hg := hx_grid π₀ S a
-      have hLHS_eq : gridCell k hk (ξ #S.1 S.2.1 S.2.2 (x.reindex (π₀ ∘ S.1.orderEmbOfFin rfl))) =
+      have hLHS_eq : gridCell k hk (ξ #S.val S.property.1 S.property.2 (x.reindex
+          (π₀ ∘ S.val.orderEmbOfFin rfl))) =
           gridMap hk (coordMap ξ r (x.reindex π₀)) S := by
         rw [gridMap_apply, coordMap_apply]; rfl
       rw [hLHS_eq, mem_internalSet_iff] at hg
-      have hrep_eq : ∀ n, repTuple (x.reindex (π₀ ∘ S.1.orderEmbOfFin rfl)) n =
-          fun i : Fin #S.1 ↦ repTuple x n (π₀ (S.1.orderEmbOfFin rfl i)) := fun _ ↦ rfl
+      have hrep_eq : ∀ n, repTuple (x.reindex (π₀ ∘ S.val.orderEmbOfFin rfl)) n =
+          fun i : Fin #S.val ↦ repTuple x n (π₀ (S.val.orderEmbOfFin rfl i)) := fun _ ↦ rfl
       simp only [hrep_eq] at hg
       by_cases ha : a = gridMap hk (coordMap ξ r (x.reindex π₀)) S
       · subst ha; simp only [iff_true]; exact hg.mp rfl
@@ -993,7 +1002,7 @@ private lemma loeb_template_contradiction {r : ℕ}
           ∀ i : Fin r, repTuple x n (π₀ i) =
             (Finset.univ.image (repTuple x n)).orderEmbOfFin he i) →
         (∀ (S : LowerFaces r r) (a : Fin k),
-          ((fun i : Fin #S.1 ↦ repTuple x n (π₀ (S.1.orderEmbOfFin rfl i))) ∈ A #S.1 a n ↔
+          ((fun i : Fin #S.val ↦ repTuple x n (π₀ (S.val.orderEmbOfFin rfl i))) ∈ A #S.val a n ↔
             a = gridMap hk (coordMap ξ r (x.reindex π₀)) S)) →
         ∃ he : #(Finset.univ.image (repTuple x n)) = r,
           T (restrictLower (Finset.univ.image (repTuple x n)) he (c_n n)) =
@@ -1012,15 +1021,15 @@ private lemma loeb_template_contradiction {r : ℕ}
         funext S
         rw [restrictLower_apply]
         let Fface : LowerFaces (N n) r :=
-          ⟨S.1.map (e.orderEmbOfFin he).toEmbedding, by rw [Finset.card_map]; exact S.2⟩
+          ⟨S.val.map (e.orderEmbOfFin he).toEmbedding, by rw [Finset.card_map]; exact S.property⟩
         refine hc_n_eq n Fface _ fun a ↦ ?_
-        have hcard : #Fface.1 = #S.1 := Finset.card_map _
-        have hcomp := orderEmbOfFin_map_orderEmb (rfl : #S.1 = #S.1) (e.orderEmbOfFin he)
-        have hcast_eq : ∀ i : Fin #Fface.1,
-            Fface.1.orderEmbOfFin rfl i =
-              repTuple x n (π₀ (S.1.orderEmbOfFin rfl (Fin.cast hcard i))) := fun i ↦ by
-          rw [orderEmbOfFin_cast Fface.1 rfl hcard i]
-          change (S.1.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin hcard
+        have hcard : #Fface.val = #S.val := Finset.card_map _
+        have hcomp := orderEmbOfFin_map_orderEmb (rfl : #S.val = #S.val) (e.orderEmbOfFin he)
+        have hcast_eq : ∀ i : Fin #Fface.val,
+            Fface.val.orderEmbOfFin rfl i =
+              repTuple x n (π₀ (S.val.orderEmbOfFin rfl (Fin.cast hcard i))) := fun i ↦ by
+          rw [orderEmbOfFin_cast Fface.val rfl hcard i]
+          change (S.val.map (e.orderEmbOfFin he).toEmbedding).orderEmbOfFin hcard
             (Fin.cast hcard i) = _
           rw [hcomp]
           exact (hord _).symm
@@ -1064,8 +1073,8 @@ private lemma loeb_template_contradiction {r : ℕ}
         · exact h2 h_Hseq
       · have hc2 : kernelClass W (coordMap ξ r x) = 2 :=
           Fin.ext (by
-            have hne0 : (kernelClass W (coordMap ξ r x)).1 ≠ 0 := fun h ↦ hc0 (Fin.ext h)
-            have hne1 : (kernelClass W (coordMap ξ r x)).1 ≠ 1 := fun h ↦ hc1 (Fin.ext h)
+            have hne0 : (kernelClass W (coordMap ξ r x)).val ≠ 0 := fun h ↦ hc0 (Fin.ext h)
+            have hne1 : (kernelClass W (coordMap ξ r x)).val ≠ 1 := fun h ↦ hc1 (Fin.ext h)
             omega)
         obtain ⟨n, hnd, hnp, hng⟩ :=
           ((mem_internalSet_iff.mp hx_diff).and (hπ₀.and hgrid_ev)).exists

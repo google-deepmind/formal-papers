@@ -67,6 +67,11 @@ geometric series for nonzero multi-indices and univariate specializations.
   `MvPowerSeries.diagPowerSeries_coe`, `MvPowerSeries.coeff_diagPowerSeries`,
   `MvPowerSeries.coeff_diagPowerSeries_eq_sum_finsuppAntidiag`,
   `MvPowerSeries.IsRational.diagPowerSeries`, `MvPowerSeries.IsRational.diagPowerSeries_ne_zero`
+
+## References
+
+* Yusuke Nakamura, *Rationality of the multivariate growth series for algebraic sets of
+  virtually abelian groups*, arXiv:2408.10521 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -361,7 +366,7 @@ theorem one_sub_monomial_mul_geomMonomial [CommRing R] {a : σ →₀ ℕ} (ha :
     if d = 0 then 1 else 0
   by_cases hd0 : d = 0
   · subst hd0
-    have hle : ¬ a ≤ 0 := fun h ↦ ha (le_zero_iff.mp h)
+    have hle : ¬ a ≤ 0 := fun h ↦ ha (nonpos_iff_eq_zero.mp h)
     have hex : ∃ k : ℕ, (0 : σ →₀ ℕ) = k • a := ⟨0, by simp⟩
     simp [hle, hex]
   · simp only [hd0, ↓reduceIte]

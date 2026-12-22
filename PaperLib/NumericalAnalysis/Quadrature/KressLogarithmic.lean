@@ -70,6 +70,12 @@ All results are proved under standard Lean axioms.
   `Quadrature.kressLogQuadrature_eq_integral_sin`,
   `Quadrature.kressLogQuadrature_eq_integral_trigPoly`,
   `Quadrature.kressLogQuadrature_eq_integral_of_isTrigPolyDeg`.
+
+## References
+
+* Min-Jhe Lu, Wenrui Hao, Chun Liu, John Lowengrub, Shuwang Li, *Nonlinear simulation of
+  vascular tumor growth with chemotaxis and the control of necrosis*, arXiv:2107.11701 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +273,7 @@ private lemma sum_exp_I_mul_pi_div_eq_zero {m : ℕ} (hm : 0 < m) {n : ℤ}
   have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
   set ζ : ℂ := Complex.exp (Complex.I * (n : ℂ) * ((Real.pi / (m : ℝ) : ℝ) : ℂ))
   have hζpow : ζ ^ (2 * m) = 1 := by
-    rw [← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+    rw [← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
     refine ⟨n, ?_⟩
     push_cast
     field_simp [hmC]
@@ -291,7 +297,7 @@ private lemma sum_exp_I_mul_pi_div_eq_zero {m : ℕ} (hm : 0 < m) {n : ℤ}
   have hterm : ∀ j : ℕ,
       Complex.exp (Complex.I * (n : ℂ) * ((j : ℝ) * Real.pi / (m : ℝ) : ℂ)) = ζ ^ j := by
     intro j
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring

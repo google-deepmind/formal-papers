@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Uniform Complex Gamma Ratio Asymptotics and Pochhammer Product Limits
@@ -14,7 +15,7 @@ exact Pochhammer-to-Gamma product identities (valid even at the simple zero of $
 and uniform convergence of additive- and multiplicative-parameter Pochhammer products on compact
 subsets of the open right half-plane, all proved under standard Lean axioms.
 
-Building on `TauCeti.norm_logGamma_sub_stirling_le` and `TauCeti.exp_logGamma`, the proof
+Building on `TauCeti.norm_stirlingRemainder_lt_of_re_nonneg` and `TauCeti.exp_logGamma`, the proof
 evaluates Stirling's formula in the right half-plane (sector angle $\delta = \pi/2$), expands
 $\log(n + a) = \log n + \log(1 + a/n)$ via `Complex.norm_log_one_add_sub_self_le` and
 `Complex.norm_log_one_add_half_le_self`, cancels the common leading Stirling terms between
@@ -114,22 +115,20 @@ theorem norm_logGamma_natCast_add_sub_stirling_le {R : ℝ} (hR : 0 ≤ R) {n : 
     rw [h0, zero_re] at hs_re_pos
     exact lt_irrefl 0 hs_re_pos
   have hs_norm : (n : ℝ) / 2 ≤ ‖s‖ := hs_re_half.trans (re_le_norm s)
-  have hs_arg : |s.arg| ≤ π - π / 2 := by
-    have hlt : |s.arg| < π / 2 := abs_arg_lt_pi_div_two_iff.mpr (Or.inl hs_re_pos)
-    linarith
   -- Step 1: Stirling remainder on the right half-plane (`δ = π / 2`).
   have hstirling :
       ‖TauCeti.logGamma s -
           ((s - 1 / 2) * _root_.Complex.log s - s + (Real.log (2 * π) / 2 : ℝ))‖ ≤
         4 / (n : ℝ) := by
-    have h1 := TauCeti.norm_logGamma_sub_stirling_le (s := s) (δ := π / 2)
-      (by positivity) (half_lt_self pi_pos) hs_arg hs_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h1
+    have h1 := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hs_re_pos.le hs_ne).le
+    rw [TauCeti.stirlingRemainder_def] at h1
     refine h1.trans ?_
     calc
-      2 / ‖s‖ ≤ 2 / ((n : ℝ) / 2) := by
+      1 / (6 * ‖s‖) ≤ 1 / (6 * ((n : ℝ) / 2)) := by
         gcongr
-      _ = 4 / (n : ℝ) := by ring
+      _ ≤ 4 / (n : ℝ) := by
+        rw [div_le_div_iff₀ (by positivity) hn_pos]
+        nlinarith
   -- Step 2: Expand `log (n + a) = log n + log (1 + a / n)`.
   set w : ℂ := a / (n : ℂ)
   have hw_norm_le_Rn : ‖w‖ ≤ R / (n : ℝ) := by

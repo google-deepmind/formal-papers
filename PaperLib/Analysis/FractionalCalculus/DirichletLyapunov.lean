@@ -1,7 +1,7 @@
 module
 
+public import PaperLib.Analysis.FractionalCalculus.CaputoCeil
 public import PaperLib.Analysis.FractionalCalculus.DirichletGreen
-public import PaperLib.Analysis.SpecialFunctions.FractionalDerivative
 
 /-!
 # Higher-Order Fractional Derivatives and Classical/Fractional Dirichlet Lyapunov Inequalities
@@ -19,11 +19,11 @@ Dirichlet BVPs on $[a, b]$.
   `ODE.ferreira_riemannLiouville_lyapunov_lt`, `ODE.ferreira_riemannLiouville_lyapunov_two_lt`.
 - `ODE.caputoDirichletGreenKernel`, `ODE.abs_caputoDirichletGreenKernel_le`,
   `ODE.abs_caputoDirichletGreenKernel_lt_of_ne`, `ODE.kernelSupNormIcc_caputoDirichletGreenKernel`,
-  `ODE.caputoDirichletGreenKernel_neg_witness`, `ODE.IsCaputoDirichletSol`, `.eq_green_integral`,
+  `ODE.IsCaputoDirichletSol`, `.eq_green_integral`,
   `ODE.ferreira_caputo_lyapunov_lt`, `ODE.ferreira_caputo_lyapunov_two_lt`, and witnesses.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ContDiff Real Topology
@@ -49,7 +49,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Left-sided higher-order RL derivative
 $(D_{a^+}^\alpha f)(x) = (D_{a^+}^{\lfloor\alpha\rfloor_+ + 1, \alpha} f)(x)$. -/
-noncomputable def riemannLiouvilleDerivHigh (α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
+@[expose] noncomputable def riemannLiouvilleDerivHigh (α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
   riemannLiouvilleDerivOrder (Nat.floor α + 1) α a f x
 
 /-- Definitional unfolding of `MeasureTheory.riemannLiouvilleDerivHigh`. -/
@@ -79,32 +79,31 @@ theorem riemannLiouvilleDerivHigh_two_eq_iteratedDeriv_two [CompleteSpace E] {a 
   exact EqOn.iteratedDeriv_of_isOpen (fun _ hy ↦ (hasDerivAt_rlIntegral_one hf hy).deriv)
     isOpen_Ioo 2 hx
 
-/-- Integer-exact left-sided Caputo derivative: $f^{(\lceil\alpha\rceil_+)}$ at integer orders
-and `caputoDerivOrder ⌈α⌉₊ α a f` otherwise. -/
-noncomputable def caputoDerivExact (α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
-  if α = (Nat.ceil α : ℝ) then iteratedDeriv (Nat.ceil α) f x
-  else caputoDerivOrder (Nat.ceil α) α a f x
+/-- Integer-exact left-sided Caputo derivative: alias for `MeasureTheory.caputoDerivCeil`,
+agreeing with $f^{(\lceil\alpha\rceil_+)}$ at integer orders and
+`caputoDerivOrder ⌈α⌉₊ α a f` otherwise. -/
+@[expose] noncomputable def caputoDerivExact (α a : ℝ) (f : ℝ → E) (x : ℝ) : E :=
+  caputoDerivCeil α a f x
 
 /-- Definitional unfolding of `MeasureTheory.caputoDerivExact`. -/
 lemma caputoDerivExact_def (α a : ℝ) (f : ℝ → E) (x : ℝ) :
     caputoDerivExact α a f x = if α = (Nat.ceil α : ℝ) then iteratedDeriv (Nat.ceil α) f x
-      else caputoDerivOrder (Nat.ceil α) α a f x := rfl
+      else caputoDerivOrder (Nat.ceil α) α a f x :=
+  caputoDerivCeil_def α a f x
 
 @[simp, grind =] theorem caputoDerivExact_natCast (n : ℕ) (a : ℝ) (f : ℝ → E) (x : ℝ) :
-    caputoDerivExact (n : ℝ) a f x = iteratedDeriv n f x := by simp [caputoDerivExact_def]
+    caputoDerivExact (n : ℝ) a f x = iteratedDeriv n f x :=
+  caputoDerivCeil_natCast n a f x
 
 /-- For $\alpha \in (m - 1, m)$, `caputoDerivExact` equals `caputoDerivOrder m α a f x`. -/
 theorem caputoDerivExact_eq_caputoDerivOrder_of_mem_Ioo {m : ℕ} {α a : ℝ} {f : ℝ → E} {x : ℝ}
     (hm1 : (m : ℝ) - 1 < α) (hm2 : α < m) :
-    caputoDerivExact α a f x = caputoDerivOrder m α a f x := by
-  have hceil : Nat.ceil α = m := by
-    rcases m.eq_zero_or_pos with rfl | hm_pos
-    · exact Nat.ceil_eq_zero.mpr (by simpa using hm2.le)
-    · rw [Nat.ceil_eq_iff hm_pos.ne', Nat.cast_sub hm_pos, Nat.cast_one]; exact ⟨hm1, hm2.le⟩
-  simp [caputoDerivExact_def, hceil, hm2.ne]
+    caputoDerivExact α a f x = caputoDerivOrder m α a f x :=
+  caputoDerivCeil_eq_caputoDerivOrder hm1 hm2
 
 @[simp, grind =] theorem caputoDerivExact_zero_fun (α a x : ℝ) :
-    caputoDerivExact α a (0 : ℝ → E) x = 0 := by rw [caputoDerivExact_def]; split_ifs <;> simp
+    caputoDerivExact α a (0 : ℝ → E) x = 0 :=
+  caputoDerivCeil_zero_fun α a x
 
 end HigherOrderFractionalDeriv
 end MeasureTheory
@@ -309,7 +308,7 @@ private lemma lyapunov_of_fractionalPowerProfile_green {α a b : ℝ} {q y : ℝ
 
 /-- Solution predicate for $y'' + q y = 0$ on $(a, b)$ with $y \in C([a, b])$, $y, y'$
 differentiable on $(a, b)$, and $y(a) = y(b) = 0$. -/
-def IsClassicalDirichletSol (a b : ℝ) (q y : ℝ → ℝ) : Prop :=
+@[expose] def IsClassicalDirichletSol (a b : ℝ) (q y : ℝ → ℝ) : Prop :=
   ContinuousOn y (Icc a b) ∧ DifferentiableOn ℝ y (Ioo a b) ∧
     DifferentiableOn ℝ (deriv y) (Ioo a b) ∧ y a = 0 ∧ y b = 0 ∧
     ∀ t ∈ Ioo a b, iteratedDeriv 2 y t + q t * y t = 0
@@ -361,7 +360,7 @@ theorem classical_lyapunov_lt {a b : ℝ} {q y : ℝ → ℝ}
 $(D_{a^+}^\alpha y)(t) + q(t) y(t) = 0$ on $(a, b)$ with $y \in C([a, b])$, $y(a) = y(b) = 0$,
 and $C^{\lfloor\alpha\rfloor_+ + 1}$ regularity of $I_{a^+}^{\lfloor\alpha\rfloor_+ + 1 - \alpha} y$
 on $(a, b)$. -/
-def IsRiemannLiouvilleDirichletSol (α a b : ℝ) (q y : ℝ → ℝ) : Prop :=
+@[expose] def IsRiemannLiouvilleDirichletSol (α a b : ℝ) (q y : ℝ → ℝ) : Prop :=
   ContinuousOn y (Icc a b) ∧ y a = 0 ∧ y b = 0 ∧
     ContDiffOn ℝ (Nat.floor α + 1 : ℕ)
       (riemannLiouvilleIntegral (((Nat.floor α + 1 : ℕ) : ℝ) - α) a y) (Ioo a b) ∧
@@ -481,7 +480,7 @@ theorem ferreira_riemannLiouville_lyapunov_two_lt {a b : ℝ} {q y : ℝ → ℝ
 /-- Ferreira's two-point Dirichlet Green's kernel for the Caputo fractional BVP:
 $G_C(t, u) = \frac{t - a}{b - a} \frac{(b - u)^{\alpha - 1}}{\Gamma(\alpha)} -
 \mathbf{1}_{u \le t} \frac{(t - u)^{\alpha - 1}}{\Gamma(\alpha)}$. -/
-noncomputable def caputoDirichletGreenKernel (α a b t u : ℝ) : ℝ :=
+@[expose] noncomputable def caputoDirichletGreenKernel (α a b t u : ℝ) : ℝ :=
   if u ≤ t then
     ((t - a) / (b - a)) * ((b - u) ^ (α - 1) / Real.Gamma α) - (t - u) ^ (α - 1) / Real.Gamma α
   else ((t - a) / (b - a)) * ((b - u) ^ (α - 1) / Real.Gamma α)
@@ -743,9 +742,8 @@ theorem kernelSupNormIcc_caputoDirichletGreenKernel {α a b : ℝ}
   rw [← abs_of_nonneg hnn, ← caputoDirichletGreenKernel_maxPoint hα₁ hab]
   exact abs_le_kernelSupNormIcc hcont hu₀ hu₀
 
-/-- Sign-change witness: for $\alpha = 3/2$ on $[0, 1]$, $G_C(1/4, 0) < 0$. -/
-theorem caputoDirichletGreenKernel_neg_witness :
-    caputoDirichletGreenKernel (3 / 2) 0 1 (1 / 4) 0 < 0 := by
+-- Sign-change witness: for $\alpha = 3/2$ on $[0, 1]$, $G_C(1/4, 0) < 0$.
+example : caputoDirichletGreenKernel (3 / 2) 0 1 (1 / 4) 0 < 0 := by
   have hsqrt : (1 / 4 : ℝ) ^ ((3 / 2 : ℝ) - 1) = 1 / 2 := by
     rw [show (1 / 4 : ℝ) = (1 / 2) ^ (2 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num)]; norm_num
   rw [caputoDirichletGreenKernel_of_le (3 / 2) 0 1 (by norm_num : (0 : ℝ) ≤ 1 / 4), sub_zero,
@@ -783,7 +781,7 @@ theorem integral_caputoDirichletGreenKernel_mul_eq_sub {α a b t : ℝ} {g : ℝ
 $({}^C D_{a^+}^\alpha y)(t) + q(t) y(t) = 0$ on $(a, b)$ using `MeasureTheory.caputoDerivExact`,
 with $y \in C([a, b])$, $y, y'$ differentiable on $(a, b)$, $y''$ interval-integrable on $a..b$,
 and $y(a) = y(b) = 0$. -/
-def IsCaputoDirichletSol (α a b : ℝ) (q y : ℝ → ℝ) : Prop :=
+@[expose] def IsCaputoDirichletSol (α a b : ℝ) (q y : ℝ → ℝ) : Prop :=
   ContinuousOn y (Icc a b) ∧ DifferentiableOn ℝ y (Ioo a b) ∧
     DifferentiableOn ℝ (deriv y) (Ioo a b) ∧ IntervalIntegrable (iteratedDeriv 2 y) volume a b ∧
     y a = 0 ∧ y b = 0 ∧ ∀ t ∈ Ioo a b, caputoDerivExact α a y t + q t * y t = 0

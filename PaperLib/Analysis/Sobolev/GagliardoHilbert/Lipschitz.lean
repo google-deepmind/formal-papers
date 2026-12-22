@@ -36,6 +36,12 @@ sharp divergence of nonconstant affine functions at the borderline `s ≥ 1`.
   `MeasureTheory.gagliardoEnergy_id_Ioo_eq_top`,
   `MeasureTheory.not_memWsp_affine_Ioo_of_one_le`, `MeasureTheory.not_memWsp_id_Ioo_of_one_le`:
   strictly positive interval witness for `s < 1` and borderline divergence at `s ≥ 1`.
+
+## References
+
+* Hafida Abbas, Abdelhalim Azzouz, Gauhar Rahman, Khidir Shaib Mohamed, *A fractional
+  variational problem on a continuous-discrete time scale: coercivity and weak solvability*,
+  arXiv:2603.14178 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

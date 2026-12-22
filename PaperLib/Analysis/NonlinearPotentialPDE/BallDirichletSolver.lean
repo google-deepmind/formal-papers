@@ -388,9 +388,10 @@ private theorem totalDegree_polyLap_mul_ballQuad_le {d : ℕ}
 private def polyLapBallQuadLM (n d : ℕ) :
     MvPolynomial.restrictTotalDegree (Fin (n + 1)) ℝ d →ₗ[ℝ]
       MvPolynomial.restrictTotalDegree (Fin (n + 1)) ℝ d where
-  toFun q := ⟨polyLap (ballQuad n * q.1),
+  toFun q := ⟨polyLap (ballQuad n * q.val),
     (MvPolynomial.mem_restrictTotalDegree _ _ _).2
-      (totalDegree_polyLap_mul_ballQuad_le ((MvPolynomial.mem_restrictTotalDegree _ _ _).1 q.2))⟩
+      (totalDegree_polyLap_mul_ballQuad_le
+          ((MvPolynomial.mem_restrictTotalDegree _ _ _).1 q.property))⟩
   map_add' q₁ q₂ := Subtype.ext (by simp only [Submodule.coe_add, mul_add, polyLap_add])
   map_smul' c q := Subtype.ext (by simp only [SetLike.val_smul, mul_smul_comm, polyLap_smul]; rfl)
 
@@ -398,9 +399,9 @@ private theorem polyLapBallQuadLM_injective (d : ℕ) :
     Function.Injective (polyLapBallQuadLM n d) := by
   rw [injective_iff_map_eq_zero]
   intro q hq
-  have hlap : polyLap (ballQuad n * q.1) = 0 := congrArg Subtype.val hq
-  let u : E → ℝ := polyEval (ballQuad n * q.1)
-  have hu_cd : ContDiff ℝ (⊤ : ℕ∞) u := contDiff_polyEval (ballQuad n * q.1)
+  have hlap : polyLap (ballQuad n * q.val) = 0 := congrArg Subtype.val hq
+  let u : E → ℝ := polyEval (ballQuad n * q.val)
+  have hu_cd : ContDiff ℝ (⊤ : ℕ∞) u := contDiff_polyEval (ballQuad n * q.val)
   have hu_zero : Set.EqOn u 0 (closedBall (0 : E) 1) := by
     refine eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier
       (isCompact_closedBall (0 : E) 1) (a := fun _ => (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))
@@ -435,15 +436,15 @@ private theorem polyLapBallQuadLM_injective (d : ℕ) :
         simp only [hdiag, hzero, map_zero, zero_mul, sub_zero, add_zero, Finset.sum_const_zero]
         have hsum : (∑ i : Fin (n + 1), _root_.fderiv ℝ (_root_.fderiv ℝ u) x
             (EuclideanSpace.single i 1) (EuclideanSpace.single i 1)) =
-            polyEval (polyLap (ballQuad n * q.1)) x := by
+            polyEval (polyLap (ballQuad n * q.val)) x := by
           simp only [u, polyLap, polyEval_sum, fderiv_fderiv_polyEval_single]
         rw [hsum, hlap]; simp [polyEval])
       (fun x hx => by
         rw [frontier_closedBall (0 : E) one_ne_zero, mem_sphere_zero_iff_norm] at hx
         simp only [u, polyEval_mul, polyEval_ballQuad, hx, one_pow, sub_self, zero_mul,
           Pi.zero_apply])
-  have hq_ball : ∀ x ∈ ball (0 : E) 1, polyEval q.1 x = 0 := fun x hx => by
-    have h0 : polyEval (ballQuad n * q.1) x = 0 := hu_zero (ball_subset_closedBall hx)
+  have hq_ball : ∀ x ∈ ball (0 : E) 1, polyEval q.val x = 0 := fun x hx => by
+    have h0 : polyEval (ballQuad n * q.val) x = 0 := hu_zero (ball_subset_closedBall hx)
     rw [polyEval_mul, polyEval_ballQuad] at h0
     have hne : ‖x‖ ^ 2 - 1 ≠ 0 := by
       have hx1 : ‖x‖ < 1 := mem_ball_zero_iff.1 hx
@@ -451,7 +452,7 @@ private theorem polyLapBallQuadLM_injective (d : ℕ) :
     exact (mul_eq_zero.1 h0).resolve_left hne
   set c : ℝ := 1 / ((n : ℝ) + 2)
   have hc_pos : 0 < c := by positivity
-  have hq_zero : q.1 = 0 := by
+  have hq_zero : q.val = 0 := by
     refine MvPolynomial.funext_set (fun _ => Ioo (-c) c)
       (fun _ => Set.Ioo_infinite (by linarith)) fun v hv => ?_
     have hx_mem : (WithLp.toLp 2 v : E) ∈ ball (0 : E) 1 := by
@@ -482,8 +483,8 @@ private theorem exists_poly_laplacian_eq (hα1 : α ≤ 1) (p : MvPolynomial (Fi
   have hsurj :=
     LinearMap.surjective_of_injective (polyLapBallQuadLM_injective (n := n) p.totalDegree)
   obtain ⟨q, hq⟩ := hsurj ⟨p, (MvPolynomial.mem_restrictTotalDegree _ _ _).2 le_rfl⟩
-  have hlap : polyLap (ballQuad n * q.1) = p := congrArg Subtype.val hq
-  let f : E → ℝ := polyEval (ballQuad n * q.1)
+  have hlap : polyLap (ballQuad n * q.val) = p := congrArg Subtype.val hq
+  let f : E → ℝ := polyEval (ballQuad n * q.val)
   have hf_cd : ContDiff ℝ 3 f := (contDiff_polyEval _).of_le (by simp)
   have hf_bdry : ∀ x : E, ‖x‖ = 1 → f x = 0 := fun x hx => by
     simp only [f, polyEval_mul, polyEval_ballQuad, hx, one_pow, sub_self, zero_mul]
@@ -832,7 +833,7 @@ private theorem tendsto_landauPolyVal (hα : 0 < α) (hα1 : α ≤ 1)
   · refine ⟨0, fun m _ => ?_⟩
     have hzero : f = 0 := norm_eq_zero.1 hf0
     have hval : |landauPolyVal f m x| ≤ 0 := by
-      simpa [hf0] using (landauPolyVal_holder_bound hα1 f m).1 x.1 x.2
+      simpa [hf0] using (landauPolyVal_holder_bound hα1 f m).1 x.val x.property
     have hfx0 : f x = 0 := by rw [hzero, HolderSpace.zero_apply]
     rw [Real.dist_eq, hfx0, sub_zero]
     exact hval.trans_lt hε
@@ -864,23 +865,23 @@ private theorem tendsto_landauPolyVal (hα : 0 < α) (hα1 : α ≤ 1)
     simpa [mul_zero] using (tendsto_pow_atTop_nhds_zero_of_lt_one hr_nn hr_lt1).const_mul Ctail
   obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.1 htail_lim) (ε / 2) (half_pos hε)
   refine ⟨N, fun m hm => ?_⟩
-  rw [Real.dist_eq, landauPolyVal_eq_shift f m x.2]
+  rw [Real.dist_eq, landauPolyVal_eq_shift f m x.property]
   have hIm_pos : 0 < landauNorm n m := landauNorm_pos n m
   have hintK : IntegrableOn (landauKer (n := n) m) (closedBall (0 : E) 4) volume :=
     (continuous_landauKer m).continuousOn.integrableOn_compact (isCompact_closedBall 0 4)
-  have hintG : IntegrableOn (fun z => landauKer m z * landauExt f (x.1 + z))
+  have hintG : IntegrableOn (fun z => landauKer m z * landauExt f (x.val + z))
       (closedBall (0 : E) 4) volume := by
-    have hcont : Continuous (fun z : E => landauKer (n := n) m z * landauExt f (x.1 + z)) :=
+    have hcont : Continuous (fun z : E => landauKer (n := n) m z * landauExt f (x.val + z)) :=
       (continuous_landauKer (n := n) m).mul
         ((continuous_landauExt f).comp (continuous_const.add continuous_id))
     exact hcont.continuousOn.integrableOn_compact (isCompact_closedBall 0 4)
   have hfx_eq : f x = (landauNorm n m)⁻¹ * ∫ z in closedBall (0 : E) 4, landauKer m z * f x := by
     rw [integral_mul_const, ← landauNorm, ← mul_assoc, inv_mul_cancel₀ hIm_pos.ne', one_mul]
   have hdiff_eq :
-      (landauNorm n m)⁻¹ * (∫ z in closedBall (0 : E) 4, landauKer m z * landauExt f (x.1 + z)) -
+      (landauNorm n m)⁻¹ * (∫ z in closedBall (0 : E) 4, landauKer m z * landauExt f (x.val + z)) -
         f x =
       (landauNorm n m)⁻¹ *
-        ∫ z in closedBall (0 : E) 4, landauKer m z * (landauExt f (x.1 + z) - f x) := by
+        ∫ z in closedBall (0 : E) 4, landauKer m z * (landauExt f (x.val + z) - f x) := by
     conv_lhs => rw [hfx_eq]
     rw [← mul_sub, ← integral_sub hintG (hintK.mul_const (f x))]
     congr 1; refine setIntegral_congr_fun measurableSet_closedBall fun z _ => by ring
@@ -891,27 +892,27 @@ private theorem tendsto_landauPolyVal (hα : 0 < α) (hα1 : α ≤ 1)
   have hS_union : S₁ ∪ S₂ = closedBall (0 : E) 4 := Set.union_sdiff_cancel hS1_sub
   have hS_disj : Disjoint S₁ S₂ := disjoint_sdiff_self_right
   have hS2_meas : MeasurableSet S₂ := measurableSet_closedBall.diff measurableSet_closedBall
-  have hintAbs : IntegrableOn (fun z => |landauKer m z * (landauExt f (x.1 + z) - f x)|)
+  have hintAbs : IntegrableOn (fun z => |landauKer m z * (landauExt f (x.val + z) - f x)|)
       (closedBall (0 : E) 4) volume :=
     ((hintG.sub (hintK.mul_const (f x))).congr_fun
       (fun z _ => by simp only [Pi.sub_apply]; ring) measurableSet_closedBall).abs
   have hsplit_int : ∫ z in closedBall (0 : E) 4,
-        |landauKer m z * (landauExt f (x.1 + z) - f x)| =
-      (∫ z in S₁, |landauKer m z * (landauExt f (x.1 + z) - f x)|) +
-      (∫ z in S₂, |landauKer m z * (landauExt f (x.1 + z) - f x)|) := by
+        |landauKer m z * (landauExt f (x.val + z) - f x)| =
+      (∫ z in S₁, |landauKer m z * (landauExt f (x.val + z) - f x)|) +
+      (∫ z in S₂, |landauKer m z * (landauExt f (x.val + z) - f x)|) := by
     rw [← hS_union, setIntegral_union hS_disj hS2_meas
       (hintAbs.mono_set hS1_sub) (hintAbs.mono_set Set.sdiff_subset)]
-  have hpart1 : ∫ z in S₁, |landauKer m z * (landauExt f (x.1 + z) - f x)| ≤
+  have hpart1 : ∫ z in S₁, |landauKer m z * (landauExt f (x.val + z) - f x)| ≤
       landauNorm n m * (ε / 2) := by
-    calc ∫ z in S₁, |landauKer m z * (landauExt f (x.1 + z) - f x)|
+    calc ∫ z in S₁, |landauKer m z * (landauExt f (x.val + z) - f x)|
         ≤ ∫ z in S₁, landauKer m z * (ε / 2) := by
           refine setIntegral_mono_on (hintAbs.mono_set hS1_sub)
             ((hintK.mono_set hS1_sub).mul_const (ε / 2)) measurableSet_closedBall fun z hz => ?_
           have hz4 : z ∈ closedBall (0 : E) 4 := hS1_sub hz
           rw [abs_mul, abs_of_nonneg (landauKer_nonneg m hz4)]
-          have hd : |landauExt f (x.1 + z) - f x| ≤ ε / 2 := by
-            rw [← landauExt_of_mem f x.2]
-            have h1 := abs_landauExt_sub_le hα1 f (x.1 + z) x.1
+          have hd : |landauExt f (x.val + z) - f x| ≤ ε / 2 := by
+            rw [← landauExt_of_mem f x.property]
+            have h1 := abs_landauExt_sub_le hα1 f (x.val + z) x.val
             rw [add_sub_cancel_left] at h1
             have hzδ : ‖z‖ ≤ δ := mem_closedBall_zero_iff.1 hz
             exact h1.trans ((mul_le_mul_of_nonneg_left
@@ -923,11 +924,11 @@ private theorem tendsto_landauPolyVal (hα : 0 < α) (hα1 : α ≤ 1)
               mul_nonneg (landauKer_nonneg m hz) (half_pos hε).le))
             (Eventually.of_forall hS1_sub)
       _ = landauNorm n m * (ε / 2) := integral_mul_const _ _
-  have hpart2 : ∫ z in S₂, |landauKer m z * (landauExt f (x.1 + z) - f x)| ≤
+  have hpart2 : ∫ z in S₂, |landauKer m z * (landauExt f (x.val + z) - f x)| ≤
       (1 - δ ^ 2 / 16) ^ m * (2 * ‖f‖) * V4 := by
     have hconst_int : IntegrableOn (fun _ : E => (1 - δ ^ 2 / 16) ^ m * (2 * ‖f‖)) S₂ volume :=
       integrableOn_const ((measure_mono Set.sdiff_subset).trans_lt measure_closedBall_lt_top).ne
-    calc ∫ z in S₂, |landauKer m z * (landauExt f (x.1 + z) - f x)|
+    calc ∫ z in S₂, |landauKer m z * (landauExt f (x.val + z) - f x)|
         ≤ ∫ _z in S₂, (1 - δ ^ 2 / 16) ^ m * (2 * ‖f‖) := by
           refine setIntegral_mono_on (hintAbs.mono_set Set.sdiff_subset) hconst_int hS2_meas
             fun z hz => ?_
@@ -936,11 +937,11 @@ private theorem tendsto_landauPolyVal (hα : 0 < α) (hα1 : α ≤ 1)
           have hker_le : landauKer m z ≤ (1 - δ ^ 2 / 16) ^ m :=
             pow_le_pow_left₀ (by have := mem_closedBall_zero_iff.1 hz.1; nlinarith [norm_nonneg z])
               (by nlinarith) m
-          have hdiff_le : |landauExt f (x.1 + z) - f x| ≤ 2 * ‖f‖ := by
-            rw [← landauExt_of_mem f x.2]
-            exact (abs_sub_le (landauExt f (x.1 + z)) 0 (landauExt f x.1)).trans (by
+          have hdiff_le : |landauExt f (x.val + z) - f x| ≤ 2 * ‖f‖ := by
+            rw [← landauExt_of_mem f x.property]
+            exact (abs_sub_le (landauExt f (x.val + z)) 0 (landauExt f x.val)).trans (by
               rw [sub_zero, zero_sub, abs_neg]
-              linarith [abs_landauExt_le f (x.1 + z), abs_landauExt_le f x.1])
+              linarith [abs_landauExt_le f (x.val + z), abs_landauExt_le f x.val])
           exact mul_le_mul hker_le hdiff_le (abs_nonneg _) (pow_nonneg hnum_pos.le m)
       _ = (volume S₂).toReal * ((1 - δ ^ 2 / 16) ^ m * (2 * ‖f‖)) := by
           rw [setIntegral_const, smul_eq_mul, Measure.real]
@@ -966,9 +967,9 @@ private theorem tendsto_landauPolyVal (hα : 0 < α) (hα1 : α ≤ 1)
       abs_of_nonneg (mul_nonneg (by positivity) (pow_nonneg hr_nn m))] at h
     exact h
   calc (landauNorm n m)⁻¹ *
-        |∫ z in closedBall (0 : E) 4, landauKer m z * (landauExt f (x.1 + z) - f x)|
+        |∫ z in closedBall (0 : E) 4, landauKer m z * (landauExt f (x.val + z) - f x)|
       ≤ (landauNorm n m)⁻¹ *
-          ∫ z in closedBall (0 : E) 4, |landauKer m z * (landauExt f (x.1 + z) - f x)| :=
+          ∫ z in closedBall (0 : E) 4, |landauKer m z * (landauExt f (x.val + z) - f x)| :=
         mul_le_mul_of_nonneg_left abs_integral_le_integral_abs (inv_nonneg.2 hIm_pos.le)
     _ ≤ (landauNorm n m)⁻¹ * (landauNorm n m * (ε / 2) + (1 - δ ^ 2 / 16) ^ m * (2 * ‖f‖) * V4) :=
         mul_le_mul_of_nonneg_left (by rw [hsplit_int]; exact add_le_add hpart1 hpart2)
@@ -1012,9 +1013,9 @@ theorem ballLaplacianZeroOpCLM_surjective (hα : 0 < α) (hα1 : α < 1) :
         ← ENNReal.ofReal_mul (by positivity)]
       refine ENNReal.ofReal_le_ofReal ?_
       rw [Real.dist_eq, hu m x, hu m y, Subtype.dist_eq, dist_eq_norm]
-      exact hhol x.1 x.2 y.1 y.2
+      exact hhol x.val x.property y.val y.property
     refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := ‖f‖) (norm_nonneg f)
-      (fun x => by rw [Real.norm_eq_abs, hu m x]; exact hsup x.1 x.2) hH).trans ?_
+      (fun x => by rw [Real.norm_eq_abs, hu m x]; exact hsup x.val x.property) hH).trans ?_
     rw [Real.coe_toNNReal _ (by positivity)]
     linarith
   have hu_bd : ∀ m : ℕ, ‖u m‖ ≤ C * (3 * ‖f‖) := fun m => by

@@ -35,6 +35,9 @@ independent entries:
 
 * R. Vershynin, *High-Dimensional Probability*, Cambridge University Press (2018),
   Proposition 2.5.2 and Theorem 4.4.5.
+* Rajarshi Saha, Naomi Sagan, Varun Srivastava, Andrea J. Goldsmith, Mert Pilanci, *Compressing
+  Large Language Models using Low Rank and Low Precision Decomposition*, arXiv:2405.18886 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -472,12 +475,12 @@ private lemma nine_pow_mul_exp_le (d m : ℕ) {t a b : ℝ}
     a * b * Real.exp (-(4 * (Real.sqrt d + Real.sqrt m + t) ^ 2)) ≤ Real.exp (-t ^ 2) := by
   have h9 : (9 : ℝ) ≤ Real.exp 3 := by
     have he : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← exp_natCast_mul]; norm_num
     rw [h3]
     exact (by norm_num : (9 : ℝ) ≤ 2.7 ^ 3).trans (pow_le_pow_left₀ (by norm_num) he 3)
   have hpow : ∀ k : ℕ, (9 : ℝ) ^ k ≤ Real.exp (3 * k) := fun k ↦ by
     calc (9 : ℝ) ^ k ≤ Real.exp 3 ^ k := pow_le_pow_left₀ (by norm_num) h9 k
-      _ = Real.exp (3 * k) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (3 * k) := by rw [← exp_natCast_mul]; ring_nf
   have hsq : (d : ℝ) + m + t ^ 2 ≤ (Real.sqrt d + Real.sqrt m + t) ^ 2 := by
     nlinarith [Real.sq_sqrt (Nat.cast_nonneg d : (0 : ℝ) ≤ d),
       Real.sq_sqrt (Nat.cast_nonneg m : (0 : ℝ) ≤ m),

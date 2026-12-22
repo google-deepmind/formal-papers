@@ -15,7 +15,6 @@ import Mathlib.Tactic.Ring
 
 /-!
 # Primes Congruent to `1` and `3` Modulo `4` in Doubling Intervals
-
 This module proves Bertrand's postulate for primes in both primitive residue classes modulo `4`
 from first principles under standard Lean axioms, together with sharp small-argument threshold
 characterizations and Chebyshev estimates twisted by the non-principal character `ZMod.χ₄`:
@@ -40,25 +39,37 @@ characterizations and Chebyshev estimates twisted by the non-principal character
 - `Chebyshev.chebyshev30Const`, `Chebyshev.chebyshev30Const_def`,
   `Chebyshev.chebyshev30Const_gt`, `Chebyshev.chebyshev30Const_lt`: Chebyshev's `30`-step constant
   `A` and six-digit rational enclosure.
-- `Chebyshev.psi_ge_chebyshev30`, `Chebyshev.psi_le_chebyshev30`: explicit lower and upper bounds
-  on `Chebyshev.psi` in terms of `Chebyshev.chebyshev30Const`.
+- `Chebyshev.psi_le_chebyshev30`, `Chebyshev.psi_ge_of_one_le`, `Chebyshev.psi_le_linear_add_log`:
+  explicit lower and upper bounds on `Chebyshev.psi` in terms of `Chebyshev.chebyshev30Const`.
 - `Chebyshev.psiChi4`, `Chebyshev.psiChi4_def`, `Chebyshev.psiChi4_apply`,
   `Chebyshev.abs_psiChi4_double_sub_le`: `χ₄`-twisted Chebyshev summatory function and its dyadic
   difference bound.
 - `Nat.exists_prime_mod_four_eq_one_in_double`, `Nat.exists_prime_mod_four_eq_three_in_double`,
-  `Nat.exists_prime_mod_four_eq_three_in_double_of_four_le`: Bertrand's postulate modulo `4` on `ℕ`.
+  `Nat.exists_prime_mod_four_eq_three_in_double_of_four_le`,
+  `Nat.exists_prime_mod_four_eq_one_in_half_window`,
+  `Nat.exists_prime_mod_four_eq_three_in_half_window`,
+  `Nat.exists_prime_mod_four_eq_one_lt_two_mul`,
+  `Nat.exists_prime_mod_four_eq_three_lt_two_mul`: Bertrand's postulate modulo `4` on `ℕ`.
 - `Nat.not_exists_prime_mod_four_eq_one_in_double_six`,
   `Nat.not_exists_prime_mod_four_eq_three_in_double_three`,
   `Nat.not_exists_prime_mod_four_eq_three_in_double_one`,
+  `Nat.not_exists_prime_mod_four_eq_one_in_half_window_twelve`,
+  `Nat.not_exists_prime_mod_four_eq_three_in_half_window_six`,
   `Nat.exists_prime_mod_four_eq_one_in_double_iff`,
-  `Nat.exists_prime_mod_four_eq_three_in_double_iff`: sharp counterexamples and complete `ℕ`
+  `Nat.exists_prime_mod_four_eq_three_in_double_iff`,
+  `Nat.exists_prime_mod_four_eq_one_in_half_window_iff`,
+  `Nat.exists_prime_mod_four_eq_three_in_half_window_iff`: sharp counterexamples and complete `ℕ`
   characterizations.
 - `Nat.infinite_prime_mod_four_eq_one`, `Nat.infinite_prime_mod_four_eq_three`: infinitude of
   primes congruent to `1` and `3` modulo `4`.
 - `Real.exists_prime_mod_four_eq_one_in_double`, `Real.exists_prime_mod_four_eq_three_in_double`,
   `Real.exists_prime_mod_four_eq_three_in_double_of_four_le`: Bertrand's postulate modulo `4` on
   real intervals `(x, 2x]`.
--/
+
+## References
+
+* Janko Bra ci c, Bojan Kuzma, *On the diameter of a super-order-commuting graph*,
+  arXiv:2401.14335 (2024) (source licensed under CC BY 4.0). -/
 
 public section
 
@@ -198,17 +209,15 @@ private lemma sum_Icc_log_bounds :
       have hsimpl : ((k : ℝ) + 1) * ((k : ℝ) / ((k : ℝ) + 1) - 1) = -1 := by field_simp; ring
       linarith [ih.2]
 
-private lemma abs_logSum_sub_le {y : ℝ} (hy : 0 ≤ y) :
-    |logSum y - (y * Real.log y - y)| ≤ Real.log (max y 1) + 1 := by
+private lemma logSum_sub_stirling_bounds {y : ℝ} (hy : 0 ≤ y) :
+    -(max (Real.log y) 0 + 1) ≤ logSum y - (y * Real.log y - y + 1) ∧
+      logSum y - (y * Real.log y - y + 1) ≤ max (Real.log y) 0 ∧
+      (1 ≤ y → -Real.log y ≤ logSum y - (y * Real.log y - y + 1)) := by
   by_cases hy1 : y < 1
-  · have hfloor : ⌊y⌋₊ < 2 := by
-      rw [Nat.floor_lt hy]
-      push_cast
-      linarith
-    have hT : logSum y = 0 := by
-      unfold logSum
-      interval_cases ⌊y⌋₊ <;> simp
-    rw [hT, zero_sub, abs_neg, max_eq_right hy1.le, Real.log_one, zero_add]
+  · have hfloor : ⌊y⌋₊ < 2 := by rw [Nat.floor_lt hy]; push_cast; linarith
+    have hT : logSum y = 0 := by unfold logSum; interval_cases ⌊y⌋₊ <;> simp
+    have hmax : max (Real.log y) 0 = 0 := max_eq_right (Real.log_nonpos hy hy1.le)
+    rw [hT, hmax, zero_add]
     rcases eq_or_lt_of_le hy with rfl | hy_pos
     · simp
     · have h1 := Real.log_le_sub_one_of_pos (inv_pos.mpr hy_pos)
@@ -217,10 +226,10 @@ private lemma abs_logSum_sub_le {y : ℝ} (hy : 0 ≤ y) :
       have hsimpl : y * (y⁻¹ - 1) = 1 - y := by field_simp
       have hylog_nonpos : y * Real.log y ≤ 0 :=
         mul_nonpos_of_nonneg_of_nonpos hy_pos.le (Real.log_nonpos hy_pos.le hy1.le)
-      rw [abs_le]
-      constructor <;> linarith
+      exact ⟨by linarith, by linarith, fun h ↦ absurd h hy1.not_ge⟩
   · push Not at hy1
-    rw [max_eq_left hy1]
+    have hmax : max (Real.log y) 0 = Real.log y := max_eq_left (Real.log_nonneg hy1)
+    rw [hmax]
     set N := ⌊y⌋₊
     have hN1 : 1 ≤ N := Nat.le_floor (by exact_mod_cast hy1)
     have hN_pos : (0 : ℝ) < N := by positivity
@@ -247,9 +256,21 @@ private lemma abs_logSum_sub_le {y : ℝ} (hy : 0 ≤ y) :
       have h2 : (N : ℝ) * Real.log N ≤ y * Real.log N :=
         mul_le_mul_of_nonneg_right hNy hlogN_nonneg
       linarith
-    change |∑ k ∈ Finset.Icc 1 N, Real.log k - (y * Real.log y - y)| ≤ Real.log y + 1
-    rw [abs_le]
-    constructor <;> linarith [hS.1, hS.2]
+    change -(Real.log y + 1) ≤ ∑ k ∈ Finset.Icc 1 N, Real.log k - (y * Real.log y - y + 1) ∧
+      ∑ k ∈ Finset.Icc 1 N, Real.log k - (y * Real.log y - y + 1) ≤ Real.log y ∧
+      (1 ≤ y → -Real.log y ≤ ∑ k ∈ Finset.Icc 1 N, Real.log k - (y * Real.log y - y + 1))
+    exact ⟨by linarith [hS.1], by linarith [hS.2], fun _ ↦ by linarith [hS.1]⟩
+
+private lemma abs_logSum_sub_le {y : ℝ} (hy : 0 ≤ y) :
+    |logSum y - (y * Real.log y - y)| ≤ Real.log (max y 1) + 1 := by
+  have hb := logSum_sub_stirling_bounds hy
+  have hlog : max (Real.log y) 0 = Real.log (max y 1) := by
+    by_cases hy1 : y ≤ 1
+    · rw [max_eq_right (Real.log_nonpos hy hy1), max_eq_right hy1, Real.log_one]
+    · push Not at hy1
+      rw [max_eq_left (Real.log_nonneg hy1.le), max_eq_left hy1.le]
+  rw [← hlog, abs_le]
+  exact ⟨by linarith [hb.1, Real.log_nonneg (le_max_right y 1)], by linarith [hb.2.1]⟩
 
 private def s30 (m : ℕ) : ℤ :=
   (m : ℤ) - ((m / 2 : ℕ) : ℤ) - ((m / 3 : ℕ) : ℤ) - ((m / 5 : ℕ) : ℤ) + ((m / 30 : ℕ) : ℤ)
@@ -470,6 +491,70 @@ theorem psi_le_chebyshev30 {x : ℝ} (hx : 1 ≤ x) :
     nlinarith
   linarith
 
+private lemma chebyshevE_bounds_of_one_le {x : ℝ} (hx : 1 ≤ x) :
+    chebyshev30Const * x - 5 * Real.log x - 2 ≤ chebyshevE x ∧
+      chebyshevE x ≤ chebyshev30Const * x + 5 * Real.log x + 2 := by
+  have hx0 : 0 < x := by linarith
+  have hcomb : (x * Real.log x - x + 1) - (x / 2 * Real.log (x / 2) - x / 2 + 1) -
+      (x / 3 * Real.log (x / 3) - x / 3 + 1) - (x / 5 * Real.log (x / 5) - x / 5 + 1) +
+      (x / 30 * Real.log (x / 30) - x / 30 + 1) = chebyshev30Const * x - 1 := by
+    rw [Real.log_div hx0.ne' (by norm_num), Real.log_div hx0.ne' (by norm_num),
+      Real.log_div hx0.ne' (by norm_num), Real.log_div hx0.ne' (by norm_num),
+      show (30 : ℝ) = 2 * 3 * 5 by norm_num, Real.log_mul (by norm_num) (by norm_num),
+      Real.log_mul (by norm_num) (by norm_num), chebyshev30Const_def]; ring
+  have hmlog : ∀ d : ℝ, 1 ≤ d → max (Real.log (x / d)) 0 ≤ Real.log x := fun d hd ↦
+    max_le (Real.log_le_log (div_pos hx0 (by linarith)) (div_le_self hx0.le hd))
+      (Real.log_nonneg hx)
+  have b1 := logSum_sub_stirling_bounds hx0.le
+  have b2 := logSum_sub_stirling_bounds (by positivity : 0 ≤ x / 2)
+  have b3 := logSum_sub_stirling_bounds (by positivity : 0 ≤ x / 3)
+  have b5 := logSum_sub_stirling_bounds (by positivity : 0 ≤ x / 5)
+  have b30 := logSum_sub_stirling_bounds (by positivity : 0 ≤ x / 30)
+  have m1 : max (Real.log x) 0 = Real.log x := max_eq_left (Real.log_nonneg hx)
+  have m2 := hmlog 2 (by norm_num); have m3 := hmlog 3 (by norm_num)
+  have m5 := hmlog 5 (by norm_num); have m30 := hmlog 30 (by norm_num)
+  have h1 := b1.2.2 hx
+  unfold chebyshevE; exact ⟨by linarith, by linarith⟩
+
+private lemma chebyshevE_le_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
+    chebyshevE x ≤ chebyshev30Const * x + 5 * max (Real.log x) 0 + 2 := by
+  rcases lt_or_ge x 1 with hx1 | hx1
+  · have hz : ∀ {y : ℝ}, y < 1 → logSum y = 0 := fun {y} hy ↦ by
+      unfold logSum; rw [Nat.floor_eq_zero.mpr hy]; simp
+    have he0 : chebyshevE x = 0 := by
+      unfold chebyshevE; rw [hz hx1, hz (by linarith), hz (by linarith),
+        hz (by linarith), hz (by linarith)]; ring
+    rw [he0]; nlinarith [chebyshev30Const_gt, le_max_right (Real.log x) 0]
+  · rw [max_eq_left (Real.log_nonneg hx1)]; exact (chebyshevE_bounds_of_one_le hx1).2
+
+/-- Explicit elementary lower bound on `Chebyshev.psi x` for all `x ≥ 1`, proved via
+Chebyshev's `30`-adic combination. -/
+theorem psi_ge_of_one_le {x : ℝ} (hx : 1 ≤ x) :
+    (921 / 1000 : ℝ) * x - 5 * Real.log x - 2 ≤ Chebyshev.psi x := by
+  nlinarith [(chebyshevE_bounds_of_one_le hx).1, chebyshevE_le_psi (by linarith : 0 ≤ x),
+    chebyshev30Const_gt]
+
+/-- Explicit elementary upper bound on `Chebyshev.psi x` for all `x ≥ 1`, obtained by iterating
+`Chebyshev.psi t ≤ E(t) + Chebyshev.psi (t / 6)` three times. -/
+theorem psi_le_linear_add_log {x : ℝ} (hx : 1 ≤ x) :
+    Chebyshev.psi x ≤ (1127 / 1000 : ℝ) * x + 15 * Real.log x + 6 := by
+  have hx0 : 0 ≤ x := by linarith
+  have hs1 := psi_sub_psi_div_six_le_chebyshevE hx0
+  have hs2 := psi_sub_psi_div_six_le_chebyshevE (by positivity : 0 ≤ x / 6)
+  have hs3 := psi_sub_psi_div_six_le_chebyshevE (by positivity : 0 ≤ x / 36)
+  rw [div_div, show (6 : ℝ) * 6 = 36 by norm_num] at hs2
+  rw [div_div, show (36 : ℝ) * 6 = 216 by norm_num] at hs3
+  have htail := Chebyshev.psi_le_const_mul_self (by positivity : 0 ≤ x / 216)
+  rw [show Real.log 4 = 2 * Real.log 2 by
+    rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]; norm_num] at htail
+  have hm : ∀ d : ℝ, 1 ≤ d → max (Real.log (x / d)) 0 ≤ Real.log x := fun d hd ↦
+    max_le (Real.log_le_log (div_pos (by linarith) (by linarith)) (div_le_self hx0 hd))
+      (Real.log_nonneg hx)
+  nlinarith [(chebyshevE_bounds_of_one_le hx).2,
+    chebyshevE_le_of_nonneg (by positivity : 0 ≤ x / 6),
+    chebyshevE_le_of_nonneg (by positivity : 0 ≤ x / 36),
+    hm 6 (by norm_num), hm 36 (by norm_num), chebyshev30Const_lt, Real.log_two_lt_d9]
+
 /-! ### Twisted Chebyshev sum with `ZMod.χ₄` and dyadic cancellation -/
 
 /-- The `χ₄`-twisted Chebyshev summatory function `∑_{1 ≤ n ≤ x} Λ(n) χ₄(n)`. -/
@@ -514,30 +599,10 @@ private lemma sChi4Nat_eq_ite (M : ℕ) :
   induction M using Nat.strong_induction_on with
   | ind M ih =>
     by_cases hM : M < 4
-    · interval_cases M
-      · simp [sChi4Nat]
-      · unfold sChi4Nat
-        rw [Finset.sum_Icc_succ_top (by omega)]
-        simp only [Finset.Icc_eq_empty_of_lt (by omega : 0 < 1), Finset.sum_empty, zero_add,
-          chi4_nat_vals]
-        norm_num
-      · unfold sChi4Nat
-        rw [show (2 : ℕ) = 1 + 1 from rfl, Finset.sum_Icc_succ_top (by omega),
-          Finset.sum_Icc_succ_top (by omega)]
-        simp only [Finset.Icc_eq_empty_of_lt (by omega : 0 < 1), Finset.sum_empty, zero_add,
-          chi4_nat_vals]
-        norm_num
-      · unfold sChi4Nat
-        rw [show (3 : ℕ) = 2 + 1 from rfl, Finset.sum_Icc_succ_top (by omega),
-          show (2 : ℕ) = 1 + 1 from rfl, Finset.sum_Icc_succ_top (by omega),
-          Finset.sum_Icc_succ_top (by omega)]
-        simp only [Finset.Icc_eq_empty_of_lt (by omega : 0 < 1), Finset.sum_empty, zero_add,
-          chi4_nat_vals]
-        norm_num
-    · have hprev := ih (M - 4) (by omega)
-      have h_eq : M = (M - 4) + 4 := by omega
+    · interval_cases M <;> simp [sChi4Nat, Finset.sum_Icc_succ_top]
+    · have h_eq : M = (M - 4) + 4 := by omega
       have hmod : (M - 4) % 4 = M % 4 := by omega
-      rw [h_eq, sChi4Nat_add_four, hprev, hmod, ← h_eq]
+      rw [h_eq, sChi4Nat_add_four, ih (M - 4) (by omega), hmod, ← h_eq]
 
 private noncomputable def logSumChi4 (y : ℝ) : ℝ :=
   ∑ n ∈ Finset.Icc 1 ⌊y⌋₊, (ZMod.χ₄ n : ℝ) * Real.log n
@@ -548,105 +613,83 @@ private lemma logSumChi4_eq_sum (y : ℝ) :
   unfold logSumChi4 sChi4Nat
   have hterm : ∀ n ∈ Finset.Icc 1 ⌊y⌋₊,
       (ZMod.χ₄ n : ℝ) * Real.log n =
-        ∑ d ∈ n.divisors, (Λ d * (ZMod.χ₄ d : ℝ)) * (ZMod.χ₄ (n / d) : ℝ) := by
-    intro n _
+        ∑ d ∈ n.divisors, (Λ d * (ZMod.χ₄ d : ℝ)) * (ZMod.χ₄ (n / d) : ℝ) := fun n _ ↦ by
     rw [← ArithmeticFunction.vonMangoldt_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun d hd ↦ ?_
     have hdn : d * (n / d) = n := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)
     have hmul : (ZMod.χ₄ d : ℝ) * (ZMod.χ₄ (n / d) : ℝ) = (ZMod.χ₄ n : ℝ) := by
       have hm : ZMod.χ₄ (d * (n / d) : ℕ) = ZMod.χ₄ d * ZMod.χ₄ (n / d) := by
         push_cast; exact map_mul ZMod.χ₄ _ _
-      rw [hdn] at hm
-      exact_mod_cast hm.symm
+      rw [hdn] at hm; exact_mod_cast hm.symm
     calc (ZMod.χ₄ n : ℝ) * Λ d = Λ d * ((ZMod.χ₄ d : ℝ) * (ZMod.χ₄ (n / d) : ℝ)) := by
           rw [hmul, mul_comm]
       _ = (Λ d * (ZMod.χ₄ d : ℝ)) * (ZMod.χ₄ (n / d) : ℝ) := by ring
   rw [Finset.sum_congr rfl hterm,
     sum_Icc_sum_divisors_mul ⌊y⌋₊ (fun d ↦ Λ d * (ZMod.χ₄ d : ℝ)) (fun m ↦ (ZMod.χ₄ m : ℝ))]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [Nat.floor_div_natCast]
+  exact Finset.sum_congr rfl fun d _ ↦ by rw [Nat.floor_div_natCast]
 
-private lemma log_nat_nonneg (n : ℕ) : 0 ≤ Real.log (n : ℝ) := by
-  rcases n with _ | n
-  · simp
-  · exact Real.log_nonneg (by exact_mod_cast Nat.succ_pos n)
-
-private lemma log_nat_mono {a b : ℕ} (hab : a ≤ b) : Real.log (a : ℝ) ≤ Real.log (b : ℝ) := by
-  rcases eq_or_lt_of_le (Nat.zero_le a) with rfl | ha_pos
-  · simpa using log_nat_nonneg b
-  · exact Real.log_le_log (by positivity) (by exact_mod_cast hab)
-
-private lemma logSumChi4_four_mul_bounds (k : ℕ) :
-    -Real.log ((4 * k : ℕ) : ℝ) ≤
-        ∑ n ∈ Finset.Icc 1 (4 * k), (ZMod.χ₄ n : ℝ) * Real.log n ∧
-      ∑ n ∈ Finset.Icc 1 (4 * k), (ZMod.χ₄ n : ℝ) * Real.log n ≤ 0 := by
-  induction k with
-  | zero => simp
-  | succ m ih =>
-    have hstep :
-        ∑ n ∈ Finset.Icc 1 (4 * (m + 1)), (ZMod.χ₄ n : ℝ) * Real.log n =
-          (∑ n ∈ Finset.Icc 1 (4 * m), (ZMod.χ₄ n : ℝ) * Real.log n) +
-            Real.log ((4 * m + 1 : ℕ) : ℝ) - Real.log ((4 * m + 3 : ℕ) : ℝ) := by
-      have h4 : 4 * (m + 1) = (4 * m + 3) + 1 := by omega
-      have h3 : 4 * m + 3 = (4 * m + 2) + 1 := by omega
-      have h2 : 4 * m + 2 = (4 * m + 1) + 1 := by omega
-      rw [h4, Finset.sum_Icc_succ_top (by omega), h3, Finset.sum_Icc_succ_top (by omega),
-        h2, Finset.sum_Icc_succ_top (by omega), Finset.sum_Icc_succ_top (by omega)]
-      have hc1 : (ZMod.χ₄ (4 * m + 1 : ℕ) : ℝ) = 1 := by
-        rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-      have hc2 : (ZMod.χ₄ ((4 * m + 1) + 1 : ℕ) : ℝ) = 0 := by
-        rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-      have hc3 : (ZMod.χ₄ (((4 * m + 1) + 1) + 1 : ℕ) : ℝ) = -1 := by
-        rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-      have hc4 : (ZMod.χ₄ ((((4 * m + 1) + 1) + 1) + 1 : ℕ) : ℝ) = 0 := by
-        rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-      have hn3 : (((4 * m + 1) + 1) + 1 : ℕ) = 4 * m + 3 := by omega
-      rw [hc1, hc2, hc3, hc4, hn3]
-      ring
-    rw [hstep]
-    have h01 := log_nat_mono (by omega : 4 * m ≤ 4 * m + 1)
-    have h13 := log_nat_mono (by omega : 4 * m + 1 ≤ 4 * m + 3)
-    have h34 := log_nat_mono (by omega : 4 * m + 3 ≤ 4 * (m + 1))
-    exact ⟨by linarith [ih.1], by linarith [ih.2]⟩
+private lemma log_nat_mono {a b : ℕ} (ha : 0 < a) (hab : a ≤ b) :
+    Real.log (a : ℝ) ≤ Real.log (b : ℝ) :=
+  Real.log_le_log (Nat.cast_pos.mpr ha) (Nat.cast_le.mpr hab)
 
 private lemma abs_logSumChi4_le {y : ℝ} (hy : 0 ≤ y) :
     |logSumChi4 y| ≤ Real.log (max y 1) := by
-  unfold logSumChi4
-  set N := ⌊y⌋₊
-  suffices hN : |∑ n ∈ Finset.Icc 1 N, (ZMod.χ₄ n : ℝ) * Real.log n| ≤ Real.log (N : ℝ) by
-    rcases eq_or_lt_of_le (Nat.zero_le N) with hN0 | hN_pos
-    · rw [← hN0, Nat.cast_zero, Real.log_zero] at hN
-      rw [← hN0]
-      exact le_trans hN (Real.log_nonneg (le_max_right y 1))
-    · refine le_trans hN (Real.log_le_log (by positivity) ?_)
-      exact le_trans (Nat.floor_le hy) (le_max_left y 1)
-  set k := N / 4
-  have hbase := logSumChi4_four_mul_bounds k
-  have h00 := log_nat_nonneg (4 * k)
-  have h01 := log_nat_mono (by omega : 4 * k ≤ 4 * k + 1)
-  have h12 := log_nat_mono (by omega : 4 * k + 1 ≤ 4 * k + 2)
-  have h23 := log_nat_mono (by omega : 4 * k + 2 ≤ 4 * k + 3)
-  have hc1 : (ZMod.χ₄ (4 * k + 1 : ℕ) : ℝ) = 1 := by
-    rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-  have hc2 : (ZMod.χ₄ (4 * k + 2 : ℕ) : ℝ) = 0 := by
-    rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-  have hc3 : (ZMod.χ₄ (4 * k + 3 : ℕ) : ℝ) = -1 := by
-    rw [chi4_nat_vals]; split_ifs <;> first | omega | rfl
-  have hrem : N = 4 * k ∨ N = 4 * k + 1 ∨ N = 4 * k + 2 ∨ N = 4 * k + 3 := by omega
-  rcases hrem with hN_eq | hN_eq | hN_eq | hN_eq
-  · rw [hN_eq, abs_le]; exact ⟨hbase.1, le_trans hbase.2 h00⟩
-  · rw [hN_eq, Finset.sum_Icc_succ_top (by omega), hc1, one_mul, abs_le]
-    constructor <;> linarith [hbase.1, hbase.2]
-  · have hs2 : 4 * k + 2 = (4 * k + 1) + 1 := by omega
-    rw [hN_eq, hs2, Finset.sum_Icc_succ_top (by omega), Finset.sum_Icc_succ_top (by omega),
-      ← hs2, hc1, hc2, one_mul, zero_mul, add_zero, abs_le]
-    constructor <;> linarith [hbase.1, hbase.2]
-  · have hs3 : 4 * k + 3 = (4 * k + 2) + 1 := by omega
-    have hs2 : 4 * k + 2 = (4 * k + 1) + 1 := by omega
-    rw [hN_eq, hs3, Finset.sum_Icc_succ_top (by omega), hs2,
-      Finset.sum_Icc_succ_top (by omega), Finset.sum_Icc_succ_top (by omega),
-      ← hs2, ← hs3, hc1, hc2, hc3, one_mul, zero_mul, neg_one_mul, add_zero, abs_le]
-    constructor <;> linarith [hbase.1, hbase.2]
+  let s : ℕ → ℝ := fun m ↦ ∑ n ∈ Finset.Icc 1 m, (ZMod.χ₄ n : ℝ) * Real.log n
+  have hs_succ : ∀ m : ℕ,
+      s (m + 1) = s m + (ZMod.χ₄ (m + 1 : ℕ) : ℝ) * Real.log ((m + 1 : ℕ) : ℝ) := fun m ↦ by
+    simpa [s] using
+      Finset.sum_Icc_succ_top (Nat.succ_pos m) (fun n : ℕ ↦ (ZMod.χ₄ n : ℝ) * Real.log n)
+  have hr1 : ∀ q, s (4 * q + 1) = s (4 * q) + Real.log ((4 * q + 1 : ℕ) : ℝ) := fun q ↦ by
+    rw [hs_succ, chi4_nat_vals]
+    split_ifs <;> first | omega | (push_cast; ring)
+  have hr2 : ∀ q, s (4 * q + 2) = s (4 * q + 1) := fun q ↦ by
+    rw [show 4 * q + 2 = (4 * q + 1) + 1 by omega, hs_succ,
+      show (4 * q + 1) + 1 = 4 * q + 2 by omega, chi4_nat_vals]
+    split_ifs <;> first | omega | simp
+  have hr3 : ∀ q, s (4 * q + 3) = s (4 * q + 1) - Real.log ((4 * q + 3 : ℕ) : ℝ) := fun q ↦ by
+    rw [show 4 * q + 3 = (4 * q + 2) + 1 by omega, hs_succ, hr2,
+      show (4 * q + 2) + 1 = 4 * q + 3 by omega, chi4_nat_vals]
+    split_ifs <;> first | omega | (push_cast; ring)
+  have hr4 : ∀ q, s (4 * (q + 1)) = s (4 * q + 3) := fun q ↦ by
+    rw [show 4 * (q + 1) = (4 * q + 3) + 1 by omega, hs_succ,
+      show (4 * q + 3) + 1 = 4 * q + 4 by omega, chi4_nat_vals]
+    split_ifs <;> first | omega | simp
+  have hs4_np : ∀ q, s (4 * q) ≤ 0 := fun q ↦ by
+    induction q with
+    | zero => simp [s]
+    | succ q ih =>
+      linarith [hr4 q, hr3 q, hr1 q, log_nat_mono (by omega) (by omega : 4 * q + 1 ≤ 4 * q + 3)]
+  have hs41_nn : ∀ q, 0 ≤ s (4 * q + 1) := fun q ↦ by
+    induction q with
+    | zero => simp [s]
+    | succ q ih =>
+      linarith [hr1 (q + 1), hr4 q, hr3 q,
+        log_nat_mono (by omega) (by omega : 4 * q + 3 ≤ 4 * (q + 1) + 1)]
+  suffices hN : |s ⌊y⌋₊| ≤ Real.log (⌊y⌋₊ : ℝ) by
+    change |s ⌊y⌋₊| ≤ Real.log (max y 1)
+    rcases eq_or_lt_of_le (Nat.zero_le ⌊y⌋₊) with h0 | hpos
+    · rw [← h0]; simpa [s] using Real.log_nonneg (le_max_right y 1)
+    · exact hN.trans (Real.log_le_log (by positivity) ((Nat.floor_le hy).trans (le_max_left y 1)))
+  set N := ⌊y⌋₊; let q := N / 4
+  have hdiv : N = 4 * q + N % 4 := (Nat.div_add_mod N 4).symm
+  rcases (by omega : N % 4 = 0 ∨ N % 4 = 1 ∨ N % 4 = 2 ∨ N % 4 = 3) with hr | hr | hr | hr
+  · rw [hr, add_zero] at hdiv; rw [hdiv]
+    rcases eq_or_ne q 0 with hq0 | hq0
+    · simp [s, hq0]
+    · rw [show q = (q - 1) + 1 by omega]
+      have hlog0 := log_nat_mono (by omega) (by omega : 4 * (q - 1) + 3 ≤ 4 * (q - 1 + 1))
+      exact abs_le.mpr ⟨by linarith [hr4 (q - 1), hr3 (q - 1), hs41_nn (q - 1)],
+        by linarith [hs4_np (q - 1 + 1), Real.log_natCast_nonneg (4 * (q - 1 + 1))]⟩
+  · rw [hr] at hdiv; rw [hdiv]
+    exact abs_le.mpr ⟨by linarith [hs41_nn q, Real.log_natCast_nonneg (4 * q + 1)],
+      by linarith [hr1 q, hs4_np q]⟩
+  · rw [hr] at hdiv; rw [hdiv]
+    have hlog2 := log_nat_mono (by omega) (by omega : 4 * q + 1 ≤ 4 * q + 2)
+    exact abs_le.mpr ⟨by linarith [hr2 q, hs41_nn q, Real.log_natCast_nonneg (4 * q + 2)],
+      by linarith [hr2 q, hr1 q, hs4_np q]⟩
+  · rw [hr] at hdiv; rw [hdiv]
+    exact abs_le.mpr ⟨by linarith [hr3 q, hs41_nn q],
+      by linarith [hr4 q, hs4_np (q + 1), Real.log_natCast_nonneg (4 * q + 3)]⟩
 
 private def gChi4 (m : ℕ) : ℝ :=
   sChi4Nat m - sChi4Nat (m / 2)
@@ -1186,24 +1229,14 @@ private lemma cover_of_checkChainAux {r : ℕ} :
     · exact cover_of_checkChainAux hrest (by omega) hnt
 
 private def chain1 : List LucasCert :=
-  [ ⟨17, 3, [(2, 4)]⟩,
-    ⟨29, 2, [(2, 2), (7, 1)]⟩,
-    ⟨41, 6, [(2, 3), (5, 1)]⟩,
-    ⟨73, 5, [(2, 3), (3, 2)]⟩,
-    ⟨113, 3, [(2, 4), (7, 1)]⟩,
-    ⟨197, 2, [(2, 2), (7, 2)]⟩,
-    ⟨337, 10, [(2, 4), (3, 1), (7, 1)]⟩,
-    ⟨673, 5, [(2, 5), (3, 1), (7, 1)]⟩,
-    ⟨1297, 10, [(2, 4), (3, 4)]⟩,
-    ⟨2593, 7, [(2, 5), (3, 4)]⟩,
-    ⟨4861, 11, [(2, 2), (3, 5), (5, 1)]⟩,
-    ⟨9721, 7, [(2, 3), (3, 5), (5, 1)]⟩,
-    ⟨19441, 13, [(2, 4), (3, 5), (5, 1)]⟩,
-    ⟨37633, 5, [(2, 8), (3, 1), (7, 2)]⟩,
-    ⟨72901, 2, [(2, 2), (3, 6), (5, 2)]⟩,
-    ⟨144061, 2, [(2, 2), (3, 1), (5, 1), (7, 4)]⟩,
-    ⟨286721, 11, [(2, 13), (5, 1), (7, 1)]⟩,
-    ⟨562501, 14, [(2, 2), (3, 2), (5, 6)]⟩,
+  [ ⟨17, 3, [(2, 4)]⟩, ⟨29, 2, [(2, 2), (7, 1)]⟩, ⟨41, 6, [(2, 3), (5, 1)]⟩,
+    ⟨73, 5, [(2, 3), (3, 2)]⟩, ⟨113, 3, [(2, 4), (7, 1)]⟩, ⟨197, 2, [(2, 2), (7, 2)]⟩,
+    ⟨337, 10, [(2, 4), (3, 1), (7, 1)]⟩, ⟨673, 5, [(2, 5), (3, 1), (7, 1)]⟩,
+    ⟨1297, 10, [(2, 4), (3, 4)]⟩, ⟨2593, 7, [(2, 5), (3, 4)]⟩,
+    ⟨4861, 11, [(2, 2), (3, 5), (5, 1)]⟩, ⟨9721, 7, [(2, 3), (3, 5), (5, 1)]⟩,
+    ⟨19441, 13, [(2, 4), (3, 5), (5, 1)]⟩, ⟨37633, 5, [(2, 8), (3, 1), (7, 2)]⟩,
+    ⟨72901, 2, [(2, 2), (3, 6), (5, 2)]⟩, ⟨144061, 2, [(2, 2), (3, 1), (5, 1), (7, 4)]⟩,
+    ⟨286721, 11, [(2, 13), (5, 1), (7, 1)]⟩, ⟨562501, 14, [(2, 2), (3, 2), (5, 6)]⟩,
     ⟨1125001, 7, [(2, 3), (3, 2), (5, 6)]⟩,
     ⟨2236081, 17, [(2, 4), (3, 1), (5, 1), (7, 1), (11, 3)]⟩,
     ⟨4455001, 19, [(2, 3), (3, 4), (5, 4), (11, 1)]⟩,
@@ -1219,25 +1252,16 @@ private lemma checkChain1_ok :
     checkChainAux 1 chain1Head chain1 (10 ^ 8) = true := by decide
 
 private def chain3 : List LucasCert :=
-  [ ⟨11, 2, [(2, 1), (5, 1)]⟩,
-    ⟨19, 2, [(2, 1), (3, 2)]⟩,
-    ⟨31, 3, [(2, 1), (3, 1), (5, 1)]⟩,
-    ⟨43, 3, [(2, 1), (3, 1), (7, 1)]⟩,
-    ⟨71, 7, [(2, 1), (5, 1), (7, 1)]⟩,
-    ⟨127, 3, [(2, 1), (3, 2), (7, 1)]⟩,
-    ⟨251, 6, [(2, 1), (5, 3)]⟩,
+  [ ⟨11, 2, [(2, 1), (5, 1)]⟩, ⟨19, 2, [(2, 1), (3, 2)]⟩, ⟨31, 3, [(2, 1), (3, 1), (5, 1)]⟩,
+    ⟨43, 3, [(2, 1), (3, 1), (7, 1)]⟩, ⟨71, 7, [(2, 1), (5, 1), (7, 1)]⟩,
+    ⟨127, 3, [(2, 1), (3, 2), (7, 1)]⟩, ⟨251, 6, [(2, 1), (5, 3)]⟩,
     ⟨491, 2, [(2, 1), (5, 1), (7, 2)]⟩,
-    ⟨883, 2, [(2, 1), (3, 2), (7, 2)]⟩,
-    ⟨1471, 6, [(2, 1), (3, 1), (5, 1), (7, 2)]⟩,
-    ⟨2647, 3, [(2, 1), (3, 3), (7, 2)]⟩,
-    ⟨4051, 10, [(2, 1), (3, 4), (5, 2)]⟩,
-    ⟨7351, 6, [(2, 1), (3, 1), (5, 2), (7, 2)]⟩,
-    ⟨14407, 19, [(2, 1), (3, 1), (7, 4)]⟩,
+    ⟨883, 2, [(2, 1), (3, 2), (7, 2)]⟩, ⟨1471, 6, [(2, 1), (3, 1), (5, 1), (7, 2)]⟩,
+    ⟨2647, 3, [(2, 1), (3, 3), (7, 2)]⟩, ⟨4051, 10, [(2, 1), (3, 4), (5, 2)]⟩,
+    ⟨7351, 6, [(2, 1), (3, 1), (5, 2), (7, 2)]⟩, ⟨14407, 19, [(2, 1), (3, 1), (7, 4)]⟩,
     ⟨28351, 6, [(2, 1), (3, 4), (5, 2), (7, 1)]⟩,
-    ⟨51031, 3, [(2, 1), (3, 6), (5, 1), (7, 1)]⟩,
-    ⟨85751, 14, [(2, 1), (5, 3), (7, 3)]⟩,
-    ⟨168071, 7, [(2, 1), (5, 1), (7, 5)]⟩,
-    ⟨328051, 2, [(2, 1), (3, 8), (5, 2)]⟩,
+    ⟨51031, 3, [(2, 1), (3, 6), (5, 1), (7, 1)]⟩, ⟨85751, 14, [(2, 1), (5, 3), (7, 3)]⟩,
+    ⟨168071, 7, [(2, 1), (5, 1), (7, 5)]⟩, ⟨328051, 2, [(2, 1), (3, 8), (5, 2)]⟩,
     ⟨641411, 6, [(2, 1), (5, 1), (7, 3), (11, 1), (17, 1)]⟩,
     ⟨1275751, 3, [(2, 1), (3, 6), (5, 3), (7, 1)]⟩,
     ⟨2539351, 6, [(2, 1), (3, 5), (5, 2), (11, 1), (19, 1)]⟩,
@@ -1363,37 +1387,107 @@ theorem infinite_prime_mod_four_eq_three : {p : ℕ | p.Prime ∧ p % 4 = 3}.Inf
     exists_prime_mod_four_eq_three_in_double (show 7 ≤ max n 7 by omega)
   exact ⟨p, ⟨hp, hmod⟩, lt_of_le_of_lt (le_max_left n 7) hgt⟩
 
+private lemma half_lt_cast_iff_lt_two_mul {n p : ℕ} : (n : ℝ) / 2 < (p : ℝ) ↔ n < 2 * p := by
+  rw [div_lt_iff₀ two_pos, show (p : ℝ) * 2 = ((2 * p : ℕ) : ℝ) by push_cast; ring, Nat.cast_lt]
+
+/-- **Erdős's Modulo-4 Bertrand Theorem (`p % 4 = 3`, natural-number form)**: for every `n ≥ 7`,
+there exists a prime `p` with `p % 4 = 3`, `n < 2 * p`, and `p ≤ n`. -/
+theorem exists_prime_mod_four_eq_three_lt_two_mul {n : ℕ} (hn : 7 ≤ n) :
+    ∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ n < 2 * p ∧ p ≤ n := by
+  rcases eq_or_lt_of_le hn with rfl | h8
+  · exact ⟨7, by norm_num, by decide, by omega, le_rfl⟩
+  · obtain ⟨p, hgt, hle, hp, hmod⟩ :=
+      exists_prime_mod_four_eq_three_in_double_of_four_le (by omega : 4 ≤ n / 2)
+    exact ⟨p, hp, hmod, by omega, by omega⟩
+
+/-- **Erdős's Modulo-4 Bertrand Theorem (`p % 4 = 3`, half-window form)**: for every `n ≥ 7`,
+there exists a prime `p` with `p % 4 = 3` and `(n : ℝ) / 2 < p ≤ n`. -/
+theorem exists_prime_mod_four_eq_three_in_half_window {n : ℕ} (hn : 7 ≤ n) :
+    ∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ (n : ℝ) / 2 < (p : ℝ) ∧ p ≤ n :=
+  let ⟨p, hp, hmod, hgt, hle⟩ := exists_prime_mod_four_eq_three_lt_two_mul hn
+  ⟨p, hp, hmod, half_lt_cast_iff_lt_two_mul.mpr hgt, hle⟩
+
+/-- Exact classification of all natural numbers `n` whose half-window `(n / 2, n]` contains a
+prime `p ≡ 3 (mod 4)`: such a prime exists if and only if `n ∉ {0, 1, 2, 6}`. -/
+theorem exists_prime_mod_four_eq_three_in_half_window_iff (n : ℕ) :
+    (∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ (n : ℝ) / 2 < (p : ℝ) ∧ p ≤ n) ↔
+      n ∉ ({0, 1, 2, 6} : Finset ℕ) := by
+  simp only [half_lt_cast_iff_lt_two_mul, Finset.mem_insert, Finset.mem_singleton, not_or]
+  by_cases hn7 : 7 ≤ n
+  · exact ⟨fun _ ↦ by omega, fun _ ↦ exists_prime_mod_four_eq_three_lt_two_mul hn7⟩
+  · exact ⟨fun ⟨p, _, hmod, h1, h2⟩ ↦ by omega,
+      fun _ ↦ ⟨3, by norm_num, by decide, by omega, by omega⟩⟩
+
+/-- Sharpness counterexample at `n = 6`: the half-window `(3, 6]` contains no prime congruent to
+`3` modulo `4` (its only prime is `5 ≡ 1 (mod 4)`). -/
+theorem not_exists_prime_mod_four_eq_three_in_half_window_six :
+    ¬∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ (6 : ℝ) / 2 < (p : ℝ) ∧ p ≤ 6 := by
+  intro h; rw [← Nat.cast_ofNat (n := 6), exists_prime_mod_four_eq_three_in_half_window_iff] at h
+  exact h (by decide)
+
+/-- **Erdős's Modulo-4 Bertrand Theorem (`p % 4 = 1`, natural-number form)**: for every `n ≥ 13`,
+there exists a prime `p` with `p % 4 = 1`, `n < 2 * p`, and `p ≤ n`. -/
+theorem exists_prime_mod_four_eq_one_lt_two_mul {n : ℕ} (hn : 13 ≤ n) :
+    ∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ n < 2 * p ∧ p ≤ n := by
+  rcases eq_or_lt_of_le hn with rfl | h14
+  · exact ⟨13, by norm_num, by decide, by omega, le_rfl⟩
+  · obtain ⟨p, hgt, hle, hp, hmod⟩ := exists_prime_mod_four_eq_one_in_double (by omega : 7 ≤ n / 2)
+    exact ⟨p, hp, hmod, by omega, by omega⟩
+
+/-- **Erdős's Modulo-4 Bertrand Theorem (`p % 4 = 1`, half-window form)**: for every `n ≥ 13`,
+there exists a prime `p` with `p % 4 = 1` and `(n : ℝ) / 2 < p ≤ n`. -/
+theorem exists_prime_mod_four_eq_one_in_half_window {n : ℕ} (hn : 13 ≤ n) :
+    ∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ (n : ℝ) / 2 < (p : ℝ) ∧ p ≤ n :=
+  let ⟨p, hp, hmod, hgt, hle⟩ := exists_prime_mod_four_eq_one_lt_two_mul hn
+  ⟨p, hp, hmod, half_lt_cast_iff_lt_two_mul.mpr hgt, hle⟩
+
+/-- Exact classification of all natural numbers `n` whose half-window `(n / 2, n]` contains a
+prime `p ≡ 1 (mod 4)`: such a prime exists if and only if
+`n ∉ {0, 1, 2, 3, 4, 10, 11, 12}`. -/
+theorem exists_prime_mod_four_eq_one_in_half_window_iff (n : ℕ) :
+    (∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ (n : ℝ) / 2 < (p : ℝ) ∧ p ≤ n) ↔
+      n ∉ ({0, 1, 2, 3, 4, 10, 11, 12} : Finset ℕ) := by
+  simp only [half_lt_cast_iff_lt_two_mul, Finset.mem_insert, Finset.mem_singleton, not_or]
+  by_cases hn13 : 13 ≤ n
+  · exact ⟨fun _ ↦ by omega, fun _ ↦ exists_prime_mod_four_eq_one_lt_two_mul hn13⟩
+  · refine ⟨fun ⟨p, hp, hmod, h1, h2⟩ ↦ ?_,
+      fun _ ↦ ⟨5, by norm_num, by decide, by omega, by omega⟩⟩
+    have hp2 := hp.two_le
+    have hp9 : p ≠ 9 := by rintro rfl; norm_num at hp
+    omega
+
+/-- Sharpness counterexample at `n = 12`: the half-window `(6, 12]` contains no prime congruent to
+`1` modulo `4` (its primes are `7` and `11`, both congruent to `3` modulo `4`). -/
+theorem not_exists_prime_mod_four_eq_one_in_half_window_twelve :
+    ¬∃ p : ℕ, p.Prime ∧ p % 4 = 1 ∧ (12 : ℝ) / 2 < (p : ℝ) ∧ p ≤ 12 := by
+  intro h; rw [← Nat.cast_ofNat (n := 12), exists_prime_mod_four_eq_one_in_half_window_iff] at h
+  exact h (by decide)
+
 end Nat
 
 namespace Real
 
+private lemma exists_prime_mod_four_in_double_of_nat {k r : ℕ} {x : ℝ} (hx : (k : ℝ) ≤ x)
+    (H : ∀ n, k ≤ n → ∃ p, n < p ∧ p ≤ 2 * n ∧ p.Prime ∧ p % 4 = r) :
+    ∃ p : ℕ, x < (p : ℝ) ∧ (p : ℝ) ≤ 2 * x ∧ p.Prime ∧ p % 4 = r := by
+  obtain ⟨p, hgt, hle, hp, hmod⟩ := H ⌊x⌋₊ (Nat.le_floor (by exact_mod_cast hx))
+  exact ⟨p, (Nat.lt_floor_add_one x).trans_le (by exact_mod_cast (by omega : ⌊x⌋₊ + 1 ≤ p)),
+    (by exact_mod_cast hle : (p : ℝ) ≤ 2 * ⌊x⌋₊).trans
+      (by linarith [Nat.floor_le ((Nat.cast_nonneg k).trans hx)]), hp, hmod⟩
+
 /-- Real-interval Bertrand theorem for primes congruent to `1` modulo `4`: for every `x ≥ 7`,
 there exists a prime `p` with `x < p ≤ 2x` and `p ≡ 1 (mod 4)`. -/
 theorem exists_prime_mod_four_eq_one_in_double {x : ℝ} (hx : 7 ≤ x) :
-    ∃ p : ℕ, x < (p : ℝ) ∧ (p : ℝ) ≤ 2 * x ∧ p.Prime ∧ p % 4 = 1 := by
-  have hn : 7 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-  obtain ⟨p, hgt, hle, hp, hmod⟩ := Nat.exists_prime_mod_four_eq_one_in_double hn
-  have hx_lt : x < (p : ℝ) := by
-    have h2 : (⌊x⌋₊ : ℝ) + 1 ≤ (p : ℝ) := by exact_mod_cast (by omega : ⌊x⌋₊ + 1 ≤ p)
-    linarith [Nat.lt_floor_add_one x]
-  have hp_le : (p : ℝ) ≤ 2 * x := by
-    have h1 : (p : ℝ) ≤ 2 * (⌊x⌋₊ : ℝ) := by exact_mod_cast hle
-    linarith [Nat.floor_le (by linarith : 0 ≤ x)]
-  exact ⟨p, hx_lt, hp_le, hp, hmod⟩
+    ∃ p : ℕ, x < (p : ℝ) ∧ (p : ℝ) ≤ 2 * x ∧ p.Prime ∧ p % 4 = 1 :=
+  exists_prime_mod_four_in_double_of_nat (k := 7) hx fun _ ↦
+    Nat.exists_prime_mod_four_eq_one_in_double
 
 /-- Real-interval Bertrand theorem for primes congruent to `3` modulo `4` from the sharp threshold
 `x ≥ 4`: for every `x ≥ 4`, there exists a prime `p` with `x < p ≤ 2x` and `p ≡ 3 (mod 4)`. -/
 theorem exists_prime_mod_four_eq_three_in_double_of_four_le {x : ℝ} (hx : 4 ≤ x) :
-    ∃ p : ℕ, x < (p : ℝ) ∧ (p : ℝ) ≤ 2 * x ∧ p.Prime ∧ p % 4 = 3 := by
-  have hn : 4 ≤ ⌊x⌋₊ := Nat.le_floor (by exact_mod_cast hx)
-  obtain ⟨p, hgt, hle, hp, hmod⟩ := Nat.exists_prime_mod_four_eq_three_in_double_of_four_le hn
-  have hx_lt : x < (p : ℝ) := by
-    have h2 : (⌊x⌋₊ : ℝ) + 1 ≤ (p : ℝ) := by exact_mod_cast (by omega : ⌊x⌋₊ + 1 ≤ p)
-    linarith [Nat.lt_floor_add_one x]
-  have hp_le : (p : ℝ) ≤ 2 * x := by
-    have h1 : (p : ℝ) ≤ 2 * (⌊x⌋₊ : ℝ) := by exact_mod_cast hle
-    linarith [Nat.floor_le (by linarith : 0 ≤ x)]
-  exact ⟨p, hx_lt, hp_le, hp, hmod⟩
+    ∃ p : ℕ, x < (p : ℝ) ∧ (p : ℝ) ≤ 2 * x ∧ p.Prime ∧ p % 4 = 3 :=
+  exists_prime_mod_four_in_double_of_nat (k := 4) hx fun _ ↦
+    Nat.exists_prime_mod_four_eq_three_in_double_of_four_le
 
 /-- Real-interval Bertrand theorem for primes congruent to `3` modulo `4` at the common threshold
 `x ≥ 7`: for every `x ≥ 7`, there exists a prime `p` with `x < p ≤ 2x` and `p ≡ 3 (mod 4)`. -/

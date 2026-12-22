@@ -110,10 +110,11 @@ theorem ConstructivePreOrdinal.ne_of_lt (α : ConstructivePreOrdinal.{u}) {x y :
 /-- The strict initial segment `{x : α // α.lt x a}` below an element `a : α`. -/
 def initSeg (α : ConstructivePreOrdinal.{u}) (a : α) : ConstructivePreOrdinal.{u} where
   carrier := {x : α // α.lt x a}
-  lt x y := α.lt x.1 y.1
+  lt x y := α.lt x.val y.val
   trans := α.trans
   ext {x y} h := Subtype.ext (α.ext fun z =>
-    ⟨fun hz => (h ⟨z, α.trans hz x.2⟩).mp hz, fun hz => (h ⟨z, α.trans hz y.2⟩).mpr hz⟩)
+    ⟨fun hz => (h ⟨z, α.trans hz x.property⟩).mp hz, fun hz => (h ⟨z,
+      α.trans hz y.property⟩).mpr hz⟩)
   wf := InvImage.wf Subtype.val α.wf
 
 /-- Unfolding identity for the carrier of `ConstructiveOrdinal.initSeg`. -/
@@ -123,7 +124,7 @@ theorem initSeg_carrier_def (α : ConstructivePreOrdinal.{u}) (a : α) :
 /-- Strict ordering in `initSeg α a` reduces to `α.lt` on underlying elements. -/
 @[simp]
 theorem initSeg_lt_iff (α : ConstructivePreOrdinal.{u}) (a : α) (x y : initSeg α a) :
-    (initSeg α a).lt x y ↔ α.lt x.1 y.1 := Iff.rfl
+    (initSeg α a).lt x y ↔ α.lt x.val y.val := Iff.rfl
 
 /-- Any relation isomorphism between two `ConstructivePreOrdinal`s is unique. -/
 instance relIso_subsingleton (α : ConstructivePreOrdinal.{u}) (β : ConstructivePreOrdinal.{v}) :
@@ -140,50 +141,51 @@ instance relIso_subsingleton (α : ConstructivePreOrdinal.{u}) (β : Constructiv
       rw [← g.apply_symm_apply b, ← IH (g.symm b) hza]; exact f.map_rel_iff.mpr hza
 
 private theorem initSeg_relIso_val_eq {α : ConstructivePreOrdinal.{u}} {a b : α}
-    (e : (initSeg α a).lt ≃r (initSeg α b).lt) (x : initSeg α a) : (e x).1 = x.1 := by
-  refine (initSeg α a).wf.induction (C := fun y => (e y).1 = y.1) x fun y IH => α.ext fun w => ?_
+    (e : (initSeg α a).lt ≃r (initSeg α b).lt) (x : initSeg α a) : (e x).val = x.val := by
+  refine (initSeg α a).wf.induction (C :=
+    fun y => (e y).val = y.val) x fun y IH => α.ext fun w => ?_
   constructor
   · intro hw
-    let w' : initSeg α b := ⟨w, α.trans hw (e y).2⟩
+    let w' : initSeg α b := ⟨w, α.trans hw (e y).property⟩
     have hez : e (e.symm w') = w' := e.apply_symm_apply w'
     have hzy : (initSeg α a).lt (e.symm w') y := e.map_rel_iff.mp (by rw [hez]; exact hw)
-    have h1 : (e (e.symm w')).1 = (e.symm w').1 := IH (e.symm w') hzy
-    change α.lt (e.symm w').1 y.1 at hzy; rwa [← h1, hez] at hzy
+    have h1 : (e (e.symm w')).val = (e.symm w').val := IH (e.symm w') hzy
+    change α.lt (e.symm w').val y.val at hzy; rwa [← h1, hez] at hzy
   · intro hw
-    let w' : initSeg α a := ⟨w, α.trans hw y.2⟩
-    have h1 : (e w').1 = w := IH w' hw
+    let w' : initSeg α a := ⟨w, α.trans hw y.property⟩
+    have h1 : (e w').val = w := IH w' hw
     have h2 : (initSeg α b).lt (e w') (e y) := e.map_rel_iff.mpr hw
-    change α.lt (e w').1 (e y).1 at h2; rwa [h1] at h2
+    change α.lt (e w').val (e y).val at h2; rwa [h1] at h2
 
 /-- If `initSeg α a` and `initSeg α b` are relation-isomorphic, then `a = b`. -/
 theorem initSeg_relIso_eq {α : ConstructivePreOrdinal.{u}} {a b : α}
     (e : (initSeg α a).lt ≃r (initSeg α b).lt) : a = b :=
   α.ext fun w =>
     ⟨fun hwa => by
-      have h1 := initSeg_relIso_val_eq e ⟨w, hwa⟩; have h2 := (e ⟨w, hwa⟩).2; rwa [h1] at h2,
+      have h1 := initSeg_relIso_val_eq e ⟨w, hwa⟩; have h2 := (e ⟨w, hwa⟩).property; rwa [h1] at h2,
      fun hwb => by
-      have h1 := initSeg_relIso_val_eq e.symm ⟨w, hwb⟩; have h2 := (e.symm ⟨w, hwb⟩).2
+      have h1 := initSeg_relIso_val_eq e.symm ⟨w, hwb⟩; have h2 := (e.symm ⟨w, hwb⟩).property
       rwa [h1] at h2⟩
 
 /-- No `ConstructivePreOrdinal` is relation-isomorphic to any of its own strict initial
 segments. -/
 theorem initSeg_relIso_self {α : ConstructivePreOrdinal.{u}} {a : α}
     (e : α.lt ≃r (initSeg α a).lt) : False := by
-  have hval : ∀ x : α, (e x).1 = x := by
+  have hval : ∀ x : α, (e x).val = x := by
     intro x
-    refine α.wf.induction (C := fun y => (e y).1 = y) x fun y IH => α.ext fun w => ?_
+    refine α.wf.induction (C := fun y => (e y).val = y) x fun y IH => α.ext fun w => ?_
     constructor
     · intro hw
-      let w' : initSeg α a := ⟨w, α.trans hw (e y).2⟩
+      let w' : initSeg α a := ⟨w, α.trans hw (e y).property⟩
       have hez : e (e.symm w') = w' := e.apply_symm_apply w'
       have hzy : α.lt (e.symm w') y := e.map_rel_iff.mp (by rw [hez]; exact hw)
-      have h1 : (e (e.symm w')).1 = e.symm w' := IH (e.symm w') hzy
+      have h1 : (e (e.symm w')).val = e.symm w' := IH (e.symm w') hzy
       rwa [← h1, hez] at hzy
     · intro hw
-      have h1 : (e w).1 = w := IH w hw
+      have h1 : (e w).val = w := IH w hw
       have h2 : (initSeg α a).lt (e w) (e y) := e.map_rel_iff.mpr hw
-      change α.lt (e w).1 (e y).1 at h2; rwa [h1] at h2
-  have ha : α.lt (e a).1 a := (e a).2; rw [hval a] at ha; exact irrefl α a ha
+      change α.lt (e w).val (e y).val at h2; rwa [h1] at h2
+  have ha : α.lt (e a).val a := (e a).property; rw [hval a] at ha; exact irrefl α a ha
 
 instance (α : ConstructivePreOrdinal.{u}) (a : α) : IsEmpty (α.lt ≃r (initSeg α a).lt) :=
   ⟨initSeg_relIso_self⟩
@@ -191,37 +193,38 @@ instance (α : ConstructivePreOrdinal.{u}) (a : α) : IsEmpty (α.lt ≃r (initS
 /-- Congruence of strict initial segments along a relation isomorphism `e : α.lt ≃r β.lt`. -/
 def initSegCongr {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdinal.{v}}
     (e : α.lt ≃r β.lt) (a : α) : (initSeg α a).lt ≃r (initSeg β (e a)).lt where
-  toFun x := ⟨e x.1, e.map_rel_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.map_rel_iff.mp (by rw [e.apply_symm_apply]; exact y.2)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.map_rel_iff.mpr x.property⟩
+  invFun y := ⟨e.symm y.val, e.map_rel_iff.mp (by rw [e.apply_symm_apply]; exact y.property)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_rel_iff
 
 /-- Unfolding identity for `ConstructiveOrdinal.initSegCongr`. -/
 theorem initSegCongr_def {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdinal.{v}}
     (e : α.lt ≃r β.lt) (a : α) (x : initSeg α a) :
-    (initSegCongr e a x).1 = e x.1 := rfl
+    (initSegCongr e a x).val = e x.val := rfl
 
 /-- Application of `ConstructiveOrdinal.initSegCongr`. -/
 @[simp] theorem initSegCongr_apply {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdinal.{v}}
     (e : α.lt ≃r β.lt) (a : α) (x : initSeg α a) :
-    initSegCongr e a x = ⟨e x.1, e.map_rel_iff.mpr x.2⟩ := rfl
+    initSegCongr e a x = ⟨e x.val, e.map_rel_iff.mpr x.property⟩ := rfl
 
 /-- Canonical relation isomorphism identifying `initSeg (initSeg α a) b` with
 `initSeg α b.1`. -/
 def initSegInitSeg (α : ConstructivePreOrdinal.{u}) (a : α) (b : initSeg α a) :
-    (initSeg (initSeg α a) b).lt ≃r (initSeg α b.1).lt where
-  toFun x := ⟨x.1.1, x.2⟩; invFun y := ⟨⟨y.1, α.trans y.2 b.2⟩, y.2⟩
+    (initSeg (initSeg α a) b).lt ≃r (initSeg α b.val).lt where
+  toFun x := ⟨x.val.val, x.property⟩; invFun y :=
+    ⟨⟨y.val, α.trans y.property b.property⟩, y.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_rel_iff' := Iff.rfl
 
 /-- Unfolding identity for `ConstructiveOrdinal.initSegInitSeg`. -/
 theorem initSegInitSeg_def (α : ConstructivePreOrdinal.{u}) (a : α) (b : initSeg α a)
-    (x : initSeg (initSeg α a) b) : (initSegInitSeg α a b x).1 = x.1.1 := rfl
+    (x : initSeg (initSeg α a) b) : (initSegInitSeg α a b x).val = x.val.val := rfl
 
 /-- Application of `ConstructiveOrdinal.initSegInitSeg`. -/
 @[simp] theorem initSegInitSeg_apply (α : ConstructivePreOrdinal.{u}) (a : α)
     (b : initSeg α a) (x : initSeg (initSeg α a) b) :
-    initSegInitSeg α a b x = ⟨x.1.1, x.2⟩ := rfl
+    initSegInitSeg α a b x = ⟨x.val.val, x.property⟩ := rfl
 
 /-! ### Simulations -/
 
@@ -287,13 +290,13 @@ theorem ofRelIso_def {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdi
 /-- Canonical inclusion of `initSeg α a` into `α` as a simulation. -/
 def initSeg (α : ConstructivePreOrdinal.{u}) (a : α) :
     Simulation (ConstructiveOrdinal.initSeg α a) α where
-  toFun := Subtype.val; map_lt h := h; exists_lt {x b} hb := ⟨⟨b, α.trans hb x.2⟩, hb, rfl⟩
+  toFun := Subtype.val; map_lt h := h; exists_lt {x b} hb := ⟨⟨b, α.trans hb x.property⟩, hb, rfl⟩
 /-- Unfolding identity for `Simulation.initSeg`. -/
 theorem initSeg_def (α : ConstructivePreOrdinal.{u}) (a : α) :
     (Simulation.initSeg α a : ConstructiveOrdinal.initSeg α a → α) = Subtype.val := rfl
 /-- Application of `Simulation.initSeg`. -/
 @[simp] theorem initSeg_apply (α : ConstructivePreOrdinal.{u}) (a : α)
-    (x : ConstructiveOrdinal.initSeg α a) : Simulation.initSeg α a x = x.1 := rfl
+    (x : ConstructiveOrdinal.initSeg α a) : Simulation.initSeg α a x = x.val := rfl
 
 /-- There is at most one simulation between any two `ConstructivePreOrdinal`s. -/
 instance subsingleton (α : ConstructivePreOrdinal.{u}) (β : ConstructivePreOrdinal.{v}) :
@@ -328,19 +331,21 @@ theorem reflect_lt {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdina
 noncomputable def initSegIso {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdinal.{v}}
     (f : Simulation α β) (a : α) :
     (ConstructiveOrdinal.initSeg α a).lt ≃r (ConstructiveOrdinal.initSeg β (f a)).lt where
-  toFun x := ⟨f x.1, f.map_lt x.2⟩
-  invFun y := ⟨Classical.choose (f.exists_lt y.2), (Classical.choose_spec (f.exists_lt y.2)).1⟩
-  left_inv x := Subtype.ext (f.injective (Classical.choose_spec (f.exists_lt (f.map_lt x.2))).2)
-  right_inv y := Subtype.ext (Classical.choose_spec (f.exists_lt y.2)).2
+  toFun x := ⟨f x.val, f.map_lt x.property⟩
+  invFun y := ⟨Classical.choose (f.exists_lt y.property),
+    (Classical.choose_spec (f.exists_lt y.property)).1⟩
+  left_inv x := Subtype.ext (f.injective (Classical.choose_spec (f.exists_lt
+      (f.map_lt x.property))).2)
+  right_inv y := Subtype.ext (Classical.choose_spec (f.exists_lt y.property)).2
   map_rel_iff' := ⟨fun h => f.reflect_lt h, fun h => f.map_lt h⟩
 /-- Unfolding identity for `Simulation.initSegIso`. -/
 theorem initSegIso_def {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdinal.{v}}
     (f : Simulation α β) (a : α) (x : ConstructiveOrdinal.initSeg α a) :
-    (f.initSegIso a x).1 = f x.1 := rfl
+    (f.initSegIso a x).val = f x.val := rfl
 /-- Application of `Simulation.initSegIso`. -/
 @[simp] theorem initSegIso_apply {α : ConstructivePreOrdinal.{u}} {β : ConstructivePreOrdinal.{v}}
     (f : Simulation α β) (a : α) (x : ConstructiveOrdinal.initSeg α a) :
-    f.initSegIso a x = ⟨f x.1, f.map_lt x.2⟩ := rfl
+    f.initSegIso a x = ⟨f x.val, f.map_lt x.property⟩ := rfl
 
 /-- A surjective simulation upgrades to a relation isomorphism. -/
 noncomputable def toRelIsoOfSurjective {α : ConstructivePreOrdinal.{u}}
@@ -477,7 +482,7 @@ theorem lt_trans {x y z : ConstructiveOrd.{u}} : x < y → y < z → x < z := by
   rcases Quotient.exists_rep y with ⟨β, rfl⟩
   rcases Quotient.exists_rep z with ⟨γ, rfl⟩
   rintro ⟨b, ⟨f⟩⟩ ⟨c, ⟨g⟩⟩
-  exact ⟨(g b).1, ⟨f.trans ((initSegCongr g b).trans (initSegInitSeg γ c (g b)))⟩⟩
+  exact ⟨(g b).val, ⟨f.trans ((initSegCongr g b).trans (initSegInitSeg γ c (g b)))⟩⟩
 
 /-- Mixed strict-weak transitivity `x < y → y ≤ z → x < z` on `ConstructiveOrd`. -/
 theorem lt_of_lt_of_le {x y z : ConstructiveOrd.{u}} : x < y → y ≤ z → x < z := by
@@ -572,7 +577,7 @@ private theorem acc_mk_initSeg (α : ConstructivePreOrdinal.{u}) (a : α) :
   rcases Quotient.exists_rep y with ⟨γ, rfl⟩
   change mk γ < mk (initSeg α x) at hy; obtain ⟨b, ⟨e⟩⟩ := lt_mk_iff.mp hy
   change Acc ((· < ·) : ConstructiveOrd.{u} → ConstructiveOrd.{u} → Prop) (mk γ)
-  rw [sound (e.trans (initSegInitSeg α x b))]; exact IH b.1 b.2
+  rw [sound (e.trans (initSegInitSeg α x b))]; exact IH b.val b.property
 
 /-- Strict ordering `<` on `ConstructiveOrd.{u}` is well-founded. -/
 theorem wf : WellFounded ((· < ·) : ConstructiveOrd.{u} → ConstructiveOrd.{u} → Prop) := by
@@ -594,9 +599,9 @@ private theorem initSeg_relIso_lt {α : ConstructivePreOrdinal.{u}} {β : Constr
   have e₁ : (initSeg α a₁).lt ≃r (initSeg (initSeg α a₂) u₁).lt := (initSegInitSeg α a₂ u₁).symm
   have e₂ : (initSeg (initSeg α a₂) u₁).lt ≃r (initSeg (initSeg β b₂) (ea₂ u₁)).lt :=
     initSegCongr ea₂ u₁
-  have e₃ : (initSeg (initSeg β b₂) (ea₂ u₁)).lt ≃r (initSeg β (ea₂ u₁).1).lt :=
+  have e₃ : (initSeg (initSeg β b₂) (ea₂ u₁)).lt ≃r (initSeg β (ea₂ u₁).val).lt :=
     initSegInitSeg β b₂ (ea₂ u₁)
-  exact (initSeg_relIso_eq (ea₁.symm.trans (e₁.trans (e₂.trans e₃)))) ▸ (ea₂ u₁).2
+  exact (initSeg_relIso_eq (ea₁.symm.trans (e₁.trans (e₂.trans e₃)))) ▸ (ea₂ u₁).property
 
 /-- The large constructive pre-ordinal `ConstructivePreOrdinal.{u + 1}` whose carrier is
 `ConstructiveOrd.{u}` and whose ordering is `<`. -/
@@ -637,8 +642,8 @@ theorem preOrdinal_def : preOrdinal.{u}.carrier = ConstructiveOrd.{u} := rfl
 
 theorem preOrdinal_lt_exists {α : ConstructivePreOrdinal.{u}}
     (y : initSeg preOrdinal.{u} (mk α)) :
-    ∃ a : α, (mk (initSeg α a) : preOrdinal.{u}) = y.1 := by
-  let z : ConstructiveOrd.{u} := y.1; have hz : z < mk α := y.2
+    ∃ a : α, (mk (initSeg α a) : preOrdinal.{u}) = y.val := by
+  let z : ConstructiveOrd.{u} := y.val; have hz : z < mk α := y.property
   obtain ⟨γ, hγ⟩ := Quotient.exists_rep z; have hγ' : mk γ = z := hγ; rw [← hγ'] at hz
   obtain ⟨a, ⟨e⟩⟩ := lt_mk_iff.mp hz
   exact ⟨a, by change mk (initSeg α a) = z; rw [← hγ']; exact sound e.symm⟩
@@ -659,12 +664,12 @@ noncomputable def preOrdinalInitSegIso (α : ConstructivePreOrdinal.{u}) :
   map_rel_iff' := fun {a₁ a₂} =>
     ⟨fun h => by
       obtain ⟨b, ⟨e⟩⟩ := lt_mk_iff.mp (show mk (initSeg α a₁) < mk (initSeg α a₂) from h)
-      exact (initSeg_relIso_eq (e.trans (initSegInitSeg α a₂ b))) ▸ b.2,
+      exact (initSeg_relIso_eq (e.trans (initSegInitSeg α a₂ b))) ▸ b.property,
      fun ha => ⟨⟨a₁, ha⟩, ⟨(initSegInitSeg α a₂ ⟨a₁, ha⟩).symm⟩⟩⟩
 
 /-- Unfolding identity for `ConstructiveOrdinal.preOrdinalInitSegIso`. -/
 theorem preOrdinalInitSegIso_def (α : ConstructivePreOrdinal.{u}) (a : α) :
-    (preOrdinalInitSegIso α a).1 = (mk (initSeg α a) : preOrdinal.{u}) := rfl
+    (preOrdinalInitSegIso α a).val = (mk (initSeg α a) : preOrdinal.{u}) := rfl
 /-- Application of `ConstructiveOrdinal.preOrdinalInitSegIso`. -/
 @[simp] theorem preOrdinalInitSegIso_apply (α : ConstructivePreOrdinal.{u}) (a : α) :
     preOrdinalInitSegIso α a = ⟨mk (initSeg α a), mk_initSeg_lt α a⟩ := rfl
@@ -771,11 +776,11 @@ theorem lift_lt_iff {x y : ConstructiveOrd.{u}} :
   constructor
   · rintro ⟨⟨b⟩, ⟨e⟩⟩
     exact ⟨b, ⟨(liftPreRelIso.{v, u} α).trans (e.trans
-      { toFun := fun z => ⟨z.1.down, z.2⟩, invFun := fun z => ⟨ULift.up z.1, z.2⟩,
+      { toFun := fun z => ⟨z.val.down, z.property⟩, invFun := fun z => ⟨ULift.up z.val, z.property⟩,
         left_inv := fun _ => rfl, right_inv := fun _ => rfl, map_rel_iff' := Iff.rfl })⟩⟩
   · rintro ⟨b, ⟨e⟩⟩
     exact ⟨ULift.up b, ⟨(liftPreRelIso.{v, u} α).symm.trans (e.trans
-      { toFun := fun z => ⟨ULift.up z.1, z.2⟩, invFun := fun z => ⟨z.1.down, z.2⟩,
+      { toFun := fun z => ⟨ULift.up z.val, z.property⟩, invFun := fun z => ⟨z.val.down, z.property⟩,
         left_inv := fun _ => rfl, right_inv := fun _ => rfl, map_rel_iff' := Iff.rfl })⟩⟩
 
 /-- `ConstructiveOrdinal.lift` preserves and reflects `≤`. -/
@@ -886,7 +891,7 @@ theorem finOrd_def (n : ℕ) : finOrd.{u} n = mk (finOrdPre.{u} n) := rfl
 theorem finOrd_strictMono {m n : ℕ} (hmn : m < n) : finOrd.{u} m < finOrd.{u} n :=
   ⟨ULift.up ⟨_, hmn⟩, ⟨{
     toFun := fun x => ⟨ULift.up ⟨x.down.val, Nat.lt_trans x.down.isLt hmn⟩, x.down.isLt⟩
-    invFun := fun y => ULift.up ⟨y.1.down.val, y.2⟩
+    invFun := fun y => ULift.up ⟨y.val.down.val, y.property⟩
     left_inv := fun _ => rfl, right_inv := fun _ => rfl, map_rel_iff' := Iff.rfl }⟩⟩
 
 /-- Strict inequality on finite ordinals `finOrd m < finOrd n` reduces to `m < n`. -/
@@ -977,9 +982,9 @@ theorem ofProp_def (P : Prop) : ofProp.{u} P = mk (ofPropPre.{u} P) := rfl
 theorem zero_lt_ofProp_iff (P : Prop) : (0 : ConstructiveOrd.{u}) < ofProp.{u} P ↔ P :=
   ⟨fun ⟨⟨⟨h⟩⟩, _⟩ => h, fun h => ⟨ULift.up (PLift.up h), ⟨{
     toFun := fun x => PEmpty.elim x
-    invFun := fun x => False.elim x.2
+    invFun := fun x => False.elim x.property
     left_inv := fun x => PEmpty.elim x
-    right_inv := fun x => False.elim x.2
+    right_inv := fun x => False.elim x.property
     map_rel_iff' := fun {x} => PEmpty.elim x }⟩⟩⟩
 
 /-- When `P` holds, `ofProp P = 1`. -/
@@ -1031,7 +1036,7 @@ theorem propOrd_def : propOrd.{u} = mk propOrdPre.{u} := rfl
 `ofPropPre P.down`. -/
 def propOrdPreInitSegIso (P : propOrdPre.{u}) :
     (initSeg propOrdPre.{u} P).lt ≃r (ofPropPre.{u} P.down).lt where
-  toFun x := ULift.up (PLift.up x.2.2)
+  toFun x := ULift.up (PLift.up x.property.2)
   invFun y := ⟨ULift.up False, False.elim, y.down.down⟩
   left_inv := by
     rintro ⟨⟨Q⟩, hnotQ, _⟩; apply Subtype.ext; apply ULift.ext; exact propext ⟨False.elim, hnotQ⟩
@@ -1041,10 +1046,10 @@ def propOrdPreInitSegIso (P : propOrdPre.{u}) :
     exact ⟨fun h => False.elim h, fun h => False.elim (hnotQ₂ h.2)⟩
 /-- Unfolding identity for `ConstructiveOrdinal.propOrdPreInitSegIso`. -/
 theorem propOrdPreInitSegIso_def (P : propOrdPre.{u}) (x : initSeg propOrdPre.{u} P) :
-    propOrdPreInitSegIso P x = ULift.up (PLift.up x.2.2) := rfl
+    propOrdPreInitSegIso P x = ULift.up (PLift.up x.property.2) := rfl
 /-- Forward application of `ConstructiveOrdinal.propOrdPreInitSegIso`. -/
 @[simp] theorem propOrdPreInitSegIso_apply (P : propOrdPre.{u}) (x : initSeg propOrdPre.{u} P) :
-    propOrdPreInitSegIso P x = ULift.up (PLift.up x.2.2) := rfl
+    propOrdPreInitSegIso P x = ULift.up (PLift.up x.property.2) := rfl
 /-- Inverse application of `ConstructiveOrdinal.propOrdPreInitSegIso`. -/
 @[simp] theorem propOrdPreInitSegIso_symm_apply (P : propOrdPre.{u}) (y : ofPropPre.{u} P.down) :
     (propOrdPreInitSegIso P).symm y = ⟨ULift.up False, False.elim, y.down.down⟩ := rfl
@@ -1079,7 +1084,7 @@ theorem omegaOrd_def : omegaOrd.{u} = mk omegaOrdPre.{u} := rfl
 theorem finOrd_lt_omegaOrd (n : ℕ) : finOrd.{u} n < omegaOrd.{u} :=
   ⟨ULift.up n, ⟨{
     toFun := fun x => ⟨⟨x.down.val⟩, x.down.isLt⟩
-    invFun := fun y => ⟨⟨y.1.down, y.2⟩⟩
+    invFun := fun y => ⟨⟨y.val.down, y.property⟩⟩
     left_inv := fun _ => rfl, right_inv := fun _ => rfl, map_rel_iff' := Iff.rfl }⟩⟩
 
 end ConstructiveOrdinal
@@ -1147,8 +1152,8 @@ theorem zero_lt_iff_one_le (x : ConstructiveOrd.{u}) :
   trans HasLeast α
   · exact ⟨fun ⟨a, ⟨e⟩⟩ => ⟨a, fun z hz => PEmpty.elim (e.symm ⟨z, hz⟩)⟩,
       fun ⟨a, ha⟩ => ⟨a, ⟨{
-        toFun := fun x => PEmpty.elim x, invFun := fun z => False.elim (ha z.1 z.2),
-        left_inv := fun x => PEmpty.elim x, right_inv := fun z => False.elim (ha z.1 z.2),
+        toFun := fun x => PEmpty.elim x, invFun := fun z => False.elim (ha z.val z.property),
+        left_inv := fun x => PEmpty.elim x, right_inv := fun z => False.elim (ha z.val z.property),
         map_rel_iff' := fun {x} => PEmpty.elim x }⟩⟩⟩
   · exact (hasLeastOrd_mk_iff α).symm
 
@@ -1159,13 +1164,13 @@ def PosSubtype (α : ConstructivePreOrdinal.{u}) : Type u :=
 theorem posSubtype_def (α : ConstructivePreOrdinal.{u}) :
     PosSubtype α = {x : α // (0 : ConstructiveOrd.{u}) < mk (initSeg α x)} := rfl
 /-- Strict ordering relation inherited by `PosSubtype α`. -/
-def posRel (α : ConstructivePreOrdinal.{u}) (x y : PosSubtype α) : Prop := α.lt x.1 y.1
+def posRel (α : ConstructivePreOrdinal.{u}) (x y : PosSubtype α) : Prop := α.lt x.val y.val
 /-- Unfolding identity for `ConstructiveOrdinal.posRel`. -/
 theorem posRel_def (α : ConstructivePreOrdinal.{u}) (x y : PosSubtype α) :
-    posRel α x y = α.lt x.1 y.1 := rfl
+    posRel α x y = α.lt x.val y.val := rfl
 /-- Strict ordering on `PosSubtype α` reduces to `α.lt` on underlying elements. -/
 @[simp] theorem posRel_iff (α : ConstructivePreOrdinal.{u}) (x y : PosSubtype α) :
-    posRel α x y ↔ α.lt x.1 y.1 := Iff.rfl
+    posRel α x y ↔ α.lt x.val y.val := Iff.rfl
 
 /-- Membership in `PosSubtype α` is equivalent to lying strictly above a least element of `α`. -/
 theorem mem_posSubtype_iff (α : ConstructivePreOrdinal.{u}) (x : α) :
@@ -1173,8 +1178,9 @@ theorem mem_posSubtype_iff (α : ConstructivePreOrdinal.{u}) (x : α) :
   ⟨fun ⟨⟨x₀, hx₀x⟩, ⟨e⟩⟩ => ⟨x₀, fun z hzx₀ =>
       PEmpty.elim (e.symm ⟨⟨z, α.trans hzx₀ hx₀x⟩, hzx₀⟩), hx₀x⟩,
    fun ⟨x₀, hx₀, hx₀x⟩ => ⟨⟨x₀, hx₀x⟩, ⟨{
-      toFun := fun z => PEmpty.elim z, invFun := fun z => False.elim (hx₀ z.1.1 z.2),
-      left_inv := fun z => PEmpty.elim z, right_inv := fun z => False.elim (hx₀ z.1.1 z.2),
+      toFun := fun z => PEmpty.elim z, invFun := fun z => False.elim (hx₀ z.val.val z.property),
+      left_inv := fun z => PEmpty.elim z, right_inv :=
+        fun z => False.elim (hx₀ z.val.val z.property),
       map_rel_iff' := fun {z} => PEmpty.elim z }⟩⟩⟩
 
 /-- An element `a : α` is a trichotomous least element of `α` if `a` is least and comparable
@@ -1281,22 +1287,22 @@ theorem posNonMinSubtype_def (α : ConstructivePreOrdinal.{u}) :
     PosNonMinSubtype α = {x : α // ¬ IsLeast α x} := rfl
 /-- Strict ordering relation inherited by `PosNonMinSubtype α`. -/
 def posNonMinRel (α : ConstructivePreOrdinal.{u}) (x y : PosNonMinSubtype α) : Prop :=
-  α.lt x.1 y.1
+  α.lt x.val y.val
 /-- Unfolding identity for `ConstructiveOrdinal.posNonMinRel`. -/
 theorem posNonMinRel_def (α : ConstructivePreOrdinal.{u}) (x y : PosNonMinSubtype α) :
-    posNonMinRel α x y = α.lt x.1 y.1 := rfl
+    posNonMinRel α x y = α.lt x.val y.val := rfl
 /-- Strict ordering on `PosNonMinSubtype α` reduces to `α.lt` on underlying elements. -/
 @[simp] theorem posNonMinRel_iff (α : ConstructivePreOrdinal.{u}) (x y : PosNonMinSubtype α) :
-    posNonMinRel α x y ↔ α.lt x.1 y.1 := Iff.rfl
+    posNonMinRel α x y ↔ α.lt x.val y.val := Iff.rfl
 
 /-- Canonical embedding from `PosSubtype α` into `PosNonMinSubtype α`. -/
 def posSubtypeToPosNonMinSubtype (α : ConstructivePreOrdinal.{u}) (x : PosSubtype α) :
     PosNonMinSubtype α :=
-  ⟨x.1, fun h => by
-    obtain ⟨x₀, _, hx₀x⟩ := (mem_posSubtype_iff α x.1).mp x.2; exact h x₀ hx₀x⟩
+  ⟨x.val, fun h => by
+    obtain ⟨x₀, _, hx₀x⟩ := (mem_posSubtype_iff α x.val).mp x.property; exact h x₀ hx₀x⟩
 /-- Unfolding identity for `ConstructiveOrdinal.posSubtypeToPosNonMinSubtype`. -/
 theorem posSubtypeToPosNonMinSubtype_def (α : ConstructivePreOrdinal.{u}) (x : PosSubtype α) :
-    (posSubtypeToPosNonMinSubtype α x).1 = x.1 := rfl
+    (posSubtypeToPosNonMinSubtype α x).val = x.val := rfl
 
 /-- A pre-ordinal `α` is discrete if equality on `α` is constructively decidable. -/
 def IsDiscretePre (α : ConstructivePreOrdinal.{u}) : Prop := ∀ x y : α, x = y ∨ x ≠ y

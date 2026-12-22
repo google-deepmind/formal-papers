@@ -26,6 +26,11 @@ column `j` increasing east).
   `minRow`, `maxRow`, `minCol`, `maxCol`, `numRows`, `numCols`, `transposeCells`,
   `maxRow_minCol_mem`, `minRow_maxCol_mem`, `shiftCells`, `normalizeCells`, `IsNormalized`,
   `SameShape`, `rowCount`, `diagramRowLens`, `srl`.
+
+## References
+
+* Amanda Burcroff, Nicholas Ovenhouse, Ralf Schiffler, Sylvester W. Zhang, *Higher $q$-Continued
+  Fractions*, arXiv:2408.06902 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,34 +145,35 @@ def listNatToPNat : (l : List ℕ) → (∀ a ∈ l, 0 < a) → List ℕ+
 /-- Canonical equivalence between `StrictPartitionOf n` and `Nat.Partition.distincts n`. -/
 def strictPartitionOfEquivDistincts (n : ℕ) : StrictPartitionOf n ≃ Nat.Partition.distincts n where
   toFun α := ⟨{
-      parts := (α.1.map PNat.val : Multiset ℕ)
+      parts := (α.val.map PNat.val : Multiset ℕ)
       parts_pos hi := by
         rcases List.mem_map.mp (Multiset.mem_coe.mp hi) with ⟨a, _, rfl⟩; exact a.pos
-      parts_sum := by rw [Multiset.sum_coe, ← NSym.compWeight_def]; exact α.2.2 }, by
+      parts_sum := by rw [Multiset.sum_coe, ← NSym.compWeight_def]; exact α.property.2 }, by
     simp only [Nat.Partition.distincts, mem_filter, mem_univ, true_and]
-    exact Multiset.coe_nodup.mpr ((List.nodup_map_iff PNat.coe_injective).mpr α.2.1.nodup)⟩
+    exact Multiset.coe_nodup.mpr ((List.nodup_map_iff PNat.coe_injective).mpr α.property.1.nodup)⟩
   invFun p :=
-    let s := p.1.parts.sort (· ≥ ·)
-    have hp : ∀ a ∈ s, 0 < a := fun _ ha ↦ p.1.parts_pos ((Multiset.mem_sort _).mp ha)
+    let s := p.val.parts.sort (· ≥ ·)
+    have hp : ∀ a ∈ s, 0 < a := fun _ ha ↦ p.val.parts_pos ((Multiset.mem_sort _).mp ha)
     have hm : (listNatToPNat s hp).map PNat.val = s := map_val_listNatToPNat s hp
     ⟨listNatToPNat s hp, isStrict_iff_isSemiStrict_and_nodup.mpr ⟨by
-        have h : s.Pairwise (· ≥ ·) := Multiset.pairwise_sort p.1.parts (· ≥ ·)
+        have h : s.Pairwise (· ≥ ·) := Multiset.pairwise_sort p.val.parts (· ≥ ·)
         rwa [← hm, List.pairwise_map] at h, (List.nodup_map_iff PNat.coe_injective).mp <| by
-        rw [hm, ← Multiset.coe_nodup, Multiset.sort_eq]; simpa [Nat.Partition.distincts] using p.2⟩,
-      by rw [NSym.compWeight_def, hm, ← Multiset.sum_coe, Multiset.sort_eq]; exact p.1.parts_sum⟩
+        rw [hm, ← Multiset.coe_nodup, Multiset.sort_eq]; simpa [Nat.Partition.distincts] using
+            p.property⟩,
+      by rw [NSym.compWeight_def, hm, ← Multiset.sum_coe, Multiset.sort_eq]; exact p.val.parts_sum⟩
   left_inv α := Subtype.ext <| List.map_injective_iff.mpr PNat.coe_injective <| by
     dsimp only; rw [map_val_listNatToPNat]
-    simpa [sortPartition_eq_self α.2.1.isSemiStrict] using
-      (map_val_sortPartition_eq_sort_parts α.1).symm
+    simpa [sortPartition_eq_self α.property.1.isSemiStrict] using
+      (map_val_sortPartition_eq_sort_parts α.val).symm
   right_inv p := Subtype.ext <| Nat.Partition.ext <| by
     dsimp only; rw [map_val_listNatToPNat, Multiset.sort_eq]
 
 @[simp] theorem strictPartitionOfEquivDistincts_apply_parts (n : ℕ) (α : StrictPartitionOf n) :
-    (strictPartitionOfEquivDistincts n α).1.parts = (α.1.map PNat.val : Multiset ℕ) := rfl
+    (strictPartitionOfEquivDistincts n α).val.parts = (α.val.map PNat.val : Multiset ℕ) := rfl
 
 @[simp] theorem strictPartitionOfEquivDistincts_symm_map_val (n : ℕ)
     (p : Nat.Partition.distincts n) :
-    ((strictPartitionOfEquivDistincts n).symm p).1.map PNat.val = p.1.parts.sort (· ≥ ·) :=
+    ((strictPartitionOfEquivDistincts n).symm p).val.map PNat.val = p.val.parts.sort (· ≥ ·) :=
   map_val_listNatToPNat _ _
 
 instance instFintypeStrictPartitionOf (n : ℕ) : Fintype (StrictPartitionOf n) :=

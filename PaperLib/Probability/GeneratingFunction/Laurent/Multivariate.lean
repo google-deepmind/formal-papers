@@ -46,6 +46,11 @@ on `PaperLib.Probability.GeneratingFunction.Laurent.Basic`.
   `TauCeti.charFun_eq_of_mgf_eq` and `MeasureTheory.Measure.ext_of_charFun`.
 - `ProbabilityTheory.mvLaurentPGF_pi_skellamMeasure`:
   positive multivariate product-Skellam witness.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ private lemma exp_mul_intCast_mv (t : ℝ) (k : ℤ) : Real.exp (t * (k : ℝ)) 
 private lemma cexp_intCast_mul_I_mv (θ : ℝ) (k : ℤ) :
     Complex.exp (((k : ℝ) * θ : ℂ) * Complex.I) =
       (Complex.exp ((θ : ℂ) * Complex.I)) ^ k := by
-  rw [← Complex.exp_int_mul]
+  rw [← Complex.exp_intCast_mul]
   congr 1
   push_cast
   ring

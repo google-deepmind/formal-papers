@@ -73,7 +73,7 @@ private lemma cherednikRank_card_eq {N : ℕ} (η : Fin N → ℕ) (k : Fin N) :
 
 private lemma cherednikEigenvalue_sortDesc_eq {N : ℕ} (θ : ℝ) (η : Fin N → ℕ) (k : Fin N) :
     cherednikEigenvalue θ η (Tuple.sortDesc η k) =
-      (η (Tuple.sortDesc η k) : ℝ) - θ * (k.1 : ℝ) := by
+      (η (Tuple.sortDesc η k) : ℝ) - θ * (k.val : ℝ) := by
   let σ := Tuple.sortDesc η
   have hdesc := Tuple.eq_sortDesc_iff.mp (rfl : σ = Tuple.sortDesc η)
   have hcard : #{j : Fin N | η (σ k) < η j ∨ (η (σ k) = η j ∧ j < σ k)} =
@@ -95,8 +95,8 @@ private lemma cherednikEigenvalue_sortDesc_eq {N : ℕ} (θ : ℝ) (η : Fin N �
       rcases hle.lt_or_eq with hlt | heqv
       · exact Or.inl hlt
       · exact Or.inr ⟨heqv, lt_of_le_of_ne (hdesc.2 ht.le heqv.symm) (σ.injective.ne ht.ne)⟩
-  have hrange : #{t : Fin N | t < k} = k.1 := by
-    have hsub : (univ.filter (fun t : Fin N ↦ t < k)).image Fin.val = Finset.range k.1 := by
+  have hrange : #{t : Fin N | t < k} = k.val := by
+    have hsub : (univ.filter (fun t : Fin N ↦ t < k)).image Fin.val = Finset.range k.val := by
       ext a
       simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
       exact ⟨fun ⟨b, hb, hab⟩ ↦ hab ▸ hb, fun ha ↦ ⟨⟨a, lt_trans ha k.isLt⟩, ha, rfl⟩⟩
@@ -104,9 +104,9 @@ private lemma cherednikEigenvalue_sortDesc_eq {N : ℕ} (θ : ℝ) (η : Fin N �
   rw [cherednikEigenvalue_apply, cherednikRank_card_eq, hcard, hrange]
 
 private lemma cherednikEigenvalue_succ_of_eq {N : ℕ} (θ : ℝ) (η : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (heq : η i = η ⟨i.1 + 1, hi⟩) :
-    cherednikEigenvalue θ η ⟨i.1 + 1, hi⟩ = cherednikEigenvalue θ η i - θ := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (i : Fin N) (hi : i.val + 1 < N) (heq : η i = η ⟨i.val + 1, hi⟩) :
+    cherednikEigenvalue θ η ⟨i.val + 1, hi⟩ = cherednikEigenvalue θ η i - θ := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   have hcard : #{j : Fin N | j < i' ∧ η i' ≤ η j} = #{j : Fin N | j < i ∧ η i ≤ η j} + 1 := by
     have hins : univ.filter (fun j : Fin N ↦ j < i' ∧ η i' ≤ η j) =
         insert i (univ.filter (fun j : Fin N ↦ j < i ∧ η i ≤ η j)) := by
@@ -114,7 +114,7 @@ private lemma cherednikEigenvalue_succ_of_eq {N : ℕ} (θ : ℝ) (η : Fin N �
       simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.lt_def, Fin.ext_iff, i']
       constructor
       · rintro ⟨hjlt, hle⟩
-        by_cases hji : j.1 = i.1
+        by_cases hji : j.val = i.val
         · exact Or.inl hji
         · exact Or.inr ⟨by omega, heq.symm ▸ hle⟩
       · rintro (hji | ⟨hjlt, hle⟩)
@@ -128,7 +128,7 @@ private lemma cherednikEigenvalue_succ_of_eq {N : ℕ} (θ : ℝ) (η : Fin N �
     constructor
     · rintro ⟨hj, hlt⟩; exact ⟨by omega, heq.symm ▸ hlt⟩
     · rintro ⟨hj, hlt⟩
-      have hjne : j.1 ≠ i.1 + 1 := fun h ↦ by
+      have hjne : j.val ≠ i.val + 1 := fun h ↦ by
         have hjeq : j = i' := Fin.ext h
         rw [hjeq, ← heq] at hlt; exact lt_irrefl _ hlt
       exact ⟨by omega, heq ▸ hlt⟩
@@ -136,8 +136,8 @@ private lemma cherednikEigenvalue_succ_of_eq {N : ℕ} (θ : ℝ) (η : Fin N �
   push_cast; ring
 
 private lemma adjSwap_nonsymmJack_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (hlt : η i < η ⟨i.1 + 1, hi⟩) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (i : Fin N) (hi : i.val + 1 < N) (hlt : η i < η ⟨i.val + 1, hi⟩) :
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     let d : ℝ := θ / (cherednikEigenvalue θ η i' - cherednikEigenvalue θ η i)
     adjSwap i hi (nonsymmJack N θ η) =
       nonsymmJack N θ (η ∘ Equiv.swap i i') - C d * nonsymmJack N θ η := by
@@ -180,7 +180,7 @@ private lemma adjSwap_nonsymmJack_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η 
               mul_assoc (cherednikEigenvalue θ η i), div_mul_cancel₀ θ hδ_ne]; ring
           rw [add_assoc, ← add_smul, hcoef, ← smul_smul]
         · rw [Equiv.swap_apply_of_ne_of_ne hki hki']
-          have hne2 : k.1 ≠ i.1 + 1 := fun h ↦ hki' (Fin.ext h)
+          have hne2 : k.val ≠ i.val + 1 := fun h ↦ hki' (Fin.ext h)
           rw [cherednikOp_comp_adjSwap_of_ne θ k i hi hki hne2, cherednikOp_nonsymmJack hθ η k,
             map_smul, smul_add, smul_smul, smul_smul, mul_comm d]
     · have hmap : (Finsupp.equivFunOnFinite.symm (η ∘ Equiv.swap i i')).mapDomain
@@ -192,7 +192,8 @@ private lemma adjSwap_nonsymmJack_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η 
         intro hle
         have hltc : compLt η (η ∘ Equiv.swap i i') := by
           have hswap : (η ∘ Equiv.swap i i') ∘ Equiv.swap i i' = η := by ext k; simp
-          simpa [hswap] using compLt_swap (Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)) hdesc
+          simpa [hswap] using
+            compLt_swap (Fin.lt_def.mpr (by change i.val < i.val + 1; omega)) hdesc
         exact hltc.2 (compLe_antisymm (by simpa using hle) hltc.1).symm
       have hzero : (nonsymmJack N θ η).coeff
           (Finsupp.equivFunOnFinite.symm (η ∘ Equiv.swap i i')) = 0 :=
@@ -208,8 +209,8 @@ private lemma adjSwap_nonsymmJack_of_lt {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η 
   rw [← hf_eq]; simp only [f, add_sub_cancel_right]
 
 private lemma adjSwap_nonsymmJack_of_gt {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (hgt : η ⟨i.1 + 1, hi⟩ < η i) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (i : Fin N) (hi : i.val + 1 < N) (hgt : η ⟨i.val + 1, hi⟩ < η i) :
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     let μ := η ∘ Equiv.swap i i'
     let d : ℝ := θ / (cherednikEigenvalue θ μ i' - cherednikEigenvalue θ μ i)
     adjSwap i hi (nonsymmJack N θ η) =
@@ -236,7 +237,7 @@ private lemma cherednikOp_eigen_eq_zero_of_not_range {N : ℕ} {θ : ℝ}
     g = 0 := by
   by_contra hne
   have hsupp : g.support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (support_eq_empty.not.mpr hne)
+    Finset.ne_empty_iff_nonempty.mp (support_eq_empty.not.mpr hne)
   obtain ⟨m₀, hm₀_mem, hm₀_max⟩ := exists_maximal_compLe g.support hsupp
   have hm₀_ne : g.coeff m₀ ≠ 0 := mem_support_iff.mp hm₀_mem
   have hspec : ∀ k : Fin N, cherednikEigenvalue θ (⇑m₀) k = v k := fun k ↦ by
@@ -265,9 +266,9 @@ private lemma cherednikOp_eigen_eq_zero_of_not_range {N : ℕ} {θ : ℝ}
   exact hv (⇑m₀) (funext hspec)
 
 private lemma adjSwap_nonsymmJack_of_eq {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (heq : η i = η ⟨i.1 + 1, hi⟩) :
+    (i : Fin N) (hi : i.val + 1 < N) (heq : η i = η ⟨i.val + 1, hi⟩) :
     adjSwap i hi (nonsymmJack N θ η) = nonsymmJack N θ η := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   have heig_i' : cherednikEigenvalue θ η i' = cherednikEigenvalue θ η i - θ :=
     cherednikEigenvalue_succ_of_eq θ η i hi heq
   let v : Fin N → ℝ := fun k ↦ cherednikEigenvalue θ η (Equiv.swap i i' k)
@@ -317,7 +318,7 @@ private lemma adjSwap_nonsymmJack_of_eq {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η 
         rw [h1, cherednikOp_nonsymmJack hθ η i, cherednikOp_nonsymmJack hθ η i', map_smul]
         simp only [v, Equiv.swap_apply_right, heig_i', smul_sub, sub_smul]
         abel
-      · have hne2 : k.1 ≠ i.1 + 1 := fun h ↦ hki' (Fin.ext h)
+      · have hne2 : k.val ≠ i.val + 1 := fun h ↦ hki' (Fin.ext h)
         rw [cherednikOp_comp_adjSwap_of_ne θ k i hi hki hne2, cherednikOp_nonsymmJack hθ η k,
           map_smul]
         simp only [v, Equiv.swap_apply_of_ne_of_ne hki hki', smul_sub]
@@ -381,17 +382,19 @@ theorem jackOrbitWeight_pos {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N → 
   rw [sub_pos, div_lt_one hden]
   linarith
 
-private lemma adjSwap_lt_of_lt_ne_pair {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N)
-    {a b : Fin N} (hab : a < b) (hne : (a, b) ≠ (i, ⟨i.1 + 1, hi⟩)) :
-    Equiv.swap i ⟨i.1 + 1, hi⟩ a < Equiv.swap i ⟨i.1 + 1, hi⟩ b := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
-  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)
+private lemma adjSwap_lt_of_lt_ne_pair {N : ℕ} (i : Fin N) (hi : i.val + 1 < N)
+    {a b : Fin N} (hab : a < b) (hne : (a, b) ≠ (i, ⟨i.val + 1, hi⟩)) :
+    Equiv.swap i ⟨i.val + 1, hi⟩ a < Equiv.swap i ⟨i.val + 1, hi⟩ b := by
+  let i' : Fin N := ⟨i.val + 1, hi⟩
+  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.val < i.val + 1; omega)
   by_cases hai : a = i
   · subst hai
     have hbi' : b ≠ i' := fun h ↦ hne (Prod.ext rfl h)
     have hbi_gt : i' < b := by
-      rw [Fin.lt_def]; have : a.1 < b.1 := hab; have : b.1 ≠ a.1 + 1 := fun h ↦ hbi' (Fin.ext h)
-      change a.1 + 1 < b.1; omega
+      rw [Fin.lt_def]
+      have : a.val < b.val := hab
+      have : b.val ≠ a.val + 1 := fun h ↦ hbi' (Fin.ext h)
+      change a.val + 1 < b.val; omega
     rw [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hab.ne' hbi']
     exact hbi_gt
   · by_cases hai' : a = i'
@@ -404,22 +407,22 @@ private lemma adjSwap_lt_of_lt_ne_pair {N : ℕ} (i : Fin N) (hi : i.1 + 1 < N)
       · subst hbi; rw [Equiv.swap_apply_left]; exact lt_trans hab hii'_lt
       · by_cases hbi' : b = i'
         · subst hbi'; rw [Equiv.swap_apply_right, Fin.lt_def]
-          have : a.1 < i.1 + 1 := hab; have : a.1 ≠ i.1 := fun h ↦ hai (Fin.ext h); omega
+          have : a.val < i.val + 1 := hab; have : a.val ≠ i.val := fun h ↦ hai (Fin.ext h); omega
         · rw [Equiv.swap_apply_of_ne_of_ne hbi hbi']; exact hab
 
 /-- Adjacent-swap ratio of Knop–Sahi orbit weights: if $\eta_i < \eta_{i+1}$, then
 $c_\eta(\theta) = \bigl(1 - \frac{\theta}{\bar{\eta}_{i+1} - \bar{\eta}_i}\bigr)
 c_{s_i \eta}(\theta)$. -/
 theorem jackOrbitWeight_adjSwap_of_lt {N : ℕ} (θ : ℝ) (η : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (hlt : η i < η ⟨i.1 + 1, hi⟩) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+    (i : Fin N) (hi : i.val + 1 < N) (hlt : η i < η ⟨i.val + 1, hi⟩) :
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     jackOrbitWeight θ η =
       (1 - θ / (cherednikEigenvalue θ η i' - cherednikEigenvalue θ η i)) *
         jackOrbitWeight θ (η ∘ Equiv.swap i i') := by
   intro i'
   let s : Equiv.Perm (Fin N) := Equiv.swap i i'
   let Sη := (univ ×ˢ univ).filter (fun p : Fin N × Fin N ↦ p.1 < p.2 ∧ η p.1 < η p.2)
-  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.1 < i.1 + 1; omega)
+  have hii'_lt : i < i' := Fin.lt_def.mpr (by change i.val < i.val + 1; omega)
   have hmem : (i, i') ∈ Sη :=
     mem_filter.mpr ⟨mem_product.mpr ⟨mem_univ _, mem_univ _⟩, hii'_lt, hlt⟩
   rw [jackOrbitWeight_def, jackOrbitWeight_def, ← Finset.mul_prod_erase _ _ hmem]
@@ -501,9 +504,9 @@ theorem jackPoly_zero (N : ℕ) (θ : ℝ) : jackPoly N θ 0 = 1 := by
 
 /-- Adjacent-transposition invariance of `TauCeti.jackPoly` for $\theta > 0$. -/
 theorem adjSwap_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (lam : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) :
+    (i : Fin N) (hi : i.val + 1 < N) :
     adjSwap i hi (jackPoly N θ lam) = jackPoly N θ lam := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
+  let i' : Fin N := ⟨i.val + 1, hi⟩
   let s : Equiv.Perm (Fin N) := Equiv.swap i i'
   let O := compOrbit lam
   let Oeq := O.filter fun η ↦ η i = η i'
@@ -568,7 +571,7 @@ theorem adjSwap_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (lam : Fin N → �
 
 private lemma isSymmetric_of_adjSwap_eq {N : ℕ} {R : Type*} [CommSemiring R]
     {p : MvPolynomial (Fin N) R}
-    (hadj : ∀ (i : Fin N) (hi : i.1 + 1 < N), adjSwap i hi p = p) :
+    (hadj : ∀ (i : Fin N) (hi : i.val + 1 < N), adjSwap i hi p = p) :
     p.IsSymmetric := by
   intro σ
   cases N with
@@ -584,10 +587,10 @@ private lemma isSymmetric_of_adjSwap_eq {N : ℕ} {R : Type*} [CommSemiring R]
         rename (⇑τ) p = p) ?_ (by simp)
       (fun a b _ _ ha hb ↦ by rw [Equiv.Perm.coe_mul, ← rename_rename, hb, ha]) hmem
     rintro _ ⟨j, rfl⟩
-    have hj : j.castSucc.1 + 1 < m + 1 := by simp [j.isLt]
+    have hj : j.castSucc.val + 1 < m + 1 := by simp [j.isLt]
     have hstep := hadj j.castSucc hj
     rw [adjSwap_apply, swapVar_apply] at hstep
-    have heq : (⟨j.castSucc.1 + 1, hj⟩ : Fin (m + 1)) = j.succ := Fin.ext (by simp)
+    have heq : (⟨j.castSucc.val + 1, hj⟩ : Fin (m + 1)) = j.succ := Fin.ext (by simp)
     rwa [heq] at hstep
 
 /-- For $\theta > 0$, `TauCeti.jackPoly N θ lam` is a symmetric polynomial. -/
@@ -656,7 +659,7 @@ theorem mem_support_jackPoly_bounds {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : F
     let last : Fin N := ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩
     have hge : compSortDesc (⇑m) last ≤ m i := by
       have hle : (Tuple.sortDesc (⇑m)).symm i ≤ last :=
-        Fin.le_def.mpr (by change ((Tuple.sortDesc (⇑m)).symm i).1 ≤ N - 1; omega)
+        Fin.le_def.mpr (by change ((Tuple.sortDesc (⇑m)).symm i).val ≤ N - 1; omega)
       have hstep := Tuple.antitone_sortDesc (⇑m) hle
       simp only [Function.comp_apply, Equiv.apply_symm_apply] at hstep
       exact hstep
@@ -834,10 +837,10 @@ theorem evalCherednik_of_cherednikOp_eigen {N : ℕ} {θ : ℝ} {v : Fin N → �
 $\bar{\lambda}_i = \lambda_i - \theta i$. -/
 theorem cherednikEigenvalue_of_antitone {K : Type*} [CommRing K] {N : ℕ} (θ : K)
     {lam : Fin N → ℕ} (hlam : Antitone lam) (i : Fin N) :
-    cherednikEigenvalue θ lam i = (lam i : K) - θ * (i.1 : K) := by
-  have h1 : #{j : Fin N | j < i ∧ lam i ≤ lam j} = i.1 := by
+    cherednikEigenvalue θ lam i = (lam i : K) - θ * (i.val : K) := by
+  have h1 : #{j : Fin N | j < i ∧ lam i ≤ lam j} = i.val := by
     have hsub : (univ.filter (fun j : Fin N ↦ j < i ∧ lam i ≤ lam j)).image Fin.val =
-        Finset.range i.1 := by
+        Finset.range i.val := by
       ext a
       simp only [mem_image, mem_filter, mem_univ, true_and, mem_range, Fin.lt_def]
       exact ⟨fun ⟨b, hb, hab⟩ ↦ hab ▸ hb.1,
@@ -855,7 +858,7 @@ eigenvalue $f(\lambda_0, \lambda_1 - \theta, \dots, \lambda_{N-1} - (N-1)\theta)
 theorem evalCherednik_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin N → ℕ}
     (hlam : Antitone lam) {f : MvPolynomial (Fin N) ℝ} (hf : f.IsSymmetric) :
     evalCherednik N θ f (jackPoly N θ lam) =
-      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) f • jackPoly N θ lam := by
+      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) f • jackPoly N θ lam := by
   rw [jackPoly_def, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun η hη ↦ ?_
   rw [← smul_eq_C_mul, map_smul, evalCherednik_of_cherednikOp_eigen (cherednikOp_nonsymmJack hθ η),
@@ -868,9 +871,9 @@ theorem evalCherednik_jackPoly {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin N 
       MvPolynomial.eval (cherednikEigenvalue θ η) f := by
     have h1 := congrArg (MvPolynomial.eval (cherednikEigenvalue θ η)) (hf σ)
     rwa [eval_rename] at h1
-  have hvec : (cherednikEigenvalue θ η ∘ σ) = fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ) := by
+  have hvec : (cherednikEigenvalue θ η ∘ σ) = fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ) := by
     ext k
-    change cherednikEigenvalue θ η (Tuple.sortDesc η k) = (lam k : ℝ) - θ * (k.1 : ℝ)
+    change cherednikEigenvalue θ η (Tuple.sortDesc η k) = (lam k : ℝ) - θ * (k.val : ℝ)
     rw [cherednikEigenvalue_sortDesc_eq, show η (Tuple.sortDesc η k) = lam k from congrFun hsort k]
   rw [← hsym, hvec]
 
@@ -893,7 +896,7 @@ private lemma evalCherednik_monomial_triangular {N : ℕ} (θ : ℝ) (f : MvPoly
   | add p q hp hq =>
     rw [map_add, LinearMap.add_apply, eval_add]
     refine ⟨fun μ hμ ↦ ?_, by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, (hp m).2, (hq m).2]⟩
+      rw [AddMonoidAlgebra.coeff_add, add_apply, (hp m).2, (hq m).2]⟩
     have hne : (evalCherednik N θ p (monomial m 1)).coeff μ +
         (evalCherednik N θ q (monomial m 1)).coeff μ ≠ 0 := by
       simpa [AddMonoidAlgebra.coeff_add] using mem_support_iff.mp hμ
@@ -918,16 +921,16 @@ private lemma evalCherednik_monomial_triangular {N : ℕ} (θ : ℝ) (f : MvPoly
         by_contra hno; push Not at hno
         exact (mem_support_iff.mp hμ) (by rw [coeff_sum]; exact Finset.sum_eq_zero hno)
       obtain ⟨ν, hν, hne⟩ := hex
-      rw [coeff_smul, smul_eq_mul] at hne
+      rw [smul_eq_C_mul, coeff_C_mul] at hne
       exact compLe_trans ((ih ν).1 μ (mem_support_iff.mpr (right_ne_zero_of_mul hne)))
         (hg_tri.1 ν hν)
     · rw [hexpand, coeff_sum]
       by_cases hm_in : m ∈ g.support
-      · rw [← Finset.add_sum_erase _ _ hm_in, coeff_smul, smul_eq_mul, hg_tri.2, (ih m).2]
+      · rw [← Finset.add_sum_erase _ _ hm_in, smul_eq_C_mul, coeff_C_mul, hg_tri.2, (ih m).2]
         have hrest : ∑ ν ∈ g.support.erase m,
             (g.coeff ν • evalCherednik N θ p (monomial ν 1)).coeff m = 0 := by
           refine Finset.sum_eq_zero fun ν hν ↦ ?_
-          rw [coeff_smul, smul_eq_mul]
+          rw [smul_eq_C_mul, coeff_C_mul]
           suffices h0 : (evalCherednik N θ p (monomial ν 1)).coeff m = 0 by rw [h0, mul_zero]
           by_contra hnz
           exact (mem_erase.mp hν).1 (DFunLike.coe_injective (compLe_antisymm
@@ -936,7 +939,7 @@ private lemma evalCherednik_monomial_triangular {N : ℕ} (θ : ℝ) (f : MvPoly
       · have h0 : g.coeff m = 0 := notMem_support_iff.mp hm_in
         rw [hg_tri.2] at h0; rw [h0, mul_zero]
         refine Finset.sum_eq_zero fun ν hν ↦ ?_
-        rw [coeff_smul, smul_eq_mul]
+        rw [smul_eq_C_mul, coeff_C_mul]
         suffices hzero : (evalCherednik N θ p (monomial ν 1)).coeff m = 0 by rw [hzero, mul_zero]
         by_contra hnz
         have hmeq : ν = m := DFunLike.coe_injective (compLe_antisymm
@@ -975,7 +978,7 @@ $e_k(\lambda_0, \lambda_1 - \theta, \dots, \lambda_{N-1} - (N-1)\theta)$ equals
 theorem eq_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : Fin N → ℕ}
     (hlam : Antitone lam) {g : MvPolynomial (Fin N) ℝ} (hsym : g.IsSymmetric)
     (heig : ∀ k : ℕ, evalCherednik N θ (esymm (Fin N) ℝ k) g =
-      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) (esymm (Fin N) ℝ k) • g)
+      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) (esymm (Fin N) ℝ k) • g)
     (hlead : g.coeff (Finsupp.equivFunOnFinite.symm lam) = 1) :
     g = jackPoly N θ lam := by
   by_contra hne
@@ -983,17 +986,17 @@ theorem eq_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {
   have hh_ne : h ≠ 0 := sub_ne_zero.mpr hne
   have hh_sym : h.IsSymmetric := hsym.sub (isSymmetric_jackPoly hθ lam)
   have hh_supp : h.support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (support_eq_empty.not.mpr hh_ne)
+    Finset.ne_empty_iff_nonempty.mp (support_eq_empty.not.mpr hh_ne)
   obtain ⟨m₀, hm₀_mem, hm₀_max⟩ := exists_maximal_compLe h.support hh_supp
   have hm₀_ne : h.coeff m₀ ≠ 0 := mem_support_iff.mp hm₀_mem
   have hh_eig : ∀ k : ℕ, evalCherednik N θ (esymm (Fin N) ℝ k) h =
-      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) (esymm (Fin N) ℝ k) • h :=
+      MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) (esymm (Fin N) ℝ k) • h :=
     fun k ↦ by
       simp only [h, map_sub, heig k,
         evalCherednik_jackPoly hθ hlam (esymm_isSymmetric (Fin N) ℝ k), smul_sub]
   have hev_eq : ∀ k : ℕ,
       MvPolynomial.eval (cherednikEigenvalue θ (⇑m₀)) (esymm (Fin N) ℝ k) =
-        MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) (esymm (Fin N) ℝ k) := by
+        MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) (esymm (Fin N) ℝ k) := by
     intro k
     have h1 := congrArg (fun p : MvPolynomial (Fin N) ℝ ↦ p.coeff m₀) (hh_eig k)
     rw [smul_eq_C_mul, coeff_C_mul] at h1
@@ -1003,7 +1006,7 @@ theorem eq_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {
       conv_lhs => rw [h.as_sum, map_sum, coeff_sum]
       refine Finset.sum_congr rfl fun ν _ ↦ ?_
       rw [show monomial ν (h.coeff ν) = h.coeff ν • monomial ν (1 : ℝ) by
-        rw [smul_monomial, smul_eq_mul, mul_one], map_smul, coeff_smul, smul_eq_mul]
+        rw [smul_monomial, smul_eq_mul, mul_one], map_smul, smul_eq_C_mul, coeff_C_mul]
     have hsingle : ∑ ν ∈ h.support,
           h.coeff ν * (evalCherednik N θ (esymm (Fin N) ℝ k) (monomial ν 1)).coeff m₀ =
         h.coeff m₀ * MvPolynomial.eval (cherednikEigenvalue θ (⇑m₀)) (esymm (Fin N) ℝ k) := by
@@ -1022,7 +1025,7 @@ theorem eq_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {
   have hmset := multiset_eq_of_eval_esymm_eq hev_eq
   let σ := Tuple.sortDesc (⇑m₀)
   let u : Fin N → ℝ := fun k ↦ cherednikEigenvalue θ (⇑m₀) (σ k)
-  let v : Fin N → ℝ := fun k ↦ (lam k : ℝ) - θ * (k.1 : ℝ)
+  let v : Fin N → ℝ := fun k ↦ (lam k : ℝ) - θ * (k.val : ℝ)
   have hu_anti : Antitone u := by
     intro a b hab
     change cherednikEigenvalue θ (⇑m₀) (Tuple.sortDesc (⇑m₀) b) ≤
@@ -1030,14 +1033,14 @@ theorem eq_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {
     rw [cherednikEigenvalue_sortDesc_eq, cherednikEigenvalue_sortDesc_eq]
     have hle : (m₀ (Tuple.sortDesc (⇑m₀) b) : ℝ) ≤ (m₀ (Tuple.sortDesc (⇑m₀) a) : ℝ) :=
       Nat.cast_le.mpr (Tuple.antitone_sortDesc (⇑m₀) hab)
-    have hlt : θ * (a.1 : ℝ) ≤ θ * (b.1 : ℝ) :=
+    have hlt : θ * (a.val : ℝ) ≤ θ * (b.val : ℝ) :=
       mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Fin.le_def.mp hab)) hθ.le
     linarith
   have hv_anti : Antitone v := by
     intro a b hab
-    change (lam b : ℝ) - θ * (b.1 : ℝ) ≤ (lam a : ℝ) - θ * (a.1 : ℝ)
+    change (lam b : ℝ) - θ * (b.val : ℝ) ≤ (lam a : ℝ) - θ * (a.val : ℝ)
     have hle : (lam b : ℝ) ≤ (lam a : ℝ) := Nat.cast_le.mpr (hlam hab)
-    have hlt : θ * (a.1 : ℝ) ≤ θ * (b.1 : ℝ) :=
+    have hlt : θ * (a.val : ℝ) ≤ θ * (b.val : ℝ) :=
       mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Fin.le_def.mp hab)) hθ.le
     linarith
   have hu_eq_v : u = v := by
@@ -1062,9 +1065,9 @@ theorem eq_jackPoly_of_evalCherednik_esymm {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {
       simp only [List.getElem_ofFn]; exact hv_anti (Fin.le_def.mpr hij.le)
     have hlist : List.ofFn u = List.ofFn v := hperm.eq_of_pairwise' hsort1 hsort2
     ext k
-    have hk := congrArg (fun l : List ℝ ↦ l[k.1]?.getD 0) hlist
-    have hlt1 : k.1 < (List.ofFn u).length := by simp [k.isLt]
-    have hlt2 : k.1 < (List.ofFn v).length := by simp [k.isLt]
+    have hk := congrArg (fun l : List ℝ ↦ l[k.val]?.getD 0) hlist
+    have hlt1 : k.val < (List.ofFn u).length := by simp [k.isLt]
+    have hlt2 : k.val < (List.ofFn v).length := by simp [k.isLt]
     rw [List.getElem?_eq_getElem hlt1, List.getElem?_eq_getElem hlt2] at hk
     simpa [List.getElem_ofFn] using hk
   have hcomp_eq : compSortDesc (⇑m₀) = lam := by
@@ -1089,7 +1092,7 @@ theorem eq_jackPoly_of_evalCherednik {N : ℕ} {θ : ℝ} (hθ : 0 < θ) {lam : 
     (hlam : Antitone lam) {g : MvPolynomial (Fin N) ℝ} (hsym : g.IsSymmetric)
     (heig : ∀ f : MvPolynomial (Fin N) ℝ, f.IsSymmetric →
       evalCherednik N θ f g =
-        MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.1 : ℝ)) f • g)
+        MvPolynomial.eval (fun i : Fin N ↦ (lam i : ℝ) - θ * (i.val : ℝ)) f • g)
     (hlead : g.coeff (Finsupp.equivFunOnFinite.symm lam) = 1) :
     g = jackPoly N θ lam :=
   eq_jackPoly_of_evalCherednik_esymm hθ hlam hsym

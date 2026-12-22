@@ -40,6 +40,11 @@ Classification of arbitrary nonassociative ring-alternative (RA) loops as Chein 
   index-`8` law for the center of a nonassociative RA-loop.
 - `Loop.OctonionUnitLoop.structure_witness`: concrete `16`-element witness verifying all
   structural properties on `OctonionUnitLoop`.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,15 +59,15 @@ section StructureTheorem
 
 @[instance_reducible]
 private def centerCommGroup (L : Type u) [Loop L] : CommGroup (center L) where
-  mul a b := ⟨a.1 * b.1, isSubloop_center.mul_mem a.2 b.2⟩
+  mul a b := ⟨a.val * b.val, isSubloop_center.mul_mem a.property b.property⟩
   one := ⟨1, isSubloop_center.one_mem⟩
-  inv a := ⟨leftInv a.1, by
-    simpa only [leftInv_def] using isSubloop_center.rdiv_mem isSubloop_center.one_mem a.2⟩
-  mul_assoc a b c := Subtype.ext ((mem_nucleus_iff.mp a.2.1).1 b.1 c.1)
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
-  inv_mul_cancel a := Subtype.ext (leftInv_mul a.1)
-  mul_comm a b := Subtype.ext (a.2.2 b.1)
+  inv a := ⟨leftInv a.val, by
+    simpa only [leftInv_def] using isSubloop_center.rdiv_mem isSubloop_center.one_mem a.property⟩
+  mul_assoc a b c := Subtype.ext ((mem_nucleus_iff.mp a.property.1).1 b.val c.val)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
+  inv_mul_cancel a := Subtype.ext (leftInv_mul a.val)
+  mul_comm a b := Subtype.ext (a.property.2 b.val)
 
 variable {L : Type u} [Loop L]
 
@@ -321,18 +326,18 @@ private theorem loopComm_mul_right (hRA : IsRALoop L)
   let _ : CommGroup (center L) := centerCommGroup (L := L)
   let a : center L := ⟨loopAssoc x t₁ t₂, ha1⟩
   let b : center L := ⟨loopComm x t₁, hc1⟩; let c : center L := ⟨loopComm x t₂, hc2⟩
-  have hr : ∀ (y : L) (u v : center L), (y * u.1) * v.1 = y * (u * v).1 :=
-    fun y u v ↦ center_assoc_right v.2 y u.1
+  have hr : ∀ (y : L) (u v : center L), (y * u.val) * v.val = y * (u * v).val :=
+    fun y u v ↦ center_assoc_right v.property y u.val
   have hcm_eq : ((t₁ * t₂) * x) * loopComm x (t₁ * t₂) =
-      ((t₁ * t₂) * x) * (b * c * a).1 := calc
+      ((t₁ * t₂) * x) * (b * c * a).val := calc
     ((t₁ * t₂) * x) * loopComm x (t₁ * t₂) = x * (t₁ * t₂) := mul_loopComm x (t₁ * t₂)
-    _ = ((x * t₁) * t₂) * a.1 := step1
-    _ = ((t₁ * x) * t₂) * (b * a).1 := by rw [step2]; exact hr _ b a
-    _ = (t₁ * (x * t₂)) * (a * (b * a)).1 := by rw [step3]; exact hr _ a (b * a)
-    _ = (t₁ * (t₂ * x)) * (c * (a * (b * a))).1 := by rw [step4]; exact hr _ c (a * (b * a))
-    _ = ((t₁ * t₂) * x) * (a * (c * (a * (b * a)))).1 := by
+    _ = ((x * t₁) * t₂) * a.val := step1
+    _ = ((t₁ * x) * t₂) * (b * a).val := by rw [step2]; exact hr _ b a
+    _ = (t₁ * (x * t₂)) * (a * (b * a)).val := by rw [step3]; exact hr _ a (b * a)
+    _ = (t₁ * (t₂ * x)) * (c * (a * (b * a))).val := by rw [step4]; exact hr _ c (a * (b * a))
+    _ = ((t₁ * t₂) * x) * (a * (c * (a * (b * a)))).val := by
         rw [step5]; exact hr _ a (c * (a * (b * a)))
-    _ = ((t₁ * t₂) * x) * (b * c * a).1 := by
+    _ = ((t₁ * t₂) * x) * (b * c * a).val := by
         have haa : a * a = 1 := Subtype.ext hsq
         have hce : a * (c * (a * (b * a))) = b * c * a := by
           calc a * (c * (a * (b * a))) = (a * a) * (b * c * a) := by ac_rfl
@@ -845,7 +850,7 @@ private theorem assocSub_quotient_kleinFour (hRA : IsRALoop L)
     let _ : Group G₀ := hG₀_subloop.groupOfMulAssoc fun _ _ _ ↦ hG₀_assoc
     ∃ (hV4 : IsKleinFourCentralQuotient G₀),
       (∀ z : G₀, z ∈ Subgroup.center G₀ ↔ (z : L) ∈ center L) ∧
-      (centralCommutator hV4).1 = loopAssoc a b u ∧
+      (centralCommutator hV4).val = loopAssoc a b u ∧
       (∀ g : G₀, (g : L) ∈ center L → ((centralFlip hV4 g : G₀) : L) = g) ∧
       (∀ g : G₀, (g : L) ∉ center L →
         ((centralFlip hV4 g : G₀) : L) = (g : L) * loopAssoc a b u) := by
@@ -861,10 +866,10 @@ private theorem assocSub_quotient_kleinFour (hRA : IsRALoop L)
     ⟨1, isSubloop_center.one_mem, a * b, Or.inr (Or.inr (Or.inr rfl)), (one_mul (a * b)).symm⟩
   have hcen_G₀ : ∀ z : G₀, z ∈ Subgroup.center G₀ ↔ (z : L) ∈ center L := fun z ↦ by
     refine ⟨fun hz ↦ ?_,
-      fun hz ↦ Subgroup.mem_center_iff.mpr fun w ↦ Subtype.ext (hz.2 w.1).symm⟩
-    have ha_z : loopComm a z.1 = 1 :=
+      fun hz ↦ Subgroup.mem_center_iff.mpr fun w ↦ Subtype.ext (hz.2 w.val).symm⟩
+    have ha_z : loopComm a z.val = 1 :=
       loopComm_eq_one_iff.mpr (congrArg Subtype.val (Subgroup.mem_center_iff.mp hz ⟨a, ha_mem⟩))
-    have hb_z : loopComm b z.1 = 1 :=
+    have hb_z : loopComm b z.val = 1 :=
       loopComm_eq_one_iff.mpr (congrArg Subtype.val (Subgroup.mem_center_iff.mp hz ⟨b, hb_mem⟩))
     exact mem_center_of_comm_two hRA hna hnot ha_z hb_z
   classical
@@ -880,27 +885,29 @@ private theorem assocSub_quotient_kleinFour (hRA : IsRALoop L)
     simpa only [s, (loopAssoc_perm hRA hna a b u).2.1] using
       loopComm_mem_pair hRA hna (fun h ↦ hnot (hRA.associates_perm h).2.1) x
   let ψ : G₀ →* Multiplicative (ZMod 2 × ZMod 2) :=
-    { toFun := fun x ↦ Multiplicative.ofAdd (toZ2 (loopComm b x.1), toZ2 (loopComm a x.1))
+    { toFun := fun x ↦ Multiplicative.ofAdd (toZ2 (loopComm b x.val), toZ2 (loopComm a x.val))
       map_one' := by
         change Multiplicative.ofAdd (toZ2 (loopComm b 1), toZ2 (loopComm a 1)) = 1
         rw [loopComm_center_right b isSubloop_center.one_mem,
           loopComm_center_right a isSubloop_center.one_mem]
         simp [toZ2]
       map_mul' := fun x y ↦ by
-        have hba : loopAssoc b x.1 y.1 = 1 :=
-          loopAssoc_eq_one_iff.mpr ((associates_iff _ _ _).mpr (hG₀_assoc hb_mem x.2 y.2))
-        have haa : loopAssoc a x.1 y.1 = 1 :=
-          loopAssoc_eq_one_iff.mpr ((associates_iff _ _ _).mpr (hG₀_assoc ha_mem x.2 y.2))
+        have hba : loopAssoc b x.val y.val = 1 :=
+          loopAssoc_eq_one_iff.mpr ((associates_iff _ _ _).mpr
+              (hG₀_assoc hb_mem x.property y.property))
+        have haa : loopAssoc a x.val y.val = 1 :=
+          loopAssoc_eq_one_iff.mpr ((associates_iff _ _ _).mpr
+              (hG₀_assoc ha_mem x.property y.property))
         change Multiplicative.ofAdd
-            (toZ2 (loopComm b (x.1 * y.1)), toZ2 (loopComm a (x.1 * y.1))) =
-          Multiplicative.ofAdd (toZ2 (loopComm b x.1), toZ2 (loopComm a x.1)) *
-            Multiplicative.ofAdd (toZ2 (loopComm b y.1), toZ2 (loopComm a y.1))
-        simp only [loopComm_mul_right hRA hna b x.1 y.1,
-          loopComm_mul_right hRA hna a x.1 y.1, hba, haa, mul_one]
+            (toZ2 (loopComm b (x.val * y.val)), toZ2 (loopComm a (x.val * y.val))) =
+          Multiplicative.ofAdd (toZ2 (loopComm b x.val), toZ2 (loopComm a x.val)) *
+            Multiplicative.ofAdd (toZ2 (loopComm b y.val), toZ2 (loopComm a y.val))
+        simp only [loopComm_mul_right hRA hna b x.val y.val,
+          loopComm_mul_right hRA hna a x.val y.val, hba, haa, mul_one]
         congr 1; ext
-        · exact htoZ2_mul _ _ (hcomm_b_pair x.1) (hcomm_b_pair y.1)
-        · exact htoZ2_mul _ _ (loopComm_mem_pair hRA hna hnot x.1)
-            (loopComm_mem_pair hRA hna hnot y.1) }
+        · exact htoZ2_mul _ _ (hcomm_b_pair x.val) (hcomm_b_pair y.val)
+        · exact htoZ2_mul _ _ (loopComm_mem_pair hRA hna hnot x.val)
+            (loopComm_mem_pair hRA hna hnot y.val) }
   have hψ_surj : Function.Surjective ψ := by
     intro p
     obtain ⟨⟨c₁, c₂⟩, hp⟩ : ∃ x : ZMod 2 × ZMod 2, p = Multiplicative.ofAdd x :=
@@ -927,12 +934,13 @@ private theorem assocSub_quotient_kleinFour (hRA : IsRALoop L)
   have hψ_ker : ψ.ker = Subgroup.center G₀ := by
     ext x
     simp only [MonoidHom.mem_ker, hcen_G₀]
-    change Multiplicative.ofAdd (toZ2 (loopComm b x.1), toZ2 (loopComm a x.1)) = 1 ↔ x.1 ∈ center L
+    change Multiplicative.ofAdd (toZ2 (loopComm b x.val), toZ2 (loopComm a x.val)) = 1 ↔
+        x.val ∈ center L
     constructor
     · intro h
       have hp := congrArg Multiplicative.toAdd h
-      have h1 : toZ2 (loopComm b x.1) = 0 := congrArg Prod.fst hp
-      have h2 : toZ2 (loopComm a x.1) = 0 := congrArg Prod.snd hp
+      have h1 : toZ2 (loopComm b x.val) = 0 := congrArg Prod.fst hp
+      have h2 : toZ2 (loopComm a x.val) = 0 := congrArg Prod.snd hp
       dsimp only [toZ2] at h1 h2
       split_ifs at h1 with hb1; swap; · exact absurd h1 (by decide)
       split_ifs at h2 with ha1; swap; · exact absurd h2 (by decide)
@@ -951,9 +959,9 @@ private theorem assocSub_quotient_kleinFour (hRA : IsRALoop L)
       have h0 : (⁅(⟨a, ha_mem⟩ : G₀), (⟨b, hb_mem⟩ : G₀)⁆ * (⟨b, hb_mem⟩ * ⟨a, ha_mem⟩) : G₀) =
           ⟨a, ha_mem⟩ * ⟨b, hb_mem⟩ := by
         simp [commutatorElement_def, mul_assoc]
-      have h1 : (⁅(⟨a, ha_mem⟩ : G₀), (⟨b, hb_mem⟩ : G₀)⁆ : G₀).1 * (b * a) = s * (b * a) := by
+      have h1 : (⁅(⟨a, ha_mem⟩ : G₀), (⟨b, hb_mem⟩ : G₀)⁆ : G₀).val * (b * a) = s * (b * a) := by
         have h2 := congrArg Subtype.val h0
-        change (⁅(⟨a, ha_mem⟩ : G₀), (⟨b, hb_mem⟩ : G₀)⁆ : G₀).1 * (b * a) = a * b at h2
+        change (⁅(⟨a, ha_mem⟩ : G₀), (⟨b, hb_mem⟩ : G₀)⁆ : G₀).val * (b * a) = a * b at h2
         rw [h2, ← mul_loopComm a b, hab_s, ← hs_cen.2 (b * a)]
       exact Subtype.ext (Quasigroup.mul_right_cancel h1)
     have hne : ⁅(⟨a, ha_mem⟩ : G₀), (⟨b, hb_mem⟩ : G₀)⁆ ≠ 1 := fun h1 ↦
@@ -980,7 +988,7 @@ private theorem chein_phi_properties (hRA : IsRALoop L)
       g₀ ∈ Subgroup.center G₀ ∧
       Nonempty (L ≃* CheinLoop G₀ hV4 g₀) ∧
       ∃ φ : CheinLoop G₀ hV4 g₀ ≃* L, ∀ p : CheinLoop G₀ hV4 g₀,
-        φ p = if p.snd then p.fst.1 * u else p.fst.1 := by
+        φ p = if p.snd then p.fst.val * u else p.fst.val := by
   intro G₀ hG₀_loop hG₀_group
   let _ : Loop G₀ := hG₀_loop
   let _ : Group G₀ := hG₀_group
@@ -992,8 +1000,8 @@ private theorem chein_phi_properties (hRA : IsRALoop L)
   have hcen_sub : center L ⊆ G₀ := fun z hz ↦
     (mem_assocSub_iff hRA hna hnot z).mpr ⟨z, hz, 1, Or.inl rfl, (mul_one z).symm⟩
   have hmul_coe : ∀ x y : G₀, ((x * y : G₀) : L) = (x : L) * (y : L) := fun _ _ ↦ rfl
-  have hg_u_s : ∀ g : G₀, g.1 ∉ center L → loopComm g.1 u = s := fun g hg ↦ by
-    obtain ⟨z, hz, k, hk, hgk⟩ := (mem_assocSub_iff hRA hna hnot g.1).mp g.2
+  have hg_u_s : ∀ g : G₀, g.val ∉ center L → loopComm g.val u = s := fun g hg ↦ by
+    obtain ⟨z, hz, k, hk, hgk⟩ := (mem_assocSub_iff hRA hna hnot g.val).mp g.property
     have hk_ne : k ≠ 1 := fun hk1 ↦ hg (by simpa [hgk, hk1] using hz)
     have hku : loopComm k u = s := by
       rcases hk with rfl | rfl | rfl | rfl
@@ -1006,23 +1014,23 @@ private theorem chein_phi_properties (hRA : IsRALoop L)
         change s * s * s = s; rw [hs_sq, one_mul]
     rw [hgk, loopComm_symm hRA hna, hz.2 k, loopComm_mul_center_right hRA hna hz,
       loopComm_symm hRA hna, hku]
-  have hg_comm_u : ∀ g : G₀, g.1 * u = u * (centralFlip hV4 g).1 ∧
-      u * g.1 = (centralFlip hV4 g).1 * u := fun g ↦ by
-    by_cases hg : g.1 ∈ center L
+  have hg_comm_u : ∀ g : G₀, g.val * u = u * (centralFlip hV4 g).val ∧
+      u * g.val = (centralFlip hV4 g).val * u := fun g ↦ by
+    by_cases hg : g.val ∈ center L
     · rw [hflip_mem g hg]; exact ⟨hg.2 u, (hg.2 u).symm⟩
     · rw [hflip_not_mem g hg]
       have hgu := hg_u_s g hg
-      have h1 : g.1 * u = u * (g.1 * s) := by
-        rw [← mul_loopComm g.1 u, hgu, center_assoc_right hs_cen]
-      have h2 : u * g.1 = (g.1 * s) * u := by
-        rw [← mul_loopComm u g.1, loopComm_symm hRA hna, hgu,
+      have h1 : g.val * u = u * (g.val * s) := by
+        rw [← mul_loopComm g.val u, hgu, center_assoc_right hs_cen]
+      have h2 : u * g.val = (g.val * s) * u := by
+        rw [← mul_loopComm u g.val, loopComm_symm hRA hna, hgu,
           center_assoc_mid hs_cen, hs_cen.2 u, ← center_assoc_right hs_cen]
       exact ⟨h1, h2⟩
-  have hg_u_not_G₀ : ∀ g : G₀, g.1 * u ∉ G₀ := fun g hmem ↦ by
+  have hg_u_not_G₀ : ∀ g : G₀, g.val * u ∉ G₀ := fun g hmem ↦ by
     have hu : u ∈ G₀ := by
-      have := hG₀_subloop.ldiv_mem g.2 hmem; rwa [Quasigroup.ldiv_mul_cancel] at this
+      have := hG₀_subloop.ldiv_mem g.property hmem; rwa [Quasigroup.ldiv_mul_cancel] at this
     exact hnot hu
-  have hnot_G₀_rep : ∀ x : L, x ∉ G₀ → ∃ g : G₀, x = g.1 * u := fun x hx ↦ by
+  have hnot_G₀_rep : ∀ x : L, x ∉ G₀ → ∃ g : G₀, x = g.val * u := fun x hx ↦ by
     let y : G₀ := ⟨u * x, not_mem_assocSub_coset_u hRA hna hnot hx⟩
     let c := Quasigroup.rdiv 1 (u * u)
     have hc : c ∈ center L :=
@@ -1031,25 +1039,25 @@ private theorem chein_phi_properties (hRA : IsRALoop L)
       leftInv_eq_iff.mpr (by rw [center_assoc_left hc, Quasigroup.rdiv_mul_cancel])
     refine ⟨⟨c, hcen_sub hc⟩ * centralFlip hV4 y, ?_⟩
     calc x = leftInv u * (u * x) := (hip.1 u x).symm
-      _ = (c * u) * y.1 := by rw [hleft]
-      _ = c * (u * y.1) := center_assoc_left hc u y.1
-      _ = c * ((centralFlip hV4 y).1 * u) := by rw [(hg_comm_u y).2]
-      _ = (c * (centralFlip hV4 y).1) * u := (center_assoc_left hc _ u).symm
+      _ = (c * u) * y.val := by rw [hleft]
+      _ = c * (u * y.val) := center_assoc_left hc u y.val
+      _ = c * ((centralFlip hV4 y).val * u) := by rw [(hg_comm_u y).2]
+      _ = (c * (centralFlip hV4 y).val) * u := (center_assoc_left hc _ u).symm
   let g₀ : G₀ := ⟨u * u, hcen_sub (hRA.sq_mem_center hna u)⟩
   have hg₀_cen : g₀ ∈ Subgroup.center G₀ := (hcen_G₀ g₀).mpr (hRA.sq_mem_center hna u)
-  let φfun : CheinLoop G₀ hV4 g₀ → L := fun p ↦ if p.snd then p.fst.1 * u else p.fst.1
-  have hass_comm : ∀ g₁ g₂ : G₀, Associates g₁.1 g₂.1 u ↔ g₁ * g₂ = g₂ * g₁ := fun g₁ g₂ ↦ by
+  let φfun : CheinLoop G₀ hV4 g₀ → L := fun p ↦ if p.snd then p.fst.val * u else p.fst.val
+  have hass_comm : ∀ g₁ g₂ : G₀, Associates g₁.val g₂.val u ↔ g₁ * g₂ = g₂ * g₁ := fun g₁ g₂ ↦ by
     refine ⟨fun h ↦ ?_, fun h ↦ associates_of_comm hRA (congrArg Subtype.val h) u⟩
     by_contra hne
-    have hg1 : g₁.1 ∉ center L := fun hz ↦ hne (Subtype.ext (hz.2 g₂.1))
-    have hg2 : g₂.1 ∉ center L := fun hz ↦ hne (Subtype.ext (hz.2 g₁.1).symm)
-    have hg12 : (g₁ * g₂).1 ∉ center L := fun hz ↦ hne (by
+    have hg1 : g₁.val ∉ center L := fun hz ↦ hne (Subtype.ext (hz.2 g₂.val))
+    have hg2 : g₂.val ∉ center L := fun hz ↦ hne (Subtype.ext (hz.2 g₁.val).symm)
+    have hg12 : (g₁ * g₂).val ∉ center L := fun hz ↦ hne (by
       have hc := Subgroup.mem_center_iff.mp ((hcen_G₀ (g₁ * g₂)).mpr hz) g₁
       rw [mul_assoc] at hc; exact mul_left_cancel hc)
-    have hcm := loopComm_mul_right hRA hna u g₁.1 g₂.1
-    rw [← hmul_coe, loopComm_symm hRA hna (g₁ * g₂).1 u, hg_u_s (g₁ * g₂) hg12,
-      loopComm_symm hRA hna g₁.1 u, hg_u_s g₁ hg1,
-      loopComm_symm hRA hna g₂.1 u, hg_u_s g₂ hg2, hs_sq, one_mul] at hcm
+    have hcm := loopComm_mul_right hRA hna u g₁.val g₂.val
+    rw [← hmul_coe, loopComm_symm hRA hna (g₁ * g₂).val u, hg_u_s (g₁ * g₂) hg12,
+      loopComm_symm hRA hna g₁.val u, hg_u_s g₁ hg1,
+      loopComm_symm hRA hna g₂.val u, hg_u_s g₂ hg2, hs_sq, one_mul] at hcm
     exact hs_ne (hcm.trans (loopAssoc_eq_one_iff.mpr (hRA.associates_perm h).2.2.2.1))
   have hφ_mul : ∀ p q : CheinLoop G₀ hV4 g₀, φfun (p * q) = φfun p * φfun q := by
     have hass_mid : ∀ {z : L}, z ∈ center L → ∀ p q r : L,
@@ -1064,59 +1072,60 @@ private theorem chein_phi_properties (hRA : IsRALoop L)
         CheinLoop.mul_true_false, CheinLoop.mul_true_true, Bool.false_eq_true, ↓reduceIte, hmul_coe]
     · by_cases hcom : g₁ * g₂ = g₂ * g₁
       · rw [← hmul_coe, ← hcom, hmul_coe, (associates_iff _ _ _).mp ((hass_comm g₁ g₂).mpr hcom)]
-      · have hnot' : ¬ Associates g₂.1 g₁.1 u := fun h ↦ hcom ((hass_comm g₂ g₁).mp h).symm
+      · have hnot' : ¬ Associates g₂.val g₁.val u := fun h ↦ hcom ((hass_comm g₂ g₁).mp h).symm
         exact (hRA.mul_eq_of_not_associates hnot').2
     · by_cases hcom : g₁ * g₂ = g₂ * g₁
-      · have hass_1u2 : Associates g₁.1 u g₂.1 :=
+      · have hass_1u2 : Associates g₁.val u g₂.val :=
           (hRA.associates_perm ((hass_comm g₁ g₂).mpr hcom)).1
-        have hflip_ass : Associates g₁.1 (centralFlip hV4 g₂).1 u := by
-          by_cases hg2 : g₂.1 ∈ center L
+        have hflip_ass : Associates g₁.val (centralFlip hV4 g₂).val u := by
+          by_cases hg2 : g₂.val ∈ center L
           · rw [hflip_mem g₂ hg2]; exact (hass_comm g₁ g₂).mpr hcom
           · rw [hflip_not_mem g₂ hg2]
             exact (hass_mid hs_cen _ _ _).mpr ((hass_comm g₁ g₂).mpr hcom)
         rw [(associates_iff _ _ _).mp hflip_ass, ← (hg_comm_u g₂).2,
           ((associates_iff _ _ _).mp hass_1u2).symm]
-      · have hg2_nc : g₂.1 ∉ center L := fun hz ↦ hcom (Subtype.ext (hz.2 g₁.1).symm)
-        have hf2 : (centralFlip hV4 g₂).1 = g₂.1 * s := hflip_not_mem g₂ hg2_nc
-        have hnot1 : ¬ Associates g₁.1 g₂.1 u := fun h ↦ hcom ((hass_comm g₁ g₂).mp h)
-        have hnot2 : ¬ Associates g₁.1 u g₂.1 := fun h ↦ hnot1 (hRA.associates_perm h).1
-        have hnot3 : ¬ Associates g₁.1 (g₂.1 * s) u := fun h ↦
-          hnot1 ((hass_mid hs_cen g₁.1 g₂.1 u).mp h)
-        have h_12 : loopComm g₁.1 g₂.1 = s := by
+      · have hg2_nc : g₂.val ∉ center L := fun hz ↦ hcom (Subtype.ext (hz.2 g₁.val).symm)
+        have hf2 : (centralFlip hV4 g₂).val = g₂.val * s := hflip_not_mem g₂ hg2_nc
+        have hnot1 : ¬ Associates g₁.val g₂.val u := fun h ↦ hcom ((hass_comm g₁ g₂).mp h)
+        have hnot2 : ¬ Associates g₁.val u g₂.val := fun h ↦ hnot1 (hRA.associates_perm h).1
+        have hnot3 : ¬ Associates g₁.val (g₂.val * s) u := fun h ↦
+          hnot1 ((hass_mid hs_cen g₁.val g₂.val u).mp h)
+        have h_12 : loopComm g₁.val g₂.val = s := by
           have hne : ⁅g₁, g₂⁆ ≠ 1 := fun h1 ↦
             hcom (commutatorElement_eq_one_iff_mul_comm.mp h1)
-          have hmul_eq : g₁.1 * g₂.1 = (g₂.1 * g₁.1) * s := by
-            rw [← hs_cen.2 (g₂.1 * g₁.1)]
+          have hmul_eq : g₁.val * g₂.val = (g₂.val * g₁.val) * s := by
+            rw [← hs_cen.2 (g₂.val * g₁.val)]
             simpa [hmul_coe, commutatorElement_def, mul_assoc, hs_eq] using
-              congrArg (fun z : G₀ ↦ (z * (g₂ * g₁)).1)
+              congrArg (fun z : G₀ ↦ (z * (g₂ * g₁)).val)
                 (commutatorElement_eq_centralCommutator_of_ne_one hV4 hne)
-          exact Quasigroup.mul_left_cancel (x := g₂.1 * g₁.1)
-            ((mul_loopComm g₁.1 g₂.1).trans hmul_eq)
-        have hla1 : loopAssoc g₁.1 u g₂.1 = s :=
+          exact Quasigroup.mul_left_cancel (x := g₂.val * g₁.val)
+            ((mul_loopComm g₁.val g₂.val).trans hmul_eq)
+        have hla1 : loopAssoc g₁.val u g₂.val = s :=
           (loopAssoc_eq_loopComm_of_not_associates hRA hna hnot2).2.1.trans h_12
-        have hla2 : loopAssoc g₁.1 (g₂.1 * s) u = s := by
+        have hla2 : loopAssoc g₁.val (g₂.val * s) u = s := by
           have heq := (loopAssoc_eq_loopComm_of_not_associates hRA hna hnot3).1
           rw [loopComm_mul_center_right hRA hna hs_cen] at heq
           exact heq.trans h_12
-        calc (g₁.1 * (centralFlip hV4 g₂).1) * u
-            = (g₁.1 * (g₂.1 * s)) * u := by rw [hf2]
-          _ = (g₁.1 * ((g₂.1 * s) * u)) * loopAssoc g₁.1 (g₂.1 * s) u :=
-              (mul_loopAssoc g₁.1 (g₂.1 * s) u).symm
-          _ = (g₁.1 * ((g₂.1 * s) * u)) * s := by rw [hla2]
-          _ = (g₁.1 * (u * g₂.1)) * loopAssoc g₁.1 u g₂.1 := by rw [← hf2, ← (hg_comm_u g₂).2, hla1]
-          _ = (g₁.1 * u) * g₂.1 := mul_loopAssoc g₁.1 u g₂.1
-    · calc (g₀.1 * (centralFlip hV4 g₂).1) * g₁.1
-          = g₀.1 * ((centralFlip hV4 g₂).1 * g₁.1) :=
+        calc (g₁.val * (centralFlip hV4 g₂).val) * u
+            = (g₁.val * (g₂.val * s)) * u := by rw [hf2]
+          _ = (g₁.val * ((g₂.val * s) * u)) * loopAssoc g₁.val (g₂.val * s) u :=
+              (mul_loopAssoc g₁.val (g₂.val * s) u).symm
+          _ = (g₁.val * ((g₂.val * s) * u)) * s := by rw [hla2]
+          _ = (g₁.val * (u * g₂.val)) * loopAssoc g₁.val u g₂.val := by
+              rw [← hf2, ← (hg_comm_u g₂).2, hla1]
+          _ = (g₁.val * u) * g₂.val := mul_loopAssoc g₁.val u g₂.val
+    · calc (g₀.val * (centralFlip hV4 g₂).val) * g₁.val
+          = g₀.val * ((centralFlip hV4 g₂).val * g₁.val) :=
             (mem_nucleus_iff.mp (hRA.sq_mem_center hna u).1).1 _ _
-        _ = (u * u) * (centralFlip hV4 (centralFlip hV4 g₁ * g₂)).1 := by
+        _ = (u * u) * (centralFlip hV4 (centralFlip hV4 g₁ * g₂)).val := by
             rw [centralFlip_mul, centralFlip_centralFlip, hmul_coe]
-        _ = u * (u * (centralFlip hV4 (centralFlip hV4 g₁ * g₂)).1) :=
+        _ = u * (u * (centralFlip hV4 (centralFlip hV4 g₁ * g₂)).val) :=
             hM.isLeftAlternative.left_alt u _
-        _ = u * (((centralFlip hV4 g₁).1 * g₂.1) * u) := by
+        _ = u * (((centralFlip hV4 g₁).val * g₂.val) * u) := by
             rw [← (hg_comm_u (centralFlip hV4 g₁ * g₂)).1, hmul_coe]
-        _ = (u * (centralFlip hV4 g₁).1) * (g₂.1 * u) :=
+        _ = (u * (centralFlip hV4 g₁).val) * (g₂.val * u) :=
             (hM.moufang_middle_right u _ _).symm
-        _ = (g₁.1 * u) * (g₂.1 * u) := by rw [← (hg_comm_u g₁).1]
+        _ = (g₁.val * u) * (g₂.val * u) := by rw [← (hg_comm_u g₁).1]
   let φ : CheinLoop G₀ hV4 g₀ →* L :=
     { toFun := φfun
       map_one' := rfl
@@ -1127,9 +1136,9 @@ private theorem chein_phi_properties (hRA : IsRALoop L)
       · simp only [φ, MonoidHom.coe_mk, OneHom.coe_mk, φfun, Bool.false_eq_true, ↓reduceIte] at h
         exact congrArg (fun x : G₀ ↦ (⟨x, false⟩ : CheinLoop G₀ hV4 g₀)) (Subtype.ext h)
       · simp only [φ, MonoidHom.coe_mk, OneHom.coe_mk, φfun, Bool.false_eq_true, ↓reduceIte] at h
-        exact absurd (h ▸ g₁.2) (hg_u_not_G₀ g₂)
+        exact absurd (h ▸ g₁.property) (hg_u_not_G₀ g₂)
       · simp only [φ, MonoidHom.coe_mk, OneHom.coe_mk, φfun, Bool.false_eq_true, ↓reduceIte] at h
-        exact absurd (h.symm ▸ g₂.2) (hg_u_not_G₀ g₁)
+        exact absurd (h.symm ▸ g₂.property) (hg_u_not_G₀ g₁)
       · simp only [φ, MonoidHom.coe_mk, OneHom.coe_mk, φfun, ↓reduceIte] at h
         exact congrArg (fun x : G₀ ↦ (⟨x, true⟩ : CheinLoop G₀ hV4 g₀))
           (Subtype.ext (Quasigroup.mul_right_cancel h))
@@ -1190,9 +1199,9 @@ theorem IsRALoop.exists_subloop_cheinLoop_mulEquiv (hRA : IsRALoop L)
         rw [ht] at h
         exact absurd (congrArg Multiplicative.toAdd h) (by decide)
       have hx_eq : x = φ (e' x) := (φ.apply_symm_apply x).symm
-      have hfx : φ (e' x) = (e' x).fst.1 := by
+      have hfx : φ (e' x) = (e' x).fst.val := by
         rw [hφ_eq]; simp [hsnd]
-      rw [hx_eq, hfx]; exact (e' x).fst.2
+      rw [hx_eq, hfx]; exact (e' x).fst.property
     · intro hx
       have he : e' x = ⟨⟨x, hx⟩, false⟩ := φ.injective (by
         rw [φ.apply_symm_apply x, hφ_eq]; rfl)
@@ -1295,14 +1304,14 @@ theorem IsRALoop.card_eq_eight_mul_card_center (hRA : IsRALoop L)
     rw [Subgroup.card_eq_card_quotient_mul_card_subgroup (Subgroup.center G₀),
       IsKleinFour.card_four]
   have hc1 : center L ≃ center (CheinLoop G₀ hV4 g₀) :=
-    { toFun := fun z ↦ ⟨e z.1, (mulEquiv_mem_center_iff e z.1).mp z.2⟩
-      invFun := fun z ↦ ⟨e.symm z.1, (mulEquiv_mem_center_iff e (e.symm z.1)).mpr
-        (by simp [z.2])⟩
-      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1) }
+    { toFun := fun z ↦ ⟨e z.val, (mulEquiv_mem_center_iff e z.val).mp z.property⟩
+      invFun := fun z ↦ ⟨e.symm z.val, (mulEquiv_mem_center_iff e (e.symm z.val)).mpr
+        (by simp [z.property])⟩
+      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val) }
   have hc2 : center (CheinLoop G₀ hV4 g₀) ≃ Subgroup.center G₀ :=
-    { toFun := fun z ↦ ⟨z.1.fst, ((CheinLoop.mem_center_iff hg₀ z.1).mp z.2).2⟩
-      invFun := fun z ↦ ⟨⟨z.1, false⟩, (CheinLoop.mem_center_iff hg₀ _).mpr ⟨rfl, z.2⟩⟩
+    { toFun := fun z ↦ ⟨z.val.fst, ((CheinLoop.mem_center_iff hg₀ z.val).mp z.property).2⟩
+      invFun := fun z ↦ ⟨⟨z.val, false⟩, (CheinLoop.mem_center_iff hg₀ _).mpr ⟨rfl, z.property⟩⟩
       left_inv := fun ⟨⟨f, s⟩, hz⟩ ↦ Subtype.ext <| CheinLoop.ext rfl <|
         ((CheinLoop.mem_center_iff hg₀ ⟨f, s⟩).mp hz).1.symm
       right_inv := fun _ ↦ rfl }

@@ -232,8 +232,8 @@ theorem tanh_div_ge_one_sub_tanh_sq {x : ℝ} (hx : 0 < x) :
 theorem tanh_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     tanh (x + y) ≤ tanh x + tanh y := by
   rw [tanh_add]
-  have htx : 0 ≤ tanh x := tanh_nonneg hx
-  have hty : 0 ≤ tanh y := tanh_nonneg hy
+  have htx : 0 ≤ tanh x := tanh_nonneg_iff.mpr hx
+  have hty : 0 ≤ tanh y := tanh_nonneg_iff.mpr hy
   exact div_le_self (add_nonneg htx hty) (le_add_of_nonneg_right (mul_nonneg htx hty))
 
 /-- Secant-tangent inequality for `Real.tanh` on `[0, ∞)`: if `0 < r` and `r ≤ u`, then
@@ -257,7 +257,7 @@ theorem one_sub_tanh_sq_le_secant {r u : ℝ} (hr : 0 < r) (hru : r ≤ u) :
 
 /-- For `x ≥ 0`, `Real.tanh x ^ 2 ≤ Real.tanh x`. -/
 theorem tanh_sq_le_tanh {x : ℝ} (hx : 0 ≤ x) : tanh x ^ 2 ≤ tanh x := by
-  have h0 : 0 ≤ tanh x := tanh_nonneg hx
+  have h0 : 0 ≤ tanh x := tanh_nonneg_iff.mpr hx
   have h1 : tanh x ≤ 1 := (tanh_lt_one x).le
   nlinarith
 

@@ -176,8 +176,8 @@ theorem IsFunctionallyCountable.of_compl_diagonal {X : Type*} [TopologicalSpace 
   · exact IsFunctionallyCountable.of_countable X
   · obtain ⟨x₀, x₁, hne⟩ := exists_pair_ne X
     intro f hf
-    let g : ↥(Set.diagonal X)ᶜ → ℝ := fun p ↦ f p.1.1
-    have hg : Continuous g := hf.comp (continuous_fst.comp continuous_subtype_val)
+    let g : ↥(Set.diagonal X)ᶜ → ℝ := fun p ↦ f p.val.1
+    have hg : Continuous g := hf.comp (continuous_fst.comp continuous_subtypeVal)
     refine (h g hg).mono ?_
     rintro _ ⟨x, rfl⟩
     by_cases hx : x = x₀
@@ -485,16 +485,16 @@ theorem _root_.Homeomorph.hasDiscreteCCC_iff {X : Type u} {Y : Type v}
   have hfwd : ∀ {A : Type u} {B : Type v} [TopologicalSpace A] [TopologicalSpace B],
       (A ≃ₜ B) → HasDiscreteCCC A → HasDiscreteCCC B := by
     intro A B _ _ φ hA 𝒱 hdisc hopen
-    have hdisc' : IsDiscreteFamily (fun V : 𝒱 ↦ φ.symm '' V.1) := hdisc.of_homeomorph φ.symm
+    have hdisc' : IsDiscreteFamily (fun V : 𝒱 ↦ φ.symm '' V.val) := hdisc.of_homeomorph φ.symm
     exact Set.countable_coe_iff.mp <| hA.countable_index hdisc'
-      (fun V ↦ φ.symm.isOpenMap _ (hopen V.1 V.2).1)
-      (fun V ↦ (hopen V.1 V.2).2.image _)
+      (fun V ↦ φ.symm.isOpenMap _ (hopen V.val V.property).1)
+      (fun V ↦ (hopen V.val V.property).2.image _)
   exact ⟨hfwd e, fun hY ↦ by
     intro 𝒰 hdisc hopen
-    have hdisc' : IsDiscreteFamily (fun U : 𝒰 ↦ e '' U.1) := hdisc.of_homeomorph e
+    have hdisc' : IsDiscreteFamily (fun U : 𝒰 ↦ e '' U.val) := hdisc.of_homeomorph e
     exact Set.countable_coe_iff.mp <| hY.countable_index hdisc'
-      (fun U ↦ e.isOpenMap _ (hopen U.1 U.2).1)
-      (fun U ↦ (hopen U.1 U.2).2.image _)⟩
+      (fun U ↦ e.isOpenMap _ (hopen U.val U.property).1)
+      (fun U ↦ (hopen U.val U.property).2.image _)⟩
 
 /-- Every completely regular functionally countable space satisfies the discrete countable chain
 condition (`TopologicalSpace.HasDiscreteCCC`). -/
@@ -505,21 +505,22 @@ theorem IsFunctionallyCountable.hasDiscreteCCC {X : Type u} [TopologicalSpace X]
   by_contra hncnt
   have hncnt_sub : ¬ Countable ↥𝒰 := mt Set.countable_coe_iff.mpr hncnt
   obtain ⟨r, hr⟩ := exists_uncountable_range_real hncnt_sub
-  choose x₀ hx₀ using fun U : 𝒰 ↦ (hopen U.1 U.2).2
+  choose x₀ hx₀ using fun U : 𝒰 ↦ (hopen U.val U.property).2
   have hbump : ∀ U : 𝒰, ∃ ψ : X → ℝ, Continuous ψ ∧ ψ (x₀ U) = 1 ∧
-      ∀ y : X, y ∉ U.1 → ψ y = 0 := fun U ↦ by
+      ∀ y : X, y ∉ U.val → ψ y = 0 := fun U ↦ by
     obtain ⟨g, hg_cont, hgx, hgU⟩ :=
-      CompletelyRegularSpace.completely_regular_isOpen (x₀ U) U.1 (hopen U.1 U.2).1 (hx₀ U)
+      CompletelyRegularSpace.completely_regular_isOpen (x₀ U) U.val (hopen U.val U.property).1
+          (hx₀ U)
     refine ⟨fun y ↦ 1 - (g y : ℝ),
-      continuous_const.sub (continuous_subtype_val.comp hg_cont), ?_, fun y hy ↦ ?_⟩
+      continuous_const.sub (continuous_subtypeVal.comp hg_cont), ?_, fun y hy ↦ ?_⟩
     · dsimp only; rw [hgx]; norm_num
     · dsimp only; have h1 : g y = 1 := hgU hy; rw [h1]; norm_num
   choose ψ hψ_cont hψ_one hψ_zero using hbump
   let F : X → ℝ := fun y ↦
-    if h : ∃ U : 𝒰, y ∈ U.1 then r (Classical.choose h) * ψ (Classical.choose h) y else 0
-  have hF_unique : ∀ {U : 𝒰} {y : X}, y ∈ U.1 → F y = r U * ψ U y := by
+    if h : ∃ U : 𝒰, y ∈ U.val then r (Classical.choose h) * ψ (Classical.choose h) y else 0
+  have hF_unique : ∀ {U : 𝒰} {y : X}, y ∈ U.val → F y = r U * ψ U y := by
     intro U y hy
-    have hex : ∃ W : 𝒰, y ∈ W.1 := ⟨U, hy⟩
+    have hex : ∃ W : 𝒰, y ∈ W.val := ⟨U, hy⟩
     dsimp only [F]
     rw [dite_eq_left hex]
     have heq : Classical.choose hex = U := by
@@ -530,13 +531,13 @@ theorem IsFunctionallyCountable.hasDiscreteCCC {X : Type u} [TopologicalSpace X]
     rw [continuous_iff_continuousAt]
     intro x
     obtain ⟨V, hV_open, hxV, hV_sub⟩ := (isDiscreteFamily_iff _).mp hdisc x
-    by_cases hhit : ∃ U : 𝒰, (V ∩ U.1).Nonempty
+    by_cases hhit : ∃ U : 𝒰, (V ∩ U.val).Nonempty
     · obtain ⟨U₀, hU₀⟩ := hhit
       have hEq : Set.EqOn F (fun y ↦ r U₀ * ψ U₀ y) V := by
         intro y hyV
-        by_cases hyU₀ : y ∈ U₀.1
+        by_cases hyU₀ : y ∈ U₀.val
         · exact hF_unique hyU₀
-        · have hnone : ¬ ∃ U : 𝒰, y ∈ U.1 := by
+        · have hnone : ¬ ∃ U : 𝒰, y ∈ U.val := by
             rintro ⟨U, hyU⟩
             have hUU₀ : U = U₀ := hV_sub ⟨y, hyV, hyU⟩ hU₀
             exact hyU₀ (hUU₀ ▸ hyU)
@@ -546,7 +547,7 @@ theorem IsFunctionallyCountable.hasDiscreteCCC {X : Type u} [TopologicalSpace X]
         (Filter.eventuallyEq_iff_exists_mem.mpr ⟨V, hV_open.mem_nhds hxV, hEq.symm⟩)
     · have hEq : Set.EqOn F (fun _ ↦ 0) V := by
         intro y hyV
-        have hnone : ¬ ∃ U : 𝒰, y ∈ U.1 := fun ⟨U, hyU⟩ ↦ hhit ⟨U, y, hyV, hyU⟩
+        have hnone : ¬ ∃ U : 𝒰, y ∈ U.val := fun ⟨U, hyU⟩ ↦ hhit ⟨U, y, hyV, hyU⟩
         dsimp only [F]
         exact dite_eq_right hnone
       exact continuousAt_const.congr
@@ -640,7 +641,7 @@ theorem HasCountableExtent.isClosed_subtype {X : Type*} [TopologicalSpace X]
   have hcnt : (Subtype.val '' D : Set X).Countable := hX _ himg_closed himg_disc
   have : Countable ↥(Subtype.val '' D : Set X) := hcnt.to_subtype
   exact Set.countable_coe_iff.mp <| Function.Injective.countable
-    (f := fun d : ↥D ↦ (⟨d.1.1, d.1, d.2, rfl⟩ : ↥(Subtype.val '' D : Set X)))
+    (f := fun d : ↥D ↦ (⟨d.val.val, d.val, d.property, rfl⟩ : ↥(Subtype.val '' D : Set X)))
     fun a b hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
 
 private lemma hasCountableExtent_of_homeomorph {X Y : Type*}
@@ -683,7 +684,7 @@ theorem IsFunctionallyCountable.hasCountableExtent {X : Type*} [TopologicalSpace
   obtain ⟨g, hg⟩ := ContinuousMap.exists_restrict_eq hD_closed f
   have hsub : Set.range r ⊆ Set.range g := by
     rintro _ ⟨x, rfl⟩
-    refine ⟨x.1, ?_⟩
+    refine ⟨x.val, ?_⟩
     exact congrArg (fun h : C(↥D, ℝ) ↦ h x) hg
   exact hr ((hX g g.continuous).mono hsub)
 

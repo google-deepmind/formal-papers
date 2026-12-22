@@ -42,6 +42,12 @@ and its strictly increasing inverse `ProbabilityTheory.smoothedReluInv` on $(0, 
   $b \mapsto g(b) / \Phi(b)$ from Sampford's inequality, lower bound
   $g(b) / \Phi(b) \ge \frac{2 / \pi}{1 - b}$ on $(-\infty, 0]$, and divergence of
   $\int_0^b \frac{g(u)}{\Phi(u)}\,du \to -\infty$ as $b \to -\infty$.
+
+## References
+
+* Kwangjun Ahn, Sébastien Bubeck, Sinho Chewi, Yin Tat Lee, Felipe Suarez, et al., *Learning
+  threshold neurons via the "edge of stability"*, arXiv:2212.07469 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

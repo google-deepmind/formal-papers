@@ -42,6 +42,11 @@ standard Lean axioms.
   uniform and $L^2((0, T))$ topologies.
 * `MeasureTheory.hasWeakLineDerivOn_gelfandDual_of_tendstoUniformlyOn`: weak line-derivative
   limit theorem in the Gelfand triple `W^{1,2}_0(Ω) ↪ L²(Ω) ↪ (W^{1,2}_0(Ω))*`.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -323,7 +328,7 @@ theorem pow_mul_exp_neg_le (k : ℕ) {lam t₀ t : ℝ}
         (Real.exp_pos (-(2 * lam * t / k))).le
       rwa [← Real.exp_add, add_neg_cancel, Real.exp_zero] at hm
     have hexp : Real.exp (-2 * lam * t) = (Real.exp (-(2 * lam * t / k))) ^ k := by
-      rw [← Real.exp_nat_mul]; congr 1; field_simp
+      rw [← Real.exp_natCast_mul]; congr 1; field_simp
     have h2 : (2 * lam * t₀ / k) ^ k * Real.exp (-2 * lam * t) ≤ 1 := by
       have hpow : (2 * lam * t₀ / k) ^ k ≤ (2 * lam * t / k) ^ k :=
         pow_le_pow_left₀ (by positivity) (by gcongr) k

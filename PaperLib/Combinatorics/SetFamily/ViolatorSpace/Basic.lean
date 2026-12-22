@@ -78,6 +78,8 @@ Given a ground set `E : Finset α` on a type `α`:
   `doi:10.1016/s0165-4896(00)00059-7`.
 - Y. Kempner and V. E. Levit, *Geometry of violator spaces*, Discrete Appl. Math. **246** (2018),
   98–104, `doi:10.1016/j.dam.2017.07.018`.
+* Yulia Kempner, Vadim E. Levit, *Cospanning characterizations of violator and co-violator
+  spaces*, arXiv:2105.05074 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,12 +125,12 @@ theorem IsCospanning.trans {σ : Finset α → β} {X Y Z : Finset α} (hXY : Is
 `E.powerset` of a finite ground set `E : Finset α`. -/
 @[expose, instance_reducible]
 def cospanningSetoid (E : Finset α) (σ : Finset α → β) : Setoid E.powerset :=
-  Setoid.ker (fun X : E.powerset ↦ σ X.1)
+  Setoid.ker (fun X : E.powerset ↦ σ X.val)
 
 /-- Two elements of `E.powerset` are related by `cospanningSetoid E σ` iff they have the same
 `σ`-value. -/
 theorem cospanningSetoid_rel_iff {E : Finset α} {σ : Finset α → β} {X Y : E.powerset} :
-    (cospanningSetoid E σ).r X Y ↔ σ X.1 = σ Y.1 :=
+    (cospanningSetoid E σ).r X Y ↔ σ X.val = σ Y.val :=
   Iff.rfl
 
 /-- The cospanning equivalence class `[A]_σ = {X ⊆ E | σ X = σ A}` of `A` inside subsets of `E`,
@@ -598,28 +600,29 @@ theorem mem_cospanningClass_interiorDualOp_iff {E : Finset α} {φ : Finset α �
 def cospanningClassComplEquiv {E : Finset α} {φ : Finset α → Finset α}
     (hsub : ∀ ⦃U : Finset α⦄, U ⊆ E → φ U ⊆ E) {X : Finset α} (hXE : X ⊆ E) :
     cospanningClass E φ X ≃ cospanningClass E (interiorDualOp E φ) (E \ X) where
-  toFun A := ⟨E \ A.1, (mem_cospanningClass_interiorDualOp_iff hsub hXE A.2.1).mpr A.2⟩
-  invFun B := ⟨E \ B.1, by
-    have hBE : B.1 ⊆ E := B.2.1
-    have hmem : E \ (E \ B.1) ∈ cospanningClass E (interiorDualOp E φ) (E \ X) := by
+  toFun A := ⟨E \ A.val,
+    (mem_cospanningClass_interiorDualOp_iff hsub hXE A.property.1).mpr A.property⟩
+  invFun B := ⟨E \ B.val, by
+    have hBE : B.val ⊆ E := B.property.1
+    have hmem : E \ (E \ B.val) ∈ cospanningClass E (interiorDualOp E φ) (E \ X) := by
       rw [sdiff_sdiff_eq_self hBE]
-      exact B.2
+      exact B.property
     exact (mem_cospanningClass_interiorDualOp_iff hsub hXE sdiff_subset).mp hmem⟩
-  left_inv A := Subtype.ext (sdiff_sdiff_eq_self A.2.1)
-  right_inv B := Subtype.ext (sdiff_sdiff_eq_self B.2.1)
+  left_inv A := Subtype.ext (sdiff_sdiff_eq_self A.property.1)
+  right_inv B := Subtype.ext (sdiff_sdiff_eq_self B.property.1)
 
 @[simp, grind =]
 theorem cospanningClassComplEquiv_apply {E : Finset α} {φ : Finset α → Finset α}
     (hsub : ∀ ⦃U : Finset α⦄, U ⊆ E → φ U ⊆ E) {X : Finset α} (hXE : X ⊆ E)
     (A : cospanningClass E φ X) :
-    (cospanningClassComplEquiv hsub hXE A).1 = E \ A.1 := by
+    (cospanningClassComplEquiv hsub hXE A).val = E \ A.val := by
   rfl
 
 @[simp, grind =]
 theorem cospanningClassComplEquiv_symm_apply {E : Finset α} {φ : Finset α → Finset α}
     (hsub : ∀ ⦃U : Finset α⦄, U ⊆ E → φ U ⊆ E) {X : Finset α} (hXE : X ⊆ E)
     (B : cospanningClass E (interiorDualOp E φ) (E \ X)) :
-    ((cospanningClassComplEquiv hsub hXE).symm B).1 = E \ B.1 := by
+    ((cospanningClassComplEquiv hsub hXE).symm B).val = E \ B.val := by
   rfl
 
 end InteriorDual

@@ -35,8 +35,9 @@ divisible designs), and concrete positive and negative witnesses.
     block partitions.
 - **Difference matrices & prime-power constructions (`Matrix`)**:
   - `Matrix.IsDifferenceMatrix`, `Matrix.isDifferenceMatrix_def`,
-    `Matrix.isDifferenceMatrix_iff`: difference matrices of index $\eta$ over finite additive
-    groups.
+    `Matrix.isDifferenceMatrix_iff`, `Matrix.isDifferenceMatrix_iff_multiset`,
+    `Matrix.IsDifferenceMatrix.map_sub_eq_nsmul`: difference matrices of index $\eta$ over finite
+    additive groups.
   - `Matrix.IsDifferenceMatrix.shiftColFun_left`, `Matrix.IsDifferenceMatrix.shiftCol_left`,
     `Matrix.IsDifferenceMatrix.add_colFun`, `Matrix.IsDifferenceMatrix.add_col`,
     `Matrix.IsDifferenceMatrix.submatrix`: column-shift invariance and reindexing.
@@ -64,9 +65,14 @@ divisible designs), and concrete positive and negative witnesses.
     `BlockDesign.fanoLines`, `BlockDesign.isRLambdaDesign_fanoLines`,
     `BlockDesign.isGroupDivisibleDesign_fanoPaste`: $(2, 2; 1)$-DM and non-DM over $\mathbb{Z}/2$,
     Fano $(3, 1)$-design, and pasted $(21, 21; 7, 9; 7, 7)$-GDD witnesses.
+
+## References
+
+* Shoko Chisaki, Ryoh Fuji-Hara, Nobuko Miyamoto, *GDD type Spanning Bipartite Block Designs*,
+  arXiv:2308.16402 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Kronecker Matrix
 
@@ -81,7 +87,7 @@ variable {B V : Type*}
 /-- A $\{0, 1\}$-valued block-by-point matrix $H \in \mathrm{Mat}_{B \times V}(\mathbb{R})$ is an
 $(r, \lambda)$-*design* (`BlockDesign.IsRLambdaDesign`) if every point column sums to $r$ and any
 two distinct point columns have inner product $\lambda$. -/
-def IsRLambdaDesign [Fintype B] (H : Matrix B V ℝ) (r lam : ℕ) : Prop :=
+@[expose] def IsRLambdaDesign [Fintype B] (H : Matrix B V ℝ) (r lam : ℕ) : Prop :=
   AssociationScheme.IsZeroOneMatrix H ∧ (∀ v : V, ∑ i : B, H i v = r) ∧
     ∀ u v : V, u ≠ v → (Hᵀ * H) u v = lam
 
@@ -128,7 +134,8 @@ $H^\top H = (r - \lambda) I + \lambda J$. -/
 theorem IsRLambdaDesign.transpose_mul_eq [Fintype B] [DecidableEq V]
     {H : Matrix B V ℝ} {r lam : ℕ} (hH : IsRLambdaDesign H r lam) :
     Hᵀ * H =
-      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) + (lam : ℝ) • AssociationScheme.allOnes V ℝ := by
+      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) +
+        (lam : ℝ) • AssociationScheme.allOnes V ℝ := by
   ext u v
   by_cases huv : u = v
   · subst huv; simp [hH.transpose_mul_diag u]
@@ -139,7 +146,8 @@ $H^\top H = r I + \lambda (J - I)$. -/
 lemma IsRLambdaDesign.transpose_mul_eq_add [Fintype B] [DecidableEq V]
     {H : Matrix B V ℝ} {r lam : ℕ} (hH : IsRLambdaDesign H r lam) :
     Hᵀ * H =
-      (r : ℝ) • (1 : Matrix V V ℝ) + (lam : ℝ) • (AssociationScheme.allOnes V ℝ - 1) := by
+      (r : ℝ) • (1 : Matrix V V ℝ) +
+        (lam : ℝ) • (AssociationScheme.allOnes V ℝ - 1) := by
   rw [hH.transpose_mul_eq]
   ext u v
   by_cases huv : u = v <;> simp [huv]
@@ -149,7 +157,8 @@ satisfying $H^\top H = (r - \lambda) I + \lambda J$ is an $(r, \lambda)$-design.
 theorem isRLambdaDesign_of_transpose_mul_eq [Fintype B] [DecidableEq V]
     {H : Matrix B V ℝ} {r lam : ℕ} (hzo : AssociationScheme.IsZeroOneMatrix H)
     (heq : Hᵀ * H =
-      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) + (lam : ℝ) • AssociationScheme.allOnes V ℝ) :
+      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) +
+        (lam : ℝ) • AssociationScheme.allOnes V ℝ) :
     IsRLambdaDesign H r lam := by
   refine ⟨hzo, fun v ↦ ?_, fun u v huv ↦ ?_⟩
   · have hdiag := congr_fun (congr_fun heq v) v
@@ -163,7 +172,7 @@ theorem isRLambdaDesign_of_transpose_mul_eq [Fintype B] [DecidableEq V]
 
 /-- Real-valued block-by-point $\{0, 1\}$ incidence matrix of an indexed block family
 `blocks : B → Finset V`. -/
-noncomputable def incidenceMatrix (blocks : B → Finset V) : Matrix B V ℝ :=
+@[expose] noncomputable def incidenceMatrix (blocks : B → Finset V) : Matrix B V ℝ :=
   BlockIncidence.incidenceMatrix ℝ blocks
 
 /-- Definitional unfolding of `BlockDesign.incidenceMatrix`. -/
@@ -179,7 +188,8 @@ lemma incidenceMatrix_apply_of_mem {blocks : B → Finset V} {b : B} {v : V} (h 
 
 /-- Entry `(b, v)` of `BlockDesign.incidenceMatrix blocks` equals `0` when `v ∉ blocks b`. -/
 @[simp, grind =]
-lemma incidenceMatrix_apply_of_notMem {blocks : B → Finset V} {b : B} {v : V} (h : v ∉ blocks b) :
+lemma incidenceMatrix_apply_of_notMem {blocks : B → Finset V} {b : B} {v : V}
+    (h : v ∉ blocks b) :
     incidenceMatrix blocks b v = 0 :=
   BlockIncidence.incidenceMatrix_apply_of_notMem ℝ h
 
@@ -207,7 +217,8 @@ containing both `u` and `v`. -/
 lemma transpose_mul_incidenceMatrix_apply [Fintype B] [DecidableEq V] (blocks : B → Finset V)
     (u v : V) :
     ((incidenceMatrix blocks)ᵀ * incidenceMatrix blocks) u v =
-      (((Finset.univ : Finset B).filter fun b ↦ u ∈ blocks b ∧ v ∈ blocks b).card : ℝ) := by
+      (((Finset.univ : Finset B).filter fun b ↦
+        u ∈ blocks b ∧ v ∈ blocks b).card : ℝ) := by
   rw [Matrix.mul_apply]
   have hterm : ∀ b : B, (incidenceMatrix blocks)ᵀ u b * incidenceMatrix blocks b v =
       if u ∈ blocks b ∧ v ∈ blocks b then (1 : ℝ) else 0 := fun b ↦ by
@@ -245,7 +256,7 @@ theorem isRLambdaDesign_of_isBIBD [Fintype B] [Fintype V] {blocks : B → Finset
 theorem isRLambdaDesign_of_finset_isBIBD [Fintype V] {B : Finset (Finset V)}
     {v k lam r : ℕ} (hB : B.IsBIBD v k lam) (hk : 2 ≤ k)
     (hr : (k - 1) * r = (v - 1) * lam) :
-    IsRLambdaDesign (incidenceMatrix fun b : B ↦ b.1) r lam :=
+    IsRLambdaDesign (incidenceMatrix fun b : B ↦ b.val) r lam :=
   isRLambdaDesign_of_isBIBD (Finset.isBIBD_iff_blockIncidence.mp hB) hk hr
 
 /-- Partitioning the block rows of a matrix $H$ along $g : B \to \iota$ decomposes $H^\top H$ as
@@ -269,7 +280,8 @@ theorem IsRLambdaDesign.sum_transpose_mul_eq_of_partition [Fintype B] [Decidable
     (hH : IsRLambdaDesign H r lam) (g : B → ι) :
     ∑ i : ι, (H.submatrix (Subtype.val : {b : B // g b = i} → B) id)ᵀ *
         H.submatrix (Subtype.val : {b : B // g b = i} → B) id =
-      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) + (lam : ℝ) • AssociationScheme.allOnes V ℝ := by
+      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) +
+        (lam : ℝ) • AssociationScheme.allOnes V ℝ := by
   rw [sum_submatrix_transpose_mul, hH.transpose_mul_eq]
 
 /-- Sigma-indexed partitioned $(r, \lambda)$-design Gram-matrix sum: if the vertical concatenation
@@ -280,7 +292,8 @@ theorem IsRLambdaDesign.sum_transpose_mul_eq_sigma {ι : Type*} [Fintype ι] {B_
     {r lam : ℕ}
     (hH : IsRLambdaDesign (Matrix.of fun (p : Σ i : ι, B_i i) v ↦ H p.1 p.2 v) r lam) :
     ∑ i : ι, (H i)ᵀ * H i =
-      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) + (lam : ℝ) • AssociationScheme.allOnes V ℝ := by
+      ((r : ℝ) - lam) • (1 : Matrix V V ℝ) +
+        (lam : ℝ) • AssociationScheme.allOnes V ℝ := by
   rw [← hH.transpose_mul_eq]
   ext u v
   simp [Matrix.sum_apply, Matrix.mul_apply, Fintype.sum_sigma]
@@ -301,7 +314,8 @@ variable {R C E : Type*}
 *difference matrix* of index $\eta$ (`Matrix.IsDifferenceMatrix`) if $|R| = \eta |E|$ and for any
 two distinct columns $j_1 \ne j_2$ and every $d \in E$, exactly $\eta$ rows $i \in R$ satisfy
 $D_{i, j_1} - D_{i, j_2} = d$. -/
-def IsDifferenceMatrix [Fintype R] [Fintype E] [AddGroup E] (D : Matrix R C E) (η : ℕ) : Prop :=
+@[expose] def IsDifferenceMatrix [Fintype R] [Fintype E] [AddGroup E] (D : Matrix R C E)
+    (η : ℕ) : Prop :=
   Fintype.card R = η * Fintype.card E ∧
     ∀ j₁ j₂ : C, j₁ ≠ j₂ → ∀ d : E,
       (by classical exact (Finset.univ.filter fun i : R ↦ D i j₁ - D i j₂ = d).card) = η
@@ -311,7 +325,8 @@ lemma isDifferenceMatrix_def [Fintype R] [Fintype E] [AddGroup E] (D : Matrix R 
     D.IsDifferenceMatrix η ↔
       Fintype.card R = η * Fintype.card E ∧
         ∀ j₁ j₂ : C, j₁ ≠ j₂ → ∀ d : E,
-          (by classical exact (Finset.univ.filter fun i : R ↦ D i j₁ - D i j₂ = d).card) = η :=
+          (by classical
+            exact (Finset.univ.filter fun i : R ↦ D i j₁ - D i j₂ = d).card) = η :=
   Iff.rfl
 
 /-- Characterization of `Matrix.IsDifferenceMatrix` using an explicit `[DecidableEq E]`. -/
@@ -325,16 +340,64 @@ lemma isDifferenceMatrix_iff [Fintype R] [Fintype E] [AddGroup E] [DecidableEq E
   rw [isDifferenceMatrix_def]; congr!
 
 /-- The row cardinality of a difference matrix of index $\eta$ over $E$ equals $\eta |E|$. -/
-lemma IsDifferenceMatrix.card_rows [Fintype R] [Fintype E] [AddGroup E] {D : Matrix R C E} {η : ℕ}
-    (hD : D.IsDifferenceMatrix η) : Fintype.card R = η * Fintype.card E :=
+lemma IsDifferenceMatrix.card_rows [Fintype R] [Fintype E] [AddGroup E]
+    {D : Matrix R C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) :
+    Fintype.card R = η * Fintype.card E :=
   hD.1
 
 /-- For any two distinct columns $j_1 \ne j_2$ of a difference matrix of index $\eta$ and any
 $d \in E$, exactly $\eta$ rows satisfy $D_{i, j_1} - D_{i, j_2} = d$. -/
 lemma IsDifferenceMatrix.card_filter_sub_eq [Fintype R] [Fintype E] [AddGroup E] [DecidableEq E]
-    {D : Matrix R C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) {j₁ j₂ : C} (hj : j₁ ≠ j₂) (d : E) :
+    {D : Matrix R C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) {j₁ j₂ : C}
+    (hj : j₁ ≠ j₂) (d : E) :
     (Finset.univ.filter fun i : R ↦ D i j₁ - D i j₂ = d).card = η :=
   (isDifferenceMatrix_iff.mp hD).2 j₁ j₂ hj d
+
+/-- Multiset characterization of `Matrix.IsDifferenceMatrix`: $|R| = \eta |E|$ and for any two
+distinct columns $j_1 \ne j_2$, the multiset of differences $D_{i, j_1} - D_{i, j_2}$ equals
+$\eta$ copies of `E`. -/
+theorem isDifferenceMatrix_iff_multiset [Fintype R] [Fintype E] [AddGroup E]
+    {D : Matrix R C E} {η : ℕ} :
+    D.IsDifferenceMatrix η ↔
+      Fintype.card R = η * Fintype.card E ∧
+        ∀ j₁ j₂ : C, j₁ ≠ j₂ →
+          (Finset.univ.val.map fun i : R ↦ D i j₁ - D i j₂) =
+            η • (Finset.univ : Finset E).val := by
+  classical
+  rw [isDifferenceMatrix_iff]
+  refine and_congr_right fun _ ↦ forall₃_congr fun j₁ j₂ _ ↦ ?_
+  constructor
+  · intro h
+    ext d
+    have hcnt : ((Finset.univ : Finset R).val.map fun i : R ↦ D i j₁ - D i j₂).count d =
+        (Finset.univ.filter fun i : R ↦ D i j₁ - D i j₂ = d).card := by
+      rw [Multiset.count_map, ← Finset.filter_val, Finset.card_val]
+      congr 1
+      ext i
+      simp [eq_comm]
+    have hmem : ((Finset.univ : Finset E).val).count d = 1 :=
+      Multiset.count_eq_one_of_mem (Finset.univ : Finset E).nodup (Finset.mem_univ d)
+    rw [hcnt, Multiset.count_nsmul, hmem, mul_one, h d]
+  · intro h d
+    have hcnt := congrArg (Multiset.count d) h
+    have hmap : ((Finset.univ : Finset R).val.map fun i : R ↦ D i j₁ - D i j₂).count d =
+        (Finset.univ.filter fun i : R ↦ D i j₁ - D i j₂ = d).card := by
+      rw [Multiset.count_map, ← Finset.filter_val, Finset.card_val]
+      congr 1
+      ext i
+      simp [eq_comm]
+    have hmem : ((Finset.univ : Finset E).val).count d = 1 :=
+      Multiset.count_eq_one_of_mem (Finset.univ : Finset E).nodup (Finset.mem_univ d)
+    rw [hmap, Multiset.count_nsmul, hmem, mul_one] at hcnt
+    exact hcnt
+
+/-- For any two distinct columns $j_1 \ne j_2$ of a difference matrix of index $\eta$, the
+multiset of differences $D_{i, j_1} - D_{i, j_2}$ equals $\eta$ copies of `E`. -/
+lemma IsDifferenceMatrix.map_sub_eq_nsmul [Fintype R] [Fintype E] [AddGroup E]
+    {D : Matrix R C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) {j₁ j₂ : C}
+    (hj : j₁ ≠ j₂) :
+    (Finset.univ.val.map fun i : R ↦ D i j₁ - D i j₂) = η • (Finset.univ : Finset E).val :=
+  (isDifferenceMatrix_iff_multiset.mp hD).2 j₁ j₂ hj
 
 /-- Left-shifting every column $j$ of a difference matrix $D$ over an arbitrary (possibly
 non-abelian) additive group $E$ by $c(j)$ preserves `Matrix.IsDifferenceMatrix`. -/
@@ -415,7 +478,7 @@ end DifferenceMatrixDefs
 section GaloisFieldDifferenceMatrix
 
 /-- The multiplication table of `GaloisField p n`, forming a $(p^n, p^n; 1)$-difference matrix. -/
-noncomputable def galoisFieldMulDM (p : ℕ) [Fact p.Prime] (n : ℕ) :
+@[expose] noncomputable def galoisFieldMulDM (p : ℕ) [Fact p.Prime] (n : ℕ) :
     Matrix (GaloisField p n) (GaloisField p n) (GaloisField p n) :=
   Matrix.of (· * ·)
 
@@ -482,7 +545,7 @@ section TileMatrix
 
 /-- The $y$-shifted tile matrix of $H \in \mathrm{Mat}_{E \times V}(R)$, whose $(x, v)$-entry is
 $H_{x + y, v}$. -/
-def tileMatrix {E V R : Type*} [Add E] (H : Matrix E V R) (y : E) : Matrix E V R :=
+@[expose] def tileMatrix {E V R : Type*} [Add E] (H : Matrix E V R) (y : E) : Matrix E V R :=
   Matrix.of fun x v ↦ H (x + y) v
 
 /-- Definitional unfolding of `Matrix.tileMatrix`. -/
@@ -508,8 +571,8 @@ lemma isZeroOneMatrix_tileMatrix {E V R : Type*} [Add E] [Zero R] [One R] {H : M
     AssociationScheme.IsZeroOneMatrix (tileMatrix H y) :=
   fun x v ↦ hH (x + y) v
 
-/-- Shifting rows does not change the Gram matrix: `(tileMatrix H y)ᵀ * tileMatrix H y = Hᵀ * H`.
--/
+/-- Shifting rows does not change the Gram matrix:
+`(tileMatrix H y)ᵀ * tileMatrix H y = Hᵀ * H`. -/
 theorem tileMatrix_transpose_mul_self {E V R : Type*} [Fintype E] [AddGroup E]
     [NonUnitalNonAssocSemiring R] (H : Matrix E V R) (y : E) :
     (tileMatrix H y)ᵀ * tileMatrix H y = Hᵀ * H := by
@@ -543,7 +606,8 @@ lemma tileMatrix_transpose_mul_eq_sub {E V R : Type*} [Fintype E] [AddCommGroup 
 $(r^2) J$ whenever every column of $H$ sums to $r$. -/
 theorem sum_tileMatrix_transpose_mul {E V R : Type*} [Fintype E] [AddGroup E] [Semiring R]
     {H : Matrix E V R} {r : R} (hcol : ∀ v : V, ∑ x : E, H x v = r) (x : E) :
-    ∑ y : E, (tileMatrix H x)ᵀ * tileMatrix H y = (r ^ 2) • AssociationScheme.allOnes V R := by
+    ∑ y : E, (tileMatrix H x)ᵀ * tileMatrix H y =
+      (r ^ 2) • AssociationScheme.allOnes V R := by
   ext u v
   simp only [Matrix.sum_apply, Matrix.mul_apply, Matrix.transpose_apply, tileMatrix_apply,
     Matrix.smul_apply, AssociationScheme.allOnes_apply, smul_eq_mul, mul_one]
@@ -564,7 +628,7 @@ section PasteTiles
 /-- Pasting a tile matrix $H \in \mathrm{Mat}_{E \times V}(R)$ along a matrix
 $D \in \mathrm{Mat}_{I \times C}(E)$ replaces each $(i, j)$ block position with
 `tileMatrix H (D i j)`. -/
-def pasteTiles {E V I C R : Type*} [Add E] (H : Matrix E V R) (D : Matrix I C E) :
+@[expose] def pasteTiles {E V I C R : Type*} [Add E] (H : Matrix E V R) (D : Matrix I C E) :
     Matrix (I × E) (C × V) R :=
   Matrix.of fun p q ↦ tileMatrix H (D p.1 q.1) p.2 q.2
 
@@ -587,8 +651,8 @@ lemma isZeroOneMatrix_pasteTiles {E V I C R : Type*} [Add E] [Zero R] [One R]
 
 /-- The $j$-th column block of `Matrix.pasteTiles H D`, obtained by fixing column coordinate $j$.
 -/
-def pasteTilesColBlock {E V I C R : Type*} [Add E] (H : Matrix E V R) (D : Matrix I C E)
-    (j : C) : Matrix (I × E) V R :=
+@[expose] def pasteTilesColBlock {E V I C R : Type*} [Add E] (H : Matrix E V R)
+    (D : Matrix I C E) (j : C) : Matrix (I × E) V R :=
   (pasteTiles H D).submatrix id fun v ↦ (j, v)
 
 /-- Definitional unfolding of `Matrix.pasteTilesColBlock`. -/
@@ -625,7 +689,8 @@ lemma transpose_pasteTilesColBlock_mul {E V I C R : Type*} [Fintype I] [Fintype 
 `|I| • (Hᵀ * H)` over any additive group $E$. -/
 lemma pasteTilesColBlock_transpose_mul_self_eq {E V I C R : Type*} [Fintype I] [Fintype E]
     [AddGroup E] [Semiring R] (H : Matrix E V R) (D : Matrix I C E) (j : C) :
-    (pasteTilesColBlock H D j)ᵀ * pasteTilesColBlock H D j = (Fintype.card I : R) • (Hᵀ * H) := by
+    (pasteTilesColBlock H D j)ᵀ * pasteTilesColBlock H D j =
+      (Fintype.card I : R) • (Hᵀ * H) := by
   rw [transpose_pasteTilesColBlock_mul]
   simp_rw [tileMatrix_transpose_mul_self]
   ext u v; simp
@@ -681,8 +746,9 @@ theorem IsRLambdaDesign.pasteTilesColBlock_transpose_mul_self [DecidableEq V]
     {H : Matrix E V ℝ} {r lam : ℕ} (hH : IsRLambdaDesign H r lam)
     {D : Matrix I C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) (j : C) :
     (Matrix.pasteTilesColBlock H D j)ᵀ * Matrix.pasteTilesColBlock H D j =
-      ((η * Fintype.card E : ℕ) : ℝ) •
-        ((r : ℝ) • (1 : Matrix V V ℝ) + (lam : ℝ) • (AssociationScheme.allOnes V ℝ - 1)) := by
+    ((η * Fintype.card E : ℕ) : ℝ) •
+      ((r : ℝ) • (1 : Matrix V V ℝ) +
+        (lam : ℝ) • (AssociationScheme.allOnes V ℝ - 1)) := by
   rw [Matrix.pasteTilesColBlock_transpose_mul_self_eq, hD.card_rows, hH.transpose_mul_eq_add]
 
 /-- Off-diagonal block inner-product formula for `Matrix.pasteTiles H D`: when $H$ is an
@@ -690,7 +756,8 @@ $(r, \lambda)$-design and $D$ is a difference matrix of index $\eta$, the $(j_1,
 ($j_1 \ne j_2$) of `(pasteTiles H D)ᵀ * pasteTiles H D` equals `(η * r^2) • J`. -/
 theorem IsRLambdaDesign.pasteTilesColBlock_transpose_mul_of_ne
     {H : Matrix E V ℝ} {r lam : ℕ} (hH : IsRLambdaDesign H r lam)
-    {D : Matrix I C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) {j₁ j₂ : C} (hj : j₁ ≠ j₂) :
+    {D : Matrix I C E} {η : ℕ} (hD : D.IsDifferenceMatrix η) {j₁ j₂ : C}
+    (hj : j₁ ≠ j₂) :
     (Matrix.pasteTilesColBlock H D j₁)ᵀ * Matrix.pasteTilesColBlock H D j₂ =
       ((η : ℝ) * (r : ℝ) ^ 2) • AssociationScheme.allOnes V ℝ :=
   Matrix.pasteTilesColBlock_transpose_mul_of_ne_of_colSum hH.col_sum hD hj
@@ -706,7 +773,8 @@ theorem IsRLambdaDesign.pasteTiles_transpose_mul_eq [DecidableEq C] [DecidableEq
     (Matrix.pasteTiles H D)ᵀ * Matrix.pasteTiles H D =
       (1 : Matrix C C ℝ) ⊗ₖ
         (((η * Fintype.card E : ℕ) : ℝ) •
-          ((r : ℝ) • (1 : Matrix V V ℝ) + (lam : ℝ) • (AssociationScheme.allOnes V ℝ - 1))) +
+          ((r : ℝ) • (1 : Matrix V V ℝ) +
+            (lam : ℝ) • (AssociationScheme.allOnes V ℝ - 1))) +
       (AssociationScheme.allOnes C ℝ - 1) ⊗ₖ
         (((η : ℝ) * (r : ℝ) ^ 2) • AssociationScheme.allOnes V ℝ) := by
   ext ⟨j₁, u⟩ ⟨j₂, v⟩
@@ -819,7 +887,7 @@ namespace Matrix
 section DifferenceMatrixWitnesses
 
 /-- Multiplication table of `ZMod 2`, giving a `(2, 2; 1)`-difference matrix over `ZMod 2`. -/
-def zmodTwoMulDM : Matrix (ZMod 2) (ZMod 2) (ZMod 2) := Matrix.of (· * ·)
+@[expose] def zmodTwoMulDM : Matrix (ZMod 2) (ZMod 2) (ZMod 2) := Matrix.of (· * ·)
 
 /-- `Matrix.zmodTwoMulDM` is a `(2, 2; 1)`-difference matrix over `ZMod 2`. -/
 theorem isDifferenceMatrix_zmodTwoMulDM : zmodTwoMulDM.IsDifferenceMatrix 1 :=
@@ -835,7 +903,7 @@ theorem exists_nontrivial_isDifferenceMatrix :
 
 /-- Column-constant matrix on `ZMod 2` whose two columns are identical, failing
 `Matrix.IsDifferenceMatrix` for every index $\eta$. -/
-def zmodTwoColConst : Matrix (ZMod 2) (ZMod 2) (ZMod 2) := Matrix.of fun i _ ↦ i
+@[expose] def zmodTwoColConst : Matrix (ZMod 2) (ZMod 2) (ZMod 2) := Matrix.of fun i _ ↦ i
 
 /-- `Matrix.zmodTwoColConst` is not a difference matrix for any $\eta \in \mathbb{N}$. -/
 theorem not_isDifferenceMatrix_zmodTwoColConst (η : ℕ) :
@@ -864,7 +932,7 @@ namespace BlockDesign
 section RLambdaWitnesses
 
 /-- The $7$ cyclic Fano lines `g ↦ {g, g + 1, g + 3}` on `ZMod 7`. -/
-def fanoLines : ZMod 7 → Finset (ZMod 7) := fun g ↦ {g, g + 1, g + 3}
+@[expose] def fanoLines : ZMod 7 → Finset (ZMod 7) := fun g ↦ {g, g + 1, g + 3}
 
 /-- Definitional unfolding of `BlockDesign.fanoLines`. -/
 lemma fanoLines_def : fanoLines = fun g : ZMod 7 ↦ {g, g + 1, g + 3} := rfl
@@ -924,7 +992,8 @@ theorem isGroupDivisibleDesign_fanoPaste :
       (Matrix.pasteTiles (incidenceMatrix fanoLines)
         (Matrix.of ((· * ·) : ZMod 7 → ZMod 7 → ZMod 7)))ᵀ
       21 21 7 9 7 7 := by
-  have hrow : ∀ g : ZMod 7, ∑ v : ZMod 7, incidenceMatrix fanoLines g v = (3 : ℕ) := fun g ↦ by
+  have hrow : ∀ g : ZMod 7, ∑ v : ZMod 7, incidenceMatrix fanoLines g v = (3 : ℕ) :=
+    fun g ↦ by
     rw [incidenceMatrix_def, BlockIncidence.sum_incidenceMatrix_row, isBIBD_fanoLines.card_blocks g]
   let _ : Fact (Nat.Prime 7) := ⟨by decide⟩
   have hDM : (Matrix.of ((· * ·) : ZMod 7 → ZMod 7 → ZMod 7)).IsDifferenceMatrix 1 :=

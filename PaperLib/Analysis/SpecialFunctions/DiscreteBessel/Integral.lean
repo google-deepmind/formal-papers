@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 
 /-!
 # Discrete Bessel and Modified Bessel Functions: Integral Representations and Recurrences
@@ -13,14 +14,14 @@ This module develops the trigonometric Fourier-moment, integral-representation, 
 theory for the Cuchta–Bohner–Slavík discrete modified Bessel function `discreteBesselI` ($I_n^c(t)$)
 and discrete Bessel function `discreteBesselJ` ($J_n^c(t)$) over `ℂ` and `ℝ`:
 
-1. **Fourier moments of powers of cosine and sine** (`\label{lem:db-int-trig-moments}`):
+1. **Fourier moments of powers of cosine and sine**:
    exact closed-form evaluations of $(2\pi)^{-1} \int_{-\pi}^{\pi} \cos^j u\,e^{inu}\,\mathrm{d}u$
    and $(2\pi)^{-1} \int_{-\pi}^{\pi} \sin^j u\,e^{inu}\,\mathrm{d}u$ for all $j, n \in \mathbb{N}$
    (both for `Complex.cos`/`Complex.sin` and coerced `Real.cos`/`Real.sin`), together with the
    quarter-period cosine power integral
    $\frac{2^{k+1}}{\pi}\int_0^{\pi/2} \cos^{2k}(x)\cos(2nx)\,\mathrm{d}x$.
-2. **Discrete Hansen–Bessel integrals** (`\label{prop:db-int-hansen-bessel}`,
-   `\label{rem:db-int-bounds}`):
+2. **Discrete Hansen–Bessel integrals** (
+ ):
    for every $\alpha \in \mathbb{C}$ and $n, k \in \mathbb{N}$,
    $(2\pi)^{-1} \int_{-\pi}^{\pi} (1 + \alpha\cos u)^k e^{inu}\,\mathrm{d}u = I_n^\alpha(k)$ and
    $(2\pi)^{-1} \int_{-\pi}^{\pi} (1 - i\alpha\sin u)^k e^{inu}\,\mathrm{d}u = J_n^\alpha(k)$,
@@ -28,7 +29,7 @@ and discrete Bessel function `discreteBesselJ` ($J_n^c(t)$) over `ℂ` and `ℝ`
    $[0, \pi]$, and sharp global bounds $|I_n^\alpha(k)| \le (1 + |\alpha|)^k$ and
    $|J_n^c(t)| \le (\sqrt{1 + c^2})^t$.
 3. **Time-step recurrences, contiguous order recurrence, four-step difference, and discrete
-   $I \leftrightarrow J$ identity** (`\label{prop:db-int-recurrences}`): forward time-step
+   $I \leftrightarrow J$ identity**: forward time-step
    recurrences for $I_0^c(k+1)$ and $I_n^c(k+1)$ ($n \ge 1$), periodic integration-by-parts
    contiguous order recurrence for $J_m^c$ ($m \ge 1$, both division-free for all $c$ and divided
    for $c \neq 0$), the four-step difference identity expressing $J_{2n}^c(t) - J_{2n+4}^c(t)$ via
@@ -63,6 +64,11 @@ and discrete Bessel function `discreteBesselJ` ($J_n^c(t)$) over `ℂ` and `ℝ`
 * `Complex.discreteBesselJ_two_mul_eq_sum_discreteBesselI_one`,
   `Real.discreteBesselJ_two_mul_eq_sum_discreteBesselI_one`: discrete $I \leftrightarrow J$
   connection identity.
+
+## References
+
+* Amar Bašić, Lejla Smajlović, Zenan Šabanac, *Discrete Space-Time Wave Kernels on Regular
+  Trees*, arXiv:2606.27083 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,7 +154,7 @@ private lemma sin_pow_mul_exp_eq_sum (j n : ℕ) (u : ℝ) :
       (-1 : ℂ) ^ m * Complex.exp (-(u * Complex.I)) ^ m := by
     rw [show -Complex.exp (-(u * Complex.I)) = (-1 : ℂ) * Complex.exp (-(u * Complex.I)) by ring,
       mul_pow]
-  rw [hneg_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [hneg_pow, ← exp_natCast_mul, ← exp_natCast_mul]
   have hexp :
       Complex.exp ((m : ℂ) * -(u * Complex.I)) * Complex.exp (((j - m : ℕ) : ℂ) * (u * Complex.I)) *
           Complex.exp (Complex.I * (n : ℂ) * u) =

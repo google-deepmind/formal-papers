@@ -43,6 +43,11 @@ for continuous positive-definite functions from Bochner's representation theorem
 * `PaperLib.IsPositiveDefiniteSub.integrable_of_integrable_posPart`,
   `PaperLib.IsPositiveDefiniteSub.integral_real_nonneg_of_integrable`,
   `PaperLib.IsPositiveDefiniteSub.integral_nonneg_of_integrable`.
+
+## References
+
+* Mita Dimpho Ramabulana, *On the Existence of an Extremal Function for the Delsarte Extremal
+  Problem*, arXiv:2407.04410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,7 +310,7 @@ private lemma continuous_integral_cutoff_mul_character
     Continuous fun g : G ↦
       ∫ y, (χ (Multiplicative.ofAdd g) : ℂ) * (ψ y : ℂ) * (ψ (y - g) : ℂ) ∂μ := by
   have hχ_cont : Continuous fun g : G ↦ (χ (Multiplicative.ofAdd g) : ℂ) :=
-    continuous_subtype_val.comp (χ.continuous.comp continuous_ofAdd)
+    continuous_subtypeVal.comp (χ.continuous.comp continuous_ofAdd)
   have hH_cont : Continuous fun p : G × G ↦
       (χ (Multiplicative.ofAdd p.1) : ℂ) * (ψ p.2 : ℂ) * (ψ (p.2 - p.1) : ℂ) :=
     ((hχ_cont.comp continuous_fst).mul
@@ -357,7 +362,7 @@ private lemma integral_cutoff_mul_character_nonneg
   have hK'K'_cpt : IsCompact (K' - K') := by rw [sub_eq_add_neg]; exact hK'_cpt.add hK'_cpt.neg
   let H : G → G → ℂ := fun g y ↦ (χ (Multiplicative.ofAdd g) : ℂ) * (ψ y : ℂ) * (ψ (y - g) : ℂ)
   have hH_cont : Continuous H.uncurry :=
-    (((continuous_subtype_val.comp (χ.continuous.comp continuous_ofAdd)).comp continuous_fst).mul
+    (((continuous_subtypeVal.comp (χ.continuous.comp continuous_ofAdd)).comp continuous_fst).mul
       (Complex.continuous_ofReal.comp (hψ_cont.comp continuous_snd))).mul
       (Complex.continuous_ofReal.comp (hψ_cont.comp (continuous_snd.sub continuous_fst)))
   have hH_supp : HasCompactSupport H.uncurry :=
@@ -542,7 +547,7 @@ private lemma integral_character_mul_normIndicatorSelfConv_nonneg
         rw [PaperLib.MeasureTheory.normIndicatorSelfConv_apply,
           PaperLib.MeasureTheory.addGroupConv_apply,
           ← mul_assoc, mul_inv_cancel₀ (ENNReal.toReal_pos hU_pos.ne' hU_top.ne).ne', one_mul]]
-      refine ((continuous_subtype_val.comp (χ.continuous.comp continuous_ofAdd)).mul
+      refine ((continuous_subtypeVal.comp (χ.continuous.comp continuous_ofAdd)).mul
         (continuous_const.mul (Complex.continuous_ofReal.comp
           (PaperLib.MeasureTheory.continuous_normIndicatorSelfConv μ hU_meas
             hU_top)))).integrable_of_hasCompactSupport
@@ -618,7 +623,7 @@ private lemma integral_mul_normIndicatorSelfConv_nonneg
   let F : G × PontryaginDual (Multiplicative G) → ℂ :=
     fun p ↦ (p.2 (Multiplicative.ofAdd p.1) : ℂ) * (φ p.1 : ℂ)
   have hF_cont : Continuous F :=
-    (continuous_subtype_val.comp ((continuous_eval (F := Multiplicative G →ₜ* Circle)).comp
+    (continuous_subtypeVal.comp ((continuous_eval (F := Multiplicative G →ₜ* Circle)).comp
       (continuous_snd.prodMk (continuous_ofAdd.comp continuous_fst)))).mul
       (Complex.continuous_ofReal.comp
         ((PaperLib.MeasureTheory.continuous_normIndicatorSelfConv μ hU_meas hU_top).comp
@@ -688,7 +693,7 @@ private lemma integral_mul_normIndicatorSelfConv_nonneg
             stronglyMeasurable_const ih
         · exact ih
     have hbuild_dist (j : ℕ) (hj : j ≤ k) (q : G × PontryaginDual (Multiplicative G))
-        (hq : ∃ i : Fin k, i.1 < j ∧ q ∈ U_r (p_i i) ×ˢ V_r (p_i i)) :
+        (hq : ∃ i : Fin k, i.val < j ∧ q ∈ U_r (p_i i) ×ˢ V_r (p_i i)) :
         dist (F q) (build j q) < δ := by
       induction j with
       | zero => obtain ⟨i, hi, _⟩ := hq; omega
@@ -697,11 +702,11 @@ private lemma integral_mul_normIndicatorSelfConv_nonneg
         dsimp only [build]; split_ifs with hmem
         · exact hrect_lt (p_i ⟨j, hjlt⟩) q hmem
         · obtain ⟨i, hilt, hqi⟩ := hq
-          have hne : i.1 ≠ j := fun h ↦ hmem ((Fin.ext h.symm : (⟨j, hjlt⟩ : Fin k) = i) ▸ hqi)
+          have hne : i.val ≠ j := fun h ↦ hmem ((Fin.ext h.symm : (⟨j, hjlt⟩ : Fin k) = i) ▸ hqi)
           exact ih (Nat.le_of_lt hjlt) ⟨i, Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hilt) hne, hqi⟩
     refine ⟨build k, hbuild_meas k, fun q hq ↦ hbuild_dist k le_rfl q ?_⟩
     obtain ⟨p, hp_t, hqp⟩ := Set.mem_iUnion₂.mp (ht_cov hq)
-    refine ⟨e.symm ⟨p, hp_t⟩, (e.symm ⟨p, hp_t⟩).2, ?_⟩
+    refine ⟨e.symm ⟨p, hp_t⟩, (e.symm ⟨p, hp_t⟩).isLt, ?_⟩
     rwa [show p_i (e.symm ⟨p, hp_t⟩) = p from congrArg Subtype.val (e.apply_symm_apply ⟨p, hp_t⟩)]
   choose Fm hFm_meas hFm_dist using happrox
   have hF_aesm : AEStronglyMeasurable F ((μ.restrict K₀).prod ν.toMeasure) := by
@@ -895,11 +900,11 @@ theorem integrable_of_integrable_posPart
         intro hT K₀ hK₀ hdisj
         rw [Finset.sum_insert ha, add_left_comm]
         have hsup : μ (s ⁻¹' {a}) =
-            ⨆ p : {K_a : Set G // K_a ⊆ s ⁻¹' {a} ∧ IsCompact K_a}, μ p.1 := by
+            ⨆ p : {K_a : Set G // K_a ⊆ s ⁻¹' {a} ∧ IsCompact K_a}, μ p.val := by
           rw [hmeas_c a (hT (Finset.mem_insert_self a T))]
           exact le_antisymm
             (iSup_le fun K ↦ iSup_le fun h1 ↦ iSup_le fun h2 ↦
-              le_iSup (fun p : {K_a : Set G // K_a ⊆ s ⁻¹' {a} ∧ IsCompact K_a} ↦ μ p.1)
+              le_iSup (fun p : {K_a : Set G // K_a ⊆ s ⁻¹' {a} ∧ IsCompact K_a} ↦ μ p.val)
                 ⟨K, h1, h2⟩)
             (iSup_le fun ⟨K, h1, h2⟩ ↦ le_iSup_of_le K (le_iSup_of_le h1 (le_iSup_of_le h2 le_rfl)))
         have : Nonempty {K_a : Set G // K_a ⊆ s ⁻¹' {a} ∧ IsCompact K_a} :=

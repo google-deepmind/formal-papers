@@ -47,6 +47,11 @@ $\mathbb{R}^n$ (`Fin n → ℝ`) with $\kappa$ kinematic constraints
   `PaperLib.Dynamics.SatisfiesOperativeAssumption`,
   `PaperLib.Dynamics.satisfiesModifiedVakonomic_iff_of_satisfiesOperativeAssumption`, and
   `PaperLib.Dynamics.sum_lagrangianDeriv_sub_transpositionalMatrix_eq_zero_of_operative`.
+
+## References
+
+* Federico Talamucci, *Transpositional rule for constrained systems*, arXiv:2601.00032 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

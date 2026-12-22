@@ -5,34 +5,28 @@ public import PaperLib.Probability.GaussianTail.MillsRatio
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
 
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.ParametricIntegral
+import PaperLib.Probability.GaussianComparison.Slepian
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.MeasureTheory.Measure.Continuity
 import Mathlib.Probability.CDF
-import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Slepian's Inequality and Harper's Normal Comparison Result
 
-This module proves Slepian's comparison inequality for centered multivariate Gaussian lower
-orthants, establishes the one-dimensional Gaussian mixture representation for equicorrelated
-Gaussian lower orthants, and deduces Harper's quantitative normal comparison upper bound for the
-maximum of weakly correlated standard normal random variables.
+This module derives Slepian's comparison inequality for centered multivariate Gaussian lower
+orthants and `quinticProduct` from `PaperLib.Probability.GaussianComparison.Slepian`, establishes
+the one-dimensional Gaussian mixture representation for equicorrelated Gaussian lower orthants,
+and deduces Harper's quantitative normal comparison upper bound for the maximum of weakly
+correlated standard normal random variables.
 
 ## Main declarations
 
 - `ProbabilityTheory.integral_quinticProduct_multivariateGaussian_le_of_cov_le`:
-  smooth Gaussian covariance monotonicity for `ProbabilityTheory.quinticProduct` along the
-  square-root interpolation `Y(u) = √(1 - u) * S₁^{1/2} G₁ + √u * S₂^{1/2} G₂`.
+  smooth Gaussian covariance monotonicity for `ProbabilityTheory.quinticProduct`.
 - `ProbabilityTheory.probReal_forall_le_multivariateGaussian_le`,
   `ProbabilityTheory.probReal_forall_le_multivariateGaussian_le_of_fintype`,
   `ProbabilityTheory.probReal_forall_le_hasLaw_multivariateGaussian_le`,
@@ -51,11 +45,14 @@ maximum of weakly correlated standard normal random variables.
   at most `ε`,
   `P(∀ i, X i ≤ √((2 - δ) * log n)) ≤
     exp (-(1 / 12) * n ^ (δ / 20) / √(log n)) + n ^ (-(δ ^ 2 / (50 * ε)))`.
-- `ProbabilityTheory.harper_normal_comparison_fin_two_witness`: concrete non-vacuity witness on
-  `Fin 2` verifying joint satisfiability of all hypotheses.
+
+## References
+
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -73,156 +70,6 @@ private lemma antitone_quinticStepScaled {η : ℝ} (hη : 0 < η) (t : ℝ) :
   rw [quinticStepScaled_def, quinticStepScaled_def]
   exact monotone_quinticStep (div_le_div_of_nonneg_right (sub_le_sub_left hxy t) hη.le)
 
-private lemma deriv_quinticStepScaled_nonpos {η : ℝ} (hη : 0 < η) (t x : ℝ) :
-    deriv (quinticStepScaled η t) x ≤ 0 :=
-  (antitone_quinticStepScaled hη t).deriv_nonpos
-
-private lemma quinticProductPartial2_nonneg_of_ne {k : ℕ} {η : ℝ} (hη : 0 < η)
-    (t : Fin k → ℝ) {r q : Fin k} (hrq : r ≠ q) (x : Fin k → ℝ) :
-    0 ≤ quinticProductPartial2 η t r q x := by
-  rw [quinticProductPartial2_def, ite_eq_right hrq]
-  have h1 : deriv (quinticStepScaled η (t r)) (x r) ≤ 0 := deriv_quinticStepScaled_nonpos hη _ _
-  have h2 : deriv (quinticStepScaled η (t q)) (x q) ≤ 0 := deriv_quinticStepScaled_nonpos hη _ _
-  have hprod : 0 ≤ ∏ a ∈ (Finset.univ.erase r).erase q, quinticStepScaled η (t a) (x a) :=
-    Finset.prod_nonneg fun _ _ ↦ quinticStepScaled_nonneg _ _ _
-  exact mul_nonneg (mul_nonneg_of_nonpos_of_nonpos h1 h2) hprod
-
-private lemma continuous_mulVec_apply {k : ℕ} (M : Matrix (Fin k) (Fin k) ℝ) (a : Fin k) :
-    Continuous (fun g : Fin k → ℝ ↦ (M.mulVec g) a) := by
-  have hrew : (fun g : Fin k → ℝ ↦ (M.mulVec g) a) = fun g ↦ ∑ j : Fin k, M a j * g j :=
-    funext fun _ ↦ rfl
-  rw [hrew]
-  exact continuous_finsetSum _ fun j _ ↦ continuous_const.mul (continuous_apply j)
-
-/-- One-coordinate Gaussian integration by parts for `quinticProductPartial` applied to an affine
-map of a standard Gaussian product `Measure.pi (fun _ : Fin k ↦ gaussianReal 0 1)`. -/
-private lemma integral_coord_mul_quinticProductPartial_pi {k : ℕ} {η : ℝ}
-    (hη : 0 < η) (t : Fin k → ℝ) (A : Matrix (Fin k) (Fin k) ℝ) (c : Fin k → ℝ)
-    (r m : Fin k) :
-    ∫ g : Fin k → ℝ, g m * quinticProductPartial η t r (fun a ↦ c a + (A.mulVec g) a)
-        ∂Measure.pi (fun _ : Fin k ↦ gaussianReal 0 1) =
-      ∑ q : Fin k, A q m *
-        ∫ g : Fin k → ℝ, quinticProductPartial2 η t r q (fun a ↦ c a + (A.mulVec g) a)
-          ∂Measure.pi (fun _ : Fin k ↦ gaussianReal 0 1) := by
-  let γ := Measure.pi (fun _ : Fin k ↦ gaussianReal 0 1)
-  have hcoord_int (i : Fin k) : Integrable (fun g : Fin k → ℝ ↦ |g i|) γ :=
-    (measurePreserving_eval (fun _ : Fin k ↦ gaussianReal 0 1) i).integrable_comp_of_integrable
-      (integrable_abs_gaussianReal 0 1)
-  have hlin_cont : Continuous (fun g : Fin k → ℝ ↦ fun a ↦ c a + (A.mulVec g) a) :=
-    continuous_pi fun a ↦ continuous_const.add (continuous_mulVec_apply A a)
-  have hlhs_int : Integrable (fun g : Fin k → ℝ ↦
-      g m * quinticProductPartial η t r (fun a ↦ c a + (A.mulVec g) a)) γ := by
-    refine ((hcoord_int m).const_mul (2 * η⁻¹)).mono'
-      ((continuous_apply m).mul
-        ((continuous_quinticProductPartial η t r).comp hlin_cont)).aestronglyMeasurable
-      (ae_of_all _ fun g ↦ ?_)
-    rw [Real.norm_eq_abs, abs_mul, mul_comm (2 * η⁻¹)]
-    exact mul_le_mul_of_nonneg_left (abs_quinticProductPartial_le hη t r _) (abs_nonneg _)
-  have hpart2_int (q : Fin k) : Integrable (fun g : Fin k → ℝ ↦
-      quinticProductPartial2 η t r q (fun a ↦ c a + (A.mulVec g) a)) γ :=
-    (integrable_const (6 * η⁻¹ ^ 2)).mono'
-      ((continuous_quinticProductPartial2 η t r q).comp hlin_cont).aestronglyMeasurable
-      (ae_of_all _ fun g ↦ by
-        rw [Real.norm_eq_abs]; exact abs_quinticProductPartial2_le hη t r q _)
-  rw [← TauCeti.integral_integral_update_pi (fun _ : Fin k ↦ gaussianReal 0 1) m hlhs_int]
-  have hinner (g : Fin k → ℝ) :
-      ∫ y, Function.update g m y m *
-          quinticProductPartial η t r (fun a ↦ c a + (A.mulVec (Function.update g m y)) a)
-          ∂gaussianReal 0 1 =
-        ∫ y, (∑ q : Fin k, A q m *
-          quinticProductPartial2 η t r q (fun a ↦ c a + (A.mulVec (Function.update g m y)) a))
-          ∂gaussianReal 0 1 := by
-    let ψ : ℝ → ℝ := fun y ↦
-      quinticProductPartial η t r (fun a ↦ c a + (A.mulVec (Function.update g m y)) a)
-    let ψ' : ℝ → ℝ := fun y ↦
-      ∑ q : Fin k, A q m *
-        quinticProductPartial2 η t r q (fun a ↦ c a + (A.mulVec (Function.update g m y)) a)
-    have hupd_eq (a : Fin k) :
-        (fun u : ℝ ↦ c a + (A.mulVec (Function.update g m u)) a) =
-          fun u ↦ (c a + ∑ j ∈ Finset.univ.erase m, A a j * g j) + A a m * u := by
-      funext u
-      simp only [Matrix.mulVec, dotProduct]
-      rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ m), Function.update_self]
-      have hrest : ∑ j ∈ Finset.univ.erase m, A a j * Function.update g m u j =
-          ∑ j ∈ Finset.univ.erase m, A a j * g j :=
-        Finset.sum_congr rfl fun j hj ↦ by
-          rw [Function.update_of_ne (Finset.mem_erase.mp hj).1]
-      rw [hrest]; ring
-    have hψ_deriv (y : ℝ) : HasDerivAt ψ (ψ' y) y := by
-      have hcurve (a : Fin k) :
-          HasDerivAt (fun u : ℝ ↦ c a + (A.mulVec (Function.update g m u)) a) (A a m) y := by
-        rw [hupd_eq a]
-        simpa using ((hasDerivAt_id y).const_mul (A a m)).const_add
-          (c a + ∑ j ∈ Finset.univ.erase m, A a j * g j)
-      refine (hasDerivAt_quinticProductPartial_comp η t r
-        (γ := fun u a ↦ c a + (A.mulVec (Function.update g m u)) a)
-        (γ' := fun _ a ↦ A a m) hcurve).congr_deriv ?_
-      exact Finset.sum_congr rfl fun q _ ↦ mul_comm _ _
-    have hψ_diff : Differentiable ℝ ψ := fun y ↦ (hψ_deriv y).differentiableAt
-    have hψ_deriv_eq : deriv ψ = ψ' := funext fun y ↦ (hψ_deriv y).deriv
-    have hyψ_int : Integrable (fun y ↦ y * ψ y) (gaussianReal 0 1) := by
-      refine ((integrable_abs_gaussianReal 0 1).const_mul (2 * η⁻¹)).mono'
-        (continuous_id.mul hψ_diff.continuous).aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
-      rw [Real.norm_eq_abs, abs_mul, mul_comm (2 * η⁻¹)]
-      exact mul_le_mul_of_nonneg_left (abs_quinticProductPartial_le hη t r _) (abs_nonneg _)
-    have hψ'_cont : Continuous ψ' :=
-      continuous_finsetSum _ fun q _ ↦ continuous_const.mul <|
-        (continuous_quinticProductPartial2 η t r q).comp (continuous_pi fun a ↦ by
-          rw [hupd_eq a]; fun_prop)
-    have hψ'_int : Integrable (deriv ψ) (gaussianReal 0 1) := by
-      rw [hψ_deriv_eq]
-      refine (integrable_const (∑ q : Fin k, |A q m| * (6 * η⁻¹ ^ 2))).mono'
-        hψ'_cont.aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
-      rw [Real.norm_eq_abs]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (abs_quinticProductPartial2_le hη t r q _) (abs_nonneg _)
-    simpa only [Function.update_self, hψ_deriv_eq] using
-      integral_mul_eq_integral_deriv_gaussianReal ψ hψ_diff hyψ_int hψ'_int
-  simp_rw [hinner]
-  have hsum_int : Integrable (fun g : Fin k → ℝ ↦
-      ∑ q : Fin k, A q m * quinticProductPartial2 η t r q (fun a ↦ c a + (A.mulVec g) a)) γ :=
-    integrable_finsetSum _ fun q _ ↦ (hpart2_int q).const_mul _
-  rw [TauCeti.integral_integral_update_pi (fun _ : Fin k ↦ gaussianReal 0 1) m hsum_int,
-    integral_finsetSum _ fun q _ ↦ (hpart2_int q).const_mul _]
-  exact Finset.sum_congr rfl fun q _ ↦ integral_const_mul _ _
-
-private lemma integral_quinticProduct_multivariateGaussian_eq_pi {k : ℕ} (η : ℝ) (t : Fin k → ℝ)
-    (S : Matrix (Fin k) (Fin k) ℝ) :
-    ∫ x, quinticProduct η t (fun r ↦ x r) ∂multivariateGaussian 0 S =
-      ∫ g, quinticProduct η t ((CFC.sqrt S).mulVec g)
-        ∂Measure.pi (fun _ : Fin k ↦ gaussianReal 0 1) := by
-  have hΦ_meas : Measurable (fun z : EuclideanSpace ℝ (Fin k) ↦
-      quinticProduct η t (fun r ↦ z r)) :=
-    ((continuous_quinticProduct η t).comp (PiLp.continuous_ofLp 2 (fun _ : Fin k ↦ ℝ))).measurable
-  rw [multivariateGaussian_zero_eq_map_stdGaussian_sqrt S, ← map_pi_eq_stdGaussian,
-    Measure.map_map (by fun_prop) (by fun_prop),
-    integral_map (by fun_prop) hΦ_meas.aestronglyMeasurable]
-  refine integral_congr_ae (ae_of_all _ fun g ↦ congrArg (quinticProduct η t) (funext fun r ↦ ?_))
-  exact Matrix.toEuclideanCLM_apply_apply (CFC.sqrt S) (WithLp.toLp 2 g) r
-
-private lemma double_sum_mul_cancel {k : ℕ} (s : ℝ) (hs : s ≠ 0)
-    (A S : Matrix (Fin k) (Fin k) ℝ) (r : Fin k) (hA : A * A.transpose = S)
-    (w : Fin k → ℝ) :
-    (2 * s)⁻¹ * ∑ m : Fin k, A r m * (s * ∑ q : Fin k, A q m * w q) =
-      (1 / 2 : ℝ) * ∑ q : Fin k, S r q * w q := by
-  have hsum (q : Fin k) : ∑ m : Fin k, A r m * A q m = S r q := by
-    simpa [Matrix.mul_apply, Matrix.transpose_apply] using congrFun (congrFun hA r) q
-  have hpull : ∑ m : Fin k, A r m * (s * ∑ q : Fin k, A q m * w q) =
-      s * ∑ q : Fin k, (∑ m : Fin k, A r m * A q m) * w q := by
-    rw [Finset.mul_sum]
-    calc ∑ m : Fin k, A r m * (s * ∑ q : Fin k, A q m * w q)
-        = ∑ m : Fin k, ∑ q : Fin k, s * (A r m * A q m * w q) :=
-          Finset.sum_congr rfl fun m _ ↦ by
-            rw [Finset.mul_sum, Finset.mul_sum]
-            exact Finset.sum_congr rfl fun q _ ↦ by ring
-      _ = ∑ q : Fin k, ∑ m : Fin k, s * (A r m * A q m * w q) := Finset.sum_comm
-      _ = ∑ q : Fin k, s * ((∑ m : Fin k, A r m * A q m) * w q) :=
-          Finset.sum_congr rfl fun q _ ↦ by rw [← Finset.mul_sum, Finset.sum_mul]
-  rw [hpull]
-  simp_rw [hsum]
-  field_simp [hs]
-
 /-- **Smooth Slepian inequality for `quinticProduct`**: if `S₁, S₂` are positive semidefinite
 matrices with identical diagonal entries `S₁ r r = S₂ r r` and dominated off-diagonal entries
 `S₁ r q ≤ S₂ r q` (`r ≠ q`), then for every `η > 0` and threshold vector `t : Fin k → ℝ`,
@@ -233,303 +80,17 @@ theorem integral_quinticProduct_multivariateGaussian_le_of_cov_le {k : ℕ}
     {η : ℝ} (hη : 0 < η) (t : Fin k → ℝ) :
     ∫ x, quinticProduct η t (fun r ↦ x r) ∂multivariateGaussian 0 S₁ ≤
       ∫ x, quinticProduct η t (fun r ↦ x r) ∂multivariateGaussian 0 S₂ := by
-  let A₁ : Matrix (Fin k) (Fin k) ℝ := CFC.sqrt S₁
-  let A₂ : Matrix (Fin k) (Fin k) ℝ := CFC.sqrt S₂
-  have hA₁ : A₁ * A₁.transpose = S₁ := hS₁.sqrt_mul_transpose_sqrt
-  have hA₂ : A₂ * A₂.transpose = S₂ := hS₂.sqrt_mul_transpose_sqrt
-  let γ : Measure (Fin k → ℝ) := Measure.pi (fun _ : Fin k ↦ gaussianReal 0 1)
-  let Γ : Measure ((Fin k → ℝ) × (Fin k → ℝ)) := γ.prod γ
-  let Y : ℝ → (Fin k → ℝ) × (Fin k → ℝ) → Fin k → ℝ :=
-    fun u p a ↦ √(1 - u) * (A₁.mulVec p.1) a + √u * (A₂.mulVec p.2) a
-  let F : ℝ → ℝ := fun u ↦ ∫ p, quinticProduct η t (Y u p) ∂Γ
-  have hF0 : F 0 = ∫ x, quinticProduct η t (fun r ↦ x r) ∂multivariateGaussian 0 S₁ := by
-    rw [integral_quinticProduct_multivariateGaussian_eq_pi η t S₁]
-    dsimp only [F, Y, A₁, A₂]
-    have harg (p : (Fin k → ℝ) × (Fin k → ℝ)) :
-        (fun a ↦ √(1 - 0) * ((CFC.sqrt S₁).mulVec p.1) a +
-          √0 * ((CFC.sqrt S₂).mulVec p.2) a) = (CFC.sqrt S₁).mulVec p.1 := by
-      funext a; simp only [sub_zero, Real.sqrt_one, one_mul, Real.sqrt_zero, zero_mul, add_zero]
-    simp_rw [harg]
-    have hint : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦
-        quinticProduct η t ((CFC.sqrt S₁).mulVec p.1)) Γ :=
-      (integrable_const (1 : ℝ)).mono'
-        ((continuous_quinticProduct η t).comp
-          ((continuous_pi (continuous_mulVec_apply (CFC.sqrt S₁))).comp
-            continuous_fst)).aestronglyMeasurable
-        (ae_of_all _ fun p ↦ by
-          rw [Real.norm_eq_abs, abs_of_nonneg (quinticProduct_nonneg _ _ _)]
-          exact quinticProduct_le_one _ _ _)
-    rw [integral_prod _ hint]
-    simp only [integral_const, probReal_univ, one_smul]
-    rfl
-  have hF1 : F 1 = ∫ x, quinticProduct η t (fun r ↦ x r) ∂multivariateGaussian 0 S₂ := by
-    rw [integral_quinticProduct_multivariateGaussian_eq_pi η t S₂]
-    dsimp only [F, Y, A₁, A₂]
-    have harg (p : (Fin k → ℝ) × (Fin k → ℝ)) :
-        (fun a ↦ √(1 - 1) * ((CFC.sqrt S₁).mulVec p.1) a +
-          √1 * ((CFC.sqrt S₂).mulVec p.2) a) = (CFC.sqrt S₂).mulVec p.2 := by
-      funext a; simp only [sub_self, Real.sqrt_zero, zero_mul, Real.sqrt_one, one_mul, zero_add]
-    simp_rw [harg]
-    have hint : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦
-        quinticProduct η t ((CFC.sqrt S₂).mulVec p.2)) Γ :=
-      (integrable_const (1 : ℝ)).mono'
-        ((continuous_quinticProduct η t).comp
-          ((continuous_pi (continuous_mulVec_apply (CFC.sqrt S₂))).comp
-            continuous_snd)).aestronglyMeasurable
-        (ae_of_all _ fun p ↦ by
-          rw [Real.norm_eq_abs, abs_of_nonneg (quinticProduct_nonneg _ _ _)]
-          exact quinticProduct_le_one _ _ _)
-    rw [integral_prod_symm _ hint]
-    simp only [integral_const, probReal_univ, one_smul]
-    rfl
-  have hY_cont : Continuous (Function.uncurry Y) :=
-    continuous_pi fun a ↦
-      ((Real.continuous_sqrt.comp (continuous_const.sub continuous_fst)).mul
-        ((continuous_mulVec_apply A₁ a).comp (continuous_fst.comp continuous_snd))).add
-        ((Real.continuous_sqrt.comp continuous_fst).mul
-          ((continuous_mulVec_apply A₂ a).comp (continuous_snd.comp continuous_snd)))
-  have hF_cont : Continuous F :=
-    continuous_of_dominated
-      (bound := fun _ : (Fin k → ℝ) × (Fin k → ℝ) ↦ (1 : ℝ))
-      (fun u ↦ ((continuous_quinticProduct η t).comp
-        (hY_cont.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable)
-      (fun u ↦ ae_of_all _ fun p ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (quinticProduct_nonneg _ _ _)]
-        exact quinticProduct_le_one _ _ _)
-      (integrable_const 1)
-      (ae_of_all _ fun p ↦ (continuous_quinticProduct η t).comp
-        (hY_cont.comp (continuous_id.prodMk continuous_const)))
-  have hcoord1_int (m : Fin k) : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦ |p.1 m|) Γ :=
-    ((measurePreserving_eval (fun _ : Fin k ↦ gaussianReal 0 1) m).comp
-      measurePreserving_fst).integrable_comp_of_integrable (integrable_abs_gaussianReal 0 1)
-  have hcoord2_int (m : Fin k) : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦ |p.2 m|) Γ :=
-    ((measurePreserving_eval (fun _ : Fin k ↦ gaussianReal 0 1) m).comp
-      measurePreserving_snd).integrable_comp_of_integrable (integrable_abs_gaussianReal 0 1)
-  have hmulVec1_int (r : Fin k) :
-      Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦ |(A₁.mulVec p.1) r|) Γ := by
-    refine (integrable_finsetSum Finset.univ fun m _ ↦ (hcoord1_int m).const_mul |A₁ r m|).mono'
-      (continuous_abs.comp
-        ((continuous_mulVec_apply A₁ r).comp continuous_fst)).aestronglyMeasurable
-      (ae_of_all _ fun p ↦ ?_)
-    rw [Real.norm_eq_abs, abs_abs]
-    change |∑ m : Fin k, A₁ r m * p.1 m| ≤ ∑ m : Fin k, |A₁ r m| * |p.1 m|
-    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ ↦ by rw [abs_mul])
-  have hmulVec2_int (r : Fin k) :
-      Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦ |(A₂.mulVec p.2) r|) Γ := by
-    refine (integrable_finsetSum Finset.univ fun m _ ↦ (hcoord2_int m).const_mul |A₂ r m|).mono'
-      (continuous_abs.comp
-        ((continuous_mulVec_apply A₂ r).comp continuous_snd)).aestronglyMeasurable
-      (ae_of_all _ fun p ↦ ?_)
-    rw [Real.norm_eq_abs, abs_abs]
-    change |∑ m : Fin k, A₂ r m * p.2 m| ≤ ∑ m : Fin k, |A₂ r m| * |p.2 m|
-    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ ↦ by rw [abs_mul])
-  have hF_deriv (u : ℝ) (hu : u ∈ Ioo (0 : ℝ) 1) :
-      HasDerivAt F ((1 / 2 : ℝ) * ∑ r : Fin k, ∑ q : Fin k,
-        (S₂ r q - S₁ r q) * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ) u := by
-    have hu0 : 0 < u := hu.1
-    have hu1 : 0 < 1 - u := sub_pos.mpr hu.2
-    let ε : ℝ := min u (1 - u) / 2
-    have hε : 0 < ε := by dsimp only [ε]; positivity
-    let s : Set ℝ := Ioo (u - ε) (u + ε)
-    have hs_nhds : s ∈ 𝓝 u := Ioo_mem_nhds (by linarith) (by linarith)
-    have hs_sub (x : ℝ) (hx : x ∈ s) : ε ≤ x ∧ ε ≤ 1 - x := by
-      have h1 : ε ≤ u / 2 := div_le_div_of_nonneg_right (min_le_left _ _) zero_le_two
-      have h2 : ε ≤ (1 - u) / 2 := div_le_div_of_nonneg_right (min_le_right _ _) zero_le_two
-      exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-    let F' : ℝ → (Fin k → ℝ) × (Fin k → ℝ) → ℝ := fun x p ↦
-      ∑ r : Fin k, quinticProductPartial η t r (Y x p) *
-        (-(A₁.mulVec p.1) r / (2 * √(1 - x)) + (A₂.mulVec p.2) r / (2 * √x))
-    have hpt_deriv (p : (Fin k → ℝ) × (Fin k → ℝ)) (x : ℝ) (hx : x ∈ s) :
-        HasDerivAt (fun v ↦ quinticProduct η t (Y v p)) (F' x p) x := by
-      have hx0 : 0 < x := hε.trans_le (hs_sub x hx).1
-      have hx1 : 0 < 1 - x := hε.trans_le (hs_sub x hx).2
-      have hY_d (r : Fin k) :
-          HasDerivAt (fun v ↦ Y v p r)
-            (-(A₁.mulVec p.1) r / (2 * √(1 - x)) + (A₂.mulVec p.2) r / (2 * √x)) x := by
-        have hd1 : HasDerivAt (fun v : ℝ ↦ √(1 - v)) (-1 / (2 * √(1 - x))) x :=
-          ((Real.hasDerivAt_sqrt hx1.ne').comp x ((hasDerivAt_id x).const_sub 1)).congr_deriv
-            (by ring)
-        have hd2 : HasDerivAt (fun v : ℝ ↦ √v) (1 / (2 * √x)) x := Real.hasDerivAt_sqrt hx0.ne'
-        exact ((hd1.mul_const _).add (hd2.mul_const _)).congr_deriv (by ring)
-      exact hasDerivAt_quinticProduct_comp η t (γ := fun v ↦ Y v p)
-        (γ' := fun v r ↦ -(A₁.mulVec p.1) r / (2 * √(1 - v)) + (A₂.mulVec p.2) r / (2 * √v)) hY_d
-    let bound : (Fin k → ℝ) × (Fin k → ℝ) → ℝ := fun p ↦
-      ∑ r : Fin k, (2 * η⁻¹) * (|(A₁.mulVec p.1) r| / (2 * √ε) + |(A₂.mulVec p.2) r| / (2 * √ε))
-    have hbound_int : Integrable bound Γ :=
-      integrable_finsetSum _ fun r _ ↦
-        (((hmulVec1_int r).div_const _).add ((hmulVec2_int r).div_const _)).const_mul _
-    have hF'_bound (p : (Fin k → ℝ) × (Fin k → ℝ)) (x : ℝ) (hx : x ∈ s) :
-        ‖F' x p‖ ≤ bound p := by
-      rw [Real.norm_eq_abs]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r _ ↦ ?_)
-      rw [abs_mul]
-      have hx0 : ε ≤ x := (hs_sub x hx).1
-      have hx1 : ε ≤ 1 - x := (hs_sub x hx).2
-      have hx0_pos : 0 < x := hε.trans_le hx0
-      have hx1_pos : 0 < 1 - x := hε.trans_le hx1
-      have hterm2 : |-(A₁.mulVec p.1) r / (2 * √(1 - x)) + (A₂.mulVec p.2) r / (2 * √x)| ≤
-          |(A₁.mulVec p.1) r| / (2 * √ε) + |(A₂.mulVec p.2) r| / (2 * √ε) := by
-        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_div, abs_neg, abs_of_pos (by positivity : 0 < 2 * √(1 - x))]
-          exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity)
-            (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hx1) zero_le_two)
-        · rw [abs_div, abs_of_pos (by positivity : 0 < 2 * √x)]
-          exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity)
-            (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hx0) zero_le_two)
-      exact mul_le_mul (abs_quinticProductPartial_le hη t r _) hterm2 (abs_nonneg _) (by positivity)
-    have hF'_meas : AEStronglyMeasurable (F' u) Γ := by
-      dsimp only [F']
-      refine (continuous_finsetSum _ fun r _ ↦ ?_).aestronglyMeasurable
-      exact ((continuous_quinticProductPartial η t r).comp
-        (hY_cont.comp (continuous_const.prodMk continuous_id))).mul
-        (((continuous_neg.comp
-          ((continuous_mulVec_apply A₁ r).comp continuous_fst)).div_const _).add
-          (((continuous_mulVec_apply A₂ r).comp continuous_snd).div_const _))
-    have hdiff_int := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := fun x p ↦
-        quinticProduct η t (Y x p)) hs_nhds
-      (Filter.Eventually.of_forall fun x ↦ ((continuous_quinticProduct η t).comp
-        (hY_cont.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable)
-      ((integrable_const (1 : ℝ)).mono' ((continuous_quinticProduct η t).comp
-        (hY_cont.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable
-        (ae_of_all _ fun p ↦ by
-          rw [Real.norm_eq_abs, abs_of_nonneg (quinticProduct_nonneg _ _ _)]
-          exact quinticProduct_le_one _ _ _))
-      hF'_meas (ae_of_all _ hF'_bound) hbound_int (ae_of_all _ hpt_deriv)).2
-    refine hdiff_int.congr_deriv ?_
-    have hterm1_int (r m : Fin k) : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦
-        p.1 m * quinticProductPartial η t r (Y u p)) Γ := by
-      refine ((hcoord1_int m).const_mul (2 * η⁻¹)).mono'
-        (((continuous_apply m).comp continuous_fst).mul
-          ((continuous_quinticProductPartial η t r).comp
-            (hY_cont.comp (continuous_const.prodMk continuous_id)))).aestronglyMeasurable
-        (ae_of_all _ fun p ↦ ?_)
-      rw [Real.norm_eq_abs, abs_mul, mul_comm (2 * η⁻¹)]
-      exact mul_le_mul_of_nonneg_left (abs_quinticProductPartial_le hη t r _) (abs_nonneg _)
-    have hterm2_int (r m : Fin k) : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦
-        p.2 m * quinticProductPartial η t r (Y u p)) Γ := by
-      refine ((hcoord2_int m).const_mul (2 * η⁻¹)).mono'
-        (((continuous_apply m).comp continuous_snd).mul
-          ((continuous_quinticProductPartial η t r).comp
-            (hY_cont.comp (continuous_const.prodMk continuous_id)))).aestronglyMeasurable
-        (ae_of_all _ fun p ↦ ?_)
-      rw [Real.norm_eq_abs, abs_mul, mul_comm (2 * η⁻¹)]
-      exact mul_le_mul_of_nonneg_left (abs_quinticProductPartial_le hη t r _) (abs_nonneg _)
-    have hpart2_int (r q : Fin k) : Integrable (fun p : (Fin k → ℝ) × (Fin k → ℝ) ↦
-        quinticProductPartial2 η t r q (Y u p)) Γ :=
-      (integrable_const (6 * η⁻¹ ^ 2)).mono'
-        ((continuous_quinticProductPartial2 η t r q).comp
-          (hY_cont.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable
-        (ae_of_all _ fun p ↦ by
-          rw [Real.norm_eq_abs]; exact abs_quinticProductPartial2_le hη t r q _)
-    have hibp1 (r m : Fin k) :
-        ∫ p, p.1 m * quinticProductPartial η t r (Y u p) ∂Γ =
-          √(1 - u) * ∑ q : Fin k, A₁ q m * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ := by
-      rw [integral_prod_symm _ (hterm1_int r m)]
-      have hslice (g₂ : Fin k → ℝ) :
-          ∫ g₁, g₁ m * quinticProductPartial η t r (Y u (g₁, g₂)) ∂γ =
-            ∑ q : Fin k, (√(1 - u) * A₁ q m) *
-              ∫ g₁, quinticProductPartial2 η t r q (Y u (g₁, g₂)) ∂γ := by
-        have hY_eq (g₁ : Fin k → ℝ) :
-            Y u (g₁, g₂) = fun a ↦ √u * (A₂.mulVec g₂) a + ((√(1 - u) • A₁).mulVec g₁) a := by
-          funext a; simp only [Y, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul]; ring
-        simp_rw [hY_eq]
-        simpa [Matrix.smul_apply, smul_eq_mul] using
-          integral_coord_mul_quinticProductPartial_pi hη t (√(1 - u) • A₁)
-            (fun a ↦ √u * (A₂.mulVec g₂) a) r m
-      simp_rw [hslice]
-      rw [integral_finsetSum _ fun q _ ↦
-        ((hpart2_int r q).integral_prod_right.const_mul _), Finset.mul_sum]
-      refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [integral_const_mul, ← integral_prod_symm _ (hpart2_int r q)]
-      ring
-    have hibp2 (r m : Fin k) :
-        ∫ p, p.2 m * quinticProductPartial η t r (Y u p) ∂Γ =
-          √u * ∑ q : Fin k, A₂ q m * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ := by
-      rw [integral_prod _ (hterm2_int r m)]
-      have hslice (g₁ : Fin k → ℝ) :
-          ∫ g₂, g₂ m * quinticProductPartial η t r (Y u (g₁, g₂)) ∂γ =
-            ∑ q : Fin k, (√u * A₂ q m) *
-              ∫ g₂, quinticProductPartial2 η t r q (Y u (g₁, g₂)) ∂γ := by
-        have hY_eq (g₂ : Fin k → ℝ) :
-            Y u (g₁, g₂) = fun a ↦ √(1 - u) * (A₁.mulVec g₁) a + ((√u • A₂).mulVec g₂) a := by
-          funext a; simp only [Y, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul]
-        simp_rw [hY_eq]
-        simpa [Matrix.smul_apply, smul_eq_mul] using
-          integral_coord_mul_quinticProductPartial_pi hη t (√u • A₂)
-            (fun a ↦ √(1 - u) * (A₁.mulVec g₁) a) r m
-      simp_rw [hslice]
-      rw [integral_finsetSum _ fun q _ ↦
-        ((hpart2_int r q).integral_prod_left.const_mul _), Finset.mul_sum]
-      refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [integral_const_mul, ← integral_prod _ (hpart2_int r q)]
-      ring
-    let T1 : Fin k → (Fin k → ℝ) × (Fin k → ℝ) → ℝ := fun r p ↦
-      -(2 * √(1 - u))⁻¹ * ∑ m : Fin k, A₁ r m * (p.1 m * quinticProductPartial η t r (Y u p))
-    let T2 : Fin k → (Fin k → ℝ) × (Fin k → ℝ) → ℝ := fun r p ↦
-      (2 * √u)⁻¹ * ∑ m : Fin k, A₂ r m * (p.2 m * quinticProductPartial η t r (Y u p))
-    have hT1_int (r : Fin k) : Integrable (T1 r) Γ :=
-      (integrable_finsetSum _ fun m _ ↦ (hterm1_int r m).const_mul _).const_mul _
-    have hT2_int (r : Fin k) : Integrable (T2 r) Γ :=
-      (integrable_finsetSum _ fun m _ ↦ (hterm2_int r m).const_mul _).const_mul _
-    have hF'_eq (p : (Fin k → ℝ) × (Fin k → ℝ)) :
-        F' u p = ∑ r : Fin k, (T1 r p + T2 r p) := by
-      dsimp only [F', T1, T2]
-      refine Finset.sum_congr rfl fun r _ ↦ ?_
-      simp only [Matrix.mulVec, dotProduct]
-      rw [mul_add]
-      congr 1
-      · rw [show quinticProductPartial η t r (Y u p) * (-(∑ x, A₁ r x * p.1 x) / (2 * √(1 - u))) =
-            -(2 * √(1 - u))⁻¹ * ((∑ x, A₁ r x * p.1 x) * quinticProductPartial η t r (Y u p)) by
-              ring,
-          Finset.sum_mul]
-        congr 1
-        exact Finset.sum_congr rfl fun m _ ↦ by ring
-      · rw [show quinticProductPartial η t r (Y u p) * ((∑ x, A₂ r x * p.2 x) / (2 * √u)) =
-            (2 * √u)⁻¹ * ((∑ x, A₂ r x * p.2 x) * quinticProductPartial η t r (Y u p)) by ring,
-          Finset.sum_mul]
-        congr 1
-        exact Finset.sum_congr rfl fun m _ ↦ by ring
-    simp_rw [hF'_eq]
-    rw [integral_finsetSum (f := fun r p ↦ T1 r p + T2 r p) _ fun r _ ↦
-      (hT1_int r).add (hT2_int r), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [integral_add (hT1_int r) (hT2_int r)]
-    dsimp only [T1, T2]
-    rw [integral_const_mul, integral_const_mul,
-      integral_finsetSum _ fun m _ ↦ (hterm1_int r m).const_mul _,
-      integral_finsetSum _ fun m _ ↦ (hterm2_int r m).const_mul _]
-    simp_rw [integral_const_mul, hibp1, hibp2]
-    have hsq1 : √(1 - u) ≠ 0 := (Real.sqrt_pos.mpr hu1).ne'
-    have hsq2 : √u ≠ 0 := (Real.sqrt_pos.mpr hu0).ne'
-    have hpart1 := congrArg Neg.neg (double_sum_mul_cancel (√(1 - u)) hsq1 A₁ S₁ r hA₁
-      (fun q ↦ ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ))
-    have hpart2 := double_sum_mul_cancel (√u) hsq2 A₂ S₂ r hA₂
-      (fun q ↦ ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ)
-    simp only [← neg_mul] at hpart1
-    rw [hpart1, hpart2,
-      show -(1 / 2 : ℝ) * ∑ q : Fin k, S₁ r q * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ +
-        1 / 2 * ∑ q : Fin k, S₂ r q * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ =
-        1 / 2 * ((∑ q : Fin k, S₂ r q * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ) -
-          (∑ q : Fin k, S₁ r q * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ)) by ring,
-      ← Finset.sum_sub_distrib]
-    congr 1
-    exact Finset.sum_congr rfl fun q _ ↦ by ring
-  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope F
-    (fun u ↦ (1 / 2 : ℝ) * ∑ r : Fin k, ∑ q : Fin k,
-      (S₂ r q - S₁ r q) * ∫ p, quinticProductPartial2 η t r q (Y u p) ∂Γ)
-    zero_lt_one hF_cont.continuousOn hF_deriv
-  have hdiff_eq : F 1 - F 0 = (1 / 2 : ℝ) * ∑ r : Fin k, ∑ q : Fin k,
-      (S₂ r q - S₁ r q) * ∫ p, quinticProductPartial2 η t r q (Y c p) ∂Γ := by
-    simpa using hslope.symm
-  have hdiff_nonneg : 0 ≤ F 1 - F 0 := by
-    rw [hdiff_eq]
-    refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun r _ ↦ Finset.sum_nonneg fun q _ ↦ ?_)
-    by_cases hrq : r = q
-    · subst hrq
-      rw [hdiag r, sub_self, zero_mul]
-    · exact mul_nonneg (sub_nonneg.mpr (hoff r q hrq))
-        (integral_nonneg fun p ↦ quinticProductPartial2_nonneg_of_ne hη t hrq (Y c p))
-  linarith [hF0, hF1]
+  simp_rw [quinticProduct_def]
+  exact multivariateGaussian_integral_prod_le_of_entrywise_le hS₁ hS₂ hdiag hoff
+    (fun r ↦ quinticStepScaled η (t r))
+    (fun r ↦ contDiff_quinticStepScaled η (t r))
+    (fun r x ↦ quinticStepScaled_nonneg η (t r) x)
+    (fun r x ↦ quinticStepScaled_le_one η (t r) x)
+    (fun r x ↦ (antitone_quinticStepScaled hη (t r)).deriv_nonpos)
+    (fun r ↦ ⟨2 * η⁻¹, fun x ↦ abs_deriv_quinticStepScaled_le hη (t r) x⟩)
+    (fun r ↦ ⟨6 * η⁻¹ ^ 2, fun x ↦ by
+      rw [← iteratedDeriv_one, ← iteratedDeriv_succ']
+      exact abs_iteratedDeriv_two_quinticStepScaled_le η (t r) x⟩)
 
 private lemma measurableSet_forall_le {ι : Type*} [Countable ι] (t : ι → ℝ) :
     MeasurableSet {x : EuclideanSpace ℝ ι | ∀ i, x i ≤ t i} := by
@@ -538,60 +99,6 @@ private lemma measurableSet_forall_le {ι : Type*} [Countable ι] (t : ι → �
     ext x; simp
   rw [hset]
   exact MeasurableSet.iInter fun i ↦ measurableSet_Iic.preimage (by fun_prop)
-
-private lemma integral_quinticProduct_ge_probReal {k : ℕ} (S : Matrix (Fin k) (Fin k) ℝ)
-    {η : ℝ} (hη : 0 < η) (t : Fin k → ℝ) :
-    (multivariateGaussian 0 S).real {x | ∀ i, x i ≤ t i} ≤
-      ∫ x, quinticProduct η (fun i ↦ t i + η) (fun i ↦ x i) ∂multivariateGaussian 0 S := by
-  let A : Set (EuclideanSpace ℝ (Fin k)) := {x | ∀ i, x i ≤ t i}
-  have hA : MeasurableSet A := measurableSet_forall_le t
-  have hind : ∫ x, A.indicator (fun _ ↦ (1 : ℝ)) x ∂multivariateGaussian 0 S =
-      (multivariateGaussian 0 S).real A := by
-    simp [integral_indicator_const _ hA]
-  rw [← hind]
-  refine integral_mono ?_ ?_ fun x ↦ ?_
-  · exact (integrable_const (1 : ℝ)).indicator hA
-  · refine (integrable_const (1 : ℝ)).mono'
-      (((continuous_quinticProduct η (fun i ↦ t i + η)).comp
-        (PiLp.continuous_ofLp 2 (fun _ : Fin k ↦ ℝ))).aestronglyMeasurable)
-      (ae_of_all _ fun y ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (quinticProduct_nonneg _ _ _)]
-    exact quinticProduct_le_one _ _ _
-  · by_cases hx : x ∈ A
-    · rw [Set.indicator_of_mem hx, quinticProduct_def]
-      have hall : ∀ r : Fin k, quinticStepScaled η (t r + η) (x r) = 1 := fun r ↦
-        quinticStepScaled_of_le_sub hη (by linarith [hx r])
-      simp [hall]
-    · rw [Set.indicator_of_notMem hx]
-      exact quinticProduct_nonneg _ _ _
-
-private lemma integral_quinticProduct_le_probReal {k : ℕ} (S : Matrix (Fin k) (Fin k) ℝ)
-    {η : ℝ} (hη : 0 < η) (t : Fin k → ℝ) :
-    ∫ x, quinticProduct η (fun i ↦ t i + η) (fun i ↦ x i) ∂multivariateGaussian 0 S ≤
-      (multivariateGaussian 0 S).real {x | ∀ i, x i ≤ t i + η} := by
-  let B : Set (EuclideanSpace ℝ (Fin k)) := {x | ∀ i, x i ≤ t i + η}
-  have hB : MeasurableSet B := measurableSet_forall_le (fun i ↦ t i + η)
-  have hind : ∫ x, B.indicator (fun _ ↦ (1 : ℝ)) x ∂multivariateGaussian 0 S =
-      (multivariateGaussian 0 S).real B := by
-    simp [integral_indicator_const _ hB]
-  rw [← hind]
-  refine integral_mono ?_ ?_ fun x ↦ ?_
-  · refine (integrable_const (1 : ℝ)).mono'
-      (((continuous_quinticProduct η (fun i ↦ t i + η)).comp
-        (PiLp.continuous_ofLp 2 (fun _ : Fin k ↦ ℝ))).aestronglyMeasurable)
-      (ae_of_all _ fun y ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (quinticProduct_nonneg _ _ _)]
-    exact quinticProduct_le_one _ _ _
-  · exact (integrable_const (1 : ℝ)).indicator hB
-  · by_cases hx : x ∈ B
-    · rw [Set.indicator_of_mem hx]
-      exact quinticProduct_le_one _ _ _
-    · rw [Set.indicator_of_notMem hx]
-      have hex : ∃ i : Fin k, t i + η < x i := by
-        simpa [B] using hx
-      obtain ⟨i₀, hi₀⟩ := hex
-      rw [quinticProduct_def,
-        Finset.prod_eq_zero (Finset.mem_univ i₀) (quinticStepScaled_of_ge hη hi₀.le)]
 
 /-- **Slepian's inequality for lower orthants**: if `S₁, S₂ : Matrix (Fin n) (Fin n) ℝ` are
 positive semidefinite with `∀ i, S₁ i i = S₂ i i` and `∀ i j, i ≠ j → S₁ i j ≤ S₂ i j`, then for
@@ -603,53 +110,9 @@ theorem probReal_forall_le_multivariateGaussian_le {n : ℕ}
     (hdiag : ∀ i : Fin n, S₁ i i = S₂ i i) (hoff : ∀ i j : Fin n, i ≠ j → S₁ i j ≤ S₂ i j)
     (t : Fin n → ℝ) :
     (multivariateGaussian 0 S₁).real {x | ∀ i, x i ≤ t i} ≤
-      (multivariateGaussian 0 S₂).real {x | ∀ i, x i ≤ t i} := by
-  let B : ℕ → Set (EuclideanSpace ℝ (Fin n)) := fun m ↦
-    {x | ∀ i, x i ≤ t i + 1 / ((m : ℝ) + 1)}
-  have hB_meas (m : ℕ) : MeasurableSet (B m) :=
-    measurableSet_forall_le (fun i ↦ t i + 1 / ((m : ℝ) + 1))
-  have hB_anti : Antitone B := fun m₁ m₂ hm x hx i ↦ by
-    have hden : (m₁ : ℝ) + 1 ≤ (m₂ : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hm 1
-    have hdiv : 1 / ((m₂ : ℝ) + 1) ≤ 1 / ((m₁ : ℝ) + 1) :=
-      one_div_le_one_div_of_le (by positivity) hden
-    linarith [hx i]
-  have hB_iInter : (⋂ m : ℕ, B m) = {x | ∀ i, x i ≤ t i} := by
-    ext x
-    simp only [Set.mem_iInter, Set.mem_ofPred_eq, B]
-    constructor
-    · intro h i
-      by_contra hlt
-      push Not at hlt
-      obtain ⟨m, hm⟩ := exists_nat_one_div_lt (sub_pos.mpr hlt)
-      linarith [h m i]
-    · intro h m i
-      have hpos : 0 < 1 / ((m : ℝ) + 1) := by positivity
-      linarith [h i]
-  have hbound (m : ℕ) :
-      (multivariateGaussian 0 S₁).real {x | ∀ i, x i ≤ t i} ≤
-        (multivariateGaussian 0 S₂).real (B m) := by
-    have hη : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
-    calc
-      (multivariateGaussian 0 S₁).real {x | ∀ i, x i ≤ t i}
-          ≤ ∫ x, quinticProduct (1 / ((m : ℝ) + 1)) (fun i ↦ t i + 1 / ((m : ℝ) + 1))
-              (fun i ↦ x i) ∂multivariateGaussian 0 S₁ :=
-            integral_quinticProduct_ge_probReal S₁ hη t
-      _ ≤ ∫ x, quinticProduct (1 / ((m : ℝ) + 1)) (fun i ↦ t i + 1 / ((m : ℝ) + 1))
-              (fun i ↦ x i) ∂multivariateGaussian 0 S₂ :=
-            integral_quinticProduct_multivariateGaussian_le_of_cov_le hS₁ hS₂ hdiag hoff hη _
-      _ ≤ (multivariateGaussian 0 S₂).real (B m) :=
-            integral_quinticProduct_le_probReal S₂ hη t
-  have htend_enn :
-      Tendsto (fun m : ℕ ↦ multivariateGaussian 0 S₂ (B m)) atTop
-        (𝓝 (multivariateGaussian 0 S₂ (⋂ m : ℕ, B m))) :=
-    tendsto_measure_iInter_atTop (fun m ↦ (hB_meas m).nullMeasurableSet) hB_anti
-      ⟨0, measure_ne_top _ _⟩
-  have htend_real :
-      Tendsto (fun m : ℕ ↦ (multivariateGaussian 0 S₂).real (B m)) atTop
-        (𝓝 ((multivariateGaussian 0 S₂).real {x | ∀ i, x i ≤ t i})) := by
-    rw [← hB_iInter]
-    exact (ENNReal.continuousAt_toReal (measure_ne_top _ _)).tendsto.comp htend_enn
-  exact ge_of_tendsto htend_real (Eventually.of_forall hbound)
+      (multivariateGaussian 0 S₂).real {x | ∀ i, x i ≤ t i} :=
+  multivariateGaussian_real_le_of_entrywise_le 0 hS₁ hS₂ hdiag
+    (fun i j ↦ if hij : i = j then hij ▸ (hdiag i).le else hoff i j hij) t
 
 /-- **Slepian's inequality for lower orthants on an arbitrary finite index type `ι`**. -/
 theorem probReal_forall_le_multivariateGaussian_le_of_fintype {ι : Type*} [Fintype ι]
@@ -657,30 +120,9 @@ theorem probReal_forall_le_multivariateGaussian_le_of_fintype {ι : Type*} [Fint
     (hdiag : ∀ i : ι, S₁ i i = S₂ i i) (hoff : ∀ i j : ι, i ≠ j → S₁ i j ≤ S₂ i j)
     (t : ι → ℝ) :
     (multivariateGaussian 0 S₁).real {x | ∀ i, x i ≤ t i} ≤
-      (multivariateGaussian 0 S₂).real {x | ∀ i, x i ≤ t i} := by
-  let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  let f : EuclideanSpace ℝ ι → EuclideanSpace ℝ (Fin (Fintype.card ι)) :=
-    fun x ↦ WithLp.toLp 2 fun k ↦ x (e k)
-  have hf_meas : Measurable f := by
-    refine (PiLp.continuous_toLp 2 _).measurable.comp ?_
-    exact Measurable.of_eval fun k ↦ by fun_prop
-  have hset (S : Matrix ι ι ℝ) (hS : S.PosSemidef) :
-      (multivariateGaussian 0 S).real {x | ∀ i, x i ≤ t i} =
-        (multivariateGaussian 0 (S.submatrix e e)).real {y | ∀ k, y k ≤ t (e k)} := by
-    have hmap : (multivariateGaussian 0 S).map f =
-        multivariateGaussian 0 (S.submatrix e e) := by
-      have h0 : (WithLp.toLp 2 fun _ : Fin (Fintype.card ι) ↦ (0 : ℝ)) = 0 := by ext k; simp
-      simpa only [f, PiLp.zero_apply, h0] using
-        map_comp_multivariateGaussian (0 : EuclideanSpace ℝ ι) hS e
-    have hpre : f ⁻¹' {y | ∀ k, y k ≤ t (e k)} = {x | ∀ i, x i ≤ t i} := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_ofPred_eq, f]
-      exact ⟨fun h i ↦ by simpa [e.apply_symm_apply] using h (e.symm i), fun h k ↦ h (e k)⟩
-    rw [← hmap, Measure.real, Measure.real,
-      Measure.map_apply hf_meas (measurableSet_forall_le fun k ↦ t (e k)), hpre]
-  rw [hset S₁ hS₁, hset S₂ hS₂]
-  exact probReal_forall_le_multivariateGaussian_le (hS₁.submatrix e) (hS₂.submatrix e)
-    (fun k ↦ hdiag (e k)) (fun k₁ k₂ hk ↦ hoff (e k₁) (e k₂) (e.injective.ne hk)) (t ∘ e)
+      (multivariateGaussian 0 S₂).real {x | ∀ i, x i ≤ t i} :=
+  multivariateGaussian_real_le_of_entrywise_le 0 hS₁ hS₂ hdiag
+    (fun i j ↦ if hij : i = j then hij ▸ (hdiag i).le else hoff i j hij) t
 
 private lemma probReal_forall_le_of_hasLaw {Ω ι : Type*} [MeasurableSpace Ω] [Countable ι]
     {P : Measure Ω} {μ : Measure (EuclideanSpace ℝ ι)} {X : Ω → EuclideanSpace ℝ ι}
@@ -716,7 +158,6 @@ theorem probReal_forall_le_hasLaw_multivariateGaussian_le_of_fintype {Ω₁ Ω�
     P₁.real {ω | ∀ i, X₁ ω i ≤ t i} ≤ P₂.real {ω | ∀ i, X₂ ω i ≤ t i} := by
   rw [probReal_forall_le_of_hasLaw hX₁ t, probReal_forall_le_of_hasLaw hX₂ t]
   exact probReal_forall_le_multivariateGaussian_le_of_fintype hS₁ hS₂ hdiag hoff t
-
 end Slepian
 
 /-! ### 2. Equicorrelated Gaussian Matrix and Mixture Representation -/
@@ -725,7 +166,7 @@ section Equicorrelated
 
 /-- The `n × n` equicorrelated covariance matrix with `1` on the diagonal and `ε` off the
 diagonal. -/
-def equicorrMatrix (n : ℕ) (ε : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
+@[expose] def equicorrMatrix (n : ℕ) (ε : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j ↦ if i = j then 1 else ε
 
 /-- Definitional formula for `ProbabilityTheory.equicorrMatrix`. -/
@@ -884,7 +325,7 @@ private lemma one_sub_pow_le_exp_neg_mul {a : ℝ} (ha1 : a ≤ 1) (n : ℕ) :
   calc
     (1 - a) ^ n ≤ (Real.exp (-a)) ^ n := pow_le_pow_left₀ (sub_nonneg.mpr ha1) h1 n
     _ = Real.exp (-(n : ℝ) * a) := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       congr 1
       ring
 
@@ -1171,7 +612,7 @@ theorem harper_normal_comparison_of_fintype {Ω ι : Type*} [MeasurableSpace Ω]
 /-- Concrete non-vacuity witness on `Fin 2` (`ε = 1 / 20000`, `δ = 1 / 100`, equicorrelated
 covariance `equicorrMatrix 2 (1 / 20000)`), verifying that all hypotheses of
 `harper_normal_comparison` are jointly inhabited on a genuine correlated bivariate Gaussian. -/
-theorem harper_normal_comparison_fin_two_witness :
+private theorem harper_normal_comparison_fin_two_witness :
     (multivariateGaussian 0 (equicorrMatrix 2 (1 / 20000))).real
         {x | ∀ i : Fin 2, x i ≤ Real.sqrt ((2 - (1 / 100 : ℝ)) * Real.log 2)} ≤
       Real.exp (-(1 / 12 : ℝ) * (2 : ℝ) ^ ((1 / 100 : ℝ) / 20) / Real.sqrt (Real.log 2)) +

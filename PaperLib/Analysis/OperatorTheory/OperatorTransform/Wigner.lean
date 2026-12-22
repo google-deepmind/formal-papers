@@ -54,6 +54,8 @@ theorem for `3 ≤ Module.rank ℂ H`).
   Appl. **459** (2018), no. 1, 135–144, `doi:10.1016/j.jmaa.2017.10.065`.
 - G. J. Murphy, *C*-Algebras and Operator Theory*, Academic Press, 1990,
   `doi:10.1016/c2009-0-22289-6`.
+* Michiya Mori, Peter Šemrl, *Nonexpansive and noncontractive mappings on the set of quantum
+  pure states*, arXiv:2305.05123 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,14 +395,14 @@ private noncomputable def unitaryConjProjHomeomorph {𝕜 H K : Type*} [RCLike �
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedAddCommGroup K] [InnerProductSpace 𝕜 K]
     (U : H ≃ₗᵢ[𝕜] K) :
     {P : H →L[𝕜] H // IsRankOneProjection P} ≃ₜ {Q : K →L[𝕜] K // IsRankOneProjection Q} where
-  toFun P := ⟨unitaryConj U P.1, P.2.unitaryConj U⟩
-  invFun Q := ⟨unitaryConj U.symm Q.1, Q.2.unitaryConj U.symm⟩
-  left_inv P := Subtype.ext (symm_unitaryConj U P.1)
-  right_inv Q := Subtype.ext (by simpa using symm_unitaryConj U.symm Q.1)
+  toFun P := ⟨unitaryConj U P.val, P.property.unitaryConj U⟩
+  invFun Q := ⟨unitaryConj U.symm Q.val, Q.property.unitaryConj U.symm⟩
+  left_inv P := Subtype.ext (symm_unitaryConj U P.val)
+  right_inv Q := Subtype.ext (by simpa using symm_unitaryConj U.symm Q.val)
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     refine Continuous.comp (g := fun A : H →L[𝕜] H ↦ unitaryConj U A) ?_
-      (continuous_subtype_val (p := fun P : H →L[𝕜] H ↦ IsRankOneProjection P))
+      (continuous_subtypeVal (p := fun P : H →L[𝕜] H ↦ IsRankOneProjection P))
     refine Metric.continuous_iff.mpr fun P ε hε ↦ ⟨ε, hε, fun P' hP' ↦ ?_⟩
     rw [dist_eq_norm] at hP' ⊢
     rw [← unitaryConj_sub]
@@ -412,7 +414,7 @@ private noncomputable def unitaryConjProjHomeomorph {𝕜 H K : Type*} [RCLike �
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     refine Continuous.comp (g := fun B : K →L[𝕜] K ↦ unitaryConj U.symm B) ?_
-      (continuous_subtype_val (p := fun Q : K →L[𝕜] K ↦ IsRankOneProjection Q))
+      (continuous_subtypeVal (p := fun Q : K →L[𝕜] K ↦ IsRankOneProjection Q))
     refine Metric.continuous_iff.mpr fun Q ε hε ↦ ⟨ε, hε, fun Q' hQ' ↦ ?_⟩
     rw [dist_eq_norm] at hQ' ⊢
     rw [← unitaryConj_sub]
@@ -428,18 +430,18 @@ private noncomputable def isRankOneProjectionCPEucFun (d : ℕ) :
         IsRankOneProjection P} :=
   TauCeti.ComplexProjectiveSpace.lift d
     (fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1 ↦
-      ⟨rankOne ℂ x.1 x.1, isRankOneProjection_rankOne_self (by simp)⟩)
+      ⟨rankOne ℂ x.val x.val, isRankOneProjection_rankOne_self (by simp)⟩)
     (fun c x ↦ by
       refine Subtype.ext ?_
       have hc : ‖(c : ℂ)‖ = 1 := by simp
-      have hx : ‖x.1‖ = 1 := by simp
-      have hcx : ‖(c : ℂ) • x.1‖ = 1 := by rw [norm_smul, hc, hx, mul_one]
+      have hx : ‖x.val‖ = 1 := by simp
+      have hcx : ‖(c : ℂ) • x.val‖ = 1 := by rw [norm_smul, hc, hx, mul_one]
       exact ((rankOne_self_eq_rankOne_self_iff hx hcx).mpr ⟨(c : ℂ), hc, rfl⟩).symm)
 
 private lemma isRankOneProjectionCPEucFun_mk (d : ℕ)
     (x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (d + 1))) 1) :
-    (isRankOneProjectionCPEucFun d (TauCeti.ComplexProjectiveSpace.mk d x)).1 =
-      rankOne ℂ x.1 x.1 := by
+    (isRankOneProjectionCPEucFun d (TauCeti.ComplexProjectiveSpace.mk d x)).val =
+      rankOne ℂ x.val x.val := by
   simp [isRankOneProjectionCPEucFun]
 
 private noncomputable def isRankOneProjectionHomeoCPEuc (d : ℕ) :
@@ -449,15 +451,15 @@ private noncomputable def isRankOneProjectionHomeoCPEuc (d : ℕ) :
   let E := EuclideanSpace ℂ (Fin (d + 1))
   let S := Metric.sphere (0 : E) 1
   let f : S → {P : E →L[ℂ] E // IsRankOneProjection P} := fun x ↦
-    ⟨rankOne ℂ x.1 x.1, isRankOneProjection_rankOne_self (by simp)⟩
+    ⟨rankOne ℂ x.val x.val, isRankOneProjection_rankOne_self (by simp)⟩
   have hf_inv : ∀ (c : Metric.sphere (0 : ℂ) 1) (x : S), f (c • x) = f x := fun c x ↦ by
     refine Subtype.ext ?_
     have hc : ‖(c : ℂ)‖ = 1 := by simp
-    have hx : ‖x.1‖ = 1 := by simp
-    have hcx : ‖(c : ℂ) • x.1‖ = 1 := by rw [norm_smul, hc, hx, mul_one]
+    have hx : ‖x.val‖ = 1 := by simp
+    have hcx : ‖(c : ℂ) • x.val‖ = 1 := by rw [norm_smul, hc, hx, mul_one]
     exact ((rankOne_self_eq_rankOne_self_iff hx hcx).mpr ⟨(c : ℂ), hc, rfl⟩).symm
   have hf_cont : Continuous f :=
-    (continuous_rankOne_self.comp continuous_subtype_val).subtype_mk _
+    (continuous_rankOne_self.comp continuous_subtypeVal).subtype_mk _
   have hF_cont : Continuous (isRankOneProjectionCPEucFun d) := by
     rw [continuous_iff_continuousAt]
     intro p
@@ -469,9 +471,9 @@ private noncomputable def isRankOneProjectionHomeoCPEuc (d : ℕ) :
       induction p using TauCeti.ComplexProjectiveSpace.inductionOn with | h x =>
       induction q using TauCeti.ComplexProjectiveSpace.inductionOn with | h y =>
       simp only [isRankOneProjectionCPEucFun, TauCeti.ComplexProjectiveSpace.lift_mk] at hpq
-      have hro : rankOne ℂ x.1 x.1 = rankOne ℂ y.1 y.1 := congrArg Subtype.val hpq
-      have hx : ‖x.1‖ = 1 := by simp
-      have hy : ‖y.1‖ = 1 := by simp
+      have hro : rankOne ℂ x.val x.val = rankOne ℂ y.val y.val := congrArg Subtype.val hpq
+      have hx : ‖x.val‖ = 1 := by simp
+      have hy : ‖y.val‖ = 1 := by simp
       obtain ⟨c, hc, hcy⟩ := (rankOne_self_eq_rankOne_self_iff hx hy).mp hro
       exact ((TauCeti.ComplexProjectiveSpace.mk_eq_mk_iff d y x).mpr
         ⟨⟨c, mem_sphere_zero_iff_norm.mpr hc⟩, Subtype.ext hcy.symm⟩).symm
@@ -483,7 +485,7 @@ private noncomputable def isRankOneProjectionHomeoCPEuc (d : ℕ) :
 
 private lemma isRankOneProjectionHomeoCPEuc_apply_val (d : ℕ)
     (p : TauCeti.ComplexProjectiveSpace d) :
-    (isRankOneProjectionHomeoCPEuc d p).1 = (isRankOneProjectionCPEucFun d p).1 := rfl
+    (isRankOneProjectionHomeoCPEuc d p).val = (isRankOneProjectionCPEucFun d p).val := rfl
 
 /-- For a complex Hilbert space `H` of dimension `d + 1`, the space of rank-one orthogonal
 projections `{P : H →L[ℂ] H // IsRankOneProjection P}` is homeomorphic to complex projective
@@ -570,15 +572,15 @@ private lemma isometry_unitaryConj_comp {H₁ H₂ K₁ K₂ : Type*}
       {Q : K₁ →L[ℂ] K₁ // IsRankOneProjection Q}}
     (hisom : Isometry Φ) :
     Isometry (fun P : {P : H₂ →L[ℂ] H₂ // IsRankOneProjection P} ↦
-      (⟨unitaryConj V (Φ ⟨unitaryConj U P.1, P.2.unitaryConj U⟩).1,
-        (Φ ⟨unitaryConj U P.1, P.2.unitaryConj U⟩).2.unitaryConj V⟩ :
+      (⟨unitaryConj V (Φ ⟨unitaryConj U P.val, P.property.unitaryConj U⟩).val,
+        (Φ ⟨unitaryConj U P.val, P.property.unitaryConj U⟩).property.unitaryConj V⟩ :
         {Q : K₂ →L[ℂ] K₂ // IsRankOneProjection Q})) := by
   rw [isometry_iff_dist_eq]
   intro P Q
   rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm,
     ← unitaryConj_sub, norm_unitaryConj_op]
-  have hd := hisom.dist_eq ⟨unitaryConj U P.1, P.2.unitaryConj U⟩
-    ⟨unitaryConj U Q.1, Q.2.unitaryConj U⟩
+  have hd := hisom.dist_eq ⟨unitaryConj U P.val, P.property.unitaryConj U⟩
+    ⟨unitaryConj U Q.val, Q.property.unitaryConj U⟩
   rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm,
     ← unitaryConj_sub, norm_unitaryConj_op] at hd
   exact hd
@@ -590,11 +592,11 @@ private lemma norm_inner_eq_of_rankOne_isometry {H K : Type*}
       {Q : K →L[ℂ] K // IsRankOneProjection Q}}
     (hisom : Isometry Φ) {v w : H} {v' w' : K} (hv : ‖v‖ = 1) (hw : ‖w‖ = 1)
     (hv' : ‖v'‖ = 1) (hw' : ‖w'‖ = 1)
-    (hPv : (Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).1 = rankOne ℂ v' v')
-    (hPw : (Φ ⟨rankOne ℂ w w, isRankOneProjection_rankOne_self hw⟩).1 = rankOne ℂ w' w') :
+    (hPv : (Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).val = rankOne ℂ v' v')
+    (hPw : (Φ ⟨rankOne ℂ w w, isRankOneProjection_rankOne_self hw⟩).val = rankOne ℂ w' w') :
     ‖⟪v', w'⟫_ℂ‖ = ‖⟪v, w⟫_ℂ‖ := by
-  have hd : ‖(Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).1 -
-      (Φ ⟨rankOne ℂ w w, isRankOneProjection_rankOne_self hw⟩).1‖ =
+  have hd : ‖(Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).val -
+      (Φ ⟨rankOne ℂ w w, isRankOneProjection_rankOne_self hw⟩).val‖ =
       ‖rankOne ℂ v v - rankOne ℂ w w‖ := by
     simpa [Subtype.dist_eq, dist_eq_norm] using hisom.dist_eq
       ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩
@@ -988,10 +990,10 @@ private lemma exists_unitary_or_antiunitary_dim_two_std
       {Q : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) // IsRankOneProjection Q})
     (hisom : Isometry Φ)
     (h0 : (Φ ⟨rankOne ℂ (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1),
-      isRankOneProjection_rankOne_self (norm_euclideanSingle_one 0)⟩).1 =
+      isRankOneProjection_rankOne_self (norm_euclideanSingle_one 0)⟩).val =
         rankOne ℂ (EuclideanSpace.single 0 1) (EuclideanSpace.single 0 1))
     (h1 : (Φ ⟨rankOne ℂ (EuclideanSpace.single 1 1) (EuclideanSpace.single 1 1),
-      isRankOneProjection_rankOne_self (norm_euclideanSingle_one 1)⟩).1 =
+      isRankOneProjection_rankOne_self (norm_euclideanSingle_one 1)⟩).val =
         rankOne ℂ (EuclideanSpace.single 1 1) (EuclideanSpace.single 1 1)) :
     (∃ U : EuclideanSpace ℂ (Fin 2) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 2),
       ∀ P, (Φ P : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) =
@@ -1006,10 +1008,10 @@ private lemma exists_unitary_or_antiunitary_dim_two_std
   have he₁ : ‖e₁‖ = 1 := norm_euclideanSingle_one 1
   have hex_g : ∀ z : Circle, ∃ w : Circle,
       (Φ ⟨rankOne ℂ (fin2VecT z) (fin2VecT z),
-        isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).1 =
+        isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).val =
         rankOne ℂ (fin2VecT w) (fin2VecT w) := fun z ↦ by
     have hP := (Φ ⟨rankOne ℂ (fin2VecT z) (fin2VecT z),
-      isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).2
+      isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).property
     rcases (isRankOneProjection_iff _).mp hP with ⟨y, hy, hΦz⟩
     have hn0 := norm_inner_eq_of_rankOne_isometry hisom (norm_fin2VecT z) he₀ hy he₀ hΦz h0
     have hn1 := norm_inner_eq_of_rankOne_isometry hisom (norm_fin2VecT z) he₁ hy he₁ hΦz h1
@@ -1043,7 +1045,7 @@ private lemma exists_unitary_or_antiunitary_dim_two_std
   let g : Circle → Circle := fun z ↦ Classical.choose (hex_g z)
   have hg_spec : ∀ z : Circle,
       (Φ ⟨rankOne ℂ (fin2VecT z) (fin2VecT z),
-        isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).1 =
+        isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).val =
         rankOne ℂ (fin2VecT (g z)) (fin2VecT (g z)) := fun z ↦ Classical.choose_spec (hex_g z)
   have hg_re : ∀ z₁ z₂ : Circle,
       ((g z₁ : ℂ) * conj (g z₂ : ℂ)).re = ((z₁ : ℂ) * conj (z₂ : ℂ)).re := fun z₁ z₂ ↦ by
@@ -1066,31 +1068,33 @@ private lemma exists_unitary_or_antiunitary_dim_two_std
         _ = (g z₁ : ℂ) * conj (g z₂ : ℂ) := by rw [hμμ, one_mul]
     rw [hmul, hg_re z₁ z₂]
   let φ' : {P : E →L[ℂ] E // IsRankOneProjection P} → {Q : E →L[ℂ] E // IsRankOneProjection Q} :=
-    fun P ↦ ⟨unitaryConj D (Φ P).1, (Φ P).2.unitaryConj D⟩
+    fun P ↦ ⟨unitaryConj D (Φ P).val, (Φ P).property.unitaryConj D⟩
   have hφ'_isom : Isometry φ' := isometry_unitaryConj_comp (LinearIsometryEquiv.refl ℂ E) D hisom
   have hφ'_spec : ∀ z : Circle,
       (φ' ⟨rankOne ℂ (fin2VecT z) (fin2VecT z),
-        isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).1 =
+        isRankOneProjection_rankOne_self (norm_fin2VecT z)⟩).val =
         rankOne ℂ (fin2VecT (g' z)) (fin2VecT (g' z)) := fun z ↦ by
-    change unitaryConj D (Φ ⟨rankOne ℂ (fin2VecT z) (fin2VecT z), _⟩).1 = _
+    change unitaryConj D (Φ ⟨rankOne ℂ (fin2VecT z) (fin2VecT z), _⟩).val = _
     rw [hg_spec z, unitaryConj_rankOne, fin2DiagUnitary_vecT]
-  have hφ'0 : (φ' ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩).1 = rankOne ℂ e₀ e₀ := by
-    change unitaryConj D (Φ ⟨rankOne ℂ e₀ e₀, _⟩).1 = rankOne ℂ e₀ e₀
+  have hφ'0 : (φ' ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩).val =
+      rankOne ℂ e₀ e₀ := by
+    change unitaryConj D (Φ ⟨rankOne ℂ e₀ e₀, _⟩).val = rankOne ℂ e₀ e₀
     rw [h0, unitaryConj_rankOne]; exact congrArg (fun u ↦ rankOne ℂ u u)
       (fin2DiagUnitary_single_zero μ)
-  have hφ'1 : (φ' ⟨rankOne ℂ e₁ e₁, isRankOneProjection_rankOne_self he₁⟩).1 = rankOne ℂ e₁ e₁ := by
-    change unitaryConj D (Φ ⟨rankOne ℂ e₁ e₁, _⟩).1 = rankOne ℂ e₁ e₁
+  have hφ'1 : (φ' ⟨rankOne ℂ e₁ e₁, isRankOneProjection_rankOne_self he₁⟩).val =
+      rankOne ℂ e₁ e₁ := by
+    change unitaryConj D (Φ ⟨rankOne ℂ e₁ e₁, _⟩).val = rankOne ℂ e₁ e₁
     rw [h1, unitaryConj_rankOne, fin2DiagUnitary_single_one μ]
     exact ((rankOne_self_eq_rankOne_self_iff he₁ (by rw [norm_smul, Circle.norm_coe, he₁,
       mul_one])).mpr ⟨(μ : ℂ), Circle.norm_coe μ, rfl⟩).symm
   have hcoords : ∀ {P : {P : E →L[ℂ] E // IsRankOneProjection P}},
-      ∃ v b : E, ‖v‖ = 1 ∧ ‖b‖ = 1 ∧ P.1 = rankOne ℂ v v ∧ (φ' P).1 = rankOne ℂ b b ∧
+      ∃ v b : E, ‖v‖ = 1 ∧ ‖b‖ = 1 ∧ P.val = rankOne ℂ v v ∧ (φ' P).val = rankOne ℂ b b ∧
         ‖b.ofLp 0‖ = ‖v.ofLp 0‖ ∧ ‖b.ofLp 1‖ = ‖v.ofLp 1‖ ∧
         ∀ z : Circle, ‖⟪b, fin2VecT (g' z)⟫_ℂ‖ = ‖⟪v, fin2VecT z⟫_ℂ‖ := by
     rintro ⟨P, hP⟩
     rcases (isRankOneProjection_iff P).mp hP with ⟨v, hv, rfl⟩
     rcases (isRankOneProjection_iff _).mp
-      (φ' ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).2 with ⟨b, hb, hPb⟩
+      (φ' ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).property with ⟨b, hb, hPb⟩
     have hb0 : ‖b.ofLp 0‖ = ‖v.ofLp 0‖ := by
       have hn := norm_inner_eq_of_rankOne_isometry hφ'_isom hv he₀ hb he₀ hPb hφ'0
       dsimp only [e₀] at hn
@@ -1109,9 +1113,10 @@ private lemma exists_unitary_or_antiunitary_dim_two_std
     rcases hcoords (P := P) with ⟨v, b, hv, hb, hP, hPb, hb0, hb1, hbz⟩
     have hmatch := fin2_match_rankOne_vecT id (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
       (fun _ ↦ rfl) id (fun _ ↦ rfl) hv hb hb0 hb1 (fun z ↦ by simpa [h_id z] using hbz z)
-    have hφP : (φ' P).1 = P.1 := by simpa [WithLp.toLp_ofLp] using hPb.trans hmatch |>.trans hP.symm
+    have hφP : (φ' P).val = P.val := by
+        simpa [WithLp.toLp_ofLp] using hPb.trans hmatch |>.trans hP.symm
     have h1 := congrArg (unitaryConj D.symm ·) hφP
-    change unitaryConj D.symm (unitaryConj D (Φ P).1) = unitaryConj D.symm P.1 at h1
+    change unitaryConj D.symm (unitaryConj D (Φ P).val) = unitaryConj D.symm P.val at h1
     rwa [symm_unitaryConj] at h1
   · let V : E ≃ₗᵢ⋆[ℂ] E := fin2Conj.trans D.symm
     refine Or.inr ⟨V, fun P ↦ ?_⟩
@@ -1119,12 +1124,12 @@ private lemma exists_unitary_or_antiunitary_dim_two_std
     have hmatch := fin2_match_rankOne_vecT (starRingEnd ℂ) Complex.norm_conj (fun _ ↦ rfl)
       (fun c d ↦ map_mul (starRingEnd ℂ) c d) Complex.conj_re (·⁻¹)
       (fun z ↦ Circle.coe_inv_eq_conj z) hv hb hb0 hb1 (fun z ↦ by simpa [h_inv z] using hbz z)
-    have hφP : (φ' P).1 = antiunitaryConj fin2Conj P.1 := by
+    have hφP : (φ' P).val = antiunitaryConj fin2Conj P.val := by
       rw [hP, antiunitaryConj_rankOne]
       exact hPb.trans hmatch
     have h1 := congrArg (unitaryConj D.symm ·) hφP
-    change unitaryConj D.symm (unitaryConj D (Φ P).1) =
-      unitaryConj D.symm (antiunitaryConj fin2Conj P.1) at h1
+    change unitaryConj D.symm (unitaryConj D (Φ P).val) =
+      unitaryConj D.symm (antiunitaryConj fin2Conj P.val) at h1
     rw [symm_unitaryConj] at h1
     rcases P with ⟨P, hP_ro⟩
     rcases (isRankOneProjection_iff P).mp hP_ro with ⟨x, _, rfl⟩
@@ -1153,9 +1158,9 @@ private lemma exists_unitary_or_antiunitary_dim_two
   have he₀ : ‖e₀‖ = 1 := by rw [U₀.symm.norm_map, hδ₀]
   have he₁ : ‖e₁‖ = 1 := by rw [U₀.symm.norm_map, hδ₁]
   rcases (isRankOneProjection_iff _).mp
-    (Φ ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩).2 with ⟨f₀, hf₀, hΦ₀⟩
+    (Φ ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩).property with ⟨f₀, hf₀, hΦ₀⟩
   rcases (isRankOneProjection_iff _).mp
-    (Φ ⟨rankOne ℂ e₁ e₁, isRankOneProjection_rankOne_self he₁⟩).2 with ⟨f₁, hf₁, hΦ₁⟩
+    (Φ ⟨rankOne ℂ e₁ e₁, isRankOneProjection_rankOne_self he₁⟩).property with ⟨f₁, hf₁, hΦ₁⟩
   have hf₀₁ : ⟪f₀, f₁⟫_ℂ = 0 := by
     have he₀₁ : ⟪e₀, e₁⟫_ℂ = 0 := by
       rw [U₀.symm.inner_map_map]; exact inner_euclideanSingle_zero_one
@@ -1212,7 +1217,7 @@ private lemma exists_unitary_or_antiunitary_dim_two
       rcases P with ⟨P, hP⟩
       rcases (isRankOneProjection_iff P).mp hP with ⟨x, hx, rfl⟩
       have hxe : ∀ {ei : H} {fi : K} (hei : ‖ei‖ = 1), ‖fi‖ = 1 →
-          (Φ ⟨rankOne ℂ ei ei, isRankOneProjection_rankOne_self hei⟩).1 = rankOne ℂ fi fi →
+          (Φ ⟨rankOne ℂ ei ei, isRankOneProjection_rankOne_self hei⟩).val = rankOne ℂ fi fi →
           ⟪fi, u⟫_ℂ = 0 → ⟪ei, x⟫_ℂ = 0 := fun {ei fi} hei hfi hΦi hfiu ↦ by
         have hd : ‖rankOne ℂ ei ei - rankOne ℂ x x‖ = 1 := by
           have := hisom.dist_eq ⟨rankOne ℂ ei ei, isRankOneProjection_rankOne_self hei⟩
@@ -1253,27 +1258,28 @@ private lemma exists_unitary_or_antiunitary_dim_two
   have hV₀0 : V₀ δ₀ = f₀ := by simp [V₀, V₀Fun, δ₀]
   have hV₀1 : V₀ δ₁ = f₁ := by simp [V₀, V₀Fun, δ₁]
   let Ψ : {P : E →L[ℂ] E // IsRankOneProjection P} → {Q : E →L[ℂ] E // IsRankOneProjection Q} :=
-    fun P ↦ ⟨unitaryConj V₀.symm (Φ ⟨unitaryConj U₀.symm P.1, P.2.unitaryConj U₀.symm⟩).1,
-      (Φ ⟨unitaryConj U₀.symm P.1, P.2.unitaryConj U₀.symm⟩).2.unitaryConj V₀.symm⟩
+    fun P ↦ ⟨unitaryConj V₀.symm
+        (Φ ⟨unitaryConj U₀.symm P.val, P.property.unitaryConj U₀.symm⟩).val,
+      (Φ ⟨unitaryConj U₀.symm P.val, P.property.unitaryConj U₀.symm⟩).property.unitaryConj V₀.symm⟩
   have hΨ_isom : Isometry Ψ := isometry_unitaryConj_comp U₀.symm V₀.symm hisom
-  have hΨ0 : (Ψ ⟨rankOne ℂ δ₀ δ₀, isRankOneProjection_rankOne_self hδ₀⟩).1 = rankOne ℂ δ₀ δ₀ := by
+  have hΨ0 : (Ψ ⟨rankOne ℂ δ₀ δ₀, isRankOneProjection_rankOne_self hδ₀⟩).val = rankOne ℂ δ₀ δ₀ := by
     simp only [Ψ, unitaryConj_rankOne]
-    change unitaryConj V₀.symm (Φ ⟨rankOne ℂ e₀ e₀, _⟩).1 = rankOne ℂ δ₀ δ₀
+    change unitaryConj V₀.symm (Φ ⟨rankOne ℂ e₀ e₀, _⟩).val = rankOne ℂ δ₀ δ₀
     rw [hΦ₀, unitaryConj_rankOne, ← hV₀0, V₀.symm_apply_apply]
-  have hΨ1 : (Ψ ⟨rankOne ℂ δ₁ δ₁, isRankOneProjection_rankOne_self hδ₁⟩).1 = rankOne ℂ δ₁ δ₁ := by
+  have hΨ1 : (Ψ ⟨rankOne ℂ δ₁ δ₁, isRankOneProjection_rankOne_self hδ₁⟩).val = rankOne ℂ δ₁ δ₁ := by
     simp only [Ψ, unitaryConj_rankOne]
-    change unitaryConj V₀.symm (Φ ⟨rankOne ℂ e₁ e₁, _⟩).1 = rankOne ℂ δ₁ δ₁
+    change unitaryConj V₀.symm (Φ ⟨rankOne ℂ e₁ e₁, _⟩).val = rankOne ℂ δ₁ δ₁
     rw [hΦ₁, unitaryConj_rankOne, ← hV₀1, V₀.symm_apply_apply]
   have hcancel : ∀ (P : H →L[ℂ] H) (hP : IsRankOneProjection P),
-      unitaryConj V₀ (Ψ ⟨unitaryConj U₀ P, hP.unitaryConj U₀⟩).1 =
-        (Φ ⟨P, hP⟩).1 := fun P hP ↦ by
+      unitaryConj V₀ (Ψ ⟨unitaryConj U₀ P, hP.unitaryConj U₀⟩).val =
+        (Φ ⟨P, hP⟩).val := fun P hP ↦ by
     have hU0 : (⟨unitaryConj U₀.symm (unitaryConj U₀ P),
         (hP.unitaryConj U₀).unitaryConj U₀.symm⟩ : {P : H →L[ℂ] H // IsRankOneProjection P}) =
         ⟨P, hP⟩ := Subtype.ext (symm_unitaryConj U₀ P)
     change unitaryConj V₀ (unitaryConj V₀.symm (Φ ⟨unitaryConj U₀.symm (unitaryConj U₀ P),
-      _⟩).1) = (Φ ⟨P, hP⟩).1
+      _⟩).val) = (Φ ⟨P, hP⟩).val
     rw [hU0]
-    simpa using symm_unitaryConj V₀.symm (Φ ⟨P, hP⟩).1
+    simpa using symm_unitaryConj V₀.symm (Φ ⟨P, hP⟩).val
   rcases exists_unitary_or_antiunitary_dim_two_std Ψ hΨ_isom hΨ0 hΨ1 with
       ⟨W, hW⟩ | ⟨W, hW⟩
   · refine Or.inl ⟨(U₀.trans W).trans V₀, fun ⟨P, hP⟩ ↦ ?_⟩
@@ -1281,7 +1287,7 @@ private lemma exists_unitary_or_antiunitary_dim_two
     have h1 := congrArg (unitaryConj V₀ ·)
       (hW ⟨unitaryConj U₀ (rankOne ℂ v v), (isRankOneProjection_rankOne_self hv).unitaryConj U₀⟩)
     rw [hcancel _ (isRankOneProjection_rankOne_self hv)] at h1
-    change (Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).1 =
+    change (Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).val =
       unitaryConj V₀ (unitaryConj W (unitaryConj U₀ (rankOne ℂ v v))) at h1
     rw [unitaryConj_rankOne, unitaryConj_rankOne, unitaryConj_rankOne] at h1
     rw [h1, unitaryConj_rankOne]; rfl
@@ -1290,7 +1296,7 @@ private lemma exists_unitary_or_antiunitary_dim_two
     have h1 := congrArg (unitaryConj V₀ ·)
       (hW ⟨unitaryConj U₀ (rankOne ℂ v v), (isRankOneProjection_rankOne_self hv).unitaryConj U₀⟩)
     rw [hcancel _ (isRankOneProjection_rankOne_self hv)] at h1
-    change (Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).1 =
+    change (Φ ⟨rankOne ℂ v v, isRankOneProjection_rankOne_self hv⟩).val =
       unitaryConj V₀ (antiunitaryConj W (unitaryConj U₀ (rankOne ℂ v v))) at h1
     rw [unitaryConj_rankOne, antiunitaryConj_rankOne, unitaryConj_rankOne] at h1
     rw [h1, antiunitaryConj_rankOne]; rfl
@@ -1340,7 +1346,7 @@ theorem exists_unitary_or_antiunitary_of_rankOneProjection_isometry
       let e₀ : H := b 0
       have he₀ : ‖e₀‖ = 1 := b.orthonormal.1 0
       rcases (isRankOneProjection_iff _).mp
-        (Φ ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩).2 with ⟨f₀, hf₀, hΦ₀⟩
+        (Φ ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩).property with ⟨f₀, hf₀, hΦ₀⟩
       have hH_span : ∀ x : H, x = ⟪e₀, x⟫_ℂ • e₀ := fun x ↦ by
         have hs := (b.sum_repr' x).symm
         rwa [Fintype.sum_unique] at hs
@@ -1396,10 +1402,10 @@ theorem exists_unitary_or_antiunitary_of_rankOneProjection_isometry
       have hP_sub : (⟨rankOne ℂ x x, isRankOneProjection_rankOne_self hx⟩ :
           {Q : H →L[ℂ] H // IsRankOneProjection Q}) =
           ⟨rankOne ℂ e₀ e₀, isRankOneProjection_rankOne_self he₀⟩ := Subtype.ext hP_eq
-      have hΦ_eq : (Φ ⟨rankOne ℂ x x, isRankOneProjection_rankOne_self hx⟩).1 =
+      have hΦ_eq : (Φ ⟨rankOne ℂ x x, isRankOneProjection_rankOne_self hx⟩).val =
           rankOne ℂ f₀ f₀ := by
         rw [hP_sub, hΦ₀]
-      change (Φ ⟨rankOne ℂ x x, isRankOneProjection_rankOne_self hx⟩).1 =
+      change (Φ ⟨rankOne ℂ x x, isRankOneProjection_rankOne_self hx⟩).val =
         unitaryConj U (rankOne ℂ x x)
       rw [hΦ_eq, hP_eq, unitaryConj_rankOne, hUe₀]
     · exact exists_unitary_or_antiunitary_dim_two hdim Φ hisom hsurj
@@ -1408,8 +1414,8 @@ theorem exists_unitary_or_antiunitary_of_rankOneProjection_isometry
     have horth : ∀ P Q : {P : H →L[ℂ] H // IsRankOneProjection P},
         (P : H →L[ℂ] H) * (Q : H →L[ℂ] H) = 0 ↔ (e P : K →L[ℂ] K) * (e Q : K →L[ℂ] K) = 0 := by
       intro P Q
-      rw [← P.2.norm_sub_eq_one_iff_mul_eq_zero Q.2,
-        ← (e P).2.norm_sub_eq_one_iff_mul_eq_zero (e Q).2]
+      rw [← P.property.norm_sub_eq_one_iff_mul_eq_zero Q.property,
+        ← (e P).property.norm_sub_eq_one_iff_mul_eq_zero (e Q).property]
       have hd : ‖(e P : K →L[ℂ] K) - (e Q : K →L[ℂ] K)‖ =
           ‖(P : H →L[ℂ] H) - (Q : H →L[ℂ] H)‖ := by
         change ‖(Φ P : K →L[ℂ] K) - (Φ Q : K →L[ℂ] K)‖ = _

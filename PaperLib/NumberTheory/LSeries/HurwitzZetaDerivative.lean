@@ -38,6 +38,11 @@ proves Lerch's derivative formula at `s = 0` together with `ζ'(-2)` and `ζ'(-1
   `Real.generalizedStieltjesConstant_def`, `Real.generalizedStieltjesConstant_zero`
 * `Complex.deriv_hurwitzZetaCont_zero`, `HurwitzZeta.deriv_hurwitzZeta_eq_log_Gamma`,
   `Complex.deriv_riemannZeta_neg_two`, `Complex.deriv_riemannZeta_neg_one_eq_log_glaisher`
+
+## References
+
+* Robert Reynolds, *Extended Blumberg-Dieckmann Series*, arXiv:2306.12565 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

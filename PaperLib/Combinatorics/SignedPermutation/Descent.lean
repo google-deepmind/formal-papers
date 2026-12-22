@@ -29,6 +29,11 @@ together with their boundary values, row sum $2^n n!$, and palindromic symmetry.
   `SignedPerm.eulerianB_eq_zero_of_lt`, `SignedPerm.sum_eulerianB`, `SignedPerm.eulerianB_symm`:
   base row $n = 0$, vanishing for $k > n$, row sum $2^n n!$, palindromic symmetry
   $E^B_{n, n - k} = E^B_{n, k}$, and small explicit examples on `SignedPerm 2`.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

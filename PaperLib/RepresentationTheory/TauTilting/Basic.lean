@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.CompositionSeries.Multiplicity
 
 import TauCeti.Algebra.Category.ModuleCat.KrullSchmidt
 import TauCeti.Algebra.Homology.Ext.DualNumbers
+import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 
@@ -44,6 +45,11 @@ $\delta$-vectors, $g$-vectors, and concrete `[Nontrivial]` witnesses over `ℚ` 
 ## Source correspondence
 
 Foundational infrastructure for Adachi–Iyama–Reiten $\tau$-tilting theory.
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1185,6 +1191,7 @@ ring `Λ`, defined from a minimal projective presentation `P₁ → P₀ → M �
 `i ↦ [P₀ : P i] - [P₁ : P i]`. -/
 noncomputable def deltaVector [IsArtinianRing Λ] {n : ℕ} (P : Fin n → ModuleCat.{u} Λ)
     (M : ModuleCat.{u} Λ) [Module.Finite Λ M] : Fin n → ℤ :=
+  let : Module.FinitePresentation Λ M := Module.finitePresentation_of_finite Λ M
   let pres := FiniteProjectivePresentation.minimal (M := M)
   let : IsArtinian Λ pres.P₀ :=
     (isFiniteLength_iff_isNoetherian_isArtinian.mp (TauCeti.isFiniteLength_of_finite Λ pres.P₀)).2
@@ -1195,6 +1202,7 @@ noncomputable def deltaVector [IsArtinianRing Λ] {n : ℕ} (P : Fin n → Modul
 lemma deltaVector_def [IsArtinianRing Λ] {n : ℕ} (P : Fin n → ModuleCat.{u} Λ)
     (M : ModuleCat.{u} Λ) [Module.Finite Λ M] :
     deltaVector P M =
+      let : Module.FinitePresentation Λ M := Module.finitePresentation_of_finite Λ M
       let pres := FiniteProjectivePresentation.minimal (M := M)
       let : IsArtinian Λ pres.P₀ :=
         (isFiniteLength_iff_isNoetherian_isArtinian.mp
@@ -1215,6 +1223,7 @@ theorem deltaVector_eq_of_isMinimalProjectivePresentation [IsArtinianRing Λ] {n
     deltaVector P M = fun i ↦
       (TauCeti.indecomposableMultiplicity Λ Q₀ (P i) : ℤ) -
         (TauCeti.indecomposableMultiplicity Λ Q₁ (P i) : ℤ) := by
+  have : Module.FinitePresentation Λ M := Module.finitePresentation_of_finite Λ M
   let pres := FiniteProjectivePresentation.minimal (M := M)
   obtain ⟨e₀, e₁, _, _⟩ :=
     (FiniteProjectivePresentation.isMinimal_minimal (M := M)).exists_linearEquiv hmin
@@ -1226,6 +1235,7 @@ theorem deltaVector_eq_of_isMinimalProjectivePresentation [IsArtinianRing Λ] {n
 theorem deltaVector_of_iso [IsArtinianRing Λ] {n : ℕ} (P : Fin n → ModuleCat.{u} Λ)
     {M N : ModuleCat.{u} Λ} [Module.Finite Λ M] [Module.Finite Λ N] (e : M ≅ N) :
     deltaVector P M = deltaVector P N := by
+  have : Module.FinitePresentation Λ M := Module.finitePresentation_of_finite Λ M
   let pres := FiniteProjectivePresentation.minimal (M := M)
   let _ := isArtinian_of_fin pres.P₀; let _ := isArtinian_of_fin pres.P₁
   rw [deltaVector_def, ← deltaVector_eq_of_isMinimalProjectivePresentation P
@@ -1245,7 +1255,8 @@ theorem deltaVector_projective [IsArtinianRing Λ] {n : ℕ} (P : Fin n → Modu
       projective := projective_of_subsingleton (0 : ModuleCat.{u} Λ)
       range_eq_ker := by simp
       isSuperfluous_ker := by
-        rw [LinearMap.ker_zero]; exact TauCeti.isSuperfluous_top_iff.mpr hsub0 }
+        rw [LinearMap.ker_zero]
+        exact TauCeti.isSuperfluous_top_iff.mpr ((Submodule.subsingleton_iff Λ).mpr hsub0) }
   rw [deltaVector_eq_of_isMinimalProjectivePresentation P hmin]; funext i; simp
 theorem deltaVector_zero [IsArtinianRing Λ] {n : ℕ} (P : Fin n → ModuleCat.{u} Λ)
     [Module.Finite Λ (0 : ModuleCat.{u} Λ)] : deltaVector P (0 : ModuleCat.{u} Λ) = 0 := by
@@ -1293,6 +1304,8 @@ theorem deltaVector_biprod [IsArtinianRing Λ] {n : ℕ} (P : Fin n → ModuleCa
     (M N : ModuleCat.{u} Λ) [Module.Finite Λ M] [Module.Finite Λ N]
     [Module.Finite Λ (M ⊞ N : ModuleCat.{u} Λ)] :
     deltaVector P (M ⊞ N) = deltaVector P M + deltaVector P N := by
+  have : Module.FinitePresentation Λ M := Module.finitePresentation_of_finite Λ M
+  have : Module.FinitePresentation Λ N := Module.finitePresentation_of_finite Λ N
   let pM := FiniteProjectivePresentation.minimal (M := M)
   let pN := FiniteProjectivePresentation.minimal (M := N)
   have hpM := FiniteProjectivePresentation.isMinimal_minimal (M := M)

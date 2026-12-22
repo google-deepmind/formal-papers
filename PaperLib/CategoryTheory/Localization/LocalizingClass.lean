@@ -13,17 +13,34 @@ import Mathlib.Algebra.Homology.HomotopyCategory.Triangulated
 import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
 
 /-!
-# Localizing Classes and the Constructed Right-Fraction Category
+# Localizing Classes, Calculi of Fractions, and Constructed Roof Categories
 
-This module develops two-sided localizing classes
-(`CategoryTheory.MorphismProperty.IsLocalizingClass`) in the sense of Gabriel–Zisman, Verdier,
-and Krause, establishes their equivalence with simultaneous left and right Gabriel–Zisman calculi
-of fractions, provides canonical instances across isomorphism, triangulated, Serre-quotient, and
-homotopy-category localizations, constructs the explicit right-fraction localized category
-(`CategoryTheory.MorphismProperty.RightFraction.Localization`) for any morphism property admitting
-a right calculus of fractions, and establishes concrete positive and sharpness witnesses on
-$(\mathbb{N}, \le)$ and `PaperLib.CategoryTheory.CospanPoset`. All results are proved
-unconditionally under standard Lean axioms.
+This module serves as the canonical localization hub for two-sided localizing classes
+(`CategoryTheory.MorphismProperty.IsLocalizingClass`) and one-sided Gabriel–Zisman calculi of
+fractions (`HasLeftCalculusOfFractions`, `HasRightCalculusOfFractions`) in the sense of
+Gabriel–Zisman, Verdier, and Krause:
+
+1. **Localizing classes and axiom characterizations**: four-axiom Gabriel–Zisman characterizations
+   of left and right calculi of fractions, equivalence of `IsLocalizingClass` with simultaneous
+   left and right calculi of fractions, opposite-category permanence, invariance along categorical
+   equivalences, and canonical instances across isomorphism, triangulated, Serre-quotient, and
+   homotopy-category localizations.
+2. **Roof composition, right-fraction localization, and universal properties**: unit, congruence,
+   and associativity laws for `LeftFraction.comp₀` and `RightFraction.comp₀`, the explicit
+   right-fraction localized category `CategoryTheory.MorphismProperty.RightFraction.Localization`,
+   groupoid and faithfulness criteria for localization at `⊤`, and full strict 1-universal and
+   2-universal properties for both `LeftFraction.Localization.Q` and
+   `RightFraction.Localization.Q`.
+3. **Two-out-of-six saturation criteria**: exact characterization of morphisms inverted in any
+   localization along a left or right calculus of fractions, together with left and right
+   two-out-of-six saturation predicates.
+4. **Well-(co)filtered criteria and sharpness witnesses**: canonical left and right calculi of
+   fractions on `⊤ : MorphismProperty C` for well-filtered and well-cofiltered categories,
+   positive non-isomorphism witnesses on $(\mathbb{N}, \le)$, and dual one-sided sharpness
+   witnesses on `PaperLib.CategoryTheory.CospanPoset` and `CospanPosetᵒᵖ`.
+
+All results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
+`Quot.sound`).
 
 ## Main definitions
 
@@ -41,40 +58,65 @@ unconditionally under standard Lean axioms.
   `CategoryTheory.MorphismProperty.RightFraction.Localization.Qiso`: constructed right-fraction
   localized category $\mathcal{C}_{\mathrm{rf}}[W^{-1}]$, canonical localization functor, and
   formal inverses.
+* `CategoryTheory.MorphismProperty.IsLeftTwoOutOfSixSaturated`,
+  `CategoryTheory.MorphismProperty.IsRightTwoOutOfSixSaturated`: one-sided two-out-of-six
+  saturation predicates.
 
 ## Main results
 
 * `CategoryTheory.MorphismProperty.isLocalizingClass_iff`,
+  `CategoryTheory.MorphismProperty.hasLeftCalculusOfFractions_iff`,
+  `CategoryTheory.MorphismProperty.hasRightCalculusOfFractions_iff`,
   `CategoryTheory.MorphismProperty.isLocalizingClass_iff_hasCalculusOfFractions`,
   `CategoryTheory.MorphismProperty.IsLocalizingClass.exists_precomp_iff_exists_postcomp`:
-  fieldwise characterization, equivalence with simultaneous left and right Gabriel–Zisman calculi
-  of fractions, and two-sided equalizer/coequalizer cancellation.
+  fieldwise and four-axiom characterizations, equivalence with simultaneous left and right
+  Gabriel–Zisman calculi of fractions, and two-sided equalizer/coequalizer cancellation.
 * `CategoryTheory.MorphismProperty.isLocalizingClass_op_iff`,
   `CategoryTheory.MorphismProperty.isLocalizingClass_unop_iff`,
+  `CategoryTheory.MorphismProperty.hasLeftCalculusOfFractions_inverseImage_iff_of_equivalence`,
+  `CategoryTheory.MorphismProperty.hasRightCalculusOfFractions_inverseImage_iff_of_equivalence`,
+  `CategoryTheory.MorphismProperty.isLocalizingClass_inverseImage_iff_of_equivalence`,
   `CategoryTheory.MorphismProperty.instIsLocalizingClassIsomorphisms`,
   `CategoryTheory.MorphismProperty.instIsLocalizingClassTrW`,
   `CategoryTheory.MorphismProperty.instIsLocalizingClassIsoModSerre`,
   `CategoryTheory.MorphismProperty.instIsLocalizingClassHomotopyCategoryQuasiIso`:
-  opposite-category permanence and canonical instances for isomorphisms, Verdier cones in
-  triangulated subcategories, Serre classes in abelian categories, and quasi-isomorphisms in the
-  homotopy category of cochain complexes.
-* `CategoryTheory.MorphismProperty.RightFraction.rightFractionRel_iff_exists_roof`,
+  opposite-category permanence, invariance under categorical equivalences, and canonical instances
+  for isomorphisms, Verdier cones in triangulated subcategories, Serre classes in abelian
+  categories, and quasi-isomorphisms in the homotopy category of cochain complexes.
+* `CategoryTheory.MorphismProperty.LeftFraction.comp₀_ofHom_id_left`,
+  `CategoryTheory.MorphismProperty.LeftFraction.comp₀_rel_congr`,
+  `CategoryTheory.MorphismProperty.LeftFraction.comp₀_assoc`,
+  `CategoryTheory.MorphismProperty.LeftFraction.Localization.universalProperty`,
+  `CategoryTheory.MorphismProperty.RightFraction.rightFractionRel_iff_exists_roof`,
   `CategoryTheory.MorphismProperty.RightFraction.comp₀_rel`,
+  `CategoryTheory.MorphismProperty.RightFraction.comp₀_rel_congr`,
+  `CategoryTheory.MorphismProperty.RightFraction.comp₀_assoc`,
   `CategoryTheory.MorphismProperty.RightFraction.map_comp_map_eq_map`,
   `CategoryTheory.MorphismProperty.RightFraction.Localization.strictUniversalPropertyFixedTarget`,
   `CategoryTheory.MorphismProperty.RightFraction.Localization.existsUnique_lift`,
-  `CategoryTheory.MorphismProperty.RightFraction.Localization.instIsLocalizationQ`:
-  four-triangle common-refinement characterization, well-definedness of right-fraction composition,
-  strict universal property, and `Functor.IsLocalization` instance for `Q W`.
+  `CategoryTheory.MorphismProperty.RightFraction.Localization.universalProperty`,
+  `CategoryTheory.MorphismProperty.RightFraction.Localization.instIsLocalizationQ`,
+  `CategoryTheory.MorphismProperty.RightFraction.Localization.instIsGroupoidTop`,
+  `CategoryTheory.MorphismProperty.RightFraction.Localization.instFaithfulQTop`:
+  roof composition laws, strict 1-universal and full 2-universal properties, and groupoid and
+  faithfulness criteria at `⊤`.
+* `CategoryTheory.MorphismProperty.isIso_map_iff_exists_comp_mem_of_hasLeftCalculusOfFractions`,
+  `CategoryTheory.MorphismProperty.isIso_map_iff_mem_of_isLeftTwoOutOfSixSaturated`,
+  `CategoryTheory.MorphismProperty.isIso_map_iff_exists_comp_mem_of_hasRightCalculusOfFractions`,
+  `CategoryTheory.MorphismProperty.isIso_map_iff_mem_of_isRightTwoOutOfSixSaturated`:
+  two-out-of-six saturation characterizations of morphisms inverted under localization.
 * `CategoryTheory.MorphismProperty.instHasLeftCalculusOfFractionsTop`,
+  `CategoryTheory.MorphismProperty.instHasRightCalculusOfFractionsTop`,
   `CategoryTheory.MorphismProperty.isLocalizingClass_top_of_isWellCofiltered_of_isWellFiltered`,
   `CategoryTheory.MorphismProperty.isLocalizingClass_top_nat`,
   `CategoryTheory.MorphismProperty.not_isIso_homOfLE_nat_zero_one`,
   `CategoryTheory.MorphismProperty.hasLeftCalculusOfFractions_top_cospanPoset`,
   `CategoryTheory.MorphismProperty.not_hasRightCalculusOfFractions_top_cospanPoset`,
-  `CategoryTheory.MorphismProperty.not_isLocalizingClass_top_cospanPoset`:
+  `CategoryTheory.MorphismProperty.not_isLocalizingClass_top_cospanPoset`,
+  `CategoryTheory.MorphismProperty.hasRightCalculusOfFractions_top_cospanPoset_op`,
+  `CategoryTheory.MorphismProperty.not_hasLeftCalculusOfFractions_top_cospanPoset_op`:
   well-(co)filtered criteria, positive non-isomorphism witness on $(\mathbb{N}, \le)$, and
-  one-sided sharpness witness on `PaperLib.CategoryTheory.CospanPoset`.
+  dual one-sided sharpness witnesses on `CospanPoset` and `CospanPosetᵒᵖ`.
 
 ## References
 
@@ -85,10 +127,13 @@ unconditionally under standard Lean axioms.
 * H. Krause, *Homological Theory of Representations*, Cambridge Studies in Advanced Mathematics
   195, Cambridge University Press, Cambridge, 2022, `doi:10.1017/9781108979108`.
 * J.-L. Verdier, *Des catégories dérivées des catégories abéliennes*, Astérisque **239** (1996).
+* Selcan Aksoy, *Composition of Roofs in Derived Category*, arXiv:1507.04685 (2015) (source
+  licensed under CC0 1.0).
 
 ## Tags
 
-category theory, localization, localizing class, calculus of fractions, right fractions
+category theory, localization, localizing class, calculus of fractions, left fractions,
+right fractions, saturation
 -/
 
 public section
@@ -250,6 +295,170 @@ instance instHasRightCalculusOfFractionsIsomorphisms :
 localizing class. -/
 instance instIsLocalizingClassIsomorphisms : (isomorphisms C).IsLocalizingClass :=
   IsLocalizingClass.of_hasCalculusOfFractions
+
+/-- Four-axiom Gabriel–Zisman characterization of a left calculus of fractions:
+identities, closure under composition, left Ore square completion, and left coequalizing
+cancellation. -/
+theorem hasLeftCalculusOfFractions_iff (W : MorphismProperty C) :
+    W.HasLeftCalculusOfFractions ↔
+      (∀ X : C, W (𝟙 X)) ∧
+      (∀ ⦃X Y Z : C⦄ (f : X ⟶ Y) (g : Y ⟶ Z), W f → W g → W (f ≫ g)) ∧
+      (∀ ⦃X' X Y : C⦄ (s : X' ⟶ X) (f : X' ⟶ Y), W s →
+        ∃ (Y' : C) (f' : X ⟶ Y') (s' : Y ⟶ Y'), W s' ∧ s ≫ f' = f ≫ s') ∧
+      (∀ ⦃X' X Y : C⦄ (f₁ f₂ : X ⟶ Y) (s : X' ⟶ X), W s → s ≫ f₁ = s ≫ f₂ →
+        ∃ (Y' : C) (t : Y ⟶ Y'), W t ∧ f₁ ≫ t = f₂ ≫ t) := by
+  constructor
+  · intro h
+    refine ⟨fun X ↦ h.id_mem X, fun _ _ _ f g hf hg ↦ h.comp_mem f g hf hg, ?_, ?_⟩
+    · intro X' X Y s f hs
+      obtain ⟨ψ, hψ⟩ := h.exists_leftFraction (RightFraction.mk s hs f)
+      exact ⟨ψ.Y', ψ.f, ψ.s, ψ.hs, hψ.symm⟩
+    · intro X' X Y f₁ f₂ s hs hcomm
+      obtain ⟨Y', t, ht, heq⟩ := h.ext f₁ f₂ s hs hcomm
+      exact ⟨Y', t, ht, heq⟩
+  · rintro ⟨hid, hcomp, hore, hcancel⟩
+    have : W.ContainsIdentities := ⟨hid⟩
+    have : W.IsStableUnderComposition := ⟨fun f g hf hg ↦ hcomp f g hf hg⟩
+    have : W.IsMultiplicative := ⟨⟩
+    refine ⟨?_, ?_⟩
+    · intro X Y φ
+      obtain ⟨Y', f', s', hs', hcomm⟩ := hore φ.s φ.f φ.hs
+      exact ⟨LeftFraction.mk f' s' hs', hcomm.symm⟩
+    · intro X' X Y f₁ f₂ s hs hcomm
+      obtain ⟨Y', t, ht, heq⟩ := hcancel f₁ f₂ s hs hcomm
+      exact ⟨Y', t, ht, heq⟩
+
+/-- Four-axiom Gabriel–Zisman characterization of a right calculus of fractions:
+identities, closure under composition, right Ore square completion, and right equalizing
+cancellation. -/
+theorem hasRightCalculusOfFractions_iff (W : MorphismProperty C) :
+    W.HasRightCalculusOfFractions ↔
+      (∀ X : C, W (𝟙 X)) ∧
+      (∀ ⦃X Y Z : C⦄ (f : X ⟶ Y) (g : Y ⟶ Z), W f → W g → W (f ≫ g)) ∧
+      (∀ ⦃X Y Y' : C⦄ (f : X ⟶ Y') (s : Y ⟶ Y'), W s →
+        ∃ (X' : C) (s' : X' ⟶ X) (f' : X' ⟶ Y), W s' ∧ s' ≫ f = f' ≫ s) ∧
+      (∀ ⦃X Y Y' : C⦄ (f₁ f₂ : X ⟶ Y) (s : Y ⟶ Y'), W s → f₁ ≫ s = f₂ ≫ s →
+        ∃ (X' : C) (t : X' ⟶ X), W t ∧ t ≫ f₁ = t ≫ f₂) := by
+  constructor
+  · intro h
+    refine ⟨fun X ↦ h.id_mem X, fun _ _ _ f g hf hg ↦ h.comp_mem f g hf hg, ?_, ?_⟩
+    · intro X Y Y' f s hs
+      obtain ⟨ψ, hψ⟩ := h.exists_rightFraction (LeftFraction.mk f s hs)
+      exact ⟨ψ.X', ψ.s, ψ.f, ψ.hs, hψ⟩
+    · intro X Y Y' f₁ f₂ s hs hcomm
+      obtain ⟨X', t, ht, heq⟩ := h.ext f₁ f₂ s hs hcomm
+      exact ⟨X', t, ht, heq⟩
+  · rintro ⟨hid, hcomp, hore, hcancel⟩
+    have : W.ContainsIdentities := ⟨hid⟩
+    have : W.IsStableUnderComposition := ⟨fun f g hf hg ↦ hcomp f g hf hg⟩
+    have : W.IsMultiplicative := ⟨⟩
+    refine ⟨?_, ?_⟩
+    · intro X Y φ
+      obtain ⟨X', s', f', hs', hcomm⟩ := hore φ.f φ.s φ.hs
+      exact ⟨RightFraction.mk s' hs' f', hcomm⟩
+    · intro X Y Y' f₁ f₂ s hs hcomm
+      obtain ⟨X', t, ht, heq⟩ := hcancel f₁ f₂ s hs hcomm
+      exact ⟨X', t, ht, heq⟩
+
+private theorem hasLeftCalculusOfFractions_inverseImage_of_equivalence
+    {D : Type u₂} [Category.{v₂} D]
+    (e : C ≌ D) (W : MorphismProperty D) [W.RespectsIso]
+    (hW : W.HasLeftCalculusOfFractions) :
+    (W.inverseImage e.functor).HasLeftCalculusOfFractions := by
+  rw [hasLeftCalculusOfFractions_iff] at hW ⊢
+  obtain ⟨hid, hcomp, hore, hcancel⟩ := hW
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro X
+    change W (e.functor.map (𝟙 X))
+    rw [Functor.map_id]
+    exact hid (e.functor.obj X)
+  · intro X Y Z f g hf hg
+    change W (e.functor.map (f ≫ g))
+    rw [Functor.map_comp]
+    exact hcomp _ _ hf hg
+  · intro X' X Y s f hs
+    obtain ⟨Z, f', s', hs', hcomm⟩ := hore (e.functor.map s) (e.functor.map f) hs
+    let Y' : C := e.inverse.obj Z
+    let f'' : X ⟶ Y' := e.functor.preimage (f' ≫ e.counitInv.app Z)
+    let s'' : Y ⟶ Y' := e.functor.preimage (s' ≫ e.counitInv.app Z)
+    refine ⟨Y', f'', s'', ?_, ?_⟩
+    · change W (e.functor.map s'')
+      rw [Functor.map_preimage]
+      exact (W.cancel_right_of_respectsIso s' (e.counitInv.app Z)).2 hs'
+    · apply e.functor.map_injective
+      rw [Functor.map_comp, Functor.map_comp, Functor.map_preimage, Functor.map_preimage,
+        ← Category.assoc, hcomm, Category.assoc]
+  · intro X' X Y f₁ f₂ s hs hcomm
+    have hcomm' : e.functor.map s ≫ e.functor.map f₁ = e.functor.map s ≫ e.functor.map f₂ := by
+      rw [← Functor.map_comp, ← Functor.map_comp, hcomm]
+    obtain ⟨Z, t', ht', heq⟩ :=
+      hcancel (e.functor.map f₁) (e.functor.map f₂) (e.functor.map s) hs hcomm'
+    let Y' : C := e.inverse.obj Z
+    let t : Y ⟶ Y' := e.functor.preimage (t' ≫ e.counitInv.app Z)
+    refine ⟨Y', t, ?_, ?_⟩
+    · change W (e.functor.map t)
+      rw [Functor.map_preimage]
+      exact (W.cancel_right_of_respectsIso t' (e.counitInv.app Z)).2 ht'
+    · apply e.functor.map_injective
+      rw [Functor.map_comp, Functor.map_comp, Functor.map_preimage, ← Category.assoc, heq,
+        Category.assoc]
+
+private theorem inverseImage_inverse_functor_eq
+    {D : Type u₂} [Category.{v₂} D]
+    (e : C ≌ D) (W : MorphismProperty D) [W.RespectsIso] :
+    (W.inverseImage e.functor).inverseImage e.inverse = W := by
+  ext X Y f
+  change W (e.functor.map (e.inverse.map f)) ↔ W f
+  rw [e.fun_inv_map X Y f]
+  rw [W.cancel_left_of_respectsIso (e.counit.app X),
+    W.cancel_right_of_respectsIso f (e.counitInv.app Y)]
+
+/-- Invariance of left calculus of fractions under categorical equivalences for
+isomorphism-invariant morphism classes. -/
+theorem hasLeftCalculusOfFractions_inverseImage_iff_of_equivalence
+    {D : Type u₂} [Category.{v₂} D]
+    (e : C ≌ D) (W : MorphismProperty D) [W.RespectsIso] :
+    (W.inverseImage e.functor).HasLeftCalculusOfFractions ↔ W.HasLeftCalculusOfFractions := by
+  constructor
+  · intro h
+    have : (W.inverseImage e.functor).RespectsIso := inferInstance
+    have hinv := hasLeftCalculusOfFractions_inverseImage_of_equivalence e.symm
+      (W.inverseImage e.functor) h
+    have heq : (W.inverseImage e.functor).inverseImage e.symm.functor = W :=
+      inverseImage_inverse_functor_eq e W
+    rwa [heq] at hinv
+  · exact hasLeftCalculusOfFractions_inverseImage_of_equivalence e W
+
+/-- Invariance of right calculus of fractions under categorical equivalences for
+isomorphism-invariant morphism classes. -/
+theorem hasRightCalculusOfFractions_inverseImage_iff_of_equivalence
+    {D : Type u₂} [Category.{v₂} D]
+    (e : C ≌ D) (W : MorphismProperty D) [W.RespectsIso] :
+    (W.inverseImage e.functor).HasRightCalculusOfFractions ↔ W.HasRightCalculusOfFractions := by
+  have hop : (W.inverseImage e.functor).op = W.op.inverseImage e.op.functor := rfl
+  constructor
+  · intro _
+    have hL : (W.op.inverseImage e.op.functor).HasLeftCalculusOfFractions := by
+      rw [← hop]; infer_instance
+    have : W.op.HasLeftCalculusOfFractions :=
+      (hasLeftCalculusOfFractions_inverseImage_iff_of_equivalence e.op W.op).mp hL
+    exact inferInstanceAs W.op.unop.HasRightCalculusOfFractions
+  · intro _
+    have : (W.op.inverseImage e.op.functor).HasLeftCalculusOfFractions :=
+      (hasLeftCalculusOfFractions_inverseImage_iff_of_equivalence e.op W.op).mpr inferInstance
+    have : (W.inverseImage e.functor).op.HasLeftCalculusOfFractions := by
+      rwa [hop]
+    exact inferInstanceAs (W.inverseImage e.functor).op.unop.HasRightCalculusOfFractions
+
+/-- Invariance of two-sided localizing classes under categorical equivalences for
+isomorphism-invariant morphism classes. -/
+theorem isLocalizingClass_inverseImage_iff_of_equivalence
+    {D : Type u₂} [Category.{v₂} D]
+    (e : C ≌ D) (W : MorphismProperty D) [W.RespectsIso] :
+    (W.inverseImage e.functor).IsLocalizingClass ↔ W.IsLocalizingClass := by
+  rw [isLocalizingClass_iff_hasCalculusOfFractions, isLocalizingClass_iff_hasCalculusOfFractions,
+    hasLeftCalculusOfFractions_inverseImage_iff_of_equivalence e W,
+    hasRightCalculusOfFractions_inverseImage_iff_of_equivalence e W]
 
 end LocalizingClass
 
@@ -727,6 +936,11 @@ instance instIsLocalizationQ : (Q W).IsLocalization W :=
 
 end UniversalProperty
 
+/-- Precomposing `homMk f` with `(Q W).map f.s` recovers `(Q W).map f.f`. -/
+lemma Q_map_comp_homMk {X Y : C} (f : W.RightFraction X Y) :
+    (Q W).map f.s ≫ homMk f = (Q W).map f.f := by
+  rw [← Qinv_comp_Q_map f.s f.hs f.f, Qiso_hom_inv_id_assoc]
+
 /-- Agreement of `homMk f` with `RightFraction.map` along `RightFraction.Localization.Q W`. -/
 lemma homMk_eq {X Y : C} (f : W.RightFraction X Y) :
     homMk f = RightFraction.map f (Q W) (CategoryTheory.Localization.inverts _ W) := by
@@ -741,17 +955,383 @@ lemma map_eq_iff {X Y : C} (f g : W.RightFraction X Y) :
       RightFractionRel f g := by
   rw [← homMk_eq f, ← homMk_eq g, homMk_eq_iff_rightFractionRel]
 
+private theorem existsUnique_isoWhiskerLeft_of_isLocalization
+    {C : Type u₁} [Category.{v₁} C] {D : Type u₁} [Category D]
+    {E : Type u₂} [Category.{v₂} E] (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W]
+    (G₁ G₂ : D ⥤ E) (e : L ⋙ G₁ ≅ L ⋙ G₂) :
+    ∃! (η : G₁ ≅ G₂), Functor.isoWhiskerLeft L η = e := by
+  let ff := CategoryTheory.Localization.fullyFaithfulWhiskeringLeft L W E
+  let η : G₁ ≅ G₂ := ff.preimageIso e
+  have hη : Functor.isoWhiskerLeft L η = e := by
+    ext X
+    exact congrArg (fun τ : L ⋙ G₁ ⟶ L ⋙ G₂ ↦ τ.app X) (ff.map_preimage e.hom)
+  refine ⟨η, hη, fun η' hη' ↦ ?_⟩
+  apply Iso.ext
+  apply CategoryTheory.Localization.natTrans_ext L W
+  intro X
+  exact (congrArg (fun i : L ⋙ G₁ ≅ L ⋙ G₂ ↦ i.hom.app X) hη').trans
+    (congrArg (fun i : L ⋙ G₁ ≅ L ⋙ G₂ ↦ i.hom.app X) hη).symm
+
+/-- Full Gabriel–Zisman universal property of the constructed right-fraction category
+`RightFraction.Localization W` and its canonical localization functor `Q W`:
+inversion of `W`, strict 1-universal factorization, unique lifting of natural isomorphisms, and
+the full 2-universal equivalence. -/
+theorem universalProperty (W : MorphismProperty C) [W.HasRightCalculusOfFractions]
+    (E : Type u₂) [Category.{v₂} E] :
+    let Q := RightFraction.Localization.Q W
+    W.IsInvertedBy Q ∧
+      (∀ (F : C ⥤ E), W.IsInvertedBy F →
+        ∃! (G : RightFraction.Localization W ⥤ E), Q ⋙ G = F) ∧
+      (∀ (G₁ G₂ : RightFraction.Localization W ⥤ E)
+        (e : Q ⋙ G₁ ≅ Q ⋙ G₂),
+        ∃! (η : G₁ ≅ G₂), Functor.isoWhiskerLeft Q η = e) ∧
+      (((Functor.whiskeringLeft C
+            (RightFraction.Localization W) E).obj Q).Full ∧
+        ((Functor.whiskeringLeft C
+            (RightFraction.Localization W) E).obj Q).Faithful ∧
+        (CategoryTheory.Localization.whiskeringLeftFunctor Q W E).IsEquivalence) :=
+  ⟨StrictUniversalPropertyFixedTarget.inverts W, fun F hF ↦ existsUnique_lift F hF,
+    existsUnique_isoWhiskerLeft_of_isLocalization (Q W) W,
+    ⟨CategoryTheory.Localization.full_whiskeringLeft (Q W) W E,
+      CategoryTheory.Localization.faithful_whiskeringLeft (Q W) W E, inferInstance⟩⟩
+
 end Localization
+
+/-- Left unit law for `RightFraction.comp₀` with `RightFraction.ofHom W (𝟙 X)`. -/
+theorem comp₀_ofHom_id_left {X Y : C} (z : W.RightFraction X Y)
+    (w : W.RightFraction (ofHom W (𝟙 X)).X' z.X')
+    (hw : w.s ≫ (ofHom W (𝟙 X)).f = w.f ≫ z.s) :
+    RightFractionRel ((ofHom W (𝟙 X)).comp₀ z w) z := by
+  rw [← Localization.homMk_eq_iff_rightFractionRel,
+    ← Localization.homMk_comp_homMk (ofHom W (𝟙 X)) z w hw]
+  exact Category.id_comp (Localization.homMk z)
+
+/-- Right unit law for `RightFraction.comp₀` with `RightFraction.ofHom W (𝟙 Y)`. -/
+theorem comp₀_ofHom_id_right {X Y : C} (z : W.RightFraction X Y)
+    (w : W.RightFraction z.X' (ofHom W (𝟙 Y)).X')
+    (hw : w.s ≫ z.f = w.f ≫ (ofHom W (𝟙 Y)).s) :
+    RightFractionRel (z.comp₀ (ofHom W (𝟙 Y)) w) z := by
+  rw [← Localization.homMk_eq_iff_rightFractionRel,
+    ← Localization.homMk_comp_homMk z (ofHom W (𝟙 Y)) w hw]
+  exact Category.comp_id (Localization.homMk z)
+
+/-- Right-fraction composition `comp₀` respects `RightFractionRel` in both arguments independently
+of the choice of completing right Ore squares. -/
+theorem comp₀_rel_congr {X Y Z : C}
+    {z₁ z₁' : W.RightFraction X Y} {z₂ z₂' : W.RightFraction Y Z}
+    (h₁ : RightFractionRel z₁ z₁') (h₂ : RightFractionRel z₂ z₂')
+    (z₃ : W.RightFraction z₁.X' z₂.X') (h₃ : z₃.s ≫ z₁.f = z₃.f ≫ z₂.s)
+    (z₃' : W.RightFraction z₁'.X' z₂'.X') (h₃' : z₃'.s ≫ z₁'.f = z₃'.f ≫ z₂'.s) :
+    RightFractionRel (z₁.comp₀ z₂ z₃) (z₁'.comp₀ z₂' z₃') := by
+  rw [← Localization.homMk_eq_iff_rightFractionRel,
+    ← Localization.homMk_comp_homMk z₁ z₂ z₃ h₃,
+    ← Localization.homMk_comp_homMk z₁' z₂' z₃' h₃',
+    Localization.homMk_eq_of_rightFractionRel z₁ z₁' h₁,
+    Localization.homMk_eq_of_rightFractionRel z₂ z₂' h₂]
+
+/-- Associativity of `RightFraction.comp₀` up to `RightFractionRel` for any compatible choices of
+right Ore completion squares. -/
+theorem comp₀_assoc {X₁ X₂ X₃ X₄ : C}
+    (z₁ : W.RightFraction X₁ X₂) (z₂ : W.RightFraction X₂ X₃) (z₃ : W.RightFraction X₃ X₄)
+    (z₁₂ : W.RightFraction z₁.X' z₂.X') (h₁₂ : z₁₂.s ≫ z₁.f = z₁₂.f ≫ z₂.s)
+    (z₂₃ : W.RightFraction z₂.X' z₃.X') (h₂₃ : z₂₃.s ≫ z₂.f = z₂₃.f ≫ z₃.s)
+    (wL : W.RightFraction (z₁.comp₀ z₂ z₁₂).X' z₃.X')
+    (hwL : wL.s ≫ (z₁.comp₀ z₂ z₁₂).f = wL.f ≫ z₃.s)
+    (wR : W.RightFraction z₁.X' (z₂.comp₀ z₃ z₂₃).X')
+    (hwR : wR.s ≫ z₁.f = wR.f ≫ (z₂.comp₀ z₃ z₂₃).s) :
+    RightFractionRel ((z₁.comp₀ z₂ z₁₂).comp₀ z₃ wL) (z₁.comp₀ (z₂.comp₀ z₃ z₂₃) wR) := by
+  rw [← Localization.homMk_eq_iff_rightFractionRel,
+    ← Localization.homMk_comp_homMk _ z₃ wL hwL,
+    ← Localization.homMk_comp_homMk z₁ z₂ z₁₂ h₁₂,
+    Category.assoc,
+    Localization.homMk_comp_homMk z₂ z₃ z₂₃ h₂₃,
+    Localization.homMk_comp_homMk z₁ _ wR hwR]
 
 end RightFractionCategory
 
+namespace Localization
+
+/-- Whenever `⊤ : MorphismProperty C` admits a right calculus of fractions, the constructed
+right-fraction category `RightFraction.Localization (⊤ : MorphismProperty C)` is a groupoid. -/
+instance instIsGroupoidTop {C : Type u₁} [Category.{v₁} C]
+    [(⊤ : MorphismProperty C).HasRightCalculusOfFractions] :
+    IsGroupoid (Localization (⊤ : MorphismProperty C)) where
+  all_isIso := by
+    rintro (X Y : C) f
+    obtain ⟨z, rfl⟩ := Hom.mk_surjective f
+    have : IsIso ((Q (⊤ : MorphismProperty C)).map z.f) :=
+      StrictUniversalPropertyFixedTarget.inverts ⊤ z.f trivial
+    change IsIso (homMk z)
+    rw [← Qinv_comp_Q_map z.s z.hs z.f]
+    infer_instance
+
+/-- Whenever `⊤ : MorphismProperty C` admits a right calculus of fractions and every morphism in
+`C` is an epimorphism, the localization functor `RightFraction.Localization.Q ⊤` is faithful. -/
+instance instFaithfulQTop {C : Type u₁} [Category.{v₁} C]
+    [(⊤ : MorphismProperty C).HasRightCalculusOfFractions]
+    [∀ ⦃W Z : C⦄ (u : W ⟶ Z), Epi u] :
+    (Q (⊤ : MorphismProperty C)).Faithful where
+  map_injective {_ _} f g hfg := by
+    obtain ⟨_, s, _, hs⟩ := (map_eq_iff_precomp (Q (⊤ : MorphismProperty C)) ⊤ f g).mp hfg
+    exact (cancel_epi s).mp hs
+
+end Localization
+
 end RightFraction
+
+namespace LeftFraction
+
+section LeftFractionLaws
+
+variable {C : Type u₁} [Category.{v₁} C] {W : MorphismProperty C} [W.HasLeftCalculusOfFractions]
+
+/-- Left unit law for `LeftFraction.comp₀` with `LeftFraction.ofHom W (𝟙 X)`. -/
+theorem comp₀_ofHom_id_left {X Y : C} (z : W.LeftFraction X Y)
+    (w : W.LeftFraction (ofHom W (𝟙 X)).Y' z.Y')
+    (hw : z.f ≫ w.s = (ofHom W (𝟙 X)).s ≫ w.f) :
+    LeftFractionRel ((ofHom W (𝟙 X)).comp₀ z w) z := by
+  rw [← Localization.homMk_eq_iff_leftFractionRel,
+    ← Localization.homMk_comp_homMk (ofHom W (𝟙 X)) z w hw]
+  exact Category.id_comp (Localization.homMk z)
+
+/-- Right unit law for `LeftFraction.comp₀` with `LeftFraction.ofHom W (𝟙 Y)`. -/
+theorem comp₀_ofHom_id_right {X Y : C} (z : W.LeftFraction X Y)
+    (w : W.LeftFraction z.Y' (ofHom W (𝟙 Y)).Y')
+    (hw : (ofHom W (𝟙 Y)).f ≫ w.s = z.s ≫ w.f) :
+    LeftFractionRel (z.comp₀ (ofHom W (𝟙 Y)) w) z := by
+  rw [← Localization.homMk_eq_iff_leftFractionRel,
+    ← Localization.homMk_comp_homMk z (ofHom W (𝟙 Y)) w hw]
+  exact Category.comp_id (Localization.homMk z)
+
+/-- Left-fraction composition `comp₀` respects `LeftFractionRel` in both arguments independently
+of the choice of completing left Ore squares. -/
+theorem comp₀_rel_congr {X Y Z : C}
+    {z₁ z₁' : W.LeftFraction X Y} {z₂ z₂' : W.LeftFraction Y Z}
+    (h₁ : LeftFractionRel z₁ z₁') (h₂ : LeftFractionRel z₂ z₂')
+    (z₃ : W.LeftFraction z₁.Y' z₂.Y') (h₃ : z₂.f ≫ z₃.s = z₁.s ≫ z₃.f)
+    (z₃' : W.LeftFraction z₁'.Y' z₂'.Y') (h₃' : z₂'.f ≫ z₃'.s = z₁'.s ≫ z₃'.f) :
+    LeftFractionRel (z₁.comp₀ z₂ z₃) (z₁'.comp₀ z₂' z₃') := by
+  rw [← Localization.homMk_eq_iff_leftFractionRel,
+    ← Localization.homMk_comp_homMk z₁ z₂ z₃ h₃,
+    ← Localization.homMk_comp_homMk z₁' z₂' z₃' h₃',
+    Localization.homMk_eq_of_leftFractionRel z₁ z₁' h₁,
+    Localization.homMk_eq_of_leftFractionRel z₂ z₂' h₂]
+
+/-- Associativity of `LeftFraction.comp₀` up to `LeftFractionRel` for any compatible choices of
+left Ore completion squares. -/
+theorem comp₀_assoc {X₁ X₂ X₃ X₄ : C}
+    (z₁ : W.LeftFraction X₁ X₂) (z₂ : W.LeftFraction X₂ X₃) (z₃ : W.LeftFraction X₃ X₄)
+    (z₁₂ : W.LeftFraction z₁.Y' z₂.Y') (h₁₂ : z₂.f ≫ z₁₂.s = z₁.s ≫ z₁₂.f)
+    (z₂₃ : W.LeftFraction z₂.Y' z₃.Y') (h₂₃ : z₃.f ≫ z₂₃.s = z₂.s ≫ z₂₃.f)
+    (wL : W.LeftFraction (z₁.comp₀ z₂ z₁₂).Y' z₃.Y')
+    (hwL : z₃.f ≫ wL.s = (z₁.comp₀ z₂ z₁₂).s ≫ wL.f)
+    (wR : W.LeftFraction z₁.Y' (z₂.comp₀ z₃ z₂₃).Y')
+    (hwR : (z₂.comp₀ z₃ z₂₃).f ≫ wR.s = z₁.s ≫ wR.f) :
+    LeftFractionRel ((z₁.comp₀ z₂ z₁₂).comp₀ z₃ wL) (z₁.comp₀ (z₂.comp₀ z₃ z₂₃) wR) := by
+  rw [← Localization.homMk_eq_iff_leftFractionRel,
+    ← Localization.homMk_comp_homMk _ z₃ wL hwL,
+    ← Localization.homMk_comp_homMk z₁ z₂ z₁₂ h₁₂,
+    Category.assoc,
+    Localization.homMk_comp_homMk z₂ z₃ z₂₃ h₂₃,
+    Localization.homMk_comp_homMk z₁ _ wR hwR]
+
+/-- Full Gabriel–Zisman universal property of Mathlib's `LeftFraction.Localization W` and its
+canonical localization functor `LeftFraction.Localization.Q W`: inversion of `W`, strict
+1-universal factorization, unique lifting of natural isomorphisms, and the full 2-universal
+equivalence. -/
+theorem Localization.universalProperty (W : MorphismProperty C) [W.HasLeftCalculusOfFractions]
+    (E : Type u₂) [Category.{v₂} E] :
+    let Q := LeftFraction.Localization.Q W
+    W.IsInvertedBy Q ∧
+      (∀ (F : C ⥤ E), W.IsInvertedBy F →
+        ∃! (G : LeftFraction.Localization W ⥤ E), Q ⋙ G = F) ∧
+      (∀ (G₁ G₂ : LeftFraction.Localization W ⥤ E)
+        (e : Q ⋙ G₁ ≅ Q ⋙ G₂),
+        ∃! (η : G₁ ≅ G₂), Functor.isoWhiskerLeft Q η = e) ∧
+      (((Functor.whiskeringLeft C
+            (LeftFraction.Localization W) E).obj Q).Full ∧
+        ((Functor.whiskeringLeft C
+            (LeftFraction.Localization W) E).obj Q).Faithful ∧
+        (CategoryTheory.Localization.whiskeringLeftFunctor Q W E).IsEquivalence) :=
+  let sup := LeftFraction.Localization.strictUniversalPropertyFixedTarget W E
+  ⟨sup.inverts, fun F hF ↦ ⟨sup.lift F hF, sup.fac F hF,
+    fun G hG ↦ sup.uniq G (sup.lift F hF) (hG.trans (sup.fac F hF).symm)⟩,
+    RightFraction.Localization.existsUnique_isoWhiskerLeft_of_isLocalization
+      (LeftFraction.Localization.Q W) W,
+    ⟨CategoryTheory.Localization.full_whiskeringLeft (LeftFraction.Localization.Q W) W E,
+      CategoryTheory.Localization.faithful_whiskeringLeft (LeftFraction.Localization.Q W) W E,
+      inferInstance⟩⟩
+
+/-- Whenever `⊤ : MorphismProperty C` admits a left calculus of fractions, Mathlib's
+`LeftFraction.Localization (⊤ : MorphismProperty C)` is a groupoid. -/
+instance Localization.instIsGroupoidTop {C : Type u₁} [Category.{v₁} C]
+    [(⊤ : MorphismProperty C).HasLeftCalculusOfFractions] :
+    IsGroupoid (LeftFraction.Localization (⊤ : MorphismProperty C)) where
+  all_isIso := by
+    rintro (X Y : C) f
+    obtain ⟨z, rfl⟩ := LeftFraction.Localization.Hom.mk_surjective f
+    have : IsIso ((LeftFraction.Localization.Q (⊤ : MorphismProperty C)).map z.f) :=
+      LeftFraction.Localization.StrictUniversalPropertyFixedTarget.inverts ⊤ z.f trivial
+    change IsIso (LeftFraction.Localization.homMk z)
+    rw [← LeftFraction.Localization.Q_map_comp_Qinv z.f z.s z.hs]
+    infer_instance
+
+end LeftFractionLaws
+
+end LeftFraction
+
+section Saturation
+
+variable {C : Type u₁} [Category.{v₁} C]
+
+private theorem exists_postcomp_mem_of_isIso_map {D : Type u₂} [Category.{v₂} D]
+    (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W]
+    [W.HasLeftCalculusOfFractions] {A B : C} (u : A ⟶ B) [IsIso (L.map u)] :
+    ∃ (Z : C) (v : B ⟶ Z), W (u ≫ v) := by
+  obtain ⟨φ, hφ⟩ := CategoryTheory.Localization.exists_leftFraction L W (inv (L.map u))
+  have heq : L.map (u ≫ φ.f) = L.map φ.s := by
+    rw [Functor.map_comp, ← LeftFraction.map_comp_map_s φ L
+      (CategoryTheory.Localization.inverts L W), ← hφ, IsIso.hom_inv_id_assoc]
+  obtain ⟨Z, t, ht, hcomm⟩ := (map_eq_iff_postcomp L W (u ≫ φ.f) φ.s).mp heq
+  refine ⟨Z, φ.f ≫ t, ?_⟩
+  rw [← Category.assoc, hcomm]
+  exact W.comp_mem φ.s t φ.hs ht
+
+/-- Two-out-of-six saturation criterion: in any localization along a left calculus of fractions,
+`L.map f` is an isomorphism if and only if there exist `g` and `h` with `f ≫ g ∈ W` and
+`g ≫ h ∈ W`. -/
+theorem isIso_map_iff_exists_comp_mem_of_hasLeftCalculusOfFractions
+    {D : Type u₂} [Category.{v₂} D]
+    (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W]
+    [W.HasLeftCalculusOfFractions] {X Y : C} (f : X ⟶ Y) :
+    IsIso (L.map f) ↔
+      ∃ (Z Z' : C) (g : Y ⟶ Z) (h : Z ⟶ Z'), W (f ≫ g) ∧ W (g ≫ h) := by
+  constructor
+  · intro _
+    obtain ⟨Z, g, hfg⟩ := exists_postcomp_mem_of_isIso_map L W f
+    have : IsIso (L.map (f ≫ g)) := CategoryTheory.Localization.inverts L W (f ≫ g) hfg
+    have : IsIso (L.map g) := by
+      have hgEq : L.map g = inv (L.map f) ≫ L.map (f ≫ g) := by
+        rw [Functor.map_comp, IsIso.inv_hom_id_assoc]
+      rw [hgEq]
+      infer_instance
+    obtain ⟨Z', h, hgh⟩ := exists_postcomp_mem_of_isIso_map L W g
+    exact ⟨Z, Z', g, h, hfg, hgh⟩
+  · rintro ⟨Z, Z', g, h, hfg, hgh⟩
+    have : IsIso (L.map f ≫ L.map g) := by
+      rw [← Functor.map_comp]
+      exact CategoryTheory.Localization.inverts L W (f ≫ g) hfg
+    have : IsIso (L.map g ≫ L.map h) := by
+      rw [← Functor.map_comp]
+      exact CategoryTheory.Localization.inverts L W (g ≫ h) hgh
+    let l : L.obj Z ⟶ L.obj Y := inv (L.map f ≫ L.map g) ≫ L.map f
+    let r : L.obj Z ⟶ L.obj Y := L.map h ≫ inv (L.map g ≫ L.map h)
+    have hlg : l ≫ L.map g = 𝟙 (L.obj Z) := by
+      dsimp [l]; rw [Category.assoc, IsIso.inv_hom_id]
+    have hgr : L.map g ≫ r = 𝟙 (L.obj Y) := by
+      dsimp [r]; rw [← Category.assoc, IsIso.hom_inv_id]
+    have hlr : l = r := by
+      calc l = l ≫ 𝟙 (L.obj Y) := (Category.comp_id l).symm
+        _ = l ≫ (L.map g ≫ r) := by rw [hgr]
+        _ = (l ≫ L.map g) ≫ r := (Category.assoc l (L.map g) r).symm
+        _ = r := by rw [hlg, Category.id_comp]
+    have : IsIso (L.map g) := ⟨⟨r, hgr, by rw [← hlr]; exact hlg⟩⟩
+    have hfEq : L.map f = (L.map f ≫ L.map g) ≫ inv (L.map g) := by
+      rw [Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+    rw [hfEq]
+    infer_instance
+
+/-- A morphism property `W` is left two-out-of-six saturated if `f ≫ g ∈ W` and `g ≫ h ∈ W`
+imply `f ∈ W`. -/
+@[expose]
+def IsLeftTwoOutOfSixSaturated (W : MorphismProperty C) : Prop :=
+  ∀ ⦃A B C' D' : C⦄ (f : A ⟶ B) (g : B ⟶ C') (h : C' ⟶ D'),
+    W (f ≫ g) → W (g ≫ h) → W f
+
+/-- Definitional unfolding of `IsLeftTwoOutOfSixSaturated`. -/
+theorem isLeftTwoOutOfSixSaturated_def (W : MorphismProperty C) :
+    IsLeftTwoOutOfSixSaturated W =
+      (∀ ⦃A B C' D' : C⦄ (f : A ⟶ B) (g : B ⟶ C') (h : C' ⟶ D'),
+        W (f ≫ g) → W (g ≫ h) → W f) := rfl
+
+/-- Characterization of `IsLeftTwoOutOfSixSaturated`. -/
+theorem isLeftTwoOutOfSixSaturated_iff (W : MorphismProperty C) :
+    IsLeftTwoOutOfSixSaturated W ↔
+      ∀ ⦃A B C' D' : C⦄ (f : A ⟶ B) (g : B ⟶ C') (h : C' ⟶ D'),
+        W (f ≫ g) → W (g ≫ h) → W f := Iff.rfl
+
+/-- For a left calculus of fractions that is left two-out-of-six saturated, a morphism becomes
+invertible in any localization if and only if it belongs to `W`. -/
+theorem isIso_map_iff_mem_of_isLeftTwoOutOfSixSaturated {D : Type u₂} [Category.{v₂} D]
+    (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W]
+    [W.HasLeftCalculusOfFractions] (hSat : IsLeftTwoOutOfSixSaturated W)
+    {X Y : C} (f : X ⟶ Y) :
+    IsIso (L.map f) ↔ W f := by
+  constructor
+  · intro hf
+    obtain ⟨_, _, g, h, hfg, hgh⟩ :=
+      (isIso_map_iff_exists_comp_mem_of_hasLeftCalculusOfFractions L W f).mp hf
+    exact hSat f g h hfg hgh
+  · exact CategoryTheory.Localization.inverts L W f
+
+/-- Dual two-out-of-six saturation criterion: in any localization along a right calculus of
+fractions, `L.map f` is an isomorphism if and only if there exist `g` and `h` with `g ≫ f ∈ W`
+and `h ≫ g ∈ W`. -/
+theorem isIso_map_iff_exists_comp_mem_of_hasRightCalculusOfFractions
+    {D : Type u₂} [Category.{v₂} D]
+    (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W]
+    [W.HasRightCalculusOfFractions] {X Y : C} (f : X ⟶ Y) :
+    IsIso (L.map f) ↔
+      ∃ (Z Z' : C) (g : Z ⟶ X) (h : Z' ⟶ Z), W (g ≫ f) ∧ W (h ≫ g) := by
+  rw [← isIso_op_iff (L.map f)]
+  change IsIso (L.op.map f.op) ↔ _
+  rw [isIso_map_iff_exists_comp_mem_of_hasLeftCalculusOfFractions L.op W.op f.op]
+  constructor
+  · rintro ⟨Z, Z', g, h, hgf, hhg⟩
+    exact ⟨Z.unop, Z'.unop, g.unop, h.unop, hgf, hhg⟩
+  · rintro ⟨Z, Z', g, h, hgf, hhg⟩
+    exact ⟨Opposite.op Z, Opposite.op Z', g.op, h.op, hgf, hhg⟩
+
+/-- A morphism property `W` is right two-out-of-six saturated if `h ≫ g ∈ W` and `g ≫ f ∈ W`
+imply `f ∈ W`. -/
+@[expose]
+def IsRightTwoOutOfSixSaturated (W : MorphismProperty C) : Prop :=
+  ∀ ⦃A B C' D' : C⦄ (h : A ⟶ B) (g : B ⟶ C') (f : C' ⟶ D'),
+    W (h ≫ g) → W (g ≫ f) → W f
+
+/-- Definitional unfolding of `IsRightTwoOutOfSixSaturated`. -/
+theorem isRightTwoOutOfSixSaturated_def (W : MorphismProperty C) :
+    IsRightTwoOutOfSixSaturated W =
+      (∀ ⦃A B C' D' : C⦄ (h : A ⟶ B) (g : B ⟶ C') (f : C' ⟶ D'),
+        W (h ≫ g) → W (g ≫ f) → W f) := rfl
+
+/-- Characterization of `IsRightTwoOutOfSixSaturated`. -/
+theorem isRightTwoOutOfSixSaturated_iff (W : MorphismProperty C) :
+    IsRightTwoOutOfSixSaturated W ↔
+      ∀ ⦃A B C' D' : C⦄ (h : A ⟶ B) (g : B ⟶ C') (f : C' ⟶ D'),
+        W (h ≫ g) → W (g ≫ f) → W f := Iff.rfl
+
+/-- For a right calculus of fractions that is right two-out-of-six saturated, a morphism becomes
+invertible in any localization if and only if it belongs to `W`. -/
+theorem isIso_map_iff_mem_of_isRightTwoOutOfSixSaturated {D : Type u₂} [Category.{v₂} D]
+    (L : C ⥤ D) (W : MorphismProperty C) [L.IsLocalization W]
+    [W.HasRightCalculusOfFractions] (hSat : IsRightTwoOutOfSixSaturated W)
+    {X Y : C} (f : X ⟶ Y) :
+    IsIso (L.map f) ↔ W f := by
+  constructor
+  · intro hf
+    obtain ⟨_, _, g, h, hgf, hhg⟩ :=
+      (isIso_map_iff_exists_comp_mem_of_hasRightCalculusOfFractions L W f).mp hf
+    exact hSat h g f hhg hgf
+  · exact CategoryTheory.Localization.inverts L W f
+
+end Saturation
 
 section PositiveAndSharpnessWitnesses
 
-/-- Dual to `CategoryTheory.instHasRightCalculusOfFractionsTop`: in any well-filtered category `C`,
-the top morphism property `⊤ : MorphismProperty C` admits a Gabriel–Zisman left calculus of
-fractions. -/
+/-- Dual to `CategoryTheory.MorphismProperty.instHasRightCalculusOfFractionsTop`: in any
+well-filtered category `C`, the top morphism property `⊤ : MorphismProperty C` admits a
+Gabriel–Zisman left calculus of fractions. -/
 instance instHasLeftCalculusOfFractionsTop {C : Type u₁} [Category.{v₁} C]
     [hC : IsWellFiltered C] :
     (⊤ : MorphismProperty C).HasLeftCalculusOfFractions where
@@ -762,23 +1342,25 @@ instance instHasLeftCalculusOfFractionsTop {C : Type u₁} [Category.{v₁} C]
     have eq' : f₁ = f₂ := hC.isRelativelyCothin.cancel_left s f₁ f₂ hs
     exact ⟨Y, 𝟙 Y, trivial, by simp [eq']⟩
 
+/-- Dual to `CategoryTheory.MorphismProperty.instHasLeftCalculusOfFractionsTop`: in any
+well-cofiltered category `C`, the top morphism property `⊤ : MorphismProperty C` admits a
+Gabriel–Zisman right calculus of fractions. -/
+instance instHasRightCalculusOfFractionsTop {C : Type u₁} [Category.{v₁} C]
+    [hC : IsWellCofiltered C] :
+    (⊤ : MorphismProperty C).HasRightCalculusOfFractions where
+  exists_rightFraction _ _ φ := by
+    obtain ⟨W, s', f', hsf⟩ := hC.hasCommonRoof φ.f φ.s
+    exact ⟨⟨s', trivial, f'⟩, hsf⟩
+  ext := fun ⦃X _ _⦄ f₁ f₂ s _ hs ↦ by
+    have eq' : f₁ = f₂ := hC.isRelativelyThin.cancel_right s f₁ f₂ hs
+    exact ⟨X, 𝟙 X, trivial, by simp [eq']⟩
+
 /-- In any category `C` that is simultaneously well-cofiltered and well-filtered, the top morphism
 property `⊤ : MorphismProperty C` is a localizing class. -/
 theorem isLocalizingClass_top_of_isWellCofiltered_of_isWellFiltered
-    {C : Type u₁} [Category.{v₁} C] [hC₁ : IsWellCofiltered C] [hC₂ : IsWellFiltered C] :
-    (⊤ : MorphismProperty C).IsLocalizingClass where
-  ore_right {_ _ _ f} _ u := by
-    obtain ⟨A', f', u', hfu⟩ := hC₁.hasCommonRoof u f
-    exact ⟨A', u', f', trivial, hfu⟩
-  ore_left {_ _ _ f} _ v := by
-    obtain ⟨B'', f'', v'', hfv⟩ := hC₂.hasCommonSpan v f
-    exact ⟨B'', v'', f'', trivial, hfv⟩
-  cancel_left {_ _ B} f₁ f₂ h _ hh := by
-    have eq' : f₁ = f₂ := hC₂.isRelativelyCothin.cancel_left h f₁ f₂ hh
-    exact ⟨B, 𝟙 B, trivial, by simp [eq']⟩
-  cancel_right {A _ _} f₁ f₂ k _ hk := by
-    have eq' : f₁ = f₂ := hC₁.isRelativelyThin.cancel_right k f₁ f₂ hk
-    exact ⟨A, 𝟙 A, trivial, by simp [eq']⟩
+    {C : Type u₁} [Category.{v₁} C] [IsWellCofiltered C] [IsWellFiltered C] :
+    (⊤ : MorphismProperty C).IsLocalizingClass :=
+  IsLocalizingClass.of_hasCalculusOfFractions
 
 /-- Concrete positive witness: on the linear order category `(ℕ, ≤)`, the total morphism class
 `⊤ : MorphismProperty ℕ` is a localizing class. -/
@@ -837,6 +1419,24 @@ fractions yet is not a localizing class. -/
 theorem not_isLocalizingClass_top_cospanPoset :
     ¬ (⊤ : MorphismProperty CospanPoset).IsLocalizingClass :=
   fun _ ↦ not_hasRightCalculusOfFractions_top_cospanPoset inferInstance
+
+/-- Dual sharpness witness: on `CospanPosetᵒᵖ` (the three-object span poset `{0 ← 2 → 1}`), the
+total morphism class `⊤` admits a right calculus of fractions. -/
+theorem hasRightCalculusOfFractions_top_cospanPoset_op :
+    (⊤ : MorphismProperty CospanPosetᵒᵖ).HasRightCalculusOfFractions := by
+  have htop : (⊤ : MorphismProperty CospanPoset).op = ⊤ := by ext; simp
+  rw [← htop]
+  infer_instance
+
+/-- Dual sharpness witness: on `CospanPosetᵒᵖ`, the total morphism class `⊤` does not admit a left
+calculus of fractions. -/
+theorem not_hasLeftCalculusOfFractions_top_cospanPoset_op :
+    ¬ (⊤ : MorphismProperty CospanPosetᵒᵖ).HasLeftCalculusOfFractions := by
+  intro h
+  have htop : (⊤ : MorphismProperty CospanPoset).op = ⊤ := by ext; simp
+  rw [← htop] at h
+  exact not_hasRightCalculusOfFractions_top_cospanPoset
+    (inferInstanceAs (⊤ : MorphismProperty CospanPoset).op.unop.HasRightCalculusOfFractions)
 
 end MorphismProperty
 

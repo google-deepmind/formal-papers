@@ -57,6 +57,11 @@ functors `P : _root_.PFunctor.{uA, uB}` (`X ↦ Σ a : P.A, P.B a → X`) at ful
   `PaperLib.PFunctor.Free.liftSumInr`: binary coproducts of polynomial functors.
 - `PaperLib.PFunctor.zero`, `PaperLib.PFunctor.zero.elim`, `PaperLib.PFunctor.Free.zeroEquiv`,
   `PaperLib.PFunctor.Impl.closedEquiv`: empty polynomial functor and closed program equivalences.
+
+## References
+
+* C. B. Aberlé, *Compositional Program Verification with Polynomial Functors in Dependent Type
+  Theory*, arXiv:2604.01303 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

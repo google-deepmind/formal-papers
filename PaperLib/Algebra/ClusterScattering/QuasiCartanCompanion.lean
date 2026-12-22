@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Algebra.ClusterScattering.CartanWeyl
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 
 /-!
 # Directed Exchange Diagrams, Quasi-Cartan Companions, and Seven's Obstruction

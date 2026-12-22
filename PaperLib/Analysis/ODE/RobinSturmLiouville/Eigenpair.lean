@@ -43,6 +43,11 @@ Robin Rayleigh quotient over `C^1([a, b])`. All results hold under standard Lean
   `ODE.robinRayleighNumerator_le_of_pos_eigenpair`, `ODE.robinEigenvalue_le_of_pos_eigenpair`:
   Lagrange–Wronskian orthogonality, uniqueness of positive eigenpairs, exact Picone defect
   identity, variational maximization, and spectral maximality over nontrivial Robin eigenpairs.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

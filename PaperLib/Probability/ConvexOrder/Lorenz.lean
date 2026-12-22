@@ -75,6 +75,11 @@ Robin Hood) inequality indices on `Measure ℝ`:
   `ProbabilityTheory.not_lorenzOrder_twoPoint_dirac_one`,
   `ProbabilityTheory.exists_ne_lorenzOrder`, `ProbabilityTheory.exists_not_lorenzOrder`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Madison Carlton, Ross McVinish, *Lorenz and convex ordering of parasite burden distributions
+  with density-dependent deaths*, arXiv:2607.21931 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

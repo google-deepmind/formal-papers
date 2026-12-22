@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Probability.BrownianMotion.MovingBoundary.HeatPDE
 
-import PaperLib.Probability.BrownianMotion.StrongMarkov
 import TauCeti.Probability.BrownianMotion.Girsanov
 
 /-!
@@ -254,8 +253,12 @@ private lemma probReal_levelPassageTime_lt_and_mem_Ioo_eq
   have hτ_eq : τ = movingBoundaryPassageTime 0 (fun _ ↦ M) B := by
     ext ω
     dsimp only [τ, levelPassageTime_def, movingBoundaryPassageTime_def]
-    simp only [hittingAfter_def, Set.mem_Ici, zero_add, sub_nonneg]
-    congr 2; ext j; simp
+    have hcomp : (fun t ↦ 0 + B t ω - M) = (fun y : ℝ ↦ y - M) ∘ (B · ω) := by
+      ext t; simp only [Function.comp_apply, zero_add]
+    rw [hcomp, Function.hittingAfter_comp]
+    congr 1
+    ext y
+    simp only [Set.mem_preimage, Set.mem_Ici, sub_nonneg]
   have hB_meas : ∀ s, Measurable (B s) := fun s ↦ (hB.adapted s).mono (𝒢.le s) le_rfl
   have hτ_meas : Measurable τ := measurable_levelPassageTime hB_meas hcont M
   let ψ : ℕ → ℝ → ℝ := fun n y ↦ min (max (((n : ℝ) + 1) * min (y - a) (b - y)) 0) 1
@@ -752,12 +755,6 @@ private lemma probReal_processRunningMax_add_drift_le_and_mem_Ioo_le
     _ = C_bd * (v₂ - v₁) := by
         rw [setIntegral_const, smul_eq_mul, Real.volume_real_Ioo_of_le hv₁₂.le, mul_comm]
 
-private lemma measurable_stopped_const {𝒢 : Filtration ℝ≥0 mΩ} (r : ℝ≥0)
-    {X : Ω → ℝ} (hX : Measurable[𝒢 r] X) :
-    Measurable[(isStoppingTime_const 𝒢 r).measurableSpace] X := by
-  rw [IsStoppingTime.measurableSpace_const]
-  exact hX
-
 /-- **Markov-reflection Lipschitz boundary vanishing**: if `F` is continuous everywhere and
 `K`-Lipschitz on `Icc 0 T` with `0 < t₀ ≤ T` and `x₀ < F 0`, there exists `C ≥ 0` such that
 `movingBoundaryKilledDensity x₀ F W P t x ≤ C * (F t - x)` for all `t ∈ Icc t₀ T` and all
@@ -795,28 +792,20 @@ theorem movingBoundaryKilledDensity_le_of_lipschitzOn
     have hsum_nn : r_nn + δ_nn = t_nn :=
       NNReal.coe_injective (by change t / 2 + t / 2 = t; ring)
     have hW_meas : ∀ s, Measurable (W s) := fun s ↦ (hW.adapted s).mono (ℱ.le s) le_rfl
-    have hK_nn : 0 ≤ (K : ℝ) := K.2
+    have hK_nn : 0 ≤ (K : ℝ) := K.val_nonneg
     have hT_pos : 0 < T := lt_of_lt_of_le ht₀ ht₀T
     have hC₀_pos : 0 < C₀ := by dsimp [C₀]; positivity
     have hC₀_nn : 0 ≤ C₀ := hC₀_pos.le
-    let B : ℝ≥0 → Ω → ℝ := shiftedBrownian W (fun _ ↦ (r_nn : WithTop ℝ≥0))
-    have hB_bm : IsBrownianReal B P :=
-      hW.isBrownianReal_shiftedBrownian (Eventually.of_forall hcont)
-        (isStoppingTime_const ℱ r_nn) (Eventually.of_forall fun _ ↦ WithTop.coe_ne_top)
-    have hBs : ∀ s, Measurable (B s) := fun s ↦
-      measurable_shiftedBrownian hW_meas hcont (isStoppingTime_const ℱ r_nn) s
-    let hB_meas : ∀ s, StronglyMeasurable (B s) := fun s ↦ (hBs s).stronglyMeasurable
-    let 𝒢 := Filtration.natural B hB_meas
-    have hB_filt : IsFilteredPreBrownianReal 𝒢 B P :=
-      hB_bm.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hB_meas
+    let B : ℝ≥0 → Ω → ℝ := fun u ω ↦ W (r_nn + u) ω - W r_nn ω
+    have hB_filt : IsFilteredPreBrownianReal (ℱ.comp (monotone_id.const_add r_nn)) B P :=
+      hW.shift r_nn
+    have hBs : ∀ s, Measurable (B s) := fun s ↦ (hW_meas (r_nn + s)).sub (hW_meas r_nn)
     have hB_cont : ∀ ω, Continuous (B · ω) := fun ω ↦
-      ((hcont ω).comp (continuous_id.add continuous_const)).sub continuous_const
-    have hB_0 : ∀ ω, B 0 ω = 0 := fun ω ↦ shiftedBrownian_zero W _ ω
+      ((hcont ω).comp (continuous_const.add continuous_id)).sub continuous_const
+    have hB_0 : ∀ ω, B 0 ω = 0 := fun ω ↦ by simp [B]
     let y₀ : Ω → ℝ := fun ω ↦ x₀ + W r_nn ω
-    have hy₀_stop : Measurable[(isStoppingTime_const ℱ r_nn).measurableSpace] y₀ :=
-      measurable_stopped_const r_nn ((hW.adapted r_nn).const_add x₀)
-    have hy₀_meas : Measurable y₀ :=
-      hy₀_stop.mono (isStoppingTime_const ℱ r_nn).measurableSpace_le le_rfl
+    have hy₀_ℱ : Measurable[ℱ r_nn] y₀ := (hW.adapted r_nn).const_add x₀
+    have hy₀_meas : Measurable y₀ := hy₀_ℱ.mono (ℱ.le r_nn) le_rfl
     have hBs_mB : ∀ s, Measurable[MeasurableSpace.comap (fun ω u ↦ B u ω) inferInstance] (B s) :=
       fun s S hS ↦ ⟨(fun f : ℝ≥0 → ℝ ↦ f s) ⁻¹' S, measurable_pi_apply s hS, rfl⟩
     let Z : Ω → ℝ × ℝ := fun ω ↦
@@ -838,10 +827,9 @@ theorem movingBoundaryKilledDensity_le_of_lipschitzOn
       (measurable_processRunningMax (fun u ↦ (hBs u).add_const _)
         (fun ω ↦ (hB_cont ω).add (continuous_const.mul NNReal.continuous_coe)) δ_nn).prodMk
         ((hBs δ_nn).add_const _)
-    have hIndep_stop := hW.indep_shiftedBrownian_stoppedMeasurableSpace hcont
-      (isStoppingTime_const ℱ r_nn) (Eventually.of_forall fun _ ↦ WithTop.coe_ne_top)
+    have hIndep_shift := hW.indep_shift r_nn
     have hIndepFun : IndepFun y₀ Z P :=
-      (indep_of_indep_of_le_left (indep_of_indep_of_le_right hIndep_stop hy₀_stop.comap_le)
+      (indep_of_indep_of_le_left (indep_of_indep_of_le_right hIndep_shift hy₀_ℱ.comap_le)
         hZ_mB.comap_le).symm
     have hmap_prod : P.map (fun ω ↦ (y₀ ω, Z ω)) = (P.map y₀).prod (P.map Z) :=
       hIndepFun.map_prod_eq_prod_map_map hy₀_meas.aemeasurable hZ_meas.aemeasurable
@@ -932,13 +920,14 @@ theorem movingBoundaryKilledDensity_le_of_lipschitzOn
             rw [habs] at hsub; linarith
           have hBu_eq : B u ω + (K : ℝ) * (u : ℝ) =
               (x₀ + W (r_nn + u) ω) - y₀ ω + (K : ℝ) * (u : ℝ) := by
-            simp only [B, y₀, shiftedBrownian_const, add_comm u r_nn]; ring
+            dsimp only [B, y₀]; ring
           rw [hBu_eq]
           have h_bd := h_le_F u hu.2
           dsimp only [C₁]; linarith
         have hZ2_eq : y₀ ω + (Z ω).2 = x₀ + W t_nn ω + (K : ℝ) * (t / 2) := by
-          have hsum_d : δ_nn + r_nn = t_nn := by rw [add_comm]; exact hsum_nn
-          simp only [Z, y₀, B, shiftedBrownian_const, hsum_d]; ring
+          dsimp only [Z, y₀, B]
+          rw [hsum_nn]
+          ring
         refine ⟨hy₀_le, hZ1_le, ?_, ?_⟩ <;> rw [hZ2_eq] <;> dsimp only [C₁, v₁, v₂] <;>
           linarith [hx_mem.1, hx_mem.2]
       have h_slice_le : ∀ y : ℝ, (P.map Z) (Prod.mk y ⁻¹' S) ≤

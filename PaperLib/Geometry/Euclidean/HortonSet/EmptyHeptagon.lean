@@ -33,6 +33,11 @@ Matoušek, *Lectures on Discrete Geometry*, Section 3.2) under standard Lean axi
 * `EuclideanGeometry.not_mem_interior_convexHull_of_isInConvexPosition`,
   `EuclideanGeometry.IsHortonSet.not_isKHoleIn_of_seven_le`,
   `EuclideanGeometry.hortonSet_not_exists_isKHoleIn_of_seven_le`.
+
+## References
+
+* Sophie Leuchtner, Carlos M. Nicolas, Andrew Suk, *A note on visible islands*, arXiv:2109.00022
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

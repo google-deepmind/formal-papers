@@ -39,6 +39,11 @@ growth and bounded-exponent leading-term color dependence
   `Combinatorics.exists_strictMono_pos_dependsOnlyOnLeading_floorParityColoring`,
   `Combinatorics.not_dependsOnlyOnLeading_at_zero_floorParityColoring`,
   `Combinatorics.not_exists_dependsOnlyOnLeading_pow_shift_id`.
+
+## References
+
+* Rongzhong Xiao, *Monochromatic quotients, products and polynomial sums in the rationals*,
+  arXiv:2212.09244 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +274,7 @@ theorem exists_dependsOnlyOnLeading_pow_shift {κ ι : Type*} [Finite κ] [Finty
   obtain ⟨B₀, K, hK1, hmono⟩ := Combinatorics.exists_mono_poly_addCommGroup (κ := H → κ) F hF
   refine ⟨max B₀ D, K, le_max_of_le_right hD1, hK1, fun c x₀ x ↦ ?_⟩
   let v : ι → ℚ := fun i ↦ (D : ℚ)⁻¹ * x i
-  obtain ⟨u, k, _, hu, hk1, hk2, hbase, hshift⟩ := hmono x₀ v (fun q (a₀ : H) ↦ c (a₀.1 * q))
+  obtain ⟨u, k, _, hu, hk1, hk2, hbase, hshift⟩ := hmono x₀ v (fun q (a₀ : H) ↦ c (a₀.val * q))
   let d : ι → ℚ := fun i ↦ (u i : ℚ) / (D : ℚ)
   refine ⟨d, k, fun i ↦ Rat.mulHeight₁_intCast_div_natCast_le (hu i) hD1, hk1, hk2, ?_⟩
   intro a₀ a ha₀ ha₀M ha
@@ -348,7 +353,7 @@ private def ratMonomial {n E : ℕ} (u : Fin n → ℚ) (e : Fin n → Fin (E + 
 
 private def trailingVec {n E : ℕ} (u : Fin n → ℚ) (e : Fin n → Fin (E + 1)) (w : ℕ)
     (p : TrailingIdx n E w) : ℚ :=
-  ratMonomial u e * ratMonomial u p.1.2.1 / ratMonomial u p.1.1
+  ratMonomial u e * ratMonomial u p.val.2.val / ratMonomial u p.val.1
 
 private def scaleTuple {n : ℕ} (E k : ℕ) (u : Fin n → ℚ) (j : Fin n) : ℚ :=
   (k : ℚ) ^ ((E + 1) ^ (j : ℕ)) * u j
@@ -378,21 +383,23 @@ private lemma scaleTuple_comp {n : ℕ} (E k₁ k₂ : ℕ) (u : Fin n → ℚ) 
 private lemma trailingVec_scaleTuple {n E : ℕ} {k : ℕ} (hk : 1 ≤ k) (u : Fin n → ℚ)
     (e : Fin n → Fin (E + 1)) (p : TrailingIdx n E (expWeight e)) :
     trailingVec (scaleTuple E k u) e (expWeight e) p =
-      (k : ℚ) ^ (expWeight e + expWeight p.1.2.1 - expWeight p.1.1) *
+      (k : ℚ) ^ (expWeight e + expWeight p.val.2.val - expWeight p.val.1) *
         trailingVec u e (expWeight e) p := by
   have hk_ne : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.one_le_iff_ne_zero.mp hk)
-  have hp1_ne : (k : ℚ) ^ expWeight p.1.1 ≠ 0 := pow_ne_zero _ hk_ne
-  have hle : expWeight p.1.1 ≤ expWeight e + expWeight p.1.2.1 := p.2.trans (Nat.le_add_right _ _)
+  have hp1_ne : (k : ℚ) ^ expWeight p.val.1 ≠ 0 := pow_ne_zero _ hk_ne
+  have hle : expWeight p.val.1 ≤ expWeight e + expWeight p.val.2.val :=
+      p.property.trans (Nat.le_add_right _ _)
   unfold trailingVec; rw [ratMonomial_scaleTuple, ratMonomial_scaleTuple, ratMonomial_scaleTuple]
-  have hpow : (k : ℚ) ^ expWeight e * (k : ℚ) ^ expWeight p.1.2.1 =
-      (k : ℚ) ^ expWeight p.1.1 *
-        (k : ℚ) ^ (expWeight e + expWeight p.1.2.1 - expWeight p.1.1) := by
+  have hpow : (k : ℚ) ^ expWeight e * (k : ℚ) ^ expWeight p.val.2.val =
+      (k : ℚ) ^ expWeight p.val.1 *
+        (k : ℚ) ^ (expWeight e + expWeight p.val.2.val - expWeight p.val.1) := by
     rw [← pow_add, ← pow_add, Nat.add_sub_of_le hle]
   have hnum : ((k : ℚ) ^ expWeight e * ratMonomial u e) *
-      ((k : ℚ) ^ expWeight p.1.2.1 * ratMonomial u p.1.2.1) =
-      (k : ℚ) ^ expWeight p.1.1 * ((k : ℚ) ^ (expWeight e + expWeight p.1.2.1 - expWeight p.1.1) *
-        (ratMonomial u e * ratMonomial u p.1.2.1)) := by
-    linear_combination ratMonomial u e * ratMonomial u p.1.2.1 * hpow
+      ((k : ℚ) ^ expWeight p.val.2.val * ratMonomial u p.val.2.val) =
+      (k : ℚ) ^ expWeight p.val.1 * ((k : ℚ) ^ (expWeight e +
+          expWeight p.val.2.val - expWeight p.val.1) *
+        (ratMonomial u e * ratMonomial u p.val.2.val)) := by
+    linear_combination ratMonomial u e * ratMonomial u p.val.2.val * hpow
   rw [hnum, mul_div_mul_left _ _ hp1_ne, mul_div_assoc]
 
 private lemma abs_le_natCast_of_mulHeight₁_le {q : ℚ} {B : ℕ}
@@ -435,9 +442,10 @@ private lemma exists_trailing_weights_below {κ : Type*} [Finite κ] (n E m : �
     · let e : Fin n → Fin (E + 1) := hex.choose; have he : expWeight e = m := hex.choose_spec
       let W_max : ℕ := (E + 1) ^ n
       let r_e : TrailingIdx n E (expWeight e) → ℕ :=
-        fun p ↦ expWeight e + expWeight p.1.2.1 - expWeight p.1.1
+        fun p ↦ expWeight e + expWeight p.val.2.val - expWeight p.val.1
       have hr_e : ∀ p : TrailingIdx n E (expWeight e), 1 ≤ r_e p := fun p ↦ by
-        have h1 := one_le_expWeight_of_ne_zero p.1.2.2; have h2 := p.2; dsimp only [r_e]; omega
+        have h1 := one_le_expWeight_of_ne_zero p.val.2.property; have h2 :=
+            p.property; dsimp only [r_e]; omega
       obtain ⟨B_step, K_step, hB_step, hK_step, hpow⟩ :=
         exists_dependsOnlyOnLeading_pow_shift (κ := κ) M_mid r_e hr_e
       let S_step : ℕ := K_step ^ (2 * W_max); let M_req : ℕ := 2 * (M_mid * S_step) ^ 2 * B_step
@@ -447,24 +455,28 @@ private lemma exists_trailing_weights_below {κ : Type*} [Finite κ] (n E m : �
         (hu j).trans_le (le_mul_of_one_le_left (zero_lt_one.trans (hu j)).le
           (one_le_pow₀ (by exact_mod_cast hk)))
       let L_mid_of : {k : ℕ // k ∈ Finset.Icc 1 K_step} → ℚ := fun k ↦
-        (h_ih c (scaleTuple E k.1 u) (hscale_gt k.1 (Finset.mem_Icc.mp k.2).1) L hL).choose
+        (h_ih c (scaleTuple E k.val u) (hscale_gt k.val
+            (Finset.mem_Icc.mp k.property).1) L hL).choose
       have hL_mid_nn : ∀ k : {k : ℕ // k ∈ Finset.Icc 1 K_step}, 0 ≤ L_mid_of k := fun k ↦
-        (h_ih c (scaleTuple E k.1 u) (hscale_gt k.1 (Finset.mem_Icc.mp k.2).1) L hL).choose_spec.1
+        (h_ih c (scaleTuple E k.val u) (hscale_gt k.val
+            (Finset.mem_Icc.mp k.property).1) L hL).choose_spec.1
       let L_mid_max : ℚ := ∑ k : {k : ℕ // k ∈ Finset.Icc 1 K_step}, L_mid_of k
-      let C_shift : ℚ := ∑ p : TrailingIdx n E (expWeight e), (B_step : ℚ) * ratMonomial u p.1.2.1
+      let C_shift : ℚ :=
+          ∑ p : TrailingIdx n E (expWeight e), (B_step : ℚ) * ratMonomial u p.val.2.val
       have hL_max_nn : 0 ≤ L_mid_max := Finset.sum_nonneg fun k _ ↦ hL_mid_nn k
       have hC_nn : 0 ≤ C_shift :=
-        Finset.sum_nonneg fun p _ ↦ mul_nonneg (by positivity) (ratMonomial_pos hu p.1.2.1).le
+        Finset.sum_nonneg fun p _ ↦ mul_nonneg (by positivity) (ratMonomial_pos hu p.val.2.val).le
       let L_init : ℚ := (K_step : ℚ) ^ m * L_mid_max + C_shift
       refine ⟨L_init, add_nonneg (mul_nonneg (by positivity) hL_max_nn) hC_nn, ?_⟩
       intro u_n hu_n h_above
       obtain ⟨d, k, hd, hk1, hk2, hlead_e⟩ :=
         hpow c (u_n * ratMonomial u e) (trailingVec u e (expWeight e))
       let shift : ℚ :=
-        ∑ p : TrailingIdx n E (expWeight e), d p * (ratMonomial u p.1.2.1 / ratMonomial u p.1.1)
+        ∑ p : TrailingIdx n E (expWeight e), d p *
+            (ratMonomial u p.val.2.val / ratMonomial u p.val.1)
       have hshift_abs : |shift| ≤ C_shift :=
         (Finset.abs_sum_le_sum_abs _ _).trans <| Finset.sum_le_sum fun p _ ↦ by
-          have hfrac0 : 0 ≤ ratMonomial u p.1.2.1 / ratMonomial u p.1.1 :=
+          have hfrac0 : 0 ≤ ratMonomial u p.val.2.val / ratMonomial u p.val.1 :=
             div_nonneg (ratMonomial_pos hu _).le (ratMonomial_pos hu _).le
           rw [abs_mul, abs_of_nonneg hfrac0]
           exact mul_le_mul (abs_le_natCast_of_mulHeight₁_le (hd p))
@@ -492,7 +504,7 @@ private lemma exists_trailing_weights_below {κ : Type*} [Finite κ] (n E m : �
             (k : ℚ) ^ m * (k : ℚ) ^ (expWeight e'' - m) by rw [← pow_add, Nat.add_sub_of_le hm_le]]
           dsimp only [u_n1]; have := hkpow_pos.ne'; field_simp
         rw [hlhs_gen, show trailingVec (scaleTuple E k u) e'' (expWeight e'') =
-          fun q ↦ (k : ℚ) ^ (expWeight e'' + expWeight q.1.2.1 - expWeight q.1.1) *
+          fun q ↦ (k : ℚ) ^ (expWeight e'' + expWeight q.val.2.val - expWeight q.val.1) *
             trailingVec u e'' (expWeight e'') q from
           funext fun q ↦ trailingVec_scaleTuple hk1 u e'' q]
         rcases eq_or_lt_of_le hm_le with hm_eq | hm_lt
@@ -506,30 +518,31 @@ private lemma exists_trailing_weights_below {κ : Type*} [Finite κ] (n E m : �
           rw [h0, pow_zero, one_mul, hsum_e]; exact hlead_e
         · have hprev := h_above e'' hm_lt
           let d_ext : TrailingIdx n E (expWeight e'') → ℚ :=
-            fun q ↦ if hq : expWeight q.1.1 ≤ expWeight e then d ⟨q.1, hq⟩ else 0
+            fun q ↦ if hq : expWeight q.val.1 ≤ expWeight e then d ⟨q.val, hq⟩ else 0
           have hd_ext : ∀ q : TrailingIdx n E (expWeight e''),
               Height.mulHeight₁ (d_ext q) ≤ (B_step : ℝ) := fun q ↦ by
             dsimp only [d_ext]; split_ifs with hq
-            · exact hd ⟨q.1, hq⟩
+            · exact hd ⟨q.val, hq⟩
             · simpa [Height.mulHeight₁_zero] using (by exact_mod_cast hB_step : (1 : ℝ) ≤ B_step)
           have hshift_eq : (u_n + shift) * ratMonomial u e'' = u_n * ratMonomial u e'' +
               ∑ q : TrailingIdx n E (expWeight e''),
                 d_ext q * trailingVec u e'' (expWeight e'') q := by
             let emb : TrailingIdx n E (expWeight e) → TrailingIdx n E (expWeight e'') :=
-              fun p ↦ ⟨p.1, p.2.trans (he.trans_le hm_le)⟩
+              fun p ↦ ⟨p.val, p.property.trans (he.trans_le hm_le)⟩
             rw [sum_comp_injective_of_zero emb (fun _ _ hp ↦ Subtype.ext (Subtype.mk.inj hp))
               (fun q ↦ d_ext q * trailingVec u e'' (expWeight e'') q) fun q hnot ↦ by
-                have hle_not : ¬ expWeight q.1.1 ≤ expWeight e := fun hq ↦ hnot ⟨⟨q.1, hq⟩, rfl⟩
+                have hle_not : ¬ expWeight q.val.1 ≤ expWeight e := fun hq ↦ hnot ⟨⟨q.val, hq⟩, rfl⟩
                 simp [d_ext, hle_not], add_mul, Finset.sum_mul]
             refine congrArg (u_n * ratMonomial u e'' + ·) (Finset.sum_congr rfl fun p _ ↦ ?_)
-            have hp2 : expWeight p.1.1 ≤ expWeight e := p.2
+            have hp2 : expWeight p.val.1 ≤ expWeight e := p.property
             simp only [emb, d_ext, trailingVec, hp2, ↓reduceDIte]; ring
           have hs₀_h : Height.mulHeight₁ ((k : ℚ) ^ (expWeight e'' - m)) ≤ (S_step : ℝ) := by
             have := expWeight_lt e''; exact mulHeight₁_natCast_pow_le hk1 hk2 (by omega)
           have hs_h : ∀ q : TrailingIdx n E (expWeight e''),
-              Height.mulHeight₁ ((k : ℚ) ^ (expWeight e'' + expWeight q.1.2.1 - expWeight q.1.1)) ≤
+              Height.mulHeight₁ ((k : ℚ) ^ (expWeight e'' +
+                  expWeight q.val.2.val - expWeight q.val.1)) ≤
                 (S_step : ℝ) := fun q ↦ by
-            have := expWeight_lt e''; have := expWeight_lt q.1.2.1
+            have := expWeight_lt e''; have := expWeight_lt q.val.2.val
             exact mulHeight₁_natCast_pow_le hk1 hk2 (by omega)
           rw [show (M_req : ℝ) = 2 * ((M_mid : ℝ) * (S_step : ℝ)) ^ 2 * (B_step : ℝ) by
             dsimp only [M_req]; push_cast; ring] at hprev
@@ -577,17 +590,18 @@ private lemma strictMono_snoc {n : ℕ} {u : Fin n → ℚ} {x : ℚ} (hu : Stri
   · refine Fin.lastCases (fun hab ↦ absurd hab (not_lt_of_ge (Fin.le_last _))) (fun ja hab ↦ ?_) a
     simpa using hu (Fin.castSucc_lt_castSucc_iff.mp hab)
 
-private def subTuple {m : ℕ} (v : Fin m → ℚ) (i : Fin m) (j : Fin i.1) : ℚ :=
-  v (j.castLT (j.2.trans i.2))
+private def subTuple {m : ℕ} (v : Fin m → ℚ) (i : Fin m) (j : Fin i.val) : ℚ :=
+  v (j.castLT (j.isLt.trans i.isLt))
 
 private lemma subTuple_snoc_last {n : ℕ} (u : Fin n → ℚ) (x : ℚ) :
     subTuple (Fin.snoc u x) (Fin.last n) = u := by
-  ext j; simp [subTuple, show j.castLT (j.2.trans (Fin.last n).isLt) = j.castSucc from rfl]
+  ext j; simp [subTuple, show j.castLT (j.isLt.trans (Fin.last n).isLt) = j.castSucc from rfl]
 
 private lemma subTuple_snoc_castSucc {n : ℕ} (u : Fin n → ℚ) (x : ℚ) (i₀ : Fin n) :
     subTuple (Fin.snoc u x) i₀.castSucc = subTuple u i₀ := by
   ext j; simp [subTuple,
-    show j.castLT (j.2.trans i₀.castSucc.isLt) = (j.castLT (j.2.trans i₀.isLt)).castSucc from rfl]
+    show j.castLT (j.isLt.trans i₀.castSucc.isLt) =
+        (j.castLT (j.isLt.trans i₀.isLt)).castSucc from rfl]
 
 /-- **Bounded-exponent leading-term tuple theorem**: for finite `κ`, `n E M : ℕ`, and `c : ℚ → κ`,
 there exists a strictly increasing tuple `u : Fin n → ℚ` with `1 < u i`, super-monomial growth
@@ -597,18 +611,18 @@ coordinates. -/
 theorem exists_strictMono_pos_dependsOnlyOnLeading_boundedExp
     {κ : Type*} [Finite κ] (n E M : ℕ) (c : ℚ → κ) :
     ∃ u : Fin n → ℚ, (∀ i : Fin n, 1 < u i) ∧ StrictMono u ∧
-      (∀ (i : Fin n) (U : Finset (Fin i.1)),
-        (∏ j ∈ U, u (j.castLT (j.2.trans i.2)) ^ E) < u i) ∧
-      ∀ (i : Fin n) (e : Fin i.1 → Fin (E + 1)),
+      (∀ (i : Fin n) (U : Finset (Fin i.val)),
+        (∏ j ∈ U, u (j.castLT (j.isLt.trans i.isLt)) ^ E) < u i) ∧
+      ∀ (i : Fin n) (e : Fin i.val → Fin (E + 1)),
         DependsOnlyOnLeading c (M : ℝ)
-          (u i * ∏ j : Fin i.1, u (j.castLT (j.2.trans i.2)) ^ (e j : ℕ))
-          (fun f : {f : Fin i.1 → Fin (E + 1) // f ≠ 0} ↦
-            ∏ j : Fin i.1, u (j.castLT (j.2.trans i.2)) ^ (f.1 j : ℕ)) := by
+          (u i * ∏ j : Fin i.val, u (j.castLT (j.isLt.trans i.isLt)) ^ (e j : ℕ))
+          (fun f : {f : Fin i.val → Fin (E + 1) // f ≠ 0} ↦
+            ∏ j : Fin i.val, u (j.castLT (j.isLt.trans i.isLt)) ^ (f.val j : ℕ)) := by
   suffices hmain : ∀ M₀ : ℕ, ∃ u : Fin n → ℚ, (∀ i : Fin n, 1 < u i) ∧ StrictMono u ∧
-      (∀ (i : Fin n) (U : Finset (Fin i.1)), (∏ j ∈ U, subTuple u i j ^ E) < u i) ∧
-      ∀ (i : Fin n) (e : Fin i.1 → Fin (E + 1)), DependsOnlyOnLeading c (M₀ : ℝ)
+      (∀ (i : Fin n) (U : Finset (Fin i.val)), (∏ j ∈ U, subTuple u i j ^ E) < u i) ∧
+      ∀ (i : Fin n) (e : Fin i.val → Fin (E + 1)), DependsOnlyOnLeading c (M₀ : ℝ)
         (u i * ratMonomial (subTuple u i) e)
-        (fun f : NonzeroExp i.1 E ↦ ratMonomial (subTuple u i) f.1) from hmain M
+        (fun f : NonzeroExp i.val E ↦ ratMonomial (subTuple u i) f.val) from hmain M
   induction n with
   | zero =>
     exact fun _ ↦ ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩
@@ -657,7 +671,7 @@ theorem exists_strictMono_pos_dependsOnlyOnLeading_boundedExp
           fun j _ ↦ pow_le_pow_left₀ (zero_lt_one.trans (hu'_gt1 j)).le (hu'_le_bound j) E
         have hlt_L : (∏ j : Fin n, U_bound j ^ E) < L_final := by dsimp only [L_final]; linarith
         simpa [u_full, subTuple_snoc_last] using (hp1.trans hp2).trans_lt (hlt_L.trans_le hu'_n)
-      · have hfactor : ∀ j : Fin i₀.1, subTuple u' i₀ j ^ E =
+      · have hfactor : ∀ j : Fin i₀.val, subTuple u' i₀ j ^ E =
             (K_act : ℚ) ^ (E * (E + 1) ^ (j : ℕ)) * subTuple u i₀ j ^ E := fun j ↦ by
           dsimp only [subTuple, u', scaleTuple]; rw [mul_pow, ← pow_mul, mul_comm ((E + 1) ^ _) E]
           rfl
@@ -665,7 +679,7 @@ theorem exists_strictMono_pos_dependsOnlyOnLeading_boundedExp
             (K_act : ℚ) ^ ((E + 1) ^ (i₀ : ℕ)) :=
           pow_le_pow_right₀ (by exact_mod_cast hK_act1) <|
             (Finset.sum_le_sum_of_subset (Finset.subset_univ U)).trans
-              ((Fin.sum_univ_eq_sum_range _ i₀.1).trans_le (sum_mul_pow_le i₀.1))
+              ((Fin.sum_univ_eq_sum_range _ i₀.val).trans_le (sum_mul_pow_le i₀.val))
         have hprod_pos : (0 : ℚ) < ∏ j ∈ U, subTuple u i₀ j ^ E :=
           Finset.prod_pos fun j _ ↦ pow_pos (zero_lt_one.trans (hu_gt1 _)) E
         have hlt_i₀ : (∏ j ∈ U, subTuple u' i₀ j ^ E) < u' i₀ := by
@@ -677,38 +691,38 @@ theorem exists_strictMono_pos_dependsOnlyOnLeading_boundedExp
       refine Fin.lastCases (fun e ↦ ?_) (fun i₀ e ↦ ?_) i
       · let emb : NonzeroExp n E → TrailingIdx n E (expWeight e) := fun f ↦ ⟨(e, f), le_rfl⟩
         have hcomp := ((hlead_last e).comp_injective emb
-          (fun _ _ hf ↦ congrArg (fun q : TrailingIdx n E (expWeight e) ↦ q.1.2) hf)
-          (y := fun f : NonzeroExp n E ↦ ratMonomial u' f.1) fun f ↦ by
+          (fun _ _ hf ↦ congrArg (fun q : TrailingIdx n E (expWeight e) ↦ q.val.2) hf)
+          (y := fun f : NonzeroExp n E ↦ ratMonomial u' f.val) fun f ↦ by
             dsimp only [emb, trailingVec]
-            exact (mul_div_cancel_left₀ (ratMonomial u' f.1)
+            exact (mul_div_cancel_left₀ (ratMonomial u' f.val)
               (ratMonomial_pos hu'_gt1 e).ne').symm).mono_height hM₀_le
         change DependsOnlyOnLeading c (M₀ : ℝ)
           (u_full (Fin.last n) * ratMonomial (subTuple u_full (Fin.last n)) e)
-          (fun f : NonzeroExp n E ↦ ratMonomial (subTuple u_full (Fin.last n)) f.1)
+          (fun f : NonzeroExp n E ↦ ratMonomial (subTuple u_full (Fin.last n)) f.val)
         rw [show u_full (Fin.last n) = u'_n from Fin.snoc_last _ _, subTuple_snoc_last]
         exact hcomp
       · change DependsOnlyOnLeading c (M₀ : ℝ)
           (u_full i₀.castSucc * ratMonomial (subTuple u_full i₀.castSucc) e)
-          (fun f : NonzeroExp i₀.1 E ↦ ratMonomial (subTuple u_full i₀.castSucc) f.1)
+          (fun f : NonzeroExp i₀.val E ↦ ratMonomial (subTuple u_full i₀.castSucc) f.val)
         have hu'_sub : subTuple u' i₀ = scaleTuple E K_act (subTuple u i₀) := rfl
         have hk_ne : (K_act : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.one_le_iff_ne_zero.mp hK_act1)
-        have hi₀_pow : (E + 1) ^ i₀.1 ≤ W_max := pow_le_pow_right₀ (Nat.succ_pos E) i₀.isLt.le
-        let s₀ : ℚ := (K_act : ℚ) ^ ((E + 1) ^ i₀.1 + expWeight e)
+        have hi₀_pow : (E + 1) ^ i₀.val ≤ W_max := pow_le_pow_right₀ (Nat.succ_pos E) i₀.isLt.le
+        let s₀ : ℚ := (K_act : ℚ) ^ ((E + 1) ^ i₀.val + expWeight e)
         have hs₀_le : Height.mulHeight₁ s₀ ≤ (S_prev : ℝ) := by
-          have he_lt : expWeight e < (E + 1) ^ i₀.1 := by simpa using expWeight_lt e
+          have he_lt : expWeight e < (E + 1) ^ i₀.val := by simpa using expWeight_lt e
           exact mulHeight₁_natCast_pow_le hK_act1 hK_act2 (by omega)
-        let s : NonzeroExp i₀.1 E → ℚ := fun f ↦ (K_act : ℚ) ^ expWeight f.1
-        have hs_le : ∀ f : NonzeroExp i₀.1 E, Height.mulHeight₁ (s f) ≤ (S_prev : ℝ) := fun f ↦ by
-          have := expWeight_lt f.1; exact mulHeight₁_natCast_pow_le hK_act1 hK_act2 (by omega)
+        let s : NonzeroExp i₀.val E → ℚ := fun f ↦ (K_act : ℚ) ^ expWeight f.val
+        have hs_le : ∀ f : NonzeroExp i₀.val E, Height.mulHeight₁ (s f) ≤ (S_prev : ℝ) := fun f ↦ by
+          have := expWeight_lt f.val; exact mulHeight₁_natCast_pow_le hK_act1 hK_act2 (by omega)
         have hprev : DependsOnlyOnLeading c ((M₁ : ℝ) * (S_prev : ℝ))
             (u i₀ * ratMonomial (subTuple u i₀) e)
-            (fun f : NonzeroExp i₀.1 E ↦ ratMonomial (subTuple u i₀) f.1) := by
+            (fun f : NonzeroExp i₀.val E ↦ ratMonomial (subTuple u i₀) f.val) := by
           rw [← Nat.cast_mul M₁ S_prev]; exact hu_lead i₀ e
         have hlhs_i₀ : u' i₀ * ratMonomial (subTuple u' i₀) e =
             s₀ * (u i₀ * ratMonomial (subTuple u i₀) e) := by
           rw [hu'_sub, ratMonomial_scaleTuple]; dsimp only [u', scaleTuple, s₀]; rw [pow_add]; ring
-        have hrhs_i₀ : (fun f : NonzeroExp i₀.1 E ↦ ratMonomial (subTuple u' i₀) f.1) =
-            fun f : NonzeroExp i₀.1 E ↦ s f * ratMonomial (subTuple u i₀) f.1 := by
+        have hrhs_i₀ : (fun f : NonzeroExp i₀.val E ↦ ratMonomial (subTuple u' i₀) f.val) =
+            fun f : NonzeroExp i₀.val E ↦ s f * ratMonomial (subTuple u i₀) f.val := by
           ext f; rw [hu'_sub, ratMonomial_scaleTuple]
         rw [show u_full i₀.castSucc = u' i₀ from Fin.snoc_castSucc _ _ _, subTuple_snoc_castSucc,
           hlhs_i₀, hrhs_i₀]
@@ -767,16 +781,17 @@ theorem exists_strictMono_pos_dependsOnlyOnLeading_floorParityColoring :
   refine ⟨u, hu1 0, humono (by decide : (0 : Fin 2) < 1), ?_⟩
   have h1 := hlead 1 0
   have hlead_eq :
-      u 1 * (∏ j : Fin 1, u (j.castLT (j.2.trans (1 : Fin 2).isLt)) ^ (0 : ℕ)) = u 1 := by simp
+      u 1 * (∏ j : Fin 1, u (j.castLT (j.isLt.trans (1 : Fin 2).isLt)) ^ (0 : ℕ)) = u 1 := by simp
   have htrail : (fun f : {f : Fin 1 → Fin 2 // f ≠ 0} ↦
-      ∏ j : Fin 1, u (j.castLT (j.2.trans (1 : Fin 2).isLt)) ^ (f.1 j : ℕ)) = fun _ ↦ u 0 := by
+      ∏ j : Fin 1, u (j.castLT (j.isLt.trans (1 : Fin 2).isLt)) ^ (f.val j : ℕ)) = fun _ ↦ u 0 := by
     ext f; rw [Fin.prod_univ_one]
-    have hf0_ne : f.1 0 ≠ 0 := fun h0 ↦ f.2 (funext fun j ↦ Subsingleton.elim j 0 ▸ h0)
-    have hf0_val : (f.1 0 : ℕ) = 1 := by
-      have := (f.1 0).isLt; have : (f.1 0 : ℕ) ≠ 0 := fun h ↦ hf0_ne (Fin.ext h); omega
-    rw [hf0_val, pow_one, show (0 : Fin 1).castLT ((0 : Fin 1).2.trans (1 : Fin 2).isLt) = 0 by rfl]
+    have hf0_ne : f.val 0 ≠ 0 := fun h0 ↦ f.property (funext fun j ↦ Subsingleton.elim j 0 ▸ h0)
+    have hf0_val : (f.val 0 : ℕ) = 1 := by
+      have := (f.val 0).isLt; have : (f.val 0 : ℕ) ≠ 0 := fun h ↦ hf0_ne (Fin.ext h); omega
+    rw [hf0_val, pow_one, show (0 : Fin 1).castLT ((0 : Fin 1).isLt.trans (1 : Fin 2).isLt) =
+        0 by rfl]
   change DependsOnlyOnLeading floorParityColoring 2
-    (u 1 * ∏ j : Fin 1, u (j.castLT (j.2.trans (1 : Fin 2).isLt)) ^ (0 : ℕ)) _ at h1
+    (u 1 * ∏ j : Fin 1, u (j.castLT (j.isLt.trans (1 : Fin 2).isLt)) ^ (0 : ℕ)) _ at h1
   rw [hlead_eq] at h1; exact htrail ▸ h1
 
 /-- **Sharpness of `a₀ ≠ 0` in `DependsOnlyOnLeading`**: on `(1 / 2, fun _ ↦ 1 / 4)` where

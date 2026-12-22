@@ -45,6 +45,11 @@ state-set operations on invertible Mealy automata, building on
   `TreeAut.MealyAutomaton.toTreeAut_seqComp`
 - `TreeAut.Fin2.odometer_smul_const_one`, `TreeAut.Fin2.odometer_smul_const_zero`,
   `TreeAut.Fin2.odometer_smul_prependWord_replicate_one_zero`
+
+## References
+
+* Victoriia Korchemna, *Non-paradoxical action of automata groups on infinite words*,
+  arXiv:1811.10059 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -236,11 +241,11 @@ def cylinderEquiv (v : ℕ → X) (n : ℕ) :
     List.Vector X n ≃ {w : ℕ → X // wordDrop w n = v} where
   toFun u :=
     ⟨prependWord u.toList v, by simpa [u.toList_length] using wordDrop_prependWord_self u.toList v⟩
-  invFun w := ⟨wordPrefix w.1 n, length_wordPrefix w.1 n⟩
+  invFun w := ⟨wordPrefix w.val n, length_wordPrefix w.val n⟩
   left_inv u := List.Vector.eq _ _ <| by
     simpa [u.toList_length] using wordPrefix_prependWord_self u.toList v
   right_inv w := Subtype.ext <| by
-    simpa [w.2] using prependWord_wordPrefix_wordDrop w.1 n
+    simpa [w.property] using prependWord_wordPrefix_wordDrop w.val n
 
 /-- Forward evaluation of `cylinderEquiv v n` prepends `u.toList` to `v`. -/
 @[simp, grind =]
@@ -252,7 +257,7 @@ theorem cylinderEquiv_apply (v : ℕ → X) (n : ℕ) (u : List.Vector X n) :
 /-- Inverse evaluation of `cylinderEquiv v n` extracts the length-`n` prefix of `w`. -/
 @[simp, grind =]
 theorem cylinderEquiv_symm_apply (v : ℕ → X) (n : ℕ) (w : {w : ℕ → X // wordDrop w n = v}) :
-    (cylinderEquiv v n).symm w = ⟨wordPrefix w.1 n, length_wordPrefix w.1 n⟩ := rfl
+    (cylinderEquiv v n).symm w = ⟨wordPrefix w.val n, length_wordPrefix w.val n⟩ := rfl
 
 /-! ### 2. Canonical Faithful Boundary Action of `TreeAut X` on `ℕ → X` -/
 

@@ -36,6 +36,8 @@ sums, proved unconditionally under standard Lean axioms.
 
 * G. Gasper, *Positive sums of the classical orthogonal polynomials*, SIAM J. Math. Anal. 8
   (1977), no. 3, 423–447.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 open Finset Polynomial

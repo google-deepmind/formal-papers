@@ -73,6 +73,12 @@ and global trajectory convergence for real-analytic potentials under standard Le
 - `Optimization.tendsto_heavyBallFlow_of_contDiff`,
   `Optimization.tendsto_heavyBallFlow_of_analyticOnNhd`,
   `Optimization.heavyBallFlow_quadratic_exp_witness`.
+
+## References
+
+* Hristo Papazov, Scott Pesme, Nicolas Flammarion, *Leveraging Continuous Time to Understand
+  Momentum When Training Diagonal Linear Networks*, arXiv:2403.05293 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

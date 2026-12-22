@@ -77,6 +77,9 @@ Foundational geometric and combinatorial primitives for spatial branch-and-bound
 - E. M. B. Smith and C. C. Pantelides, *A symbolic reformulation/spatial branch-and-bound
   algorithm for the global optimisation of nonconvex MINLPs*, Comput. Chem. Eng. **23** (1999),
   457–478, doi:10.1016/S0098-1354(98)00286-5.
+* Wei-Ting Tang, Akshay Kudva, Calvin Tsay, Joel A. Paulson, *An Efficient Spatial
+  Branch-and-Bound Algorithm for Global Optimization of Gaussian Process Posterior Mean
+  Functions*, arXiv:2605.00855 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -905,18 +908,18 @@ theorem longestEdgeBisect_maxSideLength_le_half {D : ℕ} (hD : 0 < D)
       seq (k + 1) = (Hyperrectangle.longestEdgeBisect (seq k) hD).2)
     (k : ℕ) :
     (seq (k + D)).maxSideLength ≤ (seq k).maxSideLength / 2 := by
-  let f : Fin D → Fin D := fun t ↦ (seq (k + t.1)).longestEdgeIndex hD
+  let f : Fin D → Fin D := fun t ↦ (seq (k + t.val)).longestEdgeIndex hD
   by_cases hsurj : Function.Surjective f
   · obtain ⟨j, hj⟩ := (seq (k + D)).exists_sideLength_eq_maxSideLength hD
     obtain ⟨t, ht⟩ := hsurj j
-    have ht_step : (seq (k + t.1 + 1)).sideLength j = (seq (k + t.1)).sideLength j / 2 := by
-      rw [sideLength_step_longestEdgeBisect hD hstep (k + t.1) j]
-      have htj : (seq (k + t.1)).longestEdgeIndex hD = j := ht
+    have ht_step : (seq (k + t.val + 1)).sideLength j = (seq (k + t.val)).sideLength j / 2 := by
+      rw [sideLength_step_longestEdgeBisect hD hstep (k + t.val) j]
+      have htj : (seq (k + t.val)).longestEdgeIndex hD = j := ht
       simp [htj]
-    have h1 : (seq (k + D)).sideLength j ≤ (seq (k + t.1 + 1)).sideLength j :=
-      sideLength_antitone_longestEdgeBisect hD hstep j (Nat.add_le_add_left t.2 k)
-    have h2 : (seq (k + t.1)).sideLength j ≤ (seq k).maxSideLength :=
-      (sideLength_antitone_longestEdgeBisect hD hstep j (Nat.le_add_right k t.1)).trans
+    have h1 : (seq (k + D)).sideLength j ≤ (seq (k + t.val + 1)).sideLength j :=
+      sideLength_antitone_longestEdgeBisect hD hstep j (Nat.add_le_add_left t.isLt k)
+    have h2 : (seq (k + t.val)).sideLength j ≤ (seq k).maxSideLength :=
+      (sideLength_antitone_longestEdgeBisect hD hstep j (Nat.le_add_right k t.val)).trans
         ((seq k).sideLength_le_maxSideLength j)
     rw [← hj]; linarith
   · have hnotinj : ¬ Function.Injective f := fun hinj ↦
@@ -924,22 +927,22 @@ theorem longestEdgeBisect_maxSideLength_le_half {D : ℕ} (hD : 0 < D)
     simp only [Function.Injective, not_forall] at hnotinj
     obtain ⟨t₁, t₂, heq, hne⟩ := hnotinj
     have hne' : t₁ ≠ t₂ := hne
-    wlog hlt : t₁.1 < t₂.1 generalizing t₁ t₂
+    wlog hlt : t₁.val < t₂.val generalizing t₁ t₂
     · exact this t₂ t₁ heq.symm hne'.symm hne'.symm
         (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hne'.symm))
     let j : Fin D := f t₂
-    have hmax2 : (seq (k + t₂.1)).maxSideLength = (seq (k + t₂.1)).sideLength j :=
-      ((seq (k + t₂.1)).sideLength_longestEdgeIndex hD).symm
-    have ht1_eq : (seq (k + t₁.1)).longestEdgeIndex hD = j := heq
-    have h1 : (seq (k + D)).maxSideLength ≤ (seq (k + t₂.1)).maxSideLength :=
-      maxSideLength_antitone_longestEdgeBisect hD hstep (Nat.add_le_add_left t₂.2.le k)
-    have h2 : (seq (k + t₂.1)).sideLength j ≤ (seq (k + t₁.1 + 1)).sideLength j :=
+    have hmax2 : (seq (k + t₂.val)).maxSideLength = (seq (k + t₂.val)).sideLength j :=
+      ((seq (k + t₂.val)).sideLength_longestEdgeIndex hD).symm
+    have ht1_eq : (seq (k + t₁.val)).longestEdgeIndex hD = j := heq
+    have h1 : (seq (k + D)).maxSideLength ≤ (seq (k + t₂.val)).maxSideLength :=
+      maxSideLength_antitone_longestEdgeBisect hD hstep (Nat.add_le_add_left t₂.isLt.le k)
+    have h2 : (seq (k + t₂.val)).sideLength j ≤ (seq (k + t₁.val + 1)).sideLength j :=
       sideLength_antitone_longestEdgeBisect hD hstep j (Nat.add_le_add_left hlt k)
-    have h3 : (seq (k + t₁.1 + 1)).sideLength j = (seq (k + t₁.1)).sideLength j / 2 := by
-      rw [sideLength_step_longestEdgeBisect hD hstep (k + t₁.1) j]
+    have h3 : (seq (k + t₁.val + 1)).sideLength j = (seq (k + t₁.val)).sideLength j / 2 := by
+      rw [sideLength_step_longestEdgeBisect hD hstep (k + t₁.val) j]
       simp [ht1_eq.symm]
-    have h4 : (seq (k + t₁.1)).sideLength j ≤ (seq k).maxSideLength :=
-      (sideLength_antitone_longestEdgeBisect hD hstep j (Nat.le_add_right k t₁.1)).trans
+    have h4 : (seq (k + t₁.val)).sideLength j ≤ (seq k).maxSideLength :=
+      (sideLength_antitone_longestEdgeBisect hD hstep j (Nat.le_add_right k t₁.val)).trans
         ((seq k).sideLength_le_maxSideLength j)
     linarith
 

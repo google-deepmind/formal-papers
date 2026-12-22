@@ -34,6 +34,12 @@ negative-multiplier sharpness counterexample.
 * `PaperLib.PlanarKP.exists_bounded_ps_without_neg_multiplier_failing_profile`: sharpness witness
   showing that without negative multiplier separation, scaling to zero frequency produces a bounded
   `L²`-sphere Palais--Smale sequence at zero energy with no finite profile decomposition.
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

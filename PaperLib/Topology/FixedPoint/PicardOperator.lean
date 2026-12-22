@@ -33,8 +33,14 @@ Wang–Zhou–Medved 2012), verified under standard Lean axioms.
   Picard with quantitative retraction estimates and Pompeiu–Hausdorff data dependence.
 - `Metric.isPicardOperator_half_real`, `Metric.isWeaklyPicardOperator_id_real`,
   `Metric.not_isPicardOperator_id_real`,
-  `Metric.not_isWeaklyPicardOperator_discontinuous_graphic_contraction`,
-  `Metric.hausdorffDist_fixedPoints_sharp_witness`: sharpness and separating witnesses.
+  `Metric.not_isWeaklyPicardOperator_discontinuous_graphic_contraction`: sharpness and
+  separating witnesses.
+
+## References
+
+* Sagar T. Sutar, Kishor D. Kucche, *Implicit Fractional Differential Equations in Banach Spaces
+  via Picard and Weakly Picard Operator Theory*, arXiv:2007.09139 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -50,6 +56,7 @@ open scoped Topology NNReal
 
 /-- A self-map `T : X → X` on a topological space is a *Picard operator* if it has a unique
 fixed point `x` and every Picard orbit `n ↦ T^[n] x₀` converges to `x`. -/
+@[expose]
 def IsPicardOperator {X : Type*} [TopologicalSpace X] (T : X → X) : Prop :=
   ∃ x : X, Function.fixedPoints T = {x} ∧
     ∀ x₀ : X, Filter.Tendsto (fun n ↦ T^[n] x₀) Filter.atTop (𝓝 x)
@@ -81,6 +88,7 @@ theorem IsPicardOperator.exists_unique_fixedPoint {X : Type*} [TopologicalSpace 
     exact Set.mem_singleton_iff.mp hy'
 
 /-- The unique fixed point of a Picard operator. -/
+@[expose]
 noncomputable def IsPicardOperator.fixedPoint {X : Type*} [TopologicalSpace X] {T : X → X}
     (hT : IsPicardOperator T) : X :=
   hT.exists_unique_fixedPoint.choose
@@ -317,7 +325,7 @@ theorem isWeaklyPicardOperator_of_exists_cover {X : Type*} [TopologicalSpace X] 
   · have hval : (fun n ↦ T^[n] x₀) = fun n ↦ ((f^[n] ⟨x₀, hxi⟩ : P i) : X) :=
       funext fun n ↦ (iterate_restrict_val (hinv i) n ⟨x₀, hxi⟩).symm
     rw [hval]
-    exact (continuous_subtype_val.tendsto hf.fixedPoint).comp (hf.tendsto_iterate ⟨x₀, hxi⟩)
+    exact (continuous_subtypeVal.tendsto hf.fixedPoint).comp (hf.tendsto_iterate ⟨x₀, hxi⟩)
 
 /-- **Rus's Partition Characterization Theorem**: on a Hausdorff space, `T : X → X` is a weakly
 Picard operator if and only if `X` admits a partition into nonempty pairwise disjoint
@@ -333,10 +341,10 @@ theorem isWeaklyPicardOperator_iff_exists_partition {X : Type u} [TopologicalSpa
           ∀ i, IsPicardOperator ((hinv i).restrict T (P i) (P i)) := by
   constructor
   · intro hT
-    refine ⟨Function.fixedPoints T, fun p ↦ {x : X | weaklyPicardLimit T x = p.1},
+    refine ⟨Function.fixedPoints T, fun p ↦ {x : X | weaklyPicardLimit T x = p.val},
       ?_, ?_, ?_, ?_⟩
     · intro p
-      exact ⟨p.1, hT.weaklyPicardLimit_of_isFixedPt p.2⟩
+      exact ⟨p.val, hT.weaklyPicardLimit_of_isFixedPt p.property⟩
     · intro p q hpq
       refine Set.disjoint_left.mpr fun x hxp hxq ↦ hpq ?_
       exact Subtype.ext (hxp.symm.trans hxq)
@@ -344,16 +352,16 @@ theorem isWeaklyPicardOperator_iff_exists_partition {X : Type u} [TopologicalSpa
       simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       exact ⟨⟨weaklyPicardLimit T x, hT.isFixedPt_weaklyPicardLimit x⟩, rfl⟩
     · have hinv : ∀ p : Function.fixedPoints T,
-          Set.MapsTo T {x : X | weaklyPicardLimit T x = p.1}
-            {x : X | weaklyPicardLimit T x = p.1} := by
+          Set.MapsTo T {x : X | weaklyPicardLimit T x = p.val}
+            {x : X | weaklyPicardLimit T x = p.val} := by
         intro p x hx
-        change weaklyPicardLimit T (T x) = p.1
+        change weaklyPicardLimit T (T x) = p.val
         rw [hT.weaklyPicardLimit_apply_self x]
         exact hx
       refine ⟨hinv, fun p ↦ ?_⟩
-      let S : Set X := {x : X | weaklyPicardLimit T x = p.1}
-      have hpS : p.1 ∈ S := hT.weaklyPicardLimit_of_isFixedPt p.2
-      refine ⟨⟨p.1, hpS⟩, ?_, ?_⟩
+      let S : Set X := {x : X | weaklyPicardLimit T x = p.val}
+      have hpS : p.val ∈ S := hT.weaklyPicardLimit_of_isFixedPt p.property
+      refine ⟨⟨p.val, hpS⟩, ?_, ?_⟩
       · ext ⟨y, hy⟩
         simp only [Function.mem_fixedPoints_iff, Set.mem_singleton_iff, Subtype.mk.injEq]
         constructor
@@ -361,16 +369,16 @@ theorem isWeaklyPicardOperator_iff_exists_partition {X : Type u} [TopologicalSpa
           have hyfix : Function.IsFixedPt T y := congrArg Subtype.val hfix
           calc
             y = weaklyPicardLimit T y := (hT.weaklyPicardLimit_of_isFixedPt hyfix).symm
-            _ = p.1 := hy
+            _ = p.val := hy
         · rintro rfl
-          exact Subtype.ext p.2
+          exact Subtype.ext p.property
       · intro x₀
         rw [tendsto_subtype_rng]
         have hval : (fun n ↦ (((hinv p).restrict T S S)^[n] x₀ : X)) =
             fun n ↦ T^[n] (x₀ : X) :=
           funext fun n ↦ iterate_restrict_val (hinv p) n x₀
         rw [hval]
-        have hx₀ : weaklyPicardLimit T (x₀ : X) = p.1 := x₀.2
+        have hx₀ : weaklyPicardLimit T (x₀ : X) = p.val := x₀.property
         simpa only [hx₀] using hT.tendsto_iterate_weaklyPicardLimit (x₀ : X)
   · rintro ⟨Λ, P, -, -, hcov, hinv, hpic⟩
     exact isWeaklyPicardOperator_of_exists_cover P hcov hinv hpic
@@ -404,7 +412,7 @@ theorem isWeaklyPicardOperator_iff_exists_setPartition {X : Type u} [Topological
       exact hpic i
   · rintro ⟨P, -, -, hcov, hinv, hpic⟩
     refine isWeaklyPicardOperator_of_exists_cover (fun S : P ↦ (S : Set X)) ?_
-      (fun S ↦ hinv S.1 S.2) (fun S ↦ hpic S.1 S.2)
+      (fun S ↦ hinv S.val S.property) (fun S ↦ hpic S.val S.property)
     simpa only [Set.sUnion_eq_iUnion] using hcov
 
 /-! ### Data dependence for contractions -/
@@ -603,10 +611,10 @@ theorem not_isWeaklyPicardOperator_discontinuous_graphic_contraction :
     exact hnotwp (isWeaklyPicardOperator_of_dist_iterate_two_le hoc (by norm_num) (by norm_num) hgc)
   exact ⟨hgc, hnofix, hnotoc, hnotwp⟩
 
-/-- Exact sharpness of the Pompeiu–Hausdorff bound `γ / (1 - α)`: for `T x := x / 2` and
+/- Exact sharpness of the Pompeiu–Hausdorff bound `γ / (1 - α)`: for `T x := x / 2` and
 `S x := x / 2 + 1` on `ℝ` (`α = 1 / 2`, `γ = 1`),
 `hausdorffDist (Function.fixedPoints T) (Function.fixedPoints S) = 1 / (1 - 1 / 2)`. -/
-theorem hausdorffDist_fixedPoints_sharp_witness :
+example :
     let T : ℝ → ℝ := fun x ↦ x / 2
     let S : ℝ → ℝ := fun x ↦ x / 2 + 1
     (∀ x, dist (T (T x)) (T x) ≤ (1 / 2 : ℝ) * dist (T x) x) ∧

@@ -14,8 +14,10 @@ import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import PaperLib.Analysis.Matrix.Cholesky
 import PaperLib.Analysis.Matrix.HermitianInverse
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
@@ -74,6 +76,11 @@ the spectral theory of real-spectrum diagonalizable matrices ($\mathbb{D}_n$,
   `Matrix.PosDef.eigenvalues₀_diagSigmaBlock_inv_mul_weaklyLogSubmajorizedBy`,
   `Matrix.PosDef.prod_det_one_add_hyperbolicPow_inv_mul_le`,
   `Matrix.PosDef.eigenvalues₀_sigmaBlock_inv_mul_le`.
+
+## References
+
+* Tin-Yau Tam, Pingping Zhang, *Weak log majorization and determinantal inequalities*,
+  arXiv:1611.05108 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

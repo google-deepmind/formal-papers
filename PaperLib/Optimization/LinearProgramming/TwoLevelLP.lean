@@ -3,10 +3,10 @@ module
 public import PaperLib.Optimization.LinearProgramming.ParametricSensitivity
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Data.Finset.Sort
-public import TauCeti.Geometry.Convex.Cone.MinkowskiWeyl
 public import TauCeti.Topology.PL.Map
 
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 
 /-!
 # Two-Level Lexicographic Linear Programming, Basis Containment, and Piecewise Affinity
@@ -24,11 +24,12 @@ parametric bounded-polyhedral continuity/piecewise-affinity inside `namespace Li
    that every invertible basis of the standard-form Combined LP contains an invertible column-basis
    of the Primal LP (`exists_basis_subset_of_combinedStdMatrix_basis`), plus closedness of
    Combined-LP-optimal Primal-LP basis intervals (`isLexPrimalOptimal_basisPrimalVec_Icc_of_Ioo`).
-3. **Bounded polyhedral parametric two-level piecewise-affinity and continuity**: via Minkowski–Weyl
-   (`PointedCone.DualFG.fg`), every bounded polyhedron is a finite convex hull, yielding
-   convexity, piecewise-affinity (`TauCeti.IsPiecewiseAffineOn`), and continuity (via
-   `TauCeti.IsPiecewiseAffineOn.continuousOn`) for both single-level and two-level parametric
-   linear programs (`twoLevelPolyhedral_isPiecewiseAffineOn_and_continuousOn`).
+3. **Bounded polyhedral parametric two-level piecewise-affinity and continuity**: via upstream
+   Minkowski–Weyl (`TauCeti.isConvexPolyhedron_and_isBounded_iff_convexHull`), every bounded
+   polyhedron is a finite convex hull, yielding convexity, piecewise-affinity
+   (`TauCeti.IsPiecewiseAffineOn`), and continuity (via `TauCeti.IsPiecewiseAffineOn.continuousOn`)
+   for both single-level and two-level parametric linear programs
+   (`twoLevelPolyhedral_isPiecewiseAffineOn_and_continuousOn`).
 
 ## Main declarations
 
@@ -42,9 +43,14 @@ parametric bounded-polyhedral continuity/piecewise-affinity inside `namespace Li
 - `LinearProgramming.combinedStdMatrix`,
   `LinearProgramming.exists_basis_subset_of_combinedStdMatrix_basis`,
   `LinearProgramming.isLexPrimalOptimal_basisPrimalVec_Icc_of_Ioo`.
-- `LinearProgramming.polyhedral_eq_convexHull_finset_of_bounded`,
-  `LinearProgramming.lowerEnvelope_isPiecewiseAffineOn_of_finset`,
+- `LinearProgramming.lowerEnvelope_isPiecewiseAffineOn_of_finset`,
   `LinearProgramming.twoLevelPolyhedral_isPiecewiseAffineOn_and_continuousOn`.
+
+## References
+
+* Luc Cote, Andy Sun, *On Locational Marginal Emissions in Electricity Markets: A Two-Layered
+  Dispatch Mechanism and Its Fundamental Theorems*, arXiv:2603.19530 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -360,7 +366,7 @@ private lemma exists_col_basis_of_row_linearIndependent [Field K] {r : Type*}
   have := Fintype.ofFinite m
   have := Fintype.ofFinite r
   have hcol : Module.finrank K (Submodule.span K (Set.range A.col)) = Fintype.card m := by
-    simpa [Matrix.rank_eq_finrank_span_cols] using hrows.rank_matrix
+    simpa [Matrix.finrank_span_range_col] using hrows.rank_matrix
   obtain ⟨κ, a, ha_inj, ha_span, ha_ind⟩ := exists_linearIndependent' K A.col
   have : Fintype κ := Fintype.ofInjective a ha_inj
   have hcard : Fintype.card κ = Fintype.card m := by
@@ -386,7 +392,7 @@ theorem exists_basis_subset_of_combinedStdMatrix_basis [Field K] [DecidableEq m]
   have hM_rows : LinearIndependent K (fun i : m ↦ M.row (.inl i)) :=
     (Matrix.linearIndependent_rows_of_isUnit hM_unit).comp Sum.inl (fun _ _ h ↦ Sum.inl.inj h)
   let S : Finset n := Finset.univ.filter fun j ↦ Sum.inl j ∈ Set.range cols
-  let AS : Matrix m S K := Matrix.of fun i j ↦ A i j.1
+  let AS : Matrix m S K := Matrix.of fun i j ↦ A i j.val
   have hAS_rows : LinearIndependent K AS.row := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
@@ -404,7 +410,7 @@ theorem exists_basis_subset_of_combinedStdMatrix_basis [Field K] [DecidableEq m]
   let B : m ↪ n := e.trans ⟨Subtype.val, Subtype.val_injective⟩
   refine ⟨B, fun j hj ↦ ?_, ?_⟩
   · obtain ⟨i, rfl⟩ := Set.mem_range.mp hj
-    exact (Finset.mem_filter.mp (e i).2).2
+    exact (Finset.mem_filter.mp (e i).property).2
   · have hcols : LinearIndependent K (A.submatrix id B)ᵀ.row := by
       have heq : (A.submatrix id B)ᵀ.row = fun i ↦ AS.col (e i) := by
         ext i r; rfl
@@ -600,154 +606,17 @@ private lemma isPiecewiseAffineOn_of_Icc_cover {f : ℝ → ℝ} {D : Set ℝ} {
     (A := fun k ↦ ⟨φ k, (φ k).continuous_of_finiteDimensional⟩)
     (fun k ↦ isConvexPolyhedron_Icc (a k) (b k)) hcov heq
 
-private lemma exists_polyhedron_dualFG_cone {V ι : Type*} [Finite ι] [AddCommGroup V]
-    [Module ℝ V] (L : ι → V →ₗ[ℝ] ℝ) (rhs : ι → ℝ) :
-    ∃ C : PointedCone ℝ (V × ℝ),
-      C.DualFG (LinearMap.id : Module.Dual ℝ (V × ℝ) →ₗ[ℝ] Module.Dual ℝ (V × ℝ)) ∧
-        ∀ v t, (v, t) ∈ C ↔ 0 ≤ t ∧ ∀ i, L i v ≤ t * rhs i := by
-  classical
-  have := Fintype.ofFinite ι
-  let f₀ : Module.Dual ℝ (V × ℝ) := LinearMap.snd ℝ V ℝ
-  let fi : ι → Module.Dual ℝ (V × ℝ) := fun i ↦
-    rhs i • LinearMap.snd ℝ V ℝ - (L i).comp (LinearMap.fst ℝ V ℝ)
-  let s : Finset (Module.Dual ℝ (V × ℝ)) := insert f₀ (Finset.univ.image fi)
-  let idDual : Module.Dual ℝ (V × ℝ) →ₗ[ℝ] Module.Dual ℝ (V × ℝ) := LinearMap.id
-  let C : PointedCone ℝ (V × ℝ) :=
-    PointedCone.dual idDual (s : Set (Module.Dual ℝ (V × ℝ)))
-  refine ⟨C, ⟨s, rfl⟩, fun v t ↦ ?_⟩
-  simp only [C, PointedCone.mem_dual, idDual, LinearMap.id_apply, s,
-    Finset.mem_coe, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and]
-  constructor
-  · intro h
-    refine ⟨by simpa [f₀] using h (Or.inl rfl), fun i ↦ ?_⟩
-    have hi := h (Or.inr ⟨i, rfl⟩)
-    simp only [fi, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.snd_apply,
-      LinearMap.comp_apply, LinearMap.fst_apply, smul_eq_mul, sub_nonneg] at hi
-    rwa [mul_comm] at hi
-  · rintro ⟨ht, hL⟩ f (rfl | ⟨i, rfl⟩)
-    · simpa [f₀]
-    · simp only [fi, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.snd_apply,
-        LinearMap.comp_apply, LinearMap.fst_apply, smul_eq_mul, sub_nonneg]
-      rw [mul_comm]; exact hL i
-
-/-- **Minkowski–Weyl polytope theorem**: any bounded polyhedron in a finite-dimensional real
-normed space (`NormedAddCommGroup V`, `NormedSpace ℝ V`, `FiniteDimensional ℝ V`) defined by
-finitely many linear inequalities `L i v ≤ rhs i` equals `convexHull ℝ (S : Set V)` for a
-finite set `S : Finset V`. -/
-theorem polyhedral_eq_convexHull_finset_of_bounded {V ι : Type*} [Finite ι]
+private lemma isConvexPolyhedron_setOf_linearMap_le {V ι : Type*} [Finite ι]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    (L : ι → V →ₗ[ℝ] ℝ) (rhs : ι → ℝ)
-    (hbdd : Bornology.IsBounded { v : V | ∀ i, L i v ≤ rhs i }) :
-    ∃ S : Finset V, { v : V | ∀ i, L i v ≤ rhs i } = convexHull ℝ (S : Set V) := by
-  classical
-  let P : Set V := { v : V | ∀ i, L i v ≤ rhs i }
-  by_cases hPne : P.Nonempty
-  · obtain ⟨v₀, hv₀⟩ := hPne
-    obtain ⟨C, hDualFG, hC_iff⟩ := exists_polyhedron_dualFG_cone L rhs
-    have hFG : C.FG := hDualFG.fg
-    obtain ⟨G, hG⟩ := hFG
-    have hrecess : ∀ p ∈ G, p.2 = 0 → p.1 = 0 := fun ⟨u, t⟩ hp ht0 ↦ by
-      have hpC : (u, (0 : ℝ)) ∈ C := by
-        rw [← ht0, ← hG]; exact Submodule.subset_span hp
-      have hLu : ∀ i, L i u ≤ 0 := fun i ↦ by
-        simpa using ((hC_iff u 0).mp hpC).2 i
-      by_contra hu0
-      obtain ⟨R, hR⟩ := hbdd.exists_norm_le
-      have hray : ∀ r : ℝ, 0 ≤ r → v₀ + r • u ∈ P := fun r hr i ↦ by
-        rw [map_add, map_smul, smul_eq_mul]
-        have := mul_nonpos_of_nonneg_of_nonpos hr (hLu i)
-        linarith [hv₀ i]
-      have hunorm : 0 < ‖u‖ := norm_pos_iff.mpr hu0
-      let r : ℝ := (max R 0 + ‖v₀‖ + 1) / ‖u‖
-      have hr : 0 ≤ r := div_nonneg (by positivity) hunorm.le
-      have hle := hR (v₀ + r • u) (hray r hr)
-      have htri : r * ‖u‖ - ‖v₀‖ ≤ ‖v₀ + r • u‖ := by
-        have := norm_sub_le (v₀ + r • u) v₀
-        simp only [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr] at this
-        linarith
-      have hr_mul : r * ‖u‖ = max R 0 + ‖v₀‖ + 1 := by
-        dsimp only [r]; field_simp
-      linarith [le_max_left R 0]
-    have hG_nonneg : ∀ p ∈ G, 0 ≤ p.2 := fun ⟨u, t⟩ hp ↦ by
-      have hpC : (u, t) ∈ C := by rw [← hG]; exact Submodule.subset_span hp
-      exact ((hC_iff u t).mp hpC).1
-    let Gpos : Finset (V × ℝ) := G.filter (fun p ↦ 0 < p.2)
-    let S : Finset V := Gpos.image (fun p ↦ p.2⁻¹ • p.1)
-    refine ⟨S, Set.Subset.antisymm ?_ ?_⟩
-    · intro v hv
-      have hvC : (v, (1 : ℝ)) ∈ C :=
-        (hC_iff v 1).mpr ⟨zero_le_one, fun i ↦ by simpa using hv i⟩
-      rw [← hG] at hvC
-      let g : G → V × ℝ := fun p ↦ p.1
-      have hrange : Set.range g = (G : Set (V × ℝ)) := by ext x; simp [g]
-      rw [← hrange] at hvC
-      obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).mp hvC
-      have hc' : ∑ p : G, c p • p.1 = (v, (1 : ℝ)) := by
-        simpa only [g, Fintype.linearCombination_apply] using hc
-      have hc1 : (∑ p : G, (c p : ℝ) * p.1.2) = 1 := by
-        have hs : (∑ p : G, c p • p.1).2 = (1 : ℝ) := congrArg Prod.snd hc'
-        rw [Prod.snd_sum] at hs
-        refine (Finset.sum_congr rfl fun p _ ↦ ?_).trans hs
-        rfl
-      have hcv : (∑ p : G, (c p : ℝ) • p.1.1) = v := by
-        have hf : (∑ p : G, c p • p.1).1 = v := congrArg Prod.fst hc'
-        rw [Prod.fst_sum] at hf
-        refine (Finset.sum_congr rfl fun p _ ↦ ?_).trans hf
-        rfl
-      let w : (V × ℝ) → ℝ := fun p ↦
-        if hp : p ∈ G then (c ⟨p, hp⟩ : ℝ) * p.2 else 0
-      have hw_nonneg : ∀ p ∈ Gpos, 0 ≤ w p := fun p hp ↦ by
-        have hpG := (Finset.mem_filter.mp hp).1
-        simp only [w, dite_eq_left_of_eq_true (eq_true hpG)]
-        exact mul_nonneg (c ⟨p, hpG⟩).2 (hG_nonneg p hpG)
-      have hw_sum : ∑ p ∈ Gpos, w p = 1 := by
-        have hcoe : (∑ p : G, (c p : ℝ) * p.1.2) = ∑ p ∈ G, w p := by
-          rw [← Finset.sum_attach (s := G) (f := fun p ↦ w p)]
-          refine Finset.sum_congr rfl fun p _ ↦ ?_
-          simp only [w, dite_eq_left_of_eq_true (eq_true p.2)]
-        rw [← hc1, hcoe]
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun p hp hp_not ↦ ?_
-        simp only [Gpos, Finset.mem_filter, not_and, not_lt] at hp_not
-        have hp0 : p.2 = 0 := le_antisymm (hp_not hp) (hG_nonneg p hp)
-        simp [w, hp0]
-      have hw_comb : Gpos.centerMass w (fun p ↦ p.2⁻¹ • p.1) = v := by
-        rw [Finset.centerMass, hw_sum, inv_one, one_smul, ← hcv]
-        have hcoe : (∑ p : G, (c p : ℝ) • p.1.1) =
-            ∑ p ∈ G, (if hp : p ∈ G then (c ⟨p, hp⟩ : ℝ) • p.1 else 0) := by
-          rw [← Finset.sum_attach (s := G)]
-          refine Finset.sum_congr rfl fun p _ ↦ by simp [p.2]
-        rw [hcoe, ← Finset.sum_subset (Finset.filter_subset (fun p : V × ℝ ↦ 0 < p.2) G)]
-        · refine Finset.sum_congr rfl fun p hp ↦ ?_
-          have hpG : p ∈ G := (Finset.mem_filter.mp hp).1
-          have hpt : p.2 ≠ 0 := (Finset.mem_filter.mp hp).2.ne'
-          simp only [w, dite_eq_left_of_eq_true (eq_true hpG), smul_smul]
-          rw [mul_assoc, mul_inv_cancel₀ hpt, mul_one]
-        · intro p hp hp_not
-          simp only [Finset.mem_filter, not_and, not_lt] at hp_not
-          have hp0 : p.2 = 0 := le_antisymm (hp_not hp) (hG_nonneg p hp)
-          simp [hrecess p hp hp0]
-      rw [← hw_comb]
-      exact Finset.centerMass_mem_convexHull Gpos hw_nonneg (by rw [hw_sum]; exact zero_lt_one)
-        (fun p hp ↦ Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hp))
-    · have hconvP : Convex ℝ P := fun x hx y hy a b ha hb hab i ↦ by
-        rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-        have hxi := mul_le_mul_of_nonneg_left (hx i) ha
-        have hyi := mul_le_mul_of_nonneg_left (hy i) hb
-        calc a * (L i) x + b * (L i) y ≤ a * rhs i + b * rhs i := add_le_add hxi hyi
-          _ = rhs i := by rw [← add_mul, hab, one_mul]
-      refine convexHull_min (fun s hs ↦ ?_) hconvP
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hs)
-      have hpG : p ∈ G := (Finset.mem_filter.mp hp).1
-      have hpt : 0 < p.2 := (Finset.mem_filter.mp hp).2
-      have hpC : p ∈ C := by rw [← hG]; exact Submodule.subset_span hpG
-      have hscaled : (p.2⁻¹ • p.1, (1 : ℝ)) ∈ C := by
-        have hmem := C.smul_mem (inv_pos.mpr hpt).le hpC
-        rwa [Prod.smul_mk, smul_eq_mul, inv_mul_cancel₀ hpt.ne'] at hmem
-      have hL := ((hC_iff (p.2⁻¹ • p.1) 1).mp hscaled).2
-      intro i; simpa using hL i
-  · refine ⟨∅, ?_⟩
-    simp only [Finset.coe_empty, convexHull_empty]
-    exact Set.not_nonempty_iff_eq_empty.mp hPne
+    (L : ι → V →ₗ[ℝ] ℝ) (rhs : ι → ℝ) :
+    TauCeti.IsConvexPolyhedron { v : V | ∀ i, L i v ≤ rhs i } := by
+  let g : ι → V →ᴬ[ℝ] ℝ := fun i ↦
+    (L i).toContinuousLinearMap.toContinuousAffineMap - ContinuousAffineMap.const ℝ V (rhs i)
+  have hset : { v : V | ∀ i, L i v ≤ rhs i } = { v : V | ∀ i, g i v ≤ 0 } := by
+    ext v
+    simp [g]
+  rw [hset]
+  exact TauCeti.isConvexPolyhedron_setOf_forall g
 
 private lemma lowerEnvelope_convexOn_and_closed {S : Finset (ℝ × ℝ)} :
     let K := convexHull ℝ (S : Set (ℝ × ℝ))
@@ -969,25 +838,25 @@ private lemma lowerEnvelope_exists_Icc_cover (S : Finset (ℝ × ℝ)) :
       have hM_pos : 0 < M := by omega
       -- For each `k : Fin M`, `xs[k] < xs[k+1]` and no `p ∈ S` falls strictly between them.
       have hpiece : ∀ k : Fin M, ∃ φ : ℝ →ᵃ[ℝ] ℝ,
-          Set.EqOn v φ (D ∩ Set.Icc (xs[k.1]) (xs[k.1 + 1])) := fun k ↦ by
-        have hk0 : k.1 < xs.length := by omega
-        have hk1 : k.1 + 1 < xs.length := by omega
-        let t₀ := xs[k.1]
-        let t₁ := xs[k.1 + 1]
-        have ht_lt : t₀ < t₁ := List.pairwise_iff_getElem.mp hxs_strict k.1 (k.1 + 1) hk0 hk1
+          Set.EqOn v φ (D ∩ Set.Icc (xs[k.val]) (xs[k.val + 1])) := fun k ↦ by
+        have hk0 : k.val < xs.length := by omega
+        have hk1 : k.val + 1 < xs.length := by omega
+        let t₀ := xs[k.val]
+        let t₁ := xs[k.val + 1]
+        have ht_lt : t₀ < t₁ := List.pairwise_iff_getElem.mp hxs_strict k.val (k.val + 1) hk0 hk1
           (Nat.lt_succ_self _)
         have hgap : ∀ p ∈ S, p.1 ≤ t₀ ∨ t₁ ≤ p.1 := fun p hp ↦ by
           have hmem : p.1 ∈ xs := (Finset.mem_sort (· ≤ ·)).mpr (Finset.mem_image_of_mem _ hp)
           obtain ⟨j, hj, hj_eq⟩ := List.mem_iff_getElem.mp hmem
           rw [← hj_eq]
-          rcases le_or_gt j k.1 with hjk | hjk
+          rcases le_or_gt j k.val with hjk | hjk
           · rcases eq_or_lt_of_le hjk with rfl | hjk_lt
             · exact Or.inl le_rfl
-            · exact Or.inl (List.pairwise_iff_getElem.mp hxs_sorted j k.1 hj hk0 hjk_lt)
-          · have hk1j : k.1 + 1 ≤ j := hjk
+            · exact Or.inl (List.pairwise_iff_getElem.mp hxs_sorted j k.val hj hk0 hjk_lt)
+          · have hk1j : k.val + 1 ≤ j := hjk
             rcases eq_or_lt_of_le hk1j with rfl | hk1_lt
             · exact Or.inr le_rfl
-            · exact Or.inr (List.pairwise_iff_getElem.mp hxs_sorted (k.1 + 1) j hk1 hj hk1_lt)
+            · exact Or.inr (List.pairwise_iff_getElem.mp hxs_sorted (k.val + 1) j hk1 hj hk1_lt)
         -- Show `t₀, t₁ ∈ D` since `t₀, t₁ ∈ Prod.fst '' S`.
         have ht0_mem : t₀ ∈ D := by
           have hmem : t₀ ∈ S.image Prod.fst :=
@@ -1104,7 +973,7 @@ private lemma lowerEnvelope_exists_Icc_cover (S : Finset (ℝ × ℝ)) :
           have hsub0 : φ α - v α ≤ 0 := nonpos_of_mul_nonpos_right hzero hμ0
           linarith [hle2]
       choose φ hφ using hpiece
-      refine ⟨M, fun k ↦ xs[k.1], fun k ↦ xs[k.1 + 1], φ, ?_, hφ⟩
+      refine ⟨M, fun k ↦ xs[k.val], fun k ↦ xs[k.val + 1], φ, ?_, hφ⟩
       intro α hα
       obtain ⟨hα_min, hα_max⟩ := hD_bounds α hα
       -- Find `k : Fin M` with `xs[k] ≤ α ≤ xs[k+1]`.
@@ -1200,7 +1069,8 @@ theorem twoLevelPolyhedral_isPiecewiseAffineOn_and_continuousOn
   let D : Set ℝ := { α | ∃ x, (α, x) ∈ P }
   let v : ℝ → ℝ := fun α ↦ sInf { y | ∃ x, (α, x) ∈ P ∧ obj₁ x = y }
   let E : ℝ → ℝ := fun α ↦ sInf { y | ∃ x, (α, x) ∈ P ∧ obj₁ x = v α ∧ obj₂ x = y }
-  obtain ⟨S, hPS⟩ := polyhedral_eq_convexHull_finset_of_bounded F rhs hbdd
+  obtain ⟨S, hPS⟩ := TauCeti.isConvexPolyhedron_and_isBounded_iff_convexHull.mp
+    ⟨isConvexPolyhedron_setOf_linearMap_le F rhs, hbdd⟩
   let π₁ : (ℝ × (n → ℝ)) →ₗ[ℝ] (ℝ × ℝ) :=
     { toFun := fun z ↦ (z.1, obj₁ z.2)
       map_add' := fun a b ↦ by simp [map_add]
@@ -1260,7 +1130,8 @@ theorem twoLevelPolyhedral_isPiecewiseAffineOn_and_continuousOn
     let Pk : Set (ℝ × (n → ℝ)) := { z | ∀ i, Fk i z ≤ rhsk i }
     have hPk_sub : Pk ⊆ P := fun z hz i ↦ by simpa [Fk, rhsk] using hz (.inl i)
     have hPk_bdd : Bornology.IsBounded Pk := hbdd.subset hPk_sub
-    obtain ⟨Sk, hPkSk⟩ := polyhedral_eq_convexHull_finset_of_bounded Fk rhsk hPk_bdd
+    obtain ⟨Sk, hPkSk⟩ := TauCeti.isConvexPolyhedron_and_isBounded_iff_convexHull.mp
+      ⟨isConvexPolyhedron_setOf_linearMap_le Fk rhsk, hPk_bdd⟩
     let π₂ : (ℝ × (n → ℝ)) →ₗ[ℝ] (ℝ × ℝ) :=
       { toFun := fun z ↦ (z.1, obj₂ z.2)
         map_add' := fun a b ↦ by simp [map_add]

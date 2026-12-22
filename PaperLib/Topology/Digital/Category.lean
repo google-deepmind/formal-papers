@@ -58,6 +58,12 @@ lattice cycle realizations and non-existence obstructions in $\mathbb{Z}^n$.
   `DigitalTopology.isRadiusTwoLocalDigitalIso_wrap_scSixCycle2D`,
   `DigitalTopology.not_isPointedDigitalContractible_scSixCycle2D`,
   `DigitalTopology.not_exists_isSimpleClosedCurve_digitalGridGraph_two_two_five`.
+
+## References
+
+* Sang-Eon Han, *Digital $k$-continuity, digital $k$-isomorphism, local $k$-isomorphism, radius
+  $2$-local $k$-isomorphism, and digital $k$-homotopy*, arXiv:2309.02960 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -100,15 +106,15 @@ lemma graph_def (X : DigitalImage) :
 
 /-- Ambient grid-graph adjacency characterization of `DigitalImage.graph`. -/
 lemma graph_adj_iff {X : DigitalImage} {u v : X.carrier} :
-    X.graph.Adj u v ↔ (SimpleGraph.digitalGridGraph X.dim X.adjParam).Adj u.1 v.1 :=
+    X.graph.Adj u v ↔ (SimpleGraph.digitalGridGraph X.dim X.adjParam).Adj u.val v.val :=
   Iff.rfl
 
 /-- Simplified coordinate-distance adjacency characterization in `DigitalImage.graph`. -/
 @[simp, grind =]
 lemma graph_adj {X : DigitalImage} {u v : X.carrier} :
     X.graph.Adj u v ↔
-      u ≠ v ∧ Combinatorics.Grid.intLInfDist u.1 v.1 ≤ 1 ∧
-        Combinatorics.Grid.intL1Dist u.1 v.1 ≤ X.adjParam := by
+      u ≠ v ∧ Combinatorics.Grid.intLInfDist u.val v.val ≤ 1 ∧
+        Combinatorics.Grid.intL1Dist u.val v.val ≤ X.adjParam := by
   rw [graph_adj_iff, SimpleGraph.digitalGridGraph_adj, Subtype.coe_ne_coe]
 
 /-- The $k(t, n)$-adjacency connectivity number of the digital image `X`. -/
@@ -131,22 +137,22 @@ def intLine : DigitalImage where
 
 /-- Graph isomorphism identifying `DigitalImage.intLine.graph` with `SimpleGraph.intLineGraph`. -/
 def intLineGraphEquiv : intLine.graph ≃g SimpleGraph.intLineGraph where
-  toFun x := SimpleGraph.digitalGridGraphOneIsoIntLineGraph x.1
+  toFun x := SimpleGraph.digitalGridGraphOneIsoIntLineGraph x.val
   invFun z := ⟨SimpleGraph.digitalGridGraphOneIsoIntLineGraph.symm z, Set.mem_univ _⟩
-  left_inv x := Subtype.ext (SimpleGraph.digitalGridGraphOneIsoIntLineGraph.symm_apply_apply x.1)
+  left_inv x := Subtype.ext (SimpleGraph.digitalGridGraphOneIsoIntLineGraph.symm_apply_apply x.val)
   right_inv z := SimpleGraph.digitalGridGraphOneIsoIntLineGraph.apply_symm_apply z
   map_rel_iff' {x y} := by
-    exact SimpleGraph.digitalGridGraphOneIsoIntLineGraph.map_rel_iff (a := x.1) (b := y.1)
+    exact SimpleGraph.digitalGridGraphOneIsoIntLineGraph.map_rel_iff (a := x.val) (b := y.val)
 
 /-- Definitional unfolding of the underlying map of `DigitalImage.intLineGraphEquiv`. -/
 lemma intLineGraphEquiv_def :
-    (intLineGraphEquiv : intLine.carrier → ℤ) = fun x ↦ x.1 ⟨0, Nat.one_pos⟩ :=
+    (intLineGraphEquiv : intLine.carrier → ℤ) = fun x ↦ x.val ⟨0, Nat.one_pos⟩ :=
   rfl
 
 /-- Forward action of `DigitalImage.intLineGraphEquiv`: coordinate `0` evaluation. -/
 @[simp, grind =]
 lemma intLineGraphEquiv_apply (x : intLine.carrier) :
-    intLineGraphEquiv x = x.1 ⟨0, Nat.one_pos⟩ :=
+    intLineGraphEquiv x = x.val ⟨0, Nat.one_pos⟩ :=
   rfl
 
 /-- Inverse action of `DigitalImage.intLineGraphEquiv`: constant $1$-tuple in `Set.univ`. -/
@@ -1209,8 +1215,8 @@ theorem not_isStrongDigitalDeformationRetract_scSixCycle2DPair :
   have hconst : (Subtype.val ∘ r : scSixCycle2DPair.image.carrier →
       scSixCycle2DPair.image.carrier) = fun _ ↦ ⟨scSixCycle2D 0, 0, rfl⟩ := by
     funext x
-    have hx : (r x).1 ∈ ({⟨scSixCycle2D 0, 0, rfl⟩} : Set scSixCycle2DPair.image.carrier) :=
-      (r x).2
+    have hx : (r x).val ∈ ({⟨scSixCycle2D 0, 0, rfl⟩} : Set scSixCycle2DPair.image.carrier) :=
+      (r x).property
     rw [Set.mem_singleton_iff] at hx
     exact hx
   have hpt : scSixCycle2DPair.image.graph.IsPointedBoxerContractible

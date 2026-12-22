@@ -37,6 +37,11 @@ continuity, and second-countable Borel measurable space structure.
   `NeuralNetwork.AffineLayer.instMeasurableSpace`, `NeuralNetwork.AffineLayer.instBorelSpace`:
   Hausdorff second-countable topological vector space and Borel measurable space instances on
   `AffineLayer m n`, together with `continuous_hadamard` and `continuous_eval_uncurry`.
+
+## References
+
+* Finley Devlin, Jaron Sanders, *Dropout Neural Network Training Viewed from a Percolation
+  Perspective*, arXiv:2512.13853 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

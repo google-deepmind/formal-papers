@@ -105,6 +105,12 @@ infinite product spaces, and positive and sharpness witnesses:
   `Optimization.not_isContractiveCompressor_of_one_lt`,
   `Optimization.not_isDetContractiveCompressor_of_one_lt`,
   `Optimization.exists_nontrivial_condContractiveCompressor_witness`.
+
+## References
+
+* Jihao Xin, Ivan Ilin, Shunkang Zhang, Marco Canini, Peter Richtárik, *Kimad: Adaptive Gradient
+  Compression with Bandwidth Awareness*, arXiv:2312.08053 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -903,8 +909,8 @@ private lemma measurePreserving_restrict_prod_eval {ι Ξ : Type*}
         (Measure.pi fun i : ↥(s ∪ {j}) ↦ μ i)
         ((Measure.pi fun i : s ↦ μ i).prod (Measure.pi fun i : ({j} : Finset ι) ↦ μ i)) :=
     (measurePreserving_piFinsetUnion hdj μ).symm
-  have hdef : (default : ({j} : Finset ι)).1 = j :=
-    Finset.mem_singleton.mp (default : ({j} : Finset ι)).2
+  have hdef : (default : ({j} : Finset ι)).val = j :=
+    Finset.mem_singleton.mp (default : ({j} : Finset ι)).property
   have huniq :
       MeasurePreserving (MeasurableEquiv.piUnique (fun _ : ({j} : Finset ι) ↦ Ξ))
         (Measure.pi fun i : ({j} : Finset ι) ↦ μ i) (μ j) := by

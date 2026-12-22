@@ -4,7 +4,7 @@ public import PaperLib.Probability.MarkovChain.PositiveRecurrence
 public import PaperLib.Probability.MarkovChain.PotentialTheory
 
 import PaperLib.Probability.MarkovChain.FosterDrift
-import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
 
 /-!
@@ -17,19 +17,16 @@ countable state spaces (Foster 1953; Mertens–Samuel-Cahn–Zamir 1978; Fayolle
 Starting from the minimal exterior Dirichlet characterization of entrance hitting probabilities, we
 prove the extended nonnegative superharmonic transience criterion
 (`isTransient_of_lyapunov_ennreal`) and the bounded real supermartingale transience criteria
-(`isTransient_of_lyapunov_bounded` and `isTransient_of_lyapunov_bounded_finite`). Combining the
-quadratic exponential upper bound `e ^ u ≤ 1 + u + u ^ 2` for `u ≤ 1 / 2`
-(`exp_le_one_add_add_sq_of_le_half`) with exponential tilting `x ↦ e ^ (-α * f x)` yields the
-Fayolle–Malyshev–Menshikov bounded-jump positive-drift transience criteria
-(`isTransient_of_fayolle_lyapunov` and `isTransient_of_fayolle_lyapunov_finite`). Finally, we apply
-`isTransient_of_fayolle_lyapunov` to the biased nearest-neighbor integer walk (`p = 2 / 3`) and
-positive-recurrent Markov chain on `ℕ` showing that the boundary-dominance hypothesis
-`∃ k, ∀ a ∈ A, f a < f k` cannot be omitted.
+(`isTransient_of_lyapunov_bounded` and `isTransient_of_lyapunov_bounded_finite`). Combining
+Bernstein's quadratic exponential upper bound (`Real.exp_le_one_add_add_sq_div_of_le`) with
+exponential tilting `x ↦ e ^ (-α * f x)` yields the Fayolle–Malyshev–Menshikov bounded-jump
+positive-drift transience criteria (`isTransient_of_fayolle_lyapunov` and
+`isTransient_of_fayolle_lyapunov_finite`). Finally, we apply `isTransient_of_fayolle_lyapunov` to
+the biased nearest-neighbor integer walk (`p = 2 / 3`) and positive-recurrent Markov chain on `ℕ`
+showing that the boundary-dominance hypothesis `∃ k, ∀ a ∈ A, f a < f k` cannot be omitted.
 
 ## Main declarations
 
-* `ProbabilityTheory.exp_le_one_add_add_sq_of_le_half`: quadratic upper bound
-  `Real.exp u ≤ 1 + u + u ^ 2` for `u ≤ 1 / 2`.
 * `ProbabilityTheory.Kernel.isTransient_of_lyapunov_ennreal`,
   `ProbabilityTheory.Kernel.isTransient_of_lyapunov_bounded`,
   `ProbabilityTheory.Kernel.isTransient_of_lyapunov_bounded_finite`: exterior superharmonic and
@@ -40,6 +37,11 @@ positive-recurrent Markov chain on `ℕ` showing that the boundary-dominance hyp
 * `ProbabilityTheory.Kernel.isTransient_integerWalk_two_thirds_of_fayolle`,
   `ProbabilityTheory.Kernel.exists_isPositiveRecurrent_fayolle_without_exceeding_set`: concrete
   application to the biased walk on `ℤ` and boundary-dominance sharpness witness on `ℕ`.
+
+## References
+
+* Dan Andrei Tudor, *A Transience Criterion for Uniformly Bounded Markov Chains with
+  Asymptotically Zero Mean Drift*, arXiv:2510.03937 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,67 +50,6 @@ open Filter Function MeasureTheory ProbabilityTheory Set TauCeti.Probability
 open scoped ENNReal BigOperators
 
 namespace ProbabilityTheory
-
-/-- **Quadratic upper bound for the real exponential function.** For every real number `u ≤ 1 / 2`,
-`Real.exp u ≤ 1 + u + u ^ 2`. -/
-theorem exp_le_one_add_add_sq_of_le_half {u : ℝ} (hu : u ≤ 1 / 2) :
-    Real.exp u ≤ 1 + u + u ^ 2 := by
-  have hexp_half : Real.exp (1 / 2) < 2 := by
-    have hsq : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by
-      rw [sq, ← Real.exp_add]; norm_num
-    nlinarith [Real.exp_pos (1 / 2), Real.exp_one_lt_d9, hsq]
-  let g₁ : ℝ → ℝ := fun x ↦ 1 + 2 * x - Real.exp x
-  let g : ℝ → ℝ := fun x ↦ 1 + x + x ^ 2 - Real.exp x
-  have hg₁_deriv (x : ℝ) : HasDerivAt g₁ (2 - Real.exp x) x := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ (1 : ℝ) + 2 * t) (0 + 2 * 1) x :=
-      (hasDerivAt_const x (1 : ℝ)).add (HasDerivAt.const_mul 2 (hasDerivAt_id' x))
-    have hsub : HasDerivAt g₁ ((0 + 2 * 1) - Real.exp x) x :=
-      h1.sub (Real.hasDerivAt_exp x)
-    convert hsub using 1; ring
-  have hg_deriv (x : ℝ) : HasDerivAt g (g₁ x) x := by
-    have hsq : HasDerivAt (fun t : ℝ ↦ t ^ 2) (2 * x) x := by
-      simpa using hasDerivAt_pow 2 x
-    have h1 : HasDerivAt (fun t : ℝ ↦ (1 : ℝ) + t + t ^ 2) ((0 + 1) + 2 * x) x :=
-      ((hasDerivAt_const x (1 : ℝ)).add (hasDerivAt_id' x)).add hsq
-    have hsub : HasDerivAt g (((0 + 1) + 2 * x) - Real.exp x) x :=
-      h1.sub (Real.hasDerivAt_exp x)
-    dsimp only [g₁]
-    convert hsub using 1; ring
-  have hg₁_mono : MonotoneOn g₁ (Set.Iic (1 / 2)) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Iic (1 / 2))
-      (fun x _ ↦ (hg₁_deriv x).continuousAt.continuousWithinAt)
-      (fun x _ ↦ (hg₁_deriv x).differentiableAt.differentiableWithinAt) fun x hx ↦ ?_
-    rw [interior_Iic] at hx
-    rw [(hg₁_deriv x).deriv]
-    linarith [Real.exp_le_exp.mpr (le_of_lt hx)]
-  have hg0 : g 0 = 0 := by simp [g]
-  have hg₁0 : g₁ 0 = 0 := by simp [g₁]
-  have hgu : 0 ≤ g u := by
-    rcases le_or_gt u 0 with hu0 | hu0
-    · have hant : AntitoneOn g (Set.Icc u 0) := by
-        refine antitoneOn_of_deriv_nonpos (convex_Icc u 0)
-          (fun x _ ↦ (hg_deriv x).continuousAt.continuousWithinAt)
-          (fun x _ ↦ (hg_deriv x).differentiableAt.differentiableWithinAt) fun x hx ↦ ?_
-        rw [(hg_deriv x).deriv]
-        have hx0 : x ≤ 0 := (interior_subset hx).2
-        have hle := hg₁_mono (Set.mem_Iic.mpr (hx0.trans (by norm_num)))
-          (Set.mem_Iic.mpr (by norm_num)) hx0
-        linarith [hg₁0]
-      have hle := hant (Set.left_mem_Icc.mpr hu0) (Set.right_mem_Icc.mpr hu0) hu0
-      linarith [hg0]
-    · have hmono : MonotoneOn g (Set.Icc 0 u) := by
-        refine monotoneOn_of_deriv_nonneg (convex_Icc 0 u)
-          (fun x _ ↦ (hg_deriv x).continuousAt.continuousWithinAt)
-          (fun x _ ↦ (hg_deriv x).differentiableAt.differentiableWithinAt) fun x hx ↦ ?_
-        rw [(hg_deriv x).deriv]
-        obtain ⟨hx0, hxu⟩ := interior_subset hx
-        have hle := hg₁_mono (Set.mem_Iic.mpr (by norm_num))
-          (Set.mem_Iic.mpr (hxu.trans hu)) hx0
-        linarith [hg₁0]
-      have hle := hmono (Set.left_mem_Icc.mpr hu0.le) (Set.right_mem_Icc.mpr hu0.le) hu0.le
-      linarith [hg0]
-  dsimp only [g] at hgu
-  linarith
 
 namespace Kernel
 
@@ -167,10 +108,10 @@ theorem isTransient_of_lyapunov_ennreal
   intro hx₀
   have hae_a₀ := hx₀.ae_hittingAfter_ne_top_of_isIrreducible (Measure.dirac k) a₀
   have hae_A : ∀ᵐ ω ∂markovChainLaw (Measure.dirac k) κ,
-      hittingAfter (fun n ω ↦ ω n) A 0 ω ≠ ⊤ := by
+      Function.hittingAfter ω A 0 ≠ ⊤ := by
     filter_upwards [hae_a₀] with ω hω htop
     apply hω
-    rw [hittingAfter_eq_top_iff] at htop ⊢
+    rw [Function.hittingAfter_eq_top_iff] at htop ⊢
     intro j hj hmem
     exact htop j hj ((Set.mem_singleton_iff.mp hmem) ▸ ha₀)
   have hprob_eq_one : κ.entranceProb A k = 1 :=
@@ -298,7 +239,12 @@ theorem isTransient_of_fayolle_lyapunov
     rcases le_or_gt |f x - f y| d with hle | hgt
     · have hu_le : α * (f x - f y) ≤ 1 / 2 :=
         (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hle) hα_pos.le).trans hαd
-      have hexp_le := exp_le_one_add_add_sq_of_le_half hu_le
+      have hexp_le :
+          Real.exp (α * (f x - f y)) ≤ 1 + α * (f x - f y) + (α * (f x - f y)) ^ 2 := by
+        have h := Real.exp_le_one_add_add_sq_div_of_le (x := α * (f x - f y)) (c := 3 / 2)
+          (by linarith) (by norm_num) (by norm_num)
+        norm_num at h
+        exact h
       have hgy_sub : g y - g x = g x * (Real.exp (α * (f x - f y)) - 1) := by
         dsimp only [g]
         rw [mul_sub, mul_one, ← Real.exp_add]

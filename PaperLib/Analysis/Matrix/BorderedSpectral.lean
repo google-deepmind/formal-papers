@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 
 import PaperLib.LinearAlgebra.Matrix.BlockBorder
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Spectral Theory and One-Step Inversion of Bordered Symmetric Matrices
@@ -64,6 +66,11 @@ reconstruction for bordered matrices `Matrix.symBorderMatrix A a h` on `Fin (n +
 ## Formalization notes
 
 None.
+
+## References
+
+* Tomasz Maciążek, Uzy Smilansky, *Can one hear a matrix? Recovering a real symmetric matrix
+  from its spectral data*, arXiv:2106.01819 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -858,7 +865,7 @@ theorem borderedEigenvector_def
 private lemma ne_of_interlacing {lam : Fin n → ℝ} {mu : Fin (n + 1) → ℝ}
     (hmu : StrictMono mu) (hinter : ∀ i : Fin n, mu i.castSucc < lam i ∧ lam i < mu i.succ)
     (k : Fin (n + 1)) (r : Fin n) : mu k ≠ lam r := by
-  rcases le_or_gt k.1 r.1 with hle | hgt
+  rcases le_or_gt k.val r.val with hle | hgt
   · exact ((hmu.monotone (show k ≤ r.castSucc from hle)).trans_lt (hinter r).1).ne
   · exact ((hinter r).2.trans_le (hmu.monotone (show r.succ ≤ k from hgt))).ne'
 
@@ -916,7 +923,7 @@ theorem nodalProd_div_nodalEraseProd_neg_pos {lam : Fin n → ℝ} {mu : Fin (n 
   have hcard1 : (Finset.Ioi r.castSucc).card = (Finset.Ioi r).card + 1 := by
     rw [Fin.card_Ioi, Fin.card_Ioi]
     simp only [Fin.val_castSucc]
-    have hr : r.1 < n := r.2
+    have hr : r.val < n := r.isLt
     omega
   rw [nodalProd_def, nodalEraseProd_def, hP1, hP2, hfilt1, hfilt2, hcard1, pow_succ']
   have hpow : (-1 : ℝ) ^ (Finset.Ioi r).card ≠ 0 := pow_ne_zero _ (by norm_num)
@@ -939,7 +946,7 @@ theorem nodalProd_div_nodalEraseProd_last_pos {lam : Fin n → ℝ} {mu : Fin (n
   obtain ⟨p2, hp2, hP2⟩ := prod_filter_sign_eq (Finset.univ.erase k) (fun j ↦ mu k - mu j) hne_mu
   let t1 : Finset (Fin n) := Finset.univ.filter fun r ↦ mu k - lam r < 0
   let t2 : Finset (Fin (n + 1)) := Finset.Ioi k
-  have ht1 : ∀ r : Fin n, r ∈ t1 ↔ k.1 ≤ r.1 := fun r ↦ by
+  have ht1 : ∀ r : Fin n, r ∈ t1 ↔ k.val ≤ r.val := fun r ↦ by
     simp only [t1, Finset.mem_filter, Finset.mem_univ, true_and, sub_neg]
     constructor
     · intro hlt
@@ -960,8 +967,8 @@ theorem nodalProd_div_nodalEraseProd_last_pos {lam : Fin n → ℝ} {mu : Fin (n
         rw [Fin.val_succ]; exact Nat.lt_succ_of_le ((ht1 r).mp hr))))
       (fun _ _ _ _ h ↦ Fin.succ_injective _ h)
       (fun j hj ↦ ?_)
-    have hj_lt : k.1 < j.1 := Fin.lt_def.mp (Finset.mem_Ioi.mp hj)
-    exact ⟨⟨j.1 - 1, by omega⟩, (ht1 _).mpr (by dsimp; omega), Fin.ext (by dsimp; omega)⟩
+    have hj_lt : k.val < j.val := Fin.lt_def.mp (Finset.mem_Ioi.mp hj)
+    exact ⟨⟨j.val - 1, by omega⟩, (ht1 _).mpr (by dsimp; omega), Fin.ext (by dsimp; omega)⟩
   have ht1_eq : (Finset.univ.filter fun r : Fin n ↦ mu k - lam r < 0) = t1 := rfl
   rw [nodalProd_def, nodalEraseProd_def, hP1, hP2, ht1_eq, hfilt2, hcard]
   have hpow : (-1 : ℝ) ^ t2.card ≠ 0 := pow_ne_zero _ (by norm_num)
@@ -1192,11 +1199,11 @@ theorem eigenvaluesInc_symBorderMatrix_borderedOffDiag {A : Matrix (Fin n) (Fin 
       hwb_coe, muRev]
     exact symBorderMatrix_mulVec_borderedEigenvector hb hlam hmu hinter hs _
   have heig_rev := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (isSymmetric_toEuclideanLin_iff.mpr hM) finrank_euclideanSpace wbRev hmuRev_ant hwbRev
+    (isSymmetric_toEuclideanLin_iff.mpr hM) finrank_euclideanSpace wbRev.toBasis hmuRev_ant hwbRev
   refine ⟨fun k ↦ ?_, wb, fun k ↦ ?_⟩
   · have hk := congrFun heig_rev k.rev
     rw [IsHermitian.eigenvaluesInc_def, IsHermitian.eigenvalues₀]
-    have hklt : k.1 < n + 1 := by simpa using k.isLt
+    have hklt : k.val < n + 1 := by simpa using k.isLt
     simpa only [muRev, Fin.rev_rev] using hk.trans (congrArg mu (Fin.ext (by simp; omega)))
   · refine ⟨hwb_coe k, ?_, ?_⟩
     · rw [hwb_coe]

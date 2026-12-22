@@ -35,6 +35,12 @@ Constructs the canonical cell modules `TemperleyLiebRep.CellModule R δ n k` of
   `TemperleyLiebRep.lastPairedSubmodule`, `TemperleyLiebRep.lastPairedIncl`,
   `TemperleyLiebRep.exists_mem_twoSidedIdeal_e_last_smul_eq`: last-pair subspace, intertwining,
   and deterministic shift-right generation.
+
+## References
+
+* Jarmo Hietarinta, Paul Martin, Eric C. Rowell, *Solutions to the constant Yang-Baxter
+  equation: additive charge conservation in three dimensions*, arXiv:2310.03816 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,22 +71,22 @@ scoped instance instUniqueHalfDiagramSelf (n : ℕ) : Unique (HalfDiagram n n) w
   default := trivialHalfDiagram n
   uniq D := Subtype.ext <| Perm.ext fun x ↦ by
     have hu : ({y : Fin n | D.val y = y} : Finset (Fin n)) = Finset.univ :=
-      Finset.eq_univ_of_card _ (by simp [D.2.2])
+      Finset.eq_univ_of_card _ (by simp [D.property.2])
     simpa using (Finset.ext_iff.mp hu x).mpr (mem_univ x)
 
 theorem exists_eq_succ_of_lt {n k : ℕ} (hk : k < n) (D : HalfDiagram n k) :
-    ∃ i : Fin (n - 1), (D.val ⟨i.1, by omega⟩ : ℕ) = i.1 + 1 := by
-  have hhd := Perm.isHalfDiagram_iff.mp D.2.1
-  have hne : D.val ≠ 1 := fun h1 ↦ by have hc := D.2.2; simp [h1] at hc; omega
+    ∃ i : Fin (n - 1), (D.val ⟨i.val, by omega⟩ : ℕ) = i.val + 1 := by
+  have hhd := Perm.isHalfDiagram_iff.mp D.property.1
+  have hne : D.val ≠ 1 := fun h1 ↦ by have hc := D.property.2; simp [h1] at hc; omega
   obtain ⟨a, ha, hmin⟩ := Perm.IsNoncrossingMatching.exists_forall_apply_eq_self hhd.2.1 hhd.1 hne
-  have hadj : (D.val a : ℕ) = a.1 + 1 := by
+  have hadj : (D.val a : ℕ) = a.val + 1 := by
     by_contra hns
-    have hlt : a.1 + 1 < (D.val a : ℕ) := by have : a.1 < (D.val a : ℕ) := ha; omega
-    let x : Fin n := ⟨a.1 + 1, by have := (D.val a).isLt; omega⟩
+    have hlt : a.val + 1 < (D.val a : ℕ) := by have : a.val < (D.val a : ℕ) := ha; omega
+    let x : Fin n := ⟨a.val + 1, by have := (D.val a).isLt; omega⟩
     have h1 : a < x := Fin.lt_def.mpr (by simp [x])
     have h2 : x < D.val a := Fin.lt_def.mpr (by simpa [x] using hlt)
     exact hhd.2.2 h1 h2 (hmin x h1 h2)
-  refine ⟨⟨a.1, by have := (D.val a).isLt; omega⟩, by simpa using hadj⟩
+  refine ⟨⟨a.val, by have := (D.val a).isLt; omega⟩, by simpa using hadj⟩
 
 end Combinatorics
 
@@ -88,7 +94,7 @@ end Combinatorics
 
 section Capping
 private theorem halfDiagram_involutive {n k : ℕ} (D : HalfDiagram n k) :
-    Function.Involutive D.val := (Perm.isHalfDiagram_iff.mp D.2.1).1
+    Function.Involutive D.val := (Perm.isHalfDiagram_iff.mp D.property.1).1
 private theorem apply_ne_of_mem_uIoo {n : ℕ} {σ : Perm (Fin n)} (hσ : σ.IsHalfDiagram)
     {p x : Fin n} (hx : x ∈ Set.uIoo p (σ p)) : σ x ≠ x := by
   have hhd := Perm.isHalfDiagram_iff.mp hσ
@@ -96,7 +102,7 @@ private theorem apply_ne_of_mem_uIoo {n : ℕ} {σ : Perm (Fin n)} (hσ : σ.IsH
   · rw [Set.uIoo_of_lt h] at hx; exact hhd.2.2 hx.1 hx.2
   · simp [← h] at hx
   · rw [Set.uIoo_of_gt h] at hx; exact hhd.2.2 hx.1 (by rw [hhd.1 p]; exact hx.2)
-private theorem mem_uIoo_adj_iff {n : ℕ} {a b p q : Fin n} (hab : (b : ℕ) = a.1 + 1)
+private theorem mem_uIoo_adj_iff {n : ℕ} {a b p q : Fin n} (hab : (b : ℕ) = a.val + 1)
     (hpa : p ≠ a) (hpb : p ≠ b) (hqa : q ≠ a) (hqb : q ≠ b) :
     a ∈ Set.uIoo p q ↔ b ∈ Set.uIoo p q := by
   simp only [Set.uIoo, Set.mem_Ioo, Fin.lt_def]
@@ -104,7 +110,7 @@ private theorem mem_uIoo_adj_iff {n : ℕ} {a b p q : Fin n} (hab : (b : ℕ) = 
   have := Fin.val_ne_of_ne hqa; have := Fin.val_ne_of_ne hqb
   rcases le_total p q with hpq | hqp <;>
     simp only [inf_of_le_left, sup_of_le_right, inf_of_le_right, sup_of_le_left, *] <;> omega
-private theorem mem_uIoo_xor_iff {n : ℕ} {x a b u v : Fin n} (hab : (b : ℕ) = a.1 + 1)
+private theorem mem_uIoo_xor_iff {n : ℕ} {x a b u v : Fin n} (hab : (b : ℕ) = a.val + 1)
     (hxa : x ≠ a) (hxb : x ≠ b) (hxu : x ≠ u) (hxv : x ≠ v) :
     x ∈ Set.uIoo u v ↔ (x ∈ Set.uIoo a u ↔ x ∉ Set.uIoo b v) := by
   simp only [Set.uIoo, Set.mem_Ioo, Fin.lt_def]
@@ -214,7 +220,7 @@ private theorem isHalfDiagram_capPerm_of_defect {n : ℕ} {σ : Perm (Fin n)} (h
       (fun h ↦ hna (by rwa [← ha', ← h])) (fun h ↦ hnu (by rwa [← h]))]
     exact ⟨(hnc.apply_mem_uIoo_iff hinv p y).mpr hy, apply_ne_of_mem_uIoo hσ hy⟩
 private theorem isHalfDiagram_capPerm {n : ℕ} {σ : Perm (Fin n)} (hσ : σ.IsHalfDiagram)
-    {a b : Fin n} (hab_adj : (b : ℕ) = a.1 + 1) (hloop : σ a ≠ b)
+    {a b : Fin n} (hab_adj : (b : ℕ) = a.val + 1) (hloop : σ a ≠ b)
     (hzero : ¬ (σ a = a ∧ σ b = b)) : (capPerm σ a b).IsHalfDiagram := by
   have hab : a ≠ b := Fin.ne_of_lt (Fin.lt_def.mpr (by omega))
   have hempty : Set.uIoo a b = ∅ := by
@@ -292,57 +298,59 @@ private theorem isHalfDiagram_capPerm {n : ℕ} {σ : Perm (Fin n)} (hσ : σ.Is
 /-- Capping surgery on a half-diagram `D : HalfDiagram n k` at adjacent sites `i` and `i + 1`,
 valid whenever `(i, i + 1)` is neither already an arc nor a pair of defects. -/
 def capHalfDiagram {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) : HalfDiagram n k :=
-  ⟨capPerm D.val ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩,
-    isHalfDiagram_capPerm D.2.1 rfl hloop hzero, by rw [capPerm_card_fixed D.val, D.2.2]⟩
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) : HalfDiagram n k :=
+  ⟨capPerm D.val ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩,
+    isHalfDiagram_capPerm D.property.1 rfl hloop hzero, by rw [capPerm_card_fixed D.val,
+      D.property.2]⟩
 
 @[simp] theorem capHalfDiagram_val_left {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) :
-    (capHalfDiagram i D hloop hzero).val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩ :=
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) :
+    (capHalfDiagram i D hloop hzero).val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩ :=
   capPerm_left (halfDiagram_involutive D) (by simp [Fin.ext_iff]) hzero
 
 @[simp] theorem capHalfDiagram_val_right {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) :
-    (capHalfDiagram i D hloop hzero).val ⟨i.1 + 1, by omega⟩ = ⟨i.1, by omega⟩ :=
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) :
+    (capHalfDiagram i D hloop hzero).val ⟨i.val + 1, by omega⟩ = ⟨i.val, by omega⟩ :=
   capPerm_right (halfDiagram_involutive D) (by simp [Fin.ext_iff]) hzero
 
 @[simp] theorem capHalfDiagram_val_partner_left {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩))
-    (ha : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1, by omega⟩) :
-    (capHalfDiagram i D hloop hzero).val (D.val ⟨i.1, by omega⟩) =
-      if D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩ then D.val ⟨i.1, by omega⟩
-      else D.val ⟨i.1 + 1, by omega⟩ := capPerm_partner_left (by simp [Fin.ext_iff]) ha
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩))
+    (ha : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val, by omega⟩) :
+    (capHalfDiagram i D hloop hzero).val (D.val ⟨i.val, by omega⟩) =
+      if D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩ then D.val ⟨i.val, by omega⟩
+      else D.val ⟨i.val + 1, by omega⟩ := capPerm_partner_left (by simp [Fin.ext_iff]) ha
 
 @[simp] theorem capHalfDiagram_val_partner_right {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩))
-    (hb : D.val ⟨i.1 + 1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) :
-    (capHalfDiagram i D hloop hzero).val (D.val ⟨i.1 + 1, by omega⟩) =
-      if D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ then D.val ⟨i.1 + 1, by omega⟩
-      else D.val ⟨i.1, by omega⟩ :=
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩))
+    (hb : D.val ⟨i.val + 1, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) :
+    (capHalfDiagram i D hloop hzero).val (D.val ⟨i.val + 1, by omega⟩) =
+      if D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ then D.val ⟨i.val + 1, by omega⟩
+      else D.val ⟨i.val, by omega⟩ :=
   capPerm_partner_right (halfDiagram_involutive D) (by simp [Fin.ext_iff]) hb
 
 theorem capHalfDiagram_val_of_not_mem {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩))
-    {x : Fin n} (hxa : x ≠ ⟨i.1, by omega⟩) (hxb : x ≠ ⟨i.1 + 1, by omega⟩)
-    (hxu : x ≠ D.val ⟨i.1, by omega⟩) (hxv : x ≠ D.val ⟨i.1 + 1, by omega⟩) :
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩))
+    {x : Fin n} (hxa : x ≠ ⟨i.val, by omega⟩) (hxb : x ≠ ⟨i.val + 1, by omega⟩)
+    (hxu : x ≠ D.val ⟨i.val, by omega⟩) (hxv : x ≠ D.val ⟨i.val + 1, by omega⟩) :
     (capHalfDiagram i D hloop hzero).val x = D.val x :=
   capPerm_of_not_mem (halfDiagram_involutive D) hxa hxb hxu hxv
 
 theorem capHalfDiagram_val_apply {n k : ℕ} (i : Fin (n - 1)) (D : HalfDiagram n k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) (x : Fin n) :
-    (capHalfDiagram i D hloop hzero).val x = if x = ⟨i.1, by omega⟩ then ⟨i.1 + 1, by omega⟩
-      else if x = ⟨i.1 + 1, by omega⟩ then ⟨i.1, by omega⟩
-      else if D.val x = ⟨i.1, by omega⟩ then
-        if D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩ then x else D.val ⟨i.1 + 1, by omega⟩
-      else if D.val x = ⟨i.1 + 1, by omega⟩ then
-        if D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ then x else D.val ⟨i.1, by omega⟩
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) (x : Fin n) :
+    (capHalfDiagram i D hloop hzero).val x = if x = ⟨i.val, by omega⟩ then ⟨i.val + 1, by omega⟩
+      else if x = ⟨i.val + 1, by omega⟩ then ⟨i.val, by omega⟩
+      else if D.val x = ⟨i.val, by omega⟩ then
+        if D.val ⟨i.val + 1, by omega⟩ =
+          ⟨i.val + 1, by omega⟩ then x else D.val ⟨i.val + 1, by omega⟩
+      else if D.val x = ⟨i.val + 1, by omega⟩ then
+        if D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ then x else D.val ⟨i.val, by omega⟩
       else D.val x := capPerm_apply (halfDiagram_involutive D) (by simp [Fin.ext_iff]) hzero x
 
 end Capping
@@ -357,36 +365,36 @@ universe u
 def cellGenMatrix (R : Type u) [CommSemiring R] (δ : R) (n k : ℕ)
     (i : Fin (n - 1)) : Matrix (HalfDiagram n k) (HalfDiagram n k) R :=
   Matrix.of fun D' D ↦
-    let a : Fin n := ⟨i.1, by omega⟩; let b : Fin n := ⟨i.1 + 1, by omega⟩
+    let a : Fin n := ⟨i.val, by omega⟩; let b : Fin n := ⟨i.val + 1, by omega⟩
     if hloop : D.val a = b then if D' = D then δ else 0
     else if hzero : D.val a = a ∧ D.val b = b then 0
     else if D' = capHalfDiagram i D hloop hzero then 1 else 0
 
 theorem cellGenMatrix_def (R : Type u) [CommSemiring R] (δ : R) (n k : ℕ) (i : Fin (n - 1)) :
     cellGenMatrix R δ n k i = Matrix.of fun D' D ↦
-      let a : Fin n := ⟨i.1, by omega⟩; let b : Fin n := ⟨i.1 + 1, by omega⟩
+      let a : Fin n := ⟨i.val, by omega⟩; let b : Fin n := ⟨i.val + 1, by omega⟩
       if hloop : D.val a = b then if D' = D then δ else 0
       else if hzero : D.val a = a ∧ D.val b = b then 0
       else if D' = capHalfDiagram i D hloop hzero then 1 else 0 := by rfl
 
 @[simp] theorem cellGenMatrix_apply_eq_loop {R : Type u} [CommSemiring R] (δ : R) {n k : ℕ}
     (i : Fin (n - 1)) {D' D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    (hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     cellGenMatrix R δ n k i D' D = if D' = D then δ else 0 := by
   rw [cellGenMatrix_def]; simp [hloop]
 
 @[simp] theorem cellGenMatrix_apply_zero {R : Type u} [CommSemiring R] (δ : R) {n k : ℕ}
-    (i : Fin (n - 1)) {D' D : HalfDiagram n k} (hzero : D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    (i : Fin (n - 1)) {D' D : HalfDiagram n k} (hzero : D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     cellGenMatrix R δ n k i D' D = 0 := by
   rw [cellGenMatrix_def]
-  have hne : (⟨i.1, by omega⟩ : Fin n) ≠ ⟨i.1 + 1, by omega⟩ := by simp [Fin.ext_iff]
+  have hne : (⟨i.val, by omega⟩ : Fin n) ≠ ⟨i.val + 1, by omega⟩ := by simp [Fin.ext_iff]
   simp [hzero.1, hzero.2, hne]
 
 @[simp] theorem cellGenMatrix_apply_move {R : Type u} [CommSemiring R] (δ : R) {n k : ℕ}
     (i : Fin (n - 1)) {D' D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) :
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) :
     cellGenMatrix R δ n k i D' D = if D' = capHalfDiagram i D hloop hzero then 1 else 0 := by
   rw [cellGenMatrix_def]; simp [hloop, hzero]
 private theorem matrix_eq_of_mulVec_single {R : Type u} [CommSemiring R] {ι : Type*}
@@ -395,18 +403,18 @@ private theorem matrix_eq_of_mulVec_single {R : Type u} [CommSemiring R] {ι : T
   ext y x; simpa [Matrix.mulVec_single] using congrFun (h x) y
 private theorem cellGenMatrix_mulVec_single_of_loop {R : Type u} [CommSemiring R] (δ : R)
     {n k : ℕ} (i : Fin (n - 1)) {D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    (hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     cellGenMatrix R δ n k i *ᵥ Pi.single D 1 = δ • Pi.single D 1 := by
   ext D'; simp [Matrix.mulVec_single, hloop, Pi.single_apply]
 private theorem cellGenMatrix_mulVec_single_of_zero {R : Type u} [CommSemiring R] (δ : R)
-    {n k : ℕ} (i : Fin (n - 1)) {D : HalfDiagram n k} (hzero : D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    {n k : ℕ} (i : Fin (n - 1)) {D : HalfDiagram n k} (hzero : D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     cellGenMatrix R δ n k i *ᵥ Pi.single D 1 = 0 := by
   ext D'; simp [Matrix.mulVec_single, hzero]
 private theorem cellGenMatrix_mulVec_single_of_move {R : Type u} [CommSemiring R] (δ : R)
     {n k : ℕ} (i : Fin (n - 1)) {D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.1, by omega⟩ =
-      ⟨i.1, by omega⟩ ∧ D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) :
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩) (hzero : ¬ (D.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧ D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) :
     cellGenMatrix R δ n k i *ᵥ Pi.single D 1 = Pi.single (capHalfDiagram i D hloop hzero) 1 := by
   ext D'; simp [Matrix.mulVec_single, hloop, hzero, Pi.single_apply]
 
@@ -414,11 +422,11 @@ theorem cellGenMatrix_mul_self (R : Type u) [CommSemiring R] (δ : R) (n k : ℕ
     cellGenMatrix R δ n k i * cellGenMatrix R δ n k i = δ • cellGenMatrix R δ n k i := by
   refine matrix_eq_of_mulVec_single fun D ↦ ?_
   rw [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
-  by_cases hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩
+  by_cases hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩
   · rw [cellGenMatrix_mulVec_single_of_loop δ i hloop, Matrix.mulVec_smul,
       cellGenMatrix_mulVec_single_of_loop δ i hloop]
-  · by_cases hzero : D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-        D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩
+  · by_cases hzero : D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+        D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩
     · simp [cellGenMatrix_mulVec_single_of_zero δ i hzero]
     · rw [cellGenMatrix_mulVec_single_of_move δ i hloop hzero,
         cellGenMatrix_mulVec_single_of_loop δ i (capHalfDiagram_val_left i D hloop hzero)]
@@ -459,72 +467,73 @@ private theorem capPerm_adj_eq {n : ℕ} {σ : Perm (Fin n)} (hσ : Function.Inv
         ite_eq_right (by rw [hτx]; exact hσxb), hτx]
 private theorem cap_cap_adj_of_loop {n k : ℕ} {i j : Fin (n - 1)}
     (hadj : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) {D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
-    ∃ (hjl : D.val ⟨j.1, by omega⟩ ≠ ⟨j.1 + 1, by omega⟩)
-      (hjz : ¬ (D.val ⟨j.1, by omega⟩ = ⟨j.1, by omega⟩ ∧
-        D.val ⟨j.1 + 1, by omega⟩ = ⟨j.1 + 1, by omega⟩))
-      (hil : (capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩)
-      (hiz : ¬ ((capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-        (capHalfDiagram j D hjl hjz).val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)),
+    (hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩) :
+    ∃ (hjl : D.val ⟨j.val, by omega⟩ ≠ ⟨j.val + 1, by omega⟩)
+      (hjz : ¬ (D.val ⟨j.val, by omega⟩ = ⟨j.val, by omega⟩ ∧
+        D.val ⟨j.val + 1, by omega⟩ = ⟨j.val + 1, by omega⟩))
+      (hil : (capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩)
+      (hiz : ¬ ((capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+        (capHalfDiagram j D hjl hjz).val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)),
       capHalfDiagram i (capHalfDiagram j D hjl hjz) hil hiz = D := by
   have hinv := halfDiagram_involutive D
-  have hloop' : D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1, by omega⟩ := by rw [← hloop, hinv]
+  have hloop' : D.val ⟨i.val + 1, by omega⟩ = ⟨i.val, by omega⟩ := by rw [← hloop, hinv]
   rcases hadj with hij | hji
-  · have hj_eq : (⟨j.1, by omega⟩ : Fin n) = ⟨i.1 + 1, by omega⟩ := Fin.ext hij.symm
-    have hD_j : D.val ⟨j.1, by omega⟩ = ⟨i.1, by omega⟩ := by rw [hj_eq]; exact hloop'
-    have hjl : D.val ⟨j.1, by omega⟩ ≠ ⟨j.1 + 1, by omega⟩ := by
+  · have hj_eq : (⟨j.val, by omega⟩ : Fin n) = ⟨i.val + 1, by omega⟩ := Fin.ext hij.symm
+    have hD_j : D.val ⟨j.val, by omega⟩ = ⟨i.val, by omega⟩ := by rw [hj_eq]; exact hloop'
+    have hjl : D.val ⟨j.val, by omega⟩ ≠ ⟨j.val + 1, by omega⟩ := by
       rw [hD_j]; simp [Fin.ext_iff]; omega
-    have hjz : ¬ (D.val ⟨j.1, by omega⟩ = ⟨j.1, by omega⟩ ∧
-        D.val ⟨j.1 + 1, by omega⟩ = ⟨j.1 + 1, by omega⟩) := by
+    have hjz : ¬ (D.val ⟨j.val, by omega⟩ = ⟨j.val, by omega⟩ ∧
+        D.val ⟨j.val + 1, by omega⟩ = ⟨j.val + 1, by omega⟩) := by
       rintro ⟨h1, _⟩; rw [hD_j] at h1; exact absurd (congrArg Fin.val h1) (by simp; omega)
-    have hDj_b : (capHalfDiagram j D hjl hjz).val ⟨i.1 + 1, by omega⟩ = ⟨j.1 + 1, by omega⟩ := by
+    have hDj_b : (capHalfDiagram j D hjl hjz).val ⟨i.val + 1, by omega⟩ =
+      ⟨j.val + 1, by omega⟩ := by
       rw [← hj_eq]; exact capHalfDiagram_val_left j D hjl hjz
-    have hil : (capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩ := by
+    have hil : (capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩ := by
       intro h; have := congrArg (capHalfDiagram j D hjl hjz).val h
       rw [halfDiagram_involutive _, hDj_b] at this; exact absurd (congrArg Fin.val this) (by
         simp; omega)
-    have hiz : ¬ ((capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-        (capHalfDiagram j D hjl hjz).val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩) := by
+    have hiz : ¬ ((capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+        (capHalfDiagram j D hjl hjz).val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩) := by
       rintro ⟨_, h2⟩; rw [hDj_b] at h2; exact absurd (congrArg Fin.val h2) (by simp; omega)
     refine ⟨hjl, hjz, hil, hiz, Subtype.ext ?_⟩
     have hτ : (capHalfDiagram j D hjl hjz).val =
-        capPerm D.val ⟨i.1 + 1, by omega⟩ ⟨j.1 + 1, by omega⟩ := by dsimp [capHalfDiagram]; rw
+        capPerm D.val ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩ := by dsimp [capHalfDiagram]; rw
           [hj_eq]
-    have hcap := capPerm_adj_eq hinv ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ ⟨j.1 + 1, by omega⟩
+    have hcap := capPerm_adj_eq hinv ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ ⟨j.val + 1, by omega⟩
       (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
       hloop (by rwa [← hj_eq]) (by rwa [← hτ])
-    change capPerm (capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = D.val
+    change capPerm (capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = D.val
     rw [hτ]; exact hcap
-  · have hj1_eq : (⟨j.1 + 1, by omega⟩ : Fin n) = ⟨i.1, by omega⟩ := Fin.ext hji
-    have hD_j1 : D.val ⟨j.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩ := by rw [hj1_eq]; exact hloop
-    have hjl : D.val ⟨j.1, by omega⟩ ≠ ⟨j.1 + 1, by omega⟩ := by
+  · have hj1_eq : (⟨j.val + 1, by omega⟩ : Fin n) = ⟨i.val, by omega⟩ := Fin.ext hji
+    have hD_j1 : D.val ⟨j.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩ := by rw [hj1_eq]; exact hloop
+    have hjl : D.val ⟨j.val, by omega⟩ ≠ ⟨j.val + 1, by omega⟩ := by
       intro h; have := congrArg D.val h; rw [hinv, hD_j1] at this
       exact absurd (congrArg Fin.val this) (by simp; omega)
-    have hjz : ¬ (D.val ⟨j.1, by omega⟩ = ⟨j.1, by omega⟩ ∧
-        D.val ⟨j.1 + 1, by omega⟩ = ⟨j.1 + 1, by omega⟩) := by
+    have hjz : ¬ (D.val ⟨j.val, by omega⟩ = ⟨j.val, by omega⟩ ∧
+        D.val ⟨j.val + 1, by omega⟩ = ⟨j.val + 1, by omega⟩) := by
       rintro ⟨_, h2⟩; rw [hD_j1] at h2; exact absurd (congrArg Fin.val h2) (by simp; omega)
-    have hDj_a : (capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ = ⟨j.1, by omega⟩ := by
+    have hDj_a : (capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ = ⟨j.val, by omega⟩ := by
       rw [← hj1_eq]; exact capHalfDiagram_val_right j D hjl hjz
-    have hil : (capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩ := by
+    have hil : (capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩ := by
       rw [hDj_a]; simp [Fin.ext_iff]; omega
-    have hiz : ¬ ((capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-        (capHalfDiagram j D hjl hjz).val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩) := by
+    have hiz : ¬ ((capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+        (capHalfDiagram j D hjl hjz).val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩) := by
       rintro ⟨h1, _⟩; rw [hDj_a] at h1; exact absurd (congrArg Fin.val h1) (by simp; omega)
     refine ⟨hjl, hjz, hil, hiz, Subtype.ext ?_⟩
-    have hab_j : (⟨j.1, by omega⟩ : Fin n) ≠ ⟨j.1 + 1, by omega⟩ := by simp [Fin.ext_iff]
-    have hab_i : (⟨i.1, by omega⟩ : Fin n) ≠ ⟨i.1 + 1, by omega⟩ := by simp [Fin.ext_iff]
+    have hab_j : (⟨j.val, by omega⟩ : Fin n) ≠ ⟨j.val + 1, by omega⟩ := by simp [Fin.ext_iff]
+    have hab_i : (⟨i.val, by omega⟩ : Fin n) ≠ ⟨i.val + 1, by omega⟩ := by simp [Fin.ext_iff]
     have hτ : (capHalfDiagram j D hjl hjz).val =
-        capPerm D.val ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ := by
+        capPerm D.val ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ := by
       dsimp [capHalfDiagram]; rw [capPerm_swap_endpoints hinv hab_j hjz, hj1_eq]
-    have hcap := capPerm_adj_eq hinv ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ ⟨j.1, by omega⟩
+    have hcap := capPerm_adj_eq hinv ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ ⟨j.val, by omega⟩
       hab_i.symm (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega) hloop'
       (fun ⟨h1, _⟩ ↦ hab_i (h1.symm.trans hloop)) (by rw [← hτ]; exact fun ⟨h1, h2⟩ ↦ hiz ⟨h2,
         h1⟩)
-    change capPerm (capHalfDiagram j D hjl hjz).val ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = D.val
+    change capPerm (capHalfDiagram j D hjl hjz).val ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = D.val
     rw [capPerm_swap_endpoints (halfDiagram_involutive _) hab_i hiz, hτ]; exact hcap
 private theorem cellGenMatrix_mul_adj_mulVec_single_of_loop {R : Type u} [CommSemiring R] (δ : R)
     {n k : ℕ} {i j : Fin (n - 1)} (hadj : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i)
-    {D : HalfDiagram n k} (hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    {D : HalfDiagram n k} (hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     cellGenMatrix R δ n k i *ᵥ (cellGenMatrix R δ n k j *ᵥ Pi.single D 1) = Pi.single D 1 := by
   obtain ⟨hjl, hjz, hil, hiz, hcap⟩ := cap_cap_adj_of_loop hadj hloop
   rw [cellGenMatrix_mulVec_single_of_move δ j hjl hjz,
@@ -536,11 +545,11 @@ theorem cellGenMatrix_mul_adj (R : Type u) [CommSemiring R] (δ : R) (n k : ℕ)
       cellGenMatrix R δ n k i := by
   refine matrix_eq_of_mulVec_single fun D ↦ ?_
   rw [mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-  by_cases hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩
+  by_cases hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩
   · rw [cellGenMatrix_mulVec_single_of_loop δ i hloop, Matrix.mulVec_smul, Matrix.mulVec_smul,
       cellGenMatrix_mul_adj_mulVec_single_of_loop δ hadj hloop]
-  · by_cases hzero : D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-        D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩
+  · by_cases hzero : D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+        D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩
     · simp [cellGenMatrix_mulVec_single_of_zero δ i hzero]
     · rw [cellGenMatrix_mulVec_single_of_move δ i hloop hzero]
       exact cellGenMatrix_mul_adj_mulVec_single_of_loop δ hadj
@@ -728,21 +737,21 @@ private theorem capPerm_comm {n : ℕ} {σ : Perm (Fin n)} (hσ : Function.Invol
         (fun h ↦ hxb1 (by rw [← hτ₂ b₁, ← h, hτ₂x])), hτ₁x, hτ₂x]
 private theorem cap_comm_mulVec_single_of_loop {R : Type u} [CommSemiring R] (δ : R)
     {n k : ℕ} {i j : Fin (n - 1)} {a₁ b₁ a₂ b₂ : Fin n}
-    (ha₁ : a₁ = ⟨i.1, by omega⟩) (hb₁ : b₁ = ⟨i.1 + 1, by omega⟩)
-    (ha₂ : a₂ = ⟨j.1, by omega⟩) (hb₂ : b₂ = ⟨j.1 + 1, by omega⟩)
+    (ha₁ : a₁ = ⟨i.val, by omega⟩) (hb₁ : b₁ = ⟨i.val + 1, by omega⟩)
+    (ha₂ : a₂ = ⟨j.val, by omega⟩) (hb₂ : b₂ = ⟨j.val + 1, by omega⟩)
     (h12a : a₁ ≠ a₂) (h12b : a₁ ≠ b₂) (h22a : b₁ ≠ a₂) (h22b : b₁ ≠ b₂)
     {D : HalfDiagram n k} (hi_loop : D.val a₁ = b₁) :
     cellGenMatrix R δ n k i *ᵥ (cellGenMatrix R δ n k j *ᵥ Pi.single D 1) =
       cellGenMatrix R δ n k j *ᵥ (cellGenMatrix R δ n k i *ᵥ Pi.single D 1) := by
   subst ha₁ hb₁ ha₂ hb₂; have hinv := halfDiagram_involutive D
-  by_cases hj_loop : D.val ⟨j.1, by omega⟩ = ⟨j.1 + 1, by omega⟩
+  by_cases hj_loop : D.val ⟨j.val, by omega⟩ = ⟨j.val + 1, by omega⟩
   · simp [cellGenMatrix_mulVec_single_of_loop δ j hj_loop,
       cellGenMatrix_mulVec_single_of_loop δ i hi_loop, Matrix.mulVec_smul]
-  · by_cases hj_zero : D.val ⟨j.1, by omega⟩ = ⟨j.1, by omega⟩ ∧
-        D.val ⟨j.1 + 1, by omega⟩ = ⟨j.1 + 1, by omega⟩
+  · by_cases hj_zero : D.val ⟨j.val, by omega⟩ = ⟨j.val, by omega⟩ ∧
+        D.val ⟨j.val + 1, by omega⟩ = ⟨j.val + 1, by omega⟩
     · simp [cellGenMatrix_mulVec_single_of_zero δ j hj_zero,
         cellGenMatrix_mulVec_single_of_loop δ i hi_loop, Matrix.mulVec_smul]
-    · have hDj : (capHalfDiagram j D hj_loop hj_zero).val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩
+    · have hDj : (capHalfDiagram j D hj_loop hj_zero).val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩
       := by
         rw [capHalfDiagram_val_of_not_mem j D hj_loop hj_zero h12a h12b
           (fun h ↦ h22a (by have := congrArg D.val h; rwa [hi_loop, hinv] at this))
@@ -753,22 +762,22 @@ private theorem cap_comm_mulVec_single_of_loop {R : Type u} [CommSemiring R] (δ
         cellGenMatrix_mulVec_single_of_move δ j hj_loop hj_zero]
 private theorem cap_comm_mulVec_single_of_zero {R : Type u} [CommSemiring R] (δ : R)
     {n k : ℕ} {i j : Fin (n - 1)} {a₁ b₁ a₂ b₂ : Fin n}
-    (ha₁ : a₁ = ⟨i.1, by omega⟩) (hb₁ : b₁ = ⟨i.1 + 1, by omega⟩)
-    (ha₂ : a₂ = ⟨j.1, by omega⟩) (hb₂ : b₂ = ⟨j.1 + 1, by omega⟩)
+    (ha₁ : a₁ = ⟨i.val, by omega⟩) (hb₁ : b₁ = ⟨i.val + 1, by omega⟩)
+    (ha₂ : a₂ = ⟨j.val, by omega⟩) (hb₂ : b₂ = ⟨j.val + 1, by omega⟩)
     (h12a : a₁ ≠ a₂) (h12b : a₁ ≠ b₂) (h22a : b₁ ≠ a₂) (h22b : b₁ ≠ b₂)
     {D : HalfDiagram n k} (hi_zero : D.val a₁ = a₁ ∧ D.val b₁ = b₁) :
     cellGenMatrix R δ n k i *ᵥ (cellGenMatrix R δ n k j *ᵥ Pi.single D 1) =
       cellGenMatrix R δ n k j *ᵥ (cellGenMatrix R δ n k i *ᵥ Pi.single D 1) := by
   subst ha₁ hb₁ ha₂ hb₂; have hinv := halfDiagram_involutive D
   rw [cellGenMatrix_mulVec_single_of_zero δ i hi_zero, Matrix.mulVec_zero]
-  by_cases hj_loop : D.val ⟨j.1, by omega⟩ = ⟨j.1 + 1, by omega⟩
+  by_cases hj_loop : D.val ⟨j.val, by omega⟩ = ⟨j.val + 1, by omega⟩
   · simp [cellGenMatrix_mulVec_single_of_loop δ j hj_loop, Matrix.mulVec_smul,
       cellGenMatrix_mulVec_single_of_zero δ i hi_zero]
-  · by_cases hj_zero : D.val ⟨j.1, by omega⟩ = ⟨j.1, by omega⟩ ∧
-        D.val ⟨j.1 + 1, by omega⟩ = ⟨j.1 + 1, by omega⟩
+  · by_cases hj_zero : D.val ⟨j.val, by omega⟩ = ⟨j.val, by omega⟩ ∧
+        D.val ⟨j.val + 1, by omega⟩ = ⟨j.val + 1, by omega⟩
     · simp [cellGenMatrix_mulVec_single_of_zero δ j hj_zero]
-    · have hDj : (capHalfDiagram j D hj_loop hj_zero).val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-          (capHalfDiagram j D hj_loop hj_zero).val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩ :=
+    · have hDj : (capHalfDiagram j D hj_loop hj_zero).val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+          (capHalfDiagram j D hj_loop hj_zero).val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩ :=
         ⟨by rw [capHalfDiagram_val_of_not_mem j D hj_loop hj_zero h12a h12b
             (fun h ↦ h12a (by have := congrArg D.val h; rwa [hi_zero.1, hinv] at this))
             (fun h ↦ h12b (by have := congrArg D.val h; rwa [hi_zero.1, hinv] at this)),
@@ -806,8 +815,8 @@ private theorem cap_comm_mulVec_single_of_lt {R : Type u} [CommSemiring R] (δ :
     {n k : ℕ} {i j : Fin (n - 1)} (hdist : (i : ℕ) + 2 ≤ j) (D : HalfDiagram n k) :
     cellGenMatrix R δ n k i *ᵥ (cellGenMatrix R δ n k j *ᵥ Pi.single D 1) =
       cellGenMatrix R δ n k j *ᵥ (cellGenMatrix R δ n k i *ᵥ Pi.single D 1) := by
-  let a₁ : Fin n := ⟨i.1, by omega⟩; let b₁ : Fin n := ⟨i.1 + 1, by omega⟩
-  let a₂ : Fin n := ⟨j.1, by omega⟩; let b₂ : Fin n := ⟨j.1 + 1, by omega⟩
+  let a₁ : Fin n := ⟨i.val, by omega⟩; let b₁ : Fin n := ⟨i.val + 1, by omega⟩
+  let a₂ : Fin n := ⟨j.val, by omega⟩; let b₂ : Fin n := ⟨j.val + 1, by omega⟩
   have hab₁ : a₁ ≠ b₁ := by simp [a₁, b₁, Fin.ext_iff]
   have hab₂ : a₂ ≠ b₂ := by simp [a₂, b₂, Fin.ext_iff]
   have h12a : a₁ ≠ a₂ := by simp [a₁, a₂, Fin.ext_iff]; omega
@@ -900,8 +909,8 @@ theorem cellRep_self (R : Type u) [CommSemiring R] (δ : R) (n : ℕ) (x : Tempe
   | e i =>
     rw [cellRep_e, aug_e, zero_smul]; ext D' D
     let _ := instUniqueHalfDiagramSelf n; rw [Subsingleton.elim D (trivialHalfDiagram n)]
-    have hz : (trivialHalfDiagram n).val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-        (trivialHalfDiagram n).val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩ := by simp
+    have hz : (trivialHalfDiagram n).val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+        (trivialHalfDiagram n).val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩ := by simp
     rw [cellGenMatrix_apply_zero _ _ hz]; simp
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add x y hx hy => simp [hx, hy, add_smul]
@@ -1058,22 +1067,22 @@ theorem finrank_cellModule (K : Type u) [Field K] (δ : K) (n k : ℕ) :
 
 theorem e_smul_cellBasis_of_loop {R : Type u} [CommSemiring R] (δ : R) {n k : ℕ}
     (i : Fin (n - 1)) {D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    (hloop : D.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     e (n := n) δ i • cellBasis R δ n k D = δ • cellBasis R δ n k D :=
   CellModule.ext fun _ ↦ by simp [cellGenMatrix_mulVec_single_of_loop δ i hloop]
 
 theorem e_smul_cellBasis_of_zero {R : Type u} [CommSemiring R] (δ : R) {n k : ℕ}
     (i : Fin (n - 1)) {D : HalfDiagram n k}
-    (hzero : D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-      D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩) :
+    (hzero : D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+      D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩) :
     e (n := n) δ i • cellBasis R δ n k D = 0 :=
   CellModule.ext fun _ ↦ by simp [cellGenMatrix_mulVec_single_of_zero δ i hzero]
 
 theorem e_smul_cellBasis_of_move {R : Type u} [CommSemiring R] (δ : R) {n k : ℕ}
     (i : Fin (n - 1)) {D : HalfDiagram n k}
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩)
-    (hzero : ¬ (D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-      D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) :
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩)
+    (hzero : ¬ (D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+      D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) :
     e (n := n) δ i • cellBasis R δ n k D = cellBasis R δ n k (capHalfDiagram i D hloop hzero) :=
   CellModule.ext fun _ ↦ by simp [cellGenMatrix_mulVec_single_of_move δ i hloop hzero]
 
@@ -1144,29 +1153,30 @@ points with `k` defects. -/
 def lastPairedEquiv (m k : ℕ) :
     {D : HalfDiagram (m + 2) k // IsLastPaired D} ≃ HalfDiagram m k where
   toFun D :=
-    have hne : D.1.val (Fin.last (m + 1)) ≠ Fin.last (m + 1) := by
-      rw [isLastPaired_val_last D.2]; simp [Fin.ext_iff]
-    let D₁ := HalfDiagram.lastArcEquiv (m + 1) k ⟨D.1, hne⟩
+    have hne : D.val.val (Fin.last (m + 1)) ≠ Fin.last (m + 1) := by
+      rw [isLastPaired_val_last D.property]; simp [Fin.ext_iff]
+    let D₁ := HalfDiagram.lastArcEquiv (m + 1) k ⟨D.val, hne⟩
     have hlast : D₁.val (Fin.last m) = Fin.last m := by
-      have hcast : (D.1.val (Fin.last (m + 1))).castPred hne = Fin.last m :=
-        Fin.ext (by simp [isLastPaired_val_last D.2])
-      simpa [D₁, hcast] using HalfDiagram.lastArcEquiv_apply_castPred ⟨D.1, hne⟩
+      have hcast : (D.val.val (Fin.last (m + 1))).castPred hne = Fin.last m :=
+        Fin.ext (by simp [isLastPaired_val_last D.property])
+      simpa [D₁, hcast] using HalfDiagram.lastArcEquiv_apply_castPred ⟨D.val, hne⟩
     HalfDiagram.lastDefectEquiv m k ⟨D₁, hlast⟩
   invFun D := let D₁ := (HalfDiagram.lastDefectEquiv m k).symm D
-    let D₂ := (HalfDiagram.lastArcEquiv (m + 1) k).symm D₁.1
-    have hrm : HalfDiagram.rightmostDefect D₁.1 = Fin.last m :=
-      (HalfDiagram.eq_rightmostDefect D₁.1 D₁.2 fun i _ ↦ Fin.le_last i).symm
-    ⟨D₂.1, by
+    let D₂ := (HalfDiagram.lastArcEquiv (m + 1) k).symm D₁.val
+    have hrm : HalfDiagram.rightmostDefect D₁.val = Fin.last m :=
+      (HalfDiagram.eq_rightmostDefect D₁.val D₁.property fun i _ ↦ Fin.le_last i).symm
+    ⟨D₂.val, by
       rw [isLastPaired_iff_val_eq]
-      have hlast : D₂.1.val (Fin.last (m + 1)) = ⟨m, by omega⟩ := by
-        have h := HalfDiagram.lastArcEquiv_symm_apply_last D₁.1; rw [hrm] at h; exact h.trans rfl
-      have := congrArg D₂.1.val hlast; rw [halfDiagram_involutive D₂.1] at this; exact this.symm⟩
+      have hlast : D₂.val.val (Fin.last (m + 1)) = ⟨m, by omega⟩ := by
+        have h := HalfDiagram.lastArcEquiv_symm_apply_last D₁.val; rw [hrm] at h; exact h.trans rfl
+      have :=
+        congrArg D₂.val.val hlast; rw [halfDiagram_involutive D₂.val] at this; exact this.symm⟩
   left_inv D := Subtype.ext <| by
     dsimp only; rw [Equiv.symm_apply_apply (HalfDiagram.lastDefectEquiv m k) _]
     exact congrArg Subtype.val ((HalfDiagram.lastArcEquiv (m + 1) k).left_inv _)
   right_inv D := by
     dsimp only; have h2 : ∀ h, (⟨HalfDiagram.lastArcEquiv (m + 1) k
-        ((HalfDiagram.lastArcEquiv (m + 1) k).symm ((HalfDiagram.lastDefectEquiv m k).symm D).1),
+        ((HalfDiagram.lastArcEquiv (m + 1) k).symm ((HalfDiagram.lastDefectEquiv m k).symm D).val),
         h⟩ : {E : HalfDiagram (m + 1) (k + 1) // E.val (Fin.last m) = Fin.last m}) =
         (HalfDiagram.lastDefectEquiv m k).symm D :=
       fun _ ↦ Subtype.ext ((HalfDiagram.lastArcEquiv (m + 1) k).apply_symm_apply _)
@@ -1174,40 +1184,41 @@ def lastPairedEquiv (m k : ℕ) :
 
 theorem lastPairedEquiv_apply_val {m k : ℕ}
     (D : {D : HalfDiagram (m + 2) k // IsLastPaired D}) (i : Fin m) :
-    ((lastPairedEquiv m k D).val i : ℕ) = (D.1.val ⟨i.1, by omega⟩ : ℕ) := by
-  have hne : D.1.val (Fin.last (m + 1)) ≠ Fin.last (m + 1) := by
-    rw [isLastPaired_val_last D.2]; simp [Fin.ext_iff]
-  have hlast : (HalfDiagram.lastArcEquiv (m + 1) k ⟨D.1, hne⟩).val (Fin.last m) = Fin.last m := by
-    have hcast : (D.1.val (Fin.last (m + 1))).castPred hne = Fin.last m :=
-      Fin.ext (by simp [isLastPaired_val_last D.2])
-    simpa [hcast] using HalfDiagram.lastArcEquiv_apply_castPred ⟨D.1, hne⟩
+    ((lastPairedEquiv m k D).val i : ℕ) = (D.val.val ⟨i.val, by omega⟩ : ℕ) := by
+  have hne : D.val.val (Fin.last (m + 1)) ≠ Fin.last (m + 1) := by
+    rw [isLastPaired_val_last D.property]; simp [Fin.ext_iff]
+  have hlast : (HalfDiagram.lastArcEquiv (m + 1) k ⟨D.val, hne⟩).val (Fin.last m) = Fin.last m := by
+    have hcast : (D.val.val (Fin.last (m + 1))).castPred hne = Fin.last m :=
+      Fin.ext (by simp [isLastPaired_val_last D.property])
+    simpa [hcast] using HalfDiagram.lastArcEquiv_apply_castPred ⟨D.val, hne⟩
   have h1 := congrArg Fin.val (HalfDiagram.lastDefectEquiv_apply_castSucc
-    ⟨HalfDiagram.lastArcEquiv (m + 1) k ⟨D.1, hne⟩, hlast⟩ i)
-  have hi_ne : D.1.val i.castSucc.castSucc ≠ Fin.last (m + 1) := fun h ↦ by
-    have := congrArg D.1.val h; rw [halfDiagram_involutive D.1, isLastPaired_val_last D.2] at this
+    ⟨HalfDiagram.lastArcEquiv (m + 1) k ⟨D.val, hne⟩, hlast⟩ i)
+  have hi_ne : D.val.val i.castSucc.castSucc ≠ Fin.last (m + 1) := fun h ↦ by
+    have := congrArg D.val.val h; rw [halfDiagram_involutive D.val,
+      isLastPaired_val_last D.property] at this
     exact absurd (congrArg Fin.val this) (by simp; omega)
-  have h2 := congrArg Fin.val (HalfDiagram.lastArcEquiv_apply_castSucc ⟨D.1, hne⟩ hi_ne)
+  have h2 := congrArg Fin.val (HalfDiagram.lastArcEquiv_apply_castSucc ⟨D.val, hne⟩ hi_ne)
   change ((HalfDiagram.lastDefectEquiv m k
-    ⟨HalfDiagram.lastArcEquiv (m + 1) k ⟨D.1, hne⟩, hlast⟩).val i : ℕ) = _
+    ⟨HalfDiagram.lastArcEquiv (m + 1) k ⟨D.val, hne⟩, hlast⟩).val i : ℕ) = _
   rw [Fin.val_castSucc] at h1 h2; exact h1.trans h2
 
 @[simp] theorem lastPairedEquiv_symm_isLastPaired {m k : ℕ} (D : HalfDiagram m k) :
-    IsLastPaired ((lastPairedEquiv m k).symm D).1 := ((lastPairedEquiv m k).symm D).2
+    IsLastPaired ((lastPairedEquiv m k).symm D).val := ((lastPairedEquiv m k).symm D).property
 
 @[simp] theorem lastPairedEquiv_symm_apply_val_castAdd {m k : ℕ} (D : HalfDiagram m k) (i : Fin
   m) :
-    ((lastPairedEquiv m k).symm D).1.val ⟨i.1, by omega⟩ = ⟨(D.val i).1, by omega⟩ := by
+    ((lastPairedEquiv m k).symm D).val.val ⟨i.val, by omega⟩ = ⟨(D.val i).val, by omega⟩ := by
   have h := lastPairedEquiv_apply_val ((lastPairedEquiv m k).symm D) i
   rw [(lastPairedEquiv m k).apply_symm_apply D] at h; exact Fin.ext h.symm
 
 @[simp] theorem lastPairedEquiv_symm_apply_m {m k : ℕ} (D : HalfDiagram m k) :
-    ((lastPairedEquiv m k).symm D).1.val ⟨m, by omega⟩ = ⟨m + 1, by omega⟩ :=
-  isLastPaired_iff_val_eq.mp ((lastPairedEquiv m k).symm D).2
+    ((lastPairedEquiv m k).symm D).val.val ⟨m, by omega⟩ = ⟨m + 1, by omega⟩ :=
+  isLastPaired_iff_val_eq.mp ((lastPairedEquiv m k).symm D).property
 
 @[simp] theorem lastPairedEquiv_symm_apply_last {m k : ℕ} (D : HalfDiagram m k) :
-    ((lastPairedEquiv m k).symm D).1.val ⟨m + 1, by omega⟩ = ⟨m, by omega⟩ := by
-  have h := congrArg ((lastPairedEquiv m k).symm D).1.val (lastPairedEquiv_symm_apply_m D)
-  rw [halfDiagram_involutive ((lastPairedEquiv m k).symm D).1] at h; exact h.symm
+    ((lastPairedEquiv m k).symm D).val.val ⟨m + 1, by omega⟩ = ⟨m, by omega⟩ := by
+  have h := congrArg ((lastPairedEquiv m k).symm D).val.val (lastPairedEquiv_symm_apply_m D)
+  rw [halfDiagram_involutive ((lastPairedEquiv m k).symm D).val] at h; exact h.symm
 
 /-- The `R`-submodule of `CellModule R δ (m + 2) k` spanned by `cellBasis D₀` with
 `IsLastPaired D₀`. -/
@@ -1278,18 +1289,18 @@ def lastPairedIncl (R : Type u) [CommSemiring R] (δ : R) (m k : ℕ) :
 @[simp] theorem lastPairedIncl_cellBasis {R : Type u} [CommSemiring R] (δ : R) {m k : ℕ}
     (D : HalfDiagram m k) :
     lastPairedIncl R δ m k (cellBasis R δ m k D) =
-      cellBasis R δ (m + 2) k ((lastPairedEquiv m k).symm D).1 := by
+      cellBasis R δ (m + 2) k ((lastPairedEquiv m k).symm D).val := by
   refine CellModule.ext fun D' ↦ ?_
   rw [lastPairedIncl_apply_toFun, toFun_cellBasis, toFun_cellBasis]; split_ifs with h
   · simp only [Pi.single_apply, ← Equiv.eq_symm_apply, Subtype.ext_iff]
   · simp only [Pi.single_apply]
-    exact (ite_eq_right_iff.mpr fun (heq : D' = ((lastPairedEquiv m k).symm D).1) ↦
-      False.elim (h (heq ▸ ((lastPairedEquiv m k).symm D).2))).symm
+    exact (ite_eq_right_iff.mpr fun (heq : D' = ((lastPairedEquiv m k).symm D).val) ↦
+      False.elim (h (heq ▸ ((lastPairedEquiv m k).symm D).property))).symm
 
 theorem lastPairedIncl_injective {R : Type u} [CommSemiring R] (δ : R) (m k : ℕ) :
     Function.Injective (lastPairedIncl R δ m k) := fun _ _ hvw ↦ CellModule.ext fun D ↦ by
   simpa using congrArg
-    (fun u : CellModule R δ (m + 2) k ↦ u.toFun ((lastPairedEquiv m k).symm D).1) hvw
+    (fun u : CellModule R δ (m + 2) k ↦ u.toFun ((lastPairedEquiv m k).symm D).val) hvw
 
 theorem range_lastPairedIncl (R : Type u) [CommSemiring R] (δ : R) (m k : ℕ) :
     LinearMap.range (lastPairedIncl R δ m k) = lastPairedSubmodule R δ m k := by
@@ -1300,38 +1311,40 @@ theorem range_lastPairedIncl (R : Type u) [CommSemiring R] (δ : R) (m k : ℕ) 
     rw [lastPairedIncl_cellBasis]; congr 1
     exact congrArg Subtype.val ((lastPairedEquiv m k).left_inv ⟨D₀, hD₀⟩)
 private theorem cap_lastPairedEquiv_symm {m k : ℕ} (i : Fin m) (D : HalfDiagram (m + 1) k)
-    (hloop : D.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩)
-    (hzero : ¬ (D.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-      D.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩))
-    (hloop' : ((lastPairedEquiv (m + 1) k).symm D).1.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩)
-    (hzero' : ¬ (((lastPairedEquiv (m + 1) k).symm D).1.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-      ((lastPairedEquiv (m + 1) k).symm D).1.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩)) :
-    ((lastPairedEquiv (m + 1) k).symm (capHalfDiagram (n := m + 1) i D hloop hzero)).1 =
-      capHalfDiagram (n := m + 3) i.castSucc.castSucc ((lastPairedEquiv (m + 1) k).symm D).1
+    (hloop : D.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩)
+    (hzero : ¬ (D.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+      D.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩))
+    (hloop' : ((lastPairedEquiv (m + 1) k).symm D).val.val ⟨i.val, by omega⟩ ≠
+      ⟨i.val + 1, by omega⟩)
+    (hzero' : ¬ (((lastPairedEquiv (m + 1) k).symm D).val.val ⟨i.val, by omega⟩ =
+      ⟨i.val, by omega⟩ ∧
+      ((lastPairedEquiv (m + 1) k).symm D).val.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩)) :
+    ((lastPairedEquiv (m + 1) k).symm (capHalfDiagram (n := m + 1) i D hloop hzero)).val =
+      capHalfDiagram (n := m + 3) i.castSucc.castSucc ((lastPairedEquiv (m + 1) k).symm D).val
         hloop' hzero' := by
-  let D₀ := ((lastPairedEquiv (m + 1) k).symm D).1
-  have hD₀ : ∀ y : Fin (m + 1), (D₀.val ⟨y.1, by omega⟩ : ℕ) = (D.val y : ℕ) :=
+  let D₀ := ((lastPairedEquiv (m + 1) k).symm D).val
+  have hD₀ : ∀ y : Fin (m + 1), (D₀.val ⟨y.val, by omega⟩ : ℕ) = (D.val y : ℕ) :=
     fun y ↦ congrArg Fin.val (lastPairedEquiv_symm_apply_val_castAdd D y)
   refine Subtype.ext <| Perm.ext fun x ↦ Fin.ext ?_
-  have hxt : x.1 < m + 3 := x.isLt; by_cases hx : x.1 < m + 1
-  · let x' : Fin (m + 1) := ⟨x.1, hx⟩; have hx_eq : x = ⟨x'.1, by omega⟩ := Fin.ext rfl
+  have hxt : x.val < m + 3 := x.isLt; by_cases hx : x.val < m + 1
+  · let x' : Fin (m + 1) := ⟨x.val, hx⟩; have hx_eq : x = ⟨x'.val, by omega⟩ := Fin.ext rfl
     have hL : (((lastPairedEquiv (m + 1) k).symm
-          (capHalfDiagram (n := m + 1) i D hloop hzero)).1.val x : ℕ) =
+          (capHalfDiagram (n := m + 1) i D hloop hzero)).val.val x : ℕ) =
         ((capHalfDiagram (n := m + 1) i D hloop hzero).val x' : ℕ) := by
       rw [hx_eq]; exact congrArg Fin.val
         (lastPairedEquiv_symm_apply_val_castAdd (capHalfDiagram (n := m + 1) i D hloop hzero) x')
     rw [hL, capHalfDiagram_val_apply, capHalfDiagram_val_apply]
     simp only [apply_ite Fin.val, Fin.ext_iff, Fin.val_castSucc]
     rw [show (D₀.val x : ℕ) = (D.val x' : ℕ) by rw [hx_eq]; exact hD₀ x',
-      hD₀ ⟨i.1, by omega⟩, hD₀ ⟨i.1 + 1, by omega⟩]
-  · have hne_lt : ∀ {z : Fin (m + 3)}, z.1 < m + 1 → x ≠ z := fun hz h ↦ hx (h ▸ hz)
-    have hlt1 : (D₀.val ⟨i.castSucc.castSucc.1, by omega⟩).1 < m + 1 := by
-      simp only [Fin.val_castSucc]; rw [hD₀ ⟨i.1, by omega⟩]; exact (D.val _).isLt
-    have hlt2 : (D₀.val ⟨i.castSucc.castSucc.1 + 1, by omega⟩).1 < m + 1 := by
-      simp only [Fin.val_castSucc]; rw [hD₀ ⟨i.1 + 1, by omega⟩]; exact (D.val _).isLt
+      hD₀ ⟨i.val, by omega⟩, hD₀ ⟨i.val + 1, by omega⟩]
+  · have hne_lt : ∀ {z : Fin (m + 3)}, z.val < m + 1 → x ≠ z := fun hz h ↦ hx (h ▸ hz)
+    have hlt1 : (D₀.val ⟨i.castSucc.castSucc.val, by omega⟩).val < m + 1 := by
+      simp only [Fin.val_castSucc]; rw [hD₀ ⟨i.val, by omega⟩]; exact (D.val _).isLt
+    have hlt2 : (D₀.val ⟨i.castSucc.castSucc.val + 1, by omega⟩).val < m + 1 := by
+      simp only [Fin.val_castSucc]; rw [hD₀ ⟨i.val + 1, by omega⟩]; exact (D.val _).isLt
     rw [capHalfDiagram_val_of_not_mem (n := m + 3) i.castSucc.castSucc D₀ hloop' hzero'
       (hne_lt (by simp)) (hne_lt (by simp)) (hne_lt hlt1) (hne_lt hlt2)]
-    rcases show x.1 = m + 1 ∨ x.1 = m + 2 by omega with hxm | hxm
+    rcases show x.val = m + 1 ∨ x.val = m + 2 by omega with hxm | hxm
     · rw [show x = ⟨m + 1, by omega⟩ from Fin.ext hxm,
         congrArg Fin.val (lastPairedEquiv_symm_apply_m _),
         congrArg Fin.val (lastPairedEquiv_symm_apply_m D)]
@@ -1355,27 +1368,27 @@ theorem lastPairedIncl_smul (R : Type u) [CommSemiring R] (δ : R) {m k : ℕ}
   refine hlin x ?_ v; induction x using TemperleyLieb.induction with
   | e i =>
     intro D; rw [strandIncl_e, strandIncl_e, lastPairedIncl_cellBasis]
-    let a : Fin (m + 1) := ⟨i.1, by omega⟩; let b : Fin (m + 1) := ⟨i.1 + 1, by omega⟩
-    let D₀ := ((lastPairedEquiv (m + 1) k).symm D).1
-    have ha_val : (D₀.val ⟨i.1, by omega⟩ : ℕ) = (D.val a : ℕ) :=
+    let a : Fin (m + 1) := ⟨i.val, by omega⟩; let b : Fin (m + 1) := ⟨i.val + 1, by omega⟩
+    let D₀ := ((lastPairedEquiv (m + 1) k).symm D).val
+    have ha_val : (D₀.val ⟨i.val, by omega⟩ : ℕ) = (D.val a : ℕ) :=
       congrArg Fin.val (lastPairedEquiv_symm_apply_val_castAdd D a)
-    have hb_val : (D₀.val ⟨i.1 + 1, by omega⟩ : ℕ) = (D.val b : ℕ) :=
+    have hb_val : (D₀.val ⟨i.val + 1, by omega⟩ : ℕ) = (D.val b : ℕ) :=
       congrArg Fin.val (lastPairedEquiv_symm_apply_val_castAdd D b)
     by_cases hloop : D.val a = b
-    · have hloop₀ : D₀.val ⟨i.1, by omega⟩ = ⟨i.1 + 1, by omega⟩ := Fin.ext (by rw [ha_val,
+    · have hloop₀ : D₀.val ⟨i.val, by omega⟩ = ⟨i.val + 1, by omega⟩ := Fin.ext (by rw [ha_val,
       hloop])
       rw [e_smul_cellBasis_of_loop δ i hloop, map_smul, lastPairedIncl_cellBasis,
         e_smul_cellBasis_of_loop (n := m + 3) δ i.castSucc.castSucc hloop₀]
     · by_cases hzero : D.val a = a ∧ D.val b = b
-      · have hzero₀ : D₀.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-            D₀.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩ :=
+      · have hzero₀ : D₀.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+            D₀.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩ :=
           ⟨Fin.ext (by rw [ha_val, hzero.1]), Fin.ext (by rw [hb_val, hzero.2])⟩
         rw [e_smul_cellBasis_of_zero δ i hzero, map_zero,
           e_smul_cellBasis_of_zero (n := m + 3) δ i.castSucc.castSucc hzero₀]
-      · have hloop₀ : D₀.val ⟨i.1, by omega⟩ ≠ ⟨i.1 + 1, by omega⟩ :=
+      · have hloop₀ : D₀.val ⟨i.val, by omega⟩ ≠ ⟨i.val + 1, by omega⟩ :=
           fun h ↦ hloop (Fin.ext (by rw [← ha_val, congrArg Fin.val h]))
-        have hzero₀ : ¬ (D₀.val ⟨i.1, by omega⟩ = ⟨i.1, by omega⟩ ∧
-            D₀.val ⟨i.1 + 1, by omega⟩ = ⟨i.1 + 1, by omega⟩) := fun ⟨h1, h2⟩ ↦
+        have hzero₀ : ¬ (D₀.val ⟨i.val, by omega⟩ = ⟨i.val, by omega⟩ ∧
+            D₀.val ⟨i.val + 1, by omega⟩ = ⟨i.val + 1, by omega⟩) := fun ⟨h1, h2⟩ ↦
           hzero ⟨Fin.ext (by rw [← ha_val, congrArg Fin.val h1]),
             Fin.ext (by rw [← hb_val, congrArg Fin.val h2])⟩
         rw [e_smul_cellBasis_of_move δ i hloop hzero, lastPairedIncl_cellBasis,
@@ -1392,14 +1405,16 @@ theorem strandIncl_strandIncl_smul_mem_lastPairedSubmodule (R : Type u) [CommSem
   rw [← range_lastPairedIncl] at hv ⊢; obtain ⟨w, rfl⟩ := hv
   exact ⟨x • w, lastPairedIncl_smul R δ x w⟩
 private def maxAdj {m k : ℕ} (D : HalfDiagram (m + 2) k) : ℕ :=
-  let S : Finset (Fin (m + 1)) := Finset.univ.filter fun j ↦ (D.val ⟨j.1, by omega⟩ : ℕ) = j.1 + 1
-  if hS : S.Nonempty then m - (S.max' hS).1 else m + 1
+  let S : Finset (Fin (m + 1)) :=
+    Finset.univ.filter fun j ↦ (D.val ⟨j.val, by omega⟩ : ℕ) = j.val + 1
+  if hS : S.Nonempty then m - (S.max' hS).val else m + 1
 private theorem maxAdj_le {m k : ℕ} {E : HalfDiagram (m + 2) k} {j : Fin (m + 1)}
-    (hj : (E.val ⟨j.1, by omega⟩ : ℕ) = j.1 + 1) : maxAdj E ≤ m - j.1 := by
-  let S : Finset (Fin (m + 1)) := Finset.univ.filter fun p ↦ (E.val ⟨p.1, by omega⟩ : ℕ) = p.1 + 1
+    (hj : (E.val ⟨j.val, by omega⟩ : ℕ) = j.val + 1) : maxAdj E ≤ m - j.val := by
+  let S : Finset (Fin (m + 1)) :=
+    Finset.univ.filter fun p ↦ (E.val ⟨p.val, by omega⟩ : ℕ) = p.val + 1
   have hS : S.Nonempty := ⟨j, Finset.mem_filter.mpr ⟨mem_univ _, hj⟩⟩
-  have hle : j.1 ≤ (S.max' hS).1 := Finset.le_max' S j (Finset.mem_filter.mpr ⟨mem_univ _, hj⟩)
-  change (if h : S.Nonempty then m - (S.max' h).1 else m + 1) ≤ m - j.1; split_ifs; omega
+  have hle : j.val ≤ (S.max' hS).val := Finset.le_max' S j (Finset.mem_filter.mpr ⟨mem_univ _, hj⟩)
+  change (if h : S.Nonempty then m - (S.max' h).val else m + 1) ≤ m - j.val; split_ifs; omega
 
 theorem exists_list_prod_smul_cellBasis_eq (R : Type u) [CommSemiring R] (δ : R) {m k : ℕ}
     (hk : k ≤ m) (D : HalfDiagram (m + 2) k) :
@@ -1414,25 +1429,25 @@ theorem exists_list_prod_smul_cellBasis_eq (R : Type u) [CommSemiring R] (δ : R
   | ind N ih =>
     intro E hE; by_cases hlast : IsLastPaired E
     · exact ⟨[], E, hlast, by simp⟩
-    · let SE := Finset.univ.filter fun j : Fin (m + 1) ↦ (E.val ⟨j.1, by omega⟩ : ℕ) = j.1 + 1
+    · let SE := Finset.univ.filter fun j : Fin (m + 1) ↦ (E.val ⟨j.val, by omega⟩ : ℕ) = j.val + 1
       have hSE : SE.Nonempty := by
         obtain ⟨j, hj⟩ := exists_eq_succ_of_lt (n := m + 2) (k := k) (by omega) E
         exact ⟨j, Finset.mem_filter.mpr ⟨mem_univ _, hj⟩⟩
       let i := SE.max' hSE
-      have hi_eq : (E.val ⟨i.1, by omega⟩ : ℕ) = i.1 + 1 :=
+      have hi_eq : (E.val ⟨i.val, by omega⟩ : ℕ) = i.val + 1 :=
         (Finset.mem_filter.mp (max'_mem SE hSE)).2
-      have hi_lt : i.1 < m := by
+      have hi_lt : i.val < m := by
         by_contra hge; apply hlast; rw [isLastPaired_iff]
-        simpa [show i.1 = m by omega] using hi_eq
-      let j : Fin (m + 1) := ⟨i.1 + 1, by omega⟩
+        simpa [show i.val = m by omega] using hi_eq
+      let j : Fin (m + 1) := ⟨i.val + 1, by omega⟩
       obtain ⟨hjl, hjz, hil, hiz, hcap⟩ :=
         cap_cap_adj_of_loop (n := m + 2) (k := k) (i := i) (j := j) (Or.inl rfl) (Fin.ext hi_eq)
       let E' : HalfDiagram (m + 2) k := capHalfDiagram (n := m + 2) j E hjl hjz
-      have hsucc : (E'.val ⟨j.1, by omega⟩ : ℕ) = j.1 + 1 :=
+      have hsucc : (E'.val ⟨j.val, by omega⟩ : ℕ) = j.val + 1 :=
         congrArg Fin.val (capHalfDiagram_val_left (n := m + 2) j E hjl hjz)
-      have hN_eq : N = m - i.1 := by rw [← hE]; simp [maxAdj, SE, hSE, i]
+      have hN_eq : N = m - i.val := by rw [← hE]; simp [maxAdj, SE, hSE, i]
       have hlt_N : maxAdj E' < N := by
-        have hmax := maxAdj_le hsucc; have hj_val : j.1 = i.1 + 1 := rfl; rw [hj_val] at hmax;
+        have hmax := maxAdj_le hsucc; have hj_val : j.val = i.val + 1 := rfl; rw [hj_val] at hmax;
           omega
       obtain ⟨l', D₀, hD₀, hl'⟩ := ih (maxAdj E') hlt_N E' rfl
       refine ⟨i :: l', D₀, hD₀, ?_⟩

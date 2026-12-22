@@ -53,6 +53,12 @@ Jordan curves in $\mathbb{C}$ unconditionally under standard Lean axioms on top 
 - `PaperLib.SmirnovDomains.contourIntegral_eq_zero_of_isRectifiableJordanCurve_differentiableOn`:
   **Cauchy–Goursat theorem** (under standard Lean axioms) for arbitrary bounded-variation
   rectifiable Jordan curves.
+
+## References
+
+* Maria F. Gamal', *On existence of hyperinvariant subspaces for quasinilpotent operators with a
+  nonsymmetry in the growth of the resolvent*, arXiv:2404.04348 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -784,14 +790,14 @@ theorem exists_integrable_majorant_truncatedCauchyIntegral_of_isLavrentievCurve
   have hinv_cont : ContinuousOn invη₁ (Γ₁ \ {η₁ 0}) := by
     rw [continuousOn_iff_continuous_domRestrict, continuous_iff_seqContinuous]
     intro zseq z hlim
-    let useq : ℕ → ℝ := fun n ↦ invη₁ (zseq n).1
-    let u₀ : ℝ := invη₁ z.1
+    let useq : ℕ → ℝ := fun n ↦ invη₁ (zseq n).val
+    let u₀ : ℝ := invη₁ z.val
     have huseq_mem : ∀ n, useq n ∈ Icc 0 L₁ := fun n ↦
-      Ico_subset_Icc_self (hsurj.mapsTo_invFunOn (zseq n).2.1)
-    have hu₀_mem : u₀ ∈ Ico 0 L₁ := hsurj.mapsTo_invFunOn z.2.1
-    have hη_useq : ∀ n, η₁ (useq n) = (zseq n).1 := fun n ↦
-      hsurj.rightInvOn_invFunOn (zseq n).2.1
-    have hη_u₀ : η₁ u₀ = z.1 := hsurj.rightInvOn_invFunOn z.2.1
+      Ico_subset_Icc_self (hsurj.mapsTo_invFunOn (zseq n).property.1)
+    have hu₀_mem : u₀ ∈ Ico 0 L₁ := hsurj.mapsTo_invFunOn z.property.1
+    have hη_useq : ∀ n, η₁ (useq n) = (zseq n).val := fun n ↦
+      hsurj.rightInvOn_invFunOn (zseq n).property.1
+    have hη_u₀ : η₁ u₀ = z.val := hsurj.rightInvOn_invFunOn z.property.1
     refine isCompact_Icc.tendsto_nhds_of_unique_mapClusterPt
       (Filter.Eventually.of_forall huseq_mem) ?_
     intro u hu_mem hu_cl
@@ -804,18 +810,18 @@ theorem exists_integrable_majorant_truncatedCauchyIntegral_of_isLavrentievCurve
       simp [η₁', min_eq_right ht.2, max_eq_right ht.1]
     have hcl_img : MapClusterPt (η₁' u) atTop (fun n ↦ η₁' (useq n)) :=
       hu_cl.map hη₁'_cont.continuousAt tendsto_map
-    have hlim_val : Tendsto (fun n ↦ η₁' (useq n)) atTop (𝓝 z.1) := by
-      have hcongr : (fun n ↦ η₁' (useq n)) = fun n ↦ (zseq n).1 := by
+    have hlim_val : Tendsto (fun n ↦ η₁' (useq n)) atTop (𝓝 z.val) := by
+      have hcongr : (fun n ↦ η₁' (useq n)) = fun n ↦ (zseq n).val := by
         ext n; rw [hη₁'_eq _ (huseq_mem n), hη_useq n]
       rw [hcongr]
-      exact (continuous_subtype_val.tendsto z).comp hlim
-    have hη_u : η₁ u = z.1 := by
+      exact (continuous_subtypeVal.tendsto z).comp hlim
+    have hη_u : η₁ u = z.val := by
       rw [← hη₁'_eq u hu_mem]
-      have : (𝓝 (η₁' u) ⊓ 𝓝 z.1).NeBot :=
+      have : (𝓝 (η₁' u) ⊓ 𝓝 z.val).NeBot :=
         Filter.NeBot.mono hcl_img (inf_le_inf_left (𝓝 (η₁' u)) hlim_val)
       exact eq_of_nhds_neBot this
     have hu_lt : u < L₁ := lt_of_le_of_ne hu_mem.2 fun hL ↦
-      z.2.2 (by rw [← hη_u, hL, ← hη₁_closed]; exact mem_singleton _)
+      z.property.2 (by rw [← hη_u, hL, ← hη₁_closed]; exact mem_singleton _)
     exact hη₁_inj ⟨hu_mem.1, hu_lt⟩ hu₀_mem (hη_u.trans hη_u₀.symm)
   have hopen_sdiff : MeasurableSet (Γ₁ \ {η₁ 0}) :=
     hJ₁.isCompact_image.isClosed.measurableSet.diff (measurableSet_singleton _)
@@ -877,9 +883,8 @@ theorem exists_integrable_majorant_truncatedCauchyIntegral_of_isLavrentievCurve
     calc ‖h₁ z‖ = ‖τ₁ z‖ * ‖f₁ z‖ := norm_mul _ _
       _ ≤ 1 * M₁ := mul_le_mul hτ hf (norm_nonneg _) zero_le_one
       _ = M₁ := one_mul M₁
-  have hh₁_Lp : MemLp h₁ ⊤ (curveArcLengthMeasure Γ₁) := by
-    rw [← hmeas₁, memLp_iff, eLpNorm_exponent_top hh₁_aem]
-    exact (eLpNormEssSup_le_of_ae_bound hae_h₁).trans_lt ENNReal.ofReal_lt_top
+  have hh₁_Lp : MemLp h₁ ⊤ (curveArcLengthMeasure Γ₁) :=
+    hmeas₁ ▸ memLp_top_of_bound hh₁_aem M₁ hae_h₁
   obtain ⟨G, hG2, hG1, hG0, hG_ae⟩ :=
     exists_integrable_majorant_truncatedCauchyIntegral_of_isAhlforsDavidOneRegularSet
       hJ₁.isCompact_image hJ₁.isConnected_image hAD₁

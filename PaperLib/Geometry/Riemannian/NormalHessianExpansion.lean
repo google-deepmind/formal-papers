@@ -78,6 +78,11 @@ pullback metric, and uniform bi-Lipschitz distortion bounds on `d(exp_p)_v` yiel
   `RiemannianGeometry.hessian_half_dist_sq_unitSphere_two_sharpness_witness`:
   non-degenerate flat (`ℝ²`), positively curved (`S²`), and curved nonzero-error sharpness
   witnesses.
+
+## References
+
+* Yuhang Liu, *Almost Positive Sectional Curvature with Bounded Geometry on $S^2\times S^2$*,
+  arXiv:2608.20888 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -133,7 +138,8 @@ private theorem mvfderiv_riemannianLog_normalCoordinateField {p : M} {U : Set (T
     (w : TangentSpace I p) :
     mvfderiv I (riemannianLog I M p U) q (normalCoordinateField I M p U w q) = w := by
   obtain ⟨v, hv, rfl⟩ := hq
-  rw [hU.normalCoordinateField_riemannianExp hv, mvfderiv_apply_eq_mfderiv_apply]
+  rw [hU.normalCoordinateField_riemannianExp hv,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact DFunLike.congr_fun (hU.mfderiv_riemannianLog_comp_mfderiv_riemannianExp hv) w
 
 private theorem mvfderiv_half_norm_sq_riemannianLog_normalCoordinateField {p : M}
@@ -160,7 +166,8 @@ private theorem hessian_congr_of_eventuallyEq {f g : M → ℝ} {q : M}
     filter_upwards [hfg.eventuallyEq_nhds] with x hx
     refine @ext_inner_right ℝ (TangentSpace I x) _ _ _ _ _ fun u ↦ ?_
     rw [inner_mgradient, inner_mgradient, hx.mvfderiv_eq]
-  rw [hessian_def, hessian_def,
+  rw [I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient,
     (leviCivitaConnection I M).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
       hGf hGg Filter.univ_mem hgrad_ev]
 
@@ -323,9 +330,11 @@ private def normalCoordChristoffel {p : M} {U : Set (TangentSpace I p)}
                   mem_image_of_mem _ hv
                 have hsmul : c • normalCoordinateField I M p U w =
                     (fun _ : M ↦ c) • normalCoordinateField I M p U w := rfl
-                rw [normalCoordinateField_smul, hsmul,
-                  (leviCivitaConnection I M).covariantDerivative_smul_section_apply
-                    mdifferentiableAt_const (hU.mdifferentiableAt_normalCoordinateField w hq),
+                have hleib := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz
+                  (hU.mdifferentiableAt_normalCoordinateField w hq)
+                  (mdifferentiableAt_const (c := c))
+                rw [normalCoordinateField_smul, hsmul, hleib,
+                  add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
                   mvfderiv_const, zero_apply, zero_smul, add_zero, map_smul, RingHom.id_apply] }
         map_add' := fun u₁ u₂ ↦ by
           ext w
@@ -421,7 +430,7 @@ private theorem exists_abs_riemannianExpPullbackMetric_sub_inner_le (p : M) :
   have hR_apply : ∀ a b c : TangentSpace I p,
       R a b c = (leviCivitaConnection I M).curvatureTensor p a b c := fun a b c ↦ by
     simp only [R, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
-      LinearEquiv.coe_coe, Function.comp_apply, LinearMap.compr₂_apply]
+      LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearMap.compr₂_apply]
   refine ⟨r, hr, C₃ * r + (1 / 3 : ℝ) * ‖R‖ + 1, by positivity, fun v hv u w ↦ ?_⟩
   have hv_lt : ‖v‖ < r := mem_ball_zero_iff.mp hv
   have h1 := hcurv_bd v hv u w
@@ -896,7 +905,8 @@ private theorem hasDerivAt_deriv_comp_geodesic_eq_hessian
   have hacc : alongCurve (leviCivitaConnection I M) η (curveVelocity I η) 0 = 0 := by
     rw [← acceleration_def, ← accelerationWithin_univ]
     exact hη_on.accelerationWithin_eq_zero 0 (mem_univ 0)
-  rw [hpull, hacc, inner_zero_right, add_zero, ← hessian_def] at hinner_deriv
+  rw [hpull, hacc, inner_zero_right, add_zero,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hinner_deriv
   exact hinner_deriv.congr_of_eventuallyEq hderiv_ev
 
 /-- **Flat Euclidean witness (`ℝ²`, exact zero error for `dist 0 ^ 2 / 2`).**
@@ -958,7 +968,7 @@ Equipped with its intrinsic Riemannian distance, the round unit 2-sphere satisfi
 `hessian (dist p · ^ 2 / 2) p v w = inner ℝ v w` at the north pole `p`. -/
 theorem hessian_half_dist_sq_self_unitSphere_two :
     let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨by simp⟩
-    let _ := (connectedSpace_euclideanSphere (m := 3) (by decide)).toPreconnectedSpace
+    let _ := (connectedSpace_euclideanSphere (ι := Fin 3) (by simp)).toPreconnectedSpace
     let mS := MetricSpace.ofRiemannianMetric (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     let _ := mS.toPseudoMetricSpace; let _ := mS.toDist
     let p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -972,7 +982,7 @@ Equipped with its intrinsic Riemannian distance, the round unit 2-sphere instant
 normal-ball Hessian expansion for both `dist p ^ 2 / 2` and `dist p` at the north pole `p`. -/
 theorem exists_normalBall_hessian_dist_expansion_unitSphere_two :
     let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨by simp⟩
-    let _ := (connectedSpace_euclideanSphere (m := 3) (by decide)).toPreconnectedSpace
+    let _ := (connectedSpace_euclideanSphere (ι := Fin 3) (by simp)).toPreconnectedSpace
     let mS := MetricSpace.ofRiemannianMetric (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     let _ := mS.toPseudoMetricSpace; let _ := mS.toDist
     let p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -997,7 +1007,7 @@ the curvature-induced error terms in the normal-ball Hessian expansions are stri
 positively curved manifolds. -/
 theorem hessian_half_dist_sq_unitSphere_two_sharpness_witness :
     let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨by simp⟩
-    let _ := (connectedSpace_euclideanSphere (m := 3) (by decide)).toPreconnectedSpace
+    let _ := (connectedSpace_euclideanSphere (ι := Fin 3) (by simp)).toPreconnectedSpace
     let mS := MetricSpace.ofRiemannianMetric (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     let _ := mS.toPseudoMetricSpace; let _ := mS.toDist
     let p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -1054,7 +1064,7 @@ theorem hessian_half_dist_sq_unitSphere_two_sharpness_witness :
     have hdist_eq : dist p (riemannianExp (𝓡 2) _ p v) = ‖v‖ :=
       hU.dist_riemannianExp_eq_of_mem_ball Subset.rfl hv
     have hp1 : inner ℝ (p : EuclideanSpace ℝ (Fin 3)) (p : EuclideanSpace ℝ (Fin 3)) = 1 := by
-      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp p.2, one_pow]
+      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp p.property, one_pow]
     have hinner : inner ℝ (p : EuclideanSpace ℝ (Fin 3))
         ((riemannianExp (𝓡 2) _ p v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
           EuclideanSpace ℝ (Fin 3)) = Real.cos ‖v‖ := by
@@ -1082,7 +1092,8 @@ theorem hessian_half_dist_sq_unitSphere_two_sharpness_witness :
       div_mul_cancel₀ _ ht_pos.ne']
     have hmv := coe_sphereTangentEquiv_apply p u₁
     rw [LinearIsometryEquiv.apply_symm_apply] at hmv
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← hmv]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      ← hmv]
     simp [q, q₁, coe_sphereGreatCircle]
   have hdist_pq : dist p q = t := by
     rw [← hexp_q, hU.dist_riemannianExp_eq_of_mem_ball Subset.rfl htu₁_mem, norm_smul,
@@ -1098,7 +1109,7 @@ theorem hessian_half_dist_sq_unitSphere_two_sharpness_witness :
   have hinner_γ : ∀ s : ℝ, inner ℝ (p : EuclideanSpace ℝ (Fin 3))
       (γ s : EuclideanSpace ℝ (Fin 3)) = Real.cos t * Real.cos s := fun s ↦ by
     have hp1 : inner ℝ (p : EuclideanSpace ℝ (Fin 3)) (p : EuclideanSpace ℝ (Fin 3)) = 1 := by
-      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp p.2, one_pow]
+      rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp p.property, one_pow]
     simp only [γ, q, q₁, q₂, coe_sphereGreatCircle, inner_add_right, real_inner_smul_right,
       hp1, hpe₁, hpe₂, mul_one, mul_zero, add_zero]
     ring

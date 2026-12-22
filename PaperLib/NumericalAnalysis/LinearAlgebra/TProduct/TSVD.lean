@@ -4,6 +4,7 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.TProduct.Decompositions
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Ordered Full and Economic T-SVD, Tubal Rank, and Tensor Mirsky–Eckart–Young
@@ -37,6 +38,12 @@ diagonalization (`Matrix.tFftReal`, `Matrix.tConjSymmLift`) and proven under sta
   `Matrix.tubalRank_tTranspose`, `Matrix.tubalRank_add_le`, `Matrix.tubalRank_tMul_le`,
   `Matrix.tubalRank_tMul_tTruncateFDiag_le`, `Matrix.tEckartYoung_eq`, `Matrix.tEckartYoung_le`.
 - `Matrix.exists_isTPSD_tSqrtFDiag_tEckartYoung_fin_two`.
+
+## References
+
+* Salman Ahmadi-Asl, Naeim Rezaeian, Cesar F. Caiafa, Andre L. F. de Almeidad, *Efficient
+  Techniques for Low-Rank Tensor Approximation and Applications in Robust Object Detection*,
+  arXiv:2412.02598 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,11 +115,11 @@ private lemma exists_matrix_svd {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ} (A : Ma
   let e := EuclideanSpace.basisFun (Fin n) 𝕜
   let f := EuclideanSpace.basisFun (Fin m) 𝕜
   obtain ⟨U_iso, V_iso, hSVD⟩ := A.toEuclideanLin.exists_linearIsometryEquiv_eq_comp_toLin_comp e f
-  obtain ⟨U, hU⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective U_iso
-  obtain ⟨W, hW⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective V_iso
+  obtain ⟨U, hU⟩ := UnitaryGroup.toLinearIsometryEquiv.surjective U_iso
+  obtain ⟨W, hW⟩ := UnitaryGroup.toLinearIsometryEquiv.surjective V_iso
   let S : Matrix (Fin m) (Fin n) 𝕜 := Matrix.of fun (i : Fin m) (j : Fin n) ↦
     if (i : ℕ) = (j : ℕ) then (A.toEuclideanLin.singularValues j : 𝕜) else 0
-  refine ⟨U, U.2, star W, Unitary.star_mem W.2, ?_⟩
+  refine ⟨U, U.property, star W, Unitary.star_mem W.property, ?_⟩
   refine Matrix.toEuclideanLin.injective ?_
   conv_lhs => rw [hSVD]
   ext x j
@@ -146,22 +153,6 @@ private lemma exists_matrix_svd {𝕜 : Type*} [RCLike 𝕜] {m n : ℕ} (A : Ma
   simp only [LinearMap.coe_comp, Function.comp_apply, hU_lin, hW_lin, hS_lin]
   rw [hRHS]
   rfl
-
-private lemma matrix_rank_add_le {m n : ℕ} (A B : Matrix (Fin m) (Fin n) ℂ) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  have hle : LinearMap.range (A + B).mulVecLin ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨v, rfl⟩
-    have hadd : (A + B).mulVecLin v = A.mulVecLin v + B.mulVecLin v := by
-      ext i
-      simp
-    rw [hadd]
-    exact Submodule.add_mem_sup (LinearMap.mem_range_self _ v) (LinearMap.mem_range_self _ v)
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  have hmono := Submodule.finrank_mono hle
-  dsimp only [Matrix.rank]
-  omega
 
 private lemma stdAddChar_zmod_two_one : ZMod.stdAddChar (1 : ZMod 2) = -1 := by
   have hz : (1 : ZMod 2) = ((1 : ℤ) : ZMod 2) := rfl
@@ -341,24 +332,24 @@ theorem exists_orderedFullTSVD {m n p : ℕ} [NeZero p]
   refine ⟨U, S, V, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [isTOrthogonal_iff_tFftReal_mem_unitaryGroup, hU_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le U₀ hξ]; exact hU₀_u ξ
     · rw [tConjSymmLift_apply_of_lt_two_mul U₀ (not_le.mp hξ)]
       exact map_star_mem_unitaryGroup (hU₀_u (-ξ))
   · rw [isFDiagonal_iff_tFftReal, hS_fft]
     intro ξ i j hij
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le S₀ hξ]; exact hS₀_diag ξ i j hij
     · rw [tConjSymmLift_apply_of_lt_two_mul S₀ (not_le.mp hξ)]; simp [hS₀_diag (-ξ) i j hij]
   · rw [isTOrthogonal_iff_tFftReal_mem_unitaryGroup, hV_fft]
     intro ξ
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le V₀ hξ]; exact hV₀_u ξ
     · rw [tConjSymmLift_apply_of_lt_two_mul V₀ (not_le.mp hξ)]
       exact map_star_mem_unitaryGroup (hV₀_u (-ξ))
   · refine tFftReal_injective (funext fun ξ ↦ ?_)
     rw [tFftReal_tMul, tFftReal_tMul, tFftReal_tTranspose, hU_fft, hS_fft, hV_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le U₀ hξ, tConjSymmLift_apply_of_two_mul_le S₀ hξ,
         tConjSymmLift_apply_of_two_mul_le V₀ hξ, hX₀ ξ]
     · rw [tConjSymmLift_apply_of_lt_two_mul U₀ (not_le.mp hξ),
@@ -368,12 +359,12 @@ theorem exists_orderedFullTSVD {m n p : ℕ} [NeZero p]
       ext i j; simp
   · intro ξ j
     rw [hS_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le S₀ hξ]; exact hS₀_nn ξ j
     · rw [tConjSymmLift_apply_of_lt_two_mul S₀ (not_le.mp hξ)]; simpa using hS₀_nn (-ξ) j
   · intro ξ j₁ j₂ hle
     rw [hS_fft]
-    by_cases hξ : 2 * ξ.1 ≤ p
+    by_cases hξ : 2 * ξ.val ≤ p
     · rw [tConjSymmLift_apply_of_two_mul_le S₀ hξ]; exact hS₀_anti ξ hle
     · rw [tConjSymmLift_apply_of_lt_two_mul S₀ (not_le.mp hξ)]
       simpa using hS₀_anti (-ξ) hle
@@ -590,7 +581,7 @@ theorem tubalRank_add_le {m n p : ℕ} [NeZero p]
   rw [tubalRank_le_iff]
   intro ξ
   rw [tFftReal_add]
-  exact (matrix_rank_add_le _ _).trans
+  exact (Matrix.rank_add_le _ _).trans
     (Nat.add_le_add (rank_tFftReal_le_tubalRank X ξ) (rank_tFftReal_le_tubalRank Y ξ))
 
 /-- Submultiplicativity of tubal rank under `Matrix.tMul`:
@@ -730,7 +721,7 @@ theorem tubalRank_eq_card_nonzero_tubes {m n p : ℕ} [NeZero p]
           · subst hi; simp
           · have hne : (i : ℕ) ≠ (iR r : ℕ) := fun h ↦ hi (Fin.ext h)
             simp [hi, isFDiagonal_iff_tFftReal.mp hSVD.1.2.1 ξ i (iR r) hne]
-      rw [Matrix.rank, hrange]
+      rw [← Matrix.finrank_range_mulVecLin, hrange]
       let s := Finset.univ.filter fun r : Fin (min m n) ↦ tFftReal S ξ (iL r) (iR r) ≠ 0
       have hspan_s : Submodule.span ℂ (Set.range f) = Submodule.span ℂ (f '' (s : Set _)) := by
         apply le_antisymm
@@ -742,20 +733,20 @@ theorem tubalRank_eq_card_nonzero_tubes {m n p : ℕ} [NeZero p]
           · exact Submodule.subset_span ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hr⟩, rfl⟩
         · exact Submodule.span_mono (Set.image_subset_range _ _)
       rw [hspan_s]
-      have hli : LinearIndependent ℂ (fun r : s ↦ f r.1) := by
+      have hli : LinearIndependent ℂ (fun r : s ↦ f r.val) := by
         rw [Fintype.linearIndependent_iff]
         intro c hc r
-        have hcoord := congrFun hc (iL r.1)
+        have hcoord := congrFun hc (iL r.val)
         simp only [Finset.sum_apply, Pi.smul_apply, f, Pi.single_apply, smul_eq_mul, mul_ite,
           mul_zero] at hcoord
         rw [Finset.sum_eq_single r] at hcoord
         · simp only [↓reduceIte] at hcoord
-          exact (mul_eq_zero.mp hcoord).resolve_right (Finset.mem_filter.mp r.2).2
+          exact (mul_eq_zero.mp hcoord).resolve_right (Finset.mem_filter.mp r.property).2
         · intro r' _ hr'
-          have hne : iL r'.1 ≠ iL r.1 := fun h ↦ hr' (Subtype.ext (Fin.castLE_injective _ h))
+          have hne : iL r'.val ≠ iL r.val := fun h ↦ hr' (Subtype.ext (Fin.castLE_injective _ h))
           simp [hne.symm]
         · exact fun h ↦ absurd (Finset.mem_univ r) h
-      have hset_eq : (f '' (s : Set (Fin (min m n)))) = Set.range (fun r : s ↦ f r.1) := by
+      have hset_eq : (f '' (s : Set (Fin (min m n)))) = Set.range (fun r : s ↦ f r.val) := by
         ext y; simp [s]
       rw [hset_eq, finrank_span_eq_card hli, Fintype.card_coe]
     rw [hX_rk, hS_rk]
@@ -852,7 +843,8 @@ theorem tubalRank_tMul_tTruncateFDiag_le {m n p : ℕ} [NeZero p]
     rw [mulVecLin_apply, hv]
     exact Submodule.sum_mem _ fun j hj ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, hj, rfl⟩)
-  calc S_R.rank = Module.finrank ℂ (LinearMap.range S_R.mulVecLin) := rfl
+  calc S_R.rank = Module.finrank ℂ (LinearMap.range S_R.mulVecLin) :=
+        (Matrix.finrank_range_mulVecLin S_R).symm
     _ ≤ Module.finrank ℂ (Submodule.span ℂ
           (Set.image (fun j : Fin n ↦ S_R.col j) (idx : Set (Fin n)))) :=
         Submodule.finrank_mono hrange

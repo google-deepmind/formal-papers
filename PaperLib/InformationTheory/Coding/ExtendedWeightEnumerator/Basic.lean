@@ -1,10 +1,17 @@
 module
 
 public import PaperLib.InformationTheory.Coding.ExtendedWeightEnumerator.SupportedSubcode
+public import PaperLib.InformationTheory.GeneralizedHammingWeight.Hierarchy
 public import Mathlib.FieldTheory.Finite.Extension
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import Mathlib.Tactic.FinCases
 
 /-!
 # Extension Weight Distributions and Extended Weight Enumerators
@@ -32,6 +39,17 @@ of the supported-subcode and extension-code theory in
    - `TauCeti.LinearCode.aeval_card_extendedWeightEnumerator` and
      `TauCeti.LinearCode.aeval_pow_card_extendedWeightEnumerator`: the Jurrius--Pellikaan
      extension-specialization identities specializing $U \mapsto |E|$ and $U \mapsto q^m$.
+3. **Tensor-product and coordinate identifications, and higher-weight expansion**:
+   - `TauCeti.LinearCode.extensionCodeEquivTensorProduct`,
+     `TauCeti.LinearCode.extensionCodeEquivPi`, and
+     `TauCeti.LinearCode.extensionCodeEquivPiOfBasis`: canonical linear equivalences identifying
+     $\mathcal{C} \otimes_F E$ with $E \otimes_F \mathcal{C}$, $E^{\dim_F \mathcal{C}}$, and
+     $\mathcal{C}^\kappa$.
+   - `TauCeti.LinearCode.weightDistribution_extensionCode_eq_sum_subcodeSupport`,
+     `TauCeti.LinearCode.extensionWeightDistribution_eq_sum_subcodeSupport`, and
+     `TauCeti.LinearCode.extendedWeightEnumerator_eq_sum_subcodeSupport`: Jurrius's higher-weight
+     formula expressing extension weight distributions and $W_{\mathcal{C}}(X, Y, U)$ in terms of
+     subcode counts by dimension and support size.
 
 ## Main declarations
 
@@ -50,10 +68,22 @@ of the supported-subcode and extension-code theory in
   `TauCeti.LinearCode.extendedWeightEnumerator_top`,
   `TauCeti.LinearCode.aeval_card_extendedWeightEnumerator`,
   `TauCeti.LinearCode.aeval_pow_card_extendedWeightEnumerator`.
+* `TauCeti.LinearCode.extensionCodeEquivTensorProduct`,
+  `TauCeti.LinearCode.extensionCodeEquivPi`,
+  `TauCeti.LinearCode.extensionCodeEquivPiOfBasis`,
+  `TauCeti.LinearCode.weightDistribution_extensionCode_eq_sum_subcodeSupport`,
+  `TauCeti.LinearCode.extensionWeightDistribution_eq_sum_subcodeSupport`,
+  `TauCeti.LinearCode.extendedWeightEnumerator_eq_sum_subcodeSupport`.
 
 ## Verification status
 
 All declarations in this module are proved without `sorry` under standard Lean axioms.
+
+## References
+
+* Matteo Bertuzzo, Alberto Ravagnani, Eitan Yaakobi, *The DNA Coverage Depth Problem: Duality,
+  Weight Distributions, and Applications*, arXiv:2603.06489 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -220,18 +250,18 @@ theorem extensionWeightDistribution_eq_natCard_rowCodewordSubmodule [DecidableEq
     (C : LinearCode F ι) (m w : ℕ) :
     C.extensionWeightDistribution m w =
       Nat.card {M : C.rowCodewordSubmodule (Fin m) //
-        #{i : ι | ∃ r : Fin m, M.1 r i ≠ 0} = w} := by
+        #{i : ι | ∃ r : Fin m, M.val r i ≠ 0} = w} := by
   rcases eq_or_ne m 0 with rfl | hm
   · rw [extensionWeightDistribution_zero]
     have hzero : ∀ M : C.rowCodewordSubmodule (Fin 0),
-        #{i : ι | ∃ r : Fin 0, M.1 r i ≠ 0} = 0 := fun _ ↦ by simp
+        #{i : ι | ∃ r : Fin 0, M.val r i ≠ 0} = 0 := fun _ ↦ by simp
     have _ : Unique (C.rowCodewordSubmodule (Fin 0)) :=
       { default := 0, uniq := fun M ↦ by ext r; exact r.elim0 }
     split_ifs with hw
     · subst hw; symm; rw [Nat.card_eq_one_iff_exists]
-      exact ⟨⟨0, hzero 0⟩, fun x ↦ Subtype.ext (Subsingleton.elim x.1 0)⟩
+      exact ⟨⟨0, hzero 0⟩, fun x ↦ Subtype.ext (Subsingleton.elim x.val 0)⟩
     · symm; rw [Nat.card_eq_zero]
-      exact .inl ⟨fun x ↦ hw (hzero x.1 ▸ x.2).symm⟩
+      exact .inl ⟨fun x ↦ hw (hzero x.val ▸ x.property).symm⟩
   · classical
     let _ : NeZero m := ⟨hm⟩
     let E := FiniteField.Extension F (ringChar F) m
@@ -239,18 +269,18 @@ theorem extensionWeightDistribution_eq_natCard_rowCodewordSubmodule [DecidableEq
     let b : Module.Basis (Fin m) F E := (Module.finBasis F E).reindex (finCongr hdim)
     rw [extensionWeightDistribution_of_ne_zero C m w, Set.weightDistribution_def]
     let eSub : {x : ι → E // x ∈ C.fieldExtensionCode m ∧ hammingNorm x = w} ≃
-        {y : C.extensionCode E // hammingNorm y.1 = w} :=
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
-        invFun := fun y ↦ ⟨y.1.1, y.1.2, y.2⟩
+        {y : C.extensionCode E // hammingNorm y.val = w} :=
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
+        invFun := fun y ↦ ⟨y.val.val, y.val.property, y.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     refine (Nat.card_congr eSub).trans (Nat.card_congr ?_)
     refine Equiv.subtypeEquiv (C.extensionCodeMatrixEquiv b).toEquiv fun y ↦ ?_
-    have hcol : ∀ i : ι, y.1 i ≠ 0 ↔
-        ∃ r : Fin m, (C.extensionCodeMatrixEquiv b y).1 r i ≠ 0 := fun i ↦ by
+    have hcol : ∀ i : ι, y.val i ≠ 0 ↔
+        ∃ r : Fin m, (C.extensionCodeMatrixEquiv b y).val r i ≠ 0 := fun i ↦ by
       rw [Ne, apply_eq_zero_iff_extensionCodeMatrixEquiv b y i, not_forall]
-    have hcard : hammingNorm y.1 =
-        #{i : ι | ∃ r : Fin m, (C.extensionCodeMatrixEquiv b y).1 r i ≠ 0} := by
+    have hcard : hammingNorm y.val =
+        #{i : ι | ∃ r : Fin m, (C.extensionCodeMatrixEquiv b y).val r i ≠ 0} := by
       simp only [hammingNorm]; congr 1; ext i; simpa using hcol i
     rw [hcard]; rfl
 
@@ -595,5 +625,564 @@ theorem aeval_pow_card_extendedWeightEnumerator [Fintype F] (C : LinearCode F ι
     rw [weightDistribution_extensionCode_eq C hdim w]
 
 end ExtendedWeightEnumerator
+
+/-! ### 3. Tensor-product and coordinate identifications for extension codes -/
+
+section ExtensionCodeEquivs
+
+open scoped TensorProduct
+
+/-- Canonical `E`-linear equivalence identifying `E ⊗[F] C` with `C.extensionCode E` via
+`e ⊗ₜ[F] c ↦ e • (fun i ↦ algebraMap F E (c.1 i))`. -/
+noncomputable def extensionCodeEquivTensorProduct {F ι : Type*} [Field F]
+    (E : Type*) [Field E] [Algebra F E] (C : LinearCode F ι) :
+    (E ⊗[F] C) ≃ₗ[E] C.extensionCode E :=
+  let b := Module.Free.chooseBasis F C
+  (b.baseChange E).equiv (C.extensionCodeBasis E b) (Equiv.refl _)
+
+/-- Action of `TauCeti.LinearCode.extensionCodeEquivTensorProduct` on a pure tensor `e ⊗ₜ[F] c`. -/
+@[simp]
+theorem extensionCodeEquivTensorProduct_tmul {F ι : Type*} [Field F]
+    (E : Type*) [Field E] [Algebra F E] (C : LinearCode F ι) (e : E) (c : C) :
+    ((C.extensionCodeEquivTensorProduct E (e ⊗ₜ[F] c) : C.extensionCode E) : ι → E) =
+      e • (algebraMap F E ∘ c.val) := by
+  classical
+  let b := Module.Free.chooseBasis F C
+  have hrep : c = ∑ j ∈ (b.repr c).support, b.repr c j • b j := by
+    have h := (b.linearCombination_repr c).symm
+    rwa [Finsupp.linearCombination_apply, Finsupp.sum] at h
+  have htmul : e ⊗ₜ[F] c =
+      ∑ j ∈ (b.repr c).support, (e * algebraMap F E (b.repr c j)) • (b.baseChange E j) := by
+    conv_lhs => rw [hrep]
+    rw [TensorProduct.tmul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Module.Basis.baseChange_apply, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm]
+    simp only [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  change (((b.baseChange E).equiv (C.extensionCodeBasis E b) (Equiv.refl _) (e ⊗ₜ[F] c) :
+      C.extensionCode E) : ι → E) = _
+  rw [htmul, map_sum, Submodule.coe_sum]
+  ext i
+  simp only [Finset.sum_apply, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
+    Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul, coe_extensionCodeBasis_apply]
+  have hci : c.val i = ∑ j ∈ (b.repr c).support, b.repr c j * (b j).val i := by
+    conv_lhs => rw [hrep]
+    simp [Finset.sum_apply]
+  change _ = e * algebraMap F E (c.val i)
+  rw [hci, map_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [map_mul, mul_assoc]
+
+/-- `E`-linear equivalence identifying `C.extensionCode E` with `Fin (Module.finrank F C) → E`
+using `Module.finBasis F C`. -/
+noncomputable def extensionCodeEquivPi {F ι : Type*} [Field F]
+    (E : Type*) [Field E] [Algebra F E] [Finite ι] (C : LinearCode F ι) :
+    C.extensionCode E ≃ₗ[E] (Fin (Module.finrank F C) → E) :=
+  (C.extensionCodeBasis E (Module.finBasis F C)).equivFun
+
+/-- Coordinate evaluation of `TauCeti.LinearCode.extensionCodeEquivPi`. -/
+theorem extensionCodeEquivPi_apply {F ι : Type*} [Field F]
+    (E : Type*) [Field E] [Algebra F E] [Finite ι] (C : LinearCode F ι)
+    (y : C.extensionCode E) (j : Fin (Module.finrank F C)) :
+    C.extensionCodeEquivPi E y j =
+      (C.extensionCodeBasis E (Module.finBasis F C)).repr y j := by
+  simp [extensionCodeEquivPi]
+
+/-- Explicit expansion of `(C.extensionCodeEquivPi E).symm α` as an `E`-linear combination of
+the lifted `F`-basis `Module.finBasis F C`. -/
+theorem val_extensionCodeEquivPi_symm {F ι : Type*} [Field F]
+    (E : Type*) [Field E] [Algebra F E] [Finite ι] (C : LinearCode F ι)
+    (α : Fin (Module.finrank F C) → E) :
+    ((C.extensionCodeEquivPi E).symm α : ι → E) =
+      ∑ j : Fin (Module.finrank F C),
+        α j • (algebraMap F E ∘ (Module.finBasis F C j).val) := by
+  let b := Module.finBasis F C
+  have hsymm : (C.extensionCodeBasis E b).equivFun.symm α =
+      ∑ j, α j • C.extensionCodeBasis E b j :=
+    (C.extensionCodeBasis E b).equivFun_symm_apply α
+  change ((C.extensionCodeBasis E b).equivFun.symm α : ι → E) = _
+  rw [hsymm, Submodule.coe_sum]
+  ext i
+  simp [Finset.sum_apply, b]
+
+private def rowCodewordSubmoduleEquivPi {R ι κ : Type*} [Semiring R] (C : LinearCode R ι) :
+    C.rowCodewordSubmodule κ ≃ₗ[R] (κ → C) where
+  toFun M r := ⟨M.val.row r, mem_rowCodewordSubmodule.mp M.property r⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun f := ⟨Matrix.of fun r i ↦ (f r).val i, mem_rowCodewordSubmodule.mpr fun r ↦ (f r).property⟩
+  left_inv M := by ext r i; rfl
+  right_inv f := by ext r i; rfl
+
+/-- Given a finite `F`-basis `B` of `E`, `C.extensionCode E` is `F`-linearly equivalent to
+`κ → C` via basis coordinate projections. -/
+noncomputable def extensionCodeEquivPiOfBasis {F E ι κ : Type*} [Field F] [Field E] [Algebra F E]
+    [Fintype κ] (B : Module.Basis κ F E) (C : LinearCode F ι) :
+    C.extensionCode E ≃ₗ[F] (κ → C) :=
+  (C.extensionCodeMatrixEquiv B).trans (C.rowCodewordSubmoduleEquivPi)
+
+/-- Coordinate evaluation of `TauCeti.LinearCode.extensionCodeEquivPiOfBasis`. -/
+@[simp, grind =]
+theorem extensionCodeEquivPiOfBasis_apply {F E ι κ : Type*} [Field F] [Field E] [Algebra F E]
+    [Fintype κ] (B : Module.Basis κ F E) (C : LinearCode F ι)
+    (y : C.extensionCode E) (s : κ) (i : ι) :
+    ((C.extensionCodeEquivPiOfBasis B y s : C) : ι → F) i = B.coord s (y.val i) := by
+  change (C.extensionCodeMatrixEquiv B y : Matrix κ ι F).row s i = B.coord s (y.val i)
+  rw [Matrix.row_apply, coe_extensionCodeMatrixEquiv_apply, Module.Basis.coord_apply]
+
+/-- Inverse formula for `TauCeti.LinearCode.extensionCodeEquivPiOfBasis`. -/
+@[simp, grind =]
+theorem coe_extensionCodeEquivPiOfBasis_symm {F E ι κ : Type*} [Field F] [Field E] [Algebra F E]
+    [Fintype κ] (B : Module.Basis κ F E) (C : LinearCode F ι)
+    (f : κ → C) (i : ι) :
+    (((C.extensionCodeEquivPiOfBasis B).symm f : C.extensionCode E) : ι → E) i =
+      ∑ s : κ, (f s).val i • B s := by
+  change ((C.extensionCodeMatrixEquiv B).symm (C.rowCodewordSubmoduleEquivPi.symm f) :
+      ι → E) i = _
+  rw [coe_extensionCodeMatrixEquiv_symm_apply]
+  rfl
+
+end ExtensionCodeEquivs
+
+/-! ### 4. Higher-weight-count expansion of extension weights and extended weight enumerators -/
+
+section HigherWeightExpansion
+
+private def evalSubcodeLinearMap {F E ι : Type*} [Field F] [Field E] [Algebra F E]
+    (z : ι → E) : Module.Dual F E →ₗ[F] (ι → F) where
+  toFun φ i := φ (z i)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+private def evalSubcode {F E ι : Type*} [Field F] [Field E] [Algebra F E]
+    (z : ι → E) : LinearCode F ι :=
+  LinearMap.range (evalSubcodeLinearMap (F := F) z)
+
+private lemma evalSubcode_le_of_mem_extensionCode {F E ι : Type*} [Field F] [Field E] [Algebra F E]
+    {C : LinearCode F ι} {z : ι → E} (hz : z ∈ C.extensionCode E) :
+    evalSubcode (F := F) z ≤ C := by
+  rw [extensionCode_def] at hz
+  rintro _ ⟨φ, rfl⟩
+  revert φ
+  refine Submodule.span_induction
+    (p := fun w _ ↦ ∀ φ : Module.Dual F E, evalSubcodeLinearMap w φ ∈ C)
+    (fun _ hx φ ↦ ?_)
+    (fun φ ↦ (funext fun _ ↦ map_zero φ : evalSubcodeLinearMap (0 : ι → E) φ = 0) ▸ C.zero_mem)
+    (fun w₁ w₂ _ _ hw₁ hw₂ φ ↦
+      (funext fun i ↦ map_add φ (w₁ i) (w₂ i) :
+        evalSubcodeLinearMap (w₁ + w₂) φ =
+          evalSubcodeLinearMap w₁ φ + evalSubcodeLinearMap w₂ φ) ▸ C.add_mem (hw₁ φ) (hw₂ φ))
+    (fun e w₀ _ hw₀ φ ↦ ?_) hz
+  · rcases hx with ⟨x, hxC, rfl⟩
+    have hlin : evalSubcodeLinearMap (fun i ↦ algebraMap F E (x i)) φ = φ 1 • x :=
+      funext fun i ↦ by
+        change φ (algebraMap F E (x i)) = φ 1 * x i
+        rw [← mul_one (algebraMap F E (x i)), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+    exact hlin ▸ C.smul_mem _ hxC
+  · exact hw₀ { toFun := fun y ↦ φ (e * y)
+                map_add' := fun y₁ y₂ ↦ by rw [mul_add, map_add]
+                map_smul' := fun a y ↦ by dsimp; rw [mul_smul_comm, map_smul]; rfl }
+
+private lemma support_eq_subcodeSupport_evalSubcode {F E ι : Type*} [Field F] [Field E]
+    [Algebra F E] (z : ι → E) :
+    Function.support z = TauCeti.subcodeSupport (evalSubcode (F := F) z) := by
+  ext i
+  rw [Function.mem_support, TauCeti.mem_subcodeSupport]
+  refine ⟨fun hzi ↦ ?_, fun ⟨_, ⟨φ, rfl⟩, hφ⟩ hzi ↦ hφ (by simp [evalSubcodeLinearMap, hzi])⟩
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero F hzi
+  exact ⟨evalSubcodeLinearMap z φ, ⟨φ, rfl⟩, hφ⟩
+
+private lemma hammingNorm_eq_ncard_subcodeSupport_evalSubcode {F E ι : Type*} [Field F] [Field E]
+    [DecidableEq E] [Algebra F E] [Fintype ι] (z : ι → E) :
+    hammingNorm z = (TauCeti.subcodeSupport (evalSubcode (F := F) z)).ncard := by
+  rw [TauCeti.hammingNorm_eq_ncard_support, support_eq_subcodeSupport_evalSubcode (F := F)]
+
+private lemma mem_extensionCode_of_evalSubcode_le {F E ι : Type*} [Field F] [Field E] [Algebra F E]
+    [Module.Finite F E] {W : LinearCode F ι} {z : ι → E} (hWz : evalSubcode (F := F) z ≤ W) :
+    z ∈ W.extensionCode E := by
+  let b := Module.finBasis F E
+  let f : Fin (Module.finrank F E) → W := fun s ↦
+    ⟨fun i ↦ b.coord s (z i), hWz ⟨b.coord s, rfl⟩⟩
+  have hmem := ((W.extensionCodeEquivPiOfBasis b).symm f).property
+  have heq : (((W.extensionCodeEquivPiOfBasis b).symm f : W.extensionCode E) : ι → E) = z := by
+    ext i
+    rw [coe_extensionCodeEquivPiOfBasis_symm]
+    exact b.sum_repr (z i)
+  exact heq ▸ hmem
+
+private lemma linearIndependent_iff_forall_exists_dual {F E : Type*} [Field F] [Field E]
+    [Algebra F E] {r : ℕ} (α : Fin r → E) :
+    LinearIndependent F α ↔
+      ∀ y : Fin r → F, ∃ φ : Module.Dual F E, ∀ j : Fin r, φ (α j) = y j := by
+  constructor
+  · intro hli y
+    let S : Submodule F E := Submodule.span F (Set.range α)
+    let b : Module.Basis (Fin r) F S := Module.Basis.span hli
+    refine ⟨Subspace.dualLift S (b.constr F y), fun j ↦ ?_⟩
+    have hmem : α j ∈ S := Submodule.subset_span ⟨j, rfl⟩
+    rw [Subspace.dualLift_of_mem hmem, (Module.Basis.span_apply hli j).symm,
+      Module.Basis.constr_basis]
+  · intro h
+    rw [Fintype.linearIndependent_iff]
+    intro c hc j₀
+    obtain ⟨φ, hφ⟩ := h (fun j ↦ if j = j₀ then 1 else 0)
+    have hsum : φ (∑ j : Fin r, c j • α j) = 0 := by rw [hc, map_zero]
+    rw [map_sum] at hsum
+    simpa [map_smul, smul_eq_mul, hφ] using hsum
+
+private lemma evalSubcode_eq_iff_linearIndependent {F E ι : Type*} [Field F] [Field E]
+    [Algebra F E] [Finite ι] (W : LinearCode F ι)
+    (α : Fin (Module.finrank F W) → E) :
+    evalSubcode (F := F) ((W.extensionCodeEquivPi E).symm α).val = W ↔ LinearIndependent F α := by
+  let b := Module.finBasis F W
+  let z := ((W.extensionCodeEquivPi E).symm α).val
+  have hle : evalSubcode (F := F) z ≤ W :=
+    evalSubcode_le_of_mem_extensionCode ((W.extensionCodeEquivPi E).symm α).property
+  have hlin (φ : Module.Dual F E) :
+      evalSubcodeLinearMap z φ = (b.equivFun.symm fun j ↦ φ (α j)).val := by
+    have hz_eq : z = ∑ j, α j • (algebraMap F E ∘ (b j).val) :=
+      val_extensionCodeEquivPi_symm E W α
+    ext i
+    rw [evalSubcodeLinearMap, LinearMap.coe_mk, AddHom.coe_mk, hz_eq, Finset.sum_apply, map_sum,
+      Module.Basis.equivFun_symm_apply, Submodule.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    change φ (α j * algebraMap F E ((b j).val i)) = φ (α j) * (b j).val i
+    rw [mul_comm, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+  rw [le_antisymm_iff, and_iff_right hle, linearIndependent_iff_forall_exists_dual]
+  constructor
+  · intro hWle y
+    obtain ⟨φ, hφ⟩ := hWle (b.equivFun.symm y).property
+    exact ⟨φ, fun j ↦
+      congrFun (b.equivFun.symm.injective (Subtype.ext ((hlin φ).symm.trans hφ))) j⟩
+  · intro hdual x hx
+    obtain ⟨φ, hφ⟩ := hdual (b.equivFun ⟨x, hx⟩)
+    refine ⟨φ, ?_⟩
+    have hfun : (fun j ↦ φ (α j)) = b.equivFun ⟨x, hx⟩ := funext hφ
+    rw [hlin φ, hfun, b.equivFun.symm_apply_apply]
+
+private noncomputable def evalSubcodeFiberEquiv {F E ι : Type*} [Field F] [Field E] [Algebra F E]
+    [Module.Finite F E] [Finite ι] {C W : LinearCode F ι} (hWC : W ≤ C) :
+    {z : C.extensionCode E // evalSubcode (F := F) z.val = W} ≃
+      {α : Fin (Module.finrank F W) → E // LinearIndependent F α} where
+  toFun z :=
+    ⟨W.extensionCodeEquivPi E ⟨z.val.val, mem_extensionCode_of_evalSubcode_le
+        (le_of_eq z.property)⟩,
+      (evalSubcode_eq_iff_linearIndependent W _).mp <| by
+        simpa [(W.extensionCodeEquivPi E).symm_apply_apply] using z.property⟩
+  invFun α :=
+    let w := (W.extensionCodeEquivPi E).symm α.val
+    ⟨⟨w.val, extensionCode_mono E hWC w.property⟩,
+      (evalSubcode_eq_iff_linearIndependent W α.val).mpr α.property⟩
+  left_inv z :=
+    Subtype.ext (Subtype.ext (by simp [(W.extensionCodeEquivPi E).symm_apply_apply]))
+  right_inv α :=
+    Subtype.ext (funext fun j ↦ by simp [(W.extensionCodeEquivPi E).apply_symm_apply])
+
+private lemma linearIndependent_snoc_iff {F E : Type*} [Field F] [AddCommGroup E] [Module F E]
+    {r : ℕ} (α : Fin r → E) (x : E) :
+    LinearIndependent F (Fin.snoc α x) ↔
+      LinearIndependent F α ∧ x ∉ Submodule.span F (Set.range α) := by
+  constructor
+  · intro h
+    have hα : LinearIndependent F α := by
+      simpa [Function.comp_def] using h.comp Fin.castSucc (Fin.castSucc_injective r)
+    refine ⟨hα, fun hx ↦ ?_⟩
+    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun F).mp hx
+    let d : Fin (r + 1) → F := Fin.snoc c (-1 : F)
+    have hsum : ∑ i : Fin (r + 1), d i • (Fin.snoc α x : Fin (r + 1) → E) i = 0 := by
+      rw [Fin.sum_univ_castSucc]; simp [d, hc]
+    have hd := (Fintype.linearIndependent_iff.mp h) d hsum (Fin.last r)
+    simp [d] at hd
+  · rintro ⟨hα, hx⟩
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    rw [Fin.sum_univ_castSucc] at hc
+    simp only [Fin.snoc_castSucc, Fin.snoc_last] at hc
+    have hlast : c (Fin.last r) = 0 := by
+      by_contra h0
+      have hx_mem : x ∈ Submodule.span F (Set.range α) := by
+        have hmul := congrArg (fun v ↦ (c (Fin.last r))⁻¹ • v) hc
+        simp only [smul_add, smul_zero, smul_smul, inv_mul_cancel₀ h0, one_smul] at hmul
+        rw [eq_neg_of_add_eq_zero_right hmul]
+        exact Submodule.neg_mem _ (Submodule.smul_mem _ _ (Submodule.sum_mem _ fun j _ ↦
+          Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self j))))
+      exact hx hx_mem
+    have hinit : ∑ j : Fin r, c j.castSucc • α j = 0 := by simpa [hlast] using hc
+    exact Fin.lastCases hlast (Fintype.linearIndependent_iff.mp hα (fun j ↦ c j.castSucc) hinit)
+
+private lemma card_linearIndependent_fin {F E : Type*} [Field F] [Fintype F] [Field E] [Fintype E]
+    [Algebra F E] (r : ℕ) :
+    Nat.card {α : Fin r → E // LinearIndependent F α} =
+      ∏ i ∈ Finset.range r, (Fintype.card E - Fintype.card F ^ i) := by
+  classical
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  induction r with
+  | zero =>
+    have huniv : (Finset.univ.filter fun α : Fin 0 → E ↦ LinearIndependent F α) = Finset.univ := by
+      ext α; simp
+    rw [huniv, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, pow_zero,
+      Finset.prod_range_zero]
+  | succ r ih =>
+    let e : (Fin r → E) × E ≃ (Fin (r + 1) → E) :=
+      { toFun := fun p ↦ Fin.snoc p.1 p.2
+        invFun := fun β ↦ (fun j ↦ β j.castSucc, β (Fin.last r))
+        left_inv := fun p ↦ Prod.ext (funext fun j ↦ by simp) (by simp)
+        right_inv := fun β ↦ funext (Fin.lastCases (by simp) (by simp)) }
+    let P : Finset ((Fin r → E) × E) :=
+      Finset.univ.filter fun p ↦ LinearIndependent F p.1 ∧ p.2 ∉ Submodule.span F (Set.range p.1)
+    have hcard_eq : (Finset.univ.filter fun β : Fin (r + 1) → E ↦ LinearIndependent F β).card =
+        P.card := by
+      refine Finset.card_equiv e.symm fun β ↦ ?_
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, P, e, Equiv.coe_fn_symm_mk]
+      have hβ : Fin.snoc (fun j ↦ β j.castSucc) (β (Fin.last r)) = β :=
+        funext (Fin.lastCases (by simp) (by simp))
+      conv_lhs => rw [← hβ]
+      exact linearIndependent_snoc_iff (F := F) (fun j ↦ β j.castSucc) (β (Fin.last r))
+    let S := Finset.univ.filter fun α : Fin r → E ↦ LinearIndependent F α
+    have hP_fib : P.card =
+        ∑ α ∈ S, (Finset.univ.filter fun x : E ↦ x ∉ Submodule.span F (Set.range α)).card := by
+      rw [Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (s := P) (t := S)
+        (fun p hp ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2.1⟩)]
+      refine Finset.sum_congr rfl fun α hα ↦ ?_
+      refine Finset.card_bij (fun p _ ↦ p.2) ?_ ?_ ?_
+      · intro p hp
+        have h1 : p.1 = α := (Finset.mem_filter.mp hp).2
+        have hx := (Finset.mem_filter.mp (Finset.mem_filter.mp hp).1).2.2
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1 ▸ hx⟩
+      · intro p₁ hp₁ p₂ hp₂ h2
+        exact Prod.ext ((Finset.mem_filter.mp hp₁).2.trans (Finset.mem_filter.mp hp₂).2.symm) h2
+      · intro x hx
+        exact ⟨(α, x), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          (Finset.mem_filter.mp hα).2, (Finset.mem_filter.mp hx).2⟩, rfl⟩, rfl⟩
+    have hterm : ∀ α ∈ S,
+        (Finset.univ.filter fun x : E ↦ x ∉ Submodule.span F (Set.range α)).card =
+          Fintype.card E - Fintype.card F ^ r := by
+      intro α hα
+      let sα : Finset E := Finset.univ.filter fun x ↦ x ∈ Submodule.span F (Set.range α)
+      have hsα_compl : (Finset.univ.filter fun x : E ↦ x ∉ Submodule.span F (Set.range α)) =
+          Finset.univ \ sα := by ext x; simp [sα]
+      have hsα_card : sα.card = Fintype.card F ^ r := by
+        have hset : (sα : Set E) = (Submodule.span F (Set.range α) : Set E) := by ext x; simp [sα]
+        have hcoe : sα.card = Nat.card (Submodule.span F (Set.range α)) := by
+          rw [← Set.ncard_coe_finset, hset, ← Nat.card_coe_set_eq]; rfl
+        have hdim : Module.finrank F (Submodule.span F (Set.range α)) = r := by
+          rw [finrank_span_eq_card (Finset.mem_filter.mp hα).2, Fintype.card_fin]
+        rw [hcoe, Module.natCard_eq_pow_finrank (K := F), hdim, Nat.card_eq_fintype_card]
+      rw [hsα_compl, Finset.card_sdiff_of_subset (Finset.subset_univ sα), Finset.card_univ,
+        hsα_card]
+    rw [hcard_eq, hP_fib, Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, ih,
+      Finset.prod_range_succ]
+
+/-- **Jurrius's higher-weight-count identity** (extension-code form): for every linear code
+`C : LinearCode F ι` over a finite field `F`, finite field extension `E / F`, finite coordinate
+set `ι`, and weight `w : ℕ`, `(C.extensionCode E : Set (ι → E)).weightDistribution w` equals
+$\sum_{r = 0}^{\dim_F \mathcal{C}} A_w^{(r)}(\mathcal{C}) \prod_{i = 0}^{r - 1} (|E| - |F|^i)$. -/
+theorem weightDistribution_extensionCode_eq_sum_subcodeSupport {F E ι : Type*}
+    [Field F] [Fintype F] [Field E] [Fintype E] [DecidableEq E] [Algebra F E] [Fintype ι]
+    (C : LinearCode F ι) (w : ℕ) :
+    (C.extensionCode E : Set (ι → E)).weightDistribution w =
+      ∑ r ∈ Finset.range (Module.finrank F C + 1),
+        Set.ncard {W : LinearCode F ι |
+          W ≤ C ∧ Module.finrank F W = r ∧ (TauCeti.subcodeSupport W).ncard = w} *
+          ∏ i ∈ Finset.range r, (Fintype.card E - Fintype.card F ^ i) := by
+  classical
+  let _ : Finite (LinearCode F ι) := Finite.of_injective SetLike.coe SetLike.coe_injective
+  let _ : Fintype (LinearCode F ι) := Fintype.ofFinite _
+  let Z : Finset (C.extensionCode E) := Finset.univ.filter fun z ↦ hammingNorm z.val = w
+  have hZ : (C.extensionCode E : Set (ι → E)).weightDistribution w = Z.card := by
+    rw [Set.weightDistribution_eq_card_filter (Set.toFinite _)]
+    refine Finset.card_bij (fun x hx ↦ ⟨x, by simpa using (Finset.mem_filter.mp hx).1⟩)
+      (fun x hx ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩)
+      (fun _ _ _ _ h ↦ congrArg Subtype.val h)
+      (fun z hz ↦ ⟨z.val, Finset.mem_filter.mpr ⟨by simp, (Finset.mem_filter.mp hz).2⟩, rfl⟩)
+  let subcodes : Finset (LinearCode F ι) :=
+    Finset.univ.filter fun W ↦ W ≤ C ∧ (TauCeti.subcodeSupport W).ncard = w
+  have hmaps : ∀ z ∈ Z, evalSubcode (F := F) z.val ∈ subcodes := by
+    intro z hz
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, evalSubcode_le_of_mem_extensionCode
+        z.property, ?_⟩
+    rw [← hammingNorm_eq_ncard_subcodeSupport_evalSubcode (F :=
+        F) z.val, (Finset.mem_filter.mp hz).2]
+  have hfib := Finset.card_eq_sum_card_fiberwise
+    (f := fun z : C.extensionCode E ↦ evalSubcode (F := F) z.val) (s := Z) (t := subcodes) hmaps
+  have hfiber_card : ∀ W ∈ subcodes,
+      (Z.filter fun z ↦ evalSubcode (F := F) z.val = W).card =
+        ∏ i ∈ Finset.range (Module.finrank F W), (Fintype.card E - Fintype.card F ^ i) := by
+    intro W hW
+    obtain ⟨hWC, hsupp⟩ := (Finset.mem_filter.mp hW).2
+    have hfilt : Z.filter (fun z ↦ evalSubcode (F := F) z.val = W) =
+        Finset.univ.filter fun z : C.extensionCode E ↦ evalSubcode (F := F) z.val = W := by
+      ext z
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Z]
+      refine ⟨fun h ↦ h.2, fun hzW ↦ ⟨?_, hzW⟩⟩
+      rw [hammingNorm_eq_ncard_subcodeSupport_evalSubcode (F := F) z.val, hzW, hsupp]
+    rw [hfilt, ← card_linearIndependent_fin (F := F) (E := E) (Module.finrank F W),
+      Nat.card_eq_fintype_card, Fintype.card_subtype]
+    refine Finset.card_bij
+      (fun z hz ↦ (evalSubcodeFiberEquiv hWC ⟨z, (Finset.mem_filter.mp hz).2⟩).val)
+      (fun z hz ↦ Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (evalSubcodeFiberEquiv hWC ⟨z, (Finset.mem_filter.mp hz).2⟩).property⟩)
+      (fun _ _ _ _ h ↦ congrArg Subtype.val ((evalSubcodeFiberEquiv hWC).injective (Subtype.ext h)))
+      (fun α hα ↦ ⟨((evalSubcodeFiberEquiv hWC).symm ⟨α, (Finset.mem_filter.mp hα).2⟩).val,
+        Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _,
+            ((evalSubcodeFiberEquiv hWC).symm ⟨α, (Finset.mem_filter.mp hα).2⟩).property⟩,
+        congrArg Subtype.val ((evalSubcodeFiberEquiv hWC).apply_symm_apply
+          ⟨α, (Finset.mem_filter.mp hα).2⟩)⟩)
+  have hgroup := Finset.sum_fiberwise_of_maps_to
+    (s := subcodes) (t := Finset.range (Module.finrank F C + 1)) (g := fun W ↦ Module.finrank F W)
+    (f := fun W ↦ ∏ i ∈ Finset.range (Module.finrank F W), (Fintype.card E - Fintype.card F ^ i))
+    (fun W hW ↦ Finset.mem_range.mpr
+      (Nat.lt_succ_of_le (Submodule.finrank_mono (Finset.mem_filter.mp hW).2.1)))
+  rw [hZ, hfib, Finset.sum_congr rfl hfiber_card, ← hgroup]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  have hsum_r :
+      (∑ W ∈ subcodes.filter (fun W : LinearCode F ι ↦ Module.finrank F W = r),
+        ∏ i ∈ Finset.range (Module.finrank F W), (Fintype.card E - Fintype.card F ^ i)) =
+      (subcodes.filter fun W : LinearCode F ι ↦ Module.finrank F W = r).card *
+        ∏ i ∈ Finset.range r, (Fintype.card E - Fintype.card F ^ i) := by
+    rw [Finset.sum_congr rfl fun W hW ↦ by rw [(Finset.mem_filter.mp hW).2],
+      Finset.sum_const, smul_eq_mul]
+  rw [hsum_r]
+  congr 1
+  rw [← Set.ncard_coe_finset]
+  congr 1; ext W; simp [subcodes]; tauto
+
+/-- **Jurrius's higher-weight-count identity** (degree-`m` form, all `m : ℕ`):
+`C.extensionWeightDistribution m w` equals
+$\sum_{r = 0}^{\dim_F \mathcal{C}} A_w^{(r)}(\mathcal{C}) \prod_{i = 0}^{r - 1} (|F|^m - |F|^i)$. -/
+theorem extensionWeightDistribution_eq_sum_subcodeSupport {F ι : Type*}
+    [Field F] [Fintype F] [Fintype ι] (C : LinearCode F ι) (m w : ℕ) :
+    C.extensionWeightDistribution m w =
+      ∑ r ∈ Finset.range (Module.finrank F C + 1),
+        Set.ncard {W : LinearCode F ι |
+          W ≤ C ∧ Module.finrank F W = r ∧ (TauCeti.subcodeSupport W).ncard = w} *
+          ∏ i ∈ Finset.range r, (Fintype.card F ^ m - Fintype.card F ^ i) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · rw [extensionWeightDistribution_zero, pow_zero, Finset.sum_eq_single 0]
+    · simp only [Finset.prod_range_zero, mul_one]
+      have hset : {W : LinearCode F ι |
+          W ≤ C ∧ Module.finrank F W = 0 ∧ (TauCeti.subcodeSupport W).ncard = w} =
+          if w = 0 then {(⊥ : LinearCode F ι)} else ∅ := by
+        ext W
+        simp only [Set.mem_ofPred_eq]
+        by_cases hw : w = 0
+        · subst hw
+          simp only [ite_true, Set.mem_singleton_iff]
+          exact ⟨fun ⟨_, hdim, _⟩ ↦ Submodule.finrank_eq_zero.mp hdim,
+            fun hW ↦ hW ▸ ⟨bot_le, by simp, by simp⟩⟩
+        · simp only [hw, ite_false, Set.mem_empty_iff_false, iff_false]
+          rintro ⟨_, hdim, hsupp⟩
+          have hbot : W = ⊥ := Submodule.finrank_eq_zero.mp hdim
+          subst hbot
+          simp at hsupp
+          exact hw hsupp.symm
+      rw [hset]
+      split_ifs <;> simp
+    · intro r _ hr0
+      have hprod0 : ∏ i ∈ Finset.range r, (1 - Fintype.card F ^ i) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.pos_of_ne_zero hr0)) (by simp)
+      rw [hprod0, mul_zero]
+    · simp
+  · classical
+    let _ : NeZero m := ⟨hm⟩
+    let E := FiniteField.Extension F (ringChar F) m
+    let _ : Fintype E := Fintype.ofFinite E
+    have hcardE : Fintype.card E = Fintype.card F ^ m := by
+      rw [Fintype.card_eq_nat_card, FiniteField.natCard_extension, Nat.card_eq_fintype_card]
+    have hdim : Module.finrank F E = m := FiniteField.finrank_extension F (ringChar F) m
+    rw [← weightDistribution_extensionCode_eq (E := E) C hdim w,
+      weightDistribution_extensionCode_eq_sum_subcodeSupport C w, hcardE]
+
+/-- **Polynomial equivalence of Jurrius--Pellikaan and higher-weight extended weight enumerators**
+in `MvPolynomial (Fin 3) ℤ` (`X 0` $= X$, `X 1` $= Y$, `X 2` $= U$). -/
+theorem extendedWeightEnumerator_eq_sum_subcodeSupport {F ι : Type*}
+    [Field F] [Fintype F] [Fintype ι] (C : LinearCode F ι) :
+    C.extendedWeightEnumerator =
+      ∑ w ∈ Finset.range (Fintype.card ι + 1),
+        (∑ r ∈ Finset.range (Module.finrank F C + 1),
+          MvPolynomial.C (Set.ncard {W : LinearCode F ι |
+            W ≤ C ∧ Module.finrank F W = r ∧ (TauCeti.subcodeSupport W).ncard = w} : ℤ) *
+          ∏ i ∈ Finset.range r,
+            (MvPolynomial.X 2 - MvPolynomial.C ((Fintype.card F : ℤ) ^ i))) *
+        MvPolynomial.X 0 ^ (Fintype.card ι - w) * MvPolynomial.X 1 ^ w := by
+  let q := Fintype.card F
+  have hq : 2 ≤ q := Fintype.one_lt_card
+  let R₂ := MvPolynomial (Fin 2) ℤ
+  let toPoly : MvPolynomial (Fin 3) ℤ →ₐ[ℤ] Polynomial R₂ :=
+    MvPolynomial.aeval ![Polynomial.C (MvPolynomial.X 0), Polynomial.C (MvPolynomial.X 1),
+      Polynomial.X]
+  let emb : R₂ →ₐ[ℤ] MvPolynomial (Fin 3) ℤ :=
+    MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1]
+  let fromPoly : Polynomial R₂ →+* MvPolynomial (Fin 3) ℤ :=
+    Polynomial.eval₂RingHom emb.toRingHom (MvPolynomial.X 2)
+  have hleft_inv : fromPoly.comp toPoly.toRingHom = RingHom.id (MvPolynomial (Fin 3) ℤ) := by
+    apply MvPolynomial.ringHom_ext
+    · intro a; simp [fromPoly, toPoly]
+    · intro i
+      fin_cases i <;> simp [fromPoly, toPoly, emb, R₂]
+  have htoPoly_inj : Function.Injective toPoly := fun p₁ p₂ h ↦ by
+    have h' := congrArg fromPoly h
+    simpa using (RingHom.congr_fun hleft_inv p₁).symm.trans
+      (h'.trans (RingHom.congr_fun hleft_inv p₂))
+  have heval_toPoly : ∀ (u : R₂) (P : MvPolynomial (Fin 3) ℤ),
+      Polynomial.eval u (toPoly P) =
+        MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1, u] P := by
+    intro u P
+    let h₁ : MvPolynomial (Fin 3) ℤ →+* R₂ := (Polynomial.evalRingHom u).comp toPoly.toRingHom
+    let h₂ : MvPolynomial (Fin 3) ℤ →+* R₂ :=
+      (MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1, u]).toRingHom
+    have heq : h₁ = h₂ := by
+      apply MvPolynomial.ringHom_ext
+      · intro a; simp [h₁, h₂, toPoly]
+      · intro i; fin_cases i <;> simp [h₁, h₂, toPoly]
+    exact RingHom.congr_fun heq P
+  apply htoPoly_inj
+  set P := toPoly C.extendedWeightEnumerator
+  set Q := toPoly
+    (∑ w ∈ Finset.range (Fintype.card ι + 1),
+      (∑ r ∈ Finset.range (Module.finrank F C + 1),
+        MvPolynomial.C (Set.ncard {W : LinearCode F ι |
+          W ≤ C ∧ Module.finrank F W = r ∧ (TauCeti.subcodeSupport W).ncard = w} : ℤ) *
+        ∏ i ∈ Finset.range r,
+          (MvPolynomial.X 2 - MvPolynomial.C ((q : ℤ) ^ i))) *
+      MvPolynomial.X 0 ^ (Fintype.card ι - w) * MvPolynomial.X 1 ^ w)
+  let pts : Fin (max P.natDegree Q.natDegree + 1) → R₂ :=
+    fun m ↦ MvPolynomial.C ((q : ℤ) ^ (m : ℕ))
+  have hpts_inj : Function.Injective pts := by
+    intro m₁ m₂ h
+    have hpow : (q : ℤ) ^ (m₁ : ℕ) = (q : ℤ) ^ (m₂ : ℕ) :=
+      MvPolynomial.C_injective (Fin 2) ℤ h
+    have hnat : q ^ (m₁ : ℕ) = q ^ (m₂ : ℕ) := by exact_mod_cast hpow
+    exact Fin.ext (Nat.pow_right_injective hq hnat)
+  have hprod_cast : ∀ (r m : ℕ),
+      ((∏ i ∈ Finset.range r, (q ^ m - q ^ i) : ℕ) : ℤ) =
+        ∏ i ∈ Finset.range r, ((q : ℤ) ^ m - (q : ℤ) ^ i) := by
+    intro r m
+    rcases le_or_gt r m with hrm | hmr
+    · push_cast
+      refine Finset.prod_congr rfl fun i hi ↦ ?_
+      have him : i ≤ m := (Finset.mem_range.mp hi).le.trans hrm
+      rw [Nat.cast_sub (Nat.pow_le_pow_right (by omega : 1 ≤ q) him), Nat.cast_pow, Nat.cast_pow]
+    · have hnat0 : ∏ i ∈ Finset.range r, (q ^ m - q ^ i) = 0 :=
+        Finset.prod_eq_zero (f := fun i ↦ q ^ m - q ^ i) (Finset.mem_range.mpr hmr) (Nat.sub_self _)
+      have hint0 : ∏ i ∈ Finset.range r, ((q : ℤ) ^ m - (q : ℤ) ^ i) = 0 :=
+        Finset.prod_eq_zero (f := fun i ↦ (q : ℤ) ^ m - (q : ℤ) ^ i)
+          (Finset.mem_range.mpr hmr) (sub_self _)
+      rw [hnat0, Nat.cast_zero, hint0]
+  refine Polynomial.eq_of_natDegree_lt_card_of_eval_eq P Q hpts_inj (fun m ↦ ?_) ?_
+  · rw [heval_toPoly, heval_toPoly, aeval_pow_card_extendedWeightEnumerator C (m : ℕ)]
+    simp only [pts, map_sum, map_mul, map_prod, map_sub, map_pow, aeval_X, aeval_C,
+      Matrix.cons_val_zero, Matrix.cons_val_one, MvPolynomial.algebraMap_eq]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    congr 2
+    rw [extensionWeightDistribution_eq_sum_subcodeSupport C (m : ℕ) w, Nat.cast_sum, map_sum]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    rw [Nat.cast_mul, hprod_cast r (m : ℕ), map_mul, map_prod]
+    simp only [map_sub, map_pow, q]
+    rfl
+  · rw [Fintype.card_fin]
+    exact Nat.lt_succ_self _
+
+end HigherWeightExpansion
 
 end TauCeti.LinearCode

@@ -48,6 +48,11 @@ and supplies concrete positive and negative witnesses.
   `Polynomial.oddInvBestApprox_one_half_one`,
   `Polynomial.posDef_oddWeightedChebyshevMatrix_half_one_witness`,
   `Polynomial.not_posDef_oddWeightedChebyshevMatrix_half_half_witness`.
+
+## References
+
+* Krishnan Suresh, *Spectrally Corrected Polynomial Approximation for Quantum Singular Value
+  Transformation*, arXiv:2603.03998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,18 +203,18 @@ theorem exists_eq_X_mul_comp_sq_of_isOddPoly {p : ℝ[X]} (hp : IsOddPoly p) :
 /-- The `ℝ`-subspace of odd real polynomials of degree strictly less than `2 * n`, spanned by the
 first `n` odd-degree Chebyshev polynomials `T_1, T_3, …, T_{2n-1}`. -/
 noncomputable def oddPolySubmodule (n : ℕ) : Submodule ℝ ℝ[X] :=
-  Submodule.span ℝ (Set.range fun j : Fin n ↦ Chebyshev.T ℝ (2 * j.1 + 1 : ℕ))
+  Submodule.span ℝ (Set.range fun j : Fin n ↦ Chebyshev.T ℝ (2 * j.val + 1 : ℕ))
 
 /-- Definitional unfolding of `Polynomial.oddPolySubmodule`. -/
 theorem oddPolySubmodule_def (n : ℕ) :
     oddPolySubmodule n =
-      Submodule.span ℝ (Set.range fun j : Fin n ↦ Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)) := rfl
+      Submodule.span ℝ (Set.range fun j : Fin n ↦ Chebyshev.T ℝ (2 * j.val + 1 : ℕ)) := rfl
 
 /-- The first `n` odd-indexed Chebyshev polynomials `T_{2j+1}` (`j : Fin n`) are linearly
 independent over `ℝ`. -/
 theorem linearIndependent_oddChebyshev (n : ℕ) :
-    LinearIndependent ℝ (fun j : Fin n ↦ Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)) :=
-  (Chebyshev.chebyshevTSequence ℝ).linearIndependent.comp (fun j : Fin n ↦ 2 * j.1 + 1)
+    LinearIndependent ℝ (fun j : Fin n ↦ Chebyshev.T ℝ (2 * j.val + 1 : ℕ)) :=
+  (Chebyshev.chebyshevTSequence ℝ).linearIndependent.comp (fun j : Fin n ↦ 2 * j.val + 1)
     fun _ _ hij ↦ Fin.ext (by dsimp at hij; omega)
 
 /-- Exact membership characterization for `Polynomial.oddPolySubmodule n`: `p ∈ oddPolySubmodule n`
@@ -298,17 +303,17 @@ theorem oddPolySubmodule_mono {m n : ℕ} (hmn : m ≤ n) :
 
 /-- The `n`-term odd Chebyshev expansion `∑ j : Fin n, c j * T_{2j+1}`. -/
 noncomputable def oddChebyshevExpand {n : ℕ} (c : Fin n → ℝ) : ℝ[X] :=
-  ∑ j : Fin n, C (c j) * Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)
+  ∑ j : Fin n, C (c j) * Chebyshev.T ℝ (2 * j.val + 1 : ℕ)
 
 /-- Definitional unfolding of `Polynomial.oddChebyshevExpand`. -/
 theorem oddChebyshevExpand_def {n : ℕ} (c : Fin n → ℝ) :
-    oddChebyshevExpand c = ∑ j : Fin n, C (c j) * Chebyshev.T ℝ (2 * j.1 + 1 : ℕ) := rfl
+    oddChebyshevExpand c = ∑ j : Fin n, C (c j) * Chebyshev.T ℝ (2 * j.val + 1 : ℕ) := rfl
 
 /-- Pointwise evaluation of `Polynomial.oddChebyshevExpand`. -/
 @[simp, grind =]
 theorem eval_oddChebyshevExpand {n : ℕ} (c : Fin n → ℝ) (x : ℝ) :
     (oddChebyshevExpand c).eval x =
-      ∑ j : Fin n, c j * (Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)).eval x := by
+      ∑ j : Fin n, c j * (Chebyshev.T ℝ (2 * j.val + 1 : ℕ)).eval x := by
   simp [oddChebyshevExpand_def, eval_finsetSum]
 
 /-- `Polynomial.oddChebyshevExpand` maps `0` to `0`. -/
@@ -327,7 +332,7 @@ theorem oddChebyshevExpand_mem {n : ℕ} (c : Fin n → ℝ) :
 theorem oddChebyshevExpand_injective (n : ℕ) :
     Function.Injective (oddChebyshevExpand (n := n)) := by
   intro c₁ c₂ h
-  have hdiff : ∑ j : Fin n, (c₁ j - c₂ j) • Chebyshev.T ℝ (2 * j.1 + 1 : ℕ) = 0 := by
+  have hdiff : ∑ j : Fin n, (c₁ j - c₂ j) • Chebyshev.T ℝ (2 * j.val + 1 : ℕ) = 0 := by
     simp_rw [sub_smul, Finset.sum_sub_distrib, smul_eq_C_mul]; exact sub_eq_zero.mpr h
   have hli := Fintype.linearIndependent_iff.mp (linearIndependent_oddChebyshev n) (c₁ - c₂)
     (by simpa [Pi.sub_apply] using hdiff)
@@ -355,7 +360,7 @@ theorem oddChebyshevEquiv_apply (n : ℕ) (c : Fin n → ℝ) :
 /-- Applying `Polynomial.oddChebyshevExpand` to `(oddChebyshevEquiv n).symm p` recovers `p.1`. -/
 @[simp, grind =]
 theorem oddChebyshevExpand_symm_oddChebyshevEquiv (n : ℕ) (p : oddPolySubmodule n) :
-    oddChebyshevExpand ((oddChebyshevEquiv n).symm p) = p.1 :=
+    oddChebyshevExpand ((oddChebyshevEquiv n).symm p) = p.val :=
   congrArg Subtype.val ((oddChebyshevEquiv n).apply_symm_apply p)
 
 /-- Equivalence between `oddPolySubmodule n` (`1 ≤ n`) and `X * q.comp (X ^ 2)` for
@@ -387,19 +392,19 @@ theorem mem_oddPolySubmodule_iff_exists_degreeLE {n : ℕ} (hn : 1 ≤ n) {p : �
 `lam k * (Chebyshev.T ℝ (2 * j + 1)).eval (lam k)`. -/
 noncomputable def oddWeightedChebyshevMatrix {K : ℕ} (lam : Fin K → ℝ) (n : ℕ) :
     Matrix (Fin K) (Fin n) ℝ :=
-  Matrix.of fun k j ↦ lam k * (Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)).eval (lam k)
+  Matrix.of fun k j ↦ lam k * (Chebyshev.T ℝ (2 * j.val + 1 : ℕ)).eval (lam k)
 
 /-- Definitional unfolding of `Polynomial.oddWeightedChebyshevMatrix`. -/
 theorem oddWeightedChebyshevMatrix_def {K : ℕ} (lam : Fin K → ℝ) (n : ℕ) :
     oddWeightedChebyshevMatrix lam n =
-      Matrix.of fun k j ↦ lam k * (Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)).eval (lam k) := rfl
+      Matrix.of fun k j ↦ lam k * (Chebyshev.T ℝ (2 * j.val + 1 : ℕ)).eval (lam k) := rfl
 
 /-- Entry formula for `Polynomial.oddWeightedChebyshevMatrix`. -/
 @[simp, grind =]
 theorem oddWeightedChebyshevMatrix_apply {K : ℕ} (lam : Fin K → ℝ) (n : ℕ)
     (k : Fin K) (j : Fin n) :
     oddWeightedChebyshevMatrix lam n k j =
-      lam k * (Chebyshev.T ℝ (2 * j.1 + 1 : ℕ)).eval (lam k) := rfl
+      lam k * (Chebyshev.T ℝ (2 * j.val + 1 : ℕ)).eval (lam k) := rfl
 
 /-- Matrix-vector action of `Polynomial.oddWeightedChebyshevMatrix`:
 `(oddWeightedChebyshevMatrix lam n *ᵥ c) k = lam k * (oddChebyshevExpand c).eval (lam k)`. -/
@@ -576,7 +581,8 @@ theorem invWeightedResidualMap_def (a : ℝ) (p : ℝ[X]) :
 /-- Pointwise evaluation of `Polynomial.invWeightedResidualMap`. -/
 @[simp, grind =]
 theorem invWeightedResidualMap_apply (a : ℝ) (p : ℝ[X]) (x : Set.Icc a 1) :
-    invWeightedResidualMap a p x = (x : ℝ) * p.eval x.1 - 1 := by simp [invWeightedResidualMap_def]
+    invWeightedResidualMap a p x = (x : ℝ) * p.eval x.val - 1 := by
+        simp [invWeightedResidualMap_def]
 
 /-- Uniform error `sup_{x ∈ [a, 1]} |x * p(x) - 1|` of `p : ℝ[X]`. -/
 noncomputable def invWeightedError (a : ℝ) (p : ℝ[X]) : ℝ := ‖invWeightedResidualMap a p‖
@@ -590,22 +596,22 @@ theorem invWeightedError_nonneg (a : ℝ) (p : ℝ[X]) : 0 ≤ invWeightedError 
 
 /-- Best uniform inverse-weighted error `inf_{p ∈ oddPolySubmodule n} ‖x p(x) - 1‖_{[a, 1]}`. -/
 noncomputable def invWeightedBestError (a : ℝ) (n : ℕ) : ℝ :=
-  sInf (Set.range fun p : oddPolySubmodule n ↦ invWeightedError a p.1)
+  sInf (Set.range fun p : oddPolySubmodule n ↦ invWeightedError a p.val)
 
 /-- Definitional unfolding of `Polynomial.invWeightedBestError`. -/
 theorem invWeightedBestError_def (a : ℝ) (n : ℕ) :
     invWeightedBestError a n =
-      sInf (Set.range fun p : oddPolySubmodule n ↦ invWeightedError a p.1) := rfl
+      sInf (Set.range fun p : oddPolySubmodule n ↦ invWeightedError a p.val) := rfl
 
 /-- `Polynomial.invWeightedBestError` is nonnegative. -/
 theorem invWeightedBestError_nonneg (a : ℝ) (n : ℕ) : 0 ≤ invWeightedBestError a n :=
-  le_csInf (Set.range_nonempty _) (by rintro _ ⟨p, rfl⟩; exact invWeightedError_nonneg a p.1)
+  le_csInf (Set.range_nonempty _) (by rintro _ ⟨p, rfl⟩; exact invWeightedError_nonneg a p.val)
 
 /-- Any `p ∈ oddPolySubmodule n` bounds `invWeightedBestError a n` above by `invWeightedError a p`.
 -/
 theorem invWeightedBestError_le_of_mem {a : ℝ} {n : ℕ} {p : ℝ[X]} (hp : p ∈ oddPolySubmodule n) :
     invWeightedBestError a n ≤ invWeightedError a p :=
-  csInf_le ⟨0, by rintro _ ⟨q, rfl⟩; exact invWeightedError_nonneg a q.1⟩ ⟨⟨p, hp⟩, rfl⟩
+  csInf_le ⟨0, by rintro _ ⟨q, rfl⟩; exact invWeightedError_nonneg a q.val⟩ ⟨⟨p, hp⟩, rfl⟩
 
 /-- **Existence of an inverse-weighted odd minimax polynomial**: for every `a : ℝ` and `n : ℕ`,
 there exists `p ∈ oddPolySubmodule n` attaining `invWeightedBestError a n`. -/
@@ -624,21 +630,21 @@ theorem exists_oddInvBestApprox (a : ℝ) (n : ℕ) :
   let K : Set V := Metric.closedBall 0 (2 * ‖f₀‖)
   obtain ⟨v₀, -, hv₀_min⟩ := (isCompact_closedBall (0 : V) (2 * ‖f₀‖)).exists_isMinOn
     ⟨0, Metric.mem_closedBall_self (by positivity)⟩
-    (by fun_prop : ContinuousOn (fun v : V ↦ ‖v.1 - f₀‖) K)
-  have hv₀_le_norm : ‖v₀.1 - f₀‖ ≤ ‖f₀‖ := by
+    (by fun_prop : ContinuousOn (fun v : V ↦ ‖v.val - f₀‖) K)
+  have hv₀_le_norm : ‖v₀.val - f₀‖ ≤ ‖f₀‖ := by
     simpa using hv₀_min (Metric.mem_closedBall_self (by positivity) : (0 : V) ∈ K)
-  have hv₀_all : ∀ v : V, ‖v₀.1 - f₀‖ ≤ ‖v.1 - f₀‖ := fun v ↦ by
+  have hv₀_all : ∀ v : V, ‖v₀.val - f₀‖ ≤ ‖v.val - f₀‖ := fun v ↦ by
     by_cases hv : v ∈ K
     · exact hv₀_min hv
-    · have hv_gt : 2 * ‖f₀‖ < ‖v.1‖ := by
+    · have hv_gt : 2 * ‖f₀‖ < ‖v.val‖ := by
         simpa [K, Metric.mem_closedBall, dist_zero_right] using hv
-      linarith [norm_sub_norm_le v.1 f₀]
-  obtain ⟨p, hp, hpv⟩ := Submodule.mem_map.mp v₀.2
+      linarith [norm_sub_norm_le v.val f₀]
+  obtain ⟨p, hp, hpv⟩ := Submodule.mem_map.mp v₀.property
   refine ⟨p, hp, le_antisymm
     (le_csInf (Set.range_nonempty _) ?_) (invWeightedBestError_le_of_mem hp)⟩
   rintro _ ⟨q, rfl⟩
-  have hle := hv₀_all ⟨φ q.1, Submodule.mem_map_of_mem q.2⟩
-  dsimp only; rwa [invWeightedError_def, invWeightedError_def, hres_eq p, hres_eq q.1, hpv]
+  have hle := hv₀_all ⟨φ q.val, Submodule.mem_map_of_mem q.property⟩
+  dsimp only; rwa [invWeightedError_def, invWeightedError_def, hres_eq p, hres_eq q.val, hpv]
 
 /-- **Strict positivity of best inverse-weighted error**: for `a < 1` and any `n : ℕ`,
 `0 < invWeightedBestError a n`. -/
@@ -706,20 +712,21 @@ private lemma invWeightedError_eq_norm_sq_interval {a : ℝ} (ha0 : 0 < a)
     rw [hpq]; simp [eval_comp]; ring
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_)
     ((ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun u ↦ ?_)
-  · have hxsq : x.1 ^ 2 ∈ Set.Icc (a ^ 2) 1 :=
-      ⟨by nlinarith [ha0.le, x.2.1], by nlinarith [ha0.le.trans x.2.1, x.2.2]⟩
+  · have hxsq : x.val ^ 2 ∈ Set.Icc (a ^ 2) 1 :=
+      ⟨by nlinarith [ha0.le, x.property.1], by nlinarith [ha0.le.trans x.property.1, x.property.2]⟩
     have hle := ContinuousMap.norm_coe_le_norm
-      ((X * q - 1).toContinuousMapOn (Set.Icc (a ^ 2) 1)) ⟨x.1 ^ 2, hxsq⟩
-    have hval : x.1 * p.eval x.1 - 1 = x.1 ^ 2 * q.eval (x.1 ^ 2) - 1 := by
-      have h := hcomp x.1; simpa using h
+      ((X * q - 1).toContinuousMapOn (Set.Icc (a ^ 2) 1)) ⟨x.val ^ 2, hxsq⟩
+    have hval : x.val * p.eval x.val - 1 = x.val ^ 2 * q.eval (x.val ^ 2) - 1 := by
+      have h := hcomp x.val; simpa using h
     rw [Real.norm_eq_abs, invWeightedResidualMap_apply, hval]; simpa [Real.norm_eq_abs] using hle
-  · have husqrt : Real.sqrt u.1 ∈ Set.Icc a 1 :=
-      ⟨(Real.sqrt_sq ha0.le).symm.trans_le (Real.sqrt_le_sqrt u.2.1),
-        (Real.sqrt_le_sqrt u.2.2).trans_eq Real.sqrt_one⟩
-    have hle := ContinuousMap.norm_coe_le_norm (invWeightedResidualMap a p) ⟨Real.sqrt u.1, husqrt⟩
-    have hval : Real.sqrt u.1 * p.eval (Real.sqrt u.1) - 1 = u.1 * q.eval u.1 - 1 := by
-      have h := hcomp (Real.sqrt u.1)
-      rw [Real.sq_sqrt ((sq_nonneg a).trans u.2.1)] at h; simpa using h
+  · have husqrt : Real.sqrt u.val ∈ Set.Icc a 1 :=
+      ⟨(Real.sqrt_sq ha0.le).symm.trans_le (Real.sqrt_le_sqrt u.property.1),
+        (Real.sqrt_le_sqrt u.property.2).trans_eq Real.sqrt_one⟩
+    have hle := ContinuousMap.norm_coe_le_norm
+        (invWeightedResidualMap a p) ⟨Real.sqrt u.val, husqrt⟩
+    have hval : Real.sqrt u.val * p.eval (Real.sqrt u.val) - 1 = u.val * q.eval u.val - 1 := by
+      have h := hcomp (Real.sqrt u.val)
+      rw [Real.sq_sqrt ((sq_nonneg a).trans u.property.1)] at h; simpa using h
     rw [invWeightedResidualMap_apply, hval, Real.norm_eq_abs] at hle
     simpa [Real.norm_eq_abs, invWeightedError_def] using hle
 
@@ -833,7 +840,7 @@ private lemma sign_and_bound_prod_sep {m : ℕ} {σ δ u : ℝ} (hσ : σ = 1 �
       have heq : S₁ = Finset.univ.map (Fin.castLEEmb (Fin.is_le k)) := by
         ext q; simp only [S₁, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Fin.castLEEmb_apply]
-        exact ⟨fun hq ↦ ⟨⟨q.1, hq⟩, rfl⟩, by rintro ⟨i, rfl⟩; exact i.2⟩
+        exact ⟨fun hq ↦ ⟨⟨q.val, hq⟩, rfl⟩, by rintro ⟨i, rfl⟩; exact i.isLt⟩
       rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     have hprod1 : 0 < ∏ q ∈ S₁, -(z q - u) :=
       Finset.prod_pos fun q hq ↦ by linarith [hlt q (Finset.mem_filter.mp hq).2]
@@ -916,7 +923,7 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
     have h1A : 0 < 1 - A := sub_pos.mpr hA1
     nlinarith [div_lt_div_of_pos_right (Nat.cast_lt.mpr hij) hN_real_pos]
   have hI_osc : ∀ {j : ℕ} {u v : Set.Icc A 1},
-      u.1 ∈ I_set j → v.1 ∈ I_set j → |r u - r v| < ‖r‖ / 2 := fun {j u v} hu hv ↦ by
+      u.val ∈ I_set j → v.val ∈ I_set j → |r u - r v| < ‖r‖ / 2 := fun {j u v} hu hv ↦ by
     have hdist : dist u v < δ₀ := by
       rw [Subtype.dist_eq, Real.dist_eq]
       have hlen : y (j + 1) - y j = (1 - A) / N := by
@@ -924,8 +931,8 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
       exact (abs_sub_le_iff.mpr ⟨by linarith [hu.1, hu.2, hv.1, hv.2],
         by linarith [hu.1, hu.2, hv.1, hv.2]⟩).trans_lt (hlen ▸ hmesh_lt)
     simpa [Real.dist_eq] using hδ₀ hdist
-  let posAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc A 1, u.1 ∈ I_set j ∧ r u = ‖r‖
-  let negAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc A 1, u.1 ∈ I_set j ∧ r u = -‖r‖
+  let posAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc A 1, u.val ∈ I_set j ∧ r u = ‖r‖
+  let negAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc A 1, u.val ∈ I_set j ∧ r u = -‖r‖
   have hnot_both : ∀ j, ¬ (posAtt j ∧ negAtt j) := fun j ⟨⟨_, u, hu, hru⟩, ⟨_, v, hv, hrv⟩⟩ ↦ by
     have hosc := hI_osc hu hv
     rw [hru, hrv, show ‖r‖ - -‖r‖ = 2 * ‖r‖ by ring, abs_of_pos (by linarith)] at hosc; linarith
@@ -937,7 +944,7 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
       (by simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm r t₀)
       ((ContinuousMap.norm_le r (abs_nonneg (r t₀))).mpr fun t ↦ by
         simpa [Real.norm_eq_abs] using ht₀_max (Set.mem_univ t))
-    obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hA1 hN_pos t₀.2
+    obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hA1 hN_pos t₀.property
     refine ⟨j, hj, ?_⟩
     rcases abs_eq hE_pos.le |>.mp ht₀_abs with hpos | hneg
     · simp [τ, show posAtt j from ⟨hj, t₀, hj_mem, hpos⟩]
@@ -952,11 +959,11 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
       exact ⟨by dsimp [y]; linarith [show 0 ≤ ((j + 1 : ℕ) : ℝ) / N * (1 - A) by positivity],
         by dsimp [y]; nlinarith⟩
     let mid : Set.Icc A 1 := ⟨y (j + 1), hmid_mem⟩
-    have hmid_L : mid.1 ∈ I_set j := ⟨(hy_mono (Nat.lt_succ_self j)).le, le_rfl⟩
-    have hmid_R : mid.1 ∈ I_set (j + 1) := ⟨le_rfl, (hy_mono (Nat.lt_succ_self (j + 1))).le⟩
-    have hpm : ∀ {i}, mid.1 ∈ I_set i → posAtt i → 0 < r mid := fun hmid ⟨_, u, hu, hru⟩ ↦ by
+    have hmid_L : mid.val ∈ I_set j := ⟨(hy_mono (Nat.lt_succ_self j)).le, le_rfl⟩
+    have hmid_R : mid.val ∈ I_set (j + 1) := ⟨le_rfl, (hy_mono (Nat.lt_succ_self (j + 1))).le⟩
+    have hpm : ∀ {i}, mid.val ∈ I_set i → posAtt i → 0 < r mid := fun hmid ⟨_, u, hu, hru⟩ ↦ by
       have hosc := hI_osc hu hmid; rw [hru] at hosc; linarith [(abs_lt.mp hosc).2]
-    have hnm : ∀ {i}, mid.1 ∈ I_set i → negAtt i → r mid < 0 := fun hmid ⟨_, u, hu, hru⟩ ↦ by
+    have hnm : ∀ {i}, mid.val ∈ I_set i → negAtt i → r mid < 0 := fun hmid ⟨_, u, hu, hru⟩ ↦ by
       have hosc := hI_osc hu hmid; rw [hru] at hosc; linarith [(abs_lt.mp hosc).1]
     by_cases hp1 : posAtt j
     · by_cases hp2 : posAtt (j + 1); · simp [τ, hp1, hp2]
@@ -971,9 +978,9 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
     τ (fun j _ ↦ by simp only [τ]; split_ifs <;> simp) hτ_ne hτ_adj
   by_cases hmn : n ≤ m
   · have hex_pt : ∀ k : Fin (n + 1),
-        ∃ u : Set.Icc A 1, u.1 ∈ I_set (rep ⟨k.1, k.2.trans_le (Nat.succ_le_succ hmn)⟩) ∧
+        ∃ u : Set.Icc A 1, u.val ∈ I_set (rep ⟨k.val, k.isLt.trans_le (Nat.succ_le_succ hmn)⟩) ∧
           r u = σ * (-1) ^ (k : ℕ) * ‖r‖ := fun k ↦ by
-      let k' : Fin (m + 1) := ⟨k.1, k.2.trans_le (Nat.succ_le_succ hmn)⟩
+      let k' : Fin (m + 1) := ⟨k.val, k.isLt.trans_le (Nat.succ_le_succ hmn)⟩
       rcases sign_negOnePow_cases hσ k with h1 | hm1
       · have hτ1 : τ (rep k') = 1 := by simpa [k', h1] using (hrep k').2
         have hpj : posAtt (rep k') := by
@@ -985,26 +992,28 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
           split_ifs at hτm1 <;> norm_num at hτm1
         obtain ⟨_, u, hu, hru⟩ := hnj; exact ⟨u, hu, by rw [hru, hm1, neg_one_mul]⟩
     choose u hu_mem hu_val using hex_pt
-    have hu_mono : StrictMono (fun k : Fin (n + 1) ↦ (u k).1) :=
+    have hu_mono : StrictMono (fun k : Fin (n + 1) ↦ (u k).val) :=
       Fin.strictMono_iff_lt_succ.mpr fun k ↦ by
-        let k0 : Fin (m + 1) := ⟨k.1, Nat.lt_of_lt_of_le k.2 (Nat.le_succ_of_le hmn)⟩
-        let k1 : Fin (m + 1) := ⟨k.1 + 1, Nat.succ_lt_succ (Nat.lt_of_lt_of_le k.2 hmn)⟩
+        let k0 : Fin (m + 1) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_succ_of_le hmn)⟩
+        let k1 : Fin (m + 1) := ⟨k.val + 1, Nat.succ_lt_succ (Nat.lt_of_lt_of_le k.isLt hmn)⟩
         have hne_succ : rep k0 + 1 ≠ rep k1 := fun heq ↦ by
           have heq_τ := hτ_adj (rep k0) (heq ▸ (hrep k1).1)
             ((hrep k0).2 ▸ sign_negOnePow_ne_zero hσ k0)
             (heq ▸ (hrep k1).2 ▸ sign_negOnePow_ne_zero hσ k1)
           rw [heq, (hrep k0).2, (hrep k1).2] at heq_τ
-          change σ * (-1) ^ k.1 = σ * (-1) ^ (k.1 + 1) at heq_τ
-          rw [pow_succ] at heq_τ; exact sign_negOnePow_ne_zero hσ k.1 (by linarith)
-        have hlt_rep := lt_of_le_of_ne (hrep_mono (Fin.lt_def.mpr (Nat.lt_succ_self k.1))) hne_succ
+          change σ * (-1) ^ k.val = σ * (-1) ^ (k.val + 1) at heq_τ
+          rw [pow_succ] at heq_τ; exact sign_negOnePow_ne_zero hσ k.val (by linarith)
+        have hlt_rep :=
+            lt_of_le_of_ne (hrep_mono (Fin.lt_def.mpr (Nat.lt_succ_self k.val))) hne_succ
         exact ((hu_mem k.castSucc).2.trans_lt (hy_mono hlt_rep)).trans_le (hu_mem k.succ).1
-    let t : Fin (n + 1) → ℝ := fun k ↦ Real.sqrt (u k).1
-    refine ⟨t, fun k ↦ ⟨(Real.sqrt_sq ha0.le).symm.trans_le (Real.sqrt_le_sqrt (u k).2.1),
-        (Real.sqrt_le_sqrt (u k).2.2).trans_eq Real.sqrt_one⟩, σ,
-      fun i j hij ↦ Real.sqrt_lt_sqrt (hA_pos.le.trans (u i).2.1) (hu_mono hij), hσ, fun k ↦ ?_⟩
-    have hsq : t k ^ 2 = (u k).1 := Real.sq_sqrt (hA_pos.le.trans (u k).2.1)
+    let t : Fin (n + 1) → ℝ := fun k ↦ Real.sqrt (u k).val
+    refine ⟨t, fun k ↦ ⟨(Real.sqrt_sq ha0.le).symm.trans_le (Real.sqrt_le_sqrt (u k).property.1),
+        (Real.sqrt_le_sqrt (u k).property.2).trans_eq Real.sqrt_one⟩, σ,
+      fun i j hij ↦ Real.sqrt_lt_sqrt (hA_pos.le.trans (u i).property.1)
+          (hu_mono hij), hσ, fun k ↦ ?_⟩
+    have hsq : t k ^ 2 = (u k).val := Real.sq_sqrt (hA_pos.le.trans (u k).property.1)
     have hval_t : t k * p.eval (t k) - 1 = r (u k) := by
-      have hr_u : r (u k) = (u k).1 * q.eval (u k).1 - 1 := by simp [r]
+      have hr_u : r (u k) = (u k).val * q.eval (u k).val - 1 := by simp [r]
       rw [hpq, hr_u, ← hsq]; simp only [eval_mul, eval_X, eval_comp, eval_pow]; ring
     change _ = invWeightedError a p
     rw [hval_t, hu_val k, hE_eq,
@@ -1014,7 +1023,7 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
     let z : Fin m → ℝ := fun j ↦ (y (sep j + 1) + y (sep j + 2)) / 2
     let δ : ℝ := (1 - A) / (2 * N)
     let K₀ : Set (Set.Icc A 1) :=
-      ⋃ j ∈ Finset.filter (fun j ↦ τ j = 0) (Finset.range N), {u : Set.Icc A 1 | u.1 ∈ I_set j}
+      ⋃ j ∈ Finset.filter (fun j ↦ τ j = 0) (Finset.range N), {u : Set.Icc A 1 | u.val ∈ I_set j}
     have hK₀_lt_E : ∀ u ∈ K₀, |r u| < ‖r‖ := fun u hu ↦ by
       simp only [K₀, Set.mem_iUnion, Finset.mem_filter, Finset.mem_range] at hu
       rcases hu with ⟨j, ⟨hj, hτ0⟩, hu_mem⟩
@@ -1028,7 +1037,7 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
         ∃ M₀ : ℝ, 0 ≤ M₀ ∧ M₀ < ‖r‖ ∧ ∀ u ∈ K₀, |r u| ≤ M₀ := by
       by_cases hK₀_ne : K₀.Nonempty
       · have hK₀_c : IsCompact K₀ :=
-          (isClosed_biUnion_finset fun _ _ ↦ isClosed_Icc.preimage continuous_subtype_val).isCompact
+          (isClosed_biUnion_finset fun _ _ ↦ isClosed_Icc.preimage continuous_subtypeVal).isCompact
         obtain ⟨u_max, hu_max_mem, hu_max⟩ :=
           hK₀_c.exists_isMaxOn hK₀_ne (continuous_abs.comp r.continuous).continuousOn
         exact ⟨|r u_max|, abs_nonneg _, hK₀_lt_E u_max hu_max_mem, fun u hu ↦ hu_max hu⟩
@@ -1062,18 +1071,18 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
       rw [invWeightedError_eq_norm_sq_interval ha0 rfl]
       refine (ContinuousMap.norm_le _ (le_trans (by linarith) (le_max_left _ _))).mpr fun u ↦ ?_
       have hu_eq : ((X * (q - ε • s) - 1).toContinuousMapOn (Set.Icc A 1)) u =
-          r u - ε * (u.1 * s.eval u.1) := by simp [r, smul_eq_C_mul]; ring
+          r u - ε * (u.val * s.eval u.val) := by simp [r, smul_eq_C_mul]; ring
       rw [hu_eq, Real.norm_eq_abs]
-      have hεS_le : ε * |u.1 * s.eval u.1| ≤ ε * ‖S_map‖ := mul_le_mul_of_nonneg_left
+      have hεS_le : ε * |u.val * s.eval u.val| ≤ ε * ‖S_map‖ := mul_le_mul_of_nonneg_left
         (by simpa [S_map, Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm S_map u) hε_pos.le
-      obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hA1 hN_pos u.2
+      obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hA1 hN_pos u.property
       by_cases hτj : τ j = 0
       · have hlow := hM₀_bound u (by
           simp only [K₀, Set.mem_iUnion, Finset.mem_filter, Finset.mem_range]
           exact ⟨j, ⟨hj, hτj⟩, hj_mem⟩)
-        have htri : |r u - ε * (u.1 * s.eval u.1)| ≤ |r u| + ε * |u.1 * s.eval u.1| := by
-          simpa [abs_mul, abs_of_pos hε_pos] using abs_sub (r u) (ε * (u.1 * s.eval u.1))
-        exact (by linarith : |r u - ε * (u.1 * s.eval u.1)| ≤
+        have htri : |r u - ε * (u.val * s.eval u.val)| ≤ |r u| + ε * |u.val * s.eval u.val| := by
+          simpa [abs_mul, abs_of_pos hε_pos] using abs_sub (r u) (ε * (u.val * s.eval u.val))
+        exact (by linarith : |r u - ε * (u.val * s.eval u.val)| ≤
           (‖r‖ + M₀) / 2).trans (le_max_left _ _)
       · obtain ⟨k, hk_sign, hk_gt, hk_le⟩ := hcov j hj hτj
         have hr_bounds : ‖r‖ / 2 < |r u| ∧ 0 < σ * (-1) ^ (k : ℕ) * r u := by
@@ -1088,38 +1097,40 @@ private lemma isWeightedEquioscillatingOn_of_optimal {a : ℝ} (ha0 : 0 < a) (ha
             have hru : r u < -(‖r‖ / 2) := by linarith [(abs_lt.mp hosc).1]
             exact ⟨by rw [abs_of_neg (by linarith)]; linarith,
               by rw [← hk_sign, neg_one_mul]; linarith⟩
-        have hlt_z : ∀ i : Fin m, (i : ℕ) < (k : ℕ) → δ ≤ u.1 - z i := fun i hik ↦ by
-          have hy_le : y (sep i + 2) ≤ u.1 := (hy_mono.monotone (hk_gt i hik)).trans hj_mem.1
+        have hlt_z : ∀ i : Fin m, (i : ℕ) < (k : ℕ) → δ ≤ u.val - z i := fun i hik ↦ by
+          have hy_le : y (sep i + 2) ≤ u.val := (hy_mono.monotone (hk_gt i hik)).trans hj_mem.1
           have hz_diff : y (sep i + 2) - z i = δ := by
             simp only [z, δ, y, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]; ring
           linarith
-        have hgt_z : ∀ i : Fin m, (k : ℕ) ≤ (i : ℕ) → δ ≤ z i - u.1 := fun i hki ↦ by
-          have hy_ge : u.1 ≤ y (sep i + 1) :=
+        have hgt_z : ∀ i : Fin m, (k : ℕ) ≤ (i : ℕ) → δ ≤ z i - u.val := fun i hki ↦ by
+          have hy_ge : u.val ≤ y (sep i + 1) :=
             hj_mem.2.trans (hy_mono.monotone (Nat.succ_le_succ (hk_le i hki)))
           have hz_diff : z i - y (sep i + 1) = δ := by
             simp only [z, δ, y, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]; ring
           linarith
         obtain ⟨hs_sign, hs_low⟩ := sign_and_bound_prod_sep hσ hδ_pos hlt_z hgt_z
-        rw [← hs_eval u.1] at hs_sign hs_low
-        have hu_pos : 0 < u.1 := hA_pos.trans_le u.2.1
-        have hus_sign : 0 < σ * (-1) ^ (k : ℕ) * (u.1 * s.eval u.1) := by
-          rw [show σ * (-1) ^ (k : ℕ) * (u.1 * s.eval u.1) =
-              u.1 * (σ * (-1) ^ (k : ℕ) * s.eval u.1) by ring]; exact mul_pos hu_pos hs_sign
-        have hdiff_sign : σ * (-1) ^ (k : ℕ) * (r u - ε * (u.1 * s.eval u.1)) =
-            |r u| - ε * |u.1 * s.eval u.1| := by
-          rw [show σ * (-1) ^ (k : ℕ) * (r u - ε * (u.1 * s.eval u.1)) =
-              σ * (-1) ^ (k : ℕ) * r u - ε * (σ * (-1) ^ (k : ℕ) * (u.1 * s.eval u.1)) by ring,
+        rw [← hs_eval u.val] at hs_sign hs_low
+        have hu_pos : 0 < u.val := hA_pos.trans_le u.property.1
+        have hus_sign : 0 < σ * (-1) ^ (k : ℕ) * (u.val * s.eval u.val) := by
+          rw [show σ * (-1) ^ (k : ℕ) * (u.val * s.eval u.val) =
+              u.val * (σ * (-1) ^ (k : ℕ) * s.eval u.val) by ring]; exact mul_pos hu_pos hs_sign
+        have hdiff_sign : σ * (-1) ^ (k : ℕ) * (r u - ε * (u.val * s.eval u.val)) =
+            |r u| - ε * |u.val * s.eval u.val| := by
+          rw [show σ * (-1) ^ (k : ℕ) * (r u - ε * (u.val * s.eval u.val)) =
+              σ * (-1) ^ (k : ℕ) * r u - ε * (σ * (-1) ^ (k : ℕ) * (u.val * s.eval u.val)) by ring,
             sign_negOnePow_mul_eq_abs hσ k hr_bounds.2, sign_negOnePow_mul_eq_abs hσ k hus_sign]
         have hr_le_E : |r u| ≤ ‖r‖ := by
           simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm r u
-        have hus_low : c₀ ≤ |u.1 * s.eval u.1| := by
+        have hus_low : c₀ ≤ |u.val * s.eval u.val| := by
           rw [abs_mul, abs_of_pos hu_pos]
-          exact mul_le_mul u.2.1 hs_low (pow_nonneg hδ_pos.le m) hu_pos.le
-        have hεc_le : ε * c₀ ≤ ε * |u.1 * s.eval u.1| := mul_le_mul_of_nonneg_left hus_low hε_pos.le
-        have hpos_diff : 0 < σ * (-1) ^ (k : ℕ) * (r u - ε * (u.1 * s.eval u.1)) := by linarith
-        have habs_eq : |r u - ε * (u.1 * s.eval u.1)| = |r u| - ε * |u.1 * s.eval u.1| :=
+          exact mul_le_mul u.property.1 hs_low (pow_nonneg hδ_pos.le m) hu_pos.le
+        have hεc_le : ε * c₀ ≤ ε * |u.val * s.eval u.val| :=
+            mul_le_mul_of_nonneg_left hus_low hε_pos.le
+        have hpos_diff : 0 < σ * (-1) ^ (k : ℕ) * (r u - ε * (u.val * s.eval u.val)) := by linarith
+        have habs_eq : |r u - ε * (u.val * s.eval u.val)| = |r u| - ε * |u.val * s.eval u.val| :=
           (sign_negOnePow_mul_eq_abs hσ k hpos_diff).symm.trans hdiff_sign
-        exact (by linarith : |r u - ε * (u.1 * s.eval u.1)| ≤ ‖r‖ - ε * c₀).trans (le_max_right _ _)
+        exact (by linarith : |r u - ε * (u.val * s.eval u.val)| ≤
+            ‖r‖ - ε * c₀).trans (le_max_right _ _)
     have hp_new_mem : X * (q - ε • s).comp (X ^ 2) ∈ oddPolySubmodule n :=
       (mem_oddPolySubmodule_iff_exists_degreeLE hn).mpr
         ⟨q - ε • s, sub_mem hq_deg (Submodule.smul_mem _ ε hs_deg), rfl⟩
@@ -1209,7 +1220,7 @@ theorem eq_of_invWeightedError_eq_best {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {n 
   have hmid_eq : invWeightedResidualMap a p_mid =
       (2⁻¹ : ℝ) • (invWeightedResidualMap a p₁ + invWeightedResidualMap a p₂) := by
     ext x; simp only [invWeightedResidualMap_apply, p_mid, eval_smul, eval_add, smul_eq_mul,
-      ContinuousMap.smul_apply, ContinuousMap.add_apply]; ring
+      smul_apply, add_apply]; ring
   have hp_mid_err : invWeightedError a p_mid = invWeightedBestError a n := by
     refine le_antisymm ?_ (invWeightedBestError_le_of_mem hp_mid)
     rw [invWeightedError_def, hmid_eq, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2⁻¹)]
@@ -1253,7 +1264,7 @@ and `1 ≤ n`, there exists a unique `p : oddPolySubmodule n` attaining `invWeig
 -/
 theorem existsUnique_oddInvBestApprox {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {n : ℕ}
     (hn : 1 ≤ n) :
-    ∃! p : oddPolySubmodule n, invWeightedError a p.1 = invWeightedBestError a n := by
+    ∃! p : oddPolySubmodule n, invWeightedError a p.val = invWeightedBestError a n := by
   obtain ⟨p, hp, hopt⟩ := exists_oddInvBestApprox a n
   exact ⟨⟨p, hp⟩, hopt, fun ⟨q, hq⟩ hq_opt ↦
     Subtype.ext (eq_of_invWeightedError_eq_best ha0 ha1 hn hq hp hq_opt hopt)⟩
@@ -1292,8 +1303,9 @@ theorem not_isWeightedEquioscillatingOn_of_add_two_le {a : ℝ} (ha0 : 0 < a) (h
         simpa using DFunLike.congr_fun (norm_eq_zero.mp h0.symm) ⟨v, hv⟩)
       have hev0 := congrArg (fun f : ℝ[X] ↦ f.eval 0) hr0; simp [r] at hev0
     linarith
-  have hderiv_roots : ∀ j : Fin (m - 2), r.derivative.eval (u ⟨j.1 + 1, by omega⟩) = 0 := fun j ↦ by
-    let k : Fin m := ⟨j.1 + 1, by omega⟩
+  have hderiv_roots : ∀ j : Fin (m - 2), r.derivative.eval (u ⟨j.val + 1, by omega⟩) = 0 :=
+      fun j ↦ by
+    let k : Fin m := ⟨j.val + 1, by omega⟩
     let k0 : Fin m := ⟨0, by omega⟩; let km1 : Fin m := ⟨m - 1, by omega⟩
     have hnhds : Set.Ioo (u k0) (u km1) ∈ nhds (u k) := isOpen_Ioo.mem_nhds
       ⟨hu_mono (Fin.lt_def.mpr (by simp [k, k0])),
@@ -1322,7 +1334,7 @@ theorem not_isWeightedEquioscillatingOn_of_add_two_le {a : ℝ} (ha0 : 0 < a) (h
     rw [Finset.card_univ, Fintype.card_fin, degree_eq_natDegree hr_deriv_ne0]
     exact_mod_cast ((natDegree_derivative_le r).trans (by omega) :
       r.derivative.natDegree ≤ n - 1).trans_lt (by omega)
-  have hw_inj : Function.Injective (fun j : Fin (m - 2) ↦ u ⟨j.1 + 1, by omega⟩) :=
+  have hw_inj : Function.Injective (fun j : Fin (m - 2) ↦ u ⟨j.val + 1, by omega⟩) :=
     fun _ _ hij ↦ Fin.ext <| by simpa using congrArg Fin.val (hu_mono.injective hij)
   exact hr_deriv_ne0 (eq_zero_of_degree_lt_of_eval_index_eq_zero Finset.univ hw_inj.injOn
     hderiv_deg_lt fun j _ ↦ hderiv_roots j)
@@ -1356,10 +1368,10 @@ theorem oddInvBestApprox_one_half_one :
       ⟨C (8 / 5 : ℝ), Polynomial.mem_degreeLE.mpr degree_C_le, by simp [pStar]⟩
   have hpStar_err : invWeightedError (1 / 2) pStar = 3 / 5 := by
     refine le_antisymm ((ContinuousMap.norm_le _ (by norm_num)).mpr fun x ↦ ?_) ?_
-    · have hsq1 : (1 / 4 : ℝ) ≤ x.1 ^ 2 := by nlinarith [x.2.1]
-      have hsq2 : x.1 ^ 2 ≤ 1 := by nlinarith [x.2.1, x.2.2]
-      rw [Real.norm_eq_abs, invWeightedResidualMap_apply, show x.1 * pStar.eval x.1 - 1 =
-        (8 / 5 : ℝ) * x.1 ^ 2 - 1 by simp [pStar]; ring, abs_le]; constructor <;> linarith
+    · have hsq1 : (1 / 4 : ℝ) ≤ x.val ^ 2 := by nlinarith [x.property.1]
+      have hsq2 : x.val ^ 2 ≤ 1 := by nlinarith [x.property.1, x.property.2]
+      rw [Real.norm_eq_abs, invWeightedResidualMap_apply, show x.val * pStar.eval x.val - 1 =
+        (8 / 5 : ℝ) * x.val ^ 2 - 1 by simp [pStar]; ring, abs_le]; constructor <;> linarith
     · have hle := ContinuousMap.norm_coe_le_norm
         (invWeightedResidualMap (1 / 2) pStar) ⟨1, by norm_num⟩
       rwa [Real.norm_eq_abs, invWeightedResidualMap_apply,

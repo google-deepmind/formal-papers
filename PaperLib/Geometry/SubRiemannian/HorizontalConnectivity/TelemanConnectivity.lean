@@ -61,6 +61,9 @@ four, proved under standard Lean axioms.
 * A. Agrachev, D. Barilari, and U. Boscain, *A Comprehensive Introduction to Sub-Riemannian
   Geometry*, Cambridge Studies in Advanced Mathematics 181, Cambridge University Press, 2019,
   doi:10.1017/9781108677325.
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -169,12 +172,12 @@ theorem teleman_local_horizontal_connectivity_codimOne
     · have hterm : ∀ l : Fin (N - 1), ContinuousAt (fun y ↦
           ((ContinuousLinearMap.proj l : (Fin (N - 1) → ℝ) →L[ℝ] ℝ).comp
             (ContinuousLinearMap.fst ℝ (Fin (N - 1) → ℝ) ℝ)).smulRight (X₀ l y)) pstar :=
-        fun l ↦ (ContinuousLinearMap.smulRightL ℝ G E
+        fun l ↦ (ContinuousLinearMap.smulRightL ℝ ℝ ℝ G E
           ((ContinuousLinearMap.proj l : (Fin (N - 1) → ℝ) →L[ℝ] ℝ).comp
             (ContinuousLinearMap.fst ℝ _ _))).continuous.continuousAt.comp
           ((hX_cd l).continuousOn.continuousAt (hW₁_open.mem_nhds hpstar))
       fun_prop
-    · exact (ContinuousLinearMap.smulRightL ℝ G E
+    · exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ G E
         (ContinuousLinearMap.snd ℝ _ _)).continuous.continuousAt.comp hY_contAt
   -- Step 1: Invertibility of `L` at `pstar` persists on an open ball `U₂ ⊆ W₁`, so `Y ∉ D` on `U₂`.
   have hLp_inj : Function.Injective (L pstar) := by
@@ -361,7 +364,8 @@ theorem chow_rashevskii_carnotCaratheodoryEDist_lt_top
       TauCeti.Manifold.instRiemannianBundleOpen ⟨U₁, hU₁⟩;
     carnotCaratheodoryEDist 𝓘(ℝ, F) (openSubmanifoldDistribution hU₁ D) p q) < ⊤ :=
   carnotCaratheodoryEDist_lt_top_of_piecewiseHorizontalJoinedIn hU₁
-    (chow_rashevskii_global_horizontal_connectivity hU₁ hconn hsub hD p.1 p.2 q.1 q.2)
+    (chow_rashevskii_global_horizontal_connectivity hU₁ hconn hsub hD
+      p.val p.property q.val q.property)
 
 /-- **Teleman's local horizontal connectivity theorem (bracket-generating regime)**: if `D` is
 Hörmander bracket-generating on `U`, then every nonempty open subset `U₁ ⊆ U` contains a nonempty
@@ -414,7 +418,7 @@ private lemma coord_eq_of_piecewiseHorizontalJoinedIn {n : ℕ} (i : Fin n)
   | refl => rfl
   | @tail b c _ hstep ih =>
     refine ih.trans ?_
-    obtain ⟨γ, hγ, h0, h1, hmaps, hhor⟩ := hstep
+    obtain ⟨γ, hγ, h0, h1, hmaps, hhor⟩ := horizontalCurveStepIn_iff.mp hstep
     let τ : ℝ → ℝ := fun t ↦ Real.smoothTransition (3 * t - 1)
     have hτ : ContDiff ℝ 1 τ := (Real.smoothTransition.contDiff (n := 1)).comp (by fun_prop)
     have hτ_mem : ∀ t : ℝ, τ t ∈ Icc (0 : ℝ) 1 := fun t ↦

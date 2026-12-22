@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RepresentationTheory.NicholsAlgebraClassification.NicholsTruncation
+import Mathlib.Algebra.Module.Torsion.Field
 
 /-!
 # Coinvariant Subalgebra and Truncated Skew-Polynomial Ore Algebra
@@ -157,7 +158,7 @@ theorem nicholsMultiDegProj_mem_coinvSubalg (q : Matrix I I Kˣ) (i : I)
       | nil => intro h; cases h
       | cons a l' ih =>
         intro hmem
-        rw [wordMultiDeg_ofList_cons, Finsupp.add_apply]
+        rw [wordMultiDeg_ofList_cons, add_apply]
         rw [List.mem_cons] at hmem
         rcases hmem with rfl | hmem'
         · simp
@@ -197,8 +198,8 @@ theorem nicholsMultiDegProj_mem_coinvSubalg (q : Matrix I I Kˣ) (i : I)
   · let d' : I →₀ ℕ := d - Finsupp.single i 1
     have hd' : d' + Finsupp.single i 1 = d := by
       ext k
-      simp only [d', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hk : i = k
+      simp only [d', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hk : k = i
       · subst hk; simp only [↓reduceIte]; omega
       · simp only [hk, ↓reduceIte, Nat.sub_zero, add_zero]
     have hproj : nicholsMultiDegProj (valMatrix q) d'
@@ -216,7 +217,8 @@ theorem nicholsMultiDegProj_mem_coinvSubalg (q : Matrix I I Kˣ) (i : I)
 /-- Restricted operators on `coinvSubalg q i`. -/
 noncomputable def coinvRowTwist (q : Matrix I I Kˣ) (i j : I) :
     coinvSubalg q i →ₐ[K] coinvSubalg q i where
-  toFun a := ⟨nicholsRowTwist (valMatrix q) j a.1, nicholsRowTwist_mem_coinvSubalg q i j a.2⟩
+  toFun a := ⟨nicholsRowTwist
+      (valMatrix q) j a.val, nicholsRowTwist_mem_coinvSubalg q i j a.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -224,12 +226,12 @@ noncomputable def coinvRowTwist (q : Matrix I I Kˣ) (i j : I) :
   commutes' r := Subtype.ext (AlgHom.commutes _ r)
 
 @[simp] theorem coinvRowTwist_val (q : Matrix I I Kˣ) (i j : I) (a : coinvSubalg q i) :
-    (coinvRowTwist q i j a).1 = nicholsRowTwist (valMatrix q) j a.1 := rfl
+    (coinvRowTwist q i j a).val = nicholsRowTwist (valMatrix q) j a.val := rfl
 
 /-- Restricted inverse row-twist automorphism on `coinvSubalg q i`. -/
 noncomputable def coinvInvRowTwist (q : Matrix I I Kˣ) (i j : I) :
     coinvSubalg q i →ₐ[K] coinvSubalg q i where
-  toFun a := ⟨nicholsInvRowTwist q j a.1, nicholsInvRowTwist_mem_coinvSubalg q i j a.2⟩
+  toFun a := ⟨nicholsInvRowTwist q j a.val, nicholsInvRowTwist_mem_coinvSubalg q i j a.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -237,12 +239,13 @@ noncomputable def coinvInvRowTwist (q : Matrix I I Kˣ) (i j : I) :
   commutes' r := Subtype.ext (AlgHom.commutes _ r)
 
 @[simp] theorem coinvInvRowTwist_val (q : Matrix I I Kˣ) (i j : I) (a : coinvSubalg q i) :
-    (coinvInvRowTwist q i j a).1 = nicholsInvRowTwist q j a.1 := rfl
+    (coinvInvRowTwist q i j a).val = nicholsInvRowTwist q j a.val := rfl
 
 /-- Restricted column-twist automorphism on `coinvSubalg q i`. -/
 noncomputable def coinvColTwist (q : Matrix I I Kˣ) (i j : I) :
     coinvSubalg q i →ₐ[K] coinvSubalg q i where
-  toFun a := ⟨nicholsColTwist (valMatrix q) j a.1, nicholsColTwist_mem_coinvSubalg q i j a.2⟩
+  toFun a := ⟨nicholsColTwist
+      (valMatrix q) j a.val, nicholsColTwist_mem_coinvSubalg q i j a.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -252,7 +255,7 @@ noncomputable def coinvColTwist (q : Matrix I I Kˣ) (i j : I) :
 /-- Restricted inverse column-twist automorphism on `coinvSubalg q i`. -/
 noncomputable def coinvInvColTwist (q : Matrix I I Kˣ) (i j : I) :
     coinvSubalg q i →ₐ[K] coinvSubalg q i where
-  toFun a := ⟨nicholsInvColTwist q j a.1, nicholsInvColTwist_mem_coinvSubalg q i j a.2⟩
+  toFun a := ⟨nicholsInvColTwist q j a.val, nicholsInvColTwist_mem_coinvSubalg q i j a.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
   map_zero' := Subtype.ext (map_zero _)
@@ -262,15 +265,16 @@ noncomputable def coinvInvColTwist (q : Matrix I I Kˣ) (i j : I) :
 /-- Restricted left skew-derivation `∂_i` on `coinvSubalg q i`. -/
 noncomputable def coinvSkewDeriv (q : Matrix I I Kˣ) (i : I) :
     coinvSubalg q i →ₗ[K] coinvSubalg q i where
-  toFun a := ⟨nicholsSkewDeriv (valMatrix q) i a.1, nicholsSkewDeriv_mem_coinvSubalg q i i a.2⟩
+  toFun a := ⟨nicholsSkewDeriv
+      (valMatrix q) i a.val, nicholsSkewDeriv_mem_coinvSubalg q i i a.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
 
 /-- Restricted braided adjoint `ad_c(x_i)` on `coinvSubalg q i`. -/
 noncomputable def coinvBraidedAdjoint (q : Matrix I I Kˣ) (i : I) :
     coinvSubalg q i →ₗ[K] coinvSubalg q i where
-  toFun a := ⟨nicholsBraidedAdjoint (valMatrix q) i a.1,
-    nicholsBraidedAdjoint_mem_coinvSubalg q i a.2⟩
+  toFun a := ⟨nicholsBraidedAdjoint (valMatrix q) i a.val,
+    nicholsBraidedAdjoint_mem_coinvSubalg q i a.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
 
@@ -293,7 +297,7 @@ theorem iterate_nicholsRightSkewDeriv_mul_of_mem_coinv (q : Matrix I I Kˣ) (i :
 sending `v ↦ ∑ r, (v r : B) * x_i ^ r`. -/
 noncomputable def finCoinvToNichols (q : Matrix I I Kˣ) (i : I) (N : ℕ) :
     (Fin N → coinvSubalg q i) →ₗ[K] NicholsAlgebra (valMatrix q) where
-  toFun v := ∑ r : Fin N, (v r).1 * ι (valMatrix q) i ^ (r : ℕ)
+  toFun v := ∑ r : Fin N, (v r).val * ι (valMatrix q) i ^ (r : ℕ)
   map_add' u v := by
     simp only [Pi.add_apply, Subalgebra.coe_add, add_mul, Finset.sum_add_distrib]
   map_smul' c v := by
@@ -318,18 +322,18 @@ theorem finCoinvToNichols_bijective (q : Matrix I I Kˣ) (i : I) {N : ℕ}
           have happ := congrArg ((r3Nrsd (valMatrix q) i)^[(r : ℕ)]) hv
           rw [iterate_zero_of_map_zero (map_zero _)] at happ
           change (r3Nrsd (valMatrix q) i)^[(r : ℕ)]
-            (∑ s : Fin N, (v s).1 * ι (valMatrix q) i ^ (s : ℕ)) = 0 at happ
+            (∑ s : Fin N, (v s).val * ι (valMatrix q) i ^ (s : ℕ)) = 0 at happ
           rw [iterate_sum_of_map_sum (map_zero _)
             (fun a b ↦ map_add (r3Nrsd (valMatrix q) i) a b)] at happ
           rw [Finset.sum_eq_single r] at happ
-          · rw [iterate_nicholsRightSkewDeriv_mul_of_mem_coinv q i (r : ℕ) (v r).2,
+          · rw [iterate_nicholsRightSkewDeriv_mul_of_mem_coinv q i (r : ℕ) (v r).property,
               iterate_nicholsRightSkewDeriv_ι_pow_self, Algebra.mul_smul_comm, mul_one] at happ
             have hfac_ne : qFactorial (valMatrix q i i) (r : ℕ) ≠ 0 :=
-              qFactorial_ne_zero_of_lt_of_quantumTruncOrder_eq_coe hN r.2
+              qFactorial_ne_zero_of_lt_of_quantumTruncOrder_eq_coe hN r.isLt
             exact Subtype.ext ((smul_eq_zero.mp happ).resolve_left hfac_ne)
           · intro s _ hsr
             by_cases hslt : (s : ℕ) < (r : ℕ)
-            · rw [iterate_nicholsRightSkewDeriv_mul_of_mem_coinv q i (r : ℕ) (v s).2,
+            · rw [iterate_nicholsRightSkewDeriv_mul_of_mem_coinv q i (r : ℕ) (v s).property,
                 iterate_nicholsRightSkewDeriv_ι_pow_of_lt (valMatrix q) i hslt, mul_zero]
             · have hsgt : N - d ≤ (s : ℕ) := by
                 have hne : (s : ℕ) ≠ (r : ℕ) := fun h ↦ hsr (Fin.ext h)
@@ -378,7 +382,7 @@ theorem finCoinvToNichols_bijective (q : Matrix I I Kˣ) (i : I) {N : ℕ}
         refine ⟨v' + e, ?_⟩
         rw [map_add, hv']
         have he : finCoinvToNichols q i N e = a * ι (valMatrix q) i ^ m := by
-          change ∑ r : Fin N, (e r).1 * ι (valMatrix q) i ^ (r : ℕ) = _
+          change ∑ r : Fin N, (e r).val * ι (valMatrix q) i ^ (r : ℕ) = _
           rw [Finset.sum_eq_single ⟨m, hm_lt⟩]
           · simp [e]
           · intro r _ hr; simp [e, hr]
@@ -396,11 +400,11 @@ noncomputable def nicholsEquivFinCoinv (q : Matrix I I Kˣ) (i : I) {N : ℕ}
 theorem nicholsEquivFinCoinv_symm_apply (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) (v : Fin N → coinvSubalg q i) :
     (nicholsEquivFinCoinv q i hN).symm v =
-      ∑ r : Fin N, (v r).1 * ι (valMatrix q) i ^ (r : ℕ) := rfl
+      ∑ r : Fin N, (v r).val * ι (valMatrix q) i ^ (r : ℕ) := rfl
 
 theorem nicholsEquivFinCoinv_apply_coinv (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) (a : coinvSubalg q i) :
-    nicholsEquivFinCoinv q i hN a.1 =
+    nicholsEquivFinCoinv q i hN a.val =
       fun r : Fin N ↦ if (r : ℕ) = 0 then a else 0 := by
   have hNpos : 0 < N := by have := two_le_of_quantumTruncOrder_eq_coe hN; omega
   apply (nicholsEquivFinCoinv q i hN).symm.injective
@@ -418,36 +422,36 @@ theorem nicholsEquivFinCoinv_mul_ι_zero (q : Matrix I I Kˣ) (i : I) {N : ℕ}
       ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩ = 0 := by
   have hNpos : 0 < N := by have := two_le_of_quantumTruncOrder_eq_coe hN; omega
   let v := nicholsEquivFinCoinv q i hN x
-  have hv : x = ∑ r : Fin N, (v r).1 * ι (valMatrix q) i ^ (r : ℕ) :=
+  have hv : x = ∑ r : Fin N, (v r).val * ι (valMatrix q) i ^ (r : ℕ) :=
     ((nicholsEquivFinCoinv q i hN).symm_apply_apply x).symm
   let w : Fin N → coinvSubalg q i := fun r ↦
     if h : 0 < (r : ℕ) then v ⟨(r : ℕ) - 1, by omega⟩ else 0
   have hxw : x * ι (valMatrix q) i = (nicholsEquivFinCoinv q i hN).symm w := by
     rw [hv, nichols_sum_mul, nicholsEquivFinCoinv_symm_apply]
     have hterm : ∀ r : Fin N,
-        (v r).1 * ι (valMatrix q) i ^ (r : ℕ) * ι (valMatrix q) i =
-          (v r).1 * ι (valMatrix q) i ^ ((r : ℕ) + 1) := fun r ↦ by
+        (v r).val * ι (valMatrix q) i ^ (r : ℕ) * ι (valMatrix q) i =
+          (v r).val * ι (valMatrix q) i ^ ((r : ℕ) + 1) := fun r ↦ by
       rw [mul_assoc, ← pow_succ]
     simp_rw [hterm]
-    have hL : ∑ r : Fin N, (v r).1 * ι (valMatrix q) i ^ ((r : ℕ) + 1) =
+    have hL : ∑ r : Fin N, (v r).val * ι (valMatrix q) i ^ ((r : ℕ) + 1) =
         ∑ k ∈ Finset.range N, if h : k < N then
-          (v ⟨k, h⟩).1 * ι (valMatrix q) i ^ (k + 1) else 0 := by
+          (v ⟨k, h⟩).val * ι (valMatrix q) i ^ (k + 1) else 0 := by
       rw [← Fin.sum_univ_eq_sum_range]
-      refine Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
-    have hR : ∑ r : Fin N, (w r).1 * ι (valMatrix q) i ^ (r : ℕ) =
+      refine Finset.sum_congr rfl fun r _ ↦ by simp [r.isLt]
+    have hR : ∑ r : Fin N, (w r).val * ι (valMatrix q) i ^ (r : ℕ) =
         ∑ k ∈ Finset.range N, if h : k < N then
-          (w ⟨k, h⟩).1 * ι (valMatrix q) i ^ k else 0 := by
+          (w ⟨k, h⟩).val * ι (valMatrix q) i ^ k else 0 := by
       rw [← Fin.sum_univ_eq_sum_range]
-      refine Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
+      refine Finset.sum_congr rfl fun r _ ↦ by simp [r.isLt]
     rw [hL, hR]
     have hrange : Finset.range N = Finset.range ((N - 1) + 1) := by congr 1; omega
     rw [hrange, Finset.sum_range_succ, Finset.sum_range_succ']
     have hlast : (if h : N - 1 < N then
-        (v ⟨N - 1, h⟩).1 * ι (valMatrix q) i ^ (N - 1 + 1) else 0) = 0 := by
+        (v ⟨N - 1, h⟩).val * ι (valMatrix q) i ^ (N - 1 + 1) else 0) = 0 := by
       have hlt : N - 1 < N := by omega
       simp only [hlt, ↓reduceDIte, show N - 1 + 1 = N by omega,
         ι_pow_eq_zero_of_quantumTruncOrder (valMatrix q) i hN, mul_zero]
-    have hfirst : (if h : 0 < N then (w ⟨0, h⟩).1 * ι (valMatrix q) i ^ 0 else 0) = 0 := by
+    have hfirst : (if h : 0 < N then (w ⟨0, h⟩).val * ι (valMatrix q) i ^ 0 else 0) = 0 := by
       simp [hNpos, w]
     rw [hlast, add_zero, hfirst, add_zero]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -493,9 +497,9 @@ theorem nicholsMultiDegProj_mul_ι_pow (q : Matrix I I K) (i : I)
     · simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
       have hsub : (d - r • Finsupp.single i 1) + r • Finsupp.single i 1 = d := by
         ext k
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.smul_apply, smul_eq_mul,
+        simp only [add_apply, Finsupp.tsub_apply, smul_apply, smul_eq_mul,
           Finsupp.single_apply]
-        by_cases hk : i = k
+        by_cases hk : k = i
         · subst hk; simp only [↓reduceIte, mul_one]; omega
         · simp only [hk, ↓reduceIte, mul_zero, Nat.sub_zero, add_zero]
       by_cases hwd : wordMultiDeg w = d - r • Finsupp.single i 1
@@ -514,7 +518,7 @@ theorem nicholsMultiDegProj_mul_ι_pow (q : Matrix I I K) (i : I)
       have hmul_ne : wordMultiDeg (w * FreeMonoid.of i ^ r) ≠ d := by
         intro h
         have hi := congrArg (fun f : I →₀ ℕ ↦ f i) h
-        rw [wordMultiDeg_mul, hdeg_pow r, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+        rw [wordMultiDeg_mul, hdeg_pow r, add_apply, smul_apply, smul_eq_mul,
           Finsupp.single_eq_same, mul_one] at hi
         omega
       rw [multiDegProj_basisFreeMonoid_of_ne K I hmul_ne]
@@ -533,20 +537,20 @@ theorem nicholsMultiDegProj_mul_ι_pow (q : Matrix I I K) (i : I)
 theorem nicholsEquivFinCoinv_multiDegProj (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) (d : I →₀ ℕ)
     (x : NicholsAlgebra (valMatrix q)) (r : Fin N) :
-    (nicholsEquivFinCoinv q i hN (nicholsMultiDegProj (valMatrix q) d x) r).1 =
+    (nicholsEquivFinCoinv q i hN (nicholsMultiDegProj (valMatrix q) d x) r).val =
       if (r : ℕ) ≤ d i then
         nicholsMultiDegProj (valMatrix q) (d - (r : ℕ) • Finsupp.single i 1)
-          (nicholsEquivFinCoinv q i hN x r).1
+          (nicholsEquivFinCoinv q i hN x r).val
       else 0 := by
   classical
   let v := nicholsEquivFinCoinv q i hN x
   let w : Fin N → coinvSubalg q i := fun s ↦
     if (s : ℕ) ≤ d i then
-      ⟨nicholsMultiDegProj (valMatrix q) (d - (s : ℕ) • Finsupp.single i 1) (v s).1,
-        nicholsMultiDegProj_mem_coinvSubalg q i _ (v s).2⟩
+      ⟨nicholsMultiDegProj (valMatrix q) (d - (s : ℕ) • Finsupp.single i 1) (v s).val,
+        nicholsMultiDegProj_mem_coinvSubalg q i _ (v s).property⟩
     else 0
   have hproj : nicholsMultiDegProj (valMatrix q) d x = (nicholsEquivFinCoinv q i hN).symm w := by
-    have hv : x = ∑ s : Fin N, (v s).1 * ι (valMatrix q) i ^ (s : ℕ) :=
+    have hv : x = ∑ s : Fin N, (v s).val * ι (valMatrix q) i ^ (s : ℕ) :=
       ((nicholsEquivFinCoinv q i hN).symm_apply_apply x).symm
     conv_lhs => rw [hv]
     rw [map_sum, nicholsEquivFinCoinv_symm_apply]
@@ -562,10 +566,10 @@ theorem nicholsEquivFinCoinv_multiDegProj_zero (q : Matrix I I Kˣ) (i : I)
     {N : ℕ} (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) (d : I →₀ ℕ)
     (x : NicholsAlgebra (valMatrix q)) :
     (nicholsEquivFinCoinv q i hN (nicholsMultiDegProj (valMatrix q) d x)
-      ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩).1 =
+      ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩).val =
       nicholsMultiDegProj (valMatrix q) d
         (nicholsEquivFinCoinv q i hN x
-          ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩).1 := by
+          ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩).val := by
   simpa using nicholsEquivFinCoinv_multiDegProj q i hN d x
     ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩
 
@@ -663,10 +667,10 @@ theorem coinvSubalg_eq_adjoin_rootVectors (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     intro x
     rcases mk_surjective (valMatrix q) x with ⟨u, rfl⟩
     simpa using hmul_all u h1M
-  have hA0_eq : ∀ x ∈ M, (nicholsEquivFinCoinv q i hN x ⟨0, hNpos⟩).1 ∈ A₀ := by
+  have hA0_eq : ∀ x ∈ M, (nicholsEquivFinCoinv q i hN x ⟨0, hNpos⟩).val ∈ A₀ := by
     intro x hx
     refine Submodule.span_induction
-      (p := fun x _ ↦ (nicholsEquivFinCoinv q i hN x ⟨0, hNpos⟩).1 ∈ A₀)
+      (p := fun x _ ↦ (nicholsEquivFinCoinv q i hN x ⟨0, hNpos⟩).val ∈ A₀)
       ?_ (by simp [A₀.zero_mem])
       (fun _ _ _ _ ih1 ih2 ↦ by
         simp only [map_add, Pi.add_apply, Subalgebra.coe_add]
@@ -678,7 +682,7 @@ theorem coinvSubalg_eq_adjoin_rootVectors (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     cases r with
     | zero =>
       rw [pow_zero, mul_one]
-      have hcoe := congrArg (fun f : Fin N → coinvSubalg q i ↦ (f ⟨0, hNpos⟩).1)
+      have hcoe := congrArg (fun f : Fin N → coinvSubalg q i ↦ (f ⟨0, hNpos⟩).val)
         (nicholsEquivFinCoinv_apply_coinv q i hN ⟨a, hle ha⟩)
       simp only [↓reduceIte] at hcoe
       rwa [hcoe]
@@ -688,7 +692,7 @@ theorem coinvSubalg_eq_adjoin_rootVectors (q : Matrix I I Kˣ) (i : I) {N : ℕ}
   refine le_antisymm ?_ hle
   intro a ha
   have h0 := hA0_eq a (hM_top a)
-  have heq := congrArg (fun f : Fin N → coinvSubalg q i ↦ (f ⟨0, hNpos⟩).1)
+  have heq := congrArg (fun f : Fin N → coinvSubalg q i ↦ (f ⟨0, hNpos⟩).val)
     (nicholsEquivFinCoinv_apply_coinv q i hN ⟨a, ha⟩)
   simp only [↓reduceIte] at heq
   rwa [heq] at h0
@@ -724,9 +728,9 @@ theorem coinvSubalg_multiDeg_self_eq_zero (q : Matrix I I Kˣ) (i : I) {N : ℕ}
         refine Finset.sum_eq_zero fun dy _ ↦ ?_
         by_cases hsum : dx + dy = d
         · have hdx0 : ∀ j ≠ i, dx j = 0 := fun j hj ↦ by
-            have := h0 j hj; rw [← hsum, Finsupp.add_apply] at this; omega
+            have := h0 j hj; rw [← hsum, add_apply] at this; omega
           have hdy0 : ∀ j ≠ i, dy j = 0 := fun j hj ↦ by
-            have := h0 j hj; rw [← hsum, Finsupp.add_apply] at this; omega
+            have := h0 j hj; rw [← hsum, add_apply] at this; omega
           by_cases hdx : dx = 0
           · have hdy : dy ≠ 0 := by intro h; apply hd; rw [← hsum, hdx, h, add_zero]
             rw [hy dy hdy hdy0, mul_zero, map_zero]
@@ -747,19 +751,19 @@ theorem coinvSubalg_multiDeg_self_eq_zero (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     have hne : d ≠ m • Finsupp.single i 1 + Finsupp.single j 1 := by
       intro heq
       have hj := congrArg (fun f : I →₀ ℕ ↦ f j) heq
-      simp only [h0 j hij.symm, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-        Finsupp.single_apply, hij, ↓reduceIte, mul_zero, zero_add] at hj
+      simp only [h0 j hij.symm, add_apply, smul_apply, smul_eq_mul,
+        Finsupp.single_apply, hij.symm, ↓reduceIte, mul_zero, zero_add] at hj
       omega
     rw [← (mem_nicholsMultiDegSubmodule_iff (valMatrix q)).mp hmem,
       nicholsMultiDegProj_comp_of_ne (valMatrix q) hne]
   refine hleP ha (s • Finsupp.single i 1) ?_ ?_
   · intro h0
     have hi := congrArg (fun f : I →₀ ℕ ↦ f i) h0
-    simp only [Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_same, mul_one,
-      Finsupp.zero_apply] at hi
+    simp only [smul_apply, smul_eq_mul, Finsupp.single_eq_same, mul_one,
+      zero_apply] at hi
     exact hs hi
   · intro j hj
-    simp only [Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, Ne.symm hj, ↓reduceIte,
+    simp only [smul_apply, smul_eq_mul, Finsupp.single_apply, hj, ↓reduceIte,
       mul_zero]
 
 end CoinvariantSubalgebra
@@ -850,20 +854,20 @@ theorem oreZ_mul_oreMulLeft (q : Matrix I I Kˣ) (i : I) (N : ℕ) (a : coinvSub
       oreMulLeft q i N (coinvColTwist q i i a) * oreZ q i N +
         oreMulLeft q i N (coinvSkewDeriv q i a) := by
   refine LinearMap.ext fun v ↦ funext fun r ↦ Subtype.ext ?_
-  change (oreZ q i N (oreMulLeft q i N a v) r).1 =
-    ((coinvColTwist q i i a) * oreZ q i N v r + coinvSkewDeriv q i a * v r).1
+  change (oreZ q i N (oreMulLeft q i N a v) r).val =
+    ((coinvColTwist q i i a) * oreZ q i N v r + coinvSkewDeriv q i a * v r).val
   simp only [oreZ_apply, oreMulLeft_apply, Subalgebra.coe_add, Subalgebra.coe_mul]
-  change nicholsSkewDeriv (valMatrix q) i (a.1 * (v r).1) +
-      (if h : 0 < (r : ℕ) then coinvColTwist q i i (a * v ⟨(r : ℕ) - 1, by omega⟩) else 0).1 =
-    nicholsColTwist (valMatrix q) i a.1 *
-      (nicholsSkewDeriv (valMatrix q) i (v r).1 +
-        (if h : 0 < (r : ℕ) then coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0).1) +
-    nicholsSkewDeriv (valMatrix q) i a.1 * (v r).1
+  change nicholsSkewDeriv (valMatrix q) i (a.val * (v r).val) +
+      (if h : 0 < (r : ℕ) then coinvColTwist q i i (a * v ⟨(r : ℕ) - 1, by omega⟩) else 0).val =
+    nicholsColTwist (valMatrix q) i a.val *
+      (nicholsSkewDeriv (valMatrix q) i (v r).val +
+        (if h : 0 < (r : ℕ) then coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0).val) +
+    nicholsSkewDeriv (valMatrix q) i a.val * (v r).val
   rw [nicholsSkewDeriv_mul, mul_add]
   split_ifs with h
-  · change nicholsSkewDeriv (valMatrix q) i a.1 * (v r).1 +
-        nicholsColTwist (valMatrix q) i a.1 * nicholsSkewDeriv (valMatrix q) i (v r).1 +
-        nicholsColTwist (valMatrix q) i (a.1 * (v ⟨(r : ℕ) - 1, by omega⟩).1) = _
+  · change nicholsSkewDeriv (valMatrix q) i a.val * (v r).val +
+        nicholsColTwist (valMatrix q) i a.val * nicholsSkewDeriv (valMatrix q) i (v r).val +
+        nicholsColTwist (valMatrix q) i (a.val * (v ⟨(r : ℕ) - 1, by omega⟩).val) = _
     rw [map_mul]; abel
   · simp only [Subalgebra.coe_zero, mul_zero, add_zero]; abel
 
@@ -871,22 +875,22 @@ theorem oreDelta_mul_oreShift (q : Matrix I I Kˣ) (i : I) (N : ℕ) :
     oreDelta q i N * oreShift q i N =
       (q i i : K) • (oreShift q i N * oreDelta q i N) := by
   refine LinearMap.ext fun v ↦ funext fun r ↦ Subtype.ext ?_
-  change (coinvSkewDeriv q i (oreShift q i N v r)).1 =
-    (q i i : K) • (oreShift q i N (oreDelta q i N v) r).1
+  change (coinvSkewDeriv q i (oreShift q i N v r)).val =
+    (q i i : K) • (oreShift q i N (oreDelta q i N v) r).val
   dsimp only [oreShift, oreDelta, LinearMap.coe_mk, AddHom.coe_mk]
   split_ifs with h
   · change nicholsSkewDeriv (valMatrix q) i
-      (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) =
+      (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) =
       (q i i : K) • nicholsColTwist (valMatrix q) i
-        (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1)
+        (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val)
     exact nicholsSkewDeriv_colTwist (valMatrix q) i i _
   · simp
 
 theorem oreDelta_pow_eq_zero (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) :
     oreDelta q i N ^ N = 0 := by
-  have hpow : ∀ n v r, ((oreDelta q i N ^ n) v r).1 =
-      (nicholsSkewDeriv (valMatrix q) i)^[n] (v r).1 := by
+  have hpow : ∀ n v r, ((oreDelta q i N ^ n) v r).val =
+      (nicholsSkewDeriv (valMatrix q) i)^[n] (v r).val := by
     intro n
     induction n with
     | zero => intro v r; rfl
@@ -911,10 +915,10 @@ theorem oreShift_pow_eq_zero (q : Matrix I I Kˣ) (i : I) (N : ℕ) :
       change (if h : 0 < (r : ℕ) then
         coinvColTwist q i i ((oreShift q i N ^ k) v ⟨(r : ℕ) - 1, by omega⟩) else 0) = 0
       split_ifs with h
-      · have hlt : (⟨(r : ℕ) - 1, by omega⟩ : Fin N).1 < k := by dsimp; omega
+      · have hlt : (⟨(r : ℕ) - 1, by omega⟩ : Fin N).val < k := by dsimp; omega
         rw [ih v ⟨(r : ℕ) - 1, by omega⟩ hlt, map_zero]
       · rfl
-  refine LinearMap.ext fun v ↦ funext fun r ↦ hpow N v r r.2
+  refine LinearMap.ext fun v ↦ funext fun r ↦ hpow N v r r.isLt
 
 /-- Nilpotency `L_z ^ N = 0` at the quantum truncation order `N`. -/
 theorem oreZ_pow_eq_zero (q : Matrix I I Kˣ) (i : I) {N : ℕ}
@@ -972,7 +976,7 @@ theorem oreZ_pow_apply_e0 (q : Matrix I I Kˣ) (i : I) {N : ℕ} (hN : 0 < N) (r
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [show (⟨m + 1, hm⟩ : Fin N).1 = m + 1 from rfl, pow_succ']
+    rw [show (⟨m + 1, hm⟩ : Fin N).val = m + 1 from rfl, pow_succ']
     change oreZ q i N ((oreZ q i N ^ m) (oreBasisVec q i N ⟨0, hN⟩)) = _
     rw [ih (by omega)]
     funext s
@@ -988,8 +992,8 @@ theorem oreZ_pow_apply_e0 (q : Matrix I I Kˣ) (i : I) {N : ℕ} (hN : 0 < N) (r
     dsimp only [oreBasisVec]
     by_cases hs : s = ⟨m + 1, hm⟩
     · subst hs
-      have hpos : 0 < (⟨m + 1, hm⟩ : Fin N).1 := Nat.succ_pos m
-      have hpred : (⟨(⟨m + 1, hm⟩ : Fin N).1 - 1, by omega⟩ : Fin N) = ⟨m, by omega⟩ :=
+      have hpos : 0 < (⟨m + 1, hm⟩ : Fin N).val := Nat.succ_pos m
+      have hpred : (⟨(⟨m + 1, hm⟩ : Fin N).val - 1, by omega⟩ : Fin N) = ⟨m, by omega⟩ :=
         Fin.ext (by simp)
       simp only [hpos, ↓reduceDIte, hpred, ↓reduceIte, map_one]
     · simp only [hs, ↓reduceIte]
@@ -1003,7 +1007,7 @@ theorem oreZ_pow_apply_e0 (q : Matrix I I Kˣ) (i : I) {N : ℕ} (hN : 0 < N) (r
 /-- Evaluation of an element of `oreAlgebra q i N` at the unit basis vector `e_0`. -/
 noncomputable def oreEvalZero (q : Matrix I I Kˣ) (i : I) {N : ℕ} (hN : 0 < N) :
     oreAlgebra q i N →ₗ[K] (Fin N → coinvSubalg q i) where
-  toFun f := f.1 (oreBasisVec q i N ⟨0, hN⟩)
+  toFun f := f.val (oreBasisVec q i N ⟨0, hN⟩)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -1031,7 +1035,7 @@ noncomputable def finCoinvToOre (q : Matrix I I Kˣ) (i : I) (N : ℕ) :
 
 theorem coe_finCoinvToOre (q : Matrix I I Kˣ) (i : I) (N : ℕ)
     (v : Fin N → coinvSubalg q i) :
-    (finCoinvToOre q i N v).1 =
+    (finCoinvToOre q i N v).val =
       ∑ r : Fin N, oreMulLeft q i N (v r) * oreZ q i N ^ (r : ℕ) := by
   change (oreAlgebra q i N).val (∑ r : Fin N,
     (⟨oreMulLeft q i N (v r), oreMulLeft_mem_oreAlgebra q i N (v r)⟩ : oreAlgebra q i N) *
@@ -1045,7 +1049,7 @@ theorem oreEvalZero_finCoinvToOre (q : Matrix I I Kˣ) (i : I) {N : ℕ} (hN : 0
     (v : Fin N → coinvSubalg q i) :
     oreEvalZero q i hN (finCoinvToOre q i N v) = v := by
   funext s
-  change ((finCoinvToOre q i N v).1 (oreBasisVec q i N ⟨0, hN⟩)) s = v s
+  change ((finCoinvToOre q i N v).val (oreBasisVec q i N ⟨0, hN⟩)) s = v s
   rw [coe_finCoinvToOre, LinearMap.coe_sum, Finset.sum_apply, Finset.sum_apply,
     Finset.sum_eq_single s]
   · change oreMulLeft q i N (v s) ((oreZ q i N ^ (s : ℕ)) (oreBasisVec q i N ⟨0, hN⟩)) s = v s
@@ -1099,10 +1103,10 @@ theorem finCoinvToOre_surjective (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     rintro _ (⟨a, rfl⟩ | rfl)
     · exact fun hf ↦ hmul_L a hf
     · exact fun hf ↦ hmul_Z hf
-  have hM_range : ∀ f ∈ M, ∃ v : Fin N → coinvSubalg q i, (finCoinvToOre q i N v).1 = f := by
+  have hM_range : ∀ f ∈ M, ∃ v : Fin N → coinvSubalg q i, (finCoinvToOre q i N v).val = f := by
     intro f hf
     refine Submodule.span_induction
-      (p := fun f _ ↦ ∃ v : Fin N → coinvSubalg q i, (finCoinvToOre q i N v).1 = f)
+      (p := fun f _ ↦ ∃ v : Fin N → coinvSubalg q i, (finCoinvToOre q i N v).val = f)
       ?_ ⟨0, by simp⟩
       (fun _ _ _ _ ⟨v1, hv1⟩ ⟨v2, hv2⟩ ↦
         ⟨v1 + v2, by rw [map_add, Subalgebra.coe_add, hv1, hv2]⟩)
@@ -1115,7 +1119,7 @@ theorem finCoinvToOre_surjective (q : Matrix I I Kˣ) (i : I) {N : ℕ}
       simp only [hs, ↓reduceIte, oreMulLeft_zero, zero_mul]
     · intro hnot; exact absurd (Finset.mem_univ _) hnot
   intro f
-  rcases hM_range f.1 (by simpa using hmul_E f.1 f.2 h1M) with ⟨v, hv⟩
+  rcases hM_range f.val (by simpa using hmul_E f.val f.property h1M) with ⟨v, hv⟩
   exact ⟨v, Subtype.ext hv⟩
 
 /-- Linear equivalence `oreAlgebra q i N ≃ₗ[K] (Fin N → coinvSubalg q i)` given by evaluation at
@@ -1133,7 +1137,7 @@ noncomputable def oreEquivFinCoinv (q : Matrix I I Kˣ) (i : I) {N : ℕ}
 theorem oreEquivFinCoinv_apply (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) (f : oreAlgebra q i N) :
     oreEquivFinCoinv q i hN f =
-      f.1 (oreBasisVec q i N ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩) := by
+      f.val (oreBasisVec q i N ⟨0, by have := two_le_of_quantumTruncOrder_eq_coe hN; omega⟩) := by
   have hNpos : 0 < N := by have := two_le_of_quantumTruncOrder_eq_coe hN; omega
   obtain ⟨v, rfl⟩ := finCoinvToOre_surjective q i hN f
   have h1 : oreEquivFinCoinv q i hN (finCoinvToOre q i N v) = v :=
@@ -1143,7 +1147,7 @@ theorem oreEquivFinCoinv_apply (q : Matrix I I Kˣ) (i : I) {N : ℕ}
 
 theorem oreEquivFinCoinv_symm_apply (q : Matrix I I Kˣ) (i : I) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞)) (v : Fin N → coinvSubalg q i) :
-    ((oreEquivFinCoinv q i hN).symm v).1 =
+    ((oreEquivFinCoinv q i hN).symm v).val =
       ∑ r : Fin N, oreMulLeft q i N (v r) * oreZ q i N ^ (r : ℕ) :=
   coe_finCoinvToOre q i N v
 

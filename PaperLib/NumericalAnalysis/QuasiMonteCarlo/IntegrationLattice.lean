@@ -38,6 +38,12 @@ dual-lattice quadrature error expansions, worst-case error and sharpness on the 
   Press, Ch. 2 and Theorem 1.
 - J. Dick, F. Y. Kuo, and I. H. Sloan (2013), *Acta Numerica* 22, §5.1 and Theorem 5.2.
 - H. Niederreiter (1992), *Random Number Generation and Quasi-Monte Carlo Methods*, SIAM, Ch. 5.
+
+## References
+
+* Huicong Zhong, Xiaobing Feng, *An efficient implementation algorithm for quasi-Monte Carlo
+  approximations of high-dimensional integrals*, arXiv:2404.08867 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -78,7 +84,8 @@ private lemma toUnitAddTorus_sub (x y : Fin d → ℝ) :
   ext j; exact (AddCircle.coe_eq_zero_iff (p := (1 : ℝ))).2 ⟨m j, by simp⟩
 
 /-- Componentwise fractional part `x ↦ (x_j - ⌊x_j⌋)_{j < d}` mapping `ℝ^d` into `[0, 1)^d`. -/
-noncomputable def fractVec (x : Fin d → ℝ) : Fin d → ℝ := fun j ↦ Int.fract (x j)
+@[expose] noncomputable def fractVec (x : Fin d → ℝ) : Fin d → ℝ :=
+  fun j ↦ Int.fract (x j)
 
 lemma fractVec_def (x : Fin d → ℝ) : fractVec x = fun j ↦ Int.fract (x j) := by rfl
 
@@ -111,9 +118,9 @@ theorem mFourier_toUnitAddTorus (h : Fin d → ℤ) (x : Fin d → ℝ) :
     UnitAddTorus.mFourier h (toUnitAddTorus x) =
       Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (h j : ℂ) * (x j : ℂ)) := by
   rw [UnitAddTorus.mFourier, ContinuousMap.coe_mk]
-  have hcoord : ∀ j : Fin d, fourier (h j) (toUnitAddTorus x j) =
+  have hcoord : ∀ j : Fin d, AddCircle.fourier (h j) (toUnitAddTorus x j) =
       Complex.exp (2 * Real.pi * Complex.I * ((h j : ℂ) * (x j : ℂ))) := fun j ↦ by
-    rw [toUnitAddTorus_apply, fourier_coe_apply]; congr 1; push_cast; ring
+    rw [toUnitAddTorus_apply, AddCircle.fourier_coe_apply]; congr 1; push_cast; ring
   simp_rw [hcoord, ← Complex.exp_sum, mul_sum]
 
 private lemma mFourier_toUnitAddTorus_add (h : Fin d → ℤ) (x y : Fin d → ℝ) :
@@ -389,14 +396,14 @@ private lemma dvd_mul_finset_gcd {ι : Type*} (s : Finset ι) (f : ι → ℕ) {
 `Fin n`. -/
 theorem injective_rankOneNode_of_coprime {n : ℕ} (hn : 0 < n) {z : Fin d → ℤ}
     (hcop : Nat.Coprime (Finset.univ.gcd fun j : Fin d ↦ (z j).natAbs) n) :
-    Function.Injective (fun i : Fin n ↦ rankOneNode n z i.1) := by
+    Function.Injective (fun i : Fin n ↦ rankOneNode n z i.val) := by
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
   intro i₁ i₂ heq
-  let δ : ℤ := (i₁.1 : ℤ) - (i₂.1 : ℤ)
+  let δ : ℤ := (i₁.val : ℤ) - (i₂.val : ℤ)
   have hdvd_coord : ∀ j : Fin d, n ∣ δ.natAbs * (z j).natAbs := fun j ↦ by
     have hj := congr_fun heq j; simp only [rankOneNode_apply] at hj
-    let u₁ : ℝ := (i₁.1 : ℝ) * (z j : ℝ) / (n : ℝ)
-    let u₂ : ℝ := (i₂.1 : ℝ) * (z j : ℝ) / (n : ℝ)
+    let u₁ : ℝ := (i₁.val : ℝ) * (z j : ℝ) / (n : ℝ)
+    let u₂ : ℝ := (i₂.val : ℝ) * (z j : ℝ) / (n : ℝ)
     let q : ℤ := ⌊u₁⌋ - ⌊u₂⌋
     have hdiff : (δ : ℝ) * (z j : ℝ) / (n : ℝ) = (q : ℝ) := by
       have hsub : u₁ - u₂ = (q : ℝ) := by
@@ -410,18 +417,19 @@ theorem injective_rankOneNode_of_coprime {n : ℕ} (hn : 0 < n) {z : Fin d → �
   have hdvd_δ : n ∣ δ.natAbs := hcop.symm.dvd_of_dvd_mul_right
     (dvd_mul_finset_gcd Finset.univ _ fun j _ ↦ hdvd_coord j)
   have hzero : δ.natAbs = 0 :=
-    Nat.eq_zero_of_dvd_of_lt hdvd_δ (by have := i₁.2; have := i₂.2; omega)
+    Nat.eq_zero_of_dvd_of_lt hdvd_δ (by have := i₁.isLt; have := i₂.isLt; omega)
   exact Fin.ext (by omega)
 
 /-- For `n > 0`, the image of `Fin n` under `rankOneNode n z` equals
 `latticeUnitPoints (rankOneSubgroup n z)`. -/
 theorem image_rankOneNode_eq_latticeUnitPoints {n : ℕ} (hn : 0 < n) (z : Fin d → ℤ) :
-    (Finset.univ : Finset (Fin n)).image (fun i : Fin n ↦ rankOneNode n z i.1) =
+    (Finset.univ : Finset (Fin n)).image (fun i : Fin n ↦ rankOneNode n z i.val) =
       latticeUnitPoints (rankOneSubgroup n z) := by
   ext x; rw [Finset.mem_image, mem_latticeUnitPoints (isIntegrationLattice_rankOneSubgroup hn z)]
-  refine ⟨fun ⟨i, _, h⟩ ↦ h ▸ ⟨⟨(i.1 : ℤ), fun j ↦ -⌊(i.1 : ℝ) * (z j : ℝ) / (n : ℝ)⌋, fun j ↦ by
+  refine ⟨fun ⟨i, _, h⟩ ↦ h ▸ ⟨⟨(i.val : ℤ), fun j ↦ -⌊(i.val : ℝ) * (z j : ℝ) /
+      (n : ℝ)⌋, fun j ↦ by
       simp only [rankOneNode_apply, Int.fract, Int.cast_natCast, Int.cast_neg]; ring⟩,
-    rankOneNode_mem_halfOpenUnitCube n z i.1⟩, fun ⟨hxL, hxC⟩ ↦ ?_⟩
+    rankOneNode_mem_halfOpenUnitCube n z i.val⟩, fun ⟨hxL, hxC⟩ ↦ ?_⟩
   rcases rankOneSubgroup_halfOpen_eq_node hn z hxL hxC with ⟨i, hi, rfl⟩
   exact ⟨⟨i, mem_range.1 hi⟩, mem_univ _, rfl⟩
 
@@ -575,7 +583,7 @@ theorem integrationLattice_fourier_error {L : AddSubgroup (Fin d → ℝ)}
       f x = ∑' h : Fin d → ℤ, c h * UnitAddTorus.mFourier h (toUnitAddTorus x)) :
     (((latticeUnitPoints L).card : ℂ)⁻¹ * ∑ x ∈ latticeUnitPoints L, f x) -
         ∫ x in unitCube d, f x =
-      ∑' h : {h : Fin d → ℤ // h ∈ dualIntLattice L ∧ h ≠ 0}, c h.1 := by
+      ∑' h : {h : Fin d → ℤ // h ∈ dualIntLattice L ∧ h ≠ 0}, c h.val := by
   classical
   rw [integrationLattice_fourier_error_ite hL hc hf]; symm
   exact (_root_.tsum_subtype {h : Fin d → ℤ | h ∈ dualIntLattice L ∧ h ≠ 0} c).trans
@@ -586,18 +594,18 @@ theorem rankOneLattice_fourier_error {n : ℕ} (hn : 0 < n) (z : Fin d → ℤ)
     {f : (Fin d → ℝ) → ℂ} {c : (Fin d → ℤ) → ℂ} (hc : Summable fun h : Fin d → ℤ ↦ ‖c h‖)
     (hf : ∀ x ∈ unitCube d,
       f x = ∑' h : Fin d → ℤ, c h * UnitAddTorus.mFourier h (toUnitAddTorus x)) :
-    ((n : ℂ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) - ∫ x in unitCube d, f x =
-      ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c h.1 := by
+    ((n : ℂ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) - ∫ x in unitCube d, f x =
+      ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c h.val := by
   have hsum_i : ∀ i : Fin n,
-      Summable fun h : Fin d → ℤ ↦ c h * UnitAddTorus.mFourier h (rankOneLatticePoint n z i.1) :=
+      Summable fun h : Fin d → ℤ ↦ c h * UnitAddTorus.mFourier h (rankOneLatticePoint n z i.val) :=
     fun i ↦ Summable.of_norm (by
-      simpa [← toUnitAddTorus_rankOneNode n z i.1, norm_mFourier_toUnitAddTorus] using hc)
-  rw [sum_congr rfl (fun i _ ↦ (hf (rankOneNode n z i.1)
-        (halfOpenUnitCube_subset_unitCube (rankOneNode_mem_halfOpenUnitCube n z i.1))).trans
+      simpa [← toUnitAddTorus_rankOneNode n z i.val, norm_mFourier_toUnitAddTorus] using hc)
+  rw [sum_congr rfl (fun i _ ↦ (hf (rankOneNode n z i.val)
+        (halfOpenUnitCube_subset_unitCube (rankOneNode_mem_halfOpenUnitCube n z i.val))).trans
       (tsum_congr fun _ ↦ by rw [toUnitAddTorus_rankOneNode])),
     ← Summable.tsum_finsetSum (fun i _ ↦ hsum_i i), ← tsum_mul_left,
     show (fun h : Fin d → ℤ ↦ (n : ℂ)⁻¹ *
-        ∑ i : Fin n, c h * UnitAddTorus.mFourier h (rankOneLatticePoint n z i.1)) =
+        ∑ i : Fin n, c h * UnitAddTorus.mFourier h (rankOneLatticePoint n z i.val)) =
       fun h ↦ if (n : ℤ) ∣ intDot h z then c h else 0 from funext fun h ↦ by
         rw [← mul_sum, mul_left_comm, avg_mFourier_rankOneLattice hn h z]; split_ifs <;> simp,
     setIntegral_unitCube_eq_zero_mode hc hf,
@@ -611,14 +619,14 @@ theorem rankOneLattice_fourier_error_real {n : ℕ} (hn : 0 < n) (z : Fin d → 
     {f : (Fin d → ℝ) → ℝ} {c : (Fin d → ℤ) → ℂ} (hc : Summable fun h : Fin d → ℤ ↦ ‖c h‖)
     (hf : ∀ x ∈ unitCube d,
       (f x : ℂ) = ∑' h : Fin d → ℤ, c h * UnitAddTorus.mFourier h (toUnitAddTorus x)) :
-    ((((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) - ∫ x in unitCube d, f x : ℝ) : ℂ) =
-        (∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c h.1) ∧
-      ((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) - ∫ x in unitCube d, f x =
-        (∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c h.1).re := by
+    ((((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) - ∫ x in unitCube d, f x : ℝ) : ℂ) =
+        (∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c h.val) ∧
+      ((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) - ∫ x in unitCube d, f x =
+        (∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c h.val).re := by
   have hC := rankOneLattice_fourier_error hn z (f := fun x ↦ (f x : ℂ)) hc hf
-  have hcast : ((((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) -
+  have hcast : ((((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) -
         ∫ x in unitCube d, f x : ℝ) : ℂ) =
-      ((n : ℂ)⁻¹ * ∑ i : Fin n, (f (rankOneNode n z i.1) : ℂ)) -
+      ((n : ℂ)⁻¹ * ∑ i : Fin n, (f (rankOneNode n z i.val) : ℂ)) -
         ∫ x in unitCube d, (f x : ℂ) := by
     rw [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
       Complex.ofReal_sum, integral_complex_ofReal]
@@ -672,11 +680,11 @@ private lemma summable_prodBarInt_rpow_inv {α : ℝ} (hα : 1 < α) :
 
 /-- The Korobov lattice quality quantity `P_{α, n, d}(z)`. -/
 noncomputable def korobovQualityP (α : ℝ) (n : ℕ) (z : Fin d → ℤ) : ℝ :=
-  ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, ((prodBarInt h.1) ^ α)⁻¹
+  ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, ((prodBarInt h.val) ^ α)⁻¹
 
 lemma korobovQualityP_def (α : ℝ) (n : ℕ) (z : Fin d → ℤ) :
     korobovQualityP α n z =
-      ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, ((prodBarInt h.1) ^ α)⁻¹ := by rfl
+      ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, ((prodBarInt h.val) ^ α)⁻¹ := by rfl
 
 /-- Quadrature error bound on the Korobov class `E_α(c)` (`α > 1`, `c ≥ 0`, `n > 0`). -/
 theorem korobovClass_error_le {α c : ℝ} {n : ℕ} (hα : 1 < α) (hc : 0 ≤ c) (hn : 0 < n)
@@ -684,7 +692,7 @@ theorem korobovClass_error_le {α c : ℝ} {n : ℕ} (hα : 1 < α) (hc : 0 ≤ 
     (hf : ∀ x ∈ unitCube d,
       (f x : ℂ) = ∑' h : Fin d → ℤ, coeff h * UnitAddTorus.mFourier h (toUnitAddTorus x))
     (hbd : ∀ h : Fin d → ℤ, h ≠ 0 → ‖coeff h‖ ≤ c / (prodBarInt h) ^ α) :
-    |((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) - ∫ x in unitCube d, f x| ≤
+    |((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) - ∫ x in unitCube d, f x| ≤
       c * korobovQualityP α n z := by
   have hc_sum : Summable fun h : Fin d → ℤ ↦ ‖coeff h‖ :=
     ((summable_of_ne_finset_zero (s := {0}) fun h hh ↦ by
@@ -697,19 +705,20 @@ theorem korobovClass_error_le {α c : ℝ} {n : ℕ} (hα : 1 < α) (hc : 0 ≤ 
           exact mul_nonneg hc (inv_nonneg.2 (Real.rpow_nonneg (prodBarInt_pos 0).le α))
         · simp only [hh, ↓reduceIte, zero_add, ← div_eq_mul_inv]; exact hbd h hh
   have herr := (rankOneLattice_fourier_error_real hn z hc_sum hf).1
-  have hsub : Summable fun h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z} ↦ ‖coeff h.1‖ :=
+  have hsub : Summable fun h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z} ↦ ‖coeff h.val‖ :=
     hc_sum.comp_injective Subtype.val_injective
   have hkor : Summable fun h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z} ↦
-      ((prodBarInt h.1) ^ α)⁻¹ :=
+      ((prodBarInt h.val) ^ α)⁻¹ :=
     (summable_prodBarInt_rpow_inv hα).comp_injective Subtype.val_injective
   calc
-    |((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) - ∫ x in unitCube d, f x|
-        = ‖∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, coeff h.1‖ :=
+    |((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) - ∫ x in unitCube d, f x|
+        = ‖∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, coeff h.val‖ :=
           (Complex.norm_real _).symm.trans (congrArg norm herr)
-    _ ≤ ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, ‖coeff h.1‖ :=
+    _ ≤ ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, ‖coeff h.val‖ :=
         norm_tsum_le_tsum_norm hsub
-    _ ≤ ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c * ((prodBarInt h.1) ^ α)⁻¹ :=
-        hsub.tsum_le_tsum (fun h ↦ by simpa [div_eq_mul_inv] using hbd h.1 h.2.1) (hkor.mul_left c)
+    _ ≤ ∑' h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z}, c * ((prodBarInt h.val) ^ α)⁻¹ :=
+        hsub.tsum_le_tsum (fun h ↦ by simpa [div_eq_mul_inv] using hbd h.val h.property.1)
+            (hkor.mul_left c)
     _ = c * korobovQualityP α n z := by rw [tsum_mul_left, korobovQualityP_def]
 
 /-- Sharpness of `korobovClass_error_le`: there exists a continuous `f : (Fin d → ℝ) → ℝ` in
@@ -721,7 +730,7 @@ theorem exists_korobovClass_attains_bound {α c : ℝ} {n : ℕ} (hα : 1 < α) 
       (∀ x ∈ unitCube d,
         (f x : ℂ) = ∑' h : Fin d → ℤ, coeff h * UnitAddTorus.mFourier h (toUnitAddTorus x)) ∧
       (∀ h : Fin d → ℤ, h ≠ 0 → ‖coeff h‖ ≤ c / (prodBarInt h) ^ α) ∧
-      ((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.1)) - ∫ x in unitCube d, f x =
+      ((n : ℝ)⁻¹ * ∑ i : Fin n, f (rankOneNode n z i.val)) - ∫ x in unitCube d, f x =
         c * korobovQualityP α n z := by
   classical
   let coeff : (Fin d → ℤ) → ℂ := fun h ↦
@@ -755,9 +764,9 @@ theorem exists_korobovClass_attains_bound {α c : ℝ} {n : ℕ} (hα : 1 < α) 
   refine ⟨fun x ↦ (G x).re, coeff, Complex.continuous_re.comp hG_cont, fun x _ ↦ hG_real x,
     fun h _ ↦ by simpa [div_eq_mul_inv] using hbd_all h, ?_⟩
   rw [(rankOneLattice_fourier_error_real hn z hc_sum (fun x _ ↦ hG_real x)).2,
-    show (fun h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z} ↦ coeff h.1) =
-      fun h ↦ ((c * ((prodBarInt h.1) ^ α)⁻¹ : ℝ) : ℂ) from
-      funext fun h ↦ by simp [coeff, h.2.1, h.2.2, div_eq_mul_inv],
+    show (fun h : {h : Fin d → ℤ // h ≠ 0 ∧ (n : ℤ) ∣ intDot h z} ↦ coeff h.val) =
+      fun h ↦ ((c * ((prodBarInt h.val) ^ α)⁻¹ : ℝ) : ℂ) from
+      funext fun h ↦ by simp [coeff, h.property.1, h.property.2, div_eq_mul_inv],
     ← Complex.ofReal_tsum, Complex.ofReal_re, tsum_mul_left, korobovQualityP_def]
 
 private lemma summable_norm_fin_pi_prod :
@@ -785,44 +794,44 @@ private lemma tsum_fin_pi_prod_complex :
 
 private noncomputable def korobovModeSum (α : ℝ) (n k : ℕ) (z : ℤ) : ℂ :=
   ∑' h : {h : ℤ // h ≠ 0},
-    Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (h.1 : ℂ) * (z : ℂ) / (n : ℂ)) /
-      ((|(h.1 : ℝ)| ^ α : ℝ) : ℂ)
+    Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (h.val : ℂ) * (z : ℂ) / (n : ℂ)) /
+      ((|(h.val : ℝ)| ^ α : ℝ) : ℂ)
 
 /-- General product expansion of `korobovQualityP α n z` (`α > 1`, `n > 0`). -/
 theorem korobovQualityP_eq_prod {α : ℝ} {n : ℕ} (hα : 1 < α) (hn : 0 < n) (z : Fin d → ℤ) :
     korobovQualityP α n z =
       -1 + (n : ℝ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d,
         (1 + (∑' h : {h : ℤ // h ≠ 0},
-          Complex.exp (2 * Real.pi * Complex.I * (k.1 : ℂ) * (h.1 : ℂ) * (z j : ℂ) / (n : ℂ)) /
-            ((|(h.1 : ℝ)| ^ α : ℝ) : ℂ)).re) := by
+          Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) * (h.val : ℂ) * (z j : ℂ) / (n : ℂ)) /
+            ((|(h.val : ℝ)| ^ α : ℝ) : ℂ)).re) := by
   let a : Fin n → Fin d → ℤ → ℂ := fun k j m ↦ (((barInt m ^ α)⁻¹ : ℝ) : ℂ) *
-    Complex.exp (2 * Real.pi * Complex.I * (k.1 : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ))
+    Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ))
   have ha_norm : ∀ (k : Fin n) (j : Fin d), Summable fun m : ℤ ↦ ‖a k j m‖ := fun k j ↦ by
     refine ((Equiv.funUnique (Fin 1) ℤ).symm.summable_iff.2
       (summable_prodBarInt_rpow_inv (d := 1) hα)).congr fun m ↦ ?_
     have hexp : ‖Complex.exp
-        (2 * Real.pi * Complex.I * (k.1 : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ))‖ = 1 := by
-      rw [show 2 * Real.pi * Complex.I * (k.1 : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ) =
-        2 * Real.pi * Complex.I * (((k.1 : ℝ) * (m : ℝ) * (z j : ℝ) / (n : ℝ) : ℝ) : ℂ) by
+        (2 * Real.pi * Complex.I * (k.val : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ))‖ = 1 := by
+      rw [show 2 * Real.pi * Complex.I * (k.val : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ) =
+        2 * Real.pi * Complex.I * (((k.val : ℝ) * (m : ℝ) * (z j : ℝ) / (n : ℝ) : ℝ) : ℂ) by
           push_cast; ring]
       exact norm_exp_two_pi_I_mul_real _
     simp [a, prodBarInt, hexp, abs_of_nonneg (Real.rpow_nonneg (barInt_pos m).le α)]
   have ha_tsum : ∀ (k : Fin n) (j : Fin d),
-      (∑' m : ℤ, a k j m) = 1 + korobovModeSum α n k.1 (z j) := fun k j ↦ by
+      (∑' m : ℤ, a k j m) = 1 + korobovModeSum α n k.val (z j) := fun k j ↦ by
     rw [(ha_norm k j).of_norm.tsum_eq_add_tsum_ite 0, show a k j 0 = 1 by simp [a]]; congr 1; symm
     refine (_root_.tsum_subtype {h : ℤ | h ≠ 0} (fun m : ℤ ↦
-      Complex.exp (2 * Real.pi * Complex.I * (k.1 : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ)) /
+      Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) * (m : ℂ) * (z j : ℂ) / (n : ℂ)) /
         ((|(m : ℝ)| ^ α : ℝ) : ℂ))).trans (tsum_congr fun m ↦ ?_)
     by_cases hm : m = 0 <;> simp [hm, a, barInt_eq_abs_of_ne_zero, div_eq_mul_inv, mul_comm]
   have hS_real : ∀ (k : Fin n) (j : Fin d),
-      ((korobovModeSum α n k.1 (z j)).re : ℂ) = korobovModeSum α n k.1 (z j) :=
+      ((korobovModeSum α n k.val (z j)).re : ℂ) = korobovModeSum α n k.val (z j) :=
     fun k j ↦ Complex.conj_eq_iff_re.1 <| by
-      change Complex.conjCLE (korobovModeSum α n k.1 (z j)) = korobovModeSum α n k.1 (z j)
+      change Complex.conjCLE (korobovModeSum α n k.val (z j)) = korobovModeSum α n k.val (z j)
       let negSub : {h : ℤ // h ≠ 0} ≃ {h : ℤ // h ≠ 0} :=
         Equiv.subtypeEquiv (Equiv.neg ℤ) (fun x ↦ (neg_ne_zero (a := x)).symm)
       rw [korobovModeSum, Complex.conjCLE.map_tsum, ← negSub.tsum_eq]
       refine tsum_congr fun h ↦ ?_
-      have hval : (negSub h).1 = -h.1 := rfl
+      have hval : (negSub h).val = -h.val := rfl
       simp only [Complex.conjCLE_apply, hval, map_div₀, ← Complex.exp_conj, Complex.conj_ofReal,
         Int.cast_neg, abs_neg]
       congr 2
@@ -831,7 +840,7 @@ theorem korobovQualityP_eq_prod {α : ℝ} {n : ℕ} (hα : 1 < α) (hn : 0 < n)
       ring
   have hprod_term : ∀ (k : Fin n) (h : Fin d → ℤ), (∏ j : Fin d, a k j (h j)) =
       (((prodBarInt h ^ α)⁻¹ : ℝ) : ℂ) *
-        Complex.exp (2 * Real.pi * Complex.I * (k.1 : ℂ) * (intDot h z : ℂ) / (n : ℂ)) :=
+        Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) * (intDot h z : ℂ) / (n : ℂ)) :=
     fun k h ↦ by
       simp only [a, prod_mul_distrib, ← Complex.exp_sum]; congr 1
       · rw [← Complex.ofReal_prod]; congr 1
@@ -843,13 +852,13 @@ theorem korobovQualityP_eq_prod {α : ℝ} {n : ℕ} (hα : 1 < α) (hn : 0 < n)
     simp_rw [hprod_term k]; refine Summable.of_norm ((summable_prodBarInt_rpow_inv hα).congr ?_)
     intro h
     have hexp : ‖Complex.exp
-        (2 * Real.pi * Complex.I * (k.1 : ℂ) * (intDot h z : ℂ) / (n : ℂ))‖ = 1 := by
-      rw [show 2 * Real.pi * Complex.I * (k.1 : ℂ) * (intDot h z : ℂ) / (n : ℂ) =
-        2 * Real.pi * Complex.I * (((k.1 : ℝ) * (intDot h z : ℝ) / (n : ℝ) : ℝ) : ℂ) by
+        (2 * Real.pi * Complex.I * (k.val : ℂ) * (intDot h z : ℂ) / (n : ℂ))‖ = 1 := by
+      rw [show 2 * Real.pi * Complex.I * (k.val : ℂ) * (intDot h z : ℂ) / (n : ℂ) =
+        2 * Real.pi * Complex.I * (((k.val : ℝ) * (intDot h z : ℝ) / (n : ℝ) : ℝ) : ℂ) by
           push_cast; ring]
       exact norm_exp_two_pi_I_mul_real _
     simp [hexp, abs_of_nonneg (Real.rpow_nonneg (prodBarInt_pos h).le α)]
-  have havg_C : ((n : ℂ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d, (1 + korobovModeSum α n k.1 (z j))) - 1 =
+  have havg_C : ((n : ℂ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d, (1 + korobovModeSum α n k.val (z j))) - 1 =
       (korobovQualityP α n z : ℂ) := by
     simp_rw [← ha_tsum, tsum_fin_pi_prod_complex _ (ha_norm _)]
     rw [← Summable.tsum_finsetSum (fun k _ ↦ hsum_k k), ← tsum_mul_left,
@@ -869,12 +878,12 @@ theorem korobovQualityP_eq_prod {α : ℝ} {n : ℕ} (hα : 1 < α) (hn : 0 < n)
     exact tsum_congr fun h ↦ by by_cases hh0 : h = 0 <;> by_cases hhd : (n : ℤ) ∣ intDot h z <;>
       simp [hh0, hhd]
   have hcast : ((((n : ℝ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d,
-        (1 + (korobovModeSum α n k.1 (z j)).re)) - 1 : ℝ) : ℂ) =
-      ((n : ℂ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d, (1 + korobovModeSum α n k.1 (z j))) - 1 := by
+        (1 + (korobovModeSum α n k.val (z j)).re)) - 1 : ℝ) : ℂ) =
+      ((n : ℂ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d, (1 + korobovModeSum α n k.val (z j))) - 1 := by
     simp [hS_real]
   have hR := Complex.ofReal_inj.1 (hcast.trans havg_C)
   change korobovQualityP α n z = -1 + (n : ℝ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d,
-    (1 + (korobovModeSum α n k.1 (z j)).re)
+    (1 + (korobovModeSum α n k.val (z j)).re)
   linarith
 
 /-- Bernoulli polynomial closed form for `korobovQualityP (2m) n z` (`m ≥ 1`, `n > 0`). -/
@@ -885,39 +894,39 @@ theorem korobovQualityP_even_eq_bernoulli {m n : ℕ} (hm : 1 ≤ m) (hn : 0 < n
         (n : ℝ)⁻¹ * ∑ k ∈ (Finset.univ : Finset (Fin n)).erase ⟨0, hn⟩,
           ∏ j : Fin d,
             (1 + (-1 : ℝ) ^ (m + 1) * (2 * Real.pi) ^ (2 * m) / ((2 * m).factorial : ℝ) *
-              bernoulliFun (2 * m) (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ)))) := by
+              bernoulliFun (2 * m) (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ)))) := by
   have h2m : (1 : ℝ) < ((2 * m : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 < 2 * m)
   rw [korobovQualityP_eq_prod h2m hn z]
   change -1 + (n : ℝ)⁻¹ * ∑ k : Fin n, ∏ j : Fin d,
-      (1 + (korobovModeSum ((2 * m : ℕ) : ℝ) n k.1 (z j)).re) = _
+      (1 + (korobovModeSum ((2 * m : ℕ) : ℝ) n k.val (z j)).re) = _
   rw [← Finset.add_sum_erase Finset.univ _ (mem_univ (⟨0, hn⟩ : Fin n)), mul_add, ← add_assoc]
   have hk0 : ∀ j : Fin d, (korobovModeSum ((2 * m : ℕ) : ℝ) n 0 (z j)).re =
       2 * realZeta ((2 * m : ℕ) : ℝ) := fun j ↦ by
     have h1 : korobovModeSum ((2 * m : ℕ) : ℝ) n 0 (z j) =
-        ∑' h : {h : ℤ // h ≠ 0}, (((|(h.1 : ℝ)| ^ ((2 * m : ℕ) : ℝ))⁻¹ : ℝ) : ℂ) :=
+        ∑' h : {h : ℤ // h ≠ 0}, (((|(h.val : ℝ)| ^ ((2 * m : ℕ) : ℝ))⁻¹ : ℝ) : ℂ) :=
       tsum_congr fun _ ↦ by simp [div_eq_inv_mul]
     rw [h1, ← Complex.ofReal_tsum, Complex.ofReal_re, ← tsum_int_nonzero_abs_rpow_neg h2m]
     exact (_root_.tsum_subtype {h : ℤ | h ≠ 0}
       (fun h : ℤ ↦ (|(h : ℝ)| ^ ((2 * m : ℕ) : ℝ))⁻¹)).trans
       (tsum_congr fun h ↦ by by_cases hh : h = 0 <;> simp [hh])
-  have hber : ∀ (k : Fin n) (j : Fin d), (korobovModeSum ((2 * m : ℕ) : ℝ) n k.1 (z j)).re =
+  have hber : ∀ (k : Fin n) (j : Fin d), (korobovModeSum ((2 * m : ℕ) : ℝ) n k.val (z j)).re =
       (-1 : ℝ) ^ (m + 1) * (2 * Real.pi) ^ (2 * m) / ((2 * m).factorial : ℝ) *
-        bernoulliFun (2 * m) (Int.fract ((k.1 : ℝ) * (z j : ℝ) / (n : ℝ))) := fun k j ↦ by
-    set u : ℝ := (k.1 : ℝ) * (z j : ℝ) / (n : ℝ)
+        bernoulliFun (2 * m) (Int.fract ((k.val : ℝ) * (z j : ℝ) / (n : ℝ))) := fun k j ↦ by
+    set u : ℝ := (k.val : ℝ) * (z j : ℝ) / (n : ℝ)
     set t : ℝ := Int.fract u
     have hbase := hasSum_one_div_pow_mul_fourier_mul_bernoulliFun (k := 2 * m) (by omega)
       ⟨Int.fract_nonneg u, (Int.fract_lt_one u).le⟩
     have ht_coe : (t : UnitAddCircle) = (u : UnitAddCircle) :=
       congr_fun (toUnitAddTorus_fractVec (fun _ : Fin 1 ↦ u)) 0
-    have htsum : korobovModeSum ((2 * m : ℕ) : ℝ) n k.1 (z j) =
-        ∑' h : ℤ, 1 / (h : ℂ) ^ (2 * m) * fourier h (t : UnitAddCircle) := by
+    have htsum : korobovModeSum ((2 * m : ℕ) : ℝ) n k.val (z j) =
+        ∑' h : ℤ, 1 / (h : ℂ) ^ (2 * m) * AddCircle.fourier h (t : UnitAddCircle) := by
       rw [korobovModeSum]
       refine (_root_.tsum_subtype {h : ℤ | h ≠ 0} (fun h : ℤ ↦
-        Complex.exp (2 * Real.pi * Complex.I * (k.1 : ℂ) * (h : ℂ) * (z j : ℂ) / (n : ℂ)) /
+        Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) * (h : ℂ) * (z j : ℂ) / (n : ℂ)) /
           ((|(h : ℝ)| ^ ((2 * m : ℕ) : ℝ) : ℝ) : ℂ))).trans (tsum_congr fun h ↦ ?_)
       by_cases hh : h = 0
       · subst hh; simp [show 2 * m ≠ 0 by omega]
-      · rw [Set.indicator_of_mem hh, ht_coe, fourier_coe_apply, Real.rpow_natCast,
+      · rw [Set.indicator_of_mem hh, ht_coe, AddCircle.fourier_coe_apply, Real.rpow_natCast,
           show |(h : ℝ)| ^ (2 * m) = (h : ℝ) ^ (2 * m) by rw [pow_mul, sq_abs, ← pow_mul],
           one_div, div_eq_inv_mul]
         push_cast; congr 2; dsimp [u]; push_cast; ring

@@ -36,6 +36,11 @@ events on Boolean configuration spaces $\iota \to \mathrm{Bool}$:
   `ProbabilityTheory.bernoulliProdMeasure_real_disjointOccur_three_le`,
   `ProbabilityTheory.bernoulliProdMeasure_real_disjointOccurFin_le`: binary, ternary, and $m$-fold
   van den Berg–Kesten inequalities on finite index sets.
+
+## References
+
+* Mriganka Basu Roy Chowdhury, *Universality in Prelimiting Tail Behavior for Regular Subgraph
+  Counts in the Poisson Regime*, arXiv:2304.01162 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -568,8 +573,8 @@ private lemma bk_pointwise_step {ι : Type*} {A B : Set (ι → Bool)} {S : Set 
         have hv10_nn : 0 ≤ V true false := Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
         simp only [U, Set.indicator_of_notMem h01, Set.indicator_of_notMem h10]
         linarith
-  have hp0 : 0 ≤ (p₀ : ℝ) := p₀.2.1
-  have hp1 : 0 ≤ 1 - (p₀ : ℝ) := sub_nonneg.mpr p₀.2.2
+  have hp0 : 0 ≤ (p₀ : ℝ) := p₀.property.1
+  have hp1 : 0 ≤ 1 - (p₀ : ℝ) := sub_nonneg.mpr p₀.property.2
   nlinarith [sq_nonneg (1 - (p₀ : ℝ)), sq_nonneg (p₀ : ℝ), mul_nonneg hp0 hp1]
 
 private lemma integral_bernoulliProdMeasure_split_coord {ι : Type*} [Finite ι]

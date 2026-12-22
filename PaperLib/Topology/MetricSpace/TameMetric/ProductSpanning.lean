@@ -56,6 +56,8 @@ together with the binary-entropy binomial estimate `PaperLib.Nat.choose_le_exp_m
 * Michel Coornaert, *Topological Dimension and Dynamical Systems*, Springer, 2015,
   `doi:10.1007/978-3-319-19794-4`.
 * Ryszard Engelking, *General Topology*, Heldermann Verlag, 1989, `ISBN:3-88538-006-4`.
+* Xianqiang Li, Zhuowei Liu, *Equivalence of Sofic $p$-Metric Mean Dimensions and a Tame-Metric
+  Variational Formula*, arXiv:2607.21376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -686,22 +688,22 @@ end BinaryEntropyPartialSum
 section SparseCovering
 
 private lemma card_finset_card_le {X : Type*} {m k : ℕ} (Q : Finset X) :
-    Fintype.card (Σ J : {J : Finset (Fin m) // J.card ≤ k}, (J.1 → Q)) =
+    Fintype.card (Σ J : {J : Finset (Fin m) // J.card ≤ k}, (J.val → Q)) =
       ∑ j ∈ Finset.range (k + 1), m.choose j * Q.card ^ j := by
   classical
   have h1 :
-      Fintype.card (Σ J : {J : Finset (Fin m) // J.card ≤ k}, (J.1 → Q)) =
-        ∑ J : {J : Finset (Fin m) // J.card ≤ k}, Q.card ^ J.1.card := by
+      Fintype.card (Σ J : {J : Finset (Fin m) // J.card ≤ k}, (J.val → Q)) =
+        ∑ J : {J : Finset (Fin m) // J.card ≤ k}, Q.card ^ J.val.card := by
     rw [Fintype.card_sigma]
     refine Finset.sum_congr rfl fun J _ ↦ ?_
     rw [Fintype.card_fun, Fintype.card_coe, Fintype.card_coe]
   rw [h1]
   let S : Finset (Finset (Fin m)) := (Finset.univ : Finset (Fin m)).powerset.filter (·.card ≤ k)
   have hS :
-      ∑ J : {J : Finset (Fin m) // J.card ≤ k}, Q.card ^ J.1.card =
+      ∑ J : {J : Finset (Fin m) // J.card ≤ k}, Q.card ^ J.val.card =
         ∑ J ∈ S, Q.card ^ J.card := by
-    refine Finset.sum_bij (fun J _ ↦ J.1)
-      (fun J _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), J.2⟩)
+    refine Finset.sum_bij (fun J _ ↦ J.val)
+      (fun J _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), J.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun J hJ ↦ ⟨⟨J, (Finset.mem_filter.mp hJ).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -841,25 +843,25 @@ theorem openSpanNumber_lpAvg_top_le_sparse {X : Type*} [PseudoMetricSpace X] (m 
     exact le_top
   obtain ⟨Q, _, hQ_span, hQ_card⟩ := exists_finset_encard_eq_openSpanNumber hQ_top
   let k : ℕ := _root_.Nat.floor (θ * (m : ℝ))
-  let Code := Σ (_ : E) (J : {J : Finset (Fin m) // J.card ≤ k}), (J.1 → Q)
+  let Code := Σ (_ : E) (J : {J : Finset (Fin m) // J.card ≤ k}), (J.val → Q)
   let ψMap : A → E := fun φ ↦
-    let h := hE_span φ.1 φ.2
+    let h := hE_span φ.val φ.property
     ⟨h.choose, h.choose_spec.1⟩
-  have hψ_dist : ∀ φ : A, lpAvgDist (1 : ℝ≥0∞) φ.1 (ψMap φ).1 < ε := fun φ ↦
-    (hE_span φ.1 φ.2).choose_spec.2
+  have hψ_dist : ∀ φ : A, lpAvgDist (1 : ℝ≥0∞) φ.val (ψMap φ).val < ε := fun φ ↦
+    (hE_span φ.val φ.property).choose_spec.2
   let JMap : A → Finset (Fin m) := fun φ ↦
-    Finset.univ.filter fun v : Fin m ↦ η ≤ dist (φ.1 v) ((ψMap φ).1 v)
+    Finset.univ.filter fun v : Fin m ↦ η ≤ dist (φ.val v) ((ψMap φ).val v)
   have hJ_card : ∀ φ : A, (JMap φ).card ≤ k := fun φ ↦ by
-    have hsum_ge : ((JMap φ).card : ℝ) * η ≤ ∑ v : Fin m, dist (φ.1 v) ((ψMap φ).1 v) := by
+    have hsum_ge : ((JMap φ).card : ℝ) * η ≤ ∑ v : Fin m, dist (φ.val v) ((ψMap φ).val v) := by
       calc
         ((JMap φ).card : ℝ) * η = ∑ _v ∈ JMap φ, η := by rw [Finset.sum_const, nsmul_eq_mul]
-        _ ≤ ∑ v ∈ JMap φ, dist (φ.1 v) ((ψMap φ).1 v) :=
+        _ ≤ ∑ v ∈ JMap φ, dist (φ.val v) ((ψMap φ).val v) :=
             Finset.sum_le_sum fun v hv ↦ (Finset.mem_filter.mp hv).2
-        _ ≤ ∑ v : Fin m, dist (φ.1 v) ((ψMap φ).1 v) :=
+        _ ≤ ∑ v : Fin m, dist (φ.val v) ((ψMap φ).val v) :=
             Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun _ _ _ ↦ dist_nonneg)
     have hdist1 := hψ_dist φ
     rw [lpAvgDist_one hm_pos] at hdist1
-    have hlt_mε : ∑ v : Fin m, dist (φ.1 v) ((ψMap φ).1 v) < (m : ℝ) * ε := by
+    have hlt_mε : ∑ v : Fin m, dist (φ.val v) ((ψMap φ).val v) < (m : ℝ) * ε := by
       linarith [(div_lt_iff₀ (_root_.Nat.cast_pos.mpr hm_pos)).mp hdist1]
     have hlt_mul : ((JMap φ).card : ℝ) * η < (θ * (m : ℝ)) * η := by
       calc
@@ -869,22 +871,22 @@ theorem openSpanNumber_lpAvg_top_le_sparse {X : Type*} [PseudoMetricSpace X] (m 
     have hlt_θm : ((JMap φ).card : ℝ) < θ * (m : ℝ) := lt_of_mul_lt_mul_right hlt_mul hη.le
     exact _root_.Nat.le_floor hlt_θm.le
   let qMap : ∀ (φ : A), JMap φ → Q := fun φ v ↦
-    let h := hQ_span (φ.1 v.1) (Set.mem_univ _)
+    let h := hQ_span (φ.val v.val) (Set.mem_univ _)
     ⟨h.choose, h.choose_spec.1⟩
-  have hq_dist : ∀ (φ : A) (v : JMap φ), dist (φ.1 v.1) (qMap φ v).1 < η := fun φ v ↦
-    (hQ_span (φ.1 v.1) (Set.mem_univ _)).choose_spec.2
+  have hq_dist : ∀ (φ : A) (v : JMap φ), dist (φ.val v.val) (qMap φ v).val < η := fun φ v ↦
+    (hQ_span (φ.val v.val) (Set.mem_univ _)).choose_spec.2
   let code : A → Code := fun φ ↦ ⟨ψMap φ, ⟨JMap φ, hJ_card φ⟩, qMap φ⟩
   let usedCodes : Finset Code := Finset.univ.filter fun c : Code ↦ ∃ φ : A, code φ = c
   let rep : (c : Code) → c ∈ usedCodes → (Fin m → X) := fun c hc ↦
-    ((Finset.mem_filter.mp hc).2).choose.1
-  have hrep_mem : ∀ c hc, rep c hc ∈ A := fun c hc ↦ ((Finset.mem_filter.mp hc).2).choose.2
+    ((Finset.mem_filter.mp hc).2).choose.val
+  have hrep_mem : ∀ c hc, rep c hc ∈ A := fun c hc ↦ ((Finset.mem_filter.mp hc).2).choose.property
   have hrep_code : ∀ c hc, code ⟨rep c hc, hrep_mem c hc⟩ = c := fun c hc ↦
     ((Finset.mem_filter.mp hc).2).choose_spec
-  let R : Finset (Fin m → X) := usedCodes.attach.image fun c ↦ rep c.1 c.2
+  let R : Finset (Fin m → X) := usedCodes.attach.image fun c ↦ rep c.val c.property
   have hRA : (R : Set (Fin m → X)) ⊆ A := by
     intro _ hx
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨c, _, rfl⟩
-    exact hrep_mem c.1 c.2
+    exact hrep_mem c.val c.property
   have hR_span :
       @IsOpenSpanning (Fin m → X) (lpAvgPseudoMetricSpace m ⊤ le_top) (2 * η) A (R : Set _) := by
     intro φ hφ
@@ -899,36 +901,36 @@ theorem openSpanNumber_lpAvg_top_le_sparse {X : Type*} [PseudoMetricSpace X] (m 
     have hceq : code φ'A = code φA := hrep_code (code φA) hused
     have hψ_eq : ψMap φ'A = ψMap φA := congrArg Sigma.fst hceq
     have hJ_eq : JMap φ'A = JMap φA := by
-      have hsnd := congrArg (fun c : Code ↦ c.2.1.1) hceq
+      have hsnd := congrArg (fun c : Code ↦ c.2.1.val) hceq
       exact hsnd
     by_cases hv : v ∈ JMap φA
     · have hv' : v ∈ JMap φ'A := hJ_eq ▸ hv
-      have hq_eq : (qMap φ'A ⟨v, hv'⟩).1 = (qMap φA ⟨v, hv⟩).1 := by
-        have hdep : ∀ (c₁ c₂ : Code) (h12 : c₁ = c₂) (x : c₁.2.1.1),
-            (c₁.2.2 x).1 = (c₂.2.2 ⟨x.1, by cases h12; exact x.2⟩).1 := by
+      have hq_eq : (qMap φ'A ⟨v, hv'⟩).val = (qMap φA ⟨v, hv⟩).val := by
+        have hdep : ∀ (c₁ c₂ : Code) (h12 : c₁ = c₂) (x : c₁.2.1.val),
+            (c₁.2.2 x).val = (c₂.2.2 ⟨x.val, by cases h12; exact x.property⟩).val := by
           intro c₁ c₂ h12 x; subst h12; rfl
         exact hdep (code φ'A) (code φA) hceq ⟨v, hv'⟩
-      have h1 : dist (φ'A.1 v) (qMap φA ⟨v, hv⟩).1 < η := by
+      have h1 : dist (φ'A.val v) (qMap φA ⟨v, hv⟩).val < η := by
         rw [← hq_eq]
         exact hq_dist φ'A ⟨v, hv'⟩
-      have h2 : dist (φA.1 v) (qMap φA ⟨v, hv⟩).1 < η := hq_dist φA ⟨v, hv⟩
-      have htri := dist_triangle (φ v) (qMap φA ⟨v, hv⟩).1 (φ'A.1 v)
-      rw [dist_comm (qMap φA ⟨v, hv⟩).1 (φ'A.1 v)] at htri
-      change dist (φ v) (φ'A.1 v) < 2 * η
+      have h2 : dist (φA.val v) (qMap φA ⟨v, hv⟩).val < η := hq_dist φA ⟨v, hv⟩
+      have htri := dist_triangle (φ v) (qMap φA ⟨v, hv⟩).val (φ'A.val v)
+      rw [dist_comm (qMap φA ⟨v, hv⟩).val (φ'A.val v)] at htri
+      change dist (φ v) (φ'A.val v) < 2 * η
       linarith
     · have hv' : v ∉ JMap φ'A := fun h ↦ hv (hJ_eq ▸ h)
-      have h1 : dist (φ v) ((ψMap φA).1 v) < η := by
+      have h1 : dist (φ v) ((ψMap φA).val v) < η := by
         by_contra hge
         push Not at hge
         exact hv (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩)
-      have h2 : dist (φ'A.1 v) ((ψMap φA).1 v) < η := by
+      have h2 : dist (φ'A.val v) ((ψMap φA).val v) < η := by
         rw [← hψ_eq]
         by_contra hge
         push Not at hge
         exact hv' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩)
-      have htri := dist_triangle (φ v) ((ψMap φA).1 v) (φ'A.1 v)
-      rw [dist_comm ((ψMap φA).1 v) (φ'A.1 v)] at htri
-      change dist (φ v) (φ'A.1 v) < 2 * η
+      have htri := dist_triangle (φ v) ((ψMap φA).val v) (φ'A.val v)
+      rw [dist_comm ((ψMap φA).val v) (φ'A.val v)] at htri
+      change dist (φ v) (φ'A.val v) < 2 * η
       linarith
   have hR_le : (R.card : ℕ∞) ≤ (Fintype.card Code : ℕ∞) := by
     exact_mod_cast (Finset.card_image_le.trans <| by

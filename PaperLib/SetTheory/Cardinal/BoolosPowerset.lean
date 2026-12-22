@@ -47,6 +47,8 @@ arbitrary type `A : Type u` under standard Lean axioms.
   `doi:10.1007/3-540-44761-x`, ISBN `978-3-540-44085-7`.
 * Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland, Amsterdam,
   1980, ISBN `978-0-444-85401-8`.
+* Saeed Salehi, *Cantor's Non-Equinumerosity Theorems, Inductively*, arXiv:2510.15321 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,22 +67,22 @@ variable {A : Type u}
 restricts to `r` on `B`, and `B` is downward closed in `B'` with respect to `r'`. -/
 @[expose] def IsInitialSegSubset (B : Set A) (r : B → B → Prop)
     (B' : Set A) (r' : B' → B' → Prop) : Prop :=
-  ∃ hsub : B ⊆ B', (∀ x y : B, r x y ↔ r' ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩) ∧
-    ∀ (x : B) (y : B'), r' y ⟨x.1, hsub x.2⟩ → y.1 ∈ B
+  ∃ hsub : B ⊆ B', (∀ x y : B, r x y ↔ r' ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩) ∧
+    ∀ (x : B) (y : B'), r' y ⟨x.val, hsub x.property⟩ → y.val ∈ B
 
 theorem isInitialSegSubset_def (B : Set A) (r : B → B → Prop)
     (B' : Set A) (r' : B' → B' → Prop) :
     IsInitialSegSubset B r B' r' =
-      (∃ hsub : B ⊆ B', (∀ x y : B, r x y ↔ r' ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩) ∧
-        ∀ (x : B) (y : B'), r' y ⟨x.1, hsub x.2⟩ → y.1 ∈ B) :=
+      (∃ hsub : B ⊆ B', (∀ x y : B, r x y ↔ r' ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩) ∧
+        ∀ (x : B) (y : B'), r' y ⟨x.val, hsub x.property⟩ → y.val ∈ B) :=
   rfl
 
 @[simp, grind =]
 theorem isInitialSegSubset_iff (B : Set A) (r : B → B → Prop)
     (B' : Set A) (r' : B' → B' → Prop) :
     IsInitialSegSubset B r B' r' ↔
-      ∃ hsub : B ⊆ B', (∀ x y : B, r x y ↔ r' ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩) ∧
-        ∀ (x : B) (y : B'), r' y ⟨x.1, hsub x.2⟩ → y.1 ∈ B :=
+      ∃ hsub : B ⊆ B', (∀ x y : B, r x y ↔ r' ⟨x.val, hsub x.property⟩ ⟨y.val, hsub y.property⟩) ∧
+        ∀ (x : B) (y : B'), r' y ⟨x.val, hsub x.property⟩ → y.val ∈ B :=
   Iff.rfl
 
 /-- `IsInitialSegSubset B r B' r'` holds if and only if there exists an `InitialSeg r r'`
@@ -88,53 +90,53 @@ embedding whose underlying map on `A` is the identity (`(f x).1 = x.1`). -/
 theorem isInitialSegSubset_iff_nonempty_initialSeg (B : Set A) (r : B → B → Prop)
     (B' : Set A) (r' : B' → B' → Prop) :
     IsInitialSegSubset B r B' r' ↔
-      Nonempty {f : InitialSeg r r' // ∀ x : B, (f x).1 = x.1} := by
+      Nonempty {f : InitialSeg r r' // ∀ x : B, (f x).val = x.val} := by
   constructor
   · rintro ⟨hsub, hiff, hdown⟩
-    refine ⟨⟨⟨⟨fun x ↦ ⟨x.1, hsub x.2⟩, fun x y h ↦ Subtype.ext (Subtype.mk.inj h)⟩,
-      fun {x y} ↦ (hiff x y).symm⟩, fun x y hy ↦ ⟨⟨y.1, hdown x y hy⟩, Subtype.ext rfl⟩⟩,
+    refine ⟨⟨⟨⟨fun x ↦ ⟨x.val, hsub x.property⟩, fun x y h ↦ Subtype.ext (Subtype.mk.inj h)⟩,
+      fun {x y} ↦ (hiff x y).symm⟩, fun x y hy ↦ ⟨⟨y.val, hdown x y hy⟩, Subtype.ext rfl⟩⟩,
       fun _ ↦ rfl⟩
   · rintro ⟨⟨f, hf⟩⟩
     have hsub : B ⊆ B' := fun x hx ↦ by
-      have hmem : (f ⟨x, hx⟩).1 ∈ B' := (f ⟨x, hx⟩).2
+      have hmem : (f ⟨x, hx⟩).val ∈ B' := (f ⟨x, hx⟩).property
       rwa [hf ⟨x, hx⟩] at hmem
     refine ⟨hsub, fun x y ↦ ?_, fun x y hy ↦ ?_⟩
-    · have hfx : f x = ⟨x.1, hsub x.2⟩ := Subtype.ext (hf x)
-      have hfy : f y = ⟨y.1, hsub y.2⟩ := Subtype.ext (hf y)
+    · have hfx : f x = ⟨x.val, hsub x.property⟩ := Subtype.ext (hf x)
+      have hfy : f y = ⟨y.val, hsub y.property⟩ := Subtype.ext (hf y)
       rw [← hfx, ← hfy]
       exact f.map_rel_iff.symm
-    · have hfx : f x = ⟨x.1, hsub x.2⟩ := Subtype.ext (hf x)
+    · have hfx : f x = ⟨x.val, hsub x.property⟩ := Subtype.ext (hf x)
       rw [← hfx] at hy
       rcases f.mem_range_of_rel hy with ⟨z, rfl⟩
       rw [hf z]
-      exact z.2
+      exact z.property
 
 /-- Exact predecessor-image condition for `F : A → Set A` on `(B, r)`: for every `b : B`,
 `F b.1` equals the set of `r`-predecessors of `b` in `B`. -/
 @[expose] def IsExactPredImage (F : A → Set A) (B : Set A) (r : B → B → Prop) : Prop :=
-  ∀ b : B, F b.1 = {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b}
+  ∀ b : B, F b.val = {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b}
 
 theorem isExactPredImage_def (F : A → Set A) (B : Set A) (r : B → B → Prop) :
-    IsExactPredImage F B r = ∀ b : B, F b.1 = {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
+    IsExactPredImage F B r = ∀ b : B, F b.val = {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
   rfl
 
 @[simp, grind =]
 theorem isExactPredImage_iff (F : A → Set A) (B : Set A) (r : B → B → Prop) :
-    IsExactPredImage F B r ↔ ∀ b : B, F b.1 = {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
+    IsExactPredImage F B r ↔ ∀ b : B, F b.val = {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
   Iff.rfl
 
 /-- Relaxed predecessor-image condition for `F : A → Set A` on `(B, r)`: for every `b : B`,
 `F b.1` is contained in the set of `r`-predecessors of `b` in `B`. -/
 @[expose] def IsSubPredImage (F : A → Set A) (B : Set A) (r : B → B → Prop) : Prop :=
-  ∀ b : B, F b.1 ⊆ {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b}
+  ∀ b : B, F b.val ⊆ {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b}
 
 theorem isSubPredImage_def (F : A → Set A) (B : Set A) (r : B → B → Prop) :
-    IsSubPredImage F B r = ∀ b : B, F b.1 ⊆ {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
+    IsSubPredImage F B r = ∀ b : B, F b.val ⊆ {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
   rfl
 
 @[simp, grind =]
 theorem isSubPredImage_iff (F : A → Set A) (B : Set A) (r : B → B → Prop) :
-    IsSubPredImage F B r ↔ ∀ b : B, F b.1 ⊆ {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
+    IsSubPredImage F B r ↔ ∀ b : B, F b.val ⊆ {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b} :=
   Iff.rfl
 
 /-- `IsExactPredImage F B r` implies the relaxed condition `IsSubPredImage F B r`. -/
@@ -144,15 +146,15 @@ theorem IsExactPredImage.isSubPredImage {F : A → Set A} {B : Set A} {r : B →
 
 private def appendTopRel (B : Set A) (r : B → B → Prop) (a : A) :
     ↑(B ∪ {a}) → ↑(B ∪ {a}) → Prop :=
-  fun x y ↦ ∃ hx : x.1 ∈ B, ∀ hy : y.1 ∈ B, r ⟨x.1, hx⟩ ⟨y.1, hy⟩
+  fun x y ↦ ∃ hx : x.val ∈ B, ∀ hy : y.val ∈ B, r ⟨x.val, hx⟩ ⟨y.val, hy⟩
 
 private lemma isWellOrder_appendTopRel (B : Set A) (r : B → B → Prop) [IsWellOrder B r]
     {a : A} (haB : a ∉ B) :
     IsWellOrder (↑(B ∪ {a})) (appendTopRel B r a) where
   trichotomous x y hxy hyx := by
-    rcases x.2 with hx | hx <;> rcases y.2 with hy | hy
-    · have h₁ : ¬ r ⟨x.1, hx⟩ ⟨y.1, hy⟩ := fun h ↦ hxy ⟨hx, fun _ ↦ h⟩
-      have h₂ : ¬ r ⟨y.1, hy⟩ ⟨x.1, hx⟩ := fun h ↦ hyx ⟨hy, fun _ ↦ h⟩
+    rcases x.property with hx | hx <;> rcases y.property with hy | hy
+    · have h₁ : ¬ r ⟨x.val, hx⟩ ⟨y.val, hy⟩ := fun h ↦ hxy ⟨hx, fun _ ↦ h⟩
+      have h₂ : ¬ r ⟨y.val, hy⟩ ⟨x.val, hx⟩ := fun h ↦ hyx ⟨hy, fun _ ↦ h⟩
       exact Subtype.ext (Subtype.mk.inj (Std.Trichotomous.trichotomous _ _ h₁ h₂))
     · rw [mem_singleton_iff] at hy
       exact (hxy ⟨hx, fun hyB ↦ (haB (hy ▸ hyB)).elim⟩).elim
@@ -161,35 +163,35 @@ private lemma isWellOrder_appendTopRel (B : Set A) (r : B → B → Prop) [IsWel
     · rw [mem_singleton_iff] at hx hy
       exact Subtype.ext (hx.trans hy.symm)
   wf := by
-    have haccB : ∀ b : B, Acc (appendTopRel B r a) ⟨b.1, Or.inl b.2⟩ := by
+    have haccB : ∀ b : B, Acc (appendTopRel B r a) ⟨b.val, Or.inl b.property⟩ := by
       intro b
       refine (IsWellOrder.wf (r := r)).induction
-        (C := fun d : B ↦ Acc (appendTopRel B r a) ⟨d.1, Or.inl d.2⟩) b fun c ih ↦ ?_
+        (C := fun d : B ↦ Acc (appendTopRel B r a) ⟨d.val, Or.inl d.property⟩) b fun c ih ↦ ?_
       refine Acc.intro _ fun y hy ↦ ?_
       rcases hy with ⟨hyB, hyc⟩
-      exact ih ⟨y.1, hyB⟩ (hyc c.2)
+      exact ih ⟨y.val, hyB⟩ (hyc c.property)
     refine ⟨fun x ↦ ?_⟩
-    rcases x.2 with hx | hx
-    · exact haccB ⟨x.1, hx⟩
+    rcases x.property with hx | hx
+    · exact haccB ⟨x.val, hx⟩
     · refine Acc.intro x fun y hy ↦ ?_
       rcases hy with ⟨hyB, _⟩
-      exact haccB ⟨y.1, hyB⟩
+      exact haccB ⟨y.val, hyB⟩
 
 private lemma isInitialSegSubset_appendTopRel (B : Set A) (r : B → B → Prop) (a : A) :
     IsInitialSegSubset B r (B ∪ {a}) (appendTopRel B r a) :=
-  ⟨subset_union_left, fun x y ↦ ⟨fun h ↦ ⟨x.2, fun _ ↦ h⟩, fun ⟨_, h⟩ ↦ h y.2⟩,
+  ⟨subset_union_left, fun x y ↦ ⟨fun h ↦ ⟨x.property, fun _ ↦ h⟩, fun ⟨_, h⟩ ↦ h y.property⟩,
     fun _ _ hy ↦ hy.1⟩
 
 private lemma predSet_appendTopRel_of_mem (B : Set A) (r : B → B → Prop) (a : A)
-    {y : ↑(B ∪ {a})} (hy : y.1 ∈ B) :
+    {y : ↑(B ∪ {a})} (hy : y.val ∈ B) :
     {z : A | ∃ hz : z ∈ B ∪ {a}, appendTopRel B r a ⟨z, hz⟩ y} =
-      {z : A | ∃ hz : z ∈ B, r ⟨z, hz⟩ ⟨y.1, hy⟩} := by
+      {z : A | ∃ hz : z ∈ B, r ⟨z, hz⟩ ⟨y.val, hy⟩} := by
   ext z
   simp only [appendTopRel, mem_ofPred_eq]
   exact ⟨fun ⟨_, hzB, h⟩ ↦ ⟨hzB, h hy⟩, fun ⟨hzB, h⟩ ↦ ⟨Or.inl hzB, hzB, fun _ ↦ h⟩⟩
 
 private lemma predSet_appendTopRel_top (B : Set A) (r : B → B → Prop)
-    {a : A} (haB : a ∉ B) (y : ↑(B ∪ {a})) (hy : y.1 = a) :
+    {a : A} (haB : a ∉ B) (y : ↑(B ∪ {a})) (hy : y.val = a) :
     {z : A | ∃ hz : z ∈ B ∪ {a}, appendTopRel B r a ⟨z, hz⟩ y} = B := by
   ext z
   simp only [appendTopRel, mem_ofPred_eq]
@@ -198,9 +200,9 @@ private lemma predSet_appendTopRel_top (B : Set A) (r : B → B → Prop)
 private lemma notMem_range_of_maximal_predRel (F : A → Set A) (Q : A → Set A → Prop)
     (hQ_sub : ∀ x S, Q x S → F x ⊆ S) (hQ_self : ∀ x, Q x (F x))
     (B : Set A) (r : B → B → Prop) [IsWellOrder B r]
-    (hB : ∀ b : B, Q b.1 {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b})
+    (hB : ∀ b : B, Q b.val {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b})
     (hmax : ∀ (B' : Set A) (r' : B' → B' → Prop) [IsWellOrder B' r'],
-      (∀ b : B', Q b.1 {x : A | ∃ hx : x ∈ B', r' ⟨x, hx⟩ b}) →
+      (∀ b : B', Q b.val {x : A | ∃ hx : x ∈ B', r' ⟨x, hx⟩ b}) →
       IsInitialSegSubset B r B' r' → B' = B) :
     B ∉ Set.range F := by
   rintro ⟨a, ha⟩
@@ -210,11 +212,11 @@ private lemma notMem_range_of_maximal_predRel (F : A → Set A) (Q : A → Set A
     exact irrefl_of r ⟨a, ha_mem⟩ hlt
   let r' := appendTopRel B r a
   have hwo' : IsWellOrder (↑(B ∪ {a})) r' := isWellOrder_appendTopRel B r haB
-  have hB' : ∀ y : ↑(B ∪ {a}), Q y.1 {z : A | ∃ hz : z ∈ B ∪ {a}, r' ⟨z, hz⟩ y} := by
+  have hB' : ∀ y : ↑(B ∪ {a}), Q y.val {z : A | ∃ hz : z ∈ B ∪ {a}, r' ⟨z, hz⟩ y} := by
     intro y
-    rcases y.2 with hy | hy
+    rcases y.property with hy | hy
     · rw [predSet_appendTopRel_of_mem B r a hy]
-      exact hB ⟨y.1, hy⟩
+      exact hB ⟨y.val, hy⟩
     · rw [mem_singleton_iff] at hy
       rw [predSet_appendTopRel_top B r haB y hy, hy]
       exact ha ▸ hQ_self a
@@ -258,15 +260,15 @@ private lemma isInitialSegSubset_trans {B₁ : Set A} {r₁ : B₁ → B₁ → 
 
 private lemma exists_maximal_wellOrdered_of_predRel (Q : A → Set A → Prop) :
     ∃ (B : Set A) (r : B → B → Prop), IsWellOrder B r ∧
-      (∀ b : B, Q b.1 {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b}) ∧
+      (∀ b : B, Q b.val {x : A | ∃ hx : x ∈ B, r ⟨x, hx⟩ b}) ∧
       ∀ (B' : Set A) (r' : B' → B' → Prop) [IsWellOrder B' r'],
-        (∀ b : B', Q b.1 {x : A | ∃ hx : x ∈ B', r' ⟨x, hx⟩ b}) →
+        (∀ b : B', Q b.val {x : A | ∃ hx : x ∈ B', r' ⟨x, hx⟩ b}) →
         IsInitialSegSubset B r B' r' → B' = B := by
   let Carrier :=
     {w : Σ B : Set A, {r : B → B → Prop // IsWellOrder B r} //
-      ∀ b : w.1, Q b.1 {x : A | ∃ hx : x ∈ w.1, w.2.1 ⟨x, hx⟩ b}}
+      ∀ b : w.1, Q b.val {x : A | ∃ hx : x ∈ w.1, w.2.val ⟨x, hx⟩ b}}
   let prec : Carrier → Carrier → Prop :=
-    fun u v ↦ IsInitialSegSubset u.1.1 u.1.2.1 v.1.1 v.1.2.1
+    fun u v ↦ IsInitialSegSubset u.val.1 u.val.2.val v.val.1 v.val.2.val
   -- Step 1: Total order on chains and union carrier `(U, rU)`.
   have hex : ∃ m : Carrier, ∀ a : Carrier, prec m a → prec a m := by
     refine exists_maximal_of_chains_bounded (r := prec) (fun c hc ↦ ?_)
@@ -277,75 +279,77 @@ private lemma exists_maximal_wellOrdered_of_predRel (Q : A → Set A → Prop) :
       · subst huv
         exact Or.inl (isInitialSegSubset_refl _ _)
       · exact hc hu hv huv
-    let U : Set A := ⋃ u ∈ c, u.1.1
+    let U : Set A := ⋃ u ∈ c, u.val.1
     let rU : U → U → Prop := fun x y ↦
-      ∃ u ∈ c, ∃ (hx : x.1 ∈ u.1.1) (hy : y.1 ∈ u.1.1), u.1.2.1 ⟨x.1, hx⟩ ⟨y.1, hy⟩
+      ∃ u ∈ c, ∃ (hx : x.val ∈ u.val.1) (hy : y.val ∈ u.val.1), u.val.2.val ⟨x.val, hx⟩ ⟨y.val, hy⟩
     -- Step 2: Equivalence of `rU` with chain-member orders and downward closure.
-    have hrU_iff : ∀ {u : Carrier} (_ : u ∈ c) {x y : U} (hx : x.1 ∈ u.1.1) (hy : y.1 ∈ u.1.1),
-        rU x y ↔ u.1.2.1 ⟨x.1, hx⟩ ⟨y.1, hy⟩ := by
+    have hrU_iff : ∀ {u : Carrier} (_ : u ∈ c) {x y : U} (hx : x.val ∈ u.val.1)
+      (hy : y.val ∈ u.val.1),
+        rU x y ↔ u.val.2.val ⟨x.val, hx⟩ ⟨y.val, hy⟩ := by
       intro u hu x y hx hy
       refine ⟨?_, fun h ↦ ⟨u, hu, hx, hy, h⟩⟩
       rintro ⟨v, hv, hxv, hyv, hrel⟩
       rcases htot hu hv with ⟨hsub, hiff, _⟩ | ⟨hsub, hiff, _⟩
-      · exact (hiff ⟨x.1, hx⟩ ⟨y.1, hy⟩).mpr hrel
-      · exact (hiff ⟨x.1, hxv⟩ ⟨y.1, hyv⟩).mp hrel
-    have hdownU : ∀ {u : Carrier} (hu : u ∈ c) (x : u.1.1) (y : U),
-        rU y ⟨x.1, mem_biUnion hu x.2⟩ → y.1 ∈ u.1.1 := by
+      · exact (hiff ⟨x.val, hx⟩ ⟨y.val, hy⟩).mpr hrel
+      · exact (hiff ⟨x.val, hxv⟩ ⟨y.val, hyv⟩).mp hrel
+    have hdownU : ∀ {u : Carrier} (hu : u ∈ c) (x : u.val.1) (y : U),
+        rU y ⟨x.val, mem_biUnion hu x.property⟩ → y.val ∈ u.val.1 := by
       intro u hu x y ⟨v, hv, hyv, hxv, hrel⟩
       rcases htot hu hv with ⟨hsub, _, hdown⟩ | ⟨hsub, _, _⟩
-      · exact hdown x ⟨y.1, hyv⟩ hrel
+      · exact hdown x ⟨y.val, hyv⟩ hrel
       · exact hsub hyv
     -- Step 3: Verify `rU` is a well-order on `U` and preserves the predecessor condition `Q`.
     have hwoU : IsWellOrder U rU := by
       refine { trichotomous := ?_, wf := ?_ }
       · intro x y hxy hyx
-        rcases mem_iUnion₂.mp x.2 with ⟨u, hu, hxu⟩
-        rcases mem_iUnion₂.mp y.2 with ⟨v, hv, hyv⟩
+        rcases mem_iUnion₂.mp x.property with ⟨u, hu, hxu⟩
+        rcases mem_iUnion₂.mp y.property with ⟨v, hv, hyv⟩
         rcases htot hu hv with ⟨hsub, _, _⟩ | ⟨hsub, _, _⟩
-        · have h₁ : ¬ v.1.2.1 ⟨x.1, hsub hxu⟩ ⟨y.1, hyv⟩ :=
+        · have h₁ : ¬ v.val.2.val ⟨x.val, hsub hxu⟩ ⟨y.val, hyv⟩ :=
             mt (hrU_iff hv (hsub hxu) hyv).mpr hxy
-          have h₂ : ¬ v.1.2.1 ⟨y.1, hyv⟩ ⟨x.1, hsub hxu⟩ :=
+          have h₂ : ¬ v.val.2.val ⟨y.val, hyv⟩ ⟨x.val, hsub hxu⟩ :=
             mt (hrU_iff hv hyv (hsub hxu)).mpr hyx
           exact Subtype.ext (Subtype.mk.inj
-            (@Std.Trichotomous.trichotomous _ _ v.1.2.2.toTrichotomous _ _ h₁ h₂))
-        · have h₁ : ¬ u.1.2.1 ⟨x.1, hxu⟩ ⟨y.1, hsub hyv⟩ :=
+            (@Std.Trichotomous.trichotomous _ _ v.val.2.property.toTrichotomous _ _ h₁ h₂))
+        · have h₁ : ¬ u.val.2.val ⟨x.val, hxu⟩ ⟨y.val, hsub hyv⟩ :=
             mt (hrU_iff hu hxu (hsub hyv)).mpr hxy
-          have h₂ : ¬ u.1.2.1 ⟨y.1, hsub hyv⟩ ⟨x.1, hxu⟩ :=
+          have h₂ : ¬ u.val.2.val ⟨y.val, hsub hyv⟩ ⟨x.val, hxu⟩ :=
             mt (hrU_iff hu (hsub hyv) hxu).mpr hyx
           exact Subtype.ext (Subtype.mk.inj
-            (@Std.Trichotomous.trichotomous _ _ u.1.2.2.toTrichotomous _ _ h₁ h₂))
+            (@Std.Trichotomous.trichotomous _ _ u.val.2.property.toTrichotomous _ _ h₁ h₂))
       · refine ⟨fun x ↦ ?_⟩
-        rcases mem_iUnion₂.mp x.2 with ⟨u, hu, hxu⟩
-        have hacc_u : ∀ b : u.1.1, Acc rU ⟨b.1, mem_biUnion hu b.2⟩ := by
+        rcases mem_iUnion₂.mp x.property with ⟨u, hu, hxu⟩
+        have hacc_u : ∀ b : u.val.1, Acc rU ⟨b.val, mem_biUnion hu b.property⟩ := by
           intro b
-          refine u.1.2.2.wf.induction
-            (C := fun d : u.1.1 ↦ Acc rU ⟨d.1, mem_biUnion hu d.2⟩) b fun c ih ↦ ?_
+          refine u.val.2.property.wf.induction
+            (C := fun d : u.val.1 ↦ Acc rU ⟨d.val, mem_biUnion hu d.property⟩) b fun c ih ↦ ?_
           refine Acc.intro _ fun y hy ↦ ?_
-          have hyu : y.1 ∈ u.1.1 := hdownU hu c y hy
-          exact ih ⟨y.1, hyu⟩
-            ((hrU_iff hu (x := y) (y := ⟨c.1, mem_biUnion hu c.2⟩) hyu c.2).mp hy)
-        exact hacc_u ⟨x.1, hxu⟩
-    have hQU : ∀ b : U, Q b.1 {x : A | ∃ hx : x ∈ U, rU ⟨x, hx⟩ b} := by
+          have hyu : y.val ∈ u.val.1 := hdownU hu c y hy
+          exact ih ⟨y.val, hyu⟩
+            ((hrU_iff hu (x := y) (y := ⟨c.val, mem_biUnion hu c.property⟩) hyu c.property).mp hy)
+        exact hacc_u ⟨x.val, hxu⟩
+    have hQU : ∀ b : U, Q b.val {x : A | ∃ hx : x ∈ U, rU ⟨x, hx⟩ b} := by
       intro b
-      rcases mem_iUnion₂.mp b.2 with ⟨u, hu, hbu⟩
+      rcases mem_iUnion₂.mp b.property with ⟨u, hu, hbu⟩
       have hpred : {x : A | ∃ hx : x ∈ U, rU ⟨x, hx⟩ b} =
-          {x : A | ∃ hx : x ∈ u.1.1, u.1.2.1 ⟨x, hx⟩ ⟨b.1, hbu⟩} := by
+          {x : A | ∃ hx : x ∈ u.val.1, u.val.2.val ⟨x, hx⟩ ⟨b.val, hbu⟩} := by
         ext x
         simp only [mem_ofPred_eq]
         refine ⟨fun ⟨hxU, hrel⟩ ↦ ?_, fun ⟨hxu, hrel⟩ ↦ ?_⟩
-        · have hxu : x ∈ u.1.1 := hdownU hu ⟨b.1, hbu⟩ ⟨x, hxU⟩ hrel
+        · have hxu : x ∈ u.val.1 := hdownU hu ⟨b.val, hbu⟩ ⟨x, hxU⟩ hrel
           exact ⟨hxu, (hrU_iff hu (x := ⟨x, hxU⟩) (y := b) hxu hbu).mp hrel⟩
         · exact ⟨mem_biUnion hu hxu,
             (hrU_iff hu (x := ⟨x, mem_biUnion hu hxu⟩) (y := b) hxu hbu).mpr hrel⟩
       rw [hpred]
-      exact u.2 ⟨b.1, hbu⟩
+      exact u.property ⟨b.val, hbu⟩
     refine ⟨⟨⟨U, ⟨rU, hwoU⟩⟩, hQU⟩, fun u hu ↦ ?_⟩
     refine ⟨fun x hx ↦ mem_biUnion hu hx, fun x y ↦ ?_, fun x y hy ↦ hdownU hu x y hy⟩
-    exact (hrU_iff hu (x := ⟨x.1, mem_biUnion hu x.2⟩) (y := ⟨y.1, mem_biUnion hu y.2⟩)
-      x.2 y.2).symm
+    exact (hrU_iff hu (x := ⟨x.val, mem_biUnion hu x.property⟩) (y :=
+      ⟨y.val, mem_biUnion hu y.property⟩)
+      x.property y.property).symm
   -- Step 4: Extract the Zorn-maximal element `m` and deduce `B' = B`.
   rcases hex with ⟨m, hm⟩
-  refine ⟨m.1.1, m.1.2.1, m.1.2.2, m.2, ?_⟩
+  refine ⟨m.val.1, m.val.2.val, m.val.2.property, m.property, ?_⟩
   intro B' r' hwo' hQ' hinit
   have hrev : prec ⟨⟨B', ⟨r', hwo'⟩⟩, hQ'⟩ m := hm ⟨⟨B', ⟨r', hwo'⟩⟩, hQ'⟩ hinit
   exact Subset.antisymm hrev.1 hinit.1
@@ -495,19 +499,19 @@ theorem exists_boolosOrdSeq_eq_none (F : A → Set A) :
 /-- The unique ordinal stage `γ : Ordinal.{u}` at which `b ∈ boolosOrdSet F` appears in
 `boolosOrdSeq F`. -/
 @[expose] noncomputable def boolosOrdIndex (F : A → Set A) (b : boolosOrdSet F) : Ordinal.{u} :=
-  b.2.choose
+  b.property.choose
 
 theorem boolosOrdIndex_def (F : A → Set A) (b : boolosOrdSet F) :
-    boolosOrdIndex F b = b.2.choose :=
+    boolosOrdIndex F b = b.property.choose :=
   rfl
 
 @[simp, grind =]
 theorem boolosOrdSeq_boolosOrdIndex (F : A → Set A) (b : boolosOrdSet F) :
-    boolosOrdSeq F (boolosOrdIndex F b) = some b.1 :=
-  b.2.choose_spec
+    boolosOrdSeq F (boolosOrdIndex F b) = some b.val :=
+  b.property.choose_spec
 
 theorem boolosOrdIndex_eq_iff (F : A → Set A) (b : boolosOrdSet F) (γ : Ordinal.{u}) :
-    boolosOrdIndex F b = γ ↔ boolosOrdSeq F γ = some b.1 :=
+    boolosOrdIndex F b = γ ↔ boolosOrdSeq F γ = some b.val :=
   ⟨fun h ↦ h ▸ boolosOrdSeq_boolosOrdIndex F b,
     fun h ↦ boolosOrdSeq_some_injective (boolosOrdSeq_boolosOrdIndex F b) h⟩
 
@@ -531,7 +535,7 @@ theorem isWellOrder_boolosOrdRel (F : A → Set A) :
   trichotomous b₁ b₂ h₁₂ h₂₁ := by
     have hidx : boolosOrdIndex F b₁ = boolosOrdIndex F b₂ :=
       le_antisymm (not_lt.mp h₂₁) (not_lt.mp h₁₂)
-    have hsome : some b₁.1 = some b₂.1 := by
+    have hsome : some b₁.val = some b₂.val := by
       rw [← boolosOrdSeq_boolosOrdIndex F b₁, hidx, boolosOrdSeq_boolosOrdIndex F b₂]
     exact Subtype.ext (Option.some.inj hsome)
   wf := InvImage.wf (boolosOrdIndex F) wellFounded_lt
@@ -585,19 +589,19 @@ theorem maximal_isExactPredImage_boolosOrdSet (F : A → Set A)
   rcases hinit with ⟨hsub, _, hdown⟩
   refine Subset.antisymm ?_ hsub
   by_contra hnotSub
-  have hRem : {y : B' | y.1 ∉ boolosOrdSet F}.Nonempty := by
+  have hRem : {y : B' | y.val ∉ boolosOrdSet F}.Nonempty := by
     by_contra hemp
     exact hnotSub fun z hzB' ↦ Classical.byContradiction fun hzNot ↦ hemp ⟨⟨z, hzB'⟩, hzNot⟩
-  let m : B' := (IsWellOrder.wf (r := r')).min {y : B' | y.1 ∉ boolosOrdSet F} hRem
-  have hm_notMem : m.1 ∉ boolosOrdSet F :=
-    (IsWellOrder.wf (r := r')).min_mem {y : B' | y.1 ∉ boolosOrdSet F} hRem
+  let m : B' := (IsWellOrder.wf (r := r')).min {y : B' | y.val ∉ boolosOrdSet F} hRem
+  have hm_notMem : m.val ∉ boolosOrdSet F :=
+    (IsWellOrder.wf (r := r')).min_mem {y : B' | y.val ∉ boolosOrdSet F} hRem
   have hpred_eq : {z : A | ∃ hz : z ∈ B', r' ⟨z, hz⟩ m} = boolosOrdSet F := by
     ext z
     simp only [mem_ofPred_eq]
     constructor
     · rintro ⟨hzB', hzm⟩
       by_contra hzNot
-      exact (IsWellOrder.wf (r := r')).not_lt_min {y : B' | y.1 ∉ boolosOrdSet F}
+      exact (IsWellOrder.wf (r := r')).not_lt_min {y : B' | y.val ∉ boolosOrdSet F}
         (x := ⟨z, hzB'⟩) hzNot hzm
     · intro hzMem
       refine ⟨hsub hzMem, ?_⟩
@@ -606,7 +610,7 @@ theorem maximal_isExactPredImage_boolosOrdSet (F : A → Set A)
         hm_notMem ((congrArg Subtype.val heq) ▸ hzMem)
       by_contra hnot_rm
       exact hne (Std.Trichotomous.trichotomous _ _ hnot_rm hnot_mr)
-  exact not_exists_apply_eq_boolosOrdSet F ⟨m.1, (hB' m).trans hpred_eq⟩
+  exact not_exists_apply_eq_boolosOrdSet F ⟨m.val, (hB' m).trans hpred_eq⟩
 
 /-- The ordinal-indexed subset `boolosOrdSet F` does not belong to `Set.range F`. -/
 theorem boolosOrdSet_notMem_range (F : A → Set A) :
@@ -668,7 +672,8 @@ theorem zero_mem_boolosOrdSet_nat_lt :
 /-- Concrete inhabitant witness for `IsExactPredImage` on `(ℕ, (<))` with
 `F n = {k : ℕ | k < n}`. -/
 theorem isExactPredImage_nat_lt :
-    IsExactPredImage (fun n : ℕ ↦ {k : ℕ | k < n}) univ (fun x y : (univ : Set ℕ) ↦ x.1 < y.1) := by
+    IsExactPredImage (fun n : ℕ ↦ {k : ℕ | k < n}) univ (fun x y : (univ : Set ℕ) ↦ x.val < y.val)
+      := by
   intro b
   ext x
   simp only [mem_ofPred_eq, mem_univ, exists_true_left]
@@ -676,7 +681,7 @@ theorem isExactPredImage_nat_lt :
 /-- Concrete inhabitant witness for `IsSubPredImage` on `(ℕ, (<))` with
 `F n = {k : ℕ | k < n}`. -/
 theorem isSubPredImage_nat_lt :
-    IsSubPredImage (fun n : ℕ ↦ {k : ℕ | k < n}) univ (fun x y : (univ : Set ℕ) ↦ x.1 < y.1) :=
+    IsSubPredImage (fun n : ℕ ↦ {k : ℕ | k < n}) univ (fun x y : (univ : Set ℕ) ↦ x.val < y.val) :=
   isExactPredImage_nat_lt.isSubPredImage
 
 end NatWitness

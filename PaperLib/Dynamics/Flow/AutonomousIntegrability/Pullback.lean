@@ -62,6 +62,8 @@ for autonomous ODEs `x' = R(x) * adj(DΦ(x)) * G(Φ(x))` on `Fin n → ℝ`.
   DOI `10.1007/978-1-4613-0003-8`.
 - M. J. Prelle and M. F. Singer, *Elementary first integrals of differential equations*,
   Trans. Amer. Math. Soc., 1983, DOI `10.1090/s0002-9947-1983-0704611-x`.
+* J. D. García-Saldaña, A. Gasull, S. Rebollo-Perdomo, *A new family of integrable differential
+  systems in arbitrary dimension*, arXiv:2501.17946 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,8 +92,8 @@ theorem fderiv_pi_apply_eq_mulVec {Φ : (Fin n → ℝ) → Fin n → ℝ} {x : 
     ((hasFDerivAt_apply (𝕜 := ℝ) i (Φ x)).comp x hΦ.hasFDerivAt).fderiv
   have hval := congrArg (fun L : (Fin n → ℝ) →L[ℝ] ℝ ↦ L v) hcomp
   rw [fderiv_apply_eq_dotProduct_grad] at hval
-  rw [Matrix.mulVec, coordJacobianMatrix_row]
-  simpa [ContinuousLinearMap.comp_apply, dotProduct, grad_apply, partialDeriv_apply] using hval.symm
+  rw [Matrix.mulVec_apply]
+  simpa [ContinuousLinearMap.comp_apply, dotProduct, grad_apply] using hval.symm
 
 /-- For `Φ` differentiable at `x`, `(coordJacobianMatrix Φ x).mulVecLin` coincides with the
 underlying linear map of `fderiv ℝ Φ x`. -/
@@ -216,7 +218,7 @@ theorem measure_preimage_eq_zero_of_isOpen_det_ne_zero
     (hdet : ∀ x ∈ W, (coordJacobianMatrix Φ x).det ≠ 0) (hN : volume N = 0) :
     volume (W ∩ Φ ⁻¹' N) = 0 := by
   have hex : ∀ x : W, ∃ Θ : OpenPartialHomeomorph (Fin n → ℝ) (Fin n → ℝ),
-      (Θ : (Fin n → ℝ) → Fin n → ℝ) = Φ ∧ x.1 ∈ Θ.source ∧ Θ.source ⊆ W ∧
+      (Θ : (Fin n → ℝ) → Fin n → ℝ) = Φ ∧ x.val ∈ Θ.source ∧ Θ.source ⊆ W ∧
         ContDiffOn ℝ 1 Θ.symm Θ.target := by
     intro ⟨x, hx⟩
     have hΦx : DifferentiableAt ℝ Φ x :=
@@ -351,7 +353,7 @@ theorem isFullMeasureOpenOn_det_coordJacobianMatrix_ne_zero_of_analyticOnNhd
   let I := {q : Fin n → ℚ // toReal q ∈ Ω}
   have hcov : {x ∈ Ω | (coordJacobianMatrix Φ x).det = 0} ⊆
       ⋃ q : I,
-        {x ∈ connectedComponentIn Ω (toReal q.1) | (coordJacobianMatrix Φ x).det = 0} := by
+        {x ∈ connectedComponentIn Ω (toReal q.val) | (coordJacobianMatrix Φ x).det = 0} := by
     rintro x ⟨hxΩ, hdet⟩
     have hCopen : IsOpen (connectedComponentIn Ω x) := hΩ.connectedComponentIn
     have hCne : (connectedComponentIn Ω x).Nonempty := ⟨x, mem_connectedComponentIn hxΩ⟩
@@ -363,11 +365,11 @@ theorem isFullMeasureOpenOn_det_coordJacobianMatrix_ne_zero_of_analyticOnNhd
     rw [hCeq]
     exact mem_connectedComponentIn hxΩ
   refine measure_mono_null hcov (measure_iUnion_null fun q ↦ ?_)
-  let C : Set (Fin n → ℝ) := connectedComponentIn Ω (toReal q.1)
+  let C : Set (Fin n → ℝ) := connectedComponentIn Ω (toReal q.val)
   have hCopen : IsOpen C := hΩ.connectedComponentIn
-  have hCsub : C ⊆ Ω := connectedComponentIn_subset Ω (toReal q.1)
+  have hCsub : C ⊆ Ω := connectedComponentIn_subset Ω (toReal q.val)
   have hCconn : IsPreconnected C := isPreconnected_connectedComponentIn
-  have hCne : C.Nonempty := ⟨toReal q.1, mem_connectedComponentIn q.2⟩
+  have hCne : C.Nonempty := ⟨toReal q.val, mem_connectedComponentIn q.property⟩
   have hne : ∃ y ∈ C, (coordJacobianMatrix Φ y).det ≠ 0 := by
     by_contra hall
     push Not at hall

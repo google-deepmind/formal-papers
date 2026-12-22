@@ -181,7 +181,7 @@ private lemma mono_interUVPairHom_chainComplexMap_f {X : TopCat.{0}} [T2Space X]
         have hmem : X.toSSetObjEquiv _ σX t ∈
             ((compactsImageSub K : Set X)ᶜ ∪ (compactsImageSub L : Set X)ᶜ) :=
           ((TopCat.of ↥((compactsImageSub K : Set X)ᶜ ∪
-            (compactsImageSub L : Set X)ᶜ)).toSSetObjEquiv _ σ_sub t).2
+            (compactsImageSub L : Set X)ᶜ)).toSSetObjEquiv _ σ_sub t).property
         have hval : ((TopCat.of ↥(U ∩ V)).toSSetObjEquiv _ τ t : X) =
             X.toSSetObjEquiv _ ((TopCat.toSSet.map fUV).app _ τ) t := rfl
         rw [← hτ, ← hval] at hmem
@@ -199,7 +199,7 @@ private lemma mono_interUVPairHom_chainComplexMap_f {X : TopCat.{0}} [T2Space X]
   let rSpec := CokernelCofork.IsColimit.desc'
     ((TopPair.toSSetPair.obj P_AuB).isColimitCokernelCoforkChainComplexX ratMod m) r₀ hr₀_zero
   let r : (P_AuB.singularChainComplex ratMod).X m ⟶
-      (P_UV.singularChainComplex ratMod).X m := rSpec.1
+      (P_UV.singularChainComplex ratMod).X m := rSpec.val
   have hcomp : (TopPair.singularChainComplexMap (interUVPairHom K L) ratMod).f m ≫ r = 𝟙 _ := by
     apply (cancel_epi ((P_UV.singularChainComplexπ ratMod).f m)).1
     rw [Category.comp_id, ← Category.assoc]
@@ -210,7 +210,7 @@ private lemma mono_interUVPairHom_chainComplexMap_f {X : TopCat.{0}} [T2Space X]
         (SSetPair.chainComplexπ_naturality ratMod (TopPair.toSSetPair.map (interUVPairHom K L)))
       rw [TopPair.toSSetPair_map_right, interUVPairHom_fst] at h; exact h.symm
     refine ((congrArg (· ≫ r) hnat).trans ((Category.assoc _ _ _).trans
-      (congrArg ((sMap fUV).f m ≫ ·) rSpec.2))).trans ?_
+      (congrArg ((sMap fUV).f m ≫ ·) rSpec.property))).trans ?_
     refine SSet.chainComplex_hom_ext fun τ ↦ ?_
     change ((TopCat.toSSet.obj (TopCat.of ↥(U ∩ V))).ιChainComplex τ ≫ (sMap fUV).f m) ≫ r₀ =
       (TopCat.toSSet.obj (TopCat.of ↥(U ∩ V))).ιChainComplex τ ≫
@@ -232,20 +232,20 @@ private lemma exists_split_three_small {X : TopCat.{0}} (W₀ W₁ W₂ : Set X)
   let W : Fin 3 → Set X := ![W₀, W₁, W₂]
   let S : SSet.{0} := X.smallSingularSubcomplex W
   let idx : S _⦋n⦌ → Fin 3 := fun σ ↦
-    ((TopCat.mem_smallSingularSubcomplex_iff X W σ.1).1 σ.2).choose
-  have hidx (σ : S _⦋n⦌) : Set.range (X.toSSetObjEquiv _ σ.1) ⊆ W (idx σ) :=
-    ((TopCat.mem_smallSingularSubcomplex_iff X W σ.1).1 σ.2).choose_spec
+    ((TopCat.mem_smallSingularSubcomplex_iff X W σ.val).1 σ.property).choose
+  have hidx (σ : S _⦋n⦌) : Set.range (X.toSSetObjEquiv _ σ.val) ⊆ W (idx σ) :=
+    ((TopCat.mem_smallSingularSubcomplex_iff X W σ.val).1 σ.property).choose_spec
   let mkP (k : Fin 3) (T : Set X) (hT : W k = T) :
       (S.chainComplex ratMod).X n ⟶ (sChain (TopCat.of ↥T)).X n :=
     Cofan.IsColimit.desc (S.isColimitChainComplexXCofan ratMod n) fun σ ↦
       if hk : idx σ = k then
         (TopCat.toSSet.obj (TopCat.of ↥T)).ιChainComplex
-          (((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.1).2 (hT ▸ hk ▸ hidx σ)).choose)
+          (((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.val).2 (hT ▸ hk ▸ hidx σ)).choose)
       else 0
   have hmkP_ι (k : Fin 3) (T : Set X) (hT : W k = T) (σ : S _⦋n⦌) :
       S.ιChainComplex σ ≫ mkP k T hT = if hk : idx σ = k then
         (TopCat.toSSet.obj (TopCat.of ↥T)).ιChainComplex
-          (((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.1).2 (hT ▸ hk ▸ hidx σ)).choose)
+          (((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.val).2 (hT ▸ hk ▸ hidx σ)).choose)
       else 0 := (S.isColimitChainComplexXCofan ratMod n).fac _ ⟨σ⟩
   let p₀ := mkP 0 W₀ (by simp [W]); let p₁ := mkP 1 W₁ (by simp [W])
   let p₂ := mkP 2 W₂ (by simp [W])
@@ -258,11 +258,11 @@ private lemma exists_split_three_small {X : TopCat.{0}} (W₀ W₁ W₂ : Set X)
       hmkP_ι 0 W₀ (by simp [W]), hmkP_ι 1 W₁ (by simp [W]), hmkP_ι 2 W₂ (by simp [W])]
     have hspec (k : Fin 3) (T : Set X) (hT : W k = T) (hk : idx σ = k) :
         (TopCat.toSSet.obj (TopCat.of ↥T)).ιChainComplex
-            (((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.1).2 (hT ▸ hk ▸ hidx σ)).choose) ≫
-          (sMap (subHom T)).f n = (TopCat.toSSet.obj X).ιChainComplex σ.1 := by
+            (((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.val).2 (hT ▸ hk ▸ hidx σ)).choose) ≫
+          (sMap (subHom T)).f n = (TopCat.toSSet.obj X).ιChainComplex σ.val := by
       rw [SSet.ι_chainComplexMap_f]
       exact congrArg (TopCat.toSSet.obj X).ιChainComplex
-        ((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.1).2 (hT ▸ hk ▸ hidx σ)).choose_spec
+        ((TopCat.mem_range_toSSet_subtypeVal_iff T _ σ.val).2 (hT ▸ hk ▸ hidx σ)).choose_spec
     have hfin3 (k : Fin 3) : k = 0 ∨ k = 1 ∨ k = 2 := by fin_cases k <;> simp
     rcases hfin3 (idx σ) with h0 | h1 | h2
     · simp only [h0, ↓reduceDIte, Fin.isValue, Fin.reduceEq, zero_comp, add_zero]
@@ -876,7 +876,7 @@ private theorem openDualityMap_comp_mayerVietorisδ {X : TopCat.{0}} {j : X ⟶ 
           (congrArg (fun φ ↦ φ.f n) (ssetChainComplexMap_id (TopCat.toSSet.obj X)))) z
     have hright_uv : (TopPair.toSSetPair.map (interUVPairHom K L)).right =
         TopCat.toSSet.map (subHom (U ∩ V)) := by
-      rw [TopPair.toSSetPair_map_right, interUVPairHom_fst]; rfl
+      rw [TopPair.toSSetPair_map_right, interUVPairHom_fst]
     rw [hright_id, hright_uv]
     let πn : (sChain X).X n ⟶ (P_AuB.singularChainComplex ratMod).X n :=
       (P_AuB.singularChainComplexπ ratMod).f n
@@ -1344,7 +1344,7 @@ private lemma isIso_openDualityMap_finset_convex_aux (m : ℕ) :
     intro s hs hconv p q hpq
     by_cases hempty : s = ∅
     · subst hempty; exact ih ∅ (Nat.zero_le m) hconv p q hpq
-    · obtain ⟨U, hUs⟩ := Finset.nonempty_iff_ne_empty.2 hempty
+    · obtain ⟨U, hUs⟩ := Finset.ne_empty_iff_nonempty.1 hempty
       let t : Finset (Set E) := s.erase U
       have ht_card : t.card ≤ m := by
         dsimp only [t]; rw [Finset.card_erase_of_mem hUs]
@@ -1366,7 +1366,7 @@ private lemma isIso_openDualityMap_finset_convex_aux (m : ℕ) :
         ext ⟨y, hyW⟩; simp only [U', V', Set.mem_union, Set.mem_preimage, Set.mem_univ, iff_true]
         rw [hW_eq] at hyW; exact hyW
       refine isIso_openDualityMap_union (isOpenEmbedding_subtypeVal_hom (X := TopCat.of E) hW_open)
-        (hU_open.preimage continuous_subtype_val) (hW₁_open.preimage continuous_subtype_val) hU'V'
+        (hU_open.preimage continuous_subtypeVal) (hW₁_open.preimage continuous_subtypeVal) hU'V'
         ?_ ?_ ?_ p q hpq
       · intro p' q' hp'q'
         refine isIso_openDualityMap_of_convex _ ?_ p' q' hp'q'

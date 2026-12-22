@@ -50,6 +50,11 @@ convergence-half-plane reciprocal bounds together with real-axis trivial-zero sh
   `LindelofHypothesis.zeta_bound_of_half_le`,
   `LindelofHypothesis.lindelofHypothesisOn_of_half_le`,
   `LindelofHypothesis.zeta_bound_of_le`, `RiemannHypothesis.zeta_bound_of_le`.
+
+## References
+
+* Brian Conrey, *Character Sums and the Riemann Hypothesis*, arXiv:2404.19647 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,8 +304,9 @@ theorem RiemannHypothesis.exists_holomorphic_log_zeta (hRH : RiemannHypothesis) 
       (riemannZeta_mem_slitPlane_of_two_le_re hs.1.le)).differentiableWithinAt
   have hp₀W : p₀ ∈ W := by simp [W, p₀]; norm_num
   have hEqW : EqOn bL (fun s ↦ Complex.log (riemannZeta s)) W :=
-    TauCeti.eqOn_of_eqOn_exp_comp hWo hWc (hbL_diff.mono hWU) hlog_diff (hbL_exp.mono hWU)
-      (fun s hs ↦ Complex.exp_log (hζ_ne0 s (hWU hs))) hp₀W (by simp [bL])
+    ContinuousOn.eqOn_of_eqOn_exp_comp (hbL_diff.mono hWU).continuousOn hlog_diff.continuousOn hWc
+      (fun s hs ↦ (hbL_exp (hWU hs)).trans (Complex.exp_log (hζ_ne0 s (hWU hs))).symm)
+      hp₀W (by simp [bL])
   have hsub_cl : W_cl ⊆ closure W := by
     intro s hs
     refine mem_closure_iff_seq_limit.mpr

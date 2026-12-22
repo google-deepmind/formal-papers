@@ -27,6 +27,11 @@ preservation identities, and relative-entropy invariance (`klDiv_jointWithChanne
   `PaperLib.InformationTheory.marginalY_jointWithChannel`,
   `PaperLib.InformationTheory.marginalUX_jointWithChannel_apply`.
 - `PaperLib.InformationTheory.klDiv_jointWithChannel`.
+
+## References
+
+* Shun Watanabe, *On Sub-optimality of Random Binning for Distributed Hypothesis Testing*,
+  arXiv:2201.13005 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

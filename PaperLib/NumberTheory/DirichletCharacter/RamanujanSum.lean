@@ -3,7 +3,9 @@ module
 public import Mathlib.Analysis.Fourier.ZMod
 
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Ramanujan Sums, Kluyver–Ramanujan Expansion, and Hölder's Formula
@@ -36,8 +38,7 @@ and the convolution idempotence and Carmichael–Parseval $\ell^2$ identities ov
   \mathbf{1}_{N \mid a}$.
 * `ZMod.ramanujanSum_intCast_eq_intRamanujanSum`, `ZMod.ramanujanSum_natCast_eq_intRamanujanSum`,
   `ZMod.ramanujanSum_eq_intRamanujanSum_val`, `ZMod.ramanujanSum_of_isUnit`,
-  `ZMod.ramanujanSum_one`,
-  `DirichletCharacter.gaussSum_one_stdAddChar`: Kluyver–Ramanujan identity, integrality, and
+  `ZMod.ramanujanSum_one`: Kluyver–Ramanujan identity, integrality, and
   evaluation at units.
 * `ZMod.intRamanujanSum_mul_of_coprime`, `ZMod.ramanujanSum_mul_of_coprime`: multiplicativity in
   coprime moduli.
@@ -55,7 +56,7 @@ namespace Nat
 
 /-- Every element of `N.divisors` is nonzero, providing `[NeZero (d : ℕ)]` in divisor sums. -/
 instance instNeZeroMemDivisors {N : ℕ} (d : N.divisors) : NeZero (d : ℕ) :=
-  ⟨(Nat.pos_of_mem_divisors d.2).ne'⟩
+  ⟨(Nat.pos_of_mem_divisors d.property).ne'⟩
 
 end Nat
 
@@ -262,22 +263,22 @@ private lemma stdAddChar_intCast_div_mul {d N : ℕ} [NeZero d] [NeZero N] (hd :
   have : NeZero L := ⟨right_ne_zero_of_mul (NeZero.ne (d * L))⟩
   rw [Nat.mul_div_cancel_left L (NeZero.pos d)]
   simpa [mul_assoc, mul_left_comm, mul_comm] using
-    (ZMod.stdAddChar_intCast_natCast_mul (m := d) (n := L) (a * (y : ℤ))).symm
+    (ZMod.stdAddChar_intCast_natCast_mul (m := d) (n := L) rfl (a * (y : ℤ))).symm
 
 /-- **Divisor-sum orthogonality of Ramanujan sums** (`attach` form): for `N ≥ 1` and `a : ℤ`,
 summing `c_d(a)` over all positive divisors `d ∣ N` yields `N` if `N ∣ a` and `0` otherwise. -/
 theorem sum_divisors_attach_ramanujanSum (N : ℕ) [NeZero N] (a : ℤ) :
-    ∑ d ∈ N.divisors.attach, ramanujanSum d.1 (a : ZMod d.1) =
+    ∑ d ∈ N.divisors.attach, ramanujanSum d.val (a : ZMod d.val) =
       if (N : ℤ) ∣ a then (N : ℂ) else 0 := by
   have hsigma :
-      ∑ d ∈ N.divisors.attach, ramanujanSum d.1 (a : ZMod d.1) =
-        ∑ p ∈ N.divisors.attach.sigma (fun d ↦ (Finset.range d.1).filter (Nat.Coprime · d.1)),
-          ZMod.stdAddChar ((a : ZMod p.1.1) * (p.2 : ZMod p.1.1)) := by
+      ∑ d ∈ N.divisors.attach, ramanujanSum d.val (a : ZMod d.val) =
+        ∑ p ∈ N.divisors.attach.sigma (fun d ↦ (Finset.range d.val).filter (Nat.Coprime · d.val)),
+          ZMod.stdAddChar ((a : ZMod p.1.val) * (p.2 : ZMod p.1.val)) := by
     conv_rhs => rw [Finset.sum_sigma]
-    exact Finset.sum_congr rfl fun d _ ↦ ramanujanSum_eq_sum_coprime (a : ZMod d.1)
+    exact Finset.sum_congr rfl fun d _ ↦ ramanujanSum_eq_sum_coprime (a : ZMod d.val)
   rw [hsigma, ← sum_stdAddChar_intCast_mul N a]
   refine Finset.sum_nbij'
-    (fun p ↦ (N / p.1.1) * p.2)
+    (fun p ↦ (N / p.1.val) * p.2)
     (fun x ↦ ⟨⟨N / x.gcd N, Nat.mem_divisors.mpr
       ⟨Nat.div_dvd_of_dvd (Nat.gcd_dvd_right x N), NeZero.ne N⟩⟩, x / x.gcd N⟩)
     ?_ ?_ ?_ ?_ ?_
@@ -324,7 +325,7 @@ theorem sum_divisors_attach_ramanujanSum (N : ℕ) [NeZero N] (a : ℤ) :
 /-- **Divisor-sum orthogonality of Ramanujan sums** (`Finset` subtype form): for `N ≥ 1` and
 `a : ℤ`, summing `c_d(a)` over `d : N.divisors` yields `N` if `N ∣ a` and `0` otherwise. -/
 theorem sum_divisors_ramanujanSum (N : ℕ) [NeZero N] (a : ℤ) :
-    ∑ d : N.divisors, ramanujanSum d.1 (a : ZMod d.1) =
+    ∑ d : N.divisors, ramanujanSum d.val (a : ZMod d.val) =
       if (N : ℤ) ∣ a then (N : ℂ) else 0 := by
   simpa only [Finset.univ_eq_attach] using sum_divisors_attach_ramanujanSum N a
 
@@ -353,10 +354,10 @@ theorem ramanujanSum_intCast_eq_intRamanujanSum (N : ℕ) [NeZero N] (a : ℤ) :
     intro n hn
     have : NeZero n := ⟨hn.ne'⟩
     rw [← Finset.sum_attach]
-    have hcongr : ∑ d ∈ n.divisors.attach, f d.1 =
-        ∑ d ∈ n.divisors.attach, ramanujanSum d.1 (a : ZMod d.1) := by
+    have hcongr : ∑ d ∈ n.divisors.attach, f d.val =
+        ∑ d ∈ n.divisors.attach, ramanujanSum d.val (a : ZMod d.val) := by
       refine Finset.sum_congr rfl fun d _ ↦ ?_
-      exact dite_eq_right (Nat.pos_of_mem_divisors d.2).ne'
+      exact dite_eq_right (Nat.pos_of_mem_divisors d.property).ne'
     rw [hcongr, sum_divisors_attach_ramanujanSum]
   have hinv := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq.mp hfg) N (NeZero.pos N)
   have hfN : f N = ramanujanSum N (a : ZMod N) := dite_eq_right (NeZero.ne N)
@@ -386,10 +387,10 @@ theorem sum_divisors_intRamanujanSum (N : ℕ) [NeZero N] (a : ℤ) :
     ∑ d ∈ N.divisors, intRamanujanSum d a = if (N : ℤ) ∣ a then (N : ℤ) else 0 := by
   apply Int.cast_injective (α := ℂ)
   rw [Int.cast_sum, ← Finset.sum_attach (s := N.divisors)]
-  have hcongr : ∑ d ∈ N.divisors.attach, (intRamanujanSum d.1 a : ℂ) =
-      ∑ d ∈ N.divisors.attach, ramanujanSum d.1 (a : ZMod d.1) := by
+  have hcongr : ∑ d ∈ N.divisors.attach, (intRamanujanSum d.val a : ℂ) =
+      ∑ d ∈ N.divisors.attach, ramanujanSum d.val (a : ZMod d.val) := by
     refine Finset.sum_congr rfl fun d _ ↦ ?_
-    exact (ramanujanSum_intCast_eq_intRamanujanSum d.1 a).symm
+    exact (ramanujanSum_intCast_eq_intRamanujanSum d.val a).symm
   rw [hcongr, sum_divisors_attach_ramanujanSum]
   split_ifs <;> simp
 
@@ -781,13 +782,6 @@ end ZMod
 namespace DirichletCharacter
 
 open scoped ArithmeticFunction.Moebius
-
-/-- The unshifted Gauss sum of the principal Dirichlet character modulo `N ≥ 1` against
-`ZMod.stdAddChar` equals the Möbius value `μ(N)`. -/
-@[simp, grind =]
-theorem gaussSum_one_stdAddChar (N : ℕ) [NeZero N] :
-    gaussSum (1 : DirichletCharacter ℂ N) ZMod.stdAddChar = μ N := by
-  simpa only [ZMod.ramanujanSum_def, AddChar.mulShift_one] using ZMod.ramanujanSum_one N
 
 /-- The Gauss sum of the principal Dirichlet character modulo `N ≥ 1` against the shifted standard
 additive character `ZMod.stdAddChar.mulShift a` is `ZMod.ramanujanSum N a`. -/

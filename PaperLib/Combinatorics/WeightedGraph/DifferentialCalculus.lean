@@ -592,9 +592,9 @@ noncomputable def graphDivCLM (ω : V → V → ℝ) :
   LinearMap.toContinuousLinearMap
     { toFun p := WithLp.toLp 2 (graphDiv ω fun i j ↦ (p : EuclideanSpace ℝ (V × V)) (i, j))
       map_add' p q := by
-        ext i; exact congrFun (graphDiv_add ω (fun a b ↦ p.1 (a, b)) (fun a b ↦ q.1 (a, b))) i
+        ext i; exact congrFun (graphDiv_add ω (fun a b ↦ p.val (a, b)) (fun a b ↦ q.val (a, b))) i
       map_smul' c p := by
-        ext i; exact congrFun (graphDiv_smul ω c (fun a b ↦ p.1 (a, b))) i }
+        ext i; exact congrFun (graphDiv_smul ω c (fun a b ↦ p.val (a, b))) i }
 
 lemma graphDivCLM_def (ω : V → V → ℝ) (p : skewEdgeSubmodule V) :
     graphDivCLM ω p =
@@ -627,7 +627,8 @@ theorem inner_graphDivCLM_eq_neg_edgeInnerE {ω : V → V → ℝ} (hω_symm : �
   have hsum : ∑ i : V, ⟪graphDivCLM ω p i, v i⟫_ℝ =
       ∑ i : V, graphDiv ω (fun a b ↦ (p : EuclideanSpace ℝ (V × V)) (a, b)) i * v i :=
     Finset.sum_congr rfl fun _ _ ↦ by simp [mul_comm]
-  rw [hsum, sum_graphDiv_mul_eq_neg_edgeInner hω_symm (isSkewEdgeField_curry_of_mem p.2) v]; rfl
+  rw [hsum,
+    sum_graphDiv_mul_eq_neg_edgeInner hω_symm (isSkewEdgeField_curry_of_mem p.property) v]; rfl
 
 /-- Factorization $\Delta_G = \mathrm{div}_G \circ \nabla_G$ as continuous linear maps. -/
 theorem graphLaplacianCLM_eq_comp {ω : V → V → ℝ} (hω : IsGraphWeight ω) :
@@ -1152,7 +1153,7 @@ theorem graphResolvent_mem_zeroSumSubmodule (ω : V → V → ℝ) (hω : IsGrap
 $\mathbb{R}_0^V$. -/
 theorem graphDivCLM_mem_zeroSumSubmodule {ω : V → V → ℝ} (hω_symm : ∀ i j, ω i j = ω j i)
     (p : skewEdgeSubmodule V) : graphDivCLM ω p ∈ zeroSumSubmodule V :=
-  sum_graphDiv_eq_zero hω_symm (isSkewEdgeField_curry_of_mem p.2)
+  sum_graphDiv_eq_zero hω_symm (isSkewEdgeField_curry_of_mem p.property)
 
 /-- The graph Laplacian maps every vertex vector into the zero-sum tangent space
 $\mathbb{R}_0^V$. -/

@@ -80,6 +80,11 @@ This module develops foundational Riemannian parabolicity theory on smooth bound
 * `TauCeti.Manifold.isParabolic_of_compactSpace`, `TauCeti.Manifold.isParabolic_real`,
   `TauCeti.Manifold.not_isParabolic_euclideanSpace_of_three_le`,
   `TauCeti.Manifold.not_isParabolic_euclideanSpace_three`.
+
+## References
+
+* Leonardo Bonorino, Giovanni Nunes, Álvaro Ramos, Jaime Ripoll, Lisandra Sauer, et al., *On the
+  non-parabolicity of $Sol_3$*, arXiv:2312.16302 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,20 +165,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-private lemma laplaceBeltrami_eq_zero_of_finrank_eq_zero
-    (hdim : Module.finrank ℝ E = 0) (u : M → ℝ) (p : M) :
-    laplaceBeltrami I u p = 0 := by
-  let _ : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-  let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  let b := stdOrthonormalBasis ℝ (TangentSpace I p)
-  have hcard : Fintype.card (Fin (Module.finrank ℝ (TangentSpace I p))) = 0 := by
-    rw [Fintype.card_fin, TauCeti.finrank_tangentSpace, hdim]
-  rw [laplaceBeltrami_eq_sum_hessian I u p b]
-  have h0 : Finset.univ (α := Fin (Module.finrank ℝ (TangentSpace I p))) = ∅ :=
-    Finset.univ_eq_empty_iff.mpr (Fintype.card_eq_zero_iff.mp hcard)
-  rw [h0, Finset.sum_empty]
-
 /-- Every `C²` function with nonpositive Laplace–Beltrami operator (`Δ u ≤ 0`) is
 barrier-superharmonic. -/
 theorem isBarrierSuperharmonic_of_contMDiff_laplaceBeltrami_nonpos {u : M → ℝ}
@@ -195,24 +186,12 @@ theorem laplaceBeltrami_nonpos_of_isBarrierSuperharmonic [I.Boundaryless] {u : M
   let _ : IsManifold I 2 M := .of_le (n := ∞) (by simp)
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  by_cases hdim : Module.finrank ℝ E = 0
-  · exact (laplaceBeltrami_eq_zero_of_finrank_eq_zero hdim u p).le
-  · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hdim
-    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    obtain ⟨g, hg_sm, hgp, hge, hglap⟩ := hu.2 p ε hε
-    have hmin : IsLocalMin (g - u) p := by
-      filter_upwards [hge] with x hx
-      change g p - u p ≤ g x - u x
-      linarith [hgp]
-    have hnn : 0 ≤ laplaceBeltrami I (g - u) p :=
-      TauCeti.Manifold.laplaceBeltrami_nonneg_of_isLocalMin (hg_sm.sub hup) hmin
-    have hlin : laplaceBeltrami I (g + (-1 : ℝ) • u) p =
-        laplaceBeltrami I g p + (-1 : ℝ) * laplaceBeltrami I u p :=
-      TauCeti.laplaceBeltrami_add_smul_of_contMDiffAt (I := I) hn hg_sm hup (-1)
-    have hsub : g - u = g + (-1 : ℝ) • u := by
-      ext x; simp [sub_eq_add_neg]
-    rw [hsub, hlin] at hnn
-    linarith
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨g, hg_sm, hgp, hge, hglap⟩ := hu.2 p ε hε
+  have hle : laplaceBeltrami I u p ≤ laplaceBeltrami I g p :=
+    TauCeti.Manifold.laplaceBeltrami_le_laplaceBeltrami_of_eventuallyLE
+      hup hg_sm BoundarylessManifold.isInteriorPoint hge hgp.symm
+  linarith
 
 /-- For a `C²` function, Calabi barrier-superharmonicity is equivalent to `Δ u ≤ 0` everywhere. -/
 theorem isBarrierSuperharmonic_iff_laplaceBeltrami_nonpos [I.Boundaryless] {u : M → ℝ}
@@ -222,7 +201,7 @@ theorem isBarrierSuperharmonic_iff_laplaceBeltrami_nonpos [I.Boundaryless] {u : 
     isBarrierSuperharmonic_of_contMDiff_laplaceBeltrami_nonpos hu⟩
 
 /-- Positive scalar multiplication preserves barrier-superharmonicity. -/
-theorem IsBarrierSuperharmonic.smul_pos [I.Boundaryless] {u : M → ℝ}
+theorem IsBarrierSuperharmonic.smul_pos {u : M → ℝ}
     (hu : IsBarrierSuperharmonic I u) {c : ℝ} (hc : 0 < c) :
     IsBarrierSuperharmonic I (c • u) := by
   refine ⟨continuous_const.mul hu.1, fun p ε hε ↦ ?_⟩
@@ -230,23 +209,14 @@ theorem IsBarrierSuperharmonic.smul_pos [I.Boundaryless] {u : M → ℝ}
   refine ⟨c • g, contMDiffAt_const.mul hg_sm, by simp [hgp], ?_, ?_⟩
   · filter_upwards [hge] with x hx
     exact mul_le_mul_of_nonneg_left hx hc.le
-  · have hlin : laplaceBeltrami I (c • g) p = c * laplaceBeltrami I g p := by
-      let _ : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-      let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-        IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-      by_cases hdim : Module.finrank ℝ E = 0
-      · rw [laplaceBeltrami_eq_zero_of_finrank_eq_zero hdim,
-          laplaceBeltrami_eq_zero_of_finrank_eq_zero hdim, mul_zero]
-      · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hdim
-        have h0 := TauCeti.laplaceBeltrami_add_smul_of_contMDiffAt (I := I) hn
-          (contMDiffAt_const (c := (0 : ℝ))) hg_sm c
-        have hzero : c • g = (fun _ : M ↦ (0 : ℝ)) + c • g := by ext x; simp
-        rw [hzero, h0, laplaceBeltrami_const, zero_add]
-    rw [hlin]
+  · let _ : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+    let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+    rw [laplaceBeltrami_smul_of_contMDiffAt I c hg_sm]
     exact (mul_le_mul_of_nonneg_left hglap hc.le).trans_eq (mul_div_cancel₀ ε hc.ne')
 
 /-- Adding a constant preserves barrier-superharmonicity. -/
-theorem IsBarrierSuperharmonic.add_const [I.Boundaryless] {u : M → ℝ}
+theorem IsBarrierSuperharmonic.add_const {u : M → ℝ}
     (hu : IsBarrierSuperharmonic I u) (c : ℝ) :
     IsBarrierSuperharmonic I (fun x ↦ u x + c) := by
   refine ⟨hu.1.add continuous_const, fun p ε hε ↦ ?_⟩
@@ -254,20 +224,14 @@ theorem IsBarrierSuperharmonic.add_const [I.Boundaryless] {u : M → ℝ}
   refine ⟨fun x ↦ g x + c, hg_sm.add contMDiffAt_const, by simp [hgp], ?_, ?_⟩
   · filter_upwards [hge] with x hx
     linarith
-  · by_cases hdim : Module.finrank ℝ E = 0
-    · rw [laplaceBeltrami_eq_zero_of_finrank_eq_zero hdim]
-      exact hε.le
-    · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hdim
-      have hlin := TauCeti.laplaceBeltrami_add_smul_of_contMDiffAt (I := I) hn hg_sm
-        (contMDiffAt_const (c := c)) 1
-      have hconst0 : laplaceBeltrami I (fun _ : M ↦ c) p = 0 := laplaceBeltrami_const I c p
-      have heq : (fun x ↦ g x + c) = g + (1 : ℝ) • (fun _ : M ↦ c) := by
-        ext x; simp
-      rw [heq, hlin, hconst0, mul_zero, add_zero]
-      exact hglap
+  · let _ : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+    let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+      IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+    rw [I.laplaceBeltrami_add_const g c p]
+    exact hglap
 
 /-- Subtracting a constant preserves barrier-superharmonicity. -/
-theorem IsBarrierSuperharmonic.sub_const [I.Boundaryless] {u : M → ℝ}
+theorem IsBarrierSuperharmonic.sub_const {u : M → ℝ}
     (hu : IsBarrierSuperharmonic I u) (c : ℝ) :
     IsBarrierSuperharmonic I (fun x ↦ u x - c) := by
   simpa only [sub_eq_add_neg] using IsBarrierSuperharmonic.add_const hu (-c)
@@ -934,33 +898,11 @@ theorem isParabolic_of_compactSpace
     [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
     IsParabolic I M := by
   intro u hu _ x y
-  by_cases hdim : Module.finrank ℝ E = 0
-  · have hsubE : Subsingleton E := Module.finrank_zero_iff.mp hdim
-    have hclopen : ∀ p : M, IsOpen ({p} : Set M) := fun p ↦ by
-      let c := chartAt H p
-      have hsrc : c.source ∈ 𝓝 p := c.open_source.mem_nhds (mem_chart_source H p)
-      have hsub : c.source ⊆ {p} := fun q hq ↦ by
-        apply c.injOn hq (mem_chart_source H p)
-        apply I.injOn (I.source_eq ▸ Set.mem_univ (c q))
-          (I.source_eq ▸ Set.mem_univ (c p))
-        exact Subsingleton.elim _ _
-      exact isOpen_iff_mem_nhds.mpr fun q hq ↦ by
-        rw [mem_singleton_iff.mp hq]
-        exact mem_of_superset hsrc hsub
-    have hclosed : IsClosed ({x} : Set M) := isOpen_compl_iff.mp <| by
-      have hcomp : ({x} : Set M)ᶜ = ⋃ (z : M) (_ : z ≠ x), {z} := by
-        ext w; simp [ne_comm]
-      rw [hcomp]
-      exact isOpen_iUnion fun z ↦ isOpen_iUnion fun _ ↦ hclopen z
-    have huniv : ({x} : Set M) = Set.univ := IsClopen.eq_univ ⟨hclosed, hclopen x⟩ ⟨x, rfl⟩
-    have hy : y ∈ ({x} : Set M) := huniv ▸ Set.mem_univ y
-    rw [mem_singleton_iff.mp hy]
-  · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hdim
-    obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn ⟨x, Set.mem_univ x⟩ hu.1.continuousOn
-    have hmin : ∀ z : M, 0 ≤ u z - u x₀ := fun z ↦ sub_nonneg.mpr (hx₀ (Set.mem_univ z))
-    have hzero := TauCeti.eq_zero_of_isBarrierSuperharmonic_of_nonneg (I := I) hn
-      (IsBarrierSuperharmonic.sub_const hu (u x₀)) hmin (sub_self (u x₀))
-    linarith [hzero x, hzero y]
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn ⟨x, Set.mem_univ x⟩ hu.1.continuousOn
+  have hmin : ∀ z : M, 0 ≤ u z - u x₀ := fun z ↦ sub_nonneg.mpr (hx₀ (Set.mem_univ z))
+  have hzero := TauCeti.eq_zero_of_isBarrierSuperharmonic_of_nonneg (I := I)
+    (IsBarrierSuperharmonic.sub_const hu (u x₀)) hmin (sub_self (u x₀))
+  linarith [hzero x, hzero y]
 
 private lemma isBarrierSuperharmonic_real_concave_on_Icc
     {u : ℝ → ℝ} (hu : IsBarrierSuperharmonic 𝓘(ℝ, ℝ) u) {a b : ℝ} (hab : a < b) :
@@ -1037,21 +979,18 @@ private lemma isBarrierSuperharmonic_real_concave_on_Icc
     rw [InnerProductSpace.laplacian_smul δ hcd1_at,
       TauCeti.laplacian_comp_add_right (fun x : ℝ ↦ ‖x‖ ^ 2) (-c₀)]
     simp; ring
-  have hdiff_min : IsLocalMin (g - q) p := by
+  have hq_at : ContMDiffAt 𝓘(ℝ, ℝ) 𝓘(ℝ) 2 (fun x ↦ q x + (g p - q p)) p :=
+    hq_cd.contMDiff.contMDiffAt.add contMDiffAt_const
+  have hle_ev : (fun x ↦ q x + (g p - q p)) ≤ᶠ[𝓝 p] g := by
     filter_upwards [hge, hp_min_loc] with y hy_ge hy_min
-    change g p - q p ≤ g y - q y
     have hwp_eq : w p = g p - q p := by dsimp [w, q]; rw [hgp]; ring
     have hwy_le : w y ≤ g y - q y := by dsimp [w, q]; linarith
     linarith
-  have hnn : 0 ≤ laplaceBeltrami 𝓘(ℝ, ℝ) (g - q) p :=
-    TauCeti.Manifold.laplaceBeltrami_nonneg_of_isLocalMin
-      (hg_sm.sub hq_cd.contMDiff.contMDiffAt) hdiff_min
-  have hlin : laplaceBeltrami 𝓘(ℝ, ℝ) (g + (-1 : ℝ) • q) p =
-      laplaceBeltrami 𝓘(ℝ, ℝ) g p + (-1 : ℝ) * laplaceBeltrami 𝓘(ℝ, ℝ) q p :=
-    TauCeti.laplaceBeltrami_add_smul_of_contMDiffAt (I := 𝓘(ℝ, ℝ)) (n := 0)
-      (Module.finrank_self ℝ) hg_sm hq_cd.contMDiff.contMDiffAt (-1)
-  have hsub : g - q = g + (-1 : ℝ) • q := by ext x; simp [sub_eq_add_neg]
-  rw [hsub, hlin, hq_lap] at hnn
+  have hle : laplaceBeltrami 𝓘(ℝ, ℝ) (fun x ↦ q x + (g p - q p)) p ≤
+      laplaceBeltrami 𝓘(ℝ, ℝ) g p :=
+    TauCeti.Manifold.laplaceBeltrami_le_laplaceBeltrami_of_eventuallyLE
+      hq_at hg_sm BoundarylessManifold.isInteriorPoint hle_ev (by ring)
+  rw [𝓘(ℝ, ℝ).laplaceBeltrami_add_const q (g p - q p) p, hq_lap] at hle
   linarith
 
 private lemma isParabolic_real_le

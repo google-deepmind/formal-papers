@@ -385,7 +385,9 @@ principal isotope avoiding `L`. -/
 theorem avoids_principalIsotope_finRotate {n : ℕ} (hn : 1 < n) (L : LatinSquare (Fin n)) :
     (L.principalIsotope (finRotate n) 1).Avoids L :=
   L.avoids_principalIsotope_of_forall_ne fun r ↦
-    Equiv.Perm.mem_support.mp <| by rw [support_finRotate_of_le hn]; exact Finset.mem_univ r
+    Equiv.Perm.mem_supportFinset_iff.mp <| by
+      rw [supportFinset_finRotate_of_le hn]
+      exact Finset.mem_univ r
 
 /-- For `1 < n` and any `L : LatinSquare (Fin n)`, there exists a cyclic permutation
 `π : Equiv.Perm (Fin n)` such that `(L.principalIsotope π 1)` avoids `L`. -/
@@ -411,8 +413,8 @@ theorem exists_isCycle_avoids_principalIsotope_of_one_lt_card {α : Type*} [Fint
   let π : Equiv.Perm α := e.trans (f.trans e.symm)
   have hne : ∀ r : α, π r ≠ r := fun r h ↦ by
     have hf : f (e r) = e r := e.symm.injective (by simpa [π] using h)
-    exact Equiv.Perm.mem_support.mp
-      (by rw [support_finRotate_of_le hcard]; exact Finset.mem_univ (e r)) hf
+    exact Equiv.Perm.mem_supportFinset_iff.mp
+      (by rw [supportFinset_finRotate_of_le hcard]; exact Finset.mem_univ (e r)) hf
   obtain ⟨x₀, hx₀, _⟩ := isCycle_finRotate_of_le hcard
   refine ⟨π, ⟨e.symm x₀, hne (e.symm x₀), fun y hy ↦ ?_⟩,
     L.avoids_principalIsotope_of_forall_ne hne⟩
@@ -441,20 +443,20 @@ theorem PrincipallyIsotopic.exists_principalIsotope_avoids_of_one_lt_card {α : 
 
 private lemma finTwo_eq_of_ne {x a b : Fin 2} (hab : a ≠ b) (hxa : x ≠ a) : x = b :=
   Fin.ext <| by
-    have := x.2; have := a.2; have := b.2
-    have : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-    have : x.1 ≠ a.1 := fun h ↦ hxa (Fin.ext h)
+    have := x.isLt; have := a.isLt; have := b.isLt
+    have : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+    have : x.val ≠ a.val := fun h ↦ hxa (Fin.ext h)
     omega
 
 private lemma finThree_eq_of_ne {x a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hxa : x ≠ a) (hxb : x ≠ b) : x = c :=
   Fin.ext <| by
-    have := x.2; have := a.2; have := b.2; have := c.2
-    have : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-    have : a.1 ≠ c.1 := fun h ↦ hac (Fin.ext h)
-    have : b.1 ≠ c.1 := fun h ↦ hbc (Fin.ext h)
-    have : x.1 ≠ a.1 := fun h ↦ hxa (Fin.ext h)
-    have : x.1 ≠ b.1 := fun h ↦ hxb (Fin.ext h)
+    have := x.isLt; have := a.isLt; have := b.isLt; have := c.isLt
+    have : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+    have : a.val ≠ c.val := fun h ↦ hac (Fin.ext h)
+    have : b.val ≠ c.val := fun h ↦ hbc (Fin.ext h)
+    have : x.val ≠ a.val := fun h ↦ hxa (Fin.ext h)
+    have : x.val ≠ b.val := fun h ↦ hxb (Fin.ext h)
     omega
 
 /-- Every Latin square on `Fin 3` reduced at `0` equals `LatinSquare.add (Fin 3)`. -/
@@ -1050,7 +1052,7 @@ theorem not_exists_restricted_completion_without_symFilledCount :
   let one : Fin n := ⟨1, by omega⟩
   let rlast : Fin n := ⟨n - 1, by omega⟩
   let P : Fin n → Fin n → Option (Fin n) := fun r c ↦
-    if r = c then (if r.1 < n - 1 then some zero else some one) else none
+    if r = c then (if r.val < n - 1 then some zero else some one) else none
   have hdiag : ∀ {r c : Fin n} {s : Fin n}, P r c = some s → r = c := fun {r c _} h ↦ by
     by_contra hne; simp [P, hne] at h
   have hP : IsPartialLatinSquare P :=
@@ -1076,8 +1078,8 @@ theorem not_exists_restricted_completion_without_symFilledCount :
     have hone : L rlast rlast = one := hExt rlast rlast one (by simp [P, rlast])
     have h01 : (0 : ℕ) = 1 := congrArg Fin.val (hc.symm.trans hone)
     omega
-  · have hclt : c.1 < n - 1 := by
-      have := c.2; have : c.1 ≠ n - 1 := fun hv ↦ hclast (Fin.ext hv); omega
+  · have hclt : c.val < n - 1 := by
+      have := c.isLt; have : c.val ≠ n - 1 := fun hv ↦ hclast (Fin.ext hv); omega
     exact hclast (L.col_injective c ((hExt c c zero (by simp [P, hclt])).trans hc.symm))
 
 /-- Three-cell partial Latin square on `Fin k → ZMod 2` placing `0` at `(0, 0)` and `(u, u)` and

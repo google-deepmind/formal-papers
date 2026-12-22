@@ -38,6 +38,12 @@ concrete witnesses on `Fin 1`, `Fin 2`, and `Fin 4`.
   `SimpleGraph.isAntiregular_antiregularGraph_two`,
   `SimpleGraph.isAntiregular_antiregularGraph_four`, and
   `SimpleGraph.not_isAntiregular_pathGraph_four`.
+
+## References
+
+* Martin Knor, Riste Škrekovski, Slobodan Filipovski, Darko Dimitrov, *Extremizing antiregular
+  graphs by modifying total $\sigma$-irregularity*, arXiv:2411.01530 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -677,17 +683,17 @@ private lemma antiregular_induce_of_zero_notMem {V : Type*} [Fintype V] [Decidab
   have hcard' : Fintype.card {v : V // v ≠ u} = n := by
     have hmem_u : u ∈ (Finset.univ : Finset V) := Finset.mem_univ u
     have hc : ({v : V // v ≠ u} : Type _) ≃ {v : V // v ∈ Finset.univ.erase u} :=
-      { toFun := fun v ↦ ⟨v.1, Finset.mem_erase.mpr ⟨v.2, Finset.mem_univ _⟩⟩
-        invFun := fun v ↦ ⟨v.1, (Finset.mem_erase.mp v.2).1⟩
+      { toFun := fun v ↦ ⟨v.val, Finset.mem_erase.mpr ⟨v.property, Finset.mem_univ _⟩⟩
+        invFun := fun v ↦ ⟨v.val, (Finset.mem_erase.mp v.property).1⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [Fintype.card_congr hc, Fintype.card_coe, Finset.card_erase_of_mem hmem_u,
       Finset.card_univ, hcard]
     omega
-  have hdeg' : ∀ x : {v : V // v ≠ u}, G'.degree x = G.degree x.1 - 1 := by
+  have hdeg' : ∀ x : {v : V // v ≠ u}, G'.degree x = G.degree x.val - 1 := by
     intro x
     have himg :
-        (G'.neighborFinset x).image Subtype.val = (G.neighborFinset x.1).erase u := by
+        (G'.neighborFinset x).image Subtype.val = (G.neighborFinset x.val).erase u := by
       ext w
       simp only [Finset.mem_image, mem_neighborFinset, Finset.mem_erase, Subtype.exists]
       constructor
@@ -695,9 +701,9 @@ private lemma antiregular_induce_of_zero_notMem {V : Type*} [Fintype V] [Decidab
         exact ⟨hw', hadj⟩
       · rintro ⟨hwu, hadj⟩
         exact ⟨w, hwu, hadj, rfl⟩
-    have humem : u ∈ G.neighborFinset x.1 := by
+    have humem : u ∈ G.neighborFinset x.val := by
       rw [mem_neighborFinset]
-      exact (huniv x.2.symm).symm
+      exact (huniv x.property.symm).symm
     rw [← card_neighborFinset_eq_degree,
       ← Finset.card_image_of_injective _ Subtype.val_injective, himg,
       Finset.card_erase_of_mem humem, card_neighborFinset_eq_degree]
@@ -707,7 +713,7 @@ private lemma antiregular_induce_of_zero_notMem {V : Type*} [Fintype V] [Decidab
     constructor
     · rintro ⟨x, rfl⟩
       rw [hdeg' x]
-      have hxle := hdeg_le x.1 x.2
+      have hxle := hdeg_le x.val x.property
       exact ⟨Nat.zero_le _, by omega⟩
     · rintro ⟨_, hd2⟩
       have hd1_mem : d + 1 ∈ G.degreeFinset := by
@@ -739,7 +745,7 @@ private lemma lift_iso_antiregular_succ {V : Type*} {G : SimpleGraph V} {n : ℕ
     else ⟨n - 1 - (φ ⟨v, hv⟩).val, by omega⟩
   let invFun : Fin (n + 1) → V := fun k ↦
     if hk : k.val = n then u
-    else (φ.symm ⟨n - 1 - k.val, by omega⟩).1
+    else (φ.symm ⟨n - 1 - k.val, by omega⟩).val
   have hleft : Function.LeftInverse invFun toFun := by
     intro v
     by_cases hv : v = u
@@ -760,14 +766,14 @@ private lemma lift_iso_antiregular_succ {V : Type*} {G : SimpleGraph V} {n : ℕ
     · simp only [invFun, hk, ↓reduceDIte, toFun]
       exact Fin.ext hk.symm
     · let i : Fin n := ⟨n - 1 - k.val, by omega⟩
-      have hinv : invFun k = (φ.symm i).1 := by
+      have hinv : invFun k = (φ.symm i).val := by
         simp only [invFun, hk, ↓reduceDIte, i]
-      have hne_u : (φ.symm i).1 ≠ u := (φ.symm i).2
+      have hne_u : (φ.symm i).val ≠ u := (φ.symm i).property
       rw [hinv]
       simp only [toFun, hne_u, ↓reduceDIte]
       apply Fin.ext
-      change n - 1 - (φ ⟨(φ.symm i).1, hne_u⟩).val = k.val
-      have hphi : φ ⟨(φ.symm i).1, hne_u⟩ = i := φ.apply_symm_apply i
+      change n - 1 - (φ ⟨(φ.symm i).val, hne_u⟩).val = k.val
+      have hphi : φ ⟨(φ.symm i).val, hne_u⟩ = i := φ.apply_symm_apply i
       rw [hphi]
       have hlt : k.val < n := by omega
       dsimp only [i]

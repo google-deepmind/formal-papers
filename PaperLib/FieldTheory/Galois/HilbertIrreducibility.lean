@@ -10,7 +10,17 @@ import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.FieldTheory.RatFunc.Degree
 import PaperLib.FieldTheory.Galois.CurveBivariateModel
 import PaperLib.FieldTheory.Galois.HilbertNumberField
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 
 /-!
 # Hilbert Irreducibility and Linearly Disjoint Curve Specializations
@@ -34,7 +44,6 @@ irreducibility theorem over number fields from `PaperLib.FieldTheory.Galois.Hilb
   `IntermediateField.pairwise_linearDisjoint_of_forall_finset`,
   `IntermediateField.bot_lt_of_two_le_finrank`,
   `IntermediateField.nonempty_sdiff_bot_of_bot_lt`,
-  `IntermediateField.eq_bot_of_isAlgClosed`,
   `IntermediateField.finrank_eq_one_of_isAlgClosed`: reusable linear-disjointness, properness, and
   algebraically-closed collapse lemmas proved under standard Lean axioms.
 - `TauCeti.AlgebraicGeometry.RegularProperCurveCat.projectiveLineDoubleCover`,
@@ -57,6 +66,11 @@ irreducibility theorem over number fields from `PaperLib.FieldTheory.Galois.Hilb
   `AlgebraicGeometry.not_exists_specializations_of_isAlgClosed_of_two_le_degree`,
   `AlgebraicGeometry.not_exists_linearDisjoint_specializations_projectiveLineDoubleCover`:
   degree-one base case and algebraically-closed base sharpness theorems.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +110,7 @@ theorem IsLinearDisjointFamily.pairwise_linearDisjoint {ι : Type w} [Fintype ι
       (k = i ∧ ∃ a, (x : L) = (bi a : L)) ∨
       (k = j ∧ ∃ b, (x : L) = (bj b : L)) ∨
       (k ≠ i ∧ k ≠ j ∧ x = 1)}
-  let v : ∀ k : ι, ↥(s k) → E k := fun _ x ↦ x.1
+  let v : ∀ k : ι, ↥(s k) → E k := fun _ x ↦ x.val
   have hv : ∀ k : ι, LinearIndependent K (v k) := fun k ↦ by
     by_cases hki : k = i
     · subst hki
@@ -114,7 +128,7 @@ theorem IsLinearDisjointFamily.pairwise_linearDisjoint {ι : Type w} [Fintype ι
           · exact ⟨b, Subtype.ext hb.symm⟩
           · exact absurd rfl hkk
         exact (bj.linearIndependent.linearIndepOn_id.mono hsub).linearIndependent_restrict
-      · have h1 : ∀ x : ↥(s k), x.1 = 1 := by
+      · have h1 : ∀ x : ↥(s k), x.val = 1 := by
           rintro ⟨x, ⟨h1, -⟩ | ⟨h2, -⟩ | ⟨-, -, hx⟩⟩
           · exact absurd h1 hki
           · exact absurd h2 hkj
@@ -123,7 +137,7 @@ theorem IsLinearDisjointFamily.pairwise_linearDisjoint {ι : Type w} [Fintype ι
         have ht : t = {m} := Finset.eq_singleton_iff_unique_mem.mpr
           ⟨hm, fun x _ ↦ Subtype.ext ((h1 x).trans (h1 m).symm)⟩
         rw [ht, Finset.sum_singleton] at hg
-        change g m • (m.1 : E k) = 0 at hg
+        change g m • (m.val : E k) = 0 at hg
         rw [h1 m, smul_eq_zero] at hg
         exact hg.resolve_right one_ne_zero
   have hli := hE v hv
@@ -137,8 +151,8 @@ theorem IsLinearDisjointFamily.pairwise_linearDisjoint {ι : Type w} [Fintype ι
       ⟨1, Or.inr (Or.inr ⟨hki, hkj, rfl⟩)⟩
   have hemb_inj : Function.Injective emb := by
     intro p₁ p₂ hp
-    have h1 : (emb p₁ i).1 = (emb p₂ i).1 := congrArg Subtype.val (congrFun hp i)
-    have h2 : (emb p₁ j).1 = (emb p₂ j).1 := congrArg Subtype.val (congrFun hp j)
+    have h1 : (emb p₁ i).val = (emb p₂ i).val := congrArg Subtype.val (congrFun hp i)
+    have h2 : (emb p₁ j).val = (emb p₂ j).val := congrArg Subtype.val (congrFun hp j)
     simp only [emb, dite_true] at h1
     simp only [emb, hij.symm, dite_false, dite_true] at h2
     exact Prod.ext (bi.injective h1) (bj.injective h2)
@@ -165,7 +179,7 @@ theorem IsLinearDisjointFamily.pairwise_linearDisjoint {ι : Type w} [Fintype ι
 `K`, then `E` is pairwise linearly disjoint over `K`. -/
 theorem pairwise_linearDisjoint_of_forall_finset {ι : Type w}
     {E : ι → IntermediateField K L}
-    (h : ∀ S : Finset ι, IsLinearDisjointFamily (fun i : S ↦ E i.1)) :
+    (h : ∀ S : Finset ι, IsLinearDisjointFamily (fun i : S ↦ E i.val)) :
     Pairwise fun i j ↦ (E i).LinearDisjoint (E j) := by
   classical
   intro i j hij
@@ -190,24 +204,10 @@ theorem nonempty_sdiff_bot_of_bot_lt {E : IntermediateField K L} (hE : ⊥ < E) 
   exact hE.not_ge fun x hx ↦ by_contra fun hxbot ↦ Set.notMem_empty x (hemp ▸ ⟨hx, hxbot⟩)
 
 /-- Over an algebraically closed base field `K`, every finite-dimensional intermediate field
-`E : IntermediateField K L` collapses to `⊥`. -/
-theorem eq_bot_of_isAlgClosed [IsAlgClosed K] (E : IntermediateField K L)
-    [FiniteDimensional K E] : E = ⊥ := by
-  apply le_antisymm _ bot_le
-  intro x hx
-  let y : E := ⟨x, hx⟩
-  have hint : IsIntegral K y := Algebra.IsIntegral.isIntegral y
-  have hd1 : (minpoly K y).degree = 1 :=
-    IsAlgClosed.degree_eq_one_of_irreducible K (minpoly.irreducible hint)
-  obtain ⟨c, hc⟩ := RingHom.mem_range.mp (minpoly.mem_range_of_degree_eq_one K y hd1)
-  rw [IntermediateField.mem_bot]
-  exact ⟨c, congrArg Subtype.val hc⟩
-
-/-- Over an algebraically closed base field `K`, every finite-dimensional intermediate field
 `E : IntermediateField K L` has `Module.finrank K E = 1`. -/
 theorem finrank_eq_one_of_isAlgClosed [IsAlgClosed K] (E : IntermediateField K L)
     [FiniteDimensional K E] : Module.finrank K E = 1 := by
-  rw [eq_bot_of_isAlgClosed E, IntermediateField.finrank_bot]
+  rw [eq_bot_of_isAlgClosed_of_isAlgebraic E, IntermediateField.finrank_bot]
 
 end LinearDisjointHelpers
 
@@ -343,7 +343,7 @@ private lemma minpoly_X_fieldRange_ratFuncSqEndo (k : Type u) [Field k] :
       (Polynomial.degree_eq_iff_natDegree_eq_of_pos one_pos).mpr h1
     obtain ⟨y, hy⟩ := RingHom.mem_range.mp
       (minpoly.mem_range_of_degree_eq_one F₀ (RatFunc.X : RatFunc k) hd1)
-    exact X_notMem_fieldRange_ratFuncSqEndo k (hy ▸ y.2)
+    exact X_notMem_fieldRange_ratFuncSqEndo k (hy ▸ y.property)
   exact (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint) hmonic hdvd
     (by omega)).symm
 
@@ -388,23 +388,23 @@ theorem degree_projectiveLineDoubleCover (k : Type u) [Field k] :
     functionFieldAlgHom_homOfAlgHom φ
   rw [PaperLib.AlgebraicGeometry.Curves.Hom.degree_def, hfun]
   let eSub : φ.fieldRange ≃+* (ratFuncSqEndo k).fieldRange :=
-    { toFun := fun x ↦ ⟨e x.1, by
-        rcases x.2 with ⟨y, hy⟩
+    { toFun := fun x ↦ ⟨e x.val, by
+        rcases x.property with ⟨y, hy⟩
         refine ⟨e y, ?_⟩
-        change ratFuncSqEndo k (e y) = e x.1
+        change ratFuncSqEndo k (e y) = e x.val
         rw [← hy]
         change ratFuncSqEndo k (e y) = e (e.symm (ratFuncSqEndo k (e y)))
         exact (e.apply_symm_apply _).symm⟩
-      invFun := fun z ↦ ⟨e.symm z.1, by
-        rcases z.2 with ⟨w, hw⟩
-        change ratFuncSqEndo k w = z.1 at hw
+      invFun := fun z ↦ ⟨e.symm z.val, by
+        rcases z.property with ⟨w, hw⟩
+        change ratFuncSqEndo k w = z.val at hw
         refine ⟨e.symm w, ?_⟩
-        change e.symm (ratFuncSqEndo k (e (e.symm w))) = e.symm z.1
+        change e.symm (ratFuncSqEndo k (e (e.symm w))) = e.symm z.val
         rw [e.apply_symm_apply, hw]⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul e x.1 y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add e x.1 y.1) }
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul e x.val y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add e x.val y.val) }
   have hcomm : (algebraMap (ratFuncSqEndo k).fieldRange (RatFunc k)).comp eSub.toRingHom =
       e.toRingEquiv.toRingHom.comp
         (algebraMap φ.fieldRange
@@ -459,16 +459,14 @@ theorem isGaloisCover_projectiveLineDoubleCover (k : Type u) [Field k] [CharZero
             (PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve k).toScheme.functionField
             (RatFunc k) w =
           ratFuncSqEndo k (e w) := fun _ ↦ rfl
-  let e_alg :
-      (PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve k).toScheme.functionField ≃ₐ[
-        (PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve k).toScheme.functionField]
-        RatFunc k :=
-    { e.toRingEquiv with
-      commutes' := fun w ↦ by
-        change e (algebraMap _ _ w) = algebraMap _ _ w
+  let e_alg_symm :=
+    AlgEquiv.ofCommutes
+      (R := (PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve k).toScheme.functionField)
+      e.symm.toRingEquiv fun w ↦ by
+        change e.symm (algebraMap _ _ w) = algebraMap _ _ w
         rw [PaperLib.AlgebraicGeometry.Curves.Hom.algebraMap_functionFieldAlgebra_apply,
           hfun, halgRF]
-        exact e.apply_symm_apply (ratFuncSqEndo k (e w)) }
+        rfl
   have hrange_eq : ψ_alg.fieldRange = (ratFuncSqEndo k).fieldRange := by
     ext z
     simp only [AlgHom.mem_fieldRange, ψ_alg, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
@@ -562,7 +560,7 @@ theorem isGaloisCover_projectiveLineDoubleCover (k : Type u) [Field k] [CharZero
         (PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve k).toScheme.functionField
         (RatFunc k) := {}
   rw [Hom.isGaloisCover_iff]
-  exact IsGalois.of_algEquiv e_alg.symm
+  exact IsGalois.of_algEquiv e_alg_symm
 
 end DoubleCover
 
@@ -750,7 +748,7 @@ private lemma exists_next_specialization
     · intro x hx
       let S : IntermediateField M Ω :=
         { (M ⊔ L).toSubfield with
-          algebraMap_mem' := fun m ↦ (le_sup_left : M ≤ M ⊔ L) m.2 }
+          algebraMap_mem' := fun m ↦ (le_sup_left : M ≤ M ⊔ L) m.property }
       have hle : (M⟮b⟯ : IntermediateField M Ω) ≤ S :=
         IntermediateField.adjoin_simple_le_iff.mpr
           ((le_sup_right : L ≤ M ⊔ L) (IntermediateField.mem_adjoin_simple_self E b))
@@ -822,7 +820,7 @@ theorem exists_linearDisjoint_specializations_of_galoisCover
     ∃ L_seq : ℕ → IntermediateField E Ω,
       (∀ i : ℕ, FiniteDimensional E (L_seq i) ∧
         Module.finrank E (L_seq i) = PaperLib.AlgebraicGeometry.Curves.Hom.degree π) ∧
-      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.1)) ∧
+      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.val)) ∧
       (∀ i : ℕ, Nonempty ((C.toScheme ↘ Spec (.of K)).RationalPoint (L_seq i))) := by
   obtain ⟨F, Q, hF_monic, hF_deg, hQ, hF_geom, hLift⟩ :=
     PaperLib.FieldTheory.Galois.exists_bivariate_model_of_geometricallyIntegral_cover
@@ -893,43 +891,44 @@ theorem exists_linearDisjoint_specializations_of_galoisCover
     let N : ℕ := S.sup id + 1
     have hlt : ∀ x ∈ S, x < N := fun x hx ↦
       Nat.lt_succ_of_le (Finset.le_sup (f := id) hx)
-    have hEq_pref : (fun j : Fin N ↦ L_seq j.1) = (pref N).fields := by
+    have hEq_pref : (fun j : Fin N ↦ L_seq j.val) = (pref N).fields := by
       funext j
-      exact (hcoh_le N j.1 j.2).symm
-    have hN_disj : IntermediateField.IsLinearDisjointFamily (fun j : Fin N ↦ L_seq j.1) := by
+      exact (hcoh_le N j.val j.isLt).symm
+    have hN_disj : IntermediateField.IsLinearDisjointFamily (fun j : Fin N ↦ L_seq j.val) := by
       rw [hEq_pref]
       have _ : ∀ j : Fin N, FiniteDimensional E ((pref N).fields j) := (pref N).fin
       rw [IntermediateField.isLinearDisjointFamily_iff_finrank_iSup_eq_prod, (pref N).supRank]
       simp [(pref N).rank]
     -- Restrict joint linear disjointness from `Fin N` to `S` by padding outside `S` with `{1}`
     intro κ v hv
-    let κ' : Fin N → Type u := fun j ↦ if h : j.1 ∈ S then κ ⟨j.1, h⟩ else PUnit
-    let v' : ∀ j : Fin N, κ' j → L_seq j.1 := fun j ↦
-      if h : j.1 ∈ S then
-        fun x ↦ v ⟨j.1, h⟩ (cast (by simp [κ', h]) x)
+    let κ' : Fin N → Type u := fun j ↦ if h : j.val ∈ S then κ ⟨j.val, h⟩ else PUnit
+    let v' : ∀ j : Fin N, κ' j → L_seq j.val := fun j ↦
+      if h : j.val ∈ S then
+        fun x ↦ v ⟨j.val, h⟩ (cast (by simp [κ', h]) x)
       else
-        fun _ ↦ (1 : L_seq j.1)
+        fun _ ↦ (1 : L_seq j.val)
     have hv' : ∀ j : Fin N, LinearIndependent E (v' j) := fun j ↦ by
-      by_cases hj : j.1 ∈ S
-      · have hveq : v' j = fun x ↦ v ⟨j.1, hj⟩ (cast (by simp [κ', hj]) x) := by
+      by_cases hj : j.val ∈ S
+      · have hveq : v' j = fun x ↦ v ⟨j.val, hj⟩ (cast (by simp [κ', hj]) x) := by
           funext x; simp [v', hj]
         rw [hveq]
-        refine (hv ⟨j.1, hj⟩).comp (fun x : κ' j ↦ cast (by simp [κ', hj]) x) ?_
+        refine (hv ⟨j.val, hj⟩).comp (fun x : κ' j ↦ cast (by simp [κ', hj]) x) ?_
         exact (Equiv.cast (by simp [κ', hj])).injective
-      · have hveq : v' j = fun _ ↦ (1 : L_seq j.1) := by funext x; simp [v', hj]
+      · have hveq : v' j = fun _ ↦ (1 : L_seq j.val) := by funext x; simp [v', hj]
         rw [hveq]
         have hκ' : κ' j = PUnit := by simp [κ', hj]
         have hsub : Unique (κ' j) := hκ' ▸ inferInstance
         refine Fintype.linearIndependent_iff.mpr fun g hg x ↦ ?_
-        have hsum : ∑ i : κ' j, g i • (1 : L_seq j.1) = g default • (1 : L_seq j.1) := by
+        have hsum : ∑ i : κ' j, g i • (1 : L_seq j.val) = g default • (1 : L_seq j.val) := by
           rw [Fintype.sum_unique]
         rw [hsum, Algebra.smul_def, mul_one] at hg
         have hg0 : g default = 0 :=
-          (algebraMap E (L_seq j.1)).injective (hg.trans (map_zero _).symm)
+          (algebraMap E (L_seq j.val)).injective (hg.trans (map_zero _).symm)
         rw [Unique.eq_default x, hg0]
     have hli := hN_disj v' hv'
     let emb : (∀ i : S, κ i) → (∀ j : Fin N, κ' j) := fun f j ↦
-      if h : j.1 ∈ S then cast (by simp [κ', h]) (f ⟨j.1, h⟩) else cast (by simp [κ', h]) PUnit.unit
+      if h : j.val ∈ S then cast (by simp [κ', h]) (f ⟨j.val, h⟩) else cast
+          (by simp [κ', h]) PUnit.unit
     have hemb_inj : Function.Injective emb := by
       intro f₁ f₂ hf
       ext ⟨x, hx⟩
@@ -937,21 +936,21 @@ theorem exists_linearDisjoint_specializations_of_galoisCover
       simp only [emb, hx, dite_true] at hj
       exact (Equiv.cast (by simp [κ', hx])).injective hj
     have hcomp :
-        (fun f : ∀ i : S, κ i ↦ ∏ i : S, ((v i (f i) : L_seq i.1) : Ω)) =
-        (fun g : ∀ j : Fin N, κ' j ↦ ∏ j : Fin N, ((v' j (g j) : L_seq j.1) : Ω)) ∘ emb := by
+        (fun f : ∀ i : S, κ i ↦ ∏ i : S, ((v i (f i) : L_seq i.val) : Ω)) =
+        (fun g : ∀ j : Fin N, κ' j ↦ ∏ j : Fin N, ((v' j (g j) : L_seq j.val) : Ω)) ∘ emb := by
       ext f
       simp only [Function.comp_apply]
-      let T : Finset (Fin N) := S.attach.image fun i ↦ ⟨i.1, hlt i.1 i.2⟩
-      have hprod_sub : ∏ j : Fin N, ((v' j (emb f j) : L_seq j.1) : Ω) =
-          ∏ j ∈ T, ((v' j (emb f j) : L_seq j.1) : Ω) := by
+      let T : Finset (Fin N) := S.attach.image fun i ↦ ⟨i.val, hlt i.val i.property⟩
+      have hprod_sub : ∏ j : Fin N, ((v' j (emb f j) : L_seq j.val) : Ω) =
+          ∏ j ∈ T, ((v' j (emb f j) : L_seq j.val) : Ω) := by
         rw [← Finset.prod_subset (Finset.subset_univ T)]
         intro j _ hjT
-        have hjS : j.1 ∉ S := fun hjS ↦ hjT (Finset.mem_image.mpr
-          ⟨⟨j.1, hjS⟩, Finset.mem_attach S _, Fin.ext rfl⟩)
+        have hjS : j.val ∉ S := fun hjS ↦ hjT (Finset.mem_image.mpr
+          ⟨⟨j.val, hjS⟩, Finset.mem_attach S _, Fin.ext rfl⟩)
         simp [v', hjS]
       rw [hprod_sub, Finset.prod_image]
       · refine Finset.prod_congr rfl fun i _ ↦ ?_
-        have hiS : i.1 ∈ S := i.2
+        have hiS : i.val ∈ S := i.property
         simp only [v', emb, hiS, dite_true, cast_cast, cast_eq]
       · intro i₁ _ i₂ _ h12
         exact Subtype.ext (congrArg Fin.val h12)
@@ -989,7 +988,7 @@ theorem exists_linearDisjoint_specializations_of_galoisCover_self
     ∃ L_seq : ℕ → IntermediateField E Ω,
       (∀ i : ℕ, FiniteDimensional E (L_seq i) ∧
         Module.finrank E (L_seq i) = PaperLib.AlgebraicGeometry.Curves.Hom.degree π) ∧
-      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.1)) ∧
+      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.val)) ∧
       (∀ i : ℕ, Nonempty ((C.toScheme ↘ Spec (.of E)).RationalPoint (L_seq i))) :=
   exists_linearDisjoint_specializations_of_galoisCover (K := E) (E := E) (Ω := Ω) C π hπ
 
@@ -1023,7 +1022,7 @@ theorem exists_linearDisjoint_specializations_of_degree_eq_one
     ∃ L_seq : ℕ → IntermediateField E Ω,
       (∀ i : ℕ, FiniteDimensional E (L_seq i) ∧
         Module.finrank E (L_seq i) = PaperLib.AlgebraicGeometry.Curves.Hom.degree π) ∧
-      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.1)) ∧
+      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.val)) ∧
       (∀ i : ℕ, Nonempty ((C.toScheme ↘ Spec (.of K)).RationalPoint (L_seq i))) :=
   ⟨fun _ ↦ (⊥ : IntermediateField E Ω),
     fun _ ↦ ⟨inferInstance, (IntermediateField.finrank_bot (F := E) (E := Ω)).trans hdeg.symm⟩,
@@ -1063,7 +1062,7 @@ theorem not_exists_linearDisjoint_specializations_projectiveLineDoubleCover :
       (∀ i : ℕ, FiniteDimensional E (L_seq i) ∧
         Module.finrank E (L_seq i) =
           PaperLib.AlgebraicGeometry.Curves.Hom.degree (projectiveLineDoubleCover ℚ)) ∧
-      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.1)) ∧
+      (∀ S : Finset ℕ, IntermediateField.IsLinearDisjointFamily (fun i : S ↦ L_seq i.val)) ∧
       (∀ i : ℕ, Nonempty
         (((PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve ℚ).toScheme ↘
           Spec (.of ℚ)).RationalPoint (L_seq i))) := by

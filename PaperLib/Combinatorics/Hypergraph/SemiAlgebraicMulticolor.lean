@@ -37,6 +37,11 @@ semi-algebraic colorings on `TauCeti.UniformHypergraph` under standard Lean axio
 - `TauCeti.UniformHypergraph.exists_multicolor_two_clique_rpow`
 - `TauCeti.UniformHypergraph.exists_multicolor_three_clique_rpow_log`
 - `TauCeti.UniformHypergraph.exists_nontrivial_multicolor_two_witness`
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ private lemma exists_bipartite_homog_step (d D m p : ℕ) :
     (Equiv.sumCongr finProdFinEquiv (Equiv.refl (Fin 1))).trans finSumFinEquiv
   let P_all : Fin N → Fin d_all → ℝ := fun u k ↦ match κ.symm k with
     | Sum.inl (c, j) => P c u j
-    | Sum.inr _ => (u.1 : ℝ)
+    | Sum.inr _ => (u.val : ℝ)
   have hP_inj : Function.Injective P_all := fun u v huv ↦ Fin.ext <| by
     have h0 := congrFun huv (κ (Sum.inr 0))
     simpa [P_all] using h0
@@ -117,7 +122,7 @@ private lemma exists_bipartite_homog_step (d D m p : ℕ) :
       MvPolynomial.bipartitePolyEval
         (MvPolynomial.X (Sum.inl (κ (Sum.inr 0))) -
           MvPolynomial.X (Sum.inr (κ (Sum.inr 0))) : MvPolynomial (Fin d_all ⊕ Fin d_all) ℝ)
-        (P_all u) (P_all v) = (u.1 : ℝ) - (v.1 : ℝ) := fun u v ↦ by
+        (P_all u) (P_all v) = (u.val : ℝ) - (v.val : ℝ) := fun u v ↦ by
     simp [MvPolynomial.bipartitePolyEval_sub, MvPolynomial.bipartitePolyEval_X_inl,
       MvPolynomial.bipartitePolyEval_X_inr, P_all]
   let A : Finset (Fin d_all → ℝ) := U.image P_all
@@ -187,8 +192,8 @@ private lemma exists_bipartite_homog_step (d D m p : ℕ) :
   have hPair_mem : ∀ {x y : Fin N}, x ∈ U' → y ∈ V' →
       ((P_all x, P_all y) ∈ (A' : Set (Fin d_all → ℝ)) ×ˢ (B' : Set (Fin d_all → ℝ))) :=
     fun hx hy ↦ ⟨(mem_filter.mp hx).2, (mem_filter.mp hy).2⟩
-  have hsi_cmp : SignType.sign ((u.1 : ℝ) - (v.1 : ℝ)) =
-      SignType.sign ((u₀.1 : ℝ) - (v₀.1 : ℝ)) := by
+  have hsi_cmp : SignType.sign ((u.val : ℝ) - (v.val : ℝ)) =
+      SignType.sign ((u₀.val : ℝ) - (v₀.val : ℝ)) := by
     have hs := TauCeti.signInvariant_def.1 (hsign (κPoly (Sum.inr 0)))
       (P_all u, P_all v) (hPair_mem hu hv) (P_all u₀, P_all v₀) (hPair_mem hu₀ hv₀)
     have hg0 : g (κPoly (Sum.inr 0)) = MvPolynomial.X (Sum.inl (κ (Sum.inr 0))) -
@@ -222,8 +227,8 @@ private lemma exists_bipartite_homog_step (d D m p : ℕ) :
       (card_pair huv)) = semiAlgSignVec (P c₀) (f c₀) (({u₀, v₀} : Finset (Fin N)).orderEmbOfFin
       (card_pair huv₀)) := funext fun j ↦ by
     rcases lt_or_gt_of_ne huv₀ with hlt₀ | hgt₀
-    · have hsub_neg : (u₀.1 : ℝ) - (v₀.1 : ℝ) < 0 := sub_neg.mpr (Nat.cast_lt.mpr hlt₀)
-      have hsub_u : SignType.sign ((u.1 : ℝ) - (v.1 : ℝ)) = -1 :=
+    · have hsub_neg : (u₀.val : ℝ) - (v₀.val : ℝ) < 0 := sub_neg.mpr (Nat.cast_lt.mpr hlt₀)
+      have hsub_u : SignType.sign ((u.val : ℝ) - (v.val : ℝ)) = -1 :=
         hsi_cmp.trans (_root_.sign_neg hsub_neg)
       have hlt : u < v := Fin.mk_lt_mk.mpr (Nat.cast_lt.mp (sub_neg.mp
         (_root_.sign_eq_neg_one_iff.mp hsub_u)))
@@ -238,8 +243,8 @@ private lemma exists_bipartite_homog_step (d D m p : ℕ) :
           MvPolynomial.rename (embFwd c₀) (f c₀ j) := by
         dsimp only [g]; rw [Equiv.symm_apply_apply]
       simpa only [hgf, heval_fwd] using hs
-    · have hsub_pos : 0 < (u₀.1 : ℝ) - (v₀.1 : ℝ) := sub_pos.mpr (Nat.cast_lt.mpr hgt₀)
-      have hsub_u : SignType.sign ((u.1 : ℝ) - (v.1 : ℝ)) = 1 :=
+    · have hsub_pos : 0 < (u₀.val : ℝ) - (v₀.val : ℝ) := sub_pos.mpr (Nat.cast_lt.mpr hgt₀)
+      have hsub_u : SignType.sign ((u.val : ℝ) - (v.val : ℝ)) = 1 :=
         hsi_cmp.trans (_root_.sign_pos hsub_pos)
       have hgt : v < u := Fin.mk_lt_mk.mpr (Nat.cast_lt.mp (sub_pos.mp
         (_root_.sign_eq_one_iff.mp hsub_u)))
@@ -529,7 +534,7 @@ theorem exists_multicolor_three_clique_rpow_log (d D m p : ℕ) (hp : 1 ≤ p) :
         (by omega : 2 ≤ M - 1)
       obtain ⟨C, hC⟩ := (G c).exists_isNClique_cliqueNum (by decide : 1 ≤ 2)
       let liftEmb : Fin (M - 1) ↪ Fin N :=
-        ⟨fun i ↦ ι ⟨i.1, by omega⟩, fun _ _ h ↦
+        ⟨fun i ↦ ι ⟨i.val, by omega⟩, fun _ _ h ↦
           Fin.ext (by have := congrArg Fin.val (ι.injective h); simpa using this)⟩
       have hC_lift : (F c).IsClique (C.map liftEmb) := hG_lift c C hC.1
       have hcl_le : (G c).cliqueNum ≤ (F c).cliqueNum := by

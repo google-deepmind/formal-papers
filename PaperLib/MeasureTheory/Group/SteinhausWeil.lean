@@ -84,6 +84,11 @@ Lebesgue null-measurable.
   `MeasureTheory.interior_range_ratCast_sub_self`,
   `MeasureTheory.exists_addMonoidHom_real_not_continuous_and_not_nullMeasurable`:
   sharpness and separation witnesses on `ℝ` and `ℚ`.
+
+## References
+
+* Tom Meyerovitch, Omri Nisan Solan, *Automatic continuity of Polynomial maps and cocycles*,
+  arXiv:2306.15979 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -628,7 +633,7 @@ theorem subgroup_eq_top_of_nullMeasurableSet_haar_pos [ConnectedSpace G] (μ : M
   rcases haar_subgroup_eq_zero_or_isClopen μ H hH with h0 | hcl
   · exact absurd h0 hHpos.ne'
   · exact SetLike.ext' <|
-      (isClopen_iff.mp hcl).resolve_left (Set.nonempty_iff_ne_empty.mp ⟨1, H.one_mem⟩)
+      (isClopen_iff.mp hcl).resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨1, H.one_mem⟩)
 
 /-- **Connectedness rigidity for null-measurable subgroups (`σ`-finite form)**: on a connected
 locally compact Borel group `G` with a `σ`-finite left Haar measure `μ` inner regular on

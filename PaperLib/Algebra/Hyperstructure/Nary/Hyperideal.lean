@@ -75,6 +75,8 @@ under standard Lean axioms:
   **5**, Springer, 2003, doi:10.1007/978-1-4757-3714-1.
 * B. Davvaz, *Polygroup Theory and Related Systems*, World Scientific, 2012,
   doi:10.1142/8593.
+* M. Anbarloei, *Extensions of $n$-ary prime hyperideals via an $n$-ary multiplicative subset in
+  a Krasner $(m,n)$-hyperring*, arXiv:2205.15318 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -236,8 +238,8 @@ theorem neg_mem_of_two_le (hn2 : 2 ≤ n) (I : MNHyperideal R m n) {x : R} (hx :
     · rw [Function.update_of_ne hj1]
       by_cases hj0 : j = i₀
       · subst hj0; simp [a, i₀]
-      · have hne0 : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-        have hne1 : j.1 ≠ 1 := fun h ↦ hj1 (Fin.ext h)
+      · have hne0 : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+        have hne1 : j.val ≠ 1 := fun h ↦ hj1 (Fin.ext h)
         simp [a, hj0, hne0, hne1]
   rw [hupd, CanonicalNaryHypergroup.zero_mem_hadd_pairConst_iff] at hy0
   rwa [← hy0]
@@ -261,63 +263,63 @@ variable {R : Type*} {m : ℕ} [CanonicalNaryHypergroup R m]
 /-- Prefix-folding step for $m$-ary hyperaddition: extending a prefix of length `k` (`1 ≤ k < m`)
 padded with `0` by `v ⟨k, hkm⟩` reduces to `binHadd` with `v ⟨k, hkm⟩`. -/
 theorem hadd_prefix_step (v : Fin m → R) (k : ℕ) (hk : 1 ≤ k) (hkm : k < m) :
-    NaryHyperAdd.hadd (fun j : Fin m ↦ if j.1 < k + 1 then v j else 0) =
-      ⋃ y ∈ NaryHyperAdd.hadd (fun j : Fin m ↦ if j.1 < k then v j else 0),
+    NaryHyperAdd.hadd (fun j : Fin m ↦ if j.val < k + 1 then v j else 0) =
+      ⋃ y ∈ NaryHyperAdd.hadd (fun j : Fin m ↦ if j.val < k then v j else 0),
         NaryHyperAdd.binHadd m y (v ⟨k, hkm⟩) := by
   have hm : 2 ≤ m := CanonicalNaryHypergroup.two_le_m (H := R) (m := m)
   -- Step 1: Build the `(2m - 1)`-tuple `w` encoding the length-`k` prefix followed by `v ⟨k, hkm⟩`.
   let w : Fin (m + (m - 1)) → R := fun t ↦
-    if ht : t.1 < k then v ⟨t.1, by omega⟩ else if t.1 = m then v ⟨k, hkm⟩ else 0
+    if ht : t.val < k then v ⟨t.val, by omega⟩ else if t.val = m then v ⟨k, hkm⟩ else 0
   -- Step 2: Evaluate `slice` and `splice` at slot `0` to expose the binary sum `binHadd m y (v k)`.
   have hslice0 : NaryHyperop.slice m ⟨0, by omega⟩ w =
-      fun j : Fin m ↦ if j.1 < k then v j else 0 := by
+      fun j : Fin m ↦ if j.val < k then v j else 0 := by
     ext j; have hj := j.isLt
     simp only [NaryHyperop.slice_apply, zero_add, w]
-    by_cases hjk : j.1 < k
+    by_cases hjk : j.val < k
     · simp [hjk]
-    · simp [hjk, show j.1 ≠ m by omega]
+    · simp [hjk, show j.val ≠ m by omega]
   have hsplice0 : ∀ y : R,
       NaryHyperop.splice m ⟨0, by omega⟩ w y = pairConst m y (v ⟨k, hkm⟩) 0 := by
     intro y; ext t
     simp only [NaryHyperop.splice_def, pairConst_apply]
-    have hcases : t.1 = 0 ∨ t.1 = 1 ∨ 2 ≤ t.1 := by omega
+    have hcases : t.val = 0 ∨ t.val = 1 ∨ 2 ≤ t.val := by omega
     rcases hcases with ht0 | ht1 | ht2
     · simp [ht0]
     · have hnot : ¬(m < k) := by omega
       have heq : 1 + (m - 1) = m := by omega
       simp [ht1, w, heq, hnot]
-    · have hnot : ¬(t.1 + (m - 1) < k) := by omega
-      have hne : t.1 + (m - 1) ≠ m := by omega
-      have ht0 : t.1 ≠ 0 := by omega
-      have ht1 : t.1 ≠ 1 := by omega
+    · have hnot : ¬(t.val + (m - 1) < k) := by omega
+      have hne : t.val + (m - 1) ≠ m := by omega
+      have ht0 : t.val ≠ 0 := by omega
+      have ht1 : t.val ≠ 1 := by omega
       simp [ht0, ht1, w, hnot, hne]
   -- Step 3: Evaluate `slice` and `splice` at slot `k` to collapse the inner sum to `{v k}`.
   let ik : Fin m := ⟨k, hkm⟩
-  have hik : ik.1 = k := rfl
+  have hik : ik.val = k := rfl
   have hslicek : NaryHyperop.slice m ik w =
       constWith m (0 : R) ⟨m - k, by omega⟩ (v ⟨k, hkm⟩) := by
     ext t
     simp only [NaryHyperop.slice_apply, constWith_apply, Fin.ext_iff, hik, w]
-    by_cases htmk : t.1 = m - k
+    by_cases htmk : t.val = m - k
     · have hnot : ¬(m < k) := by omega
       have heq : k + (m - k) = m := by omega
       simp [htmk, heq, hnot]
-    · have hnot : ¬(k + t.1 < k) := by omega
-      have hne : k + t.1 ≠ m := by omega
+    · have hnot : ¬(k + t.val < k) := by omega
+      have hne : k + t.val ≠ m := by omega
       simp [htmk, hnot, hne]
   have hsplicek : NaryHyperop.splice m ik w (v ⟨k, hkm⟩) =
-      fun j : Fin m ↦ if j.1 < k + 1 then v j else 0 := by
+      fun j : Fin m ↦ if j.val < k + 1 then v j else 0 := by
     ext j
     simp only [NaryHyperop.splice_def, hik]
-    by_cases hjk : j.1 < k
-    · have hjk1 : j.1 < k + 1 := by omega
+    by_cases hjk : j.val < k
+    · have hjk1 : j.val < k + 1 := by omega
       simp [hjk, hjk1, w]
-    · by_cases hjeq : j.1 = k
+    · by_cases hjeq : j.val = k
       · simp only [hjeq, Nat.lt_irrefl, Nat.lt_add_one, ↓reduceIte]
         exact congrArg v (Fin.ext hjeq.symm)
-      · have hnot1 : ¬(j.1 < k + 1) := by omega
-        have hnot2 : ¬(j.1 + (m - 1) < k) := by omega
-        have hne : j.1 + (m - 1) ≠ m := by omega
+      · have hnot1 : ¬(j.val < k + 1) := by omega
+        have hnot2 : ¬(j.val + (m - 1) < k) := by omega
+        have hne : j.val + (m - 1) ≠ m := by omega
         simp [hjk, hjeq, hnot1, w, hnot2, hne]
   -- Step 4: Equate the two nestings by $m$-ary associativity.
   have hassoc := NarySemihypergroup.hadd_assoc (H := R) (m := m) ⟨0, by omega⟩ ik w
@@ -334,7 +336,7 @@ theorem hadd_subset_of_zero_binHadd {S : Set R} (h0 : (0 : R) ∈ S)
     {v : Fin m → R} (hv : ∀ i, v i ∈ S) : NaryHyperAdd.hadd v ⊆ S := by
   have hm : 2 ≤ m := CanonicalNaryHypergroup.two_le_m (H := R) (m := m)
   have hpref : ∀ k : ℕ, k ≤ m →
-      NaryHyperAdd.hadd (fun j : Fin m ↦ if j.1 < k then v j else 0) ⊆ S := by
+      NaryHyperAdd.hadd (fun j : Fin m ↦ if j.val < k then v j else 0) ⊆ S := by
     intro k hk
     induction k with
     | zero =>
@@ -343,13 +345,13 @@ theorem hadd_subset_of_zero_binHadd {S : Set R} (h0 : (0 : R) ∈ S)
       exact h0
     | succ k ih =>
       rcases eq_or_lt_of_le (Nat.zero_le k) with rfl | hkpos
-      · have hfun : (fun j : Fin m ↦ if j.1 < 1 then v j else 0) =
+      · have hfun : (fun j : Fin m ↦ if j.val < 1 then v j else 0) =
             constWith m (0 : R) ⟨0, by omega⟩ (v ⟨0, by omega⟩) := by
           ext j
-          by_cases hj0 : j.1 = 0
+          by_cases hj0 : j.val = 0
           · have hj : j = ⟨0, by omega⟩ := Fin.ext hj0
             simp [hj]
-          · have hnot : ¬(j.1 < 1) := by omega
+          · have hnot : ¬(j.val < 1) := by omega
             have hjne : j ≠ ⟨0, by omega⟩ := fun h ↦ hj0 (congrArg Fin.val h)
             simp [hnot, hjne]
         rw [hfun, CanonicalNaryHypergroup.hadd_constWith_zero, Set.singleton_subset_iff]
@@ -857,105 +859,106 @@ instance instZero (S : KrasnerMNSubhyperring R m n) : Zero ↥S := ⟨⟨0, S.ze
 
 instance instOne (S : KrasnerMNSubhyperring R m n) : One ↥S := ⟨⟨1, S.one_mem⟩⟩
 
-instance instNeg (S : KrasnerMNSubhyperring R m n) : Neg ↥S := ⟨fun x ↦ ⟨-x.1, S.neg_mem x.2⟩⟩
+instance instNeg (S : KrasnerMNSubhyperring R m n) : Neg ↥S :=
+    ⟨fun x ↦ ⟨-x.val, S.neg_mem x.property⟩⟩
 
 instance instNaryHyperAdd (S : KrasnerMNSubhyperring R m n) : NaryHyperAdd ↥S m where
-  hadd v := {z : ↥S | z.1 ∈ NaryHyperAdd.hadd fun i ↦ (v i).1}
+  hadd v := {z : ↥S | z.val ∈ NaryHyperAdd.hadd fun i ↦ (v i).val}
 
 instance instNaryMul (S : KrasnerMNSubhyperring R m n) : NaryMul ↥S n where
-  nmul x := ⟨NaryMul.nmul (fun i ↦ (x i).1), S.nmul_mem fun i ↦ (x i).2⟩
+  nmul x := ⟨NaryMul.nmul (fun i ↦ (x i).val), S.nmul_mem fun i ↦ (x i).property⟩
 
 /-- Coercion of `0 : ↥S` to `R`. -/
-@[simp] lemma coe_zero (S : KrasnerMNSubhyperring R m n) : (0 : ↥S).1 = 0 := rfl
+@[simp] lemma coe_zero (S : KrasnerMNSubhyperring R m n) : (0 : ↥S).val = 0 := rfl
 
 /-- Coercion of `1 : ↥S` to `R`. -/
-@[simp] lemma coe_one (S : KrasnerMNSubhyperring R m n) : (1 : ↥S).1 = 1 := rfl
+@[simp] lemma coe_one (S : KrasnerMNSubhyperring R m n) : (1 : ↥S).val = 1 := rfl
 
 /-- Coercion of `-x` in `↥S` to `R`. -/
-@[simp] lemma coe_neg (S : KrasnerMNSubhyperring R m n) (x : ↥S) : (-x : ↥S).1 = -x.1 := rfl
+@[simp] lemma coe_neg (S : KrasnerMNSubhyperring R m n) (x : ↥S) : (-x : ↥S).val = -x.val := rfl
 
 /-- Coercion of `NaryMul.nmul x` in `↥S` to `R`. -/
 @[simp] lemma coe_nmul (S : KrasnerMNSubhyperring R m n) (x : Fin n → ↥S) :
-    (NaryMul.nmul x : ↥S).1 = NaryMul.nmul (fun i ↦ (x i).1) := rfl
+    (NaryMul.nmul x : ↥S).val = NaryMul.nmul (fun i ↦ (x i).val) := rfl
 
 private lemma coe_splice {k : ℕ} (S : KrasnerMNSubhyperring R m n) (i : Fin k)
     (v : Fin (k + (k - 1)) → ↥S) (y : ↥S) :
-    (fun t ↦ (NaryHyperop.splice k i v y t).1) =
-      NaryHyperop.splice k i (fun t ↦ (v t).1) y.1 := by
+    (fun t ↦ (NaryHyperop.splice k i v y t).val) =
+      NaryHyperop.splice k i (fun t ↦ (v t).val) y.val := by
   ext t; simp only [NaryHyperop.splice_def]; split_ifs <;> rfl
 
 private lemma coe_update {k : ℕ} (S : KrasnerMNSubhyperring R m n) (a : Fin k → ↥S)
     (i : Fin k) (y : ↥S) :
-    (fun j ↦ (Function.update a i y j).1) = Function.update (fun j ↦ (a j).1) i y.1 := by
+    (fun j ↦ (Function.update a i y j).val) = Function.update (fun j ↦ (a j).val) i y.val := by
   ext j; by_cases hj : j = i <;> simp [hj]
 
 private lemma coe_constWith {k : ℕ} (S : KrasnerMNSubhyperring R m n) (e : ↥S) (i : Fin k)
     (x : ↥S) :
-    (fun j ↦ (constWith k e i x j).1) = constWith k e.1 i x.1 := by
+    (fun j ↦ (constWith k e i x j).val) = constWith k e.val i x.val := by
   ext j; by_cases hj : j = i <;> simp [hj]
 
 private lemma coe_pairConst {k : ℕ} (S : KrasnerMNSubhyperring R m n) (a b e : ↥S) :
-    (fun j ↦ (pairConst k a b e j).1) = pairConst k a.1 b.1 e.1 := by
+    (fun j ↦ (pairConst k a b e j).val) = pairConst k a.val b.val e.val := by
   ext j; simp only [pairConst_apply]; split_ifs <;> rfl
 
 private lemma mem_nestAt_subtype_iff (S : KrasnerMNSubhyperring R m n) (i : Fin m)
     (v : Fin (m + (m - 1)) → ↥S) (z : ↥S) :
     z ∈ NaryHyperop.nestAt NaryHyperAdd.hadd i v ↔
-      z.1 ∈ NaryHyperop.nestAt NaryHyperAdd.hadd i (fun t ↦ (v t).1) := by
+      z.val ∈ NaryHyperop.nestAt NaryHyperAdd.hadd i (fun t ↦ (v t).val) := by
   simp only [NaryHyperop.mem_nestAt_iff]
   constructor
   · rintro ⟨y, hy, hz⟩
-    refine ⟨y.1, hy, ?_⟩
-    change z.1 ∈ NaryHyperAdd.hadd fun t ↦ (NaryHyperop.splice m i v y t).1 at hz
+    refine ⟨y.val, hy, ?_⟩
+    change z.val ∈ NaryHyperAdd.hadd fun t ↦ (NaryHyperop.splice m i v y t).val at hz
     rwa [coe_splice] at hz
   · rintro ⟨u, hu, hzu⟩
-    have huS : u ∈ S := S.hadd_mem (fun t ↦ (v _).2) hu
+    have huS : u ∈ S := S.hadd_mem (fun t ↦ (v _).property) hu
     refine ⟨⟨u, huS⟩, hu, ?_⟩
-    change z.1 ∈ NaryHyperAdd.hadd fun t ↦ (NaryHyperop.splice m i v ⟨u, huS⟩ t).1
+    change z.val ∈ NaryHyperAdd.hadd fun t ↦ (NaryHyperop.splice m i v ⟨u, huS⟩ t).val
     rw [coe_splice]
     exact hzu
 
 instance instCanonicalNaryHypergroup (S : KrasnerMNSubhyperring R m n) :
     CanonicalNaryHypergroup ↥S m where
   hadd_total v := by
-    obtain ⟨z, hz⟩ := CanonicalNaryHypergroup.hadd_nonempty (fun i ↦ (v i).1)
-    exact ⟨⟨z, S.hadd_mem (fun i ↦ (v i).2) hz⟩, hz⟩
+    obtain ⟨z, hz⟩ := CanonicalNaryHypergroup.hadd_nonempty (fun i ↦ (v i).val)
+    exact ⟨⟨z, S.hadd_mem (fun i ↦ (v i).property) hz⟩, hz⟩
   hadd_assoc i j v := by
     ext z
     rw [mem_nestAt_subtype_iff, mem_nestAt_subtype_iff,
-      NarySemihypergroup.hadd_assoc (H := R) i j (fun t ↦ (v t).1)]
+      NarySemihypergroup.hadd_assoc (H := R) i j (fun t ↦ (v t).val)]
   hadd_quasi a b i := by
     obtain ⟨x, hxS, hbx⟩ := MNHyperideal.hadd_quasi_of_closed (S := (S : Set R))
       (fun _ hx ↦ S.neg_mem hx) (fun _ hv ↦ S.hadd_mem hv)
-      (a := fun j ↦ (a j).1) (fun j ↦ (a j).2) b.2 i
+      (a := fun j ↦ (a j).val) (fun j ↦ (a j).property) b.property i
     refine ⟨⟨x, hxS⟩, ?_⟩
-    change b.1 ∈ NaryHyperAdd.hadd fun j ↦ (Function.update a i ⟨x, hxS⟩ j).1
+    change b.val ∈ NaryHyperAdd.hadd fun j ↦ (Function.update a i ⟨x, hxS⟩ j).val
     rwa [coe_update]
   two_le_m := CanonicalNaryHypergroup.two_le_m (H := R) (m := m)
   hadd_comm σ v := by
     ext z
-    change z.1 ∈ NaryHyperAdd.hadd ((fun i ↦ (v i).1) ∘ σ) ↔
-      z.1 ∈ NaryHyperAdd.hadd (fun i ↦ (v i).1)
+    change z.val ∈ NaryHyperAdd.hadd ((fun i ↦ (v i).val) ∘ σ) ↔
+      z.val ∈ NaryHyperAdd.hadd (fun i ↦ (v i).val)
     rw [CanonicalNaryHypergroup.hadd_perm]
   zero_scalar i x := by
     ext z
     simp only [Set.mem_singleton_iff, Subtype.ext_iff]
-    change z.1 ∈ NaryHyperAdd.hadd (fun j ↦ (constWith m (0 : ↥S) i x j).1) ↔ z.1 = x.1
+    change z.val ∈ NaryHyperAdd.hadd (fun j ↦ (constWith m (0 : ↥S) i x j).val) ↔ z.val = x.val
     rw [coe_constWith, coe_zero, CanonicalNaryHypergroup.hadd_constWith_zero,
       Set.mem_singleton_iff]
   zero_mem_hadd_neg x := by
-    change (0 : ↥S).1 ∈ NaryHyperAdd.hadd (fun j ↦ (pairConst m x (-x) 0 j).1)
+    change (0 : ↥S).val ∈ NaryHyperAdd.hadd (fun j ↦ (pairConst m x (-x) 0 j).val)
     rw [coe_pairConst, coe_zero, coe_neg]
-    exact CanonicalNaryHypergroup.zero_mem_hadd_neg x.1
+    exact CanonicalNaryHypergroup.zero_mem_hadd_neg x.val
   neg_unique x y hy := by
-    change (0 : ↥S).1 ∈ NaryHyperAdd.hadd (fun j ↦ (pairConst m x y 0 j).1) at hy
+    change (0 : ↥S).val ∈ NaryHyperAdd.hadd (fun j ↦ (pairConst m x y 0 j).val) at hy
     rw [coe_pairConst, coe_zero] at hy
-    exact Subtype.ext (CanonicalNaryHypergroup.neg_unique x.1 y.1 hy)
+    exact Subtype.ext (CanonicalNaryHypergroup.neg_unique x.val y.val hy)
   hadd_rev x v i hx := by
-    change (v i).1 ∈ NaryHyperAdd.hadd
-      (fun j ↦ (Function.update (fun k ↦ -(v k)) i x j).1)
+    change (v i).val ∈ NaryHyperAdd.hadd
+      (fun j ↦ (Function.update (fun k ↦ -(v k)) i x j).val)
     rw [coe_update]
-    exact CanonicalNaryHypergroup.hadd_rev x.1 (fun k ↦ (v k).1) i hx
+    exact CanonicalNaryHypergroup.hadd_rev x.val (fun k ↦ (v k).val) i hx
 
 /-- Canonical inclusion homomorphism `↥S → R`. -/
 @[expose]
@@ -967,13 +970,13 @@ def subtype (S : KrasnerMNSubhyperring R m n) : KrasnerMNHom ↥S R m n where
     constructor
     · rintro ⟨w, hwS, hw, rfl⟩; exact hw
     · intro hz
-      have hzS : z ∈ S := S.hadd_mem (fun i ↦ (x i).2) hz
+      have hzS : z ∈ S := S.hadd_mem (fun i ↦ (x i).property) hz
       exact ⟨z, hzS, hz, rfl⟩
   map_nmul' _ := rfl
 
 /-- Evaluation of `KrasnerMNSubhyperring.subtype`. -/
 @[simp, grind =] theorem subtype_apply (S : KrasnerMNSubhyperring R m n) (x : ↥S) :
-    S.subtype x = x.1 := rfl
+    S.subtype x = x.val := rfl
 
 /-- `KrasnerMNSubhyperring.subtype` preserves `1`. -/
 theorem subtype_one (S : KrasnerMNSubhyperring R m n) : S.subtype 1 = 1 := rfl
@@ -990,13 +993,13 @@ variable {R : Type*} {m n : ℕ} [CanonicalNaryHypergroup R m] [CommNarySemigrou
 instance instCommNarySemigroup (S : KrasnerMNSubhyperring R m n) : CommNarySemigroup ↥S n where
   nmul_assoc i j v := by
     ext
-    change (NaryMul.nmul (NaryHyperop.splice n i v (NaryMul.nmul (NaryHyperop.slice n i v)))).1 =
-      (NaryMul.nmul (NaryHyperop.splice n j v (NaryMul.nmul (NaryHyperop.slice n j v)))).1
+    change (NaryMul.nmul (NaryHyperop.splice n i v (NaryMul.nmul (NaryHyperop.slice n i v)))).val =
+      (NaryMul.nmul (NaryHyperop.splice n j v (NaryMul.nmul (NaryHyperop.slice n j v)))).val
     simp only [coe_nmul, coe_splice]
-    exact NarySemigroup.nmul_assoc (R := R) i j (fun t ↦ (v t).1)
+    exact NarySemigroup.nmul_assoc (R := R) i j (fun t ↦ (v t).val)
   nmul_comm σ x := by
     ext
-    exact CommNarySemigroup.nmul_comm (R := R) σ (fun t ↦ (x t).1)
+    exact CommNarySemigroup.nmul_comm (R := R) σ (fun t ↦ (x t).val)
 
 instance instUnitalCommKrasnerMNHyperring (S : KrasnerMNSubhyperring R m n)
     [UnitalCommKrasnerMNHyperring R m n] : UnitalCommKrasnerMNHyperring ↥S m n where
@@ -1006,33 +1009,33 @@ instance instUnitalCommKrasnerMNHyperring (S : KrasnerMNSubhyperring R m n)
     ext z
     simp only [NaryMulop.mem_nmulAt_iff]
     have d := KrasnerMNHyperring.nmul_hadd (R := R) (m := m) (n := n)
-      (fun j ↦ (a j).1) i (fun j ↦ (x j).1)
-    have hfun : (fun j ↦ (NaryMul.nmul (Function.update a i (x j)) : ↥S).1) =
-        fun j ↦ NaryMul.nmul (Function.update (fun t ↦ (a t).1) i (x j).1) := by
+      (fun j ↦ (a j).val) i (fun j ↦ (x j).val)
+    have hfun : (fun j ↦ (NaryMul.nmul (Function.update a i (x j)) : ↥S).val) =
+        fun j ↦ NaryMul.nmul (Function.update (fun t ↦ (a t).val) i (x j).val) := by
       ext j; rw [coe_nmul, coe_update]
     constructor
     · rintro ⟨y, hy, rfl⟩
-      change (NaryMul.nmul (Function.update a i y) : ↥S).1 ∈
-        NaryHyperAdd.hadd fun j ↦ (NaryMul.nmul (Function.update a i (x j)) : ↥S).1
+      change (NaryMul.nmul (Function.update a i y) : ↥S).val ∈
+        NaryHyperAdd.hadd fun j ↦ (NaryMul.nmul (Function.update a i (x j)) : ↥S).val
       rw [coe_nmul, coe_update, hfun, ← d]
-      exact ⟨y.1, hy, rfl⟩
+      exact ⟨y.val, hy, rfl⟩
     · intro hz
-      change z.1 ∈
-        NaryHyperAdd.hadd fun j ↦ (NaryMul.nmul (Function.update a i (x j)) : ↥S).1 at hz
+      change z.val ∈
+        NaryHyperAdd.hadd fun j ↦ (NaryMul.nmul (Function.update a i (x j)) : ↥S).val at hz
       rw [hfun, ← d] at hz
       rcases hz with ⟨y, hy, hzy⟩
-      have hyS : y ∈ S := S.hadd_mem (fun j ↦ (x j).2) hy
+      have hyS : y ∈ S := S.hadd_mem (fun j ↦ (x j).property) hy
       exact ⟨⟨y, hyS⟩, hy, Subtype.ext (by rw [coe_nmul, coe_update]; exact hzy)⟩
   zero_nmul x i := by
     ext
-    change (NaryMul.nmul (Function.update x i 0) : ↥S).1 = (0 : ↥S).1
+    change (NaryMul.nmul (Function.update x i 0) : ↥S).val = (0 : ↥S).val
     rw [coe_nmul, coe_update, coe_zero]
-    exact KrasnerMNHyperring.zero_nmul (R := R) (m := m) (n := n) (fun j ↦ (x j).1) i
+    exact KrasnerMNHyperring.zero_nmul (R := R) (m := m) (n := n) (fun j ↦ (x j).val) i
   nmul_one i x := by
     ext
-    change (NaryMul.nmul (constWith n (1 : ↥S) i x) : ↥S).1 = x.1
+    change (NaryMul.nmul (constWith n (1 : ↥S) i x) : ↥S).val = x.val
     rw [coe_nmul, coe_constWith, coe_one]
-    exact UnitalCommKrasnerMNHyperring.nmul_one (R := R) (m := m) (n := n) i x.1
+    exact UnitalCommKrasnerMNHyperring.nmul_one (R := R) (m := m) (n := n) i x.val
 
 end Comm
 

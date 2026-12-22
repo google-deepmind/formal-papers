@@ -19,6 +19,12 @@ Foundational definitions and upper `L^p` mapping properties for shift-invariant 
 - Stability predicates (`HasStableShiftsLp`, `HasStableIntegerShifts`, `HasStableScaledShifts`),
   continuous `L^∞` supremum identity (`eLpNorm_top_toReal_eq_iSup`), and
   `HasStableShiftsLp.iSup_bounds_of_top`.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -512,7 +518,7 @@ theorem exists_upper_bound_shiftSeries_lp {g : ℝ → ℂ} (hg : MemWienerShift
         ← Real.rpow_mul (norm_nonneg c), mul_one_div_cancel hq0.ne', Real.rpow_one,
         ← ENNReal.ofReal_mul hS0]
       exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hSB (norm_nonneg c))
-    exact ⟨memLp_iff.mpr (hel.trans_lt ENNReal.ofReal_lt_top),
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).mpr (hel.trans_lt ENNReal.ofReal_lt_top),
       (ENNReal.toReal_mono ENNReal.ofReal_ne_top hel).trans_eq
         (ENNReal.toReal_ofReal (mul_nonneg hB0 (norm_nonneg c)))⟩
 

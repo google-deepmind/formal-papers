@@ -27,6 +27,11 @@ standard Lean axioms, together with `HasSum`, `Summable`, `tsum`, real (`Real.ex
   `Polynomial.tsum_genLaguerre_sub_mul_pow_complex`: specialization to `ℂ` with `Complex.exp`.
 * `Polynomial.tsum_genLaguerre_sub_mul_pow_real_witness`: non-vacuity witness at `m = 1`,
   `x = 1`, `y = 1 / 2`.
+
+## References
+
+* Nick Laskin, *Stretched Coherent States*, arXiv:2302.07563 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

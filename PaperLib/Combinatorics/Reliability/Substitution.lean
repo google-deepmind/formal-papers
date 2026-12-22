@@ -44,6 +44,11 @@ subgraphs of `G` and `H`.
   `Graph.reliability_edgeSubst_eq_sum`, `Graph.reliability_edgeSubst_of_mul_eq`,
   `Graph.reliability_edgeSubst_of_isUnit`, `Graph.reliability_edgeSubst`:
   polynomial, commutative-ring, and rational edge-substitution identities.
+
+## References
+
+* Pjotr Buys, *Density of reliability roots of simple graphs in the unit disk*, arXiv:2604.07541
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -842,7 +847,7 @@ theorem reliabilityPoly_edgeSubst {G : Graph α β} {H : Graph γ δ}
   have hrhs_expand :
       (∑ S ∈ C_G, (∑ T ∈ C_H, W T) ^ S.card * (∑ T ∈ D_H, W T) ^ (E_G.card - S.card)) =
       ∑ sp ∈ C_G.sigma (fun S ↦ E_G.pi fun e ↦ if e ∈ S then C_H else D_H),
-        ∏ x ∈ E_G.attach, W (sp.2 x.1 x.2) := by
+        ∏ x ∈ E_G.attach, W (sp.2 x.val x.property) := by
     rw [Finset.sum_sigma]
     refine Finset.sum_congr rfl fun S hS ↦ ?_
     have hSE : S ⊆ E_G := (Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1)

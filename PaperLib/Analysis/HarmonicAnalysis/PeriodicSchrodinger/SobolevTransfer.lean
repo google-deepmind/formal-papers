@@ -27,6 +27,11 @@ Conditional dyadic Sobolev $L^4(\mathbb{T}, d\mu_\gamma)$ maximal transfer on `U
   `AddCircle.sobolevNormFinset_empty`, `AddCircle.sobolevNormFinset_nonneg`.
 * `AddCircle.eLpNorm_periodicSchrodingerMax_fractal_of_dyadic`,
   `AddCircle.eLpNorm_periodicSchrodingerMax_fractal_of_conjecture`.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

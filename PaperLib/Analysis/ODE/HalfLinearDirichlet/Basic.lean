@@ -42,6 +42,11 @@ for real exponents $p > 1$ and positive continuous weights $P, q$ on an interval
   `ODE.exists_isHalfLinearWeightSolOn_witness`, `ODE.not_isHalfLinearWeightSolOn_witness`:
   constant-weight `Real.sinP` Dirichlet eigenfunctions, exact interior zero counts, and positive
   and negative benchmark witnesses.
+
+## References
+
+* Anderson L. A. de Araujo, *Asymptotic behavior for the radial eigenvalues of p-Laplacian in
+  certain annular domains*, arXiv:1705.05182 (2017) (source licensed under CC0 1.0).
 -/
 
 public section

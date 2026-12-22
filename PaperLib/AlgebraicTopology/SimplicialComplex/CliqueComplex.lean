@@ -36,6 +36,12 @@ four-cycle (no-square) condition and flag-no-square simplicial complexes.
   `SimpleGraph.not_hasChordalFourCycles_cycleGraph_four`,
   `SimpleGraph.not_isFlagNoSquare_cliqueComplex_cycleGraph_four`:
   concrete `Fin 3` and `Fin 4` separation witnesses.
+
+## References
+
+* Laia Amorós, Oleksandra Gasanova, Laura Jakobsson, *A machine learning approach to commutative
+  algebra: Distinguishing table vs non-table ideals*, arXiv:2109.11417 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

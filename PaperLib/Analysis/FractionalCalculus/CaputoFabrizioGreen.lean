@@ -23,6 +23,11 @@ interval integrability, and causal integral decomposition.
   `ODE.intervalIntegrable_caputoFabrizioDirichletGreenKernel_mul_of_continuousOn`,
   `ODE.integral_caputoFabrizioDirichletGreenKernel_mul_eq_add`,
   `ODE.integral_caputoFabrizioDirichletGreenKernel_mul_eq_sub`.
+
+## References
+
+* Zaid Laadjal, *Note on a Lyapunov-type inequality for a fractional boundary value problem with
+  Caputo-Fabrizio derivative*, arXiv:1907.06599 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

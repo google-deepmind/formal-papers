@@ -363,7 +363,7 @@ lemma Submodule.euclideanIsometryOfFinrank_def (M : Submodule 𝕜 E) [FiniteDim
   ext v
   simp only [LinearMap.mem_range, LinearIsometry.coe_toLinearMap,
     Submodule.euclideanIsometryOfFinrank_apply]
-  refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ (M.euclideanEquivOfFinrank hn u).2, fun hv ↦ ?_⟩
+  refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ (M.euclideanEquivOfFinrank hn u).property, fun hv ↦ ?_⟩
   refine ⟨(M.euclideanEquivOfFinrank hn).symm ⟨v, hv⟩, ?_⟩
   simp
 

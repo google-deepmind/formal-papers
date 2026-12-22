@@ -56,6 +56,11 @@ quasicontinuous dcpos in their specialization order
   `TopologicalSpace.instIsDirectedSpaceWithScottNat`,
   `TopologicalSpace.not_isDirectedSpace_cofinite_nat`: `[Nontrivial]` positive and negative
   witnesses.
+
+## References
+
+* Z. Lyu, X. Xie, H. Kou, *A Note on the Category of c-spaces*, arXiv:2211.12734 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -40,6 +40,11 @@ for arbitrary universe-polymorphic vertex types, building on
   `Digraph.Subgraph.IsOutArborescence.of_le_of_forall_reachable`,
   `Digraph.Subgraph.IsOutArborescence.sup_dipath`,
   `Digraph.Subgraph.IsOutComb.of_ray_and_teeth`
+
+## References
+
+* Matthias Hamann, Karl Heuer, *An End Degree for Digraphs*, arXiv:2412.01514 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,19 +86,19 @@ theorem IsAsymmetric.anti {T₁ T₂ : Subgraph D} (hle : T₁ ≤ T₂) (h : T�
 
 /-- The inclusive underlying simple graph of a subdigraph `T` on its vertex subtype `T.verts`. -/
 def underlyingGraph (T : Subgraph D) : SimpleGraph T.verts where
-  Adj u v := u ≠ v ∧ (T.Adj u.1 v.1 ∨ T.Adj v.1 u.1)
+  Adj u v := u ≠ v ∧ (T.Adj u.val v.val ∨ T.Adj v.val u.val)
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `Subgraph.underlyingGraph`. -/
 lemma underlyingGraph_def (T : Subgraph D) :
     T.underlyingGraph =
-      ⟨fun u v ↦ u ≠ v ∧ (T.Adj u.1 v.1 ∨ T.Adj v.1 u.1),
+      ⟨fun u v ↦ u ≠ v ∧ (T.Adj u.val v.val ∨ T.Adj v.val u.val),
         ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩, ⟨fun _ h ↦ h.1 rfl⟩⟩ := rfl
 
 /-- Adjacency in `T.underlyingGraph` forgets arc orientation between distinct vertices. -/
 @[simp, grind =] theorem underlyingGraph_adj (T : Subgraph D) (u v : T.verts) :
-    T.underlyingGraph.Adj u v ↔ u ≠ v ∧ (T.Adj u.1 v.1 ∨ T.Adj v.1 u.1) := .rfl
+    T.underlyingGraph.Adj u v ↔ u ≠ v ∧ (T.Adj u.val v.val ∨ T.Adj v.val u.val) := .rfl
 
 /-- Arc reversal induces a canonical simple-graph isomorphism on `underlyingGraph`. -/
 def underlyingGraphReverseIso (T : Subgraph D) :
@@ -110,16 +115,16 @@ def underlyingGraphReverseIso (T : Subgraph D) :
 @[simp] theorem isTree_underlyingGraph_reverse_iff (T : Subgraph D) :
     T.reverse.underlyingGraph.IsTree ↔ T.underlyingGraph.IsTree := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : Nonempty T.verts := h.1.nonempty
-    exact ⟨⟨fun u v ↦ (h.1.preconnected
+  · have : Nonempty T.verts := h.connected.nonempty
+    exact ⟨⟨fun u v ↦ (h.connected.preconnected
         (T.underlyingGraphReverseIso.symm u) (T.underlyingGraphReverseIso.symm v)).elim fun w ↦
       ⟨w.map T.underlyingGraphReverseIso.toHom⟩⟩,
-      T.underlyingGraphReverseIso.isAcyclic_iff.mp h.2⟩
-  · have : Nonempty T.reverse.verts := h.1.nonempty
-    exact ⟨⟨fun u v ↦ (h.1.preconnected
+      T.underlyingGraphReverseIso.isAcyclic_iff.mp h.isAcyclic⟩
+  · have : Nonempty T.reverse.verts := h.connected.nonempty
+    exact ⟨⟨fun u v ↦ (h.connected.preconnected
         (T.underlyingGraphReverseIso u) (T.underlyingGraphReverseIso v)).elim fun w ↦
       ⟨w.map T.underlyingGraphReverseIso.symm.toHom⟩⟩,
-      T.underlyingGraphReverseIso.isAcyclic_iff.mpr h.2⟩
+      T.underlyingGraphReverseIso.isAcyclic_iff.mpr h.isAcyclic⟩
 
 /-- A subdigraph `T` is an oriented tree if it is asymmetric, has nonempty vertex set, and has a
 tree as its underlying simple graph. -/
@@ -209,7 +214,7 @@ lemma isInStar_def (S : Subgraph D) (c : V) : S.IsInStar c ↔ S.reverse.IsOutSt
 def IsSubdividedInfiniteOutStar (S : Subgraph D) (c : V) (L : Set V) : Prop :=
   L.Infinite ∧ c ∉ L ∧ ∃ P : L → Subgraph D,
     S = ⨆ ℓ : L, P ℓ ∧
-    (∀ ℓ : L, (P ℓ).IsABDipath {c} {ℓ.1}) ∧
+    (∀ ℓ : L, (P ℓ).IsABDipath {c} {ℓ.val}) ∧
     Pairwise fun ℓ₁ ℓ₂ ↦ (P ℓ₁).verts ∩ (P ℓ₂).verts = {c}
 
 /-- Definitional unfolding of `Subgraph.IsSubdividedInfiniteOutStar`. -/
@@ -217,7 +222,7 @@ lemma isSubdividedInfiniteOutStar_def (S : Subgraph D) (c : V) (L : Set V) :
     S.IsSubdividedInfiniteOutStar c L ↔
       L.Infinite ∧ c ∉ L ∧ ∃ P : L → Subgraph D,
         S = ⨆ ℓ : L, P ℓ ∧
-        (∀ ℓ : L, (P ℓ).IsABDipath {c} {ℓ.1}) ∧
+        (∀ ℓ : L, (P ℓ).IsABDipath {c} {ℓ.val}) ∧
         Pairwise fun ℓ₁ ℓ₂ ↦ (P ℓ₁).verts ∩ (P ℓ₂).verts = {c} := .rfl
 
 /-- A subdigraph `S` is a subdivided infinite in-star with center `c` and leaf set `L` if
@@ -244,7 +249,7 @@ def IsOutComb (C : Subgraph D) (x : V) (T : Set V) : Prop :=
   C.IsOutArborescence x ∧ T.Infinite ∧ ∃ (R : Subgraph D) (P : T → Subgraph D),
     R ≤ C ∧ R.IsRay ∧ x ∈ R.verts ∧ R.inNeighborSet x = ∅ ∧
     C = R ⊔ ⨆ t : T, P t ∧
-    (∀ t : T, (P t).IsABDipath R.verts {t.1}) ∧
+    (∀ t : T, (P t).IsABDipath R.verts {t.val}) ∧
     Pairwise fun t₁ t₂ ↦ Disjoint (P t₁).verts (P t₂).verts
 
 /-- Definitional unfolding of `Subgraph.IsOutComb`. -/
@@ -253,7 +258,7 @@ lemma isOutComb_def (C : Subgraph D) (x : V) (T : Set V) :
       C.IsOutArborescence x ∧ T.Infinite ∧ ∃ (R : Subgraph D) (P : T → Subgraph D),
         R ≤ C ∧ R.IsRay ∧ x ∈ R.verts ∧ R.inNeighborSet x = ∅ ∧
         C = R ⊔ ⨆ t : T, P t ∧
-        (∀ t : T, (P t).IsABDipath R.verts {t.1}) ∧
+        (∀ t : T, (P t).IsABDipath R.verts {t.val}) ∧
         Pairwise fun t₁ t₂ ↦ Disjoint (P t₁).verts (P t₂).verts := .rfl
 
 /-- A subdigraph `C` is an in-comb rooted at `x` with tooth set `T` if `C.reverse` is an out-comb
@@ -311,7 +316,7 @@ theorem IsAsymmetric.connected_underlyingGraph_of_reachable {H : Subgraph D}
       have ha : a ∈ H.verts := (H.adj_verts hadj).1
       exact (ih ha ha).trans (SimpleGraph.Adj.reachable
         ⟨fun h ↦ hasym.ne_of_adj hadj (congrArg Subtype.val h), Or.inl hadj⟩)
-  exact (hw u.1 u.2 u.2).symm.trans (hw v.1 v.2 v.2)
+  exact (hw u.val u.property u.property).symm.trans (hw v.val v.property v.property)
 
 private lemma arrowWalk_length_vertices {V' : Type*} {Q' : V' → V' → Type*} {a b : V'}
     (w : TauCeti.ArrowWalk Q' a b) : w.vertices.length = w.length + 1 := by
@@ -321,12 +326,13 @@ private lemma arrowWalk_length_vertices {V' : Type*} {Q' : V' → V' → Type*} 
 private def arrowWalkToSubParamDipath {H : Subgraph D} {a b : V}
     (w : TauCeti.ArrowWalk H.spanningCoe.AdjHom a b) (hw : w.IsPath) : ParamDipath D where
   len := w.length
-  toFun i := w.vertices[i.1]'(by rw [arrowWalk_length_vertices]; exact i.2)
+  toFun i := w.vertices[i.val]'(by rw [arrowWalk_length_vertices]; exact i.isLt)
   injective' i j hij := by
     rw [TauCeti.ArrowWalk.isPath_def] at hw
     exact Fin.ext ((List.Nodup.getElem_inj_iff hw).mp hij)
-  adj' i := H.adj_sub ((List.isChain_iff_getElem.mp w.isChain_vertices) i.1
-    (by rw [arrowWalk_length_vertices]; exact Nat.succ_lt_succ i.2)).some.down
+  adj' i := H.adj_sub ((List.isChain_iff_getElem.mp
+      (@Quiver.Path.isChain_vertices V ⟨H.spanningCoe.AdjHom⟩ _ _ w)) i.val
+    (by rw [arrowWalk_length_vertices]; exact Nat.succ_lt_succ i.isLt)).some.down
 
 private lemma arrowWalkToSubParamDipath_start {H : Subgraph D} {a b : V}
     (w : TauCeti.ArrowWalk H.spanningCoe.AdjHom a b) (hw : w.IsPath) :
@@ -348,12 +354,13 @@ private lemma arrowWalkToSubParamDipath_end {H : Subgraph D} {a b : V}
 private lemma arrowWalkToSubParamDipath_le {H : Subgraph D} {a b : V} (ha : a ∈ H.verts)
     (w : TauCeti.ArrowWalk H.spanningCoe.AdjHom a b) (hw : w.IsPath) :
     (arrowWalkToSubParamDipath w hw).toSubgraph ≤ H := by
-  have hch := List.isChain_iff_getElem.mp w.isChain_vertices
+  have hch :=
+    List.isChain_iff_getElem.mp (@Quiver.Path.isChain_vertices V ⟨H.spanningCoe.AdjHom⟩ _ _ w)
   have hadj : ∀ i : Fin w.length, H.Adj
-      (w.vertices[i.1]'(by rw [arrowWalk_length_vertices]; omega))
-      (w.vertices[i.1 + 1]'(by rw [arrowWalk_length_vertices]; omega)) := fun i ↦
-    (hch i.1 (by rw [arrowWalk_length_vertices]; omega)).some.down
-  refine ⟨?_, fun _ _ ⟨i, hu, hv⟩ ↦ hu ▸ hv ▸ hadj i⟩
+      (w.vertices[i.val]'(by rw [arrowWalk_length_vertices]; omega))
+      (w.vertices[i.val + 1]'(by rw [arrowWalk_length_vertices]; omega)) := fun i ↦
+    (hch i.val (by rw [arrowWalk_length_vertices]; omega)).some.down
+  refine ⟨?_, fun _ _ ⟨i, hu, hv⟩ ↦ by dsimp only at hu hv; exact hu ▸ hv ▸ hadj i⟩
   rintro v ⟨i, hi⟩; rw [← hi]; rcases i with ⟨_ | k, hk⟩
   · have h0 : (arrowWalkToSubParamDipath w hw).toFun 0 = a := arrowWalkToSubParamDipath_start w hw
     simpa [arrowWalkToSubParamDipath] using h0 ▸ ha
@@ -403,14 +410,14 @@ private lemma paramDipath_isAsymmetric (p : ParamDipath D) : p.toSubgraph.IsAsym
 
 private lemma paramDipath_reflTransGen (p : ParamDipath D) {a b : Fin (p.len + 1)} (hab : a ≤ b) :
     ReflTransGen p.toSubgraph.Adj (p.toFun a) (p.toFun b) := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show a.1 ≤ b.1 from hab)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show a.val ≤ b.val from hab)
   induction d generalizing b with
   | zero => have heq : a = b := Fin.ext (by omega); subst heq; exact .refl
   | succ d ih =>
-    let prev : Fin (p.len + 1) := ⟨a.1 + d, by omega⟩
+    let prev : Fin (p.len + 1) := ⟨a.val + d, by omega⟩
     have hstep : p.toSubgraph.Adj (p.toFun prev) (p.toFun b) :=
-      ⟨⟨a.1 + d, by omega⟩, rfl, congrArg p.toFun (Fin.ext (by dsimp; omega))⟩
-    exact (ih (b := prev) (by change a.1 ≤ a.1 + d; omega) rfl).tail hstep
+      ⟨⟨a.val + d, by omega⟩, rfl, congrArg p.toFun (Fin.ext (by dsimp; omega))⟩
+    exact (ih (b := prev) (by change a.val ≤ a.val + d; omega) rfl).tail hstep
 
 /-- Every parameterized dipath defines an out-arborescence rooted at its start vertex. -/
 theorem paramDipath_isOutArborescence (p : ParamDipath D) :
@@ -419,22 +426,22 @@ theorem paramDipath_isOutArborescence (p : ParamDipath D) :
   have hasym := paramDipath_isAsymmetric p
   have hreach : ∀ y ∈ p.toSubgraph.verts, ReflTransGen p.toSubgraph.Adj p.startVertex y := by
     rintro _ ⟨i, rfl⟩; exact paramDipath_reflTransGen p (Fin.zero_le i)
-  let idxOf (v : p.toSubgraph.verts) : Fin (p.len + 1) := Classical.choose v.2
-  have hidxOf : ∀ v : p.toSubgraph.verts, p.toFun (idxOf v) = v.1 :=
-    fun v ↦ Classical.choose_spec v.2
+  let idxOf (v : p.toSubgraph.verts) : Fin (p.len + 1) := Classical.choose v.property
+  have hidxOf : ∀ v : p.toSubgraph.verts, p.toFun (idxOf v) = v.val :=
+    fun v ↦ Classical.choose_spec v.property
   let f : p.toSubgraph.verts ↪ ℕ :=
-    ⟨fun v ↦ (idxOf v).1, fun u v huv ↦ Subtype.ext ((hidxOf u).symm.trans
+    ⟨fun v ↦ (idxOf v).val, fun u v huv ↦ Subtype.ext ((hidxOf u).symm.trans
       ((congrArg p.toFun (Fin.ext huv)).trans (hidxOf v)))⟩
   let emb : p.toSubgraph.underlyingGraph ↪g natLineGraph :=
     RelEmbedding.mk f (by
       intro u v
-      change ((idxOf u).1 + 1 = (idxOf v).1 ∨ (idxOf v).1 + 1 = (idxOf u).1) ↔
-        u ≠ v ∧ (p.toSubgraph.Adj u.1 v.1 ∨ p.toSubgraph.Adj v.1 u.1)
+      change ((idxOf u).val + 1 = (idxOf v).val ∨ (idxOf v).val + 1 = (idxOf u).val) ↔
+        u ≠ v ∧ (p.toSubgraph.Adj u.val v.val ∨ p.toSubgraph.Adj v.val u.val)
       refine ⟨fun h ↦ ⟨fun heq ↦ natLineGraph.loopless.irrefl _ (heq ▸ h), ?_⟩, ?_⟩
       · rcases h with h1 | h2
-        · refine Or.inl ⟨⟨(idxOf u).1, by have := (idxOf v).2; omega⟩, hidxOf u, ?_⟩
+        · refine Or.inl ⟨⟨(idxOf u).val, by have := (idxOf v).isLt; omega⟩, hidxOf u, ?_⟩
           convert hidxOf v using 2; exact Fin.ext h1
-        · refine Or.inr ⟨⟨(idxOf v).1, by have := (idxOf u).2; omega⟩, hidxOf v, ?_⟩
+        · refine Or.inr ⟨⟨(idxOf v).val, by have := (idxOf u).isLt; omega⟩, hidxOf v, ?_⟩
           convert hidxOf u using 2; exact Fin.ext h2
       · rintro ⟨_, ⟨i, hi1, hi2⟩ | ⟨i, hi1, hi2⟩⟩
         · left; rw [← congrArg Fin.val (p.injective' (hi1.trans (hidxOf u).symm)),
@@ -448,18 +455,18 @@ theorem paramDipath_isOutArborescence (p : ParamDipath D) :
 private lemma isBridge_sup_of_left_adj {H₁ H₂ : Subgraph D} {c : V}
     (hinter : H₁.verts ∩ H₂.verts = {c}) (h1 : H₁.underlyingGraph.IsAcyclic)
     {u v : (H₁ ⊔ H₂).verts} (_hadj : (H₁ ⊔ H₂).underlyingGraph.Adj u v)
-    (hu1 : u.1 ∈ H₁.verts) (hv1 : v.1 ∈ H₁.verts)
-    (hadj1 : H₁.underlyingGraph.Adj ⟨u.1, hu1⟩ ⟨v.1, hv1⟩) :
+    (hu1 : u.val ∈ H₁.verts) (hv1 : v.val ∈ H₁.verts)
+    (hadj1 : H₁.underlyingGraph.Adj ⟨u.val, hu1⟩ ⟨v.val, hv1⟩) :
     (H₁ ⊔ H₂).underlyingGraph.IsBridge s(u, v) := by
   classical
   have hc1 : c ∈ H₁.verts := ((Set.ext_iff.mp hinter c).mpr (mem_singleton c)).1
   have hmem_eq : ∀ {z : V}, z ∈ H₁.verts → z ∈ H₂.verts → z = c := fun {z} hz1 hz2 ↦
     mem_singleton_iff.mp ((Set.ext_iff.mp hinter z).mp ⟨hz1, hz2⟩)
   let π₁ : (H₁ ⊔ H₂).verts → H₁.verts := fun z ↦
-    if hz : z.1 ∈ H₁.verts then ⟨z.1, hz⟩ else ⟨c, hc1⟩
-  have hπ₁_H₁ : ∀ (z : (H₁ ⊔ H₂).verts) (hz : z.1 ∈ H₁.verts), π₁ z = ⟨z.1, hz⟩ := by
+    if hz : z.val ∈ H₁.verts then ⟨z.val, hz⟩ else ⟨c, hc1⟩
+  have hπ₁_H₁ : ∀ (z : (H₁ ⊔ H₂).verts) (hz : z.val ∈ H₁.verts), π₁ z = ⟨z.val, hz⟩ := by
     intro z hz; dsimp only [π₁]; split_ifs; rfl
-  have hπ₁_H₂ : ∀ z : (H₁ ⊔ H₂).verts, z.1 ∈ H₂.verts → π₁ z = ⟨c, hc1⟩ := by
+  have hπ₁_H₂ : ∀ z : (H₁ ⊔ H₂).verts, z.val ∈ H₂.verts → π₁ z = ⟨c, hc1⟩ := by
     intro z hz2; dsimp [π₁]; split_ifs with hz1
     · exact Subtype.ext (hmem_eq hz1 hz2)
     · rfl
@@ -468,12 +475,12 @@ private lemma isBridge_sup_of_left_adj {H₁ H₂ : Subgraph D} {c : V}
   rcases hreach with ⟨w⟩
   have hwalk1 : ∀ {a b : (H₁ ⊔ H₂).verts},
       ((H₁ ⊔ H₂).underlyingGraph.deleteEdges {s(u, v)}).Walk a b →
-      (H₁.underlyingGraph.deleteEdges {s(⟨u.1, hu1⟩, ⟨v.1, hv1⟩)}).Walk (π₁ a) (π₁ b) := by
+      (H₁.underlyingGraph.deleteEdges {s(⟨u.val, hu1⟩, ⟨v.val, hv1⟩)}).Walk (π₁ a) (π₁ b) := by
     intro a b w; induction w with | nil => exact .nil | @cons a b' z' hstep _ ih =>
       rw [SimpleGraph.deleteEdges_adj, mem_singleton_iff] at hstep
-      have hstep_map : ∀ (ha1 : a.1 ∈ H₁.verts) (hb1 : b'.1 ∈ H₁.verts),
-          H₁.underlyingGraph.Adj ⟨a.1, ha1⟩ ⟨b'.1, hb1⟩ →
-          (H₁.underlyingGraph.deleteEdges {s(⟨u.1, hu1⟩, ⟨v.1, hv1⟩)}).Walk (π₁ a) (π₁ b') := by
+      have hstep_map : ∀ (ha1 : a.val ∈ H₁.verts) (hb1 : b'.val ∈ H₁.verts),
+          H₁.underlyingGraph.Adj ⟨a.val, ha1⟩ ⟨b'.val, hb1⟩ →
+          (H₁.underlyingGraph.deleteEdges {s(⟨u.val, hu1⟩, ⟨v.val, hv1⟩)}).Walk (π₁ a) (π₁ b') := by
         intro ha1 hb1 hadj_ab; rw [hπ₁_H₁ a ha1, hπ₁_H₁ b' hb1]
         refine SimpleGraph.Walk.cons ?_ .nil
         rw [SimpleGraph.deleteEdges_adj, mem_singleton_iff]
@@ -486,7 +493,8 @@ private lemma isBridge_sup_of_left_adj {H₁ H₂ : Subgraph D} {c : V}
           have hb_eq : b' = u := Subtype.ext (congrArg (Subtype.val : H₁.verts → V) h2')
           rw [ha_eq, hb_eq, Sym2.eq_swap]
       have hstep_ne : Nonempty
-          ((H₁.underlyingGraph.deleteEdges {s(⟨u.1, hu1⟩, ⟨v.1, hv1⟩)}).Walk (π₁ a) (π₁ b')) := by
+          ((H₁.underlyingGraph.deleteEdges {s(⟨u.val, hu1⟩, ⟨v.val, hv1⟩)}).Walk
+            (π₁ a) (π₁ b')) := by
         rcases hstep.1.2 with (hab1 | hab2) | (hba1 | hba2)
         · exact ⟨hstep_map (H₁.adj_verts hab1).1 (H₁.adj_verts hab1).2
             ⟨fun h ↦ hstep.1.1 (Subtype.ext (congrArg (Subtype.val : H₁.verts → V) h)),
@@ -508,15 +516,15 @@ theorem isAcyclic_underlyingGraph_sup_of_inter_eq_singleton
     (h1 : H₁.underlyingGraph.IsAcyclic) (h2 : H₂.underlyingGraph.IsAcyclic) :
     (H₁ ⊔ H₂).underlyingGraph.IsAcyclic := by
   refine SimpleGraph.isAcyclic_iff_forall_adj_isBridge.mpr fun u v hadj ↦ ?_
-  have hleft : ∀ (hu1 : u.1 ∈ H₁.verts) (hv1 : v.1 ∈ H₁.verts),
-      H₁.Adj u.1 v.1 ∨ H₁.Adj v.1 u.1 → (H₁ ⊔ H₂).underlyingGraph.IsBridge s(u, v) :=
+  have hleft : ∀ (hu1 : u.val ∈ H₁.verts) (hv1 : v.val ∈ H₁.verts),
+      H₁.Adj u.val v.val ∨ H₁.Adj v.val u.val → (H₁ ⊔ H₂).underlyingGraph.IsBridge s(u, v) :=
     fun hu1 hv1 h ↦ isBridge_sup_of_left_adj hinter h1 hadj hu1 hv1
       ⟨fun heq ↦ hadj.1 (Subtype.ext (congrArg (Subtype.val : H₁.verts → V) heq)), h⟩
-  have hright : ∀ (hu2 : u.1 ∈ H₂.verts) (hv2 : v.1 ∈ H₂.verts),
-      H₂.Adj u.1 v.1 ∨ H₂.Adj v.1 u.1 → (H₁ ⊔ H₂).underlyingGraph.IsBridge s(u, v) := by
+  have hright : ∀ (hu2 : u.val ∈ H₂.verts) (hv2 : v.val ∈ H₂.verts),
+      H₂.Adj u.val v.val ∨ H₂.Adj v.val u.val → (H₁ ⊔ H₂).underlyingGraph.IsBridge s(u, v) := by
     intro hu2 hv2 h
-    let u' : (H₂ ⊔ H₁).verts := ⟨u.1, Or.symm u.2⟩
-    let v' : (H₂ ⊔ H₁).verts := ⟨v.1, Or.symm v.2⟩
+    let u' : (H₂ ⊔ H₁).verts := ⟨u.val, Or.symm u.property⟩
+    let v' : (H₂ ⊔ H₁).verts := ⟨v.val, Or.symm v.property⟩
     have hadj' : (H₂ ⊔ H₁).underlyingGraph.Adj u' v' :=
       ⟨fun heq ↦ hadj.1 (Subtype.ext (congrArg (Subtype.val : (H₂ ⊔ H₁).verts → V) heq)), by
         rcases hadj.2 with (h1' | h2') | (h1' | h2')
@@ -527,7 +535,8 @@ theorem isAcyclic_underlyingGraph_sup_of_inter_eq_singleton
     have hb := isBridge_sup_of_left_adj (inter_comm H₁.verts H₂.verts ▸ hinter) h2 hadj' hu2 hv2
       ⟨fun heq ↦ hadj.1 (Subtype.ext (congrArg (Subtype.val : H₂.verts → V) heq)), h⟩
     let e : (H₁ ⊔ H₂).verts ≃ (H₂ ⊔ H₁).verts :=
-      ⟨fun z ↦ ⟨z.1, Or.symm z.2⟩, fun z ↦ ⟨z.1, Or.symm z.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun z ↦ ⟨z.val, Or.symm z.property⟩, fun z ↦ ⟨z.val, Or.symm z.property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩
     let iso : ((H₁ ⊔ H₂).underlyingGraph.deleteEdges {s(u, v)}) ≃g
         ((H₂ ⊔ H₁).underlyingGraph.deleteEdges {s(u', v')}) :=
       RelIso.mk e (by
@@ -633,7 +642,7 @@ private lemma walk_support_concat {V' : Type*} {G : SimpleGraph V'} {u v w : V'}
 
 private lemma paramDipathPrefixWalk_mem_verts {T : Subgraph D} (p : ParamDipath D)
     (hp : p.toSubgraph ≤ T) (m : ℕ) (hm : m ≤ p.len) {z : T.verts} :
-    z ∈ (paramDipathPrefixWalk p hp m hm).support → z.1 ∈ p.toSubgraph.verts := by
+    z ∈ (paramDipathPrefixWalk p hp m hm).support → z.val ∈ p.toSubgraph.verts := by
   induction m with
   | zero =>
     intro hz
@@ -669,7 +678,7 @@ private lemma paramDipathToUnderlyingWalk_isPath {T : Subgraph D} (p : ParamDipa
   have haux : ∀ (m : ℕ) (hm : m ≤ p.len),
       (paramDipathPrefixWalk p hp m hm).IsPath ∧
       ∀ z ∈ (paramDipathPrefixWalk p hp m hm).support,
-        ∃ j : Fin (p.len + 1), j.1 ≤ m ∧ p.toFun j = z.1 := by
+        ∃ j : Fin (p.len + 1), j.val ≤ m ∧ p.toFun j = z.val := by
     intro m hm; induction m with
     | zero =>
       refine ⟨SimpleGraph.Walk.IsPath.nil, fun z hz ↦ ?_⟩
@@ -805,7 +814,7 @@ theorem IsOutArborescence.of_le_of_forall_reachable {T C : Subgraph D} {x : V}
     (hreach : ∀ y ∈ C.verts, ReflTransGen C.Adj x y) : C.IsOutArborescence x := by
   have hasym : C.IsAsymmetric := hT.1.1.anti hCT
   let hom : C.underlyingGraph →g T.underlyingGraph :=
-    ⟨fun v ↦ ⟨v.1, hCT.1 v.2⟩, fun h ↦
+    ⟨fun v ↦ ⟨v.val, hCT.1 v.property⟩, fun h ↦
       ⟨fun heq ↦ h.1 (Subtype.ext (congrArg (Subtype.val : T.verts → V) heq)),
         h.2.elim (fun h1 ↦ Or.inl (hCT.2 h1)) (fun h2 ↦ Or.inr (hCT.2 h2))⟩⟩
   have hinj : Function.Injective hom := fun a b h ↦
@@ -843,7 +852,7 @@ theorem IsOutComb.of_ray_and_teeth {T : Subgraph D} {x : V}
     (hT : T.IsOutArborescence x) (r : ParamRay D) (hr0 : r 0 = x) (hrT : r.toSubgraph ≤ T)
     (T_teeth : Set V) (hT_inf : T_teeth.Infinite) (P : T_teeth → Subgraph D)
     (hP_T : ∀ t : T_teeth, P t ≤ T)
-    (hP_ab : ∀ t : T_teeth, (P t).IsABDipath r.toSubgraph.verts {t.1})
+    (hP_ab : ∀ t : T_teeth, (P t).IsABDipath r.toSubgraph.verts {t.val})
     (hP_disj : Pairwise fun t₁ t₂ ↦ Disjoint (P t₁).verts (P t₂).verts) :
     (r.toSubgraph ⊔ ⨆ t : T_teeth, P t).IsOutComb x T_teeth := by
   let R := r.toSubgraph; let C := R ⊔ ⨆ t : T_teeth, P t

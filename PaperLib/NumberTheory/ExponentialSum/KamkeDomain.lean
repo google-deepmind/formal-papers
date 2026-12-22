@@ -36,6 +36,11 @@ carrying the nonnegative orthant $\mathbb{R}_{\ge 0}^d$ into any nonempty Kamke 
   `Real.kamkeDomain_nonempty_iff`: explicit multivariable polynomial map
   $\mathbb{R}^d \to \mathbb{R}^d$ carrying $\mathbb{R}_{\ge 0}^d$ into $U(i_0, a, b)$ and exact
   nonemptiness characterization of $U(i_0, a, b)$.
+
+## References
+
+* Saveliy V. Skresanov, *On a polynomial bound for the orbital diameter of primitive affine
+  groups*, arXiv:2305.03460 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

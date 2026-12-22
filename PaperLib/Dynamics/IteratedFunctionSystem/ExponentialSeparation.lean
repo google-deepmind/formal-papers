@@ -352,7 +352,7 @@ theorem exists_antiLipschitz_affineSimCodingMap_of_ssc [Finite ι] {r t : ι →
   let S : Finset (ι × ι) := Finset.univ.filter fun p : ι × ι ↦ p.1 ≠ p.2
   by_cases hS : S.Nonempty
   · choose δ hδ_pos hδ_le using fun p : {p : ι × ι // p ∈ S} ↦
-      hpair p.1 (Finset.mem_filter.mp p.2).2
+      hpair p.val (Finset.mem_filter.mp p.property).2
     let c : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hS) δ
     refine ⟨c, (Finset.lt_inf'_iff _).mpr fun p _ ↦ hδ_pos p, fun x y hxy ↦ ?_⟩
     let n := PiNat.firstDiff x y; let w := seqRestrict x n
@@ -742,24 +742,27 @@ private lemma bernoulliSymMeasure_eq_sum_map_seqPrepend [Fintype ι] [Measurable
       (fun _ _ ↦ rfl)
   rw [finset_sum_measure_apply]; simp only [smul_apply, smul_eq_mul]
   simp_rw [Measure.map_apply (measurable_seqPrepend _)
-    (MeasurableSet.pi s.countable_toSet fun n _ ↦ hu n), hpre]
+    (MeasurableSet.pi s.countable_toSet fun n hn ↦ hu n hn), hpre]
   by_cases h0 : 0 ∈ s
   · simp only [h0, ↓reduceIte]
     have hterm : ∀ i : ι, ENNReal.ofReal (p i) * bernoulliSymMeasure p
           (if i ∈ u 0 then Set.pi (s' : Set ℕ) (fun k ↦ u (k + 1)) else ∅) =
         (ENNReal.ofReal (p i) * (if i ∈ u 0 then 1 else 0)) * ∏ k ∈ s', μ₀ (u (k + 1)) := fun i ↦ by
       split_ifs with hi
-      · rw [mul_one, bernoulliSymMeasure_def, Measure.infinitePi_pi _ (fun k _ ↦ hu (k + 1))]
+      · rw [mul_one, bernoulliSymMeasure_def,
+          Measure.infinitePi_pi _ (fun k hk ↦ hu (k + 1) ((hs'_mem k).mp hk))]
       · simp
     simp_rw [hterm, ← Finset.sum_mul, hprod_s']
     rw [show (∑ i : ι, ENNReal.ofReal (p i) * if i ∈ u 0 then (1 : ℝ≥0∞) else 0) = μ₀ (u 0) by
         change _ = (∑ i : ι, ENNReal.ofReal (p i) • Measure.dirac i) (u 0)
-        rw [finset_sum_measure_apply]; simp [Measure.dirac_apply' _ (hu 0), Set.indicator_apply],
+        rw [finset_sum_measure_apply]
+        simp [Measure.dirac_apply' _ (hu 0 h0), Set.indicator_apply],
       Finset.mul_prod_erase s (fun n ↦ μ₀ (u n)) h0]
   · simp only [h0, ↓reduceIte]
     rw [← Finset.sum_mul, show (∑ i : ι, ENNReal.ofReal (p i)) = 1 by
         rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp0 i), hp1, ENNReal.ofReal_one],
-      one_mul, bernoulliSymMeasure_def, Measure.infinitePi_pi _ (fun k _ ↦ hu (k + 1)), hprod_s',
+      one_mul, bernoulliSymMeasure_def,
+      Measure.infinitePi_pi _ (fun k hk ↦ hu (k + 1) ((hs'_mem k).mp hk)), hprod_s',
       Finset.erase_eq_of_notMem h0]
 
 /-- The Bernoulli pushforward measure is an affine self-similar probability measure. -/

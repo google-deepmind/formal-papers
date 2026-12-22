@@ -62,7 +62,7 @@ def idCode : Code :=
 /-- `idCode` computes the identity function relative to every oracle. -/
 @[simp]
 theorem eval_idCode (O : ℕ →. ℕ) (n : ℕ) : Code.eval O idCode n = Part.some n := by
-  simp [idCode, Seq.seq]
+  simp [idCode]
 
 /-- Query-free constant single-oracle program `n ↦ k`. -/
 def constCode (k : ℕ) : Code :=

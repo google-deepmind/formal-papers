@@ -117,11 +117,11 @@ lemma elemEmb_substructure_map_pow (B : (realExpansion F).ElementarySubstructure
       | zero => simpa only [pow_zero] using h1
       | succ j ihj =>
         rw [pow_succ]
-        have hmul := B.toSubstructure.fun_mem RealExpansionFunc.mulSym ![_, a.1]
+        have hmul := B.toSubstructure.fun_mem RealExpansionFunc.mulSym ![_, a.val]
           (fun i ↦ by
             fin_cases i
             · exact ihj
-            · exact a.2)
+            · exact a.property)
         rwa [CompatibleRealExpansion.funMap_mul] at hmul
     have hmul := elemEmb_substructure_map_mul B g ⟨(a : N) ^ k, hpow_mem⟩ a
       (by simpa only [pow_succ] using hk)
@@ -152,7 +152,7 @@ lemma elemEmb_substructure_map_div (B : (realExpansion F).ElementarySubstructure
   have hinv_mem : (b : N)⁻¹ ∈ (B : Set N) := by
     have h1 := B.dcl_eq
     rw [← h1, mem_dcl_iff, Set.Definable₁]
-    have hconst_b := (realExpansion F).definableFun_const (Fin 1) b.2
+    have hconst_b := (realExpansion F).definableFun_const (Fin 1) b.property
     have hconst_1 := (realExpansion F).definableFun_const (Fin 1)
       (by simpa only [map_one] using realEmbed_mem_elementarySubstructure (F := F) B 1)
     have hmul := (definableFun_mul_B B).comp (g := fun v : Fin 1 → N ↦ ![(b : N), v 0])
@@ -430,10 +430,10 @@ lemma exists_defining_formula_of_mem_dcl_insert
   let A : Set N := (B : Set N) ∪ {b}
   let S : Finset A :=
     (ψ.freeVarFinset.preimage Sum.inl fun _ _ _ _ hEq ↦ Sum.inl.inj hEq).filter
-      (fun a : A ↦ a.1 ∈ (B : Set N))
+      (fun a : A ↦ a.val ∈ (B : Set N))
   let m : ℕ := S.card
   let e : S ≃ Fin m := S.equivFin
-  let c : Fin m → B := fun i ↦ ⟨(e.symm i).1.1, (Finset.mem_filter.mp (e.symm i).2).2⟩
+  let c : Fin m → B := fun i ↦ ⟨(e.symm i).val.val, (Finset.mem_filter.mp (e.symm i).property).2⟩
   let mapVar : A ⊕ Fin 1 → Fin (m + 2) := fun z ↦
     match z with
     | Sum.inl a =>
@@ -442,23 +442,23 @@ lemma exists_defining_formula_of_mem_dcl_insert
     | Sum.inr _ => Fin.last (m + 1)
   refine ⟨m, c, ψ.relabel mapVar, fun y ↦ ?_⟩
   have hmem : (![y] : Fin 1 → N) ∈ {v : Fin 1 → N | v 0 ∈ ({x} : Set N)} ↔
-      ψ.Realize (Sum.elim (fun a : A ↦ a.1) ![y]) := by
+      ψ.Realize (Sum.elim (fun a : A ↦ a.val) ![y]) := by
     rw [hψ]; rfl
   rw [show (y = x) ↔ (![y] : Fin 1 → N) ∈ {v : Fin 1 → N | v 0 ∈ ({x} : Set N)} by simp,
     hmem, Formula.realize_relabel]
   let w : Fin (m + 2) → N := Fin.snoc (Fin.snoc (fun i ↦ (c i : N)) b) y
   have hagree : ∀ z : ψ.freeVarFinset,
-      Sum.elim (fun a : A ↦ a.1) ![y] z.1 = (w ∘ mapVar) z.1 := by
+      Sum.elim (fun a : A ↦ a.val) ![y] z.val = (w ∘ mapVar) z.val := by
     rintro ⟨z, hz⟩
     cases z with
     | inl a =>
-      by_cases haB : a.1 ∈ (B : Set N)
+      by_cases haB : a.val ∈ (B : Set N)
       · have haS : a ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_preimage.mpr hz, haB⟩
         simp only [Sum.elim_inl, Function.comp_apply, mapVar, dite_eq_left_of_eq_true (eq_true haS),
           w, Fin.snoc_castSucc, c, Equiv.symm_apply_apply]
       · have haS : a ∉ S := fun haS ↦ haB (Finset.mem_filter.mp haS).2
-        have hab : a.1 = b := by
-          rcases a.2 with hB | hEq
+        have hab : a.val = b := by
+          rcases a.property with hB | hEq
           · exact (haB hB).elim
           · exact hEq
         simp only [Sum.elim_inl, Function.comp_apply, mapVar,
@@ -467,10 +467,10 @@ lemma exists_defining_formula_of_mem_dcl_insert
       fin_cases j
       simp [mapVar, w]
   have h1 := BoundedFormula.realize_restrictFreeVar (φ := ψ) (f := id)
-    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : A ↦ a.1) ![y] z.1)
-    (v' := Sum.elim (fun a : A ↦ a.1) ![y]) (xs := default) (fun _ ↦ rfl)
+    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : A ↦ a.val) ![y] z.val)
+    (v' := Sum.elim (fun a : A ↦ a.val) ![y]) (xs := default) (fun _ ↦ rfl)
   have h2 := BoundedFormula.realize_restrictFreeVar (φ := ψ) (f := id)
-    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : A ↦ a.1) ![y] z.1)
+    (v := fun z : ψ.freeVarFinset ↦ Sum.elim (fun a : A ↦ a.val) ![y] z.val)
     (v' := w ∘ mapVar) (xs := default) (fun z ↦ hagree z)
   exact (h1.symm.trans h2).symm
 
@@ -483,10 +483,10 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
     (g : B ↪ₑ[realExpansion F] M') {b : N} {b' : M'} (hcut : SameCut B g b b') :
     let B' := dclElementarySubstructure (F := F) (N := N) ((B : Set N) ∪ {b})
     ∃! g' : B' ↪ₑ[realExpansion F] M',
-      (∀ a : B, g' ⟨a.1, by
-        change a.1 ∈ (dclElementarySubstructure (F := F) (N := N) ((B : Set N) ∪ {b}) : Set N)
+      (∀ a : B, g' ⟨a.val, by
+        change a.val ∈ (dclElementarySubstructure (F := F) (N := N) ((B : Set N) ∪ {b}) : Set N)
         rw [coe_dclElementarySubstructure]
-        exact (realExpansion F).dcl N |>.le_closure _ (Or.inl a.2)⟩ = g a) ∧
+        exact (realExpansion F).dcl N |>.le_closure _ (Or.inl a.property)⟩ = g a) ∧
       g' ⟨b, by
         change b ∈ (dclElementarySubstructure (F := F) (N := N) ((B : Set N) ∪ {b}) : Set N)
         rw [coe_dclElementarySubstructure]
@@ -501,9 +501,9 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
     exact ((realExpansion F).dcl N).le_closure _ (Or.inr rfl)
   have hdef : ∀ x : B',
       ∃ (m : ℕ) (c : Fin m → B) (φ : (realExpansion F).Formula (Fin (m + 2))),
-        ∀ y : N, φ.Realize (Fin.snoc (Fin.snoc (fun i ↦ (c i : N)) b) y) ↔ y = x.1 := by
+        ∀ y : N, φ.Realize (Fin.snoc (Fin.snoc (fun i ↦ (c i : N)) b) y) ↔ y = x.val := by
     intro x
-    have hx : x.1 ∈ (B' : Set N) := x.2
+    have hx : x.val ∈ (B' : Set N) := x.property
     rw [coe_dclElementarySubstructure] at hx
     exact exists_defining_formula_of_mem_dcl_insert B hx
   choose mx cx φx hφx using hdef
@@ -522,7 +522,7 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
       simp only [uniqF, Formula.realize_inf, realize_reExLast, realize_reAllLast,
         Formula.realize_imp, Formula.realize_equal, Term.realize_var, Formula.realize_relabel,
         Fin.snoc_castSucc, Fin.snoc_last]
-      refine ⟨⟨x.1, (hφx x x.1).mpr rfl⟩, fun y₁ y₂ ⟨h1, h2⟩ ↦ ?_⟩
+      refine ⟨⟨x.val, (hφx x x.val).mpr rfl⟩, fun y₁ y₂ ⟨h1, h2⟩ ↦ ?_⟩
       have h1' : (φx x).Realize (Fin.snoc (Fin.snoc (fun i ↦ (cx x i : N)) b) y₁) := by
         convert h1 using 1; funext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
       have h2' : (φx x).Realize (Fin.snoc (Fin.snoc (fun i ↦ (cx x i : N)) b) y₂) := by
@@ -585,7 +585,7 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
             intro ξ hξ
             rcases List.mem_map.mp hξ with ⟨j, _, rfl⟩
             rw [Formula.realize_relabel]
-            convert (hφx (xs j) (xs j).1).mpr rfl using 1
+            convert (hφx (xs j) (xs j).val).mpr rfl using 1
             funext i; refine Fin.lastCases ?_ (fun i' ↦ ?_) i
             · simp
             · refine Fin.lastCases ?_ (fun l ↦ ?_) i' <;> simp [hcAll]
@@ -619,8 +619,8 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
             · refine Fin.lastCases ?_ (fun l ↦ ?_) i' <;> simp [hcAll]
         exact hψM'.symm.trans ((realize_formula_of_sameCut B g hcut ψ cAll).trans
           (hψN.trans (B'.subtype.map_formula θ xs))) }
-  have hg'_B : ∀ a : B, g' ⟨a.1, hsubB a.2⟩ = g a := fun a ↦ by
-    let x : B' := ⟨a.1, hsubB a.2⟩
+  have hg'_B : ∀ a : B, g' ⟨a.val, hsubB a.property⟩ = g a := fun a ↦ by
+    let x : B' := ⟨a.val, hsubB a.property⟩
     let ψa : (realExpansion F).Formula (Fin (mx x + 2)) :=
       (φx x).relabel (Fin.snoc
         (Fin.snoc (fun i ↦ (i.castSucc).castSucc) (Fin.last (mx x + 1)))
@@ -628,7 +628,7 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
     have hNa : ψa.Realize
         (Fin.snoc (fun i ↦ (((Fin.snoc (cx x) a : Fin (mx x + 1) → B) i) : N)) b) := by
       rw [Formula.realize_relabel]
-      convert (hφx x a.1).mpr rfl using 1
+      convert (hφx x a.val).mpr rfl using 1
       funext i; refine Fin.lastCases ?_ (fun i' ↦ ?_) i
       · simp
       · refine Fin.lastCases ?_ (fun l ↦ ?_) i' <;> simp
@@ -661,9 +661,9 @@ theorem exists_unique_elemEmb_dcl_insert_of_sameCut [(realExpansion F).IsOMinima
   refine ⟨g', ⟨hg'_B, hg'_b⟩, fun h ⟨hhB, hhb⟩ ↦ ?_⟩
   ext x
   let tup : Fin (mx x + 2) → B' :=
-    Fin.snoc (Fin.snoc (fun i ↦ ⟨(cx x i).1, hsubB (cx x i).2⟩) ⟨b, hbB'⟩) x
+    Fin.snoc (Fin.snoc (fun i ↦ ⟨(cx x i).val, hsubB (cx x i).property⟩) ⟨b, hbB'⟩) x
   have hNx : (φx x).Realize (B'.subtype ∘ tup) := by
-    convert (hφx x x.1).mpr rfl using 1
+    convert (hφx x x.val).mpr rfl using 1
     funext i; refine Fin.lastCases ?_ (fun i' ↦ ?_) i
     · simp [tup]
     · refine Fin.lastCases ?_ (fun l ↦ ?_) i' <;> simp [tup]
@@ -747,9 +747,9 @@ theorem exists_elemExt_realizing_cut_ne_set {F : FunctionFamily} {M' : Type w}
     let S_L : Finset L[[γ]].Sentence := S.filter (· ∈ Lsent)
     let S_U : Finset L[[γ]].Sentence := S.filter (· ∈ Usent)
     let S_N : Finset L[[γ]].Sentence := S.filter (· ∈ Nsent)
-    choose lf hlf_mem hlf_eq using fun ξ : ↥S_L ↦ (Finset.mem_filter.mp ξ.2).2
-    choose uf huf_mem huf_eq using fun ξ : ↥S_U ↦ (Finset.mem_filter.mp ξ.2).2
-    choose nf hnf_mem hnf_eq using fun ξ : ↥S_N ↦ (Finset.mem_filter.mp ξ.2).2
+    choose lf hlf_mem hlf_eq using fun ξ : ↥S_L ↦ (Finset.mem_filter.mp ξ.property).2
+    choose uf huf_mem huf_eq using fun ξ : ↥S_U ↦ (Finset.mem_filter.mp ξ.property).2
+    choose nf hnf_mem hnf_eq using fun ξ : ↥S_N ↦ (Finset.mem_filter.mp ξ.property).2
     let SL : Finset M' := S_L.attach.image lf
     let SU : Finset M' := S_U.attach.image uf
     let SN : Finset M' := S_N.attach.image nf

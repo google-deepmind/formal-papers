@@ -33,6 +33,11 @@ transforms, order-`4` symmetric expansions in dimensions `2` and `3`, and exact 
   `CubicTensor.psdNotPdQuarticWitness`, `CubicTensor.pdDiscZeroQuarticWitness`,
   `CubicTensor.zeroDiagQuarticWitness`, `CubicTensor.zeroDiagNonPsdWitness`, and sharpness
   theorems for symmetry separation, dimension `0`, and odd order.
+
+## References
+
+* Li Ye, Yisheng Song, *Positive Definiteness of $4$th Order $3$-Dimensional Symmetric Tensors
+  with entries $-1$, $0$, $1$*, arXiv:2503.03127 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

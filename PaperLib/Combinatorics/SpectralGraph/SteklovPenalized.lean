@@ -179,7 +179,7 @@ theorem penalizedLaplacian_submatrix_eq (G : SimpleGraph V) [DecidableRel G.Adj]
       (G.lapMatrix ℝ).submatrix (Subtype.val : B → V) (Subtype.val : B → V) := by
   ext u v
   simp [penalizedLaplacian_def, penalizedDiag_def, Matrix.mul_diagonal, Matrix.diagonal_mul,
-    u.2, v.2]
+    u.property, v.property]
 
 /-- Ascending eigenvalues `μ_0^(r) ≤ μ_1^(r) ≤ ... ≤ μ_{|V|-1}^(r)` of `L^(r)`. -/
 noncomputable def penalizedEigenvalue (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -283,7 +283,7 @@ private lemma exists_submodule_le_finrank_eq_pen {V : Type*} {U : Submodule ℝ 
     ∃ W : Submodule ℝ (V → ℝ), W ≤ U ∧ Module.finrank ℝ W = k := by
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank hk
   exact ⟨Submodule.span ℝ (Set.range (U.subtype ∘ v)),
-    Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).2),
+    Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (v j).property),
     by rw [finrank_span_eq_card (hv.map' U.subtype (Submodule.ker_subtype _)), Fintype.card_fin]⟩
 
 private lemma exists_mem_ne_zero_of_finrank_pos_pen {V : Type*} {W : Submodule ℝ (V → ℝ)}
@@ -380,8 +380,8 @@ variable [DecidableEq V]
 
 /-- Unconditional upper bound `μ_i^(r) ≤ σ_{i+1}(G, B)` for all `r ≠ 0` and `i < #B`. -/
 theorem penalizedEigenvalue_le_steklovEigenvalue (G : SimpleGraph V) [DecidableRel G.Adj]
-    (B : Finset V) {r : ℝ} (hr : r ≠ 0) (i : Fin (Fintype.card V)) (hi : i.1 < #B) :
-    G.penalizedEigenvalue B r i ≤ G.steklovEigenvalue B (i.1 + 1) := by
+    (B : Finset V) {r : ℝ} (hr : r ≠ 0) (i : Fin (Fintype.card V)) (hi : i.val < #B) :
+    G.penalizedEigenvalue B r i ≤ G.steklovEigenvalue B (i.val + 1) := by
   have hH := G.isHermitian_penalizedLaplacian B r
   rw [penalizedEigenvalue_def, hH.eigenvaluesInc_eq_minMaxFunctional i, Matrix.minMaxFunctional_def,
     steklovEigenvalue_def]
@@ -400,11 +400,11 @@ theorem penalizedEigenvalue_le_steklovEigenvalue (G : SimpleGraph V) [DecidableR
     simpa only [T, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, penalizedDiag_mul_inv B hr,
       Matrix.one_mulVec] using h1
   let F : Submodule ℝ (V → ℝ) := W.map T
-  have hFdim : Module.finrank ℝ F = i.1 + 1 := by
+  have hFdim : Module.finrank ℝ F = i.val + 1 := by
     rw [← (Submodule.equivMapOfInjective T hTinj W).finrank_eq, hWdim]
   obtain ⟨v₀, hv₀F, hv₀0⟩ :=
     exists_mem_ne_zero_of_finrank_pos_pen (by omega : 1 ≤ Module.finrank ℝ F)
-  refine (csInf_le (bddBelow_minMaxSet_pen hH (Nat.succ_pos i.1)) ⟨F, hFdim, rfl⟩).trans ?_
+  refine (csInf_le (bddBelow_minMaxSet_pen hH (Nat.succ_pos i.val)) ⟨F, hFdim, rfl⟩).trans ?_
   rw [Matrix.subspaceSupNonZero_def]
   refine csSup_le ⟨_, v₀, hv₀F, hv₀0, rfl⟩ fun _ ⟨v, hvF, hv0, hrq⟩ ↦ ?_
   rw [← hrq, Matrix.rayleighQuotient_le_iff hv0]
@@ -425,13 +425,13 @@ theorem penalizedEigenvalue_le_steklovEigenvalue (G : SimpleGraph V) [DecidableR
 `B`, then `μ_i^(r) → σ_{i+1}(G, B)` as `r → +∞` for every `i < #B`. -/
 theorem tendsto_penalizedEigenvalue_steklovEigenvalue (G : SimpleGraph V) [DecidableRel G.Adj]
     {B : Finset V} (hreach : ∀ x : V, ∃ u ∈ B, G.Reachable x u)
-    (i : Fin (Fintype.card V)) (hi : i.1 < #B) :
+    (i : Fin (Fintype.card V)) (hi : i.val < #B) :
     Tendsto (fun r ↦ G.penalizedEigenvalue B r i) atTop
-      (𝓝 (G.steklovEigenvalue B (i.1 + 1))) := by
-  have hVne : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.2)
+      (𝓝 (G.steklovEigenvalue B (i.val + 1))) := by
+  have hVne : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
   obtain ⟨c, hc_pos, hpoin⟩ := exists_poincare_const_of_reachable G hreach
-  set σ := G.steklovEigenvalue B (i.1 + 1)
-  have hσ_nn : 0 ≤ σ := G.steklovEigenvalue_nonneg B (Nat.succ_pos i.1)
+  set σ := G.steklovEigenvalue B (i.val + 1)
+  have hσ_nn : 0 ≤ σ := G.steklovEigenvalue_nonneg B (Nat.succ_pos i.val)
   let low : ℝ → ℝ := fun r ↦
     ((1 - (σ + 1) / (c * r ^ 2)) / (1 + 1 / (c * r ^ 2))) * σ - 1 / r
   have hlow_tendsto : Tendsto low atTop (𝓝 σ) := by
@@ -467,12 +467,12 @@ theorem tendsto_penalizedEigenvalue_steklovEigenvalue (G : SimpleGraph V) [Decid
     have ht_nn : 0 ≤ t := add_nonneg (G.penalizedEigenvalue_nonneg B r i) (by positivity)
     have hH := G.isHermitian_penalizedLaplacian B r
     obtain ⟨F₀, _, hF₀dim⟩ := exists_submodule_le_finrank_eq_pen (U := (⊤ : Submodule ℝ (V → ℝ)))
-      (k := i.1 + 1) (by rw [finrank_top, Module.finrank_pi]; exact i.2)
+      (k := i.val + 1) (by rw [finrank_top, Module.finrank_pi]; exact i.isLt)
     have hlt_inf : G.penalizedEigenvalue B r i < t := by
       dsimp [t]; linarith [show (0 : ℝ) < 1 / r by positivity]
     rw [penalizedEigenvalue_def, hH.eigenvaluesInc_eq_minMaxFunctional i,
       Matrix.minMaxFunctional_def] at hlt_inf
-    have hne_mm : {s : ℝ | ∃ F : Submodule ℝ (V → ℝ), Module.finrank ℝ F = i.1 + 1 ∧
+    have hne_mm : {s : ℝ | ∃ F : Submodule ℝ (V → ℝ), Module.finrank ℝ F = i.val + 1 ∧
         Matrix.subspaceSupNonZero (Matrix.rayleighQuotient (G.penalizedLaplacian B r)) F =
           s}.Nonempty := ⟨_, F₀, hF₀dim, rfl⟩
     obtain ⟨_, ⟨F, hFdim, rfl⟩, hFlt⟩ := exists_lt_of_csInf_lt hne_mm hlt_inf
@@ -488,7 +488,7 @@ theorem tendsto_penalizedEigenvalue_steklovEigenvalue (G : SimpleGraph V) [Decid
       simpa only [T, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
         penalizedDiag_inv_mul B hr_pos.ne', Matrix.one_mulVec] using h1
     let W : Submodule ℝ (V → ℝ) := F.map T
-    have hWdim : Module.finrank ℝ W = i.1 + 1 := by
+    have hWdim : Module.finrank ℝ W = i.val + 1 := by
       rw [← (Submodule.equivMapOfInjective T hTinj F).finrank_eq, hFdim]
     have hden_pos : 0 < 1 - t / (c * r ^ 2) := by rw [sub_pos, div_lt_one hcr2_pos]; linarith
     have hW_ineq : ∀ f ∈ W,
@@ -528,8 +528,8 @@ theorem tendsto_penalizedEigenvalue_steklovEigenvalue (G : SimpleGraph V) [Decid
       exact (G.forall_edgeDirichletEnergy_eq_zero_imp_eq_zero_iff B).mpr hreach f hE0 h0
     set bound : ℝ := t * (1 + 1 / (c * r ^ 2)) / (1 - t / (c * r ^ 2))
     have hσ_le_bound : σ ≤ bound := by
-      rw [show σ = G.steklovEigenvalue B (i.1 + 1) from rfl, steklovEigenvalue_def]
-      refine csInf_le (G.bddBelow_steklovUpperBounds B (Nat.succ_pos i.1)) ?_
+      rw [show σ = G.steklovEigenvalue B (i.val + 1) from rfl, steklovEigenvalue_def]
+      refine csInf_le (G.bddBelow_steklovUpperBounds B (Nat.succ_pos i.val)) ?_
       rw [mem_steklovUpperBounds_iff]
       exact ⟨W, hWdim, hWinj, fun f hfW ↦ by
         have h1 := hW_ineq f hfW
@@ -552,13 +552,13 @@ theorem tendsto_penalizedEigenvalue_steklovEigenvalue (G : SimpleGraph V) [Decid
 `μ_i^(r) → +∞` as `r → +∞` for every `i ≥ #B`. -/
 theorem tendsto_penalizedEigenvalue_atTop (G : SimpleGraph V) [DecidableRel G.Adj]
     {B : Finset V} (hreach : ∀ x : V, ∃ u ∈ B, G.Reachable x u)
-    (i : Fin (Fintype.card V)) (hi : #B ≤ i.1) :
+    (i : Fin (Fintype.card V)) (hi : #B ≤ i.val) :
     Tendsto (fun r ↦ G.penalizedEigenvalue B r i) atTop atTop := by
-  have hVne : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.2)
+  have hVne : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
   obtain ⟨c, hc_pos, hpoin⟩ := exists_poincare_const_of_reachable G hreach
   let resB : (V → ℝ) →ₗ[ℝ] (B → ℝ) :=
-    { toFun f x := f x.1, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  have hker_dim : Fintype.card V - i.1 ≤ Module.finrank ℝ (LinearMap.ker resB) := by
+    { toFun f x := f x.val, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  have hker_dim : Fintype.card V - i.val ≤ Module.finrank ℝ (LinearMap.ker resB) := by
     have hrn := LinearMap.finrank_range_add_finrank_ker resB
     have hdom : Module.finrank ℝ (V → ℝ) = Fintype.card V := Module.finrank_pi ℝ
     have hran : Module.finrank ℝ (LinearMap.range resB) ≤ #B :=
@@ -572,19 +572,19 @@ theorem tendsto_penalizedEigenvalue_atTop (G : SimpleGraph V) [DecidableRel G.Ad
     rw [penalizedEigenvalue_def, hH.eigenvaluesInc_eq_maxMinFunctional i,
       Matrix.maxMinFunctional_def]
     have hbdd : BddAbove {s : ℝ | ∃ F' : Submodule ℝ (V → ℝ),
-        Module.finrank ℝ F' = Fintype.card V - i.1 ∧
+        Module.finrank ℝ F' = Fintype.card V - i.val ∧
           Matrix.subspaceInfNonZero
             (Matrix.rayleighQuotient (G.penalizedLaplacian B r)) F' = s} := by
       refine ⟨hH.eigenvaluesInc ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩,
         fun _ ⟨F', hF'dim, hs⟩ ↦ hs ▸ ?_⟩
       obtain ⟨v, hvF', hv0⟩ := exists_mem_ne_zero_of_finrank_pos_pen
-        (by rw [hF'dim]; have := i.2; omega)
+        (by rw [hF'dim]; have := i.isLt; omega)
       rw [Matrix.subspaceInfNonZero_def]
       exact (csInf_le (hH.bddBelow_rayleighQuotient F') ⟨v, hvF', hv0, rfl⟩).trans
         (hH.rayleighQuotient_le_eigenvaluesInc_last hv0)
     refine le_trans ?_ (le_csSup hbdd ⟨F, hFdim, rfl⟩)
     obtain ⟨v₀, hv₀F, hv₀0⟩ := exists_mem_ne_zero_of_finrank_pos_pen
-      (by rw [hFdim]; have := i.2; omega)
+      (by rw [hFdim]; have := i.isLt; omega)
     rw [Matrix.subspaceInfNonZero_def]
     refine le_csInf ⟨_, v₀, hv₀F, hv₀0, rfl⟩ fun _ ⟨v, hvF, hv0, hs⟩ ↦ ?_
     rw [← hs, Matrix.le_rayleighQuotient_iff hv0, G.dotProduct_penalizedLaplacian_mulVec]
@@ -814,7 +814,7 @@ theorem steklovEigenvalue_two_le_card_div_sub_one_mul_degree (G : SimpleGraph V)
   by_cases hconn : ∀ v ∈ B, G.Reachable u v
   · let S : Set V := {v : V | G.Reachable u v}
     let B_S : Finset S := Finset.univ.filter (fun x : S ↦ (x : V) ∈ B)
-    have hcard : #B_S = #B := Finset.card_bij (fun x _ ↦ x.1)
+    have hcard : #B_S = #B := Finset.card_bij (fun x _ ↦ x.val)
       (fun x hx ↦ (Finset.mem_filter.mp hx).2) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, hconn v hv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩)
     let uS : S := ⟨u, Reachable.refl u⟩
@@ -823,7 +823,7 @@ theorem steklovEigenvalue_two_le_card_div_sub_one_mul_degree (G : SimpleGraph V)
       ⟨uS, huS, (G.connected_induce_reachable u) x uS⟩
     have hdeg : (G.induce S).degree uS = G.degree u := by
       rw [SimpleGraph.degree, SimpleGraph.degree]
-      exact Finset.card_bij (fun y _ ↦ y.1)
+      exact Finset.card_bij (fun y _ ↦ y.val)
         (fun y hy ↦ by simpa [SimpleGraph.mem_neighborFinset] using hy)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun y hy ↦ by
@@ -924,15 +924,15 @@ theorem posSemidef_laplacianPrincipalSubmatrix (G : SimpleGraph V) [DecidableRel
       laplacianPrincipalSubmatrix_def]
     simp only [dotProduct, Matrix.mulVec, Matrix.submatrix_apply]
     have hsum : ∀ g : V → ℝ, (∀ v, v ∉ B → g v = 0) →
-        ∑ v : V, g v = ∑ v : B, g v.1 := fun g hg ↦ by
+        ∑ v : V, g v = ∑ v : B, g v.val := fun g hg ↦ by
       rw [← Finset.sum_subset (Finset.subset_univ B) fun v _ hv ↦ hg v hv]
       exact (Finset.sum_coe_sort B g).symm
     rw [hsum _ (fun v hv ↦ by simp [f, hv])]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    simp only [f, u.2, ↓reduceDIte]
+    simp only [f, u.property, ↓reduceDIte]
     congr 1
     rw [hsum _ (fun v hv ↦ by simp [hv])]
-    exact Finset.sum_congr rfl fun v _ ↦ by simp [v.2]
+    exact Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
   rw [hquad]
   exact G.edgeDirichletEnergy_nonneg f
 
@@ -997,30 +997,31 @@ theorem steklovEigenvalue_eq_induce_reachable_boundary (G : SimpleGraph V) [Deci
   let B_R : Finset R := Finset.univ.filter (fun x : R ↦ (x : V) ∈ B)
   have hmemR : ∀ u ∈ B, u ∈ R := fun u hu ↦ ⟨u, hu, Reachable.refl u⟩
   let res : (V → ℝ) →ₗ[ℝ] (R → ℝ) :=
-    { toFun f x := f x.1, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+    { toFun f x := f x.val, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let ext0 : (R → ℝ) →ₗ[ℝ] (V → ℝ) :=
     { toFun g x := if hx : x ∈ R then g ⟨x, hx⟩ else 0
       map_add' _ _ := by ext x; by_cases hx : x ∈ R <;> simp [hx]
       map_smul' _ _ := by ext x; by_cases hx : x ∈ R <;> simp [hx] }
   have hres_ext0 : ∀ g : R → ℝ, res (ext0 g) = g := fun g ↦ by ext ⟨x, hx⟩; simp [res, ext0, hx]
-  have hsumR : ∀ h : V → ℝ, ∑ x : R, h x.1 = ∑ x : V, if x ∈ R then h x else 0 := fun h ↦
-    (Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+  have hsumR : ∀ h : V → ℝ, ∑ x : R, h x.val = ∑ x : V, if x ∈ R then h x else 0 := fun h ↦
+    (Finset.sum_bij (fun x _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)).trans
       (Finset.sum_filter _ _)
   have hadj : ∀ f : V → ℝ,
-      ∑ x : R, ∑ y : R, (if (G.induce R).Adj x y then (f x.1 - f y.1) ^ 2 else 0) =
+      ∑ x : R, ∑ y : R, (if (G.induce R).Adj x y then (f x.val - f y.val) ^ 2 else 0) =
       ∑ x : V, ∑ y : V, if x ∈ R ∧ y ∈ R ∧ G.Adj x y then (f x - f y) ^ 2 else 0 := fun f ↦ by
     simp_rw [show ∀ x : R,
-        ∑ y : R, (if (G.induce R).Adj x y then (f x.1 - f y.1) ^ 2 else 0) =
-        ∑ y : V, if y ∈ R ∧ G.Adj x.1 y then (f x.1 - f y) ^ 2 else 0 from fun x ↦ by
+        ∑ y : R, (if (G.induce R).Adj x y then (f x.val - f y.val) ^ 2 else 0) =
+        ∑ y : V, if y ∈ R ∧ G.Adj x.val y then (f x.val - f y) ^ 2 else 0 from fun x ↦ by
       simpa only [SimpleGraph.induce_adj] using
-        (hsumR (fun y ↦ if G.Adj x.1 y then (f x.1 - f y) ^ 2 else 0)).trans
+        (hsumR (fun y ↦ if G.Adj x.val y then (f x.val - f y) ^ 2 else 0)).trans
           (Finset.sum_congr rfl fun y _ ↦ by by_cases hy : y ∈ R <;> simp [hy])]
     exact (hsumR (fun x ↦ ∑ y : V, if y ∈ R ∧ G.Adj x y then (f x - f y) ^ 2 else 0)).trans
       (Finset.sum_congr rfl fun x _ ↦ by by_cases hx : x ∈ R <;> simp [hx])
   have hnorm_res : ∀ f : V → ℝ, boundaryNormSq B_R (res f) = boundaryNormSq B f := fun f ↦
-    Finset.sum_bij (fun (x : R) _ ↦ x.1) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
+    Finset.sum_bij (fun (x : R) _ ↦ x.val) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hv ↦ ⟨⟨v, hmemR v hv⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -1034,14 +1035,14 @@ theorem steklovEigenvalue_eq_induce_reachable_boundary (G : SimpleGraph V) [Deci
     · have h := LinearMap.finrank_range_add_finrank_ker (res.comp W.subtype)
       rw [hker, finrank_bot, add_zero, hWdim,
         show LinearMap.range (res.comp W.subtype) = W.map res by
-          ext g; simp [LinearMap.mem_range, Submodule.mem_map]] at h; exact h
+          ext g; simp [Submodule.mem_map]] at h; exact h
     · obtain ⟨f, hfW, rfl⟩ := Submodule.mem_map.mp hg
       simp [hWinj f hfW fun x hxB ↦
         h0 ⟨x, hmemR x hxB⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxB⟩)]
     · obtain ⟨f, hfW, rfl⟩ := Submodule.mem_map.mp hg
       rw [hnorm_res f, edgeDirichletEnergy_def]
       refine (mul_le_mul_of_nonneg_left ?_ (by positivity)).trans (hWbd f hfW)
-      change ∑ x : R, ∑ y : R, (if (G.induce R).Adj x y then (f x.1 - f y.1) ^ 2 else 0) ≤ _
+      change ∑ x : R, ∑ y : R, (if (G.induce R).Adj x y then (f x.val - f y.val) ^ 2 else 0) ≤ _
       rw [hadj f]
       exact Finset.sum_le_sum fun x _ ↦ Finset.sum_le_sum fun y _ ↦ by
         split_ifs with h1 h2 <;> [exact le_rfl; exact (h2 h1.2.2).elim; positivity; exact le_rfl]
@@ -1050,7 +1051,8 @@ theorem steklovEigenvalue_eq_induce_reachable_boundary (G : SimpleGraph V) [Deci
       (Function.LeftInverse.injective hres_ext0) U).finrank_eq, hUdim], fun f hf h0 ↦ ?_,
       fun f hf ↦ ?_⟩
     · obtain ⟨g, hgU, rfl⟩ := Submodule.mem_map.mp hf
-      simp [hUinj g hgU fun x hxB ↦ by simpa [ext0, x.2] using h0 x.1 (Finset.mem_filter.mp hxB).2]
+      simp [hUinj g hgU fun x hxB ↦ by
+        simpa [ext0, x.property] using h0 x.val (Finset.mem_filter.mp hxB).2]
     · obtain ⟨g, hgU, rfl⟩ := Submodule.mem_map.mp hf
       have he : G.edgeDirichletEnergy (ext0 g) = (G.induce R).edgeDirichletEnergy g := by
         rw [edgeDirichletEnergy_def, edgeDirichletEnergy_def]; congr 1
@@ -1066,15 +1068,15 @@ theorem steklovEigenvalue_eq_induce_reachable_boundary (G : SimpleGraph V) [Deci
           · simp [hadj']]
         rw [← hadj (ext0 g)]
         exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by
-          simp [ext0, x.2, y.2]
+          simp [ext0, x.property, y.property]
       rw [he, ← hnorm_res (ext0 g), hres_ext0]; exact hUbd g hgU
 
 /-- Principal submatrix interlacing upper bound on `σ_{i+1}(G, B)` under boundary reachability. -/
 theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue_of_reachable
     (G : SimpleGraph V) [DecidableRel G.Adj] {B : Finset V}
     (hreach : ∀ x : V, ∃ u ∈ B, G.Reachable x u) (i : Fin (Fintype.card B)) :
-    G.steklovEigenvalue B (i.1 + 1) ≤ G.laplacianPrincipalSubmatrixEigenvalue B i := by
-  have hiB : i.1 < #B := by simpa only [Fintype.card_coe] using i.2
+    G.steklovEigenvalue B (i.val + 1) ≤ G.laplacianPrincipalSubmatrixEigenvalue B i := by
+  have hiB : i.val < #B := by simpa only [Fintype.card_coe] using i.isLt
   refine le_of_tendsto
     (G.tendsto_penalizedEigenvalue_steklovEigenvalue hreach
       (Fin.castLE (Fintype.card_le_of_embedding (Function.Embedding.subtype (· ∈ B))) i) hiB) ?_
@@ -1085,7 +1087,7 @@ theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue_of_reachable
 boundary `B ⊆ V`, and `i : Fin (Fintype.card B)`, `σ_{i+1}(G, B) ≤ μ_i(L_G[B, B])`. -/
 theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue (G : SimpleGraph V)
     [DecidableRel G.Adj] (B : Finset V) (i : Fin (Fintype.card B)) :
-    G.steklovEigenvalue B (i.1 + 1) ≤ G.laplacianPrincipalSubmatrixEigenvalue B i := by
+    G.steklovEigenvalue B (i.val + 1) ≤ G.laplacianPrincipalSubmatrixEigenvalue B i := by
   classical
   let R : Set V := {x : V | ∃ u ∈ B, G.Reachable x u}
   let B_R : Finset R := Finset.univ.filter (fun x : R ↦ (x : V) ∈ B)
@@ -1102,18 +1104,18 @@ theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue (G : SimpleGr
     exact ⟨⟨u, ⟨u, huB, Reachable.refl u⟩⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, huB⟩, lift p huB⟩
   let eB : B ≃ B_R :=
-    { toFun x := ⟨⟨x.1, ⟨x.1, x.2, Reachable.refl x.1⟩⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
-      invFun y := ⟨y.1.1, (Finset.mem_filter.mp y.2).2⟩
+    { toFun x := ⟨⟨x.val, ⟨x.val, x.property, Reachable.refl x.val⟩⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
+      invFun y := ⟨y.val.val, (Finset.mem_filter.mp y.property).2⟩
       left_inv _ := rfl, right_inv _ := rfl }
-  have hdegR : ∀ u : B, (G.induce R).degree (eB u).1 = G.degree u.1 := fun u ↦ by
+  have hdegR : ∀ u : B, (G.induce R).degree (eB u).val = G.degree u.val := fun u ↦ by
     rw [SimpleGraph.degree, SimpleGraph.degree]
-    exact Finset.card_bij (fun y _ ↦ y.1)
+    exact Finset.card_bij (fun y _ ↦ y.val)
       (fun y hy ↦ by simpa [SimpleGraph.mem_neighborFinset, eB] using hy)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun y hy ↦ by
-        have hadj : G.Adj u.1 y := (G.mem_neighborFinset u.1 y).mp hy
-        exact ⟨⟨y, ⟨u.1, u.2, hadj.symm.reachable⟩⟩,
+        have hadj : G.Adj u.val y := (G.mem_neighborFinset u.val y).mp hy
+        exact ⟨⟨y, ⟨u.val, u.property, hadj.symm.reachable⟩⟩,
           by simpa [SimpleGraph.mem_neighborFinset, eB] using hadj, rfl⟩)
   have hmat : (G.induce R).laplacianPrincipalSubmatrix B_R =
       (G.laplacianPrincipalSubmatrix B).reindex eB eB := by
@@ -1126,8 +1128,8 @@ theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue (G : SimpleGr
       have hdeg := hdegR (eB.symm x)
       rw [Equiv.apply_symm_apply] at hdeg
       simp [hdeg, eB]
-    · have hne_val : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-      have hne_base : x.1.1 ≠ y.1.1 := fun h ↦ hne_val (Subtype.ext h)
+    · have hne_val : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+      have hne_base : x.val.val ≠ y.val.val := fun h ↦ hne_val (Subtype.ext h)
       simp [hne_val, hne_base, eB]
   let iR : Fin (Fintype.card B_R) := Fin.cast (Fintype.card_congr eB) i
   have heig : (G.induce R).laplacianPrincipalSubmatrixEigenvalue B_R iR =
@@ -1138,7 +1140,7 @@ theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue (G : SimpleGr
         ((G.isHermitian_laplacianPrincipalSubmatrix B).reindex eB),
       Matrix.IsHermitian.eigenvaluesInc_reindex]
     rfl
-  rw [G.steklovEigenvalue_eq_induce_reachable_boundary B (i.1 + 1), ← heig]
+  rw [G.steklovEigenvalue_eq_induce_reachable_boundary B (i.val + 1), ← heig]
   exact (G.induce R).steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue_of_reachable
     hreachR iR
 
@@ -1146,32 +1148,32 @@ theorem steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue (G : SimpleGr
 degrees. -/
 theorem laplacianPrincipalSubmatrix_eq_diagonal_of_isIndepSet (G : SimpleGraph V)
     [DecidableRel G.Adj] {B : Finset V} (hB : G.IsIndepSet (B : Set V)) :
-    G.laplacianPrincipalSubmatrix B = Matrix.diagonal (fun u : B ↦ (G.degree u.1 : ℝ)) := by
+    G.laplacianPrincipalSubmatrix B = Matrix.diagonal (fun u : B ↦ (G.degree u.val : ℝ)) := by
   ext u v
   rw [laplacianPrincipalSubmatrix_def, Matrix.submatrix_apply, SimpleGraph.lapMatrix,
     Matrix.sub_apply, SimpleGraph.degMatrix, SimpleGraph.adjMatrix, Matrix.diagonal_apply,
     Matrix.diagonal_apply, Matrix.of_apply]
   by_cases huv : u = v
   · subst huv; simp
-  · have hval : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
-    have hnotadj : ¬ G.Adj u.1 v.1 := hB u.2 v.2 hval
+  · have hval : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
+    have hnotadj : ¬ G.Adj u.val v.val := hB u.property v.property hval
     simp [huv, hval, hnotadj]
 
 /-- When `B` is an independent set and `e : Fin #B ≃ B` orders `B` by nondecreasing degree, the
 `i`-th eigenvalue of `L_G[B, B]` equals `deg_G(e i)`. -/
 theorem laplacianPrincipalSubmatrixEigenvalue_eq_degree_of_isIndepSet (G : SimpleGraph V)
     [DecidableRel G.Adj] {B : Finset V} (hB : G.IsIndepSet (B : Set V))
-    (e : Fin #B ≃ B) (he : Monotone (fun i ↦ G.degree (e i).1)) (i : Fin #B) :
+    (e : Fin #B ≃ B) (he : Monotone (fun i ↦ G.degree (e i).val)) (i : Fin #B) :
     G.laplacianPrincipalSubmatrixEigenvalue B (Fin.cast (Fintype.card_coe B).symm i) =
-      (G.degree (e i).1 : ℝ) := by
+      (G.degree (e i).val : ℝ) := by
   have hdiag : (G.laplacianPrincipalSubmatrix B).reindex e.symm e.symm =
-      Matrix.diagonal (fun j : Fin #B ↦ (G.degree (e j).1 : ℝ)) := by
+      Matrix.diagonal (fun j : Fin #B ↦ (G.degree (e j).val : ℝ)) := by
     rw [G.laplacianPrincipalSubmatrix_eq_diagonal_of_isIndepSet hB]
     ext a b
     by_cases hab : a = b
     · subst hab; simp
     · simp [hab, e.injective.ne hab]
-  have hd : Monotone (fun j : Fin #B ↦ (G.degree (e j).1 : ℝ)) :=
+  have hd : Monotone (fun j : Fin #B ↦ (G.degree (e j).val : ℝ)) :=
     fun _ _ h ↦ Nat.cast_le.mpr (he h)
   have hre := Matrix.IsHermitian.eigenvaluesInc_reindex
     (G.isHermitian_laplacianPrincipalSubmatrix B) e.symm
@@ -1195,8 +1197,8 @@ variable {V : Type*} [Fintype V]
 for all `i : Fin #B`. -/
 theorem steklovEigenvalue_le_degree_of_isIndepSet (G : SimpleGraph V) [DecidableRel G.Adj]
     {B : Finset V} (hB : G.IsIndepSet (B : Set V))
-    (e : Fin #B ≃ B) (he : Monotone (fun i ↦ G.degree (e i).1)) (i : Fin #B) :
-    G.steklovEigenvalue B (i.1 + 1) ≤ (G.degree (e i).1 : ℝ) := by
+    (e : Fin #B ≃ B) (he : Monotone (fun i ↦ G.degree (e i).val)) (i : Fin #B) :
+    G.steklovEigenvalue B (i.val + 1) ≤ (G.degree (e i).val : ℝ) := by
   classical
   have h := G.steklovEigenvalue_le_laplacianPrincipalSubmatrixEigenvalue B
     (Fin.cast (Fintype.card_coe B).symm i)
@@ -1237,13 +1239,13 @@ theorem steklovEigenvalue_two_top_fin_three_eq_minBoundaryDegree_bound :
 theorem steklovEigenvalue_univ_eq_laplacianPrincipalSubmatrixEigenvalue {V : Type*}
     [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (i : Fin (Fintype.card (Finset.univ : Finset V))) :
-    G.steklovEigenvalue Finset.univ (i.1 + 1) =
+    G.steklovEigenvalue Finset.univ (i.val + 1) =
       G.laplacianPrincipalSubmatrixEigenvalue Finset.univ i := by
   let e : V ≃ (Finset.univ : Finset V) :=
-    { toFun x := ⟨x, Finset.mem_univ x⟩, invFun x := x.1, left_inv _ := rfl, right_inv _ := rfl }
+    { toFun x := ⟨x, Finset.mem_univ x⟩, invFun x := x.val, left_inv _ := rfl, right_inv _ := rfl }
   have hmat : G.laplacianPrincipalSubmatrix Finset.univ = (G.lapMatrix ℝ).reindex e e := by
     ext x y; rfl
-  have hiV : i.1 < Fintype.card V := by simpa using i.2
+  have hiV : i.val < Fintype.card V := by simpa using i.isLt
   rw [G.steklovEigenvalue_univ_eq_eigenvaluesInc hiV, laplacianPrincipalSubmatrixEigenvalue_def,
     Matrix.IsHermitian.eigenvaluesInc_congr hmat
       (G.isHermitian_laplacianPrincipalSubmatrix Finset.univ)
@@ -1257,15 +1259,15 @@ attaining equality in the independent-boundary degree bound and principal submat
 theorem exists_sharp_indepSet_steklov_bound_fin_three :
     ∃ (G : SimpleGraph (Fin 3)) (_ : DecidableRel G.Adj) (B : Finset (Fin 3)) (hB : #B = 2)
       (e : Fin #B ≃ B),
-      G.IsIndepSet (B : Set (Fin 3)) ∧ Monotone (fun i ↦ G.degree (e i).1) ∧
-        G.steklovEigenvalue B 2 = (G.degree (e ⟨1, by omega⟩).1 : ℝ) := by
+      G.IsIndepSet (B : Set (Fin 3)) ∧ Monotone (fun i ↦ G.degree (e i).val) ∧
+        G.steklovEigenvalue B 2 = (G.degree (e ⟨1, by omega⟩).val : ℝ) := by
   let G : SimpleGraph (Fin 3) :=
     SimpleGraph.fromRel fun a b : Fin 3 ↦ (a = 0 ∧ b = 1) ∨ (a = 1 ∧ b = 2)
   let B : Finset (Fin 3) := {0, 2}
   have hcardB : #B = 2 := by decide
   let e : Fin #B ≃ B :=
-    { toFun i := if i.1 = 0 then ⟨0, by decide⟩ else ⟨2, by decide⟩
-      invFun x := if x.1 = 0 then ⟨0, by omega⟩ else ⟨1, by omega⟩
+    { toFun i := if i.val = 0 then ⟨0, by decide⟩ else ⟨2, by decide⟩
+      invFun x := if x.val = 0 then ⟨0, by omega⟩ else ⟨1, by omega⟩
       left_inv i := by
         rcases i with ⟨v, hv⟩; rw [hcardB] at hv; interval_cases v <;> simp
       right_inv x := by
@@ -1279,15 +1281,15 @@ theorem exists_sharp_indepSet_steklov_bound_fin_three :
     rcases ha' with rfl | rfl <;> rcases hb' with rfl | rfl <;> simp [G] at hab ⊢
   have hdeg0 : G.degree 0 = 1 := by decide
   have hdeg2 : G.degree 2 = 1 := by decide
-  have he_deg : ∀ i : Fin #B, G.degree (e i).1 = 1 := fun i ↦ by
+  have he_deg : ∀ i : Fin #B, G.degree (e i).val = 1 := fun i ↦ by
     rcases i with ⟨v, hv⟩; rw [hcardB] at hv
     interval_cases v
     · change G.degree 0 = 1; exact hdeg0
     · change G.degree 2 = 1; exact hdeg2
-  have hmono : Monotone (fun i : Fin #B ↦ G.degree (e i).1) := fun i j _ ↦ by
+  have hmono : Monotone (fun i : Fin #B ↦ G.degree (e i).val) := fun i j _ ↦ by
     dsimp only; rw [he_deg i, he_deg j]
   refine ⟨G, inferInstance, B, hcardB, e, hind, hmono, ?_⟩
-  have hle : G.steklovEigenvalue B 2 ≤ (G.degree (e ⟨1, by omega⟩).1 : ℝ) :=
+  have hle : G.steklovEigenvalue B 2 ≤ (G.degree (e ⟨1, by omega⟩).val : ℝ) :=
     G.steklovEigenvalue_le_degree_of_isIndepSet hind e hmono ⟨1, by omega⟩
   rw [he_deg ⟨1, by omega⟩, Nat.cast_one] at hle ⊢
   refine le_antisymm hle ?_

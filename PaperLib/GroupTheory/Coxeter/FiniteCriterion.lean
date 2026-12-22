@@ -66,6 +66,11 @@ theorems of Bourbaki and Humphreys without any finiteness hypothesis on `B` unle
   `CoxeterSystem.isTitsReductionSeq_permCoxeterSystem_three`,
   `CoxeterMatrix.not_isPosDefGeometricForm_infiniteDihedral`: positive and negative non-vacuity
   witnesses.
+
+## References
+
+* Olivia Dumitrescu, Rick Miranda, *Coxeter theory for curves on blowups of $\mathbb{P}^r$*,
+  arXiv:2205.13605 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

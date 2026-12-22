@@ -30,6 +30,12 @@ Bull. London Math. Soc. 4 (1972), 3--5) under standard Lean axioms: every infini
 
 - `NonUnitalRing.exists_infinite_isMulCommutative_nonUnitalSubring`: non-unital Laffey theorem.
 - `Ring.exists_infinite_isMulCommutative_subring`: unital Laffey theorem.
+
+## References
+
+* Ivan-Vanja Boroja, Damjana Kokol Bukovšek, Nik Stopar, *When does an infinite ring have a
+  finite compressed commuting graph?*, arXiv:2411.07358 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -61,7 +67,7 @@ private theorem exists_infinite_diff_fiber {α β : Type*} [Infinite α] [Finite
     ∃ x₀ : α, Infinite {x : α // f x = f x₀} := by
   obtain ⟨y, hy⟩ := exists_infinite_fiber f
   obtain ⟨x₀⟩ := (Infinite.nonempty _ : Nonempty {x : α // f x = y})
-  exact ⟨x₀.1, by rw [x₀.2]; exact hy⟩
+  exact ⟨x₀.val, by rw [x₀.property]; exact hy⟩
 
 private def powSucc {R : Type u} [Mul R] : ℕ → R → R
   | 0, x => x
@@ -76,9 +82,8 @@ private theorem powSucc_add {R : Type u} [Semigroup R] (m n : ℕ) (x : R) :
     powSucc (m + n + 1) x = powSucc m x * powSucc n x := by
   induction n with
   | zero => simp
-  | succ n ih =>
-    have h1 : m + (n + 1) + 1 = (m + n + 1) + 1 := by omega
-    rw [h1, powSucc_succ, ih, powSucc_succ, mul_assoc]
+  | succ n ih => rw [show m + (n + 1) + 1 = (m + n + 1) + 1 by omega, powSucc_succ, ih,
+      powSucc_succ, mul_assoc]
 
 private theorem powSucc_mem {R : Type u} [NonUnitalNonAssocRing R] {S : NonUnitalSubring R}
     {x : R} (hx : x ∈ S) (n : ℕ) : powSucc n x ∈ S := by
@@ -88,10 +93,7 @@ private theorem powSucc_commute_self {R : Type u} [Semigroup R] (x : R) (n : ℕ
     Commute x (powSucc n x) := by
   induction n with
   | zero => exact Commute.refl x
-  | succ n ih =>
-    unfold Commute at ih ⊢
-    calc x * (powSucc n x * x) = (x * powSucc n x) * x := (mul_assoc _ _ _).symm
-      _ = (powSucc n x * x) * x := by rw [ih]
+  | succ n ih => exact ih.mul_right (Commute.refl x)
 
 private theorem powSucc_sub_mul_idempotent {R : Type u} [NonUnitalRing R] {c e : R}
     (hce : Commute c e) (he : e * e = e) (n : ℕ) :
@@ -114,9 +116,7 @@ private theorem powSucc_eq_zero_of_le {R : Type u} [NonUnitalRing R] {z : R}
   intro k hk; obtain ⟨d, rfl⟩ : ∃ d, k = N + d := ⟨k - N, by omega⟩; clear hk
   induction d with
   | zero => exact hN
-  | succ d ih =>
-    have h1 : N + (d + 1) = (N + d) + 1 := by omega
-    rw [h1, powSucc_succ, ih, zero_mul]
+  | succ d ih => rw [show N + (d + 1) = (N + d) + 1 by omega, powSucc_succ, ih, zero_mul]
 
 private theorem exists_idempotent_of_finite {R : Type u} [NonUnitalRing R]
     {C : NonUnitalSubring R} [Finite C] {c : R} (hc : c ∈ C) :
@@ -160,16 +160,14 @@ private def chainSup {R : Type u} [NonUnitalNonAssocRing R]
   carrier := ⋃ A ∈ c, (A : Set R)
   zero_mem' := by obtain ⟨A, hA⟩ := hne; exact Set.mem_biUnion hA (zero_mem A)
   add_mem' {x y} hx hy := by
-    rw [Set.mem_iUnion₂] at hx hy ⊢
-    obtain ⟨A₁, hA₁, hx₁⟩ := hx; obtain ⟨A₂, hA₂, hy₂⟩ := hy
+    rw [Set.mem_iUnion₂] at hx hy ⊢; obtain ⟨A₁, hA₁, hx₁⟩ := hx; obtain ⟨A₂, hA₂, hy₂⟩ := hy
     rcases hc.total hA₁ hA₂ with h12 | h21
     · exact ⟨A₂, hA₂, add_mem (h12 hx₁) hy₂⟩
     · exact ⟨A₁, hA₁, add_mem hx₁ (h21 hy₂)⟩
   neg_mem' {x} hx := by
     rw [Set.mem_iUnion₂] at hx ⊢; obtain ⟨A, hA, hxA⟩ := hx; exact ⟨A, hA, neg_mem hxA⟩
   mul_mem' {x y} hx hy := by
-    rw [Set.mem_iUnion₂] at hx hy ⊢
-    obtain ⟨A₁, hA₁, hx₁⟩ := hx; obtain ⟨A₂, hA₂, hy₂⟩ := hy
+    rw [Set.mem_iUnion₂] at hx hy ⊢; obtain ⟨A₁, hA₁, hx₁⟩ := hx; obtain ⟨A₂, hA₂, hy₂⟩ := hy
     rcases hc.total hA₁ hA₂ with h12 | h21
     · exact ⟨A₂, hA₂, mul_mem (h12 hx₁) hy₂⟩
     · exact ⟨A₁, hA₁, mul_mem hx₁ (h21 hy₂)⟩
@@ -179,30 +177,32 @@ private theorem exists_maximal_isMulCommutative {R : Type u} [NonUnitalRing R] :
       ∀ D : NonUnitalSubring R, IsMulCommutative D → C ≤ D → D = C := by
   let commSet : Set (NonUnitalSubring R) := {C | IsMulCommutative C}
   have hbot : (⊥ : NonUnitalSubring R) ∈ commSet := ⟨⟨fun a b ↦ by
-    ext; simp [NonUnitalSubring.mem_bot.mp a.2, NonUnitalSubring.mem_bot.mp b.2]⟩⟩
+    ext; simp [NonUnitalSubring.mem_bot.mp a.property, NonUnitalSubring.mem_bot.mp b.property]⟩⟩
   obtain ⟨C, _, hCcomm, hCmax⟩ := zorn_le_nonempty₀ commSet (fun c hcSub hchain y hyc ↦ by
     refine ⟨chainSup c hchain ⟨y, hyc⟩, ⟨⟨fun a b ↦ ?_⟩⟩, fun z hzc x hx ↦ Set.mem_biUnion hzc hx⟩
-    ext; have ha : (a : R) ∈ ⋃ A ∈ c, (A : Set R) := a.2
-    have hb : (b : R) ∈ ⋃ A ∈ c, (A : Set R) := b.2
+    ext; have ha : (a : R) ∈ ⋃ A ∈ c, (A : Set R) := a.property
+    have hb : (b : R) ∈ ⋃ A ∈ c, (A : Set R) := b.property
     rw [Set.mem_iUnion₂] at ha hb; obtain ⟨A₁, hA₁, ha₁⟩ := ha; obtain ⟨A₂, hA₂, hb₂⟩ := hb
     rcases hchain.total hA₁ hA₂ with h12 | h21
-    · exact congrArg (Subtype.val : A₂ → R) ((hcSub hA₂).is_comm.comm ⟨a.1, h12 ha₁⟩ ⟨b.1, hb₂⟩)
-    · exact congrArg (Subtype.val : A₁ → R) ((hcSub hA₁).is_comm.comm ⟨a.1, ha₁⟩ ⟨b.1, h21 hb₂⟩))
+    · exact congrArg (Subtype.val : A₂ → R) ((hcSub hA₂).is_comm.comm ⟨a.val, h12 ha₁⟩ ⟨b.val, hb₂⟩)
+    · exact congrArg (Subtype.val : A₁ →
+        R) ((hcSub hA₁).is_comm.comm ⟨a.val, ha₁⟩ ⟨b.val, h21 hb₂⟩))
     ⊥ hbot
   exact ⟨C, hCcomm, fun D hD hCD ↦ le_antisymm (hCmax hD hCD) hCD⟩
 
 private theorem false_of_infinite_finite_mul_range {R : Type u} [NonUnitalRing R]
     (hNoInf : ∀ S : NonUnitalSubring R, IsMulCommutative S → Finite S)
     {K : Set R} (hKinf : Infinite K)
-    (hfin : Finite (Set.range (fun p : K × K ↦ (p.1.1 * p.2.1, p.2.1 * p.1.1)))) : False := by
+    (hfin : Finite (Set.range (fun p : K × K ↦
+        (p.1.val * p.2.val, p.2.val * p.1.val)))) : False := by
   classical
-  let F := Set.range (fun p : K × K ↦ (p.1.1 * p.2.1, p.2.1 * p.1.1))
+  let F := Set.range (fun p : K × K ↦ (p.1.val * p.2.val, p.2.val * p.1.val))
   have : Fintype F := Fintype.ofFinite F
-  let u : ℕ → R := fun n ↦ (Infinite.natEmbedding K n).1
+  let u : ℕ → R := fun n ↦ (Infinite.natEmbedding K n).val
   obtain ⟨S, hSinf, hScomm⟩ :=
     NonUnitalRing.exists_infinite_isMulCommutative_of_injective_pair_mul_finite
       (fun _ _ h ↦ (Infinite.natEmbedding K).injective (Subtype.ext h))
-      (T := Finset.univ.image (fun x : F ↦ x.1.1)) fun i j _ ↦
+      (T := Finset.univ.image (fun x : F ↦ x.val.1)) fun i j _ ↦
       Finset.mem_image.mpr ⟨⟨(u i * u j, u j * u i),
         ⟨(Infinite.natEmbedding K i, Infinite.natEmbedding K j), rfl⟩⟩, Finset.mem_univ _, rfl⟩
   exact Set.infinite_coe_iff.mp hSinf (Set.finite_coe_iff.mpr (hNoInf S hScomm))
@@ -217,11 +217,11 @@ private theorem mem_centralizerSubring_iff {R : Type u} [NonUnitalRing R] {a x :
   simp [centralizerSubring, NonUnitalSubring.mem_centralizer_iff]
 
 private def adRange {R : Type u} [NonUnitalRing R] (S : NonUnitalSubring R) (a : R) : Set R :=
-  Set.range (fun x : S ↦ a * x.1 - x.1 * a)
+  Set.range (fun x : S ↦ a * x.val - x.val * a)
 
 private theorem adRange_mono {R : Type u} [NonUnitalRing R] {S T : NonUnitalSubring R}
     (hST : S ≤ T) (a : R) : adRange S a ⊆ adRange T a := by
-  rintro _ ⟨x, rfl⟩; exact ⟨⟨x.1, hST x.2⟩, rfl⟩
+  rintro _ ⟨x, rfl⟩; exact ⟨⟨x.val, hST x.property⟩, rfl⟩
 
 private theorem finite_adRange_zero {R : Type u} [NonUnitalRing R] (S : NonUnitalSubring R) :
     (adRange S 0).Finite := by
@@ -231,25 +231,26 @@ private theorem finite_adRange_add {R : Type u} [NonUnitalRing R] {S : NonUnital
     {a b : R} (ha : (adRange S a).Finite) (hb : (adRange S b).Finite) :
     (adRange S (a + b)).Finite := by
   have : Fintype (adRange S a) := ha.fintype; have : Fintype (adRange S b) := hb.fintype
-  refine (Set.finite_range (fun p : adRange S a × adRange S b ↦ p.1.1 + p.2.1)).subset ?_
+  refine (Set.finite_range (fun p : adRange S a × adRange S b ↦ p.1.val + p.2.val)).subset ?_
   rintro _ ⟨x, rfl⟩
-  refine ⟨(⟨a * x.1 - x.1 * a, ⟨x, rfl⟩⟩, ⟨b * x.1 - x.1 * b, ⟨x, rfl⟩⟩), ?_⟩
+  refine ⟨(⟨a * x.val - x.val * a, ⟨x, rfl⟩⟩, ⟨b * x.val - x.val * b, ⟨x, rfl⟩⟩), ?_⟩
   dsimp only; rw [add_mul, mul_add]; abel
 
 private theorem finite_adRange_neg {R : Type u} [NonUnitalRing R] {S : NonUnitalSubring R}
     {a : R} (ha : (adRange S a).Finite) : (adRange S (-a)).Finite := by
   have : Fintype (adRange S a) := ha.fintype
-  refine (Set.finite_range (fun p : adRange S a ↦ -p.1)).subset ?_
-  rintro _ ⟨x, rfl⟩; refine ⟨⟨a * x.1 - x.1 * a, ⟨x, rfl⟩⟩, ?_⟩
+  refine (Set.finite_range (fun p : adRange S a ↦ -p.val)).subset ?_
+  rintro _ ⟨x, rfl⟩; refine ⟨⟨a * x.val - x.val * a, ⟨x, rfl⟩⟩, ?_⟩
   dsimp only; rw [neg_mul, mul_neg]; abel
 
 private theorem finite_adRange_mul {R : Type u} [NonUnitalRing R] {S : NonUnitalSubring R}
     {a b : R} (ha : (adRange S a).Finite) (hb : (adRange S b).Finite) :
     (adRange S (a * b)).Finite := by
   have : Fintype (adRange S a) := ha.fintype; have : Fintype (adRange S b) := hb.fintype
-  refine (Set.finite_range (fun p : adRange S a × adRange S b ↦ a * p.2.1 + p.1.1 * b)).subset ?_
+  refine (Set.finite_range (fun p : adRange S a × adRange S b ↦ a * p.2.val +
+      p.1.val * b)).subset ?_
   rintro _ ⟨x, rfl⟩
-  refine ⟨(⟨a * x.1 - x.1 * a, ⟨x, rfl⟩⟩, ⟨b * x.1 - x.1 * b, ⟨x, rfl⟩⟩), ?_⟩
+  refine ⟨(⟨a * x.val - x.val * a, ⟨x, rfl⟩⟩, ⟨b * x.val - x.val * b, ⟨x, rfl⟩⟩), ?_⟩
   dsimp only; rw [mul_sub, sub_mul, mul_assoc, mul_assoc, mul_assoc]; abel
 
 private theorem infinite_inf_centralizer {R : Type u} [NonUnitalRing R]
@@ -257,16 +258,17 @@ private theorem infinite_inf_centralizer {R : Type u} [NonUnitalRing R]
     ((S ⊓ centralizerSubring R a : NonUnitalSubring R) : Set R).Infinite := by
   have : Infinite S := hS.to_subtype; have : Fintype (adRange S a) := ha.fintype
   obtain ⟨x₀, hx₀Inf⟩ :=
-    exists_infinite_diff_fiber (fun x : S ↦ (⟨a * x.1 - x.1 * a, ⟨x, rfl⟩⟩ : adRange S a))
-  let φ : {x : S // (⟨a * x.1 - x.1 * a, ⟨x, rfl⟩⟩ : adRange S a) =
-      ⟨a * x₀.1 - x₀.1 * a, ⟨x₀, rfl⟩⟩} → R := fun x ↦ x.1.1 - x₀.1
+    exists_infinite_diff_fiber (fun x : S ↦ (⟨a * x.val - x.val * a, ⟨x, rfl⟩⟩ : adRange S a))
+  let φ : {x : S // (⟨a * x.val - x.val * a, ⟨x, rfl⟩⟩ : adRange S a) =
+      ⟨a * x₀.val - x₀.val * a, ⟨x₀, rfl⟩⟩} → R := fun x ↦ x.val.val - x₀.val
   refine (Set.infinite_range_of_injective (f := φ) fun x₁ x₂ h ↦
     Subtype.ext (Subtype.ext (sub_left_inj.mp h))).mono (Set.range_subset_iff.mpr fun x ↦ ?_)
-  refine ⟨sub_mem x.1.2 x₀.2, mem_centralizerSubring_iff.mpr ?_⟩
-  have h1 : a * x.1.1 - x.1.1 * a = a * x₀.1 - x₀.1 * a := congrArg Subtype.val x.2
+  refine ⟨sub_mem x.val.property x₀.property, mem_centralizerSubring_iff.mpr ?_⟩
+  have h1 : a * x.val.val - x.val.val * a = a * x₀.val - x₀.val * a :=
+      congrArg Subtype.val x.property
   rw [mul_sub, sub_mul]
-  have heq : (a * x.1.1 - a * x₀.1) - (x.1.1 * a - x₀.1 * a) =
-      (a * x.1.1 - x.1.1 * a) - (a * x₀.1 - x₀.1 * a) := by abel
+  have heq : (a * x.val.val - a * x₀.val) - (x.val.val * a - x₀.val * a) =
+      (a * x.val.val - x.val.val * a) - (a * x₀.val - x₀.val * a) := by abel
   exact sub_eq_zero.mp (heq.trans (sub_eq_zero.mpr h1))
 
 private theorem finite_adRange_of_inf_centralizer {R : Type u} [NonUnitalRing R]
@@ -275,21 +277,21 @@ private theorem finite_adRange_of_inf_centralizer {R : Type u} [NonUnitalRing R]
   classical
   have : Fintype (adRange S e) := he.fintype
   have : Fintype (adRange (S ⊓ centralizerSubring R e) c) := hc.fintype
-  let rep : adRange S e → S := fun y ↦ Classical.choose y.2
-  have hrep : ∀ y : adRange S e, e * (rep y).1 - (rep y).1 * e = y.1 :=
-    fun y ↦ Classical.choose_spec y.2
+  let rep : adRange S e → S := fun y ↦ Classical.choose y.property
+  have hrep : ∀ y : adRange S e, e * (rep y).val - (rep y).val * e = y.val :=
+    fun y ↦ Classical.choose_spec y.property
   refine (Set.finite_range (fun p : adRange S e × adRange (S ⊓ centralizerSubring R e) c ↦
-    (c * (rep p.1).1 - (rep p.1).1 * c) + p.2.1)).subset ?_
+    (c * (rep p.1).val - (rep p.1).val * c) + p.2.val)).subset ?_
   rintro _ ⟨x, rfl⟩
-  let y : adRange S e := ⟨e * x.1 - x.1 * e, ⟨x, rfl⟩⟩
-  have hd_mem : x.1 - (rep y).1 ∈ S ⊓ centralizerSubring R e := by
-    refine ⟨sub_mem x.2 (rep y).2, mem_centralizerSubring_iff.mpr ?_⟩
+  let y : adRange S e := ⟨e * x.val - x.val * e, ⟨x, rfl⟩⟩
+  have hd_mem : x.val - (rep y).val ∈ S ⊓ centralizerSubring R e := by
+    refine ⟨sub_mem x.property (rep y).property, mem_centralizerSubring_iff.mpr ?_⟩
     rw [mul_sub, sub_mul]
-    have heq : (e * x.1 - e * (rep y).1) - (x.1 * e - (rep y).1 * e) =
-        (e * x.1 - x.1 * e) - (e * (rep y).1 - (rep y).1 * e) := by abel
+    have heq : (e * x.val - e * (rep y).val) - (x.val * e - (rep y).val * e) =
+        (e * x.val - x.val * e) - (e * (rep y).val - (rep y).val * e) := by abel
     exact sub_eq_zero.mp (heq.trans (by rw [hrep y, sub_self]))
-  let d : (S ⊓ centralizerSubring R e : NonUnitalSubring R) := ⟨x.1 - (rep y).1, hd_mem⟩
-  refine ⟨(y, ⟨c * d.1 - d.1 * c, ⟨d, rfl⟩⟩), ?_⟩; dsimp only [d]; rw [mul_sub, sub_mul]; abel
+  let d : (S ⊓ centralizerSubring R e : NonUnitalSubring R) := ⟨x.val - (rep y).val, hd_mem⟩
+  refine ⟨(y, ⟨c * d.val - d.val * c, ⟨d, rfl⟩⟩), ?_⟩; dsimp only [d]; rw [mul_sub, sub_mul]; abel
 
 private theorem finite_adRange_of_idempotent {R : Type u} [NonUnitalRing R]
     (hNoInf : ∀ S : NonUnitalSubring R, IsMulCommutative S → Finite S)
@@ -323,10 +325,12 @@ private theorem finite_adRange_of_idempotent {R : Type u} [NonUnitalRing R]
     simp [Commute, SemiconjBy, hzero x y, hzero y x]
   have : Finite L := hNoInf L hLcomm; have : Finite M := hNoInf M hMcomm
   have : Fintype L := Fintype.ofFinite L; have : Fintype M := Fintype.ofFinite M
-  refine (Set.finite_range (fun p : L × M ↦ p.1.1 - p.2.1)).subset ?_
+  refine (Set.finite_range (fun p : L × M ↦ p.1.val - p.2.val)).subset ?_
   rintro _ ⟨x, rfl⟩
-  let uL : L := ⟨e * x.1 - e * x.1 * e, NonUnitalSubring.subset_closure ⟨x.1, x.2, rfl⟩⟩
-  let uM : M := ⟨x.1 * e - e * x.1 * e, NonUnitalSubring.subset_closure ⟨x.1, x.2, rfl⟩⟩
+  let uL : L := ⟨e * x.val -
+      e * x.val * e, NonUnitalSubring.subset_closure ⟨x.val, x.property, rfl⟩⟩
+  let uM : M := ⟨x.val * e -
+      e * x.val * e, NonUnitalSubring.subset_closure ⟨x.val, x.property, rfl⟩⟩
   refine ⟨(uL, uM), ?_⟩; dsimp only [uL, uM]; abel
 
 private theorem infinite_inf_centralizer_of_sq_central {R : Type u} [NonUnitalRing R]
@@ -342,29 +346,36 @@ private theorem infinite_inf_centralizer_of_sq_central {R : Type u} [NonUnitalRi
     fun hfin2 ↦ hb (finite_adRange_of_inf_centralizer hb2 hfin2)
   have hanti : ∀ u ∈ adRange S₂ b, b * u = -u * b := by
     rintro _ ⟨x, rfl⟩
-    calc b * (b * x.1 - x.1 * b) = (b * b) * x.1 - b * x.1 * b := by
-          rw [mul_sub, mul_assoc b b x.1, ← mul_assoc b x.1 b]
-      _ = x.1 * (b * b) - b * x.1 * b := by rw [mem_centralizerSubring_iff.mp x.2.2]
-      _ = -(b * x.1 - x.1 * b) * b := by rw [neg_mul, sub_mul, mul_assoc x.1 b b]; abel
+    calc b * (b * x.val - x.val * b) = (b * b) * x.val - b * x.val * b := by
+          rw [mul_sub, mul_assoc b b x.val, ← mul_assoc b x.val b]
+      _ = x.val * (b * b) - b * x.val * b := by rw [mem_centralizerSubring_iff.mp x.property.2]
+      _ = -(b * x.val - x.val * b) * b := by rw [neg_mul, sub_mul, mul_assoc x.val b b]; abel
   have hprod_mem : ∀ u ∈ adRange S₂ b, ∀ v ∈ adRange S₂ b,
       u * v ∈ ((S ⊓ centralizerSubring R b : NonUnitalSubring R) : Set R) := by
     rintro _ ⟨xu, rfl⟩ _ ⟨xv, rfl⟩
-    refine ⟨mul_mem (sub_mem (mul_mem hb_mem xu.2.1) (mul_mem xu.2.1 hb_mem))
-      (sub_mem (mul_mem hb_mem xv.2.1) (mul_mem xv.2.1 hb_mem)), mem_centralizerSubring_iff.mpr ?_⟩
+    refine ⟨mul_mem (sub_mem (mul_mem hb_mem xu.property.1) (mul_mem xu.property.1 hb_mem))
+      (sub_mem (mul_mem hb_mem xv.property.1)
+          (mul_mem xv.property.1 hb_mem)), mem_centralizerSubring_iff.mpr ?_⟩
     have hu := hanti _ ⟨xu, rfl⟩; have hv := hanti _ ⟨xv, rfl⟩
-    calc b * ((b * xu.1 - xu.1 * b) * (b * xv.1 - xv.1 * b))
-          = (b * (b * xu.1 - xu.1 * b)) * (b * xv.1 - xv.1 * b) := (mul_assoc _ _ _).symm
-      _ = (-(b * xu.1 - xu.1 * b) * b) * (b * xv.1 - xv.1 * b) := by rw [hu]
-      _ = -(b * xu.1 - xu.1 * b) * (b * (b * xv.1 - xv.1 * b)) := by simp only [neg_mul, mul_assoc]
-      _ = -(b * xu.1 - xu.1 * b) * (-(b * xv.1 - xv.1 * b) * b) := by rw [hv]
-      _ = ((b * xu.1 - xu.1 * b) * (b * xv.1 - xv.1 * b)) * b := by
+    calc b * ((b * xu.val - xu.val * b) * (b * xv.val - xv.val * b))
+          = (b * (b * xu.val - xu.val * b)) * (b * xv.val - xv.val * b) := (mul_assoc _ _ _).symm
+      _ = (-(b * xu.val - xu.val * b) * b) * (b * xv.val - xv.val * b) := by rw [hu]
+      _ = -(b * xu.val - xu.val * b) * (b * (b * xv.val - xv.val * b)) := by
+          simp only [neg_mul, mul_assoc]
+      _ = -(b * xu.val - xu.val * b) * (-(b * xv.val - xv.val * b) * b) := by rw [hv]
+      _ = ((b * xu.val - xu.val * b) * (b * xv.val - xv.val * b)) * b := by
           simp only [neg_mul, mul_neg, neg_neg, mul_assoc]
   have : Fintype ((S ⊓ centralizerSubring R b : NonUnitalSubring R) : Set R) := hfinSet.fintype
   let K := ((S ⊓ centralizerSubring R b : NonUnitalSubring R) : Set R)
-  let g :
-      Set.range (fun p : adRange S₂ b × adRange S₂ b ↦ (p.1.1 * p.2.1, p.2.1 * p.1.1)) → K × K :=
-    fun z ↦ ⟨⟨z.1.1, by obtain ⟨p, hp⟩ := z.2; rw [← hp]; exact hprod_mem p.1.1 p.1.2 p.2.1 p.2.2⟩,
-      ⟨z.1.2, by obtain ⟨p, hp⟩ := z.2; rw [← hp]; exact hprod_mem p.2.1 p.2.2 p.1.1 p.1.2⟩⟩
+  let g : Set.range
+      (fun p : adRange S₂ b × adRange S₂ b ↦ (p.1.val * p.2.val, p.2.val * p.1.val)) → K × K :=
+    fun z ↦
+      ⟨⟨z.val.1, by
+          obtain ⟨p, hp⟩ := z.property
+          rw [← hp]; exact hprod_mem p.1.val p.1.property p.2.val p.2.property⟩,
+       ⟨z.val.2, by
+          obtain ⟨p, hp⟩ := z.property
+          rw [← hp]; exact hprod_mem p.2.val p.2.property p.1.val p.1.property⟩⟩
   exact false_of_infinite_finite_mul_range hNoInf hb_S₂_inf.to_subtype
     (Finite.of_injective g fun _ _ h ↦ Subtype.ext (Prod.ext
       (congrArg Subtype.val (congrArg Prod.fst h)) (congrArg Subtype.val (congrArg Prod.snd h))))
@@ -385,8 +396,8 @@ private theorem infinite_centralizer_of_finite_field_bimodule
     (hM_char : ∀ y ∈ M, p • y = 0)
     (hF₁_M : ∀ f ∈ F₁, ∀ y ∈ M, f * y ∈ M ∧ y * f ∈ M)
     (hMK : ∀ y ∈ M, ∀ z ∈ K, y * z ∈ K ∧ z * y ∈ K)
-    (hm_MK : ∀ m ∈ IsLocalRing.maximalIdeal F₁, ∀ y ∈ M, m.1 * y ∈ K ∧ y * m.1 ∈ K)
-    (hm_cent : ∀ m ∈ IsLocalRing.maximalIdeal F₁, ∀ x ∈ T₁, m.1 * x = x * m.1) :
+    (hm_MK : ∀ m ∈ IsLocalRing.maximalIdeal F₁, ∀ y ∈ M, m.val * y ∈ K ∧ y * m.val ∈ K)
+    (hm_cent : ∀ m ∈ IsLocalRing.maximalIdeal F₁, ∀ x ∈ T₁, m.val * x = x * m.val) :
     ∃ Z_F : Set T₀, Z_F.Infinite ∧ Z_F ⊆ T₁ ∧ ∀ z ∈ Z_F, ∀ f ∈ F₁, f * z = z * f := by
   classical
   let 𝕜 := IsLocalRing.ResidueField F₁
@@ -411,14 +422,14 @@ private theorem infinite_centralizer_of_finite_field_bimodule
     · subst hc0; rw [h0_eq]; exact RingHom.map_zero _
     · subst hc1; exact RingHom.map_one _
     · exact Classical.choose_spec (Ideal.Quotient.mk_surjective c)
-  let sec : 𝕜 → T₀ := fun c ↦ (secF c).1
+  let sec : 𝕜 → T₀ := fun c ↦ (secF c).val
   have hsec0 : sec 0 = 0 := by simp [sec, secF]
   have hsec1 : sec 1 = e₁ := by simp [sec, secF, ← he₁_one]
   have hres_sub_map : ∀ u v : F₁,
       IsLocalRing.residue F₁ (u - v) = IsLocalRing.residue F₁ u - IsLocalRing.residue F₁ v :=
     fun u v ↦ eq_sub_of_add_eq (by
       rw [← RingHom.map_add,
-        (Subtype.ext (by rw [hF₁_add]; exact sub_add_cancel u.1 v.1) : (u - v) + v = u)])
+        (Subtype.ext (by rw [hF₁_add]; exact sub_add_cancel u.val v.val) : (u - v) + v = u)])
   have hres_sub : ∀ u v : F₁, IsLocalRing.residue F₁ u = IsLocalRing.residue F₁ v →
       u - v ∈ IsLocalRing.maximalIdeal F₁ := fun u v huv ↦ by
     rw [← IsLocalRing.ker_residue, RingHom.mem_ker, hres_sub_map, huv, sub_self]
@@ -451,7 +462,7 @@ private theorem infinite_centralizer_of_finite_field_bimodule
       y * ((secF (n : 𝕜) : T₀) - ((n : F₁) : T₀)) ∈ K at h1
     rwa [sub_mul, mul_sub, hval, smul_mul_assoc, mul_smul_comm,
       (he₁_id y (hMT₁ hy)).1, (he₁_id y (hMT₁ hy)).2] at h1
-  let W : Fin d → Set T₀ := fun j ↦ {y ∈ M | ∀ c : 𝕜, sec c * y - y * sec (c ^ (p ^ j.1)) ∈ K}
+  let W : Fin d → Set T₀ := fun j ↦ {y ∈ M | ∀ c : 𝕜, sec c * y - y * sec (c ^ (p ^ j.val)) ∈ K}
   have hW0_eq : W ⟨0, d.pos⟩ = {y ∈ M | ∀ c : 𝕜, sec c * y - y * sec c ∈ K} := by ext y; simp [W]
   by_contra hnoZF
   have hW0_fin : (W ⟨0, d.pos⟩).Finite := by
@@ -460,82 +471,83 @@ private theorem infinite_centralizer_of_finite_field_bimodule
     have : Infinite {y ∈ M | ∀ c : 𝕜, sec c * y - y * sec c ∈ K} := hW0_inf'.to_subtype
     have : Fintype K := Fintype.ofFinite K
     let f_K : {y ∈ M | ∀ c : 𝕜, sec c * y - y * sec c ∈ K} → (𝕜 → K) :=
-      fun y c ↦ ⟨sec c * y.1 - y.1 * sec c, y.2.2 c⟩
+      fun y c ↦ ⟨sec c * y.val - y.val * sec c, y.property.2 c⟩
     obtain ⟨y₀, hy₀Inf⟩ := exists_infinite_diff_fiber f_K
     let φ : {y : {y ∈ M | ∀ c : 𝕜, sec c * y - y * sec c ∈ K} // f_K y = f_K y₀} → T₀ :=
-      fun y ↦ y.1.1 - y₀.1
+      fun y ↦ y.val.val - y₀.val
     refine hnoZF ⟨Set.range φ, Set.infinite_range_of_injective (f := φ) fun x₁ x₂ h ↦
       Subtype.ext (Subtype.ext (sub_left_inj.mp h)), ?_, ?_⟩
-    · rintro _ ⟨y, rfl⟩; exact sub_mem (hMT₁ y.1.2.1) (hMT₁ y₀.2.1)
+    · rintro _ ⟨y, rfl⟩; exact sub_mem (hMT₁ y.val.property.1) (hMT₁ y₀.property.1)
     · rintro _ ⟨y, rfl⟩ f hfF₁
       let c := IsLocalRing.residue F₁ ⟨f, hfF₁⟩
       have hm : (⟨f, hfF₁⟩ : F₁) - secF c ∈ IsLocalRing.maximalIdeal F₁ :=
         hres_sub _ _ (by rw [hsec_res])
-      have h1 : sec c * y.1.1 - y.1.1 * sec c = sec c * y₀.1 - y₀.1 * sec c :=
-        congrArg Subtype.val (congrFun y.2 c)
-      have hsec_comm : sec c * (y.1.1 - y₀.1) = (y.1.1 - y₀.1) * sec c := by
+      have h1 : sec c * y.val.val - y.val.val * sec c = sec c * y₀.val - y₀.val * sec c :=
+        congrArg Subtype.val (congrFun y.property c)
+      have hsec_comm : sec c * (y.val.val - y₀.val) = (y.val.val - y₀.val) * sec c := by
         rw [mul_sub, sub_mul]
-        have heq : (sec c * y.1.1 - sec c * y₀.1) - (y.1.1 * sec c - y₀.1 * sec c) =
-            (sec c * y.1.1 - y.1.1 * sec c) - (sec c * y₀.1 - y₀.1 * sec c) := by abel
+        have heq : (sec c * y.val.val - sec c * y₀.val) - (y.val.val * sec c - y₀.val * sec c) =
+            (sec c * y.val.val - y.val.val * sec c) - (sec c * y₀.val - y₀.val * sec c) := by abel
         exact sub_eq_zero.mp (heq.trans (sub_eq_zero.mpr h1))
-      have hm_comm := hm_cent _ hm _ (sub_mem (hMT₁ y.1.2.1) (hMT₁ y₀.2.1))
-      have hf_eq : f = ((⟨f, hfF₁⟩ : F₁) - secF c).1 + sec c := by simp [sec]
+      have hm_comm := hm_cent _ hm _ (sub_mem (hMT₁ y.val.property.1) (hMT₁ y₀.property.1))
+      have hf_eq : f = ((⟨f, hfF₁⟩ : F₁) - secF c).val + sec c := by simp [sec]
       rw [hf_eq, add_mul, mul_add, hm_comm, hsec_comm]
   let proj : Fin d → T₀ → T₀ :=
-    fun j y ↦ - ∑ u : 𝕜ˣ, sec u⁻¹.1 * y * sec (u.1 ^ (p ^ j.1))
+    fun j y ↦ - ∑ u : 𝕜ˣ, sec u⁻¹.val * y * sec (u.val ^ (p ^ j.val))
   have hproj_W : ∀ (j : Fin d) (y : T₀), y ∈ M → proj j y ∈ W j := fun j y hy ↦ by
     refine ⟨neg_mem (M.toAddSubgroup.sum_mem fun u _ ↦
-      (hF₁_M _ (secF _).2 _ (hF₁_M _ (secF _).2 y hy).1).2), fun c ↦ ?_⟩
+      (hF₁_M _ (secF _).property _ (hF₁_M _ (secF _).property y hy).1).2), fun c ↦ ?_⟩
     by_cases hc0 : c = 0
-    · subst hc0; rw [zero_pow (pow_ne_zero j.1 (Fact.out : Nat.Prime p).ne_zero), hsec0,
+    · subst hc0; rw [zero_pow (pow_ne_zero j.val (Fact.out : Nat.Prime p).ne_zero), hsec0,
         zero_mul, mul_zero, sub_self]; exact zero_mem K
     · let v : 𝕜ˣ := Units.mk0 c hc0
-      change sec v.1 * proj j y - proj j y * sec (v.1 ^ (p ^ j.1)) ∈ K
+      change sec v.val * proj j y - proj j y * sec (v.val ^ (p ^ j.val)) ∈ K
       dsimp only [proj]; rw [mul_neg, neg_mul, neg_sub_neg, Finset.mul_sum, Finset.sum_mul]
       rw [← Fintype.sum_equiv (Equiv.mulLeft v)
-        (fun u ↦ sec v.1 * (sec (v * u)⁻¹.1 * y * sec ((v * u).1 ^ (p ^ j.1))))
-        (fun u ↦ sec v.1 * (sec u⁻¹.1 * y * sec (u.1 ^ (p ^ j.1)))) (fun _ ↦ rfl),
+        (fun u ↦ sec v.val * (sec (v * u)⁻¹.val * y * sec ((v * u).val ^ (p ^ j.val))))
+        (fun u ↦ sec v.val * (sec u⁻¹.val * y * sec (u.val ^ (p ^ j.val)))) (fun _ ↦ rfl),
         ← Finset.sum_sub_distrib]
       refine K.toAddSubgroup.sum_mem fun u _ ↦ ?_
       have hinv_u : v * (v * u)⁻¹ = u⁻¹ := by
         rw [mul_inv_rev, mul_comm u⁻¹ v⁻¹, ← mul_assoc, mul_inv_cancel, one_mul]
-      have hinv : v.1 * (v * u)⁻¹.1 = u⁻¹.1 := congrArg Units.val hinv_u
-      have hpow : (v * u).1 ^ (p ^ j.1) = u.1 ^ (p ^ j.1) * v.1 ^ (p ^ j.1) := by
-        rw [Units.val_mul, mul_comm v.1 u.1, mul_pow]
-      let zR : T₀ := y * sec ((v * u).1 ^ (p ^ j.1)); let zL : T₀ := sec u⁻¹.1 * y
-      have hL1 := (hsec_mul v.1 (v * u)⁻¹.1 zR (hF₁_M _ (secF _).2 y hy).2).1
-      rw [hinv, sub_mul, mul_assoc (sec v.1)] at hL1
-      have hR1 := (hsec_mul (u.1 ^ (p ^ j.1)) (v.1 ^ (p ^ j.1)) zL (hF₁_M _ (secF _).2 y hy).1).2
+      have hinv : v.val * (v * u)⁻¹.val = u⁻¹.val := congrArg Units.val hinv_u
+      have hpow : (v * u).val ^ (p ^ j.val) = u.val ^ (p ^ j.val) * v.val ^ (p ^ j.val) := by
+        rw [Units.val_mul, mul_comm v.val u.val, mul_pow]
+      let zR : T₀ := y * sec ((v * u).val ^ (p ^ j.val)); let zL : T₀ := sec u⁻¹.val * y
+      have hL1 := (hsec_mul v.val (v * u)⁻¹.val zR (hF₁_M _ (secF _).property y hy).2).1
+      rw [hinv, sub_mul, mul_assoc (sec v.val)] at hL1
+      have hR1 := (hsec_mul (u.val ^ (p ^ j.val)) (v.val ^ (p ^ j.val)) zL (hF₁_M _
+          (secF _).property y hy).1).2
       rw [← hpow, mul_sub, ← mul_assoc zL] at hR1
-      have hdiff : (sec u⁻¹.1 * y * sec (u.1 ^ (p ^ j.1))) * sec (v.1 ^ (p ^ j.1)) -
-          sec v.1 * (sec ((v * u)⁻¹.1) * y * sec ((v * u).1 ^ (p ^ j.1))) =
-          (sec u⁻¹.1 * zR - sec v.1 * (sec ((v * u)⁻¹.1) * zR)) -
-          (zL * sec ((v * u).1 ^ (p ^ j.1)) -
-            (zL * sec (u.1 ^ (p ^ j.1))) * sec (v.1 ^ (p ^ j.1))) :=
+      have hdiff : (sec u⁻¹.val * y * sec (u.val ^ (p ^ j.val))) * sec (v.val ^ (p ^ j.val)) -
+          sec v.val * (sec ((v * u)⁻¹.val) * y * sec ((v * u).val ^ (p ^ j.val))) =
+          (sec u⁻¹.val * zR - sec v.val * (sec ((v * u)⁻¹.val) * zR)) -
+          (zL * sec ((v * u).val ^ (p ^ j.val)) -
+            (zL * sec (u.val ^ (p ^ j.val))) * sec (v.val ^ (p ^ j.val))) :=
         by dsimp only [zL, zR]; simp only [mul_assoc]; abel
       rw [hdiff]; exact sub_mem hL1 hR1
   let tr : 𝕜 →ₗ[ZMod p] 𝕜 :=
-    { toFun := fun x ↦ ∑ j : Fin d, x ^ (p ^ j.1)
+    { toFun := fun x ↦ ∑ j : Fin d, x ^ (p ^ j.val)
       map_add' := fun x y ↦ by simp only [add_pow_char_pow, Finset.sum_add_distrib]
       map_smul' := fun c x ↦ by
         simp only [RingHom.id_apply, Algebra.smul_def, mul_pow, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_; congr 1
-        induction j.1 with
+        induction j.val with
         | zero => simp
         | succ k ihk => rw [pow_succ, pow_mul, ihk, ← map_pow, ZMod.pow_card] }
   have htr_frob : ∀ x : 𝕜, (tr x) ^ p = tr x := fun x ↦ by
     obtain ⟨d', hd'⟩ : ∃ d', (d : ℕ) = d' + 1 := ⟨(d : ℕ) - 1, by have := d.pos; omega⟩
-    have hpow_sum : (∑ j : Fin (d' + 1), x ^ (p ^ j.1)) ^ p =
-        ∑ j : Fin (d' + 1), (x ^ (p ^ j.1)) ^ p := by
+    have hpow_sum : (∑ j : Fin (d' + 1), x ^ (p ^ j.val)) ^ p =
+        ∑ j : Fin (d' + 1), (x ^ (p ^ j.val)) ^ p := by
       induction (Finset.univ : Finset (Fin (d' + 1))) using Finset.induction_on with
       | empty => simp [zero_pow (Fact.out : Nat.Prime p).ne_zero]
       | insert a s ha ih =>
         rw [Finset.sum_insert ha, add_pow_char, ih, Finset.sum_insert ha]
-    have htr_d' : tr x = ∑ j : Fin (d' + 1), x ^ (p ^ j.1) :=
-      Fintype.sum_equiv (finCongr hd') (fun j : Fin d ↦ x ^ (p ^ j.1))
-        (fun j : Fin (d' + 1) ↦ x ^ (p ^ j.1)) (fun _ ↦ rfl)
+    have htr_d' : tr x = ∑ j : Fin (d' + 1), x ^ (p ^ j.val) :=
+      Fintype.sum_equiv (finCongr hd') (fun j : Fin d ↦ x ^ (p ^ j.val))
+        (fun j : Fin (d' + 1) ↦ x ^ (p ^ j.val)) (fun _ ↦ rfl)
     rw [htr_d', hpow_sum]
-    simp_rw [fun j : Fin (d' + 1) ↦ show (x ^ (p ^ j.1)) ^ p = x ^ (p ^ (j.1 + 1)) by
+    simp_rw [fun j : Fin (d' + 1) ↦ show (x ^ (p ^ j.val)) ^ p = x ^ (p ^ (j.val + 1)) by
       rw [← pow_mul, ← pow_succ]]
     rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ]
     simp only [Fin.val_last, Fin.val_zero, Fin.val_castSucc, Fin.val_succ]
@@ -543,24 +555,25 @@ private theorem infinite_centralizer_of_finite_field_bimodule
       rw [← hd', ← hq, FiniteField.pow_card x, pow_zero, pow_one]
     rw [htop, add_comm]
   have hex_tr : ∃ x₀ : 𝕜, tr x₀ ≠ 0 := by
-    let P : Polynomial 𝕜 := ∑ j : Fin d, Polynomial.X ^ (p ^ j.1)
+    let P : Polynomial 𝕜 := ∑ j : Fin d, Polynomial.X ^ (p ^ j.val)
     have hP_coeff : P.coeff 1 = 1 := by
       change (Polynomial.lcoeff 𝕜 1) P = 1
       simp only [P, map_sum, Polynomial.lcoeff_apply, Polynomial.coeff_X_pow]
       rw [Finset.sum_eq_single ⟨0, d.pos⟩]
       · simp
-      · intro j _ hj; have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero fun h ↦ hj (Fin.ext h)
+      · intro j _ hj; have hj_pos : 0 < j.val := Nat.pos_of_ne_zero fun h ↦ hj (Fin.ext h)
         simp [(Nat.ne_of_gt
           (Nat.one_lt_pow (Nat.ne_of_gt hj_pos) (Fact.out : Nat.Prime p).one_lt)).symm]
       · intro h; exact absurd (Finset.mem_univ _) h
     have hP_ne : P ≠ 0 := fun h ↦ by simp [h] at hP_coeff
     have hP_deg : P.natDegree < Fintype.card 𝕜 := by
       rw [hq]; refine lt_of_le_of_lt (Polynomial.natDegree_sum_le _ _) ?_
-      change Finset.univ.sup (fun j : Fin d ↦ (Polynomial.X ^ (p ^ j.1) : Polynomial 𝕜).natDegree) <
+      change Finset.univ.sup (fun j : Fin d ↦ (Polynomial.X ^
+          (p ^ j.val) : Polynomial 𝕜).natDegree) <
         p ^ (d : ℕ)
       rw [Finset.sup_lt_iff (Nat.pos_of_ne_zero (pow_ne_zero d (Fact.out : Nat.Prime p).ne_zero))]
       intro j _; exact lt_of_le_of_lt (Polynomial.natDegree_X_pow_le _)
-        (Nat.pow_lt_pow_right (Fact.out : Nat.Prime p).one_lt j.2)
+        (Nat.pow_lt_pow_right (Fact.out : Nat.Prime p).one_lt j.isLt)
     obtain ⟨x₀, hx₀⟩ := Finset.exists_mem_notMem_of_card_lt_card
       (lt_of_le_of_lt (Multiset.toFinset_card_le _)
         (lt_of_le_of_lt (Polynomial.card_roots' P) hP_deg))
@@ -573,7 +586,7 @@ private theorem infinite_centralizer_of_finite_field_bimodule
     have hp_gt1 : 1 < p := (Fact.out : Nat.Prime p).one_lt
     have hQ_ne : Q ≠ 0 := fun h ↦ by
       have hc : Q.coeff p = 1 := by
-        simp [Q, Polynomial.coeff_X_pow, Polynomial.coeff_X, (Nat.ne_of_gt hp_gt1).symm]
+        simp [Q, Polynomial.coeff_X_pow, Polynomial.coeff_X, Nat.ne_of_gt hp_gt1]
       simp [h] at hc
     have hQ_deg : Q.natDegree ≤ p := le_trans (Polynomial.natDegree_sub_le _ _)
       (max_le (Polynomial.natDegree_X_pow_le p)
@@ -637,7 +650,7 @@ private theorem infinite_centralizer_of_finite_field_bimodule
         congrFun (congrArg DFunLike.coe (Classical.choose_spec (hΦ_surj (B.coord i)))) x
     simp_rw [hsp]; exact B.sum_repr x
   have hrecon : ∀ y ∈ M,
-      y - ∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.1))) ∈ K := by
+      y - ∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.val))) ∈ K := by
     intro y hy
     have hsec_add_R : ∀ (s : Finset (Fin d)) (f : Fin d → 𝕜) (z : T₀), z ∈ M →
         z * sec (∑ j ∈ s, f j) - ∑ j ∈ s, z * sec (f j) ∈ K := fun s f z hz ↦ by
@@ -662,95 +675,99 @@ private theorem infinite_centralizer_of_finite_field_bimodule
             (sec (∑ i ∈ s, f i) * y - ∑ i ∈ s, sec (f i) * y) := by abel
         rw [heq]; exact add_mem h1 ih
     let term_u (u : 𝕜ˣ) : T₀ := ∑ i : ι, ∑ j : Fin d,
-      sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) * sec (u.1 ^ (p ^ j.1)))
+      sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) * sec (u.val ^ (p ^ j.val)))
     have houter_u : ∀ u : 𝕜ˣ, term_u u - y ∈ K := fun u ↦ by
-      let s_i (i : ι) : T₀ := (trZ (u.1 * B' i)).val • (sec (B i * u⁻¹.1) * y)
-      have hinner : ∀ i : ι, (∑ j : Fin d, sec (B i) * (sec u⁻¹.1 *
-          (y * sec ((B' i) ^ (p ^ j.1))) * sec (u.1 ^ (p ^ j.1)))) - s_i i ∈ K := fun i ↦ by
-        let z0 := sec (B i * u⁻¹.1) * y; have hz0 : z0 ∈ M := (hF₁_M _ (secF _).2 y hy).1
-        have hsum_j : (∑ j : Fin d, sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) *
-            sec (u.1 ^ (p ^ j.1)))) - ∑ j : Fin d, z0 * sec ((B' i * u.1) ^ (p ^ j.1)) ∈ K := by
+      let s_i (i : ι) : T₀ := (trZ (u.val * B' i)).val • (sec (B i * u⁻¹.val) * y)
+      have hinner : ∀ i : ι, (∑ j : Fin d, sec (B i) * (sec u⁻¹.val *
+          (y * sec ((B' i) ^ (p ^ j.val))) * sec (u.val ^ (p ^ j.val)))) - s_i i ∈ K := fun i ↦ by
+        let z0 := sec (B i * u⁻¹.val) * y; have hz0 : z0 ∈ M := (hF₁_M _ (secF _).property y hy).1
+        have hsum_j : (∑ j : Fin d, sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) *
+            sec (u.val ^ (p ^ j.val)))) -
+                ∑ j : Fin d, z0 * sec ((B' i * u.val) ^ (p ^ j.val)) ∈ K := by
           rw [← Finset.sum_sub_distrib]; refine K.toAddSubgroup.sum_mem fun j _ ↦ ?_
-          let wL := y * sec ((B' i) ^ (p ^ j.1)) * sec (u.1 ^ (p ^ j.1))
+          let wL := y * sec ((B' i) ^ (p ^ j.val)) * sec (u.val ^ (p ^ j.val))
           have h1 :=
-            (hsec_mul (B i) u⁻¹.1 wL (hF₁_M _ (secF _).2 _ (hF₁_M _ (secF _).2 y hy).2).2).1
-          have h2 := (hsec_mul ((B' i) ^ (p ^ j.1)) (u.1 ^ (p ^ j.1)) z0 hz0).2
+            (hsec_mul (B i) u⁻¹.val wL (hF₁_M _ (secF _).property _ (hF₁_M _
+                (secF _).property y hy).2).2).1
+          have h2 := (hsec_mul ((B' i) ^ (p ^ j.val)) (u.val ^ (p ^ j.val)) z0 hz0).2
           rw [← mul_pow] at h2
-          have heq : sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) *
-              sec (u.1 ^ (p ^ j.1))) - z0 * sec ((B' i * u.1) ^ (p ^ j.1)) =
-              -((sec (B i * u⁻¹.1) - sec (B i) * sec u⁻¹.1) * wL) -
-              (z0 * (sec ((B' i * u.1) ^ (p ^ j.1)) -
-                sec ((B' i) ^ (p ^ j.1)) * sec (u.1 ^ (p ^ j.1)))) := by
+          have heq : sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) *
+              sec (u.val ^ (p ^ j.val))) - z0 * sec ((B' i * u.val) ^ (p ^ j.val)) =
+              -((sec (B i * u⁻¹.val) - sec (B i) * sec u⁻¹.val) * wL) -
+              (z0 * (sec ((B' i * u.val) ^ (p ^ j.val)) -
+                sec ((B' i) ^ (p ^ j.val)) * sec (u.val ^ (p ^ j.val)))) := by
             dsimp only [z0, wL]; simp only [sub_mul, mul_sub, mul_assoc]; abel
           rw [heq]; exact sub_mem (neg_mem h1) h2
-        have htr_cast : (∑ j : Fin d, (B' i * u.1) ^ (p ^ j.1)) =
-            ((trZ (u.1 * B' i)).val : 𝕜) := by
-          change tr (B' i * u.1) = _
-          rw [mul_comm (B' i) u.1, ← htrZ_spec (u.1 * B' i)]
-          conv_lhs => rw [← ZMod.natCast_zmod_val (trZ (u.1 * B' i)), map_natCast]
-        have hcomb : (∑ j : Fin d, sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) *
-            sec (u.1 ^ (p ^ j.1)))) - s_i i =
-            ((∑ j : Fin d, sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) *
-              sec (u.1 ^ (p ^ j.1)))) - ∑ j : Fin d, z0 * sec ((B' i * u.1) ^ (p ^ j.1))) -
-            (z0 * sec (∑ j : Fin d, (B' i * u.1) ^ (p ^ j.1)) -
-              ∑ j : Fin d, z0 * sec ((B' i * u.1) ^ (p ^ j.1))) +
-            (z0 * sec (((trZ (u.1 * B' i)).val : 𝕜)) - s_i i) := by
+        have htr_cast : (∑ j : Fin d, (B' i * u.val) ^ (p ^ j.val)) =
+            ((trZ (u.val * B' i)).val : 𝕜) := by
+          change tr (B' i * u.val) = _
+          rw [mul_comm (B' i) u.val, ← htrZ_spec (u.val * B' i)]
+          conv_lhs => rw [← ZMod.natCast_zmod_val (trZ (u.val * B' i)), map_natCast]
+        have hcomb : (∑ j : Fin d, sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) *
+            sec (u.val ^ (p ^ j.val)))) - s_i i =
+            ((∑ j : Fin d, sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) *
+              sec (u.val ^ (p ^ j.val)))) - ∑ j : Fin d, z0 * sec ((B' i * u.val) ^ (p ^ j.val))) -
+            (z0 * sec (∑ j : Fin d, (B' i * u.val) ^ (p ^ j.val)) -
+              ∑ j : Fin d, z0 * sec ((B' i * u.val) ^ (p ^ j.val))) +
+            (z0 * sec (((trZ (u.val * B' i)).val : 𝕜)) - s_i i) := by
           dsimp only [s_i, z0]; rw [htr_cast]; abel
         rw [hcomb]
         exact add_mem (sub_mem hsum_j (hsec_add_R Finset.univ _ z0 hz0)) (hsec_nat _ z0 hz0).2
       have hsum_i : term_u u - ∑ i : ι, s_i i ∈ K := by
         dsimp only [term_u]; rw [← Finset.sum_sub_distrib]
         exact K.toAddSubgroup.sum_mem fun i _ ↦ hinner i
-      have hsmul_step : ∀ i : ι, s_i i - sec ((trZ (u.1 * B' i) • B i) * u⁻¹.1) * y ∈ K :=
+      have hsmul_step : ∀ i : ι, s_i i - sec ((trZ (u.val * B' i) • B i) * u⁻¹.val) * y ∈ K :=
         fun i ↦ by
-          have h1 := (hsec_nat (trZ (u.1 * B' i)).val (sec (B i * u⁻¹.1) * y)
-            (hF₁_M _ (secF _).2 y hy).1).1
-          have h2 := (hsec_mul ((trZ (u.1 * B' i)).val : 𝕜) (B i * u⁻¹.1) y hy).1
-          have hsmul_eq : (trZ (u.1 * B' i) • B i) * u⁻¹.1 =
-              ((trZ (u.1 * B' i)).val : 𝕜) * (B i * u⁻¹.1) := by
+          have h1 := (hsec_nat (trZ (u.val * B' i)).val (sec (B i * u⁻¹.val) * y)
+            (hF₁_M _ (secF _).property y hy).1).1
+          have h2 := (hsec_mul ((trZ (u.val * B' i)).val : 𝕜) (B i * u⁻¹.val) y hy).1
+          have hsmul_eq : (trZ (u.val * B' i) • B i) * u⁻¹.val =
+              ((trZ (u.val * B' i)).val : 𝕜) * (B i * u⁻¹.val) := by
             conv_lhs =>
               arg 1
-              rw [← ZMod.natCast_zmod_val (trZ (u.1 * B' i)), Algebra.smul_def, map_natCast]
+              rw [← ZMod.natCast_zmod_val (trZ (u.val * B' i)), Algebra.smul_def, map_natCast]
             rw [mul_assoc]
           dsimp only [s_i]; rw [hsmul_eq]
-          have heq : (trZ (u.1 * B' i)).val • (sec (B i * u⁻¹.1) * y) -
-              sec (((trZ (u.1 * B' i)).val : 𝕜) * (B i * u⁻¹.1)) * y =
-              -((sec (((trZ (u.1 * B' i)).val : 𝕜) * (B i * u⁻¹.1)) -
-                sec ((trZ (u.1 * B' i)).val : 𝕜) * sec (B i * u⁻¹.1)) * y) -
-              (sec ((trZ (u.1 * B' i)).val : 𝕜) * (sec (B i * u⁻¹.1) * y) -
-                (trZ (u.1 * B' i)).val • (sec (B i * u⁻¹.1) * y)) := by
+          have heq : (trZ (u.val * B' i)).val • (sec (B i * u⁻¹.val) * y) -
+              sec (((trZ (u.val * B' i)).val : 𝕜) * (B i * u⁻¹.val)) * y =
+              -((sec (((trZ (u.val * B' i)).val : 𝕜) * (B i * u⁻¹.val)) -
+                sec ((trZ (u.val * B' i)).val : 𝕜) * sec (B i * u⁻¹.val)) * y) -
+              (sec ((trZ (u.val * B' i)).val : 𝕜) * (sec (B i * u⁻¹.val) * y) -
+                (trZ (u.val * B' i)).val • (sec (B i * u⁻¹.val) * y)) := by
             rw [sub_mul, mul_assoc]; abel
           rw [heq]; exact sub_mem (neg_mem h2) h1
-      have hlast : sec (∑ i : ι, (trZ (u.1 * B' i) • B i) * u⁻¹.1) * y = y := by
-        have hbasis_id : (∑ i : ι, (trZ (u.1 * B' i) • B i) * u⁻¹.1) = 1 := by
-          rw [← Finset.sum_mul, hB'_sum u.1, ← Units.val_mul, mul_inv_cancel, Units.val_one]
+      have hlast : sec (∑ i : ι, (trZ (u.val * B' i) • B i) * u⁻¹.val) * y = y := by
+        have hbasis_id : (∑ i : ι, (trZ (u.val * B' i) • B i) * u⁻¹.val) = 1 := by
+          rw [← Finset.sum_mul, hB'_sum u.val, ← Units.val_mul, mul_inv_cancel, Units.val_one]
         rw [hbasis_id, hsec1, (he₁_id y (hMT₁ hy)).1]
       have hcomb2 : term_u u - y = (term_u u - ∑ i : ι, s_i i) +
-          (∑ i : ι, (s_i i - sec ((trZ (u.1 * B' i) • B i) * u⁻¹.1) * y)) -
-          (sec (∑ i : ι, (trZ (u.1 * B' i) • B i) * u⁻¹.1) * y -
-            ∑ i : ι, sec ((trZ (u.1 * B' i) • B i) * u⁻¹.1) * y) := by
+          (∑ i : ι, (s_i i - sec ((trZ (u.val * B' i) • B i) * u⁻¹.val) * y)) -
+          (sec (∑ i : ι, (trZ (u.val * B' i) • B i) * u⁻¹.val) * y -
+            ∑ i : ι, sec ((trZ (u.val * B' i) • B i) * u⁻¹.val) * y) := by
         rw [Finset.sum_sub_distrib, hlast]; abel
       rw [hcomb2]
       exact sub_mem (add_mem hsum_i (K.toAddSubgroup.sum_mem fun i _ ↦ hsmul_step i))
         (hsec_add_L Finset.univ _)
-    have hswap : (∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.1)))) =
+    have hswap : (∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.val)))) =
         - ∑ u : 𝕜ˣ, term_u u := by
       dsimp only [proj, term_u]; simp_rw [mul_neg, Finset.mul_sum, Finset.sum_neg_distrib]
       congr 1
       calc ∑ i : ι, ∑ j : Fin d, ∑ u : 𝕜ˣ,
-            sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) * sec (u.1 ^ (p ^ j.1)))
+            sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) * sec (u.val ^ (p ^ j.val)))
           = ∑ i : ι, ∑ u : 𝕜ˣ, ∑ j : Fin d,
-            sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) * sec (u.1 ^ (p ^ j.1))) :=
+            sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) * sec (u.val ^
+                (p ^ j.val))) :=
           Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
         _ = ∑ u : 𝕜ˣ, ∑ i : ι, ∑ j : Fin d,
-            sec (B i) * (sec u⁻¹.1 * (y * sec ((B' i) ^ (p ^ j.1))) * sec (u.1 ^ (p ^ j.1))) :=
+            sec (B i) * (sec u⁻¹.val * (y * sec ((B' i) ^ (p ^ j.val))) * sec (u.val ^
+                (p ^ j.val))) :=
           Finset.sum_comm
     have hsum_y : (∑ _ : 𝕜ˣ, y) + y = 0 := by
       rw [Finset.sum_const, Finset.card_univ, ← succ_nsmul, Fintype.card_units, hq,
         Nat.sub_add_cancel (Nat.pos_of_ne_zero (pow_ne_zero d (Fact.out : Nat.Prime p).ne_zero))]
       obtain ⟨d', hd'⟩ : ∃ d', (d : ℕ) = d' + 1 := ⟨(d : ℕ) - 1, by have := d.pos; omega⟩
       rw [hd', pow_succ, mul_smul, hM_char y hy, smul_zero]
-    have heq_y : y - ∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.1))) =
+    have heq_y : y - ∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.val))) =
         (∑ u : 𝕜ˣ, (term_u u - y)) + ((∑ _ : 𝕜ˣ, y) + y) := by
       rw [hswap, Finset.sum_sub_distrib]; abel
     rw [heq_y, hsum_y, add_zero]; exact K.toAddSubgroup.sum_mem fun u _ ↦ houter_u u
@@ -760,52 +777,52 @@ private theorem infinite_centralizer_of_finite_field_bimodule
     let S_terms : Finset T₀ := (Finset.univ ×ˢ Finset.univ).biUnion fun q : ι × Fin d ↦
       (hnot q.2).toFinset.image (fun z ↦ sec (B q.1) * z)
     let S_all : Finset T₀ := (Finset.univ : Finset K).biUnion fun k ↦
-      (Finset.univ : Finset (ι × Fin d → S_terms)).image fun g ↦ k.1 + ∑ q, (g q).1
+      (Finset.univ : Finset (ι × Fin d → S_terms)).image fun g ↦ k.val + ∑ q, (g q).val
     exact hM_inf (S_all.finite_toSet.subset fun y hy ↦ by
-      let k : K := ⟨y - ∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.1))),
+      let k : K := ⟨y - ∑ i : ι, ∑ j : Fin d, sec (B i) * proj j (y * sec ((B' i) ^ (p ^ j.val))),
         hrecon y hy⟩
       let g : ι × Fin d → S_terms := fun q ↦
-        ⟨sec (B q.1) * proj q.2 (y * sec ((B' q.1) ^ (p ^ q.2.1))),
+        ⟨sec (B q.1) * proj q.2 (y * sec ((B' q.1) ^ (p ^ q.2.val))),
           Finset.mem_biUnion.mpr ⟨q, Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
-            Finset.mem_image.mpr ⟨proj q.2 (y * sec ((B' q.1) ^ (p ^ q.2.1))),
+            Finset.mem_image.mpr ⟨proj q.2 (y * sec ((B' q.1) ^ (p ^ q.2.val))),
               (hnot q.2).mem_toFinset.mpr
-                (hproj_W q.2 _ (hF₁_M _ (secF _).2 y hy).2), rfl⟩⟩⟩
+                (hproj_W q.2 _ (hF₁_M _ (secF _).property y hy).2), rfl⟩⟩⟩
       refine Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨k, Finset.mem_univ k,
         Finset.mem_image.mpr ⟨g, Finset.mem_univ g, ?_⟩⟩)
       dsimp only [k, g]
       rw [Fintype.sum_prod_type]
       exact sub_add_cancel _ _)
   obtain ⟨j, hj_inf⟩ := hex_Wj_inf
-  have hj_ne0 : j.1 ≠ 0 :=
+  have hj_ne0 : j.val ≠ 0 :=
     fun h0 ↦ Set.not_infinite.mpr hW0_fin ((Fin.ext h0 : j = ⟨0, d.pos⟩) ▸ hj_inf)
-  let g_gcd := Nat.gcd j.1 d
+  let g_gcd := Nat.gcd j.val d
   have hg_pos : 0 < g_gcd := Nat.pos_of_ne_zero fun h ↦ hj_ne0 (Nat.gcd_eq_zero_iff.mp h).1
   let m := (d : ℕ) / g_gcd
   have hm_ge2 : 2 ≤ m := by
-    have hlt_d : (j.1).gcd d < (d : ℕ) :=
-      lt_of_le_of_lt (Nat.gcd_le_left d (Nat.pos_of_ne_zero hj_ne0)) j.2
-    obtain ⟨t, ht⟩ := Nat.gcd_dvd_right j.1 d
+    have hlt_d : (j.val).gcd d < (d : ℕ) :=
+      lt_of_le_of_lt (Nat.gcd_le_left d (Nat.pos_of_ne_zero hj_ne0)) j.isLt
+    obtain ⟨t, ht⟩ := Nat.gcd_dvd_right j.val d
     have ht_ge2 : 2 ≤ t := by
       by_contra hlt
-      have : (j.1).gcd d * t ≤ (j.1).gcd d * 1 := Nat.mul_le_mul_left _ (by omega)
+      have : (j.val).gcd d * t ≤ (j.val).gcd d * 1 := Nat.mul_le_mul_left _ (by omega)
       omega
     exact (Nat.le_div_iff_mul_le hg_pos).mpr
       (by rw [mul_comm, ht]; exact Nat.mul_le_mul_left _ ht_ge2)
   let m' := m - 2
-  have hd_dvd : (d : ℕ) ∣ j.1 * m := by
-    obtain ⟨a, ha⟩ := Nat.gcd_dvd_left j.1 d; obtain ⟨b, hb⟩ := Nat.gcd_dvd_right j.1 d
+  have hd_dvd : (d : ℕ) ∣ j.val * m := by
+    obtain ⟨a, ha⟩ := Nat.gcd_dvd_left j.val d; obtain ⟨b, hb⟩ := Nat.gcd_dvd_right j.val d
     have hm_eq : m = b := Nat.div_eq_of_eq_mul_left hg_pos (by linarith : (d : ℕ) = b * g_gcd)
     refine ⟨a, ?_⟩
-    calc j.1 * m = (g_gcd * a) * b := by rw [ha, hm_eq]
+    calc j.val * m = (g_gcd * a) * b := by rw [ha, hm_eq]
       _ = (g_gcd * b) * a := by ring
       _ = (d : ℕ) * a := by rw [← hb]
-  have hpow_id : ∀ c : 𝕜, c ^ (p ^ (j.1 * m)) = c := fun c ↦ by
+  have hpow_id : ∀ c : 𝕜, c ^ (p ^ (j.val * m)) = c := fun c ↦ by
     obtain ⟨t, ht⟩ := hd_dvd; rw [ht, pow_mul, ← hq]; clear ht
     induction t with
     | zero => simp
     | succ t iht => rw [pow_succ, pow_mul, iht, FiniteField.pow_card]
   have : Infinite (W j) := hj_inf.to_subtype
-  have hw_inj : Function.Injective (fun n : ℕ ↦ (Infinite.natEmbedding (W j) n).1) :=
+  have hw_inj : Function.Injective (fun n : ℕ ↦ (Infinite.natEmbedding (W j) n).val) :=
     fun _ _ h ↦ (Infinite.natEmbedding (W j)).injective (Subtype.ext h)
   have : Fintype (W ⟨0, d.pos⟩) := hW0_fin.fintype
   obtain ⟨S_res, hS_inf, hS_comm⟩ :=
@@ -815,7 +832,7 @@ private theorem infinite_centralizer_of_finite_field_bimodule
         have hprod_ind : ∀ (r : ℕ) (g_tup : Fin (r + 1) → T₀), (∀ i, g_tup i ∈ W j) →
             NonUnitalSubring.tupleProd g_tup ∈ M ∧
               ∀ c : 𝕜, sec c * NonUnitalSubring.tupleProd g_tup -
-                NonUnitalSubring.tupleProd g_tup * sec (c ^ ((p ^ j.1) ^ (r + 1))) ∈ K :=
+                NonUnitalSubring.tupleProd g_tup * sec (c ^ ((p ^ j.val) ^ (r + 1))) ∈ K :=
           fun r ↦ by
             induction r with
             | zero =>
@@ -830,17 +847,17 @@ private theorem infinite_centralizer_of_finite_field_bimodule
               rw [NonUnitalSubring.tupleProd_succ]
               refine ⟨mul_mem hyM hzM, fun c ↦ ?_⟩
               have h1 := (hMK z hzM _ (hyK c)).2
-              have h2 := (hMK y hyM _ (hzK (c ^ (p ^ j.1)))).1
+              have h2 := (hMK y hyM _ (hzK (c ^ (p ^ j.val)))).1
               rw [← pow_mul, ← pow_succ'] at h2
-              have heq : sec c * (y * z) - (y * z) * sec (c ^ ((p ^ j.1) ^ (r + 2))) =
-                  (sec c * y - y * sec (c ^ (p ^ j.1))) * z +
-                  y * (sec (c ^ (p ^ j.1)) * z - z * sec (c ^ ((p ^ j.1) ^ (r + 2)))) := by
+              have heq : sec c * (y * z) - (y * z) * sec (c ^ ((p ^ j.val) ^ (r + 2))) =
+                  (sec c * y - y * sec (c ^ (p ^ j.val))) * z +
+                  y * (sec (c ^ (p ^ j.val)) * z - z * sec (c ^ ((p ^ j.val) ^ (r + 2)))) := by
                 simp only [sub_mul, mul_sub, mul_assoc]; abel
               rw [heq]; exact add_mem h1 h2
         obtain ⟨hprodM, hprodK⟩ := hprod_ind (m' + 1) f fun i ↦ by
-          obtain ⟨n, hn⟩ := hf i; rw [← hn]; exact (Infinite.natEmbedding (W j) n).2
+          obtain ⟨n, hn⟩ := hf i; rw [← hn]; exact (Infinite.natEmbedding (W j) n).property
         refine ⟨hprodM, fun c ↦ ?_⟩; have hk := hprodK c
-        have hpow_m : (p ^ j.1) ^ (m' + 2) = p ^ (j.1 * m) := by
+        have hpow_m : (p ^ j.val) ^ (m' + 2) = p ^ (j.val * m) := by
           have hm_eq : m' + 2 = m := by omega
           rw [hm_eq, ← pow_mul]
         rw [hpow_m, hpow_id c] at hk
@@ -869,7 +886,7 @@ private theorem exists_local_subring_with_noncentral {R : Type u} [NonUnitalRing
   intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro e T₀ F hcard hT₀S hT₀_inf hFC heF he_idem he_id he_corner hFe ha₀
-    have : Finite F := Finite.of_injective (fun z : F ↦ (⟨z.1, (hFC z.2).1⟩ : C))
+    have : Finite F := Finite.of_injective (fun z : F ↦ (⟨z.val, (hFC z.property).1⟩ : C))
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : C → R) h)
     by_cases hidem : ∃ u ∈ F, u * u = u ∧ u ≠ 0 ∧ u ≠ e
     · obtain ⟨u, huF, hu_idem, hu_ne0, hu_nee⟩ := hidem
@@ -919,41 +936,43 @@ private theorem exists_local_subring_with_noncentral {R : Type u} [NonUnitalRing
         by_contra hfin; have hfinSet : (T₁ : Set R).Finite := Set.not_infinite.mp hfin
         have had_sub : adRange S (w * a₀) ⊆ (T₁ : Set R) := by
           rintro _ ⟨x, rfl⟩
-          have hew : (e * x.1 * e) * w = x.1 * w := by
-            rw [← hw_cent_S _ (hT₀S (he_corner x.1 x.2)), hwe_of x.1 x.2, hw_cent_S x.1 x.2]
-          have hcomm_eq : (w * a₀) * x.1 - x.1 * (w * a₀) =
-              (w * a₀) * (e * x.1 * e) - (e * x.1 * e) * (w * a₀) := by
-            calc (w * a₀) * x.1 - x.1 * (w * a₀)
-                  = ((w * a₀) * w) * x.1 - x.1 * (w * (w * a₀)) := by rw [ha_w, hw_a]
-              _ = (w * a₀) * (w * x.1) - (x.1 * w) * (w * a₀) := by simp only [mul_assoc]
-              _ = (w * a₀) * (w * (e * x.1 * e)) - ((e * x.1 * e) * w) * (w * a₀) := by
-                  rw [hwe_of x.1 x.2, hew]
-              _ = ((w * a₀) * w) * (e * x.1 * e) - (e * x.1 * e) * (w * (w * a₀)) := by
+          have hew : (e * x.val * e) * w = x.val * w := by
+            rw [← hw_cent_S _ (hT₀S
+                (he_corner x.val x.property)), hwe_of x.val x.property, hw_cent_S x.val x.property]
+          have hcomm_eq : (w * a₀) * x.val - x.val * (w * a₀) =
+              (w * a₀) * (e * x.val * e) - (e * x.val * e) * (w * a₀) := by
+            calc (w * a₀) * x.val - x.val * (w * a₀)
+                  = ((w * a₀) * w) * x.val - x.val * (w * (w * a₀)) := by rw [ha_w, hw_a]
+              _ = (w * a₀) * (w * x.val) - (x.val * w) * (w * a₀) := by simp only [mul_assoc]
+              _ = (w * a₀) * (w * (e * x.val * e)) - ((e * x.val * e) * w) * (w * a₀) := by
+                  rw [hwe_of x.val x.property, hew]
+              _ = ((w * a₀) * w) * (e * x.val * e) - (e * x.val * e) * (w * (w * a₀)) := by
                   simp only [mul_assoc]
-              _ = (w * a₀) * (e * x.1 * e) - (e * x.1 * e) * (w * a₀) := by rw [ha_w, hw_a]
-          change (w * a₀) * x.1 - x.1 * (w * a₀) ∈ T₁; rw [hcomm_eq]
-          refine ⟨sub_mem (mul_mem (hFC (mul_mem hwF ha₀F)).2 (he_corner x.1 x.2))
-            (mul_mem (he_corner x.1 x.2) (hFC (mul_mem hwF ha₀F)).2), ?_⟩
+              _ = (w * a₀) * (e * x.val * e) - (e * x.val * e) * (w * a₀) := by rw [ha_w, hw_a]
+          change (w * a₀) * x.val - x.val * (w * a₀) ∈ T₁; rw [hcomm_eq]
+          refine ⟨sub_mem (mul_mem (hFC (mul_mem hwF ha₀F)).2 (he_corner x.val x.property))
+            (mul_mem (he_corner x.val x.property) (hFC (mul_mem hwF ha₀F)).2), ?_⟩
           dsimp only
-          calc w * ((w * a₀) * (e * x.1 * e) - (e * x.1 * e) * (w * a₀))
-                = (w * (w * a₀)) * (e * x.1 * e) - (w * (e * x.1 * e)) * (w * a₀) := by
-                  rw [mul_sub, ← mul_assoc w (w * a₀), ← mul_assoc w (e * x.1 * e)]
-              _ = (w * a₀) * (e * x.1 * e) - (x.1 * w) * (w * a₀) := by
-                  rw [hw_a, hwe_of x.1 x.2, hw_cent_S x.1 x.2]
-              _ = (w * a₀) * (e * x.1 * e) - ((e * x.1 * e) * w) * (w * a₀) := by rw [hew]
-              _ = (w * a₀) * (e * x.1 * e) - (e * x.1 * e) * (w * (w * a₀)) := by
+          calc w * ((w * a₀) * (e * x.val * e) - (e * x.val * e) * (w * a₀))
+                = (w * (w * a₀)) * (e * x.val * e) - (w * (e * x.val * e)) * (w * a₀) := by
+                  rw [mul_sub, ← mul_assoc w (w * a₀), ← mul_assoc w (e * x.val * e)]
+              _ = (w * a₀) * (e * x.val * e) - (x.val * w) * (w * a₀) := by
+                  rw [hw_a, hwe_of x.val x.property, hw_cent_S x.val x.property]
+              _ = (w * a₀) * (e * x.val * e) - ((e * x.val * e) * w) * (w * a₀) := by rw [hew]
+              _ = (w * a₀) * (e * x.val * e) - (e * x.val * e) * (w * (w * a₀)) := by
                   simp only [mul_assoc]
-              _ = (w * a₀) * (e * x.1 * e) - (e * x.1 * e) * (w * a₀) := by rw [hw_a]
+              _ = (w * a₀) * (e * x.val * e) - (e * x.val * e) * (w * a₀) := by rw [hw_a]
         exact hC_split (w * a₀) (mul_mem (hFC hwF).1 (hFC ha₀F).1) hwa_nc (hfinSet.subset had_sub)
       let F₁ := subringFilter F (fun z ↦ w * z = z) (mul_zero w)
         (fun hx hy ↦ by rw [mul_add, hx, hy]) (fun hx ↦ by rw [mul_neg, hx])
         (fun _ _ hx _ ↦ by rw [← mul_assoc, hx])
-      have : Finite F₁ := Finite.of_injective (fun z : F₁ ↦ (⟨z.1, z.2.1⟩ : F))
+      have : Finite F₁ := Finite.of_injective (fun z : F₁ ↦ (⟨z.val, z.property.1⟩ : F))
         fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : F → R) h)
       have : Fintype F := Fintype.ofFinite F; have : Fintype F₁ := Fintype.ofFinite F₁
       have hcard_lt : Nat.card F₁ < Nat.card F := by
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-        refine Fintype.card_lt_of_injective_not_surjective (fun z : F₁ ↦ (⟨z.1, z.2.1⟩ : F))
+        refine Fintype.card_lt_of_injective_not_surjective (fun z : F₁ ↦
+            (⟨z.val, z.property.1⟩ : F))
           (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : F → R) h)) fun hsurj ↦ ?_
         obtain ⟨⟨z, _, hwz⟩, hz_eq⟩ := hsurj ⟨w', hw'F⟩
         have hval : z = w' := congrArg (Subtype.val : F → R) hz_eq
@@ -1017,9 +1036,10 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
     have hC_le : C ≤ S ⊓ centralizerSubring R b :=
       fun z hz ↦ ⟨hCS hz, mem_centralizerSubring_iff.mpr (hcommC hbC hz)⟩
     obtain ⟨_, ⟨x, rfl⟩, hy0⟩ := (hinf_b.sdiff (Set.finite_singleton (0 : R))).nonempty
-    have hnc : b * x.1 ≠ x.1 * b := fun h ↦ hy0 (Set.mem_singleton_iff.mpr (sub_eq_zero.mpr h))
+    have hnc : b * x.val ≠ x.val * b := fun h ↦ hy0 (Set.mem_singleton_iff.mpr (sub_eq_zero.mpr h))
     obtain ⟨z, hz, hnc_z⟩ :=
-      hnoStep (S ⊓ centralizerSubring R b) hC_le inf_le_left hcent_inf b hbC ⟨x.1, x.2, hnc⟩
+      hnoStep (S ⊓ centralizerSubring R b) hC_le inf_le_left hcent_inf b hbC ⟨x.val, x.property,
+          hnc⟩
     exact hnc_z (mem_centralizerSubring_iff.mp hz.2)
   have hnilp : ∀ z ∈ C, (∃ k : ℕ, powSucc k z = 0) → (adRange S z).Finite := fun z hzC ⟨k, hk⟩ ↦ by
     have hpow2 : ∀ t : ℕ, (adRange S (powSucc (2 ^ t - 1) z)).Finite → (adRange S z).Finite := by
@@ -1039,22 +1059,22 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
     (fun _ _ ha hb ↦ finite_adRange_mul ha hb)
   have hex_bad : ∃ c ∈ C, (adRange S c).Infinite := by
     by_contra hnot; push Not at hnot
-    have : ∀ c : C, Fintype (adRange S c.1) := fun c ↦ (hnot c.1 c.2).fintype
+    have : ∀ c : C, Fintype (adRange S c.val) := fun c ↦ (hnot c.val c.property).fintype
     have : Infinite S := hS_inf.to_subtype
     obtain ⟨x₀, hx₀Inf⟩ := exists_infinite_diff_fiber
-      (fun x : S ↦ (fun c : C ↦ (⟨c.1 * x.1 - x.1 * c.1, ⟨x, rfl⟩⟩ : adRange S c.1)))
+      (fun x : S ↦ (fun c : C ↦ (⟨c.val * x.val - x.val * c.val, ⟨x, rfl⟩⟩ : adRange S c.val)))
     let Z_C : Set R := {z ∈ S | ∀ c ∈ C, c * z = z * c}
-    let φ : {x : S // (fun c : C ↦ (⟨c.1 * x.1 - x.1 * c.1, ⟨x, rfl⟩⟩ : adRange S c.1)) =
-        fun c : C ↦ ⟨c.1 * x₀.1 - x₀.1 * c.1, ⟨x₀, rfl⟩⟩} → R := fun x ↦ x.1.1 - x₀.1
+    let φ : {x : S // (fun c : C ↦ (⟨c.val * x.val - x.val * c.val, ⟨x, rfl⟩⟩ : adRange S c.val)) =
+        fun c : C ↦ ⟨c.val * x₀.val - x₀.val * c.val, ⟨x₀, rfl⟩⟩} → R := fun x ↦ x.val.val - x₀.val
     have hZC_inf : Z_C.Infinite :=
       (Set.infinite_range_of_injective (f := φ) fun x₁ x₂ h ↦
         Subtype.ext (Subtype.ext (sub_left_inj.mp h))).mono (Set.range_subset_iff.mpr fun x ↦ by
-        refine ⟨sub_mem x.1.2 x₀.2, fun c hcC ↦ ?_⟩
-        have h1 : c * x.1.1 - x.1.1 * c = c * x₀.1 - x₀.1 * c :=
-          congrArg Subtype.val (congrFun x.2 ⟨c, hcC⟩)
+        refine ⟨sub_mem x.val.property x₀.property, fun c hcC ↦ ?_⟩
+        have h1 : c * x.val.val - x.val.val * c = c * x₀.val - x₀.val * c :=
+          congrArg Subtype.val (congrFun x.property ⟨c, hcC⟩)
         rw [mul_sub, sub_mul]
-        have heq : (c * x.1.1 - c * x₀.1) - (x.1.1 * c - x₀.1 * c) =
-            (c * x.1.1 - x.1.1 * c) - (c * x₀.1 - x₀.1 * c) := by abel
+        have heq : (c * x.val.val - c * x₀.val) - (x.val.val * c - x₀.val * c) =
+            (c * x.val.val - x.val.val * c) - (c * x₀.val - x₀.val * c) := by abel
         exact sub_eq_zero.mp (heq.trans (sub_eq_zero.mpr h1)))
     obtain ⟨x_ext, hxZC, hxC⟩ := (hZC_inf.sdiff (C : Set R).toFinite).nonempty
     let D : NonUnitalSubring R := NonUnitalSubring.closure (insert x_ext (C : Set R))
@@ -1067,10 +1087,10 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
       · exact hcommC ha hb
     exact hxC ((hCmax D hDcomm fun _ hz ↦ NonUnitalSubring.subset_closure (Or.inr hz)) ▸
       NonUnitalSubring.subset_closure (Or.inl rfl))
-  have : Finite C_good := Finite.of_injective (fun z : C_good ↦ (⟨z.1, z.2.1⟩ : C))
+  have : Finite C_good := Finite.of_injective (fun z : C_good ↦ (⟨z.val, z.property.1⟩ : C))
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : C → R) h)
   have : Fintype C_good := Fintype.ofFinite C_good
-  let T_of (s : Finset C_good) : NonUnitalSubring R := S ⊓ ⨅ c ∈ s, centralizerSubring R c.1
+  let T_of (s : Finset C_good) : NonUnitalSubring R := S ⊓ ⨅ c ∈ s, centralizerSubring R c.val
   let S₀ : NonUnitalSubring R := T_of Finset.univ
   have hS₀_props : C ≤ S₀ ∧ (S₀ : Set R).Infinite ∧
       (∀ b ∈ C, (adRange S₀ b).Finite → (adRange S b).Finite) := by
@@ -1083,11 +1103,12 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
       rw [hemp]; exact ⟨hCS, hS_inf, fun _ _ h ↦ h⟩
     | insert a s ha ih =>
       obtain ⟨hCT, hTinf, hTfin⟩ := ih
-      have hins : T_of (insert a s) = T_of s ⊓ centralizerSubring R a.1 := by
+      have hins : T_of (insert a s) = T_of s ⊓ centralizerSubring R a.val := by
         ext x; simp [T_of, mem_centralizerSubring_iff]; tauto
-      have haT : (adRange (T_of s) a.1).Finite := a.2.2.subset (adRange_mono inf_le_left a.1)
+      have haT : (adRange (T_of s) a.val).Finite :=
+          a.property.2.subset (adRange_mono inf_le_left a.val)
       rw [hins]
-      exact ⟨fun z hz ↦ ⟨hCT hz, mem_centralizerSubring_iff.mpr (hcommC a.2.1 hz)⟩,
+      exact ⟨fun z hz ↦ ⟨hCT hz, mem_centralizerSubring_iff.mpr (hcommC a.property.1 hz)⟩,
         infinite_inf_centralizer hTinf haT,
         fun b hbC hb_fin ↦ hTfin b hbC (finite_adRange_of_inf_centralizer haT hb_fin)⟩
   obtain ⟨hCS₀, hS₀_inf, hS₀_ad⟩ := hS₀_props
@@ -1108,8 +1129,8 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
   have ha₀_nc_S₀ : ∃ x ∈ S₀, a₀ * x ≠ x * a₀ := by
     by_contra hcomm; push Not at hcomm
     exact ha₀_bad ⟨ha₀C, hS₀_ad a₀ ha₀C ((Set.finite_singleton (0 : R)).subset
-      (by rintro _ ⟨x, rfl⟩; simp [hcomm x.1 x.2]))⟩
-  let I₀ : Set R := Set.range (fun x : S₀ ↦ x.1 - e * x.1 * e)
+      (by rintro _ ⟨x, rfl⟩; simp [hcomm x.val x.property]))⟩
+  let I₀ : Set R := Set.range (fun x : S₀ ↦ x.val - e * x.val * e)
   by_cases hI₀_inf : I₀.Infinite
   · let S' : NonUnitalSubring R := NonUnitalSubring.closure (I₀ ∪ (C : Set R))
     have ha₀_cent_S' : ∀ x ∈ S', a₀ * x = x * a₀ := fun x hx ↦ by
@@ -1118,17 +1139,18 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
         (fun _ _ hu ↦ by rw [mul_neg, neg_mul, hu])
         (fun _ _ _ _ hu hv ↦ by rw [← mul_assoc, hu, mul_assoc, hv, mul_assoc]) hx
       rcases hz with ⟨y, rfl⟩ | hzC
-      · have hey : e * (y.1 - e * y.1 * e) = 0 := by
-          calc e * (y.1 - e * y.1 * e) = e * y.1 - (e * e) * (y.1 * e) := by
+      · have hey : e * (y.val - e * y.val * e) = 0 := by
+          calc e * (y.val - e * y.val * e) = e * y.val - (e * e) * (y.val * e) := by
                 rw [mul_sub]; simp only [mul_assoc]
-            _ = e * y.1 - (e * y.1) * e := by rw [he_idem, ← mul_assoc e y.1 e]
-            _ = e * y.1 - (y.1 * e) * e := by rw [he_cent_S₀ y.1 y.2]
-            _ = e * y.1 - y.1 * (e * e) := by rw [mul_assoc y.1 e e]
-            _ = 0 := by rw [he_idem, ← he_cent_S₀ y.1 y.2, sub_self]
-        have hye : (y.1 - e * y.1 * e) * e = 0 := by
-          calc (y.1 - e * y.1 * e) * e = y.1 * e - (e * y.1) * (e * e) := by
+            _ = e * y.val - (e * y.val) * e := by rw [he_idem, ← mul_assoc e y.val e]
+            _ = e * y.val - (y.val * e) * e := by rw [he_cent_S₀ y.val y.property]
+            _ = e * y.val - y.val * (e * e) := by rw [mul_assoc y.val e e]
+            _ = 0 := by rw [he_idem, ← he_cent_S₀ y.val y.property, sub_self]
+        have hye : (y.val - e * y.val * e) * e = 0 := by
+          calc (y.val - e * y.val * e) * e = y.val * e - (e * y.val) * (e * e) := by
                 rw [sub_mul]; simp only [mul_assoc]
-            _ = 0 := by rw [he_idem, he_cent_S₀ y.1 y.2, mul_assoc y.1 e e, he_idem, sub_self]
+            _ = 0 := by rw [he_idem, he_cent_S₀ y.val y.property, mul_assoc y.val e e, he_idem,
+                sub_self]
         dsimp only [a₀]; rw [mul_assoc, hey, mul_zero, hce_comm.eq, ← mul_assoc, hye, zero_mul]
       · exact hcommC ha₀C hzC
     obtain ⟨x₁, hx₁S₀, ha₀_nc1⟩ := ha₀_nc_S₀
@@ -1136,7 +1158,8 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
       hnoStep S' (Set.subset_union_right.trans NonUnitalSubring.subset_closure)
         (NonUnitalSubring.closure_le.mpr (Set.union_subset (by
           rintro _ ⟨x, rfl⟩
-          exact hS₀_le (sub_mem x.2 (mul_mem (mul_mem (hCS₀ heC) x.2) (hCS₀ heC)))) hCS))
+          exact hS₀_le (sub_mem x.property (mul_mem (mul_mem (hCS₀ heC) x.property)
+              (hCS₀ heC)))) hCS))
         (hI₀_inf.mono (Set.subset_union_left.trans NonUnitalSubring.subset_closure))
         a₀ ha₀C ⟨x₁, hS₀_le hx₁S₀, ha₀_nc1⟩
     exact hnc_z (ha₀_cent_S' z hz)
@@ -1154,7 +1177,7 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
     let F_init := subringFilter C (fun z ↦ e * z = z) (mul_zero e)
       (fun hx hy ↦ by rw [mul_add, hx, hy]) (fun hx ↦ by rw [mul_neg, hx])
       (fun _ _ hx _ ↦ by rw [← mul_assoc, hx])
-    have hxS₀_cent : ∀ (c : C_good) (x : R), x ∈ S₀ → c.1 * x = x * c.1 := fun c x hxS₀ ↦
+    have hxS₀_cent : ∀ (c : C_good) (x : R), x ∈ S₀ → c.val * x = x * c.val := fun c x hxS₀ ↦
       mem_centralizerSubring_iff.mp
         ((NonUnitalSubring.mem_iInf.mp ((NonUnitalSubring.mem_iInf.mp hxS₀.2) c))
           (Finset.mem_univ c))
@@ -1180,40 +1203,40 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
     have hT₁S₀ : T₁ ≤ S₀ := fun _ hx ↦ (hT₁T_init hx).1
     let instCR : CommRing F₁ :=
       { F₁.toNonUnitalRing with
-        mul_comm := fun a b ↦ Subtype.ext (hcommC (hF₁CT₁ a.2).1 (hF₁CT₁ b.2).1)
-        one := ⟨e₁, he₁F₁⟩, one_mul := fun a ↦ Subtype.ext (he₁_id a.1 (hF₁CT₁ a.2).2).1
-        mul_one := fun a ↦ Subtype.ext (he₁_id a.1 (hF₁CT₁ a.2).2).2
+        mul_comm := fun a b ↦ Subtype.ext (hcommC (hF₁CT₁ a.property).1 (hF₁CT₁ b.property).1)
+        one := ⟨e₁, he₁F₁⟩, one_mul := fun a ↦ Subtype.ext (he₁_id a.val (hF₁CT₁ a.property).2).1
+        mul_one := fun a ↦ Subtype.ext (he₁_id a.val (hF₁CT₁ a.property).2).2
         natCast := fun n ↦ n • ⟨e₁, he₁F₁⟩, natCast_zero := zero_nsmul _
         natCast_succ := fun n ↦ succ_nsmul _ _
         intCast := fun n ↦ n • ⟨e₁, he₁F₁⟩, intCast_ofNat := fun n ↦ natCast_zsmul _ _
         intCast_negSucc := fun n ↦ negSucc_zsmul _ _ }
     let _ : CommRing F₁ := instCR
     have hOneF₁ : ((1 : F₁) : R) = e₁ := rfl
-    have : Finite F₁ := Finite.of_injective (fun z : F₁ ↦ (⟨z.1, (hF₁CT₁ z.2).1⟩ : C))
+    have : Finite F₁ := Finite.of_injective (fun z : F₁ ↦ (⟨z.val, (hF₁CT₁ z.property).1⟩ : C))
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : C → R) h)
     have : Nontrivial F₁ := ⟨⟨⟨e₁, he₁F₁⟩, 0, fun h ↦ ha₁_nc (by
       have he₁0 : e₁ = 0 := congrArg (Subtype.val : F₁ → R) h
       have ha₁0 : a₁ = 0 := by rw [← (he₁_id a₁ (hF₁CT₁ ha₁F₁).2).1, he₁0, zero_mul]
       simp [ha₁0])⟩⟩
-    have hF₁_nonunit_nilp : ∀ u : F₁, ¬ IsUnit u → ∃ k : ℕ, powSucc k u.1 = 0 := by
+    have hF₁_nonunit_nilp : ∀ u : F₁, ¬ IsUnit u → ∃ k : ℕ, powSucc k u.val = 0 := by
       intro u hnu
-      obtain ⟨N, v, hvF₁, hv_idem, hv_pow⟩ := exists_idempotent_of_finite u.2
+      obtain ⟨N, v, hvF₁, hv_idem, hv_pow⟩ := exists_idempotent_of_finite u.property
       rcases hF₁_idem v hvF₁ hv_idem with hv0 | hve
       · exact ⟨N, hv_pow.trans hv0⟩
       · exfalso; cases hN : N with
         | zero =>
-          have hue : u = 1 := Subtype.ext ((by simpa [hN] using hv_pow.trans hve : u.1 = e₁).trans
+          have hue : u = 1 := Subtype.ext ((by simpa [hN] using hv_pow.trans hve : u.val = e₁).trans
             hOneF₁.symm)
           exact hnu (hue ▸ isUnit_one)
         | succ M =>
-          have hmul : u * ⟨powSucc M u.1, powSucc_mem u.2 M⟩ = 1 := by
-            ext; change u.1 * powSucc M u.1 = (1 : F₁).1
-            rw [(powSucc_commute_self u.1 M).eq, hOneF₁]; simpa [hN] using hv_pow.trans hve
-          exact hnu (isUnit_iff_exists_inv.mpr ⟨⟨powSucc M u.1, powSucc_mem u.2 M⟩, hmul⟩)
-    have hpow_eq : ∀ (r : ℕ) (z : F₁), (z ^ (r + 1)).1 = powSucc r z.1 := fun r z ↦ by
+          have hmul : u * ⟨powSucc M u.val, powSucc_mem u.property M⟩ = 1 := by
+            ext; change u.val * powSucc M u.val = (1 : F₁).val
+            rw [(powSucc_commute_self u.val M).eq, hOneF₁]; simpa [hN] using hv_pow.trans hve
+          exact hnu (isUnit_iff_exists_inv.mpr ⟨⟨powSucc M u.val, powSucc_mem u.property M⟩, hmul⟩)
+    have hpow_eq : ∀ (r : ℕ) (z : F₁), (z ^ (r + 1)).val = powSucc r z.val := fun r z ↦ by
       induction r with
       | zero => simp [powSucc]
-      | succ r ihr => rw [pow_succ]; change (z ^ (r + 1)).1 * z.1 = _; rw [ihr, powSucc_succ]
+      | succ r ihr => rw [pow_succ]; change (z ^ (r + 1)).val * z.val = _; rw [ihr, powSucc_succ]
     have hF₁_local : IsLocalRing F₁ := by
       refine IsLocalRing.of_isUnit_or_isUnit_of_isUnit_add fun {x y} hxy ↦ ?_
       by_contra hboth; push Not at hboth
@@ -1241,12 +1264,12 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
       (fun hu ↦ (IsLocalRing.notMem_maximalIdeal.mpr hu) hp_max)
     have hp_ann_T₁ : ∀ x ∈ T₁, (p ^ (kp + 1)) • x = 0 := fun x hx ↦ by
       have hpe : (p ^ (kp + 1)) • e₁ = 0 := by
-        have hcast : ∀ (r : ℕ), ((p : F₁) ^ (r + 1)).1 = (p ^ (r + 1)) • e₁ := fun r ↦ by
+        have hcast : ∀ (r : ℕ), ((p : F₁) ^ (r + 1)).val = (p ^ (r + 1)) • e₁ := fun r ↦ by
           have hp_coe : ((p : F₁) : R) = p • e₁ := rfl
           induction r with
           | zero => rw [zero_add, pow_one, pow_one, hp_coe]
           | succ r ihr =>
-            rw [pow_succ]; change ((p : F₁) ^ (r + 1)).1 * ((p : F₁) : R) = _
+            rw [pow_succ]; change ((p : F₁) ^ (r + 1)).val * ((p : F₁) : R) = _
             rw [ihr, hp_coe, smul_mul_assoc, mul_smul_comm, he₁_idem, ← mul_smul, ← pow_succ]
         rw [← hcast kp, hpow_eq, hkp]
       calc (p ^ (kp + 1)) • x = (p ^ (kp + 1)) • (e₁ * x) := by rw [(he₁_id x hx).1]
@@ -1267,18 +1290,18 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
       (fun _ _ hx _ ↦ by rw [← smul_mul_assoc, hx, zero_mul])
     have hMp_inf : (Mp : Set R).Infinite := by
       have : Fintype (Ip rp) := hrp_fin.fintype
-      let g_smul : Ip (rp + 1) → R := fun x ↦ (p ^ rp) • x.1
+      let g_smul : Ip (rp + 1) → R := fun x ↦ (p ^ rp) • x.val
       have hsub_Mp : Set.range g_smul ⊆ (Mp : Set R) := by
-        rintro _ ⟨x, rfl⟩; refine ⟨T₁.nsmul_mem x.2.1 _, ?_⟩
-        dsimp only [g_smul]; rw [← mul_smul, ← pow_succ', x.2.2]
+        rintro _ ⟨x, rfl⟩; refine ⟨T₁.nsmul_mem x.property.1 _, ?_⟩
+        dsimp only [g_smul]; rw [← mul_smul, ← pow_succ', x.property.2]
       have hfib_fin : ∀ z : Set.range g_smul, (Set.rangeFactorization g_smul ⁻¹' {z}).Finite :=
         fun z ↦ by
-          obtain ⟨x₀, hx₀⟩ := z.2
-          change (p ^ rp) • x₀.1 = z.1 at hx₀
+          obtain ⟨x₀, hx₀⟩ := z.property
+          change (p ^ rp) • x₀.val = z.val at hx₀
           refine Finite.of_injective (fun x : (Set.rangeFactorization g_smul ⁻¹' {z}) ↦
-            (⟨x.1.1 - x₀.1, sub_mem x.1.2.1 x₀.2.1, by
-              have hx1 : (p ^ rp) • x.1.1 = z.1 :=
-                congrArg (Subtype.val : Set.range g_smul → R) x.2
+            (⟨x.val.val - x₀.val, sub_mem x.val.property.1 x₀.property.1, by
+              have hx1 : (p ^ rp) • x.val.val = z.val :=
+                congrArg (Subtype.val : Set.range g_smul → R) x.property
               rw [smul_sub, hx1, hx₀, sub_self]⟩ : Ip rp)) fun x₁ x₂ h ↦
             Subtype.ext (Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
       have hrange_inf : (Set.range g_smul).Infinite := by
@@ -1290,18 +1313,18 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
         exact hrp_inf.to_subtype.not_finite (Set.finite_univ_iff.mp huniv_fin)
       exact hrange_inf.mono hsub_Mp
     let 𝔪 := IsLocalRing.maximalIdeal F₁; have : Fintype 𝔪 := Fintype.ofFinite 𝔪
-    have hnilp_m : ∀ m : 𝔪, ∃ k : ℕ, powSucc k m.1.1 = 0 := fun m ↦
-      hF₁_nonunit_nilp m.1 (fun (hu : IsUnit m.1) ↦
-        (IsLocalRing.notMem_maximalIdeal.mpr hu) m.2)
+    have hnilp_m : ∀ m : 𝔪, ∃ k : ℕ, powSucc k m.val.val = 0 := fun m ↦
+      hF₁_nonunit_nilp m.val (fun (hu : IsUnit m.val) ↦
+        (IsLocalRing.notMem_maximalIdeal.mpr hu) m.property)
     let max_exp : ℕ := ∑ m : 𝔪, (Classical.choose (hnilp_m m) + 1) + 1
     let Ann : ℕ → NonUnitalSubring R := fun r ↦ subringFilter Mp
-      (fun y ↦ ∀ seq : Fin r → 𝔪, (Finset.univ.prod (fun i : Fin r ↦ (seq i).1)).1 * y = 0)
+      (fun y ↦ ∀ seq : Fin r → 𝔪, (Finset.univ.prod (fun i : Fin r ↦ (seq i).val)).val * y = 0)
       (fun _ ↦ mul_zero _) (fun hx hy seq ↦ by rw [mul_add, hx seq, hy seq, add_zero])
       (fun hx seq ↦ by rw [mul_neg, hx seq, neg_zero])
       (fun _ _ hx _ seq ↦ by rw [← mul_assoc, hx seq, zero_mul])
     have hex_rm : ∃ r : ℕ, (Ann (r + 1) : Set R).Infinite := by
       refine ⟨max_exp, hMp_inf.mono fun y hy ↦ ⟨hy, fun seq ↦ ?_⟩⟩
-      have hprod_zero : Finset.univ.prod (fun i : Fin (max_exp + 1) ↦ (seq i).1) = 0 := by
+      have hprod_zero : Finset.univ.prod (fun i : Fin (max_exp + 1) ↦ (seq i).val) = 0 := by
         have hlt : ∑ m : 𝔪, (Classical.choose (hnilp_m m) + 1) <
             ∑ m : 𝔪, (Finset.univ.filter (fun i : Fin (max_exp + 1) ↦ seq i = m)).card := by
           have hsum_card :
@@ -1317,11 +1340,11 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
           omega
         obtain ⟨m₀, _, hm₀_lt⟩ := Finset.exists_lt_of_sum_lt hlt
         let k₀ := Classical.choose (hnilp_m m₀)
-        have hm₀_pow : m₀.1 ^ (k₀ + 1) = 0 :=
-          Subtype.ext ((hpow_eq k₀ m₀.1).trans (Classical.choose_spec (hnilp_m m₀)))
+        have hm₀_pow : m₀.val ^ (k₀ + 1) = 0 :=
+          Subtype.ext ((hpow_eq k₀ m₀.val).trans (Classical.choose_spec (hnilp_m m₀)))
         let fib := Finset.univ.filter (fun i : Fin (max_exp + 1) ↦ seq i = m₀)
         have hm₀_lt' : k₀ + 1 < fib.card := hm₀_lt
-        have hfib_prod : fib.prod (fun i ↦ (seq i).1) = m₀.1 ^ fib.card := by
+        have hfib_prod : fib.prod (fun i ↦ (seq i).val) = m₀.val ^ fib.card := by
           rw [← Finset.prod_const]
           exact Finset.prod_congr rfl fun i hi ↦ by
             simp only [fib, Finset.mem_filter] at hi; rw [hi.2]
@@ -1342,8 +1365,8 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
         exact Set.mem_singleton_iff.mpr h0
       | succ r' => exact Set.not_infinite.mp (Nat.find_min hex_rm (by omega : r' < rm))
     have : Finite (Ann rm) := hrm_fin.to_subtype
-    have hm_cent : ∀ m ∈ 𝔪, ∀ x ∈ T₁, m.1 * x = x * m.1 := fun m hm x hxT₁ ↦
-      hF₁_nilp m.1 m.2 (fun _ _ ⟨w, hwF₁, hmw⟩ ↦
+    have hm_cent : ∀ m ∈ 𝔪, ∀ x ∈ T₁, m.val * x = x * m.val := fun m hm x hxT₁ ↦
+      hF₁_nilp m.val m.property (fun _ _ ⟨w, hwF₁, hmw⟩ ↦
         (IsLocalRing.notMem_maximalIdeal.mpr
           (isUnit_iff_exists_inv.mpr ⟨⟨w, hwF₁⟩, Subtype.ext hmw⟩)) hm) x (hT₁S₀ hxT₁)
     obtain ⟨Z_F, hZF_inf, hZF_T₁, hZF_comm_F₁⟩ :=
@@ -1354,33 +1377,35 @@ private theorem exists_strictly_larger_centralIn {R : Type u} [NonUnitalRing R]
         (fun f hf y hy ↦ ⟨⟨⟨mul_mem (hF₁CT₁ hf).2 hy.1.1,
           by dsimp only; rw [← mul_smul_comm, hy.1.2, mul_zero]⟩, fun seq ↦ by
           have hcomm_seq := hcommC
-            (hF₁CT₁ (Finset.univ.prod (fun i : Fin (rm + 1) ↦ (seq i).1)).2).1 (hF₁CT₁ hf).1
+            (hF₁CT₁ (Finset.univ.prod (fun i : Fin (rm +
+                1) ↦ (seq i).val)).property).1 (hF₁CT₁ hf).1
           rw [← mul_assoc, hcomm_seq, mul_assoc, hy.2 seq, mul_zero]⟩,
           ⟨⟨mul_mem hy.1.1 (hF₁CT₁ hf).2,
             by dsimp only; rw [← smul_mul_assoc, hy.1.2, zero_mul]⟩,
             fun seq ↦ by rw [← mul_assoc, hy.2 seq, zero_mul]⟩⟩)
         (fun y hy z hz ↦ ⟨⟨mul_mem hy.1 hz.1, fun seq ↦ by
           have hprod_comm : ∀ s : Finset (Fin rm),
-              (s.prod (fun i ↦ (seq i).1)).1 * y = y * (s.prod (fun i ↦ (seq i).1)).1 := by
+              (s.prod (fun i ↦ (seq i).val)).val * y = y * (s.prod (fun i ↦ (seq i).val)).val := by
             intro s; induction s using Finset.induction_on with
             | empty =>
               simp only [Finset.prod_empty, hOneF₁, (he₁_id y hy.1.1).1, (he₁_id y hy.1.1).2]
             | insert i s hi ih =>
               rw [Finset.prod_insert hi]
-              change (seq i).1.1 * (s.prod (fun j ↦ (seq j).1)).1 * y =
-                y * ((seq i).1.1 * (s.prod (fun j ↦ (seq j).1)).1)
-              rw [mul_assoc, ih, ← mul_assoc, hm_cent (seq i).1 (seq i).2 y hy.1.1, mul_assoc]
+              change (seq i).val.val * (s.prod (fun j ↦ (seq j).val)).val * y =
+                y * ((seq i).val.val * (s.prod (fun j ↦ (seq j).val)).val)
+              rw [mul_assoc, ih, ← mul_assoc, hm_cent (seq i).val
+                  (seq i).property y hy.1.1, mul_assoc]
           rw [← mul_assoc, hprod_comm Finset.univ, mul_assoc, hz.2 seq, mul_zero]⟩,
           ⟨mul_mem hz.1 hy.1, fun seq ↦ by rw [← mul_assoc, hz.2 seq, zero_mul]⟩⟩)
         (fun m hm y hy ↦ by
-          suffices hL : m.1 * y ∈ Ann rm from ⟨hL, hm_cent m hm y hy.1.1 ▸ hL⟩
-          refine ⟨⟨mul_mem (hF₁CT₁ m.2).2 hy.1.1,
+          suffices hL : m.val * y ∈ Ann rm from ⟨hL, hm_cent m hm y hy.1.1 ▸ hL⟩
+          refine ⟨⟨mul_mem (hF₁CT₁ m.property).2 hy.1.1,
             by dsimp only; rw [← mul_smul_comm, hy.1.2, mul_zero]⟩, fun seq ↦ ?_⟩
           let seq' : Fin (rm + 1) → 𝔪 := Fin.snoc seq ⟨m, hm⟩
-          have hprod' : (Finset.univ.prod (fun i : Fin (rm + 1) ↦ (seq' i).1)).1 =
-              (Finset.univ.prod (fun i : Fin rm ↦ (seq i).1)).1 * m.1 := by
-            have hsnoc : Finset.univ.prod (fun i : Fin (rm + 1) ↦ (seq' i).1) =
-                Finset.univ.prod (fun i : Fin rm ↦ (seq i).1) * m := by
+          have hprod' : (Finset.univ.prod (fun i : Fin (rm + 1) ↦ (seq' i).val)).val =
+              (Finset.univ.prod (fun i : Fin rm ↦ (seq i).val)).val * m.val := by
+            have hsnoc : Finset.univ.prod (fun i : Fin (rm + 1) ↦ (seq' i).val) =
+                Finset.univ.prod (fun i : Fin rm ↦ (seq i).val) * m := by
               rw [Fin.prod_univ_castSucc]; simp [seq']
             rw [hsnoc]; rfl
           rw [← mul_assoc, ← hprod']; exact hy.2 seq') hm_cent
@@ -1433,24 +1458,24 @@ theorem NonUnitalRing.exists_infinite_isMulCommutative_nonUnitalSubring
   have : Finite C := hNoInf C hCcomm; have : Fintype C := Fintype.ofFinite C
   let GoodSub := {S : NonUnitalSubring R // C ≤ S ∧ (S : Set R).Infinite}
   let hex_step (st : GoodSub) :=
-    exists_strictly_larger_centralIn hNoInf hCcomm hCmax st.2.1 st.2.2
+    exists_strictly_larger_centralIn hNoInf hCcomm hCmax st.property.1 st.property.2
   let step : GoodSub → GoodSub := fun st ↦
     ⟨Classical.choose (hex_step st), (Classical.choose_spec (hex_step st)).1,
       (Classical.choose_spec (hex_step st)).2.2.1⟩
   let seq : ℕ → GoodSub := Nat.rec ⟨⊤, le_top, Set.infinite_univ⟩ (fun _ st ↦ step st)
   let centralSet (S : NonUnitalSubring R) : Finset C :=
-    Finset.univ.filter (fun c : C ↦ ∀ x ∈ S, c.1 * x = x * c.1)
-  have hcard_lt : ∀ n : ℕ, (centralSet (seq n).1).card < (centralSet (seq (n + 1)).1).card := by
+    Finset.univ.filter (fun c : C ↦ ∀ x ∈ S, c.val * x = x * c.val)
+  have hcard_lt : ∀ n : ℕ, (centralSet (seq n).val).card < (centralSet (seq (n + 1)).val).card := by
     intro n
     have hspec := Classical.choose_spec (hex_step (seq n))
     obtain ⟨c, hcC, ⟨x, hxS, hnc_x⟩, hcent⟩ := hspec.2.2.2
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩)
     · intro z hz; rw [Finset.mem_filter] at hz ⊢
       exact ⟨Finset.mem_univ z, fun y hy ↦ hz.2 y (hspec.2.1 hy)⟩
-    · intro heq; have hmem1 : ⟨c, hcC⟩ ∈ centralSet (seq (n + 1)).1 :=
+    · intro heq; have hmem1 : ⟨c, hcC⟩ ∈ centralSet (seq (n + 1)).val :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcent⟩
       rw [← heq, Finset.mem_filter] at hmem1; exact hnc_x (hmem1.2 x hxS)
-  have hcard_ge : ∀ n : ℕ, n ≤ (centralSet (seq n).1).card := fun n ↦ by
+  have hcard_ge : ∀ n : ℕ, n ≤ (centralSet (seq n).val).card := fun n ↦ by
     induction n with
     | zero => exact Nat.zero_le _
     | succ n ihn => exact Nat.succ_le_of_lt (lt_of_le_of_lt ihn (hcard_lt n))
@@ -1469,5 +1494,4 @@ theorem Ring.exists_infinite_isMulCommutative_subring
   · exact congrArg Subtype.val (hScomm.is_comm.comm ⟨x, hx⟩ ⟨y, hy⟩)
 
 end Laffey
-
 end

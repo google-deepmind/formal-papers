@@ -48,6 +48,11 @@ Reusable Hilbert-space and Gaussian concentration infrastructure for shape-restr
   `ProbabilityTheory.integral_sup'_le_sup'_integral_add_of_tail`,
   `ProbabilityTheory.integral_sup'_univ_fin_le_add_of_tail`,
   `ProbabilityTheory.exists_isotonic_projection_oracle_witness`.
+
+## References
+
+* Sabyasachi Chatterjee, *An Improved Global Risk Bound in Concave Regression*, arXiv:1512.04658
+  (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -750,7 +755,7 @@ private lemma exists_orthonormal_row_matrix [DecidableEq ι]
   have hv_proj : ∀ (k : Fin (Module.finrank ℝ L)) (x : EuclideanSpace ℝ ι),
       ⟪b k, L.orthogonalProjectionOnto x⟫_ℝ = ⟪v k, x⟫_ℝ := fun k x ↦ by
     change ⟪v k, (L.starProjection x : EuclideanSpace ℝ ι)⟫_ℝ = ⟪v k, x⟫_ℝ
-    have horth := L.starProjection_inner_eq_zero x (v k) (b k).2
+    have horth := L.starProjection_inner_eq_zero x (v k) (b k).property
     rw [inner_sub_left, sub_eq_zero, real_inner_comm (v k) x,
       real_inner_comm (v k) (L.starProjection x : EuclideanSpace ℝ ι)] at horth; exact horth.symm
   have hMv : ∀ (k : Fin (Module.finrank ℝ L)) (x : EuclideanSpace ℝ ι),
@@ -922,9 +927,9 @@ private lemma coveringNumber_ne_top_of_isBounded {F : Set (EuclideanSpace ℝ ι
       exact Metric.dist_le_diam_of_mem hF hx hx₀
     have htop : ((1 + 2 * (Real.toNNReal (Metric.diam F) : ℝ≥0∞) / r) ^
         Module.finrank ℝ (EuclideanSpace ℝ ι)) ≠ ⊤ :=
-      ENNReal.pow_ne_top (by simp [ENNReal.div_eq_top, ENNReal.mul_eq_top, hr])
+      ENNReal.pow_ne_top (by simp [ENNReal.div_eq_top_iff, ENNReal.mul_eq_top, hr])
     exact ENat.toENNReal_ne_top.mp
-      (ne_top_of_le_ne_top htop (TauCeti.coveringNumber_le_of_subset_closedBall hr hsub))
+      (ne_top_of_le_ne_top htop (TauCeti.coveringNumber_le_of_subset_closedBall hsub))
 
 private lemma antitoneOn_coveringNumber_toNat_of_isBounded {F : Set (EuclideanSpace ℝ ι)}
     (hF : Bornology.IsBounded F) :
@@ -974,7 +979,7 @@ theorem integrableOn_dudleyEntropyIntegrand_of_isBounded {F : Set (EuclideanSpac
   refine Integrable.mono' hrpow_int hg_aem ((ae_restrict_mem measurableSet_Ioc).mono fun ε hε ↦ ?_)
   rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   have hε_pos : 0 < ε := hε.1; have hr_ne := (Real.toNNReal_pos.mpr hε_pos).ne'
-  have hcov_enn := TauCeti.coveringNumber_le_of_subset_closedBall hr_ne hsub_ball
+  have hcov_enn := TauCeti.coveringNumber_le_of_subset_closedBall (ε := Real.toNNReal ε) hsub_ball
   have hcov_real : ((Metric.coveringNumber (Real.toNNReal ε) F).toNat : ℝ) ≤
       (1 + 2 * (R : ℝ) / ε) ^ m := by
     have hB : ENNReal.ofReal ((1 + 2 * (R : ℝ) / (Real.toNNReal ε : ℝ)) ^ m) =

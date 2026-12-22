@@ -90,6 +90,8 @@ witnesses distinguishing pseudo-continuity from continuity and one-sided semicon
   DOI: `10.1007/3-540-29587-9`.
 * R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer (1998),
   DOI: `10.1007/978-3-642-02431-3`.
+* Carlos Calderón, John Cotrina, *The generalized Nash game proposed by Rosen*, arXiv:2307.03532
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -653,65 +655,65 @@ private lemma exists_strictMono_continuous_rangeOrder {X : Type*} [TopologicalSp
   have hIoo_ne : Nonempty (Set.Ioo (0 : ℚ) 1) := ⟨⟨1 / 2, by norm_num⟩⟩
   obtain ⟨e⟩ := Order.iso_of_countable_dense D (Set.Ioo (0 : ℚ) 1)
   let S : RangeOrder f → Set ℝ := fun r ↦
-    insert (0 : ℝ) {x : ℝ | ∃ d : D, d.1 ≤ r ∧ ((e d).1 : ℝ) = x}
+    insert (0 : ℝ) {x : ℝ | ∃ d : D, d.val ≤ r ∧ ((e d).val : ℝ) = x}
   let g : RangeOrder f → ℝ := fun r ↦ sSup (S r)
   have hS_ne : ∀ r, (S r).Nonempty := fun r ↦ ⟨0, Set.mem_insert 0 _⟩
   have hS_le_one : ∀ r x, x ∈ S r → x ≤ 1 := by
     intro r x hx
     rcases hx with rfl | ⟨d, _, rfl⟩
     · exact zero_le_one
-    · exact_mod_cast (e d).2.2.le
+    · exact_mod_cast (e d).property.2.le
   have hS_bdd : ∀ r, BddAbove (S r) := fun r ↦ ⟨1, hS_le_one r⟩
   have hg_nonneg : ∀ r, 0 ≤ g r := fun r ↦ le_csSup (hS_bdd r) (Set.mem_insert 0 _)
   have hg_le_one : ∀ r, g r ≤ 1 := fun r ↦ csSup_le (hS_ne r) (hS_le_one r)
-  have hval_le_g : ∀ {d : D} {r : RangeOrder f}, d.1 ≤ r → ((e d).1 : ℝ) ≤ g r :=
+  have hval_le_g : ∀ {d : D} {r : RangeOrder f}, d.val ≤ r → ((e d).val : ℝ) ≤ g r :=
     fun {d r} hdr ↦ le_csSup (hS_bdd r) (Set.mem_insert_of_mem 0 ⟨d, hdr, rfl⟩)
-  have hg_coe_le : ∀ d : D, g d.1 ≤ ((e d).1 : ℝ) := by
+  have hg_coe_le : ∀ d : D, g d.val ≤ ((e d).val : ℝ) := by
     intro d
-    refine csSup_le (hS_ne d.1) fun x hx ↦ ?_
+    refine csSup_le (hS_ne d.val) fun x hx ↦ ?_
     rcases hx with rfl | ⟨d₁, hd₁, rfl⟩
-    · exact_mod_cast (e d).2.1.le
+    · exact_mod_cast (e d).property.1.le
     · have hd_le : d₁ ≤ d := hd₁
-      exact_mod_cast show (e d₁).1 ≤ (e d).1 from e.monotone hd_le
+      exact_mod_cast show (e d₁).val ≤ (e d).val from e.monotone hd_le
   have hg_strict : StrictMono g := by
     intro r₁ r₂ hr
     obtain ⟨d₁, hd₁, hr₁d₁, hd₁r₂⟩ := exists_mem_rationalCuts_between hr
     obtain ⟨d₂, hd₂, hd₁₂, hd₂r₂⟩ := exists_mem_rationalCuts_between hd₁r₂
     let d₁' : D := ⟨d₁, hd₁⟩
     let d₂' : D := ⟨d₂, hd₂⟩
-    have hleft : g r₁ ≤ ((e d₁').1 : ℝ) := by
+    have hleft : g r₁ ≤ ((e d₁').val : ℝ) := by
       refine csSup_le (hS_ne r₁) fun x hx ↦ ?_
       rcases hx with rfl | ⟨d, hdr, rfl⟩
-      · exact_mod_cast (e d₁').2.1.le
-      · have hdd₁ : d ≤ d₁' := show d.1 ≤ d₁'.1 from le_of_lt (lt_of_le_of_lt hdr hr₁d₁)
-        exact_mod_cast show (e d).1 ≤ (e d₁').1 from e.monotone hdd₁
-    have hmid : ((e d₁').1 : ℝ) < ((e d₂').1 : ℝ) := by
-      exact_mod_cast show (e d₁').1 < (e d₂').1 from e.strictMono hd₁₂
-    have hright : ((e d₂').1 : ℝ) ≤ g r₂ := hval_le_g hd₂r₂.le
+      · exact_mod_cast (e d₁').property.1.le
+      · have hdd₁ : d ≤ d₁' := show d.val ≤ d₁'.val from le_of_lt (lt_of_le_of_lt hdr hr₁d₁)
+        exact_mod_cast show (e d).val ≤ (e d₁').val from e.monotone hdd₁
+    have hmid : ((e d₁').val : ℝ) < ((e d₂').val : ℝ) := by
+      exact_mod_cast show (e d₁').val < (e d₂').val from e.strictMono hd₁₂
+    have hright : ((e d₂').val : ℝ) ≤ g r₂ := hval_le_g hd₂r₂.le
     exact lt_of_le_of_lt hleft (lt_of_lt_of_le hmid hright)
   have hg_cont : Continuous g := by
     refine continuous_iff_continuousAt.mpr fun r₀ ↦ tendsto_order.mpr ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
     · obtain ⟨y, hyS, hay⟩ := exists_lt_of_lt_csSup (hS_ne r₀) ha
       rcases hyS with rfl | ⟨d, hdr₀, rfl⟩
       · exact Filter.Eventually.of_forall fun r ↦ lt_of_lt_of_le hay (hg_nonneg r)
-      · have hmax_lt : max a 0 < ((e d).1 : ℝ) :=
-          max_lt hay (by exact_mod_cast (e d).2.1)
+      · have hmax_lt : max a 0 < ((e d).val : ℝ) :=
+          max_lt hay (by exact_mod_cast (e d).property.1)
         obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn hmax_lt
         have hq0 : 0 < q := by
           exact_mod_cast lt_of_le_of_lt (le_max_right a 0) hq_lo
         have hq1 : q < 1 := by
-          have hed1 : ((e d).1 : ℝ) < 1 := by exact_mod_cast (e d).2.2
+          have hed1 : ((e d).val : ℝ) < 1 := by exact_mod_cast (e d).property.2
           exact_mod_cast lt_trans hq_hi hed1
         let q' : Set.Ioo (0 : ℚ) 1 := ⟨q, hq0, hq1⟩
         let d' : D := e.symm q'
         have hd'_lt_d : d' < d := by
           rw [← e.lt_iff_lt, OrderIso.apply_symm_apply]
           exact_mod_cast hq_hi
-        have hd'_lt_r₀ : d'.1 < r₀ := lt_of_lt_of_le hd'_lt_d hdr₀
+        have hd'_lt_r₀ : d'.val < r₀ := lt_of_lt_of_le hd'_lt_d hdr₀
         refine (lt_mem_nhds hd'_lt_r₀).mono fun r hr ↦ ?_
-        have h_eq : (q : ℝ) = ((e d').1 : ℝ) := by
+        have h_eq : (q : ℝ) = ((e d').val : ℝ) := by
           simp [d', q']
-        have haq : a < ((e d').1 : ℝ) := by
+        have haq : a < ((e d').val : ℝ) := by
           rw [← h_eq]
           exact lt_of_le_of_lt (le_max_left a 0) hq_lo
         exact lt_of_lt_of_le haq (lt_of_le_of_lt (hval_le_g le_rfl) (hg_strict hr)).le
@@ -730,15 +732,15 @@ private lemma exists_strictMono_continuous_rangeOrder {X : Type*} [TopologicalSp
         have hq1 : q < 1 := by
           exact_mod_cast lt_of_lt_of_le hq_hi (min_le_right b 1)
         let d : D := e.symm ⟨q, hq0, hq1⟩
-        have hr₀_lt_d : r₀ < d.1 := by
+        have hr₀_lt_d : r₀ < d.val := by
           refine lt_of_not_ge fun hdr₀ ↦ ?_
-          have hle : ((e d).1 : ℝ) ≤ g r₀ := hval_le_g hdr₀
-          have heq : ((e d).1 : ℝ) = (q : ℝ) := by simp [d]
+          have hle : ((e d).val : ℝ) ≤ g r₀ := hval_le_g hdr₀
+          have heq : ((e d).val : ℝ) = (q : ℝ) := by simp [d]
           rw [heq] at hle
           exact not_lt_of_ge hle hq_lo
         refine (gt_mem_nhds hr₀_lt_d).mono fun r hr ↦ ?_
-        have hgd : g d.1 ≤ (q : ℝ) := by
-          have heq : ((e d).1 : ℝ) = (q : ℝ) := by simp [d]
+        have hgd : g d.val ≤ (q : ℝ) := by
+          have heq : ((e d).val : ℝ) = (q : ℝ) := by simp [d]
           simpa [heq] using hg_coe_le d
         exact (hg_strict hr).trans_le (hgd.trans (hq_hi.le.trans (min_le_left b 1)))
   exact ⟨g, hg_strict, hg_cont⟩
@@ -770,12 +772,12 @@ theorem isPseudoContinuous_iff_exists_continuous_strictMono
       let u : X → ℝ := g ∘ φ
       have hu_cont : Continuous u := hg_cont.comp hφ_cont
       classical
-      let h : Set.range u → ℝ := fun y ↦ f (Classical.choose y.2)
+      let h : Set.range u → ℝ := fun y ↦ f (Classical.choose y.property)
       refine ⟨u, h, hu_cont, ?_, ?_⟩
       · rintro y₁ y₂ hy
-        have hx₁ : u (Classical.choose y₁.2) = y₁.1 := Classical.choose_spec y₁.2
-        have hx₂ : u (Classical.choose y₂.2) = y₂.1 := Classical.choose_spec y₂.2
-        have hlt_u : u (Classical.choose y₁.2) < u (Classical.choose y₂.2) := by
+        have hx₁ : u (Classical.choose y₁.property) = y₁.val := Classical.choose_spec y₁.property
+        have hx₂ : u (Classical.choose y₂.property) = y₂.val := Classical.choose_spec y₂.property
+        have hlt_u : u (Classical.choose y₁.property) < u (Classical.choose y₂.property) := by
           simpa [hx₁, hx₂] using hy
         exact hg_strict.lt_iff_lt.mp hlt_u
       · intro x

@@ -46,6 +46,11 @@ Convergence and contraction theory for stationary linear iterations `A = M - N`:
   `Matrix.IsHermitian.posDef_iff_spectralRadius_splittingIterMatrix_lt_one`,
   `Matrix.IsHermitian.spectralRadius_sorMatrix_lt_one_iff_posDef`,
   `Matrix.IsHermitian.spectralRadius_gaussSeidelMatrix_lt_one_iff_posDef`.
+
+## References
+
+* Sergey P. Shary, Behnam Moradi, *Solving interval linear least squares problems by
+  PPS-methods*, arXiv:2001.07146 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -519,12 +524,12 @@ private lemma exists_mem_spectrum_eq_spectralRadius [Nonempty I] (T : Matrix I I
     rw [degree_eq_natDegree (charpoly_monic T).ne_zero, charpoly_natDegree_eq_dim]
     exact Nat.cast_ne_zero.mpr Fintype.card_pos.ne'
   obtain ⟨μ₁, hμ₁⟩ := (IsAlgClosed.splits T.charpoly).exists_eval_eq_zero hdeg
-  obtain ⟨μ₀, hμ₀_mem, hμ₀_eq⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty
+  obtain ⟨μ₀, hμ₀_mem, hμ₀_eq⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty
     ⟨μ₁, mem_spectrum_iff_isRoot_charpoly.mpr hμ₁⟩
   refine ⟨μ₀, hμ₀_mem, hμ₀_eq, fun μ hμ ↦ ?_⟩
   have hle : (‖μ‖₊ : ℝ≥0∞) ≤ (‖μ₀‖₊ : ℝ≥0∞) := by
-    rw [hμ₀_eq, spectralRadius_eq_of_unital]
-    exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ T) ↦ (‖k‖₊ : ℝ≥0∞)) μ hμ
+    rw [← eNorm_eq_nnNorm μ, ← eNorm_eq_nnNorm μ₀, hμ₀_eq, spectralRadius_eq_of_unital]
+    exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ T) ↦ ‖k‖ₑ) μ hμ
   exact_mod_cast hle
 
 /-- **Householder extremal norm theorem (real bound form)**: if `0 ≤ r` bounds `‖μ‖` on
@@ -644,7 +649,7 @@ theorem tendsto_pow_atTop_nhds_zero_tfae (T : Matrix I I ℂ) :
     simpa only [Function.comp_def, zero_mulVec] using (hcont.tendsto 0).comp hT
   tfae_have 2 → 3 := fun hv_all ↦ by
     rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-    · simp [spectrum.SpectralRadius.of_subsingleton]
+    · simp [spectralRadius_of_subsingleton]
     · obtain ⟨μ, hμ_mem, hμ_eq, -⟩ := exists_mem_spectrum_eq_spectralRadius T
       obtain ⟨v, hv_ne, hTv⟩ := exists_eigenvector_of_mem_spectrum hμ_mem
       have hpow_v : ∀ k : ℕ, (T ^ k) *ᵥ v = (μ ^ k) • v := fun k ↦ by
@@ -1018,7 +1023,7 @@ theorem nnnorm_sub_one_le_spectralRadius_sorMatrix {I : Type*} [Fintype I] [Line
         ((Polynomial.mem_roots (charpoly_monic L).ne_zero).mp hμ_roots))
   have hlhs : (‖ω - 1‖₊ : ℝ≥0∞) ^ n = ((‖L.det‖₊ : ℝ≥0) : ℝ≥0∞) := by
     rw [det_sorMatrix hdiag ω, nnNorm_pow, ENNReal.coe_pow,
-      show ‖1 - ω‖₊ = ‖ω - 1‖₊ from Subtype.ext (norm_sub_rev 1 ω)]
+      show ‖1 - ω‖₊ = ‖ω - 1‖₊ from NNReal.eq (norm_sub_rev 1 ω)]
   exact (ENNReal.pow_le_pow_left_iff Fintype.card_pos.ne').mp (hlhs ▸ hprod_det ▸ hbound)
 
 /-- `ENNReal.ofReal` form of Kahan SOR spectral-radius lower bound. -/
@@ -1076,7 +1081,7 @@ theorem IsHermitian.posDef_iff_spectralRadius_splittingIterMatrix_lt_one {I : Ty
     (hP : A.IsPRegularSplitting M N) :
     A.PosDef ↔ spectralRadius ℂ (splittingIterMatrix M N) < 1 := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · exact ⟨fun _ ↦ by simp [spectrum.SpectralRadius.of_subsingleton],
+  · exact ⟨fun _ ↦ by simp [spectralRadius_of_subsingleton],
       fun _ ↦ ⟨hA, fun x hx ↦ (hx (Subsingleton.elim x 0)).elim⟩⟩
   · set G := splittingIterMatrix M N
     have hSL : A - Gᴴ * A * G = (1 - G)ᴴ * (Mᴴ + N) * (1 - G) :=

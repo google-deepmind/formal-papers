@@ -10,6 +10,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
+import TauCeti.Analysis.Sobolev.BesselPotential.Real
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
 # Fourier Mollifiers, Closure Lemmas, and Sobolev Algebra Operations for Kato–Majda
@@ -19,8 +21,7 @@ used in the proof of the Kato–Majda local well-posedness theorem for quasiline
 hyperbolic systems:
 
 * Standard radial dyadic bump `kmBump E : ContDiffBump (0 : E)` with `rIn = 1`, `rOut = 2`,
-  together with the inhomogeneous Littlewood–Paley blocks `kmLPBlock`, partial sums `kmLPLow`,
-  and mollifier symbol `kmMollSymbol ε ξ = kmBump E (ε • ξ)`.
+  together with the mollifier symbol `kmMollSymbol ε ξ = kmBump E (ε • ξ)`.
 * Fourier-side characterization of `BesselPotentialSpace` inclusions (`fourier_inclusion_toLp_ae_eq`
   and `exists_bessel_of_memLp_weight_fourier`), yielding:
   - the mollifier CLMs `kmMollCLM : H^s →L[ℂ] H^s` (contractive, self-adjoint on `L²`, commuting
@@ -100,43 +101,12 @@ theorem hasTemperateGrowth_kmMollSymbol [FiniteDimensional ℝ E] (ε : ℝ) :
 
 end BumpSymbol
 
-/-! ### Littlewood–Paley blocks and Fourier-side Sobolev characterization -/
+/-! ### Fourier-side Sobolev characterization -/
 
 section FourierSobolev
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- The `j`-th inhomogeneous Littlewood–Paley block `Δ_j` on scalar Schwartz functions. -/
-def kmLPBlock (j : ℕ) : 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ) :=
-  SchwartzMap.fourierMultiplierCLM ℂ
-    (fun ξ : E ↦ ((kmBump E).inhomogeneousLittlewoodPaley j ξ : ℂ))
-
-/-- Definitional unfolding of `kmLPBlock`. -/
-theorem kmLPBlock_def (j : ℕ) :
-    kmLPBlock (E := E) j =
-      SchwartzMap.fourierMultiplierCLM ℂ
-        (fun ξ : E ↦ ((kmBump E).inhomogeneousLittlewoodPaley j ξ : ℂ)) := by rfl
-
-/-- Evaluation of `kmLPBlock`. -/
-@[simp]
-theorem kmLPBlock_apply (j : ℕ) (f : 𝓢(E, ℂ)) :
-    kmLPBlock j f = SchwartzMap.fourierMultiplierCLM ℂ
-      (fun ξ : E ↦ ((kmBump E).inhomogeneousLittlewoodPaley j ξ : ℂ)) f := by rfl
-
-/-- Partial Littlewood–Paley sum `S_N = ∑_{j < N} Δ_j` on scalar Schwartz functions. -/
-def kmLPLow (N : ℕ) : 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ) :=
-  ∑ j ∈ Finset.range N, kmLPBlock (E := E) j
-
-/-- Definitional unfolding of `kmLPLow`. -/
-theorem kmLPLow_def (N : ℕ) :
-    kmLPLow (E := E) N = ∑ j ∈ Finset.range N, kmLPBlock (E := E) j := by rfl
-
-/-- Evaluation of `kmLPLow`. -/
-@[simp]
-theorem kmLPLow_apply (N : ℕ) (f : 𝓢(E, ℂ)) :
-    kmLPLow N f = ∑ j ∈ Finset.range N, kmLPBlock j f := by
-  simp [kmLPLow]
 
 /-- `L²` norm comparison with a nonnegative scalar multiple from an a.e. pointwise bound. -/
 private lemma lp_norm_le_mul_of_ae_le {f g : Lp ℂ 2 (volume : Measure E)} {C : ℝ} (hC : 0 ≤ C)
@@ -237,35 +207,8 @@ Fourier transform of `inclusion h u` equals `(1 + ‖ξ‖²) ^ ((r - s) / 2)` t
 theorem fourier_inclusion_toLp_ae_eq {r s : ℝ} (h : r ≤ s) (u : H^{s}(E, ℂ)) :
     ((𝓕 (inclusion h u).toLp : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
       fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((r - s) / 2) : ℝ) : ℂ) *
-        ((𝓕 u.toLp : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ := by
-  let Fu : Lp ℂ 2 (volume : Measure E) := 𝓕 u.toLp
-  set w : E → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((r - s) / 2) : ℝ) : ℂ)
-  have hw : w.HasTemperateGrowth := by fun_prop
-  have hw_le (ξ : E) : ‖w ξ‖ ≤ 1 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    exact Real.rpow_le_one_of_one_le_of_nonpos (by simp)
-      (div_nonpos_of_nonpos_of_nonneg (by linarith) zero_le_two)
-  have hmem : MemLp (fun ξ ↦ w ξ * (Fu : E → ℂ) ξ) 2 volume :=
-    (Lp.memLp Fu).of_le
-      (hw.1.continuous.aestronglyMeasurable.mul (Lp.aestronglyMeasurable Fu))
-      (.of_forall fun ξ ↦ by
-        rw [norm_mul]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hw_le ξ))
-  have hLp : 𝓕 (inclusion h u).toLp = hmem.toLp := by
-    refine lp_eq_of_toDistr_eq ?_
-    rw [toDistr_memLp_smul_eq hw hmem, ← Lp.fourier_toTemperedDistribution_eq,
-      ← Lp.fourier_toTemperedDistribution_eq, ← (inclusion h u).bessel_toDistr_eq_toLp,
-      ← u.bessel_toDistr_eq_toLp, fourier_besselPotential_eq_smulLeftCLM_fourier_apply,
-      fourier_besselPotential_eq_smulLeftCLM_fourier_apply, toDistr_inclusion,
-      TemperedDistribution.smulLeftCLM_smulLeftCLM_apply (by fun_prop) hw]
-    congr 2
-    ext ξ
-    simp only [w, Pi.mul_apply, ← Complex.ofReal_mul,
-      ← Real.rpow_add (by positivity : (0 : ℝ) < 1 + ‖ξ‖ ^ 2)]
-    congr 2
-    ring
-  rw [hLp]
-  exact hmem.coeFn_toLp
+        ((𝓕 u.toLp : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ :=
+  coeFn_fourier_toLp_inclusion h u
 
 /-- For `0 ≤ s` and `u ∈ H^s`, `𝓕 u.toLp = ⟨ξ⟩^s * 𝓕 ((inclusion h0 u).toLp)` almost everywhere. -/
 theorem fourier_toLp_ae_eq_weight_mul_fourier_inclusion {s : ℝ} (h0 : 0 ≤ s) (u : H^{s}(E, ℂ)) :
@@ -336,7 +279,7 @@ theorem fourier_toLp_fourierMultBesselCLM_ae_eq (s r : ℝ) (m : E → ℂ) (hm 
       lpMulCLM w hw_cont.aestronglyMeasurable hC hw_le (𝓕 u.toLp) := by
     have h2 : (fourierMultBesselCLM s r m hm hC hbound u).toLp =
         𝓕⁻ (lpMulCLM w hw_cont.aestronglyMeasurable hC hw_le (𝓕 u.toLp)) := by
-      simp [fourierMultBesselCLM, ← toLpₗᵢ_apply]
+      simp [fourierMultBesselCLM]
       rfl
     rw [h2, FourierTransform.fourier_fourierInv_eq]
   rw [h1]
@@ -375,7 +318,8 @@ theorem fourierMultBesselCLM_toBesselPotentialSpaceCLM (s r : ℝ) (m : E → �
       =ᵐ[volume] fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * (𝓕 u : 𝓢(E, ℂ)) ξ := by
     rw [SchwartzMap.toLp_toBesselPotentialSpaceCLM, SchwartzMap.toLp_fourier_eq]
     filter_upwards [(𝓕 (SchwartzMap.fourierMultiplierCLM ℂ
-      (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u)).coeFn_toLp 2 volume] with ξ hξ
+      (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u)).coeFn_toLp two_ne_zero volume]
+      with ξ hξ
     rw [hξ, SchwartzMap.fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq,
       SchwartzMap.smulLeftCLM_apply_apply (by fun_prop), smul_eq_mul]
   have htr : ((𝓕 (SchwartzMap.toBesselPotentialSpaceCLM r 2
@@ -384,7 +328,7 @@ theorem fourierMultBesselCLM_toBesselPotentialSpaceCLM (s r : ℝ) (m : E → �
     rw [SchwartzMap.toLp_toBesselPotentialSpaceCLM, SchwartzMap.toLp_fourier_eq]
     filter_upwards [(𝓕 (SchwartzMap.fourierMultiplierCLM ℂ
       (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ))
-      (SchwartzMap.fourierMultiplierCLM ℂ m u))).coeFn_toLp 2 volume] with ξ hξ
+      (SchwartzMap.fourierMultiplierCLM ℂ m u))).coeFn_toLp two_ne_zero volume] with ξ hξ
     rw [hξ, SchwartzMap.fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq,
       SchwartzMap.smulLeftCLM_apply_apply (by fun_prop), SchwartzMap.fourierMultiplierCLM_apply,
       FourierTransform.fourier_fourierInv_eq, SchwartzMap.smulLeftCLM_apply_apply hm,
@@ -687,10 +631,8 @@ private lemma exists_bessel_of_lintegral_weight_fourier_le {r M : ℝ} (hr : 0 �
       volume :=
     hw_cont.aestronglyMeasurable.mul (Lp.aestronglyMeasurable Fv)
   have hmem : MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ) * (Fv : E → ℂ) ξ) 2 volume := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hmeas]
-    simp only [ENNReal.toReal_ofNat, one_div]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-    exact (lt_of_le_of_lt (by simpa [ENNReal.rpow_two] using hle) ENNReal.ofReal_lt_top).ne
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top hmeas]
+    simpa [ENNReal.toReal_ofNat, ENNReal.rpow_two] using lt_of_le_of_lt hle ENNReal.ofReal_lt_top
   obtain ⟨u, hu_lp, hu_norm⟩ := exists_bessel_of_memLp_weight_fourier hr v hmem
   refine ⟨u, hu_lp, ?_⟩
   rw [hu_norm]
@@ -885,387 +827,50 @@ theorem norm_inclusion_le_rpow_mul_rpow {r s : ℝ} (hr0 : 0 ≤ r) (hrs : r ≤
     (u : H^{s}(E, ℂ)) :
     ‖inclusion hrs u‖ ≤
       ‖inclusion (hr0.trans hrs) u‖ ^ (1 - r / s) * ‖u‖ ^ (r / s) := by
-  rcases eq_or_lt_of_le hr0 with rfl | hr_pos
-  · simp
-  rcases eq_or_lt_of_le hrs with rfl | hr_lt
-  · simp [div_self hs.ne']
-  have hsr_pos : 0 < s - r := sub_pos.mpr hr_lt
-  have hp_gt : 1 < s / (s - r) := (one_lt_div hsr_pos).mpr (by linarith)
-  have hq_gt : 1 < s / r := (one_lt_div hr_pos).mpr hr_lt
-  have hpq : (s / (s - r)).HolderConjugate (s / r) := by
-    refine Real.holderConjugate_iff.mpr ⟨hp_gt, ?_⟩
-    field_simp
-    ring
-  let F0 : Lp ℂ 2 (volume : Measure E) := 𝓕 (inclusion (hr0.trans hrs) u).toLp
-  let Fs : Lp ℂ 2 (volume : Measure E) := 𝓕 u.toLp
-  have h1mr_nonneg : 0 ≤ 1 - r / s := sub_nonneg.mpr ((div_le_one hs).mpr hrs)
-  have hf_lp : MemLp (fun ξ : E ↦ (‖(F0 : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s))
-      (ENNReal.ofReal (s / (s - r))) volume := by
-    have hmeas_f : AEStronglyMeasurable (fun ξ : E ↦ (‖(F0 : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s)) volume :=
-      (continuous_id.rpow_const fun _ ↦ Or.inr h1mr_nonneg).comp_aestronglyMeasurable
-        ((Lp.aestronglyMeasurable F0).norm.pow 2)
-    have hp0 : ENNReal.ofReal (s / (s - r)) ≠ 0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hmeas_f]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-    have hexp : (1 - r / s) * (s / (s - r)) = 1 := by field_simp
-    have hsimp : ∀ ξ : E, (‖(‖(F0 : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s)‖ₑ) ^
-        (ENNReal.ofReal (s / (s - r))).toReal = ‖(F0 : E → ℂ) ξ‖ₑ ^ 2 := fun ξ ↦ by
-      rw [ENNReal.toReal_ofReal (by positivity),
-        Real.eNorm_eq_ofReal (Real.rpow_nonneg (sq_nonneg _) _),
-        ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (sq_nonneg _) _) (by positivity),
-        ← Real.rpow_mul (sq_nonneg _), hexp, Real.rpow_one, ENNReal.ofReal_pow (norm_nonneg _),
-        ofReal_norm]
-    simp_rw [hsimp]
-    have hfin := (Lp.memLp F0).eLpNorm_lt_top
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-      (Lp.aestronglyMeasurable F0)] at hfin
-    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, one_div] at hfin
-    exact (ENNReal.rpow_lt_top_iff_of_pos (by positivity)).mp hfin |>.ne
-  have hg_lp : MemLp (fun ξ : E ↦ (‖(Fs : E → ℂ) ξ‖ ^ 2) ^ (r / s))
-      (ENNReal.ofReal (s / r)) volume := by
-    have hmeas_g : AEStronglyMeasurable (fun ξ : E ↦ (‖(Fs : E → ℂ) ξ‖ ^ 2) ^ (r / s)) volume :=
-      (continuous_id.rpow_const fun _ ↦ Or.inr (div_nonneg hr0 hs.le)).comp_aestronglyMeasurable
-        ((Lp.aestronglyMeasurable Fs).norm.pow 2)
-    have hq0 : ENNReal.ofReal (s / r) ≠ 0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 ENNReal.ofReal_ne_top hmeas_g]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-    have hexp : (r / s) * (s / r) = 1 := by field_simp
-    have hsimp : ∀ ξ : E, (‖(‖(Fs : E → ℂ) ξ‖ ^ 2) ^ (r / s)‖ₑ) ^
-        (ENNReal.ofReal (s / r)).toReal = ‖(Fs : E → ℂ) ξ‖ₑ ^ 2 := fun ξ ↦ by
-      rw [ENNReal.toReal_ofReal (by positivity),
-        Real.eNorm_eq_ofReal (Real.rpow_nonneg (sq_nonneg _) _),
-        ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (sq_nonneg _) _) (by positivity),
-        ← Real.rpow_mul (sq_nonneg _), hexp, Real.rpow_one, ENNReal.ofReal_pow (norm_nonneg _),
-        ofReal_norm]
-    simp_rw [hsimp]
-    have hfin := (Lp.memLp Fs).eLpNorm_lt_top
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-      (Lp.aestronglyMeasurable Fs)] at hfin
-    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, one_div] at hfin
-    exact (ENNReal.rpow_lt_top_iff_of_pos (by positivity)).mp hfin |>.ne
-  have hholder := MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg hpq
-    (.of_forall fun ξ ↦ Real.rpow_nonneg (sq_nonneg _) _)
-    (.of_forall fun ξ ↦ Real.rpow_nonneg (sq_nonneg _) _) hf_lp hg_lp
-  have hsplit : ∀ᵐ ξ ∂(volume : Measure E),
-      ‖((𝓕 (inclusion hrs u).toLp : Lp ℂ 2 volume) : E → ℂ) ξ‖ ^ 2 =
-        (‖(F0 : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s) * (‖(Fs : E → ℂ) ξ‖ ^ 2) ^ (r / s) := by
-    filter_upwards [fourier_inclusion_toLp_ae_eq hrs u,
-      fourier_inclusion_toLp_ae_eq (hr0.trans hrs) u] with ξ h1 h2
-    have hwpos : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
-    have h1n : ‖((𝓕 (inclusion hrs u).toLp : Lp ℂ 2 volume) : E → ℂ) ξ‖ ^ 2 =
-        (1 + ‖ξ‖ ^ 2) ^ (r - s) * ‖(Fs : E → ℂ) ξ‖ ^ 2 := by
-      rw [h1, norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (by positivity),
-        ← Real.rpow_two, ← Real.rpow_mul hwpos.le]
-      congr 2; ring
-    have h2n : (‖(F0 : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s) =
-        (1 + ‖ξ‖ ^ 2) ^ (r - s) * (‖(Fs : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s) := by
-      have hF0sq : ‖(F0 : E → ℂ) ξ‖ ^ 2 = (1 + ‖ξ‖ ^ 2) ^ (-s) * ‖(Fs : E → ℂ) ξ‖ ^ 2 := by
-        rw [h2, norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (by positivity),
-          ← Real.rpow_two, ← Real.rpow_mul hwpos.le]
-        congr 2; ring
-      rw [hF0sq, Real.mul_rpow (by positivity) (sq_nonneg _), ← Real.rpow_mul hwpos.le]
-      congr 2; field_simp; ring
-    rw [h1n, h2n, mul_assoc,
-      ← Real.rpow_add_of_nonneg (sq_nonneg _) h1mr_nonneg (div_nonneg hr0 hs.le)]
-    have hsum : 1 - r / s + r / s = 1 := by ring
-    rw [hsum, Real.rpow_one]
-  have hsq : ‖inclusion hrs u‖ ^ 2 ≤
-      (‖inclusion (hr0.trans hrs) u‖ ^ (1 - r / s) * ‖u‖ ^ (r / s)) ^ 2 := by
-    rw [← norm_fourier_toLp_eq (inclusion hrs u), lp_norm_sq_eq_integral,
-      integral_congr_ae hsplit]
-    refine hholder.trans_eq ?_
-    have hexp1 : ∀ ξ : E, ((‖(F0 : E → ℂ) ξ‖ ^ 2) ^ (1 - r / s)) ^ (s / (s - r)) =
-        ‖(F0 : E → ℂ) ξ‖ ^ 2 := fun ξ ↦ by
-      rw [← Real.rpow_mul (sq_nonneg _)]
-      have : (1 - r / s) * (s / (s - r)) = 1 := by field_simp
-      rw [this, Real.rpow_one]
-    have hexp2 : ∀ ξ : E, ((‖(Fs : E → ℂ) ξ‖ ^ 2) ^ (r / s)) ^ (s / r) =
-        ‖(Fs : E → ℂ) ξ‖ ^ 2 := fun ξ ↦ by
-      rw [← Real.rpow_mul (sq_nonneg _)]
-      have : (r / s) * (s / r) = 1 := by field_simp
-      rw [this, Real.rpow_one]
-    simp_rw [hexp1, hexp2, ← lp_norm_sq_eq_integral, F0, Fs, norm_fourier_toLp_eq]
-    rw [mul_pow, ← Real.rpow_two, ← Real.rpow_two, ← Real.rpow_two, ← Real.rpow_two,
-      ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
-      ← Real.rpow_mul (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _)]
-    have hA : (2 : ℝ) * (1 / (s / (s - r))) = (1 - r / s) * 2 := by field_simp
-    have hB : (2 : ℝ) * (1 / (s / r)) = r / s * 2 := by field_simp
-    rw [hA, hB]
-  exact le_of_sq_le_sq hsq
-    (mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (Real.rpow_nonneg (norm_nonneg _) _))
+  have hθ : r / s ∈ Set.Icc (0 : ℝ) 1 := ⟨div_nonneg hr0 hs.le, (div_le_one hs).mpr hrs⟩
+  rw [← norm_fourier_toLp_eq (inclusion hrs u),
+    ← norm_fourier_toLp_eq (inclusion (hr0.trans hrs) u), ← norm_fourier_toLp_eq u]
+  refine Lp.norm_le_norm_rpow_mul_norm_rpow_of_ae_le hθ ?_ ?_
+  · rw [← add_mul, ← ENNReal.ofReal_add (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel,
+      ENNReal.ofReal_one, one_mul]
+  filter_upwards [coeFn_fourier_toLp_inclusion hrs u,
+    coeFn_fourier_toLp_inclusion (hr0.trans hrs) u] with ξ h₁ h₂
+  have hpos : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
+  simp only [h₁, h₂, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _)]
+  rw [Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul hpos.le, mul_assoc,
+    ← Real.rpow_add' (norm_nonneg _) (by norm_num), sub_add_cancel, Real.rpow_one]
+  refine le_of_eq ?_
+  congr 2
+  field_simp
+  ring
 
 /-! ### Complex conjugation isometry and bundled Sobolev algebra product -/
-
-/-- Helper: composing an `L²` function with `ξ ↦ -ξ` stays in `L²`. -/
-private lemma memLp_neg_comp (h : Lp ℂ 2 (volume : Measure E)) :
-    MemLp ((h : E → ℂ) ∘ Neg.neg) 2 volume :=
-  (Lp.memLp h).comp_measurePreserving (Measure.measurePreserving_neg (volume : Measure E))
-
-/-- Reflection `h ↦ h(-·)` as a continuous `ℝ`-linear map on `L²(E, ℂ)`. -/
-private def lpNegCLM :
-    Lp ℂ 2 (volume : Measure E) →L[ℝ] Lp ℂ 2 (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun h := (memLp_neg_comp h).toLp
-      map_add' h₁ h₂ := Lp.ext <| by
-        filter_upwards [(memLp_neg_comp (h₁ + h₂)).coeFn_toLp,
-          Lp.coeFn_add (memLp_neg_comp h₁).toLp (memLp_neg_comp h₂).toLp,
-          (memLp_neg_comp h₁).coeFn_toLp, (memLp_neg_comp h₂).coeFn_toLp,
-          (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-            (Lp.coeFn_add h₁ h₂)] with ξ h1 h2 h3 h4 h5
-        change ((memLp_neg_comp (h₁ + h₂)).toLp : E → ℂ) ξ =
-          (((memLp_neg_comp h₁).toLp + (memLp_neg_comp h₂).toLp : Lp ℂ 2 volume) : E → ℂ) ξ
-        rw [h1, h2, Pi.add_apply, h3, h4]
-        simpa [Function.comp_apply] using h5
-      map_smul' c h := Lp.ext <| by
-        filter_upwards [(memLp_neg_comp (c • h)).coeFn_toLp,
-          Lp.coeFn_smul c (memLp_neg_comp h).toLp, (memLp_neg_comp h).coeFn_toLp,
-          (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-            (Lp.coeFn_smul c h)] with ξ h1 h2 h3 h4
-        change ((memLp_neg_comp (c • h)).toLp : E → ℂ) ξ =
-          ((c • (memLp_neg_comp h).toLp : Lp ℂ 2 volume) : E → ℂ) ξ
-        rw [h1, h2, Pi.smul_apply, h3]
-        simpa [Function.comp_apply] using h4 }
-    1 fun h ↦ by
-      rw [one_mul, Lp.norm_def, Lp.norm_def]
-      exact le_of_eq <| congrArg ENNReal.toReal <| by
-        change eLpNorm ((memLp_neg_comp h).toLp : E → ℂ) 2 volume = eLpNorm (h : E → ℂ) 2 volume
-        rw [eLpNorm_congr_ae (memLp_neg_comp h).coeFn_toLp]
-        exact eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable h)
-          (Measure.measurePreserving_neg (volume : Measure E))
-
-/-- Fourier transform of the pointwise complex conjugate of an `L²` function:
-`𝓕 (star g)(ξ) = star (𝓕 g (-ξ))` almost everywhere. -/
-private lemma fourier_compLp_conj_ae_eq (g : Lp ℂ 2 (volume : Measure E)) :
-    ((𝓕 ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp g) :
-        Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume]
-      fun ξ ↦ star (((𝓕 g : Lp ℂ 2 (volume : Measure E)) : E → ℂ) (-ξ)) := by
-  let T₁ : Lp ℂ 2 (volume : Measure E) →L[ℝ] Lp ℂ 2 (volume : Measure E) :=
-    ((Lp.fourierTransformₗᵢ E ℂ).toContinuousLinearEquiv.toContinuousLinearMap.restrictScalars ℝ) ∘L
-      (Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLpL 2 volume
-  let T₂ : Lp ℂ 2 (volume : Measure E) →L[ℝ] Lp ℂ 2 (volume : Measure E) :=
-    ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLpL 2 volume) ∘L
-      lpNegCLM ∘L
-      ((Lp.fourierTransformₗᵢ E ℂ).toContinuousLinearEquiv.toContinuousLinearMap.restrictScalars ℝ)
-  have hT₁ (h : Lp ℂ 2 (volume : Measure E)) :
-      T₁ h = 𝓕 ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp h) := rfl
-  have hT₂ (h : Lp ℂ 2 (volume : Measure E)) :
-      T₂ h = (Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp (lpNegCLM (𝓕 h)) :=
-    rfl
-  have hlpNeg (h : Lp ℂ 2 (volume : Measure E)) : lpNegCLM h = (memLp_neg_comp h).toLp := rfl
-  have hT_eq : T₁ = T₂ := by
-    refine ContinuousLinearMap.ext fun h ↦ ?_
-    refine congrFun ((SchwartzMap.denseRange_toLpCLM (E := E) (F := ℂ) (p := 2) (μ := volume)
-      ENNReal.ofNat_ne_top).equalizer T₁.continuous T₂.continuous (funext fun φ ↦ ?_)) h
-    simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply]
-    refine Lp.ext ?_
-    have hconj_sch : (Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp
-        (φ.toLp 2) =
-        (SchwartzMap.postcompCLM (Complex.conjCLE.toContinuousLinearMap) φ).toLp 2 := by
-      refine Lp.ext ?_
-      filter_upwards [(Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).coeFn_compLp
-        (φ.toLp 2), φ.coeFn_toLp 2 volume,
-        (SchwartzMap.postcompCLM Complex.conjCLE.toContinuousLinearMap φ).coeFn_toLp 2 volume]
-        with x h1 h2 h3
-      simp [h1, h2, h3]
-    have h1 : (T₁ (φ.toLp 2) : E → ℂ) =ᵐ[volume]
-        fun ξ ↦ 𝓕 (fun x : E ↦ star (φ x)) ξ := by
-      rw [hT₁, hconj_sch, SchwartzMap.toLp_fourier_eq]
-      filter_upwards [(𝓕 (SchwartzMap.postcompCLM Complex.conjCLE.toContinuousLinearMap
-        φ)).coeFn_toLp 2 volume] with ξ hξ
-      rw [hξ, SchwartzMap.fourier_coe]
-      rfl
-    have h2 : (T₂ (φ.toLp 2) : E → ℂ) =ᵐ[volume] fun ξ ↦ star (𝓕 (φ : E → ℂ) (-ξ)) := by
-      have hFφ : 𝓕 (φ.toLp 2) = (𝓕 φ).toLp 2 := SchwartzMap.toLp_fourier_eq φ
-      rw [hT₂, hFφ, hlpNeg]
-      filter_upwards [(Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).coeFn_compLp
-          (memLp_neg_comp ((𝓕 φ).toLp 2)).toLp,
-        (memLp_neg_comp ((𝓕 φ).toLp 2)).coeFn_toLp,
-        (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-          ((𝓕 φ).coeFn_toLp 2 volume)] with ξ ha hb hc
-      simp only [Function.comp_apply] at hc
-      rw [ha]
-      change star (((memLp_neg_comp ((𝓕 φ).toLp 2)).toLp : E → ℂ) ξ) = star (𝓕 (φ : E → ℂ) (-ξ))
-      rw [hb, Function.comp_apply, hc, SchwartzMap.fourier_coe]
-    filter_upwards [h1, h2] with ξ hξ1 hξ2
-    rw [hξ1, hξ2, Real.fourier_eq', Real.fourier_eq', Complex.star_def, ← integral_conj]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp only [smul_eq_mul, map_mul, ← Complex.exp_conj, Complex.conj_ofReal,
-      Complex.conj_I, inner_neg_right]
-    congr 2
-    push_cast
-    ring
-  have hval : 𝓕 ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp g) =
-      (Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp (lpNegCLM (𝓕 g)) := by
-    rw [← hT₁, ← hT₂, hT_eq]
-  rw [hval, hlpNeg]
-  filter_upwards [(Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).coeFn_compLp
-      (memLp_neg_comp (𝓕 g)).toLp,
-    (memLp_neg_comp (𝓕 g)).coeFn_toLp] with ξ ha hb
-  rw [ha]
-  change star (((memLp_neg_comp (𝓕 g)).toLp : E → ℂ) ξ) = _
-  rw [hb, Function.comp_apply]
-
-/-- Helper proving `MemLp` of the weighted Fourier transform of the complex conjugate. -/
-private lemma memLp_weight_fourier_conj {s : ℝ} (hs : 0 ≤ s) (u : H^{s}(E, ℂ)) :
-    MemLp (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) *
-      ((𝓕 ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp
-        (inclusion hs u).toLp) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) ξ) 2 volume := by
-  have hneg : MemLp (fun ξ ↦ ((𝓕 u.toLp : Lp ℂ 2 volume) : E → ℂ) (-ξ)) 2 volume :=
-    memLp_neg_comp (𝓕 u.toLp)
-  have hcomp : MemLp (fun ξ ↦ star (((𝓕 u.toLp : Lp ℂ 2 volume) : E → ℂ) (-ξ))) 2 volume :=
-    hneg.of_le (continuous_star.comp_aestronglyMeasurable hneg.aestronglyMeasurable)
-      (.of_forall fun ξ ↦ by simp)
-  refine hcomp.ae_eq ?_
-  filter_upwards [fourier_compLp_conj_ae_eq (inclusion hs u).toLp,
-    (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-      (fourier_toLp_ae_eq_weight_mul_fourier_inclusion hs u)] with ξ h1 h2
-  simp only [Function.comp_apply] at h2
-  rw [h1, h2, star_mul', Complex.star_def, Complex.conj_ofReal, norm_neg]
 
 /-- Complex conjugation on `H^s(E, ℂ)` (`s ≥ 0`), defined on `L²` representatives and preserving
 the `H^s` norm. -/
 def besselConj {s : ℝ} (hs : 0 ≤ s) (u : H^{s}(E, ℂ)) : H^{s}(E, ℂ) :=
-  (exists_bessel_of_memLp_weight_fourier hs
-    ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp (inclusion hs u).toLp)
-    (memLp_weight_fourier_conj hs u)).choose
+  conjCLM E hs u
 
 /-- `L²` inclusion of `besselConj`:
 `(inclusion hs (besselConj hs u)).toLp =ᵐ star (inclusion hs u).toLp`. -/
 theorem ae_eq_toLp_inclusion_besselConj {s : ℝ} (hs : 0 ≤ s) (u : H^{s}(E, ℂ)) :
     ((inclusion hs (besselConj hs u)).toLp : E → ℂ) =ᵐ[volume]
       fun x ↦ star (((inclusion hs u).toLp : E → ℂ) x) := by
-  have hspec := (exists_bessel_of_memLp_weight_fourier hs
-    ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp (inclusion hs u).toLp)
-    (memLp_weight_fourier_conj hs u)).choose_spec.1
-  change ((inclusion hs (besselConj hs u)).toLp : E → ℂ) =ᵐ[volume] _
-  rw [show (inclusion hs (besselConj hs u)).toLp =
-    (Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp (inclusion hs u).toLp
-    from hspec]
-  exact (Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).coeFn_compLp _
+  have hEq (v : H^{s}(E, ℂ)) : (inclusion hs v).toLp = inclusionLp hs v := by
+    rw [← inclusionLp_zero, inclusionLp_inclusion]
+  rw [hEq (besselConj hs u), hEq u]
+  exact coeFn_inclusionLp_conjCLM (E := E) (h := hs) u
 
 /-- `besselConj` preserves the `H^s` norm. -/
 theorem norm_besselConj {s : ℝ} (hs : 0 ≤ s) (u : H^{s}(E, ℂ)) :
-    ‖besselConj hs u‖ = ‖u‖ := by
-  have hspec := (exists_bessel_of_memLp_weight_fourier hs
-    ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp (inclusion hs u).toLp)
-    (memLp_weight_fourier_conj hs u)).choose_spec.2
-  rw [show ‖besselConj hs u‖ = ‖(memLp_weight_fourier_conj hs u).toLp‖ from hspec,
-    ← norm_fourier_toLp_eq u, Lp.norm_def, Lp.norm_def]
-  congr 1
-  have h1 : ∀ᵐ ξ ∂(volume : Measure E),
-      ‖(((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) *
-        ((𝓕 ((Complex.conjCLE.toContinuousLinearMap.restrictScalars ℝ).compLp
-          (inclusion hs u).toLp) : Lp ℂ 2 volume) : E → ℂ) ξ‖ =
-      ‖((𝓕 u.toLp : Lp ℂ 2 volume) : E → ℂ) (-ξ)‖ := by
-    filter_upwards [fourier_compLp_conj_ae_eq (inclusion hs u).toLp,
-      (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-        (fourier_toLp_ae_eq_weight_mul_fourier_inclusion hs u)] with ξ h1 h2
-    simp only [Function.comp_apply] at h2
-    rw [h1, h2, norm_mul, norm_mul, norm_star, norm_neg]
-  rw [eLpNorm_congr_ae (memLp_weight_fourier_conj hs u).coeFn_toLp,
-    eLpNorm_congr_norm_ae (memLp_weight_fourier_conj hs u).aestronglyMeasurable
-      (memLp_neg_comp (𝓕 u.toLp)).aestronglyMeasurable h1]
-  exact eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable _)
-    (Measure.measurePreserving_neg (volume : Measure E))
-
-/-- Auxiliary Sobolev membership of the pointwise product of two `H^r` functions (`dim E < 2 r`). -/
-private lemma memSobolev_besselMul {r : ℝ} (hr : Module.finrank ℝ E < 2 * r)
-    (u v : H^{r}(E, ℂ)) :
-    let hr0 : 0 ≤ r := by linarith [Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ E)]
-    let hu : MemSobolev r 2 (((inclusion hr0 u).toLp : Lp ℂ 2 volume) : 𝓢'(E, ℂ)) :=
-      (toTemperedDistribution_inclusion_toLp hr0 u).symm ▸ u.memSobolev_toDistr
-    MemSobolev r 2 ((hu.memLp_mul hr (inclusion hr0 v).toLp).toLp _ : 𝓢'(E, ℂ)) := by
-  intro hr0 hu
-  have hv : MemSobolev r 2 (((inclusion hr0 v).toLp : Lp ℂ 2 volume) : 𝓢'(E, ℂ)) :=
-    (toTemperedDistribution_inclusion_toLp hr0 v).symm ▸ v.memSobolev_toDistr
-  exact hu.mul hr hv
-
-/-- Pointwise product of two `H^r` elements (`dim E < 2 r`) before bundling bilinearity. -/
-private def besselMulFun {r : ℝ} (hr : Module.finrank ℝ E < 2 * r)
-    (u v : H^{r}(E, ℂ)) : H^{r}(E, ℂ) :=
-  (memSobolev_besselMul hr u v).toBesselPotentialSpace
-
-/-- Shared a.e. `L²` characterization of `besselMulFun`. -/
-private lemma ae_eq_toLp_besselMulFun {r : ℝ} (hr : Module.finrank ℝ E < 2 * r)
-    (a b : H^{r}(E, ℂ)) :
-    let hr0 : 0 ≤ r := by linarith [Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ E)]
-    ((inclusion hr0 (besselMulFun hr a b)).toLp : E → ℂ) =ᵐ[volume]
-      fun x ↦ ((inclusion hr0 a).toLp : E → ℂ) x * ((inclusion hr0 b).toLp : E → ℂ) x := by
-  intro hr0
-  have hlp : (inclusion hr0 (besselMulFun hr a b)).toLp =
-      (((toTemperedDistribution_inclusion_toLp hr0 a).symm ▸ a.memSobolev_toDistr
-        : MemSobolev r 2 (((inclusion hr0 a).toLp : Lp ℂ 2 volume) : 𝓢'(E, ℂ))).memLp_mul
-        hr (inclusion hr0 b).toLp).toLp _ := by
-    refine lp_eq_of_toDistr_eq ?_
-    rw [toTemperedDistribution_inclusion_toLp hr0, besselMulFun,
-      MemSobolev.toBesselPotentialSpace_toDistr]
-  rw [hlp]
-  exact MemLp.coeFn_toLp _
-
-/-- Continuous-representative characterization of `besselMulFun`. -/
-private lemma toZeroAtInftyCLM_besselMulFun_apply {r : ℝ}
-    (hr : Module.finrank ℝ E < 2 * r) (u v : H^{r}(E, ℂ)) (x : E) :
-    toZeroAtInftyCLM hr (besselMulFun hr u v) x =
-      toZeroAtInftyCLM hr u x * toZeroAtInftyCLM hr v x := by
-  have heq : (toZeroAtInftyCLM hr (besselMulFun hr u v) : E → ℂ) =
-      fun y ↦ toZeroAtInftyCLM hr u y * toZeroAtInftyCLM hr v y := by
-    refine (Continuous.ae_eq_iff_eq (volume : Measure E)
-      (toZeroAtInftyCLM hr (besselMulFun hr u v)).continuous
-      ((toZeroAtInftyCLM hr u).continuous.mul (toZeroAtInftyCLM hr v).continuous)).mp ?_
-    filter_upwards [ae_eq_toZeroAtInftyCLM hr (besselMulFun hr u v),
-      ae_eq_toLp_besselMulFun hr u v,
-      ae_eq_toZeroAtInftyCLM hr u, ae_eq_toZeroAtInftyCLM hr v] with y h1 h2 h3 h4
-    change toZeroAtInftyCLM hr (besselMulFun hr u v) y =
-      toZeroAtInftyCLM hr u y * toZeroAtInftyCLM hr v y
-    rw [← h1, h2, h3, h4]
-  exact congrFun heq x
+    ‖besselConj hs u‖ = ‖u‖ :=
+  norm_conjCLM (E := E) (h := hs) u
 
 /-- Bundled continuous bilinear pointwise multiplication on the Sobolev algebra `H^r(E, ℂ)`
 for `dim E < 2 r`. -/
 def besselMul {r : ℝ} (hr : Module.finrank ℝ E < 2 * r) :
     H^{r}(E, ℂ) →L[ℂ] H^{r}(E, ℂ) →L[ℂ] H^{r}(E, ℂ) :=
-  let hr0 : 0 ≤ r := by linarith [Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ E)]
-  let C : ℝ := (exists_norm_toBesselPotentialSpace_mul_le (E := E) hr).choose
-  let C' : ℝ := max C 0
-  have hbound : ∀ (u v : H^{r}(E, ℂ)), ‖besselMulFun hr u v‖ ≤ C' * ‖u‖ * ‖v‖ := by
-    intro u v
-    let hu : MemSobolev r 2 (((inclusion hr0 u).toLp : Lp ℂ 2 volume) : 𝓢'(E, ℂ)) :=
-      (toTemperedDistribution_inclusion_toLp hr0 u).symm ▸ u.memSobolev_toDistr
-    let hv : MemSobolev r 2 (((inclusion hr0 v).toLp : Lp ℂ 2 volume) : 𝓢'(E, ℂ)) :=
-      (toTemperedDistribution_inclusion_toLp hr0 v).symm ▸ v.memSobolev_toDistr
-    have h1 : ‖besselMulFun hr u v‖ ≤ C * ‖hu.toBesselPotentialSpace‖ *
-        ‖hv.toBesselPotentialSpace‖ :=
-      (exists_norm_toBesselPotentialSpace_mul_le (E := E) hr).choose_spec.2 hu hv
-    have hu_eq : hu.toBesselPotentialSpace = u :=
-      BesselPotentialSpace.ext (by
-        rw [MemSobolev.toBesselPotentialSpace_toDistr, toTemperedDistribution_inclusion_toLp])
-    have hv_eq : hv.toBesselPotentialSpace = v :=
-      BesselPotentialSpace.ext (by
-        rw [MemSobolev.toBesselPotentialSpace_toDistr, toTemperedDistribution_inclusion_toLp])
-    rw [hu_eq, hv_eq] at h1
-    exact h1.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg u)) (norm_nonneg v))
-  LinearMap.mkContinuous₂
-    { toFun u :=
-        { toFun v := besselMulFun hr u v
-          map_add' v₁ v₂ := toZeroAtInftyCLM_injective hr <| ZeroAtInftyContinuousMap.ext fun x ↦ by
-            simp only [map_add, FunLike.coe_add, Pi.add_apply,
-              toZeroAtInftyCLM_besselMulFun_apply, mul_add]
-          map_smul' c v := toZeroAtInftyCLM_injective hr <| ZeroAtInftyContinuousMap.ext fun x ↦ by
-            simp only [RingHom.id_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
-              smul_eq_mul, toZeroAtInftyCLM_besselMulFun_apply]
-            ring }
-      map_add' u₁ u₂ := LinearMap.ext fun v ↦ toZeroAtInftyCLM_injective hr <|
-        ZeroAtInftyContinuousMap.ext fun x ↦ by
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add,
-            FunLike.coe_add, Pi.add_apply, toZeroAtInftyCLM_besselMulFun_apply, add_mul]
-      map_smul' c u := LinearMap.ext fun v ↦ toZeroAtInftyCLM_injective hr <|
-        ZeroAtInftyContinuousMap.ext fun x ↦ by
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply,
-            map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-            toZeroAtInftyCLM_besselMulFun_apply]
-          ring }
-    C' hbound
+  BesselPotentialSpace.mulCLM hr
 
 /-- Almost-everywhere `L²` identity for `besselMul`. -/
 theorem ae_eq_toLp_inclusion_besselMul {r : ℝ} (hr : Module.finrank ℝ E < 2 * r)
@@ -1273,15 +878,26 @@ theorem ae_eq_toLp_inclusion_besselMul {r : ℝ} (hr : Module.finrank ℝ E < 2 
     let hr0 : 0 ≤ r := by linarith [Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ E)]
     ((inclusion hr0 (besselMul hr u v)).toLp : E → ℂ) =ᵐ[volume]
       fun x ↦ ((inclusion hr0 u).toLp : E → ℂ) x * ((inclusion hr0 v).toLp : E → ℂ) x :=
-  ae_eq_toLp_besselMulFun hr u v
+  BesselPotentialSpace.coeFn_toLp_inclusion_mulCLM hr _ u v
 
 /-- Pointwise evaluation of `toZeroAtInftyCLM` on `besselMul`: it is the pointwise product. -/
 @[simp]
 theorem toZeroAtInftyCLM_besselMul_apply {r : ℝ} (hr : Module.finrank ℝ E < 2 * r)
     (u v : H^{r}(E, ℂ)) (x : E) :
     toZeroAtInftyCLM hr (besselMul hr u v) x =
-      toZeroAtInftyCLM hr u x * toZeroAtInftyCLM hr v x :=
-  toZeroAtInftyCLM_besselMulFun_apply hr u v x
+      toZeroAtInftyCLM hr u x * toZeroAtInftyCLM hr v x := by
+  have heq : (toZeroAtInftyCLM hr (besselMul hr u v) : E → ℂ) =
+      fun y ↦ toZeroAtInftyCLM hr u y * toZeroAtInftyCLM hr v y := by
+    refine (Continuous.ae_eq_iff_eq (volume : Measure E)
+      (toZeroAtInftyCLM hr (besselMul hr u v)).continuous
+      ((toZeroAtInftyCLM hr u).continuous.mul (toZeroAtInftyCLM hr v).continuous)).mp ?_
+    filter_upwards [ae_eq_toZeroAtInftyCLM hr (besselMul hr u v),
+      ae_eq_toLp_inclusion_besselMul hr u v,
+      ae_eq_toZeroAtInftyCLM hr u, ae_eq_toZeroAtInftyCLM hr v] with y h1 h2 h3 h4
+    change toZeroAtInftyCLM hr (besselMul hr u v) y =
+      toZeroAtInftyCLM hr u y * toZeroAtInftyCLM hr v y
+    rw [← h1, h2, h3, h4]
+  exact congrFun heq x
 
 /-- On Schwartz functions, `besselMul` agrees with pointwise multiplication. -/
 @[simp]
@@ -1296,9 +912,8 @@ theorem besselMul_toBesselPotentialSpaceCLM {r : ℝ} (hr : Module.finrank ℝ E
 
 /-- `besselMul` is commutative. -/
 theorem besselMul_comm {r : ℝ} (hr : Module.finrank ℝ E < 2 * r) (u v : H^{r}(E, ℂ)) :
-    besselMul hr u v = besselMul hr v u := by
-  refine toZeroAtInftyCLM_injective hr (ZeroAtInftyContinuousMap.ext fun x ↦ ?_)
-  simp [mul_comm]
+    besselMul hr u v = besselMul hr v u :=
+  BesselPotentialSpace.mulCLM_comm hr u v
 
 /-- `besselMul` commutes with Sobolev inclusions (`dim E < 2 r ≤ 2 s`). -/
 theorem inclusion_besselMul {r s : ℝ} (hr : Module.finrank ℝ E < 2 * r) (hrs : r ≤ s)

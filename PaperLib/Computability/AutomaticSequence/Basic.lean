@@ -58,6 +58,11 @@ On top of `TauCeti.Computability.AutomaticSequence`, this module establishes:
   `TauCeti.IsAutomatic.of_finite_ne`, `TauCeti.isAutomatic_congr_of_finite_ne`,
   `TauCeti.isAutomatic_congr_of_eventually_eq`: finite modifications and finitely supported
   sequences.
+
+## References
+
+* Jacques Peyrière, *Moore machines duality*, arXiv:2106.13124 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -104,22 +109,22 @@ theorem evalFrom_mem_reachable {q : σ} (hq : q ∈ M.reachable) (w : List α) :
 /-- The reachable subautomaton of `M`, restricting transitions, start state, and output to
 `M.reachable`. -/
 def restrictReachable : DFAO α M.reachable Δ where
-  step q a := ⟨M.step q.1 a, M.step_mem_reachable q.2 a⟩
+  step q a := ⟨M.step q.val a, M.step_mem_reachable q.property a⟩
   start := ⟨M.start, M.start_mem_reachable⟩
-  output q := M.output q.1
+  output q := M.output q.val
 
 /-- Definitional unfolding of `DFAO.restrictReachable`. -/
 theorem restrictReachable_def :
     M.restrictReachable =
-      { step := fun q a ↦ ⟨M.step q.1 a, M.step_mem_reachable q.2 a⟩
+      { step := fun q a ↦ ⟨M.step q.val a, M.step_mem_reachable q.property a⟩
         start := ⟨M.start, M.start_mem_reachable⟩
-        output := fun q ↦ M.output q.1 } :=
+        output := fun q ↦ M.output q.val } :=
   (rfl)
 
 /-- The transition of `M.restrictReachable` agrees with `M.step` upon coercion to `σ`. -/
 @[simp, grind =]
 theorem coe_restrictReachable_step (q : M.reachable) (a : α) :
-    (M.restrictReachable.step q a : σ) = M.step q.1 a :=
+    (M.restrictReachable.step q a : σ) = M.step q.val a :=
   (rfl)
 
 /-- The initial state of `M.restrictReachable` coerces to `M.start`. -/
@@ -131,14 +136,14 @@ theorem coe_restrictReachable_start :
 /-- The output of `M.restrictReachable` at a reachable state `q` equals `M.output q.1`. -/
 @[simp, grind =]
 theorem restrictReachable_output (q : M.reachable) :
-    M.restrictReachable.output q = M.output q.1 :=
+    M.restrictReachable.output q = M.output q.val :=
   (rfl)
 
 /-- Evaluating `M.restrictReachable` from a reachable state `q` along a word `w` tracks `M.evalFrom`
 in the ambient state type `σ`. -/
 @[simp, grind =]
 theorem coe_evalFrom_restrictReachable (q : M.reachable) (w : List α) :
-    (M.restrictReachable.evalFrom q w : σ) = M.evalFrom q.1 w := by
+    (M.restrictReachable.evalFrom q w : σ) = M.evalFrom q.val w := by
   induction w generalizing q with
   | nil => simp
   | cons a w ih => simp [ih]
@@ -231,7 +236,7 @@ digit word obtained by padding `Nat.digits k r` with trailing zeros. -/
 theorem exists_eval_kernelDFAO_eq (hk : 2 ≤ k) (a : ℕ → Δ) (b : kernel k a) :
     ∃ w : List (Fin k), (kernelDFAO k a).eval w = b := by
   have : NeZero k := ⟨by omega⟩
-  obtain ⟨e, r, hr, hb⟩ := mem_kernel.mp b.2
+  obtain ⟨e, r, hr, hb⟩ := mem_kernel.mp b.property
   exact ⟨paddedDigitsWord k e r,
     Subtype.ext ((coe_eval_kernelDFAO_paddedDigitsWord hk hr a).trans hb.symm)⟩
 

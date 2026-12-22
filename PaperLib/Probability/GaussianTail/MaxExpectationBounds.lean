@@ -47,6 +47,11 @@ quantitative Sudakov--Fernique covariance-perturbation bounds, proved under stan
   `ProbabilityTheory.abs_sub_integral_sup'_iIndepFun_gaussianReal_le`,
   `ProbabilityTheory.abs_sub_integral_sup'_iIndepFun_gaussianReal_le_sqrt_two`: Gaussian
   comparison and $\sqrt{\Delta \log m}$ covariance-perturbation bounds.
+
+## References
+
+* Leif Döring, Benedikt Wille, Maximilian Birr, Mihail Bîrsan, Martin Slowik, *ADDQ: Adaptive
+  Distributional Double Q-Learning*, arXiv:2506.19478 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

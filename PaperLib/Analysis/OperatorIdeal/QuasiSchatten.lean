@@ -419,20 +419,20 @@ private theorem summable_rpow_of_tsum_coe_ne_top {α : Type*} {f : α → ℝ≥
 
 private def splitSingleEquiv {α 𝕜 : Type*} [RCLike 𝕜] [DecidableEq α] (G : α → Type*)
     [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace 𝕜 (G i)] (a : α) :
-    lp G 2 ≃ₗᵢ[𝕜] WithLp 2 (G a × lp (fun i : {i : α // i ≠ a} ↦ G i.1) 2) where
-  toFun x := WithLp.toLp 2 (x a, ⟨fun i ↦ x i.1, (memℓp_gen_iff two_toReal_pos).mpr <|
+    lp G 2 ≃ₗᵢ[𝕜] WithLp 2 (G a × lp (fun i : {i : α // i ≠ a} ↦ G i.val) 2) where
+  toFun x := WithLp.toLp 2 (x a, ⟨fun i ↦ x i.val, (memℓp_gen_iff two_toReal_pos).mpr <|
     ((memℓp_gen_iff two_toReal_pos).mp (lp.memℓp x)).comp_injective Subtype.val_injective⟩)
   invFun y :=
     let f : ∀ i : α, G i := fun i ↦ if h : i = a then h ▸ y.fst else y.snd ⟨i, h⟩
     ⟨f, by
-      change Memℓp f 2; rw [memℓp_gen_iff two_toReal_pos]
+      rw [memℓp_gen_iff two_toReal_pos]
       refine (Equiv.sumCompl (· = a)).summable_iff.mp <| Summable.sum
         (f := fun w ↦ ‖f (Equiv.sumCompl (· = a) w)‖ ^ (2 : ℝ≥0∞).toReal)
         (hasSum_fintype _).summable
         (((memℓp_gen_iff two_toReal_pos).mp (lp.memℓp y.snd)).congr fun ⟨i, hi⟩ ↦
           congrArg (‖·‖ ^ (2 : ℝ≥0∞).toReal) <| by
             dsimp only [Function.comp_apply, Equiv.sumCompl_apply_inr, f]; simp [hi])⟩
-  left_inv x := by ext i; dsimp only; split_ifs with h <;> [subst h; skip] <;> rfl
+  left_inv x := by ext i; simp only [lp.coe_mk]; split_ifs with h <;> [subst h; skip] <;> rfl
   right_inv y := (WithLp.ext_iff 2).mpr <|
     Prod.ext (by simp) (lp.ext <| funext fun ⟨i, hi⟩ ↦ by simp [hi])
   map_add' _ _ := (WithLp.ext_iff 2).mpr <| Prod.ext rfl (lp.ext rfl)
@@ -469,8 +469,8 @@ private theorem tsum_singularValue_mapCLM_trunc_card {𝕜 : Type*} [RCLike 𝕜
     set M := lp.mapCLM 2 (fun i ↦ if i ∈ insert a t then T i else 0) hK fun i ↦ by
       split_ifs <;> [exact hTK i; simpa using hK]
     let t' : Finset {i : α // i ≠ a} := t.subtype (· ≠ a)
-    set Mt := lp.mapCLM 2 (fun i : {i : α // i ≠ a} ↦ if i ∈ t' then T i.1 else 0) hK fun i ↦ by
-      split_ifs <;> [exact hTK i.1; simpa using hK]
+    set Mt := lp.mapCLM 2 (fun i : {i : α // i ≠ a} ↦ if i ∈ t' then T i.val else 0) hK fun i ↦ by
+      split_ifs <;> [exact hTK i.val; simpa using hK]
     have hconj : e₂.toLinearIsometry.toContinuousLinearMap ∘L M ∘L
         e₁.symm.toLinearIsometry.toContinuousLinearMap = (T a).withLpProdMap 2 Mt := by
       refine ContinuousLinearMap.ext fun y ↦ ?_; obtain ⟨x, rfl⟩ := e₁.surjective y
@@ -490,7 +490,7 @@ private theorem tsum_singularValue_mapCLM_trunc_card {𝕜 : Type*} [RCLike 𝕜
         hcard]
     simp_rw [hsv]; rw [tsum_decreasingMerge_rpow (T a).antitone_singularValue
       Mt.antitone_singularValue hp, tsum_singularValue_mapCLM_trunc_card hp n
-        (fun i : {i : α // i ≠ a} ↦ T i.1) hK (fun i ↦ hTK i.1) t' ht', Finset.sum_insert ha]
+        (fun i : {i : α // i ≠ a} ↦ T i.val) hK (fun i ↦ hTK i.val) t' ht', Finset.sum_insert ha]
     exact congrArg _ <| Finset.sum_subtype_of_mem
       (fun x ↦ ∑' k : ℕ, ((T x).singularValue k : ℝ≥0∞) ^ p) fun x hx ↦ ne_of_mem_of_not_mem hx ha
 variable {ι 𝕜 : Type*} [RCLike 𝕜] {E F : ι → Type*}

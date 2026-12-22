@@ -328,7 +328,7 @@ theorem lift_card_eq_of_finite [Finite M] (h : M ≅[L] N) :
 private noncomputable def distinctTupleFormula (L : Language.{u, v}) (n : ℕ) :
     L.BoundedFormula Empty n :=
   BoundedFormula.iInf fun ij : { p : Fin n × Fin n // p.1 ≠ p.2 } ↦
-    ∼((&ij.1.1).bdEqual &ij.1.2)
+    ∼((&ij.val.1).bdEqual &ij.val.2)
 
 private lemma realize_distinctTupleFormula {n : ℕ} {A : Type*} [L.Structure A]
     {v : Empty → A} {xs : Fin n → A} :
@@ -430,7 +430,7 @@ theorem IsComplete.categorical_of_lt_aleph0 {T : L.Theory} (hT : T.IsComplete)
     {κ : _root_.Cardinal.{w}} (hκ : κ < ℵ₀) :
     κ.Categorical T := by
   intro M N hM _
-  have : Finite M := _root_.Cardinal.lt_aleph0_iff_finite.mp (hM.trans_lt hκ)
+  have : Finite M := mk_lt_aleph0_iff.mp (hM.trans_lt hκ)
   exact ElementarilyEquivalent.nonempty_equiv_of_finite (hT.models_elementarily_equivalent M N)
 
 /-- Every complete first-order theory $T$ has isomorphism spectrum $I(T, \kappa) \le 1$ at every
@@ -608,7 +608,7 @@ theorem FirstOrder.Field.elementarilyEquivalent_ACF (p : ℕ)
     (ACF_categorical.{0} (p := p) (Order.succ ℵ₀) (Order.lt_succ ℵ₀))
     (Order.le_succ ℵ₀) ?_ K F
   simp only [card_ring, _root_.Cardinal.lift_id']
-  exact (_root_.Cardinal.lt_aleph0_of_finite _).le.trans (Order.le_succ ℵ₀)
+  exact (mk_lt_aleph0 _).le.trans (Order.le_succ ℵ₀)
 
 /-- For any $p \in \mathbb{N}$, any two models $K, F \models \mathrm{ACF}_p$ of
 `FirstOrder.Language.Theory.ACF p` in arbitrary independent universes have equal complete theories

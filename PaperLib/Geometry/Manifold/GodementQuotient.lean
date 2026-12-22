@@ -76,6 +76,12 @@ structure:
   `Manifold.not_isClosed_setoidGraph_nonHausdorffQuotientSetoid`,
   `Manifold.not_t2Space_quotient_nonHausdorffQuotientSetoid`,
   `Manifold.not_hasQuotientManifoldStructure_nonHausdorffQuotientSetoid`.
+
+## References
+
+* Alessandro Benfenati, Alessio Marta, *A singular Riemannian geometry approach to Deep Neural
+  Networks I. Theoretical foundations*, arXiv:2201.09656 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -173,7 +179,7 @@ def SatisfiesGodementCriterion (I : ModelWithCorners ℝ E H) (r : ℕ∞ω) (s 
       IsManifold 𝓘(ℝ, Fin (2 * Module.finrank ℝ E - q) → ℝ) r (setoidGraph s) ∧
       IsSmoothEmbedding 𝓘(ℝ, Fin (2 * Module.finrank ℝ E - q) → ℝ) (I.prod I) r
         (Subtype.val : setoidGraph s → X × X) ∧
-      IsSubmersion 𝓘(ℝ, Fin (2 * Module.finrank ℝ E - q) → ℝ) I r (fun p : setoidGraph s ↦ p.1.2)
+      IsSubmersion 𝓘(ℝ, Fin (2 * Module.finrank ℝ E - q) → ℝ) I r (fun p : setoidGraph s ↦ p.val.2)
 
 theorem satisfiesGodementCriterion_def (I : ModelWithCorners ℝ E H) (r : ℕ∞ω) (s : Setoid X)
     (q : ℕ) : SatisfiesGodementCriterion I r s q ↔
@@ -185,7 +191,7 @@ theorem satisfiesGodementCriterion_def (I : ModelWithCorners ℝ E H) (r : ℕ�
           IsSmoothEmbedding 𝓘(ℝ, Fin (2 * Module.finrank ℝ E - q) → ℝ) (I.prod I) r
             (Subtype.val : setoidGraph s → X × X) ∧
           IsSubmersion 𝓘(ℝ, Fin (2 * Module.finrank ℝ E - q) → ℝ) I r
-            (fun p : setoidGraph s ↦ p.1.2) := by
+            (fun p : setoidGraph s ↦ p.val.2) := by
   rfl
 
 /-- Intrinsic tangent-space reformulation of `Manifold.SatisfiesGodementCriterion` (`1 ≤ r`). -/
@@ -233,12 +239,12 @@ theorem SatisfiesGodementCriterion.isOpenMap_quotientMk
   rw [isOpen_coinduced]
   change IsOpen (Quotient.mk s ⁻¹' (Quotient.mk s '' U))
   have hpre : Quotient.mk s ⁻¹' (Quotient.mk s '' U) =
-      (fun p : setoidGraph s ↦ p.1.2) '' {p : setoidGraph s | p.1.1 ∈ U} := by
+      (fun p : setoidGraph s ↦ p.val.2) '' {p : setoidGraph s | p.val.1 ∈ U} := by
     ext y; simp only [mem_preimage, mem_image, Subtype.exists]
     exact ⟨fun ⟨x, hxU, hxy⟩ ↦ ⟨(x, y), (@Quotient.eq X s x y).1 hxy, hxU, rfl⟩,
       fun ⟨⟨x, y'⟩, hxy, hxU, hEq⟩ ↦ hEq ▸ ⟨x, hxU, (@Quotient.eq X s x y').2 hxy⟩⟩
   rw [hpre]
-  exact hπ₂.isOpenMap_of_boundaryless _ (hU.preimage (continuous_fst.comp continuous_subtype_val))
+  exact hπ₂.isOpenMap_of_boundaryless _ (hU.preimage (continuous_fst.comp continuous_subtypeVal))
 
 /-- Under Godement's criterion, `Quotient.mk s : X → Quotient s` is an open quotient map. -/
 theorem SatisfiesGodementCriterion.isOpenQuotientMap_quotientMk
@@ -288,7 +294,7 @@ private theorem contDiffOn_localQuotientSliceData_transition
   let p' : setoidGraph s := ⟨(x', D₁.slice w₀), (@Quotient.eq X s _ _).1 hmk_eq⟩
   obtain ⟨W_sec, hW_sec_open, hσw₀_W, η, hη_pt, hη_smooth, hη_sec⟩ :=
     (hπ₂.isSubmersionAt p').exists_contMDiffOn_section
-  let γ : EuclideanSpace ℝ (Fin q) → X := fun w ↦ (η (D₁.slice w)).1.1
+  let γ : EuclideanSpace ℝ (Fin q) → X := fun w ↦ (η (D₁.slice w)).val.1
   have hσ_at := D₁.contMDiffOn_slice.contMDiffAt (D₁.codChart.open_target.mem_nhds hw₀.1)
   have hη_at := hη_smooth.contMDiffAt (hW_sec_open.mem_nhds hσw₀_W)
   have hγ_at : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin q)) I r γ w₀ :=
@@ -306,7 +312,7 @@ private theorem contDiffOn_localQuotientSliceData_transition
       hγ_at.continuousAt.preimage_mem_nhds
         (D₂.domChart.open_source.mem_nhds (hγ_w₀.symm ▸ hx'_s2))] with w hw1 hw2 hw3
     have hmk_w : Quotient.mk s (γ w) = Quotient.mk s (D₁.slice w) :=
-      (@Quotient.eq X s _ _).2 (hη_sec (D₁.slice w) hw2 ▸ (η (D₁.slice w)).2)
+      (@Quotient.eq X s _ _).2 (hη_sec (D₁.slice w) hw2 ▸ (η (D₁.slice w)).property)
     simp only [OpenPartialHomeomorph.coe_trans, Function.comp_apply, D₁.codChart_symm_eq w hw1,
       ← hmk_w, D₂.codChart_mk_eq (γ w) hw3]
   exact (hcd_at.congr_of_eventuallyEq hev.symm).contDiffWithinAt
@@ -328,7 +334,7 @@ private theorem exists_localQuotientSliceData
   let δ : X → R := fun x ↦ ⟨(x, x), s.refl x⟩
   have hδ : ContMDiff I 𝓘(ℝ, Fin d_R → ℝ) r δ :=
     hι.contMDiff_iff_comp.2 (contMDiff_id.prodMk contMDiff_id)
-  have hsub : IsSubmersionAtOfComplement K_fib 𝓘(ℝ, Fin d_R → ℝ) I r (fun p : R ↦ p.1.2) p₀ :=
+  have hsub : IsSubmersionAtOfComplement K_fib 𝓘(ℝ, Fin d_R → ℝ) I r (fun p : R ↦ p.val.2) p₀ :=
     (hπ₂.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv hr
       (hπ₂.surjective_mfderiv hr0)).isSubmersionAt p₀
   let φ₀ : OpenPartialHomeomorph R (E × K_fib) :=
@@ -358,16 +364,16 @@ private theorem exists_localQuotientSliceData
       ContinuousLinearEquiv.coe_symm_toHomeomorph] using hw
   have hx₀_ψ : x₀ ∈ ψ.source := hsub.mem_codChart_source
   let φ₁ : OpenPartialHomeomorph R (E × K_fib) :=
-    φ₀.restrOpen ((fun p : R ↦ p.1.1) ⁻¹' ψ.source)
-      (ψ.open_source.preimage (continuous_fst.comp continuous_subtype_val))
+    φ₀.restrOpen ((fun p : R ↦ p.val.1) ⁻¹' ψ.source)
+      (ψ.open_source.preimage (continuous_fst.comp continuous_subtypeVal))
   have hp₀_φ₁ : p₀ ∈ φ₁.source := ⟨hsub.mem_domChart_source, hx₀_ψ⟩
-  have hφ₁_fst : ∀ p ∈ φ₁.source, ψ p.1.2 = (φ₁ p).1 := fun p hp ↦
+  have hφ₁_fst : ∀ p ∈ φ₁.source, ψ p.val.2 = (φ₁ p).1 := fun p hp ↦
     (hsub.codChart_extend_apply hp.1).trans (hsub.projection_apply _)
   have hφ₁_u_tgt : ∀ ut ∈ φ₁.target, ut.1 ∈ ψ.target := fun ut hut ↦ by
     have hp := φ₁.map_target hut
     have heq := hφ₁_fst (φ₁.symm ut) hp; rw [φ₁.right_inv hut] at heq
     exact heq ▸ ψ.map_source (hsub.source_subset_preimage_source hp.1)
-  have hφ₁_snd_symm : ∀ ut ∈ φ₁.target, (φ₁.symm ut).1.2 = ψ.symm ut.1 := fun ut hut ↦ by
+  have hφ₁_snd_symm : ∀ ut ∈ φ₁.target, (φ₁.symm ut).val.2 = ψ.symm ut.1 := fun ut hut ↦ by
     have hp := φ₁.map_target hut
     have heq := hφ₁_fst (φ₁.symm ut) hp; rw [φ₁.right_inv hut] at heq
     rw [← heq, ψ.left_inv (hsub.source_subset_preimage_source hp.1)]
@@ -375,7 +381,7 @@ private theorem exists_localQuotientSliceData
   let t₀ : K_fib := (φ₁ p₀).2
   have hφ₁_p₀ : φ₁ p₀ = (u₀, t₀) := Prod.ext (hφ₁_fst p₀ hp₀_φ₁).symm rfl
   have hut₀_tgt : (u₀, t₀) ∈ φ₁.target := hφ₁_p₀ ▸ φ₁.map_source hp₀_φ₁
-  let Φ : E × K_fib → E := fun ut ↦ ψ (φ₁.symm ut).1.1
+  let Φ : E × K_fib → E := fun ut ↦ ψ (φ₁.symm ut).val.1
   have hφ₁_smooth : ContMDiffOn 𝓘(ℝ, Fin d_R → ℝ) 𝓘(ℝ, E × K_fib) r φ₁ φ₁.source :=
     hφ₀_smooth.mono fun _ hp ↦ hp.1
   have hφ₁_symm_smooth : ContMDiffOn 𝓘(ℝ, E × K_fib) 𝓘(ℝ, Fin d_R → ℝ) r φ₁.symm φ₁.target :=
@@ -389,7 +395,7 @@ private theorem exists_localQuotientSliceData
       fun ut hut ↦ (φ₁.map_target hut).2
   have hΦ_pt : Φ (u₀, t₀) = u₀ := by simp only [Φ, ← hφ₁_p₀, φ₁.left_inv hp₀_φ₁, p₀, u₀]
   have hΦ_rel : ∀ ut ∈ φ₁.target, s.r (ψ.symm (Φ ut)) (ψ.symm ut.1) := fun ut hut ↦ by
-    rw [ψ.left_inv (φ₁.map_target hut).2, ← hφ₁_snd_symm ut hut]; exact (φ₁.symm ut).2
+    rw [ψ.left_inv (φ₁.map_target hut).2, ← hφ₁_snd_symm ut hut]; exact (φ₁.symm ut).property
   let U_diag : Set E := ψ.target ∩ ψ.symm ⁻¹' (δ ⁻¹' φ₁.source)
   have hU_diag_open : IsOpen U_diag :=
     ψ.continuousOn_symm.isOpen_inter_preimage ψ.open_target (φ₁.open_source.preimage hδ.continuous)
@@ -473,7 +479,7 @@ private theorem exists_localQuotientSliceData
       exact (hΨ₂_inv_inj.comp hι_inj).comp hα_inj
     have htot_eq : Ψ₂ ∘ (Subtype.val : R → X × X) ∘ α =ᶠ[𝓝 t₀] fun t ↦ ((Φ ∘ ι_t) t, u₀) := by
       filter_upwards [hSt] with t ht
-      refine Prod.ext rfl ?_; change ψ (φ₁.symm (u₀, t)).1.2 = u₀
+      refine Prod.ext rfl ?_; change ψ (φ₁.symm (u₀, t)).val.2 = u₀
       rw [hφ₁_snd_symm (u₀, t) ht, ψ.right_inv (ψ.map_source hx₀_ψ)]
     have htot_mfd : HasMFDerivAt 𝓘(ℝ, K_fib) 𝓘(ℝ, E × E) (fun t ↦ ((Φ ∘ ι_t) t, u₀)) t₀
         (A_t.prod 0) :=
@@ -546,7 +552,8 @@ private theorem exists_localQuotientSliceData
           = (A_u (eW_clm dw) + A_t (fderiv ℝ τ u₀ (eW_clm dw))) -
               (A_u (eW_clm dw) + A_t dt) := by abel
         _ = eW_clm dw := by rw [hrel, hker, sub_zero]⟩
-    have hdw0_E : eW_clm dw = 0 := Submodule.mem_bot ℝ |>.1 (hVW.disjoint.le_bot ⟨hinV, (eW dw).2⟩)
+    have hdw0_E : eW_clm dw = 0 :=
+        Submodule.mem_bot ℝ |>.1 (hVW.disjoint.le_bot ⟨hinV, (eW dw).property⟩)
     have hdw0 : dw = 0 := (map_eq_zero_iff eW eW.injective).1 (Subtype.ext hdw0_E)
     subst hdw0; simp only [map_zero, zero_add] at hker
     exact Prod.ext rfl (hAt_inj (hker.trans (map_zero A_t).symm))
@@ -608,7 +615,7 @@ private theorem exists_localQuotientSliceData
     have hφ₁_prel : φ₁ p_rel = (u₀ + eW_clm w₂, t_rel) :=
       Prod.ext ((hφ₁_fst p_rel hp_O'.1).symm.trans (ψ.right_inv (hσ_u_tgt w₂ (hB₁_B₀ hw₂)))) rfl
     have hΘ_w₂ : Θ_oph (w₂, t_rel) = u₀ + eW_clm w₁ := by
-      rw [hΘ_coe]; change ψ (φ₁.symm (u₀ + eW_clm w₂, t_rel)).1.1 = u₀ + eW_clm w₁
+      rw [hΘ_coe]; change ψ (φ₁.symm (u₀ + eW_clm w₂, t_rel)).val.1 = u₀ + eW_clm w₁
       rw [← hφ₁_prel, φ₁.left_inv hp_O'.1]; exact ψ.right_inv (hσ_u_tgt w₁ (hB₁_B₀ hw₁))
     have hΘ_w₁ : Θ_oph (w₁, τ (u₀ + eW_clm w₁)) = u₀ + eW_clm w₁ := by
       rw [hΘ_coe]; exact (hτ_mem_and_eq _ (hB₁_sub hw₁).1.2.1).2
@@ -1010,8 +1017,8 @@ def nonHausdorffQuotientDomain : TopologicalSpace.Opens ℝ :=
 /-- Equivalence relation on `(-2, 0) ∪ (0, 2)` identifying `t ∈ (-2, -1)` with `t + 2 ∈ (0, 1)`. -/
 def nonHausdorffQuotientSetoid : Setoid nonHausdorffQuotientDomain where
   r x y := x = y ∨
-    (x.1 ∈ Set.Ioo (-2 : ℝ) (-1) ∧ y.1 = x.1 + 2) ∨
-    (y.1 ∈ Set.Ioo (-2 : ℝ) (-1) ∧ x.1 = y.1 + 2)
+    (x.val ∈ Set.Ioo (-2 : ℝ) (-1) ∧ y.val = x.val + 2) ∨
+    (y.val ∈ Set.Ioo (-2 : ℝ) (-1) ∧ x.val = y.val + 2)
   iseqv :=
     { refl := fun _ ↦ Or.inl rfl
       symm := by
@@ -1033,15 +1040,15 @@ def nonHausdorffQuotientSetoid : Setoid nonHausdorffQuotientDomain where
 
 private theorem exists_smooth_lift_nonHausdorffDomain (x : nonHausdorffQuotientDomain) :
     ∃ φ : ℝ → nonHausdorffQuotientDomain,
-      φ x.1 = x ∧ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) ∞ φ x.1 ∧ (Subtype.val ∘ φ =ᶠ[𝓝 x.1] id) := by
+      φ x.val = x ∧ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) ∞ φ x.val ∧ (Subtype.val ∘ φ =ᶠ[𝓝 x.val] id) := by
   let c := @chartAt ℝ _ nonHausdorffQuotientDomain _ _ x
   refine ⟨c.symm, c.left_inv (mem_chart_source ℝ x),
     (contMDiffOn_symm_of_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ)) (n := ∞) x)).contMDiffAt
       (c.open_target.mem_nhds (by change (c x : ℝ) ∈ c.target; exact mem_chart_target ℝ x)), ?_⟩
-  have h := @TopologicalSpace.Opens.chartAt_subtype_val_symm_eventuallyEq ℝ ℝ _ _ _
+  have h := @TopologicalSpace.Opens.chartAt_subtypeVal_symm_eventuallyEq ℝ ℝ _ _ _
     nonHausdorffQuotientDomain x
-  have h_eq : (chartAt ℝ x.1).symm =ᶠ[𝓝 (x.1 : ℝ)] id :=
+  have h_eq : (chartAt ℝ x.val).symm =ᶠ[𝓝 (x.val : ℝ)] id :=
     Filter.Eventually.of_forall fun t ↦ rfl
   simpa only [c, chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq] using h.symm.trans h_eq
 
@@ -1057,19 +1064,20 @@ private theorem nonHausdorffLocalSubmersion
       Surjective (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) g p) ∧
       (∃ Vy : Set nonHausdorffQuotientDomain, IsOpen Vy ∧ p.2 ∈ Vy ∧
         ∀ z ∈ Vy, ∃ xz : nonHausdorffQuotientDomain,
-          xz.1 = p.1.1 - p.2.1 + z.1 ∧ (xz, z) ∈ setoidGraph nonHausdorffQuotientSetoid) := by
+          xz.val = p.1.val - p.2.val + z.val ∧
+              (xz, z) ∈ setoidGraph nonHausdorffQuotientSetoid) := by
   have hbranch : ∃ (c : ℝ) (W : Set (nonHausdorffQuotientDomain × nonHausdorffQuotientDomain))
       (Vy : Set nonHausdorffQuotientDomain), IsOpen W ∧ p ∈ W ∧
-      setoidGraph nonHausdorffQuotientSetoid ∩ W = {q ∈ W | q.1.1 - (q.2.1 + c) = 0} ∧
+      setoidGraph nonHausdorffQuotientSetoid ∩ W = {q ∈ W | q.1.val - (q.2.val + c) = 0} ∧
       IsOpen Vy ∧ p.2 ∈ Vy ∧ ∀ z ∈ Vy, ∃ xz : nonHausdorffQuotientDomain,
-        xz.1 = z.1 + c ∧ (xz, z) ∈ setoidGraph nonHausdorffQuotientSetoid := by
+        xz.val = z.val + c ∧ (xz, z) ∈ setoidGraph nonHausdorffQuotientSetoid := by
     rcases p with ⟨x, y⟩
-    change x = y ∨ (x.1 ∈ Set.Ioo (-2 : ℝ) (-1) ∧ y.1 = x.1 + 2) ∨
-      (y.1 ∈ Set.Ioo (-2 : ℝ) (-1) ∧ x.1 = y.1 + 2) at hp
+    change x = y ∨ (x.val ∈ Set.Ioo (-2 : ℝ) (-1) ∧ y.val = x.val + 2) ∨
+      (y.val ∈ Set.Ioo (-2 : ℝ) (-1) ∧ x.val = y.val + 2) at hp
     rcases hp with rfl | ⟨hx, hyx⟩ | ⟨hy, hxy⟩
-    · refine ⟨0, {q | |q.1.1 - q.2.1| < 1}, Set.univ,
-        isOpen_lt (continuous_abs.comp ((continuous_subtype_val.comp continuous_fst).sub
-          (continuous_subtype_val.comp continuous_snd))) continuous_const,
+    · refine ⟨0, {q | |q.1.val - q.2.val| < 1}, Set.univ,
+        isOpen_lt (continuous_abs.comp ((continuous_subtypeVal.comp continuous_fst).sub
+          (continuous_subtypeVal.comp continuous_snd))) continuous_const,
         by simp, ?_, isOpen_univ, mem_univ x, fun z _ ↦ ⟨z, by ring, Or.inl rfl⟩⟩
       ext ⟨u, v⟩; simp only [mem_inter_iff, mem_setoidGraph_iff, mem_ofPred_eq, add_zero,
         sub_eq_zero]
@@ -1078,13 +1086,13 @@ private theorem nonHausdorffLocalSubmersion
       · rfl
       · exfalso; rw [huv] at ha; norm_num at ha
       · exfalso; rw [hvu] at ha; norm_num at ha
-    · refine ⟨-2, {q | q.1.1 ∈ Set.Ioo (-2 : ℝ) (-1) ∧ q.2.1 ∈ Set.Ioo (0 : ℝ) 2},
-        {z | z.1 ∈ Set.Ioo (0 : ℝ) 1},
-        (isOpen_Ioo.preimage (continuous_subtype_val.comp continuous_fst)).inter
-          (isOpen_Ioo.preimage (continuous_subtype_val.comp continuous_snd)),
+    · refine ⟨-2, {q | q.1.val ∈ Set.Ioo (-2 : ℝ) (-1) ∧ q.2.val ∈ Set.Ioo (0 : ℝ) 2},
+        {z | z.val ∈ Set.Ioo (0 : ℝ) 1},
+        (isOpen_Ioo.preimage (continuous_subtypeVal.comp continuous_fst)).inter
+          (isOpen_Ioo.preimage (continuous_subtypeVal.comp continuous_snd)),
         ⟨hx, by constructor <;> linarith [hx.1, hx.2]⟩, ?_,
-        isOpen_Ioo.preimage continuous_subtype_val, ⟨by linarith [hx.1], by linarith [hx.2]⟩,
-        fun z hz ↦ ⟨⟨z.1 + (-2), Or.inl ⟨by linarith [hz.1], by linarith [hz.2]⟩⟩, rfl,
+        isOpen_Ioo.preimage continuous_subtypeVal, ⟨by linarith [hx.1], by linarith [hx.2]⟩,
+        fun z hz ↦ ⟨⟨z.val + (-2), Or.inl ⟨by linarith [hz.1], by linarith [hz.2]⟩⟩, rfl,
           Or.inr (Or.inl ⟨⟨by linarith [hz.1], by linarith [hz.2]⟩, by ring⟩)⟩⟩
       ext ⟨u, v⟩; simp only [mem_inter_iff, mem_setoidGraph_iff, mem_ofPred_eq]
       refine ⟨fun ⟨hr, hW⟩ ↦ ⟨hW, ?_⟩, fun ⟨hW, _⟩ ↦ ⟨Or.inr (Or.inl ⟨hW.1, by linarith⟩), hW⟩⟩
@@ -1092,13 +1100,13 @@ private theorem nonHausdorffLocalSubmersion
       · linarith [hW.1.2, hW.2.1]
       · linarith
       · linarith [hv.2, hW.2.1]
-    · refine ⟨2, {q | q.1.1 ∈ Set.Ioo (0 : ℝ) 2 ∧ q.2.1 ∈ Set.Ioo (-2 : ℝ) (-1)},
-        {z | z.1 ∈ Set.Ioo (-2 : ℝ) (-1)},
-        (isOpen_Ioo.preimage (continuous_subtype_val.comp continuous_fst)).inter
-          (isOpen_Ioo.preimage (continuous_subtype_val.comp continuous_snd)),
+    · refine ⟨2, {q | q.1.val ∈ Set.Ioo (0 : ℝ) 2 ∧ q.2.val ∈ Set.Ioo (-2 : ℝ) (-1)},
+        {z | z.val ∈ Set.Ioo (-2 : ℝ) (-1)},
+        (isOpen_Ioo.preimage (continuous_subtypeVal.comp continuous_fst)).inter
+          (isOpen_Ioo.preimage (continuous_subtypeVal.comp continuous_snd)),
         ⟨⟨by linarith [hy.1], by linarith [hy.2]⟩, hy⟩, ?_,
-        isOpen_Ioo.preimage continuous_subtype_val, hy, fun z hz ↦
-          ⟨⟨z.1 + 2, Or.inr ⟨by linarith [hz.1], by linarith [hz.2]⟩⟩,
+        isOpen_Ioo.preimage continuous_subtypeVal, hy, fun z hz ↦
+          ⟨⟨z.val + 2, Or.inr ⟨by linarith [hz.1], by linarith [hz.2]⟩⟩,
             rfl, Or.inr (Or.inr ⟨hz, rfl⟩)⟩⟩
       ext ⟨u, v⟩; simp only [mem_inter_iff, mem_setoidGraph_iff, mem_ofPred_eq]
       refine ⟨fun ⟨hr, hW⟩ ↦ ⟨hW, ?_⟩, fun ⟨hW, _⟩ ↦ ⟨Or.inr (Or.inr ⟨hW.2, by linarith⟩), hW⟩⟩
@@ -1107,11 +1115,11 @@ private theorem nonHausdorffLocalSubmersion
       · linarith [hu.2, hW.1.1]
       · linarith
   obtain ⟨c, W, Vy, hW_open, hpW, hZW, hVy_open, hpVy, hsec⟩ := hbranch
-  have hc_eq : c = p.1.1 - p.2.1 := by
+  have hc_eq : c = p.1.val - p.2.val := by
     have hpZW : p ∈ setoidGraph nonHausdorffQuotientSetoid ∩ W := ⟨hp, hpW⟩
     rw [hZW] at hpZW; linarith [hpZW.2]
   let g : nonHausdorffQuotientDomain × nonHausdorffQuotientDomain →
-      (Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) := fun q _ ↦ q.1.1 - (q.2.1 + c)
+      (Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) := fun q _ ↦ q.1.val - (q.2.val + c)
   have hval_smooth : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ (Subtype.val : nonHausdorffQuotientDomain → ℝ) :=
     (IsSmoothEmbedding.of_opens nonHausdorffQuotientDomain).contMDiff
   have hg_smooth : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ))
@@ -1128,33 +1136,33 @@ private theorem nonHausdorffLocalSubmersion
       Surjective (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) g p) := by
     obtain ⟨φ, hφ_pt, hφ_smooth, hφ_val⟩ := exists_smooth_lift_nonHausdorffDomain p.1
     let γ : ℝ → nonHausdorffQuotientDomain × nonHausdorffQuotientDomain := fun t ↦ (φ t, p.2)
-    have hγ_pt : γ p.1.1 = p := Prod.ext hφ_pt rfl
-    have hγ_md : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ p.1.1 :=
+    have hγ_pt : γ p.1.val = p := Prod.ext hφ_pt rfl
+    have hγ_md : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ p.1.val :=
       (hφ_smooth.mdifferentiableAt (by simp)).prodMk
         (mdifferentiableAt_const (I := 𝓘(ℝ)) (I' := 𝓘(ℝ)))
-    have hgγ_ev : g ∘ γ =ᶠ[𝓝 p.1.1]
-        fun t : ℝ ↦ (fun _ : Fin (Module.finrank ℝ (ℝ × ℝ) - 1) ↦ t - (p.2.1 + c)) := by
+    have hgγ_ev : g ∘ γ =ᶠ[𝓝 p.1.val]
+        fun t : ℝ ↦ (fun _ : Fin (Module.finrank ℝ (ℝ × ℝ) - 1) ↦ t - (p.2.val + c)) := by
       filter_upwards [hφ_val] with t ht
-      funext _; change (Subtype.val ∘ φ) t - (p.2.1 + c) = t - (p.2.1 + c); rw [ht, id_eq]
+      funext _; change (Subtype.val ∘ φ) t - (p.2.val + c) = t - (p.2.val + c); rw [ht, id_eq]
     let L1 : ℝ →L[ℝ] (Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) :=
       ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ ℝ
     have hL1_fd : HasFDerivAt
-        (fun t : ℝ ↦ (fun _ : Fin (Module.finrank ℝ (ℝ × ℝ) - 1) ↦ t - (p.2.1 + c))) L1 p.1.1 :=
-      hasFDerivAt_pi.2 fun _ ↦ (hasFDerivAt_id p.1.1).sub_const (p.2.1 + c)
+        (fun t : ℝ ↦ (fun _ : Fin (Module.finrank ℝ (ℝ × ℝ) - 1) ↦ t - (p.2.val + c))) L1 p.1.val :=
+      hasFDerivAt_pi.2 fun _ ↦ (hasFDerivAt_id p.1.val).sub_const (p.2.val + c)
     have hL1_surj : Surjective L1 := fun w ↦
       ⟨w i₀, funext fun i ↦ congrArg w (Fin.ext (by omega)).symm⟩
     have hpt_surj : Surjective
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) g
-          (γ p.1.1)) := by
+          (γ p.1.val)) := by
       intro w
-      let y₀ : Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ := fun _ ↦ p.1.1 - (p.2.1 + c)
+      let y₀ : Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ := fun _ ↦ p.1.val - (p.2.val + c)
       obtain ⟨t, ht⟩ := hL1_surj
-        ((tangentSpaceCast 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) y₀ (g (γ p.1.1))).symm w)
-      refine ⟨mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ p.1.1 t, ?_⟩
-      have hcomp_t := mfderiv_comp_apply p.1.1
-        ((hg_smooth (γ p.1.1)).mdifferentiableAt (by simp)) hγ_md t
+        ((tangentSpaceCast 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) y₀ (g (γ p.1.val))).symm w)
+      refine ⟨mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ p.1.val t, ?_⟩
+      have hcomp_t := mfderiv_comp_apply p.1.val
+        ((hg_smooth (γ p.1.val)).mdifferentiableAt (by simp)) hγ_md t
       rw [hgγ_ev.mfderiv_eq, hL1_fd.hasMFDerivAt.mfderiv] at hcomp_t
-      change tangentSpaceCast 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) y₀ ((g ∘ γ) p.1.1)
+      change tangentSpaceCast 𝓘(ℝ, Fin (Module.finrank ℝ (ℝ × ℝ) - 1) → ℝ) y₀ ((g ∘ γ) p.1.val)
           (L1 t) = _ at hcomp_t
       dsimp only [Function.comp_apply] at hcomp_t
       rw [ht, ContinuousLinearEquiv.apply_symm_apply] at hcomp_t
@@ -1183,7 +1191,7 @@ theorem isSubmersion_snd_setoidGraph_nonHausdorffQuotientSetoid :
         (Subtype.val : setoidGraph nonHausdorffQuotientSetoid →
           nonHausdorffQuotientDomain × nonHausdorffQuotientDomain) ∧
       IsSubmersion 𝓘(ℝ, Fin 1 → ℝ) 𝓘(ℝ) ∞
-        (fun p : setoidGraph nonHausdorffQuotientSetoid ↦ p.1.2) := by
+        (fun p : setoidGraph nonHausdorffQuotientSetoid ↦ p.val.2) := by
   have hEmb := isEmbeddedSubmanifold_setoidGraph_nonHausdorffQuotientSetoid
   obtain ⟨C, hM, hι⟩ := hEmb.exists_inducedManifold_isSmoothEmbedding_of_boundaryless
   let _ := C
@@ -1194,8 +1202,8 @@ theorem isSubmersion_snd_setoidGraph_nonHausdorffQuotientSetoid :
   rw [submanifoldTangentSubspace_eq_ker_mfderiv_of_local_submersion (by simp) hW hpW hp hg hZW
     hsurj]
   obtain ⟨φ, hφ_pt, hφ_smooth, hφ_val⟩ := exists_smooth_lift_nonHausdorffDomain p.1
-  let sh : nonHausdorffQuotientDomain → ℝ := fun z ↦ p.1.1 - p.2.1 + z.1
-  have hsh_pt : sh p.2 = p.1.1 := by simp [sh]
+  let sh : nonHausdorffQuotientDomain → ℝ := fun z ↦ p.1.val - p.2.val + z.val
+  have hsh_pt : sh p.2 = p.1.val := by simp [sh]
   have hsh_smooth : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ sh :=
     contMDiff_const.add (IsSmoothEmbedding.of_opens nonHausdorffQuotientDomain).contMDiff
   let ν : nonHausdorffQuotientDomain →
@@ -1210,7 +1218,7 @@ theorem isSubmersion_snd_setoidGraph_nonHausdorffQuotientSetoid :
       hν_md.continuousAt.preimage_mem_nhds (hν_pt ▸ hW.mem_nhds hpW)] with z hzVy hzsh hzW
     obtain ⟨xz, hxz_val, hxz_rel⟩ := hsec z hzVy
     have hφ_eq : φ (sh z) = xz := Subtype.ext (by
-      change (Subtype.val ∘ φ) (sh z) = xz.1; rw [hzsh, id_eq, hxz_val])
+      change (Subtype.val ∘ φ) (sh z) = xz.val; rw [hzsh, id_eq, hxz_val])
     have hzZW : ν z ∈ setoidGraph nonHausdorffQuotientSetoid ∩ W :=
       ⟨by simpa only [ν, hφ_eq] using hxz_rel, hzW⟩
     rw [hZW] at hzZW; exact hzZW.2

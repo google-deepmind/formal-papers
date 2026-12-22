@@ -35,6 +35,11 @@ Boolean hypercube.
   `BooleanFunction.koenig_schuett_tomczak_jaegermann_cube`,
   `BooleanFunction.koenig_schuett_tomczak_jaegermann_cube_fin`: Boolean hypercube bridge for
   degree-one Walsh sums.
+
+## References
+
+* Ehud Friedgut, GIl Kalai, Assaf Naor, *FKN, first proof, rewritten*, arXiv:2105.03246 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,12 +89,12 @@ private lemma abs_add_add_abs_sub_div_two (y x : ℝ) :
 private lemma rademacherMoment_one_eq_add_expect_max {ι : Type*} [Fintype ι] [DecidableEq ι]
     (a : ι → ℝ) (k : ι) :
     rademacherMomentKhintchine 1 a =
-      |a k| + 𝔼 ε : {i : ι // i ≠ k} → ℤˣ, max 0 (|∑ i, (ε i : ℝ) * a i.1| - |a k|) := by
+      |a k| + 𝔼 ε : {i : ι // i ≠ k} → ℤˣ, max 0 (|∑ i, (ε i : ℝ) * a i.val| - |a k|) := by
   let e : (ι → ℤˣ) ≃ (ℤˣ × ({i : ι // i ≠ k} → ℤˣ)) :=
-    { toFun := fun ε ↦ (ε k, fun i ↦ ε i.1)
+    { toFun := fun ε ↦ (ε k, fun i ↦ ε i.val)
       invFun := fun p i ↦ if hi : i = k then p.1 else p.2 ⟨i, hi⟩
       left_inv := fun ε ↦ by ext i; by_cases hi : i = k <;> simp [hi]
-      right_inv := fun ⟨d, ε'⟩ ↦ Prod.ext (by simp) (funext fun i ↦ by simp [i.2]) }
+      right_inv := fun ⟨d, ε'⟩ ↦ Prod.ext (by simp) (funext fun i ↦ by simp [i.property]) }
   have hr1 : rademacherMomentKhintchine 1 a = 𝔼 ε : ι → ℤˣ, |∑ i, (ε i : ℝ) * a i| := by
     rw [rademacherMoment_def_khintchine, inv_one, rpow_one]
     refine expect_congr rfl fun ε _ ↦ ?_
@@ -97,7 +102,7 @@ private lemma rademacherMoment_one_eq_add_expect_max {ι : Type*} [Fintype ι] [
     exact sum_congr rfl fun i _ ↦ by simp [Units.smul_def, zsmul_eq_mul]
   have hsum (δ : ℤˣ) (ε' : {i : ι // i ≠ k} → ℤˣ) :
       ∑ i : ι, (e.symm (δ, ε') i : ℝ) * a i =
-        (∑ i : {i : ι // i ≠ k}, (ε' i : ℝ) * a i.1) + (δ : ℝ) * a k := by
+        (∑ i : {i : ι // i ≠ k}, (ε' i : ℝ) * a i.val) + (δ : ℝ) * a k := by
     rw [← add_sum_erase univ _ (mem_univ k), add_comm]
     congr 1
     · refine sum_bij (fun i hi ↦ ⟨i, (mem_erase.1 hi).1⟩) (fun _ _ ↦ mem_univ _)
@@ -109,9 +114,9 @@ private lemma rademacherMoment_one_eq_add_expect_max {ι : Type*} [Fintype ι] [
     expect_comm]
   have hexp (ε' : {i : ι // i ≠ k} → ℤˣ) :
       (𝔼 δ : ℤˣ, |∑ i : ι, (e.symm (δ, ε') i : ℝ) * a i|) =
-        |a k| + max 0 (|∑ i : {i : ι // i ≠ k}, (ε' i : ℝ) * a i.1| - |a k|) := by
+        |a k| + max 0 (|∑ i : {i : ι // i ≠ k}, (ε' i : ℝ) * a i.val| - |a k|) := by
     have h2 : (𝔼 δ : ℤˣ, |∑ i : ι, (e.symm (δ, ε') i : ℝ) * a i|) =
-        (|(∑ i, (ε' i : ℝ) * a i.1) + a k| + |(∑ i, (ε' i : ℝ) * a i.1) - a k|) / 2 := by
+        (|(∑ i, (ε' i : ℝ) * a i.val) + a k| + |(∑ i, (ε' i : ℝ) * a i.val) - a k|) / 2 := by
       have hne : (1 : ℤˣ) ≠ -1 := by decide
       rw [Fintype.expect_eq_sum_div_card, Fintype.card, univ_units_int, sum_pair hne, card_pair hne]
       simp only [hsum, Units.val_one, Int.cast_one, one_mul, Units.val_neg, Int.cast_neg,
@@ -140,16 +145,16 @@ private lemma kst_large_m_upper_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hmax (y : ℝ) : max 0 (|y| - m) ≤ y ^ 2 / (4 * m) := by
     rw [max_le_iff]; refine ⟨by positivity, ?_⟩
     rw [le_div_iff₀ (by positivity)]; nlinarith [sq_nonneg (|y| - 2 * m), sq_abs y]
-  have hvar : (𝔼 ε : {i : ι // i ≠ k} → ℤˣ, (∑ i, (ε i : ℝ) * a i.1) ^ 2) = 1 - m ^ 2 := by
-    have hsq := expect_norm_sum_units_smul_sq ℝ (fun i : {i : ι // i ≠ k} ↦ a i.1)
-    have hlhs : (𝔼 ε : {i : ι // i ≠ k} → ℤˣ, ‖∑ i, ε i • a i.1‖ ^ 2) =
-        𝔼 ε : {i : ι // i ≠ k} → ℤˣ, (∑ i, (ε i : ℝ) * a i.1) ^ 2 :=
+  have hvar : (𝔼 ε : {i : ι // i ≠ k} → ℤˣ, (∑ i, (ε i : ℝ) * a i.val) ^ 2) = 1 - m ^ 2 := by
+    have hsq := expect_norm_sum_units_smul_sq ℝ (fun i : {i : ι // i ≠ k} ↦ a i.val)
+    have hlhs : (𝔼 ε : {i : ι // i ≠ k} → ℤˣ, ‖∑ i, ε i • a i.val‖ ^ 2) =
+        𝔼 ε : {i : ι // i ≠ k} → ℤˣ, (∑ i, (ε i : ℝ) * a i.val) ^ 2 :=
       expect_congr rfl fun ε _ ↦ by
         simp only [Real.norm_eq_abs, sq_abs]; congr 2
         funext i; simp [Units.smul_def, zsmul_eq_mul]
-    have hrhs : ∑ i : {i : ι // i ≠ k}, ‖a i.1‖ ^ 2 = ∑ i ∈ univ.erase k, a i ^ 2 := by
+    have hrhs : ∑ i : {i : ι // i ≠ k}, ‖a i.val‖ ^ 2 = ∑ i ∈ univ.erase k, a i ^ 2 := by
       simp_rw [Real.norm_eq_abs, sq_abs]
-      exact sum_bij (fun i _ ↦ i.1) (fun i _ ↦ mem_erase.2 ⟨i.2, mem_univ _⟩)
+      exact sum_bij (fun i _ ↦ i.val) (fun i _ ↦ mem_erase.2 ⟨i.property, mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun i hi ↦ ⟨⟨i, (mem_erase.1 hi).1⟩, mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hlhs, hrhs] at hsq
@@ -157,8 +162,8 @@ private lemma kst_large_m_upper_bound {ι : Type*} [Fintype ι] [DecidableEq ι]
     rw [ha] at had; rw [hsq, show m ^ 2 = a k ^ 2 from sq_abs _]; linarith
   have hE : rademacherMomentKhintchine 1 a ≤ m + (1 - m ^ 2) / (4 * m) := by
     rw [rademacherMoment_one_eq_add_expect_max a k]; refine add_le_add le_rfl ?_
-    calc (𝔼 ε : {i : ι // i ≠ k} → ℤˣ, max 0 (|∑ i, (ε i : ℝ) * a i.1| - m))
-        ≤ 𝔼 ε : {i : ι // i ≠ k} → ℤˣ, (∑ i, (ε i : ℝ) * a i.1) ^ 2 / (4 * m) :=
+    calc (𝔼 ε : {i : ι // i ≠ k} → ℤˣ, max 0 (|∑ i, (ε i : ℝ) * a i.val| - m))
+        ≤ 𝔼 ε : {i : ι // i ≠ k} → ℤˣ, (∑ i, (ε i : ℝ) * a i.val) ^ 2 / (4 * m) :=
           expect_le_expect fun ε _ ↦ hmax _
       _ = (1 - m ^ 2) / (4 * m) := by rw [← expect_div, hvar]
   have hc := sqrt_two_div_pi_gt

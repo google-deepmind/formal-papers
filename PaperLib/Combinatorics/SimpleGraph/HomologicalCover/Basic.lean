@@ -52,6 +52,11 @@ cycle-space cardinality formulas over `ZMod m`, and the homological `ZMod m`-cov
   `SimpleGraph.Connected.homologicalCover`, `SimpleGraph.IsBipartiteWith.homologicalCover`,
   `SimpleGraph.IsBipartite.homologicalCover`,
   `SimpleGraph.existsUnique_mem_preimage_and_homologicalCover_adj`.
+
+## References
+
+* Đorđe Mitrović, Gabriel Verret, *On transitive permutation groups with exponential graph
+  growth*, arXiv:2508.12588 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -360,12 +365,12 @@ variable {V : Type*} [Fintype V] (Γ : SimpleGraph V) [DecidableRel Γ.Adj]
 /-- Every undirected edge `e ∈ Γ.edgeFinset` admits a unique dart oriented positively with
 respect to `Fintype.equivFin V`. -/
 theorem existsUnique_posDart (e : Γ.edgeFinset) :
-    ∃! d : Γ.Dart, d.edge = e.1 ∧ Fintype.equivFin V d.fst < Fintype.equivFin V d.snd := by
+    ∃! d : Γ.Dart, d.edge = e.val ∧ Fintype.equivFin V d.fst < Fintype.equivFin V d.snd := by
   let ord := Fintype.equivFin V
-  have he : e.1 ∈ Γ.edgeSet := Γ.mem_edgeFinset.mp e.2
-  obtain ⟨d₀, hd₀_edge, hd₀_lt⟩ : ∃ d : Γ.Dart, d.edge = e.1 ∧ ord d.fst < ord d.snd := by
+  have he : e.val ∈ Γ.edgeSet := Γ.mem_edgeFinset.mp e.property
+  obtain ⟨d₀, hd₀_edge, hd₀_lt⟩ : ∃ d : Γ.Dart, d.edge = e.val ∧ ord d.fst < ord d.snd := by
     revert he
-    refine Sym2.ind (fun u v huv ↦ ?_) e.1
+    refine Sym2.ind (fun u v huv ↦ ?_) e.val
     rw [mem_edgeSet] at huv
     rcases lt_or_gt_of_ne (ord.injective.ne huv.ne) with hlt | hgt
     · exact ⟨⟨(u, v), huv⟩, rfl, hlt⟩
@@ -380,7 +385,7 @@ theorem existsUnique_posDart (e : Γ.edgeFinset) :
 noncomputable def edgePosDart (e : Γ.edgeFinset) : Γ.Dart :=
   (existsUnique_posDart Γ e).choose
 
-private lemma edgePosDart_edge (e : Γ.edgeFinset) : (edgePosDart Γ e).edge = e.1 :=
+private lemma edgePosDart_edge (e : Γ.edgeFinset) : (edgePosDart Γ e).edge = e.val :=
   ((existsUnique_posDart Γ e).choose_spec.1).1
 
 private lemma edgePosDart_lt (e : Γ.edgeFinset) :
@@ -485,7 +490,7 @@ theorem range_skewBoundary_eq_of_connected [DecidableEq V] {R : Type*} [CommRing
 `{ x : V // x ≠ v₀ } → R`. -/
 def zeroSumFunEquiv [DecidableEq V] (R : Type*) [AddCommGroup R] (v₀ : V) :
     zeroSumSubgroup V R ≃+ ({ x : V // x ≠ v₀ } → R) where
-  toFun f x := f.1 x.1
+  toFun f x := f.val x.val
   invFun g :=
     ⟨fun x ↦ if h : x = v₀ then -∑ y : { y : V // y ≠ v₀ }, g y else g ⟨x, h⟩, by
       rw [mem_zeroSumSubgroup_iff, ← Finset.add_sum_erase _ _ (Finset.mem_univ v₀)]
@@ -502,9 +507,9 @@ def zeroSumFunEquiv [DecidableEq V] (R : Type*) [AddCommGroup R] (v₀ : V) :
     ext x
     by_cases hx : x = v₀
     · subst hx; simp only [↓reduceDIte]
-      have htot : ∑ y : V, f.1 y = 0 := f.2
+      have htot : ∑ y : V, f.val y = 0 := f.property
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x)] at htot
-      have herase : (∑ y ∈ Finset.univ.erase x, f.1 y) = ∑ y : { y : V // y ≠ x }, f.1 y.1 :=
+      have herase : (∑ y ∈ Finset.univ.erase x, f.val y) = ∑ y : { y : V // y ≠ x }, f.val y.val :=
         Finset.sum_bij (fun y hy ↦ ⟨y, (Finset.mem_erase.mp hy).1⟩) (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
           (fun ⟨y, hy⟩ _ ↦ ⟨y, Finset.mem_erase.mpr ⟨hy, Finset.mem_univ y⟩, rfl⟩) (fun _ _ ↦ rfl)
@@ -527,8 +532,8 @@ theorem natCard_ker_skewBoundary_zmod [DecidableEq V] (hconn : Γ.Connected) (m 
     Nat.card_congr (QuotientAddGroup.quotientKerEquivRange (skewBoundary Γ (ZMod m))).toEquiv
   have hsub_card : Fintype.card { x : V // x ≠ v₀ } = Fintype.card V - 1 := by
     have he : { x : V // x ≠ v₀ } ≃ (Finset.univ.erase v₀ : Finset V) :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ x.1⟩⟩
-        invFun := fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ x.val⟩⟩
+        invFun := fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr he, Fintype.card_coe, Finset.card_erase_of_mem (Finset.mem_univ v₀),
@@ -575,11 +580,11 @@ def homologicalCoverBasepoint (m : ℕ) (v₀ : V) : Γ.HomologicalCoverVert m v
 
 /-- Canonical base-vertex projection `π : Γ.HomologicalCoverVert m v₀ → V`. -/
 def homologicalCoverProj (m : ℕ) (v₀ : V) (p : Γ.HomologicalCoverVert m v₀) : V :=
-  p.1.1
+  p.val.1
 
 /-- Definitional expansion of `SimpleGraph.homologicalCoverProj`. -/
 lemma homologicalCoverProj_def (m : ℕ) (v₀ : V) (p : Γ.HomologicalCoverVert m v₀) :
-    Γ.homologicalCoverProj m v₀ p = p.1.1 := rfl
+    Γ.homologicalCoverProj m v₀ p = p.val.1 := rfl
 
 @[simp, grind =] lemma homologicalCoverProj_mk {m : ℕ} {v₀ u : V} {a : SkewChain Γ (ZMod m)}
     (ha : skewBoundary Γ (ZMod m) a = Pi.single u 1 - Pi.single v₀ 1) :
@@ -589,22 +594,22 @@ lemma homologicalCoverProj_def (m : ℕ) (v₀ : V) (p : Γ.HomologicalCoverVert
     Γ.homologicalCoverProj m v₀ (Γ.homologicalCoverBasepoint m v₀) = v₀ := rfl
 
 @[simp] lemma homologicalCoverBasepoint_fst (m : ℕ) (v₀ : V) :
-    (Γ.homologicalCoverBasepoint m v₀).1.1 = v₀ := rfl
+    (Γ.homologicalCoverBasepoint m v₀).val.1 = v₀ := rfl
 
 @[simp] lemma homologicalCoverBasepoint_snd (m : ℕ) (v₀ : V) :
-    (Γ.homologicalCoverBasepoint m v₀).1.2 = 0 := rfl
+    (Γ.homologicalCoverBasepoint m v₀).val.2 = 0 := rfl
 
 variable {Γ} in
 /-- Boundary identity satisfied by the chain coordinate of any vertex of the homological cover. -/
 theorem HomologicalCoverVert.skewBoundary_snd {m : ℕ} {v₀ : V}
     (p : Γ.HomologicalCoverVert m v₀) :
-    skewBoundary Γ (ZMod m) p.1.2 = Pi.single p.1.1 1 - Pi.single v₀ 1 := p.2
+    skewBoundary Γ (ZMod m) p.val.2 = Pi.single p.val.1 1 - Pi.single v₀ 1 := p.property
 
 variable {Γ} in
 /-- Two vertices of `Γ.HomologicalCoverVert m v₀` are equal iff their base vertices and chain
 coordinates agree. -/
 theorem HomologicalCoverVert.ext {m : ℕ} {v₀ : V}
-    {p q : Γ.HomologicalCoverVert m v₀} (h₁ : p.1.1 = q.1.1) (h₂ : p.1.2 = q.1.2) :
+    {p q : Γ.HomologicalCoverVert m v₀} (h₁ : p.val.1 = q.val.1) (h₂ : p.val.2 = q.val.2) :
     p = q := Subtype.ext (Prod.ext h₁ h₂)
 
 /-- Finite enumeration of `Γ.HomologicalCoverVert m v₀` for `m ≠ 0`. -/
@@ -618,55 +623,55 @@ instance instFintypeHomologicalCoverVert (m : ℕ) [NeZero m] (v₀ : V) :
 /-- The homological `ZMod m`-cover of `Γ` rooted at `v₀`: two vertices `(u, a)` and `(w, b)` are
 adjacent iff `h : Γ.Adj u w` and `b = a + dartSkewChain Γ (ZMod m) ⟨(u, w), h⟩`. -/
 def homologicalCover (m : ℕ) (v₀ : V) : SimpleGraph (Γ.HomologicalCoverVert m v₀) where
-  Adj p q := ∃ h : Γ.Adj p.1.1 q.1.1,
-    q.1.2 = p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, q.1.1), h⟩
+  Adj p q := ∃ h : Γ.Adj p.val.1 q.val.1,
+    q.val.2 = p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, q.val.1), h⟩
   symm := ⟨fun p q ⟨h, hq⟩ ↦ by
     refine ⟨h.symm, ?_⟩
     have hsymm :
-        (⟨(q.1.1, p.1.1), h.symm⟩ : Γ.Dart) = (⟨(p.1.1, q.1.1), h⟩ : Γ.Dart).symm := rfl
+        (⟨(q.val.1, p.val.1), h.symm⟩ : Γ.Dart) = (⟨(p.val.1, q.val.1), h⟩ : Γ.Dart).symm := rfl
     rw [hsymm, dartSkewChain_symm, hq]
     abel⟩
-  loopless := ⟨fun p ⟨h, _⟩ ↦ Γ.loopless.irrefl p.1.1 h⟩
+  loopless := ⟨fun p ⟨h, _⟩ ↦ Γ.loopless.irrefl p.val.1 h⟩
 
 /-- Definitional expansion of adjacency in `SimpleGraph.homologicalCover`. -/
 lemma homologicalCover_def (m : ℕ) (v₀ : V) (p q : Γ.HomologicalCoverVert m v₀) :
     (Γ.homologicalCover m v₀).Adj p q =
-      (∃ h : Γ.Adj p.1.1 q.1.1,
-        q.1.2 = p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, q.1.1), h⟩) := rfl
+      (∃ h : Γ.Adj p.val.1 q.val.1,
+        q.val.2 = p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, q.val.1), h⟩) := rfl
 
 /-- Adjacency characterization in `Γ.homologicalCover m v₀`. -/
 @[simp, grind =]
 theorem homologicalCover_adj {m : ℕ} {v₀ : V} {p q : Γ.HomologicalCoverVert m v₀} :
     (Γ.homologicalCover m v₀).Adj p q ↔
-      ∃ h : Γ.Adj p.1.1 q.1.1,
-        q.1.2 = p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, q.1.1), h⟩ := Iff.rfl
+      ∃ h : Γ.Adj p.val.1 q.val.1,
+        q.val.2 = p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, q.val.1), h⟩ := Iff.rfl
 
 /-- Decidable adjacency on `Γ.homologicalCover m v₀`. -/
 instance instDecidableRelHomologicalCoverAdj (m : ℕ) (v₀ : V) :
     DecidableRel (Γ.homologicalCover m v₀).Adj :=
   fun p q ↦ decidable_of_iff
-    (if h : Γ.Adj p.1.1 q.1.1
-      then q.1.2 = p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, q.1.1), h⟩ else False)
-    (by by_cases h : Γ.Adj p.1.1 q.1.1 <;> simp [h])
+    (if h : Γ.Adj p.val.1 q.val.1
+      then q.val.2 = p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, q.val.1), h⟩ else False)
+    (by by_cases h : Γ.Adj p.val.1 q.val.1 <;> simp [h])
 
 /-- Step lift of a base edge `h : Γ.Adj p.1.1 u` starting at `p : Γ.HomologicalCoverVert m v₀`. -/
 def homologicalCoverStep {m : ℕ} {v₀ : V} (p : Γ.HomologicalCoverVert m v₀) {u : V}
-    (h : Γ.Adj p.1.1 u) : Γ.HomologicalCoverVert m v₀ :=
-  ⟨(u, p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, u), h⟩), by
+    (h : Γ.Adj p.val.1 u) : Γ.HomologicalCoverVert m v₀ :=
+  ⟨(u, p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, u), h⟩), by
     rw [map_add, p.skewBoundary_snd, skewBoundary_dartSkewChain]; dsimp only; abel⟩
 
 @[simp] lemma homologicalCoverStep_fst {m : ℕ} {v₀ : V} (p : Γ.HomologicalCoverVert m v₀) {u : V}
-    (h : Γ.Adj p.1.1 u) : (Γ.homologicalCoverStep p h).1.1 = u := rfl
+    (h : Γ.Adj p.val.1 u) : (Γ.homologicalCoverStep p h).val.1 = u := rfl
 
 @[simp] lemma homologicalCoverStep_snd {m : ℕ} {v₀ : V} (p : Γ.HomologicalCoverVert m v₀) {u : V}
-    (h : Γ.Adj p.1.1 u) :
-    (Γ.homologicalCoverStep p h).1.2 = p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, u), h⟩ := rfl
+    (h : Γ.Adj p.val.1 u) :
+    (Γ.homologicalCoverStep p h).val.2 = p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, u), h⟩ := rfl
 
 @[simp] lemma homologicalCoverProj_step {m : ℕ} {v₀ : V} (p : Γ.HomologicalCoverVert m v₀) {u : V}
-    (h : Γ.Adj p.1.1 u) : Γ.homologicalCoverProj m v₀ (Γ.homologicalCoverStep p h) = u := rfl
+    (h : Γ.Adj p.val.1 u) : Γ.homologicalCoverProj m v₀ (Γ.homologicalCoverStep p h) = u := rfl
 
 lemma homologicalCover_adj_step {m : ℕ} {v₀ : V} (p : Γ.HomologicalCoverVert m v₀) {u : V}
-    (h : Γ.Adj p.1.1 u) : (Γ.homologicalCover m v₀).Adj p (Γ.homologicalCoverStep p h) := ⟨h, rfl⟩
+    (h : Γ.Adj p.val.1 u) : (Γ.homologicalCover m v₀).Adj p (Γ.homologicalCoverStep p h) := ⟨h, rfl⟩
 
 /-- The canonical projection `homologicalCoverProj` is a strong covering map from
 `Γ.homologicalCover m v₀` onto `Γ`. -/
@@ -676,27 +681,27 @@ theorem isStrongCovering_homologicalCoverProj (m : ℕ) (v₀ : V) :
   refine ⟨fun p q ⟨hadj, _⟩ ↦ hadj, fun p u hadj ↦
     ⟨Γ.homologicalCoverStep p hadj, ⟨Γ.homologicalCover_adj_step p hadj, rfl⟩, ?_⟩⟩
   rintro q ⟨⟨_, hq⟩, hproj⟩
-  change q.1.1 = u at hproj
+  change q.val.1 = u at hproj
   refine HomologicalCoverVert.ext hproj ?_
   subst hproj; exact hq
 
 /-- Canonical bijection between the neighbor set of `p` in `Γ.homologicalCover m v₀` and the
 neighbor set of `p.1.1` in `Γ`. -/
 def homologicalCoverNeighborEquiv (m : ℕ) (v₀ : V) (p : Γ.HomologicalCoverVert m v₀) :
-    (Γ.homologicalCover m v₀).neighborSet p ≃ Γ.neighborSet p.1.1 where
-  toFun w := ⟨w.1.1.1, w.2.choose⟩
-  invFun u := ⟨Γ.homologicalCoverStep p u.2, Γ.homologicalCover_adj_step p u.2⟩
+    (Γ.homologicalCover m v₀).neighborSet p ≃ Γ.neighborSet p.val.1 where
+  toFun w := ⟨w.val.val.1, w.property.choose⟩
+  invFun u := ⟨Γ.homologicalCoverStep p u.property, Γ.homologicalCover_adj_step p u.property⟩
   left_inv := fun ⟨_, _, hq⟩ ↦ Subtype.ext (HomologicalCoverVert.ext rfl hq.symm)
   right_inv _ := rfl
 
 @[simp, grind =] lemma homologicalCoverNeighborEquiv_apply_coe (m : ℕ) (v₀ : V)
     (p : Γ.HomologicalCoverVert m v₀) (w : (Γ.homologicalCover m v₀).neighborSet p) :
-    (Γ.homologicalCoverNeighborEquiv m v₀ p w : V) = w.1.1.1 := rfl
+    (Γ.homologicalCoverNeighborEquiv m v₀ p w : V) = w.val.val.1 := rfl
 
 @[simp, grind =] lemma homologicalCoverNeighborEquiv_symm_apply_coe (m : ℕ) (v₀ : V)
-    (p : Γ.HomologicalCoverVert m v₀) (u : Γ.neighborSet p.1.1) :
+    (p : Γ.HomologicalCoverVert m v₀) (u : Γ.neighborSet p.val.1) :
     ((Γ.homologicalCoverNeighborEquiv m v₀ p).symm u : Γ.HomologicalCoverVert m v₀) =
-      Γ.homologicalCoverStep p u.2 := rfl
+      Γ.homologicalCoverStep p u.property := rfl
 
 variable {Γ}
 
@@ -705,7 +710,7 @@ theorem IsRegularOfDegree.homologicalCover {m n : ℕ} [NeZero m] {v₀ : V}
     (hreg : Γ.IsRegularOfDegree n) :
     (Γ.homologicalCover m v₀).IsRegularOfDegree n := fun p ↦ by
   rw [← card_neighborSet_eq_degree, Fintype.card_congr (Γ.homologicalCoverNeighborEquiv m v₀ p),
-    card_neighborSet_eq_degree, hreg p.1.1]
+    card_neighborSet_eq_degree, hreg p.val.1]
 
 /-- Equivalence between the fibre over `u : V` in `Γ.HomologicalCoverVert m v₀` and the cycle
 group `(skewBoundary Γ (ZMod m)).ker` when `Γ` is connected. -/
@@ -713,13 +718,13 @@ noncomputable def homologicalCoverFibreEquiv (hconn : Γ.Connected) (m : ℕ) (v
     { p : Γ.HomologicalCoverVert m v₀ // Γ.homologicalCoverProj m v₀ p = u } ≃
       (skewBoundary Γ (ZMod m)).ker :=
   let q : Γ.Walk v₀ u := (hconn v₀ u).some
-  { toFun := fun p ↦ ⟨p.1.1.2 - walkSkewChain (ZMod m) q, by
-      rw [AddMonoidHom.mem_ker, map_sub, p.1.skewBoundary_snd, skewBoundary_walkSkewChain]
-      have hp : p.1.1.1 = u := p.2
+  { toFun := fun p ↦ ⟨p.val.val.2 - walkSkewChain (ZMod m) q, by
+      rw [AddMonoidHom.mem_ker, map_sub, p.val.skewBoundary_snd, skewBoundary_walkSkewChain]
+      have hp : p.val.val.1 = u := p.property
       rw [hp, sub_self]⟩
-    invFun := fun k ↦ ⟨⟨(u, k.1 + walkSkewChain (ZMod m) q), by
-      rw [map_add, AddMonoidHom.mem_ker.mp k.2, zero_add, skewBoundary_walkSkewChain]⟩, rfl⟩
-    left_inv := fun p ↦ Subtype.ext (HomologicalCoverVert.ext p.2.symm (sub_add_cancel _ _))
+    invFun := fun k ↦ ⟨⟨(u, k.val + walkSkewChain (ZMod m) q), by
+      rw [map_add, AddMonoidHom.mem_ker.mp k.property, zero_add, skewBoundary_walkSkewChain]⟩, rfl⟩
+    left_inv := fun p ↦ Subtype.ext (HomologicalCoverVert.ext p.property.symm (sub_add_cancel _ _))
     right_inv := fun k ↦ Subtype.ext (add_sub_cancel_right _ _) }
 
 /-- Exact `Nat.card` of `Γ.HomologicalCoverVert m v₀` on a connected finite graph:
@@ -750,7 +755,7 @@ theorem card_edgeFinset_homologicalCover (hconn : Γ.Connected) (m : ℕ) [NeZer
     (Γ.homologicalCover m v₀).edgeFinset.card =
       Γ.edgeFinset.card * m ^ (Γ.edgeFinset.card + 1 - Fintype.card V) := by
   have hdeg : ∀ p : Γ.HomologicalCoverVert m v₀,
-      (Γ.homologicalCover m v₀).degree p = Γ.degree p.1.1 := fun p ↦ by
+      (Γ.homologicalCover m v₀).degree p = Γ.degree p.val.1 := fun p ↦ by
     rw [← card_neighborSet_eq_degree, Fintype.card_congr (Γ.homologicalCoverNeighborEquiv m v₀ p),
       card_neighborSet_eq_degree]
   have hsum : (∑ p : Γ.HomologicalCoverVert m v₀, (Γ.homologicalCover m v₀).degree p) =
@@ -769,11 +774,11 @@ theorem card_edgeFinset_homologicalCover (hconn : Γ.Connected) (m : ℕ) [NeZer
         (Equiv.subtypeEquivRight (by simp)).trans (homologicalCoverFibreEquiv hconn m v₀ u)
       rw [Fintype.card_congr he, card_ker_skewBoundary_zmod hconn m]
     have hterm : ∀ u : V, (∑ p ∈ Finset.univ.filter (fun p : Γ.HomologicalCoverVert m v₀ ↦
-        Γ.homologicalCoverProj m v₀ p = u), Γ.degree p.1.1) =
+        Γ.homologicalCoverProj m v₀ p = u), Γ.degree p.val.1) =
         (m ^ (Γ.edgeFinset.card + 1 - Fintype.card V)) * Γ.degree u := fun u ↦ by
       have hc : ∀ p ∈ Finset.univ.filter (fun p : Γ.HomologicalCoverVert m v₀ ↦
-          Γ.homologicalCoverProj m v₀ p = u), Γ.degree p.1.1 = Γ.degree u := fun p hp ↦ by
-        have hp' : p.1.1 = u := (Finset.mem_filter.mp hp).2; rw [hp']
+          Γ.homologicalCoverProj m v₀ p = u), Γ.degree p.val.1 = Γ.degree u := fun p hp ↦ by
+        have hp' : p.val.1 = u := (Finset.mem_filter.mp hp).2; rw [hp']
       rw [Finset.sum_congr rfl hc, Finset.sum_const, smul_eq_mul, hfib_card u]
     simp_rw [hterm, ← Finset.mul_sum]
   have htwo : 2 * (Γ.homologicalCover m v₀).edgeFinset.card =
@@ -785,28 +790,28 @@ theorem card_edgeFinset_homologicalCover (hconn : Γ.Connected) (m : ℕ) [NeZer
 /-- Endpoint in `Γ.HomologicalCoverVert m v₀` obtained by lifting a base walk `q : Γ.Walk p.1.1 v`
 starting from `p`. -/
 def homologicalCoverWalkEnd {m : ℕ} {v₀ v : V} (p : Γ.HomologicalCoverVert m v₀)
-    (q : Γ.Walk p.1.1 v) : Γ.HomologicalCoverVert m v₀ :=
-  ⟨(v, p.1.2 + walkSkewChain (ZMod m) q), by
+    (q : Γ.Walk p.val.1 v) : Γ.HomologicalCoverVert m v₀ :=
+  ⟨(v, p.val.2 + walkSkewChain (ZMod m) q), by
     rw [map_add, p.skewBoundary_snd, skewBoundary_walkSkewChain]
     abel⟩
 
 @[simp] lemma homologicalCoverWalkEnd_fst {m : ℕ} {v₀ v : V} (p : Γ.HomologicalCoverVert m v₀)
-    (q : Γ.Walk p.1.1 v) : (homologicalCoverWalkEnd p q).1.1 = v := rfl
+    (q : Γ.Walk p.val.1 v) : (homologicalCoverWalkEnd p q).val.1 = v := rfl
 
 @[simp] lemma homologicalCoverWalkEnd_snd {m : ℕ} {v₀ v : V} (p : Γ.HomologicalCoverVert m v₀)
-    (q : Γ.Walk p.1.1 v) :
-    (homologicalCoverWalkEnd p q).1.2 = p.1.2 + walkSkewChain (ZMod m) q := rfl
+    (q : Γ.Walk p.val.1 v) :
+    (homologicalCoverWalkEnd p q).val.2 = p.val.2 + walkSkewChain (ZMod m) q := rfl
 
 /-- Every vertex `p` in `Γ.homologicalCover m v₀` reaches `homologicalCoverWalkEnd p q` along the
 lift of any base walk `q : Γ.Walk p.1.1 v`. -/
 theorem reachable_homologicalCoverWalkEnd {m : ℕ} {v₀ : V} :
-    ∀ {u v : V} (q : Γ.Walk u v) (p : Γ.HomologicalCoverVert m v₀) (hp : p.1.1 = u),
+    ∀ {u v : V} (q : Γ.Walk u v) (p : Γ.HomologicalCoverVert m v₀) (hp : p.val.1 = u),
       (Γ.homologicalCover m v₀).Reachable p (homologicalCoverWalkEnd p (q.copy hp.symm rfl))
   | _, _, .nil, p, hp => by
     subst hp
-    have heq : homologicalCoverWalkEnd p (.nil : Γ.Walk p.1.1 p.1.1) = p := by
+    have heq : homologicalCoverWalkEnd p (.nil : Γ.Walk p.val.1 p.val.1) = p := by
       refine HomologicalCoverVert.ext rfl ?_
-      change p.1.2 + walkSkewChain (ZMod m) (.nil : Γ.Walk p.1.1 p.1.1) = p.1.2
+      change p.val.2 + walkSkewChain (ZMod m) (.nil : Γ.Walk p.val.1 p.val.1) = p.val.2
       simp
     simp [heq]
   | u, v, .cons (v := w) h q', p, hp => by
@@ -818,8 +823,8 @@ theorem reachable_homologicalCoverWalkEnd {m : ℕ} {v₀ : V} :
       reachable_homologicalCoverWalkEnd q' p₁ rfl
     have heq : homologicalCoverWalkEnd p₁ q' = homologicalCoverWalkEnd p (.cons h q') := by
       refine HomologicalCoverVert.ext rfl ?_
-      change (p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, w), h⟩) + walkSkewChain (ZMod m) q' =
-        p.1.2 + walkSkewChain (ZMod m) (.cons h q')
+      change (p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, w), h⟩) + walkSkewChain (ZMod m) q' =
+        p.val.2 + walkSkewChain (ZMod m) (.cons h q')
       rw [walkSkewChain_cons, add_assoc]
     exact hstep.trans (heq ▸ ih)
 
@@ -938,8 +943,8 @@ theorem Connected.homologicalCover (hconn : Γ.Connected) (m : ℕ) (v₀ : V) :
     (Γ.homologicalCover m v₀).Connected := by
   have hreach : ∀ y : Γ.HomologicalCoverVert m v₀,
       (Γ.homologicalCover m v₀).Reachable (Γ.homologicalCoverBasepoint m v₀) y := fun y ↦ by
-    let q : Γ.Walk v₀ y.1.1 := (hconn v₀ y.1.1).some
-    have hk : y.1.2 - walkSkewChain (ZMod m) q ∈ (skewBoundary Γ (ZMod m)).ker := by
+    let q : Γ.Walk v₀ y.val.1 := (hconn v₀ y.val.1).some
+    have hk : y.val.2 - walkSkewChain (ZMod m) q ∈ (skewBoundary Γ (ZMod m)).ker := by
       rw [AddMonoidHom.mem_ker, map_sub, y.skewBoundary_snd, skewBoundary_walkSkewChain, sub_self]
     obtain ⟨w, hw⟩ := exists_closed_walk_walkSkewChain_eq_of_mem_ker hconn m v₀ hk
     let z := homologicalCoverWalkEnd (Γ.homologicalCoverBasepoint m v₀) w
@@ -949,7 +954,7 @@ theorem Connected.homologicalCover (hconn : Γ.Connected) (m : ℕ) (v₀ : V) :
       reachable_homologicalCoverWalkEnd q z rfl
     have hy : homologicalCoverWalkEnd z q = y := by
       refine HomologicalCoverVert.ext rfl ?_
-      change (0 + walkSkewChain (ZMod m) w) + walkSkewChain (ZMod m) q = y.1.2
+      change (0 + walkSkewChain (ZMod m) w) + walkSkewChain (ZMod m) q = y.val.2
       rw [zero_add, hw, sub_add_cancel]
     exact hr₁.trans (hy ▸ hr₂)
   exact (connected_iff _).mpr

@@ -39,6 +39,11 @@ pairwise orthogonality in the weighted `L²(U_{n,2}^{2* - 2} dy)` pairing.
   `Sobolev.integral_talentiProfile_rpow_sub_two_mul_dil_trans_eq_zero`,
   `Sobolev.integral_talentiProfile_rpow_sub_two_mul_trans_trans_eq_zero`:
   strict positivity and pairwise orthogonality in `L²(U_{n,2}^{2* - 2} dy)`.
+
+## References
+
+* Antonio J. Fernández, María Medina, Angela Pistoia, *Blowing-up solutions to competitive
+  critical systems in dimension 3*, arXiv:2411.07951 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

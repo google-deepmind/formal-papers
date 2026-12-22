@@ -29,6 +29,11 @@ existential coordinate projection of synchronous finite-automaton relations over
   `FinDFA.projPrefixTable_succ`, `FinDFA.isTableCode_projPrefixTable`,
   `FinDFA.projPrefixTable_evalTable`, `FinDFA.primrec_projPrefixTable`: iterated `m`-coordinate
   projection table, table-code invariant, and evaluation soundness.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

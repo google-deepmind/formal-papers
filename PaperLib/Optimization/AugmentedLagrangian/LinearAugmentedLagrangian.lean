@@ -9,7 +9,7 @@ public import PaperLib.Optimization.FirstOrder.Smoothness
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import PaperLib.Optimization.FirstOrder.StronglyConvexAPG
 import Mathlib.Analysis.Calculus.Deriv.AffineMap

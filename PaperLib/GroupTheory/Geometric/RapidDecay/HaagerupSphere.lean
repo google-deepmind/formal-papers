@@ -75,6 +75,8 @@ This module develops three concrete harmonic-analysis pillars on discrete groups
 * N. P. Brown and N. Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*, Graduate
   Studies in Mathematics, vol. 88, American Mathematical Society, Providence, RI, 2008,
   doi:10.1090/gsm/088.
+* Isaac Goldbring, *Computable presentations of reduced group C*-algebras of groups with the
+  rapid decay property*, arXiv:2610.05990 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +217,7 @@ private lemma lp2_sum_apply {ι α : Type*} (s : Finset ι) (F : ι → lp (fun 
   induction s using Finset.induction_on with
   | empty => simp
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, Finset.sum_insert hat, lp.coeFn_add, Pi.add_apply, ih]
+    rw [Finset.sum_insert hat, Finset.sum_insert hat, FunLike.coe_add, Pi.add_apply, ih]
 
 private lemma lp2_sum_norm_sq_le {ι : Type*} (ξ : lp (fun _ : ι ↦ ℂ) 2) (s : Finset ι) :
     ∑ x ∈ s, ‖ξ x‖ ^ 2 ≤ ‖ξ‖ ^ 2 := by
@@ -289,7 +291,7 @@ theorem MonoidAlgebra.groupAlgebraToLeftRegular_apply (f : MonoidAlgebra ℂ G)
   conv_lhs => rw [← MonoidAlgebra.sum_coeff_single f, Finsupp.sum]
   rw [map_sum, _root_.sum_apply, lp2_sum_apply]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [PaperLib.groupAlgebraToLeftRegular_single, _root_.smul_apply, lp.coeFn_smul,
+  rw [PaperLib.groupAlgebraToLeftRegular_single, _root_.smul_apply, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul, PaperLib.leftRegularCLM_apply]
 
 private lemma norm_leftRegularCLM_le_one (g : G) : ‖PaperLib.leftRegularCLM G g‖ ≤ 1 :=
@@ -340,8 +342,8 @@ theorem Group.norm_reducedGroupCStar_fourStepWalk_eq_one_of_finite [Finite G] (a
     simp only [M, map_smul, map_add, PaperLib.groupAlgebraToLeftRegular_single, one_smul,
       _root_.smul_apply, _root_.add_apply, hleft]
     ext x
-    simp only [lp.coeFn_smul, lp.coeFn_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    norm_num
+    simp only [FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
+    ring
   exact (le_mul_iff_one_le_left hξ_pos).mp (by simpa only [hMξ] using M.le_opNorm ξ)
 
 end LeftRegularAndFiniteWalk
@@ -374,10 +376,12 @@ noncomputable def ell2SphereProj (α : Type*) (n : ℕ) :
   LinearMap.mkContinuous
     { toFun := fun ξ ↦ ⟨sphereIndFun α n ξ, memℓp_two_of_norm_le ξ (norm_sphereIndFun_le n ξ)⟩
       map_add' := fun ξ₁ ξ₂ ↦ by
-        ext w; change sphereIndFun α n (ξ₁ + ξ₂) w = _ + _
+        ext w
+        change sphereIndFun α n (ξ₁ + ξ₂) w = sphereIndFun α n ξ₁ w + sphereIndFun α n ξ₂ w
         dsimp only [sphereIndFun]; split_ifs <;> simp
       map_smul' := fun c ξ ↦ by
-        ext w; change sphereIndFun α n (c • ξ) w = c • _
+        ext w
+        change sphereIndFun α n (c • ξ) w = c • sphereIndFun α n ξ w
         dsimp only [sphereIndFun]; split_ifs <;> simp }
     1 fun ξ ↦ by rw [one_mul]; exact lp.norm_mono (by norm_num) (norm_sphereIndFun_le n ξ)
 
@@ -498,7 +502,7 @@ theorem ell2SphereProj_groupAlgebraToLeftRegular_eq_zero {α : Type*} {k m p : �
     (hξ : ∀ y : FreeGroup α, FreeGroup.wordLength y ≠ m → ξ y = 0) :
     ell2SphereProj α p (PaperLib.groupAlgebraToLeftRegular (FreeGroup α) f ξ) = 0 := by
   classical
-  ext g; rw [ell2SphereProj_def, lp.coeFn_zero, Pi.zero_apply]
+  ext g; rw [ell2SphereProj_def, FunLike.coe_zero, Pi.zero_apply]
   split_ifs with hg
   · rw [MonoidAlgebra.groupAlgebraToLeftRegular_apply]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
@@ -713,10 +717,11 @@ private lemma coeff_groupAlgebraSphereSlice {α : Type*}
     (groupAlgebraSphereSlice f k).coeff w =
       if FreeGroup.wordLength w = k then f.coeff w else 0 := by
   classical
-  rw [groupAlgebraSphereSlice, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [groupAlgebraSphereSlice, MonoidAlgebra.coeff_sum, sum_apply]
   have hterm : ∀ x : FreeGroup α,
       (MonoidAlgebra.single x (f.coeff x)).coeff w = if x = w then f.coeff x else 0 := fun x ↦ by
-    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+    rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   simp_rw [hterm]
   split_ifs with hwk
   · by_cases hmem : w ∈ f.coeff.support
@@ -746,7 +751,7 @@ private lemma sum_groupAlgebraSphereSlice {α : Type*}
     ∑ k ∈ Finset.range (f.coeff.support.sup FreeGroup.wordLength + 1),
       groupAlgebraSphereSlice f k = f := by
   ext w
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [MonoidAlgebra.coeff_sum, sum_apply]
   simp_rw [coeff_groupAlgebraSphereSlice]
   by_cases hmem : w ∈ f.coeff.support
   · rw [Finset.sum_eq_single (FreeGroup.wordLength w)]
@@ -1010,8 +1015,7 @@ private lemma leftRegular_simpleWalkFinTwo_apply (ξ : lp (fun _ : FreeGroup (Fi
       (1 / 4 : ℂ) * ∑ s : Fin 2 × Bool, ξ (mk [s] * w) := by
   rw [simpleWalkFinTwo_def, map_smul, map_add, map_add, map_add]
   simp only [PaperLib.groupAlgebraToLeftRegular_single, one_smul, smul_apply, add_apply,
-    lp.coeFn_smul, lp.coeFn_add, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
-    PaperLib.leftRegularCLM_apply, inv_inv]
+    smul_eq_mul, PaperLib.leftRegularCLM_apply, inv_inv]
   congr 1
   rw [Fintype.sum_prod_type, Fin.sum_univ_two, Fintype.sum_bool, Fintype.sum_bool]
   have h0f : mk [((0 : Fin 2), false)] = (FreeGroup.of 0)⁻¹ := by
@@ -1142,7 +1146,7 @@ theorem norm_reducedGroupCStar_simpleWalkFinTwo_le :
           kestenWeight (mk [(s.1, !s.2)] * u) * (‖ξ u‖ ^ 2 / kestenWeight u) := by
       rw [Finset.sum_image
         (f := fun u ↦ kestenWeight (mk [(s.1, !s.2)] * u) * (‖ξ u‖ ^ 2 / kestenWeight u)) hinj]
-      exact Finset.sum_congr rfl fun w _ ↦ by dsimp only; rw [← inv_mk_one s, inv_mul_cancel_left]
+      exact Finset.sum_congr rfl fun w _ ↦ by rw [← inv_mk_one s, inv_mul_cancel_left]
     rw [heq_img]
     exact Finset.sum_le_sum_of_subset_of_nonneg
       (fun _ hu ↦ Finset.mem_biUnion.mpr ⟨s, Finset.mem_univ s, hu⟩)
@@ -1222,7 +1226,7 @@ theorem le_norm_reducedGroupCStar_simpleWalkFinTwo :
       have hterm : ∀ w : FreeGroup (Fin 2),
           ((kestenWeight w : ℂ) • PaperLib.ell2Basis (FreeGroup (Fin 2)) w) x =
             if w = x then (kestenWeight x : ℂ) else 0 := fun w ↦ by
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         by_cases hwx : x = w
         · subst hwx; simp
         · have hne : w ≠ x := fun h ↦ hwx h.symm

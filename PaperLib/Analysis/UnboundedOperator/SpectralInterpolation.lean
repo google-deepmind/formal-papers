@@ -43,7 +43,7 @@ This module extends `PaperLib.Analysis.UnboundedOperator.SpectralPowers`,
   `rpow_apply_eq_tsum_of_hilbertBasis`, `rpow_zero`,
   `mem_rpow_zero_domain_iff`, `rpow_domain_le_of_le_of_nonneg`,
   `spectralPVM_proj_Iio_eq_zero_of_spectralGap`, `ae_spectralPVM_ge_of_spectralGap`,
-  `ae_diag_ge_of_spectralGap`, `zero_mem_resolventSet_of_spectralGap`,
+  `ae_diag_ge_of_spectralGap`,
   `norm_resolvent_zero_le_of_spectralGap`, `rpow_spectralGap`, `rpow_domain_eq_top_of_nonpos`,
   `mem_rpow_domain_of_nonpos_of_spectralGap`, `norm_rpow_apply_le_of_nonpos_of_spectralGap`,
   `rpow_domain_le_of_le_of_spectralGap`, `norm_rpow_le_mul_norm_rpow_of_spectralGap`,
@@ -59,6 +59,13 @@ This module extends `PaperLib.Analysis.UnboundedOperator.SpectralPowers`,
   `norm_rpow_interp_le_of_spectralGap`,
   `exists_lions_interp_equality_and_strict_euclideanSpace`,
   `exists_lions_interp_sharpness_no_spectralGap_euclideanSpace`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,26 +98,29 @@ private lemma restrictBorelSymbol_apply (f : ℝ → ℝ) (hf : Measurable f) (S
     restrictBorelSymbol f hf S hS hM r = S.indicator (fun t ↦ (f t : ℂ)) r :=
   BoundedBorelFunction.ofFunction_apply ..
 
-private lemma indicator_mul_borelCutSymbol_eq {f : ℝ → ℝ} (hf : Measurable f) {S : Set ℝ}
+private lemma indicator_mul_truncate_eq {f : ℝ → ℝ} (hf : Measurable f) {S : Set ℝ}
     (hS : MeasurableSet S) {M : ℝ} (hM : ∀ r ∈ S, |f r| ≤ M) {n : ℕ}
     (hn : max M 0 ≤ (n : ℝ)) :
-    BoundedBorelFunction.indicator S hS 1 * borelCutSymbol f hf n =
+    BoundedBorelFunction.indicator S hS 1 *
+        BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+          (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ) =
       restrictBorelSymbol f hf S hS hM := by
   ext r
-  simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-    borelCutSymbol_apply, restrictBorelSymbol_apply]
+  simp only [_root_.mul_apply, BoundedBorelFunction.indicator_apply,
+    BoundedBorelFunction.truncate_apply, Set.indicator_apply, Set.mem_ofPred_eq,
+    Complex.norm_real, Real.norm_eq_abs, restrictBorelSymbol_apply]
   by_cases hr : r ∈ S
   · have hle : |f r| ≤ (n : ℝ) := (hM r hr).trans ((le_max_left M 0).trans hn)
-    simp [Set.indicator_of_mem hr, hle]
-  · simp [Set.indicator_of_notMem hr]
+    simp [hr, hle]
+  · simp [hr]
 
 private lemma rpow_apply_eq_borelFunc {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hB_nn : B.IsNonnegative) (p : ℝ) (x : (B.rpow hB hB_nn p).domain) :
     B.rpow hB hB_nn p x =
       B.borelFunc hB (fun r : ℝ ↦ (max r 0) ^ p) (measurable_max_zero_rpow p)
-        ⟨(x : H), (rpow_def B hB hB_nn p) ▸ x.2⟩ :=
-  (LinearPMap.ext_iff.mp (rpow_def B hB hB_nn p)).2 (hf := x.2)
-    (hg := (rpow_def B hB hB_nn p) ▸ x.2)
+        ⟨(x : H), (rpow_def B hB hB_nn p) ▸ x.property⟩ :=
+  (LinearPMap.ext_iff.mp (rpow_def B hB hB_nn p)).2 (hf := x.property)
+    (hg := (rpow_def B hB hB_nn p) ▸ x.property)
 
 private lemma proj_rpow_apply_eq_integral {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hB_nn : B.IsNonnegative) (p : ℝ) {S : Set ℝ} (hS : MeasurableSet S) {M : ℝ}
@@ -121,19 +131,20 @@ private lemma proj_rpow_apply_eq_integral {B : H →ₗ.[ℂ] H} (hB : IsSelfAdj
         (x : H) := by
   set P := B.spectralPVM hB
   rw [rpow_apply_eq_borelFunc]
-  have ht1 : Tendsto (fun n : ℕ ↦ P.proj S hS (P.integral (borelCutSymbol (fun r ↦ (max r 0) ^ p)
-        (measurable_max_zero_rpow p) n) (x : H)))
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (((max r 0) ^ p : ℝ) : ℂ))
+      (Complex.continuous_ofReal.measurable.comp (measurable_max_zero_rpow p)) (n : ℝ)
+  have ht1 : Tendsto (fun n : ℕ ↦ P.proj S hS (P.integral (cut n) (x : H)))
       atTop (𝓝 (P.proj S hS (B.borelFunc hB (fun r ↦ (max r 0) ^ p)
-        (measurable_max_zero_rpow p) ⟨(x : H), (rpow_def B hB hB_nn p) ▸ x.2⟩))) :=
+        (measurable_max_zero_rpow p) ⟨(x : H), (rpow_def B hB hB_nn p) ▸ x.property⟩))) :=
     ((P.proj S hS).continuous.tendsto _).comp (tendsto_borelFunc_apply hB _ _)
   obtain ⟨N, hN⟩ := exists_nat_ge (max M 0)
-  have ht2 : Tendsto (fun n : ℕ ↦ P.proj S hS (P.integral (borelCutSymbol (fun r ↦ (max r 0) ^ p)
-        (measurable_max_zero_rpow p) n) (x : H)))
+  have ht2 : Tendsto (fun n : ℕ ↦ P.proj S hS (P.integral (cut n) (x : H)))
       atTop (𝓝 (P.integral (restrictBorelSymbol (fun r ↦ (max r 0) ^ p)
         (measurable_max_zero_rpow p) S hS hM) (x : H))) := by
     refine tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_
     rw [← P.integral_indicator hS, ← mul_apply_eq_comp, ← map_mul,
-      indicator_mul_borelCutSymbol_eq (measurable_max_zero_rpow p) hS hM
+      indicator_mul_truncate_eq (measurable_max_zero_rpow p) hS hM
         (hN.trans (Nat.cast_le.mpr hn))]
   exact tendsto_nhds_unique ht1 ht2
 
@@ -313,9 +324,8 @@ theorem rpow_eigenbasis_apply {ι : Type*} {B : H →ₗ.[ℂ] H} (hB : IsSelfAd
   have ht := tendsto_rpow_apply hB hB_nn p ⟨e i, rpow_eigenbasis_mem_domain hB hB_nn e he p i⟩
   obtain ⟨N, hN⟩ := exists_nat_ge |(Λ i) ^ p|
   refine tendsto_nhds_unique ht (tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_)
-  rw [spectralPVM_eq_realSpectralPVM hB, integral_realSpectralPVM_eigenbasis hB e he,
-    borelCutSymbol_apply, max_eq_left hΛ]
-  simp [hN.trans (Nat.cast_le.mpr hn)]
+  rw [spectralPVM_eq_realSpectralPVM hB, integral_realSpectralPVM_eigenbasis hB e he]
+  simp [BoundedBorelFunction.truncate_apply, max_eq_left hΛ, hN.trans (Nat.cast_le.mpr hn)]
 
 /-- Eigenbasis coordinate formula for `B^p`:
 `⟪e i, B^p x⟫_ℂ = ((Λ i) ^ p : ℂ) * ⟪e i, x⟫_ℂ`. -/
@@ -335,7 +345,7 @@ theorem norm_sq_rpow_apply_eq_tsum_of_hilbertBasis {ι : Type*} {B : H →ₗ.[�
     (he : ∀ i, ∃ h : e i ∈ B.domain, B ⟨e i, h⟩ = (Λ i : ℂ) • e i) (p : ℝ)
     (x : (B.rpow hB hB_nn p).domain) :
     ‖B.rpow hB hB_nn p x‖ ^ 2 = ∑' i : ι, ((Λ i) ^ p) ^ 2 * ‖⟪e i, (x : H)⟫_ℂ‖ ^ 2 := by
-  rw [← (e.hasSum_norm_sq_inner (B.rpow hB hB_nn p x)).tsum_eq]
+  rw [← (e.hasSum_norm_inner_sq (B.rpow hB hB_nn p x)).tsum_eq]
   refine tsum_congr fun i ↦ ?_
   have hΛ : 0 ≤ Λ i := eigenvalue_nonneg_of_isNonnegative hB_nn e he i
   rw [inner_eigenbasis_rpow_apply hB hB_nn e he p x i, norm_mul, Complex.norm_real,
@@ -471,13 +481,6 @@ private lemma mul_norm_le_norm_zero_smul_sub {B : H →ₗ.[ℂ] H} {c : ℝ}
       (hgap x).trans ((Complex.re_le_norm _).trans (norm_inner_le_norm _ _))
     exact le_of_mul_le_mul_left (by nlinarith) hpos
 
-/-- Under a positive spectral gap `0 < c`, `0` belongs to `B.resolventSet`. -/
-theorem zero_mem_resolventSet_of_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
-    {c : ℝ} (hc : 0 < c)
-    (hgap : ∀ x : B.domain, c * ‖(x : H)‖ ^ 2 ≤ (⟪(x : H), B x⟫_ℂ).re) :
-    (0 : ℂ) ∈ B.resolventSet :=
-  hB.mem_resolventSet_of_norm_le hc (mul_norm_le_norm_zero_smul_sub hgap)
-
 /-- Under a positive spectral gap `0 < c`, `‖B.resolvent 0‖ ≤ c⁻¹`. -/
 theorem norm_resolvent_zero_le_of_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     {c : ℝ} (hc : 0 < c)
@@ -486,7 +489,7 @@ theorem norm_resolvent_zero_le_of_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSel
   hB.norm_resolvent_le_of_norm_le hc (mul_norm_le_norm_zero_smul_sub hgap)
 
 /-- **Spectral-gap propagation to nonnegative fractional powers:** if `B` has spectral gap `0 < c`
-and `0 ≤ p`, then `B ^ p` has spectral gap `c ^ p > 0`, `0 ∈ (B ^ p).resolventSet`, and
+and `0 ≤ p`, then `B ^ p` has spectral gap `c ^ p > 0`, `0 ∈ (B ^ p).continuousResolventSet`, and
 `‖(B ^ p).resolvent 0‖ ≤ (c ^ p)⁻¹`. -/
 theorem rpow_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) (hB_nn : B.IsNonnegative)
     {c : ℝ} (hc : 0 < c)
@@ -495,7 +498,7 @@ theorem rpow_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) (hB_nn : 
     0 < c ^ p ∧
       (∀ x : (B.rpow hB hB_nn p).domain,
         c ^ p * ‖(x : H)‖ ^ 2 ≤ (⟪(x : H), B.rpow hB hB_nn p x⟫_ℂ).re) ∧
-      (0 : ℂ) ∈ (B.rpow hB hB_nn p).resolventSet ∧
+      (0 : ℂ) ∈ (B.rpow hB hB_nn p).continuousResolventSet ∧
       ‖(B.rpow hB hB_nn p).resolvent 0‖ ≤ (c ^ p)⁻¹ := by
   have hcp : 0 < c ^ p := Real.rpow_pos_of_pos hc p
   have hgap_p : ∀ x : (B.rpow hB hB_nn p).domain,
@@ -504,7 +507,7 @@ theorem rpow_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) (hB_nn : 
     rw [inner_rpow_self hB hB_nn p x, integral_complex_ofReal, Complex.ofReal_re]
     have hint : Integrable (fun r : ℝ ↦ (max r 0) ^ p) ((B.spectralPVM hB).diag (x : H)) := by
       refine ((integrable_const (1 : ℝ)).add
-        ((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.2)).mono'
+        ((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.property)).mono'
         (measurable_max_zero_rpow p).aestronglyMeasurable (Eventually.of_forall fun r ↦ ?_)
       rw [Real.norm_of_nonneg (Real.rpow_nonneg (le_max_right r 0) p), Pi.add_apply]
       nlinarith [sq_nonneg ((max r 0) ^ p - 1)]
@@ -514,7 +517,9 @@ theorem rpow_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B) (hB_nn : 
         exact Real.rpow_le_rpow hc.le hr hp)
     simpa [integral_const, smul_eq_mul, (B.spectralPVM hB).diag_real_univ, mul_comm] using hle
   have hBp := isSelfAdjoint_rpow hB hB_nn p
-  exact ⟨hcp, hgap_p, zero_mem_resolventSet_of_spectralGap hBp hcp hgap_p,
+  exact ⟨hcp, hgap_p, by
+    simpa using hBp.ofReal_mem_continuousResolventSet_of_lt
+      (fun x ↦ by rw [hBp.isFormalAdjoint x x]; exact hgap_p x) hcp,
     norm_resolvent_zero_le_of_spectralGap hBp hcp hgap_p⟩
 
 /-- Under a positive spectral gap `0 < c`, every nonpositive power `B ^ p` (`p ≤ 0`) has full
@@ -550,7 +555,7 @@ theorem norm_rpow_apply_le_of_nonpos_of_spectralGap {B : H →ₗ.[ℂ] H} (hB :
     ‖B.rpow hB hB_nn p x‖ ≤ c ^ p * ‖(x : H)‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   rw [norm_sq_rpow_apply, mul_pow]
-  have hle := integral_mono_ae ((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.2)
+  have hle := integral_mono_ae ((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.property)
     (integrable_const ((c ^ p) ^ 2))
     ((ae_diag_ge_of_spectralGap hB hgap (x : H)).mono fun r hr ↦ by
       dsimp only; rw [max_eq_left (hc.le.trans hr)]
@@ -578,14 +583,15 @@ theorem norm_rpow_le_mul_norm_rpow_of_spectralGap {B : H →ₗ.[ℂ] H} (hB : I
     (hB_nn : B.IsNonnegative) {c : ℝ} (hc : 0 < c)
     (hgap : ∀ x : B.domain, c * ‖(x : H)‖ ^ 2 ≤ (⟪(x : H), B x⟫_ℂ).re)
     {p q : ℝ} (hqp : q ≤ p) (x : (B.rpow hB hB_nn p).domain) :
-    ‖B.rpow hB hB_nn q ⟨(x : H), rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hqp x.2⟩‖ ≤
+    ‖B.rpow hB hB_nn q ⟨(x : H), rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hqp
+        x.property⟩‖ ≤
       c ^ (q - p) * ‖B.rpow hB hB_nn p x‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   rw [norm_sq_rpow_apply, mul_pow, norm_sq_rpow_apply, ← integral_const_mul]
   exact integral_mono_ae
     ((mem_rpow_domain_iff hB hB_nn q (x : H)).mp
-      (rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hqp x.2))
-    (((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.2).const_mul ((c ^ (q - p)) ^ 2))
+      (rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hqp x.property))
+    (((mem_rpow_domain_iff hB hB_nn p (x : H)).mp x.property).const_mul ((c ^ (q - p)) ^ 2))
     ((ae_diag_ge_of_spectralGap hB hgap (x : H)).mono fun r hr ↦
       rpow_sq_le_of_spectralGap hc hr hqp)
 
@@ -603,41 +609,45 @@ theorem diag_borelFunc_apply {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
       ((B.spectralPVM hB).diag (x : H)).withDensity fun r ↦ ENNReal.ofReal ((f r) ^ 2) := by
   set P := B.spectralPVM hB
   refine Measure.ext fun S hS ↦ ?_
-  have ht1 : Tendsto (fun n : ℕ ↦ ‖P.proj S hS (P.integral (borelCutSymbol f hf n) (x : H))‖ ^ 2)
+  let cut : ℕ → BoundedBorelFunction ℝ := fun n ↦
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) (n : ℝ)
+  have ht1 : Tendsto (fun n : ℕ ↦ ‖P.proj S hS (P.integral (cut n) (x : H))‖ ^ 2)
       atTop (𝓝 (‖P.proj S hS (B.borelFunc hB f hf x)‖ ^ 2)) :=
     (((P.proj S hS).continuous.tendsto _).comp (tendsto_borelFunc_apply hB hf x)).norm.pow 2
   have ht2 : Tendsto (fun n : ℕ ↦
-        ∫ r : ℝ, S.indicator (fun t ↦ ‖borelCutSymbol f hf n t‖ ^ 2) r ∂(P.diag (x : H)))
+        ∫ r : ℝ, S.indicator (fun t ↦ ‖cut n t‖ ^ 2) r ∂(P.diag (x : H)))
       atTop (𝓝 (∫ r : ℝ, S.indicator (fun t ↦ (f t) ^ 2) r ∂(P.diag (x : H)))) := by
     refine tendsto_integral_of_dominated_convergence (fun r ↦ (f r) ^ 2)
-      (fun n ↦
-        ((borelCutSymbol f hf n).measurable.norm.pow_const 2).aestronglyMeasurable.indicator hS)
-      ((mem_borelFunc_domain_iff hB hf (x : H)).mp x.2)
+      (fun n ↦ ((cut n).measurable.norm.pow_const 2).aestronglyMeasurable.indicator hS)
+      ((mem_borelFunc_domain_iff hB hf (x : H)).mp x.property)
       (fun n ↦ Eventually.of_forall fun r ↦ by
         by_cases hr : r ∈ S
-        · rw [Set.indicator_of_mem hr, Real.norm_of_nonneg (sq_nonneg _), borelCutSymbol_apply]
-          split_ifs <;> simp [Complex.norm_real, sq_nonneg]
+        · rw [Set.indicator_of_mem hr, Real.norm_of_nonneg (sq_nonneg _)]
+          simp only [cut, BoundedBorelFunction.truncate_apply, Set.indicator_apply,
+            Set.mem_ofPred_eq, Complex.norm_real, Real.norm_eq_abs]
+          split_ifs <;> simp [sq_nonneg]
         · rw [Set.indicator_of_notMem hr, norm_zero]; exact sq_nonneg _)
       (Eventually.of_forall fun r ↦ by
         by_cases hr : r ∈ S
         · obtain ⟨N, hN⟩ := exists_nat_ge |f r|
           refine tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_
-          simp [Set.indicator_of_mem hr, borelCutSymbol_apply,
-            hN.trans (Nat.cast_le.mpr hn), Complex.norm_real]
+          simp only [Set.indicator_of_mem hr, cut, BoundedBorelFunction.truncate_apply,
+            Set.indicator_apply, Set.mem_ofPred_eq, Complex.norm_real, Real.norm_eq_abs,
+            hN.trans (Nat.cast_le.mpr hn), ↓reduceIte, sq_abs]
         · simp [Set.indicator_of_notMem hr])
-  have heq : (fun n : ℕ ↦ ‖P.proj S hS (P.integral (borelCutSymbol f hf n) (x : H))‖ ^ 2) =
-      fun n : ℕ ↦ ∫ r : ℝ,
-        S.indicator (fun t ↦ ‖borelCutSymbol f hf n t‖ ^ 2) r ∂(P.diag (x : H)) := by
+  have heq : (fun n : ℕ ↦ ‖P.proj S hS (P.integral (cut n) (x : H))‖ ^ 2) =
+      fun n : ℕ ↦ ∫ r : ℝ, S.indicator (fun t ↦ ‖cut n t‖ ^ 2) r ∂(P.diag (x : H)) := by
     funext n
     rw [← P.integral_indicator hS, ← mul_apply_eq_comp, ← map_mul, P.norm_sq_integral_apply]
     refine integral_congr_ae (Eventually.of_forall fun r ↦ ?_)
-    by_cases hr : r ∈ S <;> simp [hr]
+    by_cases hr : r ∈ S <;> simp [hr, BoundedBorelFunction.indicator_apply]
   rw [heq] at ht1
   have hnorm_eq : ‖P.proj S hS (B.borelFunc hB f hf x)‖ ^ 2 =
       ∫ r : ℝ, S.indicator (fun t ↦ (f t) ^ 2) r ∂(P.diag (x : H)) :=
     tendsto_nhds_unique ht1 ht2
   have hint_s : Integrable (S.indicator fun t ↦ (f t) ^ 2) (P.diag (x : H)) :=
-    ((mem_borelFunc_domain_iff hB hf (x : H)).mp x.2).indicator hS
+    ((mem_borelFunc_domain_iff hB hf (x : H)).mp x.property).indicator hS
   have hlt :
       ∫⁻ r : ℝ, ENNReal.ofReal (S.indicator (fun t ↦ (f t) ^ 2) r) ∂(P.diag (x : H)) ≠ ⊤ := by
     have hfin : ∫⁻ r : ℝ, ‖S.indicator (fun t ↦ (f t) ^ 2) r‖ₑ ∂(P.diag (x : H)) < ⊤ := hint_s.2
@@ -713,9 +723,10 @@ private lemma inner_rpow_rpow_eq_of_ae {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoin
       by_cases ht : t ∈ S n <;> simp [ht]
     have hprod : ⇑(fp * fq) =ᶠ[P.ae] ⇑(fr * fs) := by
       filter_upwards [hmul] with t ht
-      simp only [fp, fq, fr, fs, BoundedBorelFunction.mul_apply, restrictBorelSymbol_apply]
+      simp only [fp, fq, fr, fs, _root_.mul_apply, restrictBorelSymbol_apply]
       by_cases htS : t ∈ S n
-      · simp [Set.indicator_of_mem htS, ← Complex.ofReal_mul, ht]
+      · simp only [Set.indicator_of_mem htS, ← Complex.ofReal_mul]
+        exact congrArg Complex.ofReal ht
       · simp [Set.indicator_of_notMem htS]
     have hside (a b : ℝ) (ua : (B.rpow hB hB_nn a).domain) (vb : (B.rpow hB hB_nn b).domain)
         {Ma Mb : ℝ} (hMa : ∀ t ∈ S n, |(max t 0) ^ a| ≤ Ma)
@@ -803,9 +814,10 @@ theorem rpow_rpow_mem_domain_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoin
     (hB_nn : B.IsNonnegative) {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
     (x : (B.rpow hB hB_nn (p + q)).domain) :
     B.rpow hB hB_nn q
-        ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq (le_add_of_nonneg_left hp) x.2⟩ ∈
+        ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq
+            (le_add_of_nonneg_left hp) x.property⟩ ∈
       (B.rpow hB hB_nn p).domain :=
-  (rpow_rpow_mem_domain_iff_of_nonneg hB hB_nn hp hq _).mpr x.2
+  (rpow_rpow_mem_domain_iff_of_nonneg hB hB_nn hp hq _).mpr x.property
 
 /-- **Semigroup composition law for nonnegative fractional powers:** if `0 ≤ p`, `0 ≤ q`, and
 `x ∈ dom(B^(p + q))`, then `B^p (B^q x) = B^(p + q) x`. -/
@@ -814,7 +826,8 @@ theorem rpow_rpow_apply_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (x : (B.rpow hB hB_nn (p + q)).domain) :
     B.rpow hB hB_nn p
         ⟨B.rpow hB hB_nn q
-          ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq (le_add_of_nonneg_left hp) x.2⟩,
+          ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq
+              (le_add_of_nonneg_left hp) x.property⟩,
           rpow_rpow_mem_domain_of_nonneg hB hB_nn hp hq x⟩ =
       B.rpow hB hB_nn (p + q) x :=
   rpow_rpow_apply_of_ae hB hB_nn
@@ -824,7 +837,8 @@ theorem rpow_rpow_apply_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (fun _ ↦ ⟨_, fun r hr ↦ rpow_max_zero_bdd_Icc hq r hr⟩)
     (fun _ ↦ ⟨_, fun r hr ↦ rpow_max_zero_bdd_Icc (add_nonneg hp hq) r hr⟩)
     (tendsto_spectralProj_Icc hB)
-    ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq (le_add_of_nonneg_left hp) x.2⟩ x.2
+    ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq
+        (le_add_of_nonneg_left hp) x.property⟩ x.property
 
 /-- Domain equivalence for iterated fractional powers with arbitrary exponents `p, q : ℝ` under a
 positive spectral gap `0 < c`. -/
@@ -880,9 +894,9 @@ theorem rpow_rpow_apply_of_nonneg_left_of_spectralGap {B : H →ₗ.[ℂ] H} (hB
         B.rpow hB hB_nn p ⟨B.rpow hB hB_nn q ⟨(x : H), hxq⟩, hxpq⟩ =
           B.rpow hB hB_nn (p + q) x := by
   have hxq : (x : H) ∈ (B.rpow hB hB_nn q).domain :=
-    rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (le_add_of_nonneg_left hp) x.2
-  exact ⟨hxq, rpow_rpow_mem_domain_of_spectralGap hB hB_nn hc hgap p q ⟨(x : H), hxq⟩ x.2,
-    rpow_rpow_apply_of_spectralGap hB hB_nn hc hgap p q ⟨(x : H), hxq⟩ x.2⟩
+    rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (le_add_of_nonneg_left hp) x.property
+  exact ⟨hxq, rpow_rpow_mem_domain_of_spectralGap hB hB_nn hc hgap p q ⟨(x : H), hxq⟩ x.property,
+    rpow_rpow_apply_of_spectralGap hB hB_nn hc hgap p q ⟨(x : H), hxq⟩ x.property⟩
 
 /-- **Four-exponent inner-product splitting for nonnegative fractional powers:** for
 `0 ≤ p, q, r, s` with `p + q = r + s`, `⟪B^p u, B^q v⟫_ℂ = ⟪B^r u, B^s v⟫_ℂ`. -/
@@ -932,11 +946,13 @@ theorem inner_rpow_rpow_eq_inner_rpow_add_of_nonneg {B : H →ₗ.[ℂ] H} (hB :
     (u : (B.rpow hB hB_nn p).domain) (v : (B.rpow hB hB_nn (p + q)).domain) :
     ⟪B.rpow hB hB_nn p u,
         B.rpow hB hB_nn q
-          ⟨(v : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq (le_add_of_nonneg_left hp) v.2⟩⟫_ℂ =
+          ⟨(v : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq
+              (le_add_of_nonneg_left hp) v.property⟩⟫_ℂ =
       ⟪(u : H), B.rpow hB hB_nn (p + q) v⟫_ℂ := by
   have h1 := inner_rpow_rpow_eq_of_add_eq_of_nonneg hB hB_nn hp hq le_rfl
     (add_nonneg hp hq) (zero_add (p + q)).symm u ((mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial)
-    ⟨(v : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq (le_add_of_nonneg_left hp) v.2⟩ v.2
+    ⟨(v : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hq
+        (le_add_of_nonneg_left hp) v.property⟩ v.property
   simpa only [rpow_zero_apply] using h1
 
 /-- Under spectral gap `0 < c`, for any `p, q : ℝ`, `u ∈ dom(B^p)`, and
@@ -960,12 +976,12 @@ theorem inner_rpow_eq_inner_rpow_half_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsS
     ⟪B.rpow hB hB_nn σ u, (v : H)⟫_ℂ =
       ⟪B.rpow hB hB_nn (σ / 2)
           ⟨(u : H), rpow_domain_le_of_le_of_nonneg hB hB_nn (div_nonneg hσ zero_le_two)
-            (half_le_self hσ) u.2⟩,
+            (half_le_self hσ) u.property⟩,
         B.rpow hB hB_nn (σ / 2) v⟫_ℂ := by
   have hhalf : 0 ≤ σ / 2 := div_nonneg hσ zero_le_two
   have h1 := inner_rpow_rpow_eq_of_add_eq_of_nonneg hB hB_nn hσ le_rfl hhalf hhalf
-    (by ring) u (rpow_domain_le_of_le_of_nonneg hB hB_nn hhalf (half_le_self hσ) u.2)
-    ⟨(v : H), (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩ v.2
+    (by ring) u (rpow_domain_le_of_le_of_nonneg hB hB_nn hhalf (half_le_self hσ) u.property)
+    ⟨(v : H), (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩ v.property
   simpa only [rpow_zero_apply] using h1
 
 /-- Under a positive spectral gap `0 < c`, every vector in `dom(B^σ)` also lies in
@@ -988,12 +1004,12 @@ theorem inner_rpow_eq_inner_rpow_half_of_spectralGap {B : H →ₗ.[ℂ] H} (hB 
     (σ : ℝ) (u : (B.rpow hB hB_nn σ).domain) (v : (B.rpow hB hB_nn (σ / 2)).domain) :
     ⟪B.rpow hB hB_nn σ u, (v : H)⟫_ℂ =
       ⟪B.rpow hB hB_nn (σ / 2)
-          ⟨(u : H), mem_rpow_half_domain_of_spectralGap hB hB_nn hc hgap u.2⟩,
+          ⟨(u : H), mem_rpow_half_domain_of_spectralGap hB hB_nn hc hgap u.property⟩,
         B.rpow hB hB_nn (σ / 2) v⟫_ℂ := by
   have h1 := inner_rpow_rpow_eq_of_add_eq_of_spectralGap hB hB_nn hc hgap
     (p := σ) (q := 0) (r := σ / 2) (s := σ / 2) (by ring)
-    u (mem_rpow_half_domain_of_spectralGap hB hB_nn hc hgap u.2)
-    ⟨(v : H), (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩ v.2
+    u (mem_rpow_half_domain_of_spectralGap hB hB_nn hc hgap u.property)
+    ⟨(v : H), (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩ v.property
   simpa only [rpow_zero_apply] using h1
 
 /-- Operator shift splitting in inner products for `1 ≤ α`:
@@ -1004,14 +1020,15 @@ theorem inner_rpow_left_eq_apply_right_of_nonneg {B : H →ₗ.[ℂ] H} (hB : Is
     ⟪B.rpow hB hB_nn α u, (v : H)⟫_ℂ =
       ⟪B.rpow hB hB_nn (α - 1)
           ⟨(u : H), rpow_domain_le_of_le_of_nonneg hB hB_nn (sub_nonneg.mpr hα)
-            (sub_le_self α zero_le_one) u.2⟩,
+            (sub_le_self α zero_le_one) u.property⟩,
         B v⟫_ℂ := by
-  have hv1 : (v : H) ∈ (B.rpow hB hB_nn 1).domain := by rw [rpow_one hB hB_nn]; exact v.2
+  have hv1 : (v : H) ∈ (B.rpow hB hB_nn 1).domain := by rw [rpow_one hB hB_nn]; exact v.property
   have hB_eq : B.rpow hB hB_nn 1 ⟨(v : H), hv1⟩ = B v :=
-    (LinearPMap.ext_iff.mp (rpow_one hB hB_nn)).2 (hf := hv1) (hg := v.2)
+    (LinearPMap.ext_iff.mp (rpow_one hB hB_nn)).2 (hf := hv1) (hg := v.property)
   have h1 := inner_rpow_rpow_eq_of_add_eq_of_nonneg hB hB_nn (by linarith) le_rfl
     (sub_nonneg.mpr hα) zero_le_one (by ring)
-    u (rpow_domain_le_of_le_of_nonneg hB hB_nn (sub_nonneg.mpr hα) (sub_le_self α zero_le_one) u.2)
+    u (rpow_domain_le_of_le_of_nonneg hB hB_nn (sub_nonneg.mpr hα)
+        (sub_le_self α zero_le_one) u.property)
     ⟨(v : H), (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩ hv1
   simpa only [rpow_zero_apply, hB_eq] using h1
 
@@ -1024,14 +1041,14 @@ theorem inner_rpow_left_eq_apply_right_of_spectralGap {B : H →ₗ.[ℂ] H} (hB
     ⟪B.rpow hB hB_nn α u, (v : H)⟫_ℂ =
       ⟪B.rpow hB hB_nn (α - 1)
           ⟨(u : H), rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap
-            (sub_le_self α zero_le_one) u.2⟩,
+            (sub_le_self α zero_le_one) u.property⟩,
         B v⟫_ℂ := by
-  have hv1 : (v : H) ∈ (B.rpow hB hB_nn 1).domain := by rw [rpow_one hB hB_nn]; exact v.2
+  have hv1 : (v : H) ∈ (B.rpow hB hB_nn 1).domain := by rw [rpow_one hB hB_nn]; exact v.property
   have hB_eq : B.rpow hB hB_nn 1 ⟨(v : H), hv1⟩ = B v :=
-    (LinearPMap.ext_iff.mp (rpow_one hB hB_nn)).2 (hf := hv1) (hg := v.2)
+    (LinearPMap.ext_iff.mp (rpow_one hB hB_nn)).2 (hf := hv1) (hg := v.property)
   have h1 := inner_rpow_rpow_eq_of_add_eq_of_spectralGap hB hB_nn hc hgap
     (p := α) (q := 0) (r := α - 1) (s := 1) (by ring)
-    u (rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (sub_le_self α zero_le_one) u.2)
+    u (rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (sub_le_self α zero_le_one) u.property)
     ⟨(v : H), (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩ hv1
   simpa only [rpow_zero_apply, hB_eq] using h1
 
@@ -1147,18 +1164,18 @@ theorem norm_rpow_interp_le_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint
     (hB_nn : B.IsNonnegative) {α β γ : ℝ} (hα : 0 ≤ α) (hαβ : α < β) (hβγ : β < γ)
     (x : (B.rpow hB hB_nn γ).domain) :
     ‖B.rpow hB hB_nn β ⟨(x : H),
-        rpow_domain_le_of_le_of_nonneg hB hB_nn (hα.trans hαβ.le) hβγ.le x.2⟩‖ ≤
+        rpow_domain_le_of_le_of_nonneg hB hB_nn (hα.trans hαβ.le) hβγ.le x.property⟩‖ ≤
       ‖B.rpow hB hB_nn α ⟨(x : H),
-        rpow_domain_le_of_le_of_nonneg hB hB_nn hα (hαβ.le.trans hβγ.le) x.2⟩‖ ^
+        rpow_domain_le_of_le_of_nonneg hB hB_nn hα (hαβ.le.trans hβγ.le) x.property⟩‖ ^
         ((γ - β) / (γ - α)) *
       ‖B.rpow hB hB_nn γ x‖ ^ ((β - α) / (γ - α)) := by
-  have hβ_mem := rpow_domain_le_of_le_of_nonneg hB hB_nn (hα.trans hαβ.le) hβγ.le x.2
-  have hα_mem := rpow_domain_le_of_le_of_nonneg hB hB_nn hα (hαβ.le.trans hβγ.le) x.2
+  have hβ_mem := rpow_domain_le_of_le_of_nonneg hB hB_nn (hα.trans hαβ.le) hβγ.le x.property
+  have hα_mem := rpow_domain_le_of_le_of_nonneg hB hB_nn hα (hαβ.le.trans hβγ.le) x.property
   have hint := integral_rpow_interp_le hαβ hβγ
     (Eventually.of_forall fun r ↦ rpow_interp_identity_of_nonneg hα hαβ hβγ r)
     ((mem_rpow_domain_iff hB hB_nn α (x : H)).mp hα_mem)
     ((mem_rpow_domain_iff hB hB_nn β (x : H)).mp hβ_mem)
-    ((mem_rpow_domain_iff hB hB_nn γ (x : H)).mp x.2)
+    ((mem_rpow_domain_iff hB hB_nn γ (x : H)).mp x.property)
   rwa [← norm_sq_rpow_apply hB hB_nn α ⟨(x : H), hα_mem⟩,
     ← norm_sq_rpow_apply hB hB_nn β ⟨(x : H), hβ_mem⟩,
     ← norm_sq_rpow_apply hB hB_nn γ x,
@@ -1170,7 +1187,7 @@ theorem norm_rpow_interp_le_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint
 theorem norm_rpow_interp_zero_le_of_nonneg {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hB_nn : B.IsNonnegative) {β γ : ℝ} (hβ : 0 < β) (hβγ : β < γ)
     (x : (B.rpow hB hB_nn γ).domain) :
-    ‖B.rpow hB hB_nn β ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hβ.le hβγ.le x.2⟩‖ ≤
+    ‖B.rpow hB hB_nn β ⟨(x : H), rpow_domain_le_of_le_of_nonneg hB hB_nn hβ.le hβγ.le x.property⟩‖ ≤
       ‖(x : H)‖ ^ ((γ - β) / γ) * ‖B.rpow hB hB_nn γ x‖ ^ (β / γ) := by
   simpa only [sub_zero, rpow_zero_apply] using
     norm_rpow_interp_le_of_nonneg hB hB_nn le_rfl hβ hβγ x
@@ -1183,19 +1200,20 @@ theorem norm_rpow_interp_le_of_spectralGap {B : H →ₗ.[ℂ] H} (hB : IsSelfAd
     (hgap : ∀ x : B.domain, c * ‖(x : H)‖ ^ 2 ≤ (⟪(x : H), B x⟫_ℂ).re)
     {α β γ : ℝ} (hαβ : α < β) (hβγ : β < γ) (x : (B.rpow hB hB_nn γ).domain) :
     ‖B.rpow hB hB_nn β ⟨(x : H),
-        rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hβγ.le x.2⟩‖ ≤
+        rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hβγ.le x.property⟩‖ ≤
       ‖B.rpow hB hB_nn α ⟨(x : H),
-        rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (hαβ.le.trans hβγ.le) x.2⟩‖ ^
+        rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (hαβ.le.trans hβγ.le) x.property⟩‖ ^
         ((γ - β) / (γ - α)) *
       ‖B.rpow hB hB_nn γ x‖ ^ ((β - α) / (γ - α)) := by
-  have hβ_mem := rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hβγ.le x.2
-  have hα_mem := rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap (hαβ.le.trans hβγ.le) x.2
+  have hβ_mem := rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap hβγ.le x.property
+  have hα_mem := rpow_domain_le_of_le_of_spectralGap hB hB_nn hc hgap
+      (hαβ.le.trans hβγ.le) x.property
   have hint := integral_rpow_interp_le hαβ hβγ
     ((ae_diag_ge_of_spectralGap hB hgap (x : H)).mono fun r hr ↦
       rpow_interp_identity_of_pos hαβ hβγ (hc.trans_le hr))
     ((mem_rpow_domain_iff hB hB_nn α (x : H)).mp hα_mem)
     ((mem_rpow_domain_iff hB hB_nn β (x : H)).mp hβ_mem)
-    ((mem_rpow_domain_iff hB hB_nn γ (x : H)).mp x.2)
+    ((mem_rpow_domain_iff hB hB_nn γ (x : H)).mp x.property)
   rwa [← norm_sq_rpow_apply hB hB_nn α ⟨(x : H), hα_mem⟩,
     ← norm_sq_rpow_apply hB hB_nn β ⟨(x : H), hβ_mem⟩,
     ← norm_sq_rpow_apply hB hB_nn γ x,
@@ -1303,14 +1321,14 @@ theorem exists_lions_interp_equality_and_strict_euclideanSpace :
               (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩‖ =
             ‖B.rpow hB hB_nn (-1) ⟨(x₁ : EuclideanSpace ℂ (Fin 2)),
                 rpow_domain_le_of_le_of_spectralGap hB hB_nn zero_lt_one hgap
-                  (by norm_num) x₁.2⟩‖ ^ (((1 : ℝ) - 0) / (1 - (-1))) *
+                  (by norm_num) x₁.property⟩‖ ^ (((1 : ℝ) - 0) / (1 - (-1))) *
               ‖B.rpow hB hB_nn 1 x₁‖ ^ (((0 : ℝ) - (-1)) / (1 - (-1)))) ∧
         (∃ x₂ : (B.rpow hB hB_nn 1).domain, (x₂ : EuclideanSpace ℂ (Fin 2)) ≠ 0 ∧
           ‖B.rpow hB hB_nn 0 ⟨(x₂ : EuclideanSpace ℂ (Fin 2)),
               (mem_rpow_zero_domain_iff hB hB_nn _).mpr trivial⟩‖ <
             ‖B.rpow hB hB_nn (-1) ⟨(x₂ : EuclideanSpace ℂ (Fin 2)),
                 rpow_domain_le_of_le_of_spectralGap hB hB_nn zero_lt_one hgap
-                  (by norm_num) x₂.2⟩‖ ^ (((1 : ℝ) - 0) / (1 - (-1))) *
+                  (by norm_num) x₂.property⟩‖ ^ (((1 : ℝ) - 0) / (1 - (-1))) *
               ‖B.rpow hB hB_nn 1 x₂‖ ^ (((0 : ℝ) - (-1)) / (1 - (-1)))) ∧
         (∃ y : (B.rpow hB hB_nn (-1)).domain,
           (⟪(y : EuclideanSpace ℂ (Fin 2)), B.rpow hB hB_nn (-1) y⟫_ℂ).re <

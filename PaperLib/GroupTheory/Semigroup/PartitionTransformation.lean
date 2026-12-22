@@ -67,6 +67,12 @@ and `Semigroup.regDoubleEquivPreserving`:
   `Semigroup.bijectiveCharacterSubmonoid_eq_doubleDirectionSubmonoid_of_finite`,
   `Semigroup.natSingletonPartition`,
   `Semigroup.rangeIntersecting_and_doubleDirection_strict_natSingletonPartition`.
+
+## References
+
+* Mosarof Sarkar, Shubh N. Singh, *Green's relations and unit-regularity for semigroup of
+  transformations whose characters are bijective*, arXiv:2212.14239 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -376,46 +382,46 @@ theorem mem_partitionSubmonoid_iff_continuous (hP : IndexedPartition P)
 
 private lemma image_block_subset_index_some (hP : IndexedPartition P) (f : partitionSubmonoid P)
     (i : I) :
-    f.1.unop '' P i ⊆ P (hP.index (f.1.unop (hP.some i))) := by
-  obtain ⟨j, hj⟩ := f.2 i
-  have hmem : f.1.unop (hP.some i) ∈ P j := hj ⟨hP.some i, hP.some_mem i, rfl⟩
+    f.val.unop '' P i ⊆ P (hP.index (f.val.unop (hP.some i))) := by
+  obtain ⟨j, hj⟩ := f.property i
+  have hmem : f.val.unop (hP.some i) ∈ P j := hj ⟨hP.some i, hP.some_mem i, rfl⟩
   rwa [hP.mem_iff_index_eq.mp hmem]
 
 /-- The *character* monoid homomorphism $\chi : T(X, \mathcal{P}) \to \mathrm{End}(I)^{\mathrm{op}}$
 sending `f : partitionSubmonoid P` to `i ↦ hP.index (f.1.unop (hP.some i))`. -/
 def partitionCharacter (hP : IndexedPartition P) :
     partitionSubmonoid P →* (Function.End I)ᵐᵒᵖ where
-  toFun f := MulOpposite.op (fun i ↦ hP.index (f.1.unop (hP.some i)))
+  toFun f := MulOpposite.op (fun i ↦ hP.index (f.val.unop (hP.some i)))
   map_one' := MulOpposite.unop_injective (funext hP.index_some)
   map_mul' f g := MulOpposite.unop_injective (funext fun i ↦ by
-    have hfg : g.1.unop (f.1.unop (hP.some i)) ∈
-        P (hP.index (g.1.unop (hP.some (hP.index (f.1.unop (hP.some i)))))) :=
-      image_block_subset_index_some hP g (hP.index (f.1.unop (hP.some i)))
-        ⟨f.1.unop (hP.some i), hP.mem_index _, rfl⟩
+    have hfg : g.val.unop (f.val.unop (hP.some i)) ∈
+        P (hP.index (g.val.unop (hP.some (hP.index (f.val.unop (hP.some i)))))) :=
+      image_block_subset_index_some hP g (hP.index (f.val.unop (hP.some i)))
+        ⟨f.val.unop (hP.some i), hP.mem_index _, rfl⟩
     exact hP.mem_iff_index_eq.mp hfg)
 
 /-- Definitional unfolding of `Semigroup.partitionCharacter`. -/
 lemma partitionCharacter_def (hP : IndexedPartition P) (f : partitionSubmonoid P) :
-    partitionCharacter hP f = MulOpposite.op (fun i ↦ hP.index (f.1.unop (hP.some i))) := by
+    partitionCharacter hP f = MulOpposite.op (fun i ↦ hP.index (f.val.unop (hP.some i))) := by
   rfl
 
 /-- Pointwise evaluation of `(partitionCharacter hP f).unop`. -/
 @[simp, grind =]
 theorem unop_partitionCharacter_apply (hP : IndexedPartition P) (f : partitionSubmonoid P)
     (i : I) :
-    (partitionCharacter hP f).unop i = hP.index (f.1.unop (hP.some i)) := by
+    (partitionCharacter hP f).unop i = hP.index (f.val.unop (hP.some i)) := by
   rfl
 
 /-- Every `f : partitionSubmonoid P` maps `P i` into `P ((partitionCharacter hP f).unop i)`. -/
 theorem image_block_subset_partitionCharacter (hP : IndexedPartition P) (f : partitionSubmonoid P)
     (i : I) :
-    f.1.unop '' P i ⊆ P ((partitionCharacter hP f).unop i) :=
+    f.val.unop '' P i ⊆ P ((partitionCharacter hP f).unop i) :=
   image_block_subset_index_some hP f i
 
 /-- Characterization of `(partitionCharacter hP f).unop i = j` by `f.1.unop '' P i ⊆ P j`. -/
 theorem partitionCharacter_unop_apply_eq_iff (hP : IndexedPartition P) (f : partitionSubmonoid P)
     {i j : I} :
-    (partitionCharacter hP f).unop i = j ↔ f.1.unop '' P i ⊆ P j := by
+    (partitionCharacter hP f).unop i = j ↔ f.val.unop '' P i ⊆ P j := by
   refine ⟨?_, fun h ↦ hP.mem_iff_index_eq.mp (h ⟨hP.some i, hP.some_mem i, rfl⟩)⟩
   rintro rfl
   exact image_block_subset_partitionCharacter hP f i
@@ -424,7 +430,7 @@ theorem partitionCharacter_unop_apply_eq_iff (hP : IndexedPartition P) (f : part
 for `f : partitionSubmonoid P`. -/
 theorem index_unop_apply_eq_partitionCharacter (hP : IndexedPartition P)
     (f : partitionSubmonoid P) (x : X) :
-    hP.index (f.1.unop x) = (partitionCharacter hP f).unop (hP.index x) :=
+    hP.index (f.val.unop x) = (partitionCharacter hP f).unop (hP.index x) :=
   hP.mem_iff_index_eq.mp
     (image_block_subset_partitionCharacter hP f (hP.index x) ⟨x, hP.mem_index x, rfl⟩)
 
@@ -446,19 +452,20 @@ variable {I : Type v} {X : Type u} {P : I → Set X}
 `f : partitionSubmonoid P`. -/
 def blockRestriction (hP : IndexedPartition P) (f : partitionSubmonoid P) (i : I) :
     ↥(P i) → ↥(P ((partitionCharacter hP f).unop i)) :=
-  fun x ↦ ⟨f.1.unop x.1, image_block_subset_partitionCharacter hP f i ⟨x.1, x.2, rfl⟩⟩
+  fun x ↦ ⟨f.val.unop x.val, image_block_subset_partitionCharacter hP f i ⟨x.val, x.property, rfl⟩⟩
 
 /-- Definitional unfolding of `Semigroup.blockRestriction`. -/
 lemma blockRestriction_def (hP : IndexedPartition P) (f : partitionSubmonoid P) (i : I) :
     blockRestriction hP f i =
-      fun x ↦ ⟨f.1.unop x.1, image_block_subset_partitionCharacter hP f i ⟨x.1, x.2, rfl⟩⟩ := by
+      fun x ↦ ⟨f.val.unop x.val, image_block_subset_partitionCharacter hP f i ⟨x.val, x.property,
+          rfl⟩⟩ := by
   rfl
 
 /-- Coercion evaluation of `Semigroup.blockRestriction`. -/
 @[simp, grind =]
 theorem coe_blockRestriction_apply (hP : IndexedPartition P) (f : partitionSubmonoid P) (i : I)
     (x : ↥(P i)) :
-    (blockRestriction hP f i x : X) = f.1.unop x.1 := by
+    (blockRestriction hP f i x : X) = f.val.unop x.val := by
   rfl
 
 /-- A transformation `f : (Function.End X)ᵐᵒᵖ` preserves `P` iff there exists a unique family
@@ -468,20 +475,20 @@ theorem existsUnique_blockFamily_iff_mem_partitionSubmonoid (hP : IndexedPartiti
     (f : (Function.End X)ᵐᵒᵖ) :
     f ∈ partitionSubmonoid P ↔
       ∃! fam : (i : I) → Σ j : I, ↥(P i) → ↥(P j),
-        ∀ (i : I) (x : ↥(P i)), ((fam i).2 x : X) = f.unop x.1 := by
+        ∀ (i : I) (x : ↥(P i)), ((fam i).2 x : X) = f.unop x.val := by
   constructor
   · intro hf
     let fP : partitionSubmonoid P := ⟨f, hf⟩
     refine ⟨fun i ↦ ⟨(partitionCharacter hP fP).unop i, blockRestriction hP fP i⟩,
       fun _ _ ↦ rfl, ?_⟩
     have huniq : ∀ (i : I) (s : Σ j : I, ↥(P i) → ↥(P j)),
-        (∀ x : ↥(P i), (s.2 x : X) = f.unop x.1) →
+        (∀ x : ↥(P i), (s.2 x : X) = f.unop x.val) →
         s = ⟨(partitionCharacter hP fP).unop i, blockRestriction hP fP i⟩ := by
       rintro i ⟨j, g⟩ hs
       have hj : j = (partitionCharacter hP fP).unop i := by
         have hmem : f.unop (hP.some i) ∈ P j := by
           rw [← hs ⟨hP.some i, hP.some_mem i⟩]
-          exact (g ⟨hP.some i, hP.some_mem i⟩).2
+          exact (g ⟨hP.some i, hP.some_mem i⟩).property
         exact (hP.mem_iff_index_eq.mp hmem).symm
       subst hj
       congr 1
@@ -494,7 +501,7 @@ theorem existsUnique_blockFamily_iff_mem_partitionSubmonoid (hP : IndexedPartiti
     refine ⟨(fam i).1, ?_⟩
     rintro _ ⟨x, hx, rfl⟩
     rw [← hfam i ⟨x, hx⟩]
-    exact ((fam i).2 ⟨x, hx⟩).2
+    exact ((fam i).2 ⟨x, hx⟩).property
 
 /-- The set $S(X, \mathcal{P}) \subseteq \mathrm{End}(X)^{\mathrm{op}}$ of underlying
 transformations of units of `partitionSubmonoid P`. -/
@@ -525,10 +532,10 @@ theorem isUnit_partitionSubmonoid_iff (hP : IndexedPartition P) (f : partitionSu
   · rintro ⟨u, rfl⟩
     refine ⟨fun i ↦ ⟨?_, ?_⟩, IsUnit.map (partitionCharacter hP) u.isUnit⟩
     · intro x₁ x₂ hx
-      have hfx : u.val.1.unop x₁.1 = u.val.1.unop x₂.1 := congrArg Subtype.val hx
-      have hinv : ∀ x : X, u.inv.1.unop (u.val.1.unop x) = x := fun x ↦
+      have hfx : u.val.val.unop x₁.val = u.val.val.unop x₂.val := congrArg Subtype.val hx
+      have hinv : ∀ x : X, u.inv.val.unop (u.val.val.unop x) = x := fun x ↦
         congrFun (congrArg MulOpposite.unop (congrArg Subtype.val u.val_inv)) x
-      exact Subtype.ext (by rw [← hinv x₁.1, hfx, hinv x₂.1])
+      exact Subtype.ext (by rw [← hinv x₁.val, hfx, hinv x₂.val])
     · intro y
       have hji :
           (partitionCharacter hP u.inv).unop ((partitionCharacter hP u.val).unop i) = i := by
@@ -536,18 +543,18 @@ theorem isUnit_partitionSubmonoid_iff (hP : IndexedPartition P) (f : partitionSu
         rw [← map_mul, u.val_inv, map_one]
         rfl
       have hy_mem' :
-          u.inv.1.unop y.1 ∈
+          u.inv.val.unop y.val ∈
             P ((partitionCharacter hP u.inv).unop ((partitionCharacter hP u.val).unop i)) :=
         image_block_subset_partitionCharacter hP u.inv
-          ((partitionCharacter hP u.val).unop i) ⟨y.1, y.2, rfl⟩
-      have hy_mem : u.inv.1.unop y.1 ∈ P i := by rwa [hji] at hy_mem'
-      refine ⟨⟨u.inv.1.unop y.1, hy_mem⟩, Subtype.ext ?_⟩
-      exact congrFun (congrArg MulOpposite.unop (congrArg Subtype.val u.inv_val)) y.1
+          ((partitionCharacter hP u.val).unop i) ⟨y.val, y.property, rfl⟩
+      have hy_mem : u.inv.val.unop y.val ∈ P i := by rwa [hji] at hy_mem'
+      refine ⟨⟨u.inv.val.unop y.val, hy_mem⟩, Subtype.ext ?_⟩
+      exact congrFun (congrArg MulOpposite.unop (congrArg Subtype.val u.inv_val)) y.val
   · rintro ⟨hbij, hχ⟩
     let σ : Equiv.Perm I := permOfUnitEndOp hχ.unit
     have hσ : ∀ i : I, σ i = (partitionCharacter hP f).unop i := fun i ↦
       congrFun (congrArg MulOpposite.unop hχ.unit_spec) i
-    have hinj : Function.Injective f.1.unop := by
+    have hinj : Function.Injective f.val.unop := by
       intro x₁ x₂ hfx
       have hidx : hP.index x₁ = hP.index x₂ := by
         apply σ.injective
@@ -558,7 +565,7 @@ theorem isUnit_partitionSubmonoid_iff (hP : IndexedPartition P) (f : partitionSu
       have hx₂ : x₂ ∈ P i := hP.mem_iff_index_eq.mpr hidx.symm
       exact congrArg Subtype.val ((hbij i).1 (Subtype.ext hfx :
         blockRestriction hP f i ⟨x₁, hx₁⟩ = blockRestriction hP f i ⟨x₂, hx₂⟩))
-    have hsurj : Function.Surjective f.1.unop := by
+    have hsurj : Function.Surjective f.val.unop := by
       intro y
       let j : I := hP.index y
       let i : I := σ.symm j
@@ -566,8 +573,8 @@ theorem isUnit_partitionSubmonoid_iff (hP : IndexedPartition P) (f : partitionSu
         rw [← hσ i, σ.apply_symm_apply]
         exact hP.mem_index y
       obtain ⟨x, hx⟩ := (hbij i).2 ⟨y, hy'⟩
-      exact ⟨x.1, congrArg Subtype.val hx⟩
-    let φ : Equiv.Perm X := Equiv.ofBijective f.1.unop ⟨hinj, hsurj⟩
+      exact ⟨x.val, congrArg Subtype.val hx⟩
+    let φ : Equiv.Perm X := Equiv.ofBijective f.val.unop ⟨hinj, hsurj⟩
     let gOp : (Function.End X)ᵐᵒᵖ := MulOpposite.op (⇑φ.symm : Function.End X)
     have hg_mem : gOp ∈ partitionSubmonoid P := by
       rw [mem_partitionSubmonoid_iff, preservesPartition_iff]
@@ -577,10 +584,10 @@ theorem isUnit_partitionSubmonoid_iff (hP : IndexedPartition P) (f : partitionSu
       rintro _ ⟨y, hy, rfl⟩
       have hy' : y ∈ P ((partitionCharacter hP f).unop i) := by rwa [← hσ i, σ.apply_symm_apply]
       obtain ⟨x, hx⟩ := (hbij i).2 ⟨y, hy'⟩
-      have hφx : φ x.1 = y := congrArg Subtype.val hx
+      have hφx : φ x.val = y := congrArg Subtype.val hx
       change φ.symm y ∈ P i
       rw [← hφx, φ.symm_apply_apply]
-      exact x.2
+      exact x.property
     exact ⟨⟨f, ⟨gOp, hg_mem⟩,
       Subtype.ext (MulOpposite.unop_injective (funext φ.symm_apply_apply)),
       Subtype.ext (MulOpposite.unop_injective (funext φ.apply_symm_apply))⟩, rfl⟩
@@ -656,14 +663,14 @@ theorem coe_toPartitionSubmonoid (hP : IndexedPartition P) (f : bijectiveCharact
 `f : bijectiveCharacterSubmonoid hP`. -/
 noncomputable def charPerm (hP : IndexedPartition P) (f : bijectiveCharacterSubmonoid hP) :
     Equiv.Perm I :=
-  permOfUnitEndOp f.2.choose_spec.unit
+  permOfUnitEndOp f.property.choose_spec.unit
 
 /-- Pointwise characterization of `Semigroup.charPerm` as a permutation of `I`. -/
 lemma charPerm_def (hP : IndexedPartition P) (f : bijectiveCharacterSubmonoid hP) :
     ⇑(charPerm hP f) = (partitionCharacter hP (toPartitionSubmonoid hP f)).unop := by
   funext i
-  change f.2.choose_spec.unit.val.unop i = _
-  rw [f.2.choose_spec.unit_spec]
+  change f.property.choose_spec.unit.val.unop i = _
+  rw [f.property.choose_spec.unit_spec]
   rfl
 
 /-- Pointwise evaluation of `Semigroup.charPerm`. -/
@@ -691,13 +698,13 @@ theorem charPerm_mul (hP : IndexedPartition P) (f g : bijectiveCharacterSubmonoi
 /-- Every `f : bijectiveCharacterSubmonoid hP` maps `P i` into `P (charPerm hP f i)`. -/
 theorem image_block_subset_charPerm (hP : IndexedPartition P) (f : bijectiveCharacterSubmonoid hP)
     (i : I) :
-    f.1.unop '' P i ⊆ P (charPerm hP f i) :=
+    f.val.unop '' P i ⊆ P (charPerm hP f i) :=
   charPerm_apply hP f i ▸ image_block_subset_partitionCharacter hP (toPartitionSubmonoid hP f) i
 
 /-- Characterization of `charPerm hP f i = j` by `f.1.unop '' P i ⊆ P j`. -/
 theorem charPerm_apply_eq_iff (hP : IndexedPartition P) (f : bijectiveCharacterSubmonoid hP)
     {i j : I} :
-    charPerm hP f i = j ↔ f.1.unop '' P i ⊆ P j := by
+    charPerm hP f i = j ↔ f.val.unop '' P i ⊆ P j := by
   rw [charPerm_apply]
   exact partitionCharacter_unop_apply_eq_iff hP (toPartitionSubmonoid hP f)
 
@@ -705,7 +712,7 @@ theorem charPerm_apply_eq_iff (hP : IndexedPartition P) (f : bijectiveCharacterS
 `f : bijectiveCharacterSubmonoid hP`. -/
 theorem index_unop_apply_eq_charPerm (hP : IndexedPartition P)
     (f : bijectiveCharacterSubmonoid hP) (x : X) :
-    hP.index (f.1.unop x) = charPerm hP f (hP.index x) := by
+    hP.index (f.val.unop x) = charPerm hP f (hP.index x) := by
   rw [charPerm_apply]
   exact index_unop_apply_eq_partitionCharacter hP (toPartitionSubmonoid hP f) x
 
@@ -714,20 +721,20 @@ theorem index_unop_apply_eq_charPerm (hP : IndexedPartition P)
 noncomputable def bijectiveBlockRestriction (hP : IndexedPartition P)
     (f : bijectiveCharacterSubmonoid hP) (i : I) :
     ↥(P i) → ↥(P (charPerm hP f i)) :=
-  fun x ↦ ⟨f.1.unop x.1, image_block_subset_charPerm hP f i ⟨x.1, x.2, rfl⟩⟩
+  fun x ↦ ⟨f.val.unop x.val, image_block_subset_charPerm hP f i ⟨x.val, x.property, rfl⟩⟩
 
 /-- Definitional unfolding of `Semigroup.bijectiveBlockRestriction`. -/
 lemma bijectiveBlockRestriction_def (hP : IndexedPartition P) (f : bijectiveCharacterSubmonoid hP)
     (i : I) :
     bijectiveBlockRestriction hP f i =
-      fun x ↦ ⟨f.1.unop x.1, image_block_subset_charPerm hP f i ⟨x.1, x.2, rfl⟩⟩ := by
+      fun x ↦ ⟨f.val.unop x.val, image_block_subset_charPerm hP f i ⟨x.val, x.property, rfl⟩⟩ := by
   rfl
 
 /-- Coercion evaluation of `Semigroup.bijectiveBlockRestriction`. -/
 @[simp, grind =]
 theorem coe_bijectiveBlockRestriction_apply (hP : IndexedPartition P)
     (f : bijectiveCharacterSubmonoid hP) (i : I) (x : ↥(P i)) :
-    (bijectiveBlockRestriction hP f i x : X) = f.1.unop x.1 := by
+    (bijectiveBlockRestriction hP f i x : X) = f.val.unop x.val := by
   rfl
 
 /-- Construct an element of `bijectiveCharacterSubmonoid hP` from a self-map `f₀ : X → X` and an
@@ -841,8 +848,8 @@ theorem forall_setoid_iff_injective_partitionCharacter (hP : IndexedPartition P)
     rwa [hP.index_some, hP.index_some] at hsome
   · intro hinj x y
     change hP.index x = hP.index y ↔
-      hP.index ((⟨f, hf⟩ : partitionSubmonoid P).1.unop x) =
-        hP.index ((⟨f, hf⟩ : partitionSubmonoid P).1.unop y)
+      hP.index ((⟨f, hf⟩ : partitionSubmonoid P).val.unop x) =
+        hP.index ((⟨f, hf⟩ : partitionSubmonoid P).val.unop y)
     rw [index_unop_apply_eq_partitionCharacter, index_unop_apply_eq_partitionCharacter]
     exact hinj.eq_iff.symm
 

@@ -37,6 +37,11 @@ on complex projective space `UnitCurvatureCP d` equipped with the unit-curvature
   `unitCPHerm [u₀] (γ₁'(0)) (γ₂'(0)) = ⟪v₁, v₂⟫_ℂ`.
 - `ComplexProjective.cos_dist_unitCPGeodesic_shirokov`: Shirokov's law of cosines.
 - `ComplexProjective.cutLocus_dist_eq_two_theta`: distance between cut-locus points `E, X ∈ m_A`.
+
+## References
+
+* Mikhail G. Katz, *Mutually unbiased bases via complex projective trigonometry*,
+  arXiv:2405.20873 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,19 +389,19 @@ theorem unitCPHerm_curveVelocity_unitCPGeodesic_zero {d : ℕ}
     apply WithLp.ofLp_injective 2
     change (star (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)) *ᵥ
       ((U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *ᵥ e₀.ofLp) = e₀.ofLp
-    rw [Matrix.mulVec_mulVec, Unitary.star_mul_self_of_mem U.2, Matrix.one_mulVec]
+    rw [Matrix.mulVec_mulVec, Unitary.star_mul_self_of_mem U.property, Matrix.one_mulVec]
   have hUw₁ : WithLp.toLp 2 ((U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *ᵥ
       WithLp.ofLp w₁) = v₁ := by
     apply WithLp.ofLp_injective 2
     change (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *ᵥ
       ((star (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)) *ᵥ v₁.ofLp) = v₁.ofLp
-    rw [Matrix.mulVec_mulVec, Unitary.mul_star_self_of_mem U.2, Matrix.one_mulVec]
+    rw [Matrix.mulVec_mulVec, Unitary.mul_star_self_of_mem U.property, Matrix.one_mulVec]
   have hUw₂ : WithLp.toLp 2 ((U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *ᵥ
       WithLp.ofLp w₂) = v₂ := by
     apply WithLp.ofLp_injective 2
     change (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *ᵥ
       ((star (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)) *ᵥ v₂.ofLp) = v₂.ofLp
-    rw [Matrix.mulVec_mulVec, Unitary.mul_star_self_of_mem U.2, Matrix.one_mulVec]
+    rw [Matrix.mulVec_mulVec, Unitary.mul_star_self_of_mem U.property, Matrix.one_mulVec]
   have hw₁ : ‖w₁‖ = 1 := (norm_unitary_mulVec Uinv v₁).trans hv₁
   have hw₂ : ‖w₂‖ = 1 := (norm_unitary_mulVec Uinv v₂).trans hv₂
   have he₀w₁ : ⟪e₀, w₁⟫_ℂ = 0 := by rw [← hUinv_u0, inner_unitary_mulVec, h₁]

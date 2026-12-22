@@ -66,6 +66,11 @@ Unconditional proofs under standard Lean axioms of:
   `SimpleGraph.hadwigerNumber_cycleGraph_le_three`,
   `SimpleGraph.exists_bot_hadwigerNumber_lt_sqrt`,
   `SimpleGraph.not_krivelevichNenadov_cheeger_sqrt_minor_zero_degree`.
+
+## References
+
+* Chengli Li, Leyou Xu, Bo Zhou, *Large Complete Minors from a Cheeger Condition*,
+  arXiv:2609.15414 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -632,7 +637,7 @@ private lemma exists_cut_set_of_isBalancedSeparator {V : Type*} [Fintype V]
       Subtype.exists, Set.mem_toFinset]
     constructor
     · rintro ⟨C, ⟨w, _, rfl⟩, ⟨x, _, rfl⟩⟩
-      exact Finset.mem_compl.mpr x.2
+      exact Finset.mem_compl.mpr x.property
     · intro hv
       have hvR : v ∈ R := Finset.mem_compl.mp hv
       exact ⟨(G.induce R).connectedComponentMk ⟨v, hvR⟩, ⟨v, hv, rfl⟩,
@@ -665,7 +670,7 @@ private lemma exists_cut_set_of_isBalancedSeparator {V : Type*} [Fintype V]
     obtain ⟨x, hxC, hxu⟩ := Set.mem_toFinset.mp hx
     have hwR : w ∈ R := Finset.mem_compl.mp hw
     have hadjR : (G.induce R).Adj x ⟨w, hwR⟩ := by
-      change G.Adj x.1 w
+      change G.Adj x.val w
       rwa [hxu]
     have hwC : ⟨w, hwR⟩ ∈ C.supp := by
       rw [ConnectedComponent.mem_supp_iff] at hxC ⊢

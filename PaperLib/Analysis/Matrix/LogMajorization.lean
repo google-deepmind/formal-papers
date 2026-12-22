@@ -9,7 +9,8 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Rpow
-import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Compound Matrices, Matrix Log-Majorization, Ando–Hiai, and Reversed GBLP Inequalities
@@ -36,8 +37,7 @@ concrete `Fin 2` positive and negative witnesses.
   `Matrix.IsLogMajorizedBy.det_eq`, `Matrix.IsLogMajorizedBy.eigenvalues₀_isLogMajorizedBy`,
   `Matrix.IsLogMajorizedBy.prod_eigenvalues₀_le`, `Matrix.PosSemidef.isLogMajorizedBy_refl`,
   `Matrix.IsLogMajorizedBy.trans`.
-- `Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq`,
-  `Matrix.IsHermitian.eigenvalues₀_eq_of_isUnit_conj`, `Matrix.PosSemidef.of_charpoly_eq`,
+- `Matrix.IsHermitian.eigenvalues₀_eq_of_isUnit_conj`, `Matrix.PosSemidef.of_charpoly_eq`,
   `Matrix.PosSemidef.isLogMajorizedBy_of_charpoly_eq`,
   `Matrix.PosSemidef.isLogMajorizedBy_of_isUnit_conj`, `Matrix.isLogMajorizedBy_of_unitary_conj`,
   `Matrix.isLogMajorizedBy_unitary_conj_left_iff`, `Matrix.isLogMajorizedBy_unitary_conj_right_iff`,
@@ -59,6 +59,11 @@ concrete `Fin 2` positive and negative witnesses.
   `Matrix.PosDef.reversed_gblp_logMajorization`.
 - `Matrix.exists_isLogMajorizedBy_and_not_fin_two`, `Matrix.exists_andoHiai_witness_fin_two`,
   `Matrix.exists_reversed_gblp_witness_fin_two`.
+
+## References
+
+* Tanvi Jain, *Sums and products of symplectic eigenvalues*, arXiv:2108.10741 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ private lemma exists_unitary_diag_eigenvalues₀ {A : Matrix (Fin m) (Fin m) �
     · intro b _ hb; simp [show j ≠ e b from fun h ↦ hb (e.symm_apply_eq.mpr h).symm]
     · intro h; exact absurd (Finset.mem_univ _) h
   let U₀ : Matrix (Fin m) (Fin m) 𝕜 := hA.eigenvectorUnitary
-  refine ⟨U₀ * P, mul_mem hA.eigenvectorUnitary.2 hP_unit, ?_⟩
+  refine ⟨U₀ * P, mul_mem hA.eigenvectorUnitary.property hP_unit, ?_⟩
   have hP_diag : P * diagonal (fun i : Fin m ↦
         (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin m).symm i) : 𝕜)) * Pᴴ =
       diagonal (fun i : Fin m ↦ (hA.eigenvalues i : 𝕜)) := by
@@ -493,14 +498,6 @@ theorem IsLogMajorizedBy.trans {A B C : Matrix n n 𝕜} (hAB : IsLogMajorizedBy
     hAB.eigenvalues₀_isLogMajorizedBy.trans hBC.eigenvalues₀_isLogMajorizedBy,
     hAB.det_eq.trans hBC.det_eq⟩
 
-/-- Hermitian matrices with equal characteristic polynomials have identical decreasing eigenvalue
-tuples `eigenvalues₀`. -/
-theorem IsHermitian.eigenvalues₀_eq_of_charpoly_eq {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
-    (hB : B.IsHermitian) (hchar : A.charpoly = B.charpoly) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  apply List.ofFn_injective
-  rw [← hA.sort_roots_charpoly_eq_eigenvalues₀, ← hB.sort_roots_charpoly_eq_eigenvalues₀, hchar]
-
 /-- Similarity by an invertible matrix `C` preserves the decreasing eigenvalue tuple `eigenvalues₀`
 between Hermitian matrices. -/
 theorem IsHermitian.eigenvalues₀_eq_of_isUnit_conj {A B C : Matrix n n 𝕜} (hA : A.IsHermitian)
@@ -510,14 +507,14 @@ theorem IsHermitian.eigenvalues₀_eq_of_isUnit_conj {A B C : Matrix n n 𝕜} (
   have hchar : A.charpoly = B.charpoly := by
     rw [hconj, charpoly_mul_comm, ← Matrix.mul_assoc, Matrix.nonsing_inv_mul C hCdet,
       Matrix.one_mul]
-  exact hA.eigenvalues₀_eq_of_charpoly_eq hB hchar
+  exact (hA.eigenvalues₀_eq_eigenvalues₀_iff hB).mpr hchar
 
 /-- A Hermitian matrix sharing its characteristic polynomial with a positive semidefinite matrix is
 positive semidefinite. -/
 theorem PosSemidef.of_charpoly_eq {A B : Matrix n n 𝕜} (hB : B.PosSemidef) (hA : A.IsHermitian)
     (hchar : A.charpoly = B.charpoly) : A.PosSemidef := by
   have heig : hA.eigenvalues₀ = hB.isHermitian.eigenvalues₀ :=
-    hA.eigenvalues₀_eq_of_charpoly_eq hB.isHermitian hchar
+    (hA.eigenvalues₀_eq_eigenvalues₀_iff hB.isHermitian).mpr hchar
   have hspec : A = (hA.eigenvectorUnitary : Matrix n n 𝕜) *
       diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * (hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ := by
     have h0 := hA.spectral_theorem; rw [Unitary.conjStarAlgAut_apply] at h0; exact h0
@@ -539,7 +536,7 @@ theorem PosSemidef.isLogMajorizedBy_of_charpoly_eq {A B : Matrix n n 𝕜} (hB :
   have hdet : A.det = B.det := by
     rw [Matrix.det_eq_sign_charpoly_coeff, Matrix.det_eq_sign_charpoly_coeff, hchar]
   refine ⟨hA_psd, hB, ?_, hdet⟩
-  rw [hA.eigenvalues₀_eq_of_charpoly_eq hB.isHermitian hchar]
+  rw [(hA.eigenvalues₀_eq_eigenvalues₀_iff hB.isHermitian).mpr hchar]
   exact TauCeti.IsLogMajorizedBy.refl hB.isHermitian.eigenvalues₀_antitone hB.eigenvalues₀_nonneg
 
 /-- Any Hermitian matrix similar to a positive semidefinite matrix `B` via an invertible matrix `C`
@@ -594,8 +591,8 @@ theorem isLogMajorizedBy_unitary_conj_right_iff {A B U : Matrix n n 𝕜}
 theorem eigenvalues₀_conjTranspose_mul_self_eq (M : Matrix n n 𝕜) :
     (isHermitian_conjTranspose_mul_self M).eigenvalues₀ =
       (isHermitian_mul_conjTranspose_self M).eigenvalues₀ :=
-  (isHermitian_conjTranspose_mul_self M).eigenvalues₀_eq_of_charpoly_eq
-    (isHermitian_mul_conjTranspose_self M) (charpoly_mul_comm Mᴴ M)
+  ((isHermitian_conjTranspose_mul_self M).eigenvalues₀_eq_eigenvalues₀_iff
+    (isHermitian_mul_conjTranspose_self M)).mpr (charpoly_mul_comm Mᴴ M)
 
 /-- `Mᴴ * M` is log-majorized by `M * Mᴴ` (and vice versa) for every square matrix `M`. -/
 theorem isLogMajorizedBy_conjTranspose_mul_self (M : Matrix n n 𝕜) :
@@ -621,8 +618,9 @@ theorem PosSemidef.eigenvalues₀_sqrt_mul_mul_sqrt_comm {X Y : Matrix n n 𝕜}
   have hMM' : Mᴴ * M = CFC.sqrt Y * X * CFC.sqrt Y := by
     simp only [M, conjTranspose_mul, hXs, hYs, Matrix.mul_assoc]
     congr 1; rw [← Matrix.mul_assoc (CFC.sqrt X), CFC.sqrt_mul_sqrt_self X hX.nonneg]
-  exact (isHermitian_sqrt_mul_mul_sqrt X hY.isHermitian).eigenvalues₀_eq_of_charpoly_eq
-    (isHermitian_sqrt_mul_mul_sqrt Y hX.isHermitian) (by rw [← hMM, ← hMM', charpoly_mul_comm])
+  exact ((isHermitian_sqrt_mul_mul_sqrt X hY.isHermitian).eigenvalues₀_eq_eigenvalues₀_iff
+    (isHermitian_sqrt_mul_mul_sqrt Y hX.isHermitian)).mpr
+    (by rw [← hMM, ← hMM', charpoly_mul_comm])
 
 /-- For positive semidefinite `X, Y`, `X ^ (1 / 2) * Y * X ^ (1 / 2)` is log-majorized by
 `Y ^ (1 / 2) * X * Y ^ (1 / 2)`. -/
@@ -641,27 +639,13 @@ theorem PosSemidef.isLogMajorizedBy_rpow_half_mul_mul_comm {X Y : Matrix n n �
     congr 1; rw [← Matrix.mul_assoc (X ^ _), ← CFC.sqrt_eq_rpow, CFC.sqrt_mul_sqrt_self X hX.nonneg]
   simpa only [hMM', hMM] using isLogMajorizedBy_conjTranspose_mul_self M
 
-private lemma eigenvalues₀_eq_of_charpoly_prod {M : Matrix n n 𝕜} (hM : M.IsHermitian)
-    {μ : Fin (Fintype.card n) → ℝ} (hanti : Antitone μ)
-    (hchar : M.charpoly = ∏ i : Fin (Fintype.card n), (Polynomial.X - Polynomial.C (μ i : 𝕜))) :
-    hM.eigenvalues₀ = μ := by
-  have hroots : (M.charpoly.roots.map RCLike.re) = Multiset.map μ Finset.univ.val := by
-    rw [hchar, Polynomial.roots_prod]
-    · simp [Function.comp_def]
-    · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
-  apply List.ofFn_injective
-  rw [← hM.sort_roots_charpoly_eq_eigenvalues₀]
-  simp only [hroots, Fin.univ_val_map, Multiset.coe_sort]
-  apply List.mergeSort_of_pairwise
-  simp_rw [decide_eq_true_eq, ← List.sortedGE_iff_pairwise]; exact hanti.sortedGE_ofFn
-
 /-- For positive semidefinite `A` and `r > 0`, the decreasing eigenvalues of `A ^ r` are the
 `r`-th powers of the decreasing eigenvalues of `A`. -/
 theorem PosSemidef.eigenvalues₀_rpow {A : Matrix n n 𝕜} (hA : A.PosSemidef) {r : ℝ} (hr : 0 < r)
     (hAr : (A ^ r).IsHermitian :=
       (nonneg_iff_posSemidef.mp (CFC.rpow_nonneg (a := A) (y := r))).isHermitian) :
     hAr.eigenvalues₀ = fun i ↦ (hA.isHermitian.eigenvalues₀ i) ^ r := by
-  refine eigenvalues₀_eq_of_charpoly_prod hAr
+  refine hAr.eigenvalues₀_eq_of_charpoly_eq
     (fun _ j hij ↦ Real.rpow_le_rpow (hA.eigenvalues₀_nonneg j)
       (hA.isHermitian.eigenvalues₀_antitone hij) hr.le) ?_
   rw [spectral_rpow_eq hA, charpoly_mul_comm, ← Matrix.mul_assoc,
@@ -726,7 +710,7 @@ theorem IsLogMajorizedBy.smul {A B : Matrix n n 𝕜} (h : IsLogMajorizedBy A B)
       congr 3; ext i
       simp only [Function.comp_apply, Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := 𝕜),
         smul_eq_mul, RCLike.ofReal_mul]
-    refine eigenvalues₀_eq_of_charpoly_prod hcM.isHermitian
+    refine hcM.isHermitian.eigenvalues₀_eq_of_charpoly_eq
       (fun _ _ hij ↦ mul_le_mul_of_nonneg_left (hM.isHermitian.eigenvalues₀_antitone hij) hc) ?_
     rw [hspec, charpoly_mul_comm, ← Matrix.mul_assoc, hUU', Matrix.one_mul, charpoly_diagonal]
     exact (Fintype.prod_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))) _ _
@@ -748,7 +732,7 @@ theorem PosDef.eigenvalues₀_inv_eq {A : Matrix n n 𝕜} (hA : A.PosDef) :
     hA.inv.isHermitian.eigenvalues₀ = fun i ↦ (hA.isHermitian.eigenvalues₀ (Fin.rev i))⁻¹ := by
   have hpos : ∀ i, 0 < hA.isHermitian.eigenvalues₀ i := fun i ↦ by
     rw [← hA.isHermitian.eigenvalues_apply_equivOfCardEq]; exact hA.eigenvalues_pos _
-  refine eigenvalues₀_eq_of_charpoly_prod hA.inv.isHermitian
+  refine hA.inv.isHermitian.eigenvalues₀_eq_of_charpoly_eq
     (fun i _ hij ↦ inv_anti₀ (hpos (Fin.rev i))
       (hA.isHermitian.eigenvalues₀_antitone (Fin.rev_anti hij))) ?_
   rw [posDef_inv_eq_rpow_neg_one hA, spectral_rpow_eq hA.posSemidef, charpoly_mul_comm,

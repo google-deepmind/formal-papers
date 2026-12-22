@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.Complex.MandelbrotSet
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
@@ -78,6 +79,8 @@ continuous inverse. All results are proved unconditionally under standard Lean a
   1993, Chapter VIII, §1. ISBN 978-0-387-97942-7.
 - J. Milnor, *Dynamics in One Complex Variable*, 3rd ed., Annals of Mathematics Studies,
   vol. 160, Princeton University Press, Princeton, NJ, 2006, §§9, 18. ISBN 978-0-691-12488-9.
+* Nicolae Mihalache, Francois Vigneron, *Factorization of the quadratic Misiurewicz-Thurston
+  polynomials*, arXiv:2506.17662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1089,11 +1092,11 @@ theorem bijOn_quadraticBoettcherExt_superlevel {R : ℝ} (hR : 2 ≤ R) {c : ℂ
     have hcontract : ContractingWith (1 / 2 : NNReal) (hT_maps.restrict T K K) := by
       refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
       simp only [Subtype.dist_eq, dist_eq_norm, MapsTo.val_restrict_apply]
-      have hsub : T x.1 - T y.1 = invBoettcherErr c y.1 - invBoettcherErr c x.1 := by
+      have hsub : T x.val - T y.val = invBoettcherErr c y.val - invBoettcherErr c x.val := by
         dsimp [T]; ring
       rw [hsub]
       simpa only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat, norm_sub_rev] using
-        invBoettcherErr_lipschitz_half hR hc (hK_sub y.2) (hK_sub x.2)
+        invBoettcherErr_lipschitz_half hR hc (hK_sub y.property) (hK_sub x.property)
     obtain ⟨u, huK, hfix, -, -⟩ := hcontract.exists_fixedPoint'
       Metric.isClosed_closedBall.isComplete hT_maps
       (Metric.mem_closedBall_self (by positivity : (0 : ℝ) ≤ r₁ / 2)) (edist_ne_top 0 (T 0))

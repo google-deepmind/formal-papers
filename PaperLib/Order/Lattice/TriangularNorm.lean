@@ -18,6 +18,11 @@ order-reversing De Morgan duality isomorphism on the real unit interval $[0, 1]$
 - `IsDualTSNorm`, `TNorm.toSNorm`, `SNorm.toTNorm`, `TNorm.dualEquiv`, `TNorm.dualOrderIso`:
   De Morgan duality relation $S(x, y) = 1 - T(1 - x, 1 - y)$ and canonical order-reversing
   isomorphism `TNorm ≃o SNormᵒᵈ`.
+
+## References
+
+* Delavar Varasteh Tafti, Mahdi Azhini, *Bounded linear operators in PN-spaces*,
+  arXiv:1807.02767 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

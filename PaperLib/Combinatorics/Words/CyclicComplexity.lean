@@ -46,6 +46,11 @@ sharpness witnesses.
   Cassaigne–Fici–Sciortino–Zamboni strict periodicity characterization.
 * `InfiniteWord.altBinaryWord`, `InfiniteWord.impulseBinaryWord`: binary witnesses for
   non-monotonicity, linear-factor sharpness, and separation of strict vs eventual periodicity.
+
+## References
+
+* Jeffrey Shallit, *Proof of a conjecture of Krawchuk and Rampersad*, arXiv:2301.11473 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ theorem exists_rotate_eq_iff_exists_append {α : Type*} (u v : List α) :
 private lemma cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((TauCeti.cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, TauCeti.cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -201,16 +206,16 @@ variable {α : Type*}
 
 /-- The length-`n` tuple slice `Fin n → α` of a right-infinite word `w : ℕ → α` starting at `i`. -/
 def tupleSlice (w : ℕ → α) (i n : ℕ) : Fin n → α :=
-  fun k ↦ w (i + k.1)
+  fun k ↦ w (i + k.val)
 
 /-- Defining equation for `tupleSlice`. -/
-theorem tupleSlice_def (w : ℕ → α) (i n : ℕ) : tupleSlice w i n = fun k ↦ w (i + k.1) := by
+theorem tupleSlice_def (w : ℕ → α) (i n : ℕ) : tupleSlice w i n = fun k ↦ w (i + k.val) := by
   rfl
 
 /-- Coordinate evaluation of `tupleSlice`. -/
 @[simp, grind =]
 theorem tupleSlice_apply (w : ℕ → α) (i n : ℕ) (k : Fin n) :
-    tupleSlice w i n k = w (i + k.1) := by
+    tupleSlice w i n k = w (i + k.val) := by
   rfl
 
 /-- At length `0`, `tupleSlice w i 0` is `Fin.elim0`. -/
@@ -232,11 +237,11 @@ theorem ofFn_tupleSlice (w : ℕ → α) (i n : ℕ) :
 
 /-- Projection of a finite list `u : List α` of length `hu : u.length = n` to `Necklace α n`. -/
 def necklaceOfList {n : ℕ} (u : List α) (hu : u.length = n) : Necklace α n :=
-  Necklace.mk (fun k : Fin n ↦ u[k.1]'(hu.symm ▸ k.2))
+  Necklace.mk (fun k : Fin n ↦ u[k.val]'(hu.symm ▸ k.isLt))
 
 /-- Defining equation for `necklaceOfList`. -/
 theorem necklaceOfList_def {n : ℕ} (u : List α) (hu : u.length = n) :
-    necklaceOfList u hu = Necklace.mk (fun k : Fin n ↦ u[k.1]'(hu.symm ▸ k.2)) := by
+    necklaceOfList u hu = Necklace.mk (fun k : Fin n ↦ u[k.val]'(hu.symm ▸ k.isLt)) := by
   rfl
 
 /-- `necklaceOfList` on `List.ofFn v` recovers `Necklace.mk v`. -/
@@ -260,8 +265,8 @@ rotation. -/
 theorem necklaceOfList_eq_iff_exists_rotate {n : ℕ} {u v : List α} (hu : u.length = n)
     (hv : v.length = n) :
     necklaceOfList u hu = necklaceOfList v hv ↔ ∃ k : ℕ, u.rotate k = v := by
-  let tu : Fin n → α := fun k ↦ u[k.1]'(hu.symm ▸ k.2)
-  let tv : Fin n → α := fun k ↦ v[k.1]'(hv.symm ▸ k.2)
+  let tu : Fin n → α := fun k ↦ u[k.val]'(hu.symm ▸ k.isLt)
+  let tv : Fin n → α := fun k ↦ v[k.val]'(hv.symm ▸ k.isLt)
   have htu : List.ofFn tu = u := List.ext_getElem (by simp [hu]) fun j _ _ ↦ by
     simp [tu, List.getElem_ofFn]
   have htv : List.ofFn tv = v := List.ext_getElem (by simp [hv]) fun j _ _ ↦ by
@@ -282,8 +287,8 @@ theorem necklaceOfList_eq_iff_exists_append {n : ℕ} {u v : List α} (hu : u.le
 theorem necklaceOfList_eq_iff_isRotated {n : ℕ} {u v : List α} (hu : u.length = n)
     (hv : v.length = n) :
     necklaceOfList u hu = necklaceOfList v hv ↔ u ~r v := by
-  let tu : Fin n → α := fun k ↦ u[k.1]'(hu.symm ▸ k.2)
-  let tv : Fin n → α := fun k ↦ v[k.1]'(hv.symm ▸ k.2)
+  let tu : Fin n → α := fun k ↦ u[k.val]'(hu.symm ▸ k.isLt)
+  let tv : Fin n → α := fun k ↦ v[k.val]'(hv.symm ▸ k.isLt)
   have htu : List.ofFn tu = u := List.ext_getElem (by simp [hu]) fun j _ _ ↦ by
     simp [tu, List.getElem_ofFn]
   have htv : List.ofFn tv = v := List.ext_getElem (by simp [hv]) fun j _ _ ↦ by

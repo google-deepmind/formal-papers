@@ -5,16 +5,18 @@ public import PaperLib.Dynamics.Topological.AlmostWeakSpecification
 public import PaperLib.Dynamics.TopologicalAnosovRigidity.Shadowing.BowenWalters
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Topology.Semicontinuity.Defs
+
+import Mathlib.Topology.Semicontinuity.Hemicontinuity
 
 /-!
 # Pseudo-Orbit Tracing in Measure and Topologically Stable Measures
 
 This module develops closed-threshold two-sided pseudo-orbits and shadowing, the topological
 pseudo-orbit tracing property (`PaperLib.Dynamics.HasPseudoOrbitTracing`), the pseudo-orbit tracing
-property in measure (`PaperLib.Dynamics.HasMeasurePseudoOrbitTracing`), set-valued
-compact-valuedness and topological upper semicontinuity (`PaperLib.Dynamics.setValuedDom`,
-`PaperLib.Dynamics.IsCompactValued`, `PaperLib.Dynamics.IsUpperSemicontinuousSetValued`,
-`PaperLib.Dynamics.IsUpperSemicontinuousOnDom`), topologically stable measures
+property in measure (`PaperLib.Dynamics.HasMeasurePseudoOrbitTracing`), set-valued domain and
+compact-valuedness (`PaperLib.Dynamics.setValuedDom`, `PaperLib.Dynamics.IsCompactValued`) paired
+with Mathlib's `UpperHemicontinuous`, topologically stable measures
 (`PaperLib.Dynamics.IsTopologicallyStableMeasure`), the Lee–Morales topological stability theorem
 for expansive measures with POTP in measure on compact spaces, the POTP for dyadically weighted
 bilateral shifts over bounded state spaces, and nontrivial positive and negative benchmark
@@ -41,13 +43,9 @@ witnesses.
   bilateral full shift `Dynamics.twoSidedShift K` on `ℤ → K` equipped with
   `Dynamics.shiftWeightedPseudoMetricSpace K`.
 - `PaperLib.Dynamics.setValuedDom`, `PaperLib.Dynamics.IsCompactValued`,
-  `PaperLib.Dynamics.IsUpperSemicontinuousSetValued`,
-  `PaperLib.Dynamics.IsUpperSemicontinuousOnDom`,
-  `PaperLib.Dynamics.IsUpperSemicontinuousSetValued.isUpperSemicontinuousOnDom`,
-  `PaperLib.Dynamics.IsUpperSemicontinuousSetValued.isClosed_setValuedDom`,
-  `PaperLib.Dynamics.IsUpperSemicontinuousSetValued.isCompact_setValuedDom`,
-  `PaperLib.Dynamics.IsUpperSemicontinuousSetValued.measurableSet_setValuedDom`: set-valued domain,
-  compact fibers, and global vs. domain-restricted topological upper semicontinuity.
+  `PaperLib.Dynamics.isCompact_setValuedDom_of_upperHemicontinuous`,
+  `PaperLib.Dynamics.measurableSet_setValuedDom_of_upperHemicontinuous`: set-valued domain,
+  compact fibers, and compactness/measurability of the domain of an `UpperHemicontinuous` map.
 - `PaperLib.Dynamics.IsTopologicallyStableMeasure`,
   `PaperLib.Dynamics.isTopologicallyStableMeasure_iff_strict_close`,
   `PaperLib.Dynamics.IsTopologicallyStableMeasure.of_absolutelyContinuous`,
@@ -73,6 +71,8 @@ witnesses.
 - Keonhee Lee and Carlos Arnoldo Morales, *Topological stability and pseudo-orbit tracing property
   for expansive measures*, J. Differential Equations **262** (2017), no. 6, 3467–3487 (published
   online 2016), `doi:10.1016/j.jde.2016.04.029`.
+* Gabriel Lacerda, *Typical expansive measures for infinite-dimensional maps*, arXiv:2610.09482
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +398,7 @@ lemma mem_setValuedDom_iff {X : Type*} {H : X → Set X} {x : X} :
 /-- Characterization of `PaperLib.Dynamics.setValuedDom H` as `{x : X | H x ≠ ∅}`. -/
 theorem setValuedDom_eq_setOf_ne_empty {X : Type*} (H : X → Set X) :
     setValuedDom H = {x : X | H x ≠ ∅} := by
-  ext x; simp [Set.nonempty_iff_ne_empty]
+  ext x; simp
 
 section Topological
 
@@ -414,62 +414,18 @@ lemma isCompactValued_def (H : X → Set X) : IsCompactValued H = (∀ x : X, Is
 @[grind =]
 lemma isCompactValued_iff {H : X → Set X} : IsCompactValued H ↔ ∀ x : X, IsCompact (H x) := Iff.rfl
 
-/-- Global topological upper semicontinuity of a set-valued correspondence `H : X → Set X`: for
-every open set `U ⊆ X`, `{x : X | H x ⊆ U}` is open in `X`. -/
-@[expose] def IsUpperSemicontinuousSetValued (H : X → Set X) : Prop :=
-  ∀ U : Set X, IsOpen U → IsOpen {x : X | H x ⊆ U}
-
-/-- Definitional unfolding of `PaperLib.Dynamics.IsUpperSemicontinuousSetValued`. -/
-lemma isUpperSemicontinuousSetValued_def (H : X → Set X) :
-    IsUpperSemicontinuousSetValued H = (∀ U : Set X, IsOpen U → IsOpen {x : X | H x ⊆ U}) := rfl
-
-@[grind =]
-lemma isUpperSemicontinuousSetValued_iff {H : X → Set X} :
-    IsUpperSemicontinuousSetValued H ↔ ∀ U : Set X, IsOpen U → IsOpen {x : X | H x ⊆ U} := Iff.rfl
-
-/-- Subspace upper semicontinuity of `H : X → Set X` on its nonempty-fiber domain
-`PaperLib.Dynamics.setValuedDom H`: for every open set `U ⊆ X`, the preimage of
-`{x : X | H x ⊆ U}` in `setValuedDom H` is relatively open. -/
-@[expose] def IsUpperSemicontinuousOnDom (H : X → Set X) : Prop :=
-  ∀ U : Set X, IsOpen U → IsOpen ((Subtype.val : setValuedDom H → X) ⁻¹' {x : X | H x ⊆ U})
-
-/-- Definitional unfolding of `PaperLib.Dynamics.IsUpperSemicontinuousOnDom`. -/
-lemma isUpperSemicontinuousOnDom_def (H : X → Set X) :
-    IsUpperSemicontinuousOnDom H = (∀ U : Set X, IsOpen U →
-      IsOpen ((Subtype.val : setValuedDom H → X) ⁻¹' {x : X | H x ⊆ U})) := rfl
-
-@[grind =]
-lemma isUpperSemicontinuousOnDom_iff {H : X → Set X} :
-    IsUpperSemicontinuousOnDom H ↔ ∀ U : Set X, IsOpen U →
-      IsOpen ((Subtype.val : setValuedDom H → X) ⁻¹' {x : X | H x ⊆ U}) := Iff.rfl
-
-/-- Global topological upper semicontinuity on `X` implies upper semicontinuity restricted to
-`PaperLib.Dynamics.setValuedDom H`. -/
-theorem IsUpperSemicontinuousSetValued.isUpperSemicontinuousOnDom {H : X → Set X}
-    (hH : IsUpperSemicontinuousSetValued H) : IsUpperSemicontinuousOnDom H :=
-  fun U hU ↦ (hH U hU).preimage continuous_subtype_val
-
-/-- If `H : X → Set X` is globally upper semicontinuous on `X`, then
-`PaperLib.Dynamics.setValuedDom H` is closed in `X` (its complement is `{x : X | H x ⊆ ∅}`). -/
-theorem IsUpperSemicontinuousSetValued.isClosed_setValuedDom {H : X → Set X}
-    (hH : IsUpperSemicontinuousSetValued H) : IsClosed (setValuedDom H) := by
-  rw [← isOpen_compl_iff]
-  have hcompl : (setValuedDom H)ᶜ = {x : X | H x ⊆ ∅} := by
-    ext x; simp [Set.not_nonempty_iff_eq_empty]
-  exact hcompl ▸ hH ∅ isOpen_empty
-
-/-- On a compact space `X`, if `H : X → Set X` is globally upper semicontinuous on `X`, then
+/-- On a compact space `X`, if `H : X → Set X` is upper hemicontinuous on `X`, then
 `PaperLib.Dynamics.setValuedDom H` is compact. -/
-theorem IsUpperSemicontinuousSetValued.isCompact_setValuedDom [CompactSpace X] {H : X → Set X}
-    (hH : IsUpperSemicontinuousSetValued H) : IsCompact (setValuedDom H) :=
-  hH.isClosed_setValuedDom.isCompact
+theorem isCompact_setValuedDom_of_upperHemicontinuous [CompactSpace X] {H : X → Set X}
+    (hH : UpperHemicontinuous H) : IsCompact (setValuedDom H) :=
+  hH.isClosed_domain.isCompact
 
 /-- On a topological space equipped with an opens-measurable σ-algebra, if `H : X → Set X` is
-globally upper semicontinuous on `X`, then `PaperLib.Dynamics.setValuedDom H` is measurable. -/
-theorem IsUpperSemicontinuousSetValued.measurableSet_setValuedDom [MeasurableSpace X]
+upper hemicontinuous on `X`, then `PaperLib.Dynamics.setValuedDom H` is measurable. -/
+theorem measurableSet_setValuedDom_of_upperHemicontinuous [MeasurableSpace X]
     [OpensMeasurableSpace X] {H : X → Set X}
-    (hH : IsUpperSemicontinuousSetValued H) : MeasurableSet (setValuedDom H) :=
-  hH.isClosed_setValuedDom.measurableSet
+    (hH : UpperHemicontinuous H) : MeasurableSet (setValuedDom H) :=
+  hH.isClosed_domain.measurableSet
 
 end Topological
 
@@ -484,12 +440,12 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 /-- Topologically stable measure (Lee–Morales, 2017): a measure `μ` on `X` is topologically stable
 with respect to a self-homeomorphism `f : X ≃ₜ X` if for every `ε > 0` there exists `δ > 0` such
 that for every self-homeomorphism `g : X ≃ₜ X` satisfying `∀ x, dist (f x) (g x) ≤ δ`, there exists
-a globally upper semicontinuous compact-valued correspondence `H : X → Set X` with measurable
-domain `setValuedDom H` of full `μ`-measure (`μ (Set.univ \ setValuedDom H) = 0`), `μ`-null fibers
+an upper hemicontinuous compact-valued correspondence `H : X → Set X` with measurable domain
+`setValuedDom H` of full `μ`-measure (`μ (Set.univ \ setValuedDom H) = 0`), `μ`-null fibers
 `μ (H x) = 0`, `ε`-closeness `H x ⊆ {y | dist x y ≤ ε}`, and equivariance `⇑f '' H x = H (g x)`. -/
 @[expose] def IsTopologicallyStableMeasure (f : X ≃ₜ X) (μ : Measure X) : Prop :=
   ∀ ε > 0, ∃ δ > 0, ∀ g : X ≃ₜ X, (∀ x : X, dist (f x) (g x) ≤ δ) →
-    ∃ H : X → Set X, IsUpperSemicontinuousSetValued H ∧ IsCompactValued H ∧
+    ∃ H : X → Set X, UpperHemicontinuous H ∧ IsCompactValued H ∧
       MeasurableSet (setValuedDom H) ∧ μ (Set.univ \ setValuedDom H) = 0 ∧
       (∀ x : X, μ (H x) = 0) ∧ (∀ x : X, H x ⊆ {y : X | dist x y ≤ ε}) ∧
       (∀ x : X, ⇑f '' H x = H (g x))
@@ -498,7 +454,7 @@ domain `setValuedDom H` of full `μ`-measure (`μ (Set.univ \ setValuedDom H) = 
 lemma isTopologicallyStableMeasure_def (f : X ≃ₜ X) (μ : Measure X) :
     IsTopologicallyStableMeasure f μ =
       (∀ ε > 0, ∃ δ > 0, ∀ g : X ≃ₜ X, (∀ x : X, dist (f x) (g x) ≤ δ) →
-        ∃ H : X → Set X, IsUpperSemicontinuousSetValued H ∧ IsCompactValued H ∧
+        ∃ H : X → Set X, UpperHemicontinuous H ∧ IsCompactValued H ∧
           MeasurableSet (setValuedDom H) ∧ μ (Set.univ \ setValuedDom H) = 0 ∧
           (∀ x : X, μ (H x) = 0) ∧ (∀ x : X, H x ⊆ {y : X | dist x y ≤ ε}) ∧
           (∀ x : X, ⇑f '' H x = H (g x))) := rfl
@@ -507,7 +463,7 @@ lemma isTopologicallyStableMeasure_def (f : X ≃ₜ X) (μ : Measure X) :
 lemma isTopologicallyStableMeasure_iff {f : X ≃ₜ X} {μ : Measure X} :
     IsTopologicallyStableMeasure f μ ↔
       ∀ ε > 0, ∃ δ > 0, ∀ g : X ≃ₜ X, (∀ x : X, dist (f x) (g x) ≤ δ) →
-        ∃ H : X → Set X, IsUpperSemicontinuousSetValued H ∧ IsCompactValued H ∧
+        ∃ H : X → Set X, UpperHemicontinuous H ∧ IsCompactValued H ∧
           MeasurableSet (setValuedDom H) ∧ μ (Set.univ \ setValuedDom H) = 0 ∧
           (∀ x : X, μ (H x) = 0) ∧ (∀ x : X, H x ⊆ {y : X | dist x y ≤ ε}) ∧
           (∀ x : X, ⇑f '' H x = H (g x)) := Iff.rfl
@@ -517,7 +473,7 @@ strict uniform closeness `∀ x : X, dist (f x) (g x) < δ`. -/
 theorem isTopologicallyStableMeasure_iff_strict_close {f : X ≃ₜ X} {μ : Measure X} :
     IsTopologicallyStableMeasure f μ ↔
       ∀ ε > 0, ∃ δ > 0, ∀ g : X ≃ₜ X, (∀ x : X, dist (f x) (g x) < δ) →
-        ∃ H : X → Set X, IsUpperSemicontinuousSetValued H ∧ IsCompactValued H ∧
+        ∃ H : X → Set X, UpperHemicontinuous H ∧ IsCompactValued H ∧
           MeasurableSet (setValuedDom H) ∧ μ (Set.univ \ setValuedDom H) = 0 ∧
           (∀ x : X, μ (H x) = 0) ∧ (∀ x : X, H x ⊆ {y : X | dist x y ≤ ε}) ∧
           (∀ x : X, ⇑f '' H x = H (g x)) := by
@@ -554,9 +510,10 @@ private lemma isCompactValued_shadowingCorrespondence {X : Type*} [PseudoMetricS
     IsCompactValued (shadowingCorrespondence f g ε₀) :=
   fun x ↦ (isClosed_shadowingCorrespondence f g ε₀ x).isCompact
 
-private lemma isUpperSemicontinuousSetValued_shadowingCorrespondence {X : Type*}
+private lemma upperHemicontinuous_shadowingCorrespondence {X : Type*}
     [PseudoMetricSpace X] [CompactSpace X] (f g : X ≃ₜ X) (ε₀ : ℝ) :
-    IsUpperSemicontinuousSetValued (shadowingCorrespondence f g ε₀) := by
+    UpperHemicontinuous (shadowingCorrespondence f g ε₀) := by
+  rw [upperHemicontinuous_iff_isOpen_preimage_Iic]
   intro U hU
   rw [isOpen_iff_forall_mem_open]
   intro x hsub
@@ -644,10 +601,11 @@ theorem IsMeasureExpansiveWith.isTopologicallyStableMeasure_of_hasMeasurePseudoO
   obtain ⟨δ, hδ_pos, B, _, hB_null, hB_shad⟩ := hpotp ε₀ hε₀_pos
   refine ⟨δ, hδ_pos, fun g hg ↦ ?_⟩
   let H : X → Set X := shadowingCorrespondence f g ε₀
-  have husc : IsUpperSemicontinuousSetValued H :=
-    isUpperSemicontinuousSetValued_shadowingCorrespondence f g ε₀
+  have husc : UpperHemicontinuous H :=
+    upperHemicontinuous_shadowingCorrespondence f g ε₀
   refine ⟨H, husc, isCompactValued_shadowingCorrespondence f g ε₀,
-    husc.measurableSet_setValuedDom, ?_, ?_, ?_, image_shadowingCorrespondence f g ε₀⟩
+    measurableSet_setValuedDom_of_upperHemicontinuous husc, ?_, ?_, ?_,
+    image_shadowingCorrespondence f g ε₀⟩
   · have hB_sub : B ⊆ setValuedDom H := fun x hxB ↦ by
       have hpo : IsClosedPseudoOrbit f δ (fun n ↦ (g ^ n) x) := fun n ↦ by
         dsimp only
@@ -788,7 +746,7 @@ private noncomputable def shearHomeomorph {c : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1
     have hy_mem : (y : ℝ) ∈ Set.Icc (φReal 0) (φReal 1) := by
       have h0 : φReal 0 = 0 := by dsimp only [φReal]; ring
       have h1 : φReal 1 = 1 := by dsimp only [φReal]; ring
-      exact h0.symm ▸ h1.symm ▸ y.2
+      exact h0.symm ▸ h1.symm ▸ y.property
     obtain ⟨x, hxIcc, hxy⟩ := intermediate_value_Icc zero_le_one hcontR.continuousOn hy_mem
     exact ⟨⟨x, hxIcc⟩, Subtype.ext hxy⟩
   exact hφ_cont.homeoOfEquivCompactToT2

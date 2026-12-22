@@ -344,7 +344,7 @@ private lemma tangentialTrace_eq_sum_stdOrthonormalBasis {n : ℕ}
         x - inner ℝ u x • u := by
       rw [← hrep]; refine Finset.sum_congr rfl fun j _ ↦ congrArg (· • (b j : Euc[n + 1])) ?_
       rw [inner_sub_right, real_inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).2, mul_zero, sub_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b j).property, mul_zero, sub_zero]
     rw [hrep', add_sub_cancel]
   have hterm : ∀ i : Fin (n + 1), inner ℝ (L e[i]) e[i] = inner ℝ (L (inner ℝ u e[i] • e[i])) u +
       ∑ j, inner ℝ (L (inner ℝ (b j : Euc[n + 1]) e[i] • e[i])) (b j) := fun i ↦ by
@@ -538,13 +538,13 @@ private lemma weingarten_spectral_package {n : ℕ} {F : Euc[n + 1] → ℝ}
       Binv ∘ₗ Wop ∘ₗ B = Wsym ∧ Wop = (B ∘ₗ B) ∘ₗ S ∧
       LinearMap.trace ℝ K Wop = HF x ∧
       (∀ v w : K, inner ℝ ((B ∘ₗ B) v) w =
-        inner ℝ (fderiv ℝ (gradient F) (ν x) v.1) w.1) ∧
+        inner ℝ (fderiv ℝ (gradient F) (ν x) v.val) w.val) ∧
       (∃ U, IsOpen U ∧ x ∈ U ∧ ∃ φ : Euc[n + 1] → ℝ,
         ContDiffOn ℝ 2 φ U ∧ (∀ y ∈ U, y ∈ Ω ↔ φ y < 0) ∧
         (∀ y ∈ U, y ∈ frontier Ω ↔ φ y = 0) ∧ gradient φ x ≠ 0 ∧
         ν x = ‖gradient φ x‖⁻¹ • gradient φ x ∧
         ∀ v : K, inner ℝ (S v) v =
-          ‖gradient φ x‖⁻¹ * inner ℝ (fderiv ℝ (gradient φ) x v.1) v.1) := by
+          ‖gradient φ x‖⁻¹ * inner ℝ (fderiv ℝ (gradient φ) x v.val) v.val) := by
   intro K hmem
   rcases hMC.1 x hx with ⟨hν1, U, hU, hxU, φ, hφcd, hφΩ, hφfr, hg_ne, hνeq⟩
   have hν_ne : ν x ≠ 0 := fun h0 ↦ by simp [h0] at hν1
@@ -599,7 +599,7 @@ private lemma weingarten_spectral_package {n : ℕ} {F : Euc[n + 1] → ℝ}
   let A : K →ₗ[ℝ] K := (fderiv ℝ (gradient F) (ν x)).toLinearMap.restrict hA_mem
   let S : K →ₗ[ℝ] K := (fderiv ℝ ν₀ x).toLinearMap.restrict hS_mem
   have hS_quad : ∀ v w : K,
-      inner ℝ (S v) w = ‖gradient φ x‖⁻¹ * inner ℝ (fderiv ℝ (gradient φ) x v.1) w.1 := by
+      inner ℝ (S v) w = ‖gradient φ x‖⁻¹ * inner ℝ (fderiv ℝ (gradient φ) x v.val) w.val := by
     intro v w
     have hg_d : DifferentiableAt ℝ (gradient φ) x :=
       (hg_cd.contDiffAt (hU.mem_nhds hxU)).differentiableAt one_ne_zero
@@ -609,36 +609,36 @@ private lemma weingarten_spectral_package {n : ℕ} {F : Euc[n + 1] → ℝ}
         ‖gradient φ x‖⁻¹ • fderiv ℝ (gradient φ) x +
           (fderiv ℝ (fun y ↦ ‖gradient φ y‖⁻¹) x).smulRight (gradient φ x) :=
       (hinv_d.hasFDerivAt.smul hg_d.hasFDerivAt).fderiv
-    have hgw0 : inner ℝ (gradient φ x) w.1 = 0 := by
-      have hw0 : inner ℝ (ν x) w.1 = 0 := inner_eq_zero_of_mem_orth w.2
+    have hgw0 : inner ℝ (gradient φ x) w.val = 0 := by
+      have hw0 : inner ℝ (ν x) w.val = 0 := inner_eq_zero_of_mem_orth w.property
       have hgrad_eq : gradient φ x = ‖gradient φ x‖ • ν x := by
         rw [hνeq, smul_inv_smul₀ hg_pos.ne']
       rw [hgrad_eq, real_inner_smul_left, hw0, mul_zero]
-    change inner ℝ (fderiv ℝ ν₀ x v.1) w.1 = _
+    change inner ℝ (fderiv ℝ ν₀ x v.val) w.val = _
     rw [hfd_ν₀]
     simp [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, inner_add_left,
       real_inner_smul_left, hgw0]
   have hS_symm : S.IsSymmetric := fun v w ↦ by
     rw [hS_quad v w,
-      fderiv_gradient_symm_of_contDiffAt (hφcd.contDiffAt (hU.mem_nhds hxU)) v.1 w.1,
-      real_inner_comm _ v.1, ← hS_quad w v, real_inner_comm]
+      fderiv_gradient_symm_of_contDiffAt (hφcd.contDiffAt (hU.mem_nhds hxU)) v.val w.val,
+      real_inner_comm _ v.val, ← hS_quad w v, real_inner_comm]
   have hA_symm : A.IsSymmetric := fun v w ↦
-    fderiv_gradient_anisotropicNorm_symm hconv hν_ne v.1 w.1
+    fderiv_gradient_anisotropicNorm_symm hconv hν_ne v.val w.val
   obtain ⟨lam, hlam_pos, hlam⟩ := hconv.exists_hessian_bound
   have hA_pos : ∀ v : K, v ≠ 0 → 0 < inner ℝ (A v) v := fun v hv ↦ by
-    have hv1 : v.1 ≠ 0 := fun h0 ↦ hv (Subtype.ext h0)
-    have horth : inner ℝ (ν x) v.1 = 0 := inner_eq_zero_of_mem_orth v.2
+    have hv1 : v.val ≠ 0 := fun h0 ↦ hv (Subtype.ext h0)
+    have horth : inner ℝ (ν x) v.val = 0 := inner_eq_zero_of_mem_orth v.property
     have hge := hessian_anisotropicNorm_orth_pos hF hconv hlam_pos hlam hν_ne horth
     have hFν : 0 < F (ν x) := hF.pos_of_ne_zero hν_ne
-    have hpos : 0 < lam * ‖v.1‖ ^ 2 := mul_pos hlam_pos (sq_pos_of_pos (norm_pos_iff.mpr hv1))
+    have hpos : 0 < lam * ‖v.val‖ ^ 2 := mul_pos hlam_pos (sq_pos_of_pos (norm_pos_iff.mpr hv1))
     exact pos_of_mul_pos_right (lt_of_lt_of_le hpos hge) hFν.le
   obtain ⟨B, Binv, hBsymm, hBinvsymm, hBB, hBinvB, hBBinv⟩ :=
     exists_symm_pos_sqrt (finrank_orth_unit hν1) hA_symm hA_pos
   let Wop : K →ₗ[ℝ] K := (fderiv ℝ Ξ x).toLinearMap.restrict hmem
   have hWop_eq : Wop = A ∘ₗ S := by
     refine LinearMap.ext fun v ↦ Subtype.ext ?_
-    change fderiv ℝ Ξ x v.1 = fderiv ℝ (gradient F) (ν x) (fderiv ℝ ν₀ x v.1)
-    rw [hΞ_eq_orth v.1 (inner_eq_zero_of_mem_orth v.2), hΞ₀_chain,
+    change fderiv ℝ Ξ x v.val = fderiv ℝ (gradient F) (ν x) (fderiv ℝ ν₀ x v.val)
+    rw [hΞ_eq_orth v.val (inner_eq_zero_of_mem_orth v.property), hΞ₀_chain,
       ContinuousLinearMap.comp_apply]
   let Wsym : K →ₗ[ℝ] K := B ∘ₗ S ∘ₗ B
   have hWsym_symm : Wsym.IsSymmetric := fun v w ↦ by
@@ -667,7 +667,7 @@ private lemma weingarten_spectral_package {n : ℕ} {F : Euc[n + 1] → ℝ}
       rw [tangentialTrace_eq_sum_stdOrthonormalBasis _ hν1,
         tangentialTrace_eq_sum_stdOrthonormalBasis _ hν1]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have horth_i : inner ℝ (ν x) (bK i).1 = 0 := inner_eq_zero_of_mem_orth (bK i).2
+      have horth_i : inner ℝ (ν x) (bK i).val = 0 := inner_eq_zero_of_mem_orth (bK i).property
       have hfd_i := fderiv_cahnHoffman_eq_on_orth hMC.1 hx hW hxW hΞcd hW₂ hxW₂ hΞ₂_cd
         (fun y hy ↦ (hΞag y ⟨hy.1.1, hy.2⟩).trans (by dsimp [Ξ₂]; rw [hνExt_ag y ⟨hy.1.2, hy.2⟩]))
         horth_i
@@ -688,8 +688,8 @@ private lemma wulff_quadratic_form_eq {n : ℕ} {F : Euc[n + 1] → ℝ}
     let gW : Euc[n + 1] := dualNorm F (x - c₀) • gradient (dualNorm F) (x - c₀)
     let K : Submodule ℝ Euc[n + 1] := (ℝ ∙ u₀)ᗮ
     ∀ {B Binv : K →ₗ[ℝ] K}, B.IsSymmetric → Binv ∘ₗ B = LinearMap.id →
-      (∀ v w : K, inner ℝ ((B ∘ₗ B) v) w = inner ℝ (fderiv ℝ (gradient F) u₀ v.1) w.1) →
-      ∀ v : K, ‖gW‖⁻¹ * inner ℝ (fderiv ℝ (gradient φW) x (B v).1) (B v).1 =
+      (∀ v w : K, inner ℝ ((B ∘ₗ B) v) w = inner ℝ (fderiv ℝ (gradient F) u₀ v.val) w.val) →
+      ∀ v : K, ‖gW‖⁻¹ * inner ℝ (fderiv ℝ (gradient φW) x (B v).val) (B v).val =
         R⁻¹ * ‖v‖ ^ 2 := by
   intro φW gW K B Binv hBsymm hBinvB hBB v
   have hxc_ne : x - c₀ ≠ 0 := fun h0 ↦ by rw [h0, dualNorm_zero] at hxR; exact hR.ne hxR
@@ -726,8 +726,8 @@ private lemma wulff_quadratic_form_eq {n : ℕ} {F : Euc[n + 1] → ℝ}
     rw [hgy, smul_smul,
       gradient_anisotropicNorm_smul_pos hF hconv hg_dual_ne (mul_pos (inv_pos.mpr hgn) hdu),
       gradient_F_gradient_dualNorm hF hconv hy_ne]
-  let w : Euc[n + 1] := (B v).1
-  have huw : inner ℝ u₀ w = 0 := inner_eq_zero_of_mem_orth (B v).2
+  let w : Euc[n + 1] := (B v).val
+  have huw : inner ℝ u₀ w = 0 := inner_eq_zero_of_mem_orth (B v).property
   have hgw0 : inner ℝ gW w = 0 := by
     have hg_eq : gW = ‖gW‖ • u₀ := by rw [hu₀_eq]; exact (smul_inv_smul₀ hgW_pos.ne' gW).symm
     rw [hg_eq, real_inner_smul_left, huw, mul_zero]
@@ -794,18 +794,18 @@ private lemma wulff_quadratic_form_eq {n : ℕ} {F : Euc[n + 1] → ℝ}
     apply Subtype.ext
     refine ext_inner_right ℝ fun z : Euc[n + 1] ↦ ?_
     let zK : K := ⟨z - inner ℝ u₀ z • u₀, mem_orth_sub_inner_smul hu₀_norm z⟩
-    have hz_split : z = inner ℝ u₀ z • u₀ + zK.1 := by dsimp [zK]; abel
+    have hz_split : z = inner ℝ u₀ z • u₀ + zK.val := by dsimp [zK]; abel
     rw [hz_split, inner_add_right, inner_add_right]
-    have h1 : inner ℝ ((B ∘ₗ B) sVec).1 (inner ℝ u₀ z • u₀) = 0 := by
+    have h1 : inner ℝ ((B ∘ₗ B) sVec).val (inner ℝ u₀ z • u₀) = 0 := by
       rw [real_inner_smul_right, real_inner_comm,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp ((B ∘ₗ B) sVec).2, mul_zero]
-    have h2 : inner ℝ (R⁻¹ • B v).1 (inner ℝ u₀ z • u₀) = 0 := by
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp ((B ∘ₗ B) sVec).property, mul_zero]
+    have h2 : inner ℝ (R⁻¹ • B v).val (inner ℝ u₀ z • u₀) = 0 := by
       rw [real_inner_smul_right, real_inner_comm,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (R⁻¹ • B v).2, mul_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (R⁻¹ • B v).property, mul_zero]
     rw [h1, h2, zero_add, zero_add]
-    change inner ℝ ((B ∘ₗ B) sVec) zK = inner ℝ (R⁻¹ • B v).1 zK.1
+    change inner ℝ ((B ∘ₗ B) sVec) zK = inner ℝ (R⁻¹ • B v).val zK.val
     rw [hBB sVec zK]
-    change inner ℝ (fderiv ℝ (gradient F) u₀ (fderiv ℝ νW x w)) zK.1 = _
+    change inner ℝ (fderiv ℝ (gradient F) u₀ (fderiv ℝ νW x w)) zK.val = _
     rw [happ]; rfl
   have hBs_eq : B sVec = R⁻¹ • v := by
     have h1 := congrArg Binv hBsq_eq
@@ -816,7 +816,7 @@ private lemma wulff_quadratic_form_eq {n : ℕ} {F : Euc[n + 1] → ℝ}
   have hinner_s : inner ℝ sVec (B v) = R⁻¹ * ‖v‖ ^ 2 := by
     rw [← hBsymm sVec v, hBs_eq, real_inner_smul_left, real_inner_self_eq_norm_sq]
   have hs_eval : inner ℝ sVec (B v) =
-      ‖gW‖⁻¹ * inner ℝ (fderiv ℝ (gradient φW) x (B v).1) (B v).1 := by
+      ‖gW‖⁻¹ * inner ℝ (fderiv ℝ (gradient φW) x (B v).val) (B v).val := by
     change inner ℝ (fderiv ℝ νW x w) w = ‖gW‖⁻¹ * inner ℝ (fderiv ℝ (gradient φW) x w) w
     rw [hfd_νW, hgφW_x]
     simp [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, inner_add_left,
@@ -903,7 +903,7 @@ theorem exists_pos_anisotropicMeanCurvature {n : ℕ} (hn : 1 ≤ n)
         have hyΩ : y ∈ Ω := (hφΩ y hy.1).mpr hφlt
         have hle : dualNorm F (y - c₀) ≤ R := hx₀_max (subset_closure hyΩ)
         nlinarith [hFstar.nonneg (y - c₀)])
-      (inner_eq_zero_of_mem_orth (B v).2)
+      (inner_eq_zero_of_mem_orth (B v).property)
     have hW_quad := wulff_quadratic_form_eq hF hconv hR_pos rfl hunit_eq hBsymm hBinvB hBB v
     have hB_S : inner ℝ ((B ∘ₗ S ∘ₗ B) v) v = inner ℝ (S (B v)) (B v) := by
       change inner ℝ (B (S (B v))) v = inner ℝ (S (B v)) (B v)
@@ -1019,7 +1019,7 @@ private lemma inscribed_wulff_eigenvalue_package {n : ℕ} {F : Euc[n + 1] → �
       isOpen_compl_singleton hxx hφW_cd (by simp [hxs]) hg₁_eq
       hU hxU hφcd ((hφfr x hxU).mp hx) hg₂_eq
       (fun y hy hlt ↦ le_of_lt ((hφΩ y hy.2).mp (hinsc ((hφW_in y hy.1).mpr hlt))))
-      (inner_eq_zero_of_mem_orth (B v).2)
+      (inner_eq_zero_of_mem_orth (B v).property)
     have hW_quad := wulff_quadratic_form_eq hF hconv hs hxs hunit_eq hBsymm hBinvB hBB v
     have hB_S : inner ℝ (Wsym v) v = inner ℝ (S (B v)) (B v) := by
       change inner ℝ (B (S (B v))) v = inner ℝ (S (B v)) (B v)

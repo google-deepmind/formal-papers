@@ -81,6 +81,9 @@ singular benchmarks. All results are proved unconditionally under standard Lean 
   **106**, Springer, 2009, `doi:10.1007/978-0-387-09494-6`, ISBN 978-0-387-09493-9.
 - J. Tate, *The arithmetic of elliptic curves*, Inventiones Mathematicae **23** (1974), 179–206,
   `doi:10.1007/bf01389745`.
+* Farzali Izadi, Mehdi Baghalaghdam, *On the Diophantine equations
+  X^3+Y^3+Z^3+aU^k=a_0U_0^{t_0}+...+a_nU_n^{t_n}, k=3,4*, arXiv:1702.08500 (2017) (source
+  licensed under CC0 1.0).
 
 ## Tags
 

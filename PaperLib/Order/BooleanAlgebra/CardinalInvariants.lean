@@ -48,6 +48,11 @@ of this module in `PaperLib.Order.BooleanAlgebra.ProductInvariants`.
   `BooleanAlgebra.not_hasRothbergerGap_of_complete`,
   `BooleanAlgebra.splittingNumber_set_nat_eq_zero`: countable atomless evaluations and
   separation witnesses.
+
+## References
+
+* Mario Jardón Santos, *A note on infinite partitions of free products of Boolean algebras*,
+  arXiv:2202.13451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -469,7 +474,7 @@ private lemma disjoint_map_iff (e : A ≃o B) {a₁ a₂ : A} :
       rfl
     rw [hinf_eq, hinf, map_bot]
   · classical
-    choose pre hpreF hpreEq using fun b : G ↦ hGF b.2
+    choose pre hpreF hpreEq using fun b : G ↦ hGF b.property
     let G' : Finset A := G.attach.image pre
     have hG'F : (G' : Set A) ⊆ F := by
       intro a ha
@@ -487,7 +492,7 @@ private lemma disjoint_map_iff (e : A ≃o B) {a₁ a₂ : A} :
       refine le_antisymm (Finset.le_inf fun b hb ↦ ?_) (Finset.le_inf fun b _ ↦ ?_)
       · have hle := Finset.inf_le (f := (fun a ↦ e a) ∘ pre) (Finset.mem_attach G ⟨b, hb⟩)
         simpa [Function.comp_def, hpreEq ⟨b, hb⟩] using hle
-      · have hle := Finset.inf_le (f := id) b.2
+      · have hle := Finset.inf_le (f := id) b.property
         simpa [Function.comp_def, hpreEq b] using hle
     exact hinf'.trans hinf
 
@@ -703,7 +708,7 @@ theorem exists_infinite_isDisjointFamily [Infinite B] :
           by_cases hax : a ≤ x
           · simp [Finset.filter_insert, hax, ih]
           · simp [Finset.filter_insert, hax, ih]
-      have hrec : ∀ x : B, (f x).1.sup id = x := fun x ↦ by
+      have hrec : ∀ x : B, (f x).val.sup id = x := fun x ↦ by
         change (atFin.filter (· ≤ x)).sup id = x
         calc
           (atFin.filter (· ≤ x)).sup id
@@ -743,24 +748,26 @@ theorem exists_infinite_isDisjointFamily [Infinite B] :
         exact hdw.not_ge (sdiff_eq_bot_iff.mp hbot)
     choose d_fn w_fn hd_ne hw_ne hw_le hw_le_w hd_le hdw_disj using hsplit
     let stepSt : {w : B // w ≠ ⊥ ∧ w ≤ v} → {w : B // w ≠ ⊥ ∧ w ≤ v} := fun w ↦
-      ⟨w_fn w.1 w.2.1 w.2.2, hw_ne _ w.2.1 w.2.2, hw_le _ w.2.1 w.2.2⟩
+      ⟨w_fn w.val w.property.1 w.property.2, hw_ne _ w.property.1 w.property.2, hw_le _
+          w.property.1 w.property.2⟩
     let state : ℕ → {w : B // w ≠ ⊥ ∧ w ≤ v} := fun n ↦ stepSt^[n] ⟨v, hv, le_rfl⟩
-    let elem : ℕ → B := fun n ↦ d_fn (state n).1 (state n).2.1 (state n).2.2
-    have helem_ne : ∀ n, elem n ≠ ⊥ := fun n ↦ hd_ne _ (state n).2.1 (state n).2.2
-    have helem_le : ∀ n, elem n ≤ (state n).1 := fun n ↦ hd_le _ (state n).2.1 (state n).2.2
-    have hstate_succ_le : ∀ n, (state (n + 1)).1 ≤ (state n).1 := fun n ↦ by
-      change (stepSt^[n + 1] ⟨v, hv, le_rfl⟩).1 ≤ (state n).1
+    let elem : ℕ → B := fun n ↦ d_fn (state n).val (state n).property.1 (state n).property.2
+    have helem_ne : ∀ n, elem n ≠ ⊥ := fun n ↦ hd_ne _ (state n).property.1 (state n).property.2
+    have helem_le : ∀ n, elem n ≤ (state n).val :=
+        fun n ↦ hd_le _ (state n).property.1 (state n).property.2
+    have hstate_succ_le : ∀ n, (state (n + 1)).val ≤ (state n).val := fun n ↦ by
+      change (stepSt^[n + 1] ⟨v, hv, le_rfl⟩).val ≤ (state n).val
       rw [Function.iterate_succ_apply']
-      exact hw_le_w _ (state n).2.1 (state n).2.2
-    have hstate_le : ∀ {m n : ℕ}, m ≤ n → (state n).1 ≤ (state m).1 := by
+      exact hw_le_w _ (state n).property.1 (state n).property.2
+    have hstate_le : ∀ {m n : ℕ}, m ≤ n → (state n).val ≤ (state m).val := by
       intro m n hmn
       induction hmn with
       | refl => exact le_rfl
       | @step k _ ih => exact (hstate_succ_le k).trans ih
-    have helem_disj_succ : ∀ n, Disjoint (elem n) (state (n + 1)).1 := fun n ↦ by
-      change Disjoint (elem n) (stepSt^[n + 1] ⟨v, hv, le_rfl⟩).1
+    have helem_disj_succ : ∀ n, Disjoint (elem n) (state (n + 1)).val := fun n ↦ by
+      change Disjoint (elem n) (stepSt^[n + 1] ⟨v, hv, le_rfl⟩).val
       rw [Function.iterate_succ_apply']
-      exact hdw_disj _ (state n).2.1 (state n).2.2
+      exact hdw_disj _ (state n).property.1 (state n).property.2
     have hdisj : Pairwise fun m n ↦ Disjoint (elem m) (elem n) := by
       have hlt : ∀ {m n : ℕ}, m < n → Disjoint (elem m) (elem n) := fun {m n} hmn ↦
         (helem_disj_succ m).mono_right ((helem_le n).trans (hstate_le hmn))
@@ -817,7 +824,7 @@ private lemma centered_compl_of_infinite_isPartition {P : Set B} (hP : IsPartiti
     exact hP.1.1 (hdisj ▸ hbP)
   · intro G hGF _ hinf
     classical
-    choose pre hpreP hpreEq using fun x : G ↦ hGF x.2
+    choose pre hpreP hpreEq using fun x : G ↦ hGF x.property
     have hfin_pre : (Set.range pre).Finite := Set.finite_range pre
     obtain ⟨p, hpP, hp_not⟩ := (hPinf.sdiff hfin_pre).nonempty
     have hp_le : p ≤ G.inf id := Finset.le_inf fun x hx ↦ by
@@ -858,7 +865,7 @@ theorem infinite_of_isSplittingFamily [Nontrivial B] {S : Set B} (hS : IsSplitti
   classical
   let F : Finset B := hfin.toFinset
   let e : Fin F.card ≃ F := F.equivFin.symm
-  let x : Fin F.card → B := fun i ↦ (e i).1
+  let x : Fin F.card → B := fun i ↦ (e i).val
   have hσ : ∃ σ : Fin F.card → Bool, minterm x σ ≠ ⊥ := by
     by_contra hall
     push Not at hall
@@ -948,7 +955,7 @@ theorem le_rothbergerGapNumber_iff (hgap : HasRothbergerGap B) {κ : Cardinal.{u
 
 end ExistenceAndAttainment
 
-/-! ### cardinal inequalities and Rothberger gap bounds (under standard Lean axioms)-/
+/-! ### cardinal inequalities and Rothberger gap bounds (under standard Lean axioms) -/
 
 section ZFCInvariants
 
@@ -960,7 +967,7 @@ theorem aleph0_le_pseudointersectionNumber [Infinite B] :
   rw [le_pseudointersectionNumber_iff]
   intro F hF hno
   by_contra hfin
-  rw [not_le, Cardinal.lt_aleph0_iff_set_finite] at hfin
+  rw [not_le, Cardinal.mk_set_lt_aleph0_iff] at hfin
   rcases F.eq_empty_or_nonempty with rfl | hFne
   · exact hno ⟨⊤, top_ne_bot, fun _ h ↦ False.elim h⟩
   · classical
@@ -1005,8 +1012,8 @@ theorem partitionNumber_eq_aleph0_iff_pseudointersectionNumber_eq_aleph0 [Infini
       exact Cardinal.aleph0_ne_zero hFcard.symm
     have hF_count : F.Countable := Cardinal.le_aleph0_iff_set_countable.mp hFcard.le
     obtain ⟨f, hf⟩ := hF_count.exists_surjective hF_ne
-    let x : ℕ → B := fun n ↦ (f n).1
-    have hx_mem : ∀ n, x n ∈ F := fun n ↦ (f n).2
+    let x : ℕ → B := fun n ↦ (f n).val
+    have hx_mem : ∀ n, x n ∈ F := fun n ↦ (f n).property
     have hx_range : ∀ a ∈ F, ∃ n, x n = a := fun a ha ↦ by
       obtain ⟨n, hn⟩ := hf ⟨a, ha⟩
       exact ⟨n, congrArg Subtype.val hn⟩
@@ -1240,10 +1247,10 @@ private lemma exists_isRothbergerGap_of_isPartition (h : ℵ₁ ≤ partitionNum
     {P : Set B} (hP : IsPartition P) (hPinf : P.Infinite) :
     ∃ 𝒜 ℬ : Set B, IsRothbergerGap 𝒜 ℬ ∧ #ℬ ≤ #P := by
   have f := hPinf.natEmbedding
-  let 𝒜 : Set B := Set.range (fun n : ℕ ↦ (f n).1)
+  let 𝒜 : Set B := Set.range (fun n : ℕ ↦ (f n).val)
   let ℬ : Set B := P \ 𝒜
-  have h𝒜_sub : 𝒜 ⊆ P := by rintro _ ⟨n, rfl⟩; exact (f n).2
-  have h𝒜_inj : Function.Injective (fun n : ℕ ↦ (f n).1) :=
+  have h𝒜_sub : 𝒜 ⊆ P := by rintro _ ⟨n, rfl⟩; exact (f n).property
+  have h𝒜_inj : Function.Injective (fun n : ℕ ↦ (f n).val) :=
     Subtype.val_injective.comp f.injective
   have h𝒜_card : #𝒜 = ℵ₀ := by
     have hlift := Cardinal.mk_range_eq_of_injective h𝒜_inj
@@ -1378,7 +1385,7 @@ theorem not_hasRothbergerGap_set_nat : ¬ HasRothbergerGap (Set ℕ) :=
 is infinite and nontrivial yet has `splittingNumber (Set ℕ) = 0`. -/
 theorem splittingNumber_set_nat_eq_zero : splittingNumber (Set ℕ) = 0 :=
   splittingNumber_eq_zero_of_not_isAtomless fun h ↦ by
-    obtain ⟨b, hb0, hbt⟩ := h.exists_lt_lt ({0} : Set ℕ) (Set.singleton_ne_empty 0).bot_lt
+    obtain ⟨b, hb0, hbt⟩ := h.exists_lt_lt ({0} : Set ℕ) (Set.singleton_nonempty 0).ne_empty.bot_lt
     have hmem : b = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x hxb ↦ by
       have hx0 : x = 0 := Set.mem_singleton_iff.mp (hbt.1 hxb)
       subst hx0

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RingTheory.Jacobian.ZariskiTangent
+public import TauCeti.LinearAlgebra.Matrix.Rank
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
@@ -9,9 +10,9 @@ public import TauCeti.RingTheory.MvPolynomial.OrderAt
 Building on `PaperLib.RingTheory.Jacobian.ZariskiTangent`, `TauCeti.jacobiMatrixAt`,
 `TauCeti.affineZeroLocus`, and `MvPolynomial.orderAt`, this module establishes the rank-nullity
 formula `rank (jacobiMatrixAt g x) + finrank k (zariskiTangentSubspace g x) = Fintype.card σ` over a
-field, column-rank deficiency and row-span criteria for general matrices, the cotangent criterion
-for solutions of higher multiplicity `Ideal.HasHigherMultiplicity I x` together with its `List.TFAE`
-equivalence to Jacobian rank deficiency and nontrivial Zariski tangent vectors, Jacobian smoothness
+field, a full row-span criterion for general matrices, the cotangent criterion for solutions of
+higher multiplicity `Ideal.HasHigherMultiplicity I x` together with its `List.TFAE` equivalence to
+Jacobian rank deficiency and nontrivial Zariski tangent vectors, Jacobian smoothness
 `MvPolynomial.IsJacobianSmoothAt g x` of polynomial systems and its surjectivity characterization,
 affine hypersurface singularity and smoothness criteria (`MvPolynomial.IsAffineSingularPoint`,
 `MvPolynomial.IsAffineSmoothPoint`) including ambient vanishing order `f.orderAt x = 1` at smooth
@@ -23,9 +24,7 @@ and primary/maximal ideals over `ℚ`.
 - `MvPolynomial.rank_add_finrank_zariskiTangentSubspace`: rank-nullity identity
   `(TauCeti.jacobiMatrixAt g x).rank + Module.finrank k (zariskiTangentSubspace g x) =
   Fintype.card σ`.
-- `Matrix.rank_lt_card_iff_exists_mulVec_eq_zero`, `Matrix.span_row_eq_top_of_not_rank_lt`:
-  column-rank deficiency characterization via nonzero kernel vectors and full row span when
-  `¬ A.rank < Fintype.card σ`.
+- `Matrix.span_row_eq_top_of_not_rank_lt`: full row span when `¬ A.rank < Fintype.card σ`.
 - `Ideal.HasHigherMultiplicity`,
   `MvPolynomial.hasHigherMultiplicity_span_range_iff_exists_mulVec_eq_zero`,
   `MvPolynomial.hasHigherMultiplicity_span_range_iff_zariskiTangentSubspace_ne_bot`,
@@ -45,6 +44,11 @@ and primary/maximal ideals over `ℚ`.
   criteria and ambient order-one vanishing at smooth points.
 - `MvPolynomial.nodalCubicCurve`, `Ideal.hasHigherMultiplicity_span_X_sq`,
   `Ideal.not_hasHigherMultiplicity_span_X`: concrete separation witnesses over `ℚ`.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,27 +69,12 @@ theorem rank_add_finrank_zariskiTangentSubspace [Field k] [Fintype σ]
     (g : τ → MvPolynomial σ k) (x : σ → k) :
     (TauCeti.jacobiMatrixAt g x).rank + Module.finrank k (zariskiTangentSubspace g x) =
       Fintype.card σ := by
-  rw [Matrix.rank, zariskiTangentSubspace_def, LinearMap.finrank_range_add_finrank_ker,
-    Module.finrank_pi]
+  rw [← Matrix.finrank_range_mulVecLin, zariskiTangentSubspace_def,
+    LinearMap.finrank_range_add_finrank_ker, Module.finrank_pi]
 
 end MvPolynomial
 
 namespace Matrix
-
-/-- Over a field `k` and finite column index set `σ`, a matrix `A : Matrix τ σ k` satisfies
-`A.rank < Fintype.card σ` if and only if there exists a nonzero vector `v : σ → k` with
-`A.mulVec v = 0`. -/
-theorem rank_lt_card_iff_exists_mulVec_eq_zero [Field k] [Fintype σ] (A : Matrix τ σ k) :
-    A.rank < Fintype.card σ ↔ ∃ v : σ → k, v ≠ 0 ∧ A.mulVec v = 0 := by
-  have h1 : A.rank + Module.finrank k (LinearMap.ker A.mulVecLin) = Fintype.card σ := by
-    rw [Matrix.rank, LinearMap.finrank_range_add_finrank_ker, Module.finrank_pi]
-  have h2 : 0 < Module.finrank k (LinearMap.ker A.mulVecLin) ↔
-      ∃ v : σ → k, v ≠ 0 ∧ A.mulVec v = 0 := by
-    rw [Module.finrank_pos_iff_exists_ne_zero]
-    exact ⟨fun ⟨⟨v, hv⟩, hne⟩ ↦ ⟨v, Subtype.coe_ne_coe.mpr hne, hv⟩,
-      fun ⟨v, hne, hv⟩ ↦ ⟨⟨v, hv⟩, Subtype.coe_ne_coe.mp hne⟩⟩
-  rw [← h2]
-  omega
 
 /-- Over a field `k` with `τ` finite and `σ` a `Fintype`, if `¬ A.rank < Fintype.card σ` for
 `A : Matrix τ σ k`, then the rows of `A` span `σ → k`. -/
@@ -94,7 +83,7 @@ theorem span_row_eq_top_of_not_rank_lt [Field k] [Finite τ] [Fintype σ] {A : M
   have hle : A.rank ≤ Fintype.card σ := A.rank_le_card_width
   have heq : A.rank = Fintype.card σ := by omega
   apply Submodule.eq_top_of_finrank_eq
-  rw [← A.rank_eq_finrank_span_row, heq, Module.finrank_pi]
+  rw [A.finrank_span_range_row, heq, Module.finrank_pi]
 
 end Matrix
 
@@ -250,9 +239,9 @@ namespace MvPolynomial
 
 section JacobianSmooth
 
-variable [Field k] [Fintype σ] [Fintype τ]
+variable [Field k] [Fintype τ]
 
-/-- Over a field `k` and finite index sets `σ, τ`, a polynomial system `g : τ → MvPolynomial σ k` is
+/-- Over a field `k` and finite index set `τ`, a polynomial system `g : τ → MvPolynomial σ k` is
 *Jacobian-smooth* of codimension `Fintype.card τ` at `x : σ → k` if `x ∈ TauCeti.affineZeroLocus g`
 and `(TauCeti.jacobiMatrixAt g x).rank = Fintype.card τ`. -/
 def IsJacobianSmoothAt (g : τ → MvPolynomial σ k) (x : σ → k) : Prop :=
@@ -266,6 +255,8 @@ theorem isJacobianSmoothAt_iff {g : τ → MvPolynomial σ k} {x : σ → k} :
     IsJacobianSmoothAt g x ↔
       x ∈ TauCeti.affineZeroLocus g ∧ (TauCeti.jacobiMatrixAt g x).rank = Fintype.card τ :=
   Iff.rfl
+
+variable [Fintype σ]
 
 /-- `IsJacobianSmoothAt g x` holds if and only if `x ∈ TauCeti.affineZeroLocus g` and
 `(TauCeti.jacobiMatrixAt g x).mulVec` is surjective
@@ -355,9 +346,10 @@ theorem isAffineSingularPoint_iff_zariskiTangentSubspace_eq_top [CommSemiring R]
 /-- Over a field `k` and finite variable set `σ`, `x : σ → k` is an affine smooth point of `f` if
 and only if the single-equation system `fun _ : Unit ↦ f` is Jacobian-smooth at `x`
 (`TauCeti.mulVec_surjective_jacobiMatrixAt_iff_exists_eval_pderiv_ne_zero`). -/
-theorem isAffineSmoothPoint_iff_isJacobianSmoothAt [Field k] [Fintype σ]
+theorem isAffineSmoothPoint_iff_isJacobianSmoothAt [Field k] [Finite σ]
     (f : MvPolynomial σ k) (x : σ → k) :
     IsAffineSmoothPoint f x ↔ IsJacobianSmoothAt (fun _ : Unit ↦ f) x := by
+  have := Fintype.ofFinite σ
   rw [isAffineSmoothPoint_iff, isJacobianSmoothAt_iff_mulVec_surjective,
     TauCeti.mem_affineZeroLocus, Unique.forall_iff,
     TauCeti.mulVec_surjective_jacobiMatrixAt_iff_exists_eval_pderiv_ne_zero]
@@ -430,9 +422,9 @@ theorem orderAt_nodalCubicCurve_zero : nodalCubicCurve.orderAt 0 = 2 := by
   refine le_antisymm ?_ ?_
   · have hcoeff : (taylor 0 nodalCubicCurve).coeff (Finsupp.single 1 2) ≠ 0 := by
       rw [taylor_zero, nodalCubicCurve_def]
-      have h03 : Finsupp.single (0 : Fin 2) 3 ≠ Finsupp.single 1 2 := fun h ↦ by
+      have h03 : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 3 := fun h ↦ by
         simpa using Finsupp.ext_iff.mp h 0
-      have h02 : Finsupp.single (0 : Fin 2) 2 ≠ Finsupp.single 1 2 := fun h ↦ by
+      have h02 : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 2 := fun h ↦ by
         simpa using Finsupp.ext_iff.mp h 0
       simp [X_pow_eq_monomial, h03, h02]
     simpa only [Finsupp.degree_single, Nat.cast_ofNat] using orderAt_le hcoeff

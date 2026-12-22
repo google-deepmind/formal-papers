@@ -3,8 +3,7 @@ module
 public import PaperLib.NumberTheory.ModularForms.WeierstrassZeta
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 
-import Mathlib.Analysis.Normed.Module.Connected
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 
 /-!
 # Quasi-Periods, Normalized $\zeta_1$, and Laurent Expansions
@@ -25,8 +24,7 @@ period pairs $L$:
    $\Lambda_\tau$.
 3. **Laurent expansions and local remainder bounds**: power series around $z = 0$ for
    $\wp_L(z) - z^{-2}$, $\wp'_L(z) + 2 z^{-3}$, and $\zeta_1(\tau, z) - (-2\pi i)^{-1}(z^{-1} -
-   \eta_1(\tau) z)$ with explicit $O(|z|^3)$, $O(|z|^2)$, and $O(|z|)$ remainder bounds, plus the
-   second-derivative identity $\wp''_L(z) = 6\,\wp_L(z)^2 - g_2(L)/2$.
+   \eta_1(\tau) z)$ with explicit $O(|z|^3)$, $O(|z|^2)$, and $O(|z|)$ remainder bounds.
 
 ## Main declarations
 
@@ -40,8 +38,13 @@ period pairs $L$:
 - `PeriodPair.hasSum_weierstrassP_sub_inv_sq`,
   `PeriodPair.hasSum_derivWeierstrassP_add_two_div_cube`,
   `PeriodPair.norm_weierstrassZeta_sub_inv_le`, `PeriodPair.norm_weierstrassP_sub_inv_sq_le`,
-  `PeriodPair.norm_derivWeierstrassP_add_two_div_cube_le`, `PeriodPair.deriv_derivWeierstrassP_eq`
+  `PeriodPair.norm_derivWeierstrassP_add_two_div_cube_le`
 - `UpperHalfPlane.hasSum_zeta1_sub_inv`, `UpperHalfPlane.norm_zeta1_sub_inv_le`
+
+## References
+
+* Alexander Polishchuk, *On supercurves of genus 1 with an underlying odd spin structure*,
+  arXiv:2403.02424 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +95,7 @@ private lemma summable_rowSum_mul_coe (τ : ℍ) :
     have hexp : Real.exp (-2 * π * |((((n + 1 : ℕ) : ℂ)) * (τ : ℂ)).im|) ≤ ρ ^ n := by
       rw [show ((((n + 1 : ℕ) : ℂ)) * (τ : ℂ)).im = ((n + 1 : ℕ) : ℝ) * τ.im by simp]
       rw [abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) τ.im_pos.le)]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       have hn : (n : ℝ) ≤ (n + 1 : ℕ) := by exact_mod_cast Nat.le_succ n
       have hle : (n : ℝ) * τ.im ≤ ((n + 1 : ℕ) : ℝ) * τ.im :=
@@ -605,50 +608,6 @@ theorem norm_derivWeierstrassP_add_two_div_cube_le (L : PeriodPair) {r r₀ : �
     rw [mul_assoc _ _ (r₀ ^ (2 * n))]
     exact h.trans_eq (by dsimp [c]; ring)) hz
     (L.hasSum_derivWeierstrassP_add_two_div_cube (hr₀.trans hr₀r) hr (hz.trans_lt hr₀r))
-
-/-- The second derivative of $\wp_L$ away from $L$: $\wp''_L(z) = 6\,\wp_L(z)^2 - g_2(L) / 2$. -/
-theorem deriv_derivWeierstrassP_eq (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
-    deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 := by
-  let H : ℂ → ℂ := fun w ↦ deriv ℘'[L] w - (6 * ℘[L] w ^ 2 - L.g₂ / 2)
-  have hH_an : AnalyticOnNhd ℂ H L.latticeᶜ := by
-    have h℘ := L.analyticOnNhd_weierstrassP
-    have h℘' := L.analyticOnNhd_derivWeierstrassP
-    exact (h℘'.deriv_of_isOpen L.isClosed_lattice.isOpen_compl).sub
-      ((analyticOnNhd_const.mul (h℘.pow 2)).sub analyticOnNhd_const)
-  have hconn : IsPreconnected (L.lattice : Set ℂ)ᶜ :=
-    (Set.Countable.isConnected_compl_of_one_lt_rank (by simp) L.countable_lattice).isPreconnected
-  obtain ⟨w₀, hw₀_notMem, hw₀_ne⟩ : ∃ w₀ ∉ L.lattice, ℘'[L] w₀ ≠ 0 :=
-    ((L.eventually_notMem_lattice 0).and
-      (L.eventually_derivWeierstrassP_ne_zero L.lattice.zero_mem)).exists
-  have hH_ev : ∀ᶠ w in 𝓝 w₀, H w = 0 := by
-    have h℘'_ne : ∀ᶠ w in 𝓝 w₀, ℘'[L] w ≠ 0 :=
-      (L.analyticOnNhd_derivWeierstrassP w₀ hw₀_notMem).continuousAt.eventually_ne hw₀_ne
-    have hnot : ∀ᶠ w in 𝓝 w₀, w ∉ L.lattice :=
-      L.isClosed_lattice.isOpen_compl.mem_nhds hw₀_notMem
-    filter_upwards [h℘'_ne, hnot] with w hw_ne hw_not
-    have hL : HasDerivAt (fun x ↦ ℘'[L] x ^ 2) (2 * ℘'[L] w * deriv ℘'[L] w) w := by
-      have hd := (L.differentiableOn_derivWeierstrassP.differentiableAt
-        (L.isClosed_lattice.isOpen_compl.mem_nhds hw_not)).hasDerivAt
-      convert hd.pow 2 using 1
-      ring
-    have hR : HasDerivAt (fun x ↦ 4 * ℘[L] x ^ 3 - L.g₂ * ℘[L] x - L.g₃)
-        ((12 * ℘[L] w ^ 2 - L.g₂) * ℘'[L] w) w := by
-      have hd : HasDerivAt ℘[L] (℘'[L] w) w := by
-        rw [← L.deriv_weierstrassP]
-        exact (L.differentiableOn_weierstrassP.differentiableAt
-          (L.isClosed_lattice.isOpen_compl.mem_nhds hw_not)).hasDerivAt
-      convert (((hd.pow 3).const_mul 4).sub (hd.const_mul L.g₂)).sub_const L.g₃ using 1
-      ring
-    have heq_nhds : (fun x ↦ ℘'[L] x ^ 2) =ᶠ[𝓝 w]
-        (fun x ↦ 4 * ℘[L] x ^ 3 - L.g₂ * ℘[L] x - L.g₃) := by
-      filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hw_not] with x hx
-      exact L.derivWeierstrassP_sq x hx
-    have hderiv_eq := (hL.congr_of_eventuallyEq heq_nhds.symm).unique hR
-    have hsub : (deriv ℘'[L] w - (6 * ℘[L] w ^ 2 - L.g₂ / 2)) * (2 * ℘'[L] w) = 0 := by
-      linear_combination hderiv_eq
-    exact (mul_eq_zero.mp hsub).resolve_right (mul_ne_zero two_ne_zero hw_ne)
-  exact sub_eq_zero.mp
-    (hH_an.eqOn_zero_of_preconnected_of_eventuallyEq_zero hconn hw₀_notMem hH_ev hz)
 
 end PeriodPair
 

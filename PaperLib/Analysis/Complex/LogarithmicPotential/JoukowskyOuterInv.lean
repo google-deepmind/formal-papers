@@ -30,16 +30,24 @@ $+\infty$.
 * `Complex.joukowskyOuterInv_sub_sq`, `Complex.one_le_norm_joukowskyOuterInv`,
   `Complex.joukowskyOuterInv_ne_zero`, `Complex.joukowsky_joukowskyOuterInv`,
   `Complex.norm_joukowskyOuterInv_eq_joukowskyOuterRadius`,
-  `Complex.one_lt_norm_joukowskyOuterInv_iff`, `Complex.joukowskyOuterInv_joukowsky_of_one_lt_norm`:
-  algebraic and conformal outer-inverse properties.
+  `Complex.one_lt_norm_joukowskyOuterInv_iff`, `Complex.norm_joukowskyOuterInv_of_mem_ofReal_Icc`,
+  `Complex.joukowskyOuterInv_joukowsky_of_one_lt_norm`, `Complex.bijOn_joukowsky_outer`,
+  `Complex.bijOn_joukowskyOuterInv`, `Complex.joukowskyOuterInv_neg`:
+  algebraic, symmetry, and conformal outer-inverse properties.
 * `Complex.isOpen_compl_ofReal_Icc`, `Complex.differentiableAt_joukowskyOuterInv`,
   `Complex.differentiableOn_joukowskyOuterInv`, `Complex.analyticAt_joukowskyOuterInv`,
   `Complex.hasDerivAt_joukowskyOuterInv`, `Complex.deriv_joukowskyOuterInv_div_sq`: holomorphicity,
   analyticity, and derivative identities on $\mathbb{C} \setminus [-1, 1]$.
-* `Complex.tendsto_joukowskyOuterInv_div_two_mul`: asymptotic normalization at $+\infty$.
+* `Complex.tendsto_joukowskyOuterInv_div_id`, `Complex.tendsto_joukowskyOuterInv_div_two_mul`:
+  asymptotic normalization at infinity.
 
 * Following G. Szegő, *Orthogonal Polynomials*, 4th ed.,
   AMS Colloquium Publications 23 (1975), Ch. I & VIII.
+
+## References
+
+* Roberto S. Costas-Santos, *On Polar Jacobi Polynomials*, arXiv:2409.04502 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -165,6 +173,55 @@ theorem joukowskyOuterInv_joukowsky_of_one_lt_norm {w : ℂ} (hw : 1 < ‖w‖) 
     have hprod : ‖joukowskyOuterInv (joukowsky w)‖ * ‖w‖ = 1 := by rw [← norm_mul, hmul, norm_one]
     nlinarith
 
+/-- On $[-1, 1] \subset \mathbb{C}$, `Complex.joukowskyOuterInv` has unit modulus. -/
+theorem norm_joukowskyOuterInv_of_mem_ofReal_Icc {z : ℂ}
+    (hz : z ∈ Complex.ofReal '' Set.Icc (-1 : ℝ) 1) :
+    ‖joukowskyOuterInv z‖ = 1 := by
+  refine le_antisymm ?_ (one_le_norm_joukowskyOuterInv z)
+  by_contra! hlt
+  exact ((one_lt_norm_joukowskyOuterInv_iff z).mp hlt) hz
+
+/-- The Joukowsky map restricts to a bijection from `{w : ℂ | 1 < ‖w‖}` onto
+$\mathbb{C} \setminus [-1, 1]$. -/
+theorem bijOn_joukowsky_outer :
+    Set.BijOn joukowsky (Metric.closedBall (0 : ℂ) 1)ᶜ
+      (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ := by
+  refine ⟨fun w hw ↦ ?_, fun w₁ hw₁ w₂ hw₂ heq ↦ ?_, fun z hz ↦ ?_⟩
+  · have hw1 : 1 < ‖w‖ := by simpa [Metric.mem_closedBall, dist_zero_right] using hw
+    rw [Set.mem_compl_iff, ← one_lt_norm_joukowskyOuterInv_iff,
+      joukowskyOuterInv_joukowsky_of_one_lt_norm hw1]
+    exact hw1
+  · have hw₁' : 1 < ‖w₁‖ := by simpa [Metric.mem_closedBall, dist_zero_right] using hw₁
+    have hw₂' : 1 < ‖w₂‖ := by simpa [Metric.mem_closedBall, dist_zero_right] using hw₂
+    rw [← joukowskyOuterInv_joukowsky_of_one_lt_norm hw₁',
+      ← joukowskyOuterInv_joukowsky_of_one_lt_norm hw₂', heq]
+  · refine ⟨joukowskyOuterInv z, ?_, joukowsky_joukowskyOuterInv z⟩
+    simpa [Metric.mem_closedBall, dist_zero_right] using
+      (one_lt_norm_joukowskyOuterInv_iff z).mpr hz
+
+/-- `Complex.joukowskyOuterInv` maps $\mathbb{C} \setminus [-1, 1]$ bijectively onto
+`{w : ℂ | 1 < ‖w‖}`. -/
+theorem bijOn_joukowskyOuterInv :
+    Set.BijOn joukowskyOuterInv (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ
+      (Metric.closedBall (0 : ℂ) 1)ᶜ := by
+  refine ⟨fun z hz ↦ ?_, fun z₁ _ z₂ _ heq ↦ ?_, fun w hw ↦ ?_⟩
+  · simpa [Metric.mem_closedBall, dist_zero_right] using
+      (one_lt_norm_joukowskyOuterInv_iff z).mpr hz
+  · rw [← joukowsky_joukowskyOuterInv z₁, ← joukowsky_joukowskyOuterInv z₂, heq]
+  · have hw1 : 1 < ‖w‖ := by simpa [Metric.mem_closedBall, dist_zero_right] using hw
+    exact ⟨joukowsky w, bijOn_joukowsky_outer.mapsTo hw,
+      joukowskyOuterInv_joukowsky_of_one_lt_norm hw1⟩
+
+/-- Odd symmetry $\varphi(-z) = -\varphi(z)$ on $\mathbb{C} \setminus [-1, 1]$. -/
+theorem joukowskyOuterInv_neg {z : ℂ} (hz : z ∉ Complex.ofReal '' Set.Icc (-1 : ℝ) 1) :
+    joukowskyOuterInv (-z) = -joukowskyOuterInv z := by
+  have hw : 1 < ‖-joukowskyOuterInv z‖ := by
+    rw [norm_neg]; exact (one_lt_norm_joukowskyOuterInv_iff z).mpr hz
+  have hJ : joukowsky (-joukowskyOuterInv z) = -z := by
+    rw [joukowsky_neg, joukowsky_joukowskyOuterInv]
+  rw [← hJ]
+  exact joukowskyOuterInv_joukowsky_of_one_lt_norm hw
+
 /-- The complement $\mathbb{C} \setminus [-1, 1]$ is open in $\mathbb{C}$. -/
 theorem isOpen_compl_ofReal_Icc : IsOpen (Complex.ofReal '' Set.Icc (-1 : ℝ) 1)ᶜ :=
   (isCompact_Icc.image Complex.continuous_ofReal).isClosed.isOpen_compl
@@ -243,6 +300,31 @@ theorem deriv_joukowskyOuterInv_div_sq {z : ℂ}
         (4 * (w - w⁻¹) ^ 2) / (4 * (w - w⁻¹) ^ 2) := by ring
     _ = 1 := div_self
           (mul_ne_zero (by norm_num) (pow_ne_zero 2 (joukowskyOuterInv_sub_inv_ne_zero hz)))
+
+/-- Asymptotic normalization at infinity: $\varphi(z) / z \to 2$ along `Bornology.cobounded ℂ`. -/
+theorem tendsto_joukowskyOuterInv_div_id :
+    Tendsto (fun z : ℂ ↦ joukowskyOuterInv z / z) (Bornology.cobounded ℂ) (𝓝 (2 : ℂ)) := by
+  have hdiff : Tendsto (fun z : ℂ ↦ joukowskyOuterInv z / z - 2)
+      (Bornology.cobounded ℂ) (𝓝 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      tendsto_norm_cobounded_atTop.inv_tendsto_atTop (Eventually.of_forall fun _ ↦ norm_nonneg _)
+      ?_
+    filter_upwards [tendsto_norm_cobounded_atTop.eventually (eventually_gt_atTop (1 : ℝ))] with
+      z hz
+    have hz0 : z ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hz; linarith
+    have hJ : (joukowskyOuterInv z + (joukowskyOuterInv z)⁻¹) / 2 = z := by
+      rw [← joukowsky_def, joukowsky_joukowskyOuterInv]
+    have hid : joukowskyOuterInv z / z - 2 = -((joukowskyOuterInv z)⁻¹ / z) := by
+      have h1 : joukowskyOuterInv z + (joukowskyOuterInv z)⁻¹ = 2 * z := by
+        linear_combination 2 * hJ
+      field_simp [hz0]; linear_combination h1
+    rw [hid, norm_neg, norm_div, norm_inv]
+    have hinv : (‖joukowskyOuterInv z‖)⁻¹ ≤ 1 :=
+      inv_le_one_of_one_le₀ (one_le_norm_joukowskyOuterInv z)
+    simpa [one_div] using div_le_div_of_nonneg_right hinv (norm_nonneg z)
+  have h2 := hdiff.add_const (2 : ℂ)
+  simpa using h2
 
 /-- Behavior at infinity: $\varphi(R)/(2R) \to 1$ as $R \to +\infty$ along $\mathbb{R}$. -/
 theorem tendsto_joukowskyOuterInv_div_two_mul :

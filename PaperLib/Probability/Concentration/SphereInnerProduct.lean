@@ -45,6 +45,12 @@ of positive dimension `d = Module.finrank ℝ E ≥ 1`:
 * `ProbabilityTheory.IndepFun.measureReal_abs_inner_ge_uniformSphereMeasure_le`
 * `ProbabilityTheory.exists_pos_measureReal_abs_inner_ge_uniformSphereMeasure`
 * `ProbabilityTheory.not_measureReal_abs_inner_ge_uniformSphereMeasure_le_of_lt`
+
+## References
+
+* Jules Berman, Tobias Blickhan, Benjamin Peherstorfer, *Stochastic Lifting for Generating
+  Trajectories of Stochastic Physical Systems*, arXiv:2605.29194 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ private lemma exp_two_gt_four : (4 : ℝ) < Real.exp 2 := by
     h1.trans (Real.add_one_le_exp (1 / 2 : ℝ))
   have hpow : (3 / 2 : ℝ) ^ 4 ≤ Real.exp (1 / 2 : ℝ) ^ 4 :=
     pow_le_pow_left₀ (by norm_num) hbase 4
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   have hnum : (4 : ℝ) < (3 / 2 : ℝ) ^ 4 := by norm_num
   have hexp : Real.exp ((4 : ℕ) * (1 / 2 : ℝ)) = Real.exp 2 := by norm_num
   rw [hexp] at hpow
@@ -215,7 +221,7 @@ theorem integral_exp_mul_inner_uniformSphereMeasure_le (hd : 5 ≤ Module.finran
   have ha_pos : 0 < a := by linarith
   have hbeta_pos : 0 < ProbabilityTheory.beta a a := ProbabilityTheory.beta_pos ha_pos ha_pos
   let Z : Metric.sphere (0 : E) 1 → ℝ := fun ξ ↦ ⟪(u : E), (ξ : E)⟫_ℝ
-  have hZ_meas : Measurable Z := (continuous_const.inner continuous_subtype_val).measurable
+  have hZ_meas : Measurable Z := (continuous_const.inner continuous_subtypeVal).measurable
   have hmap : (TauCeti.Probability.uniformSphereMeasure E).map Z =
       (ProbabilityTheory.betaMeasure a a).map (fun y : ℝ ↦ -1 + 2 * y) := by
     simpa [Z, hu, a] using TauCeti.Probability.map_inner_uniformSphereMeasure hd2 (u : E)
@@ -523,8 +529,8 @@ theorem IndepFun.measureReal_abs_inner_ge_uniformSphereMeasure_le [Nontrivial E]
   let S : Set (Metric.sphere (0 : E) 1 × Metric.sphere (0 : E) 1) :=
     {p | ε ≤ |⟪(p.1 : E), (p.2 : E)⟫_ℝ|}
   have hS_closed : IsClosed S := isClosed_le continuous_const
-    ((continuous_subtype_val.comp continuous_fst).inner
-      (continuous_subtype_val.comp continuous_snd)).abs
+    ((continuous_subtypeVal.comp continuous_fst).inner
+      (continuous_subtypeVal.comp continuous_snd)).abs
   have hS_meas : MeasurableSet S := hS_closed.measurableSet
   have hjoint : HasLaw (fun ω ↦ (X ω, Y ω)) (μ.prod μ) P :=
     (indepFun_iff_hasLaw_prodMk_prod hX hY).mp hindep
@@ -570,7 +576,7 @@ theorem exists_pos_measureReal_abs_inner_ge_uniformSphereMeasure :
   let U : Set (Metric.sphere (0 : E) 1) :=
     {ξ : Metric.sphere (0 : E) 1 | (1 / 2 : ℝ) < ⟪(e₀ : E), (ξ : E)⟫_ℝ}
   have hU_open : IsOpen U :=
-    isOpen_lt continuous_const (continuous_const.inner continuous_subtype_val)
+    isOpen_lt continuous_const (continuous_const.inner continuous_subtypeVal)
   have he₀_mem : e₀ ∈ U := by
     have h1 : (1 / 2 : ℝ) < ⟪(e₀ : E), (e₀ : E)⟫_ℝ := by
       rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere e₀]

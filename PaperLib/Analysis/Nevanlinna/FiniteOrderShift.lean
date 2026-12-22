@@ -6,6 +6,7 @@ import PaperLib.Analysis.MeromorphicDifference.CharacteristicShift
 import PaperLib.Analysis.Nevanlinna.SubnormalShift
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 
 /-!
 # Chiang–Feng Difference Lemma for Finite-Order Meromorphic Functions
@@ -42,6 +43,11 @@ Nevanlinna theory with exceptional sets of **finite logarithmic measure**
 * `ValueDistribution.logCounting_top_shift_sub_hasFiniteLogMeasure`
 * `ValueDistribution.characteristic_shift_sub_hasFiniteLogMeasure`
 * `ValueDistribution.chiang_feng_shift_hasFiniteLogMeasure`
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *A note on Hayman's conjecture*, arXiv:2003.08846 (2020)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -26,6 +26,11 @@ under standard Lean axioms.
   `DiophantineApproximation.twoSidedUniformInhomApproxSet_anti`: one-sided and two-sided uniform
   inhomogeneous rotation approximation sets $\mathcal{U}_\tau[\alpha]$ and
   $\mathcal{U}_\tau^{\pm}[\alpha]$.
+
+## References
+
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -997,11 +997,11 @@ private theorem cluster_rhs_divByMonic_bound (v : Valuation K ℤᵐ⁰)
     (by rwa [hGstar_pow_deg]), fun u ↦ ?_⟩
   rw [hΦ_sub, sum_divByMonic, eval_finset_sum_eq]
   refine v.map_sum_le fun S hS ↦ ?_
-  have hS_ne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hS)
+  have hS_ne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hS)
   have hexp : (∏ i ∈ S, Rcl i) * ∏ j ∈ Finset.univ \ S, (X - C (α j)) ^ d =
       ∑ p ∈ S.pi (fun _ ↦ Finset.range (d - 1)),
-        C (∏ i ∈ S.attach, (Pcl i.1).coeff (p i.1 i.2)) *
-        ((∏ i ∈ S.attach, (X - C (α i.1)) ^ p i.1 i.2) *
+        C (∏ i ∈ S.attach, (Pcl i.val).coeff (p i.val i.property)) *
+        ((∏ i ∈ S.attach, (X - C (α i.val)) ^ p i.val i.property) *
           ∏ j ∈ Finset.univ \ S, (X - C (α j)) ^ d) := by
     simp only [Rcl, Finset.prod_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -1016,13 +1016,13 @@ private theorem cluster_rhs_divByMonic_bound (v : Valuation K ℤᵐ⁰)
   let W : K[X] := ∏ j ∈ Finset.univ \ S, (X - C (α j))
   let D : K[X] := ∏ i ∈ S, (X - C (α i)) ^ e i
   let Cfac : K[X] := (∏ j ∈ Finset.univ \ S, (X - C (α j)) ^ (d - 1)) *
-    ∏ i ∈ S.attach, (X - C (α i.1)) ^ p i.1 i.2
+    ∏ i ∈ S.attach, (X - C (α i.val)) ^ p i.val i.property
   have hCfac_monic : Cfac.Monic :=
     (Polynomial.monic_prod_of_monic _ _ fun _ _ ↦ (Polynomial.monic_X_sub_C _).pow _).mul
       (Polynomial.monic_prod_of_monic _ _ fun _ _ ↦ (Polynomial.monic_X_sub_C _).pow _)
   have hD_monic : D.Monic :=
     Polynomial.monic_prod_of_monic _ _ fun _ _ ↦ (Polynomial.monic_X_sub_C _).pow _
-  have hnum_eq : (∏ i ∈ S.attach, (X - C (α i.1)) ^ p i.1 i.2) *
+  have hnum_eq : (∏ i ∈ S.attach, (X - C (α i.val)) ^ p i.val i.property) *
       ∏ j ∈ Finset.univ \ S, (X - C (α j)) ^ d = W * Cfac := by
     have hpowd : ∏ j ∈ Finset.univ \ S, (X - C (α j)) ^ d =
         W * ∏ j ∈ Finset.univ \ S, (X - C (α j)) ^ (d - 1) := by
@@ -1037,14 +1037,14 @@ private theorem cluster_rhs_divByMonic_bound (v : Valuation K ℤᵐ⁰)
       simp only [Gstar, ← Finset.prod_pow]
       exact (Finset.prod_sdiff (Finset.subset_univ S)).symm
     have hS_eq : ∏ i ∈ S, (X - C (α i)) ^ (d - 1) =
-        D * ∏ i ∈ S.attach, (X - C (α i.1)) ^ p i.1 i.2 := by
+        D * ∏ i ∈ S.attach, (X - C (α i.val)) ^ p i.val i.property := by
       simp only [D]
       rw [← Finset.prod_attach S (fun i ↦ (X - C (α i)) ^ (d - 1)),
         ← Finset.prod_attach S (fun i ↦ (X - C (α i)) ^ e i), ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       rw [← pow_add]
-      have hlt := hp_lt i.1 i.2
-      congr 1; simp only [e, i.2, ↓reduceDIte]; omega
+      have hlt := hp_lt i.val i.property
+      congr 1; simp only [e, i.property, ↓reduceDIte]; omega
     rw [hsplit, hS_eq]; simp only [Cfac]; ring
   rw [hnum_eq, hden_eq, mul_divByMonic_mul_cancel_right W hD_monic hCfac_monic]
   have hW_deg : W.degree < (q : WithBot ℕ) := by
@@ -1089,20 +1089,20 @@ private theorem cluster_rhs_divByMonic_bound (v : Valuation K ℤᵐ⁰)
       exact zero_le
   have hWD_val := divByMonic_prod_linear_bound v (by omega : 1 ≤ q) hδ0 hα_dist hσ₀ S e
     hW_deg hW_val u
-  let N : ℕ := ∑ i ∈ S.attach, (d - p i.1 i.2)
-  have hcoeff_prod : v (∏ i ∈ S.attach, (Pcl i.1).coeff (p i.1 i.2)) ≤ ε ^ N := by
-    rw [map_prod, show ε ^ N = ∏ i ∈ S.attach, ε ^ (d - p i.1 i.2) from
+  let N : ℕ := ∑ i ∈ S.attach, (d - p i.val i.property)
+  have hcoeff_prod : v (∏ i ∈ S.attach, (Pcl i.val).coeff (p i.val i.property)) ≤ ε ^ N := by
+    rw [map_prod, show ε ^ N = ∏ i ∈ S.attach, ε ^ (d - p i.val i.property) from
       (Finset.prod_pow_eq_pow_sum _ _ _).symm]
     exact Finset.prod_le_prod fun i _ ↦
-      hcoeff_val i.1 (p i.1 i.2) (hp_lt i.1 i.2)
+      hcoeff_val i.val (p i.val i.property) (hp_lt i.val i.property)
   have hN_eq : S.card - 1 + ∑ i ∈ S, e i = N - 1 := by
-    have hsum_e : ∑ i ∈ S, e i = ∑ i ∈ S.attach, (d - 1 - p i.1 i.2) := by
+    have hsum_e : ∑ i ∈ S, e i = ∑ i ∈ S.attach, (d - 1 - p i.val i.property) := by
       rw [← Finset.sum_attach S e]
-      exact Finset.sum_congr rfl fun i _ ↦ by simp only [e, i.2, ↓reduceDIte]
-    have hsum_rel : (∑ i ∈ S.attach, (d - 1 - p i.1 i.2)) + S.card = N := by
+      exact Finset.sum_congr rfl fun i _ ↦ by simp only [e, i.property, ↓reduceDIte]
+    have hsum_rel : (∑ i ∈ S.attach, (d - 1 - p i.val i.property)) + S.card = N := by
       rw [show S.card = ∑ _i ∈ S.attach, 1 by simp, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hlt := hp_lt i.1 i.2; omega
+      have hlt := hp_lt i.val i.property; omega
     have hScard : 1 ≤ S.card := Finset.card_pos.mpr hS_ne
     omega
   have hN_ge : 2 ≤ N := by
@@ -1110,12 +1110,12 @@ private theorem cluster_rhs_divByMonic_bound (v : Valuation K ℤᵐ⁰)
     have hlt := hp_lt i₀ hi₀
     have hmem : (⟨i₀, hi₀⟩ : {x // x ∈ S}) ∈ S.attach := Finset.mem_attach _ _
     have hle : d - p i₀ hi₀ ≤ N :=
-      Finset.single_le_sum (f := fun i : {x // x ∈ S} ↦ d - p i.1 i.2)
+      Finset.single_le_sum (f := fun i : {x // x ∈ S} ↦ d - p i.val i.property)
         (fun _ _ ↦ Nat.zero_le _) hmem
     omega
   set m : ℕ := N - 1
   have hNm : N = m + 1 := by omega
-  calc v (∏ i ∈ S.attach, (Pcl i.1).coeff (p i.1 i.2)) * v ((W /ₘ D).eval (α u))
+  calc v (∏ i ∈ S.attach, (Pcl i.val).coeff (p i.val i.property)) * v ((W /ₘ D).eval (α u))
       ≤ ε ^ N * ((σ₀ / δ ^ (S.card - 1)) / δ ^ (∑ i ∈ S, e i)) :=
         mul_le_mul' hcoeff_prod hWD_val
     _ = ε ^ N * (σ₀ / δ ^ m) := by rw [div_div, ← pow_add, hN_eq]
@@ -1126,7 +1126,7 @@ private theorem cluster_rhs_divByMonic_bound (v : Valuation K ℤᵐ⁰)
       have hle1 : ε / δ ≤ 1 := le_of_lt ((div_lt_one₀ hδ0).mpr hεδ)
       have hpow : (ε / δ) ^ m ≤ ε / δ := by
         rw [show m = (m - 1) + 1 by omega, pow_succ']
-        calc (ε / δ) * (ε / δ) ^ (m - 1) ≤ (ε / δ) * 1 := mul_le_mul_right (pow_le_one' hle1 _) _
+        calc (ε / δ) * (ε / δ) ^ (m - 1) ≤ (ε / δ) * 1 := mul_le_mul_right (pow_le_one hle1 _) _
           _ = ε / δ := mul_one _
       exact mul_le_mul_right hpow _
 
@@ -1323,7 +1323,7 @@ theorem approxRoot_eval_bound [CharZero K]
           rw [hkr, pow_succ', mul_div_assoc, ← div_pow]
           have hle1 : B / (δ * σ₀) ≤ 1 := (div_le_one₀ (mul_pos hδ0 hσ₀_pos)).mpr hB_le_δσ
           calc B * (B / (δ * σ₀)) ^ r
-              ≤ B * 1 := mul_le_mul_right (pow_le_one' hle1 _) B
+              ≤ B * 1 := mul_le_mul_right (pow_le_one hle1 _) B
             _ = B := mul_one B
         calc v (Nat.choose d k : K) *
               v (((approxRootIter d Gstar RHS n) ^ k /ₘ Gstar ^ (k - 1)).eval (α i))

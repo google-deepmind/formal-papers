@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 # Quadratic Lyapunov Forms and Hyperbolic Cone Decay
 
 This module develops the geometric and analytic Lyapunov-cone machinery for Step 3 of the
-nonautonomous Sternberg-type smooth linearization theorem (`\label{thm:nonaut-sternberg}`):
+nonautonomous Sternberg-type smooth linearization theorem:
 
 - operator-norm continuity of invertible whole-line linear evolution families on finite-dimensional
   real normed spaces and their uniform exponential dichotomy projections;
@@ -471,7 +471,7 @@ lemma BPlus_integrableOn_and_norm_le (t : ℝ) :
             (‖D.eE.toContinuousLinearMap‖ ^ 2 * (D.N * Real.exp (-D.γ₀ * (τ - t))) ^ 2) := by
             gcongr; exact D.hfwd τ t (le_of_lt hτ)
       _ = c * Real.exp (D.γ₀ * t) * Real.exp (-D.γ₀ * τ) := by
-            rw [mul_pow, ← Real.exp_nat_mul, D.two_mul_γ',
+            rw [mul_pow, ← Real.exp_natCast_mul, D.two_mul_γ',
               show D.N ^ 2 * Real.exp ((2 : ℕ) * (-D.γ₀ * (τ - t))) =
                 D.N ^ 2 * Real.exp ((2 : ℕ) * (-D.γ₀ * (τ - t))) from rfl]
             have h1 : Real.exp (D.γ₀ * (τ - t)) * Real.exp ((2 : ℕ) * (-D.γ₀ * (τ - t))) =
@@ -500,7 +500,7 @@ lemma BMinus_integrableOn_and_norm_le (t : ℝ) :
             (‖D.eE.toContinuousLinearMap‖ ^ 2 * (D.N * Real.exp (-D.γ₀ * (t - τ))) ^ 2) := by
             gcongr; exact D.hbwd τ t hτ
       _ = c * Real.exp (-D.γ₀ * t) * Real.exp (D.γ₀ * τ) := by
-            rw [mul_pow, ← Real.exp_nat_mul, D.two_mul_γ']
+            rw [mul_pow, ← Real.exp_natCast_mul, D.two_mul_γ']
             have h1 : Real.exp (D.γ₀ * (t - τ)) * Real.exp ((2 : ℕ) * (-D.γ₀ * (t - τ))) =
                 Real.exp (-D.γ₀ * t) * Real.exp (D.γ₀ * τ) := by
               rw [← Real.exp_add, ← Real.exp_add]; congr 1; push_cast; ring
@@ -621,7 +621,7 @@ lemma lyapLowerConst_mul_le_VPlus_add_VMinus (t : ℝ) (v : E) :
               ((D.norm_le_norm_eE_symm_mul _).trans
                 (mul_le_mul_of_nonneg_right (by dsimp only [S]; linarith) (norm_nonneg _))) hK_nn
     have hsq := pow_le_pow_left₀ (norm_nonneg w) h1 2
-    rw [mul_pow, mul_pow, mul_pow, ← Real.exp_nat_mul] at hsq
+    rw [mul_pow, mul_pow, mul_pow, ← Real.exp_natCast_mul] at hsq
     have hK := D.hK
     have hcancel : Real.exp (-2 * D.a * |t - τ|) * Real.exp ((2 : ℕ) * (D.a * |t - τ|)) = 1 := by
       rw [← Real.exp_add]; push_cast; ring_nf; exact Real.exp_zero
@@ -1191,7 +1191,7 @@ theorem norm_le_coneDecay_forward {u g : ℝ → E} {t τ₁ : ℝ} (htτ : t �
           D.lyapLowerConst by ring]
       exact (le_div_iff₀ hc1).2 (by linarith)
     refine hdiv.trans_eq ?_
-    rw [mul_pow, mul_pow, coneDecayConst, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, mul_pow, coneDecayConst, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     rw [show -D.γ' * (τ₁ - t) = ((2 : ℕ) : ℝ) * (-(D.γ' / 2) * (τ₁ - t)) by push_cast; ring]
   have hcdc := D.coneDecayConst_pos
   exact le_of_sq_le_sq hsq (by positivity)
@@ -1295,7 +1295,7 @@ theorem norm_le_coneDecay_backward {u g : ℝ → E} {τ₁ t : ℝ} (hτt : τ�
           D.lyapLowerConst by ring]
       exact (le_div_iff₀ hc1).2 (by linarith)
     refine hdiv.trans_eq ?_
-    rw [mul_pow, mul_pow, coneDecayConst, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, mul_pow, coneDecayConst, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     rw [show -D.γ' * (t - τ₁) = ((2 : ℕ) : ℝ) * (-(D.γ' / 2) * (t - τ₁)) by push_cast; ring]
   have hcdc := D.coneDecayConst_pos
   exact le_of_sq_le_sq hsq (by positivity)

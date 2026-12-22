@@ -32,6 +32,11 @@ carries a prefactor `-(1 / 2)` on `∑ u, ∑ v, A u v * x u * x v`, whereas eac
   `MultiHypergraph.cutSurplus_adjMatrix`
 - `MultiHypergraph.sum_kCutCard_eq`, `MultiHypergraph.avg_kCutCard_eq`,
   `MultiHypergraph.surplus_nonneg`, `MultiHypergraph.surplus_sum_induce_le`
+
+## References
+
+* Eero Räty, István Tomon, *Large cuts in hypergraphs via energy*, arXiv:2410.01682 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +113,7 @@ theorem exists_kCutCard_eq_maxKCut (H : MultiHypergraph V E) {k : ℕ} (hk : 0 <
     fun c₀ v ↦ if hv : v ∈ H.verts then c₀ ⟨v, hv⟩ else ⟨0, hk⟩
   have hrange : (Set.range fun c : V → Fin k ↦ H.kCutCard k c) =
       Set.range fun c₀ : H.verts → Fin k ↦ H.kCutCard k (extC c₀) := by
-    ext m; exact ⟨fun ⟨c, hc⟩ ↦ ⟨fun v ↦ c v.1, hc ▸ H.kCutCard_congr_on_verts fun v hv ↦ by
+    ext m; exact ⟨fun ⟨c, hc⟩ ↦ ⟨fun v ↦ c v.val, hc ▸ H.kCutCard_congr_on_verts fun v hv ↦ by
       simp [extC, hv]⟩, fun ⟨c₀, hc₀⟩ ↦ ⟨extC c₀, hc₀⟩⟩
   have hmem : H.maxKCut k ∈ Set.range fun c₀ : H.verts → Fin k ↦ H.kCutCard k (extC c₀) := by
     rw [maxKCut_def, hrange]
@@ -258,9 +263,9 @@ theorem kCutEdges_two_eq_cutEdges (H : MultiHypergraph V E) (c : V → Fin 2) :
       ⟨v, hv, fun h ↦ by have : (1 : Fin 2) = 0 := hv1.symm.trans h.2; revert this; decide⟩⟩,
     fun ⟨⟨u, hu, _, hu0⟩, ⟨v, hv, hvnot⟩⟩ ↦ ?_⟩
   have hcv : c v ≠ 0 := fun h ↦ hvnot ⟨H.inc_subset_verts he hv, h⟩
-  have hne : (c v).1 ≠ 0 := fun h ↦ hcv (Fin.ext h)
-  have hlt := (c v).2
-  exact ⟨⟨u, hu, hu0⟩, ⟨v, hv, Fin.ext (by change (c v).1 = 1; omega)⟩⟩
+  have hne : (c v).val ≠ 0 := fun h ↦ hcv (Fin.ext h)
+  have hlt := (c v).isLt
+  exact ⟨⟨u, hu, hu0⟩, ⟨v, hv, Fin.ext (by change (c v).val = 1; omega)⟩⟩
 
 theorem fullCutEdges_two_eq_partitionCutEdges (H : MultiHypergraph V E) (P : Fin 2 → Finset V) :
     H.fullCutEdges P = H.partitionCutEdges P := by
@@ -689,13 +694,13 @@ theorem maxPairCodegree_underlying_of_isUniform {H : MultiHypergraph V E} {r q :
 /-- Real adjacency matrix of `G` on `G.verts`, with `(u, v)` entry
 `(G.pairCodegree u.1 v.1 : ℝ)`. -/
 noncomputable def adjMatrix (G : MultiHypergraph V E) : Matrix G.verts G.verts ℝ :=
-  Matrix.of fun u v ↦ (G.pairCodegree u.1 v.1 : ℝ)
+  Matrix.of fun u v ↦ (G.pairCodegree u.val v.val : ℝ)
 
 lemma adjMatrix_def (G : MultiHypergraph V E) :
-    G.adjMatrix = Matrix.of fun u v ↦ (G.pairCodegree u.1 v.1 : ℝ) := rfl
+    G.adjMatrix = Matrix.of fun u v ↦ (G.pairCodegree u.val v.val : ℝ) := rfl
 
 @[simp] lemma adjMatrix_apply (G : MultiHypergraph V E) (u v : G.verts) :
-    G.adjMatrix u v = (G.pairCodegree u.1 v.1 : ℝ) := rfl
+    G.adjMatrix u v = (G.pairCodegree u.val v.val : ℝ) := rfl
 
 theorem isSymm_adjMatrix (G : MultiHypergraph V E) : G.adjMatrix.IsSymm := by
   ext u v; simp [G.pairCodegree_comm]
@@ -708,7 +713,7 @@ theorem adjMatrix_diag (G : MultiHypergraph V E) (u : G.verts) :
 
 theorem sum_adjMatrix_eq_two_mul_card_edges {G : MultiHypergraph V E} (hG : G.IsUniform 2) :
     ∑ u : G.verts, ∑ v : G.verts, G.adjMatrix u v = 2 * (#G.edges : ℝ) := by
-  have hnat : ∑ u : G.verts, ∑ v : G.verts, G.pairCodegree u.1 v.1 = 2 * #G.edges := by
+  have hnat : ∑ u : G.verts, ∑ v : G.verts, G.pairCodegree u.val v.val = 2 * #G.edges := by
     rw [Finset.sum_coe_sort G.verts (fun u ↦ ∑ v : G.verts, G.pairCodegree u v)]
     simp only [Finset.sum_coe_sort]
     have hrow : ∀ u ∈ G.verts, ∑ v ∈ G.verts, G.pairCodegree u v = G.degree u := fun u _ ↦ by
@@ -716,7 +721,7 @@ theorem sum_adjMatrix_eq_two_mul_card_edges {G : MultiHypergraph V E} (hG : G.Is
     rw [Finset.sum_congr rfl hrow, G.sum_degree_eq_sum_card_inc,
       Finset.sum_congr rfl fun e he ↦ hG e he, Finset.sum_const, smul_eq_mul, mul_comm]
   have hcast : (∑ u : G.verts, ∑ v : G.verts, G.adjMatrix u v) =
-      ((∑ u : G.verts, ∑ v : G.verts, G.pairCodegree u.1 v.1 : ℕ) : ℝ) := by push_cast; simp
+      ((∑ u : G.verts, ∑ v : G.verts, G.pairCodegree u.val v.val : ℕ) : ℝ) := by push_cast; simp
   rw [hcast, hnat]; push_cast; ring
 
 private lemma mem_kCutEdges_two_pair_iff [DecidableEq V] {G : MultiHypergraph V E} {e : E}
@@ -749,7 +754,7 @@ private lemma sum_adjMatrix_mul_eq_cutCard {G : MultiHypergraph V E} (hG : G.IsU
   classical
   let c : V → Fin 2 := fun v ↦ if hv : v ∈ G.verts then (if x ⟨v, hv⟩ = 1 then 0 else 1) else 0
   have hexpand : ∀ u v : G.verts, G.adjMatrix u v * x u * x v =
-      ∑ e ∈ G.edges, if u ≠ v ∧ u.1 ∈ G.inc e ∧ v.1 ∈ G.inc e then x u * x v else 0 :=
+      ∑ e ∈ G.edges, if u ≠ v ∧ u.val ∈ G.inc e ∧ v.val ∈ G.inc e then x u * x v else 0 :=
     fun u v ↦ by
       by_cases huv : u = v
       · subst huv; simp
@@ -757,10 +762,10 @@ private lemma sum_adjMatrix_mul_eq_cutCard {G : MultiHypergraph V E} (hG : G.IsU
           Finset.card_filter, Subsingleton.elim (Classical.decPred _) inferInstance,
           Nat.cast_sum, Finset.sum_mul, Finset.sum_mul]
         exact Finset.sum_congr rfl fun e _ ↦ by
-          by_cases hc : u.1 ∈ G.inc e ∧ v.1 ∈ G.inc e <;> simp [huv, hc]
+          by_cases hc : u.val ∈ G.inc e ∧ v.val ∈ G.inc e <;> simp [huv, hc]
   have hedge : ∀ e ∈ G.edges,
       (∑ u : G.verts, ∑ v : G.verts,
-        if u ≠ v ∧ u.1 ∈ G.inc e ∧ v.1 ∈ G.inc e then x u * x v else 0) =
+        if u ≠ v ∧ u.val ∈ G.inc e ∧ v.val ∈ G.inc e then x u * x v else 0) =
         if e ∈ G.kCutEdges 2 c then (-2 : ℝ) else 2 := fun e he ↦ by
     obtain ⟨a₀, b₀, hab, hinc⟩ := Finset.card_eq_two.mp (hG e he)
     let a : G.verts := ⟨a₀, G.inc_subset_verts he (hinc ▸ Finset.mem_insert_self _ _)⟩
@@ -771,17 +776,17 @@ private lemma sum_adjMatrix_mul_eq_cutCard {G : MultiHypergraph V E} (hG : G.IsU
         ∑ u : G.verts, f u = f a + f b := fun {f} hf ↦ by
       rw [← Finset.sum_subset (Finset.subset_univ {a, b}) (fun u _ hu ↦
         hf u (fun h ↦ hu (by simp [h])) (fun h ↦ hu (by simp [h]))), Finset.sum_pair hab']
-    have hkill : ∀ u : G.verts, u ≠ a → u ≠ b → u.1 ∉ G.inc e := fun u hua hub hmem ↦ by
+    have hkill : ∀ u : G.verts, u ≠ a → u ≠ b → u.val ∉ G.inc e := fun u hua hub hmem ↦ by
       rw [hinc, Finset.mem_insert, Finset.mem_singleton] at hmem
       exact hmem.elim (fun h ↦ hua (Subtype.ext h)) (fun h ↦ hub (Subtype.ext h))
     have hsum2 : (∑ u : G.verts, ∑ v : G.verts,
-        if u ≠ v ∧ u.1 ∈ G.inc e ∧ v.1 ∈ G.inc e then x u * x v else 0) = 2 * (x a * x b) := by
+        if u ≠ v ∧ u.val ∈ G.inc e ∧ v.val ∈ G.inc e then x u * x v else 0) = 2 * (x a * x b) := by
       rw [hsub fun u hua hub ↦ Finset.sum_eq_zero fun v _ ↦ by simp [hkill u hua hub]]
-      have ha_s : (∑ v : G.verts, if a ≠ v ∧ a.1 ∈ G.inc e ∧ v.1 ∈ G.inc e then x a * x v else 0) =
-          x a * x b := by
+      have ha_s : (∑ v : G.verts,
+          if a ≠ v ∧ a.val ∈ G.inc e ∧ v.val ∈ G.inc e then x a * x v else 0) = x a * x b := by
         rw [hsub fun v hva hvb ↦ by simp [hkill v hva hvb]]; simp [a, b, hab', hinc]
-      have hb_s : (∑ v : G.verts, if b ≠ v ∧ b.1 ∈ G.inc e ∧ v.1 ∈ G.inc e then x b * x v else 0) =
-          x b * x a := by
+      have hb_s : (∑ v : G.verts,
+          if b ≠ v ∧ b.val ∈ G.inc e ∧ v.val ∈ G.inc e then x b * x v else 0) = x b * x a := by
         rw [hsub fun v hva hvb ↦ by simp [hkill v hva hvb]]; simp [a, b, hab'.symm, hinc]
       rw [ha_s, hb_s, mul_comm (x b) (x a)]; ring
     rw [hsum2]; simp only [mem_kCutEdges_two_pair_iff he hinc c]
@@ -821,8 +826,8 @@ theorem cutSurplus_adjMatrix {G : MultiHypergraph V E} (hG : G.IsUniform 2) :
       Nat.cast_le.mpr (G.kCutCard_le_maxKCut 2 _)
     linarith
   · obtain ⟨c, hc⟩ := G.exists_kCutCard_eq_maxKCut (k := 2) (by decide)
-    let x : G.verts → ℝ := fun u ↦ if c u.1 = 0 then 1 else -1
-    have hx : ∀ u, x u ∈ ({-1, 1} : Set ℝ) := fun u ↦ by by_cases h : c u.1 = 0 <;> simp [x, h]
+    let x : G.verts → ℝ := fun u ↦ if c u.val = 0 then 1 else -1
+    have hx : ∀ u, x u ∈ ({-1, 1} : Set ℝ) := fun u ↦ by by_cases h : c u.val = 0 <;> simp [x, h]
     have hce : G.kCutCard 2 (fun v ↦ if hv : v ∈ G.verts then
         (if x ⟨v, hv⟩ = 1 then 0 else 1) else 0) = G.kCutCard 2 c :=
       G.kCutCard_congr_on_verts fun v hv ↦ by
@@ -882,18 +887,18 @@ theorem sum_kCutCard_eq_nat [DecidableEq V] {H : MultiHypergraph V E} {r k : ℕ
       (∑ c : H.verts → Fin k, if ∀ i : Fin k, ∃ v ∈ H.inc e, extC c v = i then 1 else 0) =
         Nat.stirlingSecond r k * k.factorial * k ^ (#H.verts - r) := fun e he ↦ by
     classical
-    let S : Finset H.verts := H.verts.attach.filter fun v ↦ v.1 ∈ H.inc e
+    let S : Finset H.verts := H.verts.attach.filter fun v ↦ v.val ∈ H.inc e
     have hScard : #S = r := by
-      have hbij : #S = #(H.inc e) := Finset.card_bij (fun v _ ↦ v.1)
+      have hbij : #S = #(H.inc e) := Finset.card_bij (fun v _ ↦ v.val)
         (fun _ hv ↦ (Finset.mem_filter.mp hv).2) (fun _ _ _ _ h ↦ Subtype.ext h) fun v hv ↦
           ⟨⟨v, H.inc_subset_verts he hv⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hv⟩, rfl⟩
       rw [hbij, hH e he]
     let eqv : (H.verts → Fin k) ≃ (S → Fin k) × ({v : H.verts // v ∉ S} → Fin k) :=
-      { toFun := fun c ↦ (fun v ↦ c v.1, fun v ↦ c v.1)
+      { toFun := fun c ↦ (fun v ↦ c v.val, fun v ↦ c v.val)
         invFun := fun fg v ↦ if hv : v ∈ S then fg.1 ⟨v, hv⟩ else fg.2 ⟨v, hv⟩
         left_inv := fun _ ↦ funext fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
-        right_inv := fun _ ↦ Prod.ext (funext fun v ↦ by simp [v.2])
-          (funext fun v ↦ by simp [v.2]) }
+        right_inv := fun _ ↦ Prod.ext (funext fun v ↦ by simp [v.property])
+          (funext fun v ↦ by simp [v.property]) }
     have hsurj : ∀ c : H.verts → Fin k,
         (∀ i : Fin k, ∃ v ∈ H.inc e, extC c v = i) ↔ Function.Surjective (eqv c).1 := fun c ↦
       ⟨fun h i ↦ let ⟨v, hv, hcv⟩ := h i
@@ -1008,12 +1013,14 @@ theorem surplus_sum_induce_le {ι : Type*} {G : MultiHypergraph V E} (hG : G.IsU
     fun i ↦ (hc_ex i).choose_spec
   let R : Finset V := G.verts \ s.biUnion S
   let idx : G.verts → s ⊕ R := fun v ↦
-    if h : ∃ i ∈ s, v.1 ∈ S i then Sum.inl ⟨h.choose, h.choose_spec.1⟩
-    else Sum.inr ⟨v.1, Finset.mem_sdiff.mpr ⟨v.2, fun hm ↦ h (Finset.mem_biUnion.mp hm)⟩⟩
-  let baseC : G.verts → Fin 2 := fun v ↦ if h : ∃ i ∈ s, v.1 ∈ S i then cᵢ h.choose v.1 else 0
+    if h : ∃ i ∈ s, v.val ∈ S i then Sum.inl ⟨h.choose, h.choose_spec.1⟩
+    else Sum.inr ⟨v.val,
+      Finset.mem_sdiff.mpr ⟨v.property, fun hm ↦ h (Finset.mem_biUnion.mp hm)⟩⟩
+  let baseC : G.verts → Fin 2 := fun v ↦
+    if h : ∃ i ∈ s, v.val ∈ S i then cᵢ h.choose v.val else 0
   have hidx_mem : ∀ {v : G.verts} {i : ι} (hi : i ∈ s),
-      v.1 ∈ S i → idx v = Sum.inl ⟨i, hi⟩ ∧ baseC v = cᵢ i v.1 := fun {v i} hi hvi ↦ by
-    have h : ∃ j ∈ s, v.1 ∈ S j := ⟨i, hi, hvi⟩
+      v.val ∈ S i → idx v = Sum.inl ⟨i, hi⟩ ∧ baseC v = cᵢ i v.val := fun {v i} hi hvi ↦ by
+    have h : ∃ j ∈ s, v.val ∈ S j := ⟨i, hi, hvi⟩
     have hch : h.choose = i := by_contra fun hne ↦
       Finset.disjoint_left.mp (hdisj h.choose_spec.1 hi hne) h.choose_spec.2 hvi
     simp only [idx, baseC, h, ↓reduceDIte, hch, and_self]
@@ -1055,23 +1062,24 @@ theorem surplus_sum_induce_le {ι : Type*} {G : MultiHypergraph V E} (hG : G.IsU
       cases ha_eq : idx a with
       | inl p =>
         have hb_eq : idx b = Sum.inl p := ha_eq ▸ hEq.symm
-        have hmS : ∀ {v : G.verts}, idx v = Sum.inl p → v.1 ∈ S p.1 := fun {v} hv ↦ by
+        have hmS : ∀ {v : G.verts}, idx v = Sum.inl p → v.val ∈ S p.val := fun {v} hv ↦ by
           dsimp only [idx] at hv; split_ifs at hv with hex
           obtain ⟨rfl⟩ := Sum.inl.inj hv; exact hex.choose_spec.2
-        exact he.2 (Finset.mem_biUnion.mpr ⟨p.1, p.2, mem_induce_edges_iff.mpr ⟨he.1, fun w hw ↦ by
-          rw [hinc, Finset.mem_insert, Finset.mem_singleton] at hw
-          rcases hw with rfl | rfl <;> [exact hmS ha_eq; exact hmS hb_eq]⟩⟩)
+        exact he.2 (Finset.mem_biUnion.mpr ⟨p.val, p.property,
+          mem_induce_edges_iff.mpr ⟨he.1, fun w hw ↦ by
+            rw [hinc, Finset.mem_insert, Finset.mem_singleton] at hw
+            rcases hw with rfl | rfl <;> [exact hmS ha_eq; exact hmS hb_eq]⟩⟩)
       | inr qa =>
         have hb_eq : idx b = Sum.inr qa := ha_eq ▸ hEq.symm
-        have hval : ∀ {v : G.verts}, idx v = Sum.inr qa → v.1 = qa.1 := fun {v} hv ↦ by
+        have hval : ∀ {v : G.verts}, idx v = Sum.inr qa → v.val = qa.val := fun {v} hv ↦ by
           dsimp only [idx] at hv; split_ifs at hv; exact congrArg Subtype.val (Sum.inr.inj hv)
         exact hab ((hval ha_eq).trans (hval hb_eq).symm)
     have hres := card_filter_half_of_inv (idx a) (fun ω ↦ e ∈ G.kCutEdges 2 (col ω)) fun ω ↦ by
       rw [mem_kCutEdges_two_pair_iff he.1 hinc, mem_kCutEdges_two_pair_iff he.1 hinc]
-      have ha_f : col (Function.update ω (idx a) (ω (idx a) + 1)) a.1 = col ω a.1 + 1 := by
-        simp only [col, a.2, ↓reduceDIte, Function.update_self, add_assoc]
-      have hb_f : col (Function.update ω (idx a) (ω (idx a) + 1)) b.1 = col ω b.1 := by
-        simp only [col, b.2, ↓reduceDIte, Function.update_of_ne hidx_ne.symm]
+      have ha_f : col (Function.update ω (idx a) (ω (idx a) + 1)) a.val = col ω a.val + 1 := by
+        simp only [col, a.property, ↓reduceDIte, Function.update_self, add_assoc]
+      have hb_f : col (Function.update ω (idx a) (ω (idx a) + 1)) b.val = col ω b.val := by
+        simp only [col, b.property, ↓reduceDIte, Function.update_of_ne hidx_ne.symm]
       rw [ha_f, hb_f]; exact (by decide : ∀ z w : Fin 2, z + 1 ≠ w ↔ ¬ z ≠ w) _ _
     convert hres
   let Ω := (s ⊕ R) → Fin 2

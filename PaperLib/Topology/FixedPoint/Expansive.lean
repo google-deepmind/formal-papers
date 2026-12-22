@@ -35,6 +35,11 @@ compatible $(\varphi, \eta)$-expansive pairs.
   `IsPhiExpansiveWrt.existsUnique_commonFixedPt`,
   `exists_nontrivial_isPhiExpansiveWrt_commonFixedPt`: common fixed-point theorem for weakly
   compatible pairs and non-commuting witness $U(x) = -2x$, $V(x) = |x|$.
+
+## References
+
+* Ovidiu Popescu, Cristina Maria Pacurar, *Some remarks on expansive mappings in metric spaces*,
+  arXiv:2307.04524 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

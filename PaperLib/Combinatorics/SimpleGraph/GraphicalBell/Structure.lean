@@ -6,7 +6,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Structural Reductions for Chordal Graphs and Graphs of Maximum Degree at Most Two
@@ -33,6 +36,12 @@ This module proves two structural reduction theorems used in graphical Bell extr
   `SimpleGraph.IsChordal.deleteEdges_singleton_of_isSimplicial`,
   `SimpleGraph.Connected.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two`,
   `SimpleGraph.ConnectedComponent.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,20 +59,19 @@ private lemma cycle_getVert_one_penultimate_notMem_edges {u : V} {c : G.Walk u u
   obtain ⟨k, hk, heq⟩ := (Walk.mk_mem_edges_iff_exists c).1 hmem
   rcases Sym2.eq_iff.1 heq with ⟨hk1, hk2⟩ | ⟨hk1, hk2⟩
   · have h1 : k = 1 :=
-      hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega)
-        (by rw [Set.mem_ofPred_eq]; omega) hk1
+      hc.getVert_injOn' hk (Set.mem_Iio.2 (by omega)) hk1
     subst h1
     have h2 : 2 = c.length - 1 :=
-      hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]) hk2
+      hc.getVert_injOn' (Set.mem_Iio.2 (by omega)) (Set.mem_Iio.2 (by omega)) hk2
     omega
   · have h1 : k = c.length - 1 :=
-      hc.getVert_injOn' (by rw [Set.mem_ofPred_eq]; omega) (by rw [Set.mem_ofPred_eq]) hk1
+      hc.getVert_injOn' hk (Set.mem_Iio.2 (by omega)) hk1
     have hk2' : c.getVert 0 = c.getVert 1 := by
       rw [Walk.getVert_zero]
       rw [show k + 1 = c.length by omega, Walk.getVert_length] at hk2
       exact hk2
     have h2 : 0 = 1 :=
-      hc.getVert_injOn' (Nat.zero_le _) (by rw [Set.mem_ofPred_eq]; omega) hk2'
+      hc.getVert_injOn' (Set.mem_Iio.2 (by omega)) (Set.mem_Iio.2 (by omega)) hk2'
     omega
 
 /-- Deleting an edge `s(v, w)` incident to a simplicial vertex `v` from a chordal simple graph
@@ -239,14 +247,14 @@ theorem ConnectedComponent.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two
   rw [Nat.card_eq_fintype_card]
   refine C.connected_toSimpleGraph.nonempty_iso_pathGraph_or_cycleGraph_of_degree_le_two fun x ↦ ?_
   calc
-    C.toSimpleGraph.degree x ≤ G.degree x.1 := by
+    C.toSimpleGraph.degree x ≤ G.degree x.val := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
       refine Finset.card_le_card_of_injOn Subtype.val ?_ ?_
       · intro y hy
         simp only [Finset.mem_coe, mem_neighborFinset] at hy ⊢
         exact hy
       · exact Subtype.coe_injective.injOn
-    _ ≤ 2 := hdeg x.1
+    _ ≤ 2 := hdeg x.val
 
 end MaxDegreeTwo
 

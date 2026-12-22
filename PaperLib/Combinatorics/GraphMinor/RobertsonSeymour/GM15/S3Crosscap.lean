@@ -73,27 +73,27 @@ theorem theorem_3_3_proof :
     exists_circle_homeo_matching_angles (2 * φ) (by omega) t₀ t_model
       ht₀_mono ht_model_mono ht₀_bd' ht_model_bd
   let g : Circle ≃ₜ ↥(subBd Λ) := h_circ.symm.trans f₀
-  let w_a : Fin φ → Circle := fun i => Circle.exp (t_model i.1)
-  let w_b : Fin φ → Circle := fun i => Circle.exp (t_model (φ + i.1))
+  let w_a : Fin φ → Circle := fun i => Circle.exp (t_model i.val)
+  let w_b : Fin φ → Circle := fun i => Circle.exp (t_model (φ + i.val))
   have hwb_eq_neg : ∀ i : Fin φ, w_b i = - w_a i := by
     intro i
-    change Circle.exp (crosscapModelAngle φ (φ + i.1)) =
-      - Circle.exp (crosscapModelAngle φ i.1)
-    rw [crosscapModelAngle_add_phi i.2, circle_exp_add_pi]
-  have hg_wa : ∀ i : Fin φ, (g (w_a i)).1 = a i := by
+    change Circle.exp (crosscapModelAngle φ (φ + i.val)) =
+      - Circle.exp (crosscapModelAngle φ i.val)
+    rw [crosscapModelAngle_add_phi i.isLt, circle_exp_add_pi]
+  have hg_wa : ∀ i : Fin φ, (g (w_a i)).val = a i := by
     intro i
-    have h1 : h_circ.symm (w_a i) = Circle.exp (t₀ i.1) :=
-      h_circ.symm_apply_eq.mpr (hh_circ i.1 (by omega)).symm
-    change (f₀ (h_circ.symm (w_a i))).1 = a i
-    rw [h1, ht₀_val i.1 (by simp; omega)]
+    have h1 : h_circ.symm (w_a i) = Circle.exp (t₀ i.val) :=
+      h_circ.symm_apply_eq.mpr (hh_circ i.val (by omega)).symm
+    change (f₀ (h_circ.symm (w_a i))).val = a i
+    rw [h1, ht₀_val i.val (by simp; omega)]
     rw [List.getElem_append_left (by simp)]
     simp only [List.getElem_ofFn]
-  have hg_wb : ∀ i : Fin φ, (g (w_b i)).1 = b i := by
+  have hg_wb : ∀ i : Fin φ, (g (w_b i)).val = b i := by
     intro i
-    have h1 : h_circ.symm (w_b i) = Circle.exp (t₀ (φ + i.1)) :=
-      h_circ.symm_apply_eq.mpr (hh_circ (φ + i.1) (by omega)).symm
-    change (f₀ (h_circ.symm (w_b i))).1 = b i
-    rw [h1, ht₀_val (φ + i.1) (by simp)]
+    have h1 : h_circ.symm (w_b i) = Circle.exp (t₀ (φ + i.val)) :=
+      h_circ.symm_apply_eq.mpr (hh_circ (φ + i.val) (by omega)).symm
+    change (f₀ (h_circ.symm (w_b i))).val = b i
+    rw [h1, ht₀_val (φ + i.val) (by simp)]
     rw [List.getElem_append_right (by simp)]
     simp only [List.length_ofFn, Nat.add_sub_cancel_left, List.getElem_ofFn]
   have hNodup_ab_iff := List.nodup_append'.mp hNodup_ab
@@ -104,7 +104,7 @@ theorem theorem_3_3_proof :
       hNodup_ab_iff.2.2 (List.mem_ofFn.mpr ⟨i, rfl⟩) (h ▸ List.mem_ofFn.mpr ⟨j, rfl⟩)
   let u_pt : Fin φ → unitInterval := fun i => mobBdTopU (w_a i)
   have hwa_im_pos : ∀ i : Fin φ, 0 < (w_a i : ℂ).im := fun i => by
-    obtain ⟨h0, hpi⟩ := crosscapModelAngle_mem_Ioo_pi i.2
+    obtain ⟨h0, hpi⟩ := crosscapModelAngle_mem_Ioo_pi i.isLt
     exact circle_exp_im_pos_of_mem_Ioo h0 hpi
   have hwb_im_nonpos : ∀ i : Fin φ, (w_b i : ℂ).im ≤ 0 := fun i => by
     rw [hwb_eq_neg i]
@@ -112,7 +112,7 @@ theorem theorem_3_3_proof :
     linarith [hwa_im_pos i]
   have hu_int : ∀ i : Fin φ, 0 < (u_pt i : ℝ) ∧ (u_pt i : ℝ) < 1 := by
     intro i
-    obtain ⟨h0, hpi⟩ := crosscapModelAngle_mem_Ioo_pi i.2
+    obtain ⟨h0, hpi⟩ := crosscapModelAngle_mem_Ioo_pi i.isLt
     obtain ⟨hre1, hre2⟩ := circle_exp_re_mem_Ioo_of_mem_Ioo h0 hpi
     change 0 < (mobBdTopU (w_a i) : ℝ) ∧ (mobBdTopU (w_a i) : ℝ) < 1
     rw [mobBdTopU_coe]
@@ -172,7 +172,7 @@ theorem theorem_3_3_proof :
   have hg_unp_mem : ∀ y (hy : y ∈ K), g_unp y = GluedSpace.inl hb_inj ⟨y, hy⟩ := by
     intro y hy
     simp only [g_unp, hy, ↓reduceDIte]
-  have hf_unp_inl : ∀ y : ↥K, f_unp (GluedSpace.inl hb_inj y) = y.1 := by
+  have hf_unp_inl : ∀ y : ↥K, f_unp (GluedSpace.inl hb_inj y) = y.val := by
     intro y
     have hx : GluedSpace.inl hb_inj y ∈ S₁ := ⟨y, rfl⟩
     simp only [f_unp, hx, ↓reduceDIte]
@@ -219,13 +219,13 @@ theorem theorem_3_3_proof :
   have ha'_V : ∀ i, a' i ∈ H₁.V := fun i => by rw [hH₁_V]; exact ⟨a i, (hab_mem i).1.1, rfl⟩
   have hb'_V : ∀ i, b' i ∈ H₁.V := fun i => by rw [hH₁_V]; exact ⟨b i, (hab_mem i).2.1, rfl⟩
   have hinr_mobBd : ∀ z : Circle,
-      GluedSpace.inr hb_inj (mobBd z) = g_unp (g z).1 := by
+      GluedSpace.inr hb_inj (mobBd z) = g_unp (g z).val := by
     intro z
     have hbd : mobBd z ∈ bd MobiusBand := by rw [bd_mobiusBand]; exact ⟨z, rfl⟩
-    have hzK : (g z).1 ∈ K := hHU (hSubBd_sub_U (g z).2)
-    have hb_z : b_glue ⟨mobBd z, hbd⟩ = ⟨(g z).1, hzK⟩ :=
+    have hzK : (g z).val ∈ K := hHU (hSubBd_sub_U (g z).property)
+    have hb_z : b_glue ⟨mobBd z, hbd⟩ = ⟨(g z).val, hzK⟩ :=
       Subtype.ext (crosscapGlueMap_mobBd hΛ_open g z)
-    rw [hg_unp_mem (g z).1 hzK, ← hb_z]
+    rw [hg_unp_mem (g z).val hzK, ← hb_z]
     exact ((GluedSpace.inl_eq_inr hb_inj).mpr ⟨hbd, rfl⟩).symm
   have ha'_mobBd : ∀ i, a' i = GluedSpace.inr hb_inj (mobBd (w_a i)) := by
     intro i
@@ -266,12 +266,12 @@ theorem theorem_3_3_proof :
       have hu_eq : u_pt i = u' := hu'.symm
       subst hu_eq
       obtain ⟨hy_bd, _⟩ := (GluedSpace.inl_eq_inr hb_inj).mp hy_eq
-      rcases eq_or_lt_of_le v.2.1 with hv0 | hv0
+      rcases eq_or_lt_of_le v.property.1 with hv0 | hv0
       · left
         have hv0' : v = 0 := Subtype.ext hv0.symm
         subst hv0'
         exact (ha'_inr i).symm
-      · rcases eq_or_lt_of_le v.2.2 with hv1 | hv1
+      · rcases eq_or_lt_of_le v.property.2 with hv1 | hv1
         · right
           have hv1' : v = 1 := Subtype.ext hv1
           subst hv1'
@@ -318,7 +318,7 @@ theorem theorem_3_3_proof :
     rw [bd_mobiusBand] at hy_bd
     obtain ⟨z, rfl⟩ := hy_bd
     rw [hinr_mobBd z, hH₁_U]
-    exact mem_image_of_mem g_unp (hSubBd_sub_U (g z).2)
+    exact mem_image_of_mem g_unp (hSubBd_sub_U (g z).property)
   have hS12_sub_U : S₁ ∩ S₂ ⊆ H'.U := by
     rw [hS12_inter, hH'_U]
     exact hC_unp_0_sub_H₁.trans subset_union_left
@@ -377,16 +377,16 @@ theorem theorem_3_3_proof :
           (fun i => inter_subset_inter_right _ (hL_sub_U i))
       have hF_cl : IsClosed F := by
         obtain ⟨ψ⟩ := hF
-        have hEq : F = range (fun z : Circle => (ψ z).1) := by
+        have hEq : F = range (fun z : Circle => (ψ z).val) := by
           ext x
-          exact ⟨fun hx => ⟨ψ.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (ψ z).2⟩
+          exact ⟨fun hx => ⟨ψ.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (ψ z).property⟩
         rw [hEq]
-        exact (isCompact_range (continuous_subtype_val.comp ψ.continuous)).isClosed
+        exact (isCompact_range (continuous_subtypeVal.comp ψ.continuous)).isClosed
       obtain ⟨D, hD_S₂, hD_disc, hF_D, hD_bd, hD_U, hD_paths⟩ :=
         exists_striped_disc_in_S₂_crosscap hS hΛ_open g hb_inj hu_inj hu_int
           ha'_inr hb'_inr (fun _ => rfl) (fun i => (hH_path i).1) hS₂_U hF_cl hF_S₂ i₀ hF_disj_i₀
       let e_sub := (Fintype.equivFin {i : Fin φ // i ≠ i₀}).symm
-      have hD_U_fin : D ∩ H'.U ⊆ D ∩ (S₁ ∩ S₂) ∪ ⋃ k, (H_path (e_sub k).1).U := by
+      have hD_U_fin : D ∩ H'.U ⊆ D ∩ (S₁ ∩ S₂) ∪ ⋃ k, (H_path (e_sub k).val).U := by
         refine hD_U.trans (union_subset_union_right _ ?_)
         intro x hx
         obtain ⟨j, hxj⟩ := mem_iUnion.mp hx
@@ -394,12 +394,12 @@ theorem theorem_3_3_proof :
       obtain ⟨Δ, hΔ_D, hDial⟩ :=
         dial_of_oArc_in_striped_disc hS' hD_disc hD_bd hD_U_fin
           (fun k => (hD_paths (e_sub k)).1)
-          (fun k => (hH_path (e_sub k).1).1 ▸ hL_line (e_sub k).1)
-          (fun k => (hH_path (e_sub k).1).2.2.1)
+          (fun k => (hH_path (e_sub k).val).1 ▸ hL_line (e_sub k).val)
+          (fun k => (hH_path (e_sub k).val).2.2.1)
           (fun k => (hD_paths (e_sub k)).2)
           (fun k₁ k₂ hk => by
-            change Disjoint (H_path (e_sub k₁).1).U (H_path (e_sub k₂).1).U
-            rw [(hH_path (e_sub k₁).1).1, (hH_path (e_sub k₂).1).1]
+            change Disjoint (H_path (e_sub k₁).val).U (H_path (e_sub k₂).val).U
+            rw [(hH_path (e_sub k₁).val).1, (hH_path (e_sub k₂).val).1]
             exact hL_disj (fun h => hk (e_sub.injective (Subtype.ext h))))
           hF_D hF hFU hFV
       exact ⟨Δ, hΔ_D.trans hD_S₂, hDial⟩
@@ -449,8 +449,8 @@ theorem theorem_3_3_proof :
         (ψ_F.injective (Subtype.ext (hψ_F0.trans (heq.trans hψ_F1.symm))))
       have hP_line : IsLineWithEnds P.U u v := GM14.isLine_of_isPathBetween hP_path huv
       have ⟨ψ_P, hψ_P0, hψ_P1⟩ := hP_line
-      have huPU : u ∈ P.U := hψ_P0 ▸ (ψ_P 0).2
-      have hvPU : v ∈ P.U := hψ_P1 ▸ (ψ_P 1).2
+      have huPU : u ∈ P.U := hψ_P0 ▸ (ψ_P 0).property
+      have hvPU : v ∈ P.U := hψ_P1 ▸ (ψ_P 1).property
       have hF_disj_i₀ : Disjoint F (L i₀) := by
         refine Set.disjoint_left.mpr fun x hxF hxL => ?_
         have hxU : x ∈ H'.U := by
@@ -459,11 +459,11 @@ theorem theorem_3_3_proof :
         · exact Set.disjoint_left.mp hPU_disj_i₀ huPU hxL
         · exact Set.disjoint_left.mp hPU_disj_i₀ hvPU hxL
       have hF_cl_line : IsClosed F := by
-        have hEq : F = range (fun s : unitInterval => (ψ_F s).1) := by
+        have hEq : F = range (fun s : unitInterval => (ψ_F s).val) := by
           ext x
-          exact ⟨fun hx => ⟨ψ_F.symm ⟨x, hx⟩, by simp⟩, fun ⟨s, hs⟩ => hs ▸ (ψ_F s).2⟩
+          exact ⟨fun hx => ⟨ψ_F.symm ⟨x, hx⟩, by simp⟩, fun ⟨s, hs⟩ => hs ▸ (ψ_F s).property⟩
         rw [hEq]
-        exact (isCompact_range (continuous_subtype_val.comp ψ_F.continuous)).isClosed
+        exact (isCompact_range (continuous_subtypeVal.comp ψ_F.continuous)).isClosed
       have hK_sub_cl : IsClosed (P.U ∪ F) := P.isClosed_U.union hF_cl_line
       obtain ⟨D, hD_S₂, hD_disc, hPF_D, hD_bd, hD_U, hD_paths⟩ :=
         exists_striped_disc_in_S₂_crosscap hS hΛ_open g hb_inj hu_inj hu_int
@@ -473,12 +473,12 @@ theorem theorem_3_3_proof :
       have hF_D : F ⊆ D := subset_union_right.trans hPF_D
       have hPU_bd : P.U ⊆ discBd D := (subset_inter hPU_D hPU_inter).trans hD_bd
       let e_sub := (Fintype.equivFin {i : Fin φ // i ≠ i₀}).symm
-      have hD_U_fin : D ∩ H'.U ⊆ discBd D ∪ ⋃ k, (H_path (e_sub k).1).U := by
+      have hD_U_fin : D ∩ H'.U ⊆ discBd D ∪ ⋃ k, (H_path (e_sub k).val).U := by
         refine hD_U.trans (union_subset (hD_bd.trans subset_union_left) ?_)
         intro x hx
         obtain ⟨j, hxj⟩ := mem_iUnion.mp hx
         exact Or.inr (mem_iUnion.mpr ⟨e_sub.symm j, by simpa using hxj⟩)
-      have hNo_both : ∀ k, ¬ (a' (e_sub k).1 ∈ P.V ∧ b' (e_sub k).1 ∈ P.V) := by
+      have hNo_both : ∀ k, ¬ (a' (e_sub k).val ∈ P.V ∧ b' (e_sub k).val ∈ P.V) := by
         rintro k ⟨ha_j, hb_j⟩
         let j := e_sub k
         let bd_emb : Circle → S' := fun z => GluedSpace.inr hb_inj (mobBd z)
@@ -495,30 +495,30 @@ theorem theorem_3_3_proof :
             exact ⟨z, rfl⟩
         let e_C0 : Circle ≃ₜ ↥(C_unp 0) :=
           hbd_emb.toHomeomorph.trans (Homeomorph.setCongr hbd_range)
-        have he_C0_coe : ∀ z : Circle, (e_C0 z).1 = GluedSpace.inr hb_inj (mobBd z) :=
+        have he_C0_coe : ∀ z : Circle, (e_C0 z).val = GluedSpace.inr hb_inj (mobBd z) :=
           fun _ => rfl
         have hPU_C0 : P.U ⊆ C_unp 0 := hS12_inter ▸ hPU_inter
         let A_circ : Set Circle := bd_emb ⁻¹' P.U
         have hA_eq : A_circ = range (fun s : unitInterval =>
-            e_C0.symm ⟨(ψ_P s).1, hPU_C0 (ψ_P s).2⟩) := by
+            e_C0.symm ⟨(ψ_P s).val, hPU_C0 (ψ_P s).property⟩) := by
           ext z
           constructor
           · intro hz
-            have hz_PU : (e_C0 z).1 ∈ P.U := hz
-            refine ⟨ψ_P.symm ⟨(e_C0 z).1, hz_PU⟩, ?_⟩
+            have hz_PU : (e_C0 z).val ∈ P.U := hz
+            refine ⟨ψ_P.symm ⟨(e_C0 z).val, hz_PU⟩, ?_⟩
             apply e_C0.injective
             rw [e_C0.apply_symm_apply]
             apply Subtype.ext
-            change (ψ_P (ψ_P.symm ⟨(e_C0 z).1, hz_PU⟩)).1 = (e_C0 z).1
-            exact congrArg Subtype.val (ψ_P.apply_symm_apply ⟨(e_C0 z).1, hz_PU⟩)
+            change (ψ_P (ψ_P.symm ⟨(e_C0 z).val, hz_PU⟩)).val = (e_C0 z).val
+            exact congrArg Subtype.val (ψ_P.apply_symm_apply ⟨(e_C0 z).val, hz_PU⟩)
           · rintro ⟨s, rfl⟩
-            change (e_C0 (e_C0.symm ⟨(ψ_P s).1, hPU_C0 (ψ_P s).2⟩)).1 ∈ P.U
+            change (e_C0 (e_C0.symm ⟨(ψ_P s).val, hPU_C0 (ψ_P s).property⟩)).val ∈ P.U
             rw [e_C0.apply_symm_apply]
-            exact (ψ_P s).2
+            exact (ψ_P s).property
         have hA_conn : IsPreconnected A_circ := by
           rw [hA_eq]
           refine isPreconnected_range (e_C0.symm.continuous.comp ?_)
-          exact Continuous.subtype_mk (continuous_subtype_val.comp ψ_P.continuous) _
+          exact Continuous.subtype_mk (continuous_subtypeVal.comp ψ_P.continuous) _
         have hwa_i₀_not : w_a i₀ ∉ A_circ := by
           intro h
           have ha_PU : a' i₀ ∈ P.U := ha'_mobBd i₀ ▸ h
@@ -528,22 +528,22 @@ theorem theorem_3_3_proof :
           intro h
           have hb_PU : b' i₀ ∈ P.U := hb'_mobBd i₀ ▸ h
           exact hb'i₀_not_PV (hPU_V ▸ ⟨hb_PU, hSub_H₁.1 (hb'_V i₀)⟩)
-        have hwa_j_mem : w_a j.1 ∈ A_circ := by
-          change GluedSpace.inr hb_inj (mobBd (w_a j.1)) ∈ P.U
-          rw [← ha'_mobBd j.1]
+        have hwa_j_mem : w_a j.val ∈ A_circ := by
+          change GluedSpace.inr hb_inj (mobBd (w_a j.val)) ∈ P.U
+          rw [← ha'_mobBd j.val]
           exact P.V_subset_U ha_j
-        have hneg_wa_j_mem : - w_a j.1 ∈ A_circ := by
-          rw [← hwb_eq_neg j.1]
-          change GluedSpace.inr hb_inj (mobBd (w_b j.1)) ∈ P.U
-          rw [← hb'_mobBd j.1]
+        have hneg_wa_j_mem : - w_a j.val ∈ A_circ := by
+          rw [← hwb_eq_neg j.val]
+          change GluedSpace.inr hb_inj (mobBd (w_b j.val)) ∈ P.U
+          rw [← hb'_mobBd j.val]
           exact P.V_subset_U hb_j
         exact not_mem_and_neg_mem_of_isPreconnected_circle hA_conn hwa_i₀_not hneg_wa_i₀_not
-          (w_a j.1) ⟨hwa_j_mem, hneg_wa_j_mem⟩
+          (w_a j.val) ⟨hwa_j_mem, hneg_wa_j_mem⟩
       obtain ⟨U₀, hU₀_open, hU₀_cl, hU₀_D, hU₀_bd, hU₀_disj⟩ :=
         openDisc_of_chord_in_striped_disc hS' hD_disc (Subset.refl _) hD_U_fin
-          (fun k => (hH_path (e_sub k).1).1 ▸ hL_line (e_sub k).1)
-          (fun k => (hH_path (e_sub k).1).2.2.1)
-          (fun k => ⟨(hH_path (e_sub k).1).2.2.2.1, (hH_path (e_sub k).1).2.2.2.2⟩)
+          (fun k => (hH_path (e_sub k).val).1 ▸ hL_line (e_sub k).val)
+          (fun k => (hH_path (e_sub k).val).2.2.1)
+          (fun k => ⟨(hH_path (e_sub k).val).2.2.2.1, (hH_path (e_sub k).val).2.2.2.2⟩)
           (fun k => (hD_paths (e_sub k)).2)
           hPU_D hF_D hPU_bd hF_line hF_U hP_sub_H' hP_path hNo_both
       exact ⟨U₀, hU₀_open, hU₀_cl, hU₀_D.trans hD_S₂, hU₀_bd, hU₀_disj⟩
@@ -671,8 +671,8 @@ theorem theorem_3_3_proof :
     · rw [List.getElem_append_right (by simp; omega)]
       simp only [List.length_ofFn, List.getElem_ofFn]
       let j : Fin φ := ⟨k - φ, by simp at hk; omega⟩
-      have hk_eq : k = φ + j.1 := by dsimp [j]; omega
-      change (f_C0 (Circle.exp (t_model k))).1 = b' j
+      have hk_eq : k = φ + j.val := by dsimp [j]; omega
+      change (f_C0 (Circle.exp (t_model k))).val = b' j
       rw [hk_eq, hb'_mobBd j]
       exact hf_C0_W (w_b j) (.inr ⟨j, rfl⟩)
   have hP₂_XII_cl : IsClosed P₂_XII := by

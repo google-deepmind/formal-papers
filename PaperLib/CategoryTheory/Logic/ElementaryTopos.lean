@@ -2,6 +2,7 @@ module
 
 public import PaperLib.CategoryTheory.Logic.CoherentHeyting
 public import PaperLib.CategoryTheory.Logic.Hyperdoctrine
+public import Mathlib.CategoryTheory.Category.GaloisConnection
 public import Mathlib.CategoryTheory.Subfunctor.Subobject
 public import Mathlib.CategoryTheory.Topos.Sheaf
 
@@ -78,6 +79,11 @@ elementary topoi, unifying the categorical logic hierarchy of
   `CategoryTheory.Subobject.hasPullbackBeckChevalley_hyperdoctrine`,
   `CategoryTheory.Subobject.hyperdoctrine_lawvereEq`: canonical subobject hyperdoctrine of a Heyting
   category.
+
+## References
+
+* Iosif Petrakis, *Categories with dependent arrows*, arXiv:2303.14754 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -39,6 +39,11 @@ This module develops the Fox Jacobian calculus for automorphisms of `FreeLieAlge
 * `FreeLieAlgebra.leftFoxDeriv_toFreeAlgebra_lie_of_lie_not_mem`,
   `FreeLieAlgebra.leftFoxDeriv_toFreeAlgebra_lie_lie_not_mem`,
   `FreeLieAlgebra.add_leftFoxDeriv_toFreeAlgebra_lie_of_lie_of_lie_not_mem`.
+
+## References
+
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,7 +135,7 @@ private abbrev ShearElem (R : Type*) [CommRing R] (n : ℕ) (i : Fin n) :=
 
 private def shearAutAt {R : Type*} [CommRing R] {n : ℕ} {i : Fin n}
     (f : ShearElem R n i) : FreeLieAlgebra R (Fin n) ≃ₗ⁅R⁆ FreeLieAlgebra R (Fin n) :=
-  elemLieEquiv i 1 ⟨(f : FreeLieAlgebra R (Fin n)), f.2.2⟩
+  elemLieEquiv i 1 ⟨(f : FreeLieAlgebra R (Fin n)), f.property.2⟩
 
 private lemma shearAutAt_inv {R : Type*} [CommRing R] {n : ℕ} {i : Fin n}
     (f : ShearElem R n i) : (shearAutAt f)⁻¹ = shearAutAt (-f) := by
@@ -154,7 +159,7 @@ private lemma shearAutAt_inv {R : Type*} [CommRing R] {n : ℕ} {i : Fin n}
             change shearAutAt f ⁅a, b⁆ = ⁅a, b⁆; rw [LieEquiv.map_lie, ha, hb] }
       exact (LieSubalgebra.lieSpan_le (K := K).2 (by
         rintro _ ⟨j, hj, rfl⟩; change shearAutAt f (of R j) = of R j
-        exact elemLieEquiv_apply_ne (show j ≠ k from hj) 1 _)) f.2.2
+        exact elemLieEquiv_apply_ne (show j ≠ k from hj) 1 _)) f.property.2
     rw [hneg, map_sub, hpos, hfix, add_sub_cancel_right]
   · simp [shearAutAt, elemLieEquiv_apply_ne hk]
 
@@ -165,13 +170,13 @@ private lemma elemLieEquiv_eq_shear_mul_linear {R : Type*} [CommRing R] {n : ℕ
       elemLieEquiv i α f = shearAutAt g * linearLieEquiv R (Fin n) M := by
   classical
   let π := dropGen (R := R) i
-  have hπf : π f = f := (mem_lieSpan_ne_iff_dropGen i).1 f.2
+  have hπf : π f = f := (mem_lieSpan_ne_iff_dropGen i).1 f.property
   let f₁ : FreeLieAlgebra R (Fin n) :=
     (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R (Fin n))
       (f : FreeLieAlgebra R (Fin n)) 1 : _)
   let f' : FreeLieAlgebra R (Fin n) := (f : FreeLieAlgebra R (Fin n)) - f₁
   have hf₁_deg : f₁ ∈ TauCeti.FreeLieAlgebra.homogeneousSubmodule R (Fin n) 1 :=
-    (DirectSum.decompose _ (f : FreeLieAlgebra R (Fin n)) 1).2
+    (DirectSum.decompose _ (f : FreeLieAlgebra R (Fin n)) 1).property
   have hπf₁ : π f₁ = f₁ := by
     have hcomp := DirectSum.map_decompose_shift
       (TauCeti.FreeLieAlgebra.homogeneousSubmodule R (Fin n))
@@ -185,7 +190,8 @@ private lemma elemLieEquiv_eq_shear_mul_linear {R : Type*} [CommRing R] {n : ℕ
     rw [← tailSubmodule_one, mem_tailSubmodule_iff]
     intro d hd; rcases (by omega : d = 0 ∨ d = 1) with rfl | rfl
     · simpa [TauCeti.FreeLieAlgebra.homogeneousSubmodule_zero] using
-        (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R (Fin n)) f' 0).2
+        (DirectSum.decompose
+          (TauCeti.FreeLieAlgebra.homogeneousSubmodule R (Fin n)) f' 0).property
     · change (DirectSum.decompose (TauCeti.FreeLieAlgebra.homogeneousSubmodule R (Fin n))
         ((f : FreeLieAlgebra R (Fin n)) - f₁) 1 : FreeLieAlgebra R (Fin n)) = 0
       rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
@@ -201,15 +207,15 @@ private lemma elemLieEquiv_eq_shear_mul_linear {R : Type*} [CommRing R] {n : ℕ
         add_mem' := fun {a b} ha hb ↦ by
           change FreeLieAlgebra.abelianizationLinearEquiv R (Fin n)
             (LieAlgebra.Abelianization.mk R _ (a + b)) i = 0
-          simp only [map_add, Finsupp.add_apply]; rw [ha, hb, add_zero]
+          simp only [map_add, add_apply]; rw [ha, hb, add_zero]
         smul_mem' := fun r {a} ha ↦ by
           change FreeLieAlgebra.abelianizationLinearEquiv R (Fin n)
             (LieAlgebra.Abelianization.mk R _ (r • a)) i = 0
-          simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]; rw [ha, mul_zero]
+          simp only [map_smul, smul_apply, smul_eq_mul]; rw [ha, mul_zero]
         lie_mem' := fun {a b} _ _ ↦ by
           change FreeLieAlgebra.abelianizationLinearEquiv R (Fin n)
             (LieAlgebra.Abelianization.mk R _ ⁅a, b⁆) i = 0
-          rw [LieAlgebra.Abelianization.mk_lie, map_zero, Finsupp.zero_apply] }
+          rw [LieAlgebra.Abelianization.mk_lie, map_zero, zero_apply] }
     have h1 : FreeLieAlgebra.abelianizationLinearEquiv R (Fin n)
         (LieAlgebra.Abelianization.mk R (FreeLieAlgebra R (Fin n)) f₁) i = 0 :=
       (LieSubalgebra.lieSpan_le (K := K).2 (by
@@ -275,7 +281,7 @@ private lemma elemLieEquiv_eq_shear_mul_linear {R : Type*} [CommRing R] {n : ℕ
       simp [A, B, hq]
   let g : ShearElem R n i := ⟨(↑α⁻¹ : R) • f',
     (LieAlgebra.derivedSeries R _ 1).smul_mem _ hf'_der,
-    Submodule.smul_mem _ _ (Submodule.sub_mem _ f.2 hf₁_span)⟩
+    Submodule.smul_mem _ _ (Submodule.sub_mem _ f.property hf₁_span)⟩
   refine ⟨g, ⟨A, B, hAB, hBA⟩, ?_⟩
   apply freeLieEquiv_ext; intro k
   rw [LieEquiv.aut_mul_apply, linearLieEquiv_apply_of]
@@ -321,7 +327,7 @@ private lemma conj_list_conjShears {R : Type*} [CommRing R] {n : ℕ} (M : GL (F
     linearLieEquiv R (Fin n) M * (l.map conjShearToAut).prod * (linearLieEquiv R (Fin n) M)⁻¹ =
       ((l.map fun s ↦ ⟨s.1, s.2.1 * M⁻¹, s.2.2⟩).map conjShearToAut).prod := by
   induction l with
-  | nil => simp [-LieEquiv.inv_eq_symm]
+  | nil => simp
   | cons s rest ih =>
     simp only [List.map_cons, List.prod_cons] at ih ⊢
     calc linearLieEquiv R (Fin n) M * (conjShearToAut s * (rest.map conjShearToAut).prod) *
@@ -339,7 +345,7 @@ private lemma inv_list_conjShears {R : Type*} [CommRing R] {n : ℕ} (M : GL (Fi
     (linearLieEquiv R (Fin n) M)⁻¹ * (l.map conjShearToAut).prod⁻¹ * linearLieEquiv R (Fin n) M =
       ((l.reverse.map fun s ↦ ⟨s.1, s.2.1 * M, -s.2.2⟩).map conjShearToAut).prod := by
   induction l with
-  | nil => simp [-LieEquiv.inv_eq_symm]
+  | nil => simp
   | cons s rest ih =>
     simp only [List.reverse_cons, List.map_append, List.map_cons, List.map_nil,
       List.prod_append, List.prod_cons, List.prod_nil, mul_one, mul_inv_rev] at ih ⊢
@@ -397,7 +403,7 @@ private lemma tame_inter_IAut_eq_conjShears {K : Type*} [Field K] {n : ℕ}
         rw [mem_IAut_iff_of]; intro k
         by_cases hk : k = c.1
         · subst hk; simp only [shearAutAt, elemLieEquiv_apply_same, Units.val_one, one_smul,
-            add_sub_cancel_left]; rw [tailSubmodule_one]; exact c.2.2.2.1
+            add_sub_cancel_left]; rw [tailSubmodule_one]; exact c.2.2.property.1
         · simp [shearAutAt, elemLieEquiv_apply_ne hk]
       simpa [conjShearToAut, inv_inv] using
         (LieEquiv.instNormalIAut (R := K) (L := FreeLieAlgebra K (Fin n)) 1).conj_mem
@@ -533,12 +539,14 @@ private lemma jacobian_conjShearToAut {R : Type*} [CommRing R] {n : ℕ} (s : Co
         C.map (algebraMap R (FreeAlgebra R (Fin n))) := fun f C ↦ by
     ext p q; simp [AlgHom.commutes]
   let row : Fin n → FreeAlgebra R (Fin n) :=
-    fun j ↦ FreeAlgebra.leftFoxDeriv R j (toFreeAlgebra R (Fin n) g.1)
+    fun j ↦ FreeAlgebra.leftFoxDeriv R j (toFreeAlgebra R (Fin n) g.val)
   have hrow_i : row i = 0 := by
-    have hfix : dropGen (R := R) i g.1 = g.1 := (mem_lieSpan_ne_iff_dropGen i).1 g.2.2
-    simpa [row, hfix] using leftFoxDeriv_toFreeAlgebra_dropGen i g.1
+    have hfix : dropGen (R := R) i g.val = g.val :=
+      (mem_lieSpan_ne_iff_dropGen i).1 g.property.2
+    simpa [row, hfix] using leftFoxDeriv_toFreeAlgebra_dropGen i g.val
   have hrow_aug : ∀ j, FreeAlgebra.algebraMapInv (row j) = 0 := fun j ↦ by
-    have hg_der : g.1 ∈ tailSubmodule R (Fin n) 1 := by rw [tailSubmodule_one]; exact g.2.1
+    have hg_der : g.val ∈ tailSubmodule R (Fin n) 1 := by
+      rw [tailSubmodule_one]; exact g.property.1
     have hg_ge := toFreeAlgebra_mem_wordGeIdeal hg_der
     refine FreeAlgebra.algebraMapInv_eq_zero_iff_mem_wordGeIdeal_one.mpr fun w hw ↦ ?_
     rw [FreeAlgebra.coeff_leftFoxDeriv]

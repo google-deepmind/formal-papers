@@ -75,6 +75,11 @@ Gardiner's method of potential solutions on finite-coordinate Euclidean spaces $
 * `ProbabilityTheory.fokkerPlanckOperator_gaussian_ou_eq_zero`,
   `ProbabilityTheory.fokkerPlanckOperator_gaussian_nonzero_drift_ne_zero`:
   positive and separating negative witnesses on $\mathrm{Fin}\,2 \to \mathbb{R}$.
+
+## References
+
+* J. Bakosi, J. R. Ristorcelli, *A stochastic diffusion process for the Dirichlet distribution*,
+  arXiv:1303.0217 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

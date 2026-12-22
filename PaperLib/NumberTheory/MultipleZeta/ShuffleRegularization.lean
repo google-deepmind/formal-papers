@@ -37,6 +37,11 @@ The Ihara--Kaneko--Zagier comparison with harmonic regularization is proved in
   `MultipleZeta.shuffleReg_of_mem_hoffmanZero`, `MultipleZeta.shuffleReg_one`,
   `MultipleZeta.shuffleReg_hoffmanX`, `MultipleZeta.shuffleReg_hoffmanY`,
   `MultipleZeta.shuffleReg_shuffle`, `MultipleZeta.shuffleReg_unique`
+
+## References
+
+* Pierre J. Clavier, Dorian Perrot, *Generalisations of multiple zeta values to rooted forests*,
+  arXiv:2202.00611 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1128,12 +1133,13 @@ private lemma shuffleRegLeftProj_mem_hoffmanZero_of_endsWithX {f : HoffmanAlgebr
         | empty => simp
         | insert x s hx ihs =>
           rw [Finset.sum_insert hx, Finset.sum_insert hx, MonoidAlgebra.coeff_add,
-            Finsupp.add_apply, ihs]
+            add_apply, ihs]
       rw [happly, Finset.sum_eq_single w]
       · rw [hoffmanDual_single, MonoidAlgebra.coeff_single, Finsupp.single_eq_same]
       · intro u _ hu
         rw [hoffmanDual_single, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-          ite_eq_right (fun h ↦ hu (by simpa [dualWord_involutive] using congrArg dualWord h))]
+          ite_eq_right fun h ↦ hu <| by
+            simpa [dualWord_involutive] using congrArg dualWord h.symm]
       · intro hnot; exact absurd hw hnot
     exact mem_hoffmanOne_iff.mp hf (dualWord w) (hcoeff ▸ Finsupp.mem_support_iff.mp hw)
   have hw_end : w = 1 ∨ w.toList.getLast? = some .x := by
@@ -1159,7 +1165,7 @@ private lemma shuffleRegLeftProj_mem_hoffmanZero_of_endsWithX {f : HoffmanAlgebr
         rw [hoffmanX_pow_single, hoffmanY_def, MonoidAlgebra.single_mul_single,
           MonoidAlgebra.single_mul_single, one_mul, one_mul, MonoidAlgebra.coeff_single,
           Finsupp.single_eq_same, MonoidAlgebra.coeff_single, Finsupp.single_apply] at hcon
-        by_contra hne; rw [ite_eq_right (Ne.symm hne)] at hcon; norm_num at hcon
+        by_contra hne; rw [ite_eq_right hne] at hcon; norm_num at hcon
       rcases hw_end with rfl | hx
       · have hlen := congrArg (fun z : HoffmanWord ↦ z.toList.length) hw_eq
         simp [FreeMonoid.toList_mul] at hlen

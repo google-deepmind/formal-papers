@@ -271,32 +271,32 @@ public theorem existsUnique_local_perturbed_zero_of_c1 [CompleteSpace E] {x₀ :
   let _ : Nonempty (closedBall x₀ r) := ⟨⟨x₀, mem_closedBall_self hr⟩⟩
   let g := hmaps.restrict (perturbedNewtonMap J₀ f δf) (closedBall x₀ r) (closedBall x₀ r)
   let x_sub : closedBall x₀ r := hcontr.fixedPoint g
-  have hx_fix : perturbedNewtonMap J₀ f δf x_sub.1 = x_sub.1 :=
+  have hx_fix : perturbedNewtonMap J₀ f δf x_sub.val = x_sub.val :=
     congrArg Subtype.val hcontr.fixedPoint_isFixedPt
-  have hx_zero : f x_sub.1 + δf x_sub.1 = 0 :=
-    (perturbedNewtonMap_eq_self_iff J₀ f δf x_sub.1).mp hx_fix
-  refine ⟨x_sub.1, x_sub.2, hx_zero, ?_, ?_, ?_⟩
+  have hx_zero : f x_sub.val + δf x_sub.val = 0 :=
+    (perturbedNewtonMap_eq_self_iff J₀ f δf x_sub.val).mp hx_fix
+  refine ⟨x_sub.val, x_sub.property, hx_zero, ?_, ?_, ?_⟩
   · intro y hy hy_zero
     have hy_fix : Function.IsFixedPt g ⟨y, hy⟩ :=
       Subtype.ext ((perturbedNewtonMap_eq_self_iff J₀ f δf y).mpr hy_zero)
     exact congrArg Subtype.val (hcontr.fixedPoint_unique hy_fix)
   · have hdist := hcontr.dist_fixedPoint_le ⟨x₀, mem_closedBall_self hr⟩
-    change dist x₀ x_sub.1 ≤
+    change dist x₀ x_sub.val ≤
       dist x₀ (perturbedNewtonMap J₀ f δf x₀) / (1 - ((1 / 2 : ℝ≥0) : ℝ)) at hdist
-    have hnorm_lhs : dist x₀ x_sub.1 = ‖x_sub.1 - x₀‖ := by
+    have hnorm_lhs : dist x₀ x_sub.val = ‖x_sub.val - x₀‖ := by
       rw [dist_comm, dist_eq_norm]
     have hnorm_rhs : dist x₀ (perturbedNewtonMap J₀ f δf x₀) = ‖J₀.symm (δf x₀)‖ := by
       rw [dist_eq_norm, perturbedNewtonMap_apply, hf₀, zero_add, sub_sub_cancel]
     have hhalf : (1 : ℝ) - ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
     rw [hnorm_lhs, hnorm_rhs, hhalf] at hdist
     calc
-      ‖x_sub.1 - x₀‖ ≤ ‖J₀.symm (δf x₀)‖ / (1 / 2) := hdist
+      ‖x_sub.val - x₀‖ ≤ ‖J₀.symm (δf x₀)‖ / (1 / 2) := hdist
       _ = 2 * ‖J₀.symm (δf x₀)‖ := by ring
       _ ≤ 2 * (‖(J₀.symm : F →L[ℝ] E)‖ * ‖δf x₀‖) :=
         mul_le_mul_of_nonneg_left ((J₀.symm : F →L[ℝ] E).le_opNorm (δf x₀)) (by norm_num)
       _ = 2 * ‖(J₀.symm : F →L[ℝ] E)‖ * ‖δf x₀‖ := by ring
   · intro M₁ M₂ hM₁ hM₂
-    exact norm_sub_add_symm_le_of_perturbed_zero hf₀ hf hδf x_sub.2 hx_zero hM₁ hM₂
+    exact norm_sub_add_symm_le_of_perturbed_zero hf₀ hf hδf x_sub.property hx_zero hM₁ hM₂
 
 end LocalBanach
 

@@ -48,6 +48,11 @@ left-sided Caputo fractional derivative `MeasureTheory.caputoDerivOrder`:
   `MeasureTheory.caputoDerivOrder_sum_sub_pow_of_lt`,
   `MeasureTheory.not_summable_caputoDerivOrder_series_one_div_one_add_at_one`: concrete positive,
   annihilation, and radius-sharpness witnesses.
+
+## References
+
+* P. B. Dubovski, J. A. Slepoi, *Dual Approach as Empirical Reliability for Fractional
+  Differential Equations*, arXiv:2112.09258 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

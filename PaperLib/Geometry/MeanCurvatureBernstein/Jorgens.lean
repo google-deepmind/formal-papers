@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -55,6 +56,12 @@ convex solutions of the two-dimensional Monge–Ampère equation `det D²Ω = 1`
   `TauCeti.eq_quadratic_taylor_of_hessianDet2D_eq_one`.
 - `TauCeti.exists_isCurlFreeUnitDetMetric`, `TauCeti.exists_not_isCurlFreeUnitDetMetric`,
   `TauCeti.exists_contDiff_hessianDet2D_eq_one`, `TauCeti.coshParaboloid2D`.
+
+## References
+
+* Shintaro Akamine, Wonjoo Lee, Seong-Deog Yang, *Bernstein-type theorem for constant mean
+  curvature surfaces in the isotropic 3-space*, arXiv:2505.24109 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -413,26 +420,30 @@ def IsCurlFreeUnitDetMetric.lewyHeinzDerivEquiv
     {a b c : EuclideanSpace ℝ (Fin 2) → ℝ} (h : IsCurlFreeUnitDetMetric a b c)
     (x : EuclideanSpace ℝ (Fin 2)) :
     EuclideanSpace ℝ (Fin 2) ≃L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (planarMatrixCLM (1 + a x) (b x) (b x) (1 + c x))
     (planarMatrixCLM ((1 + c x) / (2 + a x + c x)) (-b x / (2 + a x + c x))
       (-b x / (2 + a x + c x)) ((1 + a x) / (2 + a x + c x)))
-    (fun v ↦ by
+    (by
       have hdet := h.det_eq_one x
       have hne := h.two_add_ne_zero x
-      ext i; fin_cases i
-      · simp only [Fin.zero_eta, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
-        field_simp [hne]; linear_combination v 0 * hdet
-      · simp only [Fin.mk_one, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
-        field_simp [hne]; linear_combination v 1 * hdet)
-    (fun w ↦ by
-      have hdet := h.det_eq_one x
-      have hne := h.two_add_ne_zero x
-      ext i; fin_cases i
-      · simp only [Fin.zero_eta, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
+      ext w i; fin_cases i
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          Fin.zero_eta, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
         field_simp [hne]; linear_combination w 0 * hdet
-      · simp only [Fin.mk_one, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          Fin.mk_one, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
         field_simp [hne]; linear_combination w 1 * hdet)
+    (by
+      have hdet := h.det_eq_one x
+      have hne := h.two_add_ne_zero x
+      ext v i; fin_cases i
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          Fin.zero_eta, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
+        field_simp [hne]; linear_combination v 0 * hdet
+      · simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          Fin.mk_one, planarMatrixCLM_apply_zero, planarMatrixCLM_apply_one]
+        field_simp [hne]; linear_combination v 1 * hdet)
 
 /-- First coordinate of the Lewy–Heinz Jacobian equivalence `h.lewyHeinzDerivEquiv x`. -/
 @[simp, grind =]

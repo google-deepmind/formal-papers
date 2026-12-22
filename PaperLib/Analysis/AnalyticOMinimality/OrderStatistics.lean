@@ -90,7 +90,8 @@ theorem nthElem_spec {S : Set ℝ} (hS : S.Finite) :
       have hT_ne : T.Nonempty := by
         by_contra hemp
         rw [Set.not_nonempty_iff_eq_empty] at hemp
-        have hsub : hS.toFinset ⊆ (Finset.univ : Finset (Fin k)).image (fun i ↦ nthElem S i.1) := by
+        have hsub : hS.toFinset ⊆ (Finset.univ : Finset (Fin k)).image
+            (fun i ↦ nthElem S i.val) := by
           intro y hy
           have hyS : y ∈ S := hS.mem_toFinset.mp hy
           rcases hcov y hyS with ⟨i, hi, rfl⟩ | hall
@@ -127,29 +128,29 @@ theorem nthElem_spec {S : Set ℝ} (hS : S.Finite) :
   · exact h
   · exfalso
     let img : Finset ℝ :=
-      (Finset.univ : Finset (Fin hS.toFinset.card)).image (fun i ↦ nthElem S i.1)
+      (Finset.univ : Finset (Fin hS.toFinset.card)).image (fun i ↦ nthElem S i.val)
     have himg_sub : img ⊆ hS.toFinset := by
       intro x hx
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-      exact hS.mem_toFinset.mpr (hmem i.1 i.2)
-    have hinj : Function.Injective (fun i : Fin hS.toFinset.card ↦ nthElem S i.1) := by
+      exact hS.mem_toFinset.mpr (hmem i.val i.isLt)
+    have hinj : Function.Injective (fun i : Fin hS.toFinset.card ↦ nthElem S i.val) := by
       intro i j hij
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt' | hlt'
-      · exact ne_of_lt (hlt i.1 j.1 hlt' j.2) hij
-      · exact ne_of_gt (hlt j.1 i.1 hlt' i.2) hij
+      · exact ne_of_lt (hlt i.val j.val hlt' j.isLt) hij
+      · exact ne_of_gt (hlt j.val i.val hlt' i.isLt) hij
     have himg_card : img.card = hS.toFinset.card := by
       rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
     have himg_eq : img = hS.toFinset := Finset.eq_of_subset_of_card_le himg_sub himg_card.ge
     have hy_img : y ∈ img := himg_eq ▸ hS.mem_toFinset.mpr hy
     obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hy_img
-    exact ne_of_lt (hall i.1 i.2) hi
+    exact ne_of_lt (hall i.val i.isLt) hi
 
 /-- If `g : Fin r → ℝ` is strictly increasing with range `S`, then `S.ncard = r` and
 `nthElem S i = g i` for every `i : Fin r`. -/
 theorem nthElem_eq_of_strictMono {S : Set ℝ} {r : ℕ} {g : Fin r → ℝ}
     (hmono : StrictMono g) (hS : S = Set.range g) :
-    S.ncard = r ∧ ∀ i : Fin r, nthElem S i.1 = g i := by
+    S.ncard = r ∧ ∀ i : Fin r, nthElem S i.val = g i := by
   have hfin : S.Finite := hS ▸ Set.finite_range g
   have hcard : S.ncard = r := by
     rw [hS, Set.ncard_range_of_injective hmono.injective, Nat.card_fin]
@@ -166,13 +167,13 @@ theorem nthElem_eq_of_strictMono {S : Set ℝ} {r : ℕ} {g : Fin r → ℝ}
         obtain ⟨j, hj⟩ := hmem_k
         by_contra hlt_g
         push Not at hlt_g
-        have hjlt : j.1 < k := by
+        have hjlt : j.val < k := by
           by_contra hge_j
           push Not at hge_j
           have : g ⟨k, hk⟩ ≤ g j := hmono.monotone hge_j
           linarith [hj]
-        have heq_j : nthElem S j.1 = g j := ih j.1 hjlt j.2
-        have hlt_nth : nthElem S j.1 < nthElem S k := hlt j.1 k hjlt hk
+        have heq_j : nthElem S j.val = g j := ih j.val hjlt j.isLt
+        have hlt_nth : nthElem S j.val < nthElem S k := hlt j.val k hjlt hk
         linarith
       have hle : nthElem S k ≤ g ⟨k, hk⟩ := by
         have hmem_g : g ⟨k, hk⟩ ∈ S := hS ▸ ⟨⟨k, hk⟩, rfl⟩
@@ -189,7 +190,7 @@ theorem nthElem_eq_of_strictMono {S : Set ℝ} {r : ℕ} {g : Fin r → ℝ}
         have : g ⟨i, hilt.trans hk⟩ < g ⟨k, hk⟩ := hmono hilt
         linarith
       exact le_antisymm hle hge
-  exact fun i ↦ hind i.1 i.2
+  exact fun i ↦ hind i.val i.isLt
 
 /-- The `i`-th fiber order statistic of `A' ⊆ Fin (d + 1) → ℝ` above `u : Fin d → ℝ`. -/
 noncomputable def orderStat {d : ℕ} (A' : Set (Fin (d + 1) → ℝ)) (i : ℕ) (u : Fin d → ℝ) : ℝ :=
@@ -566,10 +567,10 @@ theorem locally_const_and_continuous_orderStat_of_notMem_badLocus {d : ℕ}
   let F₀ : Set ℝ := {y : ℝ | Fin.snoc u₀ y ∈ A'}
   have hF₀_fin : F₀.Finite := hfin u₀ hu₀V
   let r : ℕ := F₀.ncard
-  let y : Fin r → ℝ := fun i ↦ orderStat A' i.1 u₀
+  let y : Fin r → ℝ := fun i ↦ orderStat A' i.val u₀
   obtain ⟨hy_mem, hy_lt, hy_cov⟩ := nthElem_spec hF₀_fin
   have hy_reg : ∀ i : Fin r, Fin.snoc u₀ (y i) ∈ regLocus V A' := fun i ↦
-    hcl_reg (y i) (subset_closure (hy_mem i.1 i.2))
+    hcl_reg (y i) (subset_closure (hy_mem i.val i.isLt))
   -- Pick `η > 0` below all `ε₀(i)` and strictly less than `(y j - y i) / 3` for `i < j`.
   choose ε₀ hε₀_pos hε₀_spec using fun i : Fin r ↦ (hy_reg i).2.2
   obtain ⟨δV, hδV_pos, hδV_sub⟩ := Metric.isOpen_iff.mp hVo u₀ hu₀V
@@ -586,7 +587,7 @@ theorem locally_const_and_continuous_orderStat_of_notMem_badLocus {d : ℕ}
       · obtain ⟨i, _, hi⟩ := Finset.mem_image.mp h1
         exact hi ▸ hε₀_pos i
       · obtain ⟨p, hp, hp_eq⟩ := Finset.mem_image.mp h2
-        have hlt : y p.1 < y p.2 := hy_lt p.1.1 p.2.1 (Finset.mem_filter.mp hp).2 p.2.2
+        have hlt : y p.1 < y p.2 := hy_lt p.1.val p.2.val (Finset.mem_filter.mp hp).2 p.2.isLt
         rw [← hp_eq]; linarith
     · exact zero_lt_one
   have hη_le_ε₀ : ∀ i : Fin r, η ≤ ε₀ i := fun i ↦ by
@@ -608,7 +609,7 @@ theorem locally_const_and_continuous_orderStat_of_notMem_badLocus {d : ℕ}
   have hcontrol : ∀ ε : ℝ, 0 < ε → ε ≤ η →
       ∃ δ > 0, Metric.ball u₀ δ ⊆ V ∧ ∀ u' ∈ Metric.ball u₀ δ,
         ({y : ℝ | Fin.snoc u' y ∈ A'}).ncard = r ∧
-        ∀ i : Fin r, |orderStat A' i.1 u' - y i| < ε := by
+        ∀ i : Fin r, |orderStat A' i.val u' - y i| < ε := by
     intro ε hε hεη
     -- Regularity radii `δ_i` for each `i : Fin r`.
     choose δi hδi_pos hδi_spec using fun i : Fin r ↦
@@ -645,10 +646,10 @@ theorem locally_const_and_continuous_orderStat_of_notMem_badLocus {d : ℕ}
           rw [dist_pi_lt_iff hρ] at hu'
           simpa only [dist_comm] using hu' i
       exact (not_lt_of_ge (hρ_miss _ hmem)) hdist
-    choose ρ hρ_pos hρ_spec using fun t : K ↦ hK_miss t.1 t.2
-    have hcov : K ⊆ ⋃ t : K, Set.Ioo (t.1 - ρ t) (t.1 + ρ t) := fun t ht ↦
+    choose ρ hρ_pos hρ_spec using fun t : K ↦ hK_miss t.val t.property
+    have hcov : K ⊆ ⋃ t : K, Set.Ioo (t.val - ρ t) (t.val + ρ t) := fun t ht ↦
       Set.mem_iUnion.mpr ⟨⟨t, ht⟩, by linarith [hρ_pos ⟨t, ht⟩], by linarith [hρ_pos ⟨t, ht⟩]⟩
-    obtain ⟨s, hs⟩ := hK_cpt.elim_finite_subcover (fun t : K ↦ Set.Ioo (t.1 - ρ t) (t.1 + ρ t))
+    obtain ⟨s, hs⟩ := hK_cpt.elim_finite_subcover (fun t : K ↦ Set.Ioo (t.val - ρ t) (t.val + ρ t))
       (fun _ ↦ isOpen_Ioo) hcov
     let Sδ : Finset ℝ := ({δV} ∪ Finset.univ.image δi) ∪ s.image ρ
     have hSδ_ne : Sδ.Nonempty := ⟨δV, Finset.mem_union_left _ (Finset.mem_union_left _ (by simp))⟩
@@ -696,7 +697,7 @@ theorem locally_const_and_continuous_orderStat_of_notMem_badLocus {d : ℕ}
           by_contra hnot
           have htK : t ∈ K := ⟨⟨htb.2.1.le, htb.2.2.le⟩, hnot⟩
           obtain ⟨q, hqs, htq⟩ := Set.mem_iUnion₂.mp (hs htK)
-          have htdist : |t - q.1| < ρ q := abs_lt.mpr ⟨by linarith [htq.1], by linarith [htq.2]⟩
+          have htdist : |t - q.val| < ρ q := abs_lt.mpr ⟨by linarith [htq.1], by linarith [htq.2]⟩
           exact hρ_spec q u' t (hu'.trans_le (hδ_le_ρ q hqs)) htdist htA
         obtain ⟨i, hti⟩ := Set.mem_iUnion.mp ht_Ioo
         have htdist : |t - y i| < ε := abs_lt.mpr ⟨by linarith [hti.1], by linarith [hti.2]⟩
@@ -705,7 +706,7 @@ theorem locally_const_and_continuous_orderStat_of_notMem_badLocus {d : ℕ}
         exact hg_mem i
     obtain ⟨hcard_eq, hnth_eq⟩ := nthElem_eq_of_strictMono hg_mono hrange
     refine ⟨hcard_eq, fun i ↦ ?_⟩
-    change |nthElem {t : ℝ | Fin.snoc u' t ∈ A'} i.1 - y i| < ε
+    change |nthElem {t : ℝ | Fin.snoc u' t ∈ A'} i.val - y i| < ε
     rw [hnth_eq i]
     exact hg_dist i
   refine ⟨?_, fun i hi ↦ ?_⟩
@@ -965,9 +966,9 @@ theorem eq_const_of_locally_const_on_isConnected {α β : Type*} [MetricSpace α
   classical
   obtain ⟨u₀, hu₀⟩ := hW.nonempty
   refine ⟨g u₀, fun u hu ↦ ?_⟩
-  choose δ hδ_pos hδ_const using fun x : W ↦ hloc x.1 x.2
-  let U₁ : Set α := ⋃ x ∈ {x : W | g x.1 = g u₀}, Metric.ball x.1 (δ x)
-  let U₂ : Set α := ⋃ x ∈ {x : W | g x.1 ≠ g u₀}, Metric.ball x.1 (δ x)
+  choose δ hδ_pos hδ_const using fun x : W ↦ hloc x.val x.property
+  let U₁ : Set α := ⋃ x ∈ {x : W | g x.val = g u₀}, Metric.ball x.val (δ x)
+  let U₂ : Set α := ⋃ x ∈ {x : W | g x.val ≠ g u₀}, Metric.ball x.val (δ x)
   have hU₁ : IsOpen U₁ := isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
   have hU₂ : IsOpen U₂ := isOpen_biUnion fun _ _ ↦ Metric.isOpen_ball
   have hcov : W ⊆ U₁ ∪ U₂ := fun x hx ↦ by
@@ -978,8 +979,8 @@ theorem eq_const_of_locally_const_on_isConnected {α β : Type*} [MetricSpace α
     rintro ⟨y, hyW, hy1, hy2⟩
     obtain ⟨x₁, hx₁, hyx₁⟩ := Set.mem_iUnion₂.mp hy1
     obtain ⟨x₂, hx₂, hyx₂⟩ := Set.mem_iUnion₂.mp hy2
-    have e1 : g y = g x₁.1 := hδ_const x₁ y ⟨hyx₁, hyW⟩
-    have e2 : g y = g x₂.1 := hδ_const x₂ y ⟨hyx₂, hyW⟩
+    have e1 : g y = g x₁.val := hδ_const x₁ y ⟨hyx₁, hyW⟩
+    have e2 : g y = g x₂.val := hδ_const x₂ y ⟨hyx₂, hyW⟩
     exact hx₂ (e2.symm.trans (e1.trans hx₁))
   by_contra hne
   have h1 : (W ∩ U₁).Nonempty :=

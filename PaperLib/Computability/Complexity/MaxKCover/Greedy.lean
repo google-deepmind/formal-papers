@@ -37,6 +37,11 @@ $(1 - e^{-1})$ worst-case approximation guarantee
   `MaxKCover.exists_polyTime_maxKCover_one_sub_exp_neg_one_approx`
   (in `PaperLib.Computability.Complexity`),
   `PaperLib.Computability.Complexity.MaxKCover.greedyMaxKCover_triangleCoverInstance`.
+
+## References
+
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,15 +66,15 @@ lemma marginalGain_def (I : MaxKCoverInstance) (J : Finset ℕ) (i : Fin I.m) :
   simp [marginalGain_def]
 
 @[simp, grind =] lemma marginalGain_eq_zero_of_mem (I : MaxKCoverInstance) {J : Finset ℕ}
-    {i : Fin I.m} (hi : i.1 ∈ J) : I.marginalGain J i = 0 := by
+    {i : Fin I.m} (hi : i.val ∈ J) : I.marginalGain J i = 0 := by
   rw [marginalGain_def, Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset]
   intro j hj
   exact (I.mem_coverSet_iff J j).mpr ⟨i, hi, hj⟩
 
 /-- Inserting index `i : Fin I.m` into `J` increases `I.coverCard J` by `I.marginalGain J i`. -/
 theorem coverCard_insert_eq_add_marginalGain (I : MaxKCoverInstance) (J : Finset ℕ)
-    (i : Fin I.m) : I.coverCard (insert i.1 J) = I.coverCard J + I.marginalGain J i := by
-  rw [coverCard_def, coverCard_def, marginalGain_def, coverSet_insert_of_lt I J i.2,
+    (i : Fin I.m) : I.coverCard (insert i.val J) = I.coverCard J + I.marginalGain J i := by
+  rw [coverCard_def, coverCard_def, marginalGain_def, coverSet_insert_of_lt I J i.isLt,
     Finset.union_comm, ← Finset.union_sdiff_self_eq_union]
   exact Finset.card_union_of_disjoint disjoint_sdiff_self_right
 
@@ -78,16 +83,16 @@ at most `I.coverCard J` plus the sum of marginal gains over indices in `J' \ J` 
 -/
 theorem coverCard_le_add_sum_marginalGain (I : MaxKCoverInstance) (J J' : Finset ℕ) :
     I.coverCard J' ≤ I.coverCard J +
-      ∑ i ∈ (Finset.univ : Finset (Fin I.m)).filter (fun i ↦ i.1 ∈ J' \ J),
+      ∑ i ∈ (Finset.univ : Finset (Fin I.m)).filter (fun i ↦ i.val ∈ J' \ J),
         I.marginalGain J i := by
-  let S := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.1 ∈ J' \ J
+  let S := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.val ∈ J' \ J
   have hsub_cov : I.coverSet J' ⊆ I.coverSet J ∪ (I.coverSet J' \ I.coverSet J) :=
     fun j hj ↦ by by_cases hjJ : j ∈ I.coverSet J <;> simp [hj, hjJ]
   have hsub_sdiff : I.coverSet J' \ I.coverSet J ⊆ S.biUnion fun i ↦ I.sets i \ I.coverSet J := by
     intro j hj
     rw [Finset.mem_sdiff, mem_coverSet_iff] at hj
     rcases hj with ⟨⟨i, hiJ', hji⟩, hjnot⟩
-    have hinot : i.1 ∉ J := fun hiJ ↦ hjnot ((I.mem_coverSet_iff J j).mpr ⟨i, hiJ, hji⟩)
+    have hinot : i.val ∉ J := fun hiJ ↦ hjnot ((I.mem_coverSet_iff J j).mpr ⟨i, hiJ, hji⟩)
     exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_filter.mpr
       ⟨Finset.mem_univ i, Finset.mem_sdiff.mpr ⟨hiJ', hinot⟩⟩,
       Finset.mem_sdiff.mpr ⟨hji, hjnot⟩⟩
@@ -107,33 +112,33 @@ end MaxKCoverInstance
 `J : Finset ℕ`: if there exists an unchosen index `i : Fin I.m` with `i.1 ∉ J`, inserts the
 smallest such index maximizing `I.marginalGain J i`; otherwise returns `J`. -/
 def greedyMaxKCoverStep (I : MaxKCoverInstance) (J : Finset ℕ) : Finset ℕ :=
-  let U := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.1 ∉ J
+  let U := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.val ∉ J
   if hU : U.Nonempty then
     let bestGain := U.sup' hU (I.marginalGain J)
     let C := U.filter fun i ↦ I.marginalGain J i = bestGain
     let hC : C.Nonempty :=
       let ⟨i, hiU, hiEq⟩ := Finset.exists_mem_eq_sup' hU (I.marginalGain J)
       ⟨i, Finset.mem_filter.mpr ⟨hiU, hiEq.symm⟩⟩
-    insert (C.min' hC).1 J
+    insert (C.min' hC).val J
   else J
 
 lemma greedyMaxKCoverStep_def (I : MaxKCoverInstance) (J : Finset ℕ) :
     greedyMaxKCoverStep I J =
-      let U := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.1 ∉ J
+      let U := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.val ∉ J
       if hU : U.Nonempty then
         let bestGain := U.sup' hU (I.marginalGain J)
         let C := U.filter fun i ↦ I.marginalGain J i = bestGain
         let hC : C.Nonempty :=
           let ⟨i, hiU, hiEq⟩ := Finset.exists_mem_eq_sup' hU (I.marginalGain J)
           ⟨i, Finset.mem_filter.mpr ⟨hiU, hiEq.symm⟩⟩
-        insert (C.min' hC).1 J
+        insert (C.min' hC).val J
       else J := by rfl
 
 /-- When every index in `Fin I.m` is already in `J`, `greedyMaxKCoverStep I J` returns `J`. -/
 theorem greedyMaxKCoverStep_of_forall_mem (I : MaxKCoverInstance) {J : Finset ℕ}
-    (h : ∀ i : Fin I.m, i.1 ∈ J) : greedyMaxKCoverStep I J = J := by
+    (h : ∀ i : Fin I.m, i.val ∈ J) : greedyMaxKCoverStep I J = J := by
   rw [greedyMaxKCoverStep_def]
-  have hnot : ¬ ((Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.1 ∉ J).Nonempty := by
+  have hnot : ¬ ((Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.val ∉ J).Nonempty := by
     rintro ⟨i, hi⟩
     exact (Finset.mem_filter.mp hi).2 (h i)
   dsimp only
@@ -143,11 +148,12 @@ theorem greedyMaxKCoverStep_of_forall_mem (I : MaxKCoverInstance) {J : Finset �
 /-- When an unchosen index `i : Fin I.m` exists, `greedyMaxKCoverStep I J` inserts the smallest
 unchosen index maximizing `I.marginalGain J`. -/
 theorem exists_greedyMaxKCoverStep_eq_insert (I : MaxKCoverInstance) (J : Finset ℕ)
-    (h : ∃ i : Fin I.m, i.1 ∉ J) :
-    ∃ i : Fin I.m, i.1 ∉ J ∧ (∀ r : Fin I.m, r.1 ∉ J → I.marginalGain J r ≤ I.marginalGain J i) ∧
-      (∀ r : Fin I.m, r.1 ∉ J → I.marginalGain J r = I.marginalGain J i → i ≤ r) ∧
-      greedyMaxKCoverStep I J = insert i.1 J := by
-  let U := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.1 ∉ J
+    (h : ∃ i : Fin I.m, i.val ∉ J) :
+    ∃ i : Fin I.m, i.val ∉ J ∧
+      (∀ r : Fin I.m, r.val ∉ J → I.marginalGain J r ≤ I.marginalGain J i) ∧
+      (∀ r : Fin I.m, r.val ∉ J → I.marginalGain J r = I.marginalGain J i → i ≤ r) ∧
+      greedyMaxKCoverStep I J = insert i.val J := by
+  let U := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.val ∉ J
   have hU : U.Nonempty := by
     rcases h with ⟨i, hi⟩
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
@@ -174,7 +180,7 @@ theorem exists_greedyMaxKCoverStep_eq_insert (I : MaxKCoverInstance) (J : Finset
 /-- Every greedy step `greedyMaxKCoverStep I J` contains `J` as a subset. -/
 lemma subset_greedyMaxKCoverStep (I : MaxKCoverInstance) (J : Finset ℕ) :
     J ⊆ greedyMaxKCoverStep I J := by
-  by_cases h : ∃ i : Fin I.m, i.1 ∉ J
+  by_cases h : ∃ i : Fin I.m, i.val ∉ J
   · rcases exists_greedyMaxKCoverStep_eq_insert I J h with ⟨i, _, _, _, heq⟩
     rw [heq]
     exact Finset.subset_insert _ _
@@ -185,11 +191,11 @@ lemma subset_greedyMaxKCoverStep (I : MaxKCoverInstance) (J : Finset ℕ) :
 `greedyMaxKCoverStep I J` is strictly less than `I.m`. -/
 lemma mem_greedyMaxKCoverStep_lt (I : MaxKCoverInstance) {J : Finset ℕ}
     (hJ : ∀ r ∈ J, r < I.m) {r : ℕ} (hr : r ∈ greedyMaxKCoverStep I J) : r < I.m := by
-  by_cases h : ∃ i : Fin I.m, i.1 ∉ J
+  by_cases h : ∃ i : Fin I.m, i.val ∉ J
   · rcases exists_greedyMaxKCoverStep_eq_insert I J h with ⟨i, _, _, _, heq⟩
     rw [heq, Finset.mem_insert] at hr
     rcases hr with rfl | hrJ
-    · exact i.2
+    · exact i.isLt
     · exact hJ r hrJ
   · push Not at h
     rw [greedyMaxKCoverStep_of_forall_mem I h] at hr
@@ -198,7 +204,7 @@ lemma mem_greedyMaxKCoverStep_lt (I : MaxKCoverInstance) {J : Finset ℕ}
 /-- A single greedy step increases index-set cardinality by at most `1`. -/
 lemma card_greedyMaxKCoverStep_le (I : MaxKCoverInstance) (J : Finset ℕ) :
     (greedyMaxKCoverStep I J).card ≤ J.card + 1 := by
-  by_cases h : ∃ i : Fin I.m, i.1 ∉ J
+  by_cases h : ∃ i : Fin I.m, i.val ∉ J
   · rcases exists_greedyMaxKCoverStep_eq_insert I J h with ⟨i, hi, _, _, heq⟩
     rw [heq, Finset.card_insert_of_notMem hi]
   · push Not at h
@@ -208,7 +214,7 @@ lemma card_greedyMaxKCoverStep_le (I : MaxKCoverInstance) (J : Finset ℕ) :
 /-- When an unchosen index exists in `Fin I.m`, `greedyMaxKCoverStep I J` increases cardinality by
 exactly `1`. -/
 lemma card_greedyMaxKCoverStep_of_exists (I : MaxKCoverInstance) {J : Finset ℕ}
-    (h : ∃ i : Fin I.m, i.1 ∉ J) : (greedyMaxKCoverStep I J).card = J.card + 1 := by
+    (h : ∃ i : Fin I.m, i.val ∉ J) : (greedyMaxKCoverStep I J).card = J.card + 1 := by
   rcases exists_greedyMaxKCoverStep_eq_insert I J h with ⟨i, hi, _, _, heq⟩
   rw [heq, Finset.card_insert_of_notMem hi]
 
@@ -220,7 +226,7 @@ lemma coverCard_le_coverCard_greedyMaxKCoverStep (I : MaxKCoverInstance) (J : Fi
 /-- For every unchosen index `i : Fin I.m` (`i.1 ∉ J`), `greedyMaxKCoverStep I J` achieves coverage
 at least `I.coverCard J + I.marginalGain J i`. -/
 lemma add_marginalGain_le_coverCard_greedyMaxKCoverStep (I : MaxKCoverInstance) (J : Finset ℕ)
-    {i : Fin I.m} (hi : i.1 ∉ J) :
+    {i : Fin I.m} (hi : i.val ∉ J) :
     I.coverCard J + I.marginalGain J i ≤ I.coverCard (greedyMaxKCoverStep I J) := by
   rcases exists_greedyMaxKCoverStep_eq_insert I J ⟨i, hi⟩ with ⟨iStar, _, hmax, _, heq⟩
   rw [heq, I.coverCard_insert_eq_add_marginalGain J iStar]
@@ -450,15 +456,15 @@ private lemma greedyBitGain_eq_marginalGain (I : MaxKCoverInstance) (state : Lis
     rw [Bool.and_eq_true, I.getD_incidenceBits hi hjlt, Bool.not_eq_true', hU j hjlt,
       decide_eq_true_eq, decide_eq_false_iff_not] at hp
     exact Finset.mem_sdiff.mpr hp
-  · refine ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr x.2, ?_⟩, rfl⟩
+  · refine ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr x.isLt, ?_⟩, rfl⟩
     rw [Finset.mem_sdiff] at hx
-    rw [Bool.and_eq_true, I.getD_incidenceBits hi x.2, Bool.not_eq_true', hU x.1 x.2,
+    rw [Bool.and_eq_true, I.getD_incidenceBits hi x.isLt, Bool.not_eq_true', hU x.val x.isLt,
       decide_eq_true_eq, decide_eq_false_iff_not]
     exact hx
 
 private lemma greedyIsBestBit_eq_false_of_forall_mem (I : MaxKCoverInstance) (state : List Bool)
     (J : Finset ℕ) (hC : ∀ i < I.m, state.getD i false = decide (i ∈ J))
-    (h : ∀ r : Fin I.m, r.1 ∈ J) (i : ℕ) : greedyIsBestBit I state i = false := by
+    (h : ∀ r : Fin I.m, r.val ∈ J) (i : ℕ) : greedyIsBestBit I state i = false := by
   rw [greedyIsBestBit]
   by_cases hi : i < I.m
   · rw [hC i hi, decide_eq_true (h ⟨i, hi⟩)]; simp
@@ -467,14 +473,14 @@ private lemma greedyIsBestBit_eq_false_of_forall_mem (I : MaxKCoverInstance) (st
 private lemma greedyIsBestBit_eq_decide_of_exists (I : MaxKCoverInstance) (state : List Bool)
     (J : Finset ℕ) (hC : ∀ i < I.m, state.getD i false = decide (i ∈ J))
     (hU : ∀ j (hj : j < I.n), state.getD (I.m + j) false = decide (⟨j, hj⟩ ∈ I.coverSet J))
-    (iStar : Fin I.m) (hiStar_not : iStar.1 ∉ J)
-    (hiStar_max : ∀ r : Fin I.m, r.1 ∉ J → I.marginalGain J r ≤ I.marginalGain J iStar)
-    (hiStar_min : ∀ r : Fin I.m, r.1 ∉ J → I.marginalGain J r = I.marginalGain J iStar →
+    (iStar : Fin I.m) (hiStar_not : iStar.val ∉ J)
+    (hiStar_max : ∀ r : Fin I.m, r.val ∉ J → I.marginalGain J r ≤ I.marginalGain J iStar)
+    (hiStar_min : ∀ r : Fin I.m, r.val ∉ J → I.marginalGain J r = I.marginalGain J iStar →
       iStar ≤ r)
-    (i : ℕ) : greedyIsBestBit I state i = decide (i = iStar.1) := by
-  by_cases heq : i = iStar.1
+    (i : ℕ) : greedyIsBestBit I state i = decide (i = iStar.val) := by
+  by_cases heq : i = iStar.val
   · subst heq
-    rw [decide_eq_true rfl, greedyIsBestBit, decide_eq_true iStar.2, hC iStar.1 iStar.2,
+    rw [decide_eq_true rfl, greedyIsBestBit, decide_eq_true iStar.isLt, hC iStar.val iStar.isLt,
       decide_eq_false hiStar_not]
     simp only [Bool.true_and, Bool.not_false, List.all_eq_true, List.mem_range]
     intro i' hi'
@@ -483,8 +489,8 @@ private lemma greedyIsBestBit_eq_decide_of_exists (I : MaxKCoverInstance) (state
     · simp [hi'J]
     · simp only [hi'J, decide_false, Bool.false_or]
       rw [greedyBitGain_eq_marginalGain I state J hU hi',
-        greedyBitGain_eq_marginalGain I state J hU iStar.2, Fin.eta]
-      by_cases hlt : i' < iStar.1
+        greedyBitGain_eq_marginalGain I state J hU iStar.isLt, Fin.eta]
+      by_cases hlt : i' < iStar.val
       · simp only [hlt, decide_true, ↓reduceIte, decide_eq_true_eq]
         have hle := hiStar_max ⟨i', hi'⟩ hi'J
         have hne : I.marginalGain J ⟨i', hi'⟩ ≠ I.marginalGain J iStar := fun hmg ↦
@@ -499,20 +505,20 @@ private lemma greedyIsBestBit_eq_decide_of_exists (I : MaxKCoverInstance) (state
       List.all_eq_true] at htrue
     rcases htrue with ⟨⟨hi, hnotmem⟩, hall⟩
     rw [hC i hi, decide_eq_false_iff_not] at hnotmem
-    have hspec := hall iStar.1 (List.mem_range.mpr iStar.2)
-    rw [hC iStar.1 iStar.2, decide_eq_false hiStar_not, Bool.false_or] at hspec
-    rw [greedyBitGain_eq_marginalGain I state J hU iStar.2, Fin.eta,
+    have hspec := hall iStar.val (List.mem_range.mpr iStar.isLt)
+    rw [hC iStar.val iStar.isLt, decide_eq_false hiStar_not, Bool.false_or] at hspec
+    rw [greedyBitGain_eq_marginalGain I state J hU iStar.isLt, Fin.eta,
       greedyBitGain_eq_marginalGain I state J hU hi] at hspec
     have hle_iStar : I.marginalGain J ⟨i, hi⟩ ≤ I.marginalGain J iStar :=
       hiStar_max ⟨i, hi⟩ hnotmem
     have hle_i : I.marginalGain J iStar ≤ I.marginalGain J ⟨i, hi⟩ := by
-      by_cases hlt : iStar.1 < i
+      by_cases hlt : iStar.val < i
       · simp only [hlt, decide_true, ↓reduceIte, decide_eq_true_eq] at hspec; omega
       · simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at hspec
         exact hspec
     have heq_gain : I.marginalGain J ⟨i, hi⟩ = I.marginalGain J iStar := le_antisymm hle_iStar hle_i
-    have hiStar_le : iStar.1 ≤ i := hiStar_min ⟨i, hi⟩ hnotmem heq_gain
-    have hlt_iStar : iStar.1 < i := lt_of_le_of_ne hiStar_le (Ne.symm heq)
+    have hiStar_le : iStar.val ≤ i := hiStar_min ⟨i, hi⟩ hnotmem heq_gain
+    have hlt_iStar : iStar.val < i := lt_of_le_of_ne hiStar_le (Ne.symm heq)
     simp only [hlt_iStar, decide_true, ↓reduceIte, decide_eq_true_eq] at hspec
     omega
 
@@ -530,10 +536,10 @@ private lemma greedyStateStep_spec (I : MaxKCoverInstance) (state : List Bool) (
       List.getElem?_eq_getElem (by simp; omega)]
     simp only [List.getElem_map, List.getElem_range, Option.getD_some, decide_eq_true hi,
       ↓reduceIte, hC i hi]
-    by_cases h : ∃ r : Fin I.m, r.1 ∉ J
+    by_cases h : ∃ r : Fin I.m, r.val ∉ J
     · rcases exists_greedyMaxKCoverStep_eq_insert I J h with ⟨iStar, hnot, hmax, hmin, heq⟩
       rw [greedyIsBestBit_eq_decide_of_exists I state J hC hU iStar hnot hmax hmin i, heq]
-      by_cases hij : i ∈ J <;> by_cases his : i = iStar.1 <;> simp [hij, his]
+      by_cases hij : i ∈ J <;> by_cases his : i = iStar.val <;> simp [hij, his]
     · push Not at h
       rw [greedyIsBestBit_eq_false_of_forall_mem I state J hC h i,
         greedyMaxKCoverStep_of_forall_mem I h, Bool.or_false]
@@ -542,15 +548,15 @@ private lemma greedyStateStep_spec (I : MaxKCoverInstance) (state : List Bool) (
     simp only [List.getElem_map, List.getElem_range, Option.getD_some,
       decide_eq_false (by omega : ¬ (I.m + j < I.m)), Bool.false_eq_true, ↓reduceIte,
       Nat.add_sub_cancel_left, hU j hj]
-    by_cases h : ∃ r : Fin I.m, r.1 ∉ J
+    by_cases h : ∃ r : Fin I.m, r.val ∉ J
     · rcases exists_greedyMaxKCoverStep_eq_insert I J h with ⟨iStar, hnot, hmax, hmin, heq⟩
       have hany : ((List.range I.m).any fun r ↦ greedyIsBestBit I state r &&
           I.incidenceBits.getD (r * I.n + j) false) = decide (⟨j, hj⟩ ∈ I.sets iStar) := by
         by_cases hmem : ⟨j, hj⟩ ∈ I.sets iStar
         · rw [decide_eq_true hmem, List.any_eq_true]
-          refine ⟨iStar.1, List.mem_range.mpr iStar.2, ?_⟩
-          rw [greedyIsBestBit_eq_decide_of_exists I state J hC hU iStar hnot hmax hmin iStar.1,
-            decide_eq_true rfl, Bool.true_and, I.getD_incidenceBits iStar.2 hj,
+          refine ⟨iStar.val, List.mem_range.mpr iStar.isLt, ?_⟩
+          rw [greedyIsBestBit_eq_decide_of_exists I state J hC hU iStar hnot hmax hmin iStar.val,
+            decide_eq_true rfl, Bool.true_and, I.getD_incidenceBits iStar.isLt hj,
             decide_eq_true hmem]
         · rw [decide_eq_false hmem, ← Bool.not_eq_true]
           intro htrue
@@ -564,7 +570,7 @@ private lemma greedyStateStep_spec (I : MaxKCoverInstance) (state : List Bool) (
           have hr_eq : (⟨r, hrlt⟩ : Fin I.m) = iStar := Fin.ext hreq
           rw [I.getD_incidenceBits hrlt hj, hr_eq, decide_eq_true_eq] at hinc
           exact hmem hinc
-      rw [hany, heq, I.coverSet_insert_of_lt J iStar.2]
+      rw [hany, heq, I.coverSet_insert_of_lt J iStar.isLt]
       by_cases hjs : ⟨j, hj⟩ ∈ I.sets iStar <;> by_cases hjc : ⟨j, hj⟩ ∈ I.coverSet J <;>
         simp [hjs, hjc]
     · push Not at h
@@ -620,7 +626,7 @@ private lemma iterate_greedyMaxKCoverStep_card_eq_of_le (I : MaxKCoverInstance) 
     rw [Function.iterate_succ_apply']
     have hlt : t < I.m := ht
     have hcard : ((greedyMaxKCoverStep I)^[t] ∅).card = t := ih (Nat.le_of_lt hlt)
-    have hex : ∃ i : Fin I.m, i.1 ∉ (greedyMaxKCoverStep I)^[t] ∅ := by
+    have hex : ∃ i : Fin I.m, i.val ∉ (greedyMaxKCoverStep I)^[t] ∅ := by
       by_contra hnone
       push Not at hnone
       have hsub : Finset.range I.m ⊆ (greedyMaxKCoverStep I)^[t] ∅ := fun r hr ↦
@@ -737,7 +743,7 @@ theorem isApprox_greedyMaxKCover (I : MaxKCoverInstance) :
           (1 - 1 / (I.k : ℝ)) * ((I.opt : ℝ) - (I.coverCard (Jseq t) : ℝ)) := by
       intro t _
       let Jt := Jseq t
-      let St := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.1 ∈ Jstar \ Jt
+      let St := (Finset.univ : Finset (Fin I.m)).filter fun i ↦ i.val ∈ Jstar \ Jt
       have hcov := I.coverCard_le_add_sum_marginalGain Jt Jstar
       rw [hJstar_opt] at hcov
       have hJt1 : Jseq (t + 1) = greedyMaxKCoverStep I Jt := Function.iterate_succ_apply' _ t ∅
@@ -747,7 +753,7 @@ theorem isApprox_greedyMaxKCover (I : MaxKCoverInstance) :
       have hgain_le : ∀ i ∈ St,
           I.marginalGain Jt i ≤ I.coverCard (Jseq (t + 1)) - I.coverCard Jt := by
         intro i hi
-        have hinot : i.1 ∉ Jt := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hi).2).2
+        have hinot : i.val ∉ Jt := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hi).2).2
         have hle := add_marginalGain_le_coverCard_greedyMaxKCoverStep I Jt hinot
         rw [← hJt1] at hle
         omega

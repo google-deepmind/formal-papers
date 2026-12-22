@@ -78,6 +78,11 @@ with canonical Lebesgue volume `volume`:
 * `BiharmonicSchrodinger.DotH2.dilate`, `BiharmonicSchrodinger.DotH2.laplacian_dilate`,
   `BiharmonicSchrodinger.DotH2.toCriticalLp_dilate`, `BiharmonicSchrodinger.DotH2.IsRadial`
 * `BiharmonicSchrodinger.exists_nonzero_dotH2_witness`
+
+## References
+
+* Maicon Hespanha, Renzo Scarpelli, *Blow-up results for Inhomogeneous fourth-order nonlinear
+  Schrödinger Equation*, arXiv:2507.05518 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,13 +103,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The `L²(E)` representative of the classical Laplacian `Δφ` of a whole-space test function
 `φ : 𝓓((⊤ : Opens E), ℝ)`. -/
 def laplacianTestFunctionLp (φ : 𝓓((⊤ : Opens E), ℝ)) : Lp ℝ 2 (volume : Measure E) :=
-  TestFunction.ambientToLp 2 (volume : Measure E)
+  TestFunction.ambientToLp ℝ 2 (volume : Measure E)
     (LineDeriv.laplacianCLM ℝ E 𝓓((⊤ : Opens E), ℝ) φ)
 
 /-- Definitional unfolding of `BiharmonicSchrodinger.laplacianTestFunctionLp`. -/
 theorem laplacianTestFunctionLp_def :
     (laplacianTestFunctionLp (E := E)) = fun φ ↦
-      TestFunction.ambientToLp 2 (volume : Measure E)
+      TestFunction.ambientToLp ℝ 2 (volume : Measure E)
         (LineDeriv.laplacianCLM ℝ E 𝓓((⊤ : Opens E), ℝ) φ) := by
   funext φ; rw [laplacianTestFunctionLp]
 
@@ -142,7 +147,7 @@ theorem laplacianTestFunctionLp_smul (c : ℝ) (φ : 𝓓((⊤ : Opens E), ℝ))
 theorem laplacianTestFunctionLp_apply_ae (φ : 𝓓((⊤ : Opens E), ℝ)) :
     (laplacianTestFunctionLp φ : E → ℝ) =ᵐ[volume] Δ (φ : E → ℝ) := by
   rw [laplacianTestFunctionLp]
-  refine (TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure E)) _).trans ?_
+  refine (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E)) _).trans ?_
   exact .of_forall fun x ↦ TestFunction.laplacianCLM_apply φ x
 
 variable (E) in
@@ -207,25 +212,27 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 instance : Zero (DotH2 E) := ⟨⟨0, (dotH2Submodule E).zero_mem⟩⟩
 
 instance : Add (DotH2 E) :=
-  ⟨fun u v ↦ ⟨u.toLp + v.toLp, (dotH2Submodule E).add_mem u.2 v.2⟩⟩
+  ⟨fun u v ↦ ⟨u.toLp +
+      v.toLp, (dotH2Submodule E).add_mem u.mem_dotH2Submodule v.mem_dotH2Submodule⟩⟩
 
-instance : Neg (DotH2 E) := ⟨fun u ↦ ⟨-u.toLp, (dotH2Submodule E).neg_mem u.2⟩⟩
+instance : Neg (DotH2 E) := ⟨fun u ↦ ⟨-u.toLp, (dotH2Submodule E).neg_mem u.mem_dotH2Submodule⟩⟩
 
 instance : Sub (DotH2 E) :=
-  ⟨fun u v ↦ ⟨u.toLp - v.toLp, (dotH2Submodule E).sub_mem u.2 v.2⟩⟩
+  ⟨fun u v ↦ ⟨u.toLp -
+      v.toLp, (dotH2Submodule E).sub_mem u.mem_dotH2Submodule v.mem_dotH2Submodule⟩⟩
 
 instance : SMul ℕ (DotH2 E) :=
   ⟨fun n u ↦ ⟨n • u.toLp, by
     rw [← Nat.cast_smul_eq_nsmul ℝ n u.toLp]
-    exact (dotH2Submodule E).smul_mem (n : ℝ) u.2⟩⟩
+    exact (dotH2Submodule E).smul_mem (n : ℝ) u.mem_dotH2Submodule⟩⟩
 
 instance : SMul ℤ (DotH2 E) :=
   ⟨fun n u ↦ ⟨n • u.toLp, by
     rw [← Int.cast_smul_eq_zsmul ℝ n u.toLp]
-    exact (dotH2Submodule E).smul_mem (n : ℝ) u.2⟩⟩
+    exact (dotH2Submodule E).smul_mem (n : ℝ) u.mem_dotH2Submodule⟩⟩
 
 instance : SMul ℝ (DotH2 E) :=
-  ⟨fun r u ↦ ⟨r • u.toLp, (dotH2Submodule E).smul_mem r u.2⟩⟩
+  ⟨fun r u ↦ ⟨r • u.toLp, (dotH2Submodule E).smul_mem r u.mem_dotH2Submodule⟩⟩
 
 /-- The `L²` Laplacian of `0 : DotH2 E` is `0`. -/
 @[simp] theorem toLp_zero : (0 : DotH2 E).toLp = 0 := rfl
@@ -454,7 +461,7 @@ theorem one_le_criticalSobolevExponent (hn : 5 ≤ Module.finrank ℝ E) :
 private lemma exists_const_norm_ambientToLp_le (hn : 5 ≤ Module.finrank ℝ E) :
     let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
     ∃ C : ℝ, 0 < C ∧ ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-      ‖TestFunction.ambientToLp
+      ‖TestFunction.ambientToLp ℝ
           (ENNReal.ofReal (2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 4)))
           (volume : Measure E) φ‖ ≤
         C * ‖DotH2.ofTestFunctionₗ φ‖ := by
@@ -466,10 +473,10 @@ private lemma exists_const_norm_ambientToLp_le (hn : 5 ≤ Module.finrank ℝ E)
     ENNReal.ofReal (2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 4))
   let w : Wkp (volume : Measure E) ⊤ 2 2 :=
     Wkp.ofTestFunctionₗ (mu := (volume : Measure E)) (Omega := ⊤) (p := 2) 2 φ
-  have h1 : ‖TestFunction.ambientToLp q (volume : Measure E) φ‖ₑ =
+  have h1 : ‖TestFunction.ambientToLp ℝ q (volume : Measure E) φ‖ₑ =
       eLpNorm (Wkp.value 2 w) q ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := by
     let f : E → ℝ := Wkp.value 2 w
-    change ‖TestFunction.ambientToLp q (volume : Measure E) φ‖ₑ = eLpNorm f q _
+    change ‖TestFunction.ambientToLp ℝ q (volume : Measure E) φ‖ₑ = eLpNorm f q _
     rw [Lp.eNorm_def, Opens.coe_top, Measure.restrict_univ]
     refine eLpNorm_congr_ae ?_
     have hv := Wkp.value_ofTestFunctionₗ (mu := (volume : Measure E)) (Omega := ⊤) (p := 2) 2 φ
@@ -479,7 +486,7 @@ private lemma exists_const_norm_ambientToLp_le (hn : 5 ≤ Module.finrank ℝ E)
         ae ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) := by
       rw [Opens.coe_top, Measure.restrict_univ]
     rw [← hheq] at htae
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := q) (ν := (volume : Measure E)) φ,
+    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := (volume : Measure E)) φ,
       htae] with x hx1 hx2
     dsimp only [f]
     rw [hx1, hv, hx2]
@@ -502,7 +509,7 @@ private lemma exists_const_norm_ambientToLp_le (hn : 5 ≤ Module.finrank ℝ E)
       filter_upwards [hwae, laplacianTestFunctionLp_apply_ae φ] with x hx1 hx2
       rw [coeFn_castLpₗᵢ, hx1, hx2]
     simp only [← ofReal_norm, heq]
-  have hbound : ‖TestFunction.ambientToLp q (volume : Measure E) φ‖ₑ ≤
+  have hbound : ‖TestFunction.ambientToLp ℝ q (volume : Measure E) φ‖ₑ ≤
       ENNReal.ofReal C * ‖DotH2.ofTestFunctionₗ φ‖ₑ := by
     rw [h1, ← h2]
     exact hC w
@@ -520,7 +527,7 @@ def toCriticalLp (hn : 5 ≤ Module.finrank ℝ E) :
       Lp ℝ (ENNReal.ofReal (2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 4)))
         (volume : Measure E) :=
   let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
-  (TestFunction.ambientToLp
+  (TestFunction.ambientToLp ℝ
     (ENNReal.ofReal (2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 4)))
     (volume : Measure E)).toLinearMap.extendOfNorm (DotH2.ofTestFunctionₗ (E := E))
 
@@ -531,7 +538,7 @@ theorem toCriticalLp_ofTestFunctionₗ (hn : 5 ≤ Module.finrank ℝ E)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
     DotH2.toCriticalLp hn (DotH2.ofTestFunctionₗ φ) =
-      TestFunction.ambientToLp
+      TestFunction.ambientToLp ℝ
         (ENNReal.ofReal (2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 4)))
         (volume : Measure E) φ := by
   let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
@@ -544,7 +551,7 @@ theorem toCriticalLp_ofTestFunctionₗ_ae (hn : 5 ≤ Module.finrank ℝ E)
     (DotH2.toCriticalLp hn (DotH2.ofTestFunctionₗ φ) : E → ℝ) =ᵐ[volume] (φ : E → ℝ) := by
   let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
   rw [DotH2.toCriticalLp_ofTestFunctionₗ hn φ]
-  exact TestFunction.coeFn_ambientToLp (ν := (volume : Measure E)) φ
+  exact TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (ν := (volume : Measure E)) φ
 
 /-- **Homogeneous second-order Sobolev inequality on `DotH2 E`**: there exists `C > 0`
 depending only on `E` such that `‖DotH2.toCriticalLp hn u‖ ≤ C * ‖u‖` for all `u : DotH2 E`. -/
@@ -574,14 +581,15 @@ theorem integral_toCriticalLp_mul_laplacian (hn : 5 ≤ Module.finrank ℝ E)
   let lapφ : 𝓓((⊤ : Opens E), ℝ) := LineDeriv.laplacianCLM ℝ E 𝓓((⊤ : Opens E), ℝ) φ
   let L₁ : DotH2 E →L[ℝ] ℝ :=
     ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (volume : Measure E) q' q
-      (TestFunction.ambientToLp q' (volume : Measure E) lapφ)).comp (DotH2.toCriticalLp hn)
+      (TestFunction.ambientToLp ℝ q' (volume : Measure E) lapφ)).comp (DotH2.toCriticalLp hn)
   let L₂ : DotH2 E →L[ℝ] ℝ :=
-    (innerSL ℝ (TestFunction.ambientToLp 2 (volume : Measure E) φ)).comp DotH2.laplacian
+    (innerSL ℝ (TestFunction.ambientToLp ℝ 2 (volume : Measure E) φ)).comp DotH2.laplacian
   have hL₁_eq (v : DotH2 E) :
       L₁ v = ∫ x, DotH2.toCriticalLp hn v x * Δ (φ : E → ℝ) x := by
     simp only [L₁, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
     refine integral_congr_ae ?_
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := q') (ν := (volume : Measure E)) lapφ]
+    filter_upwards
+      [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q') (ν := (volume : Measure E)) lapφ]
       with x hx
     rw [ContinuousLinearMap.mul_apply', hx, TestFunction.laplacianCLM_apply, mul_comm]
   have hL₂_eq (v : DotH2 E) :
@@ -839,7 +847,7 @@ private lemma weakLaplacianToLp_mem_dotH2Submodule (w : Wkp (volume : Measure E)
     (Submodule.le_topologicalClosure _ ⟨φ, laplacianTestFunctionLpₗ_apply φ⟩)
 
 private def dotH2SubmoduleToDotH2 : dotH2Submodule E →L[ℝ] DotH2 E :=
-  ({ toFun := fun u ↦ ⟨u.1, u.2⟩
+  ({ toFun := fun u ↦ ⟨u.val, u.property⟩
      map_add' := fun _ _ ↦ rfl
      map_smul' := fun _ _ ↦ rfl } :
       dotH2Submodule E →ₗ[ℝ] DotH2 E).mkContinuous 1 fun u ↦ by
@@ -965,7 +973,7 @@ theorem ofWkp_injective (hn : 0 < Module.finrank ℝ E) :
 end DotH2
 
 private lemma dilateLp_laplacianTestFunctionLp {r : ℝ} (hr : 0 < r) (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    (volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr) (laplacianTestFunctionLp φ) =
+    (volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr) (laplacianTestFunctionLp φ) =
       laplacianTestFunctionLp (r ^ (((Module.finrank ℝ E : ℝ) - 4) / 2) •
         TauCeti.dilateTestFunction (inv_pos.2 hr).ne'
           (show Set.MapsTo (fun x : E ↦ r⁻¹ • x) (⊤ : Opens E) (⊤ : Opens E)
@@ -983,7 +991,8 @@ private lemma dilateLp_laplacianTestFunctionLp {r : ℝ} (hr : 0 < r) (φ : 𝓓
   refine Lp.ext ?_
   have hqmp : QuasiMeasurePreserving (fun x : E ↦ r • x) (volume : Measure E) volume :=
     Measure.quasiMeasurePreserving_smul (volume : Measure E) hr.ne'
-  filter_upwards [Measure.coeFn_dilateLp (μ := (volume : Measure E)) (p := 2) (inv_pos.2 hr)
+  filter_upwards
+    [Measure.coeFn_dilateLp (μ := (volume : Measure E)) (𝕜 := ℝ) (p := 2) (inv_pos.2 hr)
       (laplacianTestFunctionLp φ),
     Lp.coeFn_smul (r ^ (((Module.finrank ℝ E : ℝ) - 4) / 2)) (laplacianTestFunctionLp φd),
     laplacianTestFunctionLp_apply_ae φd,
@@ -1004,52 +1013,52 @@ private lemma dilateLp_laplacianTestFunctionLp {r : ℝ} (hr : 0 < r) (φ : 𝓓
 
 private lemma dilateLp_mem_dotH2Submodule {r : ℝ} (hr : 0 < r)
     {f : Lp ℝ 2 (volume : Measure E)} (hf : f ∈ (dotH2Submodule E : Set _)) :
-    (volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr) f ∈ (dotH2Submodule E : Set _) := by
+    (volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr) f ∈ (dotH2Submodule E : Set _) := by
   rw [coe_dotH2Submodule] at hf ⊢
   refine MapsTo.closure (fun _ hmem ↦ ?_)
-    ((volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr)).continuous hf
+    ((volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr)).continuous hf
   rcases hmem with ⟨φ, rfl⟩
   rw [dilateLp_laplacianTestFunctionLp hr φ]
   exact Set.mem_range_self _
 
 private lemma dilateLp_congr_r {r s : ℝ} (hr : 0 < r) (hs : 0 < s) (h : r = s)
     (f : Lp ℝ 2 (volume : Measure E)) :
-    (volume : Measure E).dilateLp 2 r hr f = (volume : Measure E).dilateLp 2 s hs f := by
+    (volume : Measure E).dilateLp ℝ 2 r hr f = (volume : Measure E).dilateLp ℝ 2 s hs f := by
   subst h; rfl
 
 namespace DotH2
 
 /-- **Isometric scaling dilation on `DotH2 E`**: for `r > 0`, `DotH2.dilate r hr` acts on
 functions by `u ↦ r^{(n-4)/2} u(r ·)` and on `L²` Laplacians by
-`Δu ↦ r^{n/2} (Δu)(r ·) = dilateLp 2 r⁻¹ (Δu)`. -/
+`Δu ↦ r^{n/2} (Δu)(r ·) = dilateLp ℝ 2 r⁻¹ (Δu)`. -/
 def dilate (r : ℝ) (hr : 0 < r) : DotH2 E ≃ₗᵢ[ℝ] DotH2 E where
-  toFun u := ⟨(volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr) u.toLp,
-    dilateLp_mem_dotH2Submodule hr u.2⟩
-  invFun u := ⟨(volume : Measure E).dilateLp 2 r hr u.toLp, by
+  toFun u := ⟨(volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr) u.toLp,
+    dilateLp_mem_dotH2Submodule hr u.mem_dotH2Submodule⟩
+  invFun u := ⟨(volume : Measure E).dilateLp ℝ 2 r hr u.toLp, by
     rw [← dilateLp_congr_r (inv_pos.2 (inv_pos.2 hr)) hr (inv_inv r)]
-    exact dilateLp_mem_dotH2Submodule (inv_pos.2 hr) u.2⟩
+    exact dilateLp_mem_dotH2Submodule (inv_pos.2 hr) u.mem_dotH2Submodule⟩
   left_inv u := DotH2.ext <| by
-    change (volume : Measure E).dilateLp 2 r hr
-      ((volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr) u.toLp) = u.toLp
+    change (volume : Measure E).dilateLp ℝ 2 r hr
+      ((volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr) u.toLp) = u.toLp
     rw [← LinearIsometryEquiv.trans_apply, ← Measure.dilateLp_mul hr (inv_pos.2 hr),
       dilateLp_congr_r (mul_pos hr (inv_pos.2 hr)) one_pos (mul_inv_cancel₀ hr.ne'),
       Measure.dilateLp_one]
   right_inv u := DotH2.ext <| by
-    change (volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr)
-      ((volume : Measure E).dilateLp 2 r hr u.toLp) = u.toLp
+    change (volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr)
+      ((volume : Measure E).dilateLp ℝ 2 r hr u.toLp) = u.toLp
     rw [← LinearIsometryEquiv.trans_apply, ← Measure.dilateLp_mul (inv_pos.2 hr) hr,
       dilateLp_congr_r (mul_pos (inv_pos.2 hr) hr) one_pos (inv_mul_cancel₀ hr.ne'),
       Measure.dilateLp_one]
   map_add' _ _ := DotH2.ext (map_add _ _ _)
   map_smul' _ _ := DotH2.ext (map_smul _ _ _)
-  norm_map' u := ((volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr)).norm_map u.toLp
+  norm_map' u := ((volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr)).norm_map u.toLp
 
-/-- `DotH2.laplacian` intertwines `DotH2.dilate r hr` with `(volume : Measure E).dilateLp 2 r⁻¹`.
+/-- `DotH2.laplacian` intertwines `DotH2.dilate r hr` with `(volume : Measure E).dilateLp ℝ 2 r⁻¹`.
 -/
 @[simp]
 theorem laplacian_dilate {r : ℝ} (hr : 0 < r) (u : DotH2 E) :
     DotH2.laplacian (DotH2.dilate r hr u) =
-      (volume : Measure E).dilateLp 2 r⁻¹ (inv_pos.2 hr) (DotH2.laplacian u) := by
+      (volume : Measure E).dilateLp ℝ 2 r⁻¹ (inv_pos.2 hr) (DotH2.laplacian u) := by
   rw [DotH2.laplacian_apply, DotH2.laplacian_apply]
   dsimp only [DotH2.dilate]
   rfl
@@ -1060,8 +1069,9 @@ theorem laplacian_dilate_ae {r : ℝ} (hr : 0 < r) (u : DotH2 E) :
     (DotH2.laplacian (DotH2.dilate r hr u) : E → ℝ) =ᵐ[volume]
       fun x ↦ r ^ ((Module.finrank ℝ E : ℝ) / 2) * DotH2.laplacian u (r • x) := by
   rw [DotH2.laplacian_dilate hr u]
-  filter_upwards [Measure.coeFn_dilateLp (μ := (volume : Measure E)) (p := 2) (inv_pos.2 hr)
-    (DotH2.laplacian u)] with x hx
+  filter_upwards
+    [Measure.coeFn_dilateLp (μ := (volume : Measure E)) (𝕜 := ℝ) (p := 2) (inv_pos.2 hr)
+      (DotH2.laplacian u)] with x hx
   rw [hx, inv_inv, ENNReal.toReal_ofNat, Real.inv_rpow hr.le, Real.rpow_neg hr.le, inv_inv,
     smul_eq_mul]
 
@@ -1111,13 +1121,13 @@ theorem dilate_ofTestFunctionₗ {r : ℝ} (hr : 0 < r) (φ : 𝓓((⊤ : Opens 
     exact dilateLp_laplacianTestFunctionLp hr φ
 
 /-- `DotH2.toCriticalLp` intertwines `DotH2.dilate r hr` with the critical `L^{2n/(n-4)}`
-normalized dilation `(volume : Measure E).dilateLp q r⁻¹ (inv_pos.2 hr)`. -/
+normalized dilation `(volume : Measure E).dilateLp ℝ q r⁻¹ (inv_pos.2 hr)`. -/
 @[simp]
 theorem toCriticalLp_dilate (hn : 5 ≤ Module.finrank ℝ E) {r : ℝ} (hr : 0 < r)
     (u : DotH2 E) :
     let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
     DotH2.toCriticalLp hn (DotH2.dilate r hr u) =
-      (volume : Measure E).dilateLp
+      (volume : Measure E).dilateLp ℝ
         (ENNReal.ofReal (2 * (Module.finrank ℝ E : ℝ) / ((Module.finrank ℝ E : ℝ) - 4)))
         r⁻¹ (inv_pos.2 hr) (DotH2.toCriticalLp hn u) := by
   let _ := Fact.mk (one_le_criticalSobolevExponent (E := E) hn)
@@ -1136,7 +1146,7 @@ theorem toCriticalLp_dilate (hn : 5 ≤ Module.finrank ℝ E) {r : ℝ} (hr : 0 
     field_simp [hnpos, hn4.ne']
   refine (DotH2.denseRange_ofTestFunctionₗ (E := E)).induction_on u
     (isClosed_eq ((DotH2.toCriticalLp hn).continuous.comp (DotH2.dilate r hr).continuous)
-      (((volume : Measure E).dilateLp q r⁻¹ (inv_pos.2 hr)).continuous.comp
+      (((volume : Measure E).dilateLp ℝ q r⁻¹ (inv_pos.2 hr)).continuous.comp
         (DotH2.toCriticalLp hn).continuous)) fun φ ↦ ?_
   rw [DotH2.dilate_ofTestFunctionₗ hr, DotH2.toCriticalLp_ofTestFunctionₗ hn,
     DotH2.toCriticalLp_ofTestFunctionₗ hn]
@@ -1146,11 +1156,12 @@ theorem toCriticalLp_dilate (hn : 5 ≤ Module.finrank ℝ E) {r : ℝ} (hr : 0 
   let φd : 𝓓((⊤ : Opens E), ℝ) := TauCeti.dilateTestFunction (inv_pos.2 hr).ne' hVO φ
   have hqmp : QuasiMeasurePreserving (fun x : E ↦ r • x) (volume : Measure E) volume :=
     Measure.quasiMeasurePreserving_smul (volume : Measure E) hr.ne'
-  filter_upwards [TestFunction.coeFn_ambientToLp (p := q) (ν := (volume : Measure E))
+  filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := (volume : Measure E))
       (r ^ (((Module.finrank ℝ E : ℝ) - 4) / 2) • φd),
-    Measure.coeFn_dilateLp (μ := (volume : Measure E)) (p := q) (inv_pos.2 hr)
-      (TestFunction.ambientToLp q (volume : Measure E) φ),
-    hqmp.ae_eq_comp (TestFunction.coeFn_ambientToLp (p := q) (ν := (volume : Measure E)) φ)]
+    Measure.coeFn_dilateLp (μ := (volume : Measure E)) (𝕜 := ℝ) (p := q) (inv_pos.2 hr)
+      (TestFunction.ambientToLp ℝ q (volume : Measure E) φ),
+    hqmp.ae_eq_comp
+      (TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := (volume : Measure E)) φ)]
     with x hx1 hx2 hx3
   simp only [Function.comp_apply] at hx3
   rw [hx1, hx2, inv_inv, hx3]
@@ -1181,7 +1192,7 @@ theorem toCriticalLp_dilate_ae (hn : 5 ≤ Module.finrank ℝ E) {r : ℝ} (hr :
     rw [hq_toReal]
     have hnpos : (Module.finrank ℝ E : ℝ) ≠ 0 := by linarith
     field_simp [hnpos, hn4.ne']
-  filter_upwards [Measure.coeFn_dilateLp (μ := (volume : Measure E)) (inv_pos.2 hr)
+  filter_upwards [Measure.coeFn_dilateLp (μ := (volume : Measure E)) (𝕜 := ℝ) (inv_pos.2 hr)
     (DotH2.toCriticalLp hn u)] with x hx
   rw [hx, inv_inv, ← hexp, Real.inv_rpow hr.le, Real.rpow_neg hr.le, inv_inv, smul_eq_mul]
 

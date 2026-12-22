@@ -57,7 +57,9 @@ relations (`dowkerLeftAntitoneDiagramIsoDowkerRight`, `dowkerLeftMonotoneDiagram
   `PreAbstractSimplicialComplex.dowkerCycleRel`,
   `PreAbstractSimplicialComplex.nontrivial_dowkerHomologyOrderFree_cycle_left`,
   `PreAbstractSimplicialComplex.nontrivial_dowkerHomologyOrderFree_cycle_right`.
--/
+## References
+* Tom Needham, Ethan Semrad, *Stability of Hypergraph Invariants and Transformations*,
+  arXiv:2412.02020 (2024) (CC0 1.0). -/
 
 @[expose] public section
 
@@ -151,7 +153,7 @@ def inclusionVertexMap {X : Type u} [LinearOrder X]
 @[simp]
 private lemma inclusionVertexMap_apply {X : Type u} [LinearOrder X]
     {K K' : PreAbstractSimplicialComplex X} (h : K ≤ K') (v : K.vertices) :
-    inclusionVertexMap h v = ⟨v.1, vertices_mono h v.2⟩ := by
+    inclusionVertexMap h v = ⟨v.val, vertices_mono h v.property⟩ := by
   simp [inclusionVertexMap]
 
 private lemma strictMono_inclusionVertexMap {X : Type u} [LinearOrder X]
@@ -169,7 +171,7 @@ structure DowkerBicell {X Y : Type u} [LinearOrder X] [LinearOrder Y]
   /-- Right simplex in `dowkerRight r`. -/
   right : RealizationCell (dowkerRight r).vertexComplex q
   /-- All vertex pairs `(x, y) ∈ left × right` lie in `r`. -/
-  mem_rel : ∀ x ∈ left.1.1, ∀ y ∈ right.1.1, (x.1, y.1) ∈ r
+  mem_rel : ∀ x ∈ left.val.val, ∀ y ∈ right.val.val, (x.val, y.val) ∈ r
 
 /-- Transpose swap sending a bicell `(c, d)` for `r` to `(d, c)` for `r.inv`. -/
 def DowkerBicell.swap {X Y : Type u} [LinearOrder X] [LinearOrder Y]
@@ -209,12 +211,12 @@ private def DowkerBicell.map {X Y : Type u} [LinearOrder X] [LinearOrder Y]
     have hx'' : (x' : (dowkerLeft r').vertices) ∈
         ((@RealizationCell.map _ _ _ _ _ LinearOrder.toDecidableEq b.left
           (inclusionVertexMap (dowkerLeft_mono h))
-          (strictMono_inclusionVertexMap (dowkerLeft_mono h)).injective.injOn).1.1 :
+          (strictMono_inclusionVertexMap (dowkerLeft_mono h)).injective.injOn).val.val :
           Set (dowkerLeft r').vertices) := hx'
     have hy'' : (y' : (dowkerRight r').vertices) ∈
         ((@RealizationCell.map _ _ _ _ _ LinearOrder.toDecidableEq b.right
           (inclusionVertexMap (dowkerRight_mono h))
-          (strictMono_inclusionVertexMap (dowkerRight_mono h)).injective.injOn).1.1 :
+          (strictMono_inclusionVertexMap (dowkerRight_mono h)).injective.injOn).val.val :
           Set (dowkerRight r').vertices) := hy'
     rw [@RealizationCell.coe_map_face _ _ _ _ _ LinearOrder.toDecidableEq] at hx'' hy''
     obtain ⟨x, hx, rfl⟩ := hx''
@@ -476,18 +478,18 @@ private lemma dowkerBicomplexAug_f_zero (R : Type v) [Ring R] {X Y : Type u}
 
 private lemma dowkerBicomplex_xWitness {X Y : Type u} [LinearOrder Y]
     {r : SetRel X Y} {q : ℕ} (d : RealizationCell (dowkerRight r).vertexComplex q) :
-    ∃ x : (dowkerLeft r).vertices, ∀ y ∈ d.1.1, (x.1, y.1) ∈ r := by
-  have hmem : d.1.1.image Subtype.val ∈ dowkerRight r := d.1.2
+    ∃ x : (dowkerLeft r).vertices, ∀ y ∈ d.val.val, (x.val, y.val) ∈ r := by
+  have hmem : d.val.val.image Subtype.val ∈ dowkerRight r := d.val.property
   rw [mem_dowkerRight_iff] at hmem
   obtain ⟨-, x, hx⟩ := hmem
-  have hne : d.1.1.Nonempty := Finset.card_pos.mp (by rw [d.2]; omega)
+  have hne : d.val.val.Nonempty := Finset.card_pos.mp (by rw [d.property]; omega)
   obtain ⟨y₀, hy₀⟩ := hne
   have hx0 : x ∈ (dowkerLeft r).vertices := by
     rw [mem_vertices, mem_dowkerLeft_iff]
-    exact ⟨Finset.singleton_nonempty x, y₀.1, fun x' hx' ↦ by
+    exact ⟨Finset.singleton_nonempty x, y₀.val, fun x' hx' ↦ by
       rw [Finset.mem_singleton.mp hx']
-      exact hx y₀.1 (Finset.mem_image_of_mem Subtype.val hy₀)⟩
-  exact ⟨⟨x, hx0⟩, fun y hy ↦ hx y.1 (Finset.mem_image_of_mem Subtype.val hy)⟩
+      exact hx y₀.val (Finset.mem_image_of_mem Subtype.val hy₀)⟩
+  exact ⟨⟨x, hx0⟩, fun y hy ↦ hx y.val (Finset.mem_image_of_mem Subtype.val hy)⟩
 
 private def xWitness {X Y : Type u} [LinearOrder Y]
     {r : SetRel X Y} {q : ℕ} (d : RealizationCell (dowkerRight r).vertexComplex q) :
@@ -496,7 +498,7 @@ private def xWitness {X Y : Type u} [LinearOrder Y]
 
 private lemma xWitness_mem_rel {X Y : Type u} [LinearOrder Y]
     {r : SetRel X Y} {q : ℕ} (d : RealizationCell (dowkerRight r).vertexComplex q) :
-    ∀ y ∈ d.1.1, ((xWitness d).1, y.1) ∈ r :=
+    ∀ y ∈ d.val.val, ((xWitness d).val, y.val) ∈ r :=
   (dowkerBicomplex_xWitness d).choose_spec
 
 private def embedRight (R : Type v) [Ring R] {X Y : Type u} [LinearOrder X] [LinearOrder Y]
@@ -505,7 +507,7 @@ private def embedRight (R : Type v) [Ring R] {X Y : Type u} [LinearOrder X] [Lin
       DowkerChain R r p q :=
   Finsupp.linearCombination R fun c ↦ by
     classical
-    exact if h : ∀ x ∈ c.1.1, ∀ y ∈ d.1.1, (x.1, y.1) ∈ r then
+    exact if h : ∀ x ∈ c.val.val, ∀ y ∈ d.val.val, (x.val, y.val) ∈ r then
       Finsupp.single ⟨c, d, h⟩ 1
     else 0
 
@@ -513,7 +515,7 @@ private lemma embedRight_single (R : Type v) [Ring R] {X Y : Type u}
     [LinearOrder X] [LinearOrder Y] {r : SetRel X Y} {p q : ℕ}
     {d : RealizationCell (dowkerRight r).vertexComplex q}
     {c : RealizationCell (dowkerLeft r).vertexComplex p}
-    (hc : ∀ x ∈ c.1.1, ∀ y ∈ d.1.1, (x.1, y.1) ∈ r) (a : R) :
+    (hc : ∀ x ∈ c.val.val, ∀ y ∈ d.val.val, (x.val, y.val) ∈ r) (a : R) :
     embedRight R r p d (Finsupp.single c a) = Finsupp.single ⟨c, d, hc⟩ a := by
   classical
   simp only [embedRight, Finsupp.linearCombination_single, dite_eq_left hc, Finsupp.smul_single,
@@ -523,7 +525,7 @@ private lemma horizBoundary_embedRight_tupleChain (R : Type v) [Ring R] {X Y : T
     [LinearOrder X] [LinearOrder Y] {r : SetRel X Y} {p q : ℕ}
     (d : RealizationCell (dowkerRight r).vertexComplex q)
     {g : Fin (p + 2) → (dowkerLeft r).vertices}
-    (hg : ∀ i : Fin (p + 2), ∀ y ∈ d.1.1, ((g i).1, y.1) ∈ r) :
+    (hg : ∀ i : Fin (p + 2), ∀ y ∈ d.val.val, ((g i).val, y.val) ∈ r) :
     dowkerHorizBoundary R r p q
         (embedRight R r (p + 1) d (TauCeti.OrderedSimplicialChain.tupleChain R g)) =
       embedRight R r p d (TauCeti.OrderedSimplicialChain.boundary R p
@@ -533,16 +535,16 @@ private lemma horizBoundary_embedRight_tupleChain (R : Type v) [Ring R] {X Y : T
         @Finset.image (Fin (p + 2)) (dowkerLeft r).vertices LinearOrder.toDecidableEq g
           Finset.univ ∈ (dowkerLeft r).vertexComplex := by
       rw [mem_vertexComplex, mem_dowkerLeft_iff]
-      obtain ⟨y₀, hy₀⟩ := Finset.card_pos.mp (by rw [d.2]; omega)
-      refine ⟨⟨(g 0).1, Finset.mem_image_of_mem Subtype.val
+      obtain ⟨y₀, hy₀⟩ := Finset.card_pos.mp (by rw [d.property]; omega)
+      refine ⟨⟨(g 0).val, Finset.mem_image_of_mem Subtype.val
           ((@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mpr
             ⟨0, Finset.mem_univ 0, rfl⟩)⟩,
-        y₀.1, fun x hx ↦ ?_⟩
+        y₀.val, fun x hx ↦ ?_⟩
       obtain ⟨v, hv, rfl⟩ := (@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mp hx
       obtain ⟨i, -, rfl⟩ := (@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mp hv
       exact hg i y₀ hy₀
     obtain ⟨c, σ, rfl⟩ := RealizationCell.exists_eq_vertexEmbedding_comp hinj hmem
-    have hc : ∀ x ∈ c.1.1, ∀ y ∈ d.1.1, (x.1, y.1) ∈ r := fun x hx y hy ↦ by
+    have hc : ∀ x ∈ c.val.val, ∀ y ∈ d.val.val, (x.val, y.val) ∈ r := fun x hx y hy ↦ by
       have hx' := c.image_vertexEmbedding ▸ hx
       obtain ⟨i, -, rfl⟩ := (@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mp hx'
       simpa using hg (σ.symm i) y hy
@@ -580,11 +582,11 @@ private lemma fin_cons_mem_dowkerLeft {X Y : Type u} [LinearOrder X] [LinearOrde
     @Finset.image (Fin (p + 2)) (dowkerLeft r).vertices LinearOrder.toDecidableEq
       (consVert b) Finset.univ ∈ (dowkerLeft r).vertexComplex := by
   rw [mem_vertexComplex, mem_dowkerLeft_iff]
-  obtain ⟨y₀, hy₀⟩ := Finset.card_pos.mp (by rw [b.right.2]; omega)
-  refine ⟨⟨(consVert b 0).1, Finset.mem_image_of_mem Subtype.val
+  obtain ⟨y₀, hy₀⟩ := Finset.card_pos.mp (by rw [b.right.property]; omega)
+  refine ⟨⟨(consVert b 0).val, Finset.mem_image_of_mem Subtype.val
       ((@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mpr
         ⟨0, Finset.mem_univ 0, rfl⟩)⟩,
-    y₀.1, fun x hx ↦ ?_⟩
+    y₀.val, fun x hx ↦ ?_⟩
   obtain ⟨v, hv, rfl⟩ := (@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mp hx
   obtain ⟨i, -, rfl⟩ := (@Finset.mem_image _ _ LinearOrder.toDecidableEq _ _ _).mp hv
   refine Fin.cases (xWitness_mem_rel b.right y₀ hy₀) (fun j ↦ ?_) i
@@ -592,7 +594,7 @@ private lemma fin_cons_mem_dowkerLeft {X Y : Type u} [LinearOrder X] [LinearOrde
 
 private lemma fin_cons_mem_rel {X Y : Type u} [LinearOrder X] [LinearOrder Y]
     {r : SetRel X Y} {p q : ℕ} (b : DowkerBicell r p q) :
-    ∀ i : Fin (p + 2), ∀ y ∈ b.right.1.1, ((consVert b i).1, y.1) ∈ r :=
+    ∀ i : Fin (p + 2), ∀ y ∈ b.right.val.val, ((consVert b i).val, y.val) ∈ r :=
   fun i y hy ↦ Fin.cases (xWitness_mem_rel b.right y hy)
     (fun j ↦ b.mem_rel _ (b.left.vertexEmbedding_mem j) y hy) i
 
@@ -637,7 +639,7 @@ private lemma horizBoundary_horizCone_zero (R : Type v) [Ring R] {X Y : Type u}
       dowkerHorizBoundary R r 0 q (dowkerHorizCone R r 0 q z) =
         z - ∑ b ∈ z.support, Finsupp.single (pt b.right) (z b) := by
     conv_lhs => rw [← Finsupp.sum_single z]
-    conv_rhs => congr; rw [← Finsupp.sum_single z]
+    conv_rhs => lhs; rw [← Finsupp.sum_single z]
     simp only [Finsupp.sum, map_sum, hsingle, Finset.sum_sub_distrib]
   have hvanish : ∑ b ∈ z.support, Finsupp.single (pt b.right) (z b) = 0 := by
     have hsum_apply : ∀ (s : Finset (DowkerBicell r 0 q))
@@ -646,13 +648,13 @@ private lemma horizBoundary_horizCone_zero (R : Type v) [Ring R] {X Y : Type u}
         (∑ b ∈ s, f b) d = ∑ b ∈ s, f b d := fun s f d ↦ by
       induction s using Finset.induction_on with
       | empty => simp
-      | insert a s ha ih => simp only [Finset.sum_insert ha, Finsupp.add_apply, ih]
+      | insert a s ha ih => simp only [Finset.sum_insert ha, add_apply, ih]
     have haug : ∀ d, dowkerHorizAug R r q z d =
         ∑ b ∈ z.support.filter (fun b ↦ b.right = d), z b := fun d ↦ by
       conv_lhs => rw [← Finsupp.sum_single z]
       simp only [Finsupp.sum, map_sum, dowkerHorizAug_single]
       rw [hsum_apply]
-      simp only [Finsupp.single_apply, Finset.sum_filter]
+      simp only [Finsupp.single_apply, Finset.sum_filter, eq_comm (a := d)]
     have hgroup :
         ∑ b ∈ z.support, Finsupp.single (pt b.right) (z b) =
           ∑ d ∈ z.support.image DowkerBicell.right,
@@ -981,7 +983,7 @@ def dowkerBicomplexFlipIso (R : Type v) [Ring R] {X Y : Type u}
             simp only [Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]; rfl })
       (fun _ p hp ↦ by
         simp only [ComplexShape.down_Rel] at hp; subst hp
-        dsimp [dowkerBicomplex]; simp only [HomologicalComplex₂.flip_X_d, dowkerColumn_d]
+        dsimp [dowkerBicomplex]; simp only [dowkerColumn_d]
         refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun b ↦ LinearMap.ext_ring ?_)
         change dowkerVertBoundary R r.inv q p
             (Finsupp.lmapDomain R R (DowkerBicell.swap (r := r)) (Finsupp.single b 1)) =
@@ -992,7 +994,7 @@ def dowkerBicomplexFlipIso (R : Type v) [Ring R] {X Y : Type u}
     (fun _ q hq ↦ by
       simp only [ComplexShape.down_Rel] at hq; subst hq
       refine HomologicalComplex.hom_ext _ _ fun p ↦ ?_
-      dsimp [dowkerBicomplex]; simp only [HomologicalComplex₂.flip_d_f, dowkerColumn_d]
+      dsimp [dowkerBicomplex]; simp only [dowkerColumn_d]
       refine ModuleCat.hom_ext (Finsupp.lhom_ext' fun b ↦ LinearMap.ext_ring ?_)
       change dowkerHorizBoundary R r.inv q p
           (Finsupp.lmapDomain R R (DowkerBicell.swap (r := r)) (Finsupp.single b 1)) =
@@ -1015,39 +1017,6 @@ private lemma dowkerBicomplexFlipIso_hom_naturality (R : Type v) [Ring R] {X Y :
   simp only [Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
   exact congrArg (fun d ↦ Finsupp.single d (1 : R))
     (DowkerBicell.ext (Subtype.ext (Subtype.ext rfl)) (Subtype.ext (Subtype.ext rfl)))
-
-private lemma totalFlipIso_hom_naturality
-    {C : Type*} [Category* C] [Preadditive C] [HasCoproducts C]
-    {K L : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)} (φ : K ⟶ L) :
-    HomologicalComplex₂.total.map ((HomologicalComplex₂.flipFunctor _ _ _).map φ)
-        (ComplexShape.down ℕ) ≫
-      (L.totalFlipIso (ComplexShape.down ℕ)).hom =
-    (K.totalFlipIso (ComplexShape.down ℕ)).hom ≫
-      HomologicalComplex₂.total.map φ (ComplexShape.down ℕ) := by
-  let ψ : K.flip ⟶ L.flip := (HomologicalComplex₂.flipFunctor _ _ _).map φ
-  change HomologicalComplex₂.total.map ψ (ComplexShape.down ℕ) ≫
-      (L.totalFlipIso (ComplexShape.down ℕ)).hom =
-    (K.totalFlipIso (ComplexShape.down ℕ)).hom ≫
-      HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)
-  refine HomologicalComplex.hom_ext _ _ fun n ↦ HomologicalComplex₂.total.hom_ext _ fun q p h ↦ ?_
-  simp only [HomologicalComplex.comp_f]
-  rw [HomologicalComplex₂.ιTotal_map_assoc, HomologicalComplex₂.ιTotal_totalFlipIso_f_hom,
-    HomologicalComplex₂.ιTotal_totalFlipIso_f_hom_assoc]
-  have h1 :
-      (ψ.f q).f p ≫
-        ((ComplexShape.down ℕ).σ (ComplexShape.down ℕ) (ComplexShape.down ℕ) p q •
-          L.ιTotal (ComplexShape.down ℕ) p q n (by simpa [add_comm] using h)) =
-      (ComplexShape.down ℕ).σ (ComplexShape.down ℕ) (ComplexShape.down ℕ) p q •
-        ((φ.f p).f q ≫ L.ιTotal (ComplexShape.down ℕ) p q n (by simpa [add_comm] using h)) :=
-    Linear.comp_units_smul _ _ _
-  have h2 :
-      ((ComplexShape.down ℕ).σ (ComplexShape.down ℕ) (ComplexShape.down ℕ) p q •
-          K.ιTotal (ComplexShape.down ℕ) p q n (by simpa [add_comm] using h)) ≫
-        (HomologicalComplex₂.total.map φ (ComplexShape.down ℕ)).f n =
-      (ComplexShape.down ℕ).σ (ComplexShape.down ℕ) (ComplexShape.down ℕ) p q •
-        ((φ.f p).f q ≫ L.ιTotal (ComplexShape.down ℕ) p q n (by simpa [add_comm] using h)) := by
-    rw [Linear.units_smul_comp, HomologicalComplex₂.ιTotal_map]
-  exact h1.trans h2.symm
 
 end DowkerBicomplex
 /-! ### Functorial Dowker Theorem and Persistence Diagram Isomorphisms -/
@@ -1127,7 +1096,8 @@ theorem dowkerHomologyIso_hom_naturality (R : Type v) [Ring R] {X Y : Type u}
           (HomologicalComplex₂.total.map (dowkerBicomplexMap R h) (ComplexShape.down ℕ)) k := by
     rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
     exact congrArg (fun φ ↦ HomologicalComplex.homologyMap φ k)
-      (totalFlipIso_hom_naturality (dowkerBicomplexMap R h))
+      (HomologicalComplex₂.total_map_flip_totalFlipIso_hom (dowkerBicomplexMap R h)
+        (ComplexShape.down ℕ))
   change φL ≫
       ((dowkerTotalToRightHomologyIso R r'.inv k).inv ≫
         HomologicalComplex.homologyMap
@@ -1245,8 +1215,8 @@ private lemma subsingleton_precomplexHomology_bot (R : Type v) [Ring R]
     let e : S.X₂ ≃ TauCeti.OrderedSimplicialChain K.vertexComplex R k :=
       (eqToIso (TauCeti.orderedSimplicialChainComplex_X R k)).toLinearEquiv.toEquiv
     have hempty : IsEmpty (RealizationCell K.vertexComplex k) := ⟨fun c ↦ by
-      obtain ⟨v, _⟩ := Finset.card_pos.mp (by rw [c.2]; omega)
-      exact v.2⟩
+      obtain ⟨v, _⟩ := Finset.card_pos.mp (by rw [c.property]; omega)
+      exact v.property⟩
     exact e.subsingleton
   have hH : Subsingleton S.moduleCatLeftHomologyData.H := by
     change Subsingleton (LinearMap.ker S.g.hom ⧸ LinearMap.range S.moduleCatToCycles)
@@ -1325,11 +1295,11 @@ private lemma tupleChain_pair_ne_zero {V : Type u} [LinearOrder V]
 private lemma tupleChain_pair_apply_eq_zero {V : Type u} [LinearOrder V]
     {K : AbstractSimplicialComplex V} (R : Type v) [Ring R]
     {u w : V} (huw : u ≠ w) (hmem : ({u, w} : Finset V) ∈ K)
-    {c : RealizationCell K 1} (hc : c.1.1 ≠ {u, w}) :
+    {c : RealizationCell K 1} (hc : c.val.val ≠ {u, w}) :
     TauCeti.OrderedSimplicialChain.tupleChain (K := K) R ![u, w] c = 0 := by
   obtain ⟨c', σ, hσ⟩ := RealizationCell.exists_eq_vertexEmbedding_comp
     (pair_inj_img huw hmem).1 (pair_inj_img huw hmem).2
-  have hc'_eq : c'.1.1 = {u, w} := by
+  have hc'_eq : c'.val.val = {u, w} := by
     rw [← c'.image_vertexEmbedding]
     have h1 :
         Finset.univ.image (c'.vertexEmbedding ∘ σ) = Finset.univ.image c'.vertexEmbedding := by
@@ -1367,9 +1337,9 @@ private lemma nontrivial_dowkerHomology_cycle_left_std (R : Type v) [Ring R] [No
   let C := TauCeti.orderedSimplicialChainComplex K R
   let S := C.sc 1
   have hcell2 : IsEmpty (RealizationCell K 2) := ⟨fun c ↦ by
-    have hcard : (c.1.1.image Subtype.val).card = 3 := by
-      rw [Finset.card_image_of_injective _ Subtype.val_injective, c.2]
-    have hle := dowkerCycleRel_left_card_le_two c.1.2
+    have hcard : (c.val.val.image Subtype.val).card = 3 := by
+      rw [Finset.card_image_of_injective _ Subtype.val_injective, c.property]
+    have hle := dowkerCycleRel_left_card_le_two c.val.property
     omega⟩
   have hX₁ : Subsingleton S.X₁ := by
     have hprev : (ComplexShape.down ℕ).prev 1 = 2 := by simp
@@ -1418,7 +1388,7 @@ private lemma nontrivial_dowkerHomology_cycle_left_std (R : Type v) [Ring R] [No
       congrArg (Finset.image (Subtype.val : (dowkerLeft dowkerCycleRel).vertices → Fin 4)) heq
   have hγ_ne : γ ≠ 0 := by
     obtain ⟨c, hc⟩ := Finsupp.support_nonempty_iff.mpr (tupleChain_pair_ne_zero R hne01 hm01)
-    have hsupp : c.1.1 = {cycleVert 0, cycleVert 1} := by
+    have hsupp : c.val.val = {cycleVert 0, cycleVert 1} := by
       by_contra hne_s
       exact Finsupp.mem_support_iff.mp hc (tupleChain_pair_apply_eq_zero R hne01 hm01 hne_s)
     intro h0
@@ -1428,7 +1398,7 @@ private lemma nontrivial_dowkerHomology_cycle_left_std (R : Type v) [Ring R] [No
     have h03_0 := tupleChain_pair_apply_eq_zero R hne03 hm03 (hsupp ▸ hpair_ne 0 1 0 3 (by decide))
     have he01_0 : e01 c = 0 := by
       have : (e01 + e12 + e23 - e03) c = 0 := hc0
-      rw [Finsupp.coe_sub, Finsupp.coe_add, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply,
+      rw [FunLike.coe_sub, FunLike.coe_add, FunLike.coe_add, Pi.sub_apply, Pi.add_apply,
         Pi.add_apply, h12_0, h23_0, h03_0] at this
       abel_nf at this
       exact this

@@ -30,6 +30,11 @@ the Diaconis–Saloff-Coste logarithmic Sobolev inequality on finite complete gr
 * `ProbabilityTheory.twoPoint_logSobolev`: sharp two-point ($q = 2$) logarithmic Sobolev inequality.
 * `ProbabilityTheory.twoValued_logSobolev`: sharp two-valued ($q \ge 3$) logarithmic Sobolev
   inequality.
+
+## References
+
+* Daniel M. Pellegrino, Anselmo Raposo Junior, *Subexponential Bohnenblust-Hille Inequalities on
+  Finite Cyclic Groups*, arXiv:2608.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Real Set

@@ -13,7 +13,8 @@ import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.InductiveDimension.Classes
 import Mathlib.Topology.Separation.Regular
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Cover Coarsening, Factor Invariance, and Continuity of Open-Cover Measure Entropies
@@ -51,6 +52,11 @@ entropy $h_\mu^+(T, \mathcal{U})$ (`MeasureTheory.romagnoliOpenCoverEntropy`):
 - `MeasureTheory.exists_delta_condPartitionEntropy_lt_of_symmDiff`
 - `MeasureTheory.exists_delta_openCoverMeasureEntropy_sub_lt_of_symmDiff`
 - `MeasureTheory.exists_nontrivial_coverPreimage_romagnoliOpenCoverEntropy_zero_and_pos`
+
+## References
+
+* Fangzhou Cai, *Local weighted topological pressure*, arXiv:2307.08021 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -152,10 +158,10 @@ private lemma iUnion_disjointifyIndexed {Ω : Type*} {m : ℕ} (f : Fin m → Se
   classical
   refine Set.Subset.antisymm (Set.iUnion_mono (disjointifyIndexed_subset f)) fun x hx ↦ ?_
   have hex : ∃ n : ℕ, ∃ hn : n < m, x ∈ f ⟨n, hn⟩ :=
-    let ⟨r, hr⟩ := Set.mem_iUnion.mp hx; ⟨r.1, r.2, hr⟩
+    let ⟨r, hr⟩ := Set.mem_iUnion.mp hx; ⟨r.val, r.isLt, hr⟩
   refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩, (Nat.find_spec hex).2, ?_⟩
   simp only [Set.mem_iUnion, not_exists]
-  exact fun s hs hxs ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨s.2, hxs⟩) hs
+  exact fun s hs hxs ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨s.isLt, hxs⟩) hs
 
 private lemma measurableSet_disjointifyIndexed {Ω : Type*} [MeasurableSpace Ω] {m : ℕ}
     {f : Fin m → Set Ω} (hf : ∀ r, MeasurableSet (f r)) (r : Fin m) :
@@ -174,13 +180,13 @@ theorem exists_indexed_coarsening_finpartition {Ω : Type*} [MeasurableSpace Ω]
         α ≤ indexedFinpartition A hdisj huniv := by
   classical
   choose idx hidx using fun C : α.parts ↦
-    let ⟨_, ⟨r, hr⟩, hsub⟩ := href C.1 C.2; (⟨r, hr ▸ hsub⟩ : ∃ r : Fin m, C.1 ⊆ U r)
-  let A : Fin m → Set Ω := fun r ↦ ⋃ C ∈ Finset.univ.filter (fun C : α.parts ↦ idx C = r), C.1
+    let ⟨_, ⟨r, hr⟩, hsub⟩ := href C.val C.property; (⟨r, hr ▸ hsub⟩ : ∃ r : Fin m, C.val ⊆ U r)
+  let A : Fin m → Set Ω := fun r ↦ ⋃ C ∈ Finset.univ.filter (fun C : α.parts ↦ idx C = r), C.val
   have hdisj : Pairwise (Disjoint on A) := fun r₁ r₂ hne ↦
     Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ by
       obtain ⟨C₁, hC₁, hxC₁⟩ := Set.mem_iUnion₂.mp hx₁
       obtain ⟨C₂, hC₂, hxC₂⟩ := Set.mem_iUnion₂.mp hx₂
-      exact Set.disjoint_left.mp (α.disjoint C₁.2 C₂.2 fun heq ↦ hne <|
+      exact Set.disjoint_left.mp (α.disjoint C₁.property C₂.property fun heq ↦ hne <|
         (Finset.mem_filter.mp hC₁).2.symm.trans
           ((congrArg idx (Subtype.ext heq)).trans (Finset.mem_filter.mp hC₂).2)) hxC₁ hxC₂
   have huniv : (⋃ r : Fin m, A r) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
@@ -189,12 +195,12 @@ theorem exists_indexed_coarsening_finpartition {Ω : Type*} [MeasurableSpace Ω]
     obtain ⟨C, hC, hxC⟩ := Set.mem_iUnion₂.mp (hsup.symm ▸ Set.mem_univ x)
     exact Set.mem_iUnion.mpr ⟨idx ⟨C, hC⟩, Set.mem_iUnion₂.mpr
       ⟨⟨C, hC⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, hxC⟩⟩
-  refine ⟨A, hdisj, huniv, fun r ↦ Finset.measurableSet_biUnion _ fun C _ ↦ hα C.1 C.2,
+  refine ⟨A, hdisj, huniv, fun r ↦ Finset.measurableSet_biUnion _ fun C _ ↦ hα C.val C.property,
     fun r ↦ Set.iUnion₂_subset fun C hC ↦ (Finset.mem_filter.mp hC).2 ▸ hidx C, fun C hC ↦ ?_⟩
   have hsub : C ⊆ A (idx ⟨C, hC⟩) := fun x hx ↦
     Set.mem_iUnion₂.mpr ⟨⟨C, hC⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, hx⟩
   exact ⟨A (idx ⟨C, hC⟩), mem_parts_indexedFinpartition_iff.mpr
-    ⟨Set.nonempty_iff_ne_empty.mp ((Set.nonempty_iff_ne_empty.mpr (α.ne_bot hC)).mono hsub),
+    ⟨Set.ne_empty_iff_nonempty.mpr ((Set.ne_empty_iff_nonempty.mp (α.ne_bot hC)).mono hsub),
       idx ⟨C, hC⟩, rfl⟩, hsub⟩
 
 /-- **Monotone-functional infimum over refining vs. indexed partitions**: if `U : Fin m → Set Ω`
@@ -434,7 +440,7 @@ section ZeroDimClopen
 private lemma one_le_of_iUnion_eq_univ_prob {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] {m : ℕ} {U : Fin m → Set Ω} (hU : (⋃ r, U r) = Set.univ) :
     1 ≤ m := by
-  have huniv : (Set.univ : Set Ω).Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦
+  have huniv : (Set.univ : Set Ω).Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦
     one_ne_zero ((measure_univ (μ := μ)).symm.trans (by rw [h, measure_empty]))
   obtain ⟨x₀, -⟩ := huniv; obtain ⟨r₀, -⟩ := Set.mem_iUnion.mp (hU.symm ▸ Set.mem_univ x₀)
   exact Nat.one_le_of_lt r₀.isLt
@@ -657,33 +663,33 @@ private lemma openCoverStaticEntropy_le_of_cover_weights {X Y : Type*} [Measurab
   let s𝒱 := h𝒱_fin.toFinset
   let m := s𝒱.card
   let e𝒱 : Fin m ≃ s𝒱 := (Fintype.equivFinOfCardEq (Fintype.card_coe s𝒱)).symm
-  let D : Fin m → Set Y := disjointifyIndexed fun j ↦ (e𝒱 j).1
+  let D : Fin m → Set Y := disjointifyIndexed fun j ↦ (e𝒱 j).val
   have hD_meas (j : Fin m) : MeasurableSet (D j) :=
-    measurableSet_disjointifyIndexed (fun s ↦ h𝒱_meas _ (h𝒱_fin.mem_toFinset.mp (e𝒱 s).2)) j
+    measurableSet_disjointifyIndexed (fun s ↦ h𝒱_meas _ (h𝒱_fin.mem_toFinset.mp (e𝒱 s).property)) j
   have hD_cov : (⋃ j : Fin m, D j) = Set.univ := (iUnion_disjointifyIndexed _).trans <|
     Set.eq_univ_of_forall fun y ↦
       let ⟨U, hU, hyU⟩ := Set.mem_sUnion.mp (h𝒱_cov (Set.mem_univ y))
       Set.mem_iUnion.mpr ⟨e𝒱.symm ⟨U, h𝒱_fin.mem_toFinset.mpr hU⟩, by simpa using hyU⟩
-  let cum (k : ℕ) (y : Y) : ℝ := ∑ r ∈ Finset.univ.filter (fun r : Fin d ↦ r.1 < k), g₀ r y
+  let cum (k : ℕ) (y : Y) : ℝ := ∑ r ∈ Finset.univ.filter (fun r : Fin d ↦ r.val < k), g₀ r y
   have hcum_meas (k : ℕ) : Measurable (cum k) := Finset.measurable_sum _ fun r _ ↦ hg₀_meas r
   have hcum_mono {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (y : Y) : cum k₁ y ≤ cum k₂ y :=
     Finset.sum_le_sum_of_subset_of_nonneg (fun r hr ↦ Finset.mem_filter.mpr
       ⟨Finset.mem_univ r, lt_of_lt_of_le (Finset.mem_filter.mp hr).2 hk⟩) fun r _ _ ↦ hg₀_nn r y
   have hcum_top (y : Y) : cum d y = ∑ r : Fin d, g₀ r y := by
-    have hall : Finset.univ.filter (fun r : Fin d ↦ r.1 < d) = Finset.univ := by ext r; simp
+    have hall : Finset.univ.filter (fun r : Fin d ↦ r.val < d) = Finset.univ := by ext r; simp
     dsimp only [cum]; rw [hall]
-  have hcum_succ (r : Fin d) (y : Y) : cum (r.1 + 1) y - cum r.1 y = g₀ r y := by
-    have hf : Finset.univ.filter (fun s : Fin d ↦ s.1 < r.1 + 1) =
-        insert r (Finset.univ.filter (fun s : Fin d ↦ s.1 < r.1)) := by
+  have hcum_succ (r : Fin d) (y : Y) : cum (r.val + 1) y - cum r.val y = g₀ r y := by
+    have hf : Finset.univ.filter (fun s : Fin d ↦ s.val < r.val + 1) =
+        insert r (Finset.univ.filter (fun s : Fin d ↦ s.val < r.val)) := by
       ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff]; omega
     dsimp only [cum]; rw [hf, Finset.sum_insert (by simp)]; ring
   let F (t : ℝ) : Fin d ⊕ Fin m → Set Y := Sum.elim
-    (fun r ↦ {y : Y | y ∈ Ggood ∧ cum r.1 y ≤ t ∧ t < cum (r.1 + 1) y}) (fun j ↦ Ggoodᶜ ∩ D j)
+    (fun r ↦ {y : Y | y ∈ Ggood ∧ cum r.val y ≤ t ∧ t < cum (r.val + 1) y}) (fun j ↦ Ggoodᶜ ∩ D j)
   have hF_meas (t : ℝ) (z : Fin d ⊕ Fin m) : MeasurableSet (F t z) :=
     Sum.casesOn z (fun r ↦ hG_meas.inter <|
-      (measurableSet_le (hcum_meas r.1) measurable_const).inter
-        (measurableSet_lt measurable_const (hcum_meas (r.1 + 1))))
+      (measurableSet_le (hcum_meas r.val) measurable_const).inter
+        (measurableSet_lt measurable_const (hcum_meas (r.val + 1))))
       fun j ↦ hG_meas.compl.inter (hD_meas j)
   have hF_disj (t : ℝ) : Pairwise (Disjoint on F t) := by
     rintro (r₁ | j₁) (r₂ | j₂) hne
@@ -706,7 +712,7 @@ private lemma openCoverStaticEntropy_le_of_cover_weights {X Y : Type*} [Measurab
         have hk0_lt : t < cum k₀ y := hk₀_spec.2
         rw [h0, hc0] at hk0_lt; linarith [ht.1]
       let r₀ : Fin d := ⟨k₀ - 1, by omega⟩
-      have hle_t : cum r₀.1 y ≤ t := by
+      have hle_t : cum r₀.val y ≤ t := by
         by_contra hgt; push Not at hgt
         exact Nat.find_min hexk (by omega : k₀ - 1 < k₀) ⟨by omega, hgt⟩
       exact Set.mem_iUnion.mpr ⟨Sum.inl r₀, hyG, hle_t, by
@@ -722,16 +728,16 @@ private lemma openCoverStaticEntropy_le_of_cover_weights {X Y : Type*} [Measurab
       refine ⟨V r, hV_mem r, fun y ⟨_, h1, h2⟩ ↦ ?_⟩
       by_contra hyV; have hpos : 0 < g₀ r y := by linarith [hcum_succ r y]
       rw [hg₀_out r y hyV] at hpos; exact lt_irrefl 0 hpos
-    | inr j => exact ⟨(e𝒱 j).1, h𝒱_fin.mem_toFinset.mp (e𝒱 j).2,
+    | inr j => exact ⟨(e𝒱 j).val, h𝒱_fin.mem_toFinset.mp (e𝒱 j).property,
         Set.inter_subset_right.trans (disjointifyIndexed_subset _ j)⟩
   let lam : Measure ℝ := volume.restrict (Set.Ico (0 : ℝ) 1)
   have hlam_prob : IsProbabilityMeasure lam := ⟨by simp [lam, Real.volume_Ico]⟩
   let Mset (r : Fin d) : Set (ℝ × Y) :=
-    {p : ℝ × Y | p.2 ∈ Ggood ∧ cum r.1 p.2 ≤ p.1 ∧ p.1 < cum (r.1 + 1) p.2}
+    {p : ℝ × Y | p.2 ∈ Ggood ∧ cum r.val p.2 ≤ p.1 ∧ p.1 < cum (r.val + 1) p.2}
   have hM_meas (r : Fin d) : MeasurableSet (Mset r) :=
     (hG_meas.preimage measurable_snd).inter
-      ((measurableSet_le ((hcum_meas r.1).comp measurable_snd) measurable_fst).inter
-        (measurableSet_lt measurable_fst ((hcum_meas (r.1 + 1)).comp measurable_snd)))
+      ((measurableSet_le ((hcum_meas r.val).comp measurable_snd) measurable_fst).inter
+        (measurableSet_lt measurable_fst ((hcum_meas (r.val + 1)).comp measurable_snd)))
   let fr (r : Fin d) (t : ℝ) : ℝ := ν.real (Prod.mk t ⁻¹' Mset r)
   have hfr_meas (r : Fin d) : Measurable (fr r) :=
     (measurable_measure_prodMk_left (hM_meas r)).ennreal_toReal
@@ -745,11 +751,13 @@ private lemma openCoverStaticEntropy_le_of_cover_weights {X Y : Type*} [Measurab
       have hsec : (fun y : Y ↦ lam ((fun t : ℝ ↦ (t, y)) ⁻¹' Mset r)) =ᵐ[ν]
           fun y : Y ↦ ENNReal.ofReal (g₀ r y) := by
         filter_upwards [mem_ae_iff.mpr hGc_null] with y hyG
-        have hpre : (fun t : ℝ ↦ (t, y)) ⁻¹' Mset r = Set.Ico (cum r.1 y) (cum (r.1 + 1) y) := by
+        have hpre : (fun t : ℝ ↦ (t, y)) ⁻¹' Mset r =
+            Set.Ico (cum r.val y) (cum (r.val + 1) y) := by
           ext t; simp [Mset, hyG]
-        have hsub_Ico : Set.Ico (cum r.1 y) (cum (r.1 + 1) y) ⊆ Set.Ico (0 : ℝ) 1 := fun t ht ↦
-          ⟨(by simpa [cum] using hcum_mono (Nat.zero_le r.1) y : (0 : ℝ) ≤ cum r.1 y).trans ht.1,
-            lt_of_lt_of_le ht.2 ((hcum_mono r.2 y).trans_eq ((hcum_top y).trans hyG))⟩
+        have hsub_Ico : Set.Ico (cum r.val y) (cum (r.val + 1) y) ⊆ Set.Ico (0 : ℝ) 1 := fun t ht ↦
+          ⟨(by simpa [cum] using hcum_mono (Nat.zero_le r.val) y : (0 : ℝ) ≤
+              cum r.val y).trans ht.1,
+            lt_of_lt_of_le ht.2 ((hcum_mono r.isLt y).trans_eq ((hcum_top y).trans hyG))⟩
         rw [hpre, Measure.restrict_apply measurableSet_Ico,
           Set.inter_eq_self_of_subset_left hsub_Ico, Real.volume_Ico, hcum_succ r y]
       rw [lintegral_congr_ae hsec, hg₀_lint r]
@@ -824,22 +832,22 @@ theorem openCoverStaticEntropy_coverPreimage {X Y : Type*} [MeasurableSpace X] [
     let d := ξ.parts.card
     let eξ : Fin d ≃ ξ.parts := (Fintype.equivFinOfCardEq (Fintype.card_coe ξ.parts)).symm
     choose V hV_mem hV_sub using fun r : Fin d ↦
-      (by obtain ⟨_, ⟨V, hV, rfl⟩, hsub⟩ := href (eξ r).1 (eξ r).2; exact ⟨V, hV, hsub⟩ :
-        ∃ V ∈ 𝒱, (eξ r).1 ⊆ π ⁻¹' V)
-    have hξ_univ : (⋃ r : Fin d, (eξ r).1) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
+      (by obtain ⟨_, ⟨V, hV, rfl⟩, hsub⟩ := href (eξ r).val (eξ r).property; exact ⟨V, hV, hsub⟩ :
+        ∃ V ∈ 𝒱, (eξ r).val ⊆ π ⁻¹' V)
+    have hξ_univ : (⋃ r : Fin d, (eξ r).val) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
       have hsup : (⋃ C ∈ ξ.parts, C) = Set.univ := by
         simpa [Finset.sup_id_set_eq_sUnion] using ξ.sup_parts
       obtain ⟨C, hC, hxC⟩ := Set.mem_iUnion₂.mp (hsup.symm ▸ Set.mem_univ x)
       exact Set.mem_iUnion.mpr ⟨eξ.symm ⟨C, hC⟩, by simpa using hxC⟩
-    have hξ_disj : Pairwise (Disjoint on fun r ↦ (eξ r).1) := fun r₁ r₂ hne ↦
-      ξ.disjoint (eξ r₁).2 (eξ r₂).2 fun h ↦ hne (eξ.injective (Subtype.ext h))
+    have hξ_disj : Pairwise (Disjoint on fun r ↦ (eξ r).val) := fun r₁ r₂ hne ↦
+      ξ.disjoint (eξ r₁).property (eξ r₂).property fun h ↦ hne (eξ.injective (Subtype.ext h))
     obtain ⟨g₀, hg₀_meas, hg₀_nn, hg₀_out, hg₀_lint, hsum_ae⟩ :=
-      exists_rnDeriv_cover_weights hπ h𝒱_meas (fun r ↦ (eξ r).1) (fun r ↦ hξ _ (eξ r).2)
+      exists_rnDeriv_cover_weights hπ h𝒱_meas (fun r ↦ (eξ r).val) (fun r ↦ hξ _ (eξ r).property)
         hξ_disj hξ_univ hV_mem hV_sub
     refine (openCoverStaticEntropy_le_of_cover_weights h𝒱_fin h𝒱_meas h𝒱_cov
-      (fun r ↦ (eξ r).1) hV_mem hg₀_meas hg₀_nn hg₀_out hg₀_lint hsum_ae).trans_eq ?_
+      (fun r ↦ (eξ r).val) hV_mem hg₀_meas hg₀_nn hg₀_out hg₀_lint hsum_ae).trans_eq ?_
     rw [partitionEntropy_def, ← Finset.sum_coe_sort ξ.parts]
-    exact eξ.sum_comp fun C : ξ.parts ↦ Real.negMulLog (μ.real C.1)
+    exact eξ.sum_comp fun C : ξ.parts ↦ Real.negMulLog (μ.real C.val)
 
 private lemma dynSetCover_coverPreimage_of_semiconj {X Y : Type*} {π : X → Y} {T : X → X}
     {S : Y → Y} (hconj : Function.Semiconj π T S) (𝒰 : Set (Set Y)) (n : ℕ) :
@@ -849,14 +857,14 @@ private lemma dynSetCover_coverPreimage_of_semiconj {X Y : Type*} {π : X → Y}
   | succ n =>
     ext E; simp only [mem_dynSetCover_succ_iff, mem_coverPreimage_iff]; constructor
     · rintro ⟨A, hA, rfl⟩; choose B hB hBA using fun k ↦ hA k
-      refine ⟨⋂ k : Fin (n + 1), S^[k.1] ⁻¹' B k, ⟨B, hB, rfl⟩, ?_⟩
+      refine ⟨⋂ k : Fin (n + 1), S^[k.val] ⁻¹' B k, ⟨B, hB, rfl⟩, ?_⟩
       ext x; simp only [Set.mem_preimage, Set.mem_iInter]
       exact forall_congr' fun k ↦ by
-        rw [← hBA k, Set.mem_preimage, (hconj.iterate_right k.1).eq x]
+        rw [← hBA k, Set.mem_preimage, (hconj.iterate_right k.val).eq x]
     · rintro ⟨_, ⟨B, hB, rfl⟩, rfl⟩
       refine ⟨fun k ↦ π ⁻¹' B k, fun k ↦ ⟨B k, hB k, rfl⟩, ?_⟩
       ext x; simp only [Set.mem_preimage, Set.mem_iInter]
-      exact forall_congr' fun k ↦ by rw [(hconj.iterate_right k.1).eq x]
+      exact forall_congr' fun k ↦ by rw [(hconj.iterate_right k.val).eq x]
 
 /-- **Factor invariance of Romagnoli's open-cover measure entropy**: if `π : X → Y` is a
 measure-preserving factor map intertwining `T : X → X` on `(X, μ)` with `S : Y → Y` on `(Y, ν)`
@@ -1163,9 +1171,9 @@ theorem exists_nontrivial_coverPreimage_romagnoliOpenCoverEntropy_zero_and_pos :
       | succ n' =>
         obtain ⟨A, hA, rfl⟩ := mem_dynSetCover_succ_iff.mp hE
         have hsub : D ⊆ S^[j] ⁻¹' A ⟨j, hj⟩ :=
-          hDE.trans (Set.iInter_subset (fun k : Fin (n' + 1) ↦ S^[k.1] ⁻¹' A k) ⟨j, hj⟩)
+          hDE.trans (Set.iInter_subset (fun k : Fin (n' + 1) ↦ S^[k.val] ⁻¹' A k) ⟨j, hj⟩)
         exact ⟨S^[j] ⁻¹' A ⟨j, hj⟩, Finpartition.mem_parts_preimage_iff.mpr
-          ⟨Set.nonempty_iff_ne_empty.mp ((Set.nonempty_iff_ne_empty.mpr (ξ.ne_bot hD)).mono hsub),
+          ⟨Set.ne_empty_iff_nonempty.mpr ((Set.ne_empty_iff_nonempty.mp (ξ.ne_bot hD)).mono hsub),
             A ⟨j, hj⟩, Finset.mem_coe.mp (hQU_eq.symm ▸ hA ⟨j, hj⟩), rfl⟩, hsub⟩
     have hle_n : ∀ m ≤ n, ξ ≤ Q.dynamicalRefinement S m := fun m hm ↦ by
       induction m with
@@ -1191,7 +1199,7 @@ theorem exists_nontrivial_coverPreimage_romagnoliOpenCoverEntropy_zero_and_pos :
       refine (Set.toFinite S₀).measurableSet_biUnion fun b _ ↦
         MeasurableSpace.measurableSet_generateFrom (Set.mem_iUnion.mpr ⟨j,
           Finpartition.mem_parts_preimage_iff.mpr
-            ⟨Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ b, rfl⟩, (fun ω : Y ↦ ω 0) ⁻¹' {b},
+            ⟨Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ b, rfl⟩, (fun ω : Y ↦ ω 0) ⁻¹' {b},
               Finpartition.mem_ofFibers_parts.mpr ⟨fun _ ↦ b, rfl⟩,
               by ext ω; change (TauCeti.Probability.shift Bool)^[j] ω 0 = b ↔ ω j = b; simp⟩⟩)
     have hpos := kolmogorovSinaiEntropy_shift_bool_uniform_pos

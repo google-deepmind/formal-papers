@@ -60,6 +60,11 @@ Given non-negative i.i.d. increments `T : ℕ → Ω → ℝ≥0` with common la
   `ProbabilityTheory.setIntegral_Iic_excessTailIntegral_renewalMeasure_eq`,
   `ProbabilityTheory.tsum_setIntegral_excessTailIntegral_div_eq`,
   `ProbabilityTheory.tsum_setIntegral_excessTailIntegral_div_le`.
+
+## References
+
+* Sichen Wang, Zhipeng Lu, *On Completion Times under Memoryless Catastrophe*, arXiv:2609.16566
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

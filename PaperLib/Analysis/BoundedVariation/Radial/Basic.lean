@@ -36,6 +36,11 @@ Tools for distributional total variation (`TauCeti.totalVariationOn`) and De Gio
 3. Annulus exhaustion in dimension `d ≥ 2`
    (`TauCeti.locallyIntegrable_and_totalVariationOn_le_of_annulus_exhaustion`).
 4. Sharpness in dimension `1` (`TauCeti.not_annulus_exhaustion_dim_one`).
+
+## References
+
+* Emanuel Carneiro, Julian Weigt, *On the variation and asymptotics of maximal functions*,
+  arXiv:2610.18544 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -665,12 +670,12 @@ private theorem exists_L1_poincare_unit_annulus (hd : 2 ≤ finrank ℝ E) :
       exact ⟨M₂ + M₁, ENNReal.add_ne_top.2 ⟨hM₂, hM₁⟩, fun u hu ↦ (enorm_sub_le_add _ _ _).trans
         ((add_le_add (hb₂ u hu) (hb₁ u hu)).trans_eq (add_mul _ _ _).symm)⟩
   choose M hM_ne hM_bound using fun x (hx : x ∈ s) ↦ hdiff x hx
-  set C_L1 : ℝ≥0∞ := ∑ x ∈ s.attach, (C_ball + μ (ball x.1 (1 / 16 : ℝ)) * M x.1 x.2)
+  set C_L1 : ℝ≥0∞ := ∑ x ∈ s.attach, (C_ball + μ (ball x.val (1 / 16 : ℝ)) * M x.val x.property)
   refine ⟨x₀, C_L1, ENNReal.sum_ne_top.2 fun x _ ↦ ENNReal.add_ne_top.2
-      ⟨ENNReal.ofReal_ne_top, ENNReal.mul_ne_top measure_ball_lt_top.ne (hM_ne x.1 x.2)⟩,
+      ⟨ENNReal.ofReal_ne_top, ENNReal.mul_ne_top measure_ball_lt_top.ne (hM_ne x.val x.property)⟩,
     hball_sub x₀ hx₀, fun u hu ↦ ?_⟩
   set c₀ := ⨍ y in ball x₀ (1 / 16 : ℝ), u y ∂μ
-  have hAsub : (openAnnulus (E := E) (1 / 4) 4 : Set E) ⊆ ⋃ x : s, ball x.1 (1 / 16 : ℝ) := by
+  have hAsub : (openAnnulus (E := E) (1 / 4) 4 : Set E) ⊆ ⋃ x : s, ball x.val (1 / 16 : ℝ) := by
     intro z hz; obtain ⟨x, hxs, hzx⟩ := mem_iUnion₂.1 (hcover ⟨hz.1.le, hz.2.le⟩)
     exact mem_iUnion.2 ⟨⟨x, hxs⟩, hzx⟩
   refine (((lintegral_mono_set hAsub).trans (lintegral_iUnion_le _ _)).trans_eq
@@ -1101,8 +1106,9 @@ private theorem memLp_ball_of_forall_openAnnulus (hd : 2 ≤ finrank ℝ E) {C :
         rwa [show (openAnnulus (E := E) (r (k + 1)) (2 * r (k + 1)) : Set E) = A k by
           simp only [A, h2r, show r k / 2 = r (k + 1) by linarith]] at hosc
   have hmem_sub : MemLp (fun x ↦ f x - c 0) p (μ.restrict (ball (0 : E) R)) := by
-    rw [MemLp, eLpNorm_nnreal_eq_lintegral hp0 (f := fun x ↦ f x - c 0)
-      (hf_meas.sub aestronglyMeasurable_const)]
+    rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.mpr hp0),
+      eLpNorm_nnreal_eq_lintegral hp0 (f := fun x ↦ f x - c 0)
+        (hf_meas.sub aestronglyMeasurable_const)]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
     rw [Measure.restrict_congr_set hball_ae,
       lintegral_iUnion (fun _ ↦ (openAnnulus _ _).isOpen.measurableSet) hA_disj]

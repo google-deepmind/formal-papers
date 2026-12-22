@@ -33,6 +33,11 @@ $\mathbf{C}_n^{(1),t} \hookrightarrow \mathbf{A}_{2n-1}^{(1)}$.
 - `AffineWeyl.exists_satisfiesPohozaevA_two`, `AffineWeyl.exists_not_satisfiesPohozaevA_two`,
   `AffineWeyl.exists_satisfiesPohozaevCt_two`, `AffineWeyl.exists_not_satisfiesPohozaevCt_two`:
   positive and negative `[Nontrivial]` witnesses.
+
+## References
+
+* Leilei Cui, Zhaohu Nie, Wen Yang, *Affine Toda system of $\mathbf{A}$ and $\mathbf{C}^t$ type:
+  compactness and affine Weyl group*, arXiv:2305.01221 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

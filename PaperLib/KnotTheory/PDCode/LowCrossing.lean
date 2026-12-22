@@ -39,6 +39,11 @@ pair of oriented kinks rotated by two quarter-turns on $S^2$.
   `TauCeti.OrientedPDCode.reidemeisterEquiv_unknot_iff`,
   `TauCeti.OrientedPDCode.reidemeisterEquiv_unknot_of_le_two`: oriented Reidemeister equivalence
   between the two crossing-free unknots on $S^2$ and to `unknot true` for all `n ≤ 2`.
+
+## References
+
+* Ryohei Miyadera, Hikaru Manabe, Aoi Murakami, Shoma Morimoto, *A Problem of Knot*,
+  arXiv:2409.02932 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,8 +197,8 @@ private theorem perm_sq_eq_one_of_fin8_no_fixed {σ : Perm (Fin 8)}
       intro h1; subst h1
       have hcnt : 0 < σ.partition.parts.count 1 := Multiset.count_pos.mpr hk
       rw [Equiv.Perm.count_one_parts_partition] at hcnt
-      have hsup : σ.support = Finset.univ :=
-        Finset.eq_univ_iff_forall.mpr fun x ↦ Equiv.Perm.mem_support.mpr (hnf x)
+      have hsup : σ.supportFinset = Finset.univ :=
+        Finset.eq_univ_iff_forall.mpr fun x ↦ mem_supportFinset_iff.mpr (hnf x)
       rw [hsup, Finset.card_univ, Fintype.card_fin] at hcnt; omega
     omega
   have hall2 : ∀ k ∈ σ.partition.parts, k = 2 := by
@@ -450,7 +455,7 @@ private theorem exists_monogon_two_three_of_isPlanar_of_two (D : PDCode 2) (hp :
       ((reidemeisterEquiv_rotate_k D₁ 1 k).trans (reidemeisterEquiv_relabel D₂ _ _))
   · have hcc : D.crossinglessComponentCount = 0 :=
       (isConnected_of_componentCount_eq_one D (by decide) hc).2
-    simp [D₃, D₂, D₁, rotateCrossing_iterate_crossingless, hcc]
+    simp [D₃, D₂, D₁, hcc]
   · have hc2 : D₃.crossing 1 2 = crossingSlotEquiv 2 (1, 2) :=
       relabel_halfEdge_symm_crossing D₂ 1 2
     have hc3 : D₃.crossing 1 3 = crossingSlotEquiv 2 (1, 3) :=

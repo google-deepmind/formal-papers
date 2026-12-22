@@ -239,7 +239,7 @@ lemma continuousOn_rieszKernelDeriv :
       (innerSL ℝ z).smulRight z) := by
     have hbil : Continuous (fun p : (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) ×
         EuclideanSpace ℝ (Fin (n + 1)) ↦ p.1.smulRight p.2) :=
-      (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin (n + 1)))
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin (n + 1)))
         (EuclideanSpace ℝ (Fin (n + 1)))).isBoundedBilinearMap.continuous
     exact hbil.comp (((innerSL ℝ).continuous).prodMk continuous_id)
   have h2 : ContinuousOn (fun z : EuclideanSpace ℝ (Fin (n + 1)) ↦

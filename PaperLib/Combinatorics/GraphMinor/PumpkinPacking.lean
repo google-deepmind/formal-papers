@@ -92,9 +92,9 @@ private lemma isEdgePumpkinModel_map_iso {U₁ U₂ : Type*} {G₁ : SimpleGraph
   have liftC : ∀ C : Set U₁, (K.induce C).Connected →
       ((K.map φ.toHom).induce (φ '' C)).Connected := fun C hC ↦ by
     let ψ : (K.induce C).coe →g ((K.map φ.toHom).induce (φ '' C)).coe :=
-      { toFun := fun x ↦ ⟨φ x.1, x.1, x.2, rfl⟩
+      { toFun := fun x ↦ ⟨φ x.val, x.val, x.property, rfl⟩
         map_rel' := @fun x y hadj ↦
-          ⟨⟨x.1, x.2, rfl⟩, ⟨y.1, y.2, rfl⟩, x.1, y.1, hadj.2.2, rfl, rfl⟩ }
+          ⟨⟨x.val, x.property, rfl⟩, ⟨y.val, y.property, rfl⟩, x.val, y.val, hadj.2.2, rfl, rfl⟩ }
     have hsurj : Function.Surjective ψ := fun ⟨_, u, huC, rfl⟩ ↦ ⟨⟨u, huC⟩, rfl⟩
     obtain ⟨x₀⟩ := hC.coe.nonempty
     exact Subgraph.connected_iff'.mpr <| (connected_iff _).mpr ⟨fun a b ↦ by

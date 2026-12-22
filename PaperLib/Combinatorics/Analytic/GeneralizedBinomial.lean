@@ -6,7 +6,9 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Generalized Binomial Generating Series and Harmonic Generating Series
@@ -43,6 +45,12 @@ $\mathbb{Z}$, and establish $\sum_{n \ge 0} H_n X^n = -(1 - X)^{-1} \log(1 - X)$
   `PowerSeries.harmonicSeries_eq_neg_invOneSub_mul_logOf`,
   `PowerSeries.harmonicSeries_eq_neg_inv_one_sub_mul_logOf`:
   the harmonic generating series $\sum_{n=0}^\infty H_n X^n$ and its closed logarithmic forms.
+
+## References
+
+* Helmut Prodinger, *The generating function of A348410 in OEIS using the diagonal method and
+  another sequence (A001008) from OEIS*, arXiv:2605.21255 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -22,6 +22,11 @@ zero.
   `(⋂ n, (B_1 ⋯ B_n)(ℝ_{≥ 0}^𝒜)) ∩ {v ∈ ℝ_{≥ 0}^𝒜 | ∑ α, v α = 1}`.
 * `Dynamics.eq_of_ietMeasureVec_eq`, `Dynamics.eq_of_ietMeasureVec_map_subtype_eq`: injectivity of
   the top-subinterval measure map on invariant probability measures when `|λ^{(n)}| → 0`.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -484,7 +489,7 @@ private lemma lift_measure_partition_step {π : PermPair 𝒜}
         by_contra hne_c
         exact Set.disjoint_left.mp (pairwise_disjoint_ietTopSubinterval _ hℓ'.nonneg hne_c)
           (hsub_col i hxi) hxβ
-      let r' : Fin (rauzyTowerHeight π ℓ (baseCol i)) := ⟨r.1, hcol_eq ▸ r.2⟩
+      let r' : Fin (rauzyTowerHeight π ℓ (baseCol i)) := ⟨r.val, hcol_eq ▸ r.isLt⟩
       exact mem_iUnion.mpr ⟨⟨i, r'⟩, (himg_eq ⟨i, r'⟩) ▸ ⟨x, hxi, rfl⟩⟩
   · have hS_sub : Set.Ico (leftEnd p.1) (leftEnd p.1 + ℓ'' (label p.1)) ⊆ ietInterval ℓ :=
       (hsub_col p.1).trans ((ietTopSubinterval_subset_ietInterval _ hℓ'.nonneg _).trans
@@ -624,9 +629,9 @@ theorem eq_of_ietMeasureVec_map_subtype_eq {π : PermPair 𝒜} (hπ : IsIrreduc
     (hveq : ietMeasureVec π ℓ (ν₁.map Subtype.val) = ietMeasureVec π ℓ (ν₂.map Subtype.val)) :
     ν₁ = ν₂ := by
   have : IsProbabilityMeasure (ν₁.map Subtype.val) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mpr inferInstance
+    (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mpr inferInstance
   have : IsProbabilityMeasure (ν₂.map Subtype.val) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mpr inferInstance
+    (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mpr inferInstance
   exact (measurableEmbedding_subtype_ietInterval ℓ).map_injective <|
     eq_of_ietMeasureVec_eq hπ hm hind htend
       (map_subtype_compl_eq_zero ℓ ν₁) (map_subtype_compl_eq_zero ℓ ν₂)

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Analytic.CompositionalEgf
+public import PaperLib.Combinatorics.Enumerative.FelPolynomial.Basic
 public import PaperLib.NumberTheory.BernoulliPolynomial.EulerGenerating
 public import PaperLib.NumberTheory.BernoulliPolynomial.Genocchi
 public import Mathlib.Data.Nat.Choose.Multinomial
@@ -13,10 +14,11 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 # Higher-Order Apostol–Bernoulli, Apostol–Euler, and Apostol–Genocchi Polynomials
 
 This module develops generalized multinomial coefficients, Nörlund higher-order Bernoulli and Euler
-generating series, numbers, and polynomials over commutative $\mathbb{Q}$-algebras, and higher-order
-Apostol–Genocchi and Apostol–Bernoulli generating kernels, numbers, and Appell polynomials over
-characteristic-zero fields, together with the formal Riccati differential equation,
-lowering-order recurrence, and Raabe-type odd and even multiplication theorems, following.
+generating series, numbers, and polynomials over commutative $\mathbb{Q}$-algebras (using the
+divided exponential series from `PaperLib.Combinatorics.Enumerative.FelPolynomial.Basic`), and
+higher-order Apostol–Genocchi and Apostol–Bernoulli generating kernels, numbers, and Appell
+polynomials over characteristic-zero fields, together with the formal Riccati differential
+equation, lowering-order recurrence, and Raabe-type odd and even multiplication theorems.
 
 ## Main declarations
 
@@ -40,9 +42,14 @@ lowering-order recurrence, and Raabe-type odd and even multiplication theorems, 
   `Polynomial.aeval_apostolGenocchi_mul_of_even`,
   `Polynomial.aeval_apostolGenocchi_mul_of_even_tsum`: Raabe-type odd and even multiplication
   theorems for higher-order Apostol–Genocchi polynomials
+
+## References
+
+* Hassan Jolany, Hesam Sharifi, *Some Results for the Apostol-Genocchi Polynomials of Higher
+  Order*, arXiv:1104.1501 (2011) (source licensed under CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Polynomial
 open scoped PowerSeries
@@ -80,6 +87,7 @@ private lemma map_eval_descPochhammer {A B : Type*} [CommRing A] [CommRing B] (f
 
 /-- Generalized multinomial coefficient $\binom{\alpha}{v_1, \dots, v_d} \in R$ for $\alpha \in R$
 in a commutative $\mathbb{Q}$-algebra $R$ and $\mathbf{v} : \mathrm{Fin}\,d \to \mathbb{N}$. -/
+@[expose]
 noncomputable def genMultinomial {d : ℕ} (α : R) (v : Fin d → ℕ) : R :=
   algebraMap ℚ R ((Nat.multinomial Finset.univ v : ℚ) / ((∑ i, v i).factorial : ℚ)) *
     (descPochhammer R (∑ i, v i)).eval α
@@ -142,6 +150,7 @@ section MultiIndexBoxAndWeight
 
 /-- The degree-bounded multi-index simplex
 $\mathcal{B}_{d, l} = \{v : \mathrm{Fin}\,d \to \mathbb{N} \mid \sum_i v_i \le l\}$. -/
+@[expose]
 def multiIndexBox (d l : ℕ) : Finset (Fin d → ℕ) :=
   (Fintype.piFinset fun _ : Fin d ↦ Finset.range (l + 1)).filter fun v ↦ ∑ i, v i ≤ l
 
@@ -159,6 +168,7 @@ theorem mem_multiIndexBox {d l : ℕ} {v : Fin d → ℕ} :
   omega
 
 /-- Weighted multi-index sum $r(v) = \sum_{i=0}^{d-1} (i + 1) v_i$. -/
+@[expose]
 def multiIndexWeight {d : ℕ} (v : Fin d → ℕ) : ℕ :=
   ∑ i : Fin d, ((i : ℕ) + 1) * v i
 
@@ -277,47 +287,35 @@ private lemma oneAddPow_neg_natCast_eq_pow {g h : R⟦X⟧} (hg0 : constantCoeff
 
 /-- Formal generating series $\mathcal{B}^{(\alpha)}(X) = \bigl(\frac{X}{\exp(X) - 1}\bigr)^{\alpha}
 \in R\llbracket X \rrbracket$ of Nörlund higher-order Bernoulli numbers of order $\alpha \in R$. -/
+@[expose]
 noncomputable def norlundBernoulli (α : R) : R⟦X⟧ :=
-  oneAddPow (-α)
-    (mk fun k ↦ if k = 0 then 0 else algebraMap ℚ R (1 / ((k + 1).factorial : ℚ)))
+  oneAddPow (-α) (PaperLib.PowerSeries.dividedExp R - 1)
 
 theorem norlundBernoulli_def (α : R) :
     norlundBernoulli α =
       oneAddPow (-α)
-        (mk fun k ↦ if k = 0 then 0 else algebraMap ℚ R (1 / ((k + 1).factorial : ℚ))) := rfl
-
-private lemma constantCoeff_norlundBernoulliAux :
-    constantCoeff (mk fun k ↦
-      if k = 0 then (0 : R) else algebraMap ℚ R (1 / ((k + 1).factorial : ℚ))) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, ite_eq_left rfl]
+        (mk fun k ↦ if k = 0 then 0 else algebraMap ℚ R (1 / ((k + 1).factorial : ℚ))) := by
+  have hg : PaperLib.PowerSeries.dividedExp R - 1 =
+      mk fun k ↦ if k = 0 then 0 else algebraMap ℚ R (1 / ((k + 1).factorial : ℚ)) := by
+    ext (_ | k) <;> simp
+  rw [norlundBernoulli, hg]
 
 /-- Constant coefficient $[X^0]\mathcal{B}^{(\alpha)}(X) = 1$. -/
 @[simp, grind =]
 theorem constantCoeff_norlundBernoulli (α : R) : constantCoeff (norlundBernoulli α) = 1 :=
-  constantCoeff_oneAddPow (-α) constantCoeff_norlundBernoulliAux
+  constantCoeff_oneAddPow (-α) (by simp)
 
 /-- At $\alpha = l \in \mathbb{N}$, `PowerSeries.norlundBernoulli (l : R)` equals
 `bernoulliPowerSeries R ^ l`. -/
 theorem norlundBernoulli_natCast (l : ℕ) :
     norlundBernoulli (l : R) = bernoulliPowerSeries R ^ l := by
-  let g : R⟦X⟧ := mk fun k ↦ if k = 0 then 0 else algebraMap ℚ R (1 / ((k + 1).factorial : ℚ))
-  have hXg : X * (1 + g) = exp R - 1 := by
-    ext (_ | n)
-    · rw [coeff_zero_eq_constantCoeff, map_mul, constantCoeff_X, zero_mul, map_sub,
-        constantCoeff_exp, map_one, sub_self]
-    · rw [coeff_succ_X_mul, map_add, coeff_one, coeff_mk, map_sub, coeff_exp, coeff_one]
-      rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · simp [hn]
-  refine oneAddPow_neg_natCast_eq_pow constantCoeff_norlundBernoulliAux ?_ l
-  refine PowerSeries.mul_X_cancel ?_
-  calc
-    ((1 + g) * bernoulliPowerSeries R) * X = bernoulliPowerSeries R * (X * (1 + g)) := by ring
-    _ = bernoulliPowerSeries R * (exp R - 1) := by rw [hXg]
-    _ = 1 * X := by rw [bernoulliPowerSeries_mul_exp_sub_one, one_mul]
+  refine oneAddPow_neg_natCast_eq_pow (by simp) ?_ l
+  rw [add_sub_cancel]
+  exact PaperLib.PowerSeries.dividedExp_mul_bernoulliPowerSeries R
 
 /-- Formal generating series $\mathcal{E}^{(\alpha)}(X) = \bigl(\frac{2}{\exp(X) + 1}\bigr)^{\alpha}
 \in R\llbracket X \rrbracket$ of Nörlund higher-order Euler numbers of order $\alpha \in R$. -/
+@[expose]
 noncomputable def norlundEuler (α : R) : R⟦X⟧ :=
   oneAddPow (-α) (C (algebraMap ℚ R (1 / 2 : ℚ)) * (exp R - 1))
 
@@ -359,6 +357,7 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- The $n$-th Nörlund higher-order Bernoulli number
 $B_n^{(\alpha)} = n!\,[X^n]\mathcal{B}^{(\alpha)}(X)$ of order $\alpha \in R$. -/
+@[expose]
 noncomputable def norlundBernoulliNumber (α : R) (n : ℕ) : R :=
   (n.factorial : R) * PowerSeries.coeff n (PowerSeries.norlundBernoulli α)
 
@@ -377,11 +376,12 @@ theorem norlundBernoulliNumber_zero (α : R) : norlundBernoulliNumber α 0 = 1 :
 theorem norlundBernoulliNumber_one (n : ℕ) :
     norlundBernoulliNumber (1 : R) n = algebraMap ℚ R (_root_.bernoulli n) := by
   rw [norlundBernoulliNumber_def, ← Nat.cast_one, PowerSeries.norlundBernoulli_natCast, pow_one,
-    bernoulliPowerSeries, PowerSeries.coeff_mk, ← map_natCast (algebraMap ℚ R) n.factorial,
-    ← map_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
+    bernoulliPowerSeries, PowerSeries.coeff_mk, ← map_natCast (algebraMap ℚ R), ← map_mul,
+    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
 /-- The $n$-th Nörlund higher-order Bernoulli polynomial
 $B_n^{(\alpha)}(X) = \sum_{k=0}^n \binom{n}{k} B_k^{(\alpha)} X^{n-k} \in R[X]$. -/
+@[expose]
 noncomputable def Polynomial.norlundBernoulli (α : R) (n : ℕ) : R[X] :=
   ∑ k ∈ Finset.range (n + 1), Polynomial.monomial (n - k) ((n.choose k : R) *
     norlundBernoulliNumber α k)
@@ -395,7 +395,8 @@ theorem Polynomial.norlundBernoulli_def (α : R) (n : ℕ) :
 @[grind =]
 theorem Polynomial.aeval_norlundBernoulli (α : R) (n : ℕ) (x : R) :
     Polynomial.aeval x (Polynomial.norlundBernoulli α n) =
-      ∑ k ∈ Finset.range (n + 1), (n.choose k : R) * norlundBernoulliNumber α k * x ^ (n - k) := by
+      ∑ k ∈ Finset.range (n + 1),
+        (n.choose k : R) * norlundBernoulliNumber α k * x ^ (n - k) := by
   simp [Polynomial.norlundBernoulli_def, mul_assoc]
 
 /-- At $n = 0$, $B_0^{(\alpha)}(X) = 1$. -/
@@ -407,14 +408,18 @@ theorem Polynomial.norlundBernoulli_zero (α : R) : Polynomial.norlundBernoulli 
 @[simp, grind =]
 theorem Polynomial.norlundBernoulli_one (n : ℕ) :
     Polynomial.norlundBernoulli (1 : R) n = (Polynomial.bernoulli n).map (algebraMap ℚ R) := by
-  rw [Polynomial.norlundBernoulli_def, Polynomial.bernoulli, Polynomial.map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Polynomial.map_monomial, norlundBernoulliNumber_one]
+  rw [Polynomial.norlundBernoulli_def, ← Finset.sum_range_reflect, Nat.add_succ_sub_one, add_zero,
+    Polynomial.bernoulli_def, Polynomial.map_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hle : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  rw [Nat.sub_sub_self hle, Nat.choose_symm hle, norlundBernoulliNumber_one,
+    Polynomial.map_monomial]
   congr 1
   rw [map_mul, map_natCast, mul_comm]
 
 /-- Exponential generating series $\mathcal{B}^{(\alpha)}(x, X)$ of Nörlund Bernoulli polynomials
 at $x \in R$. -/
+@[expose]
 noncomputable def PowerSeries.norlundBernoulliPoly (α x : R) : R⟦X⟧ :=
   PowerSeries.norlundBernoulli α * PowerSeries.rescale x (PowerSeries.exp R)
 
@@ -433,6 +438,7 @@ theorem PowerSeries.coeff_norlundBernoulliPoly (α x : R) (n : ℕ) :
 
 /-- The $n$-th Nörlund higher-order Euler number
 $E_n^{(\alpha)} = n!\,[X^n]\mathcal{E}^{(\alpha)}(X)$ of order $\alpha \in R$. -/
+@[expose]
 noncomputable def norlundEulerNumber (α : R) (n : ℕ) : R :=
   (n.factorial : R) * PowerSeries.coeff n (PowerSeries.norlundEuler α)
 
@@ -448,6 +454,7 @@ theorem norlundEulerNumber_zero (α : R) : norlundEulerNumber α 0 = 1 := by
 
 /-- The $n$-th Nörlund higher-order Euler polynomial
 $E_n^{(\alpha)}(X) = \sum_{k=0}^n \binom{n}{k} E_k^{(\alpha)} X^{n-k} \in R[X]$. -/
+@[expose]
 noncomputable def Polynomial.norlundEuler (α : R) (n : ℕ) : R[X] :=
   ∑ k ∈ Finset.range (n + 1), Polynomial.monomial (n - k) ((n.choose k : R) *
     norlundEulerNumber α k)
@@ -471,6 +478,7 @@ theorem Polynomial.norlundEuler_zero (α : R) : Polynomial.norlundEuler α 0 = 1
 
 /-- Exponential generating series $\mathcal{E}^{(\alpha)}(x, X)$ of Nörlund Euler polynomials
 at $x \in R$. -/
+@[expose]
 noncomputable def PowerSeries.norlundEulerPoly (α x : R) : R⟦X⟧ :=
   PowerSeries.norlundEuler α * PowerSeries.rescale x (PowerSeries.exp R)
 
@@ -537,6 +545,7 @@ theorem C_mul_exp_add_one_ne_zero (lam : K) : C lam * exp K + 1 ≠ 0 := by
 
 /-- Universal Apostol–Genocchi formal generating kernel $K_G(\lambda, X) \in K\llbracket X
 \rrbracket$ satisfying $(\lambda \exp(X) + 1)\, K_G(\lambda, X) = 2 X$ for every $\lambda \in K$. -/
+@[expose]
 noncomputable def apostolGenocchiKernel (lam : K) : K⟦X⟧ :=
   @ite K⟦X⟧ (lam = -1) (Classical.propDecidable _) (-2 * bernoulliPowerSeries K)
     (2 * X * (C lam * exp K + 1)⁻¹)
@@ -610,6 +619,7 @@ theorem C_mul_exp_sub_one_ne_zero (lam : K) : C lam * exp K - 1 ≠ 0 := by
 
 /-- Universal Apostol–Bernoulli formal generating kernel $K_B(\lambda, X) \in K\llbracket X
 \rrbracket$ satisfying $(\lambda \exp(X) - 1)\, K_B(\lambda, X) = X$ for every $\lambda \in K$. -/
+@[expose]
 noncomputable def apostolBernoulliKernel (lam : K) : K⟦X⟧ :=
   @ite K⟦X⟧ (lam = 1) (Classical.propDecidable _) (bernoulliPowerSeries K)
     (X * (C lam * exp K - 1)⁻¹)
@@ -673,6 +683,7 @@ private lemma factorial_mul_inv_mul_inv_eq_choose {n k : ℕ} (hk : k ≤ n) :
 
 /-- Order-$l$ Apostol–Genocchi number
 $G_n^{(l)}(\lambda) = n!\,[X^n]\bigl(K_G(\lambda, X)^l\bigr) \in K$. -/
+@[expose]
 noncomputable def apostolGenocchiNumber (l : ℕ) (lam : K) (n : ℕ) : K :=
   (n.factorial : K) * PowerSeries.coeff n (PowerSeries.apostolGenocchiKernel lam ^ l)
 
@@ -682,6 +693,7 @@ theorem apostolGenocchiNumber_def (l : ℕ) (lam : K) (n : ℕ) :
 
 /-- Order-$l$ Apostol–Genocchi polynomial
 $G_n^{(l)}(X; \lambda) = \sum_{k=0}^n \binom{n}{k} G_k^{(l)}(\lambda) X^{n-k} \in K[X]$. -/
+@[expose]
 noncomputable def Polynomial.apostolGenocchi (l : ℕ) (lam : K) (n : ℕ) : K[X] :=
   ∑ k ∈ Finset.range (n + 1), Polynomial.monomial (n - k) ((n.choose k : K) *
     apostolGenocchiNumber l lam k)
@@ -693,6 +705,7 @@ theorem Polynomial.apostolGenocchi_def (l : ℕ) (lam : K) (n : ℕ) :
 
 /-- Exponential generating series
 $\mathcal{G}^{(l)}(x, X; \lambda) = K_G(\lambda, X)^l \exp(x X) \in K\llbracket X \rrbracket$. -/
+@[expose]
 noncomputable def PowerSeries.apostolGenocchiPoly (l : ℕ) (lam x : K) : K⟦X⟧ :=
   PowerSeries.apostolGenocchiKernel lam ^ l * PowerSeries.rescale x (PowerSeries.exp K)
 
@@ -915,6 +928,7 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- Order-$l$ Apostol–Bernoulli number
 $B_n^{(l)}(\lambda) = n!\,[X^n]\bigl(K_B(\lambda, X)^l\bigr) \in K$. -/
+@[expose]
 noncomputable def higherOrderApostolBernoulliNumber (l : ℕ) (lam : K) (n : ℕ) : K :=
   (n.factorial : K) * PowerSeries.coeff n (PowerSeries.apostolBernoulliKernel lam ^ l)
 
@@ -924,6 +938,7 @@ theorem higherOrderApostolBernoulliNumber_def (l : ℕ) (lam : K) (n : ℕ) :
 
 /-- Order-$l$ Apostol–Bernoulli polynomial
 $B_n^{(l)}(X; \lambda) = \sum_{k=0}^n \binom{n}{k} B_k^{(l)}(\lambda) X^{n-k} \in K[X]$. -/
+@[expose]
 noncomputable def Polynomial.higherOrderApostolBernoulli (l : ℕ) (lam : K) (n : ℕ) : K[X] :=
   ∑ k ∈ Finset.range (n + 1), Polynomial.monomial (n - k) ((n.choose k : K) *
     higherOrderApostolBernoulliNumber l lam k)
@@ -935,6 +950,7 @@ theorem Polynomial.higherOrderApostolBernoulli_def (l : ℕ) (lam : K) (n : ℕ)
 
 /-- Exponential generating series
 $\mathcal{B}^{(l)}(x, X; \lambda) = K_B(\lambda, X)^l \exp(x X) \in K\llbracket X \rrbracket$. -/
+@[expose]
 noncomputable def PowerSeries.higherOrderApostolBernoulliPoly (l : ℕ) (lam x : K) : K⟦X⟧ :=
   PowerSeries.apostolBernoulliKernel lam ^ l * PowerSeries.rescale x (PowerSeries.exp K)
 
@@ -1149,6 +1165,7 @@ theorem higherOrderApostolBernoulliNumber_two_one_one :
   rw [higherOrderApostolBernoulliNumber_def, PowerSeries.apostolBernoulliKernel_one, sq,
     PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp [Finset.sum_range_succ, bernoulliPowerSeries]
+  norm_num
 
 end RiccatiAndRecurrence
 

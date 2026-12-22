@@ -24,6 +24,12 @@ inequalities, and Euclidean lattice Voronoi tessellations on `Mathlib`, `TauCeti
   `ZLattice.volume_voronoiCell_eq_covolume`
 - `ZLattice.stdEuclideanLattice`, `ZLattice.stdPlanarLattice`,
   `ZLattice.packingRadius_eq_coveringRadius_stdEuclideanLattice_euclideanUnitCube`
+
+## References
+
+* Herbert Edelsbrunner, Alexey Garber, Mohadese Ghafari, Teresa Heiss, Morteza Saghafian, et
+  al., *Brillouin Zones of Integer Lattices and Their Perturbations*, arXiv:2204.01077 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +181,8 @@ theorem pairwise_disjoint_vadd_smul_interior_iff_isAdmissible (L : Submodule ℤ
       module
     have hmemS : (y₂ : E) - (y₁ : E) ∈ (2 * r) • interior (K : Set E) := hdiff ▸ smul_mem_smul_set
       (K.convex.interior hu₁ (hsymm' u₂ hu₂) (by norm_num) (by norm_num) (by norm_num))
-    exact by_contra fun hy ↦ hadm _ (L.sub_mem y₂.2 y₁.2) (sub_ne_zero.2 (Ne.symm hy)) hmemS
+    exact by_contra fun hy ↦ hadm _ (L.sub_mem y₂.property y₁.property) (sub_ne_zero.2
+        (Ne.symm hy)) hmemS
 
 /-- For a full discrete lattice `L` in positive dimension and `0 ∈ interior K`, `ρ(L, K) > 0`. -/
 theorem packingRadius_pos (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
@@ -651,12 +658,14 @@ theorem isAddFundamentalDomain_voronoiCell [MeasurableSpace E] [BorelSpace E]
       (t := {x : E | 2 * ⟪x, (g₂ : E) - (g₁ : E)⟫ = ‖(g₂ : E)‖ ^ 2 - ‖(g₁ : E)‖ ^ 2})
       (fun x ⟨hx₁, hx₂⟩ ↦ ?_) (measure_bisector_eq_zero μ fun h ↦ hne (Subtype.ext h))
     change x ∈ (g₁ : E) +ᵥ voronoiCell L at hx₁; change x ∈ (g₂ : E) +ᵥ voronoiCell L at hx₂
-    rw [← metric_voronoiCell_eq_vadd_voronoiCell g₁.2] at hx₁
-    rw [← metric_voronoiCell_eq_vadd_voronoiCell g₂.2] at hx₂
+    rw [← metric_voronoiCell_eq_vadd_voronoiCell g₁.property] at hx₁
+    rw [← metric_voronoiCell_eq_vadd_voronoiCell g₂.property] at hx₂
     have hb₁ := Metric.mem_bisectorHalfSpace_iff.1
-      (Metric.dist_le_dist_iff_mem_bisectorHalfSpace.1 ((Metric.mem_voronoiCell_iff.1 hx₁) g₂ g₂.2))
+      (Metric.dist_le_dist_iff_mem_bisectorHalfSpace.1
+          ((Metric.mem_voronoiCell_iff.1 hx₁) g₂ g₂.property))
     have hb₂ := Metric.mem_bisectorHalfSpace_iff.1
-      (Metric.dist_le_dist_iff_mem_bisectorHalfSpace.1 ((Metric.mem_voronoiCell_iff.1 hx₂) g₁ g₁.2))
+      (Metric.dist_le_dist_iff_mem_bisectorHalfSpace.1
+          ((Metric.mem_voronoiCell_iff.1 hx₂) g₁ g₁.property))
     have hneg : ⟪x, (g₁ : E) - (g₂ : E)⟫ = -⟪x, (g₂ : E) - (g₁ : E)⟫ := by
       rw [← neg_sub (g₂ : E) (g₁ : E), inner_neg_right]
     rw [hneg] at hb₂; rw [mem_ofPred_eq]; linarith

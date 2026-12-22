@@ -34,6 +34,12 @@ explicit–implicit–null resolvent preconditioning via Lax–Milgram coercivit
   `norm_mpDirkStabCorrStages_sub_stages_le`, `norm_mpDirkStabCorrStep_sub_rkStep_le`,
   `norm_mpDirkStabCorrStep_iterate_sub_rkStep_iterate_le`,
   `exists_explicit_diverges_and_ein_converges`.
+
+## References
+
+* César Herrera, John Driscoll, Sigal Gottlieb, Zachary J. Grant, Tej Sai Kakumanu, et al.,
+  *Performance Evaluation of Stabilized Corrections for Mixed Precision Runge--Kutta Methods*,
+  arXiv:2607.10967 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,31 +55,31 @@ variable {s : ℕ} {E : Type*} [AddCommMonoid E] [Module ℝ E]
 diagonal entry `j = i` uses `fPert`. -/
 def IsMPDIRKStageSolution (T : ButcherTableau s) (f fPert : E → E) (h : ℝ) (y₀ : E)
     (Y : Fin s → E) : Prop := ∀ i : Fin s, Y i = y₀ + h • ∑ j : Fin s,
-  if j.1 < i.1 then T.matrix i j • f (Y j) else if j = i then T.matrix i i • fPert (Y i) else 0
+  if j.val < i.val then T.matrix i j • f (Y j) else if j = i then T.matrix i i • fPert (Y i) else 0
 lemma isMPDIRKStageSolution_def (T : ButcherTableau s) (f fPert : E → E) (h : ℝ) (y₀ : E)
     (Y : Fin s → E) : T.IsMPDIRKStageSolution f fPert h y₀ Y = (∀ i : Fin s, Y i = y₀ + h •
-      ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j)
+      ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j)
         else if j = i then T.matrix i i • fPert (Y i) else 0) := rfl
 @[simp, grind =] lemma isMPDIRKStageSolution_iff {T : ButcherTableau s} {f fPert : E → E} {h : ℝ}
     {y₀ : E} {Y : Fin s → E} : T.IsMPDIRKStageSolution f fPert h y₀ Y ↔ ∀ i : Fin s, Y i = y₀ +
-      h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j)
+      h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j)
         else if j = i then T.matrix i i • fPert (Y i) else 0 := Iff.rfl
 
 private lemma isMPDIRKStageSolution_iff_split {T : ButcherTableau s} {f fPert : E → E} {h : ℝ}
     {y₀ : E} {Y : Fin s → E} : T.IsMPDIRKStageSolution f fPert h y₀ Y ↔ ∀ i : Fin s, Y i =
-      (y₀ + h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j) else 0) +
+      (y₀ + h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j) else 0) +
         (T.matrix i i * h) • fPert (Y i) := by
   refine forall_congr' fun i ↦ ?_
   have hdiag : T.matrix i i • fPert (Y i) =
       ∑ j : Fin s, if j = i then T.matrix i i • fPert (Y i) else 0 := by simp
-  have hsum : (∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j)
+  have hsum : (∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j)
         else if j = i then T.matrix i i • fPert (Y i) else 0) =
-      (∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j) else 0) +
+      (∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j) else 0) +
         T.matrix i i • fPert (Y i) := by
     rw [hdiag, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      by_cases hj : j.1 < i.1
-      · have hne : j ≠ i := fun hji ↦ (lt_irrefl i.1) (hji ▸ hj); simp [hj, hne]
+      by_cases hj : j.val < i.val
+      · have hne : j ≠ i := fun hji ↦ (lt_irrefl i.val) (hji ▸ hj); simp [hj, hne]
       · by_cases hji : j = i
         · subst hji; simp
         · simp [hj, hji]
@@ -86,10 +92,10 @@ theorem isMPDIRKStageSolution_self_iff {T : ButcherTableau s} (hT : T.IsDiagonal
     T.IsMPDIRKStageSolution f f h y₀ Y ↔ T.IsStageSolution f h y₀ Y := by
   rw [isMPDIRKStageSolution_iff, isStageSolution_iff_forall]
   refine forall_congr' fun i ↦ ?_
-  have hsum : (∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j)
+  have hsum : (∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j)
         else if j = i then T.matrix i i • f (Y i) else 0) =
       ∑ j : Fin s, T.matrix i j • f (Y j) := Finset.sum_congr rfl fun j _ ↦ by
-    by_cases hj : j.1 < i.1
+    by_cases hj : j.val < i.val
     · simp [hj]
     · by_cases hji : j = i
       · subst hji; simp
@@ -105,10 +111,10 @@ end MPDIRKAlgebraic
 section Helpers
 
 private lemma fin_fun_ext_lt {s : ℕ} {α : Type*} {Y Z : Fin s → α}
-    (h : ∀ i : Fin s, (∀ j : Fin s, j.1 < i.1 → Y j = Z j) → Y i = Z i) : Y = Z := by
-  ext i; suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → Y m = Z m from hrec i.1 i rfl
+    (h : ∀ i : Fin s, (∀ j : Fin s, j.val < i.val → Y j = Z j) → Y i = Z i) : Y = Z := by
+  ext i; suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → Y m = Z m from hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
-  | ind k ih => intro m hm; exact h m fun j hj ↦ ih j.1 (hm ▸ hj) j rfl
+  | ind k ih => intro m hm; exact h m fun j hj ↦ ih j.val (hm ▸ hj) j rfl
 
 private lemma gronwallEnvelope_mono_right {Λ t₁ t₂ : ℝ} (hΛ : 0 ≤ Λ) (ht : t₁ ≤ t₂) :
     gronwallEnvelope Λ t₁ ≤ gronwallEnvelope Λ t₂ := by
@@ -119,16 +125,16 @@ private lemma gronwallEnvelope_mono_right {Λ t₁ t₂ : ℝ} (hΛ : 0 ≤ Λ) 
       (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht hΛ_pos.le)) 1) hΛ_pos.le
 
 private lemma sum_lt_add_diag_le_rowSumNorm {s : ℕ} (T : ButcherTableau s) (i : Fin s) :
-    (∑ j : Fin s, if j.1 < i.1 then |T.matrix i j| else 0) + |T.matrix i i| ≤ T.rowSumNorm := by
+    (∑ j : Fin s, if j.val < i.val then |T.matrix i j| else 0) + |T.matrix i i| ≤ T.rowSumNorm := by
   have hsingle : |T.matrix i i| = ∑ j : Fin s, if j = i then |T.matrix i j| else 0 := by simp
   rw [hsingle, ← Finset.sum_add_distrib]
   refine (Finset.sum_le_sum fun j _ ↦ ?_).trans (T.sum_abs_matrix_le_rowSumNorm i)
-  by_cases hj : j.1 < i.1
-  · have hne : j ≠ i := fun hji ↦ (lt_irrefl i.1) (hji ▸ hj); simp [hj, hne]
+  by_cases hj : j.val < i.val
+  · have hne : j ≠ i := fun hji ↦ (lt_irrefl i.val) (hji ▸ hj); simp [hj, hne]
   · by_cases hji : j = i <;> simp [hj, hji]
 
 private lemma sum_lt_le_rowSumNorm {s : ℕ} (T : ButcherTableau s) (i : Fin s) :
-    (∑ j : Fin s, if j.1 < i.1 then |T.matrix i j| else 0) ≤ T.rowSumNorm :=
+    (∑ j : Fin s, if j.val < i.val then |T.matrix i j| else 0) ≤ T.rowSumNorm :=
   (le_add_of_nonneg_right (abs_nonneg _)).trans (sum_lt_add_diag_le_rowSumNorm T i)
 
 private lemma diag_abs_le_rowSumNorm {s : ℕ} (T : ButcherTableau s) (i : Fin s) :
@@ -139,21 +145,21 @@ private lemma diag_abs_le_rowSumNorm {s : ℕ} (T : ButcherTableau s) (i : Fin s
 private lemma yExp_sub_norm_le {s : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (T : ButcherTableau s) {f : E → E} {L M : ℝ} (hL : 0 ≤ L)
     (hf : ∀ u v : E, ‖f u - f v‖ ≤ L * ‖u - v‖) (h : ℝ) (y₀ : E) (Y Z : Fin s → E)
-    (i : Fin s) (hYZ : ∀ j : Fin s, j.1 < i.1 → ‖Y j - Z j‖ ≤ M) :
-    ‖(y₀ + h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j) else 0) -
-        (y₀ + h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Z j) else 0)‖ ≤
-      |h| * (∑ j : Fin s, if j.1 < i.1 then |T.matrix i j| else 0) * L * M := by
-  have hsub : (y₀ + h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Y j) else 0) -
-        (y₀ + h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (Z j) else 0) =
-      h • ∑ j : Fin s, if j.1 < i.1 then T.matrix i j • (f (Y j) - f (Z j)) else 0 := by
+    (i : Fin s) (hYZ : ∀ j : Fin s, j.val < i.val → ‖Y j - Z j‖ ≤ M) :
+    ‖(y₀ + h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j) else 0) -
+        (y₀ + h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Z j) else 0)‖ ≤
+      |h| * (∑ j : Fin s, if j.val < i.val then |T.matrix i j| else 0) * L * M := by
+  have hsub : (y₀ + h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Y j) else 0) -
+        (y₀ + h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • f (Z j) else 0) =
+      h • ∑ j : Fin s, if j.val < i.val then T.matrix i j • (f (Y j) - f (Z j)) else 0 := by
     rw [add_sub_add_left_eq_sub, ← smul_sub, ← Finset.sum_sub_distrib]
     exact congrArg (h • ·) (Finset.sum_congr rfl fun j _ ↦ by
-      by_cases hj : j.1 < i.1 <;> simp [hj, smul_sub])
-  have hsum : ‖∑ j : Fin s, if j.1 < i.1 then T.matrix i j • (f (Y j) - f (Z j)) else 0‖ ≤
-      (∑ j : Fin s, if j.1 < i.1 then |T.matrix i j| else 0) * (L * M) := by
+      by_cases hj : j.val < i.val <;> simp [hj, smul_sub])
+  have hsum : ‖∑ j : Fin s, if j.val < i.val then T.matrix i j • (f (Y j) - f (Z j)) else 0‖ ≤
+      (∑ j : Fin s, if j.val < i.val then |T.matrix i j| else 0) * (L * M) := by
     refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ ?_).trans_eq
       (Finset.sum_mul _ _ _).symm)
-    by_cases hj : j.1 < i.1
+    by_cases hj : j.val < i.val
     · rw [ite_eq_left hj, ite_eq_left hj, norm_smul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_left
         ((hf (Y j) (Z j)).trans (mul_le_mul_of_nonneg_left (hYZ j hj) hL)) (abs_nonneg _)
@@ -218,25 +224,25 @@ private lemma norm_corrStages_rec_le {s : ℕ} {E : Type*} [NormedAddCommGroup E
     (hA : 0 ≤ A_k) (hθ : 0 ≤ θ) (hh : |h| * T.rowSumNorm * L ≤ θ)
     (hf : ∀ u v : E, ‖f u - f v‖ ≤ L * ‖u - v‖) (y₀ : E) (Y Z : Fin s → E)
     (hstep : ∀ m : Fin s, ‖Y m - Z m‖ ≤ C_exp *
-      ‖(y₀ + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) -
-       (y₀ + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Z j) else 0)‖ + A_k)
-    (i : Fin s) : ‖Y i - Z i‖ ≤ A_k * (1 + C_exp * θ) ^ i.1 := by
+      ‖(y₀ + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) -
+       (y₀ + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Z j) else 0)‖ + A_k)
+    (i : Fin s) : ‖Y i - Z i‖ ≤ A_k * (1 + C_exp * θ) ^ i.val := by
   let β : ℝ := C_exp * θ; have hβ : 0 ≤ β := mul_nonneg hC hθ
-  suffices hrec : ∀ n : ℕ, ∀ m : Fin s, m.1 = n → ‖Y m - Z m‖ ≤ A_k * (1 + β) ^ m.1 from
-    hrec i.1 i rfl
+  suffices hrec : ∀ n : ℕ, ∀ m : Fin s, m.val = n → ‖Y m - Z m‖ ≤ A_k * (1 + β) ^ m.val from
+    hrec i.val i rfl
   intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro m hm
-    rcases Nat.eq_zero_or_pos m.1 with hm0 | hm_pos
-    · have hz1 : (∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) = 0 :=
+    rcases Nat.eq_zero_or_pos m.val with hm0 | hm_pos
+    · have hz1 : (∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) = 0 :=
         Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by omega)
-      have hz2 : (∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Z j) else 0) = 0 :=
+      have hz2 : (∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Z j) else 0) = 0 :=
         Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by omega)
       simpa [hm0, hz1, hz2] using hstep m
     · obtain ⟨p, hp⟩ := Nat.exists_eq_succ_of_ne_zero hm_pos.ne'
       have hMp : 0 ≤ A_k * (1 + β) ^ p := by positivity
       have hexp := (yExp_sub_norm_le T hL hf h y₀ Y Z m fun j hj ↦
-        (ih j.1 (hm ▸ hj) j rfl).trans (mul_le_mul_of_nonneg_left
+        (ih j.val (hm ▸ hj) j rfl).trans (mul_le_mul_of_nonneg_left
           (pow_le_pow_right₀ (by linarith) (by omega)) hA)).trans (mul_le_mul_of_nonneg_right
           ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (sum_lt_le_rowSumNorm T m)
             (abs_nonneg h)) hL).trans hh) hMp)
@@ -244,7 +250,7 @@ private lemma norm_corrStages_rec_le {s : ℕ} {E : Type*} [NormedAddCommGroup E
       calc ‖Y m - Z m‖ ≤ C_exp * (θ * (A_k * (1 + β) ^ p)) + A_k :=
             (hstep m).trans (add_le_add (mul_le_mul_of_nonneg_left hexp hC) le_rfl)
         _ ≤ β * (A_k * (1 + β) ^ p) + A_k * (1 + β) ^ p := by dsimp only [β]; linarith
-        _ = A_k * (1 + β) ^ m.1 := by rw [hp, pow_succ']; ring
+        _ = A_k * (1 + β) ^ m.val := by rw [hp, pow_succ']; ring
 private lemma norm_stageOut_sub_rkStep_le {s : ℕ} {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (T : ButcherTableau s) {f : E → E} {L θ h B : ℝ}
     (hL : 0 ≤ L) (hθ : θ ∈ Set.Ico (0 : ℝ) 1) (hh : |h| * T.rowSumNorm * L ≤ θ)
@@ -270,12 +276,12 @@ private lemma norm_corrStep_sub_rkStep_of_stage_le {s : ℕ} {E : Type*} [Normed
     (hθ : θ ∈ Set.Ico (0 : ℝ) 1) (hh : |h| * T.rowSumNorm * L ≤ θ)
     (hf : ∀ u v : E, ‖f u - f v‖ ≤ L * ‖u - v‖) (y₀ : E) (Y : Fin s → E)
     (hY : ∀ i : Fin s, ‖Y i - T.stages hf hL hθ hh y₀ i‖ ≤
-      A_base * (1 + β) ^ i.1 * ε * |h| ^ (k + 1)) :
+      A_base * (1 + β) ^ i.val * ε * |h| ^ (k + 1)) :
     ‖T.stageOut f h y₀ Y - T.rkStep hf hL hθ hh y₀‖ ≤
       T.weightNorm * L * A_base * (1 + β) ^ (s - 1) * ε * |h| ^ (k + 2) := by
   refine (norm_stageOut_sub_rkStep_le T hL hθ hh hf y₀ Y fun i ↦ (hY i).trans
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (pow_le_pow_right₀ (by linarith) (Nat.le_pred_of_lt i.2)) hA) hε)
+      (pow_le_pow_right₀ (by linarith) (Nat.le_pred_of_lt i.isLt)) hA) hε)
       (pow_nonneg (abs_nonneg h) (k + 1)))).trans_eq ?_
   rw [Nat.pred_eq_sub_one, show k + 2 = (k + 1) + 1 by omega, pow_succ']; ring
 private lemma norm_iterate_sub_rkStep_iterate_le {s : ℕ} {E : Type*} [NormedAddCommGroup E]
@@ -434,16 +440,16 @@ noncomputable def mpDirkStages (T : ButcherTableau s) (f : E → E) {fPert : E �
     (y₀ : E) : Fin s → E
   | i =>
     let yExp : E := y₀ + h • ∑ j : Fin s,
-      if _ : j.1 < i.1 then T.matrix i j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0
+      if _ : j.val < i.val then T.matrix i j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0
     (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i) yExp).fixedPoint
       (explicitCorrStep fPert h (T.matrix i i) yExp)
-termination_by i => i.1
+termination_by i => i.val
 
 lemma mpDirkStages_def (T : ButcherTableau s) (f : E → E) {fPert : E → E} {Lp θp h : ℝ}
     (hfPert : ∀ u v : E, ‖fPert u - fPert v‖ ≤ Lp * ‖u - v‖) (hLp : 0 ≤ Lp)
     (hθp : θp ∈ Set.Ico (0 : ℝ) 1) (hhp : ∀ i : Fin s, |h * T.matrix i i| * Lp ≤ θp)
     (y₀ : E) : T.mpDirkStages f hfPert hLp hθp hhp y₀ = fun i ↦
-      let yExp : E := y₀ + h • ∑ j : Fin s, if j.1 < i.1 then
+      let yExp : E := y₀ + h • ∑ j : Fin s, if j.val < i.val then
         T.matrix i j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0
       (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i) yExp).fixedPoint
         (explicitCorrStep fPert h (T.matrix i i) yExp) := by
@@ -456,11 +462,11 @@ theorem mpDirkStages_apply (T : ButcherTableau s) (f : E → E) {fPert : E → E
     (hθp : θp ∈ Set.Ico (0 : ℝ) 1) (hhp : ∀ i : Fin s, |h * T.matrix i i| * Lp ≤ θp)
     (y₀ : E) (i : Fin s) :
     T.mpDirkStages f hfPert hLp hθp hhp y₀ i =
-      (y₀ + h • ∑ j : Fin s, if j.1 < i.1 then
+      (y₀ + h • ∑ j : Fin s, if j.val < i.val then
           T.matrix i j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0) +
         (T.matrix i i * h) • fPert (T.mpDirkStages f hfPert hLp hθp hhp y₀ i) := by
   have hfp := (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i)
-    (y₀ + h • ∑ j : Fin s, if j.1 < i.1 then
+    (y₀ + h • ∑ j : Fin s, if j.val < i.val then
       T.matrix i j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0)).fixedPoint_isFixedPt
   change explicitCorrStep fPert h (T.matrix i i) _ _ = _ at hfp
   rw [← congrFun (T.mpDirkStages_def f hfPert hLp hθp hhp y₀) i, explicitCorrStep_apply] at hfp
@@ -487,13 +493,13 @@ theorem eq_mpDirkStages_of_isMPDIRKStageSolution (T : ButcherTableau s) (f : E �
     {y₀ : E} {Y : Fin s → E} (hY : T.IsMPDIRKStageSolution f fPert h y₀ Y) :
     Y = T.mpDirkStages f hfPert hLp hθp hhp y₀ := by
   refine fin_fun_ext_lt fun m hm ↦ ?_
-  have hsum_eq : (∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) =
-      ∑ j : Fin s, if j.1 < m.1 then
+  have hsum_eq : (∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) =
+      ∑ j : Fin s, if j.val < m.val then
         T.matrix m j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0 :=
     Finset.sum_congr rfl fun j _ ↦ by
-      by_cases hj : j.1 < m.1 <;> [simp [hj, hm j hj]; simp [hj]]
+      by_cases hj : j.val < m.val <;> [simp [hj, hm j hj]; simp [hj]]
   let yExp : E := y₀ + h • ∑ j : Fin s,
-    if j.1 < m.1 then T.matrix m j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0
+    if j.val < m.val then T.matrix m j • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ j) else 0
   have hfpY : Function.IsFixedPt (explicitCorrStep fPert h (T.matrix m m) yExp) (Y m) := by
     change yExp + (T.matrix m m * h) • fPert (Y m) = Y m
     dsimp only [yExp]; rw [← hsum_eq]; exact (isMPDIRKStageSolution_iff_split.mp hY m).symm
@@ -556,21 +562,21 @@ theorem mpDirkStep_self {T : ButcherTableau s} (hT : T.IsDiagonallyImplicit) {f 
 theorem norm_mpDirkStages_sub_le {L : ℝ} (hf : ∀ u v : E, ‖f u - f v‖ ≤ L * ‖u - v‖)
     (hL : 0 ≤ L) (u v : E) (i : Fin s) :
     ‖T.mpDirkStages f hfPert hLp hθp hhp u i - T.mpDirkStages f hfPert hLp hθp hhp v i‖ ≤
-      (1 - θp)⁻¹ * (1 + (1 - θp)⁻¹ * |h| * T.rowSumNorm * L) ^ i.1 * ‖u - v‖ := by
+      (1 - θp)⁻¹ * (1 + (1 - θp)⁻¹ * |h| * T.rowSumNorm * L) ^ i.val * ‖u - v‖ := by
   let Y := T.mpDirkStages f hfPert hLp hθp hhp u; let Z := T.mpDirkStages f hfPert hLp hθp hhp v
   let c : ℝ := (1 - θp)⁻¹; let R : ℝ := c * |h| * T.rowSumNorm * L
   have h1θp : 0 < 1 - θp := sub_pos.mpr hθp.2; have hc0 : 0 ≤ c := inv_nonneg.mpr h1θp.le
   have hR : 0 ≤ R := by have := T.rowSumNorm_nonneg; dsimp only [R]; positivity
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → ‖Y m - Z m‖ ≤ c * (1 + R) ^ m.1 * ‖u - v‖ from
-    hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → ‖Y m - Z m‖ ≤ c * (1 + R) ^ m.val * ‖u - v‖ from
+    hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
     have hYm := T.mpDirkStages_apply f hfPert hLp hθp hhp u m
     have hZm := T.mpDirkStages_apply f hfPert hLp hθp hhp v m
     have hsplit : Y m - Z m = (u - v) +
-        ((v + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) -
-          (v + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Z j) else 0)) +
+        ((v + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) -
+          (v + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Z j) else 0)) +
         (T.matrix m m * h) • (fPert (Y m) - fPert (Z m)) := by
       dsimp only [Y, Z]; nth_rw 1 [hYm, hZm]; rw [smul_sub]; abel
     have hdiag_le : |T.matrix m m * h| * ‖fPert (Y m) - fPert (Z m)‖ ≤ θp * ‖Y m - Z m‖ := by
@@ -579,11 +585,11 @@ theorem norm_mpDirkStages_sub_le {L : ℝ} (hf : ∀ u v : E, ‖f u - f v‖ �
         (mul_le_mul_of_nonneg_left (hfPert (Y m) (Z m)) (abs_nonneg _)).trans_eq (by ring)
       exact h1.trans (mul_le_mul_of_nonneg_right (by rw [mul_comm (T.matrix m m) h]; exact hhp m)
         (norm_nonneg _))
-    have hstep_bd : ‖Y m - Z m‖ ≤ (1 + R) ^ m.1 * ‖u - v‖ + θp * ‖Y m - Z m‖ := by
-      rcases Nat.eq_zero_or_pos m.1 with hm0 | hm_pos
-      · have hz1 : (∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) = 0 :=
+    have hstep_bd : ‖Y m - Z m‖ ≤ (1 + R) ^ m.val * ‖u - v‖ + θp * ‖Y m - Z m‖ := by
+      rcases Nat.eq_zero_or_pos m.val with hm0 | hm_pos
+      · have hz1 : (∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) = 0 :=
           Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by omega)
-        have hz2 : (∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Z j) else 0) = 0 :=
+        have hz2 : (∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Z j) else 0) = 0 :=
           Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by omega)
         rw [hz1, hz2, smul_zero, add_zero, sub_self, add_zero] at hsplit
         rw [hm0, pow_zero, one_mul]
@@ -591,10 +597,10 @@ theorem norm_mpDirkStages_sub_le {L : ℝ} (hf : ∀ u v : E, ‖f u - f v‖ �
         rw [norm_smul, Real.norm_eq_abs]; exact hdiag_le
       · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hm_pos.ne'
         have hM : 0 ≤ c * (1 + R) ^ n * ‖u - v‖ := by positivity
-        have hexp : ‖(v + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) -
-              (v + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Z j) else 0)‖ ≤
+        have hexp : ‖(v + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) -
+              (v + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Z j) else 0)‖ ≤
             R * (1 + R) ^ n * ‖u - v‖ :=
-          ((yExp_sub_norm_le T hL hf h v Y Z m fun j hj ↦ (ih j.1 (hm ▸ hj) j rfl).trans
+          ((yExp_sub_norm_le T hL hf h v Y Z m fun j hj ↦ (ih j.val (hm ▸ hj) j rfl).trans
             (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
               (pow_le_pow_right₀ (by linarith) (by omega)) hc0) (norm_nonneg _))).trans
             (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
@@ -609,7 +615,7 @@ theorem norm_mpDirkStages_sub_le {L : ℝ} (hf : ∀ u v : E, ‖f u - f v‖ �
         rw [hn, pow_succ']
         linarith [show (1 + R) * (1 + R) ^ n * ‖u - v‖ =
           (1 + R) ^ n * ‖u - v‖ + R * (1 + R) ^ n * ‖u - v‖ by ring]
-    rw [show c * (1 + R) ^ m.1 * ‖u - v‖ = c * ((1 + R) ^ m.1 * ‖u - v‖) by ring]
+    rw [show c * (1 + R) ^ m.val * ‖u - v‖ = c * ((1 + R) ^ m.val * ‖u - v‖) by ring]
     dsimp only [c]; rw [inv_mul_eq_div, le_div_iff₀ h1θp]; linarith
 
 /-- Increment Lipschitz stability for `ButcherTableau.mpDirkIncrement`. -/
@@ -637,7 +643,7 @@ theorem norm_mpDirkIncrement_sub_le {L : ℝ} (hf : ∀ u v : E, ‖f u - f v‖
       (abs_nonneg _)
     exact (T.norm_mpDirkStages_sub_le f hfPert hLp hθp hhp hf hL u v i).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-        (pow_le_pow_right₀ (by linarith) (Nat.le_sub_one_of_lt i.2)) h1θp) (norm_nonneg _))
+        (pow_le_pow_right₀ (by linarith) (Nat.le_sub_one_of_lt i.isLt)) h1θp) (norm_nonneg _))
   rw [hdiff]
   exact ((norm_sum_le _ _).trans hsum).trans_eq
     (by rw [← Finset.sum_mul, weightNorm_def]; ring)
@@ -718,23 +724,23 @@ theorem norm_mpDirkStages_sub_stages_le (y₀ : E) (i : Fin s) :
   have h1θ : 0 < 1 - θ := sub_pos.mpr hθ.2
   have hM : 0 ≤ M := by have := T.rowSumNorm_nonneg; positivity
   have hM_eq : (1 - θ) * M = T.rowSumNorm * |h| * ε := by dsimp only [M]; field_simp [h1θ.ne']
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → ‖Y m - Z m‖ ≤ M from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → ‖Y m - Z m‖ ≤ M from hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
-    let a : ℝ := ∑ j : Fin s, if j.1 < m.1 then |T.matrix m j| else 0
+    let a : ℝ := ∑ j : Fin s, if j.val < m.val then |T.matrix m j| else 0
     let d : ℝ := |T.matrix m m|
     have had : a + d ≤ T.rowSumNorm := sum_lt_add_diag_le_rowSumNorm T m
     have hd_le : d ≤ T.rowSumNorm := diag_abs_le_rowSumNorm T m
     have hρ_sum : |h| * (a + d) * L ≤ θ :=
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left had (abs_nonneg h)) hL).trans hh
-    have hyExp := yExp_sub_norm_le T hL hf h y₀ Y Z m fun j hj ↦ ih j.1 (hm ▸ hj) j rfl
+    have hyExp := yExp_sub_norm_le T hL hf h y₀ Y Z m fun j hj ↦ ih j.val (hm ▸ hj) j rfl
     have hYm := T.mpDirkStages_apply f hfPert hLp hθp hhp y₀ m
     have hZm := isMPDIRKStageSolution_iff_split.mp
       ((T.isMPDIRKStageSolution_self_iff hT).mpr (T.isStageSolution_stages hf hL hθ hh y₀)) m
     have hsplit : Y m - Z m =
-        ((y₀ + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Y j) else 0) -
-          (y₀ + h • ∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f (Z j) else 0)) +
+        ((y₀ + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Y j) else 0) -
+          (y₀ + h • ∑ j : Fin s, if j.val < m.val then T.matrix m j • f (Z j) else 0)) +
           (T.matrix m m * h) • ((fPert (Y m) - f (Y m)) + (f (Y m) - f (Z m))) := by
       dsimp only [Y, Z]; nth_rw 1 [hYm, hZm]; module
     have hnorm : ‖Y m - Z m‖ ≤ |h| * a * L * M + |h| * d * ε + (|h| * d * L) * ‖Y m - Z m‖ := by
@@ -1020,19 +1026,19 @@ noncomputable def mpDirkStabCorrStages (T : ButcherTableau s) (f : E → E) {fPe
     (Φ : Fin s → (E →L[ℝ] E)) (k : ℕ) (y₀ : E) : Fin s → E
   | i =>
     let yExp : E := y₀ + h • ∑ j : Fin s,
-      if _ : j.1 < i.1 then
+      if _ : j.val < i.val then
         T.matrix i j • f (T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ j) else 0
     let yInit : E := (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i) yExp).fixedPoint
       (explicitCorrStep fPert h (T.matrix i i) yExp)
     stabCorrIter f h (T.matrix i i) yExp (Φ i) yInit k
-termination_by i => i.1
+termination_by i => i.val
 
 lemma mpDirkStabCorrStages_def (T : ButcherTableau s) (f : E → E) {fPert : E → E} {Lp θp h : ℝ}
     (hfPert : ∀ u v : E, ‖fPert u - fPert v‖ ≤ Lp * ‖u - v‖) (hLp : 0 ≤ Lp)
     (hθp : θp ∈ Set.Ico (0 : ℝ) 1) (hhp : ∀ i : Fin s, |h * T.matrix i i| * Lp ≤ θp)
     (Φ : Fin s → (E →L[ℝ] E)) (k : ℕ) (y₀ : E) :
     T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ = fun i ↦
-      let yExp : E := y₀ + h • ∑ j : Fin s, if j.1 < i.1 then
+      let yExp : E := y₀ + h • ∑ j : Fin s, if j.val < i.val then
         T.matrix i j • f (T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ j) else 0
       let yInit : E := (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i) yExp).fixedPoint
         (explicitCorrStep fPert h (T.matrix i i) yExp)
@@ -1045,7 +1051,7 @@ theorem mpDirkStabCorrStages_apply (T : ButcherTableau s) (f : E → E) {fPert :
     (hθp : θp ∈ Set.Ico (0 : ℝ) 1) (hhp : ∀ i : Fin s, |h * T.matrix i i| * Lp ≤ θp)
     (Φ : Fin s → (E →L[ℝ] E)) (k : ℕ) (y₀ : E) (i : Fin s) :
     T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ i =
-      let yExp : E := y₀ + h • ∑ j : Fin s, if j.1 < i.1 then
+      let yExp : E := y₀ + h • ∑ j : Fin s, if j.val < i.val then
         T.matrix i j • f (T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ j) else 0
       let yInit : E := (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i) yExp).fixedPoint
         (explicitCorrStep fPert h (T.matrix i i) yExp)
@@ -1059,12 +1065,12 @@ theorem mpDirkStabCorrStages_apply (T : ButcherTableau s) (f : E → E) {fPert :
       T.mpDirkStages f hfPert hLp hθp hhp y₀ := by
   refine fin_fun_ext_lt fun m hm ↦ ?_
   rw [T.mpDirkStabCorrStages_apply, stabCorrIter_zero]
-  have hsum : (∑ r : Fin s, if r.1 < m.1 then
+  have hsum : (∑ r : Fin s, if r.val < m.val then
         T.matrix m r • f (T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ 0 y₀ r) else 0) =
-      ∑ r : Fin s, if r.1 < m.1 then
+      ∑ r : Fin s, if r.val < m.val then
         T.matrix m r • f (T.mpDirkStages f hfPert hLp hθp hhp y₀ r) else 0 :=
     Finset.sum_congr rfl fun r _ ↦ by
-      by_cases hr : r.1 < m.1 <;> [simp [hr, hm r hr]; simp [hr]]
+      by_cases hr : r.val < m.val <;> [simp [hr, hm r hr]; simp [hr]]
   simp_rw [hsum]; exact (congrFun (T.mpDirkStages_def f hfPert hLp hθp hhp y₀) m).symm
 @[simp, grind =] lemma mpDirkStabCorrStages_zero_step (T : ButcherTableau s) (f : E → E)
     {fPert : E → E} {Lp θp : ℝ} (hfPert : ∀ u v : E, ‖fPert u - fPert v‖ ≤ Lp * ‖u - v‖)
@@ -1114,7 +1120,7 @@ lemma mpDirkExplicitCorrStages_def (k : ℕ) (y₀ : E) :
 /-- Evaluation formula for `ButcherTableau.mpDirkExplicitCorrStages` at stage `i`. -/
 theorem mpDirkExplicitCorrStages_apply (k : ℕ) (y₀ : E) (i : Fin s) :
     T.mpDirkExplicitCorrStages f hfPert hLp hθp hhp k y₀ i =
-      let yExp : E := y₀ + h • ∑ j : Fin s, if j.1 < i.1 then
+      let yExp : E := y₀ + h • ∑ j : Fin s, if j.val < i.val then
         T.matrix i j • f (T.mpDirkExplicitCorrStages f hfPert hLp hθp hhp k y₀ j) else 0
       let yInit : E := (contractingWith_explicitCorrStep hfPert hLp hθp.2 (hhp i) yExp).fixedPoint
         (explicitCorrStep fPert h (T.matrix i i) yExp)
@@ -1228,13 +1234,13 @@ mixed-precision DIRK. -/
 theorem norm_mpDirkExplicitCorrStages_sub_stages_le (k : ℕ) (y₀ : E) (i : Fin s) :
     ‖T.mpDirkExplicitCorrStages f hfPert hLp hθp hhp k y₀ i - T.stages hf hL hθ hh y₀ i‖ ≤
       (1 - θ)⁻¹ * T.rowSumNorm * (T.rowSumNorm * L) ^ k *
-        (1 + (1 - θ)⁻¹ * θ) ^ i.1 * ε * |h| ^ (k + 1) := by
+        (1 + (1 - θ)⁻¹ * θ) ^ i.val * ε * |h| ^ (k + 1) := by
   have h1θ : 0 < 1 - θ := sub_pos.mpr hθ.2
   have hA_k : 0 ≤ (1 - θ)⁻¹ * T.rowSumNorm * (1 * T.rowSumNorm * L) ^ k * ε * |h| ^ (k + 1) := by
     have := T.rowSumNorm_nonneg; positivity
   refine (norm_corrStages_rec_le T hL (inv_nonneg.mpr h1θ.le) hA_k hθ.1 hh hf y₀ _ _ (fun m ↦ ?_)
     i).trans_eq (by ring)
-  let yExpY : E := y₀ + h • ∑ j : Fin s, if j.1 < m.1 then
+  let yExpY : E := y₀ + h • ∑ j : Fin s, if j.val < m.val then
     T.matrix m j • f (T.mpDirkExplicitCorrStages f hfPert hLp hθp hhp k y₀ j) else 0
   have hρ_diag : |T.matrix m m * h| * L ≤ θ := by
     rw [abs_mul, mul_comm |T.matrix m m| |h|]
@@ -1302,7 +1308,7 @@ theorem norm_mpDirkStabCorrStages_sub_stages_le {L_rem θs MΦ : ℝ} {J Φ : Fi
     (hhs : ∀ i : Fin s, ‖Φ i‖ * |T.matrix i i * h| * L_rem ≤ θs) (k : ℕ) (y₀ : E) (i : Fin s) :
     ‖T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ i - T.stages hf hL hθ hh y₀ i‖ ≤
       (1 - θ)⁻¹ * T.rowSumNorm * (MΦ * T.rowSumNorm * L_rem) ^ k *
-        (1 + ((1 - θs)⁻¹ * MΦ + (1 - θ)⁻¹) * θ) ^ i.1 * ε * |h| ^ (k + 1) := by
+        (1 + ((1 - θs)⁻¹ * MΦ + (1 - θ)⁻¹) * θ) ^ i.val * ε * |h| ^ (k + 1) := by
   let C_exp : ℝ := (1 - θs)⁻¹ * MΦ + (1 - θ)⁻¹
   have h1θ : 0 < 1 - θ := sub_pos.mpr hθ.2; have h1θs : 0 < 1 - θs := sub_pos.mpr hθs.2
   have hC_nn : 0 ≤ C_exp := add_nonneg (mul_nonneg (inv_nonneg.mpr h1θs.le) hMΦ)
@@ -1311,7 +1317,7 @@ theorem norm_mpDirkStabCorrStages_sub_stages_le {L_rem θs MΦ : ℝ} {J Φ : Fi
     by have := T.rowSumNorm_nonneg; positivity
   refine (norm_corrStages_rec_le (C_exp := C_exp) T hL hC_nn hA_k hθ.1 hh hf y₀ _ _
     (fun m ↦ ?_) i).trans_eq (by dsimp only [C_exp]; ring)
-  let yExpY : E := y₀ + h • ∑ j : Fin s, if j.1 < m.1 then
+  let yExpY : E := y₀ + h • ∑ j : Fin s, if j.val < m.val then
     T.matrix m j • f (T.mpDirkStabCorrStages f hfPert hLp hθp hhp Φ k y₀ j) else 0
   have hρ_diag : |T.matrix m m * h| * L ≤ θ := by
     rw [abs_mul, mul_comm |T.matrix m m| |h|]

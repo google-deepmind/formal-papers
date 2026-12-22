@@ -25,6 +25,11 @@ Simple dyadic $p$-atoms on the Cantor dyadic group $G = (\mathbb{Z}/2\mathbb{Z})
   `MeasureTheory.dyadicDirichletAtom`,
   `MeasureTheory.isZeroMeanDyadicAtom_dyadicDirichletAtom`,
   `MeasureTheory.hardyENNorm_regular_dyadicDirichletAtom`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section

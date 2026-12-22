@@ -5,13 +5,14 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Analysis.Distribution.TestFunction.Integral
+public import TauCeti.Topology.Order.Interval.LocallyCompact
 
-import PaperLib.Topology.ContinuousMap.Cocompact.ZeroExtension
 import Mathlib.Analysis.BoundedVariation
 import Mathlib.MeasureTheory.VectorMeasure.Prod
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.MeasureTheory.VectorMeasure.ScalarIntegral
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 
 /-!
 # Vector-Valued Distributional BV Space on Open Intervals
@@ -23,9 +24,8 @@ $\lVert u \rVert = \lVert u \rVert_{L^1} + \lVert Du \rVert_{\mathrm{TV}}$.
 
 ## Main declarations
 
-- `MeasureTheory.VectorIntervalBV.instLocallyCompactSpaceIoo`, `MeasureTheory.testToC0Ioo`,
-  `MeasureTheory.denseRange_testToC0Ioo`: dense embedding $\mathcal{D}((a, b), E) \to
-  C_0((a, b), E)$.
+- `MeasureTheory.testToC0Ioo`, `MeasureTheory.denseRange_testToC0Ioo`: dense embedding
+  $\mathcal{D}((a, b), E) \to C_0((a, b), E)$.
 - `MeasureTheory.HasVectorDistributionalDeriv`, `MeasureTheory.HasVectorDistributionalDeriv.unique`:
   distributional derivative predicate and uniqueness of the representing vector measure.
 - `MeasureTheory.bvIntervalSubmodule`, `MeasureTheory.VectorIntervalBV`,
@@ -49,6 +49,12 @@ $\lVert u \rVert = \lVert u \rVert_{L^1} + \lVert Du \rVert_{\mathrm{TV}}$.
   `MeasureTheory.VectorIntervalBV.operatorB_bvDirac_zero`,
   `MeasureTheory.VectorIntervalBV.toL1_norm_jumpIndicator_sub`: step indicators and quantitative
   $L^1$ Lipschitz estimate.
+
+## References
+
+* Philip Trautmann, Daniel Walter, *A fast Primal-Dual-Active-Jump method for minimization in
+  $\operatorname{BV}((0,T);\mathbb{R}^d)$*, arXiv:2106.00633 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -62,17 +68,6 @@ open scoped ENNReal NNReal Topology BoundedContinuousFunction CompactlySupported
 namespace MeasureTheory
 
 /-! ### 1. Embedding of test functions on `(a, b)` into `C₀(Ioo a b, E)` -/
-
-namespace VectorIntervalBV
-
-/-- Every open interval `Set.Ioo a b` is locally compact. -/
-scoped instance instLocallyCompactSpaceIoo (a b : ℝ) :
-    LocallyCompactSpace (Set.Ioo a b) :=
-  isOpen_Ioo.locallyCompactSpace
-
-end VectorIntervalBV
-
-open scoped MeasureTheory.VectorIntervalBV
 
 section TestToC0
 
@@ -115,19 +110,21 @@ theorem denseRange_testToC0Ioo [CompleteSpace E] :
   obtain ⟨f, hf_dist⟩ := Metric.denseRange_iff.mp
     (CompactlySupportedContinuousMap.denseRange_toC0 (X := Ioo a b) (E := E))
     ψ (ε / 2) (half_pos hε)
-  let F : C₀(ℝ, E) := PaperLib.ZeroAtInftyContinuousMap.extendZero isOpen_Ioo f.toC0
+  let hopen : Topology.IsOpenEmbedding (Subtype.val : Ioo a b → ℝ) :=
+    isOpen_Ioo.isOpenEmbedding_subtypeVal
+  let F : C₀(ℝ, E) := ZeroAtInftyContinuousMap.extendZero hopen f.toC0
   let K : Set ℝ := Subtype.val '' tsupport (f : Ioo a b → E)
-  have hK_comp : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtype_val
+  have hK_comp : IsCompact K := f.hasCompactSupport.isCompact.image continuous_subtypeVal
   have hF_supp : tsupport (F : ℝ → E) ⊆ K := by
     refine closure_minimal (fun x hx ↦ ?_) hK_comp.isClosed
     by_cases hxI : x ∈ Ioo a b
     · have hfx : f ⟨x, hxI⟩ ≠ 0 := by
-        simpa only [F,
-          PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_mem isOpen_Ioo f.toC0 hxI,
+        simpa only [F, ZeroAtInftyContinuousMap.extendZero_apply hopen f.toC0 ⟨x, hxI⟩,
           CompactlySupportedContinuousMap.toC0_apply] using Function.mem_support.mp hx
       exact ⟨⟨x, hxI⟩, subset_tsupport _ hfx, rfl⟩
     · exact absurd
-        (PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_notMem isOpen_Ioo f.toC0 hxI)
+        (ZeroAtInftyContinuousMap.extendZero_apply_of_notMem_range hopen f.toC0
+          (by simpa only [Subtype.range_coe_subtype, Set.ofPred_mem_eq] using hxI))
         (Function.mem_support.mp hx)
   obtain ⟨δ, hδ, hδ_sub⟩ :=
     hK_comp.exists_cthickening_subset_open isOpen_Ioo (Subtype.coe_image_subset (Ioo a b) _)
@@ -139,7 +136,7 @@ theorem denseRange_testToC0Ioo [CompleteSpace E] :
     refine (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr fun x ↦ ?_
     change ‖testToC0Ioo φ x - f.toC0 x‖ ≤ ε / 4
     rw [testToC0Ioo_apply, CompactlySupportedContinuousMap.toC0_apply, ← dist_eq_norm]
-    simpa only [F, PaperLib.ZeroAtInftyContinuousMap.extendZero_apply_of_mem isOpen_Ioo f.toC0 x.2,
+    simpa only [F, ZeroAtInftyContinuousMap.extendZero_apply hopen f.toC0 x,
       CompactlySupportedContinuousMap.toC0_apply] using hφ_dist (x : ℝ)
   calc dist ψ (testToC0Ioo φ)
       ≤ dist ψ f.toC0 + dist (testToC0Ioo φ) f.toC0 := dist_triangle_right _ _ _
@@ -312,9 +309,9 @@ section BasicAPI
 variable {a b : ℝ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Underlying `L¹((a, b); E)` class of `u : VectorIntervalBV a b E`. -/
-def toL1 (u : VectorIntervalBV a b E) : Lp E 1 (volume.restrict (Ioo a b)) := u.toSubmodule.1
+def toL1 (u : VectorIntervalBV a b E) : Lp E 1 (volume.restrict (Ioo a b)) := u.toSubmodule.val
 
-theorem toL1_def (u : VectorIntervalBV a b E) : u.toL1 = u.toSubmodule.1 := by rfl
+theorem toL1_def (u : VectorIntervalBV a b E) : u.toL1 = u.toSubmodule.val := by rfl
 
 instance : CoeFun (VectorIntervalBV a b E) (fun _ ↦ ℝ → E) := ⟨fun u ↦ u.toL1⟩
 
@@ -351,12 +348,12 @@ theorem coeFn_ofFunction (u : ℝ → E) {q : VectorMeasure.boundedVariationSubm
 /-- Canonical bounded-variation distributional derivative measure `Du` of `u`. -/
 def derivMeasure (u : VectorIntervalBV a b E) :
     VectorMeasure.boundedVariationSubmodule (Ioo a b) E :=
-  u.toSubmodule.2.choose
+  u.toSubmodule.property.choose
 
 /-- `u.derivMeasure` is a distributional derivative of `u` on `(a, b)`. -/
 theorem hasVectorDistributionalDeriv_derivMeasure (u : VectorIntervalBV a b E) :
     HasVectorDistributionalDeriv a b u u.derivMeasure :=
-  u.toSubmodule.2.choose_spec
+  u.toSubmodule.property.choose_spec
 
 @[simp]
 theorem ofFunction_coeFn (u : VectorIntervalBV a b E) :
@@ -594,7 +591,7 @@ section CumulativeMeasure
 variable {a b : ℝ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 private lemma measurableSet_Iio_Ioo (a b t : ℝ) : MeasurableSet {s : Ioo a b | (s : ℝ) < t} :=
-  measurableSet_Iio.preimage measurable_subtype_coe
+  measurableSet_Iio.preimage measurable_subtypeVal
 
 /-- Cumulative primitive `t ↦ q {s ∈ (a, b) | s < t}` of a bounded-variation measure `q`. -/
 def cumulativeMeasure (a b : ℝ)
@@ -650,7 +647,7 @@ private lemma cumulativeMeasure_sub_of_le (a b : ℝ)
     exact ⟨fun hr ↦ (lt_or_ge (r : ℝ) s).imp_right fun hs ↦ ⟨hs, hr⟩,
       fun h ↦ h.elim (fun hr ↦ hr.trans_le hst) And.right⟩
   have hBm : MeasurableSet B :=
-    (measurableSet_Ici.preimage measurable_subtype_coe).inter (measurableSet_Iio_Ioo a b t)
+    (measurableSet_Ici.preimage measurable_subtypeVal).inter (measurableSet_Iio_Ioo a b t)
   rw [cumulativeMeasure_def, cumulativeMeasure_def, hAB_eq,
     (q : VectorMeasure (Ioo a b) E).of_union hAB_disj (measurableSet_Iio_Ioo a b s) hBm,
     add_sub_cancel_left]
@@ -695,7 +692,7 @@ theorem eVariationOn_cumulativeMeasure_univ_le (a b : ℝ)
     simp_rw [h_term]
     rw [Finset.sum_image (fun i hi j hj h ↦ hI_inj hi hj h)]
     exact (Finset.sum_subset (Finset.filter_subset _ _) fun i hi hiI ↦ by
-      simp [show A i = ∅ by simpa [I, hi] using hiI]).symm
+      simp [Set.not_nonempty_iff_eq_empty.mp (by simpa [I, hi] using hiI)]).symm
   rw [h_sum_eq, VectorMeasure.boundedVariationSubmodule.enorm_eq]
   refine VectorMeasure.le_variation (q : VectorMeasure (Ioo a b) E) MeasurableSet.univ
     (fun _ _ ↦ subset_univ _) fun p hp q' hq' hpq ↦ ?_
@@ -738,7 +735,7 @@ theorem hasVectorDistributionalDeriv_cumulativeMeasure [CompleteSpace E]
   have hd_cont : Continuous (deriv (φ : ℝ → E)) := φ.contDiff.continuous_deriv (by simp)
   obtain ⟨C, hC⟩ := hd_cont.bounded_above_of_compact_support φ.hasCompactSupport.deriv
   have hf_meas : MeasurableSet {p : ℝ × Ioo a b | (p.2 : ℝ) < p.1} :=
-    (isOpen_lt (continuous_subtype_val.comp continuous_snd) continuous_fst).measurableSet
+    (isOpen_lt (continuous_subtypeVal.comp continuous_snd) continuous_fst).measurableSet
   have hf_int :
       Integrable (Function.uncurry f) (μ.toSignedMeasure.variation.prod qm.variation) := by
     refine Integrable.of_bound ?_ C (ae_of_all _ fun ⟨t, s⟩ ↦ ?_)
@@ -774,10 +771,11 @@ theorem hasVectorDistributionalDeriv_cumulativeMeasure [CompleteSpace E]
         ext t; simp [f, indicator]
       have h_inter : Ioo a b ∩ Ioi (s : ℝ) = Ioo (s : ℝ) b := by
         ext t; simp only [mem_inter_iff, mem_Ioo, mem_Ioi]
-        exact ⟨fun ⟨⟨_, htb⟩, hst⟩ ↦ ⟨hst, htb⟩, fun ⟨hst, htb⟩ ↦ ⟨⟨s.2.1.trans hst, htb⟩, hst⟩⟩
+        exact ⟨fun ⟨⟨_, htb⟩, hst⟩ ↦ ⟨hst, htb⟩,
+          fun ⟨hst, htb⟩ ↦ ⟨⟨s.property.1.trans hst, htb⟩, hst⟩⟩
       have hφb : φ b = 0 := φ.zero_on_compl (by simp)
       rw [h_ind, setIntegral_indicator measurableSet_Ioi, h_inter,
-        setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le s.2.2.le,
+        setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le s.property.2.le,
         intervalIntegral.integral_eq_sub_of_hasDerivAt
           (fun t _ ↦ (φ.contDiff.differentiable (by simp) t).hasDerivAt)
           (hd_cont.intervalIntegrable _ _),

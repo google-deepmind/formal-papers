@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import PaperLib.AlgebraicGeometry.LineBundle.GeneratingSection.LinearMap
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 
@@ -27,11 +28,15 @@ $X_{v(m_1)} \cap X_{v(m_2)}$.
   generating pair $(\mathcal{O}(1), \alpha_M)$.
 * `TauCeti.AlgebraicGeometry.away_sym_ringHom_ext`: ring-homomorphism extensionality out of
   $(\mathrm{Sym}_R M)_{(\iota(m_0))}$ on scalars $r \in R$ and degree-zero generator ratios.
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionRatio`,
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionRatio_eq`,
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionRatio_add`,
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionRatio_base_smul`,
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionRatio_hom_app`,
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.overlapRatioUnit`,
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.overlapRatioUnit_val`, and
-  `TauCeti.AlgebraicGeometry.InvertibleSheaf.overlapRatioUnit_inv`: unique coordinate ratio regular
-  functions and transition units on nonvanishing loci.
+  `TauCeti.AlgebraicGeometry.InvertibleSheaf.overlapRatioUnit_inv`: linearity, isomorphism
+  invariance, and transition units for `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionRatio` on
+  nonvanishing loci.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.chartSymRingHom`,
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.chartAwayHom`,
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.existsUnique_chartAwayHom`,
@@ -173,78 +178,30 @@ namespace InvertibleSheaf
 
 variable {R} {X : Scheme.{u}} [Scheme.Over X (Spec (.of R))]
 
-/-- For global sections $s, t \in \Gamma(X, \mathcal{L})$ and $U \le X_s$, the unique regular
-function $r \in \Gamma(X, U)$ satisfying $t|_U = r \cdot s|_U$. -/
-@[no_expose]
-def sectionRatio (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) : Γ(X, U) :=
-  (Scheme.Modules.surjective_smul_of_le_nonvanishingLocus
-    (s := L.obj.presheaf.map U.leTop.op s)
-    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact le_inf le_rfl hU)
-    (L.obj.presheaf.map U.leTop.op t)).choose
-
-/-- Defining scalar-multiplication identity $r_{t, s} \cdot s|_U = t|_U$ for `sectionRatio`. -/
-@[simp]
-theorem sectionRatio_smul (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) :
-    sectionRatio L s t hU • L.obj.presheaf.map U.leTop.op s =
-      L.obj.presheaf.map U.leTop.op t :=
-  (Scheme.Modules.surjective_smul_of_le_nonvanishingLocus
-    (s := L.obj.presheaf.map U.leTop.op s)
-    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact le_inf le_rfl hU)
-    (L.obj.presheaf.map U.leTop.op t)).choose_spec
-
-/-- Uniqueness of `sectionRatio`: any regular function $r \in \Gamma(X, U)$ satisfying
-$r \cdot s|_U = t|_U$ equals `sectionRatio L s t hU`. -/
-theorem eq_sectionRatio_of_smul_eq (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) {r : Γ(X, U)}
-    (hr : r • L.obj.presheaf.map U.leTop.op s = L.obj.presheaf.map U.leTop.op t) :
-    r = sectionRatio L s t hU :=
-  Scheme.Modules.injective_smul_of_le_nonvanishingLocus
-    (s := L.obj.presheaf.map U.leTop.op s)
-    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact le_inf le_rfl hU)
-    (hr.trans (sectionRatio_smul L s t hU).symm)
-
-/-- The ratio of a global section with itself on $U \le X_s$ is $1$. -/
-@[simp]
-theorem sectionRatio_self (L : InvertibleSheaf X) (s : Γ(L.obj, ⊤)) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) : sectionRatio L s s hU = 1 :=
-  (eq_sectionRatio_of_smul_eq L s s hU (one_smul _ _)).symm
+/-- `sectionRatio` depends only on the basis and numerator sections, not on the indexing family. -/
+theorem sectionRatio_eq {I : Type u} (L : InvertibleSheaf X) (s : I → Γ(L.obj, ⊤)) (i j : I) :
+    L.sectionRatio s i j = L.sectionRatio (fun x ↦ x) (s i) (s j) :=
+  (L.eq_sectionRatio_iff (fun x ↦ x) (s i) (s j) (L.sectionRatio s i j)).2 <| by
+    simpa only [sectionOnNonvanishing_def] using L.sectionRatio_smul s i j
 
 /-- `sectionRatio` is additive in the numerator section. -/
-theorem sectionRatio_add (L : InvertibleSheaf X) (s t₁ t₂ : Γ(L.obj, ⊤)) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) :
-    sectionRatio L s (t₁ + t₂) hU = sectionRatio L s t₁ hU + sectionRatio L s t₂ hU :=
-  (eq_sectionRatio_of_smul_eq L s (t₁ + t₂) hU <| by
-    rw [add_smul, sectionRatio_smul, sectionRatio_smul, ← map_add]).symm
+theorem sectionRatio_add (L : InvertibleSheaf X) (s t₁ t₂ : Γ(L.obj, ⊤)) :
+    L.sectionRatio (fun x ↦ x) s (t₁ + t₂) =
+      L.sectionRatio (fun x ↦ x) s t₁ + L.sectionRatio (fun x ↦ x) s t₂ :=
+  ((L.eq_sectionRatio_iff (fun x ↦ x) s (t₁ + t₂) _).2 <| by
+    rw [add_smul, L.sectionRatio_smul, L.sectionRatio_smul, sectionOnNonvanishing_def,
+      sectionOnNonvanishing_def, sectionOnNonvanishing_def, map_add]).symm
 
 /-- `sectionRatio` is $R$-linear in the numerator section. -/
-theorem sectionRatio_base_smul (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) (c : R) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) :
-    sectionRatio L s (c • t) hU =
-      (X.baseRingToStructurePresheaf R).app (op U) c * sectionRatio L s t hU :=
-  (eq_sectionRatio_of_smul_eq L s (c • t) hU <| by
-    rw [mul_smul, sectionRatio_smul,
+theorem sectionRatio_base_smul (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) (c : R) :
+    L.sectionRatio (fun x ↦ x) s (c • t) =
+      (X.baseRingToStructurePresheaf R).app (op (L.obj.nonvanishingLocus s)) c *
+        L.sectionRatio (fun x ↦ x) s t :=
+  ((L.eq_sectionRatio_iff (fun x ↦ x) s (c • t) _).2 <| by
+    rw [mul_smul, L.sectionRatio_smul, sectionOnNonvanishing_def, sectionOnNonvanishing_def,
       Scheme.Modules.base_smul_globalSections_eq_baseRingToStructurePresheaf_smul,
-      Scheme.Modules.presheaf_map_baseRingToStructurePresheaf_smul R L.obj U.leTop c t]).symm
-
-/-- `sectionRatio` commutes with restriction to smaller open subsets $W \le U$. -/
-theorem sectionRatio_res (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) {U W : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) (i : W ⟶ U) :
-    X.presheaf.map i.op (sectionRatio L s t hU) = sectionRatio L s t (i.le.trans hU) := by
-  refine eq_sectionRatio_of_smul_eq L s t (i.le.trans hU) ?_
-  have h := congrArg (L.obj.presheaf.map i.op) (sectionRatio_smul L s t hU)
-  rwa [L.obj.map_smul, ← L.obj.presheaf.map_comp_apply, ← L.obj.presheaf.map_comp_apply,
-    ← op_comp, Subsingleton.elim (i ≫ U.leTop) W.leTop] at h
-
-/-- The basic open of `sectionRatio L s t hU` inside $U$ is $U \cap X_t$. -/
-theorem basicOpen_sectionRatio (L : InvertibleSheaf X) (s t : Γ(L.obj, ⊤)) {U : X.Opens}
-    (hU : U ≤ L.obj.nonvanishingLocus s) :
-    X.basicOpen (sectionRatio L s t hU) = U ⊓ L.obj.nonvanishingLocus t := by
-  have h := congrArg L.obj.nonvanishingLocus (sectionRatio_smul L s t hU)
-  rwa [Scheme.Modules.nonvanishingLocus_smul, Scheme.Modules.nonvanishingLocus_map,
-    Scheme.Modules.nonvanishingLocus_map, inf_eq_left.mpr hU,
-    inf_eq_left.mpr (X.basicOpen_le _)] at h
+      Scheme.Modules.presheaf_map_baseRingToStructurePresheaf_smul R L.obj
+        (L.obj.nonvanishingLocus s).leTop c t]).symm
 
 /-- An isomorphism of invertible sheaves preserves the nonvanishing locus of global sections. -/
 theorem nonvanishingLocus_iso_hom_app {L₁ L₂ : InvertibleSheaf X} (φ : L₁ ≅ L₂)
@@ -259,43 +216,40 @@ theorem nonvanishingLocus_iso_hom_app {L₁ L₂ : InvertibleSheaf X} (φ : L₁
 /-- `sectionRatio` is invariant under isomorphisms of invertible sheaves. -/
 theorem sectionRatio_hom_app {L₁ L₂ : InvertibleSheaf X} (φ : L₁ ≅ L₂) (s t : Γ(L₁.obj, ⊤))
     {U : X.Opens} (hU : U ≤ L₁.obj.nonvanishingLocus s) :
-    sectionRatio L₂ (φ.hom.hom.app ⊤ s) (φ.hom.hom.app ⊤ t)
-      (hU.trans_eq (nonvanishingLocus_iso_hom_app φ s).symm) = sectionRatio L₁ s t hU := by
-  apply Eq.symm; refine eq_sectionRatio_of_smul_eq L₂ _ _ _ ?_
+    X.presheaf.map (homOfLE (hU.trans_eq (nonvanishingLocus_iso_hom_app φ s).symm)).op
+        (L₂.sectionRatio (fun x ↦ x) (φ.hom.hom.app ⊤ s) (φ.hom.hom.app ⊤ t)) =
+      X.presheaf.map (homOfLE hU).op (L₁.sectionRatio (fun x ↦ x) s t) := by
+  apply Eq.symm; refine (L₂.eq_map_sectionRatio_iff (fun x ↦ x) _ _ _ _).2 ?_
   have hnat (u : Γ(L₁.obj, ⊤)) : L₂.obj.presheaf.map U.leTop.op (φ.hom.hom.app ⊤ u) =
       φ.hom.hom.app U (L₁.obj.presheaf.map U.leTop.op u) :=
     (φ.hom.hom.mapPresheaf.naturality_apply U.leTop.op u).symm
-  rw [hnat, hnat, ← Scheme.Modules.Hom.app_smul, sectionRatio_smul]
+  rw [hnat, hnat, ← Scheme.Modules.Hom.app_smul, L₁.map_sectionRatio_smul (fun x ↦ x) s t hU]
 
 /-- Mutual transition ratio unit in $\Gamma(X, W)^\times$ on $W \le X_{s_1} \cap X_{s_2}$. -/
 def overlapRatioUnit (L : InvertibleSheaf X) (s₁ s₂ : Γ(L.obj, ⊤)) {W : X.Opens}
     (h₁ : W ≤ L.obj.nonvanishingLocus s₁) (h₂ : W ≤ L.obj.nonvanishingLocus s₂) : Γ(X, W)ˣ where
-  val := sectionRatio L s₂ s₁ h₂
-  inv := sectionRatio L s₁ s₂ h₁
-  val_inv := Scheme.Modules.injective_smul_of_le_nonvanishingLocus
-    (s := L.obj.presheaf.map W.leTop.op s₁)
-    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact le_inf le_rfl h₁)
-    ((mul_smul _ _ _).trans ((congrArg (_ • ·) (sectionRatio_smul L s₁ s₂ h₁)).trans
-      ((sectionRatio_smul L s₂ s₁ h₂).trans (one_smul _ _).symm)))
-  inv_val := Scheme.Modules.injective_smul_of_le_nonvanishingLocus
-    (s := L.obj.presheaf.map W.leTop.op s₂)
-    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact le_inf le_rfl h₂)
-    ((mul_smul _ _ _).trans ((congrArg (_ • ·) (sectionRatio_smul L s₂ s₁ h₂)).trans
-      ((sectionRatio_smul L s₁ s₂ h₁).trans (one_smul _ _).symm)))
+  val := X.presheaf.map (homOfLE h₂).op (L.sectionRatio (fun x ↦ x) s₂ s₁)
+  inv := X.presheaf.map (homOfLE h₁).op (L.sectionRatio (fun x ↦ x) s₁ s₂)
+  val_inv := by
+    rw [L.sectionRatio_mul_sectionRatio (fun x ↦ x) s₁ s₂ s₂ h₁ h₂, L.sectionRatio_self, map_one]
+  inv_val := by
+    rw [L.sectionRatio_mul_sectionRatio (fun x ↦ x) s₂ s₁ s₁ h₂ h₁, L.sectionRatio_self, map_one]
 
-/-- The underlying regular function of `overlapRatioUnit L s₁ s₂ h₁ h₂` is
-`sectionRatio L s₂ s₁ h₂`. -/
+/-- The underlying regular function of `overlapRatioUnit L s₁ s₂ h₁ h₂` is the restriction of
+`L.sectionRatio (fun x ↦ x) s₂ s₁`. -/
 @[simp, grind =]
 theorem overlapRatioUnit_val (L : InvertibleSheaf X) (s₁ s₂ : Γ(L.obj, ⊤)) {W : X.Opens}
     (h₁ : W ≤ L.obj.nonvanishingLocus s₁) (h₂ : W ≤ L.obj.nonvanishingLocus s₂) :
-    (overlapRatioUnit L s₁ s₂ h₁ h₂ : Γ(X, W)) = sectionRatio L s₂ s₁ h₂ := rfl
+    (overlapRatioUnit L s₁ s₂ h₁ h₂ : Γ(X, W)) =
+      X.presheaf.map (homOfLE h₂).op (L.sectionRatio (fun x ↦ x) s₂ s₁) := rfl
 
-/-- The inverse regular function of `overlapRatioUnit L s₁ s₂ h₁ h₂` is
-`sectionRatio L s₁ s₂ h₁`. -/
+/-- The inverse regular function of `overlapRatioUnit L s₁ s₂ h₁ h₂` is the restriction of
+`L.sectionRatio (fun x ↦ x) s₁ s₂`. -/
 @[simp, grind =]
 theorem overlapRatioUnit_inv (L : InvertibleSheaf X) (s₁ s₂ : Γ(L.obj, ⊤)) {W : X.Opens}
     (h₁ : W ≤ L.obj.nonvanishingLocus s₁) (h₂ : W ≤ L.obj.nonvanishingLocus s₂) :
-    (↑(overlapRatioUnit L s₁ s₂ h₁ h₂)⁻¹ : Γ(X, W)) = sectionRatio L s₁ s₂ h₁ := rfl
+    (↑(overlapRatioUnit L s₁ s₂ h₁ h₂)⁻¹ : Γ(X, W)) =
+      X.presheaf.map (homOfLE h₁).op (L.sectionRatio (fun x ↦ x) s₁ s₂) := rfl
 
 variable (R) in
 /-- On $U_m = X_{v(m)}$, the $R$-algebra homomorphism $\Phi_{v, m} : \mathrm{Sym}_R M \to
@@ -305,17 +259,17 @@ def chartSymRingHom (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (m 
   let U := L.obj.nonvanishingLocus (v m)
   let _ : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   (SymmetricAlgebra.lift
-    ({ toFun := fun m' ↦ sectionRatio L (v m) (v m') le_rfl
-       map_add' := fun m₁ m₂ ↦ by rw [map_add, sectionRatio_add]
+    ({ toFun := fun m' ↦ L.sectionRatio (fun x ↦ x) (v m) (v m')
+       map_add' := fun m₁ m₂ ↦ by rw [map_add, L.sectionRatio_add]
        map_smul' := fun r m' ↦ by
-         rw [RingHom.id_apply, map_smul, sectionRatio_base_smul]; rfl } :
+         rw [RingHom.id_apply, map_smul, L.sectionRatio_base_smul]; rfl } :
       M →ₗ[R] Γ(X, U))).toRingHom
 
 /-- Value of `chartSymRingHom` on a degree-one generator $\iota(m')$. -/
 @[simp]
 theorem chartSymRingHom_ι (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (m m' : M) :
     chartSymRingHom R L v m (SymmetricAlgebra.ι R M m') =
-      sectionRatio L (v m) (v m') le_rfl := by
+      L.sectionRatio (fun x ↦ x) (v m) (v m') := by
   let U := L.obj.nonvanishingLocus (v m)
   let _ : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   exact SymmetricAlgebra.lift_ι_apply _ m'
@@ -333,12 +287,12 @@ theorem chartSymRingHom_algebraMap (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L
 /-- `chartSymRingHom R L v m` maps $\iota(m)$ to a unit. -/
 theorem isUnit_chartSymRingHom_self (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (m : M) :
     IsUnit (chartSymRingHom R L v m (SymmetricAlgebra.ι R M m)) := by
-  rw [chartSymRingHom_ι, sectionRatio_self]; exact isUnit_one
+  rw [chartSymRingHom_ι, L.sectionRatio_self]; exact isUnit_one
 
 variable (R) in
 /-- The degree-zero homogeneous localization homomorphism
-$\theta_{v, m} : (\mathrm{Sym}_R M)_{(\iota(m))} \to \Gamma(X, X_{v(m)})$
-(`\label{lem:lb-generating-iso-unique}`, part (b)). -/
+$\theta_{v, m}: (\mathrm{Sym}_R M)_{(\iota(m))} \to \Gamma(X, X_{v(m)})$
+( part (b)). -/
 def chartAwayHom (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (m : M) :
     Away 𝒜 (SymmetricAlgebra.ι R M m) →+* Γ(X, L.obj.nonvanishingLocus (v m)) :=
   Away.lift 𝒜 (chartSymRingHom R L v m) (isUnit_chartSymRingHom_self L v m)
@@ -356,7 +310,7 @@ theorem chartAwayHom_mk (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤))
         (Away.mk 𝒜 (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R M m) k a ha) =
       chartSymRingHom R L v m a := by
   have hu : (isUnit_chartSymRingHom_self (R := R) L v m).unit = 1 :=
-    Units.ext (by rw [IsUnit.unit_spec, chartSymRingHom_ι, sectionRatio_self, Units.val_one])
+    Units.ext (by rw [IsUnit.unit_spec, chartSymRingHom_ι, L.sectionRatio_self, Units.val_one])
   rw [chartAwayHom_def, Away.lift_mk, hu, one_pow, inv_one, Units.val_one, mul_one]
 
 /-- Evaluation of `chartAwayHom` on a degree-zero generator ratio $\iota(m') / \iota(m)$. -/
@@ -364,7 +318,7 @@ theorem chartAwayHom_mk_ι (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, �
     chartAwayHom R L v m
         (Away.mk 𝒜 (TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule R M m) 1
           (SymmetricAlgebra.ι R M m') (by simp)) =
-      sectionRatio L (v m) (v m') le_rfl := by
+      L.sectionRatio (fun x ↦ x) (v m) (v m') := by
   rw [chartAwayHom_mk, chartSymRingHom_ι]
 
 /-- Compatibility of `chartAwayHom` with scalars $r \in R$. -/
@@ -375,8 +329,8 @@ theorem chartAwayHom_algebraMap (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.ob
   rw [chartAwayHom_def, Away.lift_algebraMap, SetLike.GradeZero.coe_algebraMap,
     chartSymRingHom_algebraMap]
 
-/-- Existence and uniqueness of $\theta_{v, m} : (\mathrm{Sym}_R M)_{(\iota(m))} \to
-\Gamma(X, X_{v(m)})$ (`\label{lem:lb-generating-iso-unique}`, part (b)). -/
+/-- Existence and uniqueness of $\theta_{v, m}: (\mathrm{Sym}_R M)_{(\iota(m))} \to
+\Gamma(X, X_{v(m)})$ ( part (b)). -/
 theorem existsUnique_chartAwayHom (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (m : M) :
     ∃! θ : Away 𝒜 (SymmetricAlgebra.ι R M m) →+* Γ(X, L.obj.nonvanishingLocus (v m)),
       (∀ r : R, θ (algebraMap (𝒜 0) _ (algebraMap R (𝒜 0) r)) =
@@ -387,10 +341,13 @@ theorem existsUnique_chartAwayHom (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.
           L.obj.presheaf.map (L.obj.nonvanishingLocus (v m)).leTop.op (v m) =
         L.obj.presheaf.map (L.obj.nonvanishingLocus (v m)).leTop.op (v m') :=
   ⟨chartAwayHom R L v m,
-    ⟨chartAwayHom_algebraMap L v m, fun m' ↦ by rw [chartAwayHom_mk_ι, sectionRatio_smul]⟩,
+    ⟨chartAwayHom_algebraMap L v m, fun m' ↦ by
+      rw [chartAwayHom_mk_ι]
+      simpa only [sectionOnNonvanishing_def] using L.sectionRatio_smul (fun x ↦ x) (v m) (v m')⟩,
     fun θ ⟨hθ0, hθ1⟩ ↦ away_sym_ringHom_ext R θ (chartAwayHom R L v m)
       (fun r ↦ (hθ0 r).trans (chartAwayHom_algebraMap L v m r).symm)
-      fun m' ↦ (eq_sectionRatio_of_smul_eq L (v m) (v m') le_rfl (hθ1 m')).trans
+      fun m' ↦ ((L.eq_sectionRatio_iff (fun x ↦ x) (v m) (v m') _).2
+        (by simpa only [sectionOnNonvanishing_def] using hθ1 m')).trans
         (chartAwayHom_mk_ι L v m m').symm⟩
 
 variable (R) in
@@ -455,11 +412,11 @@ theorem chartMorphism_preimage_basicOpen_ι (L : InvertibleSheaf X) (v : M →�
     HomogeneousLocalization.val_injective _ (by rw [Away.val_mk, Away.val_mk]; simp only [pow_one])
   change (L.obj.nonvanishingLocus (v m)).toSpecΓ ⁻¹ᵁ
       PrimeSpectrum.basicOpen (chartAwayHom R L v m (Away.isLocalizationElem hm hm')) = _
-  rw [helem, chartAwayHom_mk_ι, Scheme.Opens.toSpecΓ_preimage_basicOpen, basicOpen_sectionRatio]
+  rw [helem, chartAwayHom_mk_ι, Scheme.Opens.toSpecΓ_preimage_basicOpen, L.basicOpen_sectionRatio]
   ext ⟨x, hx⟩; exact ⟨fun h ↦ h.2, fun h ↦ ⟨hx, h⟩⟩
 
 /-- On every overlap $X_{v(m_1)} \cap X_{v(m_2)}$, the induced chart morphisms agree
-(`\label{lem:lb-generating-iso-unique}`, part (b)). -/
+( part (b)). -/
 theorem homOfLE_chartMorphism_eq (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (m₁ m₂ : M) :
     let U₁ := L.obj.nonvanishingLocus (v m₁)
     let U₂ := L.obj.nonvanishingLocus (v m₂)
@@ -496,11 +453,10 @@ theorem homOfLE_chartMorphism_eq (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.o
   have hc_gen (m : M) :
       φ₂ (SymmetricAlgebra.ι R M m) = (c : Γ(X, W)) * φ₁ (SymmetricAlgebra.ι R M m) := by
     change X.presheaf.map i₂.op (chartSymRingHom R L v m₂ (SymmetricAlgebra.ι R M m)) =
-      sectionRatio L (v m₂) (v m₁) inf_le_right *
+      X.presheaf.map i₂.op (L.sectionRatio (fun x ↦ x) (v m₂) (v m₁)) *
         X.presheaf.map i₁.op (chartSymRingHom R L v m₁ (SymmetricAlgebra.ι R M m))
-    rw [chartSymRingHom_ι, chartSymRingHom_ι, sectionRatio_res, sectionRatio_res]
-    exact (eq_sectionRatio_of_smul_eq L (v m₂) (v m) inf_le_right <| by
-      rw [mul_comm, mul_smul, sectionRatio_smul, sectionRatio_smul]).symm
+    rw [chartSymRingHom_ι, chartSymRingHom_ι,
+      L.sectionRatio_mul_sectionRatio (fun x ↦ x) (v m₁) (v m₂) (v m) inf_le_left inf_le_right]
   have hc_hom : ∀ d, ∀ a ∈ 𝒜 d, φ₂ a = (c : Γ(X, W)) ^ d * φ₁ a := by
     let _ : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W)).hom.toAlgebra
     let ψ₁ : SymmetricAlgebra R M →ₐ[R] Γ(X, W) :=

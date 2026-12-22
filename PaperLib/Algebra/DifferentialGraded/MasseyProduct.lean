@@ -49,6 +49,11 @@ $\mathbb{Z}$-graded differential graded $R$-algebras (`TauCeti.IsDGAlgebra`):
   `TauCeti.IsDGAlgebra.baseChangeCohomologyMap_mem_masseyProduct`,
   `TauCeti.IsDGAlgebra.IsMasseyTrivial.baseChange`,
   `TauCeti.IsDGAlgebra.isMasseyTrivial_baseChange_iff_of_isAlgClosed`.
+
+## References
+
+* Aleksandar Milivojevic, *On the behavior of Massey products under field extension*,
+  arXiv:2304.10296 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -674,7 +679,8 @@ noncomputable def baseChangeCohomologyMap (S : Type uS) [CommRing S] [Algebra R 
     ((Ideal.Quotient.mk (hA.baseChange S).boundaries.asIdeal).comp
       { toFun := fun c ↦
           ⟨(1 : S) ⊗ₜ[R] (c : A), (hA.baseChange S).mem_cycles.mpr
-            (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.2, TensorProduct.tmul_zero])⟩
+            (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.property,
+                TensorProduct.tmul_zero])⟩
         map_one' := Subtype.ext (by simp [Algebra.TensorProduct.one_def])
         map_mul' := fun c₁ c₂ ↦ Subtype.ext (by
           simp [Algebra.TensorProduct.tmul_mul_tmul])
@@ -696,7 +702,8 @@ theorem baseChangeCohomologyMap_mk (S : Type uS) [CommRing S] [Algebra R S]
     hA.baseChangeCohomologyMap S (Ideal.Quotient.mk hA.boundaries.asIdeal c) =
       Ideal.Quotient.mk (hA.baseChange S).boundaries.asIdeal
         ⟨(1 : S) ⊗ₜ[R] (c : A), (hA.baseChange S).mem_cycles.mpr
-          (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.2, TensorProduct.tmul_zero])⟩ :=
+          (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.property,
+              TensorProduct.tmul_zero])⟩ :=
   rfl
 
 /-- Base change of an `n`-fold Massey defining system along `a ↦ 1 ⊗ₜ[R] a`. -/
@@ -778,7 +785,7 @@ private theorem exists_field_retraction_k :
   let e : K ≃ₗ[K] LinearMap.range f1 := LinearEquiv.ofInjective f1 hinj
   obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl (LinearMap.range f1)
   refine ⟨e.symm.toLinearMap.comp (Submodule.projectionOnto (LinearMap.range f1) Q hQ), ?_⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hmem : (1 : F) ∈ LinearMap.range f1 := ⟨1, by simp [f1]⟩
   have hproj : Submodule.projectionOnto (LinearMap.range f1) Q hQ (1 : F) = ⟨1, hmem⟩ :=
     Submodule.projectionOnto_apply_left hQ ⟨1, hmem⟩
@@ -792,7 +799,7 @@ private lemma proj_range_baseChange (hA : IsDGAlgebra 𝒜 d)
   obtain ⟨β, hβ⟩ := hrange
   refine ⟨GradedRing.proj (fun q ↦ (𝒜 q).baseChange F) (p - 1) β, ?_, ?_⟩
   · rw [GradedRing.proj_apply]
-    exact (DirectSum.decompose (fun q ↦ (𝒜 q).baseChange F) β (p - 1)).2
+    exact (DirectSum.decompose (fun q ↦ (𝒜 q).baseChange F) β (p - 1)).property
   · have hcomm :
         GradedRing.proj (fun q ↦ (𝒜 q).baseChange F) p (d.baseChange F β) =
           d.baseChange F (GradedRing.proj (fun q ↦ (𝒜 q).baseChange F) (p - 1) β) := by
@@ -823,7 +830,7 @@ private lemma lift_homogeneous_cycle_baseChange (hA : IsDGAlgebra 𝒜 d)
     clear hx
     induction y with
     | tmul c y =>
-      simpa [Submodule.coe_toBaseChange_tmul, proj] using Submodule.smul_mem _ (π c) y.2
+      simpa [Submodule.coe_toBaseChange_tmul, proj] using Submodule.smul_mem _ (π c) y.property
     | add x y hx hy =>
       simp only [Submodule.coe_add, map_add]
       exact add_mem hx hy
@@ -835,7 +842,7 @@ private lemma lift_homogeneous_cycle_baseChange (hA : IsDGAlgebra 𝒜 d)
   have hsub' : (1 : F) ⊗ₜ[K] (c : A) - b' ∈ LinearMap.range (d.baseChange F) := by
     have h0 : Ideal.Quotient.mk (hA.baseChange F).boundaries.asIdeal
         (⟨(1 : F) ⊗ₜ[K] (c : A), (hA.baseChange F).mem_cycles.mpr
-          (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.2,
+          (by rw [LinearMap.baseChange_tmul, hA.mem_cycles.mp c.property,
             TensorProduct.tmul_zero])⟩ -
           ⟨b', (hA.baseChange F).mem_cycles.mpr hdb'⟩) = 0 := by
       rw [map_sub, ← baseChangeCohomologyMap_mk, hc, hcl', sub_self]
@@ -915,7 +922,7 @@ private lemma eq_zero_of_coordLinearMap_eq_zero (hfin : ∀ p : ℤ, FiniteDimen
     LinearMap.comp_apply, projLinearMapK_of_mem, Module.Basis.coord_apply,
     Module.Basis.repr_self, Finsupp.single_apply, apply_ite (algebraMap K R'),
     map_one, map_zero, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hm
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hm
   exact hm
 
 private abbrev MasseyPolyVar (𝒜 : ℤ → Submodule K A)
@@ -1054,7 +1061,7 @@ private lemma decodeU_mem (hfin : ∀ p : ℤ, FiniteDimensional K (𝒜 p))
     (ξ : MasseyPolyVar 𝒜 hn deg → R') (i : Fin n) :
     decodeU hfin hn deg R' ξ i ∈ (𝒜 (deg i - 1)).baseChange R' :=
   Submodule.sum_mem _ fun m _ ↦ Submodule.smul_mem _ _
-    (Submodule.tmul_mem_baseChange_of_mem (1 : R') (degBasis hfin _ m).2)
+    (Submodule.tmul_mem_baseChange_of_mem (1 : R') (degBasis hfin _ m).property)
 
 omit [GradedAlgebra 𝒜] in
 private lemma decodeA_mem (hfin : ∀ p : ℤ, FiniteDimensional K (𝒜 p))
@@ -1063,7 +1070,7 @@ private lemma decodeA_mem (hfin : ∀ p : ℤ, FiniteDimensional K (𝒜 p))
     (ξ : MasseyPolyVar 𝒜 hn deg → R') (i j : Fin n) :
     decodeA hfin hn deg R' ξ i j ∈ (𝒜 (masseyDegree deg i j)).baseChange R' :=
   Submodule.sum_mem _ fun m _ ↦ Submodule.smul_mem _ _
-    (Submodule.tmul_mem_baseChange_of_mem (1 : R') (degBasis hfin _ m).2)
+    (Submodule.tmul_mem_baseChange_of_mem (1 : R') (degBasis hfin _ m).property)
 
 omit [GradedAlgebra 𝒜] in
 private lemma decodeW_mem (hfin : ∀ p : ℤ, FiniteDimensional K (𝒜 p))
@@ -1074,7 +1081,7 @@ private lemma decodeW_mem (hfin : ∀ p : ℤ, FiniteDimensional K (𝒜 p))
       (𝒜 (masseyDegree deg ⟨0, by omega⟩ ⟨n - 1, by omega⟩)).baseChange R' :=
   Submodule.sum_mem _ fun m _ ↦ Submodule.smul_mem _ _
     (Submodule.tmul_mem_baseChange_of_mem (1 : R')
-      (degBasis hfin (masseyDegree deg ⟨0, by omega⟩ ⟨n - 1, by omega⟩) m).2)
+      (degBasis hfin (masseyDegree deg ⟨0, by omega⟩ ⟨n - 1, by omega⟩) m).property)
 
 private lemma lid_baseChange_d (x : K ⊗[K] A) :
     (TensorProduct.lid K A) (d.baseChange K x) = d ((TensorProduct.lid K A) x) := by
@@ -1101,7 +1108,7 @@ private lemma lid_mem_of_baseChange {p : ℤ} {x : K ⊗[K] A} (hx : x ∈ (𝒜
   clear hx
   induction y with
   | tmul c y =>
-    simpa [Submodule.coe_toBaseChange_tmul] using Submodule.smul_mem _ c y.2
+    simpa [Submodule.coe_toBaseChange_tmul] using Submodule.smul_mem _ c y.property
   | add x y hx hy =>
     simp only [Submodule.coe_add, map_add]
     exact add_mem hx hy
@@ -1119,7 +1126,7 @@ private lemma baseChange_mul_mem {p q : ℤ} {x y : K ⊗[K] A}
       simp only [Submodule.coe_toBaseChange_tmul, Algebra.TensorProduct.tmul_mul_tmul]
       rw [← smul_eq_mul, ← TensorProduct.smul_tmul']
       exact Submodule.smul_mem _ _
-        (Submodule.tmul_mem_baseChange_of_mem _ (SetLike.mul_mem_graded a₁.2 a₂.2))
+        (Submodule.tmul_mem_baseChange_of_mem _ (SetLike.mul_mem_graded a₁.property a₂.property))
     | add y₁ y₂ hy₁ hy₂ =>
       rw [map_add, Submodule.coe_add, mul_add]
       exact add_mem hy₁ hy₂
@@ -1260,11 +1267,12 @@ theorem isMasseyTrivial_baseChange_iff_of_isAlgClosed [IsAlgClosed K]
           simp [h1]
     have hnot_top : Ideal.span S ≠ (⊤ : Ideal (MvPolynomial (MasseyPolyVar 𝒜 hn deg) K)) := by
       intro htop
-      have hle : Ideal.span S ≤ RingHom.ker (MvPolynomial.aeval ξF) :=
+      have hle : Ideal.span S ≤ RingHom.ker (MvPolynomial.aeval (R := K) ξF).toRingHom :=
         Ideal.span_le.mpr fun P hP ↦ hzero_F P hP
       rw [htop] at hle
       have h1 :
-          (1 : MvPolynomial (MasseyPolyVar 𝒜 hn deg) K) ∈ RingHom.ker (MvPolynomial.aeval ξF) :=
+          (1 : MvPolynomial (MasseyPolyVar 𝒜 hn deg) K) ∈
+            RingHom.ker (MvPolynomial.aeval (R := K) ξF).toRingHom :=
         hle Submodule.mem_top
       rw [RingHom.mem_ker, map_one] at h1
       exact one_ne_zero h1

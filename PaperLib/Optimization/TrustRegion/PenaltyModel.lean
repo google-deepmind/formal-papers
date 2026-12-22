@@ -31,6 +31,12 @@ stationarity theory on finite-dimensional Euclidean spaces `EuclideanSpace ‚Ñù Œ
   `Optimization.isPSLPSubproblemOptimal_iff_isMinOn`,
   `Optimization.pslpPredRed_nonneg_of_isPSLPSubproblemOptimal`,
   `Optimization.isL1PenaltyBoxStationary_iff_pslpOptPredRed_eq_zero`.
+
+## References
+
+* Rahul Ranjan Jha, Anamika Dubey, *Network-Level Optimization for Unbalanced Power Distribution
+  System: Approximation and Relaxation*, arXiv:2103.00692 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

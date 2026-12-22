@@ -42,7 +42,7 @@ meromorphically/analytically continued across the vertical line $\mathrm{Re}(s) 
   divergence in `ℝ≥0∞`, and unconditional lower-bound transfer to $\mathrm{Re}(s) = 1$.
 -/
 
-@[expose] public section
+public section
 
 open Complex Real Set Filter MeasureTheory intervalIntegral PaperLib.DirichletEta
 open scoped Topology ENNReal
@@ -68,7 +68,8 @@ noncomputable def lerchExpSum (α : ℝ) (N : ℕ) : ℂ :=
 
 /-- Definitional unfolding of `lerchExpSum`. -/
 theorem lerchExpSum_def (α : ℝ) (N : ℕ) :
-    lerchExpSum α N = ∑ k ∈ Finset.range N, Complex.exp (2 * (π : ℂ) * I * (α : ℂ)) ^ k := rfl
+    lerchExpSum α N = ∑ k ∈ Finset.range N, Complex.exp (2 * (π : ℂ) * I * (α : ℂ)) ^ k := by
+  rw [lerchExpSum]
 
 @[simp, grind =] theorem lerchExpSum_zero (α : ℝ) : lerchExpSum α 0 = 0 := by simp [lerchExpSum]
 
@@ -139,7 +140,7 @@ theorem lerchZeta_def (α β : ℝ) (s : ℂ) :
           ∑' n : ℕ, lerchExpSum α (n + 1) *
             ((((n : ℝ) + β : ℝ) : ℂ) ^ (-s) - (((n : ℝ) + 1 + β : ℝ) : ℂ) ^ (-s))
         else 0
-      else 0 := rfl
+      else 0 := by rw [lerchZeta]
 
 /-- Domain guard: `lerchZeta α β s = 0` whenever $\beta \le 0$. -/
 @[simp, grind =] theorem lerchZeta_of_nonpos (α : ℝ) {β : ℝ} (hβ : β ≤ 0) (s : ℂ) :
@@ -427,7 +428,7 @@ theorem hasSum_lerchZeta_of_one_lt_re (α : ℝ) {β : ℝ} (hβ : 0 < β) {s : 
       | succ N ih =>
         rw [Finset.sum_range_succ, Finset.sum_range_succ, ih]
         have hpow : Complex.exp (2 * (π : ℂ) * I * (N : ℂ) * (α : ℂ)) = ζ ^ N := by
-          dsimp only [ζ]; rw [← Complex.exp_nat_mul]; congr 1; ring
+          dsimp only [ζ]; rw [← Complex.exp_natCast_mul]; congr 1; ring
         rw [hpow, div_eq_mul_inv, ← cpow_neg,
           show (((N + 1 : ℕ) : ℝ) + β) = (N : ℝ) + 1 + β by push_cast; ring,
           show lerchExpSum α (N + 1) = lerchExpSum α N + ζ ^ N by

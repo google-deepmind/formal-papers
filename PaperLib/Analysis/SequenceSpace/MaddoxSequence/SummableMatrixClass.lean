@@ -34,6 +34,8 @@ specializations at `q ≡ 1` for `ℓ_∞(p)`, `c₀(p)`, and `c(p)`.
   doi:10.1016/s0304-0208(08)x7133-6.
 * Johann Boos and Peter Cass, *Classical and Modern Methods in Summability*, Oxford University
   Press, 2000, doi:10.1093/oso/9780198501657.001.0001.
+* D. Jena, S. Dutta, *Fractional ordered Euler Riesz sequence space*, arXiv:2301.05828 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +175,7 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
     { carrier := {z | Tendsto (fun k ↦ z k) atTop (𝓝 0)}
       add_mem' := fun {u v} hu hv ↦ by simpa using hu.add hv
       zero_mem' := by simp
-      smul_mem' := fun c {u} hu ↦ by simpa [lp.coeFn_smul] using hu.const_smul c }
+      smul_mem' := fun c {u} hu ↦ by simpa [FunLike.coe_smul] using hu.const_smul c }
   have hE_closed : IsClosed (E : Set (lp (fun _ : ℕ ↦ 𝕜) ⊤)) := by
     rw [isClosed_iff_nhds]
     intro l hl
@@ -195,12 +197,12 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
   let B₁ : Set E := Metric.closedBall (0 : E) 1
   have : CompleteSpace B₁ := Metric.isClosed_closedBall.completeSpace_coe
   have : Nonempty B₁ := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-  let f : ℕ → E → 𝕜 := fun n z ↦ ∑' k, b n k * z.1 k
-  have hf_sum (n : ℕ) (z : E) : Summable fun k ↦ b n k * z.1 k :=
+  let f : ℕ → E → 𝕜 := fun n z ↦ ∑' k, b n k * z.val k
+  have hf_sum (n : ℕ) (z : E) : Summable fun k ↦ b n k * z.val k :=
     Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ by
       rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero z.1 k)
-        (norm_nonneg _)) ((hb_sum n).mul_right ‖z.1‖))
+      exact mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero z.val k)
+        (norm_nonneg _)) ((hb_sum n).mul_right ‖z.val‖))
   have hf_cont (n : ℕ) : Continuous (f n) := by
     rw [Metric.continuous_iff]
     intro z ε hε
@@ -210,30 +212,30 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
       linarith
     refine ⟨ε / S_row, div_pos hε hS_pos, fun w hw ↦ ?_⟩
     rw [dist_eq_norm] at hw ⊢
-    have heq : f n w - f n z = ∑' k, b n k * (w.1 k - z.1 k) := by
+    have heq : f n w - f n z = ∑' k, b n k * (w.val k - z.val k) := by
       dsimp only [f]; rw [← (hf_sum n w).tsum_sub (hf_sum n z)]
       exact tsum_congr fun k ↦ by ring
     rw [heq]
-    have hs_diff : Summable fun k ↦ ‖b n k * (w.1 k - z.1 k)‖ :=
+    have hs_diff : Summable fun k ↦ ‖b n k * (w.val k - z.val k)‖ :=
       (((hf_sum n w).sub (hf_sum n z)).congr fun k ↦ by ring).norm
     refine (norm_tsum_le_tsum_norm hs_diff).trans_lt ((hs_diff.tsum_le_tsum (fun k ↦ ?_)
-      ((hb_sum n).mul_right ‖w.1 - z.1‖)).trans_lt ?_)
+      ((hb_sum n).mul_right ‖w.val - z.val‖)).trans_lt ?_)
     · rw [norm_mul]
       exact mul_le_mul_of_nonneg_left
-        (lp.norm_apply_le_norm ENNReal.top_ne_zero (w.1 - z.1) k) (norm_nonneg _)
+        (lp.norm_apply_le_norm ENNReal.top_ne_zero (w.val - z.val) k) (norm_nonneg _)
     · rw [tsum_mul_right]
       have hlt : (∑' k, ‖b n k‖) < S_row := by dsimp only [S_row]; linarith
-      rcases eq_or_ne ‖w.1 - z.1‖ 0 with hw0 | hw_ne
+      rcases eq_or_ne ‖w.val - z.val‖ 0 with hw0 | hw_ne
       · rw [hw0, mul_zero]; exact hε
-      · have hw_pos : 0 < ‖w.1 - z.1‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw_ne)
-        calc (∑' k, ‖b n k‖) * ‖w.1 - z.1‖
-            < S_row * ‖w.1 - z.1‖ := mul_lt_mul_of_pos_right hlt hw_pos
+      · have hw_pos : 0 < ‖w.val - z.val‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw_ne)
+        calc (∑' k, ‖b n k‖) * ‖w.val - z.val‖
+            < S_row * ‖w.val - z.val‖ := mul_lt_mul_of_pos_right hlt hw_pos
           _ < S_row * (ε / S_row) := mul_lt_mul_of_pos_left hw hS_pos
           _ = ε := mul_div_cancel₀ _ hS_pos.ne'
   let F : ℕ → Set B₁ := fun m ↦
-    {z | ∀ J : Finset ℕ, ∑ n ∈ J, ‖f n z.1‖ ^ q n ≤ (m + 1 : ℝ)}
+    {z | ∀ J : Finset ℕ, ∑ n ∈ J, ‖f n z.val‖ ^ q n ≤ (m + 1 : ℝ)}
   have hF_closed (m : ℕ) : IsClosed (F m) := by
-    have heq : F m = ⋂ J : Finset ℕ, {z : B₁ | ∑ n ∈ J, ‖f n z.1‖ ^ q n ≤ (m + 1 : ℝ)} := by
+    have heq : F m = ⋂ J : Finset ℕ, {z : B₁ | ∑ n ∈ J, ‖f n z.val‖ ^ q n ≤ (m + 1 : ℝ)} := by
       ext z; simp [F]
     rw [heq]
     refine isClosed_iInter fun J ↦ isClosed_le ?_ continuous_const
@@ -241,29 +243,29 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
     | empty => simpa using continuous_const
     | insert a s ha ih =>
       simp_rw [Finset.sum_insert ha]
-      exact (((hf_cont a).comp continuous_subtype_val).norm.rpow_const
+      exact (((hf_cont a).comp continuous_subtypeVal).norm.rpow_const
         (fun _ ↦ Or.inr (hq_pos a).le)).add ih
   have hF_cover : (⋃ m : ℕ, F m) = Set.univ := by
     ext z
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    let x : ℕ → 𝕜 := fun k ↦ cN k * z.1.1 k
+    let x : ℕ → 𝕜 := fun k ↦ cN k * z.val.val k
     have hx : x ∈ {y | MemMaddoxC0 p y} := by
       rw [Set.mem_ofPred_eq, memMaddoxC0_def, Metric.tendsto_atTop]
       intro ε hε
       have hmin_pos : 0 < min (1 / 2 : ℝ) (ε ^ (1 / h)) :=
         lt_min (by norm_num) (Real.rpow_pos_of_pos hε _)
       obtain ⟨δ', hδ'_pos, hδ'_lt⟩ := exists_between hmin_pos
-      obtain ⟨K, hK⟩ := Metric.tendsto_atTop.1 z.1.2 δ' hδ'_pos
+      obtain ⟨K, hK⟩ := Metric.tendsto_atTop.1 z.val.property δ' hδ'_pos
       refine ⟨K, fun k hk ↦ ?_⟩
       rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-      have hzk_lt : ‖z.1.1 k‖ < δ' := by simpa [dist_zero_right] using hK k hk
+      have hzk_lt : ‖z.val.val k‖ < δ' := by simpa [dist_zero_right] using hK k hk
       have hδ'_le1 : δ' ≤ 1 := hδ'_lt.le.trans ((min_le_left _ _).trans (by norm_num))
-      have hxk_norm : ‖x k‖ = (N : ℝ) ^ (-(1 / p k)) * ‖z.1.1 k‖ := by
+      have hxk_norm : ‖x k‖ = (N : ℝ) ^ (-(1 / p k)) * ‖z.val.val k‖ := by
         dsimp only [x]; rw [norm_mul, hcN_norm]
       rw [hxk_norm, Real.mul_rpow (Real.rpow_nonneg hNpos.le _) (norm_nonneg _),
         ← Real.rpow_mul hNpos.le, neg_mul, one_div_mul_cancel (hp k).ne', Real.rpow_neg_one]
-      have hzk_rpow : ‖z.1.1 k‖ ^ p k < ε := by
-        have h1 : ‖z.1.1 k‖ ^ p k ≤ δ' ^ p k :=
+      have hzk_rpow : ‖z.val.val k‖ ^ p k < ε := by
+        have h1 : ‖z.val.val k‖ ^ p k ≤ δ' ^ p k :=
           Real.rpow_le_rpow (norm_nonneg _) hzk_lt.le (hp k).le
         have h2 : δ' ^ p k ≤ δ' ^ h :=
           Real.rpow_le_rpow_of_exponent_ge hδ'_pos hδ'_le1 (hh_le k)
@@ -277,9 +279,9 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
     have hAx_sum := (memMaddoxL_def q _).1 ((memMatrixClass_iff.1 hA).2 x hx)
     obtain ⟨m, hm⟩ := exists_nat_gt (∑' n, ‖matrixTransform A x n‖ ^ q n)
     refine ⟨m, fun J ↦ ?_⟩
-    have hfn_eq (n : ℕ) : f n z.1 = matrixTransform A x n := by
+    have hfn_eq (n : ℕ) : f n z.val = matrixTransform A x n := by
       have hs : Summable fun k ↦ A n k * x k :=
-        (hf_sum n z.1).congr fun k ↦ by dsimp only [b, x]; ring
+        (hf_sum n z.val).congr fun k ↦ by dsimp only [b, x]; ring
       rw [matrixTransform_apply, seriesLim_eq_tsum_of_summable hs]
       dsimp only [f]
       exact tsum_congr fun k ↦ by dsimp only [b, x]; ring
@@ -301,8 +303,8 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
   have hz₁_dist : dist z₁ z₀ ≤ r₀ / 2 := by
     rw [dist_eq_norm, show z₁ - z₀ = (-r₀ / 2) • z₀ by
       ext k
-      simp only [z₁, Submodule.coe_sub, Submodule.coe_smul_of_tower, lp.coeFn_sub, lp.coeFn_smul,
-        Pi.sub_apply, Pi.smul_apply, RCLike.real_smul_eq_coe_mul]
+      simp only [z₁, Submodule.coe_sub, Submodule.coe_smul_of_tower, FunLike.coe_sub,
+        FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, RCLike.real_smul_eq_coe_mul]
       push_cast
       ring]
     rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith)]
@@ -313,7 +315,7 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
       (Summable fun n ↦ ‖∑ k ∈ K, b n k‖ ^ q n) ∧
       ∑' n, ‖∑ k ∈ K, b n k‖ ^ q n ≤ δ⁻¹ ^ Q * (m₀ + 1 : ℝ) := by
     let w_seq : ℕ → 𝕜 := fun k ↦ if k ∈ K then 1 else 0
-    have hw_mem : w_seq ∈ lp (fun _ : ℕ ↦ 𝕜) ∞ :=
+    have hw_mem : Memℓp w_seq ∞ :=
       memℓp_infty_iff.2 ⟨1, Set.forall_mem_range.2 fun k ↦ by
         dsimp only [w_seq]; split_ifs <;> simp⟩
     let w_lp : lp (fun _ : ℕ ↦ 𝕜) ∞ := ⟨w_seq, hw_mem⟩
@@ -327,7 +329,7 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
     have hw_norm : ‖w‖ ≤ 1 := by
       change ‖w_lp‖ ≤ 1
       refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
-      dsimp only [w_lp, w_seq]; split_ifs <;> simp
+      change ‖w_seq k‖ ≤ 1; dsimp only [w_seq]; split_ifs <;> simp
     have hδw : ‖δ • w‖ ≤ r₀ / 4 := by
       rw [norm_smul, Real.norm_of_nonneg hδ_pos.le]
       exact mul_le_of_le_one_right hδ_pos.le hw_norm
@@ -362,11 +364,13 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
         have hlin : (1 / 2 : ℝ) • (f n (z₁ + δ • w) - f n (z₁ - δ • w)) = f n (δ • w) := by
           have h1 : f n (z₁ + δ • w) = f n z₁ + f n (δ • w) := by
             dsimp only [f]
-            simp_rw [show ∀ k, (z₁ + δ • w).1 k = z₁.1 k + (δ • w).1 k from fun _ ↦ rfl, mul_add]
+            simp_rw [show ∀ k, (z₁ + δ • w).val k =
+                z₁.val k + (δ • w).val k from fun _ ↦ rfl, mul_add]
             exact (hf_sum n z₁).tsum_add (hf_sum n (δ • w))
           have h2 : f n (z₁ - δ • w) = f n z₁ - f n (δ • w) := by
             dsimp only [f]
-            simp_rw [show ∀ k, (z₁ - δ • w).1 k = z₁.1 k - (δ • w).1 k from fun _ ↦ rfl, mul_sub]
+            simp_rw [show ∀ k, (z₁ - δ • w).val k =
+                z₁.val k - (δ • w).val k from fun _ ↦ rfl, mul_sub]
             exact (hf_sum n z₁).tsum_sub (hf_sum n (δ • w))
           rw [h1, h2]
           simp only [RCLike.real_smul_eq_coe_mul, RCLike.ofReal_div, RCLike.ofReal_one,
@@ -374,7 +378,7 @@ private lemma exists_finset_col_rpow_bound_c0 {p q : ℕ → ℝ} (hp : ∀ k, 0
           ring
         have hfw_smul : f n (δ • w) = (δ : 𝕜) * f n w := by
           dsimp only [f]
-          simp_rw [Submodule.coe_smul_of_tower, lp.coeFn_smul, Pi.smul_apply,
+          simp_rw [Submodule.coe_smul_of_tower, FunLike.coe_smul, Pi.smul_apply,
             RCLike.real_smul_eq_coe_mul, ← mul_assoc, mul_comm _ (δ : 𝕜), mul_assoc, tsum_mul_left]
         have hnorm_le : δ * ‖f n w‖ ≤
             (1 / 2 : ℝ) * ‖f n (z₁ + δ • w)‖ + (1 / 2 : ℝ) * ‖f n (z₁ - δ • w)‖ := by

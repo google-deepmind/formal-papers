@@ -38,6 +38,11 @@ gluing `PolysquareRegion.toOrigami`.
   `Dynamics.streetLCM_lShapeRegion_toOrigami`, `Dynamics.card_vertices_lShapeRegion_toOrigami`,
   `Dynamics.genus_lShapeRegion_toOrigami`: canonical boundary gluing and unit-square / L-shape
   computations.
+
+## References
+
+* J. Beck, W. W. L. Chen, *Generalization of a density theorem of Khinchin and diophantine
+  approximation*, arXiv:2104.09089 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -797,47 +802,47 @@ private lemma horizMinX_eq_of_not_canStepHoriz_sub_one {R : PolysquareRegion} {c
 
 /-- Forward horizontal street step on `R.squares`. -/
 def horizNextCell (R : PolysquareRegion) (c : R.squares) : R.squares :=
-  if h : R.CanStepHoriz c.1 then ⟨(c.1.1 + 1, c.1.2), h.2.1⟩
-  else ⟨(R.horizMinX c.1 c.2, c.1.2), (mem_horizStreetXs_iff.mp
-    (Finset.min'_mem (R.horizStreetXs c.1) (horizStreetXs_nonempty c.2))).1⟩
+  if h : R.CanStepHoriz c.val then ⟨(c.val.1 + 1, c.val.2), h.2.1⟩
+  else ⟨(R.horizMinX c.val c.property, c.val.2), (mem_horizStreetXs_iff.mp
+    (Finset.min'_mem (R.horizStreetXs c.val) (horizStreetXs_nonempty c.property))).1⟩
 
 /-- Backward horizontal street step on `R.squares`. -/
 def horizPrevCell (R : PolysquareRegion) (c : R.squares) : R.squares :=
-  if h : R.CanStepHoriz (c.1.1 - 1, c.1.2) then ⟨(c.1.1 - 1, c.1.2), h.1⟩
-  else ⟨(R.horizMaxX c.1 c.2, c.1.2), (mem_horizStreetXs_iff.mp
-    (Finset.max'_mem (R.horizStreetXs c.1) (horizStreetXs_nonempty c.2))).1⟩
+  if h : R.CanStepHoriz (c.val.1 - 1, c.val.2) then ⟨(c.val.1 - 1, c.val.2), h.1⟩
+  else ⟨(R.horizMaxX c.val c.property, c.val.2), (mem_horizStreetXs_iff.mp
+    (Finset.max'_mem (R.horizStreetXs c.val) (horizStreetXs_nonempty c.property))).1⟩
 
 lemma horizPrevCell_horizNextCell (R : PolysquareRegion) (c : R.squares) :
     R.horizPrevCell (R.horizNextCell c) = c := by
   unfold horizNextCell; split_ifs with h
   · unfold horizPrevCell
-    have hstep : R.CanStepHoriz (c.1.1 + 1 - 1, c.1.2) := by
-      rwa [show (c.1.1 + 1 - 1, c.1.2) = c.1 by ext <;> simp]
+    have hstep : R.CanStepHoriz (c.val.1 + 1 - 1, c.val.2) := by
+      rwa [show (c.val.1 + 1 - 1, c.val.2) = c.val by ext <;> simp]
     simp only [hstep, ↓reduceDIte]; ext <;> simp
-  · unfold horizPrevCell; simp only [not_canStepHoriz_sub_one_horizMinX c.2, ↓reduceDIte]
+  · unfold horizPrevCell; simp only [not_canStepHoriz_sub_one_horizMinX c.property, ↓reduceDIte]
     have hmin := mem_horizStreetXs_iff.mp
-      (Finset.min'_mem (R.horizStreetXs c.1) (horizStreetXs_nonempty c.2))
-    have heq_xs : R.horizStreetXs (R.horizMinX c.1 c.2, c.1.2) = R.horizStreetXs c.1 :=
+      (Finset.min'_mem (R.horizStreetXs c.val) (horizStreetXs_nonempty c.property))
+    have heq_xs : R.horizStreetXs (R.horizMinX c.val c.property, c.val.2) = R.horizStreetXs c.val :=
       horizStreetXs_eq_of_sameHorizStreet (sameHorizStreet_symm hmin.2)
     ext
-    · change (R.horizStreetXs (R.horizMinX c.1 c.2, c.1.2)).max'
-        (horizStreetXs_nonempty hmin.1) = c.1.1
-      simp only [heq_xs]; exact horizMaxX_eq_of_not_canStepHoriz c.2 h
+    · change (R.horizStreetXs (R.horizMinX c.val c.property, c.val.2)).max'
+        (horizStreetXs_nonempty hmin.1) = c.val.1
+      simp only [heq_xs]; exact horizMaxX_eq_of_not_canStepHoriz c.property h
     · rfl
 
 lemma horizNextCell_horizPrevCell (R : PolysquareRegion) (c : R.squares) :
     R.horizNextCell (R.horizPrevCell c) = c := by
   unfold horizPrevCell; split_ifs with h
   · unfold horizNextCell; simp only [h, ↓reduceDIte]; ext <;> simp
-  · unfold horizNextCell; simp only [not_canStepHoriz_horizMaxX c.2, ↓reduceDIte]
+  · unfold horizNextCell; simp only [not_canStepHoriz_horizMaxX c.property, ↓reduceDIte]
     have hmax := mem_horizStreetXs_iff.mp
-      (Finset.max'_mem (R.horizStreetXs c.1) (horizStreetXs_nonempty c.2))
-    have heq_xs : R.horizStreetXs (R.horizMaxX c.1 c.2, c.1.2) = R.horizStreetXs c.1 :=
+      (Finset.max'_mem (R.horizStreetXs c.val) (horizStreetXs_nonempty c.property))
+    have heq_xs : R.horizStreetXs (R.horizMaxX c.val c.property, c.val.2) = R.horizStreetXs c.val :=
       horizStreetXs_eq_of_sameHorizStreet (sameHorizStreet_symm hmax.2)
     ext
-    · change (R.horizStreetXs (R.horizMaxX c.1 c.2, c.1.2)).min'
-        (horizStreetXs_nonempty hmax.1) = c.1.1
-      simp only [heq_xs]; exact horizMinX_eq_of_not_canStepHoriz_sub_one c.2 h
+    · change (R.horizStreetXs (R.horizMaxX c.val c.property, c.val.2)).min'
+        (horizStreetXs_nonempty hmax.1) = c.val.1
+      simp only [heq_xs]; exact horizMinX_eq_of_not_canStepHoriz_sub_one c.property h
     · rfl
 
 /-- Horizontal street-gluing permutation on `R.squares`. -/
@@ -864,8 +869,8 @@ def transpose (R : PolysquareRegion) : PolysquareRegion where
 
 /-- Canonical coordinate-swap equivalence between `R.squares` and `R.transpose.squares`. -/
 def transposeEquiv (R : PolysquareRegion) : R.squares ≃ R.transpose.squares where
-  toFun c := ⟨Prod.swap c.1, mem_swapFinset_iff.mpr (by simp [c.2])⟩
-  invFun c := ⟨Prod.swap c.1, mem_swapFinset_iff.mp c.2⟩
+  toFun c := ⟨Prod.swap c.val, mem_swapFinset_iff.mpr (by simp [c.property])⟩
+  invFun c := ⟨Prod.swap c.val, mem_swapFinset_iff.mp c.property⟩
   left_inv c := by ext <;> rfl
   right_inv c := by ext <;> rfl
 
@@ -888,23 +893,23 @@ lemma toOrigami_def (R : PolysquareRegion) :
     R.toOrigami.σb = R.vertStreetPerm := rfl
 
 lemma toOrigami_σa_apply_of_canStepHoriz {R : PolysquareRegion} (c : R.squares)
-    (h : R.CanStepHoriz c.1) : R.toOrigami.σa c = ⟨(c.1.1 + 1, c.1.2), h.2.1⟩ := by
+    (h : R.CanStepHoriz c.val) : R.toOrigami.σa c = ⟨(c.val.1 + 1, c.val.2), h.2.1⟩ := by
   change R.horizNextCell c = _; simp only [horizNextCell, h, ↓reduceDIte]
 
 lemma toOrigami_σb_apply_of_canStepVert {R : PolysquareRegion} (c : R.squares)
-    (h : R.CanStepVert c.1) : R.toOrigami.σb c = ⟨(c.1.1, c.1.2 + 1), h.2.1⟩ := by
-  have htr : R.transpose.CanStepHoriz (R.transposeEquiv c).1 := by
-    refine ⟨(R.transposeEquiv c).2, ?_, fun hw ↦ ?_⟩
-    · change (c.1.2 + 1, c.1.1) ∈ swapFinset R.squares
+    (h : R.CanStepVert c.val) : R.toOrigami.σb c = ⟨(c.val.1, c.val.2 + 1), h.2.1⟩ := by
+  have htr : R.transpose.CanStepHoriz (R.transposeEquiv c).val := by
+    refine ⟨(R.transposeEquiv c).property, ?_, fun hw ↦ ?_⟩
+    · change (c.val.2 + 1, c.val.1) ∈ swapFinset R.squares
       exact mem_swapFinset_iff.mpr (by simpa using h.2.1)
-    · have hw' : Prod.swap (Prod.swap c.1) ∈ R.horizWalls := mem_swapFinset_iff.mp hw
+    · have hw' : Prod.swap (Prod.swap c.val) ∈ R.horizWalls := mem_swapFinset_iff.mp hw
       rw [Prod.swap_swap] at hw'; exact h.2.2 hw'
   have hstep := toOrigami_σa_apply_of_canStepHoriz (R.transposeEquiv c) htr
   change R.transposeEquiv.symm (R.transpose.toOrigami.σa (R.transposeEquiv c)) = _
   rw [hstep]; ext <;> rfl
 
 lemma exists_monodromy_of_canStep {R : PolysquareRegion} {c₁ c₂ : R.squares}
-    (h : R.CanStep c₁.1 c₂.1) : ∃ g ∈ R.toOrigami.monodromySubgroup, g c₁ = c₂ := by
+    (h : R.CanStep c₁.val c₂.val) : ∃ g ∈ R.toOrigami.monodromySubgroup, g c₁ = c₂ := by
   rcases h with ⟨hstep, heq⟩ | ⟨hstep, heq⟩ | ⟨hstep, heq⟩ | ⟨hstep, heq⟩
   · refine ⟨R.toOrigami.σa, R.toOrigami.σa_mem_monodromySubgroup, ?_⟩
     rw [toOrigami_σa_apply_of_canStepHoriz c₁ hstep]; exact Subtype.ext heq.symm
@@ -936,7 +941,8 @@ theorem IsConnected.isConnected_toOrigami {R : PolysquareRegion} (hR : R.IsConne
       obtain ⟨g₂, hg₂, hact₂⟩ := exists_monodromy_of_canStep (c₁ := ⟨_, hstep.left_mem⟩)
         (c₂ := ⟨_, hb⟩) hstep
       exact ⟨g₂ * g₁, Subgroup.mul_mem _ hg₂ hg₁, by simp [hact₁, hact₂]⟩
-  obtain ⟨g, hg, hgs⟩ := hlift s₁.1 s₂.1 (hR.2 s₁.1 s₁.2 s₂.1 s₂.2) s₁.2 s₂.2
+  obtain ⟨g, hg, hgs⟩ :=
+      hlift s₁.val s₂.val (hR.2 s₁.val s₁.property s₂.val s₂.property) s₁.property s₂.property
   exact ⟨⟨g, hg⟩, hgs⟩
 
 end PolysquareRegion
@@ -951,13 +957,13 @@ theorem isConnected_unitSquareRegion_toOrigami : unitSquareRegion.toOrigami.IsCo
   let s₀ : unitSquareRegion.squares := ⟨(0, 0), by decide⟩
   have huniv : (Finset.univ : Finset unitSquareRegion.squares) = {s₀} := by
     ext s; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-    exact Subtype.ext (Finset.mem_singleton.mp s.2)
+    exact Subtype.ext (Finset.mem_singleton.mp s.property)
   have hhl : unitSquareRegion.toOrigami.horizStreetLength s₀ = 1 :=
     Function.minimalPeriod_eq_one_iff_isFixedPt.mpr
-      (Subtype.ext (Finset.mem_singleton.mp (unitSquareRegion.toOrigami.σa s₀).2))
+      (Subtype.ext (Finset.mem_singleton.mp (unitSquareRegion.toOrigami.σa s₀).property))
   have hvl : unitSquareRegion.toOrigami.vertStreetLength s₀ = 1 :=
     Function.minimalPeriod_eq_one_iff_isFixedPt.mpr
-      (Subtype.ext (Finset.mem_singleton.mp (unitSquareRegion.toOrigami.σb s₀).2))
+      (Subtype.ext (Finset.mem_singleton.mp (unitSquareRegion.toOrigami.σb s₀).property))
   simp only [Origami.streetLCM_def, huniv, Finset.lcm_singleton, hhl, hvl]; decide
 
 /-- `lShapeRegion.toOrigami` is connected. -/

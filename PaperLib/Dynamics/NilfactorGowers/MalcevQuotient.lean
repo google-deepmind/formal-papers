@@ -130,10 +130,10 @@ theorem IsLeftMalcevLip.continuous {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
 /-- Degree profile of `deg : Fin d → ℕ` relative to step `s`: coordinate `j : Fin s` counts
 the number of Malcev coordinates of degree `s - j.1` (highest degree `s` at `j = 0`). -/
 def degProfile (s : ℕ) {d : ℕ} (deg : Fin d → ℕ) : Fin s → ℕ :=
-  fun j ↦ (Finset.univ.filter fun r : Fin d ↦ deg r = s - j.1).card
+  fun j ↦ (Finset.univ.filter fun r : Fin d ↦ deg r = s - j.val).card
 
 @[simp] theorem degProfile_apply (s : ℕ) {d : ℕ} (deg : Fin d → ℕ) (j : Fin s) :
-    degProfile s deg j = (Finset.univ.filter fun r : Fin d ↦ deg r = s - j.1).card :=
+    degProfile s deg j = (Finset.univ.filter fun r : Fin d ↦ deg r = s - j.val).card :=
   rfl
 
 /-- Strict lexicographic order on degree profiles `Fin s → ℕ` (highest degree compared first). -/
@@ -185,9 +185,9 @@ theorem bchCoord_single_last_right {d : ℕ} {A : Type*} [CommRing A] [Algebra �
     have h1 := bchCoord_eq_add_of_y_zero_lt hstrict (x := x) (y := Pi.single r t)
       (r := r) (fun i hi ↦ Pi.single_eq_of_ne (M := fun _ ↦ A) (Fin.ne_of_lt hi) t)
     simpa only [Pi.add_apply] using h1
-  · have hlt : r.1 < r_last.1 := lt_of_le_of_ne (hlast r) (fun h ↦ hr (Fin.ext h))
+  · have hlt : r.val < r_last.val := lt_of_le_of_ne (hlast r) (fun h ↦ hr (Fin.ext h))
     have h1 := bchCoord_eq_left_of_y_zero_lt hstrict (x := x) (y := Pi.single r_last t)
-      (m := r_last.1) (fun i hi ↦ Pi.single_eq_of_ne (M := fun _ ↦ A) (Fin.ne_of_lt hi) t) hlt
+      (m := r_last.val) (fun i hi ↦ Pi.single_eq_of_ne (M := fun _ ↦ A) (Fin.ne_of_lt hi) t) hlt
     simp only [h1, Pi.add_apply, Pi.single_eq_of_ne hr, add_zero]
 
 theorem bchCoord_single_last_left {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
@@ -233,23 +233,23 @@ theorem malcevToExp_update_last {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ 
     (x : Fin d → A) (t : A) :
     malcevToExp c (Function.update x r_last (x r_last + t)) =
       malcevToExp c x + Pi.single r_last t := by
-  have hd_eq : r_last.1 + 1 = d := by
-    have hlt : r_last.1 < d := r_last.2
-    have hge : d - 1 ≤ r_last.1 := by
+  have hd_eq : r_last.val + 1 = d := by
+    have hlt : r_last.val < d := r_last.isLt
+    have hge : d - 1 ≤ r_last.val := by
       have h0 : 0 < d := lt_of_le_of_lt (Nat.zero_le _) hlt
       exact hlast ⟨d - 1, Nat.sub_lt h0 Nat.one_pos⟩
     omega
-  have hlast_eq : (⟨r_last.1, r_last.2⟩ : Fin d) = r_last := Fin.ext rfl
+  have hlast_eq : (⟨r_last.val, r_last.isLt⟩ : Fin d) = r_last := Fin.ext rfl
   have hexp (u : Fin d → A) :
-      malcevToExp c u = malcevToExpAux c u r_last.1 + Pi.single r_last (u r_last) := by
-    have hd_step : malcevToExpAux c u d = malcevToExpAux c u (r_last.1 + 1) :=
+      malcevToExp c u = malcevToExpAux c u r_last.val + Pi.single r_last (u r_last) := by
+    have hd_step : malcevToExpAux c u d = malcevToExpAux c u (r_last.val + 1) :=
       congrArg (malcevToExpAux c u) hd_eq.symm
     rw [malcevToExp_def, hd_step, malcevToExpAux_succ]
-    simp only [r_last.2, ↓reduceDIte, hlast_eq]
+    simp only [r_last.isLt, ↓reduceDIte, hlast_eq]
     exact bchCoord_single_last_right hstrict hlast _ _
-  have haux : malcevToExpAux c (Function.update x r_last (x r_last + t)) r_last.1 =
-      malcevToExpAux c x r_last.1 := by
-    refine malcevToExpAux_congr_lt c (m := r_last.1) fun i hi ↦ ?_
+  have haux : malcevToExpAux c (Function.update x r_last (x r_last + t)) r_last.val =
+      malcevToExpAux c x r_last.val := by
+    refine malcevToExpAux_congr_lt c (m := r_last.val) fun i hi ↦ ?_
     exact Function.update_of_ne (Fin.ne_of_lt hi) _ x
   rw [hexp, hexp, haux, Function.update_self]
   funext r
@@ -779,7 +779,7 @@ theorem malcevToExp_quot {d₁ : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
           have heq : (⟨m, hm1⟩ : Fin d₁).castSucc = ⟨m, hm2⟩ := Fin.ext rfl
           rw [heq, Pi.single_eq_same, Pi.single_eq_same]
         · have hne : i.castSucc ≠ (⟨m, hm2⟩ : Fin (d₁ + 1)) := by
-            intro h; exact hi (Fin.ext (congrArg (fun x : Fin (d₁ + 1) ↦ x.1) h))
+            intro h; exact hi (Fin.ext (congrArg (fun x : Fin (d₁ + 1) ↦ x.val) h))
           rw [Pi.single_eq_of_ne hne, Pi.single_eq_of_ne hi]
   rw [malcevToExp_def, malcevToExp_def, malcevToExpAux_succ]
   simp only [Nat.lt_succ_self d₁, ↓reduceDIte]
@@ -876,10 +876,10 @@ theorem degProfile_quot_lt {s d₁ : ℕ} {deg : Fin (d₁ + 1) → ℕ}
   have hs_last := hdeg (Fin.last d₁)
   let j₀ : Fin s := ⟨s - deg (Fin.last d₁), by omega⟩
   refine ⟨j₀, fun j hj ↦ ?_, ?_⟩
-  · have hgt : deg (Fin.last d₁) < s - j.1 := by
-      have : j.1 < s - deg (Fin.last d₁) := hj
+  · have hgt : deg (Fin.last d₁) < s - j.val := by
+      have : j.val < s - deg (Fin.last d₁) := hj
       omega
-    have h0 : ∀ r : Fin (d₁ + 1), deg r ≠ s - j.1 := fun r ↦ by
+    have h0 : ∀ r : Fin (d₁ + 1), deg r ≠ s - j.val := fun r ↦ by
       have hle : deg r ≤ deg (Fin.last d₁) := hmono (Fin.le_last r)
       omega
     have h1 : degProfile s (degQuot deg) j = 0 :=
@@ -887,7 +887,7 @@ theorem degProfile_quot_lt {s d₁ : ℕ} {deg : Fin (d₁ + 1) → ℕ}
     have h2 : degProfile s deg j = 0 :=
       Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun r _ ↦ h0 r)
     rw [h1, h2]
-  · have hval : s - j₀.1 = deg (Fin.last d₁) := by dsimp only [j₀]; omega
+  · have hval : s - j₀.val = deg (Fin.last d₁) := by dsimp only [j₀]; omega
     simp only [degProfile_apply, degQuot_apply, hval]
     let f : Fin d₁ → Fin (d₁ + 1) := Fin.castSucc
     have hsub : (Finset.univ.filter fun r : Fin d₁ ↦ deg r.castSucc = deg (Fin.last d₁)).image f ⊂

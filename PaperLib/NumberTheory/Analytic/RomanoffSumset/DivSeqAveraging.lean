@@ -560,9 +560,9 @@ private lemma sum_mul_sub_one_le_dyadic_gaps {a : ℕ → ℕ}
       have hrm1_Rpos : (0 : ℝ) < ((r - 1 : ℕ) : ℝ) := by exact_mod_cast hrm1_pos
       have hK_pos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
       let e : Fin r ↪o ℕ := (C u).orderEmbOfFin rfl
-      let g : Fin (r - 1) → ℕ := fun j ↦ e ⟨j.1 + 1, by omega⟩ - e ⟨j.1, by omega⟩
+      let g : Fin (r - 1) → ℕ := fun j ↦ e ⟨j.val + 1, by omega⟩ - e ⟨j.val, by omega⟩
       have hg_pos : ∀ j : Fin (r - 1), 1 ≤ g j := fun j ↦ by
-        have := e.strictMono (show (⟨j.1, by omega⟩ : Fin r) < ⟨j.1 + 1, by omega⟩ by
+        have := e.strictMono (show (⟨j.val, by omega⟩ : Fin r) < ⟨j.val + 1, by omega⟩ by
           simp [Fin.lt_def])
         dsimp [g]; omega
       have hsum_g : ∑ j : Fin (r - 1), g j ≤ K := by
@@ -581,8 +581,8 @@ private lemma sum_mul_sub_one_le_dyadic_gaps {a : ℕ → ℕ}
             omega
         have hsum_eq : ∑ j : Fin (r - 1), g j = e ⟨r - 1, by omega⟩ - e ⟨0, by omega⟩ := by
           calc ∑ j : Fin (r - 1), g j
-              = ∑ j : Fin (r - 1), f j.1 := Finset.sum_congr rfl fun j _ ↦ by
-                  have hj : j.1 + 1 < r := by omega
+              = ∑ j : Fin (r - 1), f j.val := Finset.sum_congr rfl fun j _ ↦ by
+                  have hj : j.val + 1 < r := by omega
                   simp [f, g, hj]
             _ = ∑ j ∈ Finset.range (r - 1), f j := Fin.sum_univ_eq_sum_range f (r - 1)
             _ = e ⟨r - 1, by omega⟩ - e ⟨0, by omega⟩ := htele (r - 1) (by omega)
@@ -628,32 +628,32 @@ private lemma sum_mul_sub_one_le_dyadic_gaps {a : ℕ → ℕ}
         exact (div_lt_iff₀ hrm1_Rpos).mpr (by exact_mod_cast h2)
       have hgood_le_filt : S_good.card ≤
           ((C u).filter (fun k ↦ d ∣ divQuotProd a K k (2 ^ (s + 1)))).card := by
-        refine Finset.card_le_card_of_injOn (fun j : Fin (r - 1) ↦ e ⟨j.1, by omega⟩) ?_ ?_
+        refine Finset.card_le_card_of_injOn (fun j : Fin (r - 1) ↦ e ⟨j.val, by omega⟩) ?_ ?_
         · intro j hj
           have hgj_le : g j ≤ 2 ^ (s + 1) :=
             (Nat.cast_lt.mp ((mem_filter.mp hj).2.trans_lt hthresh_lt)).le
-          have he0 := (C u).orderEmbOfFin_mem rfl ⟨j.1, by omega⟩
-          have he1 := (C u).orderEmbOfFin_mem rfl ⟨j.1 + 1, by omega⟩
+          have he0 := (C u).orderEmbOfFin_mem rfl ⟨j.val, by omega⟩
+          have he1 := (C u).orderEmbOfFin_mem rfl ⟨j.val + 1, by omega⟩
           refine mem_filter.mpr ⟨he0, ?_⟩
           have he0_I := (mem_filter.mp he0).1; have he1_I := (mem_filter.mp he1).1
-          have hlt := e.strictMono (show (⟨j.1, by omega⟩ : Fin r) < ⟨j.1 + 1, by omega⟩ by
+          have hlt := e.strictMono (show (⟨j.val, by omega⟩ : Fin r) < ⟨j.val + 1, by omega⟩ by
             simp [Fin.lt_def])
-          have hadd : e ⟨j.1, by omega⟩ + g j = e ⟨j.1 + 1, by omega⟩ := by dsimp [g]; omega
+          have hadd : e ⟨j.val, by omega⟩ + g j = e ⟨j.val + 1, by omega⟩ := by dsimp [g]; omega
           have hg_mem : g j ∈ (Finset.Icc 1 (2 ^ (s + 1))).filter
-              (fun m ↦ e ⟨j.1, by omega⟩ + m ≤ K) :=
+              (fun m ↦ e ⟨j.val, by omega⟩ + m ≤ K) :=
             mem_filter.mpr ⟨mem_Icc.mpr ⟨hg_pos j, hgj_le⟩, hadd.symm ▸ (mem_Icc.mp he1_I).2⟩
-          have hd_sub : d ∣ a (e ⟨j.1 + 1, by omega⟩) - a (e ⟨j.1, by omega⟩) := by
+          have hd_sub : d ∣ a (e ⟨j.val + 1, by omega⟩) - a (e ⟨j.val, by omega⟩) := by
             rw [← ZMod.natCast_eq_zero_iff,
               Nat.cast_sub (le_of_le_of_divSeq hmono (mem_Icc.mp he0_I).1 hlt.le),
               (mem_filter.mp he0).2, (mem_filter.mp he1).2, sub_self]
           have hdvd_a := dvd_of_le_of_divSeq hdvd (mem_Icc.mp he0_I).1 hlt.le
-          have hmul_sub : a (e ⟨j.1, by omega⟩) *
-              (a (e ⟨j.1 + 1, by omega⟩) / a (e ⟨j.1, by omega⟩) - 1) =
-              a (e ⟨j.1 + 1, by omega⟩) - a (e ⟨j.1, by omega⟩) := by
+          have hmul_sub : a (e ⟨j.val, by omega⟩) *
+              (a (e ⟨j.val + 1, by omega⟩) / a (e ⟨j.val, by omega⟩) - 1) =
+              a (e ⟨j.val + 1, by omega⟩) - a (e ⟨j.val, by omega⟩) := by
             rw [Nat.mul_sub_left_distrib, Nat.mul_div_cancel' hdvd_a, mul_one]
           have hcop0 := hcop.coprime_dvd_right
             (dvd_of_le_of_divSeq hdvd (mem_Icc.mp he0_I).1 (mem_Icc.mp he0_I).2)
-          have hd_quot : d ∣ a (e ⟨j.1, by omega⟩ + g j) / a (e ⟨j.1, by omega⟩) - 1 := by
+          have hd_quot : d ∣ a (e ⟨j.val, by omega⟩ + g j) / a (e ⟨j.val, by omega⟩) - 1 := by
             rw [hadd]; exact hcop0.dvd_of_dvd_mul_left (hmul_sub.symm ▸ hd_sub)
           exact hd_quot.trans (Finset.dvd_prod_of_mem _ hg_mem)
         · intro j₁ _ j₂ _ heq

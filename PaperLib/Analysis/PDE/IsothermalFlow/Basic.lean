@@ -936,10 +936,10 @@ theorem expRelSlope_mul_sum_exp (N : ℕ) (β : ℝ) :
     · have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN
       have hsum : ∑ k : Fin N, Real.exp ((k : ℝ) * β) = ∑ k ∈ Finset.range N, (Real.exp β) ^ k := by
         rw [← Fin.sum_univ_eq_sum_range]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [← Real.exp_nat_mul]
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [← Real.exp_natCast_mul]
       have hgeom : (Real.exp β - 1) * ∑ k : Fin N, Real.exp ((k : ℝ) * β) =
           Real.exp ((N : ℝ) * β) - 1 := by
-        rw [hsum, mul_comm, geom_sum_mul (Real.exp β) N, ← Real.exp_nat_mul]
+        rw [hsum, mul_comm, geom_sum_mul (Real.exp β) N, ← Real.exp_natCast_mul]
       rw [expRelSlope_of_ne hβ, expRelSlope_of_ne (mul_ne_zero hN_ne hβ),
         div_mul_eq_mul_div, hgeom]
       field_simp [hβ, hN_ne]

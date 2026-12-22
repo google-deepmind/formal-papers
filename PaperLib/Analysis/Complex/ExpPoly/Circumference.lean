@@ -72,6 +72,11 @@ distribution theory of complex exponential polynomials:
 - `Complex.convexHullCircumference_unitSquare`,
   `Complex.convexHullCircumference_unitTriangle_insert_quarter`,
   `Complex.convexHullCircumference_unitTriangle_lt_insert_one_add_I`
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

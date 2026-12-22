@@ -30,6 +30,11 @@ $5$, and sharpness of the order hypothesis $n \ge 2$.
   `IsTree.compIndepDiminisher_le_three_quarters_of_nat_card_le_five`,
   `not_compIndepDiminisher_le_three_quarters_pathGraph_one`,
   `exists_isTree_not_compIndepDiminisher_le_three_quarters`.
+
+## References
+
+* Jan Petr, Julien Portier, *Bounds for the competition-independence game on trees*,
+  arXiv:2303.09993 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,8 +87,10 @@ private lemma deleteClosedNeighborhood_starGraph_of_ne {r u : V} (hu : u ≠ r) 
     (starGraph r).deleteClosedNeighborhood u = ⊥ := by
   ext x y; rw [deleteClosedNeighborhood_adj, starGraph_adj, bot_adj, iff_false]
   rintro ⟨_, hxy⟩
-  have hx : x.1 ≠ u ∧ x.1 ≠ r := by simpa [closedNeighborSet_starGraph_of_ne hu] using x.2
-  have hy : y.1 ≠ u ∧ y.1 ≠ r := by simpa [closedNeighborSet_starGraph_of_ne hu] using y.2
+  have hx : x.val ≠ u ∧ x.val ≠ r := by
+      simpa [closedNeighborSet_starGraph_of_ne hu] using x.property
+  have hy : y.val ≠ u ∧ y.val ≠ r := by
+      simpa [closedNeighborSet_starGraph_of_ne hu] using y.property
   exact hxy.elim hx.2 hy.2
 
 /-- On any finite star graph `starGraph r`, $I_d(K_{1, n-1}) = 1$. -/
@@ -92,7 +99,7 @@ private lemma deleteClosedNeighborhood_starGraph_of_ne {r u : V} (hu : u ≠ r) 
   have : Nonempty V := ⟨r⟩
   refine le_antisymm ?_ (starGraph r).one_le_compIndepDiminisher_of_nonempty
   have : IsEmpty {v : V // v ∉ (starGraph r).closedNeighborSet r} :=
-    ⟨fun x ↦ x.2 (by simp [closedNeighborSet_starGraph_center])⟩
+    ⟨fun x ↦ x.property (by simp [closedNeighborSet_starGraph_center])⟩
   simpa [compIndepSweller_of_isEmpty] using
     (starGraph r).compIndepDiminisher_le_one_add_compIndepSweller r
 
@@ -118,7 +125,7 @@ theorem compIndepSweller_starGraph_of_nontrivial [Finite V] [Nontrivial V] (r : 
   by_cases hur : u = r
   · subst hur
     have : IsEmpty {v : V // v ∉ (starGraph u).closedNeighborSet u} :=
-      ⟨fun x ↦ x.2 (by simp [closedNeighborSet_starGraph_center])⟩
+      ⟨fun x ↦ x.property (by simp [closedNeighborSet_starGraph_center])⟩
     rw [compIndepDiminisher_of_isEmpty, Nat.add_zero]; omega
   · rw [hleaf_val hur]
 

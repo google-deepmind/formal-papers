@@ -39,6 +39,11 @@ $\mathbb{R}$.
   `Metric.IsMultivaluedCiricQuasiContractionWith.exists_multivaluedOrbit_tendsto_and_dist_le`:
   geometric approximation selector lemma, Ćirić's (1974) Theorem 3, and a concrete non-singleton
   example on $\mathbb{R}$.
+
+## References
+
+* Nguyen Van Dung, Poom Kumam, Kanokwan Sitthithakerngkiet, *A generalization of Ćirić fixed
+  point theorems*, arXiv:1309.5589 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -1102,12 +1107,12 @@ private noncomputable def qPowSelector (hF : IsMultivaluedCiricQuasiContractionW
 
 private lemma isCiricQuasiContractionWith_qPowSelector
     (hF : IsMultivaluedCiricQuasiContractionWith q F) {a : ℝ} (ha₀ : 0 < a) (ha₁ : a < 1) :
-    IsCiricQuasiContractionWith (q ^ (1 - a)) (hF.qPowSelector ha₀).1 := by
+    IsCiricQuasiContractionWith (q ^ (1 - a)) (hF.qPowSelector ha₀).val := by
   let sel := hF.qPowSelector ha₀
-  let T : X → X := sel.1
-  have hT_mem : ∀ x, T x ∈ F x := fun x ↦ (sel.2 x).1
+  let T : X → X := sel.val
+  have hT_mem : ∀ x, T x ∈ F x := fun x ↦ (sel.property x).1
   have hT_dist : ∀ x, q ^ a * subsetSupDist {x} (F x) ≤ dist x (T x) :=
-    fun x ↦ (sel.2 x).2
+    fun x ↦ (sel.property x).2
   have h1a_pos : 0 < 1 - a := sub_pos.mpr ha₁
   have hq1a_nonneg : 0 ≤ q ^ (1 - a) := Real.rpow_nonneg hF.nonneg _
   have hq1a_lt : q ^ (1 - a) < 1 := Real.rpow_lt_one hF.nonneg hF.lt_one h1a_pos
@@ -1157,8 +1162,8 @@ theorem existsUnique_fixedPt [Nonempty X] (hcomp : IsMultivaluedOrbitallyComplet
   have ha0 : (0 : ℝ) < 1 / 2 := by norm_num
   have ha1 : (1 / 2 : ℝ) < 1 := by norm_num
   let sel := hF.qPowSelector ha0
-  let T : X → X := sel.1
-  have hT_mem : ∀ x, T x ∈ F x := fun x ↦ (sel.2 x).1
+  let T : X → X := sel.val
+  have hT_mem : ∀ x, T x ∈ F x := fun x ↦ (sel.property x).1
   have hT_qc : IsCiricQuasiContractionWith (q ^ (1 - (1 / 2 : ℝ))) T :=
     hF.isCiricQuasiContractionWith_qPowSelector ha0 ha1
   have hcompT : IsOrbitallyComplete T := hcomp.isOrbitallyComplete_of_mem hT_mem
@@ -1213,8 +1218,8 @@ theorem exists_multivaluedOrbit_tendsto_and_dist_le [Nonempty X]
       ∀ n : ℕ, dist (xSeq n) (hF.fixedPoint hcomp) ≤
         (q ^ (1 - a)) ^ n / (1 - q ^ (1 - a)) * dist (xSeq 0) (xSeq 1) := by
   let sel := hF.qPowSelector ha₀
-  let T : X → X := sel.1
-  have hT_mem : ∀ x, T x ∈ F x := fun x ↦ (sel.2 x).1
+  let T : X → X := sel.val
+  have hT_mem : ∀ x, T x ∈ F x := fun x ↦ (sel.property x).1
   have hT_qc : IsCiricQuasiContractionWith (q ^ (1 - a)) T :=
     hF.isCiricQuasiContractionWith_qPowSelector ha₀ ha₁
   have hcompT : IsOrbitallyComplete T := hcomp.isOrbitallyComplete_of_mem hT_mem

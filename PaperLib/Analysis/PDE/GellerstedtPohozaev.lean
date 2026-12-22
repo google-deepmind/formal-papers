@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.PDE.Green.FluxDivergence
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 public import TauCeti.Analysis.Green.Jordan
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -62,6 +63,12 @@ and Jordan-domain Pohožaev integral identity for the Gellerstedt operator
 - `MixedTypePDE.isDStarlikeCurve_of_isDStarShaped_hasDerivAt`,
   `MixedTypePDE.isDStarlikeCurve_of_isDStarShaped`,
   `MixedTypePDE.dirichlet_pohozaev_boundary_integrand_nonneg`
+
+## References
+
+* Carlos Alberto Reyes Peña, Olimpio Hiroshi Miyagaki, Rodrigo da Silva Rodrigues, *Nonexistence
+  results for a degenerate Goursat type Problem*, arXiv:2411.03970 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

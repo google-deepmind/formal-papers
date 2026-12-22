@@ -50,6 +50,11 @@ characterizations yielding subadditive and additive quadratic remainders.
   additive remainder $a(x)$.
 - `Real.sq_sub_abs_fechner_subadditive_witness`, `Real.sq_sub_abs_fechner_additive_sharpness`:
   positive subadditive benchmark and hypothesis-sharpness counterexample $f(x) = x^2 - |x|$.
+
+## References
+
+* Włodzimierz Fechner, Eszter Gselmann, *General and alien solutions of a functional equation
+  and of a functional inequality*, arXiv:1307.0653 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

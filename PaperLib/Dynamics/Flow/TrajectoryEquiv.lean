@@ -65,6 +65,12 @@ $\mathbb{R}$-flows:
   `Flow.optimal_morse_count_iff`, `Flow.saddle_count_of_optimal_morse`,
   `Flow.saddle_count_orientable_of_optimal_morse`,
   `Flow.saddle_count_nonorientable_of_optimal_morse`.
+
+## References
+
+* Alexandr Prishlyak, *Enumeration of one-cycle signed chord diagrams and their duals for
+  optimal Morse flows on closed surfaces*, arXiv:2610.19194 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

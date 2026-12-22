@@ -3,6 +3,7 @@ module
 public import PaperLib.Algebra.KoszulTateResolutions.DividedPowerDerivation
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Data.Sym.Basic
 import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 
@@ -93,14 +94,6 @@ theorem homogeneousRingEquiv_symm_apply_dp (d : ℕ) (r : R) :
     conv_lhs => rw [hr, dp_smul]
   rw [h, LinearEquiv.symm_apply_apply]
 
-private lemma homogeneousProj_dp_one (d k : ℕ) :
-    homogeneousProj R R d (dp R k 1) =
-      if h : k = d then h ▸ ⟨dp R k 1, dp_mem_homogeneousSubmodule k 1⟩ else 0 := by
-  rw [homogeneousProj_apply, decompose_dp]
-  split_ifs with h
-  · subst h; exact DirectSum.of_eq_same _ _
-  · exact DirectSum.of_eq_of_ne _ _ _ (Ne.symm h)
-
 /-- The canonical `R`-basis `(dp R d 1)_{d : ℕ}` of `DividedPowerAlgebra R R`. -/
 noncomputable def rankOneBasis : Basis ℕ R (DividedPowerAlgebra R R) :=
   Basis.mk (v := fun d : ℕ ↦ dp R d 1)
@@ -109,12 +102,16 @@ noncomputable def rankOneBasis : Basis ℕ R (DividedPowerAlgebra R R) :=
       intro l m hlm
       ext d
       let π : DividedPowerAlgebra R R →ₗ[R] R :=
-        (homogeneousRingEquiv R d).symm.toLinearMap.comp (homogeneousProj R R d)
+        (homogeneousRingEquiv R d).symm.toLinearMap.comp
+          (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := R)) d)
       have hπ : ∀ k : ℕ, π (dp R k 1) = if k = d then 1 else 0 := fun k ↦ by
-        simp only [π, LinearMap.comp_apply, LinearEquiv.coe_coe, homogeneousProj_dp_one]
+        simp only [π, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         split_ifs with hk
-        · subst hk; exact homogeneousRingEquiv_symm_apply_dp_one R k
-        · exact map_zero _
+        · subst hk
+          rw [TauCeti.homogeneousProj_apply_of_mem _ (dp_mem_homogeneousSubmodule k 1)]
+          exact homogeneousRingEquiv_symm_apply_dp_one R k
+        · rw [TauCeti.homogeneousProj_apply_of_mem_ne _ (dp_mem_homogeneousSubmodule k 1) hk]
+          exact map_zero _
       have h0 := congrArg π hlm
       simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul, hπ,
         smul_eq_mul, mul_boole, Finset.sum_ite_eq'] at h0
@@ -158,8 +155,8 @@ private noncomputable def symmetricTensorsBasis {R V κ : Type*} [CommSemiring R
     intro hw t; rw [← hw]; exact Sym.mem_ofFn.mpr ⟨t, rfl⟩
   have hcoord_sum : ∀ (s : Sym κ d) (w : Fin d → κ),
       B.repr (∑ u ∈ fib s, B u) w = if Sym.ofFn w = s then 1 else 0 := fun s w ↦ by
-    simp only [map_sum, Finsupp.finsetSum_apply, Basis.repr_self, Finsupp.single_apply,
-      Finset.sum_ite_eq', hfib]
+    simp only [map_sum, sum_apply, Basis.repr_self, Finsupp.single_apply,
+      Finset.sum_ite_eq, hfib]
   let v (s : Sym κ d) : TensorPower.symmetricTensors R V d :=
     ⟨∑ u ∈ fib s, B u, (TensorPower.mem_symmetricTensors_iff_repr b).mpr fun σ w ↦ by
       change B.repr (∑ u ∈ fib s, B u) (w ∘ σ) = B.repr (∑ u ∈ fib s, B u) w
@@ -171,8 +168,8 @@ private noncomputable def symmetricTensorsBasis {R V κ : Type*} [CommSemiring R
     obtain ⟨w, rfl⟩ := Sym.ofFn_surjective s
     have h0 := DFunLike.congr_fun (congrArg B.repr (congrArg Subtype.val hl)) w
     simp only [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
-      Submodule.coe_smul, map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, v,
-      Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq', hfib, smul_eq_mul, mul_boole,
+      Submodule.coe_smul, map_sum, map_smul, sum_apply, smul_apply, v,
+      Basis.repr_self, Finsupp.single_apply, hfib, smul_eq_mul, mul_boole,
       Finset.sum_ite_eq] at h0
     have hl' : (if Sym.ofFn w ∈ l.support then l (Sym.ofFn w) else 0) = l (Sym.ofFn w) :=
       ite_eq_left_iff.mpr fun hd ↦ (Finsupp.notMem_support_iff.mp hd).symm
@@ -188,8 +185,8 @@ private noncomputable def symmetricTensorsBasis {R V κ : Type*} [CommSemiring R
     apply Subtype.ext
     apply B.repr.injective
     ext w
-    simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, v, Basis.repr_self, Finsupp.single_apply, Finset.sum_ite_eq', hfib,
+    simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, map_smul, sum_apply,
+      smul_apply, v, Basis.repr_self, Finsupp.single_apply, hfib,
       smul_eq_mul, mul_boole, Finset.sum_ite_eq]
     split_ifs with hw
     · have hrep : Sym.ofFn (rep (Sym.ofFn w)) = Sym.ofFn w :=
@@ -364,7 +361,7 @@ theorem ker_dpShift_eq_homogeneousSubmodule_zero :
   · rintro ⟨r, -, rfl⟩
     change algebraMap R (DividedPowerAlgebra R R) r ∈ _
     rw [← coe_homogeneousZeroEquiv_apply R R r]
-    exact (homogeneousZeroEquiv R R r).2
+    exact (homogeneousZeroEquiv R R r).property
   · intro hx
     refine ⟨augmentation R R x, Submodule.mem_top, ?_⟩
     have h := congrArg Subtype.val ((homogeneousZeroEquiv R R).apply_symm_apply ⟨x, hx⟩)

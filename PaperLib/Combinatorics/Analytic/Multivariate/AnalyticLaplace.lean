@@ -48,6 +48,12 @@ together with shifted-phase, general-point, and imaginary-Hessian one-dimensiona
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -819,12 +825,12 @@ private lemma deformed_deriv_and_hessian {d : ℕ} {φ : (Fin d → ℝ) → ℂ
       fderiv ℝ (fun x ↦ fderiv ℝ (fun y ↦ φℂ (Φ (ε, y))) x (Pi.single k 1))
         0 (Pi.single j 1)) := by
   intro Q Tε
-  let Q_clm := (Matrix.toLin' Q).toContinuousLinearMap
+  let Q_clm := (Matrix.mulVecLin Q).toContinuousLinearMap
   let T_lin := ofRealPiCLM d - (Complex.I * (ε : ℂ)) • ((ofRealPiCLM d).comp Q_clm)
   have hT_lin_apply : ∀ x : Fin d → ℝ, T_lin x =
       ofRealPi x - (Complex.I * (ε : ℂ)) • ofRealPi (Q *ᵥ x) := fun x ↦ by
     simp only [T_lin, sub_apply, smul_apply, ContinuousLinearMap.comp_apply, ofRealPiCLM_apply,
-      Q_clm, LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply]
+      Q_clm, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply]
   have hΦ0 : Φ (ε, 0) = 0 := by rw [hΦ_lin 0 (mem_ball_self (half_pos hr))]; simp
   have hΦ_nhds : (fun x ↦ Φ (ε, x)) =ᶠ[𝓝 0] T_lin := by
     filter_upwards [ball_mem_nhds 0 (half_pos hr)] with x hx; rw [hΦ_lin x hx, hT_lin_apply x]
@@ -1152,11 +1158,11 @@ theorem tendsto_laplace_of_analyticAt {d : ℕ} {C : Set (Fin d → ℝ)}
     (Complex.I * (p.1 : ℂ) * (smoothCutoff r p.2 : ℂ)) • ofRealPi (Q *ᵥ p.2)
   have hχ := smoothCutoff_props (d := m + 1) hr_pos
   let Q_clm : (Fin (m + 1) → ℝ) →L[ℝ] (Fin (m + 1) → ℝ) :=
-    (Matrix.toLin' Q).toContinuousLinearMap
+    (Matrix.mulVecLin Q).toContinuousLinearMap
   have hΦ_cd3 : ContDiff ℝ 3 Φ := by
     rw [show Φ = fun p : ℝ × (Fin (m + 1) → ℝ) ↦ ofRealPiCLM (m + 1) p.2 -
       (Complex.I * (p.1 : ℂ) * (smoothCutoff r p.2 : ℂ)) • ofRealPiCLM (m + 1) (Q_clm p.2) from by
-        ext p j; simp [Φ, ofRealPiCLM_apply, Q_clm, Matrix.toLin'_apply]]
+        ext p j; simp [Φ, ofRealPiCLM_apply, Q_clm]]
     exact ((ofRealPiCLM (m + 1)).contDiff.comp contDiff_snd).sub
       (((contDiff_const.mul (Complex.ofRealCLM.contDiff.comp contDiff_fst)).mul
         (Complex.ofRealCLM.contDiff.comp (hχ.1.comp contDiff_snd))).smul

@@ -202,13 +202,13 @@ lemma hasDiamCover_mul_of_squeezing {K : Set E} {S_star : E → E} (hK_sub : K �
       rcases hasDiamCover_iff.mp
           ((hasDiamCover_diamCoveringNumber_of_totallyBounded htb (mul_pos hε₀ hr)).mono_set
             h_sub_ball) with ⟨V, hV_cov, hV_diam⟩
-      refine ⟨fun j ↦ if hj : j.1 < diamCoveringNumber (ε₀ * r) (closedBall (Ψ z₀) (L * r))
-          then V ⟨j.1, hj⟩ else ∅, fun x hx ↦ ?_, fun j ↦ ?_⟩
+      refine ⟨fun j ↦ if hj : j.val < diamCoveringNumber (ε₀ * r) (closedBall (Ψ z₀) (L * r))
+          then V ⟨j.val, hj⟩ else ∅, fun x hx ↦ ?_, fun j ↦ ?_⟩
       · rcases mem_iUnion.mp (hV_cov hx) with ⟨k, hk⟩
-        exact mem_iUnion.mpr ⟨⟨k.1, k.2.trans_le h_cov_le⟩, by simp [k.2, hk]⟩
+        exact mem_iUnion.mpr ⟨⟨k.val, k.isLt.trans_le h_cov_le⟩, by simp [k.isLt, hk]⟩
       · dsimp only
         split_ifs with hj
-        · exact hV_diam ⟨j.1, hj⟩
+        · exact hV_diam ⟨j.val, hj⟩
         · exact ⟨isBounded_empty, by simp [(mul_pos hε₀ hr).le]⟩
   choose W hW_cov hW_diam using hW_ex
   let Q : Fin (n * M) → Set E := fun p ↦

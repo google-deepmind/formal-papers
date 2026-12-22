@@ -71,6 +71,9 @@ disk in `EuclideanSpace ℝ (Fin 2)`, and three sharpness counterexamples.
   mappings*, Topol. Methods Nonlinear Anal. **22**(1) (2003), 181–191.
 - M. A. Krasnosel'skii, *Two remarks on the method of successive approximations*, Uspekhi Mat. Nauk
   **10**(1) (1955), 123–127.
+* Sebastiàn Lalvay, Adriàn Padilla-segarra, Walid Zouhair, *On the existence and uniqueness of
+  solutions for non-autonomous semi-linear systems with non-instantaneous impulses, delay, and
+  non-local conditions*, arXiv:2203.05905 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,7 +216,7 @@ private lemma contractingWith_restrict_slice {P Q : Type*} [MetricSpace P]
     exact max_lt hk zero_lt_one
   have hlip : LipschitzOnWith k' (fun x ↦ F x y) D :=
     LipschitzOnWith.of_dist_le_mul fun x₁ hx₁ x₂ hx₂ ↦ hF_contr.max_zero hy hx₁ hx₂
-  exact ⟨hk', fun u v ↦ hlip u.2 v.2⟩
+  exact ⟨hk', fun u v ↦ hlip u.property v.property⟩
 
 /-- **Parametric Banach contraction existence and uniqueness**: if `D` is a nonempty closed subset
 of a complete metric space `P`, `F · y` maps `D` into `D` for all `y ∈ K`, and `F` is

@@ -70,6 +70,8 @@ Cartesian products of linear orders together with the $L^1$ dispersion functiona
   ISBN 978-3-319-20827-5, `doi:10.1007/978-3-319-20828-2`.
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, 2nd ed., Cambridge University Press,
   1952, ISBN 978-0-521-35880-4, `MR0046395`, `Zbl 0047.05302`.
+* William Q. Erickson, *Expected value and a Cayley-Menger type formula for the generalized
+  earth mover's distance*, arXiv:2406.07972 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -421,53 +423,53 @@ theorem isSubmodular_pi_fin_iff_adjacent {ι : Type*} [Finite ι] [DecidableEq �
     let g : Fin (m i) → Fin (m j) → K :=
       fun u v ↦ f (Function.update (Function.update x i u) j v)
     -- Step 1: telescope adjacent 2×2 inequalities along coordinate `j`.
-    have hstrip : ∀ (a : ℕ) (ha : a + 1 < m i) (d : ℕ) (hd : v₁.1 + d < m j),
-        g ⟨a, by omega⟩ v₁ + g ⟨a + 1, ha⟩ ⟨v₁.1 + d, hd⟩ ≤
-          g ⟨a + 1, ha⟩ v₁ + g ⟨a, by omega⟩ ⟨v₁.1 + d, hd⟩ := by
+    have hstrip : ∀ (a : ℕ) (ha : a + 1 < m i) (d : ℕ) (hd : v₁.val + d < m j),
+        g ⟨a, by omega⟩ v₁ + g ⟨a + 1, ha⟩ ⟨v₁.val + d, hd⟩ ≤
+          g ⟨a + 1, ha⟩ v₁ + g ⟨a, by omega⟩ ⟨v₁.val + d, hd⟩ := by
       intro a ha d
       induction d with
       | zero =>
         intro hd
-        have hv_eq : (⟨v₁.1 + 0, hd⟩ : Fin (m j)) = v₁ := Fin.ext (by simp)
+        have hv_eq : (⟨v₁.val + 0, hd⟩ : Fin (m j)) = v₁ := Fin.ext (by simp)
         rw [hv_eq, add_comm]
       | succ d ih =>
         intro hd
-        have hd' : v₁.1 + d < m j := by omega
+        have hd' : v₁.val + d < m j := by omega
         have hstep1 := ih hd'
-        have hstep2 : g ⟨a, by omega⟩ ⟨v₁.1 + d, hd'⟩ +
-            g ⟨a + 1, ha⟩ ⟨v₁.1 + (d + 1), hd⟩ ≤
-            g ⟨a + 1, ha⟩ ⟨v₁.1 + d, hd'⟩ +
-              g ⟨a, by omega⟩ ⟨v₁.1 + (d + 1), hd⟩ := by
-          simpa [g, Nat.add_assoc] using hadj x i j hij a ha (v₁.1 + d) (by omega)
+        have hstep2 : g ⟨a, by omega⟩ ⟨v₁.val + d, hd'⟩ +
+            g ⟨a + 1, ha⟩ ⟨v₁.val + (d + 1), hd⟩ ≤
+            g ⟨a + 1, ha⟩ ⟨v₁.val + d, hd'⟩ +
+              g ⟨a, by omega⟩ ⟨v₁.val + (d + 1), hd⟩ := by
+          simpa [g, Nat.add_assoc] using hadj x i j hij a ha (v₁.val + d) (by omega)
         rw [add_comm (g ⟨a + 1, ha⟩ v₁)] at hstep1
-        rw [add_comm (g ⟨a + 1, ha⟩ ⟨v₁.1 + d, hd'⟩)] at hstep2
+        rw [add_comm (g ⟨a + 1, ha⟩ ⟨v₁.val + d, hd'⟩)] at hstep2
         have hcomb := add_cancel_chain hstep1 hstep2
-        rwa [add_comm (g ⟨a, by omega⟩ ⟨v₁.1 + (d + 1), hd⟩)] at hcomb
+        rwa [add_comm (g ⟨a, by omega⟩ ⟨v₁.val + (d + 1), hd⟩)] at hcomb
     -- Step 2: telescope the vertical strips along coordinate `i` from `u₁` to `u₂`.
-    have hrect : ∀ (d : ℕ) (hd : u₁.1 + d < m i),
-        g u₁ v₁ + g ⟨u₁.1 + d, hd⟩ v₂ ≤ g u₁ v₂ + g ⟨u₁.1 + d, hd⟩ v₁ := by
+    have hrect : ∀ (d : ℕ) (hd : u₁.val + d < m i),
+        g u₁ v₁ + g ⟨u₁.val + d, hd⟩ v₂ ≤ g u₁ v₂ + g ⟨u₁.val + d, hd⟩ v₁ := by
       intro d
       induction d with
       | zero =>
         intro hd
-        have hu_eq : (⟨u₁.1 + 0, hd⟩ : Fin (m i)) = u₁ := Fin.ext (by simp)
+        have hu_eq : (⟨u₁.val + 0, hd⟩ : Fin (m i)) = u₁ := Fin.ext (by simp)
         rw [hu_eq, add_comm]
       | succ d ih =>
         intro hd
-        have hd' : u₁.1 + d < m i := by omega
+        have hd' : u₁.val + d < m i := by omega
         have hstep1 := ih hd'
-        have hv_eq : (⟨v₁.1 + (v₂.1 - v₁.1), by omega⟩ : Fin (m j)) = v₂ :=
+        have hv_eq : (⟨v₁.val + (v₂.val - v₁.val), by omega⟩ : Fin (m j)) = v₂ :=
           Fin.ext (by simp; omega)
-        have hstep2 : g ⟨u₁.1 + d, hd'⟩ v₁ + g ⟨u₁.1 + (d + 1), hd⟩ v₂ ≤
-            g ⟨u₁.1 + (d + 1), hd⟩ v₁ + g ⟨u₁.1 + d, hd'⟩ v₂ := by
-          have hs := hstrip (u₁.1 + d) (by omega) (v₂.1 - v₁.1) (by omega)
+        have hstep2 : g ⟨u₁.val + d, hd'⟩ v₁ + g ⟨u₁.val + (d + 1), hd⟩ v₂ ≤
+            g ⟨u₁.val + (d + 1), hd⟩ v₁ + g ⟨u₁.val + d, hd'⟩ v₂ := by
+          have hs := hstrip (u₁.val + d) (by omega) (v₂.val - v₁.val) (by omega)
           simpa [hv_eq, Nat.add_assoc] using hs
         rw [add_comm (g u₁ v₂)] at hstep1
         have hcomb := add_cancel_chain hstep1 hstep2
-        rwa [add_comm (g ⟨u₁.1 + (d + 1), hd⟩ v₁)] at hcomb
-    have hu_eq : (⟨u₁.1 + (u₂.1 - u₁.1), by omega⟩ : Fin (m i)) = u₂ :=
+        rwa [add_comm (g ⟨u₁.val + (d + 1), hd⟩ v₁)] at hcomb
+    have hu_eq : (⟨u₁.val + (u₂.val - u₁.val), by omega⟩ : Fin (m i)) = u₂ :=
       Fin.ext (by simp; omega)
-    simpa [g, hu_eq] using hrect (u₂.1 - u₁.1) (by omega)
+    simpa [g, hu_eq] using hrect (u₂.val - u₁.val) (by omega)
 
 end AdjacentFinGrid
 

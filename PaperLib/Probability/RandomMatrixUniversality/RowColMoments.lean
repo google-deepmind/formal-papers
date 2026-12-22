@@ -40,7 +40,7 @@ variable {N : ℕ}
 private def rowColIdxEquiv (N : ℕ) (i : Fin N) : Fin N ≃ {p : UpperIdx N // rowColPred i p} where
   toFun k :=
     if h : k ≤ i then ⟨⟨(k, i), h⟩, Or.inr rfl⟩ else ⟨⟨(i, k), le_of_not_ge h⟩, Or.inl rfl⟩
-  invFun p := if p.1.1.1 = i then p.1.1.2 else p.1.1.1
+  invFun p := if p.val.val.1 = i then p.val.val.2 else p.val.val.1
   left_inv k := by
     by_cases h : k ≤ i
     · simp only [h, ↓reduceDIte]
@@ -60,7 +60,7 @@ private def rowColIdxEquiv (N : ℕ) (i : Fin N) : Fin N ≃ {p : UpperIdx N // 
     · have hbi : b = i := hpred.resolve_left hai
       subst hbi; simp [hai, hab]
 
-private lemma rowColIdxEquiv_val (i k : Fin N) : (rowColIdxEquiv N i k).1 = upperPair k i := by
+private lemma rowColIdxEquiv_val (i k : Fin N) : (rowColIdxEquiv N i k).val = upperPair k i := by
   by_cases h : k ≤ i
   · simp [rowColIdxEquiv, h]
   · simp [rowColIdxEquiv, h, not_le.mp h]
@@ -95,7 +95,7 @@ private lemma rowCol_col_indep {μ : UpperIdx N → Measure ℂ} [∀ p, IsProba
     (i : Fin N) (y : {p : UpperIdx N // ¬ rowColPred i p} → ℂ) :
     iIndepFun (fun k : Fin N ↦ fun w : {p : UpperIdx N // rowColPred i p} → ℂ ↦
       hermOfUpper ((rowColEquiv N i).symm (w, y)) k i) (rowColInMeasure μ i) := by
-  let _ : ∀ p : {p : UpperIdx N // rowColPred i p}, IsProbabilityMeasure (μ p.1) :=
+  let _ : ∀ p : {p : UpperIdx N // rowColPred i p}, IsProbabilityMeasure (μ p.val) :=
     fun _ ↦ inferInstance
   have hbase : iIndepFun (fun p : {p : UpperIdx N // rowColPred i p} ↦
       fun w : {p : UpperIdx N // rowColPred i p} → ℂ ↦ w p) (rowColInMeasure μ i) := by
@@ -134,8 +134,8 @@ private lemma rowCol_col_eval_stats {μ : UpperIdx N → Measure ℂ}
       ∫ w, ‖X w‖ ^ 2 ∂rowColInMeasure μ i = ∫ z : ℂ, ‖z‖ ^ 2 ∂μ (upperPair k i)) := by
   intro X
   let q := rowColIdxEquiv N i k
-  have hq_val : q.1 = upperPair k i := rowColIdxEquiv_val i k
-  have heval := measurePreserving_eval (fun p : {p : UpperIdx N // rowColPred i p} ↦ μ p.1) q
+  have hq_val : q.val = upperPair k i := rowColIdxEquiv_val i k
+  have heval := measurePreserving_eval (fun p : {p : UpperIdx N // rowColPred i p} ↦ μ p.val) q
   have hmap : (rowColInMeasure μ i).map (fun w ↦ w q) = μ (upperPair k i) := by
     simpa [rowColInMeasure_def, hq_val] using heval.map_eq
   have hmeas_q : AEMeasurable (fun w : {p : UpperIdx N // rowColPred i p} → ℂ ↦ w q)

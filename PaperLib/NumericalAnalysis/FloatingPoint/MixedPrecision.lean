@@ -45,6 +45,11 @@ Higham, *Accuracy and Stability of Numerical Algorithms*, Chapter 3):
   `FloatingPoint.isBigO_etaMixed_sub_muMixed`.
 - `FloatingPoint.flSqrt`, `FloatingPoint.isFloatRound_flSqrt`,
   `FloatingPoint.flSum_bounds_of_nonneg`, `FloatingPoint.flDot_self_bounds`.
+
+## References
+
+* Peter Benner, Martin Köhler, Xiaobo Liu, Eda Oktay, *Reduced and Mixed-Precision Block
+  Householder QR Factorization*, arXiv:2610.38537 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,23 +204,23 @@ private lemma extend_fin_factors {n₁ n₂ : ℕ} {u : ℝ} (hu : 0 ≤ u) (h�
     ∃ (δ' : Fin n₂ → ℝ) (ρ' : Fin n₂ → ℤ),
       (∀ i, |δ' i| ≤ u) ∧ (∀ i, ρ' i = 1 ∨ ρ' i = -1) ∧
       (∏ i, (1 + δ' i) ^ (ρ' i)) = ∏ i, (1 + δ i) ^ (ρ i) := by
-  let δ' : Fin n₂ → ℝ := fun i ↦ if h : i.1 < n₁ then δ ⟨i.1, h⟩ else 0
-  let ρ' : Fin n₂ → ℤ := fun i ↦ if h : i.1 < n₁ then ρ ⟨i.1, h⟩ else 1
+  let δ' : Fin n₂ → ℝ := fun i ↦ if h : i.val < n₁ then δ ⟨i.val, h⟩ else 0
+  let ρ' : Fin n₂ → ℤ := fun i ↦ if h : i.val < n₁ then ρ ⟨i.val, h⟩ else 1
   refine ⟨δ', ρ', fun i ↦ ?_, fun i ↦ ?_, ?_⟩
-  · dsimp only [δ']; split_ifs with h; exacts [hδ ⟨i.1, h⟩, by simpa using hu]
-  · dsimp only [ρ']; split_ifs with h; exacts [hρ ⟨i.1, h⟩, Or.inl rfl]
+  · dsimp only [δ']; split_ifs with h; exacts [hδ ⟨i.val, h⟩, by simpa using hu]
+  · dsimp only [ρ']; split_ifs with h; exacts [hρ ⟨i.val, h⟩, Or.inl rfl]
   · let emb : Fin n₁ ↪ Fin n₂ :=
-      ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 h₁⟩, fun _ _ hab ↦ Fin.ext (Fin.mk.inj hab)⟩
+      ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt h₁⟩, fun _ _ hab ↦ Fin.ext (Fin.mk.inj hab)⟩
     rw [← Finset.prod_subset (Finset.subset_univ (Finset.univ.map emb))]
     · rw [Finset.prod_map]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hi : (emb i).1 < n₁ := i.2
+      have hi : (emb i).val < n₁ := i.isLt
       dsimp only [δ', ρ']
       split_ifs
       rfl
     · intro x _ hx
-      have hnot : ¬ x.1 < n₁ := fun hlt ↦
-        hx (Finset.mem_map.mpr ⟨⟨x.1, hlt⟩, Finset.mem_univ _, rfl⟩)
+      have hnot : ¬ x.val < n₁ := fun hlt ↦
+        hx (Finset.mem_map.mpr ⟨⟨x.val, hlt⟩, Finset.mem_univ _, rfl⟩)
       simp [δ', ρ', hnot]
 
 private lemma concat_fin_factors {n₁ n₂ : ℕ} {u : ℝ}

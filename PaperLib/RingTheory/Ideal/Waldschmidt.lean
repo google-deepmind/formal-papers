@@ -69,6 +69,11 @@ four parts:
 * `Ideal.initialDegree_and_waldschmidtConstant_point_rat`,
   `Ideal.initialDegree_and_waldschmidtConstant_threePoints_rat`,
   `MvPolynomial.linearForm_dvd_witness_rat`, `MvPolynomial.linearForm_dvd_sharpness_rat`.
+
+## References
+
+* Jake Kettinger, Shahriyar Roshan-Zamir, *On the algebraic properties of the Böröczky
+  configuration*, arXiv:2510.17029 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -106,7 +111,7 @@ theorem IsHomogeneous.symbolicPow {P : Ideal A} [P.IsPrime] (hP : P.IsHomogeneou
 theorem IsHomogeneous.minimalSymbolicPow {I : Ideal A} (hI : I.IsHomogeneous 𝒜) (n : ℕ) :
     (I.minimalSymbolicPow n).IsHomogeneous 𝒜 := by
   rw [minimalSymbolicPow_def]
-  exact IsHomogeneous.iInf fun p ↦ (hI.isHomogeneous_of_mem_minimalPrimes p.2).symbolicPow n
+  exact IsHomogeneous.iInf fun p ↦ (hI.isHomogeneous_of_mem_minimalPrimes p.property).symbolicPow n
 
 end HomogeneousSymbolicPow
 
@@ -505,35 +510,17 @@ theorem mem_evalIdeal_iff {σ K : Type*} [CommSemiring K] (a : σ → K) {p : Mv
     p ∈ evalIdeal a ↔ eval a p = 0 :=
   Iff.rfl
 
-private noncomputable def taylorEquiv {σ R : Type*} [CommRing R] (a : σ → R) :
-    MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
-  AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
-    (algHom_ext fun _ ↦ by simp)
-    (algHom_ext fun _ ↦ by simp)
-
 private lemma evalIdeal_eq_comap_taylorEquiv {σ R : Type*} [CommRing R] (a : σ → R) :
     evalIdeal a = (idealOfVars σ R).comap (taylorEquiv a).toRingHom := by
   ext p
-  rw [mem_evalIdeal_iff, Ideal.mem_comap, ← ker_constantCoeff (σ := σ) (R := R), RingHom.mem_ker]
-  change eval a p = 0 ↔ constantCoeff (taylor a p) = 0
-  rw [constantCoeff_taylor]
+  rw [mem_evalIdeal_iff, Ideal.mem_comap, ← ker_constantCoeff (σ := σ) (R := R), RingHom.mem_ker,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, coe_taylorEquiv, constantCoeff_taylor]
 
 /-- Explicit linear-generator form of the affine point ideal:
 `evalIdeal a = Ideal.span (Set.range fun i ↦ X i - C (a i))`. -/
 theorem evalIdeal_eq_span_X_sub_C {σ R : Type*} [CommRing R] (a : σ → R) :
-    evalIdeal a = Ideal.span (Set.range fun i ↦ X i - C (a i)) := by
-  refine le_antisymm ?_ (Ideal.span_le.mpr ?_)
-  · intro p hp
-    have ht : taylor a p ∈ idealOfVars σ R := by
-      rw [evalIdeal_eq_comap_taylorEquiv] at hp
-      exact Ideal.mem_comap.mp hp
-    have hmap := Ideal.mem_map_of_mem (taylor (-a)).toRingHom ht
-    have heq : (taylor (-a) (taylor a p)) = p := taylor_neg_taylor a p
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, heq, idealOfVars, Ideal.map_span,
-      ← Set.range_comp] at hmap
-    simpa [Function.comp_def, sub_eq_add_neg] using hmap
-  · rintro _ ⟨i, rfl⟩
-    simp [SetLike.mem_coe]
+    evalIdeal a = Ideal.span (Set.range fun i ↦ X i - C (a i)) :=
+  ker_eval a
 
 /-- Over a field `K`, the affine point-evaluation ideal `evalIdeal a` is maximal. -/
 instance instIsMaximalEvalIdeal {σ K : Type*} [Field K] (a : σ → K) :
@@ -552,12 +539,14 @@ theorem mem_pow_evalIdeal_iff_orderAt {σ R : Type*} [CommRing R] (a : σ → R)
     rw [Ideal.mem_comap, Ideal.mem_map_iff_of_surjective (taylorEquiv a).symm.toRingHom
       (taylorEquiv a).symm.surjective]
     exact ⟨fun hq ↦ ⟨_, hq, (taylorEquiv a).symm_apply_apply q⟩,
-      fun ⟨x, hx, hxq⟩ ↦ by rw [← hxq]; simpa using hx⟩
+      fun ⟨x, hx, hxq⟩ ↦ by
+        rw [← hxq, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+          RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.apply_symm_apply]
+        exact hx⟩
   have hpow : evalIdeal a ^ m = (idealOfVars σ R ^ m).comap (taylorEquiv a).toRingHom := by
     rw [evalIdeal_eq_comap_taylorEquiv a, hcomap_map, hcomap_map, Ideal.map_pow]
-  rw [hpow, Ideal.mem_comap]
-  change taylor a p ∈ idealOfVars σ R ^ m ↔ (m : ℕ∞) ≤ p.orderAt a
-  rw [mem_pow_idealOfVars_iff', le_orderAt_iff]
+  rw [hpow, Ideal.mem_comap, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, coe_taylorEquiv,
+    mem_pow_idealOfVars_iff', le_orderAt_iff]
   simp only [Nat.cast_lt]
 
 /-- Over a field `K`, `(evalIdeal a).symbolicPow m = evalIdeal a ^ m` and membership is
@@ -612,10 +601,10 @@ theorem mem_symbolicPow_homogEvalIdeal_iff_orderAt {K : Type*} [Field K] {n d : 
   rw [hsym_iff, ← mem_symbolicPow_evalIdeal_iff_orderAt a m (TauCeti.dehomogenize k F),
     Ideal.symbolicPow_eq_pow_of_isMaximal (evalIdeal a) m]
   let P := homogEvalIdeal (k.insertNth 1 a)
-  have hmap_eq : P.toIdeal.map (TauCeti.dehomogenize k) = evalIdeal a := by
+  have hmap_eq : P.toIdeal.map (TauCeti.dehomogenize (R := K) k).toRingHom = evalIdeal a := by
     refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun G hG ↦ ?_) ?_
-    · rw [Ideal.mem_comap, mem_evalIdeal_iff, TauCeti.eval_dehomogenize,
-        ← sum_homogeneousComponent G, map_sum]
+    · rw [Ideal.mem_comap, mem_evalIdeal_iff, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        TauCeti.eval_dehomogenize, ← sum_homogeneousComponent G, map_sum]
       exact Finset.sum_eq_zero fun r _ ↦ hG r
     · rw [evalIdeal_eq_span_X_sub_C, Ideal.span_le]
       rintro _ ⟨j, rfl⟩
@@ -629,8 +618,9 @@ theorem mem_symbolicPow_homogEvalIdeal_iff_orderAt {K : Type*} [Field K] {n d : 
         simp [L]
       dsimp only
       rw [← hL_deh]
-      exact Ideal.mem_map_of_mem (TauCeti.dehomogenize k) hL_mem
-  have hmap_pow : (P.toIdeal ^ m).map (TauCeti.dehomogenize k) = evalIdeal a ^ m := by
+      exact Ideal.mem_map_of_mem (TauCeti.dehomogenize (R := K) k).toRingHom hL_mem
+  have hmap_pow : (P.toIdeal ^ m).map (TauCeti.dehomogenize (R := K) k).toRingHom =
+      evalIdeal a ^ m := by
     rw [Ideal.map_pow, hmap_eq]
   constructor
   · intro hF_sym
@@ -646,7 +636,7 @@ theorem mem_symbolicPow_homogEvalIdeal_iff_orderAt {K : Type*} [Field K] {n d : 
       Ideal.mem_symbolicPow_iff.mpr ⟨TauCeti.dehomogenize k H, hH_not, hmul_mem⟩
     rwa [Ideal.symbolicPow_eq_pow_of_isMaximal (evalIdeal a) m] at hsym_mem
   · intro hdeh
-    rw [← hmap_pow] at hdeh
+    rw [← hmap_pow, AlgHom.toRingHom_eq_coe] at hdeh
     obtain ⟨N, hpow⟩ := MvPolynomial.exists_X_pow_mul_mem_of_dehomogenize_mem (P ^ m) k hF hdeh
     refine Ideal.mem_symbolicPow_iff.mpr ⟨X k ^ N, ?_, hpow⟩
     intro hmem
@@ -1002,10 +992,12 @@ theorem linearForm_dvd_of_mem_symbolicPow {K α : Type*} [Field K] {d : ℕ}
         linear_combination -hev
   have hLp_pow_dvd : ∀ p ∈ S, Lp p ^ m p ∣ φ F := by
     intro p hp
-    have hmap_le : (homogEvalIdeal (v p)).toIdeal.map φ ≤ (homogEvalIdeal (w p)).toIdeal := by
+    have hmap_le : (homogEvalIdeal (v p)).toIdeal.map φ.toRingHom ≤
+        (homogEvalIdeal (w p)).toIdeal := by
       rw [Ideal.map_le_iff_le_comap]
       intro G hG
-      rw [Ideal.mem_comap, HomogeneousIdeal.mem_iff, ← sum_homogeneousComponent G, map_sum]
+      rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, HomogeneousIdeal.mem_iff,
+        ← sum_homogeneousComponent G, map_sum]
       refine Ideal.sum_mem _ fun r _ ↦ ?_
       rw [HomogeneousIdeal.mem_iff, mem_homogEvalIdeal_iff_of_isHomogeneous (w p)
         (hφ_hom (homogeneousComponent_isHomogeneous r G)), heval_φ p hp]
@@ -1014,9 +1006,9 @@ theorem linearForm_dvd_of_mem_symbolicPow {K α : Type*} [Field K] {d : ℕ}
       (mem_symbolicPow_homogEvalIdeal_iff_exists_homog (v p) hF_hom).mp (hF_mem p hp)
     have hmul_mem : φ H * φ F ∈ (homogEvalIdeal (w p)).toIdeal ^ m p := by
       rw [← map_mul]
-      have hpow_map : φ (H * F) ∈ Ideal.map φ (homogEvalIdeal (v p)).toIdeal ^ m p := by
+      have hpow_map : φ (H * F) ∈ Ideal.map φ.toRingHom (homogEvalIdeal (v p)).toIdeal ^ m p := by
         rw [← Ideal.map_pow]
-        exact Ideal.mem_map_of_mem φ hHF
+        exact Ideal.mem_map_of_mem φ.toRingHom hHF
       exact Ideal.pow_right_mono hmap_le (m p) hpow_map
     have hH_not : φ H ∉ (homogEvalIdeal (w p)).toIdeal := by
       intro hmem

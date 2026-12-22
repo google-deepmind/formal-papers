@@ -35,6 +35,11 @@ map on the flat 2-torus `UnitAddTorus (Fin 2)` is Anosov).
 * `Dynamics.not_isAnosovDiffeoWith_refl`, `Dynamics.not_isAnosovDiffeo_refl`,
   `Dynamics.exists_nontrivial_isAnosovDiffeo`: sharpness counterexample (`Homeomorph.refl M`) and
   nontrivial compact Anosov witness (Arnold's cat map on the flat 2-torus).
+
+## References
+
+* Wen Huang, Zeng Lian, Xiao Ma, Leiye Xu, Yiwei Zhang, *Ergodic optimization theory for a class
+  of typical maps*, arXiv:1904.01915 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -239,9 +244,9 @@ variable
 
 private lemma exists_norm_mfderiv_le_of_contMDiff {f : M → M} (hf : ContMDiff I I 1 f) :
     ∃ L : ℝ≥0, 1 ≤ L ∧ ∀ (x : M) (v : TangentSpace I x), ‖mfderiv I I f x v‖ ≤ (L : ℝ) * ‖v‖ := by
-  let K : Set (TotalSpace E (TangentSpace I)) := {z | z.proj ∈ (Set.univ : Set M) ∧ ‖z.2‖ ≤ 1}
+  let K : Set (TotalSpace E (TangentSpace I)) := {z | z.proj ∈ (Set.univ : Set M) ∧ ‖z.snd‖ ≤ 1}
   have hK : IsCompact K := isCompact_univ.norm_le_bundle 1
-  have hcont : Continuous (fun z : TotalSpace E (TangentSpace I) ↦ ‖(tangentMap I I f z).2‖) :=
+  have hcont : Continuous (fun z : TotalSpace E (TangentSpace I) ↦ ‖(tangentMap I I f z).snd‖) :=
     (TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).comp
       (hf.continuous_tangentMap le_rfl)
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn

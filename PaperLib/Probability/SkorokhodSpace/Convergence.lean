@@ -587,16 +587,16 @@ theorem continuousAt_eval_of_continuousAt {E : Type*} [PseudoMetricSpace E]
 /-- The horizon-$T$ supremum norm $\sup_{t \in [0, T]} \|x(t)\|$ on `SkorokhodSpace E`. -/
 noncomputable def supNormAt {E : Type*} [SeminormedAddCommGroup E]
     (T : ℝ≥0) (x : SkorokhodSpace E) : ℝ :=
-  ⨆ t : Iic T, ‖x t.1‖
+  ⨆ t : Iic T, ‖x t.val‖
 
 lemma supNormAt_def {E : Type*} [SeminormedAddCommGroup E] (T : ℝ≥0) (x : SkorokhodSpace E) :
-    supNormAt T x = ⨆ t : Iic T, ‖x t.1‖ := rfl
+    supNormAt T x = ⨆ t : Iic T, ‖x t.val‖ := rfl
 
 private lemma bddAbove_range_norm_Iic {E : Type*} [SeminormedAddCommGroup E]
     (T : ℝ≥0) (x : SkorokhodSpace E) :
-    BddAbove (range fun t : Iic T ↦ ‖x t.1‖) := by
+    BddAbove (range fun t : Iic T ↦ ‖x t.val‖) := by
   rcases (isBounded_image_Iic x T).exists_pos_norm_le with ⟨M, _, hM⟩
-  exact ⟨M, by rintro _ ⟨t, rfl⟩; exact hM (x t.1) ⟨t.1, t.2, rfl⟩⟩
+  exact ⟨M, by rintro _ ⟨t, rfl⟩; exact hM (x t.val) ⟨t.val, t.property, rfl⟩⟩
 
 /-- For every $t \le T$, $\|x(t)\| \le \mathrm{supNormAt}(T, x)$. -/
 theorem norm_le_supNormAt {E : Type*} [SeminormedAddCommGroup E]
@@ -616,7 +616,7 @@ theorem supNormAt_le {E : Type*} [SeminormedAddCommGroup E]
     {T : ℝ≥0} {x : SkorokhodSpace E} {c : ℝ} (hc : ∀ t ≤ T, ‖x t‖ ≤ c) :
     supNormAt T x ≤ c := by
   have : Nonempty (Iic T) := ⟨⟨0, (zero_le : (0 : ℝ≥0) ≤ T)⟩⟩
-  exact ciSup_le fun t ↦ hc t.1 t.2
+  exact ciSup_le fun t ↦ hc t.val t.property
 
 /-- The horizon-$T$ supremum norm of the identically zero path is $0$. -/
 @[simp]
@@ -645,12 +645,12 @@ theorem continuousAt_supNormAt_of_continuous {E : Type*} [SeminormedAddCommGroup
 
 private lemma supNormAt_eq_max_iSup_rat (T : ℝ≥0) (x : SkorokhodSpace ℝ) :
     supNormAt T x = max ‖x T‖ (⨆ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (T : ℝ)},
-      ‖x (Real.toNNReal (q.1 : ℝ))‖) := by
+      ‖x (Real.toNNReal (q.val : ℝ))‖) := by
   let S := {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (T : ℝ)}
   have : Nonempty S := ⟨⟨0, le_rfl, by simp⟩⟩
-  have hq_le : ∀ q : S, Real.toNNReal (q.1 : ℝ) ≤ T := fun q ↦
-    Real.toNNReal_le_iff_le_coe.mpr q.2.2
-  have hbdd : BddAbove (range fun q : S ↦ ‖x (Real.toNNReal (q.1 : ℝ))‖) :=
+  have hq_le : ∀ q : S, Real.toNNReal (q.val : ℝ) ≤ T := fun q ↦
+    Real.toNNReal_le_iff_le_coe.mpr q.property.2
+  have hbdd : BddAbove (range fun q : S ↦ ‖x (Real.toNNReal (q.val : ℝ))‖) :=
     ⟨supNormAt T x, by rintro _ ⟨q, rfl⟩; exact norm_le_supNormAt (hq_le q) x⟩
   refine le_antisymm (supNormAt_le fun t ht ↦ ?_)
     (max_le (norm_le_supNormAt le_rfl x) (ciSup_le fun q ↦ norm_le_supNormAt (hq_le q) x))
@@ -669,7 +669,7 @@ private lemma supNormAt_eq_max_iSup_rat (T : ℝ≥0) (x : SkorokhodSpace ℝ) :
       rw [NNReal.dist_eq, htq_coe, abs_of_pos (sub_pos.mpr hq_gt)]
       linarith [hq_lt.trans_le (min_le_right _ _)]
     have hclose : ‖x tq - x t‖ < ε := by simpa [dist_eq_norm] using hxδ hq_gt_t hq_dist
-    have hle_max : ‖x tq‖ ≤ max ‖x T‖ (⨆ r : S, ‖x (Real.toNNReal (r.1 : ℝ))‖) :=
+    have hle_max : ‖x tq‖ ≤ max ‖x T‖ (⨆ r : S, ‖x (Real.toNNReal (r.val : ℝ))‖) :=
       (le_ciSup hbdd q).trans (le_max_right _ _)
     linarith [norm_sub_norm_le (x t) (x tq), norm_sub_rev (x t) (x tq)]
 
@@ -679,11 +679,11 @@ private lemma supNormAt_eq_max_iSup_rat (T : ℝ≥0) (x : SkorokhodSpace ℝ) :
 theorem measurable_supNormAt (T : ℝ≥0) : Measurable (supNormAt T : SkorokhodSpace ℝ → ℝ) := by
   have heq : (supNormAt T : SkorokhodSpace ℝ → ℝ) =
       fun x ↦ max ‖x T‖ (⨆ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (T : ℝ)},
-        ‖x (Real.toNNReal (q.1 : ℝ))‖) :=
+        ‖x (Real.toNNReal (q.val : ℝ))‖) :=
     funext (supNormAt_eq_max_iSup_rat T)
   rw [heq]
   exact (continuous_norm.measurable.comp (measurable_eval T)).max
-    (.iSup fun q ↦ continuous_norm.measurable.comp (measurable_eval (Real.toNNReal (q.1 : ℝ))))
+    (.iSup fun q ↦ continuous_norm.measurable.comp (measurable_eval (Real.toNNReal (q.val : ℝ))))
 
 end EvalAndSupNorm
 

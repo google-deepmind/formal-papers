@@ -276,7 +276,7 @@ theorem isSimpleModule_iff_forall_invariant_eq_bot_or_top
   rw [isSimpleModule_iff]
   refine ⟨fun h W hW ↦ ?_, fun h ↦ ⟨fun U ↦ ?_⟩⟩
   · let U : Submodule S V :=
-      { W with smul_mem' := fun f w hw ↦ hW f.1 f.2 w hw }
+      { W with smul_mem' := fun f w hw ↦ hW f.val f.property w hw }
     rcases h.eq_bot_or_eq_top U with hU | hU
     · left
       ext x
@@ -303,7 +303,7 @@ theorem eq_top_iff_isSimpleModule
   refine ⟨fun h T ↦ ?_, fun h T _ ↦ ?_⟩
   · exact ⟨⟨T, h trivial⟩, rfl⟩
   · obtain ⟨a, rfl⟩ := h T
-    exact a.2
+    exact a.property
 
 /-- Over an algebraically closed field $k$, a $k$-subalgebra $S \le \mathrm{End}_k(V)$ on a nonzero
 finite-dimensional $k$-vector space $V$ equals $\top$ if and only if every $S$-invariant
@@ -366,7 +366,7 @@ theorem subalgebra_eq_top_iff_isSimpleModule
     · left; ext x; exact SetLike.ext_iff.mp hU x
     · right; ext x; exact SetLike.ext_iff.mp hU x
   · let U : Submodule S (n → k) :=
-      { W with smul_mem' := fun M v hv ↦ hW M.1 M.2 v hv }
+      { W with smul_mem' := fun M v hv ↦ hW M.val M.property v hv }
     rcases h.eq_bot_or_eq_top U with hU | hU
     · left; ext x; exact SetLike.ext_iff.mp hU x
     · right; ext x; exact SetLike.ext_iff.mp hU x
@@ -421,7 +421,7 @@ theorem not_isSimpleModule_compatibleEndSubalgebra
     ¬ IsSimpleModule (compatibleEndSubalgebra W) V := by
   intro hS
   let U : Submodule (compatibleEndSubalgebra W) V :=
-    { W with smul_mem' := fun f v hv ↦ mem_compatibleEndSubalgebra.mp f.2 v hv }
+    { W with smul_mem' := fun f v hv ↦ mem_compatibleEndSubalgebra.mp f.property v hv }
   rcases hS.eq_bot_or_eq_top U with hU | hU
   · apply hbot
     ext x

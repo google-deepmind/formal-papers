@@ -38,6 +38,11 @@ rank-zero additive characters and ball character integrals, and $D^{\alpha, n}$ 
   `VladimirovTaibleson.vladimirovOp_translate`,
   `VladimirovTaibleson.setIntegral_prod_localClosedBall_vladimirov_eq_zero`:
   Vladimirov--Taibleson operator.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Neumann problem: weak and strong
+  solutions*, arXiv:2508.20548 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

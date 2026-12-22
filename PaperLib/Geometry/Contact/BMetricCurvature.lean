@@ -2,7 +2,10 @@ module
 
 public import PaperLib.Geometry.Contact.BMetric
 
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -148,12 +151,12 @@ theorem derivBilinearTensor_associatedMetric (x : M) (u v w : TangentSpace I x) 
         S.metric x (S.cov S.ξ x u) v * S.η x w + S.metric x (S.cov S.ξ x u) w * S.η x v := by
   have hBdiff : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
       MDiffAt (fun y ↦ S.associatedMetric y (σ y) (τ y)) x := fun _ _ hσ hτ ↦
-    S.associatedMetric.mdifferentiableAt_apply hσ hτ
+    S.associatedMetric.mdifferentiableAt_apply (by simp) hσ hτ
   let Y := extend E v; let Z := extend E w
   have hY : MDiffAt (T% Y) x := mdifferentiableAt_extend I E v
   have hZ : MDiffAt (T% Z) x := mdifferentiableAt_extend I E w
   have h1 : MDiffAt (fun y ↦ S.metric y (Y y) (S.φ y (Z y))) x :=
-    S.metric.mdifferentiableAt_apply hY (S.mdifferentiableAt_φ_apply hZ)
+    S.metric.mdifferentiableAt_apply (by simp) hY (S.mdifferentiableAt_φ_apply hZ)
   have h2 : MDiffAt (fun y ↦ S.η y (Y y) * S.η y (Z y)) x :=
     (S.mdifferentiableAt_η_apply hY).mul (S.mdifferentiableAt_η_apply hZ)
   have hpair : (fun y ↦ S.associatedMetric y (Y y) (Z y)) =
@@ -725,7 +728,7 @@ theorem ricciCLM_def (x : M) :
 @[simp, grind =] theorem ricciCLM_apply (x : M) (u v : TangentSpace I x) :
     S.ricciCLM x u v = S.cov.ricciTensor x u v := by
   simp only [ricciCLM_def, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
-    LinearEquiv.coe_coe, Function.comp_apply]
+    LinearEquiv.coe_toLinearMap, Function.comp_apply]
 
 /-- The Ricci operator `Q : T_x M →ₗ[ℝ] T_x M` raising an index of `Ric` via `S.metric`. -/
 def ricciOp (x : M) : TangentSpace I x →ₗ[ℝ] TangentSpace I x := S.metric.ricciOp S.cov x

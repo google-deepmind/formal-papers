@@ -25,6 +25,11 @@ finite `[Nontrivial]` categories:
 - `HomotopicalAlgebra.BoolSquareLeftProper`, `HomotopicalAlgebra.BoolSquareRightProper`,
   `HomotopicalAlgebra.not_isLeftProper_and_not_isRightProper_boolSquareProd`,
   `HomotopicalAlgebra.properness_four_regime_separation`.
+
+## References
+
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -748,7 +748,7 @@ Probability* (2026), DOI `10.1214/26-ejp1541`. -/
 def RandomTranspositionMinLikelihoodConjecture : Prop :=
   ∀ (n : ℕ) (hn : 2 ≤ n),
     have : NeZero n := ⟨Nat.ne_zero_of_lt hn⟩
-    ∀ t : ℝ, 0 ≤ t → ∀ γ : Equiv.Perm (Fin n), γ.IsCycle → γ.support.card = n →
+    ∀ t : ℝ, 0 ≤ t → ∀ γ : Equiv.Perm (Fin n), γ.IsCycle → γ.supportFinset.card = n →
       ∀ σ : Equiv.Perm (Fin n),
         groupActionSemigroup (TauCeti.randomTranspositionDist n) t (1 : Equiv.Perm (Fin n)) γ ≤
           groupActionSemigroup (TauCeti.randomTranspositionDist n) t (1 : Equiv.Perm (Fin n)) σ
@@ -758,7 +758,7 @@ theorem randomTranspositionMinLikelihoodConjecture_def :
     RandomTranspositionMinLikelihoodConjecture =
       (∀ (n : ℕ) (hn : 2 ≤ n),
         have : NeZero n := ⟨Nat.ne_zero_of_lt hn⟩
-        ∀ t : ℝ, 0 ≤ t → ∀ γ : Equiv.Perm (Fin n), γ.IsCycle → γ.support.card = n →
+        ∀ t : ℝ, 0 ≤ t → ∀ γ : Equiv.Perm (Fin n), γ.IsCycle → γ.supportFinset.card = n →
           ∀ σ : Equiv.Perm (Fin n),
             groupActionSemigroup (TauCeti.randomTranspositionDist n) t
               (1 : Equiv.Perm (Fin n)) γ ≤
@@ -770,7 +770,7 @@ theorem randomTranspositionMinLikelihoodConjecture_iff :
     RandomTranspositionMinLikelihoodConjecture ↔
       ∀ (n : ℕ) (hn : 2 ≤ n),
         have : NeZero n := ⟨Nat.ne_zero_of_lt hn⟩
-        ∀ t : ℝ, 0 ≤ t → ∀ γ : Equiv.Perm (Fin n), γ.IsCycle → γ.support.card = n →
+        ∀ t : ℝ, 0 ≤ t → ∀ γ : Equiv.Perm (Fin n), γ.IsCycle → γ.supportFinset.card = n →
           ∀ σ : Equiv.Perm (Fin n),
             groupActionSemigroup (TauCeti.randomTranspositionDist n) t
               (1 : Equiv.Perm (Fin n)) γ ≤
@@ -876,7 +876,7 @@ for every $n \ge 2$, $t \ge 0$, and $n$-cycle $\gamma \in \mathfrak{S}_n$, the c
 separation distance equals $1 - n!\,p_t(1, \gamma)$. -/
 theorem ctmcMaxSepDist_randomTransposition_of_minLikelihood
     (h : RandomTranspositionMinLikelihoodConjecture) {n : ℕ} (hn : 2 ≤ n) {t : ℝ} (ht : 0 ≤ t)
-    {γ : Equiv.Perm (Fin n)} (hγ_cyc : γ.IsCycle) (hγ_card : γ.support.card = n) :
+    {γ : Equiv.Perm (Fin n)} (hγ_cyc : γ.IsCycle) (hγ_card : γ.supportFinset.card = n) :
     have : NeZero n := ⟨Nat.ne_zero_of_lt hn⟩
     (groupActionGenerator (X := Equiv.Perm (Fin n))
       (TauCeti.randomTranspositionDist n)).ctmcMaxSepDist

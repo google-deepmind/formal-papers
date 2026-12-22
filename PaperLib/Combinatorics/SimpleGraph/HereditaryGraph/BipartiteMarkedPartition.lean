@@ -80,7 +80,7 @@ private lemma exists_embedding_fin_of_le_ncard [Finite B] {S : Set B} {s : ℕ} 
   have hF : Fintype S := Fintype.ofFinite S
   have hcard : s ≤ Fintype.card S := by simpa [Set.ncard, Nat.card_eq_fintype_card] using hs
   let e0 : Fin s ↪ S := (Fin.castLEEmb hcard).trans (Fintype.equivFin S).symm.toEmbedding
-  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).2⟩
+  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).property⟩
 
 private lemma le_ncard_of_injective_fin [Finite B] {S : Set B} {s : ℕ} (e : Fin s → B)
     (hinj : Function.Injective e) (he : ∀ j, e j ∈ S) : s ≤ S.ncard := by
@@ -222,7 +222,7 @@ private lemma exists_gap_three_subpartition {α : Type*} [Finite α] (j i : α �
       Pairwise (fun r₁ r₂ ↦ Disjoint (Q r₁) (Q r₂)) ∧ (⋃ r : Fin 3, Q r) = S ∧
       ∀ (r : Fin 3) (u v : α), u ∈ Q r → v ∈ Q r → u ≠ v → i u + 3 ≤ j v ∨ i v + 3 ≤ j u := by
   let rk : α → ℕ := fun u ↦ {w ∈ S | i w < i u}.ncard
-  let Q : Fin 3 → Set α := fun r ↦ {u ∈ S | rk u % 3 = r.1}
+  let Q : Fin 3 → Set α := fun r ↦ {u ∈ S | rk u % 3 = r.val}
   refine ⟨Q, fun _ _ hne ↦ Set.disjoint_left.mpr
       (fun _ hu₁ hu₂ ↦ hne (Fin.ext (hu₁.2.symm.trans hu₂.2))), ?_, ?_⟩
   · ext u; simp only [Set.mem_iUnion, Q, Set.mem_ofPred_eq]
@@ -311,14 +311,14 @@ private lemma isInducedSubgraphFree_nLambda_two_of_min_sdiff_lt [Finite B]
       (G.topNeighborSet v \ G.topNeighborSet u).ncard < s) :
     (G.induce M' Set.univ).IsInducedSubgraphFree (nLambda 2 s) := by
   rintro ⟨f⟩
-  have hu₀ : (f.topEmbedding (0, ())).1 ∈ M' := (f.topEmbedding (0, ())).2
-  have hu₁ : (f.topEmbedding (1, ())).1 ∈ M' := (f.topEmbedding (1, ())).2
-  have hne : (f.topEmbedding (0, ())).1 ≠ (f.topEmbedding (1, ())).1 := fun heq ↦
+  have hu₀ : (f.topEmbedding (0, ())).val ∈ M' := (f.topEmbedding (0, ())).property
+  have hu₁ : (f.topEmbedding (1, ())).val ∈ M' := (f.topEmbedding (1, ())).property
+  have hne : (f.topEmbedding (0, ())).val ≠ (f.topEmbedding (1, ())).val := fun heq ↦
     absurd (congrArg Prod.fst (f.topEmbedding.injective (Subtype.ext heq))) (by decide)
   have h_ge : ∀ (r₁ r₂ : Fin 2), r₁ ≠ r₂ →
-      s ≤ (G.topNeighborSet (f.topEmbedding (r₁, ())).1 \
-        G.topNeighborSet (f.topEmbedding (r₂, ())).1).ncard := fun r₁ r₂ hr ↦
-    le_ncard_of_injective_fin (fun l ↦ (f.botEmbedding (r₁, l)).1)
+      s ≤ (G.topNeighborSet (f.topEmbedding (r₁, ())).val \
+        G.topNeighborSet (f.topEmbedding (r₂, ())).val).ncard := fun r₁ r₂ hr ↦
+    le_ncard_of_injective_fin (fun l ↦ (f.botEmbedding (r₁, l)).val)
       (fun _ _ heq ↦ congrArg Prod.snd (f.botEmbedding.injective (Subtype.ext heq)))
       (fun l ↦ ⟨(f.map_rel_iff (a := (r₁, ())) (b := (r₁, l))).mpr (by simp [nLambda_adj]),
         fun h2 ↦ by
@@ -381,10 +381,10 @@ structure ForwardJoinTemplate (G : BipartiteGraph A B) (z d : ℕ) where
   iUnion_bagB : (⋃ i : Fin z, bagB i) = Set.univ
   /-- Each bag $A_i$ is $d$-joined to $\bigcup_{h \ge i + 2} B_h$. -/
   top_dJoined : ∀ i : Fin z,
-    IsTopDJoined G d (bagA i) (⋃ h : Fin z, if i.1 + 2 ≤ h.1 then bagB h else ∅)
+    IsTopDJoined G d (bagA i) (⋃ h : Fin z, if i.val + 2 ≤ h.val then bagB h else ∅)
   /-- Each bag $B_i$ is $d$-co-joined to $\bigcup_{h > i} A_h$. -/
   bot_dCoJoined : ∀ i : Fin z,
-    IsBotDCoJoined G d (bagB i) (⋃ h : Fin z, if i.1 < h.1 then bagA h else ∅)
+    IsBotDCoJoined G d (bagB i) (⋃ h : Fin z, if i.val < h.val then bagA h else ∅)
 
 /-- Forget the backward $d$-boundedness conditions of a two-sided `JoinTemplate` to obtain its
 underlying `ForwardJoinTemplate`. -/
@@ -444,25 +444,25 @@ lemma existsUnique_mem_bagB (P : ForwardJoinTemplate G z d) (b : B) :
 /-- Bounded-union form of `ForwardJoinTemplate.top_dJoined` matching `JoinTemplate.top_dJoined`.
 -/
 lemma top_dJoined_biUnion (P : ForwardJoinTemplate G z d) (i : Fin z) :
-    IsTopDJoined G d (P.bagA i) (⋃ (h : Fin z) (_ : i.1 + 2 ≤ h.1), P.bagB h) := by
+    IsTopDJoined G d (P.bagA i) (⋃ (h : Fin z) (_ : i.val + 2 ≤ h.val), P.bagB h) := by
   simpa only [← iUnion_ite_eq_biUnion] using P.top_dJoined i
 
 /-- Bounded-union form of `ForwardJoinTemplate.bot_dCoJoined` matching
 `JoinTemplate.bot_dCoJoined`. -/
 lemma bot_dCoJoined_biUnion (P : ForwardJoinTemplate G z d) (i : Fin z) :
-    IsBotDCoJoined G d (P.bagB i) (⋃ (h : Fin z) (_ : i.1 < h.1), P.bagA h) := by
+    IsBotDCoJoined G d (P.bagB i) (⋃ (h : Fin z) (_ : i.val < h.val), P.bagA h) := by
   simpa only [← iUnion_ite_eq_biUnion] using P.bot_dCoJoined i
 
 /-- Forward co-degree bound for a single non-consecutive bag pair: `P.bagA i` is $d$-joined to
 `P.bagB j` whenever `i.1 + 2 ≤ j.1`. -/
 lemma isTopDJoined_of_add_two_le [Finite B] (P : ForwardJoinTemplate G z d) {i j : Fin z}
-    (hij : i.1 + 2 ≤ j.1) : IsTopDJoined G d (P.bagA i) (P.bagB j) :=
+    (hij : i.val + 2 ≤ j.val) : IsTopDJoined G d (P.bagA i) (P.bagB j) :=
   (P.top_dJoined_biUnion i).mono_right (fun _ hb ↦ Set.mem_iUnion₂.mpr ⟨j, hij, hb⟩)
 
 /-- Forward degree bound for a single strictly later bag: `P.bagB i` is $d$-co-joined to `P.bagA j`
 whenever `i.1 < j.1`. -/
 lemma isBotDCoJoined_of_lt [Finite A] (P : ForwardJoinTemplate G z d) {i j : Fin z}
-    (hij : i.1 < j.1) : IsBotDCoJoined G d (P.bagB i) (P.bagA j) :=
+    (hij : i.val < j.val) : IsBotDCoJoined G d (P.bagB i) (P.bagA j) :=
   (P.bot_dCoJoined_biUnion i).mono_right (fun _ ha ↦ Set.mem_iUnion₂.mpr ⟨j, hij, ha⟩)
 
 /-- Monotonicity of a `ForwardJoinTemplate` in the degree/co-degree parameter $d$. -/
@@ -487,26 +487,26 @@ def monoNat {d' : ℕ} (P : ForwardJoinTemplate G z d) (hd : d ≤ d') :
 yields a `ForwardJoinTemplate` on the induced bipartite graph $G[A', B']$. -/
 def induce [Finite A] [Finite B] (P : ForwardJoinTemplate G z d) (A' : Set A) (B' : Set B) :
     ForwardJoinTemplate (G.induce A' B') z d where
-  bagA i := {a : ↑A' | a.1 ∈ P.bagA i}
-  bagB i := {b : ↑B' | b.1 ∈ P.bagB i}
+  bagA i := {a : ↑A' | a.val ∈ P.bagA i}
+  bagB i := {b : ↑B' | b.val ∈ P.bagB i}
   pairwise_disjoint_bagA _ _ hij :=
     Set.disjoint_left.mpr (fun _ hai haj ↦
       Set.disjoint_left.mp (P.pairwise_disjoint_bagA hij) hai haj)
   iUnion_bagA := by
     ext a; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    exact P.exists_mem_bagA a.1
+    exact P.exists_mem_bagA a.val
   pairwise_disjoint_bagB _ _ hij :=
     Set.disjoint_left.mpr (fun _ hbi hbj ↦
       Set.disjoint_left.mp (P.pairwise_disjoint_bagB hij) hbi hbj)
   iUnion_bagB := by
     ext b; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    exact P.exists_mem_bagB b.1
+    exact P.exists_mem_bagB b.val
   top_dJoined i := by
     rw [isTopDJoined_iff]
     intro a ha
     rw [iUnion_ite_eq_biUnion, ← Set.ncard_image_of_injective _ Subtype.val_injective]
     refine (Set.ncard_le_ncard ?_).trans
-      ((isTopDJoined_iff _ _ _ _).mp (P.top_dJoined_biUnion i) a.1 ha)
+      ((isTopDJoined_iff _ _ _ _).mp (P.top_dJoined_biUnion i) a.val ha)
     rintro _ ⟨b, ⟨hb_union, hb_not_adj⟩, rfl⟩
     rcases Set.mem_iUnion₂.mp hb_union with ⟨h, hh, hbh⟩
     exact ⟨Set.mem_iUnion₂.mpr ⟨h, hh, hbh⟩, hb_not_adj⟩
@@ -515,7 +515,7 @@ def induce [Finite A] [Finite B] (P : ForwardJoinTemplate G z d) (A' : Set A) (B
     intro b hb
     rw [iUnion_ite_eq_biUnion, ← Set.ncard_image_of_injective _ Subtype.val_injective]
     refine (Set.ncard_le_ncard ?_).trans
-      ((isBotDCoJoined_iff _ _ _ _).mp (P.bot_dCoJoined_biUnion i) b.1 hb)
+      ((isBotDCoJoined_iff _ _ _ _).mp (P.bot_dCoJoined_biUnion i) b.val hb)
     rintro _ ⟨a, ⟨ha_adj, ha_union⟩, rfl⟩
     rcases Set.mem_iUnion₂.mp ha_union with ⟨h, hh, hah⟩
     exact ⟨ha_adj, Set.mem_iUnion₂.mpr ⟨h, hh, hah⟩⟩
@@ -523,26 +523,26 @@ def induce [Finite A] [Finite B] (P : ForwardJoinTemplate G z d) (A' : Set A) (B
 /-- Definition of the induced top bags `(P.induce A' B').bagA i`. -/
 lemma induce_bagA_def [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     (A' : Set A) (B' : Set B) (i : Fin z) :
-    (P.induce A' B').bagA i = {a : ↑A' | a.1 ∈ P.bagA i} := by rfl
+    (P.induce A' B').bagA i = {a : ↑A' | a.val ∈ P.bagA i} := by rfl
 
 /-- Definition of the induced bottom bags `(P.induce A' B').bagB i`. -/
 lemma induce_bagB_def [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     (A' : Set A) (B' : Set B) (i : Fin z) :
-    (P.induce A' B').bagB i = {b : ↑B' | b.1 ∈ P.bagB i} := by rfl
+    (P.induce A' B').bagB i = {b : ↑B' | b.val ∈ P.bagB i} := by rfl
 
 @[simp] lemma mem_induce_bagA [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     (A' : Set A) (B' : Set B) (i : Fin z) (a : ↑A') :
-    a ∈ (P.induce A' B').bagA i ↔ a.1 ∈ P.bagA i := Iff.rfl
+    a ∈ (P.induce A' B').bagA i ↔ a.val ∈ P.bagA i := Iff.rfl
 
 @[simp] lemma mem_induce_bagB [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     (A' : Set A) (B' : Set B) (i : Fin z) (b : ↑B') :
-    b ∈ (P.induce A' B').bagB i ↔ b.1 ∈ P.bagB i := Iff.rfl
+    b ∈ (P.induce A' B').bagB i ↔ b.val ∈ P.bagB i := Iff.rfl
 
 /-- The set $M \subseteq A$ of marked top vertices in a forward $d$-join template, consisting of
 vertices $a \in A_i$ having strictly more than $d$ neighbors in $\bigcup_{h < i} B_h$. -/
 def markedTop (P : ForwardJoinTemplate G z d) : Set A :=
   ⋃ i : Fin z,
-    {a ∈ P.bagA i | d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.1 < i.1), P.bagB h).ncard}
+    {a ∈ P.bagA i | d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.val < i.val), P.bagB h).ncard}
 
 /-- The set $N \subseteq B$ of marked bottom vertices in a forward $d$-join template, consisting of
 vertices $b \in B_i$ having strictly more than $d$ non-neighbors in
@@ -550,7 +550,7 @@ $\bigcup_{h + 2 \le i} A_h$. -/
 def markedBot (P : ForwardJoinTemplate G z d) : Set B :=
   ⋃ i : Fin z,
     {b ∈ P.bagB i |
-      d < ((⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) \ G.botNeighborSet b).ncard}
+      d < ((⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) \ G.botNeighborSet b).ncard}
 
 /-- The unmarked top vertex subset $A \setminus M$. -/
 def unmarkedTop (P : ForwardJoinTemplate G z d) : Set A := P.markedTopᶜ
@@ -562,13 +562,14 @@ def unmarkedBot (P : ForwardJoinTemplate G z d) : Set B := P.markedBotᶜ
 lemma markedTop_def (P : ForwardJoinTemplate G z d) :
     P.markedTop = ⋃ i : Fin z,
       {a ∈ P.bagA i |
-        d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.1 < i.1), P.bagB h).ncard} := by rfl
+        d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.val < i.val), P.bagB h).ncard} := by rfl
 
 /-- Definitional unfolding of `PaperLib.BipartiteGraph.ForwardJoinTemplate.markedBot`. -/
 lemma markedBot_def (P : ForwardJoinTemplate G z d) :
     P.markedBot = ⋃ i : Fin z,
       {b ∈ P.bagB i |
-        d < ((⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) \ G.botNeighborSet b).ncard} := by rfl
+        d < ((⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) \ G.botNeighborSet b).ncard} := by
+            rfl
 
 /-- Definitional unfolding of `PaperLib.BipartiteGraph.ForwardJoinTemplate.unmarkedTop`. -/
 lemma unmarkedTop_def (P : ForwardJoinTemplate G z d) : P.unmarkedTop = P.markedTopᶜ := by rfl
@@ -580,14 +581,14 @@ lemma unmarkedBot_def (P : ForwardJoinTemplate G z d) : P.unmarkedBot = P.marked
 @[grind =]
 lemma mem_markedTop (P : ForwardJoinTemplate G z d) (a : A) :
     a ∈ P.markedTop ↔ ∃ i : Fin z, a ∈ P.bagA i ∧
-      d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.1 < i.1), P.bagB h).ncard := by
+      d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.val < i.val), P.bagB h).ncard := by
   simp [markedTop]
 
 /-- Membership characterization for `PaperLib.BipartiteGraph.ForwardJoinTemplate.markedBot`. -/
 @[grind =]
 lemma mem_markedBot (P : ForwardJoinTemplate G z d) (b : B) :
     b ∈ P.markedBot ↔ ∃ i : Fin z, b ∈ P.bagB i ∧
-      d < ((⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) \ G.botNeighborSet b).ncard := by
+      d < ((⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) \ G.botNeighborSet b).ncard := by
   simp [markedBot]
 
 @[simp, grind =]
@@ -603,7 +604,7 @@ lemma mem_unmarkedBot (P : ForwardJoinTemplate G z d) (b : B) :
 lemma mem_markedTop_iff_of_mem_bagA (P : ForwardJoinTemplate G z d) {i : Fin z} {a : A}
     (ha : a ∈ P.bagA i) :
     a ∈ P.markedTop ↔
-      d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.1 < i.1), P.bagB h).ncard := by
+      d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.val < i.val), P.bagB h).ncard := by
   rw [mem_markedTop]
   exact ⟨fun ⟨j, haj, hgt⟩ ↦ P.eq_of_mem_bagA haj ha ▸ hgt, fun hgt ↦ ⟨i, ha, hgt⟩⟩
 
@@ -612,7 +613,7 @@ lemma mem_markedTop_iff_of_mem_bagA (P : ForwardJoinTemplate G z d) {i : Fin z} 
 lemma mem_markedBot_iff_of_mem_bagB (P : ForwardJoinTemplate G z d) {i : Fin z} {b : B}
     (hb : b ∈ P.bagB i) :
     b ∈ P.markedBot ↔
-      d < ((⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) \ G.botNeighborSet b).ncard := by
+      d < ((⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) \ G.botNeighborSet b).ncard := by
   rw [mem_markedBot]
   exact ⟨fun ⟨j, hbj, hgt⟩ ↦ P.eq_of_mem_bagB hbj hb ▸ hgt, fun hgt ↦ ⟨i, hb, hgt⟩⟩
 
@@ -627,7 +628,7 @@ lemma markedTop_zero [Finite A] (P : ForwardJoinTemplate G z 0) : P.markedTop = 
   rcases Set.nonempty_of_ncard_ne_zero hne with ⟨b, hb_adj, hb_union⟩
   rcases Set.mem_iUnion₂.mp hb_union with ⟨h, hlt, hbh⟩
   have h_le := (isBotDCoJoined_iff _ _ _ _).mp (P.bot_dCoJoined_biUnion h) b hbh
-  have h0 : G.botNeighborSet b ∩ (⋃ (j : Fin z) (_ : h.1 < j.1), P.bagA j) = ∅ :=
+  have h0 : G.botNeighborSet b ∩ (⋃ (j : Fin z) (_ : h.val < j.val), P.bagA j) = ∅ :=
     (Set.ncard_eq_zero (Set.toFinite _)).mp (Nat.le_zero.mp h_le)
   exact Set.notMem_empty a (h0 ▸ ⟨hb_adj, Set.mem_iUnion₂.mpr ⟨i, hlt, hai⟩⟩)
 
@@ -642,7 +643,7 @@ lemma markedBot_zero [Finite B] (P : ForwardJoinTemplate G z 0) : P.markedBot = 
   rcases Set.nonempty_of_ncard_ne_zero hne with ⟨a, ha_union, ha_nadj⟩
   rcases Set.mem_iUnion₂.mp ha_union with ⟨h, hle, hah⟩
   have h_le := (isTopDJoined_iff _ _ _ _).mp (P.top_dJoined_biUnion h) a hah
-  have h0 : (⋃ (j : Fin z) (_ : h.1 + 2 ≤ j.1), P.bagB j) \ G.topNeighborSet a = ∅ :=
+  have h0 : (⋃ (j : Fin z) (_ : h.val + 2 ≤ j.val), P.bagB j) \ G.topNeighborSet a = ∅ :=
     (Set.ncard_eq_zero (Set.toFinite _)).mp (Nat.le_zero.mp h_le)
   exact Set.notMem_empty b (h0 ▸ ⟨Set.mem_iUnion₂.mpr ⟨i, hle, hbi⟩, ha_nadj⟩)
 
@@ -663,7 +664,7 @@ def unmarkedJoinTemplate [Finite A] [Finite B] (P : ForwardJoinTemplate G z d) :
     intro a ha
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
     refine (Set.ncard_le_ncard ?_).trans
-      (Nat.le_of_not_lt (fun hgt ↦ a.2 (Set.mem_iUnion.mpr ⟨i, ha, hgt⟩)))
+      (Nat.le_of_not_lt (fun hgt ↦ a.property (Set.mem_iUnion.mpr ⟨i, ha, hgt⟩)))
     rintro _ ⟨b, ⟨hb_adj, hb_union⟩, rfl⟩
     rcases Set.mem_iUnion₂.mp hb_union with ⟨h, hh, hbh⟩
     exact ⟨hb_adj, Set.mem_iUnion₂.mpr ⟨h, hh, hbh⟩⟩
@@ -672,7 +673,7 @@ def unmarkedJoinTemplate [Finite A] [Finite B] (P : ForwardJoinTemplate G z d) :
     intro b hb
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
     refine (Set.ncard_le_ncard ?_).trans
-      (Nat.le_of_not_lt (fun hgt ↦ b.2 (Set.mem_iUnion.mpr ⟨i, hb, hgt⟩)))
+      (Nat.le_of_not_lt (fun hgt ↦ b.property (Set.mem_iUnion.mpr ⟨i, hb, hgt⟩)))
     rintro _ ⟨a, ⟨ha_union, ha_not_adj⟩, rfl⟩
     rcases Set.mem_iUnion₂.mp ha_union with ⟨h, hh, hah⟩
     exact ⟨Set.mem_iUnion₂.mpr ⟨h, hh, hah⟩, ha_not_adj⟩
@@ -680,23 +681,23 @@ def unmarkedJoinTemplate [Finite A] [Finite B] (P : ForwardJoinTemplate G z d) :
 
 /-- Definition of the top bags `P.unmarkedJoinTemplate.partA i`. -/
 lemma unmarkedJoinTemplate_partA_def [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
-    (i : Fin z) : P.unmarkedJoinTemplate.partA i = {a : ↑P.unmarkedTop | a.1 ∈ P.bagA i} := by
+    (i : Fin z) : P.unmarkedJoinTemplate.partA i = {a : ↑P.unmarkedTop | a.val ∈ P.bagA i} := by
   rfl
 
 /-- Definition of the bottom bags `P.unmarkedJoinTemplate.partB i`. -/
 lemma unmarkedJoinTemplate_partB_def [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
-    (i : Fin z) : P.unmarkedJoinTemplate.partB i = {b : ↑P.unmarkedBot | b.1 ∈ P.bagB i} := by
+    (i : Fin z) : P.unmarkedJoinTemplate.partB i = {b : ↑P.unmarkedBot | b.val ∈ P.bagB i} := by
   rfl
 
 @[simp]
 lemma mem_unmarkedJoinTemplate_partA [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     (i : Fin z) (a : ↑P.unmarkedTop) :
-    a ∈ P.unmarkedJoinTemplate.partA i ↔ a.1 ∈ P.bagA i := Iff.rfl
+    a ∈ P.unmarkedJoinTemplate.partA i ↔ a.val ∈ P.bagA i := Iff.rfl
 
 @[simp]
 lemma mem_unmarkedJoinTemplate_partB [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     (i : Fin z) (b : ↑P.unmarkedBot) :
-    b ∈ P.unmarkedJoinTemplate.partB i ↔ b.1 ∈ P.bagB i := Iff.rfl
+    b ∈ P.unmarkedJoinTemplate.partB i ↔ b.val ∈ P.bagB i := Iff.rfl
 
 end ForwardJoinTemplate
 
@@ -731,11 +732,11 @@ lemma JoinTemplate.markedBot_toForwardJoinTemplate (T : JoinTemplate G z d) :
 lemma IsInducedSubgraphFree.induce_subtype {U A₁ : Set A} {V B₁ : Set B}
     {C D : Type*} {H : BipartiteGraph C D}
     (h : (G.induce A₁ B₁).IsInducedSubgraphFree H) :
-    ((G.induce U V).induce {a : ↑U | a.1 ∈ A₁} {b : ↑V | b.1 ∈ B₁}).IsInducedSubgraphFree H :=
+    ((G.induce U V).induce {a : ↑U | a.val ∈ A₁} {b : ↑V | b.val ∈ B₁}).IsInducedSubgraphFree H :=
   h.of_embedding
-    ⟨⟨fun a ↦ ⟨a.1.1, a.2⟩, fun _ _ heq ↦
+    ⟨⟨fun a ↦ ⟨a.val.val, a.property⟩, fun _ _ heq ↦
         Subtype.ext (Subtype.ext (congrArg (Subtype.val : ↑A₁ → A) heq))⟩,
-     ⟨fun b ↦ ⟨b.1.1, b.2⟩, fun _ _ heq ↦
+     ⟨fun b ↦ ⟨b.val.val, b.property⟩, fun _ _ heq ↦
         Subtype.ext (Subtype.ext (congrArg (Subtype.val : ↑B₁ → B) heq))⟩,
       Iff.rfl⟩
 
@@ -753,14 +754,14 @@ def unmarkedRefinedJoinTemplate [Finite A] [Finite B] {n' m' m'' k q : ℕ}
     (hB_union : ∀ i : Fin z, (⋃ h : Fin q, subB i h) = P.bagB i)
     (h_diag : ∀ (i : Fin z) (g h : Fin q),
       (G.induce (subA i g) (subB i h)).IsInducedSubgraphFree (nUpsilon (n' - 1) k))
-    (h_mem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ I → ∀ g h : Fin q,
+    (h_mem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl)
-    (h_notMem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ I → ∀ g h : Fin q,
+    (h_notMem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl) :
     RefinedJoinTemplate (G.induce P.unmarkedTop P.unmarkedBot) z n' m' m'' k q d where
   toJoinTemplate := P.unmarkedJoinTemplate
-  subA i g := {a : ↑P.unmarkedTop | a.1 ∈ subA i g}
-  subB i h := {b : ↑P.unmarkedBot | b.1 ∈ subB i h}
+  subA i g := {a : ↑P.unmarkedTop | a.val ∈ subA i g}
+  subB i h := {b : ↑P.unmarkedBot | b.val ∈ subB i h}
   indexSet := I
   pairwise_disjoint_subA i _ _ hgh :=
     Set.disjoint_left.mpr (fun _ hag hah ↦ Set.disjoint_left.mp (hA_disj i hgh) hag hah)
@@ -790,9 +791,9 @@ lemma unmarkedRefinedJoinTemplate_toJoinTemplate [Finite A] [Finite B] {n' m' m'
     (hB_union : ∀ i : Fin z, (⋃ h : Fin q, subB i h) = P.bagB i)
     (h_diag : ∀ (i : Fin z) (g h : Fin q),
       (G.induce (subA i g) (subB i h)).IsInducedSubgraphFree (nUpsilon (n' - 1) k))
-    (h_mem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ I → ∀ g h : Fin q,
+    (h_mem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl)
-    (h_notMem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ I → ∀ g h : Fin q,
+    (h_notMem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl) :
     (P.unmarkedRefinedJoinTemplate I subA subB hA_disj hA_union hB_disj hB_union h_diag h_mem
       h_notMem).toJoinTemplate = P.unmarkedJoinTemplate := by rfl
@@ -807,9 +808,9 @@ lemma unmarkedRefinedJoinTemplate_indexSet [Finite A] [Finite B] {n' m' m'' k q 
     (hB_union : ∀ i : Fin z, (⋃ h : Fin q, subB i h) = P.bagB i)
     (h_diag : ∀ (i : Fin z) (g h : Fin q),
       (G.induce (subA i g) (subB i h)).IsInducedSubgraphFree (nUpsilon (n' - 1) k))
-    (h_mem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ I → ∀ g h : Fin q,
+    (h_mem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl)
-    (h_notMem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ I → ∀ g h : Fin q,
+    (h_notMem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl) :
     (P.unmarkedRefinedJoinTemplate I subA subB hA_disj hA_union hB_disj hB_union h_diag h_mem
       h_notMem).indexSet = I := by rfl
@@ -824,13 +825,13 @@ lemma mem_unmarkedRefinedJoinTemplate_subA [Finite A] [Finite B] {n' m' m'' k q 
     (hB_union : ∀ i : Fin z, (⋃ h : Fin q, subB i h) = P.bagB i)
     (h_diag : ∀ (i : Fin z) (g h : Fin q),
       (G.induce (subA i g) (subB i h)).IsInducedSubgraphFree (nUpsilon (n' - 1) k))
-    (h_mem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ I → ∀ g h : Fin q,
+    (h_mem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl)
-    (h_notMem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ I → ∀ g h : Fin q,
+    (h_notMem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl)
     (i : Fin z) (g : Fin q) (a : ↑P.unmarkedTop) :
     a ∈ (P.unmarkedRefinedJoinTemplate I subA subB hA_disj hA_union hB_disj hB_union h_diag h_mem
-      h_notMem).subA i g ↔ a.1 ∈ subA i g := Iff.rfl
+      h_notMem).subA i g ↔ a.val ∈ subA i g := Iff.rfl
 
 @[simp]
 lemma mem_unmarkedRefinedJoinTemplate_subB [Finite A] [Finite B] {n' m' m'' k q : ℕ}
@@ -842,13 +843,13 @@ lemma mem_unmarkedRefinedJoinTemplate_subB [Finite A] [Finite B] {n' m' m'' k q 
     (hB_union : ∀ i : Fin z, (⋃ h : Fin q, subB i h) = P.bagB i)
     (h_diag : ∀ (i : Fin z) (g h : Fin q),
       (G.induce (subA i g) (subB i h)).IsInducedSubgraphFree (nUpsilon (n' - 1) k))
-    (h_mem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ I → ∀ g h : Fin q,
+    (h_mem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl)
-    (h_notMem : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ I → ∀ g h : Fin q,
+    (h_notMem : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ I → ∀ g h : Fin q,
       (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl)
     (i : Fin z) (h : Fin q) (b : ↑P.unmarkedBot) :
     b ∈ (P.unmarkedRefinedJoinTemplate I subA subB hA_disj hA_union hB_disj hB_union h_diag h_mem
-      h_notMem).subB i h ↔ b.1 ∈ subB i h := Iff.rfl
+      h_notMem).subB i h ↔ b.val ∈ subB i h := Iff.rfl
 
 end ForwardJoinTemplate
 
@@ -869,14 +870,14 @@ private lemma ncard_monotone_trace_le [Finite A] [Finite B]
   let H : BipartiteGraph ↑S ↑B_low := G.induce S B_low
   have hH_bot : ∀ b : ↑B_low, (H.botNeighborSet b).ncard ≤ d₂ := fun b ↦ by
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-    refine (Set.ncard_le_ncard ?_).trans (hbwd b.1 b.2)
-    rintro _ ⟨v, hv_adj, rfl⟩; exact ⟨hv_adj, v.2.1⟩
+    refine (Set.ncard_le_ncard ?_).trans (hbwd b.val b.property)
+    rintro _ ⟨v, hv_adj, rfl⟩; exact ⟨hv_adj, v.property.1⟩
   have hH_top : ∀ v : ↑S, k ≤ (H.topNeighborSet v).ncard := fun v ↦ by
-    have h_eq : Subtype.val '' H.topNeighborSet v = G.topNeighborSet v.1 ∩ B_low := by
+    have h_eq : Subtype.val '' H.topNeighborSet v = G.topNeighborSet v.val ∩ B_low := by
       ext b; simp [H, mem_topNeighborSet]
-    have h_card : (H.topNeighborSet v).ncard = (G.topNeighborSet v.1 ∩ B_low).ncard := by
+    have h_card : (H.topNeighborSet v).ncard = (G.topNeighborSet v.val ∩ B_low).ncard := by
       rw [← Set.ncard_image_of_injective _ Subtype.val_injective, h_eq]
-    have hgt : d₃ < (G.topNeighborSet v.1 ∩ B_low).ncard := v.2.2; omega
+    have hgt : d₃ < (G.topNeighborSet v.val ∩ B_low).ncard := v.property.2; omega
   have h_univ : {v : ↑S | k ≤ (H.topNeighborSet v).ncard} = Set.univ :=
     Set.eq_univ_of_forall hH_top
   have h_bound := ncard_le_of_isInducedSubgraphFree_nLambda_of_botNeighborSet_ncard_le hk
@@ -897,27 +898,27 @@ theorem exists_marked_partition_of_monotone_prefix [Finite A] [Finite B]
     (bagA : Fin z → Set A) (hA_disj : Pairwise (fun i j ↦ Disjoint (bagA i) (bagA j)))
     (prefB : ℕ → Set B) (hpref_mono : Monotone prefB)
     (hfwd : ∀ (i : Fin z) (a : A), a ∈ bagA i →
-      ((prefB (i.1 + 2))ᶜ \ G.topNeighborSet a).ncard ≤ d₁)
+      ((prefB (i.val + 2))ᶜ \ G.topNeighborSet a).ncard ≤ d₁)
     (hbwd : ∀ (l : ℕ) (b : B), b ∈ prefB l →
-      (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : l ≤ h.1), bagA h).ncard ≤ d₂) :
+      (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : l ≤ h.val), bagA h).ncard ≤ d₂) :
     let M : Set A :=
-      ⋃ i : Fin z, {a ∈ bagA i | d₃ < (G.topNeighborSet a ∩ prefB i.1).ncard}
+      ⋃ i : Fin z, {a ∈ bagA i | d₃ < (G.topNeighborSet a ∩ prefB i.val).ncard}
     ∃ partM : Fin (3 * (n * k * d₂ ^ 2)) → Set A,
       Pairwise (fun s t ↦ Disjoint (partM s) (partM t)) ∧
       (⋃ s : Fin (3 * (n * k * d₂ ^ 2)), partM s) = M ∧
       ∀ s : Fin (3 * (n * k * d₂ ^ 2)),
         (G.induce (partM s) Set.univ).IsInducedSubgraphFree (nLambda 2 (d₁ + d₃ + 1)) := by
   intro M
-  let bagIdx : A → ℕ := fun a ↦ sInf {l : ℕ | ∃ i : Fin z, i.1 = l ∧ a ∈ bagA i}
-  have hbag_eq : ∀ (i : Fin z) (a : A), a ∈ bagA i → bagIdx a = i.1 := fun i a ha ↦ by
-    have h_singleton : {l : ℕ | ∃ m : Fin z, m.1 = l ∧ a ∈ bagA m} = {i.1} := by
+  let bagIdx : A → ℕ := fun a ↦ sInf {l : ℕ | ∃ i : Fin z, i.val = l ∧ a ∈ bagA i}
+  have hbag_eq : ∀ (i : Fin z) (a : A), a ∈ bagA i → bagIdx a = i.val := fun i a ha ↦ by
+    have h_singleton : {l : ℕ | ∃ m : Fin z, m.val = l ∧ a ∈ bagA m} = {i.val} := by
       ext l; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
       exact ⟨fun ⟨m, hm, ham⟩ ↦ hm ▸ by
           by_contra hne; exact Set.disjoint_left.mp (hA_disj (Fin.ne_of_val_ne hne)) ham ha,
         fun hl ↦ ⟨i, hl.symm, ha⟩⟩
     dsimp [bagIdx]; rw [h_singleton, csInf_singleton]
-  have hM_bag : ∀ a ∈ M, ∃ i : Fin z, a ∈ bagA i ∧ bagIdx a = i.1 ∧
-      d₃ < (G.topNeighborSet a ∩ prefB i.1).ncard := fun a ha ↦ by
+  have hM_bag : ∀ a ∈ M, ∃ i : Fin z, a ∈ bagA i ∧ bagIdx a = i.val ∧
+      d₃ < (G.topNeighborSet a ∩ prefB i.val).ncard := fun a ha ↦ by
     rcases Set.mem_iUnion.mp ha with ⟨i, hai, hdeg⟩
     exact ⟨i, hai, hbag_eq i a hai, hdeg⟩
   let trSet : A → Set ℕ := fun a ↦ {l : ℕ | d₃ < (G.topNeighborSet a ∩ prefB l).ncard}
@@ -927,7 +928,7 @@ theorem exists_marked_partition_of_monotone_prefix [Finite A] [Finite B]
   have htr_gt_of_le : ∀ a ∈ M, ∀ l : ℕ, trMin a ≤ l →
       d₃ < (G.topNeighborSet a ∩ prefB l).ncard := fun a ha l hle ↦ by
     rcases hM_bag a ha with ⟨i, _, _, hdeg⟩
-    have h_ne : (trSet a).Nonempty := ⟨i.1, hdeg⟩
+    have h_ne : (trSet a).Nonempty := ⟨i.val, hdeg⟩
     exact lt_of_lt_of_le (Nat.sInf_mem h_ne)
       (Set.ncard_le_ncard (Set.inter_subset_inter_right _ (hpref_mono hle)))
   have htr_le_of_lt : ∀ a ∈ M, ∀ l : ℕ, l < trMin a →
@@ -935,7 +936,7 @@ theorem exists_marked_partition_of_monotone_prefix [Finite A] [Finite B]
     by_contra! hgt; exact not_le_of_gt hlt (Nat.sInf_le (s := trSet a) hgt)
   have hcap : ∀ l : ℕ, {v ∈ M | trMin v ≤ l ∧ l ≤ bagIdx v}.ncard ≤ n * k * d₂ ^ 2 := fun l ↦ by
     refine (Set.ncard_le_ncard ?_).trans
-      (ncard_monotone_trace_le hk hkd₃ hG (⋃ (h : Fin z) (_ : l ≤ h.1), bagA h) (prefB l)
+      (ncard_monotone_trace_le hk hkd₃ hG (⋃ (h : Fin z) (_ : l ≤ h.val), bagA h) (prefB l)
         (hbwd l))
     intro v ⟨hvM, htr, hbi⟩
     rcases hM_bag v hvM with ⟨i, hvi, hbi_eq, _⟩
@@ -948,11 +949,11 @@ theorem exists_marked_partition_of_monotone_prefix [Finite A] [Finite B]
   have h_step : ∀ x y : A, x ∈ M → y ∈ M → bagIdx x + 3 ≤ trMin y →
       (G.topNeighborSet y \ G.topNeighborSet x).ncard < d₁ + d₃ + 1 := fun x y hxM hyM hgap ↦ by
     rcases hM_bag x hxM with ⟨ix, hxi, hbix, _⟩
-    have hy_low := htr_le_of_lt y hyM (ix.1 + 2) (by omega)
+    have hy_low := htr_le_of_lt y hyM (ix.val + 2) (by omega)
     have h_sub : G.topNeighborSet y \ G.topNeighborSet x ⊆
-        (G.topNeighborSet y ∩ prefB (ix.1 + 2)) ∪
-          ((prefB (ix.1 + 2))ᶜ \ G.topNeighborSet x) := fun b ⟨hby, hbx⟩ ↦ by
-      by_cases hb_pref : b ∈ prefB (ix.1 + 2)
+        (G.topNeighborSet y ∩ prefB (ix.val + 2)) ∪
+          ((prefB (ix.val + 2))ᶜ \ G.topNeighborSet x) := fun b ⟨hby, hbx⟩ ↦ by
+      by_cases hb_pref : b ∈ prefB (ix.val + 2)
       · exact Set.mem_union_left _ ⟨hby, hb_pref⟩
       · exact Set.mem_union_right _ ⟨hb_pref, hbx⟩
     have h_le : (G.topNeighborSet y \ G.topNeighborSet x).ncard ≤ d₃ + d₁ :=
@@ -974,8 +975,8 @@ $\bigcup_{h < l} B_h$. -/
 theorem ncard_markedTop_trace_le [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     {n n'' k : ℕ} (hk : 1 ≤ k) (hkd : k ≤ d + 1) (hn'' : n'' ≤ n)
     (hG : G.IsInducedSubgraphFree (nLambda n'' k)) (l : ℕ) :
-    {a ∈ ⋃ (h : Fin z) (_ : l ≤ h.1), P.bagA h |
-      d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.1 < l), P.bagB h).ncard}.ncard ≤
+    {a ∈ ⋃ (h : Fin z) (_ : l ≤ h.val), P.bagA h |
+      d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.val < l), P.bagB h).ncard}.ncard ≤
       n * k * d ^ 2 := by
   refine ncard_monotone_trace_le hk hkd (IsInducedSubgraphFree.nLambda_mono hG hn'' le_rfl) _ _
     fun b hb ↦ ?_
@@ -992,19 +993,19 @@ non-neighbors in $\bigcup_{h + 2 \le l} A_h$. -/
 theorem ncard_markedBot_trace_le [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
     {n m' k : ℕ} (hk : 1 ≤ k) (hkd : k ≤ d + 1) (hm' : m' ≤ n)
     (hG : G.IsInducedSubgraphFree (nUpsilon m' k).compl) (l : ℕ) :
-    {b ∈ ⋃ (h : Fin z) (_ : l ≤ h.1), P.bagB h |
-      d < ((⋃ (h : Fin z) (_ : h.1 + 2 ≤ l), P.bagA h) \ G.botNeighborSet b).ncard}.ncard ≤
+    {b ∈ ⋃ (h : Fin z) (_ : l ≤ h.val), P.bagB h |
+      d < ((⋃ (h : Fin z) (_ : h.val + 2 ≤ l), P.bagA h) \ G.botNeighborSet b).ncard}.ncard ≤
       n * k * d ^ 2 := by
   have hG_cs : G.compl.swap.IsInducedSubgraphFree (nLambda n k) := by
     rw [← isInducedSubgraphFree_swap_iff, swap_swap, nLambda_swap,
       ← isInducedSubgraphFree_compl_iff, compl_compl]
     exact IsInducedSubgraphFree.compl_nUpsilon_mono hG hm' le_rfl
   refine (Set.ncard_le_ncard ?_).trans
-    (ncard_monotone_trace_le hk hkd hG_cs (⋃ (h : Fin z) (_ : l ≤ h.1), P.bagB h)
-      (⋃ (h : Fin z) (_ : h.1 + 2 ≤ l), P.bagA h) fun a ha ↦ ?_)
+    (ncard_monotone_trace_le hk hkd hG_cs (⋃ (h : Fin z) (_ : l ≤ h.val), P.bagB h)
+      (⋃ (h : Fin z) (_ : h.val + 2 ≤ l), P.bagA h) fun a ha ↦ ?_)
   · intro b ⟨hb_u, hgt⟩
-    have h_eq : G.compl.swap.topNeighborSet b ∩ (⋃ (h : Fin z) (_ : h.1 + 2 ≤ l), P.bagA h) =
-        (⋃ (h : Fin z) (_ : h.1 + 2 ≤ l), P.bagA h) \ G.botNeighborSet b := by
+    have h_eq : G.compl.swap.topNeighborSet b ∩ (⋃ (h : Fin z) (_ : h.val + 2 ≤ l), P.bagA h) =
+        (⋃ (h : Fin z) (_ : h.val + 2 ≤ l), P.bagA h) \ G.botNeighborSet b := by
       ext a; simp [Set.mem_sdiff, and_comm]
     exact ⟨hb_u, h_eq.symm ▸ hgt⟩
   · rcases Set.mem_iUnion₂.mp ha with ⟨h₀, hh₀, hah₀⟩
@@ -1027,9 +1028,9 @@ theorem ncard_markedTop_le [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
   have hn'' : n'' ≤ n := (le_max_right n' n'').trans (le_max_left _ _)
   have h_each : ∀ i : Fin z,
       {a ∈ P.bagA i |
-        d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.1 < i.1), P.bagB h).ncard}.ncard ≤
+        d < (G.topNeighborSet a ∩ ⋃ (h : Fin z) (_ : h.val < i.val), P.bagB h).ncard}.ncard ≤
         n * k * d ^ 2 := fun i ↦ by
-    refine (Set.ncard_le_ncard ?_).trans (P.ncard_markedTop_trace_le hk hkd hn'' hG_lam i.1)
+    refine (Set.ncard_le_ncard ?_).trans (P.ncard_markedTop_trace_le hk hkd hn'' hG_lam i.val)
     exact fun _ ⟨hai, hgt⟩ ↦ ⟨Set.mem_iUnion₂.mpr ⟨i, le_rfl, hai⟩, hgt⟩
   exact (ncard_iUnion_fin_le _ h_each).trans_eq (Nat.mul_comm _ z)
 
@@ -1046,10 +1047,10 @@ theorem ncard_markedBot_le [Finite A] [Finite B] (P : ForwardJoinTemplate G z d)
   have hm' : m' ≤ n := (le_max_left m' m'').trans (le_max_right _ _)
   have h_each : ∀ i : Fin z,
       {b ∈ P.bagB i |
-        d < ((⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) \
+        d < ((⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) \
           G.botNeighborSet b).ncard}.ncard ≤
         n * k * d ^ 2 := fun i ↦ by
-    refine (Set.ncard_le_ncard ?_).trans (P.ncard_markedBot_trace_le hk hkd hm' hG_cu i.1)
+    refine (Set.ncard_le_ncard ?_).trans (P.ncard_markedBot_trace_le hk hkd hm' hG_cu i.val)
     exact fun _ ⟨hbi, hgt⟩ ↦ ⟨Set.mem_iUnion₂.mpr ⟨i, le_rfl, hbi⟩, hgt⟩
   exact (ncard_iUnion_fin_le _ h_each).trans_eq (Nat.mul_comm _ z)
 
@@ -1060,26 +1061,26 @@ theorem exists_markedTop_partition_of_top_dJoined [Finite A] [Finite B]
     (P : ForwardJoinTemplate G z d) {n n'' k d₁ : ℕ} (hk : 1 ≤ k) (hkd : k ≤ d + 1)
     (hn'' : n'' ≤ n) (hG : G.IsInducedSubgraphFree (nLambda n'' k))
     (htop : ∀ i : Fin z,
-      IsTopDJoined G d₁ (P.bagA i) (⋃ (h : Fin z) (_ : i.1 + 2 ≤ h.1), P.bagB h)) :
+      IsTopDJoined G d₁ (P.bagA i) (⋃ (h : Fin z) (_ : i.val + 2 ≤ h.val), P.bagB h)) :
     ∃ partM : Fin (3 * (n * k * d ^ 2)) → Set A,
       Pairwise (fun s t ↦ Disjoint (partM s) (partM t)) ∧
       (⋃ s : Fin (3 * (n * k * d ^ 2)), partM s) = P.markedTop ∧
       ∀ s : Fin (3 * (n * k * d ^ 2)),
         (G.induce (partM s) Set.univ).IsInducedSubgraphFree (nLambda 2 (d₁ + d + 1)) := by
-  let prefB : ℕ → Set B := fun l ↦ ⋃ (h : Fin z) (_ : h.1 < l), P.bagB h
+  let prefB : ℕ → Set B := fun l ↦ ⋃ (h : Fin z) (_ : h.val < l), P.bagB h
   have hpref_mono : Monotone prefB := fun _ _ hle _ hb ↦ by
     rcases Set.mem_iUnion₂.mp hb with ⟨h, hh, hbh⟩
     exact Set.mem_iUnion₂.mpr ⟨h, lt_of_lt_of_le hh hle, hbh⟩
-  have hpref_compl : ∀ l : ℕ, (prefB l)ᶜ = ⋃ (h : Fin z) (_ : l ≤ h.1), P.bagB h := fun l ↦ by
+  have hpref_compl : ∀ l : ℕ, (prefB l)ᶜ = ⋃ (h : Fin z) (_ : l ≤ h.val), P.bagB h := fun l ↦ by
     ext b; rcases P.exists_mem_bagB b with ⟨hb_idx, hbb⟩
     simp only [prefB, Set.mem_compl_iff, Set.mem_iUnion, exists_prop, not_exists, not_and]
     exact ⟨fun hn ↦ ⟨hb_idx, Nat.le_of_not_lt (fun hlt ↦ hn hb_idx hlt hbb), hbb⟩,
       fun ⟨h, hle, hbh⟩ h' hlt hbh' ↦ not_le_of_gt hlt (P.eq_of_mem_bagB hbh hbh' ▸ hle)⟩
   have hfwd : ∀ (i : Fin z) (a : A), a ∈ P.bagA i →
-      ((prefB (i.1 + 2))ᶜ \ G.topNeighborSet a).ncard ≤ d₁ := fun i a ha ↦ by
+      ((prefB (i.val + 2))ᶜ \ G.topNeighborSet a).ncard ≤ d₁ := fun i a ha ↦ by
     rw [hpref_compl]; exact (isTopDJoined_iff _ _ _ _).mp (htop i) a ha
   have hbwd : ∀ (l : ℕ) (b : B), b ∈ prefB l →
-      (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : l ≤ h.1), P.bagA h).ncard ≤ d := fun l b hb ↦ by
+      (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : l ≤ h.val), P.bagA h).ncard ≤ d := fun l b hb ↦ by
     rcases Set.mem_iUnion₂.mp hb with ⟨h₀, hh₀, hbh₀⟩
     refine (Set.ncard_le_ncard (Set.inter_subset_inter_right _ fun _ ha ↦ ?_)).trans
       ((isBotDCoJoined_iff _ _ _ _).mp (P.bot_dCoJoined_biUnion h₀) b hbh₀)
@@ -1097,7 +1098,7 @@ theorem exists_markedTop_partition [Finite A] [Finite B]
     (P : ForwardJoinTemplate G z d) {n n'' k : ℕ} (hk : 1 ≤ k) (hd : 1 ≤ d) (hkd : k ≤ d + 1)
     (hn'' : n'' ≤ n) (hG : G.IsInducedSubgraphFree (nLambda n'' k))
     (htop : ∀ i : Fin z,
-      IsTopDJoined G (d - 1) (P.bagA i) (⋃ (h : Fin z) (_ : i.1 + 2 ≤ h.1), P.bagB h)) :
+      IsTopDJoined G (d - 1) (P.bagA i) (⋃ (h : Fin z) (_ : i.val + 2 ≤ h.val), P.bagB h)) :
     ∃ partM : Fin (3 * (n * k * d ^ 2)) → Set A,
       Pairwise (fun s t ↦ Disjoint (partM s) (partM t)) ∧
       (⋃ s : Fin (3 * (n * k * d ^ 2)), partM s) = P.markedTop ∧
@@ -1128,17 +1129,18 @@ theorem exists_markedBot_partition_of_bot_dCoJoined [Finite A] [Finite B]
     (P : ForwardJoinTemplate G z d) {n m' k d₁ : ℕ} (hk : 1 ≤ k) (hkd : k ≤ d + 1)
     (hm' : m' ≤ n) (hG : G.IsInducedSubgraphFree (nUpsilon m' k).compl)
     (hbot : ∀ i : Fin z,
-      IsBotDCoJoined G d₁ (P.bagB i) (⋃ (h : Fin z) (_ : i.1 < h.1), P.bagA h)) :
+      IsBotDCoJoined G d₁ (P.bagB i) (⋃ (h : Fin z) (_ : i.val < h.val), P.bagA h)) :
     ∃ partN : Fin (3 * (n * k * d ^ 2)) → Set B,
       Pairwise (fun s t ↦ Disjoint (partN s) (partN t)) ∧
       (⋃ s : Fin (3 * (n * k * d ^ 2)), partN s) = P.markedBot ∧
       ∀ s : Fin (3 * (n * k * d ^ 2)),
         (G.induce Set.univ (partN s)).IsInducedSubgraphFree (nUpsilon 2 (d₁ + d + 1)) := by
-  let prefA : ℕ → Set A := fun l ↦ ⋃ (h : Fin z) (_ : h.1 + 2 ≤ l), P.bagA h
+  let prefA : ℕ → Set A := fun l ↦ ⋃ (h : Fin z) (_ : h.val + 2 ≤ l), P.bagA h
   have hpref_mono : Monotone prefA := fun _ _ hle _ ha ↦ by
     rcases Set.mem_iUnion₂.mp ha with ⟨h, hh, hah⟩
     exact Set.mem_iUnion₂.mpr ⟨h, hh.trans hle, hah⟩
-  have hpref_compl : ∀ i : Fin z, (prefA (i.1 + 2))ᶜ = ⋃ (h : Fin z) (_ : i.1 < h.1), P.bagA h :=
+  have hpref_compl : ∀ i : Fin z, (prefA (i.val + 2))ᶜ =
+      ⋃ (h : Fin z) (_ : i.val < h.val), P.bagA h :=
     fun i ↦ by
       ext a; rcases P.exists_mem_bagA a with ⟨ha_idx, haa⟩
       simp only [prefA, Set.mem_compl_iff, Set.mem_iUnion, exists_prop, not_exists, not_and]
@@ -1146,13 +1148,14 @@ theorem exists_markedBot_partition_of_bot_dCoJoined [Finite A] [Finite B]
           by_contra! hle; exact hn ha_idx (Nat.add_le_add_right hle 2) haa, haa⟩,
         fun ⟨h, hlt, hah⟩ h' hle hah' ↦ by have := P.eq_of_mem_bagA hah hah'; subst this; omega⟩
   have hfwd : ∀ (i : Fin z) (b : B), b ∈ P.bagB i →
-      ((prefA (i.1 + 2))ᶜ \ G.compl.swap.topNeighborSet b).ncard ≤ d₁ := fun i b hb ↦ by
+      ((prefA (i.val + 2))ᶜ \ G.compl.swap.topNeighborSet b).ncard ≤ d₁ := fun i b hb ↦ by
     rw [hpref_compl]
-    have h_eq : (⋃ (h : Fin z) (_ : i.1 < h.1), P.bagA h) \ G.compl.swap.topNeighborSet b =
-        G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : i.1 < h.1), P.bagA h := by ext a; simp [and_comm]
+    have h_eq : (⋃ (h : Fin z) (_ : i.val < h.val), P.bagA h) \ G.compl.swap.topNeighborSet b =
+        G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : i.val < h.val), P.bagA h := by
+            ext a; simp [and_comm]
     rw [h_eq]; exact (isBotDCoJoined_iff _ _ _ _).mp (hbot i) b hb
   have hbwd : ∀ (l : ℕ) (a : A), a ∈ prefA l →
-      (G.compl.swap.botNeighborSet a ∩ ⋃ (h : Fin z) (_ : l ≤ h.1), P.bagB h).ncard ≤ d :=
+      (G.compl.swap.botNeighborSet a ∩ ⋃ (h : Fin z) (_ : l ≤ h.val), P.bagB h).ncard ≤ d :=
     fun l a ha ↦ by
       rcases Set.mem_iUnion₂.mp ha with ⟨h₀, hh₀, hah₀⟩
       refine (Set.ncard_le_ncard ?_).trans
@@ -1165,11 +1168,11 @@ theorem exists_markedBot_partition_of_bot_dCoJoined [Finite A] [Finite B]
       ← isInducedSubgraphFree_compl_iff, compl_compl]
     exact IsInducedSubgraphFree.compl_nUpsilon_mono hG hm' le_rfl
   have hN_eq : (⋃ i : Fin z,
-      {b ∈ P.bagB i | d < (G.compl.swap.topNeighborSet b ∩ prefA i.1).ncard}) = P.markedBot := by
+      {b ∈ P.bagB i | d < (G.compl.swap.topNeighborSet b ∩ prefA i.val).ncard}) = P.markedBot := by
     ext b; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, mem_markedBot, prefA]
     refine exists_congr fun i ↦ and_congr_right fun _ ↦ ?_
-    have h_eq : G.compl.swap.topNeighborSet b ∩ (⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) =
-        (⋃ (h : Fin z) (_ : h.1 + 2 ≤ i.1), P.bagA h) \ G.botNeighborSet b := by
+    have h_eq : G.compl.swap.topNeighborSet b ∩ (⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) =
+        (⋃ (h : Fin z) (_ : h.val + 2 ≤ i.val), P.bagA h) \ G.botNeighborSet b := by
       ext a; simp [Set.mem_sdiff, and_comm]
     rw [h_eq]
   obtain ⟨partN, hN_disj, hN_union, hN_free⟩ :=
@@ -1192,7 +1195,7 @@ theorem exists_markedBot_partition [Finite A] [Finite B]
     (P : ForwardJoinTemplate G z d) {n m' k : ℕ} (hk : 1 ≤ k) (hd : 1 ≤ d) (hkd : k ≤ d + 1)
     (hm' : m' ≤ n) (hG : G.IsInducedSubgraphFree (nUpsilon m' k).compl)
     (hbot : ∀ i : Fin z,
-      IsBotDCoJoined G (d - 1) (P.bagB i) (⋃ (h : Fin z) (_ : i.1 < h.1), P.bagA h)) :
+      IsBotDCoJoined G (d - 1) (P.bagB i) (⋃ (h : Fin z) (_ : i.val < h.val), P.bagA h)) :
     ∃ partN : Fin (3 * (n * k * d ^ 2)) → Set B,
       Pairwise (fun s t ↦ Disjoint (partN s) (partN t)) ∧
       (⋃ s : Fin (3 * (n * k * d ^ 2)), partN s) = P.markedBot ∧
@@ -1259,7 +1262,7 @@ private def markedWitnessForwardTemplate : ForwardJoinTemplate markedWitnessGrap
       rw [Set.mem_singleton_iff.mp hbh] at hb_nadj ⊢
       fin_cases h <;> simp [markedWitnessGraph, mem_topNeighborSet] at hh hb_nadj ⊢
     · exact False.elim ha
-    · have h_empty : (⋃ (h : Fin 4) (_ : 4 ≤ h.1), ({h} : Set (Fin 4))) \
+    · have h_empty : (⋃ (h : Fin 4) (_ : 4 ≤ h.val), ({h} : Set (Fin 4))) \
           markedWitnessGraph.topNeighborSet a = ∅ := by
         ext b; simp only [Set.mem_sdiff, Set.mem_iUnion, exists_prop, Set.mem_empty_iff_false,
           iff_false, not_and]; rintro ⟨h, hh, _⟩; omega
@@ -1293,7 +1296,7 @@ private theorem mem_markedTop_and_markedBot_markedWitness :
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [markedWitnessForwardTemplate.mem_markedTop_iff_of_mem_bagA ha2]
     have h_eq : markedWitnessGraph.topNeighborSet 2 ∩
-        (⋃ (h : Fin 4) (_ : h.1 < (2 : Fin 4).1), markedWitnessForwardTemplate.bagB h) =
+        (⋃ (h : Fin 4) (_ : h.val < (2 : Fin 4).val), markedWitnessForwardTemplate.bagB h) =
         ({0, 1} : Set (Fin 4)) := by
       ext b; fin_cases b <;>
         simp [markedWitnessGraph, markedWitnessForwardTemplate, mem_topNeighborSet]
@@ -1302,7 +1305,7 @@ private theorem mem_markedTop_and_markedBot_markedWitness :
       markedWitnessForwardTemplate.mem_markedTop_iff_of_mem_bagA ha0]
     simp
   · rw [markedWitnessForwardTemplate.mem_markedBot_iff_of_mem_bagB (i := 3) rfl]
-    have h_eq : (⋃ (h : Fin 4) (_ : h.1 + 2 ≤ (3 : Fin 4).1),
+    have h_eq : (⋃ (h : Fin 4) (_ : h.val + 2 ≤ (3 : Fin 4).val),
         markedWitnessForwardTemplate.bagA h) \ markedWitnessGraph.botNeighborSet 3 =
         ({0, 1} : Set (Fin 3)) := by
       ext a; constructor

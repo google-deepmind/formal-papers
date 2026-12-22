@@ -6,6 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Log
+public import PaperLib.AlgebraicGeometry.CalabiYau.PicardFuchs.Operator
+public import PaperLib.Analysis.SpecialFunctions.ComplexPolylog
 public import PaperLib.NumberTheory.BernoulliPolynomial.PolyBernoulli
 import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 
@@ -18,12 +20,15 @@ companion $\mathrm{Li}_k(X) / X = \sum_{n=0}^{\infty} (n + 1)^{-k} X^n \in R\llb
 for integer weights $k \in \mathbb{Z}$ over an arbitrary commutative $\mathbb{Q}$-algebra $R$.
 
 We establish the base-case rational identities at $k = 0$, $k = 1$, and $k = -1$, the formal
-differential recurrences $X\,\frac{\mathrm{d}}{\mathrm{d}X} \mathrm{Li}_k(X) = \mathrm{Li}_{k-1}(X)$
-and $X\,\frac{\mathrm{d}}{\mathrm{d}X} (\mathrm{Li}_k(X) / X) = \mathrm{Li}_{k-1}(X) / X -
+differential recurrences
+$X\,\frac{\mathrm{d}}{\mathrm{d}X} \mathrm{Li}_k(X) = \mathrm{Li}_{k-1}(X)$,
+$\theta(\mathrm{Li}_k(X)) = \mathrm{Li}_{k-1}(X)$, and
+$X\,\frac{\mathrm{d}}{\mathrm{d}X} (\mathrm{Li}_k(X) / X) = \mathrm{Li}_{k-1}(X) / X -
 \mathrm{Li}_k(X) / X$, the exponential substitution $X \mapsto 1 - e^{-X}$ connecting
 $\mathrm{Li}_1(1 - e^{-X}) = X$ and $(\mathrm{Li}_1 / X)(1 - e^{-X}) = \frac{X}{e^X - 1} e^X$,
-explicit Stirling-number and poly-Bernoulli coefficient formulas, and the finite-difference moment
-identity for $(\mathrm{Li}_k / X)(1 - e^{-X}) e^{x X}$.
+explicit Stirling-number and poly-Bernoulli coefficient formulas, the finite-difference moment
+identity for $(\mathrm{Li}_k / X)(1 - e^{-X}) e^{x X}$, and open unit-disk convergence to
+`Complex.polylog` and `TauCeti.Polylog.polylog`.
 
 ## Main definitions
 
@@ -35,14 +40,15 @@ identity for $(\mathrm{Li}_k / X)(1 - e^{-X}) e^{x X}$.
 ## Main results
 
 * `PowerSeries.coeff_polylog`, `PowerSeries.constantCoeff_polylog`,
-  `PowerSeries.coeff_one_polylog`, `PowerSeries.map_polylog`,
+  `PowerSeries.coeff_zero_polylog`, `PowerSeries.coeff_one_polylog`, `PowerSeries.map_polylog`,
   `PowerSeries.coeff_polylogDivX`, `PowerSeries.constantCoeff_polylogDivX`,
   `PowerSeries.map_polylogDivX`, `PowerSeries.isUnit_polylogDivX`: coefficient extraction,
   base change, and invertibility of `polylog` and `polylogDivX`.
 * `PowerSeries.X_mul_polylogDivX`, `PowerSeries.polylogDivX_zero`,
   `PowerSeries.one_sub_X_mul_polylogDivX_zero`, `PowerSeries.polylog_zero_mul_one_sub_X`,
   `PowerSeries.polylog_one`, `PowerSeries.derivative_polylog`,
-  `PowerSeries.X_mul_derivative_polylog`, `PowerSeries.X_mul_derivative_polylogDivX`,
+  `PowerSeries.X_mul_derivative_polylog`, `PowerSeries.eulerTheta_polylog`,
+  `PowerSeries.pow_eulerTheta_polylog`, `PowerSeries.X_mul_derivative_polylogDivX`,
   `PowerSeries.one_sub_X_sq_mul_polylog_neg_one`: core rational, logarithmic, and differential
   identities.
 * `PowerSeries.constantCoeff_one_sub_evalNegHom_exp`,
@@ -57,6 +63,12 @@ identity for $(\mathrm{Li}_k / X)(1 - e^{-X}) e^{x X}$.
   `PowerSeries.coeff_polylogDivX_subst_natCast`,
   `PowerSeries.coeff_polylogDivX_subst_mul_rescale_exp`: Stirling, poly-Bernoulli, and binomial
   finite-difference coefficient expansions.
+* `Complex.polylog_neg_nat_eq_tauCeti`, `PowerSeries.hasSum_coeff_polylog_mul_pow`,
+  `PowerSeries.tsum_coeff_polylog_mul_pow`, `PowerSeries.tsum_coeff_polylog_mul_pow_neg_nat`:
+  open unit-disk convergence to `Complex.polylog` and agreement with `TauCeti.Polylog.polylog`.
+* `PowerSeries.polylog_one_ne_zero`, `PowerSeries.polylog_three_ne_polylog_one`,
+  `PowerSeries.tsum_coeff_polylog_neg_one_half`: nontriviality, separation, and analytic
+  evaluation witnesses.
 
 ## References
 
@@ -67,6 +79,8 @@ identity for $(\mathrm{Li}_k / X)(1 - e^{-X}) e^{x X}$.
   (`doi:10.1007/978-94-010-2196-8`).
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 1997
   (`doi:10.1017/cbo9780511805967`).
+* Dae San Kim, Taekyun Kim, Takao Komatsu, *Barnes' multiple Bernoulli and poly-Bernoulli
+  mixed-type polynomials*, arXiv:1312.7171 (2013) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -110,6 +124,11 @@ theorem coeff_polylog (k : ℤ) (n : ℕ) :
 @[simp, grind =]
 theorem constantCoeff_polylog (k : ℤ) : constantCoeff (polylog R k) = 0 := by
   simp [← coeff_zero_eq_constantCoeff_apply]
+
+/-- Degree-zero coefficient of `PowerSeries.polylog R k`. -/
+@[grind =]
+theorem coeff_zero_polylog (k : ℤ) : coeff 0 (polylog R k) = 0 := by
+  simp
 
 /-- Linear coefficient of `PowerSeries.polylog R k`. -/
 @[grind =]
@@ -222,6 +241,26 @@ theorem derivative_polylog (k : ℤ) : d⁄dX (polylog R k) = polylogDivX R (k -
 $X\,\frac{\mathrm{d}}{\mathrm{d}X} \mathrm{Li}_k(X) = \mathrm{Li}_{k-1}(X)$. -/
 theorem X_mul_derivative_polylog (k : ℤ) : X * d⁄dX (polylog R k) = polylog R (k - 1) := by
   rw [derivative_polylog, X_mul_polylogDivX]
+
+/-- **Euler derivative recursion**: applying `PowerSeries.eulerTheta R` lowers the integer
+weight of `polylog R k` by `1`. -/
+@[simp, grind =]
+theorem eulerTheta_polylog (k : ℤ) :
+    eulerTheta R (polylog R k) = polylog R (k - 1) := by
+  rw [eulerTheta_def, X_mul_derivative_polylog]
+
+/-- Iterated Euler derivative recursion: `θ^m(Li_k(X)) = Li_{k - m}(X)` for all `k : ℤ` and
+`m : ℕ`. -/
+@[simp, grind =]
+theorem pow_eulerTheta_polylog (m : ℕ) (k : ℤ) :
+    (eulerTheta R ^ m) (polylog R k) = polylog R (k - m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', mul_apply_eq_comp, ih, eulerTheta_polylog]
+    congr 1
+    push_cast
+    ring
 
 /-- Differential weight-shift law
 $X\,\frac{\mathrm{d}}{\mathrm{d}X} (\mathrm{Li}_k(X) / X) = \mathrm{Li}_{k-1}(X) / X -
@@ -576,5 +615,101 @@ theorem coeff_polylogDivX_subst_mul_rescale_exp (k : ℤ) (x : R) (n : ℕ) :
     coeff_one_sub_evalNegHom_exp_pow_mul_rescale_exp]
 
 end CoefficientExpansions
+
+end PowerSeries
+
+/-! ### Open unit-disk convergence to `Complex.polylog` and `TauCeti.Polylog.polylog` -/
+
+namespace Complex
+
+open scoped Topology
+
+/-- For every nonpositive integer weight `-r` (`r : ℕ`) and every `w : ℂ` with `‖w‖ < 1`,
+`Complex.polylog (-(r : ℤ)) w` agrees with `TauCeti.Polylog.polylog (-(r : ℤ)) w`. -/
+theorem polylog_neg_nat_eq_tauCeti (r : ℕ) {w : ℂ} (hw : ‖w‖ < 1) :
+    Complex.polylog ((-(r : ℤ) : ℤ) : ℂ) w = TauCeti.Polylog.polylog (-(r : ℤ)) w := by
+  induction r generalizing w with
+  | zero => simpa using Complex.polylog_zero_weight_eq_tauCeti hw
+  | succ r ih =>
+    have hball : w ∈ Metric.ball (0 : ℂ) 1 := by
+      simpa [Metric.mem_ball, dist_zero_right] using hw
+    have hev : (fun z ↦ Complex.polylog ((-(r : ℤ) : ℤ) : ℂ) z) =ᶠ[𝓝 w]
+        TauCeti.Polylog.polylog (-(r : ℤ)) := by
+      filter_upwards [Metric.isOpen_ball.mem_nhds hball] with z hz
+      exact ih (by simpa [Metric.mem_ball, dist_zero_right] using hz)
+    have hstep : ((-(r : ℤ) : ℤ) : ℂ) - 1 = ((-((r + 1 : ℕ) : ℤ) : ℤ) : ℂ) := by
+      push_cast
+      ring
+    rw [← hstep, ← Complex.mul_deriv_polylog ((-(r : ℤ) : ℤ) : ℂ) hw, hev.deriv_eq,
+      TauCeti.Polylog.polylog_neg_nat_succ]
+
+end Complex
+
+namespace PowerSeries
+
+section ComplexUnitDisk
+
+/-- On the open unit disk `‖w‖ < 1`, the power series `∑_{n ≥ 0} [X^n](Li_k(X)) w^n` sums to
+`Complex.polylog k w` for every integer weight `k : ℤ`. -/
+theorem hasSum_coeff_polylog_mul_pow (k : ℤ) {w : ℂ} (hw : ‖w‖ < 1) :
+    HasSum (fun n : ℕ ↦ coeff n (polylog ℂ k) * w ^ n) (Complex.polylog k w) := by
+  have hsucc := Complex.hasSum_polylog (k : ℂ) hw
+  have hcong : (fun n : ℕ ↦ coeff (n + 1) (polylog ℂ k) * w ^ (n + 1)) =
+      fun n : ℕ ↦ w ^ (n + 1) / ((n + 1 : ℂ) ^ (k : ℂ)) := by
+    ext n
+    rw [coeff_polylog, ite_eq_right (Nat.succ_ne_zero n)]
+    have hcast : (algebraMap ℚ ℂ) (((n + 1 : ℕ) : ℚ) ^ (-k)) =
+        (((n + 1 : ℕ) : ℂ) ^ (-k)) := by
+      simp
+    rw [hcast, ← Complex.cpow_intCast, Int.cast_neg, Complex.cpow_neg, mul_comm,
+      ← div_eq_mul_inv]
+    push_cast
+    rfl
+  have hshift : HasSum (fun n : ℕ ↦ coeff (n + 1) (polylog ℂ k) * w ^ (n + 1))
+      (Complex.polylog k w) := hcong ▸ hsucc
+  have h0 : coeff 0 (polylog ℂ k) * w ^ 0 = 0 := by simp
+  simpa [h0] using (hasSum_nat_add_iff' 1).mp (by simpa [add_zero] using hshift)
+
+/-- On the open unit disk `‖w‖ < 1`, the `tsum` of `polylog ℂ k` evaluated at `w` equals
+`Complex.polylog k w`. -/
+theorem tsum_coeff_polylog_mul_pow (k : ℤ) {w : ℂ} (hw : ‖w‖ < 1) :
+    ∑' n : ℕ, coeff n (polylog ℂ k) * w ^ n = Complex.polylog k w :=
+  (hasSum_coeff_polylog_mul_pow k hw).tsum_eq
+
+/-- On the open unit disk `‖w‖ < 1`, evaluating `polylog ℂ (-r)` (`r : ℕ`) recovers the
+principal integer-weight polylogarithm `TauCeti.Polylog.polylog (-r) w`. -/
+theorem tsum_coeff_polylog_mul_pow_neg_nat (r : ℕ) {w : ℂ} (hw : ‖w‖ < 1) :
+    ∑' n : ℕ, coeff n (polylog ℂ (-(r : ℤ))) * w ^ n =
+      TauCeti.Polylog.polylog (-(r : ℤ)) w :=
+  (tsum_coeff_polylog_mul_pow (-(r : ℤ)) hw).trans
+    (Complex.polylog_neg_nat_eq_tauCeti r hw)
+
+end ComplexUnitDisk
+
+section Witnesses
+
+/-- Non-vacuity witness: over any nontrivial `ℚ`-algebra `R`, `Li_1(X) ≠ 0`. -/
+theorem polylog_one_ne_zero (R : Type*) [CommRing R] [Algebra ℚ R] [Nontrivial R] :
+    polylog R 1 ≠ 0 := fun h ↦ by
+  have h1 := congrArg (coeff 1) h
+  simp at h1
+
+/-- Separation witness: over any nontrivial `ℚ`-algebra `R`, `Li_3(X) ≠ Li_1(X)` (distinguished at
+degree `2`). -/
+theorem polylog_three_ne_polylog_one (R : Type*) [CommRing R] [Algebra ℚ R] [Nontrivial R] :
+    polylog R 3 ≠ polylog R 1 := fun h ↦ by
+  have h2 := congrArg (coeff 2) h
+  simp only [coeff_polylog, OfNat.ofNat_ne_zero, ↓reduceIte] at h2
+  have hq0 : (2 : ℚ) ^ (-3 : ℤ) = (2 : ℚ) ^ (-1 : ℤ) :=
+    (algebraMap ℚ R).injective (by simpa using h2)
+  norm_num at hq0
+
+/-- Analytic benchmark witness: evaluating `polylog ℂ (-1)` at `w = 1 / 2` yields `2`. -/
+theorem tsum_coeff_polylog_neg_one_half :
+    ∑' n : ℕ, coeff n (polylog ℂ (-1)) * (1 / 2 : ℂ) ^ n = 2 := by
+  rw [tsum_coeff_polylog_mul_pow (-1) (by norm_num)]
+  simpa using Complex.polylog_neg_one_half
+
+end Witnesses
 
 end PowerSeries

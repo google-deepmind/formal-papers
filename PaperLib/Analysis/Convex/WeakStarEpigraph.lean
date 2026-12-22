@@ -4,11 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Convex.FenchelRockafellar
 public import PaperLib.Analysis.Convex.PerspectiveRecession
 public import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import PaperLib.Optimization.Convex.FenchelRockafellar
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
@@ -18,9 +18,9 @@ import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 Weak-$*$ convex duality and epigraphical calculus on real locally convex topological vector spaces
 `E` paired with their weak-$*$ dual `WeakDual ℝ E`:
 
-- **Canonical weak-$*$ dual pairing (`TauCeti.weakDualPairing`)**: links `E` and `WeakDual ℝ E`
-  compatibly with `(topDualPairing ℝ E).flip`, transferring Fenchel–Moreau biconjugation (on both
-  `E` and `WeakDual ℝ E`), Moreau–Rockafellar subdifferential and infimal-convolution exactness, and
+- **Weak-$*$ dual pairing (`WeakDual.pairing`)**: links `E` and `WeakDual ℝ E` compatibly with
+  `(topDualPairing ℝ E).flip`, transferring Fenchel–Moreau biconjugation (on both `E` and
+  `WeakDual ℝ E`), Moreau–Rockafellar subdifferential and infimal-convolution exactness, and
   support-function duality for `TauCeti.recessionFun`.
 - **Closure arithmetic, closed convex hull bipolarity, and recession cones**: topological-group sum
   closure `closure (closure D + S) = closure (D + S)`, the Hahn–Banach half-space representation of
@@ -34,18 +34,18 @@ Weak-$*$ convex duality and epigraphical calculus on real locally convex topolog
   supremum formula `epi (⨆ i, h i)⋆ = closure (convexHull ℝ (⋃ i, epi (h i)⋆))`.
 - **Witnesses**: concrete non-vacuity and sharpness witnesses on `ℝ` and `ℝ × ℝ` demonstrating
   exact epigraph addition, failure of epigraph closure when effective domains are disjoint, and
-  failure of closedness without local upper-boundedness (`negSqrtRay` + `erealIndicator (Iic 0)`).
+  failure of closedness without local upper-boundedness
+  (`-√x` on `[0, ∞)` + `erealIndicator (Iic 0)`).
 
 ## Main declarations
 
-* `TauCeti.weakDualPairing`, `TauCeti.weakDualPairing_def`, `TauCeti.weakDualPairing_apply`,
-  `TauCeti.weakDualPairing_flip_apply`, `TauCeti.fenchelConjugate_weakDualPairing_flip`,
-  `TauCeti.fenchelConjugate_weakDualPairing_flip_toWeakDual`,
-  `TauCeti.mem_subdifferential_weakDualPairing_flip_iff`,
-  `TauCeti.fenchelConjugate_flip_fenchelConjugate_weakDualPairing_eq`,
+* `TauCeti.fenchelConjugate_weakDual_pairing_flip`,
+  `TauCeti.fenchelConjugate_weakDual_pairing_flip_toWeakDual`,
+  `TauCeti.mem_subdifferential_weakDual_pairing_flip_iff`,
+  `TauCeti.fenchelConjugate_flip_fenchelConjugate_weakDual_pairing_eq`,
   `TauCeti.fenchelConjugate_flip_fenchelConjugate_weakDual_eq`,
-  `TauCeti.subdifferential_add_eq_weakDualPairing`,
-  `TauCeti.exists_isExactInfimalConvAt_fenchelConjugate_add_weakDualPairing`.
+  `TauCeti.subdifferential_add_eq_weakDual_pairing`,
+  `TauCeti.exists_isExactInfimalConvAt_fenchelConjugate_add_weakDual_pairing`.
 * `TauCeti.closure_closure_add`, `TauCeti.closure_add_closure`,
   `TauCeti.closure_convexHull_eq_setOf_le_fenchelConjugate_erealIndicator`,
   `TauCeti.closure_convexHull_eq_setOf_le_weakDual`,
@@ -57,7 +57,7 @@ Weak-$*$ convex duality and epigraphical calculus on real locally convex topolog
   `TauCeti.sublevel_zero_recessionFun_eq_negPolar`, `TauCeti.recessionCone_sublevel_eq`.
 * `TauCeti.isClosed_epigraph_of_lowerSemicontinuous`,
   `TauCeti.isClosed_epigraph_fenchelConjugate_weakDual`,
-  `TauCeti.fenchelConjugate_coe_mul_of_pos`, `TauCeti.epigraph_fenchelConjugate_coe_mul_of_pos`,
+  `TauCeti.epigraph_fenchelConjugate_coe_mul_of_pos`,
   `TauCeti.subdifferential_coe_mul_of_pos`,
   `TauCeti.fenchelConjugate_erealIndicator_epigraph_of_neg`,
   `TauCeti.fenchelConjugate_erealIndicator_epigraph_of_zero`,
@@ -74,6 +74,11 @@ Weak-$*$ convex duality and epigraphical calculus on real locally convex topolog
 * `TauCeti.exists_weakDual_epigraph_add_closed_eq`,
   `TauCeti.exists_weakDual_epigraph_add_not_eq_closure_of_disjoint_dom`,
   `TauCeti.exists_weakDual_epigraph_add_not_isClosed_without_qual`.
+
+## References
+
+* Nguyen Dinh, Miguel A. Goberna, M. Volle, *Around a Farkas type Lemma*, arXiv:2305.18749
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,66 +91,35 @@ namespace TauCeti
 
 /-! ### Weak-$*$ dual pairing and weak-dual convex duality bridges -/
 
-section WeakDualPairingDefs
-
-variable (𝕜 E : Type*) [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
-  [ContinuousConstSMul 𝕜 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
-
-/-- The canonical bilinear pairing `WeakDual 𝕜 E →ₗ[𝕜] E →ₗ[𝕜] 𝕜`, sending `(φ, x)` to `φ x`. -/
-def weakDualPairing : WeakDual 𝕜 E →ₗ[𝕜] E →ₗ[𝕜] 𝕜 :=
-  (topDualPairing 𝕜 E).comp (WeakDual.toStrongDual (𝕜 := 𝕜) (E := E)).toLinearMap
-
-/-- The defining linear-map composition for `weakDualPairing`. -/
-theorem weakDualPairing_def :
-    weakDualPairing 𝕜 E =
-      (topDualPairing 𝕜 E).comp (WeakDual.toStrongDual (𝕜 := 𝕜) (E := E)).toLinearMap :=
-  (rfl)
-
-/-- Evaluating `weakDualPairing 𝕜 E` at `φ` and `x` yields `φ x`. -/
-@[simp, grind =]
-theorem weakDualPairing_apply (φ : WeakDual 𝕜 E) (x : E) : weakDualPairing 𝕜 E φ x = φ x := (rfl)
-
-/-- Evaluating `(weakDualPairing 𝕜 E).flip` at `x` and `φ` yields `φ x`. -/
-@[grind =]
-theorem weakDualPairing_flip_apply (x : E) (φ : WeakDual 𝕜 E) :
-    (weakDualPairing 𝕜 E).flip x φ = φ x := (rfl)
-
-end WeakDualPairingDefs
-
 section WeakDualConvexBridges
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
-/-- Evaluation at `x : E` is weak-$*$ continuous on `WeakDual ℝ E`. -/
-theorem continuous_weakDualPairing_flip (x : E) :
-    Continuous (fun φ : WeakDual ℝ E ↦ (weakDualPairing ℝ E).flip x φ) :=
-  WeakDual.eval_continuous x
-
-/-- The Fenchel conjugate of `f : E → EReal` with respect to `(weakDualPairing ℝ E).flip` agrees
+/-- The Fenchel conjugate of `f : E → EReal` with respect to `(WeakDual.pairing ℝ E).flip` agrees
 with its conjugate for `(topDualPairing ℝ E).flip` at `φ.toStrongDual`. -/
-theorem fenchelConjugate_weakDualPairing_flip (f : E → EReal) (φ : WeakDual ℝ E) :
-    fenchelConjugate (weakDualPairing ℝ E).flip f φ =
+theorem fenchelConjugate_weakDual_pairing_flip (f : E → EReal) (φ : WeakDual ℝ E) :
+    fenchelConjugate (WeakDual.pairing ℝ E).flip f φ =
       fenchelConjugate (topDualPairing ℝ E).flip f (WeakDual.toStrongDual φ) := (rfl)
 
 /-- The Fenchel conjugate of `f : E → EReal` at `StrongDual.toWeakDual ℓ` agrees with the
 strong-dual conjugate at `ℓ : StrongDual ℝ E`. -/
-theorem fenchelConjugate_weakDualPairing_flip_toWeakDual (f : E → EReal) (ℓ : StrongDual ℝ E) :
-    fenchelConjugate (weakDualPairing ℝ E).flip f (StrongDual.toWeakDual ℓ) =
+theorem fenchelConjugate_weakDual_pairing_flip_toWeakDual (f : E → EReal) (ℓ : StrongDual ℝ E) :
+    fenchelConjugate (WeakDual.pairing ℝ E).flip f (StrongDual.toWeakDual ℓ) =
       fenchelConjugate (topDualPairing ℝ E).flip f ℓ := (rfl)
 
-/-- Subdifferential membership for `(weakDualPairing ℝ E).flip` coincides with membership for
+/-- Subdifferential membership for `(WeakDual.pairing ℝ E).flip` coincides with membership for
 `(topDualPairing ℝ E).flip` after `WeakDual.toStrongDual`. -/
-theorem mem_subdifferential_weakDualPairing_flip_iff {f : E → EReal} {x : E}
+theorem mem_subdifferential_weakDual_pairing_flip_iff {f : E → EReal} {x : E}
     {φ : WeakDual ℝ E} :
-    φ ∈ subdifferential (weakDualPairing ℝ E).flip f x ↔
+    φ ∈ subdifferential (WeakDual.pairing ℝ E).flip f x ↔
       WeakDual.toStrongDual φ ∈ subdifferential (topDualPairing ℝ E).flip f x := Iff.rfl
 
-private lemma represents_weakDualPairing_flip (ℓ : E →L[ℝ] ℝ) :
-    ∃ φ : WeakDual ℝ E, ∀ x : E, (weakDualPairing ℝ E).flip x φ = ℓ x :=
+private lemma represents_weakDual_pairing_flip (ℓ : E →L[ℝ] ℝ) :
+    ∃ φ : WeakDual ℝ E, ∀ x : E, (WeakDual.pairing ℝ E).flip x φ = ℓ x :=
   ⟨StrongDual.toWeakDual ℓ, fun _ ↦ rfl⟩
 
-private lemma represents_weakDualPairing (l : StrongDual ℝ (WeakDual ℝ E)) :
-    ∃ x : E, ∀ φ : WeakDual ℝ E, weakDualPairing ℝ E φ x = l φ := by
+private lemma represents_weakDual_pairing (l : StrongDual ℝ (WeakDual ℝ E)) :
+    ∃ x : E, ∀ φ : WeakDual ℝ E, WeakDual.pairing ℝ E φ x = l φ := by
   obtain ⟨x, hx⟩ := WeakDual.exists_forall_apply_eq_apply l
   exact ⟨x, fun φ ↦ (hx φ).symm⟩
 
@@ -160,15 +134,16 @@ private lemma exists_eval_eq_weakDual_prod (Φ : StrongDual ℝ (WeakDual ℝ E 
   change (Φ.comp (ContinuousLinearMap.inl ℝ (WeakDual ℝ E) ℝ)) φ + s * Φ (0, 1) = _
   rw [ha φ]; ring
 
-/-- **Fenchel–Moreau theorem on `E` for `weakDualPairing`:** if `f : E → EReal` has convex real
+/-- **Fenchel–Moreau theorem on `E` for `WeakDual.pairing`:** if `f : E → EReal` has convex real
 epigraph, is lower semicontinuous, and never takes `⊥`, then `f⋆⋆ = f`. -/
-theorem fenchelConjugate_flip_fenchelConjugate_weakDualPairing_eq
+theorem fenchelConjugate_flip_fenchelConjugate_weakDual_pairing_eq
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) :
-    fenchelConjugate (weakDualPairing ℝ E) (fenchelConjugate (weakDualPairing ℝ E).flip f) = f := by
-  have h := fenchelConjugate_flip_fenchelConjugate_eq (B := (weakDualPairing ℝ E).flip)
-    represents_weakDualPairing_flip hf hlsc hbot
+    fenchelConjugate (WeakDual.pairing ℝ E)
+      (fenchelConjugate (WeakDual.pairing ℝ E).flip f) = f := by
+  have h := fenchelConjugate_flip_fenchelConjugate_eq (B := (WeakDual.pairing ℝ E).flip)
+    represents_weakDual_pairing_flip hf hlsc hbot
   simpa only [LinearMap.flip_flip] using h
 
 /-- **Fenchel–Moreau theorem on `WeakDual ℝ E`:** if `g : WeakDual ℝ E → EReal` has convex real
@@ -176,66 +151,133 @@ epigraph, is weak-$*$ lower semicontinuous, and never takes `⊥`, then `g⋆⋆
 theorem fenchelConjugate_flip_fenchelConjugate_weakDual_eq {g : WeakDual ℝ E → EReal}
     (hg : Convex ℝ {p : WeakDual ℝ E × ℝ | g p.1 ≤ p.2}) (hlsc : LowerSemicontinuous g)
     (hbot : ∀ φ, g φ ≠ ⊥) :
-    fenchelConjugate (weakDualPairing ℝ E).flip (fenchelConjugate (weakDualPairing ℝ E) g) = g :=
-  fenchelConjugate_flip_fenchelConjugate_eq (B := weakDualPairing ℝ E)
-    represents_weakDualPairing hg hlsc hbot
+    fenchelConjugate (WeakDual.pairing ℝ E).flip
+      (fenchelConjugate (WeakDual.pairing ℝ E) g) = g :=
+  fenchelConjugate_flip_fenchelConjugate_eq (B := WeakDual.pairing ℝ E)
+    represents_weakDual_pairing hg hlsc hbot
 
 /-- **Moreau–Rockafellar subdifferential sum rule** on `E` with respect to
-`(weakDualPairing ℝ E).flip`. -/
-theorem subdifferential_add_eq_weakDualPairing [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+`(WeakDual.pairing ℝ E).flip`. -/
+theorem subdifferential_add_eq_weakDual_pairing [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
     {f g : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hg : Convex ℝ {q : E × ℝ | g q.1 ≤ q.2}) (hf_bot : ∀ z, f z ≠ ⊥) (hg_bot : ∀ w, g w ≠ ⊥)
     (hqual : ∃ x₀ : E, f x₀ ≠ ⊤ ∧ g x₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 x₀, g w ≤ M) (x : E) :
-    subdifferential (weakDualPairing ℝ E).flip (f + g) x =
-      subdifferential (weakDualPairing ℝ E).flip f x +
-        subdifferential (weakDualPairing ℝ E).flip g x := by
-  have h := subdifferential_add_eq hf hg hf_bot hg_bot hqual x
+    subdifferential (WeakDual.pairing ℝ E).flip (f + g) x =
+      subdifferential (WeakDual.pairing ℝ E).flip f x +
+        subdifferential (WeakDual.pairing ℝ E).flip g x := by
+  obtain ⟨x₀, hfx₀, _, M, hM⟩ := hqual
+  obtain ⟨U, hU, hUM⟩ := Filter.eventually_iff_exists_mem.1 hM
+  have hq : HasFenchelQualification f g (ContinuousLinearMap.id ℝ E) :=
+    hasFenchelQualification_iff.2 ⟨hf_bot, hg_bot, x₀, U, M, hU, hfx₀, hUM⟩
+  have h : subdifferential (topDualPairing ℝ E).flip (f + g) x =
+      subdifferential (topDualPairing ℝ E).flip f x +
+        subdifferential (topDualPairing ℝ E).flip g x := by
+    simpa only [strongDualPairing_def, ← Pi.add_def] using hq.subdifferential_add_eq hf hg x
   ext φ; constructor <;> intro hφ
   · have hmem : WeakDual.toStrongDual φ ∈ subdifferential (topDualPairing ℝ E).flip (f + g) x :=
-      mem_subdifferential_weakDualPairing_flip_iff.1 hφ
+      mem_subdifferential_weakDual_pairing_flip_iff.1 hφ
     rw [h, Set.mem_add] at hmem
     rcases hmem with ⟨u, hu, v, hv, huv⟩
     refine ⟨StrongDual.toWeakDual u, ?_, StrongDual.toWeakDual v, ?_, ?_⟩
-    · exact mem_subdifferential_weakDualPairing_flip_iff.2 (by simpa using hu)
-    · exact mem_subdifferential_weakDualPairing_flip_iff.2 (by simpa using hv)
+    · exact mem_subdifferential_weakDual_pairing_flip_iff.2 (by simpa using hu)
+    · exact mem_subdifferential_weakDual_pairing_flip_iff.2 (by simpa using hv)
     · exact WeakDual.toStrongDual.injective (by simpa [map_add] using huv)
   · rcases Set.mem_add.1 hφ with ⟨u, hu, v, hv, rfl⟩
-    refine mem_subdifferential_weakDualPairing_flip_iff.2 ?_
+    refine mem_subdifferential_weakDual_pairing_flip_iff.2 ?_
     rw [h, Set.mem_add]
-    exact ⟨WeakDual.toStrongDual u, mem_subdifferential_weakDualPairing_flip_iff.1 hu,
-      WeakDual.toStrongDual v, mem_subdifferential_weakDualPairing_flip_iff.1 hv,
+    exact ⟨WeakDual.toStrongDual u, mem_subdifferential_weakDual_pairing_flip_iff.1 hu,
+      WeakDual.toStrongDual v, mem_subdifferential_weakDual_pairing_flip_iff.1 hv,
       by simp [map_add]⟩
 
 /-- **Exact infimal convolution attainment for `(f + g)⋆`** on `WeakDual ℝ E` under Rockafellar's
 local upper-boundedness qualification. -/
-theorem exists_isExactInfimalConvAt_fenchelConjugate_add_weakDualPairing
+theorem exists_isExactInfimalConvAt_fenchelConjugate_add_weakDual_pairing
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {f g : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {q : E × ℝ | g q.1 ≤ q.2})
     (hf_bot : ∀ z, f z ≠ ⊥) (hg_bot : ∀ w, g w ≠ ⊥)
     (hqual : ∃ x₀ : E, f x₀ ≠ ⊤ ∧ g x₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 x₀, g w ≤ M)
-    {φ : WeakDual ℝ E} (hφ : fenchelConjugate (weakDualPairing ℝ E).flip (f + g) φ ≠ ⊤) :
+    {φ : WeakDual ℝ E} (hφ : fenchelConjugate (WeakDual.pairing ℝ E).flip (f + g) φ ≠ ⊤) :
     ∃ ψ : WeakDual ℝ E,
-      fenchelConjugate (weakDualPairing ℝ E).flip (f + g) φ =
-        fenchelConjugate (weakDualPairing ℝ E).flip f ψ +
-          fenchelConjugate (weakDualPairing ℝ E).flip g (φ - ψ) ∧
-      IsExactInfimalConvAt (fenchelConjugate (weakDualPairing ℝ E).flip f)
-        (fenchelConjugate (weakDualPairing ℝ E).flip g) φ ψ := by
-  obtain ⟨η, hsum, hex⟩ := exists_isExactInfimalConvAt_fenchelConjugate_add hf hg hf_bot hg_bot
-    hqual (by simpa [fenchelConjugate_weakDualPairing_flip] using hφ)
-  refine ⟨StrongDual.toWeakDual η, ?_, ?_⟩
-  · simpa [fenchelConjugate_weakDualPairing_flip, map_sub] using hsum
-  · rw [isExactInfimalConvAt_iff]
-    have hinf_eq : infimalConv (fenchelConjugate (weakDualPairing ℝ E).flip f)
-        (fenchelConjugate (weakDualPairing ℝ E).flip g) φ =
-        infimalConv (fenchelConjugate (topDualPairing ℝ E).flip f)
-          (fenchelConjugate (topDualPairing ℝ E).flip g) (WeakDual.toStrongDual φ) := by
-      rw [infimalConv_apply, infimalConv_apply,
-        ← (WeakDual.toStrongDual (𝕜 := ℝ) (E := E)).toEquiv.iInf_comp]
-      refine iInf_congr fun ψ ↦ ?_
-      simp [fenchelConjugate_weakDualPairing_flip, map_sub]
-    rw [hinf_eq, (isExactInfimalConvAt_iff.1 hex), fenchelConjugate_weakDualPairing_flip,
-      fenchelConjugate_weakDualPairing_flip]
-    simp [map_sub]
+      fenchelConjugate (WeakDual.pairing ℝ E).flip (f + g) φ =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip f ψ +
+          fenchelConjugate (WeakDual.pairing ℝ E).flip g (φ - ψ) ∧
+      IsExactInfimalConvAt (fenchelConjugate (WeakDual.pairing ℝ E).flip f)
+        (fenchelConjugate (WeakDual.pairing ℝ E).flip g) φ ψ := by
+  let f' : E → EReal := fun x ↦ f x + (((WeakDual.pairing ℝ E).flip x (-φ) + 0 : ℝ) : EReal)
+  have hf' : Convex ℝ {p : E × ℝ | f' p.1 ≤ p.2} :=
+    (convex_epigraph_add_affine_iff (WeakDual.pairing ℝ E).flip (-φ) 0).2 hf
+  have hf'_bot : ∀ z, f' z ≠ ⊥ := fun z ↦
+    EReal.add_ne_bot_iff.2 ⟨hf_bot z, EReal.coe_ne_bot _⟩
+  obtain ⟨x₀, hfx₀, _, M, hM⟩ := hqual
+  obtain ⟨U, hU, hUM⟩ := Filter.eventually_iff_exists_mem.1 hM
+  have hf'x₀ : f' x₀ ≠ ⊤ := EReal.add_ne_top hfx₀ (EReal.coe_ne_top _)
+  have hq' : HasFenchelQualification f' g (ContinuousLinearMap.id ℝ E) :=
+    hasFenchelQualification_iff.2 ⟨hf'_bot, hg_bot, x₀, U, M, hU, hf'x₀, hUM⟩
+  have hterm (x : E) :
+      f' x + g x = -((((WeakDual.pairing ℝ E).flip x φ : ℝ) : EReal) - (f + g) x) := by
+    rcases eq_or_ne (f x) ⊤ with hfx | hfx
+    · simp [f', hfx, EReal.top_add_of_ne_bot (hg_bot x)]
+    rcases eq_or_ne (g x) ⊤ with hgx | hgx
+    · rw [hgx, EReal.add_top_of_ne_bot (hf'_bot x), Pi.add_apply, hgx,
+        EReal.add_top_of_ne_bot (hf_bot x), EReal.sub_top, EReal.neg_bot]
+    dsimp only [f']
+    rw [Pi.add_apply, ← EReal.coe_toReal hfx (hf_bot x), ← EReal.coe_toReal hgx (hg_bot x),
+      map_neg, LinearMap.flip_apply, WeakDual.pairing_apply_apply, add_zero,
+      ← EReal.coe_add, ← EReal.coe_add, ← EReal.coe_add, ← EReal.coe_sub, ← EReal.coe_neg]
+    exact congrArg ((↑) : ℝ → EReal) (by ring)
+  have hprimal :
+      fenchelPrimalVal f' g (ContinuousLinearMap.id ℝ E) =
+        -fenchelConjugate (WeakDual.pairing ℝ E).flip (f + g) φ := by
+    rw [fenchelPrimalVal_def, fenchelConjugate_apply]
+    simp_rw [ContinuousLinearMap.id_apply, hterm]
+    refine le_antisymm ?_ ?_
+    · rw [EReal.le_neg]
+      exact iSup_le fun x ↦ by
+        have hle := iInf_le (fun z ↦ -((((WeakDual.pairing ℝ E).flip z φ : ℝ) : EReal) -
+          (f + g) z)) x
+        rwa [EReal.le_neg] at hle
+    · refine le_iInf fun x ↦ EReal.neg_le_neg_iff.2 ?_
+      exact le_iSup (fun z ↦ (((WeakDual.pairing ℝ E).flip z φ : ℝ) : EReal) - (f + g) z) x
+  have hprimal_ne_bot : fenchelPrimalVal f' g (ContinuousLinearMap.id ℝ E) ≠ ⊥ := by
+    rw [hprimal, ne_eq, EReal.neg_eq_bot_iff]; exact hφ
+  have hconj_f' (yStar : StrongDual ℝ E) :
+      fenchelConjugate strongDualPairing f' (-yStar ∘SL ContinuousLinearMap.id ℝ E) =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip f (φ - StrongDual.toWeakDual yStar) := by
+    rw [fenchelConjugate_apply, fenchelConjugate_apply]
+    refine iSup_congr fun x ↦ ?_
+    rcases eq_or_ne (f x) ⊤ with hfx | hfx
+    · simp [f', hfx]
+    dsimp only [f']
+    rw [← EReal.coe_toReal hfx (hf_bot x), strongDualPairing_apply,
+      ContinuousLinearMap.comp_id, show (-yStar) x = -(yStar x) from rfl, map_neg, map_sub,
+      LinearMap.flip_apply, LinearMap.flip_apply, WeakDual.pairing_apply_apply,
+      WeakDual.pairing_apply_apply, StrongDual.toWeakDual_apply, add_zero,
+      ← EReal.coe_add, ← EReal.coe_sub, ← EReal.coe_sub]
+    exact congrArg ((↑) : ℝ → EReal) (by ring)
+  obtain ⟨yStar, -, hatt⟩ := exists_fenchelDual_attainment hf' hg hq' hprimal_ne_bot
+  rw [hprimal, hconj_f', strongDualPairing_def,
+    ← fenchelConjugate_weakDual_pairing_flip_toWeakDual] at hatt
+  have hsum :
+      fenchelConjugate (WeakDual.pairing ℝ E).flip (f + g) φ =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip f (φ - StrongDual.toWeakDual yStar) +
+          fenchelConjugate (WeakDual.pairing ℝ E).flip g (StrongDual.toWeakDual yStar) :=
+    neg_injective hatt
+  refine ⟨φ - StrongDual.toWeakDual yStar, ?_, ?_⟩
+  · simpa only [sub_sub_cancel] using hsum
+  · rw [isExactInfimalConvAt_iff_forall_le]
+    intro η
+    rw [sub_sub_cancel, ← hsum]
+    have hle : -(fenchelConjugate (WeakDual.pairing ℝ E).flip f η +
+        fenchelConjugate (WeakDual.pairing ℝ E).flip g (φ - η)) ≤
+        -fenchelConjugate (WeakDual.pairing ℝ E).flip (f + g) φ := by
+      rw [← hprimal, fenchelPrimalVal_def]
+      refine le_iInf fun x ↦ ?_
+      have h1 := neg_add_fenchelConjugate_le_add (A := ContinuousLinearMap.id ℝ E)
+        hf'_bot hg_bot x (WeakDual.toStrongDual (φ - η))
+      rw [hconj_f', strongDualPairing_def, ← fenchelConjugate_weakDual_pairing_flip,
+        WeakDual.toWeakDual_toStrongDual, sub_sub_cancel] at h1
+      simpa only [ContinuousLinearMap.id_apply] using h1
+    exact EReal.neg_le_neg_iff.1 hle
 
 end WeakDualConvexBridges
 
@@ -323,42 +365,43 @@ theorem closure_convexHull_eq_setOf_le_weakDual {E : Type*}
     [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] (D : Set E) :
     closure (convexHull ℝ D) =
       {x : E | ∀ φ : WeakDual ℝ E,
-        (φ x : EReal) ≤ fenchelConjugate (weakDualPairing ℝ E).flip (erealIndicator D) φ} :=
+        (φ x : EReal) ≤ fenchelConjugate (WeakDual.pairing ℝ E).flip (erealIndicator D) φ} :=
   closure_convexHull_eq_setOf_le_fenchelConjugate_erealIndicator
-    represents_weakDualPairing_flip (fun φ ↦ map_continuous φ) D
+    represents_weakDual_pairing_flip (fun φ ↦ map_continuous φ) D
 
 /-- Closed convex hull representation in `WeakDual ℝ E` (weak-$*$ topology) with respect to `E`. -/
 theorem closure_convexHull_weakDual_eq_setOf_le {E : Type*}
     [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] (D : Set (WeakDual ℝ E)) :
     closure (convexHull ℝ D) =
       {φ : WeakDual ℝ E | ∀ x : E,
-        (φ x : EReal) ≤ fenchelConjugate (weakDualPairing ℝ E) (erealIndicator D) x} := by
+        (φ x : EReal) ≤ fenchelConjugate (WeakDual.pairing ℝ E) (erealIndicator D) x} := by
   have : LocallyConvexSpace ℝ (WeakDual ℝ E) := WeakDual.instLocallyConvexSpaceReal
   exact closure_convexHull_eq_setOf_le_fenchelConjugate_erealIndicator
-    represents_weakDualPairing (fun x ↦ WeakDual.eval_continuous (𝕜 := ℝ) x) D
+    represents_weakDual_pairing (fun x ↦ WeakDual.continuous_eval (𝕜 := ℝ) continuous_id x) D
 
 /-- Closed convex hull representation in `WeakDual ℝ E × ℝ` with respect to `E × ℝ` under
-`(prodPairing (weakDualPairing ℝ E).flip).flip`. -/
+`(prodPairing (WeakDual.pairing ℝ E).flip).flip`. -/
 theorem closure_convexHull_weakDual_prod_eq_setOf_le {E : Type*}
     [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] (D : Set (WeakDual ℝ E × ℝ)) :
     closure (convexHull ℝ D) =
       {p : WeakDual ℝ E × ℝ | ∀ q : E × ℝ,
         ((p.1 q.1 + p.2 * q.2 : ℝ) : EReal) ≤
-          fenchelConjugate (prodPairing (weakDualPairing ℝ E).flip).flip (erealIndicator D) q} := by
+          fenchelConjugate (prodPairing (WeakDual.pairing ℝ E).flip).flip
+            (erealIndicator D) q} := by
   have : LocallyConvexSpace ℝ (WeakDual ℝ E) := WeakDual.instLocallyConvexSpaceReal
   have hrep : ∀ Φ : StrongDual ℝ (WeakDual ℝ E × ℝ),
       ∃ q : E × ℝ, ∀ p : WeakDual ℝ E × ℝ,
-        (prodPairing (weakDualPairing ℝ E).flip).flip p q = Φ p := fun Φ ↦ by
+        (prodPairing (WeakDual.pairing ℝ E).flip).flip p q = Φ p := fun Φ ↦ by
     obtain ⟨a, s, has⟩ := exists_eval_eq_weakDual_prod Φ
     exact ⟨(a, s), fun ⟨φ, r⟩ ↦ by simp [has φ r, mul_comm]⟩
   have hcont : ∀ q : E × ℝ,
       Continuous fun p : WeakDual ℝ E × ℝ ↦
-        (prodPairing (weakDualPairing ℝ E).flip).flip p q := fun q ↦ by
+        (prodPairing (WeakDual.pairing ℝ E).flip).flip p q := fun q ↦ by
     simp only [LinearMap.flip_apply, prodPairing_apply]
     exact continuous_add.comp
-      (((WeakDual.eval_continuous (𝕜 := ℝ) q.1).comp continuous_fst).prodMk
+      ((WeakDual.continuous_eval (𝕜 := ℝ) continuous_fst q.1).prodMk
         (continuous_const.mul continuous_snd))
-  simpa [LinearMap.flip_apply, prodPairing_apply, weakDualPairing_flip_apply, mul_comm] using
+  simpa [LinearMap.flip_apply, prodPairing_apply, WeakDual.pairing_apply_apply, mul_comm] using
     closure_convexHull_eq_setOf_le_fenchelConjugate_erealIndicator hrep hcont D
 
 end ClosedConvexHullBipolar
@@ -425,43 +468,43 @@ theorem recessionFun_eq_sSup_weakDual {f : E → EReal} (hf : IsProper f)
     (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) (d : E) :
     recessionFun f d =
       sSup ((fun φ : WeakDual ℝ E ↦ (φ d : EReal)) ''
-        {φ : WeakDual ℝ E | fenchelConjugate (weakDualPairing ℝ E).flip f φ ≠ ⊤}) := by
+        {φ : WeakDual ℝ E | fenchelConjugate (WeakDual.pairing ℝ E).flip f φ ≠ ⊤}) := by
   rw [recessionFun_eq_sSup_strongDual hf hconv hlsc d]
   refine le_antisymm (sSup_le ?_) (sSup_le ?_)
   · rintro _ ⟨ℓ, hℓ, rfl⟩
     exact le_sSup ⟨StrongDual.toWeakDual ℓ,
-      by simpa [fenchelConjugate_weakDualPairing_flip_toWeakDual] using hℓ, rfl⟩
+      by simpa [fenchelConjugate_weakDual_pairing_flip_toWeakDual] using hℓ, rfl⟩
   · rintro _ ⟨φ, hφ, rfl⟩
     exact le_sSup ⟨WeakDual.toStrongDual φ,
-      by simpa [fenchelConjugate_weakDualPairing_flip] using hφ, rfl⟩
+      by simpa [fenchelConjugate_weakDual_pairing_flip] using hφ, rfl⟩
 
 /-- **Conjugate-indicator formula for `recessionFun`:** `recessionFun f = δ_{dom f⋆}⋆` under
-`(weakDualPairing ℝ E)` for any proper, lower semicontinuous functional `f` with convex real
+`(WeakDual.pairing ℝ E)` for any proper, lower semicontinuous functional `f` with convex real
 epigraph. -/
 theorem recessionFun_eq_fenchelConjugate_erealIndicator_dom {f : E → EReal} (hf : IsProper f)
     (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) (d : E) :
     recessionFun f d =
-      fenchelConjugate (weakDualPairing ℝ E)
-        (erealIndicator {φ : WeakDual ℝ E | fenchelConjugate (weakDualPairing ℝ E).flip f φ ≠ ⊤})
+      fenchelConjugate (WeakDual.pairing ℝ E)
+        (erealIndicator {φ : WeakDual ℝ E | fenchelConjugate (WeakDual.pairing ℝ E).flip f φ ≠ ⊤})
         d := by
   rw [recessionFun_eq_sSup_weakDual hf hconv hlsc d, fenchelConjugate_apply]
   refine le_antisymm (sSup_le ?_) (iSup_le fun φ ↦ ?_)
   · rintro _ ⟨φ, hφ, rfl⟩
-    have hmem : φ ∈ {ψ' : WeakDual ℝ E | fenchelConjugate (weakDualPairing ℝ E).flip f ψ' ≠ ⊤} :=
+    have hmem : φ ∈ {ψ' : WeakDual ℝ E | fenchelConjugate (WeakDual.pairing ℝ E).flip f ψ' ≠ ⊤} :=
       hφ
     have hle := le_iSup
       (fun ψ : WeakDual ℝ E ↦
-        ((weakDualPairing ℝ E ψ d : ℝ) : EReal) -
+        ((WeakDual.pairing ℝ E ψ d : ℝ) : EReal) -
           erealIndicator
-            {ψ' : WeakDual ℝ E | fenchelConjugate (weakDualPairing ℝ E).flip f ψ' ≠ ⊤} ψ) φ
+            {ψ' : WeakDual ℝ E | fenchelConjugate (WeakDual.pairing ℝ E).flip f ψ' ≠ ⊤} ψ) φ
     simpa [erealIndicator_of_mem hmem] using hle
-  · by_cases hφ : fenchelConjugate (weakDualPairing ℝ E).flip f φ = ⊤
+  · by_cases hφ : fenchelConjugate (WeakDual.pairing ℝ E).flip f φ = ⊤
     · have hnot : φ ∉ {ψ' : WeakDual ℝ E |
-          fenchelConjugate (weakDualPairing ℝ E).flip f ψ' ≠ ⊤} := by simp [hφ]
+          fenchelConjugate (WeakDual.pairing ℝ E).flip f ψ' ≠ ⊤} := by simp [hφ]
       rw [erealIndicator_of_notMem hnot, EReal.sub_top]; exact bot_le
     · have hmem : φ ∈ {ψ' : WeakDual ℝ E |
-          fenchelConjugate (weakDualPairing ℝ E).flip f ψ' ≠ ⊤} := hφ
-      rw [erealIndicator_of_mem hmem, sub_zero, weakDualPairing_apply]
+          fenchelConjugate (WeakDual.pairing ℝ E).flip f ψ' ≠ ⊤} := hφ
+      rw [erealIndicator_of_mem hmem, sub_zero, WeakDual.pairing_apply_apply]
       exact le_sSup ⟨φ, hφ, rfl⟩
 
 /-- **Zero sublevel of `recessionFun` as negative polar of `dom(f⋆)`:**
@@ -470,7 +513,7 @@ theorem sublevel_zero_recessionFun_eq_negPolar {f : E → EReal} (hf : IsProper 
     (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) :
     {d : E | recessionFun f d ≤ 0} =
       {d : E | ∀ φ : WeakDual ℝ E,
-        fenchelConjugate (weakDualPairing ℝ E).flip f φ ≠ ⊤ → φ d ≤ 0} := by
+        fenchelConjugate (WeakDual.pairing ℝ E).flip f φ ≠ ⊤ → φ d ≤ 0} := by
   ext d; simp only [mem_ofPred_eq, recessionFun_eq_sSup_weakDual hf hconv hlsc d, sSup_le_iff]
   constructor
   · intro h φ hφ
@@ -539,48 +582,16 @@ theorem isClosed_epigraph_of_lowerSemicontinuous {E : Type*} [TopologicalSpace E
 `f : E → EReal`. -/
 theorem isClosed_epigraph_fenchelConjugate_weakDual {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] (f : E → EReal) :
-    IsClosed {p : WeakDual ℝ E × ℝ | fenchelConjugate (weakDualPairing ℝ E).flip f p.1 ≤ p.2} :=
+    IsClosed {p : WeakDual ℝ E × ℝ |
+      fenchelConjugate (WeakDual.pairing ℝ E).flip f p.1 ≤ p.2} :=
   isClosed_epigraph_of_lowerSemicontinuous
-    (lowerSemicontinuous_fenchelConjugate (weakDualPairing ℝ E).flip
-      continuous_weakDualPairing_flip f)
+    (lowerSemicontinuous_fenchelConjugate (WeakDual.pairing ℝ E).flip
+      (fun x ↦ WeakDual.continuous_eval continuous_id x) f)
 
 section Scaling
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
   (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ)
-
-private lemma coe_mul_coe_inv_mul {c : ℝ} (hc : 0 < c) (z : EReal) :
-    (c : EReal) * (((c⁻¹ : ℝ) : EReal) * z) = z := by
-  induction z with
-  | bot => rw [EReal.coe_mul_bot_of_pos (inv_pos.2 hc), EReal.coe_mul_bot_of_pos hc]
-  | coe r => rw [← EReal.coe_mul, ← EReal.coe_mul, mul_inv_cancel_left₀ hc.ne']
-  | top => rw [EReal.coe_mul_top_of_pos (inv_pos.2 hc), EReal.coe_mul_top_of_pos hc]
-
-/-- Conjugate of a positive scalar multiple `x ↦ (c : EReal) * f x`:
-`(c * f)⋆ y = c * f⋆ (c⁻¹ • y)`. -/
-theorem fenchelConjugate_coe_mul_of_pos {c : ℝ} (hc : 0 < c) (f : E → EReal) (y : F) :
-    fenchelConjugate B (fun x ↦ (c : EReal) * f x) y =
-      (c : EReal) * fenchelConjugate B f (c⁻¹ • y) := by
-  have hterm (x : E) : (B x y : EReal) - (c : EReal) * f x =
-      (c : EReal) * ((B x (c⁻¹ • y) : EReal) - f x) := by
-    rw [EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c)]
-    congr 1
-    rw [← EReal.coe_mul, map_smul, smul_eq_mul, mul_inv_cancel_left₀ hc.ne']
-  refine le_antisymm ?_ ?_
-  · rw [fenchelConjugate_apply]; simp_rw [hterm]
-    exact iSup_le fun x ↦ mul_le_mul_of_nonneg_left
-      (sub_le_fenchelConjugate B f x (c⁻¹ • y)) (EReal.coe_nonneg.2 hc.le)
-  · have hle : fenchelConjugate B f (c⁻¹ • y) ≤
-        ((c⁻¹ : ℝ) : EReal) * fenchelConjugate B (fun x ↦ (c : EReal) * f x) y := by
-      refine fenchelConjugate_le B fun x ↦ ?_
-      have hmul := mul_le_mul_of_nonneg_left
-        (sub_le_fenchelConjugate B (fun z ↦ (c : EReal) * f z) x y)
-        (EReal.coe_nonneg.2 (inv_pos.2 hc).le)
-      rw [hterm x, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one,
-        one_mul] at hmul
-      exact hmul
-    have hmul := mul_le_mul_of_nonneg_left hle (EReal.coe_nonneg.2 hc.le)
-    rwa [coe_mul_coe_inv_mul hc] at hmul
 
 /-- Real epigraph of `(c * f)⋆` for `0 < c` equals `c • epi f⋆`. -/
 theorem epigraph_fenchelConjugate_coe_mul_of_pos {c : ℝ} (hc : 0 < c) (f : E → EReal) :
@@ -588,7 +599,7 @@ theorem epigraph_fenchelConjugate_coe_mul_of_pos {c : ℝ} (hc : 0 < c) (f : E �
       c • {p : F × ℝ | fenchelConjugate B f p.1 ≤ (p.2 : EReal)} := by
   ext ⟨y, r⟩
   simp only [mem_ofPred_eq, Set.mem_smul_set]
-  rw [fenchelConjugate_coe_mul_of_pos B hc f y]
+  rw [fenchelConjugate_const_mul B hc f y]
   constructor
   · intro h
     refine ⟨(c⁻¹ • y, c⁻¹ * r), ?_,
@@ -742,16 +753,16 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 /-- Support function of `epi h⋆` at `(x, 0)` for `h : E → EReal`: equals `δ_{dom h⋆}⋆ x`. -/
 theorem fenchelConjugate_erealIndicator_epigraph_fenchelConjugate_of_zero
     (h : E → EReal) (x : E) :
-    fenchelConjugate (prodPairing (weakDualPairing ℝ E).flip).flip
+    fenchelConjugate (prodPairing (WeakDual.pairing ℝ E).flip).flip
         (erealIndicator {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, 0) =
-      fenchelConjugate (weakDualPairing ℝ E)
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, 0) =
+      fenchelConjugate (WeakDual.pairing ℝ E)
         (erealIndicator {φ : WeakDual ℝ E |
-          fenchelConjugate (weakDualPairing ℝ E).flip h φ ≠ ⊤}) x := by
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h φ ≠ ⊤}) x := by
   have hform := fenchelConjugate_erealIndicator_epigraph_of_zero
-    (weakDualPairing ℝ E) (g := fenchelConjugate (weakDualPairing ℝ E).flip h) x
-  have hpair : prodPairing (weakDualPairing ℝ E) =
-      (prodPairing (weakDualPairing ℝ E).flip).flip := by
+    (WeakDual.pairing ℝ E) (g := fenchelConjugate (WeakDual.pairing ℝ E).flip h) x
+  have hpair : prodPairing (WeakDual.pairing ℝ E) =
+      (prodPairing (WeakDual.pairing ℝ E).flip).flip := by
     rw [prodPairing_flip, LinearMap.flip_flip]
   rwa [hpair] at hform
 
@@ -759,20 +770,20 @@ variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace �
 
 private lemma exists_mem_dom_fenchelConjugate_weakDual {f : E → EReal} (hf : IsProper f)
     (hconv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) :
-    ∃ φ : WeakDual ℝ E, fenchelConjugate (weakDualPairing ℝ E).flip f φ ≠ ⊤ := by
+    ∃ φ : WeakDual ℝ E, fenchelConjugate (WeakDual.pairing ℝ E).flip f φ ≠ ⊤ := by
   obtain ⟨x₀, hx₀⟩ := hf.exists_ne_top
   have ht : (((f x₀).toReal - 1 : ℝ) : EReal) < f x₀ :=
     (EReal.coe_lt_coe_iff.2 (sub_one_lt _)).trans_eq (EReal.coe_toReal hx₀ (hf.ne_bot x₀))
   obtain ⟨ℓ, c, hle, -⟩ := exists_affine_le_of_lt hconv hlsc hf.ne_bot ht
   refine ⟨StrongDual.toWeakDual ℓ, ne_top_of_le_ne_top (EReal.coe_ne_top (-c))
     (fenchelConjugate_le _ fun z ↦ ?_)⟩
-  rw [weakDualPairing_flip_apply, StrongDual.toWeakDual_apply, EReal.coe_sub_le_comm,
-    ← EReal.coe_sub, sub_neg_eq_add]
+  rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply, StrongDual.toWeakDual_apply,
+    EReal.coe_sub_le_comm, ← EReal.coe_sub, sub_neg_eq_add]
   exact hle z
 
 private lemma isProper_fenchelConjugate_weakDual {h : E → EReal} (hh : IsProper h)
     (hconv : Convex ℝ {p : E × ℝ | h p.1 ≤ p.2}) (hlsc : LowerSemicontinuous h) :
-    IsProper (fenchelConjugate (weakDualPairing ℝ E).flip h) :=
+    IsProper (fenchelConjugate (WeakDual.pairing ℝ E).flip h) :=
   isProper_iff.2 ⟨fun φ ↦ hh.fenchelConjugate_ne_bot _ φ,
     exists_mem_dom_fenchelConjugate_weakDual hh hconv hlsc⟩
 
@@ -781,25 +792,25 @@ private lemma isProper_fenchelConjugate_weakDual {h : E → EReal} (hh : IsPrope
 theorem fenchelConjugate_erealIndicator_epigraph_fenchelConjugate_of_neg
     {h : E → EReal} (hh : IsProper h) (hconv : Convex ℝ {p : E × ℝ | h p.1 ≤ p.2})
     (hlsc : LowerSemicontinuous h) (x : E) {r : ℝ} (hr : r < 0) :
-    fenchelConjugate (prodPairing (weakDualPairing ℝ E).flip).flip
+    fenchelConjugate (prodPairing (WeakDual.pairing ℝ E).flip).flip
         (erealIndicator {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, r) =
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, r) =
       ((-r : ℝ) : EReal) * h ((-r)⁻¹ • x) := by
-  have hform := fenchelConjugate_erealIndicator_epigraph_of_neg (weakDualPairing ℝ E)
+  have hform := fenchelConjugate_erealIndicator_epigraph_of_neg (WeakDual.pairing ℝ E)
     (isProper_fenchelConjugate_weakDual hh hconv hlsc) x hr
-  have hpair : prodPairing (weakDualPairing ℝ E) =
-      (prodPairing (weakDualPairing ℝ E).flip).flip := by
+  have hpair : prodPairing (WeakDual.pairing ℝ E) =
+      (prodPairing (WeakDual.pairing ℝ E).flip).flip := by
     rw [prodPairing_flip, LinearMap.flip_flip]
   rw [hpair] at hform
-  rw [hform, fenchelConjugate_flip_fenchelConjugate_weakDualPairing_eq hconv hlsc hh.ne_bot]
+  rw [hform, fenchelConjugate_flip_fenchelConjugate_weakDual_pairing_eq hconv hlsc hh.ne_bot]
 
 /-- Support function of `epi h⋆` at `(x, 0)` equals `recessionFun h x` for proper convex lsc `h`. -/
 theorem fenchelConjugate_erealIndicator_epigraph_fenchelConjugate_eq_recessionFun
     {h : E → EReal} (hh : IsProper h) (hconv : Convex ℝ {p : E × ℝ | h p.1 ≤ p.2})
     (hlsc : LowerSemicontinuous h) (x : E) :
-    fenchelConjugate (prodPairing (weakDualPairing ℝ E).flip).flip
+    fenchelConjugate (prodPairing (WeakDual.pairing ℝ E).flip).flip
         (erealIndicator {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, 0) =
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, 0) =
       recessionFun h x := by
   rw [fenchelConjugate_erealIndicator_epigraph_fenchelConjugate_of_zero,
     recessionFun_eq_fenchelConjugate_erealIndicator_dom hh hconv hlsc x]
@@ -809,13 +820,13 @@ equals `⊤`. -/
 theorem fenchelConjugate_erealIndicator_epigraph_fenchelConjugate_of_pos
     {h : E → EReal} (hh : IsProper h) (hconv : Convex ℝ {p : E × ℝ | h p.1 ≤ p.2})
     (hlsc : LowerSemicontinuous h) (x : E) {r : ℝ} (hr : 0 < r) :
-    fenchelConjugate (prodPairing (weakDualPairing ℝ E).flip).flip
+    fenchelConjugate (prodPairing (WeakDual.pairing ℝ E).flip).flip
         (erealIndicator {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, r) = ⊤ := by
-  have hform := fenchelConjugate_erealIndicator_epigraph_of_pos (weakDualPairing ℝ E)
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) (x, r) = ⊤ := by
+  have hform := fenchelConjugate_erealIndicator_epigraph_of_pos (WeakDual.pairing ℝ E)
     (isProper_fenchelConjugate_weakDual hh hconv hlsc) x hr
-  have hpair : prodPairing (weakDualPairing ℝ E) =
-      (prodPairing (weakDualPairing ℝ E).flip).flip := by
+  have hpair : prodPairing (WeakDual.pairing ℝ E) =
+      (prodPairing (WeakDual.pairing ℝ E).flip).flip := by
     rw [prodPairing_flip, LinearMap.flip_flip]
   rwa [hpair] at hform
 
@@ -831,9 +842,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 private lemma epigraph_fenchelConjugate_add_superset {g h : E → EReal}
     (hg_bot : ∀ x, g x ≠ ⊥) (hh_bot : ∀ x, h x ≠ ⊥) :
-    {p : WeakDual ℝ E × ℝ | fenchelConjugate (weakDualPairing ℝ E).flip g p.1 ≤ p.2} +
-        {p : WeakDual ℝ E × ℝ | fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ p.2} ⊆
-      {p : WeakDual ℝ E × ℝ | fenchelConjugate (weakDualPairing ℝ E).flip (g + h) p.1 ≤ p.2} := by
+    {p : WeakDual ℝ E × ℝ | fenchelConjugate (WeakDual.pairing ℝ E).flip g p.1 ≤ p.2} +
+        {p : WeakDual ℝ E × ℝ | fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ p.2} ⊆
+      {p : WeakDual ℝ E × ℝ | fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h) p.1 ≤ p.2} := by
   rintro _ ⟨⟨φ₁, r₁⟩, h₁, ⟨φ₂, r₂⟩, h₂, rfl⟩
   simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, EReal.coe_add] at h₁ h₂ ⊢
   refine fenchelConjugate_le _ fun x ↦ ?_
@@ -841,21 +852,21 @@ private lemma epigraph_fenchelConjugate_add_superset {g h : E → EReal}
   · simp [Pi.add_apply, hgx, EReal.top_add_of_ne_bot (hh_bot x)]
   rcases eq_or_ne (h x) ⊤ with hhx | hhx
   · simp [Pi.add_apply, hhx, EReal.add_top_of_ne_bot (hg_bot x)]
-  have hgb := fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip hgx φ₁
-  have hhb := fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip hhx φ₂
-  have h1t : fenchelConjugate (weakDualPairing ℝ E).flip g φ₁ ≠ ⊤ :=
+  have hgb := fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip hgx φ₁
+  have hhb := fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip hhx φ₂
+  have h1t : fenchelConjugate (WeakDual.pairing ℝ E).flip g φ₁ ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top r₁) h₁
-  have h2t : fenchelConjugate (weakDualPairing ℝ E).flip h φ₂ ≠ ⊤ :=
+  have h2t : fenchelConjugate (WeakDual.pairing ℝ E).flip h φ₂ ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top r₂) h₂
-  have hy1 := le_toReal_add_toReal_fenchelConjugate (weakDualPairing ℝ E).flip hgx h1t
-  have hy2 := le_toReal_add_toReal_fenchelConjugate (weakDualPairing ℝ E).flip hhx h2t
-  have hr1 : (fenchelConjugate (weakDualPairing ℝ E).flip g φ₁).toReal ≤ r₁ := by
+  have hy1 := le_toReal_add_toReal_fenchelConjugate (WeakDual.pairing ℝ E).flip hgx h1t
+  have hy2 := le_toReal_add_toReal_fenchelConjugate (WeakDual.pairing ℝ E).flip hhx h2t
+  have hr1 : (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ₁).toReal ≤ r₁ := by
     rwa [← EReal.coe_toReal h1t hgb, EReal.coe_le_coe_iff] at h₁
-  have hr2 : (fenchelConjugate (weakDualPairing ℝ E).flip h φ₂).toReal ≤ r₂ := by
+  have hr2 : (fenchelConjugate (WeakDual.pairing ℝ E).flip h φ₂).toReal ≤ r₂ := by
     rwa [← EReal.coe_toReal h2t hhb, EReal.coe_le_coe_iff] at h₂
   rw [Pi.add_apply, ← EReal.coe_toReal hgx (hg_bot x), ← EReal.coe_toReal hhx (hh_bot x),
     ← EReal.coe_add, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_le_coe_iff]
-  simp only [weakDualPairing_flip_apply, add_apply] at hy1 hy2 ⊢
+  simp only [LinearMap.flip_apply, WeakDual.pairing_apply_apply, add_apply] at hy1 hy2 ⊢
   linarith
 
 private lemma iSup_le_add_iSup_of_pair_le {α β : Type*} (u : α → EReal) (v : β → EReal)
@@ -876,40 +887,40 @@ theorem epigraph_fenchelConjugate_add_eq_closure [LocallyConvexSpace ℝ E] {g h
     (hh : IsProper h) (hhc : Convex ℝ {p : E × ℝ | h p.1 ≤ p.2}) (hhl : LowerSemicontinuous h)
     (hdom : ∃ x₀ : E, g x₀ ≠ ⊤ ∧ h x₀ ≠ ⊤) :
     {p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip (g + h) p.1 ≤ (p.2 : EReal)} =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h) p.1 ≤ (p.2 : EReal)} =
       closure
         ({p : WeakDual ℝ E × ℝ |
-            fenchelConjugate (weakDualPairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
+            fenchelConjugate (WeakDual.pairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
           {p : WeakDual ℝ E × ℝ |
-            fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) := by
+            fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) := by
   let Eg := {p : WeakDual ℝ E × ℝ |
-    fenchelConjugate (weakDualPairing ℝ E).flip g p.1 ≤ (p.2 : EReal)}
+    fenchelConjugate (WeakDual.pairing ℝ E).flip g p.1 ≤ (p.2 : EReal)}
   let Eh := {p : WeakDual ℝ E × ℝ |
-    fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}
+    fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}
   refine Subset.antisymm (fun ⟨w, r⟩ hw ↦ ?_)
     (closure_minimal (epigraph_fenchelConjugate_add_superset hg.ne_bot hh.ne_bot)
       (isClosed_epigraph_fenchelConjugate_weakDual (g + h)))
   by_contra hnot
   have hloc : LocallyConvexSpace ℝ (WeakDual ℝ E) := WeakDual.instLocallyConvexSpaceReal
   have hconv_sum : Convex ℝ (closure (Eg + Eh)) :=
-    ((convex_epigraph_fenchelConjugate (weakDualPairing ℝ E).flip g).add
-      (convex_epigraph_fenchelConjugate (weakDualPairing ℝ E).flip h)).closure
+    ((convex_epigraph_fenchelConjugate (WeakDual.pairing ℝ E).flip g).add
+      (convex_epigraph_fenchelConjugate (WeakDual.pairing ℝ E).flip h)).closure
   obtain ⟨Φ, u, hlt, hgt⟩ := geometric_hahn_banach_point_closed hconv_sum isClosed_closure hnot
   obtain ⟨a, p, hΦ⟩ := exists_eval_eq_weakDual_prod Φ
   obtain ⟨φ₀, hφ₀⟩ := exists_mem_dom_fenchelConjugate_weakDual hg hgc hgl
   obtain ⟨ψ₀, hψ₀⟩ := exists_mem_dom_fenchelConjugate_weakDual hh hhc hhl
-  have hs₁ : (φ₀, (fenchelConjugate (weakDualPairing ℝ E).flip g φ₀).toReal) ∈ Eg :=
+  have hs₁ : (φ₀, (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ₀).toReal) ∈ Eg :=
     EReal.le_coe_toReal hφ₀
-  have hs₂ : (ψ₀, (fenchelConjugate (weakDualPairing ℝ E).flip h ψ₀).toReal) ∈ Eh :=
+  have hs₂ : (ψ₀, (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ₀).toReal) ∈ Eh :=
     EReal.le_coe_toReal hψ₀
   have hp_nonneg : 0 ≤ p := by
     by_contra hp_neg; push Not at hp_neg
-    set s₁ := (fenchelConjugate (weakDualPairing ℝ E).flip g φ₀).toReal
-    set s₂ := (fenchelConjugate (weakDualPairing ℝ E).flip h ψ₀).toReal
+    set s₁ := (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ₀).toReal
+    set s₂ := (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ₀).toReal
     set t : ℝ := max 0 (((φ₀ + ψ₀) a + p * (s₁ + s₂) - u + 1) / (-p))
     have ht_nonneg : 0 ≤ t := le_max_left _ _
     have hs₂t : (ψ₀, s₂ + t) ∈ Eh := by
-      change fenchelConjugate (weakDualPairing ℝ E).flip h ψ₀ ≤ ((s₂ + t : ℝ) : EReal)
+      change fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ₀ ≤ ((s₂ + t : ℝ) : EReal)
       exact (EReal.le_coe_toReal hψ₀).trans (EReal.coe_le_coe_iff.2 (by linarith))
     have hmem_t : (φ₀ + ψ₀, s₁ + s₂ + t) ∈ Eg + Eh :=
       ⟨(φ₀, s₁), hs₁, (ψ₀, s₂ + t), hs₂t, Prod.ext rfl (by dsimp; ring)⟩
@@ -921,8 +932,8 @@ theorem epigraph_fenchelConjugate_add_eq_closure [LocallyConvexSpace ℝ E] {g h
     linarith
   have hw_sep : w a + p * r < u := by simpa [hΦ] using hlt
   have hsum_sep : ∀ (φ : WeakDual ℝ E) (s₁ : ℝ) (ψ : WeakDual ℝ E) (s₂ : ℝ),
-      fenchelConjugate (weakDualPairing ℝ E).flip g φ ≤ (s₁ : EReal) →
-      fenchelConjugate (weakDualPairing ℝ E).flip h ψ ≤ (s₂ : EReal) →
+      fenchelConjugate (WeakDual.pairing ℝ E).flip g φ ≤ (s₁ : EReal) →
+      fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ ≤ (s₂ : EReal) →
       u < (φ a + p * s₁) + (ψ a + p * s₂) := fun φ s₁ ψ s₂ hφ hψ ↦ by
     have hmem : (φ + ψ, s₁ + s₂) ∈ Eg + Eh := ⟨(φ, s₁), hφ, (ψ, s₂), hψ, Prod.ext rfl rfl⟩
     have hsep := hgt _ (subset_closure hmem)
@@ -933,18 +944,18 @@ theorem epigraph_fenchelConjugate_add_eq_closure [LocallyConvexSpace ℝ E] {g h
     have hg_rec_ne_bot := hg.recessionFun_ne_bot (-a)
     have hh_rec_ne_bot := hh.recessionFun_ne_bot (-a)
     have hpair_le : ∀ (φ ψ : WeakDual ℝ E),
-        fenchelConjugate (weakDualPairing ℝ E).flip g φ ≠ ⊤ →
-        fenchelConjugate (weakDualPairing ℝ E).flip h ψ ≠ ⊤ →
+        fenchelConjugate (WeakDual.pairing ℝ E).flip g φ ≠ ⊤ →
+        fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ ≠ ⊤ →
         (φ (-a) : EReal) + (ψ (-a) : EReal) ≤ ((-u : ℝ) : EReal) := fun φ ψ hφ hψ ↦ by
-      have hsep := hsum_sep φ (fenchelConjugate (weakDualPairing ℝ E).flip g φ).toReal
-        ψ (fenchelConjugate (weakDualPairing ℝ E).flip h ψ).toReal
+      have hsep := hsum_sep φ (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ).toReal
+        ψ (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ).toReal
         (EReal.le_coe_toReal hφ) (EReal.le_coe_toReal hψ)
       simp only [zero_mul, add_zero, map_neg] at hsep ⊢
       rw [← EReal.coe_add, EReal.coe_le_coe_iff]; linarith
     have hrec_le : recessionFun g (-a) + recessionFun h (-a) ≤ ((-u : ℝ) : EReal) := by
       rw [recessionFun_eq_sSup_weakDual hg hgc hgl (-a),
         recessionFun_eq_sSup_weakDual hh hhc hhl (-a), sSup_image', sSup_image']
-      exact iSup_le_add_iSup_of_pair_le _ _ fun φ ψ ↦ hpair_le φ.1 ψ.1 φ.2 ψ.2
+      exact iSup_le_add_iSup_of_pair_le _ _ fun φ ψ ↦ hpair_le φ.val ψ.val φ.property ψ.property
     have hrec_g_top : recessionFun g (-a) ≠ ⊤ := fun htop ↦
       EReal.coe_ne_top (-u)
         (top_le_iff.1 (by rwa [htop, EReal.top_add_of_ne_bot hh_rec_ne_bot] at hrec_le))
@@ -984,9 +995,9 @@ theorem epigraph_fenchelConjugate_add_eq_closure [LocallyConvexSpace ℝ E] {g h
     have hht_real : (h (x₀ + t • (-a))).toReal ≤
         (h x₀).toReal + t * (recessionFun h (-a)).toReal := by
       rwa [← EReal.coe_toReal hh_t_top (hh.ne_bot _), EReal.coe_le_coe_iff] at hh_step
-    have hconj := (sub_le_fenchelConjugate (weakDualPairing ℝ E).flip (g + h)
+    have hconj := (sub_le_fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h)
       (x₀ + t • (-a)) w).trans hw
-    rw [weakDualPairing_flip_apply, Pi.add_apply,
+    rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply, Pi.add_apply,
       ← EReal.coe_toReal hg_t_top (hg.ne_bot _), ← EReal.coe_toReal hh_t_top (hh.ne_bot _),
       ← EReal.coe_add, ← EReal.coe_sub, EReal.coe_le_coe_iff,
       map_add, map_smul, map_neg, smul_eq_mul] at hconj
@@ -994,37 +1005,37 @@ theorem epigraph_fenchelConjugate_add_eq_closure [LocallyConvexSpace ℝ E] {g h
       (div_le_iff₀ huw).1 (le_max_right 1 ((r - C + 1) / (u - w a)))
     nlinarith [mul_le_mul_of_nonneg_left hrec_real ht_pos.le]
   · set x : E := -(p⁻¹ • a)
-    have heval (η : WeakDual ℝ E) : (weakDualPairing ℝ E).flip x η = -(p⁻¹ * η a) := by
-      rw [weakDualPairing_flip_apply, map_neg, map_smul, smul_eq_mul]
+    have heval (η : WeakDual ℝ E) : (WeakDual.pairing ℝ E).flip x η = -(p⁻¹ * η a) := by
+      rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply, map_neg, map_smul, smul_eq_mul]
     have hpair_le : ∀ (φ ψ : WeakDual ℝ E),
-        ((weakDualPairing ℝ E).flip x φ - fenchelConjugate (weakDualPairing ℝ E).flip g φ) +
-          ((weakDualPairing ℝ E).flip x ψ - fenchelConjugate (weakDualPairing ℝ E).flip h ψ) ≤
+        ((WeakDual.pairing ℝ E).flip x φ - fenchelConjugate (WeakDual.pairing ℝ E).flip g φ) +
+          ((WeakDual.pairing ℝ E).flip x ψ - fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ) ≤
             ((-(u / p) : ℝ) : EReal) := fun φ ψ ↦ by
-      rcases eq_or_ne (fenchelConjugate (weakDualPairing ℝ E).flip g φ) ⊤ with hφ | hφ
+      rcases eq_or_ne (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ) ⊤ with hφ | hφ
       · simp [hφ]
-      rcases eq_or_ne (fenchelConjugate (weakDualPairing ℝ E).flip h ψ) ⊤ with hψ | hψ
+      rcases eq_or_ne (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ) ⊤ with hψ | hψ
       · simp [hψ]
-      have hgb := hg.fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip φ
-      have hhb := hh.fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip ψ
-      have hsep := hsum_sep φ (fenchelConjugate (weakDualPairing ℝ E).flip g φ).toReal
-        ψ (fenchelConjugate (weakDualPairing ℝ E).flip h ψ).toReal
+      have hgb := hg.fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip φ
+      have hhb := hh.fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip ψ
+      have hsep := hsum_sep φ (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ).toReal
+        ψ (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ).toReal
         (EReal.le_coe_toReal hφ) (EReal.le_coe_toReal hψ)
       rw [← EReal.coe_toReal hφ hgb, ← EReal.coe_toReal hψ hhb, heval φ, heval ψ,
         ← EReal.coe_sub, ← EReal.coe_sub, ← EReal.coe_add, EReal.coe_le_coe_iff]
       have hdiv := div_lt_div_of_pos_right hsep hp_pos
-      have hcalc : (φ a + p * (fenchelConjugate (weakDualPairing ℝ E).flip g φ).toReal +
-            (ψ a + p * (fenchelConjugate (weakDualPairing ℝ E).flip h ψ).toReal)) / p =
-          p⁻¹ * φ a + (fenchelConjugate (weakDualPairing ℝ E).flip g φ).toReal +
-            (p⁻¹ * ψ a + (fenchelConjugate (weakDualPairing ℝ E).flip h ψ).toReal) := by
+      have hcalc : (φ a + p * (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ).toReal +
+            (ψ a + p * (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ).toReal)) / p =
+          p⁻¹ * φ a + (fenchelConjugate (WeakDual.pairing ℝ E).flip g φ).toReal +
+            (p⁻¹ * ψ a + (fenchelConjugate (WeakDual.pairing ℝ E).flip h ψ).toReal) := by
         field_simp [hp_pos.ne']
       linarith
-    have hbi_g := fenchelConjugate_flip_fenchelConjugate_weakDualPairing_eq hgc hgl hg.ne_bot
-    have hbi_h := fenchelConjugate_flip_fenchelConjugate_weakDualPairing_eq hhc hhl hh.ne_bot
+    have hbi_g := fenchelConjugate_flip_fenchelConjugate_weakDual_pairing_eq hgc hgl hg.ne_bot
+    have hbi_h := fenchelConjugate_flip_fenchelConjugate_weakDual_pairing_eq hhc hhl hh.ne_bot
     have hsum_le : g x + h x ≤ ((-(u / p) : ℝ) : EReal) := by
       conv_lhs => rw [← hbi_g, ← hbi_h]
       rw [fenchelConjugate_apply, fenchelConjugate_apply]
       refine iSup_le_add_iSup_of_pair_le _ _ fun φ ψ ↦ ?_
-      simpa only [LinearMap.flip_apply, weakDualPairing_apply, weakDualPairing_flip_apply]
+      simpa only [LinearMap.flip_apply, WeakDual.pairing_apply_apply]
         using hpair_le φ ψ
     have hgx_top : g x ≠ ⊤ := fun htop ↦
       EReal.coe_ne_top (-(u / p))
@@ -1032,7 +1043,7 @@ theorem epigraph_fenchelConjugate_add_eq_closure [LocallyConvexSpace ℝ E] {g h
     have hhx_top : h x ≠ ⊤ := fun htop ↦
       EReal.coe_ne_top (-(u / p))
         (top_le_iff.1 (by rwa [htop, EReal.add_top_of_ne_bot (hg.ne_bot x)] at hsum_le))
-    have hconj := (sub_le_fenchelConjugate (weakDualPairing ℝ E).flip (g + h) x w).trans hw
+    have hconj := (sub_le_fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h) x w).trans hw
     rw [heval w, Pi.add_apply,
       ← EReal.coe_toReal hgx_top (hg.ne_bot x), ← EReal.coe_toReal hhx_top (hh.ne_bot x),
       ← EReal.coe_add, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hconj
@@ -1051,29 +1062,29 @@ theorem epigraph_fenchelConjugate_add_eq_add_of_bddAbove_nhds {g h : E → EReal
     (hg_bot : ∀ x, g x ≠ ⊥) (hh_bot : ∀ x, h x ≠ ⊥)
     (hqual : ∃ x₀ : E, g x₀ ≠ ⊤ ∧ h x₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 x₀, h w ≤ M) :
     {p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip (g + h) p.1 ≤ (p.2 : EReal)} =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h) p.1 ≤ (p.2 : EReal)} =
       {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
+          fenchelConjugate (WeakDual.pairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
         {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)} := by
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)} := by
   refine Subset.antisymm ?_ (epigraph_fenchelConjugate_add_superset hg_bot hh_bot)
   rintro ⟨φ, r⟩ hφ
   simp only [mem_ofPred_eq] at hφ
-  have hφ_top : fenchelConjugate (weakDualPairing ℝ E).flip (g + h) φ ≠ ⊤ :=
+  have hφ_top : fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h) φ ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top r) hφ
   obtain ⟨ψ, hsum, -⟩ :=
-    exists_isExactInfimalConvAt_fenchelConjugate_add_weakDualPairing hgc hhc hg_bot hh_bot
+    exists_isExactInfimalConvAt_fenchelConjugate_add_weakDual_pairing hgc hhc hg_bot hh_bot
       hqual hφ_top
   obtain ⟨x₀, hgx₀, hhx₀, -, -⟩ := hqual
-  have hgb := fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip hgx₀ ψ
-  have hhb := fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip hhx₀ (φ - ψ)
-  have hψ_top : fenchelConjugate (weakDualPairing ℝ E).flip g ψ ≠ ⊤ := fun htop ↦ by
+  have hgb := fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip hgx₀ ψ
+  have hhb := fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip hhx₀ (φ - ψ)
+  have hψ_top : fenchelConjugate (WeakDual.pairing ℝ E).flip g ψ ≠ ⊤ := fun htop ↦ by
     rw [htop, EReal.top_add_of_ne_bot hhb] at hsum; exact hφ_top hsum
-  have hφψ_top : fenchelConjugate (weakDualPairing ℝ E).flip h (φ - ψ) ≠ ⊤ := fun htop ↦ by
+  have hφψ_top : fenchelConjugate (WeakDual.pairing ℝ E).flip h (φ - ψ) ≠ ⊤ := fun htop ↦ by
     rw [htop, EReal.add_top_of_ne_bot hgb] at hsum; exact hφ_top hsum
-  set r₁ := (fenchelConjugate (weakDualPairing ℝ E).flip g ψ).toReal
+  set r₁ := (fenchelConjugate (WeakDual.pairing ℝ E).flip g ψ).toReal
   set r₂ := r - r₁
-  have hsum_le : r₁ + (fenchelConjugate (weakDualPairing ℝ E).flip h (φ - ψ)).toReal ≤ r := by
+  have hsum_le : r₁ + (fenchelConjugate (WeakDual.pairing ℝ E).flip h (φ - ψ)).toReal ≤ r := by
     have hle := hsum ▸ hφ
     rwa [← EReal.coe_toReal hψ_top hgb, ← EReal.coe_toReal hφψ_top hhb,
       ← EReal.coe_add, EReal.coe_le_coe_iff] at hle
@@ -1090,11 +1101,11 @@ theorem epigraph_fenchelConjugate_add_eq_add_of_continuousAt {g h : E → EReal}
     (hg_bot : ∀ x, g x ≠ ⊥) (hh_bot : ∀ x, h x ≠ ⊥)
     {x₀ : E} (hgx₀ : g x₀ ≠ ⊤) (hhx₀ : h x₀ ≠ ⊤) (hcont : ContinuousAt h x₀) :
     {p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip (g + h) p.1 ≤ (p.2 : EReal)} =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip (g + h) p.1 ≤ (p.2 : EReal)} =
       {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
+          fenchelConjugate (WeakDual.pairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
         {p : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)} := by
+          fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)} := by
   have hlt : h x₀ < (((h x₀).toReal + 1 : ℝ) : EReal) := by
     conv_lhs => rw [← EReal.coe_toReal hhx₀ (hh_bot x₀)]
     exact EReal.coe_lt_coe_iff.2 (lt_add_one _)
@@ -1109,9 +1120,9 @@ theorem isClosed_epigraph_fenchelConjugate_add_of_bddAbove_nhds {g h : E → ERe
     (hg_bot : ∀ x, g x ≠ ⊥) (hh_bot : ∀ x, h x ≠ ⊥)
     (hqual : ∃ x₀ : E, g x₀ ≠ ⊤ ∧ h x₀ ≠ ⊤ ∧ ∃ M : ℝ, ∀ᶠ w in 𝓝 x₀, h w ≤ M) :
     IsClosed ({p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
+        fenchelConjugate (WeakDual.pairing ℝ E).flip g p.1 ≤ (p.2 : EReal)} +
       {p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) := by
+        fenchelConjugate (WeakDual.pairing ℝ E).flip h p.1 ≤ (p.2 : EReal)}) := by
   rw [← epigraph_fenchelConjugate_add_eq_add_of_bddAbove_nhds hgc hhc hg_bot hh_bot hqual]
   exact isClosed_epigraph_fenchelConjugate_weakDual (g + h)
 
@@ -1125,9 +1136,9 @@ theorem epigraph_fenchelConjugate_iSup_eq_closure_convexHull [LocallyConvexSpace
     (hhl : ∀ i, LowerSemicontinuous (h i))
     (hH : IsProper (fun x : E ↦ ⨆ i : ι, h i x)) :
     {p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip (fun x ↦ ⨆ i : ι, h i x) p.1 ≤ (p.2 : EReal)} =
+        fenchelConjugate (WeakDual.pairing ℝ E).flip (fun x ↦ ⨆ i : ι, h i x) p.1 ≤ (p.2 : EReal)} =
       closure (convexHull ℝ (⋃ i : ι, {p : WeakDual ℝ E × ℝ |
-        fenchelConjugate (weakDualPairing ℝ E).flip (h i) p.1 ≤ (p.2 : EReal)})) := by
+        fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) p.1 ≤ (p.2 : EReal)})) := by
   have hne : Nonempty ι := by
     by_contra hemp; rw [not_nonempty_iff] at hemp
     obtain ⟨x₀, _⟩ := hH.exists_ne_top
@@ -1135,7 +1146,7 @@ theorem epigraph_fenchelConjugate_iSup_eq_closure_convexHull [LocallyConvexSpace
     exact hH.ne_bot x₀ hbot
   obtain ⟨i₀⟩ := hne
   refine Subset.antisymm (fun ⟨w, r⟩ hw ↦ ?_) (closure_minimal (convexHull_min (iUnion_subset
-    fun i p hp ↦ ?_) (convex_epigraph_fenchelConjugate (weakDualPairing ℝ E).flip _))
+    fun i p hp ↦ ?_) (convex_epigraph_fenchelConjugate (WeakDual.pairing ℝ E).flip _))
     (isClosed_epigraph_fenchelConjugate_weakDual _))
   · by_contra hnot
     have hloc : LocallyConvexSpace ℝ (WeakDual ℝ E) := WeakDual.instLocallyConvexSpaceReal
@@ -1145,13 +1156,13 @@ theorem epigraph_fenchelConjugate_iSup_eq_closure_convexHull [LocallyConvexSpace
     obtain ⟨φ₀, hφ₀⟩ := exists_mem_dom_fenchelConjugate_weakDual (hh i₀) (hhc i₀) (hhl i₀)
     have hp_nonneg : 0 ≤ p := by
       by_contra hp_neg; push Not at hp_neg
-      set s₀ := (fenchelConjugate (weakDualPairing ℝ E).flip (h i₀) φ₀).toReal
+      set s₀ := (fenchelConjugate (WeakDual.pairing ℝ E).flip (h i₀) φ₀).toReal
       set t : ℝ := max 0 ((φ₀ a + p * s₀ - u + 1) / (-p))
       have ht_nonneg : 0 ≤ t := le_max_left _ _
       have hmem_t : (φ₀, s₀ + t) ∈ ⋃ i : ι, {q : WeakDual ℝ E × ℝ |
-          fenchelConjugate (weakDualPairing ℝ E).flip (h i) q.1 ≤ (q.2 : EReal)} := by
+          fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) q.1 ≤ (q.2 : EReal)} := by
         refine mem_iUnion.2 ⟨i₀, ?_⟩
-        change fenchelConjugate (weakDualPairing ℝ E).flip (h i₀) φ₀ ≤ ((s₀ + t : ℝ) : EReal)
+        change fenchelConjugate (WeakDual.pairing ℝ E).flip (h i₀) φ₀ ≤ ((s₀ + t : ℝ) : EReal)
         exact (EReal.le_coe_toReal hφ₀).trans (EReal.coe_le_coe_iff.2 (by linarith))
       have hsep := hgt _ (subset_closure (subset_convexHull ℝ _ hmem_t))
       rw [hΦ] at hsep
@@ -1167,9 +1178,9 @@ theorem epigraph_fenchelConjugate_iSup_eq_closure_convexHull [LocallyConvexSpace
         rw [recessionFun_eq_sSup_weakDual (hh i) (hhc i) (hhl i) (-a)]
         refine sSup_le ?_
         rintro _ ⟨φ, hφ, rfl⟩
-        have hmem : (φ, (fenchelConjugate (weakDualPairing ℝ E).flip (h i) φ).toReal) ∈
+        have hmem : (φ, (fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) φ).toReal) ∈
             ⋃ j : ι, {q : WeakDual ℝ E × ℝ |
-              fenchelConjugate (weakDualPairing ℝ E).flip (h j) q.1 ≤ (q.2 : EReal)} := by
+              fenchelConjugate (WeakDual.pairing ℝ E).flip (h j) q.1 ≤ (q.2 : EReal)} := by
           exact mem_iUnion.2 ⟨i, EReal.le_coe_toReal hφ⟩
         have hsep := hgt _ (subset_closure (subset_convexHull ℝ _ hmem))
         simp only [hΦ, zero_mul, add_zero] at hsep
@@ -1191,9 +1202,9 @@ theorem epigraph_fenchelConjugate_iSup_eq_closure_convexHull [LocallyConvexSpace
       have hH_t_top : (⨆ i : ι, h i (x₀ + t • (-a))) ≠ ⊤ :=
         ne_top_of_le_ne_top (EReal.coe_ne_top _) hH_step
       have hH_t_bot : (⨆ i : ι, h i (x₀ + t • (-a))) ≠ ⊥ := hH.ne_bot _
-      have hconj := (sub_le_fenchelConjugate (weakDualPairing ℝ E).flip
+      have hconj := (sub_le_fenchelConjugate (WeakDual.pairing ℝ E).flip
         (fun x ↦ ⨆ i : ι, h i x) (x₀ + t • (-a)) w).trans hw
-      rw [weakDualPairing_flip_apply,
+      rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply,
         ← EReal.coe_toReal hH_t_top hH_t_bot, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hconj
       have hstep_real : (⨆ i : ι, h i (x₀ + t • (-a))).toReal ≤
           (⨆ i : ι, h i x₀).toReal + t * (-u) := by
@@ -1203,33 +1214,33 @@ theorem epigraph_fenchelConjugate_iSup_eq_closure_convexHull [LocallyConvexSpace
         (div_le_iff₀ huw).1 (le_max_right 1 ((r - C + 1) / (u - w a)))
       nlinarith
     · set x : E := -(p⁻¹ • a)
-      have heval (η : WeakDual ℝ E) : (weakDualPairing ℝ E).flip x η = -(p⁻¹ * η a) := by
-        rw [weakDualPairing_flip_apply, map_neg, map_smul, smul_eq_mul]
+      have heval (η : WeakDual ℝ E) : (WeakDual.pairing ℝ E).flip x η = -(p⁻¹ * η a) := by
+        rw [LinearMap.flip_apply, WeakDual.pairing_apply_apply, map_neg, map_smul, smul_eq_mul]
       have hH_le : (⨆ i : ι, h i x) ≤ ((-(u / p) : ℝ) : EReal) := by
         refine iSup_le fun i ↦ ?_
-        have hbi := fenchelConjugate_flip_fenchelConjugate_weakDualPairing_eq
+        have hbi := fenchelConjugate_flip_fenchelConjugate_weakDual_pairing_eq
           (hhc i) (hhl i) (hh i).ne_bot
         rw [← hbi, fenchelConjugate_apply]
         refine iSup_le fun φ ↦ ?_
-        rcases eq_or_ne (fenchelConjugate (weakDualPairing ℝ E).flip (h i) φ) ⊤ with hφ | hφ
+        rcases eq_or_ne (fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) φ) ⊤ with hφ | hφ
         · simp [hφ]
-        have hgb := (hh i).fenchelConjugate_ne_bot (weakDualPairing ℝ E).flip φ
-        have hmem : (φ, (fenchelConjugate (weakDualPairing ℝ E).flip (h i) φ).toReal) ∈
+        have hgb := (hh i).fenchelConjugate_ne_bot (WeakDual.pairing ℝ E).flip φ
+        have hmem : (φ, (fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) φ).toReal) ∈
             ⋃ j : ι, {q : WeakDual ℝ E × ℝ |
-              fenchelConjugate (weakDualPairing ℝ E).flip (h j) q.1 ≤ (q.2 : EReal)} :=
+              fenchelConjugate (WeakDual.pairing ℝ E).flip (h j) q.1 ≤ (q.2 : EReal)} :=
           mem_iUnion.2 ⟨i, EReal.le_coe_toReal hφ⟩
         have hsep := hgt _ (subset_closure (subset_convexHull ℝ _ hmem))
         rw [hΦ] at hsep
-        rw [weakDualPairing_apply, ← weakDualPairing_flip_apply ℝ E x φ, heval φ,
+        rw [← LinearMap.flip_apply, heval φ,
           ← EReal.coe_toReal hφ hgb, ← EReal.coe_sub, EReal.coe_le_coe_iff]
         have hdiv := div_lt_div_of_pos_right hsep hp_pos
-        have hcalc : (φ a + p * (fenchelConjugate (weakDualPairing ℝ E).flip (h i) φ).toReal) / p =
-            p⁻¹ * φ a + (fenchelConjugate (weakDualPairing ℝ E).flip (h i) φ).toReal := by
+        have hcalc : (φ a + p * (fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) φ).toReal) / p =
+            p⁻¹ * φ a + (fenchelConjugate (WeakDual.pairing ℝ E).flip (h i) φ).toReal := by
           field_simp [hp_pos.ne']
         linarith
       have hH_top : (⨆ i : ι, h i x) ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top _) hH_le
       have hH_bot : (⨆ i : ι, h i x) ≠ ⊥ := hH.ne_bot x
-      have hconj := (sub_le_fenchelConjugate (weakDualPairing ℝ E).flip
+      have hconj := (sub_le_fenchelConjugate (WeakDual.pairing ℝ E).flip
         (fun z ↦ ⨆ i : ι, h i z) x w).trans hw
       rw [heval w, ← EReal.coe_toReal hH_top hH_bot, ← EReal.coe_sub,
         EReal.coe_le_coe_iff] at hconj
@@ -1253,11 +1264,11 @@ theorem exists_weakDual_epigraph_add_closed_eq :
       IsProper g ∧ Convex ℝ {p : ℝ × ℝ | g p.1 ≤ p.2} ∧ LowerSemicontinuous g ∧
       IsProper h ∧ Convex ℝ {p : ℝ × ℝ | h p.1 ≤ p.2} ∧ LowerSemicontinuous h ∧
       {p : WeakDual ℝ ℝ × ℝ |
-          fenchelConjugate (weakDualPairing ℝ ℝ).flip (g + h) p.1 ≤ (p.2 : EReal)} =
+          fenchelConjugate (WeakDual.pairing ℝ ℝ).flip (g + h) p.1 ≤ (p.2 : EReal)} =
         {p : WeakDual ℝ ℝ × ℝ |
-            fenchelConjugate (weakDualPairing ℝ ℝ).flip g p.1 ≤ (p.2 : EReal)} +
+            fenchelConjugate (WeakDual.pairing ℝ ℝ).flip g p.1 ≤ (p.2 : EReal)} +
           {p : WeakDual ℝ ℝ × ℝ |
-            fenchelConjugate (weakDualPairing ℝ ℝ).flip h p.1 ≤ (p.2 : EReal)} ∧
+            fenchelConjugate (WeakDual.pairing ℝ ℝ).flip h p.1 ≤ (p.2 : EReal)} ∧
       (Set.recessionCone ℝ {x : ℝ | g x ≤ (0 : EReal)} : Set ℝ) =
         {d : ℝ | recessionFun g d ≤ 0} := by
   let g : ℝ → EReal := erealIndicator (Ici (0 : ℝ))
@@ -1293,12 +1304,12 @@ theorem exists_weakDual_epigraph_add_not_eq_closure_of_disjoint_dom :
       IsProper g ∧ Convex ℝ {p : (ℝ × ℝ) × ℝ | g p.1 ≤ p.2} ∧ LowerSemicontinuous g ∧
       IsProper h ∧ Convex ℝ {p : (ℝ × ℝ) × ℝ | h p.1 ≤ p.2} ∧ LowerSemicontinuous h ∧
       {p : WeakDual ℝ (ℝ × ℝ) × ℝ |
-          fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip (g + h) p.1 ≤ (p.2 : EReal)} ≠
+          fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip (g + h) p.1 ≤ (p.2 : EReal)} ≠
         closure
           ({p : WeakDual ℝ (ℝ × ℝ) × ℝ |
-              fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip g p.1 ≤ (p.2 : EReal)} +
+              fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip g p.1 ≤ (p.2 : EReal)} +
             {p : WeakDual ℝ (ℝ × ℝ) × ℝ |
-              fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip h p.1 ≤ (p.2 : EReal)}) := by
+              fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip h p.1 ≤ (p.2 : EReal)}) := by
   let S₁ : Set (ℝ × ℝ) := {p | p.2 = 0}
   let S₂ : Set (ℝ × ℝ) := {p | p.2 = 1}
   let g : (ℝ × ℝ) → EReal := erealIndicator S₁
@@ -1325,26 +1336,26 @@ theorem exists_weakDual_epigraph_add_not_eq_closure_of_disjoint_dom :
     · simp [g, h, S₁, h1]
   let φ₀ : WeakDual ℝ (ℝ × ℝ) := StrongDual.toWeakDual (ContinuousLinearMap.fst ℝ ℝ ℝ)
   have hmem_lhs : (φ₀, (0 : ℝ)) ∈ {p : WeakDual ℝ (ℝ × ℝ) × ℝ |
-      fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip (g + h) p.1 ≤ (p.2 : EReal)} := by
+      fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip (g + h) p.1 ≤ (p.2 : EReal)} := by
     simp [hgh]
   rw [heq] at hmem_lhs
   have hclosed_sub : IsClosed {q : WeakDual ℝ (ℝ × ℝ) × ℝ | q.1 (1, 0) = 0} :=
-    isClosed_eq ((WeakDual.eval_continuous (𝕜 := ℝ) (1, 0)).comp continuous_fst) continuous_const
+    isClosed_eq (WeakDual.continuous_eval (𝕜 := ℝ) continuous_fst (1, 0)) continuous_const
   have hsub : {p : WeakDual ℝ (ℝ × ℝ) × ℝ |
-        fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip g p.1 ≤ (p.2 : EReal)} +
+        fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip g p.1 ≤ (p.2 : EReal)} +
       {p : WeakDual ℝ (ℝ × ℝ) × ℝ |
-        fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip h p.1 ≤ (p.2 : EReal)} ⊆
+        fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip h p.1 ≤ (p.2 : EReal)} ⊆
       {q : WeakDual ℝ (ℝ × ℝ) × ℝ | q.1 (1, 0) = 0} := by
     rintro _ ⟨⟨φ₁, r₁⟩, hφ₁, ⟨φ₂, r₂⟩, hφ₂, rfl⟩
     simp only [mem_ofPred_eq] at hφ₁ hφ₂ ⊢
     have h1 : φ₁ (1, 0) = 0 := by
       by_contra hne
-      have ht : fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip g φ₁ = ⊤ :=
+      have ht : fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip g φ₁ = ⊤ :=
         top_le_iff.1 (EReal.ge_of_forall_gt_iff_ge.1 fun z _ ↦ by
           set t : ℝ := (z + 1) / φ₁ (1, 0)
-          have hsub := sub_le_fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip g (t, 0) φ₁
+          have hsub := sub_le_fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip g (t, 0) φ₁
           simp only [g, erealIndicator_of_mem (show (t, (0 : ℝ)) ∈ S₁ from rfl), sub_zero,
-            weakDualPairing_flip_apply] at hsub
+            LinearMap.flip_apply, WeakDual.pairing_apply_apply] at hsub
           have hmul : φ₁ (t, 0) = t * φ₁ (1, 0) := by
             rw [show ((t, (0 : ℝ)) : ℝ × ℝ) = t • ((1 : ℝ), (0 : ℝ)) by simp,
               map_smul, smul_eq_mul]
@@ -1353,12 +1364,12 @@ theorem exists_weakDual_epigraph_add_not_eq_closure_of_disjoint_dom :
       exact EReal.coe_ne_top r₁ (top_le_iff.1 (ht ▸ hφ₁))
     have h2 : φ₂ (1, 0) = 0 := by
       by_contra hne
-      have ht : fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip h φ₂ = ⊤ :=
+      have ht : fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip h φ₂ = ⊤ :=
         top_le_iff.1 (EReal.ge_of_forall_gt_iff_ge.1 fun z _ ↦ by
           set t : ℝ := (z + 1 - φ₂ (0, 1)) / φ₂ (1, 0)
-          have hsub := sub_le_fenchelConjugate (weakDualPairing ℝ (ℝ × ℝ)).flip h (t, 1) φ₂
+          have hsub := sub_le_fenchelConjugate (WeakDual.pairing ℝ (ℝ × ℝ)).flip h (t, 1) φ₂
           simp only [h, erealIndicator_of_mem (show (t, (1 : ℝ)) ∈ S₂ from rfl), sub_zero,
-            weakDualPairing_flip_apply] at hsub
+            LinearMap.flip_apply, WeakDual.pairing_apply_apply] at hsub
           have hmul : φ₂ (t, 1) = t * φ₂ (1, 0) + φ₂ (0, 1) := by
             rw [show ((t, (1 : ℝ)) : ℝ × ℝ) = t • ((1 : ℝ), (0 : ℝ)) + (0, 1) by simp,
               map_add, map_smul, smul_eq_mul]
@@ -1369,9 +1380,9 @@ theorem exists_weakDual_epigraph_add_not_eq_closure_of_disjoint_dom :
   have hmem := (closure_minimal hsub hclosed_sub) hmem_lhs
   simp [φ₀] at hmem
 
-/-- Sharpness witness on `ℝ`: `negSqrtRay` and `erealIndicator (Iic 0)` are proper, convex, and
-lower semicontinuous with `0 ∈ dom g ∩ dom h`, yet `epi g⋆ + epi h⋆` fails to be weak-$*$ × `ℝ`
-closed (`(0, 0) ∈ closure (epi g⋆ + epi h⋆) \ (epi g⋆ + epi h⋆)`). -/
+/-- Sharpness witness on `ℝ`: `g(x) = -√x` on `[0, ∞)` (else `⊤`) and `erealIndicator (Iic 0)`
+are proper, convex, and lower semicontinuous with `0 ∈ dom g ∩ dom h`, yet `epi g⋆ + epi h⋆` fails
+to be weak-$*$ × `ℝ` closed (`(0, 0) ∈ closure (epi g⋆ + epi h⋆) \ (epi g⋆ + epi h⋆)`). -/
 theorem exists_weakDual_epigraph_add_not_isClosed_without_qual :
     ∃ (g h : ℝ → EReal),
       IsProper g ∧ Convex ℝ {p : ℝ × ℝ | g p.1 ≤ p.2} ∧ LowerSemicontinuous g ∧
@@ -1379,38 +1390,62 @@ theorem exists_weakDual_epigraph_add_not_isClosed_without_qual :
       (∃ x₀ : ℝ, g x₀ ≠ ⊤ ∧ h x₀ ≠ ⊤) ∧
       ¬ IsClosed
           ({p : WeakDual ℝ ℝ × ℝ |
-              fenchelConjugate (weakDualPairing ℝ ℝ).flip g p.1 ≤ (p.2 : EReal)} +
+              fenchelConjugate (WeakDual.pairing ℝ ℝ).flip g p.1 ≤ (p.2 : EReal)} +
             {p : WeakDual ℝ ℝ × ℝ |
-              fenchelConjugate (weakDualPairing ℝ ℝ).flip h p.1 ≤ (p.2 : EReal)}) := by
-  let g : ℝ → EReal := negSqrtRay
+              fenchelConjugate (WeakDual.pairing ℝ ℝ).flip h p.1 ≤ (p.2 : EReal)}) := by
+  let g : ℝ → EReal := fun x ↦ if x ∈ Ici (0 : ℝ) then ((-Real.sqrt x : ℝ) : EReal) else ⊤
   let h : ℝ → EReal := erealIndicator (Iic (0 : ℝ))
+  have hg_prop : IsProper g := isProper_ite (s := Ici (0 : ℝ)) ⟨0, le_rfl⟩ (fun x ↦ -Real.sqrt x)
+  have hg_conv : Convex ℝ {p : ℝ × ℝ | g p.1 ≤ p.2} := by
+    refine (convexOn_iff_convex_epigraph_ite (Ω := Ici (0 : ℝ)) (u := fun x : ℝ ↦ -Real.sqrt x)).1
+      ⟨convex_Ici (0 : ℝ), fun x hx y hy a b ha hb hab ↦ ?_⟩
+    simp only [mem_Ici, smul_eq_mul] at hx hy ⊢
+    have h1 := add_nonneg (mul_nonneg ha (Real.sqrt_nonneg x)) (mul_nonneg hb (Real.sqrt_nonneg y))
+    have hsq : (a * Real.sqrt x + b * Real.sqrt y) ^ 2 ≤ a * x + b * y := by
+      have hd := mul_nonneg (mul_nonneg ha hb) (sq_nonneg (Real.sqrt x - Real.sqrt y))
+      calc (a * Real.sqrt x + b * Real.sqrt y) ^ 2
+          = (a + b) * (a * Real.sqrt x ^ 2 + b * Real.sqrt y ^ 2) -
+              a * b * (Real.sqrt x - Real.sqrt y) ^ 2 := by ring
+        _ ≤ 1 * (a * x + b * y) - 0 := by rw [hab, Real.sq_sqrt hx, Real.sq_sqrt hy]; linarith
+        _ = a * x + b * y := by ring
+    linarith [(Real.le_sqrt h1 (add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy))).2 hsq]
+  have hg_lsc : LowerSemicontinuous g := by
+    rw [lowerSemicontinuous_iff_isClosed_preimage]; intro y
+    rcases eq_or_ne y ⊤ with rfl | hy_top
+    · simp [isClosed_univ]
+    rcases eq_or_ne y ⊥ with rfl | hy_bot
+    · convert isClosed_empty; ext x; simp [g]; split_ifs <;> simp
+    lift y to ℝ using ⟨hy_top, hy_bot⟩
+    have hpre : g ⁻¹' Iic (y : EReal) = Ici 0 ∩ {x : ℝ | -Real.sqrt x ≤ y} := by
+      ext x; simp only [mem_preimage, mem_Iic, mem_inter_iff, mem_Ici, mem_ofPred_eq, g]
+      by_cases hx : 0 ≤ x
+      · rw [ite_eq_left hx, EReal.coe_le_coe_iff]; exact ⟨fun h ↦ ⟨hx, h⟩, fun h ↦ h.2⟩
+      · simp [hx]
+    exact hpre ▸ isClosed_Ici.inter (isClosed_le Real.continuous_sqrt.neg continuous_const)
   have hh_prop : IsProper h := isProper_erealIndicator_iff.2 ⟨0, le_rfl⟩
   have hh_conv : Convex ℝ {p : ℝ × ℝ | h p.1 ≤ p.2} :=
     convex_epigraph_erealIndicator_iff.2 (convex_Iic 0)
   have hh_lsc : LowerSemicontinuous h := lowerSemicontinuous_erealIndicator_iff.2 isClosed_Iic
-  have hg0 : g 0 ≠ ⊤ := by
-    rw [show g 0 = negSqrtRay 0 from rfl, negSqrtRay_of_nonneg (le_refl 0)]; simp
-  refine ⟨g, h, isProper_negSqrtRay, convex_epigraph_negSqrtRay, lowerSemicontinuous_negSqrtRay,
-    hh_prop, hh_conv, hh_lsc, ⟨0, hg0, by simp [h]⟩, fun hcl ↦ ?_⟩
-  have heq := epigraph_fenchelConjugate_add_eq_closure isProper_negSqrtRay
-    convex_epigraph_negSqrtRay lowerSemicontinuous_negSqrtRay hh_prop hh_conv hh_lsc
-    ⟨0, hg0, by simp [h]⟩
+  have hg0 : g 0 ≠ ⊤ := by simp [g]
+  refine ⟨g, h, hg_prop, hg_conv, hg_lsc, hh_prop, hh_conv, hh_lsc,
+    ⟨0, hg0, by simp [h]⟩, fun hcl ↦ ?_⟩
+  have heq := epigraph_fenchelConjugate_add_eq_closure hg_prop hg_conv hg_lsc
+    hh_prop hh_conv hh_lsc ⟨0, hg0, by simp [h]⟩
   rw [hcl.closure_eq] at heq
   have hzero_mem : ((0 : WeakDual ℝ ℝ), (0 : ℝ)) ∈
       {p : WeakDual ℝ ℝ × ℝ |
-        fenchelConjugate (weakDualPairing ℝ ℝ).flip (g + h) p.1 ≤ (p.2 : EReal)} := by
+        fenchelConjugate (WeakDual.pairing ℝ ℝ).flip (g + h) p.1 ≤ (p.2 : EReal)} := by
     simp only [mem_ofPred_eq]
     refine fenchelConjugate_le _ fun x ↦ ?_
     rcases lt_trichotomy x 0 with hx | rfl | hx
-    · rw [Pi.add_apply, show g x = negSqrtRay x from rfl, negSqrtRay_of_neg hx,
-        EReal.top_add_of_ne_bot (erealIndicator_ne_bot _ _), EReal.sub_top]
+    · have hgx : g x = ⊤ := ite_eq_right (not_le.2 hx)
+      rw [Pi.add_apply, hgx, EReal.top_add_of_ne_bot (erealIndicator_ne_bot _ _), EReal.sub_top]
       exact bot_le
     · have hh0 : h 0 = 0 := erealIndicator_of_mem (mem_Iic.2 le_rfl)
-      rw [Pi.add_apply, show g 0 = negSqrtRay 0 from rfl, negSqrtRay_of_nonneg (le_refl 0), hh0]
-      simp
+      rw [Pi.add_apply, hh0]; simp [g]
     · rw [Pi.add_apply, show h x = erealIndicator (Iic 0) x from rfl,
         erealIndicator_of_notMem (not_le.2 hx),
-        EReal.add_top_of_ne_bot (isProper_negSqrtRay.ne_bot x), EReal.sub_top]
+        EReal.add_top_of_ne_bot (hg_prop.ne_bot x), EReal.sub_top]
       exact bot_le
   rw [heq] at hzero_mem
   rcases Set.mem_add.1 hzero_mem with ⟨⟨φ₁, r₁⟩, hφ₁, ⟨φ₂, r₂⟩, hφ₂, hsum⟩
@@ -1418,24 +1453,25 @@ theorem exists_weakDual_epigraph_add_not_isClosed_without_qual :
   obtain ⟨hφ_sum, hr_sum⟩ := hsum
   have hc₁ : φ₁ 1 < 0 := by
     by_contra hnn; push Not at hnn
-    have ht : fenchelConjugate (weakDualPairing ℝ ℝ).flip g φ₁ = ⊤ :=
+    have ht : fenchelConjugate (WeakDual.pairing ℝ ℝ).flip g φ₁ = ⊤ :=
       top_le_iff.1 (EReal.ge_of_forall_gt_iff_ge.1 fun z _ ↦ by
         set t : ℝ := (max z 0 + 1) ^ 2
         have ht_nn : 0 ≤ t := sq_nonneg _
-        have hsub := sub_le_fenchelConjugate (weakDualPairing ℝ ℝ).flip g t φ₁
-        have hgt : g t = ((-Real.sqrt t : ℝ) : EReal) := negSqrtRay_of_nonneg ht_nn
-        rw [hgt, weakDualPairing_flip_apply, ← EReal.coe_sub] at hsub
+        have hsub := sub_le_fenchelConjugate (WeakDual.pairing ℝ ℝ).flip g t φ₁
+        have hgt : g t = ((-Real.sqrt t : ℝ) : EReal) := ite_eq_left ht_nn
+        rw [hgt, LinearMap.flip_apply, WeakDual.pairing_apply_apply, ← EReal.coe_sub] at hsub
         have hmul : φ₁ t = t * φ₁ 1 := by simpa [smul_eq_mul] using map_smul φ₁ t (1 : ℝ)
         have hsqrt : Real.sqrt t = max z 0 + 1 := Real.sqrt_sq (by positivity)
         rw [hmul, hsqrt] at hsub
         exact (EReal.coe_le_coe_iff.2 (by nlinarith [le_max_left z 0])).trans hsub)
     exact EReal.coe_ne_top r₁ (top_le_iff.1 (ht ▸ hφ₁))
   have hr₁_pos : 0 < r₁ := by
-    have htest := (sub_le_fenchelConjugate (weakDualPairing ℝ ℝ).flip g
+    have htest := (sub_le_fenchelConjugate (WeakDual.pairing ℝ ℝ).flip g
       ((-(2 * φ₁ 1))⁻¹ ^ 2) φ₁).trans hφ₁
     have hgt : g ((-(2 * φ₁ 1))⁻¹ ^ 2) = ((-Real.sqrt ((-(2 * φ₁ 1))⁻¹ ^ 2) : ℝ) : EReal) :=
-      negSqrtRay_of_nonneg (sq_nonneg _)
-    rw [hgt, weakDualPairing_flip_apply, ← EReal.coe_sub, EReal.coe_le_coe_iff] at htest
+      ite_eq_left (sq_nonneg _)
+    rw [hgt, LinearMap.flip_apply, WeakDual.pairing_apply_apply, ← EReal.coe_sub,
+      EReal.coe_le_coe_iff] at htest
     have hmul : φ₁ ((-(2 * φ₁ 1))⁻¹ ^ 2) = (-(2 * φ₁ 1))⁻¹ ^ 2 * φ₁ 1 := by
       simpa only [smul_eq_mul, mul_one] using map_smul φ₁ ((-(2 * φ₁ 1))⁻¹ ^ 2) (1 : ℝ)
     have hsqrt : Real.sqrt ((-(2 * φ₁ 1))⁻¹ ^ 2) = (-(2 * φ₁ 1))⁻¹ :=
@@ -1444,10 +1480,10 @@ theorem exists_weakDual_epigraph_add_not_isClosed_without_qual :
     have hcalc : (-(2 * φ₁ 1))⁻¹ ^ 2 * φ₁ 1 - -(-(2 * φ₁ 1))⁻¹ = -(4 * φ₁ 1)⁻¹ := by
       field_simp [hc₁.ne]; ring
     rw [hcalc] at htest
-    have hpos : 0 < -(4 * φ₁ 1)⁻¹ := neg_pos.2 (inv_neg''.2 (by linarith))
+    have hpos : 0 < -(4 * φ₁ 1)⁻¹ := neg_pos.2 (inv_neg_iff.2 (by linarith))
     linarith
   have hr₂_nn : 0 ≤ r₂ := by
-    have h0 := (sub_le_fenchelConjugate (weakDualPairing ℝ ℝ).flip h 0 φ₂).trans hφ₂
+    have h0 := (sub_le_fenchelConjugate (WeakDual.pairing ℝ ℝ).flip h 0 φ₂).trans hφ₂
     simp only [h, erealIndicator_of_mem (mem_Iic.2 (le_refl (0 : ℝ))), map_zero] at h0
     simpa using h0
   linarith

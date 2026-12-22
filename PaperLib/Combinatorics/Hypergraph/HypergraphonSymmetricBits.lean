@@ -41,6 +41,11 @@ This module develops coordinate-permutation transport on Loeb ultraproduct space
 * `UniformHypergraphon.symmCodeRV_sub_permLoeb`
 * `UniformHypergraphon.exists_symmBitFamily_of_perm_inv`
 * `UniformHypergraphon.exists_perm_inv_indep_uniform`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ lemma permLoeb_mul {n : ℕ → ℕ} {s : ℕ} (σ τ : Equiv.Perm (Fin s))
 
 private lemma internalSet_congr_set {n : ℕ → ℕ} {k : ℕ} {S₁ S₂ : Finset (Fin k)} (h : S₁ = S₂)
     (C₁ : ∀ m, Finset (S₁ → Fin (n m))) (C₂ : ∀ m, Finset (S₂ → Fin (n m)))
-    (hC : ∀ m (u : S₁ → Fin (n m)), u ∈ C₁ m ↔ (fun v : S₂ ↦ u ⟨v.1, h ▸ v.2⟩) ∈ C₂ m) :
+    (hC : ∀ m (u : S₁ → Fin (n m)), u ∈ C₁ m ↔ (fun v : S₂ ↦ u ⟨v.val, h ▸ v.property⟩) ∈ C₂ m) :
     internalSet (n := n) S₁ C₁ = internalSet (n := n) S₂ C₂ := by
   subst h; congr 1; funext m; ext u; exact hC m u
 
@@ -92,24 +97,28 @@ private lemma permLoeb_preimage_internalSet {n : ℕ → ℕ} {s : ℕ}
   · intro hu
     rcases Finset.mem_map.mp hu with ⟨v, hv, hEq⟩
     refine Finset.mem_map.mpr ⟨v, hv, funext fun w ↦ ?_⟩
-    have h1 : v ⟨(Finset.mem_map.mp w.2).choose, (Finset.mem_map.mp w.2).choose_spec.1⟩ = u w :=
+    have h1 : v ⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ = u w :=
       congrFun hEq w
     change v ((equivMapEmb σ.toEmbedding T).symm w) = u w
-    have hidx : (⟨(Finset.mem_map.mp w.2).choose,
-        (Finset.mem_map.mp w.2).choose_spec.1⟩ : T) = (equivMapEmb σ.toEmbedding T).symm w := by
+    have hidx : (⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ : T) =
+        (equivMapEmb σ.toEmbedding T).symm w := by
       apply Subtype.ext; apply σ.injective
-      exact (Finset.mem_map.mp w.2).choose_spec.2.trans
+      exact (Finset.mem_map.mp w.property).choose_spec.2.trans
         (congrArg Subtype.val ((equivMapEmb σ.toEmbedding T).apply_symm_apply w)).symm
     rw [← hidx]; exact h1
   · intro hu
     rcases Finset.mem_map.mp hu with ⟨v, hv, hEq⟩
     refine Finset.mem_map.mpr ⟨v, hv, funext fun w ↦ ?_⟩
     have h1 : v ((equivMapEmb σ.toEmbedding T).symm w) = u w := congrFun hEq w
-    change v ⟨(Finset.mem_map.mp w.2).choose, (Finset.mem_map.mp w.2).choose_spec.1⟩ = u w
-    have hidx : (⟨(Finset.mem_map.mp w.2).choose,
-        (Finset.mem_map.mp w.2).choose_spec.1⟩ : T) = (equivMapEmb σ.toEmbedding T).symm w := by
+    change v ⟨(Finset.mem_map.mp w.property).choose,
+      (Finset.mem_map.mp w.property).choose_spec.1⟩ = u w
+    have hidx : (⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ : T) =
+        (equivMapEmb σ.toEmbedding T).symm w := by
       apply Subtype.ext; apply σ.injective
-      exact (Finset.mem_map.mp w.2).choose_spec.2.trans
+      exact (Finset.mem_map.mp w.property).choose_spec.2.trans
         (congrArg Subtype.val ((equivMapEmb σ.toEmbedding T).apply_symm_apply w)).symm
     rw [hidx]; exact h1
 
@@ -162,18 +171,18 @@ lemma measurePreserving_permLoeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s : �
   exact (ENNReal.toReal_eq_toReal_iff' htop1 htop2).mp hreal
 
 private lemma fullIdx_orderIso_val {s : ℕ} (a : Fin s) :
-    ((FullIdx s).orderIsoOfFin (card_fullIdx s) a).1 = a := by
+    ((FullIdx s).orderIsoOfFin (card_fullIdx s) a).val = a := by
   let e : Fin s ≃o Fin s :=
     ((FullIdx s).orderIsoOfFin (card_fullIdx s)).trans
       ⟨Equiv.subtypeUnivEquiv fun _ ↦ Finset.mem_univ _, Iff.rfl⟩
   exact congrArg (fun f : Fin s ≃o Fin s ↦ f a) (Subsingleton.elim e (OrderIso.refl (Fin s)))
 
 private lemma fullIdx_orderIso_symm_val {s : ℕ} (w : FullIdx s) :
-    ((FullIdx s).orderIsoOfFin (card_fullIdx s)).symm w = w.1 := by
+    ((FullIdx s).orderIsoOfFin (card_fullIdx s)).symm w = w.val := by
   apply ((FullIdx s).orderIsoOfFin (card_fullIdx s)).injective
   apply Subtype.ext
   rw [((FullIdx s).orderIsoOfFin (card_fullIdx s)).apply_symm_apply]
-  exact (fullIdx_orderIso_val w.1).symm
+  exact (fullIdx_orderIso_val w.val).symm
 
 /-- Permutation invariance of top-level `symmCodeRV` under `permLoeb`. -/
 lemma symmCodeRV_permLoeb {n : ℕ → ℕ} {s : ℕ}
@@ -206,25 +215,29 @@ lemma symmCodeRV_sub_permLoeb {n : ℕ → ℕ} {s : ℕ}
     {𝒞 : ∀ r : ℕ, 1 ≤ r → r ≤ s - 1 → ℕ → ∀ m, Finset (FullTuple (n m) r)}
     (h𝒞 : ∀ r hr1 hr2 j, IsSymmTupleSet (𝒞 r hr1 hr2 j))
     (σ : Equiv.Perm (Fin s)) (c : subIdx (r := s) (FullIdx s)) (x : LoebSpace n s) :
-    symmCodeRV (𝒞 #c.1.1 (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega))
-      c.1.1 rfl (permLoeb σ x) =
-    symmCodeRV (𝒞 #(mapEmb σ.toEmbedding c.1.1)
-      (by rw [card_mapEmb]; exact Finset.card_pos.mpr c.1.2.1)
-      (by rw [card_mapEmb]; have := c.1.2.2; omega))
-      (mapEmb σ.toEmbedding c.1.1) rfl x := by
+    symmCodeRV (𝒞 #c.val.val (Finset.card_pos.mpr c.val.property.1)
+        (by have := c.val.property.2; omega))
+      c.val.val rfl (permLoeb σ x) =
+    symmCodeRV (𝒞 #(mapEmb σ.toEmbedding c.val.val)
+      (by rw [card_mapEmb]; exact Finset.card_pos.mpr c.val.property.1)
+      (by rw [card_mapEmb]; have := c.val.property.2; omega))
+      (mapEmb σ.toEmbedding c.val.val) rfl x := by
   let φ : Fin s ≃ (Finset.univ : Finset (Fin s)) :=
     σ.trans (Equiv.subtypeUnivEquiv fun _ ↦ Finset.mem_univ _).symm
   have hι : equivEmb φ = σ.toEmbedding := by ext i; simp [equivEmb_def, φ]
-  have h1 := symmCodeRV_emb_eq φ c.1.1 rfl
-    (𝒞 #c.1.1 (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega))
+  have h1 := symmCodeRV_emb_eq φ c.val.val rfl
+    (𝒞 #c.val.val (Finset.card_pos.mpr c.val.property.1)
+      (by have := c.val.property.2; omega))
     (h𝒞 _ _ _) x
   rw [symmCodeRV_apply]
-  have hpre : (fun j ↦ permLoeb σ x ∈ internalSet c.1.1
+  have hpre : (fun j ↦ permLoeb σ x ∈ internalSet c.val.val
       (fun m ↦ pullFinset rfl
-        (𝒞 #c.1.1 (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega) j m))) =
-      (fun j ↦ x ∈ internalSet (mapEmb (equivEmb φ) c.1.1)
-        (mapCEmb (equivEmb φ) c.1.1 (fun m ↦ pullFinset rfl
-          (𝒞 #c.1.1 (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega) j m)))) := by
+        (𝒞 #c.val.val (Finset.card_pos.mpr c.val.property.1)
+          (by have := c.val.property.2; omega) j m))) =
+      (fun j ↦ x ∈ internalSet (mapEmb (equivEmb φ) c.val.val)
+        (mapCEmb (equivEmb φ) c.val.val (fun m ↦ pullFinset rfl
+          (𝒞 #c.val.val (Finset.card_pos.mpr c.val.property.1)
+            (by have := c.val.property.2; omega) j m)))) := by
     funext j; apply propext
     rw [← Set.mem_preimage, permLoeb_preimage_internalSet, hι]
   rw [hpre, h1]
@@ -236,11 +249,11 @@ lemma symmCodeRV_sub_permLoeb {n : ℕ → ℕ} {s : ℕ}
       symmCodeRV (𝒞 k₂ hk₂ hk₂') S₂ hS₂ x := by
     intro k₁ k₂ _ _ _ _ S₁ S₂ _ _ hkEq hSEq
     subst hkEq; subst hSEq; rfl
-  exact hfn #c.1.1 #(mapEmb σ.toEmbedding c.1.1)
-    (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega)
-    (by rw [card_mapEmb]; exact Finset.card_pos.mpr c.1.2.1)
-    (by rw [card_mapEmb]; have := c.1.2.2; omega)
-    (mapEmb (equivEmb φ) c.1.1) (mapEmb σ.toEmbedding c.1.1)
+  exact hfn #c.val.val #(mapEmb σ.toEmbedding c.val.val)
+    (Finset.card_pos.mpr c.val.property.1) (by have := c.val.property.2; omega)
+    (by rw [card_mapEmb]; exact Finset.card_pos.mpr c.val.property.1)
+    (by rw [card_mapEmb]; have := c.val.property.2; omega)
+    (mapEmb (equivEmb φ) c.val.val) (mapEmb σ.toEmbedding c.val.val)
     (card_mapEmb _ _) rfl (card_mapEmb _ _).symm (by rw [hι])
 
 /-- Coordinate permutation `permLoeb σ` preserves `loebLower n s (FullIdx s)`. -/
@@ -301,10 +314,10 @@ private lemma mem_chamberC_full_iff {n : ℕ → ℕ} {s : ℕ} (σ : Equiv.Perm
     ⟨permFullTuple σ u, hu, rfl⟩, funext fun w ↦ ?_⟩⟩
   · rintro ⟨_, ⟨a, ha, rfl⟩, hEq⟩
     have ha_eq : permFullTuple σ u = a := funext fun w ↦ by
-      have h1 := congrFun hEq ⟨σ w.1, Finset.mem_univ _⟩
+      have h1 := congrFun hEq ⟨σ w.val, Finset.mem_univ _⟩
       change permFullTuple σ⁻¹ a
-        ⟨((FullIdx s).orderIsoOfFin (card_fullIdx s)).symm ⟨σ w.1, Finset.mem_univ _⟩, _⟩ =
-        u ⟨σ w.1, Finset.mem_univ _⟩ at h1
+        ⟨((FullIdx s).orderIsoOfFin (card_fullIdx s)).symm ⟨σ w.val, Finset.mem_univ _⟩, _⟩ =
+        u ⟨σ w.val, Finset.mem_univ _⟩ at h1
       rw [fullIdx_orderIso_symm_val, permFullTuple_apply, Equiv.Perm.inv_def,
         Equiv.symm_apply_apply] at h1
       exact h1.symm
@@ -335,7 +348,7 @@ private lemma permLoeb_preimage_chamberSet {n : ℕ → ℕ} {s : ℕ}
   have hperm_eq : ∀ v : FullTuple (n m) s,
       (v ∈ chamberC (FullIdx s) (card_fullIdx s) σ m ∧
         (Equiv.arrowCongr (equivMapEmb τ.toEmbedding (FullIdx s)) (Equiv.refl (Fin (n m)))) v = u) ↔
-      (v = (fun t : FullIdx s ↦ u ⟨τ t.1, hfull.symm ▸ Finset.mem_univ (τ t.1)⟩) ∧
+      (v = (fun t : FullIdx s ↦ u ⟨τ t.val, hfull.symm ▸ Finset.mem_univ (τ t.val)⟩) ∧
         permFullTuple σ v ∈ monoFin (n m) s) := fun v ↦ by
     rw [mem_chamberC_full_iff]
     refine ⟨fun ⟨h1, h2⟩ ↦ ⟨funext fun t ↦ ?_, h1⟩, fun ⟨hv, h1⟩ ↦ ⟨h1, funext fun w ↦ ?_⟩⟩
@@ -350,8 +363,9 @@ private lemma permLoeb_preimage_chamberSet {n : ℕ → ℕ} {s : ℕ}
   simp_rw [hperm_eq]
   rw [exists_eq_left, mem_chamberC_full_iff]
   have hcomp : permFullTuple σ
-      (fun t : FullIdx s ↦ u ⟨τ t.1, hfull.symm ▸ Finset.mem_univ (τ t.1)⟩) =
-      permFullTuple (τ * σ) (fun w : FullIdx s ↦ u ⟨w.1, hfull.symm ▸ w.2⟩) := funext fun i ↦ rfl
+      (fun t : FullIdx s ↦ u ⟨τ t.val, hfull.symm ▸ Finset.mem_univ (τ t.val)⟩) =
+      permFullTuple (τ * σ) (fun w : FullIdx s ↦ u ⟨w.val, hfull.symm ▸ w.property⟩) :=
+    funext fun i ↦ rfl
   rw [hcomp]
 
 private lemma disjoint_chamberSet_full {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {s : ℕ}
@@ -437,13 +451,14 @@ lemma exists_symmBitFamily_of_perm_inv {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     fun j l ↦ by
       refine internalSet_congr_set rfl _ _ fun m u ↦ ?_
       let e₀ : FullIdx s ≃ Fin s :=
-        { toFun := fun i ↦ i.1, invFun := fun a ↦ ⟨a, Finset.mem_univ a⟩,
+        { toFun := fun i ↦ i.val, invFun := fun a ↦ ⟨a, Finset.mem_univ a⟩,
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       let φ : FullIdx s ≃ Fin s :=
         Fintype.equivFinOfCardEq ((Fintype.card_coe (FullIdx s)).trans (card_fullIdx s))
       let π₀ : P := e₀.symm.trans φ
       simp only [mem_pullFinset_iff]
-      have htuple : (fun i : FullIdx s ↦ u (φ.symm i.1)) = permFullTuple π₀⁻¹ u := funext fun i ↦ by
+      have htuple : (fun i : FullIdx s ↦ u (φ.symm i.val)) = permFullTuple π₀⁻¹ u :=
+        funext fun i ↦ by
         simp only [permFullTuple_apply, Equiv.Perm.inv_def, π₀, e₀, φ]
         rfl
       rw [htuple]
@@ -458,7 +473,7 @@ lemma exists_symmBitFamily_of_perm_inv {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         (v ∈ symmFin (C j l) m ∧
           (Equiv.arrowCongr (equivMapEmb σ.toEmbedding (FullIdx s))
             (Equiv.refl (Fin (n m)))) v = u) ↔
-        (v = (fun t : FullIdx s ↦ u ⟨σ t.1, hfull.symm ▸ Finset.mem_univ (σ t.1)⟩) ∧
+        (v = (fun t : FullIdx s ↦ u ⟨σ t.val, hfull.symm ▸ Finset.mem_univ (σ t.val)⟩) ∧
           v ∈ symmFin (C j l) m) := fun v ↦ by
       refine ⟨fun ⟨h1, h2⟩ ↦ ⟨funext fun t ↦ ?_, h1⟩, fun ⟨hv, h1⟩ ↦ ⟨h1, funext fun w ↦ ?_⟩⟩
       · have h3 := congrFun h2 ((equivMapEmb σ.toEmbedding (FullIdx s)) t)
@@ -471,8 +486,9 @@ lemma exists_symmBitFamily_of_perm_inv {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         exact congrArg Subtype.val ((equivMapEmb σ.toEmbedding (FullIdx s)).apply_symm_apply w)
     simp_rw [hperm_eq]
     rw [exists_eq_left]
-    have hcomp : (fun t : FullIdx s ↦ u ⟨σ t.1, hfull.symm ▸ Finset.mem_univ (σ t.1)⟩) =
-        permFullTuple σ (fun w : FullIdx s ↦ u ⟨w.1, hfull.symm ▸ w.2⟩) := funext fun i ↦ rfl
+    have hcomp : (fun t : FullIdx s ↦ u ⟨σ t.val, hfull.symm ▸ Finset.mem_univ (σ t.val)⟩) =
+        permFullTuple σ (fun w : FullIdx s ↦ u ⟨w.val, hfull.symm ▸ w.property⟩) :=
+      funext fun i ↦ rfl
     rw [hcomp]
     exact isSymmTupleSet_symmFin (C j l) m σ _
   have hSjl_inter_Ms : ∀ (j l : ℕ),
@@ -813,8 +829,8 @@ lemma exists_perm_inv_indep_uniform {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
   have hCh_in_ext : ∀ σ : P, MeasurableSet[loebLowerGenSpace 𝒞_ext] (Ch σ) := fun σ ↦ by
     unfold loebLowerGenSpace
     have hgen : MeasurableSet[MeasurableSpace.generateFrom (Set.range 𝒞_ext)] (Ch σ) :=
-      MeasurableSpace.measurableSet_generateFrom ⟨(eP.symm σ).1, by
-        simp [𝒞_ext, (eP.symm σ).2]⟩
+      MeasurableSpace.measurableSet_generateFrom ⟨(eP.symm σ).val, by
+        simp [𝒞_ext, (eP.symm σ).isLt]⟩
     exact MeasurableSpace.le_def.mp le_sup_right _ hgen
   have hunion1 : μs (⋃ σ : P, Ch σ) = 1 :=
     loebMeasure_iUnion_chamberSet hn hgrow (FullIdx s) (card_fullIdx s)

@@ -61,6 +61,8 @@ carrier-preserving model translations with exact round-trip recovery.
   Cambridge University Press, `doi:10.1017/cbo9780511551574`.
 - Herbert B. Enderton (2001), *A Mathematical Introduction to Logic*, 2nd ed., Academic Press,
   `doi:10.1016/c2009-0-22107-6`.
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

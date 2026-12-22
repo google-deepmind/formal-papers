@@ -28,6 +28,12 @@ solid-square (`□(⊤)`) homology isomorphisms and Betti-number witnesses on `F
   `CubicalComplex.bettiNumber_solidSquare_one`, `CubicalComplex.exists_bettiNumber_one_pos_fin_two`,
   `CubicalComplex.exists_bettiNumber_one_eq_zero_fin_two`: hollow-square versus solid-square
   Betti-number computations and separating non-vacuity witnesses on `Fin 2`.
+
+## References
+
+* S. C. Divi, C. V. Verhoosel, F. Auricchio, A. Reali, E. H. van Brummelen, *Topology-preserving
+  Scan-based Immersed Isogeometric Analysis*, arXiv:2106.12347 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +213,7 @@ private theorem cubicalBoundaryCell_singleton {K : CubicalComplex (Fin 2)} (R : 
       Finsupp.single (facetDimCell e (hff ▸ Finset.mem_singleton_self j) true) 1 -
         Finsupp.single (facetDimCell e (hff ▸ Finset.mem_singleton_self j) false) 1 := by
   rw [cubicalBoundaryCell_def, Finset.sum_eq_single ⟨j, hff ▸ Finset.mem_singleton_self j⟩
-    (fun x _ hne ↦ (hne (Subtype.ext (Finset.mem_singleton.mp (hff ▸ x.2)))).elim)
+    (fun x _ hne ↦ (hne (Subtype.ext (Finset.mem_singleton.mp (hff ▸ x.property)))).elim)
     (fun h ↦ (h (Finset.mem_attach _ _)).elim)]
   dsimp only
   rw [show coordPos e.isFiniteDim.freeFinset j = 0 by rw [hff, coordPos_singleton_self],
@@ -285,7 +291,7 @@ noncomputable def hollowSquareKerOneEquiv (R : Type v) [Ring R] :
     (LinearMap.ker
       ((cubeBoundary (⊤ : Subcube (Fin 2)) (Subcube.isFiniteDim_of_finite ⊤)).cubicalOutBoundary
         R 1) : Type v) ≃ₗ[R] R where
-  toFun z := z.1 (hollowSquareEdge 1 false)
+  toFun z := z.val (hollowSquareEdge 1 false)
   invFun r := ⟨r • hollowSquareCycle R, by
     change (cubeBoundary (⊤ : Subcube (Fin 2)) (Subcube.isFiniteDim_of_finite ⊤)).cubicalBoundary
       R 0 (r • hollowSquareCycle R) = 0
@@ -317,13 +323,13 @@ noncomputable def hollowSquareKerOneEquiv (R : Type v) [Ring R] :
         Finsupp.single_add, Finsupp.single_neg]; abel
     have hv10 : γ (hollowSquareEdge 1 false) - γ (hollowSquareEdge 0 true) = 0 := by
       have h := congrArg (fun f ↦ f (hollowSquareVertex true false)) hγ_bd
-      rwa [eval_four_vertices, Finsupp.coe_zero, Pi.zero_apply] at h
+      rwa [eval_four_vertices, FunLike.coe_zero, Pi.zero_apply] at h
     have hv11 : γ (hollowSquareEdge 0 true) + γ (hollowSquareEdge 1 true) = 0 := by
       have h := congrArg (fun f ↦ f (hollowSquareVertex true true)) hγ_bd
-      rwa [eval_four_vertices, Finsupp.coe_zero, Pi.zero_apply] at h
+      rwa [eval_four_vertices, FunLike.coe_zero, Pi.zero_apply] at h
     have hv01 : -γ (hollowSquareEdge 1 true) + γ (hollowSquareEdge 0 false) = 0 := by
       have h := congrArg (fun f ↦ f (hollowSquareVertex false true)) hγ_bd
-      rwa [eval_four_vertices, Finsupp.coe_zero, Pi.zero_apply] at h
+      rwa [eval_four_vertices, FunLike.coe_zero, Pi.zero_apply] at h
     have hr2 : γ (hollowSquareEdge 0 true) = γ (hollowSquareEdge 1 false) :=
       (sub_eq_zero.mp hv10).symm
     have hr3 : γ (hollowSquareEdge 1 true) = -γ (hollowSquareEdge 1 false) :=

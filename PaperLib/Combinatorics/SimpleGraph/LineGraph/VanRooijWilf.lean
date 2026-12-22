@@ -47,6 +47,8 @@ components are partitioned by maximal odd-triangle cliques
   (2017), DOI `10.1007/978-3-662-53622-3`.
 * Lowell W. Beineke and Jay S. Bagga, *Line Graphs and Line Digraphs*, Developments in
   Mathematics, Springer International Publishing (2021), DOI `10.1007/978-3-030-81386-4`.
+* Hany Ibrahim, Peter Tittmann, *Edge Contraction and Line Graphs*, arXiv:2212.10354 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,7 +458,7 @@ private lemma exists_isKrauszPartition_of_no_doubleEvenDiamond {V : Type u} {G :
   let 𝒮 : Set (Set V) :=
     {S | (∃ a b, InOddTri G a b ∧ S = oddClique G a b) ∨
          (∃ a b, G.Adj a b ∧ ¬ InOddTri G a b ∧ S = {a, b})}
-  have hcl : ∀ s : 𝒮, G.IsClique s.1 := by
+  have hcl : ∀ s : 𝒮, G.IsClique s.val := by
     rintro ⟨S, ⟨a, b, hab, rfl⟩ | ⟨a, b, hab, _, rfl⟩⟩
     · exact oddClique_isClique hG hab
     · intro x hx y hy hxy
@@ -472,36 +474,36 @@ private lemma exists_isKrauszPartition_of_no_doubleEvenDiamond {V : Type u} {G :
       · exact Or.inr ⟨hno, rfl⟩
       · exact Or.inr ⟨fun h ↦ hno h.symm, by ext z; simp [or_comm]⟩
       · exact absurd rfl huv
-  have hedge : ∀ ⦃u v : V⦄, G.Adj u v → ∃! s : 𝒮, u ∈ s.1 ∧ v ∈ s.1 := by
+  have hedge : ∀ ⦃u v : V⦄, G.Adj u v → ∃! s : 𝒮, u ∈ s.val ∧ v ∈ s.val := by
     intro u v huv
     by_cases hodd : InOddTri G u v
     · refine ⟨⟨oddClique G u v, Or.inl ⟨u, v, hodd, rfl⟩⟩,
         ⟨Or.inl (Or.inl rfl), Or.inl (Or.inr rfl)⟩, fun s ⟨hus, hvs⟩ ↦ Subtype.ext ?_⟩
-      exact (hedge_char s.2 huv.ne hus hvs).elim And.right fun h ↦ absurd hodd h.1
+      exact (hedge_char s.property huv.ne hus hvs).elim And.right fun h ↦ absurd hodd h.1
     · refine ⟨⟨{u, v}, Or.inr ⟨u, v, huv, hodd, rfl⟩⟩, ⟨Or.inl rfl, Or.inr rfl⟩,
         fun s ⟨hus, hvs⟩ ↦ Subtype.ext ?_⟩
-      exact (hedge_char s.2 huv.ne hus hvs).elim (fun h ↦ absurd h.1 hodd) And.right
-  have hex_other : ∀ (s : 𝒮) (v : V), ∃ x ∈ s.1, x ≠ v := by
+      exact (hedge_char s.property huv.ne hus hvs).elim (fun h ↦ absurd h.1 hodd) And.right
+  have hex_other : ∀ (s : 𝒮) (v : V), ∃ x ∈ s.val, x ≠ v := by
     rintro ⟨S, ⟨a, b, hab, rfl⟩ | ⟨a, b, hab, _, rfl⟩⟩ v
     · exact if hva : v = a then ⟨b, Or.inl (Or.inr rfl), hva ▸ hab.adj.ne.symm⟩
         else ⟨a, Or.inl (Or.inl rfl), Ne.symm hva⟩
     · exact if hva : v = a then ⟨b, Or.inr rfl, hva ▸ hab.ne.symm⟩
         else ⟨a, Or.inl rfl, Ne.symm hva⟩
-  have hnot_mem : ∀ {v : V} {s s' : 𝒮} {x : V}, s ≠ s' → v ∈ s.1 → v ∈ s'.1 →
-      x ∈ s'.1 → x ≠ v → x ∉ s.1 := fun hne hvs hvs' hxs' hxv hxs ↦ by
+  have hnot_mem : ∀ {v : V} {s s' : 𝒮} {x : V}, s ≠ s' → v ∈ s.val → v ∈ s'.val →
+      x ∈ s'.val → x ≠ v → x ∉ s.val := fun hne hvs hvs' hxs' hxv hxs ↦ by
     obtain ⟨_, _, huniq⟩ := hedge (hcl _ hvs' hxs' hxv.symm)
     exact hne ((huniq _ ⟨hvs, hxs⟩).trans (huniq _ ⟨hvs', hxs'⟩).symm)
   have hnot_three : ∀ (v : V) (s₁ s₂ s₃ : 𝒮) (x₁ x₂ x₃ : V),
-      s₁ ≠ s₂ → s₁ ≠ s₃ → s₂ ≠ s₃ → v ∈ s₁.1 → v ∈ s₂.1 → v ∈ s₃.1 →
-      x₁ ∈ s₁.1 → x₂ ∈ s₂.1 → x₃ ∈ s₃.1 → x₁ ≠ v → x₂ ≠ v → x₃ ≠ v → ¬ G.Adj x₁ x₂ := by
+      s₁ ≠ s₂ → s₁ ≠ s₃ → s₂ ≠ s₃ → v ∈ s₁.val → v ∈ s₂.val → v ∈ s₃.val →
+      x₁ ∈ s₁.val → x₂ ∈ s₂.val → x₃ ∈ s₃.val → x₁ ≠ v → x₂ ≠ v → x₃ ≠ v → ¬ G.Adj x₁ x₂ := by
     intro v s₁ s₂ s₃ x₁ x₂ x₃ h12 h13 h23 hv1 hv2 hv3 hx1 hx2 hx3 hx1v hx2v hx3v hadj12
     have hvx1 : G.Adj v x₁ := hcl s₁ hv1 hx1 hx1v.symm
     have hvx2 : G.Adj v x₂ := hcl s₂ hv2 hx2 hx2v.symm
     have hvx3 : G.Adj v x₃ := hcl s₃ hv3 hx3 hx3v.symm
-    have hnot_odd : ∀ {s s' : 𝒮} {x y : V}, s ≠ s' → v ∈ s.1 → v ∈ s'.1 →
-        x ∈ s.1 → y ∈ s'.1 → x ≠ v → y ≠ v → ¬ IsOddTriangleTriple G v x y := by
+    have hnot_odd : ∀ {s s' : 𝒮} {x y : V}, s ≠ s' → v ∈ s.val → v ∈ s'.val →
+        x ∈ s.val → y ∈ s'.val → x ≠ v → y ≠ v → ¬ IsOddTriangleTriple G v x y := by
       intro s s' x y hne hvs hvs' hxs hys' hxv hyv hod
-      rcases hedge_char s.2 hxv.symm hvs hxs with ⟨_, heq⟩ | ⟨hno, _⟩
+      rcases hedge_char s.property hxv.symm hvs hxs with ⟨_, heq⟩ | ⟨hno, _⟩
       · exact hnot_mem hne hvs hvs' hys' hyv (heq ▸ Or.inr hod)
       · exact hno ⟨y, hod⟩
     have hx23 : x₂ ≠ x₃ := fun h ↦ hnot_mem h23 hv2 hv3 hx3 hx3v (h ▸ hx2)
@@ -558,7 +560,7 @@ theorem IsVanRooijWilf.exists_isKrauszPartition {V : Type u} {G : SimpleGraph V}
       (Embedding.isVanRooijWilf (_root_.SimpleGraph.Embedding.induce K.supp) hG)
   choose ℐK hℐK using hcomp
   refine exists_isKrauszPartition_of_indexed_cliques
-    (ι := Σ K : G.ConnectedComponent, ℐK K) (fun p ↦ Subtype.val '' p.2.1) ?_ ?_ ?_
+    (ι := Σ K : G.ConnectedComponent, ℐK K) (fun p ↦ Subtype.val '' p.2.val) ?_ ?_ ?_
   · rintro ⟨K, C, hC⟩ x ⟨u, hu, rfl⟩ y ⟨v, hv, rfl⟩ hxy
     exact (hℐK K).isClique hC hu hv (fun h ↦ hxy (congrArg Subtype.val h))
   · intro u v huv
@@ -568,7 +570,8 @@ theorem IsVanRooijWilf.exists_isKrauszPartition {V : Type u} {G : SimpleGraph V}
       huv
     refine ⟨⟨K, ⟨C, hC⟩⟩, ⟨⟨⟨u, huK⟩, hui, rfl⟩, ⟨⟨v, hvK⟩, hvi, rfl⟩⟩, ?_⟩
     rintro ⟨K', ⟨C', hC'⟩⟩ ⟨⟨u', hu', huq⟩, ⟨v', hv', hveq⟩⟩
-    have hKK' : K = K' := huK.symm.trans ((congrArg G.connectedComponentMk huq.symm).trans u'.2)
+    have hKK' : K = K' :=
+        huK.symm.trans ((congrArg G.connectedComponentMk huq.symm).trans u'.property)
     cases hKK'
     have hu'_eq : u' = ⟨u, huK⟩ := Subtype.ext huq
     have hv'_eq : v' = ⟨v, hvK⟩ := Subtype.ext hveq
@@ -576,10 +579,12 @@ theorem IsVanRooijWilf.exists_isKrauszPartition {V : Type u} {G : SimpleGraph V}
   · rintro v ⟨K₁, ⟨C₁, hC₁⟩⟩ ⟨K₂, ⟨C₂, hC₂⟩⟩ ⟨K₃, ⟨C₃, hC₃⟩⟩
       ⟨u₁, hu₁, h1⟩ ⟨u₂, hu₂, h2⟩ ⟨u₃, hu₃, h3⟩
     have h12 : K₁ = K₂ :=
-      u₁.2.symm.trans ((congrArg G.connectedComponentMk (h1.trans h2.symm)).trans u₂.2)
+      u₁.property.symm.trans ((congrArg G.connectedComponentMk
+          (h1.trans h2.symm)).trans u₂.property)
     cases h12
     have h13 : K₁ = K₃ :=
-      u₁.2.symm.trans ((congrArg G.connectedComponentMk (h1.trans h3.symm)).trans u₃.2)
+      u₁.property.symm.trans ((congrArg G.connectedComponentMk
+          (h1.trans h3.symm)).trans u₃.property)
     cases h13
     have hu2' : u₂ = u₁ := Subtype.ext (h2.trans h1.symm)
     have hu3' : u₃ = u₁ := Subtype.ext (h3.trans h1.symm)

@@ -27,6 +27,11 @@ under standard Lean axioms.
   `PDE.one_lt_akhmedievFourierB`, `PDE.akhmedievBreather_eq_trigResolvent`.
 - `PDE.hasSum_akhmedievBreather_fourier`, `PDE.tendstoUniformly_akhmedievBreather_fourier`,
   `PDE.fourierCoeffOn_akhmedievBreather`.
+
+## References
+
+* P. G. Grinevich, P. M. Santini, *The linear and nonlinear instability of the Akhmediev
+  breather*, arXiv:2011.11402 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -141,12 +146,12 @@ theorem hasSum_trigResolvent_int {B : ℝ} (hB : 1 < B) (u : ℝ) :
   let g : ℤ → ℂ := fun n ↦ ((r ^ n.natAbs : ℝ) : ℂ) * Complex.exp (Complex.I * n * u)
   have hgp : HasSum (fun m : ℕ ↦ g m) (1 - zp)⁻¹ :=
     (hasSum_geometric_of_norm_lt_one hzp_norm).congr_fun fun m ↦ by
-      simp only [g, zp, Int.natAbs_natCast, mul_pow, Complex.ofReal_pow, ← Complex.exp_nat_mul]
+      simp only [g, zp, Int.natAbs_natCast, mul_pow, Complex.ofReal_pow, ← Complex.exp_natCast_mul]
       congr 2; push_cast; ring
   have hgm : HasSum (fun m : ℕ ↦ g (-m)) (1 - zm)⁻¹ :=
     (hasSum_geometric_of_norm_lt_one hzm_norm).congr_fun fun m ↦ by
       simp only [g, zm, Int.natAbs_neg, Int.natAbs_natCast, mul_pow, Complex.ofReal_pow,
-        ← Complex.exp_nat_mul]
+        ← Complex.exp_natCast_mul]
       congr 2; push_cast; ring
   have hg_int : HasSum g ((1 - zp)⁻¹ + (1 - zm)⁻¹ - 1) := by
     simpa [g] using HasSum.of_nat_of_neg hgp hgm
@@ -220,34 +225,36 @@ theorem hasSum_trigResolvent_nat_cos {B : ℝ} (hB : 1 < B) (u : ℝ) :
       Complex.ofReal_im, zero_mul, sub_zero, hexp_pos, hexp_neg]; ring
 
 private lemma fourier_coe_zero_sub_eq_exp {L : ℝ} (h0L : 0 < L) (m : ℤ) (x : ℝ) :
-    fourier m (x : AddCircle (L - 0)) = Complex.exp (Complex.I * m * (2 * Real.pi * x / L)) := by
-  rw [fourier_coe_apply, sub_zero]; congr 1
+    AddCircle.fourier m (x : AddCircle (L - 0)) =
+      Complex.exp (Complex.I * m * (2 * Real.pi * x / L)) := by
+  rw [AddCircle.fourier_coe_apply, sub_zero]; congr 1
   have hL : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr h0L.ne'
   field_simp [hL]
 
 private lemma fourierCoeffOn_finset_sum {L : ℝ} (h0L : 0 < L) (c : ℤ → ℂ) (s : Finset ℤ)
     (n : ℤ) :
-    fourierCoeffOn h0L
+    AddCircle.fourierCoeffOn h0L
       (fun x : ℝ ↦ ∑ m ∈ s, c m * Complex.exp (Complex.I * m * (2 * Real.pi * x / L))) n =
       if n ∈ s then c n else 0 := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [fourierCoeffOn_eq_integral]
+  | empty => simp [AddCircle.fourierCoeffOn_eq_integral]
   | @insert k t hkt ih =>
     have hcont_k : IntervalIntegrable
-        (fun x : ℝ ↦ c k * fourier k (x : AddCircle (L - 0))) volume 0 L :=
+        (fun x : ℝ ↦ c k * AddCircle.fourier k (x : AddCircle (L - 0))) volume 0 L :=
       (continuous_const.mul
-        ((fourier k).continuous.comp (AddCircle.continuous_mk' (L - 0)))).intervalIntegrable 0 L
+        ((AddCircle.fourier k).continuous.comp (AddCircle.continuous_mk' (L -
+          0)))).intervalIntegrable 0 L
     have hcont_t : IntervalIntegrable
         (fun x : ℝ ↦ ∑ m ∈ t, c m * Complex.exp (Complex.I * m * (2 * Real.pi * x / L)))
         volume 0 L :=
       (by fun_prop : Continuous (fun x : ℝ ↦ ∑ m ∈ t, c m *
         Complex.exp (Complex.I * m * (2 * Real.pi * x / L)))).intervalIntegrable 0 L
     rw [show (fun x : ℝ ↦ ∑ m ∈ insert k t, c m * Complex.exp (Complex.I * m *
-        (2 * Real.pi * x / L))) = fun x : ℝ ↦ c k * fourier k (x : AddCircle (L - 0)) +
+        (2 * Real.pi * x / L))) = fun x : ℝ ↦ c k * AddCircle.fourier k (x : AddCircle (L - 0)) +
           ∑ m ∈ t, c m * Complex.exp (Complex.I * m * (2 * Real.pi * x / L)) by
       ext x; rw [Finset.sum_insert hkt, fourier_coe_zero_sub_eq_exp h0L],
-      TauCeti.fourierCoeffOn_add h0L hcont_k hcont_t, fourierCoeffOn.const_mul,
+      TauCeti.fourierCoeffOn_add h0L hcont_k hcont_t, AddCircle.fourierCoeffOn_const_mul,
       TauCeti.fourierCoeffOn_fourier, ih]
     simp only [Finset.mem_insert, Pi.single_apply]
     by_cases hnk : n = k
@@ -258,7 +265,7 @@ private theorem fourierCoeffOn_of_hasSum_fourier {L : ℝ} (h0L : 0 < L) {f : �
     (hf_cont : Continuous f) (hc : Summable (fun m : ℤ ↦ ‖c m‖))
     (hf_sum : ∀ x : ℝ,
       HasSum (fun m : ℤ ↦ c m * Complex.exp (Complex.I * m * (2 * Real.pi * x / L))) (f x))
-    (n : ℤ) : fourierCoeffOn h0L f n = c n := by
+    (n : ℤ) : AddCircle.fourierCoeffOn h0L f n = c n := by
   have hunif : TendstoUniformly (fun s : Finset ℤ ↦ fun x : ℝ ↦
       ∑ m ∈ s, c m * Complex.exp (Complex.I * m * (2 * Real.pi * x / L))) f atTop := by
     rw [← (funext fun x ↦ (hf_sum x).tsum_eq :
@@ -267,7 +274,7 @@ private theorem fourierCoeffOn_of_hasSum_fourier {L : ℝ} (h0L : 0 < L) {f : �
     rw [norm_mul, show Complex.I * (m : ℂ) * (2 * (Real.pi : ℂ) * x / L) =
       ((m * (2 * Real.pi * x / L) : ℝ) : ℂ) * Complex.I by push_cast; ring,
       Complex.norm_exp_ofReal_mul_I, mul_one]
-  suffices hnorm_zero : ‖fourierCoeffOn h0L f n - c n‖ ≤ 0 by
+  suffices hnorm_zero : ‖AddCircle.fourierCoeffOn h0L f n - c n‖ ≤ 0 by
     exact sub_eq_zero.mp (norm_le_zero_iff.mp hnorm_zero)
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   rw [zero_add]
@@ -282,7 +289,7 @@ private theorem fourierCoeffOn_of_hasSum_fourier {L : ℝ} (h0L : 0 < L) {f : �
       volume 0 L :=
     (by fun_prop : Continuous (fun x : ℝ ↦ ∑ m ∈ s, c m *
       Complex.exp (Complex.I * m * (2 * Real.pi * x / L)))).intervalIntegrable 0 L
-  rw [show c n = fourierCoeffOn h0L (fun x : ℝ ↦ ∑ m ∈ s, c m *
+  rw [show c n = AddCircle.fourierCoeffOn h0L (fun x : ℝ ↦ ∑ m ∈ s, c m *
       Complex.exp (Complex.I * m * (2 * Real.pi * x / L))) n by
         rw [fourierCoeffOn_finset_sum h0L c s n]; simp [hns],
     ← TauCeti.fourierCoeffOn_sub h0L (hf_cont.intervalIntegrable 0 L) hpart_int n]
@@ -292,7 +299,7 @@ private theorem fourierCoeffOn_of_hasSum_fourier {L : ℝ} (h0L : 0 < L) {f : �
 $x \mapsto (B - \cos(2\pi x / L - \theta_0))^{-1}$ for $L > 0$ and $B > 1$. -/
 theorem fourierCoeffOn_trigResolvent {L : ℝ} (h0L : 0 < L) {B : ℝ} (hB : 1 < B)
     (θ₀ : ℝ) (n : ℤ) :
-    fourierCoeffOn h0L
+    AddCircle.fourierCoeffOn h0L
         (fun x : ℝ ↦ (((B - Real.cos (2 * Real.pi * x / L - θ₀))⁻¹ : ℝ) : ℂ)) n =
       ((trigResolventRatio B ^ n.natAbs / Real.sqrt (B ^ 2 - 1) : ℝ) : ℂ) *
         Complex.exp (-Complex.I * n * θ₀) := by
@@ -483,7 +490,7 @@ theorem tendstoUniformly_akhmedievBreather_fourier {φ : ℝ} (hφ₀ : 0 < φ) 
 $[0, \pi / \cos\phi]$ for $0 < \phi < \pi / 2$. -/
 theorem fourierCoeffOn_akhmedievBreather {φ : ℝ} (hφ₀ : 0 < φ) (hφ₁ : φ < Real.pi / 2)
     (X T t : ℝ) (n : ℤ) :
-    fourierCoeffOn (akhmedievPeriod_pos hφ₀ hφ₁) (akhmedievBreather φ X T t) n =
+    AddCircle.fourierCoeffOn (akhmedievPeriod_pos hφ₀ hφ₁) (akhmedievBreather φ X T t) n =
       akhmedievFourierCoeff φ X T t n :=
   fourierCoeffOn_of_hasSum_fourier (akhmedievPeriod_pos hφ₀ hφ₁)
     (contDiff_akhmedievBreather_space (sin_lt_one_of_mem_Ioo hφ₀ hφ₁).ne X T t).continuous

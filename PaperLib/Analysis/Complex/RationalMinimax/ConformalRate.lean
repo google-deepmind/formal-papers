@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Meromorphic.IsolatedZeros
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Contour.Cauchy.HomologyFormula
 import TauCeti.Analysis.Contour.Cycle.Circle
@@ -42,6 +43,11 @@ $\psi = \mathrm{exteriorConformalInv}\ D$.
   `Complex.not_polyBestError_decay_faster_than_sqrt_branch`.
 * `Complex.exteriorConformalMap_ball`, `Complex.jordanLevelDomain_ball`,
   `Complex.polyBestError_closedBall_inv_sub_two_rate`.
+
+## References
+
+* Lloyd N. Trefethen, *Rational approximation*, arXiv:2501.00902 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -292,19 +298,23 @@ private lemma sphere_subset_compl_closedBall {r : ℝ} (hr : 1 < r) :
     sphere (0 : ℂ) r ⊆ (closedBall (0 : ℂ) 1)ᶜ := fun _ hu ↦ by
   simpa [mem_compl_iff, mem_closedBall_zero_iff, mem_sphere_zero_iff_norm.mp hu] using hr
 
-private lemma isPiecewiseC1On_levelCurve {D : Set ℂ} (hD : TauCeti.IsJordanDomain D)
-    {r : ℝ} (hr : 1 < r) : TauCeti.IsPiecewiseC1On (levelCurve D r) 0 (2 * Real.pi) := by
-  refine TauCeti.IsPiecewiseC1On.of_contDiffOn fun t _ ↦ ?_
+private lemma contDiffOn_levelCurve {D : Set ℂ} (hD : TauCeti.IsJordanDomain D)
+    {r : ℝ} (hr : 1 < r) (a b : ℝ) : ContDiffOn ℝ 1 (levelCurve D r) (uIcc a b) := fun t _ ↦ by
   have hψ_cd : ContDiffAt ℂ 1 (exteriorConformalInv D) (circleMap 0 r t) :=
     ((exteriorConformalInv_differentiableOn hD).analyticAt
       (isClosed_closedBall.isOpen_compl.mem_nhds (sphere_subset_compl_closedBall hr
         (circleMap_mem_sphere 0 (zero_lt_one.trans hr).le t)))).contDiffAt.of_le le_top
   exact ((hψ_cd.restrict_scalars ℝ).comp t (contDiff_circleMap 0 r).contDiffAt).contDiffWithinAt
 
+private lemma isPiecewiseC1On_levelCurve {D : Set ℂ} (hD : TauCeti.IsJordanDomain D)
+    {r : ℝ} (hr : 1 < r) : TauCeti.IsPiecewiseC1On (levelCurve D r) 0 (2 * Real.pi) :=
+  TauCeti.IsPiecewiseC1On.of_contDiffOn (contDiffOn_levelCurve hD hr 0 (2 * Real.pi))
+
 private noncomputable def levelCycle {D : Set ℂ} (hD : TauCeti.IsJordanDomain D)
     {r : ℝ} (hr : 1 < r) : TauCeti.Contour.Cycle :=
-  FreeAbelianGroup.of (TauCeti.Contour.PiecewiseC1ClosedCurve.of (levelCurve D r)
-    (isPiecewiseC1On_levelCurve hD hr) (by simp [levelCurve, circleMap]))
+  FreeAddCommGroup.of (TauCeti.Contour.AbsolutelyContinuousClosedCurve.of (levelCurve D r)
+    (contDiffOn_levelCurve hD hr 0 (2 * Real.pi)).absolutelyContinuousOnInterval
+    (by simp [levelCurve, circleMap]))
 
 private lemma trace_levelCycle {D : Set ℂ} (hD : TauCeti.IsJordanDomain D)
     {r : ℝ} (hr : 1 < r) :
@@ -360,15 +370,8 @@ private lemma windingNumber_levelCycle_eq_one {D : Set ℂ} (hD : TauCeti.IsJord
     have hγ_avoid : ∀ t : ℝ, γ t ≠ p := fun t htp ↦
       htrace_disj.notMem_of_mem_left (subset_closure hp) (trace_levelCycle hD hr ▸
         ⟨circleMap 0 r t, circleMap_mem_sphere 0 (zero_lt_one.trans hr).le t, htp⟩)
-    have hγ_pw1 : TauCeti.IsPiecewiseC1On γ (-Real.pi) Real.pi := by
-      refine TauCeti.IsPiecewiseC1On.of_contDiffOn fun t _ ↦ ?_
-      have hcm := sphere_subset_compl_closedBall hr
-        (circleMap_mem_sphere 0 (zero_lt_one.trans hr).le t)
-      have hψ_cd : ContDiffAt ℂ 1 (exteriorConformalInv D) (circleMap 0 r t) :=
-        ((exteriorConformalInv_differentiableOn hD).analyticAt
-          (isClosed_closedBall.isOpen_compl.mem_nhds hcm)).contDiffAt.of_le le_top
-      exact ((hψ_cd.restrict_scalars ℝ).comp t
-        (contDiff_circleMap 0 r).contDiffAt).contDiffWithinAt
+    have hγ_pw1 : TauCeti.IsPiecewiseC1On γ (-Real.pi) Real.pi :=
+      TauCeti.IsPiecewiseC1On.of_contDiffOn (contDiffOn_levelCurve hD hr (-Real.pi) Real.pi)
     have hγ_pw2 := isPiecewiseC1On_levelCurve hD hr
     rw [unitCircleWindingNumber_def, hγ_eq] at hp_raw
     rw [levelCycle, TauCeti.Contour.Cycle.windingNumber_of_raw,

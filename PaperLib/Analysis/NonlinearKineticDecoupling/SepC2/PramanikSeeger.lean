@@ -122,21 +122,9 @@ private noncomputable def curveShearCLE (k : ℕ) (s a₁ : ℝ) (hs : s = 1 ∨
           · intro j
             simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, Fin.snoc_castSucc,
               RingHom.id_apply] }
-  ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun ζ ↦ by
-      have h0 : (fwd ζ) 0 = ζ 0 := by simp [fwd, Fin.castSucc_zero]
-      have hlast : (fwd ζ) (Fin.last (k + 1)) = s * (ζ (Fin.last (k + 1)) + a₁ * ζ 0) := by
-        simp [fwd]
-      ext i; refine Fin.lastCases ?_ ?_ i
-      · simp only [bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
-          Fin.snoc_last, h0, hlast]
-        calc s * (s * (ζ (Fin.last (k + 1)) + a₁ * ζ 0)) - a₁ * ζ 0
-            = (s * s) * (ζ (Fin.last (k + 1)) + a₁ * ζ 0) - a₁ * ζ 0 := by ring
-          _ = ζ (Fin.last (k + 1)) := by rw [hs2]; ring
-      · intro j
-        simp only [bwd, fwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
-          Fin.snoc_castSucc])
-    (fun ξ ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (ContinuousLinearMap.ext fun ξ ↦ by
+      change fwd (bwd ξ) = ξ
       have h0 : (bwd ξ) 0 = ξ 0 := by simp [bwd, Fin.castSucc_zero]
       have hlast : (bwd ξ) (Fin.last (k + 1)) = s * ξ (Fin.last (k + 1)) - a₁ * ξ 0 := by
         simp [bwd]
@@ -148,6 +136,20 @@ private noncomputable def curveShearCLE (k : ℕ) (s a₁ : ℝ) (hs : s = 1 ∨
           _ = ξ (Fin.last (k + 1)) := by rw [hs2, one_mul]
       · intro j
         simp only [fwd, bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+          Fin.snoc_castSucc])
+    (ContinuousLinearMap.ext fun ζ ↦ by
+      change bwd (fwd ζ) = ζ
+      have h0 : (fwd ζ) 0 = ζ 0 := by simp [fwd, Fin.castSucc_zero]
+      have hlast : (fwd ζ) (Fin.last (k + 1)) = s * (ζ (Fin.last (k + 1)) + a₁ * ζ 0) := by
+        simp [fwd]
+      ext i; refine Fin.lastCases ?_ ?_ i
+      · simp only [bwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+          Fin.snoc_last, h0, hlast]
+        calc s * (s * (ζ (Fin.last (k + 1)) + a₁ * ζ 0)) - a₁ * ζ 0
+            = (s * s) * (ζ (Fin.last (k + 1)) + a₁ * ζ 0) - a₁ * ζ 0 := by ring
+          _ = ζ (Fin.last (k + 1)) := by rw [hs2]; ring
+      · intro j
+        simp only [bwd, fwd, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
           Fin.snoc_castSucc])
 
 private lemma curveShearCLE_horiz {k : ℕ} (s a₁ : ℝ) (hs : s = 1 ∨ s = -1)

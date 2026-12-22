@@ -33,6 +33,11 @@ in-degrees and out-degrees, handshaking identities, Hall-type lower-bound orient
   `Hypergraph.exists_orientation_div_maxRank_le_indegree`,
   `Hypergraph.IsUniform.exists_orientation_div_le_indegree`: Hall-type orientation existence and
   degree-division in-degree lower bounds.
+
+## References
+
+* Karolína Hylasová, Tomáš Kaiser, *Hypertree shrinking avoiding low degree vertices*,
+  arXiv:2405.02049 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,25 +66,25 @@ namespace Orientation
 /-- Every head vertex assigned by an orientation of `H` lies in the vertex set `V(H)`. -/
 theorem head_mem_vertexSet {H : Hypergraph V} (o : H.Orientation) (e : E(H)) :
     o.head e ∈ V(H) :=
-  H.mem_vertexSet_of_mem_edgeSet e.2 (o.head_mem e)
+  H.mem_vertexSet_of_mem_edgeSet e.property (o.head_mem e)
 
 /-- The unique orientation of a hypergraph with empty hyperedge set `E(H) = ∅`. -/
 def ofEmpty {H : Hypergraph V} (hE : E(H) = ∅) : H.Orientation where
-  head e := False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.1 e.2)
-  head_mem e := False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.1 e.2)
+  head e := False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.val e.property)
+  head_mem e := False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.val e.property)
 
 /-- Definitional unfolding of `Hypergraph.Orientation.ofEmpty`. -/
 lemma ofEmpty_def {H : Hypergraph V} (hE : E(H) = ∅) :
     ofEmpty hE =
-      ⟨fun e ↦ False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.1 e.2),
-       fun e ↦ False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.1 e.2)⟩ := by rfl
+      ⟨fun e ↦ False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.val e.property),
+       fun e ↦ False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.val e.property)⟩ := by rfl
 
 /-- Any hypergraph with `E(H) = ∅` has at most one orientation. -/
 theorem subsingleton_of_edgeSet_empty {H : Hypergraph V} (hE : E(H) = ∅) :
     Subsingleton H.Orientation :=
   ⟨fun o₁ o₂ ↦ by
     ext e
-    exact False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.1 e.2)⟩
+    exact False.elim (Set.eq_empty_iff_forall_notMem.mp hE e.val e.property)⟩
 
 /-- Every orientation of a hypergraph with `E(H) = ∅` equals `Orientation.ofEmpty hE`. -/
 theorem eq_ofEmpty {H : Hypergraph V} (hE : E(H) = ∅) (o : H.Orientation) :
@@ -109,7 +114,7 @@ theorem indegree_of_edgeSet_empty {H : Hypergraph V} (hE : E(H) = ∅) (o : H.Or
     (v : V) : o.indegree v = 0 := by
   have hempty : {e : E(H) | o.head e = v} = ∅ := by
     ext e
-    exact absurd e.2 (Set.eq_empty_iff_forall_notMem.mp hE e.1)
+    exact absurd e.property (Set.eq_empty_iff_forall_notMem.mp hE e.val)
   rw [indegree_def, hempty, Set.ncard_empty]
 
 /-- When `E(H) = ∅`, every vertex has out-degree `0` under any orientation of `H`. -/
@@ -117,7 +122,7 @@ theorem outdegree_of_edgeSet_empty {H : Hypergraph V} (hE : E(H) = ∅) (o : H.O
     (v : V) : o.outdegree v = 0 := by
   have hempty : {e : E(H) | v ∈ (e : Set V) ∧ o.head e ≠ v} = ∅ := by
     ext e
-    exact absurd e.2 (Set.eq_empty_iff_forall_notMem.mp hE e.1)
+    exact absurd e.property (Set.eq_empty_iff_forall_notMem.mp hE e.val)
   rw [outdegree_def, hempty, Set.ncard_empty]
 
 /-- Every vertex outside `V(H)` has in-degree `0` under any orientation of `H`. -/
@@ -137,7 +142,7 @@ theorem outdegree_eq_zero_of_notMem {H : Hypergraph V} (o : H.Orientation) {v : 
     ext e
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
     rintro ⟨hve, -⟩
-    exact hv (H.mem_vertexSet_of_mem_edgeSet e.2 hve)
+    exact hv (H.mem_vertexSet_of_mem_edgeSet e.property hve)
   rw [outdegree_def, hempty, Set.ncard_empty]
 
 /-- At any vertex `v` with finitely many incident hyperedges, the orientation in-degree and
@@ -279,7 +284,7 @@ theorem nonempty_orientation_iff (H : Hypergraph V) :
     exact ⟨o.head ⟨e, he⟩, o.head_mem ⟨e, he⟩⟩
   · intro hne
     rw [hasNonemptyEdges_def] at hne
-    exact ⟨⟨fun e ↦ (hne e.1 e.2).choose, fun e ↦ (hne e.1 e.2).choose_spec⟩⟩
+    exact ⟨⟨fun e ↦ (hne e.val e.property).choose, fun e ↦ (hne e.val e.property).choose_spec⟩⟩
 
 /-- If `∅ ∈ E(H)`, then `H` has no orientation (`IsEmpty H.Orientation`). -/
 theorem isEmpty_orientation_of_empty_mem {H : Hypergraph V} (he : ∅ ∈ E(H)) :
@@ -470,7 +475,7 @@ theorem exists_orientation_le_indegree {H : Hypergraph V} (hV : V(H).Finite)
   obtain ⟨W, hdisj, hsub, hcard⟩ :=
     Finset.exists_pairwiseDisjoint_subset_card_eq_of_sum_le hhall
   let headFn : E(H) → V := fun e ↦
-    if h : ∃ v ∈ S, (e : Set V) ∈ W v then h.choose else (hne e.1 e.2).choose
+    if h : ∃ v ∈ S, (e : Set V) ∈ W v then h.choose else (hne e.val e.property).choose
   have hhead_mem : ∀ e : E(H), headFn e ∈ (e : Set V) := by
     intro e
     dsimp only [headFn]
@@ -479,7 +484,7 @@ theorem exists_orientation_le_indegree {H : Hypergraph V} (hV : V(H).Finite)
       have heW : (e : Set V) ∈ W h.choose := h.choose_spec.2
       have heA : (e : Set V) ∈ Avail h.choose := hsub h.choose hvS heW
       exact (Finset.mem_filter.mp heA).2
-    · exact (hne e.1 e.2).choose_spec
+    · exact (hne e.val e.property).choose_spec
   let o : H.Orientation := ⟨headFn, hhead_mem⟩
   refine ⟨o, fun v hv ↦ ?_⟩
   have hvS : v ∈ S := hV.mem_toFinset.mpr hv
@@ -497,7 +502,7 @@ theorem exists_orientation_le_indegree {H : Hypergraph V} (hV : V(H).Finite)
       exact Finset.disjoint_left.mp (hdisj h.choose_spec.1 hvS hne_uv) h.choose_spec.2 heW
     · next h => exact absurd hex h
   have hfin_img : (Subtype.val '' E_v).Finite :=
-    (H.finite_edgeSet_of_finite_vertexSet hV).subset (fun _ ⟨e, _, he⟩ ↦ he ▸ e.2)
+    (H.finite_edgeSet_of_finite_vertexSet hV).subset (fun _ ⟨e, _, he⟩ ↦ he ▸ e.property)
   calc
     f v = #(W v) := (hcard v hvS).symm
     _ = (W v : Set (Set V)).ncard := (Set.ncard_coe_finset (W v)).symm
@@ -534,7 +539,7 @@ theorem maxRank_le_iff_forall_ncard_le {H : Hypergraph V} (hV : V(H).Finite) {k 
     rw [maxRank_def]
     by_cases hne : E(H).Nonempty
     · exact csSup_le (hne.image Set.ncard) fun _ ⟨e, he, hEq⟩ ↦ hEq ▸ hle e he
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, Set.image_empty, csSup_empty]
+    · rw [Set.not_nonempty_iff_eq_empty.mp hne, Set.image_empty, sSup_empty]
       exact Nat.zero_le k
 
 /-- **Degree-division orientation theorem.** If `V(H)` is finite, `H` has nonempty hyperedges,

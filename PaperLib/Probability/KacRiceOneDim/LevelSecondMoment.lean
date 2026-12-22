@@ -42,6 +42,12 @@ sample-path and `C²` covariance regularity, publicly re-exporting
   `integral_ncard_levelSet_sq_sub_Icc_eq`, `variance_ncard_levelSet_Icc_eq`,
   `variance_ncard_levelSet_Icc_eq_prod`, `variance_ncard_levelSet_Ioc_eq`,
   `exists_variance_ncard_upcrossing_cubic_witness`
+
+## References
+
+* Shivang Rawat, Flaviano Morone, David J. Heeger, Stefano Martiniani, *Exact Variance and Fano
+  Factor for Arbitrary Level Crossings in Stationary Gaussian Processes*, arXiv:2605.25278
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

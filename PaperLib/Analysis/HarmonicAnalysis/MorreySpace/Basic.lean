@@ -4,6 +4,7 @@ public import TauCeti.MeasureTheory.Function.Campanato
 
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -315,10 +316,12 @@ theorem memMorrey_zero_growth_iff_memLp [Nonempty X]
     MemMorrey μ p 0 f ↔ MemLp f (ENNReal.ofReal p) μ := by
   constructor
   · rintro ⟨hf, hfin⟩
-    exact memLp_iff.mpr (by rwa [← eMorreySeminorm_zero_growth_eq_eLpNorm μ hp hf])
+    exact (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp)).mpr
+      (by rwa [← eMorreySeminorm_zero_growth_eq_eLpNorm μ hp hf])
   · intro h
     exact ⟨h.aestronglyMeasurable,
-      by rwa [eMorreySeminorm_zero_growth_eq_eLpNorm μ hp h.aestronglyMeasurable, ← memLp_iff]⟩
+      by rwa [eMorreySeminorm_zero_growth_eq_eLpNorm μ hp h.aestronglyMeasurable,
+        ← memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp)]⟩
 
 /-- Open-ball lower bound for `eMorreySeminormPow`: replacing closed balls by open balls does not
 increase the Morrey `p`-power functional. -/
@@ -389,7 +392,7 @@ theorem campanatoSeminormPow_univ_le_eMorreySeminormPow {G : Type*} [NormedAddCo
   have hf_on : IntegrableOn f (closedBall x r) μ :=
     hf.integrableOn_isCompact (isCompact_closedBall x r)
   have hosc := TauCeti.eLpNorm_sub_setAverage_le (μ := μ) (f := f) (s := closedBall x r) hQ_fin
-    hp_enn ENNReal.ofReal_ne_top 0
+    hp_enn 0
   have hsub_meas : AEStronglyMeasurable (fun y ↦ f y - ⨍ z in closedBall x r, f z ∂μ)
       (μ.restrict (closedBall x r)) := hf_on.aestronglyMeasurable.sub aestronglyMeasurable_const
   have hosc_pow : ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ^ p ∂μ ≤
@@ -444,8 +447,9 @@ private lemma ae_exists_tendsto_le_morrey {G : Type*} [TopologicalSpace G]
       refine ne_top_of_le_ne_top (ENNReal.div_ne_top hM_top hr_ne0)
         ((ENNReal.le_div_iff_mul_le (.inl hr_ne0) (.inl ENNReal.ofReal_ne_top)).mpr ?_)
       rwa [mul_comm]
+    have : IsFiniteMeasure (μ.withDensity g_N) := isFiniteMeasure_withDensity hg_fin
     filter_upwards [ae_restrict_of_ae
-      (IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_closedBall μ hg_meas hg_fin),
+      (IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_closedBall μ hg_meas),
       ae_restrict_mem measurableSet_ball] with x hx_tend hx_ball
     have hx_in : x ∈ B_N :=
       closedBall_subset_closedBall (by linarith) (ball_subset_closedBall hx_ball)

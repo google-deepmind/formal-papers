@@ -53,6 +53,8 @@ $$S^*(q; a, h, m, u) = \sum_{\substack{0 \le c < q \\ \gcd(c, q) = 1}}
 
 All declarations are proved under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

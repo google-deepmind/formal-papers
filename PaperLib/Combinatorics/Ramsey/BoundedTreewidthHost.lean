@@ -362,20 +362,20 @@ theorem exists_edgeless_ramsey_host_of_maxDegree_zero_or_treewidth_zero.{u} (k n
 
 /-- The matching graph on `Fin (2 * M)` consisting of `M` disjoint edges `{2 * j, 2 * j + 1}`. -/
 private def matchingGraph (M : ℕ) : SimpleGraph (Fin (2 * M)) where
-  Adj x y := x ≠ y ∧ x.1 / 2 = y.1 / 2
+  Adj x y := x ≠ y ∧ x.val / 2 = y.val / 2
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 private lemma matchingGraph_ncard_neighborSet_le_one {M : ℕ} (v : Fin (2 * M)) :
     ((matchingGraph M).neighborSet v).ncard ≤ 1 := by
-  let w : Fin (2 * M) := ⟨2 * (v.1 / 2) + (1 - v.1 % 2), by omega⟩
+  let w : Fin (2 * M) := ⟨2 * (v.val / 2) + (1 - v.val % 2), by omega⟩
   have hsub : (matchingGraph M).neighborSet v ⊆ {w} := by
     intro u hu
-    obtain ⟨hne, hdiv⟩ : v ≠ u ∧ v.1 / 2 = u.1 / 2 := hu
-    have hne_val : v.1 ≠ u.1 := fun h ↦ hne (Fin.ext h)
+    obtain ⟨hne, hdiv⟩ : v ≠ u ∧ v.val / 2 = u.val / 2 := hu
+    have hne_val : v.val ≠ u.val := fun h ↦ hne (Fin.ext h)
     rw [Set.mem_singleton_iff]
     apply Fin.ext
-    change u.1 = 2 * (v.1 / 2) + (1 - v.1 % 2)
+    change u.val = 2 * (v.val / 2) + (1 - v.val % 2)
     omega
   exact (Set.ncard_le_ncard hsub).trans (by simp)
 
@@ -391,10 +391,10 @@ private lemma eq_of_adj_of_ncard_neighborSet_le_one {V : Type*} [Finite V] {H : 
 private lemma ncard_neighborSet_induce_le_one {V : Type*} [Finite V] {H : SimpleGraph V}
     (T : Set V) (hdeg : ∀ u : V, (H.neighborSet u).ncard ≤ 1) (u : T) :
     ((H.induce T).neighborSet u).ncard ≤ 1 := by
-  have himg : Subtype.val '' ((H.induce T).neighborSet u) ⊆ H.neighborSet u.1 := by
+  have himg : Subtype.val '' ((H.induce T).neighborSet u) ⊆ H.neighborSet u.val := by
     rintro _ ⟨w, hw, rfl⟩; exact hw
   exact (Set.ncard_image_of_injective _ Subtype.coe_injective).symm ▸
-    (Set.ncard_le_ncard himg (Set.toFinite _)).trans (hdeg u.1)
+    (Set.ncard_le_ncard himg (Set.toFinite _)).trans (hdeg u.val)
 
 /-- Every finite graph `H` on at most `n` vertices with maximum degree at most `1` embeds into any
 graph `G` containing `n` vertex-disjoint edges. -/
@@ -450,11 +450,11 @@ private lemma isContained_of_disjoint_edges_of_maxDegree_one :
         obtain ⟨f'⟩ := isContained_of_disjoint_edges_of_maxDegree_one n p' hp'
           (H.induce T) hcardT (ncard_neighborSet_induce_le_one T hdeg)
         let f : V → W := fun x ↦
-          if hx0 : x = u₀ then a₀ else if hx1 : x = v₀ then b₀ else (f' ⟨x, ⟨hx0, hx1⟩⟩).1
+          if hx0 : x = u₀ then a₀ else if hx1 : x = v₀ then b₀ else (f' ⟨x, ⟨hx0, hx1⟩⟩).val
         have hf_u₀ : f u₀ = a₀ := by simp [f]
         have hf_v₀ : f v₀ = b₀ := by simp [f, hne_uv₀.symm]
         have hf_ne {x : V} (hx0 : x ≠ u₀) (hx1 : x ≠ v₀) :
-            f x = (f' ⟨x, ⟨hx0, hx1⟩⟩).1 := by simp [f, hx0, hx1]
+            f x = (f' ⟨x, ⟨hx0, hx1⟩⟩).val := by simp [f, hx0, hx1]
         have hfinj : Function.Injective f := by
           intro x y hxy
           by_cases hx0 : x = u₀
@@ -463,20 +463,20 @@ private lemma isContained_of_disjoint_edges_of_maxDegree_one :
             · by_cases hy1 : y = v₀
               · rw [hx0, hy1, hf_u₀, hf_v₀] at hxy; exact absurd hxy hne_ab₀
               · rw [hx0, hf_u₀, hf_ne hy0 hy1] at hxy
-                exact absurd hxy.symm (f' ⟨y, ⟨hy0, hy1⟩⟩).2.1
+                exact absurd hxy.symm (f' ⟨y, ⟨hy0, hy1⟩⟩).property.1
           · by_cases hy0 : y = u₀
             · by_cases hx1 : x = v₀
               · rw [hx1, hy0, hf_v₀, hf_u₀] at hxy; exact absurd hxy.symm hne_ab₀
               · rw [hy0, hf_ne hx0 hx1, hf_u₀] at hxy
-                exact absurd hxy (f' ⟨x, ⟨hx0, hx1⟩⟩).2.1
+                exact absurd hxy (f' ⟨x, ⟨hx0, hx1⟩⟩).property.1
             · by_cases hx1 : x = v₀
               · by_cases hy1 : y = v₀
                 · exact hx1.trans hy1.symm
                 · rw [hx1, hf_v₀, hf_ne hy0 hy1] at hxy
-                  exact absurd hxy.symm (f' ⟨y, ⟨hy0, hy1⟩⟩).2.2
+                  exact absurd hxy.symm (f' ⟨y, ⟨hy0, hy1⟩⟩).property.2
               · by_cases hy1 : y = v₀
                 · rw [hy1, hf_ne hx0 hx1, hf_v₀] at hxy
-                  exact absurd hxy (f' ⟨x, ⟨hx0, hx1⟩⟩).2.2
+                  exact absurd hxy (f' ⟨x, ⟨hx0, hx1⟩⟩).property.2
                 · rw [hf_ne hx0 hx1, hf_ne hy0 hy1] at hxy
                   exact congrArg Subtype.val (f'.injective (Subtype.ext hxy))
         refine ⟨⟨⟨f, fun {x y} hxy ↦ ?_⟩, hfinj⟩⟩
@@ -505,13 +505,13 @@ private lemma isContained_of_disjoint_edges_of_maxDegree_one :
           omega
         obtain ⟨f'⟩ := isContained_of_disjoint_edges_of_maxDegree_one n p' hp'
           (H.induce T) hcardT (ncard_neighborSet_induce_le_one T hdeg)
-        let f : V → W := fun x ↦ if hx : x = u₀ then a₀ else (f' ⟨x, hx⟩).1
+        let f : V → W := fun x ↦ if hx : x = u₀ then a₀ else (f' ⟨x, hx⟩).val
         have hfinj : Function.Injective f := by
           intro x y hxy
           by_cases hx : x = u₀ <;> by_cases hy : y = u₀
           · exact hx.trans hy.symm
-          · simp only [f, hx, hy, ↓reduceDIte] at hxy; exact absurd hxy.symm (f' ⟨y, hy⟩).2.1
-          · simp only [f, hx, hy, ↓reduceDIte] at hxy; exact absurd hxy (f' ⟨x, hx⟩).2.1
+          · simp only [f, hx, hy, ↓reduceDIte] at hxy; exact absurd hxy.symm (f' ⟨y, hy⟩).property.1
+          · simp only [f, hx, hy, ↓reduceDIte] at hxy; exact absurd hxy (f' ⟨x, hx⟩).property.1
           · simp only [f, hx, hy, ↓reduceDIte] at hxy
             exact congrArg Subtype.val (f'.injective (Subtype.ext hxy))
         refine ⟨⟨⟨f, fun {x y} hxy ↦ ?_⟩, hfinj⟩⟩
@@ -540,13 +540,13 @@ theorem exists_boundedDegree_ramsey_host_maxDegree_one.{u} (k n : ℕ) (hk : 1 �
   · have h2 := ncard_edgeSet_le_mul_of_ncard_neighborSet_le (matchingGraph M)
       matchingGraph_ncard_neighborSet_le_one
     omega
-  · let e₀ : Fin M → Fin (2 * M) := fun j ↦ ⟨2 * j.1, by omega⟩
-    let e₁ : Fin M → Fin (2 * M) := fun j ↦ ⟨2 * j.1 + 1, by omega⟩
+  · let e₀ : Fin M → Fin (2 * M) := fun j ↦ ⟨2 * j.val, by omega⟩
+    let e₁ : Fin M → Fin (2 * M) := fun j ↦ ⟨2 * j.val + 1, by omega⟩
     have hadj : ∀ j : Fin M, (matchingGraph M).Adj (e₀ j) (e₁ j) := fun j ↦ by
       refine ⟨fun h ↦ ?_, ?_⟩
-      · have : 2 * j.1 = 2 * j.1 + 1 := congrArg Fin.val h
+      · have : 2 * j.val = 2 * j.val + 1 := congrArg Fin.val h
         omega
-      · change (2 * j.1) / 2 = (2 * j.1 + 1) / 2
+      · change (2 * j.val) / 2 = (2 * j.val + 1) / 2
         omega
     let col : Fin M → Fin k := fun j ↦ c.get (e₀ j) (e₁ j) (hadj j)
     have hex : ∃ i : Fin k, n ≤ #(Finset.univ.filter (fun j : Fin M ↦ col j = i)) := by
@@ -571,21 +571,21 @@ theorem exists_boundedDegree_ramsey_host_maxDegree_one.{u} (k n : ℕ) (hk : 1 �
     let embIdx : Fin n ↪ Fin M :=
       (S.equivFinOfCardEq hS_card).symm.toEmbedding.trans (Function.Embedding.subtype _)
     have hcol : ∀ r : Fin n, col (embIdx r) = i := fun r ↦ by
-      have hmem : embIdx r ∈ S := (S.equivFinOfCardEq hS_card).symm r |>.2
+      have hmem : embIdx r ∈ S := (S.equivFinOfCardEq hS_card).symm r |>.property
       exact (Finset.mem_filter.mp (hS_sub hmem)).2
     let p : Fin n × Bool ↪ Fin (2 * M) :=
       { toFun := fun ⟨r, b⟩ ↦ if b then e₁ (embIdx r) else e₀ (embIdx r)
         inj' := by
           rintro ⟨r₁, b₁⟩ ⟨r₂, b₂⟩ heq
           cases b₁ <;> cases b₂
-          · have hval : 2 * (embIdx r₁).1 = 2 * (embIdx r₂).1 := congrArg Fin.val heq
+          · have hval : 2 * (embIdx r₁).val = 2 * (embIdx r₂).val := congrArg Fin.val heq
             have hr : r₁ = r₂ := embIdx.injective (Fin.ext (by omega))
             exact Prod.ext hr rfl
-          · have hval : 2 * (embIdx r₁).1 = 2 * (embIdx r₂).1 + 1 := congrArg Fin.val heq
+          · have hval : 2 * (embIdx r₁).val = 2 * (embIdx r₂).val + 1 := congrArg Fin.val heq
             omega
-          · have hval : 2 * (embIdx r₁).1 + 1 = 2 * (embIdx r₂).1 := congrArg Fin.val heq
+          · have hval : 2 * (embIdx r₁).val + 1 = 2 * (embIdx r₂).val := congrArg Fin.val heq
             omega
-          · have hval : 2 * (embIdx r₁).1 + 1 = 2 * (embIdx r₂).1 + 1 := congrArg Fin.val heq
+          · have hval : 2 * (embIdx r₁).val + 1 = 2 * (embIdx r₂).val + 1 := congrArg Fin.val heq
             have hr : r₁ = r₂ := embIdx.injective (Fin.ext (by omega))
             exact Prod.ext hr rfl }
     have hp : ∀ r : Fin n, (c.labelGraph i).Adj (p (r, false)) (p (r, true)) := fun r ↦
@@ -907,7 +907,7 @@ theorem not_forall_edgeLabeling_fin_zero_bot {V : Type*}
     (P : (⊥ : SimpleGraph V).EdgeLabeling (Fin 0) → Fin 0 → Prop) :
     ¬ ∀ c : (⊥ : SimpleGraph V).EdgeLabeling (Fin 0), ∃ i : Fin 0, P c i := by
   intro h
-  obtain ⟨i, -⟩ := h (fun e ↦ False.elim (by simpa using e.2))
+  obtain ⟨i, -⟩ := h (fun e ↦ False.elim (by simpa using e.property))
   exact i.elim0
 
 /-- Over the empty palette `Fin 0`, a host graph `G` is edge-Ramsey for `H` if and only if `G` has

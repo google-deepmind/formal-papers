@@ -35,6 +35,11 @@ bijective pushforwards, and Fubini products on Cartesian products.
   `Order.Ideal.not_isPIdeal_fubiniProd`, `Order.Ideal.isPIdeal_bot_fubiniProd`,
   `Order.Ideal.isCountablyGenerated_fubiniProd_bot_finite`,
   `Order.Ideal.not_isCountablyGenerated_bot_fubiniProd_finite`.
+
+## References
+
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +125,7 @@ theorem not_isFree_bot (α : Type*) : ¬ (⊥ : Order.Ideal (Set α)).IsFree := 
   obtain ⟨x⟩ := (inferInstance : Nonempty α)
   have hx := h.singleton_mem x
   rw [← principal_bot, bot_eq_empty, mem_principal, subset_empty_iff] at hx
-  exact singleton_ne_empty x hx
+  exact (singleton_nonempty x).ne_empty hx
 
 /-- Negative witness: the top ideal $\top = \mathcal{P}(\alpha)$ is never free on any type
 $\alpha$. -/
@@ -497,7 +502,7 @@ theorem mem_fubiniProd_bot_right_iff {I : Order.Ideal (Set α)} {A : Set (α × 
   have hset : {x : α | Prod.mk x ⁻¹' A ∉ (⊥ : Order.Ideal (Set β))} = Prod.fst '' A := by
     ext x
     simp only [mem_ofPred_eq, ← principal_bot, bot_eq_empty, mem_principal, subset_empty_iff,
-      ← nonempty_iff_ne_empty, Set.Nonempty, mem_preimage, mem_image, Prod.exists,
+      ne_empty_iff_nonempty, Set.Nonempty, mem_preimage, mem_image, Prod.exists,
       exists_and_right, exists_eq_right]
   rw [hset]
 
@@ -618,10 +623,10 @@ theorem isTall_fubiniProd_right {I : Order.Ideal (Set α)} {J : Order.Ideal (Set
           eq_empty_of_forall_notMem fun _ ⟨_, _, heq⟩ ↦ hne (Prod.mk.inj heq).1.symm
         rw [h0]; exact J.bot_mem
     rw [hem]; exact I.bot_mem
-  · have hex_y : ∀ x : Prod.fst '' A, ∃ y : β, (x.1, y) ∈ A := fun x ↦
-      let ⟨⟨_, y⟩, hxy, heq⟩ := x.2; ⟨y, heq ▸ hxy⟩
+  · have hex_y : ∀ x : Prod.fst '' A, ∃ y : β, (x.val, y) ∈ A := fun x ↦
+      let ⟨⟨_, y⟩, hxy, heq⟩ := x.property; ⟨y, heq ▸ hxy⟩
     choose f hf using hex_y
-    let g : Prod.fst '' A → α × β := fun x ↦ (x.1, f x)
+    let g : Prod.fst '' A → α × β := fun x ↦ (x.val, f x)
     have hg_inj : Injective g := fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1
     have : Infinite (Prod.fst '' A) := (not_finite.mp hp).to_subtype
     refine ⟨range g, ?_, infinite_range_of_injective hg_inj, by rintro _ ⟨x, rfl⟩; exact hf x⟩
@@ -658,10 +663,10 @@ theorem isTall_fubiniProd_finite (α β : Type*) :
     have h0 : Prod.mk x ⁻¹' (Prod.mk x₀ '' (Prod.mk x₀ ⁻¹' A)) = ∅ :=
       eq_empty_of_forall_notMem fun _ ⟨_, _, heq⟩ ↦ hne (Prod.mk.inj heq).1.symm
     exact hx (h0 ▸ (PaperLib.Order.Ideal.finite β).bot_mem)
-  · have hex_y : ∀ x : Prod.fst '' A, ∃ y : β, (x.1, y) ∈ A := fun x ↦
-      let ⟨⟨_, y⟩, hxy, heq⟩ := x.2; ⟨y, heq ▸ hxy⟩
+  · have hex_y : ∀ x : Prod.fst '' A, ∃ y : β, (x.val, y) ∈ A := fun x ↦
+      let ⟨⟨_, y⟩, hxy, heq⟩ := x.property; ⟨y, heq ▸ hxy⟩
     choose f hf using hex_y
-    let g : Prod.fst '' A → α × β := fun x ↦ (x.1, f x)
+    let g : Prod.fst '' A → α × β := fun x ↦ (x.val, f x)
     have hg_inj : Injective g := fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1
     have : Infinite (Prod.fst '' A) := (not_finite.mp hp).to_subtype
     refine ⟨range g, ?_, infinite_range_of_injective hg_inj, by rintro _ ⟨x, rfl⟩; exact hf x⟩

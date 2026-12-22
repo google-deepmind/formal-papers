@@ -756,7 +756,7 @@ theorem surjective_hilbert90Hom {K : Type*} [Field K] (a b : K)
     [Fact (∀ r : K, r ^ 2 ≠ a + b * r)] :
     Function.Surjective (hilbert90Hom (R := K) a b) := by
   intro u
-  have hu : norm (u : QuadraticAlgebra K a b) = 1 := norm_eq_one_iff_mem_unitary.mpr u.2
+  have hu : norm (u : QuadraticAlgebra K a b) = 1 := norm_eq_one_iff_mem_unitary.mpr u.property
   obtain ⟨z, hz, hdiv⟩ := exists_div_star_eq_of_norm_eq_one hu
   refine ⟨Units.mk0 z hz, ?_⟩
   apply Subtype.ext

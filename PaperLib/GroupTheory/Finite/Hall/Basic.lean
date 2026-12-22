@@ -136,7 +136,7 @@ theorem isHallPiSubgroup_iff_factorization [DecidablePred (· ∈ π)] :
     · have hndvd : ¬ p ∣ H.index := hH.not_dvd_index hp hpπ
       have h0 : H.index.factorization p = 0 := Nat.factorization_eq_zero_of_not_dvd hndvd
       have hadd := DFunLike.congr_fun hmul p
-      simp only [Finsupp.add_apply, h0, add_zero] at hadd
+      simp only [add_apply, h0, add_zero] at hadd
       exact hadd.symm
     · have hndvd : ¬ p ∣ Nat.card H := fun hdvd ↦
         hpπ ((isPiGroup_iff_prime_dvd_card.mp hH.1) p hp hdvd)
@@ -151,7 +151,7 @@ theorem isHallPiSubgroup_iff_factorization [DecidablePred (· ∈ π)] :
       omega
     · have hpos : 0 < H.index.factorization p := hp.factorization_pos_of_dvd hindH hdvd
       have hadd := DFunLike.congr_fun hmul p
-      rw [Finsupp.add_apply, hfac p hp, ite_eq_left hpπ] at hadd
+      rw [add_apply, hfac p hp, ite_eq_left hpπ] at hadd
       omega
 
 /-- The cardinality of any Hall $\pi$-subgroup $H \le G$ equals the $\pi$-part
@@ -247,16 +247,16 @@ theorem IsComplement'.exists_conj_eq_of_isMulCommutative_of_coprime {G : Type*} 
     have hstab : N.IsComplement' (stabilizer G α) := isComplement'_stabilizer_of_coprime hcop
     refine le_antisymm hle (fun g hg ↦ ?_)
     obtain ⟨⟨n, k⟩, rfl⟩ := hK.2 g
-    have hk_mem : (k : G) ∈ stabilizer G α := hle k.2
+    have hk_mem : (k : G) ∈ stabilizer G α := hle k.property
     have hn_mem : (n : G) ∈ stabilizer G α := by
       simpa using (stabilizer G α).mul_mem hg ((stabilizer G α).inv_mem hk_mem)
     have hn_disj : (n : G) = 1 :=
-      Subgroup.disjoint_def.mp hstab.disjoint n.2 hn_mem
+      Subgroup.disjoint_def.mp hstab.disjoint n.property hn_mem
     simp [hn_disj]
   obtain ⟨α₁, rfl⟩ := eq_stab K₁ h₁
   obtain ⟨α₂, rfl⟩ := eq_stab K₂ h₂
   obtain ⟨n, hn⟩ := Subgroup.exists_smul_eq hcop α₁ α₂
-  refine ⟨n, n.2, ?_⟩
+  refine ⟨n, n.property, ?_⟩
   have hsmul : (n : G) • α₁ = α₂ := hn
   rw [← hsmul]
   ext g

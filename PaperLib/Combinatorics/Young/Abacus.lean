@@ -48,6 +48,11 @@ James–Kerber $p$-core / $p$-quotient decomposition of Young diagrams:
   `YoungDiagram.pCoreQuotientEquiv_eq_iff`, `YoungDiagram.pCoreQuotientEquiv_symm_eq_iff`,
   `YoungDiagram.card_eq_card_pCore_add_mul_sum_pQuotient`: canonical $p$-core / $p$-quotient
   bijection, runner-charge characterizations, and cell-weight identity.
+
+## References
+
+* Hyunsoo Cho, JiSun Huh, Hayan Nam, Jaebum Sohn, *Combinatorics on Bounded Free Motzkin Paths
+  and its Applications*, arXiv:2205.15554 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ theorem strictAnti_intBetaNumber (μ : YoungDiagram) : StrictAnti μ.intBetaNumb
 /-- Beyond the row count $\mu'_0 \le i$, the integer $\beta$-number equals $-i$. -/
 theorem intBetaNumber_eq_neg_of_colLen_le (μ : YoungDiagram) {i : ℕ} (hi : μ.colLen 0 ≤ i) :
     μ.intBetaNumber i = -(i : ℤ) := by
-  rw [intBetaNumber_apply, rowLen_eq_zero_of_colLen_le hi]; omega
+  rw [intBetaNumber_apply, rowLen_eq_zero_iff.mpr hi]; omega
 
 /-- Bridge between `TauCeti`'s bounded `YoungDiagram.betaNumber` and `YoungDiagram.intBetaNumber`:
 for $i < r$, $(\beta_i(\mu, r) : \mathbb{Z}) = \beta_i^{\mathbb{Z}}(\mu) + r - 1$. -/
@@ -290,7 +295,7 @@ theorem rowLen_consRow_succ (r₀ : ℕ) (μ : YoungDiagram) (hr₀ : μ.rowLen 
   · have h := rowLen_ofRowLensFin _ (antitone_consRowFin hr₀) (Fin.succ ⟨k, hk⟩)
     rwa [Fin.cons_succ] at h
   · rw [consRow, rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.succ_le_succ (not_lt.mp hk)),
-      rowLen_eq_zero_of_colLen_le (not_lt.mp hk)]
+      rowLen_eq_zero_iff.mpr (not_lt.mp hk)]
 
 /-- Prepending a top row of length $b - (c + 1)$ to `μ` shifts the charge to $c + 1$ and inserts
 $b$ into $\mathcal{B}_c(\mu)$. -/
@@ -504,22 +509,22 @@ private theorem sum_mayaCutoffFinset_shiftedBetaSet_sub_bot (c : ℤ) (μ : Youn
 /-- Interleave $p$ runner subsets $S_0, \dots, S_{p - 1} \subseteq \mathbb{Z}$ into the combined
 subset $\{p q + r \mid 0 \le r < p,\; q \in S_r\} \subseteq \mathbb{Z}$. -/
 def interleaveRunners (p : ℕ) (S : Fin p → Set ℤ) : Set ℤ :=
-  {x : ℤ | ∃ r : Fin p, ∃ q ∈ S r, x = (p : ℤ) * q + (r.1 : ℤ)}
+  {x : ℤ | ∃ r : Fin p, ∃ q ∈ S r, x = (p : ℤ) * q + (r.val : ℤ)}
 
 /-- Definitional formula for `Abacus.interleaveRunners`. -/
 theorem interleaveRunners_def (p : ℕ) (S : Fin p → Set ℤ) :
-    interleaveRunners p S = {x : ℤ | ∃ r : Fin p, ∃ q ∈ S r, x = (p : ℤ) * q + (r.1 : ℤ)} := (rfl)
+    interleaveRunners p S = {x : ℤ | ∃ r : Fin p, ∃ q ∈ S r, x = (p : ℤ) * q + (r.val : ℤ)} := (rfl)
 
 /-- Membership characterization for `Abacus.interleaveRunners`: $x$ belongs to the interleaved set
 if and only if $x = p q + r$ for some $r \in \mathrm{Fin}\, p$ and $q \in S_r$. -/
 @[simp, grind =]
 theorem mem_interleaveRunners_iff {p : ℕ} {S : Fin p → Set ℤ} {x : ℤ} :
-    x ∈ interleaveRunners p S ↔ ∃ r : Fin p, ∃ q ∈ S r, x = (p : ℤ) * q + (r.1 : ℤ) := Iff.rfl
+    x ∈ interleaveRunners p S ↔ ∃ r : Fin p, ∃ q ∈ S r, x = (p : ℤ) * q + (r.val : ℤ) := Iff.rfl
 
 private theorem mul_add_fin_sigma_inj {p : ℕ} {x y : Σ _ : Fin p, ℤ}
-    (h : (p : ℤ) * x.2 + (x.1.1 : ℤ) = (p : ℤ) * y.2 + (y.1.1 : ℤ)) : x = y := by
+    (h : (p : ℤ) * x.2 + (x.1.val : ℤ) = (p : ℤ) * y.2 + (y.1.val : ℤ)) : x = y := by
   rcases x with ⟨r₁, q₁⟩; rcases y with ⟨r₂, q₂⟩; dsimp only at h
-  have hr₁ : r₁.1 < p := r₁.2; have hr₂ : r₂.1 < p := r₂.2
+  have hr₁ : r₁.val < p := r₁.isLt; have hr₂ : r₂.val < p := r₂.isLt
   have hmod := congrArg (· % (p : ℤ)) h
   rw [Int.mul_add_emod_self_left, Int.mul_add_emod_self_left,
     Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega)] at hmod
@@ -527,13 +532,13 @@ private theorem mul_add_fin_sigma_inj {p : ℕ} {x y : Σ _ : Fin p, ℤ}
   exact Sigma.ext rfl (heq_of_eq (mul_left_cancel₀ (by omega : (p : ℤ) ≠ 0) (by linarith)))
 
 private theorem mem_interleaveRunners_mul_add {p : ℕ} (S : Fin p → Set ℤ) (r : Fin p) (q : ℤ) :
-    (p : ℤ) * q + (r.1 : ℤ) ∈ interleaveRunners p S ↔ q ∈ S r := by
+    (p : ℤ) * q + (r.val : ℤ) ∈ interleaveRunners p S ↔ q ∈ S r := by
   refine ⟨fun ⟨r', q', hq', heq⟩ ↦ ?_, fun hq ↦ ⟨r, q, hq, rfl⟩⟩
   cases mul_add_fin_sigma_inj (x := ⟨r', q'⟩) (y := ⟨r, q⟩) heq.symm; exact hq'
 
 /-- For $1 \le p$, interleaving the $p$-abacus runners of `μ` recovers $\mathcal{B}_0(\mu)$. -/
 theorem interleaveRunners_abacusRunner {p : ℕ} (hp : 1 ≤ p) (μ : YoungDiagram) :
-    interleaveRunners p (fun r ↦ μ.abacusRunner p r.1) = μ.shiftedBetaSet 0 := by
+    interleaveRunners p (fun r ↦ μ.abacusRunner p r.val) = μ.shiftedBetaSet 0 := by
   rw [YoungDiagram.shiftedBetaSet_zero]
   ext x
   simp only [mem_interleaveRunners_iff, YoungDiagram.mem_abacusRunner_iff, Set.mem_range]
@@ -576,7 +581,7 @@ theorem isMayaSet_interleaveRunners {p : ℕ} (hp : 1 ≤ p) {S : Fin p → Set 
     have hr_lt : (x % (p : ℤ)).toNat < p := by
       have := Int.emod_lt_of_pos x (by omega : (0 : ℤ) < p); omega
     let r : Fin p := ⟨(x % (p : ℤ)).toNat, hr_lt⟩
-    have hx_eq : x = (p : ℤ) * (x / (p : ℤ)) + (r.1 : ℤ) := by
+    have hx_eq : x = (p : ℤ) * (x / (p : ℤ)) + (r.val : ℤ) := by
       dsimp only [r]; rw [Int.toNat_of_nonneg hr_nonneg]
       exact (Int.mul_ediv_add_emod x (p : ℤ)).symm
     have hq_le : x / (p : ℤ) ≤ Amin := by
@@ -587,16 +592,16 @@ theorem isMayaSet_interleaveRunners {p : ℕ} (hp : 1 ≤ p) {S : Fin p → Set 
   · have hqmax : q ≤ max Bmax 0 := (hB r q hq).trans
       ((Finset.le_sup' (f := B) (Finset.mem_univ r)).trans (le_max_left _ _))
     have := mul_le_mul_of_nonneg_left hqmax (by omega : (0 : ℤ) ≤ p)
-    have : (r.1 : ℤ) < (p : ℤ) := Int.ofNat_lt.mpr r.2; linarith
+    have : (r.val : ℤ) < (p : ℤ) := Int.ofNat_lt.mpr r.isLt; linarith
 
 private theorem mayaCutoffFinset_interleaveRunners {p : ℕ} (S : Fin p → Set ℤ) (M B : ℤ) :
     mayaCutoffFinset (interleaveRunners p S) ((p : ℤ) * M) ((p : ℤ) * B + (p : ℤ) - 1) =
       (Finset.univ.sigma fun r : Fin p ↦ mayaCutoffFinset (S r) M B).image
-        (fun rq ↦ (p : ℤ) * rq.2 + (rq.1.1 : ℤ)) := by
+        (fun rq ↦ (p : ℤ) * rq.2 + (rq.1.val : ℤ)) := by
   ext x; simp only [mem_mayaCutoffFinset, mem_interleaveRunners_iff,
     Finset.mem_image, Finset.mem_sigma, Finset.mem_univ, true_and]
   refine ⟨fun ⟨⟨hxM, hxB⟩, ⟨r, q, hq, hx⟩⟩ ↦ ?_, fun ⟨⟨r, q⟩, ⟨⟨hqM, hqB⟩, hq⟩, hx⟩ ↦ ?_⟩ <;>
-    subst hx <;> have : (r.1 : ℤ) < (p : ℤ) := by exact_mod_cast r.2
+    subst hx <;> have : (r.val : ℤ) < (p : ℤ) := by exact_mod_cast r.isLt
   · have hqM : M ≤ q := by
       by_contra hlt
       have := mul_le_mul_of_nonneg_left (by omega : q ≤ M - 1) (by omega : (0 : ℤ) ≤ p); linarith
@@ -611,13 +616,13 @@ private theorem mayaCutoffFinset_interleaveRunners {p : ℕ} (S : Fin p → Set 
 private theorem card_mayaCutoffFinset_interleaveRunners {p : ℕ} (S : Fin p → Set ℤ) (M B : ℤ) :
     (mayaCutoffFinset (interleaveRunners p S) ((p : ℤ) * M) ((p : ℤ) * B + (p : ℤ) - 1)).card =
       ∑ r : Fin p, (mayaCutoffFinset (S r) M B).card := by
-  have hinj : Function.Injective (fun rq : Σ _ : Fin p, ℤ ↦ (p : ℤ) * rq.2 + (rq.1.1 : ℤ)) :=
+  have hinj : Function.Injective (fun rq : Σ _ : Fin p, ℤ ↦ (p : ℤ) * rq.2 + (rq.1.val : ℤ)) :=
     fun ⟨_, _⟩ ⟨_, _⟩ h ↦ mul_add_fin_sigma_inj h
   rw [mayaCutoffFinset_interleaveRunners, Finset.card_image_of_injective _ hinj, Finset.card_sigma]
 
 private theorem sum_mayaCutoffFinset_interleaveRunners {p : ℕ} (S : Fin p → Set ℤ) (M B : ℤ) :
     ∑ x ∈ mayaCutoffFinset (interleaveRunners p S) ((p : ℤ) * M) ((p : ℤ) * B + (p : ℤ) - 1), x =
-      ∑ r : Fin p, ∑ q ∈ mayaCutoffFinset (S r) M B, ((p : ℤ) * q + (r.1 : ℤ)) := by
+      ∑ r : Fin p, ∑ q ∈ mayaCutoffFinset (S r) M B, ((p : ℤ) * q + (r.val : ℤ)) := by
   rw [mayaCutoffFinset_interleaveRunners, Finset.sum_image fun _ _ _ _ h ↦ mul_add_fin_sigma_inj h,
     Finset.sum_sigma]
 
@@ -688,9 +693,9 @@ private theorem interleaveRunners_shiftedBetaSet_card_eq {p : ℕ} (hp : 1 ≤ p
   rw [h₁, h₂, sum_mayaCutoffFinset_interleaveRunners, sum_mayaCutoffFinset_interleaveRunners,
     ← Finset.sum_sub_distrib] at hdiff
   have hr_sum : ∀ r : Fin p,
-      (∑ q ∈ mayaCutoffFinset ((ν r).shiftedBetaSet (c r)) M B, ((p : ℤ) * q + (r.1 : ℤ))) -
+      (∑ q ∈ mayaCutoffFinset ((ν r).shiftedBetaSet (c r)) M B, ((p : ℤ) * q + (r.val : ℤ))) -
       (∑ q ∈ mayaCutoffFinset ((⊥ : YoungDiagram).shiftedBetaSet (c r)) M B,
-        ((p : ℤ) * q + (r.1 : ℤ))) = (p : ℤ) * ((ν r).card : ℤ) := fun r ↦ by
+        ((p : ℤ) * q + (r.val : ℤ))) = (p : ℤ) * ((ν r).card : ℤ) := fun r ↦ by
     have hsub := sum_mayaCutoffFinset_shiftedBetaSet_sub_bot (c r) (ν r) (hMr r) (hBr r)
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.sum_const,
       card_mayaCutoffFinset_shiftedBetaSet_eq_bot (c r) (ν r) (hMr r) (hBr r),
@@ -708,17 +713,17 @@ namespace YoungDiagram
 private theorem existsUnique_pCoreQuotient {p : ℕ} (hp : 1 ≤ p) (μ : YoungDiagram) :
     ∃! x : {μ₀ : YoungDiagram // μ₀.IsCore p} × (Fin p → YoungDiagram),
       ∃ c : Fin p → ℤ,
-        (∀ r : Fin p, μ.abacusRunner p r.1 = (x.2 r).shiftedBetaSet (c r)) ∧
-        (∀ r : Fin p, x.1.1.abacusRunner p r.1 = (⊥ : YoungDiagram).shiftedBetaSet (c r)) := by
+        (∀ r : Fin p, μ.abacusRunner p r.val = (x.2 r).shiftedBetaSet (c r)) ∧
+        (∀ r : Fin p, x.1.val.abacusRunner p r.val = (⊥ : YoungDiagram).shiftedBetaSet (c r)) := by
   choose c ν hcν using fun r : Fin p ↦
-    Abacus.exists_shiftedBetaSet_eq (Abacus.isMayaSet_abacusRunner hp μ r.1)
+    Abacus.exists_shiftedBetaSet_eq (Abacus.isMayaSet_abacusRunner hp μ r.val)
   obtain ⟨c₂, μ₀, hμ₀⟩ := Abacus.exists_shiftedBetaSet_eq
     (Abacus.isMayaSet_interleaveRunners hp fun r ↦ Abacus.isMayaSet_shiftedBetaSet (c r) ⊥)
   have h₁ : μ.shiftedBetaSet 0 =
       Abacus.interleaveRunners p (fun r ↦ (ν r).shiftedBetaSet (c r)) := by
     simpa only [hcν] using (Abacus.interleaveRunners_abacusRunner hp μ).symm
   obtain rfl : c₂ = 0 := (Abacus.interleaveRunners_shiftedBetaSet_charge_eq hp c ν h₁ hμ₀).symm
-  have hrun_μ₀ : ∀ r : Fin p, μ₀.abacusRunner p r.1 =
+  have hrun_μ₀ : ∀ r : Fin p, μ₀.abacusRunner p r.val =
       (⊥ : YoungDiagram).shiftedBetaSet (c r) := fun r ↦ by
     ext q; rw [mem_abacusRunner_iff, ← Set.mem_range, ← shiftedBetaSet_zero, hμ₀,
       Abacus.mem_interleaveRunners_mul_add]
@@ -747,20 +752,20 @@ private theorem bijective_pCoreQuotient {p : ℕ} (hp : 1 ≤ p) :
       exact congrArg (Abacus.interleaveRunners p) (funext fun r ↦ (h1₁ r).trans (h1₂ r).symm)
     exact (shiftedBetaSet_inj.mp hβ).2
   · have hcore_run : ∀ r : Fin p,
-        ∃ c₀, x.1.1.abacusRunner p r.1 = (⊥ : YoungDiagram).shiftedBetaSet c₀ := fun r ↦ by
+        ∃ c₀, x.1.val.abacusRunner p r.val = (⊥ : YoungDiagram).shiftedBetaSet c₀ := fun r ↦ by
       obtain ⟨c₀, ν₀, h₀⟩ :=
-        Abacus.exists_shiftedBetaSet_eq (Abacus.isMayaSet_abacusRunner hp x.1.1 r.1)
+        Abacus.exists_shiftedBetaSet_eq (Abacus.isMayaSet_abacusRunner hp x.1.val r.val)
       have hdown : ∀ q ∈ ν₀.shiftedBetaSet c₀, q - 1 ∈ ν₀.shiftedBetaSet c₀ := by
-        rw [h₀]; exact (x.1.1.isCore_iff_abacusRunner_pred_mem hp).mp x.1.2 r.1 r.2
+        rw [h₀]; exact (x.1.val.isCore_iff_abacusRunner_pred_mem hp).mp x.1.property r.val r.isLt
       exact ⟨c₀, (Abacus.shiftedBetaSet_downward_closed_iff.mp hdown ▸ h₀).symm⟩
     choose c hc_spec using hcore_run
     obtain ⟨c₁, μ, hμ⟩ := Abacus.exists_shiftedBetaSet_eq
       (Abacus.isMayaSet_interleaveRunners hp fun r ↦ Abacus.isMayaSet_shiftedBetaSet (c r) (x.2 r))
-    have h₂ : x.1.1.shiftedBetaSet 0 =
+    have h₂ : x.1.val.shiftedBetaSet 0 =
         Abacus.interleaveRunners p (fun r ↦ (⊥ : YoungDiagram).shiftedBetaSet (c r)) := by
-      simp_rw [← hc_spec]; exact (Abacus.interleaveRunners_abacusRunner hp x.1.1).symm
+      simp_rw [← hc_spec]; exact (Abacus.interleaveRunners_abacusRunner hp x.1.val).symm
     obtain rfl : c₁ = 0 := Abacus.interleaveRunners_shiftedBetaSet_charge_eq hp c x.2 hμ h₂
-    have hrun_μ : ∀ r : Fin p, μ.abacusRunner p r.1 = (x.2 r).shiftedBetaSet (c r) := fun r ↦ by
+    have hrun_μ : ∀ r : Fin p, μ.abacusRunner p r.val = (x.2 r).shiftedBetaSet (c r) := fun r ↦ by
       ext q; rw [mem_abacusRunner_iff, ← Set.mem_range, ← shiftedBetaSet_zero, hμ,
         Abacus.mem_interleaveRunners_mul_add]
     exact ⟨μ, ((existsUnique_pCoreQuotient hp μ).choose_spec.2 x ⟨c, hrun_μ, hc_spec⟩).symm⟩
@@ -786,7 +791,7 @@ noncomputable def pAbacusCharge (p : ℕ) (hp : 1 ≤ p) (μ : YoungDiagram) : F
 `YoungDiagram.pCoreQuotientEquiv`. -/
 theorem abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv (p : ℕ) (hp : 1 ≤ p)
     (μ : YoungDiagram) (r : Fin p) :
-    μ.abacusRunner p r.1 =
+    μ.abacusRunner p r.val =
       ((pCoreQuotientEquiv p hp μ).2 r).shiftedBetaSet (μ.pAbacusCharge p hp r) := by
   rw [pCoreQuotientEquiv_apply]
   exact (existsUnique_pCoreQuotient hp μ).choose_spec.1.choose_spec.1 r
@@ -796,7 +801,7 @@ theorem abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv (p : ℕ) (hp : 1 ≤ 
 runner charge `YoungDiagram.pAbacusCharge`. -/
 theorem abacusRunner_pCoreQuotientEquiv_fst_eq_shiftedBetaSet_bot (p : ℕ) (hp : 1 ≤ p)
     (μ : YoungDiagram) (r : Fin p) :
-    (pCoreQuotientEquiv p hp μ).1.1.abacusRunner p r.1 =
+    (pCoreQuotientEquiv p hp μ).1.val.abacusRunner p r.val =
       (⊥ : YoungDiagram).shiftedBetaSet (μ.pAbacusCharge p hp r) := by
   rw [pCoreQuotientEquiv_apply]
   exact (existsUnique_pCoreQuotient hp μ).choose_spec.1.choose_spec.2 r
@@ -808,8 +813,8 @@ theorem pCoreQuotientEquiv_eq_iff (p : ℕ) (hp : 1 ≤ p) (μ : YoungDiagram)
     (x : {μ₀ : YoungDiagram // μ₀.IsCore p} × (Fin p → YoungDiagram)) :
     pCoreQuotientEquiv p hp μ = x ↔
       ∃ c : Fin p → ℤ,
-        (∀ r : Fin p, μ.abacusRunner p r.1 = (x.2 r).shiftedBetaSet (c r)) ∧
-        (∀ r : Fin p, x.1.1.abacusRunner p r.1 = (⊥ : YoungDiagram).shiftedBetaSet (c r)) := by
+        (∀ r : Fin p, μ.abacusRunner p r.val = (x.2 r).shiftedBetaSet (c r)) ∧
+        (∀ r : Fin p, x.1.val.abacusRunner p r.val = (⊥ : YoungDiagram).shiftedBetaSet (c r)) := by
   rw [pCoreQuotientEquiv_apply]
   exact ⟨fun h ↦ h ▸ (existsUnique_pCoreQuotient hp μ).choose_spec.1,
     fun hx ↦ ((existsUnique_pCoreQuotient hp μ).choose_spec.2 x hx).symm⟩
@@ -818,11 +823,11 @@ theorem pCoreQuotientEquiv_eq_iff (p : ℕ) (hp : 1 ≤ p) (μ : YoungDiagram)
 downward ray $\mathcal{B}_{c_r}(\bot)$ at its own runner charge `YoungDiagram.pAbacusCharge`. -/
 theorem abacusRunner_eq_shiftedBetaSet_bot_of_isCore (p : ℕ) (hp : 1 ≤ p)
     {μ₀ : YoungDiagram} (h₀ : μ₀.IsCore p) (r : Fin p) :
-    μ₀.abacusRunner p r.1 = (⊥ : YoungDiagram).shiftedBetaSet (μ₀.pAbacusCharge p hp r) := by
+    μ₀.abacusRunner p r.val = (⊥ : YoungDiagram).shiftedBetaSet (μ₀.pAbacusCharge p hp r) := by
   have hrun := abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv p hp μ₀ r
   have hdown : ∀ q ∈ ((pCoreQuotientEquiv p hp μ₀).2 r).shiftedBetaSet (μ₀.pAbacusCharge p hp r),
       q - 1 ∈ ((pCoreQuotientEquiv p hp μ₀).2 r).shiftedBetaSet (μ₀.pAbacusCharge p hp r) := by
-    rw [← hrun]; exact (μ₀.isCore_iff_abacusRunner_pred_mem hp).mp h₀ r.1 r.2
+    rw [← hrun]; exact (μ₀.isCore_iff_abacusRunner_pred_mem hp).mp h₀ r.val r.isLt
   rwa [Abacus.shiftedBetaSet_downward_closed_iff.mp hdown] at hrun
 
 /-- Reconstructing a Young diagram from a $p$-core and $p$-quotient tuple via `Equiv.symm` of
@@ -830,13 +835,13 @@ theorem abacusRunner_eq_shiftedBetaSet_bot_of_isCore (p : ℕ) (hp : 1 ≤ p)
 @[simp, grind =]
 theorem pAbacusCharge_pCoreQuotientEquiv_symm (p : ℕ) (hp : 1 ≤ p)
     (x : {μ : YoungDiagram // μ.IsCore p} × (Fin p → YoungDiagram)) :
-    ((pCoreQuotientEquiv p hp).symm x).pAbacusCharge p hp = x.1.1.pAbacusCharge p hp := by
+    ((pCoreQuotientEquiv p hp).symm x).pAbacusCharge p hp = x.1.val.pAbacusCharge p hp := by
   funext r
   have h₁ := abacusRunner_pCoreQuotientEquiv_fst_eq_shiftedBetaSet_bot p hp
     ((pCoreQuotientEquiv p hp).symm x) r
   rw [Equiv.apply_symm_apply] at h₁
   exact (shiftedBetaSet_inj.mp (h₁.symm.trans
-    (abacusRunner_eq_shiftedBetaSet_bot_of_isCore p hp x.1.2 r))).1
+    (abacusRunner_eq_shiftedBetaSet_bot_of_isCore p hp x.1.property r))).1
 
 /-- Runner characterization of the inverse `Equiv.symm` of `YoungDiagram.pCoreQuotientEquiv`: for
 every $0 \le r < p$, the $r$-th $p$-abacus runner of the reconstructed diagram equals the
@@ -844,8 +849,8 @@ every $0 \le r < p$, the $r$-th $p$-abacus runner of the reconstructed diagram e
 @[simp, grind =]
 theorem abacusRunner_pCoreQuotientEquiv_symm (p : ℕ) (hp : 1 ≤ p)
     (x : {μ : YoungDiagram // μ.IsCore p} × (Fin p → YoungDiagram)) (r : Fin p) :
-    ((pCoreQuotientEquiv p hp).symm x).abacusRunner p r.1 =
-      (x.2 r).shiftedBetaSet (x.1.1.pAbacusCharge p hp r) := by
+    ((pCoreQuotientEquiv p hp).symm x).abacusRunner p r.val =
+      (x.2 r).shiftedBetaSet (x.1.val.pAbacusCharge p hp r) := by
   have h := abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv p hp
     ((pCoreQuotientEquiv p hp).symm x) r
   rwa [Equiv.apply_symm_apply, pAbacusCharge_pCoreQuotientEquiv_symm] at h
@@ -857,7 +862,8 @@ diagrams at the $p$-core's runner charges. -/
 theorem range_intBetaNumber_pCoreQuotientEquiv_symm (p : ℕ) (hp : 1 ≤ p)
     (x : {μ : YoungDiagram // μ.IsCore p} × (Fin p → YoungDiagram)) :
     Set.range ((pCoreQuotientEquiv p hp).symm x).intBetaNumber =
-      Abacus.interleaveRunners p (fun r ↦ (x.2 r).shiftedBetaSet (x.1.1.pAbacusCharge p hp r)) := by
+      Abacus.interleaveRunners p (fun r ↦ (x.2 r).shiftedBetaSet
+          (x.1.val.pAbacusCharge p hp r)) := by
   rw [← shiftedBetaSet_zero, ← Abacus.interleaveRunners_abacusRunner hp]
   simp_rw [abacusRunner_pCoreQuotientEquiv_symm]
 
@@ -867,13 +873,14 @@ $\mathcal{B}_{c_r}(x_2(r))$ at the runner charges $c_r$ of $x_1$. -/
 theorem pCoreQuotientEquiv_symm_eq_iff (p : ℕ) (hp : 1 ≤ p)
     (x : {μ₀ : YoungDiagram // μ₀.IsCore p} × (Fin p → YoungDiagram)) (μ : YoungDiagram) :
     (pCoreQuotientEquiv p hp).symm x = μ ↔
-      ∀ r : Fin p, μ.abacusRunner p r.1 = (x.2 r).shiftedBetaSet (x.1.1.pAbacusCharge p hp r) := by
+      ∀ r : Fin p, μ.abacusRunner p r.val =
+          (x.2 r).shiftedBetaSet (x.1.val.pAbacusCharge p hp r) := by
   rw [Equiv.symm_apply_eq, eq_comm, pCoreQuotientEquiv_eq_iff]
-  refine ⟨fun ⟨c, h1, h2⟩ r ↦ ?_, fun h ↦ ⟨x.1.1.pAbacusCharge p hp, h,
-    fun r ↦ abacusRunner_eq_shiftedBetaSet_bot_of_isCore p hp x.1.2 r⟩⟩
-  have hc : c r = x.1.1.pAbacusCharge p hp r :=
+  refine ⟨fun ⟨c, h1, h2⟩ r ↦ ?_, fun h ↦ ⟨x.1.val.pAbacusCharge p hp, h,
+    fun r ↦ abacusRunner_eq_shiftedBetaSet_bot_of_isCore p hp x.1.property r⟩⟩
+  have hc : c r = x.1.val.pAbacusCharge p hp r :=
     (shiftedBetaSet_inj.mp
-      ((h2 r).symm.trans (abacusRunner_eq_shiftedBetaSet_bot_of_isCore p hp x.1.2 r))).1
+      ((h2 r).symm.trans (abacusRunner_eq_shiftedBetaSet_bot_of_isCore p hp x.1.property r))).1
   exact hc ▸ h1 r
 
 /-- **Weight identity for the $p$-core / $p$-quotient decomposition**: for every $1 \le p$ and

@@ -45,6 +45,12 @@ tangent distributions on finite-dimensional real normed spaces:
 - `Manifold.heisenbergFrame`, `Manifold.heisenbergDistribution`,
   `Manifold.heisenbergFrame_contDiff`, `Manifold.heisenbergFrame_linearIndependent`,
   `Manifold.heisenbergFoliatedChart_witness`.
+
+## References
+
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -219,24 +225,24 @@ noncomputable def leafEmbeddingAt (Φ : FoliatedHorizontalChart E n U D k)
       (TopologicalSpace.Opens.mk Φ.leafOpen Φ.isOpen_leafOpen) E := by
   classical
   let Ω := TopologicalSpace.Opens.mk Φ.leafOpen Φ.isOpen_leafOpen
-  let ψ : Ω → E := fun ξ ↦ Φ.toFun (c, ξ.1)
+  let ψ : Ω → E := fun ξ ↦ Φ.toFun (c, ξ.val)
   have hψ_smooth : ContMDiff 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (n + 1) ψ := by
     have hslice : ContDiffOn ℝ (n + 1) (fun ξ : Fin k → ℝ ↦ Φ.toFun (c, ξ)) Φ.leafOpen :=
       Φ.contDiffOn_toFun.comp (contDiffOn_const.prodMk contDiffOn_id)
         fun ξ hξ ↦ ⟨hc, hξ⟩
     exact (contMDiffOn_iff_contDiffOn.mpr hslice).comp_contMDiff
-      contMDiff_subtype_val fun ξ ↦ ξ.2
+      contMDiff_subtypeVal fun ξ ↦ ξ.property
   let g : E → Ω := fun y ↦
     if hy : (Φ.invFun y).2 ∈ Φ.leafOpen then ⟨(Φ.invFun y).2, hy⟩
     else ⟨Φ.baseLeaf, Φ.baseLeaf_mem⟩
   have hg_left : Function.LeftInverse g ψ := fun ξ ↦ by
-    have hinv : Φ.invFun (ψ ξ) = (c, ξ.1) := Φ.left_inv ⟨hc, ξ.2⟩
-    have hmem : (Φ.invFun (ψ ξ)).2 ∈ Φ.leafOpen := by rw [hinv]; exact ξ.2
+    have hinv : Φ.invFun (ψ ξ) = (c, ξ.val) := Φ.left_inv ⟨hc, ξ.property⟩
+    have hmem : (Φ.invFun (ψ ξ)).2 ∈ Φ.leafOpen := by rw [hinv]; exact ξ.property
     simp only [g, hmem, ↓reduceDIte]
-    exact Subtype.ext (show (Φ.invFun (ψ ξ)).2 = ξ.1 by rw [hinv])
+    exact Subtype.ext (show (Φ.invFun (ψ ξ)).2 = ξ.val by rw [hinv])
   have hg_diff : ∀ ξ : Ω, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, Fin k → ℝ) g (ψ ξ) := by
     intro ξ
-    have hmem : ψ ξ ∈ Φ.targetOpen := Φ.mapsTo_toFun_target ⟨hc, ξ.2⟩
+    have hmem : ψ ξ ∈ Φ.targetOpen := Φ.mapsTo_toFun_target ⟨hc, ξ.property⟩
     rw [← TauCeti.Manifold.mdifferentiableAt_subtype_val_comp_iff]
     have heq : (Subtype.val : Ω → Fin k → ℝ) ∘ g =ᶠ[𝓝 (ψ ξ)]
         fun y ↦ (Φ.invFun y).2 := by
@@ -251,14 +257,15 @@ noncomputable def leafEmbeddingAt (Φ : FoliatedHorizontalChart E n U D k)
   have himm : Manifold.IsImmersion 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (n + 1) ψ :=
     ContMDiff.isImmersion_of_leftInverse hψ_smooth (by simp) hg_diff hg_left
   have hemb : IsEmbedding ψ := by
-    let ι : Ω → Φ.paramOpen ×ˢ Φ.leafOpen := fun ξ ↦ ⟨(c, ξ.1), ⟨hc, ξ.2⟩⟩
-    let p : Φ.paramOpen ×ˢ Φ.leafOpen → Ω := fun z ↦ ⟨z.1.2, z.2.2⟩
+    let ι : Ω → Φ.paramOpen ×ˢ Φ.leafOpen := fun ξ ↦ ⟨(c, ξ.val), ⟨hc, ξ.property⟩⟩
+    let p : Φ.paramOpen ×ˢ Φ.leafOpen → Ω := fun z ↦ ⟨z.val.2, z.property.2⟩
     have hι_cont : Continuous ι :=
-      (continuous_const.prodMk continuous_subtype_val).subtype_mk _
-    have hp_cont : Continuous p := continuous_subtype_val.snd.subtype_mk _
+      (continuous_const.prodMk continuous_subtypeVal).subtype_mk _
+    have hp_cont : Continuous p := continuous_subtypeVal.snd.subtype_mk _
     have hpι : p ∘ ι = id := funext fun _ ↦ rfl
     have hι_ind : IsInducing ι := IsInducing.of_comp hι_cont hp_cont (hpι ▸ IsInducing.id)
-    have hι : IsEmbedding ι := ⟨hι_ind, fun a b hab ↦ Subtype.ext (congrArg (fun z ↦ z.1.2) hab)⟩
+    have hι : IsEmbedding ι :=
+      ⟨hι_ind, fun a b hab ↦ Subtype.ext (congrArg (fun z ↦ z.val.2) hab)⟩
     exact (IsEmbedding.subtypeVal.comp
       Φ.toOpenPartialHomeomorph.toHomeomorphSourceTarget.isEmbedding).comp hι
   exact TauCeti.SmoothEmbedding.ofIsSmoothEmbedding ψ ⟨himm, hemb⟩
@@ -268,7 +275,7 @@ noncomputable def leafEmbeddingAt (Φ : FoliatedHorizontalChart E n U D k)
 theorem leafEmbeddingAt_apply (Φ : FoliatedHorizontalChart E n U D k)
     {c : Fin (Module.finrank ℝ E - k) → ℝ} (hc : c ∈ Φ.paramOpen)
     (ξ : TopologicalSpace.Opens.mk Φ.leafOpen Φ.isOpen_leafOpen) :
-    Φ.leafEmbeddingAt hc ξ = Φ.toFun (c, ξ.1) :=
+    Φ.leafEmbeddingAt hc ξ = Φ.toFun (c, ξ.val) :=
   TauCeti.SmoothEmbedding.ofIsSmoothEmbedding_apply _ _ ξ
 
 /-- The `C^(n+1)` smooth embedding of the base leaf `Opens.mk Φ.leafOpen Φ.isOpen_leafOpen`
@@ -282,7 +289,7 @@ noncomputable def leafEmbedding (Φ : FoliatedHorizontalChart E n U D k) :
 @[simp]
 theorem leafEmbedding_apply (Φ : FoliatedHorizontalChart E n U D k)
     (ξ : TopologicalSpace.Opens.mk Φ.leafOpen Φ.isOpen_leafOpen) :
-    Φ.leafEmbedding ξ = Φ.toFun (Φ.baseParam, ξ.1) :=
+    Φ.leafEmbedding ξ = Φ.toFun (Φ.baseParam, ξ.val) :=
   Φ.leafEmbeddingAt_apply Φ.baseParam_mem ξ
 
 /-- The image of any leaf embedding lies in `U`, and any two points in it are piecewise-`C¹`
@@ -295,10 +302,10 @@ theorem range_leafEmbeddingAt_subset_and_joined (Φ : FoliatedHorizontalChart E 
   refine ⟨?_, ?_⟩
   · rintro _ ⟨ξ, rfl⟩
     rw [leafEmbeddingAt_apply]
-    exact Φ.mapsTo_toFun ⟨hc, ξ.2⟩
+    exact Φ.mapsTo_toFun ⟨hc, ξ.property⟩
   · rintro _ ⟨ξ₁, rfl⟩ _ ⟨ξ₂, rfl⟩
     rw [leafEmbeddingAt_apply, leafEmbeddingAt_apply]
-    exact Φ.horizontalJoined c hc ξ₁ ξ₁.2 ξ₂ ξ₂.2
+    exact Φ.horizontalJoined c hc ξ₁ ξ₁.property ξ₂ ξ₂.property
 
 /-- Canonical `0`-dimensional foliated horizontal chart on an open set `U ⊆ E` centered at
 `p ∈ U`, whose `0`-dimensional slices are singletons. -/
@@ -388,7 +395,7 @@ theorem exists_foliatedHorizontalChart
         rw [heq]
         exact S.neg_mem (S.sum_mem fun j _ ↦ S.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩))
       have hAw0 : (A w : E) = 0 :=
-        (Submodule.mem_bot ℝ).mp (hSW.disjoint.le_bot ⟨hmemS, (A w).2⟩)
+        (Submodule.mem_bot ℝ).mp (hSW.disjoint.le_bot ⟨hmemS, (A w).property⟩)
       have hw0 : w = 0 := A.injective (Subtype.ext (by simpa using hAw0))
       rw [hw0, map_zero, Submodule.coe_zero, zero_add] at hxy
       have hμ0 : μ = 0 := funext (Fintype.linearIndependent_iff.mp hlin μ hxy)
@@ -480,7 +487,7 @@ theorem exists_submanifold_horizontalConnected
     (Φ.isOpen_leafOpen.preimage hshift_cont) 0 h0_mem
   let B := TopologicalSpace.Opens.mk
     (Metric.ball (0 : EuclideanSpace ℝ (Fin m)) r) Metric.isOpen_ball
-  let φFun : B → E := fun v ↦ Φ.toFun (Φ.baseParam, shift v.1)
+  let φFun : B → E := fun v ↦ Φ.toFun (Φ.baseParam, shift v.val)
   have hφ_smooth : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) 𝓘(ℝ, E) (n + 1) φFun := by
     have hslice : ContDiffOn ℝ (n + 1)
         (fun v : EuclideanSpace ℝ (Fin m) ↦ Φ.toFun (Φ.baseParam, shift v))
@@ -488,37 +495,38 @@ theorem exists_submanifold_horizontalConnected
       Φ.contDiffOn_toFun.comp (contDiffOn_const.prodMk (contDiff_const.add T.contDiff).contDiffOn)
         fun v hv ↦ ⟨Φ.baseParam_mem, hball hv⟩
     exact (contMDiffOn_iff_contDiffOn.mpr hslice).comp_contMDiff
-      contMDiff_subtype_val fun v ↦ v.2
+      contMDiff_subtypeVal fun v ↦ v.property
   let g : E → B := fun y ↦
     if hy : T.symm ((Φ.invFun y).2 - Φ.baseLeaf) ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin m)) r
     then ⟨T.symm ((Φ.invFun y).2 - Φ.baseLeaf), hy⟩
     else ⟨0, Metric.mem_ball_self hr⟩
   have hg_left : Function.LeftInverse g φFun := fun v ↦ by
-    have hinv : Φ.invFun (φFun v) = (Φ.baseParam, shift v.1) :=
-      Φ.left_inv ⟨Φ.baseParam_mem, hball v.2⟩
-    have hv_eq : T.symm ((Φ.invFun (φFun v)).2 - Φ.baseLeaf) = v.1 := by
+    have hinv : Φ.invFun (φFun v) = (Φ.baseParam, shift v.val) :=
+      Φ.left_inv ⟨Φ.baseParam_mem, hball v.property⟩
+    have hv_eq : T.symm ((Φ.invFun (φFun v)).2 - Φ.baseLeaf) = v.val := by
       rw [hinv]
       simp [shift]
     have hv_ball : T.symm ((Φ.invFun (φFun v)).2 - Φ.baseLeaf) ∈
-        Metric.ball (0 : EuclideanSpace ℝ (Fin m)) r := hv_eq ▸ v.2
+        Metric.ball (0 : EuclideanSpace ℝ (Fin m)) r := hv_eq ▸ v.property
     simp only [g, hv_ball, ↓reduceDIte]
     exact Subtype.ext hv_eq
   have hg_diff : ∀ v : B, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) g (φFun v) := by
     intro v
-    have hmem : φFun v ∈ Φ.targetOpen := Φ.mapsTo_toFun_target ⟨Φ.baseParam_mem, hball v.2⟩
+    have hmem : φFun v ∈ Φ.targetOpen := Φ.mapsTo_toFun_target ⟨Φ.baseParam_mem, hball v.property⟩
     rw [← TauCeti.Manifold.mdifferentiableAt_subtype_val_comp_iff]
     have heq : (Subtype.val : B → EuclideanSpace ℝ (Fin m)) ∘ g =ᶠ[𝓝 (φFun v)]
         fun y ↦ T.symm ((Φ.invFun y).2 - Φ.baseLeaf) := by
-      have hinv : Φ.invFun (φFun v) = (Φ.baseParam, shift v.1) :=
-        Φ.left_inv ⟨Φ.baseParam_mem, hball v.2⟩
-      have hv_eq : T.symm ((Φ.invFun (φFun v)).2 - Φ.baseLeaf) = v.1 := by
+      have hinv : Φ.invFun (φFun v) = (Φ.baseParam, shift v.val) :=
+        Φ.left_inv ⟨Φ.baseParam_mem, hball v.property⟩
+      have hv_eq : T.symm ((Φ.invFun (φFun v)).2 - Φ.baseLeaf) = v.val := by
         rw [hinv]
         simp [shift]
       have hcont_inv : ContinuousAt (fun y ↦ T.symm ((Φ.invFun y).2 - Φ.baseLeaf)) (φFun v) :=
         T.symm.continuous.continuousAt.comp
           (((Φ.contDiffOn_invFun.continuousOn.continuousAt
             (Φ.isOpen_targetOpen.mem_nhds hmem)).snd).sub continuousAt_const)
-      filter_upwards [hcont_inv.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds (hv_eq ▸ v.2))]
+      filter_upwards
+        [hcont_inv.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds (hv_eq ▸ v.property))]
         with y (hy : T.symm ((Φ.invFun y).2 - Φ.baseLeaf) ∈ Metric.ball 0 r)
       simp only [Function.comp_apply, g, hy, ↓reduceDIte]
     refine MDifferentiableAt.congr_of_eventuallyEq ?_ heq
@@ -531,13 +539,13 @@ theorem exists_submanifold_horizontalConnected
     ContMDiff.isImmersion_of_leftInverse hφ_smooth (by simp) hg_diff hg_left
   have hemb : IsEmbedding φFun := by
     let ι : B → Φ.paramOpen ×ˢ Φ.leafOpen :=
-      fun v ↦ ⟨(Φ.baseParam, shift v.1), ⟨Φ.baseParam_mem, hball v.2⟩⟩
+      fun v ↦ ⟨(Φ.baseParam, shift v.val), ⟨Φ.baseParam_mem, hball v.property⟩⟩
     let q : Φ.paramOpen ×ˢ Φ.leafOpen → EuclideanSpace ℝ (Fin m) :=
-      fun z ↦ T.symm (z.1.2 - Φ.baseLeaf)
+      fun z ↦ T.symm (z.val.2 - Φ.baseLeaf)
     have hι_cont : Continuous ι :=
-      (continuous_const.prodMk (hshift_cont.comp continuous_subtype_val)).subtype_mk _
+      (continuous_const.prodMk (hshift_cont.comp continuous_subtypeVal)).subtype_mk _
     have hq_cont : Continuous q :=
-      T.symm.continuous.comp (continuous_subtype_val.snd.sub continuous_const)
+      T.symm.continuous.comp (continuous_subtypeVal.snd.sub continuous_const)
     have hqι : q ∘ ι = Subtype.val := funext fun v ↦ by simp [q, ι, shift]
     have hι_ind : IsInducing ι := IsInducing.of_comp hι_cont hq_cont (hqι ▸ IsInducing.subtypeVal)
     have hι : IsEmbedding ι := ⟨hι_ind, fun a b hab ↦ Subtype.ext <| by
@@ -553,13 +561,13 @@ theorem exists_submanifold_horizontalConnected
     simpa [φFun, shift, FoliatedHorizontalChart.basePoint] using hbase
   · rintro _ ⟨v, rfl⟩
     rw [TauCeti.SmoothEmbedding.ofIsSmoothEmbedding_apply]
-    exact Φ.mapsTo_toFun ⟨Φ.baseParam_mem, hball v.2⟩
+    exact Φ.mapsTo_toFun ⟨Φ.baseParam_mem, hball v.property⟩
   · obtain ⟨v₁, rfl⟩ := hx
     obtain ⟨v₂, rfl⟩ := hy
     rw [TauCeti.SmoothEmbedding.ofIsSmoothEmbedding_apply,
       TauCeti.SmoothEmbedding.ofIsSmoothEmbedding_apply]
     exact Φ.horizontalJoined Φ.baseParam Φ.baseParam_mem
-      (shift v₁.1) (hball v₁.2) (shift v₂.1) (hball v₂.2)
+      (shift v₁.val) (hball v₁.property) (shift v₂.val) (hball v₂.property)
 
 /-- Inner-product companion to `Manifold.exists_submanifold_horizontalConnected`: any two points
 on the constructed `m`-dimensional submanifold `V_p^m ⊆ U` also have finite Carnot–Carathéodory

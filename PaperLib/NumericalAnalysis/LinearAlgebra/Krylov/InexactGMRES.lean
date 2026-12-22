@@ -1,7 +1,13 @@
 module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.FlexibleGMRES
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+public import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+public import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -51,6 +57,11 @@ evaluations (`ℝ` and `ℂ` via `[RCLike 𝕜]`):
   `Matrix.exists_isRectUpperHessenberg_minSingularValue_zero`,
   `Matrix.exists_isInexactSquareArnoldi_static_tol_gt_fin_two`,
   `Matrix.exists_isInexactSquareArnoldi_overestimate_gt_fin_two`.
+
+## References
+
+* Michael F. Herbst, Bonan Sun, *Efficient Krylov methods for linear response in plane-wave
+  electronic structure calculations*, arXiv:2505.02319 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +138,7 @@ theorem IsInexactSquareArnoldi.prefix {A : Matrix I I R} {k m : ℕ} (hkm : k �
       (fun a _ b _ hab ↦ Fin.ext (by simpa [Fin.ext_iff] using hab))
       (fun _ _ ↦ Finset.mem_univ _) (fun l _ hl ↦ ?_) (fun _ _ ↦ rfl)
     have hlt : k + 1 ≤ (l : ℕ) := by
-      by_contra hnot; push Not at hnot; exact hl ⟨⟨l.1, hnot⟩, Finset.mem_univ _, Fin.ext rfl⟩
+      by_contra hnot; push Not at hnot; exact hl ⟨⟨l.val, hnot⟩, Finset.mem_univ _, Fin.ext rfl⟩
     rw [hH' l (Fin.castLE hkm j) (by simp; omega), mul_zero]
 
 /-- **Simoncini–Szyld matrix-perturbation bridge**:
@@ -209,7 +220,8 @@ theorem vecMulVec_star_spec {v : EuclideanSpace 𝕜 I} (hv : ‖v‖ = 1) (f : 
       _ = ‖f‖ * ‖u‖ := by rw [hv, one_mul, mul_comm]
   have hop_ge : ‖f‖ ≤ ‖E‖ := by
     have hmul := E.l2_opNorm_mulVec v
-    have heq : (EuclideanSpace.equiv I 𝕜).symm (E *ᵥ v.ofLp) = E.toEuclideanLin v := rfl
+    have heq : WithLp.toLp 2 (E *ᵥ v.ofLp) = E.toEuclideanLin v := rfl
+    change ‖WithLp.toLp 2 (E *ᵥ v.ofLp)‖ ≤ ‖E‖ * ‖v‖ at hmul
     rwa [heq, hEv, hv, mul_one] at hmul
   exact ⟨hEv, hrank_le, hrank_eq, le_antisymm hop_le hop_ge⟩
 
@@ -524,7 +536,7 @@ theorem l2_opNorm_pinv_eq (M : Matrix p q 𝕜) : ‖M.pinv‖ = (M.minPosSingul
     have heig : (Mᴴ * M).toEuclideanLin w = ((M.minPosSingularValue ^ 2 : ℝ) : 𝕜) • w := by
       have hadj := M.toEuclideanLin.adjoint_comp_self_rightSingularBasis idx
       change M.toEuclideanLin.adjoint (M.toEuclideanLin w) =
-        ((M.toEuclideanLin.singularValues idx.1 ^ 2 : ℝ) : 𝕜) • w at hadj
+        ((M.toEuclideanLin.singularValues idx.val ^ 2 : ℝ) : 𝕜) • w at hadj
       rw [← toEuclideanLin_conjTranspose_eq_adjoint, ← minPosSingularValue_def] at hadj
       simpa only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply] using hadj
     have hpinvM : (M.pinv * M) * (Mᴴ * M) = Mᴴ * M := by
@@ -543,8 +555,10 @@ theorem l2_opNorm_pinv_eq (M : Matrix p q 𝕜) : ‖M.pinv‖ = (M.minPosSingul
       simpa only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply] using
         smul_right_injective _ hne h2
     have hmul := M.pinv.l2_opNorm_mulVec (M.toEuclideanLin w)
-    have heq : (EuclideanSpace.equiv q 𝕜).symm (M.pinv *ᵥ (M.toEuclideanLin w).ofLp) =
+    have heq : WithLp.toLp 2 (M.pinv *ᵥ (M.toEuclideanLin w).ofLp) =
         M.pinv.toEuclideanLin (M.toEuclideanLin w) := rfl
+    change ‖WithLp.toLp 2 (M.pinv *ᵥ (M.toEuclideanLin w).ofLp)‖ ≤
+      ‖M.pinv‖ * ‖M.toEuclideanLin w‖ at hmul
     rw [heq, hrecover, hw_norm, hMw_norm] at hmul
     exact (inv_le_iff_one_le_mul₀' hσ).mpr (by rwa [mul_comm])
 
@@ -881,7 +895,8 @@ private lemma minSingularValue_e0_col :
   have hge : 1 ≤ H.minSingularValue := by
     rw [minSingularValue_def, Fintype.card_fin, Nat.sub_self, ← l2_opNorm_eq_singularValues_zero]
     have hm := H.l2_opNorm_mulVec u
-    have heq : (EuclideanSpace.equiv (Fin 2) ℝ).symm (H *ᵥ u.ofLp) = H.toEuclideanLin u := rfl
+    have heq : WithLp.toLp 2 (H *ᵥ u.ofLp) = H.toEuclideanLin u := rfl
+    change ‖WithLp.toLp 2 (H *ᵥ u.ofLp)‖ ≤ ‖H‖ * ‖u‖ at hm
     rwa [heq, hnorm_eq u, hu, mul_one] at hm
   exact le_antisymm hle hge
 

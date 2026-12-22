@@ -51,6 +51,8 @@ spin chain.
   DOI: `10.1103/physrevlett.97.050401`.
 - B. Nachtergaele and R. Sims, *Lieb–Robinson bounds and the exponential clustering theorem*,
   Comm. Math. Phys. **265** (2006), 119–130. DOI: `10.1007/s00220-006-1556-1`.
+* Christopher L. Baldwin, *Sub-ballistic operator growth in spin chains with heavy-tailed random
+  fields*, arXiv:2409.17242 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +81,7 @@ lemma spliceSubset_of_notMem {N d : ℕ} (ω : Finset (Fin N)) (y : ω → Fin d
 
 @[simp]
 lemma spliceSubset_self {N d : ℕ} (ω : Finset (Fin N)) (x : Fin N → Fin d) :
-    spliceSubset ω (fun i : ω ↦ x i.1) x = x := by
+    spliceSubset ω (fun i : ω ↦ x i.val) x = x := by
   funext i
   by_cases hi : i ∈ ω <;> simp [hi]
 
@@ -139,7 +141,7 @@ lemma partialTraceChannel_empty {N d : ℕ} (A : SpinChainOp N d) :
   rw [matrixElem_partialTraceChannel,
     ite_eq_left (fun i hi ↦ (Finset.notMem_empty i hi).elim)]
   have hsub : Subsingleton (↥(∅ : Finset (Fin N)) → Fin d) :=
-    ⟨fun a b ↦ funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+    ⟨fun a b ↦ funext fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩
   have hdef : ∀ y : ↥(∅ : Finset (Fin N)) → Fin d, spliceSubset ∅ y x = x :=
     fun y ↦ funext fun i ↦ spliceSubset_of_notMem ∅ y x (Finset.notMem_empty i)
   have hdefz : ∀ y : ↥(∅ : Finset (Fin N)) → Fin d, spliceSubset ∅ y z = z :=
@@ -281,7 +283,7 @@ private lemma rootOfUnity_sum_eq {d : ℕ} [NeZero d] (a b : Fin d) :
       rw [← Complex.exp_conj]
       congr 1
       simp [Complex.conj_ofReal, map_ofNat]
-    rw [hconj, ← Complex.exp_add, ← Complex.exp_nat_mul]
+    rw [hconj, ← Complex.exp_add, ← Complex.exp_natCast_mul]
     congr 1
     simp only [m]
     push_cast
@@ -322,7 +324,7 @@ private lemma rootOfUnity_sum_eq {d : ℕ} [NeZero d] (a b : Fin d) :
       exact hab (Fin.ext (by simp only [m] at hint; omega))
     rw [geom_sum_eq hr_ne]
     have hrd : r ^ d = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp : (d : ℂ) * (2 * Real.pi * Complex.I * ((m : ℝ) / (d : ℝ))) =
           (m : ℂ) * (2 * Real.pi * Complex.I) := by
         have hd_c : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
@@ -338,28 +340,28 @@ private lemma weylPhase_sum_eq {N d : ℕ} [NeZero d] (ω : Finset (Fin N)) (x z
       weylPhase ω v x * starRingEnd ℂ (weylPhase ω v z) =
         ∏ i : ω,
           Complex.exp (2 * Real.pi * Complex.I *
-            ((((v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ))) *
+            ((((v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ))) *
           starRingEnd ℂ (Complex.exp (2 * Real.pi * Complex.I *
-            ((((v i).val * (z i.1).val : ℕ) : ℝ) / (d : ℝ)))) := by
+            ((((v i).val * (z i.val).val : ℕ) : ℝ) / (d : ℝ)))) := by
     intro v
     rw [weylPhase_def, weylPhase_def]
     rw [← Complex.exp_conj]
     have hconj : starRingEnd ℂ (2 * Real.pi * Complex.I *
-        (((∑ i : ω, (v i).val * (z i.1).val : ℕ) : ℝ) / (d : ℝ))) =
+        (((∑ i : ω, (v i).val * (z i.val).val : ℕ) : ℝ) / (d : ℝ))) =
         2 * Real.pi * Complex.I *
-          (-(((∑ i : ω, (v i).val * (z i.1).val : ℕ) : ℝ) / (d : ℝ))) := by
+          (-(((∑ i : ω, (v i).val * (z i.val).val : ℕ) : ℝ) / (d : ℝ))) := by
       simp [Complex.conj_ofReal, map_ofNat]
     rw [hconj, ← Complex.exp_add]
     have hexp_prod :
         Complex.exp (2 * Real.pi * Complex.I *
-          (((∑ i : ω, (v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ)) +
+          (((∑ i : ω, (v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ)) +
           2 * Real.pi * Complex.I *
-          (-(((∑ i : ω, (v i).val * (z i.1).val : ℕ) : ℝ) / (d : ℝ)))) =
+          (-(((∑ i : ω, (v i).val * (z i.val).val : ℕ) : ℝ) / (d : ℝ)))) =
         ∏ i : ω,
           Complex.exp (2 * Real.pi * Complex.I *
-            ((((v i).val * (x i.1).val : ℕ) : ℝ) / (d : ℝ)) +
+            ((((v i).val * (x i.val).val : ℕ) : ℝ) / (d : ℝ)) +
             (-(2 * Real.pi * Complex.I *
-            ((((v i).val * (z i.1).val : ℕ) : ℝ) / (d : ℝ))))) := by
+            ((((v i).val * (z i.val).val : ℕ) : ℝ) / (d : ℝ))))) := by
       rw [← Complex.exp_sum]
       congr 1
       push_cast
@@ -372,14 +374,14 @@ private lemma weylPhase_sum_eq {N d : ℕ} [NeZero d] (ω : Finset (Fin N)) (x z
     simp [Complex.conj_ofReal, map_ofNat]
   simp_rw [hfactor]
   rw [← Fintype.prod_sum (fun (i : ω) (c : ZMod d) ↦
-    Complex.exp (2 * Real.pi * Complex.I * (((c.val * (x i.1).val : ℕ) : ℝ) / (d : ℝ))) *
+    Complex.exp (2 * Real.pi * Complex.I * (((c.val * (x i.val).val : ℕ) : ℝ) / (d : ℝ))) *
       starRingEnd ℂ (Complex.exp (2 * Real.pi * Complex.I *
-        (((c.val * (z i.1).val : ℕ) : ℝ) / (d : ℝ)))))]
+        (((c.val * (z i.val).val : ℕ) : ℝ) / (d : ℝ)))))]
   simp_rw [rootOfUnity_sum_eq]
   by_cases hxz : ∀ i ∈ ω, x i = z i
   · rw [ite_eq_left hxz]
-    have heq : ∀ i : ω, (if x i.1 = z i.1 then (d : ℂ) else 0) = (d : ℂ) :=
-      fun i ↦ ite_eq_left (hxz i.1 i.2)
+    have heq : ∀ i : ω, (if x i.val = z i.val then (d : ℂ) else 0) = (d : ℂ) :=
+      fun i ↦ ite_eq_left (hxz i.val i.property)
     rw [Finset.prod_congr rfl fun i _ ↦ heq i, Finset.prod_const, Finset.card_univ,
       Fintype.card_coe]
   · rw [ite_eq_right hxz]
@@ -430,8 +432,8 @@ theorem partialTraceChannel_eq_weylTwirl {N d : ℕ} [NeZero d] (ω : Finset (Fi
   by_cases hxz : ∀ i ∈ ω, x i = z i
   · rw [ite_eq_left hxz, ite_eq_left hxz, ← Finset.mul_sum]
     let e : (ω → ZMod d) ≃ (ω → Fin d) :=
-      { toFun := fun u i ↦ weylShift ω u x i.1
-        invFun := fun y i ↦ (y i : ZMod d) - (x i.1 : ZMod d)
+      { toFun := fun u i ↦ weylShift ω u x i.val
+        invFun := fun y i ↦ (y i : ZMod d) - (x i.val : ZMod d)
         left_inv := fun u ↦ by
           funext i
           simp [ZMod.natCast_val, ZMod.cast_id']
@@ -520,7 +522,7 @@ theorem norm_partialTraceChannel_le {N d : ℕ} (ω : Finset (Fin N)) (A : SpinC
     by_cases hω : ω = ∅
     · subst hω
       simp
-    · obtain ⟨i₀, _⟩ := Finset.nonempty_iff_ne_empty.2 hω
+    · obtain ⟨i₀, _⟩ := Finset.ne_empty_iff_nonempty.1 hω
       have hzero : partialTraceChannel ω A = 0 := by
         apply ext_chainKet
         intro x
@@ -613,7 +615,7 @@ theorem partialTraceChannel_eq_self_of_disjoint {N d : ℕ} {ω S : Finset (Fin 
         have hz : spliceSubset ∅ (default : ↥(∅ : Finset (Fin N)) → Fin 0) z = z :=
           funext fun i ↦ (z i).elim0
         simp [hx, hz]
-      · obtain ⟨i₀, _⟩ := Finset.nonempty_iff_ne_empty.2 hω
+      · obtain ⟨i₀, _⟩ := Finset.ne_empty_iff_nonempty.1 hω
         exact (x i₀).elim0
     · have : NeZero d := ⟨hd⟩
       have hterm : ∀ y : ω → Fin d,
@@ -712,7 +714,7 @@ lemma projSuperop_idem {N d : ℕ} (ω : Finset (Fin N)) (A : SpinChainOp N d) :
 
 private def spliceSubsetEquiv {N d : ℕ} (ω : Finset (Fin N)) :
     (Fin N → Fin d) ≃ (ω → Fin d) × ({i : Fin N // i ∉ ω} → Fin d) where
-  toFun w := (fun i ↦ w i.1, fun i ↦ w i.1)
+  toFun w := (fun i ↦ w i.val, fun i ↦ w i.val)
   invFun p i := if h : i ∈ ω then p.1 ⟨i, h⟩ else p.2 ⟨i, h⟩
   left_inv w := by
     ext i
@@ -722,7 +724,7 @@ private def spliceSubsetEquiv {N d : ℕ} (ω : Finset (Fin N)) :
 
 private lemma spliceSubsetEquiv_symm_eq_spliceSubset {N d : ℕ} (ω : Finset (Fin N))
     (y : ω → Fin d) (x : Fin N → Fin d) :
-    (spliceSubsetEquiv ω).symm (y, fun i : {i : Fin N // i ∉ ω} ↦ x i.1) =
+    (spliceSubsetEquiv ω).symm (y, fun i : {i : Fin N // i ∉ ω} ↦ x i.val) =
       spliceSubset ω y x := by
   funext i
   by_cases hi : i ∈ ω <;> simp [spliceSubsetEquiv, hi]
@@ -736,7 +738,7 @@ private lemma partialTraceChannel_unitary_conj_of_disjoint {N d : ℕ} {ω S : F
     by_cases hω : ω = ∅
     · subst hω
       simp
-    · obtain ⟨i₀, _⟩ := Finset.nonempty_iff_ne_empty.2 hω
+    · obtain ⟨i₀, _⟩ := Finset.ne_empty_iff_nonempty.1 hω
       apply ext_chainKet
       intro x
       exact (x i₀).elim0
@@ -792,7 +794,7 @@ private lemma partialTraceChannel_unitary_conj_of_subset {N d : ℕ} {ω S : Fin
             (fun _ ↦ by simp),
           Fintype.sum_prod_type]
         refine Finset.sum_congr rfl fun y₁ _ ↦ ?_
-        rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ x i.1)]
+        rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ x i.val)]
         · rw [spliceSubsetEquiv_symm_eq_spliceSubset, matrixElem_mul,
             Fintype.sum_equiv (spliceSubsetEquiv ω) _
               (fun p : (ω → Fin d) × ({i : Fin N // i ∉ ω} → Fin d) ↦
@@ -803,7 +805,7 @@ private lemma partialTraceChannel_unitary_conj_of_subset {N d : ℕ} {ω S : Fin
               (fun _ ↦ by simp),
             Fintype.sum_prod_type, Finset.mul_sum]
           refine Finset.sum_congr rfl fun y₂ _ ↦ ?_
-          rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ z i.1)]
+          rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ z i.val)]
           · rw [spliceSubsetEquiv_symm_eq_spliceSubset]
             ring
           · intro u₂ _ hu₂
@@ -878,7 +880,7 @@ private lemma partialTraceChannel_unitary_conj_of_subset {N d : ℕ} {ω S : Fin
                   U (chainKet (spliceSubset ω y₁ x))⟫_ℂ)
               (fun _ ↦ by simp), Fintype.sum_prod_type]
             refine Finset.sum_congr rfl fun y _ ↦ ?_
-            rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ x i.1)]
+            rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ x i.val)]
             · rw [spliceSubsetEquiv_symm_eq_spliceSubset]
             · intro u _ hu
               have hne : ¬ (∀ i ∉ ω, spliceSubset ω y₁ x i =
@@ -925,7 +927,7 @@ private lemma partialTraceChannel_unitary_conj_of_subset {N d : ℕ} {ω S : Fin
                   U (chainKet (spliceSubset ω y₁ x))⟫_ℂ)
               (fun _ ↦ by simp), Fintype.sum_prod_type]
             refine Finset.sum_congr rfl fun y _ ↦ ?_
-            rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ x i.1)]
+            rw [Finset.sum_eq_single (fun i : {i : Fin N // i ∉ ω} ↦ x i.val)]
             · rw [spliceSubsetEquiv_symm_eq_spliceSubset]
             · intro u _ hu
               have hne : ¬ (∀ i ∉ ω, spliceSubset ω y₂ x i =

@@ -11,7 +11,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Positive Self-Adjoint Operator Cones, Vigier Convergence, and Variable-Metric Quasi-Fejér
@@ -24,7 +27,7 @@ convergence, and variable-metric $\phi$-quasi-Fejér weak convergence; plus nont
 
 ## Main declarations & source correspondence
 
-- `\label{def:vmf-loewner-pos-cone}`, `\label{prop:vmf-loewner-cone-calculus}`: `LoewnerLE`,
+-: `LoewnerLE`,
   `loewnerLE_def`, `loewnerLE_iff`, `InPosSelfAdjointCone`, `inPosSelfAdjointCone_def`,
   `inPosSelfAdjointCone_iff`, `piMetricOp`, `piMetricOp_def`, `piMetricOp_apply`, `loewnerLE_refl`,
   `loewnerLE_trans`, `loewnerLE_antisymm`, `loewnerLE_antisymm_of_isSelfAdjoint`, `LoewnerLE.smul`,
@@ -33,13 +36,13 @@ convergence, and variable-metric $\phi$-quasi-Fejér weak convergence; plus nont
   `InPosSelfAdjointCone.inner_symm`, `inPosSelfAdjointCone_id`, `InPosSelfAdjointCone.smul`,
   `InPosSelfAdjointCone.add`, `InPosSelfAdjointCone.isMetricOperator`,
   `InPosSelfAdjointCone.le_opNorm`.
-- `\label{lem:vmf-reid-inequality}`, `\label{thm:vmf-loewner-inversion}`: `reid_inequality`,
+-: `reid_inequality`,
   `InPosSelfAdjointCone.isUnit`, `posConeInv`, `posConeInv_def`, `posConeInv_smul_id`,
   `comp_posConeInv`, `posConeInv_comp`, `apply_posConeInv`, `posConeInv_apply_apply`,
   `isSelfAdjoint_posConeInv`, `posConeInv_posConeInv`, `metricNorm_posConeInv_apply`,
   `loewnerLE_inv_of_bounds`, `norm_sq_le_opNorm_mul_inner_posConeInv`, `opNorm_posConeInv_le`,
   `inPosSelfAdjointCone_posConeInv`.
-- `\label{def:vmf-renormed-hilbert-prox}`, `\label{thm:vmf-precond-resolvent-renormed}`:
+-:
   `PosSelfAdjointOp`, `PosSelfAdjointOp.inv`, `RenormedHilbert`, `RenormedHilbert.completeSpace`,
   `isMaximalMonotone_renormed`, `isCocoercive_one_resolvent_renormed`,
   `isFirmlyNonexpansive_resolvent_renormed`, `lipschitzWith_one_resolvent_renormed`,
@@ -50,17 +53,22 @@ convergence, and variable-metric $\phi$-quasi-Fejér weak convergence; plus nont
   `metricProx_eq_resolvent_posConeInv_subdifferential`,
   `metricProx_posConeInv_coe_mul_eq_resolvent_subdifferential`, `metricProx_id_eq_proximalOp`,
   `metricProx_posConeInv_smul_id_eq_proximalOp`.
-- `\label{lem:vmf-combettes-scalar-recurrence}`, `\label{thm:vmf-vigier-combettes-vu}`:
+-:
   `combettes_scalar_recurrence`, `vigier_monotone_tendsto`, `vigier_antitone_tendsto`,
   `exists_posSelfAdjointCone_tendsto_of_loewnerLE_one_add`, `exists_posConeInv_tendsto_of_bounds`.
-- `\label{def:vmf-var-metric-quasi-fejer}`, `\label{prop:vmf-var-metric-quasi-fejer-props}`,
-  `\label{thm:vmf-var-metric-opial}`, `\label{prop:vmf-var-metric-witnesses}`:
+-
+:
   `IsVarMetricQuasiFejer`, `isVarMetricQuasiFejer_def`, `isVarMetricQuasiFejer_iff`,
   `IsWeakSeqClusterPt`, `isWeakSeqClusterPt_def`, `isWeakSeqClusterPt_iff`,
   `IsVarMetricQuasiFejer.tendsto_metricNorm`, `IsVarMetricQuasiFejer.isBounded_range`,
   `IsVarMetricQuasiFejer.exists_mem_tendsto_toWeakSpace_iff_forall_isWeakSeqClusterPt`,
   `varMetric_witness_convergent`, `varMetric_witness_discontinuous_phi`,
   `varMetric_witness_cluster_pt_sharpness`.
+
+## References
+
+* Buris Tongnoi, *Tseng's Algorithm with Extrapolation from the Past Endowed with Variable
+  Metrics and Error Terms*, arXiv:2207.11107 (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 

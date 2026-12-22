@@ -28,6 +28,11 @@ de Bruijn digraph.
   `List.deBruijnWalkToWord`, `List.deBruijnWalkEquiv`, `List.infix_deBruijnWalkToWord_iff_mem`:
   sliding-window extraction, word reconstruction, their mutual equivalence for `k ≥ 1`, and the
   characterization of length-`k` factors of the reconstructed word as visited vertices.
+
+## References
+
+* Victoria Horan, *On the Existence of $t$-Identifying Codes in Undirected De Bruijn Graphs*,
+  arXiv:1508.00403 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -49,11 +54,11 @@ def mk {k : ℕ} (w : List α) (hw : w.length = k) : DeBruijnVertex α k :=
 
 /-- Underlying word `List α` of a vertex in `DeBruijnVertex α k`. -/
 def val {k : ℕ} (u : DeBruijnVertex α k) : List α :=
-  u.1
+  Subtype.val u
 
 @[simp, grind =]
 lemma length_val {k : ℕ} (u : DeBruijnVertex α k) : u.val.length = k :=
-  u.2
+  u.property
 
 @[ext]
 lemma ext {k : ℕ} {u v : DeBruijnVertex α k} (h : u.val = v.val) : u = v :=
@@ -74,14 +79,14 @@ instance instDecidableEq [DecidableEq α] (k : ℕ) : DecidableEq (DeBruijnVerte
 /-- Canonical equivalence between `DeBruijnVertex α k` and `k`-tuples `Fin k → α` via
 `List.ofFn`. -/
 def equivTuple (α : Type*) (k : ℕ) : DeBruijnVertex α k ≃ (Fin k → α) where
-  toFun u i := u.val[i.1]'(by rw [u.length_val]; exact i.2)
+  toFun u i := u.val[i.val]'(by rw [u.length_val]; exact i.isLt)
   invFun f := mk (List.ofFn f) List.length_ofFn
   left_inv u := by exact ext <| List.ext_getElem (by simp) fun _ _ _ ↦ by simp
   right_inv f := by exact funext fun i ↦ by simp
 
 @[simp, grind =]
 lemma equivTuple_apply {k : ℕ} (u : DeBruijnVertex α k) (i : Fin k) :
-    equivTuple α k u i = u.val[i.1]'(by rw [u.length_val]; exact i.2) :=
+    equivTuple α k u i = u.val[i.val]'(by rw [u.length_val]; exact i.isLt) :=
   rfl
 
 @[simp, grind =]
@@ -282,12 +287,13 @@ lemma isDeBruijnWalk_wordToDeBruijnVertices {k m : ℕ} (hk : 1 ≤ k)
 edges in `deBruijnDigraph α k`. -/
 def wordToDeBruijnWalk {k m : ℕ} (hk : 1 ≤ k) (w : { w : List α // w.length = k + m }) :
     DeBruijnWalk α k m :=
-  ⟨wordToDeBruijnVertices w.1 w.2, isDeBruijnWalk_wordToDeBruijnVertices hk w.1 w.2⟩
+  ⟨wordToDeBruijnVertices w.val w.property,
+    isDeBruijnWalk_wordToDeBruijnVertices hk w.val w.property⟩
 
 @[simp, grind =]
 lemma wordToDeBruijnWalk_val {k m : ℕ} (hk : 1 ≤ k)
     (w : { w : List α // w.length = k + m }) :
-    (wordToDeBruijnWalk hk w).1 = wordToDeBruijnVertices w.1 w.2 :=
+    (wordToDeBruijnWalk hk w).val = wordToDeBruijnVertices w.val w.property :=
   rfl
 
 /-- Reconstruction of a finite word from a vertex list in `DeBruijnVertex α k` by concatenating the
@@ -344,11 +350,11 @@ lemma _root_.IsDeBruijnWalk.length_deBruijnVerticesToWord {k m : ℕ} (hk : 1 �
 `DeBruijnWalk α k m`. -/
 def deBruijnWalkToWord {k m : ℕ} (hk : 1 ≤ k) (W : DeBruijnWalk α k m) :
     { w : List α // w.length = k + m } :=
-  ⟨deBruijnVerticesToWord W.1, W.2.length_deBruijnVerticesToWord hk⟩
+  ⟨deBruijnVerticesToWord W.val, W.property.length_deBruijnVerticesToWord hk⟩
 
 @[simp, grind =]
 lemma deBruijnWalkToWord_val {k m : ℕ} (hk : 1 ≤ k) (W : DeBruijnWalk α k m) :
-    (deBruijnWalkToWord hk W).1 = deBruijnVerticesToWord W.1 :=
+    (deBruijnWalkToWord hk W).val = deBruijnVerticesToWord W.val :=
   rfl
 
 /-- Stepwise unfolding of `deBruijnVerticesToWord` along a directed de Bruijn edge `u → v`. -/
@@ -460,15 +466,15 @@ private lemma wordToDeBruijnWalk_deBruijnWalkToWord {k m : ℕ} (hk : 1 ≤ k)
     (W : DeBruijnWalk α k m) :
     wordToDeBruijnWalk hk (deBruijnWalkToWord hk W) = W := by
   ext1
-  have hlenW := W.2.1
-  have hchainW := W.2.2
+  have hlenW := W.property.1
+  have hchainW := W.property.2
   apply ext_getElem
   · simp only [wordToDeBruijnWalk_val, length_wordToDeBruijnVertices, hlenW]
   · intro i hi1 hi2
     ext1
     simp only [wordToDeBruijnWalk_val, deBruijnWalkToWord_val] at hi1 ⊢
     rw [getElem_wordToDeBruijnVertices _ _ i hi1]
-    exact drop_take_deBruijnVerticesToWord hk W.1 hchainW i hi2
+    exact drop_take_deBruijnVerticesToWord hk W.val hchainW i hi2
 
 /-- Canonical sliding-window bijection between words of length `k + m` over `α` and directed walks
 of `m` edges in `deBruijnDigraph α k` (`k ≥ 1`). -/
@@ -476,7 +482,8 @@ def deBruijnWalkEquiv (α : Type*) {k : ℕ} (hk : 1 ≤ k) (m : ℕ) :
     { w : List α // w.length = k + m } ≃ DeBruijnWalk α k m where
   toFun := wordToDeBruijnWalk hk
   invFun := deBruijnWalkToWord hk
-  left_inv w := by exact Subtype.ext (deBruijnVerticesToWord_wordToDeBruijnVertices hk w.1 w.2)
+  left_inv w :=
+    by exact Subtype.ext (deBruijnVerticesToWord_wordToDeBruijnVertices hk w.val w.property)
   right_inv W := by exact wordToDeBruijnWalk_deBruijnWalkToWord hk W
 
 /-- The forward direction of `deBruijnWalkEquiv` acts by `wordToDeBruijnWalk`. -/
@@ -495,35 +502,35 @@ lemma deBruijnWalkEquiv_symm_apply {k : ℕ} (hk : 1 ≤ k) (m : ℕ)
 
 lemma deBruijnWalkEquiv_apply_val {k : ℕ} (hk : 1 ≤ k) (m : ℕ)
     (w : { w : List α // w.length = k + m }) :
-    (deBruijnWalkEquiv α hk m w).1 = wordToDeBruijnVertices w.1 w.2 :=
+    (deBruijnWalkEquiv α hk m w).val = wordToDeBruijnVertices w.val w.property :=
   rfl
 
 lemma deBruijnWalkEquiv_symm_apply_val {k : ℕ} (hk : 1 ≤ k) (m : ℕ)
     (W : DeBruijnWalk α k m) :
-    ((deBruijnWalkEquiv α hk m).symm W).1 = deBruijnVerticesToWord W.1 :=
+    ((deBruijnWalkEquiv α hk m).symm W).val = deBruijnVerticesToWord W.val :=
   rfl
 
 /-- Under `deBruijnWalkEquiv`, a length-`k` word `u` occurs as a contiguous factor (infix) of the
 word associated to a walk `W` if and only if `u` appears among the vertices visited by `W`. -/
 theorem infix_deBruijnWalkToWord_iff_mem {k m : ℕ} (hk : 1 ≤ k)
     (W : DeBruijnWalk α k m) (u : DeBruijnVertex α k) :
-    u.val <:+: ((deBruijnWalkEquiv α hk m).symm W).1 ↔ u ∈ W.1 := by
+    u.val <:+: ((deBruijnWalkEquiv α hk m).symm W).val ↔ u ∈ W.val := by
   let w := (deBruijnWalkEquiv α hk m).symm W
   have hW : W = deBruijnWalkEquiv α hk m w := ((deBruijnWalkEquiv α hk m).apply_symm_apply W).symm
   constructor
   · rintro ⟨l, r, hlr⟩
-    have hw_len : ((deBruijnWalkEquiv α hk m).symm W).1.length = k + m := w.2
+    have hw_len : ((deBruijnWalkEquiv α hk m).symm W).val.length = k + m := w.property
     have hl_le : l.length ≤ m := by
       have hlen_eq := congrArg length hlr
       simp only [length_append, u.length_val, hw_len] at hlen_eq
       omega
-    have hl_lt : l.length < (wordToDeBruijnVertices w.1 w.2).length := by
+    have hl_lt : l.length < (wordToDeBruijnVertices w.val w.property).length := by
       rw [length_wordToDeBruijnVertices]; omega
-    have hget := getElem_wordToDeBruijnVertices w.1 w.2 l.length hl_lt
-    have hdrop_take : (w.1.drop l.length).take k = u.val := by
-      have hsplit : w.1 = l ++ (u.val ++ r) := by rw [← hlr, append_assoc]
+    have hget := getElem_wordToDeBruijnVertices w.val w.property l.length hl_lt
+    have hdrop_take : (w.val.drop l.length).take k = u.val := by
+      have hsplit : w.val = l ++ (u.val ++ r) := by rw [← hlr, append_assoc]
       rw [hsplit, drop_left, take_left' u.length_val]
-    have heq_u : (wordToDeBruijnVertices w.1 w.2)[l.length]'hl_lt = u := by
+    have heq_u : (wordToDeBruijnVertices w.val w.property)[l.length]'hl_lt = u := by
       ext1
       exact hget.trans hdrop_take
     rw [hW, deBruijnWalkEquiv_apply_val, ← heq_u]
@@ -531,12 +538,12 @@ theorem infix_deBruijnWalkToWord_iff_mem {k m : ℕ} (hk : 1 ≤ k)
   · intro hmem
     rw [hW, deBruijnWalkEquiv_apply_val] at hmem
     obtain ⟨i, hi, heq⟩ := getElem_of_mem hmem
-    have hget := getElem_wordToDeBruijnVertices w.1 w.2 i hi
-    have hu_eq : u.val = (w.1.drop i).take k := by
+    have hget := getElem_wordToDeBruijnVertices w.val w.property i hi
+    have hu_eq : u.val = (w.val.drop i).take k := by
       rw [← heq]
       exact hget
     rw [hu_eq]
-    exact (take_prefix k (w.1.drop i)).isInfix.trans (drop_suffix i w.1).isInfix
+    exact (take_prefix k (w.val.drop i)).isInfix.trans (drop_suffix i w.val).isInfix
 
 end SlidingWindowBijection
 

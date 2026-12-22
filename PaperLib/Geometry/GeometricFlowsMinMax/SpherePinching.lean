@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Geometry.Riemannian.BonnetMyers
-public import TauCeti.Geometry.Manifold.Riemannian.Circle
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Length
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Quotient
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Spectrum
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.GeometricStructure.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
@@ -60,6 +64,11 @@ theorem.
   `strict_quarter_pinched_exists_hasPositiveScalarCurvature`,
   `strict_quarter_pinched_finite_fundamentalGroup`,
   `global_quarter_pinched_diffeomorph_sphere_three`.
+
+## References
+
+* John Lott, *On scalar curvature lower bounds and scalar curvature measure*, arXiv:2110.07551
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -587,7 +596,8 @@ theorem circleRoundMetric_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
   dsimp only [circleRoundMetric]
   let _ : Fact (finrank ℝ ℂ = 1 + 1) := ⟨by norm_num [Complex.finrank_real_complex]⟩
   rw [ContMDiffRiemannianMetric.ofLE_inner,
-    ← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply]
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply]
   exact TauCeti.sphereRoundMetric_inner (E := ℂ) (n := 1) x v w
 
 /-- On `S² × S¹` with the product round metric, the Ricci tensor is everywhere nonnegative. -/

@@ -6,11 +6,14 @@ module
 
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Combinatorics.SpectralGraph.NormalizedLaplacian
-public import PaperLib.Combinatorics.SpectralGraph.SignlessLaplacian
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 
+import Mathlib.Algebra.Order.Star.Real
 import PaperLib.Combinatorics.Graph.Bipartite
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # The Normalized Signless Laplacian and Bipartite Gauge Symmetry
@@ -43,6 +46,11 @@ semidefiniteness, the `[0, 2]` spectral enclosure, the complement identity with 
   `two_mem_range_eigenvaluesInc_normSignlessLapMatrix{_iff_ne_bot,}`,
   `eigenvaluesInc_last_normSignlessLapMatrix_eq_two`, `IsBipartite.*`, `Connected.*`, `Iso.*`,
   and `Fin 1`/`2`/`3` witnesses.
+
+## References
+
+* John Stewart Fabila-Carrasco, Fernando Lledó, Olaf Post, *Isospectral graphs via spectral
+  bracketing*, arXiv:2207.03924 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +160,7 @@ theorem normSignlessLapMatrix_eq_invSqrtDegMatrix_mul_signlessLapMatrix_mul :
     G.normSignlessLapMatrix = G.invSqrtDegMatrix * G.signlessLapMatrix ℝ * G.invSqrtDegMatrix := by
   ext u v; rw [invSqrtDegMatrix_def, Matrix.mul_diagonal, Matrix.diagonal_mul]
   by_cases huv : u = v
-  · subst huv; simp only [normSignlessLapMatrix_apply_self, signlessLapMatrix_apply_eq]
+  · subst huv; simp only [normSignlessLapMatrix_apply_self, signlessLapMatrix_apply_self]
     by_cases hdeg : G.degree u = 0
     · simp [hdeg]
     · have hpos : (0 : ℝ) < G.degree u := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hdeg)
@@ -161,9 +169,11 @@ theorem normSignlessLapMatrix_eq_invSqrtDegMatrix_mul_signlessLapMatrix_mul :
       have hne : Real.sqrt (G.degree u) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
       simp only [hdeg, ↓reduceIte]; field_simp [hne]; linarith
   · by_cases hadj : G.Adj u v
-    · rw [G.normSignlessLapMatrix_apply_of_adj_eq_inv_mul hadj, signlessLapMatrix_apply_ne G ℝ huv]
+    · rw [G.normSignlessLapMatrix_apply_of_adj_eq_inv_mul hadj,
+        G.signlessLapMatrix_apply_of_ne huv, adjMatrix_apply]
       simp only [hadj, ↓reduceIte, mul_one, mul_inv]
-    · rw [G.normSignlessLapMatrix_apply_of_ne_not_adj huv hadj, signlessLapMatrix_apply_ne G ℝ huv]
+    · rw [G.normSignlessLapMatrix_apply_of_ne_not_adj huv hadj,
+        G.signlessLapMatrix_apply_of_ne huv, adjMatrix_apply]
       simp [hadj]
 
 /-- Unconditional inverse congruence factorization `D^{1/2} Q̃(G) D^{1/2} = Q(G)`, valid even when
@@ -172,16 +182,18 @@ theorem sqrtDegMatrix_mul_normSignlessLapMatrix_mul_sqrtDegMatrix_eq_signlessLap
     G.sqrtDegMatrix * G.normSignlessLapMatrix * G.sqrtDegMatrix = G.signlessLapMatrix ℝ := by
   ext u v; rw [sqrtDegMatrix_def, Matrix.mul_diagonal, Matrix.diagonal_mul]
   by_cases huv : u = v
-  · subst huv; simp only [normSignlessLapMatrix_apply_self, signlessLapMatrix_apply_eq]
+  · subst huv; simp only [normSignlessLapMatrix_apply_self, signlessLapMatrix_apply_self]
     by_cases hdeg : G.degree u = 0
     · simp [hdeg]
     · simp only [hdeg, ↓reduceIte, mul_one]; exact Real.mul_self_sqrt (Nat.cast_nonneg _)
   · by_cases hadj : G.Adj u v
-    · rw [G.normSignlessLapMatrix_apply_of_adj_eq_inv_mul hadj, signlessLapMatrix_apply_ne G ℝ huv]
+    · rw [G.normSignlessLapMatrix_apply_of_adj_eq_inv_mul hadj,
+        G.signlessLapMatrix_apply_of_ne huv, adjMatrix_apply]
       simp only [hadj, ↓reduceIte]; field_simp
         [(Real.sqrt_pos.mpr (Nat.cast_pos.mpr (G.degree_pos_of_adj hadj))).ne',
          (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (G.degree_pos_of_adj hadj.symm))).ne']
-    · rw [G.normSignlessLapMatrix_apply_of_ne_not_adj huv hadj, signlessLapMatrix_apply_ne G ℝ huv]
+    · rw [G.normSignlessLapMatrix_apply_of_ne_not_adj huv hadj,
+        G.signlessLapMatrix_apply_of_ne huv, adjMatrix_apply]
       simp [hadj]
 
 /-- Unconditionally (even with isolated vertices), the degree square-root vector
@@ -196,12 +208,14 @@ theorem normSignlessLapMatrix_mulVec_sqrtDeg_eq_two_smul :
       if G.degree v = 0 then 0 else 2 * (G.degree v : ℝ) := by
     intro v; rw [signlessLapMatrix_mulVec_apply]
     by_cases hv : G.degree v = 0
-    · simp [c, hv, Finset.card_eq_zero.mp (by rwa [G.card_neighborFinset_eq_degree])]
-    · have hsum : ∑ u ∈ G.neighborFinset v, c u = (G.degree v : ℝ) := by
-        rw [← G.card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, Nat.cast_sum]
+    · simp [hv, Finset.card_eq_zero.mp (by rwa [G.card_neighborFinset_eq_degree])]
+    · have hsum : ∑ u ∈ G.neighborFinset v, (c v + c u) = 2 * (G.degree v : ℝ) := by
+        rw [← G.card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, Nat.cast_sum,
+          Finset.mul_sum]
         refine Finset.sum_congr rfl fun u hu ↦ ?_
-        simp [c, (G.degree_pos_of_adj ((G.mem_neighborFinset v u).mp hu).symm).ne']
-      simp only [c, hv, ↓reduceIte, mul_one, hsum, two_mul]
+        simp [c, hv, (G.degree_pos_of_adj ((G.mem_neighborFinset v u).mp hu).symm).ne']
+        norm_num
+      simp only [hv, ↓reduceIte, hsum]
   rw [G.normSignlessLapMatrix_eq_invSqrtDegMatrix_mul_signlessLapMatrix_mul, Matrix.mul_assoc,
     ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hinv]
   ext v; rw [invSqrtDegMatrix_mulVec_apply, hq v, Pi.smul_apply, smul_eq_mul]
@@ -249,12 +263,12 @@ private lemma sum_ite_adj_eq_two_nsmul_sum_edgeFinset {M : Type*} [AddCommMonoid
         Finset.sum_congr rfl fun d hd ↦ congrArg g (Finset.mem_filter.mp hd).2
     _ = 2 • g e := by rw [Finset.sum_const, G.dart_edge_fiber_card e (G.mem_edgeFinset.mp he)]
 
-/-- Half-sum quadratic-form identity for `G.normSignlessLapMatrix`. -/
-theorem dotProduct_normSignlessLapMatrix_mulVec_eq_half_sum (y : V → ℝ) :
+/-- Edge-sum quadratic-form identity for `G.normSignlessLapMatrix`. -/
+theorem dotProduct_normSignlessLapMatrix_mulVec_eq_sum_edgeFinset (y : V → ℝ) :
     dotProduct y (G.normSignlessLapMatrix *ᵥ y) =
-      2⁻¹ * ∑ u : V, ∑ v : V,
-        if G.Adj u v then (y u / Real.sqrt (G.degree u) + y v / Real.sqrt (G.degree v)) ^ 2
-        else 0 := by
+      ∑ e ∈ G.edgeFinset,
+        Sym2.lift ⟨fun u v ↦ (y u / Real.sqrt (G.degree u) + y v / Real.sqrt (G.degree v)) ^ 2,
+          fun u v ↦ by ring⟩ e := by
   have hquad : dotProduct y (G.normSignlessLapMatrix *ᵥ y) =
       dotProduct (G.invSqrtDegMatrix *ᵥ y)
         (G.signlessLapMatrix ℝ *ᵥ (G.invSqrtDegMatrix *ᵥ y)) := by
@@ -262,24 +276,26 @@ theorem dotProduct_normSignlessLapMatrix_mulVec_eq_half_sum (y : V → ℝ) :
       ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
       show y ᵥ* G.invSqrtDegMatrix = G.invSqrtDegMatrix *ᵥ y by
         rw [← Matrix.vecMul_transpose, G.isSymm_invSqrtDegMatrix.eq]]
-  rw [hquad, G.dotProduct_signlessLapMatrix_mulVec, div_eq_inv_mul]; congr 1
-  refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
-  simp only [invSqrtDegMatrix_mulVec_apply, div_eq_inv_mul]
+  rw [hquad, G.dotProduct_mulVec_signlessLapMatrix_self]
+  refine Finset.sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ u v =>
+    simp only [Sym2.lift_mk, invSqrtDegMatrix_mulVec_apply, div_eq_inv_mul]
 
-/-- Edge-sum quadratic-form identity for `G.normSignlessLapMatrix`. -/
-theorem dotProduct_normSignlessLapMatrix_mulVec_eq_sum_edgeFinset (y : V → ℝ) :
+/-- Half-sum quadratic-form identity for `G.normSignlessLapMatrix`. -/
+theorem dotProduct_normSignlessLapMatrix_mulVec_eq_half_sum (y : V → ℝ) :
     dotProduct y (G.normSignlessLapMatrix *ᵥ y) =
-      ∑ e ∈ G.edgeFinset,
-        Sym2.lift ⟨fun u v ↦ (y u / Real.sqrt (G.degree u) + y v / Real.sqrt (G.degree v)) ^ 2,
-          fun u v ↦ by ring⟩ e := by
+      2⁻¹ * ∑ u : V, ∑ v : V,
+        if G.Adj u v then (y u / Real.sqrt (G.degree u) + y v / Real.sqrt (G.degree v)) ^ 2
+        else 0 := by
   let g : Sym2 V → ℝ := Sym2.lift
     ⟨fun u v ↦ (y u / Real.sqrt (G.degree u) + y v / Real.sqrt (G.degree v)) ^ 2,
       fun u v ↦ by ring⟩
   have hsum : (∑ u : V, ∑ v : V, if G.Adj u v then
       (y u / Real.sqrt (G.degree u) + y v / Real.sqrt (G.degree v)) ^ 2 else 0) =
       2 • ∑ e ∈ G.edgeFinset, g e := G.sum_ite_adj_eq_two_nsmul_sum_edgeFinset g
-  rw [G.dotProduct_normSignlessLapMatrix_mulVec_eq_half_sum y, hsum, nsmul_eq_mul, Nat.cast_ofNat,
-    inv_mul_cancel_left₀ two_ne_zero]
+  rw [G.dotProduct_normSignlessLapMatrix_mulVec_eq_sum_edgeFinset y, hsum, nsmul_eq_mul,
+    Nat.cast_ofNat, inv_mul_cancel_left₀ two_ne_zero]
 
 /-- The normalized signless Laplacian matrix `G.normSignlessLapMatrix` is positive semidefinite. -/
 theorem posSemidef_normSignlessLapMatrix : G.normSignlessLapMatrix.PosSemidef := by
@@ -358,9 +374,9 @@ private lemma mem_range_eigenvaluesInc_iff_exists_mulVec {A : Matrix V V ℝ} (h
     rwa [hA.eigenvalues_apply_equivOfCardEq, ← Matrix.IsHermitian.eigenvaluesInc_def] at hmul
   · rintro ⟨y, hy0, heig⟩
     have hmem : μ ∈ spectrum ℝ A := by
-      rw [← Matrix.spectrum_toLin']
+      rw [← Matrix.spectrum_mulVecLin]
       exact (Module.End.hasEigenvalue_of_hasEigenvector (x := y)
-        ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.toLin'_apply] using heig), hy0⟩
+        ⟨Module.End.mem_genEigenspace_one.mpr (by simpa [Matrix.mulVecLin_apply] using heig), hy0⟩
         ).mem_spectrum
     rw [hA.spectrum_real_eq_range_eigenvalues] at hmem; obtain ⟨v, hv⟩ := hmem
     exact ⟨(e.symm v).rev, by
@@ -423,7 +439,7 @@ private lemma eigenvaluesInc_two_smul_one_sub {A : Matrix V V ℝ} (hA : A.IsHer
       Matrix.smul_mulVec, Matrix.one_mulVec, hAw', Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       WithLp.ofLp_smul, μ]; ring
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (Matrix.isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace w hanti hw
+    (Matrix.isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace w.toBasis hanti hw
   have hrev := congrFun heq i.rev; change hB.eigenvalues₀ i.rev = μ i.rev at hrev
   simpa only [Matrix.IsHermitian.eigenvaluesInc_def, μ, Fin.rev_rev] using hrev
 
@@ -456,8 +472,8 @@ private lemma count_zero_eigenvaluesInc_eq_finrank_ker {A : Matrix V V ℝ} (hA 
     rw [Multiset.coe_count, List.count_ofFn]
   have hnz : #{i : Fin (Fintype.card V) | hA.eigenvaluesInc i ≠ 0} =
       Module.finrank ℝ (LinearMap.range A.toLin') := by
-    change #{i : Fin (Fintype.card V) | hA.eigenvaluesInc i ≠ 0} = A.rank
-    rw [hA.rank_eq_card_non_zero_eigenvalues₀, ← Fintype.card_subtype]
+    rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin,
+      hA.rank_eq_card_non_zero_eigenvalues₀, ← Fintype.card_subtype]
     exact Fintype.card_congr (Equiv.subtypeEquiv Fin.revPerm fun i ↦ by
       simp [Matrix.IsHermitian.eigenvaluesInc_def])
   have hsplit := Finset.card_filter_add_card_filter_not
@@ -501,24 +517,27 @@ theorem finrank_ker_toLin'_normLapMatrix_eq_card_connectedComponent (G : SimpleG
     rw [← hconjL]; simp only [Matrix.mul_assoc]
     rw [hS_inv, Matrix.mul_one, ← Matrix.mul_assoc, hinv_S, Matrix.one_mul]
   let eKer : LinearMap.ker G.normLapMatrix.toLin' ≃ₗ[ℝ] LinearMap.ker (G.lapMatrix ℝ).toLin' :=
-    { toFun := fun y ↦ ⟨Sinv *ᵥ y.1, by
-        have hy : G.normLapMatrix *ᵥ y.1 = 0 := by
-          simpa only [Matrix.toLin'_apply] using LinearMap.mem_ker.mp y.2
-        rw [LinearMap.mem_ker, Matrix.toLin'_apply, ← hconjL, Matrix.mulVec_mulVec,
-          Matrix.mul_assoc (S * G.normLapMatrix) S Sinv, hS_inv, Matrix.mul_one,
-          ← Matrix.mulVec_mulVec, hy, Matrix.mulVec_zero]⟩
-      invFun := fun x ↦ ⟨S *ᵥ x.1, by
-        have hx : G.lapMatrix ℝ *ᵥ x.1 = 0 := by
-          simpa only [Matrix.toLin'_apply] using LinearMap.mem_ker.mp x.2
-        rw [LinearMap.mem_ker, Matrix.toLin'_apply, ← hconjN, Matrix.mulVec_mulVec,
-          Matrix.mul_assoc (Sinv * G.lapMatrix ℝ) Sinv S, hinv_S, Matrix.mul_one,
-          ← Matrix.mulVec_mulVec, hx, Matrix.mulVec_zero]⟩
-      map_add' := fun y₁ y₂ ↦ Subtype.ext (Matrix.mulVec_add Sinv y₁.1 y₂.1)
-      map_smul' := fun r y ↦ Subtype.ext (Matrix.mulVec_smul Sinv r y.1)
+    { toFun := fun y ↦ ⟨Sinv *ᵥ y.val, by
+        have hy : G.normLapMatrix *ᵥ y.val = 0 := by
+          simpa only [Matrix.toLin'_apply', Matrix.mulVecLin_apply] using
+            LinearMap.mem_ker.mp y.property
+        rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply, ← hconjL,
+          Matrix.mulVec_mulVec, Matrix.mul_assoc (S * G.normLapMatrix) S Sinv, hS_inv,
+          Matrix.mul_one, ← Matrix.mulVec_mulVec, hy, Matrix.mulVec_zero]⟩
+      invFun := fun x ↦ ⟨S *ᵥ x.val, by
+        have hx : G.lapMatrix ℝ *ᵥ x.val = 0 := by
+          simpa only [Matrix.toLin'_apply', Matrix.mulVecLin_apply] using
+            LinearMap.mem_ker.mp x.property
+        rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply, ← hconjN,
+          Matrix.mulVec_mulVec, Matrix.mul_assoc (Sinv * G.lapMatrix ℝ) Sinv S, hinv_S,
+          Matrix.mul_one, ← Matrix.mulVec_mulVec, hx, Matrix.mulVec_zero]⟩
+      map_add' := fun y₁ y₂ ↦ Subtype.ext (Matrix.mulVec_add Sinv y₁.val y₂.val)
+      map_smul' := fun r y ↦ Subtype.ext (Matrix.mulVec_smul Sinv r y.val)
       left_inv := fun y ↦ Subtype.ext (by dsimp only; rw [Matrix.mulVec_mulVec, hS_inv, one_mulVec])
       right_inv := fun x ↦ Subtype.ext (by
         dsimp only; rw [Matrix.mulVec_mulVec, hinv_S, one_mulVec]) }
-  rw [eKer.finrank_eq, G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix]
+  rw [eKer.finrank_eq, Matrix.toLin'_apply',
+    G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix]
 
 /-- The multiplicity of `0` as an eigenvalue of `G.normLapMatrix` equals the number of connected
 components of `G`. -/

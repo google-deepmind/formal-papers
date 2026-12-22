@@ -27,6 +27,12 @@ closed-form upper bound for `∑' k, b ^ (-lam * dickWeight b α k)` for all `la
 - `QMC.summable_dickWeight_rpow`, `QMC.tsum_dickWeight_rpow_le`: convergence and upper bound for
   `lam > 1 / α` (in particular all `lam ∈ Set.Ioc (1 / α) 1`).
 - `QMC.dickWeight_witness_nontrivial`: nontrivial numerical witness in base `2`.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -522,7 +528,7 @@ private lemma sum_dickWeight_small_card_le {b α M : ℕ} {lam : ℝ}
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
     refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg hbpos.le _)
     let φ : ℕ → (S → Fin (b - 1)) := fun k a ↦
-      ⟨if digit b k (a.1 - 1) - 1 < b - 1 then digit b k (a.1 - 1) - 1 else 0, by
+      ⟨if digit b k (a.val - 1) - 1 < b - 1 then digit b k (a.val - 1) - 1 else 0, by
         split_ifs with h <;> [exact h; omega]⟩
     have hinj : Set.InjOn φ (A_v.filter (fun k ↦ toIcc k = S)) := by
       intro k₁ hk₁ k₂ hk₂ hEq
@@ -537,7 +543,7 @@ private lemma sum_dickWeight_small_card_le {b α M : ℕ} {lam : ℝ}
         have h1 := hne_fn k₁ hk₁.2; have h2 := hne_fn k₂ hk₂.2
         have hlt1 : digit b k₁ j - 1 < b - 1 := by have := digit_lt hbpos_nat k₁ j; omega
         have hlt2 : digit b k₂ j - 1 < b - 1 := by have := digit_lt hbpos_nat k₂ j; omega
-        have hvEq := congr_arg (fun f ↦ (f ⟨j + 1, hj⟩).1) hEq
+        have hvEq := congr_arg (fun f ↦ (f ⟨j + 1, hj⟩).val) hEq
         simp only [φ, Nat.add_sub_cancel, hlt1, hlt2, ↓reduceIte] at hvEq
         omega
       · have hz : ∀ k, toIcc k = S → digit b k j = 0 := fun k hk ↦ by
@@ -624,7 +630,7 @@ private lemma sum_dickWeight_large_card_le {b α M : ℕ} {lam : ℝ}
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul, hm_min, WithTop.untopD_coe]
     refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg hbpos.le _)
     let φ : ℕ → (S → Fin (b - 1)) × Fin (b ^ (m - 1)) := fun k ↦
-      (fun a ↦ ⟨if digit b k (a.1 - 1) - 1 < b - 1 then digit b k (a.1 - 1) - 1 else 0, by
+      (fun a ↦ ⟨if digit b k (a.val - 1) - 1 < b - 1 then digit b k (a.val - 1) - 1 else 0, by
           split_ifs with h <;> [exact h; omega]⟩,
        ⟨k % b ^ (m - 1), Nat.mod_lt _ (by positivity)⟩)
     have hinj : Set.InjOn φ (largeSet.filter (fun k ↦ topAlpha k = S)) := by
@@ -653,7 +659,7 @@ private lemma sum_dickWeight_large_card_le {b α M : ℕ} {lam : ℝ}
           have h1 := hne_fn k₁ hk₁.2; have h2 := hne_fn k₂ hk₂.2
           have hlt1 : digit b k₁ j - 1 < b - 1 := by have := digit_lt hbpos_nat k₁ j; omega
           have hlt2 : digit b k₂ j - 1 < b - 1 := by have := digit_lt hbpos_nat k₂ j; omega
-          have hvEq := congr_arg (fun f ↦ (f ⟨j + 1, hjS⟩).1) hpair.1
+          have hvEq := congr_arg (fun f ↦ (f ⟨j + 1, hjS⟩).val) hpair.1
           simp only [φ, Nat.add_sub_cancel, hlt1, hlt2, ↓reduceIte] at hvEq
           omega
         · have hzero_fn : ∀ k, topAlpha k = S → digit b k j = 0 := fun k htop ↦ by

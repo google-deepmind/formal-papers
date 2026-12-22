@@ -1,61 +1,84 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
+public import PaperLib.Optimization.Combinatorial.DiscreteCenter.Basic
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import Mathlib.Data.Finset.Card
-import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Farthest-Point Clustering and $k$-Center Approximation Bounds
 
 This module formalizes Gonzalez's greedy farthest-point clustering algorithm on arbitrary
-cost functions `d : X → Y → ℝ` and on pseudo-metric spaces `[PseudoMetricSpace X]`:
+cost functions `d : X → Y → ℝ` and on pseudo-metric spaces `[PseudoMetricSpace X]`, bridged to
+`Optimization.DiscreteCenter`:
 
-1. **Point-to-set distance and covering radius**: `Optimization.pointSetDist` (minimum distance
-   from a query point `x : X` to a finite center set `C : Finset Y`) and
-   `Optimization.coveringRadius` (maximum of `pointSetDist` over a finite demand set
-   `S : Finset X`), together with `_def`, `@[simp, grind =]`, monotonicity, antitone-in-centers,
-   and attainment lemmas (`Optimization.exists_mem_pointSetDist_eq`,
+1. **Point-to-set distance and covering radius**: `Optimization.pointSetDist` (totalized wrapper
+   around `Optimization.DiscreteCenter.assignedDist`) and `Optimization.coveringRadius` (totalized
+   wrapper around `Optimization.DiscreteCenter.serviceRadius`), together with `_def`,
+   `@[simp, grind =]`, bridge equations (`Optimization.pointSetDist_eq_assignedDist`,
+   `Optimization.coveringRadius_eq_serviceRadius`), monotonicity, antitone-in-centers, and
+   attainment lemmas (`Optimization.exists_mem_pointSetDist_eq`,
    `Optimization.exists_mem_coveringRadius_eq`).
 2. **Greedy farthest-point sequence and projection**: `Optimization.farthestPointStep`,
    `Optimization.farthestPointSeq`, and `Optimization.farthestPointCenters` projecting each
-   greedily selected demand point `o ∈ S` to `π o ∈ Y`, with monotonicity of the step radii
-   `r_k ≤ ⋯ ≤ r_1`.
+   greedily selected demand point `o ∈ S` to `π o ∈ Y`, with range-image characterization,
+   monotonicity of the step radii `r_k ≤ ⋯ ≤ r_1`, and pairwise center separation
+   (`Optimization.coveringRadius_farthestPointCenters_le_dist`).
 3. **Projected Pigeonhole covering bound and Gonzalez's $2$-approximation**:
    `Optimization.coveringRadius_farthestPointCenters_le` proves that if `C_opt : Finset Y` has
    `1 ≤ C_opt.card ≤ k` and any two demand points covered within radius `r_opt` by the same
    center `c ∈ C_opt` satisfy `d o' (π o) ≤ B`, then the `k`-center greedy output has covering
-   radius at most `B`. Specializing to `Y = X`, `π = id`, and `d = dist` yields Gonzalez's classic
-   $2$-approximation theorem (`Optimization.coveringRadius_farthestPoint_le_two_mul`).
+   radius at most `B`; `Optimization.coveringRadius_farthestPointCenters_le_of_cover` provides the
+   analogous cluster-cover bound. Specializing to `Y = X`, `π = id`, and `d = dist` yields
+   Gonzalez's classic $2$-approximation theorem
+   (`Optimization.coveringRadius_farthestPoint_le_two_mul` and the `DiscreteCenter.pCenterOptVal`
+   bridge `Optimization.coveringRadius_farthestPoint_le_two_mul_pCenterOptVal`).
 4. **Sharpness and separation witnesses**: explicit `Fin 3` witnesses demonstrating both strict
    $2$-tightness and failure when the center budget is smaller than `C_opt.card`.
 
 ## Main declarations
 
 - `Optimization.pointSetDist`, `Optimization.pointSetDist_def`,
-  `Optimization.pointSetDist_of_nonempty`, `Optimization.pointSetDist_le_of_mem`,
+  `Optimization.pointSetDist_eq_assignedDist`, `Optimization.pointSetDist_of_nonempty`,
+  `Optimization.pointSetDist_nonneg`, `Optimization.pointSetDist_le_of_mem`,
   `Optimization.le_pointSetDist_iff`, `Optimization.exists_mem_pointSetDist_eq`,
   `Optimization.pointSetDist_antitone`.
 - `Optimization.coveringRadius`, `Optimization.coveringRadius_def`,
-  `Optimization.coveringRadius_of_nonempty`, `Optimization.pointSetDist_le_coveringRadius`,
+  `Optimization.coveringRadius_eq_serviceRadius`, `Optimization.coveringRadius_of_nonempty`,
+  `Optimization.coveringRadius_nonneg`, `Optimization.pointSetDist_le_coveringRadius`,
   `Optimization.coveringRadius_le_iff`, `Optimization.exists_mem_coveringRadius_eq`,
   `Optimization.coveringRadius_antitone`.
 - `Optimization.farthestPointStep`, `Optimization.farthestPointStep_mem`,
   `Optimization.pointSetDist_farthestPointStep_eq`, `Optimization.farthestPointState`,
   `Optimization.farthestPointSeq`, `Optimization.farthestPointCenters`,
-  `Optimization.farthestPointCenters_card_le`, `Optimization.farthestPointRadius_antitone`.
+  `Optimization.farthestPointCenters_eq_image_range`, `Optimization.farthestPointCenters_card_le`,
+  `Optimization.farthestPointRadius_antitone`,
+  `Optimization.coveringRadius_farthestPointCenters_le_dist`.
 - `Optimization.coveringRadius_farthestPointCenters_le`,
-  `Optimization.coveringRadius_farthestPoint_le_two_mul`.
+  `Optimization.coveringRadius_farthestPointCenters_le_of_cover`,
+  `Optimization.coveringRadius_farthestPoint_le_two_mul`,
+  `Optimization.coveringRadius_farthestPoint_le_two_mul_pCenterOptVal`.
 - `Optimization.finThreeFarthestWitnessDist`, `Optimization.finThree_two_approx_sharp`,
   `Optimization.finThree_insufficient_budget_sharpness`.
+
+## References
+
+* Si Wei Feng, Kai Gao, Jie Gong, Jingjin Yu, *Sensor Placement for Globally Optimal Coverage of
+  3D-Embedded Surfaces*, arXiv:2103.10521 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Optimization
 
@@ -68,17 +91,25 @@ section DistanceAndRadius
 variable {X : Type u} {Y : Type v}
 
 /-- Minimum distance from `x : X` to a nonempty finite center set `C : Finset Y` under `d`,
-defaulting to `0` when `C` is empty. -/
+defaulting to `0` when `C` is empty (bridged to `Optimization.DiscreteCenter.assignedDist`). -/
 noncomputable def pointSetDist (d : X → Y → ℝ) (x : X) (C : Finset Y) : ℝ :=
-  if h : C.Nonempty then C.inf' h (d x) else 0
+  if h : C.Nonempty then DiscreteCenter.assignedDist d C h x else 0
 
+/-- Definitional formula for `Optimization.pointSetDist`. -/
 lemma pointSetDist_def (d : X → Y → ℝ) (x : X) (C : Finset Y) :
-    pointSetDist d x C = if h : C.Nonempty then C.inf' h (d x) else 0 := rfl
+    pointSetDist d x C = if h : C.Nonempty then C.inf' h (d x) else 0 := by
+  simp only [pointSetDist, DiscreteCenter.assignedDist_def]
+
+/-- Bridge identifying `Optimization.pointSetDist` on nonempty center sets with
+`Optimization.DiscreteCenter.assignedDist`. -/
+theorem pointSetDist_eq_assignedDist {d : X → Y → ℝ} {x : X} {C : Finset Y} (hC : C.Nonempty) :
+    pointSetDist d x C = DiscreteCenter.assignedDist d C hC x := by
+  simp [pointSetDist, hC]
 
 @[simp, grind =]
 lemma pointSetDist_empty (d : X → Y → ℝ) (x : X) :
     pointSetDist d x ∅ = 0 := by
-  simp [pointSetDist_def]
+  simp [pointSetDist]
 
 @[simp, grind =]
 lemma pointSetDist_singleton (d : X → Y → ℝ) (x : X) (y : Y) :
@@ -89,73 +120,116 @@ lemma pointSetDist_of_nonempty (d : X → Y → ℝ) (x : X) {C : Finset Y} (hC 
     pointSetDist d x C = C.inf' hC (d x) := by
   simp [pointSetDist_def, hC]
 
+/-- Nonnegativity of `pointSetDist` when `d` is nonnegative. -/
+theorem pointSetDist_nonneg {d : X → Y → ℝ} (hd : ∀ x y, 0 ≤ d x y) (x : X) (C : Finset Y) :
+    0 ≤ pointSetDist d x C := by
+  by_cases hC : C.Nonempty
+  · rw [pointSetDist_eq_assignedDist hC]
+    exact DiscreteCenter.assignedDist_nonneg hC fun y _ ↦ hd x y
+  · simp [Finset.not_nonempty_iff_eq_empty.mp hC]
+
 /-- The point-to-set distance `pointSetDist d x C` is at most `d x y` for any `y ∈ C`. -/
 theorem pointSetDist_le_of_mem {d : X → Y → ℝ} {x : X} {C : Finset Y} {y : Y} (hy : y ∈ C) :
     pointSetDist d x C ≤ d x y := by
-  rw [pointSetDist_of_nonempty d x ⟨y, hy⟩]
-  exact Finset.inf'_le (d x) hy
+  rw [pointSetDist_eq_assignedDist ⟨y, hy⟩]
+  exact DiscreteCenter.assignedDist_le ⟨y, hy⟩ hy
 
 /-- A lower bound `r ≤ pointSetDist d x C` holds on nonempty `C` iff `r ≤ d x y` for all
 `y ∈ C`. -/
 theorem le_pointSetDist_iff {d : X → Y → ℝ} {x : X} {C : Finset Y} (hC : C.Nonempty) {r : ℝ} :
     r ≤ pointSetDist d x C ↔ ∀ y ∈ C, r ≤ d x y := by
-  rw [pointSetDist_of_nonempty d x hC, Finset.le_inf'_iff]
+  rw [pointSetDist_eq_assignedDist hC, DiscreteCenter.le_assignedDist_iff hC]
 
 /-- Strict inequality `pointSetDist d x C < r` holds on nonempty `C` iff some `y ∈ C` satisfies
 `d x y < r`. -/
 theorem pointSetDist_lt_iff {d : X → Y → ℝ} {x : X} {C : Finset Y} (hC : C.Nonempty) {r : ℝ} :
     pointSetDist d x C < r ↔ ∃ y ∈ C, d x y < r := by
-  rw [pointSetDist_of_nonempty d x hC, Finset.inf'_lt_iff]
+  rw [pointSetDist_eq_assignedDist hC, DiscreteCenter.assignedDist_lt_iff hC]
 
 /-- Any nonempty finite center set `C` contains a center attaining `pointSetDist d x C`. -/
 theorem exists_mem_pointSetDist_eq {d : X → Y → ℝ} {x : X} {C : Finset Y} (hC : C.Nonempty) :
     ∃ y ∈ C, pointSetDist d x C = d x y := by
-  classical
-  induction hC using Finset.Nonempty.cons_induction with
-  | singleton y => exact ⟨y, Finset.mem_singleton_self y, pointSetDist_singleton d x y⟩
-  | cons y s hy hs ih =>
-    rcases ih with ⟨y₀, hy₀, hEq⟩
-    rw [pointSetDist_of_nonempty d x (Finset.cons_nonempty hy), Finset.inf'_cons (H := hs),
-      ← pointSetDist_of_nonempty d x hs, hEq]
-    rcases le_total (d x y) (d x y₀) with hle | hge
-    · exact ⟨y, Finset.mem_cons_self y s, inf_of_le_left hle⟩
-    · exact ⟨y₀, Finset.mem_cons_of_mem hy₀, inf_of_le_right hge⟩
+  rw [pointSetDist_eq_assignedDist hC]
+  exact DiscreteCenter.exists_mem_assignedDist_eq d hC x
 
 /-- `pointSetDist` is antitone with respect to enlarging a nonempty finite center set `C₁ ⊆ C₂`.
 -/
 theorem pointSetDist_antitone {d : X → Y → ℝ} {x : X} {C₁ C₂ : Finset Y}
     (hsub : C₁ ⊆ C₂) (hC₁ : C₁.Nonempty) :
     pointSetDist d x C₂ ≤ pointSetDist d x C₁ := by
-  rw [le_pointSetDist_iff hC₁]
-  intro y hy
-  exact pointSetDist_le_of_mem (hsub hy)
+  have hC₂ : C₂.Nonempty := hC₁.mono hsub
+  rw [pointSetDist_eq_assignedDist hC₁, pointSetDist_eq_assignedDist hC₂]
+  exact DiscreteCenter.assignedDist_anti_subset d hC₁ hC₂ hsub x
 
 /-- Covering radius of a finite center set `C : Finset Y` over a finite demand set `S : Finset X`
-under `d`: `max_{o ∈ S} min_{c ∈ C} d o c` when `S` and `C` are nonempty, and `0` if `S` is
-empty. -/
+under `d`: `max_{o ∈ S} min_{c ∈ C} d o c` when `S` and `C` are nonempty, and `0` if `S` or `C`
+is empty (bridged to `Optimization.DiscreteCenter.serviceRadius`). -/
 noncomputable def coveringRadius (d : X → Y → ℝ) (S : Finset X) (C : Finset Y) : ℝ :=
-  if hS : S.Nonempty then S.sup' hS (fun o ↦ pointSetDist d o C) else 0
+  if hS : S.Nonempty then
+    if hC : C.Nonempty then DiscreteCenter.serviceRadius d S hS C hC else 0
+  else 0
 
+/-- Definitional formula for `Optimization.coveringRadius`. -/
 lemma coveringRadius_def (d : X → Y → ℝ) (S : Finset X) (C : Finset Y) :
     coveringRadius d S C =
-      if hS : S.Nonempty then S.sup' hS (fun o ↦ pointSetDist d o C) else 0 := rfl
+      if hS : S.Nonempty then S.sup' hS (fun o ↦ pointSetDist d o C) else 0 := by
+  by_cases hS : S.Nonempty
+  · by_cases hC : C.Nonempty
+    · simp only [coveringRadius, hS, ↓reduceDIte, hC, DiscreteCenter.serviceRadius_def]
+      refine Finset.sup'_congr hS rfl fun o _ ↦ ?_
+      exact (pointSetDist_eq_assignedDist hC).symm
+    · have hCeq : C = ∅ := Finset.not_nonempty_iff_eq_empty.mp hC
+      subst hCeq
+      simp only [coveringRadius, hS, ↓reduceDIte, Finset.not_nonempty_empty, pointSetDist_empty]
+      exact (le_antisymm
+        (Finset.sup'_le hS _ fun _ _ ↦ le_rfl)
+        (Finset.le_sup' (fun _ : X ↦ (0 : ℝ)) hS.choose_spec)).symm
+  · simp [coveringRadius, hS]
+
+/-- Bridge identifying `Optimization.coveringRadius` on nonempty demand and center sets with
+`Optimization.DiscreteCenter.serviceRadius`. -/
+theorem coveringRadius_eq_serviceRadius {d : X → Y → ℝ} {S : Finset X} (hS : S.Nonempty)
+    {C : Finset Y} (hC : C.Nonempty) :
+    coveringRadius d S C = DiscreteCenter.serviceRadius d S hS C hC := by
+  simp [coveringRadius, hS, hC]
 
 @[simp, grind =]
 lemma coveringRadius_empty (d : X → Y → ℝ) (C : Finset Y) :
     coveringRadius d ∅ C = 0 := by
-  simp [coveringRadius_def]
+  simp [coveringRadius]
+
+/-- Covering radius against an empty center set is `0` by totalization convention. -/
+@[simp]
+lemma coveringRadius_empty_centers (d : X → Y → ℝ) (S : Finset X) :
+    coveringRadius d S ∅ = 0 := by
+  simp [coveringRadius]
 
 lemma coveringRadius_of_nonempty (d : X → Y → ℝ) {S : Finset X} (hS : S.Nonempty)
     (C : Finset Y) :
     coveringRadius d S C = S.sup' hS (fun o ↦ pointSetDist d o C) := by
-  simp [coveringRadius_def, hS]
+  rw [coveringRadius_def]
+  simp [hS]
+
+/-- Nonnegativity of `coveringRadius` when `d` is nonnegative. -/
+theorem coveringRadius_nonneg {d : X → Y → ℝ} (hd : ∀ x y, 0 ≤ d x y) (S : Finset X)
+    (C : Finset Y) : 0 ≤ coveringRadius d S C := by
+  by_cases hS : S.Nonempty
+  · by_cases hC : C.Nonempty
+    · rw [coveringRadius_eq_serviceRadius hS hC]
+      exact DiscreteCenter.serviceRadius_nonneg hS hC fun x _ y _ ↦ hd x y
+    · simp [Finset.not_nonempty_iff_eq_empty.mp hC]
+  · simp [Finset.not_nonempty_iff_eq_empty.mp hS]
 
 /-- For every `o ∈ S`, `pointSetDist d o C` is bounded above by `coveringRadius d S C`. -/
 theorem pointSetDist_le_coveringRadius {d : X → Y → ℝ} {S : Finset X} {C : Finset Y}
     {o : X} (ho : o ∈ S) :
     pointSetDist d o C ≤ coveringRadius d S C := by
-  rw [coveringRadius_of_nonempty d ⟨o, ho⟩]
-  exact Finset.le_sup' (fun x ↦ pointSetDist d x C) ho
+  by_cases hC : C.Nonempty
+  · rw [pointSetDist_eq_assignedDist hC, coveringRadius_eq_serviceRadius ⟨o, ho⟩ hC]
+    exact DiscreteCenter.assignedDist_le_serviceRadius ⟨o, ho⟩ hC ho
+  · have hCeq : C = ∅ := Finset.not_nonempty_iff_eq_empty.mp hC
+    subst hCeq
+    simp
 
 /-- On nonempty `S`, `coveringRadius d S C ≤ r` holds iff `pointSetDist d o C ≤ r` for all
 `o ∈ S`. -/
@@ -169,31 +243,19 @@ distance `r` of some `c ∈ C`. -/
 theorem coveringRadius_le_iff_exists {d : X → Y → ℝ} {S : Finset X} (hS : S.Nonempty)
     {C : Finset Y} (hC : C.Nonempty) {r : ℝ} :
     coveringRadius d S C ≤ r ↔ ∀ o ∈ S, ∃ c ∈ C, d o c ≤ r := by
-  rw [coveringRadius_le_iff hS]
-  refine forall₂_congr fun o _ ↦ ?_
-  constructor
-  · intro ho
-    obtain ⟨c, hc, hEq⟩ := exists_mem_pointSetDist_eq (d := d) (x := o) hC
-    exact ⟨c, hc, hEq ▸ ho⟩
-  · rintro ⟨c, hc, hle⟩
-    exact (pointSetDist_le_of_mem hc).trans hle
+  rw [coveringRadius_eq_serviceRadius hS hC, DiscreteCenter.serviceRadius_le_iff hS hC]
 
 /-- Any nonempty finite demand set `S` attains `coveringRadius d S C` at some `o ∈ S`. -/
 theorem exists_mem_coveringRadius_eq {d : X → Y → ℝ} {S : Finset X} (hS : S.Nonempty)
     (C : Finset Y) :
     ∃ o ∈ S, coveringRadius d S C = pointSetDist d o C := by
-  classical
-  induction hS using Finset.Nonempty.cons_induction with
-  | singleton o =>
-    refine ⟨o, Finset.mem_singleton_self o, ?_⟩
-    simp [coveringRadius_of_nonempty d (Finset.singleton_nonempty o)]
-  | cons o s ho hs ih =>
-    rcases ih with ⟨o₀, ho₀, hEq⟩
-    rw [coveringRadius_of_nonempty d (Finset.cons_nonempty ho), Finset.sup'_cons (H := hs),
-      ← coveringRadius_of_nonempty d hs, hEq]
-    rcases le_total (pointSetDist d o C) (pointSetDist d o₀ C) with hle | hge
-    · exact ⟨o₀, Finset.mem_cons_of_mem ho₀, sup_of_le_right hle⟩
-    · exact ⟨o, Finset.mem_cons_self o s, sup_of_le_left hge⟩
+  by_cases hC : C.Nonempty
+  · obtain ⟨o, ho, hEq⟩ := DiscreteCenter.exists_mem_serviceRadius_eq_assignedDist d hS hC
+    exact ⟨o, ho,
+      by rw [coveringRadius_eq_serviceRadius hS hC, pointSetDist_eq_assignedDist hC, hEq]⟩
+  · have hCeq : C = ∅ := Finset.not_nonempty_iff_eq_empty.mp hC
+    subst hCeq
+    exact ⟨hS.choose, hS.choose_spec, by simp⟩
 
 /-- `coveringRadius` is antitone with respect to enlarging a nonempty finite center set `C₁ ⊆ C₂`.
 -/
@@ -201,9 +263,9 @@ theorem coveringRadius_antitone {d : X → Y → ℝ} (S : Finset X) {C₁ C₂ 
     (hsub : C₁ ⊆ C₂) (hC₁ : C₁.Nonempty) :
     coveringRadius d S C₂ ≤ coveringRadius d S C₁ := by
   by_cases hS : S.Nonempty
-  · rw [coveringRadius_le_iff hS]
-    intro o ho
-    exact (pointSetDist_antitone hsub hC₁).trans (pointSetDist_le_coveringRadius ho)
+  · have hC₂ : C₂.Nonempty := hC₁.mono hsub
+    rw [coveringRadius_eq_serviceRadius hS hC₁, coveringRadius_eq_serviceRadius hS hC₂]
+    exact DiscreteCenter.serviceRadius_anti_subset d hS hC₁ hC₂ hsub
   · simp [Finset.not_nonempty_iff_eq_empty.mp hS]
 
 end DistanceAndRadius
@@ -234,7 +296,7 @@ theorem pointSetDist_farthestPointStep_eq {d : X → Y → ℝ} {S : Finset X} (
 /-- Recursive state `(o_n, C_{n+1})` for greedy farthest-point clustering, where `o_0 = s₀`,
 `C_1 = {π s₀}`, `o_{n+1} = farthestPointStep d hS C_{n+1}`, and
 `C_{n+2} = insert (π o_{n+1}) C_{n+1}`. -/
-noncomputable def farthestPointState (d : X → Y → ℝ) (π : X → Y) {S : Finset X}
+@[expose] noncomputable def farthestPointState (d : X → Y → ℝ) (π : X → Y) {S : Finset X}
     (hS : S.Nonempty) (s₀ : X) : ℕ → X × Finset Y
   | 0 => (s₀, {π s₀})
   | n + 1 => by
@@ -257,21 +319,25 @@ noncomputable def farthestPointCenters (d : X → Y → ℝ) (π : X → Y) {S :
 
 lemma farthestPointSeq_zero (d : X → Y → ℝ) (π : X → Y) {S : Finset X} (hS : S.Nonempty)
     (s₀ : X) :
-    farthestPointSeq d π hS s₀ 0 = s₀ := rfl
+    farthestPointSeq d π hS s₀ 0 = s₀ := by
+  simp [farthestPointSeq, farthestPointState]
 
 lemma farthestPointSeq_succ (d : X → Y → ℝ) (π : X → Y) {S : Finset X} (hS : S.Nonempty)
     (s₀ : X) (n : ℕ) :
     farthestPointSeq d π hS s₀ (n + 1) =
-      farthestPointStep d hS (farthestPointCenters d π hS s₀ (n + 1)) := rfl
+      farthestPointStep d hS (farthestPointCenters d π hS s₀ (n + 1)) := by
+  simp [farthestPointSeq, farthestPointCenters, farthestPointState]
 
 @[simp, grind =]
 lemma farthestPointCenters_zero (d : X → Y → ℝ) (π : X → Y) {S : Finset X} (hS : S.Nonempty)
     (s₀ : X) :
-    farthestPointCenters d π hS s₀ 0 = ∅ := rfl
+    farthestPointCenters d π hS s₀ 0 = ∅ := by
+  simp [farthestPointCenters]
 
 lemma farthestPointCenters_one (d : X → Y → ℝ) (π : X → Y) {S : Finset X} (hS : S.Nonempty)
     (s₀ : X) :
-    farthestPointCenters d π hS s₀ 1 = {π s₀} := rfl
+    farthestPointCenters d π hS s₀ 1 = {π s₀} := by
+  simp [farthestPointCenters, farthestPointState]
 
 lemma farthestPointCenters_succ_succ [DecidableEq Y] (d : X → Y → ℝ) (π : X → Y) {S : Finset X}
     (hS : S.Nonempty) (s₀ : X) (n : ℕ) :
@@ -281,6 +347,17 @@ lemma farthestPointCenters_succ_succ [DecidableEq Y] (d : X → Y → ℝ) (π :
   ext y
   dsimp only [farthestPointCenters, farthestPointSeq, farthestPointState]
   simp only [Finset.mem_insert]
+
+/-- Explicit `Finset.range` image characterization of `farthestPointCenters`. -/
+theorem farthestPointCenters_eq_image_range [DecidableEq Y] (d : X → Y → ℝ) (π : X → Y)
+    {S : Finset X} (hS : S.Nonempty) (s₀ : X) :
+    ∀ k : ℕ, farthestPointCenters d π hS s₀ k =
+      (Finset.range k).image (fun i ↦ π (farthestPointSeq d π hS s₀ i))
+  | 0 => by simp [farthestPointCenters_zero]
+  | 1 => by simp [farthestPointCenters_one, farthestPointSeq_zero]
+  | n + 2 => by
+    rw [farthestPointCenters_succ_succ, farthestPointCenters_eq_image_range d π hS s₀ (n + 1)]
+    conv_rhs => rw [show n + 2 = (n + 1) + 1 from rfl, Finset.range_add_one, Finset.image_insert]
 
 /-- When `s₀ ∈ S`, every point in `farthestPointSeq d π hS s₀` belongs to `S`. -/
 theorem farthestPointSeq_mem {d : X → Y → ℝ} {π : X → Y} {S : Finset X} (hS : S.Nonempty)
@@ -358,6 +435,25 @@ theorem farthestPointRadius_antitone (d : X → Y → ℝ) (π : X → Y) {S : F
   coveringRadius_antitone S (farthestPointCenters_mono d π hS s₀ hmk)
     (farthestPointCenters_nonempty d π hS s₀ hm)
 
+/-- Pairwise separation of greedy selections: for `a < b ≤ k` and `1 ≤ k`,
+`coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤`
+`d (farthestPointSeq d π hS s₀ b) (π (farthestPointSeq d π hS s₀ a))`. -/
+theorem coveringRadius_farthestPointCenters_le_dist {d : X → Y → ℝ} {π : X → Y}
+    {S : Finset X} (hS : S.Nonempty) {s₀ : X} {k a b : ℕ}
+    (_hk : 1 ≤ k) (hab : a < b) (hbk : b ≤ k) :
+    coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤
+      d (farthestPointSeq d π hS s₀ b) (π (farthestPointSeq d π hS s₀ a)) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : b ≠ 0)
+  have hm_pos : 1 ≤ m + 1 := Nat.succ_le_succ (Nat.zero_le m)
+  calc coveringRadius d S (farthestPointCenters d π hS s₀ k)
+      ≤ coveringRadius d S (farthestPointCenters d π hS s₀ (m + 1)) :=
+        farthestPointRadius_antitone d π hS s₀ hm_pos hbk
+    _ = pointSetDist d (farthestPointSeq d π hS s₀ (m + 1))
+          (farthestPointCenters d π hS s₀ (m + 1)) := by
+        rw [farthestPointSeq_succ, pointSetDist_farthestPointStep_eq]
+    _ ≤ d (farthestPointSeq d π hS s₀ (m + 1)) (π (farthestPointSeq d π hS s₀ a)) :=
+        pointSetDist_le_of_mem (mem_farthestPointCenters_of_lt hS hab)
+
 /-- **Projected Farthest-Point Pigeonhole Theorem**: Let `S : Finset X` be nonempty and let
 `C_opt : Finset Y` be a nonempty center set of cardinality at most `k` achieving covering radius
 at most `r_opt` over `S`. Suppose any two points `o, o' ∈ S` covered within `r_opt` by a common
@@ -370,46 +466,73 @@ theorem coveringRadius_farthestPointCenters_le {d : X → Y → ℝ} {π : X →
     (hbridge : ∀ ⦃c : Y⦄, c ∈ C_opt → ∀ ⦃o o' : X⦄, o ∈ S → o' ∈ S →
       d o c ≤ r_opt → d o' c ≤ r_opt → d o' (π o) ≤ B) :
     coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤ B := by
+  classical
+  have hk : 1 ≤ k := hCopt_ne.card_pos.trans_le hCopt_card
   have hcov : ∀ o ∈ S, ∃ c ∈ C_opt, d o c ≤ r_opt :=
     (coveringRadius_le_iff_exists hS hCopt_ne).mp hr_opt
-  choose cOf hcOf_mem hcOf_dist using hcov
-  let seq : Fin (k + 1) → X := fun i ↦ farthestPointSeq d π hS s₀ i.1
-  have hseq_mem : ∀ i : Fin (k + 1), seq i ∈ S := fun i ↦ farthestPointSeq_mem hS hs₀ i.1
-  let assign : Fin (k + 1) → ↥C_opt := fun i ↦ ⟨cOf (seq i) (hseq_mem i), hcOf_mem _ _⟩
-  have hcard_lt : Fintype.card ↥C_opt < Fintype.card (Fin (k + 1)) := by
-    rw [Fintype.card_coe, Fintype.card_fin]
+  let seq : ℕ → X := farthestPointSeq d π hS s₀
+  have hseq_mem : ∀ n : ℕ, seq n ∈ S := farthestPointSeq_mem hS hs₀
+  have hmap : ∀ i : Fin (k + 1), ∃ c ∈ C_opt, d (seq i.val) c ≤ r_opt :=
+    fun i ↦ hcov (seq i.val) (hseq_mem i.val)
+  let cOf : Fin (k + 1) → Y := fun i ↦ Classical.choose (hmap i)
+  have hcOf_mem : ∀ i ∈ (Finset.univ : Finset (Fin (k + 1))), cOf i ∈ C_opt :=
+    fun i _ ↦ (Classical.choose_spec (hmap i)).1
+  have hcOf_dist : ∀ i : Fin (k + 1), d (seq i.val) (cOf i) ≤ r_opt :=
+    fun i ↦ (Classical.choose_spec (hmap i)).2
+  have hlt : C_opt.card < (Finset.univ : Finset (Fin (k + 1))).card := by
+    rw [Finset.card_fin]
     exact Nat.lt_succ_of_le hCopt_card
-  obtain ⟨i, j, hij_ne, hassign⟩ := Fintype.exists_ne_map_eq_of_card_lt assign hcard_lt
-  have hassign_val : cOf (seq i) (hseq_mem i) = cOf (seq j) (hseq_mem j) :=
-    congrArg Subtype.val hassign
-  wlog hij_lt : i < j generalizing i j
-  · exact this j i hij_ne.symm hassign.symm hassign_val.symm
-      (lt_of_le_of_ne (not_lt.mp hij_lt) hij_ne.symm)
-  have hj_pos : 1 ≤ j.1 := Nat.succ_le_of_lt (Nat.zero_le i.1 |>.trans_lt hij_lt)
-  have hstep_le : coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤
-      coveringRadius d S (farthestPointCenters d π hS s₀ j.1) := by
-    have hj_le_k : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
-    exact farthestPointRadius_antitone d π hS s₀ hj_pos hj_le_k
-  have hj_succ : seq j =
-      farthestPointStep d hS (farthestPointCenters d π hS s₀ j.1) := by
-    have hj_eq : j.1 = (j.1 - 1) + 1 := by omega
-    dsimp only [seq]
-    rw [hj_eq, farthestPointSeq_succ]
-  have hrad_eq :
-      coveringRadius d S (farthestPointCenters d π hS s₀ j.1) =
-        pointSetDist d (seq j) (farthestPointCenters d π hS s₀ j.1) := by
-    rw [hj_succ, pointSetDist_farthestPointStep_eq]
-  have hpi_mem : π (seq i) ∈ farthestPointCenters d π hS s₀ j.1 :=
-    mem_farthestPointCenters_of_lt hS hij_lt
-  have hdist_le :
-      pointSetDist d (seq j) (farthestPointCenters d π hS s₀ j.1) ≤ d (seq j) (π (seq i)) :=
-    pointSetDist_le_of_mem hpi_mem
-  have hpair : d (seq j) (π (seq i)) ≤ B := by
-    refine hbridge (hcOf_mem _ _) (hseq_mem i) (hseq_mem j)
-      (hcOf_dist (seq i) (hseq_mem i)) ?_
-    rw [hassign_val]
-    exact hcOf_dist (seq j) (hseq_mem j)
-  exact hstep_le.trans (hrad_eq ▸ hdist_le.trans hpair)
+  obtain ⟨i, hi, j, hj, hij_ne, hassign⟩ :=
+    Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt hcOf_mem
+  clear hi hj
+  have hval_ne : i.val ≠ j.val := fun h ↦ hij_ne (Fin.ext h)
+  wlog hij_lt : i.val < j.val generalizing i j
+  · exact this j i hij_ne.symm hassign.symm hval_ne.symm
+      (lt_of_le_of_ne (Nat.le_of_not_lt hij_lt) hval_ne.symm)
+  have hrad : coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤
+      d (seq j.val) (π (seq i.val)) :=
+    coveringRadius_farthestPointCenters_le_dist hS hk hij_lt (Nat.lt_succ_iff.mp j.isLt)
+  have hpair : d (seq j.val) (π (seq i.val)) ≤ B :=
+    hbridge (hcOf_mem i (Finset.mem_univ i)) (hseq_mem i.val) (hseq_mem j.val)
+      (hcOf_dist i) (hassign ▸ hcOf_dist j)
+  exact hrad.trans hpair
+
+/-- **Cluster-Cover Farthest-Point Pigeonhole Theorem**: If `S : Finset X` is nonempty, `s₀ ∈ S`,
+`1 ≤ k`, and `P : Finset (Finset X)` is a family of at most `k` subsets covering `S` such that
+every pair `o, o' ∈ S` in a common cluster `C ∈ P` satisfies `d o' (π o) ≤ B`, then the `k`-center
+greedy output `farthestPointCenters d π hS s₀ k` achieves covering radius at most `B` on `S`. -/
+theorem coveringRadius_farthestPointCenters_le_of_cover {d : X → Y → ℝ} {π : X → Y}
+    {S : Finset X} (hS : S.Nonempty) {s₀ : X} (hs₀ : s₀ ∈ S) {k : ℕ} (hk : 1 ≤ k)
+    {P : Finset (Finset X)} (hP_card : P.card ≤ k) (hP_cov : ∀ o ∈ S, ∃ C ∈ P, o ∈ C)
+    {B : ℝ} (hB : ∀ C ∈ P, ∀ o ∈ C, ∀ o' ∈ C, o ∈ S → o' ∈ S → d o' (π o) ≤ B) :
+    coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤ B := by
+  classical
+  let seq : ℕ → X := farthestPointSeq d π hS s₀
+  have hseq_mem : ∀ n : ℕ, seq n ∈ S := farthestPointSeq_mem hS hs₀
+  have hmap : ∀ r : Fin (k + 1), ∃ C ∈ P, seq r.val ∈ C :=
+    fun r ↦ hP_cov (seq r.val) (hseq_mem r.val)
+  let ψ : Fin (k + 1) → Finset X := fun r ↦ Classical.choose (hmap r)
+  have hψ_mem : ∀ r ∈ (Finset.univ : Finset (Fin (k + 1))), ψ r ∈ P :=
+    fun r _ ↦ (Classical.choose_spec (hmap r)).1
+  have hψ_in : ∀ r : Fin (k + 1), seq r.val ∈ ψ r :=
+    fun r ↦ (Classical.choose_spec (hmap r)).2
+  have hlt : P.card < (Finset.univ : Finset (Fin (k + 1))).card := by
+    rw [Finset.card_fin]
+    exact Nat.lt_succ_of_le hP_card
+  obtain ⟨r₁, hr₁, r₂, hr₂, hrne, hψeq⟩ :=
+    Finset.exists_ne_map_eq_of_card_lt_of_maps_to hlt hψ_mem
+  clear hr₁ hr₂
+  have hval_ne : r₁.val ≠ r₂.val := fun h ↦ hrne (Fin.ext h)
+  wlog h12 : r₁.val < r₂.val generalizing r₁ r₂
+  · exact this r₂ r₁ hrne.symm hψeq.symm hval_ne.symm
+      (lt_of_le_of_ne (Nat.le_of_not_lt h12) hval_ne.symm)
+  have hrad : coveringRadius d S (farthestPointCenters d π hS s₀ k) ≤
+      d (seq r₂.val) (π (seq r₁.val)) :=
+    coveringRadius_farthestPointCenters_le_dist hS hk h12 (Nat.lt_succ_iff.mp r₂.isLt)
+  have hpair : d (seq r₂.val) (π (seq r₁.val)) ≤ B :=
+    hB (ψ r₁) (hψ_mem r₁ (Finset.mem_univ r₁)) (seq r₁.val) (hψ_in r₁)
+      (seq r₂.val) (hψeq ▸ hψ_in r₂) (hseq_mem r₁.val) (hseq_mem r₂.val)
+  exact hrad.trans hpair
 
 /-- **Gonzalez's (1985) Metric $k$-Center $2$-Approximation**: On any pseudo-metric space `X`,
 if `C_opt : Finset X` is nonempty of size at most `k` and covers `S` with radius at most `r_opt`,
@@ -427,6 +550,24 @@ theorem coveringRadius_farthestPoint_le_two_mul [PseudoMetricSpace X]
     _ = dist o' c + dist o c := by rw [dist_comm c o]
     _ ≤ r_opt + r_opt := add_le_add ho'c hoc
     _ = 2 * r_opt := by ring
+
+/-- **Gonzalez's $2$-Approximation against Optimal Discrete $k$-Center Value**: On any
+pseudo-metric space `X`, if `0 < k ≤ J.card` for a candidate facility set `J : Finset X`,
+then `farthestPointCenters dist id hS s₀ k` achieves covering radius at most
+`2 * DiscreteCenter.pCenterOptVal dist S hS J k hk hkJ`. -/
+theorem coveringRadius_farthestPoint_le_two_mul_pCenterOptVal [PseudoMetricSpace X]
+    {S : Finset X} (hS : S.Nonempty) {s₀ : X} (hs₀ : s₀ ∈ S) {J : Finset X}
+    {k : ℕ} (hk : 0 < k) (hkJ : k ≤ J.card) :
+    coveringRadius dist S (farthestPointCenters dist id hS s₀ k) ≤
+      2 * DiscreteCenter.pCenterOptVal dist S hS J k hk hkJ := by
+  obtain ⟨C_opt, hCopt_feas, hCopt_eq⟩ :=
+    DiscreteCenter.exists_isPCenterFeasible_serviceRadius_eq dist hS hk hkJ
+  have hCopt_ne : C_opt.Nonempty := hCopt_feas.nonempty hk
+  have hCopt_card : C_opt.card ≤ k := hCopt_feas.card_eq.le
+  have hcov : coveringRadius dist S C_opt ≤
+      DiscreteCenter.pCenterOptVal dist S hS J k hk hkJ := by
+    rw [coveringRadius_eq_serviceRadius hS hCopt_ne, hCopt_eq]
+  exact coveringRadius_farthestPoint_le_two_mul hS hs₀ hCopt_ne hCopt_card hcov
 
 end GreedySequence
 

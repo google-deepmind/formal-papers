@@ -27,6 +27,11 @@ Dedekind complete real vector lattice `E`, via dyadic Freudenthal band-projectio
   `VectorLattice.idealPosMul_unit_left`, `VectorLattice.idealPosMul_one_left`,
   `VectorLattice.idealPosMul_one_right`, `VectorLattice.idealPosMul_zero_left`,
   `VectorLattice.idealPosMul_zero_right`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -612,7 +617,7 @@ theorem idealPosMul_eq_sSup {F : Type*} [AddCommGroup F] [ConditionallyCompleteL
     [IsOrderedAddMonoid F] [Module ℝ F] [PosSMulMono ℝ F] {e : F} (he : 0 ≤ e)
     {x y : F} (hxI : x ∈ principalOrderIdeal e) (hy : 0 ≤ y) :
     idealPosMul e x y = sSup (Set.range (idealMulApprox e x y)) :=
-  (isLUB_idealPosMul he hxI hy).csSup_eq (Set.range_nonempty _) |>.symm
+  (isLUB_idealPosMul he hxI hy).sSup_eq.symm
 
 /-- `idealPosMul e x y` is nonnegative for `x ∈ principalOrderIdeal e` and `0 ≤ y`. -/
 theorem idealPosMul_nonneg {e : E} (he : 0 ≤ e) {x y : E} (hxI : x ∈ principalOrderIdeal e)

@@ -63,6 +63,11 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
 - `TauCeti.UniformHypergraph.embeds_uniformMatching_three_of_factorial_mul_simplexLagrangian_gt`,
   `embeds_uniformMatching_three_of_simplexLagrangian_gt`,
   `exists_pairwise_disjoint_three_of_simplexLagrangian_gt`
+
+## References
+
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,17 +179,17 @@ theorem embeds_uniformMatching_iff_exists_pairwise_disjoint {r t : ℕ} (hr : 1 
       exact Finset.disjoint_left.mp hdisj hx₁ hx₂
   · rintro ⟨S, hSub, hCard, hDisj⟩
     let eS : Fin t ≃ ↥S := (S.equivFinOfCardEq hCard).symm
-    let eEdge : ∀ i : Fin t, Fin r ≃ ↥(eS i).1 := fun i ↦
-      ((eS i).1.equivFinOfCardEq (H.edge_card _ (hSub (eS i).2))).symm
-    let f : Fin t × Fin r → V := fun p ↦ (eEdge p.1 p.2).1
+    let eEdge : ∀ i : Fin t, Fin r ≃ ↥(eS i).val := fun i ↦
+      ((eS i).val.equivFinOfCardEq (H.edge_card _ (hSub (eS i).property))).symm
+    let f : Fin t × Fin r → V := fun p ↦ (eEdge p.1 p.2).val
     have hfinj : Function.Injective f := by
       rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hEq
       have hi : i₁ = i₂ := by
         by_contra hne
-        have hene : (eS i₁).1 ≠ (eS i₂).1 := fun h ↦ hne (eS.injective (Subtype.ext h))
-        have hdisj := hDisj (mem_coe.mpr (eS i₁).2) (mem_coe.mpr (eS i₂).2) hene
-        have hmem₁ : f (i₁, j₁) ∈ (eS i₁).1 := (eEdge i₁ j₁).2
-        have hmem₂ : f (i₁, j₁) ∈ (eS i₂).1 := hEq ▸ (eEdge i₂ j₂).2
+        have hene : (eS i₁).val ≠ (eS i₂).val := fun h ↦ hne (eS.injective (Subtype.ext h))
+        have hdisj := hDisj (mem_coe.mpr (eS i₁).property) (mem_coe.mpr (eS i₂).property) hene
+        have hmem₁ : f (i₁, j₁) ∈ (eS i₁).val := (eEdge i₁ j₁).property
+        have hmem₂ : f (i₁, j₁) ∈ (eS i₂).val := hEq ▸ (eEdge i₂ j₂).property
         exact Finset.disjoint_left.mp hdisj hmem₁ hmem₂
       subst hi
       have hj : j₁ = j₂ := (eEdge i₁).injective (Subtype.ext hEq)
@@ -193,15 +198,15 @@ theorem embeds_uniformMatching_iff_exists_pairwise_disjoint {r t : ℕ} (hr : 1 
     have hfhom : (uniformMatching r t).IsHom H f := isHom_iff.mpr fun e he ↦ by
       rcases mem_edges_uniformMatching_iff.mp he with ⟨i, rfl⟩
       have himg : ((Finset.univ : Finset (Fin r)).image fun j : Fin r ↦ (i, j)).image f =
-          (eS i).1 := by
+          (eS i).val := by
         ext v
         simp only [mem_image, mem_univ, true_and, exists_exists_eq_and]
-        refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eEdge i j).2, fun hv ↦ ?_⟩
+        refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eEdge i j).property, fun hv ↦ ?_⟩
         refine ⟨(eEdge i).symm ⟨v, hv⟩, ?_⟩
         dsimp only [f]
         rw [(eEdge i).apply_symm_apply ⟨v, hv⟩]
       rw [himg]
-      exact hSub (eS i).2
+      exact hSub (eS i).property
     exact embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, hfhom⟩⟩
 
 end UniformMatching
@@ -295,10 +300,10 @@ theorem complete_three_six_embeds_uniformMatching_two_and_exceeds :
       (12 : ℝ) / 25 < (Nat.factorial 3 : ℝ) * (complete 3 (Fin 6)).simplexLagrangian ∧
       (Nat.factorial 3 : ℝ) * (complete 3 (Fin 6)).simplexLagrangian = 5 / 9 := by
   refine ⟨?_, ?_, ?_⟩
-  · let f : Fin 2 × Fin 3 → Fin 6 := fun p ↦ ⟨3 * p.1.1 + p.2.1, by omega⟩
+  · let f : Fin 2 × Fin 3 → Fin 6 := fun p ↦ ⟨3 * p.1.val + p.2.val, by omega⟩
     have hfinj : Function.Injective f := by
       rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hEq
-      have hval : 3 * i₁.1 + j₁.1 = 3 * i₂.1 + j₂.1 := congrArg Fin.val hEq
+      have hval : 3 * i₁.val + j₁.val = 3 * i₂.val + j₂.val := congrArg Fin.val hEq
       have hi : i₁ = i₂ := Fin.ext (by omega)
       have hj : j₁ = j₂ := Fin.ext (by omega)
       simp [hi, hj]
@@ -482,42 +487,44 @@ private lemma lagrangianEval_le_complete_of_injOn {r : ℕ} {V W : Type*}
   let Sf : Finset (Finset V) := H.edges.filter fun e ↦ e.image φ = f
   have hex : ∀ (e : Finset V) (_ : e ∈ Sf) (w : W) (_ : w ∈ f), ∃ v ∈ e, φ v = w :=
     fun e he w hw ↦ mem_image.mp ((mem_filter.mp he).2.symm ▸ hw)
-  let sec : ↥Sf → (w : W) → w ∈ f → V := fun e w hw ↦ (hex e.1 e.2 w hw).choose
-  have hsec_mem : ∀ (e : ↥Sf) (w : W) (hw : w ∈ f), sec e w hw ∈ e.1 := fun e w hw ↦
-    (hex e.1 e.2 w hw).choose_spec.1
+  let sec : ↥Sf → (w : W) → w ∈ f → V := fun e w hw ↦ (hex e.val e.property w hw).choose
+  have hsec_mem : ∀ (e : ↥Sf) (w : W) (hw : w ∈ f), sec e w hw ∈ e.val := fun e w hw ↦
+    (hex e.val e.property w hw).choose_spec.1
   have hsec_φ : ∀ (e : ↥Sf) (w : W) (hw : w ∈ f), φ (sec e w hw) = w := fun e w hw ↦
-    (hex e.1 e.2 w hw).choose_spec.2
-  have hsec_img : ∀ e : ↥Sf, f.attach.image (fun x ↦ sec e x.1 x.2) = e.1 := fun e ↦ by
+    (hex e.val e.property w hw).choose_spec.2
+  have hsec_img : ∀ e : ↥Sf, f.attach.image (fun x ↦ sec e x.val x.property) = e.val := fun e ↦ by
     ext v
     simp only [mem_image, mem_attach, true_and, Subtype.exists]
     constructor
     · rintro ⟨w, hw, rfl⟩
       exact hsec_mem e w hw
     · intro hv
-      have hφv : φ v ∈ f := (mem_filter.mp e.2).2 ▸ mem_image_of_mem φ hv
-      exact ⟨φ v, hφv, hinj e.1 (mem_filter.mp e.2).1 (hsec_mem e (φ v) hφv) hv
+      have hφv : φ v ∈ f := (mem_filter.mp e.property).2 ▸ mem_image_of_mem φ hv
+      exact ⟨φ v, hφv, hinj e.val (mem_filter.mp e.property).1 (hsec_mem e (φ v) hφv) hv
         (hsec_φ e (φ v) hφv)⟩
   have hsec_inj : Function.Injective sec := fun e₁ e₂ hEq ↦ by
     apply Subtype.ext
     rw [← hsec_img e₁, ← hsec_img e₂, hEq]
   have hsec_pi : ∀ e : ↥Sf, sec e ∈ f.pi fib := fun e ↦
     Finset.mem_pi.mpr fun w hw ↦ mem_filter.mpr ⟨mem_univ _, hsec_φ e w hw⟩
-  have hprod_eq : ∀ e : ↥Sf, ∏ v ∈ e.1, y v = ∏ x ∈ f.attach, y (sec e x.1 x.2) := fun e ↦ by
+  have hprod_eq : ∀ e : ↥Sf, ∏ v ∈ e.val, y v = ∏ x ∈ f.attach, y (sec e x.val x.property) :=
+      fun e ↦ by
     conv_lhs => rw [← hsec_img e]
     rw [Finset.prod_image]
     intro x₁ _ x₂ _ hEq
     apply Subtype.ext
-    exact (hsec_φ e x₁.1 x₁.2).symm.trans ((congrArg φ hEq).trans (hsec_φ e x₂.1 x₂.2))
+    exact (hsec_φ e x₁.val x₁.property).symm.trans ((congrArg φ hEq).trans
+        (hsec_φ e x₂.val x₂.property))
   calc ∑ e ∈ Sf, ∏ v ∈ e, y v
-      = ∑ e ∈ Sf.attach, ∏ x ∈ f.attach, y (sec e x.1 x.2) := by
+      = ∑ e ∈ Sf.attach, ∏ x ∈ f.attach, y (sec e x.val x.property) := by
           rw [← Finset.sum_attach Sf (fun e ↦ ∏ v ∈ e, y v)]
           exact Finset.sum_congr rfl fun e _ ↦ hprod_eq e
-    _ = ∑ p ∈ Sf.attach.image sec, ∏ x ∈ f.attach, y (p x.1 x.2) := by
+    _ = ∑ p ∈ Sf.attach.image sec, ∏ x ∈ f.attach, y (p x.val x.property) := by
           rw [Finset.sum_image fun _ _ _ _ h ↦ hsec_inj h]
-    _ ≤ ∑ p ∈ f.pi fib, ∏ x ∈ f.attach, y (p x.1 x.2) :=
+    _ ≤ ∑ p ∈ f.pi fib, ∏ x ∈ f.attach, y (p x.val x.property) :=
           Finset.sum_le_sum_of_subset_of_nonneg
             (fun p hp ↦ by rcases mem_image.mp hp with ⟨e, _, rfl⟩; exact hsec_pi e)
-            (fun p _ _ ↦ Finset.prod_nonneg fun x _ ↦ hy_nn (p x.1 x.2))
+            (fun p _ _ ↦ Finset.prod_nonneg fun x _ ↦ hy_nn (p x.val x.property))
     _ = ∏ w ∈ f, ∑ v ∈ fib w, y v := (Finset.prod_sum f fib fun _ v ↦ y v).symm
     _ = ∏ w ∈ f, y' w := rfl
 
@@ -713,7 +720,7 @@ private lemma two_le_card_inter_initial_of_isLeftCompressed {t n : ℕ} (ht : 2 
     have hle := Finset.le_setMatchingNum_of_isSetMatching hM'_match
     rw [Finset.card_insert_of_notMem he_not_M, hMcard] at hle
     omega
-  · rcases Finset.nonempty_iff_ne_empty.mpr hemp with ⟨a, ha⟩
+  · rcases Finset.ne_empty_iff_nonempty.mp hemp with ⟨a, ha⟩
     have ha_eq : e ∩ I = {a} := by
       refine Finset.eq_singleton_iff_unique_mem.mpr ⟨ha, fun b hb ↦ ?_⟩
       by_contra hba

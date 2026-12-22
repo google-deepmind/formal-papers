@@ -30,6 +30,11 @@ theorem on free monoids `FreeMonoid Σ`:
 - `FreeMonoid.computablePred_eqSystemSatisfiableAb_of_count`,
   `FreeMonoid.computablePred_eqSystemSatisfiableCount_of_ab`,
   `FreeMonoid.computablePred_eqSystemSatisfiableCount_iff_ab`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

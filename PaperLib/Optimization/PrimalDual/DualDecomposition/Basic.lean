@@ -2,7 +2,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SumIntegralComparisons
@@ -94,6 +99,9 @@ All results rely only on standard Lean axioms (`propext`, `Classical.choice`, `Q
 - Q. Shi and M. Hong, *Penalty Dual Decomposition Method for Nonsmooth Nonconvex
   Optimization—Part I: Algorithms and Convergence Analysis*, IEEE Transactions on Signal
   Processing, 2020, `doi:10.1109/tsp.2020.3001906`.
+* Vassilios Yfantis, Achim Wagner, Martin Ruskowski, *Federated K-Means Clustering via Dual
+  Decomposition-based Distributed Optimization*, arXiv:2307.13267 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -662,14 +670,14 @@ theorem connected_consensus_iff_const {ι V : Type*} {G : SimpleGraph ι} (hG : 
 
 /-- Discrete path-topology forward difference `(m r - m (r + 1))` for `r : Fin (N - 1)`. -/
 def pathConsensusDiff {V : Type*} [Sub V] (N : ℕ) (m : Fin N → V) (r : Fin (N - 1)) : V :=
-  m ⟨r.1, by omega⟩ - m ⟨r.1 + 1, by omega⟩
+  m ⟨r.val, by omega⟩ - m ⟨r.val + 1, by omega⟩
 
 lemma pathConsensusDiff_def {V : Type*} [Sub V] (N : ℕ) (m : Fin N → V) (r : Fin (N - 1)) :
-    pathConsensusDiff N m r = m ⟨r.1, by omega⟩ - m ⟨r.1 + 1, by omega⟩ := by rfl
+    pathConsensusDiff N m r = m ⟨r.val, by omega⟩ - m ⟨r.val + 1, by omega⟩ := by rfl
 
 @[grind =] lemma pathConsensusDiff_apply {V : Type*} [Sub V] (N : ℕ) (m : Fin N → V)
     (r : Fin (N - 1)) :
-    pathConsensusDiff N m r = m ⟨r.1, by omega⟩ - m ⟨r.1 + 1, by omega⟩ := by rfl
+    pathConsensusDiff N m r = m ⟨r.val, by omega⟩ - m ⟨r.val + 1, by omega⟩ := by rfl
 
 private theorem path_eq_add_of_diff_zero {V : Type*} [AddGroup V] (N : ℕ) {m : Fin N → V}
     (h : pathConsensusDiff N m = 0) :
@@ -689,15 +697,15 @@ private theorem path_eq_add_of_diff_zero {V : Type*} [AddGroup V] (N : ℕ) {m :
 theorem pathConsensusDiff_eq_zero_iff {V : Type*} [AddGroup V] (N : ℕ) (m : Fin N → V) :
     pathConsensusDiff N m = 0 ↔ ∀ i j : Fin N, m i = m j := by
   refine ⟨fun h i j ↦ ?_, fun hConst ↦ ?_⟩
-  · by_cases hij : i.1 ≤ j.1
-    · have hEq := path_eq_add_of_diff_zero N h (j.1 - i.1) i.1 (by omega)
-      have hj : (⟨i.1 + (j.1 - i.1), by omega⟩ : Fin N) = j := Fin.ext (by simp; omega)
+  · by_cases hij : i.val ≤ j.val
+    · have hEq := path_eq_add_of_diff_zero N h (j.val - i.val) i.val (by omega)
+      have hj : (⟨i.val + (j.val - i.val), by omega⟩ : Fin N) = j := Fin.ext (by simp; omega)
       simpa [hj] using hEq
-    · have hEq := path_eq_add_of_diff_zero N h (i.1 - j.1) j.1 (by omega)
-      have hi : (⟨j.1 + (i.1 - j.1), by omega⟩ : Fin N) = i := Fin.ext (by simp; omega)
+    · have hEq := path_eq_add_of_diff_zero N h (i.val - j.val) j.val (by omega)
+      have hi : (⟨j.val + (i.val - j.val), by omega⟩ : Fin N) = i := Fin.ext (by simp; omega)
       exact (by simpa [hi] using hEq : m j = m i).symm
   · ext r
-    simp [pathConsensusDiff_apply, hConst ⟨r.1, by omega⟩ ⟨r.1 + 1, by omega⟩]
+    simp [pathConsensusDiff_apply, hConst ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩]
 
 /-- Bidiagonal path-consensus block column `A_i` of size `(Fin (N - 1) × M) × M` with `+I_M` in
 row block `i` (when `i < N - 1`) and `-I_M` in row block `i - 1` (when `i > 0`). -/
@@ -748,8 +756,8 @@ theorem sum_pathConsensusBlock_mulVec_eq (N : ℕ) {M : Type*} [Fintype M] [Deci
     intro i
     simp [ite_mul, Finset.sum_ite_eq, Finset.mem_univ]
   simp_rw [hInner]
-  let i₀ : Fin N := ⟨r.1, by omega⟩
-  let i₁ : Fin N := ⟨r.1 + 1, by omega⟩
+  let i₀ : Fin N := ⟨r.val, by omega⟩
+  let i₁ : Fin N := ⟨r.val + 1, by omega⟩
   have hNe : i₀ ≠ i₁ := by
     intro hEq
     have hVal := congrArg Fin.val hEq
@@ -846,7 +854,7 @@ theorem exists_dualFun_strict_gap_fin_two :
       · exact min_le_left _ _
       · exact min_le_right _ _
     refine ⟨?_, hBdd0⟩
-    rw [localDualFun_apply, hImg, csInf_pair]
+    rw [localDualFun_apply, hImg, sInf_pair]
   have hLoc1 : ∀ lam : ℝ,
       localDualFun f g S 1 lam = min 0 (1 - lam) ∧
         BddBelow ((fun x_i ↦ localLagrangian (f 1) (g 1) x_i lam) '' S 1) := by
@@ -871,7 +879,7 @@ theorem exists_dualFun_strict_gap_fin_two :
       · exact min_le_left _ _
       · exact min_le_right _ _
     refine ⟨?_, hBdd1⟩
-    rw [localDualFun_apply, hImg, csInf_pair]
+    rw [localDualFun_apply, hImg, sInf_pair]
   have hBddAll : ∀ lam : ℝ, BddBelow ((fun x ↦ lagrangian f g b x lam) '' Set.pi Set.univ S) := by
     intro lam
     refine bddBelow_lagrangian_of_forall_bddBelow fun i ↦ ?_

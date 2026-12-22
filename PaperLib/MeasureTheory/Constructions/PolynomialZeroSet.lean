@@ -33,6 +33,9 @@ proved unconditionally under standard Lean axioms.
 - M. Okamoto, *Distinctness of the Eigenvalues of a Quadratic form in a Multivariate Sample*,
   Annals of Statistics 1 (1973), 763–765, Lemma 1. `doi:10.1214/aos/1176342472`.
 - H. Federer, *Geometric Measure Theory*, Springer-Verlag, 1996. `doi:10.1007/978-3-642-62010-2`.
+* Chikara Nakayama, Tsuyoshi Yoneda, *Explicit construction of recurrent neural networks
+  effectively approximating discrete dynamical systems*, arXiv:2409.19278 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -153,7 +156,7 @@ theorem exists_mem_Ioo_eval_ne_zero {σ : Type*} [Finite σ] {p : MvPolynomial �
     intro hemp
     have hsub : B ⊆ Z := sdiff_eq_empty.mp hemp
     exact hB_pos (measure_mono_null hsub hZ_zero)
-  obtain ⟨x, hxB, hxZ⟩ := nonempty_iff_ne_empty.mpr hdiff_ne
+  obtain ⟨x, hxB, hxZ⟩ := ne_empty_iff_nonempty.mp hdiff_ne
   refine ⟨x, fun i ↦ hxB i (mem_univ i), ?_⟩
   simpa [Z] using hxZ
 

@@ -31,6 +31,11 @@ carriers.
   `SimpleGraph.card_indepSets_top_fin_two_pow_eq`,
   `SimpleGraph.card_indepSets_top_fin_three_pow_lt`,
   `SimpleGraph.not_card_indepSets_le_rpow_bot_fin_two`.
+
+## References
+
+* Joonkyung Lee, Jaeseong Oh, Jaehyeon Seo, *Counting homomorphisms in antiferromagnetic graphs
+  via Lorentzian polynomials*, arXiv:2506.13659 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ private lemma mem_compFinset_iff {V : Type*} (G : SimpleGraph V) (U : Finset V)
 
 private lemma compFinset_nonempty {V : Type*} (G : SimpleGraph V) (U : Finset V)
     (x : ↥(U : Set V)) : (compFinset G U x).Nonempty :=
-  ⟨x.1, (mem_compFinset_iff G U x x.1).mpr ⟨x.2, Reachable.refl x⟩⟩
+  ⟨x.val, (mem_compFinset_iff G U x x.val).mpr ⟨x.property, Reachable.refl x⟩⟩
 
 private lemma compFinset_eq_of_reachable {V : Type*} (G : SimpleGraph V) (U : Finset V)
     {x y : ↥(U : Set V)} (hxy : (G.induce (U : Set V)).Reachable x y) :
@@ -156,13 +161,13 @@ private lemma walk_mem_iff_of_indepSets {V : Type*} [Fintype V] [DecidableEq V]
     (hA₂ : A₂ ∈ G.indepSets) (hB₂ : B₂ ∈ G.indepSets)
     (hU₁ : A₁ ∪ B₁ = U) (hU₂ : A₂ ∪ B₂ = U)
     {x y : ↥(U : Set V)} (p : (G.induce (U : Set V)).Walk x y) :
-    (x.1 ∈ A₁ ↔ x.1 ∈ A₂) → (y.1 ∈ A₁ ↔ y.1 ∈ A₂) := by
+    (x.val ∈ A₁ ↔ x.val ∈ A₂) → (y.val ∈ A₁ ↔ y.val ∈ A₂) := by
   induction p with
   | nil => exact id
   | @cons u w z hadj p' ih =>
     intro hu
-    have h1 := (adj_iff_not_mem_left hA₁ hB₁ (hU₁ ▸ u.2) (hU₁ ▸ w.2) hadj).1
-    have h2 := (adj_iff_not_mem_left hA₂ hB₂ (hU₂ ▸ u.2) (hU₂ ▸ w.2) hadj).1
+    have h1 := (adj_iff_not_mem_left hA₁ hB₁ (hU₁ ▸ u.property) (hU₁ ▸ w.property) hadj).1
+    have h2 := (adj_iff_not_mem_left hA₂ hB₂ (hU₂ ▸ u.property) (hU₂ ▸ w.property) hadj).1
     exact ih (by tauto)
 
 /-- **Zhao's bipartite-swapping injection** (cardinality form): for every finite simple graph `G`,
@@ -381,7 +386,7 @@ private lemma pmfShannonEntropyReal_add_mul_log_two_le {α : Type*} [Fintype α]
 private noncomputable def indepUniformPMF {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) : PMF (W → Bool) :=
   have _ : Nonempty ↥H.indepSets := ⟨⟨∅, H.empty_mem_indepSets⟩⟩
-  (PMF.uniformFintype ↥H.indepSets).map fun S w ↦ decide (w ∈ S.1)
+  (PMF.uniformFintype ↥H.indepSets).map fun S w ↦ decide (w ∈ S.val)
 
 private lemma kahn_local_cond_bound {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [H.LocallyFinite] (b : W) :
@@ -393,7 +398,7 @@ private lemma kahn_local_cond_bound {W : Type*} [Fintype W] [DecidableEq W]
   let S : Finset W := H.neighborFinset b
   let y₀ : ↥S → Bool := fun _ ↦ false
   have hmeas : ∀ T : Finset W, Measurable (T.restrict : (W → Bool) → (↥T → Bool)) :=
-    fun T ↦ measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    fun T ↦ measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hS_ent : subsetEntropyReal p.toMeasure S = pmfShannonEntropyReal (p.map S.restrict) := by
     rw [subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map _ p (hmeas S),
       shannonEntropyReal_toMeasure]
@@ -451,19 +456,19 @@ private lemma kahn_local_cond_bound {W : Type*} [Fintype W] [DecidableEq W]
         obtain ⟨hπz, hzq⟩ := hz
         have hne : Nonempty ↥H.indepSets := ⟨⟨∅, H.empty_mem_indepSets⟩⟩
         have hzq' : z ∈ ((PMF.uniformFintype ↥H.indepSets).map
-            ((insert b S).restrict ∘ fun I w ↦ decide (w ∈ I.1))).support := by
+            ((insert b S).restrict ∘ fun I w ↦ decide (w ∈ I.val))).support := by
           simpa only [qSb, p, indepUniformPMF, PMF.map_comp] using hzq
         obtain ⟨I, _, hIz⟩ := (PMF.mem_support_map_iff _ _ z).mp hzq'
-        have hvI : v.1 ∈ I.1 := by
-          have h1 : decide (v.1 ∈ I.1) = y v := by
+        have hvI : v.val ∈ I.val := by
+          have h1 : decide (v.val ∈ I.val) = y v := by
             have := congrFun hπz v
             rw [← hIz] at this
             simpa [π] using this
           rw [hv] at h1
           exact of_decide_eq_true h1
-        have hbv : H.Adj b v.1 := (mem_neighborFinset H b v.1).mp v.2
-        have hbI : b ∉ I.1 := fun hbI ↦
-          (mem_indepSets_iff.mp I.2) hbI hvI hbv.ne hbv
+        have hbv : H.Adj b v.val := (mem_neighborFinset H b v.val).mp v.property
+        have hbI : b ∉ I.val := fun hbI ↦
+          (mem_indepSets_iff.mp I.property) hbI hvI hbv.ne hbv
         rw [← hIz]
         simp [hbI]
       have hinj : Set.InjOn (fun _ : ↥(insert b S) → Bool ↦ ()) c.support := by
@@ -546,7 +551,7 @@ theorem IsRegularOfDegree.card_indepSets_pow_le_of_isBipartiteWith {V : Type*} [
     rw [card_neighborFinset_eq_degree, ← card_neighborSet_eq_degree]
     convert h1
   have _ : Nonempty ↥G.indepSets := ⟨⟨∅, G.empty_mem_indepSets⟩⟩
-  let ind : ↥G.indepSets → (V → Bool) := fun S v ↦ decide (v ∈ S.1)
+  let ind : ↥G.indepSets → (V → Bool) := fun S v ↦ decide (v ∈ S.val)
   have hind_inj : Function.Injective ind := fun S₁ S₂ h ↦ Subtype.ext <| by
     ext v
     have hv := congrFun h v
@@ -568,18 +573,18 @@ theorem IsRegularOfDegree.card_indepSets_pow_le_of_isBipartiteWith {V : Type*} [
   have hshearer : (d : ℝ) * f A ≤ ∑ b ∈ B, f (G.neighborFinset b) := by
     let g : Finset ↥A → ℝ := fun S ↦ f (S.image Subtype.val)
     have hg : IsPolymatroidRank g := hf.subtype A
-    let NA : V → Finset ↥A := fun b ↦ Finset.univ.filter fun a : ↥A ↦ a.1 ∈ G.neighborFinset b
+    let NA : V → Finset ↥A := fun b ↦ Finset.univ.filter fun a : ↥A ↦ a.val ∈ G.neighborFinset b
     have hNA_img : ∀ b ∈ B, (NA b).image Subtype.val = G.neighborFinset b := fun b hb ↦ by
       ext v
       simp only [Finset.mem_image, NA, Finset.mem_filter, Finset.mem_univ, true_and, Subtype.exists]
       exact ⟨fun ⟨w, _, hw, hweq⟩ ↦ hweq ▸ hw,
         fun hv ↦ ⟨v, isBipartiteWith_neighborFinset_subset' hAB hb hv, hv, rfl⟩⟩
     have hcovA : ∀ a : ↥A, d ≤ (B.filter fun b ↦ a ∈ NA b).card := fun a ↦ by
-      have hfilt : B.filter (fun b ↦ a ∈ NA b) = G.neighborFinset a.1 := by
-        rw [isBipartiteWith_neighborFinset hAB a.2]
+      have hfilt : B.filter (fun b ↦ a ∈ NA b) = G.neighborFinset a.val := by
+        rw [isBipartiteWith_neighborFinset hAB a.property]
         ext b
         simp [NA, mem_neighborFinset, adj_comm]
-      rw [hfilt, hdeg a.1]
+      rw [hfilt, hdeg a.val]
     have hsh := hg.natCast_mul_univ_le_sum B NA hcovA
     rw [show g Finset.univ = f A by simp [g]] at hsh
     refine hsh.trans_eq (Finset.sum_congr rfl fun b hb ↦ ?_)
@@ -591,7 +596,7 @@ theorem IsRegularOfDegree.card_indepSets_pow_le_of_isBipartiteWith {V : Type*} [
     let S : Finset V := G.neighborFinset b
     let y₀ : ↥S → Bool := fun _ ↦ false
     have hmeas : Measurable (S.restrict : (V → Bool) → (↥S → Bool)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     have hfS : f S = pmfShannonEntropyReal (p.map S.restrict) := by
       simp only [f, subsetEntropyReal_eq_shannonEntropyReal, μ, PMF.toMeasure_map _ p hmeas,
         shannonEntropyReal_toMeasure]

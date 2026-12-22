@@ -12,7 +12,13 @@ public import PaperLib.GroupTheory.Torsion.PiCoprimeDecomposition
 public import Mathlib.GroupTheory.Subgroup.Saturated
 
 import PaperLib.GroupTheory.ElementOrderSum.Basic
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 
 /-!
 # Isolated Subgroups, Coprime Product Rigidity, and Graph Subgroups
@@ -111,6 +117,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Springer, New York, 1996, `doi:10.1007/978-1-4419-8594-1`.
 - L. Fuchs, *Abelian Groups*, Springer Monographs in Mathematics, Springer, Cham, 2015,
   `doi:10.1007/978-3-319-19422-6`.
+* Marius Tărnăuceanu, *Isolated subgroups of finite abelian groups*, arXiv:2102.04598 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -510,23 +518,23 @@ theorem Group.IsNilpotent.isIsolated_iff_eq_bot_or_eq_top {G : Type*} [Group G] 
     H.IsIsolated ↔ H = ⊥ ∨ H = ⊤ := by
   classical
   let ι := ↥(Nat.card G).primeFactors
-  let P : (p : ι) → Sylow p.1 G := fun p ↦
-    let _ : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩; default
+  let P : (p : ι) → Sylow p.val G := fun p ↦
+    let _ : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩; default
   let e : (∀ p : ι, (P p : Subgroup G)) ≃* G := Group.IsNilpotent.sylowChoiceDirectProductEquiv P
   have hcop : ArePairwiseCoprimeMulTorsion (fun p : ι ↦ (P p : Subgroup G)) :=
     arePairwiseCoprimeMulTorsion_of_pairwise_natCoprime_card fun p q hpq ↦ by
-      have : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩
-      have : Fact q.1.Prime := ⟨Nat.prime_of_mem_primeFactors q.2⟩
-      exact IsPGroup.coprime_card_of_ne p.1 q.1 (fun h ↦ hpq (Subtype.ext h)) _ _
+      have : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
+      have : Fact q.val.Prime := ⟨Nat.prime_of_mem_primeFactors q.property⟩
+      exact IsPGroup.coprime_card_of_ne p.val q.val (fun h ↦ hpq (Subtype.ext h)) _ _
         (P p).isPGroup (P q).isPGroup
   have hnt_each : ∀ r : ι, Nontrivial (P r : Subgroup G) := fun r ↦ by
-    obtain ⟨hr_prime, hr_dvd, hr_ne⟩ := Nat.mem_primeFactors.mp r.2
-    have : Fact r.1.Prime := ⟨hr_prime⟩
-    have hfac_pos : 1 ≤ (Nat.card G).factorization r.1 :=
+    obtain ⟨hr_prime, hr_dvd, hr_ne⟩ := Nat.mem_primeFactors.mp r.property
+    have : Fact r.val.Prime := ⟨hr_prime⟩
+    have hfac_pos : 1 ≤ (Nat.card G).factorization r.val :=
       (hr_prime.dvd_iff_one_le_factorization hr_ne).mp hr_dvd
     refine Finite.one_lt_card_iff_nontrivial.mp ?_
     rw [(P r).card_eq_multiplicity]
-    exact lt_of_lt_of_le hr_prime.one_lt (Nat.le_self_pow (by omega) r.1)
+    exact lt_of_lt_of_le hr_prime.one_lt (Nat.le_self_pow (by omega) r.val)
   obtain ⟨p₁, p₂, hp₁, hp₂, hp₁₂⟩ :=
     Finset.one_lt_card_iff.mp (lt_of_lt_of_le (by decide : 1 < 2) hcard)
   have hnt : ∃ i j : ι, i ≠ j ∧ Nontrivial (P i : Subgroup G) ∧ Nontrivial (P j : Subgroup G) :=
@@ -568,35 +576,37 @@ theorem graphSubgroup_def (U : Subgroup B) (φ : U →* A) :
 @[simp, grind =]
 theorem mem_graphSubgroup_iff {U : Subgroup B} {φ : U →* A} {x : B × A} :
     x ∈ graphSubgroup U φ ↔ ∃ hx : x.1 ∈ U, φ ⟨x.1, hx⟩ = x.2 :=
-  ⟨fun ⟨u, h⟩ ↦ h ▸ ⟨u.2, rfl⟩, fun ⟨hx, hEq⟩ ↦ ⟨⟨x.1, hx⟩, Prod.ext rfl hEq⟩⟩
+  ⟨fun ⟨u, h⟩ ↦ h ▸ ⟨u.property, rfl⟩, fun ⟨hx, hEq⟩ ↦ ⟨⟨x.1, hx⟩, Prod.ext rfl hEq⟩⟩
 
 /-- Canonical group isomorphism `U ≃* graphSubgroup U φ` sending `u` to `((u : B), φ u)`. -/
 @[expose] def graphSubgroupMulEquiv (U : Subgroup B) (φ : U →* A) : U ≃* graphSubgroup U φ where
-  toFun u := ⟨((u : B), φ u), mem_graphSubgroup_iff.mpr ⟨u.2, rfl⟩⟩
-  invFun g := ⟨(g : B × A).1, (mem_graphSubgroup_iff.mp g.2).1⟩
+  toFun u := ⟨((u : B), φ u), mem_graphSubgroup_iff.mpr ⟨u.property, rfl⟩⟩
+  invFun g := ⟨(g : B × A).1, (mem_graphSubgroup_iff.mp g.property).1⟩
   left_inv _ := Subtype.ext rfl
-  right_inv g := Subtype.ext (Prod.ext rfl (mem_graphSubgroup_iff.mp g.2).2)
+  right_inv g := Subtype.ext (Prod.ext rfl (mem_graphSubgroup_iff.mp g.property).2)
   map_mul' u v := Subtype.ext (Prod.ext rfl (map_mul φ u v))
 
 /-- Definitional unfolding of `Subgroup.graphSubgroupMulEquiv`. -/
 theorem graphSubgroupMulEquiv_def (U : Subgroup B) (φ : U →* A) :
     graphSubgroupMulEquiv U φ =
-      { toFun := fun u ↦ ⟨((u : B), φ u), mem_graphSubgroup_iff.mpr ⟨u.2, rfl⟩⟩
-        invFun := fun g ↦ ⟨(g : B × A).1, (mem_graphSubgroup_iff.mp g.2).1⟩
+      { toFun := fun u ↦ ⟨((u : B), φ u), mem_graphSubgroup_iff.mpr ⟨u.property, rfl⟩⟩
+        invFun := fun g ↦ ⟨(g : B × A).1, (mem_graphSubgroup_iff.mp g.property).1⟩
         left_inv := fun _ ↦ Subtype.ext rfl
-        right_inv := fun g ↦ Subtype.ext (Prod.ext rfl (mem_graphSubgroup_iff.mp g.2).2)
+        right_inv := fun g ↦ Subtype.ext (Prod.ext rfl (mem_graphSubgroup_iff.mp g.property).2)
         map_mul' := fun u v ↦ Subtype.ext (Prod.ext rfl (map_mul φ u v)) } := rfl
 
 /-- Evaluation of `Subgroup.graphSubgroupMulEquiv` on `u : U`. -/
 @[simp, grind =]
 theorem graphSubgroupMulEquiv_apply (U : Subgroup B) (φ : U →* A) (u : U) :
-    graphSubgroupMulEquiv U φ u = ⟨((u : B), φ u), mem_graphSubgroup_iff.mpr ⟨u.2, rfl⟩⟩ := rfl
+    graphSubgroupMulEquiv U φ u =
+        ⟨((u : B), φ u), mem_graphSubgroup_iff.mpr ⟨u.property, rfl⟩⟩ := rfl
 
 /-- Evaluation of `(Subgroup.graphSubgroupMulEquiv U φ).symm` projects to the first coordinate. -/
 @[simp, grind =]
 theorem graphSubgroupMulEquiv_symm_apply (U : Subgroup B) (φ : U →* A)
     (g : graphSubgroup U φ) :
-    (graphSubgroupMulEquiv U φ).symm g = ⟨(g : B × A).1, (mem_graphSubgroup_iff.mp g.2).1⟩ := rfl
+    (graphSubgroupMulEquiv U φ).symm g =
+        ⟨(g : B × A).1, (mem_graphSubgroup_iff.mp g.property).1⟩ := rfl
 
 /-- Cardinality identity `Nat.card ↥(graphSubgroup U φ) = Nat.card U`. -/
 theorem natCard_graphSubgroup (U : Subgroup B) (φ : U →* A) :
@@ -630,7 +640,7 @@ group isomorphism `H ≃* H.map (MonoidHom.fst B A)`. -/
         have hx1 : (x : B × A).1 = (y : B × A).1 := congrArg Subtype.val hxy
         simp [hx1]
       have hmem : ((x⁻¹ * y : H) : B × A) ∈ H ⊓ Subgroup.prod ⊥ ⊤ :=
-        ⟨(x⁻¹ * y).2, mem_bot.mpr hfst, mem_top _⟩
+        ⟨(x⁻¹ * y).property, mem_bot.mpr hfst, mem_top _⟩
       exact inv_mul_eq_one.mp (Subtype.ext (mem_bot.mp (hH ▸ hmem))),
      (MonoidHom.fst B A).subgroupMap_surjective H⟩
 
@@ -651,17 +661,17 @@ variable (B A) in
 `(U : Subgroup B) × (U →* A)` via `Subgroup.graphSubgroup`. -/
 @[expose] noncomputable def disjointRightProdEquiv :
     {H : Subgroup (B × A) // H ⊓ Subgroup.prod ⊥ ⊤ = ⊥} ≃ (U : Subgroup B) × (U →* A) where
-  toFun H := ⟨H.1.map (MonoidHom.fst B A),
-    ((MonoidHom.snd B A).comp H.1.subtype).comp
-      (fstMulEquivOfInfProdBotTopEqBot H.2).symm.toMonoidHom⟩
+  toFun H := ⟨H.val.map (MonoidHom.fst B A),
+    ((MonoidHom.snd B A).comp H.val.subtype).comp
+      (fstMulEquivOfInfProdBotTopEqBot H.property).symm.toMonoidHom⟩
   invFun p := ⟨graphSubgroup p.1 p.2, graphSubgroup_inf_prod_bot_top p.1 p.2⟩
   left_inv H := by
     ext ⟨b, a⟩; rw [mem_graphSubgroup_iff]
     refine ⟨fun ⟨hb, hEq⟩ ↦ ?_, fun hba ↦ ?_⟩
     · rcases mem_map.mp hb with ⟨⟨b', a'⟩, hba', rfl⟩
-      exact (hEq.symm.trans (fstMulEquivOfInfProdBotTopEqBot_symm_snd H.2 hba' hb)) ▸ hba'
+      exact (hEq.symm.trans (fstMulEquivOfInfProdBotTopEqBot_symm_snd H.property hba' hb)) ▸ hba'
     · exact ⟨⟨(b, a), hba, rfl⟩,
-        fstMulEquivOfInfProdBotTopEqBot_symm_snd H.2 hba ⟨(b, a), hba, rfl⟩⟩
+        fstMulEquivOfInfProdBotTopEqBot_symm_snd H.property hba ⟨(b, a), hba, rfl⟩⟩
   right_inv := by
     rintro ⟨U, φ⟩
     have hU : (graphSubgroup U φ).map (MonoidHom.fst B A) = U := map_fst_graphSubgroup U φ
@@ -669,33 +679,33 @@ variable (B A) in
       (MonoidHom.ext fun u ↦ ?_))
     have hcast : ∀ (U' : Subgroup B) (h : U' = U) (ψ : U' →* A),
         (cast (congrArg (fun V : Subgroup B ↦ V →* A) h) ψ : U →* A) u =
-          ψ ⟨u.1, h.symm ▸ u.2⟩ := by rintro _ rfl _; rfl
+          ψ ⟨u.val, h.symm ▸ u.property⟩ := by rintro _ rfl _; rfl
     rw [hcast _ hU]
     exact fstMulEquivOfInfProdBotTopEqBot_symm_snd (graphSubgroup_inf_prod_bot_top U φ)
-      (mem_graphSubgroup_iff.mpr ⟨u.2, rfl⟩) (hU.symm ▸ u.2)
+      (mem_graphSubgroup_iff.mpr ⟨u.property, rfl⟩) (hU.symm ▸ u.property)
 
 variable (B A) in
 /-- Definitional unfolding of `Subgroup.disjointRightProdEquiv`. -/
 theorem disjointRightProdEquiv_def :
     (disjointRightProdEquiv B A :
         {H : Subgroup (B × A) // H ⊓ Subgroup.prod ⊥ ⊤ = ⊥} → (U : Subgroup B) × (U →* A)) =
-      fun H ↦ ⟨H.1.map (MonoidHom.fst B A),
-        ((MonoidHom.snd B A).comp H.1.subtype).comp
-          (fstMulEquivOfInfProdBotTopEqBot H.2).symm.toMonoidHom⟩ := rfl
+      fun H ↦ ⟨H.val.map (MonoidHom.fst B A),
+        ((MonoidHom.snd B A).comp H.val.subtype).comp
+          (fstMulEquivOfInfProdBotTopEqBot H.property).symm.toMonoidHom⟩ := rfl
 
 /-- First Sigma component of `Subgroup.disjointRightProdEquiv B A H` is `H.1.map fst`. -/
 @[simp, grind =]
 theorem disjointRightProdEquiv_apply_fst
     (H : {H : Subgroup (B × A) // H ⊓ Subgroup.prod ⊥ ⊤ = ⊥}) :
-    (disjointRightProdEquiv B A H).1 = H.1.map (MonoidHom.fst B A) := rfl
+    (disjointRightProdEquiv B A H).1 = H.val.map (MonoidHom.fst B A) := rfl
 
 /-- Second Sigma component of `Subgroup.disjointRightProdEquiv B A H` maps `b` to `a` whenever
 `(b, a) ∈ H.1`. -/
 theorem disjointRightProdEquiv_apply_snd_apply
     (H : {H : Subgroup (B × A) // H ⊓ Subgroup.prod ⊥ ⊤ = ⊥}) {b : B} {a : A}
-    (hba : (b, a) ∈ H.1) :
+    (hba : (b, a) ∈ H.val) :
     (disjointRightProdEquiv B A H).2 ⟨b, ⟨(b, a), hba, rfl⟩⟩ = a :=
-  fstMulEquivOfInfProdBotTopEqBot_symm_snd H.2 hba ⟨(b, a), hba, rfl⟩
+  fstMulEquivOfInfProdBotTopEqBot_symm_snd H.property hba ⟨(b, a), hba, rfl⟩
 
 /-- Inverse of `Subgroup.disjointRightProdEquiv` constructs `Subgroup.graphSubgroup`. -/
 @[simp, grind =]
@@ -742,8 +752,10 @@ private lemma exists_isComplement'_quillen {p : ℕ} {G : Type*} [Group G] [Fact
   refine ⟨K', ?_⟩
   rw [isComplement'_def, isComplement_iff_bijective]
   let eProd : H' × K' ≃ ↥P × ↥Q :=
-    { toFun := fun x ↦ ((⟨Additive.ofMul x.1.1, x.1.2⟩ : ↥P), (⟨Additive.ofMul x.2.1, x.2.2⟩ : ↥Q))
-      invFun := fun y ↦ ((⟨Additive.toMul y.1.1, y.1.2⟩ : H'), (⟨Additive.toMul y.2.1, y.2.2⟩ : K'))
+    { toFun := fun x ↦ ((⟨Additive.ofMul x.1.val, x.1.property⟩ : ↥P),
+        (⟨Additive.ofMul x.2.val, x.2.property⟩ : ↥Q))
+      invFun := fun y ↦ ((⟨Additive.toMul y.1.val, y.1.property⟩ : H'),
+          (⟨Additive.toMul y.2.val, y.2.property⟩ : K'))
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcomp : (fun x : H' × K' ↦ (x.1 : ↥E.subgroup) * (x.2 : ↥E.subgroup)) =
@@ -765,19 +777,19 @@ theorem IsElemAbelian.exists_isComplement' {p : ℕ} {G : Type*} [Group G] (hp :
   rw [isComplement'_def, isComplement_iff_bijective] at hK' ⊢
   let eHK : H × K ≃ ↥(H.comap eTop.toMonoidHom) × ↥K' :=
     { toFun := fun x ↦
-        (⟨eTop.symm x.1.1, by simp⟩,
-         ⟨eTop.symm x.2.1, by
-           rcases mem_map.mp x.2.2 with ⟨k, hk, hEq⟩
+        (⟨eTop.symm x.1.val, by simp⟩,
+         ⟨eTop.symm x.2.val, by
+           rcases mem_map.mp x.2.property with ⟨k, hk, hEq⟩
            exact (eTop.symm_apply_eq.mpr hEq.symm) ▸ hk⟩)
       invFun := fun y ↦
-        (⟨eTop y.1.1, y.1.2⟩, ⟨eTop y.2.1, mem_map_of_mem eTop.toMonoidHom y.2.2⟩)
-      left_inv := fun x ↦ Prod.ext (Subtype.ext (eTop.apply_symm_apply x.1.1))
-        (Subtype.ext (eTop.apply_symm_apply x.2.1))
-      right_inv := fun y ↦ Prod.ext (Subtype.ext (eTop.symm_apply_apply y.1.1))
-        (Subtype.ext (eTop.symm_apply_apply y.2.1)) }
+        (⟨eTop y.1.val, y.1.property⟩, ⟨eTop y.2.val, mem_map_of_mem eTop.toMonoidHom y.2.property⟩)
+      left_inv := fun x ↦ Prod.ext (Subtype.ext (eTop.apply_symm_apply x.1.val))
+        (Subtype.ext (eTop.apply_symm_apply x.2.val))
+      right_inv := fun y ↦ Prod.ext (Subtype.ext (eTop.symm_apply_apply y.1.val))
+        (Subtype.ext (eTop.symm_apply_apply y.2.val)) }
   have hcomp : (fun x : H × K ↦ (x.1 : G) * (x.2 : G)) =
       eTop ∘ (fun y : ↥(H.comap eTop.toMonoidHom) × ↥K' ↦ (y.1 : _) * (y.2 : _)) ∘ eHK := by
-    funext x; change (x.1 : G) * (x.2 : G) = eTop (eTop.symm x.1.1 * eTop.symm x.2.1)
+    funext x; change (x.1 : G) * (x.2 : G) = eTop (eTop.symm x.1.val * eTop.symm x.2.val)
     rw [map_mul, eTop.apply_symm_apply, eTop.apply_symm_apply]
   rw [hcomp]
   exact eTop.bijective.comp (hK'.comp eHK.bijective)

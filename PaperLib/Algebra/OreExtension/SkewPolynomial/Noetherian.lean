@@ -62,6 +62,11 @@ filtration, Noetherian permanence, and iterated-tower theory of Ore extensions
   `toIsIteratedInjOreExtension`).
 - `PaperLib.OreExtension.intSignTwist`,
   `PaperLib.OreExtension.not_isNoetherianRing_oreExtension_mvPolynomial`: `[Nontrivial]` witnesses.
+
+## References
+
+* Per Bäck, Patrik Lundström, Johan Öinert, Johan Richter, *Ore extensions of abelian groups
+  with operators*, arXiv:2410.16761 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,14 +337,14 @@ theorem isNoetherianRing [IsNoetherianRing R] {σ : R →ₐ[k] R} {δ : SigmaDe
   have hAm_mem : ∀ m {a}, a ∈ A m → a ∈ leadingIdeal I m := fun m {a} ha ↦ by
     rw [← hA m]; exact Submodule.subset_span ha
   let S : Finset (OreExtension σ δ) :=
-    (Finset.range (N + 1)).biUnion fun m ↦ (A m).attach.image fun x ↦ (hAm_mem m x.2).choose
+    (Finset.range (N + 1)).biUnion fun m ↦ (A m).attach.image fun x ↦ (hAm_mem m x.property).choose
   let J : Ideal (OreExtension σ δ) := Submodule.span (OreExtension σ δ) (S : Set (OreExtension σ δ))
   have hJI : J ≤ I := by
     refine Submodule.span_le.mpr ?_
     rintro p hpS
     rcases Finset.mem_biUnion.mp (Finset.mem_coe.mp hpS) with ⟨m, -, hpA⟩
     rcases Finset.mem_image.mp hpA with ⟨x, -, rfl⟩
-    exact (hAm_mem m x.2).choose_spec.1
+    exact (hAm_mem m x.property).choose_spec.1
   have hlead_le : ∀ m ≤ N, leadingIdeal I m ≤ leadingIdeal J m := by
     intro m hm
     rw [← hA m]

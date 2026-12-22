@@ -39,6 +39,11 @@ root–children product disintegration under standard Lean axioms:
   `ProbabilityTheory.iIndepFun_eval_ctBinaryTreeMeasure`,
   `ProbabilityTheory.measurePreserving_ctBinaryShift`,
   `ProbabilityTheory.ctBinaryTreeMeasure_map_root_children`.
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -617,12 +622,14 @@ private lemma map_ctRootSubtreeCons_prod_infinitePi (b d : ℝ) (ν : Measure �
       have hw' : i :: u ∈ sC := Finset.mem_erase.mpr ⟨List.cons_ne_nil i u, hw⟩
       exact hg i (Finset.mem_image.mpr ⟨i :: u, hw', rfl⟩) u (hJ.mpr hw')
   rw [Measure.map_apply measurable_ctRootSubtreeCons
-      (MeasurableSet.pi s.countable_toSet fun u _ ↦ ht u),
+      (MeasurableSet.pi s.countable_toSet fun u hu ↦ ht u hu),
     hpre, Measure.prod_prod,
     Measure.infinitePi_pi _
-      (fun i _ ↦ MeasurableSet.pi (J i).countable_toSet fun u _ ↦ ht (i :: u)),
+      (fun i _ ↦ MeasurableSet.pi (J i).countable_toSet fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu))),
     Finset.prod_congr rfl fun i _ ↦
-      Measure.infinitePi_pi (fun _ : List ℕ ↦ ctVertexMeasure b d ν) fun u _ ↦ ht (i :: u)]
+      Measure.infinitePi_pi (fun _ : List ℕ ↦ ctVertexMeasure b d ν) fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu))]
   have hU : sC = I.biUnion fun i ↦ (J i).image (fun u ↦ i :: u) := by
     ext w; simp only [Finset.mem_biUnion, Finset.mem_image, hJ]
     refine ⟨fun hw ↦ ?_, fun ⟨_, _, _, hu, hw⟩ ↦ hw ▸ hu⟩

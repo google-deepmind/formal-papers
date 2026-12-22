@@ -30,6 +30,11 @@ connected components of the four partial directional subgraphs `boxLeftFirst`, `
   `G₂ ≃g GA □ GC`, `H₂ ≃g GB □ GD` intertwining `φ` with the coordinate shuffle
   `((a, b), (c, d)) ↦ ((a, c), (b, d))`.
 * Witness: `SimpleGraph.boxLeftFirst_boxProdComm_completeGraph_fin_two`.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -433,8 +438,8 @@ private lemma leftFactorDecomp_map_rel_iff
     (hH₁ : H₁.Connected) (φ : G₁ □ H₁ ≃g G₂ □ H₂) (u₀ : V₁) (v₀ : W₁)
     (toF : V₁ → {u | (boxLeftFirst G₁ H₁ φ).Reachable u₀ u} ×
       {u | (boxLeftSecond G₁ H₁ φ).Reachable u₀ u})
-    (htoF : ∀ u : V₁, (boxLeftSecond G₁ H₁ φ).Reachable (toF u).1.1 u ∧
-      (boxLeftFirst G₁ H₁ φ).Reachable (toF u).2.1 u)
+    (htoF : ∀ u : V₁, (boxLeftSecond G₁ H₁ φ).Reachable (toF u).1.val u ∧
+      (boxLeftFirst G₁ H₁ φ).Reachable (toF u).2.val u)
     (u₁ u₂ : V₁) :
     (((boxLeftFirst G₁ H₁ φ).induce {u | (boxLeftFirst G₁ H₁ φ).Reachable u₀ u}) □
       ((boxLeftSecond G₁ H₁ φ).induce {u | (boxLeftSecond G₁ H₁ φ).Reachable u₀ u})).Adj
@@ -445,20 +450,20 @@ private lemma leftFactorDecomp_map_rel_iff
   let B : Set V₁ := {u | L₂.Reachable u₀ u}
   obtain ⟨h1a, h1b⟩ := htoF u₁
   obtain ⟨h2a, h2b⟩ := htoF u₂
-  have hphi1 : φ (u₁, v₀) = ((φ ((toF u₁).1.1, v₀)).1, (φ ((toF u₁).2.1, v₀)).2) :=
+  have hphi1 : φ (u₁, v₀) = ((φ ((toF u₁).1.val, v₀)).1, (φ ((toF u₁).2.val, v₀)).2) :=
     Prod.ext (boxLeftSecond_reachable_fst hH₁ φ h1a v₀)
       (boxLeftFirst_reachable_snd hH₁ φ h1b v₀)
-  have hphi2 : φ (u₂, v₀) = ((φ ((toF u₂).1.1, v₀)).1, (φ ((toF u₂).2.1, v₀)).2) :=
+  have hphi2 : φ (u₂, v₀) = ((φ ((toF u₂).1.val, v₀)).1, (φ ((toF u₂).2.val, v₀)).2) :=
     Prod.ext (boxLeftSecond_reachable_fst hH₁ φ h2a v₀)
       (boxLeftFirst_reachable_snd hH₁ φ h2b v₀)
-  have h1fst : (φ ((toF u₁).2.1, v₀)).1 = (φ (u₀, v₀)).1 :=
-    boxLeftSecond_reachable_fst hH₁ φ (toF u₁).2.2 v₀
-  have h2fst : (φ ((toF u₂).2.1, v₀)).1 = (φ (u₀, v₀)).1 :=
-    boxLeftSecond_reachable_fst hH₁ φ (toF u₂).2.2 v₀
-  have h1snd : (φ ((toF u₁).1.1, v₀)).2 = (φ (u₀, v₀)).2 :=
-    boxLeftFirst_reachable_snd hH₁ φ (toF u₁).1.2 v₀
-  have h2snd : (φ ((toF u₂).1.1, v₀)).2 = (φ (u₀, v₀)).2 :=
-    boxLeftFirst_reachable_snd hH₁ φ (toF u₂).1.2 v₀
+  have h1fst : (φ ((toF u₁).2.val, v₀)).1 = (φ (u₀, v₀)).1 :=
+    boxLeftSecond_reachable_fst hH₁ φ (toF u₁).2.property v₀
+  have h2fst : (φ ((toF u₂).2.val, v₀)).1 = (φ (u₀, v₀)).1 :=
+    boxLeftSecond_reachable_fst hH₁ φ (toF u₂).2.property v₀
+  have h1snd : (φ ((toF u₁).1.val, v₀)).2 = (φ (u₀, v₀)).2 :=
+    boxLeftFirst_reachable_snd hH₁ φ (toF u₁).1.property v₀
+  have h2snd : (φ ((toF u₂).1.val, v₀)).2 = (φ (u₀, v₀)).2 :=
+    boxLeftFirst_reachable_snd hH₁ φ (toF u₂).1.property v₀
   constructor
   · intro hadj
     change ((L₁.induce A) □ (L₂.induce B)).Adj (toF u₁) (toF u₂) at hadj
@@ -468,14 +473,14 @@ private lemma leftFactorDecomp_map_rel_iff
       rcases hadj with ⟨⟨haG, _⟩, hbeq⟩ | ⟨⟨hbG, _⟩, haeq⟩
       · left
         refine ⟨?_, by rw [hbeq]⟩
-        have ha_prod : (G₂ □ H₂).Adj (φ ((toF u₁).1.1, v₀)) (φ ((toF u₂).1.1, v₀)) :=
+        have ha_prod : (G₂ □ H₂).Adj (φ ((toF u₁).1.val, v₀)) (φ ((toF u₂).1.val, v₀)) :=
           φ.map_rel_iff.mpr (boxProd_adj_left.mpr haG)
         rcases boxProd_adj.mp ha_prod with ⟨hG2, _⟩ | ⟨hH2, _⟩
         · exact hG2
         · exfalso; exact hH2.ne (h1snd.trans h2snd.symm)
       · right
         refine ⟨?_, by rw [haeq]⟩
-        have hb_prod : (G₂ □ H₂).Adj (φ ((toF u₁).2.1, v₀)) (φ ((toF u₂).2.1, v₀)) :=
+        have hb_prod : (G₂ □ H₂).Adj (φ ((toF u₁).2.val, v₀)) (φ ((toF u₂).2.val, v₀)) :=
           φ.map_rel_iff.mpr (boxProd_adj_left.mpr hbG)
         rcases boxProd_adj.mp hb_prod with ⟨hG2, _⟩ | ⟨hH2, _⟩
         · exfalso; exact hG2.ne (h1fst.trans h2fst.symm)
@@ -492,21 +497,21 @@ private lemma leftFactorDecomp_map_rel_iff
     · left
       have hb_eq : (toF u₁).2 = (toF u₂).2 := by
         apply Subtype.ext
-        have hfst' : (φ ((toF u₁).2.1, v₀)).1 = (φ ((toF u₂).2.1, v₀)).1 :=
+        have hfst' : (φ ((toF u₁).2.val, v₀)).1 = (φ ((toF u₂).2.val, v₀)).1 :=
           h1fst.trans h2fst.symm
-        have hsnd' : (φ ((toF u₁).2.1, v₀)).2 = (φ ((toF u₂).2.1, v₀)).2 := by
+        have hsnd' : (φ ((toF u₁).2.val, v₀)).2 = (φ ((toF u₂).2.val, v₀)).2 := by
           rw [← boxLeftFirst_reachable_snd hH₁ φ h1b v₀,
             ← boxLeftFirst_reachable_snd hH₁ φ h2b v₀]
           exact hsnd
         exact congrArg Prod.fst (φ.injective (Prod.ext hfst' hsnd'))
       refine ⟨⟨?_, v₀, h1snd.trans h2snd.symm⟩, hb_eq⟩
-      have hA_adj : (G₂ □ H₂).Adj (φ ((toF u₁).1.1, v₀)) (φ ((toF u₂).1.1, v₀)) := by
+      have hA_adj : (G₂ □ H₂).Adj (φ ((toF u₁).1.val, v₀)) (φ ((toF u₂).1.val, v₀)) := by
         rw [boxProd_adj]
         left
         refine ⟨?_, h1snd.trans h2snd.symm⟩
-        have h1eq : (φ ((toF u₁).1.1, v₀)).1 = (φ (u₁, v₀)).1 :=
+        have h1eq : (φ ((toF u₁).1.val, v₀)).1 = (φ (u₁, v₀)).1 :=
           (boxLeftSecond_reachable_fst hH₁ φ h1a v₀).symm
-        have h2eq : (φ ((toF u₂).1.1, v₀)).1 = (φ (u₂, v₀)).1 :=
+        have h2eq : (φ ((toF u₂).1.val, v₀)).1 = (φ (u₂, v₀)).1 :=
           (boxLeftSecond_reachable_fst hH₁ φ h2a v₀).symm
         rwa [h1eq, h2eq]
       have hG1_adj := boxProd_adj.mp (φ.map_rel_iff.mp hA_adj)
@@ -514,21 +519,21 @@ private lemma leftFactorDecomp_map_rel_iff
     · right
       have ha_eq : (toF u₁).1 = (toF u₂).1 := by
         apply Subtype.ext
-        have hfst' : (φ ((toF u₁).1.1, v₀)).1 = (φ ((toF u₂).1.1, v₀)).1 := by
+        have hfst' : (φ ((toF u₁).1.val, v₀)).1 = (φ ((toF u₂).1.val, v₀)).1 := by
           rw [← boxLeftSecond_reachable_fst hH₁ φ h1a v₀,
             ← boxLeftSecond_reachable_fst hH₁ φ h2a v₀]
           exact hfst
-        have hsnd' : (φ ((toF u₁).1.1, v₀)).2 = (φ ((toF u₂).1.1, v₀)).2 :=
+        have hsnd' : (φ ((toF u₁).1.val, v₀)).2 = (φ ((toF u₂).1.val, v₀)).2 :=
           h1snd.trans h2snd.symm
         exact congrArg Prod.fst (φ.injective (Prod.ext hfst' hsnd'))
       refine ⟨⟨?_, v₀, h1fst.trans h2fst.symm⟩, ha_eq⟩
-      have hB_adj : (G₂ □ H₂).Adj (φ ((toF u₁).2.1, v₀)) (φ ((toF u₂).2.1, v₀)) := by
+      have hB_adj : (G₂ □ H₂).Adj (φ ((toF u₁).2.val, v₀)) (φ ((toF u₂).2.val, v₀)) := by
         rw [boxProd_adj]
         right
         refine ⟨?_, h1fst.trans h2fst.symm⟩
-        have h1eq : (φ ((toF u₁).2.1, v₀)).2 = (φ (u₁, v₀)).2 :=
+        have h1eq : (φ ((toF u₁).2.val, v₀)).2 = (φ (u₁, v₀)).2 :=
           (boxLeftFirst_reachable_snd hH₁ φ h1b v₀).symm
-        have h2eq : (φ ((toF u₂).2.1, v₀)).2 = (φ (u₂, v₀)).2 :=
+        have h2eq : (φ ((toF u₂).2.val, v₀)).2 = (φ (u₂, v₀)).2 :=
           (boxLeftFirst_reachable_snd hH₁ φ h2b v₀).symm
         rwa [h1eq, h2eq]
       have hG1_adj := boxProd_adj.mp (φ.map_rel_iff.mp hB_adj)
@@ -541,7 +546,8 @@ private noncomputable def leftFactorDecomp (hG₁ : G₁.Connected) (hH₁ : H�
       ∀ (u : V₁) (a : {u | (boxLeftFirst G₁ H₁ φ).Reachable u₀ u})
         (b : {u | (boxLeftSecond G₁ H₁ φ).Reachable u₀ u}),
         e u = (a, b) ↔
-          (boxLeftSecond G₁ H₁ φ).Reachable a.1 u ∧ (boxLeftFirst G₁ H₁ φ).Reachable b.1 u } := by
+          (boxLeftSecond G₁ H₁ φ).Reachable a.val u ∧
+            (boxLeftFirst G₁ H₁ φ).Reachable b.val u } := by
   classical
   let L₁ := boxLeftFirst G₁ H₁ φ
   let L₂ := boxLeftSecond G₁ H₁ φ
@@ -552,11 +558,11 @@ private noncomputable def leftFactorDecomp (hG₁ : G₁.Connected) (hH₁ : H�
     fun {_ _ _} ha hb ↦ boxLeft_strip hH₁ φ ha hb
   have hpart : ∀ ⦃u v : V₁⦄, G₁.Adj u v → L₁.Adj u v ∨ L₂.Adj u v :=
     fun {_ _} huv ↦ boxLeft_edge_partition φ huv
-  have hexA : ∀ u : V₁, ∃ a : A, L₂.Reachable a.1 u := fun u ↦ by
+  have hexA : ∀ u : V₁, ∃ a : A, L₂.Reachable a.val u := fun u ↦ by
     obtain ⟨r⟩ := hG₁.preconnected u₀ u
     obtain ⟨a, haA, hau⟩ := exists_factor_walk_commute hpart hstrip r
     exact ⟨⟨a, haA⟩, hau⟩
-  have hexB : ∀ u : V₁, ∃ b : B, L₁.Reachable b.1 u := fun u ↦ by
+  have hexB : ∀ u : V₁, ∃ b : B, L₁.Reachable b.val u := fun u ↦ by
     obtain ⟨r⟩ := hG₁.preconnected u₀ u
     have hpart' : ∀ ⦃x y : V₁⦄, G₁.Adj x y → L₂.Adj x y ∨ L₁.Adj x y :=
       fun {_ _} h ↦ (hpart h).symm
@@ -566,30 +572,30 @@ private noncomputable def leftFactorDecomp (hG₁ : G₁.Connected) (hH₁ : H�
     obtain ⟨b, hbB, hbu⟩ := exists_factor_walk_commute hpart' hstrip' r
     exact ⟨⟨b, hbB⟩, hbu⟩
   have huniqA : ∀ {u : V₁} {a₁ a₂ : A},
-      L₂.Reachable a₁.1 u → L₂.Reachable a₂.1 u → a₁ = a₂ := fun {u a₁ a₂} h1 h2 ↦ by
+      L₂.Reachable a₁.val u → L₂.Reachable a₂.val u → a₁ = a₂ := fun {u a₁ a₂} h1 h2 ↦ by
     apply Subtype.ext
-    have hfst : (φ (a₁.1, v₀)).1 = (φ (a₂.1, v₀)).1 :=
+    have hfst : (φ (a₁.val, v₀)).1 = (φ (a₂.val, v₀)).1 :=
       (boxLeftSecond_reachable_fst hH₁ φ h1 v₀).symm.trans
         (boxLeftSecond_reachable_fst hH₁ φ h2 v₀)
-    have hsnd : (φ (a₁.1, v₀)).2 = (φ (a₂.1, v₀)).2 :=
-      (boxLeftFirst_reachable_snd hH₁ φ a₁.2 v₀).trans
-        (boxLeftFirst_reachable_snd hH₁ φ a₂.2 v₀).symm
+    have hsnd : (φ (a₁.val, v₀)).2 = (φ (a₂.val, v₀)).2 :=
+      (boxLeftFirst_reachable_snd hH₁ φ a₁.property v₀).trans
+        (boxLeftFirst_reachable_snd hH₁ φ a₂.property v₀).symm
     exact congrArg Prod.fst (φ.injective (Prod.ext hfst hsnd))
   have huniqB : ∀ {u : V₁} {b₁ b₂ : B},
-      L₁.Reachable b₁.1 u → L₁.Reachable b₂.1 u → b₁ = b₂ := fun {u b₁ b₂} h1 h2 ↦ by
+      L₁.Reachable b₁.val u → L₁.Reachable b₂.val u → b₁ = b₂ := fun {u b₁ b₂} h1 h2 ↦ by
     apply Subtype.ext
-    have hfst : (φ (b₁.1, v₀)).1 = (φ (b₂.1, v₀)).1 :=
-      (boxLeftSecond_reachable_fst hH₁ φ b₁.2 v₀).trans
-        (boxLeftSecond_reachable_fst hH₁ φ b₂.2 v₀).symm
-    have hsnd : (φ (b₁.1, v₀)).2 = (φ (b₂.1, v₀)).2 :=
+    have hfst : (φ (b₁.val, v₀)).1 = (φ (b₂.val, v₀)).1 :=
+      (boxLeftSecond_reachable_fst hH₁ φ b₁.property v₀).trans
+        (boxLeftSecond_reachable_fst hH₁ φ b₂.property v₀).symm
+    have hsnd : (φ (b₁.val, v₀)).2 = (φ (b₂.val, v₀)).2 :=
       (boxLeftFirst_reachable_snd hH₁ φ h1 v₀).symm.trans
         (boxLeftFirst_reachable_snd hH₁ φ h2 v₀)
     exact congrArg Prod.fst (φ.injective (Prod.ext hfst hsnd))
-  have hexU : ∀ p : A × B, ∃ u : V₁, L₂.Reachable p.1.1 u ∧ L₁.Reachable p.2.1 u :=
+  have hexU : ∀ p : A × B, ∃ u : V₁, L₂.Reachable p.1.val u ∧ L₁.Reachable p.2.val u :=
     fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ exists_joint_meet hstrip ha hb
   have huniqU : ∀ {u₁ u₂ : V₁} {a : A} {b : B},
-      L₂.Reachable a.1 u₁ → L₁.Reachable b.1 u₁ →
-      L₂.Reachable a.1 u₂ → L₁.Reachable b.1 u₂ → u₁ = u₂ := by
+      L₂.Reachable a.val u₁ → L₁.Reachable b.val u₁ →
+      L₂.Reachable a.val u₂ → L₁.Reachable b.val u₂ → u₁ = u₂ := by
     intro u₁ u₂ a b h12 h11 h22 h21
     have hfst : (φ (u₁, v₀)).1 = (φ (u₂, v₀)).1 :=
       (boxLeftSecond_reachable_fst hH₁ φ h12 v₀).trans
@@ -600,9 +606,9 @@ private noncomputable def leftFactorDecomp (hG₁ : G₁.Connected) (hH₁ : H�
     exact congrArg Prod.fst (φ.injective (Prod.ext hfst hsnd))
   let toF : V₁ → A × B := fun u ↦ ((hexA u).choose, (hexB u).choose)
   let invF : A × B → V₁ := fun p ↦ (hexU p).choose
-  have htoF : ∀ u : V₁, L₂.Reachable (toF u).1.1 u ∧ L₁.Reachable (toF u).2.1 u :=
+  have htoF : ∀ u : V₁, L₂.Reachable (toF u).1.val u ∧ L₁.Reachable (toF u).2.val u :=
     fun u ↦ ⟨(hexA u).choose_spec, (hexB u).choose_spec⟩
-  have hinvF : ∀ p : A × B, L₂.Reachable p.1.1 (invF p) ∧ L₁.Reachable p.2.1 (invF p) :=
+  have hinvF : ∀ p : A × B, L₂.Reachable p.1.val (invF p) ∧ L₁.Reachable p.2.val (invF p) :=
     fun p ↦ (hexU p).choose_spec
   have hleft : Function.LeftInverse invF toF := fun u ↦
     huniqU (hinvF (toF u)).1 (hinvF (toF u)).2 (htoF u).1 (htoF u).2
@@ -646,49 +652,50 @@ private noncomputable def leftFirstComponentIso (hH₁ : H₁.Connected) (hH₂ 
     let x₀ := (φ (u₀, v₀)).1
     { iso : ((boxLeftFirst G₁ H₁ φ).induce {u | (boxLeftFirst G₁ H₁ φ).Reachable u₀ u}) ≃g
         ((boxLeftFirst G₂ H₂ φ.symm).induce {x | (boxLeftFirst G₂ H₂ φ.symm).Reachable x₀ x}) //
-      ∀ a, (iso a).1 = (φ (a.1, v₀)).1 ∧ (iso.symm ⟨(φ (a.1, v₀)).1,
-        boxLeftFirst_reachable_map hH₁ φ v₀ a.2⟩) = a } := by
+      ∀ a, (iso a).val = (φ (a.val, v₀)).1 ∧ (iso.symm ⟨(φ (a.val, v₀)).1,
+        boxLeftFirst_reachable_map hH₁ φ v₀ a.property⟩) = a } := by
   classical
   let x₀ := (φ (u₀, v₀)).1
   let y₀ := (φ (u₀, v₀)).2
   let A₁ : Set V₁ := {u | (boxLeftFirst G₁ H₁ φ).Reachable u₀ u}
   let A₂ : Set V₂ := {x | (boxLeftFirst G₂ H₂ φ.symm).Reachable x₀ x}
-  let toF : A₁ → A₂ := fun a ↦ ⟨(φ (a.1, v₀)).1, boxLeftFirst_reachable_map hH₁ φ v₀ a.2⟩
-  let invF : A₂ → A₁ := fun x ↦ ⟨(φ.symm (x.1, y₀)).1, by
-    change (boxLeftFirst G₁ H₁ φ).Reachable u₀ (φ.symm (x.1, y₀)).1
+  let toF : A₁ → A₂ := fun a ↦ ⟨(φ (a.val, v₀)).1, boxLeftFirst_reachable_map hH₁ φ v₀ a.property⟩
+  let invF : A₂ → A₁ := fun x ↦ ⟨(φ.symm (x.val, y₀)).1, by
+    change (boxLeftFirst G₁ H₁ φ).Reachable u₀ (φ.symm (x.val, y₀)).1
     simpa [x₀, y₀, φ.symm_apply_apply] using
-      boxLeftFirst_reachable_map hH₂ φ.symm y₀ x.2⟩
-  have ha_snd : ∀ a : A₁, (φ (a.1, v₀)).2 = y₀ := fun a ↦
-    boxLeftFirst_reachable_snd hH₁ φ a.2 v₀
-  have hx_snd : ∀ x : A₂, (φ.symm (x.1, y₀)).2 = v₀ := fun x ↦ by
-    simpa [x₀, y₀, φ.symm_apply_apply] using boxLeftFirst_reachable_snd hH₂ φ.symm x.2 y₀
+      boxLeftFirst_reachable_map hH₂ φ.symm y₀ x.property⟩
+  have ha_snd : ∀ a : A₁, (φ (a.val, v₀)).2 = y₀ := fun a ↦
+    boxLeftFirst_reachable_snd hH₁ φ a.property v₀
+  have hx_snd : ∀ x : A₂, (φ.symm (x.val, y₀)).2 = v₀ := fun x ↦ by
+    simpa [x₀, y₀, φ.symm_apply_apply] using boxLeftFirst_reachable_snd hH₂ φ.symm x.property y₀
   have hleft : Function.LeftInverse invF toF := fun a ↦ Subtype.ext <| by
-    change (φ.symm ((φ (a.1, v₀)).1, y₀)).1 = a.1
-    have hp : ((φ (a.1, v₀)).1, y₀) = φ (a.1, v₀) := Prod.ext rfl (ha_snd a).symm
+    change (φ.symm ((φ (a.val, v₀)).1, y₀)).1 = a.val
+    have hp : ((φ (a.val, v₀)).1, y₀) = φ (a.val, v₀) := Prod.ext rfl (ha_snd a).symm
     rw [hp, φ.symm_apply_apply]
   have hright : Function.RightInverse invF toF := fun x ↦ Subtype.ext <| by
-    change (φ ((φ.symm (x.1, y₀)).1, v₀)).1 = x.1
-    have hp : ((φ.symm (x.1, y₀)).1, v₀) = φ.symm (x.1, y₀) := Prod.ext rfl (hx_snd x).symm
+    change (φ ((φ.symm (x.val, y₀)).1, v₀)).1 = x.val
+    have hp : ((φ.symm (x.val, y₀)).1, v₀) = φ.symm (x.val, y₀) := Prod.ext rfl (hx_snd x).symm
     rw [hp, φ.apply_symm_apply]
   let iso : (boxLeftFirst G₁ H₁ φ).induce A₁ ≃g (boxLeftFirst G₂ H₂ φ.symm).induce A₂ :=
     { toEquiv := ⟨toF, invF, hleft, hright⟩
       map_rel_iff' := by
         intro a₁ a₂
-        have hp1 : ((φ (a₁.1, v₀)).1, y₀) = φ (a₁.1, v₀) := Prod.ext rfl (ha_snd a₁).symm
-        have hp2 : ((φ (a₂.1, v₀)).1, y₀) = φ (a₂.1, v₀) := Prod.ext rfl (ha_snd a₂).symm
+        have hp1 : ((φ (a₁.val, v₀)).1, y₀) = φ (a₁.val, v₀) := Prod.ext rfl (ha_snd a₁).symm
+        have hp2 : ((φ (a₂.val, v₀)).1, y₀) = φ (a₂.val, v₀) := Prod.ext rfl (ha_snd a₂).symm
         constructor
         · rintro ⟨hG2, _⟩
-          change (boxLeftFirst G₁ H₁ φ).Adj a₁.1 a₂.1
+          change (boxLeftFirst G₁ H₁ φ).Adj a₁.val a₂.val
           refine ⟨?_, v₀, (ha_snd a₁).trans (ha_snd a₂).symm⟩
-          have hadj2 : (G₂ □ H₂).Adj (φ (a₁.1, v₀)) (φ (a₂.1, v₀)) :=
+          have hadj2 : (G₂ □ H₂).Adj (φ (a₁.val, v₀)) (φ (a₂.val, v₀)) :=
             boxProd_adj.mpr (Or.inl ⟨hG2, (ha_snd a₁).trans (ha_snd a₂).symm⟩)
           have hadj1 := boxProd_adj.mp (φ.map_rel_iff.mp hadj2)
           exact hadj1.elim And.left fun hH ↦ absurd rfl (H₁.ne_of_adj hH.1)
         · rintro ⟨hG1, _⟩
-          change (boxLeftFirst G₂ H₂ φ.symm).Adj (φ (a₁.1, v₀)).1 (φ (a₂.1, v₀)).1
+          change (boxLeftFirst G₂ H₂ φ.symm).Adj (φ (a₁.val, v₀)).1 (φ (a₂.val, v₀)).1
           refine ⟨?_, y₀, ?_⟩
           · have hadj2 := boxProd_adj.mp
-              ((φ.map_rel_iff (a := (a₁.1, v₀)) (b := (a₂.1, v₀))).mpr (boxProd_adj_left.mpr hG1))
+              ((φ.map_rel_iff (a := (a₁.val, v₀)) (b :=
+                (a₂.val, v₀))).mpr (boxProd_adj_left.mpr hG1))
             exact hadj2.elim And.left fun hH ↦ absurd
               (congrArg Prod.fst (φ.injective
                 (Prod.ext hH.2 ((ha_snd a₁).trans (ha_snd a₂).symm)))) hG1.ne
@@ -712,7 +719,8 @@ private noncomputable def rightFactorDecomp (hG₁ : G₁.Connected) (hH₁ : H�
       ∀ (v : W₁) (c : {v | (boxRightFirst G₁ H₁ φ).Reachable v₀ v})
         (d : {v | (boxRightSecond G₁ H₁ φ).Reachable v₀ v}),
         e v = (c, d) ↔
-          (boxRightSecond G₁ H₁ φ).Reachable c.1 v ∧ (boxRightFirst G₁ H₁ φ).Reachable d.1 v } :=
+          (boxRightSecond G₁ H₁ φ).Reachable c.val v ∧
+            (boxRightFirst G₁ H₁ φ).Reachable d.val v } :=
   leftFactorDecomp hH₁ hG₁ ((boxProdComm H₁ G₁).trans φ) v₀ u₀
 
 private noncomputable def leftSecondComponentIso (hH₁ : H₁.Connected) (hG₂ : G₂.Connected)
@@ -721,9 +729,9 @@ private noncomputable def leftSecondComponentIso (hH₁ : H₁.Connected) (hG₂
     { iso : ((boxLeftSecond G₁ H₁ φ).induce {u | (boxLeftSecond G₁ H₁ φ).Reachable u₀ u}) ≃g
         ((boxRightFirst G₂ H₂ φ.symm).induce
           {y | (boxRightFirst G₂ H₂ φ.symm).Reachable y₀ y}) //
-      ∀ b, (iso b).1 = (φ (b.1, v₀)).2 } := by
+      ∀ b, (iso b).val = (φ (b.val, v₀)).2 } := by
   let res := leftFirstComponentIso hH₁ hG₂ (φ.trans (boxProdComm G₂ H₂)) u₀ v₀
-  exact ⟨res.1, fun b ↦ (res.2 b).1⟩
+  exact ⟨res.val, fun b ↦ (res.property b).1⟩
 
 private noncomputable def rightFirstComponentIso (hG₁ : G₁.Connected) (hH₂ : H₂.Connected)
     (φ : G₁ □ H₁ ≃g G₂ □ H₂) (v₀ : W₁) (u₀ : V₁) :
@@ -731,9 +739,9 @@ private noncomputable def rightFirstComponentIso (hG₁ : G₁.Connected) (hH₂
     { iso : ((boxRightFirst G₁ H₁ φ).induce {v | (boxRightFirst G₁ H₁ φ).Reachable v₀ v}) ≃g
         ((boxLeftSecond G₂ H₂ φ.symm).induce
           {x | (boxLeftSecond G₂ H₂ φ.symm).Reachable x₀ x}) //
-      ∀ c, (iso c).1 = (φ (u₀, c.1)).1 } := by
+      ∀ c, (iso c).val = (φ (u₀, c.val)).1 } := by
   let res := leftFirstComponentIso hG₁ hH₂ ((boxProdComm H₁ G₁).trans φ) v₀ u₀
-  exact ⟨res.1, fun c ↦ (res.2 c).1⟩
+  exact ⟨res.val, fun c ↦ (res.property c).1⟩
 
 private noncomputable def rightSecondComponentIso (hG₁ : G₁.Connected) (hG₂ : G₂.Connected)
     (φ : G₁ □ H₁ ≃g G₂ □ H₂) (v₀ : W₁) (u₀ : V₁) :
@@ -741,10 +749,10 @@ private noncomputable def rightSecondComponentIso (hG₁ : G₁.Connected) (hG�
     { iso : ((boxRightSecond G₁ H₁ φ).induce {v | (boxRightSecond G₁ H₁ φ).Reachable v₀ v}) ≃g
         ((boxRightSecond G₂ H₂ φ.symm).induce
           {y | (boxRightSecond G₂ H₂ φ.symm).Reachable y₀ y}) //
-      ∀ d, (iso d).1 = (φ (u₀, d.1)).2 } := by
+      ∀ d, (iso d).val = (φ (u₀, d.val)).2 } := by
   let res := leftFirstComponentIso hG₁ hG₂
     (((boxProdComm H₁ G₁).trans φ).trans (boxProdComm G₂ H₂)) v₀ u₀
-  exact ⟨res.1, fun d ↦ (res.2 d).1⟩
+  exact ⟨res.val, fun d ↦ (res.property d).1⟩
 
 /-- **Common refinement theorem for connected Cartesian products**: every graph isomorphism
 `φ : G₁ □ H₁ ≃g G₂ □ H₂` between connected box products arises from a common refinement
@@ -797,35 +805,35 @@ theorem boxProduct_common_refinement
   let w := eH₁.symm (c, d)
   obtain ⟨hau, hbu⟩ := (heG₁ u a b).mp (eG₁.apply_symm_apply (a, b))
   obtain ⟨hcw, hdw⟩ := (heH₁ w c d).mp (eH₁.apply_symm_apply (c, d))
-  have hphi_fst : (φ (u, w)).1 = (φ (a.1, c.1)).1 := by
+  have hphi_fst : (φ (u, w)).1 = (φ (a.val, c.val)).1 := by
     rw [boxLeftSecond_reachable_fst hH₁ φ hau w,
-      boxRightSecond_reachable_fst hG₁ φ hcw a.1]
-  have hphi_snd : (φ (u, w)).2 = (φ (b.1, d.1)).2 := by
+      boxRightSecond_reachable_fst hG₁ φ hcw a.val]
+  have hphi_snd : (φ (u, w)).2 = (φ (b.val, d.val)).2 := by
     rw [boxLeftFirst_reachable_snd hH₁ φ hbu w,
-      boxRightFirst_reachable_snd hG₁ φ hdw b.1]
-  have hx_reach2 : (boxLeftSecond G₂ H₂ φ.symm).Reachable (isoA a).1 (φ (u, w)).1 := by
-    have hc' : (boxLeftFirst H₁ G₁ φH₁).Reachable v₀ c.1 := by
-      rw [← boxRightFirst_eq_boxLeftFirst]; exact c.2
-    have hstep := boxLeftFirst_reachable_map hG₁ φH₁ a.1 hc'
-    change (boxLeftSecond G₂ H₂ φ.symm).Reachable (φ (a.1, v₀)).1 (φ (a.1, c.1)).1 at hstep
+      boxRightFirst_reachable_snd hG₁ φ hdw b.val]
+  have hx_reach2 : (boxLeftSecond G₂ H₂ φ.symm).Reachable (isoA a).val (φ (u, w)).1 := by
+    have hc' : (boxLeftFirst H₁ G₁ φH₁).Reachable v₀ c.val := by
+      rw [← boxRightFirst_eq_boxLeftFirst]; exact c.property
+    have hstep := boxLeftFirst_reachable_map hG₁ φH₁ a.val hc'
+    change (boxLeftSecond G₂ H₂ φ.symm).Reachable (φ (a.val, v₀)).1 (φ (a.val, c.val)).1 at hstep
     rw [(hisoA a).1, hphi_fst]
     exact hstep
-  have hx_reach1 : (boxLeftFirst G₂ H₂ φ.symm).Reachable (isoC c).1 (φ (u, w)).1 := by
-    have hstep := boxLeftFirst_reachable_map hH₁ φ c.1 a.2
+  have hx_reach1 : (boxLeftFirst G₂ H₂ φ.symm).Reachable (isoC c).val (φ (u, w)).1 := by
+    have hstep := boxLeftFirst_reachable_map hH₁ φ c.val a.property
     rw [hisoC c, hphi_fst]
     exact hstep
-  have hy_reach2 : (boxRightSecond G₂ H₂ φ.symm).Reachable (isoB b).1 (φ (u, w)).2 := by
-    have hd' : (boxLeftFirst H₁ G₁ (φH₁.trans (boxProdComm G₂ H₂))).Reachable v₀ d.1 := by
-      rw [← boxRightSecond_eq_boxLeftFirst]; exact d.2
-    have hstep := boxLeftFirst_reachable_map hG₁ (φH₁.trans (boxProdComm G₂ H₂)) b.1 hd'
-    change (boxRightSecond G₂ H₂ φ.symm).Reachable (φ (b.1, v₀)).2 (φ (b.1, d.1)).2 at hstep
+  have hy_reach2 : (boxRightSecond G₂ H₂ φ.symm).Reachable (isoB b).val (φ (u, w)).2 := by
+    have hd' : (boxLeftFirst H₁ G₁ (φH₁.trans (boxProdComm G₂ H₂))).Reachable v₀ d.val := by
+      rw [← boxRightSecond_eq_boxLeftFirst]; exact d.property
+    have hstep := boxLeftFirst_reachable_map hG₁ (φH₁.trans (boxProdComm G₂ H₂)) b.val hd'
+    change (boxRightSecond G₂ H₂ φ.symm).Reachable (φ (b.val, v₀)).2 (φ (b.val, d.val)).2 at hstep
     rw [hisoB b, hphi_snd]
     exact hstep
-  have hy_reach1 : (boxRightFirst G₂ H₂ φ.symm).Reachable (isoD d).1 (φ (u, w)).2 := by
-    have hb' : (boxLeftFirst G₁ H₁ (φ.trans (boxProdComm G₂ H₂))).Reachable u₀ b.1 := by
-      rw [← boxLeftSecond_eq_boxLeftFirst]; exact b.2
-    have hstep := boxLeftFirst_reachable_map hH₁ (φ.trans (boxProdComm G₂ H₂)) d.1 hb'
-    change (boxRightFirst G₂ H₂ φ.symm).Reachable (φ (u₀, d.1)).2 (φ (b.1, d.1)).2 at hstep
+  have hy_reach1 : (boxRightFirst G₂ H₂ φ.symm).Reachable (isoD d).val (φ (u, w)).2 := by
+    have hb' : (boxLeftFirst G₁ H₁ (φ.trans (boxProdComm G₂ H₂))).Reachable u₀ b.val := by
+      rw [← boxLeftSecond_eq_boxLeftFirst]; exact b.property
+    have hstep := boxLeftFirst_reachable_map hH₁ (φ.trans (boxProdComm G₂ H₂)) d.val hb'
+    change (boxRightFirst G₂ H₂ φ.symm).Reachable (φ (u₀, d.val)).2 (φ (b.val, d.val)).2 at hstep
     rw [hisoD d, hphi_snd]
     exact hstep
   have heG2 : eG₂ (φ (u, w)).1 = (a, c) := by

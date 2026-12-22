@@ -62,6 +62,11 @@ small-cube witnesses establishing sharpness of $C \ge 2$ and strict min-entropy 
   `BooleanFunction.hasFourierEntropyInfluenceBound_walshChar`,
   `BooleanFunction.andThree`: two- and three-variable conjunction witnesses, sharpness of $C \ge 2$
   for both FEI and FMEI, Walsh-character positive witnesses, and strict $H_\infty < H$ separation.
+
+## References
+
+* Aniruddha Biswas, Palash Sarkar, *Influence of a Set of Variables on a Boolean Function*,
+  arXiv:2107.08676 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -708,8 +713,8 @@ private lemma sum_negMulLog_div_log_two_le_logb_card {α : Type*} (s : Finset α
     (hs : s.Nonempty) {p : α → ℝ} (hp : ∀ a ∈ s, 0 ≤ p a) (hsum : ∑ a ∈ s, p a = 1) :
     ∑ a ∈ s, Real.negMulLog (p a) / Real.log 2 ≤ Real.logb 2 (s.card : ℝ) := by
   classical
-  let q : PMF s := PMF.ofFintype (fun a ↦ ENNReal.ofReal (p a.1)) (by
-    rw [← ENNReal.ofReal_sum_of_nonneg fun a _ ↦ hp a.1 a.2, Finset.sum_coe_sort s p,
+  let q : PMF s := PMF.ofFintype (fun a ↦ ENNReal.ofReal (p a.val)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg fun a _ ↦ hp a.val a.property, Finset.sum_coe_sort s p,
       hsum, ENNReal.ofReal_one])
   have hle := InformationTheory.pmfRenyiEntropy_le_log_card 1 q
   rw [InformationTheory.pmfRenyiEntropy_one,
@@ -723,8 +728,8 @@ private lemma sum_negMulLog_div_log_two_le_logb_card {α : Type*} (s : Finset α
       ∑ a ∈ s, Real.negMulLog (p a) / Real.log 2 := by
     rw [InformationTheory.pmfEntropyBase_def, ← Finset.sum_div]
     congr 1
-    have hpt : ∀ a : s, Real.negMulLog (q a).toReal = Real.negMulLog (p a.1) := fun a ↦ by
-      simp [q, ENNReal.toReal_ofReal (hp a.1 a.2)]
+    have hpt : ∀ a : s, Real.negMulLog (q a).toReal = Real.negMulLog (p a.val) := fun a ↦ by
+      simp [q, ENNReal.toReal_ofReal (hp a.val a.property)]
     simp_rw [hpt, Finset.sum_coe_sort s (fun a ↦ Real.negMulLog (p a))]
   simp only [Nat.cast_ofNat] at hreal
   rw [hbase, ← le_div_iff₀' log_two_pos] at hreal
@@ -775,11 +780,11 @@ private lemma two_div_two_pow_le_cubeVar_of_dependsOnlyOn {J : Finset ι} {f : �
     2 / (2 : ℝ) ^ J.card ≤ cubeVar f := by
   classical
   let e : Ω[ι] ≃ Ω[J] × Ω[{i : ι // i ∉ J}] :=
-    { toFun := fun x ↦ (fun j ↦ x j.1, fun j ↦ x j.1)
+    { toFun := fun x ↦ (fun j ↦ x j.val, fun j ↦ x j.val)
       invFun := fun p i ↦ if hi : i ∈ J then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
       left_inv := fun x ↦ funext fun i ↦ by by_cases hi : i ∈ J <;> simp [hi]
-      right_inv := fun p ↦ Prod.ext (funext fun j ↦ by simp [j.2])
-        (funext fun j ↦ by simp [j.2]) }
+      right_inv := fun p ↦ Prod.ext (funext fun j ↦ by simp [j.property])
+        (funext fun j ↦ by simp [j.property]) }
   let g : Ω[J] → ℝ := fun y ↦ f (fun i ↦ if hi : i ∈ J then y ⟨i, hi⟩ else false)
   have hg_bool : IsBoolValued g := fun y ↦ hf _
   have hfg : ∀ x : Ω[ι], f x = g (e x).1 := fun x ↦ hJ fun i hi ↦ by simp [e, hi]
@@ -1115,7 +1120,7 @@ theorem fourierCoeff_andThree_sq (S : Finset (Fin 3)) :
   · subst hS
     simp only [Finset.not_nonempty_empty, ↓reduceIte, walshChar_empty, mul_one]
     norm_num
-  · have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+  · have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
     simp only [hne, ↓reduceIte, hS, zero_sub, neg_sq]
     rw [div_pow, mul_pow, hwsq]
     norm_num

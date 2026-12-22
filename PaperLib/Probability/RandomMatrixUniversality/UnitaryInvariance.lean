@@ -1,11 +1,16 @@
 module
 
+public import Mathlib.Analysis.Matrix.Normed
 public import PaperLib.Probability.RandomMatrixUniversality.GaussianDivisible
 public import PaperLib.Probability.RandomMatrixUniversality.SmoothGapObservable
 public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Pi
 
 /-!
 # Unitary Invariance and Trace-Shift Anti-Concentration for GUE
@@ -15,7 +20,7 @@ for the coupled Dyson Brownian motion analysis of bulk eigenvalue gaps:
 
 1. **General orthogonal invariance of product standard Gaussians**
    (`measurePreserving_pi_gaussianReal_of_sum_sq_eq`), together with unnormalized GUE coordinates
-   `gueMat` / `gueCoords`, Frobenius norm invariance under unitary conjugation, and exact unitary
+   `gueMat` / `gueCoords`, Frobenius norm isometry (`frobenius_norm_sq_gueMat`), and exact unitary
    invariance of `gaussianEnsemble 2 N` (`map_conj_gaussianEnsemble_two`,
    `map_eigAsc_matrixOUMix_eq_diag`), plus Weyl inequality and monotonicity for `eigAsc`.
 2. **Trace-shift anti-concentration** (`prob_exists_eigAsc_gue_close_le`): via a Householder
@@ -25,8 +30,7 @@ for the coupled Dyson Brownian motion analysis of bulk eigenvalue gaps:
 -/
 
 open Complex Filter Function MeasureTheory Matrix ProbabilityTheory Real Set TauCeti.Probability
-open scoped BigOperators ComplexConjugate ComplexOrder ENNReal Matrix
-open scoped Matrix.Norms.L2Operator NNReal
+open scoped BigOperators ComplexConjugate ComplexOrder ENNReal Matrix NNReal
 
 public section
 
@@ -38,42 +42,6 @@ namespace ProbabilityTheory
 
 section OrthogonalAndUnitaryInvariance
 
-/-- A finite product of standard real Gaussians `N(0, 1)` is Lebesgue measure with density
-`∏ p, gaussianPDF 0 1 (g p)`. -/
-theorem pi_gaussianReal_eq_withDensity {ι : Type*} [Fintype ι] :
-    Measure.pi (fun _ : ι ↦ gaussianReal 0 1) =
-      volume.withDensity (fun g : ι → ℝ ↦ ∏ p : ι, gaussianPDF 0 1 (g p)) := by
-  refine Measure.pi_eq (μ := fun _ : ι ↦ gaussianReal 0 1) fun s hs ↦ ?_
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hs)]
-  have hEq : (Set.univ.pi s).indicator (fun g : ι → ℝ ↦ ∏ p : ι, gaussianPDF 0 1 (g p)) =
-      fun g ↦ ENNReal.ofReal (∏ p : ι, (s p).indicator (gaussianPDFReal 0 1) (g p)) := by
-    ext g
-    by_cases hg : g ∈ Set.univ.pi s
-    · rw [Set.indicator_of_mem hg]
-      have h1 : ∀ p : ι, (s p).indicator (gaussianPDFReal 0 1) (g p) =
-          gaussianPDFReal 0 1 (g p) := fun p ↦ Set.indicator_of_mem (hg p trivial) _
-      simp_rw [h1, gaussianPDF_def]
-      exact (ENNReal.ofReal_prod_of_nonneg fun p _ ↦ gaussianPDFReal_nonneg 0 1 (g p)).symm
-    · rw [Set.indicator_of_notMem hg]
-      simp only [Set.mem_pi, Set.mem_univ, true_implies, not_forall] at hg
-      obtain ⟨p₀, hp₀⟩ := hg
-      have hzero : ∏ p : ι, (s p).indicator (gaussianPDFReal 0 1) (g p) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ p₀) (Set.indicator_of_notMem hp₀ _)
-      rw [hzero, ENNReal.ofReal_zero]
-  rw [← lintegral_indicator (MeasurableSet.univ_pi hs), hEq]
-  have hint : Integrable (fun g : ι → ℝ ↦
-      ∏ p : ι, (s p).indicator (gaussianPDFReal 0 1) (g p)) volume :=
-    Integrable.fintype_prod fun p ↦ (integrable_gaussianPDFReal 0 1).indicator (hs p)
-  have hnn : ∀ g : ι → ℝ, 0 ≤ ∏ p : ι, (s p).indicator (gaussianPDFReal 0 1) (g p) := fun g ↦
-    Finset.prod_nonneg fun p _ ↦ Set.indicator_nonneg (fun x _ ↦ gaussianPDFReal_nonneg 0 1 x) _
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall hnn),
-    integral_fintype_prod_volume_eq_prod]
-  have hprod_nn : ∀ p : ι, 0 ≤ ∫ x, (s p).indicator (gaussianPDFReal 0 1) x := fun p ↦
-    integral_nonneg fun x ↦ Set.indicator_nonneg (fun y _ ↦ gaussianPDFReal_nonneg 0 1 y) _
-  rw [ENNReal.ofReal_prod_of_nonneg (fun p _ ↦ hprod_nn p)]
-  refine Finset.prod_congr rfl fun p _ ↦ ?_
-  rw [integral_indicator (hs p), ← gaussianReal_apply_eq_integral 0 one_ne_zero (s p)]
-
 /-- **Orthogonal invariance of finite i.i.d. standard Gaussians**: every `ℝ`-linear map
 `Q : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)` preserving the Euclidean squared norm `∑ p, g p ^ 2` preserves the
 product measure `Measure.pi (fun _ : ι ↦ gaussianReal 0 1)`. -/
@@ -81,79 +49,25 @@ theorem measurePreserving_pi_gaussianReal_of_sum_sq_eq {ι : Type*} [Fintype ι]
     (Q : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) (hQ : ∀ g : ι → ℝ, ∑ p : ι, (Q g p) ^ 2 = ∑ p : ι, g p ^ 2) :
     MeasurePreserving Q (Measure.pi fun _ : ι ↦ gaussianReal 0 1)
       (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
-  classical
-  have hpol : ∀ u v : ι → ℝ, ∑ p : ι, Q u p * Q v p = ∑ p : ι, u p * v p := fun u v ↦ by
-    have h1 := hQ (u + v)
-    have h2 := hQ u
-    have h3 := hQ v
-    have hexp : ∀ w z : ι → ℝ,
-        ∑ p : ι, (w p + z p) ^ 2 =
-          (∑ p : ι, w p ^ 2) + 2 * (∑ p : ι, w p * z p) + ∑ p : ι, z p ^ 2 := fun w z ↦ by
-      simp_rw [show ∀ p, (w p + z p) ^ 2 = w p ^ 2 + 2 * (w p * z p) + z p ^ 2 from
-        fun p ↦ by ring, Finset.sum_add_distrib, ← Finset.mul_sum]
-    have hL : ∑ p : ι, (Q (u + v) p) ^ 2 =
-        (∑ p : ι, (Q u p) ^ 2) + 2 * (∑ p : ι, Q u p * Q v p) + ∑ p : ι, (Q v p) ^ 2 := by
-      simpa only [map_add, Pi.add_apply] using hexp (Q u) (Q v)
-    have hR := hexp u v
-    simp only [Pi.add_apply] at h1
-    linarith
-  let M : Matrix ι ι ℝ := LinearMap.toMatrix' Q
-  have hMtM : Mᵀ * M = 1 := by
-    ext a b
-    rw [Matrix.mul_apply, Matrix.one_apply]
-    simp_rw [Matrix.transpose_apply]
-    have hcol : ∀ c p : ι, M p c = Q (Pi.single c 1) p := fun c p ↦ by
-      simp [M, LinearMap.toMatrix'_apply]
-    simp_rw [hcol]
-    rw [hpol (Pi.single a 1) (Pi.single b 1)]
-    have hsum : ∑ p : ι, (Pi.single a (1 : ℝ) : ι → ℝ) p * (Pi.single b (1 : ℝ) : ι → ℝ) p =
-        if a = b then 1 else 0 := by
-      rw [Finset.sum_eq_single a]
-      · by_cases hab : a = b
-        · subst hab; simp
-        · simp [hab]
-      · intro p _ hpa; simp [Pi.single_eq_of_ne hpa]
-      · intro ha; exact absurd (Finset.mem_univ a) ha
-    exact hsum
-  have hdet_sq : (LinearMap.det Q) ^ 2 = 1 := by
-    rw [← LinearMap.det_toMatrix', sq]
-    calc M.det * M.det = Mᵀ.det * M.det := by rw [Matrix.det_transpose]
-      _ = (Mᵀ * M).det := (Matrix.det_mul Mᵀ M).symm
-      _ = 1 := by rw [hMtM, Matrix.det_one]
-  have hdet_ne : LinearMap.det Q ≠ 0 := by
-    intro h0; rw [h0, zero_pow two_ne_zero] at hdet_sq; exact zero_ne_one hdet_sq
-  have habs_det : |(LinearMap.det Q)⁻¹| = 1 := by
-    rw [abs_inv]
-    rcases sq_eq_one_iff.mp hdet_sq with h1 | hm1
-    · rw [h1, abs_one, inv_one]
-    · rw [hm1, abs_neg, abs_one, inv_one]
-  have hQ_meas : Measurable Q := Q.continuous_of_finiteDimensional.measurable
-  have hvol : MeasurePreserving Q (volume : Measure (ι → ℝ)) volume := by
-    refine ⟨hQ_meas, ?_⟩
-    rw [Real.map_linearMap_volume_pi_eq_smul_volume_pi hdet_ne, habs_det, ENNReal.ofReal_one,
-      one_smul]
-  let ρ : (ι → ℝ) → ℝ≥0∞ := fun g ↦ ∏ p : ι, gaussianPDF 0 1 (g p)
-  have hρ_meas : Measurable ρ :=
-    Finset.measurable_prod _ fun p _ ↦ (measurable_gaussianPDF 0 1).comp (measurable_pi_apply p)
-  have hρ_eq : ∀ g : ι → ℝ,
-      ρ g = ENNReal.ofReal
-        ((Real.sqrt (2 * Real.pi))⁻¹ ^ Fintype.card ι * Real.exp (-(∑ p : ι, g p ^ 2) / 2)) :=
-    fun g ↦ by
-      simp_rw [ρ, gaussianPDF_def, gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
-      rw [← ENNReal.ofReal_prod_of_nonneg (fun p _ ↦ by positivity)]
-      congr 1
-      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum]
-      congr 2; rw [← Finset.sum_div, ← Finset.sum_neg_distrib]
-  have hρ_inv : ∀ g : ι → ℝ, ρ (Q g) = ρ g := fun g ↦ by rw [hρ_eq, hρ_eq, hQ g]
-  refine ⟨hQ_meas, ?_⟩
-  rw [pi_gaussianReal_eq_withDensity]
-  refine Measure.ext fun s hs ↦ ?_
-  rw [Measure.map_apply hQ_meas hs, withDensity_apply _ (hQ_meas hs), withDensity_apply _ hs,
-    ← lintegral_indicator (hQ_meas hs), ← lintegral_indicator hs]
-  have hind : (Q ⁻¹' s).indicator ρ = fun g ↦ s.indicator ρ (Q g) := by
-    ext g; by_cases hg : Q g ∈ s <;> simp [Set.mem_preimage, hg, hρ_inv g]
-  rw [hind]
-  exact hvol.lintegral_comp (hρ_meas.indicator hs)
+  let e := WithLp.linearEquiv 2 ℝ (ι → ℝ)
+  let Qli : EuclideanSpace ℝ ι →ₗᵢ[ℝ] EuclideanSpace ℝ ι :=
+    { toLinearMap := e.symm.toLinearMap.comp (Q.comp e.toLinearMap)
+      norm_map' := fun x ↦ by
+        rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
+          EuclideanSpace.norm_sq_eq]
+        simpa [e, Real.norm_eq_abs, sq_abs] using hQ x.ofLp }
+  let Qe : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι := Qli.toLinearIsometryEquiv rfl
+  have htoLp_meas : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) :=
+    (PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable
+  have hofLp_meas : Measurable (WithLp.ofLp : EuclideanSpace ℝ ι → (ι → ℝ)) :=
+    (PiLp.continuous_ofLp 2 (fun _ : ι ↦ ℝ)).measurable
+  refine ⟨Q.continuous_of_finiteDimensional.measurable, ?_⟩
+  have hcomp : Q = WithLp.ofLp ∘ Qe ∘ WithLp.toLp 2 := rfl
+  rw [hcomp, ← Measure.map_map hofLp_meas (Qe.continuous.measurable.comp htoLp_meas),
+    ← Measure.map_map Qe.continuous.measurable htoLp_meas,
+    map_pi_eq_stdGaussian, stdGaussian_map Qe, ← map_pi_eq_stdGaussian,
+    Measure.map_map hofLp_meas htoLp_meas]
+  exact Measure.map_id
 
 /-- Unnormalized `N × N` GUE Hermitian matrix built from `N²` real coordinates `g`, satisfying
 `gaussianEnsemble 2 N g = ((Real.sqrt N)⁻¹ : ℂ) • gueMat g`. -/
@@ -172,14 +86,6 @@ theorem measurePreserving_pi_gaussianReal_of_sum_sq_eq {ι : Type*} [Fintype ι]
     else if p.1 < p.2 then Real.sqrt 2 * (A p.1 p.2).re
     else Real.sqrt 2 * (A p.2 p.1).im
 
-/-- Diagonal complex matrix with real entries `x : Fin N → ℝ`. -/
-@[expose] def diagReal {N : ℕ} (x : Fin N → ℝ) : Matrix (Fin N) (Fin N) ℂ :=
-  Matrix.diagonal fun i ↦ (x i : ℂ)
-
-/-- Squared Frobenius (Hilbert--Schmidt) norm `∑ i j, ‖A i j‖²`. -/
-@[expose] def beyFrobSq {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) : ℝ :=
-  ∑ i : Fin N, ∑ j : Fin N, ‖A i j‖ ^ 2
-
 /-- Entrywise evaluation of `gueMat`. -/
 theorem gueMat_apply {N : ℕ} (g : Fin N × Fin N → ℝ) (i j : Fin N) :
     gueMat g i j =
@@ -195,23 +101,6 @@ theorem gueCoords_apply {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (p : Fin N ×
       if p.1 = p.2 then (A p.1 p.1).re
       else if p.1 < p.2 then Real.sqrt 2 * (A p.1 p.2).re
       else Real.sqrt 2 * (A p.2 p.1).im := rfl
-
-/-- Definitional expansion of `beyFrobSq`. -/
-theorem frobNormSq_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
-    beyFrobSq A = ∑ i : Fin N, ∑ j : Fin N, ‖A i j‖ ^ 2 := rfl
-
-/-- Entrywise evaluation of `diagReal`. -/
-@[simp] theorem diagReal_apply {N : ℕ} (x : Fin N → ℝ) (i j : Fin N) :
-    diagReal x i j = if i = j then (x i : ℂ) else 0 := by
-  simp [diagReal, Matrix.diagonal_apply]
-
-/-- `diagReal x` is always Hermitian. -/
-theorem isHermitian_diagReal {N : ℕ} (x : Fin N → ℝ) : (diagReal x).IsHermitian := by
-  ext i j
-  simp only [Matrix.conjTranspose_apply, diagReal_apply]
-  by_cases h : i = j
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 /-- `gueMat g` is always Hermitian. -/
 theorem isHermitian_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) : (gueMat g).IsHermitian := by
@@ -289,41 +178,10 @@ theorem gaussianEnsemble_two_eq_smul_gueMat {N : ℕ} (g : Fin N × Fin N → �
       gaussianEnsemble_apply_of_gt_of_ne_one (β := 2) g (by decide) hji]
     push_cast; ring
 
-/-- `beyFrobSq A` equals `(Aᴴ * A).trace.re`. -/
-theorem frobNormSq_eq_trace_re {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
-    beyFrobSq A = (Aᴴ * A).trace.re := by
-  rw [beyFrobSq, Matrix.trace, Complex.re_sum, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Matrix.diag_apply, Matrix.mul_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.conjTranspose_apply, Complex.star_def, Complex.conj_mul',
-    ← Complex.ofReal_pow, Complex.ofReal_re]
-
-/-- `beyFrobSq` is invariant under unitary conjugation. -/
-theorem frobNormSq_conj_unitary {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ)
-    (A : Matrix (Fin N) (Fin N) ℂ) :
-    beyFrobSq ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ) =
-      beyFrobSq A := by
-  rw [frobNormSq_eq_trace_re, frobNormSq_eq_trace_re]
-  congr 1
-  have hUu : (U : Matrix (Fin N) (Fin N) ℂ)ᴴ * (U : Matrix (Fin N) (Fin N) ℂ) = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2
-  calc (((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ)ᴴ *
-          ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ)).trace
-      = ((U : Matrix (Fin N) (Fin N) ℂ) * (Aᴴ * A) * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).trace := by
-        congr 1
-        simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc]
-        have hmid : (U : Matrix (Fin N) (Fin N) ℂ)ᴴ * ((U : Matrix (Fin N) (Fin N) ℂ) *
-            (A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ)) = A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ := by
-          rw [← Matrix.mul_assoc, hUu, Matrix.one_mul]
-        rw [hmid]
-    _ = ((U : Matrix (Fin N) (Fin N) ℂ)ᴴ * (U : Matrix (Fin N) (Fin N) ℂ) * (Aᴴ * A)).trace := by
-        rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc]
-    _ = (Aᴴ * A).trace := by rw [hUu, Matrix.one_mul]
-
-/-- `beyFrobSq (gueMat g)` equals the Euclidean squared norm `∑ p, g p ^ 2`. -/
-theorem frobNormSq_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) :
-    beyFrobSq (gueMat g) = ∑ p : Fin N × Fin N, g p ^ 2 := by
+open scoped Matrix.Norms.Frobenius in
+/-- The squared Frobenius norm of `gueMat g` equals the Euclidean squared norm `∑ p, g p ^ 2`. -/
+theorem frobenius_norm_sq_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) :
+    ‖gueMat g‖ ^ 2 = ∑ p : Fin N × Fin N, g p ^ 2 := by
   have hsq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hnorm : ∀ a b : ℝ,
       ‖((a / Real.sqrt 2 : ℝ) : ℂ) + Complex.I * ((b / Real.sqrt 2 : ℝ) : ℂ)‖ ^ 2 =
@@ -349,7 +207,7 @@ theorem frobNormSq_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) :
     · simp only [↓reduceIte, Complex.norm_real, Real.norm_eq_abs, sq_abs]; ring
     · simp only [hji.ne', hji.not_gt, ↓reduceIte]
       rw [hnorm_sub (g (j, i)) (g (i, j))]; ring
-  rw [beyFrobSq, Fintype.sum_prod_type]
+  rw [Matrix.frobenius_norm_sq_eq_sum_norm_sq, Fintype.sum_prod_type]
   simp_rw [hhalf, add_div, Finset.sum_add_distrib]
   have hswap : ∑ i : Fin N, ∑ j : Fin N, g (j, i) ^ 2 / 2 =
       ∑ i : Fin N, ∑ j : Fin N, g (i, j) ^ 2 / 2 := Finset.sum_comm
@@ -357,34 +215,6 @@ theorem frobNormSq_gueMat {N : ℕ} (g : Fin N × Fin N → ℝ) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ by ring
-
-/-- `beyFrobSq` is nonnegative. -/
-theorem beyFrobSq_nonneg {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) : 0 ≤ beyFrobSq A :=
-  Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-
-/-- Operator norm bound `‖A‖ ≤ √(beyFrobSq A)` for the Euclidean (`ℓ²`) operator norm on
-`Matrix (Fin N) (Fin N) ℂ`. -/
-theorem norm_le_sqrt_frobNormSq {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
-    ‖A‖ ≤ Real.sqrt (beyFrobSq A) := by
-  have hclm : ‖A‖ = ‖Matrix.toEuclideanCLM (𝕜 := ℂ) A‖ := by
-    simpa using (Matrix.l2_opNorm_toEuclideanCLM (A := A)).symm
-  rw [hclm]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
-  have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℂ) A x‖ ^ 2 ≤ beyFrobSq A * ‖x‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, beyFrobSq, Finset.sum_mul]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    have happly : (Matrix.toEuclideanCLM (𝕜 := ℂ) A x).ofLp i = ∑ j : Fin N, A i j * x.ofLp j := by
-      rw [Matrix.ofLp_toEuclideanCLM]; rfl
-    rw [happly]
-    calc ‖∑ j : Fin N, A i j * x.ofLp j‖ ^ 2
-        ≤ (∑ j : Fin N, ‖A i j‖ * ‖x.ofLp j‖) ^ 2 := by
-          refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-          exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul _ _).le)
-      _ ≤ (∑ j : Fin N, ‖A i j‖ ^ 2) * (∑ j : Fin N, ‖x.ofLp j‖ ^ 2) :=
-          Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-  have hle := Real.sqrt_le_sqrt hsq
-  rwa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (beyFrobSq_nonneg A),
-    Real.sqrt_sq (norm_nonneg _)] at hle
 
 /-- Real-linear map `g ↦ gueCoords (U * gueMat g * Uᴴ)` induced by unitary conjugation. -/
 private def gueConjLin {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ) :
@@ -417,6 +247,7 @@ private def gueConjLin {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ) :
       split_ifs <;> simp <;> ring
     rw [hsmul, Matrix.mul_smul, Matrix.smul_mul, hcoords]; rfl
 
+open scoped Matrix.Norms.Frobenius in
 /-- Unitary conjugation of `gueMat` induces a measure-preserving map on
 `gaussianMatrixMeasure N`. -/
 theorem bulk_mp_gueConj {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ) :
@@ -427,11 +258,10 @@ theorem bulk_mp_gueConj {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ) :
   rw [gaussianMatrixMeasure_def]
   refine measurePreserving_pi_gaussianReal_of_sum_sq_eq (gueConjLin U) fun g ↦ ?_
   have hherm : ((U : Matrix (Fin N) (Fin N) ℂ) * gueMat g *
-      (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).IsHermitian := by
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-      Matrix.conjTranspose_conjTranspose, (isHermitian_gueMat g).eq, Matrix.mul_assoc]
-  rw [← frobNormSq_gueMat, ← frobNormSq_gueMat, gueConjLin, LinearMap.coe_mk, AddHom.coe_mk,
-    gueMat_gueCoords hherm, frobNormSq_conj_unitary]
+      (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).IsHermitian :=
+    Matrix.isHermitian_mul_mul_conjTranspose (U : Matrix (Fin N) (Fin N) ℂ) (isHermitian_gueMat g)
+  rw [← frobenius_norm_sq_gueMat, ← frobenius_norm_sq_gueMat, gueConjLin, LinearMap.coe_mk,
+    AddHom.coe_mk, gueMat_gueCoords hherm, Matrix.UnitaryGroup.frobenius_norm_conj]
 
 /-- **Unitary invariance of `GUE(N)`**: conjugating `gaussianEnsemble 2 N` by any deterministic
 unitary matrix `U` leaves its law unchanged. -/
@@ -446,42 +276,34 @@ theorem map_conj_gaussianEnsemble_two {N : ℕ} (U : Matrix.unitaryGroup (Fin N)
         (U : Matrix (Fin N) (Fin N) ℂ)ᴴ)) := by
     ext g i j
     have hherm : ((U : Matrix (Fin N) (Fin N) ℂ) * gueMat g *
-        (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).IsHermitian := by
-      rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-        Matrix.conjTranspose_conjTranspose, (isHermitian_gueMat g).eq, Matrix.mul_assoc]
+        (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).IsHermitian :=
+      Matrix.isHermitian_mul_mul_conjTranspose (U : Matrix (Fin N) (Fin N) ℂ) (isHermitian_gueMat g)
     simp only [Function.comp_apply, gaussianEnsemble_two_eq_smul_gueMat, gueMat_gueCoords hherm,
       Matrix.mul_smul, Matrix.smul_mul]
   rw [hcomp, ← Measure.map_map (measurable_gaussianEnsemble_two N)
     (bulk_mp_gueConj U).measurable, (bulk_mp_gueConj U).map_eq]
 
-/-- Conjugating a Hermitian matrix by a unitary matrix preserves Hermitian symmetry. -/
-theorem bulk_isHerm_conj_unit {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ)
-    {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian) :
-    ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-    Matrix.conjTranspose_conjTranspose, hA.eq, Matrix.mul_assoc]
-
 /-- Conjugating a Hermitian matrix by a unitary matrix leaves `eigAsc` unchanged. -/
 theorem eigAsc_conj_unitary {N : ℕ} (U : Matrix.unitaryGroup (Fin N) ℂ)
-    {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian) :
-    eigAsc ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ)
-      (bulk_isHerm_conj_unit U hA) = eigAsc A hA := by
-  have hUu : (U : Matrix (Fin N) (Fin N) ℂ)ᴴ * (U : Matrix (Fin N) (Fin N) ℂ) = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2
-  have hchar : ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).charpoly =
-      A.charpoly := by
-    rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, hUu, Matrix.one_mul]
-  have heig0 : (bulk_isHerm_conj_unit U hA).eigenvalues₀ = hA.eigenvalues₀ := by
-    rw [← List.ofFn_inj, ← (bulk_isHerm_conj_unit U hA).sort_roots_charpoly_eq_eigenvalues₀,
-      ← hA.sort_roots_charpoly_eq_eigenvalues₀, hchar]
-  ext k; simp only [eigAsc_def, heig0]
+    {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
+    (hUA : ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ).IsHermitian :=
+      Matrix.isHermitian_mul_mul_conjTranspose (U : Matrix (Fin N) (Fin N) ℂ) hA) :
+    eigAsc ((U : Matrix (Fin N) (Fin N) ℂ) * A * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ) hUA =
+      eigAsc A hA := by
+  have heig := hA.eigenvalues₀_mul_mul_star U.property hUA
+  ext k
+  simp only [eigAsc_def, heig]
 
-/-- `eigAsc` of a monotone diagonal matrix equals its diagonal vector. -/
-theorem eigAsc_diagReal_of_monotone {N : ℕ} {x : Fin N → ℝ} (hx : Monotone x) :
-    eigAsc (diagReal x) (isHermitian_diagReal x) = x := by
-  have hchar : (diagReal x).charpoly = ∏ i : Fin N, (Polynomial.X - Polynomial.C (x i : ℂ)) :=
+/-- `eigAsc` of a monotone real diagonal matrix equals its diagonal vector. -/
+theorem eigAsc_diagonal_of_monotone {N : ℕ} {x : Fin N → ℝ} (hx : Monotone x)
+    (hD : (Matrix.diagonal fun i : Fin N ↦ (x i : ℂ)).IsHermitian :=
+      Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)) :
+    eigAsc (Matrix.diagonal fun i : Fin N ↦ (x i : ℂ)) hD = x := by
+  have hchar : (Matrix.diagonal fun i : Fin N ↦ (x i : ℂ)).charpoly =
+      ∏ i : Fin N, (Polynomial.X - Polynomial.C (x i : ℂ)) :=
     Matrix.charpoly_diagonal _
-  have hroots : ((diagReal x).charpoly.roots.map RCLike.re).sort (· ≥ ·) =
+  have hroots : ((Matrix.diagonal fun i : Fin N ↦ (x i : ℂ)).charpoly.roots.map RCLike.re).sort
+      (· ≥ ·) =
       List.ofFn (fun j : Fin (Fintype.card (Fin N)) ↦ x (j.cast (Fintype.card_fin N)).rev) := by
     rw [hchar, Polynomial.roots_prod]
     · simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton]
@@ -504,17 +326,17 @@ theorem eigAsc_diagReal_of_monotone {N : ℕ} {x : Fin N → ℝ} (hx : Monotone
       intro a b hab
       exact hx (Fin.rev_le_rev.mpr (Fin.mk_le_mk.mpr (Nat.le_of_lt hab)))
     · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
-  have heig0 : (isHermitian_diagReal x).eigenvalues₀ =
+  have heig0 : hD.eigenvalues₀ =
       fun j : Fin (Fintype.card (Fin N)) ↦ x (j.cast (Fintype.card_fin N)).rev := by
-    rw [← List.ofFn_inj, ← (isHermitian_diagReal x).sort_roots_charpoly_eq_eigenvalues₀, hroots]
+    rw [← List.ofFn_inj, ← hD.sort_roots_charpoly_eq_eigenvalues₀, hroots]
   ext k; simp [eigAsc_def, heig0]
 
 /-- Every Hermitian matrix `A` admits a unitary diagonalization in ascending eigenvalue order:
-`A = U * diagReal (eigAsc A hA) * Uᴴ`. -/
-theorem exists_unitary_eq_conj_diagReal_eigAsc {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
+`A = U * Matrix.diagonal (fun i ↦ (eigAsc A hA i : ℂ)) * Uᴴ`. -/
+theorem exists_unitary_eq_conj_diagonal_eigAsc {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) :
     ∃ U : Matrix.unitaryGroup (Fin N) ℂ,
-      A = (U : Matrix (Fin N) (Fin N) ℂ) * diagReal (eigAsc A hA) *
+      A = (U : Matrix (Fin N) (Fin N) ℂ) * Matrix.diagonal (fun i ↦ (eigAsc A hA i : ℂ)) *
         (U : Matrix (Fin N) (Fin N) ℂ)ᴴ := by
   let e : Fin N ≃ Fin N :=
     Fin.revPerm.trans
@@ -536,15 +358,16 @@ theorem exists_unitary_eq_conj_diagReal_eigAsc {N : ℕ} {A : Matrix (Fin N) (Fi
         simp [hab, hne]
     · intro i _ hia; simp [hia]
     · intro h; exact absurd (Finset.mem_univ (e a)) h
-  have hP_diag : P * diagReal (eigAsc A hA) * Pᴴ =
+  have hP_diag : P * Matrix.diagonal (fun i ↦ (eigAsc A hA i : ℂ)) * Pᴴ =
       Matrix.diagonal (RCLike.ofReal ∘ hA.eigenvalues) := by
     ext a b
     rw [Matrix.mul_apply, Matrix.diagonal_apply]
-    have hrow : ∀ k : Fin N, (P * diagReal (eigAsc A hA)) a k =
+    have hrow : ∀ k : Fin N, (P * Matrix.diagonal (fun i ↦ (eigAsc A hA i : ℂ))) a k =
         if a = e k then (eigAsc A hA k : ℂ) else 0 := fun k ↦ by
       rw [Matrix.mul_apply, Finset.sum_eq_single k]
-      · simp only [P, Matrix.of_apply, diagReal_apply, ↓reduceIte, ite_mul, one_mul, zero_mul]
-      · intro j _ hjk; simp [diagReal_apply, hjk]
+      · simp only [P, Matrix.of_apply, Matrix.diagonal_apply, ↓reduceIte, ite_mul, one_mul,
+          zero_mul]
+      · intro j _ hjk; simp [hjk]
       · intro h; exact absurd (Finset.mem_univ k) h
     simp_rw [hrow, Matrix.conjTranspose_apply, P, Matrix.of_apply]
     rw [Finset.sum_eq_single (e.symm a)]
@@ -573,22 +396,23 @@ theorem map_eigAsc_matrixOUMix_eq_diag {N : ℕ} (s : ℝ) {A : Matrix (Fin N) (
     (gaussianMatrixMeasure N).map
       (fun g ↦ eigAsc (matrixOUMix s A g) (isHermitian_matrixOUMix s hA g)) =
     (gaussianMatrixMeasure N).map
-      (fun g ↦ eigAsc (matrixOUMix s (diagReal (eigAsc A hA)) g)
-        (isHermitian_matrixOUMix s (isHermitian_diagReal _) g)) := by
-  obtain ⟨U, hU⟩ := exists_unitary_eq_conj_diagReal_eigAsc hA
-  let D : Matrix (Fin N) (Fin N) ℂ := diagReal (eigAsc A hA)
+      (fun g ↦ eigAsc (matrixOUMix s (Matrix.diagonal fun i ↦ (eigAsc A hA i : ℂ)) g)
+        (isHermitian_matrixOUMix s
+          (Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _))
+          g)) := by
+  obtain ⟨U, hU⟩ := exists_unitary_eq_conj_diagonal_eigAsc hA
+  let D : Matrix (Fin N) (Fin N) ℂ := Matrix.diagonal fun i ↦ (eigAsc A hA i : ℂ)
+  have hD : D.IsHermitian :=
+    Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
   let Uc : Matrix (Fin N) (Fin N) ℂ := U
   have hconj : ∀ g : Fin N × Fin N → ℝ,
       eigAsc (matrixOUMix s A g) (isHermitian_matrixOUMix s hA g) =
       eigAsc (matrixOUMix s D (gueCoords (Ucᴴ * gueMat g * Uc)))
-        (isHermitian_matrixOUMix s (isHermitian_diagReal _) _) := fun g ↦ by
-    have hherm : (Ucᴴ * gueMat g * Uc).IsHermitian := by
-      have h := bulk_isHerm_conj_unit (star U) (isHermitian_gueMat g)
-      simpa [Uc, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_conjTranspose] using h
+        (isHermitian_matrixOUMix s hD _) := fun g ↦ by
+    have hherm : (Ucᴴ * gueMat g * Uc).IsHermitian :=
+      Matrix.isHermitian_conjTranspose_mul_mul Uc (isHermitian_gueMat g)
     have hUu : Uc * Ucᴴ = 1 := by
-      simpa [Uc, Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp U.2
-    have hUu' : Ucᴴ * Uc = 1 := by
-      simpa [Uc, Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U.2
+      simpa [Uc, Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp U.property
     have hmat : matrixOUMix s A g =
         Uc * matrixOUMix s D (gueCoords (Ucᴴ * gueMat g * Uc)) * Ucᴴ := by
       rw [matrixOUMix_def, matrixOUMix_def, gaussianEnsemble_two_eq_smul_gueMat,
@@ -600,19 +424,18 @@ theorem map_eigAsc_matrixOUMix_eq_diag {N : ℕ} (s : ℝ) {A : Matrix (Fin N) (
         _ = (Uc * Ucᴴ) * gueMat g * (Uc * Ucᴴ) := by rw [hUu]
         _ = Uc * (Ucᴴ * gueMat g * Uc) * Ucᴴ := by simp only [Matrix.mul_assoc]
     have heig := eigAsc_conj_unitary U
-      (isHermitian_matrixOUMix s (isHermitian_diagReal (eigAsc A hA))
-        (gueCoords (Ucᴴ * gueMat g * Uc)))
+      (isHermitian_matrixOUMix s hD (gueCoords (Ucᴴ * gueMat g * Uc)))
     have hsub : ∀ {B C : Matrix (Fin N) (Fin N) ℂ} (hB : B.IsHermitian) (hC : C.IsHermitian),
         B = C → eigAsc B hB = eigAsc C hC := by rintro B _ hB hC rfl; rfl
     exact (hsub _ _ hmat).trans heig
   have hmeas_eig : Measurable (fun g : Fin N × Fin N → ℝ ↦
-      eigAsc (matrixOUMix s D g) (isHermitian_matrixOUMix s (isHermitian_diagReal _) g)) := by
+      eigAsc (matrixOUMix s D g) (isHermitian_matrixOUMix s hD g)) := by
     have hcont : Continuous (fun B : {B : Matrix (Fin N) (Fin N) ℂ // B.IsHermitian} ↦
-        fun k : Fin N ↦ eigAsc B.1 B.2 k) := by
+        fun k : Fin N ↦ eigAsc B.val B.property k) := by
       rw [continuous_pi_iff]; intro k
       exact (continuous_apply _).comp Matrix.continuous_eigenvalues₀
     have hsub : Measurable (fun g : Fin N × Fin N → ℝ ↦
-        (⟨matrixOUMix s D g, isHermitian_matrixOUMix s (isHermitian_diagReal _) g⟩ :
+        (⟨matrixOUMix s D g, isHermitian_matrixOUMix s hD g⟩ :
           {B : Matrix (Fin N) (Fin N) ℂ // B.IsHermitian})) := by
       refine Measurable.subtype_mk (Matrix.measurable_iff.mpr fun i j ↦ ?_)
       simp only [matrixOUMix_def, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
@@ -625,10 +448,11 @@ theorem map_eigAsc_matrixOUMix_eq_diag {N : ℕ} (s : ℝ) {A : Matrix (Fin N) (
     have h := bulk_mp_gueConj (star U)
     simpa [Uc, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_conjTranspose] using h
   rw [show (fun g ↦ eigAsc (matrixOUMix s A g) (isHermitian_matrixOUMix s hA g)) =
-      (fun g ↦ eigAsc (matrixOUMix s D g) (isHermitian_matrixOUMix s (isHermitian_diagReal _) g)) ∘
+      (fun g ↦ eigAsc (matrixOUMix s D g) (isHermitian_matrixOUMix s hD g)) ∘
         (fun g ↦ gueCoords (Ucᴴ * gueMat g * Uc)) from funext hconj,
     ← Measure.map_map hmeas_eig hmp.measurable, hmp.map_eq]
 
+open scoped Matrix.Norms.L2Operator in
 /-- **Weyl's inequality** for ascending eigenvalues `eigAsc`. -/
 theorem abs_eigAsc_sub_le_norm {N : ℕ} {A B : Matrix (Fin N) (Fin N) ℂ}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (k : Fin N) :
@@ -656,18 +480,25 @@ theorem eigAsc_le_eigAsc_add_of_posSemidef {N : ℕ} {A B : Matrix (Fin N) (Fin 
     linarith
 
 /-- Diagonal Weyl monotonicity: if `x ≤ y` entrywise and `B` is Hermitian, then
-`eigAsc (diagReal x + B) k ≤ eigAsc (diagReal y + B) k`. -/
-theorem eigAsc_add_diagReal_mono {N : ℕ} {x y : Fin N → ℝ} (hxy : ∀ j, x j ≤ y j)
-    {B : Matrix (Fin N) (Fin N) ℂ} (hB : B.IsHermitian) (k : Fin N) :
-    eigAsc (diagReal x + B) ((isHermitian_diagReal x).add hB) k ≤
-      eigAsc (diagReal y + B) ((isHermitian_diagReal y).add hB) k := by
-  have hdiff : diagReal y + B = (diagReal x + B) + diagReal (fun j ↦ y j - x j) := by
-    ext i j; simp only [Matrix.add_apply, diagReal_apply]; split_ifs <;> push_cast <;> ring
-  have hpsd : (diagReal (fun j ↦ y j - x j)).PosSemidef := by
-    change (Matrix.diagonal fun j : Fin N ↦ ((y j - x j : ℝ) : ℂ)).PosSemidef
+`eigAsc (Matrix.diagonal (fun i ↦ (x i : ℂ)) + B) k` is monotone in `x`. -/
+theorem eigAsc_add_diagonal_mono {N : ℕ} {x y : Fin N → ℝ} (hxy : ∀ j, x j ≤ y j)
+    {B : Matrix (Fin N) (Fin N) ℂ} (hB : B.IsHermitian) (k : Fin N)
+    (hxB : (Matrix.diagonal (fun i : Fin N ↦ (x i : ℂ)) + B).IsHermitian :=
+      (Matrix.isHermitian_diagonal_of_self_adjoint _
+        (funext fun _ ↦ Complex.conj_ofReal _)).add hB)
+    (hyB : (Matrix.diagonal (fun i : Fin N ↦ (y i : ℂ)) + B).IsHermitian :=
+      (Matrix.isHermitian_diagonal_of_self_adjoint _
+        (funext fun _ ↦ Complex.conj_ofReal _)).add hB) :
+    eigAsc (Matrix.diagonal (fun i : Fin N ↦ (x i : ℂ)) + B) hxB k ≤
+      eigAsc (Matrix.diagonal (fun i : Fin N ↦ (y i : ℂ)) + B) hyB k := by
+  have hdiff : Matrix.diagonal (fun i : Fin N ↦ (y i : ℂ)) + B =
+      (Matrix.diagonal (fun i : Fin N ↦ (x i : ℂ)) + B) +
+        Matrix.diagonal (fun j : Fin N ↦ ((y j - x j : ℝ) : ℂ)) := by
+    ext i j; simp only [Matrix.add_apply, Matrix.diagonal_apply]; split_ifs <;> push_cast <;> ring
+  have hpsd : (Matrix.diagonal fun j : Fin N ↦ ((y j - x j : ℝ) : ℂ)).PosSemidef := by
     rw [Matrix.posSemidef_diagonal_iff]
     intro j; exact_mod_cast sub_nonneg.mpr (hxy j)
-  have h := eigAsc_le_eigAsc_add_of_posSemidef ((isHermitian_diagReal x).add hB) hpsd k
+  have h := eigAsc_le_eigAsc_add_of_posSemidef hxB hpsd k
   simpa only [← hdiff] using h
 
 end OrthogonalAndUnitaryInvariance
@@ -692,22 +523,13 @@ theorem gaussianReal_abs_sub_lt_le {μ σ c δ : ℝ} (hσ : 0 < σ) (hδ : 0 �
     ENNReal.toReal_ofReal (setIntegral_nonneg measurableSet_Ioo
       fun x _ ↦ gaussianPDFReal_nonneg _ _ x)]
   have hpdf_le : ∀ x : ℝ, gaussianPDFReal μ v x ≤ (2 * σ)⁻¹ := fun x ↦ by
-    rw [gaussianPDFReal_def]
-    have hexp : Real.exp (-(x - μ) ^ 2 / (2 * (σ ^ 2 : ℝ))) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _))
-        (by positivity))
-    have hsqrt : 2 * σ ≤ Real.sqrt (2 * Real.pi * σ ^ 2) := by
-      have h1 : (2 * σ) ^ 2 ≤ 2 * Real.pi * σ ^ 2 := by
-        have hpi : (2 : ℝ) ≤ Real.pi := Real.two_le_pi
-        nlinarith [sq_nonneg σ]
-      calc 2 * σ = Real.sqrt ((2 * σ) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-        _ ≤ Real.sqrt (2 * Real.pi * σ ^ 2) := Real.sqrt_le_sqrt h1
-    calc (Real.sqrt (2 * Real.pi * (σ ^ 2 : ℝ)))⁻¹ *
-            Real.exp (-(x - μ) ^ 2 / (2 * (σ ^ 2 : ℝ)))
-        ≤ (Real.sqrt (2 * Real.pi * (σ ^ 2 : ℝ)))⁻¹ * 1 :=
-          mul_le_mul_of_nonneg_left hexp (by positivity)
-      _ = (Real.sqrt (2 * Real.pi * (σ ^ 2 : ℝ)))⁻¹ := mul_one _
-      _ ≤ (2 * σ)⁻¹ := inv_anti₀ (by positivity) hsqrt
+    refine (gaussianPDFReal_le μ v x).trans (inv_anti₀ (by positivity) ?_)
+    have h1 : (2 * σ) ^ 2 ≤ 2 * Real.pi * (v : ℝ) := by
+      have hpi : (2 : ℝ) ≤ Real.pi := Real.two_le_pi
+      change (2 * σ) ^ 2 ≤ 2 * Real.pi * σ ^ 2
+      nlinarith [sq_nonneg σ]
+    calc 2 * σ = Real.sqrt ((2 * σ) ^ 2) := (Real.sqrt_sq (by positivity)).symm
+      _ ≤ Real.sqrt (2 * Real.pi * (v : ℝ)) := Real.sqrt_le_sqrt h1
   have hvol : volume.real (Set.Ioo (c - δ) (c + δ)) = 2 * δ := by
     rw [Measure.real, Real.volume_Ioo, ENNReal.toReal_ofReal (by linarith)]; ring
   calc ∫ x in Set.Ioo (c - δ) (c + δ), gaussianPDFReal μ v x
@@ -839,28 +661,17 @@ private lemma traceHouseholder_single_zero {N : ℕ} (hN : 1 ≤ N) :
 /-- Adding a real scalar multiple of the identity shifts every ascending eigenvalue by that
 scalar. -/
 theorem eigAsc_add_real_smul_one {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
-    (c : ℝ) (k : Fin N) :
-    eigAsc (A + (c : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ))
-      (hA.add (Matrix.isHermitian_one.smul (Complex.conj_ofReal c))) k =
-      eigAsc A hA k + c := by
-  obtain ⟨U, hU⟩ := exists_unitary_eq_conj_diagReal_eigAsc hA
-  have hUu : (U : Matrix (Fin N) (Fin N) ℂ) * (U : Matrix (Fin N) (Fin N) ℂ)ᴴ = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp U.2
-  have hmat : A + (c : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ) =
-      (U : Matrix (Fin N) (Fin N) ℂ) * diagReal (fun j ↦ eigAsc A hA j + c) *
-        (U : Matrix (Fin N) (Fin N) ℂ)ᴴ := by
-    have hd : diagReal (fun j ↦ eigAsc A hA j + c) =
-        diagReal (eigAsc A hA) + (c : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ) := by
-      ext i j; simp only [Matrix.add_apply, diagReal_apply, Matrix.smul_apply, Matrix.one_apply,
-        smul_eq_mul]; split_ifs <;> simp
-    rw [hd, Matrix.mul_add, Matrix.add_mul, ← hU, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_one, hUu]
-  have hmono : Monotone (fun j : Fin N ↦ eigAsc A hA j + c) :=
-    fun _ _ h ↦ by dsimp only; linarith [monotone_eigAsc A hA h]
-  have heq := congr_fun (eigAsc_conj_unitary U
-    (isHermitian_diagReal (fun j ↦ eigAsc A hA j + c))) k
-  rw [eigAsc_diagReal_of_monotone hmono] at heq
-  simpa only [← hmat] using heq
+    (c : ℝ) (k : Fin N)
+    (hAc : (A + (c : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)).IsHermitian :=
+      hA.add (Matrix.isHermitian_one.smul (Complex.conj_ofReal c))) :
+    eigAsc (A + (c : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) hAc k = eigAsc A hA k + c := by
+  have hsmul : A + (c : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ) =
+      A + c • (1 : Matrix (Fin N) (Fin N) ℂ) := by
+    ext i j; simp [Complex.real_smul]
+  have hAc' : (A + c • (1 : Matrix (Fin N) (Fin N) ℂ)).IsHermitian := hsmul ▸ hAc
+  have heig := congr_fun (hA.eigenvalues₀_add_smul_one c hAc')
+    (k.rev.cast (Fintype.card_fin N).symm)
+  simpa only [eigAsc_def, Pi.add_apply, ← hsmul] using heig
 
 /-- **Trace-shift anti-concentration for `GUE(N)`**: for any deterministic vector `y : Fin N → ℝ`
 and `δ ≥ 0`, the probability that some eigenvalue of `gaussianEnsemble 2 N` lies within `δ` of
@@ -879,7 +690,7 @@ theorem prob_exists_eigAsc_gue_close_le {N : ℕ} (hN : 1 ≤ N) (y : Fin N → 
   have hmeas_eig : ∀ b : Fin N, Measurable (fun g : Fin N × Fin N → ℝ ↦
       eigAsc (gaussianEnsemble 2 N g) (isHermitian_gaussianEnsemble 2 N g) b) := fun b ↦ by
     have hcont : Continuous (fun B : {B : Matrix (Fin N) (Fin N) ℂ // B.IsHermitian} ↦
-        eigAsc B.1 B.2 b) := (continuous_apply _).comp Matrix.continuous_eigenvalues₀
+        eigAsc B.val B.property b) := (continuous_apply _).comp Matrix.continuous_eigenvalues₀
     have hsub : Measurable (fun g : Fin N × Fin N → ℝ ↦
         (⟨gaussianEnsemble 2 N g, isHermitian_gaussianEnsemble 2 N g⟩ :
           {B : Matrix (Fin N) (Fin N) ℂ // B.IsHermitian})) :=
@@ -1001,7 +812,7 @@ theorem prob_exists_eigAsc_gue_close_le {N : ℕ} (hN : 1 ≤ N) (y : Fin N → 
       rw [hset_eq]
       have h1 := gaussianReal_abs_sub_lt_le (μ := 0) (σ := 1) (c := (N : ℝ) * (y a - μ₀))
         (δ := (N : ℝ) * δ) one_pos (mul_nonneg hN_pos.le hδ)
-      have hv1 : (⟨(1 : ℝ) ^ 2, sq_nonneg 1⟩ : ℝ≥0) = 1 := Subtype.ext (by simp)
+      have hv1 : (⟨(1 : ℝ) ^ 2, sq_nonneg 1⟩ : ℝ≥0) = 1 := NNReal.eq (one_pow 2)
       rw [hv1, div_one] at h1
       rw [← ENNReal.ofReal_toReal (measure_ne_top (gaussianReal 0 1) _)]
       exact ENNReal.ofReal_le_ofReal h1
@@ -1042,27 +853,18 @@ end TraceShiftAntiConcentration
 section GaussianTail
 
 private lemma gaussianPDFReal_zero_one_le_one (x : ℝ) : gaussianPDFReal 0 1 x ≤ 1 := by
-  rw [gaussianPDFReal_def]
-  have hexp : Real.exp (-(x - 0) ^ 2 / (2 * ((1 : ℝ≥0) : ℝ))) ≤ 1 :=
-    Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _))
-      (by norm_num))
-  have hsqrt : (1 : ℝ) ≤ Real.sqrt (2 * Real.pi * ((1 : ℝ≥0) : ℝ)) := by
-    have h1 : (1 : ℝ) ≤ 2 * Real.pi * ((1 : ℝ≥0) : ℝ) := by
-      simp only [NNReal.coe_one, mul_one]; linarith [Real.two_le_pi]
-    calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
-      _ ≤ Real.sqrt (2 * Real.pi * ((1 : ℝ≥0) : ℝ)) := Real.sqrt_le_sqrt h1
-  calc (Real.sqrt (2 * Real.pi * ((1 : ℝ≥0) : ℝ)))⁻¹ *
-          Real.exp (-(x - 0) ^ 2 / (2 * ((1 : ℝ≥0) : ℝ)))
-      ≤ (Real.sqrt (2 * Real.pi * ((1 : ℝ≥0) : ℝ)))⁻¹ * 1 :=
-        mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ = (Real.sqrt (2 * Real.pi * ((1 : ℝ≥0) : ℝ)))⁻¹ := mul_one _
-    _ ≤ 1 := inv_le_one_of_one_le₀ hsqrt
+  refine (gaussianPDFReal_le 0 1 x).trans (inv_le_one_of_one_le₀ ?_)
+  have h1 : (1 : ℝ) ≤ 2 * Real.pi * ((1 : ℝ≥0) : ℝ) := by
+    simp only [NNReal.coe_one, mul_one]; linarith [Real.two_le_pi]
+  calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
+    _ ≤ Real.sqrt (2 * Real.pi * ((1 : ℝ≥0) : ℝ)) := Real.sqrt_le_sqrt h1
 
 /-- The standard Gaussian product measure `gaussianMatrixMeasure N` is dominated by Lebesgue
 measure `volume` on `Fin N × Fin N → ℝ`. -/
 theorem gaussianMatrixMeasure_le_volume (N : ℕ) :
     gaussianMatrixMeasure N ≤ (volume : Measure (Fin N × Fin N → ℝ)) := by
-  rw [gaussianMatrixMeasure_def, pi_gaussianReal_eq_withDensity]
+  rw [gaussianMatrixMeasure_def,
+    pi_gaussianReal_eq_withDensity_prod_gaussianPDF (fun _ ↦ one_ne_zero)]
   refine Measure.le_iff.mpr fun s hs ↦ ?_
   rw [withDensity_apply _ hs]
   have hle : ∀ g : Fin N × Fin N → ℝ,
@@ -1093,7 +895,9 @@ theorem prob_sum_sq_gt_le {N : ℕ} (R : ℝ) :
     rw [Finset.sum_div, Real.exp_sum,
       ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ (Real.exp_pos _).le)]
   have hlint : ∫⁻ g, f g ∂gaussianMatrixMeasure N = ENNReal.ofReal ((Real.sqrt 2) ^ (N ^ 2)) := by
-    rw [gaussianMatrixMeasure_def, pi_gaussianReal_eq_withDensity]
+    rw [gaussianMatrixMeasure_def,
+      pi_gaussianReal_eq_withDensity_prod_gaussianPDF (fun _ ↦ one_ne_zero),
+      show (Measure.pi fun _ : Fin N × Fin N ↦ (volume : Measure ℝ)) = volume from rfl]
     have hdens_meas : Measurable (fun g : Fin N × Fin N → ℝ ↦
         ∏ p : Fin N × Fin N, gaussianPDF 0 1 (g p)) :=
       Finset.measurable_prod Finset.univ fun p _ ↦
@@ -1152,23 +956,23 @@ theorem prob_sum_sq_gt_le {N : ℕ} (R : ℝ) :
   rw [div_eq_mul_inv, ← Real.exp_neg, ← neg_div] at hdiv
   exact hdiv
 
-/-- Exponential tail bound for `beyFrobSq (gueMat g)` under `gaussianMatrixMeasure N`. -/
-theorem prob_frobNormSq_gueMat_gt_le {N : ℕ} (R : ℝ) :
-    (gaussianMatrixMeasure N).real {g | R ^ 2 < beyFrobSq (gueMat g)} ≤
+open scoped Matrix.Norms.Frobenius in
+/-- Exponential tail bound for the squared Frobenius norm of `gueMat g` under
+`gaussianMatrixMeasure N`. -/
+theorem prob_frobenius_norm_sq_gueMat_gt_le {N : ℕ} (R : ℝ) :
+    (gaussianMatrixMeasure N).real {g | R ^ 2 < ‖gueMat g‖ ^ 2} ≤
       (Real.sqrt 2) ^ (N ^ 2) * Real.exp (-(R ^ 2) / 4) := by
-  simpa only [frobNormSq_gueMat] using prob_sum_sq_gt_le (N := N) R
+  simpa only [frobenius_norm_sq_gueMat] using prob_sum_sq_gt_le (N := N) R
 
+open scoped Matrix.Norms.Frobenius in
 /-- Triangle-inequality bound for the squared Frobenius norm of `A + τ • B`. -/
-theorem frobNormSq_add_smul_le {N : ℕ} (A B : Matrix (Fin N) (Fin N) ℂ) (τ : ℝ) :
-    beyFrobSq (A + (τ : ℂ) • B) ≤ 2 * beyFrobSq A + 2 * τ ^ 2 * beyFrobSq B := by
-  simp only [beyFrobSq, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
-  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-  have h1 : ‖A i j + (τ : ℂ) * B i j‖ ≤ ‖A i j‖ + |τ| * ‖B i j‖ := by
+theorem frobenius_norm_add_smul_sq_le {N : ℕ} (A B : Matrix (Fin N) (Fin N) ℂ) (τ : ℝ) :
+    ‖A + (τ : ℂ) • B‖ ^ 2 ≤ 2 * ‖A‖ ^ 2 + 2 * τ ^ 2 * ‖B‖ ^ 2 := by
+  have h1 : ‖A + (τ : ℂ) • B‖ ≤ ‖A‖ + |τ| * ‖B‖ := by
     refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-  have h2 : (‖A i j‖ + |τ| * ‖B i j‖) ^ 2 ≤ 2 * ‖A i j‖ ^ 2 + 2 * τ ^ 2 * ‖B i j‖ ^ 2 := by
-    have := sq_nonneg (‖A i j‖ - |τ| * ‖B i j‖)
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
+  have h2 : (‖A‖ + |τ| * ‖B‖) ^ 2 ≤ 2 * ‖A‖ ^ 2 + 2 * τ ^ 2 * ‖B‖ ^ 2 := by
+    have := sq_nonneg (‖A‖ - |τ| * ‖B‖)
     nlinarith [sq_abs τ]
   exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans h2
 

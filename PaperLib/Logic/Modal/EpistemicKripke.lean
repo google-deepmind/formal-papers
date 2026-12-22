@@ -69,6 +69,8 @@ standard Lean axioms:
 * [H. van Ditmarsch, W. van der Hoek, and B. Kooi, *Dynamic Epistemic Logic*][vanditmarsch2007]
   (2007), Synthese Library, Vol. 337, Springer, Dordrecht, Ch. 2 & Ch. 4,
   doi:10.1007/978-1-4020-5839-4.
+* Hans van Ditmarsch, Tim French, *Quantifying over Boolean announcements*, arXiv:1712.05310
+  (2017) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -158,17 +160,17 @@ lemma rel_trans (M : EpistemicKripke A P S) {a : A} {s t r : S}
 /-- Restrict an epistemic Kripke structure `M` to a subset `T : Set S` of states. -/
 @[expose]
 def restrict (M : EpistemicKripke A P S) (T : Set S) : EpistemicKripke A P T :=
-  ofEquiv (fun a s t ↦ M.Rel a s.1 t.1)
-    (fun a ↦ ⟨fun s ↦ M.rel_refl a s.1, fun h ↦ M.rel_symm h, fun h₁ h₂ ↦ M.rel_trans h₁ h₂⟩)
-    (fun p ↦ {s : T | s.1 ∈ M.val p})
+  ofEquiv (fun a s t ↦ M.Rel a s.val t.val)
+    (fun a ↦ ⟨fun s ↦ M.rel_refl a s.val, fun h ↦ M.rel_symm h, fun h₁ h₂ ↦ M.rel_trans h₁ h₂⟩)
+    (fun p ↦ {s : T | s.val ∈ M.val p})
 
 @[simp]
 lemma restrict_rel (M : EpistemicKripke A P S) (T : Set S) (a : A) (s t : T) :
-    (M.restrict T).Rel a s t ↔ M.Rel a s.1 t.1 := by rfl
+    (M.restrict T).Rel a s t ↔ M.Rel a s.val t.val := by rfl
 
 @[simp]
 lemma restrict_val (M : EpistemicKripke A P S) (T : Set S) (p : P) (s : T) :
-    s ∈ (M.restrict T).val p ↔ s.1 ∈ M.val p := by rfl
+    s ∈ (M.restrict T).val p ↔ s.val ∈ M.val p := by rfl
 
 /-- Pull back the valuation of an epistemic Kripke structure along an atom map `f : P → Q`. -/
 @[expose]
@@ -317,11 +319,11 @@ lemma qBisimilar_restrict_of_agree {S : Type w₁} {S' : Type w₂} {Q : Set P}
     (hagree : ∀ ⦃t t'⦄, R t t' → (t ∈ T ↔ t' ∈ T'))
     {s : S} {s' : S'} (hrs : R s s') (hs : s ∈ T) (hs' : s' ∈ T') :
     QBisimilar Q (M.restrict T) ⟨s, hs⟩ (N.restrict T') ⟨s', hs'⟩ :=
-  ⟨fun x y ↦ R x.1 y.1, ⟨⟨⟨s, hs⟩, ⟨s', hs'⟩, hrs⟩, fun _ _ hxy p hp ↦ hR.atoms hxy p hp,
-    fun _ _ hxy a t ht ↦ let ⟨t', ht', htt'⟩ := hR.forth hxy a t.1 ht
-      ⟨⟨t', (hagree htt').mp t.2⟩, ht', htt'⟩,
-    fun _ _ hxy a t' ht' ↦ let ⟨t, ht, htt'⟩ := hR.back hxy a t'.1 ht'
-      ⟨⟨t, (hagree htt').mpr t'.2⟩, ht, htt'⟩⟩, hrs⟩
+  ⟨fun x y ↦ R x.val y.val, ⟨⟨⟨s, hs⟩, ⟨s', hs'⟩, hrs⟩, fun _ _ hxy p hp ↦ hR.atoms hxy p hp,
+    fun _ _ hxy a t ht ↦ let ⟨t', ht', htt'⟩ := hR.forth hxy a t.val ht
+      ⟨⟨t', (hagree htt').mp t.property⟩, ht', htt'⟩,
+    fun _ _ hxy a t' ht' ↦ let ⟨t, ht, htt'⟩ := hR.back hxy a t'.val ht'
+      ⟨⟨t, (hagree htt').mpr t'.property⟩, ht, htt'⟩⟩, hrs⟩
 
 /-- Full bisimulation version of `qBisimilar_restrict_of_agree`. -/
 lemma bisimilar_restrict_of_agree {S : Type w₁} {S' : Type w₂}

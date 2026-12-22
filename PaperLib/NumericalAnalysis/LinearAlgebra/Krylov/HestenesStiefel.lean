@@ -33,9 +33,14 @@ finite/low-rank termination.
   `Matrix.pcgRun_add_eq_of_rank_add_one_le`, `Matrix.pcgRun_add_diagInit_eq_of_rank_le`,
   `Matrix.exists_cgRun_strict_descent_fin_two`,
   `Matrix.exists_pcgRun_lowRank_sharpness_fin_three`.
+
+## References
+
+* Dimitri P. Bertsekas, *Centralized and Distributed Newton Methods for Network Optimization and
+  Extensions*, arXiv:1507.00702 (2015) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -54,26 +59,26 @@ noncomputable def PCGState.alpha (H S : Matrix I I ℝ) (st : PCGState I) : ℝ 
   (st.r ⬝ᵥ (S *ᵥ st.r)) / (st.p ⬝ᵥ (H *ᵥ st.p))
 
 theorem PCGState.alpha_def (H S : Matrix I I ℝ) (st : PCGState I) :
-    st.alpha H S = (st.r ⬝ᵥ (S *ᵥ st.r)) / (st.p ⬝ᵥ (H *ᵥ st.p)) := rfl
+    st.alpha H S = (st.r ⬝ᵥ (S *ᵥ st.r)) / (st.p ⬝ᵥ (H *ᵥ st.p)) := by rfl
 
 /-- Unpreconditioned CG step size $(r^{\mathsf{T}} r) / (p^{\mathsf{T}} H p)$. -/
 noncomputable def PCGState.cgAlpha (H : Matrix I I ℝ) (st : PCGState I) : ℝ :=
   (st.r ⬝ᵥ st.r) / (st.p ⬝ᵥ (H *ᵥ st.p))
 
 theorem PCGState.cgAlpha_def (H : Matrix I I ℝ) (st : PCGState I) :
-    st.cgAlpha H = (st.r ⬝ᵥ st.r) / (st.p ⬝ᵥ (H *ᵥ st.p)) := rfl
+    st.cgAlpha H = (st.r ⬝ᵥ st.r) / (st.p ⬝ᵥ (H *ᵥ st.p)) := by rfl
 
 /-- Preconditioned conjugation scalar $((r')^{\mathsf{T}} S r') / (r^{\mathsf{T}} S r)$. -/
 noncomputable def pcgBeta (S : Matrix I I ℝ) (r rNext : I → ℝ) : ℝ :=
   (rNext ⬝ᵥ (S *ᵥ rNext)) / (r ⬝ᵥ (S *ᵥ r))
 
 theorem pcgBeta_def (S : Matrix I I ℝ) (r rNext : I → ℝ) :
-    pcgBeta S r rNext = (rNext ⬝ᵥ (S *ᵥ rNext)) / (r ⬝ᵥ (S *ᵥ r)) := rfl
+    pcgBeta S r rNext = (rNext ⬝ᵥ (S *ᵥ rNext)) / (r ⬝ᵥ (S *ᵥ r)) := by rfl
 
 /-- Unpreconditioned conjugation scalar $((r')^{\mathsf{T}} r') / (r^{\mathsf{T}} r)$. -/
 noncomputable def cgBeta (r rNext : I → ℝ) : ℝ := (rNext ⬝ᵥ rNext) / (r ⬝ᵥ r)
 
-theorem cgBeta_def (r rNext : I → ℝ) : cgBeta r rNext = (rNext ⬝ᵥ rNext) / (r ⬝ᵥ r) := rfl
+theorem cgBeta_def (r rNext : I → ℝ) : cgBeta r rNext = (rNext ⬝ᵥ rNext) / (r ⬝ᵥ r) := by rfl
 
 /-- Initial state $(y_0, r_0, -S r_0)$ with $r_0 = g + H y_0$ for preconditioned CG. -/
 noncomputable def pcgInit (H S : Matrix I I ℝ) (g y₀ : I → ℝ) : PCGState I :=
@@ -105,36 +110,36 @@ noncomputable def cgRun (H : Matrix I I ℝ) (g y₀ : I → ℝ) : ℕ → PCGS
 
 section BasicSimp
 variable (H S : Matrix I I ℝ) (g y₀ : I → ℝ)
-theorem pcgInit_def : H.pcgInit S g y₀ = ⟨y₀, g + H *ᵥ y₀, -(S *ᵥ (g + H *ᵥ y₀))⟩ := rfl
+theorem pcgInit_def : H.pcgInit S g y₀ = ⟨y₀, g + H *ᵥ y₀, -(S *ᵥ (g + H *ᵥ y₀))⟩ := by rfl
 
-@[simp, grind =] theorem pcgInit_r : (H.pcgInit S g y₀).r = g + H *ᵥ y₀ := rfl
+@[simp, grind =] theorem pcgInit_r : (H.pcgInit S g y₀).r = g + H *ᵥ y₀ := by rfl
 
-@[simp, grind =] theorem pcgInit_p : (H.pcgInit S g y₀).p = -(S *ᵥ (g + H *ᵥ y₀)) := rfl
+@[simp, grind =] theorem pcgInit_p : (H.pcgInit S g y₀).p = -(S *ᵥ (g + H *ᵥ y₀)) := by rfl
 
 @[simp, grind =] theorem pcgInit_zero_right : H.pcgInit S g 0 = ⟨0, g, -(S *ᵥ g)⟩ := by
   simp [pcgInit_def]
 
-theorem cgInit_def : H.cgInit g y₀ = ⟨y₀, g + H *ᵥ y₀, -(g + H *ᵥ y₀)⟩ := rfl
+theorem cgInit_def : H.cgInit g y₀ = ⟨y₀, g + H *ᵥ y₀, -(g + H *ᵥ y₀)⟩ := by rfl
 
 @[simp, grind =] theorem cgInit_zero_right : H.cgInit g 0 = ⟨0, g, -g⟩ := by simp [cgInit_def]
 
 theorem pcgStep_def (st : PCGState I) : H.pcgStep S g st =
     (let α := st.alpha H S; let y' := st.y + α • st.p; let r' := g + H *ᵥ y'
-      ⟨y', r', -(S *ᵥ r') + pcgBeta S st.r r' • st.p⟩) := rfl
+      ⟨y', r', -(S *ᵥ r') + pcgBeta S st.r r' • st.p⟩) := by rfl
 
 theorem cgStep_def (st : PCGState I) : H.cgStep g st =
     (let α := st.cgAlpha H; let y' := st.y + α • st.p; let r' := g + H *ᵥ y'
-      ⟨y', r', -r' + cgBeta st.r r' • st.p⟩) := rfl
+      ⟨y', r', -r' + cgBeta st.r r' • st.p⟩) := by rfl
 
-@[simp, grind =] theorem pcgRun_zero : H.pcgRun S g y₀ 0 = H.pcgInit S g y₀ := rfl
+@[simp, grind =] theorem pcgRun_zero : H.pcgRun S g y₀ 0 = H.pcgInit S g y₀ := by rfl
 
 @[simp, grind =] theorem pcgRun_succ (k : ℕ) :
-    H.pcgRun S g y₀ (k + 1) = H.pcgStep S g (H.pcgRun S g y₀ k) := rfl
+    H.pcgRun S g y₀ (k + 1) = H.pcgStep S g (H.pcgRun S g y₀ k) := by rfl
 
-@[simp, grind =] theorem cgRun_zero : H.cgRun g y₀ 0 = H.cgInit g y₀ := rfl
+@[simp, grind =] theorem cgRun_zero : H.cgRun g y₀ 0 = H.cgInit g y₀ := by rfl
 
 @[simp, grind =] theorem cgRun_succ (k : ℕ) :
-    H.cgRun g y₀ (k + 1) = H.cgStep g (H.cgRun g y₀ k) := rfl
+    H.cgRun g y₀ (k + 1) = H.cgStep g (H.cgRun g y₀ k) := by rfl
 end BasicSimp
 
 section OneBridges
@@ -162,11 +167,11 @@ section Invariants
 variable (H S : Matrix I I ℝ) (g y₀ : I → ℝ)
 /-- Primal iterate update $y_{k+1} = y_k + \alpha_k p_k$ for `Matrix.pcgRun`. -/
 theorem pcgRun_y_succ (k : ℕ) : (H.pcgRun S g y₀ (k + 1)).y =
-    (H.pcgRun S g y₀ k).y + (H.pcgRun S g y₀ k).alpha H S • (H.pcgRun S g y₀ k).p := rfl
+    (H.pcgRun S g y₀ k).y + (H.pcgRun S g y₀ k).alpha H S • (H.pcgRun S g y₀ k).p := by rfl
 
 /-- Primal iterate update $y_{k+1} = y_k + \alpha_k^{\mathrm{CG}} p_k$ for `Matrix.cgRun`. -/
 theorem cgRun_y_succ (k : ℕ) : (H.cgRun g y₀ (k + 1)).y =
-    (H.cgRun g y₀ k).y + (H.cgRun g y₀ k).cgAlpha H • (H.cgRun g y₀ k).p := rfl
+    (H.cgRun g y₀ k).y + (H.cgRun g y₀ k).cgAlpha H • (H.cgRun g y₀ k).p := by rfl
 
 /-- Exact residual invariant $r_k = g + H y_k$ for `Matrix.pcgRun`. -/
 theorem pcgRun_r_eq (k : ℕ) : (H.pcgRun S g y₀ k).r = g + H *ᵥ (H.pcgRun S g y₀ k).y := by
@@ -188,11 +193,11 @@ theorem cgRun_r_succ (k : ℕ) : (H.cgRun g y₀ (k + 1)).r =
 
 /-- Search-direction recurrence $p_{k+1} = -S r_{k+1} + \beta_S(r_k, r_{k+1}) p_k$ for `pcgRun`. -/
 theorem pcgRun_p_succ (k : ℕ) : (H.pcgRun S g y₀ (k + 1)).p = -(S *ᵥ (H.pcgRun S g y₀ (k + 1)).r) +
-    pcgBeta S (H.pcgRun S g y₀ k).r (H.pcgRun S g y₀ (k + 1)).r • (H.pcgRun S g y₀ k).p := rfl
+    pcgBeta S (H.pcgRun S g y₀ k).r (H.pcgRun S g y₀ (k + 1)).r • (H.pcgRun S g y₀ k).p := by rfl
 
 /-- Search-direction recurrence $p_{k+1} = -r_{k+1} + \beta(r_k, r_{k+1}) p_k$ for `cgRun`. -/
 theorem cgRun_p_succ (k : ℕ) : (H.cgRun g y₀ (k + 1)).p = -(H.cgRun g y₀ (k + 1)).r +
-    cgBeta (H.cgRun g y₀ k).r (H.cgRun g y₀ (k + 1)).r • (H.cgRun g y₀ k).p := rfl
+    cgBeta (H.cgRun g y₀ k).r (H.cgRun g y₀ (k + 1)).r • (H.cgRun g y₀ k).p := by rfl
 
 /-- Displacement $y_k - y_0 \in \mathrm{span}\{p_0, \dots, p_{k-1}\}$ for `Matrix.pcgRun`. -/
 theorem pcgRun_y_sub_mem_span (k : ℕ) : (H.pcgRun S g y₀ k).y - y₀ ∈
@@ -512,7 +517,7 @@ private lemma sr_and_p_mem_krylovSubspace (H S : Matrix I I ℝ) (g y₀ : I →
   | 0 => by
     have h0 := Module.End.mem_krylovSubspace_self (f := (S * H).mulVecLin)
       (v := S *ᵥ (H.pcgInit S g y₀).r) (Nat.le_refl 1)
-    exact ⟨h0, by simp only [pcgRun_zero, pcgInit_p, ← pcgInit_r]; exact Submodule.neg_mem _ h0⟩
+    exact ⟨h0, by rw [pcgRun_zero, pcgInit_p, ← pcgInit_r]; exact Submodule.neg_mem _ h0⟩
   | j + 1 => by
     rcases sr_and_p_mem_krylovSubspace H S g y₀ j with ⟨hsr, hp⟩
     have hmono := Module.End.krylovSubspace_mono (S * H).mulVecLin
@@ -534,7 +539,7 @@ private lemma span_pcgRun_p_eq_krylovSubspace_of_r_ne_zero (hH : H.PosDef) (hS :
     rw [Submodule.span_le]; rintro _ ⟨j, hj, rfl⟩
     exact Module.End.krylovSubspace_mono _ _ (Nat.succ_le_of_lt hj)
       (sr_and_p_mem_krylovSubspace H S g y₀ j).2
-  let pFam : Fin k → (I → ℝ) := fun i ↦ (H.pcgRun S g y₀ i.1).p
+  let pFam : Fin k → (I → ℝ) := fun i ↦ (H.pcgRun S g y₀ i.val).p
   have hli : LinearIndependent ℝ pFam := by
     rw [Fintype.linearIndependent_iff]; intro c hc i
     have hdot := congrArg (fun v ↦ v ⬝ᵥ (H *ᵥ pFam i)) hc
@@ -544,10 +549,10 @@ private lemma span_pcgRun_p_eq_krylovSubspace_of_r_ne_zero (hH : H.PosDef) (hS :
           pcgRun_p_dotProduct_mulVec_eq_zero hH hS g y₀ (Fin.val_ne_of_ne hji), mul_zero])
       (fun hi ↦ absurd (Finset.mem_univ i) hi), smul_dotProduct, smul_eq_mul] at hdot
     exact (mul_eq_zero.mp hdot).resolve_right
-      (pcgRun_pos_of_r_ne_zero hH hS (hall i.1 i.2)).2.2.1.ne'
+      (pcgRun_pos_of_r_ne_zero hH hS (hall i.val i.isLt)).2.2.1.ne'
   have hrange : Set.range pFam = (fun j ↦ (H.pcgRun S g y₀ j).p) '' Set.Iio k := by
     ext x; simp only [Set.mem_range, Set.mem_image, Set.mem_Iio, pFam]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, i.2, hi⟩, fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, i.isLt, hi⟩, fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩⟩
   have hfin_eq : Module.finrank ℝ
       (Submodule.span ℝ ((fun j ↦ (H.pcgRun S g y₀ j).p) '' Set.Iio k)) = k := by
     rw [← hrange, finrank_span_eq_card hli, Fintype.card_fin]
@@ -923,7 +928,8 @@ private lemma finrank_range_sub_one_toEuclideanLin_le_rank {R : Matrix I I ℝ} 
     ext x; simp only [LinearMap.mem_range, Submodule.mem_map]
     exact ⟨fun ⟨y, hy⟩ ↦ ⟨A *ᵥ y.ofLp, ⟨y.ofLp, rfl⟩, hy⟩,
       fun ⟨_, ⟨v, rfl⟩, hx⟩ ↦ ⟨WithLp.toLp 2 v, hx⟩⟩
-  rw [hmap, LinearEquiv.finrank_map_eq]; change A.rank ≤ U.rank; rw [show A = M * U * M from hsub]
+  rw [hmap, LinearEquiv.finrank_map_eq, Matrix.finrank_range_mulVecLin,
+    show A = M * U * M from hsub]
   exact (Matrix.rank_mul_le_left (M * U) M).trans (Matrix.rank_mul_le_right M U)
 
 private lemma mem_invtSubmodule_of_range_sub_one_le {A : Matrix I I ℝ}
@@ -1041,7 +1047,7 @@ theorem exists_pcgRun_lowRank_sharpness_fin_three :
       ext v; simp only [LinearMap.mem_range, Submodule.mem_span_singleton]
       exact ⟨fun ⟨w, hw⟩ ↦ ⟨w 0, by rw [← hw]; ext i; fin_cases i <;> simp [U, mulVec_diagonal]⟩,
         fun ⟨c, hc⟩ ↦ ⟨![c, 0, 0], by rw [← hc]; ext i; fin_cases i <;> simp [U, mulVec_diagonal]⟩⟩
-    change Module.finrank ℝ (LinearMap.range U.mulVecLin) = 1; rw [hrange]
+    rw [← Matrix.finrank_range_mulVecLin, hrange]
     exact finrank_span_singleton (fun h ↦ by have h0 := congr_fun h 0; norm_num at h0)
   have hRinv : R⁻¹ = diagonal ![1, 1 / 2, 1 / 3] := Matrix.inv_eq_right_inv <| by
     ext i j; fin_cases i <;> fin_cases j <;> simp [R, Matrix.mul_apply, Fin.sum_univ_three]

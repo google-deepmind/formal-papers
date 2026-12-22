@@ -59,21 +59,39 @@ arbitrary carriers and proving isometric preservation of graph distances on brid
   `SimpleGraph.IsBridge.dist_left_le_toNat_eccent_induce_bridgeReachSet`,
   `SimpleGraph.IsBridge.exists_dist_left_eq_toNat_eccent_induce_bridgeReachSet`,
   `SimpleGraph.one_le_toNat_eccent_induce_bridgeReachSet_of_nontrivial`,
-  `SimpleGraph.IsBridgeCut`, `SimpleGraph.isBridgeCut_def`, `SimpleGraph.IsBridgeCut.compl`,
-  `SimpleGraph.Iso.isBridgeCut_image_iff`, `SimpleGraph.IsBridgeCut.isBridge`,
+  `SimpleGraph.IsBridgeCut`, `SimpleGraph.isBridgeCut_def`, `SimpleGraph.IsBridgeCut.adj`,
+  `SimpleGraph.IsBridgeCut.left_mem`, `SimpleGraph.IsBridgeCut.right_notMem`,
+  `SimpleGraph.IsBridgeCut.unique_crossing`, `SimpleGraph.IsBridgeCut.compl`,
+  `SimpleGraph.isBridgeCut_compl_iff`, `SimpleGraph.Iso.isBridgeCut_image_iff`,
+  `SimpleGraph.IsBridgeCut.map_iso`, `SimpleGraph.IsBridgeCut.sym2_eq`,
+  `SimpleGraph.IsBridgeCut.eq_endpoints`, `SimpleGraph.IsBridgeCut.isBridge`,
+  `SimpleGraph.IsBridgeCut.bridgeReachSet_eq_of_preconnected`,
+  `SimpleGraph.IsBridgeCut.bridgeReachSet_swap_eq_of_preconnected`,
   `SimpleGraph.IsBridgeCut.bridgeReachSet_eq`,
-  `SimpleGraph.isBridge_and_adj_iff_exists_isBridgeCut`
+  `SimpleGraph.IsBridge.isBridgeCut_bridgeReachSet`,
+  `SimpleGraph.isBridge_and_adj_iff_exists_isBridgeCut`,
+  `SimpleGraph.IsBridgeCut.induceNegIso`, `SimpleGraph.IsBridgeCut.inducePosIso`,
+  `SimpleGraph.IsBridgeCut.mem_iff_of_adj_ne`,
+  `SimpleGraph.IsBridgeCut.mem_iff_of_walk_notMem_edges`,
+  `SimpleGraph.IsBridgeCut.notMem_edges_of_isTrail`,
+  `SimpleGraph.IsBridgeCut.mem_of_mem_support_of_isTrail`,
+  `SimpleGraph.IsBridgeCut.preconnected_induce_iff`,
+  `SimpleGraph.IsBridgeCut.card_add_card_compl`, `SimpleGraph.IsBridgeCut.card_lt`
 * `SimpleGraph.pathGraph_three_isBridgeCut_zero_one`,
   `SimpleGraph.pathGraph_three_isBridge_zero_one`,
   `SimpleGraph.pathGraph_three_bridgeReachSet_zero_one`,
   `SimpleGraph.pathGraph_three_bridgeReachSet_one_zero`,
-  `SimpleGraph.pathGraph_three_induce_dist_and_eccent_witness`,
   `SimpleGraph.cycleGraph_three_not_isBridge_zero_one`,
   `SimpleGraph.cycleGraph_three_bridgeReachSet_zero_one`,
   `SimpleGraph.cycleGraph_three_not_exists_isBridgeCut_zero_one`
+
+## References
+
+* Roger Su, Bakhadyr Khoussainov, Simone Linz, *Quasi-Isometric Graph Simplification*,
+  arXiv:2111.13238 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -84,7 +102,7 @@ section BridgeReachSet
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {x y z : V}
 
 /-- The set of vertices reachable from `x` in `G` after deleting the edge `s(x, y)`. -/
-def bridgeReachSet (G : SimpleGraph V) (x y : V) : Set V :=
+@[expose] def bridgeReachSet (G : SimpleGraph V) (x y : V) : Set V :=
   {z : V | (G.deleteEdges {s(x, y)}).Reachable x z}
 
 /-- Definitional unfolding of `SimpleGraph.bridgeReachSet`. -/
@@ -359,8 +377,8 @@ theorem Walk.mem_bridgeReachSet_of_mem_support_of_notMem_edges {u v z : V} {p : 
 theorem connected_induce_bridgeReachSet (G : SimpleGraph V) (x y : V) :
     (G.induce (G.bridgeReachSet x y)).Connected where
   preconnected u v := by
-    obtain ⟨p⟩ := reachable_deleteEdges_of_mem_bridgeReachSet u.2 v.2
-    let q : G.Walk u.1 v.1 := p.mapLe (deleteEdges_le _)
+    obtain ⟨p⟩ := reachable_deleteEdges_of_mem_bridgeReachSet u.property v.property
+    let q : G.Walk u.val v.val := p.mapLe (deleteEdges_le _)
     have hq_edges : s(x, y) ∉ q.edges := by
       intro hmem
       rw [Walk.edges_mapLe_eq_edges] at hmem
@@ -368,7 +386,7 @@ theorem connected_induce_bridgeReachSet (G : SimpleGraph V) (x y : V) :
       rw [edgeSet_deleteEdges, Set.mem_sdiff, Set.mem_singleton_iff] at hsub
       exact hsub.2 rfl
     have hsupp : ∀ z ∈ q.support, z ∈ G.bridgeReachSet x y :=
-      fun z hz ↦ Walk.mem_bridgeReachSet_of_mem_support_of_notMem_edges u.2 hq_edges hz
+      fun z hz ↦ Walk.mem_bridgeReachSet_of_mem_support_of_notMem_edges u.property hq_edges hz
     exact ⟨q.induce (G.bridgeReachSet x y) hsupp⟩
   nonempty := ⟨⟨x, G.self_mem_bridgeReachSet x y⟩⟩
 
@@ -419,11 +437,11 @@ theorem IsBridge.edist_induce_bridgeReachSet (h : G.IsBridge s(x, y))
     (u v : G.bridgeReachSet x y) :
     (G.induce (G.bridgeReachSet x y)).edist u v = G.edist u v := by
   refine le_antisymm ?_ ((Embedding.induce (G.bridgeReachSet x y)).toHom.edist_le u v)
-  have hreach : G.Reachable u.1 v.1 :=
-    (reachable_deleteEdges_of_mem_bridgeReachSet u.2 v.2).mono (deleteEdges_le _)
+  have hreach : G.Reachable u.val v.val :=
+    (reachable_deleteEdges_of_mem_bridgeReachSet u.property v.property).mono (deleteEdges_le _)
   obtain ⟨p, hp, hlen⟩ := hreach.exists_path_of_dist
   have hsupp : ∀ z ∈ p.support, z ∈ G.bridgeReachSet x y :=
-    fun z hz ↦ h.mem_bridgeReachSet_of_mem_support_of_isPath hp u.2 v.2 hz
+    fun z hz ↦ h.mem_bridgeReachSet_of_mem_support_of_isPath hp u.property v.property hz
   let p' : (G.induce (G.bridgeReachSet x y)).Walk u v := p.induce (G.bridgeReachSet x y) hsupp
   have hp'_len : p'.length = p.length := by
     rw [← Walk.length_map (Embedding.induce (G.bridgeReachSet x y)).toHom]
@@ -431,8 +449,8 @@ theorem IsBridge.edist_induce_bridgeReachSet (h : G.IsBridge s(x, y))
   calc
     (G.induce (G.bridgeReachSet x y)).edist u v ≤ p'.length := p'.edist_le
     _ = p.length := by rw [hp'_len]
-    _ = G.dist u.1 v.1 := by rw [hlen]
-    _ = G.edist u.1 v.1 := hreach.coe_dist_eq_edist
+    _ = G.dist u.val v.val := by rw [hlen]
+    _ = G.edist u.val v.val := hreach.coe_dist_eq_edist
 
 /-- For a bridge `s(x, y)`, the induced subgraph `G.induce (G.bridgeReachSet x y)` preserves
 natural-number graph distances `dist` isometrically. -/
@@ -576,7 +594,7 @@ theorem one_le_toNat_eccent_induce_bridgeReachSet_of_nontrivial [Finite V]
 
 /-- A set `S : Set V` is a *bridge cut* for `(x, y)` in `G` if `x` and `y` are adjacent with
 `x ∈ S`, `y ∉ S`, and `(x, y)` is the unique edge of `G` from `S` to `Sᶜ`. -/
-def IsBridgeCut (G : SimpleGraph V) (S : Set V) (x y : V) : Prop :=
+@[expose] def IsBridgeCut (G : SimpleGraph V) (S : Set V) (x y : V) : Prop :=
   G.Adj x y ∧ x ∈ S ∧ y ∉ S ∧
     ∀ ⦃u v : V⦄, G.Adj u v → u ∈ S → v ∉ S → u = x ∧ v = y
 
@@ -586,6 +604,20 @@ theorem isBridgeCut_def (G : SimpleGraph V) (S : Set V) (x y : V) :
       G.Adj x y ∧ x ∈ S ∧ y ∉ S ∧
         ∀ ⦃u v : V⦄, G.Adj u v → u ∈ S → v ∉ S → u = x ∧ v = y :=
   Iff.rfl
+
+/-- The crossing endpoints of a bridge cut are adjacent in `G`. -/
+theorem IsBridgeCut.adj {S : Set V} (h : G.IsBridgeCut S x y) : G.Adj x y := h.1
+
+/-- The left endpoint `x` of a bridge cut `G.IsBridgeCut S x y` lies in `S`. -/
+theorem IsBridgeCut.left_mem {S : Set V} (h : G.IsBridgeCut S x y) : x ∈ S := h.2.1
+
+/-- The right endpoint `y` of a bridge cut `G.IsBridgeCut S x y` lies outside `S`. -/
+theorem IsBridgeCut.right_notMem {S : Set V} (h : G.IsBridgeCut S x y) : y ∉ S := h.2.2.1
+
+/-- Any edge crossing a bridge cut from `S` to `Sᶜ` must be `(x, y)`. -/
+theorem IsBridgeCut.unique_crossing {S : Set V} (h : G.IsBridgeCut S x y) {u v : V}
+    (huv : G.Adj u v) (hu : u ∈ S) (hv : v ∉ S) : u = x ∧ v = y :=
+  h.2.2.2 huv hu hv
 
 /-- Complementing the cut set of a bridge cut swaps its endpoints. -/
 theorem IsBridgeCut.compl {S : Set V} (h : G.IsBridgeCut S x y) :
@@ -621,6 +653,23 @@ theorem Iso.isBridgeCut_image_iff (e : G ≃g H) {S : Set V} {x y : V} :
     refine ⟨congrArg e h1, ?_⟩
     simpa using congrArg e h2
 
+/-- Transport of a bridge cut along a graph isomorphism `e : G ≃g H`. -/
+theorem IsBridgeCut.map_iso {S : Set V} (h : G.IsBridgeCut S x y) (e : G ≃g H) :
+    H.IsBridgeCut (e '' S) (e x) (e y) :=
+  e.isBridgeCut_image_iff.mpr h
+
+/-- Any edge crossing a bridge cut in either direction coincides with `s(x, y)`. -/
+theorem IsBridgeCut.sym2_eq {S : Set V} (h : G.IsBridgeCut S x y) {u v : V} (huv : G.Adj u v)
+    (hcross : (u ∈ S ∧ v ∉ S) ∨ (v ∈ S ∧ u ∉ S)) : s(u, v) = s(x, y) := by
+  rcases hcross with ⟨hu, hv⟩ | ⟨hv, hu⟩
+  · obtain ⟨rfl, rfl⟩ := h.unique_crossing huv hu hv; rfl
+  · obtain ⟨rfl, rfl⟩ := h.unique_crossing huv.symm hv hu; exact Sym2.eq_swap
+
+/-- The oriented crossing edge of a given cut set `S` is unique. -/
+theorem IsBridgeCut.eq_endpoints {S : Set V} {x₁ y₁ x₂ y₂ : V}
+    (h₁ : G.IsBridgeCut S x₁ y₁) (h₂ : G.IsBridgeCut S x₂ y₂) : x₁ = x₂ ∧ y₁ = y₂ :=
+  h₂.unique_crossing h₁.adj h₁.left_mem h₁.right_notMem
+
 /-- The bridge reachability set `G.bridgeReachSet x y` is contained in every bridge cut `S` for
 `(x, y)`. -/
 theorem IsBridgeCut.bridgeReachSet_subset {S : Set V} (h : G.IsBridgeCut S x y) :
@@ -649,6 +698,11 @@ theorem IsBridgeCut.bridgeReachSet_eq_of_preconnected {S : Set V} (h : G.IsBridg
   refine (hG.mem_bridgeReachSet_or_swap x y z).resolve_right fun hzy ↦ ?_
   exact h.compl.bridgeReachSet_subset hzy hz
 
+/-- In a preconnected graph, the complement `Sᶜ` of a bridge cut equals `G.bridgeReachSet y x`. -/
+theorem IsBridgeCut.bridgeReachSet_swap_eq_of_preconnected {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) : G.bridgeReachSet y x = Sᶜ :=
+  h.compl.bridgeReachSet_eq_of_preconnected hG
+
 /-- In a connected graph, any bridge cut `S` for `(x, y)` equals `G.bridgeReachSet x y`. -/
 theorem IsBridgeCut.bridgeReachSet_eq {S : Set V} (h : G.IsBridgeCut S x y) (hG : G.Connected) :
     G.bridgeReachSet x y = S :=
@@ -666,6 +720,146 @@ theorem isBridge_and_adj_iff_exists_isBridgeCut :
     G.IsBridge s(x, y) ∧ G.Adj x y ↔ ∃ S : Set V, G.IsBridgeCut S x y :=
   ⟨fun ⟨hbr, hadj⟩ ↦ ⟨G.bridgeReachSet x y, hbr.isBridgeCut_bridgeReachSet hadj⟩,
    fun ⟨_, hcut⟩ ↦ ⟨hcut.isBridge, hcut.1⟩⟩
+
+/-- Canonical isomorphism identifying `G.induce S` with `G.induce (G.bridgeReachSet x y)`. -/
+@[expose] def IsBridgeCut.induceNegIso {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) :
+    G.induce S ≃g G.induce (G.bridgeReachSet x y) :=
+  ⟨⟨fun z ↦ ⟨z.val, (h.bridgeReachSet_eq_of_preconnected hG).symm ▸ z.property⟩,
+    fun z ↦ ⟨z.val, (h.bridgeReachSet_eq_of_preconnected hG) ▸ z.property⟩,
+    fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩, Iff.rfl⟩
+
+@[simp] theorem IsBridgeCut.induceNegIso_apply_val {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) (z : S) : (h.induceNegIso hG z).val = z.val := rfl
+
+@[simp] theorem IsBridgeCut.induceNegIso_symm_apply_val {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) (z : G.bridgeReachSet x y) :
+    ((h.induceNegIso hG).symm z).val = z.val := rfl
+
+/-- Canonical isomorphism identifying `G.induce Sᶜ` with `G.induce (G.bridgeReachSet y x)`. -/
+@[expose] def IsBridgeCut.inducePosIso {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) :
+    G.induce Sᶜ ≃g G.induce (G.bridgeReachSet y x) :=
+  ⟨⟨fun z ↦ ⟨z.val, (h.bridgeReachSet_swap_eq_of_preconnected hG).symm ▸ z.property⟩,
+    fun z ↦ ⟨z.val, (h.bridgeReachSet_swap_eq_of_preconnected hG) ▸ z.property⟩,
+    fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩, Iff.rfl⟩
+
+@[simp] theorem IsBridgeCut.inducePosIso_apply_val {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) (z : (Sᶜ : Set V)) : (h.inducePosIso hG z).val = z.val := rfl
+
+@[simp] theorem IsBridgeCut.inducePosIso_symm_apply_val {S : Set V} (h : G.IsBridgeCut S x y)
+    (hG : G.Preconnected) (z : G.bridgeReachSet y x) :
+    ((h.inducePosIso hG).symm z).val = z.val := rfl
+
+/-- Any edge other than `s(x, y)` cannot cross a bridge cut `(S, x, y)`. -/
+theorem IsBridgeCut.mem_iff_of_adj_ne {S : Set V} (h : G.IsBridgeCut S x y) {u v : V}
+    (huv : G.Adj u v) (hne : s(u, v) ≠ s(x, y)) : u ∈ S ↔ v ∈ S :=
+  ⟨fun hu ↦ by by_contra hv; exact hne (h.sym2_eq huv (Or.inl ⟨hu, hv⟩)),
+    fun hv ↦ by by_contra hu; exact hne (h.sym2_eq huv (Or.inr ⟨hv, hu⟩))⟩
+
+/-- Any walk avoiding `s(x, y)` stays on the same side of the bridge cut `S`. -/
+theorem IsBridgeCut.mem_iff_of_walk_notMem_edges {S : Set V} (h : G.IsBridgeCut S x y)
+    {a b : V} {p : G.Walk a b} (he : s(x, y) ∉ p.edges) : a ∈ S ↔ b ∈ S := by
+  induction p with
+  | nil => exact Iff.rfl
+  | cons hadj _ ih =>
+    simp only [Walk.edges_cons, List.mem_cons, not_or] at he
+    exact (h.mem_iff_of_adj_ne hadj (Ne.symm he.1)).trans (ih he.2)
+
+/-- No trail starting and ending in `S` traverses the unique crossing edge `s(x, y)`. -/
+theorem IsBridgeCut.notMem_edges_of_isTrail {S : Set V} (h : G.IsBridgeCut S x y)
+    {a b : V} {p : G.Walk a b} (hp : p.IsTrail) (ha : a ∈ S) (hb : b ∈ S) :
+    s(x, y) ∉ p.edges := by
+  induction p with
+  | nil => simp
+  | @cons u w _ hadj _ ih =>
+    rw [Walk.isTrail_cons] at hp; rw [Walk.edges_cons, List.mem_cons, not_or]
+    have hne : s(x, y) ≠ s(u, w) := fun heq ↦ by
+      have hwe : w ∉ S := by
+        rcases Sym2.eq_iff.mp heq.symm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        exacts [h.right_notMem, (h.right_notMem ha).elim]
+      exact hwe ((h.mem_iff_of_walk_notMem_edges (heq ▸ hp.2)).mpr hb)
+    exact ⟨hne, ih hp.1 ((h.mem_iff_of_adj_ne hadj (Ne.symm hne)).mp ha) hb⟩
+
+/-- Every vertex on a trail starting and ending in `S` remains inside `S`. -/
+theorem IsBridgeCut.mem_of_mem_support_of_isTrail {S : Set V} (h : G.IsBridgeCut S x y)
+    {a b z : V} {p : G.Walk a b} (hp : p.IsTrail) (ha : a ∈ S) (hb : b ∈ S)
+    (hz : z ∈ p.support) : z ∈ S := by
+  have he : s(x, y) ∉ p.edges := h.notMem_edges_of_isTrail hp ha hb
+  induction p with
+  | nil => simp only [Walk.support_nil, List.mem_singleton] at hz; exact hz ▸ ha
+  | cons hadj _ ih =>
+    simp only [Walk.edges_cons, List.mem_cons, not_or] at he
+    simp only [Walk.support_cons, List.mem_cons] at hz
+    rcases hz with rfl | hz
+    · exact ha
+    · exact ih hp.of_cons ((h.mem_iff_of_adj_ne hadj (Ne.symm he.1)).mp ha) hb hz he.2
+
+private theorem IsBridgeCut.crossing_mem_support {S : Set V} (h : G.IsBridgeCut S x y)
+    {a b : V} (p : G.Walk a b) (ha : a ∈ S) (hb : b ∉ S) :
+    x ∈ p.support ∧ y ∈ p.support := by
+  induction p with
+  | nil => exact (hb ha).elim
+  | @cons _ w _ hadj q ih =>
+    by_cases hw : w ∈ S
+    · obtain ⟨hx, hy⟩ := ih hw hb
+      exact ⟨List.mem_cons_of_mem _ hx, List.mem_cons_of_mem _ hy⟩
+    · obtain ⟨rfl, rfl⟩ := h.unique_crossing hadj ha hw
+      exact ⟨Walk.start_mem_support _, List.mem_cons_of_mem _ q.start_mem_support⟩
+
+/-- Exact characterization of preconnectedness for `G.induce F` relative to
+`G.IsBridgeCut S x y`. -/
+theorem IsBridgeCut.preconnected_induce_iff {S F : Set V} (h : G.IsBridgeCut S x y) :
+    (G.induce F).Preconnected ↔
+      (G.induce (F ∩ S)).Preconnected ∧ (G.induce (F ∩ Sᶜ)).Preconnected ∧
+        ((F ∩ S).Nonempty → (F ∩ Sᶜ).Nonempty → x ∈ F ∧ y ∈ F) := by
+  classical
+  have memF : ∀ {u v : F} (r : (G.induce F).Walk u v) (z : V),
+      z ∈ (r.map (Embedding.induce F).toHom).support → z ∈ F := fun r z hz ↦ by
+    rw [Walk.support_map] at hz; rcases List.mem_map.mp hz with ⟨w, _, rfl⟩; exact w.property
+  have restrictSide : ∀ {S' : Set V} {u' v' : V}, G.IsBridgeCut S' u' v' →
+      (G.induce F).Preconnected → (G.induce (F ∩ S')).Preconnected := by
+    intro S' u' v' h' hF ⟨a, haF, haS⟩ ⟨b, hbF, hbS⟩
+    obtain ⟨p⟩ := hF ⟨a, haF⟩ ⟨b, hbF⟩
+    let q := p.toPath.val.map (Embedding.induce F).toHom
+    have hq_trail : q.IsTrail := (p.toPath.property.map Subtype.coe_injective).isTrail
+    exact ⟨q.induce (F ∩ S') fun z hz ↦
+      ⟨memF p.toPath.val z hz, h'.mem_of_mem_support_of_isTrail hq_trail haS hbS hz⟩⟩
+  constructor
+  · intro hF
+    refine ⟨restrictSide h hF, restrictSide h.compl hF, fun ⟨a, haF, haS⟩ ⟨b, hbF, hbS⟩ ↦ ?_⟩
+    obtain ⟨p⟩ := hF ⟨a, haF⟩ ⟨b, hbF⟩
+    obtain ⟨hx, hy⟩ := h.crossing_mem_support (p.map (Embedding.induce F).toHom) haS hbS
+    exact ⟨memF p x hx, memF p y hy⟩
+  · rintro ⟨hL, hR, hcross⟩ ⟨a, haF⟩ ⟨b, hbF⟩
+    let liftL := (G.induceHomOfLE (Set.inter_subset_left : F ∩ S ⊆ F)).toHom
+    let liftR := (G.induceHomOfLE (Set.inter_subset_left : F ∩ Sᶜ ⊆ F)).toHom
+    by_cases ha : a ∈ S <;> by_cases hb : b ∈ S
+    · exact (hL ⟨a, haF, ha⟩ ⟨b, hbF, hb⟩).map liftL
+    · obtain ⟨hxF, hyF⟩ := hcross ⟨a, haF, ha⟩ ⟨b, hbF, hb⟩
+      have hxy : (G.induce F).Adj ⟨x, hxF⟩ ⟨y, hyF⟩ := h.adj
+      exact ((hL ⟨a, haF, ha⟩ ⟨x, hxF, h.left_mem⟩).map liftL).trans
+        (hxy.reachable.trans ((hR ⟨y, hyF, h.right_notMem⟩ ⟨b, hbF, hb⟩).map liftR))
+    · obtain ⟨hxF, hyF⟩ := hcross ⟨b, hbF, hb⟩ ⟨a, haF, ha⟩
+      have hyx : (G.induce F).Adj ⟨y, hyF⟩ ⟨x, hxF⟩ := h.adj.symm
+      exact ((hR ⟨a, haF, ha⟩ ⟨y, hyF, h.right_notMem⟩).map liftR).trans
+        (hyx.reachable.trans ((hL ⟨x, hxF, h.left_mem⟩ ⟨b, hbF, hb⟩).map liftL))
+    · exact (hR ⟨a, haF, ha⟩ ⟨b, hbF, hb⟩).map liftR
+
+/-- On a finite vertex type, the two sides of a bridge cut sum to `Nat.card V`. -/
+theorem IsBridgeCut.card_add_card_compl [Finite V] {S : Set V} (_ : G.IsBridgeCut S x y) :
+    Nat.card S + Nat.card (Sᶜ : Set V) = Nat.card V := by
+  classical
+  rw [← Nat.card_sum]
+  exact Nat.card_congr (Equiv.Set.sumCompl S)
+
+/-- On a finite vertex type, the left side of a bridge cut has strictly fewer vertices than `V`. -/
+theorem IsBridgeCut.card_lt [Finite V] {S : Set V} (h : G.IsBridgeCut S x y) :
+    Nat.card S < Nat.card V := by
+  have hsum := h.card_add_card_compl
+  have hpos : 0 < Nat.card (Sᶜ : Set V) :=
+    Nat.card_pos_iff.mpr ⟨⟨⟨y, h.right_notMem⟩⟩, inferInstance⟩
+  omega
 
 end EccentAndBridgeCut
 
@@ -707,7 +901,7 @@ theorem pathGraph_three_bridgeReachSet_one_zero :
 /-- Concrete metric witness on `pathGraph 3`: the induced distance between `1` and `2` equals the
 ambient distance `1`, the ambient distance across the bridge `s(0, 1)` from `0` to `2` is `2`,
 the eccentricity of `0` in `{0}` is `0`, and the eccentricity of `1` in `{1, 2}` is `1`. -/
-theorem pathGraph_three_induce_dist_and_eccent_witness :
+example :
     let G := pathGraph 3
     let h1 : (1 : Fin 3) ∈ G.bridgeReachSet 1 0 := G.self_mem_bridgeReachSet 1 0
     let h2 : (2 : Fin 3) ∈ G.bridgeReachSet 1 0 := by

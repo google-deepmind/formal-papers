@@ -48,6 +48,11 @@ Chernoff--Sanov binomial tail inequality $T_{\mathrm{BSC}}(n, \varepsilon; k) \l
   `InformationTheory.exists_singleParityCheckCode_fin_three_sharpness_witness`: active
   `[Nontrivial]` witnesses on `TauCeti.repetitionCode (ZMod 2) (Fin 3)` and
   `TauCeti.singleParityCheckCode (ZMod 2) (Fin 3)` at decoding radius `t = 1`.
+
+## References
+
+* Hong-fu Chou, *Early-Stopped Technique for BCH Decoding Algorithm Under Tolerant Fault
+  Probability*, arXiv:2306.08533 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -72,6 +72,11 @@ holomorphic self-maps of `Metric.ball (0 : ℂ) 1` (in particular, inner functio
   `Complex.integral_poissonKernel_mul_eq_of_comp_eq_of_tendsto_zero`,
   `Complex.integral_poissonKernel_mul_const_of_doublyParabolic`,
   `Complex.integral_poissonKernel_mul_const_of_elliptic`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

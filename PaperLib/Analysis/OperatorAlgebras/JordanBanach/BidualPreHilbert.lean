@@ -219,7 +219,7 @@ variable {A : Type*} [JBAlgebra A]
 /-- Every continuous linear functional on `WeakDual ℝ A` is evaluation at some `a : A`. -/
 private lemma exists_eval_eq_of_weakDual_dual (f : StrongDual ℝ (WeakDual ℝ A)) :
     ∃ a : A, ∀ φ : WeakDual ℝ A, f φ = φ a := by
-  obtain ⟨a, ha⟩ := LinearMap.dualEmbedding_surjective (topDualPairing ℝ A) f
+  obtain ⟨a, ha⟩ := LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakDual.pairing ℝ A) f
   refine ⟨a, fun φ ↦ ?_⟩
   have h := congrArg (fun g : StrongDual ℝ (WeakDual ℝ A) ↦ g φ) ha
   exact h.symm

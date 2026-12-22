@@ -32,6 +32,11 @@ Coxeter system on `cs.parabolic J`, and the parabolic weak-order projection onto
 * `CoxeterSystem.parabolicProj`: the parabolic weak-order projection onto `cs.parabolic J`,
   satisfying `cs.leftInversions (cs.parabolicProj J w) = cs.leftInversions w ∩ cs.parabolic J` and
   `cs.RightWeakLE x (cs.parabolicProj J w) ↔ cs.RightWeakLE x w` for `x ∈ cs.parabolic J`.
+
+## References
+
+* Paolo Sentinelli, *Reflections and quotients in Coxeter groups*, arXiv:2405.10985 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,7 +72,7 @@ private noncomputable def parabolicMulEquiv (J : Set B) :
     (M.comap (f := (Subtype.val : J → B)) Subtype.val_injective).Group ≃* cs.parabolic J :=
   let M' := M.comap (f := (Subtype.val : J → B)) Subtype.val_injective
   let csJ := M'.toCoxeterSystem
-  let hf : ∀ i j : J, M' i j = M i.1 j.1 := fun _ _ ↦ rfl
+  let hf : ∀ i j : J, M' i j = M i.val j.val := fun _ _ ↦ rfl
   let φ := csJ.parabolicHom cs hf
   have hrange : φ.range = cs.parabolic J := by rw [csJ.range_parabolicHom hf, Subtype.range_val]
   let ψ : M'.Group →* cs.parabolic J := φ.codRestrict (cs.parabolic J) fun g ↦ hrange ▸ ⟨g, rfl⟩
@@ -78,7 +83,7 @@ private noncomputable def parabolicMulEquiv (J : Set B) :
 private lemma coe_parabolicMulEquiv_simple (J : Set B) (i : J) :
     (parabolicMulEquiv cs J
       ((M.comap (f := (Subtype.val : J → B)) Subtype.val_injective).toCoxeterSystem.simple i) :
-      W) = cs.simple i.1 := by
+      W) = cs.simple i.val := by
   let M' := M.comap (f := (Subtype.val : J → B)) Subtype.val_injective
   dsimp [parabolicMulEquiv]
   exact M'.toCoxeterSystem.parabolicHom_simple (cs' := cs) (fun _ _ ↦ rfl) i
@@ -93,7 +98,7 @@ noncomputable def parabolicSystem (J : Set B) :
 /-- The `i`-th simple reflection of `cs.parabolicSystem J` coerces to `cs.simple i.1`. -/
 @[simp]
 theorem parabolicSystem_simple (J : Set B) (i : J) :
-    ((cs.parabolicSystem J).simple i : W) = cs.simple i.1 := by
+    ((cs.parabolicSystem J).simple i : W) = cs.simple i.val := by
   rw [parabolicSystem, map_simple]
   exact coe_parabolicMulEquiv_simple cs J i
 
@@ -110,9 +115,10 @@ theorem parabolicSystem_wordProd (J : Set B) (ω : List J) :
 /-- Word length in `cs.parabolicSystem J` agrees with the ambient Coxeter length `cs.length`. -/
 @[simp]
 theorem parabolicSystem_length (J : Set B) (x : cs.parabolic J) :
-    (cs.parabolicSystem J).length x = cs.length x.1 := by
+    (cs.parabolicSystem J).length x = cs.length x.val := by
   have hf : ∀ i j : J,
-      M.comap (f := (Subtype.val : J → B)) Subtype.val_injective i j = M i.1 j.1 := fun _ _ ↦ rfl
+      M.comap (f := (Subtype.val : J → B)) Subtype.val_injective i j = M i.val j.val :=
+        fun _ _ ↦ rfl
   have hhom : (cs.parabolicSystem J).parabolicHom cs hf = (cs.parabolic J).subtype :=
     (cs.parabolicSystem J).ext_simple fun i ↦ by
       rw [parabolicHom_simple, Subgroup.coe_subtype, cs.parabolicSystem_simple]
@@ -867,18 +873,18 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 /-- The parabolic weak-order projection of `w` onto `cs.parabolic J`, defined as the parabolic
 factor in the unique decomposition `w = x * v` with `x ∈ cs.parabolic J` and `v` having no left
 descent in `J`. -/
-noncomputable def parabolicProj (J : Set B) (w : W) : W := ((cs.parabolicProdEquiv J).symm w).1.1
+noncomputable def parabolicProj (J : Set B) (w : W) : W := ((cs.parabolicProdEquiv J).symm w).1.val
 
 /-- Definitional unfolding of `CoxeterSystem.parabolicProj`. -/
 theorem parabolicProj_def (J : Set B) (w : W) :
-    cs.parabolicProj J w = ((cs.parabolicProdEquiv J).symm w).1.1 := (rfl)
+    cs.parabolicProj J w = ((cs.parabolicProdEquiv J).symm w).1.val := (rfl)
 
 /-- The parabolic projection of `w` lies in `cs.parabolic J`. -/
 theorem parabolicProj_mem (J : Set B) (w : W) : cs.parabolicProj J w ∈ cs.parabolic J :=
-  ((cs.parabolicProdEquiv J).symm w).1.2
+  ((cs.parabolicProdEquiv J).symm w).1.property
 
 private lemma snd_parabolicProdEquiv_symm (J : Set B) (w : W) :
-    ((cs.parabolicProdEquiv J).symm w).2.1 = (cs.parabolicProj J w)⁻¹ * w := by
+    ((cs.parabolicProdEquiv J).symm w).2.val = (cs.parabolicProj J w)⁻¹ * w := by
   have h := (cs.parabolicProdEquiv J).apply_symm_apply w
   rw [cs.parabolicProdEquiv_apply] at h
   exact eq_inv_mul_of_mul_eq h
@@ -887,7 +893,7 @@ private lemma snd_parabolicProdEquiv_symm (J : Set B) (w : W) :
 theorem not_isLeftDescent_parabolicProj_inv_mul (J : Set B) (w : W) {i : B} (hi : i ∈ J) :
     ¬ cs.IsLeftDescent ((cs.parabolicProj J w)⁻¹ * w) i := by
   rw [← snd_parabolicProdEquiv_symm cs J w]
-  exact ((cs.parabolicProdEquiv J).symm w).2.2 i hi
+  exact ((cs.parabolicProdEquiv J).symm w).2.property i hi
 
 /-- Lengths add across the parabolic factorization of `w` via `cs.parabolicProj J w`. -/
 theorem length_parabolicProj_add (J : Set B) (w : W) :
@@ -914,7 +920,7 @@ theorem parabolicProj_eq_iff {J : Set B} {x w : W} :
       (⟨x, hx⟩, ⟨x⁻¹ * w, hv⟩)
     have hq : cs.parabolicProdEquiv J q = w := by
       rw [cs.parabolicProdEquiv_apply]; exact mul_inv_cancel_left x w
-    exact congrArg (fun p ↦ p.1.1) ((cs.parabolicProdEquiv J).symm_apply_eq.mpr hq.symm)
+    exact congrArg (fun p ↦ p.1.val) ((cs.parabolicProdEquiv J).symm_apply_eq.mpr hq.symm)
 
 /-- Elements of `cs.parabolic J` are fixed by `cs.parabolicProj J`. -/
 theorem parabolicProj_eq_self_of_mem {J : Set B} {w : W} (hw : w ∈ cs.parabolic J) :

@@ -41,6 +41,11 @@ density `f_1` and shifted one-sided exponential density `f_0`, transition-point 
   `ProbabilityTheory.measureLpNorm_le_twoSidedExpOptConst`,
   `ProbabilityTheory.measureLpNorm_le_max_one_zero`: sharp super-unit bound for all `1 ≤ p` and
   `t ∈ [0, 1]`.
+
+## References
+
+* James Melbourne, Michael Roysdon, Colin Tang, Tomasz Tkocz, *From simplex slicing to sharp
+  reverse Hölder inequalities*, arXiv:2505.00944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,7 +198,7 @@ theorem hasSignChangesOnIoi_normTwoSidedExpAbsPDFReal_one_sub_zero :
     have he1 : 27182818283 / 10000000000 < Real.exp 1 := by
       linarith [Real.exp_one_gt_d9]
     have he2 : Real.exp (-2) = ((Real.exp 1) ^ 2)⁻¹ := by
-      rw [← Real.exp_nat_mul, ← Real.exp_neg]
+      rw [← Real.exp_natCast_mul, ← Real.exp_neg]
       norm_num
     rw [he2]
     have hsq : (27182818283 / 10000000000 : ℝ) ^ 2 < (Real.exp 1) ^ 2 :=
@@ -473,7 +478,7 @@ theorem measureLpNorm_zero_lt_one_at_292 :
           Real.exp_add, Real.exp_log (by positivity)]
         norm_num
       have hexp_num : Real.exp p * Real.exp (-1) = (Real.exp 1) ^ 2 * Real.exp (-8 / 100) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add, hp_eq]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add, hp_eq]
         congr 1
         ring
       rw [div_mul_eq_mul_div, hexp_num, h2p]
@@ -571,17 +576,17 @@ theorem exists_twoSidedExpPhaseTransition :
       rw [Real.rpow_neg (twoSidedExpNormFactor_pos (by norm_num)).le,
         ← Real.inv_rpow (twoSidedExpNormFactor_pos (by norm_num)).le, hinv0,
         show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, div_pow,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       norm_num
       ring
     have hexp_eq : (1 / 8 : ℝ) * Real.exp 3 * (2 * (6 * Real.exp (0 - 1) / (1 + 0) + 0 ^ 3 - 1)) =
         (3 / 2 : ℝ) * (Real.exp 1) ^ 2 - (1 / 4 : ℝ) * (Real.exp 1) ^ 3 := by
       have h1 : Real.exp 3 * Real.exp (0 - 1) = (Real.exp 1) ^ 2 := by
-        rw [← Real.exp_add, ← Real.exp_nat_mul]
+        rw [← Real.exp_add, ← Real.exp_natCast_mul]
         congr 1
         ring
       have h2 : Real.exp 3 = (Real.exp 1) ^ 3 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       calc (1 / 8 : ℝ) * Real.exp 3 * (2 * (6 * Real.exp (0 - 1) / (1 + 0) + 0 ^ 3 - 1))
           = (3 / 2 : ℝ) * (Real.exp 3 * Real.exp (0 - 1)) - (1 / 4 : ℝ) * Real.exp 3 := by ring
@@ -844,13 +849,13 @@ private lemma small_t_const_ge_four {p : ℝ} (hp : p ∈ Ioo (292 / 100 : ℝ) 
       linarith [Real.exp_one_lt_d9]
     have hinv_lt : ((27182818286 / 10000000000 : ℝ) ^ 3)⁻¹ ≤ Real.exp (-3) := by
       have he3 : Real.exp (-3) = ((Real.exp 1) ^ 3)⁻¹ := by
-        rw [← Real.exp_nat_mul, ← Real.exp_neg]
+        rw [← Real.exp_natCast_mul, ← Real.exp_neg]
         norm_num
       rw [he3, inv_le_inv₀ (by positivity) (by positivity)]
       exact pow_le_pow_left₀ (Real.exp_pos _).le he1.le 3
     rw [twoSidedExpNormFactor_def, zero_sub, add_zero, div_one,
       show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, mul_pow,
-      ← Real.exp_nat_mul]
+      ← Real.exp_natCast_mul]
     have hexp_eq : Real.exp ((3 : ℕ) * -1) = Real.exp (-3) := by
       congr 1
       ring

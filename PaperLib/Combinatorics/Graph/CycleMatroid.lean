@@ -13,11 +13,11 @@ import TauCeti.Combinatorics.Graph.Connectivity.Bond
 # Edge Contraction and Graphic and Cographic Matroids
 
 This module constructs the finitary graphic cycle matroid (`Graph.cycleMatroid`) and dual cographic
-bond matroid (`Graph.bondMatroid`) on arbitrary multigraphs `G : Graph α β` without finiteness
+bond matroid (`Graph.bondMatroid`) on arbitrary multigraphs `G: Graph α β` without finiteness
 assumptions, characterizes their bases, circuits, cocircuits, loops, coloops, and ranks, defines
 vertex-identifying multigraph edge contraction (`Graph.contractEdges`), and proves on-the-nose
 minor commutation between graph deletion and contraction and matroid deletion and contraction.
-Cycle--cut orthogonality (`\label{prop:graph_cycle_cut_orthogonality}`) is imported from
+Cycle--cut orthogonality is imported from
 `PaperLib.Combinatorics.Graph.Degree`.
 
 ## Main declarations
@@ -91,8 +91,8 @@ private theorem restrict_indep_aug {I J : Set β}
   have hWV : W ⊆ V(G) := fun _ hx ↦ hx.1
   have hWfin : W.Finite := by
     have : Finite ↑U := hUfin.to_subtype
-    have hex : ∀ e : ↑U, ∃ u v, G.IsLink e.1 u v :=
-      fun e ↦ G.exists_isLink_of_mem_edgeSet (hUE e.2)
+    have hex : ∀ e : ↑U, ∃ u v, G.IsLink e.val u v :=
+      fun e ↦ G.exists_isLink_of_mem_edgeSet (hUE e.property)
     choose u v huv using hex
     refine (finite_iUnion fun e : ↑U ↦ (finite_singleton (v e)).insert (u e)).subset ?_
     rintro x ⟨-, e, heU, hex'⟩
@@ -142,11 +142,11 @@ private theorem restrict_indep_aug {I J : Set β}
   let φ : (H.restrict J).toSimpleGraph.ConnectedComponent →
       (H.restrict I).toSimpleGraph.ConnectedComponent :=
     SimpleGraph.ConnectedComponent.lift
-      (fun z ↦ (H.restrict I).toSimpleGraph.connectedComponentMk ⟨z.1, z.2⟩)
+      (fun z ↦ (H.restrict I).toSimpleGraph.connectedComponentMk ⟨z.val, z.property⟩)
       (fun z w p _ ↦ toSimpleGraph_connectedComponentMk_eq_iff.mpr
         (hreachJI (toSimpleGraph_reachable_iff.mp p.reachable)))
   have hsurj : Function.Surjective φ := fun C ↦ C.ind fun z ↦
-    ⟨(H.restrict J).toSimpleGraph.connectedComponentMk ⟨z.1, z.2⟩, rfl⟩
+    ⟨(H.restrict J).toSimpleGraph.connectedComponentMk ⟨z.val, z.property⟩, rfl⟩
   have : Finite (H.restrict J).toSimpleGraph.ConnectedComponent := by
     have : Finite V(H.restrict J) := hHVfin
     exact Finite.of_equiv _ (H.restrict J).connectedComponentEquiv
@@ -624,19 +624,23 @@ def deleteEdgesContractEdgesIso (G : Graph α β) {C D : Set β} (hCD : Disjoint
       right_inv := Quotient.ind fun _ ↦ rfl }
   refine
     { vertexEquiv :=
-        { toFun := fun u ↦ ⟨qEquiv u.1, by
-            obtain ⟨x, hx, hxu⟩ := (by simpa using u.2 :
-              ∃ x ∈ V(G), (G.deleteEdges D).contractProj C x = u.1)
+        { toFun := fun u ↦ ⟨qEquiv u.val, by
+            obtain ⟨x, hx, hxu⟩ := (by simpa using u.property :
+              ∃ x ∈ V(G), (G.deleteEdges D).contractProj C x = u.val)
             exact (by simpa using ⟨x, hx, by rw [← hxu]; rfl⟩)⟩
-          invFun := fun v ↦ ⟨qEquiv.symm v.1, by
-            obtain ⟨x, hx, hxv⟩ := (by simpa using v.2 :
-              ∃ x ∈ V(G), G.contractProj C x = v.1)
+          invFun := fun v ↦ ⟨qEquiv.symm v.val, by
+            obtain ⟨x, hx, hxv⟩ := (by simpa using v.property :
+              ∃ x ∈ V(G), G.contractProj C x = v.val)
             exact (by simpa using ⟨x, hx, by rw [← hxv]; rfl⟩)⟩
-          left_inv := fun u ↦ Subtype.ext (qEquiv.left_inv u.1)
-          right_inv := fun v ↦ Subtype.ext (qEquiv.right_inv v.1) }
+          left_inv := fun u ↦ Subtype.ext (qEquiv.left_inv u.val)
+          right_inv := fun v ↦ Subtype.ext (qEquiv.right_inv v.val) }
       edgeEquiv :=
-        { toFun := fun e ↦ ⟨e.1, by obtain ⟨⟨heG, heD⟩, heC⟩ := e.2; exact ⟨⟨heG, heC⟩, heD⟩⟩
-          invFun := fun e ↦ ⟨e.1, by obtain ⟨⟨heG, heC⟩, heD⟩ := e.2; exact ⟨⟨heG, heD⟩, heC⟩⟩
+        { toFun := fun e ↦ ⟨e.val, by
+            obtain ⟨⟨heG, heD⟩, heC⟩ := e.property
+            exact ⟨⟨heG, heC⟩, heD⟩⟩
+          invFun := fun e ↦ ⟨e.val, by
+            obtain ⟨⟨heG, heC⟩, heD⟩ := e.property
+            exact ⟨⟨heG, heD⟩, heC⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_isLink_iff := fun e u v ↦ by
@@ -663,7 +667,7 @@ edge labels. -/
 @[simp]
 theorem coe_deleteEdgesContractEdgesIso_edgeEquiv_apply {C D : Set β} (hCD : Disjoint C D)
     (e : E((G.deleteEdges D).contractEdges C)) :
-    ((G.deleteEdgesContractEdgesIso hCD).edgeEquiv e : β) = e.1 := by
+    ((G.deleteEdgesContractEdgesIso hCD).edgeEquiv e : β) = e.val := by
   rw [deleteEdgesContractEdgesIso]; rfl
 
 /-- Restricting `G` to an arbitrary set `R : Set β` restricts `G.cycleMatroid` to `E(G) ∩ R`. -/

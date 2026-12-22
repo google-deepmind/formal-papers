@@ -124,7 +124,7 @@ private lemma tendstoInDistribution_std_gammaMeasure_nat
       hclt.tendsto.comp (tendsto_add_atTop_nat 1)⟩
   refine ⟨fun m ↦ by fun_prop, aemeasurable_id, ?_⟩
   refine hclt_succ.tendsto.congr fun m ↦ ProbabilityMeasure.toMeasure_injective ?_
-  dsimp only [ProbabilityMeasure.coe_mk]
+  dsimp only [Measure.toProbabilityMeasure, ProbabilityMeasure.coe_mk]
   have hsum_law : μInf.map (fun ω ↦ ∑ j ∈ Finset.range (m + 1), ω j) =
       gammaMeasure ((m + 1 : ℕ) : ℝ) 1 := by
     have hpi : HasLaw (fun ω (j : Fin (m + 1)) ↦ ω j)
@@ -570,18 +570,16 @@ theorem tendstoInDistribution_smirnov_thresholdOrderStat
         measurable_const)
   refine ⟨fun m ↦ (hY_meas m).aemeasurable, hZ.aemeasurable, ?_⟩
   have hlim_eq :
-      (⟨(gaussianReal 0 1).map (fun x : ℝ ↦ x / 1),
-          (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance⟩ :
-        ProbabilityMeasure ℝ) =
-      ⟨P'.map Z, (Measure.isProbabilityMeasure_map_iff hZ.aemeasurable).mpr inferInstance⟩ := by
+      ((gaussianReal 0 1).map (fun x : ℝ ↦ x / 1)).toProbabilityMeasure =
+      (P'.map Z).toProbabilityMeasure := by
     refine ProbabilityMeasure.toMeasure_injective ?_
-    dsimp only [ProbabilityMeasure.coe_mk]
+    dsimp only [Measure.toProbabilityMeasure, ProbabilityMeasure.coe_mk]
     rw [hZ.map_eq, show (fun x : ℝ ↦ x / 1) = id by funext x; exact div_one x, Measure.map_id]
   rw [← hlim_eq]
   refine hW_clt.tendsto.congr' ?_
   filter_upwards [hkn, hb_eq] with m hm hbm
   refine ProbabilityMeasure.toMeasure_injective ?_
-  dsimp only [ProbabilityMeasure.coe_mk, Q, W, A, S, a]
+  dsimp only [Measure.toProbabilityMeasure, ProbabilityMeasure.coe_mk, Q, W, A, S, a]
   rw [hbm]
   exact (smirnov_gamma_quotient_law_eq hindep hident hmeas hcont hm.1 hm.2).symm
 

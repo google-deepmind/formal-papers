@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Probability.Ergodic.StationaryProcess
+public import PaperLib.Probability.ExtendedExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 import PaperLib.Probability.Ergodic.SubadditiveCocycle
@@ -44,9 +45,14 @@ limits), and concrete benchmark/sharpness witnesses are provided in
   `ProbabilityTheory.liggettRealConstant`.
 - `ProbabilityTheory.IsLiggettSubadditiveArray.ae_limsup_div_le_liggettTimeConstant`,
   `ProbabilityTheory.IsLiggettSubadditiveArray.ae_tendsto_div_liggettTimeConstant`.
+
+## References
+
+* Lucas Leproult, Maria Eulália Vares, *Critical oriented percolation enhanced along random
+  supercritical horizontal lines*, arXiv:2610.18312 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function MeasureTheory Set
 open scoped ENNReal Topology
@@ -64,7 +70,7 @@ measure `P` if `X m n` is measurable for `m < n`, `max (X 0 1 ω) 0` is `P`-inte
 `X 0 n ≤ X 0 m + X m n` holds `P`-a.e. for `0 < m < n`, every shifted row `(X m (m + (k + 1)))_k`
 has the same pushforward law as `(X 0 (k + 1))_k`, and every diagonal block sequence
 `j ↦ X (j * k) ((j + 1) * k)` (`k > 0`) is strictly stationary and ergodic under `P`. -/
-def IsLiggettSubadditiveArray (X : ℕ → ℕ → Ω → ℝ) (P : Measure Ω) : Prop :=
+@[expose] def IsLiggettSubadditiveArray (X : ℕ → ℕ → Ω → ℝ) (P : Measure Ω) : Prop :=
   (∀ {m n : ℕ}, m < n → Measurable (X m n)) ∧
     Integrable (fun ω ↦ max (X 0 1 ω) 0) P ∧
     (∀ {m n : ℕ}, 0 < m → m < n → ∀ᵐ ω ∂P, X 0 n ω ≤ X 0 m ω + X m n ω) ∧
@@ -180,16 +186,46 @@ theorem IsLiggettSubadditiveArray.of_iIndepFun_blocks {X : ℕ → ℕ → Ω �
   exact ⟨herg.isStationaryProcess, herg⟩
 
 /-- Extended expectation $\widetilde{\mathbb{E}}[f] := \int f^+ \, dP - \int^- f^- \, dP \in
-[-\infty, \infty)$ of a real-valued function `f : Ω → ℝ` whose positive part has finite integral. -/
+[-\infty, \infty)$ of a real-valued function `f : Ω → ℝ` whose positive part has finite integral,
+factored onto `ProbabilityTheory.extendedExpectation`. -/
 def liggettExtendedExpectation (f : Ω → ℝ) (P : Measure Ω) : EReal :=
-  ((∫ ω, max (f ω) 0 ∂P : ℝ) : EReal) -
-    ((∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P : ℝ≥0∞) : EReal)
+  letI := Classical.propDecidable
+  if Integrable (fun ω ↦ max (f ω) 0) P then extendedExpectation P f
+  else extendedExpectation P (fun ω ↦ min (f ω) 0)
+
+/-- When `max (f ω) 0` is `P`-integrable, `liggettExtendedExpectation f P` coincides with
+`extendedExpectation P f`. -/
+lemma liggettExtendedExpectation_eq_extendedExpectation {f : Ω → ℝ} {P : Measure Ω}
+    (hf : Integrable (fun ω ↦ max (f ω) 0) P) :
+    liggettExtendedExpectation f P = extendedExpectation P f := by
+  classical
+  simp [liggettExtendedExpectation, hf]
 
 /-- Definitional expansion of `liggettExtendedExpectation`. -/
 lemma liggettExtendedExpectation_def (f : Ω → ℝ) (P : Measure Ω) :
     liggettExtendedExpectation f P =
       ((∫ ω, max (f ω) 0 ∂P : ℝ) : EReal) -
-        ((∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P : ℝ≥0∞) : EReal) := rfl
+        ((∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P : ℝ≥0∞) : EReal) := by
+  classical
+  by_cases hf : Integrable (fun ω ↦ max (f ω) 0) P
+  · have hpos_int :
+        ∫⁻ ω, ENNReal.ofReal (max (f ω) 0) ∂P = ENNReal.ofReal (∫ ω, max (f ω) 0 ∂P) :=
+      (ofReal_integral_eq_lintegral_ofReal hf (Eventually.of_forall fun _ ↦ le_max_right _ _)).symm
+    have hpos_nn : 0 ≤ ∫ ω, max (f ω) 0 ∂P := integral_nonneg fun _ ↦ le_max_right _ _
+    rw [liggettExtendedExpectation_eq_extendedExpectation hf,
+      extendedExpectation_eq_posPart_sub_negPart, hpos_int, EReal.coe_ennreal_ofReal,
+      max_eq_left hpos_nn]
+  · have hpos_zero : ∀ ω, max (min (f ω) 0) 0 = 0 := fun ω ↦ by simp
+    have hneg_eq : ∀ ω, max (-min (f ω) 0) 0 = max (-f ω) 0 := fun ω ↦ by
+      rcases le_total (f ω) 0 with h | h <;> simp [h]
+    have hite :
+        liggettExtendedExpectation f P = extendedExpectation P (fun ω ↦ min (f ω) 0) := by
+      classical
+      simp [liggettExtendedExpectation, hf]
+    rw [hite, extendedExpectation_eq_posPart_sub_negPart]
+    simp_rw [hpos_zero, hneg_eq]
+    simp only [ENNReal.ofReal_zero, lintegral_zero, EReal.coe_ennreal_zero,
+      integral_undef hf, EReal.coe_zero]
 
 /-- The *Liggett asymptotic time constant*
 $\gamma(X, P) := \inf_{n \in \mathbb{N}} \widetilde{\mathbb{E}}[X_{0, n+1}] / (n + 1) \in
@@ -200,11 +236,12 @@ def liggettTimeConstant (X : ℕ → ℕ → Ω → ℝ) (P : Measure Ω) : ERea
 /-- Definitional expansion of `liggettTimeConstant`. -/
 lemma liggettTimeConstant_def (X : ℕ → ℕ → Ω → ℝ) (P : Measure Ω) :
     liggettTimeConstant X P =
-      ⨅ n : ℕ, liggettExtendedExpectation (X 0 (n + 1)) P / ((n + 1 : ℕ) : EReal) := rfl
+      ⨅ n : ℕ, liggettExtendedExpectation (X 0 (n + 1)) P / ((n + 1 : ℕ) : EReal) :=
+  liggettTimeConstant.eq_def X P
 
 /-- Finite real projection `(liggettTimeConstant X P).toReal` of the Liggett asymptotic time
 constant, meaningful when `liggettTimeConstant X P ≠ ⊥`. -/
-def liggettRealConstant (X : ℕ → ℕ → Ω → ℝ) (P : Measure Ω) : ℝ :=
+@[expose] def liggettRealConstant (X : ℕ → ℕ → Ω → ℝ) (P : Measure Ω) : ℝ :=
   (liggettTimeConstant X P).toReal
 
 /-- Definitional expansion of `liggettRealConstant`. -/
@@ -236,22 +273,8 @@ expectation `((∫ ω, f ω ∂P : ℝ) : EReal)`. -/
 theorem liggettExtendedExpectation_eq_coe_integral {f : Ω → ℝ} {P : Measure Ω}
     (hf : Integrable f P) :
     liggettExtendedExpectation f P = ((∫ ω, f ω ∂P : ℝ) : EReal) := by
-  have hpos_int : Integrable (fun ω ↦ max (f ω) 0) P := hf.sup (integrable_zero _ _ _)
-  have hneg_int : Integrable (fun ω ↦ max (-f ω) 0) P := hf.neg.sup (integrable_zero _ _ _)
-  have hlint : ∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P =
-      ENNReal.ofReal (∫ ω, max (-f ω) 0 ∂P) :=
-    (ofReal_integral_eq_lintegral_ofReal hneg_int
-      (Eventually.of_forall fun _ ↦ le_max_right _ _)).symm
-  have hneg_nn : 0 ≤ ∫ ω, max (-f ω) 0 ∂P := integral_nonneg fun _ ↦ le_max_right _ _
-  rw [liggettExtendedExpectation_def, hlint, EReal.coe_ennreal_ofReal,
-    max_eq_left hneg_nn, ← EReal.coe_sub]
-  congr 1
-  rw [← integral_sub hpos_int hneg_int]
-  refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
-  dsimp only [Pi.sub_apply]
-  rcases le_total 0 (f ω) with h0 | h0
-  · rw [max_eq_left h0, max_eq_right (neg_nonpos.mpr h0), sub_zero]
-  · rw [max_eq_right h0, max_eq_left (neg_nonneg.mpr h0)]; ring
+  rw [liggettExtendedExpectation_eq_extendedExpectation hf.pos_part]
+  exact extendedExpectation_of_integrable hf
 
 end Definitions
 
@@ -264,18 +287,10 @@ lintegral. -/
 lemma integrable_of_measurable_posPart_and_lintegral_negPart {f : Ω → ℝ}
     (hf_meas : Measurable f) (hf_pos : Integrable (fun ω ↦ max (f ω) 0) P)
     (hf_neg : ∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P ≠ ⊤) :
-    Integrable f P := by
-  have hneg_int : Integrable (fun ω ↦ max (-f ω) 0) P := by
-    refine ⟨(hf_meas.neg.max measurable_const).aestronglyMeasurable, ?_⟩
-    have hfi := hasFiniteIntegral_iff_ofReal (μ := P) (f := fun ω ↦ max (-f ω) 0)
-      (Eventually.of_forall fun _ ↦ le_max_right _ _)
-    exact hfi.mpr (Ne.lt_top hf_neg)
-  have heq : f = fun ω ↦ max (f ω) 0 - max (-f ω) 0 := by
-    ext ω
-    rcases le_total 0 (f ω) with h0 | h0
-    · rw [max_eq_left h0, max_eq_right (neg_nonpos.mpr h0), sub_zero]
-    · rw [max_eq_right h0, max_eq_left (neg_nonneg.mpr h0)]; ring
-  exact heq ▸ hf_pos.sub hneg_int
+    Integrable f P :=
+  integrable_of_aemeasurable_posPart_and_lintegral_negPart hf_meas.aemeasurable hf_pos <| by
+    simpa only [show ∀ x : ℝ, ENNReal.ofReal (max (-x) 0) = ENNReal.ofReal (-x) from fun x ↦ by
+      rcases le_total (-x) 0 with h | h <;> simp [h]] using hf_neg
 
 /-- Positive part of unit-step `X i (i + 1)` is `P`-integrable with constant expectation. -/
 lemma integrable_posPart_unit (hX : IsLiggettSubadditiveArray X P) (i : ℕ) :
@@ -963,13 +978,10 @@ lemma liggettExtendedExpectation_le_integral_of_ae_le {f R : Ω → ℝ}
     (hf_meas : Measurable f) (hf_pos : Integrable (fun ω ↦ max (f ω) 0) P)
     (hR_int : Integrable R P) (hle : ∀ᵐ ω ∂P, f ω ≤ R ω) :
     liggettExtendedExpectation f P ≤ ((∫ ω, R ω ∂P : ℝ) : EReal) := by
-  by_cases htop : ∫⁻ ω, ENNReal.ofReal (max (-f ω) 0) ∂P = ⊤
-  · rw [liggettExtendedExpectation_def, htop, EReal.coe_ennreal_top, sub_eq_add_neg,
-      EReal.neg_top, EReal.add_bot]
-    exact bot_le
-  · have hf_int := integrable_of_measurable_posPart_and_lintegral_negPart hf_meas hf_pos htop
-    rw [liggettExtendedExpectation_eq_coe_integral hf_int, EReal.coe_le_coe_iff]
-    exact integral_mono_ae hf_int hR_int hle
+  have _ := hf_meas
+  rw [liggettExtendedExpectation_eq_extendedExpectation hf_pos,
+    ← extendedExpectation_of_integrable hR_int]
+  exact extendedExpectation_mono_ae hle
 
 private lemma liggettTimeConstant_le_integral_rowTrunc [IsProbabilityMeasure P]
     (hX : IsLiggettSubadditiveArray X P) (M : ℕ) :

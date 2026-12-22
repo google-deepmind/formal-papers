@@ -79,12 +79,14 @@ private theorem real_exp_neg_two_mul_le_one_sub {t : ℝ} (ht0 : 0 ≤ t) (ht1 :
 private theorem norm_weierstrassFactorOne_le_exp_rpow {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2)
     (w : ℂ) : ‖Complex.weierstrassFactor 1 w‖ ≤ Real.exp (3 * ‖w‖ ^ p) := by
   rcases le_or_gt ‖w‖ 1 with hw | hw
-  · refine (Complex.norm_weierstrassFactor_one_le_exp_sq w).trans (Real.exp_le_exp.mpr ?_)
-    gcongr
-    rcases eq_or_ne w 0 with rfl | hw0
-    · simp [show p ≠ 0 by linarith]
-    · rw [← Real.rpow_two]
-      exact Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.mpr hw0) hw hp2
+  · refine (Complex.norm_weierstrassFactor_le_exp 1 w).trans (Real.exp_le_exp.mpr ?_)
+    have hpow : ‖w‖ ^ (1 + 1 : ℕ) ≤ ‖w‖ ^ p := by
+      rcases eq_or_ne w 0 with rfl | hw0
+      · simp [show p ≠ 0 by linarith]
+      · rw [← Real.rpow_natCast, show ((1 + 1 : ℕ) : ℝ) = 2 by norm_num]
+        exact Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.mpr hw0) hw hp2
+    have hcoeff : ((1 : ℕ) : ℝ) + 1 ≤ 3 := by norm_num
+    exact mul_le_mul hcoeff hpow (by positivity) (by positivity)
   · refine (Complex.norm_weierstrassFactor_one_le_exp w).trans (Real.exp_le_exp.mpr ?_)
     have hpow : ‖w‖ ≤ ‖w‖ ^ p := by simpa using Real.rpow_le_rpow_of_exponent_le hw.le hp1
     linarith [norm_nonneg w]
@@ -519,7 +521,7 @@ theorem orderLE_canonicalProductOne {f : ℂ → ℂ} (hf : Differentiable ℂ f
               pow_le_pow_left₀ (norm_nonneg _)
                 (norm_weierstrassFactorOne_le_exp_rpow hp1.le hp2 (z / ρ)) _
           _ = Real.exp ((analyticOrderNatAt f ρ : ℝ) * (3 * (‖z‖ ^ p * ‖ρ‖ ^ (-p)))) := by
-              rw [← Real.exp_nat_mul, hdiv_rpow]
+              rw [← Real.exp_natCast_mul, hdiv_rpow]
           _ = Real.exp (3 * ‖z‖ ^ p * ((analyticOrderNatAt f ρ : ℝ) * ‖ρ‖ ^ (-p))) := by ring_nf
     calc ∏ ρ ∈ s, ‖canonicalFactor f ρ z‖
         ≤ ∏ ρ ∈ s, Real.exp (3 * ‖z‖ ^ p *
@@ -605,7 +607,7 @@ private theorem norm_outer_canonicalProductOne_ge {f₀ : ℂ → ℂ} {p r : �
     · simp [canonicalFactor, hm]
     · have hρ0 : (ρ : ℂ) ≠ 0 := fun h ↦ hm (h ▸ hm0)
       have hρpos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr hρ0
-      have hρfar : 4 * r ≤ ‖(ρ : ℂ)‖ := hfar ρ ρ.2 hm
+      have hρfar : 4 * r ≤ ‖(ρ : ℂ)‖ := hfar ρ ρ.property hm
       have hw14 : ‖z / (ρ : ℂ)‖ ≤ 1 / 4 := by
         rw [norm_div, hz_norm, div_le_div_iff₀ hρpos (by norm_num : (0 : ℝ) < 4)]; linarith
       have hwpos : 0 < ‖z / (ρ : ℂ)‖ := by rw [norm_div, hz_norm]; exact div_pos hrpos hρpos
@@ -622,7 +624,7 @@ private theorem norm_outer_canonicalProductOne_ge {f₀ : ℂ → ℂ} {p r : �
       simp only [canonicalFactor, ite_eq_right hρ0, norm_pow]
       calc Real.exp (-6 * r ^ p * ((analyticOrderNatAt f₀ ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-p)))
           = (Real.exp (-6 * (r ^ p * ‖(ρ : ℂ)‖ ^ (-p)))) ^ analyticOrderNatAt f₀ ρ := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ ‖Complex.weierstrassFactor 1 (z / (ρ : ℂ))‖ ^ analyticOrderNatAt f₀ ρ :=
               pow_le_pow_left₀ (Real.exp_nonneg _) hwf _
   have hsum_le : ∑ ρ ∈ t, (analyticOrderNatAt f₀ ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-p) ≤
@@ -799,7 +801,7 @@ private theorem exists_circle_lower_bound_canonicalProductOne {f₀ : ℂ → �
     calc Real.exp (-((analyticOrderNatAt f₀ ρ : ℝ) *
             (4 ^ (p - 1) * r ^ p * ‖ρ‖ ^ (-p) + Real.log (C₂ * R ^ q))))
         = (Real.exp (-(4 ^ (p - 1) * r ^ p * ‖ρ‖ ^ (-p) + Real.log (C₂ * R ^ q)))) ^
-            analyticOrderNatAt f₀ ρ := by rw [← Real.exp_nat_mul]; congr 1; ring
+            analyticOrderNatAt f₀ ρ := by rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ ‖Complex.weierstrassFactor 1 (z / ρ)‖ ^ analyticOrderNatAt f₀ ρ :=
             pow_le_pow_left₀ (Real.exp_nonneg _) hwf _
   have hlog_le : Real.log (C₂ * R ^ q) ≤ (C₂ ^ δ / δ) * R ^ (p - q) := by
@@ -1157,102 +1159,6 @@ theorem re_logDeriv_sub_re_logDeriv_hadamard_orderOne {f : ℂ → ℂ} (hf : Di
 
 /-! ### Functional-equation specialization for `AnalyticLFunctionData` -/
 
-/-- The entire completion of the dual card is the conjugate reflection of the entire completion. -/
-theorem entireCompletion_dual_eq {d : AnalyticLFunctionData} (hmc : d.HasMeromorphicContinuation)
-    (s : ℂ) : d.dual.entireCompletion s = conj (d.entireCompletion (conj s)) := by
-  have hpoly (z : ℂ) : d.dual.polarPolynomial.eval z = conj (d.polarPolynomial.eval (conj z)) := by
-    rw [AnalyticLFunctionData.polarPolynomial_eval, AnalyticLFunctionData.polarPolynomial_eval,
-      map_prod]
-    refine Finset.prod_bij (fun p _ ↦ conj p) (fun p hp ↦ by simpa using hp)
-      (fun _ _ _ _ h ↦ (starRingEnd ℂ).injective h)
-      (fun q hq ↦ ⟨conj q, by simpa using hq, Complex.conj_conj q⟩)
-      (fun p _ ↦ by simp [AnalyticLFunctionData.dual_polarOrder_apply])
-  have hcont : Continuous (fun z : ℂ ↦ conj (d.entireCompletion (conj z))) :=
-    Complex.continuous_conj.comp
-      (hmc.differentiable_entireCompletion.continuous.comp Complex.continuous_conj)
-  have heq := hmc.dual.entireCompletion_unique hcont fun z hz ↦ by
-    have hz' : d.polarOrder (conj z) = 0 := by simpa using hz
-    rw [hmc.entireCompletion_eq hz', map_mul, ← hpoly z, AnalyticLFunctionData.dual_completed_apply]
-  exact (congrFun heq s).symm
-
-/-- Functional equation for the repaired entire completion `d.entireCompletion`. -/
-theorem entireCompletion_one_sub {d : AnalyticLFunctionData} (hmc : d.HasMeromorphicContinuation)
-    (hfe : d.HasFunctionalEquation) (s : ℂ) :
-    d.entireCompletion (1 - s) =
-      ((-1 : ℂ) ^ (∑ p ∈ d.polarOrder.support, d.polarOrder p) * d.rootNumber) *
-        d.dual.entireCompletion s := by
-  set deg : ℕ := ∑ p ∈ d.polarOrder.support, d.polarOrder p
-  have hord1 (z : ℂ) : d.polarOrder (1 - z) = d.dual.polarOrder z := by
-    rw [AnalyticLFunctionData.dual_polarOrder_apply]
-    simpa [Complex.conj_conj] using hfe.polarOrder_one_sub_conj (conj z)
-  have hpoly (z : ℂ) :
-      d.polarPolynomial.eval (1 - z) = (-1 : ℂ) ^ deg * d.dual.polarPolynomial.eval z := by
-    rw [AnalyticLFunctionData.polarPolynomial_eval, AnalyticLFunctionData.polarPolynomial_eval]
-    have hbij : ∏ p ∈ d.polarOrder.support, (1 - z - p) ^ d.polarOrder p =
-        ∏ q ∈ d.dual.polarOrder.support, (-(z - q)) ^ d.dual.polarOrder q := by
-      refine Finset.prod_bij (fun p _ ↦ 1 - p) ?_ (fun _ _ _ _ h ↦ sub_right_injective h) ?_ ?_
-      · intro p hp
-        simp only [Finsupp.mem_support_iff, ← hord1, sub_sub_cancel] at hp ⊢; exact hp
-      · intro q hq
-        refine ⟨1 - q, ?_, sub_sub_cancel 1 q⟩
-        simp only [Finsupp.mem_support_iff, hord1] at hq ⊢; exact hq
-      · intro p _
-        rw [← hord1, sub_sub_cancel]; congr 1; ring
-    have hdeg : ∑ q ∈ d.dual.polarOrder.support, d.dual.polarOrder q = deg :=
-      Finset.sum_bij (fun q _ ↦ conj q) (fun q hq ↦ by simpa using hq)
-        (fun _ _ _ _ h ↦ (starRingEnd ℂ).injective h)
-        (fun p hp ↦ ⟨conj p, by simpa using hp, Complex.conj_conj p⟩)
-        (fun q _ ↦ by simp [AnalyticLFunctionData.dual_polarOrder_apply])
-    rw [hbij, ← hdeg, ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun q _ ↦ by rw [← mul_pow, neg_one_mul]
-  have hcontL : Continuous (fun z : ℂ ↦ d.entireCompletion (1 - z)) :=
-    hmc.differentiable_entireCompletion.continuous.comp (continuous_const.sub continuous_id)
-  have hcontR : Continuous (fun z : ℂ ↦ ((-1 : ℂ) ^ deg * d.rootNumber) *
-      d.dual.entireCompletion z) :=
-    continuous_const.mul hmc.dual.differentiable_entireCompletion.continuous
-  have hfin : (d.dual.polarOrder.support : Set ℂ).Finite := d.dual.polarOrder.support.finite_toSet
-  have hev : (fun z : ℂ ↦ d.entireCompletion (1 - z)) =ᶠ[𝓝[≠] s]
-      fun z : ℂ ↦ ((-1 : ℂ) ^ deg * d.rootNumber) * d.dual.entireCompletion z := by
-    filter_upwards [nhdsNE_of_nhdsNE_sdiff_finite (x := s) univ_mem hfin.to_subtype] with z hz
-    have hz0 : d.dual.polarOrder z = 0 := by simpa using hz.2
-    have h1z0 : d.polarOrder (1 - z) = 0 := (hord1 z).trans hz0
-    have hconj0 : d.polarOrder (1 - conj (1 - z)) = 0 := by
-      rw [hfe.polarOrder_one_sub_conj, h1z0]
-    rw [hmc.entireCompletion_eq h1z0, hmc.dual.entireCompletion_eq hz0, hpoly z,
-      hfe.completed_eq (1 - z) h1z0 hconj0, sub_sub_cancel]
-    ring
-  exact ((hcontL.continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
-    hcontR.continuousAt).mp hev).eq_of_nhds
-
-/-- Conjugate-reflected functional equation for `d.entireCompletion`. -/
-theorem entireCompletion_one_sub_conj {d : AnalyticLFunctionData}
-    (hmc : d.HasMeromorphicContinuation) (hfe : d.HasFunctionalEquation) (s : ℂ) :
-    d.entireCompletion (1 - conj s) =
-      ((-1 : ℂ) ^ (∑ p ∈ d.polarOrder.support, d.polarOrder p) * d.rootNumber) *
-        conj (d.entireCompletion s) := by
-  rw [entireCompletion_one_sub hmc hfe (conj s), entireCompletion_dual_eq hmc (conj s),
-    Complex.conj_conj]
-
-/-- Functional-equation symmetry of the logarithmic derivative of `d.entireCompletion`. -/
-theorem logDeriv_entireCompletion_one_sub_conj {d : AnalyticLFunctionData}
-    (hmc : d.HasMeromorphicContinuation) (hfe : d.HasFunctionalEquation) (s : ℂ) :
-    logDeriv d.entireCompletion (1 - conj s) = -conj (logDeriv d.entireCompletion s) := by
-  have hc_ne : (-1 : ℂ) ^ (∑ p ∈ d.polarOrder.support, d.polarOrder p) * d.rootNumber ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ (by norm_num))
-      (norm_ne_zero_iff.mp (by simp [hfe.norm_rootNumber]))
-  have h1 (z : ℂ) : logDeriv d.entireCompletion (1 - z) = -logDeriv d.dual.entireCompletion z := by
-    have hsub : logDeriv (fun w : ℂ ↦ d.entireCompletion (1 - w)) z =
-        -logDeriv d.entireCompletion (1 - z) := by
-      rw [logDeriv_apply, logDeriv_apply, deriv_comp_const_sub, neg_div]
-    rw [← neg_neg (logDeriv d.entireCompletion (1 - z)), ← hsub,
-      funext (entireCompletion_one_sub hmc hfe), logDeriv_const_mul z _ hc_ne]
-  have h2 : logDeriv d.dual.entireCompletion (conj s) = conj (logDeriv d.entireCompletion s) := by
-    have hdual : d.dual.entireCompletion = conj ∘ d.entireCompletion ∘ conj :=
-      funext (entireCompletion_dual_eq hmc)
-    rw [hdual, logDeriv_apply, logDeriv_apply, deriv_conj_conj]
-    simp
-  rw [h1 (conj s), h2]
-
 /-- If all zeros of an order-at-most-one entire function `f` with `f 0 ≠ 0` lie in a vertical
 strip `|Re ρ| ≤ M`, then `∑' ρ, analyticOrderNatAt f ρ * Re (ρ⁻¹)` converges absolutely. -/
 theorem summable_re_inv_of_bdd_re {f : ℂ → ℂ} (hf : Differentiable ℂ f) (hf0 : f 0 ≠ 0)
@@ -1303,7 +1209,7 @@ theorem re_hadamardB_eq_neg_tsum {d : AnalyticLFunctionData} {A B : ℂ}
   have hm0 : analyticOrderNatAt d.entireCompletion 0 = 0 := by
     rw [analyticOrderNatAt, (hf.analyticAt 0).analyticOrderAt_eq_zero.mpr h0]; simp
   have h1_ne : d.entireCompletion 1 ≠ 0 := by
-    have hsym := entireCompletion_one_sub_conj hmc hfe 0
+    have hsym := hfe.entireCompletion_one_sub_conj hmc 0
     simp only [map_zero, sub_zero] at hsym
     rw [hsym]
     exact mul_ne_zero
@@ -1315,7 +1221,7 @@ theorem re_hadamardB_eq_neg_tsum {d : AnalyticLFunctionData} {A B : ℂ}
       else (analyticOrderNatAt d.entireCompletion ρ : ℂ) * ((0 - ρ)⁻¹ + ρ⁻¹)) = 0 :=
     (tsum_congr fun ρ ↦ by by_cases hρ : ρ = 0 <;> simp [hρ]).trans tsum_zero
   rw [hm0, Nat.cast_zero, zero_mul, zero_add, hsum0, add_zero] at hld0
-  have hfe0 := logDeriv_entireCompletion_one_sub_conj hmc hfe 0
+  have hfe0 := hfe.logDeriv_entireCompletion_one_sub_conj hmc 0
   simp only [map_zero, sub_zero, logDeriv_apply] at hfe0
   rw [hld0] at hfe0
   have hre1_fe : (deriv d.entireCompletion 1 / d.entireCompletion 1).re = -B.re := by

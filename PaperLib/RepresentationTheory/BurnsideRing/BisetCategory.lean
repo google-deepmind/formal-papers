@@ -29,6 +29,11 @@ five-factor decomposition of transitive bisets via Goursat's lemma.
   `BurnsideRing.boucSndKer`, `BurnsideRing.boucQuotEquiv`,
   `BurnsideRing.basis_eq_elementary_comp`, `BurnsideRing.exists_elementary_comp_eq_basis`: Goursat
   data and Bouc's five-factor decomposition lemma.
+
+## References
+
+* Ibrahima Tounkara, *Simplicial Burnside ring*, arXiv:2109.12620 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -393,13 +398,13 @@ private def quotientConjEquiv {P : Type*} [Group P] {L₁ L₂ : Subgroup P} (p�
     have hmem := QuotientGroup.leftRel_apply.mp hab
     rw [← hp, Subgroup.mem_pointwise_smul_iff_inv_smul_mem] at hmem
     simpa [MulAut.conj_symm_apply, mul_assoc] using hmem
-  left_inv q := Quotient.inductionOn' q fun g ↦ by simp [Quotient.lift_mk]
-  right_inv q := Quotient.inductionOn' q fun g ↦ by simp [Quotient.lift_mk]
+  left_inv q := Quotient.inductionOn q fun g ↦ by simp [Quotient.lift_mk]
+  right_inv q := Quotient.inductionOn q fun g ↦ by simp [Quotient.lift_mk]
 
 private lemma isEquivariant_quotientConjEquiv {P : Type*} [Group P] {L₁ L₂ : Subgroup P} (p₀ : P)
     (hp : MulAut.conj p₀ • L₁ = L₂) : MulAction.IsEquivariant P (quotientConjEquiv p₀ hp) :=
   MulAction.isEquivariant_iff.mpr fun p q ↦
-    Quotient.inductionOn' q fun g ↦ congrArg QuotientGroup.mk (mul_assoc p g p₀⁻¹)
+    Quotient.inductionOn q fun g ↦ congrArg QuotientGroup.mk (mul_assoc p g p₀⁻¹)
 
 private lemma ofMulAction_sigma {P : Type*} [Group P] [Finite P] {ι : Type*} [Fintype ι]
     (Y : ι → Type*) [∀ i, MulAction P (Y i)] [∀ i, Finite (Y i)] :
@@ -418,7 +423,7 @@ private lemma isEquivariant_selfEquivSigmaOrbitsQuotientStabilizer {P : Type*} [
   have hsymm : MulAction.IsEquivariant P
       (MulAction.selfEquivSigmaOrbitsQuotientStabilizer P X).symm :=
     MulAction.isEquivariant_iff.mpr fun p ⟨ω, q⟩ ↦
-      Quotient.inductionOn' q fun g ↦ mul_smul p g ω.out
+      Quotient.inductionOn q fun g ↦ mul_smul p g ω.out
   exact MulAction.IsEquivariant.symm hsymm
 
 private lemma mk_eq_mk_one_iff {P : Type*} [Group P] {M : Subgroup P} {p : P} :
@@ -594,7 +599,7 @@ theorem ofBiset_eq_basis_of_isTransitiveBiset [Finite H] [Finite G] {U : Type*} 
     (Equiv.mk (fun x ↦ ⟨x, hmem_orb x⟩) Subtype.val (fun _ ↦ rfl) fun ⟨_, _⟩ ↦ rfl).trans
       (MulAction.orbitEquivQuotientStabilizer (H × G) x₀)
   have he₁_symm : MulAction.IsEquivariant (H × G) e₁.symm :=
-    MulAction.isEquivariant_iff.mpr fun p q ↦ Quotient.inductionOn' q fun p' ↦ mul_smul p p' x₀
+    MulAction.isEquivariant_iff.mpr fun p q ↦ Quotient.inductionOn q fun p' ↦ mul_smul p p' x₀
   rw [ofBiset_def, basis_def, BurnsideRing.ofMulAction_congr e₁ he₁_symm.symm,
     BurnsideRing.ofMulAction_quotient, hstab]
 
@@ -1454,8 +1459,8 @@ theorem basis_eq_elementary_comp {H G : Type*} [Group H] [Group G] [Finite H] [F
     have hdb_mem : (d, b) ∈ boucSubdirect L := by
       simpa using (boucSubdirect L).mul_mem ((boucSubdirect L).mul_mem hsub hd_mem) hb_mem
     rcases hdb_mem with ⟨⟨⟨h₀, g₀⟩, hL₀⟩, hdb⟩
-    have hh : h₀ = d.1 := congrArg (Subtype.val ∘ Prod.fst) hdb
-    have hg : g₀ = b.1 := congrArg (Subtype.val ∘ Prod.snd) hdb
+    have hh : h₀ = d.val := congrArg (Subtype.val ∘ Prod.fst) hdb
+    have hg : g₀ = b.val := congrArg (Subtype.val ∘ Prod.snd) hdb
     rwa [← hh, ← hg]
 
 /-- Existential statement of Bouc's five-factor decomposition for any $L \le H \times G$. -/

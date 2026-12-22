@@ -55,6 +55,11 @@ covered-arc reversals):
   `Digraph.IsAcyclic.tfae_markovEquiv`
 - `Digraph.chainDigraph`, `Digraph.forkDigraph`, `Digraph.midColliderDigraph`,
   `Digraph.markovEquiv_chainDigraph_forkDigraph_and_not_midColliderDigraph`
+
+## References
+
+* Christine W. Bang, Vanessa Didelez, *Do we become wiser with time? On causal equivalence with
+  tiered background knowledge*, arXiv:2306.01638 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,21 +466,21 @@ theorem IsAcyclic.moralGraph_induce_reverseArc_eq {D : Digraph V} (hD : D.IsAcyc
         rw [E.toSimpleGraphInclusive_reverseArc a b]
       simpa only [toSimpleGraphInclusive_adj_iff', ne_eq, hpq, not_false_eq_true, true_and] using
         hcongr
-    have hne_val : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr huv.1
+    have hne_val : u.val ≠ v.val := Subtype.coe_ne_coe.mpr huv.1
     refine ⟨huv.1, ?_⟩
     rcases huv.2 with h | h | ⟨w, huw, hvw⟩
-    · exact ((hsk_iff u.1 v.1 hne_val).mpr (.inl h)).elim .inl (.inr ∘ .inl)
-    · exact ((hsk_iff u.1 v.1 hne_val).mpr (.inr h)).elim .inl (.inr ∘ .inl)
-    · by_cases huw_ab : u.1 = a ∧ w.1 = b
+    · exact ((hsk_iff u.val v.val hne_val).mpr (.inl h)).elim .inl (.inr ∘ .inl)
+    · exact ((hsk_iff u.val v.val hne_val).mpr (.inr h)).elim .inl (.inr ∘ .inl)
+    · by_cases huw_ab : u.val = a ∧ w.val = b
       · rcases huw_ab with ⟨hu, hw⟩
-        have hva : v.1 ≠ a := hu ▸ hne_val.symm
-        have hvx : E.Adj v.1 u.1 := hu.symm ▸ (hcovE.adj_iff_of_ne hva).mp (hw ▸ hvw)
-        exact ((hsk_iff u.1 v.1 hne_val).mpr (.inr hvx)).elim .inl (.inr ∘ .inl)
-      · by_cases hvw_ab : v.1 = a ∧ w.1 = b
+        have hva : v.val ≠ a := hu ▸ hne_val.symm
+        have hvx : E.Adj v.val u.val := hu.symm ▸ (hcovE.adj_iff_of_ne hva).mp (hw ▸ hvw)
+        exact ((hsk_iff u.val v.val hne_val).mpr (.inr hvx)).elim .inl (.inr ∘ .inl)
+      · by_cases hvw_ab : v.val = a ∧ w.val = b
         · rcases hvw_ab with ⟨hv, hw⟩
-          have hua : u.1 ≠ a := hv ▸ hne_val
-          have hux : E.Adj u.1 v.1 := hv.symm ▸ (hcovE.adj_iff_of_ne hua).mp (hw ▸ huw)
-          exact ((hsk_iff u.1 v.1 hne_val).mpr (.inl hux)).elim .inl (.inr ∘ .inl)
+          have hua : u.val ≠ a := hv ▸ hne_val
+          have hux : E.Adj u.val v.val := hv.symm ▸ (hcovE.adj_iff_of_ne hua).mp (hw ▸ huw)
+          exact ((hsk_iff u.val v.val hne_val).mpr (.inl hux)).elim .inl (.inr ∘ .inl)
         · refine .inr (.inr ⟨w, ?_, ?_⟩)
           · rw [reverseArc_adj_iff_of_isOriented hE.isOriented hcovE.1]
             exact .inr ⟨huw_ab, huw⟩
@@ -495,13 +500,13 @@ theorem IsAcyclic.moralGraph_reverseArc_eq {D : Digraph V} (hD : D.IsAcyclic) {x
   have hsub_ne : (⟨u, trivial⟩ : (Set.univ : Set V)) ≠ ⟨v, trivial⟩ ↔ u ≠ v :=
     Subtype.coe_ne_coe.symm
   have hex_univ : ∀ a b : V,
-      (∃ c : (Set.univ : Set V), (D.reverseArc x y).Adj a c.1 ∧ (D.reverseArc x y).Adj b c.1) ↔
+      (∃ c : (Set.univ : Set V), (D.reverseArc x y).Adj a c.val ∧ (D.reverseArc x y).Adj b c.val) ↔
         ∃ c : V, (D.reverseArc x y).Adj a c ∧ (D.reverseArc x y).Adj b c :=
-    fun _ _ ↦ ⟨fun ⟨c, h1, h2⟩ ↦ ⟨c.1, h1, h2⟩, fun ⟨c, h1, h2⟩ ↦ ⟨⟨c, trivial⟩, h1, h2⟩⟩
+    fun _ _ ↦ ⟨fun ⟨c, h1, h2⟩ ↦ ⟨c.val, h1, h2⟩, fun ⟨c, h1, h2⟩ ↦ ⟨⟨c, trivial⟩, h1, h2⟩⟩
   have hex_univD : ∀ a b : V,
-      (∃ c : (Set.univ : Set V), D.Adj a c.1 ∧ D.Adj b c.1) ↔
+      (∃ c : (Set.univ : Set V), D.Adj a c.val ∧ D.Adj b c.val) ↔
         ∃ c : V, D.Adj a c ∧ D.Adj b c :=
-    fun _ _ ↦ ⟨fun ⟨c, h1, h2⟩ ↦ ⟨c.1, h1, h2⟩, fun ⟨c, h1, h2⟩ ↦ ⟨⟨c, trivial⟩, h1, h2⟩⟩
+    fun _ _ ↦ ⟨fun ⟨c, h1, h2⟩ ↦ ⟨c.val, h1, h2⟩, fun ⟨c, h1, h2⟩ ↦ ⟨⟨c, trivial⟩, h1, h2⟩⟩
   simp only [moralGraph_adj]
   rw [← hsub_ne, ← hex_univ, ← hex_univD]
   exact eq_iff_iff.mp hcongr
@@ -575,7 +580,7 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
       · exact hzx ▸ hxU'
       · exact hsub_ne z hz hzx
     let f : (D'.induce U).moralGraph →g (D'.induce U').moralGraph :=
-      ⟨fun v ↦ ⟨v.1, hUU' v.2⟩, by
+      ⟨fun v ↦ ⟨v.val, hUU' v.property⟩, by
         intro ⟨u, hu⟩ ⟨v, hv⟩ hadj
         rw [moralGraph_adj] at hadj ⊢
         refine ⟨fun h ↦ hadj.1 (Subtype.ext (Subtype.mk.inj h)), ?_⟩
@@ -583,12 +588,13 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
         rcases hadj.2 with h | h | ⟨w, huw, hvw⟩
         · exact .inl h
         · exact .inr (.inl h)
-        · exact .inr (.inr ⟨⟨w.1, hUU' w.2⟩, huw, hvw⟩)⟩
+        · exact .inr (.inr ⟨⟨w.val, hUU' w.property⟩, huw, hvw⟩)⟩
     have hm_eq := hD.moralGraph_induce_reverseArc_eq hcov U
     let p' : (D'.induce U).moralGraph.Walk a b :=
       SimpleGraph.Walk.map
         ⟨id, by intro u v hadj; rwa [hm_eq]⟩ p0
-    obtain ⟨z, hz, hzC⟩ := hsep (a := ⟨a.1, hUU' a.2⟩) haA (b := ⟨b.1, hUU' b.2⟩) hbB (p'.map f)
+    obtain ⟨z, hz, hzC⟩ := hsep (a := ⟨a.val, hUU' a.property⟩) haA (b :=
+        ⟨b.val, hUU' b.property⟩) hbB (p'.map f)
     have hsup_eq : (p'.map f).support = p'.support.map f := SimpleGraph.Walk.support_map f p'
     rw [hsup_eq, List.mem_map] at hz
     rcases hz with ⟨w, hw, rfl⟩
@@ -598,8 +604,8 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
       exact hsup0 ▸ hw
     exact hp0_not w hw0 hzC
   · have hx_not_S : x ∉ A ∪ B ∪ C := fun hxS ↦ hxU' (D'.subset_ancestralClosure _ hxS)
-    have hax : a.1 ≠ x := fun h ↦ hx_not_S (.inl (.inl (h ▸ haA)))
-    have hbx : b.1 ≠ x := fun h ↦ hx_not_S (.inl (.inr (h ▸ hbB)))
+    have hax : a.val ≠ x := fun h ↦ hx_not_S (.inl (.inl (h ▸ haA)))
+    have hbx : b.val ≠ x := fun h ↦ hx_not_S (.inl (.inr (h ▸ hbB)))
     have hyU'_of_xU : x ∈ U → y ∈ U' := by
       rintro ⟨s, hs, hxs⟩
       have hdecomp : ∀ {u v : V}, ReflTransGen D.Adj u v →
@@ -629,9 +635,10 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
     have step_rev : ∀ {p q : V}, D.Adj p q → p ≠ x → D'.Adj p q := fun hpq hpx ↦ by
       rw [reverseArc_adj_iff_of_isOriented hD.isOriented hcov.1]
       exact .inr ⟨fun h ↦ hpx h.1, hpq⟩
-    have hedge_avoid : ∀ {u v : U} (hux : u.1 ≠ x) (hvx : v.1 ≠ x),
+    have hedge_avoid : ∀ {u v : U} (hux : u.val ≠ x) (hvx : v.val ≠ x),
         (D.induce U).moralGraph.Adj u v →
-        (D'.induce U').moralGraph.Adj ⟨u.1, hsub_ne u.1 u.2 hux⟩ ⟨v.1, hsub_ne v.1 v.2 hvx⟩ := by
+        (D'.induce U').moralGraph.Adj ⟨u.val, hsub_ne u.val u.property hux⟩ ⟨v.val, hsub_ne v.val
+            v.property hvx⟩ := by
       intro u v hux hvx hadj
       rw [moralGraph_adj] at hadj ⊢
       refine ⟨fun h ↦ hadj.1 (Subtype.ext (Subtype.mk.inj h)), ?_⟩
@@ -639,15 +646,16 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
       rcases hadj.2 with h | h | ⟨w, huw, hvw⟩
       · exact .inl (step_rev h hux)
       · exact .inr (.inl (step_rev h hvx))
-      · by_cases hwx : w.1 = x
-        · have hxU : x ∈ U := hwx ▸ w.2
+      · by_cases hwx : w.val = x
+        · have hxU : x ∈ U := hwx ▸ w.property
           have hyU' : y ∈ U' := hyU'_of_xU hxU
-          have huw_x : D.Adj u.1 x := hwx ▸ huw
-          have hvw_x : D.Adj v.1 x := hwx ▸ hvw
-          have huy : D'.Adj u.1 y := step_rev ((hcov.adj_iff_of_ne hux).mpr huw_x) hux
-          have hvy : D'.Adj v.1 y := step_rev ((hcov.adj_iff_of_ne hvx).mpr hvw_x) hvx
+          have huw_x : D.Adj u.val x := hwx ▸ huw
+          have hvw_x : D.Adj v.val x := hwx ▸ hvw
+          have huy : D'.Adj u.val y := step_rev ((hcov.adj_iff_of_ne hux).mpr huw_x) hux
+          have hvy : D'.Adj v.val y := step_rev ((hcov.adj_iff_of_ne hvx).mpr hvw_x) hvx
           exact .inr (.inr ⟨⟨y, hyU'⟩, huy, hvy⟩)
-        · exact .inr (.inr ⟨⟨w.1, hsub_ne w.1 w.2 hwx⟩, step_rev huw hux, step_rev hvw hvx⟩)
+        · exact .inr (.inr ⟨⟨w.val, hsub_ne w.val w.property hwx⟩, step_rev huw hux, step_rev hvw
+            hvx⟩)
     have hnot_x_out_ne_y : ∀ {c : V}, c ∈ U → D.Adj x c → c = y := by
       intro c hcU hxc
       by_contra hcy
@@ -657,25 +665,25 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
         rw [reverseArc_adj_iff_of_isOriented hD.isOriented hcov.1]
         exact .inr ⟨fun h ↦ hcy h.2, hxc⟩
       exact hxU' ⟨s, hs, .head hxc' hcs'⟩
-    have hx_nbr_pa_or_y : ∀ {u m : U}, m.1 = x →
-        (D.induce U).moralGraph.Adj u m → u.1 = y ∨ D.Adj u.1 x := by
+    have hx_nbr_pa_or_y : ∀ {u m : U}, m.val = x →
+        (D.induce U).moralGraph.Adj u m → u.val = y ∨ D.Adj u.val x := by
       intro u m hmx hadj
       rw [moralGraph_adj] at hadj
       simp only [induce_adj] at hadj
-      have hux : u.1 ≠ x := fun h ↦ hadj.1 (Subtype.ext (h.trans hmx.symm))
+      have hux : u.val ≠ x := fun h ↦ hadj.1 (Subtype.ext (h.trans hmx.symm))
       rcases hadj.2 with h | h | ⟨c, huc, hmc⟩
       · exact .inr (hmx ▸ h)
-      · exact .inl (hnot_x_out_ne_y u.2 (hmx ▸ h))
-      · have hcy : c.1 = y := hnot_x_out_ne_y c.2 (hmx ▸ hmc)
+      · exact .inl (hnot_x_out_ne_y u.property (hmx ▸ h))
+      · have hcy : c.val = y := hnot_x_out_ne_y c.property (hmx ▸ hmc)
         exact .inr ((hcov.adj_iff_of_ne hux).mp (hcy ▸ huc))
-    have hedge_clique : ∀ {u m v : U} (hm : m.1 = x)
-        (hux : u.1 ≠ x) (hvx : v.1 ≠ x) (huv_ne : u ≠ v),
+    have hedge_clique : ∀ {u m v : U} (hm : m.val = x)
+        (hux : u.val ≠ x) (hvx : v.val ≠ x) (huv_ne : u ≠ v),
         (D.induce U).moralGraph.Adj u m → (D.induce U).moralGraph.Adj m v →
         (D'.induce U').moralGraph.Adj
-          ⟨u.1, hsub_ne u.1 u.2 hux⟩ ⟨v.1, hsub_ne v.1 v.2 hvx⟩ := by
+          ⟨u.val, hsub_ne u.val u.property hux⟩ ⟨v.val, hsub_ne v.val v.property hvx⟩ := by
       intro u m v hm hux hvx huv_ne hum hmv
-      have hyU' : y ∈ U' := hyU'_of_xU (hm ▸ m.2)
-      have huv_val : u.1 ≠ v.1 := fun h ↦ huv_ne (Subtype.ext h)
+      have hyU' : y ∈ U' := hyU'_of_xU (hm ▸ m.property)
+      have huv_val : u.val ≠ v.val := fun h ↦ huv_ne (Subtype.ext h)
       rw [moralGraph_adj]
       refine ⟨fun h ↦ huv_val (Subtype.mk.inj h), ?_⟩
       simp only [induce_adj]
@@ -683,21 +691,21 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
       have hv' := hx_nbr_pa_or_y hm hmv.symm
       rcases hu' with huy | hux_adj <;> rcases hv' with hvy | hvx_adj
       · exact (huv_val (huy.trans hvy.symm)).elim
-      · have hv_rev : D'.Adj v.1 u.1 :=
+      · have hv_rev : D'.Adj v.val u.val :=
           huy ▸ step_rev ((hcov.adj_iff_of_ne hvx).mpr hvx_adj) hvx
         exact .inr (.inl hv_rev)
-      · have hu_rev : D'.Adj u.1 v.1 :=
+      · have hu_rev : D'.Adj u.val v.val :=
           hvy ▸ step_rev ((hcov.adj_iff_of_ne hux).mpr hux_adj) hux
         exact .inl hu_rev
-      · have huy_rev : D'.Adj u.1 y := step_rev ((hcov.adj_iff_of_ne hux).mpr hux_adj) hux
-        have hvy_rev : D'.Adj v.1 y := step_rev ((hcov.adj_iff_of_ne hvx).mpr hvx_adj) hvx
+      · have huy_rev : D'.Adj u.val y := step_rev ((hcov.adj_iff_of_ne hux).mpr hux_adj) hux
+        have hvy_rev : D'.Adj v.val y := step_rev ((hcov.adj_iff_of_ne hvx).mpr hvx_adj) hvx
         exact .inr (.inr ⟨⟨y, hyU'⟩, huy_rev, hvy_rev⟩)
     have hsplice : ∀ (n : ℕ) {u v : U} (p : (D.induce U).moralGraph.Walk u v),
-        p.length ≤ n → p.IsPath → ∀ (hux : u.1 ≠ x) (hvx : v.1 ≠ x),
-        (∀ z ∈ p.support, z.1 ∉ C) →
+        p.length ≤ n → p.IsPath → ∀ (hux : u.val ≠ x) (hvx : v.val ≠ x),
+        (∀ z ∈ p.support, z.val ∉ C) →
         ∃ q : (D'.induce U').moralGraph.Walk
-            ⟨u.1, hsub_ne u.1 u.2 hux⟩ ⟨v.1, hsub_ne v.1 v.2 hvx⟩,
-          ∀ z ∈ q.support, z.1 ∉ C := by
+            ⟨u.val, hsub_ne u.val u.property hux⟩ ⟨v.val, hsub_ne v.val v.property hvx⟩,
+          ∀ z ∈ q.support, z.val ∉ C := by
       intro n
       induction n using Nat.strong_induction_on with
       | _ n ih =>
@@ -709,7 +717,7 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
           rw [hz]
           exact hpC u (SimpleGraph.Walk.start_mem_support _)
         | @cons _ m _ h₁ q₁ =>
-          by_cases hmx : m.1 = x
+          by_cases hmx : m.val = x
           · cases q₁ with
             | nil => exact (hvx hmx).elim
             | @cons _ w _ h₂ q₂ =>
@@ -719,7 +727,7 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
                 intro huw
                 subst huw
                 exact (List.nodup_cons.mp hnd).1 (by simp)
-              have hwx : w.1 ≠ x := by
+              have hwx : w.val ≠ x := by
                 have hnd := hp.support_nodup
                 rw [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_cons] at hnd
                 have hmw : m ≠ w := by
@@ -732,7 +740,7 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
                 simp only [SimpleGraph.Walk.length_cons] at hlen
                 omega
               have hq₂_path : q₂.IsPath := hp.of_cons.of_cons
-              have hq₂C : ∀ z ∈ q₂.support, z.1 ∉ C := fun z hz ↦
+              have hq₂C : ∀ z ∈ q₂.support, z.val ∉ C := fun z hz ↦
                 hpC z (by
                   rw [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_cons]
                   exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hz))
@@ -747,7 +755,7 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
               simp only [SimpleGraph.Walk.length_cons] at hlen
               omega
             have hq₁_path : q₁.IsPath := hp.of_cons
-            have hq₁C : ∀ z ∈ q₁.support, z.1 ∉ C := fun z hz ↦
+            have hq₁C : ∀ z ∈ q₁.support, z.val ∉ C := fun z hz ↦
               hpC z (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hz)
             obtain ⟨q₁', hq₁'⟩ := ih q₁.length hq₁_len q₁ le_rfl hq₁_path hmx hvx hq₁C
             refine ⟨.cons (hedge_avoid hux hmx h₁) q₁', fun z hz ↦ ?_⟩
@@ -756,11 +764,11 @@ private lemma not_dSeparated_reverseArc_of_not_dSeparated {D : Digraph V} (hD : 
             · exact hpC u (SimpleGraph.Walk.start_mem_support (.cons h₁ q₁))
             · exact hq₁' z hz
     let p := SimpleGraph.Walk.bypass p0
-    have hpC : ∀ z ∈ p.support, z.1 ∉ C :=
+    have hpC : ∀ z ∈ p.support, z.val ∉ C :=
       fun z hz ↦ hp0_not z (SimpleGraph.Walk.support_bypass_subset_support p0 hz)
     obtain ⟨q, hq⟩ := hsplice p.length p le_rfl (SimpleGraph.Walk.bypass_isPath p0) hax hbx hpC
-    obtain ⟨z, hz, hzC⟩ := hsep (a := ⟨a.1, hsub_ne a.1 a.2 hax⟩) haA
-      (b := ⟨b.1, hsub_ne b.1 b.2 hbx⟩) hbB q
+    obtain ⟨z, hz, hzC⟩ := hsep (a := ⟨a.val, hsub_ne a.val a.property hax⟩) haA
+      (b := ⟨b.val, hsub_ne b.val b.property hbx⟩) hbB q
     exact hq z hz hzC
 
 /-- **Chickering's covered-arc reversal lemma (1995)**: reversing a covered arc `(x, y)` of an

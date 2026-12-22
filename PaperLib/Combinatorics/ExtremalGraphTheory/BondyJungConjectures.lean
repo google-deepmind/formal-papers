@@ -55,6 +55,11 @@ standard Lean axioms:
   `SimpleGraph.longestPathOrder_delete_eq_zero_of_dirac_one`,
   `SimpleGraph.indepDegreeSum_one_sub_le_order`: unconditional $\lambda = 1$ cases under standard
   Lean axioms.
+
+## References
+
+* Zhora Nikoghosyan, *A Note on Large Cycles in Graphs Around Conjectures of Bondy and Jung*,
+  arXiv:2211.16446 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,18 +75,18 @@ universe u v
 private def isoInduceCompl {V : Type u} {W : Type v} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (C : G.ExtCycle) :
     (G.induce C.vertsᶜ) ≃g (H.induce (C.map e.toHom e.injective).vertsᶜ) where
-  toFun x := ⟨e x.1, fun hmem ↦ by
+  toFun x := ⟨e x.val, fun hmem ↦ by
     rw [C.verts_map] at hmem
     obtain ⟨y, hy, hyx⟩ := hmem
-    exact x.2 (e.injective hyx ▸ hy)⟩
-  invFun y := ⟨e.symm y.1, fun hmem ↦ by
-    let z : W := y.1
+    exact x.property (e.injective hyx ▸ hy)⟩
+  invFun y := ⟨e.symm y.val, fun hmem ↦ by
+    let z : W := y.val
     have hmem' : z ∈ (C.map e.toHom e.injective).verts := by
       rw [C.verts_map]
       exact ⟨e.symm z, hmem, e.apply_symm_apply z⟩
-    exact y.2 hmem'⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+    exact y.property hmem'⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' {a b} := e.map_adj_iff
 
 /-- Graph isomorphisms preserve the longest path order of the complement `G - C`. -/

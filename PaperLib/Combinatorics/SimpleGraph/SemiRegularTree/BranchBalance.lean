@@ -38,6 +38,9 @@ internal vertex and proves that any rooted binary tree satisfying the centroid-b
 * [P. J. Humphries and T. Wu, *On the neighborhoods of trees*][HumphriesWu2013] (2013),
   IEEE/ACM Transactions on Computational Biology and Bioinformatics 10(3), 721–728,
   doi:10.1109/TCBB.2013.35.
+* Henry Fleischmann, Guillermo A. Gamboa Q., Karthik C. S., Josef Matějka, Jakub Petr, *On
+  Steiner Trees of the Regular Simplex*, arXiv:2312.01252 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

@@ -41,6 +41,11 @@ completeness of the base measure.
 - `MeasureTheory.exists_measurable_filippov_of_isComplete`,
   `MeasureTheory.exists_measurable_ae_filippov`: Filippov's implicit function theorem over complete
   and general $s$-finite measure spaces.
+
+## References
+
+* Yurii Averboukh, *Control theory approach to continuous-time finite state mean field games*,
+  arXiv:2103.07493 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -356,8 +361,8 @@ theorem measurableEq_of_t2Space_of_hereditarilyLindelofSpace_prod {Y : Type*}
     MeasurableEq Y := by
   refine ⟨?_⟩
   let off : Set (Y × Y) := (Set.diagonal Y)ᶜ
-  have hsep : ∀ p : off, ∃ U V : Set Y, IsOpen U ∧ IsOpen V ∧ p.1.1 ∈ U ∧ p.1.2 ∈ V ∧
-      Disjoint U V := fun p ↦ t2_separation p.2
+  have hsep : ∀ p : off, ∃ U V : Set Y, IsOpen U ∧ IsOpen V ∧ p.val.1 ∈ U ∧ p.val.2 ∈ V ∧
+      Disjoint U V := fun p ↦ t2_separation p.property
   choose U V hU_open hV_open hpU hpV hUV using hsep
   have hcov : (⋃ p : off, U p ×ˢ V p) = off := by
     refine Subset.antisymm (iUnion_subset fun p ⟨y₁, y₂⟩ ⟨h₁, h₂⟩ hy ↦ ?_) fun ⟨y₁, y₂⟩ h ↦ ?_

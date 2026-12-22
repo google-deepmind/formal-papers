@@ -44,36 +44,36 @@ theorem exists_subseq_tendsto_Icc_triple
   let B : Set (ℝ × ℝ × ℝ) := (Icc (0 : ℝ) 1) ×ˢ ((Icc (0 : ℝ) 1) ×ˢ Icc (0 : ℝ) 1)
   have hB : IsCompact B := isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)
   have hstep : ∀ (k : ℕ) (p : {α : ℕ → ℕ // StrictMono α}), ∃ β : ℕ → ℕ, StrictMono β ∧ ∃ L ∈ B,
-      Tendsto (fun n ↦ f (p.1 (β n)) k) atTop (𝓝 L) := fun k p ↦ by
+      Tendsto (fun n ↦ f (p.val (β n)) k) atTop (𝓝 L) := fun k p ↦ by
     obtain ⟨L, hLB, β, hβm, hβlim⟩ :=
-      hB.tendsto_subseq fun n ↦ ⟨(hbd (p.1 n) k).1, (hbd (p.1 n) k).2.1, (hbd (p.1 n) k).2.2⟩
+      hB.tendsto_subseq fun n ↦ ⟨(hbd (p.val n) k).1, (hbd (p.val n) k).2.1, (hbd (p.val n) k).2.2⟩
     exact ⟨β, hβm, L, hLB, hβlim⟩
   let stepβ (k : ℕ) (p : {α : ℕ → ℕ // StrictMono α}) : ℕ → ℕ := Classical.choose (hstep k p)
   have hstepβ_spec : ∀ k p, StrictMono (stepβ k p) ∧ ∃ L ∈ B,
-      Tendsto (fun n ↦ f (p.1 (stepβ k p n)) k) atTop (𝓝 L) :=
+      Tendsto (fun n ↦ f (p.val (stepβ k p n)) k) atTop (𝓝 L) :=
     fun k p ↦ Classical.choose_spec (hstep k p)
   let seq : ℕ → {α : ℕ → ℕ // StrictMono α} := Nat.rec ⟨id, strictMono_id⟩ fun k p ↦
-    ⟨p.1 ∘ stepβ k p, p.2.comp (hstepβ_spec k p).1⟩
-  have hseq_sub : ∀ k d, ∃ γ : ℕ → ℕ, StrictMono γ ∧ (seq (k + d)).1 = (seq k).1 ∘ γ := by
+    ⟨p.val ∘ stepβ k p, p.property.comp (hstepβ_spec k p).1⟩
+  have hseq_sub : ∀ k d, ∃ γ : ℕ → ℕ, StrictMono γ ∧ (seq (k + d)).val = (seq k).val ∘ γ := by
     intro k d
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨γ, hγm, hγeq⟩ := ih
       refine ⟨γ ∘ stepβ (k + d) (seq (k + d)), hγm.comp (hstepβ_spec _ _).1, ?_⟩
-      change (seq (k + d)).1 ∘ stepβ (k + d) (seq (k + d)) = (seq k).1 ∘ (γ ∘ stepβ _ _)
+      change (seq (k + d)).val ∘ stepβ (k + d) (seq (k + d)) = (seq k).val ∘ (γ ∘ stepβ _ _)
       rw [hγeq]; rfl
-  let φ : ℕ → ℕ := fun n ↦ (seq n).1 n
+  let φ : ℕ → ℕ := fun n ↦ (seq n).val n
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun n ↦ by
-    change (seq n).1 n < (seq n).1 (stepβ n (seq n) (n + 1))
-    exact (seq n).2 (lt_of_le_of_lt ((hstepβ_spec n (seq n)).1.id_le n)
+    change (seq n).val n < (seq n).val (stepβ n (seq n) (n + 1))
+    exact (seq n).property (lt_of_le_of_lt ((hstepβ_spec n (seq n)).1.id_le n)
       ((hstepβ_spec n (seq n)).1 (Nat.lt_succ_self n)))
   refine ⟨φ, hφ_mono, fun k ↦ ?_⟩
   obtain ⟨L, _, hL⟩ := (hstepβ_spec k (seq k)).2
   refine ⟨L, ?_⟩
   let idx : ℕ → ℕ := fun n ↦ if h : k + 1 ≤ n then
     Classical.choose (hseq_sub (k + 1) (n - (k + 1))) n else 0
-  have hidx_spec : ∀ n, k + 1 ≤ n → φ n = (seq (k + 1)).1 (idx n) ∧ n ≤ idx n := by
+  have hidx_spec : ∀ n, k + 1 ≤ n → φ n = (seq (k + 1)).val (idx n) ∧ n ≤ idx n := by
     intro n hn
     have hspec := Classical.choose_spec (hseq_sub (k + 1) (n - (k + 1)))
     have hidx_eq : idx n = Classical.choose (hseq_sub (k + 1) (n - (k + 1))) n := by
@@ -81,14 +81,14 @@ theorem exists_subseq_tendsto_Icc_triple
     rw [hidx_eq]
     refine ⟨?_, hspec.1.id_le n⟩
     have hadd : k + 1 + (n - (k + 1)) = n := by omega
-    have hseq_eq : (seq (k + 1 + (n - (k + 1)))).1 n = φ n := by
+    have hseq_eq : (seq (k + 1 + (n - (k + 1)))).val n = φ n := by
       dsimp only [φ]; rw [hadd]
     have hfun := congrArg (fun g : ℕ → ℕ ↦ g n) hspec.2; exact hseq_eq.symm.trans hfun
   have hidx_top : Tendsto idx atTop atTop := by
     rw [tendsto_atTop_atTop]; intro M
     exact ⟨max M (k + 1), fun n hn ↦
       le_trans (le_max_left _ _) (le_trans hn (hidx_spec n (le_trans (le_max_right _ _) hn)).2)⟩
-  have hcomp : Tendsto (fun n ↦ f ((seq (k + 1)).1 (idx n)) k) atTop (𝓝 L) := hL.comp hidx_top
+  have hcomp : Tendsto (fun n ↦ f ((seq (k + 1)).val (idx n)) k) atTop (𝓝 L) := hL.comp hidx_top
   refine hcomp.congr' (eventually_atTop.mpr ⟨k + 1, fun n hn ↦ ?_⟩)
   dsimp only; rw [(hidx_spec n hn).1]
 

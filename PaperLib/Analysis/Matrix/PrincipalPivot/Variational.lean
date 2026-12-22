@@ -59,6 +59,11 @@ pseudoinverse `Matrix.pinv` over any `RCLike` scalar field `𝕜`:
   `Matrix.PosSemidef.pinv_convex_of_ker_eq`,
   `Matrix.PosSemidef.signedPrincipalPivot_mono_of_ker_eq`
 - `Matrix.exists_fin_one_two_singular_psd_variational_witness`
+
+## References
+
+* Kenneth Beard, Aaron Welters, *Matrix monotonicity and concavity of the principal pivot
+  transform*, arXiv:2302.04293 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

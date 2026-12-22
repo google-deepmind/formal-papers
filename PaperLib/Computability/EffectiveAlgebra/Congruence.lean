@@ -340,7 +340,7 @@ theorem MonoidHom.computablePred_mem_ker [Group α] [MulOneClass β] (f : α →
 /-- The subgroup range `f.range` of a computable `f : α →* β` is c.e. -/
 theorem MonoidHom.rePred_mem_range [Group α] [Group β] (f : α →* β) (hf : Computable f) :
     REPred (· ∈ f.range) :=
-  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp [MonoidHom.mem_range]
+  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp
 
 /-- The additive subgroup kernel `f.ker` of a computable `f : α →+ β` is computable. -/
 theorem AddMonoidHom.computablePred_mem_ker [AddGroup α] [AddZeroClass β] (f : α →+ β)
@@ -350,7 +350,7 @@ theorem AddMonoidHom.computablePred_mem_ker [AddGroup α] [AddZeroClass β] (f :
 /-- The additive subgroup range `f.range` of a computable `f : α →+ β` is c.e. -/
 theorem AddMonoidHom.rePred_mem_range [AddGroup α] [AddGroup β] (f : α →+ β) (hf : Computable f) :
     REPred (· ∈ f.range) :=
-  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp [AddMonoidHom.mem_range]
+  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp
 
 /-- The ideal kernel `RingHom.ker f` of a computable `f : α →+* β` is computable. -/
 theorem RingHom.computablePred_mem_ker [Ring α] [Semiring β] (f : α →+* β) (hf : Computable f) :
@@ -360,12 +360,12 @@ theorem RingHom.computablePred_mem_ker [Ring α] [Semiring β] (f : α →+* β)
 /-- The subsemiring range `f.rangeS` of a computable `f : α →+* β` is c.e. -/
 theorem RingHom.rePred_mem_rangeS [Semiring α] [Semiring β] (f : α →+* β) (hf : Computable f) :
     REPred (· ∈ f.rangeS) :=
-  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp [RingHom.mem_rangeS]
+  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp
 
 /-- The subring range `f.range` of a computable `f : α →+* β` is c.e. -/
 theorem RingHom.rePred_mem_range [Ring α] [Ring β] (f : α →+* β) (hf : Computable f) :
     REPred (· ∈ f.range) :=
-  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp [RingHom.mem_range]
+  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp
 
 /-- The submodule kernel `LinearMap.ker f` of a computable `f : α →ₗ[R] β` is computable. -/
 theorem LinearMap.computablePred_mem_ker {R : Type*} [Semiring R] [AddCommMonoid α]
@@ -377,7 +377,7 @@ theorem LinearMap.computablePred_mem_ker {R : Type*} [Semiring R] [AddCommMonoid
 theorem LinearMap.rePred_mem_range {R : Type*} [Semiring R] [AddCommMonoid α] [AddCommMonoid β]
     [Module R α] [Module R β] (f : α →ₗ[R] β) (hf : Computable f) :
     REPred (· ∈ LinearMap.range f) :=
-  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp [LinearMap.mem_range]
+  (PaperLib.REPred.image PaperLib.REPred.true hf).of_eq fun _ ↦ by simp
 end HomKerRange
 
 section SurjectiveSection

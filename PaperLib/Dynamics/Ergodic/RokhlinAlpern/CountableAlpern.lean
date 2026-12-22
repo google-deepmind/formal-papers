@@ -36,6 +36,8 @@ prescribed positive measure shares `a : ℕ → ℝ` (`∑' j, a j = 1`).
   University Press, 2001, `doi:10.1017/cbo9780511543180`.
 * D. J. Rudolph, *Fundamentals of Measurable Dynamics: Ergodic Theory on Lebesgue Spaces*,
   Clarendon Press, Oxford, 1990.
+* Valery V. Ryzhikov, *Slow convergences of ergodic averages*, arXiv:2211.06599 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -192,8 +192,8 @@ def catCenterRingEquiv (R : Type u) [Ring R] :
   toFun z := ⟨z.app (SingleObj.star R), Subring.mem_center_iff.mpr fun r ↦
     (z.naturality (X := SingleObj.star R) (Y := SingleObj.star R) r).symm⟩
   invFun c := .of
-    { app := fun _ ↦ c.1
-      naturality := fun _ _ r ↦ (Subring.mem_center_iff.mp c.2 r).symm }
+    { app := fun _ ↦ c.val
+      naturality := fun _ _ r ↦ (Subring.mem_center_iff.mp c.property r).symm }
   left_inv _ := CatCenter.ext _ _ fun ⟨⟩ ↦ rfl
   right_inv _ := rfl
   map_mul' z₁ z₂ := Subtype.ext (CatCenter.mul_app' z₁ z₂ (SingleObj.star R))
@@ -207,7 +207,7 @@ theorem catCenterRingEquiv_apply_coe {R : Type u} [Ring R] (z : CatCenter (Singl
 /-- Evaluating `(SingleObj.catCenterRingEquiv R).symm c` at `X` yields `c.1`. -/
 @[simp, grind =]
 theorem catCenterRingEquiv_symm_apply_app {R : Type u} [Ring R] (c : Subring.center R)
-    (X : SingleObj R) : ((catCenterRingEquiv R).symm c).app X = c.1 := rfl
+    (X : SingleObj R) : ((catCenterRingEquiv R).symm c).app X = c.val := rfl
 
 /-- When `R` is a commutative ring, evaluating at `SingleObj.star R` defines a canonical ring
 isomorphism `CatCenter (SingleObj R) ≃+* R`. -/
@@ -557,19 +557,19 @@ def catCenterRingEquiv (R : Type u) [Ring R] :
     simpa [μ, LinearMap.toSpanSingleton_apply, smul_eq_mul, h1] using hnat⟩
   invFun c := .of
     { app := fun M ↦ ModuleCat.ofHom
-        { toFun := fun m ↦ c.1 • m
-          map_add' := fun m₁ m₂ ↦ smul_add c.1 m₁ m₂
+        { toFun := fun m ↦ c.val • m
+          map_add' := fun m₁ m₂ ↦ smul_add c.val m₁ m₂
           map_smul' := fun r m ↦ by
             dsimp
-            rw [smul_smul, smul_smul, Subring.mem_center_iff.mp c.2 r] }
+            rw [smul_smul, smul_smul, Subring.mem_center_iff.mp c.property r] }
       naturality := fun _ _ f ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦
-        (f.hom.map_smul c.1 m).symm }
+        (f.hom.map_smul c.val m).symm }
   left_inv z := CatCenter.ext _ _ fun M ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦ by
     change (z.app (ModuleCat.of R R)).hom 1 • m = (z.app M).hom m
     let μ : ModuleCat.of R R ⟶ M := ModuleCat.ofHom (LinearMap.toSpanSingleton R M m)
     have hnat := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp (z.naturality μ)) (1 : R)
     simpa [μ, LinearMap.toSpanSingleton_apply] using hnat.symm
-  right_inv c := Subtype.ext (mul_one c.1)
+  right_inv c := Subtype.ext (mul_one c.val)
   map_mul' z₁ z₂ := Subtype.ext <| by
     change (z₁.app (ModuleCat.of R R)).hom ((z₂.app (ModuleCat.of R R)).hom 1) =
       (z₁.app (ModuleCat.of R R)).hom 1 * (z₂.app (ModuleCat.of R R)).hom 1
@@ -590,7 +590,7 @@ by `c.1`. -/
 @[simp, grind =]
 theorem catCenterRingEquiv_symm_apply_app_hom_apply {R : Type u} [Ring R]
     (c : Subring.center R) (M : ModuleCat.{u} R) (m : M) :
-    (((catCenterRingEquiv R).symm c).app M).hom m = c.1 • m := rfl
+    (((catCenterRingEquiv R).symm c).app M).hom m = c.val • m := rfl
 
 /-- Over a commutative ring `R : Type u`, evaluating at `1 : R` on `ModuleCat.of R R` defines a
 canonical ring isomorphism `CatCenter (ModuleCat.{u} R) ≃+* R`. -/

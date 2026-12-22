@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Optimization.VariationalAnalysis.ClarkeCalculus
+public import PaperLib.Optimization.VariationalAnalysis.Subderivative
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
@@ -13,10 +13,10 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 First-order nonsmooth and nonconvex quasidifferential calculus on general real inner product
 spaces following Demyanov and Rubinov:
 
-1. **One-sided directional differentiability and directional derivative**: `HasDirDerivAt`,
-   `IsDirDifferentiableAt`, and `rightDirDeriv`, with uniqueness along `Set.Ioi 0`, positive
-   homogeneity in the direction, linearity in the objective, local congruence, and Fréchet /
-   gradient smooth bridges.
+1. **One-sided directional differentiability and directional derivative**: `HasDirDerivAt`
+   (factored onto `VariationalAnalysis.HasDirDerivAt`), `IsDirDifferentiableAt`, and
+   `rightDirDeriv`, with uniqueness along `Set.Ioi 0`, positive homogeneity in the direction,
+   linearity in the objective, local congruence, and Fréchet / gradient smooth bridges.
 2. **Compact convex support and infimum functionals**: `dirSup` and `dirInf` over `Set E`, with
    attainment (`IsGreatest` / `IsLeast`), reflection duality, Minkowski sum, difference, and
    finite-sum additivity, signed scalar multiplication, convex-hull invariance, and
@@ -73,9 +73,14 @@ spaces following Demyanov and Rubinov:
   `Optimization.hasQuasidifferentialAt_abs_inner_zero`,
   `Optimization.hasQuasidifferentialAt_abs_coord_sub_fin2`,
   `Optimization.not_isInfStationaryAt_abs_coord_sub_fin2`.
+
+## References
+
+* Vinesha Peiris, Nadezda Sukhorukova, *Nonsmooth Optimisation and neural networks*,
+  arXiv:2503.01860 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped BigOperators Pointwise RealInnerProductSpace Topology
@@ -149,40 +154,40 @@ section DirectionalDerivative
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- One-sided right directional derivative of `Ψ : E → ℝ` at `X : E` in direction `g : E` with
-value `d : ℝ`, defined as `HasDerivWithinAt (fun t : ℝ ↦ Ψ (X + t • g)) d (Set.Ioi 0) 0`. -/
-def HasDirDerivAt (Ψ : E → ℝ) (d : ℝ) (X g : E) : Prop :=
-  HasDerivWithinAt (fun t : ℝ ↦ Ψ (X + t • g)) d (Set.Ioi 0) 0
+value `d : ℝ`, factored onto `VariationalAnalysis.HasDirDerivAt`. -/
+abbrev HasDirDerivAt (Ψ : E → ℝ) (d : ℝ) (X g : E) : Prop :=
+  VariationalAnalysis.HasDirDerivAt Ψ d X g
 
-/-- Definitional unfolding of `Optimization.HasDirDerivAt`. -/
+/-- Logical characterization of `Optimization.HasDirDerivAt` in terms of `HasDerivWithinAt`. -/
+@[grind =] theorem hasDirDerivAt_iff {Ψ : E → ℝ} {d : ℝ} {X g : E} :
+    HasDirDerivAt Ψ d X g ↔ HasDerivWithinAt (fun t : ℝ ↦ Ψ (X + t • g)) d (Set.Ioi 0) 0 := by
+  rw [hasDerivWithinAt_iff_tendsto_slope, Set.sdiff_singleton_eq_self (lt_irrefl (0 : ℝ))]
+  exact (tendsto_congr fun t ↦ by simp [slope_def_field]).symm
+
+/-- Definitional unfolding of `Optimization.HasDirDerivAt` in terms of `HasDerivWithinAt`. -/
 theorem hasDirDerivAt_def (Ψ : E → ℝ) (d : ℝ) (X g : E) :
-    HasDirDerivAt Ψ d X g = HasDerivWithinAt (fun t : ℝ ↦ Ψ (X + t • g)) d (Set.Ioi 0) 0 := rfl
-
-/-- Logical characterization of `Optimization.HasDirDerivAt`. -/
-@[simp, grind =] theorem hasDirDerivAt_iff {Ψ : E → ℝ} {d : ℝ} {X g : E} :
-    HasDirDerivAt Ψ d X g ↔ HasDerivWithinAt (fun t : ℝ ↦ Ψ (X + t • g)) d (Set.Ioi 0) 0 :=
-  Iff.rfl
+    HasDirDerivAt Ψ d X g = HasDerivWithinAt (fun t : ℝ ↦ Ψ (X + t • g)) d (Set.Ioi 0) 0 :=
+  propext hasDirDerivAt_iff
 
 /-- Difference-quotient characterization of `HasDirDerivAt` along `𝓝[>] (0 : ℝ)`. -/
 theorem hasDirDerivAt_iff_tendsto {Ψ : E → ℝ} {d : ℝ} {X g : E} :
     HasDirDerivAt Ψ d X g ↔
-      Tendsto (fun t : ℝ ↦ (Ψ (X + t • g) - Ψ X) / t) (𝓝[>] (0 : ℝ)) (𝓝 d) := by
-  rw [hasDirDerivAt_iff, hasDerivWithinAt_iff_tendsto_slope,
-    Set.sdiff_singleton_eq_self (lt_irrefl (0 : ℝ))]
-  exact tendsto_congr fun t ↦ by simp [slope_def_field]
+      Tendsto (fun t : ℝ ↦ (Ψ (X + t • g) - Ψ X) / t) (𝓝[>] (0 : ℝ)) (𝓝 d) :=
+  Iff.rfl
 
 /-- Uniqueness of the right-hand directional derivative at `X` in direction `g`. -/
 theorem HasDirDerivAt.unique {Ψ : E → ℝ} {d₁ d₂ : ℝ} {X g : E}
     (h₁ : HasDirDerivAt Ψ d₁ X g) (h₂ : HasDirDerivAt Ψ d₂ X g) : d₁ = d₂ :=
-  tendsto_nhds_unique (hasDirDerivAt_iff_tendsto.1 h₁) (hasDirDerivAt_iff_tendsto.1 h₂)
+  VariationalAnalysis.HasDirDerivAt.unique h₁ h₂
 
 /-- In the zero direction `0`, every function has right directional derivative `0`. -/
-theorem hasDirDerivAt_zero_dir (Ψ : E → ℝ) (X : E) : HasDirDerivAt Ψ 0 X 0 := by
-  rw [hasDirDerivAt_iff]; simpa using hasDerivWithinAt_const (0 : ℝ) (Set.Ioi (0 : ℝ)) (Ψ X)
+theorem hasDirDerivAt_zero_dir (Ψ : E → ℝ) (X : E) : HasDirDerivAt Ψ 0 X 0 :=
+  VariationalAnalysis.hasDirDerivAt_zero_right Ψ X
 
 /-- Every constant function has right directional derivative `0` in every direction. -/
 theorem hasDirDerivAt_const (c : ℝ) (X g : E) :
     HasDirDerivAt (fun _ : E ↦ c) 0 X g :=
-  hasDerivWithinAt_const (0 : ℝ) (Set.Ioi (0 : ℝ)) c
+  hasDirDerivAt_iff.2 (hasDerivWithinAt_const (0 : ℝ) (Set.Ioi (0 : ℝ)) c)
 
 /-- Local congruence of `HasDirDerivAt` under eventual equality in `𝓝 X`. -/
 theorem HasDirDerivAt.congr_of_eventuallyEq {Ψ₁ Ψ₂ : E → ℝ} {d : ℝ} {X g : E}
@@ -200,40 +205,35 @@ theorem HasDirDerivAt.smul_dir {Ψ : E → ℝ} {d : ℝ} {X g : E}
     (h : HasDirDerivAt Ψ d X g) {c : ℝ} (hc : 0 ≤ c) :
     HasDirDerivAt Ψ (c * d) X (c • g) := by
   rcases hc.eq_or_lt with rfl | hcpos
-  · simpa using hasDirDerivAt_zero_dir Ψ X
-  · rw [hasDirDerivAt_iff_tendsto] at h ⊢
-    have ht : Tendsto (fun t : ℝ ↦ t * c) (𝓝[>] (0 : ℝ)) (𝓝[>] (0 : ℝ)) :=
-      tendsto_nhdsWithin_iff.2
-        ⟨by simpa using ((tendsto_id : Tendsto id (𝓝 (0 : ℝ)) (𝓝 (0 : ℝ))).mono_left
-            nhdsWithin_le_nhds).mul_const c,
-          eventually_nhdsWithin_of_forall fun t ht ↦ mul_pos ht hcpos⟩
-    refine ((h.comp ht).const_mul c).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht0 : 0 < t)
-    simp only [Function.comp_def, smul_smul]; field_simp [hcpos.ne', ht0.ne']
+  · simp
+  · exact VariationalAnalysis.HasDirDerivAt.smul_right_of_pos h hcpos
 
 /-- Addition rule for `HasDirDerivAt`. -/
 theorem HasDirDerivAt.add {Ψ₁ Ψ₂ : E → ℝ} {d₁ d₂ : ℝ} {X g : E}
     (h₁ : HasDirDerivAt Ψ₁ d₁ X g) (h₂ : HasDirDerivAt Ψ₂ d₂ X g) :
-    HasDirDerivAt (Ψ₁ + Ψ₂) (d₁ + d₂) X g := HasDerivWithinAt.add h₁ h₂
+    HasDirDerivAt (Ψ₁ + Ψ₂) (d₁ + d₂) X g :=
+  hasDirDerivAt_iff.2 (HasDerivWithinAt.add (hasDirDerivAt_iff.1 h₁) (hasDirDerivAt_iff.1 h₂))
 
 /-- Negation rule for `HasDirDerivAt`. -/
 theorem HasDirDerivAt.neg {Ψ : E → ℝ} {d : ℝ} {X g : E}
-    (h : HasDirDerivAt Ψ d X g) : HasDirDerivAt (-Ψ) (-d) X g := HasDerivWithinAt.neg h
+    (h : HasDirDerivAt Ψ d X g) : HasDirDerivAt (-Ψ) (-d) X g :=
+  hasDirDerivAt_iff.2 (HasDerivWithinAt.neg (hasDirDerivAt_iff.1 h))
 
 /-- Subtraction rule for `HasDirDerivAt`. -/
 theorem HasDirDerivAt.sub {Ψ₁ Ψ₂ : E → ℝ} {d₁ d₂ : ℝ} {X g : E}
     (h₁ : HasDirDerivAt Ψ₁ d₁ X g) (h₂ : HasDirDerivAt Ψ₂ d₂ X g) :
-    HasDirDerivAt (Ψ₁ - Ψ₂) (d₁ - d₂) X g := HasDerivWithinAt.sub h₁ h₂
+    HasDirDerivAt (Ψ₁ - Ψ₂) (d₁ - d₂) X g :=
+  hasDirDerivAt_iff.2 (HasDerivWithinAt.sub (hasDirDerivAt_iff.1 h₁) (hasDirDerivAt_iff.1 h₂))
 
 /-- Scalar multiplication rule for `HasDirDerivAt`. -/
 theorem HasDirDerivAt.const_smul {Ψ : E → ℝ} {d : ℝ} {X g : E}
     (h : HasDirDerivAt Ψ d X g) (c : ℝ) : HasDirDerivAt (c • Ψ) (c * d) X g :=
-  HasDerivWithinAt.const_mul c h
+  hasDirDerivAt_iff.2 (HasDerivWithinAt.const_mul c (hasDirDerivAt_iff.1 h))
 
 /-- Pointwise constant multiplication rule for `HasDirDerivAt`. -/
 theorem HasDirDerivAt.const_mul {Ψ : E → ℝ} {d : ℝ} {X g : E}
     (h : HasDirDerivAt Ψ d X g) (c : ℝ) : HasDirDerivAt (fun y ↦ c * Ψ y) (c * d) X g :=
-  HasDerivWithinAt.const_mul c h
+  hasDirDerivAt_iff.2 (HasDerivWithinAt.const_mul c (hasDirDerivAt_iff.1 h))
 
 /-- Constant left-addition rule for `HasDirDerivAt`. -/
 theorem HasDirDerivAt.const_add {Ψ : E → ℝ} {d : ℝ} {X g : E}
@@ -256,7 +256,7 @@ theorem HasDirDerivAt.finset_sum {ι : Type*} (s : Finset ι) {Ψ : ι → E →
     HasDirDerivAt (fun y ↦ ∑ i ∈ s, Ψ i y) (∑ i ∈ s, d i) X g := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using hasDirDerivAt_const 0 X g
+  | empty => simp
   | insert a t hat ih =>
     have heq : (fun y ↦ ∑ i ∈ insert a t, Ψ i y) =
         (Ψ a) + (fun y ↦ ∑ i ∈ t, Ψ i y) := funext fun y ↦ Finset.sum_insert hat
@@ -267,11 +267,8 @@ theorem HasDirDerivAt.finset_sum {ι : Type*} (s : Finset ι) {Ψ : ι → E →
 /-- Smooth Fréchet bridge: if `Ψ` has Fréchet derivative `f'` at `X`, then `Ψ` has right-hand
 directional derivative `f' g` in every direction `g : E`. -/
 theorem _root_.HasFDerivAt.hasDirDerivAt {Ψ : E → ℝ} {f' : E →L[ℝ] ℝ} {X : E}
-    (hf : HasFDerivAt Ψ f' X) (g : E) : HasDirDerivAt Ψ (f' g) X g := by
-  have hline : HasDerivAt (fun t : ℝ ↦ X + t • g) g 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const g).const_add X
-  exact ((by simpa using hf : HasFDerivAt Ψ f' (X + (0 : ℝ) • g)).comp_hasDerivAt 0
-    hline).hasDerivWithinAt
+    (hf : HasFDerivAt Ψ f' X) (g : E) : HasDirDerivAt Ψ (f' g) X g :=
+  VariationalAnalysis.hasDirDerivAt_of_hasFDerivAt hf g
 
 /-- Smooth Hilbert-space gradient bridge: if `Ψ` has gradient `grad` at `X`, then `Ψ` has
 right-hand directional derivative `⟪grad, g⟫` in every direction `g : E`. -/
@@ -282,7 +279,7 @@ theorem _root_.HasGradientAt.hasDirDerivAt [CompleteSpace E] {Ψ : E → ℝ} {g
 
 /-- One-sided directional differentiability of `Ψ : E → ℝ` at `X : E`: `Ψ` admits a right-hand
 directional derivative in every direction `g : E`. -/
-def IsDirDifferentiableAt (Ψ : E → ℝ) (X : E) : Prop :=
+@[expose] def IsDirDifferentiableAt (Ψ : E → ℝ) (X : E) : Prop :=
   ∀ g : E, ∃ d : ℝ, HasDirDerivAt Ψ d X g
 
 /-- Definitional unfolding of `Optimization.IsDirDifferentiableAt`. -/
@@ -295,7 +292,7 @@ theorem isDirDifferentiableAt_def (Ψ : E → ℝ) (X : E) :
 
 /-- The one-sided right directional derivative `Ψ'(X, g)` of `Ψ : E → ℝ` at `X : E` in direction
 `g : E`, defined as `derivWithin (fun t : ℝ ↦ Ψ (X + t • g)) (Set.Ioi 0) 0`. -/
-noncomputable def rightDirDeriv (Ψ : E → ℝ) (X g : E) : ℝ :=
+@[expose] noncomputable def rightDirDeriv (Ψ : E → ℝ) (X g : E) : ℝ :=
   derivWithin (fun t : ℝ ↦ Ψ (X + t • g)) (Set.Ioi 0) 0
 
 /-- Definitional unfolding of `Optimization.rightDirDeriv`. -/
@@ -305,7 +302,14 @@ theorem rightDirDeriv_def (Ψ : E → ℝ) (X g : E) :
 /-- If `HasDirDerivAt Ψ d X g`, then `rightDirDeriv Ψ X g = d`. -/
 theorem HasDirDerivAt.rightDirDeriv_eq {Ψ : E → ℝ} {d : ℝ} {X g : E}
     (h : HasDirDerivAt Ψ d X g) : rightDirDeriv Ψ X g = d :=
-  h.derivWithin (uniqueDiffWithinAt_Ioi (0 : ℝ))
+  (hasDirDerivAt_iff.1 h).derivWithin (uniqueDiffWithinAt_Ioi (0 : ℝ))
+
+/-- When `Ψ` has right-hand directional derivative `d` at `X` in direction `g`,
+`Optimization.rightDirDeriv` agrees with `VariationalAnalysis.dirDeriv`. -/
+theorem HasDirDerivAt.rightDirDeriv_eq_dirDeriv {Ψ : E → ℝ} {d : ℝ} {X g : E}
+    (h : HasDirDerivAt Ψ d X g) :
+    rightDirDeriv Ψ X g = VariationalAnalysis.dirDeriv Ψ X g := by
+  rw [h.rightDirDeriv_eq, VariationalAnalysis.HasDirDerivAt.dirDeriv_eq h]
 
 /-- If `Ψ` is directionally differentiable at `X`, then `rightDirDeriv Ψ X g` is its right-hand
 directional derivative in every direction `g : E`. -/
@@ -371,14 +375,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Upper directional support functional `sSup ((fun μ ↦ ⟪μ, g⟫) '' U)` of `U : Set E` in
 direction `g : E`. -/
-noncomputable def dirSup (U : Set E) (g : E) : ℝ := sSup ((fun μ : E ↦ ⟪μ, g⟫) '' U)
+@[expose] noncomputable def dirSup (U : Set E) (g : E) : ℝ := sSup ((fun μ : E ↦ ⟪μ, g⟫) '' U)
 
 /-- Definitional unfolding of `Optimization.dirSup`. -/
 theorem dirSup_def (U : Set E) (g : E) : dirSup U g = sSup ((fun μ : E ↦ ⟪μ, g⟫) '' U) := rfl
 
 /-- Lower directional infimum functional `sInf ((fun ν ↦ ⟪ν, g⟫) '' V)` of `V : Set E` in
 direction `g : E`. -/
-noncomputable def dirInf (V : Set E) (g : E) : ℝ := sInf ((fun ν : E ↦ ⟪ν, g⟫) '' V)
+@[expose] noncomputable def dirInf (V : Set E) (g : E) : ℝ := sInf ((fun ν : E ↦ ⟪ν, g⟫) '' V)
 
 /-- Definitional unfolding of `Optimization.dirInf`. -/
 theorem dirInf_def (V : Set E) (g : E) : dirInf V g = sInf ((fun ν : E ↦ ⟪ν, g⟫) '' V) := rfl
@@ -667,7 +671,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 `X : E`: `X ∈ Ω`, `Ψ` is locally Lipschitz at `X`, the subdifferential `U` and superdifferential
 `V` are nonempty compact convex subsets of `E`, and in every direction `g : E` the right-hand
 directional derivative of `Ψ` at `X` equals `dirSup U g + dirInf V g`. -/
-def HasQuasidifferentialAt (Ω : Set E) (Ψ : E → ℝ) (X : E) (U V : Set E) : Prop :=
+@[expose] def HasQuasidifferentialAt (Ω : Set E) (Ψ : E → ℝ) (X : E) (U V : Set E) : Prop :=
   IsOpen Ω ∧ X ∈ Ω ∧ VariationalAnalysis.IsLocallyLipschitzAt Ψ X ∧
     U.Nonempty ∧ V.Nonempty ∧ IsCompact U ∧ IsCompact V ∧ Convex ℝ U ∧ Convex ℝ V ∧
     ∀ g : E, HasDirDerivAt Ψ (dirSup U g + dirInf V g) X g
@@ -754,7 +758,7 @@ theorem HasQuasidifferentialAt.congr_of_eventuallyEq {Ω : Set E} {Ψ₁ Ψ₂ :
 
 /-- Quasidifferentiability of `Ψ : E → ℝ` on `Ω : Set E` at `X : E`: there exists at least one
 quasidifferential `[U, V]` of `Ψ` at `X`. -/
-def IsQuasidifferentiableAt (Ω : Set E) (Ψ : E → ℝ) (X : E) : Prop :=
+@[expose] def IsQuasidifferentiableAt (Ω : Set E) (Ψ : E → ℝ) (X : E) : Prop :=
   ∃ U V : Set E, HasQuasidifferentialAt Ω Ψ X U V
 
 /-- Definitional unfolding of `Optimization.IsQuasidifferentiableAt`. -/
@@ -922,7 +926,7 @@ section InfStationaryPair
 variable {E : Type*} [Neg E]
 
 /-- Demyanov–Rubinov inf-stationarity inclusion `-V ⊆ U` for a pair of sets `[U, V]`. -/
-def IsInfStationaryPair (U V : Set E) : Prop := -V ⊆ U
+@[expose] def IsInfStationaryPair (U V : Set E) : Prop := -V ⊆ U
 
 /-- Definitional unfolding of `Optimization.IsInfStationaryPair`. -/
 theorem isInfStationaryPair_def (U V : Set E) : IsInfStationaryPair U V = (-V ⊆ U) := rfl
@@ -938,7 +942,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Demyanov–Rubinov inf-stationarity of `Ψ : E → ℝ` on `Ω : Set E` at `X : E`: there exists a
 quasidifferential `[U, V]` of `Ψ` at `X` satisfying `-V ⊆ U`. -/
-def IsInfStationaryAt (Ω : Set E) (Ψ : E → ℝ) (X : E) : Prop :=
+@[expose] def IsInfStationaryAt (Ω : Set E) (Ψ : E → ℝ) (X : E) : Prop :=
   ∃ U V : Set E, HasQuasidifferentialAt Ω Ψ X U V ∧ -V ⊆ U
 
 /-- Definitional unfolding of `Optimization.IsInfStationaryAt`. -/

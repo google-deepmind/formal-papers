@@ -121,8 +121,8 @@ noncomputable def fderivRestrictedFixedSubmodule (R : Type*) {G V W : Type*}
     fixedSubmodule R H V →L[R] fixedSubmodule R H W where
   toLinearMap := (fderiv R f x).toLinearMap.restrict fun _ hu ↦
     hf.mapsTo_fixedSubmodule_fderiv hx hu
-  cont := ((fderiv R f x).continuous.comp continuous_subtype_val).codRestrict fun u ↦
-    hf.mapsTo_fixedSubmodule_fderiv hx u.2
+  cont := ((fderiv R f x).continuous.comp continuous_subtypeVal).codRestrict fun u ↦
+    hf.mapsTo_fixedSubmodule_fderiv hx u.property
 
 /-- Definitional equality for the underlying linear map of
 `Dynamics.fderivRestrictedFixedSubmodule`. -/
@@ -149,7 +149,7 @@ theorem coe_fderivRestrictedFixedSubmodule_apply {R G V W : Type*}
     {H : Subgroup G} {f : V → W} {x : V}
     (hf : MulAction.IsEquivariant G f) (hx : x ∈ MulAction.fixedPointsSet H V)
     (u : fixedSubmodule R H V) :
-    (fderivRestrictedFixedSubmodule R hf hx u : W) = fderiv R f x u.1 := rfl
+    (fderivRestrictedFixedSubmodule R hf hx u : W) = fderiv R f x u.val := rfl
 
 variable {G V : Type*} [Group G] [NormedAddCommGroup V] [NormedSpace ℝ V]
   [DistribMulAction G V] [SMulCommClass G ℝ V]
@@ -393,33 +393,33 @@ def fixedSubmoduleConjEquiv {G V : Type*} [Group G] [AddCommMonoid V] [Module �
     [DistribMulAction G V] [SMulCommClass G ℝ V] {H₁ H₂ : Subgroup G} (g : G)
     (hconj : MulAut.conj g • H₁ = H₂) :
     fixedSubmodule ℝ H₁ V ≃ₗ[ℝ] fixedSubmodule ℝ H₂ V where
-  toFun u := ⟨g • u.1, smul_mem_fixedPointsSet_of_conj hconj u.2⟩
-  invFun w := ⟨g⁻¹ • w.1, smul_mem_fixedPointsSet_of_conj
-    (by rw [← hconj, ← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]) w.2⟩
-  left_inv u := Subtype.ext (inv_smul_smul g u.1)
-  right_inv w := Subtype.ext (smul_inv_smul g w.1)
-  map_add' u₁ u₂ := Subtype.ext (smul_add g u₁.1 u₂.1)
-  map_smul' r u := Subtype.ext (smul_comm g r u.1)
+  toFun u := ⟨g • u.val, smul_mem_fixedPointsSet_of_conj hconj u.property⟩
+  invFun w := ⟨g⁻¹ • w.val, smul_mem_fixedPointsSet_of_conj
+    (by rw [← hconj, ← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]) w.property⟩
+  left_inv u := Subtype.ext (inv_smul_smul g u.val)
+  right_inv w := Subtype.ext (smul_inv_smul g w.val)
+  map_add' u₁ u₂ := Subtype.ext (smul_add g u₁.val u₂.val)
+  map_smul' r u := Subtype.ext (smul_comm g r u.val)
 
 /-- Definitional equality for `Dynamics.fixedSubmoduleConjEquiv`. -/
 theorem fixedSubmoduleConjEquiv_def {G V : Type*} [Group G] [AddCommMonoid V] [Module ℝ V]
     [DistribMulAction G V] [SMulCommClass G ℝ V] {H₁ H₂ : Subgroup G} (g : G)
     (hconj : MulAut.conj g • H₁ = H₂) :
     fixedSubmoduleConjEquiv (V := V) g hconj =
-      { toFun := fun u ↦ ⟨g • u.1, smul_mem_fixedPointsSet_of_conj hconj u.2⟩
-        invFun := fun w ↦ ⟨g⁻¹ • w.1, smul_mem_fixedPointsSet_of_conj
-          (by rw [← hconj, ← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]) w.2⟩
-        left_inv := fun u ↦ Subtype.ext (inv_smul_smul g u.1)
-        right_inv := fun w ↦ Subtype.ext (smul_inv_smul g w.1)
-        map_add' := fun u₁ u₂ ↦ Subtype.ext (smul_add g u₁.1 u₂.1)
-        map_smul' := fun r u ↦ Subtype.ext (smul_comm g r u.1) } := rfl
+      { toFun := fun u ↦ ⟨g • u.val, smul_mem_fixedPointsSet_of_conj hconj u.property⟩
+        invFun := fun w ↦ ⟨g⁻¹ • w.val, smul_mem_fixedPointsSet_of_conj
+          (by rw [← hconj, ← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]) w.property⟩
+        left_inv := fun u ↦ Subtype.ext (inv_smul_smul g u.val)
+        right_inv := fun w ↦ Subtype.ext (smul_inv_smul g w.val)
+        map_add' := fun u₁ u₂ ↦ Subtype.ext (smul_add g u₁.val u₂.val)
+        map_smul' := fun r u ↦ Subtype.ext (smul_comm g r u.val) } := rfl
 
 /-- Applying `Dynamics.fixedSubmoduleConjEquiv g hconj` acts as scalar multiplication by $g$. -/
 @[simp, grind =]
 theorem coe_fixedSubmoduleConjEquiv_apply {G V : Type*} [Group G] [AddCommMonoid V] [Module ℝ V]
     [DistribMulAction G V] [SMulCommClass G ℝ V] {H₁ H₂ : Subgroup G} (g : G)
     (hconj : MulAut.conj g • H₁ = H₂) (u : fixedSubmodule ℝ H₁ V) :
-    (fixedSubmoduleConjEquiv g hconj u : V) = g • u.1 := rfl
+    (fixedSubmoduleConjEquiv g hconj u : V) = g • u.val := rfl
 
 /-- Applying the inverse of `Dynamics.fixedSubmoduleConjEquiv g hconj` acts as scalar
 multiplication by $g^{-1}$. -/
@@ -427,7 +427,7 @@ multiplication by $g^{-1}$. -/
 theorem coe_fixedSubmoduleConjEquiv_symm_apply {G V : Type*} [Group G] [AddCommMonoid V]
     [Module ℝ V] [DistribMulAction G V] [SMulCommClass G ℝ V] {H₁ H₂ : Subgroup G} (g : G)
     (hconj : MulAut.conj g • H₁ = H₂) (w : fixedSubmodule ℝ H₂ V) :
-    ((fixedSubmoduleConjEquiv g hconj).symm w : V) = g⁻¹ • w.1 := rfl
+    ((fixedSubmoduleConjEquiv g hconj).symm w : V) = g⁻¹ • w.val := rfl
 
 end FixedSubmoduleConjugation
 
@@ -450,10 +450,10 @@ theorem fixedJacobianSign_smul_of_conj [ContinuousConstSMul G V] {H₁ H₂ : Su
     rw [fderivFixedSubmodule_eq_restrict (fun _ hu ↦ hf.mapsTo_fixedSubmodule_fderiv hgx hu),
       fderivFixedSubmodule_eq_restrict (fun _ hu ↦ hf.mapsTo_fixedSubmodule_fderiv hx hu)]
     ext w
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
       coe_fixedSubmoduleConjEquiv_apply, LinearMap.coe_restrict_apply,
       coe_fixedSubmoduleConjEquiv_symm_apply, ContinuousLinearMap.coe_coe]
-    rw [← hf.fderiv_smul g x (g⁻¹ • w.1), smul_inv_smul]
+    rw [← hf.fderiv_smul g x (g⁻¹ • w.val), smul_inv_smul]
   rw [fixedJacobianSign_eq_endDetSign, fixedJacobianSign_eq_endDetSign, hconj_fderiv,
     endDetSign_conj]
 

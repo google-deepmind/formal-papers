@@ -23,6 +23,12 @@ matrix-attenuated X-ray transform via $(n + 1) \times (n + 1)$ block upper-trian
 - `MeasureTheory.eq_of_planarMatrixAttenuatedRayIntegral_eq`,
   `MeasureTheory.eq_zero_of_planarMatrixAttenuatedRayIntegral_eq_zero`,
   `MeasureTheory.eq_zero_of_planarMatrixAttenuatedRayIntegral_euclidean_eq_zero`
+
+## References
+
+* Naeem M. Desai, William R. B. Lionheart, Morten Sales, Markus Strobl, Søren Schmidt,
+  *Polarimetric Neutron Tomography of Magnetic Fields: Uniqueness of Solution and
+  Reconstruction*, arXiv:1903.10884 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -31,7 +37,7 @@ namespace MeasureTheory
 
 open scoped Matrix Matrix.Norms.L2Operator
 
-/-! ### 1. Block Upper-Triangular and Ray-Support Helpers (under standard Lean axioms)-/
+/-! ### 1. Block Upper-Triangular and Ray-Support Helpers (under standard Lean axioms) -/
 
 section PrivateHelpers
 
@@ -206,7 +212,7 @@ theorem planarNonAbelianRadonTransform_sphere_eq_iff_isPlanarGaugeEquivalent {n 
   rw [← planarNonAbelianRadonTransform_eq_iff_isPlanarGaugeEquivalent
     hA₁ hA₂ hA₀ hB₁ hB₂ hB₀ hcA₁ hcA₂ hcA₀ hcB₁ hcB₂ hcB₀]
   exact ⟨fun h x ξ hξ ↦ h x ⟨ξ, mem_sphere_zero_iff_norm.mpr hξ⟩,
-    fun h x ξ ↦ h x ξ.1 (mem_sphere_zero_iff_norm.mp ξ.2)⟩
+    fun h x ξ ↦ h x ξ.val (mem_sphere_zero_iff_norm.mp ξ.property)⟩
 
 /-- **Global uniqueness for pure-Higgs matrix potentials**: if two smooth compactly supported
 pure-Higgs potentials $A_0, B_0 \in C_c^\infty(\mathbb{R}^2; M_n(\mathbb{R}))$ have identical

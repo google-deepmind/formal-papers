@@ -8,9 +8,11 @@ import PaperLib.Analysis.Nevanlinna.LogDeriv
 import PaperLib.Analysis.Nevanlinna.PolynomialComposition
 import PaperLib.Analysis.Nevanlinna.SecondMainTheorem
 import PaperLib.Analysis.Nevanlinna.TwoValueConcentration
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 import Mathlib.MeasureTheory.Integral.CircleAverage

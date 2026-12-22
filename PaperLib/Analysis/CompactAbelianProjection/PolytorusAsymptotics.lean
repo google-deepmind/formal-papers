@@ -55,6 +55,12 @@ degree-$(m - 1)$ analytic projection constants.
   `PontryaginDual.sidonConstant_torusAnalyticL1Ball_equiv_integral_pred`: degree-$1$ polytorus
   Sidon constants, binomial comparisons, and hypercontractive Bohnenblust–Hille Sidon bounds
   proved under standard Lean axioms.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,9 +376,9 @@ theorem sidonConstant_analyticCircleSpectrumZero_one :
   refine le_antisymm ?_ (one_le_sidonConstant_of_nonempty hne)
   rw [sidonConstant_le_iff zero_le_one]
   intro p
-  set q : C(Circle, ℂ) := p.1
+  set q : C(Circle, ℂ) := p.val
   have hq_eq : q = ∑ γ ∈ analyticCircleSpectrumZero 1, fourierCoeff q γ • toContinuousMap γ :=
-    eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+    eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
   have hpair : analyticCircleSpectrumZero 1 = {zpowHom 0, zpowHom 1} := by
     ext χ
     rw [mem_analyticCircleSpectrumZero_iff, Finset.mem_insert, Finset.mem_singleton]
@@ -391,7 +397,7 @@ theorem sidonConstant_analyticCircleSpectrumZero_one :
     have hsum_q : q = c₀ • toContinuousMap (zpowHom 0) + c₁ • toContinuousMap (zpowHom 1) := by
       rw [hq_eq, hpair, Finset.sum_pair h01_ne]
     rw [hsum_q]
-    simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, toContinuousMap_apply,
+    simp only [add_apply, smul_apply, toContinuousMap_apply,
       zpowHom_apply, zpow_zero, zpow_one, Circle.coe_one, smul_eq_mul, mul_one]
     have hz : c₁ * (z : ℂ) = (‖c₁‖ : ℂ) * (phaseCircle c₀ : ℂ) := by
       have hz_coe : (z : ℂ) = (phaseCircle c₀ : ℂ) * ((phaseCircle c₁)⁻¹ : Circle) :=
@@ -438,7 +444,7 @@ theorem sidonConstant_torusAnalyticL1Ball_one (n : ℕ) :
   rw [sidonConstant_le_iff zero_le_one]
   intro p
   classical
-  set q : C(Fin n → Circle, ℂ) := p.1
+  set q : C(Fin n → Circle, ℂ) := p.val
   let eVec : Fin n → (Fin n → ℤ) := fun j i ↦ if i = j then 1 else 0
   have hdecomp : ∀ α ∈ torusAnalyticL1Ball 1 n, α = 0 ∨ ∃ j : Fin n, α = eVec j := by
     intro α hα
@@ -488,13 +494,13 @@ theorem sidonConstant_torusAnalyticL1Ball_one (n : ℕ) :
         mul_coe_phaseCircle_inv, mul_comm]
   have hq_eq : q = ∑ γ ∈ torusSpectrum (torusAnalyticL1Ball 1 n),
       fourierCoeff q γ • toContinuousMap γ :=
-    eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+    eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
   have hqz : q z = ((∑ α ∈ torusAnalyticL1Ball 1 n, ‖c α‖ : ℝ) : ℂ) * (ω₀ : ℂ) := by
     have hsum_q : q = ∑ α ∈ torusAnalyticL1Ball 1 n, c α • toContinuousMap (χOf α) := by
       rw [hq_eq, torusSpectrum_def, Finset.sum_map]
       rfl
     rw [hsum_q]
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
       toContinuousMap_apply, smul_eq_mul]
     rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, Complex.ofReal_sum]
   have hnorm_qz : ‖q z‖ = ∑ α ∈ torusAnalyticL1Ball 1 n, ‖c α‖ := by
@@ -614,7 +620,7 @@ theorem choose_torusAnalyticL1Ball_pred_bounds {m n : ℕ} (hm : 1 ≤ m) (hn : 
       have hexp1 := choose_torusAnalyticL1Sphere_le_exp_mul_pow hk1 (Nat.succ_pos n)
       rw [← hchoose_eq] at hexp1
       have hexp_pow : Real.exp k = (Real.exp 1) ^ k := by
-        rw [← Real.exp_nat_mul, mul_one]
+        rw [← Real.exp_natCast_mul, mul_one]
       have hratio : 1 + (((n + 1 : ℕ) : ℝ)) / (k : ℝ) ≤
           2 * (((n : ℝ) + ((k + 1 : ℕ) : ℝ)) / ((k + 1 : ℕ) : ℝ)) := by
         have hk_pos_R : (0 : ℝ) < k := Nat.cast_pos.mpr hk_pos
@@ -690,7 +696,7 @@ private lemma coeff_star_toLaurent_mul_self (d : ℕ) {Q : ℂ[X]} (hQ : Q.natDe
     | empty => simp
     | insert a s ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-        Finsupp.coe_add, Pi.add_apply, ih]
+        FunLike.coe_add, Pi.add_apply, ih]
   rw [hsum_coeff]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Finset.mul_sum, hsum_coeff]
@@ -704,7 +710,7 @@ private lemma coeff_star_toLaurent_mul_self (d : ℕ) {Q : ℂ[X]} (hQ : Q.natDe
       ← LaurentPolynomial.C.map_mul, ← LaurentPolynomial.T_add, neg_add_eq_sub]
   rw [hmul, ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single]
   classical
-  simp only [Finsupp.single_apply]
+  simp only [Finsupp.single_apply, @eq_comm _ m]
 
 private lemma coeff_star_toLaurent_mul_self_zero (d : ℕ) {Q : ℂ[X]} (hQ : Q.natDegree ≤ d) :
     (star Q.toLaurent * Q.toLaurent).coeff 0 =
@@ -773,10 +779,10 @@ theorem sidonConstant_analyticCircleSpectrumZero_le_sqrt {d : ℕ} (hd : 1 ≤ d
   intro p
   rcases eq_or_ne p 0 with rfl | hp_ne
   · rw [Submodule.coe_zero, norm_zero, mul_zero]
-    simp only [ContinuousMap.coe_zero, fourierCoeff_zero, norm_zero, Finset.sum_const_zero,
+    simp only [FunLike.coe_zero, fourierCoeff_zero, norm_zero, Finset.sum_const_zero,
       le_rfl]
   · have hp_pos : 0 < ‖p‖ := norm_pos_iff.mpr hp_ne
-    set q : C(Circle, ℂ) := p.1
+    set q : C(Circle, ℂ) := p.val
     let a : ℕ → ℂ := fun k ↦ fourierCoeff q (zpowHom (k : ℤ)) / (‖p‖ : ℂ)
     let A : ℂ[X] := ∑ k ∈ Finset.range (d + 1), Polynomial.C (a k) * Polynomial.X ^ k
     have hA_coeff_le : ∀ {k : ℕ}, k ≤ d → A.coeff k = a k := fun {k} hk ↦ by
@@ -794,16 +800,16 @@ theorem sidonConstant_analyticCircleSpectrumZero_le_sqrt {d : ℕ} (hd : 1 ≤ d
       Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun _ hk ↦ hA_coeff_gt hk
     have hq_eq : q = ∑ γ ∈ analyticCircleSpectrumZero d,
         fourierCoeff q γ • toContinuousMap γ :=
-      eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.2
+      eq_sum_fourierCoeff_of_mem_trigPolySubmodule p.property
     have hA_eval_norm : ∀ z : ℂ, ‖z‖ = 1 → ‖A.eval z‖ ≤ 1 := fun z hz ↦ by
       let zc : Circle := ⟨z, mem_sphere_zero_iff_norm.mpr hz⟩
       have hzc : (zc : ℂ) = z := rfl
       have hq_at : q zc = ∑ k ∈ Finset.range (d + 1),
           fourierCoeff q (zpowHom (k : ℤ)) * z ^ k := by
         conv_lhs => rw [hq_eq]
-        rw [ContinuousMap.coe_sum, Finset.sum_apply, sum_analyticCircleSpectrumZero]
+        rw [FunLike.coe_sum, Finset.sum_apply, sum_analyticCircleSpectrumZero]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [ContinuousMap.smul_apply, toContinuousMap_apply, zpowHom_apply, Circle.coe_zpow,
+        rw [smul_apply, toContinuousMap_apply, zpowHom_apply, Circle.coe_zpow,
           zpow_natCast, smul_eq_mul, hzc]
       have hA_eq : A.eval z = q zc / (‖p‖ : ℂ) := by
         simp only [A, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
@@ -817,7 +823,7 @@ theorem sidonConstant_analyticCircleSpectrumZero_le_sqrt {d : ℕ} (hd : 1 ≤ d
     have h1_coeff : ∀ {m : ℤ}, m ≠ 0 → (1 : ℂ[T;T⁻¹]).coeff m = 0 := fun {m} hm ↦ by
       rw [← LaurentPolynomial.C.map_one, ← LaurentPolynomial.single_eq_C,
         AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-      simp [Ne.symm hm]
+      simp [hm]
     have h1_coeff0 : (1 : ℂ[T;T⁻¹]).coeff 0 = 1 := by
       rw [← LaurentPolynomial.C.map_one, ← LaurentPolynomial.single_eq_C,
         AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
@@ -825,7 +831,7 @@ theorem sidonConstant_analyticCircleSpectrumZero_le_sqrt {d : ℕ} (hd : 1 ≤ d
     have hP_supp : ∀ m : ℤ, (d : ℤ) < |m| → P.coeff m = 0 := fun m hm ↦ by
       have hm0 : m ≠ 0 := by intro h0; rw [h0, abs_zero] at hm; omega
       rw [show P = 1 - star A.toLaurent * A.toLaurent from rfl, AddMonoidAlgebra.coeff_sub,
-        Finsupp.coe_sub, Pi.sub_apply, h1_coeff hm0,
+        FunLike.coe_sub, Pi.sub_apply, h1_coeff hm0,
         coeff_star_toLaurent_mul_self_eq_zero_of_lt hA_deg hm, sub_zero]
     have hP_pos : ∀ z : ℂ, ‖z‖ = 1 →
         (PaperLib.LaurentPolynomial.unitCircleEval P z).im = 0 ∧
@@ -846,7 +852,7 @@ theorem sidonConstant_analyticCircleSpectrumZero_le_sqrt {d : ℕ} (hd : 1 ≤ d
     have hsq_sum : (∑ j ∈ Finset.range (d + 1), ‖A.coeff j‖ ^ 2) +
         (∑ j ∈ Finset.range (d + 1), ‖B.coeff j‖ ^ 2) = 1 := by
       have hc0 := congrArg (fun u : ℂ[T;T⁻¹] ↦ u.coeff 0) hsum_poly
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h1_coeff0,
+      rw [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, h1_coeff0,
         coeff_star_toLaurent_mul_self_zero d hA_deg,
         coeff_star_toLaurent_mul_self_zero d hB_deg, ← Complex.ofReal_sum,
         ← Complex.ofReal_sum, ← Complex.ofReal_add, ← Complex.ofReal_one] at hc0
@@ -854,7 +860,7 @@ theorem sidonConstant_analyticCircleSpectrumZero_le_sqrt {d : ℕ} (hd : 1 ≤ d
     have hcross : ‖A.coeff 0‖ * ‖A.coeff d‖ = ‖B.coeff 0‖ * ‖B.coeff d‖ := by
       have hcd := congrArg (fun u : ℂ[T;T⁻¹] ↦ u.coeff (d : ℤ)) hsum_poly
       have hd0 : (d : ℤ) ≠ 0 := by omega
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, h1_coeff hd0,
+      rw [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, h1_coeff hd0,
         coeff_star_toLaurent_mul_self_top hA_deg,
         coeff_star_toLaurent_mul_self_top hB_deg] at hcd
       have heq : star (A.coeff 0) * A.coeff d = -(star (B.coeff 0) * B.coeff d) :=

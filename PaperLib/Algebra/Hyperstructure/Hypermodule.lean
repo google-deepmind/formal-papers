@@ -39,6 +39,11 @@ Krasner hypermodules with single-valued external action `rsmul : M → R → M`:
   `HypermoduleEquiv.isSimple_iff`, `Subhypermodule.Quotient`, `Subhypermodule.mkQ`,
   `Subhypermodule.liftQ`, `HypermoduleHom.quotientKerEquivRange`,
   `HypermoduleHom.quotientKerEquivOfSurjective`.
+
+## References
+
+* Bijan Davvaz, Amartya Goswami, Karin-Therese Howell, *Primitive hyperideals and hyperstructure
+  spaces of hyperrings*, arXiv:2212.14770 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,11 +292,11 @@ theorem haddList_subset (N : Subhypermodule R M) {l : List M} (hl : ∀ x ∈ l,
 instance instZero (N : Subhypermodule R M) : Zero N := ⟨⟨0, N.zero_mem⟩⟩
 
 /-- Unary negation on `↥N`. -/
-instance instNeg (N : Subhypermodule R M) : Neg N := ⟨fun x ↦ ⟨-x.1, N.neg_mem x.2⟩⟩
+instance instNeg (N : Subhypermodule R M) : Neg N := ⟨fun x ↦ ⟨-x.val, N.neg_mem x.property⟩⟩
 
 /-- Restricted binary hyperaddition on `↥N`. -/
 instance instHyperAdd (N : Subhypermodule R M) : HyperAdd N :=
-  ⟨fun x y ↦ Subtype.val ⁻¹' HyperAdd.hadd x.1 y.1⟩
+  ⟨fun x y ↦ Subtype.val ⁻¹' HyperAdd.hadd x.val y.val⟩
 
 @[simp] theorem coe_zero (N : Subhypermodule R M) : ((0 : N) : M) = 0 := rfl
 
@@ -304,23 +309,24 @@ instance instHyperAdd (N : Subhypermodule R M) : HyperAdd N :=
 theorem image_coe_hadd (N : Subhypermodule R M) (x y : N) :
     Subtype.val '' HyperAdd.hadd x y = HyperAdd.hadd (x : M) (y : M) := by
   ext z; simp only [Set.mem_image, Subtype.exists, mem_hadd_subtype_iff]
-  exact ⟨fun ⟨_, _, hw, rfl⟩ ↦ hw, fun hz ↦ ⟨z, N.hadd_mem x.2 y.2 hz, hz, rfl⟩⟩
+  exact ⟨fun ⟨_, _, hw, rfl⟩ ↦ hw, fun hz ↦ ⟨z, N.hadd_mem x.property y.property hz, hz, rfl⟩⟩
 
 /-- Induced `AddCanonicalHypergroup` structure on `↥N` for any subhypermodule `N`. -/
 instance instAddCanonicalHypergroup (N : Subhypermodule R M) : AddCanonicalHypergroup N where
   hadd_nonempty x y :=
-    let ⟨z, hz⟩ := Polygroup.hadd_nonempty x.1 y.1; ⟨⟨z, N.hadd_mem x.2 y.2 hz⟩, hz⟩
+    let ⟨z, hz⟩ := Polygroup.hadd_nonempty x.val y.val; ⟨⟨z, N.hadd_mem x.property y.property hz⟩,
+      hz⟩
   hadd_assoc a b c := by
     ext z; simp only [mem_haddRight_iff, mem_haddLeft_iff, Subtype.exists, mem_hadd_subtype_iff]
     constructor
     · rintro ⟨u, -, huab, hzuc⟩
-      have h := Polygroup.hadd_assoc a.1 b.1 c.1 ▸ mem_haddRight_iff.mpr ⟨u, huab, hzuc⟩
+      have h := Polygroup.hadd_assoc a.val b.val c.val ▸ mem_haddRight_iff.mpr ⟨u, huab, hzuc⟩
       rcases mem_haddLeft_iff.mp h with ⟨v, hvbc, hza⟩
-      exact ⟨v, N.hadd_mem b.2 c.2 hvbc, hvbc, hza⟩
+      exact ⟨v, N.hadd_mem b.property c.property hvbc, hvbc, hza⟩
     · rintro ⟨v, -, hvbc, hza⟩
-      have h := (Polygroup.hadd_assoc a.1 b.1 c.1).symm ▸ mem_haddLeft_iff.mpr ⟨v, hvbc, hza⟩
+      have h := (Polygroup.hadd_assoc a.val b.val c.val).symm ▸ mem_haddLeft_iff.mpr ⟨v, hvbc, hza⟩
       rcases mem_haddRight_iff.mp h with ⟨u, huab, hzuc⟩
-      exact ⟨u, N.hadd_mem a.2 b.2 huab, huab, hzuc⟩
+      exact ⟨u, N.hadd_mem a.property b.property huab, huab, hzuc⟩
   zero_hadd x := by
     ext z; simp only [mem_hadd_subtype_iff, coe_zero, Polygroup.zero_hadd, Set.mem_singleton_iff,
       Subtype.ext_iff]
@@ -328,20 +334,22 @@ instance instAddCanonicalHypergroup (N : Subhypermodule R M) : AddCanonicalHyper
     ext z; simp only [mem_hadd_subtype_iff, coe_zero, Polygroup.hadd_zero, Set.mem_singleton_iff,
       Subtype.ext_iff]
   mem_hadd_rev hz := Polygroup.mem_hadd_rev hz
-  hadd_comm x y := by ext z; exact Set.ext_iff.mp (AddCanonicalHypergroup.hadd_comm x.1 y.1) z.1
+  hadd_comm x y := by
+    ext z; exact Set.ext_iff.mp (AddCanonicalHypergroup.hadd_comm x.val y.val) z.val
 
 /-- Induced right `KrasnerHypermodule R N` structure on `↥N`. -/
 instance instKrasnerHypermodule (N : Subhypermodule R M) : KrasnerHypermodule R N where
-  rsmul x r := ⟨KrasnerHypermodule.rsmul x.1 r, N.rsmul_mem r x.2⟩
+  rsmul x r := ⟨KrasnerHypermodule.rsmul x.val r, N.rsmul_mem r x.property⟩
   hadd_rsmul x y r := by
     ext w; simp only [Set.mem_image, Subtype.exists, mem_hadd_subtype_iff, Subtype.ext_iff]
-    rw [← KrasnerHypermodule.hadd_rsmul x.1 y.1 r, Set.mem_image]
-    exact ⟨fun ⟨z, _, hz, hw⟩ ↦ ⟨z, hz, hw⟩, fun ⟨z, hz, hw⟩ ↦ ⟨z, N.hadd_mem x.2 y.2 hz, hz, hw⟩⟩
+    rw [← KrasnerHypermodule.hadd_rsmul x.val y.val r, Set.mem_image]
+    exact ⟨fun ⟨z, _, hz, hw⟩ ↦ ⟨z, hz, hw⟩, fun ⟨z, hz, hw⟩ ↦ ⟨z,
+      N.hadd_mem x.property y.property hz, hz, hw⟩⟩
   rsmul_hadd x r₁ r₂ := by
     ext w; simp only [Set.mem_image, mem_hadd_subtype_iff, Subtype.ext_iff]
-    exact Set.ext_iff.mp (KrasnerHypermodule.rsmul_hadd x.1 r₁ r₂) w.1
-  rsmul_mul x r₁ r₂ := Subtype.ext (KrasnerHypermodule.rsmul_mul x.1 r₁ r₂)
-  rsmul_zero x := Subtype.ext (KrasnerHypermodule.rsmul_zero x.1)
+    exact Set.ext_iff.mp (KrasnerHypermodule.rsmul_hadd x.val r₁ r₂) w.val
+  rsmul_mul x r₁ r₂ := Subtype.ext (KrasnerHypermodule.rsmul_mul x.val r₁ r₂)
+  rsmul_zero x := Subtype.ext (KrasnerHypermodule.rsmul_zero x.val)
 
 @[simp] theorem coe_rsmul (N : Subhypermodule R M) (x : N) (r : R) :
     ((KrasnerHypermodule.rsmul x r : N) : M) = KrasnerHypermodule.rsmul (x : M) r := rfl
@@ -527,7 +535,7 @@ variable {R : Type u} {M : Type v} [KrasnerHyperring R] [AddCanonicalHypergroup 
 /-- Induced `UnitalKrasnerHypermodule` structure on `↥N` for any subhypermodule `N`. -/
 instance instUnitalKrasnerHypermodule (N : Subhypermodule R M) : UnitalKrasnerHypermodule R N :=
   { N.instKrasnerHypermodule with
-    rsmul_one := fun x ↦ Subtype.ext (UnitalKrasnerHypermodule.rsmul_one x.1) }
+    rsmul_one := fun x ↦ Subtype.ext (UnitalKrasnerHypermodule.rsmul_one x.val) }
 
 /-- Over a unital hypermodule, every element `m` lies in its cyclic subhypermodule `m R`. -/
 theorem self_mem_cyclic (m : M) : m ∈ cyclic R m := ⟨1, UnitalKrasnerHypermodule.rsmul_one m⟩
@@ -847,7 +855,7 @@ def range (μ : HypermoduleHom R M N) : Subhypermodule R N :=
 def rangeRestrict (μ : HypermoduleHom R M N) : HypermoduleHom R M μ.range :=
   ⟨⟨fun m ↦ ⟨μ m, ⟨m, rfl⟩⟩, Subtype.ext μ.map_zero, fun x y ↦ by
     ext w; simp only [Set.mem_image, Subhypermodule.mem_hadd_subtype_iff, Subtype.ext_iff]
-    exact Set.ext_iff.mp (μ.image_hadd x y) w.1⟩, fun m r ↦ Subtype.ext (μ.map_rsmul m r)⟩
+    exact Set.ext_iff.mp (μ.image_hadd x y) w.val⟩, fun m r ↦ Subtype.ext (μ.map_rsmul m r)⟩
 
 @[simp, grind =] theorem coe_rangeRestrict_apply (μ : HypermoduleHom R M N) (m : M) :
     (μ.rangeRestrict m : N) = μ m := rfl

@@ -34,7 +34,13 @@ $n^{-k}$ and $b_0 \neq 0$.
   `baSubAnsatz_residual_isBigO`, `baSubAnsatz_casoratian_tendsto`.
 - **Frobenius double root**: `baIndicial`, `baFrobCoeff`, `baFrobAnsatz`, `baLogForcingCoeff`,
   `baFrobLogConst`, `baFrobLogShiftCoeff`, `baFrobLogAnsatzPos`, `baFrobEqualCoeff`,
-  `baFrobEqualAnsatzPos`, and their residual and Casoratian theorems. -/
+  `baFrobEqualAnsatzPos`, and their residual and Casoratian theorems.
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
+-/
 
 public section
 open Filter Finset Asymptotics
@@ -314,8 +320,7 @@ private lemma one_add_h_div_ne_zero (h : ℕ) {n : ℕ} (hn : 1 ≤ n) :
 private lemma cpow_add_h_div (h : ℕ) (α : ℂ) {n : ℕ} (hn : 1 ≤ n) :
     ((n + h : ℕ) : ℂ) ^ α = (n : ℂ) ^ α * (1 + (h : ℂ) * (n : ℂ)⁻¹) ^ α := by
   have hn0 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast Nat.succ_le_iff.mp hn
-  have hcp := Complex.mul_cpow_ofReal_nonneg hn0.le
-    (by positivity : (0 : ℝ) ≤ 1 + (h : ℝ) * (n : ℝ)⁻¹) α
+  have hcp := Complex.ofReal_mul_cpow hn0.le ((1 + (h : ℝ) * (n : ℝ)⁻¹ : ℝ) : ℂ) α
   rw [← Complex.ofReal_mul, ← show ((n + h : ℕ) : ℝ) = (n : ℝ) * (1 + (h : ℝ) * (n : ℝ)⁻¹) by
     push_cast; field_simp [hn0.ne']] at hcp; simpa using hcp
 private lemma cpow_nat_ne_zero {n : ℕ} (hn : 1 ≤ n) (α : ℂ) : (n : ℂ) ^ α ≠ 0 := by
@@ -824,8 +829,9 @@ lemma baDistinctExp_def (a b : ℕ → ℂ) (r : ℂ) :
 /-- Formal series coefficients for a simple characteristic root $r$, with $c_0 = 1$. -/
 @[expose] noncomputable def baDistinctCoeff (a b : ℕ → ℂ) (r : ℂ) : ℕ → ℂ
   | 0 => 1
-  | m + 1 => -(∑ j : Fin (m + 1), baOpCoeff a b r (baDistinctExp a b r - (j.1 : ℂ)) (m + 2 - j.1) *
-      baDistinctCoeff a b r j.1) / (((m + 1 : ℕ) : ℂ) * (a 0 * r + 2 * b 0))
+  | m + 1 => -(∑ j : Fin (m + 1), baOpCoeff a b r (baDistinctExp a b r - (j.val : ℂ)) (m +
+      2 - j.val) *
+      baDistinctCoeff a b r j.val) / (((m + 1 : ℕ) : ℂ) * (a 0 * r + 2 * b 0))
 /-- Base value `baDistinctCoeff a b r 0 = 1`. -/
 @[simp, grind =] lemma baDistinctCoeff_zero (a b : ℕ → ℂ) (r : ℂ) :
     baDistinctCoeff a b r 0 = 1 := by simp [baDistinctCoeff]
@@ -911,8 +917,9 @@ lemma baSubExp_def (b : ℕ → ℂ) : baSubExp b = (1 : ℂ) / 4 + b 1 / (2 * b
 /-- Formal $n^{-1/2}$-series coefficients in the double-root subexponential regime. -/
 @[expose] noncomputable def baSubCoeff (a b : ℕ → ℂ) (r γ : ℂ) : ℕ → ℂ
   | 0 => 1
-  | m + 1 => (∑ j : Fin (m + 1), baSubOpCoeff a b r γ (baSubExp b - (j.1 : ℂ) / 2) (m + 4 - j.1) *
-      baSubCoeff a b r γ j.1) / ((((m + 1 : ℕ) : ℂ) / 2) * γ * r ^ 2)
+  | m + 1 => (∑ j : Fin (m + 1), baSubOpCoeff a b r γ (baSubExp b - (j.val : ℂ) / 2) (m +
+      4 - j.val) *
+      baSubCoeff a b r γ j.val) / ((((m + 1 : ℕ) : ℂ) / 2) * γ * r ^ 2)
 /-- Base value `baSubCoeff a b r γ 0 = 1`. -/
 @[simp, grind =] lemma baSubCoeff_zero (a b : ℕ → ℂ) (r γ : ℂ) :
     baSubCoeff a b r γ 0 = 1 := by simp [baSubCoeff]
@@ -1063,7 +1070,8 @@ private lemma baOpCoeff_one_double {a b : ℕ → ℂ} {r : ℂ} (ha0 : a 0 = -2
 @[expose] noncomputable def baFrobCoeff (a b : ℕ → ℂ) (r α : ℂ) : ℕ → ℂ
   | 0 => 1
   | m + 1 =>
-    -(∑ j : Fin (m + 1), baOpCoeff a b r (α - (j.1 : ℂ)) (m + 3 - j.1) * baFrobCoeff a b r α j.1) /
+    -(∑ j : Fin (m + 1), baOpCoeff a b r (α - (j.val : ℂ)) (m +
+        3 - j.val) * baFrobCoeff a b r α j.val) /
       baIndicial a b r (α - ((m + 1 : ℕ) : ℂ))
 /-- Base value `baFrobCoeff a b r α 0 = 1`. -/
 @[simp, grind =] lemma baFrobCoeff_zero (a b : ℕ → ℂ) (r α : ℂ) : baFrobCoeff a b r α 0 = 1 := by
@@ -1189,8 +1197,8 @@ lemma baFrobLogConst_def (a b : ℕ → ℂ) (r αp αm : ℂ) (k : ℕ) : baFro
   | m + 1 => if m + 1 = k then 0 else
       -((if k < m + 1 then baFrobLogConst a b r αp αm k *
             baLogForcingCoeff a r αm (baFrobCoeff a b r αm) (m + 3 - k) else 0) +
-        ∑ j : Fin (m + 1), baOpCoeff a b r (αp - (j.1 : ℂ)) (m + 3 - j.1) *
-          baFrobLogShiftCoeff a b r αp αm k j.1) / baIndicial a b r (αp - ((m + 1 : ℕ) : ℂ))
+        ∑ j : Fin (m + 1), baOpCoeff a b r (αp - (j.val : ℂ)) (m + 3 - j.val) *
+          baFrobLogShiftCoeff a b r αp αm k j.val) / baIndicial a b r (αp - ((m + 1 : ℕ) : ℂ))
 /-- Base value `baFrobLogShiftCoeff a b r αp αm k 0 = 1`. -/
 @[simp, grind =] lemma baFrobLogShiftCoeff_zero (a b : ℕ → ℂ) (r αp αm : ℂ) (k : ℕ) :
     baFrobLogShiftCoeff a b r αp αm k 0 = 1 := by simp [baFrobLogShiftCoeff]
@@ -1207,7 +1215,7 @@ lemma baFrobLogShiftCoeff_eq_baFrobCoeff_of_lt (a b : ℕ → ℂ) (r αp αm : 
     · simp
     · rw [baFrobLogShiftCoeff, baFrobCoeff]
       simp only [show m + 1 ≠ k by omega, show ¬ k < m + 1 by omega, ↓reduceIte, zero_add]
-      congr 2; exact sum_congr rfl fun i _ ↦ by rw [ih i.1 i.isLt (by omega)]
+      congr 2; exact sum_congr rfl fun i _ ↦ by rw [ih i.val i.isLt (by omega)]
 /-- Formal resonant recurrence identity for `baFrobLogShiftCoeff` at every order $s$. -/
 theorem baFrobLogShiftCoeff_recurrence {a b : ℕ → ℂ} {r αp αm : ℂ} {k : ℕ}
     (ha0 : a 0 = -2 * r) (hb0 : b 0 = r ^ 2) (hr : r ≠ 0) (hb1 : a 1 * r + b 1 = 0)
@@ -1373,7 +1381,7 @@ theorem baFrobLogAnsatz_casoratian_tendsto {a b : ℕ → ℂ} {r αp αm : ℂ}
 @[expose] noncomputable def baFrobEqualCoeff (a b : ℕ → ℂ) (r α : ℂ) : ℕ → ℂ
   | 0 => 0
   | m + 1 => -(baLogForcingCoeff a r α (baFrobCoeff a b r α) (m + 3) + ∑ j : Fin (m + 1),
-      baOpCoeff a b r (α - (j.1 : ℂ)) (m + 3 - j.1) * baFrobEqualCoeff a b r α j.1) /
+      baOpCoeff a b r (α - (j.val : ℂ)) (m + 3 - j.val) * baFrobEqualCoeff a b r α j.val) /
         (r ^ 2 * ((m + 1 : ℕ) : ℂ) ^ 2)
 /-- Base value `baFrobEqualCoeff a b r α 0 = 0`. -/
 @[simp, grind =] lemma baFrobEqualCoeff_zero (a b : ℕ → ℂ) (r α : ℂ) :

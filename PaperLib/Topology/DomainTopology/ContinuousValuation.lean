@@ -74,7 +74,7 @@ structure ContinuousValuation (X : Type*) [TopologicalSpace X] where
   /-- Modularity: $\nu(U) + \nu(V) = \nu(U \cup V) + \nu(U \cap V)$. -/
   modular' : ∀ U V : Opens X, toFun U + toFun V = toFun (U ⊔ V) + toFun (U ⊓ V)
   /-- Scott continuity: $\nu$ preserves directed suprema of open subsets. -/
-  scottContinuous' : ScottContinuous toFun
+  scottContinuous' : UpperScottContinuous toFun
 
 namespace ContinuousValuation
 
@@ -93,7 +93,7 @@ instance instFunLike : DFunLike (ContinuousValuation X) (Opens X) (fun _ ↦ ENN
 @[simp, grind =]
 theorem coe_mk (f : Opens X → ENNReal) (hbot : f ⊥ = 0)
     (hmod : ∀ U V : Opens X, f U + f V = f (U ⊔ V) + f (U ⊓ V))
-    (hscott : ScottContinuous f) (U : Opens X) :
+    (hscott : UpperScottContinuous f) (U : Opens X) :
     (⟨f, hbot, hmod, hscott⟩ : ContinuousValuation X) U = f U :=
   rfl
 
@@ -113,7 +113,7 @@ theorem modular (ν : ContinuousValuation X) (U V : Opens X) :
   ν.modular' U V
 
 /-- Every continuous valuation is Scott-continuous on `Opens X`. -/
-theorem scottContinuous (ν : ContinuousValuation X) : ScottContinuous ν :=
+theorem scottContinuous (ν : ContinuousValuation X) : UpperScottContinuous ν :=
   ν.scottContinuous'
 
 /-- Every continuous valuation is monotone on `Opens X`. -/
@@ -174,7 +174,7 @@ instance instZero : Zero (ContinuousValuation X) where
     { toFun := fun _ ↦ 0
       map_bot' := rfl
       modular' := fun _ _ ↦ by simp
-      scottContinuous' := ScottContinuous.const 0 }
+      scottContinuous' := UpperScottContinuous.const 0 }
 
 /-- Evaluation of the zero continuous valuation. -/
 @[simp, grind =]
@@ -220,7 +220,7 @@ instance instAdd : Add (ContinuousValuation X) where
             rw [hWeq, ν₂.map_sSup_of_directedOn hne hdir, sSup_image, iSup_subtype']
           rw [h1, h2]
           refine ENNReal.iSup_add_iSup_le fun U₁ U₂ ↦ ?_
-          obtain ⟨U₃, hU₃d, h₁₃, h₂₃⟩ := hdir U₁.1 U₁.2 U₂.1 U₂.2
+          obtain ⟨U₃, hU₃d, h₁₃, h₂₃⟩ := hdir U₁.val U₁.property U₂.val U₂.property
           exact (add_le_add (ν₁.mono h₁₃) (ν₂.mono h₂₃)).trans (hb ⟨U₃, hU₃d, rfl⟩) }
 
 /-- Evaluation of a sum of continuous valuations. -/
@@ -596,7 +596,7 @@ theorem isOpen_weakSubbasic (U : Opens X) (r : NNReal) : IsOpen (weakSubbasic U 
 $U \mapsto \{\nu \mid r < \nu(U)\}$ from `Opens X` to `Opens (ContinuousValuation X)` is
 Scott-continuous. -/
 theorem weakSubbasic_scottContinuous (r : NNReal) :
-    ScottContinuous
+    UpperScottContinuous
       (fun U : Opens X ↦
         (⟨weakSubbasic U r, isOpen_weakSubbasic U r⟩ : Opens (ContinuousValuation X))) := by
   intro d hne hdir W hW
@@ -676,18 +676,18 @@ namespace ValuationSpace
 to `ContinuousValuation X`. -/
 @[expose] def unrestrictedHomeomorph (X : Type*) [TopologicalSpace X] :
     ValuationSpace .unrestricted X ≃ₜ ContinuousValuation X where
-  toFun ν := ν.1
+  toFun ν := ν.val
   invFun ν := ⟨ν, trivial⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
 /-- Forward evaluation of `ValuationSpace.unrestrictedHomeomorph`. -/
 @[simp, grind =]
 theorem unrestrictedHomeomorph_apply {X : Type*} [TopologicalSpace X]
     (ν : ValuationSpace .unrestricted X) :
-    unrestrictedHomeomorph X ν = ν.1 :=
+    unrestrictedHomeomorph X ν = ν.val :=
   rfl
 
 /-- Inverse evaluation of `ValuationSpace.unrestrictedHomeomorph`. -/
@@ -715,7 +715,7 @@ $(f_* \nu)(V) = \nu(f^{-1}(V))$. -/
   modular' U V := by
     simpa [map_sup, map_inf] using ν.modular (Opens.comap f U) (Opens.comap f V)
   scottContinuous' :=
-    ScottContinuous.comp
+    UpperScottContinuous.comp
       (fun d _ _ W hW ↦ by
         have hWeq : W = sSup d := hW.unique (isLUB_sSup d)
         have hcomap_sSup : Opens.comap f (sSup d) = sSup (Opens.comap f '' d) := by
@@ -867,10 +867,11 @@ theorem continuousValuationFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
 @[expose] def boundedValuationFunctor : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (BoundedContinuousValuation X)
   map f := TopCat.ofHom
-    ⟨fun ν ↦ ⟨ContinuousValuation.map f.hom ν.1, ContinuousValuation.map_isBounded f.hom ν.2⟩,
-      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.1)
-  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.1)
+    ⟨fun ν ↦ ⟨ContinuousValuation.map f.hom ν.val, ContinuousValuation.map_isBounded f.hom
+        ν.property⟩,
+      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.val)
+  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.val)
 
 /-- Object action of `TopCat.boundedValuationFunctor`. -/
 @[grind =]
@@ -882,7 +883,7 @@ theorem boundedValuationFunctor_obj (X : TopCat.{u}) :
 @[simp, grind =]
 theorem boundedValuationFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
     (ν : BoundedContinuousValuation X) :
-    (boundedValuationFunctor.map f ν).1 = ContinuousValuation.map f.hom ν.1 :=
+    (boundedValuationFunctor.map f ν).val = ContinuousValuation.map f.hom ν.val :=
   rfl
 
 /-- The subprobability valuation endofunctor $V_{\le 1} : \mathbf{Top} \to \mathbf{Top}$. -/
@@ -890,10 +891,11 @@ theorem boundedValuationFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
   obj X := TopCat.of (SubprobabilityValuation X)
   map f := TopCat.ofHom
     ⟨fun ν ↦
-      ⟨ContinuousValuation.map f.hom ν.1, ContinuousValuation.map_isSubprobability f.hom ν.2⟩,
-      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.1)
-  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.1)
+      ⟨ContinuousValuation.map f.hom ν.val, ContinuousValuation.map_isSubprobability f.hom
+          ν.property⟩,
+      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.val)
+  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.val)
 
 /-- Object action of `TopCat.subprobValuationFunctor`. -/
 @[grind =]
@@ -905,17 +907,18 @@ theorem subprobValuationFunctor_obj (X : TopCat.{u}) :
 @[simp, grind =]
 theorem subprobValuationFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
     (ν : SubprobabilityValuation X) :
-    (subprobValuationFunctor.map f ν).1 = ContinuousValuation.map f.hom ν.1 :=
+    (subprobValuationFunctor.map f ν).val = ContinuousValuation.map f.hom ν.val :=
   rfl
 
 /-- The probability valuation endofunctor $V_1 : \mathbf{Top} \to \mathbf{Top}$. -/
 @[expose] def probValuationFunctor : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (ProbabilityValuation X)
   map f := TopCat.ofHom
-    ⟨fun ν ↦ ⟨ContinuousValuation.map f.hom ν.1, ContinuousValuation.map_isProbability f.hom ν.2⟩,
-      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.1)
-  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.1)
+    ⟨fun ν ↦ ⟨ContinuousValuation.map f.hom ν.val, ContinuousValuation.map_isProbability f.hom
+        ν.property⟩,
+      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.val)
+  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.val)
 
 /-- Object action of `TopCat.probValuationFunctor`. -/
 @[grind =]
@@ -927,7 +930,7 @@ theorem probValuationFunctor_obj (X : TopCat.{u}) :
 @[simp, grind =]
 theorem probValuationFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
     (ν : ProbabilityValuation X) :
-    (probValuationFunctor.map f ν).1 = ContinuousValuation.map f.hom ν.1 :=
+    (probValuationFunctor.map f ν).val = ContinuousValuation.map f.hom ν.val :=
   rfl
 
 /-- Unified endofunctor $V_v : \mathbf{Top} \to \mathbf{Top}$ indexed by
@@ -935,10 +938,11 @@ theorem probValuationFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
 @[expose] def valuationVariantFunctor (v : ValuationVariant) : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (ValuationSpace v X)
   map f := TopCat.ofHom
-    ⟨fun ν ↦ ⟨ContinuousValuation.map f.hom ν.1, ContinuousValuation.map_satisfies f.hom ν.2⟩,
-      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.1)
-  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.1)
+    ⟨fun ν ↦ ⟨ContinuousValuation.map f.hom ν.val, ContinuousValuation.map_satisfies f.hom
+        ν.property⟩,
+      ((ContinuousValuation.continuous_map f.hom).comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_id ν.val)
+  map_comp f g := TopCat.ext fun ν ↦ Subtype.ext (ContinuousValuation.map_comp g.hom f.hom ν.val)
 
 /-- Object action of `TopCat.valuationVariantFunctor`. -/
 @[grind =]
@@ -950,7 +954,7 @@ theorem valuationVariantFunctor_obj (v : ValuationVariant) (X : TopCat.{u}) :
 @[simp, grind =]
 theorem valuationVariantFunctor_map_apply (v : ValuationVariant) {X Y : TopCat.{u}} (f : X ⟶ Y)
     (ν : ValuationSpace v X) :
-    ((valuationVariantFunctor v).map f ν).1 = ContinuousValuation.map f.hom ν.1 :=
+    ((valuationVariantFunctor v).map f ν).val = ContinuousValuation.map f.hom ν.val :=
   rfl
 
 end TopCat

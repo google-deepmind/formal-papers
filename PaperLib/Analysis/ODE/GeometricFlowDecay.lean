@@ -57,6 +57,11 @@ geometric flows and dissipative evolution equations:
 * `ODE.mcf_area_drop`.
 * `ODE.affine_ode_upper_bound_eq_witness`, `ODE.spectral_energy_decay_sharpness_beta_two`,
   `ODE.eigenmode_convergence_sharpness_alpha_one`, `ODE.mcf_area_drop_witness`.
+
+## References
+
+* Ben Lowe, Andre Neves, *Minimal Surface Entropy and Average Area Ratio*, arXiv:2110.09451
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

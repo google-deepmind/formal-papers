@@ -74,6 +74,8 @@ This module develops the three-dimensional Lie-theoretic and spinor geometry of
   Mathematics, vol. 222, Springer, Cham, 2015, doi:10.1007/978-3-319-13467-3.
 * J. Gallier and J. Quaintance, *Differential Geometry and Lie Groups*, Geometry and Computing,
   vol. 12, Springer, Cham, 2020, doi:10.1007/978-3-030-46040-2.
+* Albert Chern, Sadashige Ishida, *Area formula for spherical polygons via prequantization*,
+  arXiv:2303.14555 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -132,7 +134,7 @@ theorem so3Hat_def (w : EuclideanSpace ℝ (Fin 3)) :
 /-- Ambient $3 \times 3$ matrix coercion of `Matrix.so3Hat w`. -/
 @[simp, grind =]
 theorem coe_so3Hat_apply (w : EuclideanSpace ℝ (Fin 3)) :
-    (so3Hat w).1 = Matrix.of ![![0, -w 2, w 1], ![w 2, 0, -w 0], ![-w 1, w 0, 0]] :=
+    (so3Hat w).val = Matrix.of ![![0, -w 2, w 1], ![w 2, 0, -w 0], ![-w 1, w 0, 0]] :=
   rfl
 
 /-- Bundled $\mathbb{R}$-linear equivalence identifying `EuclideanSpace ℝ (Fin 3)` with
@@ -141,11 +143,11 @@ theorem coe_so3Hat_apply (w : EuclideanSpace ℝ (Fin 3)) :
 noncomputable def so3HatLinearEquiv :
     EuclideanSpace ℝ (Fin 3) ≃ₗ[ℝ] skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ) :=
   LinearEquiv.ofLinearMap so3Hat
-    { toFun := fun A ↦ toLp 2 ![A.1 2 1, A.1 0 2, A.1 1 0]
+    { toFun := fun A ↦ toLp 2 ![A.val 2 1, A.val 0 2, A.val 1 0]
       map_add' := fun A B ↦ by ext i; fin_cases i <;> simp
       map_smul' := fun c A ↦ by ext i; fin_cases i <;> simp }
     (LinearMap.ext fun A ↦ Subtype.ext <| by
-      have hA : A.1ᵀ = -A.1 := mem_skewAdjoint_matrix_iff.mp A.2
+      have hA : A.valᵀ = -A.val := mem_skewAdjoint_matrix_iff.mp A.property
       ext i j; have hij := congrFun₂ hA i j
       fin_cases i <;> fin_cases j <;> simp [Matrix.transpose_apply] at hij ⊢ <;> linarith)
     (LinearMap.ext fun w ↦ by ext i; fin_cases i <;> simp)
@@ -161,21 +163,21 @@ theorem so3HatLinearEquiv_apply (w : EuclideanSpace ℝ (Fin 3)) :
 /-- The inverse of `Matrix.so3HatLinearEquiv` extracts entries `(2, 1)`, `(0, 2)`, and `(1, 0)`. -/
 @[simp, grind =]
 theorem so3HatLinearEquiv_symm_apply (A : skewAdjoint (Matrix (Fin 3) (Fin 3) ℝ)) :
-    so3HatLinearEquiv.symm A = toLp 2 ![A.1 2 1, A.1 0 2, A.1 1 0] := rfl
+    so3HatLinearEquiv.symm A = toLp 2 ![A.val 2 1, A.val 0 2, A.val 1 0] := rfl
 
 /-- `Matrix.so3Hat w` acts on `ℝ³` as the cross product with `w`. -/
 theorem so3Hat_mulVec (w v : EuclideanSpace ℝ (Fin 3)) :
-    (so3Hat w).1 *ᵥ ofLp v = ofLp w ⨯₃ ofLp v := by
+    (so3Hat w).val *ᵥ ofLp v = ofLp w ⨯₃ ofLp v := by
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, cross_apply] <;> ring
 
 /-- Coordinate recovery identity `-(so3Hat w).1 2 1 = -w 0`. -/
 theorem neg_so3Hat_two_one (w : EuclideanSpace ℝ (Fin 3)) :
-    -(so3Hat w).1 2 1 = -w 0 := by simp
+    -(so3Hat w).val 2 1 = -w 0 := by simp
 
 /-- Commutator identity `[so3Hat u, so3Hat w] = so3Hat (u ⨯₃ w)`. -/
 theorem so3Hat_mul_sub_mul (u w : EuclideanSpace ℝ (Fin 3)) :
-    (so3Hat u).1 * (so3Hat w).1 - (so3Hat w).1 * (so3Hat u).1 =
-      (so3Hat (toLp 2 (ofLp u ⨯₃ ofLp w))).1 := by
+    (so3Hat u).val * (so3Hat w).val - (so3Hat w).val * (so3Hat u).val =
+      (so3Hat (toLp 2 (ofLp u ⨯₃ ofLp w))).val := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [cross_apply] <;> ring
 
 end SO3Hat
@@ -246,16 +248,16 @@ private lemma conjImMatrix_mul (p q : ℍ[ℝ]) :
   · exact (congrArg QuaternionAlgebra.imK hLHS).symm
 
 private lemma normSq_eq_one_of_mem_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
-    Quaternion.normSq q.1 = 1 := by
-  rw [normSq_eq_norm_mul_self, mem_sphere_zero_iff_norm.mp q.2, mul_one]
+    Quaternion.normSq q.val = 1 := by
+  rw [normSq_eq_norm_mul_self, mem_sphere_zero_iff_norm.mp q.property, mul_one]
 
 private lemma star_mem_sphere {q : ℍ[ℝ]} (hq : q ∈ Metric.sphere (0 : ℍ[ℝ]) 1) :
     star q ∈ Metric.sphere (0 : ℍ[ℝ]) 1 := by
   rw [mem_sphere_zero_iff_norm, norm_star, mem_sphere_zero_iff_norm.mp hq]
 
 private lemma mul_star_self_of_mem_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
-    q.1 * star q.1 = 1 := by
-  have hns : q.1.re ^ 2 + q.1.imI ^ 2 + q.1.imJ ^ 2 + q.1.imK ^ 2 = 1 := by
+    q.val * star q.val = 1 := by
+  have hns : q.val.re ^ 2 + q.val.imI ^ 2 + q.val.imJ ^ 2 + q.val.imK ^ 2 = 1 := by
     simpa [normSq_def'] using normSq_eq_one_of_mem_sphere q
   ext
   · simp [sq] at hns ⊢; linarith
@@ -264,8 +266,8 @@ private lemma mul_star_self_of_mem_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
   · simp; ring
 
 private lemma star_mul_self_of_mem_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
-    star q.1 * q.1 = 1 := by
-  simpa using congrArg star (mul_star_self_of_mem_sphere ⟨star q.1, star_mem_sphere q.2⟩)
+    star q.val * q.val = 1 := by
+  simpa using congrArg star (mul_star_self_of_mem_sphere ⟨star q.val, star_mem_sphere q.property⟩)
 
 private lemma mul_mem_sphere {p q : ℍ[ℝ]} (hp : p ∈ Metric.sphere (0 : ℍ[ℝ]) 1)
     (hq : q ∈ Metric.sphere (0 : ℍ[ℝ]) 1) : p * q ∈ Metric.sphere (0 : ℍ[ℝ]) 1 := by
@@ -275,12 +277,12 @@ private lemma mul_mem_sphere {p q : ℍ[ℝ]} (hp : p ∈ Metric.sphere (0 : ℍ
 /-- For every $q \in \mathbb{S}^3 \subset \mathbb{H}$, `sphereConjMatrix q.1` lies in
 $\mathrm{SO}(3)$. -/
 theorem sphereConjMatrix_mem_specialOrthogonalGroup (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
-    sphereConjMatrix q.1 ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
+    sphereConjMatrix q.val ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
   rw [Matrix.mem_specialOrthogonalGroup_iff, Matrix.mem_orthogonalGroup_iff']
-  have hstar : conjImMatrix (star q.1) = (conjImMatrix q.1)ᵀ := by
+  have hstar : conjImMatrix (star q.val) = (conjImMatrix q.val)ᵀ := by
     rw [conjImMatrix_eq_conjPolyMatrix, conjImMatrix_eq_conjPolyMatrix]
     ext i j; fin_cases i <;> fin_cases j <;> simp [conjPolyMatrix] <;> ring
-  have hdet : (conjImMatrix q.1).det = Quaternion.normSq q.1 ^ 3 := by
+  have hdet : (conjImMatrix q.val).det = Quaternion.normSq q.val ^ 3 := by
     rw [conjImMatrix_eq_conjPolyMatrix, Matrix.det_fin_three, normSq_def']
     simp [conjPolyMatrix]; ring
   refine ⟨?_, ?_⟩
@@ -294,22 +296,22 @@ and $q\mathbf{k}\bar{q}$. -/
 @[expose]
 def sphereToSO3 (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
     Matrix.specialOrthogonalGroup (Fin 3) ℝ :=
-  ⟨sphereConjMatrix q.1, sphereConjMatrix_mem_specialOrthogonalGroup q⟩
+  ⟨sphereConjMatrix q.val, sphereConjMatrix_mem_specialOrthogonalGroup q⟩
 
 private lemma coe_sphereToSO3_eq_conjImMatrix (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
-    (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) = conjImMatrix q.1 := rfl
+    (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) = conjImMatrix q.val := rfl
 
 /-- Definitional unfolding of `Quaternion.sphereToSO3` in terms of the adjoint action on
 $\mathbf{i}, \mathbf{j}, \mathbf{k}$. -/
 theorem sphereToSO3_def (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
     (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) =
       Matrix.of
-        ![![(q.1 * ⟨0, 1, 0, 0⟩ * star q.1).imI, (q.1 * ⟨0, 0, 1, 0⟩ * star q.1).imI,
-            (q.1 * ⟨0, 0, 0, 1⟩ * star q.1).imI],
-          ![(q.1 * ⟨0, 1, 0, 0⟩ * star q.1).imJ, (q.1 * ⟨0, 0, 1, 0⟩ * star q.1).imJ,
-            (q.1 * ⟨0, 0, 0, 1⟩ * star q.1).imJ],
-          ![(q.1 * ⟨0, 1, 0, 0⟩ * star q.1).imK, (q.1 * ⟨0, 0, 1, 0⟩ * star q.1).imK,
-            (q.1 * ⟨0, 0, 0, 1⟩ * star q.1).imK]] :=
+        ![![(q.val * ⟨0, 1, 0, 0⟩ * star q.val).imI, (q.val * ⟨0, 0, 1, 0⟩ * star q.val).imI,
+            (q.val * ⟨0, 0, 0, 1⟩ * star q.val).imI],
+          ![(q.val * ⟨0, 1, 0, 0⟩ * star q.val).imJ, (q.val * ⟨0, 0, 1, 0⟩ * star q.val).imJ,
+            (q.val * ⟨0, 0, 0, 1⟩ * star q.val).imJ],
+          ![(q.val * ⟨0, 1, 0, 0⟩ * star q.val).imK, (q.val * ⟨0, 0, 1, 0⟩ * star q.val).imK,
+            (q.val * ⟨0, 0, 0, 1⟩ * star q.val).imK]] :=
   rfl
 
 /-- `Quaternion.sphereToSO3` sends $1 \in \mathbb{S}^3$ to the identity in $\mathrm{SO}(3)$. -/
@@ -321,7 +323,7 @@ theorem sphereToSO3_one : sphereToSO3 ⟨1, by simp⟩ = 1 := Subtype.ext conjIm
 theorem sphereToSO3_neg (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
     sphereToSO3 (-q) = sphereToSO3 q := by
   apply Subtype.ext
-  change conjImMatrix (-q.1) = conjImMatrix q.1
+  change conjImMatrix (-q.val) = conjImMatrix q.val
   rw [conjImMatrix_eq_conjPolyMatrix, conjImMatrix_eq_conjPolyMatrix]
   ext i j; fin_cases i <;> fin_cases j <;> simp [conjPolyMatrix]
 
@@ -334,11 +336,11 @@ theorem sphereToSO3_neg_one : sphereToSO3 (-⟨1, by simp⟩) = 1 := by
 every fiber $\{q, -q\}$ of `Quaternion.sphereToSO3` has two distinct points. -/
 theorem neg_ne_self_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1) : -q ≠ q := by
   intro h
-  have hval : -q.1 = q.1 := congrArg Subtype.val h
-  have h2 : (2 : ℝ) • q.1 = 0 :=
-    (two_smul ℝ q.1).trans ((congrArg (· + q.1) hval).symm.trans (neg_add_cancel q.1))
-  have h0 : q.1 = 0 := (smul_eq_zero.mp h2).resolve_left two_ne_zero
-  have hn : ‖q.1‖ = 1 := mem_sphere_zero_iff_norm.mp q.2
+  have hval : -q.val = q.val := congrArg Subtype.val h
+  have h2 : (2 : ℝ) • q.val = 0 :=
+    (two_smul ℝ q.val).trans ((congrArg (· + q.val) hval).symm.trans (neg_add_cancel q.val))
+  have h0 : q.val = 0 := (smul_eq_zero.mp h2).resolve_left two_ne_zero
+  have hn : ‖q.val‖ = 1 := mem_sphere_zero_iff_norm.mp q.property
   simp [h0] at hn
 
 /-- The two kernel elements $-1$ and $1$ in $\mathbb{S}^3$ are distinct. -/
@@ -350,18 +352,18 @@ theorem neg_one_ne_one_sphere :
 $\mathbb{S}^3$. -/
 @[simp, grind =]
 theorem sphereToSO3_mul (q q' : Metric.sphere (0 : ℍ[ℝ]) 1)
-    (hqq' : q.1 * q'.1 ∈ Metric.sphere (0 : ℍ[ℝ]) 1) :
-    sphereToSO3 ⟨q.1 * q'.1, hqq'⟩ = sphereToSO3 q * sphereToSO3 q' :=
-  Subtype.ext (conjImMatrix_mul q.1 q'.1)
+    (hqq' : q.val * q'.val ∈ Metric.sphere (0 : ℍ[ℝ]) 1) :
+    sphereToSO3 ⟨q.val * q'.val, hqq'⟩ = sphereToSO3 q * sphereToSO3 q' :=
+  Subtype.ext (conjImMatrix_mul q.val q'.val)
 
 /-- Action of `Quaternion.sphereToSO3 q` on `![v 0, v 1, v 2]` as conjugation on pure imaginary
 quaternions. -/
 theorem sphereToSO3_mulVec (q : Metric.sphere (0 : ℍ[ℝ]) 1) (v : Fin 3 → ℝ) :
     (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ![v 0, v 1, v 2] =
-      ![(q.1 * ⟨0, v 0, v 1, v 2⟩ * star q.1).imI,
-        (q.1 * ⟨0, v 0, v 1, v 2⟩ * star q.1).imJ,
-        (q.1 * ⟨0, v 0, v 1, v 2⟩ * star q.1).imK] := by
-  have h := conj_pure_eq_conjImMatrix_mulVec q.1 ![v 0, v 1, v 2]
+      ![(q.val * ⟨0, v 0, v 1, v 2⟩ * star q.val).imI,
+        (q.val * ⟨0, v 0, v 1, v 2⟩ * star q.val).imJ,
+        (q.val * ⟨0, v 0, v 1, v 2⟩ * star q.val).imK] := by
+  have h := conj_pure_eq_conjImMatrix_mulVec q.val ![v 0, v 1, v 2]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at h
   rw [coe_sphereToSO3_eq_conjImMatrix]
   ext i; fin_cases i
@@ -416,7 +418,7 @@ private lemma norm_pure_unit {a b c : ℝ} (h : a ^ 2 + b ^ 2 + c ^ 2 = 1) :
 
 private lemma sphereToSO3_cayley (u : EuclideanSpace ℝ (Fin 3)) :
     ∃ q : Metric.sphere (0 : ℍ[ℝ]) 1,
-      (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) = Matrix.orthCayley (Matrix.so3Hat u).1 := by
+      (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) = Matrix.orthCayley (Matrix.so3Hat u).val := by
   let p : ℍ[ℝ] := ⟨1, -u 0, -u 1, -u 2⟩
   have hnormSq : Quaternion.normSq p = 1 + u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 := by
     rw [normSq_def']; simp [p, sq]
@@ -426,22 +428,22 @@ private lemma sphereToSO3_cayley (u : EuclideanSpace ℝ (Fin 3)) :
   have hsmul : conjImMatrix (‖p‖⁻¹ • p) = ‖p‖⁻¹ ^ 2 • conjImMatrix p := by
     rw [conjImMatrix_eq_conjPolyMatrix, conjImMatrix_eq_conjPolyMatrix]
     ext i j; fin_cases i <;> fin_cases j <;> simp [conjPolyMatrix] <;> ring
-  have hpoly : conjImMatrix p * (1 + (Matrix.so3Hat u).1) =
-      Quaternion.normSq p • (1 - (Matrix.so3Hat u).1) := by
+  have hpoly : conjImMatrix p * (1 + (Matrix.so3Hat u).val) =
+      Quaternion.normSq p • (1 - (Matrix.so3Hat u).val) := by
     rw [conjImMatrix_eq_conjPolyMatrix, hnormSq]
     ext i j; rw [Matrix.mul_apply, Fin.sum_univ_three]
     fin_cases i <;> fin_cases j <;> simp [conjPolyMatrix, p] <;> ring
-  have hu : IsUnit (1 + (Matrix.so3Hat u).1).det :=
+  have hu : IsUnit (1 + (Matrix.so3Hat u).val).det :=
     (Matrix.isUnit_iff_isUnit_det _).mp
-      (Matrix.isUnit_one_add_of_mem_skewAdjoint (Matrix.so3Hat u).2)
+      (Matrix.isUnit_one_add_of_mem_skewAdjoint (Matrix.so3Hat u).property)
   have hinv_sq : ‖p‖⁻¹ ^ 2 = (Quaternion.normSq p)⁻¹ := by
     rw [normSq_eq_norm_mul_self, ← sq, inv_pow]
   rw [coe_sphereToSO3_eq_conjImMatrix, hsmul, hinv_sq, Matrix.orthCayley_def]
   calc (Quaternion.normSq p)⁻¹ • conjImMatrix p
       = (Quaternion.normSq p)⁻¹ •
-          ((conjImMatrix p * (1 + (Matrix.so3Hat u).1)) * (1 + (Matrix.so3Hat u).1)⁻¹) := by
+          ((conjImMatrix p * (1 + (Matrix.so3Hat u).val)) * (1 + (Matrix.so3Hat u).val)⁻¹) := by
           rw [Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hu, Matrix.mul_one]
-    _ = (1 - (Matrix.so3Hat u).1) * (1 + (Matrix.so3Hat u).1)⁻¹ := by
+    _ = (1 - (Matrix.so3Hat u).val) * (1 + (Matrix.so3Hat u).val)⁻¹ := by
           rw [hpoly, Matrix.smul_mul, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
 
 /-- The quaternionic adjoint covering map `Quaternion.sphereToSO3` is surjective onto
@@ -457,9 +459,9 @@ theorem surjective_sphereToSO3 : Surjective sphereToSO3 := by
   have hdet (m : Fin 4) :
       (1 + ((sphereToSO3 (e m) * R : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
         Matrix (Fin 3) (Fin 3) ℝ)).det =
-        2 * (1 + ((conjPolyMatrix (e m).1 * R.1) 0 0 + (conjPolyMatrix (e m).1 * R.1) 1 1 +
-          (conjPolyMatrix (e m).1 * R.1) 2 2)) := by
-    rw [det_one_add_of_mem_specialOrthogonalGroup_three (sphereToSO3 (e m) * R).2]
+        2 * (1 + ((conjPolyMatrix (e m).val * R.val) 0 0 + (conjPolyMatrix (e m).val * R.val) 1 1 +
+          (conjPolyMatrix (e m).val * R.val) 2 2)) := by
+    rw [det_one_add_of_mem_specialOrthogonalGroup_three (sphereToSO3 (e m) * R).property]
     simp only [Submonoid.coe_mul, coe_sphereToSO3_eq_conjImMatrix, conjImMatrix_eq_conjPolyMatrix,
       Matrix.trace_fin_three]
   have hsum : ∑ m : Fin 4, (1 + ((sphereToSO3 (e m) * R :
@@ -481,13 +483,13 @@ theorem surjective_sphereToSO3 : Surjective sphereToSO3 := by
     rw [hq₀, ← Matrix.so3HatLinearEquiv_apply, Matrix.so3HatLinearEquiv.apply_symm_apply,
       ← Matrix.orthCayleyEquiv_apply, Equiv.apply_symm_apply]
   -- Step 3: Left-translate the lift back by `star (e m)`.
-  let em_inv : Metric.sphere (0 : ℍ[ℝ]) 1 := ⟨star (e m).1, star_mem_sphere (e m).2⟩
-  have hmul_sphere : em_inv.1 * q₀.1 ∈ Metric.sphere (0 : ℍ[ℝ]) 1 :=
-    mul_mem_sphere em_inv.2 q₀.2
-  refine ⟨⟨em_inv.1 * q₀.1, hmul_sphere⟩, ?_⟩
+  let em_inv : Metric.sphere (0 : ℍ[ℝ]) 1 := ⟨star (e m).val, star_mem_sphere (e m).property⟩
+  have hmul_sphere : em_inv.val * q₀.val ∈ Metric.sphere (0 : ℍ[ℝ]) 1 :=
+    mul_mem_sphere em_inv.property q₀.property
+  refine ⟨⟨em_inv.val * q₀.val, hmul_sphere⟩, ?_⟩
   have hem_cancel : sphereToSO3 em_inv * sphereToSO3 (e m) = 1 := by
-    rw [← sphereToSO3_mul em_inv (e m) (mul_mem_sphere em_inv.2 (e m).2)]
-    have h1 : (⟨em_inv.1 * (e m).1, mul_mem_sphere em_inv.2 (e m).2⟩ :
+    rw [← sphereToSO3_mul em_inv (e m) (mul_mem_sphere em_inv.property (e m).property)]
+    have h1 : (⟨em_inv.val * (e m).val, mul_mem_sphere em_inv.property (e m).property⟩ :
         Metric.sphere (0 : ℍ[ℝ]) 1) = ⟨1, by simp⟩ :=
       Subtype.ext (star_mul_self_of_mem_sphere (e m))
     rw [h1, sphereToSO3_one]
@@ -499,20 +501,21 @@ theorem sphereToSO3_eq_one_iff (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
     sphereToSO3 q = 1 ↔ q = ⟨1, by simp⟩ ∨ q = -⟨1, by simp⟩ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have htr := congrArg Matrix.trace (congrArg Subtype.val h)
-    have htrace : Matrix.trace (conjImMatrix q.1) = 4 * q.1.re ^ 2 - Quaternion.normSq q.1 := by
+    have htrace : Matrix.trace (conjImMatrix q.val) =
+        4 * q.val.re ^ 2 - Quaternion.normSq q.val := by
       rw [conjImMatrix_eq_conjPolyMatrix, Matrix.trace_fin_three, normSq_def']
       simp [conjPolyMatrix]; ring
     rw [coe_sphereToSO3_eq_conjImMatrix, OneMemClass.coe_one, htrace,
       normSq_eq_one_of_mem_sphere q, Matrix.trace_one, Fintype.card_fin, Nat.cast_ofNat] at htr
-    have hre : q.1.re ^ 2 = 1 := by linarith
-    have hns : q.1.re ^ 2 + q.1.imI ^ 2 + q.1.imJ ^ 2 + q.1.imK ^ 2 = 1 := by
+    have hre : q.val.re ^ 2 = 1 := by linarith
+    have hns : q.val.re ^ 2 + q.val.imI ^ 2 + q.val.imJ ^ 2 + q.val.imK ^ 2 = 1 := by
       simpa [normSq_def'] using normSq_eq_one_of_mem_sphere q
-    have himI : q.1.imI = 0 := sq_eq_zero_iff.mp
-      (le_antisymm (by linarith [sq_nonneg q.1.imJ, sq_nonneg q.1.imK]) (sq_nonneg _))
-    have himJ : q.1.imJ = 0 := sq_eq_zero_iff.mp
-      (le_antisymm (by linarith [sq_nonneg q.1.imI, sq_nonneg q.1.imK]) (sq_nonneg _))
-    have himK : q.1.imK = 0 := sq_eq_zero_iff.mp
-      (le_antisymm (by linarith [sq_nonneg q.1.imI, sq_nonneg q.1.imJ]) (sq_nonneg _))
+    have himI : q.val.imI = 0 := sq_eq_zero_iff.mp
+      (le_antisymm (by linarith [sq_nonneg q.val.imJ, sq_nonneg q.val.imK]) (sq_nonneg _))
+    have himJ : q.val.imJ = 0 := sq_eq_zero_iff.mp
+      (le_antisymm (by linarith [sq_nonneg q.val.imI, sq_nonneg q.val.imK]) (sq_nonneg _))
+    have himK : q.val.imK = 0 := sq_eq_zero_iff.mp
+      (le_antisymm (by linarith [sq_nonneg q.val.imI, sq_nonneg q.val.imJ]) (sq_nonneg _))
     rcases sq_eq_one_iff.mp hre with h1 | hm1
     · left; exact Subtype.ext <| by ext <;> simp [h1, himI, himJ, himK]
     · right; exact Subtype.ext <| by ext <;> simp [hm1, himI, himJ, himK]
@@ -524,24 +527,25 @@ theorem sphereToSO3_eq_one_iff (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
 $\pi_1(q) = \pi_1(q') \iff q' = q \text{ or } q' = -q$. -/
 theorem sphereToSO3_eq_iff (q q' : Metric.sphere (0 : ℍ[ℝ]) 1) :
     sphereToSO3 q = sphereToSO3 q' ↔ q' = q ∨ q' = -q := by
-  let q_inv : Metric.sphere (0 : ℍ[ℝ]) 1 := ⟨star q.1, star_mem_sphere q.2⟩
-  have hmem : q'.1 * q_inv.1 ∈ Metric.sphere (0 : ℍ[ℝ]) 1 := mul_mem_sphere q'.2 q_inv.2
+  let q_inv : Metric.sphere (0 : ℍ[ℝ]) 1 := ⟨star q.val, star_mem_sphere q.property⟩
+  have hmem : q'.val * q_inv.val ∈ Metric.sphere (0 : ℍ[ℝ]) 1 :=
+      mul_mem_sphere q'.property q_inv.property
   have hcancel : sphereToSO3 q * sphereToSO3 q_inv = 1 := by
-    rw [← sphereToSO3_mul q q_inv (mul_mem_sphere q.2 q_inv.2)]
-    have h1 : (⟨q.1 * q_inv.1, mul_mem_sphere q.2 q_inv.2⟩ :
+    rw [← sphereToSO3_mul q q_inv (mul_mem_sphere q.property q_inv.property)]
+    have h1 : (⟨q.val * q_inv.val, mul_mem_sphere q.property q_inv.property⟩ :
         Metric.sphere (0 : ℍ[ℝ]) 1) = ⟨1, by simp⟩ :=
       Subtype.ext (mul_star_self_of_mem_sphere q)
     rw [h1, sphereToSO3_one]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hp1 : sphereToSO3 ⟨q'.1 * q_inv.1, hmem⟩ = 1 := by
+  · have hp1 : sphereToSO3 ⟨q'.val * q_inv.val, hmem⟩ = 1 := by
       rw [sphereToSO3_mul q' q_inv hmem, ← h, hcancel]
     rcases (sphereToSO3_eq_one_iff _).mp hp1 with hp | hp
     · left; apply Subtype.ext
       simpa [mul_assoc, q_inv, star_mul_self_of_mem_sphere q] using
-        congrArg (· * q.1) (congrArg Subtype.val hp)
+        congrArg (· * q.val) (congrArg Subtype.val hp)
     · right; apply Subtype.ext
       simpa [mul_assoc, q_inv, star_mul_self_of_mem_sphere q] using
-        congrArg (· * q.1) (congrArg Subtype.val hp)
+        congrArg (· * q.val) (congrArg Subtype.val hp)
   · rcases h with rfl | rfl
     · rfl
     · exact (sphereToSO3_neg q).symm
@@ -550,13 +554,13 @@ theorem sphereToSO3_eq_iff (q q' : Metric.sphere (0 : ℍ[ℝ]) 1) :
 purely imaginary quaternion. -/
 theorem re_star_mul_mvfderiv_subtypeVal_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1)
     (v : TangentSpace (𝓡 3) q) :
-    (star q.1 * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v).re = 0 := by
+    (star q.val * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v).re = 0 := by
   set h := mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v
   have horth : h ∈ (ℝ ∙ (q : ℍ[ℝ]))ᗮ := by
     rw [← range_mvfderiv_subtypeVal (n := 3) q]; exact LinearMap.mem_range_self _ v
   have hinner : ⟪(q : ℍ[ℝ]), h⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp horth
   rw [real_inner_comm, inner_def] at hinner
-  have hcomm : (star q.1 * h).re = (h * star q.1).re := by
+  have hcomm : (star q.val * h).re = (h * star q.val).re := by
     simp only [QuaternionAlgebra.re_mul]; ring
   exact hcomm.trans hinner
 
@@ -564,7 +568,7 @@ theorem re_star_mul_mvfderiv_subtypeVal_sphere (q : Metric.sphere (0 : ℍ[ℝ])
 $q \in \mathbb{S}^3$. -/
 theorem mul_star_mul_mvfderiv_subtypeVal_sphere (q : Metric.sphere (0 : ℍ[ℝ]) 1)
     (v : TangentSpace (𝓡 3) q) :
-    q.1 * (star q.1 * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v) =
+    q.val * (star q.val * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v) =
       mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v := by
   rw [← mul_assoc, mul_star_self_of_mem_sphere q, one_mul]
 
@@ -641,7 +645,7 @@ private lemma hasFDerivAt_conjImMatrix (p : ℍ[ℝ]) :
 
 private lemma conjImMatrixDeriv_mul_pure (q : ℍ[ℝ]) {ξ : ℍ[ℝ]} (hre : ξ.re = 0) :
     conjImMatrixDeriv q (q * ξ) =
-      conjImMatrix q * (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).1 := by
+      conjImMatrix q * (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).val := by
   rw [conjImMatrix_eq_conjPolyMatrix]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [conjImMatrixDeriv, conjPolyMatrix, hre] <;> ring
@@ -652,12 +656,12 @@ $d\iota^{\mathrm{SO}(3)}_{\pi_1(q)}(d(\pi_1)_q(v)) = \pi_1(q)\,\widehat{2\xi_{\m
 theorem mvfderiv_subtypeVal_mfderiv_sphereToSO3 (q : Metric.sphere (0 : ℍ[ℝ]) 1)
     (v : TangentSpace (𝓡 3) q) :
     let ξ : ℍ[ℝ] :=
-      star q.1 * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v
+      star q.val * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v
     mvfderiv (𝓡 3)
       (Subtype.val : Matrix.specialOrthogonalGroup (Fin 3) ℝ → Matrix (Fin 3) (Fin 3) ℝ)
       (sphereToSO3 q) (mfderiv (𝓡 3) (𝓡 3) sphereToSO3 q v) =
       (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) *
-        (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).1 := by
+        (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).val := by
   intro ξ
   have hmd_so : MDifferentiableAt (𝓡 3) 𝓘(ℝ, Matrix (Fin 3) (Fin 3) ℝ)
       (Subtype.val : Matrix.specialOrthogonalGroup (Fin 3) ℝ → Matrix (Fin 3) (Fin 3) ℝ)
@@ -676,19 +680,19 @@ theorem mvfderiv_subtypeVal_mfderiv_sphereToSO3 (q : Metric.sphere (0 : ℍ[ℝ]
       mvfderiv (𝓡 3)
           (Subtype.val : Matrix.specialOrthogonalGroup (Fin 3) ℝ → Matrix (Fin 3) (Fin 3) ℝ)
           (sphereToSO3 q) (mfderiv (𝓡 3) (𝓡 3) sphereToSO3 q v) =
-        (fderiv ℝ conjImMatrix q.1)
+        (fderiv ℝ conjImMatrix q.val)
           (mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v) := by
     rw [← mvfderiv_comp_apply q hmd_so hmd_pi v, hfn]
     exact TauCeti.mvfderiv_comp_apply_of_differentiableAt
-      (hasFDerivAt_conjImMatrix q.1).differentiableAt hmd_sph v
+      (hasFDerivAt_conjImMatrix q.val).differentiableAt hmd_sph v
   have hfd :
-      (fderiv ℝ conjImMatrix q.1)
+      (fderiv ℝ conjImMatrix q.val)
         (mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v) =
-      conjImMatrixDeriv q.1
+      conjImMatrixDeriv q.val
         (mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v) :=
-    DFunLike.congr_fun (hasFDerivAt_conjImMatrix q.1).fderiv _
+    DFunLike.congr_fun (hasFDerivAt_conjImMatrix q.val).fderiv _
   rw [hcomp, hfd, ← mul_star_mul_mvfderiv_subtypeVal_sphere q v, coe_sphereToSO3_eq_conjImMatrix]
-  exact conjImMatrixDeriv_mul_pure q.1 (re_star_mul_mvfderiv_subtypeVal_sphere q v)
+  exact conjImMatrixDeriv_mul_pure q.val (re_star_mul_mvfderiv_subtypeVal_sphere q v)
 
 end SpinorNormDiff
 
@@ -698,20 +702,20 @@ theorem injective_mfderiv_sphereToSO3 (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
     Injective (mfderiv (𝓡 3) (𝓡 3) sphereToSO3 q) := by
   refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_
   set ξ : ℍ[ℝ] :=
-    star q.1 * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v
+    star q.val * mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v
   open scoped Matrix.Norms.Elementwise Matrix.SpecialOrthogonalGroup.CayleyManifold in
   have hderiv : mvfderiv (𝓡 3)
       (Subtype.val : Matrix.specialOrthogonalGroup (Fin 3) ℝ → Matrix (Fin 3) (Fin 3) ℝ)
       (sphereToSO3 q) (mfderiv (𝓡 3) (𝓡 3) sphereToSO3 q v) =
       (sphereToSO3 q : Matrix (Fin 3) (Fin 3) ℝ) *
-        (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).1 :=
+        (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).val :=
     mvfderiv_subtypeVal_mfderiv_sphereToSO3 q v
   rw [hv, map_zero] at hderiv
-  have hhat0 : (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).1 = 0 := by
-    have h1 := congrArg (((sphereToSO3 q)⁻¹ : Matrix.specialOrthogonalGroup (Fin 3) ℝ).1 * ·)
+  have hhat0 : (Matrix.so3Hat (toLp 2 ![2 * ξ.imI, 2 * ξ.imJ, 2 * ξ.imK])).val = 0 := by
+    have h1 := congrArg (((sphereToSO3 q)⁻¹ : Matrix.specialOrthogonalGroup (Fin 3) ℝ).val * ·)
       hderiv.symm
-    have hcancel : ((sphereToSO3 q)⁻¹ : Matrix.specialOrthogonalGroup (Fin 3) ℝ).1 *
-        (sphereToSO3 q).1 = 1 :=
+    have hcancel : ((sphereToSO3 q)⁻¹ : Matrix.specialOrthogonalGroup (Fin 3) ℝ).val *
+        (sphereToSO3 q).val = 1 :=
       congrArg Subtype.val (inv_mul_cancel (sphereToSO3 q))
     simpa [← Matrix.mul_assoc, hcancel] using h1
   have hI : ξ.imI = 0 := by simpa using congrFun₂ hhat0 2 1
@@ -725,7 +729,7 @@ theorem injective_mfderiv_sphereToSO3 (q : Metric.sphere (0 : ℍ[ℝ]) 1) :
     · exact hK
   have hmv0 : mvfderiv (𝓡 3) (Subtype.val : Metric.sphere (0 : ℍ[ℝ]) 1 → ℍ[ℝ]) q v = 0 := by
     rw [← mul_star_mul_mvfderiv_subtypeVal_sphere q v]
-    change q.1 * ξ = 0; rw [hξ0, mul_zero]
+    change q.val * ξ = 0; rw [hξ0, mul_zero]
   exact injective_mvfderiv_subtypeVal_sphere q (hmv0.trans (map_zero _).symm)
 
 /-- The quaternionic adjoint covering map `Quaternion.sphereToSO3` is a smooth ($C^\infty$)
@@ -757,7 +761,7 @@ private lemma contMDiff_stiefelTwoHomeomorph :
       ContMDiff
         𝓘(ℝ, Fin (2 * Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) - (2 + 1).choose 2) → ℝ)
         𝓘(ℝ) ∞
-        (fun v : stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦ ofLp (v.1 m) k) := by
+        (fun v : stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦ ofLp (v.val m) k) := by
     let projCLM : (Fin 2 → EuclideanSpace ℝ (Fin 3)) →L[ℝ] ℝ :=
       LinearMap.toContinuousLinearMap
         { toFun := fun f ↦ ofLp (f m) k
@@ -769,7 +773,7 @@ private lemma contMDiff_stiefelTwoHomeomorph :
         𝓘(ℝ, Fin (2 * Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) - (2 + 1).choose 2) → ℝ)
         𝓘(ℝ) ∞
         (fun v : stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦
-          ofLp (v.1 0) a * ofLp (v.1 1) b - ofLp (v.1 0) c * ofLp (v.1 1) d) :=
+          ofLp (v.val 0) a * ofLp (v.val 1) b - ofLp (v.val 0) c * ofLp (v.val 1) d) :=
     ((hcoord 0 a).mul (hcoord 1 b)).sub ((hcoord 0 c).mul (hcoord 1 d))
   refine contMDiff_pi_module_iff.mpr fun i ↦ contMDiff_pi_module_iff.mpr fun j ↦ ?_
   change ContMDiff _ 𝓘(ℝ) ∞ (fun v : stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦
@@ -805,7 +809,7 @@ private lemma contMDiff_stiefelTwoHomeomorph_symm :
         (⟨![toLp 2 ((A : _root_.Matrix (Fin 3) (Fin 3) ℝ).col 0),
             toLp 2 ((A : _root_.Matrix (Fin 3) (Fin 3) ℝ).col 1)],
           coe_stiefelTwoHomeomorphSpecialOrthogonalGroup_symm_apply A ▸
-            (stiefelTwoHomeomorphSpecialOrthogonalGroup.symm A).2⟩ :
+            (stiefelTwoHomeomorphSpecialOrthogonalGroup.symm A).property⟩ :
           stiefel (EuclideanSpace ℝ (Fin 3)) 2)) := by
     refine ContMDiff.codRestrict_stiefel (E := EuclideanSpace ℝ (Fin 3)) (k := 2)
       (g := fun A : specialOrthogonalGroup (Fin 3) ℝ ↦
@@ -846,7 +850,7 @@ theorem stiefelTwoDiffeomorphSpecialOrthogonalGroup_toHomeomorph :
 theorem coe_stiefelTwoDiffeomorphSpecialOrthogonalGroup_apply
     (v : stiefel (EuclideanSpace ℝ (Fin 3)) 2) :
     (stiefelTwoDiffeomorphSpecialOrthogonalGroup v : _root_.Matrix (Fin 3) (Fin 3) ℝ) =
-      ofFrame (ofLp (v.1 0)) (ofLp (v.1 1)) :=
+      ofFrame (ofLp (v.val 0)) (ofLp (v.val 1)) :=
   coe_stiefelTwoHomeomorphSpecialOrthogonalGroup_apply v
 
 /-- The inverse of `Matrix.stiefelTwoDiffeomorphSpecialOrthogonalGroup` extracts the first two

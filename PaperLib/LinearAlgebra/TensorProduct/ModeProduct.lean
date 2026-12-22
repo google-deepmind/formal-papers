@@ -74,7 +74,7 @@ a matrix `Q : Matrix m n R` with orthonormal columns has rank `Fintype.card n`. 
 theorem IsOrthonormalCols.rank_eq_card {m n R : Type*} [Fintype m] [Fintype n] [DecidableEq n]
     [CommSemiring R] [StrongRankCondition R] {Q : Matrix m n R} (hQ : Q.IsOrthonormalCols) :
     Q.rank = Fintype.card n := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj hQ.mulVecLin_injective,
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hQ.mulVecLin_injective,
     Module.finrank_fintype_fun_eq_card]
 
 /-- Under `StrongRankCondition`, `Q : Matrix (Fin m) (Fin r) R` with `Qᵀ * Q = 1` has rank `r`. -/
@@ -152,16 +152,16 @@ section MultilinearContract
 
 private lemma sum_ite_val_eq_mul {R : Type*} [Semiring R] {a b : ℕ} (hab : a = b) (i : Fin a)
     (f : Fin b → R) :
-    ∑ x : Fin b, (if i.1 = x.1 then (1 : R) else 0) * f x = f (Fin.cast hab i) := by
+    ∑ x : Fin b, (if i.val = x.val then (1 : R) else 0) * f x = f (Fin.cast hab i) := by
   rw [Finset.sum_eq_single (Fin.cast hab i)
-    (fun x _ hx ↦ by simp [show i.1 ≠ x.1 from fun heq ↦ hx (Fin.ext heq.symm)])
+    (fun x _ hx ↦ by simp [show i.val ≠ x.val from fun heq ↦ hx (Fin.ext heq.symm)])
     (fun h ↦ False.elim (h (Finset.mem_univ _)))]; simp
 
 private lemma sum_mul_ite_val_eq {R : Type*} [Semiring R] {a b : ℕ} (hab : a = b) (f : Fin a → R)
     (j : Fin b) :
-    ∑ x : Fin a, f x * (if x.1 = j.1 then (1 : R) else 0) = f (Fin.cast hab.symm j) := by
+    ∑ x : Fin a, f x * (if x.val = j.val then (1 : R) else 0) = f (Fin.cast hab.symm j) := by
   rw [Finset.sum_eq_single (Fin.cast hab.symm j)
-    (fun x _ hx ↦ by simp [show x.1 ≠ j.1 from fun heq ↦ hx (Fin.ext heq)])
+    (fun x _ hx ↦ by simp [show x.val ≠ j.val from fun heq ↦ hx (Fin.ext heq)])
     (fun h ↦ False.elim (h (Finset.mem_univ _)))]; simp
 
 section CommSemiring
@@ -358,13 +358,13 @@ def singleModeMatrix (n : ι → ℕ) (k : ι) {m : ℕ} (M : Matrix (Fin m) (Fi
     Matrix (Fin (Function.update n k m d)) (Fin (n d)) R := Matrix.of fun a b ↦
   if h : d = k then
     M (Fin.cast ((congr_arg (Function.update n k m) h).trans (Function.update_self k m n)) a)
-      (Fin.cast (congr_arg n h) b) else if a.1 = b.1 then 1 else 0
+      (Fin.cast (congr_arg n h) b) else if a.val = b.val then 1 else 0
 
 /-- Definitional expansion of `Matrix.singleModeMatrix`. -/
 theorem singleModeMatrix_def (n : ι → ℕ) (k : ι) {m : ℕ} (M : Matrix (Fin m) (Fin (n k)) R)
     (d : ι) : singleModeMatrix n k M d = Matrix.of fun a b ↦ if h : d = k then
         M (Fin.cast ((congr_arg (Function.update n k m) h).trans (Function.update_self k m n)) a)
-          (Fin.cast (congr_arg n h) b) else if a.1 = b.1 then 1 else 0 := by rfl
+          (Fin.cast (congr_arg n h) b) else if a.val = b.val then 1 else 0 := by rfl
 
 @[simp] private lemma singleModeMatrix_apply_same (n : ι → ℕ) (k : ι) {m : ℕ}
     (M : Matrix (Fin m) (Fin (n k)) R) (a : Fin (Function.update n k m k)) (b : Fin (n k)) :
@@ -373,7 +373,7 @@ theorem singleModeMatrix_def (n : ι → ℕ) (k : ι) {m : ℕ} (M : Matrix (Fi
 
 private lemma singleModeMatrix_apply_ne (n : ι → ℕ) {k d : ι} (h : d ≠ k) {m : ℕ}
     (M : Matrix (Fin m) (Fin (n k)) R) (a : Fin (Function.update n k m d)) (b : Fin (n d)) :
-    singleModeMatrix n k M d a b = if a.1 = b.1 then 1 else 0 := by simp [singleModeMatrix, h]
+    singleModeMatrix n k M d a b = if a.val = b.val then 1 else 0 := by simp [singleModeMatrix, h]
 
 section Fintype
 variable [Fintype ι]
@@ -413,7 +413,7 @@ theorem modeProd_apply {n : ι → ℕ} (k : ι) {m : ℕ} (M : Matrix (Fin m) (
   simp_rw [himg]; have himage := Finset.sum_image (f := fun θ : (d : ι) → Fin (n d) ↦
     (∏ d : ι, singleModeMatrix n k M d (i d) (θ d)) * G θ) hinj
   refine (Finset.sum_subset (Finset.subset_univ _) fun θ _ hnot ↦ ?_).symm.trans himage
-  have hex : ∃ d ≠ k, (i d).1 ≠ (θ d).1 := by
+  have hex : ∃ d ≠ k, (i d).val ≠ (θ d).val := by
     by_contra! hall; apply hnot
     refine Finset.mem_image.mpr ⟨θ k, Finset.mem_univ _, funext fun d ↦ ?_⟩
     by_cases hdk : d = k
@@ -516,11 +516,12 @@ end SingleModeProduct
 section SeqModeProd
 
 /-- Dimension profile after applying `Matrix.modeProd` along modes `0, …, r - 1` of `Fin d`. -/
-def seqModeProdDim {d : ℕ} (n m : Fin d → ℕ) (r : ℕ) (k : Fin d) : ℕ := if k.1 < r then m k else n k
+def seqModeProdDim {d : ℕ} (n m : Fin d → ℕ) (r : ℕ) (k : Fin d) : ℕ :=
+    if k.val < r then m k else n k
 
 /-- Definitional expansion of `Matrix.seqModeProdDim`. -/
 theorem seqModeProdDim_def {d : ℕ} (n m : Fin d → ℕ) (r : ℕ) (k : Fin d) :
-    seqModeProdDim n m r k = if k.1 < r then m k else n k := by rfl
+    seqModeProdDim n m r k = if k.val < r then m k else n k := by rfl
 
 /-- At step `0`, `Matrix.seqModeProdDim n m 0` equals the initial profile `n`. -/
 @[simp, grind =] theorem seqModeProdDim_zero {d : ℕ} (n m : Fin d → ℕ) :
@@ -531,21 +532,21 @@ theorem seqModeProdDim_succ {d : ℕ} (n m : Fin d → ℕ) {r : ℕ} (hr : r < 
     Function.update (seqModeProdDim n m r) ⟨r, hr⟩ (m ⟨r, hr⟩) = seqModeProdDim n m (r + 1) := by
   ext k; by_cases hk : k = ⟨r, hr⟩
   · subst hk; simp [seqModeProdDim]
-  · have hval : k.1 ≠ r := fun heq ↦ hk (Fin.ext heq)
-    have hlt : (k.1 < r) ↔ (k.1 < r + 1) :=
+  · have hval : k.val ≠ r := fun heq ↦ hk (Fin.ext heq)
+    have hlt : (k.val < r) ↔ (k.val < r + 1) :=
       ⟨Nat.lt_succ_of_lt, fun h ↦ Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp h) hval⟩
     simp [Function.update_of_ne hk, seqModeProdDim, hlt]
 
 /-- After all `d` steps, `Matrix.seqModeProdDim n m d` equals the target profile `m`. -/
 @[simp, grind =] theorem seqModeProdDim_self {d : ℕ} (n m : Fin d → ℕ) :
-    seqModeProdDim n m d = m := by ext k; simp [seqModeProdDim, k.2]
+    seqModeProdDim n m d = m := by ext k; simp [seqModeProdDim, k.isLt]
 
 /-- On active prefix modes `k < r`, `Matrix.seqModeProdDim n m r k` equals `m k`. -/
-theorem seqModeProdDim_apply_lt {d : ℕ} (n m : Fin d → ℕ) {r : ℕ} {k : Fin d} (hk : k.1 < r) :
+theorem seqModeProdDim_apply_lt {d : ℕ} (n m : Fin d → ℕ) {r : ℕ} {k : Fin d} (hk : k.val < r) :
     seqModeProdDim n m r k = m k := by simp [seqModeProdDim, hk]
 
 /-- On unprocessed modes `k ≥ r`, `Matrix.seqModeProdDim n m r k` equals `n k`. -/
-theorem seqModeProdDim_apply_ge {d : ℕ} (n m : Fin d → ℕ) {r : ℕ} {k : Fin d} (hk : ¬ k.1 < r) :
+theorem seqModeProdDim_apply_ge {d : ℕ} (n m : Fin d → ℕ) {r : ℕ} {k : Fin d} (hk : ¬ k.val < r) :
     seqModeProdDim n m r k = n k := by simp [seqModeProdDim, hk]
 
 section CommSemiring
@@ -576,8 +577,8 @@ def seqModeProd {d : ℕ} {n m : Fin d → ℕ} (U : (k : Fin d) → Matrix (Fin
 private def partialModeMatrix {d : ℕ} {n m : Fin d → ℕ}
     (U : (k : Fin d) → Matrix (Fin (m k)) (Fin (n k)) R) (r : ℕ) (k : Fin d) :
     Matrix (Fin (seqModeProdDim n m r k)) (Fin (n k)) R :=
-  Matrix.of fun a b ↦ if hk : k.1 < r then U k (Fin.cast (seqModeProdDim_apply_lt n m hk) a) b
-    else if a.1 = b.1 then 1 else 0
+  Matrix.of fun a b ↦ if hk : k.val < r then U k (Fin.cast (seqModeProdDim_apply_lt n m hk) a) b
+    else if a.val = b.val then 1 else 0
 
 /-- Sequential folding of `Matrix.modeProd` across all `d` modes `0, …, d - 1` equals the
 simultaneous contraction `Matrix.multilinearContract U G`. -/
@@ -603,23 +604,23 @@ theorem seqModeProd_eq_multilinearContract {d : ℕ} {n m : Fin d → ℕ}
         multilinearContract_apply]
       refine Finset.sum_congr rfl fun θ _ ↦ congr_arg (· * G θ) (Finset.prod_congr rfl fun k _ ↦ ?_)
       by_cases hkr : k = ⟨r, hr⟩
-      · subst hkr; have hnotlt : ¬ ((⟨r, hr⟩ : Fin d).1 < r) := Nat.lt_irrefl r
-        have hlt : (⟨r, hr⟩ : Fin d).1 < r + 1 := Nat.lt_succ_self r
+      · subst hkr; have hnotlt : ¬ ((⟨r, hr⟩ : Fin d).val < r) := Nat.lt_irrefl r
+        have hlt : (⟨r, hr⟩ : Fin d).val < r + 1 := Nat.lt_succ_self r
         simp only [Matrix.mul_apply, singleModeMatrix_apply_same, submatrix_apply, id_eq,
           partialModeMatrix, of_apply, hnotlt, hlt, ↓reduceDIte]
         rw [sum_mul_ite_val_eq (seqModeProdDim_apply_ge n m hnotlt)]; rfl
-      · have hval : k.1 ≠ r := fun heq ↦ hkr (Fin.ext heq)
+      · have hval : k.val ≠ r := fun heq ↦ hkr (Fin.ext heq)
         simp only [Matrix.mul_apply, singleModeMatrix_apply_ne _ hkr]
         rw [sum_ite_val_eq_mul (Function.update_of_ne hkr (m ⟨r, hr⟩) (seqModeProdDim n m r))]
-        by_cases hlt : k.1 < r
+        by_cases hlt : k.val < r
         · simp [partialModeMatrix, hlt, Nat.lt_succ_of_lt hlt]
-        · have hlt' : ¬ (k.1 < r + 1) :=
+        · have hlt' : ¬ (k.val < r + 1) :=
             fun h ↦ hlt (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp h) hval)
           simp [partialModeMatrix, hlt, hlt']
   ext i
   rw [castDimTensor_apply, hinv d le_rfl, multilinearContract_apply, multilinearContract_apply]
   refine Finset.sum_congr rfl fun θ _ ↦ congr_arg (· * G θ) (Finset.prod_congr rfl fun k _ ↦ ?_)
-  simp [partialModeMatrix, k.2]
+  simp [partialModeMatrix, k.isLt]
 
 end CommSemiring
 end SeqModeProd
@@ -667,15 +668,15 @@ theorem modeEndo_def (k : ι) (P : Matrix (Θ k) (Θ k) R) (X : ((d : ι) → Θ
     modeEndo k P X i = ∑ s : Θ k, P (i k) s * X (Function.update i k s) := by
   rw [modeEndo_def, multilinearContract_apply, ← (Equiv.piSplitAt k Θ).symm.sum_comp,
     Fintype.sum_prod_type]; refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Finset.sum_eq_single (fun d : {d : ι // d ≠ k} ↦ i d.1)]
+  rw [Finset.sum_eq_single (fun d : {d : ι // d ≠ k} ↦ i d.val)]
   · have hprod : (∏ d : ι,
-        singleModeEndo k P d (i d) ((Equiv.piSplitAt k Θ).symm (s, fun d ↦ i d.1) d)) =
+        singleModeEndo k P d (i d) ((Equiv.piSplitAt k Θ).symm (s, fun d ↦ i d.val) d)) =
           P (i k) s := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-      have hk : singleModeEndo k P k (i k) ((Equiv.piSplitAt k Θ).symm (s, fun d ↦ i d.1) k) =
+      have hk : singleModeEndo k P k (i k) ((Equiv.piSplitAt k Θ).symm (s, fun d ↦ i d.val) k) =
           P (i k) s := by simp
       have hrest : (∏ d ∈ Finset.univ.erase k,
-          singleModeEndo k P d (i d) ((Equiv.piSplitAt k Θ).symm (s, fun d ↦ i d.1) d)) = 1 :=
+          singleModeEndo k P d (i d) ((Equiv.piSplitAt k Θ).symm (s, fun d ↦ i d.val) d)) = 1 :=
         Finset.prod_eq_one fun d hd ↦ by simp [Equiv.piSplitAt, Finset.ne_of_mem_erase hd]
       rw [hk, hrest, mul_one]
     rw [hprod]; refine congr_arg (P (i k) s * X ·) (funext fun d ↦ ?_)
@@ -807,30 +808,30 @@ section PrefixProjectors
 /-- Prefix mode-projector family equal to `U k * (U k)ᵀ` for `k < s` and `1` for `k ≥ s`. -/
 def prefixProjMatrix {d : ℕ} {Θ α : Fin d → Type*} [∀ k, Fintype (α k)] [∀ k, DecidableEq (Θ k)]
     {R : Type*} [Semiring R] (U : (k : Fin d) → Matrix (Θ k) (α k) R) (s : ℕ) (k : Fin d) :
-    Matrix (Θ k) (Θ k) R := if k.1 < s then U k * (U k)ᵀ else 1
+    Matrix (Θ k) (Θ k) R := if k.val < s then U k * (U k)ᵀ else 1
 
 /-- Definitional expansion of `Matrix.prefixProjMatrix`. -/
 theorem prefixProjMatrix_def {d : ℕ} {Θ α : Fin d → Type*} [∀ k, Fintype (α k)]
     [∀ k, DecidableEq (Θ k)] {R : Type*} [Semiring R] (U : (k : Fin d) → Matrix (Θ k) (α k) R)
-    (s : ℕ) (k : Fin d) : prefixProjMatrix U s k = if k.1 < s then U k * (U k)ᵀ else 1 := by rfl
+    (s : ℕ) (k : Fin d) : prefixProjMatrix U s k = if k.val < s then U k * (U k)ᵀ else 1 := by rfl
 
 /-- On prefix modes `k < s`, `Matrix.prefixProjMatrix U s k` equals `U k * (U k)ᵀ`. -/
 @[simp, grind =] theorem prefixProjMatrix_of_lt {d : ℕ} {Θ α : Fin d → Type*} [∀ k, Fintype (α k)]
     [∀ k, DecidableEq (Θ k)] {R : Type*} [Semiring R] (U : (k : Fin d) → Matrix (Θ k) (α k) R)
-    {s : ℕ} {k : Fin d} (hk : k.1 < s) : prefixProjMatrix U s k = U k * (U k)ᵀ := by
+    {s : ℕ} {k : Fin d} (hk : k.val < s) : prefixProjMatrix U s k = U k * (U k)ᵀ := by
   simp [prefixProjMatrix, hk]
 
 /-- On modes `k ≥ s`, `Matrix.prefixProjMatrix U s k` equals `1`. -/
 @[simp, grind =] theorem prefixProjMatrix_of_le {d : ℕ} {Θ α : Fin d → Type*} [∀ k, Fintype (α k)]
     [∀ k, DecidableEq (Θ k)] {R : Type*} [Semiring R] (U : (k : Fin d) → Matrix (Θ k) (α k) R)
-    {s : ℕ} {k : Fin d} (hk : s ≤ k.1) : prefixProjMatrix U s k = 1 := by
+    {s : ℕ} {k : Fin d} (hk : s ≤ k.val) : prefixProjMatrix U s k = 1 := by
   rw [prefixProjMatrix_def, ite_eq_right_iff.mpr fun hlt ↦ False.elim (Nat.not_lt_of_ge hk hlt)]
 
 private lemma prefixProjMatrix_transpose {d : ℕ} {Θ α : Fin d → Type*} [∀ k, Fintype (α k)]
     [∀ k, DecidableEq (Θ k)] {R : Type*} [CommSemiring R]
     (U : (k : Fin d) → Matrix (Θ k) (α k) R) (s : ℕ) (k : Fin d) :
     (prefixProjMatrix U s k)ᵀ = prefixProjMatrix U s k := by
-  by_cases hk : k.1 < s
+  by_cases hk : k.val < s
   · simp [prefixProjMatrix_of_lt U hk, transpose_mul]
   · simp [prefixProjMatrix_of_le U (Nat.le_of_not_lt hk)]
 
@@ -839,7 +840,7 @@ private lemma prefixProjMatrix_mul_self {d : ℕ} {Θ α : Fin d → Type*} [∀
     {U : (k : Fin d) → Matrix (Θ k) (α k) R} (hU : ∀ k : Fin d, (U k).IsOrthonormalCols)
     (s : ℕ) (k : Fin d) :
     prefixProjMatrix U s k * prefixProjMatrix U s k = prefixProjMatrix U s k := by
-  by_cases hk : k.1 < s
+  by_cases hk : k.val < s
   · rw [prefixProjMatrix_of_lt U hk, Matrix.mul_assoc, ← Matrix.mul_assoc (U k)ᵀ (U k) (U k)ᵀ,
       isOrthonormalCols_iff.mp (hU k), Matrix.one_mul]
   · simp [prefixProjMatrix_of_le U (Nat.le_of_not_lt hk)]
@@ -853,10 +854,11 @@ private lemma prefixProjMatrix_succ {d : ℕ} {Θ α : Fin d → Type*} [∀ k, 
   rw [modeEndo_def, multilinearContract_multilinearContract]; congr 1; funext k
   by_cases hk : k = ⟨s, hs⟩
   · subst hk; simp
-  · have hval : k.1 ≠ s := fun heq ↦ hk (Fin.ext heq); rw [singleModeEndo_ne _ _ hk, Matrix.one_mul]
-    by_cases hlt : k.1 < s
+  · have hval : k.val ≠ s :=
+      fun heq ↦ hk (Fin.ext heq); rw [singleModeEndo_ne _ _ hk, Matrix.one_mul]
+    by_cases hlt : k.val < s
     · rw [prefixProjMatrix_of_lt U hlt, prefixProjMatrix_of_lt U (Nat.lt_succ_of_lt hlt)]
-    · have hge : s + 1 ≤ k.1 :=
+    · have hge : s + 1 ≤ k.val :=
         Nat.succ_le_of_lt (Nat.lt_of_le_of_ne (Nat.le_of_not_lt hlt) hval.symm)
       rw [prefixProjMatrix_of_le U (Nat.le_of_not_lt hlt), prefixProjMatrix_of_le U hge]
 
@@ -869,17 +871,17 @@ theorem sq_frobeniusNorm_sub_multilinearContract_proj_eq_sum {d : ℕ} {Θ α : 
     {U : (k : Fin d) → Matrix (Θ k) (α k) ℝ} (hU : ∀ k : Fin d, (U k).IsOrthonormalCols)
     (X : ((k : Fin d) → Θ k) → ℝ) :
     frobeniusNorm (X - multilinearContract (fun k ↦ U k * (U k)ᵀ) X) ^ 2 =
-      ∑ k : Fin d, frobeniusNorm (multilinearContract (prefixProjMatrix U k.1) X -
-        modeEndo k (U k * (U k)ᵀ) (multilinearContract (prefixProjMatrix U k.1) X)) ^ 2 := by
+      ∑ k : Fin d, frobeniusNorm (multilinearContract (prefixProjMatrix U k.val) X -
+        modeEndo k (U k * (U k)ᵀ) (multilinearContract (prefixProjMatrix U k.val) X)) ^ 2 := by
   have hrec : ∀ (s : ℕ) (hs : s ≤ d),
       frobeniusNorm (X - multilinearContract (prefixProjMatrix U s) X) ^ 2 =
-        ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ k.1 < s),
-          frobeniusNorm (multilinearContract (prefixProjMatrix U k.1) X -
-            modeEndo k (U k * (U k)ᵀ) (multilinearContract (prefixProjMatrix U k.1) X)) ^ 2 := by
+        ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ k.val < s),
+          frobeniusNorm (multilinearContract (prefixProjMatrix U k.val) X -
+            modeEndo k (U k * (U k)ᵀ) (multilinearContract (prefixProjMatrix U k.val) X)) ^ 2 := by
     intro s hs; induction s with
     | zero =>
       rw [show prefixProjMatrix U 0 = fun _ ↦ 1 from
-        funext fun k ↦ prefixProjMatrix_of_le U (Nat.zero_le k.1),
+        funext fun k ↦ prefixProjMatrix_of_le U (Nat.zero_le k.val),
         multilinearContract_one, sub_self, frobeniusNorm_zero]; simp
     | succ s ih =>
       let ks : Fin d := ⟨s, hs⟩; let Ys := multilinearContract (prefixProjMatrix U s) X
@@ -915,15 +917,15 @@ theorem sq_frobeniusNorm_sub_multilinearContract_proj_eq_sum {d : ℕ} {Θ α : 
               frobeniusInner_comm (Ys - Ys1) (X - Ys)]; ring
           _ = frobeniusNorm (X - Ys) ^ 2 + frobeniusNorm (Ys - Ys1) ^ 2 := by
             rw [horth_step, ← sq_frobeniusNorm, ← sq_frobeniusNorm]; ring
-      have hfilter : Finset.univ.filter (fun k : Fin d ↦ k.1 < s + 1) =
-          insert ks (Finset.univ.filter (fun k : Fin d ↦ k.1 < s)) := by
+      have hfilter : Finset.univ.filter (fun k : Fin d ↦ k.val < s + 1) =
+          insert ks (Finset.univ.filter (fun k : Fin d ↦ k.val < s)) := by
         ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, ks]; omega
-      have hnotmem : ks ∉ Finset.univ.filter (fun k : Fin d ↦ k.1 < s) := by simp [ks]
+      have hnotmem : ks ∉ Finset.univ.filter (fun k : Fin d ↦ k.val < s) := by simp [ks]
       rw [hstep, hnorm, ih (Nat.le_of_succ_le hs), hfilter, Finset.sum_insert hnotmem, add_comm]
   have hself : prefixProjMatrix U d = fun k ↦ U k * (U k)ᵀ :=
-    funext fun k ↦ prefixProjMatrix_of_lt U k.2
-  have hall : Finset.univ.filter (fun k : Fin d ↦ k.1 < d) = Finset.univ := by ext k; simp
+    funext fun k ↦ prefixProjMatrix_of_lt U k.isLt
+  have hall : Finset.univ.filter (fun k : Fin d ↦ k.val < d) = Finset.univ := by ext k; simp
   simpa only [hself, hall] using hrec d le_rfl
 
 end PrefixProjectors

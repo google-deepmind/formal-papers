@@ -517,19 +517,20 @@ private theorem polyadic_colored_regularity_step.{u} {k : ℕ} (hk : 3 ≤ k)
       let Q_all (idx : Fin (B_cnt * R_step i)) : Finset (Finset V) :=
         let p : Fin B_cnt := unpackFst idx
         let s : Fin (R_step i) := unpackSnd hRi_pos idx
-        if hp : p.1 < #badPhats then
-          if hs : s.1 < r Fi.a then Q_wit (eBad.symm ⟨p.1, hp⟩).1 ⟨s.1, hs⟩ else ∅
+        if hp : p.val < #badPhats then
+          if hs : s.val < r Fi.a then Q_wit (eBad.symm ⟨p.val, hp⟩).val ⟨s.val, hs⟩ else ∅
         else ∅
       -- Build the packed coloring `χ_pack` resolving coarse cells and witness bitvectors.
       let aux (j : ℕ) (f : Finset V) : Fin (outerMult k (T_seq i) (R_step i) j) :=
         if hj1 : j ∈ Icc 2 (k - 2) then
-          ⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).1, by
+          ⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).val, by
             simp only [outerMult, hj1, ite_true]
-            exact (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).2.trans_le (le_max_right 1 _)⟩
+            exact (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos j f).isLt.trans_le
+                (le_max_right 1 _)⟩
         else if hj2 : j = k - 1 then
           let c_idx : Fin (max 1 (T_seq i)) :=
-            ⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f).1,
-              (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f).2.trans_le
+            ⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f).val,
+              (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f).isLt.trans_le
                 (le_max_right 1 _)⟩
           let w_idx : Fin (2 ^ (B_cnt * R_step i)) :=
             encodeBits fun idx ↦ decide (f ∈ Q_all idx)
@@ -568,13 +569,13 @@ private theorem polyadic_colored_regularity_step.{u} {k : ℕ} (hk : 3 ≤ k)
           have hval := congrArg Fin.val haux
           simp only [aux, hs1, dite_false, dite_true, Fin.val_cast] at hval
           have hpf : packFin
-              (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).1,
-                (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).2.trans_le
+              (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).val,
+                (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).isLt.trans_le
                   (le_max_right 1 _)⟩ : Fin (max 1 (T_seq i)))
               (encodeBits fun idx : Fin (B_cnt * R_step i) ↦ decide (f₁ ∈ Q_all idx)) =
             packFin
-              (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).1,
-                (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).2.trans_le
+              (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).val,
+                (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).isLt.trans_le
                   (le_max_right 1 _)⟩ : Fin (max 1 (T_seq i)))
               (encodeBits fun idx : Fin (B_cnt * R_step i) ↦ decide (f₂ ∈ Q_all idx)) :=
             Fin.ext hval
@@ -588,31 +589,31 @@ private theorem polyadic_colored_regularity_step.{u} {k : ℕ} (hk : 3 ≤ k)
         have hval := congrArg Fin.val haux
         simp only [aux, hk1_not, dite_false, dite_true, Fin.val_cast] at hval
         have hpf : packFin
-            (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).1,
-              (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).2.trans_le
+            (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).val,
+              (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₁).isLt.trans_le
                 (le_max_right 1 _)⟩ : Fin (max 1 (T_seq i)))
             (encodeBits fun idx : Fin (B_cnt * R_step i) ↦ decide (f₁ ∈ Q_all idx)) =
           packFin
-            (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).1,
-              (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).2.trans_le
+            (⟨(cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).val,
+              (cellIdx Fi.P₁ Fi.cell Fi.a (T_seq i) hTi_pos (k - 1) f₂).isLt.trans_le
                 (le_max_right 1 _)⟩ : Fin (max 1 (T_seq i)))
             (encodeBits fun idx : Fin (B_cnt * R_step i) ↦ decide (f₂ ∈ Q_all idx)) :=
           Fin.ext hval
         have hbits := encodeBits_injective (packFin_injective hpf).2
         have hPmem : Phat ∈ badPhats := mem_filter.mpr ⟨hPhat, hnot⟩
         let p0 : Fin #badPhats := eBad ⟨Phat, hPmem⟩
-        let p : Fin B_cnt := ⟨p0.1, lt_of_lt_of_le p0.2 hcard_bad⟩
-        let sR : Fin (R_step i) := ⟨s.1, lt_of_lt_of_le s.2 hrai_le⟩
+        let p : Fin B_cnt := ⟨p0.val, lt_of_lt_of_le p0.isLt hcard_bad⟩
+        let sR : Fin (R_step i) := ⟨s.val, lt_of_lt_of_le s.isLt hrai_le⟩
         let idx : Fin (B_cnt * R_step i) := packFin p sR
         have hbit_eq := congrFun hbits idx
         have hQ_eq : Q_all idx = Q_wit Phat s := by
           dsimp only [Q_all]
           rw [unpackFst_packFin p sR, unpackSnd_packFin hRi_pos p sR]
-          have hp_lt : p.1 < #badPhats := p0.2
-          have hs_lt : sR.1 < r Fi.a := s.2
+          have hp_lt : p.val < #badPhats := p0.isLt
+          have hs_lt : sR.val < r Fi.a := s.isLt
           simp only [hp_lt, hs_lt, dite_true]
-          have heqP : (eBad.symm ⟨p.1, hp_lt⟩).1 = Phat := by
-            have : (⟨p.1, hp_lt⟩ : Fin #badPhats) = eBad ⟨Phat, hPmem⟩ := Fin.ext rfl
+          have heqP : (eBad.symm ⟨p.val, hp_lt⟩).val = Phat := by
+            have : (⟨p.val, hp_lt⟩ : Fin #badPhats) = eBad ⟨Phat, hPmem⟩ := Fin.ext rfl
             rw [this, Equiv.symm_apply_apply]
           rw [heqP]
         rw [hQ_eq] at hbit_eq

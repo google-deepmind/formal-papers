@@ -6,7 +6,7 @@ public import PaperLib.NumberTheory.ModularForms.MumfordTheta.Basic
 public import Mathlib.Data.ZMod.Basic
 
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -50,6 +50,11 @@ axioms.
   `PaperLib.UpperHalfPlane.kacWakimotoTheta_T`,
   `PaperLib.UpperHalfPlane.kacWakimotoAltTheta_add_half_T`,
   `PaperLib.UpperHalfPlane.kacWakimotoAltTheta_half_half_T`.
+
+## References
+
+* Minoru Wakimoto, *Mock theta functions and indefinite modular forms III*, arXiv:2312.12103
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public noncomputable section
@@ -442,7 +447,7 @@ theorem kacWakimotoTheta_S {M : ℕ} (hM : 0 < M) (n : ℤ) (τ : ℍ) (z : ℂ)
           cexp (-2 * π * Complex.I * (n : ℂ) * (k : ℂ) / (M : ℂ)) *
             kacWakimotoTheta (k : ℝ) ((M : ℝ) / 2) τ z =
         jacobiTheta₂ w σ := by
-    rw [jacobiTheta₂, TauCeti.tsum_int_eq_sum_fin_tsum
+    rw [jacobiTheta₂, Summable.tsum_int_eq_sum_fin_tsum
       ((summable_jacobiTheta₂_term_iff w σ).mpr hσ_im) M]
     have hfin := Fin.sum_univ_eq_sum_range
       (fun k : ℕ ↦ ∑' q : ℤ, jacobiTheta₂_term (q * (M : ℤ) + (k : ℤ)) w σ) M
@@ -691,7 +696,7 @@ theorem kacWakimotoAltTheta_add_half_S {M : ℕ} (hM : 0 < M) (ν : ℤ) (τ : �
         cexp (π * Complex.I * σ / 4 + π * Complex.I * u) *
           jacobiTheta₂_term (q * (M : ℤ) + (k : ℤ)) w σ := fun k q ↦ by
     have hsign : (-1 : ℂ) ^ q = cexp ((q : ℂ) * (π * Complex.I)) := by
-      rw [Complex.exp_int_mul, Complex.exp_pi_mul_I]
+      rw [exp_intCast_mul, Complex.exp_pi_mul_I]
     rw [hsign, jacobiTheta₂_term, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add,
       ← Complex.exp_add, ← cexp_add_int_mul_two_pi_I (_ + _) (-(q * (ν + 1)))]
     congr 1; dsimp only [w, u, σ, R]; push_cast; field_simp [hM0]; ring
@@ -700,7 +705,7 @@ theorem kacWakimotoAltTheta_add_half_S {M : ℕ} (hM : 0 < M) (ν : ℤ) (τ : �
           cexp (-2 * π * Complex.I * R * ((k : ℂ) + 1 / 2) / (M : ℂ)) *
             kacWakimotoAltTheta ((k : ℝ) + 1 / 2) ((M : ℝ) / 2) τ z =
         cexp (π * Complex.I * σ / 4 + π * Complex.I * u) * jacobiTheta₂ w σ := by
-    rw [jacobiTheta₂, TauCeti.tsum_int_eq_sum_fin_tsum
+    rw [jacobiTheta₂, Summable.tsum_int_eq_sum_fin_tsum
       ((summable_jacobiTheta₂_term_iff w σ).mpr hσ_im) M]
     have hfin := Fin.sum_univ_eq_sum_range
       (fun k : ℕ ↦ ∑' q : ℤ, jacobiTheta₂_term (q * (M : ℤ) + (k : ℤ)) w σ) M

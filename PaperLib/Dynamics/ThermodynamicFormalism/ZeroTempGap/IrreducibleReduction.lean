@@ -3,6 +3,9 @@ module
 public import PaperLib.Dynamics.ThermodynamicFormalism.ZeroTempGap.PrimitiveGap
 
 import PaperLib.Dynamics.HyperbolicMarkovCoding.RuelleOperator
+import TauCeti.Data.Matrix.Mul
+import TauCeti.Dynamics.BirkhoffSum.Basic
+import TauCeti.NumberTheory.FrobeniusNumber
 
 /-!
 # Irreducible-to-Primitive Cyclic Block Reduction for Zero-Temperature Pressure
@@ -17,6 +20,11 @@ irreducible SFTs.
   properties of `Dynamics.HasZeroTempDichotomy`.
 - `Dynamics.sftTopologicalPressure_dichotomy_of_isIrreducible`: zero-temperature pressure dichotomy
   for arbitrary irreducible finite-alphabet SFTs via cyclic-class block reduction.
+
+## References
+
+* Liangang Ma, Mark Pollicott, *Rigidity of pressures of H\"older potentials and the fitting of
+  analytic functions via them*, arXiv:2210.16794 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -34,17 +42,14 @@ private lemma abs_smul_le {α : Type*} {f : α → ℝ} {M : ℝ} (hM : ∀ y, |
 
 private def finBlockEquiv {A : Type*} (k m : ℕ) (hm : 0 < m) :
     (Fin k → Fin m → A) ≃ (Fin (k * m) → A) where
-  toFun f i := f ⟨i.1 / m, Nat.div_lt_of_lt_mul (by linarith [i.2])⟩ ⟨i.1 % m, Nat.mod_lt _ hm⟩
-  invFun w j r := w ⟨j.1 * m + r.1, by have := j.2; have := r.2; nlinarith⟩
+  toFun f i := f ⟨i.val / m, Nat.div_lt_of_lt_mul
+      (by linarith [i.isLt])⟩ ⟨i.val % m, Nat.mod_lt _ hm⟩
+  invFun w j r := w ⟨j.val * m + r.val, by have := j.isLt; have := r.isLt; nlinarith⟩
   left_inv f := by
     funext j r; dsimp; congr 1
-    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt r.2, add_zero])
-    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2])
-  right_inv w := funext fun i ↦ congrArg w (Fin.ext (Nat.div_add_mod' i.1 m))
-
-private lemma birkhoffSum_smul_apply {α : Type*} (f : α → α) (c : ℝ) (ψ : α → ℝ) (n : ℕ) (x : α) :
-    birkhoffSum f (c • ψ) n x = c * birkhoffSum f ψ n x := by
-  simp [birkhoffSum, Finset.mul_sum]
+    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_div hm, Nat.div_eq_of_lt r.isLt, add_zero])
+    · exact Fin.ext (by dsimp; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt])
+  right_inv w := funext fun i ↦ congrArg w (Fin.ext (Nat.div_add_mod' i.val m))
 
 end Helpers
 
@@ -136,77 +141,13 @@ lemma HasZeroTempDichotomy.sup {F₁ F₂ : ℝ → ℝ}
       HasZeroTempDichotomy.max_of_ev_le ⟨β₁, h₁, hlo1, hlim1, hd1⟩ (hev_lt hlim2 hlim1 hgt)
 
 
-private lemma pow_transitionMatrix_nonneg {A : Type*} [Fintype A] [DecidableEq A]
-    (T : A → A → Prop) (n : ℕ) (a b : A) :
-    0 ≤ (Matrix.transitionMatrix ℝ T ^ n) a b := by
-  rw [natCast_pow_transitionMatrix_eq]; exact Nat.cast_nonneg _
-
 /-- Transitivity of positivity for powers of a real transition matrix. -/
 lemma pow_transitionMatrix_pos_mul {A : Type*} [Fintype A] [DecidableEq A]
     {T : A → A → Prop} {m n : ℕ} {a b c : A}
     (h1 : 0 < (Matrix.transitionMatrix ℝ T ^ m) a b)
     (h2 : 0 < (Matrix.transitionMatrix ℝ T ^ n) b c) :
-    0 < (Matrix.transitionMatrix ℝ T ^ (m + n)) a c := by
-  rw [pow_add, Matrix.mul_apply]
-  exact lt_of_lt_of_le (mul_pos h1 h2) (Finset.single_le_sum (fun x _ ↦
-    mul_nonneg (pow_transitionMatrix_nonneg T m a x) (pow_transitionMatrix_nonneg T n x c))
-    (Finset.mem_univ b))
-
-private lemma exists_period_and_schur_threshold {S : Set ℕ} (hne : S.Nonempty)
-    (hpos : ∀ n ∈ S, 0 < n) (hadd : ∀ a ∈ S, ∀ b ∈ S, a + b ∈ S) :
-    ∃ d : ℕ, 0 < d ∧ (∀ n ∈ S, d ∣ n) ∧ ∃ K₀ : ℕ, ∀ k : ℕ, K₀ ≤ k → k * d ∈ S := by
-  classical
-  have hmul : ∀ {a : ℕ}, a ∈ S → ∀ k : ℕ, 1 ≤ k → k * a ∈ S := fun {a} ha k hk ↦ by
-    induction k with
-    | zero => omega
-    | succ k ih =>
-      rcases eq_or_lt_of_le (Nat.zero_le k) with rfl | hkpos
-      · simpa using ha
-      · rw [Nat.succ_mul]; exact hadd _ (ih hkpos) _ ha
-  obtain ⟨c, hcS⟩ := hne
-  let H : AddSubgroup ℤ :=
-    { carrier := {z : ℤ | ∃ p ∈ S, ∃ q ∈ S, z = (p : ℤ) - (q : ℤ)}
-      zero_mem' := ⟨c, hcS, c, hcS, (sub_self _).symm⟩
-      add_mem' := by
-        rintro _ _ ⟨p₁, hp₁, q₁, hq₁, rfl⟩ ⟨p₂, hp₂, q₂, hq₂, rfl⟩
-        exact ⟨p₁ + p₂, hadd p₁ hp₁ p₂ hp₂, q₁ + q₂, hadd q₁ hq₁ q₂ hq₂, by push_cast; ring⟩
-      neg_mem' := by rintro _ ⟨p, hp, q, hq, rfl⟩; exact ⟨q, hq, p, hp, by ring⟩ }
-  have hS_mem : ∀ n ∈ S, (n : ℤ) ∈ H := fun n hn ↦
-    ⟨n + c, hadd n hn c hcS, c, hcS, by push_cast; ring⟩
-  have hex : ∃ k : ℕ, 0 < k ∧ (k : ℤ) ∈ H := ⟨c, hpos c hcS, hS_mem c hcS⟩
-  let d : ℕ := Nat.find hex
-  have hd_pos : 0 < d := (Nat.find_spec hex).1
-  have hd_mem : (d : ℤ) ∈ H := (Nat.find_spec hex).2
-  have hd_dvd : ∀ n ∈ S, d ∣ n := fun n hn ↦ by
-    by_contra hndvd
-    have hrem_pos : 0 < n % d := Nat.pos_of_ne_zero (fun h0 ↦ hndvd (Nat.dvd_of_mod_eq_zero h0))
-    have hrem_mem : ((n % d : ℕ) : ℤ) ∈ H := by
-      have h1 : (n / d) * d + n % d = n := by rw [mul_comm]; exact Nat.div_add_mod n d
-      have hdiv_eq : ((n % d : ℕ) : ℤ) = (n : ℤ) - ((n / d : ℕ) : ℤ) * (d : ℤ) := by
-        have : ((n / d : ℕ) : ℤ) * (d : ℤ) + ((n % d : ℕ) : ℤ) = (n : ℤ) := by exact_mod_cast h1
-        linarith
-      rw [hdiv_eq]
-      exact H.sub_mem (hS_mem n hn) (by simpa [zsmul_eq_mul] using H.zsmul_mem hd_mem (n / d : ℕ))
-    exact Nat.find_min hex (Nat.mod_lt n hd_pos) ⟨hrem_pos, hrem_mem⟩
-  obtain ⟨p, hpS, q, hqS, hpq⟩ := hd_mem
-  have hp_eq : p = q + d := by omega
-  obtain ⟨r, hr_eq⟩ := hd_dvd q hqS
-  have hr_pos : 0 < r := by
-    have := hpos q hqS; by_contra hr0; rw [show r = 0 by omega, mul_zero] at hr_eq; omega
-  refine ⟨d, hd_pos, hd_dvd, r * r, fun k hk ↦ ?_⟩
-  let a := k / r; let b := k % r
-  have hb_lt : b < r := Nat.mod_lt k hr_pos
-  have ha_ge : r ≤ a := (Nat.le_div_iff_mul_le hr_pos).mpr hk
-  have hab_eq : a * r + b = k := by have := Nat.div_add_mod k r; dsimp [a, b]; linarith
-  have hk_decomp : k * d = (a - b) * q + b * p := by
-    rw [hp_eq, hr_eq]
-    have : (a - b) * (d * r) + b * (d * r + d) = (a * r + b) * d := by
-      have hle : b ≤ a := hb_lt.le.trans ha_ge; zify [hle]; ring
-    rw [this, hab_eq]
-  rw [hk_decomp]
-  rcases eq_or_lt_of_le (Nat.zero_le b) with hb0 | hbpos
-  · rw [← hb0, zero_mul, add_zero]; exact hmul hqS (a - 0) (by omega)
-  · exact hadd _ (hmul hqS (a - b) (by omega)) _ (hmul hpS b hbpos)
+    0 < (Matrix.transitionMatrix ℝ T ^ (m + n)) a c :=
+  Matrix.pow_add_apply_pos (Matrix.transitionMatrix_nonneg ℝ T) h1 h2
 
 /-- Frobenius cyclic-class decomposition data for an irreducible transition relation `T`. -/
 private structure CyclicBlockData {ι : Type*} [Fintype ι] [DecidableEq ι] (T : ι → ι → Prop) where
@@ -247,19 +188,21 @@ private lemma hcls_step (D : CyclicBlockData T) {a b : ι} (hab : T a b) :
 private noncomputable def ofIrreducible (hirr : (Matrix.transitionMatrix ℝ T).IsIrreducible)
     [Nonempty (OneSidedMarkovSpace T)] : CyclicBlockData T := by
   classical
-  have hirr' := (Matrix.isIrreducible_iff_exists_pow_pos
-    (Matrix.transitionMatrix_nonneg ℝ T)).mp hirr
-  let a₀ : ι := (Classical.arbitrary (OneSidedMarkovSpace T)).1 0
+  have hnn := Matrix.transitionMatrix_nonneg ℝ T
+  have hirr' := (Matrix.isIrreducible_iff_exists_pow_pos hnn).mp hirr
+  let a₀ : ι := (Classical.arbitrary (OneSidedMarkovSpace T)).val 0
   let Cyc : Set ℕ := {n : ℕ | 0 < n ∧ 0 < (Matrix.transitionMatrix ℝ T ^ n) a₀ a₀}
-  have hCyc_ne : Cyc.Nonempty := by obtain ⟨n, hn, hp⟩ := hirr' a₀ a₀; exact ⟨n, hn, hp⟩
   have hCyc_add : ∀ m ∈ Cyc, ∀ n ∈ Cyc, m + n ∈ Cyc := fun m hm n hn ↦
-    ⟨Nat.add_pos_left hm.1 n, pow_transitionMatrix_pos_mul hm.2 hn.2⟩
-  have hex := exists_period_and_schur_threshold hCyc_ne (fun _ h ↦ h.1) hCyc_add
-  let d : ℕ := hex.choose
-  have hd_pos : 0 < d := hex.choose_spec.1
-  have hd_dvd : ∀ n ∈ Cyc, d ∣ n := hex.choose_spec.2.1
-  let K₀ : ℕ := hex.choose_spec.2.2.choose
-  have hSchur : ∀ k : ℕ, K₀ ≤ k → k * d ∈ Cyc := hex.choose_spec.2.2.choose_spec
+    ⟨Nat.add_pos_left hm.1 n, Matrix.pow_add_apply_pos hnn hm.2 hn.2⟩
+  let d : ℕ := Nat.setGcd Cyc
+  have hd_pos : 0 < d := by
+    obtain ⟨n, hn, hp⟩ := hirr' a₀ a₀
+    exact Nat.pos_of_ne_zero fun h0 ↦ hn.ne' (Nat.setGcd_eq_zero_iff.mp h0 (⟨hn, hp⟩ : n ∈ Cyc))
+  have hd_dvd : ∀ n ∈ Cyc, d ∣ n := fun _ hn ↦ Nat.setGcd_dvd_of_mem hn
+  have hev := Filter.eventually_atTop.mp (Nat.eventually_mem_of_setGcd_dvd hCyc_add)
+  let K₀ : ℕ := hev.choose
+  have hSchur : ∀ k : ℕ, K₀ ≤ k → k * d ∈ Cyc := fun k hk ↦
+    hev.choose_spec (k * d) (hk.trans (Nat.le_mul_of_pos_right k hd_pos)) (dvd_mul_left d k)
   let wf (a : ι) : ℕ := (hirr' a₀ a).choose
   have hwf (a : ι) : 0 < wf a ∧ 0 < (Matrix.transitionMatrix ℝ T ^ wf a) a₀ a :=
     (hirr' a₀ a).choose_spec
@@ -278,9 +221,9 @@ private noncomputable def ofIrreducible (hirr : (Matrix.transitionMatrix ℝ T).
       hcls_a₀ := Nat.mod_eq_zero_of_dvd (hd_dvd (wf a₀) (hwf a₀))
       hcls_walk := fun {a b n} hw ↦ by
         have h1 : d ∣ wf a + n + wt b := hd_dvd _ ⟨by have := (hwf a).1; omega,
-          pow_transitionMatrix_pos_mul (pow_transitionMatrix_pos_mul (hwf a).2 hw) (hwt b).2⟩
+          Matrix.pow_add_apply_pos hnn (Matrix.pow_add_apply_pos hnn (hwf a).2 hw) (hwt b).2⟩
         have h2 : d ∣ wf b + wt b := hd_dvd _ ⟨by have := (hwf b).1; omega,
-          pow_transitionMatrix_pos_mul (hwf b).2 (hwt b).2⟩
+          Matrix.pow_add_apply_pos hnn (hwf b).2 (hwt b).2⟩
         have hm1 : (wf a + n + wt b) % d = (wf b + wt b) % d := by
           rw [Nat.mod_eq_zero_of_dvd h1, Nat.mod_eq_zero_of_dvd h2]
         have hme := Nat.ModEq.add_right_cancel' (wt b) hm1
@@ -296,15 +239,15 @@ private abbrev Block (D : CyclicBlockData T) :=
 
 /-- Induced block transition relation on `D.Block`. -/
 private def TBlock (D : CyclicBlockData T) (u v : D.Block) : Prop :=
-  T (u.1 ⟨D.d - 1, Nat.sub_lt D.hd_pos one_pos⟩) (v.1 ⟨0, D.hd_pos⟩)
+  T (u.val ⟨D.d - 1, Nat.sub_lt D.hd_pos one_pos⟩) (v.val ⟨0, D.hd_pos⟩)
 
 private lemma cls_block (D : CyclicBlockData T) (u : D.Block) (j : ℕ) (hj : j < D.d) :
-    D.cls (u.1 ⟨j, hj⟩) = j % D.d := by
+    D.cls (u.val ⟨j, hj⟩) = j % D.d := by
   induction j with
-  | zero => simpa using u.2.2
+  | zero => simpa using u.property.2
   | succ k ih =>
     have hk : k < D.d := by omega
-    have hst := D.hcls_step (u.2.1 k hj)
+    have hst := D.hcls_step (u.property.1 k hj)
     rw [ih hk] at hst
     rw [← hst, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
 
@@ -314,9 +257,9 @@ private lemma isPrimitive_TBlock (D : CyclicBlockData T) [Fintype D.Block] [Deci
   let maxPair : ℕ := Finset.univ.sup fun p : ι × ι ↦ D.wt p.1 + D.wf p.2
   let Mpow : ℕ := maxPair + D.K₀ + 1
   refine ⟨Matrix.transitionMatrix_nonneg ℝ D.TBlock, Mpow + 1, Nat.succ_pos _, fun u v ↦ ?_⟩
-  let a := u.1 ⟨D.d - 1, by omega⟩; let b := v.1 ⟨0, D.hd_pos⟩
+  let a := u.val ⟨D.d - 1, by omega⟩; let b := v.val ⟨0, D.hd_pos⟩
   have hca : D.cls a = (D.d - 1) % D.d := D.cls_block u (D.d - 1) (by omega)
-  have hcb : D.cls b = 0 := v.2.2
+  have hcb : D.cls b = 0 := v.property.2
   have hwt_mod : (D.d - 1 + D.wt a) % D.d = 0 := by
     have h := D.cls_walk (D.hwt a).2
     rw [hca, D.cls_a₀] at h
@@ -345,7 +288,8 @@ private lemma isPrimitive_TBlock (D : CyclicBlockData T) [Fintype D.Block] [Deci
     omega
   have hwalk_pos : 0 < (Matrix.transitionMatrix ℝ T ^ (Mpow * D.d + 1)) a b := by
     rw [← hlen]
-    exact pow_transitionMatrix_pos_mul (pow_transitionMatrix_pos_mul (D.hwt a).2 hcyc_pos)
+    have hnn := Matrix.transitionMatrix_nonneg ℝ T
+    exact Matrix.pow_add_apply_pos hnn (Matrix.pow_add_apply_pos hnn (D.hwt a).2 hcyc_pos)
       (D.hwf b).2
   obtain ⟨wp, hwp, hwp0, hwpLast⟩ := exists_isMarkovWord_of_pow_pos hwalk_pos
   have hwp_cls (i : ℕ) (hi : i ≤ Mpow) :
@@ -354,8 +298,8 @@ private lemma isPrimitive_TBlock (D : CyclicBlockData T) [Fintype D.Block] [Deci
     have hw0 : 0 < (Matrix.transitionMatrix ℝ T ^ (1 + i * D.d)) a
         (wp ⟨1 + i * D.d, by omega⟩) :=
       pow_transitionMatrix_pos_of_isMarkovWord
-        (fun j : Fin (1 + i * D.d + 1) ↦ wp ⟨j.1, by have := j.2; omega⟩)
-        (fun j ↦ hwp ⟨j.1, by have := j.2; omega⟩) hwp0 rfl
+        (fun j : Fin (1 + i * D.d + 1) ↦ wp ⟨j.val, by have := j.isLt; omega⟩)
+        (fun j ↦ hwp ⟨j.val, by have := j.isLt; omega⟩) hwp0 rfl
     have hc := D.cls_walk hw0; rw [hca] at hc
     have hmod : ((D.d - 1) % D.d + (1 + i * D.d)) % D.d = 0 := by
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, show D.d - 1 + (1 + i * D.d) = (i + 1) * D.d by
@@ -363,8 +307,8 @@ private lemma isPrimitive_TBlock (D : CyclicBlockData T) [Fintype D.Block] [Deci
     exact hc.symm.trans hmod
   let mid (i : ℕ) : D.Block :=
     if hi : i < Mpow then
-      ⟨fun j ↦ wp ⟨1 + i * D.d + j.1, by
-          have := Nat.mul_le_mul_right D.d hi; rw [Nat.succ_mul] at this; have := j.2; omega⟩,
+      ⟨fun j ↦ wp ⟨1 + i * D.d + j.val, by
+          have := Nat.mul_le_mul_right D.d hi; rw [Nat.succ_mul] at this; have := j.isLt; omega⟩,
         fun j hj ↦ by
           have hle : (i + 1) * D.d ≤ Mpow * D.d := Nat.mul_le_mul_right D.d hi
           rw [Nat.succ_mul] at hle
@@ -372,45 +316,45 @@ private lemma isPrimitive_TBlock (D : CyclicBlockData T) [Fintype D.Block] [Deci
         by simpa [add_zero] using hwp_cls i hi.le⟩
     else u
   have hmid_val {i : ℕ} (hi : i < Mpow) (j : Fin D.d) :
-      (mid i).1 j = wp ⟨1 + i * D.d + j.1, by
-        have := Nat.mul_le_mul_right D.d hi; rw [Nat.succ_mul] at this; have := j.2; omega⟩ := by
+      (mid i).val j = wp ⟨1 + i * D.d + j.val, by
+        have := Nat.mul_le_mul_right D.d hi; rw [Nat.succ_mul] at this; have := j.isLt; omega⟩ := by
     simp only [mid, hi, ↓reduceDIte]
   let blkWalk : Fin (Mpow + 1 + 1) → D.Block := fun k ↦
-    if k.1 = 0 then u else if k.1 ≤ Mpow then mid (k.1 - 1) else v
+    if k.val = 0 then u else if k.val ≤ Mpow then mid (k.val - 1) else v
   have hblk_zero : blkWalk 0 = u := by simp [blkWalk]
   have hblk_last : blkWalk (Fin.last (Mpow + 1)) = v := by simp [blkWalk]
-  have hblk_mid {j : Fin (Mpow + 1 + 1)} (hj0 : j.1 ≠ 0) (hjle : j.1 ≤ Mpow) :
-      blkWalk j = mid (j.1 - 1) := by simp only [blkWalk, hj0, hjle, ↓reduceIte]
-  have hblk_end {j : Fin (Mpow + 1 + 1)} (hj0 : j.1 ≠ 0) (hjnle : ¬ j.1 ≤ Mpow) :
+  have hblk_mid {j : Fin (Mpow + 1 + 1)} (hj0 : j.val ≠ 0) (hjle : j.val ≤ Mpow) :
+      blkWalk j = mid (j.val - 1) := by simp only [blkWalk, hj0, hjle, ↓reduceIte]
+  have hblk_end {j : Fin (Mpow + 1 + 1)} (hj0 : j.val ≠ 0) (hjnle : ¬ j.val ≤ Mpow) :
       blkWalk j = v := by simp only [blkWalk, hj0, hjnle, ↓reduceIte]
   refine pow_transitionMatrix_pos_of_isMarkovWord blkWalk (fun k ↦ ?_) hblk_zero hblk_last
   dsimp only [TBlock]
-  by_cases hk0 : k.1 = 0
+  by_cases hk0 : k.val = 0
   · have hc1 : k.castSucc = 0 := Fin.ext hk0
     rw [hc1, hblk_zero, hblk_mid (by simp) (by simp [hk0]; omega)]
-    have hs1 : k.succ.1 - 1 = 0 := by simp [hk0]
+    have hs1 : k.succ.val - 1 = 0 := by simp [hk0]
     rw [hs1, hmid_val (by omega : 0 < Mpow)]
     have hst := hwp ⟨0, by omega⟩
-    have h0 : wp 0 = u.1 ⟨D.d - 1, by omega⟩ := hwp0
+    have h0 : wp 0 = u.val ⟨D.d - 1, by omega⟩ := hwp0
     have h1 : (⟨0, by omega⟩ : Fin (Mpow * D.d + 1)).succ =
         ⟨1 + 0 * D.d + 0, by omega⟩ := Fin.ext (by simp)
     rw [← h0]; exact h1 ▸ hst
-  · by_cases hklt : k.1 < Mpow
-    · have hk1lt : k.1 - 1 < Mpow := by omega
-      have hkmul : k.1 * D.d ≤ Mpow * D.d := Nat.mul_le_mul_right D.d hklt.le
-      have hk1mul : (k.1 - 1 + 1) * D.d ≤ Mpow * D.d := by
-        rw [Nat.sub_add_cancel (by omega : 1 ≤ k.1)]; exact hkmul
+  · by_cases hklt : k.val < Mpow
+    · have hk1lt : k.val - 1 < Mpow := by omega
+      have hkmul : k.val * D.d ≤ Mpow * D.d := Nat.mul_le_mul_right D.d hklt.le
+      have hk1mul : (k.val - 1 + 1) * D.d ≤ Mpow * D.d := by
+        rw [Nat.sub_add_cancel (by omega : 1 ≤ k.val)]; exact hkmul
       rw [Nat.succ_mul] at hk1mul
       rw [hblk_mid (by simpa using hk0) (by simp; omega), hblk_mid (by simp) (by simp; omega)]
       simp only [Fin.val_castSucc, Fin.val_succ, Nat.add_sub_cancel]
       rw [hmid_val hk1lt, hmid_val hklt]
-      have hidx : 1 + (k.1 - 1) * D.d + (D.d - 1) + 1 = 1 + k.1 * D.d := by
-        cases hkv : k.1 with | zero => omega | succ m => simp [Nat.succ_mul]; omega
-      have hst := hwp ⟨1 + (k.1 - 1) * D.d + (D.d - 1), by omega⟩
-      have harg : (⟨1 + (k.1 - 1) * D.d + (D.d - 1), by omega⟩ : Fin (Mpow * D.d + 1)).succ =
-          ⟨1 + k.1 * D.d + 0, by omega⟩ := Fin.ext (by simp; omega)
+      have hidx : 1 + (k.val - 1) * D.d + (D.d - 1) + 1 = 1 + k.val * D.d := by
+        cases hkv : k.val with | zero => omega | succ m => simp [Nat.succ_mul]; omega
+      have hst := hwp ⟨1 + (k.val - 1) * D.d + (D.d - 1), by omega⟩
+      have harg : (⟨1 + (k.val - 1) * D.d + (D.d - 1), by omega⟩ : Fin (Mpow * D.d + 1)).succ =
+          ⟨1 + k.val * D.d + 0, by omega⟩ := Fin.ext (by simp; omega)
       exact harg ▸ hst
-    · have hkeq : k.1 = Mpow := by have := k.2; omega
+    · have hkeq : k.val = Mpow := by have := k.isLt; omega
       have hMlt : Mpow - 1 < Mpow := by omega
       have hMmul : (Mpow - 1 + 1) * D.d = Mpow * D.d := by
         rw [Nat.sub_add_cancel (by omega : 1 ≤ Mpow)]
@@ -429,7 +373,7 @@ private lemma isPrimitive_TBlock (D : CyclicBlockData T) [Fintype D.Block] [Deci
 /-- Flatten a sequence of length-`D.d` blocks to a sequence in `OneSidedMarkovSpace T`. -/
 private def flatten (D : CyclicBlockData T) (y : OneSidedMarkovSpace D.TBlock) :
     OneSidedMarkovSpace T :=
-  ⟨fun n ↦ (y.1 (n / D.d)).1 ⟨n % D.d, Nat.mod_lt n D.hd_pos⟩, fun n ↦ by
+  ⟨fun n ↦ (y.val (n / D.d)).val ⟨n % D.d, Nat.mod_lt n D.hd_pos⟩, fun n ↦ by
     have hd_pos := D.hd_pos
     dsimp only
     by_cases h : n % D.d + 1 < D.d
@@ -438,21 +382,21 @@ private def flatten (D : CyclicBlockData T) (y : OneSidedMarkovSpace D.TBlock) :
         rw [hn, Nat.mul_add_div D.hd_pos, Nat.div_eq_of_lt h, add_zero]
       have hm1 : (n + 1) % D.d = n % D.d + 1 := by
         rw [hn, Nat.mul_add_mod, Nat.mod_eq_of_lt h]
-      have h1 : (y.1 ((n + 1) / D.d)).1 ⟨(n + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
-          (y.1 (n / D.d)).1 ⟨n % D.d + 1, h⟩ := by
-        rw [hd1]; exact congrArg (y.1 (n / D.d)).1 (Fin.ext hm1)
-      rw [h1]; exact (y.1 (n / D.d)).2.1 (n % D.d) h
+      have h1 : (y.val ((n + 1) / D.d)).val ⟨(n + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
+          (y.val (n / D.d)).val ⟨n % D.d + 1, h⟩ := by
+        rw [hd1]; exact congrArg (y.val (n / D.d)).val (Fin.ext hm1)
+      rw [h1]; exact (y.val (n / D.d)).property.1 (n % D.d) h
     · have hme : n % D.d = D.d - 1 := by have := Nat.mod_lt n D.hd_pos; omega
       have hn1 : n + 1 = (n / D.d + 1) * D.d := by
         have := Nat.div_add_mod' n D.d; rw [add_mul, one_mul]; omega
       have hd1 : (n + 1) / D.d = n / D.d + 1 := by rw [hn1, Nat.mul_div_cancel _ D.hd_pos]
       have hm1 : (n + 1) % D.d = 0 := by rw [hn1, Nat.mul_mod_left]
-      have h0 : (y.1 (n / D.d)).1 ⟨n % D.d, Nat.mod_lt n D.hd_pos⟩ =
-          (y.1 (n / D.d)).1 ⟨D.d - 1, by omega⟩ := congrArg (y.1 (n / D.d)).1 (Fin.ext hme)
-      have h1 : (y.1 ((n + 1) / D.d)).1 ⟨(n + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
-          (y.1 (n / D.d + 1)).1 ⟨0, D.hd_pos⟩ := by
-        rw [hd1]; exact congrArg (y.1 (n / D.d + 1)).1 (Fin.ext hm1)
-      rw [h0, h1]; exact y.2 (n / D.d)⟩
+      have h0 : (y.val (n / D.d)).val ⟨n % D.d, Nat.mod_lt n D.hd_pos⟩ =
+          (y.val (n / D.d)).val ⟨D.d - 1, by omega⟩ := congrArg (y.val (n / D.d)).val (Fin.ext hme)
+      have h1 : (y.val ((n + 1) / D.d)).val ⟨(n + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
+          (y.val (n / D.d + 1)).val ⟨0, D.hd_pos⟩ := by
+        rw [hd1]; exact congrArg (y.val (n / D.d + 1)).val (Fin.ext hm1)
+      rw [h0, h1]; exact y.property (n / D.d)⟩
 
 private lemma flatten_shift (D : CyclicBlockData T) (y : OneSidedMarkovSpace D.TBlock) (k : ℕ) :
     (oneSidedMarkovShift T)^[k * D.d] (D.flatten y) =
@@ -462,7 +406,7 @@ private lemma flatten_shift (D : CyclicBlockData T) (y : OneSidedMarkovSpace D.T
   have hd1 : (n + k * D.d) / D.d = n / D.d + k := Nat.add_mul_div_right n k D.hd_pos
   have hm1 : (n + k * D.d) % D.d = n % D.d := Nat.add_mul_mod_self_right n k D.d
   rw [hd1, oneSidedMarkovShift_iterate_val_apply]
-  exact congrArg (y.1 (n / D.d + k)).1 (Fin.ext hm1)
+  exact congrArg (y.val (n / D.d + k)).val (Fin.ext hm1)
 
 /-- Induced length-`D.d` block Birkhoff sum potential on `OneSidedMarkovSpace D.TBlock`. -/
 private def blockPotential (D : CyclicBlockData T) (φ : OneSidedMarkovSpace T → ℝ)
@@ -530,21 +474,22 @@ private lemma birkhoffSum_blockPotential (D : CyclicBlockData T) (φ : OneSidedM
 
 private lemma cls_prefix_mul (D : CyclicBlockData T) {k : ℕ} (y : OneSidedMarkovSpace D.TBlock)
     (w : Fin (k * D.d) → ι) (hw : IsOneSidedPrefix T (k * D.d) (D.flatten y) w) (j : Fin k) :
-    D.cls (w ⟨j.1 * D.d, Nat.mul_lt_mul_of_pos_right j.2 D.hd_pos⟩) = 0 := by
+    D.cls (w ⟨j.val * D.d, Nat.mul_lt_mul_of_pos_right j.isLt D.hd_pos⟩) = 0 := by
   have hwalk (n : ℕ) (hn : n ≤ k * D.d) :
       0 < (Matrix.transitionMatrix ℝ T ^ (k * D.d - n))
-        ((oneSidedPrefixCons w (D.flatten y) hw).1 n) ((D.flatten y).1 0) := by
+        ((oneSidedPrefixCons w (D.flatten y) hw).val n) ((D.flatten y).val 0) := by
     refine pow_transitionMatrix_pos_of_isMarkovWord
-      (fun i : Fin (k * D.d - n + 1) ↦ (oneSidedPrefixCons w (D.flatten y) hw).1 (n + i.1))
-      (fun i ↦ by simpa [Nat.add_assoc] using (oneSidedPrefixCons w (D.flatten y) hw).2 (n + i.1))
+      (fun i : Fin (k * D.d - n + 1) ↦ (oneSidedPrefixCons w (D.flatten y) hw).val (n + i.val))
+      (fun i ↦ by
+        simpa [Nat.add_assoc] using (oneSidedPrefixCons w (D.flatten y) hw).property (n + i.val))
       (by simp) (by dsimp; rw [show n + (k * D.d - n) = k * D.d by omega]; simp)
-  have hjle : j.1 * D.d ≤ k * D.d := Nat.mul_le_mul_right D.d j.2.le
-  have hcl := D.cls_walk (hwalk (j.1 * D.d) hjle)
-  have hcl0 : D.cls ((D.flatten y).1 0) = 0 := by
-    dsimp only [flatten]; simpa [Nat.zero_div, Nat.zero_mod] using (y.1 0).2.2
+  have hjle : j.val * D.d ≤ k * D.d := Nat.mul_le_mul_right D.d j.isLt.le
+  have hcl := D.cls_walk (hwalk (j.val * D.d) hjle)
+  have hcl0 : D.cls ((D.flatten y).val 0) = 0 := by
+    dsimp only [flatten]; simpa [Nat.zero_div, Nat.zero_mod] using (y.val 0).property.2
   rw [hcl0, oneSidedPrefixCons_val_of_lt w (D.flatten y) hw
-    (Nat.mul_lt_mul_of_pos_right j.2 D.hd_pos)] at hcl
-  have hsub : k * D.d - j.1 * D.d = (k - j.1) * D.d := (Nat.sub_mul k j.1 D.d).symm
+    (Nat.mul_lt_mul_of_pos_right j.isLt D.hd_pos)] at hcl
+  have hsub : k * D.d - j.val * D.d = (k - j.val) * D.d := (Nat.sub_mul k j.val D.d).symm
   rw [hsub, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (D.hcls_lt _)] at hcl
   exact hcl
 
@@ -552,13 +497,13 @@ private lemma isOneSidedPrefix_block_iff (D : CyclicBlockData T) {k : ℕ}
     (y : OneSidedMarkovSpace D.TBlock) (W : Fin k → D.Block) :
     IsOneSidedPrefix D.TBlock k y W ↔
       IsOneSidedPrefix T (k * D.d) (D.flatten y)
-        (finBlockEquiv k D.d D.hd_pos (fun j r ↦ (W j).1 r)) := by
+        (finBlockEquiv k D.d D.hd_pos (fun j r ↦ (W j).val r)) := by
   have hd_pos := D.hd_pos
   let toW (W : Fin k → D.Block) : Fin (k * D.d) → ι :=
-    finBlockEquiv k D.d D.hd_pos (fun j r ↦ (W j).1 r)
+    finBlockEquiv k D.d D.hd_pos (fun j r ↦ (W j).val r)
   have htoW (i : Fin (k * D.d)) :
-      toW W i = (W ⟨i.1 / D.d, Nat.div_lt_of_lt_mul (mul_comm k D.d ▸ i.2)⟩).1
-        ⟨i.1 % D.d, Nat.mod_lt i.1 D.hd_pos⟩ := rfl
+      toW W i = (W ⟨i.val / D.d, Nat.div_lt_of_lt_mul (mul_comm k D.d ▸ i.isLt)⟩).val
+        ⟨i.val % D.d, Nat.mod_lt i.val D.hd_pos⟩ := rfl
   change _ ↔ IsOneSidedPrefix T (k * D.d) (D.flatten y) (toW W)
   rw [isOneSidedPrefix_iff, isOneSidedPrefix_iff]; constructor
   · rintro ⟨h1, h2⟩; refine ⟨fun s hs ↦ ?_, fun hkd ↦ ?_⟩
@@ -576,7 +521,7 @@ private lemma isOneSidedPrefix_block_iff (D : CyclicBlockData T) {k : ℕ}
             ⟨s / D.d, hq⟩ := Fin.ext hd1
         have hrem' : (⟨(s + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ : Fin D.d) = ⟨s % D.d + 1, hrem⟩ :=
           Fin.ext hm1
-        rw [hidx, hrem']; exact (W ⟨s / D.d, hq⟩).2.1 (s % D.d) hrem
+        rw [hidx, hrem']; exact (W ⟨s / D.d, hq⟩).property.1 (s % D.d) hrem
       · have hme : s % D.d = D.d - 1 := by have := Nat.mod_lt s D.hd_pos; omega
         have hs1 : s + 1 = (s / D.d + 1) * D.d := by
           have := Nat.div_add_mod' s D.d; rw [add_mul, one_mul]; omega
@@ -584,13 +529,15 @@ private lemma isOneSidedPrefix_block_iff (D : CyclicBlockData T) {k : ℕ}
           by_contra hge; have := Nat.mul_le_mul_right D.d (not_lt.mp hge); omega
         have hd1 : (s + 1) / D.d = s / D.d + 1 := by rw [hs1, Nat.mul_div_cancel _ D.hd_pos]
         have hm1 : (s + 1) % D.d = 0 := by rw [hs1, Nat.mul_mod_left]
-        have ha : (W ⟨s / D.d, hq⟩).1 ⟨s % D.d, Nat.mod_lt s D.hd_pos⟩ =
-            (W ⟨s / D.d, hq⟩).1 ⟨D.d - 1, by omega⟩ := congrArg (W ⟨s / D.d, hq⟩).1 (Fin.ext hme)
-        have hb : (W ⟨(s + 1) / D.d, Nat.div_lt_of_lt_mul (mul_comm k D.d ▸ hs)⟩).1
-              ⟨(s + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ = (W ⟨s / D.d + 1, hq1⟩).1 ⟨0, D.hd_pos⟩ := by
+        have ha : (W ⟨s / D.d, hq⟩).val ⟨s % D.d, Nat.mod_lt s D.hd_pos⟩ =
+            (W ⟨s / D.d, hq⟩).val ⟨D.d - 1, by omega⟩ :=
+                congrArg (W ⟨s / D.d, hq⟩).val (Fin.ext hme)
+        have hb : (W ⟨(s + 1) / D.d, Nat.div_lt_of_lt_mul (mul_comm k D.d ▸ hs)⟩).val
+              ⟨(s + 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
+                  (W ⟨s / D.d + 1, hq1⟩).val ⟨0, D.hd_pos⟩ := by
           have hqeq : (⟨(s + 1) / D.d, Nat.div_lt_of_lt_mul (mul_comm k D.d ▸ hs)⟩ : Fin k) =
               ⟨s / D.d + 1, hq1⟩ := Fin.ext hd1
-          rw [hqeq]; exact congrArg (W ⟨s / D.d + 1, hq1⟩).1 (Fin.ext hm1)
+          rw [hqeq]; exact congrArg (W ⟨s / D.d + 1, hq1⟩).val (Fin.ext hm1)
         rw [ha, hb]; exact h1 (s / D.d) hq1
     · have hkpos : 0 < k := by cases k with | zero => simp at hkd | succ _ => exact Nat.succ_pos _
       have hk1 : k * D.d - 1 = (k - 1) * D.d + (D.d - 1) := by
@@ -605,9 +552,9 @@ private lemma isOneSidedPrefix_block_iff (D : CyclicBlockData T) {k : ℕ}
             Nat.div_lt_of_lt_mul (mul_comm k D.d ▸ Nat.sub_lt hkd Nat.one_pos)⟩ : Fin k) =
           ⟨k - 1, by omega⟩ := Fin.ext hd1
       rw [hqeq]
-      have hre : (W ⟨k - 1, by omega⟩).1 ⟨(k * D.d - 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
-          (W ⟨k - 1, by omega⟩).1 ⟨D.d - 1, by omega⟩ :=
-        congrArg (W ⟨k - 1, by omega⟩).1 (Fin.ext hm1)
+      have hre : (W ⟨k - 1, by omega⟩).val ⟨(k * D.d - 1) % D.d, Nat.mod_lt _ D.hd_pos⟩ =
+          (W ⟨k - 1, by omega⟩).val ⟨D.d - 1, by omega⟩ :=
+        congrArg (W ⟨k - 1, by omega⟩).val (Fin.ext hm1)
       rw [hre]; simpa [TBlock, Nat.zero_div, Nat.zero_mod] using h2 hkpos
   · rintro ⟨h1, h2⟩; refine ⟨fun j hj ↦ ?_, fun hk ↦ ?_⟩
     · have hs : j * D.d + (D.d - 1) + 1 < k * D.d := by
@@ -657,21 +604,22 @@ private lemma transferOp_block_eq (D : CyclicBlockData T) [Fintype D.Block]
   classical
   rw [sftTransferOp_iterate_eq_sum_prefixes, sftTransferOp_iterate_eq_sum_prefixes]
   let e := finBlockEquiv (A := ι) k D.d D.hd_pos
-  let toW (W : Fin k → D.Block) : Fin (k * D.d) → ι := e (fun j r ↦ (W j).1 r)
+  let toW (W : Fin k → D.Block) : Fin (k * D.d) → ι := e (fun j r ↦ (W j).val r)
   have hinj : Function.Injective toW := fun W₁ W₂ h ↦ by
     have h1 := e.injective h
     funext j; exact Subtype.ext (funext fun r ↦ congrFun (congrFun h1 j) r)
   have hsurj : ∀ w : Fin (k * D.d) → ι, IsOneSidedPrefix T (k * D.d) (D.flatten y) w →
       ∃ W : Fin k → D.Block, toW W = w := fun w hpw ↦ by
     refine ⟨fun j ↦
-      ⟨fun r ↦ w ⟨j.1 * D.d + r.1, by
-          have := Nat.mul_le_mul_right D.d j.2; rw [Nat.succ_mul] at this; have := r.2; omega⟩,
+      ⟨fun r ↦ w ⟨j.val * D.d + r.val, by
+          have := Nat.mul_le_mul_right D.d j.isLt; rw [Nat.succ_mul] at this; have :=
+              r.isLt; omega⟩,
         fun r hr ↦ by
-          have hst := (isOneSidedPrefix_iff.mp hpw).1 (j.1 * D.d + r) (by
-            have := Nat.mul_le_mul_right D.d j.2; rw [Nat.succ_mul] at this; omega)
+          have hst := (isOneSidedPrefix_iff.mp hpw).1 (j.val * D.d + r) (by
+            have := Nat.mul_le_mul_right D.d j.isLt; rw [Nat.succ_mul] at this; omega)
           simpa [Nat.add_assoc] using hst,
         by simpa [add_zero] using D.cls_prefix_mul y w hpw j⟩, funext fun i ↦ ?_⟩
-    exact congrArg w (Fin.ext (Nat.div_add_mod' i.1 D.d))
+    exact congrArg w (Fin.ext (Nat.div_add_mod' i.val D.d))
   let termT (w : Fin (k * D.d) → ι) : ℝ :=
     if h : IsOneSidedPrefix T (k * D.d) (D.flatten y) w then
       Real.exp (birkhoffSum (oneSidedMarkovShift T) (t • φ) (k * D.d)
@@ -710,44 +658,46 @@ private lemma transferOp_block_eq (D : CyclicBlockData T) [Fintype D.Block]
         have hm1 : (n - k * D.d) % D.d = n % D.d := by
           have := Nat.add_mul_mod_self_right (n - k * D.d) k D.d
           rw [Nat.sub_add_cancel (not_lt.mp hn)] at this; exact this.symm
-        rw [hd1]; exact congrArg (y.1 (n / D.d - k)).1 (Fin.ext hm1.symm)
-    rw [birkhoffSum_smul_apply, birkhoffSum_smul_apply, ← hflat_cons]
-    exact congrArg (t * ·) (D.birkhoffSum_blockPotential φ k (oneSidedPrefixCons W y hW))
+        rw [hd1]; exact congrArg (y.val (n / D.d - k)).val (Fin.ext hm1.symm)
+    rw [TauCeti.birkhoffSum_smul_apply, TauCeti.birkhoffSum_smul_apply, ← hflat_cons]
+    exact congrArg (t • ·) (D.birkhoffSum_blockPotential φ k (oneSidedPrefixCons W y hW))
   · have hw : ¬ IsOneSidedPrefix T (k * D.d) (D.flatten y) (toW W) :=
       mt (D.isOneSidedPrefix_block_iff y W).mpr hW
     simp only [hW, hw, ↓reduceDIte]
 
 private lemma exists_unflatten_shift (D : CyclicBlockData T) (x : OneSidedMarkovSpace T) :
     ∃ y : OneSidedMarkovSpace D.TBlock,
-      D.flatten y = (oneSidedMarkovShift T)^[(D.d - D.cls (x.1 0)) % D.d] x := by
+      D.flatten y = (oneSidedMarkovShift T)^[(D.d - D.cls (x.val 0)) % D.d] x := by
   have hd_pos := D.hd_pos
-  let s := (D.d - D.cls (x.1 0)) % D.d
+  let s := (D.d - D.cls (x.val 0)) % D.d
   let x' := (oneSidedMarkovShift T)^[s] x
   have hwalk_of (z : OneSidedMarkovSpace T) (n : ℕ) :
-      0 < (Matrix.transitionMatrix ℝ T ^ n) (z.1 0) (z.1 n) := by
+      0 < (Matrix.transitionMatrix ℝ T ^ n) (z.val 0) (z.val n) := by
     induction n with
     | zero => simp
-    | succ r ih => exact pow_transitionMatrix_pos_mul ih (by simp [z.2 r])
-  have hx'_cls : D.cls (x'.1 0) = 0 := by
+    | succ r ih =>
+      exact Matrix.pow_add_apply_pos (Matrix.transitionMatrix_nonneg ℝ T) ih
+        (by simp [z.property r])
+  have hx'_cls : D.cls (x'.val 0) = 0 := by
     have hc := D.cls_walk (hwalk_of x s)
-    have hcl : D.cls (x.1 0) < D.d := D.hcls_lt _
+    have hcl : D.cls (x.val 0) < D.d := D.hcls_lt _
     dsimp only [x']; rw [oneSidedMarkovShift_iterate_val_apply, zero_add, ← hc]
     dsimp only [s]; rw [Nat.add_mod_mod, Nat.add_sub_cancel' hcl.le, Nat.mod_self]
   refine ⟨⟨fun j ↦
-      ⟨fun r ↦ x'.1 (j * D.d + r.1),
-        ⟨fun r _ ↦ by simpa [Nat.add_assoc] using x'.2 (j * D.d + r), by
+      ⟨fun r ↦ x'.val (j * D.d + r.val),
+        ⟨fun r _ ↦ by simpa [Nat.add_assoc] using x'.property (j * D.d + r), by
           have hc := D.cls_walk (hwalk_of x' (j * D.d))
           rw [hx'_cls, zero_add, Nat.mul_mod_left] at hc
           simpa [add_zero] using hc.symm⟩⟩,
       fun j ↦ by
         dsimp only [TBlock]
         have : j * D.d + (D.d - 1) + 1 = (j + 1) * D.d + 0 := by rw [add_mul, one_mul]; omega
-        simpa [this] using x'.2 (j * D.d + (D.d - 1))⟩, ?_⟩
-  ext n; dsimp only [flatten]; exact congrArg x'.1 (Nat.div_add_mod' n D.d)
+        simpa [this] using x'.property (j * D.d + (D.d - 1))⟩, ?_⟩
+  ext n; dsimp only [flatten]; exact congrArg x'.val (Nat.div_add_mod' n D.d)
 
 private lemma transferOp_le_mul_shift (D : CyclicBlockData T) {φ : OneSidedMarkovSpace T → ℝ}
     {Mφ : ℝ} (hMφ : ∀ y, |φ y| ≤ Mφ) (t : ℝ) {k : ℕ} (hk : 1 ≤ k) (x : OneSidedMarkovSpace T) :
-    let s := (D.d - D.cls (x.1 0)) % D.d
+    let s := (D.d - D.cls (x.val 0)) % D.d
     (sftTransferOp T (t • φ))^[k * D.d] (fun _ ↦ 1) x ≤
       Real.exp (|t| * (D.d : ℝ) * Mφ) *
         (sftTransferOp T (t • φ))^[(k + 1) * D.d] (fun _ ↦ 1) ((oneSidedMarkovShift T)^[s] x) := by
@@ -760,19 +710,19 @@ private lemma transferOp_le_mul_shift (D : CyclicBlockData T) {φ : OneSidedMark
   have hkd_pos : 0 < k * D.d := Nat.mul_pos (by omega) D.hd_pos
   have hps : p + k * D.d + s = (k + 1) * D.d := by rw [add_mul, one_mul]; omega
   let extW (w : Fin (k * D.d) → ι) : Fin ((k + 1) * D.d) → ι := fun i ↦
-    if h1 : i.1 < p then D.pred^[p - i.1] (w ⟨0, hkd_pos⟩)
-    else if h2 : i.1 < p + k * D.d then w ⟨i.1 - p, by omega⟩
-    else x.1 (i.1 - (p + k * D.d))
-  have hextW_lt (w : Fin (k * D.d) → ι) {i : Fin ((k + 1) * D.d)} (h1 : i.1 < p) :
-      extW w i = D.pred^[p - i.1] (w ⟨0, hkd_pos⟩) := by simp only [extW, h1, ↓reduceDIte]
+    if h1 : i.val < p then D.pred^[p - i.val] (w ⟨0, hkd_pos⟩)
+    else if h2 : i.val < p + k * D.d then w ⟨i.val - p, by omega⟩
+    else x.val (i.val - (p + k * D.d))
+  have hextW_lt (w : Fin (k * D.d) → ι) {i : Fin ((k + 1) * D.d)} (h1 : i.val < p) :
+      extW w i = D.pred^[p - i.val] (w ⟨0, hkd_pos⟩) := by simp only [extW, h1, ↓reduceDIte]
   have hextW_mid (w : Fin (k * D.d) → ι) {i : Fin ((k + 1) * D.d)}
-      (h1 : ¬ i.1 < p) (h2 : i.1 < p + k * D.d) :
-      extW w i = w ⟨i.1 - p, by omega⟩ := by simp only [extW, h1, h2, ↓reduceDIte]
+      (h1 : ¬ i.val < p) (h2 : i.val < p + k * D.d) :
+      extW w i = w ⟨i.val - p, by omega⟩ := by simp only [extW, h1, h2, ↓reduceDIte]
   have hextW_ge (w : Fin (k * D.d) → ι) {i : Fin ((k + 1) * D.d)}
-      (h1 : ¬ i.1 < p) (h2 : ¬ i.1 < p + k * D.d) :
-      extW w i = x.1 (i.1 - (p + k * D.d)) := by simp only [extW, h1, h2, ↓reduceDIte]
+      (h1 : ¬ i.val < p) (h2 : ¬ i.val < p + k * D.d) :
+      extW w i = x.val (i.val - (p + k * D.d)) := by simp only [extW, h1, h2, ↓reduceDIte]
   have hinj : Function.Injective extW := fun w₁ w₂ h ↦ funext fun j ↦ by
-    have h0 := congrFun h ⟨p + j.1, by omega⟩
+    have h0 := congrFun h ⟨p + j.val, by omega⟩
     rw [hextW_mid w₁ (by simp) (by simp), hextW_mid w₂ (by simp) (by simp)] at h0
     simpa [Nat.add_sub_cancel_left] using h0
   let gExt (v : Fin ((k + 1) * D.d) → ι) : ℝ :=
@@ -816,7 +766,7 @@ private lemma transferOp_le_mul_shift (D : CyclicBlockData T) {φ : OneSidedMark
                         hextW_ge w (by simp; omega) (by simp; omega)]
                       dsimp only
                       rw [show i + 1 - (p + k * D.d) = (i - (p + k * D.d)) + 1 by omega]
-                      exact x.2 _
+                      exact x.property _
             · by_cases hs0 : s = 0
               · rw [hextW_mid w (by simp; omega) (by simp; omega)]
                 dsimp only [x']; rw [hs0, Function.iterate_zero_apply]
@@ -825,7 +775,7 @@ private lemma transferOp_le_mul_shift (D : CyclicBlockData T) {φ : OneSidedMark
               · rw [hextW_ge w (by simp; omega) (by simp; omega)]
                 dsimp only [x']; rw [oneSidedMarkovShift_iterate_val_apply, zero_add]
                 have : (k + 1) * D.d - 1 - (p + k * D.d) + 1 = s := by omega
-                simpa [this] using x.2 ((k + 1) * D.d - 1 - (p + k * D.d))
+                simpa [this] using x.property ((k + 1) * D.d - 1 - (p + k * D.d))
           simp only [hw, hext, ↓reduceDIte, mul_one]
           rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
           let Y := oneSidedPrefixCons (extW w) x' hext
@@ -839,14 +789,14 @@ private lemma transferOp_le_mul_shift (D : CyclicBlockData T) {φ : OneSidedMark
               · rw [oneSidedPrefixCons_val_of_lt _ _ _ (by omega : n + p < (k + 1) * D.d),
                   oneSidedPrefixCons_val_of_ge _ _ _ (not_lt.mp hn),
                   hextW_ge w (by simp) (by simp; omega)]
-                dsimp only; refine congrArg x.1 (Nat.sub_eq_of_eq_add ?_)
+                dsimp only; refine congrArg x.val (Nat.sub_eq_of_eq_add ?_)
                 have hle : k * D.d ≤ n := not_lt.mp hn
                 calc n + p = (n - k * D.d + k * D.d) + p := by rw [Nat.sub_add_cancel hle]
                   _ = n - k * D.d + (p + k * D.d) := by rw [Nat.add_assoc, add_comm (k * D.d)]
               · rw [oneSidedPrefixCons_val_of_ge _ _ _ (by omega : (k + 1) * D.d ≤ n + p),
                   oneSidedPrefixCons_val_of_ge _ _ _ (not_lt.mp hn)]
                 dsimp only [x']; rw [oneSidedMarkovShift_iterate_val_apply]
-                refine congrArg x.1 ?_
+                refine congrArg x.val ?_
                 have hle1 : (k + 1) * D.d ≤ n + p := by omega
                 have hle2 : k * D.d ≤ n := not_lt.mp hn
                 have h1 : (n + p - (k + 1) * D.d + s) + (k + 1) * D.d = n + p + s := by
@@ -980,7 +930,7 @@ theorem sftTopologicalPressure_dichotomy_of_isIrreducible {ι : Type*} [Fintype 
     HasZeroTempDichotomy (fun t : ℝ ↦ sftTopologicalPressure T (t • φ)) := by
   classical
   let D := CyclicBlockData.ofIrreducible hirr
-  have : Nonempty D.Block := ⟨(D.exists_unflatten_shift (Classical.arbitrary _)).choose.1 0⟩
+  have : Nonempty D.Block := ⟨(D.exists_unflatten_shift (Classical.arbitrary _)).choose.val 0⟩
   have hTBlock_prim := D.isPrimitive_TBlock
   have : Nonempty (OneSidedMarkovSpace D.TBlock) :=
     nonempty_oneSidedMarkovSpace_of_isPrimitive hTBlock_prim

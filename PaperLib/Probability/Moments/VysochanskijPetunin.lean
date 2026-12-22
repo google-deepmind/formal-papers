@@ -25,6 +25,12 @@ random variables (`ProbabilityTheory.vysochanskij_petunin`), building on
 - `ProbabilityTheory.vysochanskij_petunin_lt_chebyshev`,
   `ProbabilityTheory.exists_vysochanskij_petunin_threshold_counterexample`: strict Chebyshev
   domination and `√(8 / 3)` threshold-sharpness witnesses (`(1 / 2) δ_0 + (1 / 2) Unif[0, 1]`).
+
+## References
+
+* Lotte Weedage, Nelly Litvak, Clara Stegehuis, *Locating highly connected clusters in large
+  networks with HyperLogLog counters*, arXiv:2101.04610 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

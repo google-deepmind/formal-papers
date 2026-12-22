@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Probability.LogSobolev.Entropy
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
@@ -8,6 +7,7 @@ public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.Distributions.Laplace.Basic
 
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
@@ -29,6 +29,8 @@ import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Entropy.Duality
+import TauCeti.MeasureTheory.Integral.Entropy.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -58,6 +60,11 @@ exponential concentration inequality for finite product measures of
 * `ProbabilityTheory.measureReal_ge_pi_laplaceMeasure_le`
 * `ProbabilityTheory.measureReal_abs_ge_pi_laplaceMeasure_le`
 * `ProbabilityTheory.exists_laplace_two_level_witness`
+
+## References
+
+* Alexander Barvinok, *Computing Gaussian and exponential integrals in ${\Bbb R}^n$*,
+  arXiv:2606.23556 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,9 +252,11 @@ theorem entropy_exp_le_four_integral_deriv_sq_exp_laplaceMeasure {h : ℝ → �
         exact mul_le_mul (mul_le_mul (mul_le_mul (abs_real_sign_le_one x) (hM₁ x)
           (abs_nonneg _) zero_le_one) (hdiff_bdd x) (abs_nonneg _) (by positivity))
           (hexp_bdd x) (abs_nonneg _) (by positivity))
-  let Φ : ℝ → ℝ := fun x ↦ entropyDefect (Real.exp (h 0)) (Real.exp (h x))
+  let Φ : ℝ → ℝ := fun x ↦
+    Real.exp (h x) * (Real.log (Real.exp (h x)) - Real.log (Real.exp (h 0))) -
+      (Real.exp (h x) - Real.exp (h 0))
   have hΦ_eq : Φ = fun x ↦ Real.exp (h x) * (h x - h 0) - Real.exp (h x) + Real.exp (h 0) := by
-    ext x; simp only [Φ, entropyDefect_apply, Real.log_exp]; ring
+    ext x; simp only [Φ, Real.log_exp]; ring
   have hΦ_deriv : ∀ x : ℝ, HasDerivAt Φ (deriv h x * (h x - h 0) * Real.exp (h x)) x := fun x ↦ by
     rw [hΦ_eq]
     exact ((((hh_deriv x).exp.mul ((hh_deriv x).sub_const (h 0))).sub
@@ -270,13 +279,15 @@ theorem entropy_exp_le_four_integral_deriv_sq_exp_laplaceMeasure {h : ℝ → �
     (by rw [hΦ_eq]; exact ((hh.exp.mul (hh.sub contDiff_const)).sub hh.exp).add contDiff_const)
     hΦ_bdd hΦ'_bdd
   have hent_le_I : stdLaplace.entropy (fun x ↦ Real.exp (h x)) ≤ I := by
-    have hΦ0 : Φ 0 = 0 := entropyDefect_self _
+    have hΦ0 : Φ 0 = 0 := by simp [Φ]
     calc stdLaplace.entropy (fun x ↦ Real.exp (h x))
         ≤ ∫ x, Φ x ∂stdLaplace :=
-          Measure.entropy_le_integral_entropyDefect hg0 hg_int hglog_int (Real.exp_pos (h 0))
+          Measure.entropy_le_integral_mul_log_sub stdLaplace (integral_nonneg_of_ae hg0)
+            hg_int hglog_int (Real.exp_pos (h 0))
       _ = ∫ x, Real.sign x * deriv Φ x ∂stdLaplace := by rw [← hibp_Φ, hΦ0, sub_zero]
       _ = I := integral_congr_ae (.of_forall fun x ↦ by dsimp only; rw [(hΦ_deriv x).deriv]; ring)
-  have hI_nonneg : 0 ≤ I := (Measure.entropy_nonneg hg0 hg_int hglog_int).trans hent_le_I
+  have hI_nonneg : 0 ≤ I :=
+    (Measure.entropy_nonneg stdLaplace hg0 hg_int hglog_int).trans hent_le_I
   let J : ℝ := ∫ x, (h x - h 0) ^ 2 * Real.exp (h x) ∂stdLaplace
   have hJ_int : Integrable (fun x ↦ (h x - h 0) ^ 2 * Real.exp (h x)) stdLaplace :=
     integrable_of_continuous_abs_le (((hh_cont.sub continuous_const).pow 2).mul hh_cont.rexp)
@@ -490,8 +501,9 @@ theorem entropy_exp_pi_laplaceMeasure_le {ι : Type*} [Fintype ι] [DecidableEq 
     simp_rw [Real.log_exp]
     exact integrable_of_continuous_abs_le (hF_cont.rexp.mul hF_cont) (Real.exp M * M) fun x ↦ by
       rw [abs_mul]; exact mul_le_mul (hexp_bdd x) (hM x) (abs_nonneg _) (Real.exp_pos _).le
-  have hent_pi := Measure.entropy_pi_le (fun _ : ι ↦ stdLaplace)
-    (fun x ↦ (Real.exp_pos (F x)).le) hg_int hglog_int
+  have hent_pi := TauCeti.entropy_pi_le_sum_integral (fun _ : ι ↦ stdLaplace)
+    (ae_of_all _ fun x ↦ (Real.exp_pos (F x)).le) hg_int.aestronglyMeasurable hglog_int
+  simp_rw [TauCeti.entropyAlong_def] at hent_pi
   let D : ι → (ι → ℝ) → ℝ := fun j x ↦ deriv (fun y ↦ F (Function.update x j y)) (x j)
   have hslice_le : ∀ (j : ι) (x : ι → ℝ),
       stdLaplace.entropy (fun y ↦ Real.exp (F (Function.update x j y))) ≤
@@ -514,8 +526,10 @@ theorem entropy_exp_pi_laplaceMeasure_le {ι : Type*} [Fintype ι] [DecidableEq 
   have hcoord_int : ∀ j : ι,
       ∫ x, stdLaplace.entropy (fun y ↦ Real.exp (F (Function.update x j y))) ∂μι ≤
         4 * ∫ x, D j x ^ 2 * Real.exp (F x) ∂μι := fun j ↦ by
-    have hL_int := Measure.integrable_entropy_update_pi (fun _ : ι ↦ stdLaplace)
-      (fun x ↦ (Real.exp_pos (F x)).le) hg_int hglog_int j
+    have hL_int := (TauCeti.integrable_entropyAlong (fun _ : ι ↦ stdLaplace)
+      hg_int.aestronglyMeasurable hglog_int j).congr
+      (.of_forall fun x ↦ TauCeti.entropyAlong_def (fun _ : ι ↦ stdLaplace)
+        (fun z ↦ Real.exp (F z)) j x)
     have hR_int : Integrable (fun x ↦ 4 * ∫ y, D j (Function.update x j y) ^ 2 *
         Real.exp (F (Function.update x j y)) ∂stdLaplace) μι :=
       ((TauCeti.measurePreserving_update_prod_pi

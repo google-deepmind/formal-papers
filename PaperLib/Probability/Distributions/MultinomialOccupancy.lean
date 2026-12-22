@@ -72,6 +72,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Wiley, New York, 1968, Chapter IV.
 * V. F. Kolchin, B. A. Sevast'yanov, and V. P. Chistyakov, *Random Allocations*, V. H. Winston
   & Sons / Wiley, Washington, DC, 1978.
+* Vivekanand Paligadu, Oliver Johnson, Matthew Aldridge, *Small error algorithms for tropical
+  group testing*, arXiv:2309.07264 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

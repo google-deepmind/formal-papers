@@ -406,7 +406,7 @@ theorem HemicompactSpace.of_isCountablyGenerated_nhds_zero [T35Space X]
   obtain ⟨φ, hφc, hφ0, hφ1⟩ :=
     CompletelyRegularSpace.completely_regular x₀ (p n).1 (hp n).1.isClosed hx₀K
   let g : C(X, ℝ) := ⟨fun x ↦ 1 - (φ x : ℝ),
-    continuous_const.sub (continuous_subtype_val.comp hφc)⟩
+    continuous_const.sub (continuous_subtypeVal.comp hφc)⟩
   have hgK : MapsTo g (p n).1 (Metric.ball 0 (p n).2) := fun x hx ↦ by
     have hx1 : (φ x : ℝ) = 1 := congrArg Subtype.val (hφ1 hx)
     have hgx : g x = 0 := by simp [g, hx1]
@@ -609,7 +609,7 @@ theorem continuous_coord (k : ℕ) : Continuous (coord k) := by
     ext ⟨n, t⟩
     split_ifs <;> simp
   rw [heq]
-  refine Continuous.mul ?_ continuous_snd.subtype_val
+  refine Continuous.mul ?_ continuous_snd.subtypeVal
   exact (continuous_of_discreteTopology (f := fun n : ℕ ↦ if n = k then (1 : ℝ) else 0)).comp
     continuous_fst
 
@@ -698,8 +698,8 @@ theorem exists_subset_finBouquet {L : Set CountableIntervalStar} (hL : IsCompact
       exact (mk_mem_finBouquet_iff_of_ne_zero ht0).mpr (Nat.lt_succ_of_le (hM hnB))
   · exfalso
     have hBinf : B.Infinite := hBf
-    choose t ht0 htL using fun n : B ↦ n.2
-    let g : B → CountableIntervalStar := fun n ↦ mk (n.1, t n)
+    choose t ht0 htL using fun n : B ↦ n.property
+    let g : B → CountableIntervalStar := fun n ↦ mk (n.val, t n)
     have hginj : Injective g := fun a b hab ↦ by
       rcases mk_eq_mk_iff.mp hab with ⟨-, hab' | ha0⟩
       · exact Subtype.ext hab'

@@ -242,13 +242,13 @@ lemma ofSet_def (H : Set V) (hH : IsHereditarySaturated H) : ofSet H hH = ⟨H, 
 
 /-- The underlying set of a `HereditarySaturatedSet V` is hereditary and saturated. -/
 theorem isHereditarySaturated (H : HereditarySaturatedSet V) :
-    IsHereditarySaturated (H : Set V) := H.2
+    IsHereditarySaturated (H : Set V) := H.property
 
 /-- The underlying set of a `HereditarySaturatedSet V` is hereditary. -/
-theorem isHereditarySet (H : HereditarySaturatedSet V) : IsHereditarySet (H : Set V) := H.2.1
+theorem isHereditarySet (H : HereditarySaturatedSet V) : IsHereditarySet (H : Set V) := H.property.1
 
 /-- The underlying set of a `HereditarySaturatedSet V` is saturated. -/
-theorem isSaturatedSet (H : HereditarySaturatedSet V) : IsSaturatedSet (H : Set V) := H.2.2
+theorem isSaturatedSet (H : HereditarySaturatedSet V) : IsSaturatedSet (H : Set V) := H.property.2
 
 /-- Hereditary closure of `H : HereditarySaturatedSet V` along a single arrow. -/
 theorem mem_of_hom (H : HereditarySaturatedSet V) {u v : V} (hu : u ∈ H) (e : u ⟶ v) : v ∈ H :=
@@ -277,12 +277,12 @@ instance instInhabited : Inhabited (HereditarySaturatedSet V) := ⟨⊥⟩
 
 /-- Binary intersection `H₁ ⊓ H₂` of hereditary saturated vertex sets. -/
 instance instMin : Min (HereditarySaturatedSet V) :=
-  ⟨fun H₁ H₂ ↦ ⟨(H₁ : Set V) ∩ H₂, H₁.2.inter H₂.2⟩⟩
+  ⟨fun H₁ H₂ ↦ ⟨(H₁ : Set V) ∩ H₂, H₁.property.inter H₂.property⟩⟩
 
 /-- Arbitrary infimum `sInf 𝒜` of hereditary saturated vertex sets, given by set intersection. -/
 instance instInfSet : InfSet (HereditarySaturatedSet V) :=
   ⟨fun 𝒜 ↦ ⟨⋂ H ∈ 𝒜, (H : Set V),
-    isHereditarySaturated_iInter fun H ↦ isHereditarySaturated_iInter fun _ ↦ H.2⟩⟩
+    isHereditarySaturated_iInter fun H ↦ isHereditarySaturated_iInter fun _ ↦ H.property⟩⟩
 
 /-- Binary supremum `H₁ ⊔ H₂` of hereditary saturated vertex sets (hull of the union). -/
 instance instMax : Max (HereditarySaturatedSet V) :=
@@ -563,22 +563,22 @@ lemma ofSet_def (I : Set M) (hI : IsOrderIdeal I) : ofSet I hI = ⟨I, hI⟩ := 
     x ∈ ofSet I hI ↔ x ∈ I := Iff.rfl
 
 /-- The underlying set of an `OrderIdeal M` satisfies `IsOrderIdeal`. -/
-theorem isOrderIdeal (I : OrderIdeal M) : IsOrderIdeal (I : Set M) := I.2
+theorem isOrderIdeal (I : OrderIdeal M) : IsOrderIdeal (I : Set M) := I.property
 
 /-- Every order-ideal `I` contains `0`. -/
-@[simp] theorem zero_mem (I : OrderIdeal M) : (0 : M) ∈ I := I.2.1
+@[simp] theorem zero_mem (I : OrderIdeal M) : (0 : M) ∈ I := I.property.1
 
 /-- An order-ideal `I` is closed under addition. -/
 theorem add_mem (I : OrderIdeal M) {x y : M} (hx : x ∈ I) (hy : y ∈ I) : x + y ∈ I :=
-  I.2.2.1 hx hy
+  I.property.2.1 hx hy
 
 /-- If `x + y ∈ I`, then the left summand `x` belongs to `I`. -/
 theorem mem_of_add_left (I : OrderIdeal M) {x y : M} (hxy : x + y ∈ I) : x ∈ I :=
-  I.2.2.2 hxy
+  I.property.2.2 hxy
 
 /-- If `x + y ∈ I`, then the right summand `y` belongs to `I`. -/
 theorem mem_of_add_right (I : OrderIdeal M) {x y : M} (hxy : x + y ∈ I) : y ∈ I :=
-  I.2.2.2 (add_comm x y ▸ hxy)
+  I.property.2.2 (add_comm x y ▸ hxy)
 
 /-- A sum `x + y` belongs to an order-ideal `I` iff both `x` and `y` belong to `I`. -/
 @[simp, grind =] theorem add_mem_iff (I : OrderIdeal M) {x y : M} :
@@ -635,11 +635,11 @@ theorem mem_of_finsum_mem (I : OrderIdeal M) {ι : Type*} [Finite ι] {f : ι �
 
 /-- Pullback of an order-ideal along an additive monoid homomorphism. -/
 @[expose] def comap {N : Type*} [AddCommMonoid N] (φ : M →+ N) (I : OrderIdeal N) : OrderIdeal M :=
-  ⟨φ ⁻¹' I, I.2.preimage φ⟩
+  ⟨φ ⁻¹' I, I.property.preimage φ⟩
 
 /-- Definitional unfolding of `OrderIdeal.comap`. -/
 lemma comap_def {N : Type*} [AddCommMonoid N] (φ : M →+ N) (I : OrderIdeal N) :
-    I.comap φ = ⟨φ ⁻¹' I, I.2.preimage φ⟩ := (rfl)
+    I.comap φ = ⟨φ ⁻¹' I, I.property.preimage φ⟩ := (rfl)
 
 /-- The underlying set of `I.comap φ` is the preimage `φ ⁻¹' I`. -/
 @[simp, norm_cast] theorem coe_comap {N : Type*} [AddCommMonoid N] (φ : M →+ N)
@@ -666,7 +666,7 @@ instance instTop : Top (OrderIdeal M) :=
 /-- Arbitrary infimum `sInf 𝒜` of order-ideals, given by set intersection. -/
 instance instInfSet : InfSet (OrderIdeal M) :=
   ⟨fun 𝒜 ↦ ⟨⋂ I ∈ 𝒜, (I : Set M),
-    isOrderIdeal_iInter fun I ↦ isOrderIdeal_iInter fun _ ↦ I.2⟩⟩
+    isOrderIdeal_iInter fun I ↦ isOrderIdeal_iInter fun _ ↦ I.property⟩⟩
 
 /-- Bottom order-ideal `⊥`, given by the intersection of all order-ideals of `M`. -/
 instance instBot : Bot (OrderIdeal M) :=
@@ -677,7 +677,7 @@ instance instInhabited : Inhabited (OrderIdeal M) := ⟨⊤⟩
 
 /-- Binary intersection `I₁ ⊓ I₂` of order-ideals. -/
 instance instMin : Min (OrderIdeal M) :=
-  ⟨fun I₁ I₂ ↦ ⟨(I₁ : Set M) ∩ I₂, I₁.2.inter I₂.2⟩⟩
+  ⟨fun I₁ I₂ ↦ ⟨(I₁ : Set M) ∩ I₂, I₁.property.inter I₂.property⟩⟩
 
 /-- Binary supremum `I₁ ⊔ I₂` of order-ideals. -/
 instance instMax : Max (OrderIdeal M) :=

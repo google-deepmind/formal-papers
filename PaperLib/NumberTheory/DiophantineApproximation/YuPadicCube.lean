@@ -48,7 +48,7 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
       (b₀ : Module.Basis (Module.Free.ChooseBasisIndex ℤ M_J ⊕ Fin J.card) ℤ Λ₀),
       (∀ i, (b₀ (Sum.inl i) : Fin n → ℤ) = (b₁ i : Fin n → ℤ)) ∧
       (∀ a, b₀ (Sum.inr a) = b₂ a) ∧
-      (Matrix.of fun a b : Fin J.card ↦ (b₂ a).1 (eqvJ b).1).det ≠ 0 := by
+      (Matrix.of fun a b : Fin J.card ↦ (b₂ a).val (eqvJ b).val).det ≠ 0 := by
   classical
   let k := J.card
   have hM_le : M_J ≤ Λ₀ := fun x hx ↦ by
@@ -72,37 +72,39 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
     · exact Or.inl hc
     · right
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hcq
-      exact (Submodule.Quotient.mk_eq_zero _).mpr (hsat_M x.1 x.2 c hc hcq)
+      exact (Submodule.Quotient.mk_eq_zero _).mpr (hsat_M x.val x.property c hc hcq)
   let _ : Module.Free ℤ (Λ₀ ⧸ M_J') := Module.free_of_finite_type_torsion_free'
   let b₁ := Module.Free.chooseBasis ℤ M_J
   let bQ0 := Module.Free.chooseBasis ℤ (Λ₀ ⧸ M_J')
   let projJ : Λ₀ →ₗ[ℤ] (J → ℤ) :=
-    { toFun := fun x j ↦ x.1 j.1
+    { toFun := fun x j ↦ x.val j.val
       map_add' := fun _ _ ↦ by ext j; simp
       map_smul' := fun _ _ ↦ by ext j; simp }
   have hπ_inj : Function.Injective (Submodule.liftQ M_J' projJ (by
-      intro x hx; ext j; exact hM_zero x.1 hx j.1 j.2)) := by
+      intro x hx; ext j; exact hM_zero x.val hx j.val j.property)) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro q hq
     rcases Submodule.Quotient.mk_surjective M_J' q with ⟨x, rfl⟩
     rw [Submodule.Quotient.mk_eq_zero]
-    change x.1 ∈ (M_J : Set (Fin n → ℤ)); rw [hM_eq]
-    refine ⟨x.2, fun j hj ↦ ?_⟩
+    change x.val ∈ (M_J : Set (Fin n → ℤ)); rw [hM_eq]
+    refine ⟨x.property, fun j hj ↦ ?_⟩
     exact congrFun hq ⟨j, hj⟩
   choose b₂0 hb₂0 using fun i ↦ Submodule.Quotient.mk_surjective M_J' (bQ0 i)
   have hcardQ : Fintype.card (Module.Free.ChooseBasisIndex ℤ (Λ₀ ⧸ M_J')) = k := by
     let f₀ : Module.Free.ChooseBasisIndex ℤ M_J ⊕
         Module.Free.ChooseBasisIndex ℤ (Λ₀ ⧸ M_J') → Λ₀ :=
-      Sum.elim (fun i ↦ ⟨(b₁ i).1, hM_le (b₁ i).2⟩) b₂0
+      Sum.elim (fun i ↦ ⟨(b₁ i).val, hM_le (b₁ i).property⟩) b₂0
     have hli : LinearIndependent ℤ f₀ := by
       rw [Fintype.linearIndependent_iff]; intro c hc
       have hQ : ∑ j, c (Sum.inr j) • bQ0 j = 0 := by
         have h0 := congrArg (Submodule.mkQ M_J') hc
         rw [map_sum, map_zero, Fintype.sum_sum_type] at h0
         simp only [f₀, Sum.elim_inl, Sum.elim_inr] at h0
-        have h1 : ∑ i, Submodule.mkQ M_J' (c (Sum.inl i) • ⟨(b₁ i).1, hM_le (b₁ i).2⟩) = 0 :=
+        have h1 : ∑ i, Submodule.mkQ M_J' (c (Sum.inl i) • ⟨(b₁ i).val, hM_le
+            (b₁ i).property⟩) = 0 :=
           Finset.sum_eq_zero fun i _ ↦ by
-            rw [map_zsmul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero M_J').mpr (b₁ i).2,
+            rw [map_zsmul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero M_J').mpr
+                (b₁ i).property,
               smul_zero]
         rw [h1, zero_add] at h0
         convert h0 using 2 with j
@@ -125,7 +127,7 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
       have hy : y ∈ Submodule.span ℤ (Set.range f₀) :=
         Submodule.sum_mem _ fun j _ ↦
           Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr j, rfl⟩)
-      have hdiff : (x - y).1 ∈ M_J := by
+      have hdiff : (x - y).val ∈ M_J := by
         change x - y ∈ M_J'; rw [← Submodule.Quotient.mk_eq_zero]
         change Submodule.mkQ M_J' (x - y) = 0; rw [map_sub, sub_eq_zero]
         dsimp only [y]; rw [map_sum]
@@ -136,9 +138,9 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
           rw [hb₂0 j]
         rw [Finset.sum_congr rfl fun j _ ↦ hterm j, bQ0.sum_repr]
       have hd_mem : x - y ∈ Submodule.span ℤ (Set.range f₀) := by
-        have hEq : x - y = ∑ i, b₁.repr ⟨(x - y).1, hdiff⟩ i • f₀ (Sum.inl i) := by
+        have hEq : x - y = ∑ i, b₁.repr ⟨(x - y).val, hdiff⟩ i • f₀ (Sum.inl i) := by
           apply Subtype.ext
-          have hsr := congrArg (Subtype.val : M_J → Fin n → ℤ) (b₁.sum_repr ⟨(x - y).1, hdiff⟩)
+          have hsr := congrArg (Subtype.val : M_J → Fin n → ℤ) (b₁.sum_repr ⟨(x - y).val, hdiff⟩)
           simp only [Submodule.coe_sum, SetLike.val_smul] at hsr ⊢; exact hsr.symm
         rw [hEq]
         exact Submodule.sum_mem _ fun i _ ↦
@@ -156,16 +158,17 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
     simp only [b₂, bQ, Module.Basis.reindex_apply, Equiv.symm_symm, Submodule.mkQ_apply]
     exact hb₂0 (eqvQ a)
   let f₀ : Module.Free.ChooseBasisIndex ℤ M_J ⊕ Fin k → Λ₀ :=
-    Sum.elim (fun i ↦ ⟨(b₁ i).1, hM_le (b₁ i).2⟩) b₂
+    Sum.elim (fun i ↦ ⟨(b₁ i).val, hM_le (b₁ i).property⟩) b₂
   have hf₀_li : LinearIndependent ℤ f₀ := by
     rw [Fintype.linearIndependent_iff]; intro c hc
     have hQ : ∑ j : Fin k, c (Sum.inr j) • bQ j = 0 := by
       have h0 := congrArg (Submodule.mkQ M_J') hc
       rw [map_sum, map_zero, Fintype.sum_sum_type] at h0
       simp only [f₀, Sum.elim_inl, Sum.elim_inr] at h0
-      have h1 : ∑ i, Submodule.mkQ M_J' (c (Sum.inl i) • ⟨(b₁ i).1, hM_le (b₁ i).2⟩) = 0 :=
+      have h1 : ∑ i, Submodule.mkQ M_J' (c (Sum.inl i) • ⟨(b₁ i).val, hM_le (b₁ i).property⟩) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
-          rw [map_zsmul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero M_J').mpr (b₁ i).2,
+          rw [map_zsmul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero M_J').mpr
+              (b₁ i).property,
             smul_zero]
       rw [h1, zero_add] at h0
       rw [← h0]
@@ -188,7 +191,7 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
     let y : Λ₀ := ∑ j : Fin k, bQ.repr (Submodule.mkQ M_J' x) j • b₂ j
     have hy : y ∈ Submodule.span ℤ (Set.range f₀) :=
       Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr j, rfl⟩)
-    have hdiff : (x - y).1 ∈ M_J := by
+    have hdiff : (x - y).val ∈ M_J := by
       change x - y ∈ M_J'; rw [← Submodule.Quotient.mk_eq_zero]
       change Submodule.mkQ M_J' (x - y) = 0; rw [map_sub, sub_eq_zero]
       dsimp only [y]; rw [map_sum]
@@ -197,9 +200,9 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
         rw [map_zsmul, hbQ_eq j]
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j, bQ.sum_repr]
     have hd_mem : x - y ∈ Submodule.span ℤ (Set.range f₀) := by
-      have hEq : x - y = ∑ i, b₁.repr ⟨(x - y).1, hdiff⟩ i • f₀ (Sum.inl i) := by
+      have hEq : x - y = ∑ i, b₁.repr ⟨(x - y).val, hdiff⟩ i • f₀ (Sum.inl i) := by
         apply Subtype.ext
-        have hsr := congrArg (Subtype.val : M_J → Fin n → ℤ) (b₁.sum_repr ⟨(x - y).1, hdiff⟩)
+        have hsr := congrArg (Subtype.val : M_J → Fin n → ℤ) (b₁.sum_repr ⟨(x - y).val, hdiff⟩)
         simp only [Submodule.coe_sum, SetLike.val_smul] at hsr ⊢; exact hsr.symm
       rw [hEq]
       exact Submodule.sum_mem _ fun i _ ↦
@@ -207,7 +210,7 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
     simpa using Submodule.add_mem _ hd_mem hy
   let b₀ : Module.Basis (Module.Free.ChooseBasisIndex ℤ M_J ⊕ Fin k) ℤ Λ₀ :=
     Module.Basis.mk hf₀_li (le_of_eq hf₀_sp.symm)
-  let Zint : Matrix (Fin k) (Fin k) ℤ := Matrix.of fun a b ↦ (b₂ a).1 (eqvJ b).1
+  let Zint : Matrix (Fin k) (Fin k) ℤ := Matrix.of fun a b ↦ (b₂ a).val (eqvJ b).val
   have hZdet_ne : Zint.det ≠ 0 := by
     intro h0
     let Zq : Matrix (Fin k) (Fin k) ℚ := (Int.castRingHom ℚ).mapMatrix Zint
@@ -226,19 +229,19 @@ private theorem exists_coordSlice_complement_basis {n : ℕ}
       rw [map_zero, map_sum]
       ext j
       simp only [Finset.sum_apply, Pi.zero_apply]
-      have hq0 : ((∑ a : Fin k, ci a * (b₂ a).1 j.1 : ℤ) : ℚ) = 0 := by
-        have hj' : ∑ a : Fin k, c a * ((b₂ a).1 j.1 : ℚ) = 0 := by
+      have hq0 : ((∑ a : Fin k, ci a * (b₂ a).val j.val : ℤ) : ℚ) = 0 := by
+        have hj' : ∑ a : Fin k, c a * ((b₂ a).val j.val : ℚ) = 0 := by
           have hj := congrFun hcsum (eqvJ.symm j)
           rw [Pi.zero_apply] at hj; rw [← hj]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
-          change c a * ((b₂ a).1 j.1 : ℚ) = c a * ((b₂ a).1 (eqvJ (eqvJ.symm j)).1 : ℚ)
+          change c a * ((b₂ a).val j.val : ℚ) = c a * ((b₂ a).val (eqvJ (eqvJ.symm j)).val : ℚ)
           rw [Equiv.apply_symm_apply]
-        calc ((∑ a : Fin k, ci a * (b₂ a).1 j.1 : ℤ) : ℚ)
-            = ∑ a : Fin k, (ci a : ℚ) * ((b₂ a).1 j.1 : ℚ) := by simp
-          _ = (denom : ℚ) * ∑ a : Fin k, c a * ((b₂ a).1 j.1 : ℚ) := by
+        calc ((∑ a : Fin k, ci a * (b₂ a).val j.val : ℤ) : ℚ)
+            = ∑ a : Fin k, (ci a : ℚ) * ((b₂ a).val j.val : ℚ) := by simp
+          _ = (denom : ℚ) * ∑ a : Fin k, c a * ((b₂ a).val j.val : ℚ) := by
               rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ by rw [hci_eq a]; ring
           _ = 0 := by rw [hj', mul_zero]
-      have hz0 : ∑ a : Fin k, ci a * (b₂ a).1 j.1 = 0 := by exact_mod_cast hq0
+      have hz0 : ∑ a : Fin k, ci a * (b₂ a).val j.val = 0 := by exact_mod_cast hq0
       rw [← hz0]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [map_zsmul, ← hbQ_eq a]
@@ -282,20 +285,21 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
     (stdOrthonormalBasis ℝ (Vᗮ : Submodule ℝ W)).reindex (finCongr hdim_Vp)
   let eqvJ : Fin k ≃ J := (Fintype.equivOfCardEq (by simp [k])).symm
   let M : Matrix (Fin k) (Fin k) ℝ := fun b l ↦
-    (((ob_P l : (Vᗮ : Submodule ℝ W)) : W) : EuclideanSpace ℝ (Fin n)) (eqvJ b).1
+    (((ob_P l : (Vᗮ : Submodule ℝ W)) : W) : EuclideanSpace ℝ (Fin n)) (eqvJ b).val
   obtain ⟨b₁, b₂, b₀, hb₀_inl, hb₀_inr, hZdet_ne⟩ :=
     exists_coordSlice_complement_basis Λ₀ J M_J hM_eq hM_rk eqvJ
-  let Zint : Matrix (Fin k) (Fin k) ℤ := Matrix.of fun a b ↦ (b₂ a).1 (eqvJ b).1
+  let Zint : Matrix (Fin k) (Fin k) ℤ := Matrix.of fun a b ↦ (b₂ a).val (eqvJ b).val
   let _ : W_M.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace W_M
   let z_amb : Fin k → EuclideanSpace ℝ (Fin n) := fun a ↦
-    weightedEmbed h (b₂ a).1 - (W_M.starProjection (weightedEmbed h (b₂ a).1) : _)
+    weightedEmbed h (b₂ a).val - (W_M.starProjection (weightedEmbed h (b₂ a).val) : _)
   have hz_mem_W : ∀ a, z_amb a ∈ W := fun a ↦
-    W.sub_mem (mem_latSpan_of_mem (b₂ a).2) (hWM_le (Submodule.starProjection_apply_mem W_M _))
+    W.sub_mem (mem_latSpan_of_mem (b₂ a).property) (hWM_le
+        (Submodule.starProjection_apply_mem W_M _))
   have hz_mem_Vp : ∀ a, (⟨z_amb a, hz_mem_W a⟩ : W) ∈ (Vᗮ : Submodule ℝ W) := fun a ↦ by
     rw [Submodule.mem_orthogonal]
     intro v hv
     exact (Submodule.mem_orthogonal W_M _).mp
-      (Submodule.sub_starProjection_mem_orthogonal (weightedEmbed h (b₂ a).1))
+      (Submodule.sub_starProjection_mem_orthogonal (weightedEmbed h (b₂ a).val))
       ((v : W) : EuclideanSpace ℝ (Fin n)) hv
   let z : Fin k → (Vᗮ : Submodule ℝ W) := fun a ↦ ⟨⟨z_amb a, hz_mem_W a⟩, hz_mem_Vp a⟩
   have hcov_sq : latCovolume h Λ₀ ^ 2 = latCovolume h M_J ^ 2 * (Matrix.gram ℝ z_amb).det := by
@@ -322,7 +326,7 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
       (Matrix.gram ℝ _).det * (Matrix.gram ℝ z_amb).det at hfac
     rwa [← hsq0, ← hsq1] at hfac
   let A : Matrix (Fin k) (Fin k) ℝ := fun a l ↦ inner ℝ (z a) (ob_P l)
-  have hAMt : A * Mᵀ = fun a b ↦ (Zint a b : ℝ) * h (eqvJ b).1 := by
+  have hAMt : A * Mᵀ = fun a b ↦ (Zint a b : ℝ) * h (eqvJ b).val := by
     ext a b
     rw [Matrix.mul_apply]
     have hrepr := ob_P.sum_repr' (z a)
@@ -331,13 +335,13 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
       have h1 := congrArg
         (fun w : (Vᗮ : Submodule ℝ W) ↦ ((w : W) : EuclideanSpace ℝ (Fin n))) hrepr
       simpa [z, Submodule.coe_sum, Submodule.coe_smul] using h1.symm
-    have hproj_zero : (W_M.starProjection (weightedEmbed h (b₂ a).1) :
-        EuclideanSpace ℝ (Fin n)) (eqvJ b).1 = 0 := by
+    have hproj_zero : (W_M.starProjection (weightedEmbed h (b₂ a).val) :
+        EuclideanSpace ℝ (Fin n)) (eqvJ b).val = 0 := by
       have hmem :
-          (W_M.starProjection (weightedEmbed h (b₂ a).1) : EuclideanSpace ℝ (Fin n)) ∈ W_M :=
+          (W_M.starProjection (weightedEmbed h (b₂ a).val) : EuclideanSpace ℝ (Fin n)) ∈ W_M :=
         Submodule.starProjection_apply_mem W_M _
-      exact hV_zero ⟨⟨_, hWM_le hmem⟩, hmem⟩ (eqvJ b).1 (eqvJ b).2
-    have hza_coord : z_amb a (eqvJ b).1 = (Zint a b : ℝ) * h (eqvJ b).1 := by
+      exact hV_zero ⟨⟨_, hWM_le hmem⟩, hmem⟩ (eqvJ b).val (eqvJ b).property
+    have hza_coord : z_amb a (eqvJ b).val = (Zint a b : ℝ) * h (eqvJ b).val := by
       simp [z_amb, hproj_zero, weightedEmbed_apply, Zint]; ring
     rw [← hza_coord, hval, WithLp.ofLp_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -358,13 +362,14 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
     rw [real_inner_comm (z a₁) (ob_P l), real_inner_comm (z a₂) (ob_P l)]
   have hdet_AMt : A.det * M.det = (∏ j ∈ J, h j) * (Zint.det : ℝ) := by
     rw [← Matrix.det_transpose M, ← Matrix.det_mul, hAMt]
-    have hcol : (fun a b : Fin k ↦ (Zint a b : ℝ) * h (eqvJ b).1) =
-        ((Int.castRingHom ℝ).mapMatrix Zint) * Matrix.diagonal (fun b : Fin k ↦ h (eqvJ b).1) := by
+    have hcol : (fun a b : Fin k ↦ (Zint a b : ℝ) * h (eqvJ b).val) =
+        ((Int.castRingHom ℝ).mapMatrix Zint) * Matrix.diagonal (fun b : Fin k ↦ h
+            (eqvJ b).val) := by
       ext a b; simp [Matrix.mul_diagonal]
     rw [hcol, Matrix.det_mul, Matrix.det_diagonal, ← RingHom.map_det, mul_comm]
     congr 1
     rw [← Finset.prod_attach J h]
-    exact Fintype.prod_equiv eqvJ (fun b ↦ h (eqvJ b).1) (fun j ↦ h j.1) (fun _ ↦ rfl)
+    exact Fintype.prod_equiv eqvJ (fun b ↦ h (eqvJ b).val) (fun j ↦ h j.val) (fun _ ↦ rfl)
   have hdetA_sq : A.det ^ 2 = (Matrix.gram ℝ z_amb).det := by
     rw [← hAAt, Matrix.det_mul, Matrix.det_transpose, sq]
   have hpos0 := latCovolume_pos hh Λ₀
@@ -389,8 +394,8 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
   have hdetM_ne : M.det ≠ 0 :=
     abs_pos.mp (lt_of_lt_of_le (mul_pos hprod_pos (div_pos hposM hpos0)) hdetM_ge)
   have hdet_pos : 0 < |M.det| := abs_pos.mpr hdetM_ne
-  let L_J : (Fin k → ℝ) →ₗ[ℝ] (Fin k → ℝ) := Matrix.toLin' M
-  have hdetL_ne : LinearMap.det L_J ≠ 0 := by rwa [LinearMap.det_toLin']
+  let L_J : (Fin k → ℝ) →ₗ[ℝ] (Fin k → ℝ) := M.mulVecLin
+  have hdetL_ne : LinearMap.det L_J ≠ 0 := by rwa [Matrix.det_mulVecLin]
   let e_meas : (Vᗮ : Submodule ℝ W) ≃ᵐ (Fin k → ℝ) :=
     ob_P.repr.toHomeomorph.toMeasurableEquiv.trans
       (MeasurableEquiv.toLp 2 (Fin k → ℝ)).symm
@@ -401,7 +406,7 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
     ext w
     simp only [A_proj, mem_ofPred_eq, mem_preimage, mem_univ_pi, mem_Icc, ← abs_le]
     have hcoord : ∀ b : Fin k, L_J (e_meas w) b =
-        ((w : W) : EuclideanSpace ℝ (Fin n)) (eqvJ b).1 := fun b ↦ by
+        ((w : W) : EuclideanSpace ℝ (Fin n)) (eqvJ b).val := fun b ↦ by
       have hrepr := ob_P.sum_repr' w
       have hw_eq : ((w : W) : EuclideanSpace ℝ (Fin n)) =
           ∑ l : Fin k, (ob_P.repr w l) •
@@ -416,7 +421,7 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
       rw [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       dsimp only [M]; ring
     constructor
-    · intro hw b; rw [hcoord b]; exact hw (eqvJ b).1 (eqvJ b).2
+    · intro hw b; rw [hcoord b]; exact hw (eqvJ b).val (eqvJ b).property
     · intro hw j hj
       have hb := hw (eqvJ.symm ⟨j, hj⟩)
       rw [hcoord, Equiv.apply_symm_apply] at hb
@@ -427,7 +432,7 @@ private theorem volume_coordSlice_proj_le {n : ℕ} {h : Fin n → ℝ} (hh : �
     norm_num
   have hvol_A : volume A_proj = ENNReal.ofReal (|M.det|⁻¹) * (2 : ENNReal) ^ k := by
     rw [hA_pre, hmp_e.measure_preimage_equiv, Measure.addHaar_preimage_linearMap volume hdetL_ne,
-      LinearMap.det_toLin', abs_inv, hvol_cube]
+      Matrix.det_mulVecLin, abs_inv, hvol_cube]
   refine ⟨|M.det|⁻¹, inv_pos.mpr hdet_pos, ?_, hvol_A⟩
   rw [inv_le_iff_one_le_mul₀' hdet_pos]
   have h1 := mul_le_mul_of_nonneg_left hdetM_ge
@@ -474,15 +479,15 @@ theorem cubeSliceVol_slice_ratio {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < 
     let bM := Module.Free.chooseBasis ℤ M_J
     have hvM : ((v : W) : EuclideanSpace ℝ (Fin n)) ∈
         Submodule.span ℝ (Set.range fun i ↦ weightedEmbed h (bM i : Fin n → ℤ)) := by
-      rw [latSpan_eq_span_basis hh M_J bM]; exact v.2
+      rw [latSpan_eq_span_basis hh M_J bM]; exact v.property
     refine Submodule.span_induction (fun y hy ↦ ?_) (by simp)
       (fun x y _ _ hx hy' ↦ by simp [hx, hy']) (fun a x _ hx ↦ by simp [hx]) hvM
     rcases hy with ⟨i, rfl⟩
-    simp [weightedEmbed_apply, hM_zero (bM i).1 (bM i).2 j hj]
+    simp [weightedEmbed_apply, hM_zero (bM i).val (bM i).property j hj]
   -- Linear isometry `V ≃ₗᵢ[ℝ] W_M`.
   let eVM : V ≃ₗᵢ[ℝ] W_M :=
-    { toFun := fun v ↦ ⟨(v : W).1, v.2⟩
-      invFun := fun w ↦ ⟨⟨w.1, hWM_le w.2⟩, w.2⟩
+    { toFun := fun v ↦ ⟨(v : W).val, v.property⟩
+      invFun := fun w ↦ ⟨⟨w.val, hWM_le w.property⟩, w.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -502,7 +507,7 @@ theorem cubeSliceVol_slice_ratio {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < 
     rw [this]
     refine isClosed_iInter fun j ↦ isClosed_le ?_ continuous_const
     exact continuous_abs.comp ((PiLp.continuous_apply 2 (fun _ : Fin n ↦ ℝ) j).comp
-      continuous_subtype_val)
+      continuous_subtypeVal)
   have hQ_meas : MeasurableSet Q := hQ_closed.measurableSet
   have hQ_conv : Convex ℝ Q := by
     intro x hx y hy a b ha hb hab j
@@ -535,12 +540,12 @@ theorem cubeSliceVol_slice_ratio {n : ℕ} {h : Fin n → ℝ} (hh : ∀ j, 0 < 
     {w | ∀ j ∈ J, |((w : W) : EuclideanSpace ℝ (Fin n)) j| ≤ 1}
   have hA_closed : IsClosed A_proj := by
     have : A_proj = ⋂ j : J, {w : (Vᗮ : Submodule ℝ W) |
-        |((w : W) : EuclideanSpace ℝ (Fin n)) j.1| ≤ 1} := by
+        |((w : W) : EuclideanSpace ℝ (Fin n)) j.val| ≤ 1} := by
       ext w; simp [A_proj]
     rw [this]
     refine isClosed_iInter fun j ↦ isClosed_le ?_ continuous_const
-    exact continuous_abs.comp ((PiLp.continuous_apply 2 (fun _ : Fin n ↦ ℝ) j.1).comp
-      (continuous_subtype_val.comp continuous_subtype_val))
+    exact continuous_abs.comp ((PiLp.continuous_apply 2 (fun _ : Fin n ↦ ℝ) j.val).comp
+      (continuous_subtypeVal.comp continuous_subtypeVal))
   have hA_meas : MeasurableSet A_proj := hA_closed.measurableSet
   have hvol_Q_le : volume Q ≤ volume A_proj * volume (((↑) : V → W) ⁻¹' Q) := by
     rw [← lintegral_indicator_one hQ_meas,
@@ -716,7 +721,7 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
       have hsub : {w : Wperp | ∀ j, |(w : EuclideanSpace ℝ (Fin n)) j| ≤ 1} = Set.univ := by
         ext w; simp only [mem_ofPred_eq, mem_univ, iff_true]
         have hw0 : (w : EuclideanSpace ℝ (Fin n)) = 0 :=
-          (Submodule.mem_bot ℝ).mp (hWperp_bot ▸ w.2)
+          (Submodule.mem_bot ℝ).mp (hWperp_bot ▸ w.property)
         intro j; simp [hw0]
       rw [hsub]
       have hdim0 : Module.finrank ℝ Wperp = 0 := by rw [hWperp_bot, finrank_bot]
@@ -750,13 +755,13 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
           ZLattice.rank ℝ Lperp, finrank_euclideanSpace_fin]))
     let _ : W₁.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace W₁
     let projW_amb : N →ₗ[ℤ] EuclideanSpace ℝ (Fin n) :=
-      { toFun := fun x ↦ weightedEmbed h x.1 - (W₁.starProjection (weightedEmbed h x.1) : _)
+      { toFun := fun x ↦ weightedEmbed h x.val - (W₁.starProjection (weightedEmbed h x.val) : _)
         map_add' := fun x y ↦ by simp only [Submodule.coe_add, map_add]; abel
         map_smul' := fun c x ↦ by
           simp only [SetLike.val_smul, RingHom.id_apply, ← Int.cast_smul_eq_zsmul ℝ,
             map_smul, smul_sub] }
     have hprojW_mem : ∀ x : N, projW_amb x ∈ Wperp := fun x ↦
-      ⟨W_N.sub_mem (mem_latSpan_of_mem x.2)
+      ⟨W_N.sub_mem (mem_latSpan_of_mem x.property)
           (latSpan_mono hΛ₁N (Submodule.starProjection_apply_mem W₁ _)),
         Submodule.sub_starProjection_mem_orthogonal _⟩
     let projW : N →ₗ[ℤ] Wperp :=
@@ -765,7 +770,7 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
         map_smul' := fun c x ↦ Subtype.ext (projW_amb.map_smul c x) }
     let Bperp : Module.Basis (Fin d) ℝ (EuclideanSpace ℝ (Fin d)) := ePerp.ofZLatticeBasis ℝ Lperp
     have hpre_e : ∀ i : Fin d, ∃ x : N, projN x = (ePerp i : EuclideanSpace ℝ (Fin d)) := fun i ↦
-      LinearMap.mem_range.mp (hrange_p ▸ (ePerp i).2)
+      LinearMap.mem_range.mp (hrange_p ▸ (ePerp i).property)
     choose xBasis hxBasis using hpre_e
     let T_lin : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] Wperp :=
       Bperp.constr ℝ (fun i ↦ projW (xBasis i))
@@ -799,12 +804,13 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
       have hW1_le : W₁ ≤ W_N := latSpan_mono hΛ₁N
       let V₁ : Submodule ℝ W_N := W₁.comap W_N.subtype
       let eV1 : V₁ ≃ₗᵢ[ℝ] W₁ :=
-        { toFun := fun v ↦ ⟨v.1.1, v.2⟩, invFun := fun w ↦ ⟨⟨w.1, hW1_le w.2⟩, w.2⟩,
+        { toFun := fun v ↦ ⟨v.val.val, v.property⟩, invFun :=
+            fun w ↦ ⟨⟨w.val, hW1_le w.property⟩, w.property⟩,
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, norm_map' := fun _ ↦ rfl }
       let eP : (V₁ᗮ : Submodule ℝ W_N) ≃ₗᵢ[ℝ] Wperp :=
-        { toFun := fun v ↦ ⟨v.1.1, v.1.2, fun y hy ↦ v.2 ⟨y, hW1_le hy⟩ hy⟩
-          invFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, fun v hv ↦ w.2.2 v.1 hv⟩
+        { toFun := fun v ↦ ⟨v.val.val, v.val.property, fun y hy ↦ v.property ⟨y, hW1_le hy⟩ hy⟩
+          invFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, fun v hv ↦ w.property.2 v.val hv⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, norm_map' := fun _ ↦ rfl }
       have hadd := Submodule.finrank_add_finrank_orthogonal V₁
@@ -831,11 +837,11 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_zsmul, hxBasis i, ← Int.cast_smul_eq_zsmul ℝ]
         simp [Bperp, Module.Basis.ofZLatticeBasis_apply]
-      have hdiff_mem : (x - y).1 ∈ Λ₁ := (hker (x - y)).mp (by rw [map_sub, hpy, sub_self])
+      have hdiff_mem : (x - y).val ∈ Λ₁ := (hker (x - y)).mp (by rw [map_sub, hpy, sub_self])
       have hpw_eq : projW x = projW y := by
         apply sub_eq_zero.mp; rw [← map_sub]
         apply Subtype.ext
-        change weightedEmbed h (x - y).1 - W₁.starProjection (weightedEmbed h (x - y).1) = 0
+        change weightedEmbed h (x - y).val - W₁.starProjection (weightedEmbed h (x - y).val) = 0
         rw [Submodule.starProjection_eq_self_iff.mpr (mem_latSpan_of_mem hdiff_mem), sub_self]
       rw [hpw_eq, LinearIsometry.toLinearIsometryEquiv_apply]
       have hTlin : hT_iso (projN x) = T_lin (projN x) := rfl
@@ -859,8 +865,8 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
       rw [Submodule.mem_span_range_iff_exists_fun] at hw_mem
       rcases hw_mem with ⟨c, hc⟩
       let y : Λ₁ := ∑ i, round (c i) • b₁ i
-      refine ⟨y.1, y.2, ?_⟩
-      have hdiff : w - weightedEmbed h y.1 =
+      refine ⟨y.val, y.property, ?_⟩
+      have hdiff : w - weightedEmbed h y.val =
           ∑ i, (c i - (round (c i) : ℝ)) • weightedEmbed h (b₁ i : Fin n → ℤ) := by
         rw [← hc]
         simp only [y, Submodule.coe_sum, SetLike.val_smul, map_sum, map_zsmul,
@@ -890,67 +896,67 @@ theorem quotient_inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : �
       have hfin_sum : (sumset t (weightedBox h Λ₀ U)).Finite :=
         (finite_weightedBox hhpos Λ₀ ((t : ℝ) * U)).subset (sumset_weightedBox_subset h Λ₀ U t)
       exact (hfin_sum.inter_of_right _).image _
-    have hexist_lift : ∀ z : Sbox, ∃ x : N, projN x = z.1 ∧
-        x.1 ∈ sumset t (weightedBox h Λ₀ U) := by
+    have hexist_lift : ∀ z : Sbox, ∃ x : N, projN x = z.val ∧
+        x.val ∈ sumset t (weightedBox h Λ₀ U) := by
       intro z
-      have hz_range : z.1 ∈ LinearMap.range projN := by rw [hrange_p]; exact z.2.2
+      have hz_range : z.val ∈ LinearMap.range projN := by rw [hrange_p]; exact z.property.2
       rcases LinearMap.mem_range.mp hz_range with ⟨x₀, hx₀⟩
       obtain ⟨y, hy_mem, hy_norm⟩ :=
-        hC₁ _ (Submodule.starProjection_apply_mem W₁ (weightedEmbed h x₀.1))
+        hC₁ _ (Submodule.starProjection_apply_mem W₁ (weightedEmbed h x₀.val))
       let x : N := x₀ - ⟨y, hΛ₁N hy_mem⟩
       refine ⟨x, ?_, hsumset t ht ?_⟩
       · dsimp only [x]; rw [map_sub, (hker ⟨y, hΛ₁N hy_mem⟩).mpr hy_mem, sub_zero, hx₀]
       · rw [mem_weightedBox]
-        refine ⟨hNΛ₀ x.2, fun j ↦ ?_⟩
-        have hdecomp : weightedEmbed h x.1 =
+        refine ⟨hNΛ₀ x.property, fun j ↦ ?_⟩
+        have hdecomp : weightedEmbed h x.val =
             (projW x : EuclideanSpace ℝ (Fin n)) +
-            (W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y) := by
-          have hproj_y : W₁.starProjection (weightedEmbed h x.1) =
-              W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y := by
-            change W₁.starProjection (weightedEmbed h (x₀.1 - y)) = _
+            (W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y) := by
+          have hproj_y : W₁.starProjection (weightedEmbed h x.val) =
+              W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y := by
+            change W₁.starProjection (weightedEmbed h (x₀.val - y)) = _
             rw [map_sub, map_sub,
               Submodule.starProjection_eq_self_iff.mpr (mem_latSpan_of_mem hy_mem)]
-          change weightedEmbed h x.1 =
-            (weightedEmbed h x.1 - W₁.starProjection (weightedEmbed h x.1)) + _
+          change weightedEmbed h x.val =
+            (weightedEmbed h x.val - W₁.starProjection (weightedEmbed h x.val)) + _
           rw [hproj_y]; abel
         have h1 : |(projW x : EuclideanSpace ℝ (Fin n)) j| ≤ R := by
-          have hx_proj : projN x = z.1 := by
+          have hx_proj : projN x = z.val := by
             dsimp only [x]; rw [map_sub, (hker ⟨y, hΛ₁N hy_mem⟩).mpr hy_mem, sub_zero, hx₀]
           rw [← hT_projN x, hx_proj]
-          exact z.2.1 j
-        have h2 : |(W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y :
+          exact z.property.1 j
+        have h2 : |(W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y :
             EuclideanSpace ℝ (Fin n)) j| ≤ C₁ := by
-          have hj : ‖(W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y :
+          have hj : ‖(W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y :
               EuclideanSpace ℝ (Fin n)) j‖ ≤
-              ‖(W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y :
+              ‖(W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y :
               EuclideanSpace ℝ (Fin n))‖ := PiLp.norm_apply_le _ j
           rw [Real.norm_eq_abs] at hj
           exact hj.trans hy_norm
-        have hcoord : (weightedEmbed h x.1) j =
+        have hcoord : (weightedEmbed h x.val) j =
             (projW x : EuclideanSpace ℝ (Fin n)) j +
-            (W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y :
+            (W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y :
               EuclideanSpace ℝ (Fin n)) j := by
           rw [hdecomp]; rfl
         rw [hcoord]
         calc |(projW x : EuclideanSpace ℝ (Fin n)) j +
-              (W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y :
+              (W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y :
                 EuclideanSpace ℝ (Fin n)) j|
             ≤ |(projW x : EuclideanSpace ℝ (Fin n)) j| +
-              |(W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y :
+              |(W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y :
                 EuclideanSpace ℝ (Fin n)) j| := abs_add_le _ _
           _ ≤ R + C₁ := add_le_add h1 h2
           _ = (1 - ε) * (t : ℝ) * U := by dsimp only [R]; ring
     choose lift hlift_proj hlift_sum using hexist_lift
     let g : EuclideanSpace ℝ (Fin d) → (Fin n → ℤ) ⧸ Λ₁ := fun z ↦
-      if hz : z ∈ Sbox then Submodule.mkQ Λ₁ (lift ⟨z, hz⟩).1 else 0
+      if hz : z ∈ Sbox then Submodule.mkQ Λ₁ (lift ⟨z, hz⟩).val else 0
     have hg_maps : Set.MapsTo g Sbox Squot := fun z hz ↦ by
       simp only [g, hz, ↓reduceDIte]
-      exact ⟨(lift ⟨z, hz⟩).1, ⟨(lift ⟨z, hz⟩).2, hlift_sum ⟨z, hz⟩⟩, rfl⟩
+      exact ⟨(lift ⟨z, hz⟩).val, ⟨(lift ⟨z, hz⟩).property, hlift_sum ⟨z, hz⟩⟩, rfl⟩
     have hg_inj : Set.InjOn g Sbox := fun z₁ hz₁ z₂ hz₂ heq ↦ by
       simp only [g, hz₁, hz₂, ↓reduceDIte] at heq
-      have hdiff_mem : (lift ⟨z₁, hz₁⟩ - lift ⟨z₂, hz₂⟩).1 ∈ Λ₁ := by
+      have hdiff_mem : (lift ⟨z₁, hz₁⟩ - lift ⟨z₂, hz₂⟩).val ∈ Λ₁ := by
         rw [← Submodule.ker_mkQ Λ₁, LinearMap.mem_ker]
-        change Submodule.mkQ Λ₁ ((lift ⟨z₁, hz₁⟩).1 - (lift ⟨z₂, hz₂⟩).1) = 0
+        change Submodule.mkQ Λ₁ ((lift ⟨z₁, hz₁⟩).val - (lift ⟨z₂, hz₂⟩).val) = 0
         rw [map_sub, heq, sub_self]
       have hp0 : projN (lift ⟨z₁, hz₁⟩ - lift ⟨z₂, hz₂⟩) = 0 := (hker _).mpr hdiff_mem
       rw [map_sub, hlift_proj, hlift_proj, sub_eq_zero] at hp0
@@ -992,8 +998,8 @@ theorem inter_sumset_box_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (hδ 
   have hvol : volume.real {w : Wperp | ∀ j, |(w : EuclideanSpace ℝ (Fin n)) j| ≤ 1} =
       cubeSliceVol h N := by
     let e : Wperp ≃ₗᵢ[ℝ] latSpan h N :=
-      { toFun := fun w ↦ ⟨w.1, by rw [← hWperp]; exact w.2⟩
-        invFun := fun w ↦ ⟨w.1, by rw [hWperp]; exact w.2⟩
+      { toFun := fun w ↦ ⟨w.val, by rw [← hWperp]; exact w.property⟩
+        invFun := fun w ↦ ⟨w.val, by rw [hWperp]; exact w.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, norm_map' := fun _ ↦ rfl }
     have hmp : MeasurePreserving e.toHomeomorph.toMeasurableEquiv volume volume :=
@@ -1033,12 +1039,13 @@ theorem quotient_inter_sumset_box_two_pow_ncard_ge {n : ℕ} {h : Fin n → ℝ}
     have hW1_le : W₁ ≤ W_N := latSpan_mono hΛ₁N
     let V₁ : Submodule ℝ W_N := W₁.comap W_N.subtype
     let eV1 : V₁ ≃ₗᵢ[ℝ] W₁ :=
-      { toFun := fun v ↦ ⟨v.1.1, v.2⟩, invFun := fun w ↦ ⟨⟨w.1, hW1_le w.2⟩, w.2⟩,
+      { toFun := fun v ↦ ⟨v.val.val, v.property⟩, invFun :=
+          fun w ↦ ⟨⟨w.val, hW1_le w.property⟩, w.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, norm_map' := fun _ ↦ rfl }
     let eP : (V₁ᗮ : Submodule ℝ W_N) ≃ₗᵢ[ℝ] Wperp :=
-      { toFun := fun v ↦ ⟨v.1.1, v.1.2, fun y hy ↦ v.2 ⟨y, hW1_le hy⟩ hy⟩
-        invFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, fun v hv ↦ w.2.2 v.1 hv⟩
+      { toFun := fun v ↦ ⟨v.val.val, v.val.property, fun y hy ↦ v.property ⟨y, hW1_le hy⟩ hy⟩
+        invFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, fun v hv ↦ w.property.2 v.val hv⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, norm_map' := fun _ ↦ rfl }
     have hadd := Submodule.finrank_add_finrank_orthogonal V₁

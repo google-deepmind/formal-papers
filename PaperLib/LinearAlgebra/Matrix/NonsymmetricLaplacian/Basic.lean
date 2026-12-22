@@ -322,21 +322,6 @@ section SpectralFoundations
 
 variable {n : Type*} [Fintype n]
 
-private lemma rank_smul_eq {K : Type*} [Field K] (A : Matrix n n K) {c : K} (hc : c ≠ 0) :
-    (c • A).rank = A.rank := by
-  have hr : LinearMap.range (c • A).mulVecLin = LinearMap.range A.mulVecLin := by
-    ext y
-    simp only [LinearMap.mem_range, mulVecLin_apply]
-    exact ⟨fun ⟨x, hx⟩ ↦ ⟨c • x, by rw [mulVec_smul, ← smul_mulVec, hx]⟩,
-      fun ⟨x, hx⟩ ↦ ⟨c⁻¹ • x, by
-        rw [smul_mulVec, mulVec_smul, smul_smul, mul_inv_cancel₀ hc, one_smul, hx]⟩⟩
-  rw [_root_.Matrix.rank, _root_.Matrix.rank, hr]
-
-private lemma rank_neg_eq {K : Type*} [Field K] (A : Matrix n n K) :
-    (-A).rank = A.rank := by
-  have hneg : (-A) = (-1 : K) • A := by ext; simp
-  rw [hneg, rank_smul_eq A (neg_ne_zero.mpr one_ne_zero)]
-
 /-- Every Laplacian matrix on a nonempty finite index type is a singular $M$-matrix. -/
 theorem IsLaplacianMatrix.isSingularMMatrix [DecidableEq n] [Nonempty n] {L : Matrix n n ℝ}
     (hL : IsLaplacianMatrix L) : L.IsSingularMMatrix :=
@@ -393,7 +378,11 @@ theorem IsLaplacianMatrix.rank_sq_eq [DecidableEq n] {L : Matrix n n ℝ}
     (hL : IsLaplacianMatrix L) :
     (L ^ 2).rank = L.rank := by
   obtain ⟨α, hα, P, hP, _, rfl⟩ := hL.exists_pos_smul_one_sub_mem_rowStochastic
-  rw [smul_pow, rank_smul_eq _ (pow_ne_zero 2 hα.ne'), rank_smul_eq _ hα.ne']
+  rw [smul_pow,
+    _root_.Matrix.rank_smul_of_mem_nonZeroDivisors _
+      (mem_nonZeroDivisors_iff_ne_zero.mpr (pow_ne_zero 2 hα.ne')),
+    _root_.Matrix.rank_smul_of_mem_nonZeroDivisors _
+      (mem_nonZeroDivisors_iff_ne_zero.mpr hα.ne')]
   exact rank_one_sub_sq_eq_of_mem_rowStochastic hP
 
 /-- Every Laplacian matrix is group-invertible (`IsGroupInvertible L`). -/
@@ -428,23 +417,24 @@ theorem rootMultiplicity_charpoly_eq_finrank_eigenspace_of_rank_sq_eq [Decidable
   have h2 := LinearMap.finrank_range_add_finrank_ker B.mulVecLin
   have hfin : Module.finrank K (LinearMap.ker B.mulVecLin) =
       Module.finrank K (LinearMap.ker (B ^ 2).mulVecLin) := by
-    rw [_root_.Matrix.rank, _root_.Matrix.rank] at hrank; omega
-  have hker : LinearMap.ker B.toLin' = LinearMap.ker (B ^ 2).toLin' :=
+    rw [← _root_.Matrix.finrank_range_mulVecLin, ← _root_.Matrix.finrank_range_mulVecLin] at hrank
+    omega
+  have hker : LinearMap.ker B.mulVecLin = LinearMap.ker (B ^ 2).mulVecLin :=
     Submodule.eq_of_le_of_finrank_eq hle hfin
   have hgen : Module.End.genEigenspace A.toLin' μ ((1 + 1 : ℕ) : ℕ∞) =
       Module.End.genEigenspace A.toLin' μ ((1 : ℕ) : ℕ∞) := by
     rw [Module.End.genEigenspace_nat, Module.End.genEigenspace_nat]
-    have hlin : A.toLin' - μ • (1 : Module.End K (n → K)) = -B.toLin' := by
+    have hlin : A.toLin' - μ • (1 : Module.End K (n → K)) = -B.mulVecLin := by
       ext x i
       simp [B]
     rw [hlin, pow_one, show 1 + 1 = 2 from rfl, sq]
-    change LinearMap.ker ((-B.toLin') ∘ₗ (-B.toLin')) = LinearMap.ker (-B.toLin')
+    change LinearMap.ker ((-B.mulVecLin) ∘ₗ (-B.mulVecLin)) = LinearMap.ker (-B.mulVecLin)
     rw [LinearMap.neg_comp, LinearMap.comp_neg, neg_neg, LinearMap.ker_neg]
-    rw [← _root_.Matrix.toLin'_mul, ← sq, hker]
+    rw [← _root_.Matrix.mulVecLin_mul, ← sq, hker]
   have hmax : Module.End.maxGenEigenspace A.toLin' μ = Module.End.eigenspace A.toLin' μ :=
     Module.End.maxGenEigenspace_eq_of_genEigenspace_succ_eq hgen
   refine ⟨hmax, ?_⟩
-  have hchar : A.charpoly = A.toLin'.charpoly := (_root_.Matrix.charpoly_toLin' A).symm
+  have hchar : A.charpoly = A.toLin'.charpoly := (_root_.Matrix.charpoly_mulVecLin A).symm
   rw [hchar, ← LinearMap.finrank_maxGenEigenspace_eq, hmax]
 
 /-- Eigenvalue $0$ of any real Laplacian matrix $L$ is semisimple:
@@ -454,7 +444,10 @@ theorem IsLaplacianMatrix.maxGenEigenspace_zero_eq_eigenspace [DecidableEq n] {L
     Module.End.maxGenEigenspace L.toLin' 0 = Module.End.eigenspace L.toLin' 0 := by
   have hrank : (((0 : ℝ) • (1 : Matrix n n ℝ) - L) ^ 2).rank =
       ((0 : ℝ) • (1 : Matrix n n ℝ) - L).rank := by
-    rw [zero_smul, zero_sub, sq, neg_mul_neg, ← sq, rank_neg_eq, hL.rank_sq_eq]
+    rw [zero_smul, zero_sub, sq, neg_mul_neg, ← sq, ← neg_one_smul ℝ L,
+      _root_.Matrix.rank_smul_of_mem_nonZeroDivisors _
+        (mem_nonZeroDivisors_iff_ne_zero.mpr (neg_ne_zero.mpr one_ne_zero)),
+      hL.rank_sq_eq]
   exact (rootMultiplicity_charpoly_eq_finrank_eigenspace_of_rank_sq_eq hrank).1
 
 end SpectralFoundations
@@ -584,22 +577,23 @@ noncomputable def IsLaplacianMatrix.kerEquivSinkSCC {L : Matrix n n ℝ}
     LinearMap.ker L.mulVecLin ≃ₗ[ℝ] ({C : (laplacianDigraph L).SCC // C.IsSink} → ℝ) := by
   classical
   let SinkSCC := {C : (laplacianDigraph L).SCC // C.IsSink}
-  have hrep_ex : ∀ C : SinkSCC, ∃ r : n, r ∈ C.1.carrier := fun C ↦ C.1.carrier_nonempty
+  have hrep_ex : ∀ C : SinkSCC, ∃ r : n, r ∈ C.val.carrier := fun C ↦ C.val.carrier_nonempty
   choose rep hrep using hrep_ex
   let res : LinearMap.ker L.mulVecLin →ₗ[ℝ] (SinkSCC → ℝ) :=
-    { toFun := fun x C ↦ x.1 (rep C)
+    { toFun := fun x C ↦ x.val (rep C)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   refine LinearEquiv.ofBijective res ⟨?_, ?_⟩
   · intro x y hxy
     apply Subtype.ext
-    have hdiff : L *ᵥ (x.1 - y.1) = 0 := by
-      rw [mulVec_sub, show L *ᵥ x.1 = 0 from x.2, show L *ᵥ y.1 = 0 from y.2, sub_self]
-    have hz : x.1 - y.1 = 0 :=
+    have hdiff : L *ᵥ (x.val - y.val) = 0 := by
+      rw [mulVec_sub, show L *ᵥ x.val = 0 from x.property, show L *ᵥ y.val =
+          0 from y.property, sub_self]
+    have hz : x.val - y.val = 0 :=
       hL.eq_zero_of_mulVec_eq_zero_of_zero_on_sink_scc hdiff fun C hCsink v hv ↦ by
         let C' : SinkSCC := ⟨C, hCsink⟩
         have hconst := hL.const_on_sink_scc_of_mulVec_eq_zero hdiff hCsink hv (hrep C')
-        have heq_rep : (x.1 - y.1) (rep C') = 0 := sub_eq_zero.mpr (congrFun hxy C')
+        have heq_rep : (x.val - y.val) (rep C') = 0 := sub_eq_zero.mpr (congrFun hxy C')
         exact hconst.trans heq_rep
     exact sub_eq_zero.mp hz
   · intro g
@@ -613,27 +607,27 @@ noncomputable def IsLaplacianMatrix.kerEquivSinkSCC {L : Matrix n n ℝ}
       rw [mulVec_mulVec, hPconv.mul_semiconvergentLimit]
     have hLx : L *ᵥ x = 0 := by
       rw [hLP, smul_mulVec, sub_mulVec, one_mulVec, hPx, sub_self, smul_zero]
-    have hu₀_sink : ∀ (C : SinkSCC) (i : n), i ∈ C.1.carrier → u₀ i = g C := by
+    have hu₀_sink : ∀ (C : SinkSCC) (i : n), i ∈ C.val.carrier → u₀ i = g C := by
       intro C i hi
-      have hto : (laplacianDigraph L).toSCC i = C.1 := hi
-      have hs : ((laplacianDigraph L).toSCC i).IsSink := hto ▸ C.2
+      have hto : (laplacianDigraph L).toSCC i = C.val := hi
+      have hs : ((laplacianDigraph L).toSCC i).IsSink := hto ▸ C.property
       simp only [u₀, dite_eq_left_of_eq_true (eq_true hs)]
       exact congrArg g (Subtype.ext hto)
     have hPu₀_pow : ∀ (k : ℕ) (C : SinkSCC) (i : n),
-        i ∈ C.1.carrier → (P ^ k *ᵥ u₀) i = g C := by
+        i ∈ C.val.carrier → (P ^ k *ᵥ u₀) i = g C := by
       intro k
       induction k with
       | zero => intro C i hi; simpa using hu₀_sink C i hi
       | succ k ih =>
         intro C i hi
         rw [pow_succ', ← mulVec_mulVec]
-        have hout_zero : ∀ j : n, j ∉ C.1.carrier → P i j = 0 := by
+        have hout_zero : ∀ j : n, j ∉ C.val.carrier → P i j = 0 := by
           intro j hj
           have hij : i ≠ j := fun heq ↦ hj (heq ▸ hi)
           have hLij_ge : 0 ≤ L i j := by
             by_contra hneg
             push Not at hneg
-            exact hj (C.2.mem_carrier_of_adj hi ⟨hij, hneg⟩)
+            exact hj (C.property.mem_carrier_of_adj hi ⟨hij, hneg⟩)
           have hLij_eq : L i j = 0 := le_antisymm (hL.offDiag_nonpos hij) hLij_ge
           have hLP_ij : L i j = α * ((1 : Matrix n n ℝ) i j - P i j) := by
             simpa using congrFun (congrFun hLP i) j
@@ -643,7 +637,7 @@ noncomputable def IsLaplacianMatrix.kerEquivSinkSCC {L : Matrix n n ℝ}
         calc (P *ᵥ (P ^ k *ᵥ u₀)) i
             = ∑ j : n, P i j * (P ^ k *ᵥ u₀) j := rfl
           _ = ∑ j : n, P i j * g C := Finset.sum_congr rfl fun j _ ↦ by
-              by_cases hjC : j ∈ C.1.carrier
+              by_cases hjC : j ∈ C.val.carrier
               · rw [ih C j hjC]
               · rw [hout_zero j hjC, zero_mul, zero_mul]
           _ = (∑ j : n, P i j) * g C := (Finset.sum_mul _ _ _).symm
@@ -683,8 +677,8 @@ theorem IsLaplacianMatrix.rank_eq_card_sub_inForestDim {L : Matrix n n ℝ}
     (hL : IsLaplacianMatrix L) :
     L.rank = Fintype.card n - (laplacianDigraph L).inForestDim := by
   have h1 := LinearMap.finrank_range_add_finrank_ker L.mulVecLin
-  rw [Module.finrank_pi, hL.finrank_ker_eq_inForestDim] at h1
-  rw [_root_.Matrix.rank]
+  rw [Module.finrank_pi, hL.finrank_ker_eq_inForestDim,
+    _root_.Matrix.finrank_range_mulVecLin] at h1
   omega
 
 /-- **Chebotarev--Agaev Zero-Multiplicity Theorem (over $\mathbb{R}$)**: the algebraic multiplicity
@@ -694,7 +688,10 @@ theorem IsLaplacianMatrix.rootMultiplicity_zero_charpoly_eq_inForestDim [Decidab
     L.charpoly.rootMultiplicity 0 = (laplacianDigraph L).inForestDim := by
   have hrank : (((0 : ℝ) • (1 : Matrix n n ℝ) - L) ^ 2).rank =
       ((0 : ℝ) • (1 : Matrix n n ℝ) - L).rank := by
-    rw [zero_smul, zero_sub, sq, neg_mul_neg, ← sq, rank_neg_eq, hL.rank_sq_eq]
+    rw [zero_smul, zero_sub, sq, neg_mul_neg, ← sq, ← neg_one_smul ℝ L,
+      _root_.Matrix.rank_smul_of_mem_nonZeroDivisors _
+        (mem_nonZeroDivisors_iff_ne_zero.mpr (neg_ne_zero.mpr one_ne_zero)),
+      hL.rank_sq_eq]
   rw [(rootMultiplicity_charpoly_eq_finrank_eigenspace_of_rank_sq_eq hrank).2]
   have heig : Module.End.eigenspace L.toLin' 0 = LinearMap.ker L.mulVecLin := by
     ext v

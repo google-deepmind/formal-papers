@@ -49,6 +49,11 @@ spaces `PeriodicBoxSobolev L s` (`PeriodicBox.Basic`):
 * Volterra Grönwall and global linear Volterra theorem:
   `PeriodicBox.norm_le_exp_of_volterra_ineq`,
   `PeriodicBox.exists_unique_volterra_stronglyContinuous`.
+
+## References
+
+* Alessandro Duca, Vahagn Nersesyan, *Bilinear control and growth of Sobolev norms for the
+  nonlinear Schr\"odinger equation*, arXiv:2101.12103 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1049,7 +1054,7 @@ theorem tendsto_iSup_mul_lp_of_isCompact {a : ℕ → α → ℂ} {M : ℝ} (hM 
   have hle : (⨆ g : K, (eLpNorm (fun x ↦ a n x * (g : Lp ℂ 2 μ) x) 2 μ).toReal) ≤ ε / 2 := by
     by_cases hne : K.Nonempty
     · have : Nonempty K := hne.to_subtype
-      exact ciSup_le fun g ↦ (hN₀ n hn g.1 g.2).le
+      exact ciSup_le fun g ↦ (hN₀ n hn g.val g.property).le
     · rw [Set.not_nonempty_iff_eq_empty.1 hne]
       have : IsEmpty (∅ : Set (Lp ℂ 2 μ)) := Set.isEmpty_coe_sort.2 rfl
       rw [Real.iSup_of_isEmpty]; exact (half_pos hε).le
@@ -1291,8 +1296,8 @@ theorem exists_unique_volterra_stronglyContinuous [CompleteSpace X] {T M : ℝ} 
     ((by fun_prop : Continuous fun τ : ℝ ↦ Real.exp (lam * τ)).continuousOn).smul
       (continuousOn_comp_of_stronglyContinuous_bdd hB_cont hB_norm (hext_cont w).continuousOn)
   let Ψ : C(Set.Icc 0 T, X) → C(Set.Icc 0 T, X) := fun w ↦
-    { toFun := fun t ↦ Real.exp (-lam * t.1) •
-        (f t.1 + ∫ τ in (0 : ℝ)..t.1, S (t.1 - τ) (hfun w τ))
+    { toFun := fun t ↦ Real.exp (-lam * t.val) •
+        (f t.val + ∫ τ in (0 : ℝ)..t.val, S (t.val - τ) (hfun w τ))
       continuous_toFun := continuousOn_iff_continuous_domRestrict.1 <|
         ((by fun_prop : Continuous fun r : ℝ ↦ Real.exp (-lam * r)).continuousOn).smul
           (hf.add (continuousOn_volterraIntegral hT hS_cont hS_norm (hhfun_cont w))) }
@@ -1302,67 +1307,69 @@ theorem exists_unique_volterra_stronglyContinuous [CompleteSpace X] {T M : ℝ} 
     rw [ContinuousMap.dist_le (by positivity : (0 : ℝ) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist w₁ w₂)]
     intro t
     have hi (w : C(Set.Icc 0 T, X)) :
-        IntervalIntegrable (fun τ ↦ S (t.1 - τ) (hfun w τ)) volume 0 t.1 :=
+        IntervalIntegrable (fun τ ↦ S (t.val - τ) (hfun w τ)) volume 0 t.val :=
       (hS_joint.comp_continuousOn ((continuousOn_const.sub continuousOn_id).prodMk
         ((hhfun_cont w).mono (by
-          rw [Set.uIcc_of_le t.2.1]
-          exact Set.Icc_subset_Icc_right t.2.2)))).intervalIntegrable
+          rw [Set.uIcc_of_le t.property.1]
+          exact Set.Icc_subset_Icc_right t.property.2)))).intervalIntegrable
     rw [dist_eq_norm]
-    have hdiff : Ψ w₁ t - Ψ w₂ t = Real.exp (-lam * t.1) •
-        ∫ τ in (0 : ℝ)..t.1, S (t.1 - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ)) := by
-      change Real.exp (-lam * t.1) • (f t.1 + ∫ τ in (0 : ℝ)..t.1, S (t.1 - τ) (hfun w₁ τ)) -
-          Real.exp (-lam * t.1) • (f t.1 + ∫ τ in (0 : ℝ)..t.1, S (t.1 - τ) (hfun w₂ τ)) = _
+    have hdiff : Ψ w₁ t - Ψ w₂ t = Real.exp (-lam * t.val) •
+        ∫ τ in (0 : ℝ)..t.val, S (t.val - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ)) := by
+      change Real.exp (-lam * t.val) • (f t.val +
+          ∫ τ in (0 : ℝ)..t.val, S (t.val - τ) (hfun w₁ τ)) -
+          Real.exp (-lam * t.val) • (f t.val + ∫ τ in (0 : ℝ)..t.val, S (t.val - τ) (hfun w₂ τ)) = _
       rw [← smul_sub, add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub (hi w₁) (hi w₂)]
       congr 1; refine intervalIntegral.integral_congr fun τ _ ↦ ?_
       simp only [hfun, ← map_sub, ← smul_sub]
     rw [hdiff, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    have hbd : ‖∫ τ in (0 : ℝ)..t.1,
-        S (t.1 - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ))‖ ≤
-        ∫ τ in (0 : ℝ)..t.1, M * dist w₁ w₂ * Real.exp (lam * τ) := by
-      refine (intervalIntegral.norm_integral_le_integral_norm t.2.1).trans ?_
-      refine intervalIntegral.integral_mono_on t.2.1 ?_
-        ((by fun_prop : Continuous _).intervalIntegrable 0 t.1) fun τ hτ ↦ ?_
+    have hbd : ‖∫ τ in (0 : ℝ)..t.val,
+        S (t.val - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ))‖ ≤
+        ∫ τ in (0 : ℝ)..t.val, M * dist w₁ w₂ * Real.exp (lam * τ) := by
+      refine (intervalIntegral.norm_integral_le_integral_norm t.property.1).trans ?_
+      refine intervalIntegral.integral_mono_on t.property.1 ?_
+        ((by fun_prop : Continuous _).intervalIntegrable 0 t.val) fun τ hτ ↦ ?_
       · refine (IntervalIntegrable.norm ?_)
         convert (hi w₁).sub (hi w₂) using 1
         ext τ; simp only [hfun, ← map_sub, ← smul_sub]
-      · have hτT : τ ∈ Set.Icc 0 T := ⟨hτ.1, hτ.2.trans t.2.2⟩
+      · have hτT : τ ∈ Set.Icc 0 T := ⟨hτ.1, hτ.2.trans t.property.2⟩
         have hdw : ‖ext w₁ τ - ext w₂ τ‖ ≤ dist w₁ w₂ := by
           rw [hext_eq w₁ hτT, hext_eq w₂ hτT, dist_eq_norm]
           exact ContinuousMap.norm_coe_le_norm (w₁ - w₂) ⟨τ, hτT⟩
-        calc ‖S (t.1 - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ))‖
+        calc ‖S (t.val - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ))‖
             ≤ Real.exp (lam * τ) * ‖B τ (ext w₁ τ - ext w₂ τ)‖ :=
               (hS_norm _ _).trans_eq (by rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le])
           _ ≤ Real.exp (lam * τ) * (M * dist w₁ w₂) :=
               mul_le_mul_of_nonneg_left ((hB_norm τ hτT _).trans (by gcongr)) (Real.exp_pos _).le
           _ = M * dist w₁ w₂ * Real.exp (lam * τ) := by ring
-    have hint_exp : ∫ τ in (0 : ℝ)..t.1, Real.exp (lam * τ) =
-        (Real.exp (lam * t.1) - 1) / lam := by
+    have hint_exp : ∫ τ in (0 : ℝ)..t.val, Real.exp (lam * τ) =
+        (Real.exp (lam * t.val) - 1) / lam := by
       have hder (τ : ℝ) : HasDerivAt (fun x : ℝ ↦ Real.exp (lam * x) / lam)
           (Real.exp (lam * τ)) τ := by
         simpa [mul_div_cancel_right₀ _ hlam.ne'] using
           (((hasDerivAt_id τ).const_mul lam).congr_deriv (mul_one lam)).exp.div_const lam
       simpa [mul_zero, Real.exp_zero, sub_div] using
-        intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := t.1)
-          (fun τ _ ↦ hder τ) ((by fun_prop : Continuous _).intervalIntegrable 0 t.1)
-    have hexp : Real.exp (-lam * t.1) * Real.exp (lam * t.1) = 1 := by
-      rw [← Real.exp_add, show -lam * t.1 + lam * t.1 = 0 by ring, Real.exp_zero]
-    calc Real.exp (-lam * t.1) *
-          ‖∫ τ in (0 : ℝ)..t.1, S (t.1 - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ))‖
-        ≤ Real.exp (-lam * t.1) * (M * dist w₁ w₂ * ((Real.exp (lam * t.1) - 1) / lam)) := by
+        intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := t.val)
+          (fun τ _ ↦ hder τ) ((by fun_prop : Continuous _).intervalIntegrable 0 t.val)
+    have hexp : Real.exp (-lam * t.val) * Real.exp (lam * t.val) = 1 := by
+      rw [← Real.exp_add, show -lam * t.val + lam * t.val = 0 by ring, Real.exp_zero]
+    calc Real.exp (-lam * t.val) *
+          ‖∫ τ in (0 : ℝ)..t.val, S (t.val - τ) (Real.exp (lam * τ) • B τ (ext w₁ τ - ext w₂ τ))‖
+        ≤ Real.exp (-lam * t.val) * (M * dist w₁ w₂ * ((Real.exp (lam * t.val) - 1) / lam)) := by
           rw [← hint_exp, ← intervalIntegral.integral_const_mul]
           exact mul_le_mul_of_nonneg_left hbd (Real.exp_pos _).le
-      _ = (M / lam) * (1 - Real.exp (-lam * t.1)) * dist w₁ w₂ := by
-          calc Real.exp (-lam * t.1) * (M * dist w₁ w₂ * ((Real.exp (lam * t.1) - 1) / lam))
-              = (M / lam) * (Real.exp (-lam * t.1) * (Real.exp (lam * t.1) - 1)) *
+      _ = (M / lam) * (1 - Real.exp (-lam * t.val)) * dist w₁ w₂ := by
+          calc Real.exp (-lam * t.val) * (M * dist w₁ w₂ * ((Real.exp (lam * t.val) - 1) / lam))
+              = (M / lam) * (Real.exp (-lam * t.val) * (Real.exp (lam * t.val) - 1)) *
                   dist w₁ w₂ := by ring
-            _ = (M / lam) * (1 - Real.exp (-lam * t.1)) * dist w₁ w₂ := by
+            _ = (M / lam) * (1 - Real.exp (-lam * t.val)) * dist w₁ w₂ := by
                 rw [mul_sub, hexp, mul_one]
       _ ≤ (1 / 2 : ℝ) * 1 * dist w₁ w₂ := by
           have h1 : M / lam ≤ 1 / 2 := by
             rw [div_le_div_iff₀ hlam zero_lt_two]; dsimp only [lam]; linarith
-          have h2 : 1 - Real.exp (-lam * t.1) ≤ 1 := by linarith [Real.exp_pos (-lam * t.1)]
-          have h2nn : 0 ≤ 1 - Real.exp (-lam * t.1) := by
-            have : Real.exp (-lam * t.1) ≤ Real.exp 0 := Real.exp_le_exp.2 (by nlinarith [t.2.1])
+          have h2 : 1 - Real.exp (-lam * t.val) ≤ 1 := by linarith [Real.exp_pos (-lam * t.val)]
+          have h2nn : 0 ≤ 1 - Real.exp (-lam * t.val) := by
+            have : Real.exp (-lam * t.val) ≤ Real.exp 0 :=
+                Real.exp_le_exp.2 (by nlinarith [t.property.1])
             linarith [Real.exp_zero]
           gcongr
       _ = ((1 / 2 : ℝ≥0) : ℝ) * dist w₁ w₂ := by norm_num

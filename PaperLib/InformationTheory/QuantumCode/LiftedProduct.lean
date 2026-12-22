@@ -52,6 +52,11 @@ non-conjugate-compatible sharpness witnesses.
 * `TauCeti.asymmetricLPWitnessB₁`, `TauCeti.asymmetricLPWitnessB₂`,
   `TauCeti.asymmetricLPWitnessCSSCode`, `TauCeti.asymmetricLPWitnessCSSCode_logicalQubits_pos`,
   `TauCeti.exists_ringHom_lpBinaryCheck_mul_transpose_ne_zero`.
+
+## References
+
+* Vahid Nourozi, Mohsen Moradi, Roxana Smarandache, David G. M. Mitchell, *Lifted-Product QLDPC
+  Codes in the Polynomial Domain*, arXiv:2609.01305 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -38,9 +38,15 @@ into `v.choose k / (v / g)` regular `(k / g)`-factors of size `v / g` (and into 
   `Finset.not_exists_oneFactorization_fin_five`, `Finset.exists_twoFactorization_fin_five`,
   `Finset.exists_partition_powersetCard_fin_four_irregular`: concrete `[Nontrivial]` positive,
   negative, and irregular witnesses on `Fin 4`, `Fin 5`, and `Fin 6`.
+
+## References
+
+* Seung-Hyun Nam, Hyun-Young Park, Si-Hyeon Lee, *Achieving the Exactly Optimal Privacy-Utility
+  Trade-Off With Low Communication Cost via Shared Randomness*, arXiv:2307.03962 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -922,10 +928,10 @@ theorem exists_finpartition_powersetCard_of_sum_eq
     (c : Fin t → ℕ) (hc_pos : ∀ i, 0 < c i)
     (hc : ∑ i, c i = (Fintype.card V).choose k) :
     ∃ (P : Finpartition ((Finset.univ : Finset V).powersetCard k)) (e : P.parts ≃ Fin t),
-      (∀ C : P.parts, #C.1 = c (e C)) ∧
+      (∀ C : P.parts, #C.val = c (e C)) ∧
       (∀ C : P.parts, ∀ x : V,
-        #{s ∈ C.1 | x ∈ s} = (c (e C) * k) / Fintype.card V ∨
-        #{s ∈ C.1 | x ∈ s} =
+        #{s ∈ C.val | x ∈ s} = (c (e C) * k) / Fintype.card V ∨
+        #{s ∈ C.val | x ∈ s} =
           if Fintype.card V ∣ c (e C) * k then (c (e C) * k) / Fintype.card V
           else (c (e C) * k) / Fintype.card V + 1) := by
   obtain ⟨P, hcard, hpart, huniq, hdeg⟩ := exists_partition_powersetCard_of_sum_eq hk c hc
@@ -965,12 +971,12 @@ theorem exists_finpartition_powersetCard_of_sum_eq
     exact mem_image_of_mem P (mem_univ i)⟩
   have hbij : Function.Bijective toPart := by
     refine ⟨fun i j hij ↦ hP_inj (congrArg Subtype.val hij), fun C ↦ ?_⟩
-    have hC := C.2
+    have hC := C.property
     simp only [Q, Finpartition.ofExistsUnique_parts, parts, mem_image, mem_univ, true_and] at hC
     obtain ⟨i, hi⟩ := hC
     exact ⟨i, Subtype.ext hi⟩
   let e : Q.parts ≃ Fin t := (Equiv.ofBijective toPart hbij).symm
-  have hC_eq : ∀ C : Q.parts, C.1 = P (e C) := fun C ↦ by
+  have hC_eq : ∀ C : Q.parts, C.val = P (e C) := fun C ↦ by
     have h := (Equiv.ofBijective toPart hbij).apply_symm_apply C
     exact (congrArg Subtype.val h).symm
   refine ⟨Q, e, fun C ↦ ?_, fun C x ↦ ?_⟩
@@ -1088,7 +1094,7 @@ theorem not_exists_oneFactorization_fin_five :
       ∀ C ∈ P.parts, ∀ x : Fin 5, #{s ∈ C | x ∈ s} = 1 := by
   rintro ⟨P, hP⟩
   have hne : ((Finset.univ : Finset (Fin 5)).powersetCard 2) ≠ ∅ := by
-    rw [← Finset.nonempty_iff_ne_empty, ← Finset.card_pos, Finset.card_powersetCard,
+    rw [Finset.ne_empty_iff_nonempty, ← Finset.card_pos, Finset.card_powersetCard,
       Finset.card_univ, Fintype.card_fin]
     decide
   obtain ⟨C, hC⟩ := P.parts_nonempty hne
@@ -1122,7 +1128,7 @@ theorem exists_twoFactorization_fin_five :
 `K_4` partition into parts of sizes `1, 2, 3` whose vertex degrees lie in `{0, 1}`, `{1}`, and
 `{1, 2}`. -/
 theorem exists_partition_powersetCard_fin_four_irregular :
-    let c : Fin 3 → ℕ := fun i ↦ i.1 + 1
+    let c : Fin 3 → ℕ := fun i ↦ i.val + 1
     ∃ P : Fin 3 → Finset (Finset (Fin 4)),
       (∀ i, ∀ s ∈ P i, #s = 2) ∧
       (∀ i, #(P i) = c i) ∧

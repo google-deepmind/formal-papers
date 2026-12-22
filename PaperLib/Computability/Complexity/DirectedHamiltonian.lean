@@ -52,6 +52,12 @@ Lean axioms.
   `Computability.exists_mem_and_not_mem_directedHamiltonianLanguage`,
   `Computability.directedHamiltonianLanguage_inNP`,
   `Computability.directedHamiltonianMinThreeLanguage_inNP`.
+
+## References
+
+* Mohammed Ghannam, Ambros Gleixner, Gioni Mexi, Edward Lam, *A Numerically-safe
+  Branch-Price-and-Cut Algorithm for the Length-Constrained Cycle Partition Problem*,
+  arXiv:2607.15837 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,10 +70,10 @@ section Hamiltonian
 variable {V : Type*}
 
 private lemma mod_succ_ne_self {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
-    (i.1 + 1) % n ≠ i.1 := by
-  by_cases hlt : i.1 + 1 < n
+    (i.val + 1) % n ≠ i.val := by
+  by_cases hlt : i.val + 1 < n
   · rw [Nat.mod_eq_of_lt hlt]; omega
-  · have heq : i.1 + 1 = n := by omega
+  · have heq : i.val + 1 = n := by omega
     rw [heq, Nat.mod_self]; omega
 
 /-- On a finite vertex type `V` with `2 ≤ Fintype.card V`, `D` is Hamiltonian if and only if
@@ -77,7 +83,7 @@ theorem isHamiltonian_iff_exists_equiv [Fintype V] {D : Digraph V} (h2 : 2 ≤ F
       ∃ e : Fin (Fintype.card V) ≃ V,
         ∀ i : Fin (Fintype.card V),
           D.Adj (e i)
-            (e ⟨(i.1 + 1) % Fintype.card V, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩) := by
+            (e ⟨(i.val + 1) % Fintype.card V, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := by
   classical
   rw [isHamiltonian_iff]
   constructor
@@ -85,27 +91,27 @@ theorem isHamiltonian_iff_exists_equiv [Fintype V] {D : Digraph V} (h2 : 2 ≤ F
     have hcard : C.length = Fintype.card V := by
       rw [← List.toFinset_card_of_nodup hC.nodup, ← Finset.card_univ]
       exact congrArg Finset.card (Finset.ext fun v ↦ by simp [hmem v])
-    let f : Fin (Fintype.card V) → V := fun i ↦ C[i.1]'(by omega)
+    let f : Fin (Fintype.card V) → V := fun i ↦ C[i.val]'(by omega)
     have hinj : Function.Injective f := by
       intro i j hij
       have hmk := (List.nodup_iff_injective_getElem.mp hC.nodup)
-        (a₁ := ⟨i.1, by omega⟩) (a₂ := ⟨j.1, by omega⟩) hij
+        (a₁ := ⟨i.val, by omega⟩) (a₂ := ⟨j.val, by omega⟩) hij
       exact Fin.ext (Fin.mk.inj hmk)
     have hbij : Function.Bijective f :=
       (Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, Fintype.card_fin _⟩
     refine ⟨Equiv.ofBijective f hbij, fun i ↦ ?_⟩
-    change D.Adj (C[i.1]'(by omega)) (C[(i.1 + 1) % Fintype.card V]'(by
-      have := Nat.mod_lt (i.1 + 1) (by omega : 0 < Fintype.card V); omega))
-    by_cases hlt : i.1 + 1 < Fintype.card V
-    · have hmod : (i.1 + 1) % Fintype.card V = i.1 + 1 := Nat.mod_eq_of_lt hlt
-      simpa only [hmod] using List.isChain_iff_getElem.mp hC.isChain i.1 (by omega)
-    · have hi_last : i.1 = C.length - 1 := by omega
-      have hmod0 : (i.1 + 1) % Fintype.card V = 0 := by
-        rw [show i.1 + 1 = Fintype.card V by omega, Nat.mod_self]
-      have hL : C[i.1]'(by omega) = C.getLast hC.ne_nil := by
+    change D.Adj (C[i.val]'(by omega)) (C[(i.val + 1) % Fintype.card V]'(by
+      have := Nat.mod_lt (i.val + 1) (by omega : 0 < Fintype.card V); omega))
+    by_cases hlt : i.val + 1 < Fintype.card V
+    · have hmod : (i.val + 1) % Fintype.card V = i.val + 1 := Nat.mod_eq_of_lt hlt
+      simpa only [hmod] using List.isChain_iff_getElem.mp hC.isChain i.val (by omega)
+    · have hi_last : i.val = C.length - 1 := by omega
+      have hmod0 : (i.val + 1) % Fintype.card V = 0 := by
+        rw [show i.val + 1 = Fintype.card V by omega, Nat.mod_self]
+      have hL : C[i.val]'(by omega) = C.getLast hC.ne_nil := by
         rw [List.getLast_eq_getElem]; congr 1
-      have hH : C[(i.1 + 1) % Fintype.card V]'(by
-          have := Nat.mod_lt (i.1 + 1) (by omega : 0 < Fintype.card V); omega) =
+      have hH : C[(i.val + 1) % Fintype.card V]'(by
+          have := Nat.mod_lt (i.val + 1) (by omega : 0 < Fintype.card V); omega) =
           C.head hC.ne_nil := by
         rw [List.head_eq_getElem_zero]; congr 1
       rw [hL, hH]
@@ -153,7 +159,7 @@ theorem isHamiltonian_loopless_iff_of_two_le [Fintype V] {D : Digraph V}
   refine ⟨e, fun i ↦ ?_⟩
   rw [loopless_adj]
   refine ⟨hadj i, fun heq ↦ ?_⟩
-  have hfin : i = ⟨(i.1 + 1) % Fintype.card V, Nat.mod_lt _ (by omega)⟩ := e.injective heq
+  have hfin : i = ⟨(i.val + 1) % Fintype.card V, Nat.mod_lt _ (by omega)⟩ := e.injective heq
   exact mod_succ_ne_self h2 i (congrArg Fin.val hfin).symm
 
 end Hamiltonian
@@ -170,20 +176,20 @@ theorem isHamiltonian_toDigraph_iff {V : Type*} [Fintype V] [DecidableEq V] {G :
     @isHamiltonian_iff_cycleGraph_isContained V _ G _ h3]
   set n := Fintype.card V
   have : NeZero n := ⟨by omega⟩
-  have hn1 : (1 : Fin n).1 = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < n)]
+  have hn1 : (1 : Fin n).val = 1 := by simp [Nat.mod_eq_of_lt (by omega : 1 < n)]
   constructor
   · rintro ⟨e, hadj⟩
     refine ⟨⟨⟨e, fun {u v} hc ↦ ?_⟩, e.injective⟩⟩
     rcases cycleGraph_adj'.mp hc with hsub | hsub
     · have huv : u - v = 1 := Fin.ext (hsub.trans hn1.symm)
-      have hu : u = ⟨(v.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ := by
+      have hu : u = ⟨(v.val + 1) % n, Nat.mod_lt _ (by omega)⟩ := by
         rw [sub_eq_iff_eq_add.mp huv]
         ext
         simp [Fin.val_add, Nat.add_comm]
       rw [hu]
       exact (hadj v).symm
     · have hvu : v - u = 1 := Fin.ext (hsub.trans hn1.symm)
-      have hv : v = ⟨(u.1 + 1) % n, Nat.mod_lt _ (by omega)⟩ := by
+      have hv : v = ⟨(u.val + 1) % n, Nat.mod_lt _ (by omega)⟩ := by
         rw [sub_eq_iff_eq_add.mp hvu]
         ext
         simp [Fin.val_add, Nat.add_comm]
@@ -194,7 +200,7 @@ theorem isHamiltonian_toDigraph_iff {V : Type*} [Fintype V] [DecidableEq V] {G :
       (Fintype.bijective_iff_injective_and_card c).mpr ⟨c.injective, Fintype.card_fin n⟩
     refine ⟨Equiv.ofBijective c hbij, fun i ↦ ?_⟩
     rw [toDigraph_adj]
-    let j : Fin n := ⟨(i.1 + 1) % n, Nat.mod_lt _ (by omega)⟩
+    let j : Fin n := ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩
     have hj : j = i + 1 := by
       ext
       simp [j, Fin.val_add]
@@ -249,7 +255,7 @@ lemma mem_directedHamiltonianMinThreeLanguage_iff {I : Digraph.FinDigraph} :
 
 /-- Concrete positive witness: the directed 3-cycle `0 → 1 → 2 → 0` on `Fin 3`. -/
 def directedTriangleFinDigraph : Digraph.FinDigraph :=
-  ⟨3, ⟨fun i j ↦ j.1 = (i.1 + 1) % 3⟩⟩
+  ⟨3, ⟨fun i j ↦ j.val = (i.val + 1) % 3⟩⟩
 
 /-- Concrete negative witness: the empty digraph `⊥` on `Fin 3`. -/
 def emptyThreeFinDigraph : Digraph.FinDigraph :=
@@ -348,25 +354,25 @@ private lemma pgetD {f : α → List Bool} {g : α → ℕ} (hf : ComputableInPo
 end LocalCombinators
 
 private lemma getD_encodeFinDigraph_of_lt (I : Digraph.FinDigraph) (i j : Fin I.1) :
-    (Digraph.encodeFinDigraph I).getD (i.1 * I.1 + j.1) false = true ↔ I.2.Adj i j :=
+    (Digraph.encodeFinDigraph I).getD (i.val * I.1 + j.val) false = true ↔ I.2.Adj i j :=
   Digraph.encodeFinDigraph_getD_eq_true_iff I i j
 
 private lemma cube_decode {n : ℕ} (a b c : Fin n) :
-    let k := a.1 * (n * n) + b.1 * n + c.1
-    k < n * n * n ∧ k / (n * n) = a.1 ∧ (k / n) % n = b.1 ∧ k % n = c.1 := by
-  have hn : 0 < n := Nat.zero_lt_of_lt a.2
+    let k := a.val * (n * n) + b.val * n + c.val
+    k < n * n * n ∧ k / (n * n) = a.val ∧ (k / n) % n = b.val ∧ k % n = c.val := by
+  have hn : 0 < n := Nat.zero_lt_of_lt a.isLt
   have hn2 : 0 < n * n := Nat.mul_pos hn hn
-  have hbc : b.1 * n + c.1 < n * n := by nlinarith [b.2, c.2]
+  have hbc : b.val * n + c.val < n * n := by nlinarith [b.isLt, c.isLt]
   dsimp only
-  refine ⟨by nlinarith [a.2, hbc], ?_, ?_, ?_⟩
-  · rw [Nat.add_assoc, Nat.mul_comm a.1 (n * n), Nat.mul_add_div hn2,
+  refine ⟨by nlinarith [a.isLt, hbc], ?_, ?_, ?_⟩
+  · rw [Nat.add_assoc, Nat.mul_comm a.val (n * n), Nat.mul_add_div hn2,
       Nat.div_eq_of_lt hbc, add_zero]
-  · have hdiv1 : (a.1 * (n * n) + (b.1 * n + c.1)) / n = a.1 * n + b.1 := by
-      have hrew : a.1 * (n * n) + (b.1 * n + c.1) = n * (a.1 * n + b.1) + c.1 := by ring
-      rw [hrew, Nat.mul_add_div hn, Nat.div_eq_of_lt c.2, add_zero]
-    rw [Nat.add_assoc, hdiv1, Nat.mul_comm a.1 n, Nat.mul_add_mod, Nat.mod_eq_of_lt b.2]
-  · have hrew : a.1 * (n * n) + b.1 * n + c.1 = n * (a.1 * n + b.1) + c.1 := by ring
-    rw [hrew, Nat.mul_add_mod, Nat.mod_eq_of_lt c.2]
+  · have hdiv1 : (a.val * (n * n) + (b.val * n + c.val)) / n = a.val * n + b.val := by
+      have hrew : a.val * (n * n) + (b.val * n + c.val) = n * (a.val * n + b.val) + c.val := by ring
+      rw [hrew, Nat.mul_add_div hn, Nat.div_eq_of_lt c.isLt, add_zero]
+    rw [Nat.add_assoc, hdiv1, Nat.mul_comm a.val n, Nat.mul_add_mod, Nat.mod_eq_of_lt b.isLt]
+  · have hrew : a.val * (n * n) + b.val * n + c.val = n * (a.val * n + b.val) + c.val := by ring
+    rw [hrew, Nat.mul_add_mod, Nat.mod_eq_of_lt c.isLt]
 
 private lemma computableInPolyTime_finDigraph_card :
     ComputableInPolyTime Digraph.encodeFinDigraph unaryUnit (fun I ↦ I.1) :=
@@ -423,7 +429,7 @@ theorem directedHamiltonianLanguage_inNP :
   have hfin : (2 ≤ I.1 ∧ I.2.IsHamiltonian) ↔
       2 ≤ I.1 ∧ ∃ e : Fin I.1 ≃ Fin I.1,
         ∀ i : Fin I.1,
-          I.2.Adj (e i) (e ⟨(i.1 + 1) % I.1, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩) := by
+          I.2.Adj (e i) (e ⟨(i.val + 1) % I.1, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := by
     refine and_congr_right fun h2I ↦ ?_
     have heq :=
       Digraph.isHamiltonian_iff_exists_equiv (V := Fin I.1) (D := I.2) (by simpa using h2I)
@@ -432,10 +438,10 @@ theorem directedHamiltonianLanguage_inNP :
     have htr : ∀ {m : ℕ} (hm : m = I.1),
         (∃ e : Fin m ≃ Fin I.1,
           ∀ i : Fin m,
-            I.2.Adj (e i) (e ⟨(i.1 + 1) % m, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩)) ↔
+            I.2.Adj (e i) (e ⟨(i.val + 1) % m, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)) ↔
         (∃ e : Fin I.1 ≃ Fin I.1,
           ∀ i : Fin I.1,
-            I.2.Adj (e i) (e ⟨(i.1 + 1) % I.1, Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩)) := by
+            I.2.Adj (e i) (e ⟨(i.val + 1) % I.1, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)) := by
       rintro m rfl; rfl
     exact htr hcard
   simp only [mem_directedHamiltonianLanguage_iff, hfin,
@@ -447,7 +453,7 @@ theorem directedHamiltonianLanguage_inNP :
     let P : Digraph.FinDigraph := ⟨I.1, ⟨fun i u ↦ u = e i⟩⟩
     refine ⟨Digraph.encodeFinDigraph P, by simp [P], ⟨⟨hn, fun i hi ↦ ?_⟩, fun k hk ↦ ?_⟩,
       fun k hk ↦ ?_⟩
-    · refine ⟨(e ⟨i, hi⟩).1, (e ⟨i, hi⟩).2, ?_⟩
+    · refine ⟨(e ⟨i, hi⟩).val, (e ⟨i, hi⟩).isLt, ?_⟩
       exact (getD_encodeFinDigraph_of_lt P ⟨i, hi⟩ (e ⟨i, hi⟩)).mpr rfl
     · have hn0 : 0 < I.1 := by omega
       have hn02 : 0 < I.1 * I.1 := Nat.mul_pos hn0 hn0
@@ -485,11 +491,11 @@ theorem directedHamiltonianLanguage_inNP :
         · left; right; exact Bool.eq_false_iff.mpr hpb
       · left; left; exact Bool.eq_false_iff.mpr hpa
   · rintro ⟨w, _, ⟨⟨hn, hrow⟩, hcolInj⟩, hcycle⟩
-    have hex : ∀ i : Fin I.1, ∃ u : Fin I.1, w.getD (i.1 * I.1 + u.1) false = true := fun i ↦ by
-      rcases hrow i.1 i.2 with ⟨u, hu, hwu⟩
+    have hex : ∀ i : Fin I.1, ∃ u : Fin I.1, w.getD (i.val * I.1 + u.val) false = true := fun i ↦ by
+      rcases hrow i.val i.isLt with ⟨u, hu, hwu⟩
       exact ⟨⟨u, hu⟩, hwu⟩
     let f : Fin I.1 → Fin I.1 := fun i ↦ Classical.choose (hex i)
-    have hf : ∀ i : Fin I.1, w.getD (i.1 * I.1 + (f i).1) false = true :=
+    have hf : ∀ i : Fin I.1, w.getD (i.val * I.1 + (f i).val) false = true :=
       fun i ↦ Classical.choose_spec (hex i)
     have hfinj : Function.Injective f := by
       intro i j hij
@@ -500,7 +506,7 @@ theorem directedHamiltonianLanguage_inNP :
       · rw [hka, hkb] at heq; exact Fin.ext heq
     let e : Fin I.1 ≃ Fin I.1 := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hfinj)
     refine ⟨hn, e, fun i ↦ ?_⟩
-    let inext : Fin I.1 := ⟨(i.1 + 1) % I.1, Nat.mod_lt _ (by omega)⟩
+    let inext : Fin I.1 := ⟨(i.val + 1) % I.1, Nat.mod_lt _ (by omega)⟩
     rcases cube_decode i (e i) (e inext) with ⟨hk, hka, hkb, hkc⟩
     rcases hcycle _ hk with (hfalse | hfalse) | hbit
     · rw [hka, hkb] at hfalse
@@ -508,7 +514,7 @@ theorem directedHamiltonianLanguage_inNP :
       rw [he, hf i] at hfalse; exact Bool.noConfusion hfalse
     · rw [hka, hkc] at hfalse
       have he : e inext = f inext := Equiv.ofBijective_apply _ _ inext
-      change w.getD (inext.1 * I.1 + (e inext).1) false = false at hfalse
+      change w.getD (inext.val * I.1 + (e inext).val) false = false at hfalse
       rw [he, hf inext] at hfalse; exact Bool.noConfusion hfalse
     · rw [hkb, hkc] at hbit
       exact (getD_encodeFinDigraph_of_lt I (e i) (e inext)).mp hbit

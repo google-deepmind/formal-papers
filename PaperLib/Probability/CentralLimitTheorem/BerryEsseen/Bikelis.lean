@@ -220,18 +220,18 @@ private lemma bikelis_case_fukNagaev
       (by linarith [Real.add_one_le_exp ((2 + lam ^ 2 / 2) / (n : ℝ))])
   have hmgf_sum : ∫ ω, Real.exp (lam * ∑ j ∈ Finset.range n, barξ j ω) ∂P ≤
       Real.exp (2 + lam ^ 2 / 2) := by
-    have hind_e : iIndepFun (fun j : Fin n ↦ fun ω ↦ Real.exp (lam * barξ j.1 ω)) P :=
+    have hind_e : iIndepFun (fun j : Fin n ↦ fun ω ↦ Real.exp (lam * barξ j.val ω)) P :=
       (hind.comp (fun _ u ↦ Real.exp (lam * u)) (fun _ ↦ by fun_prop)).precomp Fin.val_injective
     rw [show (fun ω ↦ Real.exp (lam * ∑ j ∈ Finset.range n, barξ j ω)) =
-        fun ω ↦ ∏ j : Fin n, Real.exp (lam * barξ j.1 ω) by
+        fun ω ↦ ∏ j : Fin n, Real.exp (lam * barξ j.val ω) by
           ext ω; rw [Finset.mul_sum, Real.exp_sum, ← Fin.prod_univ_eq_prod_range],
-      hind_e.integral_fun_prod_eq_prod_integral (fun j ↦ (hbar_int j.1).aestronglyMeasurable)]
-    have heach (j : Fin n) : ∫ ω, Real.exp (lam * barξ j.1 ω) ∂P =
+      hind_e.integral_fun_prod_eq_prod_integral (fun j ↦ (hbar_int j.val).aestronglyMeasurable)]
+    have heach (j : Fin n) : ∫ ω, Real.exp (lam * barξ j.val ω) ∂P =
         ∫ ω, Real.exp (lam * barξ 0 ω) ∂P :=
-      ((hident j.1).comp (by fun_prop : Measurable fun u : ℝ ↦ Real.exp (lam * u))).integral_eq
+      ((hident j.val).comp (by fun_prop : Measurable fun u : ℝ ↦ Real.exp (lam * u))).integral_eq
     simp_rw [heach, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     exact (pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hmgf_one n).trans_eq
-      (by rw [← Real.exp_nat_mul]; congr 1; field_simp [hn_pos.ne'])
+      (by rw [← exp_natCast_mul]; congr 1; field_simp [hn_pos.ne'])
   have hsum_int : Integrable (fun ω ↦ Real.exp (lam * ∑ j ∈ Finset.range n, barξ j ω)) P :=
     integrable_of_bound_abs_le (y := (n : ℝ) * y)
       (Finset.aemeasurable_fun_sum _ fun j _ ↦ (hident j).aemeasurable_fst)
@@ -244,7 +244,7 @@ private lemma bikelis_case_fukNagaev
       (μ := P) (X := fun ω ↦ ∑ j ∈ Finset.range n, barξ j ω) t hlam_pos.le hsum_int
     have hexp2 : Real.exp 2 ≤ 8 := by
       have h1 := Real.exp_one_lt_d9
-      have hsq : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+      have hsq : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← exp_natCast_mul]; norm_num
       nlinarith [Real.exp_pos 1]
     have hsub : P.real {ω | t < ∑ j ∈ Finset.range n, barξ j ω} ≤
         P.real {ω | t ≤ ∑ j ∈ Finset.range n, barξ j ω} :=

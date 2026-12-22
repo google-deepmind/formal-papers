@@ -68,6 +68,11 @@ Reusable parametric ODE flow theory on open domains `Ω ⊆ E × P` in arbitrary
   `ODE.parametricFlow_linearParamField_of_ne_zero`, `ODE.sqParamField`,
   `ODE.mem_parametricTimeDomain_sqParamField_one_iff`,
   `ODE.notMem_parametricTimeDomain_sqParamField_one`.
+
+## References
+
+* Arda Bayer, *Trajectory Manifolds for Nonlinear Data-Enabled Predictive Control*,
+  arXiv:2609.19079 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,18 +96,18 @@ variable {E P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[expose]
 def parametricAugField (F : E × P → E) {Ω : Set (E × P)} (hΩ : IsOpen Ω) :
     (z : Opens.mk Ω hΩ) → TangentSpace 𝓘(ℝ, E × P) z :=
-  fun z ↦ (F z.1, (0 : P))
+  fun z ↦ (F z.val, (0 : P))
 
 /-- Defining equality for `ODE.parametricAugField`. -/
 theorem parametricAugField_def (F : E × P → E) {Ω : Set (E × P)} (hΩ : IsOpen Ω) :
     parametricAugField F hΩ = fun z : Opens.mk Ω hΩ ↦
-      ((F z.1, (0 : P)) : TangentSpace 𝓘(ℝ, E × P) z) := rfl
+      ((F z.val, (0 : P)) : TangentSpace 𝓘(ℝ, E × P) z) := rfl
 
 /-- Pointwise evaluation of `ODE.parametricAugField`. -/
 @[simp, grind =]
 theorem parametricAugField_apply (F : E × P → E) {Ω : Set (E × P)} (hΩ : IsOpen Ω)
     (z : Opens.mk Ω hΩ) :
-    parametricAugField F hΩ z = ((F z.1, (0 : P)) : TangentSpace 𝓘(ℝ, E × P) z) := rfl
+    parametricAugField F hΩ z = ((F z.val, (0 : P)) : TangentSpace 𝓘(ℝ, E × P) z) := rfl
 
 /-- Joint flow domain `(t, x, p) ∈ ℝ × E × P` of the maximal parametric flow associated to
 `F : E × P → E` on the open set `Ω ⊆ E × P`. -/
@@ -165,7 +170,7 @@ def parametricFlow (F : E × P → E) {Ω : Set (E × P)} (hΩ : IsOpen Ω)
   let _ := Classical.propDecidable ((x, p) ∈ Ω)
   if h : (x, p) ∈ Ω then
     (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (parametricAugField F hΩ) t
-      (⟨(x, p), h⟩ : Opens.mk Ω hΩ)).1.1
+      (⟨(x, p), h⟩ : Opens.mk Ω hΩ)).val.1
   else x
 
 /-- Defining equality for `ODE.parametricFlow`. -/
@@ -174,7 +179,7 @@ theorem parametricFlow_def (F : E × P → E) {Ω : Set (E × P)} (hΩ : IsOpen 
       let _ := Classical.propDecidable ((x, p) ∈ Ω)
       if h : (x, p) ∈ Ω then
         (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (parametricAugField F hΩ) t
-          (⟨(x, p), h⟩ : Opens.mk Ω hΩ)).1.1
+          (⟨(x, p), h⟩ : Opens.mk Ω hΩ)).val.1
       else x := rfl
 
 /-- Evaluation of `ODE.parametricFlow` when `(x, p) ∈ Ω`. -/
@@ -182,7 +187,7 @@ theorem parametricFlow_of_mem (F : E × P → E) {Ω : Set (E × P)} (hΩ : IsOp
     (t : ℝ) {x : E} {p : P} (h : (x, p) ∈ Ω) :
     parametricFlow F hΩ t x p =
       (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (parametricAugField F hΩ) t
-        (⟨(x, p), h⟩ : Opens.mk Ω hΩ)).1.1 := by
+        (⟨(x, p), h⟩ : Opens.mk Ω hΩ)).val.1 := by
   dsimp only [parametricFlow]; rw [dite_eq_left h]
 
 /-- Evaluation of `ODE.parametricFlow` when `(x, p) ∉ Ω`. -/
@@ -220,12 +225,12 @@ private theorem contMDiff_openSubmanifold_augField {r : ℕ∞ω} {F : E × P �
   rw [Bundle.contMDiffAt_totalSpace_iff]
   refine ⟨contMDiffAt_id, ?_⟩
   have haug_at : ContDiffAt ℝ r (fun z : E × P ↦ (F z, (0 : P))) (x : E × P) :=
-    haug.contDiffAt (hΩ.mem_nhds x.2)
+    haug.contDiffAt (hΩ.mem_nhds x.property)
   have hcoord :
       (fun y : M ↦
         (trivializationAt (E × P) (TangentSpace 𝓘(ℝ, E × P) : M → Type _) x
           ⟨y, parametricAugField F hΩ y⟩).2) =ᶠ[𝓝 x]
-      (fun y : M ↦ (F y.1, (0 : P))) := by
+      (fun y : M ↦ (F y.val, (0 : P))) := by
     have htriv_open :
         (trivializationAt (E × P) (TangentSpace 𝓘(ℝ, E × P) : M → Type _) x).baseSet ∈ 𝓝 x :=
       (trivializationAt (E × P) (TangentSpace 𝓘(ℝ, E × P) : M → Type _) x).open_baseSet.mem_nhds
@@ -253,8 +258,8 @@ private theorem contMDiff_openSubmanifold_augField {r : ℕ∞ω} {F : E × P �
     rw [hmodel, TauCeti.Manifold.tangentSpaceOpenEquiv_apply, parametricAugField_apply] at hz2
     exact hz2.symm
   have haug_mdiff :
-      ContMDiffAt 𝓘(ℝ, E × P) 𝓘(ℝ, E × P) r (fun y : M ↦ (F y.1, (0 : P))) x :=
-    haug_at.contMDiffAt.comp x (contMDiff_subtype_val (I := 𝓘(ℝ, E × P)) (U := M) x)
+      ContMDiffAt 𝓘(ℝ, E × P) 𝓘(ℝ, E × P) r (fun y : M ↦ (F y.val, (0 : P))) x :=
+    haug_at.contMDiffAt.comp x (contMDiff_subtypeVal (I := 𝓘(ℝ, E × P)) (U := M) x)
   exact haug_mdiff.congr_of_eventuallyEq hcoord
 
 private theorem hasDerivWithinAt_val_of_isMIntegralCurveOn_augField
@@ -267,7 +272,7 @@ private theorem hasDerivWithinAt_val_of_isMIntegralCurveOn_augField
   have hpush : IsMIntegralCurveOn (I := 𝓘(ℝ, E × P)) (Subtype.val ∘ γM)
       (fun z : E × P ↦ ((F z, (0 : P)) : TangentSpace 𝓘(ℝ, E × P) z)) s :=
     hγ.map_of_mfderiv_eq (f := (Subtype.val : M → E × P))
-      (fun _ _ ↦ (contMDiff_subtype_val (I := 𝓘(ℝ, E × P)) (U := M)).mdifferentiableAt one_ne_zero)
+      (fun _ _ ↦ (contMDiff_subtypeVal (I := 𝓘(ℝ, E × P)) (U := M)).mdifferentiableAt one_ne_zero)
       (fun r _ ↦ by
         rw [TauCeti.Manifold.mfderiv_subtype_val]
         exact TauCeti.Manifold.tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, E × P)) (γM r)
@@ -316,7 +321,7 @@ private theorem isMIntegralCurveOn_lift_augField {F : E × P → E} {Ω : Set (E
 private lemma snd_flowOf_augField {F : E × P → E} {Ω : Set (E × P)} {hΩ : IsOpen Ω}
     {t : ℝ} {x : E} {p : P} (ht : (t, x, p) ∈ parametricFlowDomain F hΩ) :
     (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (M := Opens.mk Ω hΩ) (parametricAugField F hΩ) t
-      ⟨(x, p), ht.1⟩).1.2 = p := by
+      ⟨(x, p), ht.1⟩).val.2 = p := by
   obtain ⟨γM, a, b, hγM, hγM0, h0ab, htab, heq⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (I := 𝓘(ℝ, E × P))
       (TauCeti.mem_flowDomain.mp ht.2)
@@ -352,7 +357,7 @@ theorem mem_domain_of_mem_parametricFlowDomain {F : E × P → E} {Ω : Set (E �
     (parametricFlow F hΩ t x p, p) ∈ Ω := by
   rw [← val_flowOf_augField ht]
   exact (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (M := Opens.mk Ω hΩ)
-    (parametricAugField F hΩ) t ⟨(x, p), ht.1⟩).2
+    (parametricAugField F hΩ) t ⟨(x, p), ht.1⟩).property
 
 /-- For fixed `(x, p)`, `{t | (t, x, p) ∈ ODE.parametricFlowDomain F hΩ}` is order-connected. -/
 theorem ordConnected_parametricFlowDomain_time (F : E × P → E) {Ω : Set (E × P)}
@@ -467,7 +472,7 @@ theorem mem_parametricFlowDomain_zero {F : E × P → E} {Ω : Set (E × P)} {h�
     (hF : ContDiffOn ℝ 1 F Ω) {z : E × P} (hz : z ∈ Ω) :
     ((0 : ℝ), z) ∈ parametricFlowDomain F hΩ := by
   have hvM := contMDiff_openSubmanifold_augField hΩ (by exact_mod_cast hF)
-  exact ⟨hz, TauCeti.mem_flowDomain_zero (I := 𝓘(ℝ, E × P)) hvM (⟨z, hz⟩ : Opens.mk Ω hΩ)⟩
+  exact ⟨hz, TauCeti.mem_flowDomain_zero (I := 𝓘(ℝ, E × P)) (hvM (⟨z, hz⟩ : Opens.mk Ω hΩ))⟩
 
 /-- Time-zero membership characterization in `ODE.parametricFlowDomain` for `C¹` fields. -/
 theorem mem_parametricFlowDomain_zero_iff {F : E × P → E} {Ω : Set (E × P)} {hΩ : IsOpen Ω}
@@ -493,12 +498,12 @@ theorem isOpen_parametricFlowDomain {F : E × P → E} {Ω : Set (E × P)} {hΩ 
     · rintro ⟨t, z, hz, hq⟩
       have hqt : t = q.1 := congrArg Prod.fst hq
       have hqz : (z : E × P) = q.2 := congrArg Prod.snd hq
-      have hzeq : z = ⟨q.2, hqz ▸ z.2⟩ := Subtype.ext hqz
-      exact ⟨hqz ▸ z.2, by rw [← hqt, ← hzeq]; exact hz⟩
+      have hzeq : z = ⟨q.2, hqz ▸ z.property⟩ := Subtype.ext hqz
+      exact ⟨hqz ▸ z.property, by rw [← hqt, ← hzeq]; exact hz⟩
     · rintro ⟨hq2, hq⟩
       exact ⟨q.1, ⟨q.2, hq2⟩, hq, rfl⟩
   rw [← himg]
-  exact (IsOpenMap.id.prodMap hΩ.isOpenMap_subtype_val) _ hflow_open
+  exact (IsOpenMap.id.prodMap hΩ.isOpenMap_subtypeVal) _ hflow_open
 
 /-- **Fixed-time openness**: for a `C¹` field `F` on open `Ω ⊆ E × P` and fixed `t : ℝ`,
 `ODE.parametricTimeDomain F hΩ t` is open in `E × P`. -/
@@ -525,10 +530,10 @@ theorem contDiffOn_parametricFlow {r : ℕ∞} (hr : 1 ≤ r) {F : E × P → E}
   have hfst_at :
       ContMDiffAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E × P)) 𝓘(ℝ, E) r
         (fun p : ℝ × M ↦ (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (M := M)
-          (parametricAugField F hΩ) p.1 p.2).1.1)
+          (parametricAugField F hΩ) p.1 p.2).val.1)
         (q₀.1, (⟨q₀.2, hq₀.1⟩ : M)) :=
     (ContinuousLinearMap.fst ℝ E P).contMDiffAt.comp (q₀.1, (⟨q₀.2, hq₀.1⟩ : M))
-      (contMDiff_subtype_val.contMDiffAt.comp (q₀.1, (⟨q₀.2, hq₀.1⟩ : M)) hflow_at)
+      (contMDiff_subtypeVal.contMDiffAt.comp (q₀.1, (⟨q₀.2, hq₀.1⟩ : M)) hflow_at)
   classical
   let θ₂ : E × P → M := fun z ↦ if h : z ∈ Ω then ⟨z, h⟩ else ⟨q₀.2, hq₀.1⟩
   let θ : ℝ × E × P → ℝ × M := fun q ↦ (q.1, θ₂ q.2)
@@ -547,12 +552,12 @@ theorem contDiffOn_parametricFlow {r : ℕ∞} (hr : 1 ≤ r) {F : E × P → E}
   have hcomp_prod :
       ContMDiffAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E × P)) 𝓘(ℝ, E) r
         ((fun p : ℝ × M ↦ (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (M := M)
-          (parametricAugField F hΩ) p.1 p.2).1.1) ∘ θ) q₀ :=
+          (parametricAugField F hΩ) p.1 p.2).val.1) ∘ θ) q₀ :=
     hfst_at.comp_of_eq (hθ.of_le (WithTop.coe_le_coe.mpr le_top : (r : ℕ∞ω) ≤ ∞)) hθ₀
   have hev :
       (fun q : ℝ × E × P ↦ parametricFlow F hΩ q.1 q.2.1 q.2.2) =ᶠ[𝓝 q₀]
         ((fun p : ℝ × M ↦ (TauCeti.flowOf (I := 𝓘(ℝ, E × P)) (M := M)
-          (parametricAugField F hΩ) p.1 p.2).1.1) ∘ θ) := by
+          (parametricAugField F hΩ) p.1 p.2).val.1) ∘ θ) := by
     filter_upwards [continuousAt_snd.preimage_mem_nhds (hΩ.mem_nhds hq₀.1)] with q (hq : q.2 ∈ Ω)
     dsimp only [Function.comp_apply, θ, θ₂]
     rw [dite_eq_left hq]
@@ -615,7 +620,7 @@ theorem eq_parametricFlow_of_hasDerivWithinAt {F : E × P → E} {Ω : Set (E ×
   have hagree : EqOn γM γmax (J ∩ Icc 0 Δ) :=
     (hγM_ic.mono inter_subset_right).eqOn_of_isPreconnected
       (hγmax_ic.mono inter_subset_left) (hJ_ord.inter ordConnected_Icc).isPreconnected
-      ⟨h0J, ⟨le_rfl, hΔ⟩⟩ (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
+      ⟨h0J, ⟨le_rfl, hΔ⟩⟩
       (fun _ _ ↦ hvM.contMDiffAt) (hγM0.trans hγmax0.symm)
   have hΔJ : Δ ∈ J := by
     by_contra hΔ_not

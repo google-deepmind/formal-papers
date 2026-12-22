@@ -52,6 +52,11 @@ majority-closure criterion for median graphs:
   `SimpleGraph.isMedianGraph_of_isometric_hypercubeGraph`,
   `SimpleGraph.Connected.isMedianGraph_of_dist_indexedHypercubeGraph`,
   `SimpleGraph.Connected.isMedianGraph_of_dist_hypercubeGraph`.
+
+## References
+
+* Vesna Iršič Chenoweth, Sandi Klavžar, Gregor Rus, Elif Tan, *Weighted Padovan graphs*,
+  arXiv:2409.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ theorem isInducedHypercube_iff {V : Type*} {G : SimpleGraph V} {m : ℕ} {s : Se
 theorem IsInducedHypercube.nonempty {V : Type*} {G : SimpleGraph V} {m : ℕ} {s : Set V}
     (h : G.IsInducedHypercube m s) : s.Nonempty := by
   obtain ⟨e⟩ := h
-  exact ⟨(e.symm (fun _ ↦ false)).1, (e.symm (fun _ ↦ false)).2⟩
+  exact ⟨(e.symm (fun _ ↦ false)).val, (e.symm (fun _ ↦ false)).property⟩
 
 /-- Every induced `m`-hypercube subset is finite. -/
 theorem IsInducedHypercube.finite {V : Type*} {G : SimpleGraph V} {m : ℕ} {s : Set V}
@@ -104,11 +109,11 @@ theorem isInducedHypercube_zero_iff {V : Type*} {G : SimpleGraph V} {s : Set V} 
   constructor
   · rintro ⟨e⟩
     let z₀ : Fin 0 → Bool := Fin.elim0
-    refine ⟨(e.symm z₀).1, Set.ext fun u ↦ ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩⟩
+    refine ⟨(e.symm z₀).val, Set.ext fun u ↦ ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩⟩
     · have hsub : e ⟨u, hu⟩ = z₀ := Subsingleton.elim _ _
       exact Set.mem_singleton_iff.mpr
         (congrArg Subtype.val (e.toEquiv.symm_apply_eq.mpr hsub.symm).symm)
-    · exact Set.mem_singleton_iff.mp hu ▸ (e.symm z₀).2
+    · exact Set.mem_singleton_iff.mp hu ▸ (e.symm z₀).property
   · rintro ⟨v, rfl⟩
     refine ⟨{
       toFun := fun _ ↦ Fin.elim0
@@ -117,7 +122,7 @@ theorem isInducedHypercube_zero_iff {V : Type*} {G : SimpleGraph V} {s : Set V} 
       right_inv := fun _ ↦ Subsingleton.elim _ _
       map_rel_iff' := fun {a b} ↦ by
         simp only [Equiv.coe_fn_mk, induce_adj, hypercubeGraph_adj, IsEmpty.exists_iff, false_iff]
-        rw [Set.mem_singleton_iff.mp a.2, Set.mem_singleton_iff.mp b.2]
+        rw [Set.mem_singleton_iff.mp a.property, Set.mem_singleton_iff.mp b.property]
         exact G.loopless.irrefl v }⟩
 
 /-- A subset `s` induces a `1`-dimensional hypercube if and only if `s = {u, v}` for an adjacent
@@ -132,7 +137,7 @@ theorem isInducedHypercube_one_iff {V : Type*} {G : SimpleGraph V} {s : Set V} :
       ⟨0, Bool.false_ne_true, fun j hj ↦ (hj (Subsingleton.elim j 0)).elim⟩
     let u := e.symm f₀
     let v := e.symm f₁
-    refine ⟨u.1, v.1, e.symm.map_rel_iff.mpr hadj_f, Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
+    refine ⟨u.val, v.val, e.symm.map_rel_iff.mpr hadj_f, Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
     · cases hb : e ⟨w, hw⟩ 0
       · have heq : (⟨w, hw⟩ : s) = u :=
           e.toEquiv.eq_symm_apply.mpr (funext fun i ↦ Subsingleton.elim i 0 ▸ hb)
@@ -141,13 +146,13 @@ theorem isInducedHypercube_one_iff {V : Type*} {G : SimpleGraph V} {s : Set V} :
           e.toEquiv.eq_symm_apply.mpr (funext fun i ↦ Subsingleton.elim i 0 ▸ hb)
         exact Set.mem_insert_iff.mpr (Or.inr (Set.mem_singleton_iff.mpr (congrArg Subtype.val heq)))
     · rcases Set.mem_insert_iff.mp hw with rfl | hw'
-      · exact u.2
-      · exact Set.mem_singleton_iff.mp hw' ▸ v.2
+      · exact u.property
+      · exact Set.mem_singleton_iff.mp hw' ▸ v.property
   · rintro ⟨u, v, huv, rfl⟩
     classical
     have hne : u ≠ v := huv.ne
     refine ⟨{
-      toFun := fun x _ ↦ decide (x.1 = v)
+      toFun := fun x _ ↦ decide (x.val = v)
       invFun := fun f ↦
         if f 0 then ⟨v, Set.mem_insert_of_mem u (Set.mem_singleton v)⟩
         else ⟨u, Set.mem_insert u {v}⟩
@@ -225,10 +230,10 @@ theorem card_inducedCubeFinset_eq_inducedCubeCount {V : Type*} [Fintype V] (G : 
   classical
   let eqv : {s : Finset V // s ∈ G.inducedCubeFinset m} ≃
       {s : Set V // G.IsInducedHypercube m s} :=
-    { toFun := fun s ↦ ⟨(s.1 : Set V), mem_inducedCubeFinset_iff.mp s.2⟩
-      invFun := fun s ↦ ⟨s.1.toFinset, mem_inducedCubeFinset_iff.mpr (by simpa using s.2)⟩
+    { toFun := fun s ↦ ⟨(s.val : Set V), mem_inducedCubeFinset_iff.mp s.property⟩
+      invFun := fun s ↦ ⟨s.val.toFinset, mem_inducedCubeFinset_iff.mpr (by simpa using s.property)⟩
       left_inv := fun s ↦ Subtype.ext (by ext x; simp)
-      right_inv := fun s ↦ Subtype.ext (Set.coe_toFinset s.1) }
+      right_inv := fun s ↦ Subtype.ext (Set.coe_toFinset s.val) }
   rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card, inducedCubeCount_def]
   exact Nat.card_congr eqv
 
@@ -237,9 +242,9 @@ theorem card_inducedCubeFinset_eq_inducedCubeCount {V : Type*} [Fintype V] (G : 
 theorem inducedCubeCount_zero {V : Type*} (G : SimpleGraph V) :
     G.inducedCubeCount 0 = Nat.card V := by
   let eqv : {s : Set V // G.IsInducedHypercube 0 s} ≃ V :=
-    { toFun := fun s ↦ (isInducedHypercube_zero_iff.mp s.2).choose
+    { toFun := fun s ↦ (isInducedHypercube_zero_iff.mp s.property).choose
       invFun := fun v ↦ ⟨{v}, isInducedHypercube_zero_iff.mpr ⟨v, rfl⟩⟩
-      left_inv := fun s ↦ Subtype.ext (isInducedHypercube_zero_iff.mp s.2).choose_spec.symm
+      left_inv := fun s ↦ Subtype.ext (isInducedHypercube_zero_iff.mp s.property).choose_spec.symm
       right_inv := fun v ↦ by
         have h : G.IsInducedHypercube 0 ({v} : Set V) := isInducedHypercube_zero_iff.mpr ⟨v, rfl⟩
         exact Set.singleton_eq_singleton_iff.mp
@@ -264,25 +269,26 @@ private lemma sym2_eq_of_pair_eq {V : Type*} {u v u' v' : V} (huv : u ≠ v)
 theorem inducedCubeCount_one {V : Type*} (G : SimpleGraph V) :
     G.inducedCubeCount 1 = Nat.card G.edgeSet := by
   let toEdge : {s : Set V // G.IsInducedHypercube 1 s} → G.edgeSet := fun s ↦
-    let h := isInducedHypercube_one_iff.mp s.2
+    let h := isInducedHypercube_one_iff.mp s.property
     ⟨s(h.choose, h.choose_spec.choose), (G.mem_edgeSet).mpr h.choose_spec.choose_spec.1⟩
   let fromEdge : G.edgeSet → {s : Set V // G.IsInducedHypercube 1 s} := fun e ↦
-    ⟨{x : V | x ∈ e.1}, by
+    ⟨{x : V | x ∈ e.val}, by
       obtain ⟨e, he⟩ := e
       induction e using Sym2.inductionOn with
-      | hf u v =>
+      | mk u v =>
         exact isInducedHypercube_one_iff.mpr ⟨u, v, (G.mem_edgeSet).mp he, by ext x; simp⟩⟩
   have hleft : Function.LeftInverse fromEdge toEdge := fun s ↦ Subtype.ext <| by
-    refine Eq.trans ?_ (isInducedHypercube_one_iff.mp s.2).choose_spec.choose_spec.2.symm
+    refine Eq.trans ?_ (isInducedHypercube_one_iff.mp s.property).choose_spec.choose_spec.2.symm
     ext x; simp [fromEdge, toEdge]
   have hright : Function.RightInverse fromEdge toEdge := fun ⟨e, he⟩ ↦ Subtype.ext <| by
     induction e using Sym2.inductionOn with
-    | hf u v =>
+    | mk u v =>
       have hspec :=
-        (isInducedHypercube_one_iff.mp (fromEdge ⟨s(u, v), he⟩).2).choose_spec.choose_spec
+        (isInducedHypercube_one_iff.mp (fromEdge ⟨s(u, v), he⟩).property).choose_spec.choose_spec
       have hset : ({u, v} : Set V) =
-          {(isInducedHypercube_one_iff.mp (fromEdge ⟨s(u, v), he⟩).2).choose,
-           (isInducedHypercube_one_iff.mp (fromEdge ⟨s(u, v), he⟩).2).choose_spec.choose} := by
+          {(isInducedHypercube_one_iff.mp (fromEdge ⟨s(u, v), he⟩).property).choose,
+           (isInducedHypercube_one_iff.mp
+             (fromEdge ⟨s(u, v), he⟩).property).choose_spec.choose} := by
         ext x; simpa [fromEdge] using Set.ext_iff.mp hspec.2 x
       exact (sym2_eq_of_pair_eq ((G.mem_edgeSet).mp he).ne hset).symm
   exact Nat.card_congr ⟨toEdge, fromEdge, hleft, hright⟩
@@ -320,8 +326,8 @@ theorem isIndContained_hypercubeGraph_iff_inducedCubeCount_pos {V : Type*} [Fini
 theorem Iso.inducedCubeCount_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (m : ℕ) : G.inducedCubeCount m = H.inducedCubeCount m := by
   let eqv : {s : Set V // G.IsInducedHypercube m s} ≃ {t : Set W // H.IsInducedHypercube m t} :=
-    { toFun := fun s ↦ ⟨e '' s.1, e.isInducedHypercube_image_iff.mpr s.2⟩
-      invFun := fun t ↦ ⟨e.symm '' t.1, e.symm.isInducedHypercube_image_iff.mpr t.2⟩
+    { toFun := fun s ↦ ⟨e '' s.val, e.isInducedHypercube_image_iff.mpr s.property⟩
+      invFun := fun t ↦ ⟨e.symm '' t.val, e.symm.isInducedHypercube_image_iff.mpr t.property⟩
       left_inv := fun s ↦ Subtype.ext (by dsimp only; rw [Set.image_image]; simp)
       right_inv := fun t ↦ Subtype.ext (by dsimp only; rw [Set.image_image]; simp) }
   exact Nat.card_congr eqv
@@ -526,17 +532,17 @@ private noncomputable def subcubeVertsIsoHypercubeGraph {n m : ℕ} (c : Subcube
   have hcard : Fintype.card hc.freeFinset = Fintype.card (Fin m) := by
     rw [Fintype.card_coe, hc.card_freeFinset, hdim, Fintype.card_fin]
   let σ : hc.freeFinset ≃ Fin m := Fintype.equivOfCardEq hcard
-  let toFun : c.verts → (Fin m → Bool) := fun y i ↦ y.1 (σ.symm i).1
+  let toFun : c.verts → (Fin m → Bool) := fun y i ↦ y.val (σ.symm i).val
   let invFun : (Fin m → Bool) → c.verts := fun x ↦
     ⟨fun k ↦ if hk : k ∈ hc.freeFinset then x (σ ⟨k, hk⟩) else c.lowerVertex k, fun k b hck ↦ by
       have hnk : k ∉ hc.freeFinset := by simp [Subcube.mem_freeFinset_iff, hck]
       simp [hnk, hck]⟩
-  have hmem_free : ∀ {y₁ y₂ : c.verts} {k : Fin n}, y₁.1 k ≠ y₂.1 k → k ∈ hc.freeFinset :=
+  have hmem_free : ∀ {y₁ y₂ : c.verts} {k : Fin n}, y₁.val k ≠ y₂.val k → k ∈ hc.freeFinset :=
     fun {y₁ y₂ k} hk ↦ by
       by_contra hnk
       cases hck : c k with
       | none => exact hnk ((Subcube.mem_freeFinset_iff hc).mpr hck)
-      | some b => exact hk ((y₁.2 k b hck).trans (y₂.2 k b hck).symm)
+      | some b => exact hk ((y₁.property k b hck).trans (y₂.property k b hck).symm)
   refine
     { toFun := toFun
       invFun := invFun
@@ -546,20 +552,20 @@ private noncomputable def subcubeVertsIsoHypercubeGraph {n m : ℕ} (c : Subcube
         · simp
         · cases hck : c k with
           | none => exact (hk ((Subcube.mem_freeFinset_iff hc).mpr hck)).elim
-          | some b => rw [Subcube.lowerVertex_apply, hck, Option.getD_some, y.2 k b hck]
-      right_inv := fun x ↦ funext fun i ↦ by dsimp only [toFun, invFun]; simp [(σ.symm i).2]
+          | some b => rw [Subcube.lowerVertex_apply, hck, Option.getD_some, y.property k b hck]
+      right_inv := fun x ↦ funext fun i ↦ by dsimp only [toFun, invFun]; simp [(σ.symm i).property]
       map_rel_iff' := fun {y₁ y₂} ↦ by
         simp only [Equiv.coe_fn_mk, induce_adj, hypercubeGraph_adj_iff_existsUnique]
         constructor
         · rintro ⟨i, hne, huniq⟩
-          refine ⟨(σ.symm i).1, hne, fun k hk ↦ ?_⟩
+          refine ⟨(σ.symm i).val, hne, fun k hk ↦ ?_⟩
           have hσ := huniq (σ ⟨k, hmem_free hk⟩) (by simpa [toFun] using hk)
           have hsub : (⟨k, hmem_free hk⟩ : hc.freeFinset) = σ.symm i := by
             rw [← hσ, σ.symm_apply_apply]
           exact congrArg Subtype.val hsub
         · rintro ⟨k, hne, huniq⟩
           refine ⟨σ ⟨k, hmem_free hne⟩, by simpa [toFun] using hne, fun j hj ↦ ?_⟩
-          have hsub : σ.symm j = ⟨k, hmem_free hne⟩ := Subtype.ext (huniq (σ.symm j).1 hj)
+          have hsub : σ.symm j = ⟨k, hmem_free hne⟩ := Subtype.ext (huniq (σ.symm j).val hj)
           rw [← hsub, σ.apply_symm_apply] }
 
 /-- A subset `s : Set (Fin n → Bool)` is an induced `m`-hypercube in `hypercubeGraph n` if and only
@@ -579,7 +585,7 @@ theorem isInducedHypercube_hypercubeGraph_iff {n m : ℕ} {s : Set (Fin n → Bo
     refine ⟨Subcube.ofVertexFinset b₀ F, hdim, Set.ext fun y ↦ ?_⟩
     rw [Subcube.mem_verts_ofVertexFinset_iff]
     have hrange : Set.range φ = s := Set.ext fun z ↦
-      ⟨fun ⟨x, hx⟩ ↦ hx ▸ (e.symm x).2,
+      ⟨fun ⟨x, hx⟩ ↦ hx ▸ (e.symm x).property,
        fun hz ↦ ⟨e ⟨z, hz⟩, congrArg Subtype.val (e.symm_apply_apply ⟨z, hz⟩)⟩⟩
     rw [← hrange, Set.mem_range]
     constructor
@@ -626,7 +632,7 @@ theorem inducedCubeCount_hypercubeGraph (n m : ℕ) :
   classical
   have hbij : Function.Bijective
       (fun c : {c : Subcube (Fin n) // c.dim = m} ↦
-        (⟨c.1.verts, isInducedHypercube_hypercubeGraph_iff.mpr ⟨c.1, c.2, rfl⟩⟩ :
+        (⟨c.val.verts, isInducedHypercube_hypercubeGraph_iff.mpr ⟨c.val, c.property, rfl⟩⟩ :
           {s : Set (Fin n → Bool) // (hypercubeGraph n).IsInducedHypercube m s})) :=
     ⟨fun _ _ h ↦ Subtype.ext (Subcube.verts_injective (congrArg Subtype.val h)),
      fun ⟨_, hs⟩ ↦ let ⟨c, hd, hv⟩ := isInducedHypercube_hypercubeGraph_iff.mp hs
@@ -936,14 +942,14 @@ private lemma cornerPath_dist_two :
 /-- Inclusion `Subtype.val : cornerPathSet → (Fin 2 → Bool)` is an extended-distance isometry from
 `(hypercubeGraph 2).induce cornerPathSet` into `hypercubeGraph 2`. -/
 theorem edist_induce_cornerPathSet_eq (u v : cornerPathSet) :
-    ((hypercubeGraph 2).induce cornerPathSet).edist u v = (hypercubeGraph 2).edist u.1 v.1 := by
+    ((hypercubeGraph 2).induce cornerPathSet).edist u v = (hypercubeGraph 2).edist u.val v.val := by
   refine le_antisymm ?_ ((Embedding.induce cornerPathSet).toHom.edist_le u v)
   by_cases huv : u = v
   · subst huv; simp
-  · by_cases hadj : (hypercubeGraph 2).Adj u.1 v.1
+  · by_cases hadj : (hypercubeGraph 2).Adj u.val v.val
     · have hadj_ind : ((hypercubeGraph 2).induce cornerPathSet).Adj u v := hadj
       rw [edist_eq_one_iff_adj.mpr hadj_ind, edist_eq_one_iff_adj.mpr hadj]
-    · obtain ⟨h₁, h₂, hd2⟩ := cornerPath_dist_two u.1 v.1 u.2 v.2
+    · obtain ⟨h₁, h₂, hd2⟩ := cornerPath_dist_two u.val v.val u.property v.property
         (fun h ↦ huv (Subtype.ext h)) (mt hypercubeGraph_adj_iff_hammingDist_eq_one.mpr hadj)
       let mid : cornerPathSet := ⟨fun i ↦ decide (i = 0), Or.inl rfl⟩
       have hadj_u : ((hypercubeGraph 2).induce cornerPathSet).Adj u mid :=
@@ -1011,11 +1017,11 @@ private lemma puncturedCubeSix_dist_three :
 into `hypercubeGraph 3`. -/
 theorem edist_induce_puncturedCubeSixSet_eq (u v : puncturedCubeSixSet) :
     ((hypercubeGraph 3).induce puncturedCubeSixSet).edist u v =
-      (hypercubeGraph 3).edist u.1 v.1 := by
+      (hypercubeGraph 3).edist u.val v.val := by
   refine le_antisymm ?_ ((Embedding.induce puncturedCubeSixSet).toHom.edist_le u v)
   rw [edist_hypercubeGraph]
   have hex : ∃ w : ((hypercubeGraph 3).induce puncturedCubeSixSet).Walk u v,
-      w.length = hammingDist u.1 v.1 := by
+      w.length = hammingDist u.val v.val := by
     obtain ⟨u, hu⟩ := u; obtain ⟨v, hv⟩ := v
     by_cases huv : u = v
     · subst huv; exact ⟨.nil, by simp⟩
@@ -1056,14 +1062,14 @@ private def unitThree (j : Fin 3) : puncturedCubeSixSet :=
     · exact ⟨fun h ↦ by simpa using congrFun h 2, fun h ↦ by simpa using congrFun h 0⟩⟩
 
 private lemma median_unitThree :
-    Subcube.median (unitThree 0).1 (unitThree 1).1 (unitThree 2).1 = fun _ ↦ false := by
+    Subcube.median (unitThree 0).val (unitThree 1).val (unitThree 2).val = fun _ ↦ false := by
   ext i; fin_cases i <;> rfl
 
 /-- Sharpness of majority closure in Mulder's theorem: `puncturedCubeSixSet` is not closed under
 coordinatewise `Bool.median3`. -/
 theorem not_isMedianClosed_puncturedCubeSixSet :
     ¬ Subcube.IsMedianClosed puncturedCubeSixSet := fun hclosed ↦
-  (hclosed (unitThree 0).2 (unitThree 1).2 (unitThree 2).2).1 median_unitThree
+  (hclosed (unitThree 0).property (unitThree 1).property (unitThree 2).property).1 median_unitThree
 
 /-- Sharpness of majority closure in Mulder's theorem: despite embedding isometrically into
 `hypercubeGraph 3`, `(hypercubeGraph 3).induce puncturedCubeSixSet` ($C_6$) is not a median
@@ -1074,14 +1080,15 @@ theorem not_isMedianGraph_induce_puncturedCubeSixSet :
   obtain ⟨m, hm, -⟩ :=
     (PaperLib.SimpleGraph.isMedianGraph_iff _).mp hG |>.2 (unitThree 0) (unitThree 1) (unitThree 2)
   have hdist : ∀ a b : puncturedCubeSixSet,
-      ((hypercubeGraph 3).induce puncturedCubeSixSet).dist a b = hammingDist a.1 b.1 := fun a b ↦ by
+      ((hypercubeGraph 3).induce puncturedCubeSixSet).dist a b = hammingDist a.val b.val :=
+          fun a b ↦ by
     have hed := edist_induce_puncturedCubeSixSet_eq a b
     rw [edist_hypercubeGraph] at hed
     exact (congrArg ENat.toNat hed).trans (ENat.toNat_natCast _)
   rw [PaperLib.SimpleGraph.isMedian_iff, hdist, hdist, hdist, hdist, hdist, hdist, hdist, hdist,
     hdist, ← Subcube.mem_hammingInterval_iff, ← Subcube.mem_hammingInterval_iff,
     ← Subcube.mem_hammingInterval_iff, Subcube.mem_hammingInterval_inter_iff_eq_median] at hm
-  exact m.2.1 (hm.trans median_unitThree)
+  exact m.property.1 (hm.trans median_unitThree)
 
 end Witnesses
 

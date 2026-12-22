@@ -1,13 +1,13 @@
 module
 
+public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import PaperLib.Analysis.HarmonicMapping.Elliptic
 public import PaperLib.Analysis.UnivalentFunctions.CloseToConvex
 public import TauCeti.Analysis.Complex.Conformal.Hyperbolic.Length
-public import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+public import TauCeti.Analysis.Normed.Group.LocallyBounded
 public import TauCeti.MeasureTheory.Integral.PolarCoord
 
 import PaperLib.Analysis.Complex.UnivalentDistortion.ConvexUnivalence
-import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Complex.Conformal.Hyperbolic.Density
@@ -58,11 +58,15 @@ hyperbolic-length, polar-integration, and harmonic gradient-estimate libraries:
 * `Complex.equicontinuousOn_of_isLocallyBoundedOn_harmonicOnNhd`,
   `Complex.isCompact_closure_range_of_isLocallyBoundedOn_harmonicOnNhd`,
   `Complex.isCompact_closure_range_iff_isLocallyBoundedOn_harmonicOnNhd`,
-  `Complex.harmonicOnNhd_complex_of_tendstoLocallyUniformlyOn`,
   `Complex.exists_subseq_tendstoLocallyUniformlyOn_harmonicOnNhd`: harmonic Montel normal-family
   theorems.
 * `Complex.setIntegral_complexJacobian_closedBall`, `Complex.setIntegral_complexJacobian_ball`:
   polar complex-Jacobian area integrals on closed and open discs.
+
+## References
+
+* B. K. Chinahara, P. Gochhayat, S. Maharana, *A subclass of harmonic univalent mappings with a
+  restricted analytic part*, arXiv:1809.05251 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -477,7 +481,7 @@ theorem isCompact_closure_range_of_isLocallyBoundedOn_harmonicOnNhd {ι : Type*}
     exact (equicontinuous_restrict_iff F).mpr
       (equicontinuousOn_of_isLocallyBoundedOn_harmonicOnNhd hΩ hF hb)
   refine ArzelaAscoli.isCompact_closure_range_of_equicontinuous heq fun x ↦ ?_
-  obtain ⟨C, hC⟩ := hb.exists_forall_norm_le x.2
+  obtain ⟨C, hC⟩ := hb.exists_forall_norm_le x.property
   refine ⟨closedBall 0 C, isCompact_closedBall _ _, fun i ↦ ?_⟩
   simpa [hf i, mem_closedBall, dist_zero_right] using hC i
 
@@ -488,39 +492,9 @@ theorem isCompact_closure_range_iff_isLocallyBoundedOn_harmonicOnNhd {ι : Type*
     (hΩ : IsOpen Ω) {F : ι → ℂ → ℂ} {f : ι → C(Ω, ℂ)}
     (hF : ∀ i, HarmonicOnNhd (F i) Ω) (hf : ∀ i, ⇑(f i) = Ω.domRestrict (F i)) :
     IsCompact (closure (Set.range f)) ↔ TauCeti.IsLocallyBoundedOn F Ω :=
-  ⟨TauCeti.isLocallyBoundedOn_of_isCompact_closure_range hf,
+  ⟨fun h ↦ TauCeti.isLocallyBoundedOn_of_totallyBounded_range hf
+      (h.totallyBounded.subset subset_closure),
     fun hb ↦ isCompact_closure_range_of_isLocallyBoundedOn_harmonicOnNhd hΩ hF hb hf⟩
-
-/-- **Locally uniform limits of complex-valued planar harmonic mappings are harmonic.** -/
-theorem harmonicOnNhd_complex_of_tendstoLocallyUniformlyOn {ι : Type*} {p : Filter ι} [p.NeBot]
-    {Ω : Set ℂ} (hΩ : IsOpen Ω) {F : ι → ℂ → ℂ} {g : ℂ → ℂ}
-    (hF : ∀ᶠ i in p, HarmonicOnNhd (F i) Ω)
-    (hlim : TendstoLocallyUniformlyOn F g p Ω) :
-    HarmonicOnNhd g Ω := by
-  have hre_harm : ∀ᶠ i in p, HarmonicOnNhd (fun z ↦ (F i z).re) Ω :=
-    hF.mono fun i hi ↦ hi.comp_CLM reCLM
-  have him_harm : ∀ᶠ i in p, HarmonicOnNhd (fun z ↦ (F i z).im) Ω :=
-    hF.mono fun i hi ↦ hi.comp_CLM imCLM
-  have hre_lim : TendstoLocallyUniformlyOn (fun i z ↦ (F i z).re) (fun z ↦ (g z).re) p Ω :=
-    reCLM.uniformContinuous.comp_tendstoLocallyUniformlyOn hlim
-  have him_lim : TendstoLocallyUniformlyOn (fun i z ↦ (F i z).im) (fun z ↦ (g z).im) p Ω :=
-    imCLM.uniformContinuous.comp_tendstoLocallyUniformlyOn hlim
-  have hre : HarmonicOnNhd (fun z ↦ (g z).re) Ω :=
-    TauCeti.harmonicOnNhd_of_tendstoLocallyUniformlyOn hΩ hre_harm hre_lim
-  have him : HarmonicOnNhd (fun z ↦ (g z).im) Ω :=
-    TauCeti.harmonicOnNhd_of_tendstoLocallyUniformlyOn hΩ him_harm him_lim
-  have hre_c : HarmonicOnNhd (fun z ↦ ((g z).re : ℂ)) Ω := hre.comp_CLM ofRealCLM
-  have him_c : HarmonicOnNhd (fun z ↦ ((g z).im : ℂ)) Ω := him.comp_CLM ofRealCLM
-  let mulICLM : ℂ →L[ℝ] ℂ := ContinuousLinearMap.mulLeftRight ℝ ℂ I 1
-  have him_eq : ((mulICLM : ℂ → ℂ) ∘ fun z ↦ ((g z).im : ℂ)) = fun z ↦ I * ((g z).im : ℂ) := by
-    funext z
-    simp [mulICLM]
-  have him_I : HarmonicOnNhd (fun z ↦ I * ((g z).im : ℂ)) Ω :=
-    him_eq ▸ him_c.comp_CLM mulICLM
-  have hsum : (fun z ↦ ((g z).re : ℂ) + I * ((g z).im : ℂ)) = g :=
-    funext fun z ↦ by rw [mul_comm I, re_add_im]
-  rw [← hsum]
-  exact hre_c.add him_I
 
 /-- **Montel's selection theorem for planar harmonic mappings:** every locally bounded sequence of
 harmonic mappings `F : ℕ → ℂ → ℂ` on an open set `Ω ⊆ ℂ` admits a subsequence converging locally
@@ -538,11 +512,11 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_harmonicOnNhd {Ω : Set ℂ} (h�
   let g : ℂ → ℂ := fun z ↦ if hz : z ∈ Ω then a ⟨z, hz⟩ else 0
   have hlim : (g ∘ (Subtype.val : Ω → ℂ)) = fun x : Ω ↦ a x := by
     funext x
-    simp [g, x.2]
+    simp [g, x.property]
   have hconvOn : TendstoLocallyUniformlyOn (fun n ↦ F (φ n)) g atTop Ω := by
     rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe, hlim]
     exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.mp hconv
-  exact ⟨φ, g, hφ, harmonicOnNhd_complex_of_tendstoLocallyUniformlyOn hΩ
+  exact ⟨φ, g, hφ, TauCeti.harmonicOnNhd_of_tendstoLocallyUniformlyOn hΩ
     (Eventually.of_forall fun n ↦ hF (φ n)) hconvOn, hconvOn⟩
 
 end HarmonicMontel
@@ -563,7 +537,7 @@ theorem setIntegral_complexJacobian_closedBall {f : ℂ → ℂ} {z₀ : ℂ} {R
     ext z
     simp [mem_closedBall, dist_eq_norm, norm_nonneg]
   have hpol := TauCeti.integral_annulus_eq_integral_circleMap (f := complexJacobian f)
-    (z₀ := z₀) le_rfl hR (by rwa [hann])
+    (z₀ := z₀) le_rfl hR (hann.symm ▸ hcont.integrableOn_compact (isCompact_closedBall z₀ R))
   rw [hann] at hpol
   simpa only [smul_eq_mul] using hpol
 
@@ -578,7 +552,7 @@ theorem setIntegral_complexJacobian_ball {f : ℂ → ℂ} {z₀ : ℂ} {R : ℝ
   let g : ℂ → ℝ := (ball z₀ R).indicator (complexJacobian f)
   have hg_tr : Integrable (fun z : ℂ ↦ g (z₀ + z)) volume :=
     (hint.integrable_indicator measurableSet_ball).comp_add_left z₀
-  have hp := hg_tr.comp_complexPolarCoord_symm
+  have hp := TauCeti.integrableOn_comp_complexPolarCoord_symm_iff.mpr hg_tr
   have htot : (∫ z in ball z₀ R, complexJacobian f z) =
       ∫ p in _root_.polarCoord.target, p.1 • g (z₀ + Complex.polarCoord.symm p) := by
     rw [← integral_indicator measurableSet_ball, ← integral_add_left_eq_self g z₀,

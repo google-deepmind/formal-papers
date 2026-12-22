@@ -190,7 +190,7 @@ theorem tensorRetraction_def :
 theorem tensorRetraction_tmul (s : S) (m : M) :
     tensorRetraction R S M (s ⊗ₜ[R] m) = retraction R S s • m := by
   simp only [tensorRetraction_def, LinearMap.comp_apply, LinearMap.rTensor_tmul,
-    LinearEquiv.coe_coe, _root_.TensorProduct.lid_tmul]
+    LinearEquiv.coe_toLinearMap, _root_.TensorProduct.lid_tmul]
 
 /-- `tensorRetraction R S M` evaluates to `m` on `(1 : S) ⊗ₜ[R] m`. -/
 @[grind =]

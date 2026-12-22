@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Algebra.NonAssociative.BaricAlgebra
+public import PaperLib.Algebra.NonAssociative.FourAlgebra.Basic
 public import PaperLib.Topology.ContinuousMap.Ideals.Basic
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.Algebra.Module.Submodule.Ker
@@ -23,8 +24,8 @@ results in this module are proved unconditionally under standard Lean axioms (`p
 
 ## Main definitions
 
-* `NonAssocRing.IsFourAlgebra`: predicate asserting that a commutative non-associative $K$-algebra
-  satisfies $(x^2)^2 = 0$ for all $x$.
+* `NonAssocRing.IsFourAlgebra`: compatibility alias for `FourAlgebra.IsFourAlgebra` on
+  commutative non-associative rings (`(x^2)^2 = 0` for all $x$).
 * `NonAssocRing.IsBernsteinWeight`: predicate asserting that a nonzero weight homomorphism
   $\omega : A \toₙₐ[K] K$ satisfies $(a^2)^2 = \omega(a)^2 a^2$ for all $a \in A$.
 * `NonAssocRing.IsNormalBernsteinWeight`: predicate asserting that a nonzero weight homomorphism
@@ -62,6 +63,8 @@ results in this module are proved unconditionally under standard Lean axioms (`p
   Springer-Verlag, Berlin, 1992, `doi:10.1007/978-3-642-76211-6`.
 * H. Guzzo Jr. and A. Behn, *Solvability of a commutative algebra which satisfies $(x^2)^2 = 0$*,
   Comm. Algebra **42** (2014), 417–422.
+* G. Militaru, *On the structure and classification of Bernstein algebras*, arXiv:2203.13627
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -70,24 +73,26 @@ Bernstein algebra, normal Bernstein algebra, baric algebra, 4-algebra, non-assoc
 
 public section
 
+open scoped NonUnitalAlgEquiv
+
 namespace NonAssocRing
 
 /-! ### Commutative 4-algebras -/
 
 /-- A commutative non-associative ring `A` is a *4-algebra* if `(x * x) * (x * x) = 0` for
-every `x : A`. -/
-def IsFourAlgebra (A : Type*) [NonUnitalNonAssocCommRing A] : Prop :=
-  ∀ x : A, (x * x) * (x * x) = 0
+every `x : A`. Compatibility alias for `FourAlgebra.IsFourAlgebra`. -/
+abbrev IsFourAlgebra (A : Type*) [NonUnitalNonAssocCommRing A] : Prop :=
+  FourAlgebra.IsFourAlgebra A
 
 /-- Characterization of a 4-algebra by the fourth-power vanishing identity. -/
 theorem isFourAlgebra_iff (A : Type*) [NonUnitalNonAssocCommRing A] :
     IsFourAlgebra A ↔ ∀ x : A, (x * x) * (x * x) = 0 :=
-  Iff.rfl
+  ⟨fun h ↦ h.sq_sq_zero, fun h ↦ ⟨mul_comm, h⟩⟩
 
 /-- Every element of a 4-algebra satisfies `(x * x) * (x * x) = 0`. -/
 theorem IsFourAlgebra.sq_sq {A : Type*} [NonUnitalNonAssocCommRing A]
     (h : IsFourAlgebra A) (x : A) : (x * x) * (x * x) = 0 :=
-  h x
+  h.sq_sq_zero x
 
 /-! ### Bernstein algebras and normal Bernstein algebras -/
 
@@ -315,11 +320,12 @@ instance baricKer.instNonUnitalNonAssocCommRing [NonUnitalNonAssocCommRing A] [M
 
 /-- The bar-ideal of a Bernstein algebra is a commutative 4-algebra. -/
 theorem IsBernsteinWeight.baricKer_isFourAlgebra [NonUnitalNonAssocCommRing A] [Module K A]
-    {ω : A →ₙₐ[K] K} (hω : IsBernsteinWeight ω) : IsFourAlgebra (baricKer ω) := by
-  intro x
-  apply Subtype.ext
-  change ((x : A) * (x : A)) * ((x : A) * (x : A)) = 0
-  rw [hω.sq_sq (x : A), mem_baricKer.mp x.2, sq, zero_mul, zero_smul]
+    {ω : A →ₙₐ[K] K} (hω : IsBernsteinWeight ω) : IsFourAlgebra (baricKer ω) where
+  mul_comm x y := mul_comm x y
+  sq_sq_zero x := by
+    apply Subtype.ext
+    change ((x : A) * (x : A)) * ((x : A) * (x : A)) = 0
+    rw [hω.sq_sq (x : A), mem_baricKer.mp x.property, sq, zero_mul, zero_smul]
 
 end BaricKer
 
@@ -477,7 +483,7 @@ instance instEquivLike : EquivLike (BaricEquiv ωA ωB) A B where
     congr
 
 /-- `BaricEquiv` satisfies `NonUnitalAlgEquivClass`. -/
-instance instNonUnitalAlgEquivClass : NonUnitalAlgEquivClass (BaricEquiv ωA ωB) K A B where
+instance instNonUnitalAlgEquivClass : AlgEquivClass (BaricEquiv ωA ωB) K A B where
   map_mul f := f.map_mul'
   map_add f := f.map_add'
   map_smulₛₗ f := f.map_smul'

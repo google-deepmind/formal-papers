@@ -68,7 +68,8 @@ private lemma exists_eq_parabolicUnitDiscAut_of_comm {β₀ : ℝ} (hβ₀ : β�
         Equiv.Perm.mul_apply, hg₀_1] at hc
       have hc_val := congrArg Subtype.val hc
       rw [coe_unitDiscAutBoundaryPerm_apply] at hc_val
-      have heq1 := (hfix_g₀ _ (sphere_subset_closedBall (unitDiscAutBoundaryPerm h 1).2)).mp hc_val
+      have heq1 := (hfix_g₀ _ (sphere_subset_closedBall
+          (unitDiscAutBoundaryPerm h 1).property)).mp hc_val
       exact Circle.ext heq1
     rcases trichotomy_of_ne_one hh1 with hell | hhyp | hpar
     · obtain ⟨z₀, hz₀⟩ := isEllipticUnitDiscAut_iff.mp hell
@@ -91,9 +92,9 @@ private lemma exists_eq_parabolicUnitDiscAut_of_comm {β₀ : ℝ} (hβ₀ : β�
         rw [← hg₀_1]
         exact (unitDiscAutBoundaryPerm (parabolicUnitDiscAut β₀)).injective.ne hw₂_ne1
       have hw₂'_eq_w₂ : w₂' = w₂ := by
-        have hw₂_c := (hfix_h (w₂ : ℂ) (sphere_subset_closedBall w₂.2)).mp
+        have hw₂_c := (hfix_h (w₂ : ℂ) (sphere_subset_closedBall w₂.property)).mp
           (by simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hw₂_fix)
-        have hw₂'_c := (hfix_h (w₂' : ℂ) (sphere_subset_closedBall w₂'.2)).mp
+        have hw₂'_c := (hfix_h (w₂' : ℂ) (sphere_subset_closedBall w₂'.property)).mp
           (by simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hw₂'_fix_h)
         rcases hw₂_c with h1 | h1
         · rcases hw₂'_c with h2 | h2
@@ -116,7 +117,8 @@ private lemma exists_eq_parabolicUnitDiscAut_of_comm {β₀ : ℝ} (hβ₀ : β�
           · exact Circle.ext (h2.trans h1.symm)
       have hw₂_g₀ : unitDiscAutFormula (parabolicUnitDiscAut β₀) (w₂ : ℂ) = (w₂ : ℂ) := by
         simpa [w₂', coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hw₂'_eq_w₂
-      exact hw₂_ne1 (Circle.ext ((hfix_g₀ (w₂ : ℂ) (sphere_subset_closedBall w₂.2)).mp hw₂_g₀))
+      exact hw₂_ne1 (Circle.ext ((hfix_g₀ (w₂ : ℂ)
+          (sphere_subset_closedBall w₂.property)).mp hw₂_g₀))
     · obtain ⟨β, _, hβ_eq⟩ := exists_eq_parabolicUnitDiscAut_of_fixes_one hpar hh_fix1
       exact ⟨β, hβ_eq⟩
 
@@ -606,7 +608,7 @@ private lemma exists_eq_unitDiscAutOfPosMultiplier_of_comm {d₀ : ℝ} (hd₀ :
       Equiv.Perm.mul_apply, hg₀_1] at hc
     exact hc
   have hw₁_or : (w₁ : ℂ) = 1 ∨ (w₁ : ℂ) = -1 :=
-    (hfix_g₀ (w₁ : ℂ) (sphere_subset_closedBall w₁.2)).mp
+    (hfix_g₀ (w₁ : ℂ) (sphere_subset_closedBall w₁.property)).mp
       (by simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hw₁_fix)
   have hderiv_eq : deriv (unitDiscAutFormula g₀) (w₁ : ℂ) = (d₀ : ℂ) := by
     have hd_mul := congrArg (fun e ↦ deriv (unitDiscAutFormula e) 1) hcomm
@@ -638,7 +640,7 @@ private lemma exists_eq_unitDiscAutOfPosMultiplier_of_comm {d₀ : ℝ} (hd₀ :
       Equiv.Perm.mul_apply, hg₀_neg1] at hc
     exact hc
   have hw₂_or : (w₂ : ℂ) = 1 ∨ (w₂ : ℂ) = -1 :=
-    (hfix_g₀ (w₂ : ℂ) (sphere_subset_closedBall w₂.2)).mp
+    (hfix_g₀ (w₂ : ℂ) (sphere_subset_closedBall w₂.property)).mp
       (by simpa [coe_unitDiscAutBoundaryPerm_apply] using congrArg Subtype.val hw₂_fix)
   have h1_ne_neg1 : (1 : Circle) ≠ -1 := fun h12 ↦ by
     have hc := congrArg Subtype.val h12
@@ -971,13 +973,13 @@ private lemma isHermanRing_of_isHyperbolicUnitDiscAut_deck {E : Set (OnePoint �
   obtain ⟨_, hfix_conj⟩ := isHyperbolicUnitDiscAut_unitDiscAutOfPosMultiplier hd_conj hd_conj_ne1
   have heF'_1_or : (unitDiscAutBoundaryPerm e_F' 1 : ℂ) = 1 ∨
       (unitDiscAutBoundaryPerm e_F' 1 : ℂ) = -1 := by
-    apply (hfix_conj _ (sphere_subset_closedBall (unitDiscAutBoundaryPerm e_F' 1).2)).mp
+    apply (hfix_conj _ (sphere_subset_closedBall (unitDiscAutBoundaryPerm e_F' 1).property)).mp
     rw [← hconj_gen, ← coe_unitDiscAutBoundaryPerm_apply, ← Equiv.Perm.mul_apply,
       ← unitDiscAutBoundaryPerm_mul, inv_mul_cancel_right, unitDiscAutBoundaryPerm_mul,
       Equiv.Perm.mul_apply, hgen_1]
   have heF'_neg1_or : (unitDiscAutBoundaryPerm e_F' (-1) : ℂ) = 1 ∨
       (unitDiscAutBoundaryPerm e_F' (-1) : ℂ) = -1 := by
-    apply (hfix_conj _ (sphere_subset_closedBall (unitDiscAutBoundaryPerm e_F' (-1)).2)).mp
+    apply (hfix_conj _ (sphere_subset_closedBall (unitDiscAutBoundaryPerm e_F' (-1)).property)).mp
     rw [← hconj_gen, ← coe_unitDiscAutBoundaryPerm_apply, ← Equiv.Perm.mul_apply,
       ← unitDiscAutBoundaryPerm_mul, inv_mul_cancel_right, unitDiscAutBoundaryPerm_mul,
       Equiv.Perm.mul_apply, hgen_neg1]
@@ -1387,15 +1389,15 @@ theorem isSiegelDisk_or_isHermanRing_of_planar_rotation {E : Set (OnePoint ℂ)}
   have hJ_inf : (sphereJuliaSet E f).Infinite := hf.infinite_sphereJuliaSet hnm
   let embJ := hJ_inf.natEmbedding (sphereJuliaSet E f)
   have hex_two_fin : ∃ a b : ℂ, a ≠ b ∧ a ∉ Ω ∧ b ∉ Ω := by
-    let p₀ : OnePoint ℂ := (embJ 0).1
-    let p₁ : OnePoint ℂ := (embJ 1).1
-    let p₂ : OnePoint ℂ := (embJ 2).1
+    let p₀ : OnePoint ℂ := (embJ 0).val
+    let p₁ : OnePoint ℂ := (embJ 1).val
+    let p₂ : OnePoint ℂ := (embJ 2).val
     have hp01 : p₀ ≠ p₁ := fun h ↦ (by decide : (0 : ℕ) ≠ 1) (embJ.injective (Subtype.ext h))
     have hp02 : p₀ ≠ p₂ := fun h ↦ (by decide : (0 : ℕ) ≠ 2) (embJ.injective (Subtype.ext h))
     have hp12 : p₁ ≠ p₂ := fun h ↦ (by decide : (1 : ℕ) ≠ 2) (embJ.injective (Subtype.ext h))
-    have hp₀_J : p₀ ∈ sphereJuliaSet E f := (embJ 0).2
-    have hp₁_J : p₁ ∈ sphereJuliaSet E f := (embJ 1).2
-    have hp₂_J : p₂ ∈ sphereJuliaSet E f := (embJ 2).2
+    have hp₀_J : p₀ ∈ sphereJuliaSet E f := (embJ 0).property
+    have hp₁_J : p₁ ∈ sphereJuliaSet E f := (embJ 1).property
+    have hp₂_J : p₂ ∈ sphereJuliaSet E f := (embJ 2).property
     have hnot_Ω : ∀ {z : ℂ}, (z : OnePoint ℂ) ∈ sphereJuliaSet E f → z ∉ Ω := fun {z} hzJ hzΩ ↦
       hzJ (hU.1.subset_sphereFatouSet ⟨z, hzΩ, rfl⟩)
     by_cases h0 : p₀ = (∞ : OnePoint ℂ)

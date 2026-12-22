@@ -30,14 +30,10 @@ Extending `PaperLib.Analysis.Analytic.GermRing` and
 
 ## Main declarations
 
-* `TauCeti.taylorSeries_zero`, `TauCeti.taylorSeries_one`, `TauCeti.taylorSeries_neg`,
-  `TauCeti.taylorSeries_sub`, `TauCeti.taylorSeries_smul`, `TauCeti.taylorSeries_sum`,
-  `TauCeti.taylorSeries_prod`, `TauCeti.taylorSeries_eq_const_add_X_mul_dslope`
-* `AnalyticAt.taylorSeries_eq_zero_iff`, `AnalyticAt.taylorSeries_eq_taylorSeries_iff`,
-  `TauCeti.isUnit_taylorSeries_iff`,
+* `TauCeti.taylorSeries_one`, `TauCeti.taylorSeries_smul`
+* `AnalyticAt.taylorSeries_eq_zero_iff`, `TauCeti.isUnit_taylorSeries_iff`,
   `AnalyticAt.isUnit_taylorSeries_iff_exists_analyticAt_mul_eq_one`,
-  `AnalyticAt.taylorSeries_inv_mul`, `AnalyticAt.mul_taylorSeries_inv`,
-  `AnalyticAt.taylorSeries_inv`
+  `AnalyticAt.taylorSeries_inv_mul`, `AnalyticAt.mul_taylorSeries_inv`
 * `TauCeti.nsmul_coeff_succ_taylorSeries_eq_coeff_deriv_of_eventually`,
   `AnalyticAt.nsmul_coeff_succ_taylorSeries_eq_coeff_deriv`,
   `TauCeti.derivative_taylorSeries_of_eventually`, `AnalyticAt.derivative_taylorSeries`
@@ -47,6 +43,11 @@ Extending `PaperLib.Analysis.Analytic.GermRing` and
   `AnalyticAt.ofAnalyticAt_mem_maximalIdeal_pow_iff`
 * `AnalyticAt.tfae_rootOfUnity_equivariant`, `AnalyticAt.eventually_comp_two_mul_sub_eq_iff`,
   `AnalyticAt.eventually_comp_two_mul_sub_eq_neg_iff`
+
+## References
+
+* Christopher Alexander, Mahir Hadžić, Matthew Schrecker, *Supersonic Gravitational Collapse for
+  Non-Isentropic Gaseous Stars*, arXiv:2311.18795 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,36 +60,11 @@ namespace TauCeti
 section Ring
 
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
-  {f g : 𝕜 → A} {a : 𝕜}
-
-/-- The formal Taylor series of the zero function at `a` is `0`. -/
-@[simp] theorem taylorSeries_zero : taylorSeries (0 : 𝕜 → A) a = 0 := by
-  rw [Pi.zero_def, taylorSeries_const, map_zero]
+  {f : 𝕜 → A} {a : 𝕜}
 
 /-- The formal Taylor series of the constant function `1` at `a` is `1`. -/
 @[simp] theorem taylorSeries_one : taylorSeries (1 : 𝕜 → A) a = 1 := by
   rw [Pi.one_def, taylorSeries_const, map_one]
-
-/-- Divided-difference Taylor expansion commutes with negation. -/
-@[simp]
-theorem taylorSeries_neg (f : 𝕜 → A) (a : 𝕜) : taylorSeries (-f) a = -taylorSeries f a := by
-  have hneg (n : ℕ) : (swap dslope a)^[n] (-f) = -(swap dslope a)^[n] f := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      simp only [iterate_succ_apply']; rw [ih]; ext b
-      change dslope (-(swap dslope a)^[n] f) a b = -dslope ((swap dslope a)^[n] f) a b
-      rcases eq_or_ne b a with rfl | hb
-      · simp [deriv.neg]
-      · rw [dslope_of_ne _ hb, dslope_of_ne _ hb, slope_def_module, slope_def_module,
-          Pi.neg_apply, Pi.neg_apply, ← smul_neg]
-        congr 1; abel
-  ext n; rw [map_neg, coeff_taylorSeries, coeff_taylorSeries, hneg n, Pi.neg_apply]
-
-/-- Formal Taylor expansion of analytic functions preserves subtraction. -/
-theorem taylorSeries_sub (hf : AnalyticAt 𝕜 f a) (hg : AnalyticAt 𝕜 g a) :
-    taylorSeries (f - g) a = taylorSeries f a - taylorSeries g a := by
-  rw [sub_eq_add_neg, taylorSeries_add hf hg.neg, taylorSeries_neg, sub_eq_add_neg]
 
 /-- Divided-difference Taylor expansion commutes with `𝕜`-scalar multiplication. -/
 @[simp]
@@ -105,27 +81,6 @@ theorem taylorSeries_smul (c : 𝕜) (f : 𝕜 → A) (a : 𝕜) :
       · rw [dslope_of_ne _ hb, dslope_of_ne _ hb, slope_def_module, slope_def_module,
           Pi.smul_apply, Pi.smul_apply, ← smul_sub, smul_comm c]
   ext n; rw [PowerSeries.coeff_smul, coeff_taylorSeries, coeff_taylorSeries, hsmul n, Pi.smul_apply]
-
-/-- Formal Taylor expansion commutes with finite sums of functions analytic at `a`. -/
-theorem taylorSeries_sum {ι : Type*} (s : Finset ι) (F : ι → 𝕜 → A)
-    (hF : ∀ i ∈ s, AnalyticAt 𝕜 (F i) a) :
-    taylorSeries (∑ i ∈ s, F i) a = ∑ i ∈ s, taylorSeries (F i) a := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi,
-      taylorSeries_add (hF i (Finset.mem_insert_self i s))
-        (Finset.analyticAt_sum s fun j hj ↦ hF j (Finset.mem_insert_of_mem hj)),
-      ih fun j hj ↦ hF j (Finset.mem_insert_of_mem hj)]
-
-/-- Divided-difference shift: `taylorSeries f a = C (f a) + X * taylorSeries (dslope f a) a`. -/
-theorem taylorSeries_eq_const_add_X_mul_dslope (f : 𝕜 → A) (a : 𝕜) :
-    taylorSeries f a = PowerSeries.C (f a) + PowerSeries.X * taylorSeries (dslope f a) a := by
-  ext n; rw [map_add]; rcases n with _ | n
-  · simp [PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  · rw [PowerSeries.coeff_succ_C, zero_add, PowerSeries.coeff_succ_X_mul,
-      coeff_taylorSeries, coeff_taylorSeries, iterate_succ_apply]
 
 /-- For `f : 𝕜 → A` analytic near `a`, `(n + 1)` times the `(n + 1)`-st Taylor coefficient of `f`
 equals the `n`-th Taylor coefficient of `deriv f` without requiring completeness of `A`. -/
@@ -165,24 +120,10 @@ section CommRing
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedCommRing A] [NormedAlgebra 𝕜 A]
   {f : 𝕜 → A} {a : 𝕜}
 
-/-- Over a commutative normed `𝕜`-algebra, formal Taylor expansion commutes with finite products. -/
-theorem taylorSeries_prod {ι : Type*} (s : Finset ι) (F : ι → 𝕜 → A)
-    (hF : ∀ i ∈ s, AnalyticAt 𝕜 (F i) a) :
-    taylorSeries (∏ i ∈ s, F i) a = ∏ i ∈ s, taylorSeries (F i) a := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.prod_insert hi,
-      taylorSeries_mul (hF i (Finset.mem_insert_self i s))
-        (Finset.analyticAt_prod s fun j hj ↦ hF j (Finset.mem_insert_of_mem hj)),
-      ih fun j hj ↦ hF j (Finset.mem_insert_of_mem hj)]
-
 /-- Over a commutative normed `𝕜`-algebra, `taylorSeries f a` is a unit iff `f a` is a unit. -/
 @[simp]
 theorem isUnit_taylorSeries_iff : IsUnit (taylorSeries f a) ↔ IsUnit (f a) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-    coeff_taylorSeries]; rfl
+  rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_taylorSeries]
 
 /-- Over a commutative normed `𝕜`-algebra, for `f : 𝕜 → A` analytic near `a`, formal power-series
 differentiation commutes with Taylor expansion. -/
@@ -199,24 +140,13 @@ namespace AnalyticAt
 section Ring
 
 variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
-  {f g : 𝕜 → A} {a : 𝕜}
+  {f : 𝕜 → A} {a : 𝕜}
 
 /-- For `f : 𝕜 → A` analytic at `a`, `taylorSeries f a = 0` iff `f` vanishes near `a`. -/
 theorem taylorSeries_eq_zero_iff (hf : AnalyticAt 𝕜 f a) :
     TauCeti.taylorSeries f a = 0 ↔ f =ᶠ[𝓝 a] 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (TauCeti.taylorSeries_congr h).trans TauCeti.taylorSeries_zero⟩
-  obtain ⟨p, hp⟩ := hf
-  have hp0 : p = 0 := by
-    ext n; rw [← p.mkPiRing_coeff_eq n]
-    have hc : p.coeff n = 0 := by rw [← hp.coeff_taylorSeries, h, map_zero]
-    simp [hc]
-  rw [hp0] at hp; exact hp.eventually_eq_zero
-
-/-- Two functions analytic at `a` have equal formal Taylor series iff they agree near `a`. -/
-theorem taylorSeries_eq_taylorSeries_iff (hf : AnalyticAt 𝕜 f a) (hg : AnalyticAt 𝕜 g a) :
-    TauCeti.taylorSeries f a = TauCeti.taylorSeries g a ↔ f =ᶠ[𝓝 a] g := by
-  rw [← sub_eq_zero, ← TauCeti.taylorSeries_sub hf hg, (hf.sub hg).taylorSeries_eq_zero_iff]
-  exact ⟨fun h ↦ h.mono fun _ ↦ sub_eq_zero.1, fun h ↦ h.mono fun _ ↦ sub_eq_zero.2⟩
+  simpa only [← Pi.zero_def, TauCeti.taylorSeries_zero] using
+    TauCeti.taylorSeries_inj hf (analyticAt_const (v := (0 : A)))
 
 /-- For `f : 𝕜 → A` analytic at `a` into a Banach `𝕜`-algebra `A`, `(n + 1)` times the `(n + 1)`-st
 coefficient of `taylorSeries f a` equals the `n`-th coefficient of `taylorSeries (deriv f) a`. -/
@@ -248,7 +178,7 @@ theorem isUnit_taylorSeries_iff_exists_analyticAt_mul_eq_one [CompleteSpace A]
 /-- In a commutative Banach `𝕜`-algebra `A`, formal differentiation commutes with Taylor series. -/
 theorem derivative_taylorSeries [CompleteSpace A] (hf : AnalyticAt 𝕜 f a) :
     PowerSeries.derivative (TauCeti.taylorSeries f a) = TauCeti.taylorSeries (deriv f) a :=
-  TauCeti.derivative_taylorSeries_of_eventually hf.eventually_analyticAt
+  TauCeti.derivative_taylorSeries hf
 
 end CommRing
 section Field
@@ -269,15 +199,6 @@ theorem taylorSeries_inv_mul (hf : AnalyticAt 𝕜 f a) (hfa : f a ≠ 0) :
 theorem mul_taylorSeries_inv (hf : AnalyticAt 𝕜 f a) (hfa : f a ≠ 0) :
     TauCeti.taylorSeries f a * TauCeti.taylorSeries f⁻¹ a = 1 := by
   rw [mul_comm, hf.taylorSeries_inv_mul hfa]
-
-/-- For `f : 𝕜 → 𝕜` analytic at `a` with `f a ≠ 0`, `taylorSeries f⁻¹ a = (taylorSeries f a)⁻¹`. -/
-theorem taylorSeries_inv (hf : AnalyticAt 𝕜 f a) (hfa : f a ≠ 0) :
-    TauCeti.taylorSeries f⁻¹ a = (TauCeti.taylorSeries f a)⁻¹ := by
-  have hc : PowerSeries.constantCoeff (TauCeti.taylorSeries f a) ≠ 0 := by
-    rwa [← PowerSeries.coeff_zero_eq_constantCoeff_apply, TauCeti.coeff_taylorSeries]
-  rw [← mul_one (TauCeti.taylorSeries f⁻¹ a),
-    ← PowerSeries.mul_inv_cancel (TauCeti.taylorSeries f a) hc,
-    ← mul_assoc, hf.taylorSeries_inv_mul hfa, one_mul]
 
 end Field
 end AnalyticAt
@@ -689,7 +610,8 @@ theorem AnalyticAt.tfae_rootOfUnity_equivariant {f : 𝕜 → E} {a : 𝕜} (hf 
     set ρ : ℝ≥0 := ‖s‖₊
     have hρ_pos : (0 : ℝ) < ρ := hs_pos
     have hρ_lt_R : (ρ : ℝ≥0∞) < R :=
-      (ENNReal.coe_lt_coe.2 (Subtype.mk_lt_mk.2 hs_lt)).trans (hρ₀_lt.trans_le (min_le_right _ _))
+      (ENNReal.coe_lt_coe.2 ((NNReal.coe_lt_coe (r₁ := ρ)).1 hs_lt)).trans
+        (hρ₀_lt.trans_le (min_le_right _ _))
     obtain ⟨C, -, hC⟩ := p.norm_mul_pow_le_of_lt_radius (hρ_lt_R.trans_le hp.r_le)
     have hq_rad : ((ρ ^ N : ℝ≥0) : ℝ≥0∞) ≤ q.radius := by
       refine q.le_radius_of_bound (C * (ρ : ℝ)⁻¹ ^ r) fun k ↦ ?_
@@ -706,12 +628,13 @@ theorem AnalyticAt.tfae_rootOfUnity_equivariant {f : 𝕜 → E} {a : 𝕜} (hf 
     have hza_lt_ρ : ‖z - a‖ < ρ := by simpa [Metric.mem_ball, dist_eq_norm] using hz
     have hza_lt_R : z ∈ Metric.eball a R := by
       rw [Metric.mem_eball, eDist_eq_eNorm_sub, eNorm_eq_nnNorm]
-      exact (ENNReal.coe_lt_coe.2 (Subtype.mk_lt_mk.2 hza_lt_ρ)).trans hρ_lt_R
+      exact (ENNReal.coe_lt_coe.2 ((NNReal.coe_lt_coe (r₁ := ‖z - a‖₊)).1 hza_lt_ρ)).trans hρ_lt_R
     have hzaN_mem : (z - a) ^ N ∈ Metric.eball (0 : 𝕜) q.radius := by
       rw [mem_eball_zero_iff, eNorm_eq_nnNorm]
       have hpow : ‖(z - a) ^ N‖ < ((ρ ^ N : ℝ≥0) : ℝ) := by
         rw [norm_pow, NNReal.coe_pow]; exact pow_lt_pow_left₀ hza_lt_ρ (norm_nonneg _) hN.ne'
-      exact (ENNReal.coe_lt_coe.2 (Subtype.mk_lt_mk.2 hpow)).trans_le hq_rad
+      exact (ENNReal.coe_lt_coe.2 ((NNReal.coe_lt_coe (r₁ := ‖(z - a) ^ N‖₊)).1 hpow)).trans_le
+        hq_rad
     have hq_sum := ((q.hasFPowerSeriesOnBall hq_pos).hasSum hzaN_mem).const_smul ((z - a) ^ r)
     rw [zero_add] at hq_sum
     have hinj : Function.Injective (fun k : ℕ ↦ N * k + r) := fun _ _ he ↦

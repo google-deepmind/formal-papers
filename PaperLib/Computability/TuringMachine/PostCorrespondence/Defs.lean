@@ -35,6 +35,12 @@ separation witnesses over $\mathrm{Fin}\,2$.
   `PaperLib.PostCorrespondence.exists_not_hasOmegaSolution`: concrete separation between
   $\omega$PCP and finite PCP (via the Thue–Morse substitution) and negative non-vacuity witness
   over $\mathrm{Fin}\,2$.
+
+## References
+
+* Frank Wolter, Michael Zakharyaschev, *Interpolant Existence is Undecidable for Two-Variable
+  First-Order Logic with Two Equivalence Relations*, arXiv:2404.02683 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -325,7 +331,7 @@ variable {Γ : Type*}
 
 /-- A finite PCP instance $\mathcal{P}$ has a **finite solution** if there exists a non-empty
 finite sequence of tiles from $\mathcal{P}$ whose upper and lower concatenations coincide. -/
-def Instance.HasFiniteSolution (P : Instance Γ) : Prop :=
+@[expose] def Instance.HasFiniteSolution (P : Instance Γ) : Prop :=
   ∃ seq : List (Tile Γ), seq ≠ [] ∧ (∀ t ∈ seq, t ∈ P.tiles) ∧
     seq.flatMap Tile.top = seq.flatMap Tile.bot
 
@@ -406,7 +412,7 @@ theorem Instance.HasFiniteSolution.hasOmegaSolution {P : Instance Γ}
 
 /-- Auxiliary flattening of an infinite sequence of non-empty tile blocks into a single tile
 stream. -/
-def flattenBlocksAux (blocks : ℕ → List (Tile Γ)) (h_ne : ∀ t, blocks t ≠ []) :
+private def flattenBlocksAux (blocks : ℕ → List (Tile Γ)) (h_ne : ∀ t, blocks t ≠ []) :
     ℕ → ℕ → Tile Γ
   | 0, t => (blocks t)[0]'(List.length_pos_of_ne_nil (h_ne t))
   | n + 1, t =>

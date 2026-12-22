@@ -44,6 +44,11 @@ calculus over `Type u` under standard Lean axioms.
   `SetTripos.reindex_existsMap_of_hasLeftInverse`,
   `SetTripos.reindex_forallMap_of_hasLeftInverse`,
   `SetTripos.iso_hom_existsMap`, `SetTripos.iso_hom_forallMap`.
+
+## References
+
+* Alexandre Miquel, *Implicative algebras II: completeness w.r.t. Set-based triposes*,
+  arXiv:2011.09085 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,11 +206,21 @@ theorem forallMap_reindex_of_isPullback {W X₁ X₂ Y : Type u}
     (galoisConnection_forallMap P f₁) (galoisConnection_forallMap P g₂) p
 
 /-- A chosen classifying type `Sigma : Type u` supporting a generic predicate of `P`. -/
+@[expose]
 noncomputable def genericObj : Type u := (IsSetTripos.hasGenericPredicate (P := P)).choose
 
+/-- Definitional unfolding of `SetTripos.genericObj`. -/
+theorem genericObj_def :
+    genericObj P = (IsSetTripos.hasGenericPredicate (P := P)).choose := rfl
+
 /-- A chosen generic predicate `tr ∈ P(genericObj P)` of `P`. -/
+@[expose]
 noncomputable def genericPred : P.obj (op (genericObj P)) :=
   (IsSetTripos.hasGenericPredicate (P := P)).choose_spec.choose
+
+/-- Definitional unfolding of `SetTripos.genericPred`. -/
+theorem genericPred_def :
+    genericPred P = (IsSetTripos.hasGenericPredicate (P := P)).choose_spec.choose := rfl
 
 /-- The chosen predicate `genericPred P` is a generic predicate for `P`. -/
 theorem isGenericPredicate_genericPred : IsGenericPredicate P (genericPred P) :=
@@ -217,6 +232,7 @@ end TriposAccessors
 
 /-- Construct a natural isomorphism `P ≅ P'` of `HeytAlg`-valued contravariant functors from a
 family of fiberwise order isomorphisms commuting with reindexing. -/
+@[expose]
 def natIsoOfOrderIso {P P' : (Type u)ᵒᵖ ⥤ HeytAlg.{u}}
     (e : ∀ X : Type u, P.obj (op X) ≃o P'.obj (op X))
     (he : ∀ {X Y : Type u} (f : X → Y) (q : P.obj (op Y)),
@@ -462,6 +478,7 @@ namespace SetTripos
 
 /-- Lift a natural isomorphism between `BoolAlg`-valued functors post-composed with
 `forget₂ BoolAlg HeytAlg` back to a natural isomorphism in `(Type u)ᵒᵖ ⥤ BoolAlg.{u}`. -/
+@[expose]
 def boolNatIsoOfHeytIso {P_B P_B' : (Type u)ᵒᵖ ⥤ BoolAlg.{u}}
     (φ : P_B ⋙ forget₂ BoolAlg HeytAlg ≅ P_B' ⋙ forget₂ BoolAlg HeytAlg) : P_B ≅ P_B' :=
   NatIso.ofComponents

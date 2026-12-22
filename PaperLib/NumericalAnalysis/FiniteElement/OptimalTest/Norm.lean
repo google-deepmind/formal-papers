@@ -30,6 +30,12 @@ representative for a continuous bilinear form `B : U →L[ℝ] V →L[ℝ] ℝ`:
 * `ContinuousLinearMap.optimalTestRiesz`, `ContinuousLinearMap.optimalTestRiesz_def`,
   `ContinuousLinearMap.inner_optimalTestRiesz`, `ContinuousLinearMap.inner_optimalTestRiesz_right`,
   `ContinuousLinearMap.norm_optimalTestRiesz`, `ContinuousLinearMap.norm_optimalTestRiesz_eq`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,16 +121,17 @@ theorem optimalTestNorm_eq_sSup_closedBall (B : U →L[ℝ] V →L[ℝ] ℝ) (v 
 
 /-- Unit-ratio supremum characterization of `B.optimalTestNorm v` on nontrivial `U`. -/
 theorem optimalTestNorm_eq_sSup_unit [Nontrivial U] (B : U →L[ℝ] V →L[ℝ] ℝ) (v : V) :
-    B.optimalTestNorm v = sSup ((fun u : {u : U // u ≠ 0} ↦ |B u.1 v| / ‖u.1‖) '' Set.univ) := by
+    B.optimalTestNorm v =
+        sSup ((fun u : {u : U // u ≠ 0} ↦ |B u.val v| / ‖u.val‖) '' Set.univ) := by
   rw [optimalTestNorm_apply]
-  set S : Set ℝ := (fun u : {u : U // u ≠ 0} ↦ |B u.1 v| / ‖u.1‖) '' Set.univ
+  set S : Set ℝ := (fun u : {u : U // u ≠ 0} ↦ |B u.val v| / ‖u.val‖) '' Set.univ
   obtain ⟨u₀, hu₀⟩ := exists_ne (0 : U)
   have hne : S.Nonempty := ⟨|B u₀ v| / ‖u₀‖, ⟨u₀, hu₀⟩, Set.mem_univ _, rfl⟩
   have hbdd : BddAbove S := by
     refine ⟨‖B.flip v‖, ?_⟩
     rintro _ ⟨u, -, rfl⟩
-    rw [div_le_iff₀ (norm_pos_iff.mpr u.2)]
-    simpa only [Real.norm_eq_abs, flip_apply] using (B.flip v).le_opNorm u.1
+    rw [div_le_iff₀ (norm_pos_iff.mpr u.property)]
+    simpa only [Real.norm_eq_abs, flip_apply] using (B.flip v).le_opNorm u.val
   have hS_nn : 0 ≤ sSup S :=
     le_trans (div_nonneg (abs_nonneg _) (norm_nonneg _))
       (le_csSup hbdd ⟨⟨u₀, hu₀⟩, Set.mem_univ _, rfl⟩)
@@ -136,8 +143,8 @@ theorem optimalTestNorm_eq_sSup_unit [Nontrivial U] (B : U →L[ℝ] V →L[ℝ]
       rw [div_le_iff₀ (norm_pos_iff.mpr hu)] at hle
       simpa only [Real.norm_eq_abs, flip_apply] using hle
   · rintro _ ⟨u, -, rfl⟩
-    rw [div_le_iff₀ (norm_pos_iff.mpr u.2)]
-    simpa only [Real.norm_eq_abs, flip_apply] using (B.flip v).le_opNorm u.1
+    rw [div_le_iff₀ (norm_pos_iff.mpr u.property)]
+    simpa only [Real.norm_eq_abs, flip_apply] using (B.flip v).le_opNorm u.val
 
 end NormedTrial
 

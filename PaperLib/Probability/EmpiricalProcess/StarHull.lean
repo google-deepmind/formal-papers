@@ -37,6 +37,11 @@ processes over general probability spaces:
 - `ProbabilityTheory.exists_isCriticalRadius_finset`,
   `ProbabilityTheory.exists_isCriticalRadius_convexHull_finset`: localized critical-radius bounds
   for finite classes and finite convex hulls.
+
+## References
+
+* Zihao Li, Hui Lan, Vasilis Syrgkanis, Mengdi Wang, Masatoshi Uehara, *Regularized DeepIV with
+  Model Selection*, arXiv:2403.04236 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1021,35 +1026,35 @@ theorem hasCountablePointwiseDense_convexHull_finset {α : Type*} (s : Finset (�
     HasCountablePointwiseDense (convexHull ℝ (s : Set (α → ℝ))) := by
   classical
   let W_rat : Set (↥s → ℚ) := { q | (∀ f, 0 ≤ q f) ∧ 0 < ∑ f, q f }
-  let comb : (↥s → ℚ) → (α → ℝ) := fun q ↦ ∑ f : ↥s, ((q f / ∑ f', q f' : ℚ) : ℝ) • f.1
+  let comb : (↥s → ℚ) → (α → ℝ) := fun q ↦ ∑ f : ↥s, ((q f / ∑ f', q f' : ℚ) : ℝ) • f.val
   refine ⟨comb '' W_rat, ?_, (Set.to_countable W_rat).image comb, ?_⟩
   · rintro _ ⟨q, ⟨hq0, hqsum⟩, rfl⟩
     let w : (α → ℝ) → ℝ := fun y ↦ if hy : y ∈ s then ((q ⟨y, hy⟩ / ∑ f', q f' : ℚ) : ℝ) else 0
     have hw_eq : comb q = ∑ y ∈ s, w y • y := by
       dsimp only [comb]; rw [← Finset.sum_coe_sort s (fun y ↦ w y • y)]
-      exact Finset.sum_congr rfl fun f _ ↦ by simp [w, f.2]
+      exact Finset.sum_congr rfl fun f _ ↦ by simp [w, f.property]
     rw [hw_eq]
     refine Finset.mem_convexHull'.mpr ⟨w, fun y hy ↦ ?_, ?_, rfl⟩
     · simp only [w]; split_ifs; exact Rat.cast_nonneg.mpr (div_nonneg (hq0 ⟨y, hy⟩) hqsum.le)
     · rw [← Finset.sum_coe_sort s w]
-      have hsum_w : ∑ f : ↥s, w f.1 = ∑ f : ↥s, ((q f / ∑ f', q f' : ℚ) : ℝ) :=
-        Finset.sum_congr rfl fun f _ ↦ by simp [w, f.2]
+      have hsum_w : ∑ f : ↥s, w f.val = ∑ f : ↥s, ((q f / ∑ f', q f' : ℚ) : ℝ) :=
+        Finset.sum_congr rfl fun f _ ↦ by simp [w, f.property]
       rw [hsum_w]
       have hrat : (∑ f : ↥s, q f / ∑ f', q f') = 1 := by rw [← Finset.sum_div, div_self hqsum.ne']
       exact_mod_cast hrat
   · intro g hg
     obtain ⟨w, hw0, hw1, rfl⟩ := Finset.mem_convexHull'.mp hg
-    have hex_q : ∀ f : ↥s, ∃ q : ℕ → ℚ, Tendsto (fun k ↦ (q k : ℝ)) atTop (𝓝 (w f.1)) := by
+    have hex_q : ∀ f : ↥s, ∃ q : ℕ → ℚ, Tendsto (fun k ↦ (q k : ℝ)) atTop (𝓝 (w f.val)) := by
       intro f
-      have hmem : w f.1 ∈ closure (Set.range (Rat.cast : ℚ → ℝ)) := by
+      have hmem : w f.val ∈ closure (Set.range (Rat.cast : ℚ → ℝ)) := by
         rw [Rat.denseRange_cast.closure_eq]; exact Set.mem_univ _
       obtain ⟨r, hr_mem, hr_lim⟩ := mem_closure_iff_seq_limit.mp hmem
       choose q hq using fun k ↦ hr_mem k
       exact ⟨q, hr_lim.congr fun k ↦ (hq k).symm⟩
     choose q_raw hq_raw using hex_q
     let q : ℕ → ↥s → ℚ := fun k f ↦ max 0 (q_raw f k)
-    have hq_lim : ∀ f : ↥s, Tendsto (fun k ↦ (q k f : ℝ)) atTop (𝓝 (w f.1)) := fun f ↦ by
-      have heq : max (0 : ℝ) (w f.1) = w f.1 := max_eq_right (hw0 f.1 f.2)
+    have hq_lim : ∀ f : ↥s, Tendsto (fun k ↦ (q k f : ℝ)) atTop (𝓝 (w f.val)) := fun f ↦ by
+      have heq : max (0 : ℝ) (w f.val) = w f.val := max_eq_right (hw0 f.val f.property)
       have hcont : Continuous (fun t : ℝ ↦ max 0 t) := continuous_const.max continuous_id
       exact (heq ▸ hcont.continuousAt.tendsto.comp (hq_raw f)).congr fun k ↦ by
         simp [q, Rat.cast_max]
@@ -1066,9 +1071,9 @@ theorem hasCountablePointwiseDense_convexHull_finset {α : Type*} (s : Finset (�
       exact Rat.cast_pos.mp
         ((by norm_num : (0 : ℝ) < 1 / 2).trans (hN (k + N) (Nat.le_add_left N k)))
     · have heval : ∀ k, (comb (q (k + N))) x =
-          ∑ f : ↥s, ((q (k + N) f : ℝ) / (S (k + N) : ℝ)) * f.1 x := fun k ↦ by
+          ∑ f : ↥s, ((q (k + N) f : ℝ) / (S (k + N) : ℝ)) * f.val x := fun k ↦ by
         simp only [comb, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, S, Rat.cast_div]
-      have hg_eval : (∑ y ∈ s, w y • y) x = ∑ f : ↥s, (w f.1 / 1) * f.1 x := by
+      have hg_eval : (∑ y ∈ s, w y • y) x = ∑ f : ↥s, (w f.val / 1) * f.val x := by
         rw [← Finset.sum_coe_sort s (fun y ↦ w y • y)]; simp [div_one]
       simp_rw [heval]; rw [hg_eval]
       exact tendsto_finsetSum Finset.univ fun f _ ↦
@@ -1249,8 +1254,8 @@ private lemma absEmpiricalRademacherComplexity_subspace_le_sqrt_dim {α : Type*}
     rwa [Submodule.map_span] at hmap
   let d : ℕ := Module.finrank ℝ W
   obtain ⟨b, hb_eq⟩ : ∃ b : OrthonormalBasis (Fin d) ℝ W, b = stdOrthonormalBasis ℝ W := ⟨_, rfl⟩
-  have hb_norm : ∀ j : Fin d, ∑ i : Fin n, (WithLp.ofLp (b j).1 i) ^ 2 = 1 := fun j ↦ by
-    have h1 : ‖(b j).1‖ ^ 2 = 1 := by rw [Submodule.norm_coe, b.orthonormal.1 j]; norm_num
+  have hb_norm : ∀ j : Fin d, ∑ i : Fin n, (WithLp.ofLp (b j).val i) ^ 2 = 1 := fun j ↦ by
+    have h1 : ‖(b j).val‖ ^ 2 = 1 := by rw [Submodule.norm_coe, b.orthonormal.1 j]; norm_num
     rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at h1
     simpa [Real.norm_eq_abs, sq_abs] using h1
   obtain ⟨S_emp, hS_emp_def⟩ : ∃ S_emp : ℝ,
@@ -1260,16 +1265,16 @@ private lemma absEmpiricalRademacherComplexity_subspace_le_sqrt_dim {α : Type*}
   have hpt_bound : ∀ (ε : Fin n → ℤˣ) (g : α → ℝ), g ∈ T →
       |(n : ℝ)⁻¹ * ∑ i : Fin n, ((ε i : ℤ) : ℝ) * g (x i)| ≤
         √(n : ℝ)⁻¹ * S_emp * √(∑ j : Fin d,
-          (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2) := by
+          (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2) := by
     intro ε g hg
     let w : W := ⟨ev g, hev_mem g hg⟩
     let e_full : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (fun i : Fin n ↦ ((ε i : ℤ) : ℝ))
-    have hsum_inner : ∑ i : Fin n, ((ε i : ℤ) : ℝ) * g (x i) = inner ℝ e_full w.1 := by
+    have hsum_inner : ∑ i : Fin n, ((ε i : ℤ) : ℝ) * g (x i) = inner ℝ e_full w.val := by
       rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun i _ ↦ by simp [e_full, w, ev, mul_comm]
-    have hw_decomp : w.1 = ∑ j : Fin d, b.repr w j • (b j).1 :=
+    have hw_decomp : w.val = ∑ j : Fin d, b.repr w j • (b j).val :=
       (congrArg Subtype.val (b.sum_repr w)).symm.trans (by simp)
-    have hinner_decomp : inner ℝ e_full w.1 =
-        ∑ j : Fin d, b.repr w j * (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) := by
+    have hinner_decomp : inner ℝ e_full w.val =
+        ∑ j : Fin d, b.repr w j * (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) := by
       rw [hw_decomp, inner_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [inner_smul_right, PiLp.inner_apply]
@@ -1280,14 +1285,14 @@ private lemma absEmpiricalRademacherComplexity_subspace_le_sqrt_dim {α : Type*}
         show ‖w‖ = ‖ev g‖ from rfl, EuclideanSpace.norm_eq,
         Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)] at h1
       simpa [ev, Real.norm_eq_abs, sq_abs] using h1
-    have hcs_fin : |inner ℝ e_full w.1| ≤
+    have hcs_fin : |inner ℝ e_full w.val| ≤
         √(∑ i : Fin n, (g (x i)) ^ 2) *
-          √(∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2) := by
+          √(∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2) := by
       rw [hinner_decomp, ← hparseval]
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       simpa only [abs_mul, sq_abs] using Real.sum_mul_le_sqrt_mul_sqrt Finset.univ
         (fun j : Fin d ↦ |b.repr w j|)
-        (fun j : Fin d ↦ |∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i|)
+        (fun j : Fin d ↦ |∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i|)
     have hnorm_g_le : (n : ℝ)⁻¹ * √(∑ i : Fin n, (g (x i)) ^ 2) ≤ √(n : ℝ)⁻¹ * S_emp := by
       have h1 : √((n : ℝ)⁻¹ * ∑ i : Fin n, (g (x i)) ^ 2) ≤ S_emp :=
         hS_emp_def ▸ (Finset.le_sup'_iff hT).mpr ⟨g, hg, le_rfl⟩
@@ -1297,17 +1302,17 @@ private lemma absEmpiricalRademacherComplexity_subspace_le_sqrt_dim {α : Type*}
             rw [← mul_assoc, Real.mul_self_sqrt (inv_nonneg.mpr hn_pos.le)]
         _ ≤ √(n : ℝ)⁻¹ * S_emp := mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg _)
     rw [abs_mul, abs_of_pos (inv_pos.mpr hn_pos), hsum_inner]
-    calc (n : ℝ)⁻¹ * |inner ℝ e_full w.1|
+    calc (n : ℝ)⁻¹ * |inner ℝ e_full w.val|
         ≤ ((n : ℝ)⁻¹ * √(∑ i : Fin n, (g (x i)) ^ 2)) *
-            √(∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2) :=
+            √(∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2) :=
           (mul_le_mul_of_nonneg_left hcs_fin (inv_nonneg.mpr hn_pos.le)).trans_eq (by ring)
       _ ≤ (√(n : ℝ)⁻¹ * S_emp) *
-            √(∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2) :=
+            √(∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2) :=
           mul_le_mul_of_nonneg_right hnorm_g_le (Real.sqrt_nonneg _)
   have hexp_le : absEmpiricalRademacherComplexity (T : Set (α → ℝ)) x ≤
       √(n : ℝ)⁻¹ * S_emp *
         𝔼 ε : Fin n → ℤˣ, √(∑ j : Fin d,
-          (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2) := by
+          (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2) := by
     rw [absEmpiricalRademacherComplexity_def, expect_sign_eq_sum, expect_sign_eq_sum,
       Fintype.card_fin, mul_left_comm]
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -1316,7 +1321,7 @@ private lemma absEmpiricalRademacherComplexity_subspace_le_sqrt_dim {α : Type*}
     rw [← Finset.sup'_eq_csSup_image _ hT]
     exact (Finset.sup'_le_iff hT _).mpr fun g hg ↦ hpt_bound ε g hg
   let Q : (Fin n → ℤˣ) → ℝ := fun ε ↦
-    ∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2
+    ∑ j : Fin d, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2
   have hQ_nn : ∀ ε, 0 ≤ Q ε := fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hjensen : 𝔼 ε : Fin n → ℤˣ, √(Q ε) ≤ √(𝔼 ε : Fin n → ℤˣ, Q ε) := by
     have h2n_pos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
@@ -1347,12 +1352,12 @@ private lemma absEmpiricalRademacherComplexity_subspace_le_sqrt_dim {α : Type*}
   have hEQ_le : 𝔼 ε : Fin n → ℤˣ, Q ε ≤ (s.card : ℝ) := by
     have hexch : 𝔼 ε : Fin n → ℤˣ, Q ε =
         ∑ j : Fin d, 𝔼 ε : Fin n → ℤˣ,
-          (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2 := by
+          (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2 := by
       simp only [Q, expect_sign_eq_sum, Finset.mul_sum]; exact Finset.sum_comm
     rw [hexch]
     have hterm_j : ∀ j : Fin d,
-        𝔼 ε : Fin n → ℤˣ, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).1 i) ^ 2 = 1 :=
-      fun j ↦ (expect_units_sq_sum (fun i ↦ WithLp.ofLp (b j).1 i)).trans (hb_norm j)
+        𝔼 ε : Fin n → ℤˣ, (∑ i : Fin n, ((ε i : ℤ) : ℝ) * WithLp.ofLp (b j).val i) ^ 2 = 1 :=
+      fun j ↦ (expect_units_sq_sum (fun i ↦ WithLp.ofLp (b j).val i)).trans (hb_norm j)
     simp_rw [hterm_j, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
     exact_mod_cast hdim_W
   rw [← hS_emp_def]

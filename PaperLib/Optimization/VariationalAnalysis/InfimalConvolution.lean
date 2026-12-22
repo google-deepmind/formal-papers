@@ -1,9 +1,14 @@
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -46,6 +51,11 @@ convolution over real dual pairs `(E, F, B)`, built on `TauCeti.fenchelConjugate
   `VariationalAnalysis.convex_epigraph_infConv`, `VariationalAnalysis.fenchelConjugate_infConv`,
   `VariationalAnalysis.subdifferential_infConv_eq_inter`,
   `VariationalAnalysis.infConv_abs_sq_div_eq_huberLoss`.
+
+## References
+
+* Xianfu Wang, Heinz H. Bauschke, *The Bregman Proximal Average*, arXiv:2108.11440 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

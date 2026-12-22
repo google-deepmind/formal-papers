@@ -9,6 +9,7 @@ public import PaperLib.Analysis.CompletelyMonotone.GeneralizedStieltjes
 
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import TauCeti.Analysis.CompletelyMonotone.Composition
 import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
@@ -57,9 +58,13 @@ $\mathcal{S}_3 \setminus \mathcal{LCM}$.
   $(0, \infty)$ is logarithmically completely monotone.
 * `CompletelyMonotone.IsLogCompletelyMonotone.ne_zero_of_analyticOnNhd_re_pos`: every holomorphic
   extension of an $\mathcal{LCM}$ function to $\{\mathrm{Re}\, z > 0\}$ is zero-free there.
-* `CompletelyMonotone.not_isLogCompletelyMonotone_genStieltjesThree_witness`,
-  `CompletelyMonotone.exists_isGenStieltjesFunction_three_and_not_isLogCompletelyMonotone`: explicit
+* `CompletelyMonotone.exists_isGenStieltjesFunction_three_and_not_isLogCompletelyMonotone`: explicit
   witness $f(t) = (t + 1)^{-3} + 64 (t + 20)^{-3} \in \mathcal{S}_3 \setminus \mathcal{LCM}$.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -691,7 +696,7 @@ theorem IsLogCompletelyMonotone.ne_zero_of_analyticOnNhd_re_pos {f : ℝ → ℝ
 is not logarithmically completely monotone, because its holomorphic extension vanishes at
 $z_0 = \frac{6}{13} - \frac{38 \sqrt{3}}{13} \mathrm{i}$ with $\mathrm{Re}\, z_0 = \frac{6}{13} >
 0$. -/
-theorem not_isLogCompletelyMonotone_genStieltjesThree_witness :
+private lemma not_isLogCompletelyMonotone_genStieltjesThree_witness :
     IsGenStieltjesFunction 3 (fun t : ℝ ↦ (t + 1)⁻¹ ^ 3 + 64 * (t + 20)⁻¹ ^ 3) ∧
       ¬ IsLogCompletelyMonotone (fun t : ℝ ↦ (t + 1)⁻¹ ^ 3 + 64 * (t + 20)⁻¹ ^ 3) := by
   constructor

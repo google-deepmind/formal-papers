@@ -109,8 +109,8 @@ theorem exists_matrix_leftInverse_of_columns [Fintype ι] [Finite τ] (B : Matri
   have hi : Function.Injective B.mulVec := Matrix.mulVec_injective_iff.mpr hind
   obtain ⟨a, ha⟩ := B.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hi)
   refine ⟨LinearMap.toMatrix' a, ?_⟩
-  apply Matrix.toLin'.injective
-  rw [Matrix.toLin'_mul, Matrix.toLin'_toMatrix', Matrix.toLin'_one]
+  apply Matrix.mulVecLin_injective
+  rw [Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix', Matrix.mulVecLin_one]
   exact ha
 
 theorem minorArray_ne_zero_of_columns [Finite ι] [Fintype τ] (B : Matrix ι τ L)

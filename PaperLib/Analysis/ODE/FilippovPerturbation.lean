@@ -17,6 +17,8 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Filippov's Perturbation Estimate for Differential Inclusions
@@ -41,6 +43,11 @@ convergence.
   and strictly positive pseudo-trajectory defect.
 - `ODE.exists_filippovPerturbation_sharpness`: exponential Grönwall growth sharpness for the
   linear inclusion `F(x) = {L * x}`.
+
+## References
+
+* Niles Armstrong, Jory Denny, Jeremy LeCrone, *Kinodynamic Control Systems and Discontinuities
+  in Clearance*, arXiv:2208.07488 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter Function intervalIntegral MeasureTheory Metric Set
@@ -907,8 +914,10 @@ theorem exists_isNonautDiffInclusionSolOn_dist_le
       have hMh_lt : L * M * h_s (φ k) < ε / 2 := hJ₂ k ((le_max_right J₁ J₂).trans hk_ge)
       nlinarith [mul_le_mul_of_nonneg_left htri_xy hL]
     have hdx_in : hdx_memLp.toLp dx ∈ Sε :=
-      mem_of_weak_tendsto_of_convex_isClosed hS_conv hS_cl hshift_mem fun f ↦
-        (hw_weak f).comp (tendsto_add_atTop_nat J)
+      TauCeti.isSeqClosed_toWeakSpace_image_iff.mp
+        (hS_conv.isClosed_toWeakSpace_image ℝ hS_cl).isSeqClosed hshift_mem
+        (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun f ↦
+          (hw_weak f).comp (tendsto_add_atTop_nat J))
     filter_upwards [hdx_in, hdx_memLp.coeFn_toLp] with s hs hcoe
     rwa [← hcoe]
   have hae_vel : ∀ᵐ t ∂μ, ‖dx t - dy t‖ ≤ L * ‖x t - y t‖ + g t := by

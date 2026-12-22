@@ -42,6 +42,12 @@ Cambridge University Press, 2013 (Chapter 3 and Theorem 5.6.9):
   converging to `2`.
 * `Matrix.tendsto_norm_pow_mulVec_rpow_nilpotentTwo`: concrete $2 \times 2$ nilpotent benchmark
   converging to `0`.
+
+## References
+
+* Mohammad Fereydounian, Aryan Mokhtari, Ramtin Pedarsani, Hamed Hassani, *Provably Private
+  Distributed Averaging Consensus: An Information-Theoretic Approach*, arXiv:2202.09398 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,21 +260,21 @@ private lemma norm_toLp_dominant_sum_ge {V : Type*} [Fintype V] {S_dom : Finset 
     (d : ℕ) (w : S_dom → V → ℂ) (hli : LinearIndependent ℂ w) :
     ∃ c_dom : ℝ, 0 < c_dom ∧ ∀ t : ℕ, 2 * d ≤ t →
       c_dom * (t : ℝ) ^ d * L ^ t ≤
-        ‖WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ)‖ := by
+        ‖WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ)‖ := by
   obtain ⟨c_low, hc_low_pos, hc_low⟩ := exists_pos_mul_norm_le_linearComb w hli
   let c_dom : ℝ := c_low / (2 ^ d * (Nat.factorial d : ℝ) * L ^ d)
   refine ⟨c_dom, by positivity, fun t htd ↦ ?_⟩
   have htd' : d ≤ t := by omega
-  let α : S_dom → ℂ := fun μ ↦ (μ.1 / (L : ℂ)) ^ (t - d)
+  let α : S_dom → ℂ := fun μ ↦ (μ.val / (L : ℂ)) ^ (t - d)
   have hα_norm : 1 ≤ ‖α‖ := by
     obtain ⟨μ₀, hμ₀⟩ := hS_dom
     have hunit : ‖α ⟨μ₀, hμ₀⟩‖ = 1 := by
       simp [α, norm_pow, Complex.norm_real, Real.norm_of_nonneg hL_pos.le,
         hnorm_L μ₀ hμ₀, div_self hL_pos.ne']
     exact hunit.symm.trans_le (norm_le_pi_norm α ⟨μ₀, hμ₀⟩)
-  have hsum_eq : WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ) =
+  have hsum_eq : WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ) =
       ((t.choose d : ℂ) * (L : ℂ) ^ (t - d)) • WithLp.toLp 2 (∑ μ : S_dom, α μ • w μ) := by
-    change WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ) =
+    change WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ) =
       WithLp.toLp 2 (((t.choose d : ℂ) * (L : ℂ) ^ (t - d)) • ∑ μ : S_dom, α μ • w μ)
     congr 1
     rw [Finset.smul_sum]
@@ -278,7 +284,7 @@ private lemma norm_toLp_dominant_sum_ge {V : Type*} [Fintype V] {S_dom : Finset 
     congr 1
     have hL0 : ((L : ℂ) ^ (t - d)) ≠ 0 := pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hL_pos.ne')
     field_simp [hL0]
-  have hnorm_eq : ‖WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ)‖ =
+  have hnorm_eq : ‖WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ)‖ =
       (t.choose d : ℝ) * L ^ (t - d) * ‖WithLp.toLp 2 (∑ μ : S_dom, α μ • w μ)‖ := by
     rw [hsum_eq, norm_smul, Complex.norm_mul, Complex.norm_natCast, Complex.norm_pow,
       Complex.norm_real, Real.norm_of_nonneg hL_pos.le]
@@ -301,16 +307,16 @@ private lemma norm_toLp_dominant_sum_ge {V : Type*} [Fintype V] {S_dom : Finset 
 
 private lemma complex_pow_mulVec_tendsto_of_finsupp {V : Type*} [Fintype V] [DecidableEq V]
     (T : Matrix V V ℂ) (c : ℂ →₀ (V → ℂ))
-    (hc_mem : ∀ μ : ℂ, c μ ∈ Module.End.maxGenEigenspace (Matrix.toLin' T) μ)
+    (hc_mem : ∀ μ : ℂ, c μ ∈ Module.End.maxGenEigenspace T.mulVecLin μ)
     (hS_nz : (c.support.filter fun μ ↦ μ ≠ 0).Nonempty) :
     Tendsto (fun t : ℕ ↦
       ‖WithLp.toLp 2 ((T ^ t) *ᵥ (c.sum fun _ v ↦ v))‖ ^ (1 / (t : ℝ)))
       atTop (nhds ((c.support.filter fun μ ↦ μ ≠ 0).sup' hS_nz fun μ ↦ ‖μ‖)) := by
   classical
-  let f : Module.End ℂ (V → ℂ) := Matrix.toLin' T
+  let f : Module.End ℂ (V → ℂ) := T.mulVecLin
   let y : V → ℂ := c.sum fun _ v ↦ v
   have hf_pow : ∀ (t : ℕ) (v : V → ℂ), (f ^ t) v = (T ^ t) *ᵥ v := fun t v ↦ by
-    rw [← Matrix.toLin'_pow]; rfl
+    rw [← Matrix.mulVecLin_pow]; rfl
   let S : Finset ℂ := c.support
   let S_nz : Finset ℂ := S.filter fun μ ↦ μ ≠ 0
   let N : ℂ → Module.End ℂ (V → ℂ) := fun μ ↦ f - μ • 1
@@ -368,14 +374,14 @@ private lemma complex_pow_mulVec_tendsto_of_finsupp {V : Type*} [Fintype V] [Dec
   have hS_dom : S_dom.Nonempty :=
     let ⟨μ₀, hm, he⟩ := Finset.exists_mem_eq_sup' hS_top d_fn
     ⟨μ₀, Finset.mem_filter.mpr ⟨hm, he.symm.trans (Finset.sup'_eq_sup hS_top _)⟩⟩
-  let w : S_dom → (V → ℂ) := fun μ ↦ ((N μ.1) ^ d) (c μ.1)
-  have hw_eig : ∀ μ : S_dom, f.HasEigenvector μ.1 (w μ) := fun μ ↦ by
-    obtain ⟨h_top, h_d⟩ := Finset.mem_filter.mp μ.2
+  let w : S_dom → (V → ℂ) := fun μ ↦ ((N μ.val) ^ d) (c μ.val)
+  have hw_eig : ∀ μ : S_dom, f.HasEigenvector μ.val (w μ) := fun μ ↦ by
+    obtain ⟨h_top, h_d⟩ := Finset.mem_filter.mp μ.property
     have hS_mem := (Finset.mem_filter.mp (Finset.mem_filter.mp h_top).1).1
-    have h0 := hd_zero μ.1 hS_mem (d + 1) (by omega)
+    have h0 := hd_zero μ.val hS_mem (d + 1) (by omega)
     rw [pow_succ', mul_apply_eq_comp] at h0
     exact ⟨Module.End.mem_eigenspace_iff.mpr (sub_eq_zero.mp (by simpa [N] using h0)),
-      by simpa only [w, ← h_d] using hd_nonzero μ.1 hS_mem⟩
+      by simpa only [w, ← h_d] using hd_nonzero μ.val hS_mem⟩
   obtain ⟨c_dom, hc_dom_pos, hA_low⟩ := norm_toLp_dominant_sum_ge hS_dom hL_pos
     (fun μ hμ ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hμ).1).2) d w
     (f.eigenvectors_linearIndependent' Subtype.val Subtype.coe_injective w hw_eig)
@@ -384,7 +390,7 @@ private lemma complex_pow_mulVec_tendsto_of_finsupp {V : Type*} [Fintype V] [Dec
     (∑ μ ∈ S_nz \ S_top, ∑ j ∈ Finset.range (d_fn μ + 1), term μ t j)
   let M_d : ℕ := max d (S.sup d_fn)
   have hpow_decomp : ∀ t : ℕ, M_d + 1 ≤ t →
-      (T ^ t) *ᵥ y = (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ) + rem t :=
+      (T ^ t) *ᵥ y = (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ) + rem t :=
     fun t ht ↦ by
     rw [Finset.sum_coe_sort S_dom (fun μ ↦ term μ t d),
       hS_split t ((Nat.succ_le_succ (le_max_right _ _)).trans ht),
@@ -451,11 +457,11 @@ private lemma complex_pow_mulVec_tendsto_of_finsupp {V : Type*} [Fintype V] [Dec
     have hB_le := ((div_lt_iff₀ hden_pos).mp hrem).le
     rw [hpow_decomp t ((le_max_left _ _).trans ht)]
     have hrev := norm_sub_norm_le
-      (WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ))
+      (WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ))
       (-WithLp.toLp 2 (rem t))
-    have hsub_eq : WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ) -
+    have hsub_eq : WithLp.toLp 2 (∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ) -
         (-WithLp.toLp 2 (rem t)) =
-        WithLp.toLp 2 ((∑ μ : S_dom, ((t.choose d : ℂ) * μ.1 ^ (t - d)) • w μ) + rem t) := by
+        WithLp.toLp 2 ((∑ μ : S_dom, ((t.choose d : ℂ) * μ.val ^ (t - d)) • w μ) + rem t) := by
       rw [sub_neg_eq_add]; rfl
     rw [hsub_eq, norm_neg] at hrev
     linarith [hA_low t (((le_max_left _ _).trans (le_max_right _ _)).trans ht)]
@@ -525,7 +531,7 @@ private lemma complex_pow_mulVec_decomp {V : Type*} [Fintype V] [DecidableEq V]
     ∃ L : ℝ, 0 ≤ L ∧ ENNReal.ofReal L ≤ spectralRadius ℂ T ∧
       Tendsto (fun t : ℕ ↦ ‖WithLp.toLp 2 ((T ^ t) *ᵥ y)‖ ^ (1 / (t : ℝ))) atTop (nhds L) := by
   classical
-  let f : Module.End ℂ (V → ℂ) := Matrix.toLin' T
+  let f : Module.End ℂ (V → ℂ) := T.mulVecLin
   have htop : y ∈ ⨆ μ : ℂ, f.maxGenEigenspace μ := by
     rw [Module.End.iSup_maxGenEigenspace_eq_top]
     exact Submodule.mem_top
@@ -539,7 +545,7 @@ private lemma complex_pow_mulVec_decomp {V : Type*} [Fintype V] [DecidableEq V]
         rw [Module.End.HasUnifEigenvalue, Submodule.ne_bot_iff]
         exact ⟨c μ₀, hc_mem μ₀, Finsupp.mem_support_iff.mp (Finset.mem_filter.mp hμ₀_mem).1⟩
       have hmem_spec : μ₀ ∈ spectrum ℂ T :=
-        T.spectrum_toLin' ▸ (hgen.lt zero_lt_one).mem_spectrum
+        T.spectrum_mulVecLin ▸ (hgen.lt zero_lt_one).mem_spectrum
       dsimp only [L]
       rw [hμ₀_eq, ← coe_nnNorm, ENNReal.ofReal_coe_nnreal, spectralRadius_eq_of_unital]
       exact le_iSup₂ (f := fun z (_ : z ∈ spectrum ℂ T) ↦ (‖z‖₊ : ℝ≥0∞)) μ₀ hmem_spec
@@ -558,7 +564,7 @@ private lemma complex_pow_mulVec_decomp {V : Type*} [Fintype V] [DecidableEq V]
     have hev : ∀ᶠ t : ℕ in atTop, ‖WithLp.toLp 2 ((T ^ t) *ᵥ y)‖ ^ (1 / (t : ℝ)) = 0 := by
       filter_upwards [eventually_ge_atTop (max k 1)] with t ht
       have h0 : (T ^ t) *ᵥ y = 0 := by
-        rw [← Matrix.toLin'_apply, Matrix.toLin'_pow]
+        rw [← Matrix.mulVecLin_apply, Matrix.mulVecLin_pow]
         exact Module.End.pow_map_zero_of_le ((le_max_left k 1).trans ht) hk
       rw [h0, WithLp.toLp_zero, norm_zero, Real.zero_rpow]
       exact one_div_ne_zero (Nat.cast_ne_zero.mpr (by omega))

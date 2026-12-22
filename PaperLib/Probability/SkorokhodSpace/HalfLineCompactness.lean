@@ -36,6 +36,12 @@ proved under standard Lean axioms.
   `ProbabilityTheory.SkorokhodSpace.exists_subseq_tendsto_of_supNormAt_and_limsup_stepModulusAt`.
 - **Sharpness**: `ProbabilityTheory.SkorokhodSpace.exists_not_isCompact_closure_of_single_horizon`,
   `ProbabilityTheory.SkorokhodSpace.exists_convergent_seq_rigid_endpoint_osc_eq_one`.
+
+## References
+
+* Anicet Mougabe-Peurkor, Ibrahima Drame, Modeste N'zi, Etienne Pardoux, *Extinction time of an
+  epidemic with infection age dependent infectivity*, arXiv:2304.01379 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -177,25 +183,25 @@ private lemma exists_clamped_partition {T : ℝ≥0} {δ : ℝ} {k : ℕ} {t : F
       t' (Fin.last (k' + 1)) ≤ T + Real.toNNReal (max δ 0) + 1 ∧
       (∀ j : Fin (k' + 1), t' j.castSucc ≤ T) ∧
       (∀ j : Fin (k' + 1), δ < (t' j.succ : ℝ) - (t' j.castSucc : ℝ)) ∧
-      ∀ j : Fin (k' + 1), t' j.castSucc = t ⟨j.1, by omega⟩ ∧
-        t' j.succ ≤ t ⟨j.1 + 1, by omega⟩ := by
+      ∀ j : Fin (k' + 1), t' j.castSucc = t ⟨j.val, by omega⟩ ∧
+        t' j.succ ≤ t ⟨j.val + 1, by omega⟩ := by
   classical
   let S : Finset (Fin (k + 2)) := Finset.univ.filter fun i ↦ T < t i
   have hS_ne : S.Nonempty := ⟨Fin.last (k + 1), Finset.mem_filter.mpr ⟨Finset.mem_univ _, htT⟩⟩
   let r : Fin (k + 2) := S.min' hS_ne
   have hr_gt : T < t r := (Finset.mem_filter.mp (Finset.min'_mem S hS_ne)).2
-  have hr_pos : 0 < r.1 := by
+  have hr_pos : 0 < r.val := by
     by_contra h0
     rw [show r = 0 from Fin.ext (Nat.eq_zero_of_not_pos h0), ht0] at hr_gt
     exact not_lt_of_ge (zero_le : (0 : ℝ≥0) ≤ T) hr_gt
-  let k' : ℕ := r.1 - 1
-  have hk'_eq : k' + 1 = r.1 := Nat.sub_add_cancel hr_pos
-  have hi_le_T : ∀ i : Fin (k' + 1), t ⟨i.1, by omega⟩ ≤ T := fun i ↦ by
+  let k' : ℕ := r.val - 1
+  have hk'_eq : k' + 1 = r.val := Nat.sub_add_cancel hr_pos
+  have hi_le_T : ∀ i : Fin (k' + 1), t ⟨i.val, by omega⟩ ≤ T := fun i ↦ by
     by_contra! hgt
-    exact not_le_of_gt (show i.1 < r.1 by omega)
-      (Finset.min'_le S ⟨i.1, by omega⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩))
+    exact not_le_of_gt (show i.val < r.val by omega)
+      (Finset.min'_le S ⟨i.val, by omega⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩))
   let Tcap : ℝ≥0 := T + Real.toNNReal (max δ 0) + 1
-  let head : Fin (k' + 1) → ℝ≥0 := fun i ↦ t ⟨i.1, by omega⟩
+  let head : Fin (k' + 1) → ℝ≥0 := fun i ↦ t ⟨i.val, by omega⟩
   let t' : Fin (k' + 2) → ℝ≥0 := Fin.snoc head (min (t r) Tcap)
   have hcs : ∀ i : Fin (k' + 1), t' i.castSucc = head i :=
     fun i ↦ Fin.snoc_castSucc (α := fun _ ↦ ℝ≥0) (min (t r) Tcap) head i
@@ -205,7 +211,7 @@ private lemma exists_clamped_partition {T : ℝ≥0} {δ : ℝ} {k : ℕ} {t : F
     by rw [hlast]; exact lt_min hr_gt (lt_horizonCap T δ),
     by rw [hlast]; exact min_le_right _ _, fun j ↦ by rw [hcs]; exact hi_le_T j,
     fun j ↦ Fin.lastCases ?_ (fun i ↦ by
-      rw [Fin.succ_castSucc, hcs, hcs]; exact hgap ⟨i.1, by omega⟩) j,
+      rw [Fin.succ_castSucc, hcs, hcs]; exact hgap ⟨i.val, by omega⟩) j,
     fun j ↦ ⟨by rw [hcs], Fin.lastCases ?_ (fun i ↦ by
       rw [Fin.succ_castSucc, hcs]; exact le_rfl) j⟩⟩
   · rw [Fin.succ_last, hlast, hcs]
@@ -215,7 +221,7 @@ private lemma exists_clamped_partition {T : ℝ≥0} {δ : ℝ} {k : ℕ} {t : F
       exact hgap ⟨k', by omega⟩
     · rw [min_eq_right hle]; dsimp only [Tcap]; rw [coe_horizonCap]
       linarith [NNReal.coe_le_coe.mpr (hi_le_T (Fin.last k')), le_max_left δ 0]
-  · rw [Fin.succ_last, hlast, show (⟨(Fin.last k').1 + 1, by omega⟩ : Fin (k + 2)) = r from
+  · rw [Fin.succ_last, hlast, show (⟨(Fin.last k').val + 1, by omega⟩ : Fin (k + 2)) = r from
       Fin.ext (by simp [hk'_eq])]
     exact min_le_left _ _
 
@@ -239,7 +245,7 @@ theorem stepModulusAt_le_of_osc_le {x ψ : SkorokhodSpace ℝ} {T : ℝ≥0} {δ
     (fun i ↦ by
       rw [Fin.succ_castSucc]; linarith [NNReal.coe_le_coe.mpr (ht'le i.succ), le_max_right δ 0]) j
   have hψ_osc : |ψ u - ψ v| ≤ stepModulusAt ψ T δ + ε :=
-    (hosc ⟨j.1, by omega⟩ u v ((ht'sub j).1 ▸ hu1) (hu2.trans_le (ht'sub j).2)
+    (hosc ⟨j.val, by omega⟩ u v ((ht'sub j).1 ▸ hu1) (hu2.trans_le (ht'sub j).2)
       ((ht'sub j).1 ▸ hv1) (hv2.trans_le (ht'sub j).2)).le
   rcases le_total u v with huv | hvu
   · linarith [hdom huv ((NNReal.coe_lt_coe.mpr hv2).le.trans hts_cap),
@@ -265,7 +271,7 @@ private lemma mul_cutoffRescale_eq {M : ℕ} (x : SkorokhodSpace ℝ) {z : ℝ�
     ((M : ℝ) + 4) * cutoffRescale M x w = x z := by
   have hS : (0 : ℝ) < (M : ℝ) + 4 := by positivity
   have hSz : Real.toNNReal (((M : ℝ) + 4) * (w : ℝ)) = z := NNReal.coe_injective
-    (by rw [Real.coe_toNNReal _ (mul_nonneg hS.le w.2.1), hw, mul_div_cancel₀ _ hS.ne'])
+    (by rw [Real.coe_toNNReal _ (mul_nonneg hS.le w.property.1), hw, mul_div_cancel₀ _ hS.ne'])
   simp only [cutoffRescale_apply, hSz, cutoffFn_eq_one hz, mul_one]
   field_simp [hS.ne']
 
@@ -283,7 +289,7 @@ private lemma exists_strictMono_osc_partition (x : SkorokhodSpace ℝ) (T : ℝ�
     ⟨k, w, hw0, hw1, hw_mono, hw_osc⟩
   let p : Fin (k + 2) → ℝ≥0 := fun i ↦ Real.toNNReal (S * (w i : ℝ))
   have hp_coe : ∀ i, (p i : ℝ) = S * (w i : ℝ) :=
-    fun i ↦ Real.coe_toNNReal _ (mul_nonneg hS.le (w i).2.1)
+    fun i ↦ Real.coe_toNNReal _ (mul_nonneg hS.le (w i).property.1)
   have hp_mono : StrictMono p := fun i j hij ↦
     NNReal.coe_lt_coe.mp (by rw [hp_coe, hp_coe]; exact mul_lt_mul_of_pos_left (hw_mono hij) hS)
   have hp_last : T < p (Fin.last (k + 1)) := NNReal.coe_lt_coe.mp (by
@@ -303,7 +309,7 @@ private lemma exists_strictMono_osc_partition (x : SkorokhodSpace ℝ) (T : ℝ�
         have := NNReal.coe_le_coe.mpr hz
         push_cast at this; linarith)⟩
   let uI : I := mkI u (hu2.le.trans hts_le); let vI : I := mkI v (hv2.le.trans hts_le)
-  let j₀ : Fin (k + 1) := ⟨j.1, by omega⟩
+  let j₀ : Fin (k + 1) := ⟨j.val, by omega⟩
   have hw_in : ∀ {z : ℝ≥0}, t j.castSucc ≤ z → z < t j.succ → (z : ℝ) / S ∈ Icc (w j₀.castSucc : ℝ)
       (w j₀.succ : ℝ) ∧ (z : ℝ) / S < (w j₀.succ : ℝ) := fun {z} hz1 hz2 ↦
     ⟨⟨by rw [le_div_iff₀' hS, ← hp_coe]; exact NNReal.coe_le_coe.mpr ((htsub j).1 ▸ hz1),
@@ -360,7 +366,7 @@ theorem countable_not_continuousAt (x : SkorokhodSpace ℝ) :
   have hidx_lt : idx < Fin.last (k (N, m) + 1) := by
     by_contra! hge
     exact not_le_of_gt (hN.trans_lt (hpN (N, m))) ((le_antisymm (Fin.le_last idx) hge) ▸ hidx_le)
-  let j : Fin (k (N, m) + 1) := ⟨idx.1, hidx_lt⟩
+  let j : Fin (k (N, m) + 1) := ⟨idx.val, hidx_lt⟩
   have ht_lt_succ : t < p (N, m) j.succ := by
     by_contra! hle
     exact not_lt_of_ge (Finset.le_max' S j.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
@@ -516,8 +522,9 @@ private lemma isCompact_closure_image_cutoffRescale {A : Set (SkorokhodSpace ℝ
       refine supAbsFunctional_le fun w ↦ ?_
       let t : ℝ≥0 := Real.toNNReal (S * (w : ℝ))
       have ht_le : t ≤ (M : ℝ≥0) + 4 := NNReal.coe_le_coe.mp
-        ((Real.coe_toNNReal _ (mul_nonneg hS.le w.2.1)).trans_le
-          ((mul_le_of_le_one_right hS.le w.2.2).trans_eq (by dsimp only [S]; push_cast; rfl)))
+        ((Real.coe_toNNReal _ (mul_nonneg hS.le w.property.1)).trans_le
+          ((mul_le_of_le_one_right hS.le w.property.2).trans_eq
+              (by dsimp only [S]; push_cast; rfl)))
       rw [cutoffRescale_apply, show (M : ℝ) + 4 = S from rfl, mul_assoc, abs_mul, abs_mul,
         abs_of_pos (one_div_pos.mpr hS), abs_of_nonneg (cutoffFn_nonneg M t)]
       calc (1 / S) * (cutoffFn M t * |x t|)
@@ -576,7 +583,7 @@ private lemma isCompact_closure_image_cutoffRescale {A : Set (SkorokhodSpace ℝ
           rw [Fin.succ_castSucc, hcs_p, hcs_p]
           exact ⟨NNReal.coe_nonneg _, (NNReal.coe_le_coe.mpr
             (ht'_mono.monotone (Fin.le_last i.succ))).trans (by dsimp only [S]; linarith),
-            Or.inr fun u v hu1 hu2 hv1 hv2 ↦ (hosc ⟨i.1, by omega⟩ u v
+            Or.inr fun u v hu1 hu2 hv1 hv2 ↦ (hosc ⟨i.val, by omega⟩ u v
               ((ht'sub i).1 ▸ NNReal.coe_le_coe.mp hu1)
               ((NNReal.coe_lt_coe.mp hu2).trans_le (ht'sub i).2)
               ((ht'sub i).1 ▸ NNReal.coe_le_coe.mp hv1)
@@ -596,8 +603,8 @@ private lemma isCompact_closure_image_cutoffRescale {A : Set (SkorokhodSpace ℝ
         rw [← sub_div]; exact div_lt_div_of_pos_right (hqgap i).1 hS)
       fun i u v hu1 hu2 hv1 hv2 ↦ ?_).trans_lt (by linarith)
     let su : ℝ≥0 := Real.toNNReal (S * (u : ℝ)); let sv : ℝ≥0 := Real.toNNReal (S * (v : ℝ))
-    have hsu_coe : (su : ℝ) = S * (u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le u.2.1)
-    have hsv_coe : (sv : ℝ) = S * (v : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le v.2.1)
+    have hsu_coe : (su : ℝ) = S * (u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le u.property.1)
+    have hsv_coe : (sv : ℝ) = S * (v : ℝ) := Real.coe_toNNReal _ (mul_nonneg hS.le v.property.1)
     have hsu1 : q i.castSucc ≤ (su : ℝ) :=
       hsu_coe ▸ (div_le_iff₀' hS).mp (Subtype.coe_le_coe.mpr hu1)
     have hsu2 : (su : ℝ) < q i.succ :=
@@ -662,7 +669,7 @@ private noncomputable def liftTimeChange01 (R : ℕ) (lam : TimeChange01) : Time
   have hleS : ∀ (mu : TimeChange01) (t : ℝ≥0),
       S * Real.toNNReal (mu (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (S : ℝ))) : ℝ) ≤ S :=
     fun mu _ ↦ by
-      simpa using mul_le_mul_of_nonneg_left (Real.toNNReal_le_one.mpr (mu _).2.2)
+      simpa using mul_le_mul_of_nonneg_left (Real.toNNReal_le_one.mpr (mu _).property.2)
         (zero_le : (0 : ℝ≥0) ≤ S)
   have hmono : ∀ mu : TimeChange01, StrictMono (mkFun mu) := fun mu s t hst ↦ by
     dsimp only [mkFun]; split_ifs with h1 h2 h2
@@ -676,7 +683,7 @@ private noncomputable def liftTimeChange01 (R : ℕ) (lam : TimeChange01) : Time
         exact div_lt_div_of_pos_right (NNReal.coe_lt_coe.mpr hst) hS)
       refine mul_lt_mul_of_pos_left ((Real.toNNReal_lt_toNNReal_iff ?_).mpr
         (Subtype.coe_lt_coe.mpr (mu.strictMono hltI))) (NNReal.coe_pos.mp hS)
-      exact lt_of_le_of_lt (mu _).2.1 (Subtype.coe_lt_coe.mpr (mu.strictMono hltI))
+      exact lt_of_le_of_lt (mu _).property.1 (Subtype.coe_lt_coe.mpr (mu.strictMono hltI))
     · exact (hleS mu s).trans_lt (lt_of_not_ge h2)
     · exact (h1 (hst.le.trans h2)).elim
     · exact hst
@@ -687,11 +694,11 @@ private noncomputable def liftTimeChange01 (R : ℕ) (lam : TimeChange01) : Time
         ⟨div_nonneg (NNReal.coe_nonneg t) hS.le, (div_le_one hS).mpr (NNReal.coe_le_coe.mpr ht)⟩
       let u : I := Set.projIcc 0 1 zero_le_one ((t : ℝ) / (S : ℝ))
       have hdiv : ((S * Real.toNNReal (mu u : ℝ) : ℝ≥0) : ℝ) / (S : ℝ) = (mu u : ℝ) := by
-        rw [NNReal.coe_mul, Real.coe_toNNReal _ (mu u).2.1, mul_div_cancel_left₀ _ hS.ne']
+        rw [NNReal.coe_mul, Real.coe_toNNReal _ (mu u).property.1, mul_div_cancel_left₀ _ hS.ne']
       apply NNReal.coe_injective
       change ((S * Real.toNNReal (mu⁻¹ (Set.projIcc 0 1 zero_le_one
         (((S * Real.toNNReal (mu u : ℝ) : ℝ≥0) : ℝ) / (S : ℝ))) : ℝ) : ℝ≥0) : ℝ) = (t : ℝ)
-      rw [hdiv, Set.projIcc_of_mem zero_le_one (mu u).2, Subtype.coe_eta,
+      rw [hdiv, Set.projIcc_of_mem zero_le_one (mu u).property, Subtype.coe_eta,
         TimeChange01.inv_apply_apply]
       dsimp only [u]
       rw [Set.projIcc_of_mem zero_le_one ht_mem, NNReal.coe_mul, Real.coe_toNNReal _ ht_mem.1,
@@ -718,7 +725,7 @@ private lemma coe_liftTimeChange01_of_le {R : ℕ} {lam : TimeChange01} {t : ℝ
       (lam (Set.projIcc 0 1 zero_le_one ((t : ℝ) / (S : ℝ))) : ℝ) else t) = _
     exact ite_eq_left_iff.mpr fun hnot ↦ (hnot ht).elim
   rw [heq, Set.projIcc_of_mem zero_le_one ht_mem, NNReal.coe_mul,
-    Real.coe_toNNReal _ (lam _).2.1]
+    Real.coe_toNNReal _ (lam _).property.1]
   exact congrArg₂ (· * ·) hS_coe
     (congrArg Subtype.val (congrArg lam (Subtype.ext (by simp [hS_coe]))))
 
@@ -803,7 +810,8 @@ private lemma unscaleAt_eq_of_tendsto {v : ℕ → SkorokhodSpace ℝ} {g : ℕ 
     let u : I := ⟨(s : ℝ) / SR, div_nonneg (NNReal.coe_nonneg s) hSR.le,
       (div_le_one hSR).mpr (by dsimp only [SR]; linarith)⟩
     let z : ℝ≥0 := Real.toNNReal (SR * (lam u : ℝ))
-    have hz_coe : (z : ℝ) = SR * (lam u : ℝ) := Real.coe_toNNReal _ (mul_nonneg hSR.le (lam u).2.1)
+    have hz_coe : (z : ℝ) = SR * (lam u : ℝ) :=
+        Real.coe_toNNReal _ (mul_nonneg hSR.le (lam u).property.1)
     have hzs : |(z : ℝ) - (s : ℝ)| < d / 4 := by
       rw [show (z : ℝ) - (s : ℝ) = SR * ((lam u : ℝ) - (u : ℝ)) by
           rw [hz_coe]; dsimp only [u]; field_simp [hSR.ne'], abs_mul, abs_of_pos hSR]
@@ -816,7 +824,8 @@ private lemma unscaleAt_eq_of_tendsto {v : ℕ → SkorokhodSpace ℝ} {g : ℕ 
     have hun_z : unscaleAt g R z = SR * g R (lam u) := by
       dsimp only [unscaleAt, scaleProj]
       have hdiv : (z : ℝ) / SR = (lam u : ℝ) := by rw [hz_coe, mul_div_cancel_left₀ _ hSR.ne']
-      simp only [show (R : ℝ) + 4 = SR from rfl, hdiv, Set.projIcc_of_mem zero_le_one (lam u).2,
+      simp only [show (R : ℝ) + 4 =
+          SR from rfl, hdiv, Set.projIcc_of_mem zero_le_one (lam u).property,
         Subtype.coe_eta]
     have hvn_s : SR * cutoffRescale R (v n) u = v n s := mul_cutoffRescale_eq (v n) hs_le1 rfl
     have hstep1 : |unscaleAt g R z - v n s| < η / 4 := by
@@ -897,7 +906,8 @@ private lemma exists_subseq_tendsto_of_mem {A : Set (SkorokhodSpace ℝ)}
     have hx_γt : x (γ t) = S * g R (lam w) := by
       change xfun (γ t) = S * g R (lam w); rw [hxfun_eq hγt_lt]; dsimp only [unscaleAt, scaleProj]
       have hdiv : (γ t : ℝ) / S = (lam w : ℝ) := by rw [hγt, mul_div_cancel_left₀ _ hS.ne']
-      simp only [show (R : ℝ) + 4 = S from rfl, hdiv, Set.projIcc_of_mem zero_le_one (lam w).2,
+      simp only [show (R : ℝ) + 4 =
+          S from rfl, hdiv, Set.projIcc_of_mem zero_le_one (lam w).property,
         Subtype.coe_eta]
     have hu_t : u (φ k) t = S * cutoffRescale R (u (φ k)) w :=
       (mul_cutoffRescale_eq (u (φ k)) (by dsimp only [R]; push_cast; linarith) rfl).symm

@@ -115,7 +115,7 @@ section MatthewsPermHelpers
 
 private def permPrefix {S : Type*} {m : ℕ} (e : Fin m ↪ S) (π : Equiv.Perm (Fin m)) (k : ℕ) :
     Set S :=
-  {y | ∃ j : Fin m, j.1 < k ∧ e (π j) = y}
+  {y | ∃ j : Fin m, j.val < k ∧ e (π j) = y}
 
 private noncomputable def permCover {S : Type*} {m : ℕ} (e : Fin m ↪ S) (π : Equiv.Perm (Fin m))
     (k : ℕ) : (ℕ → S) → WithTop ℕ :=
@@ -137,7 +137,7 @@ private lemma permPrefix_self {S : Type*} {m : ℕ} (e : Fin m ↪ S) (π : Equi
     permPrefix e π m = Set.range e := by
   ext y
   simp only [permPrefix, Set.mem_ofPred_eq, Set.mem_range]
-  exact ⟨fun ⟨j, _, hy⟩ ↦ ⟨π j, hy⟩, fun ⟨i, hi⟩ ↦ ⟨π.symm i, (π.symm i).2, by simp [hi]⟩⟩
+  exact ⟨fun ⟨j, _, hy⟩ ↦ ⟨π j, hy⟩, fun ⟨i, hi⟩ ↦ ⟨π.symm i, (π.symm i).isLt, by simp [hi]⟩⟩
 
 private lemma permPrefix_succ {S : Type*} {m : ℕ} (e : Fin m ↪ S) (π : Equiv.Perm (Fin m))
     {r : ℕ} (hr : r < m) :
@@ -158,27 +158,27 @@ private lemma finite_permPrefix {S : Type*} {m : ℕ} (e : Fin m ↪ S) (π : Eq
   (Set.finite_range e).subset fun _ ⟨j, _, hy⟩ ↦ ⟨π j, hy⟩
 
 private lemma hittingAfter_eq_add_shift_of_lt {S : Type*} {z : S} {t : ℕ} {ω : ℕ → S}
-    (hlt : (t : WithTop ℕ) < hittingAfter (fun n x ↦ x n) {z} 0 ω) :
-    hittingAfter (fun n x ↦ x n) {z} 0 ω =
-      (t : WithTop ℕ) + hittingAfter (fun n x ↦ x n) {z} 0 ((shift S)^[t] ω) := by
-  cases hh : hittingAfter (fun n x ↦ x n) {z} 0 ((shift S)^[t] ω) with
+    (hlt : (t : WithTop ℕ) < Function.hittingAfter ω {z} 0) :
+    Function.hittingAfter ω {z} 0 =
+      (t : WithTop ℕ) + Function.hittingAfter ((shift S)^[t] ω) {z} 0 := by
+  cases hh : Function.hittingAfter ((shift S)^[t] ω) {z} 0 with
   | top =>
     rw [WithTop.add_top]
-    rw [hittingAfter_eq_top_iff] at hh ⊢
+    rw [Function.hittingAfter_eq_top_iff] at hh ⊢
     intro j _
     rcases lt_or_ge j t with hjt | htj
     · exact fun hjz ↦ not_lt_of_ge (WithTop.coe_le_coe.mp (hlt.le.trans
-        (hittingAfter_le_of_mem (Nat.zero_le _) (Set.mem_singleton_iff.mpr hjz)))) hjt
+        (Function.hittingAfter_le_of_mem (Nat.zero_le _) (Set.mem_singleton_iff.mpr hjz)))) hjt
     · simpa [shift_iterate_apply, Nat.sub_add_cancel htj] using hh (j - t) (Nat.zero_le _)
   | coe s =>
     refine le_antisymm ?_ ?_
-    · have hm := hittingAfter_mem_set_of_ne_top (u := fun n (x : ℕ → S) ↦ x n) (s := {z}) (n := 0)
-        (ω := (shift S)^[t] ω) (by simp [hh])
+    · have hm := Function.hittingAfter_mem_of_ne_top (f := (shift S)^[t] ω) (A := {z}) (t₀ := 0)
+        (by simp [hh])
       rw [hh, shift_iterate_apply] at hm
-      refine (hittingAfter_le_of_mem (Nat.zero_le _) hm).trans_eq ?_
+      refine (Function.hittingAfter_le_of_mem (Nat.zero_le _) hm).trans_eq ?_
       change ((s + t : ℕ) : WithTop ℕ) = ((t + s : ℕ) : WithTop ℕ)
       congr 1; omega
-    · change ((t + s : ℕ) : WithTop ℕ) ≤ hittingAfter (fun n x ↦ x n) {z} 0 ω
+    · change ((t + s : ℕ) : WithTop ℕ) ≤ Function.hittingAfter ω {z} 0
       rw [hittingAfter_coord_ge_add_iff]
       exact ⟨hlt.le, by rw [hh, Nat.cast_withTop]⟩
 
@@ -187,25 +187,25 @@ private lemma permCover_succ_toENNReal {S : Type*} {m : ℕ} (e : Fin m ↪ S)
     ENat.toENNReal (permCover e π (r + 1) ω) =
       ENat.toENNReal (permCover e π r ω) +
         (permIncrease e π r).indicator
-          (fun w ↦ ENat.toENNReal (hittingAfter (fun n x ↦ x n) {e (π ⟨r, hr⟩)} 0
-            (stoppedValue (fun t ↦ (shift S)^[t]) (permCover e π r) w))) ω := by
+          (fun w ↦ ENat.toENNReal (Function.hittingAfter
+            (stoppedValue (fun t ↦ (shift S)^[t]) (permCover e π r) w) {e (π ⟨r, hr⟩)} 0)) ω := by
   have hmax : permCover e π (r + 1) ω =
-      hittingAfter (fun n x ↦ x n) {e (π ⟨r, hr⟩)} 0 ω ⊔ permCover e π r ω := by
+      Function.hittingAfter ω {e (π ⟨r, hr⟩)} 0 ⊔ permCover e π r ω := by
     dsimp only [permCover]; rw [permPrefix_succ e π hr, coverAfter_insert]
   by_cases hω : ω ∈ permIncrease e π r
   · rw [Set.indicator_of_mem hω]
     obtain ⟨hne, hlt⟩ := hω
     obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp hne
-    have hlt_hit : (t : WithTop ℕ) < hittingAfter (fun n x ↦ x n) {e (π ⟨r, hr⟩)} 0 ω := by
+    have hlt_hit : (t : WithTop ℕ) < Function.hittingAfter ω {e (π ⟨r, hr⟩)} 0 := by
       by_contra! hge
       exact not_lt_of_ge (by rw [hmax, ← ht]; exact sup_le hge le_rfl) hlt
-    have hmax_eq : permCover e π (r + 1) ω = hittingAfter (fun n x ↦ x n) {e (π ⟨r, hr⟩)} 0 ω := by
+    have hmax_eq : permCover e π (r + 1) ω = Function.hittingAfter ω {e (π ⟨r, hr⟩)} 0 := by
       rw [hmax, ← ht]; exact sup_eq_left.mpr hlt_hit.le
     have hstop : stoppedValue (fun t ↦ (shift S)^[t]) (permCover e π r) ω = (shift S)^[t] ω := by
       simp only [stoppedValue, ← ht]; rfl
     rw [hmax_eq, hstop, hittingAfter_eq_add_shift_of_lt hlt_hit, ← ht]
     exact (ENat.toENNReal_add (t : WithTop ℕ)
-      (hittingAfter (fun n x ↦ x n) {e (π ⟨r, hr⟩)} 0 ((shift S)^[t] ω)))
+      (Function.hittingAfter ((shift S)^[t] ω) {e (π ⟨r, hr⟩)} 0))
   · rw [Set.indicator_of_notMem hω, add_zero]
     simp only [permIncrease, Set.mem_ofPred_eq, not_and_or, not_ne_iff, not_lt] at hω
     rcases hω with htop | hge
@@ -226,10 +226,10 @@ private lemma stoppedValue_permCover_mem_and_ne {S : Type*} {m : ℕ} (e : Fin m
   exact Nat.lt_irrefl r hjr
 
 private lemma permPrefix_mul_swap_succ {S : Type*} {m : ℕ} (e : Fin m ↪ S)
-    (π : Equiv.Perm (Fin m)) {r : ℕ} (hr : r < m) {j : Fin m} (hj : j.1 ≤ r) :
+    (π : Equiv.Perm (Fin m)) {r : ℕ} (hr : r < m) {j : Fin m} (hj : j.val ≤ r) :
     permPrefix e (π * Equiv.swap j ⟨r, hr⟩) (r + 1) = permPrefix e π (r + 1) := by
   classical
-  have hlt_swap : ∀ {i : Fin m}, i.1 < r + 1 → (Equiv.swap j ⟨r, hr⟩ i).1 < r + 1 := by
+  have hlt_swap : ∀ {i : Fin m}, i.val < r + 1 → (Equiv.swap j ⟨r, hr⟩ i).val < r + 1 := by
     intro i hi
     by_cases hij : i = j
     · rw [hij, Equiv.swap_apply_left]; exact Nat.lt_succ_self r
@@ -243,9 +243,9 @@ private lemma permPrefix_mul_swap_succ {S : Type*} {m : ℕ} (e : Fin m ↪ S)
       ⟨Equiv.swap j ⟨r, hr⟩ i, hlt_swap hi, by rw [Equiv.swap_apply_self]; exact hy⟩⟩
 
 private lemma permPrefix_mul_swap_eq {S : Type*} {m : ℕ} (e : Fin m ↪ S)
-    (π : Equiv.Perm (Fin m)) {r : ℕ} (hr : r < m) {j : Fin m} (hj : j.1 ≤ r) :
+    (π : Equiv.Perm (Fin m)) {r : ℕ} (hr : r < m) {j : Fin m} (hj : j.val ≤ r) :
     permPrefix e (π * Equiv.swap j ⟨r, hr⟩) r =
-      {y | ∃ i : Fin m, i.1 ≤ r ∧ i ≠ j ∧ e (π i) = y} := by
+      {y | ∃ i : Fin m, i.val ≤ r ∧ i ≠ j ∧ e (π i) = y} := by
   classical
   ext y
   simp only [permPrefix, Set.mem_ofPred_eq, Equiv.Perm.mul_apply]
@@ -265,22 +265,22 @@ private lemma permPrefix_mul_swap_eq {S : Type*} {m : ℕ} (e : Fin m ↪ S)
 
 private lemma subsingleton_permIncrease_swap {S : Type*} {m : ℕ} (e : Fin m ↪ S)
     (π : Equiv.Perm (Fin m)) {r : ℕ} (hr : r < m) (ω : ℕ → S) {j₁ j₂ : Fin m}
-    (hj₁ : j₁.1 ≤ r) (hj₂ : j₂.1 ≤ r)
+    (hj₁ : j₁.val ≤ r) (hj₂ : j₂.val ≤ r)
     (h₁ : ω ∈ permIncrease e (π * Equiv.swap j₁ ⟨r, hr⟩) r)
     (h₂ : ω ∈ permIncrease e (π * Equiv.swap j₂ ⟨r, hr⟩) r) :
     j₁ = j₂ := by
   classical
   by_contra hne
-  have hlt_of : ∀ {a b : Fin m}, a.1 ≤ r → b.1 ≤ r → a ≠ b →
+  have hlt_of : ∀ {a b : Fin m}, a.val ≤ r → b.val ≤ r → a ≠ b →
       ω ∈ permIncrease e (π * Equiv.swap a ⟨r, hr⟩) r →
-      hittingAfter (fun n x ↦ x n) {e (π b)} 0 ω <
-        hittingAfter (fun n x ↦ x n) {e (π a)} 0 ω := by
+      Function.hittingAfter ω {e (π b)} 0 <
+        Function.hittingAfter ω {e (π a)} 0 := by
     intro a b ha hb hab hmem
     have hb_mem : e (π b) ∈ permPrefix e (π * Equiv.swap a ⟨r, hr⟩) r := by
       rw [permPrefix_mul_swap_eq e π hr ha]; exact ⟨b, hb, hab.symm, rfl⟩
-    refine (hittingAfter_singleton_le_coverAfter hb_mem 0 ω).trans_lt ?_
+    refine (hittingAfter_singleton_le_coverAfter (u := fun n x ↦ x n) hb_mem 0 ω).trans_lt ?_
     have hmax : permCover e (π * Equiv.swap a ⟨r, hr⟩) (r + 1) ω =
-        hittingAfter (fun n x ↦ x n) {e (π a)} 0 ω ⊔
+        Function.hittingAfter ω {e (π a)} 0 ⊔
           permCover e (π * Equiv.swap a ⟨r, hr⟩) r ω := by
       dsimp only [permCover]
       rw [permPrefix_succ e _ hr, Equiv.Perm.mul_apply, Equiv.swap_apply_right, coverAfter_insert]
@@ -291,14 +291,14 @@ private lemma subsingleton_permIncrease_swap {S : Type*} {m : ℕ} (e : Fin m �
 private lemma exists_permIncrease_swap_of_ne_top {S : Type*} {m : ℕ} (e : Fin m ↪ S)
     (π : Equiv.Perm (Fin m)) {r : ℕ} (hr1 : 1 ≤ r) (hr : r < m) {ω : ℕ → S}
     (hfin : coverAfter (fun n x ↦ x n) (Set.range e) 0 ω ≠ ⊤) :
-    ∃ j : Fin m, j.1 ≤ r ∧ ω ∈ permIncrease e (π * Equiv.swap j ⟨r, hr⟩) r := by
+    ∃ j : Fin m, j.val ≤ r ∧ ω ∈ permIncrease e (π * Equiv.swap j ⟨r, hr⟩) r := by
   classical
   have hfin_k : permCover e π (r + 1) ω ≠ ⊤ :=
     ne_top_of_le_ne_top hfin (coverAfter_apply_mono _ 0 ω fun _ ⟨i, _, hy⟩ ↦ ⟨π i, hy⟩)
   have hne_k : (permPrefix e π (r + 1)).Nonempty :=
     ⟨e (π ⟨r, hr⟩), ⟨r, hr⟩, Nat.lt_succ_self r, rfl⟩
   obtain ⟨z, ⟨j, hj_lt, rfl⟩, hzeq⟩ := exists_mem_hittingAfter_eq_coverAfter hne_k hfin_k
-  have hj : j.1 ≤ r := Nat.lt_succ_iff.mp hj_lt
+  have hj : j.val ≤ r := Nat.lt_succ_iff.mp hj_lt
   have hfin_r : permCover e (π * Equiv.swap j ⟨r, hr⟩) r ω ≠ ⊤ :=
     ne_top_of_le_ne_top hfin (coverAfter_apply_mono _ 0 ω fun _ ⟨i, _, hy⟩ ↦ ⟨_, hy⟩)
   refine ⟨j, hj, hfin_r, ?_⟩
@@ -315,7 +315,8 @@ private lemma exists_permIncrease_swap_of_ne_top {S : Type*} {m : ℕ} (e : Fin 
   obtain ⟨y, hy_mem, hyeq⟩ := exists_mem_hittingAfter_eq_coverAfter hne_r hfin_r
   rw [permPrefix_mul_swap_eq e π hr hj] at hy_mem
   obtain ⟨i, _, hij, rfl⟩ := hy_mem
-  exact hittingAfter_singleton_ne_of_ne (fun h ↦ hij (π.injective (e.injective h)).symm)
+  exact hittingAfter_singleton_ne_of_ne (u := fun n (x : ℕ → S) ↦ x n)
+    (fun h ↦ hij (π.injective (e.injective h)).symm)
     (hzeq.trans ht.symm) (hyeq.trans heq_r)
 
 private lemma sum_swap_indicator_permIncrease {S : Type*} {m : ℕ} (e : Fin m ↪ S)
@@ -429,18 +430,18 @@ private lemma measurableSet_permIncrease {m : ℕ} (e : Fin m ↪ S) (π : Equiv
       (permIncrease e π r) := by
   have hT := isStoppingTime_permCover (S := S) e π r
   have hH : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ S))
-      (hittingAfter (fun k x ↦ x k) {e (π ⟨r, hr⟩)} 0) :=
+      (fun ω ↦ Function.hittingAfter ω {e (π ⟨r, hr⟩)} 0) :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
       (measurableSet_singleton (e (π ⟨r, hr⟩)))
   have heq : permIncrease e π r =
       {ω : ℕ → S | permCover e π r ω = ⊤}ᶜ ∩
-        {ω : ℕ → S | hittingAfter (fun k x ↦ x k) {e (π ⟨r, hr⟩)} 0 ω ≤ permCover e π r ω}ᶜ := by
+        {ω : ℕ → S | Function.hittingAfter ω {e (π ⟨r, hr⟩)} 0 ≤ permCover e π r ω}ᶜ := by
     ext ω
     simp only [permIncrease, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_compl_iff, not_le]
     refine and_congr_right fun hne ↦ ?_
     obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp hne
     have hmax : permCover e π (r + 1) ω =
-        hittingAfter (fun k x ↦ x k) {e (π ⟨r, hr⟩)} 0 ω ⊔ permCover e π r ω := by
+        Function.hittingAfter ω {e (π ⟨r, hr⟩)} 0 ⊔ permCover e π r ω := by
       dsimp only [permCover]; rw [permPrefix_succ e π hr, coverAfter_insert]
     rw [hmax, ← ht]
     exact ⟨fun hlt ↦ by by_contra! hge; exact not_lt_of_ge (sup_le hge le_rfl) hlt,
@@ -452,8 +453,8 @@ private lemma measurableSet_permIncrease {m : ℕ} (e : Fin m ↪ S) (π : Equiv
 private lemma lintegral_permIncrease_hittingAfter {m : ℕ} (e : Fin m ↪ S)
     (π : Equiv.Perm (Fin m)) {r : ℕ} (hr : r < m) (x₀ : S) :
     ∫⁻ ω, (permIncrease e π r).indicator
-        (fun w ↦ ENat.toENNReal (hittingAfter (fun n x ↦ x n) {e (π ⟨r, hr⟩)} 0
-          (stoppedValue (fun t ↦ (shift S)^[t]) (permCover e π r) w))) ω
+        (fun w ↦ ENat.toENNReal (Function.hittingAfter
+          (stoppedValue (fun t ↦ (shift S)^[t]) (permCover e π r) w) {e (π ⟨r, hr⟩)} 0)) ω
       ∂markovChainLaw (Measure.dirac x₀) κ =
     ∫⁻ ω in permIncrease e π r,
         κ.meanHittingTime (stoppedValue (fun n x ↦ x n) (permCover e π r) ω) (e (π ⟨r, hr⟩))
@@ -466,7 +467,7 @@ private lemma lintegral_permIncrease_hittingAfter {m : ℕ} (e : Fin m ↪ S)
     measurable_stoppedValue_of_countable (fun t ↦ measurable_shift_iterate t) hT.measurable'
   have hXτ := (Filtration.adapted_piLE.measurable_stoppedValue hT).mono hT.measurableSpace_le le_rfl
   have hhit_meas : Measurable fun w : ℕ → S ↦
-      ENat.toENNReal (hittingAfter (fun n x ↦ x n) {z} 0 w) :=
+      ENat.toENNReal (Function.hittingAfter w {z} 0) :=
     (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         (measurableSet_singleton z)).measurable'
@@ -607,7 +608,7 @@ theorem meanCoverAfter_finset_le_avg_add_sSup_mul_harmonic_sub_one {B : Finset S
     ext y
     simp only [e, Set.mem_range, Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
       Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eqv i).2, fun hy ↦ ⟨eqv.symm ⟨y, hy⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eqv i).property, fun hy ↦ ⟨eqv.symm ⟨y, hy⟩, by simp⟩⟩
   set M := sSup ((fun p : S × S ↦ κ.meanHittingTime p.1 p.2) '' ((B : Set S) ×ˢ (B : Set S)))
   have hstep_le : ∀ {r : ℕ} (hr1 : 1 ≤ r) (hr : r < m) (π : Equiv.Perm (Fin m)),
       κ.permStepIntegral e π x₀ r ≤
@@ -623,7 +624,7 @@ theorem meanCoverAfter_finset_le_avg_add_sSup_mul_harmonic_sub_one {B : Finset S
         (Set.mk_mem_prod hmem1 (hrange ▸ ⟨π ⟨r, hr⟩, rfl⟩)))
     · rw [MeasureTheory.lintegral_const, Measure.restrict_apply_univ]
   have hsum_fin : ∑ i : Fin m, κ.meanHittingTime x₀ (e i) = ∑ y ∈ B, κ.meanHittingTime x₀ y :=
-    (Equiv.sum_comp eqv (fun z : B ↦ κ.meanHittingTime x₀ z.1)).trans (Finset.sum_coe_sort B _)
+    (Equiv.sum_comp eqv (fun z : B ↦ κ.meanHittingTime x₀ z.val)).trans (Finset.sum_coe_sort B _)
   have hm_ne0 : (m : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hm_top : (m : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top m
   rw [← hrange, ← ENNReal.mul_le_mul_iff_right
@@ -747,7 +748,7 @@ theorem sInf_mul_harmonic_pred_le_meanCoverAfter {A : Set S} (hA : A.Finite) {x�
         ext y
         simp only [e, Set.mem_range, Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
           Function.Embedding.coe_subtype]
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ hB.mem_toFinset.mp (eqv i).2,
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ hB.mem_toFinset.mp (eqv i).property,
           fun hy ↦ ⟨eqv.symm ⟨y, hB.mem_toFinset.mpr hy⟩, by simp⟩⟩
       have hae_range : ∀ᵐ ω ∂P, coverAfter (fun n x ↦ x n) (Set.range e) 0 ω ≠ ⊤ := hrange ▸ hae
       have hstep_ge : ∀ {r : ℕ} (hr1 : 1 ≤ r) (hr : r < m) (π : Equiv.Perm (Fin m)),

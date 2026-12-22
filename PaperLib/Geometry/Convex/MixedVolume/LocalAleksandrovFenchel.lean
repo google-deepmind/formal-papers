@@ -20,7 +20,7 @@ estimates.
 
 ## Main declarations
 
-- `ConvexBody.localAFTuple`: the `(n - 2)`-tuple `(K[k - 1], unitBall n[n - 1 - k])` underlying
+- `ConvexBody.localAFTuple`: the `(n - 2)`-tuple `(K[k - 1], closedUnitBall[n - 1 - k])` underlying
   the `k`-th local Aleksandrov–Fenchel form, with `localAFTuple_def`, `localAFTuple_apply`,
   `isC2Plus_localAFTuple`, and `zero_mem_interior_localAFTuple`.
 - `ConvexBody.continuous_elemSymm_tangentialHessian`: continuity of
@@ -40,7 +40,12 @@ estimates.
   characterization (`F(u) = ⟪v, u⟫ + c h_K(u)` on `S^{n-1}`).
 - `ConvexBody.local_aleksandrovFenchel_unitBall_three_eq_witness`,
   `ConvexBody.local_aleksandrovFenchel_unitBall_three_lt_witness`: concrete `[Nontrivial]`
-  positive equality and strict-inequality witnesses on `unitBall 3` (`k ∈ {1, 2}`).
+  positive equality and strict-inequality witnesses on the closed unit ball in `ℝ³` (`k ∈ {1, 2}`).
+
+## References
+
+* Mohammad N. Ivaki, Emanuel Milman, *Uniqueness of solutions to a class of isotropic curvature
+  problems*, arXiv:2304.12839 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,32 +77,32 @@ private lemma continuous_integrable_toSphere {n : ℕ}
   exact hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 private lemma continuous_homogC2_sphere {n : ℕ} (F : homogC2Submodule n) :
-    Continuous (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ F.1 u.1) :=
-  (mem_homogC2Submodule_iff.mp F.2).1.continuousOn.comp_continuous continuous_subtype_val
+    Continuous (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ F.val u.val) :=
+  (mem_homogC2Submodule_iff.mp F.property).1.continuousOn.comp_continuous continuous_subtypeVal
     sphere_val_ne_zero
 
 private lemma continuous_mixedDiscriminant_homogC2 {n : ℕ} (hn : 1 ≤ n)
     (T : Fin (n - 1) → homogC2Submodule n) :
     Continuous fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       LinearMap.mixedDiscriminant fun j ↦
-        tangentialHessian (T (finCongr (finrank_orth_span_sphere hn u) j)).1 u.1 :=
-  continuous_mixedDiscriminant_tangentialHessian (F := fun i ↦ (T i).1) hn
-    (fun i ↦ (mem_homogC2Submodule_iff.mp (T i).2).1)
-    (fun i x c hc ↦ (mem_homogC2Submodule_iff.mp (T i).2).2 x c hc)
+        tangentialHessian (T (finCongr (finrank_orth_span_sphere hn u) j)).val u.val :=
+  continuous_mixedDiscriminant_tangentialHessian (F := fun i ↦ (T i).val) hn
+    (fun i ↦ (mem_homogC2Submodule_iff.mp (T i).property).1)
+    (fun i x c hc ↦ (mem_homogC2Submodule_iff.mp (T i).property).2 x c hc)
 
 private lemma integral_toSphere_linearIsometryEquiv {n : ℕ}
     (L : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {f : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hf : Continuous f) :
     ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        f ⟨L u.1, mem_sphere_zero_iff_norm.mpr (by rw [L.norm_map, norm_eq_of_mem_sphere u])⟩
+        f ⟨L u.val, mem_sphere_zero_iff_norm.mpr (by rw [L.norm_map, norm_eq_of_mem_sphere u])⟩
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
         f u ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
   let σ : Measure S := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
   let g : S → S := fun u ↦
-    ⟨L u.1, mem_sphere_zero_iff_norm.mpr (by rw [L.norm_map, norm_eq_of_mem_sphere u])⟩
-  have hg_meas : Measurable g := (L.continuous.comp continuous_subtype_val).measurable.subtype_mk
+    ⟨L u.val, mem_sphere_zero_iff_norm.mpr (by rw [L.norm_map, norm_eq_of_mem_sphere u])⟩
+  have hg_meas : Measurable g := (L.continuous.comp continuous_subtypeVal).measurable.subtype_mk
   have hmap : Measure.map g σ = σ := by
     have hm := L.map_toSphere (μ := (volume : Measure (EuclideanSpace ℝ (Fin n))))
     rwa [L.measurePreserving.map_eq] at hm
@@ -132,7 +137,7 @@ private lemma integral_toSphere_pos_of_continuous_of_pos {n : ℕ} (hn : 1 ≤ n
 private lemma eq_zero_of_forall_homogC2_integral_mul_eq_zero {n : ℕ} (hn : 1 ≤ n)
     {g : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hg : Continuous g)
     (horth : ∀ H : homogC2Submodule n,
-      ∫ u, H.1 u.1 * g u ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere = 0) :
+      ∫ u, H.val u.val * g u ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere = 0) :
     ∀ u, g u = 0 := by
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1
   let σ : Measure S := (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere
@@ -179,12 +184,13 @@ private lemma eq_zero_of_forall_homogC2_integral_mul_eq_zero {n : ℕ} (hn : 1 �
 private lemma innerSupportFun_pos_of_zero_mem_interior {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {K : ConvexBody E}
     (h0 : (0 : E) ∈ interior (K : Set E)) (u : Metric.sphere (0 : E) 1) :
-    0 < K.innerSupportFun u.1 := by
+    0 < K.innerSupportFun u.val := by
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp h0)
-  have hmem : (r / 2) • u.1 ∈ K := hball (by
+  have hmem : (r / 2) • u.val ∈ K := hball (by
     rw [mem_ball_zero_iff, norm_smul, norm_eq_of_mem_sphere u, mul_one,
       Real.norm_of_nonneg (by positivity)]; linarith)
-  have hle : ⟪(r / 2) • u.1, u.1⟫ ≤ K.innerSupportFun u.1 := K.inner_le_innerSupportFun u.1 hmem
+  have hle : ⟪(r / 2) • u.val, u.val⟫ ≤ K.innerSupportFun u.val :=
+    K.inner_le_innerSupportFun u.val hmem
   rw [real_inner_smul_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere u, one_pow,
     mul_one] at hle
   linarith
@@ -203,37 +209,37 @@ private lemma linearMap_eq_zero_of_finrank_eq_one_of_trace_eq_zero {W : Type*}
 private lemma exists_inner_eq_of_tangentialHessian_eq_zero {n : ℕ} (hn : 2 ≤ n)
     {G : homogC2Submodule n}
     (hG0 : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      tangentialHessian G.1 u.1 = 0) :
-    ∃ v : EuclideanSpace ℝ (Fin n), ∀ x : EuclideanSpace ℝ (Fin n), G.1 x = ⟪v, x⟫ := by
+      tangentialHessian G.val u.val = 0) :
+    ∃ v : EuclideanSpace ℝ (Fin n), ∀ x : EuclideanSpace ℝ (Fin n), G.val x = ⟪v, x⟫ := by
   let E := EuclideanSpace ℝ (Fin n)
-  obtain ⟨hG_diff, hG_hom⟩ := mem_homogC2Submodule_iff.mp G.2
-  have hfderiv_sphere : ∀ u : Metric.sphere (0 : E) 1, fderiv ℝ (gradient G.1) u.1 = 0 := by
+  obtain ⟨hG_diff, hG_hom⟩ := mem_homogC2Submodule_iff.mp G.property
+  have hfderiv_sphere : ∀ u : Metric.sphere (0 : E) 1, fderiv ℝ (gradient G.val) u.val = 0 := by
     intro u; ext w
-    let w_perp : (ℝ ∙ u.1)ᗮ := (ℝ ∙ u.1)ᗮ.orthogonalProjectionOnto w
-    have hw_decomp : w = (w_perp : E) + ⟪u.1, w⟫ • u.1 := by
-      have hsub : w - ⟪u.1, w⟫ • u.1 ∈ (ℝ ∙ u.1)ᗮ := by
+    let w_perp : (ℝ ∙ u.val)ᗮ := (ℝ ∙ u.val)ᗮ.orthogonalProjectionOnto w
+    have hw_decomp : w = (w_perp : E) + ⟪u.val, w⟫ • u.val := by
+      have hsub : w - ⟪u.val, w⟫ • u.val ∈ (ℝ ∙ u.val)ᗮ := by
         rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right,
           real_inner_smul_right, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere u, one_pow,
           mul_one, sub_self]
-      have h1 := (ℝ ∙ u.1)ᗮ.starProjection_eq_self_iff.mpr hsub
-      have hu_orth : u.1 ∈ (ℝ ∙ u.1)ᗮᗮ :=
-        Submodule.le_orthogonal_orthogonal (ℝ ∙ u.1) (Submodule.mem_span_singleton_self u.1)
-      rw [map_sub, map_smul, (ℝ ∙ u.1)ᗮ.starProjection_apply_eq_zero_iff.mpr hu_orth,
+      have h1 := (ℝ ∙ u.val)ᗮ.starProjection_eq_self_iff.mpr hsub
+      have hu_orth : u.val ∈ (ℝ ∙ u.val)ᗮᗮ :=
+        Submodule.le_orthogonal_orthogonal (ℝ ∙ u.val) (Submodule.mem_span_singleton_self u.val)
+      rw [map_sub, map_smul, (ℝ ∙ u.val)ᗮ.starProjection_apply_eq_zero_iff.mpr hu_orth,
         smul_zero, sub_zero] at h1
-      change w = (ℝ ∙ u.1)ᗮ.starProjection w + _; rw [h1]; abel
+      change w = (ℝ ∙ u.val)ᗮ.starProjection w + _; rw [h1]; abel
     rw [hw_decomp, map_add, map_smul,
       ← coe_tangentialHessian_eq hG_diff hG_hom (sphere_val_ne_zero u) w_perp,
       hG0 u, LinearMap.zero_apply, Submodule.coe_zero,
       fderiv_gradient_self hG_diff hG_hom (sphere_val_ne_zero u), smul_zero, add_zero, zero_apply]
-  have hfderiv_compl : ({0}ᶜ : Set E).EqOn (fderiv ℝ (gradient G.1)) 0 := fun x hx ↦ by
+  have hfderiv_compl : ({0}ᶜ : Set E).EqOn (fderiv ℝ (gradient G.val)) 0 := fun x hx ↦ by
     have hx0 : x ≠ 0 := hx
     let u : Metric.sphere (0 : E) 1 :=
       ⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.mpr (norm_inv_smul_eq_one hx0)⟩
-    have hx_eq : x = ‖x‖ • u.1 := by
+    have hx_eq : x = ‖x‖ • u.val := by
       simp [u, smul_smul, mul_inv_cancel₀ (norm_pos_iff.mpr hx0).ne']
     rw [hx_eq, fderiv_gradient_smul_of_pos hG_diff hG_hom (sphere_val_ne_zero u)
       (norm_pos_iff.mpr hx0), hfderiv_sphere u, smul_zero, Pi.zero_apply]
-  have hgrad_diff : DifferentiableOn ℝ (gradient G.1) ({0}ᶜ : Set E) := fun x hx ↦
+  have hgrad_diff : DifferentiableOn ℝ (gradient G.val) ({0}ᶜ : Set E) := fun x hx ↦
     (((InnerProductSpace.toDual ℝ E).symm.toContinuousLinearEquiv.differentiableAt).comp x
       (((hG_diff.contDiffAt (isClosed_singleton.isOpen_compl.mem_nhds hx)).fderiv_right
         le_rfl).differentiableAt one_ne_zero)).differentiableWithinAt
@@ -244,7 +250,7 @@ private lemma exists_inner_eq_of_tangentialHessian_eq_zero {n : ℕ} (hn : 2 ≤
     hgrad_diff hfderiv_compl
   refine ⟨v, fun x ↦ ?_⟩
   by_cases hx : x = 0
-  · subst hx; rw [apply_zero_of_mem_homogC2Submodule G.2, inner_zero_right]
+  · subst hx; rw [apply_zero_of_mem_homogC2Submodule G.property, inner_zero_right]
   · rw [← inner_gradient_self_eq hG_diff hG_hom hx, hv x hx]
 
 /-- The tangential Hessian of a linear form `x ↦ ⟪v, x⟫` vanishes identically. -/
@@ -267,21 +273,21 @@ theorem mixedC2BilinForm_inner_left_eq_zero_of_isC2Plus {n : ℕ} (hn : 2 ≤ n)
     mixedC2BilinForm hn A F ⟨fun x ↦ ⟪v, x⟫, inner_left_mem_homogC2Submodule v⟩ = 0 := by
   rw [mixedC2BilinForm_eq_integral_of_isC2Plus hn hA F _]
   have hint0 : ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      F.1 u.1 * LinearMap.mixedDiscriminant (fun j ↦
+      F.val u.val * LinearMap.mixedDiscriminant (fun j ↦
         let idx := finCongr (finrank_orth_span_sphere (by omega : 1 ≤ n) u) j
-        if h0 : idx.1 = 0 then tangentialHessian (fun x ↦ ⟪v, x⟫) u.1
-        else tangentialHessian (A ⟨idx.1 - 1, by omega⟩).innerSupportFun u.1)
+        if h0 : idx.val = 0 then tangentialHessian (fun x ↦ ⟪v, x⟫) u.val
+        else tangentialHessian (A ⟨idx.val - 1, by omega⟩).innerSupportFun u.val)
       ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere = 0 := by
     refine integral_eq_zero_of_ae (ae_of_all _ fun u ↦ ?_)
     simp only [Pi.zero_apply]
-    let j₀ : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) :=
+    let j₀ : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) :=
       ⟨0, by rw [finrank_orth_span_sphere (by omega : 1 ≤ n) u]; omega⟩
-    let f : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) → (ℝ ∙ u.1)ᗮ →ₗ[ℝ] (ℝ ∙ u.1)ᗮ := fun j ↦
+    let f : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) → (ℝ ∙ u.val)ᗮ →ₗ[ℝ] (ℝ ∙ u.val)ᗮ := fun j ↦
       let idx := finCongr (finrank_orth_span_sphere (by omega : 1 ≤ n) u) j
-      if h0 : idx.1 = 0 then tangentialHessian (fun x ↦ ⟪v, x⟫) u.1
-      else tangentialHessian (A ⟨idx.1 - 1, by omega⟩).innerSupportFun u.1
+      if h0 : idx.val = 0 then tangentialHessian (fun x ↦ ⟪v, x⟫) u.val
+      else tangentialHessian (A ⟨idx.val - 1, by omega⟩).innerSupportFun u.val
     have hf0 : f j₀ = 0 := by simp [f, j₀]
-    change F.1 u.1 * LinearMap.mixedDiscriminant f = 0
+    change F.val u.val * LinearMap.mixedDiscriminant f = 0
     rw [← Function.update_eq_self j₀ f, hf0, LinearMap.mixedDiscriminant_update_zero, mul_zero]
   rw [hint0, mul_zero]
 
@@ -291,27 +297,30 @@ end Preliminaries
 
 section LocalAleksandrovFenchel
 
-/-- The `(n - 2)`-tuple `(K[k - 1], unitBall n[n - 1 - k])` of convex bodies in
-`EuclideanSpace ℝ (Fin n)` underlying the `k`-th local Aleksandrov–Fenchel bilinear form. -/
+/-- The `(n - 2)`-tuple `(K[k - 1], closedUnitBall (EuclideanSpace ℝ (Fin n))[n - 1 - k])` of
+convex bodies in `EuclideanSpace ℝ (Fin n)` underlying the `k`-th local Aleksandrov–Fenchel
+bilinear form. -/
 def localAFTuple {n : ℕ} (k : ℕ) (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin (n - 2) → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun r ↦ if r.1 < k - 1 then K else unitBall n
+  fun r ↦ if r.val < k - 1 then K else closedUnitBall (EuclideanSpace ℝ (Fin n))
 
 /-- Definitional unfolding of `ConvexBody.localAFTuple`. -/
 theorem localAFTuple_def {n : ℕ} (k : ℕ) (K : ConvexBody (EuclideanSpace ℝ (Fin n))) :
-    localAFTuple k K = fun r ↦ if r.1 < k - 1 then K else unitBall n := by rfl
+    localAFTuple k K =
+      fun r ↦ if r.val < k - 1 then K else closedUnitBall (EuclideanSpace ℝ (Fin n)) := by rfl
 
 /-- Pointwise evaluation of `ConvexBody.localAFTuple`. -/
 @[simp, grind =]
 theorem localAFTuple_apply {n : ℕ} (k : ℕ) (K : ConvexBody (EuclideanSpace ℝ (Fin n)))
     (r : Fin (n - 2)) :
-    localAFTuple k K r = if r.1 < k - 1 then K else unitBall n := by rfl
+    localAFTuple k K r =
+      if r.val < k - 1 then K else closedUnitBall (EuclideanSpace ℝ (Fin n)) := by rfl
 
 /-- Every entry of `localAFTuple k K` is `C²_+` whenever `K` is `C²_+`. -/
 theorem isC2Plus_localAFTuple {n : ℕ} (k : ℕ) {K : ConvexBody (EuclideanSpace ℝ (Fin n))}
     (hK : K.IsC2Plus) (r : Fin (n - 2)) : (localAFTuple k K r).IsC2Plus := by
   rw [localAFTuple_apply]; split_ifs; · exact hK
-  exact isC2Plus_unitBall n
+  exact isC2Plus_closedUnitBall n
 
 /-- Every entry of `localAFTuple k K` contains `0` in its interior whenever `K` does. -/
 theorem zero_mem_interior_localAFTuple {n : ℕ} (k : ℕ)
@@ -321,7 +330,7 @@ theorem zero_mem_interior_localAFTuple {n : ℕ} (k : ℕ)
     (0 : EuclideanSpace ℝ (Fin n)) ∈
       interior (localAFTuple k K r : Set (EuclideanSpace ℝ (Fin n))) := by
   rw [localAFTuple_apply]; split_ifs; · exact h0
-  exact zero_mem_interior_unitBall n
+  exact zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall
 
 /-- For `1 ≤ n`, `k ≤ n - 1`, and a `C²_+` convex body `K`, the `k`-th elementary symmetric
 curvature `u ↦ LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)` is continuous on
@@ -329,21 +338,22 @@ curvature `u ↦ LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)`
 theorem continuous_elemSymm_tangentialHessian {n : ℕ} (hn : 1 ≤ n) {k : ℕ} (hkn : k ≤ n - 1)
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus) :
     Continuous (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-      LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)) := by
+      LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)) := by
   let tup : Fin (n - 1) → homogC2Submodule n := fun i ↦
-    if i.1 < k then ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩
-    else ⟨(unitBall n).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule n⟩
+    if i.val < k then ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩
+    else ⟨(closedUnitBall (EuclideanSpace ℝ (Fin n))).innerSupportFun,
+      unitBall_innerSupportFun_mem_homogC2Submodule n⟩
   refine ((continuous_const (y := (((n - 1).choose k : ℝ))).mul
     (continuous_mixedDiscriminant_homogC2 hn tup)).congr fun u ↦ ?_)
   simp only [Pi.mul_apply]
-  have hdim : Module.finrank ℝ (ℝ ∙ u.1)ᗮ = n - 1 := finrank_orth_span_sphere hn u
-  rw [LinearMap.elemSymm_of_le (by omega : k ≤ Module.finrank ℝ (ℝ ∙ u.1)ᗮ),
-    show ((Module.finrank ℝ (ℝ ∙ u.1)ᗮ).choose k : ℝ) = ((n - 1).choose k : ℝ) by rw [hdim]]
+  have hdim : Module.finrank ℝ (ℝ ∙ u.val)ᗮ = n - 1 := finrank_orth_span_sphere hn u
+  rw [LinearMap.elemSymm_of_le (by omega : k ≤ Module.finrank ℝ (ℝ ∙ u.val)ᗮ),
+    show ((Module.finrank ℝ (ℝ ∙ u.val)ᗮ).choose k : ℝ) = ((n - 1).choose k : ℝ) by rw [hdim]]
   congr 1; refine congrArg LinearMap.mixedDiscriminant (funext fun j ↦ ?_)
-  have hj := j.isLt; change tangentialHessian (tup ⟨j.1, by omega⟩).1 u.1 = _
+  have hj := j.isLt; change tangentialHessian (tup ⟨j.val, by omega⟩).val u.val = _
   dsimp only [tup]; split_ifs
   · rfl
-  · rw [tangentialHessian_unitBall]
+  · rw [tangentialHessian_closedUnitBall]
 
 /-- Spherical Newton-tensor trace representation of `mixedC2BilinForm` at `localAFTuple k K`:
 for `2 ≤ n`, `1 ≤ k ≤ n - 1`, `K.IsC2Plus`, and `F, G ∈ homogC2Submodule n`,
@@ -355,9 +365,9 @@ theorem mixedC2BilinForm_localAFTuple_eq_trace {n k : ℕ} (hn : 2 ≤ n) (hk1 :
     ((n : ℝ) * (k : ℝ) * ((n - 1).choose k : ℝ)) *
         mixedC2BilinForm hn (localAFTuple k K) F G =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.1) ∘ₗ
-            tangentialHessian G.1 u.1)
+        F.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.val) ∘ₗ
+            tangentialHessian G.val u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   have hn1 : 1 ≤ n := by omega
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -367,26 +377,26 @@ theorem mixedC2BilinForm_localAFTuple_eq_trace {n k : ℕ} (hn : 2 ≤ n) (hk1 :
     ← integral_const_mul ((k : ℝ) * ((n - 1).choose k : ℝ))]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
   dsimp only
-  have hdim : Module.finrank ℝ (ℝ ∙ u.1)ᗮ = n - 1 := finrank_orth_span_sphere hn1 u
+  have hdim : Module.finrank ℝ (ℝ ∙ u.val)ᗮ = n - 1 := finrank_orth_span_sphere hn1 u
   have hsym := tangentialHessian_isSymmetric (isC2Plus_iff.mp hK).1 (sphere_val_ne_zero u)
-  rw [hsym.trace_newtonTensor_comp hk1 (by omega : k ≤ Module.finrank ℝ (ℝ ∙ u.1)ᗮ)
-    (tangentialHessian G.1 u.1),
-    show ((Module.finrank ℝ (ℝ ∙ u.1)ᗮ).choose k : ℝ) = ((n - 1).choose k : ℝ) by rw [hdim]]
-  have htuple : (fun j : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) ↦
+  rw [hsym.trace_newtonTensor_comp hk1 (by omega : k ≤ Module.finrank ℝ (ℝ ∙ u.val)ᗮ)
+    (tangentialHessian G.val u.val),
+    show ((Module.finrank ℝ (ℝ ∙ u.val)ᗮ).choose k : ℝ) = ((n - 1).choose k : ℝ) by rw [hdim]]
+  have htuple : (fun j : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) ↦
       let idx := finCongr (finrank_orth_span_sphere hn1 u) j
-      if h0 : idx.1 = 0 then tangentialHessian G.1 u.1
-      else tangentialHessian (localAFTuple k K ⟨idx.1 - 1, by omega⟩).innerSupportFun u.1) =
-    fun j ↦ if j.1 = 0 then tangentialHessian G.1 u.1
-      else if j.1 < k then tangentialHessian K.innerSupportFun u.1 else LinearMap.id := by
+      if h0 : idx.val = 0 then tangentialHessian G.val u.val
+      else tangentialHessian (localAFTuple k K ⟨idx.val - 1, by omega⟩).innerSupportFun u.val) =
+    fun j ↦ if j.val = 0 then tangentialHessian G.val u.val
+      else if j.val < k then tangentialHessian K.innerSupportFun u.val else LinearMap.id := by
     funext j; have hj := j.isLt
-    change (if h0 : j.1 = 0 then tangentialHessian G.1 u.1
-      else tangentialHessian (localAFTuple k K ⟨j.1 - 1, by omega⟩).innerSupportFun u.1) = _
-    by_cases hj0 : j.1 = 0
+    change (if h0 : j.val = 0 then tangentialHessian G.val u.val
+      else tangentialHessian (localAFTuple k K ⟨j.val - 1, by omega⟩).innerSupportFun u.val) = _
+    by_cases hj0 : j.val = 0
     · simp [hj0]
     · simp only [hj0, ↓reduceDIte, ↓reduceIte, localAFTuple_apply]
-      by_cases hjk : j.1 < k
-      · simp [hjk, show j.1 - 1 < k - 1 by omega]
-      · simp [hjk, show ¬(j.1 - 1 < k - 1) by omega, tangentialHessian_unitBall]
+      by_cases hjk : j.val < k
+      · simp [hjk, show j.val - 1 < k - 1 by omega]
+      · simp [hjk, show ¬(j.val - 1 < k - 1) by omega, tangentialHessian_closedUnitBall]
   rw [htuple]; ring
 
 /-- Pairing `F ∈ homogC2Submodule n` against `K.innerSupportFun` in
@@ -400,7 +410,7 @@ theorem mixedC2BilinForm_localAFTuple_right_innerSupportFun {n k : ℕ} (hn : 2 
         mixedC2BilinForm hn (localAFTuple k K) F
           ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩ =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        F.val u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   refine mul_left_cancel₀ hk0 ?_
@@ -420,14 +430,14 @@ theorem integral_mul_trace_newtonTensor_tangentialHessian_comm {n k : ℕ} (hn :
     (hk1 : 1 ≤ k) (hkn : k ≤ n - 1) {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     (F G : homogC2Submodule n) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.1) ∘ₗ
-            tangentialHessian G.1 u.1)
+        F.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.val) ∘ₗ
+            tangentialHessian G.val u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        G.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.1) ∘ₗ
-            tangentialHessian F.1 u.1)
+        G.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.val) ∘ₗ
+            tangentialHessian F.val u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   rw [← mixedC2BilinForm_localAFTuple_eq_trace hn hk1 hkn hK F G,
     ← mixedC2BilinForm_localAFTuple_eq_trace hn hk1 hkn hK G F,
@@ -439,12 +449,12 @@ theorem integral_innerSupportFun_mul_trace_newtonTensor_tangentialHessian {n k :
     (hk1 : 1 ≤ k) (hkn : k ≤ n - 1) {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     (F : homogC2Submodule n) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        K.innerSupportFun u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.1) ∘ₗ
-            tangentialHessian F.1 u.1)
+        K.innerSupportFun u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.val) ∘ₗ
+            tangentialHessian F.val u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) =
       (k : ℝ) * ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        F.val u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   let hK_sub : homogC2Submodule n := ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩
   rw [← mixedC2BilinForm_localAFTuple_eq_trace hn hk1 hkn hK hK_sub F,
@@ -457,13 +467,13 @@ theorem integral_innerSupportFun_mul_elemSymm_pos {n k : ℕ} (hn : 1 ≤ n) (hk
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈ interior (K : Set (EuclideanSpace ℝ (Fin n)))) :
     0 < ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      K.innerSupportFun u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+      K.innerSupportFun u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
       ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   refine integral_toSphere_pos_of_continuous_of_pos hn
     ((continuous_homogC2_sphere ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩).mul
       (continuous_elemSymm_tangentialHessian hn hkn hK)) fun u ↦ ?_
   have hsym := tangentialHessian_isSymmetric (isC2Plus_iff.mp hK).1 (sphere_val_ne_zero u)
-  have hdim : Module.finrank ℝ (ℝ ∙ u.1)ᗮ = n - 1 := finrank_orth_span_sphere hn u
+  have hdim : Module.finrank ℝ (ℝ ∙ u.val)ᗮ = n - 1 := finrank_orth_span_sphere hn u
   refine mul_pos (innerSupportFun_pos_of_zero_mem_interior h0 u)
     (hsym.elemSymm_pos_of_pos (fun v hv ↦ ?_) (by omega))
   rw [real_inner_comm]; exact hK.tangentialHessian_pos u hv
@@ -474,18 +484,18 @@ theorem integral_inner_mul_elemSymm_tangentialHessian_eq_zero {n : ℕ} (hn : 1 
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     (v : EuclideanSpace ℝ (Fin n)) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        ⟪v, u.1⟫ * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        ⟪v, u.val⟫ * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) = 0 := by
   let E := EuclideanSpace ℝ (Fin n)
   let S := Metric.sphere (0 : E) 1
   rcases eq_zero_or_pos k with rfl | hk_pos
   · simp only [LinearMap.elemSymm_zero, mul_one]
     let negIso : E ≃ₗᵢ[ℝ] E := { toLinearEquiv := LinearEquiv.neg ℝ, norm_map' := norm_neg }
-    have hinv := integral_toSphere_linearIsometryEquiv negIso (f := fun u : S ↦ ⟪v, u.1⟫)
-      ((innerSL ℝ v).continuous.comp continuous_subtype_val)
-    have hneg : (∫ u : S, ⟪v, negIso u.1⟫ ∂(volume : Measure E).toSphere) =
-        -(∫ u : S, ⟪v, u.1⟫ ∂(volume : Measure E).toSphere) := by
-      rw [← integral_neg]; exact integral_congr_ae (ae_of_all _ fun u ↦ inner_neg_right v u.1)
+    have hinv := integral_toSphere_linearIsometryEquiv negIso (f := fun u : S ↦ ⟪v, u.val⟫)
+      ((innerSL ℝ v).continuous.comp continuous_subtypeVal)
+    have hneg : (∫ u : S, ⟪v, negIso u.val⟫ ∂(volume : Measure E).toSphere) =
+        -(∫ u : S, ⟪v, u.val⟫ ∂(volume : Measure E).toSphere) := by
+      rw [← integral_neg]; exact integral_congr_ae (ae_of_all _ fun u ↦ inner_neg_right v u.val)
     dsimp only at hinv; linarith
   · rcases le_or_gt k (n - 1) with hkn | hgt
     · have hn2 : 2 ≤ n := by omega
@@ -498,7 +508,7 @@ theorem integral_inner_mul_elemSymm_tangentialHessian_eq_zero {n : ℕ} (hn : 1 
         mul_zero]
     · refine integral_eq_zero_of_ae (ae_of_all _ fun u ↦ ?_)
       simp only [Pi.zero_apply]
-      have hdim : Module.finrank ℝ (ℝ ∙ u.1)ᗮ = n - 1 := finrank_orth_span_sphere hn u
+      have hdim : Module.finrank ℝ (ℝ ∙ u.val)ᗮ = n - 1 := finrank_orth_span_sphere hn u
       rw [LinearMap.elemSymm_of_gt (by omega), mul_zero]
 
 /-- **Sharp Local Aleksandrov–Fenchel Inequality**: for `2 ≤ n`, `1 ≤ k ≤ n - 1`, a `C²_+` convex
@@ -512,15 +522,15 @@ theorem local_aleksandrovFenchel_le {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ k) (
     {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     (F : homogC2Submodule n) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        K.innerSupportFun u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        K.innerSupportFun u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) *
       ((k : ℝ)⁻¹ * ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.1) ∘ₗ
-            tangentialHessian F.1 u.1)
+        F.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.val) ∘ₗ
+            tangentialHessian F.val u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) ≤
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        F.val u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) ^ 2 := by
   let hK_sub : homogC2Submodule n := ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩
   have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -539,23 +549,23 @@ private lemma mdTuple_eq_dite {W : Type*} [AddCommGroup W] [Module ℝ W]
     (X Y : W →ₗ[ℝ] W) (P : Fin (Module.finrank ℝ W - 2) → W →ₗ[ℝ] W)
     (j : Fin (Module.finrank ℝ W)) :
     LinearMap.mdTuple X Y P j =
-      if hj0 : j.1 = 0 then X
-      else if hj1 : j.1 = 1 then Y
-      else P ⟨j.1 - 2, by have := j.isLt; omega⟩ := by
+      if hj0 : j.val = 0 then X
+      else if hj1 : j.val = 1 then Y
+      else P ⟨j.val - 2, by have := j.isLt; omega⟩ := by
   split_ifs with hj0 hj1
   · rw [show j = ⟨0, by have := j.isLt; omega⟩ from Fin.ext hj0, LinearMap.mdTuple_zero]
   · rw [show j = ⟨1, by have := j.isLt; omega⟩ from Fin.ext hj1, LinearMap.mdTuple_one]
-  · let r : Fin (Module.finrank ℝ W - 2) := ⟨j.1 - 2, by have := j.isLt; omega⟩
-    have hj : j = ⟨r.1 + 2, by dsimp [r]; have := j.isLt; omega⟩ :=
+  · let r : Fin (Module.finrank ℝ W - 2) := ⟨j.val - 2, by have := j.isLt; omega⟩
+    have hj : j = ⟨r.val + 2, by dsimp [r]; have := j.isLt; omega⟩ :=
       Fin.ext (by dsimp [r]; omega)
-    rw [show (⟨j.1 - 2, _⟩ : Fin _) = r from rfl, hj, LinearMap.mdTuple_add_two]
+    rw [show (⟨j.val - 2, _⟩ : Fin _) = r from rfl, hj, LinearMap.mdTuple_add_two]
 
 private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ k)
     (hkn : k ≤ n - 1) {K : ConvexBody (EuclideanSpace ℝ (Fin n))} (hK : K.IsC2Plus)
     (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈ interior (K : Set (EuclideanSpace ℝ (Fin n))))
     {G : homogC2Submodule n}
     (hrad : ∀ H : homogC2Submodule n, mixedC2BilinForm hn (localAFTuple k K) H G = 0) :
-    ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, tangentialHessian G.1 u.1 = 0 := by
+    ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1, tangentialHessian G.val u.val = 0 := by
   let E := EuclideanSpace ℝ (Fin n)
   let S := Metric.sphere (0 : E) 1
   have hn1 : 1 ≤ n := by omega
@@ -563,19 +573,19 @@ private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 
   have hA : ∀ r, (A r).IsC2Plus := isC2Plus_localAFTuple k hK
   let g : S → ℝ := fun u ↦ LinearMap.mixedDiscriminant (fun j ↦
     let idx := finCongr (finrank_orth_span_sphere hn1 u) j
-    if h0 : idx.1 = 0 then tangentialHessian G.1 u.1
-    else tangentialHessian (A ⟨idx.1 - 1, by omega⟩).innerSupportFun u.1)
+    if h0 : idx.val = 0 then tangentialHessian G.val u.val
+    else tangentialHessian (A ⟨idx.val - 1, by omega⟩).innerSupportFun u.val)
   have hg_cont : Continuous g := by
     let tup : Fin (n - 1) → homogC2Submodule n := fun i ↦
-      if hi : i.1 = 0 then G
-      else ⟨(A ⟨i.1 - 1, by omega⟩).innerSupportFun, (hA _).innerSupportFun_mem_homogC2Submodule⟩
+      if hi : i.val = 0 then G
+      else ⟨(A ⟨i.val - 1, by omega⟩).innerSupportFun, (hA _).innerSupportFun_mem_homogC2Submodule⟩
     exact (continuous_mixedDiscriminant_homogC2 hn1 tup).congr fun u ↦
       congrArg LinearMap.mixedDiscriminant (funext fun j ↦ by
         have hdim := finrank_orth_span_sphere hn1 u
         have hj := j.isLt
-        change tangentialHessian (tup ⟨j.1, by omega⟩).1 u.1 =
-          if h0 : j.1 = 0 then tangentialHessian G.1 u.1
-          else tangentialHessian (A ⟨j.1 - 1, by omega⟩).innerSupportFun u.1
+        change tangentialHessian (tup ⟨j.val, by omega⟩).val u.val =
+          if h0 : j.val = 0 then tangentialHessian G.val u.val
+          else tangentialHessian (A ⟨j.val - 1, by omega⟩).innerSupportFun u.val
         dsimp only [tup]; split_ifs <;> rfl)
   have hg_zero : ∀ u : S, g u = 0 :=
     eq_zero_of_forall_homogC2_integral_mul_eq_zero hn1 hg_cont fun H ↦ by
@@ -586,22 +596,22 @@ private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 
   · intro u
     have hk_eq : k = 1 := by omega
     subst hk_eq
-    have hdim : Module.finrank ℝ (ℝ ∙ u.1)ᗮ = 1 := finrank_orth_span_sphere (by decide : 1 ≤ 2) u
+    have hdim : Module.finrank ℝ (ℝ ∙ u.val)ᗮ = 1 := finrank_orth_span_sphere (by decide : 1 ≤ 2) u
     have hsym := tangentialHessian_isSymmetric (isC2Plus_iff.mp hK).1 (sphere_val_ne_zero u)
-    have htr : LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ (tangentialHessian G.1 u.1) = 0 := by
+    have htr : LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ (tangentialHessian G.val u.val) = 0 := by
       have h1 := hsym.trace_newtonTensor_comp (by decide : 1 ≤ 1) (by omega)
-        (tangentialHessian G.1 u.1)
+        (tangentialHessian G.val u.val)
       rw [LinearMap.newtonTensor_one, LinearMap.id_comp] at h1
-      have heq_tup : (fun j : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) ↦
-          if j.1 = 0 then tangentialHessian G.1 u.1
-          else if j.1 < 1 then tangentialHessian K.innerSupportFun u.1 else LinearMap.id) =
+      have heq_tup : (fun j : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) ↦
+          if j.val = 0 then tangentialHessian G.val u.val
+          else if j.val < 1 then tangentialHessian K.innerSupportFun u.val else LinearMap.id) =
         fun j ↦
           let idx := finCongr (finrank_orth_span_sphere (by decide : 1 ≤ 2) u) j
-          if h0 : idx.1 = 0 then tangentialHessian G.1 u.1
-          else tangentialHessian (A ⟨idx.1 - 1, by omega⟩).innerSupportFun u.1 := by
+          if h0 : idx.val = 0 then tangentialHessian G.val u.val
+          else tangentialHessian (A ⟨idx.val - 1, by omega⟩).innerSupportFun u.val := by
         funext j
-        have hj0 : j.1 = 0 := by have := j.isLt; omega
-        change (if j.1 = 0 then _ else _) = (if h0 : j.1 = 0 then _ else _)
+        have hj0 : j.val = 0 := by have := j.isLt; omega
+        change (if j.val = 0 then _ else _) = (if h0 : j.val = 0 then _ else _)
         simp [hj0]
       rw [heq_tup] at h1; change _ = _ * g u at h1
       rw [hg_zero u, mul_zero] at h1; exact h1
@@ -609,36 +619,37 @@ private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 
   · let L : ConvexBody E := A ⟨0, by omega⟩
     have hL : L.IsC2Plus := hA ⟨0, by omega⟩
     have h0L : (0 : E) ∈ interior (L : Set E) := zero_mem_interior_localAFTuple k h0 ⟨0, by omega⟩
-    let P_body : Fin (n - 3) → ConvexBody E := fun r ↦ A ⟨r.1 + 1, by omega⟩
-    have hP_c2 : ∀ r, (P_body r).IsC2Plus := fun r ↦ hA ⟨r.1 + 1, by omega⟩
-    let P_op (u : S) : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ - 2) → (ℝ ∙ u.1)ᗮ →ₗ[ℝ] (ℝ ∙ u.1)ᗮ :=
+    let P_body : Fin (n - 3) → ConvexBody E := fun r ↦ A ⟨r.val + 1, by omega⟩
+    have hP_c2 : ∀ r, (P_body r).IsC2Plus := fun r ↦ hA ⟨r.val + 1, by omega⟩
+    let P_op (u : S) : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ - 2) → (ℝ ∙ u.val)ᗮ →ₗ[ℝ] (ℝ ∙ u.val)ᗮ :=
       fun r ↦ tangentialHessian
-        (P_body ⟨r.1, Nat.lt_of_lt_of_eq r.isLt
-          (by rw [finrank_orth_span_sphere hn1 u]; omega)⟩).innerSupportFun u.1
-    have hP_sym (u : S) (r : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ - 2)) : (P_op u r).IsSymmetric :=
+        (P_body ⟨r.val, Nat.lt_of_lt_of_eq r.isLt
+          (by rw [finrank_orth_span_sphere hn1 u]; omega)⟩).innerSupportFun u.val
+    have hP_sym (u : S) (r : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ - 2)) : (P_op u r).IsSymmetric :=
       tangentialHessian_isSymmetric (isC2Plus_iff.mp (hP_c2 _)).1 (sphere_val_ne_zero u)
-    have hP_pos (u : S) (r : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ - 2)) (v : (ℝ ∙ u.1)ᗮ) (hv : v ≠ 0) :
+    have hP_pos (u : S) (r : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ - 2)) (v : (ℝ ∙ u.val)ᗮ)
+        (hv : v ≠ 0) :
         0 < ⟪v, P_op u r v⟫ := by rw [real_inner_comm]; exact (hP_c2 _).tangentialHessian_pos u hv
     let d_XL (u : S) : ℝ := LinearMap.mixedDiscriminant
-      (LinearMap.mdTuple (tangentialHessian G.1 u.1) (tangentialHessian L.innerSupportFun u.1)
+      (LinearMap.mdTuple (tangentialHessian G.val u.val) (tangentialHessian L.innerSupportFun u.val)
         (P_op u))
     let d_LL (u : S) : ℝ := LinearMap.mixedDiscriminant
-      (LinearMap.mdTuple (tangentialHessian L.innerSupportFun u.1)
-        (tangentialHessian L.innerSupportFun u.1) (P_op u))
+      (LinearMap.mdTuple (tangentialHessian L.innerSupportFun u.val)
+        (tangentialHessian L.innerSupportFun u.val) (P_op u))
     let d_XX (u : S) : ℝ := LinearMap.mixedDiscriminant
-      (LinearMap.mdTuple (tangentialHessian G.1 u.1) (tangentialHessian G.1 u.1) (P_op u))
+      (LinearMap.mdTuple (tangentialHessian G.val u.val) (tangentialHessian G.val u.val) (P_op u))
     have hmd_XL (u : S) : d_XL u = g u := by
       have hdim := finrank_orth_span_sphere hn1 u
       refine congrArg LinearMap.mixedDiscriminant (funext fun j ↦ ?_)
       have hj := j.isLt; rw [mdTuple_eq_dite]
-      change (if hj0 : j.1 = 0 then tangentialHessian G.1 u.1
-        else if hj1 : j.1 = 1 then tangentialHessian L.innerSupportFun u.1
-        else P_op u ⟨j.1 - 2, _⟩) =
-        (if h0 : j.1 = 0 then tangentialHessian G.1 u.1
-        else tangentialHessian (A ⟨j.1 - 1, by omega⟩).innerSupportFun u.1)
-      by_cases hj0 : j.1 = 0
+      change (if hj0 : j.val = 0 then tangentialHessian G.val u.val
+        else if hj1 : j.val = 1 then tangentialHessian L.innerSupportFun u.val
+        else P_op u ⟨j.val - 2, _⟩) =
+        (if h0 : j.val = 0 then tangentialHessian G.val u.val
+        else tangentialHessian (A ⟨j.val - 1, by omega⟩).innerSupportFun u.val)
+      by_cases hj0 : j.val = 0
       · simp [hj0]
-      · by_cases hj1 : j.1 = 1
+      · by_cases hj1 : j.val = 1
         · simp [hj1, L]
         · simp only [hj0, hj1, ↓reduceDIte, P_op, P_body]; congr 3; apply Fin.ext; dsimp; omega
     have hLL_pos (u : S) : 0 < d_LL u := LinearMap.mixedDiscriminant_pos_of_isSymmetric_pos
@@ -653,12 +664,13 @@ private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 
         · exact hL.tangentialHessian_pos u hv
         · rw [real_inner_comm]; exact hP_pos u _ v hv)
     have hXX_nonpos (u : S) : d_XX u ≤ 0 := by
-      have hdim : 2 ≤ Module.finrank ℝ (ℝ ∙ u.1)ᗮ := by
+      have hdim : 2 ≤ Module.finrank ℝ (ℝ ∙ u.val)ᗮ := by
         rw [finrank_orth_span_sphere hn1 u]; omega
       have hle := LinearMap.mixedDiscriminant_mdTuple_mul_le_sq_of_posSemidef hdim
-        (X := tangentialHessian G.1 u.1) (Y := tangentialHessian L.innerSupportFun u.1)
+        (X := tangentialHessian G.val u.val) (Y := tangentialHessian L.innerSupportFun u.val)
         (P := P_op u)
-        (tangentialHessian_isSymmetric (mem_homogC2Submodule_iff.mp G.2).1 (sphere_val_ne_zero u))
+        (tangentialHessian_isSymmetric (mem_homogC2Submodule_iff.mp G.property).1
+          (sphere_val_ne_zero u))
         (tangentialHessian_isSymmetric (isC2Plus_iff.mp hL).1 (sphere_val_ne_zero u))
         (fun v ↦ by
           by_cases hv : v = 0; · subst hv; simp
@@ -671,89 +683,92 @@ private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 
       exact nonpos_of_mul_nonpos_left hle (hLL_pos u)
     let L_sub : homogC2Submodule n := ⟨L.innerSupportFun, hL.innerSupportFun_mem_homogC2Submodule⟩
     let H_swap : Fin (n - 2) → homogC2Submodule n := fun r ↦
-      if hr : r.1 = 0 then G
+      if hr : r.val = 0 then G
       else ⟨(A r).innerSupportFun, (hA r).innerSupportFun_mem_homogC2Submodule⟩
     have hint_XX_zero :
-        ∫ u : S, L.innerSupportFun u.1 * d_XX u ∂(volume : Measure E).toSphere = 0 := by
+        ∫ u : S, L.innerSupportFun u.val * d_XX u ∂(volume : Measure E).toSphere = 0 := by
       have hcomm := integral_mul_mixedDiscriminant_tangentialHessian_comm hn G L_sub H_swap
-      have hGG : ∫ u : S, G.1 u.1 * LinearMap.mixedDiscriminant (fun j ↦
+      have hGG : ∫ u : S, G.val u.val * LinearMap.mixedDiscriminant (fun j ↦
           let idx := finCongr (finrank_orth_span_sphere hn1 u) j
-          if h0 : idx.1 = 0 then tangentialHessian L_sub.1 u.1
-          else tangentialHessian (H_swap ⟨idx.1 - 1, by omega⟩).1 u.1)
+          if h0 : idx.val = 0 then tangentialHessian L_sub.val u.val
+          else tangentialHessian (H_swap ⟨idx.val - 1, by omega⟩).val u.val)
           ∂(volume : Measure E).toSphere = 0 := by
         have hBGG := hrad G
         rw [mixedC2BilinForm_eq_integral_of_isC2Plus hn hA G G] at hBGG
         rw [← (mul_eq_zero.mp hBGG).resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr (by omega)))]
         refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
         dsimp only; congr 1
-        have hdim : Module.finrank ℝ (ℝ ∙ u.1)ᗮ = n - 1 := finrank_orth_span_sphere hn1 u
-        let j₀ : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) := ⟨0, by omega⟩
-        let j₁ : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) := ⟨1, by omega⟩
+        have hdim : Module.finrank ℝ (ℝ ∙ u.val)ᗮ = n - 1 := finrank_orth_span_sphere hn1 u
+        let j₀ : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) := ⟨0, by omega⟩
+        let j₁ : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) := ⟨1, by omega⟩
         rw [← LinearMap.mixedDiscriminant_comp_perm _ (Equiv.swap j₀ j₁)]
         refine congrArg LinearMap.mixedDiscriminant (funext fun j ↦ ?_)
         have hj := j.isLt; rw [Function.comp_apply]
         by_cases hj0 : j = j₀
         · rw [hj0, Equiv.swap_apply_left]
-          change (if h0 : (1 : ℕ) = 0 then _ else tangentialHessian (H_swap ⟨0, _⟩).1 u.1) =
+          change (if h0 : (1 : ℕ) = 0 then _ else tangentialHessian (H_swap ⟨0, _⟩).val u.val) =
             (if h0 : (0 : ℕ) = 0 then _ else _); simp [H_swap]
         · by_cases hj1 : j = j₁
           · rw [hj1, Equiv.swap_apply_right]
-            change (if h0 : (0 : ℕ) = 0 then tangentialHessian L_sub.1 u.1 else _) =
-              (if h0 : (1 : ℕ) = 0 then _ else tangentialHessian (A ⟨0, _⟩).innerSupportFun u.1)
+            change (if h0 : (0 : ℕ) = 0 then tangentialHessian L_sub.val u.val else _) =
+              (if h0 : (1 : ℕ) = 0 then _ else tangentialHessian (A ⟨0, _⟩).innerSupportFun u.val)
             simp [L_sub, L]
           · rw [Equiv.swap_apply_of_ne_of_ne hj0 hj1]
-            have hne0 : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-            have hne1 : j.1 ≠ 1 := fun h ↦ hj1 (Fin.ext h)
-            have hm1 : j.1 - 1 ≠ 0 := by omega
-            change (if h0 : j.1 = 0 then _ else tangentialHessian (H_swap ⟨j.1 - 1, _⟩).1 u.1) =
-              (if h0 : j.1 = 0 then _ else _); simp [hne0, H_swap, hm1]
+            have hne0 : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+            have hne1 : j.val ≠ 1 := fun h ↦ hj1 (Fin.ext h)
+            have hm1 : j.val - 1 ≠ 0 := by omega
+            change (if h0 : j.val = 0 then _
+                else tangentialHessian (H_swap ⟨j.val - 1, _⟩).val u.val) =
+              (if h0 : j.val = 0 then _ else _); simp [hne0, H_swap, hm1]
       rw [hGG] at hcomm
       refine (integral_congr_ae (ae_of_all _ fun u ↦ ?_)).trans hcomm.symm
       have hdim := finrank_orth_span_sphere hn1 u
       dsimp only [L_sub, d_XX]; congr 1
       refine congrArg LinearMap.mixedDiscriminant (funext fun j ↦ ?_)
       have hj := j.isLt; rw [mdTuple_eq_dite]
-      change _ = (if h0 : j.1 = 0 then tangentialHessian G.1 u.1
-        else tangentialHessian (H_swap ⟨j.1 - 1, by omega⟩).1 u.1)
-      by_cases hj0 : j.1 = 0
+      change _ = (if h0 : j.val = 0 then tangentialHessian G.val u.val
+        else tangentialHessian (H_swap ⟨j.val - 1, by omega⟩).val u.val)
+      by_cases hj0 : j.val = 0
       · simp [hj0]
-      · by_cases hj1 : j.1 = 1
+      · by_cases hj1 : j.val = 1
         · simp [hj1, H_swap]
-        · have hm1 : j.1 - 1 ≠ 0 := by omega
+        · have hm1 : j.val - 1 ≠ 0 := by omega
           simp only [hj0, hj1, ↓reduceDIte, P_op, P_body, H_swap, hm1]
           congr 3; apply Fin.ext; dsimp; omega
-    have hcont_XX : Continuous (fun u : S ↦ L.innerSupportFun u.1 * d_XX u) := by
+    have hcont_XX : Continuous (fun u : S ↦ L.innerSupportFun u.val * d_XX u) := by
       let tup : Fin (n - 1) → homogC2Submodule n := fun i ↦
-        if hi0 : i.1 = 0 then G else if hi1 : i.1 = 1 then G
-        else ⟨(A ⟨i.1 - 1, by omega⟩).innerSupportFun, (hA _).innerSupportFun_mem_homogC2Submodule⟩
+        if hi0 : i.val = 0 then G else if hi1 : i.val = 1 then G
+        else ⟨(A ⟨i.val - 1, by omega⟩).innerSupportFun,
+          (hA _).innerSupportFun_mem_homogC2Submodule⟩
       refine (continuous_homogC2_sphere L_sub).mul
         ((continuous_mixedDiscriminant_homogC2 hn1 tup).congr fun u ↦ ?_)
       have hdim := finrank_orth_span_sphere hn1 u
       refine congrArg LinearMap.mixedDiscriminant (funext fun j ↦ ?_)
       have hj := j.isLt; rw [mdTuple_eq_dite]
-      change tangentialHessian (tup ⟨j.1, by omega⟩).1 u.1 =
-        if hj0 : j.1 = 0 then _ else if hj1 : j.1 = 1 then _ else _
+      change tangentialHessian (tup ⟨j.val, by omega⟩).val u.val =
+        if hj0 : j.val = 0 then _ else if hj1 : j.val = 1 then _ else _
       dsimp only [tup]
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · simp [hj0]
-      · by_cases hj1 : j.1 = 1
+      · by_cases hj1 : j.val = 1
         · simp [hj1]
         · simp only [hj0, hj1, ↓reduceDIte, P_op, P_body]; congr 3; apply Fin.ext; dsimp; omega
     have hXX_eq_zero : ∀ u : S, d_XX u = 0 := by
       have hneg := eq_zero_of_continuous_of_nonneg_of_integral_toSphere_eq_zero hn1 hcont_XX.neg
         (fun u ↦ neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos
           (innerSupportFun_pos_of_zero_mem_interior h0L u).le (hXX_nonpos u)))
-        (by change ∫ u : S, -(L.innerSupportFun u.1 * d_XX u) ∂(volume : Measure E).toSphere = 0
+        (by change ∫ u : S, -(L.innerSupportFun u.val * d_XX u) ∂(volume : Measure E).toSphere = 0
             rw [integral_neg, hint_XX_zero, neg_zero])
       exact fun u ↦ (mul_eq_zero.mp (neg_eq_zero.mp (hneg u))).resolve_left
         (innerSupportFun_pos_of_zero_mem_interior h0L u).ne'
     intro u
-    have hdim : 2 ≤ Module.finrank ℝ (ℝ ∙ u.1)ᗮ := by
+    have hdim : 2 ≤ Module.finrank ℝ (ℝ ∙ u.val)ᗮ := by
       rw [finrank_orth_span_sphere hn1 u]; omega
     have heq_iff := LinearMap.mixedDiscriminant_mdTuple_mul_eq_sq_iff hdim
-      (X := tangentialHessian G.1 u.1) (H := tangentialHessian L.innerSupportFun u.1)
+      (X := tangentialHessian G.val u.val) (H := tangentialHessian L.innerSupportFun u.val)
       (P := P_op u)
-      (tangentialHessian_isSymmetric (mem_homogC2Submodule_iff.mp G.2).1 (sphere_val_ne_zero u))
+      (tangentialHessian_isSymmetric (mem_homogC2Submodule_iff.mp G.property).1
+        (sphere_val_ne_zero u))
       (tangentialHessian_isSymmetric (isC2Plus_iff.mp hL).1 (sphere_val_ne_zero u))
       (fun v hv ↦ by rw [real_inner_comm]; exact hL.tangentialHessian_pos u hv)
       (fun r ↦ ⟨hP_sym u r, hP_pos u r⟩)
@@ -762,18 +777,18 @@ private lemma radical_tangentialHessian_eq_zero {n k : ℕ} (hn : 2 ≤ n) (hk1 
       rw [hXX_eq_zero u, zero_mul, hmd_XL u, hg_zero u, sq, mul_zero])
     have hXL_smul :
         LinearMap.mixedDiscriminant
-          (LinearMap.mdTuple (c • tangentialHessian L.innerSupportFun u.1)
-            (tangentialHessian L.innerSupportFun u.1) (P_op u)) = c * d_LL u := by
-      let j₀ : Fin (Module.finrank ℝ (ℝ ∙ u.1)ᗮ) := ⟨0, by omega⟩
-      have hupd (X : (ℝ ∙ u.1)ᗮ →ₗ[ℝ] (ℝ ∙ u.1)ᗮ) :
-          LinearMap.mdTuple X (tangentialHessian L.innerSupportFun u.1) (P_op u) =
+          (LinearMap.mdTuple (c • tangentialHessian L.innerSupportFun u.val)
+            (tangentialHessian L.innerSupportFun u.val) (P_op u)) = c * d_LL u := by
+      let j₀ : Fin (Module.finrank ℝ (ℝ ∙ u.val)ᗮ) := ⟨0, by omega⟩
+      have hupd (X : (ℝ ∙ u.val)ᗮ →ₗ[ℝ] (ℝ ∙ u.val)ᗮ) :
+          LinearMap.mdTuple X (tangentialHessian L.innerSupportFun u.val) (P_op u) =
             Function.update
-              (LinearMap.mdTuple (tangentialHessian L.innerSupportFun u.1)
-                (tangentialHessian L.innerSupportFun u.1) (P_op u)) j₀ X := by
+              (LinearMap.mdTuple (tangentialHessian L.innerSupportFun u.val)
+                (tangentialHessian L.innerSupportFun u.val) (P_op u)) j₀ X := by
         funext j; by_cases hj : j = j₀
         · subst hj; simp [j₀]
         · rw [Function.update_of_ne hj, mdTuple_eq_dite, mdTuple_eq_dite]
-          have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+          have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
           simp [hj0]
       rw [hupd (c • _), LinearMap.mixedDiscriminant_update_smul, ← hupd]
     have hc0 : c = 0 := by
@@ -793,19 +808,19 @@ theorem local_aleksandrovFenchel_eq_iff {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ 
     (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈ interior (K : Set (EuclideanSpace ℝ (Fin n))))
     (F : homogC2Submodule n) :
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        K.innerSupportFun u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        K.innerSupportFun u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) *
       ((k : ℝ)⁻¹ * ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.1) ∘ₗ
-            tangentialHessian F.1 u.1)
+        F.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+          (LinearMap.newtonTensor k (tangentialHessian K.innerSupportFun u.val) ∘ₗ
+            tangentialHessian F.val u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) =
     (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.1)
+        F.val u.val * LinearMap.elemSymm k (tangentialHessian K.innerSupportFun u.val)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) ^ 2 ↔
     ∃ (v : EuclideanSpace ℝ (Fin n)) (c : ℝ),
       ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        F.1 u.1 = ⟪v, u.1⟫ + c * K.innerSupportFun u.1 := by
+        F.val u.val = ⟪v, u.val⟫ + c * K.innerSupportFun u.val := by
   let B := mixedC2BilinForm hn (localAFTuple k K)
   have hB_symm : B.IsSymm := mixedC2BilinForm_isSymm hn (localAFTuple k K)
   let hK_sub : homogC2Submodule n := ⟨K.innerSupportFun, hK.innerSupportFun_mem_homogC2Submodule⟩
@@ -853,8 +868,8 @@ theorem local_aleksandrovFenchel_eq_iff {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ 
     obtain ⟨v, hv⟩ := exists_inner_eq_of_tangentialHessian_eq_zero hn
       (radical_tangentialHessian_eq_zero hn hk1 hkn hK h0 hrad)
     refine ⟨v, c, fun u ↦ ?_⟩
-    have hu := hv u.1
-    change F.1 u.1 - c * K.innerSupportFun u.1 = ⟪v, u.1⟫ at hu
+    have hu := hv u.val
+    change F.val u.val - c * K.innerSupportFun u.val = ⟪v, u.val⟫ at hu
     linarith
   · rintro ⟨v, c, hF⟩
     let Lv : homogC2Submodule n := ⟨fun x ↦ ⟪v, x⟫, inner_left_mem_homogC2Submodule v⟩
@@ -869,7 +884,7 @@ theorem local_aleksandrovFenchel_eq_iff {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ 
 
 end LocalAleksandrovFenchel
 
-/-! ### Section 3: Concrete `[Nontrivial]` witnesses on `unitBall 3` -/
+/-! ### Section 3: Concrete `[Nontrivial]` witnesses on the closed unit ball in `ℝ³` -/
 
 section Witnesses
 
@@ -882,96 +897,107 @@ private def quadHarmonicThree : homogC2Submodule 3 :=
       fun x _ hc ↦ MvPolynomial.homogPolyExt_smul_of_nonneg hp_hom x hc⟩⟩
 
 /-- Concrete `[Nontrivial]` positive equality witness for `local_aleksandrovFenchel_le` on
-`unitBall 3`: for `F(x) = ⟪single 0 1, x⟫ + 2 * (unitBall 3).innerSupportFun x` and `1 ≤ k ≤ 2`,
+`closedUnitBall (EuclideanSpace ℝ (Fin 3))`: for
+`F(x) = ⟪single 0 1, x⟫ + 2 * (closedUnitBall _).innerSupportFun x` and `1 ≤ k ≤ 2`,
 `F ≠ 0`, the right-hand side is strictly positive, and exact equality holds. -/
 theorem local_aleksandrovFenchel_unitBall_three_eq_witness :
     let v : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 0 1
+    let B : ConvexBody (EuclideanSpace ℝ (Fin 3)) := closedUnitBall (EuclideanSpace ℝ (Fin 3))
     let F : homogC2Submodule 3 := ⟨fun x ↦ ⟪v, x⟫, inner_left_mem_homogC2Submodule v⟩ +
-      (2 : ℝ) • ⟨(unitBall 3).innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule 3⟩
+      (2 : ℝ) • ⟨B.innerSupportFun, unitBall_innerSupportFun_mem_homogC2Submodule 3⟩
     F ≠ 0 ∧ ∀ k : ℕ, 1 ≤ k → k ≤ 2 →
       0 < (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          F.1 u.1 * LinearMap.elemSymm k (tangentialHessian (unitBall 3).innerSupportFun u.1)
+          F.val u.val * LinearMap.elemSymm k (tangentialHessian B.innerSupportFun u.val)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) ^ 2 ∧
       (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          (unitBall 3).innerSupportFun u.1 *
-            LinearMap.elemSymm k (tangentialHessian (unitBall 3).innerSupportFun u.1)
+          B.innerSupportFun u.val *
+            LinearMap.elemSymm k (tangentialHessian B.innerSupportFun u.val)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) *
         ((k : ℝ)⁻¹ * ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          F.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-            (LinearMap.newtonTensor k (tangentialHessian (unitBall 3).innerSupportFun u.1) ∘ₗ
-              tangentialHessian F.1 u.1)
+          F.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+            (LinearMap.newtonTensor k (tangentialHessian B.innerSupportFun u.val) ∘ₗ
+              tangentialHessian F.val u.val)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) =
       (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          F.1 u.1 * LinearMap.elemSymm k (tangentialHessian (unitBall 3).innerSupportFun u.1)
+          F.val u.val * LinearMap.elemSymm k (tangentialHessian B.innerSupportFun u.val)
           ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) ^ 2 := by
-  intro v F; refine ⟨fun h0 ↦ ?_, fun k hk1 hk2 ↦ ⟨?_, ?_⟩⟩
-  · have hv_val : F.1 v = 3 := by
-      change ⟪v, v⟫ + 2 * (unitBall 3).innerSupportFun v = 3
-      rw [real_inner_self_eq_norm_sq, innerSupportFun_unitBall]
+  intro v B F; refine ⟨fun h0 ↦ ?_, fun k hk1 hk2 ↦ ⟨?_, ?_⟩⟩
+  · have hv_val : F.val v = 3 := by
+      change ⟪v, v⟫ + 2 * B.innerSupportFun v = 3
+      rw [real_inner_self_eq_norm_sq, innerSupportFun_closedUnitBall]
       simp [v, PiLp.norm_single]; norm_num
-    have hzero : F.1 v = 0 := by simp [h0]
+    have hzero : F.val v = 0 := by simp [h0]
     linarith
   · let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
     let σ : Measure S := (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere
-    let el (u : S) : ℝ := LinearMap.elemSymm k (tangentialHessian (unitBall 3).innerSupportFun u.1)
+    let el (u : S) : ℝ := LinearMap.elemSymm k (tangentialHessian B.innerSupportFun u.val)
     have hcont_el : Continuous el :=
-      continuous_elemSymm_tangentialHessian (by decide : 1 ≤ 3) (by omega) (isC2Plus_unitBall 3)
-    have hint_F : (∫ u : S, F.1 u.1 * el u ∂σ) =
-        2 * ∫ u : S, (unitBall 3).innerSupportFun u.1 * el u ∂σ := by
-      have hexp : (fun u : S ↦ F.1 u.1 * el u) =
-          fun u : S ↦ ⟪v, u.1⟫ * el u + 2 * ((unitBall 3).innerSupportFun u.1 * el u) := by
-        funext u; change (⟪v, u.1⟫ + 2 * (unitBall 3).innerSupportFun u.1) * el u = _; ring
+      continuous_elemSymm_tangentialHessian (by decide : 1 ≤ 3) (by omega)
+        (isC2Plus_closedUnitBall 3)
+    have hint_F : (∫ u : S, F.val u.val * el u ∂σ) =
+        2 * ∫ u : S, B.innerSupportFun u.val * el u ∂σ := by
+      have hexp : (fun u : S ↦ F.val u.val * el u) =
+          fun u : S ↦ ⟪v, u.val⟫ * el u + 2 * (B.innerSupportFun u.val * el u) := by
+        funext u; change (⟪v, u.val⟫ + 2 * B.innerSupportFun u.val) * el u = _; ring
       rw [hexp, integral_add
-        (continuous_integrable_toSphere (f := fun u : S ↦ ⟪v, u.1⟫ * el u)
-          (((innerSL ℝ v).continuous.comp continuous_subtype_val).mul hcont_el))
+        (continuous_integrable_toSphere (f := fun u : S ↦ ⟪v, u.val⟫ * el u)
+          (((innerSL ℝ v).continuous.comp continuous_subtypeVal).mul hcont_el))
         (continuous_integrable_toSphere
-          (f := fun u : S ↦ 2 * ((unitBall 3).innerSupportFun u.1 * el u)) (continuous_const.mul
-            ((continuous_homogC2_sphere ⟨(unitBall 3).innerSupportFun,
+          (f := fun u : S ↦ 2 * (B.innerSupportFun u.val * el u)) (continuous_const.mul
+            ((continuous_homogC2_sphere ⟨B.innerSupportFun,
               unitBall_innerSupportFun_mem_homogC2Submodule 3⟩).mul hcont_el))),
         integral_inner_mul_elemSymm_tangentialHessian_eq_zero (by decide : 1 ≤ 3) k
-          (isC2Plus_unitBall 3) v, zero_add, integral_const_mul]
-    change 0 < (∫ u : S, F.1 u.1 * el u ∂σ) ^ 2; rw [hint_F]
+          (isC2Plus_closedUnitBall 3) v, zero_add, integral_const_mul]
+    change 0 < (∫ u : S, F.val u.val * el u ∂σ) ^ 2; rw [hint_F]
     exact sq_pos_of_pos (mul_pos zero_lt_two (integral_innerSupportFun_mul_elemSymm_pos
-      (by decide : 1 ≤ 3) (by omega) (isC2Plus_unitBall 3) (zero_mem_interior_unitBall 3)))
+      (by decide : 1 ≤ 3) (by omega) (isC2Plus_closedUnitBall 3)
+      (zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall)))
   · exact (local_aleksandrovFenchel_eq_iff (by decide : 2 ≤ 3) hk1 (by omega)
-      (isC2Plus_unitBall 3) (zero_mem_interior_unitBall 3) F).mpr ⟨v, 2, fun _ ↦ rfl⟩
+      (isC2Plus_closedUnitBall 3) (zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall)
+      F).mpr ⟨v, 2, fun _ ↦ rfl⟩
 
 /-- Concrete `[Nontrivial]` strict-inequality witness for `local_aleksandrovFenchel_le` on
-`unitBall 3`: the positively `1`-homogeneous extension `F ∈ homogC2Submodule 3` of the quadratic
-spherical harmonic `u ↦ u₀² - u₁²` on `S²` satisfies strict inequality for `1 ≤ k ≤ 2`. -/
+`closedUnitBall (EuclideanSpace ℝ (Fin 3))`: the positively `1`-homogeneous extension
+`F ∈ homogC2Submodule 3` of the quadratic spherical harmonic `u ↦ u₀² - u₁²` on `S²` satisfies
+strict inequality for `1 ≤ k ≤ 2`. -/
 theorem local_aleksandrovFenchel_unitBall_three_lt_witness :
+    let B : ConvexBody (EuclideanSpace ℝ (Fin 3)) := closedUnitBall (EuclideanSpace ℝ (Fin 3))
     ∃ F : homogC2Submodule 3,
-      (∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, F.1 u.1 = u.1 0 ^ 2 - u.1 1 ^ 2) ∧
+      (∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+        F.val u.val = u.val 0 ^ 2 - u.val 1 ^ 2) ∧
       ∀ k : ℕ, 1 ≤ k → k ≤ 2 →
         (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-            (unitBall 3).innerSupportFun u.1 *
-              LinearMap.elemSymm k (tangentialHessian (unitBall 3).innerSupportFun u.1)
+            B.innerSupportFun u.val *
+              LinearMap.elemSymm k (tangentialHessian B.innerSupportFun u.val)
             ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) *
           ((k : ℝ)⁻¹ * ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-            F.1 u.1 * LinearMap.trace ℝ (ℝ ∙ u.1)ᗮ
-              (LinearMap.newtonTensor k (tangentialHessian (unitBall 3).innerSupportFun u.1) ∘ₗ
-                tangentialHessian F.1 u.1)
+            F.val u.val * LinearMap.trace ℝ (ℝ ∙ u.val)ᗮ
+              (LinearMap.newtonTensor k (tangentialHessian B.innerSupportFun u.val) ∘ₗ
+                tangentialHessian F.val u.val)
             ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) <
         (∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-            F.1 u.1 * LinearMap.elemSymm k (tangentialHessian (unitBall 3).innerSupportFun u.1)
+            F.val u.val * LinearMap.elemSymm k (tangentialHessian B.innerSupportFun u.val)
             ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) ^ 2 := by
+  intro B
   let S := Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
-  have hF_sphere (u : S) : quadHarmonicThree.1 u.1 = u.1 0 ^ 2 - u.1 1 ^ 2 := by
+  have hF_sphere (u : S) : quadHarmonicThree.val u.val = u.val 0 ^ 2 - u.val 1 ^ 2 := by
     change MvPolynomial.homogPolyExt 2
-      (MvPolynomial.X 0 ^ 2 - MvPolynomial.X 1 ^ 2 : MvPolynomial (Fin 3) ℝ) u.1 = _
+      (MvPolynomial.X 0 ^ 2 - MvPolynomial.X 1 ^ 2 : MvPolynomial (Fin 3) ℝ) u.val = _
     rw [MvPolynomial.homogPolyExt_sphere]; simp [MvPolynomial.sphereEval_apply]
   refine ⟨quadHarmonicThree, hF_sphere, fun k hk1 hk2 ↦ lt_of_le_of_ne
     (local_aleksandrovFenchel_le (by decide : 2 ≤ 3) hk1 (by omega)
-      (isC2Plus_unitBall 3) quadHarmonicThree) fun heq ↦ ?_⟩
+      (isC2Plus_closedUnitBall 3) quadHarmonicThree) fun heq ↦ ?_⟩
   obtain ⟨v, c, hvc⟩ := (local_aleksandrovFenchel_eq_iff (by decide : 2 ≤ 3) hk1 (by omega)
-    (isC2Plus_unitBall 3) (zero_mem_interior_unitBall 3) quadHarmonicThree).mp heq
+    (isC2Plus_closedUnitBall 3) (zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall)
+    quadHarmonicThree).mp heq
   let mkS (x : EuclideanSpace ℝ (Fin 3)) (hx : ‖x‖ = 1) : S := ⟨x, mem_sphere_zero_iff_norm.mpr hx⟩
   let e₀ : S := mkS (EuclideanSpace.single 0 1) (by simp [PiLp.norm_single])
   let ne₀ : S := mkS (-EuclideanSpace.single 0 1) (by simp [PiLp.norm_single])
   let e₁ : S := mkS (EuclideanSpace.single 1 1) (by simp [PiLp.norm_single])
   let ne₁ : S := mkS (-EuclideanSpace.single 1 1) (by simp [PiLp.norm_single])
   have h_e0 := hvc e₀; have h_ne0 := hvc ne₀; have h_e1 := hvc e₁; have h_ne1 := hvc ne₁
-  rw [hF_sphere, innerSupportFun_unitBall, norm_eq_of_mem_sphere, mul_one] at h_e0 h_ne0 h_e1 h_ne1
+  rw [hF_sphere, innerSupportFun_closedUnitBall, norm_eq_of_mem_sphere, mul_one]
+    at h_e0 h_ne0 h_e1 h_ne1
   simp only [e₀, ne₀, e₁, ne₁, mkS, inner_neg_right, EuclideanSpace.inner_single_right,
     PiLp.neg_apply, PiLp.single_apply] at h_e0 h_ne0 h_e1 h_ne1
   norm_num at h_e0 h_ne0 h_e1 h_ne1; linarith

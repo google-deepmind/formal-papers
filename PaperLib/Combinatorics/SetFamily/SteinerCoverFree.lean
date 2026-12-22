@@ -49,6 +49,11 @@ equations for `(2 * t)`-uniform `2`-cover-free families (`t ≥ 2`, `2 * t + 1 <
   `Finset.exists_nontrivial_isSteinerSystem`, `Finset.exists_nontrivial_not_isSteinerSystem`:
   `[Nontrivial]` positive and negative witnesses for `Finset.IsSteinerSystemOn` and
   `Finset.IsSteinerSystem`.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

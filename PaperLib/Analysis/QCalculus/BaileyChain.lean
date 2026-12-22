@@ -29,7 +29,7 @@ directly on `TauCeti.qPochhammer`:
 
 namespace QCalculus
 
-open TauCeti (qPochhammer qPochhammer_zero qPochhammer_succ qPochhammer_succ_left qPochhammer_add)
+open TauCeti (qPochhammer qPochhammer_zero qPochhammer_succ qPochhammer_succ' qPochhammer_add)
 
 section PrivateHelpers
 
@@ -101,7 +101,7 @@ private lemma pow_step_shift (A q : F) {m j : ℕ} (hjm : j ≤ m) :
 private lemma div_qPochhammer_succ_cancel {A q x y : F} {j : ℕ} (h1 : 1 - q ^ (j + 1) ≠ 0) :
     (1 - q ^ (j + 1)) * x / (y * (qPochhammer (A * q) q (j + 1) * qPochhammer q q (j + 1))) =
       x / ((1 - A * q) * (y * (qPochhammer (A * q * q) q j * qPochhammer q q j))) := by
-  rw [qPochhammer_succ_left (A * q) q j, qPochhammer_succ_pow q j,
+  rw [qPochhammer_succ' (A * q) q j, qPochhammer_succ_pow q j,
     show y * ((1 - A * q) * qPochhammer (A * q * q) q j *
           (qPochhammer q q j * (1 - q ^ (j + 1)))) =
         (1 - q ^ (j + 1)) *
@@ -489,17 +489,17 @@ theorem sum_qChuVandermonde_bailey (A q : F) (m₁ m₂ : ℕ)
       have h1qm₂ := one_sub_pow_ne_zero_of_qPochhammer (k := m₂ + 1) (Nat.succ_pos m₂) le_rfl hq₂
       have hA_left : qPochhammer (A * q) q (m₁ + 1 + (m₂ + 1)) =
           (1 - A * q) * qPochhammer (A * q * q) q (m₁ + m₂ + 1) := by
-        rw [show m₁ + 1 + (m₂ + 1) = (m₁ + m₂ + 1) + 1 by omega, qPochhammer_succ_left]
+        rw [show m₁ + 1 + (m₂ + 1) = (m₁ + m₂ + 1) + 1 by omega, qPochhammer_succ']
       have hrec := qcvSum_rec A q m₁ m₂ hq₁
       rw [ih A (m₂ + 1) hq₁_le hq₂ (qPochhammer_ne_zero_of_le (by omega) hA),
         ih (A * q) m₂ hq₁_le hq₂_le
           (qPochhammer_ne_zero_of_le (Nat.le_succ _) (right_ne_zero_of_mul (hA_left ▸ hA)))]
         at hrec
-      have hAq1 := qPochhammer_succ_left (A * q) q m₁
-      have hAq2 := qPochhammer_succ_left (A * q) q m₂
+      have hAq1 := qPochhammer_succ' (A * q) q m₁
+      have hAq2 := qPochhammer_succ' (A * q) q m₂
       have hAq12 : qPochhammer (A * q) q (m₁ + (m₂ + 1)) =
           (1 - A * q) * qPochhammer (A * q * q) q (m₁ + m₂) := by
-        rw [show m₁ + (m₂ + 1) = (m₁ + m₂) + 1 by omega, qPochhammer_succ_left]
+        rw [show m₁ + (m₂ + 1) = (m₁ + m₂) + 1 by omega, qPochhammer_succ']
       have hAqm₁ := qPochhammer_mul_succ_pow A q m₁
       have hAq_tot : qPochhammer (A * q) q (m₁ + 1 + (m₂ + 1)) =
           qPochhammer (A * q) q (m₁ + (m₂ + 1)) * (1 - A * q ^ (m₁ + m₂ + 2)) := by
@@ -595,28 +595,28 @@ end TerminatingBailey
 section MultiBaileyDoubling
 
 /-- Even coordinate `2 * i` in `Fin (2 * l)` associated to `i : Fin l`. -/
-def evenIdx {l : ℕ} (i : Fin l) : Fin (2 * l) := ⟨2 * i.1, by omega⟩
+def evenIdx {l : ℕ} (i : Fin l) : Fin (2 * l) := ⟨2 * i.val, by omega⟩
 
 /-- Odd coordinate `2 * i + 1` in `Fin (2 * l)` associated to `i : Fin l`. -/
-def oddIdx {l : ℕ} (i : Fin l) : Fin (2 * l) := ⟨2 * i.1 + 1, by omega⟩
+def oddIdx {l : ℕ} (i : Fin l) : Fin (2 * l) := ⟨2 * i.val + 1, by omega⟩
 
-@[simp, grind =] theorem evenIdx_val {l : ℕ} (i : Fin l) : (evenIdx i).1 = 2 * i.1 := rfl
+@[simp, grind =] theorem evenIdx_val {l : ℕ} (i : Fin l) : (evenIdx i).val = 2 * i.val := rfl
 
-@[simp, grind =] theorem oddIdx_val {l : ℕ} (i : Fin l) : (oddIdx i).1 = 2 * i.1 + 1 := rfl
+@[simp, grind =] theorem oddIdx_val {l : ℕ} (i : Fin l) : (oddIdx i).val = 2 * i.val + 1 := rfl
 
 private lemma eq_evenIdx_or_oddIdx {l : ℕ} (j : Fin (2 * l)) :
-    j = evenIdx ⟨j.1 / 2, by omega⟩ ∨ j = oddIdx ⟨j.1 / 2, by omega⟩ := by
-  by_cases hpar : j.1 % 2 = 0
+    j = evenIdx ⟨j.val / 2, by omega⟩ ∨ j = oddIdx ⟨j.val / 2, by omega⟩ := by
+  by_cases hpar : j.val % 2 = 0
   · exact Or.inl (by ext; simp [evenIdx]; omega)
   · exact Or.inr (by ext; simp [oddIdx]; omega)
 
 /-- Duplicated tuple `(a₀, a₀, a₁, a₁, …, a_{l-1}, a_{l-1})` on `Fin (2 * l)`. -/
 def doubledParam {α : Type*} {l : ℕ} (a : Fin l → α) : Fin (2 * l) → α :=
-  fun j ↦ a ⟨j.1 / 2, by omega⟩
+  fun j ↦ a ⟨j.val / 2, by omega⟩
 
 /-- Defining formula for `QCalculus.doubledParam`. -/
 theorem doubledParam_def {α : Type*} {l : ℕ} (a : Fin l → α) (j : Fin (2 * l)) :
-    doubledParam a j = a ⟨j.1 / 2, by omega⟩ := rfl
+    doubledParam a j = a ⟨j.val / 2, by omega⟩ := rfl
 
 @[simp, grind =] theorem doubledParam_evenIdx {α : Type*} {l : ℕ} (a : Fin l → α) (i : Fin l) :
     doubledParam a (evenIdx i) = a i := by
@@ -630,15 +630,15 @@ theorem doubledParam_def {α : Type*} {l : ℕ} (a : Fin l → α) (j : Fin (2 *
 theorem prod_fin_two_mul {M : Type*} [CommMonoid M] {l : ℕ} (f : Fin (2 * l) → M) :
     (∏ j : Fin (2 * l), f j) = ∏ i : Fin l, (f (evenIdx i) * f (oddIdx i)) := by
   let e : Fin l × Fin 2 ≃ Fin (2 * l) :=
-    { toFun := fun p ↦ if p.2.1 = 0 then evenIdx p.1 else oddIdx p.1
-      invFun := fun j ↦ (⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩)
+    { toFun := fun p ↦ if p.2.val = 0 then evenIdx p.1 else oddIdx p.1
+      invFun := fun j ↦ (⟨j.val / 2, by omega⟩, ⟨j.val % 2, by omega⟩)
       left_inv := fun ⟨i, b⟩ ↦ by
         fin_cases b
         · ext <;> simp [evenIdx]
         · ext; · simp [oddIdx]; omega
           · simp [oddIdx]
       right_inv := fun j ↦ by
-        ext; by_cases h : j.1 % 2 = 0 <;> simp [h, evenIdx, oddIdx] <;> omega }
+        ext; by_cases h : j.val % 2 = 0 <;> simp [h, evenIdx, oddIdx] <;> omega }
   rw [← e.prod_comp, Fintype.prod_prod_type]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [Fin.prod_univ_two]; simp [e]
 
@@ -766,7 +766,7 @@ theorem IsMultiBaileyPair.doubled_apply {l : ℕ} {a : Fin l → F} {q : F}
       (fun _ _ _ _ heq ↦ funext fun i ↦ by simpa using congr_fun heq (evenIdx i)) ?_ ?_
     · intro r hr; rw [Finset.mem_filter, Finset.mem_Iic]
       refine ⟨fun j ↦ ?_, fun _ ↦ by simp⟩
-      have hrm := Finset.mem_Iic.mp hr ⟨j.1 / 2, by omega⟩
+      have hrm := Finset.mem_Iic.mp hr ⟨j.val / 2, by omega⟩
       rcases eq_evenIdx_or_oddIdx j with hj | hj <;> rw [hj]
       · rw [doubledParam_evenIdx]; exact hrm.trans (Nat.min_le_left _ _)
       · rw [doubledParam_oddIdx]; exact hrm.trans (Nat.min_le_right _ _)
@@ -776,7 +776,7 @@ theorem IsMultiBaileyPair.doubled_apply {l : ℕ} {a : Fin l → F} {q : F}
       dsimp only
       rcases eq_evenIdx_or_oddIdx j with hj | hj <;> rw [hj]
       · rw [doubledParam_evenIdx]
-      · rw [doubledParam_oddIdx, hs.2 ⟨j.1 / 2, by omega⟩]
+      · rw [doubledParam_oddIdx, hs.2 ⟨j.val / 2, by omega⟩]
     · intro r _; dsimp only [D]
       rw [doubledBaileyAlpha_doubledParam, prod_fin_two_mul]
       simp only [doubledParam_evenIdx, doubledParam_oddIdx, Finset.prod_div_distrib]
@@ -864,7 +864,7 @@ theorem sum_weak_bailey_kernel (A q : F) (m : ℕ)
   | succ m ih =>
     have hqm := qPochhammer_ne_zero_of_le (Nat.le_succ m) hq
     have h1qm := one_sub_pow_ne_zero_of_qPochhammer (k := m + 1) (Nat.succ_pos m) le_rfl hq
-    have hA_left := qPochhammer_succ_left (A * q) q m
+    have hA_left := qPochhammer_succ' (A * q) q m
     have hAqq := right_ne_zero_of_mul (hA_left ▸ hA)
     have hrec : (1 - q ^ (m + 1)) * weakSum A q (m + 1) =
         weakSum A q m + (A * q ^ (m + 1) / (1 - A * q)) * weakSum (A * q) q m := by
@@ -1043,7 +1043,7 @@ private lemma sum_baileyBaseChange_kernels (q : F) (m : ℕ) (A : F)
     have h1q2m := one_sub_pow_ne_zero_of_qPochhammer (k := m + 1) (Nat.succ_pos m) le_rfl hq
     have hA_left : qPochhammer (A ^ 2 * q ^ 2) (q ^ 2) (m + 1) =
         (1 - A ^ 2 * q ^ 2) * qPochhammer ((A * q) ^ 2 * q ^ 2) (q ^ 2) m := by
-      rw [qPochhammer_succ_left]; congr 2; ring
+      rw [qPochhammer_succ']; congr 2; ring
     have h1A2_fac : 1 - A ^ 2 * q ^ 2 = (1 - A * q) * (1 + A * q) := by ring
     have h1Aq := left_ne_zero_of_mul (h1A2_fac ▸ left_ne_zero_of_mul (hA_left ▸ hA))
     have h1pAq := right_ne_zero_of_mul (h1A2_fac ▸ left_ne_zero_of_mul (hA_left ▸ hA))
@@ -1052,7 +1052,7 @@ private lemma sum_baileyBaseChange_kernels (q : F) (m : ℕ) (A : F)
     have ihAq := ih (A * q) hqm hA_shift
     have hneg_eq : -(A * q) = -A * q := by ring
     have hP_shift : (1 + A * q) * qPochhammer (-A * q * q) q (2 * m) =
-        qPochhammer (-A * q) q (2 * m + 1) := by rw [qPochhammer_succ_left]; ring
+        qPochhammer (-A * q) q (2 * m + 1) := by rw [qPochhammer_succ']; ring
     have hP_mid : qPochhammer (-A * q) q (2 * m + 1) =
         qPochhammer (-A * q) q (2 * m) * (1 + A * q ^ (2 * m + 1)) := by
       rw [qPochhammer_succ, show -A * q * q ^ (2 * m) = -(A * q ^ (2 * m + 1)) by
@@ -1086,7 +1086,7 @@ private lemma sum_baileyBaseChange_kernels (q : F) (m : ℕ) (A : F)
     rw [b2Sum_rec A q m hq, hf1, ihAq.1, hneg_eq]
     have hP_top2 : qPochhammer (-A) q (2 * (m + 1)) =
         (1 + A) * qPochhammer (-A * q) q (2 * m + 1) := by
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, qPochhammer_succ_left]; ring
+      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, qPochhammer_succ']; ring
     have hq_succ2 : qPochhammer (q ^ 2) (q ^ 2) (m + 1) =
         qPochhammer (q ^ 2) (q ^ 2) m * (1 - q ^ (2 * m + 2)) := by
       rw [hq_succ, ← pow_mul, show 2 * (m + 1) = 2 * m + 2 by omega]
@@ -1247,7 +1247,7 @@ theorem IsBaileyPair.baseChangeB2_apply {a q : F} {α β : ℕ → F}
     cases n with
     | zero => simp
     | succ k =>
-      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, qPochhammer_succ_left, sub_neg_eq_add]
+      rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, qPochhammer_succ', sub_neg_eq_add]
       exact mul_ne_zero ha1 (qPochhammer_ne_zero_of_le (by omega)
         (right_ne_zero_of_mul (qPochhammer_sq_mul_sq a q (2 * (k + 1)) ▸ ha)))
   have hadd_neg : qPochhammer (-a) q (2 * n) =
@@ -1257,7 +1257,7 @@ theorem IsBaileyPair.baseChangeB2_apply {a q : F} {α β : ℕ → F}
   have hrel : (1 + a) * qPochhammer (-a * q) q (2 * r) =
       qPochhammer (-a) q (2 * r) * (1 + a * q ^ (2 * r)) := by
     have hL : qPochhammer (-a) q (2 * r + 1) = (1 + a) * qPochhammer (-a * q) q (2 * r) := by
-      rw [qPochhammer_succ_left]; ring
+      rw [qPochhammer_succ']; ring
     have hR : qPochhammer (-a) q (2 * r + 1) =
         qPochhammer (-a) q (2 * r) * (1 + a * q ^ (2 * r)) := by rw [qPochhammer_succ]; ring
     rw [← hL, hR]

@@ -35,6 +35,12 @@ on `Circle` and `Fin n → Circle` with explicit two-sided $L^1$ bounds for anal
   `Circle.weissler_pi_zpow`, `Circle.analytic_l1_subset_bounds`,
   `Circle.torusAnalyticL1Sphere_norm_bounds`, `Circle.torusAnalyticL1Ball_norm_bounds`:
   univariate/multivariate Weissler inequalities, sharpness, and analytic $L^1$ bounds.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +59,7 @@ private lemma integrable_of_continuous_haarProb {X E : Type*} [TopologicalSpace 
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
 
 private lemma continuous_coe : Continuous fun z : Circle ↦ (z : ℂ) :=
-  continuous_subtype_val.comp (continuous_id (X := Circle))
+  continuous_subtypeVal.comp (continuous_id (X := Circle))
 
 private lemma continuous_coe_zpow (k : ℤ) : Continuous fun z : Circle ↦ (z : ℂ) ^ k := by
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
@@ -546,7 +552,7 @@ theorem card_torusSymL1Sphere {m : ℕ} (hm : 1 ≤ m) (n : ℕ) :
         (fun α _ ↦ (fun i ↦ decide (0 < α (e i)), fun i ↦ |(α (e i))| - 1)) ?_ ?_ ?_
       · intro α hα; obtain ⟨hα_sph, hsupp⟩ := Finset.mem_filter.mp hα
         refine Finset.mem_product.mpr ⟨Finset.mem_univ _, mem_torusAnalyticL1Sphere.mpr ⟨?_, ?_⟩⟩
-        · intro i; have hei : (e i : Fin n) ∈ suppOf α := hsupp ▸ (e i).2
+        · intro i; have hei : (e i : Fin n) ∈ suppOf α := hsupp ▸ (e i).property
           linarith [Int.one_le_abs (Finset.mem_filter.mp hei).2]
         · have hsum_S : ∑ j ∈ S, |α j| = (m : ℤ) := by
             have hcast : ∑ j ∈ suppOf α, |α j| = ((∑ j ∈ suppOf α, (α j).natAbs : ℕ) : ℤ) := by
@@ -589,7 +595,7 @@ theorem card_torusSymL1Sphere {m : ℕ} (hm : 1 ≤ m) (n : ℕ) :
           if hj : j ∈ S then (if ε (e.symm ⟨j, hj⟩) then 1 else -1) * (β (e.symm ⟨j, hj⟩) + 1)
           else 0
         have hα_on : ∀ i : Fin k, α (e i) = (if ε i then 1 else -1) * (β i + 1) := fun i ↦ by
-          have hj : (e i : Fin n) ∈ S := (e i).2
+          have hj : (e i : Fin n) ∈ S := (e i).property
           simp only [α, hj, ↓reduceDIte, Subtype.coe_eta, Equiv.symm_apply_apply]
         have hα_supp : suppOf α = S := by
           ext j; simp only [suppOf, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -1308,7 +1314,7 @@ theorem weissler_pi {n : ℕ} (S : Finset (Fin n → ℤ)) (hS : ∀ α ∈ S, �
   | zero =>
     by_cases hemp : S = ∅
     · subst hemp; simp
-    · obtain ⟨α₀, hα₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨α₀, hα₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
       have hS_eq : S = {0} := Finset.eq_singleton_iff_unique_mem.mpr
         ⟨Subsingleton.elim α₀ 0 ▸ hα₀, fun α _ ↦ Subsingleton.elim α 0⟩
       rw [hS_eq]; simp

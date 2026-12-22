@@ -8,7 +8,6 @@ module
 public import PaperLib.Analysis.EllipticPDE.RegularDomains
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Topology.MetricSpace.Holder
-import PaperLib.Analysis.EllipticPDE.SchauderBoundaryEstimate
 import PaperLib.Analysis.EllipticPDE.DomainGeometry
 import PaperLib.Analysis.EllipticPDE.HalfBallTaylor
 import PaperLib.Analysis.EllipticPDE.HalfSpaceGeometry
@@ -18,6 +17,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.Perron.Barrier
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
 
@@ -747,7 +747,8 @@ private lemma laplacian_boundary_c1alpha_decay {m : ℕ} {α : ℝ≥0} (hα : 0
           exact mul_le_mul_of_nonneg_right hL₀A (Real.rpow_nonneg hrstar_pos.le _)
   have hstep : ∀ k (p : {b : ℝ // Inv k b}),
       ∃ b' : {b : ℝ // Inv (k + 1) b},
-        dist p.1 b'.1 ≤ 2 * C_grad * A * rStar ^ (α : ℝ) * (θ ^ (α : ℝ)) ^ k := fun k ⟨b, hb⟩ ↦ by
+        dist p.val b'.val ≤ 2 * C_grad * A * rStar ^ (α : ℝ) * (θ ^ (α : ℝ)) ^ k :=
+            fun k ⟨b, hb⟩ ↦ by
     obtain ⟨δβ, hδβ_le, hdecay⟩ := dyadic_boundary_step hα1 hK hL₀ hMf hθ_pos hθ_le
       (hrseq_pos k) (hrseq_le k) hrstar_le_r0 hrstar_le1 hKrstar hA_nonneg (hInv_abs_A hb)
       hθ_quad hA_step hLM_step hU_open hv_cont hv_cd hv_lip hv_lap htrap_cl htrap_in htrap_out
@@ -769,7 +770,7 @@ private lemma laplacian_boundary_c1alpha_decay {m : ℕ} {α : ℝ≥0} (hα : 0
     exact hδβ_geom
   let seq : (k : ℕ) → {b : ℝ // Inv k b} := fun k ↦
     Nat.rec ⟨0, hInv0⟩ (fun j prev ↦ Classical.choose (hstep j prev)) k
-  let βseq : ℕ → ℝ := fun k ↦ (seq k).1
+  let βseq : ℕ → ℝ := fun k ↦ (seq k).val
   have hβ_diff : ∀ k, dist (βseq k) (βseq (k + 1)) ≤
       (2 * C_grad * A * rStar ^ (α : ℝ)) * (θ ^ (α : ℝ)) ^ k := fun k ↦
     Classical.choose_spec (hstep k (seq k))
@@ -778,7 +779,7 @@ private lemma laplacian_boundary_c1alpha_decay {m : ℕ} {α : ℝ≥0} (hα : 0
   obtain ⟨β, hβ_lim⟩ := cauchySeq_tendsto_of_complete hcauchy
   have hβ_abs : |β| ≤ A :=
     le_of_tendsto (continuous_abs.continuousAt.tendsto.comp hβ_lim)
-      (Eventually.of_forall fun k ↦ hInv_abs_A (seq k).2)
+      (Eventually.of_forall fun k ↦ hInv_abs_A (seq k).property)
   refine ⟨ν, β, hν, hβ_abs, htrap_cl0, htrap_in0, fun x hx ↦ ?_⟩
   let y : E := Tinv x
   have hy_cl : y ∈ closure U := by rw [hU_cl]; simpa only [mem_preimage, y, hT_right x] using hx
@@ -820,7 +821,7 @@ private lemma laplacian_boundary_c1alpha_decay {m : ℕ} {α : ℝ≥0} (hα : 0
       obtain ⟨k, hk_lo, hk_hi⟩ := hscale n hn
       have hrk_le_div : rseq k ≤ ‖y‖ / θ := by
         rw [le_div_iff₀ hθ_pos, mul_comm, ← hrseq_succ k]; exact hk_lo
-      have hdecay_k := (seq k).2.2 y ⟨hy_cl, mem_ball_zero_iff.mpr hk_hi⟩
+      have hdecay_k := (seq k).property.2 y ⟨hy_cl, mem_ball_zero_iff.mpr hk_hi⟩
       have htail_k : |β - βseq k| ≤ (2 * C_grad / (1 - θ ^ (α : ℝ))) * A * (rseq k) ^ (α : ℝ) := by
         have hd := dist_le_of_le_geometric_of_tendsto (θ ^ (α : ℝ))
           (2 * C_grad * A * rStar ^ (α : ℝ)) hθα_lt1 hβ_diff hβ_lim k
@@ -877,11 +878,12 @@ private lemma boundary_slope_holder_of_c1alpha_decay {m : ℕ} {α : ℝ≥0}
     {r₀ K A C_dec : ℝ} (hr₀ : 0 < r₀) (hK : 1 ≤ K) (hC_dec : 0 ≤ C_dec)
     {ν_fn : frontier Ω → EuclideanSpace ℝ (Fin (m + 1))} {β_fn : frontier Ω → ℝ}
     (hν : ∀ z : frontier Ω, ‖ν_fn z‖ = 1) (hβ : ∀ z : frontier Ω, |β_fn z| ≤ A)
-    (htrap_in : ∀ z : frontier Ω, ∀ x ∈ ball z.1 r₀, K * ‖x - z.1‖ ^ 2 < ⟪x - z.1, ν_fn z⟫ → x ∈ Ω)
+    (htrap_in : ∀ z : frontier Ω, ∀ x ∈ ball z.val r₀, K * ‖x - z.val‖ ^ 2 < ⟪x -
+        z.val, ν_fn z⟫ → x ∈ Ω)
     (hdec : ∀ z : frontier Ω, ∀ x ∈ closure Ω,
-      |u x - β_fn z * ⟪x - z.1, ν_fn z⟫| ≤ C_dec * ‖x - z.1‖ ^ (1 + (α : ℝ))) :
+      |u x - β_fn z * ⟪x - z.val, ν_fn z⟫| ≤ C_dec * ‖x - z.val‖ ^ (1 + (α : ℝ))) :
     ∃ C_slope : ℝ, 0 ≤ C_slope ∧ ∀ z₁ z₂ : frontier Ω,
-      ‖β_fn z₁ • ν_fn z₁ - β_fn z₂ • ν_fn z₂‖ ≤ C_slope * dist z₁.1 z₂.1 ^ (α : ℝ) := by
+      ‖β_fn z₁ • ν_fn z₁ - β_fn z₂ • ν_fn z₂‖ ≤ C_slope * dist z₁.val z₂.val ^ (α : ℝ) := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
   set δ₀ : ℝ := min (r₀ / 2) (1 / (16 * K))
   have hδ₀ : 0 < δ₀ := lt_min (half_pos hr₀) (by positivity)
@@ -892,8 +894,8 @@ private lemma boundary_slope_holder_of_c1alpha_decay {m : ℕ} {α : ℝ≥0}
   let v₂ : E := β_fn z₂ • ν_fn z₂
   have hv_norm : ∀ z : frontier Ω, ‖β_fn z • ν_fn z‖ ≤ A := fun z ↦ by
     rw [norm_smul, Real.norm_eq_abs, hν z, mul_one]; exact hβ z
-  set δ : ℝ := dist z₁.1 z₂.1
-  rcases eq_or_lt_of_le (dist_nonneg (x := z₁.1) (y := z₂.1)) with hδ0 | hδ_pos
+  set δ : ℝ := dist z₁.val z₂.val
+  rcases eq_or_lt_of_le (dist_nonneg (x := z₁.val) (y := z₂.val)) with hδ0 | hδ_pos
   · have hEq : z₁ = z₂ := Subtype.ext (dist_eq_zero.mp hδ0.symm)
     subst hEq
     rw [sub_self, norm_zero]
@@ -909,26 +911,26 @@ private lemma boundary_slope_holder_of_c1alpha_decay {m : ℕ} {α : ℝ≥0}
         have he_norm : ‖e‖ = 1 := by
           rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hw_pos.le),
             inv_mul_cancel₀ hw_pos.ne']
-        let p₁ : E := z₁.1 + (δ / 2) • ν_fn z₁
+        let p₁ : E := z₁.val + (δ / 2) • ν_fn z₁
         let p₂ : E := p₁ + (δ / 8) • e
         have hδK : K * δ ≤ 1 / 16 := by
           have h1 : δ ≤ 1 / (16 * K) := hsmall.le.trans (min_le_right _ _)
           have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ K)
           rwa [show K * (1 / (16 * K)) = 1 / 16 by field_simp [(by linarith : K ≠ 0)]] at h2
-        have hp₁_n : ‖p₁ - z₁.1‖ = δ / 2 := by
-          rw [show p₁ - z₁.1 = (δ / 2) • ν_fn z₁ by simp [p₁], norm_smul,
+        have hp₁_n : ‖p₁ - z₁.val‖ = δ / 2 := by
+          rw [show p₁ - z₁.val = (δ / 2) • ν_fn z₁ by simp [p₁], norm_smul,
             Real.norm_of_nonneg (by positivity), hν z₁, mul_one]
         have hp₁_Ω : p₁ ∈ Ω := by
           refine htrap_in z₁ p₁ (by
             rw [mem_ball, dist_eq_norm, hp₁_n]
             linarith [min_le_left (r₀ / 2) (1 / (16 * K))]) ?_
-          rw [hp₁_n, show p₁ - z₁.1 = (δ / 2) • ν_fn z₁ by simp [p₁],
+          rw [hp₁_n, show p₁ - z₁.val = (δ / 2) • ν_fn z₁ by simp [p₁],
             inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq, hν z₁,
             one_pow, mul_one]
           nlinarith
-        have hp₂_n : ‖p₂ - z₁.1‖ ≤ 5 / 8 * δ := by
-          calc ‖p₂ - z₁.1‖ = ‖(p₁ - z₁.1) + (δ / 8) • e‖ := by congr 1; simp only [p₂]; abel
-            _ ≤ ‖p₁ - z₁.1‖ + ‖(δ / 8) • e‖ := norm_add_le _ _
+        have hp₂_n : ‖p₂ - z₁.val‖ ≤ 5 / 8 * δ := by
+          calc ‖p₂ - z₁.val‖ = ‖(p₁ - z₁.val) + (δ / 8) • e‖ := by congr 1; simp only [p₂]; abel
+            _ ≤ ‖p₁ - z₁.val‖ + ‖(δ / 8) • e‖ := norm_add_le _ _
             _ = δ / 2 + δ / 8 := by
                 rw [hp₁_n, norm_smul, Real.norm_of_nonneg (by positivity), he_norm, mul_one]
             _ = 5 / 8 * δ := by ring
@@ -936,43 +938,45 @@ private lemma boundary_slope_holder_of_c1alpha_decay {m : ℕ} {α : ℝ≥0}
           refine htrap_in z₁ p₂ (by
             rw [mem_ball, dist_eq_norm]
             linarith [min_le_left (r₀ / 2) (1 / (16 * K))]) ?_
-          have hin : 3 / 8 * δ ≤ ⟪p₂ - z₁.1, ν_fn z₁⟫ := by
-            rw [show p₂ - z₁.1 = (δ / 2) • ν_fn z₁ + (δ / 8) • e by simp only [p₂, p₁]; abel,
+          have hin : 3 / 8 * δ ≤ ⟪p₂ - z₁.val, ν_fn z₁⟫ := by
+            rw [show p₂ - z₁.val = (δ / 2) • ν_fn z₁ + (δ / 8) • e by simp only [p₂, p₁]; abel,
               inner_add_left, inner_smul_left, inner_smul_left, RCLike.conj_to_real,
               RCLike.conj_to_real, real_inner_self_eq_norm_sq, hν z₁, one_pow, mul_one]
             have hcs : |⟪e, ν_fn z₁⟫| ≤ 1 := by
               simpa [he_norm, hν z₁] using abs_real_inner_le_norm e (ν_fn z₁)
             have hneg : -1 ≤ ⟪e, ν_fn z₁⟫ := (abs_le.mp hcs).1
             nlinarith
-          have hsq : K * ‖p₂ - z₁.1‖ ^ 2 ≤ K * (5 / 8 * δ) ^ 2 := by
-            have hsq0 : ‖p₂ - z₁.1‖ ^ 2 ≤ (5 / 8 * δ) ^ 2 := by nlinarith [norm_nonneg (p₂ - z₁.1)]
+          have hsq : K * ‖p₂ - z₁.val‖ ^ 2 ≤ K * (5 / 8 * δ) ^ 2 := by
+            have hsq0 : ‖p₂ - z₁.val‖ ^ 2 ≤ (5 / 8 * δ) ^ 2 := by
+                nlinarith [norm_nonneg (p₂ - z₁.val)]
             exact mul_le_mul_of_nonneg_left hsq0 (by positivity)
           nlinarith
         -- Distances of `p₁, p₂` to `z₁, z₂` are all `≤ 2 * δ`.
-        have hd11 : ‖p₁ - z₁.1‖ ≤ 2 * δ := by linarith
-        have hd21 : ‖p₂ - z₁.1‖ ≤ 2 * δ := by linarith
-        have hd12 : ‖p₁ - z₂.1‖ ≤ 2 * δ := by
-          calc ‖p₁ - z₂.1‖ = ‖(p₁ - z₁.1) + (z₁.1 - z₂.1)‖ := by congr 1; abel
-            _ ≤ ‖p₁ - z₁.1‖ + ‖z₁.1 - z₂.1‖ := norm_add_le _ _
+        have hd11 : ‖p₁ - z₁.val‖ ≤ 2 * δ := by linarith
+        have hd21 : ‖p₂ - z₁.val‖ ≤ 2 * δ := by linarith
+        have hd12 : ‖p₁ - z₂.val‖ ≤ 2 * δ := by
+          calc ‖p₁ - z₂.val‖ = ‖(p₁ - z₁.val) + (z₁.val - z₂.val)‖ := by congr 1; abel
+            _ ≤ ‖p₁ - z₁.val‖ + ‖z₁.val - z₂.val‖ := norm_add_le _ _
             _ = δ / 2 + δ := by rw [hp₁_n, ← dist_eq_norm]
             _ ≤ 2 * δ := by linarith
-        have hd22 : ‖p₂ - z₂.1‖ ≤ 2 * δ := by
-          calc ‖p₂ - z₂.1‖ = ‖(p₂ - z₁.1) + (z₁.1 - z₂.1)‖ := by congr 1; abel
-            _ ≤ ‖p₂ - z₁.1‖ + ‖z₁.1 - z₂.1‖ := norm_add_le _ _
-            _ = ‖p₂ - z₁.1‖ + δ := by rw [← dist_eq_norm z₁.1 z₂.1]
+        have hd22 : ‖p₂ - z₂.val‖ ≤ 2 * δ := by
+          calc ‖p₂ - z₂.val‖ = ‖(p₂ - z₁.val) + (z₁.val - z₂.val)‖ := by congr 1; abel
+            _ ≤ ‖p₂ - z₁.val‖ + ‖z₁.val - z₂.val‖ := norm_add_le _ _
+            _ = ‖p₂ - z₁.val‖ + δ := by rw [← dist_eq_norm z₁.val z₂.val]
             _ ≤ 5 / 8 * δ + δ := by linarith
             _ ≤ 2 * δ := by linarith
         -- Key identity: `(δ / 8) * ‖w‖ = ⟪w, p₂ - p₁⟫` equals alternating sum of 4 remainders.
         have hlin : ∀ (z : frontier Ω) (x : E),
-            β_fn z * ⟪x - z.1, ν_fn z⟫ = ⟪β_fn z • ν_fn z, x - z.1⟫ :=
+            β_fn z * ⟪x - z.val, ν_fn z⟫ = ⟪β_fn z • ν_fn z, x - z.val⟫ :=
           fun z x ↦ by rw [inner_smul_left, RCLike.conj_to_real, real_inner_comm]
         have hid : (δ / 8) * ‖w‖ =
-            (u p₁ - β_fn z₁ * ⟪p₁ - z₁.1, ν_fn z₁⟫) - (u p₂ - β_fn z₁ * ⟪p₂ - z₁.1, ν_fn z₁⟫) +
-            (u p₂ - β_fn z₂ * ⟪p₂ - z₂.1, ν_fn z₂⟫) - (u p₁ - β_fn z₂ * ⟪p₁ - z₂.1, ν_fn z₂⟫) := by
+            (u p₁ - β_fn z₁ * ⟪p₁ - z₁.val, ν_fn z₁⟫) - (u p₂ - β_fn z₁ * ⟪p₂ - z₁.val, ν_fn z₁⟫) +
+            (u p₂ - β_fn z₂ * ⟪p₂ - z₂.val, ν_fn z₂⟫) - (u p₁ - β_fn z₂ * ⟪p₁ -
+                z₂.val, ν_fn z₂⟫) := by
           rw [hlin z₁ p₁, hlin z₁ p₂, hlin z₂ p₂, hlin z₂ p₁]
-          have h1 : ⟪v₁, p₂ - z₁.1⟫ - ⟪v₁, p₁ - z₁.1⟫ = ⟪v₁, p₂ - p₁⟫ := by
+          have h1 : ⟪v₁, p₂ - z₁.val⟫ - ⟪v₁, p₁ - z₁.val⟫ = ⟪v₁, p₂ - p₁⟫ := by
             rw [← inner_sub_right]; congr 1; abel
-          have h2 : ⟪v₂, p₂ - z₂.1⟫ - ⟪v₂, p₁ - z₂.1⟫ = ⟪v₂, p₂ - p₁⟫ := by
+          have h2 : ⟪v₂, p₂ - z₂.val⟫ - ⟪v₂, p₁ - z₂.val⟫ = ⟪v₂, p₂ - p₁⟫ := by
             rw [← inner_sub_right]; congr 1; abel
           have h3 : ⟪w, p₂ - p₁⟫ = (δ / 8) * ‖w‖ := by
             rw [show p₂ - p₁ = (δ / 8) • e by simp [p₂], inner_smul_right,
@@ -992,14 +996,15 @@ private lemma boundary_slope_holder_of_c1alpha_decay {m : ℕ} {α : ℝ≥0}
           have hr12 := (hdec z₂ p₁ (subset_closure hp₁_Ω)).trans (mul_le_mul_of_nonneg_left
             (Real.rpow_le_rpow (norm_nonneg _) hd12 (by positivity)) hC_dec)
           have htri : (δ / 8) * ‖w‖ ≤
-              |u p₁ - β_fn z₁ * ⟪p₁ - z₁.1, ν_fn z₁⟫| + |u p₂ - β_fn z₁ * ⟪p₂ - z₁.1, ν_fn z₁⟫| +
-              |u p₂ - β_fn z₂ * ⟪p₂ - z₂.1, ν_fn z₂⟫| +
-              |u p₁ - β_fn z₂ * ⟪p₁ - z₂.1, ν_fn z₂⟫| := by
+              |u p₁ - β_fn z₁ * ⟪p₁ - z₁.val, ν_fn z₁⟫| + |u p₂ - β_fn z₁ * ⟪p₂ -
+                  z₁.val, ν_fn z₁⟫| +
+              |u p₂ - β_fn z₂ * ⟪p₂ - z₂.val, ν_fn z₂⟫| +
+              |u p₁ - β_fn z₂ * ⟪p₁ - z₂.val, ν_fn z₂⟫| := by
             rw [hid]
-            linarith [le_abs_self (u p₁ - β_fn z₁ * ⟪p₁ - z₁.1, ν_fn z₁⟫),
-              neg_le_abs (u p₂ - β_fn z₁ * ⟪p₂ - z₁.1, ν_fn z₁⟫),
-              le_abs_self (u p₂ - β_fn z₂ * ⟪p₂ - z₂.1, ν_fn z₂⟫),
-              neg_le_abs (u p₁ - β_fn z₂ * ⟪p₁ - z₂.1, ν_fn z₂⟫)]
+            linarith [le_abs_self (u p₁ - β_fn z₁ * ⟪p₁ - z₁.val, ν_fn z₁⟫),
+              neg_le_abs (u p₂ - β_fn z₁ * ⟪p₂ - z₁.val, ν_fn z₁⟫),
+              le_abs_self (u p₂ - β_fn z₂ * ⟪p₂ - z₂.val, ν_fn z₂⟫),
+              neg_le_abs (u p₁ - β_fn z₂ * ⟪p₁ - z₂.val, ν_fn z₂⟫)]
           linarith
         rw [Real.mul_rpow (by norm_num) hδ_pos.le, Real.rpow_add hδ_pos, Real.rpow_one] at hsum_le
         have hw_le : ‖w‖ ≤ 32 * C_dec * (2 : ℝ) ^ (1 + (α : ℝ)) * δ ^ (α : ℝ) :=
@@ -1065,21 +1070,21 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
     (hΔu : ∀ x ∈ Ω, Δ u x = f x)
     (hf_bdd : ∀ x ∈ Ω, |f x| ≤ Mf)
     (hf_hol : HolderOnWith Mf.toNNReal α f Ω)
-    (hu_loc : ∀ x ∈ Ω, ∃ T ∈ 𝓝 x, ∃ K : ℝ≥0, HolderOnWith K α (iteratedFDeriv ℝ 2 u) T) :
+    (_hu_loc : ∀ x ∈ Ω, ∃ T ∈ 𝓝 x, ∃ K : ℝ≥0, HolderOnWith K α (iteratedFDeriv ℝ 2 u) T) :
     (∃ M₁ : ℝ, 0 ≤ M₁ ∧ (∀ x ∈ Ω, |u x| ≤ M₁) ∧ (∀ x ∈ Ω, ‖fderiv ℝ u x‖ ≤ M₁)) ∧
       (∃ K₁ : ℝ≥0, HolderOnWith K₁ α (fderiv ℝ u) Ω) := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
   obtain ⟨r₀, K, L₀, A, C_dec, hr₀, hK, hL₀, -, hC_dec, hu_sup, hdec_raw⟩ :=
     laplacian_boundary_c1alpha_decay hα hα1 hΩ hMf hu_cont hu_cd hu_bdry
       (fun x hx ↦ by rw [hΔu x hx]; exact hf_bdd x hx)
-  choose ν_fn β_fn hν hβ htrap_cl htrap_in hdec using fun z : frontier Ω ↦ hdec_raw z.1 z.2
+  choose ν_fn β_fn hν hβ htrap_cl htrap_in hdec using fun z : frontier Ω ↦ hdec_raw z.val z.property
   obtain ⟨C_slope, hC_slope, hslope_hol⟩ := boundary_slope_holder_of_c1alpha_decay
     hr₀ hK hC_dec hν hβ htrap_in hdec
   -- Choose nearest boundary point `z_x` for each `x ∈ Ω`.
-  choose z_fn hz_fr hd_pos hball_Ω using fun x : Ω ↦ exists_nearest_frontier_point hΩ x.2
+  choose z_fn hz_fr hd_pos hball_Ω using fun x : Ω ↦ exists_nearest_frontier_point hΩ x.property
   -- Interior scaled Schauder estimate for the Laplacian (`a = 1`, `lam = Lam = 1`, `M = 0`).
   obtain ⟨C_sc, hC_sc, hscaled⟩ :=
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := m) hα hα1 1 1 0
   set D : ℝ := Metric.diam (closure Ω) + 1
   have hD : 0 < D := by positivity [Metric.diam_nonneg (s := closure Ω)]
@@ -1099,10 +1104,10 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
   -- Key per-point interior estimate at every `x ∈ Ω` with `d_x = dist x (z_fn x)`, `r_x = d_x / 2`.
   have hint_pt : ∀ x : Ω,
       let z : frontier Ω := ⟨z_fn x, hz_fr x⟩
-      let d_x : ℝ := dist x.1 z.1
+      let d_x : ℝ := dist x.val z.val
       let r_x : ℝ := d_x / 2
-      ‖fderiv ℝ u x.1 - innerSL ℝ (β_fn z • ν_fn z)‖ ≤ C_g1 * r_x ^ (α : ℝ) ∧
-      ∀ y ∈ closedBall x.1 (r_x / 2),
+      ‖fderiv ℝ u x.val - innerSL ℝ (β_fn z • ν_fn z)‖ ≤ C_g1 * r_x ^ (α : ℝ) ∧
+      ∀ y ∈ closedBall x.val (r_x / 2),
         ‖fderiv ℝ (fderiv ℝ u) y‖ ≤ C_g2 * r_x ^ ((α : ℝ) - 1) := fun x ↦ by
     intro z d_x r_x
     have hd_x : 0 < d_x := hd_pos x
@@ -1110,26 +1115,26 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
     have hr_le_D : r_x ≤ D := by
       have h1 : d_x ≤ Metric.diam (closure Ω) :=
         Metric.dist_le_diam_of_mem hΩ.isCompact_closure.isBounded
-          (subset_closure x.2) (frontier_subset_closure z.2)
+          (subset_closure x.property) (frontier_subset_closure z.property)
       simp only [r_x, D]; linarith
-    have hball2 : ball x.1 (2 * r_x) ⊆ Ω := by
+    have hball2 : ball x.val (2 * r_x) ⊆ Ω := by
       rw [show 2 * r_x = d_x by simp only [r_x]; ring]
       exact hball_Ω x
     let v_z : E := β_fn z • ν_fn z
-    let g : E → ℝ := fun y ↦ u y - ⟪v_z, y - z.1⟫
-    have hg_cd : ContDiffOn ℝ 2 g (ball x.1 (2 * r_x)) :=
+    let g : E → ℝ := fun y ↦ u y - ⟪v_z, y - z.val⟫
+    have hg_cd : ContDiffOn ℝ 2 g (ball x.val (2 * r_x)) :=
       (hu_cd.mono hball2).sub
         ((innerSL ℝ v_z).contDiff.comp (contDiff_id.sub contDiff_const)).contDiffOn
-    have hg_fderiv : ∀ y ∈ ball x.1 (2 * r_x),
+    have hg_fderiv : ∀ y ∈ ball x.val (2 * r_x),
         fderiv ℝ g y = fderiv ℝ u y - innerSL ℝ v_z := fun y hy ↦ by
       have hu_d := ((hu_cd.contDiffAt (hΩ.isOpen.mem_nhds (hball2 hy))).differentiableAt
         two_ne_zero).hasFDerivAt
-      have hlin_d : HasFDerivAt (fun w : E ↦ ⟪v_z, w - z.1⟫) (innerSL ℝ v_z) y := by
-        have h := ((innerSL ℝ v_z).hasFDerivAt (x := y - z.1)).comp y
-          ((hasFDerivAt_id y).sub_const z.1)
+      have hlin_d : HasFDerivAt (fun w : E ↦ ⟪v_z, w - z.val⟫) (innerSL ℝ v_z) y := by
+        have h := ((innerSL ℝ v_z).hasFDerivAt (x := y - z.val)).comp y
+          ((hasFDerivAt_id y).sub_const z.val)
         rwa [ContinuousLinearMap.comp_id] at h
       exact (hu_d.sub hlin_d).fderiv
-    have hg_d2 : ∀ y ∈ ball x.1 (2 * r_x),
+    have hg_d2 : ∀ y ∈ ball x.val (2 * r_x),
         fderiv ℝ (fderiv ℝ g) y = fderiv ℝ (fderiv ℝ u) y := fun y hy ↦ by
       have hev : fderiv ℝ g =ᶠ[𝓝 y] fun w ↦ fderiv ℝ u w - innerSL ℝ v_z :=
         Filter.eventually_of_mem (isOpen_ball.mem_nhds hy) hg_fderiv
@@ -1137,29 +1142,27 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
           (fderiv ℝ (fderiv ℝ u) y) y :=
         (hu_fderiv_diff y (hball2 hy)).hasFDerivAt.sub_const (innerSL ℝ v_z)
       exact (hd.congr_of_eventuallyEq hev).fderiv
-    have hg_iter2 : ∀ y ∈ ball x.1 (2 * r_x),
-        iteratedFDeriv ℝ 2 g y = iteratedFDeriv ℝ 2 u y := fun y hy ↦ by
-      ext m_vec
-      rw [iteratedFDeriv_two_apply, iteratedFDeriv_two_apply, hg_d2 y hy]
-    have hg_sup : ∀ y ∈ ball x.1 (2 * r_x),
+    have hg_sup : ∀ y ∈ ball x.val (2 * r_x),
         |g y| ≤ C_dec * (4 * r_x) ^ (1 + (α : ℝ)) := fun y hy ↦ by
-      have hyz : ‖y - z.1‖ ≤ 4 * r_x := by
-        have h1 : ‖y - x.1‖ < 2 * r_x := by rwa [← dist_eq_norm, ← mem_ball]
-        calc ‖y - z.1‖ = ‖(y - x.1) + (x.1 - z.1)‖ := by congr 1; abel
-          _ ≤ ‖y - x.1‖ + ‖x.1 - z.1‖ := norm_add_le _ _
-          _ = ‖y - x.1‖ + d_x := by rw [← dist_eq_norm x.1 z.1]
+      have hyz : ‖y - z.val‖ ≤ 4 * r_x := by
+        have h1 : ‖y - x.val‖ < 2 * r_x := by rwa [← dist_eq_norm, ← mem_ball]
+        calc ‖y - z.val‖ = ‖(y - x.val) + (x.val - z.val)‖ := by congr 1; abel
+          _ ≤ ‖y - x.val‖ + ‖x.val - z.val‖ := norm_add_le _ _
+          _ = ‖y - x.val‖ + d_x := by rw [← dist_eq_norm x.val z.val]
           _ ≤ 2 * r_x + d_x := by linarith
           _ = 4 * r_x := by simp only [r_x]; ring
       have hdec_y := hdec z y (subset_closure (hball2 hy))
-      have hlin_eq : ⟪v_z, y - z.1⟫ = β_fn z * ⟪y - z.1, ν_fn z⟫ := by
+      have hlin_eq : ⟪v_z, y - z.val⟫ = β_fn z * ⟪y - z.val, ν_fn z⟫ := by
         simp only [v_z, inner_smul_left, RCLike.conj_to_real, real_inner_comm]
-      rw [show g y = u y - β_fn z * ⟪y - z.1, ν_fn z⟫ by simp only [g, hlin_eq]]
+      rw [show g y = u y - β_fn z * ⟪y - z.val, ν_fn z⟫ by simp only [g, hlin_eq]]
       exact hdec_y.trans (mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (norm_nonneg _) hyz (by positivity)) hC_dec)
     have hg_lap_eq : EqOn (fun y ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
         (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j •
-          fderiv ℝ (fderiv ℝ g) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))
-        f (ball x.1 (2 * r_x)) := fun y hy ↦ by
+          fderiv ℝ (fderiv ℝ g) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+        fderiv ℝ g y ((0 : E → E) y) + (0 : E → ℝ) y * g y)
+        f (ball x.val (2 * r_x)) := fun y hy ↦ by
+      simp only [Pi.zero_apply, map_zero, zero_mul, add_zero]
       have hsum : ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
           (1 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j •
             fderiv ℝ (fderiv ℝ g) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) =
@@ -1172,23 +1175,20 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
         · intro j _ hji; simp [Ne.symm hji]
         · intro h; exact absurd (Finset.mem_univ i) h
       exact hsum.trans (hΔu y (hball2 hy))
-    have hsc := hscaled (a := fun _ ↦ 1) (x₀ := x.1) (r := r_x) (Ka := 0)
+    have hsc := hscaled (a := fun _ ↦ 1) (b := 0) (c := 0) (x₀ := x.val) (r := r_x)
+      (Ka := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0)
       (Mu := (C_dec * (4 * r_x) ^ (1 + (α : ℝ))).toNNReal) (K := Mf.toNNReal) (u := g)
       hr_x (uniformlyEllipticOn_const_one_one _)
-      (fun i j _ _ _ _ ↦ by simp)
-      (by simp) hg_cd
+      (fun i j _ _ _ _ ↦ by simp) (by simp)
+      (fun _ _ _ _ ↦ by simp) (by simp) (by simp) (by simp)
+      (fun _ _ _ _ ↦ by simp) (by simp) (by simp) (by simp)
+      hg_cd
       (fun y hy ↦ by rw [Real.coe_toNNReal _ (by positivity)]; exact hg_sup y hy)
-      (fun ρ hρ ↦ by
-        obtain ⟨V, hV⟩ := holderOnWith_of_local_compact hα (isCompact_closedBall x.1 ρ)
-          fun y hy ↦ hu_loc y (hball2 (closedBall_subset_ball hρ hy))
-        refine ⟨V, fun a ha b hb ↦ ?_⟩
-        rw [hg_iter2 a (closedBall_subset_ball hρ ha), hg_iter2 b (closedBall_subset_ball hρ hb)]
-        exact hV a ha b hb)
       (fun a ha b hb ↦ by
         rw [hg_lap_eq ha, hg_lap_eq hb]
         exact hf_hol a (hball2 ha) b (hball2 hb))
     have hH_hol : HolderOnWith (C_H * r_x ^ (-1 : ℝ)).toNNReal α (iteratedFDeriv ℝ 2 g)
-        (closedBall x.1 r_x) := by
+        (closedBall x.val r_x) := by
       refine hsc.mono_const (Real.toNNReal_mono ?_)
       rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ hMf]
       have hpow1 : r_x ^ (-(2 + (α : ℝ))) * (4 * r_x) ^ (1 + (α : ℝ)) =
@@ -1205,14 +1205,15 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
         _ ≤ C_sc * (C_dec * (4 : ℝ) ^ (1 + (α : ℝ)) * r_x ^ (-1 : ℝ) +
               Mf * D * r_x ^ (-1 : ℝ)) := by gcongr
         _ = C_H * r_x ^ (-1 : ℝ) := by simp only [C_H]; ring
-    have hcb_sub : closedBall x.1 r_x ⊆ ball x.1 (2 * r_x) :=
+    have hcb_sub : closedBall x.val r_x ⊆ ball x.val (2 * r_x) :=
       closedBall_subset_ball (by linarith)
     constructor
-    · -- Gradient interpolation at `x.1` with `ε = r_x / 2`.
+    · -- Gradient interpolation at `x.val` with `ε = r_x / 2`.
       have hg1 := hH_hol.norm_fderiv_le_of_contDiffOn isOpen_ball hg_cd hcb_sub
         (fun y hy ↦ by rw [Real.norm_eq_abs]; exact hg_sup y (hcb_sub hy))
         (half_pos hr_x) (closedBall_subset_closedBall (by linarith))
-      rw [hg_fderiv x.1 (mem_ball_self (by positivity)), Real.coe_toNNReal _ (by positivity)] at hg1
+      rw [hg_fderiv x.val (mem_ball_self (by positivity)),
+        Real.coe_toNNReal _ (by positivity)] at hg1
       have hterm1 : C_dec * (4 * r_x) ^ (1 + (α : ℝ)) / (r_x / 2) =
           2 * C_dec * (4 : ℝ) ^ (1 + (α : ℝ)) * r_x ^ (α : ℝ) := by
         rw [Real.mul_rpow (by norm_num) hr_x.le, Real.rpow_add hr_x, Real.rpow_one]
@@ -1225,13 +1226,13 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
           _ = C_H * r_x ^ (α : ℝ) := by
               rw [mul_assoc, ← Real.rpow_add hr_x]; congr 2; ring
       exact hg1.trans (by simp only [C_g1]; linarith)
-    · -- Hessian interpolation at every `y ∈ closedBall x.1 (r_x / 2)` with `ε = r_x / 4`.
+    · -- Hessian interpolation at every `y ∈ closedBall x.val (r_x / 2)` with `ε = r_x / 4`.
       intro y hy
-      have hy_ball2 : y ∈ ball x.1 (2 * r_x) :=
+      have hy_ball2 : y ∈ ball x.val (2 * r_x) :=
         hcb_sub (closedBall_subset_closedBall (by linarith) hy)
-      have hcb_y : closedBall y (2 * (r_x / 4)) ⊆ closedBall x.1 r_x := fun w hw ↦ by
+      have hcb_y : closedBall y (2 * (r_x / 4)) ⊆ closedBall x.val r_x := fun w hw ↦ by
         rw [mem_closedBall] at hy hw ⊢
-        linarith [dist_triangle w y x.1]
+        linarith [dist_triangle w y x.val]
       have hg2 := hH_hol.norm_iteratedFDeriv_two_le_of_contDiffOn isOpen_ball hg_cd hcb_sub
         (fun w hw ↦ by rw [Real.norm_eq_abs]; exact hg_sup w (hcb_sub hw))
         (by positivity : 0 < r_x / 4) hcb_y
@@ -1265,9 +1266,9 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
     fun x hx ↦ ?_⟩, ⟨K_real.toNNReal, HolderOnWith.of_dist_le fun x hx y hy ↦ ?_⟩⟩
   · have hpt := (hint_pt ⟨x, hx⟩).1
     let z : frontier Ω := ⟨z_fn ⟨x, hx⟩, hz_fr ⟨x, hx⟩⟩
-    have hr_le : dist x z.1 / 2 ≤ D := by
+    have hr_le : dist x z.val / 2 ≤ D := by
       have := Metric.dist_le_diam_of_mem hΩ.isCompact_closure.isBounded
-        (subset_closure hx) (frontier_subset_closure z.2)
+        (subset_closure hx) (frontier_subset_closure z.property)
       simp only [D]; linarith
     have hinner_norm : ‖innerSL ℝ (β_fn z • ν_fn z)‖ ≤ A :=
       (hinnerSL_norm _).trans (by
@@ -1278,89 +1279,90 @@ theorem exists_c1alpha_of_laplacian_eq_zero_frontier {m : ℕ} {α : ℝ≥0}
             congr 1; abel
       _ ≤ ‖fderiv ℝ u x - innerSL ℝ (β_fn z • ν_fn z)‖ + ‖innerSL ℝ (β_fn z • ν_fn z)‖ :=
             norm_add_le _ _
-      _ ≤ C_g1 * (dist x z.1 / 2) ^ (α : ℝ) + A := add_le_add hpt hinner_norm
+      _ ≤ C_g1 * (dist x z.val / 2) ^ (α : ℝ) + A := add_le_add hpt hinner_norm
       _ ≤ C_g1 * D ^ (α : ℝ) + A := by gcongr
       _ ≤ M₁ := by
             have := le_max_right L₀ (A + C_g1 * D ^ (α : ℝ))
             linarith
   · -- Prove `dist (fderiv ℝ u x) (fderiv ℝ u y) ≤ K_real * dist x y ^ α` by WLOG `d_y ≤ d_x`.
     rw [Real.coe_toNNReal _ hK_real]
-    have hsym : ∀ (p q : Ω), dist q.1 (z_fn q) ≤ dist p.1 (z_fn p) →
-        dist (fderiv ℝ u p.1) (fderiv ℝ u q.1) ≤ K_real * dist p.1 q.1 ^ (α : ℝ) := by
+    have hsym : ∀ (p q : Ω), dist q.val (z_fn q) ≤ dist p.val (z_fn p) →
+        dist (fderiv ℝ u p.val) (fderiv ℝ u q.val) ≤ K_real * dist p.val q.val ^ (α : ℝ) := by
       intro p q hle_d
-      set d_p : ℝ := dist p.1 (z_fn p)
-      set d_q : ℝ := dist q.1 (z_fn q)
+      set d_p : ℝ := dist p.val (z_fn p)
+      set d_q : ℝ := dist q.val (z_fn q)
       set r_p : ℝ := d_p / 2
       have hd_p : 0 < d_p := hd_pos p
       have hr_p : 0 < r_p := half_pos hd_p
-      by_cases hclose : dist p.1 q.1 ≤ r_p / 2
+      by_cases hclose : dist p.val q.val ≤ r_p / 2
       · -- Subcase 1: `q` lies in `closedBall p (r_p / 2)`; apply MVT to `fderiv ℝ u`.
-        have hcb_sub : closedBall p.1 (r_p / 2) ⊆ Ω :=
+        have hcb_sub : closedBall p.val (r_p / 2) ⊆ Ω :=
           (closedBall_subset_ball (by simp only [r_p]; linarith)).trans (hball_Ω p)
-        have hq_cb : q.1 ∈ closedBall p.1 (r_p / 2) := by rwa [mem_closedBall, dist_comm]
-        have hmvt := (convex_closedBall p.1 (r_p / 2)).norm_image_sub_le_of_norm_fderiv_le
+        have hq_cb : q.val ∈ closedBall p.val (r_p / 2) := by rwa [mem_closedBall, dist_comm]
+        have hmvt := (convex_closedBall p.val (r_p / 2)).norm_image_sub_le_of_norm_fderiv_le
           (fun w hw ↦ hu_fderiv_diff w (hcb_sub hw))
           (hint_pt p).2 (mem_closedBall_self (by positivity)) hq_cb
         rw [dist_eq_norm, norm_sub_rev]
-        rcases eq_or_lt_of_le (dist_nonneg (x := p.1) (y := q.1)) with h0 | hpos
-        · have heq : p.1 = q.1 := dist_eq_zero.mp h0.symm
+        rcases eq_or_lt_of_le (dist_nonneg (x := p.val) (y := q.val)) with h0 | hpos
+        · have heq : p.val = q.val := dist_eq_zero.mp h0.symm
           rw [heq, sub_self, norm_zero]
           exact mul_nonneg hK_real (Real.rpow_nonneg dist_nonneg _)
-        · have hrpow_le : r_p ^ ((α : ℝ) - 1) ≤ dist p.1 q.1 ^ ((α : ℝ) - 1) :=
+        · have hrpow_le : r_p ^ ((α : ℝ) - 1) ≤ dist p.val q.val ^ ((α : ℝ) - 1) :=
             Real.rpow_le_rpow_of_nonpos hpos (by linarith) (by linarith [show (α : ℝ) < 1 from hα1])
-          calc ‖fderiv ℝ u q.1 - fderiv ℝ u p.1‖
-              ≤ C_g2 * r_p ^ ((α : ℝ) - 1) * ‖q.1 - p.1‖ := hmvt
-            _ = C_g2 * r_p ^ ((α : ℝ) - 1) * dist p.1 q.1 := by rw [dist_eq_norm, norm_sub_rev]
-            _ ≤ C_g2 * dist p.1 q.1 ^ ((α : ℝ) - 1) * dist p.1 q.1 := by gcongr
-            _ = C_g2 * dist p.1 q.1 ^ (α : ℝ) := by
+          calc ‖fderiv ℝ u q.val - fderiv ℝ u p.val‖
+              ≤ C_g2 * r_p ^ ((α : ℝ) - 1) * ‖q.val - p.val‖ := hmvt
+            _ = C_g2 * r_p ^ ((α : ℝ) - 1) * dist p.val q.val := by rw [dist_eq_norm, norm_sub_rev]
+            _ ≤ C_g2 * dist p.val q.val ^ ((α : ℝ) - 1) * dist p.val q.val := by gcongr
+            _ = C_g2 * dist p.val q.val ^ (α : ℝ) := by
                 rw [mul_assoc, ← Real.rpow_add_one hpos.ne']; congr 2; ring
-            _ ≤ K_real * dist p.1 q.1 ^ (α : ℝ) :=
+            _ ≤ K_real * dist p.val q.val ^ (α : ℝ) :=
                 mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg dist_nonneg _)
       · -- Subcase 2: `r_p / 2 < dist p q`; bridge through boundary slopes at `z_p` and `z_q`.
         push Not at hclose
         let zp : frontier Ω := ⟨z_fn p, hz_fr p⟩
         let zq : frontier Ω := ⟨z_fn q, hz_fr q⟩
-        have hrp_le : r_p ≤ 2 * dist p.1 q.1 := by linarith
-        have hrq_le : d_q / 2 ≤ 2 * dist p.1 q.1 := by simp only [r_p] at hrp_le; linarith
-        have hdz_le : dist zp.1 zq.1 ≤ 9 * dist p.1 q.1 := by
-          calc dist zp.1 zq.1 ≤ dist zp.1 p.1 + dist p.1 zq.1 := dist_triangle _ _ _
-            _ ≤ dist zp.1 p.1 + (dist p.1 q.1 + dist q.1 zq.1) := by
+        have hrp_le : r_p ≤ 2 * dist p.val q.val := by linarith
+        have hrq_le : d_q / 2 ≤ 2 * dist p.val q.val := by simp only [r_p] at hrp_le; linarith
+        have hdz_le : dist zp.val zq.val ≤ 9 * dist p.val q.val := by
+          calc dist zp.val zq.val ≤ dist zp.val p.val + dist p.val zq.val := dist_triangle _ _ _
+            _ ≤ dist zp.val p.val + (dist p.val q.val + dist q.val zq.val) := by
                 gcongr; exact dist_triangle _ _ _
-            _ = d_p + dist p.1 q.1 + d_q := by rw [dist_comm zp.1 p.1]; ring
-            _ ≤ 9 * dist p.1 q.1 := by simp only [r_p] at hclose; linarith
+            _ = d_p + dist p.val q.val + d_q := by rw [dist_comm zp.val p.val]; ring
+            _ ≤ 9 * dist p.val q.val := by simp only [r_p] at hclose; linarith
         have h1 := (hint_pt p).1
         have h2 := (hint_pt q).1
         have h3 : ‖innerSL ℝ (β_fn zp • ν_fn zp) - innerSL ℝ (β_fn zq • ν_fn zq)‖ ≤
-            C_slope * dist zp.1 zq.1 ^ (α : ℝ) := by
+            C_slope * dist zp.val zq.val ^ (α : ℝ) := by
           rw [← map_sub]
           exact (hinnerSL_norm _).trans (hslope_hol zp zq)
-        have htri : dist (fderiv ℝ u p.1) (fderiv ℝ u q.1) ≤
-            ‖fderiv ℝ u p.1 - innerSL ℝ (β_fn zp • ν_fn zp)‖ +
+        have htri : dist (fderiv ℝ u p.val) (fderiv ℝ u q.val) ≤
+            ‖fderiv ℝ u p.val - innerSL ℝ (β_fn zp • ν_fn zp)‖ +
             ‖innerSL ℝ (β_fn zp • ν_fn zp) - innerSL ℝ (β_fn zq • ν_fn zq)‖ +
-            ‖fderiv ℝ u q.1 - innerSL ℝ (β_fn zq • ν_fn zq)‖ := by
-          rw [dist_eq_norm, show fderiv ℝ u p.1 - fderiv ℝ u q.1 =
-            (fderiv ℝ u p.1 - innerSL ℝ (β_fn zp • ν_fn zp)) +
+            ‖fderiv ℝ u q.val - innerSL ℝ (β_fn zq • ν_fn zq)‖ := by
+          rw [dist_eq_norm, show fderiv ℝ u p.val - fderiv ℝ u q.val =
+            (fderiv ℝ u p.val - innerSL ℝ (β_fn zp • ν_fn zp)) +
             (innerSL ℝ (β_fn zp • ν_fn zp) - innerSL ℝ (β_fn zq • ν_fn zq)) -
-            (fderiv ℝ u q.1 - innerSL ℝ (β_fn zq • ν_fn zq)) by abel]
+            (fderiv ℝ u q.val - innerSL ℝ (β_fn zq • ν_fn zq)) by abel]
           have hsub := norm_sub_le
-            ((fderiv ℝ u p.1 - innerSL ℝ (β_fn zp • ν_fn zp)) +
+            ((fderiv ℝ u p.val - innerSL ℝ (β_fn zp • ν_fn zp)) +
               (innerSL ℝ (β_fn zp • ν_fn zp) - innerSL ℝ (β_fn zq • ν_fn zq)))
-            (fderiv ℝ u q.1 - innerSL ℝ (β_fn zq • ν_fn zq))
+            (fderiv ℝ u q.val - innerSL ℝ (β_fn zq • ν_fn zq))
           have hadd := norm_add_le
-            (fderiv ℝ u p.1 - innerSL ℝ (β_fn zp • ν_fn zp))
+            (fderiv ℝ u p.val - innerSL ℝ (β_fn zp • ν_fn zp))
             (innerSL ℝ (β_fn zp • ν_fn zp) - innerSL ℝ (β_fn zq • ν_fn zq))
           linarith
-        calc dist (fderiv ℝ u p.1) (fderiv ℝ u q.1)
-            ≤ C_g1 * r_p ^ (α : ℝ) + C_slope * dist zp.1 zq.1 ^ (α : ℝ) +
+        calc dist (fderiv ℝ u p.val) (fderiv ℝ u q.val)
+            ≤ C_g1 * r_p ^ (α : ℝ) + C_slope * dist zp.val zq.val ^ (α : ℝ) +
                 C_g1 * (d_q / 2) ^ (α : ℝ) := by linarith
-          _ ≤ C_g1 * (2 * dist p.1 q.1) ^ (α : ℝ) + C_slope * (9 * dist p.1 q.1) ^ (α : ℝ) +
-                C_g1 * (2 * dist p.1 q.1) ^ (α : ℝ) := by gcongr
+          _ ≤ C_g1 * (2 * dist p.val q.val) ^ (α : ℝ) +
+                C_slope * (9 * dist p.val q.val) ^ (α : ℝ) +
+                C_g1 * (2 * dist p.val q.val) ^ (α : ℝ) := by gcongr
           _ = (2 * C_g1 * (2 : ℝ) ^ (α : ℝ) + C_slope * (9 : ℝ) ^ (α : ℝ)) *
-                dist p.1 q.1 ^ (α : ℝ) := by
+                dist p.val q.val ^ (α : ℝ) := by
               rw [Real.mul_rpow (by norm_num) dist_nonneg,
                 Real.mul_rpow (by norm_num) dist_nonneg]
               ring
-          _ ≤ K_real * dist p.1 q.1 ^ (α : ℝ) :=
+          _ ≤ K_real * dist p.val q.val ^ (α : ℝ) :=
               mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg dist_nonneg _)
     rcases le_total (dist y (z_fn ⟨y, hy⟩)) (dist x (z_fn ⟨x, hx⟩)) with hle | hle
     · exact hsym ⟨x, hx⟩ ⟨y, hy⟩ hle

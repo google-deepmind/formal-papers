@@ -103,12 +103,12 @@ theorem mem_subfieldIntegerSum_iff (x : 𝓞 K) :
     x ∈ subfieldIntegerSum K ↔
       ∃ f : ∀ F ∈ quadraticSubfields ℚ K, 𝓞 F,
         x = ∑ F ∈ (quadraticSubfields ℚ K).attach,
-          RingOfIntegers.mapRingHom F.1.val.toRingHom (f F.1 F.2) := by
+          RingOfIntegers.mapRingHom F.val.val.toRingHom (f F.val F.property) := by
   constructor
   · intro hx; rw [subfieldIntegerSum_def] at hx
     refine Submodule.iSup_induction _ (motive := fun z ↦ ∃ f : ∀ F ∈ quadraticSubfields ℚ K, 𝓞 F,
         z = ∑ F ∈ (quadraticSubfields ℚ K).attach,
-          RingOfIntegers.mapRingHom F.1.val.toRingHom (f F.1 F.2))
+          RingOfIntegers.mapRingHom F.val.val.toRingHom (f F.val F.property))
       hx (fun F y hy ↦ ?_) ⟨fun _ _ ↦ 0, by simp⟩ (fun a b ⟨fa, hfa⟩ ⟨fb, hfb⟩ ↦
         ⟨fun E hE ↦ fa E hE + fb E hE, by
           simp_rw [hfa, hfb, ← Finset.sum_add_distrib, map_add]⟩)
@@ -119,7 +119,8 @@ theorem mem_subfieldIntegerSum_iff (x : 𝓞 K) :
       rw [Finset.sum_eq_single ⟨F, hF⟩ (fun ⟨E, _⟩ _ hne ↦ by
         simp [show E ≠ F from fun h ↦ hne (Subtype.ext h)]) (by simp)]; simp
     · rw [iSup_neg hF, Submodule.mem_bot] at hy; exact ⟨fun _ _ ↦ 0, by simp [hy]⟩
-  · rintro ⟨f, rfl⟩; exact sum_mem fun F _ ↦ mapRingHom_mem_subfieldIntegerSum F.2 (f F.1 F.2)
+  · rintro ⟨f, rfl⟩; exact sum_mem fun F _ ↦ mapRingHom_mem_subfieldIntegerSum F.property
+      (f F.val F.property)
 
 /-- The additive sum lattice $S(K)$ is contained in the multiplicatively generated subring
 $R_{\mathrm{sub}}(K)$. -/
@@ -206,7 +207,7 @@ theorem map_subfieldIntegerSubring {K' : Type*} [Field K'] [NumberField K'] [IsG
 end SubfieldIntegerLattices
 
 /-! ### 2. $2$-power conductor containment and full rank
-(`\label{thm:mq-subfield-integer-lattice}`(a)) -/
+( (a)) -/
 
 section ConductorContainment
 
@@ -229,11 +230,11 @@ theorem two_pow_smul_mem_subfieldIntegerSum (hexp : Monoid.exponent (K ≃ₐ[�
     ⟨Algebra.trace F K (x : K), Algebra.isIntegral_trace (RingOfIntegers.isIntegral_coe x)⟩
   have heq : (2 ^ (n - 1) : ℤ) • x =
       (∑ F ∈ (quadraticSubfields ℚ K).attach,
-        RingOfIntegers.mapRingHom F.1.val.toRingHom (trF F.1)) -
+        RingOfIntegers.mapRingHom F.val.val.toRingHom (trF F.val)) -
       (((2 ^ (n - 1) - 1 : ℕ) : ℤ) * Algebra.trace ℤ (𝓞 K) x) • (1 : 𝓞 K) := by
     apply RingOfIntegers.ext
     have hsum : algebraMap (𝓞 K) K (∑ F ∈ (quadraticSubfields ℚ K).attach,
-        RingOfIntegers.mapRingHom F.1.val.toRingHom (trF F.1)) =
+        RingOfIntegers.mapRingHom F.val.val.toRingHom (trF F.val)) =
         ∑ F ∈ quadraticSubfields ℚ K, algebraMap F K (Algebra.trace F K (x : K)) := by
       rw [map_sum]
       conv_lhs =>
@@ -246,10 +247,10 @@ theorem two_pow_smul_mem_subfieldIntegerSum (hexp : Monoid.exponent (K ≃ₐ[�
       map_intCast]
     push_cast [nsmul_eq_mul, zsmul_eq_mul]; ring
   rw [heq]
-  exact sub_mem (sum_mem fun F _ ↦ mapRingHom_mem_subfieldIntegerSum F.2 (trF F.1))
+  exact sub_mem (sum_mem fun F _ ↦ mapRingHom_mem_subfieldIntegerSum F.property (trF F.val))
     (Submodule.smul_mem _ _ (by simpa using mapRingHom_mem_subfieldIntegerSum hF₀ 1))
 
-/-- **$2$-power conductor containment (`\label{thm:mq-subfield-integer-lattice}`(a)).** In a
+/-- **$2$-power conductor containment ( (a)).** In a
 multiquadratic number field $K / \mathbb{Q}$ of degree $2^n$ ($n \ge 1$),
 $2^{n-1} \mathcal{O}_K \subseteq S(K) \subseteq \mathcal{O}_K$. -/
 theorem two_pow_smul_top_le_subfieldIntegerSum (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
@@ -258,9 +259,9 @@ theorem two_pow_smul_top_le_subfieldIntegerSum (hexp : Monoid.exponent (K ≃ₐ
   rintro _ ⟨x, -, rfl⟩; exact two_pow_smul_mem_subfieldIntegerSum hexp hdeg hn x
 
 /-- **Full $\mathbb{Z}$-rank of `subfieldIntegerSum`
-(`\label{thm:mq-subfield-integer-lattice}`(a)).** In a multiquadratic number field $K / \mathbb{Q}$
+( (a)).** In a multiquadratic number field $K / \mathbb{Q}$
 of degree $2^n$ ($n \ge 1$), the free $\mathbb{Z}$-module $S(K)$ has rank
-$2^n = [K : \mathbb{Q}]$. -/
+$2^n = [K: \mathbb{Q}]$. -/
 theorem finrank_subfieldIntegerSum (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2)
     {n : ℕ} (hdeg : finrank ℚ K = 2 ^ n) (hn : 1 ≤ n) :
     finrank ℤ (subfieldIntegerSum K) = 2 ^ n := by

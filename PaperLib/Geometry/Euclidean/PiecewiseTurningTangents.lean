@@ -37,6 +37,11 @@ sharp corners (and at least `3` when cusp-free).
   `3 ≤ v⋆` when `L.totalSmoothCurvature = 0` and no cusps occur.
 * `EuclideanGeometry.unitCircleLoop`, `EuclideanGeometry.unitCircleLoop_totalTurning`: concrete
   benchmark witness.
+
+## References
+
+* Gábor Domokos, Ákos G. Horváth, Krisztina Regős, *A two-vertex theorem for normal tilings*,
+  arXiv:2110.02323 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

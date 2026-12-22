@@ -29,6 +29,11 @@ composition-product Kullback–Leibler chain-rule bridge at $\alpha = 1$.
   `InformationTheory.toReal_condRenyiDiv`: conditional Rényi divergence for kernels, measurability
   of kernel Hellinger integrals and Rényi divergences, and composition-product bridge at
   $\alpha = 1$.
+
+## References
+
+* Ananya Omanwar, Fady Alajaji, Tamás Linder, *Bounds on the Excess Minimum Risk via Generalized
+  Information Divergence Measures*, arXiv:2505.24117 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

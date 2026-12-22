@@ -98,23 +98,23 @@ P-position of `G.induce S` if and only if `x.1` is a P-position of `G`. -/
 theorem Induce.isPPosition_iff {G : Digraph V} (hwf : WellFounded (flip G.Adj)) {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (x : S) :
-    (G.induce S).IsPPosition hwfS x ↔ G.IsPPosition hwf x.1 := by
+    (G.induce S).IsPPosition hwfS x ↔ G.IsPPosition hwf x.val := by
   induction x using hwfS.induction with
   | h x ih =>
     rw [Digraph.isPPosition_iff, Digraph.isPPosition_iff]
     constructor
     · intro hx t hxt
-      have htS : t ∈ S := hS x.2 hxt
+      have htS : t ∈ S := hS x.property hxt
       exact (ih ⟨t, htS⟩ (induce_adj.mpr hxt)).not.mp (hx ⟨t, htS⟩ (induce_adj.mpr hxt))
     · intro hx y hxy
-      exact (ih y hxy).not.mpr (hx y.1 (induce_adj.mp hxy))
+      exact (ih y hxy).not.mpr (hx y.val (induce_adj.mp hxy))
 
 /-- On a forward-closed vertex subset `S`, a vertex `x : S` is an N-position of `G.induce S` if
 and only if `x.1` is an N-position of `G`. -/
 theorem Induce.isNPosition_iff {G : Digraph V} (hwf : WellFounded (flip G.Adj)) {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (x : S) :
-    (G.induce S).IsNPosition hwfS x ↔ G.IsNPosition hwf x.1 := by
+    (G.induce S).IsNPosition hwfS x ↔ G.IsNPosition hwf x.val := by
   rw [isNPosition_iff_not_isPPosition, isNPosition_iff_not_isPPosition,
     Induce.isPPosition_iff hwf hS hwfS x]
 
@@ -529,11 +529,11 @@ to `chocolateBarCells f x y z` with inverse recovering `(sup fst, sup snd, sup t
 def chocolateBarValidIsoGeom {f : ℕ → ℕ → ℕ} (hf : IsMonotoneCeiling f) :
     ((chocolateBarDigraph f).induce { p : ℕ × ℕ × ℕ | p.2.1 ≤ f p.1 p.2.2 }).Iso
       (chocolateBarGeomDigraph.induce { B | ∃ x y z : ℕ, B = chocolateBarCells f x y z }) where
-  toFun p := ⟨chocolateBarCells f p.1.1 p.1.2.1 p.1.2.2, ⟨p.1.1, p.1.2.1, p.1.2.2, rfl⟩⟩
+  toFun p := ⟨chocolateBarCells f p.val.1 p.val.2.1 p.val.2.2, ⟨p.val.1, p.val.2.1, p.val.2.2, rfl⟩⟩
   invFun B :=
-    ⟨(B.1.sup Prod.fst, B.1.sup (fun p ↦ p.2.1), B.1.sup (fun p ↦ p.2.2)), by
-      rcases B.2 with ⟨x, y, z, hB⟩
-      change B.1.sup (fun p ↦ p.2.1) ≤ f (B.1.sup Prod.fst) (B.1.sup fun p ↦ p.2.2)
+    ⟨(B.val.sup Prod.fst, B.val.sup (fun p ↦ p.2.1), B.val.sup (fun p ↦ p.2.2)), by
+      rcases B.property with ⟨x, y, z, hB⟩
+      change B.val.sup (fun p ↦ p.2.1) ≤ f (B.val.sup Prod.fst) (B.val.sup fun p ↦ p.2.2)
       rw [hB, sup_fst_chocolateBarCells, sup_snd_chocolateBarCells hf, sup_thd_chocolateBarCells]
       exact Nat.min_le_left _ _⟩
   left_inv := by
@@ -555,13 +555,13 @@ def chocolateBarValidIsoGeom {f : ℕ → ℕ → ℕ} (hf : IsMonotoneCeiling f
     (p : { p : ℕ × ℕ × ℕ | p.2.1 ≤ f p.1 p.2.2 }) :
     ((chocolateBarValidIsoGeom hf p :
       { B | ∃ x y z : ℕ, B = chocolateBarCells f x y z }) : Finset (ℕ × ℕ × ℕ)) =
-      chocolateBarCells f p.1.1 p.1.2.1 p.1.2.2 := rfl
+      chocolateBarCells f p.val.1 p.val.2.1 p.val.2.2 := rfl
 
 @[simp] theorem chocolateBarValidIsoGeom_symm_apply_coe {f : ℕ → ℕ → ℕ} (hf : IsMonotoneCeiling f)
     (B : { B | ∃ x y z : ℕ, B = chocolateBarCells f x y z }) :
     (((chocolateBarValidIsoGeom hf).symm B :
       { p : ℕ × ℕ × ℕ | p.2.1 ≤ f p.1 p.2.2 }) : ℕ × ℕ × ℕ) =
-      (B.1.sup Prod.fst, B.1.sup (fun p ↦ p.2.1), B.1.sup (fun p ↦ p.2.2)) := rfl
+      (B.val.sup Prod.fst, B.val.sup (fun p ↦ p.2.1), B.val.sup (fun p ↦ p.2.2)) := rfl
 
 /-- Under a monotone ceiling `f`, for every valid triple `y ≤ f x z`, the geometric bar
 `chocolateBarCells f x y z` is a P-position in `chocolateBarGeomDigraph` if and only if `(x, y, z)`

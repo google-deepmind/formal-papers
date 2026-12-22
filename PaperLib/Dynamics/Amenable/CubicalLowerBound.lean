@@ -30,6 +30,12 @@ shifts and subshifts.
 - `Dynamics.coverDim_preimage_le`, `Dynamics.coverDim_le_of_continuous_factor_dim`,
   `Dynamics.finsetCoverJoin_preimage_eq`, `Dynamics.exists_finset_open_refinement_product`:
   cover-dimension pullback and finite product-basis refinement lemmas.
+
+## References
+
+* Sebastián Donoso, Lei Jin, Alejandro Maass, Yixiao Qiao, *Directional mean dimension and
+  continuum-wise expansive $\mathbb{Z}^k$-actions*, arXiv:2108.06308 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,9 +80,9 @@ theorem isOpen_mem_unitCubeCover {M : ℕ} {U : Set (Fin M → I)} (hU : U ∈ u
   refine isOpen_iInter_of_finite fun j ↦ ?_
   by_cases hbj : b j = true
   · simp only [hbj, ↓reduceIte]
-    exact isOpen_lt (continuous_subtype_val.comp (continuous_apply j)) continuous_const
+    exact isOpen_lt (continuous_subtypeVal.comp (continuous_apply j)) continuous_const
   · simp only [hbj, Bool.false_eq_true, ↓reduceIte]
-    exact isOpen_lt continuous_const (continuous_subtype_val.comp (continuous_apply j))
+    exact isOpen_lt continuous_const (continuous_subtypeVal.comp (continuous_apply j))
 
 /-- `Dynamics.unitCubeCover M` covers `Fin M → unitInterval`. -/
 theorem iUnion_unitCubeCover_eq_univ (M : ℕ) : (⋃ U ∈ unitCubeCover M, U) = Set.univ := by
@@ -129,8 +135,8 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
     have hfin : {W : Set (Fin 0 → I) | W ∈ 𝒱 ∧ (fun _ : Fin 0 ↦ (0 : I)) ∈ W}.Finite :=
       𝒱.finite_toSet.subset fun _ hW ↦ hW.1
     have hpos := (Set.ncard_pos hfin).mpr ⟨V, hV, hxV⟩; omega
-  · let e := 𝒱.equivFin; let U : Fin 𝒱.card → Set (Fin M → I) := fun i ↦ (e.symm i).1
-    have hU_open : ∀ i, IsOpen (U i) := fun i ↦ h𝒱_open _ (e.symm i).2
+  · let e := 𝒱.equivFin; let U : Fin 𝒱.card → Set (Fin M → I) := fun i ↦ (e.symm i).val
+    have hU_open : ∀ i, IsOpen (U i) := fun i ↦ h𝒱_open _ (e.symm i).property
     have hU_cov : (⋃ i, U i) = Set.univ := Set.eq_univ_of_forall fun x ↦ by
       obtain ⟨V, hV, hxV⟩ := Set.mem_iUnion₂.mp (h𝒱_cov ▸ Set.mem_univ x)
       exact Set.mem_iUnion.mpr ⟨e ⟨V, hV⟩, by simpa [U] using hxV⟩
@@ -161,7 +167,7 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
           𝒱.finite_toSet.subset fun _ hW ↦ hW.1
         rw [Set.ncard_eq_toFinset_card _ hfin] at hle
         exact (Finset.card_bij (fun i _ ↦ U i)
-          (fun i hi ↦ hfin.mem_toFinset.mpr ⟨(e.symm i).2, (Finset.mem_filter.mp hi).2⟩)
+          (fun i hi ↦ hfin.mem_toFinset.mpr ⟨(e.symm i).property, (Finset.mem_filter.mp hi).2⟩)
           (fun _ _ _ _ hEq ↦ e.symm.injective (Subtype.ext hEq))
           (fun W hW ↦ ⟨e ⟨W, (hfin.mem_toFinset.mp hW).1⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -178,15 +184,15 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
       have hsum_J : ∑ i ∈ J, φ i x = 1 :=
         (Finset.sum_subset (Finset.subset_univ J) fun i _ hi ↦ hJ_zero i hi).trans
           (Metric.sum_openCoverPartition hU_open hU_cov x)
-      have hw : ∑ t : S, w₀ t.1 = 0 := by rw [Finset.sum_coe_sort S w₀]; simp [S, w₀, hsum_J]
-      have hcomb : Finset.univ.weightedVSub (fun t : S ↦ q' t.1) (fun t : S ↦ w₀ t.1) = 0 := by
+      have hw : ∑ t : S, w₀ t.val = 0 := by rw [Finset.sum_coe_sort S w₀]; simp [S, w₀, hsum_J]
+      have hcomb : Finset.univ.weightedVSub (fun t : S ↦ q' t.val) (fun t : S ↦ w₀ t.val) = 0 := by
         rw [Finset.weightedVSub_eq_weightedVSubOfPoint_of_sum_eq_zero _ _ _ hw (0 : E)]
         simp only [Finset.weightedVSubOfPoint_apply, vsub_eq_sub, sub_zero]
         rw [Finset.sum_coe_sort S (fun t ↦ w₀ t • q' t)]
         have hJ_vec : ∑ i ∈ J, φ i x • p i = h₀ x :=
           Finset.sum_subset (Finset.subset_univ J) fun i _ hi ↦ by simp [hJ_zero i hi]
         simp [S, w₀, q', p, hJ_vec, hx0]
-      have hnone := haff (fun t : S ↦ w₀ t.1) hw hcomb ⟨none, Finset.mem_insert_self _ _⟩
+      have hnone := haff (fun t : S ↦ w₀ t.val) hw hcomb ⟨none, Finset.mem_insert_self _ _⟩
       norm_num [w₀] at hnone
     have hh₀_coord (x : Fin M → I) (j : Fin M) : h₀ x j = ∑ i, φ i x * p i j := by
       dsimp [h₀]
@@ -211,7 +217,7 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
     have hh₀_face1 (x : Fin M → I) (j : Fin M) (hxj : (x j : ℝ) = 1) : 0 < h₀ x j := by
       have hterm (i : Fin 𝒱.card) : (1 / 2) * φ i x ≤ φ i x * p i j := if hxi : x ∈ U i then by
         have hno0 : ¬ ∃ y ∈ U i, y j = 0 := fun ⟨y, hyU, hy0⟩ ↦
-          hsep _ (e.symm i).2 j ⟨⟨y, hyU, congrArg Subtype.val hy0⟩, ⟨x, hxi, hxj⟩⟩
+          hsep _ (e.symm i).property j ⟨⟨y, hyU, congrArg Subtype.val hy0⟩, ⟨x, hxi, hxj⟩⟩
         have hv1 : v₀ i j = 1 := by
           have h1 : ∃ y ∈ U i, y j = 1 := ⟨x, hxi, Subtype.ext hxj⟩; simp [v₀, hno0, h1]
         nlinarith [(abs_lt.mp (hp_dist i j)).1, hv1, Metric.openCoverPartition_nonneg U i x]
@@ -227,9 +233,9 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
       Finset.sup' Finset.univ (Finset.univ_nonempty_iff.mpr ⟨⟨0, hM_pos⟩⟩) fun j ↦ |h₀ x j|
     obtain ⟨hρ_cont, hρ_pos, hρ_le⟩ := supAbs_continuous_pos hM_pos hh₀_cont hh₀_ne
     let C : Set (Fin M → ℝ) := Set.Icc (0 : Fin M → ℝ) 1
-    let toCube : C → (Fin M → I) := fun y j ↦ ⟨y.1 j, y.2.1 j, y.2.2 j⟩
+    let toCube : C → (Fin M → I) := fun y j ↦ ⟨y.val j, y.property.1 j, y.property.2 j⟩
     have htoCube_cont : Continuous toCube :=
-      continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtype_val).subtype_mk _
+      continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _
     let F : C → C := fun y ↦
       ⟨fun j ↦ (1 - h₀ (toCube y) j / ρ (toCube y)) / 2, by
         have hpos := hρ_pos (toCube y)
@@ -246,7 +252,7 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
           (hρ_cont.comp htoCube_cont) fun y ↦ (hρ_pos (toCube y)).ne')).div_const 2).subtype_mk _
     obtain ⟨y, hy_fix⟩ := TauCeti.brouwerFixedPoint_compactConvex isCompact_Icc (convex_Icc 0 1)
       ⟨0, le_rfl, fun _ ↦ zero_le_one⟩ ⟨F, hF_cont⟩
-    have hy_eq (j : Fin M) : y.1 j = (1 - h₀ (toCube y) j / ρ (toCube y)) / 2 :=
+    have hy_eq (j : Fin M) : y.val j = (1 - h₀ (toCube y) j / ρ (toCube y)) / 2 :=
       (congr_fun (congr_arg Subtype.val hy_fix) j).symm
     obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup'
       (Finset.univ_nonempty_iff.mpr ⟨⟨0, hM_pos⟩⟩) (fun k ↦ |h₀ (toCube y) k|)
@@ -262,13 +268,13 @@ theorem coverOrder_ge_of_no_opposite_faces {M : ℕ} {𝒱 : Finset (Set (Fin M 
 
 private noncomputable def piUnitIntervalHomeomorphIcc (M : ℕ) :
     (Fin M → I) ≃ₜ Set.Icc (0 : Fin M → ℝ) 1 where
-  toFun x := ⟨fun j ↦ (x j : ℝ), fun j ↦ (x j).2.1, fun j ↦ (x j).2.2⟩
-  invFun y j := ⟨y.1 j, y.2.1 j, y.2.2 j⟩
+  toFun x := ⟨fun j ↦ (x j : ℝ), fun j ↦ (x j).property.1, fun j ↦ (x j).property.2⟩
+  invFun y j := ⟨y.val j, y.property.1 j, y.property.2 j⟩
   left_inv _ := rfl; right_inv _ := rfl
   continuous_toFun :=
-    (continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)).subtype_mk _
+    (continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply j)).subtype_mk _
   continuous_invFun :=
-    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtype_val).subtype_mk _
+    continuous_pi fun j ↦ ((continuous_apply j).comp continuous_subtypeVal).subtype_mk _
 
 /-- The finite product `Fin M → unitInterval` has Lebesgue covering dimension at most `M`. -/
 theorem hasCoveringDimLE_pi_unitInterval (M : ℕ) : HasCoveringDimLE (Fin M → I) M :=
@@ -368,7 +374,7 @@ theorem finsetCoverJoin_preimage_eq {G X Y : Type*} [Group G] [MulAction G X] [M
   ext W; simp only [mem_finsetCoverJoin_iff, Finset.mem_image]
   constructor
   · rintro ⟨φ, hφ, rfl⟩; choose ψ hψU hψeq using fun g : S ↦ hφ g
-    refine ⟨⋂ g : S, g.1⁻¹ • ψ g, ⟨ψ, hψU, rfl⟩, ?_⟩
+    refine ⟨⋂ g : S, g.val⁻¹ • ψ g, ⟨ψ, hψU, rfl⟩, ?_⟩
     ext x; simp only [Set.mem_preimage, Set.mem_iInter, Set.mem_smul_set_iff_inv_smul_mem, inv_inv]
     exact forall_congr' fun g ↦ by rw [← hψeq g, Set.mem_preimage, hf_eq]
   · rintro ⟨V, ⟨ψ, hψU, rfl⟩, rfl⟩
@@ -382,42 +388,42 @@ theorem exists_finset_open_refinement_product {G K : Type*} [TopologicalSpace K]
     {Y : Set (G → K)} (hY_comp : IsCompact Y)
     {𝒰 : Finset (Set Y)} (h𝒰o : ∀ U ∈ 𝒰, IsOpen U) (h𝒰c : (⋃ U ∈ 𝒰, U) = Set.univ) :
     ∃ (E : Finset G) (𝒲 : Finset (Set (E → K))),
-      (∀ W ∈ 𝒲, IsOpen W) ∧ (∀ y : Y, ∃ W ∈ 𝒲, (fun e : E ↦ y.1 e.1) ∈ W) ∧
-      ∀ W ∈ 𝒲, ∃ U ∈ 𝒰, {y : Y | (fun e : E ↦ y.1 e.1) ∈ W} ⊆ U := by
+      (∀ W ∈ 𝒲, IsOpen W) ∧ (∀ y : Y, ∃ W ∈ 𝒲, (fun e : E ↦ y.val e.val) ∈ W) ∧
+      ∀ W ∈ 𝒲, ∃ U ∈ 𝒰, {y : Y | (fun e : E ↦ y.val e.val) ∈ W} ⊆ U := by
   classical
   have : CompactSpace Y := isCompact_iff_compactSpace.mp hY_comp
   have hbasis : ∀ y : Y, ∃ (U : Set Y) (E : Finset G) (O : G → Set K), U ∈ 𝒰 ∧
-      (∀ g ∈ E, IsOpen (O g)) ∧ (∀ g ∈ E, y.1 g ∈ O g) ∧ {z : Y | ∀ g ∈ E, z.1 g ∈ O g} ⊆ U :=
+      (∀ g ∈ E, IsOpen (O g)) ∧ (∀ g ∈ E, y.val g ∈ O g) ∧ {z : Y | ∀ g ∈ E, z.val g ∈ O g} ⊆ U :=
     fun y ↦ by
       obtain ⟨U, hU, hyU⟩ := Set.mem_iUnion₂.mp (h𝒰c ▸ Set.mem_univ y)
       obtain ⟨V, hV_open, hV_pre⟩ := isOpen_induced_iff.mp (h𝒰o U hU)
-      have hmem : V ∈ 𝓝 y.1 := hV_open.mem_nhds (by rwa [← hV_pre] at hyU)
+      have hmem : V ∈ 𝓝 y.val := hV_open.mem_nhds (by rwa [← hV_pre] at hyU)
       rw [nhds_pi, Filter.mem_pi] at hmem
       obtain ⟨J, hJ_fin, t, ht_nhds, ht_sub⟩ := hmem
       choose O hO_sub hO_open hyO using fun g ↦ mem_nhds_iff.mp (ht_nhds g)
       refine ⟨U, hJ_fin.toFinset, O, hU, fun g _ ↦ hO_open g, fun g _ ↦ hyO g, fun z hz ↦ ?_⟩
-      have hzV : z.1 ∈ V := ht_sub fun g hg ↦ hO_sub g (hz g (hJ_fin.mem_toFinset.mpr hg))
+      have hzV : z.val ∈ V := ht_sub fun g hg ↦ hO_sub g (hz g (hJ_fin.mem_toFinset.mpr hg))
       rwa [← hV_pre]
   choose Uy Ey Oy hUy_mem hOy_open hyOy hOy_sub using hbasis
-  let B : Y → Set Y := fun y ↦ {z : Y | ∀ g ∈ Ey y, z.1 g ∈ Oy y g}
+  let B : Y → Set Y := fun y ↦ {z : Y | ∀ g ∈ Ey y, z.val g ∈ Oy y g}
   have hB_open : ∀ y : Y, IsOpen (B y) := fun y ↦ by
-    rw [show B y = ⋂ g ∈ Ey y, {z : Y | z.1 g ∈ Oy y g} by ext z; simp [B]]
+    rw [show B y = ⋂ g ∈ Ey y, {z : Y | z.val g ∈ Oy y g} by ext z; simp [B]]
     exact isOpen_biInter_finset fun g hg ↦
-      (hOy_open y g hg).preimage ((continuous_apply g).comp continuous_subtype_val)
+      (hOy_open y g hg).preimage ((continuous_apply g).comp continuous_subtypeVal)
   obtain ⟨F, hF_cov⟩ := isCompact_univ.elim_finite_subcover B hB_open
     (fun y _ ↦ Set.mem_iUnion.mpr ⟨y, hyOy y⟩)
   let E : Finset G := F.biUnion Ey
-  let P : Y → Set (E → K) := fun y ↦ {w : E → K | ∀ e : E, e.1 ∈ Ey y → w e ∈ Oy y e.1}
+  let P : Y → Set (E → K) := fun y ↦ {w : E → K | ∀ e : E, e.val ∈ Ey y → w e ∈ Oy y e.val}
   refine ⟨E, F.image P, fun W hW ↦ ?_, fun y ↦ ?_, fun W hW ↦ ?_⟩
   · obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hW
-    rw [show P y = ⋂ e : E, if e.1 ∈ Ey y then {w : E → K | w e ∈ Oy y e.1} else Set.univ by
+    rw [show P y = ⋂ e : E, if e.val ∈ Ey y then {w : E → K | w e ∈ Oy y e.val} else Set.univ by
       ext w; simp [P]]
     refine isOpen_iInter_of_finite fun e ↦ ?_
-    by_cases he : e.1 ∈ Ey y
-    · simp only [he, ↓reduceIte]; exact (hOy_open y e.1 he).preimage (continuous_apply e)
+    by_cases he : e.val ∈ Ey y
+    · simp only [he, ↓reduceIte]; exact (hOy_open y e.val he).preimage (continuous_apply e)
     · simp only [he, ↓reduceIte]; exact isOpen_univ
   · obtain ⟨y₀, hy₀F, hyB⟩ := Set.mem_iUnion₂.mp (hF_cov (Set.mem_univ y))
-    exact ⟨P y₀, Finset.mem_image_of_mem P hy₀F, fun e he ↦ hyB e.1 he⟩
+    exact ⟨P y₀, Finset.mem_image_of_mem P hy₀F, fun e he ↦ hyB e.val he⟩
   · obtain ⟨y₀, hy₀F, rfl⟩ := Finset.mem_image.mp hW
     exact ⟨Uy y₀, hUy_mem y₀, fun y hy ↦
       hOy_sub y₀ fun g hg ↦ hy ⟨g, Finset.mem_biUnion.mpr ⟨y₀, hy₀F, hg⟩⟩ hg⟩

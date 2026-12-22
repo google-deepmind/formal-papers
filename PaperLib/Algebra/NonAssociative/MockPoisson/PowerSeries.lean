@@ -45,6 +45,8 @@ a commutative ring `R`, without associativity, commutativity, or a Lie identity:
   DOI `10.1016/j.laa.2014.07.034`.
 - P. Zusmanovich, *Special and exceptional mock-Lie algebras*, Linear Algebra Appl. 518 (2017),
   79–96, DOI `10.1016/j.laa.2016.12.029`.
+* Zafar Normatov, *Generalized Mock-Poisson Algebras: Constructions and Structural Properties*,
+  arXiv:2610.23143 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -114,13 +116,14 @@ theorem isBilSubalg_def (M : A →ₗ[R] A →ₗ[R] A) (S : Submodule R A) :
 /-- Restriction of a bilinear map `M : A →ₗ[R] A →ₗ[R] A` to a bilinear subalgebra `S`. -/
 def restrictBil (M : A →ₗ[R] A →ₗ[R] A) {S : Submodule R A} (hS : IsBilSubalg M S) :
     S →ₗ[R] S →ₗ[R] S :=
-  LinearMap.mk₂ R (fun x y ↦ ⟨M x.1 y.1, hS x.1 x.2 y.1 y.2⟩)
+  LinearMap.mk₂ R (fun x y ↦ ⟨M x.val y.val, hS x.val x.property y.val y.property⟩)
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
 
 /-- Definitional subtype formula for `PaperLib.LinearMap.restrictBil`. -/
 theorem restrictBil_def (M : A →ₗ[R] A →ₗ[R] A) {S : Submodule R A} (hS : IsBilSubalg M S)
-    (x y : S) : restrictBil M hS x y = ⟨M x.1 y.1, isBilSubalg_iff.mp hS x.1 x.2 y.1 y.2⟩ := by
+    (x y : S) : restrictBil M hS x y =
+      ⟨M x.val y.val, isBilSubalg_iff.mp hS x.val x.property y.val y.property⟩ := by
   rfl
 
 /-- Coercion to `A` of `PaperLib.LinearMap.restrictBil M hS x y` recovers `M x y`. -/
@@ -204,19 +207,19 @@ theorem IsBilDeriv.quotient {M : A →ₗ[R] A →ₗ[R] A} {D : A →ₗ[R] A} 
 
 private lemma series_eq_iSup (S : ℕ → Submodule R A)
     (G : Submodule R A → Submodule R A → Submodule R A)
-    (h2 : ∀ n, S (n + 2) = ⨆ i : Fin (n + 1), G (S (i.1 + 1)) (S (n + 1 - i.1)))
+    (h2 : ∀ n, S (n + 2) = ⨆ i : Fin (n + 1), G (S (i.val + 1)) (S (n + 1 - i.val)))
     {n : ℕ} (hn : 2 ≤ n) : S n = ⨆ i ∈ Finset.Ico 1 n, G (S i) (S (n - i)) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   rw [h2 m]
   refine le_antisymm (iSup_le fun i ↦ ?_) (iSup₂_le fun i hi ↦ ?_)
-  · have hi' : i.1 + 1 ∈ Finset.Ico 1 (m + 2) := Finset.mem_Ico.mpr ⟨by omega, by omega⟩
-    exact (show m + 2 - (i.1 + 1) = m + 1 - i.1 by omega) ▸
-      le_iSup₂ (f := fun k _ ↦ G (S k) (S (m + 2 - k))) (i.1 + 1) hi'
+  · have hi' : i.val + 1 ∈ Finset.Ico 1 (m + 2) := Finset.mem_Ico.mpr ⟨by omega, by omega⟩
+    exact (show m + 2 - (i.val + 1) = m + 1 - i.val by omega) ▸
+      le_iSup₂ (f := fun k _ ↦ G (S k) (S (m + 2 - k))) (i.val + 1) hi'
   · rw [Finset.mem_Ico] at hi; let j : Fin (m + 1) := ⟨i - 1, by omega⟩
-    have hj1 : j.1 + 1 = i := by simp [j]; omega
-    have hj2 : m + 1 - j.1 = m + 2 - i := by simp [j]; omega
+    have hj1 : j.val + 1 = i := by simp [j]; omega
+    have hj2 : m + 1 - j.val = m + 2 - i := by simp [j]; omega
     exact le_of_eq_of_le (by rw [hj1, hj2])
-      (le_iSup (fun k : Fin (m + 1) ↦ G (S (k.1 + 1)) (S (m + 1 - k.1))) j)
+      (le_iSup (fun k : Fin (m + 1) ↦ G (S (k.val + 1)) (S (m + 1 - k.val))) j)
 
 private lemma series_succ_le (S : ℕ → Submodule R A)
     (G : Submodule R A → Submodule R A → Submodule R A)
@@ -255,7 +258,7 @@ private lemma series_map_le (S : ℕ → Submodule R A)
     (hG : ∀ {P Q}, Submodule.map D P ≤ P → Submodule.map D Q ≤ Q →
       Submodule.map D (G P Q) ≤ G P Q)
     (h0 : S 0 = ⊤) (h1 : S 1 = ⊤)
-    (h2 : ∀ n, S (n + 2) = ⨆ i : Fin (n + 1), G (S (i.1 + 1)) (S (n + 1 - i.1)))
+    (h2 : ∀ n, S (n + 2) = ⨆ i : Fin (n + 1), G (S (i.val + 1)) (S (n + 1 - i.val)))
     (n : ℕ) : Submodule.map D (S n) ≤ S n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -263,8 +266,8 @@ private lemma series_map_le (S : ℕ → Submodule R A)
     · rw [h0]; exact le_top
     · rw [h1]; exact le_top
     · rw [h2 m, Submodule.map_iSup]
-      exact iSup_le fun i ↦ (hG (ih (i.1 + 1) (by omega)) (ih (m + 1 - i.1) (by omega))).trans
-        (le_iSup (fun j : Fin (m + 1) ↦ G (S (j.1 + 1)) (S (m + 1 - j.1))) i)
+      exact iSup_le fun i ↦ (hG (ih (i.val + 1) (by omega)) (ih (m + 1 - i.val) (by omega))).trans
+        (le_iSup (fun j : Fin (m + 1) ↦ G (S (j.val + 1)) (S (m + 1 - j.val))) i)
 
 /-! ### 3. Power series of a single bilinear map -/
 
@@ -275,7 +278,7 @@ def powerSeries (M : A →ₗ[R] A →ₗ[R] A) : ℕ → Submodule R A
   | 0 => ⊤
   | 1 => ⊤
   | n + 2 =>
-    ⨆ i : Fin (n + 1), Submodule.map₂ M (powerSeries M (i.1 + 1)) (powerSeries M (n + 1 - i.1))
+    ⨆ i : Fin (n + 1), Submodule.map₂ M (powerSeries M (i.val + 1)) (powerSeries M (n + 1 - i.val))
 
 /-- Zeroth term `powerSeries M 0 = ⊤`. -/
 @[simp, grind =] theorem powerSeries_zero (M : A →ₗ[R] A →ₗ[R] A) : powerSeries M 0 = ⊤ := by
@@ -288,7 +291,7 @@ def powerSeries (M : A →ₗ[R] A →ₗ[R] A) : ℕ → Submodule R A
 /-- Recursive formula for `powerSeries M (n + 2)`. -/
 theorem powerSeries_add_two (M : A →ₗ[R] A →ₗ[R] A) (n : ℕ) :
     powerSeries M (n + 2) = ⨆ i : Fin (n + 1),
-      Submodule.map₂ M (powerSeries M (i.1 + 1)) (powerSeries M (n + 1 - i.1)) := by
+      Submodule.map₂ M (powerSeries M (i.val + 1)) (powerSeries M (n + 1 - i.val)) := by
   rw [powerSeries]
 
 /-- Characterization of `powerSeries M n` for `2 ≤ n` as a supremum over `Finset.Ico 1 n`. -/
@@ -430,8 +433,8 @@ def mixedSeries (M B : A →ₗ[R] A →ₗ[R] A) : ℕ → Submodule R A
   | 1 => ⊤
   | n + 2 =>
     ⨆ i : Fin (n + 1),
-      Submodule.map₂ M (mixedSeries M B (i.1 + 1)) (mixedSeries M B (n + 1 - i.1)) ⊔
-        Submodule.map₂ B (mixedSeries M B (i.1 + 1)) (mixedSeries M B (n + 1 - i.1))
+      Submodule.map₂ M (mixedSeries M B (i.val + 1)) (mixedSeries M B (n + 1 - i.val)) ⊔
+        Submodule.map₂ B (mixedSeries M B (i.val + 1)) (mixedSeries M B (n + 1 - i.val))
 
 /-- Zeroth term `mixedSeries M B 0 = ⊤`. -/
 @[simp, grind =] theorem mixedSeries_zero (M B : A →ₗ[R] A →ₗ[R] A) :
@@ -445,8 +448,8 @@ def mixedSeries (M B : A →ₗ[R] A →ₗ[R] A) : ℕ → Submodule R A
 theorem mixedSeries_add_two (M B : A →ₗ[R] A →ₗ[R] A) (n : ℕ) :
     mixedSeries M B (n + 2) =
       ⨆ i : Fin (n + 1),
-        Submodule.map₂ M (mixedSeries M B (i.1 + 1)) (mixedSeries M B (n + 1 - i.1)) ⊔
-          Submodule.map₂ B (mixedSeries M B (i.1 + 1)) (mixedSeries M B (n + 1 - i.1)) := by
+        Submodule.map₂ M (mixedSeries M B (i.val + 1)) (mixedSeries M B (n + 1 - i.val)) ⊔
+          Submodule.map₂ B (mixedSeries M B (i.val + 1)) (mixedSeries M B (n + 1 - i.val)) := by
   rw [mixedSeries]
 
 /-- Characterization of `mixedSeries M B n` for `2 ≤ n` as a supremum over `Finset.Ico 1 n`. -/

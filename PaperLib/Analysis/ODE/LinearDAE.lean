@@ -12,8 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Matrix.Exponential.Block
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Linear Time-Invariant Differential-Algebraic Equations and the Campbell–Meyer–Rose Exponential
@@ -55,7 +55,7 @@ fields `𝕜` (`ℝ` or `ℂ`):
   `Matrix.campbellExp_one_left`, `Matrix.campbellExp_zero_left`, `Matrix.campbellExp_zero_right`,
   `Matrix.campbellExp_coe_unit`, `Matrix.campbellExp_of_isNilpotent`,
   `Matrix.campbellExp_reindex`, `Matrix.drazinInverse_fromBlocks_rclike`,
-  `Matrix.exp_fromBlocks_zero_offDiag`, `Matrix.campbellExp_fromBlocks_zero`,
+  `Matrix.campbellExp_fromBlocks_zero`,
   `Matrix.campbellExp_add`, `Matrix.commute_campbellExp`, `Matrix.commute_campbellExp_right`,
   `Matrix.commute_drazinInverse_campbellExp`, `Matrix.commute_campbellExp_self`,
   `Matrix.hasDerivAt_campbellExp`, `Matrix.hasDerivAt_campbellExp_mulVec`.
@@ -68,6 +68,12 @@ fields `𝕜` (`ℝ` or `ℂ`):
   `Matrix.eq_zero_of_jordanTwo_mulVec_deriv`, `Matrix.mixedDAEA`, `Matrix.mixedDAEH`,
   `Matrix.mixedDAESol`, `Matrix.campbellExp_mixedDAE`, `Matrix.mixedDAESol_properties`,
   `Matrix.eq_mixedDAESol_of_mulVec_deriv`, `Matrix.finOne_singularPencil_sharpness`.
+
+## References
+
+* Alexander Schütz, Fabia Bayer, Remco I. Leine, *Koopman-based stability analysis of
+  differential-algebraic equations with applications to frictional multibody systems*,
+  arXiv:2607.17339 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,24 +239,6 @@ theorem commute_campbellExp_self {A H : Matrix n n 𝕜} (hAH : Commute A H) (s 
     Commute (campbellExp A H s) (campbellExp A H t) := by
   rw [Commute, SemiconjBy, ← campbellExp_add hAH s t, add_comm, campbellExp_add hAH t s]
 
-private lemma exp_reindex_eq {m : Type*} [Fintype m] [DecidableEq m] (e : m ≃ n)
-    (B : Matrix m m 𝕜) :
-    NormedSpace.exp (B.reindex e e) = (NormedSpace.exp B).reindex e e := by
-  open scoped Matrix.Norms.Operator in
-  have hsum := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) B
-  let eAlg : Matrix m m 𝕜 ≃ₐ[𝕜] Matrix n n 𝕜 := Matrix.reindexAlgEquiv 𝕜 𝕜 e
-  have hcont : Continuous eAlg :=
-    continuous_matrix fun i j ↦ continuous_id.matrix_elem (e.symm i) (e.symm j)
-  have hmap := hsum.map eAlg.toAddMonoidHom hcont
-  rw [NormedSpace.exp_eq_tsum ℚ]
-  have hmap' : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : ℚ) • (B.reindex e e) ^ k)
-      ((NormedSpace.exp B).reindex e e) := by
-    refine hmap.congr_fun fun k ↦ ?_
-    dsimp only [Function.comp_def]
-    change (k.factorial⁻¹ : ℚ) • (eAlg B) ^ k = eAlg ((k.factorial⁻¹ : ℚ) • B ^ k)
-    rw [map_inv_natCast_smul eAlg ℚ ℚ, map_pow]
-  exact hmap'.tsum_eq
-
 /-- Permutation reindexing commutes with `Matrix.campbellExp`. -/
 theorem campbellExp_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : m ≃ n)
     (A H : Matrix m m 𝕜) (t : ℝ) :
@@ -258,7 +246,7 @@ theorem campbellExp_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : m ≃ n
   let eAlg : Matrix m m 𝕜 ≃ₐ[𝕜] Matrix n n 𝕜 := Matrix.reindexAlgEquiv 𝕜 𝕜 e
   have he : (reindex e e : Matrix m m 𝕜 → Matrix n n 𝕜) = eAlg := rfl
   rw [campbellExp_def, campbellExp_def, he, ← eAlg.map_drazinInverse, ← map_mul, ← map_smul,
-    ← he, exp_reindex_eq, he, ← map_mul, ← map_mul]
+    ← he, Matrix.exp_reindex, he, ← map_mul, ← map_mul]
 
 /-- Drazin inverse distributes across block-diagonal matrices `fromBlocks A₁ 0 0 A₂`. -/
 theorem drazinInverse_fromBlocks_rclike {m p : Type*} [Fintype m] [DecidableEq m]
@@ -278,54 +266,6 @@ theorem drazinInverse_fromBlocks_rclike {m p : Type*} [Fintype m] [DecidableEq m
   · rw [fromBlocks_diagonal_pow, fromBlocks_multiply, fromBlocks_multiply]
     simp [h₁.pow_mul_self, h₂.pow_mul_self]
 
-/-- Matrix exponential distributes across block-diagonal matrices `fromBlocks B₁ 0 0 B₂`. -/
-theorem exp_fromBlocks_zero_offDiag {m p : Type*} [Fintype m] [DecidableEq m]
-    [Fintype p] [DecidableEq p] (B₁ : Matrix m m 𝕜) (B₂ : Matrix p p 𝕜) :
-    NormedSpace.exp (fromBlocks B₁ 0 0 B₂) =
-      fromBlocks (NormedSpace.exp B₁) 0 0 (NormedSpace.exp B₂) := by
-  let φ₁ : Matrix m m 𝕜 →+ Matrix (m ⊕ p) (m ⊕ p) 𝕜 :=
-    { toFun := fun X ↦ fromBlocks X 0 0 0
-      map_zero' := by simp [fromBlocks_zero]
-      map_add' := fun X Y ↦ by simp [fromBlocks_add] }
-  let φ₂ : Matrix p p 𝕜 →+ Matrix (m ⊕ p) (m ⊕ p) 𝕜 :=
-    { toFun := fun Y ↦ fromBlocks 0 0 0 Y
-      map_zero' := by simp [fromBlocks_zero]
-      map_add' := fun X Y ↦ by simp [fromBlocks_add] }
-  have hcont₁ : Continuous φ₁ := by
-    refine continuous_matrix fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j
-    · simpa [φ₁] using continuous_id.matrix_elem i j
-    · simpa [φ₁] using continuous_const
-    · simpa [φ₁] using continuous_const
-    · simpa [φ₁] using continuous_const
-  have hcont₂ : Continuous φ₂ := by
-    refine continuous_matrix fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j
-    · simpa [φ₂] using continuous_const
-    · simpa [φ₂] using continuous_const
-    · simpa [φ₂] using continuous_const
-    · simpa [φ₂] using continuous_id.matrix_elem i j
-  open scoped Matrix.Norms.Operator in
-  have hsum₁ := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) B₁).map φ₁ hcont₁
-  open scoped Matrix.Norms.Operator in
-  have hsum₂ := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℚ) B₂).map φ₂ hcont₂
-  have hsum := hsum₁.add hsum₂
-  rw [NormedSpace.exp_eq_tsum ℚ]
-  have hsum' : HasSum (fun k : ℕ ↦ (k.factorial⁻¹ : ℚ) • (fromBlocks B₁ 0 0 B₂) ^ k)
-      (fromBlocks (NormedSpace.exp B₁) 0 0 (NormedSpace.exp B₂)) := by
-    have hgoal : φ₁ (NormedSpace.exp B₁) + φ₂ (NormedSpace.exp B₂) =
-        fromBlocks (NormedSpace.exp B₁) 0 0 (NormedSpace.exp B₂) := by
-      dsimp only [φ₁, φ₂, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-      rw [fromBlocks_add, add_zero, add_zero, zero_add, zero_add]
-    rw [← hgoal]
-    refine hsum.congr_fun fun k ↦ ?_
-    dsimp only [Function.comp_def, φ₁, φ₂, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-    rw [fromBlocks_diagonal_pow, fromBlocks_add, add_zero, zero_add]
-    ext i j
-    rcases i with i | i <;> rcases j with j | j <;> simp [fromBlocks_apply₁₁,
-      fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂]
-  exact hsum'.tsum_eq
-
 /-- `Matrix.campbellExp` distributes across block-diagonal matrices `fromBlocks A₁ 0 0 A₂` and
 `fromBlocks H₁ 0 0 H₂`. -/
 theorem campbellExp_fromBlocks_zero {m p : Type*} [Fintype m] [DecidableEq m]
@@ -335,7 +275,7 @@ theorem campbellExp_fromBlocks_zero {m p : Type*} [Fintype m] [DecidableEq m]
   rw [campbellExp_def, campbellExp_def, campbellExp_def, drazinInverse_fromBlocks_rclike,
     fromBlocks_multiply, fromBlocks_multiply]
   simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, fromBlocks_smul, smul_zero]
-  rw [exp_fromBlocks_zero_offDiag, fromBlocks_multiply]
+  rw [Matrix.exp_fromBlocks_diagonal, fromBlocks_multiply]
   simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add]
 
 end CampbellExp
@@ -370,28 +310,6 @@ end MulVecHelpers
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜]
 
-private lemma hasDerivAt_exp_smul_entry (B : Matrix n n 𝕜) (t : ℝ) (i j : n) :
-    HasDerivAt (fun s : ℝ ↦ NormedSpace.exp ((s : 𝕜) • B) i j)
-      ((B * NormedSpace.exp ((t : 𝕜) • B)) i j) t := by
-  open scoped Matrix.Norms.Operator in
-  let coordCLM : Matrix n n 𝕜 →L[ℝ] 𝕜 :=
-    { toLinearMap :=
-        { toFun := fun M ↦ M i j
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl }
-      cont := continuous_id.matrix_elem i j }
-  have hcast : (fun s : ℝ ↦ NormedSpace.exp ((s : 𝕜) • B)) =
-      fun s : ℝ ↦ NormedSpace.exp (s • B) := by
-    funext s
-    rw [← algebraMap_smul 𝕜 s B, RCLike.algebraMap_eq_ofReal]
-  have hderiv : B * NormedSpace.exp ((t : 𝕜) • B) = B * NormedSpace.exp (t • B) := by
-    rw [← algebraMap_smul 𝕜 t B, RCLike.algebraMap_eq_ofReal]
-  have hexp : HasDerivAt (fun s : ℝ ↦ NormedSpace.exp ((s : 𝕜) • B))
-      (B * NormedSpace.exp ((t : 𝕜) • B)) t := by
-    rw [hcast, hderiv]
-    exact hasDerivAt_exp_smul_const' (𝕂 := ℝ) B t
-  exact coordCLM.hasFDerivAt.comp_hasDerivAt t hexp
-
 /-- `campbellExp A H` is everywhere differentiable on `ℝ` with derivative
 `(drazinInverse A * H) * campbellExp A H t`. -/
 theorem hasDerivAt_campbellExp (A H : Matrix n n 𝕜) (t : ℝ) :
@@ -400,14 +318,20 @@ theorem hasDerivAt_campbellExp (A H : Matrix n n 𝕜) (t : ℝ) :
   let P : Matrix n n 𝕜 := drazinInverse A * A
   change HasDerivAt (fun (s : ℝ) (i j : n) ↦ campbellExp A H s i j)
     (fun i j ↦ (B * (NormedSpace.exp ((t : 𝕜) • B) * P)) i j) t
+  have hcast : ∀ s : ℝ, ((s : 𝕜) • B) = s • B := fun s ↦ by
+    rw [← algebraMap_smul 𝕜 s B, RCLike.algebraMap_eq_ofReal]
+  have hcomm : NormedSpace.exp (t • B) * B = B * NormedSpace.exp (t • B) :=
+    (((Commute.refl B).smul_right t).exp_right).symm.eq
   rw [hasDerivAt_pi]
   intro i
   rw [hasDerivAt_pi]
   intro j
   have hsum : HasDerivAt (fun s : ℝ ↦ ∑ k : n, NormedSpace.exp ((s : 𝕜) • B) i k * P k j)
-      (∑ k : n, (B * NormedSpace.exp ((t : 𝕜) • B)) i k * P k j) t :=
-    HasDerivAt.fun_sum (u := Finset.univ) fun k _ ↦
-      (hasDerivAt_exp_smul_entry B t i k).mul_const (P k j)
+      (∑ k : n, (B * NormedSpace.exp ((t : 𝕜) • B)) i k * P k j) t := by
+    simp_rw [hcast]
+    exact HasDerivAt.fun_sum (u := Finset.univ) fun k _ ↦ by
+      rw [← hcomm]
+      exact (Matrix.hasDerivAt_exp_smul_apply B i k t).mul_const (P k j)
   refine hsum.congr_deriv ?_
   simp only [Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
@@ -565,14 +489,9 @@ private lemma eq_exp_smul_mulVec_of_hasDerivAt {B : Matrix n n 𝕜} {d : ℝ �
   let E : ℝ → Matrix n n 𝕜 := fun s ↦ NormedSpace.exp (-(s : 𝕜) • B)
   have hE : ∀ s : ℝ, ∀ i j : n, HasDerivAt (fun r : ℝ ↦ E r i j) ((E s * (-B)) i j) s := by
     intro s i j
-    have h1 : HasDerivAt (fun r : ℝ ↦ NormedSpace.exp ((r : 𝕜) • (-B)) i j)
-        (((-B) * NormedSpace.exp ((s : 𝕜) • (-B))) i j) s :=
-      hasDerivAt_exp_smul_entry (-B) s i j
-    have hcomm : (-B) * NormedSpace.exp ((s : 𝕜) • (-B)) =
-        NormedSpace.exp ((s : 𝕜) • (-B)) * (-B) :=
-      (((Commute.refl (-B)).smul_right (s : 𝕜)).exp_right).eq
-    rw [hcomm] at h1
-    simpa only [E, smul_neg, neg_smul] using h1
+    have hcast : ∀ r : ℝ, -(r : 𝕜) • B = r • (-B) := fun r ↦ by
+      rw [neg_smul, ← smul_neg, ← algebraMap_smul 𝕜 r (-B), RCLike.algebraMap_eq_ofReal]
+    simpa only [E, hcast] using Matrix.hasDerivAt_exp_smul_apply (-B) i j s
   let g : ℝ → n → 𝕜 := fun s ↦ E s *ᵥ d s
   have hg : ∀ s : ℝ, HasDerivAt g 0 s := by
     intro s

@@ -160,12 +160,12 @@ theorem isSubdivision_of_iso_het {α : Type u} {β : Type v} {α' : Type u'} {β
   obtain ⟨G₀, P, hd⟩ := exists_subData h
   let a₀ : α' := Classical.arbitrary α'
   let b₀ : β' := Classical.arbitrary β'
-  let f : α → α' := fun x => if hx : x ∈ V(G) then (ι.vertexEquiv ⟨x, hx⟩).1 else a₀
-  let g : β → β' := fun e => if he : e ∈ E(G) then (ι.edgeEquiv ⟨e, he⟩).1 else b₀
-  have hfv : ∀ x : V(G), f x.1 = (ι.vertexEquiv x).1 := fun x => by simp [f]
-  have hge : ∀ e : E(G), g e.1 = (ι.edgeEquiv e).1 := fun e => by simp [g]
+  let f : α → α' := fun x => if hx : x ∈ V(G) then (ι.vertexEquiv ⟨x, hx⟩).val else a₀
+  let g : β → β' := fun e => if he : e ∈ E(G) then (ι.edgeEquiv ⟨e, he⟩).val else b₀
+  have hfv : ∀ x : V(G), f x.val = (ι.vertexEquiv x).val := fun x => by simp [f]
+  have hge : ∀ e : E(G), g e.val = (ι.edgeEquiv e).val := fun e => by simp [g]
   have hfm : ∀ {x}, x ∈ V(G) → f x ∈ V(G') := fun {x} hx => by
-    rw [hfv ⟨x, hx⟩]; exact (ι.vertexEquiv _).2
+    rw [hfv ⟨x, hx⟩]; exact (ι.vertexEquiv _).property
   have hfi : InjOn f V(G) := by
     intro x hx y hy hxy
     rw [hfv ⟨x, hx⟩, hfv ⟨y, hy⟩] at hxy
@@ -184,16 +184,16 @@ theorem isSubdivision_of_iso_het {α : Type u} {β : Type v} {α' : Type u'} {β
     constructor
     · intro hy
       obtain ⟨x, hx⟩ := ι.vertexEquiv.surjective ⟨y, hy⟩
-      exact ⟨x.1, x.2, by rw [hfv x, hx]⟩
+      exact ⟨x.val, x.property, by rw [hfv x, hx]⟩
     · rintro ⟨x, hx, rfl⟩; exact hfm hx
   have hEim : E(G') = g '' E(G) := by
     ext y
     constructor
     · intro hy
       obtain ⟨x, hx⟩ := ι.edgeEquiv.surjective ⟨y, hy⟩
-      exact ⟨x.1, x.2, by rw [hge x, hx]⟩
+      exact ⟨x.val, x.property, by rw [hge x, hx]⟩
     · rintro ⟨x, hx, rfl⟩
-      rw [hge ⟨x, hx⟩]; exact (ι.edgeEquiv _).2
+      rw [hge ⟨x, hx⟩]; exact (ι.edgeEquiv _).property
   have hPV : ∀ e, ∀ {x}, e ∈ E(G₀) → x ∈ V(P e) → x ∈ V(G) := by
     intro e x he hx
     obtain ⟨u, v, -, hp, -⟩ := hd.path e he
@@ -356,17 +356,17 @@ theorem finite_V (h : SubData G G₀ P) : V(G).Finite := by
   have hfinV₀ : V(G₀).Finite := h.finite_V₀
   have : Finite V(G₀) := hfinV₀.to_subtype
   have hfinE₀ : E(G₀).Finite := by
-    have hex : ∀ e : E(G₀), ∃ u v : V(G₀), G₀.IsLink e.1 u.1 v.1 := by
+    have hex : ∀ e : E(G₀), ∃ u v : V(G₀), G₀.IsLink e.val u.val v.val := by
       intro e
-      obtain ⟨u, v, hl, -⟩ := h.path e.1 e.2
+      obtain ⟨u, v, hl, -⟩ := h.path e.val e.property
       exact ⟨⟨u, hl.left_mem⟩, ⟨v, hl.right_mem⟩, hl⟩
     choose u v hlink using hex
     have hinj : Function.Injective (fun e : E(G₀) => (u e, v e)) := by
       intro e₁ e₂ heq
-      have h1 : (u e₁).1 = (u e₂).1 := congrArg (fun p => p.1.1) heq
-      have h2 : (v e₁).1 = (v e₂).1 := congrArg (fun p => p.2.1) heq
+      have h1 : (u e₁).val = (u e₂).val := congrArg (fun p => p.1.val) heq
+      have h2 : (v e₁).val = (v e₂).val := congrArg (fun p => p.2.val) heq
       apply Subtype.ext
-      exact h.simple.1.2 e₁.1 e₁.2 e₂.1 e₂.2 (u e₁).1 (v e₁).1 (hlink e₁)
+      exact h.simple.1.2 e₁.val e₁.property e₂.val e₂.property (u e₁).val (v e₁).val (hlink e₁)
         (h1 ▸ h2 ▸ hlink e₂)
     exact Finite.of_injective _ hinj
   rw [h.vunion]

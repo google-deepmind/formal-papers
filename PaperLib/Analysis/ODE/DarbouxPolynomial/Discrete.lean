@@ -66,6 +66,8 @@ unconditionally under standard Lean axioms.
   Springer, 2012, `doi:10.1007/978-1-4471-2918-9`, ISBN `978-1-4471-2917-2`.
 - V. I. Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*,
   Springer, 1988, `doi:10.1007/978-1-4612-1037-5`, ISBN `978-1-4612-6994-6`.
+* G. R. W. Quispel, D. I. McLaren, C. Evripidou, *Deducing properties of ODEs from their
+  discretization*, arXiv:2104.05951 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -453,8 +455,8 @@ theorem mem_discreteDarbouxSubmodule_iff_mul_eq {ι : Type*} {ϕ : (ι → ℝ) 
     (P : MvPolynomial.restrictTotalDegree ι ℝ d) :
     P ∈ discreteDarbouxSubmodule ϕ U C d ↔
       ∀ x ∈ U,
-        MvPolynomial.eval x D * MvPolynomial.eval (ϕ x) P.1 =
-          MvPolynomial.eval x N * MvPolynomial.eval x P.1 := by
+        MvPolynomial.eval x D * MvPolynomial.eval (ϕ x) P.val =
+          MvPolynomial.eval x N * MvPolynomial.eval x P.val := by
   rw [mem_discreteDarbouxSubmodule_iff]
   refine forall₂_congr fun x hx ↦ ?_
   rw [hC x hx, div_mul_eq_mul_div, eq_div_iff (hD x hx), mul_comm]

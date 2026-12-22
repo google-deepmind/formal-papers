@@ -54,8 +54,8 @@ namespace PaperLib.ProbabilityTheory
 theorem excursionLeftArgmin_coe_eq_intervalArgmin (e : C(unitInterval, ℝ))
     {a b : unitInterval} (hab : a ≤ b) :
     excursionLeftArgmin e (a : ℝ) (b : ℝ) = (intervalArgmin e a b : ℝ) := by
-  have ha0 : (0 : ℝ) ≤ (a : ℝ) := a.2.1
-  have hb1 : (b : ℝ) ≤ 1 := b.2.2
+  have ha0 : (0 : ℝ) ≤ (a : ℝ) := a.property.1
+  have hb1 : (b : ℝ) ≤ 1 := b.property.2
   have hab' : (a : ℝ) ≤ (b : ℝ) := hab
   have hm1 : excursionLeftArgmin e (a : ℝ) (b : ℝ) ∈ Set.Icc (a : ℝ) (b : ℝ) :=
     excursionLeftArgmin_mem_Icc e ha0 hab' hb1
@@ -73,7 +73,7 @@ theorem excursionLeftArgmin_coe_eq_intervalArgmin (e : C(unitInterval, ℝ))
   have hle2 : excursionLeftArgmin e (a : ℝ) (b : ℝ) ≤ (intervalArgmin e a b : ℝ) := by
     refine excursionLeftArgmin_le_of_isMin_on_Icc e ha0 hab' hb1 ⟨hm2.1, hm2.2⟩ fun w hw ↦ ?_
     have hw01 : w ∈ Set.Icc (0 : ℝ) 1 := ⟨ha0.trans hw.1, hw.2.trans hb1⟩
-    rw [Set.projIcc_of_mem zero_le_one (intervalArgmin e a b).2,
+    rw [Set.projIcc_of_mem zero_le_one (intervalArgmin e a b).property,
       Set.projIcc_of_mem zero_le_one hw01]
     exact apply_intervalArgmin_le e hab ⟨hw.1, hw.2⟩
   exact le_antisymm hle2 hle1
@@ -165,9 +165,9 @@ private lemma excursionLeftArgmin_eq_of_unique_min {e : C(unitInterval, ℝ)} {a
     {c d : ℝ} (hac : (a : ℝ) ≤ c) (hcu : c ≤ (intervalArgmin e a b : ℝ))
     (hud : (intervalArgmin e a b : ℝ) ≤ d) (hdb : d ≤ (b : ℝ)) :
     excursionLeftArgmin e c d = (intervalArgmin e a b : ℝ) := by
-  have hc0 : 0 ≤ c := a.2.1.trans hac
+  have hc0 : 0 ≤ c := a.property.1.trans hac
   have hcd : c ≤ d := hcu.trans hud
-  have hd1 : d ≤ 1 := hdb.trans b.2.2
+  have hd1 : d ≤ 1 := hdb.trans b.property.2
   have hm := excursionLeftArgmin_mem_Icc e hc0 hcd hd1
   let mu : unitInterval := ⟨excursionLeftArgmin e c d, excursionLeftArgmin_mem_unitInterval e c d⟩
   have hmu : mu ∈ Set.Icc a b := ⟨hac.trans hm.1, hm.2.trans hdb⟩
@@ -250,7 +250,7 @@ private def badZeroTrue (e : C(unitInterval, ℝ)) (ω : ℕ → Bool) (q : ℝ)
 
 private def excursionBadSet (e : C(unitInterval, ℝ)) (ω : ℕ → Bool) : Set ℝ :=
   ({0, 1} : Set ℝ) ∪ ⋃ q : RatOpenUnit,
-    (badLeftMin e (q.1 : ℝ) ∪ badZeroFalse e ω (q.1 : ℝ) ∪ badZeroTrue e ω (q.1 : ℝ))
+    (badLeftMin e (q.val : ℝ) ∪ badZeroFalse e ω (q.val : ℝ) ∪ badZeroTrue e ω (q.val : ℝ))
 
 private lemma measurableSet_badLeftMin_uncurry (q : ℝ) :
     MeasurableSet {p : (C(unitInterval, ℝ) × (ℕ → Bool)) × ℝ | p.2 ∈ badLeftMin p.1.1 q} := by
@@ -332,17 +332,17 @@ private lemma measurableSet_excursionBadSet_uncurry :
       p.2 ∈ excursionBadSet p.1.1 p.1.2} := by
   have heq : {p : (C(unitInterval, ℝ) × (ℕ → Bool)) × ℝ | p.2 ∈ excursionBadSet p.1.1 p.1.2} =
       {p | p.2 ∈ ({0, 1} : Set ℝ)} ∪ ⋃ q : RatOpenUnit,
-        ({p | p.2 ∈ badLeftMin p.1.1 (q.1 : ℝ)} ∪
-          {p | p.2 ∈ badZeroFalse p.1.1 p.1.2 (q.1 : ℝ)} ∪
-          {p | p.2 ∈ badZeroTrue p.1.1 p.1.2 (q.1 : ℝ)}) := by
+        ({p | p.2 ∈ badLeftMin p.1.1 (q.val : ℝ)} ∪
+          {p | p.2 ∈ badZeroFalse p.1.1 p.1.2 (q.val : ℝ)} ∪
+          {p | p.2 ∈ badZeroTrue p.1.1 p.1.2 (q.val : ℝ)}) := by
     ext p; simp [excursionBadSet]
   rw [heq]
   exact (((measurableSet_singleton (0 : ℝ)).union (measurableSet_singleton (1 : ℝ))).preimage
       measurable_snd).union
     (MeasurableSet.iUnion fun q ↦
-      ((measurableSet_badLeftMin_uncurry (q.1 : ℝ)).union
-        (measurableSet_badZeroFalse_uncurry (q.1 : ℝ))).union
-        (measurableSet_badZeroTrue_uncurry (q.1 : ℝ)))
+      ((measurableSet_badLeftMin_uncurry (q.val : ℝ)).union
+        (measurableSet_badZeroFalse_uncurry (q.val : ℝ))).union
+        (measurableSet_badZeroTrue_uncurry (q.val : ℝ)))
 
 private lemma measurableSet_excursionBadSet (e : C(unitInterval, ℝ)) (ω : ℕ → Bool) :
     MeasurableSet (excursionBadSet e ω) :=
@@ -558,7 +558,7 @@ private lemma measure_excursionBadSet_slice_eq_zero {p : unitInterval}
     | zero => exact hseq_zero
     | succ n ih => exact (hseq_succ n).trans ((hu_lt (seq n)).trans ih)
   have ht_rat : ∀ n : ℕ, ∃ pq : RatUnitSubinterval,
-      excursionLeftArgmin e (pq.1.1 : ℝ) (pq.1.2 : ℝ) = t n := fun n ↦ by
+      excursionLeftArgmin e (pq.val.1 : ℝ) (pq.val.2 : ℝ) = t n := fun n ↦ by
     obtain ⟨r, hxr, hrt⟩ := exists_rat_btwn (hu_gt (seq n))
     obtain ⟨s, hts, hsd⟩ := exists_rat_btwn (hu_lt (seq n))
     have hr0 : (0 : ℚ) ≤ r := by exact_mod_cast (hx0.trans hxr).le
@@ -641,19 +641,19 @@ private lemma ae_unitUniformMeasure_excursionBadSet_eq_zero {p : unitInterval}
   filter_upwards [ae_mem_Ioo_unitUniformMeasure] with x hx
   have hsub : (fun ew ↦ (ew, x)) ⁻¹' B ⊆ ⋃ q : RatOpenUnit,
       {ew : C(unitInterval, ℝ) × (ℕ → Bool) |
-        x ∈ badLeftMin ew.1 (q.1 : ℝ) ∪ badZeroFalse ew.1 ew.2 (q.1 : ℝ) ∪
-          badZeroTrue ew.1 ew.2 (q.1 : ℝ)} := by
+        x ∈ badLeftMin ew.1 (q.val : ℝ) ∪ badZeroFalse ew.1 ew.2 (q.val : ℝ) ∪
+          badZeroTrue ew.1 ew.2 (q.val : ℝ)} := by
     intro ew hew
     rcases hew with h01 | hq
     · rcases h01 with rfl | rfl <;> linarith [hx.1, hx.2]
     · obtain ⟨q, hq'⟩ := Set.mem_iUnion.mp hq
       exact Set.mem_iUnion.mpr ⟨q, hq'⟩
   refine measure_mono_null hsub (measure_iUnion_null fun q ↦ ?_)
-  by_cases hxq : x < (q.1 : ℝ)
-  · exact measure_excursionBadSet_slice_eq_zero hp0 hp1 q.2.1 q.2.2 hx.1 hxq
+  by_cases hxq : x < (q.val : ℝ)
+  · exact measure_excursionBadSet_slice_eq_zero hp0 hp1 q.property.1 q.property.2 hx.1 hxq
   · have hemp : {ew : C(unitInterval, ℝ) × (ℕ → Bool) |
-        x ∈ badLeftMin ew.1 (q.1 : ℝ) ∪ badZeroFalse ew.1 ew.2 (q.1 : ℝ) ∪
-          badZeroTrue ew.1 ew.2 (q.1 : ℝ)} = ∅ := by
+        x ∈ badLeftMin ew.1 (q.val : ℝ) ∪ badZeroFalse ew.1 ew.2 (q.val : ℝ) ∪
+          badZeroTrue ew.1 ew.2 (q.val : ℝ)} = ∅ := by
       ext ew
       simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_empty_iff_false, iff_false]
       rintro ((h | h) | h) <;> exact hxq h.1.2
@@ -695,8 +695,8 @@ theorem ae_isAEMeasurePreservingBijection_orderLevelFun_excursionSignedRel (p : 
         with ew hew
       rw [hew]
       exact isAEMeasurePreservingBijection_orderLevelFun_const_true ew.1
-    · have hlt0 : 0 < (p : ℝ) := lt_of_le_of_ne p.2.1 (Ne.symm hp0)
-      have hlt1 : (p : ℝ) < 1 := lt_of_le_of_ne p.2.2 hp1
+    · have hlt0 : 0 < (p : ℝ) := lt_of_le_of_ne p.property.1 (Ne.symm hp0)
+      have hlt1 : (p : ℝ) < 1 := lt_of_le_of_ne p.property.2 hp1
       filter_upwards [ae_unitUniformMeasure_excursionBadSet_eq_zero hlt0 hlt1] with ew hnull
       have hord := isAEContinuumTotalOrder_excursionSignedRel ew.1 ew.2
       have hmeas : Measurable (orderLevelFun (excursionSignedRel ew.1 ew.2)) :=

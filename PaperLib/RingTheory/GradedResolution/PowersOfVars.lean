@@ -52,6 +52,11 @@ the resulting quotient Betti numbers, Castelnuovo–Mumford regularity, and proj
 * `TauCeti.witness_idealOfVars_sq_fin3_rat`: concrete `[Nontrivial]` witness on
   `(idealOfVars (Fin 3) ℚ) ^ 2` (`β_{0,2} = 6`, `β_{1,3} = 8`, `β_{2,4} = 3`, `polyReg = 2`,
   `polyPd = 2`).
+
+## References
+
+* Rosa Maria Miró-Roig, Josep Pérez, *Betti numbers of full Perazzo algebras*, arXiv:2501.12303
+  (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -165,17 +170,17 @@ theorem idealOfVars_pow_piece_eq_bot_of_lt {V k : Type u} [CommRing k] {d : ℕ}
     (ofIdealObj V k ((idealOfVars V k) ^ d)
       (isHomogeneous_idealOfVars_pow V k d)).grading.piece p = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ Subtype.ext ?_
-  have hxm : x.1 ∈ mvPolynomialGrade V k p :=
+  have hxm : x.val ∈ mvPolynomialGrade V k p :=
     (GradedModuleCat.mem_ofIdeal_piece_iff (isHomogeneous_idealOfVars_pow V k d)).mp hx
   rcases lt_or_ge p 0 with hneg | hnn
   · exact (Submodule.mem_bot k).mp (mvPolynomialGrade_of_neg V k hneg ▸ hxm)
   · lift p to ℕ using hnn
     rw [mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at hxm
-    have hxpow : x.1 ∈ MvPolynomial.idealOfVars V k ^ d := x.2
+    have hxpow : x.val ∈ MvPolynomial.idealOfVars V k ^ d := x.property
     ext s
-    change x.1.coeff s = 0
+    change x.val.coeff s = 0
     rcases lt_or_ge s.degree d with hlt | hge
-    · exact (MvPolynomial.mem_pow_idealOfVars_iff' d x.1).mp hxpow s hlt
+    · exact (MvPolynomial.mem_pow_idealOfVars_iff' d x.val).mp hxpow s hlt
     · exact hxm.coeff_eq_zero (by change s.degree ≠ p; omega)
 
 /-- Over a field `k`, the fresh variable `X none` is regular modulo the `d`-th power of the
@@ -363,8 +368,8 @@ private theorem polyBetti_ofIdealObj_of_eq_bot {W : Type u} [Finite W]
     (hJbot : J = ⊥) (i : ℕ) (j : ℤ) :
     polyBetti (ofIdealObj W k J hJ) i j = 0 := by
   have : Subsingleton (ofIdealObj W k J hJ) := ⟨fun x y ↦ Subtype.ext <| by
-    have hx0 : x.1 = 0 := (Submodule.mem_bot (R := MvPolynomial W k)).mp (hJbot ▸ x.2)
-    have hy0 : y.1 = 0 := (Submodule.mem_bot (R := MvPolynomial W k)).mp (hJbot ▸ y.2)
+    have hx0 : x.val = 0 := (Submodule.mem_bot (R := MvPolynomial W k)).mp (hJbot ▸ x.property)
+    have hy0 : y.val = 0 := (Submodule.mem_bot (R := MvPolynomial W k)).mp (hJbot ▸ y.property)
     exact hx0.trans hy0.symm⟩
   have hbot : polyReg (ofIdealObj W k J hJ) = ⊥ := (polyReg_eq_bot_iff _).mpr inferInstance
   exact (polyReg_le_withBot_iff _ ⊥).mp hbot.le i j (WithBot.bot_lt_coe _)
@@ -432,9 +437,9 @@ private theorem isBettiSplitting_option_of_prev_linear {W : Type u} [Finite W]
   have hJKlow : ∀ p ≤ (d : ℤ),
       (ofIdealObj (Option W) k (J₁ ⊓ K₁) (hJ₁.inf hK₁)).grading.piece p = ⊥ :=
     fun p hp ↦ (Submodule.eq_bot_iff _).mpr fun y hy ↦ Subtype.ext <| by
-      have hym : y.1 ∈ mvPolynomialGrade (Option W) k p :=
+      have hym : y.val ∈ mvPolynomialGrade (Option W) k p :=
         (GradedModuleCat.mem_ofIdeal_piece_iff (hJ₁.inf hK₁)).mp hy
-      let y' : ↥((idealOfVars (Option W) k) ^ (d + 1)) := ⟨y.1, hJK_le_pow y.2⟩
+      let y' : ↥((idealOfVars (Option W) k) ^ (d + 1)) := ⟨y.val, hJK_le_pow y.property⟩
       have hy' : y' ∈
           (ofIdealObj (Option W) k ((idealOfVars (Option W) k) ^ (d + 1))
             (isHomogeneous_idealOfVars_pow (Option W) k (d + 1))).grading.piece p :=
@@ -442,7 +447,7 @@ private theorem isBettiSplitting_option_of_prev_linear {W : Type u} [Finite W]
       have hbot := idealOfVars_pow_piece_eq_bot_of_lt (V := Option W) (k := k) (d := d + 1)
         (p := p) (by push_cast; omega)
       have hy'0 : y' = 0 := (Submodule.eq_bot_iff _).mp hbot y' hy'
-      simpa [y'] using congrArg (fun z : ↥((idealOfVars (Option W) k) ^ (d + 1)) ↦ z.1) hy'0
+      simpa [y'] using congrArg (fun z : ↥((idealOfVars (Option W) k) ^ (d + 1)) ↦ z.val) hy'0
   exact isBettiSplitting_of_linear_of_le_mul_var
     (isHomogeneous_idealOfVars_pow (Option W) k d) hJ₁ hK₁ hIeq hprev hJKlow
     zero_lt_one (X_mem_mvPolynomialGrade_one (Option W) k none) (MvPolynomial.X_ne_zero none)

@@ -16,7 +16,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Convex.Subdifferential
+import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # Open-Domain Convex Conjugates, Bregman Divergences, and Derivative Homeomorphisms
@@ -91,6 +91,12 @@ Foundational scalar convex analysis on open real domains, proved under standard 
   evaluation, Bregman increment bridge, monotonicity, and first-order quotient limits.
 - `Optimization.isContractSetting_halfSq_pos`, `Optimization.isContractSetting_halfSq_univ`,
   `Optimization.isContractSetting_exp`: canonical quadratic and exponential witnesses.
+
+## References
+
+* Munther A. Dahleh, Thibaut Horel, M. Umar B. Niazi, *Mitigating Information Asymmetry in
+  Two-Stage Contracts with Non-Myopic Agents*, arXiv:2406.12648 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -270,7 +276,7 @@ theorem isContractSetting_def (A U Θ : Set ℝ) (φ : ℝ → ℝ) :
     IsContractSetting A U Θ φ ↔
       IsOpen A ∧ Θ ⊆ Set.Ioi 0 ∧ (U = Set.univ ∨ U = Set.Ioi 0) ∧
         DifferentiableOn ℝ φ A ∧ StrictConvexOn ℝ A φ ∧ deriv φ '' A = U :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.isOpen_A, h.theta_pos, h.u_cases, h.diff_phi, h.strictConvex_phi, h.deriv_image⟩,
    fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 /-- `simp`/`grind` characterization of `IsContractSetting`. -/
@@ -482,10 +488,10 @@ theorem continuousOn_derivInv {A U Θ : Set ℝ} {φ : ℝ → ℝ} (h : IsContr
 
 /-- Bundled homeomorphism `A ≃ₜ U` induced by `deriv φ` and its inverse `derivInv A φ`. -/
 def derivHomeomorph {A U Θ : Set ℝ} {φ : ℝ → ℝ} (h : IsContractSetting A U Θ φ) : A ≃ₜ U where
-  toFun a := ⟨deriv φ a.1, h.deriv_mem_U a.2⟩
-  invFun u := ⟨derivInv A φ u.1, h.derivInv_mem_A u.2⟩
-  left_inv a := Subtype.ext (h.derivInv_deriv a.2)
-  right_inv u := Subtype.ext (h.deriv_derivInv u.2)
+  toFun a := ⟨deriv φ a.val, h.deriv_mem_U a.property⟩
+  invFun u := ⟨derivInv A φ u.val, h.derivInv_mem_A u.property⟩
+  left_inv a := Subtype.ext (h.derivInv_deriv a.property)
+  right_inv u := Subtype.ext (h.deriv_derivInv u.property)
   continuous_toFun :=
     continuousOn_iff_continuous_domRestrict.1 h.continuousOn_deriv |>.subtype_mk _
   continuous_invFun :=
@@ -494,13 +500,13 @@ def derivHomeomorph {A U Θ : Set ℝ} {φ : ℝ → ℝ} (h : IsContractSetting
 /-- Forward evaluation of `derivHomeomorph`. -/
 @[simp]
 theorem derivHomeomorph_apply {A U Θ : Set ℝ} {φ : ℝ → ℝ} (h : IsContractSetting A U Θ φ)
-    (a : A) : (h.derivHomeomorph a : ℝ) = deriv φ a.1 := by
+    (a : A) : (h.derivHomeomorph a : ℝ) = deriv φ a.val := by
   rfl
 
 /-- Inverse evaluation of `derivHomeomorph`. -/
 @[simp]
 theorem derivHomeomorph_symm_apply {A U Θ : Set ℝ} {φ : ℝ → ℝ} (h : IsContractSetting A U Θ φ)
-    (u : U) : (h.derivHomeomorph.symm u : ℝ) = derivInv A φ u.1 := by
+    (u : U) : (h.derivHomeomorph.symm u : ℝ) = derivInv A φ u.val := by
   rfl
 
 /-! ### Convex conjugate evaluation and Bregman divergence identities -/

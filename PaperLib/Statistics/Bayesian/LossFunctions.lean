@@ -63,6 +63,12 @@ closeness dominance criterion and empirical integrated mean-square error:
   LINEX loss, Bayes estimator, Bregman identity, uniqueness, and posterior risk.
 - `ProbabilityTheory.PitmanDominates`, `Statistics.empiricalMSE`: Pitman closeness dominance and
   empirical mean-square error.
+
+## References
+
+* Hamida Talhi, Hiba Aiachi, Nadji Rahmania, *Bayesian estimation of a competing risk model
+  based on Weibull and exponential distributions under right censored data*, arXiv:2101.03550
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

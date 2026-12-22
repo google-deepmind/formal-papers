@@ -12,7 +12,11 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -57,6 +61,11 @@ In `namespace ProbabilityTheory`:
   `dirWalkZeroVisits_le_syncMoveOdom_of_escape`, `hasLaw_dirWalk_markovChainLaw`,
   `ae_forall_exists_lt_dirWalkZeroVisits`, `tendsto_measureReal_dirWalkZeroVisits_le`,
   `measurable_syncMoveOdom`, `measurable_fracMass`, `integral_sum_fracMass_outside_le`.
+
+## References
+
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -818,7 +827,7 @@ theorem hasLaw_dirWalk_markovChainLaw (d : ℕ) [NeZero d] :
         (measurable_pi_apply n),
       dummyDirMeasure_def, Measure.infinitePi_map_eval, dirStepMeasure_def, latticeStepMeasure_def]
   have hps :=
-    TauCeti.Probability.hasLaw_markovChainLaw_partialSums hU_meas hind hlaw (0 : Fin d → ℤ)
+    TauCeti.Probability.hasLaw_markovChainLaw_partialSums hind hlaw (0 : Fin d → ℤ)
   have hmk : markovChainLaw (Measure.dirac 0) (latticeWalk d) =
       markovChainLaw (Measure.dirac 0) (latticeStepMeasure d).additiveWalk := by
     have hcongr : ∀ {κ₁ κ₂ : Kernel (Fin d → ℤ) (Fin d → ℤ)}

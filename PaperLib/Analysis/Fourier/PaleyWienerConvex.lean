@@ -51,6 +51,12 @@ extends isometrically to $L^2(E, \mathbb{C})$. For any frequency set $\Omega \su
   `MeasureTheory.exists_not_lp_isPaleyWienerOn_of_isBounded`,
   `MeasureTheory.exists_ne_zero_isPaleyWienerOne_ball`,
   `MeasureTheory.exists_integrable_not_isPaleyWienerOne_of_isBounded`
+
+## References
+
+* Domingos Djinja, Sergei Silvestrov, Alex Behakanira Tumwesigye, *Volterra integral operators
+  and general linear integral operators representing polynomial covariance type commutation
+  relations on $L_p$ spaces*, arXiv:2305.13603 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +372,7 @@ private lemma fourierInv_indicator_mem {Ω : Set E} (hΩ : MeasurableSet Ω)
 /-- **Unitary Fourier equivalence `PW(Ω) ≃ₗᵢ[ℂ] L²(Ω, ℂ)`** for measurable `Ω ⊆ E`. -/
 def paleyWienerFourierEquiv (Ω : Set E) (hΩ : MeasurableSet Ω) :
     paleyWienerSubmodule Ω ≃ₗᵢ[ℂ] Lp ℂ 2 (volume.restrict Ω) where
-  toFun f := LpToLpRestrictCLM E ℂ ℂ volume 2 Ω (𝓕 f.1 : Lp ℂ 2 volume)
+  toFun f := LpToLpRestrictCLM E ℂ ℂ volume 2 Ω (𝓕 f.val : Lp ℂ 2 volume)
   map_add' _ _ := by simp only [Submodule.coe_add, FourierTransform.fourier_add, map_add]
   map_smul' _ _ := by
     simp only [SetLike.val_smul, FourierTransform.fourier_smul, map_smul, RingHom.id_apply]
@@ -374,12 +380,13 @@ def paleyWienerFourierEquiv (Ω : Set E) (hΩ : MeasurableSet Ω) :
     fourierInv_indicator_mem hΩ g⟩
   left_inv f := by
     refine Subtype.ext ((Lp.fourierTransformₗᵢ E ℂ).injective ?_)
-    set gr := LpToLpRestrictCLM E ℂ ℂ volume 2 Ω (𝓕 f.1 : Lp ℂ 2 volume)
+    set gr := LpToLpRestrictCLM E ℂ ℂ volume 2 Ω (𝓕 f.val : Lp ℂ 2 volume)
     change (𝓕 (𝓕⁻ ((memLp_indicator_of_restrict hΩ gr).toLp (Ω.indicator ⇑gr)) :
-      Lp ℂ 2 volume) : Lp ℂ 2 volume) = 𝓕 f.1
+      Lp ℂ 2 volume) : Lp ℂ 2 volume) = 𝓕 f.val
     rw [FourierTransform.fourier_fourierInv_eq]; refine Lp.ext ?_
-    have hcoe := (ae_restrict_iff' hΩ).mp (LpToLpRestrictCLM_coeFn ℂ Ω (𝓕 f.1 : Lp ℂ 2 volume))
-    filter_upwards [(memLp_indicator_of_restrict hΩ gr).coeFn_toLp, hcoe, f.2] with ξ h1 h2 h3
+    have hcoe := (ae_restrict_iff' hΩ).mp (LpToLpRestrictCLM_coeFn ℂ Ω (𝓕 f.val : Lp ℂ 2 volume))
+    filter_upwards [(memLp_indicator_of_restrict hΩ gr).coeFn_toLp, hcoe,
+      f.property] with ξ h1 h2 h3
     rw [h1]; by_cases hξ : ξ ∈ Ω
     · rw [indicator_of_mem hξ, h2 hξ]
     · rw [indicator_of_notMem hξ, h3 hξ]
@@ -393,11 +400,11 @@ def paleyWienerFourierEquiv (Ω : Set E) (hΩ : MeasurableSet Ω) :
       ae_restrict_mem hΩ] with ξ h1 h2 h3
     rw [h1, h2, indicator_of_mem h3]
   norm_map' f := by
-    set Ff : Lp ℂ 2 volume := 𝓕 f.1
+    set Ff : Lp ℂ 2 volume := 𝓕 f.val
     change ‖LpToLpRestrictCLM E ℂ ℂ volume 2 Ω Ff‖ = ‖f‖
-    rw [← Submodule.norm_coe f, ← Lp.norm_fourier_eq f.1, Lp.norm_def, Lp.norm_def]; congr 1
+    rw [← Submodule.norm_coe f, ← Lp.norm_fourier_eq f.val, Lp.norm_def, Lp.norm_def]; congr 1
     have hind : ⇑Ff =ᵐ[volume] Ω.indicator ⇑Ff := by
-      filter_upwards [f.2] with ξ hξ
+      filter_upwards [f.property] with ξ hξ
       by_cases hm : ξ ∈ Ω
       · rw [indicator_of_mem hm]
       · rw [indicator_of_notMem hm, hξ hm]
@@ -409,7 +416,7 @@ theorem coeFn_paleyWienerFourierEquiv {Ω : Set E} (hΩ : MeasurableSet Ω)
     (f : paleyWienerSubmodule Ω) :
     ⇑(paleyWienerFourierEquiv Ω hΩ f) =ᵐ[volume.restrict Ω]
       ⇑(𝓕 (f : Lp ℂ 2 (volume : Measure E)) : Lp ℂ 2 (volume : Measure E)) :=
-  LpToLpRestrictCLM_coeFn ℂ Ω (𝓕 f.1 : Lp ℂ 2 volume)
+  LpToLpRestrictCLM_coeFn ℂ Ω (𝓕 f.val : Lp ℂ 2 volume)
 
 /-- Almost-everywhere Fourier transform of `(paleyWienerFourierEquiv Ω hΩ).symm g`. -/
 theorem coeFn_fourier_paleyWienerFourierEquiv_symm {Ω : Set E} (hΩ : MeasurableSet Ω)
@@ -508,12 +515,13 @@ theorem coeFn_conjReflect (f : Lp ℂ 2 (volume : Measure E)) :
       ((Measure.measurePreserving_neg (volume : Measure E)).integrable_comp_of_integrable
         (φ.integrable (μ := volume)))
   have hh_mem : MemLp h 2 volume :=
-    ((φ.memLp 2 (μ := volume)).comp_measurePreserving (Measure.measurePreserving_neg volume)).star
+    ((φ.memLp 2 two_ne_zero volume).comp_measurePreserving
+      (Measure.measurePreserving_neg volume)).star
   have hcr_eq : conjReflect (SchwartzMap.toLpCLM ℝ (E := E) ℂ 2 volume φ) = hh_mem.toLp h := by
     refine Lp.ext ?_
     filter_upwards [coeFn_conjReflect (φ.toLp 2 volume),
       (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae_eq_comp
-        (φ.coeFn_toLp 2 volume), hh_mem.coeFn_toLp] with t ht1 ht2 ht3
+        (φ.coeFn_toLp (p := 2) two_ne_zero volume), hh_mem.coeFn_toLp] with t ht1 ht2 ht3
     rw [SchwartzMap.toLpCLM_apply]; exact (ht1.trans (congrArg star ht2)).trans ht3.symm
   have hFh : ∀ ξ : E, 𝓕 h ξ = star (𝓕 (φ : E → ℂ) ξ) := fun ξ ↦ by
     rw [Real.fourier_eq, Real.fourier_eq]
@@ -528,7 +536,7 @@ theorem coeFn_conjReflect (f : Lp ℂ 2 (volume : Measure E)) :
       (congrArg Complex.exp (by simp [inner_neg_left, map_ofNat]))
   refine Lp.ext ?_; rw [hcr_eq, SchwartzMap.toLpCLM_apply, SchwartzMap.toLp_fourier_eq]
   filter_upwards [hh_int.coeFn_fourier_toLp hh_mem, Lp.coeFn_star ((𝓕 φ).toLp 2 volume),
-    (𝓕 φ).coeFn_toLp 2 volume] with ξ h1 h2 h3
+    (𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume] with ξ h1 h2 h3
   rw [h1, hFh ξ, h2, Pi.star_apply, h3, SchwartzMap.fourier_coe]
 
 /-- Almost-everywhere pointwise form of `fourier_conjReflect`. -/
@@ -759,19 +767,20 @@ end RadialDefs
 section AffineDefs
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-private lemma adjoint_comp_symm (A : E ≃ₗ[ℝ] E) (x : E) :
-    (ContinuousLinearMap.adjoint A.toLinearMap.toContinuousLinearMap)
-      ((ContinuousLinearMap.adjoint A.symm.toLinearMap.toContinuousLinearMap) x) = x := by
-  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.adjoint_comp]
+private lemma adjoint_comp_symm (A : E ≃ₗ[ℝ] E) :
+    (ContinuousLinearMap.adjoint A.toLinearMap.toContinuousLinearMap).comp
+      (ContinuousLinearMap.adjoint A.symm.toLinearMap.toContinuousLinearMap) =
+      ContinuousLinearMap.id ℝ E := by
+  rw [← ContinuousLinearMap.adjoint_comp]
   have h : A.symm.toLinearMap.toContinuousLinearMap.comp A.toLinearMap.toContinuousLinearMap =
       ContinuousLinearMap.id ℝ E := by ext v; exact A.symm_apply_apply v
-  rw [h, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply]
+  rw [h, ContinuousLinearMap.adjoint_id]
 
 private def adjointLinearEquiv (A : E ≃ₗ[ℝ] E) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.adjoint A.toLinearMap.toContinuousLinearMap)
     (ContinuousLinearMap.adjoint A.symm.toLinearMap.toContinuousLinearMap)
-    (adjoint_comp_symm A.symm) (adjoint_comp_symm A)
+    (adjoint_comp_symm A) (adjoint_comp_symm A.symm)
 
 private lemma det_adjointLinearEquiv (A : E ≃ₗ[ℝ] E) :
     (adjointLinearEquiv A).toLinearEquiv.toLinearMap.det = A.toLinearMap.det := by
@@ -817,7 +826,7 @@ private lemma integrable_fourierChar_smul {c : E} {g : E → ℂ} (hg : Integrab
   rw [show (fun x : E ↦ 𝐞 ⟪x, c⟫ • g x) = fun x ↦ (𝐞 ⟪x, c⟫ : ℂ) * g x from
     funext fun _ ↦ Circle.smul_def _ _]
   exact hg.bdd_mul (c := 1)
-    ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (Continuous.inner (E := E) continuous_id continuous_const))).aestronglyMeasurable)
     (.of_forall fun _ ↦ le_of_eq (Circle.norm_coe _))
 
@@ -834,7 +843,7 @@ private lemma integrable_fourierChar_smul {c : E} {g : E → ℂ} (hg : Integrab
   simp only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] at hcov
   have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure E)
     B.toLinearEquiv.isUnit_det'.ne_zero
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
   rw [← hcov, hmap, det_adjointLinearEquiv, integral_smul_measure,
     ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul, abs_inv, ← mul_assoc,
     mul_inv_cancel₀ (abs_ne_zero.mpr hdet_ne), one_mul]
@@ -845,7 +854,7 @@ private lemma integrable_fourierChar_smul {c : E} {g : E → ℂ} (hg : Integrab
   have hemb : MeasurableEmbedding B := B.toHomeomorph.measurableEmbedding
   have hBdet_ne : B.toLinearEquiv.toLinearMap.det ≠ 0 := B.toLinearEquiv.isUnit_det'.ne_zero
   have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure E) hBdet_ne
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
   have hc_pos : 0 < |(B.toLinearEquiv.toLinearMap.det)⁻¹| := abs_pos.mpr (inv_ne_zero hBdet_ne)
   have hcomp_iff : Integrable (f ∘ B) volume ↔ Integrable f volume := by
     rw [← hemb.integrable_map_iff, hmap]
@@ -1063,7 +1072,7 @@ private lemma integrable_fourierChar_mul_prod {g : E₁ × E₂ → ℂ}
   rw [show (fun p : E₁ × E₂ ↦ 𝐞 (φ p) • g p) = fun p ↦ (𝐞 (φ p) : ℂ) * g p from
     funext fun _ ↦ Circle.smul_def _ _]
   exact hg.bdd_mul (c := 1)
-    ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp hφ)).aestronglyMeasurable)
+    ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp hφ)).aestronglyMeasurable)
     (.of_forall fun _ ↦ le_of_eq (Circle.norm_coe _))
 
 /-- `partialFourierLeft f ξ₁` is integrable whenever `f` is integrable on `E₁ × E₂`. -/
@@ -1206,7 +1215,7 @@ theorem IsPaleyWienerOne.slice_left {Ω₁ : Set E₁} {Ω₂ : Set E₂}
   have hsm_pf : StronglyMeasurable
       (fun p : E₁ × E₂ ↦ MeasureTheory.partialFourierLeft f_m p.1 p.2) := by
     have hcont_char : Continuous (fun q : (E₁ × E₂) × E₁ ↦ (𝐞 (-inner ℝ q.2 q.1.1) : ℂ)) :=
-      continuous_subtype_val.comp (Real.continuous_fourierChar.comp (continuous_neg.comp
+      continuous_subtypeVal.comp (Real.continuous_fourierChar.comp (continuous_neg.comp
         (Continuous.inner (E := E₁) continuous_snd (continuous_fst.comp continuous_fst))))
     simp_rw [MeasureTheory.partialFourierLeft, Real.fourier_eq, Circle.smul_def]
     exact (hcont_char.stronglyMeasurable.mul (hf.1.1.stronglyMeasurable_mk.comp_measurable
@@ -1350,11 +1359,12 @@ theorem exists_ne_zero_lp_isPaleyWienerOn_ball (c : E) {R : ℝ} (hR : 0 < R) :
   obtain ⟨φ, _, hK, _, htsupp⟩ := exists_schwartz_fourier_one_on_compact
     (isCompact_singleton (x := c)) Metric.isOpen_ball
     (singleton_subset_iff.mpr (Metric.mem_ball_self hR))
-  refine ⟨φ.toLp 2 volume, fun hzero ↦ ?_,
+  have hφ₂ : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
+  refine ⟨hφ₂.toLp φ, fun hzero ↦ ?_,
     (IsPaleyWienerOne.of_tsupport_fourier_subset (φ.integrable (μ := volume))
-      htsupp).isPaleyWienerOn_toLp (φ.memLp 2 (μ := volume))⟩
+      htsupp).isPaleyWienerOn_toLp hφ₂⟩
   have hae : (φ : E → ℂ) =ᵐ[volume] 0 :=
-    (φ.coeFn_toLp 2 volume).symm.trans (hzero ▸ Lp.coeFn_zero ℂ 2 volume)
+    hφ₂.coeFn_toLp.symm.trans (hzero ▸ Lp.coeFn_zero ℂ 2 volume)
   have hFc : 𝓕 (φ : E → ℂ) c = 0 := by
     rw [Real.fourier_eq]; exact integral_eq_zero_of_ae (hae.mono fun _ hx ↦ by simp [hx])
   exact one_ne_zero ((hK c (mem_singleton c)).symm.trans hFc)
@@ -1380,8 +1390,9 @@ theorem exists_not_lp_isPaleyWienerOn_of_isBounded [Nontrivial E] {Ω : Set E}
     (hΩ : Bornology.IsBounded Ω) :
     ∃ f : Lp ℂ 2 (volume : Measure E), ¬ Lp.IsPaleyWienerOn Ω f := by
   obtain ⟨φ, hφ⟩ := exists_schwartz_not_isPaleyWienerOne_of_isBounded hΩ
-  refine ⟨φ.toLp 2 volume, fun hpw ↦ hφ ⟨φ.integrable (μ := volume), ?_⟩⟩
-  filter_upwards [(φ.integrable (μ := volume)).coeFn_fourier_toLp (φ.memLp 2 (μ := volume)),
+  have hφ₂ : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
+  refine ⟨hφ₂.toLp φ, fun hpw ↦ hφ ⟨φ.integrable (μ := volume), ?_⟩⟩
+  filter_upwards [(φ.integrable (μ := volume)).coeFn_fourier_toLp hφ₂,
     hpw] with ξ h1 h2 hnot; exact h1.symm.trans (h2 hnot)
 end BumpWitnesses
 

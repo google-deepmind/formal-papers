@@ -50,6 +50,11 @@ This module establishes two dual finite-dimensional subspace singular-value esti
 - `Matrix.subspace_singularValues_upper_witness_fin_three`,
   `Matrix.laplacian_singularValues_ker_orth_witness_fin_three`,
   `Matrix.singularValues_ker_orth_sharpness_witness_fin_three`.
+
+## References
+
+* Sam Cole, Steve Kirkland, *Clusters in Markov Chains via Singular Vectors of Laplacian
+  Matrices*, arXiv:2108.12658 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,11 +411,11 @@ theorem subspace_singularValues_upper_witness_fin_three :
     have hAe₀ : ‖A.toEuclideanLin e₀‖ ^ 2 = 6 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
       have h0 : (A.toEuclideanLin e₀).ofLp 0 = 2 := by
-        simp [A, e₀, b, mulVec, dotProduct, Fin.sum_univ_three]
+        simp [A, e₀, b, mulVec, dotProduct]
       have h1 : (A.toEuclideanLin e₀).ofLp 1 = 1 := by
-        simp [A, e₀, b, mulVec, dotProduct, Fin.sum_univ_three]
+        simp [A, e₀, b, mulVec, dotProduct]
       have h2 : (A.toEuclideanLin e₀).ofLp 2 = 1 := by
-        simp [A, e₀, b, mulVec, dotProduct, Fin.sum_univ_three]
+        simp [A, e₀, b, mulVec, dotProduct]
       rw [h0, h1, h2]
       norm_num
     have hle : ‖A.toEuclideanLin e₀‖ ≤ A.toEuclideanLin.singularValues 0 * ‖e₀‖ := by

@@ -94,9 +94,9 @@ private lemma mvfderiv_extend_eventuallyEq_of_isInteriorPoint [IsManifold I 1 M]
       (((hf.contDiffAt_comp_extChartAt_symm_of_isInteriorPoint hx).eventually (by simp)).mono
         fun z hz ↦ hz.differentiableAt (by simp))
   filter_upwards [chart_source_mem_nhds H x, hdF] with y hy hdy
-  rw [Function.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
+  rw [Function.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     mfderiv_eq_fderiv_comp_mfderiv_extChartAt (by simpa using hy) hdy]
-  exact congrArg _ (mfderiv_extChartAt_extend w hy)
+  erw [ContinuousLinearMap.comp_apply, mfderiv_extChartAt_extend w hy]
 
 private lemma mvfderiv_eq_zero_of_fderiv_comp_extChartAt_symm_eq_zero [IsManifold I 1 M]
     {f : M → ℝ} {x : M}
@@ -104,12 +104,9 @@ private lemma mvfderiv_eq_zero_of_fderiv_comp_extChartAt_symm_eq_zero [IsManifol
     (hf0 : fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) = 0) :
     mvfderiv I f x = 0 := by
   ext v
-  rw [mvfderiv_apply_eq_mfderiv_apply,
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     mfderiv_eq_fderiv_comp_mfderiv_extChartAt (mem_extChartAt_source x) hd]
-  change (fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x))
-    (NormedSpace.fromTangentSpace (𝕜 := ℝ) (extChartAt I x x)
-      (mfderiv I 𝓘(ℝ, E) (extChartAt I x) x v)) = 0
-  rw [hf0, zero_apply]
+  erw [ContinuousLinearMap.comp_apply, hf0, zero_apply]
 
 section RiemannianInterior
 
@@ -268,8 +265,10 @@ private lemma hessian_add_of_contMDiffAt {f g : M → ℝ} {x : M}
       hg.eventually_mdifferentiableAt (by norm_num)] with y hfy hgy
     exact mgradient_add_at hfy hgy
   have hcov := (leviCivitaConnection I M).isCovariantDerivativeOnUniv
-  rw [hessian_def, hcov.congr_of_eventuallyEq hgfg hsum Filter.univ_mem heq,
-    hcov.add hgf hgg, add_apply, inner_add_left, hessian_def, hessian_def]
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient,
+    hcov.congr_of_eventuallyEq hgfg hsum Filter.univ_mem heq, hcov.add hgf hgg, add_apply,
+    inner_add_left, ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient,
+    ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 private lemma hessian_smul_of_contMDiffAt (c : ℝ) {f : M → ℝ} {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (v w : TangentSpace I x) :
@@ -278,7 +277,7 @@ private lemma hessian_smul_of_contMDiffAt (c : ℝ) {f : M → ℝ} {x : M}
     simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
   have hgf : MDiffAt (T% (mgradient I f)) x :=
     (contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt one_ne_zero
-  simp only [hessian_def, mgradient_smul,
+  simp only [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, mgradient_smul,
     (leviCivitaConnection I M).isCovariantDerivativeOnUniv.smul_const c hgf,
     smul_apply, real_inner_smul_left]
 
@@ -398,13 +397,14 @@ theorem hessianSqNorm_eq_sum_of_orthonormalBasis (u : M → ℝ) (x : M)
   let b₀ := stdOrthonormalBasis ℝ (TangentSpace I x)
   let A : TangentSpace I x →L[ℝ] TangentSpace I x := leviCivitaConnection I M (mgradient I u) x
   have hcol : ∀ w v, hessian I u x v w = inner ℝ (A.adjoint w) v := fun w v ↦ by
-    rw [hessian_def, ← ContinuousLinearMap.adjoint_inner_right A v w, real_inner_comm (A.adjoint w)]
+    rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient,
+      ← ContinuousLinearMap.adjoint_inner_right A v w, real_inner_comm (A.adjoint w)]
   rw [hessianSqNorm_def]
   calc
     ∑ i, ∑ j, hessian I u x (b₀ i) (b₀ j) ^ 2
         = ∑ i, ∑ j, hessian I u x (b₀ i) (b j) ^ 2 :=
           Finset.sum_congr rfl fun i _ ↦ by
-            simpa only [hessian_def] using
+            simpa only [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient] using
               (sum_inner_sq_eq_norm_sq b₀ (A (b₀ i))).trans
                 (sum_inner_sq_eq_norm_sq b (A (b₀ i))).symm
     _ = ∑ j, ∑ i, hessian I u x (b₀ i) (b j) ^ 2 := Finset.sum_comm
@@ -1221,12 +1221,13 @@ theorem pBochner_identity [T2Space M] [IsManifold I ∞ M]
     dsimp only at hmc
     rw [FiberBundle.extend_apply_self,
       ← real_inner_comm (mgradient I u x) (leviCivitaConnection I M (mgradient I u) x v),
-      ← hessian_def] at hmc
+      ← ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient] at hmc
     linarith
   have hnorm_grad_ρ : ‖mgradient I ρ x‖ ^ 2 = 4 * ‖cov (mgradient I u) x g‖ ^ 2 := by
     have hgrad_ρ : mgradient I ρ x = (2 : ℝ) • cov (mgradient I u) x g := by
       apply ext_inner_right ℝ; intro v
-      rw [inner_mgradient, hmv_ρ v, hessian_symm x hu2 v g, hessian_def, real_inner_smul_left]
+      rw [inner_mgradient, hmv_ρ v, hessian_symm x hu2 v g,
+        ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, real_inner_smul_left]
     rw [hgrad_ρ, norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2)]; ring
   have hmv_ρ_g : mvfderiv I ρ x g = 2 * ‖g‖ ^ 2 * A := by
     rw [hmv_ρ g]; dsimp only [A]; rw [normalizedHessianGrad_def]
@@ -1277,7 +1278,8 @@ theorem pBochner_identity [T2Space M] [IsManifold I ∞ M]
         (mgradient I u) hgm hgm
       dsimp only at hmc
       rw [← real_inner_comm (mgradient I u y)
-        (leviCivitaConnection I M (mgradient I u) y (mgradient I u y)), ← hessian_def] at hmc
+        (leviCivitaConnection I M (mgradient I u) y (mgradient I u y)),
+        ← ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient] at hmc
       linarith
     have h2 : mvfderiv I (fun y ↦ mvfderiv I ρ y (mgradient I u y)) x g =
         2 * mvfderiv I (fun y ↦ hessian I u y (mgradient I u y) (mgradient I u y)) x g := by
@@ -1286,7 +1288,9 @@ theorem pBochner_identity [T2Space M] [IsManifold I ∞ M]
           (2 : ℝ) • fun y ↦ hessian I u y (mgradient I u y) (mgradient I u y) from rfl,
         mvfderiv_const_smul_field, smul_apply, smul_eq_mul]
     have h3 : mvfderiv I ρ x (cov (mgradient I u) x g) = 2 * ‖cov (mgradient I u) x g‖ ^ 2 := by
-      rw [hmv_ρ, hessian_symm x hu2 _ g, hessian_def, real_inner_self_eq_norm_sq]
+      rw [hmv_ρ, hessian_symm x hu2 _ g,
+        ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient,
+        real_inner_self_eq_norm_sq]
     rw [h1, h2, h3]
   -- Differentiate `Δ_p u = ρ ^ ((p - 2) / 2) * (Δ u + (p - 2) * (H_u(∇u, ∇u) / ρ))` along `∇u`.
   let φ_p : ℝ → ℝ := fun t ↦ t ^ ((p - 2) / 2)

@@ -33,6 +33,11 @@ the exact cardinality of `Matrix.orthogonalGroup (Fin m) (ZMod 2)` for every $m 
   `Matrix.card_orthogonalGroup_zmodTwo`, `Matrix.not_isPretransitive_orthogonalGroup_odd`: closed
   product order formula, exact cardinalities, small-$m$ evaluations ($m = 0, \dots, 8$), and
   sharpness checks.
+
+## References
+
+* Minjia Shi, Yaya Li, Wei Cheng, Dean Crnković, Denis Krotov, et al., *Self-dual Hadamard bent
+  sequences*, arXiv:2203.16439 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,8 +83,8 @@ theorem transpose_mem_orthogonalGroup_zmodTwo_iff {n : Type*} [Fintype n] [Decid
 scoped instance instFintypeOrthogonalGroupZMod2 {n : Type*} [Fintype n] [DecidableEq n] :
     Fintype (orthogonalGroup n (ZMod 2)) :=
   Fintype.ofEquiv {A : Matrix n n (ZMod 2) // A * Aᵀ = 1}
-    ⟨fun A ↦ ⟨A.1, mem_orthogonalGroup_zmodTwo_iff.mpr A.2⟩,
-     fun A ↦ ⟨A.1, mem_orthogonalGroup_zmodTwo_iff.mp A.2⟩,
+    ⟨fun A ↦ ⟨A.val, mem_orthogonalGroup_zmodTwo_iff.mpr A.property⟩,
+     fun A ↦ ⟨A.val, mem_orthogonalGroup_zmodTwo_iff.mp A.property⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- A linear map on `n → ZMod 2` has orthogonal matrix iff it preserves the dot product. -/
@@ -94,26 +99,26 @@ theorem toMatrix'_mem_orthogonalGroup_zmodTwo_iff {n : Type*} [Fintype n] [Decid
 def orthogonalGroupToLinearEquiv {n : Type*} [Fintype n] [DecidableEq n]
     (A : orthogonalGroup n (ZMod 2)) : (n → ZMod 2) ≃ₗ[ZMod 2] (n → ZMod 2) :=
   Matrix.toLin'OfInv
-    (mem_orthogonalGroup_zmodTwo_iff_transpose_mul.mp A.2)
-    (mem_orthogonalGroup_zmodTwo_iff.mp A.2)
+    (mem_orthogonalGroup_zmodTwo_iff_transpose_mul.mp A.property)
+    (mem_orthogonalGroup_zmodTwo_iff.mp A.property)
 
 /-- Underlying linear-map equality for `Matrix.orthogonalGroupToLinearEquiv`. -/
 theorem orthogonalGroupToLinearEquiv_def {n : Type*} [Fintype n] [DecidableEq n]
     (A : orthogonalGroup n (ZMod 2)) :
     (orthogonalGroupToLinearEquiv A : (n → ZMod 2) →ₗ[ZMod 2] (n → ZMod 2)) =
-      Matrix.toLin' A.1 := by rfl
+      Matrix.toLin' A.val := by rfl
 
 /-- Evaluating `Matrix.orthogonalGroupToLinearEquiv A` on a vector `x`. -/
 @[simp, grind =]
 theorem orthogonalGroupToLinearEquiv_apply {n : Type*} [Fintype n] [DecidableEq n]
     (A : orthogonalGroup n (ZMod 2)) (x : n → ZMod 2) :
-    orthogonalGroupToLinearEquiv A x = A.1 *ᵥ x := by rfl
+    orthogonalGroupToLinearEquiv A x = A.val *ᵥ x := by rfl
 
 /-- Evaluating `(Matrix.orthogonalGroupToLinearEquiv A).symm` on a vector `x`. -/
 @[simp, grind =]
 theorem orthogonalGroupToLinearEquiv_symm_apply {n : Type*} [Fintype n] [DecidableEq n]
     (A : orthogonalGroup n (ZMod 2)) (x : n → ZMod 2) :
-    (orthogonalGroupToLinearEquiv A).symm x = A.1ᵀ *ᵥ x := by rfl
+    (orthogonalGroupToLinearEquiv A).symm x = A.valᵀ *ᵥ x := by rfl
 
 /-- `Matrix.orthogonalGroupToLinearEquiv` sends the identity matrix to `LinearEquiv.refl`. -/
 @[simp]
@@ -184,8 +189,8 @@ theorem mulVec_ones_of_mem_orthogonalGroup_zmodTwo {n : Type*} [Fintype n] [Deci
 /-- Every element of `Matrix.orthogonalGroup n (ZMod 2)` fixes the all-ones vector $\mathbf{1}$. -/
 @[simp, grind =]
 theorem orthogonalGroup_zmodTwo_mulVec_ones {n : Type*} [Fintype n] [DecidableEq n]
-    (A : orthogonalGroup n (ZMod 2)) : A.1 *ᵥ (fun _ ↦ 1) = fun _ ↦ 1 :=
-  mulVec_ones_of_mem_orthogonalGroup_zmodTwo A.2
+    (A : orthogonalGroup n (ZMod 2)) : A.val *ᵥ (fun _ ↦ 1) = fun _ ↦ 1 :=
+  mulVec_ones_of_mem_orthogonalGroup_zmodTwo A.property
 
 end OrthogonalZMod2
 
@@ -275,15 +280,15 @@ private lemma oddOrthogonalEquiv_toFun_mem {k : ℕ} (x : Fin (2 * k) → ZMod 2
 private lemma allOnesForm_oddOrthogonalEquiv_inv {k : ℕ}
     (y : onesOrthSubmodule (2 * k + 1)) :
     BooleanFunction.allOnesForm
-        (fun i : Fin (2 * k) ↦ y.1 i.castSucc + y.1 (Fin.last (2 * k))) =
-      y.1 (Fin.last (2 * k)) := by
-  have hy := mem_onesOrthSubmodule_iff.mp y.2
+        (fun i : Fin (2 * k) ↦ y.val i.castSucc + y.val (Fin.last (2 * k))) =
+      y.val (Fin.last (2 * k)) := by
+  have hy := mem_onesOrthSubmodule_iff.mp y.property
   rw [dotProduct_ones_zmodTwo, Fin.sum_univ_castSucc] at hy
   rw [BooleanFunction.allOnesForm_def, Finset.sum_add_distrib, Finset.sum_const,
     Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, (even_two_mul k).natCast_zmod_two,
     zero_mul, add_zero]
   simpa [add_assoc, CharTwo.add_self_eq_zero] using
-    congr_arg (fun z ↦ z + y.1 (Fin.last (2 * k))) hy
+    congr_arg (fun z ↦ z + y.val (Fin.last (2 * k))) hy
 
 /-- Explicit linear isomorphism $\Phi_k : \mathbb{F}_2^{2k} \simeq_{\mathbb{F}_2}
 \mathbf{1}^\perp \subseteq \mathbb{F}_2^{2k+1}$ sending $x$ to
@@ -303,7 +308,7 @@ def oddOrthogonalEquiv (k : ℕ) :
     refine Fin.lastCases (by simp [Fin.snoc_last, smul_eq_mul]) (fun i ↦ ?_) j
     simp only [Fin.snoc_castSucc, SetLike.val_smul, Pi.smul_apply, smul_eq_mul,
       BooleanFunction.allOnesForm_smul, RingHom.id_apply]; ring
-  invFun y := fun i ↦ y.1 i.castSucc + y.1 (Fin.last (2 * k))
+  invFun y := fun i ↦ y.val i.castSucc + y.val (Fin.last (2 * k))
   left_inv x := by ext i; simp [Fin.snoc_castSucc, add_assoc, CharTwo.add_self_eq_zero]
   right_inv y := by
     ext j
@@ -329,7 +334,7 @@ theorem oddOrthogonalEquiv_apply (k : ℕ) (x : Fin (2 * k) → ZMod 2) :
 /-- Evaluating `(Matrix.oddOrthogonalEquiv k).symm` on $y \in \mathbf{1}^\perp$. -/
 @[simp, grind =]
 theorem oddOrthogonalEquiv_symm_apply (k : ℕ) (y : onesOrthSubmodule (2 * k + 1)) :
-    (oddOrthogonalEquiv k).symm y = fun i ↦ y.1 i.castSucc + y.1 (Fin.last (2 * k)) := by rfl
+    (oddOrthogonalEquiv k).symm y = fun i ↦ y.val i.castSucc + y.val (Fin.last (2 * k)) := by rfl
 
 /-- `Matrix.oddOrthogonalEquiv` transports the standard dot product on $\mathbf{1}^\perp$ to
 `BooleanFunction.offDiagSymplecticForm` on $\mathbb{F}_2^{2k}$. -/
@@ -369,27 +374,27 @@ private lemma orthogonalGroup_mulVec_mem_onesOrthSubmodule {k : ℕ}
     {A : Matrix (Fin (2 * k + 1)) (Fin (2 * k + 1)) (ZMod 2)}
     (hA : A ∈ orthogonalGroup (Fin (2 * k + 1)) (ZMod 2))
     (y : onesOrthSubmodule (2 * k + 1)) :
-    A *ᵥ y.1 ∈ onesOrthSubmodule (2 * k + 1) := by
+    A *ᵥ y.val ∈ onesOrthSubmodule (2 * k + 1) := by
   rw [mem_onesOrthSubmodule_iff, ← mulVec_ones_of_mem_orthogonalGroup_zmodTwo hA,
-    (mem_orthogonalGroup_zmodTwo_iff_dotProduct.mp hA) _ y.1]
-  exact mem_onesOrthSubmodule_iff.mp y.2
+    (mem_orthogonalGroup_zmodTwo_iff_dotProduct.mp hA) _ y.val]
+  exact mem_onesOrthSubmodule_iff.mp y.property
 
 private def restrictOddOrth {k : ℕ} (A : orthogonalGroup (Fin (2 * k + 1)) (ZMod 2)) :
     onesOrthSubmodule (2 * k + 1) ≃ₗ[ZMod 2] onesOrthSubmodule (2 * k + 1) where
-  toFun y := ⟨A.1 *ᵥ y.1, orthogonalGroup_mulVec_mem_onesOrthSubmodule A.2 y⟩
-  map_add' x y := Subtype.ext (Matrix.mulVec_add A.1 x.1 y.1)
-  map_smul' c y := Subtype.ext (Matrix.mulVec_smul A.1 c y.1)
+  toFun y := ⟨A.val *ᵥ y.val, orthogonalGroup_mulVec_mem_onesOrthSubmodule A.property y⟩
+  map_add' x y := Subtype.ext (Matrix.mulVec_add A.val x.val y.val)
+  map_smul' c y := Subtype.ext (Matrix.mulVec_smul A.val c y.val)
   invFun y :=
-    ⟨A.1ᵀ *ᵥ y.1,
+    ⟨A.valᵀ *ᵥ y.val,
       orthogonalGroup_mulVec_mem_onesOrthSubmodule
-        (transpose_mem_orthogonalGroup_zmodTwo_iff.mpr A.2) y⟩
+        (transpose_mem_orthogonalGroup_zmodTwo_iff.mpr A.property) y⟩
   left_inv y := Subtype.ext <| by
-    change A.1ᵀ *ᵥ (A.1 *ᵥ y.1) = y.1
-    rw [Matrix.mulVec_mulVec, mem_orthogonalGroup_zmodTwo_iff_transpose_mul.mp A.2,
+    change A.valᵀ *ᵥ (A.val *ᵥ y.val) = y.val
+    rw [Matrix.mulVec_mulVec, mem_orthogonalGroup_zmodTwo_iff_transpose_mul.mp A.property,
       Matrix.one_mulVec]
   right_inv y := Subtype.ext <| by
-    change A.1 *ᵥ (A.1ᵀ *ᵥ y.1) = y.1
-    rw [Matrix.mulVec_mulVec, mem_orthogonalGroup_zmodTwo_iff.mp A.2, Matrix.one_mulVec]
+    change A.val *ᵥ (A.valᵀ *ᵥ y.val) = y.val
+    rw [Matrix.mulVec_mulVec, mem_orthogonalGroup_zmodTwo_iff.mp A.property, Matrix.one_mulVec]
 
 private def projOnesOrth (k : ℕ) :
     (Fin (2 * k + 1) → ZMod 2) →ₗ[ZMod 2] onesOrthSubmodule (2 * k + 1) where
@@ -405,15 +410,15 @@ private lemma projOnesOrth_ones (k : ℕ) : projOnesOrth k (fun _ ↦ 1) = 0 := 
   ext i; simp [projOnesOrth, ones_dotProduct_ones_odd, CharTwo.add_self_eq_zero]
 
 private lemma projOnesOrth_mem {k : ℕ} (y : onesOrthSubmodule (2 * k + 1)) :
-    projOnesOrth k y.1 = y := by
-  ext i; simp [projOnesOrth, mem_onesOrthSubmodule_iff.mp y.2]
+    projOnesOrth k y.val = y := by
+  ext i; simp [projOnesOrth, mem_onesOrthSubmodule_iff.mp y.property]
 
 private def extendSymplecticLin {k : ℕ}
     (K : (Fin (2 * k) → ZMod 2) ≃ₗ[ZMod 2] (Fin (2 * k) → ZMod 2)) :
     (Fin (2 * k + 1) → ZMod 2) →ₗ[ZMod 2] (Fin (2 * k + 1) → ZMod 2) where
   toFun v :=
     ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) +
-      (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm (projOnesOrth k v)))).1
+      (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm (projOnesOrth k v)))).val
   map_add' u v := by
     rw [dotProduct_add, add_smul, map_add, map_add, map_add, map_add, Submodule.coe_add]; abel
   map_smul' c v := by
@@ -424,42 +429,43 @@ private lemma extendSymplecticLin_apply_ones {k : ℕ}
     (K : (Fin (2 * k) → ZMod 2) ≃ₗ[ZMod 2] (Fin (2 * k) → ZMod 2)) :
     extendSymplecticLin K (fun _ ↦ 1) = fun _ ↦ 1 := by
   change ((fun _ : Fin (2 * k + 1) ↦ (1 : ZMod 2)) ⬝ᵥ (fun _ ↦ 1)) • (fun _ ↦ 1) +
-      (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm (projOnesOrth k (fun _ ↦ 1))))).1 = _
+      (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm (projOnesOrth k (fun _ ↦ 1))))).val = _
   rw [projOnesOrth_ones, map_zero, map_zero, map_zero, ZeroMemClass.coe_zero, add_zero,
     ones_dotProduct_ones_odd, one_smul]
 
 private lemma extendSymplecticLin_apply_mem {k : ℕ}
     (K : (Fin (2 * k) → ZMod 2) ≃ₗ[ZMod 2] (Fin (2 * k) → ZMod 2))
     (y : onesOrthSubmodule (2 * k + 1)) :
-    extendSymplecticLin K y.1 = (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm y))).1 := by
-  change ((fun _ ↦ 1) ⬝ᵥ y.1) • (fun _ ↦ 1) +
-      (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm (projOnesOrth k y.1)))).1 = _
-  rw [projOnesOrth_mem, mem_onesOrthSubmodule_iff.mp y.2, zero_smul, zero_add]
+    extendSymplecticLin K y.val =
+        (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm y))).val := by
+  change ((fun _ ↦ 1) ⬝ᵥ y.val) • (fun _ ↦ 1) +
+      (oddOrthogonalEquiv k (K ((oddOrthogonalEquiv k).symm (projOnesOrth k y.val)))).val = _
+  rw [projOnesOrth_mem, mem_onesOrthSubmodule_iff.mp y.property, zero_smul, zero_add]
 
 private lemma dotProduct_extendSymplecticLin {k : ℕ}
     (K : BooleanFunction.offDiagSymplecticGroup (2 * k))
     (u v : Fin (2 * k + 1) → ZMod 2) :
-    extendSymplecticLin K.1 u ⬝ᵥ extendSymplecticLin K.1 v = u ⬝ᵥ v := by
+    extendSymplecticLin K.val u ⬝ᵥ extendSymplecticLin K.val v = u ⬝ᵥ v := by
   let u₀ := projOnesOrth k u
   let v₀ := projOnesOrth k v
-  let w₁ := oddOrthogonalEquiv k (K.1 ((oddOrthogonalEquiv k).symm u₀))
-  let w₂ := oddOrthogonalEquiv k (K.1 ((oddOrthogonalEquiv k).symm v₀))
-  have hw₁ : (fun _ ↦ 1) ⬝ᵥ w₁.1 = 0 := mem_onesOrthSubmodule_iff.mp w₁.2
-  have hw₂ : (fun _ ↦ 1) ⬝ᵥ w₂.1 = 0 := mem_onesOrthSubmodule_iff.mp w₂.2
-  have h1w₁ : w₁.1 ⬝ᵥ (fun _ ↦ 1) = 0 := by rw [dotProduct_comm, hw₁]
-  have hw_dot : w₁.1 ⬝ᵥ w₂.1 = u₀.1 ⬝ᵥ v₀.1 := by
-    calc w₁.1 ⬝ᵥ w₂.1
+  let w₁ := oddOrthogonalEquiv k (K.val ((oddOrthogonalEquiv k).symm u₀))
+  let w₂ := oddOrthogonalEquiv k (K.val ((oddOrthogonalEquiv k).symm v₀))
+  have hw₁ : (fun _ ↦ 1) ⬝ᵥ w₁.val = 0 := mem_onesOrthSubmodule_iff.mp w₁.property
+  have hw₂ : (fun _ ↦ 1) ⬝ᵥ w₂.val = 0 := mem_onesOrthSubmodule_iff.mp w₂.property
+  have h1w₁ : w₁.val ⬝ᵥ (fun _ ↦ 1) = 0 := by rw [dotProduct_comm, hw₁]
+  have hw_dot : w₁.val ⬝ᵥ w₂.val = u₀.val ⬝ᵥ v₀.val := by
+    calc w₁.val ⬝ᵥ w₂.val
         = BooleanFunction.offDiagSymplecticForm (2 * k)
-            (K.1 ((oddOrthogonalEquiv k).symm u₀)) (K.1 ((oddOrthogonalEquiv k).symm v₀)) :=
+            (K.val ((oddOrthogonalEquiv k).symm u₀)) (K.val ((oddOrthogonalEquiv k).symm v₀)) :=
           dotProduct_oddOrthogonalEquiv_eq_offDiagSymplecticForm k _ _
       _ = BooleanFunction.offDiagSymplecticForm (2 * k)
             ((oddOrthogonalEquiv k).symm u₀) ((oddOrthogonalEquiv k).symm v₀) :=
-          (BooleanFunction.mem_offDiagSymplecticGroup_iff.mp K.2) _ _
-      _ = u₀.1 ⬝ᵥ v₀.1 := by
+          (BooleanFunction.mem_offDiagSymplecticGroup_iff.mp K.property) _ _
+      _ = u₀.val ⬝ᵥ v₀.val := by
           simpa only [LinearEquiv.apply_symm_apply] using
             (dotProduct_oddOrthogonalEquiv_eq_offDiagSymplecticForm k
               ((oddOrthogonalEquiv k).symm u₀) ((oddOrthogonalEquiv k).symm v₀)).symm
-  have huv₀ : u₀.1 ⬝ᵥ v₀.1 = u ⬝ᵥ v + ((fun _ ↦ 1) ⬝ᵥ u) * ((fun _ ↦ 1) ⬝ᵥ v) := by
+  have huv₀ : u₀.val ⬝ᵥ v₀.val = u ⬝ᵥ v + ((fun _ ↦ 1) ⬝ᵥ u) * ((fun _ ↦ 1) ⬝ᵥ v) := by
     change (u + ((fun _ ↦ 1) ⬝ᵥ u) • (fun _ ↦ 1)) ⬝ᵥ
         (v + ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1)) = _
     simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul, smul_eq_mul,
@@ -467,8 +473,8 @@ private lemma dotProduct_extendSymplecticLin {k : ℕ}
     generalize u ⬝ᵥ v = d, (fun _ : Fin (2 * k + 1) ↦ (1 : ZMod 2)) ⬝ᵥ u = a,
       (fun _ : Fin (2 * k + 1) ↦ (1 : ZMod 2)) ⬝ᵥ v = b
     rw [CharTwo.add_self_eq_zero, mul_zero, add_zero]
-  change (((fun _ ↦ 1) ⬝ᵥ u) • (fun _ ↦ 1) + w₁.1) ⬝ᵥ
-      (((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) + w₂.1) = u ⬝ᵥ v
+  change (((fun _ ↦ 1) ⬝ᵥ u) • (fun _ ↦ 1) + w₁.val) ⬝ᵥ
+      (((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) + w₂.val) = u ⬝ᵥ v
   simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul, smul_eq_mul,
     ones_dotProduct_ones_odd, hw₂, h1w₁, mul_zero, add_zero, zero_add, mul_one, hw_dot, huv₀]
   generalize u ⬝ᵥ v = d, (fun _ : Fin (2 * k + 1) ↦ (1 : ZMod 2)) ⬝ᵥ u = a,
@@ -488,16 +494,16 @@ def orthogonalGroupOddEquivSymplectic (k : ℕ) :
       rw [← dotProduct_oddOrthogonalEquiv_eq_offDiagSymplecticForm,
         ← dotProduct_oddOrthogonalEquiv_eq_offDiagSymplecticForm,
         LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
-      change (A.1 *ᵥ (oddOrthogonalEquiv k x).1) ⬝ᵥ (A.1 *ᵥ (oddOrthogonalEquiv k z).1) =
-        (oddOrthogonalEquiv k x).1 ⬝ᵥ (oddOrthogonalEquiv k z).1
-      exact (mem_orthogonalGroup_zmodTwo_iff_dotProduct.mp A.2) _ _⟩
+      change (A.val *ᵥ (oddOrthogonalEquiv k x).val) ⬝ᵥ (A.val *ᵥ (oddOrthogonalEquiv k z).val) =
+        (oddOrthogonalEquiv k x).val ⬝ᵥ (oddOrthogonalEquiv k z).val
+      exact (mem_orthogonalGroup_zmodTwo_iff_dotProduct.mp A.property) _ _⟩
   invFun K :=
-    ⟨LinearMap.toMatrix' (extendSymplecticLin K.1),
+    ⟨LinearMap.toMatrix' (extendSymplecticLin K.val),
       (toMatrix'_mem_orthogonalGroup_zmodTwo_iff _).mpr (dotProduct_extendSymplecticLin K)⟩
   left_inv A := by
-    refine Subtype.ext (Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_))
-    rw [Matrix.toLin'_apply, Matrix.toLin'_apply, LinearMap.toMatrix'_mulVec]
-    have hvsplit : v = ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) + (projOnesOrth k v).1 := by
+    refine Subtype.ext (Matrix.mulVecLin_injective (LinearMap.ext fun v ↦ ?_))
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, LinearMap.toMatrix'_mulVec]
+    have hvsplit : v = ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) + (projOnesOrth k v).val := by
       ext r
       change v r = ((fun _ ↦ 1) ⬝ᵥ v) * 1 + (v r + ((fun _ ↦ 1) ⬝ᵥ v) * 1)
       rw [add_comm (v r), ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
@@ -507,9 +513,9 @@ def orthogonalGroupOddEquivSymplectic (k : ℕ) :
     rw [extendSymplecticLin_apply_mem _ (projOnesOrth k v)]
     simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
     change ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) +
-        A.1 *ᵥ (v + ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1)) = A.1 *ᵥ v
+        A.val *ᵥ (v + ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1)) = A.val *ᵥ v
     rw [Matrix.mulVec_add, Matrix.mulVec_smul, orthogonalGroup_zmodTwo_mulVec_ones,
-      add_comm (A.1 *ᵥ v), ← add_assoc]
+      add_comm (A.val *ᵥ v), ← add_assoc]
     ext r
     simp [CharTwo.add_self_eq_zero]
   right_inv K := by
@@ -517,14 +523,14 @@ def orthogonalGroupOddEquivSymplectic (k : ℕ) :
     simp only [LinearEquiv.trans_apply]
     have hres :
         restrictOddOrth
-            ⟨LinearMap.toMatrix' (extendSymplecticLin K.1),
+            ⟨LinearMap.toMatrix' (extendSymplecticLin K.val),
               (toMatrix'_mem_orthogonalGroup_zmodTwo_iff _).mpr
                 (dotProduct_extendSymplecticLin K)⟩
             (oddOrthogonalEquiv k x) =
-          oddOrthogonalEquiv k (K.1 x) := by
+          oddOrthogonalEquiv k (K.val x) := by
       apply Subtype.ext
-      change LinearMap.toMatrix' (extendSymplecticLin K.1) *ᵥ (oddOrthogonalEquiv k x).1 =
-        (oddOrthogonalEquiv k (K.1 x)).1
+      change LinearMap.toMatrix' (extendSymplecticLin K.val) *ᵥ (oddOrthogonalEquiv k x).val =
+        (oddOrthogonalEquiv k (K.val x)).val
       rw [LinearMap.toMatrix'_mulVec, extendSymplecticLin_apply_mem,
         LinearEquiv.symm_apply_apply]
     exact (congr_arg (oddOrthogonalEquiv k).symm hres).trans (LinearEquiv.symm_apply_apply _ _)
@@ -533,9 +539,9 @@ def orthogonalGroupOddEquivSymplectic (k : ℕ) :
     simp only [Subgroup.coe_mul, LinearEquiv.trans_apply, mul_apply_eq_comp]
     congr 1
     apply Subtype.ext
-    change (A₁.1 * A₂.1) *ᵥ (oddOrthogonalEquiv k x).1 =
-      A₁.1 *ᵥ (oddOrthogonalEquiv k ((oddOrthogonalEquiv k).symm
-        ⟨A₂.1 *ᵥ (oddOrthogonalEquiv k x).1, _⟩)).1
+    change (A₁.val * A₂.val) *ᵥ (oddOrthogonalEquiv k x).val =
+      A₁.val *ᵥ (oddOrthogonalEquiv k ((oddOrthogonalEquiv k).symm
+        ⟨A₂.val *ᵥ (oddOrthogonalEquiv k x).val, _⟩)).val
     rw [LinearEquiv.apply_symm_apply, Matrix.mulVec_mulVec]
 
 /-- Function-valued unfolding of `Matrix.orthogonalGroupOddEquivSymplectic`. -/
@@ -545,8 +551,8 @@ theorem orthogonalGroupOddEquivSymplectic_def (k : ℕ)
         BooleanFunction.offDiagSymplecticGroup (2 * k)) :
         (Fin (2 * k) → ZMod 2) → (Fin (2 * k) → ZMod 2)) =
       fun x i ↦
-        (A.1 *ᵥ (oddOrthogonalEquiv k x).1) i.castSucc +
-          (A.1 *ᵥ (oddOrthogonalEquiv k x).1) (Fin.last (2 * k)) := by rfl
+        (A.val *ᵥ (oddOrthogonalEquiv k x).val) i.castSucc +
+          (A.val *ᵥ (oddOrthogonalEquiv k x).val) (Fin.last (2 * k)) := by rfl
 
 /-- Evaluating `Matrix.orthogonalGroupOddEquivSymplectic k A` on $x \in \mathbb{F}_2^{2k}$. -/
 @[simp, grind =]
@@ -555,21 +561,21 @@ theorem orthogonalGroupOddEquivSymplectic_apply (k : ℕ)
     ((orthogonalGroupOddEquivSymplectic k A : BooleanFunction.offDiagSymplecticGroup (2 * k)) :
         (Fin (2 * k) → ZMod 2) ≃ₗ[ZMod 2] (Fin (2 * k) → ZMod 2)) x =
       fun i ↦
-        (A.1 *ᵥ (oddOrthogonalEquiv k x).1) i.castSucc +
-          (A.1 *ᵥ (oddOrthogonalEquiv k x).1) (Fin.last (2 * k)) := by rfl
+        (A.val *ᵥ (oddOrthogonalEquiv k x).val) i.castSucc +
+          (A.val *ᵥ (oddOrthogonalEquiv k x).val) (Fin.last (2 * k)) := by rfl
 
 /-- Evaluating `(Matrix.orthogonalGroupOddEquivSymplectic k).symm K` on
 $v \in \mathbb{F}_2^{2k+1}$. -/
 @[simp, grind =]
 theorem orthogonalGroupOddEquivSymplectic_symm_apply (k : ℕ)
     (K : BooleanFunction.offDiagSymplecticGroup (2 * k)) (v : Fin (2 * k + 1) → ZMod 2) :
-    ((orthogonalGroupOddEquivSymplectic k).symm K).1 *ᵥ v =
+    ((orthogonalGroupOddEquivSymplectic k).symm K).val *ᵥ v =
       ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) +
-        (oddOrthogonalEquiv k (K.1 (fun i ↦ v i.castSucc + v (Fin.last (2 * k))))).1 := by
-  change LinearMap.toMatrix' (extendSymplecticLin K.1) *ᵥ v = _
+        (oddOrthogonalEquiv k (K.val (fun i ↦ v i.castSucc + v (Fin.last (2 * k))))).val := by
+  change LinearMap.toMatrix' (extendSymplecticLin K.val) *ᵥ v = _
   rw [LinearMap.toMatrix'_mulVec]
   change ((fun _ ↦ 1) ⬝ᵥ v) • (fun _ ↦ 1) +
-      (oddOrthogonalEquiv k (K.1 ((oddOrthogonalEquiv k).symm (projOnesOrth k v)))).1 = _
+      (oddOrthogonalEquiv k (K.val ((oddOrthogonalEquiv k).symm (projOnesOrth k v)))).val = _
   have harg :
       (oddOrthogonalEquiv k).symm (projOnesOrth k v) =
         fun i ↦ v i.castSucc + v (Fin.last (2 * k)) := by
@@ -615,16 +621,16 @@ instance instDecidableEqOddDotVec (n : ℕ) : DecidableEq (OddDotVec n) :=
 /-- Left action of `Matrix.orthogonalGroup (Fin n) (ZMod 2)` on `Matrix.OddDotVec n`. -/
 instance instMulActionOrthogonalGroupOddDotVec (n : ℕ) :
     MulAction (orthogonalGroup (Fin n) (ZMod 2)) (OddDotVec n) where
-  smul A v := ⟨A.1 *ᵥ v.1, by
-    rw [(mem_orthogonalGroup_zmodTwo_iff_dotProduct.mp A.2) v.1 v.1, v.2]⟩
-  one_smul v := Subtype.ext (Matrix.one_mulVec v.1)
-  mul_smul A B v := Subtype.ext (Matrix.mulVec_mulVec v.1 A.1 B.1).symm
+  smul A v := ⟨A.val *ᵥ v.val, by
+    rw [(mem_orthogonalGroup_zmodTwo_iff_dotProduct.mp A.property) v.val v.val, v.property]⟩
+  one_smul v := Subtype.ext (Matrix.one_mulVec v.val)
+  mul_smul A B v := Subtype.ext (Matrix.mulVec_mulVec v.val A.val B.val).symm
 
 /-- Underlying vector of `A • v` for `A : Matrix.orthogonalGroup (Fin n) (ZMod 2)` and
 `v : Matrix.OddDotVec n`. -/
 @[simp]
 theorem val_smul_oddDotVec {n : ℕ} (A : orthogonalGroup (Fin n) (ZMod 2)) (v : OddDotVec n) :
-    (A • v).1 = A.1 *ᵥ v.1 := by rfl
+    (A • v).val = A.val *ᵥ v.val := by rfl
 
 /-- For every $m \ge 1$, `Fintype.card (Matrix.OddDotVec m) = 2 ^ (m - 1)`. -/
 theorem card_oddDotVec {m : ℕ} (hm : 1 ≤ m) :
@@ -754,26 +760,27 @@ pretransitively on `Matrix.OddDotVec (2 * k)`. -/
 theorem isPretransitive_oddDotVec (k : ℕ) :
     MulAction.IsPretransitive (orthogonalGroup (Fin (2 * k)) (ZMod 2)) (OddDotVec (2 * k)) where
   exists_smul_eq u v := by
-    by_cases hdot : u.1 ⬝ᵥ v.1 = 0
-    · refine ⟨⟨orthogonalReflectionZMod2 (u.1 + v.1) (add_dot_self_eq_zero u.2 v.2),
+    by_cases hdot : u.val ⬝ᵥ v.val = 0
+    · refine ⟨⟨orthogonalReflectionZMod2 (u.val +
+        v.val) (add_dot_self_eq_zero u.property v.property),
         orthogonalReflectionZMod2_mem_orthogonalGroup _ _⟩,
-        Subtype.ext (reflection_add_mulVec_of_dot_zero u.2 v.2 hdot)⟩
-    · rcases exists_zero_zero_coord_of_even u.2 v.2 (zmodTwo_ne_zero_iff.mp hdot) with
+        Subtype.ext (reflection_add_mulVec_of_dot_zero u.property v.property hdot)⟩
+    · rcases exists_zero_zero_coord_of_even u.property v.property (zmodTwo_ne_zero_iff.mp hdot) with
         ⟨a, hua, hva⟩
       let z : Fin (2 * k) → ZMod 2 := Pi.single a 1
       have hz : z ⬝ᵥ z = 1 := by simp [z]
-      have huz : u.1 ⬝ᵥ z = 0 := by simp [z, hua]
-      have hzv : z ⬝ᵥ v.1 = 0 := by simp [z, hva]
+      have huz : u.val ⬝ᵥ z = 0 := by simp [z, hua]
+      have hzv : z ⬝ᵥ v.val = 0 := by simp [z, hva]
       let g1 : orthogonalGroup (Fin (2 * k)) (ZMod 2) :=
-        ⟨orthogonalReflectionZMod2 (u.1 + z) (add_dot_self_eq_zero u.2 hz),
+        ⟨orthogonalReflectionZMod2 (u.val + z) (add_dot_self_eq_zero u.property hz),
           orthogonalReflectionZMod2_mem_orthogonalGroup _ _⟩
       let g2 : orthogonalGroup (Fin (2 * k)) (ZMod 2) :=
-        ⟨orthogonalReflectionZMod2 (z + v.1) (add_dot_self_eq_zero hz v.2),
+        ⟨orthogonalReflectionZMod2 (z + v.val) (add_dot_self_eq_zero hz v.property),
           orthogonalReflectionZMod2_mem_orthogonalGroup _ _⟩
       refine ⟨g2 * g1, Subtype.ext ?_⟩
-      change (g2.1 * g1.1) *ᵥ u.1 = v.1
-      rw [← Matrix.mulVec_mulVec, reflection_add_mulVec_of_dot_zero u.2 hz huz,
-        reflection_add_mulVec_of_dot_zero hz v.2 hzv]
+      change (g2.val * g1.val) *ᵥ u.val = v.val
+      rw [← Matrix.mulVec_mulVec, reflection_add_mulVec_of_dot_zero u.property hz huz,
+        reflection_add_mulVec_of_dot_zero hz v.property hzv]
 
 /-- Canonical first coordinate vector $e_0 \in \mathrm{OddDotVec}(n + 1)$. -/
 @[expose] def baseOddDotVec (n : ℕ) : OddDotVec (n + 1) :=
@@ -786,41 +793,42 @@ theorem baseOddDotVec_def (n : ℕ) :
 /-- Underlying vector of `Matrix.baseOddDotVec n`. -/
 @[simp]
 theorem val_baseOddDotVec (n : ℕ) :
-    (baseOddDotVec n).1 = Pi.single 0 1 := by rfl
+    (baseOddDotVec n).val = Pi.single 0 1 := by rfl
 
 private lemma stabilizer_col_zero {n : ℕ}
     (A : MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n))
     (i : Fin (n + 1)) :
-    A.1.1 i 0 = (Pi.single 0 1 : Fin (n + 1) → ZMod 2) i := by
-  have h : A.1 • baseOddDotVec n = baseOddDotVec n := MulAction.mem_stabilizer_iff.mp A.2
-  have hv : A.1.1 *ᵥ Pi.single 0 1 = Pi.single 0 1 := congr_arg Subtype.val h
+    A.val.val i 0 = (Pi.single 0 1 : Fin (n + 1) → ZMod 2) i := by
+  have h : A.val • baseOddDotVec n = baseOddDotVec n := MulAction.mem_stabilizer_iff.mp A.property
+  have hv : A.val.val *ᵥ Pi.single 0 1 = Pi.single 0 1 := congr_arg Subtype.val h
   simpa [Matrix.mulVec_single_one] using congr_fun hv i
 
 private lemma stabilizer_row_zero {n : ℕ}
     (A : MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n))
     (j : Fin (n + 1)) :
-    A.1.1 0 j = (Pi.single 0 1 : Fin (n + 1) → ZMod 2) j := by
-  have h : A.1 • baseOddDotVec n = baseOddDotVec n := MulAction.mem_stabilizer_iff.mp A.2
-  have hv : A.1.1 *ᵥ Pi.single 0 1 = Pi.single 0 1 := congr_arg Subtype.val h
-  have ht : A.1.1ᵀ *ᵥ Pi.single 0 1 = Pi.single 0 1 := by
-    calc A.1.1ᵀ *ᵥ Pi.single 0 1
-        = A.1.1ᵀ *ᵥ (A.1.1 *ᵥ Pi.single 0 1) := by rw [hv]
-      _ = (A.1.1ᵀ * A.1.1) *ᵥ Pi.single 0 1 := Matrix.mulVec_mulVec _ _ _
+    A.val.val 0 j = (Pi.single 0 1 : Fin (n + 1) → ZMod 2) j := by
+  have h : A.val • baseOddDotVec n = baseOddDotVec n := MulAction.mem_stabilizer_iff.mp A.property
+  have hv : A.val.val *ᵥ Pi.single 0 1 = Pi.single 0 1 := congr_arg Subtype.val h
+  have ht : A.val.valᵀ *ᵥ Pi.single 0 1 = Pi.single 0 1 := by
+    calc A.val.valᵀ *ᵥ Pi.single 0 1
+        = A.val.valᵀ *ᵥ (A.val.val *ᵥ Pi.single 0 1) := by rw [hv]
+      _ = (A.val.valᵀ * A.val.val) *ᵥ Pi.single 0 1 := Matrix.mulVec_mulVec _ _ _
       _ = Pi.single 0 1 := by
-          rw [mem_orthogonalGroup_zmodTwo_iff_transpose_mul.mp A.1.2, Matrix.one_mulVec]
+          rw [mem_orthogonalGroup_zmodTwo_iff_transpose_mul.mp A.val.property, Matrix.one_mulVec]
   simpa [Matrix.mulVec_single_one] using congr_fun ht j
 
 private lemma stabilizer_submatrix_mem {n : ℕ}
     (A : MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n)) :
-    A.1.1.submatrix Fin.succ Fin.succ ∈ orthogonalGroup (Fin n) (ZMod 2) := by
+    A.val.val.submatrix Fin.succ Fin.succ ∈ orthogonalGroup (Fin n) (ZMod 2) := by
   rw [mem_orthogonalGroup_zmodTwo_iff]
   ext i k
   rw [Matrix.mul_apply, Matrix.one_apply]
-  have hAA := congr_fun (congr_fun (mem_orthogonalGroup_zmodTwo_iff.mp A.1.2) i.succ) k.succ
+  have hAA := congr_fun (congr_fun
+      (mem_orthogonalGroup_zmodTwo_iff.mp A.val.property) i.succ) k.succ
   rw [Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] at hAA
-  have hi0 : A.1.1 i.succ 0 = 0 := by
+  have hi0 : A.val.val i.succ 0 = 0 := by
     rw [stabilizer_col_zero A i.succ, Pi.single_eq_of_ne (Fin.succ_ne_zero i)]
-  have hk0 : A.1.1 k.succ 0 = 0 := by
+  have hk0 : A.val.val k.succ 0 = 0 := by
     rw [stabilizer_col_zero A k.succ, Pi.single_eq_of_ne (Fin.succ_ne_zero k)]
   simp only [Matrix.transpose_apply, Matrix.submatrix_apply, hi0, hk0, mul_zero, zero_add] at hAA ⊢
   simpa [Fin.succ_inj] using hAA
@@ -857,12 +865,12 @@ private lemma liftOrthogonalBlock_mem_orthogonalGroup {n : ℕ}
     liftOrthogonalBlock_mul, mem_orthogonalGroup_zmodTwo_iff.mp hB, liftOrthogonalBlock_one]
 
 private lemma liftOrthogonalBlock_mem_stabilizer {n : ℕ} (B : orthogonalGroup (Fin n) (ZMod 2)) :
-    (⟨liftOrthogonalBlock B.1, liftOrthogonalBlock_mem_orthogonalGroup B.2⟩ :
+    (⟨liftOrthogonalBlock B.val, liftOrthogonalBlock_mem_orthogonalGroup B.property⟩ :
         orthogonalGroup (Fin (n + 1)) (ZMod 2)) ∈
       MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n) := by
   rw [MulAction.mem_stabilizer_iff]
   refine Subtype.ext ?_
-  change liftOrthogonalBlock B.1 *ᵥ Pi.single 0 1 = Pi.single 0 1
+  change liftOrthogonalBlock B.val *ᵥ Pi.single 0 1 = Pi.single 0 1
   ext i
   rw [Matrix.mulVec_single_one]
   refine Fin.cases rfl (fun i' ↦ ?_) i
@@ -873,19 +881,19 @@ private lemma liftOrthogonalBlock_mem_stabilizer {n : ℕ} (B : orthogonalGroup 
 def stabilizerBaseOddDotVecEquiv (n : ℕ) :
     MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n) ≃*
       orthogonalGroup (Fin n) (ZMod 2) where
-  toFun A := ⟨A.1.1.submatrix Fin.succ Fin.succ, stabilizer_submatrix_mem A⟩
+  toFun A := ⟨A.val.val.submatrix Fin.succ Fin.succ, stabilizer_submatrix_mem A⟩
   invFun B :=
-    ⟨⟨liftOrthogonalBlock B.1, liftOrthogonalBlock_mem_orthogonalGroup B.2⟩,
+    ⟨⟨liftOrthogonalBlock B.val, liftOrthogonalBlock_mem_orthogonalGroup B.property⟩,
       liftOrthogonalBlock_mem_stabilizer B⟩
   left_inv A := by
     refine Subtype.ext (Subtype.ext ?_)
     ext i j
     dsimp only
     refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
-    · change (1 : ZMod 2) = A.1.1 0 0; rw [stabilizer_col_zero A 0]; simp
-    · change (0 : ZMod 2) = A.1.1 0 j'.succ
+    · change (1 : ZMod 2) = A.val.val 0 0; rw [stabilizer_col_zero A 0]; simp
+    · change (0 : ZMod 2) = A.val.val 0 j'.succ
       rw [stabilizer_row_zero A j'.succ, Pi.single_eq_of_ne (Fin.succ_ne_zero j')]
-    · change (0 : ZMod 2) = A.1.1 i'.succ 0
+    · change (0 : ZMod 2) = A.val.val i'.succ 0
       rw [stabilizer_col_zero A i'.succ, Pi.single_eq_of_ne (Fin.succ_ne_zero i')]
     · rfl
   right_inv B := Subtype.ext (by ext i j; rfl)
@@ -894,7 +902,7 @@ def stabilizerBaseOddDotVecEquiv (n : ℕ) :
     ext i j
     simp only [Subgroup.coe_mul, UnitaryGroup.mul_val, Matrix.submatrix_apply, Matrix.mul_apply,
       Fin.sum_univ_succ]
-    have h0 : A₁.1.1 i.succ 0 = 0 := by
+    have h0 : A₁.val.val i.succ 0 = 0 := by
       rw [stabilizer_col_zero A₁ i.succ, Pi.single_eq_of_ne (Fin.succ_ne_zero i)]
     rw [h0, zero_mul, zero_add]
 
@@ -902,7 +910,7 @@ def stabilizerBaseOddDotVecEquiv (n : ℕ) :
 theorem stabilizerBaseOddDotVecEquiv_def (n : ℕ)
     (A : MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n)) :
     (stabilizerBaseOddDotVecEquiv n A : Matrix (Fin n) (Fin n) (ZMod 2)) =
-      A.1.1.submatrix Fin.succ Fin.succ := by rfl
+      A.val.val.submatrix Fin.succ Fin.succ := by rfl
 
 /-- Entrywise evaluation of `Matrix.stabilizerBaseOddDotVecEquiv`. -/
 @[simp, grind =]
@@ -910,16 +918,16 @@ theorem stabilizerBaseOddDotVecEquiv_apply (n : ℕ)
     (A : MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n))
     (i j : Fin n) :
     (stabilizerBaseOddDotVecEquiv n A : Matrix (Fin n) (Fin n) (ZMod 2)) i j =
-      A.1.1 i.succ j.succ := by rfl
+      A.val.val i.succ j.succ := by rfl
 
 /-- Underlying matrix equality for `(Matrix.stabilizerBaseOddDotVecEquiv n).symm`. -/
 @[simp, grind =]
 theorem stabilizerBaseOddDotVecEquiv_symm_apply (n : ℕ) (B : orthogonalGroup (Fin n) (ZMod 2)) :
     (((stabilizerBaseOddDotVecEquiv n).symm B :
-        MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n)).1 :
+        MulAction.stabilizer (orthogonalGroup (Fin (n + 1)) (ZMod 2)) (baseOddDotVec n)).val :
         Matrix (Fin (n + 1)) (Fin (n + 1)) (ZMod 2)) =
       Matrix.of (fun i j ↦
-        Fin.cases (Fin.cases 1 (fun _ ↦ 0) j) (fun i' ↦ Fin.cases 0 (fun j' ↦ B.1 i' j') j) i) :=
+        Fin.cases (Fin.cases 1 (fun _ ↦ 0) j) (fun i' ↦ Fin.cases 0 (fun j' ↦ B.val i' j') j) i) :=
   by rfl
 
 /-- Even-dimension orbit-stabilizer recurrence:
@@ -1141,9 +1149,9 @@ theorem not_isPretransitive_orthogonalGroup_odd {k : ℕ} (hk : 1 ≤ k) :
   let u : OddDotVec (2 * k + 1) := ⟨fun _ ↦ 1, ones_dotProduct_ones_odd k⟩
   let v : OddDotVec (2 * k + 1) := baseOddDotVec (2 * k)
   rcases htrans.exists_smul_eq u v with ⟨A, hA⟩
-  have hfix : (A • u).1 = fun _ ↦ 1 := orthogonalGroup_zmodTwo_mulVec_ones A
+  have hfix : (A • u).val = fun _ ↦ 1 := orthogonalGroup_zmodTwo_mulVec_ones A
   have hv1 := congr_fun ((congr_arg Subtype.val hA).symm.trans hfix) ⟨1, by omega⟩
-  change (baseOddDotVec (2 * k)).1 ⟨1, by omega⟩ = 1 at hv1
+  change (baseOddDotVec (2 * k)).val ⟨1, by omega⟩ = 1 at hv1
   rw [val_baseOddDotVec, Pi.single_eq_of_ne (Fin.ne_of_val_ne (by decide : (1 : ℕ) ≠ 0))] at hv1
   exact zero_ne_one hv1
 

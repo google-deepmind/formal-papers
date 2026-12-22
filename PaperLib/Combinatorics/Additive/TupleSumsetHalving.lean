@@ -12,19 +12,19 @@ This module develops the combinatorial reduction machinery underlying higher-uni
 Balog–Szemerédi–Gowers theorems on restricted tuple sumsets in commutative additive groups, proved
 under standard Lean axioms:
 
-1. **Cauchy–Schwarz popular set intersections (`\label{lem:tuple_halving_popular_inter}`)**:
+1. **Cauchy–Schwarz popular set intersections**:
    - `Finset.exists_popular_inter_of_card_ge` and
-     `Finset.exists_popular_inter_subset_of_card_ge`: given a family `F : ι → Finset α` of subsets
+     `Finset.exists_popular_inter_subset_of_card_ge`: given a family `F: ι → Finset α` of subsets
      of a finite ambient set `W` with `L ≤ #(F y)` for all `y ∈ Y`, Cauchy–Schwarz yields an anchor
      `y₀ ∈ Y` and a dense subfamily `Y₁ ⊆ Y` whose pairwise intersections `F y ∩ F y₀` all have
      cardinality at least `L ^ 2 / (2 * #W)`.
-2. **Uniform-multiplicity dyadic fiber pruning (`\label{lem:tuple_halving_dyadic_fiber}`)**:
+2. **Uniform-multiplicity dyadic fiber pruning**:
    - `Finset.exists_dyadic_fiber_subset`: partitions a nonempty finite set `R` with `#R ≤ M` by
-     the binary logarithm `Nat.log 2` of fiber multiplicities of `f : α → β`, extracting a nonempty
+     the binary logarithm `Nat.log 2` of fiber multiplicities of `f: α → β`, extracting a nonempty
      subset `R' ⊆ R` of size at least `#R / (Nat.log 2 M + 1)` on which preimages of arbitrary
      subsets `H' ⊆ R'.image f` retain proportional mass.
 3. **Dense translate-overlap BSG core and iterated sumset transfer
-   (`\label{lem:tuple_halving_bsg_core}`)**:
+**:
    - `Finset.exists_small_doubling_of_dense_add_subset`: combines Cauchy–Schwarz on restricted sum
      fibers with the asymmetric polynomial Balog–Szemerédi–Gowers theorem to extract a nonempty
      subset `H' ⊆ V` with `#(H' + H') ≤ 2 ^ 44 * (#Z) ^ (50 * τ) * #H'`.
@@ -32,7 +32,7 @@ under standard Lean axioms:
      to iterated sumset bounds `#(ℓ' • A') ≤ K ^ ℓ' * #H'` for any translated subset
      `{g₀} + A' ⊆ H'` via the Plünnecke–Ruzsa inequality.
 4. **Coordinate fiber projection, single-coordinate slicing, and the dyadic halving dichotomy
-   (`\label{lem:tuple_halving_dichotomy}`)**:
+**:
    - `Finset.exists_prefix_fiber_of_le` and `Finset.exists_coord_slice_of_nonempty`: reduce higher
      tuple arities `k ≥ k₀` to `k₀` by suffix pigeonhole and slice `r`-tuples down to `A' ⊆ A` by
      prefix pigeonhole.
@@ -49,6 +49,11 @@ under standard Lean axioms:
   `Finset.card_nsmul_le_of_singleton_add_subset_of_doubling`
 * `Finset.exists_prefix_fiber_of_le`, `Finset.exists_coord_slice_of_nonempty`,
   `Finset.exists_halving_drop_or_core`
+
+## References
+
+* Lisa Sauermann, Dmitrii Zakharov, *On the Erd\H{o}s--Ginzburg--Ziv Problem in large
+  dimension*, arXiv:2302.14737 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

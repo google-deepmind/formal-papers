@@ -25,18 +25,18 @@ first-row prepending and row-dropping formulas for total cell content:
 2. **Linear-length spectral segments**: for every $n \ge 19$ and every integer $k \in [-n, n]$,
    there exists a partition $\mu \vdash n$ with $\kappa(\mu) = k$ and first-row length and column
    height at most $\lfloor (n + 3) / 2 \rfloor$; in particular, every integer in $[-n, n]$ lies in
-   `(SimpleGraph.transpositionGraph n).spectrumMultiset` (covering Kravchuk's $n \ge 31$ linear
+   `(SimpleGraph.transpositionGraph n).adjSpectrum` (covering Kravchuk's $n \ge 31$ linear
    segment theorem unconditionally).
 3. **Kravchuk's quadratic-length spectral-segment theorem and upper quadratic band**: for every
    $n \ge 48$, every integer in $[-y, -x] \cup [x, y]$, where
    $$x = \binom{\lceil n / 3 \rceil + 1}{2} - 2\bigl(\lfloor 2n / 3 \rfloor - 1\bigr), \qquad
      y = \binom{\lfloor (2n + 1) / 3 \rfloor}{2},$$
-   belongs to `(SimpleGraph.transpositionGraph n).spectrumMultiset`; moreover
+   belongs to `(SimpleGraph.transpositionGraph n).adjSpectrum`; moreover
    $x \le \binom{\lfloor n / 3 \rfloor}{2}$, so every integer in
    $\bigl[\binom{\lfloor n / 3 \rfloor}{2}, \binom{\lfloor (2n + 1) / 3 \rfloor}{2}\bigr]$ and its
-   negation belong to `(SimpleGraph.transpositionGraph n).spectrumMultiset`.
+   negation belong to `(SimpleGraph.transpositionGraph n).adjSpectrum`.
 4. **Concrete spectrum and threshold sharpness on $T_4$**: $\{-6, -2, 0, 2, 6\}$ lie in
-   `(SimpleGraph.transpositionGraph 4).spectrumMultiset` whereas $1$ does not (even though
+   `(SimpleGraph.transpositionGraph 4).adjSpectrum` whereas $1$ does not (even though
    $x(4) = 1 \le 1 \le 3 = y(4)$).
 
 ## Main declarations
@@ -45,18 +45,23 @@ first-row prepending and row-dropping formulas for total cell content:
   `Nat.Partition.exists_tail_row_totalContent`: total-content shift identity under prepending or
   dropping the first row of an integer partition.
 - `Nat.Partition.exists_totalContent_eq_of_abs_le`,
-  `SimpleGraph.mem_spectrumMultiset_transpositionGraph_of_abs_le`: bounded-partition realization
+  `SimpleGraph.mem_adjSpectrum_transpositionGraph_of_abs_le`: bounded-partition realization
   and unconditional spectral membership for every integer $k \in [-n, n]$ when $n \ge 19$.
-- `SimpleGraph.mem_spectrumMultiset_transpositionGraph_kravchuk`: Kravchuk's quadratic-length
+- `SimpleGraph.mem_adjSpectrum_transpositionGraph_kravchuk`: Kravchuk's quadratic-length
   spectral-segment theorem on `SimpleGraph.transpositionGraph n` for $n \ge 48$.
 - `SimpleGraph.kravchukLowerEndpoint_le_choose_floor_third`,
-  `SimpleGraph.mem_spectrumMultiset_transpositionGraph_upper_band`: upper-band comparison
+  `SimpleGraph.mem_adjSpectrum_transpositionGraph_upper_band`: upper-band comparison
   $x(n) \le \binom{\lfloor n / 3 \rfloor}{2}$ and spectral membership on
   $\bigl[\binom{\lfloor n / 3 \rfloor}{2}, \binom{\lfloor (2n + 1) / 3 \rfloor}{2}\bigr]$ for
   $n \ge 48$.
-- `SimpleGraph.mem_spectrumMultiset_transpositionGraph_four_of_mem`,
-  `SimpleGraph.one_notMem_spectrumMultiset_transpositionGraph_four`: concrete witnesses and
+- `SimpleGraph.mem_adjSpectrum_transpositionGraph_four_of_mem`,
+  `SimpleGraph.one_notMem_adjSpectrum_transpositionGraph_four`: concrete witnesses and
   small-$n$ threshold sharpness on $T_4$.
+
+## References
+
+* Cheng Yeaw Ku, Leyou Xu, *Proof of a conjecture on eigenvalues of transposition graph*,
+  arXiv:2506.14419 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1160,11 +1165,11 @@ namespace SimpleGraph
 /-- **Unconditional linear-length spectral-segment theorem for the transposition graph**
 (sharpening A. Kravchuk, 2024, Theorem 1 from $n \ge 31$ to $n \ge 19$): for every $n \ge 19$ and
 every integer $k \in [-n, n]$, $(k : \mathbb{R})$ belongs to the adjacency spectrum
-`(SimpleGraph.transpositionGraph n).spectrumMultiset`. -/
-theorem mem_spectrumMultiset_transpositionGraph_of_abs_le {n : ℕ} (hn : 19 ≤ n) {k : ℤ}
+`(SimpleGraph.transpositionGraph n).adjSpectrum`. -/
+theorem mem_adjSpectrum_transpositionGraph_of_abs_le {n : ℕ} (hn : 19 ≤ n) {k : ℤ}
     (hk1 : -(n : ℤ) ≤ k) (hk2 : k ≤ (n : ℤ)) :
-    (k : ℝ) ∈ (transpositionGraph n).spectrumMultiset := by
-  rw [mem_spectrumMultiset_transpositionGraph_iff]
+    (k : ℝ) ∈ (transpositionGraph n).adjSpectrum := by
+  rw [mem_adjSpectrum_transpositionGraph_iff]
   obtain ⟨μ, htot, _, _⟩ := Nat.Partition.exists_totalContent_eq_of_abs_le hn hk1 hk2
   exact ⟨μ, by exact_mod_cast htot⟩
 
@@ -1203,25 +1208,25 @@ private lemma exists_shifted_band {n l₀ l : ℕ} (hl₀ : l₀ ≤ l) (hln : l
 segments of linear length*, Theorem 2): for every $n \ge 48$, setting
 $x = \binom{\lceil n / 3 \rceil + 1}{2} - 2(\lfloor 2n / 3 \rfloor - 1)$ and
 $y = \binom{\lfloor (2n + 1) / 3 \rfloor}{2}$, every integer $k \in [-y, -x] \cup [x, y]$ belongs
-to `(SimpleGraph.transpositionGraph n).spectrumMultiset`. -/
-theorem mem_spectrumMultiset_transpositionGraph_kravchuk {n : ℕ} (hn : 48 ≤ n) {k : ℤ}
+to `(SimpleGraph.transpositionGraph n).adjSpectrum`. -/
+theorem mem_adjSpectrum_transpositionGraph_kravchuk {n : ℕ} (hn : 48 ≤ n) {k : ℤ}
     (hk :
       (-(((2 * n + 1) / 3).choose 2 : ℤ) ≤ k ∧
           k ≤ -((((n + 2) / 3 + 1).choose 2 : ℤ) - 2 * (((2 * n) / 3 : ℤ) - 1))) ∨
         ((((n + 2) / 3 + 1).choose 2 : ℤ) - 2 * (((2 * n) / 3 : ℤ) - 1) ≤ k ∧
           k ≤ (((2 * n + 1) / 3).choose 2 : ℤ))) :
-    (k : ℝ) ∈ (transpositionGraph n).spectrumMultiset := by
+    (k : ℝ) ∈ (transpositionGraph n).adjSpectrum := by
   suffices hpos : ∀ c : ℤ,
       (((n + 2) / 3 + 1).choose 2 : ℤ) - 2 * (((2 * n) / 3 : ℤ) - 1) ≤ c →
       c ≤ (((2 * n + 1) / 3).choose 2 : ℤ) →
-      (c : ℝ) ∈ (transpositionGraph n).spectrumMultiset by
+      (c : ℝ) ∈ (transpositionGraph n).adjSpectrum by
     rcases hk with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
     · have hneg := hpos (-k) (by linarith) (by linarith)
-      simpa using (neg_mem_spectrumMultiset_transpositionGraph_iff n (k : ℝ)).mp
+      simpa using (neg_mem_adjSpectrum_transpositionGraph_iff n (k : ℝ)).mp
         (by simpa using hneg)
     · exact hpos k hlo hhi
   intro c hlo hhi
-  rw [mem_spectrumMultiset_transpositionGraph_iff]
+  rw [mem_adjSpectrum_transpositionGraph_iff]
   set l₀ := (n + 2) / 3 + 1
   set l₁ := (2 * n + 1) / 3
   have hl01 : l₀ ≤ l₁ := by omega
@@ -1278,14 +1283,14 @@ theorem kravchukLowerEndpoint_le_choose_floor_third {n : ℕ} (hn : 48 ≤ n) :
 /-- **Unconditional upper quadratic spectral band for $T_n$**: for every $n \ge 48$, every integer
 $k$ in $\bigl[\binom{\lfloor n / 3 \rfloor}{2}, \binom{\lfloor (2n + 1) / 3 \rfloor}{2}\bigr]$ or
 $\bigl[-\binom{\lfloor (2n + 1) / 3 \rfloor}{2}, -\binom{\lfloor n / 3 \rfloor}{2}\bigr]$ lies in
-`(SimpleGraph.transpositionGraph n).spectrumMultiset`. -/
-theorem mem_spectrumMultiset_transpositionGraph_upper_band {n : ℕ} (hn : 48 ≤ n) {k : ℤ}
+`(SimpleGraph.transpositionGraph n).adjSpectrum`. -/
+theorem mem_adjSpectrum_transpositionGraph_upper_band {n : ℕ} (hn : 48 ≤ n) {k : ℤ}
     (hk :
       (-(((2 * n + 1) / 3).choose 2 : ℤ) ≤ k ∧ k ≤ -((n / 3).choose 2 : ℤ)) ∨
         (((n / 3).choose 2 : ℤ) ≤ k ∧ k ≤ (((2 * n + 1) / 3).choose 2 : ℤ))) :
-    (k : ℝ) ∈ (transpositionGraph n).spectrumMultiset := by
+    (k : ℝ) ∈ (transpositionGraph n).adjSpectrum := by
   have hx := kravchukLowerEndpoint_le_choose_floor_third hn
-  refine mem_spectrumMultiset_transpositionGraph_kravchuk hn ?_
+  refine mem_adjSpectrum_transpositionGraph_kravchuk hn ?_
   rcases hk with ⟨hlo, hhi⟩ | ⟨hlo, hhi⟩
   · exact Or.inl ⟨hlo, le_trans hhi (neg_le_neg hx)⟩
   · exact Or.inr ⟨le_trans hx hlo, hhi⟩
@@ -1331,26 +1336,26 @@ private lemma totalContent_partition_four_bounds (lam : (4 : ℕ).Partition) :
     · simp [htwo, r0, r1, r2, r3]
 
 /-- **Unconditional concrete witness on $T_4$**: every integer $k \in \{-6, -2, 0, 2, 6\}$ lies in
-`(SimpleGraph.transpositionGraph 4).spectrumMultiset`. -/
-theorem mem_spectrumMultiset_transpositionGraph_four_of_mem {k : ℤ}
+`(SimpleGraph.transpositionGraph 4).adjSpectrum`. -/
+theorem mem_adjSpectrum_transpositionGraph_four_of_mem {k : ℤ}
     (hk : k ∈ ({-6, -2, 0, 2, 6} : Finset ℤ)) :
-    (k : ℝ) ∈ (transpositionGraph 4).spectrumMultiset := by
+    (k : ℝ) ∈ (transpositionGraph 4).adjSpectrum := by
   have hmem : ∀ lam : (4 : ℕ).Partition,
-      ((lam.totalContent : ℤ) : ℝ) ∈ (transpositionGraph 4).spectrumMultiset :=
-    totalContent_mem_spectrumMultiset_transpositionGraph 4
-  have h6 : ((6 : ℤ) : ℝ) ∈ (transpositionGraph 4).spectrumMultiset := by
+      ((lam.totalContent : ℤ) : ℝ) ∈ (transpositionGraph 4).adjSpectrum :=
+    totalContent_mem_adjSpectrum_transpositionGraph 4
+  have h6 : ((6 : ℤ) : ℝ) ∈ (transpositionGraph 4).adjSpectrum := by
     obtain ⟨μ, htot, _, _⟩ := exists_of_checkRowList (m := 4) (M := 4) (r := 6)
       (bs := [⟨4, 1⟩]) (by decide)
     simpa [htot] using hmem μ
-  have hm6 : ((-6 : ℤ) : ℝ) ∈ (transpositionGraph 4).spectrumMultiset := by
-    simpa using (neg_mem_spectrumMultiset_transpositionGraph_iff 4 6).mpr h6
-  have h2 : ((2 : ℤ) : ℝ) ∈ (transpositionGraph 4).spectrumMultiset := by
+  have hm6 : ((-6 : ℤ) : ℝ) ∈ (transpositionGraph 4).adjSpectrum := by
+    simpa using (neg_mem_adjSpectrum_transpositionGraph_iff 4 6).mpr h6
+  have h2 : ((2 : ℤ) : ℝ) ∈ (transpositionGraph 4).adjSpectrum := by
     obtain ⟨μ, htot, _, _⟩ := exists_of_checkRowList (m := 4) (M := 4) (r := 2)
       (bs := [⟨3, 1⟩, ⟨1, 1⟩]) (by decide)
     simpa [htot] using hmem μ
-  have hm2 : ((-2 : ℤ) : ℝ) ∈ (transpositionGraph 4).spectrumMultiset := by
-    simpa using (neg_mem_spectrumMultiset_transpositionGraph_iff 4 2).mpr h2
-  have h0 : ((0 : ℤ) : ℝ) ∈ (transpositionGraph 4).spectrumMultiset := by
+  have hm2 : ((-2 : ℤ) : ℝ) ∈ (transpositionGraph 4).adjSpectrum := by
+    simpa using (neg_mem_adjSpectrum_transpositionGraph_iff 4 2).mpr h2
+  have h0 : ((0 : ℤ) : ℝ) ∈ (transpositionGraph 4).adjSpectrum := by
     obtain ⟨μ, htot, _, _⟩ := exists_of_checkRowList (m := 4) (M := 4) (r := 0)
       (bs := [⟨2, 2⟩]) (by decide)
     simpa [htot] using hmem μ
@@ -1362,13 +1367,13 @@ theorem mem_spectrumMultiset_transpositionGraph_four_of_mem {k : ℤ}
   · exact h2
   · exact h6
 
-/-- **Small-$n$ threshold sharpness on $T_4$**: $1 \notin (T_4).\mathrm{spectrumMultiset}$, even
+/-- **Small-$n$ threshold sharpness on $T_4$**: $1 \notin (T_4).\mathrm{adjSpectrum}$, even
 though at $n = 4$ Kravchuk's endpoint expressions satisfy $x(4) = 1 \le 1 \le 3 = y(4)$, showing
 that the large-$n$ hypothesis $48 \le n$ in
-`SimpleGraph.mem_spectrumMultiset_transpositionGraph_kravchuk` cannot be omitted. -/
-theorem one_notMem_spectrumMultiset_transpositionGraph_four :
-    (1 : ℝ) ∉ (transpositionGraph 4).spectrumMultiset := by
-  rw [mem_spectrumMultiset_transpositionGraph_iff]
+`SimpleGraph.mem_adjSpectrum_transpositionGraph_kravchuk` cannot be omitted. -/
+theorem one_notMem_adjSpectrum_transpositionGraph_four :
+    (1 : ℝ) ∉ (transpositionGraph 4).adjSpectrum := by
+  rw [mem_adjSpectrum_transpositionGraph_iff]
   rintro ⟨lam, hlam⟩
   have htot : lam.totalContent = 1 := by exact_mod_cast hlam
   have hb := totalContent_partition_four_bounds lam

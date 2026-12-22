@@ -34,6 +34,11 @@ edges, together with the unlabelled `K₁` copy-count identity on finite simple 
   `SimpleGraph.generalizedEdgeExtremalNumber_three_top_fin_three_self`,
   `SimpleGraph.generalizedEdgeExtremalNumber_three_top_fin_three_top_fin_four`,
   `SimpleGraph.not_bddAbove_generalizedEdgeExtremalNumber_set_top_fin_one`.
+
+## References
+
+* Rachel Kirsch, JD Nir, *A Localized Approach to Generalized Turán Problems*, arXiv:2301.05678
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,9 +136,9 @@ theorem bddAbove_generalizedEdgeExtremalNumber_set_of_forall_exists_adj {W U : T
         _ ≤ ∑ v : Fin n, G.degree v := sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
         _ = 2 * m := by rw [G.sum_degrees_eq_twice_card_edges, hm']
     let toMap : {φ : H →g G // Function.Injective φ} → (W → S) := fun φ w ↦
-      ⟨φ.1 w, mem_filter.mpr ⟨mem_univ _, by
+      ⟨φ.val w, mem_filter.mpr ⟨mem_univ _, by
         obtain ⟨w', hww'⟩ := hH w
-        exact Finset.card_pos.mpr ⟨φ.1 w', (G.mem_neighborFinset _ _).mpr (φ.1.map_rel hww')⟩⟩⟩
+        exact Finset.card_pos.mpr ⟨φ.val w', (G.mem_neighborFinset _ _).mpr (φ.val.map_rel hww')⟩⟩⟩
     have hinj : Function.Injective toMap := fun _ _ h ↦
       Subtype.ext <| RelHom.ext fun w ↦ congrArg Subtype.val (congrFun h w)
     have hlab : G.labelledCopyCount H ≤ (2 * m) ^ Fintype.card W := by
@@ -167,7 +172,7 @@ theorem generalizedEdgeExtremalNumber_le_of_forall {m B : ℕ} {W U : Type*}
   by_cases hne : {k : ℕ | ∃ (n : ℕ) (G : SimpleGraph (Fin n)),
       G.edgeSet.ncard = m ∧ F.Free G ∧ G.copyCount H = k}.Nonempty
   · exact csSup_le hne fun _ ⟨n, G, hm, hF, hk⟩ ↦ hk ▸ h n G hm hF
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le B
 
 /-- Attainment for `SimpleGraph.generalizedEdgeExtremalNumber`: when `H` is finite without
@@ -207,19 +212,13 @@ theorem IsContained.generalizedEdgeExtremalNumber_le {m : ℕ} {W U₁ U₂ : Ty
     copyCount_le_generalizedEdgeExtremalNumber_of_forall_exists_adj hH hm
       fun hF₂ ↦ hF₁ (h.trans hF₂)
 
-private lemma copyCount_eq_zero_of_free {V W : Type*} [Fintype V] {G : SimpleGraph V}
-    {H : SimpleGraph W} (hH : H.Free G) : G.copyCount H = 0 := by
-  classical
-  rw [copyCount, card_eq_zero, filter_eq_empty_iff]
-  exact fun G' _ ⟨e⟩ ↦ hH ⟨G'.coeCopy.comp e.toCopy⟩
-
 /-- Forbidding `H` itself forces every `H`-free graph to contain zero copies of `H`, so
 `generalizedEdgeExtremalNumber m H H = 0`. -/
 @[simp]
 theorem generalizedEdgeExtremalNumber_self (m : ℕ) {W : Type*} (H : SimpleGraph W) :
     generalizedEdgeExtremalNumber m H H = 0 :=
   Nat.eq_zero_of_le_zero <| generalizedEdgeExtremalNumber_le_of_forall fun _ _ _ hH ↦
-    (copyCount_eq_zero_of_free hH).le
+    (copyCount_eq_zero.mpr hH).le
 
 /-- Counting unlabelled copies of `K₂` (`⊤ : SimpleGraph (Fin 2)`) across `m`-edge `F`-free graphs
 yields `m` whenever at least one `m`-edge `F`-free finite graph exists. -/

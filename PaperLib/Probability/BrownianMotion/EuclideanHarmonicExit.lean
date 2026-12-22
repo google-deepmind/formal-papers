@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.BrownianMotion.EuclideanExit
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 
 import Mathlib.Analysis.Calculus.TaylorIntegral
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
@@ -21,7 +22,7 @@ identification (splitting off Lipschitz-domain exterior-cone exit bounds into
 `PaperLib.Probability.BrownianMotion.EuclideanLipschitzExit`):
 
 1. **Harmonic optional stopping on bounded open domains**:
-   for `IsIndepBrownian W P` on a nonempty finite coordinate set `ι`, a bounded open set
+   for `IsBrownianVector W P` on a nonempty finite coordinate set `ι`, a bounded open set
    `V ⊆ EuclideanSpace ℝ ι`, `z ∈ V`, and `u` harmonic on a neighborhood of `closure V`, proves via
    compactly supported smooth extension and dyadic-step third-order Taylor expansion that
    `∫ ω, u (euclideanDisplacedProcess z W ((firstExitTime ... V ω).untopD 0) ω) ∂P = u z`.
@@ -41,7 +42,7 @@ identification (splitting off Lipschitz-domain exterior-cone exit bounds into
 ## Main declarations
 
 * `ProbabilityTheory.measurable_stopped_untopD`,
-  `ProbabilityTheory.IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_closure`.
+  `TauCeti.Probability.IsBrownianVector.integral_stopped_eq_of_harmonicOnNhd_closure`.
 * `ProbabilityTheory.ballHarmonicMeasure`, `ProbabilityTheory.ballHarmonicMeasure_def`,
   `ProbabilityTheory.ballHarmonicMeasure_compl_sphere`,
   `ProbabilityTheory.ballHarmonicMeasure_sphere_eq_one`,
@@ -59,8 +60,13 @@ identification (splitting off Lipschitz-domain exterior-cone exit bounds into
   `ProbabilityTheory.tendsto_integral_ballHarmonicMeasure_sphere`,
   `ProbabilityTheory.ballHarmonicProbabilityMeasure`,
   `ProbabilityTheory.continuous_ballHarmonicProbabilityMeasure`,
-  `ProbabilityTheory.IsIndepBrownian.map_stopped_firstExitTime_ball_eq_ballHarmonicMeasure`,
-  `ProbabilityTheory.IsIndepBrownian.integral_stopped_ball_eq_of_harmonicOnNhd`.
+  `TauCeti.Probability.IsBrownianVector.map_stopped_firstExitTime_ball_eq_ballHarmonicMeasure`,
+  `TauCeti.Probability.IsBrownianVector.integral_stopped_ball_eq_of_harmonicOnNhd`.
+
+## References
+
+* Marcus Michelen, Julian Sahasrabudhe, *Anti-concentration of random variables from zero-free
+  regions*, arXiv:2102.07699 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,6 +106,10 @@ theorem measurable_stopped_untopD {Ω E : Type*} {mΩ : MeasurableSpace Ω}
   rw [heq]
   exact Measurable.ite htop hX0
     (measurable_stoppedValue (hadp.stronglyAdapted.isStronglyProgressive_of_continuous hcont) hτ)
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
 
 section HarmonicOptionalStopping
 
@@ -222,19 +232,19 @@ private lemma taylor_cubic_remainder_bound {ι : Type*} [Fintype ι] {g : Euclid
   nlinarith [abs_nonneg (∫ t in (0 : ℝ)..1, (1 - t) ^ 2 *
     iteratedFDeriv ℝ 3 g (x + t • y) (fun _ ↦ y)), pow_nonneg (norm_nonneg y) 3]
 
-/-- **Harmonic optional stopping on bounded open domains**: if `W` is an `IsIndepBrownian` on a
+/-- **Harmonic optional stopping on bounded open domains**: if `W` is an `IsBrownianVector` on a
 nonempty finite coordinate set `ι`, `V ⊆ EuclideanSpace ℝ ι` is bounded and open, `z ∈ V`, and `u`
 is harmonic on a neighborhood of `closure V`, then
 `∫ ω, u (euclideanDisplacedProcess z W ((firstExitTime ... V ω).untopD 0) ω) ∂P = u z`. -/
-theorem IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_closure
+theorem IsBrownianVector.integral_stopped_eq_of_harmonicOnNhd_closure
     {ι Ω : Type*} [Fintype ι] [Nonempty ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W P)
+    {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
     {V : Set (EuclideanSpace ℝ ι)} (hVo : IsOpen V) (hVb : IsBounded V)
     {z : EuclideanSpace ℝ ι} (hz : z ∈ V)
     {u : EuclideanSpace ℝ ι → ℝ} (hu : HarmonicOnNhd u (closure V)) :
     ∫ ω, u (euclideanDisplacedProcess z W
       ((firstExitTime (euclideanDisplacedProcess z W) V ω).untopD 0) ω) ∂P = u z := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_ind, hW'_filt, hW'_cont, hW'_zero, hW'_meas, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let X : ℝ≥0 → Ω → EuclideanSpace ℝ ι := euclideanDisplacedProcess z W'
@@ -434,7 +444,7 @@ theorem IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_closure
         have hδ_abs3 (i : ι) : ∫ ω, |δ i ω| ^ 3 ∂P = sm ^ 3 * μ3 := by
           have hmap_g : (gaussianReal 0 1).map (fun x : ℝ ↦ sm * x) = gaussianReal 0 Δt := by
             rw [gaussianReal_map_const_mul]; congr 1; · ring
-            · apply Subtype.ext; simp [hsm_sq]
+            · apply NNReal.eq; simp [hsm_sq]
           have hc_pow : Continuous (fun x : ℝ ↦ |x| ^ 3) := continuous_abs.pow 3
           rw [← integral_map (hδ_meas i).aemeasurable hc_pow.aestronglyMeasurable,
             (hδ_law i).map_eq, ← hmap_g,
@@ -679,7 +689,11 @@ theorem IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_closure
 
 end HarmonicOptionalStopping
 
+end TauCeti.Probability
+
 /-! ### 2. Ball Harmonic Measure and Brownian Exit Law from a Ball -/
+
+namespace ProbabilityTheory
 
 section BallHarmonicMeasure
 
@@ -789,7 +803,7 @@ theorem integral_ballHarmonicMeasure {d : ℕ} {x : EuclideanSpace ℝ (Fin d)} 
   by_cases hd : d = 0
   · subst hd
     have : IsEmpty (Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
-      ⟨fun y ↦ zero_ne_one ((by simp [Subsingleton.elim y.1 0] : ‖y.1‖ = 0).symm.trans
+      ⟨fun y ↦ zero_ne_one ((by simp [Subsingleton.elim y.val 0] : ‖y.val‖ = 0).symm.trans
         (norm_eq_of_mem_sphere y))⟩
     have hvol0 : (volume.toSphere : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin 0)) 1)) = 0 :=
       Measure.eq_zero_of_isEmpty _
@@ -1048,7 +1062,7 @@ for `[NeZero d]` and `r > 0`. -/
 def ballHarmonicProbabilityMeasure {d : ℕ} [NeZero d] {x : EuclideanSpace ℝ (Fin d)}
     {r : ℝ} (hr : 0 < r) (z : Metric.ball x r) :
     ProbabilityMeasure (EuclideanSpace ℝ (Fin d)) :=
-  ⟨ballHarmonicMeasure d x r z.1, ballHarmonicMeasure_isProbabilityMeasure hr z.2⟩
+  ⟨ballHarmonicMeasure d x r z.val, ballHarmonicMeasure_isProbabilityMeasure hr z.property⟩
 
 /-- Weak continuity of `z ↦ ballHarmonicProbabilityMeasure hr z` on `Metric.ball x r`. -/
 theorem continuous_ballHarmonicProbabilityMeasure {d : ℕ} [NeZero d]
@@ -1057,21 +1071,27 @@ theorem continuous_ballHarmonicProbabilityMeasure {d : ℕ} [NeZero d]
   rw [ProbabilityMeasure.continuous_iff_forall_continuous_integral]
   intro f
   have hc := continuousOn_integral_ballHarmonicMeasure (x := x) hr f.continuous.continuousOn
-  exact hc.comp_continuous continuous_subtype_val fun z ↦ z.2
+  exact hc.comp_continuous continuous_subtypeVal fun z ↦ z.property
+
+end BallHarmonicMeasure
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
 
 /-- **Brownian exit law from a ball equals `ballHarmonicMeasure`**: for `d ≥ 1` (`[NeZero d]`),
-`IsIndepBrownian W P`, `r > 0`, and `z ∈ Metric.ball x r`, the law under `P` of the exit position
+`IsBrownianVector W P`, `r > 0`, and `z ∈ Metric.ball x r`, the law under `P` of the exit position
 `euclideanDisplacedProcess z W ((firstExitTime ... (Metric.ball x r) ω).untopD 0) ω` equals
 `ballHarmonicMeasure d x r z`. -/
-theorem IsIndepBrownian.map_stopped_firstExitTime_ball_eq_ballHarmonicMeasure
+theorem IsBrownianVector.map_stopped_firstExitTime_ball_eq_ballHarmonicMeasure
     {d : ℕ} [NeZero d] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W P)
+    {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
     {x : EuclideanSpace ℝ (Fin d)} {r : ℝ} (hr : 0 < r)
     {z : EuclideanSpace ℝ (Fin d)} (hz : z ∈ Metric.ball x r) :
     P.map (fun ω ↦ euclideanDisplacedProcess z W
       ((firstExitTime (euclideanDisplacedProcess z W) (Metric.ball x r) ω).untopD 0) ω) =
       ballHarmonicMeasure d x r z := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_ind, hW'_filt, hW'_cont, hW'_zero, _, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d) := euclideanDisplacedProcess z W'
@@ -1251,14 +1271,14 @@ theorem IsIndepBrownian.map_stopped_firstExitTime_ball_eq_ballHarmonicMeasure
     rw [integral_congr_ae (hF_ae_eq n)]; exact hτk_int (K₀ + n) (Nat.le_add_right K₀ n)
   exact tendsto_nhds_unique (htend_int.congr hconst_int) tendsto_const_nhds
 
-/-- **Brownian harmonic expectation on balls**: for `d ≥ 1` (`[NeZero d]`), `IsIndepBrownian W P`,
+/-- **Brownian harmonic expectation on balls**: for `d ≥ 1` (`[NeZero d]`), `IsBrownianVector W P`,
 `r > 0`, `z ∈ Metric.ball x r`, and `h` continuous on `Metric.closedBall x r` and harmonic on
 `Metric.ball x r`,
 `∫ ω, h (euclideanDisplacedProcess z W ((firstExitTime ... (Metric.ball x r) ω).untopD 0) ω) ∂P =
 h z`. -/
-theorem IsIndepBrownian.integral_stopped_ball_eq_of_harmonicOnNhd
+theorem IsBrownianVector.integral_stopped_ball_eq_of_harmonicOnNhd
     {d : ℕ} [NeZero d] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W P)
+    {W : Fin d → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W P)
     {x : EuclideanSpace ℝ (Fin d)} {r : ℝ} (hr : 0 < r)
     {z : EuclideanSpace ℝ (Fin d)} (hz : z ∈ Metric.ball x r)
     {h : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -1266,7 +1286,7 @@ theorem IsIndepBrownian.integral_stopped_ball_eq_of_harmonicOnNhd
     ∫ ω, h (euclideanDisplacedProcess z W
       ((firstExitTime (euclideanDisplacedProcess z W) (Metric.ball x r) ω).untopD 0) ω) ∂P =
       h z := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, _, hW'_filt, hW'_cont, _, _, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let X : ℝ≥0 → Ω → EuclideanSpace ℝ (Fin d) := euclideanDisplacedProcess z W'
@@ -1311,8 +1331,6 @@ theorem IsIndepBrownian.integral_stopped_ball_eq_of_harmonicOnNhd
   rw [integral_congr_ae hae_Z, ← integral_map hZ_meas.aemeasurable hh_aesm, hmap_Z]
   exact integral_ballHarmonicMeasure_eq_of_harmonicOnNhd hr hz hc hh
 
-end BallHarmonicMeasure
-
-end ProbabilityTheory
+end TauCeti.Probability
 
 end

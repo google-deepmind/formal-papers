@@ -32,6 +32,12 @@ and the complete-graph pushforward bridge to binomial random graphs.
 - `SimpleGraph.lintegral_encard_bondCluster`, `SimpleGraph.lintegral_encard_siteCluster`,
   `SimpleGraph.map_bondOpenGraph_top`: Tonelli cluster-size identities and the binomial random
   graph bridge.
+
+## References
+
+* Hesam Nikpey, Jungyeol Kim, Xingran Chen, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group
+  Testing With Correlation Under Edge-Faulty Graphs*, arXiv:2202.02467 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,13 +57,14 @@ private lemma sSup_image_unitInterval_mem_Icc (S : Set unitInterval) :
     exact ⟨le_rfl, zero_le_one⟩
   · have hI' := hI
     obtain ⟨_, ⟨q, hq, rfl⟩⟩ := hI
-    exact ⟨q.2.1.trans (le_csSup (bddAbove_Icc.mono (Subtype.coe_image_subset _ _)) ⟨q, hq, rfl⟩),
-      csSup_le hI' (by rintro _ ⟨r, _, rfl⟩; exact r.2.2)⟩
+    exact ⟨q.property.1.trans (le_csSup (bddAbove_Icc.mono
+        (Subtype.coe_image_subset _ _)) ⟨q, hq, rfl⟩),
+      csSup_le hI' (by rintro _ ⟨r, _, rfl⟩; exact r.property.2)⟩
 
 private lemma sSup_image_unitInterval_eq_one {P : unitInterval → Prop} (hP : ∀ q, P q) :
     sSup ((Subtype.val : unitInterval → ℝ) '' {q : unitInterval | P q}) = 1 := by
   rw [show (Subtype.val : unitInterval → ℝ) '' {q | P q} = Set.Icc (0 : ℝ) 1 from
-    Set.ext fun x ↦ ⟨fun ⟨q, _, hq⟩ ↦ hq ▸ q.2, fun hx ↦ ⟨⟨x, hx⟩, hP _, rfl⟩⟩,
+    Set.ext fun x ↦ ⟨fun ⟨q, _, hq⟩ ↦ hq ▸ q.property, fun hx ↦ ⟨⟨x, hx⟩, hP _, rfl⟩⟩,
     csSup_Icc zero_le_one]
 
 section BondDefinitions
@@ -232,7 +239,7 @@ theorem bddAbove_image_bondTheta_eq_zero (v : V) :
 /-- The supercritical parameter set for `bondCritProb` is bounded below by $0$. -/
 theorem bddBelow_image_bondTheta_pos (v : V) :
     BddBelow ((Subtype.val : unitInterval → ℝ) '' {q : unitInterval | 0 < G.bondTheta q v}) :=
-  ⟨0, by rintro _ ⟨q, _, rfl⟩; exact q.2.1⟩
+  ⟨0, by rintro _ ⟨q, _, rfl⟩; exact q.property.1⟩
 
 /-- For every graph $G$ and vertex $v$, $p_c^{\mathrm{bond}}(G, v) \in [0, 1]$. -/
 theorem bondCritProb_mem_Icc (v : V) : G.bondCritProb v ∈ Set.Icc (0 : ℝ) 1 :=
@@ -783,9 +790,10 @@ private lemma map_image_subtype_bernoulliHomMeasure {ι : Type*} (U : Set ι) (p
   have hmap_lift : (bernoulliHomMeasure U p).map liftCfg = bernoulliProdMeasure pU := by
     rw [← (measurePreserving_splitSetMeasurableEquiv pU U).symm.map_eq,
       show bernoulliProdMeasure (fun x : U ↦ pU x) = bernoulliHomMeasure U p by
-        rw [bernoulliHomMeasure_def]; congr 1 with x; simp [pU, x.2],
+        rw [bernoulliHomMeasure_def]; congr 1 with x; simp [pU, x.property],
       show bernoulliProdMeasure (fun y : (Uᶜ : Set ι) ↦ pU y) = Measure.dirac (fun _ ↦ false) by
-        rw [show (fun y : (Uᶜ : Set ι) ↦ pU y) = 0 by ext y; simp [pU, show (y : ι) ∉ U from y.2],
+        rw [show (fun y : (Uᶜ : Set ι) ↦ pU y) =
+            0 by ext y; simp [pU, show (y : ι) ∉ U from y.property],
           bernoulliProdMeasure_zero],
       Measure.prod_dirac _,
       Measure.map_map (splitSetMeasurableEquiv U).symm.measurable hm_pair]; rfl
@@ -839,7 +847,7 @@ theorem map_precomp_bernoulliHomMeasure {α β : Type*} {g : α → β}
   have hcomp : (fun η : β → Bool ↦ fun a : α ↦ η (g a)) = em ∘ S.domRestrict := by
     ext η a; simp [em, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply, e]; rfl
   rw [hcomp, ← Measure.map_map em.measurable
-    (Measurable.of_eval fun x : S ↦ measurable_pi_apply x.1), bernoulliHomMeasure_def,
+    (Measurable.of_eval fun x : S ↦ measurable_pi_apply x.val), bernoulliHomMeasure_def,
     map_domRestrict_bernoulliProdMeasure, bernoulliHomMeasure_def]
   exact map_piCongrLeft_bernoulliProdMeasure (fun _ : α ↦ p) e.symm
 

@@ -62,9 +62,9 @@ private lemma infVertexConductance_pos_of_connected [Nontrivial V] {c : V → V 
 
 private noncomputable def wiredConductance (c : V → V → ℝ≥0) (S : Finset V) :
     Option S → Option S → ℝ≥0
-  | some x, some y => c x.1 y.1
-  | some x, none => by classical exact ∑ᶠ y : V, if y ∉ S then c x.1 y else 0
-  | none, some y => by classical exact ∑ᶠ x : V, if x ∉ S then c x y.1 else 0
+  | some x, some y => c x.val y.val
+  | some x, none => by classical exact ∑ᶠ y : V, if y ∉ S then c x.val y else 0
+  | none, some y => by classical exact ∑ᶠ x : V, if x ∉ S then c x y.val else 0
   | none, none => 0
 
 private lemma isConductanceNetwork_wiredConductance {c : V → V → ℝ≥0}
@@ -79,36 +79,37 @@ private lemma isConductanceNetwork_wiredConductance {c : V → V → ℝ≥0}
     | some y =>
       classical
       dsimp only [wiredConductance]
-      exact finsum_congr fun x ↦ by by_cases hx : x ∈ S <;> simp [hx, hc.symm x y.1]
+      exact finsum_congr fun x ↦ by by_cases hx : x ∈ S <;> simp [hx, hc.symm x y.val]
   | some x =>
     cases v with
     | none =>
       classical
       dsimp only [wiredConductance]
-      exact finsum_congr fun y ↦ by by_cases hy : y ∈ S <;> simp [hy, hc.symm x.1 y]
-    | some y => exact hc.symm x.1 y.1
+      exact finsum_congr fun y ↦ by by_cases hy : y ∈ S <;> simp [hy, hc.symm x.val y]
+    | some y => exact hc.symm x.val y.val
 
 private lemma vertexConductance_wiredConductance_some {c : V → V → ℝ≥0}
     (hc : IsLocallyFiniteConductance c) (S : Finset V) (x : S) :
-    vertexConductance (wiredConductance c S) (some x) = infVertexConductance c x.1 := by
+    vertexConductance (wiredConductance c S) (some x) = infVertexConductance c x.val := by
   classical
   rw [vertexConductance_def, Fintype.sum_option]
-  let T : Finset V := S ∪ (hc.finite_support x.1).toFinset
-  have hsubT : Function.support (c x.1) ⊆ (T : Set V) := fun y hy ↦
-    Finset.mem_coe.mpr (Finset.mem_union_right _ ((hc.finite_support x.1).mem_toFinset.mpr hy))
-  have hnone : (wiredConductance c S (some x) none : ℝ) = ∑ y ∈ T \ S, (c x.1 y : ℝ) := by
+  let T : Finset V := S ∪ (hc.finite_support x.val).toFinset
+  have hsubT : Function.support (c x.val) ⊆ (T : Set V) := fun y hy ↦
+    Finset.mem_coe.mpr (Finset.mem_union_right _ ((hc.finite_support x.val).mem_toFinset.mpr hy))
+  have hnone : (wiredConductance c S (some x) none : ℝ) = ∑ y ∈ T \ S, (c x.val y : ℝ) := by
     dsimp only [wiredConductance]
-    have hsub_sdiff : Function.support (fun y : V ↦ if y ∉ S then c x.1 y else 0) ⊆
+    have hsub_sdiff : Function.support (fun y : V ↦ if y ∉ S then c x.val y else 0) ⊆
         ((T \ S : Finset V) : Set V) := fun y hy ↦ by
       simp only [Function.mem_support, ne_eq, ite_eq_right_iff, not_forall] at hy
       exact Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨Finset.mem_coe.mp (hsubT hy.2), hy.1⟩)
     rw [finsum_eq_sum_of_support_subset _ hsub_sdiff, NNReal.coe_sum]
     exact Finset.sum_congr rfl fun y hy ↦ by simp [(Finset.mem_sdiff.mp hy).2]
   have hsome : (∑ y : S, (wiredConductance c S (some x) (some y) : ℝ)) =
-      ∑ y ∈ S, (c x.1 y : ℝ) := by
-    dsimp only [wiredConductance]; exact Finset.sum_coe_sort S fun y ↦ (c x.1 y : ℝ)
+      ∑ y ∈ S, (c x.val y : ℝ) := by
+    dsimp only [wiredConductance]; exact Finset.sum_coe_sort S fun y ↦ (c x.val y : ℝ)
   rw [hnone, hsome, add_comm, ← Finset.sum_union disjoint_sdiff_self_right,
-    Finset.union_sdiff_of_subset Finset.subset_union_left, infVertexConductance_eq_sum c x.1 hsubT]
+    Finset.union_sdiff_of_subset Finset.subset_union_left, infVertexConductance_eq_sum c x.val
+        hsubT]
 
 private lemma networkEnergy_wired_eq_infNetworkEnergy {c : V → V → ℝ≥0}
     (hc : IsLocallyFiniteConductance c) (S : Finset V) (g : Option S → ℝ) (hg0 : g none = 0) :
@@ -130,14 +131,15 @@ private lemma networkEnergy_wired_eq_infNetworkEnergy {c : V → V → ℝ≥0}
     networkEnergy_eq_half_sum_sq]
   congr 1
   have hnone_row : ∀ x : S, (wiredConductance c S (some x) none : ℝ) =
-      ∑ y ∈ T \ S, (c x.1 y : ℝ) := fun x ↦ by
+      ∑ y ∈ T \ S, (c x.val y : ℝ) := fun x ↦ by
     dsimp only [wiredConductance]
-    have hsub : Function.support (fun y : V ↦ if y ∉ S then c x.1 y else 0) ⊆
+    have hsub : Function.support (fun y : V ↦ if y ∉ S then c x.val y else 0) ⊆
         ((T \ S : Finset V) : Set V) := fun y hy ↦ by
       simp only [Function.mem_support, ne_eq, ite_eq_right_iff, not_forall] at hy
       exact Finset.mem_coe.mpr (Finset.mem_sdiff.mpr
         ⟨Finset.mem_union_right _
-          (Finset.mem_biUnion.mpr ⟨x.1, x.2, (hc.finite_support x.1).mem_toFinset.mpr hy.2⟩), hy.1⟩)
+          (Finset.mem_biUnion.mpr ⟨x.val, x.property,
+              (hc.finite_support x.val).mem_toFinset.mpr hy.2⟩), hy.1⟩)
     rw [finsum_eq_sum_of_support_subset _ hsub, NNReal.coe_sum]
     exact Finset.sum_congr rfl fun y hy ↦ by simp [(Finset.mem_sdiff.mp hy).2]
   have hwired_expand :
@@ -151,25 +153,25 @@ private lemma networkEnergy_wired_eq_infNetworkEnergy {c : V → V → ℝ≥0}
         ∑ x ∈ T \ S, ∑ y ∈ S, (c x y : ℝ) * (f x - f y) ^ 2 := by
       rw [Finset.sum_comm]
       have hterm1 : ∀ y : S, (wiredConductance c S none (some y) : ℝ) * (g none - g (some y)) ^ 2 =
-          ∑ x ∈ T \ S, (c x y.1 : ℝ) * (f x - f y.1) ^ 2 := fun y ↦ by
+          ∑ x ∈ T \ S, (c x y.val : ℝ) * (f x - f y.val) ^ 2 := fun y ↦ by
         rw [(isConductanceNetwork_wiredConductance hc S).symm none (some y),
           hnone_row y, Finset.sum_mul]
         refine Finset.sum_congr rfl fun x hx ↦ ?_
-        rw [hc.symm y.1 x, hg0]; simp [f, (Finset.mem_sdiff.mp hx).2, y.2]
+        rw [hc.symm y.val x, hg0]; simp [f, (Finset.mem_sdiff.mp hx).2, y.property]
       calc (∑ y : S, (wiredConductance c S none (some y) : ℝ) * (g none - g (some y)) ^ 2)
-          = ∑ y : S, ∑ x ∈ T \ S, (c x y.1 : ℝ) * (f x - f y.1) ^ 2 :=
+          = ∑ y : S, ∑ x ∈ T \ S, (c x y.val : ℝ) * (f x - f y.val) ^ 2 :=
             Finset.sum_congr rfl fun y _ ↦ hterm1 y
         _ = ∑ y ∈ S, ∑ x ∈ T \ S, (c x y : ℝ) * (f x - f y) ^ 2 :=
             Finset.sum_coe_sort S fun y ↦ ∑ x ∈ T \ S, (c x y : ℝ) * (f x - f y) ^ 2
     have h2 : (∑ x : S, (wiredConductance c S (some x) none : ℝ) * (g (some x) - g none) ^ 2) =
         ∑ x ∈ S, ∑ y ∈ T \ S, (c x y : ℝ) * (f x - f y) ^ 2 := by
       have hterm2 : ∀ x : S, (wiredConductance c S (some x) none : ℝ) * (g (some x) - g none) ^ 2 =
-          ∑ y ∈ T \ S, (c x.1 y : ℝ) * (f x.1 - f y) ^ 2 := fun x ↦ by
+          ∑ y ∈ T \ S, (c x.val y : ℝ) * (f x.val - f y) ^ 2 := fun x ↦ by
         rw [hnone_row x, Finset.sum_mul]
         refine Finset.sum_congr rfl fun y hy ↦ ?_
-        rw [hg0]; simp [f, (Finset.mem_sdiff.mp hy).2, x.2]
+        rw [hg0]; simp [f, (Finset.mem_sdiff.mp hy).2, x.property]
       calc (∑ x : S, (wiredConductance c S (some x) none : ℝ) * (g (some x) - g none) ^ 2)
-          = ∑ x : S, ∑ y ∈ T \ S, (c x.1 y : ℝ) * (f x.1 - f y) ^ 2 :=
+          = ∑ x : S, ∑ y ∈ T \ S, (c x.val y : ℝ) * (f x.val - f y) ^ 2 :=
             Finset.sum_congr rfl fun x _ ↦ hterm2 x
         _ = ∑ x ∈ S, ∑ y ∈ T \ S, (c x y : ℝ) * (f x - f y) ^ 2 :=
             Finset.sum_coe_sort S fun x ↦ ∑ y ∈ T \ S, (c x y : ℝ) * (f x - f y) ^ 2
@@ -177,18 +179,18 @@ private lemma networkEnergy_wired_eq_infNetworkEnergy {c : V → V → ℝ≥0}
         (wiredConductance c S (some x) (some y) : ℝ) * (g (some x) - g (some y)) ^ 2) =
         ∑ x ∈ S, ∑ y ∈ S, (c x y : ℝ) * (f x - f y) ^ 2 := by
       have hinner3 : ∀ x : S, (∑ y : S, (wiredConductance c S (some x) (some y) : ℝ) *
-            (g (some x) - g (some y)) ^ 2) = ∑ y ∈ S, (c x.1 y : ℝ) * (f x.1 - f y) ^ 2 :=
+            (g (some x) - g (some y)) ^ 2) = ∑ y ∈ S, (c x.val y : ℝ) * (f x.val - f y) ^ 2 :=
         fun x ↦ by
           calc (∑ y : S, (wiredConductance c S (some x) (some y) : ℝ) *
                 (g (some x) - g (some y)) ^ 2)
-              = ∑ y : S, (c x.1 y.1 : ℝ) * (f x.1 - f y.1) ^ 2 :=
+              = ∑ y : S, (c x.val y.val : ℝ) * (f x.val - f y.val) ^ 2 :=
                 Finset.sum_congr rfl fun y _ ↦ by
-                  dsimp only [wiredConductance]; simp [f, x.2, y.2]
-            _ = ∑ y ∈ S, (c x.1 y : ℝ) * (f x.1 - f y) ^ 2 :=
-                Finset.sum_coe_sort S fun y ↦ (c x.1 y : ℝ) * (f x.1 - f y) ^ 2
+                  dsimp only [wiredConductance]; simp [f, x.property, y.property]
+            _ = ∑ y ∈ S, (c x.val y : ℝ) * (f x.val - f y) ^ 2 :=
+                Finset.sum_coe_sort S fun y ↦ (c x.val y : ℝ) * (f x.val - f y) ^ 2
       calc (∑ x : S, ∑ y : S,
             (wiredConductance c S (some x) (some y) : ℝ) * (g (some x) - g (some y)) ^ 2)
-          = ∑ x : S, ∑ y ∈ S, (c x.1 y : ℝ) * (f x.1 - f y) ^ 2 :=
+          = ∑ x : S, ∑ y ∈ S, (c x.val y : ℝ) * (f x.val - f y) ^ 2 :=
             Finset.sum_congr rfl fun x _ ↦ hinner3 x
         _ = ∑ x ∈ S, ∑ y ∈ S, (c x y : ℝ) * (f x - f y) ^ 2 :=
             Finset.sum_coe_sort S fun x ↦ ∑ y ∈ S, (c x y : ℝ) * (f x - f y) ^ 2
@@ -221,7 +223,7 @@ private lemma effectiveConductance_wired_eq_sInf {c : V → V → ℝ≥0}
       networkEnergy_wired_eq_infNetworkEnergy hc S g (hg0 none rfl)⟩
     by_contra hxS; exact hx (by simp [f, show x ∉ S from fun h ↦ hxS (Finset.mem_coe.mpr h)])
   · rintro ⟨f, hfa, hfsupp, rfl⟩
-    let g : Option S → ℝ := Option.elim' 0 fun x ↦ f x.1
+    let g : Option S → ℝ := Option.elim' 0 fun x ↦ f x.val
     refine ⟨g, ⟨fun u hu ↦ by subst hu; exact hfa, fun u hu ↦ by subst hu; rfl⟩, ?_⟩
     have hf_eq : (fun x : V ↦ if hx : x ∈ S then g (some ⟨x, hx⟩) else 0) = f := by
       funext x
@@ -237,7 +239,7 @@ private lemma wired_hit_target_ae [Nontrivial V] {c : V → V → ℝ≥0}
     (S : Finset V) {a : V} (ha : a ∈ S) (x : Option S) :
     let : MeasurableSpace (Option S) := ⊤
     markovChainLaw (Measure.dirac x) (conductanceKernel (wiredConductance c S))
-      {ω | hittingAfter (fun k ω ↦ ω k) ({some ⟨a, ha⟩} ∪ {none}) 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω ({some ⟨a, ha⟩} ∪ {none}) 0 ≠ ⊤} = 1 := by
   classical
   let : MeasurableSpace (Option S) := ⊤
   have : MeasurableSingletonClass (Option S) := ⟨fun _ ↦ trivial⟩
@@ -251,7 +253,7 @@ private lemma wired_hit_target_ae [Nontrivial V] {c : V → V → ℝ≥0}
       rw [Kernel.id_apply, Measure.dirac_apply' _ (show MeasurableSet A from trivial)]
       simp [A]
     | some y =>
-      obtain ⟨w⟩ := hconn.preconnected y.1 a
+      obtain ⟨w⟩ := hconn.preconnected y.val a
       let rec go {z : V} (w : (conductanceSupportGraph c).Walk z a) (hz : z ∈ S) :
           ∃ n, 0 < (κS ^ n) (some ⟨z, hz⟩) A := by
         cases w with
@@ -306,7 +308,7 @@ private lemma wired_hit_target_ae [Nontrivial V] {c : V → V → ℝ≥0}
                 (div_pos (lt_of_lt_of_le (NNReal.coe_pos.mpr hpos_zv) hnone_ge) hv_pos)
             exact lt_of_lt_of_le hpos_none
               (measure_mono (Set.singleton_subset_iff.mpr (Or.inr rfl)))
-      exact go w y.2
+      exact go w y.property
   have hae := κS.ae_hittingAfter_ne_top_of_finite (A := A) trivial hreach (Measure.dirac x)
   exact (prob_compl_eq_zero_iff (measurableSet_hittingAfter_coord_ne_top (s := A) trivial 0)).mp
     (ae_iff.mp hae)
@@ -316,10 +318,10 @@ private lemma stay_prefix_measure_eq [Countable V] [MeasurableSpace V] [Measurab
     (hconn : (conductanceSupportGraph c).Connected) (S : Finset V) {a : V} (ha : a ∈ S) (k : ℕ) :
     let : MeasurableSpace (Option S) := ⊤
     markovChainLaw (Measure.dirac a) (infConductanceKernel c)
-        {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a} =
+        {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a} =
       markovChainLaw (Measure.dirac (some ⟨a, ha⟩)) (conductanceKernel (wiredConductance c S))
         {ω : ℕ → Option S | ω 0 = some ⟨a, ha⟩ ∧
-          ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ some ⟨a, ha⟩} := by
+          ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ some ⟨a, ha⟩} := by
   classical
   let : MeasurableSpace (Option S) := ⊤
   have : MeasurableSingletonClass (Option S) := ⟨fun _ ↦ trivial⟩
@@ -329,72 +331,73 @@ private lemma stay_prefix_measure_eq [Countable V] [MeasurableSpace V] [Measurab
   let Wk : Finset (Fin (k + 1) → S) :=
     Finset.univ.filter fun w ↦ w 0 = ⟨a, ha⟩ ∧ ∀ i : Fin k, w i.succ ≠ ⟨a, ha⟩
   let BV : (Fin (k + 1) → S) → Set (ℕ → V) := fun w ↦
-    (fun ω (i : Fin (k + 1)) ↦ ω i.1) ⁻¹' {fun i ↦ (w i).1}
+    (fun ω (i : Fin (k + 1)) ↦ ω i.val) ⁻¹' {fun i ↦ (w i).val}
   let BS : (Fin (k + 1) → S) → Set (ℕ → Option S) := fun w ↦
-    (fun ω (i : Fin (k + 1)) ↦ ω i.1) ⁻¹' {fun i ↦ some (w i)}
-  have hUV : {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a} =
+    (fun ω (i : Fin (k + 1)) ↦ ω i.val) ⁻¹' {fun i ↦ some (w i)}
+  have hUV : {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a} =
       ⋃ w ∈ Wk, BV w := by
     ext ω; simp only [BV, Wk, Set.mem_iUnion, Set.mem_preimage, Set.mem_singleton_iff,
       Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨h0, hmid⟩
       let w : Fin (k + 1) → S := fun i ↦
-        Fin.cases ⟨a, ha⟩ (fun j ↦ ⟨ω (j.1 + 1), (hmid j).1⟩) i
+        Fin.cases ⟨a, ha⟩ (fun j ↦ ⟨ω (j.val + 1), (hmid j).1⟩) i
       refine ⟨w, ⟨rfl, fun i h ↦ (hmid i).2 ?_⟩, funext fun i ↦ ?_⟩
       · have := congrArg Subtype.val h; simpa [w] using this
       · cases i using Fin.cases with | zero => exact h0 | succ j => simp [w]
     · rintro ⟨w, ⟨hw0, hwmid⟩, hpre⟩
       refine ⟨by simpa [hw0] using congrFun hpre 0, fun i ↦ ?_⟩
-      have hi : ω (i.1 + 1) = (w i.succ).1 := congrFun hpre i.succ
-      exact ⟨hi ▸ (w i.succ).2, fun heq ↦ hwmid i (Subtype.ext (hi.symm.trans heq))⟩
+      have hi : ω (i.val + 1) = (w i.succ).val := congrFun hpre i.succ
+      exact ⟨hi ▸ (w i.succ).property, fun heq ↦ hwmid i (Subtype.ext (hi.symm.trans heq))⟩
   have hUS : {ω : ℕ → Option S | ω 0 = aS ∧
-      ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} = ⋃ w ∈ Wk, BS w := by
+      ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} = ⋃ w ∈ Wk, BS w := by
     ext ω; simp only [BS, Wk, Set.mem_iUnion, Set.mem_preimage, Set.mem_singleton_iff,
       Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨h0, hmid⟩
       let w : Fin (k + 1) → S := fun i ↦
-        Fin.cases ⟨a, ha⟩ (fun j ↦ Option.get (ω (j.1 + 1))
+        Fin.cases ⟨a, ha⟩ (fun j ↦ Option.get (ω (j.val + 1))
           (Option.isSome_iff_ne_none.mpr (hmid j).1)) i
       refine ⟨w, ⟨rfl, fun i h ↦ (hmid i).2 ?_⟩, funext fun i ↦ ?_⟩
       · have := congrArg some h; simpa [w] using this
       · cases i using Fin.cases with | zero => exact h0 | succ j => simp [w]
     · rintro ⟨w, ⟨hw0, hwmid⟩, hpre⟩
       refine ⟨by simpa [hw0, aS] using congrFun hpre 0, fun i ↦ ?_⟩
-      have hi : ω (i.1 + 1) = some (w i.succ) := congrFun hpre i.succ
+      have hi : ω (i.val + 1) = some (w i.succ) := congrFun hpre i.succ
       exact ⟨by simp [hi], fun heq ↦ hwmid i (Option.some.inj (hi.symm.trans heq))⟩
   have hdV : Set.PairwiseDisjoint (Wk : Set (Fin (k + 1) → S)) BV :=
     fun w₁ _ w₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun i ↦
-      Subtype.ext (congrFun ((h1 : (fun i : Fin (k + 1) ↦ ω i.1) = _).symm.trans h2) i))
+      Subtype.ext (congrFun ((h1 : (fun i : Fin (k + 1) ↦ ω i.val) = _).symm.trans h2) i))
   have hdS : Set.PairwiseDisjoint (Wk : Set (Fin (k + 1) → S)) BS :=
     fun w₁ _ w₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun i ↦
-      Option.some.inj (congrFun ((h1 : (fun i : Fin (k + 1) ↦ ω i.1) = _).symm.trans h2) i))
-  have htrans_in : ∀ x y : S, κ x.1 {y.1} = κS (some x) {some y} := fun x y ↦ by
-    have hpos : 0 < infVertexConductance c x.1 := infVertexConductance_pos_of_connected hc hconn x.1
+      Option.some.inj (congrFun ((h1 : (fun i : Fin (k + 1) ↦ ω i.val) = _).symm.trans h2) i))
+  have htrans_in : ∀ x y : S, κ x.val {y.val} = κS (some x) {some y} := fun x y ↦ by
+    have hpos : 0 < infVertexConductance c x.val :=
+        infVertexConductance_pos_of_connected hc hconn x.val
     have hposS : 0 < vertexConductance (wiredConductance c S) (some x) := by
       rwa [vertexConductance_wiredConductance_some hc S x]
     dsimp only [κ, κS]
-    rw [infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.1) hpos,
+    rw [infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.val) hpos,
       conductanceKernel_apply_singleton_of_pos hposS,
       vertexConductance_wiredConductance_some hc S x]
     rfl
   change markovChainLaw (Measure.dirac a) κ
-      {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a} =
+      {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a} =
     markovChainLaw (Measure.dirac aS) κS
-      {ω : ℕ → Option S | ω 0 = aS ∧ ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS}
+      {ω : ℕ → Option S | ω 0 = aS ∧ ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS}
   rw [hUV, hUS,
     measure_biUnion_finset hdV (fun w _ ↦ (measurableSet_singleton _).preimage (by fun_prop)),
     measure_biUnion_finset hdS (fun w _ ↦ (measurableSet_singleton _).preimage (by fun_prop))]
   refine Finset.sum_congr rfl fun w hw ↦ ?_
   have hBV : markovChainLaw (Measure.dirac a) κ (BV w) =
-      ((markovChainLaw (Measure.dirac a) κ).map fun ω (i : Fin (k + 1)) ↦ ω i.1)
-        {fun i ↦ (w i).1} := (Measure.map_apply (by fun_prop) (measurableSet_singleton _)).symm
+      ((markovChainLaw (Measure.dirac a) κ).map fun ω (i : Fin (k + 1)) ↦ ω i.val)
+        {fun i ↦ (w i).val} := (Measure.map_apply (by fun_prop) (measurableSet_singleton _)).symm
   have hBS : markovChainLaw (Measure.dirac aS) κS (BS w) =
-      ((markovChainLaw (Measure.dirac aS) κS).map fun ω (i : Fin (k + 1)) ↦ ω i.1)
+      ((markovChainLaw (Measure.dirac aS) κS).map fun ω (i : Fin (k + 1)) ↦ ω i.val)
         {fun i ↦ some (w i)} := (Measure.map_apply (by fun_prop) (measurableSet_singleton _)).symm
   rw [hBV, hBS, markovChainLaw_map_prefix_apply_singleton,
     markovChainLaw_map_prefix_apply_singleton]
-  have hw0 : (w 0).1 = a := congrArg Subtype.val (Finset.mem_filter.mp hw).2.1
+  have hw0 : (w 0).val = a := congrArg Subtype.val (Finset.mem_filter.mp hw).2.1
   have hw0S : some (w 0) = aS := congrArg some (Finset.mem_filter.mp hw).2.1
   rw [hw0, hw0S, Measure.dirac_apply' _ (measurableSet_singleton _),
     Measure.dirac_apply' _ (measurableSet_singleton _)]
@@ -406,11 +409,9 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
     (S : Finset V) {a : V} (ha : a ∈ S) :
     let : MeasurableSpace (Option S) := ⊤
     markovChainLaw (Measure.dirac a) (infConductanceKernel c)
-        {ω | hittingAfter (fun k ω ↦ ω k) (S : Set V)ᶜ 0 ω <
-          hittingAfter (fun k ω ↦ ω k) {a} 1 ω} =
+        {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1} =
       markovChainLaw (Measure.dirac (some ⟨a, ha⟩)) (conductanceKernel (wiredConductance c S))
-        {ω | hittingAfter (fun k ω ↦ ω k) {none} 0 ω <
-          hittingAfter (fun k ω ↦ ω k) {some ⟨a, ha⟩} 1 ω} := by
+        {ω | Function.hittingAfter ω {none} 0 < Function.hittingAfter ω {some ⟨a, ha⟩} 1} := by
   classical
   let : MeasurableSpace (Option S) := ⊤
   have : MeasurableSingletonClass (Option S) := ⟨fun _ ↦ trivial⟩
@@ -418,27 +419,27 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
   let κS := conductanceKernel (wiredConductance c S)
   let aS : Option S := some ⟨a, ha⟩
   let E : Set (ℕ → V) :=
-    {ω | hittingAfter (fun k ω ↦ ω k) (S : Set V)ᶜ 0 ω < hittingAfter (fun k ω ↦ ω k) {a} 1 ω}
+    {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1}
   let ES : Set (ℕ → Option S) :=
-    {ω | hittingAfter (fun k ω ↦ ω k) {none} 0 ω < hittingAfter (fun k ω ↦ ω k) {aS} 1 ω}
+    {ω | Function.hittingAfter ω {none} 0 < Function.hittingAfter ω {aS} 1}
   let Ek : ℕ → Set (ℕ → V) := fun k ↦
-    {ω | ω 0 = a ∧ (∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a) ∧ ω (k + 1) ∉ S}
+    {ω | ω 0 = a ∧ (∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a) ∧ ω (k + 1) ∉ S}
   let ESk : ℕ → Set (ℕ → Option S) := fun k ↦
-    {ω | ω 0 = aS ∧ (∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS) ∧ ω (k + 1) = none}
+    {ω | ω 0 = aS ∧ (∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS) ∧ ω (k + 1) = none}
   have hEk_meas : ∀ k, MeasurableSet (Ek k) := fun k ↦ by
     have h1 : MeasurableSet {ω : ℕ → V | ω 0 = a} :=
       (measurableSet_singleton a).preimage (measurable_pi_apply 0)
-    have h2 : MeasurableSet {ω : ℕ → V | ∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a} := by
-      rw [show {ω : ℕ → V | ∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a} =
-          ⋂ i : Fin k, (((fun ω : ℕ → V ↦ ω (i.1 + 1)) ⁻¹' (S : Set V)) ∩
-            ((fun ω : ℕ → V ↦ ω (i.1 + 1)) ⁻¹' ({a} : Set V)ᶜ)) from by ext ω; simp]
+    have h2 : MeasurableSet {ω : ℕ → V | ∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a} := by
+      rw [show {ω : ℕ → V | ∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a} =
+          ⋂ i : Fin k, (((fun ω : ℕ → V ↦ ω (i.val + 1)) ⁻¹' (S : Set V)) ∩
+            ((fun ω : ℕ → V ↦ ω (i.val + 1)) ⁻¹' ({a} : Set V)ᶜ)) from by ext ω; simp]
       exact MeasurableSet.iInter fun i ↦
-        (S.finite_toSet.countable.measurableSet.preimage (measurable_pi_apply (i.1 + 1))).inter
-          ((measurableSet_singleton a).compl.preimage (measurable_pi_apply (i.1 + 1)))
+        (S.finite_toSet.countable.measurableSet.preimage (measurable_pi_apply (i.val + 1))).inter
+          ((measurableSet_singleton a).compl.preimage (measurable_pi_apply (i.val + 1)))
     have h3 : MeasurableSet {ω : ℕ → V | ω (k + 1) ∉ S} :=
       S.finite_toSet.countable.measurableSet.compl.preimage (measurable_pi_apply (k + 1))
     have hEq : Ek k = ({ω : ℕ → V | ω 0 = a} ∩
-        {ω : ℕ → V | ∀ i : Fin k, ω (i.1 + 1) ∈ S ∧ ω (i.1 + 1) ≠ a}) ∩
+        {ω : ℕ → V | ∀ i : Fin k, ω (i.val + 1) ∈ S ∧ ω (i.val + 1) ≠ a}) ∩
         {ω : ℕ → V | ω (k + 1) ∉ S} := by
       ext ω; simp [Ek, and_assoc]
     rw [hEq]
@@ -447,18 +448,18 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
     have h1 : MeasurableSet {ω : ℕ → Option S | ω 0 = aS} :=
       (measurableSet_singleton aS).preimage (measurable_pi_apply 0)
     have h2 : MeasurableSet {ω : ℕ → Option S |
-        ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} := by
-      rw [show {ω : ℕ → Option S | ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} =
-          ⋂ i : Fin k, (((fun ω : ℕ → Option S ↦ ω (i.1 + 1)) ⁻¹' ({none} : Set (Option S))ᶜ) ∩
-            ((fun ω : ℕ → Option S ↦ ω (i.1 + 1)) ⁻¹' ({aS} : Set (Option S))ᶜ)) from by
+        ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} := by
+      rw [show {ω : ℕ → Option S | ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} =
+          ⋂ i : Fin k, (((fun ω : ℕ → Option S ↦ ω (i.val + 1)) ⁻¹' ({none} : Set (Option S))ᶜ) ∩
+            ((fun ω : ℕ → Option S ↦ ω (i.val + 1)) ⁻¹' ({aS} : Set (Option S))ᶜ)) from by
         ext ω; simp]
       exact MeasurableSet.iInter fun i ↦
-        ((measurableSet_singleton none).compl.preimage (measurable_pi_apply (i.1 + 1))).inter
-          ((measurableSet_singleton aS).compl.preimage (measurable_pi_apply (i.1 + 1)))
+        ((measurableSet_singleton none).compl.preimage (measurable_pi_apply (i.val + 1))).inter
+          ((measurableSet_singleton aS).compl.preimage (measurable_pi_apply (i.val + 1)))
     have h3 : MeasurableSet {ω : ℕ → Option S | ω (k + 1) = none} :=
       (measurableSet_singleton none).preimage (measurable_pi_apply (k + 1))
     have hEq : ESk k = ({ω : ℕ → Option S | ω 0 = aS} ∩
-        {ω : ℕ → Option S | ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS}) ∩
+        {ω : ℕ → Option S | ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS}) ∩
         {ω : ℕ → Option S | ω (k + 1) = none} := by
       ext ω; simp [ESk, and_assoc]
     rw [hEq]
@@ -468,32 +469,33 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
     simp only [E, Ek, Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · intro hlt
-      have hne : hittingAfter (fun k ω ↦ ω k) (S : Set V)ᶜ 0 ω ≠ ⊤ := ne_top_of_lt hlt
+      have hne : Function.hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := ne_top_of_lt hlt
       obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hne
       have hm_out : ω m ∉ S := by
-        have := hittingAfter_mem_set_of_ne_top hne; rwa [← hm] at this
+        have := Function.hittingAfter_mem_of_ne_top hne; rwa [← hm] at this
       have hm_pos : 0 < m := by
         rcases Nat.eq_zero_or_pos m with rfl | hp
         · exact absurd (hω0 ▸ ha) hm_out
         · exact hp
       refine ⟨m - 1, hω0, fun i ↦ ⟨?_, fun heq ↦ ?_⟩, by rwa [Nat.sub_add_cancel hm_pos]⟩
       · by_contra hnot
-        have hle := hittingAfter_le_of_mem (u := fun k (ω : ℕ → V) ↦ ω k) (s := (S : Set V)ᶜ)
-          (Nat.zero_le (i.1 + 1)) hnot
+        have hle := Function.hittingAfter_le_of_mem (f := ω) (A := (S : Set V)ᶜ)
+          (Nat.zero_le (i.val + 1)) hnot
         rw [← hm] at hle
-        have : m ≤ i.1 + 1 := WithTop.coe_le_coe.mp hle
+        have : m ≤ i.val + 1 := WithTop.coe_le_coe.mp hle
         omega
-      · have hle := hittingAfter_le_of_mem (u := fun k (ω : ℕ → V) ↦ ω k) (s := {a}) (n := 1)
-          (by omega : 1 ≤ i.1 + 1) heq
-        have hlt' : (m : WithTop ℕ) < ((i.1 + 1 : ℕ) : WithTop ℕ) := by
+      · have hle := Function.hittingAfter_le_of_mem (f := ω) (A := {a}) (t₀ := 1)
+          (by omega : 1 ≤ i.val + 1) heq
+        have hlt' : (m : WithTop ℕ) < ((i.val + 1 : ℕ) : WithTop ℕ) := by
           have hlt0 := lt_of_lt_of_le hlt hle
           rwa [← hm] at hlt0
-        have : m < i.1 + 1 := WithTop.coe_lt_coe.mp hlt'
+        have : m < i.val + 1 := WithTop.coe_lt_coe.mp hlt'
         omega
     · rintro ⟨k, -, hmid, hout⟩
-      refine lt_of_le_of_lt (hittingAfter_le_of_mem (Nat.zero_le _) hout) ?_
+      refine lt_of_le_of_lt (Function.hittingAfter_le_of_mem (Nat.zero_le _) hout) ?_
       by_contra hnot
-      obtain ⟨j, ⟨hj1, hjk⟩, hja⟩ := (hittingAfter_le_iff (i := k + 1)).mp (not_lt.mp hnot)
+      obtain ⟨j, ⟨hj1, hjk⟩, hja⟩ :=
+        (Function.hittingAfter_le_iff (t := k + 1)).mp (not_lt.mp hnot)
       rcases eq_or_lt_of_le hjk with rfl | hltj
       · exact hout (hja.symm ▸ ha)
       · exact (hmid ⟨j - 1, by omega⟩).2 (by simpa [Nat.sub_add_cancel hj1] using hja)
@@ -502,31 +504,32 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
     simp only [ES, ESk, Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · intro hlt
-      have hne : hittingAfter (fun k ω ↦ ω k) {none} 0 ω ≠ ⊤ := ne_top_of_lt hlt
+      have hne : Function.hittingAfter ω {none} 0 ≠ ⊤ := ne_top_of_lt hlt
       obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp hne
       have hm_out : ω m = none := by
-        have := hittingAfter_mem_set_of_ne_top hne; rwa [← hm] at this
+        have := Function.hittingAfter_mem_of_ne_top hne; rwa [← hm] at this
       have hm_pos : 0 < m := by
         rcases Nat.eq_zero_or_pos m with rfl | hp
         · simp [hω0, aS] at hm_out
         · exact hp
       refine ⟨m - 1, hω0, fun i ↦ ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩, by rwa [Nat.sub_add_cancel hm_pos]⟩
-      · have hle := hittingAfter_le_of_mem (u := fun k (ω : ℕ → Option S) ↦ ω k) (s := {none})
-          (Nat.zero_le (i.1 + 1)) heq
+      · have hle := Function.hittingAfter_le_of_mem (f := ω) (A := {none})
+          (Nat.zero_le (i.val + 1)) heq
         rw [← hm] at hle
-        have : m ≤ i.1 + 1 := WithTop.coe_le_coe.mp hle
+        have : m ≤ i.val + 1 := WithTop.coe_le_coe.mp hle
         omega
-      · have hle := hittingAfter_le_of_mem (u := fun k (ω : ℕ → Option S) ↦ ω k) (s := {aS})
-          (n := 1) (by omega : 1 ≤ i.1 + 1) heq
-        have hlt' : (m : WithTop ℕ) < ((i.1 + 1 : ℕ) : WithTop ℕ) := by
+      · have hle := Function.hittingAfter_le_of_mem (f := ω) (A := {aS})
+          (t₀ := 1) (by omega : 1 ≤ i.val + 1) heq
+        have hlt' : (m : WithTop ℕ) < ((i.val + 1 : ℕ) : WithTop ℕ) := by
           have hlt0 := lt_of_lt_of_le hlt hle
           rwa [← hm] at hlt0
-        have : m < i.1 + 1 := WithTop.coe_lt_coe.mp hlt'
+        have : m < i.val + 1 := WithTop.coe_lt_coe.mp hlt'
         omega
     · rintro ⟨k, -, hmid, hout⟩
-      refine lt_of_le_of_lt (hittingAfter_le_of_mem (Nat.zero_le _) hout) ?_
+      refine lt_of_le_of_lt (Function.hittingAfter_le_of_mem (Nat.zero_le _) hout) ?_
       by_contra hnot
-      obtain ⟨j, ⟨hj1, hjk⟩, hja⟩ := (hittingAfter_le_iff (i := k + 1)).mp (not_lt.mp hnot)
+      obtain ⟨j, ⟨hj1, hjk⟩, hja⟩ :=
+        (Function.hittingAfter_le_iff (t := k + 1)).mp (not_lt.mp hnot)
       rcases eq_or_lt_of_le hjk with rfl | hltj
       · simp [hout, aS] at hja
       · exact (hmid ⟨j - 1, by omega⟩).2 (by simpa [Nat.sub_add_cancel hj1] using hja)
@@ -540,12 +543,13 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
       rcases lt_or_gt_of_ne hij with hlt | hgt
       · exact ((Set.mem_ofPred_eq.mp hj).2.1 ⟨i, hlt⟩).1 (Set.mem_ofPred_eq.mp hi).2.2
       · exact ((Set.mem_ofPred_eq.mp hi).2.1 ⟨j, hgt⟩).1 (Set.mem_ofPred_eq.mp hj).2.2
-  have htrans_out : ∀ x : S, κ x.1 (S : Set V)ᶜ = κS (some x) {none} := fun x ↦ by
-    have hpos : 0 < infVertexConductance c x.1 := infVertexConductance_pos_of_connected hc hconn x.1
+  have htrans_out : ∀ x : S, κ x.val (S : Set V)ᶜ = κS (some x) {none} := fun x ↦ by
+    have hpos : 0 < infVertexConductance c x.val :=
+        infVertexConductance_pos_of_connected hc hconn x.val
     have hposS : 0 < vertexConductance (wiredConductance c S) (some x) := by
       rwa [vertexConductance_wiredConductance_some hc S x]
-    have hcompl_eq : κ x.1 (S : Set V)ᶜ = ∑' y : V, if y ∉ S then κ x.1 {y} else 0 := by
-      rw [← Measure.sum_smul_dirac (κ x.1), Measure.sum_apply_of_countable]
+    have hcompl_eq : κ x.val (S : Set V)ᶜ = ∑' y : V, if y ∉ S then κ x.val {y} else 0 := by
+      rw [← Measure.sum_smul_dirac (κ x.val), Measure.sum_apply_of_countable]
       refine tsum_congr fun y ↦ ?_
       rw [smul_apply, smul_eq_mul,
         Measure.dirac_apply' y S.finite_toSet.countable.measurableSet.compl]
@@ -554,27 +558,27 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
     dsimp only [κ, κS]
     rw [conductanceKernel_apply_singleton_of_pos hposS,
       vertexConductance_wiredConductance_some hc S x]
-    have hfin_out : (Function.support fun y : V ↦ if y ∉ S then c x.1 y else 0).Finite :=
-      (hc.finite_support x.1).subset fun y hy ↦ by
+    have hfin_out : (Function.support fun y : V ↦ if y ∉ S then c x.val y else 0).Finite :=
+      (hc.finite_support x.val).subset fun y hy ↦ by
         simp only [Function.mem_support, ne_eq, ite_eq_right_iff, not_forall] at hy; exact hy.2
     rw [tsum_eq_sum (s := hfin_out.toFinset) fun y hy ↦ by
       by_cases hyS : y ∈ S
       · simp [hyS]
       · rw [ite_eq_left_iff.mpr fun h ↦ absurd hyS h,
-          infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.1) hpos]
-        have hc0 : c x.1 y = 0 := by
+          infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.val) hpos]
+        have hc0 : c x.val y = 0 := by
           by_contra hne
           exact hy (hfin_out.mem_toFinset.mpr (by simp [Function.mem_support, hyS, hne]))
         simp [hc0]]
     have hsum_terms : (∑ y ∈ hfin_out.toFinset,
-        if y ∉ S then infConductanceKernel c x.1 {y} else 0) =
+        if y ∉ S then infConductanceKernel c x.val {y} else 0) =
         ∑ y ∈ hfin_out.toFinset, ENNReal.ofReal
-          (((if y ∉ S then c x.1 y else 0 : ℝ≥0) : ℝ) / infVertexConductance c x.1) :=
+          (((if y ∉ S then c x.val y else 0 : ℝ≥0) : ℝ) / infVertexConductance c x.val) :=
       Finset.sum_congr rfl fun y _ ↦ by
         by_cases hyS : y ∈ S
         · simp [hyS]
         · rw [ite_eq_left_iff.mpr fun h ↦ absurd hyS h, ite_eq_left_iff.mpr fun h ↦ absurd hyS h,
-            infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.1) hpos]
+            infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.val) hpos]
     rw [hsum_terms,
       ← ENNReal.ofReal_sum_of_nonneg (fun y _ ↦ div_nonneg (NNReal.coe_nonneg _) hpos.le)]
     congr 1; simp_rw [div_eq_mul_inv, ← Finset.sum_mul]
@@ -586,12 +590,12 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
     let Wk : Finset (Fin (k + 1) → S) :=
       Finset.univ.filter fun w ↦ w 0 = ⟨a, ha⟩ ∧ ∀ i : Fin k, w i.succ ≠ ⟨a, ha⟩
     let BV : (Fin (k + 1) → S) → Set (ℕ → V) := fun w ↦
-      (fun ω (i : Fin (k + 1)) ↦ ω i.1) ⁻¹' {fun i ↦ (w i).1}
+      (fun ω (i : Fin (k + 1)) ↦ ω i.val) ⁻¹' {fun i ↦ (w i).val}
     let BS : (Fin (k + 1) → S) → Set (ℕ → Option S) := fun w ↦
-      (fun ω (i : Fin (k + 1)) ↦ ω i.1) ⁻¹' {fun i ↦ some (w i)}
+      (fun ω (i : Fin (k + 1)) ↦ ω i.val) ⁻¹' {fun i ↦ some (w i)}
     have hBV_pi : ∀ w, MeasurableSet[Filtration.piLE k] (BV w) := fun w ↦ by
       rw [Filtration.piLE_eq_comap_prefix]
-      exact ⟨{fun i ↦ (w i).1}, measurableSet_singleton _, rfl⟩
+      exact ⟨{fun i ↦ (w i).val}, measurableSet_singleton _, rfl⟩
     have hBS_pi : ∀ w, MeasurableSet[Filtration.piLE k] (BS w) := fun w ↦ by
       rw [Filtration.piLE_eq_comap_prefix]
       exact ⟨{fun i ↦ some (w i)}, measurableSet_singleton _, rfl⟩
@@ -602,14 +606,14 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
       constructor
       · rintro ⟨h0, hmid, hout⟩
         let w : Fin (k + 1) → S := fun i ↦
-          Fin.cases ⟨a, ha⟩ (fun j ↦ ⟨ω (j.1 + 1), (hmid j).1⟩) i
+          Fin.cases ⟨a, ha⟩ (fun j ↦ ⟨ω (j.val + 1), (hmid j).1⟩) i
         refine ⟨w, ⟨rfl, fun i h ↦ (hmid i).2 ?_⟩, funext fun i ↦ ?_, hout⟩
         · have := congrArg Subtype.val h; simpa [w] using this
         · cases i using Fin.cases with | zero => exact h0 | succ j => simp [w]
       · rintro ⟨w, ⟨hw0, hwmid⟩, hpre, hout⟩
         refine ⟨by simpa [hw0] using congrFun hpre 0, fun i ↦ ?_, hout⟩
-        have hi : ω (i.1 + 1) = (w i.succ).1 := congrFun hpre i.succ
-        exact ⟨hi ▸ (w i.succ).2, fun heq ↦ hwmid i (Subtype.ext (hi.symm.trans heq))⟩
+        have hi : ω (i.val + 1) = (w i.succ).val := congrFun hpre i.succ
+        exact ⟨hi ▸ (w i.succ).property, fun heq ↦ hwmid i (Subtype.ext (hi.symm.trans heq))⟩
     have hESk_union :
         ESk k = ⋃ w ∈ Wk, BS w ∩ (fun ω : ℕ → Option S ↦ ω (k + 1)) ⁻¹' {none} := by
       ext ω; simp only [ESk, BS, Wk, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_preimage,
@@ -617,30 +621,30 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
       constructor
       · rintro ⟨h0, hmid, hout⟩
         let w : Fin (k + 1) → S := fun i ↦
-          Fin.cases ⟨a, ha⟩ (fun j ↦ Option.get (ω (j.1 + 1))
+          Fin.cases ⟨a, ha⟩ (fun j ↦ Option.get (ω (j.val + 1))
             (Option.isSome_iff_ne_none.mpr (hmid j).1)) i
         refine ⟨w, ⟨rfl, fun i h ↦ (hmid i).2 ?_⟩, funext fun i ↦ ?_, hout⟩
         · have := congrArg some h; simpa [w] using this
         · cases i using Fin.cases with | zero => exact h0 | succ j => simp [w]
       · rintro ⟨w, ⟨hw0, hwmid⟩, hpre, hout⟩
         refine ⟨by simpa [hw0, aS] using congrFun hpre 0, fun i ↦ ?_, hout⟩
-        have hi : ω (i.1 + 1) = some (w i.succ) := congrFun hpre i.succ
+        have hi : ω (i.val + 1) = some (w i.succ) := congrFun hpre i.succ
         exact ⟨by simp [hi], fun heq ↦ hwmid i (Option.some.inj (hi.symm.trans heq))⟩
     have hdV : Set.PairwiseDisjoint (Wk : Set (Fin (k + 1) → S))
         (fun w ↦ BV w ∩ (fun ω : ℕ → V ↦ ω (k + 1)) ⁻¹' (S : Set V)ᶜ) :=
       fun w₁ _ w₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun i ↦
-        Subtype.ext (congrFun ((h1.1 : (fun i : Fin (k + 1) ↦ ω i.1) = _).symm.trans h2.1) i))
+        Subtype.ext (congrFun ((h1.1 : (fun i : Fin (k + 1) ↦ ω i.val) = _).symm.trans h2.1) i))
     have hdS : Set.PairwiseDisjoint (Wk : Set (Fin (k + 1) → S))
         (fun w ↦ BS w ∩ (fun ω : ℕ → Option S ↦ ω (k + 1)) ⁻¹' {none}) :=
       fun w₁ _ w₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun i ↦
-        Option.some.inj (congrFun ((h1.1 : (fun i : Fin (k + 1) ↦ ω i.1) = _).symm.trans h2.1) i))
-    have htrans_in : ∀ x y : S, κ x.1 {y.1} = κS (some x) {some y} := fun x y ↦ by
-      have hpos : 0 < infVertexConductance c x.1 :=
-        infVertexConductance_pos_of_connected hc hconn x.1
+        Option.some.inj (congrFun ((h1.1 : (fun i : Fin (k + 1) ↦ ω i.val) = _).symm.trans h2.1) i))
+    have htrans_in : ∀ x y : S, κ x.val {y.val} = κS (some x) {some y} := fun x y ↦ by
+      have hpos : 0 < infVertexConductance c x.val :=
+        infVertexConductance_pos_of_connected hc hconn x.val
       have hposS : 0 < vertexConductance (wiredConductance c S) (some x) := by
         rwa [vertexConductance_wiredConductance_some hc S x]
       dsimp only [κ, κS]
-      rw [infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.1) hpos,
+      rw [infConductanceKernel_apply_singleton_of_pos (hc.finite_support x.val) hpos,
         conductanceKernel_apply_singleton_of_pos hposS,
         vertexConductance_wiredConductance_some hc S x]
       rfl
@@ -650,26 +654,27 @@ private lemma escape_prob_eq_wired [Countable V] [MeasurableSpace V] [Measurable
       measure_biUnion_finset hdS (fun w _ ↦ (Filtration.le _ k _ (hBS_pi w)).inter
         ((measurableSet_singleton none).preimage (measurable_pi_apply (k + 1))))]
     refine Finset.sum_congr rfl fun w hw ↦ ?_
-    rw [Measure.markovChainLaw_inter_preimage_eval_succ (Measure.dirac a) κ k (hBV_pi w)
+    rw [Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac a) κ k 1 (hBV_pi w)
         S.finite_toSet.countable.measurableSet.compl,
-      Measure.markovChainLaw_inter_preimage_eval_succ (Measure.dirac aS) κS k (hBS_pi w)
+      Measure.markovChainLaw_inter_preimage_eval_add (Measure.dirac aS) κS k 1 (hBS_pi w)
         (measurableSet_singleton none),
+      pow_one, pow_one,
       setLIntegral_congr_fun (Filtration.le _ k _ (hBV_pi w)) (fun ω hω ↦ by
-        rw [show ω k = (w (Fin.last k)).1 from congrFun hω (Fin.last k)]),
+        rw [show ω k = (w (Fin.last k)).val from congrFun hω (Fin.last k)]),
       setLIntegral_congr_fun (Filtration.le _ k _ (hBS_pi w)) (fun ω hω ↦ by
         rw [show ω k = some (w (Fin.last k)) from congrFun hω (Fin.last k)]),
       setLIntegral_const, setLIntegral_const, mul_comm, mul_comm (κS _ _)]
     have hBV_map : markovChainLaw (Measure.dirac a) κ (BV w) =
-        ((markovChainLaw (Measure.dirac a) κ).map fun ω (i : Fin (k + 1)) ↦ ω i.1)
-          {fun i ↦ (w i).1} :=
+        ((markovChainLaw (Measure.dirac a) κ).map fun ω (i : Fin (k + 1)) ↦ ω i.val)
+          {fun i ↦ (w i).val} :=
       (Measure.map_apply (by fun_prop) (measurableSet_singleton _)).symm
     have hBS_map : markovChainLaw (Measure.dirac aS) κS (BS w) =
-        ((markovChainLaw (Measure.dirac aS) κS).map fun ω (i : Fin (k + 1)) ↦ ω i.1)
+        ((markovChainLaw (Measure.dirac aS) κS).map fun ω (i : Fin (k + 1)) ↦ ω i.val)
           {fun i ↦ some (w i)} :=
       (Measure.map_apply (by fun_prop) (measurableSet_singleton _)).symm
     rw [hBV_map, hBS_map, markovChainLaw_map_prefix_apply_singleton,
       markovChainLaw_map_prefix_apply_singleton]
-    have hw0 : (w 0).1 = a := congrArg Subtype.val (Finset.mem_filter.mp hw).2.1
+    have hw0 : (w 0).val = a := congrArg Subtype.val (Finset.mem_filter.mp hw).2.1
     have hw0S : some (w 0) = aS := congrArg some (Finset.mem_filter.mp hw).2.1
     rw [hw0, hw0S, Measure.dirac_apply' _ (measurableSet_singleton _),
       Measure.dirac_apply' _ (measurableSet_singleton _), htrans_out]
@@ -710,22 +715,18 @@ theorem isRecurrent_infConductanceKernel_iff_effectiveConductanceInf_eq_zero
   let κ := infConductanceKernel c
   obtain ⟨S, haS, hmono, hunion⟩ := exists_exhaustion a
   let En : ℕ → Set (ℕ → V) := fun n ↦
-    {ω | hittingAfter (fun k ω ↦ ω k) (S n : Set V)ᶜ 0 ω <
-      hittingAfter (fun k ω ↦ ω k) {a} 1 ω}
-  let Esc : Set (ℕ → V) := {ω | hittingAfter (fun k ω ↦ ω k) {a} 1 ω = ⊤}
+    {ω | Function.hittingAfter ω (S n : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1}
+  let Esc : Set (ℕ → V) := {ω | Function.hittingAfter ω {a} 1 = ⊤}
   have hEn_meas : ∀ n, MeasurableSet (En n) := fun n ↦
-    measurableSet_lt
-      (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
-        (S n).finite_toSet.countable.measurableSet.compl).measurable'
-      (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1)
-        (measurableSet_singleton a)).measurable'
+    measurableSet_hittingAfter_coord_lt
+      (S n).finite_toSet.countable.measurableSet.compl (measurableSet_singleton a) 0 1
   have hEn_anti : Antitone En := fun m n hmn ω hω ↦
-    lt_of_le_of_lt (hittingAfter_apply_anti (fun k ω ↦ ω k) 0 ω
+    lt_of_le_of_lt (Function.hittingAfter_set_antitone ω 0
       (Set.compl_subset_compl.mpr (hmono hmn))) hω
   have hEsc_ae : (⋂ n : ℕ, En n) =ᵐ[markovChainLaw (Measure.dirac a) κ] Esc := by
     let FinVisit : ℕ → Set (ℕ → V) := fun n ↦
-      {ω | hittingAfter (fun k ω ↦ ω k) (S n : Set V)ᶜ 0 ω = ⊤ ∧
-        hittingAfter (fun k ω ↦ ω k) {a} 1 ω = ⊤}
+      {ω | Function.hittingAfter ω (S n : Set V)ᶜ 0 = ⊤ ∧
+        Function.hittingAfter ω {a} 1 = ⊤}
     have hFinVisit_null : ∀ n, markovChainLaw (Measure.dirac a) κ (FinVisit n) = 0 := fun n ↦ by
       let : MeasurableSpace (Option (S n)) := ⊤
       have : MeasurableSingletonClass (Option (S n)) := ⟨fun _ ↦ trivial⟩
@@ -733,22 +734,23 @@ theorem isRecurrent_infConductanceKernel_iff_effectiveConductanceInf_eq_zero
       let aS : Option (S n) := some ⟨a, haS n⟩
       have hhit := wired_hit_target_ae hc hconn (S n) (haS n)
       have hzero_S : markovChainLaw (Measure.dirac aS) κS
-          {ω | hittingAfter (fun k ω ↦ ω k) {none} 0 ω = ⊤ ∧
-            hittingAfter (fun k ω ↦ ω k) {aS} 1 ω = ⊤} = 0 := by
+          {ω | Function.hittingAfter ω {none} 0 = ⊤ ∧
+            Function.hittingAfter ω {aS} 1 = ⊤} = 0 := by
         have hB : MeasurableSet
-            {ω : ℕ → Option (S n) | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω = ⊤} := by
-          rw [show {ω : ℕ → Option (S n) | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω = ⊤} =
-              {ω | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω ≠ ⊤}ᶜ from by ext ω; simp]
+            {ω : ℕ → Option (S n) | Function.hittingAfter ω ({aS} ∪ {none}) 0 = ⊤} := by
+          rw [show {ω : ℕ → Option (S n) | Function.hittingAfter ω ({aS} ∪ {none}) 0 = ⊤} =
+              {ω | Function.hittingAfter ω ({aS} ∪ {none}) 0 ≠ ⊤}ᶜ from by ext ω; simp]
           exact (measurableSet_hittingAfter_coord_ne_top (s := {aS} ∪ {none}) trivial 0).compl
         have hae_shift :
-            ({ω : ℕ → Option (S n) | hittingAfter (fun k ω ↦ ω k) {none} 0 ω = ⊤ ∧
-              hittingAfter (fun k ω ↦ ω k) {aS} 1 ω = ⊤} : Set (ℕ → Option (S n))) =ᵐ[
+            ({ω : ℕ → Option (S n) | Function.hittingAfter ω {none} 0 = ⊤ ∧
+              Function.hittingAfter ω {aS} 1 = ⊤} : Set (ℕ → Option (S n))) =ᵐ[
             markovChainLaw (Measure.dirac aS) κS]
             ((shift (Option (S n)))^[1] ⁻¹'
-              {ω | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω = ⊤}) := by
+              {ω | Function.hittingAfter ω ({aS} ∪ {none}) 0 = ⊤}) := by
           filter_upwards [markovChainLaw_dirac_ae_apply_zero κS aS] with ω hω0
           simp only [Set.mem_preimage, Function.iterate_one, Set.mem_ofPred_eq,
-            hittingAfter_eq_top_iff, Set.mem_singleton_iff, Set.mem_union, shift_apply, not_or]
+            Function.hittingAfter_eq_top_iff, Set.mem_singleton_iff, Set.mem_union,
+            shift_apply, not_or]
           refine ⟨fun ⟨h1, h2⟩ j _ ↦ ⟨h2 (j + 1) (by omega), h1 (j + 1) (Nat.zero_le _)⟩,
             fun h ↦ ⟨fun j _ ↦ ?_, fun j hj ↦ ?_⟩⟩
           · rcases Nat.eq_zero_or_pos j with rfl | hp
@@ -760,68 +762,69 @@ theorem isRecurrent_infConductanceKernel_iff_effectiveConductanceInf_eq_zero
           Measure.markovChainLaw_eq_comp,
           Measure.bind_apply hB κS.markovChainKernel.measurable.aemeasurable]
         have hzero_y : ∀ y : Option (S n), κS.markovChainKernel y
-            {ω | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω = ⊤} = 0 := fun y ↦ by
+            {ω | Function.hittingAfter ω ({aS} ∪ {none}) 0 = ⊤} = 0 := fun y ↦ by
           rw [Kernel.markovChainKernel_apply,
-            show {ω : ℕ → Option (S n) | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω = ⊤} =
-              {ω | hittingAfter (fun k ω ↦ ω k) ({aS} ∪ {none}) 0 ω ≠ ⊤}ᶜ from by ext ω; simp,
+            show {ω : ℕ → Option (S n) | Function.hittingAfter ω ({aS} ∪ {none}) 0 = ⊤} =
+              {ω | Function.hittingAfter ω ({aS} ∪ {none}) 0 ≠ ⊤}ᶜ from by ext ω; simp,
             prob_compl_eq_zero_iff
               (measurableSet_hittingAfter_coord_ne_top (s := {aS} ∪ {none}) trivial 0)]
           exact hhit y
         simp_rw [hzero_y]; simp
       have hle_k : ∀ k : ℕ, markovChainLaw (Measure.dirac a) κ (FinVisit n) ≤
           markovChainLaw (Measure.dirac aS) κS
-            {ω | ω 0 = aS ∧ ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} := fun k ↦ by
+            {ω | ω 0 = aS ∧ ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} := fun k ↦ by
         have hsub : FinVisit n ⊆ {ω : ℕ → V | ω 0 ≠ a} ∪
-            {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.1 + 1) ∈ S n ∧ ω (i.1 + 1) ≠ a} := by
+            {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.val + 1) ∈ S n ∧ ω (i.val + 1) ≠ a} := by
           intro ω hω
           by_cases h0 : ω 0 = a
-          · refine Or.inr ⟨h0, fun i ↦ ⟨?_, hittingAfter_eq_top_iff.mp hω.2 (i.1 + 1) (by omega)⟩⟩
-            simpa using hittingAfter_eq_top_iff.mp hω.1 (i.1 + 1) (Nat.zero_le _)
+          · refine Or.inr ⟨h0, fun i ↦ ⟨?_,
+              Function.hittingAfter_eq_top_iff.mp hω.2 (i.val + 1) (by omega)⟩⟩
+            simpa using Function.hittingAfter_eq_top_iff.mp hω.1 (i.val + 1) (Nat.zero_le _)
           · exact Or.inl h0
         have hnull0 : markovChainLaw (Measure.dirac a) κ {ω : ℕ → V | ω 0 ≠ a} = 0 :=
           ae_iff.mp (markovChainLaw_dirac_ae_apply_zero κ a)
         calc markovChainLaw (Measure.dirac a) κ (FinVisit n)
             ≤ markovChainLaw (Measure.dirac a) κ ({ω : ℕ → V | ω 0 ≠ a} ∪
-                {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.1 + 1) ∈ S n ∧ ω (i.1 + 1) ≠ a}) :=
+                {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.val + 1) ∈ S n ∧ ω (i.val + 1) ≠ a}) :=
               measure_mono hsub
           _ ≤ markovChainLaw (Measure.dirac a) κ {ω : ℕ → V | ω 0 ≠ a} +
                 markovChainLaw (Measure.dirac a) κ
-                  {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.1 + 1) ∈ S n ∧ ω (i.1 + 1) ≠ a} :=
+                  {ω : ℕ → V | ω 0 = a ∧ ∀ i : Fin k, ω (i.val + 1) ∈ S n ∧ ω (i.val + 1) ≠ a} :=
               measure_union_le _ _
           _ = markovChainLaw (Measure.dirac aS) κS {ω : ℕ → Option (S n) | ω 0 = aS ∧
-                ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} := by
+                ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} := by
               rw [hnull0, zero_add, stay_prefix_measure_eq hc hconn (S n) (haS n) k]
       let Ck : ℕ → Set (ℕ → Option (S n)) := fun k ↦
-        {ω | ω 0 = aS ∧ ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS}
+        {ω | ω 0 = aS ∧ ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS}
       have hCk_meas : ∀ k, MeasurableSet (Ck k) := fun k ↦ by
         have h1 : MeasurableSet {ω : ℕ → Option (S n) | ω 0 = aS} :=
           (measurableSet_singleton aS).preimage (measurable_pi_apply 0)
         have h2 : MeasurableSet {ω : ℕ → Option (S n) |
-            ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} := by
+            ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} := by
           rw [show {ω : ℕ → Option (S n) |
-              ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} =
-              ⋂ i : Fin k, (((fun ω : ℕ → Option (S n) ↦ ω (i.1 + 1)) ⁻¹'
+              ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} =
+              ⋂ i : Fin k, (((fun ω : ℕ → Option (S n) ↦ ω (i.val + 1)) ⁻¹'
                 ({none} : Set (Option (S n)))ᶜ) ∩
-                ((fun ω : ℕ → Option (S n) ↦ ω (i.1 + 1)) ⁻¹'
+                ((fun ω : ℕ → Option (S n) ↦ ω (i.val + 1)) ⁻¹'
                 ({aS} : Set (Option (S n)))ᶜ)) from by ext ω; simp]
           exact MeasurableSet.iInter fun i ↦
-            ((measurableSet_singleton none).compl.preimage (measurable_pi_apply (i.1 + 1))).inter
-              ((measurableSet_singleton aS).compl.preimage (measurable_pi_apply (i.1 + 1)))
+            ((measurableSet_singleton none).compl.preimage (measurable_pi_apply (i.val + 1))).inter
+              ((measurableSet_singleton aS).compl.preimage (measurable_pi_apply (i.val + 1)))
         have hEq : Ck k = {ω : ℕ → Option (S n) | ω 0 = aS} ∩
-            {ω : ℕ → Option (S n) | ∀ i : Fin k, ω (i.1 + 1) ≠ none ∧ ω (i.1 + 1) ≠ aS} := by
+            {ω : ℕ → Option (S n) | ∀ i : Fin k, ω (i.val + 1) ≠ none ∧ ω (i.val + 1) ≠ aS} := by
           ext ω; simp [Ck]
         rw [hEq]
         exact h1.inter h2
       have htend := tendsto_measure_iInter_atTop (μ := markovChainLaw (Measure.dirac aS) κS)
         (fun k ↦ (hCk_meas k).nullMeasurableSet)
-        (fun j k hjk ω hω ↦ ⟨hω.1, fun i ↦ hω.2 ⟨i.1, lt_of_lt_of_le i.2 hjk⟩⟩)
+        (fun j k hjk ω hω ↦ ⟨hω.1, fun i ↦ hω.2 ⟨i.val, lt_of_lt_of_le i.isLt hjk⟩⟩)
         ⟨0, measure_ne_top _ _⟩
       have hInter_sub : (⋂ k : ℕ, Ck k) ⊆
-          {ω : ℕ → Option (S n) | hittingAfter (fun k ω ↦ ω k) {none} 0 ω = ⊤ ∧
-            hittingAfter (fun k ω ↦ ω k) {aS} 1 ω = ⊤} := fun ω hω ↦ by
+          {ω : ℕ → Option (S n) | Function.hittingAfter ω {none} 0 = ⊤ ∧
+            Function.hittingAfter ω {aS} 1 = ⊤} := fun ω hω ↦ by
         simp only [Set.mem_iInter, Ck, Set.mem_ofPred_eq] at hω
-        refine ⟨hittingAfter_eq_top_iff.mpr fun j _ ↦ ?_,
-          hittingAfter_eq_top_iff.mpr fun j hj ↦ ?_⟩
+        refine ⟨Function.hittingAfter_eq_top_iff.mpr fun j _ ↦ ?_,
+          Function.hittingAfter_eq_top_iff.mpr fun j hj ↦ ?_⟩
         · rcases Nat.eq_zero_or_pos j with rfl | hp
           · simp [(hω 0).1, aS]
           · simpa [Nat.sub_add_cancel hp] using ((hω j).2 ⟨j - 1, by omega⟩).1
@@ -846,10 +849,10 @@ theorem isRecurrent_infConductanceKernel_iff_effectiveConductanceInf_eq_zero
           simpa [hj] using this
         exact hmono hle (hN j hj)
       have hlt := hall M; rw [← hm] at hlt
-      have hne_out : hittingAfter (fun k ω ↦ ω k) (S M : Set V)ᶜ 0 ω ≠ ⊤ := ne_top_of_lt hlt
+      have hne_out : Function.hittingAfter ω (S M : Set V)ᶜ 0 ≠ ⊤ := ne_top_of_lt hlt
       obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp hne_out
       have hrout : ω r ∉ S M := by
-        have := hittingAfter_mem_set_of_ne_top hne_out; rwa [← hr] at this
+        have := Function.hittingAfter_mem_of_ne_top hne_out; rwa [← hr] at this
       exact hrout (hstay r (WithTop.coe_lt_coe.mp (hr ▸ hlt)).le)
     · intro htop n; rw [htop]; exact lt_top_iff_ne_top.mpr fun h1 ↦ hω n ⟨h1, htop⟩
   have htend_prob : Filter.Tendsto
@@ -924,10 +927,10 @@ theorem isRecurrent_infConductanceKernel_iff_effectiveConductanceInf_eq_zero
       hle_M
   have hva_pos : 0 < infVertexConductance c a := infVertexConductance_pos_of_connected hc hconn a
   have hEsc_meas : MeasurableSet Esc := by
-    rw [show Esc = {ω : ℕ → V | hittingAfter (fun k ω ↦ ω k) {a} 1 ω ≠ ⊤}ᶜ from by
+    rw [show Esc = {ω : ℕ → V | Function.hittingAfter ω {a} 1 ≠ ⊤}ᶜ from by
       ext ω; simp [Esc]]
     exact (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton a) 1).compl
-  have hEsc_compl : {ω : ℕ → V | hittingAfter (fun k ω ↦ ω k) {a} 1 ω ≠ ⊤} = Escᶜ := by
+  have hEsc_compl : {ω : ℕ → V | Function.hittingAfter ω {a} 1 ≠ ⊤} = Escᶜ := by
     ext ω; simp [Esc]
   rw [Kernel.isRecurrent_iff, hCn_lim, mul_eq_zero, or_iff_right hva_pos.ne', Measure.real,
     ENNReal.toReal_eq_zero_iff, or_iff_left (measure_ne_top _ _), hEsc_compl,

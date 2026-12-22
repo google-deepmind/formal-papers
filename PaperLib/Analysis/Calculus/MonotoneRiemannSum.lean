@@ -37,6 +37,12 @@ measure `μ` converges to the mean `∫ x, x ∂μ`.
   the mean for integrable real probability measures.
 * `MeasureTheory.midpointRiemannSum_id_Ioo_tendsto`,
   `MeasureTheory.midpointRiemannSum_dirac_quantile`: concrete non-degenerate witnesses.
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,12 +56,12 @@ namespace MeasureTheory
 /-- The `K`-point midpoint Riemann sum of `f : ℝ → ℝ` on `(0, 1)`:
 `(1 / K) * ∑ k : Fin K, f ((k + 1 / 2) / K)`. -/
 def midpointRiemannSum (f : ℝ → ℝ) (K : ℕ) : ℝ :=
-  (1 / (K : ℝ)) * ∑ k : Fin K, f (((k.1 : ℝ) + 1 / 2) / (K : ℝ))
+  (1 / (K : ℝ)) * ∑ k : Fin K, f (((k.val : ℝ) + 1 / 2) / (K : ℝ))
 
 /-- Definitional unfolding of `midpointRiemannSum`. -/
 theorem midpointRiemannSum_def (f : ℝ → ℝ) (K : ℕ) :
     midpointRiemannSum f K =
-      (1 / (K : ℝ)) * ∑ k : Fin K, f (((k.1 : ℝ) + 1 / 2) / (K : ℝ)) := rfl
+      (1 / (K : ℝ)) * ∑ k : Fin K, f (((k.val : ℝ) + 1 / 2) / (K : ℝ)) := rfl
 
 /-- The `0`-point midpoint Riemann sum vanishes. -/
 @[simp]
@@ -484,7 +490,7 @@ the mean `∫ x, x ∂μ`. -/
 theorem tendsto_midpointRiemannSum_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : Integrable id μ) :
     Tendsto
-      (fun K : ℕ ↦ (1 / (K : ℝ)) * ∑ k : Fin K, μ.quantile (((k.1 : ℝ) + 1 / 2) / (K : ℝ)))
+      (fun K : ℕ ↦ (1 / (K : ℝ)) * ∑ k : Fin K, μ.quantile (((k.val : ℝ) + 1 / 2) / (K : ℝ)))
       atTop (nhds (∫ x : ℝ, x ∂μ)) := by
   have h_int : IntegrableOn μ.quantile (Ioo (0 : ℝ) 1) :=
     (Measure.integrableOn_quantile_iff μ).mpr hμ
@@ -513,7 +519,7 @@ theorem midpointRiemannSum_id_Ioo_tendsto :
 theorem midpointRiemannSum_dirac_quantile (c : ℝ) :
     Tendsto
       (fun K : ℕ ↦
-        (1 / (K : ℝ)) * ∑ k : Fin K, (Measure.dirac c).quantile (((k.1 : ℝ) + 1 / 2) / (K : ℝ)))
+        (1 / (K : ℝ)) * ∑ k : Fin K, (Measure.dirac c).quantile (((k.val : ℝ) + 1 / 2) / (K : ℝ)))
       atTop (nhds c) := by
   have h_lim := tendsto_midpointRiemannSum_quantile (Measure.dirac c) (integrable_dirac (by simp))
   simpa using h_lim

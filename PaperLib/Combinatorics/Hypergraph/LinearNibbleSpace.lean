@@ -36,6 +36,11 @@ determinacy and overlap-degree bounds for the Lovász Local Lemma.
 ## Formalization notes
 
 None.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -390,27 +395,27 @@ theorem mem_nibbleOneNbrVerts_iff {H : UniformHypergraph k V} {v u : V} :
 /-- Hyperedges meeting `nibbleOneNbrVerts H v` (equivalently, meeting `e.erase v` for some
 `e ∈ H.incEdges v`). -/
 def nibbleDirectEdges (H : UniformHypergraph k V) (v : V) : Finset ↥H.edges :=
-  Finset.univ.filter fun e₀ : ↥H.edges ↦ ∃ e ∈ H.incEdges v, ¬ Disjoint (e.erase v) e₀.1
+  Finset.univ.filter fun e₀ : ↥H.edges ↦ ∃ e ∈ H.incEdges v, ¬ Disjoint (e.erase v) e₀.val
 
 /-- Membership characterization of `PaperLib.Combinatorics.Hypergraph.nibbleDirectEdges`. -/
 theorem mem_nibbleDirectEdges_iff {H : UniformHypergraph k V} {v : V}
     {e₀ : ↥H.edges} :
-    e₀ ∈ nibbleDirectEdges H v ↔ ∃ e ∈ H.incEdges v, ¬ Disjoint (e.erase v) e₀.1 := by
+    e₀ ∈ nibbleDirectEdges H v ↔ ∃ e ∈ H.incEdges v, ¬ Disjoint (e.erase v) e₀.val := by
   simp [nibbleDirectEdges]
 
 /-- Local coordinate support determining whether vertex `v` survives the nibble step. -/
 def nibbleSurvSupport (H : UniformHypergraph k V) (v : V) : Finset (↥H.edges ⊕ V) :=
   insert (Sum.inr v)
     ((Finset.univ.filter fun e' : ↥H.edges ↦
-      ∃ g ∈ Finset.univ.filter (fun g : ↥H.edges ↦ v ∈ g.1),
-        e' = g ∨ ¬ Disjoint g.1 e'.1).image Sum.inl)
+      ∃ g ∈ Finset.univ.filter (fun g : ↥H.edges ↦ v ∈ g.val),
+        e' = g ∨ ¬ Disjoint g.val e'.val).image Sum.inl)
 
 /-- Local coordinate support governing the degree-after-nibble event at vertex `v`. -/
 def nibbleBadSupport (H : UniformHypergraph k V) (v : V) : Finset (↥H.edges ⊕ V) :=
   insert (Sum.inr v)
     (((nibbleOneNbrVerts H v).image Sum.inr) ∪
       ((Finset.univ.filter fun e' : ↥H.edges ↦
-        ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1).image Sum.inl))
+        ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val).image Sum.inl))
 
 /-- Vertex coordinate `Sum.inr v` belongs to `nibbleBadSupport H v`. -/
 @[simp] theorem mem_nibbleBadSupport_self (H : UniformHypergraph k V) (v : V) :
@@ -431,14 +436,15 @@ theorem nibbleSurvSupport_subset_nibbleBadSupport (H : UniformHypergraph k V) (h
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he' ⊢
     rcases he' with ⟨g, hvg, hge⟩
     obtain ⟨u, hu⟩ := Finset.card_pos.mp
-      (by rw [Finset.card_erase_of_mem hvg, H.edge_card g.1 g.2]; omega)
-    exact ⟨g, mem_nibbleDirectEdges_iff.mpr ⟨g.1, mem_incEdges_iff.mpr ⟨g.2, hvg⟩,
-      Finset.not_disjoint_iff.mpr ⟨u, hu, Finset.erase_subset v g.1 hu⟩⟩, hge⟩
+      (by rw [Finset.card_erase_of_mem hvg, H.edge_card g.val g.property]; omega)
+    exact ⟨g, mem_nibbleDirectEdges_iff.mpr ⟨g.val, mem_incEdges_iff.mpr ⟨g.property, hvg⟩,
+      Finset.not_disjoint_iff.mpr ⟨u, hu, Finset.erase_subset v g.val hu⟩⟩, hge⟩
 
 private lemma mem_biUnion_nibbleMatching_iff_of_agree (H : UniformHypergraph k V)
     {f f' : ↥H.edges ⊕ V → Bool} {u : V}
-    (he : ∀ e : ↥H.edges, u ∈ e.1 → f (Sum.inl e) = f' (Sum.inl e))
-    (hconf : ∀ e f₀ : ↥H.edges, u ∈ e.1 → ¬ Disjoint e.1 f₀.1 → f (Sum.inl f₀) = f' (Sum.inl f₀)) :
+    (he : ∀ e : ↥H.edges, u ∈ e.val → f (Sum.inl e) = f' (Sum.inl e))
+    (hconf : ∀ e f₀ : ↥H.edges, u ∈ e.val → ¬ Disjoint e.val f₀.val →
+        f (Sum.inl f₀) = f' (Sum.inl f₀)) :
     u ∈ (nibbleMatching H f).biUnion id ↔ u ∈ (nibbleMatching H f').biUnion id := by
   simp only [Finset.mem_biUnion, id_eq, nibbleMatching, mem_isolatedMatching_iff]
   constructor <;> rintro ⟨e, ⟨h1, h2, h3⟩, hu⟩
@@ -453,7 +459,7 @@ theorem mem_nibbleSurvivingVertices_local [Fintype V] (H : UniformHypergraph k V
     v ∈ nibbleSurvivingVertices H f ↔ v ∈ nibbleSurvivingVertices H f' := by
   have hcoin : f (Sum.inr v) = f' (Sum.inr v) :=
     hfg (Sum.inr v) (by rw [nibbleSurvSupport]; exact Finset.mem_insert_self _ _)
-  have hmem : ∀ (e f₀ : ↥H.edges), v ∈ e.1 → (f₀ = e ∨ ¬ Disjoint e.1 f₀.1) →
+  have hmem : ∀ (e f₀ : ↥H.edges), v ∈ e.val → (f₀ = e ∨ ¬ Disjoint e.val f₀.val) →
       Sum.inl f₀ ∈ nibbleSurvSupport H v := fun e f₀ hve hor ↦ by
     rw [nibbleSurvSupport, Finset.mem_insert]
     exact Or.inr (Finset.mem_image.mpr ⟨f₀, by
@@ -481,7 +487,7 @@ theorem nibbleIncidentAfter_local [Fintype V] (H : UniformHypergraph k V) (v : V
     rw [nibbleBadSupport, Finset.mem_insert]
     exact Or.inr (Finset.mem_union_left _
       (Finset.mem_image_of_mem _ (mem_nibbleOneNbrVerts_iff.mpr ⟨e, he_inc, hu_er⟩))))
-  have hmem : ∀ (g f₀ : ↥H.edges), u ∈ g.1 → (f₀ = g ∨ ¬ Disjoint g.1 f₀.1) →
+  have hmem : ∀ (g f₀ : ↥H.edges), u ∈ g.val → (f₀ = g ∨ ¬ Disjoint g.val f₀.val) →
       Sum.inl f₀ ∈ nibbleBadSupport H v := fun g f₀ hug hor ↦ by
     rw [nibbleBadSupport, Finset.mem_insert]
     refine Or.inr (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨f₀, ?_, rfl⟩))
@@ -494,11 +500,12 @@ theorem nibbleIncidentAfter_local [Fintype V] (H : UniformHypergraph k V) (v : V
   simp only [mem_nibbleSurvivingVertices_iff, hmatch, hcoin]
 
 private lemma card_incEdgesSub_eq_degree (H : UniformHypergraph k V) (u : V) :
-    #(Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1) = H.degree u := by
-  have himg : (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1).image Subtype.val = H.incEdges u := by
+    #(Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val) = H.degree u := by
+  have himg : (Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val).image Subtype.val =
+      H.incEdges u := by
     ext x
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, mem_incEdges_iff]
-    exact ⟨fun ⟨f, hf, heq⟩ ↦ heq ▸ ⟨f.2, hf⟩, fun ⟨hx, hu⟩ ↦ ⟨⟨x, hx⟩, hu, rfl⟩⟩
+    exact ⟨fun ⟨f, hf, heq⟩ ↦ heq ▸ ⟨f.property, hf⟩, fun ⟨hx, hu⟩ ↦ ⟨⟨x, hx⟩, hu, rfl⟩⟩
   rw [← Finset.card_image_of_injective _ Subtype.val_injective, himg, degree_def]
 
 /-- Upper bound on `#(nibbleOneNbrVerts H v)` when all vertex degrees are at most `M_deg`. -/
@@ -515,7 +522,7 @@ theorem card_nibbleOneNbrVerts_le (H : UniformHypergraph k V) {M_deg : ℕ}
 /-- Upper bound on `#(nibbleDirectEdges H v)` when all vertex degrees are at most `M_deg`. -/
 theorem card_nibbleDirectEdges_le (H : UniformHypergraph k V) {M_deg : ℕ}
     (hdeg : ∀ u : V, H.degree u ≤ M_deg) (v : V) : #(nibbleDirectEdges H v) ≤ k * M_deg ^ 2 := by
-  let inc : V → Finset ↥H.edges := fun z ↦ Finset.univ.filter fun e : ↥H.edges ↦ z ∈ e.1
+  let inc : V → Finset ↥H.edges := fun z ↦ Finset.univ.filter fun e : ↥H.edges ↦ z ∈ e.val
   have hsub : nibbleDirectEdges H v ⊆ (nibbleOneNbrVerts H v).biUnion inc := fun e₀ he₀ ↦ by
     rcases mem_nibbleDirectEdges_iff.mp he₀ with ⟨e, he_inc, hnd⟩
     obtain ⟨z, hz_er, hz_e₀⟩ := Finset.not_disjoint_iff.mp hnd
@@ -541,19 +548,19 @@ private lemma incEdges_empty_of_zero_or_deg_zero (H : UniformHypergraph k V) {M_
 
 private lemma card_edgeStar_le (H : UniformHypergraph k V) {M_deg : ℕ}
     (hdeg : ∀ u : V, H.degree u ≤ M_deg) (hk1 : 1 ≤ k) (hM1 : 1 ≤ M_deg) (g : ↥H.edges) :
-    #(insert g (g.1.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1)) ≤
+    #(insert g (g.val.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val)) ≤
       2 * k * M_deg := by
-  have h2 : #(g.1.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1) ≤ k * M_deg :=
+  have h2 : #(g.val.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val) ≤ k * M_deg :=
     Finset.card_biUnion_le.trans ((Finset.sum_le_sum fun u _ ↦
       (card_incEdgesSub_eq_degree H u).le.trans (hdeg u)).trans_eq
-      (by rw [Finset.sum_const, H.edge_card g.1 g.2, smul_eq_mul]))
+      (by rw [Finset.sum_const, H.edge_card g.val g.property, smul_eq_mul]))
   have h1km : 1 ≤ k * M_deg := Nat.mul_le_mul hk1 hM1
   exact (Finset.card_insert_le _ _).trans (by rw [mul_assoc]; omega)
 
 private lemma card_nibbleBadEdges_le (H : UniformHypergraph k V) {M_deg : ℕ}
     (hdeg : ∀ u : V, H.degree u ≤ M_deg) (v : V) :
     #(Finset.univ.filter fun e' : ↥H.edges ↦
-      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1) ≤ 2 * k ^ 2 * M_deg ^ 3 := by
+      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val) ≤ 2 * k ^ 2 * M_deg ^ 3 := by
   by_cases h0 : k = 0 ∨ M_deg = 0
   · have hemp : nibbleDirectEdges H v = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e₀ he₀ ↦ by
       rcases mem_nibbleDirectEdges_iff.mp he₀ with ⟨e, he_inc, _⟩
@@ -561,9 +568,9 @@ private lemma card_nibbleBadEdges_le (H : UniformHypergraph k V) {M_deg : ℕ}
     simp [hemp]
   · push Not at h0
     let star : ↥H.edges → Finset ↥H.edges := fun g ↦
-      insert g (g.1.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1)
+      insert g (g.val.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val)
     have hsub : (Finset.univ.filter fun e' : ↥H.edges ↦
-        ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1) ⊆
+        ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val) ⊆
         (nibbleDirectEdges H v).biUnion star := fun e' he' ↦ by
       rcases (Finset.mem_filter.mp he').2 with ⟨g, hg, rfl | hnd⟩
       · exact Finset.mem_biUnion.mpr ⟨e', hg, Finset.mem_insert_self _ _⟩
@@ -587,14 +594,14 @@ theorem card_nibbleBadSupport_le (H : UniformHypergraph k V) {M_deg : ℕ}
   have h1 := Finset.card_insert_le (Sum.inr v : ↥H.edges ⊕ V)
     (((nibbleOneNbrVerts H v).image Sum.inr) ∪
       ((Finset.univ.filter fun e' : ↥H.edges ↦
-        ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1).image Sum.inl))
+        ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val).image Sum.inl))
   have h2 := Finset.card_union_le ((nibbleOneNbrVerts H v).image (Sum.inr : V → ↥H.edges ⊕ V))
     ((Finset.univ.filter fun e' : ↥H.edges ↦
-      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1).image Sum.inl)
+      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val).image Sum.inl)
   have h3 : #((nibbleOneNbrVerts H v).image (Sum.inr : V → ↥H.edges ⊕ V)) ≤ k * M_deg :=
     Finset.card_image_le.trans (card_nibbleOneNbrVerts_le H hdeg v)
   have h4 : #((Finset.univ.filter fun e' : ↥H.edges ↦
-      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1).image
+      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val).image
         (Sum.inl : ↥H.edges → ↥H.edges ⊕ V)) ≤ 2 * k ^ 2 * M_deg ^ 3 :=
     Finset.card_image_le.trans (card_nibbleBadEdges_le H hdeg v)
   omega
@@ -641,8 +648,8 @@ theorem card_filter_not_disjoint_nibbleBadSupport_le [Fintype V] (H : UniformHyp
       exact (Finset.card_le_card hsub).trans ((Finset.card_insert_le _ _).trans (by omega))
     have hrev_inl : ∀ e' : ↥H.edges, #(revSet (Sum.inl e')) ≤ 2 * k ^ 3 * M_deg ^ 2 := fun e' ↦ by
       let candG : Finset ↥H.edges :=
-        insert e' (e'.1.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.1)
-      let candE : ↥H.edges → Finset (Finset V) := fun g ↦ g.1.biUnion H.incEdges
+        insert e' (e'.val.biUnion fun u ↦ Finset.univ.filter fun e : ↥H.edges ↦ u ∈ e.val)
+      let candE : ↥H.edges → Finset (Finset V) := fun g ↦ g.val.biUnion H.incEdges
       have hsub : revSet (Sum.inl e') ⊆ (candG.biUnion candE).biUnion id := fun w hw ↦ by
         have hm := (Finset.mem_filter.mp hw).2
         rw [nibbleBadSupport, Finset.mem_insert, Finset.mem_union] at hm
@@ -666,7 +673,7 @@ theorem card_filter_not_disjoint_nibbleBadSupport_le [Fintype V] (H : UniformHyp
       have hunionE : #(candG.biUnion candE) ≤ 2 * k ^ 2 * M_deg ^ 2 :=
         Finset.card_biUnion_le.trans (((Finset.sum_le_sum fun g _ ↦ Finset.card_biUnion_le.trans
           ((Finset.sum_le_sum fun x _ ↦ degree_def H x ▸ hdeg x).trans_eq
-            (by rw [Finset.sum_const, H.edge_card g.1 g.2, smul_eq_mul]))).trans_eq
+            (by rw [Finset.sum_const, H.edge_card g.val g.property, smul_eq_mul]))).trans_eq
             (by rw [Finset.sum_const, smul_eq_mul])).trans
             ((Nat.mul_le_mul_right _ (card_edgeStar_le H hdeg hk1 hM1 e')).trans_eq (by ring)))
       have hcard_all : #((candG.biUnion candE).biUnion id) ≤ 2 * k ^ 3 * M_deg ^ 2 :=
@@ -678,7 +685,7 @@ theorem card_filter_not_disjoint_nibbleBadSupport_le [Fintype V] (H : UniformHyp
             ((Nat.mul_le_mul_right _ hunionE).trans_eq (by ring)))
       exact (Finset.card_le_card hsub).trans hcard_all
     let badE := Finset.univ.filter fun e' : ↥H.edges ↦
-      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.1 e'.1
+      ∃ g ∈ nibbleDirectEdges H v, e' = g ∨ ¬ Disjoint g.val e'.val
     have hcov : (Finset.univ.filter fun w : V ↦
         ¬ Disjoint (nibbleBadSupport H v) (nibbleBadSupport H w)) ⊆
         revSet (Sum.inr v) ∪ (nibbleOneNbrVerts H v).biUnion (fun u ↦ revSet (Sum.inr u)) ∪

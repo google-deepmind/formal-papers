@@ -35,6 +35,11 @@ and their second-variation quadratic form characterization for `Dynamics.billiar
   `Dynamics.isClosed_locallyMaxSet_in_phaseSpace`, `Dynamics.measurableSet_locallyMaxSet`:
   finite-segment billiard action, locally maximizing orbits, tridiagonal second-variation quadratic
   form characterization, invariance, relative closedness, and Borel measurability.
+
+## References
+
+* Misha Bialy, *Effective rigidity away from the boundary for centrally-symmetric billiards*,
+  arXiv:2209.12743 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -600,13 +605,13 @@ generating function `bialyMironovGenFunc h φL φR`. -/
 boundary chord, the $K - 1$ interior chords, and the right boundary chord. -/
 theorem billiardFiniteAction_pos (h : ℝ → ℝ) (φL φR : ℝ) {K : ℕ} (hK : 1 ≤ K) (x : Fin K → ℝ) :
     billiardFiniteAction h φL φR x = bialyMironovGenFunc h φL (x ⟨0, by omega⟩) +
-      (∑ i : Fin (K - 1), bialyMironovGenFunc h (x ⟨i.1, by omega⟩) (x ⟨i.1 + 1, by omega⟩)) +
+      (∑ i : Fin (K - 1), bialyMironovGenFunc h (x ⟨i.val, by omega⟩) (x ⟨i.val + 1, by omega⟩)) +
       bialyMironovGenFunc h (x ⟨K - 1, by omega⟩) φR := by
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, K = m + 1 := ⟨K - 1, by omega⟩
   change (∑ j : Fin (m + 2), bialyMironovGenFunc h
       (extendEndpoints φL φR x (Fin.castSucc j)) (extendEndpoints φL φR x j.succ)) =
     bialyMironovGenFunc h φL (x ⟨0, by omega⟩) +
-      (∑ i : Fin m, bialyMironovGenFunc h (x ⟨i.1, by omega⟩) (x ⟨i.1 + 1, by omega⟩)) +
+      (∑ i : Fin m, bialyMironovGenFunc h (x ⟨i.val, by omega⟩) (x ⟨i.val + 1, by omega⟩)) +
       bialyMironovGenFunc h (x ⟨m, by omega⟩) φR
   rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc]
   have hfirst : bialyMironovGenFunc h (extendEndpoints φL φR x (Fin.castSucc (0 : Fin (m + 2))))
@@ -623,7 +628,7 @@ theorem billiardFiniteAction_pos (h : ℝ → ℝ) (φL φR : ℝ) {K : ℕ} (hK
   have hmid : (∑ i : Fin m, bialyMironovGenFunc h
       (extendEndpoints φL φR x (Fin.castSucc (Fin.castSucc i).succ))
       (extendEndpoints φL φR x (Fin.castSucc i).succ.succ)) =
-      ∑ i : Fin m, bialyMironovGenFunc h (x ⟨i.1, by omega⟩) (x ⟨i.1 + 1, by omega⟩) :=
+      ∑ i : Fin m, bialyMironovGenFunc h (x ⟨i.val, by omega⟩) (x ⟨i.val + 1, by omega⟩) :=
     Finset.sum_congr rfl fun i _ ↦ by
       rw [castSucc_succ_eq, ← castSucc_succ_eq i, extendEndpoints_succ_castSucc,
         extendEndpoints_succ_castSucc]; rfl
@@ -666,12 +671,12 @@ $(z_{M+1}, \dots, z_{M+K})$:
 $\sum_{i=0}^{K-1} a_{M+1+i} v_i^2 + 2 \sum_{i=0}^{K-2} b_{M+1+i} v_i v_{i+1}$. -/
 noncomputable def jacobiQuadForm (h : ℝ → ℝ) (z : ℝ × ℝ) (M : ℤ) (K : ℕ) (v : Fin K → ℝ) : ℝ :=
   (∑ i : Fin K, jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2) + 2 * ∑ i : Fin (K - 1),
-    jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩
+    jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩
 
 lemma jacobiQuadForm_def (h : ℝ → ℝ) (z : ℝ × ℝ) (M : ℤ) (K : ℕ) (v : Fin K → ℝ) :
     jacobiQuadForm h z M K v = (∑ i : Fin K, jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2) +
       2 * ∑ i : Fin (K - 1),
-        jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ := rfl
+        jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ := rfl
 
 @[simp] lemma jacobiQuadForm_zero_len (h : ℝ → ℝ) (z : ℝ × ℝ) (M : ℤ) (v : Fin 0 → ℝ) :
     jacobiQuadForm h z M 0 v = 0 := by simp [jacobiQuadForm_def]
@@ -685,9 +690,9 @@ lemma jacobiQuadForm_smul (h : ℝ → ℝ) (z : ℝ × ℝ) (M : ℤ) (K : ℕ)
   have h1 : (∑ i : Fin K, jacobiDiag h z (M + 1 + (i : ℕ)) * (c * v i) ^ 2) =
       c ^ 2 * ∑ i : Fin K, jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2 := by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-  have h2 : (∑ i : Fin (K - 1), jacobiOff h z (M + 1 + (i : ℕ)) * (c * v ⟨i.1, by omega⟩) *
-        (c * v ⟨i.1 + 1, by omega⟩)) = c ^ 2 * ∑ i : Fin (K - 1),
-        jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ := by
+  have h2 : (∑ i : Fin (K - 1), jacobiOff h z (M + 1 + (i : ℕ)) * (c * v ⟨i.val, by omega⟩) *
+        (c * v ⟨i.val + 1, by omega⟩)) = c ^ 2 * ∑ i : Fin (K - 1),
+        jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ := by
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [h1, h2]; ring
 
@@ -703,18 +708,18 @@ theorem jacobiQuadForm_succ_right (h : ℝ → ℝ) (z : ℝ × ℝ) (M : ℤ) (
     rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last, Nat.cast_add,
       Nat.cast_one, show M + 1 + ((k : ℤ) + 1) = M + 2 + (k : ℤ) by ring]
   have hoff : (∑ i : Fin (k + 1),
-      jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩) =
+      jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩) =
       (∑ i : Fin k, jacobiOff h z (M + 1 + (i : ℕ)) *
-        v (Fin.castSucc ⟨i.1, by omega⟩) * v (Fin.castSucc ⟨i.1 + 1, by omega⟩)) +
+        v (Fin.castSucc ⟨i.val, by omega⟩) * v (Fin.castSucc ⟨i.val + 1, by omega⟩)) +
         jacobiOff h z (M + 1 + (k : ℤ)) * v ⟨k, by omega⟩ * v (Fin.last (k + 1)) := by
     rw [Fin.sum_univ_castSucc]; simp only [Fin.val_castSucc, Fin.val_last]; rfl
   have hlhs : jacobiQuadForm h z M (k + 2) v =
       (∑ i : Fin (k + 2), jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2) + 2 * ∑ i : Fin (k + 1),
-        jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ := rfl
+        jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ := rfl
   have hrhs : jacobiQuadForm h z M (k + 1) (fun i ↦ v (Fin.castSucc i)) =
       (∑ i : Fin (k + 1), jacobiDiag h z (M + 1 + (i : ℕ)) * v (Fin.castSucc i) ^ 2) +
         2 * ∑ i : Fin k, jacobiOff h z (M + 1 + (i : ℕ)) *
-          v (Fin.castSucc ⟨i.1, by omega⟩) * v (Fin.castSucc ⟨i.1 + 1, by omega⟩) := rfl
+          v (Fin.castSucc ⟨i.val, by omega⟩) * v (Fin.castSucc ⟨i.val + 1, by omega⟩) := rfl
   rw [hlhs, hrhs, hdiag, hoff]; ring
 
 private lemma extendEndpoints_orbit (h : ℝ → ℝ) (z : ℝ × ℝ) (M : ℤ) (K : ℕ) (j : Fin (K + 2)) :
@@ -863,7 +868,7 @@ private lemma sum_chord_second_orbit_eq_jacobiQuadForm {h : ℝ → ℝ} (hh : C
     have hs12 : (∑ j : Fin (m + 2), 2 * billiardS12 h (billiardOrbit h z (M + (j : ℕ))) *
           extendEndpoints 0 0 v (Fin.castSucc j) * extendEndpoints 0 0 v j.succ) =
         2 * ∑ i : Fin m,
-          jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ := by
+          jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ := by
       rw [Fin.sum_univ_succ, show Fin.castSucc (0 : Fin (m + 2)) = 0 from rfl, extendEndpoints_zero,
         mul_zero, zero_mul, zero_add, Fin.sum_univ_castSucc,
         show (Fin.last m).succ.succ = Fin.last (m + 2) by ext; simp,
@@ -872,11 +877,11 @@ private lemma sum_chord_second_orbit_eq_jacobiQuadForm {h : ℝ → ℝ} (hh : C
       rw [castSucc_succ_eq, ← castSucc_succ_eq i, extendEndpoints_succ_castSucc,
         extendEndpoints_succ_castSucc, show M + ((Fin.castSucc i.succ : ℕ) : ℤ) =
           M + 1 + (i : ℕ) by simp [Fin.val_castSucc, Fin.val_succ]; ring, ← jacobiOff_apply]
-      change 2 * jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, _⟩ * v ⟨i.1 + 1, _⟩ = _; ring
+      change 2 * jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, _⟩ * v ⟨i.val + 1, _⟩ = _; ring
     have hrhs : jacobiQuadForm h z M (m + 1) v =
         (∑ i : Fin (m + 1), jacobiDiag h z (M + 1 + (i : ℕ)) * v i ^ 2) +
           2 * ∑ i : Fin m,
-            jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩ := rfl
+            jacobiOff h z (M + 1 + (i : ℕ)) * v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩ := rfl
     have hdiag_sum : (∑ i : Fin (m + 1),
           billiardS11 h (billiardOrbit h z (M + 1 + (i : ℕ))) * v i ^ 2) +
         (∑ i : Fin (m + 1),
@@ -1016,7 +1021,7 @@ theorem jacobiQuadForm_neg_of_forall_nonpos {h : ℝ → ℝ} (hh : ContDiff ℝ
         let w : Fin (k + 2) → ℝ := fun r ↦ if hr : (r : ℕ) < k + 1 then u ⟨r, hr⟩ else t
         have hw_le := hnonpos N (k + 2) w; rw [jacobiQuadForm_succ_right] at hw_le
         have hinit : (fun i : Fin (k + 1) ↦ w (Fin.castSucc i)) = u := by
-          ext i; dsimp only [w]; split_ifs with hr <;> [rfl; exact absurd i.2 hr]
+          ext i; dsimp only [w]; split_ifs with hr <;> [rfl; exact absurd i.isLt hr]
         have hwk : w ⟨k, by omega⟩ = u (Fin.last k) := by simp [w]; rfl
         have hwlast : w (Fin.last (k + 1)) = t := by simp [w]
         rwa [hinit, hwk, hwlast, hu0, zero_add] at hw_le
@@ -1317,11 +1322,11 @@ theorem isClosed_locallyMaxSet_in_phaseSpace {h : ℝ → ℝ} (hh : ContDiff �
         ((continuousOn_billiardS11 hh hρ).comp (horb_cont _) (horb_mem _))).mul continuousOn_const
     have hc_off : ∀ i : Fin (K - 1), ContinuousOn (fun z ↦
         billiardS12 h (billiardOrbit h z (M + 1 + (i : ℕ))) *
-          v ⟨i.1, by omega⟩ * v ⟨i.1 + 1, by omega⟩) U := fun i ↦
+          v ⟨i.val, by omega⟩ * v ⟨i.val + 1, by omega⟩) U := fun i ↦
       (((continuousOn_billiardS12 hh hρ).comp (horb_cont _) (horb_mem _)).mul
         continuousOn_const).mul continuousOn_const
     fun_prop
-  set S_sub : Set U := ⋂ (M : ℤ) (K : ℕ) (v : Fin K → ℝ), {x : U | jacobiQuadForm h x.1 M K v ≤ 0}
+  set S_sub : Set U := ⋂ (M : ℤ) (K : ℕ) (v : Fin K → ℝ), {x : U | jacobiQuadForm h x.val M K v ≤ 0}
   have hS_closed : IsClosed S_sub := isClosed_iInter fun M ↦ isClosed_iInter fun K ↦
     isClosed_iInter fun v ↦
       isClosed_Iic.preimage (continuousOn_iff_continuous_domRestrict.mp (hcont_Q M K v))

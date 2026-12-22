@@ -44,6 +44,11 @@ the induced `L²` variance bound, partition and uniform-block Martonizability br
   `ProbabilityTheory.exists_nontrivial_martonCoupling_with_offdiag_pos`,
   `ProbabilityTheory.exists_not_hamming_bounded_differences`: product, dependent, and negative
   witnesses.
+
+## References
+
+* Milind Nakul, Vidya Muthukumar, Ashwin Pananjady, *Next-token functional estimation*,
+  arXiv:2609.19529 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,10 +69,10 @@ section CoordSplitting
 variable {n : ℕ} (α : Fin n → Type u)
 
 /-- Coordinates of `∀ i : Fin n, α i` strictly before cut `k : ℕ`. -/
-abbrev CoordPrefix (k : ℕ) : Type u := ∀ i : {j : Fin n // j.1 < k}, α i.1
+abbrev CoordPrefix (k : ℕ) : Type u := ∀ i : {j : Fin n // j.val < k}, α i.val
 
 /-- Coordinates of `∀ i : Fin n, α i` from cut `k : ℕ` onward. -/
-abbrev CoordSuffix (k : ℕ) : Type u := ∀ i : {j : Fin n // k ≤ j.1}, α i.1
+abbrev CoordSuffix (k : ℕ) : Type u := ∀ i : {j : Fin n // k ≤ j.val}, α i.val
 
 private def castByEq {α : Fin n → Type u} {i j : Fin n} (h : i = j) (a : α j) : α i :=
   h ▸ a
@@ -77,47 +82,47 @@ private lemma castByEq_rfl {α : Fin n → Type u} {i : Fin n} (h : i = i) (a : 
     castByEq h a = a := rfl
 
 /-- Projection onto the prefix of coordinates with index strictly less than `k`. -/
-def splitPrefixProj (k : ℕ) (x : ∀ i, α i) : CoordPrefix α k := fun i ↦ x i.1
+def splitPrefixProj (k : ℕ) (x : ∀ i, α i) : CoordPrefix α k := fun i ↦ x i.val
 
 @[simp]
-lemma splitPrefixProj_apply (k : ℕ) (x : ∀ i, α i) (i : {j : Fin n // j.1 < k}) :
-    splitPrefixProj α k x i = x i.1 := by rfl
+lemma splitPrefixProj_apply (k : ℕ) (x : ∀ i, α i) (i : {j : Fin n // j.val < k}) :
+    splitPrefixProj α k x i = x i.val := by rfl
 
 /-- Projection onto the suffix of coordinates with index at least `k`. -/
-def splitSuffixProj (k : ℕ) (x : ∀ i, α i) : CoordSuffix α k := fun i ↦ x i.1
+def splitSuffixProj (k : ℕ) (x : ∀ i, α i) : CoordSuffix α k := fun i ↦ x i.val
 
 @[simp]
-lemma splitSuffixProj_apply (k : ℕ) (x : ∀ i, α i) (i : {j : Fin n // k ≤ j.1}) :
-    splitSuffixProj α k x i = x i.1 := by rfl
+lemma splitSuffixProj_apply (k : ℕ) (x : ∀ i, α i) (i : {j : Fin n // k ≤ j.val}) :
+    splitSuffixProj α k x i = x i.val := by rfl
 
 /-- Gluing a prefix before `k` and a suffix from `k` onward into a full tuple on `Fin n`. -/
 def coordJoin (k : ℕ) (p : CoordPrefix α k) (s : CoordSuffix α k) : ∀ i, α i :=
-  fun i ↦ if hi : i.1 < k then p ⟨i, hi⟩ else s ⟨i, Nat.le_of_not_lt hi⟩
+  fun i ↦ if hi : i.val < k then p ⟨i, hi⟩ else s ⟨i, Nat.le_of_not_lt hi⟩
 
 @[simp]
 lemma coordJoin_apply_lt {k : ℕ} (p : CoordPrefix α k) (s : CoordSuffix α k)
-    {i : Fin n} (hi : i.1 < k) : coordJoin α k p s i = p ⟨i, hi⟩ := by
+    {i : Fin n} (hi : i.val < k) : coordJoin α k p s i = p ⟨i, hi⟩ := by
   dsimp [coordJoin]; split_ifs; rfl
 
 @[simp]
 lemma coordJoin_apply_ge {k : ℕ} (p : CoordPrefix α k) (s : CoordSuffix α k)
-    {i : Fin n} (hi : k ≤ i.1) : coordJoin α k p s i = s ⟨i, hi⟩ := by
+    {i : Fin n} (hi : k ≤ i.val) : coordJoin α k p s i = s ⟨i, hi⟩ := by
   dsimp [coordJoin]; split_ifs <;> first | rfl | omega
 
 /-- Extending a prefix before `k` by the value `a : α k` at coordinate `k`. -/
-def coordPrefixSnoc (k : Fin n) (p : CoordPrefix α k.1) (a : α k) : CoordPrefix α (k.1 + 1) :=
-  fun i ↦ if hi : i.1.1 < k.1 then p ⟨i.1, hi⟩
-    else castByEq (Fin.ext (by have := i.2; omega)) a
+def coordPrefixSnoc (k : Fin n) (p : CoordPrefix α k.val) (a : α k) : CoordPrefix α (k.val + 1) :=
+  fun i ↦ if hi : i.val.val < k.val then p ⟨i.val, hi⟩
+    else castByEq (Fin.ext (by have := i.property; omega)) a
 
 @[simp]
-lemma coordPrefixSnoc_apply_lt (k : Fin n) (p : CoordPrefix α k.1) (a : α k)
-    {j : Fin n} (hj : j.1 < k.1) :
+lemma coordPrefixSnoc_apply_lt (k : Fin n) (p : CoordPrefix α k.val) (a : α k)
+    {j : Fin n} (hj : j.val < k.val) :
     coordPrefixSnoc α k p a ⟨j, Nat.lt_succ_of_lt hj⟩ = p ⟨j, hj⟩ := by
   dsimp [coordPrefixSnoc]; split_ifs; rfl
 
 @[simp]
-lemma coordPrefixSnoc_apply_self (k : Fin n) (p : CoordPrefix α k.1) (a : α k) :
-    coordPrefixSnoc α k p a ⟨k, Nat.lt_succ_self k.1⟩ = a := by
+lemma coordPrefixSnoc_apply_self (k : Fin n) (p : CoordPrefix α k.val) (a : α k) :
+    coordPrefixSnoc α k p a ⟨k, Nat.lt_succ_self k.val⟩ = a := by
   simp [coordPrefixSnoc]
 
 variable [∀ i, MeasurableSpace (α i)]
@@ -126,18 +131,18 @@ variable [∀ i, MeasurableSpace (α i)]
 def coordSplitEquiv (k : ℕ) : (∀ i, α i) ≃ᵐ CoordPrefix α k × CoordSuffix α k where
   toFun x := (splitPrefixProj α k x, splitSuffixProj α k x)
   invFun q := coordJoin α k q.1 q.2
-  left_inv x := funext fun i ↦ by by_cases hi : i.1 < k <;> simp [hi, Nat.le_of_not_lt]
+  left_inv x := funext fun i ↦ by by_cases hi : i.val < k <;> simp [hi, Nat.le_of_not_lt]
   right_inv q := Prod.ext (funext fun ⟨i, hi⟩ ↦ by simp [hi]) (funext fun ⟨i, hi⟩ ↦ by simp [hi])
   measurable_toFun :=
     (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _).prodMk
       (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
   measurable_invFun := measurable_pi_iff.mpr fun i ↦ by
     change Measurable (fun q : CoordPrefix α k × CoordSuffix α k ↦ coordJoin α k q.1 q.2 i)
-    by_cases hi : i.1 < k
+    by_cases hi : i.val < k
     · have hfn : (fun q : CoordPrefix α k × CoordSuffix α k ↦ coordJoin α k q.1 q.2 i) =
           fun q ↦ q.1 ⟨i, hi⟩ := funext fun q ↦ coordJoin_apply_lt α q.1 q.2 hi
       rw [hfn]; exact Measurable.comp (measurable_pi_apply _) measurable_fst
-    · have hge : k ≤ i.1 := Nat.le_of_not_lt hi
+    · have hge : k ≤ i.val := Nat.le_of_not_lt hi
       have hfn : (fun q : CoordPrefix α k × CoordSuffix α k ↦ coordJoin α k q.1 q.2 i) =
           fun q ↦ q.2 ⟨i, hge⟩ := funext fun q ↦ coordJoin_apply_ge α q.1 q.2 hge
       rw [hfn]; exact Measurable.comp (measurable_pi_apply _) measurable_snd
@@ -151,20 +156,20 @@ lemma coordSplitEquiv_symm_apply (k : ℕ) (q : CoordPrefix α k × CoordSuffix 
     (coordSplitEquiv α k).symm q = coordJoin α k q.1 q.2 := by rfl
 
 /-- Measurable equivalence identifying `CoordPrefix α (k + 1)` with `CoordPrefix α k × α k`. -/
-def coordPrefixSuccEquiv (k : Fin n) : CoordPrefix α (k.1 + 1) ≃ᵐ CoordPrefix α k.1 × α k where
-  toFun q := (fun i ↦ q ⟨i.1, Nat.lt_succ_of_lt i.2⟩, q ⟨k, Nat.lt_succ_self k.1⟩)
+def coordPrefixSuccEquiv (k : Fin n) : CoordPrefix α (k.val + 1) ≃ᵐ CoordPrefix α k.val × α k where
+  toFun q := (fun i ↦ q ⟨i.val, Nat.lt_succ_of_lt i.property⟩, q ⟨k, Nat.lt_succ_self k.val⟩)
   invFun p := coordPrefixSnoc α k p.1 p.2
   left_inv q := funext fun ⟨i, hi⟩ ↦ by
-    by_cases h : i.1 < k.1
+    by_cases h : i.val < k.val
     · simp [h]
     · obtain rfl : i = k := Fin.ext (by omega); simp
   right_inv p := Prod.ext (funext fun ⟨i, hi⟩ ↦ by simp [hi]) (by simp)
   measurable_toFun :=
     (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _).prodMk (measurable_pi_apply _)
   measurable_invFun := measurable_pi_iff.mpr fun ⟨i, hi⟩ ↦ by
-    change Measurable (fun p : CoordPrefix α k.1 × α k ↦ coordPrefixSnoc α k p.1 p.2 ⟨i, hi⟩)
-    by_cases h : i.1 < k.1
-    · have hfn : (fun p : CoordPrefix α k.1 × α k ↦ coordPrefixSnoc α k p.1 p.2 ⟨i, hi⟩) =
+    change Measurable (fun p : CoordPrefix α k.val × α k ↦ coordPrefixSnoc α k p.1 p.2 ⟨i, hi⟩)
+    by_cases h : i.val < k.val
+    · have hfn : (fun p : CoordPrefix α k.val × α k ↦ coordPrefixSnoc α k p.1 p.2 ⟨i, hi⟩) =
           fun p ↦ p.1 ⟨i, h⟩ := funext fun p ↦ coordPrefixSnoc_apply_lt α k p.1 p.2 h
       rw [hfn]; exact Measurable.comp (measurable_pi_apply _) measurable_fst
     · have hik : i = k := Fin.ext (by omega)
@@ -173,11 +178,11 @@ def coordPrefixSuccEquiv (k : Fin n) : CoordPrefix α (k.1 + 1) ≃ᵐ CoordPref
       ext p; exact coordPrefixSnoc_apply_self α _ p.1 p.2
 
 @[simp]
-lemma coordPrefixSuccEquiv_symm_apply (k : Fin n) (p : CoordPrefix α k.1) (a : α k) :
+lemma coordPrefixSuccEquiv_symm_apply (k : Fin n) (p : CoordPrefix α k.val) (a : α k) :
     (coordPrefixSuccEquiv α k).symm (p, a) = coordPrefixSnoc α k p a := by rfl
 
 private lemma measurable_coordPrefixSnoc (k : Fin n) :
-    Measurable (fun p : CoordPrefix α k.1 × α k ↦ coordPrefixSnoc α k p.1 p.2) :=
+    Measurable (fun p : CoordPrefix α k.val × α k ↦ coordPrefixSnoc α k p.1 p.2) :=
   (coordPrefixSuccEquiv α k).symm.measurable
 
 section Partition
@@ -185,24 +190,24 @@ section Partition
 variable {m : ℕ} (part : Fin n → Fin m)
 
 /-- The slice of `α` restricted to coordinates assigned to block `b : Fin m` by `part`. -/
-abbrev BlockSlice (b : Fin m) : Type u := ∀ i : {i : Fin n // part i = b}, α i.1
+abbrev BlockSlice (b : Fin m) : Type u := ∀ i : {i : Fin n // part i = b}, α i.val
 
 /-- Canonical measurable equivalence rearranging `∀ i : Fin n, α i` into blocks
 `∀ b : Fin m, BlockSlice α part b` along a partition map `part : Fin n → Fin m`. -/
 def coordPartitionEquiv : (∀ i, α i) ≃ᵐ ∀ b : Fin m, BlockSlice α part b where
-  toFun x b i := x i.1
+  toFun x b i := x i.val
   invFun u i := u (part i) ⟨i, rfl⟩
   left_inv x := funext fun _ ↦ rfl
   right_inv u := funext fun b ↦ funext fun ⟨i, hi⟩ ↦ by subst hi; rfl
   measurable_toFun := measurable_pi_iff.mpr fun b ↦
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   measurable_invFun := measurable_pi_iff.mpr fun i ↦
     (measurable_pi_apply (⟨i, rfl⟩ : {j : Fin n // part j = part i})).comp
       (measurable_pi_apply (part i))
 
 @[simp]
 lemma coordPartitionEquiv_apply (x : ∀ i, α i) (b : Fin m) (i : {i : Fin n // part i = b}) :
-    coordPartitionEquiv α part x b i = x i.1 := by rfl
+    coordPartitionEquiv α part x b i = x i.val := by rfl
 
 @[simp]
 lemma coordPartitionEquiv_symm_apply (u : ∀ b : Fin m, BlockSlice α part b) (i : Fin n) :
@@ -223,24 +228,24 @@ lemma uniformBlockCount_def (n s : ℕ) : uniformBlockCount n s = (n + s - 1) / 
 /-- Partition map sending index `i : Fin n` to its contiguous block `⌊i / s⌋` of size at most
 `s`. -/
 def uniformBlockPart {n s : ℕ} (hs : 0 < s) (i : Fin n) : Fin (uniformBlockCount n s) :=
-  ⟨i.1 / s, by
+  ⟨i.val / s, by
     rw [uniformBlockCount_def, show n + s - 1 = n - 1 + s by have := i.isLt; omega,
       Nat.add_div_right _ hs]
     exact Nat.lt_succ_of_le (Nat.div_le_div_right (Nat.le_pred_of_lt i.isLt))⟩
 
 @[simp]
 lemma uniformBlockPart_val {n s : ℕ} (hs : 0 < s) (i : Fin n) :
-    (uniformBlockPart hs i).1 = i.1 / s := by rfl
+    (uniformBlockPart hs i).val = i.val / s := by rfl
 
 lemma card_fiber_uniformBlockPart_le {n s : ℕ} (hs : 0 < s) (b : Fin (uniformBlockCount n s)) :
     Fintype.card {i : Fin n // uniformBlockPart hs i = b} ≤ s := by
   have hinj : Function.Injective (fun i : {i : Fin n // uniformBlockPart hs i = b} ↦
-      (⟨i.1.1 % s, Nat.mod_lt _ hs⟩ : Fin s)) := by
+      (⟨i.val.val % s, Nat.mod_lt _ hs⟩ : Fin s)) := by
     rintro ⟨i, hi⟩ ⟨j, hj⟩ hij
-    have hmod : i.1 % s = j.1 % s := congrArg Fin.val hij
-    have hdiv : i.1 / s = j.1 / s := (congrArg Fin.val hi).trans (congrArg Fin.val hj).symm
-    exact Subtype.ext (Fin.ext ((Nat.div_add_mod i.1 s).symm.trans
-      (by rw [hdiv, hmod]; exact Nat.div_add_mod j.1 s)))
+    have hmod : i.val % s = j.val % s := congrArg Fin.val hij
+    have hdiv : i.val / s = j.val / s := (congrArg Fin.val hi).trans (congrArg Fin.val hj).symm
+    exact Subtype.ext (Fin.ext ((Nat.div_add_mod i.val s).symm.trans
+      (by rw [hdiv, hmod]; exact Nat.div_add_mod j.val s)))
   simpa using Fintype.card_le_of_injective _ hinj
 
 lemma sum_card_fiber_uniformBlockPart {n s : ℕ} (hs : 0 < s) :
@@ -256,14 +261,14 @@ lemma sum_card_fiber_uniformBlockPart {n s : ℕ} (hs : 0 < s) :
 
 /-- Block-summed bounded-difference vector `C_b(c) = ∑_{part i = b} c i`. -/
 def blockBoundSum {n m : ℕ} (part : Fin n → Fin m) (c : Fin n → ℝ) (b : Fin m) : ℝ :=
-  ∑ i : {i : Fin n // part i = b}, c i.1
+  ∑ i : {i : Fin n // part i = b}, c i.val
 
 lemma blockBoundSum_def {n m : ℕ} (part : Fin n → Fin m) (c : Fin n → ℝ) (b : Fin m) :
-    blockBoundSum part c b = ∑ i : {i : Fin n // part i = b}, c i.1 := by rfl
+    blockBoundSum part c b = ∑ i : {i : Fin n // part i = b}, c i.val := by rfl
 
 lemma blockBoundSum_nonneg {n m : ℕ} (part : Fin n → Fin m) {c : Fin n → ℝ}
     (hc : ∀ i, 0 ≤ c i) (b : Fin m) : 0 ≤ blockBoundSum part c b :=
-  Finset.sum_nonneg fun i _ ↦ hc i.1
+  Finset.sum_nonneg fun i _ ↦ hc i.val
 
 lemma blockBoundSum_const {n m : ℕ} (part : Fin n → Fin m) (a : ℝ) (b : Fin m) :
     blockBoundSum part (fun _ ↦ a) b = (Fintype.card {i : Fin n // part i = b} : ℝ) * a := by
@@ -313,12 +318,12 @@ is bounded by `mixingMatrix k j`. -/
 structure MartonCoupling {n : ℕ} {α : Fin n → Type u} [∀ i, MeasurableSpace (α i)]
     (μ : Measure (∀ i, α i)) where
   /-- Regular conditional law of coordinates `≥ k` given coordinates `< k`. -/
-  condSuffix : ∀ k : Fin (n + 1), Kernel (CoordPrefix α k.1) (CoordSuffix α k.1)
+  condSuffix : ∀ k : Fin (n + 1), Kernel (CoordPrefix α k.val) (CoordSuffix α k.val)
   /-- Every conditional suffix kernel is a Markov kernel. -/
   isMarkovKernel_condSuffix : ∀ k, IsMarkovKernel (condSuffix k)
   /-- Disintegration identity linking `μ` to the prefix marginal and conditional suffix kernel. -/
   disintegrate : ∀ k : Fin (n + 1),
-    μ.map (coordSplitEquiv α k.1) = (μ.map (splitPrefixProj α k.1)) ⊗ₘ (condSuffix k)
+    μ.map (coordSplitEquiv α k.val) = (μ.map (splitPrefixProj α k.val)) ⊗ₘ (condSuffix k)
   /-- Upper-triangular mixing matrix with unit diagonal. -/
   mixingMatrix : Matrix (Fin n) (Fin n) ℝ
   /-- All entries of `mixingMatrix` are nonnegative. -/
@@ -328,8 +333,8 @@ structure MartonCoupling {n : ℕ} {α : Fin n → Type u} [∀ i, MeasurableSpa
   /-- Strict lower-triangular entries of `mixingMatrix` vanish. -/
   mixingMatrix_lower : ∀ i j, j < i → mixingMatrix i j = 0
   /-- Existence of conditional suffix couplings realizing the matrix bounds `mixingMatrix k j`. -/
-  coupling_exists : ∀ (k : Fin n) (p : CoordPrefix α k.1) (a b : α k),
-    ∃ ϖ : Measure (CoordSuffix α (k.1 + 1) × CoordSuffix α (k.1 + 1)),
+  coupling_exists : ∀ (k : Fin n) (p : CoordPrefix α k.val) (a b : α k),
+    ∃ ϖ : Measure (CoordSuffix α (k.val + 1) × CoordSuffix α (k.val + 1)),
       TauCeti.IsCoupling ϖ (condSuffix k.succ (coordPrefixSnoc α k p a))
         (condSuffix k.succ (coordPrefixSnoc α k p b)) ∧
       ∀ (j : Fin n) (hkj : k < j),
@@ -370,25 +375,26 @@ def MartonCoupling.ofCondKernelCouplings {n : ℕ} {α : Fin n → Type u}
     (hΓ_nonneg : ∀ i j, 0 ≤ Γ i j)
     (hΓ_diag : ∀ i, Γ i i = 1)
     (hΓ_lower : ∀ i j, j < i → Γ i j = 0)
-    (hcoup : ∀ (k : Fin n) (p : CoordPrefix α k.1) (a b : α k),
-      let _ : Nonempty (CoordSuffix α (k.1 + 1)) :=
-        ⟨fun i ↦ Classical.choice (nonempty_of_isProbabilityMeasure (μ.map (fun x ↦ x i.1)))⟩
-      ∃ ϖ : Measure (CoordSuffix α (k.1 + 1) × CoordSuffix α (k.1 + 1)),
+    (hcoup : ∀ (k : Fin n) (p : CoordPrefix α k.val) (a b : α k),
+      let _ : Nonempty (CoordSuffix α (k.val + 1)) :=
+        ⟨fun i ↦ Classical.choice (nonempty_of_isProbabilityMeasure (μ.map (fun x ↦ x i.val)))⟩
+      ∃ ϖ : Measure (CoordSuffix α (k.val + 1) × CoordSuffix α (k.val + 1)),
         TauCeti.IsCoupling ϖ
-          ((μ.map (coordSplitEquiv α (k.1 + 1))).condKernel (coordPrefixSnoc α k p a))
-          ((μ.map (coordSplitEquiv α (k.1 + 1))).condKernel (coordPrefixSnoc α k p b)) ∧
+          ((μ.map (coordSplitEquiv α (k.val + 1))).condKernel (coordPrefixSnoc α k p a))
+          ((μ.map (coordSplitEquiv α (k.val + 1))).condKernel (coordPrefixSnoc α k p b)) ∧
         ∀ (j : Fin n) (hkj : k < j),
           ϖ {q | q.1 ⟨j, Nat.succ_le_of_lt hkj⟩ ≠ q.2 ⟨j, Nat.succ_le_of_lt hkj⟩} ≤
             ENNReal.ofReal (Γ k j)) :
     MartonCoupling μ :=
   let hne_coord : ∀ i : Fin n, Nonempty (α i) := fun i ↦
     nonempty_of_isProbabilityMeasure (μ.map fun x ↦ x i)
-  let _ : ∀ m : ℕ, Nonempty (CoordSuffix α m) := fun _ ↦ ⟨fun i ↦ Classical.choice (hne_coord i.1)⟩
-  { condSuffix := fun k ↦ (μ.map (coordSplitEquiv α k.1)).condKernel
+  let _ : ∀ m : ℕ, Nonempty (CoordSuffix α m) :=
+      fun _ ↦ ⟨fun i ↦ Classical.choice (hne_coord i.val)⟩
+  { condSuffix := fun k ↦ (μ.map (coordSplitEquiv α k.val)).condKernel
     isMarkovKernel_condSuffix := fun _ ↦ inferInstance
     disintegrate := fun k ↦ by
-      have hfst : (μ.map (coordSplitEquiv α k.1)).fst = μ.map (splitPrefixProj α k.1) := by
-        rw [Measure.fst, Measure.map_map measurable_fst (coordSplitEquiv α k.1).measurable]; rfl
+      have hfst : (μ.map (coordSplitEquiv α k.val)).fst = μ.map (splitPrefixProj α k.val) := by
+        rw [Measure.fst, Measure.map_map measurable_fst (coordSplitEquiv α k.val).measurable]; rfl
       rw [← hfst]; exact (Measure.disintegrate _ _).symm
     mixingMatrix := Γ
     mixingMatrix_nonneg := hΓ_nonneg
@@ -398,32 +404,35 @@ def MartonCoupling.ofCondKernelCouplings {n : ℕ} {α : Fin n → Type u}
 
 private lemma measure_pi_map_splitEquiv {n : ℕ} {α : Fin n → Type u} [∀ i, MeasurableSpace (α i)]
     (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] (k : Fin (n + 1)) :
-    (Measure.pi ν).map (coordSplitEquiv α k.1) =
-      ((Measure.pi ν).map (splitPrefixProj α k.1)).prod
-        (Measure.pi fun j : {i : Fin n // k.1 ≤ i.1} ↦ ν j.1) := by
-  have mp_split := measurePreserving_piEquivPiSubtypeProd ν (fun i : Fin n ↦ i.1 < k.1)
-  let e_suf : {i : Fin n // ¬ i.1 < k.1} ≃ {i : Fin n // k.1 ≤ i.1} :=
-    ⟨fun i ↦ ⟨i.1, Nat.le_of_not_lt i.2⟩, fun i ↦ ⟨i.1, not_lt.mpr i.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  let φ₁ : (∀ i : {i : Fin n // i.1 < k.1}, α i.1) ≃ᵐ CoordPrefix α k.1 := MeasurableEquiv.refl _
-  let φ₂ : (∀ i : {i : Fin n // ¬ i.1 < k.1}, α i.1) ≃ᵐ CoordSuffix α k.1 :=
-    MeasurableEquiv.piCongrLeft (fun i : {i : Fin n // k.1 ≤ i.1} ↦ α i.1) e_suf
-  have mp₂ : MeasurePreserving φ₂ (Measure.pi fun i : {i : Fin n // ¬ i.1 < k.1} ↦ ν i.1)
-      (Measure.pi fun j : {i : Fin n // k.1 ≤ i.1} ↦ ν j.1) :=
-    measurePreserving_piCongrLeft (fun j : {i : Fin n // k.1 ≤ i.1} ↦ ν j.1) e_suf
-  have hcomp_eq : (coordSplitEquiv α k.1 : (∀ i, α i) → CoordPrefix α k.1 × CoordSuffix α k.1) =
-      (Prod.map φ₁ φ₂) ∘ ⇑(MeasurableEquiv.piEquivPiSubtypeProd α fun i : Fin n ↦ i.1 < k.1) :=
+    (Measure.pi ν).map (coordSplitEquiv α k.val) =
+      ((Measure.pi ν).map (splitPrefixProj α k.val)).prod
+        (Measure.pi fun j : {i : Fin n // k.val ≤ i.val} ↦ ν j.val) := by
+  have mp_split := measurePreserving_piEquivPiSubtypeProd ν (fun i : Fin n ↦ i.val < k.val)
+  let e_suf : {i : Fin n // ¬ i.val < k.val} ≃ {i : Fin n // k.val ≤ i.val} :=
+    ⟨fun i ↦ ⟨i.val, Nat.le_of_not_lt i.property⟩, fun i ↦ ⟨i.val, not_lt.mpr i.property⟩, fun _ ↦
+        rfl, fun _ ↦ rfl⟩
+  let φ₁ : (∀ i : {i : Fin n // i.val < k.val}, α i.val) ≃ᵐ CoordPrefix α k.val :=
+      MeasurableEquiv.refl _
+  let φ₂ : (∀ i : {i : Fin n // ¬ i.val < k.val}, α i.val) ≃ᵐ CoordSuffix α k.val :=
+    MeasurableEquiv.piCongrLeft (fun i : {i : Fin n // k.val ≤ i.val} ↦ α i.val) e_suf
+  have mp₂ : MeasurePreserving φ₂ (Measure.pi fun i : {i : Fin n // ¬ i.val < k.val} ↦ ν i.val)
+      (Measure.pi fun j : {i : Fin n // k.val ≤ i.val} ↦ ν j.val) :=
+    measurePreserving_piCongrLeft (fun j : {i : Fin n // k.val ≤ i.val} ↦ ν j.val) e_suf
+  have hcomp_eq : (coordSplitEquiv α k.val : (∀ i, α i) →
+      CoordPrefix α k.val × CoordSuffix α k.val) =
+      (Prod.map φ₁ φ₂) ∘ ⇑(MeasurableEquiv.piEquivPiSubtypeProd α fun i : Fin n ↦ i.val < k.val) :=
     funext fun _ ↦ Prod.ext rfl (funext fun ⟨_, _⟩ ↦ rfl)
-  have h_lhs : (Measure.pi ν).map (coordSplitEquiv α k.1) =
-      ((Measure.pi fun i : {i : Fin n // i.1 < k.1} ↦ ν i.1).prod
-        (Measure.pi fun j : {i : Fin n // k.1 ≤ i.1} ↦ ν j.1)) := by
+  have h_lhs : (Measure.pi ν).map (coordSplitEquiv α k.val) =
+      ((Measure.pi fun i : {i : Fin n // i.val < k.val} ↦ ν i.val).prod
+        (Measure.pi fun j : {i : Fin n // k.val ≤ i.val} ↦ ν j.val)) := by
     rw [hcomp_eq, ← Measure.map_map (φ₁.measurable.prodMap φ₂.measurable)
-      (MeasurableEquiv.piEquivPiSubtypeProd α fun i : Fin n ↦ i.1 < k.1).measurable,
+      (MeasurableEquiv.piEquivPiSubtypeProd α fun i : Fin n ↦ i.val < k.val).measurable,
       mp_split.map_eq, ← Measure.map_prod_map _ _ φ₁.measurable φ₂.measurable]
     rw [show (φ₁ : _ → _) = id from rfl, Measure.map_id, mp₂.map_eq]
   rw [h_lhs]; congr 1
-  have hfst : ((Measure.pi ν).map (coordSplitEquiv α k.1)).fst =
-      (Measure.pi ν).map (splitPrefixProj α k.1) := by
-    rw [Measure.fst, Measure.map_map measurable_fst (coordSplitEquiv α k.1).measurable]; rfl
+  have hfst : ((Measure.pi ν).map (coordSplitEquiv α k.val)).fst =
+      (Measure.pi ν).map (splitPrefixProj α k.val) := by
+    rw [Measure.fst, Measure.map_map measurable_fst (coordSplitEquiv α k.val).measurable]; rfl
   rw [← hfst, h_lhs, Measure.fst_prod]
 
 /-- Every finite independent product measure `Measure.pi ν` on measurable-equality spaces admits a
@@ -431,7 +440,7 @@ canonical Marton coupling with identity mixing matrix `1`. -/
 def MartonCoupling.ofPi {n : ℕ} {α : Fin n → Type u} [∀ i, MeasurableSpace (α i)]
     [∀ i, MeasurableEq (α i)] (ν : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (ν i)] :
     MartonCoupling (Measure.pi ν) where
-  condSuffix k := Kernel.const _ (Measure.pi fun j : {i : Fin n // k.1 ≤ i.1} ↦ ν j.1)
+  condSuffix k := Kernel.const _ (Measure.pi fun j : {i : Fin n // k.val ≤ i.val} ↦ ν j.val)
   isMarkovKernel_condSuffix _ := inferInstance
   disintegrate k := by rw [Measure.compProd_const, measure_pi_map_splitEquiv]
   mixingMatrix := 1
@@ -439,17 +448,17 @@ def MartonCoupling.ofPi {n : ℕ} {α : Fin n → Type u} [∀ i, MeasurableSpac
   mixingMatrix_diag i := by simp
   mixingMatrix_lower i j hij := by simp [hij.ne']
   coupling_exists k _ _ _ := by
-    let μ_suf : Measure (CoordSuffix α (k.1 + 1)) :=
-      Measure.pi fun j : {i : Fin n // k.1 + 1 ≤ i.1} ↦ ν j.1
+    let μ_suf : Measure (CoordSuffix α (k.val + 1)) :=
+      Measure.pi fun j : {i : Fin n // k.val + 1 ≤ i.val} ↦ ν j.val
     refine ⟨μ_suf.diagonalCoupling, ?_, fun j hkj ↦ ?_⟩
     · simpa [Kernel.const_apply] using Measure.isCoupling_diagonalCoupling μ_suf
-    · let idx : {i : Fin n // k.1 + 1 ≤ i.1} := ⟨j, Nat.succ_le_of_lt hkj⟩
-      have hm_set : MeasurableSet {q : CoordSuffix α (k.1 + 1) × CoordSuffix α (k.1 + 1) |
+    · let idx : {i : Fin n // k.val + 1 ≤ i.val} := ⟨j, Nat.succ_le_of_lt hkj⟩
+      have hm_set : MeasurableSet {q : CoordSuffix α (k.val + 1) × CoordSuffix α (k.val + 1) |
           q.1 idx ≠ q.2 idx} :=
         (measurableSet_eq_fun (Measurable.comp (measurable_pi_apply _) measurable_fst)
           (Measurable.comp (measurable_pi_apply _) measurable_snd)).compl
       rw [Measure.diagonalCoupling_apply μ_suf hm_set,
-        show {s : CoordSuffix α (k.1 + 1) | (s, s) ∈ {q | q.1 idx ≠ q.2 idx}} = ∅ by ext s; simp,
+        show {s : CoordSuffix α (k.val + 1) | (s, s) ∈ {q | q.1 idx ≠ q.2 idx}} = ∅ by ext s; simp,
         measure_empty]
       exact bot_le
 
@@ -520,41 +529,41 @@ variable {n : ℕ} {α : Fin n → Type u} [∀ i, MeasurableSpace (α i)]
 variable {μ : Measure (∀ i, α i)} [IsProbabilityMeasure μ]
 
 private lemma disintegrate_step (mc : MartonCoupling μ) (k : Fin n) :
-    (μ.map (splitPrefixProj α (k.1 + 1))).map (coordPrefixSuccEquiv α k) =
-      (μ.map (splitPrefixProj α k.1)) ⊗ₘ
+    (μ.map (splitPrefixProj α (k.val + 1))).map (coordPrefixSuccEquiv α k) =
+      (μ.map (splitPrefixProj α k.val)) ⊗ₘ
         ((mc.condSuffix k.castSucc).map fun s ↦ s ⟨k, le_rfl⟩) := by
   have := mc.isMarkovKernel_condSuffix k.castSucc
   have hdis := mc.disintegrate k.castSucc
   simp only [Fin.val_castSucc] at hdis
-  let g : CoordSuffix α k.1 → α k := fun s ↦ s ⟨k, le_rfl⟩
+  let g : CoordSuffix α k.val → α k := fun s ↦ s ⟨k, le_rfl⟩
   have hg : Measurable g := measurable_pi_apply _
-  have hm_proj : Measurable (splitPrefixProj α (k.1 + 1)) :=
+  have hm_proj : Measurable (splitPrefixProj α (k.val + 1)) :=
     measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-  have hlhs : ((μ.map (coordSplitEquiv α k.1)).map (Prod.map id g)) =
-      (μ.map (splitPrefixProj α (k.1 + 1))).map (coordPrefixSuccEquiv α k) := by
-    rw [Measure.map_map (measurable_id.prodMap hg) (coordSplitEquiv α k.1).measurable,
+  have hlhs : ((μ.map (coordSplitEquiv α k.val)).map (Prod.map id g)) =
+      (μ.map (splitPrefixProj α (k.val + 1))).map (coordPrefixSuccEquiv α k) := by
+    rw [Measure.map_map (measurable_id.prodMap hg) (coordSplitEquiv α k.val).measurable,
       Measure.map_map (coordPrefixSuccEquiv α k).measurable hm_proj]
     congr 1
   rw [← hlhs, hdis, ← Measure.compProd_map hg]; rfl
 
 private def condExpAt (mc : MartonCoupling μ) (h : (∀ i, α i) → ℝ) (k : Fin (n + 1)) :
-    CoordPrefix α k.1 → ℝ :=
-  fun p ↦ ∫ s, h ((coordSplitEquiv α k.1).symm (p, s)) ∂(mc.condSuffix k p)
+    CoordPrefix α k.val → ℝ :=
+  fun p ↦ ∫ s, h ((coordSplitEquiv α k.val).symm (p, s)) ∂(mc.condSuffix k p)
 
 omit [IsProbabilityMeasure μ] in
 private lemma stronglyMeasurable_condExpAt (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
     (hh : Measurable h) (k : Fin (n + 1)) : StronglyMeasurable (condExpAt mc h k) := by
   have := mc.isMarkovKernel_condSuffix k
-  exact (hh.comp (coordSplitEquiv α k.1).symm.measurable).stronglyMeasurable
+  exact (hh.comp (coordSplitEquiv α k.val).symm.measurable).stronglyMeasurable
     |>.integral_kernel_prod_right'
 
 omit [IsProbabilityMeasure μ] in
 private lemma abs_condExpAt_le (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ} {M : ℝ}
-    (hbd : ∀ x, |h x| ≤ M) (k : Fin (n + 1)) (p : CoordPrefix α k.1) :
+    (hbd : ∀ x, |h x| ≤ M) (k : Fin (n + 1)) (p : CoordPrefix α k.val) :
     |condExpAt mc h k p| ≤ M := by
   have := (mc.isMarkovKernel_condSuffix k).isProbabilityMeasure p
   calc |condExpAt mc h k p|
-      = ‖∫ s, h ((coordSplitEquiv α k.1).symm (p, s)) ∂(mc.condSuffix k p)‖ :=
+      = ‖∫ s, h ((coordSplitEquiv α k.val).symm (p, s)) ∂(mc.condSuffix k p)‖ :=
         (Real.norm_eq_abs _).symm
     _ ≤ M * (mc.condSuffix k p).real Set.univ := norm_integral_le_of_norm_le_const
         (ae_of_all _ fun s ↦ (Real.norm_eq_abs _).trans_le (hbd _))
@@ -562,39 +571,39 @@ private lemma abs_condExpAt_le (mc : MartonCoupling μ) {h : (∀ i, α i) → �
 
 private lemma integrable_condExpAt (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
     (hh : Measurable h) {M : ℝ} (hbd : ∀ x, |h x| ≤ M) (k : Fin (n + 1)) :
-    Integrable (condExpAt mc h k) (μ.map (splitPrefixProj α k.1)) :=
+    Integrable (condExpAt mc h k) (μ.map (splitPrefixProj α k.val)) :=
   (integrable_const M).mono' (stronglyMeasurable_condExpAt mc hh k).aestronglyMeasurable
     (ae_of_all _ fun p ↦ (Real.norm_eq_abs _).trans_le (abs_condExpAt_le mc hbd k p))
 
 private lemma condExpAt_zero (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
-    (hh : Measurable h) {M : ℝ} (hbd : ∀ x, |h x| ≤ M) (p : CoordPrefix α (0 : Fin (n + 1)).1) :
+    (hh : Measurable h) {M : ℝ} (hbd : ∀ x, |h x| ≤ M) (p : CoordPrefix α (0 : Fin (n + 1)).val) :
     condExpAt mc h 0 p = ∫ x, h x ∂μ := by
   have := mc.isMarkovKernel_condSuffix 0; have hdis0 := mc.disintegrate 0
-  have hint_full : Integrable (fun q : CoordPrefix α (0 : Fin (n + 1)).1 ×
-      CoordSuffix α (0 : Fin (n + 1)).1 ↦ h ((coordSplitEquiv α (0 : Fin (n + 1)).1).symm q))
-      (μ.map (coordSplitEquiv α (0 : Fin (n + 1)).1)) :=
+  have hint_full : Integrable (fun q : CoordPrefix α (0 : Fin (n + 1)).val ×
+      CoordSuffix α (0 : Fin (n + 1)).val ↦ h ((coordSplitEquiv α (0 : Fin (n + 1)).val).symm q))
+      (μ.map (coordSplitEquiv α (0 : Fin (n + 1)).val)) :=
     (integrable_const M).mono'
-      (hh.comp (coordSplitEquiv α (0 : Fin (n + 1)).1).symm.measurable).aestronglyMeasurable
+      (hh.comp (coordSplitEquiv α (0 : Fin (n + 1)).val).symm.measurable).aestronglyMeasurable
       (ae_of_all _ fun q ↦ (Real.norm_eq_abs _).trans_le (hbd _))
   rw [hdis0] at hint_full
   have hint_eq := Measure.integral_compProd hint_full
-  rw [← hdis0, integral_map (f := fun q : CoordPrefix α (0 : Fin (n + 1)).1 ×
-      CoordSuffix α (0 : Fin (n + 1)).1 ↦ h ((coordSplitEquiv α (0 : Fin (n + 1)).1).symm q))
-      (coordSplitEquiv α (0 : Fin (n + 1)).1).measurable.aemeasurable
-      (hh.comp (coordSplitEquiv α (0 : Fin (n + 1)).1).symm.measurable).aestronglyMeasurable,
-    show (fun x ↦ h ((coordSplitEquiv α (0 : Fin (n + 1)).1).symm
-      (coordSplitEquiv α (0 : Fin (n + 1)).1 x))) = h from
-      funext fun x ↦ congrArg h ((coordSplitEquiv α (0 : Fin (n + 1)).1).left_inv x)] at hint_eq
-  have _ : Subsingleton (CoordPrefix α (0 : Fin (n + 1)).1) :=
+  rw [← hdis0, integral_map (f := fun q : CoordPrefix α (0 : Fin (n + 1)).val ×
+      CoordSuffix α (0 : Fin (n + 1)).val ↦ h ((coordSplitEquiv α (0 : Fin (n + 1)).val).symm q))
+      (coordSplitEquiv α (0 : Fin (n + 1)).val).measurable.aemeasurable
+      (hh.comp (coordSplitEquiv α (0 : Fin (n + 1)).val).symm.measurable).aestronglyMeasurable,
+    show (fun x ↦ h ((coordSplitEquiv α (0 : Fin (n + 1)).val).symm
+      (coordSplitEquiv α (0 : Fin (n + 1)).val x))) = h from
+      funext fun x ↦ congrArg h ((coordSplitEquiv α (0 : Fin (n + 1)).val).left_inv x)] at hint_eq
+  have _ : Subsingleton (CoordPrefix α (0 : Fin (n + 1)).val) :=
     ⟨fun _ _ ↦ funext fun ⟨_, hi⟩ ↦ False.elim (Nat.not_lt_zero _ (Fin.val_zero (n := n + 1) ▸ hi))⟩
-  have hconst : (fun p' : CoordPrefix α (0 : Fin (n + 1)).1 ↦ condExpAt mc h 0 p') =
+  have hconst : (fun p' : CoordPrefix α (0 : Fin (n + 1)).val ↦ condExpAt mc h 0 p') =
       fun _ ↦ condExpAt mc h 0 p := funext fun p' ↦ by rw [Subsingleton.elim p' p]
-  have hm_proj0 : Measurable (splitPrefixProj α (0 : Fin (n + 1)).1) :=
+  have hm_proj0 : Measurable (splitPrefixProj α (0 : Fin (n + 1)).val) :=
     measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-  have : IsProbabilityMeasure (μ.map (splitPrefixProj α (0 : Fin (n + 1)).1)) :=
+  have : IsProbabilityMeasure (μ.map (splitPrefixProj α (0 : Fin (n + 1)).val)) :=
     (Measure.isProbabilityMeasure_map_iff hm_proj0.aemeasurable).mpr inferInstance
   change ∫ x, h x ∂μ =
-    ∫ p', condExpAt mc h 0 p' ∂(μ.map (splitPrefixProj α (0 : Fin (n + 1)).1)) at hint_eq
+    ∫ p', condExpAt mc h 0 p' ∂(μ.map (splitPrefixProj α (0 : Fin (n + 1)).val)) at hint_eq
   rw [hconst, integral_const, probReal_univ, smul_eq_mul, one_mul] at hint_eq; exact hint_eq.symm
 
 omit [IsProbabilityMeasure μ] in
@@ -607,45 +616,45 @@ private lemma condExpAt_last (mc : MartonCoupling μ) (h : (∀ i, α i) → ℝ
 
 private lemma setIntegral_condExpAt (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
     (hh : Measurable h) {M : ℝ} (hbd : ∀ x, |h x| ≤ M) (k : Fin (n + 1))
-    {S : Set (CoordPrefix α k.1)} (hS : MeasurableSet S) :
-    ∫ p in S, condExpAt mc h k p ∂(μ.map (splitPrefixProj α k.1)) =
-      ∫ x in (splitPrefixProj α k.1) ⁻¹' S, h x ∂μ := by
+    {S : Set (CoordPrefix α k.val)} (hS : MeasurableSet S) :
+    ∫ p in S, condExpAt mc h k p ∂(μ.map (splitPrefixProj α k.val)) =
+      ∫ x in (splitPrefixProj α k.val) ⁻¹' S, h x ∂μ := by
   have := mc.isMarkovKernel_condSuffix k
   have hdis := mc.disintegrate k
-  have hint : IntegrableOn (fun q : CoordPrefix α k.1 × CoordSuffix α k.1 ↦
-      h ((coordSplitEquiv α k.1).symm q)) (S ×ˢ Set.univ)
-      ((μ.map (splitPrefixProj α k.1)) ⊗ₘ (mc.condSuffix k)) := by
+  have hint : IntegrableOn (fun q : CoordPrefix α k.val × CoordSuffix α k.val ↦
+      h ((coordSplitEquiv α k.val).symm q)) (S ×ˢ Set.univ)
+      ((μ.map (splitPrefixProj α k.val)) ⊗ₘ (mc.condSuffix k)) := by
     rw [← hdis]
     exact ((integrable_const M).mono'
-      (hh.comp (coordSplitEquiv α k.1).symm.measurable).aestronglyMeasurable
+      (hh.comp (coordSplitEquiv α k.val).symm.measurable).aestronglyMeasurable
       (ae_of_all _ fun q ↦ (Real.norm_eq_abs _).trans_le (hbd _))).integrableOn
   have hcomp := Measure.setIntegral_compProd hS MeasurableSet.univ hint
   simp only [Measure.restrict_univ] at hcomp
-  rw [← hdis, setIntegral_map (f := fun q : CoordPrefix α k.1 × CoordSuffix α k.1 ↦
-    h ((coordSplitEquiv α k.1).symm q)) (hS.prod MeasurableSet.univ)
-    (hh.comp (coordSplitEquiv α k.1).symm.measurable).aestronglyMeasurable
-    (coordSplitEquiv α k.1).measurable.aemeasurable] at hcomp
+  rw [← hdis, setIntegral_map (f := fun q : CoordPrefix α k.val × CoordSuffix α k.val ↦
+    h ((coordSplitEquiv α k.val).symm q)) (hS.prod MeasurableSet.univ)
+    (hh.comp (coordSplitEquiv α k.val).symm.measurable).aestronglyMeasurable
+    (coordSplitEquiv α k.val).measurable.aemeasurable] at hcomp
   refine hcomp.symm.trans ?_
-  rw [show (coordSplitEquiv α k.1) ⁻¹' (S ×ˢ Set.univ) = (splitPrefixProj α k.1) ⁻¹' S from by
+  rw [show (coordSplitEquiv α k.val) ⁻¹' (S ×ˢ Set.univ) = (splitPrefixProj α k.val) ⁻¹' S from by
     ext x; simp]
   exact setIntegral_congr_fun ((measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _) hS)
-    fun x _ ↦ congrArg h ((coordSplitEquiv α k.1).left_inv x)
+    fun x _ ↦ congrArg h ((coordSplitEquiv α k.val).left_inv x)
 
 private lemma condExpAt_tower_ae (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
     (hh : Measurable h) {M : ℝ} (hbd : ∀ x, |h x| ≤ M) (k : Fin n) :
-    condExpAt mc h k.castSucc =ᵐ[μ.map (splitPrefixProj α k.1)]
+    condExpAt mc h k.castSucc =ᵐ[μ.map (splitPrefixProj α k.val)]
       (fun p ↦ ∫ a, condExpAt mc h k.succ (coordPrefixSnoc α k p a)
         ∂((mc.condSuffix k.castSucc).map (fun s ↦ s ⟨k, le_rfl⟩) p)) := by
   have := mc.isMarkovKernel_condSuffix k.castSucc; have := mc.isMarkovKernel_condSuffix k.succ
-  let condStep : Kernel (CoordPrefix α k.1) (α k) :=
+  let condStep : Kernel (CoordPrefix α k.val) (α k) :=
     (mc.condSuffix k.castSucc).map fun s ↦ s ⟨k, le_rfl⟩
   have hcondStep : IsMarkovKernel condStep := Kernel.IsMarkovKernel.map _ (measurable_pi_apply _)
-  let gR : CoordPrefix α k.1 → ℝ :=
+  let gR : CoordPrefix α k.val → ℝ :=
     fun p ↦ ∫ a, condExpAt mc h k.succ (coordPrefixSnoc α k p a) ∂(condStep p)
   have hgR_meas : StronglyMeasurable gR :=
     ((stronglyMeasurable_condExpAt mc hh k.succ).comp_measurable
       (measurable_coordPrefixSnoc α k)).integral_kernel_prod_right'
-  have hgR_int : Integrable gR (μ.map (splitPrefixProj α k.1)) := by
+  have hgR_int : Integrable gR (μ.map (splitPrefixProj α k.val)) := by
     refine (integrable_const M).mono' hgR_meas.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
     have := hcondStep.isProbabilityMeasure p
     exact (Real.norm_eq_abs _ ▸ (norm_integral_le_of_norm_le_const (ae_of_all _ fun a ↦
@@ -653,15 +662,16 @@ private lemma condExpAt_tower_ae (mc : MartonCoupling μ) {h : (∀ i, α i) →
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun _ _ _ ↦ (integrable_condExpAt mc hh hbd k.castSucc).integrableOn)
     (fun _ _ _ ↦ hgR_int.integrableOn) fun A hA _ ↦ ?_
-  let drop : CoordPrefix α (k.1 + 1) → CoordPrefix α k.1 := fun q i ↦ q ⟨i.1, Nat.lt_succ_of_lt i.2⟩
+  let drop : CoordPrefix α (k.val + 1) → CoordPrefix α k.val :=
+      fun q i ↦ q ⟨i.val, Nat.lt_succ_of_lt i.property⟩
   have hm_preA : MeasurableSet (drop ⁻¹' A) :=
     (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _) hA
   have hLHS := setIntegral_condExpAt mc hh hbd k.castSucc hA
   have hfn_meas := (stronglyMeasurable_condExpAt mc hh k.succ).comp_measurable
     (measurable_coordPrefixSnoc α k)
-  have hint1 : IntegrableOn (fun q : CoordPrefix α k.1 × α k ↦
+  have hint1 : IntegrableOn (fun q : CoordPrefix α k.val × α k ↦
       condExpAt mc h k.succ (coordPrefixSnoc α k q.1 q.2)) (A ×ˢ Set.univ)
-      ((μ.map (splitPrefixProj α k.1)) ⊗ₘ condStep) :=
+      ((μ.map (splitPrefixProj α k.val)) ⊗ₘ condStep) :=
     ((integrable_const M).mono' hfn_meas.aestronglyMeasurable (ae_of_all _ fun q ↦
       (Real.norm_eq_abs _).trans_le (abs_condExpAt_le mc hbd k.succ _))).integrableOn
   have hstep1 := Measure.setIntegral_compProd hA MeasurableSet.univ hint1
@@ -669,21 +679,21 @@ private lemma condExpAt_tower_ae (mc : MartonCoupling μ) {h : (∀ i, α i) →
   have hpreA : (coordPrefixSuccEquiv α k) ⁻¹' (A ×ˢ Set.univ) = drop ⁻¹' A := by
     ext q; simp [coordPrefixSuccEquiv, drop]
   have hstep2 : ∫ q in A ×ˢ Set.univ, condExpAt mc h k.succ (coordPrefixSnoc α k q.1 q.2)
-        ∂((μ.map (splitPrefixProj α (k.1 + 1))).map (coordPrefixSuccEquiv α k)) =
-      ∫ q in drop ⁻¹' A, condExpAt mc h k.succ q ∂(μ.map (splitPrefixProj α (k.1 + 1))) := by
-    rw [setIntegral_map (f := fun q : CoordPrefix α k.1 × α k ↦
+        ∂((μ.map (splitPrefixProj α (k.val + 1))).map (coordPrefixSuccEquiv α k)) =
+      ∫ q in drop ⁻¹' A, condExpAt mc h k.succ q ∂(μ.map (splitPrefixProj α (k.val + 1))) := by
+    rw [setIntegral_map (f := fun q : CoordPrefix α k.val × α k ↦
       condExpAt mc h k.succ (coordPrefixSnoc α k q.1 q.2)) (hA.prod MeasurableSet.univ)
       hfn_meas.aestronglyMeasurable (coordPrefixSuccEquiv α k).measurable.aemeasurable, hpreA]
     exact setIntegral_congr_fun hm_preA fun q _ ↦ by
       rw [← coordPrefixSuccEquiv_symm_apply, (coordPrefixSuccEquiv α k).symm_apply_apply q]
   have hstep3 := setIntegral_condExpAt mc hh hbd k.succ hm_preA
-  rw [show (splitPrefixProj α k.succ.1) ⁻¹' (drop ⁻¹' A) =
-    (splitPrefixProj α k.1) ⁻¹' A from by ext x; rfl] at hstep3
+  rw [show (splitPrefixProj α k.succ.val) ⁻¹' (drop ⁻¹' A) =
+    (splitPrefixProj α k.val) ⁻¹' A from by ext x; rfl] at hstep3
   exact hLHS.trans (hstep3.symm.trans (hstep2.symm.trans hstep1))
 
 private lemma condExpAt_sub_le (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
     {c : Fin n → ℝ} (hbd : HasBoundedDifferences h c)
-    (hh : Measurable h) (k : Fin n) (p : CoordPrefix α k.1) (a b : α k) :
+    (hh : Measurable h) (k : Fin n) (p : CoordPrefix α k.val) (a b : α k) :
     condExpAt mc h k.succ (coordPrefixSnoc α k p a) -
         condExpAt mc h k.succ (coordPrefixSnoc α k p b) ≤
       (mc.mixingMatrix *ᵥ c) k := by
@@ -694,13 +704,13 @@ private lemma condExpAt_sub_le (mc : MartonCoupling μ) {h : (∀ i, α i) → �
   obtain ⟨ϖ, hϖ_coup, hϖ_bound⟩ := mc.coupling_exists k p a b
   have := mc.isMarkovKernel_condSuffix k.succ
   have : IsProbabilityMeasure ϖ := hϖ_coup.isProbabilityMeasure
-  let h₁ : CoordSuffix α (k.1 + 1) → ℝ := fun s ↦
-    h ((coordSplitEquiv α (k.1 + 1)).symm (coordPrefixSnoc α k p a, s))
-  let h₂ : CoordSuffix α (k.1 + 1) → ℝ := fun s ↦
-    h ((coordSplitEquiv α (k.1 + 1)).symm (coordPrefixSnoc α k p b, s))
-  have hh₁ : Measurable h₁ := hh.comp ((coordSplitEquiv α (k.1 + 1)).symm.measurable.comp
+  let h₁ : CoordSuffix α (k.val + 1) → ℝ := fun s ↦
+    h ((coordSplitEquiv α (k.val + 1)).symm (coordPrefixSnoc α k p a, s))
+  let h₂ : CoordSuffix α (k.val + 1) → ℝ := fun s ↦
+    h ((coordSplitEquiv α (k.val + 1)).symm (coordPrefixSnoc α k p b, s))
+  have hh₁ : Measurable h₁ := hh.comp ((coordSplitEquiv α (k.val + 1)).symm.measurable.comp
     (measurable_const.prodMk measurable_id))
-  have hh₂ : Measurable h₂ := hh.comp ((coordSplitEquiv α (k.1 + 1)).symm.measurable.comp
+  have hh₂ : Measurable h₂ := hh.comp ((coordSplitEquiv α (k.val + 1)).symm.measurable.comp
     (measurable_const.prodMk measurable_id))
   have hint₁ : Integrable (fun q ↦ h₁ q.1) ϖ := (integrable_const M).mono'
     (hh₁.comp measurable_fst).aestronglyMeasurable
@@ -712,20 +722,21 @@ private lemma condExpAt_sub_le (mc : MartonCoupling μ) {h : (∀ i, α i) → �
     (hϖ_coup.integral_comp_fst hh₁.aestronglyMeasurable).symm
   have heq₂ : condExpAt mc h k.succ (coordPrefixSnoc α k p b) = ∫ q, h₂ q.2 ∂ϖ :=
     (hϖ_coup.integral_comp_snd hh₂.aestronglyMeasurable).symm
-  let S (j : {j : Fin n // k.1 + 1 ≤ j.1}) :
-      Set (CoordSuffix α (k.1 + 1) × CoordSuffix α (k.1 + 1)) := {q | q.1 j ≠ q.2 j}
+  let S (j : {j : Fin n // k.val + 1 ≤ j.val}) :
+      Set (CoordSuffix α (k.val + 1) × CoordSuffix α (k.val + 1)) := {q | q.1 j ≠ q.2 j}
   choose E hSE hE_meas hE_eq using fun j ↦ MeasureTheory.exists_measurable_superset ϖ (S j)
-  let rhs : (CoordSuffix α (k.1 + 1) × CoordSuffix α (k.1 + 1)) → ℝ := fun q ↦
-    c k + ∑ j : {j : Fin n // k.1 + 1 ≤ j.1}, (E j).indicator (fun _ ↦ c j.1) q
+  let rhs : (CoordSuffix α (k.val + 1) × CoordSuffix α (k.val + 1)) → ℝ := fun q ↦
+    c k + ∑ j : {j : Fin n // k.val + 1 ≤ j.val}, (E j).indicator (fun _ ↦ c j.val) q
   have hrhs_int : Integrable rhs ϖ := (integrable_const (c k)).add
-    (integrable_finsetSum _ fun j _ ↦ (integrable_const (c j.1)).indicator (hE_meas j))
-  have hpt (q : CoordSuffix α (k.1 + 1) × CoordSuffix α (k.1 + 1)) : h₁ q.1 - h₂ q.2 ≤ rhs q := by
-    let x := coordJoin α (k.1 + 1) (coordPrefixSnoc α k p a) q.1
-    let y := coordJoin α (k.1 + 1) (coordPrefixSnoc α k p b) q.2
+    (integrable_finsetSum _ fun j _ ↦ (integrable_const (c j.val)).indicator (hE_meas j))
+  have hpt (q : CoordSuffix α (k.val + 1) × CoordSuffix α (k.val + 1)) : h₁ q.1 - h₂ q.2 ≤
+      rhs q := by
+    let x := coordJoin α (k.val + 1) (coordPrefixSnoc α k p a) q.1
+    let y := coordJoin α (k.val + 1) (coordPrefixSnoc α k p b) q.2
     let T' : Finset (Fin n) :=
-      Finset.univ.filter fun i : Fin n ↦ ∃ hki : k.1 + 1 ≤ i.1, q ∈ E ⟨i, hki⟩
+      Finset.univ.filter fun i : Fin n ↦ ∃ hki : k.val + 1 ≤ i.val, q ∈ E ⟨i, hki⟩
     have hagree : ∀ i, i ∉ insert k T' → x i = y i := by
-      intro i hiT; rcases Nat.lt_trichotomy i.1 k.1 with hlt | heq | hgt
+      intro i hiT; rcases Nat.lt_trichotomy i.val k.val with hlt | heq | hgt
       · simp [x, y, hlt, Nat.lt_succ_of_lt hlt]
       · obtain rfl : i = k := Fin.ext heq; exact absurd (Finset.mem_insert_self _ _) hiT
       · by_contra hneq
@@ -736,8 +747,9 @@ private lemma condExpAt_sub_le (mc : MartonCoupling μ) {h : (∀ i, α i) → �
     have hk_not : k ∉ T' := by
       simp only [T', Finset.mem_filter, Finset.mem_univ, true_and, not_exists]; intro hlt; omega
     rw [Finset.sum_insert hk_not]; refine add_le_add le_rfl (le_of_eq ?_)
-    refine (Finset.sum_bij (fun (j : {j : Fin n // k.1 + 1 ≤ j.1}) _ ↦ j.1)
-      (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2, (Finset.mem_filter.mp hj).2⟩)
+    refine (Finset.sum_bij (fun (j : {j : Fin n // k.val + 1 ≤ j.val}) _ ↦ j.val)
+      (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property,
+          (Finset.mem_filter.mp hj).2⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun i hi ↦ by
         obtain ⟨hki, hq⟩ := (Finset.mem_filter.mp hi).2
@@ -748,50 +760,50 @@ private lemma condExpAt_sub_le (mc : MartonCoupling μ) {h : (∀ i, α i) → �
     integral_mono (hint₁.sub hint₂) hrhs_int hpt
   rw [integral_sub hint₁ hint₂, ← heq₁, ← heq₂] at hint_le
   have hrhs_val :
-      ∫ q, rhs q ∂ϖ = c k + ∑ j : {j : Fin n // k.1 + 1 ≤ j.1}, c j.1 * ϖ.real (E j) := by
-    have hsum_int : Integrable (fun q ↦ ∑ j : {j : Fin n // k.1 + 1 ≤ j.1},
-        (E j).indicator (fun _ ↦ c j.1) q) ϖ :=
-      integrable_finsetSum _ fun j _ ↦ (integrable_const (c j.1)).indicator (hE_meas j)
-    change ∫ q, (c k + ∑ j : {j : Fin n // k.1 + 1 ≤ j.1},
-        (E j).indicator (fun _ ↦ c j.1) q) ∂ϖ = _
+      ∫ q, rhs q ∂ϖ = c k + ∑ j : {j : Fin n // k.val + 1 ≤ j.val}, c j.val * ϖ.real (E j) := by
+    have hsum_int : Integrable (fun q ↦ ∑ j : {j : Fin n // k.val + 1 ≤ j.val},
+        (E j).indicator (fun _ ↦ c j.val) q) ϖ :=
+      integrable_finsetSum _ fun j _ ↦ (integrable_const (c j.val)).indicator (hE_meas j)
+    change ∫ q, (c k + ∑ j : {j : Fin n // k.val + 1 ≤ j.val},
+        (E j).indicator (fun _ ↦ c j.val) q) ∂ϖ = _
     rw [integral_add (integrable_const _) hsum_int, integral_const, probReal_univ, smul_eq_mul,
-      one_mul, integral_finsetSum _ fun j _ ↦ (integrable_const (c j.1)).indicator (hE_meas j)]
+      one_mul, integral_finsetSum _ fun j _ ↦ (integrable_const (c j.val)).indicator (hE_meas j)]
     congr 1; exact Finset.sum_congr rfl fun j _ ↦ by
       rw [integral_indicator (hE_meas j), setIntegral_const, smul_eq_mul, mul_comm]
-  have hE_real (j : {j : Fin n // k.1 + 1 ≤ j.1}) : ϖ.real (E j) ≤ mc.mixingMatrix k j.1 := by
-    rw [Measure.real, ← ENNReal.toReal_ofReal (mc.mixingMatrix_nonneg k j.1)]
-    exact ENNReal.toReal_mono ENNReal.ofReal_ne_top ((hE_eq j).symm ▸ hϖ_bound j.1 j.2)
-  have hsum_le : c k + ∑ j : {j : Fin n // k.1 + 1 ≤ j.1}, c j.1 * ϖ.real (E j) ≤
+  have hE_real (j : {j : Fin n // k.val + 1 ≤ j.val}) : ϖ.real (E j) ≤ mc.mixingMatrix k j.val := by
+    rw [Measure.real, ← ENNReal.toReal_ofReal (mc.mixingMatrix_nonneg k j.val)]
+    exact ENNReal.toReal_mono ENNReal.ofReal_ne_top ((hE_eq j).symm ▸ hϖ_bound j.val j.property)
+  have hsum_le : c k + ∑ j : {j : Fin n // k.val + 1 ≤ j.val}, c j.val * ϖ.real (E j) ≤
       (mc.mixingMatrix *ᵥ c) k := by
-    have hdiag : c k + ∑ j : {j : Fin n // k.1 + 1 ≤ j.1}, c j.1 * ϖ.real (E j) ≤
+    have hdiag : c k + ∑ j : {j : Fin n // k.val + 1 ≤ j.val}, c j.val * ϖ.real (E j) ≤
         mc.mixingMatrix k k * c k +
-          ∑ j : {j : Fin n // k.1 + 1 ≤ j.1}, mc.mixingMatrix k j.1 * c j.1 := by
+          ∑ j : {j : Fin n // k.val + 1 ≤ j.val}, mc.mixingMatrix k j.val * c j.val := by
       rw [mc.mixingMatrix_diag k, one_mul]
       exact add_le_add le_rfl (Finset.sum_le_sum fun j _ ↦
-        (mul_le_mul_of_nonneg_left (hE_real j) (hbd.nonneg j.1)).trans_eq (mul_comm _ _))
+        (mul_le_mul_of_nonneg_left (hE_real j) (hbd.nonneg j.val)).trans_eq (mul_comm _ _))
     refine hdiag.trans_eq ?_
     rw [Matrix.mulVec, dotProduct, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k)]
     congr 1
-    have hfilt : Finset.univ.erase k = (Finset.univ.filter fun j : Fin n ↦ k.1 + 1 ≤ j.1) ∪
+    have hfilt : Finset.univ.erase k = (Finset.univ.filter fun j : Fin n ↦ k.val + 1 ≤ j.val) ∪
         (Finset.univ.filter fun j : Fin n ↦ j < k) := by
       ext j; simp only [Finset.mem_erase, Finset.mem_univ, ne_eq, Finset.mem_union,
         Finset.mem_filter, true_and]
       rcases lt_trichotomy j k with hlt | rfl | hgt
-      · simp [hlt, hlt.ne, show ¬ k.1 + 1 ≤ j.1 from by rw [Fin.lt_def] at hlt; omega]
+      · simp [hlt, hlt.ne, show ¬ k.val + 1 ≤ j.val from by rw [Fin.lt_def] at hlt; omega]
       · simp
-      · simp [hgt.ne', show k.1 + 1 ≤ j.1 from hgt, show ¬ j < k from not_lt.mpr hgt.le]
+      · simp [hgt.ne', show k.val + 1 ≤ j.val from hgt, show ¬ j < k from not_lt.mpr hgt.le]
     have hzero : ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j < k), mc.mixingMatrix k j * c j = 0 :=
       Finset.sum_eq_zero fun j hj ↦ by
         rw [mc.mixingMatrix_lower k j (Finset.mem_filter.mp hj).2, zero_mul]
     rw [hfilt, Finset.sum_union (Finset.disjoint_filter.mpr fun j _ h1 h2 ↦ by
       rw [Fin.lt_def] at h2; omega), hzero, add_zero]
-    exact (Finset.sum_subtype (Finset.univ.filter fun j : Fin n ↦ k.1 + 1 ≤ j.1)
+    exact (Finset.sum_subtype (Finset.univ.filter fun j : Fin n ↦ k.val + 1 ≤ j.val)
       (fun _ ↦ by simp) (fun j ↦ mc.mixingMatrix k j * c j)).symm
   exact hint_le.trans (hrhs_val ▸ hsum_le)
 
 private lemma abs_condExpAt_sub_le (mc : MartonCoupling μ) {h : (∀ i, α i) → ℝ}
     {c : Fin n → ℝ} (hbd : HasBoundedDifferences h c)
-    (hh : Measurable h) (k : Fin n) (p : CoordPrefix α k.1) (a b : α k) :
+    (hh : Measurable h) (k : Fin n) (p : CoordPrefix α k.val) (a b : α k) :
     |condExpAt mc h k.succ (coordPrefixSnoc α k p a) -
         condExpAt mc h k.succ (coordPrefixSnoc α k p b)| ≤ (mc.mixingMatrix *ᵥ c) k :=
   abs_sub_le_iff.mpr ⟨condExpAt_sub_le mc hbd hh k p a b, condExpAt_sub_le mc hbd hh k p b a⟩
@@ -820,27 +832,27 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
   refine ⟨hint_exp, fun t ↦ ?_⟩
   rw [mgf, hcoe]
   let mgfAt (k : Fin (n + 1)) : ℝ :=
-    ∫ p, Real.exp (t * (condExpAt mc h k p - I)) ∂(μ.map (splitPrefixProj α k.1))
-  let S_at (m : ℕ) : ℝ := ∑ j : Fin n, if j.1 < m then ((mc.mixingMatrix *ᵥ c) j / 2) ^ 2 else 0
-  have hmgf_bound : ∀ k : Fin (n + 1), mgfAt k ≤ Real.exp (S_at k.1 * t ^ 2 / 2) := by
+    ∫ p, Real.exp (t * (condExpAt mc h k p - I)) ∂(μ.map (splitPrefixProj α k.val))
+  let S_at (m : ℕ) : ℝ := ∑ j : Fin n, if j.val < m then ((mc.mixingMatrix *ᵥ c) j / 2) ^ 2 else 0
+  have hmgf_bound : ∀ k : Fin (n + 1), mgfAt k ≤ Real.exp (S_at k.val * t ^ 2 / 2) := by
     intro k; refine Fin.induction ?_ ?_ k
     · have h0 : mgfAt 0 = 1 := by
         dsimp only [mgfAt]
-        have heq : (fun p : CoordPrefix α (0 : Fin (n + 1)).1 ↦
+        have heq : (fun p : CoordPrefix α (0 : Fin (n + 1)).val ↦
             Real.exp (t * (condExpAt mc h 0 p - I))) = fun _ ↦ 1 :=
           funext fun p ↦ by rw [condExpAt_zero mc hh hM p]; simp [I]
-        have hm0 : Measurable (splitPrefixProj α (0 : Fin (n + 1)).1) :=
+        have hm0 : Measurable (splitPrefixProj α (0 : Fin (n + 1)).val) :=
           measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-        have : IsProbabilityMeasure (μ.map (splitPrefixProj α (0 : Fin (n + 1)).1)) :=
+        have : IsProbabilityMeasure (μ.map (splitPrefixProj α (0 : Fin (n + 1)).val)) :=
           (Measure.isProbabilityMeasure_map_iff hm0.aemeasurable).mpr inferInstance
         rw [heq, integral_const, probReal_univ, smul_eq_mul, mul_one]
       rw [h0]; simp [S_at]
     · intro k ih
-      let condStep : Kernel (CoordPrefix α k.1) (α k) :=
+      let condStep : Kernel (CoordPrefix α k.val) (α k) :=
         (mc.condSuffix k.castSucc).map fun s ↦ s ⟨k, le_rfl⟩
       have := mc.isMarkovKernel_condSuffix k.castSucc
       have : IsMarkovKernel condStep := Kernel.IsMarkovKernel.map _ (measurable_pi_apply _)
-      have hHoef (p : CoordPrefix α k.1) :
+      have hHoef (p : CoordPrefix α k.val) :
           ∫ a, Real.exp (t * (condExpAt mc h k.succ (coordPrefixSnoc α k p a) -
               ∫ a', condExpAt mc h k.succ (coordPrefixSnoc α k p a') ∂(condStep p)))
             ∂(condStep p) ≤ Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) :=
@@ -849,7 +861,7 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
             ((measurable_coordPrefixSnoc α k).comp
               (measurable_const.prodMk measurable_id))).aemeasurable
           (fun a b ↦ abs_condExpAt_sub_le mc hbd hh k p a b) t
-      have hpoint_ae : ∀ᵐ p ∂(μ.map (splitPrefixProj α k.1)),
+      have hpoint_ae : ∀ᵐ p ∂(μ.map (splitPrefixProj α k.val)),
           ∫ a, Real.exp (t * (condExpAt mc h k.succ (coordPrefixSnoc α k p a) - I)) ∂(condStep p) ≤
             Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) *
               Real.exp (t * (condExpAt mc h k.castSucc p - I)) := by
@@ -861,7 +873,7 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
           funext a; rw [← Real.exp_add]; congr 1; ring
         rw [hsplit, integral_mul_const]
         exact mul_le_mul_of_nonneg_right (hp ▸ hHoef p) (Real.exp_nonneg _)
-      have hf_prod_meas : Measurable (fun q : CoordPrefix α k.1 × α k ↦
+      have hf_prod_meas : Measurable (fun q : CoordPrefix α k.val × α k ↦
           Real.exp (t * (condExpAt mc h k.succ (coordPrefixSnoc α k q.1 q.2) - I))) :=
         ((((stronglyMeasurable_condExpAt mc hh k.succ).measurable.comp
           (measurable_coordPrefixSnoc α k)).sub_const I).const_mul t).exp
@@ -870,16 +882,16 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
         Real.exp_le_exp.mpr ((le_abs_self _).trans (by
           rw [abs_mul]; exact mul_le_mul_of_nonneg_left
             ((abs_sub _ _).trans (add_le_add hp_val hI_abs)) (abs_nonneg t)))
-      have hf_prod_int : Integrable (fun q : CoordPrefix α k.1 × α k ↦
+      have hf_prod_int : Integrable (fun q : CoordPrefix α k.val × α k ↦
           Real.exp (t * (condExpAt mc h k.succ (coordPrefixSnoc α k q.1 q.2) - I)))
-          ((μ.map (splitPrefixProj α k.1)) ⊗ₘ condStep) :=
+          ((μ.map (splitPrefixProj α k.val)) ⊗ₘ condStep) :=
         (integrable_const (Real.exp (|t| * (M + M)))).mono' hf_prod_meas.aestronglyMeasurable
           (ae_of_all _ fun q ↦ by
             rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _)]
             exact hbound_mul _ (abs_condExpAt_le mc hM k.succ _))
       have hR_int : Integrable (fun p ↦
           Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) *
-            Real.exp (t * (condExpAt mc h k.castSucc p - I))) (μ.map (splitPrefixProj α k.1)) :=
+            Real.exp (t * (condExpAt mc h k.castSucc p - I))) (μ.map (splitPrefixProj α k.val)) :=
         (integrable_const (Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) *
           Real.exp (|t| * (M + M)))).mono'
           (((((stronglyMeasurable_condExpAt mc hh k.castSucc).measurable.sub_const
@@ -890,7 +902,7 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
               (hbound_mul _ (abs_condExpAt_le mc hM k.castSucc p)) (Real.exp_nonneg _))
       have hL_int : Integrable (fun p ↦ ∫ a, Real.exp
           (t * (condExpAt mc h k.succ (coordPrefixSnoc α k p a) - I)) ∂(condStep p))
-          (μ.map (splitPrefixProj α k.1)) := by
+          (μ.map (splitPrefixProj α k.val)) := by
         refine (integrable_const (Real.exp (|t| * (M + M)))).mono'
           hf_prod_meas.stronglyMeasurable.integral_kernel_prod_right'.aestronglyMeasurable
           (ae_of_all _ fun p ↦ ?_)
@@ -900,9 +912,9 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
         exact hbound_mul _ (abs_condExpAt_le mc hM k.succ _)
       have hmgf_succ_eq : mgfAt k.succ =
           ∫ p, ∫ a, Real.exp (t * (condExpAt mc h k.succ (coordPrefixSnoc α k p a) - I))
-            ∂(condStep p) ∂(μ.map (splitPrefixProj α k.1)) := by
+            ∂(condStep p) ∂(μ.map (splitPrefixProj α k.val)) := by
         rw [← Measure.integral_compProd hf_prod_int, ← disintegrate_step mc k,
-          integral_map (f := fun q : CoordPrefix α k.1 × α k ↦
+          integral_map (f := fun q : CoordPrefix α k.val × α k ↦
             Real.exp (t * (condExpAt mc h k.succ (coordPrefixSnoc α k q.1 q.2) - I)))
             (coordPrefixSuccEquiv α k).measurable.aemeasurable hf_prod_meas.aestronglyMeasurable]
         refine integral_congr_ae (ae_of_all _ fun q ↦ ?_)
@@ -911,22 +923,24 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
       have hstep_le : mgfAt k.succ ≤
           Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) * mgfAt k.castSucc :=
         hmgf_succ_eq ▸ (integral_mono_ae hL_int hR_int hpoint_ae).trans_eq (integral_const_mul _ _)
-      have hsum_succ : S_at k.succ.1 = ((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 + S_at k.castSucc.1 := by
+      have hsum_succ : S_at k.succ.val =
+          ((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 + S_at k.castSucc.val := by
         dsimp only [S_at]
         rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k),
           ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k)]
         simp only [Fin.val_succ, lt_add_iff_pos_right, zero_lt_one, ↓reduceIte,
           Fin.val_castSucc, lt_self_iff_false, zero_add]
         congr 1; refine Finset.sum_congr rfl fun j hj ↦ ?_
-        have hne : j.1 ≠ k.1 := Fin.val_ne_of_ne (Finset.mem_erase.mp hj).1
+        have hne : j.val ≠ k.val := Fin.val_ne_of_ne (Finset.mem_erase.mp hj).1
         simp only [Nat.lt_succ_iff_lt_or_eq, hne, or_false]
       calc mgfAt k.succ
           ≤ Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) * mgfAt k.castSucc :=
             hstep_le
         _ ≤ Real.exp (((mc.mixingMatrix *ᵥ c) k / 2) ^ 2 * t ^ 2 / 2) *
-              Real.exp (S_at k.castSucc.1 * t ^ 2 / 2) :=
+              Real.exp (S_at k.castSucc.val * t ^ 2 / 2) :=
             mul_le_mul_of_nonneg_left ih (Real.exp_nonneg _)
-        _ = Real.exp (S_at k.succ.1 * t ^ 2 / 2) := by rw [← Real.exp_add, hsum_succ]; congr 1; ring
+        _ = Real.exp (S_at k.succ.val * t ^ 2 / 2) := by
+            rw [← Real.exp_add, hsum_succ]; congr 1; ring
   have hlast := hmgf_bound (Fin.last n)
   have hmgf_eq : mgfAt (Fin.last n) = ∫ x, Real.exp (t * (h x - I)) ∂μ := by
     dsimp only [mgfAt]; simp only [Fin.val_last]
@@ -936,7 +950,7 @@ theorem MartonCoupling.hasSubgaussianMGF_sub_integral (mc : MartonCoupling μ)
       hm_proj.aemeasurable ((((stronglyMeasurable_condExpAt mc hh (Fin.last n)).measurable.sub_const
         I).const_mul t).exp).aestronglyMeasurable]
     exact integral_congr_ae (ae_of_all _ fun x ↦ by dsimp only; rw [condExpAt_last])
-  have hsum_full : S_at (Fin.last n).1 = ∑ j : Fin n, ((mc.mixingMatrix *ᵥ c) j / 2) ^ 2 := by
+  have hsum_full : S_at (Fin.last n).val = ∑ j : Fin n, ((mc.mixingMatrix *ᵥ c) j / 2) ^ 2 := by
     dsimp only [S_at]; rw [Fin.val_last]
     exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> first | rfl | exact absurd j.isLt ‹_›
   rw [hmgf_eq, hsum_full] at hlast
@@ -1153,13 +1167,13 @@ theorem isUniformBlockMartonizable_pi_one_one {n : ℕ} {α : Fin n → Type u}
   have hinj : Function.Injective part := fun i j hij ↦
     Fin.ext (by simpa [part] using congrArg Fin.val hij)
   have hsurj : Function.Surjective part := fun b ↦
-    ⟨⟨b.1, by simpa [uniformBlockCount] using b.isLt⟩, Fin.ext (by simp [part])⟩
+    ⟨⟨b.val, by simpa [uniformBlockCount] using b.isLt⟩, Fin.ext (by simp [part])⟩
   let e : Fin n ≃ Fin (uniformBlockCount n 1) := Equiv.ofBijective part ⟨hinj, hsurj⟩
   let μ_block : ∀ b : Fin (uniformBlockCount n 1), Measure (BlockSlice α part b) := fun b ↦
-    Measure.pi fun i : {i : Fin n // part i = b} ↦ ν i.1
+    Measure.pi fun i : {i : Fin n // part i = b} ↦ ν i.val
   have : ∀ b, IsProbabilityMeasure (μ_block b) := fun _ ↦ inferInstance
   let ψ (i : Fin n) : α i ≃ᵐ BlockSlice α part (part i) :=
-    { toFun := fun a j ↦ castByEq (hinj j.2) a
+    { toFun := fun a j ↦ castByEq (hinj j.property) a
       invFun := fun u ↦ u ⟨i, rfl⟩
       left_inv := fun a ↦ by simp [castByEq]
       right_inv := fun u ↦ funext fun ⟨j, hj⟩ ↦ by obtain rfl : j = i := hinj hj; rfl
@@ -1188,7 +1202,7 @@ theorem isUniformBlockMartonizable_pi_one_one {n : ℕ} {α : Fin n → Type u}
       let _ : Unique {j : Fin n // part j = part i} :=
         ⟨⟨⟨i, rfl⟩⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (hinj hj)⟩
       rw [hpre_t]
-      exact (Fintype.prod_unique fun j : {j : Fin n // part j = part i} ↦ ν j.1 (t j)).symm
+      exact (Fintype.prod_unique fun j : {j : Fin n // part j = part i} ↦ ν j.val (t j)).symm
     change (ν i) (ψ i ⁻¹' s (part i)) = (μ_block (part i)) (s (part i))
     rw [← mp_ψ.map_eq, Measure.map_apply (ψ i).measurable (hs (part i))]
   have : ∀ b : Fin (uniformBlockCount n 1), MeasurableEq (BlockSlice α part b) := fun b ↦
@@ -1244,8 +1258,8 @@ private lemma stickyBoolTwoMeasure_prob : IsProbabilityMeasure stickyBoolTwoMeas
   (Measure.isProbabilityMeasure_map_iff (Measurable.of_discrete).aemeasurable).mpr inferInstance
 
 private def stickyBoolCondSuffix :
-    ∀ k : Fin 3, Kernel (CoordPrefix (fun _ : Fin 2 ↦ Bool) k.1)
-      (CoordSuffix (fun _ : Fin 2 ↦ Bool) k.1)
+    ∀ k : Fin 3, Kernel (CoordPrefix (fun _ : Fin 2 ↦ Bool) k.val)
+      (CoordSuffix (fun _ : Fin 2 ↦ Bool) k.val)
   | ⟨0, _⟩ => Kernel.const _ (stickyBoolTwoMeasure.map (splitSuffixProj _ 0))
   | ⟨1, _⟩ => (stickyBoolKernel.map fun b _ ↦ b).comap
       (fun p ↦ p ⟨0, Nat.zero_lt_one⟩) (measurable_pi_apply _)
@@ -1257,7 +1271,8 @@ private lemma stickyBoolCondSuffix_markov (k : Fin 3) :
   rcases k with ⟨_ | _ | _ | k, hk⟩
   · exact ⟨fun _ ↦ (Measure.isProbabilityMeasure_map_iff
       (Measurable.of_discrete).aemeasurable).mpr inferInstance⟩
-  · have : IsMarkovKernel (stickyBoolKernel.map fun (b : Bool) (_ : {j : Fin 2 // 1 ≤ j.1}) ↦ b) :=
+  · have : IsMarkovKernel (stickyBoolKernel.map fun (b : Bool) (_ : {j : Fin 2 // 1 ≤
+      j.val}) ↦ b) :=
       Kernel.IsMarkovKernel.map _ Measurable.of_discrete
     dsimp [stickyBoolCondSuffix]; exact Kernel.IsMarkovKernel.comap _ _
   · exact ⟨fun _ ↦ (Measure.isProbabilityMeasure_map_iff
@@ -1314,8 +1329,8 @@ def stickyBoolTwoMartonCoupling : MartonCoupling stickyBoolTwoMeasure where
         measure_univ, one_mul, Measure.map_apply Measurable.of_discrete (measurableSet_singleton s)]
       congr 1; ext x; simp [Subsingleton.elim (splitPrefixProj _ 0 x) p]
     · let a := p ⟨0, Nat.zero_lt_one⟩; let b := s ⟨1, le_rfl⟩
-      have hfin0 : ∀ (j : Fin 2), j.1 < 1 → j = 0 := fun j _ ↦ Fin.ext (by simp; omega)
-      have hfin1 : ∀ (j : Fin 2), 1 ≤ j.1 → j = 1 :=
+      have hfin0 : ∀ (j : Fin 2), j.val < 1 → j = 0 := fun j _ ↦ Fin.ext (by simp; omega)
+      have hfin1 : ∀ (j : Fin 2), 1 ≤ j.val → j = 1 :=
         fun j _ ↦ Fin.ext (by have := j.isLt; simp; omega)
       have hpre1 : (coordSplitEquiv (fun _ : Fin 2 ↦ Bool) 1) ⁻¹' ({p} ×ˢ {s}) = {![a, b]} := by
         ext x; simp only [Set.mem_preimage, Set.mem_prod, Set.mem_singleton_iff,

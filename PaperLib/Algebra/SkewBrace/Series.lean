@@ -3,7 +3,10 @@ module
 public import PaperLib.Algebra.SkewBrace.Subbrace
 public import PaperLib.GroupTheory.Finite.PiNilpotent
 
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Lateral, Socle, and Ascending Central Series of Skew Left Braces
@@ -27,6 +30,11 @@ right-series adjunction and `[Nontrivial]` witnesses for skew left braces.
   `SkewLeftBrace.isSocleNilpotent_iff_extRightSeries`.
 - `SkewLeftBrace.exists_nontrivial_isAbelian`,
   `SkewLeftBrace.exists_nontrivial_isCentrallyNilpotent_not_isAbelian`.
+
+## References
+
+* Nishant, *Extensions and Well's type exact sequence of skew braces*, arXiv:2112.10343 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -631,7 +639,7 @@ variable (A) in
 /-- Characterization of `SkewLeftBrace.IsLeftNilpotent`. -/
 @[simp, grind =] theorem isLeftNilpotent_iff :
     IsLeftNilpotent A ↔ ∃ n : ℕ, leftPower A n = ⊥ :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_leftPower_eq_bot, fun h ↦ ⟨h⟩⟩
 
 /-- Equivalence of `IsLeftNilpotent A` with vanishing of `leftSeries Set.univ Set.univ n`. -/
 theorem isLeftNilpotent_iff_leftSeries :
@@ -687,7 +695,7 @@ variable (A) in
 /-- Characterization of `SkewLeftBrace.IsRightNilpotent`. -/
 @[simp, grind =] theorem isRightNilpotent_iff :
     IsRightNilpotent A ↔ ∃ n : ℕ, rightPower A n = ⊥ :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_rightPower_eq_bot, fun h ↦ ⟨h⟩⟩
 
 /-- Equivalence of `IsRightNilpotent A` with vanishing of `rightSeries Set.univ Set.univ n`. -/
 theorem isRightNilpotent_iff_rightSeries :
@@ -947,7 +955,7 @@ def upperSocleSeries : ℕ → Ideal A
   | 0 => ⊥
   | n + 1 =>
     (Ideal.quotientOrderIso (upperSocleSeries n)
-      (socle (A ⧸ (upperSocleSeries n).toAddSubgroup))).1
+      (socle (A ⧸ (upperSocleSeries n).toAddSubgroup))).val
 
 @[simp, grind =] theorem upperSocleSeries_zero : upperSocleSeries A 0 = ⊥ := rfl
 
@@ -959,7 +967,7 @@ theorem upperSocleSeries_succ (n : ℕ) :
 /-- Step monotonicity $\mathrm{Soc}_n(A) \le \mathrm{Soc}_{n+1}(A)$. -/
 theorem le_upperSocleSeries_succ (n : ℕ) : upperSocleSeries A n ≤ upperSocleSeries A (n + 1) :=
   (Ideal.quotientOrderIso (upperSocleSeries A n)
-    (socle (A ⧸ (upperSocleSeries A n).toAddSubgroup))).2
+    (socle (A ⧸ (upperSocleSeries A n).toAddSubgroup))).property
 
 /-- `upperSocleSeries A` is monotone. -/
 theorem upperSocleSeries_mono : Monotone (upperSocleSeries A) :=
@@ -1002,7 +1010,7 @@ def upperCentralSeries : ℕ → Ideal A
   | 0 => ⊥
   | n + 1 =>
     (Ideal.quotientOrderIso (upperCentralSeries n)
-      (center (A ⧸ (upperCentralSeries n).toAddSubgroup))).1
+      (center (A ⧸ (upperCentralSeries n).toAddSubgroup))).val
 
 @[simp, grind =] theorem upperCentralSeries_zero : upperCentralSeries A 0 = ⊥ := rfl
 
@@ -1015,7 +1023,7 @@ theorem upperCentralSeries_succ (n : ℕ) :
 theorem le_upperCentralSeries_succ (n : ℕ) :
     upperCentralSeries A n ≤ upperCentralSeries A (n + 1) :=
   (Ideal.quotientOrderIso (upperCentralSeries A n)
-    (center (A ⧸ (upperCentralSeries A n).toAddSubgroup))).2
+    (center (A ⧸ (upperCentralSeries A n).toAddSubgroup))).property
 
 /-- `upperCentralSeries A` is monotone. -/
 theorem upperCentralSeries_mono : Monotone (upperCentralSeries A) :=
@@ -1152,7 +1160,7 @@ variable (A) in
 /-- Characterization of `SkewLeftBrace.IsSocleNilpotent`. -/
 @[simp, grind =] theorem isSocleNilpotent_iff :
     IsSocleNilpotent A ↔ ∃ n : ℕ, upperSocleSeries A n = ⊤ :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_upperSocleSeries_eq_top, fun h ↦ ⟨h⟩⟩
 
 /-- $A$ is socle nilpotent if and only if $R_s^n(A, A) = \bot$ for some $n \in \mathbb{N}$. -/
 theorem isSocleNilpotent_iff_extRightSeries :
@@ -1209,7 +1217,7 @@ variable (A) in
 /-- Characterization of `SkewLeftBrace.IsCentrallyNilpotent`. -/
 @[simp, grind =] theorem isCentrallyNilpotent_iff :
     IsCentrallyNilpotent A ↔ ∃ n : ℕ, upperCentralSeries A n = ⊤ :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_upperCentralSeries_eq_top, fun h ↦ ⟨h⟩⟩
 
 /-- Every centrally nilpotent skew left brace is socle nilpotent. -/
 instance IsCentrallyNilpotent.toIsSocleNilpotent [hA : IsCentrallyNilpotent A] :

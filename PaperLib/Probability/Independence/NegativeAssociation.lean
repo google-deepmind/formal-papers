@@ -39,6 +39,11 @@ events, negative association and marginal orthant bounds for multivariate hyperg
   `multivariateHypergeometricMeasure_real_iInter_gt_le_prod_hypergeometricMeasure`,
   `ProbabilityTheory.exists_isNegAssociated`,
   `ProbabilityTheory.exists_not_isNegAssociated`.
+
+## References
+
+* Partha S. Dey, Jaya M. Manthripragada, *Limit Theorems for the Complete Feedback Card Guessing
+  Game*, arXiv:2610.17479 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,41 +67,41 @@ under `P` (in the sense of Joag-Dev and Proschan) if for all disjoint finite ind
 their covariance is nonpositive. -/
 def IsNegAssociated (X : ∀ i, Ω → α i) (P : Measure Ω := by volume_tac) : Prop :=
   ∀ ⦃A B : Finset ι⦄, Disjoint A B →
-    ∀ ⦃f : ((i : A) → α i.1) → ℝ⦄ ⦃g : ((i : B) → α i.1) → ℝ⦄,
+    ∀ ⦃f : ((i : A) → α i.val) → ℝ⦄ ⦃g : ((i : B) → α i.val) → ℝ⦄,
       Monotone f → Monotone g → Measurable f → Measurable g →
-      MemLp (fun ω ↦ f (fun i ↦ X i.1 ω)) 2 P →
-      MemLp (fun ω ↦ g (fun i ↦ X i.1 ω)) 2 P →
-      cov[fun ω ↦ f (fun i ↦ X i.1 ω), fun ω ↦ g (fun i ↦ X i.1 ω); P] ≤ 0
+      MemLp (fun ω ↦ f (fun i ↦ X i.val ω)) 2 P →
+      MemLp (fun ω ↦ g (fun i ↦ X i.val ω)) 2 P →
+      cov[fun ω ↦ f (fun i ↦ X i.val ω), fun ω ↦ g (fun i ↦ X i.val ω); P] ≤ 0
 
 /-- Definitional equality for `ProbabilityTheory.IsNegAssociated`. -/
 theorem isNegAssociated_def (X : ∀ i, Ω → α i) (P : Measure Ω) :
     IsNegAssociated X P =
       ∀ ⦃A B : Finset ι⦄, Disjoint A B →
-        ∀ ⦃f : ((i : A) → α i.1) → ℝ⦄ ⦃g : ((i : B) → α i.1) → ℝ⦄,
+        ∀ ⦃f : ((i : A) → α i.val) → ℝ⦄ ⦃g : ((i : B) → α i.val) → ℝ⦄,
           Monotone f → Monotone g → Measurable f → Measurable g →
-          MemLp (fun ω ↦ f (fun i ↦ X i.1 ω)) 2 P →
-          MemLp (fun ω ↦ g (fun i ↦ X i.1 ω)) 2 P →
-          cov[fun ω ↦ f (fun i ↦ X i.1 ω), fun ω ↦ g (fun i ↦ X i.1 ω); P] ≤ 0 := by rfl
+          MemLp (fun ω ↦ f (fun i ↦ X i.val ω)) 2 P →
+          MemLp (fun ω ↦ g (fun i ↦ X i.val ω)) 2 P →
+          cov[fun ω ↦ f (fun i ↦ X i.val ω), fun ω ↦ g (fun i ↦ X i.val ω); P] ≤ 0 := by rfl
 
 /-- Characterization of `ProbabilityTheory.IsNegAssociated`. -/
 @[grind =]
 theorem isNegAssociated_iff {X : ∀ i, Ω → α i} {P : Measure Ω} :
     IsNegAssociated X P ↔
       ∀ ⦃A B : Finset ι⦄, Disjoint A B →
-        ∀ ⦃f : ((i : A) → α i.1) → ℝ⦄ ⦃g : ((i : B) → α i.1) → ℝ⦄,
+        ∀ ⦃f : ((i : A) → α i.val) → ℝ⦄ ⦃g : ((i : B) → α i.val) → ℝ⦄,
           Monotone f → Monotone g → Measurable f → Measurable g →
-          MemLp (fun ω ↦ f (fun i ↦ X i.1 ω)) 2 P →
-          MemLp (fun ω ↦ g (fun i ↦ X i.1 ω)) 2 P →
-          cov[fun ω ↦ f (fun i ↦ X i.1 ω), fun ω ↦ g (fun i ↦ X i.1 ω); P] ≤ 0 := by rfl
+          MemLp (fun ω ↦ f (fun i ↦ X i.val ω)) 2 P →
+          MemLp (fun ω ↦ g (fun i ↦ X i.val ω)) 2 P →
+          cov[fun ω ↦ f (fun i ↦ X i.val ω), fun ω ↦ g (fun i ↦ X i.val ω); P] ≤ 0 := by rfl
 
 /-- Elimination rule for `ProbabilityTheory.IsNegAssociated` on disjoint finite index subsets. -/
 theorem IsNegAssociated.covariance_comp_disjoint_nonpos {X : ∀ i, Ω → α i} {P : Measure Ω}
     (hX : IsNegAssociated X P) {A B : Finset ι} (hAB : Disjoint A B)
-    {f : ((i : A) → α i.1) → ℝ} {g : ((i : B) → α i.1) → ℝ}
+    {f : ((i : A) → α i.val) → ℝ} {g : ((i : B) → α i.val) → ℝ}
     (hf : Monotone f) (hg : Monotone g) (hfm : Measurable f) (hgm : Measurable g)
-    (hf2 : MemLp (fun ω ↦ f (fun i ↦ X i.1 ω)) 2 P)
-    (hg2 : MemLp (fun ω ↦ g (fun i ↦ X i.1 ω)) 2 P) :
-    cov[fun ω ↦ f (fun i ↦ X i.1 ω), fun ω ↦ g (fun i ↦ X i.1 ω); P] ≤ 0 :=
+    (hf2 : MemLp (fun ω ↦ f (fun i ↦ X i.val ω)) 2 P)
+    (hg2 : MemLp (fun ω ↦ g (fun i ↦ X i.val ω)) 2 P) :
+    cov[fun ω ↦ f (fun i ↦ X i.val ω), fun ω ↦ g (fun i ↦ X i.val ω); P] ≤ 0 :=
   hX hAB hf hg hfm hgm hf2 hg2
 
 /-- Distinct coordinates `i ≠ j` of a negatively associated family composed with monotone
@@ -164,7 +169,7 @@ theorem IsNegAssociated.reindex {X : ∀ i, Ω → α i} {P : Measure Ω}
   classical
   intro A B hAB f g hf hg hfm hgm hf2 hg2
   let emb : κ ↪ ι := ⟨σ, hσ⟩
-  let uS (S : Finset κ) (k : S) : S.map emb := ⟨σ k.1, Finset.mem_map_of_mem emb k.2⟩
+  let uS (S : Finset κ) (k : S) : S.map emb := ⟨σ k.val, Finset.mem_map_of_mem emb k.property⟩
   exact hX ((Finset.disjoint_map emb).mpr hAB)
     (hf.comp fun _ _ hxy k ↦ hxy (uS A k)) (hg.comp fun _ _ hxy k ↦ hxy (uS B k))
     (hfm.comp (measurable_pi_iff.mpr fun k ↦ measurable_pi_apply (uS A k)))
@@ -174,12 +179,12 @@ theorem IsNegAssociated.reindex {X : ∀ i, Ω → α i} {P : Measure Ω}
 theorem IsNegAssociated.congr {X Y : ∀ i, Ω → α i} {P : Measure Ω}
     (hX : IsNegAssociated X P) (hXY : ∀ i, X i =ᵐ[P] Y i) : IsNegAssociated Y P := by
   intro A B hAB f g hf hg hfm hgm hf2 hg2
-  have hf_ae : (fun ω ↦ f (fun i ↦ X i.1 ω)) =ᵐ[P] fun ω ↦ f (fun i ↦ Y i.1 ω) :=
-    (ae_all_iff.mpr fun i : A ↦ hXY i.1).mono fun _ hω ↦ congrArg f (funext hω)
-  have hg_ae : (fun ω ↦ g (fun j ↦ X j.1 ω)) =ᵐ[P] fun ω ↦ g (fun j ↦ Y j.1 ω) :=
-    (ae_all_iff.mpr fun j : B ↦ hXY j.1).mono fun _ hω ↦ congrArg g (funext hω)
-  have hcov : cov[fun ω ↦ f (fun i ↦ X i.1 ω), fun ω ↦ g (fun j ↦ X j.1 ω); P] =
-      cov[fun ω ↦ f (fun i ↦ Y i.1 ω), fun ω ↦ g (fun j ↦ Y j.1 ω); P] := by
+  have hf_ae : (fun ω ↦ f (fun i ↦ X i.val ω)) =ᵐ[P] fun ω ↦ f (fun i ↦ Y i.val ω) :=
+    (ae_all_iff.mpr fun i : A ↦ hXY i.val).mono fun _ hω ↦ congrArg f (funext hω)
+  have hg_ae : (fun ω ↦ g (fun j ↦ X j.val ω)) =ᵐ[P] fun ω ↦ g (fun j ↦ Y j.val ω) :=
+    (ae_all_iff.mpr fun j : B ↦ hXY j.val).mono fun _ hω ↦ congrArg g (funext hω)
+  have hcov : cov[fun ω ↦ f (fun i ↦ X i.val ω), fun ω ↦ g (fun j ↦ X j.val ω); P] =
+      cov[fun ω ↦ f (fun i ↦ Y i.val ω), fun ω ↦ g (fun j ↦ Y j.val ω); P] := by
     refine integral_congr_ae ?_; filter_upwards [hf_ae, hg_ae] with _ hωf hωg
     rw [hωf, hωg, integral_congr_ae hf_ae, integral_congr_ae hg_ae]
   rw [← hcov]
@@ -196,26 +201,30 @@ theorem IsNegAssociated.of_map_eq {X : ∀ i, Ω → α i} {Y : ∀ i, Ω' → �
     {P : Measure Ω} {P' : Measure Ω'} (hX : IsNegAssociated X P)
     (hX_meas : ∀ i, AEMeasurable (X i) P) (hY_meas : ∀ i, AEMeasurable (Y i) P')
     (h_map : ∀ S : Finset ι,
-      Measure.map (fun ω (i : S) ↦ X i.1 ω) P = Measure.map (fun ω' (i : S) ↦ Y i.1 ω') P') :
+      Measure.map (fun ω (i : S) ↦ X i.val ω) P = Measure.map (fun ω' (i : S) ↦ Y i.val ω') P') :
     IsNegAssociated Y P' := by
   classical
   intro A B hAB f g hf hg hfm hgm hf2 hg2
   let U : Finset ι := A ∪ B
-  have hΦX : AEMeasurable (fun ω (u : U) ↦ X u.1 ω) P := aemeasurable_pi_iff.mpr fun u ↦ hX_meas u.1
-  have hΦY : AEMeasurable (fun ω' (u : U) ↦ Y u.1 ω') P' :=
-    aemeasurable_pi_iff.mpr fun u ↦ hY_meas u.1
-  let rA : ((u : U) → α u.1) → ((i : A) → α i.1) := fun z i ↦ z ⟨i.1, Finset.mem_union_left B i.2⟩
-  let rB : ((u : U) → α u.1) → ((j : B) → α j.1) := fun z j ↦ z ⟨j.1, Finset.mem_union_right A j.2⟩
+  have hΦX : AEMeasurable (fun ω (u : U) ↦ X u.val ω) P :=
+      aemeasurable_pi_iff.mpr fun u ↦ hX_meas u.val
+  have hΦY : AEMeasurable (fun ω' (u : U) ↦ Y u.val ω') P' :=
+    aemeasurable_pi_iff.mpr fun u ↦ hY_meas u.val
+  let rA : ((u : U) → α u.val) → ((i : A) → α i.val) :=
+      fun z i ↦ z ⟨i.val, Finset.mem_union_left B i.property⟩
+  let rB : ((u : U) → α u.val) → ((j : B) → α j.val) :=
+      fun z j ↦ z ⟨j.val, Finset.mem_union_right A j.property⟩
   have hrA : Measurable rA := measurable_pi_iff.mpr fun i ↦
-    measurable_pi_apply (⟨i.1, Finset.mem_union_left B i.2⟩ : U)
+    measurable_pi_apply (⟨i.val, Finset.mem_union_left B i.property⟩ : U)
   have hrB : Measurable rB := measurable_pi_iff.mpr fun j ↦
-    measurable_pi_apply (⟨j.1, Finset.mem_union_right A j.2⟩ : U)
+    measurable_pi_apply (⟨j.val, Finset.mem_union_right A j.property⟩ : U)
   have hfX2 := (memLp_map_measure_iff (hfm.comp hrA).aestronglyMeasurable hΦX).mp
     ((h_map U).symm ▸ (memLp_map_measure_iff (hfm.comp hrA).aestronglyMeasurable hΦY).mpr hf2)
   have hgX2 := (memLp_map_measure_iff (hgm.comp hrB).aestronglyMeasurable hΦX).mp
     ((h_map U).symm ▸ (memLp_map_measure_iff (hgm.comp hrB).aestronglyMeasurable hΦY).mpr hg2)
   have h_cov := hX hAB hf hg hfm hgm hfX2 hgX2
-  change cov[fun ω ↦ (f ∘ rA) (fun u ↦ X u.1 ω), fun ω ↦ (g ∘ rB) (fun u ↦ X u.1 ω); P] ≤ 0 at h_cov
+  change cov[fun ω ↦ (f ∘ rA) (fun u ↦ X u.val ω), fun ω ↦ (g ∘ rB) (fun u ↦ X u.val ω); P] ≤
+      0 at h_cov
   rwa [← covariance_map_fun (hfm.comp hrA).aestronglyMeasurable
       (hgm.comp hrB).aestronglyMeasurable hΦX,
     h_map U, covariance_map_fun (hfm.comp hrA).aestronglyMeasurable
@@ -227,7 +236,7 @@ theorem isNegAssociated_iff_of_map_eq {X : ∀ i, Ω → α i} {Y : ∀ i, Ω' �
     {P : Measure Ω} {P' : Measure Ω'}
     (hX_meas : ∀ i, AEMeasurable (X i) P) (hY_meas : ∀ i, AEMeasurable (Y i) P')
     (h_map : ∀ S : Finset ι,
-      Measure.map (fun ω (i : S) ↦ X i.1 ω) P = Measure.map (fun ω' (i : S) ↦ Y i.1 ω') P') :
+      Measure.map (fun ω (i : S) ↦ X i.val ω) P = Measure.map (fun ω' (i : S) ↦ Y i.val ω') P') :
     IsNegAssociated X P ↔ IsNegAssociated Y P' :=
   ⟨fun h ↦ h.of_map_eq hX_meas hY_meas h_map,
     fun h ↦ h.of_map_eq hY_meas hX_meas fun S ↦ (h_map S).symm⟩
@@ -237,24 +246,24 @@ nondecreasing measurable maps `h k : ((i : S k) → α i.1) → β k` on pairwis
 `S : κ → Finset ι` preserves negative association. -/
 theorem IsNegAssociated.comp_disjoint_monotone {X : ∀ i, Ω → α i} {P : Measure Ω}
     (hX : IsNegAssociated X P) {S : κ → Finset ι} (hS : Pairwise (Disjoint on S))
-    (h : ∀ k, ((i : S k) → α i.1) → β k)
+    (h : ∀ k, ((i : S k) → α i.val) → β k)
     (hh_mono : ∀ k, Monotone (h k)) (hh_meas : ∀ k, Measurable (h k)) :
-    IsNegAssociated (fun k ω ↦ h k (fun i ↦ X i.1 ω)) P := by
+    IsNegAssociated (fun k ω ↦ h k (fun i ↦ X i.val ω)) P := by
   classical
   intro A B hAB f g hf hg hfm hgm hf2 hg2
   have hAB' : Disjoint (A.biUnion S) (B.biUnion S) := by
     rw [Finset.disjoint_biUnion_left]; intro a ha
     rw [Finset.disjoint_biUnion_right]; intro b hb
     exact hS fun hab ↦ Finset.disjoint_left.mp hAB ha (hab ▸ hb)
-  let inS (T : Finset κ) (t : T) (i : S t.1) : T.biUnion S :=
-    ⟨i.1, Finset.mem_biUnion.mpr ⟨t.1, t.2, i.2⟩⟩
+  let inS (T : Finset κ) (t : T) (i : S t.val) : T.biUnion S :=
+    ⟨i.val, Finset.mem_biUnion.mpr ⟨t.val, t.property, i.property⟩⟩
   exact hX hAB'
-    (hf.comp fun _ _ hxy a ↦ hh_mono a.1 fun i ↦ hxy (inS A a i))
-    (hg.comp fun _ _ hxy b ↦ hh_mono b.1 fun i ↦ hxy (inS B b i))
+    (hf.comp fun _ _ hxy a ↦ hh_mono a.val fun i ↦ hxy (inS A a i))
+    (hg.comp fun _ _ hxy b ↦ hh_mono b.val fun i ↦ hxy (inS B b i))
     (hfm.comp (measurable_pi_iff.mpr fun a ↦
-      (hh_meas a.1).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (inS A a i))))
+      (hh_meas a.val).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (inS A a i))))
     (hgm.comp (measurable_pi_iff.mpr fun b ↦
-      (hh_meas b.1).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (inS B b i))))
+      (hh_meas b.val).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (inS B b i))))
     hf2 hg2
 
 private lemma IsNegAssociated.toDual {X : ∀ i, Ω → α i} {P : Measure Ω}
@@ -265,8 +274,8 @@ private lemma IsNegAssociated.toDual {X : ∀ i, Ω → α i} {P : Measure Ω}
     (g := fun y ↦ -g (fun j ↦ OrderDual.toDual (y j)))
     (fun _ _ hxy ↦ neg_le_neg (hf fun i ↦ hxy i)) (fun _ _ hxy ↦ neg_le_neg (hg fun j ↦ hxy j))
     hfm.neg hgm.neg hf2.neg hg2.neg
-  change cov[-(fun ω ↦ f (fun i ↦ OrderDual.toDual (X i.1 ω))),
-      -(fun ω ↦ g (fun j ↦ OrderDual.toDual (X j.1 ω))); P] ≤ 0 at hcov
+  change cov[-(fun ω ↦ f (fun i ↦ OrderDual.toDual (X i.val ω))),
+      -(fun ω ↦ g (fun j ↦ OrderDual.toDual (X j.val ω))); P] ≤ 0 at hcov
   rwa [covariance_neg_left, covariance_neg_right, neg_neg] at hcov
 
 /-- **Disjoint block antitone aggregation**: applying coordinatewise nonincreasing measurable maps
@@ -274,9 +283,9 @@ private lemma IsNegAssociated.toDual {X : ∀ i, Ω → α i} {P : Measure Ω}
 negative association. -/
 theorem IsNegAssociated.comp_disjoint_antitone {X : ∀ i, Ω → α i} {P : Measure Ω}
     (hX : IsNegAssociated X P) {S : κ → Finset ι} (hS : Pairwise (Disjoint on S))
-    (h : ∀ k, ((i : S k) → α i.1) → β k)
+    (h : ∀ k, ((i : S k) → α i.val) → β k)
     (hh_anti : ∀ k, Antitone (h k)) (hh_meas : ∀ k, Measurable (h k)) :
-    IsNegAssociated (fun k ω ↦ h k (fun i ↦ X i.1 ω)) P :=
+    IsNegAssociated (fun k ω ↦ h k (fun i ↦ X i.val ω)) P :=
   hX.toDual.comp_disjoint_monotone hS (fun k x ↦ h k (fun i ↦ OrderDual.ofDual (x i)))
     (fun k _ _ hxy ↦ hh_anti k fun i ↦ hxy i) hh_meas
 
@@ -437,24 +446,24 @@ private lemma covariance_prod_nonpos_of_isNegAssociated_of_bdd {μ : Measure Ω�
     (hX : IsNegAssociated X μ) (hY : IsNegAssociated Y ν)
     (hX_meas : ∀ i, AEMeasurable (X i) μ) (hY_meas : ∀ k, Measurable (Y k))
     {A₁ A₂ : Finset ι} {B₁ B₂ : Finset κ} (hA : Disjoint A₁ A₂) (hB : Disjoint B₁ B₂)
-    {f : ((i : A₁) → α i.1) × ((k : B₁) → β k.1) → ℝ}
-    {g : ((i : A₂) → α i.1) × ((k : B₂) → β k.1) → ℝ}
+    {f : ((i : A₁) → α i.val) × ((k : B₁) → β k.val) → ℝ}
+    {g : ((i : A₂) → α i.val) × ((k : B₂) → β k.val) → ℝ}
     (hf : Monotone f) (hg : Monotone g) (hfm : Measurable f) (hgm : Measurable g)
     {M : ℝ} (hf_bdd : ∀ z, |f z| ≤ M) (hg_bdd : ∀ z, |g z| ≤ M) :
-    cov[fun p : Ω₁ × Ω₂ ↦ f (fun i ↦ X i.1 p.1, fun k ↦ Y k.1 p.2),
-        fun p : Ω₁ × Ω₂ ↦ g (fun i ↦ X i.1 p.1, fun k ↦ Y k.1 p.2); μ.prod ν] ≤ 0 := by
-  let ΦX₁ : Ω₁ → (i : A₁) → α i.1 := fun ω₁ i ↦ X i.1 ω₁
-  let ΦX₂ : Ω₁ → (i : A₂) → α i.1 := fun ω₁ i ↦ X i.1 ω₁
-  let ΦY₁ : Ω₂ → (k : B₁) → β k.1 := fun ω₂ k ↦ Y k.1 ω₂
-  let ΦY₂ : Ω₂ → (k : B₂) → β k.1 := fun ω₂ k ↦ Y k.1 ω₂
-  have hΦY₁ : Measurable ΦY₁ := measurable_pi_iff.mpr fun k : B₁ ↦ hY_meas k.1
-  have hΦY₂ : Measurable ΦY₂ := measurable_pi_iff.mpr fun k : B₂ ↦ hY_meas k.1
+    cov[fun p : Ω₁ × Ω₂ ↦ f (fun i ↦ X i.val p.1, fun k ↦ Y k.val p.2),
+        fun p : Ω₁ × Ω₂ ↦ g (fun i ↦ X i.val p.1, fun k ↦ Y k.val p.2); μ.prod ν] ≤ 0 := by
+  let ΦX₁ : Ω₁ → (i : A₁) → α i.val := fun ω₁ i ↦ X i.val ω₁
+  let ΦX₂ : Ω₁ → (i : A₂) → α i.val := fun ω₁ i ↦ X i.val ω₁
+  let ΦY₁ : Ω₂ → (k : B₁) → β k.val := fun ω₂ k ↦ Y k.val ω₂
+  let ΦY₂ : Ω₂ → (k : B₂) → β k.val := fun ω₂ k ↦ Y k.val ω₂
+  have hΦY₁ : Measurable ΦY₁ := measurable_pi_iff.mpr fun k : B₁ ↦ hY_meas k.val
+  have hΦY₂ : Measurable ΦY₂ := measurable_pi_iff.mpr fun k : B₂ ↦ hY_meas k.val
   have hΦ₁ : AEMeasurable (fun p : Ω₁ × Ω₂ ↦ (ΦX₁ p.1, ΦY₁ p.2)) (μ.prod ν) :=
-    ((aemeasurable_pi_iff.mpr fun i : A₁ ↦ hX_meas i.1).comp_quasiMeasurePreserving
+    ((aemeasurable_pi_iff.mpr fun i : A₁ ↦ hX_meas i.val).comp_quasiMeasurePreserving
       Measure.quasiMeasurePreserving_fst).prodMk
       (hΦY₁.aemeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
   have hΦ₂ : AEMeasurable (fun p : Ω₁ × Ω₂ ↦ (ΦX₂ p.1, ΦY₂ p.2)) (μ.prod ν) :=
-    ((aemeasurable_pi_iff.mpr fun i : A₂ ↦ hX_meas i.1).comp_quasiMeasurePreserving
+    ((aemeasurable_pi_iff.mpr fun i : A₂ ↦ hX_meas i.val).comp_quasiMeasurePreserving
       Measure.quasiMeasurePreserving_fst).prodMk
       (hΦY₂.aemeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
   have h_sec₁ (x) : MemLp (fun ω₂ ↦ f (x, ΦY₁ ω₂)) 2 ν :=
@@ -509,9 +518,9 @@ instance _root_.Sum.instMeasurableSpaceElim {ι₁ ι₂ : Type*} (γ₁ : ι₁
   Sum.rec h₁ h₂
 
 private def sumGlue (A : Finset (ι ⊕ κ)) :
-    ((i : A.preimage Sum.inl Sum.inl_injective.injOn) → α i.1) ×
-    ((k : A.preimage Sum.inr Sum.inr_injective.injOn) → β k.1) →
-    ((u : A) → Sum.elim α β u.1) :=
+    ((i : A.preimage Sum.inl Sum.inl_injective.injOn) → α i.val) ×
+    ((k : A.preimage Sum.inr Sum.inr_injective.injOn) → β k.val) →
+    ((u : A) → Sum.elim α β u.val) :=
   fun z u ↦ match u with
     | ⟨Sum.inl i, hu⟩ => z.1 ⟨i, Finset.mem_preimage.mpr hu⟩
     | ⟨Sum.inr k, hu⟩ => z.2 ⟨k, Finset.mem_preimage.mpr hu⟩
@@ -560,9 +569,9 @@ theorem IsNegAssociated.prod {μ : Measure Ω₁} {ν : Measure Ω₂}
     Finset.disjoint_left.mpr fun _ h₁ h₂ ↦
       Finset.disjoint_left.mp hAB (Finset.mem_preimage.mp h₁) (Finset.mem_preimage.mp h₂)
   have h_eq (S : Finset (ι ⊕ κ)) (p : Ω₁ × Ω₂) :
-      sumGlue S (fun i ↦ X i.1 p.1, fun k ↦ Ym k.1 p.2) =
+      sumGlue S (fun i ↦ X i.val p.1, fun k ↦ Ym k.val p.2) =
         fun u : S ↦ Sum.rec (fun i (q : Ω₁ × Ω₂) ↦ X i q.1)
-          (fun k (q : Ω₁ × Ω₂) ↦ Ym k q.2) u.1 p := by
+          (fun k (q : Ω₁ × Ω₂) ↦ Ym k q.2) u.val p := by
     ext u; rcases u with ⟨i | k, hu⟩ <;> rfl
   simp_rw [← h_eq A] at hf2 ⊢; simp_rw [← h_eq B] at hg2 ⊢
   exact le_of_tendsto (tendsto_covariance_clampNatNA hf2 hg2)
@@ -589,10 +598,10 @@ theorem IndepFun.isNegAssociated_sumElim {P : Measure Ω} [IsProbabilityMeasure 
   intro A B hAB f g hf hg hfm hgm hf2 hg2
   let S₁ : Finset ι := (A ∪ B).preimage Sum.inl Sum.inl_injective.injOn
   let S₂ : Finset κ := (A ∪ B).preimage Sum.inr Sum.inr_injective.injOn
-  let Φ₁ : Ω → (u : S₁) → α u.1 := fun ω u ↦ X u.1 ω
-  let Φ₂ : Ω → (v : S₂) → β v.1 := fun ω v ↦ Y v.1 ω
-  have hΦ₁ : AEMeasurable Φ₁ P := aemeasurable_pi_iff.mpr fun u : S₁ ↦ hX_meas u.1
-  have hΦ₂ : AEMeasurable Φ₂ P := aemeasurable_pi_iff.mpr fun v : S₂ ↦ hY_meas v.1
+  let Φ₁ : Ω → (u : S₁) → α u.val := fun ω u ↦ X u.val ω
+  let Φ₂ : Ω → (v : S₂) → β v.val := fun ω v ↦ Y v.val ω
+  have hΦ₁ : AEMeasurable Φ₁ P := aemeasurable_pi_iff.mpr fun u : S₁ ↦ hX_meas u.val
+  have hΦ₂ : AEMeasurable Φ₂ P := aemeasurable_pi_iff.mpr fun v : S₂ ↦ hY_meas v.val
   let μ₁ := P.map Φ₁; let μ₂ := P.map Φ₂
   have : IsProbabilityMeasure μ₁ :=
     ⟨by rw [Measure.map_apply_of_aemeasurable hΦ₁ .univ, Set.preimage_univ, measure_univ]⟩
@@ -600,32 +609,32 @@ theorem IndepFun.isNegAssociated_sumElim {P : Measure Ω} [IsProbabilityMeasure 
     ⟨by rw [Measure.map_apply_of_aemeasurable hΦ₂ .univ, Set.preimage_univ, measure_univ]⟩
   have h_mp : P.map (fun ω ↦ (Φ₁ ω, Φ₂ ω)) = μ₁.prod μ₂ :=
     (indepFun_iff_map_prod_eq_prod_map_map hΦ₁ hΦ₂).mp <|
-      h_indep.comp (measurable_pi_iff.mpr fun u : S₁ ↦ measurable_pi_apply u.1)
-        (measurable_pi_iff.mpr fun v : S₂ ↦ measurable_pi_apply v.1)
-  have hX₁ : IsNegAssociated (fun (u : S₁) (x : (v : S₁) → α v.1) ↦ x u) μ₁ :=
+      h_indep.comp (measurable_pi_iff.mpr fun u : S₁ ↦ measurable_pi_apply u.val)
+        (measurable_pi_iff.mpr fun v : S₂ ↦ measurable_pi_apply v.val)
+  have hX₁ : IsNegAssociated (fun (u : S₁) (x : (v : S₁) → α v.val) ↦ x u) μ₁ :=
     (hX.reindex Subtype.val_injective).of_map_eq
       (fun u ↦ (measurable_pi_apply u).comp_aemeasurable hΦ₁)
       (fun u ↦ (measurable_pi_apply u).aemeasurable) fun T ↦
         ((measurable_pi_iff.mpr fun t : T ↦
-          measurable_pi_apply t.1).aemeasurable.map_map_of_aemeasurable hΦ₁).symm
-  have hY₂ : IsNegAssociated (fun (v : S₂) (y : (w : S₂) → β w.1) ↦ y v) μ₂ :=
+          measurable_pi_apply t.val).aemeasurable.map_map_of_aemeasurable hΦ₁).symm
+  have hY₂ : IsNegAssociated (fun (v : S₂) (y : (w : S₂) → β w.val) ↦ y v) μ₂ :=
     (hY.reindex Subtype.val_injective).of_map_eq
       (fun v ↦ (measurable_pi_apply v).comp_aemeasurable hΦ₂)
       (fun v ↦ (measurable_pi_apply v).aemeasurable) fun T ↦
         ((measurable_pi_iff.mpr fun t : T ↦
-          measurable_pi_apply t.1).aemeasurable.map_map_of_aemeasurable hΦ₂).symm
-  let Zprod : ∀ s : S₁ ⊕ S₂, (((u : S₁) → α u.1) × ((v : S₂) → β v.1)) →
-      Sum.elim (fun u : S₁ ↦ α u.1) (fun v : S₂ ↦ β v.1) s :=
+          measurable_pi_apply t.val).aemeasurable.map_map_of_aemeasurable hΦ₂).symm
+  let Zprod : ∀ s : S₁ ⊕ S₂, (((u : S₁) → α u.val) × ((v : S₂) → β v.val)) →
+      Sum.elim (fun u : S₁ ↦ α u.val) (fun v : S₂ ↦ β v.val) s :=
     Sum.rec (fun u p ↦ p.1 u) (fun v p ↦ p.2 v)
-  let ZP : ∀ s : S₁ ⊕ S₂, Ω → Sum.elim (fun u : S₁ ↦ α u.1) (fun v : S₂ ↦ β v.1) s :=
-    Sum.rec (fun u ↦ X u.1) (fun v ↦ Y v.1)
+  let ZP : ∀ s : S₁ ⊕ S₂, Ω → Sum.elim (fun u : S₁ ↦ α u.val) (fun v : S₂ ↦ β v.val) s :=
+    Sum.rec (fun u ↦ X u.val) (fun v ↦ Y v.val)
   have hZP : IsNegAssociated ZP P := by
     refine (hX₁.prod hY₂ (fun u ↦ (measurable_pi_apply u).aemeasurable)
       (fun v ↦ (measurable_pi_apply v).aemeasurable)).of_map_eq
       (Sum.rec (fun u ↦ ((measurable_pi_apply u).comp measurable_fst).aemeasurable)
         (fun v ↦ ((measurable_pi_apply v).comp measurable_snd).aemeasurable))
-      (Sum.rec (fun u ↦ hX_meas u.1) (fun v ↦ hY_meas v.1)) fun T ↦ ?_
-    have hr : Measurable (fun p (t : T) ↦ Zprod t.1 p) := measurable_pi_iff.mpr <| by
+      (Sum.rec (fun u ↦ hX_meas u.val) (fun v ↦ hY_meas v.val)) fun T ↦ ?_
+    have hr : Measurable (fun p (t : T) ↦ Zprod t.val p) := measurable_pi_iff.mpr <| by
       rintro ⟨u | v, _⟩
       · exact (measurable_pi_apply u).comp measurable_fst
       · exact (measurable_pi_apply v).comp measurable_snd
@@ -637,19 +646,19 @@ theorem IndepFun.isNegAssociated_sumElim {P : Measure Ω} [IsProbabilityMeasure 
       | Sum.inr k => Sum.inr ⟨k, Finset.mem_preimage.mpr hx⟩,
      by rintro ⟨i₁ | k₁, _⟩ ⟨i₂ | k₂, _⟩ h <;> first | contradiction |
        (injection h with hs; injection hs with h'; subst h'; rfl)⟩
-  have hZU : IsNegAssociated (α := fun u : ↥(A ∪ B) ↦ Sum.elim α β u.1)
-      (fun u ↦ Sum.rec X Y u.1) P := by
+  have hZU : IsNegAssociated (α := fun u : ↥(A ∪ B) ↦ Sum.elim α β u.val)
+      (fun u ↦ Sum.rec X Y u.val) P := by
     refine ((hZP.reindex emb.injective).comp_monotone_coord
       (fun u x ↦ cast (by rcases u with ⟨i | k, _⟩ <;> rfl) x)
       (fun u _ _ h ↦ by rcases u with ⟨i | k, _⟩ <;> exact h)
       (fun u ↦ by rcases u with ⟨i | k, _⟩ <;> exact measurable_id)).congr fun u ↦
       Eventually.of_forall fun _ ↦ by rcases u with ⟨i | k, _⟩ <;> rfl
   let inU (S : Finset (ι ⊕ κ)) (hS : S ⊆ A ∪ B) : ↥S ↪ ↥(A ∪ B) :=
-    ⟨fun u ↦ ⟨u.1, hS u.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun u ↦ ⟨u.val, hS u.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   have h_disj : Disjoint (A.attach.map (inU A Finset.subset_union_left))
       (B.attach.map (inU B Finset.subset_union_right)) := Finset.disjoint_left.mpr fun _ h₁ h₂ ↦ by
     rcases Finset.mem_map.mp h₁ with ⟨u, _, rfl⟩; rcases Finset.mem_map.mp h₂ with ⟨v, _, hv⟩
-    exact Finset.disjoint_left.mp hAB u.2 ((Subtype.mk.inj hv : v.1 = u.1) ▸ v.2)
+    exact Finset.disjoint_left.mp hAB u.property ((Subtype.mk.inj hv : v.val = u.val) ▸ v.property)
   exact hZU h_disj
     (hf.comp fun _ _ h u ↦ h ⟨inU A Finset.subset_union_left u,
       Finset.mem_map_of_mem _ (Finset.mem_attach A u)⟩)
@@ -664,14 +673,14 @@ theorem isNegAssociated_of_subsingleton {P : Measure Ω} [IsProbabilityMeasure P
     [Subsingleton ι] (X : ∀ i, Ω → α i) : IsNegAssociated X P := by
   intro A B hAB f g _ _ _ _ _ _
   rcases A.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
-  · have hc : (fun ω ↦ f (fun u : (∅ : Finset ι) ↦ X u.1 ω)) =
-        fun _ ↦ f (fun u ↦ (Finset.notMem_empty u.1 u.2).elim) :=
-      funext fun _ ↦ congrArg f (funext fun u ↦ (Finset.notMem_empty u.1 u.2).elim)
+  · have hc : (fun ω ↦ f (fun u : (∅ : Finset ι) ↦ X u.val ω)) =
+        fun _ ↦ f (fun u ↦ (Finset.notMem_empty u.val u.property).elim) :=
+      funext fun _ ↦ congrArg f (funext fun u ↦ (Finset.notMem_empty u.val u.property).elim)
     rw [hc]; simp
   · rcases B.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
-    · have hc : (fun ω ↦ g (fun v : (∅ : Finset ι) ↦ X v.1 ω)) =
-          fun _ ↦ g (fun v ↦ (Finset.notMem_empty v.1 v.2).elim) :=
-        funext fun _ ↦ congrArg g (funext fun v ↦ (Finset.notMem_empty v.1 v.2).elim)
+    · have hc : (fun ω ↦ g (fun v : (∅ : Finset ι) ↦ X v.val ω)) =
+          fun _ ↦ g (fun v ↦ (Finset.notMem_empty v.val v.property).elim) :=
+        funext fun _ ↦ congrArg g (funext fun v ↦ (Finset.notMem_empty v.val v.property).elim)
       rw [hc]; simp
     · exact (Finset.disjoint_left.mp hAB hi (Subsingleton.elim j i ▸ hj)).elim
 
@@ -680,7 +689,7 @@ associated. -/
 theorem isNegAssociated_const {P : Measure Ω} [IsProbabilityMeasure P] (c : ∀ i, α i) :
     IsNegAssociated (fun i (_ : Ω) ↦ c i) P := by
   intro _ _ _ f g _ _ _ _ _ _
-  change cov[fun _ : Ω ↦ f (fun i ↦ c i.1), fun _ : Ω ↦ g (fun j ↦ c j.1); P] ≤ 0
+  change cov[fun _ : Ω ↦ f (fun i ↦ c i.val), fun _ : Ω ↦ g (fun j ↦ c j.val); P] ≤ 0
   simp
 
 /-- Every mutually independent family `X : ∀ i, Ω → α i` of `P` -almost everywhere measurable
@@ -689,7 +698,7 @@ theorem iIndepFun.isNegAssociated {P : Measure Ω}
     {X : ∀ i, Ω → α i} (h_indep : iIndepFun X P) (hX_meas : ∀ i, AEMeasurable (X i) P) :
     IsNegAssociated X P := by
   intro A B hAB f g _ _ hfm hgm hf2 hg2
-  have h_ind_AB : IndepFun (fun ω (i : A) ↦ X i.1 ω) (fun ω (j : B) ↦ X j.1 ω) P :=
+  have h_ind_AB : IndepFun (fun ω (i : A) ↦ X i.val ω) (fun ω (j : B) ↦ X j.val ω) P :=
     h_indep.indepFun_finset₀ A B hAB hX_meas
   exact le_of_eq ((h_ind_AB.comp hfm hgm).covariance_eq_zero hf2 hg2)
 
@@ -739,30 +748,30 @@ theorem IsNegAssociated.measureReal_iInter_upperSet_le_prod {P : Measure Ω}
     have hEt_m : MeasurableSet Et :=
       MeasurableSet.biInter t.countable_toSet fun i hi ↦ (hX_meas i).measurable_mk (hUt_m i hi)
     let pt : ({a} : Finset ι) := ⟨a, Finset.mem_singleton_self a⟩
-    let f : ((u : ({a} : Finset ι)) → α u.1) → ℝ := fun x ↦ (U a).indicator (fun _ ↦ 1) (x pt)
-    let g : ((v : t) → α v.1) → ℝ := fun y ↦ ∏ v : t, (U v.1).indicator (fun _ ↦ 1) (y v)
-    have hf_eq : (fun ω ↦ f (fun u ↦ Y u.1 ω)) = Ea.indicator (fun _ : Ω ↦ (1 : ℝ)) := by
+    let f : ((u : ({a} : Finset ι)) → α u.val) → ℝ := fun x ↦ (U a).indicator (fun _ ↦ 1) (x pt)
+    let g : ((v : t) → α v.val) → ℝ := fun y ↦ ∏ v : t, (U v.val).indicator (fun _ ↦ 1) (y v)
+    have hf_eq : (fun ω ↦ f (fun u ↦ Y u.val ω)) = Ea.indicator (fun _ : Ω ↦ (1 : ℝ)) := by
       ext ω; by_cases hω : Y a ω ∈ U a <;> simp [f, Ea, pt, hω]
-    have hg_eq : (fun ω ↦ g (fun v ↦ Y v.1 ω)) = Et.indicator (fun _ : Ω ↦ (1 : ℝ)) := by
+    have hg_eq : (fun ω ↦ g (fun v ↦ Y v.val ω)) = Et.indicator (fun _ : Ω ↦ (1 : ℝ)) := by
       ext ω; by_cases hω : ∀ i ∈ t, Y i ω ∈ U i
       · rw [Set.indicator_of_mem (by simpa [Et] using hω)]
-        exact Finset.prod_eq_one fun v _ ↦ Set.indicator_of_mem (hω v.1 v.2) _
+        exact Finset.prod_eq_one fun v _ ↦ Set.indicator_of_mem (hω v.val v.property) _
       · rw [Set.indicator_of_notMem (by simpa [Et] using hω)]
         push Not at hω; rcases hω with ⟨i, hit, hi⟩
         exact Finset.prod_eq_zero (Finset.mem_univ (⟨i, hit⟩ : t)) (Set.indicator_of_notMem hi _)
     have hmem {E : Set Ω} (hEm : MeasurableSet E) : MemLp (E.indicator (fun _ : Ω ↦ (1 : ℝ))) 2 P :=
       MemLp.of_bound ((measurable_const.indicator hEm).aestronglyMeasurable) 1
         (Eventually.of_forall fun ω ↦ by by_cases hω : ω ∈ E <;> simp [hω])
-    have hf2 : MemLp (fun ω ↦ f (fun u ↦ Y u.1 ω)) 2 P := hf_eq ▸ hmem hEa_m
-    have hg2 : MemLp (fun ω ↦ g (fun v ↦ Y v.1 ω)) 2 P := hg_eq ▸ hmem hEt_m
+    have hf2 : MemLp (fun ω ↦ f (fun u ↦ Y u.val ω)) 2 P := hf_eq ▸ hmem hEa_m
+    have hg2 : MemLp (fun ω ↦ g (fun v ↦ Y v.val ω)) 2 P := hg_eq ▸ hmem hEt_m
     have hcov := hY.covariance_comp_disjoint_nonpos (Finset.disjoint_singleton_left.mpr hat)
       (fun _ _ hxy ↦ monotone_indicator_upperSet hUa_u (hxy pt))
       (fun x _ hxy ↦ Finset.prod_le_prod₀
         (fun v _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) (x v))
-        (fun v _ ↦ monotone_indicator_upperSet (hUt_u v.1 v.2) (hxy v)))
+        (fun v _ ↦ monotone_indicator_upperSet (hUt_u v.val v.property) (hxy v)))
       ((measurable_const.indicator hUa_m).comp (measurable_pi_apply pt))
       (Finset.measurable_prod Finset.univ fun v _ ↦
-        (measurable_const.indicator (hUt_m v.1 v.2)).comp (measurable_pi_apply v)) hf2 hg2
+        (measurable_const.indicator (hUt_m v.val v.property)).comp (measurable_pi_apply v)) hf2 hg2
     rw [covariance_eq_sub hf2 hg2, hf_eq, hg_eq] at hcov
     have hmul : (fun ω ↦ Ea.indicator (fun _ : Ω ↦ (1 : ℝ)) ω *
         Et.indicator (fun _ : Ω ↦ (1 : ℝ)) ω) = (Ea ∩ Et).indicator (fun _ : Ω ↦ (1 : ℝ)) := by
@@ -854,7 +863,7 @@ private lemma subsetIndicator_mono {κ : Type*} [DecidableEq κ] {S T : Finset �
 private noncomputable def binAvg {κ : Type*} [DecidableEq κ] (S : Finset κ)
     (h : ((u : S) → ℕ) → ℝ) (m : ℕ) : ℝ :=
   if m ≤ S.card then
-    (S.card.choose m : ℝ)⁻¹ * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.1)
+    (S.card.choose m : ℝ)⁻¹ * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.val)
   else if m = 0 then h (fun _ ↦ 0) else h (fun _ ↦ 1)
 
 private lemma binAvg_one {κ : Type*} [DecidableEq κ] (S : Finset κ) (m : ℕ) :
@@ -876,22 +885,24 @@ private lemma binAvg_le_succ {κ : Type*} [DecidableEq κ] {S : Finset κ}
       ((m + 1 : ℕ) : ℝ) * (S.card.choose (m + 1) : ℝ) := by
     have := Nat.choose_succ_right_eq S.card m
     exact_mod_cast (by linarith : (S.card - m) * S.card.choose m = (m + 1) * S.card.choose (m + 1))
-  have h_sum : ((S.card - m : ℕ) : ℝ) * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.1) ≤
-      ((m + 1 : ℕ) : ℝ) * ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.1) := by
-    have hL : ((S.card - m : ℕ) : ℝ) * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.1) =
-        ∑ p ∈ (S.powersetCard m).sigma (fun T ↦ S \ T), h (fun u ↦ subsetIndicator p.1 u.1) := by
+  have h_sum : ((S.card -
+      m : ℕ) : ℝ) * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.val) ≤
+      ((m + 1 : ℕ) : ℝ) * ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.val) := by
+    have hL : ((S.card - m : ℕ) : ℝ) * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.val) =
+        ∑ p ∈ (S.powersetCard m).sigma (fun T ↦ S \ T), h (fun u ↦ subsetIndicator p.1 u.val) := by
       rw [Finset.sum_sigma, Finset.mul_sum]; refine Finset.sum_congr rfl fun T hT ↦ ?_
       rcases Finset.mem_powersetCard.mp hT with ⟨hTS, hTc⟩
-      change _ = ∑ _ ∈ S \ T, h (fun u ↦ subsetIndicator T u.1)
+      change _ = ∑ _ ∈ S \ T, h (fun u ↦ subsetIndicator T u.val)
       rw [Finset.sum_const, nsmul_eq_mul, Finset.card_sdiff, Finset.inter_eq_left.mpr hTS, hTc]
-    have hR : ((m + 1 : ℕ) : ℝ) * ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.1) =
-        ∑ q ∈ (S.powersetCard (m + 1)).sigma id, h (fun u ↦ subsetIndicator q.1 u.1) := by
+    have hR : ((m + 1 : ℕ) : ℝ) * ∑ U ∈ S.powersetCard (m +
+        1), h (fun u ↦ subsetIndicator U u.val) =
+        ∑ q ∈ (S.powersetCard (m + 1)).sigma id, h (fun u ↦ subsetIndicator q.1 u.val) := by
       rw [Finset.sum_sigma, Finset.mul_sum]; refine Finset.sum_congr rfl fun U hU ↦ ?_
-      change _ = ∑ _ ∈ U, h (fun u ↦ subsetIndicator U u.1)
+      change _ = ∑ _ ∈ U, h (fun u ↦ subsetIndicator U u.val)
       rw [Finset.sum_const, nsmul_eq_mul, (Finset.mem_powersetCard.mp hU).2]
     have hbij : ∑ p ∈ (S.powersetCard m).sigma (fun T ↦ S \ T),
-          h (fun u ↦ subsetIndicator (insert p.2 p.1) u.1) =
-        ∑ q ∈ (S.powersetCard (m + 1)).sigma id, h (fun u ↦ subsetIndicator q.1 u.1) :=
+          h (fun u ↦ subsetIndicator (insert p.2 p.1) u.val) =
+        ∑ q ∈ (S.powersetCard (m + 1)).sigma id, h (fun u ↦ subsetIndicator q.1 u.val) :=
       Finset.sum_nbij' (fun p ↦ ⟨insert p.2 p.1, p.2⟩) (fun q ↦ ⟨q.1.erase q.2, q.2⟩)
         (fun p hp ↦ by
           rcases Finset.mem_sigma.mp hp with ⟨hT, hu⟩
@@ -913,27 +924,27 @@ private lemma binAvg_le_succ {κ : Type*} [DecidableEq κ] {S : Finset κ}
         (fun _ _ ↦ rfl)
     rw [hL, hR, ← hbij]
     exact Finset.sum_le_sum fun p _ ↦
-      hh fun u ↦ subsetIndicator_mono (Finset.subset_insert p.2 p.1) u.1
+      hh fun u ↦ subsetIndicator_mono (Finset.subset_insert p.2 p.1) u.val
   have hrem : (0 : ℝ) < ((S.card - m : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt hm
   rw [inv_mul_le_iff₀ hcm, ← mul_assoc, mul_comm (S.card.choose m : ℝ), mul_assoc,
     le_inv_mul_iff₀ hcm1]
   have h_scaled : ((S.card - m : ℕ) : ℝ) *
-      ((S.card.choose (m + 1) : ℝ) * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.1)) ≤
+      ((S.card.choose (m + 1) : ℝ) * ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.val)) ≤
       ((S.card - m : ℕ) : ℝ) * ((S.card.choose m : ℝ) *
-        ∑ T ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator T u.1)) := by
+        ∑ T ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator T u.val)) := by
     calc ((S.card - m : ℕ) : ℝ) * ((S.card.choose (m + 1) : ℝ) *
-            ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.1))
+            ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.val))
         = (S.card.choose (m + 1) : ℝ) * (((S.card - m : ℕ) : ℝ) *
-            ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.1)) := by ring
+            ∑ T ∈ S.powersetCard m, h (fun u ↦ subsetIndicator T u.val)) := by ring
       _ ≤ (S.card.choose (m + 1) : ℝ) * (((m + 1 : ℕ) : ℝ) *
-            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.1)) :=
+            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.val)) :=
           mul_le_mul_of_nonneg_left h_sum hcm1.le
       _ = (((m + 1 : ℕ) : ℝ) * (S.card.choose (m + 1) : ℝ)) *
-            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.1) := by ring
+            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.val) := by ring
       _ = (((S.card - m : ℕ) : ℝ) * (S.card.choose m : ℝ)) *
-            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.1) := by rw [← h_id]
+            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.val) := by rw [← h_id]
       _ = ((S.card - m : ℕ) : ℝ) * ((S.card.choose m : ℝ) *
-            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.1)) := by ring
+            ∑ U ∈ S.powersetCard (m + 1), h (fun u ↦ subsetIndicator U u.val)) := by ring
   exact le_of_mul_le_mul_left h_scaled hrem
 
 private lemma binAvg_monotone {κ : Type*} [DecidableEq κ] {S : Finset κ}
@@ -947,7 +958,7 @@ private lemma binAvg_monotone {κ : Type*} [DecidableEq κ] {S : Finset κ}
       simp only [binAvg, le_rfl, hnot, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero, and_false,
         Nat.choose_self, Nat.cast_one, inv_one, one_mul, Finset.powersetCard_self,
         Finset.sum_singleton]
-      exact hh fun u ↦ by simp [subsetIndicator, u.2]
+      exact hh fun u ↦ by simp [subsetIndicator, u.property]
     · have h2 : m ≠ 0 := by omega
       simp [binAvg, hm0, hm, h2]
 
@@ -993,11 +1004,11 @@ private lemma sum_powersetCard_split {κ : Type*} [Fintype κ] [DecidableEq κ]
     (A : Finset κ) (n : ℕ)
     (H₁ : ((u : A) → ℕ) → ℝ) (H₂ : ((w : (Aᶜ : Finset κ)) → ℕ) → ℝ) :
     ∑ T ∈ Finset.univ.powersetCard n,
-      H₁ (fun u : A ↦ subsetIndicator T u.1) *
-        H₂ (fun w : (Aᶜ : Finset κ) ↦ subsetIndicator T w.1) =
+      H₁ (fun u : A ↦ subsetIndicator T u.val) *
+        H₂ (fun w : (Aᶜ : Finset κ) ↦ subsetIndicator T w.val) =
     ∑ r ∈ Finset.range (n + 1),
-      (∑ T₁ ∈ A.powersetCard r, H₁ (fun u ↦ subsetIndicator T₁ u.1)) *
-      (∑ T₂ ∈ (Aᶜ : Finset κ).powersetCard (n - r), H₂ (fun w ↦ subsetIndicator T₂ w.1)) := by
+      (∑ T₁ ∈ A.powersetCard r, H₁ (fun u ↦ subsetIndicator T₁ u.val)) *
+      (∑ T₂ ∈ (Aᶜ : Finset κ).powersetCard (n - r), H₂ (fun w ↦ subsetIndicator T₂ w.val)) := by
   rw [← Finset.sum_fiberwise_of_maps_to (g := fun T : Finset κ ↦ (T ∩ A).card)
     (t := Finset.range (n + 1)) (fun T hT ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le
       ((Finset.card_le_card Finset.inter_subset_left).trans
@@ -1033,12 +1044,12 @@ private lemma sum_powersetCard_split {κ : Type*} [Fintype κ] [DecidableEq κ]
       simp only [Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff] <;>
       grind [Finset.disjoint_left.mp hbt]
   · intro T _; dsimp only; congr 1
-    · congr 1; ext u; simp [subsetIndicator, u.2]
-    · congr 1; ext w; simp [subsetIndicator, Finset.mem_compl.mp w.2]
+    · congr 1; ext u; simp [subsetIndicator, u.property]
+    · congr 1; ext w; simp [subsetIndicator, Finset.mem_compl.mp w.property]
 
 private lemma sum_powersetCard_eq_choose_mul_binAvg {κ : Type*} [DecidableEq κ] (S : Finset κ)
     (H : ((u : S) → ℕ) → ℝ) (m : ℕ) :
-    ∑ T ∈ S.powersetCard m, H (fun u ↦ subsetIndicator T u.1) =
+    ∑ T ∈ S.powersetCard m, H (fun u ↦ subsetIndicator T u.val) =
       (S.card.choose m : ℝ) * binAvg S H m := by
   by_cases hm : m ≤ S.card
   · have hc : (S.card.choose m : ℝ) ≠ 0 := by exact_mod_cast Nat.choose_ne_zero hm
@@ -1051,7 +1062,7 @@ private lemma sum_powersetCard_eq_choose_mul_binAvg {κ : Type*} [DecidableEq κ
 private lemma integral_mul_ones_eq_binAvg {κ : Type*} [Fintype κ] [DecidableEq κ]
     (A : Finset κ) (n : ℕ)
     (H₁ : ((u : A) → ℕ) → ℝ) (H₂ : ((w : (Aᶜ : Finset κ)) → ℕ) → ℝ) :
-    ∫ k, H₁ (fun u ↦ k u.1) * H₂ (fun w ↦ k w.1)
+    ∫ k, H₁ (fun u ↦ k u.val) * H₂ (fun w ↦ k w.val)
         ∂multivariateHypergeometricMeasure (fun _ : κ ↦ 1) n =
       ∫ k, binAvg A H₁ (∑ u ∈ A, k u) * binAvg Aᶜ H₂ (n - ∑ u ∈ A, k u)
         ∂multivariateHypergeometricMeasure (fun _ : κ ↦ 1) n := by
@@ -1091,9 +1102,9 @@ private lemma isNegAssociated_multivariateHypergeometric_ones {κ : Type*} [Fint
     isProbabilityMeasure_multivariateHypergeometricMeasure (fun _ : κ ↦ 1) (by simpa using hn)
   intro A B hAB f g hf hg _ _ _ _
   have hBA : B ⊆ Aᶜ := Finset.subset_compl_iff_disjoint_left.mpr hAB
-  let F : (κ → ℕ) → ℝ := fun k ↦ f (fun u : A ↦ k u.1)
-  let G : (κ → ℕ) → ℝ := fun k ↦ g (fun v : B ↦ k v.1)
-  let gC : ((w : (Aᶜ : Finset κ)) → ℕ) → ℝ := fun y ↦ g (fun v : B ↦ y ⟨v.1, hBA v.2⟩)
+  let F : (κ → ℕ) → ℝ := fun k ↦ f (fun u : A ↦ k u.val)
+  let G : (κ → ℕ) → ℝ := fun k ↦ g (fun v : B ↦ k v.val)
+  let gC : ((w : (Aᶜ : Finset κ)) → ℕ) → ℝ := fun y ↦ g (fun v : B ↦ y ⟨v.val, hBA v.property⟩)
   let φ : ℕ → ℝ := binAvg A f
   let ψ : ℕ → ℝ := fun r ↦ binAvg Aᶜ gC (n - r)
   let R : (κ → ℕ) → ℕ := fun k ↦ ∑ u ∈ A, k u
@@ -1110,7 +1121,7 @@ private lemma isNegAssociated_multivariateHypergeometric_ones {κ : Type*} [Fint
         simpa [G, gC, ψ, R, binAvg_one] using integral_mul_ones_eq_binAvg A n (fun _ ↦ (1 : ℝ)) gC]
   rw [hcov_eq, covariance_comm]
   exact covariance_comp_nonpos_of_antitone_monotone R
-    (fun _ _ hab ↦ binAvg_monotone (fun _ _ hxy ↦ hg fun v ↦ hxy ⟨v.1, hBA v.2⟩)
+    (fun _ _ hab ↦ binAvg_monotone (fun _ _ hxy ↦ hg fun v ↦ hxy ⟨v.val, hBA v.property⟩)
       (Nat.sub_le_sub_left hab n)) (binAvg_monotone hf) (hmem _) (hmem _)
 
 /-- **Negative association of the multivariate hypergeometric distribution**: for any finite
@@ -1149,7 +1160,7 @@ theorem isNegAssociated_multivariateHypergeometricMeasure {ι : Type*} [Fintype 
   refine h_agg.of_map_eq (fun _ ↦ Measurable.of_discrete.aemeasurable)
     (fun _ ↦ Measurable.of_discrete.aemeasurable) fun T ↦ ?_
   rw [← hlaw, Measure.map_map Measurable.of_discrete Measurable.of_discrete]
-  congr 1; ext k t; exact (FunOnFinite.map_apply_apply (f := (Sigma.fst : κ → ι)) k t.1).symm
+  congr 1; ext k t; exact (FunOnFinite.map_apply_apply (f := (Sigma.fst : κ → ι)) k t.val).symm
 
 /-- Real-cast coordinates `k ↦ (k i : ℝ)` are negatively associated under
 `TauCeti.Probability.multivariateHypergeometricMeasure K n` . -/

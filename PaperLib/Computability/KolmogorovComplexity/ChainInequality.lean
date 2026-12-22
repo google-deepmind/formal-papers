@@ -79,6 +79,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - A. Shen, V. A. Uspensky, and N. Vereshchagin, *Kolmogorov Complexity and Algorithmic
   Randomness*, Mathematical Surveys and Monographs, vol. 220, American Mathematical Society,
   2017 (doi:10.1090/surv/220).
+* Zhangchi Liu, *An Algorithmic Information-Theoretic Perspective on the Symbol Grounding
+  Problem*, arXiv:2510.05153 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

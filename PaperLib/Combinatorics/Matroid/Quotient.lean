@@ -53,6 +53,11 @@ of hyperplanes (Crapo) on canonical `Matroid α` carriers:
   `Matroid.isElementaryProjection_iff_exists_isLinearSubclass`.
 - Non-vacuity and sharpness: `Matroid.exists_isQuotient_nontrivial`,
   `Matroid.exists_not_isQuotient`, `Matroid.exists_isLinearClass_nontrivial`.
+
+## References
+
+* Zach Walsh, *A new matroid lift construction and an application to group-labeled graphs*,
+  arXiv:2104.08257 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

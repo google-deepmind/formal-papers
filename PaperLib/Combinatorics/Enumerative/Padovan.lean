@@ -35,6 +35,11 @@ closed-interval binomial-sum expansions, and develops the Padovan ordinary gener
   `PowerSeries.eq_padovanSeries_iff`, `PowerSeries.existsUnique_padovanSeries`,
   `PowerSeries.padovanSeries_eq_mul_inv`: Padovan ordinary generating series, functional equation
   $(1 - X^2 - X^3) P_R(X) = 1 - X^2$, unit invertibility, rational closed form, and uniqueness.
+
+## References
+
+* Vesna Iršič Chenoweth, Sandi Klavžar, Gregor Rus, Elif Tan, *Weighted Padovan graphs*,
+  arXiv:2409.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -20,10 +20,9 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Contour.Argument.Rectangle.Basic
-import TauCeti.Analysis.Contour.StarConvex
-import TauCeti.Analysis.Contour.Winding.Integer
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.StarConvex
 import TauCeti.Analysis.Contour.Winding.Number.Segment.Bounds
-import TauCeti.Analysis.Contour.Winding.StarConvex
 
 /-!
 # Bargmann–Fock Product Algebra, Generalized Sigma Functions, and Perelomov Uniqueness
@@ -60,6 +59,11 @@ phase-space symmetries, the generalized Weierstrass–Jacobi sigma function for 
   `Complex.isFockUniquenessSet_shifted_realMatrixLattice_iff`,
   `Complex.isFockUniquenessSet_pi_gaussianIntegers`,
   `Complex.not_isFockUniquenessSet_pi_two_mul_gaussianIntegers`
+
+## References
+
+* Philipp Grohs, Lukas Liehr, Martin Rathmair, *Multi-window STFT phase retrieval: lattice
+  uniqueness*, arXiv:2207.10620 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -158,7 +162,7 @@ private lemma mul_integrand_le (F : BargmannFockSpace α) (G : BargmannFockSpace
   have hq_nn : 0 ≤ (α + β) / β := div_nonneg (add_pos hα.out hβ_pos).le hβ_pos.le
   have hF_sq : ‖F z‖ ^ 2 ≤ Real.exp (α * ‖z‖ ^ 2) * ‖F‖ ^ 2 := by
     have h1 := pow_le_pow_left₀ (norm_nonneg _) (F.norm_apply_le z) 2
-    rwa [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat,
+    rwa [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
       show 2 * (α / 2 * ‖z‖ ^ 2) = α * ‖z‖ ^ 2 by ring] at h1
   have hexp : Real.exp (-(α + β) * ‖z‖ ^ 2) =
       Real.exp (-α * ‖z‖ ^ 2) * Real.exp (-β * ‖z‖ ^ 2) := by rw [← Real.exp_add]; congr 1; ring
@@ -268,7 +272,7 @@ theorem isFockUniquenessSet_of_isSamplingSet {α : ℝ} [Fact (0 < α)] {Z : Set
   intro f hf; obtain ⟨hA, _, _, hbound⟩ := RKHS.isSamplingSet_iff.mp hs
   obtain ⟨_, hle, _⟩ := hbound f
   rw [show (∑' x : Z, ‖f x‖ ^ 2 / ‖RKHS.scalarKer (BargmannFockSpace α) x‖ ^ 2) = 0 by
-    simp [fun x : Z ↦ hf x.1 x.2]] at hle
+    simp [fun x : Z ↦ hf x.val x.property]] at hle
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp
     (le_antisymm (nonpos_of_mul_nonpos_right hle hA) (sq_nonneg _)))
 
@@ -664,8 +668,8 @@ private lemma poly_windingNumber_eq_ite {τ : ℂ} (hτ : 0 < τ.im) {x₀ y₀ 
     [Decidable (w ∈ paraMap τ '' Rectangle u₀ v₀)] :
     TauCeti.Contour.windingNumber poly.boundaryParam 0 4 w =
       if w ∈ paraMap τ '' Rectangle u₀ v₀ then 1 else 0 := by
-  have hγ_c1 : TauCeti.IsPiecewiseC1On poly.boundaryParam 0 4 := by
-    simpa using poly.isPolygonalOnInterval_boundaryParam.isPiecewiseC1On
+  have hγ_ac : AbsolutelyContinuousOnInterval poly.boundaryParam 0 4 := by
+    simpa using poly.isPolygonalOnInterval_boundaryParam.absolutelyContinuousOnInterval
   have hclosed : poly.boundaryParam 0 = poly.boundaryParam 4 := by
     simpa using (poly.periodic_boundaryParam 0).symm
   by_cases hw : w ∈ paraMap τ '' Rectangle u₀ v₀
@@ -704,7 +708,7 @@ private lemma poly_windingNumber_eq_ite {τ : ℂ} (hτ : 0 < τ.im) {x₀ y₀ 
     have e3 := hedge 3 (-I) (u - (u₀ + I)) (by simp [hpoly, finRotate_apply, paraMap_apply])
       (by simp [hpoly, paraMap_apply]; ring) (neg_ne_zero.mpr I_ne_zero)
       (by simp [hu₀]; linarith [hu_int.1.1])
-    obtain ⟨n, hn⟩ := hγ_c1.exists_int_windingNumber (w := paraMap τ u) hclosed fun t ht htp ↦
+    obtain ⟨n, hn⟩ := hγ_ac.exists_int_windingNumber (z := paraMap τ u) hclosed fun ⟨t, ht, htp⟩ ↦
       hbd_nmem (by rw [← htp, ← poly.image_boundaryParam, Nat.cast_ofNat]; exact ⟨t, ht, rfl⟩)
     have hre := congrArg Complex.re hsum; rw [hn] at hre; simp only [add_re, intCast_re] at hre
     have hpos : (0 : ℤ) < n := mod_cast (by linarith [e0.1, e1.1, e2.1, e3.1] : (0 : ℝ) < n)
@@ -716,9 +720,9 @@ private lemma poly_windingNumber_eq_ite {τ : ℂ} (hτ : 0 < τ.im) {x₀ y₀ 
         obtain ⟨u, hu, heq⟩ := hbd_sub (by
           rw [← poly.image_boundaryParam, Nat.cast_ofNat]; exact ⟨t, ht, rfl⟩)
         exact ⟨u, (isClosed_rectangle u₀ v₀).frontier_subset hu, heq⟩
-    exact TauCeti.Contour.windingNumber_eq_zero_of_starConvex
+    exact hγ_ac.windingNumber_eq_zero_of_starConvex
       (((convex_rectangle u₀ v₀).linear_image (paraMap τ)).starConvex (hγ_img 0 left_mem_uIcc))
-      hγ_c1 hclosed hγ_img hw
+      hclosed hγ_img hw
 
 private lemma shiftedTheta_zeros_and_simple {τ : ℂ} (hτ : 0 < τ.im) :
     (∀ z : ℂ, shiftedTheta τ z = 0 ↔ ∃ m n : ℤ, z = (m : ℂ) + (n : ℂ) * τ) ∧
@@ -787,15 +791,15 @@ private lemma shiftedTheta_zeros_and_simple {τ : ℂ} (hτ : 0 < τ.im) :
   let S : Finset ℂ := hZ_fin.toFinset
   have hS_zeros : ∀ z ∈ ball (0 : ℂ) R₀, shiftedTheta τ z = 0 → z ∈ S := fun z hz h0 ↦
     hZ_fin.mem_toFinset.mpr ⟨ball_subset_closedBall hz, h0⟩
-  have hγ_c1 : TauCeti.IsPiecewiseC1On poly.boundaryParam 0 4 := by
-    simpa using poly.isPolygonalOnInterval_boundaryParam.isPiecewiseC1On
+  have hγ_ac : AbsolutelyContinuousOnInterval poly.boundaryParam 0 4 := by
+    simpa using poly.isPolygonalOnInterval_boundaryParam.absolutelyContinuousOnInterval
   have hclosed : poly.boundaryParam 0 = poly.boundaryParam 4 := by
     simpa using (poly.periodic_boundaryParam 0).symm
   have harg := TauCeti.Contour.argumentPrinciple_nullHomologous_of_analyticOnNhd
-    isOpen_ball (han.mono (subset_univ _)) hS_zeros hγ_c1 hγ_ball hclosed
+    isOpen_ball (han.mono (subset_univ _)) hS_zeros hγ_ac hγ_ball hclosed
     (fun t ht ↦ hfr_ne _ (by rw [← poly.image_boundaryParam, Nat.cast_ofNat]; exact ⟨t, ht, rfl⟩))
-    (TauCeti.Contour.isNullHomologous_of_starConvex
-      ((convex_ball (0 : ℂ) R₀).starConvex (hγ_ball 0 left_mem_uIcc)) hγ_c1 hclosed hγ_ball)
+    (hγ_ac.isNullHomologous_of_starConvex
+      ((convex_ball (0 : ℂ) R₀).starConvex (hγ_ball 0 left_mem_uIcc)) hclosed hγ_ball)
   rw [poly_logDeriv_integral hτ poly rfl hfr_ne] at harg
   have hsum_one : ∑ w ∈ S with w ∈ paraMap τ '' Rectangle u₀ v₀,
       analyticOrderNatAt (shiftedTheta τ) w = 1 := by
@@ -967,7 +971,7 @@ private lemma not_isFockUniquenessSet_unit_tau_of_lt {τ : ℂ} (hτ : 0 < τ.im
     rw [Real.norm_of_nonneg (by rw [smul_eq_mul]; positivity), smul_eq_mul]
     have hsq : ‖modularLatticeSigma τ z‖ ^ 2 * Real.exp (-(π / τ.im) * ‖z‖ ^ 2) ≤ M ^ 2 := by
       have hb := pow_le_pow_left₀ (by positivity) (hbound z) 2
-      rwa [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat,
+      rwa [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
         show 2 * (-(π / (2 * τ.im)) * ‖z‖ ^ 2) = -(π / τ.im) * ‖z‖ ^ 2 by ring] at hb
     have hfac_nn : 0 ≤ (α / π) * Real.exp (-(α - π / τ.im) * ‖z‖ ^ 2) := by positivity
     calc (α / π) * Real.exp (-α * ‖z‖ ^ 2) * ‖modularLatticeSigma τ z‖ ^ 2
@@ -1098,7 +1102,7 @@ private lemma eq_zero_of_const_mul_modularLatticeSigma {τ C : ℂ} (hτ : 0 < �
       (((integrable_gaussianPlanarMeasure_iff (div_pos Real.pi_pos hτ).le).mp
         f.integrable_norm_sq).const_mul τ.im).congr (ae_of_all _ fun z ↦ by
           dsimp only [u_sig]
-          rw [smul_eq_mul, hC z, norm_mul, mul_pow, mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat,
+          rw [smul_eq_mul, hC z, norm_mul, mul_pow, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
             show 2 * (-(π / (2 * τ.im)) * ‖z‖ ^ 2) = -(π / τ.im) * ‖z‖ ^ 2 by ring]
           field_simp [hτ.ne', Real.pi_pos.ne'])
     have hlow : ∀ m : ℕ, ‖C‖ ^ 2 * (u_sig p₀ / 2) ^ 2 * volume.real (ball p₀ ρ) ≤

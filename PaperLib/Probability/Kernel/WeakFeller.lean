@@ -571,7 +571,7 @@ irreducible with respect to `uniformOn univ`. -/
 theorem isPiIrreducible_cycleKernel_three_uniformOn :
     IsPiIrreducible (TauCeti.Probability.cycleKernel 3) (uniformOn (Set.univ : Set (Fin 3))) := by
   intro x B _ hBpos
-  have hBne : B.Nonempty := nonempty_iff_ne_empty.mpr fun h_empty ↦ by simp [h_empty] at hBpos
+  have hBne : B.Nonempty := ne_empty_iff_nonempty.mp fun h_empty ↦ by simp [h_empty] at hBpos
   obtain ⟨y, hy⟩ := hBne
   obtain ⟨m, hm_pos, hm_meas⟩ := (isDiscretelyIrreducible_cycleKernel_three x y).1
   exact ⟨m, hm_pos, hm_meas.trans_le (measure_mono (singleton_subset_iff.mpr hy))⟩

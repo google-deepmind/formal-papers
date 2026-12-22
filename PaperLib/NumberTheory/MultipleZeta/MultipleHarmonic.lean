@@ -75,8 +75,8 @@ instance instNontrivial : Nontrivial SignedIndex := ⟨⟨.pos 1, .neg 1, nofun�
 
 /-- The underlying positive integer weight $|x| \in \mathbb{N}$ of a signed index $x$. -/
 def abs : SignedIndex → ℕ
-  | .pos s => s.1
-  | .neg s => s.1
+  | .pos s => s.val
+  | .neg s => s.val
 
 /-- The underlying integer weight of `MultipleZeta.SignedIndex.pos` at $s$ equals $s$. -/
 @[simp, grind =] theorem pos_abs (s : ℕ+) : (pos s).abs = (s : ℕ) := rfl
@@ -87,8 +87,8 @@ def abs : SignedIndex → ℕ
 /-- Every signed index has strictly positive integer weight $|x| > 0$. -/
 theorem abs_pos (x : SignedIndex) : 0 < x.abs := by
   cases x with
-  | pos s => exact s.2
-  | neg s => exact s.2
+  | pos s => exact s.property
+  | neg s => exact s.property
 
 /-- Every signed index has integer weight at least $1$. -/
 theorem one_le_abs (x : SignedIndex) : 1 ≤ x.abs := x.abs_pos
@@ -164,11 +164,11 @@ theorem ofNeg_def {s : ℕ} (hs : 1 ≤ s) : ofNeg hs = neg ⟨s, hs⟩ := rfl
 /-- Lifts a list of positive natural numbers $s$ satisfying $\forall c \in s,\, 1 \le c$ to a list
 of positive `MultipleZeta.SignedIndex` entries. -/
 def ofPosList (s : List ℕ) (hs : ∀ c ∈ s, 1 ≤ c) : List SignedIndex :=
-  s.attachWith (1 ≤ ·) hs |>.map fun x ↦ ofPos x.2
+  s.attachWith (1 ≤ ·) hs |>.map fun x ↦ ofPos x.property
 
 /-- Explicit formula for `MultipleZeta.SignedIndex.ofPosList` via `List.attachWith`. -/
 theorem ofPosList_def (s : List ℕ) (hs : ∀ c ∈ s, 1 ≤ c) :
-    ofPosList s hs = (s.attachWith (1 ≤ ·) hs).map fun x ↦ ofPos x.2 := rfl
+    ofPosList s hs = (s.attachWith (1 ≤ ·) hs).map fun x ↦ ofPos x.property := rfl
 
 /-- Lifting the empty list via `MultipleZeta.SignedIndex.ofPosList` gives the empty list. -/
 @[simp] theorem ofPosList_nil (hs : ∀ c ∈ ([] : List ℕ), 1 ≤ c) : ofPosList [] hs = [] := rfl
@@ -219,7 +219,7 @@ theorem map_pos_eq_ofPosList (l : List ℕ+) (hs : ∀ c ∈ l.map PNat.val, 1 �
   | nil => rfl
   | cons x xs ih =>
     exact congrArg₂ List.cons (congrArg pos (Subtype.ext rfl))
-      (ih (fun c hc ↦ hs c (List.mem_cons_of_mem x.1 hc)))
+      (ih (fun c hc ↦ hs c (List.mem_cons_of_mem x.val hc)))
 
 end SignedIndex
 
@@ -236,7 +236,7 @@ indexed over strictly antitone tuples $k : \mathrm{Fin}\,r \to \mathrm{Fin}\,n$ 
 $k_j = k(j) + 1$. -/
 noncomputable def multipleHarmonic (n : ℕ) (s : List SignedIndex) : ℝ :=
   ∑ k : {k : Fin s.length → Fin n // StrictAnti k},
-    ∏ i : Fin s.length, s[i].sgn ^ ((k.1 i : ℕ) + 1) / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i].abs)
+    ∏ i : Fin s.length, s[i].sgn ^ ((k.val i : ℕ) + 1) / (((k.val i : ℕ) + 1 : ℝ) ^ s[i].abs)
 
 /-- Explicit finite sum formula for the alternating multiple harmonic sum $H_n(s_1, \dots, s_r)$
 over strictly antitone tuples $k : \mathrm{Fin}\,r \to \mathrm{Fin}\,n$ via $k_j = k(j) + 1$. -/
@@ -244,7 +244,7 @@ theorem multipleHarmonic_def (n : ℕ) (s : List SignedIndex) :
     multipleHarmonic n s =
       ∑ k : {k : Fin s.length → Fin n // StrictAnti k},
         ∏ i : Fin s.length,
-          s[i].sgn ^ ((k.1 i : ℕ) + 1) / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i].abs) := rfl
+          s[i].sgn ^ ((k.val i : ℕ) + 1) / (((k.val i : ℕ) + 1 : ℝ) ^ s[i].abs) := rfl
 
 /-- The finite alternating multiple harmonic star sum
 $H_n^\star(s_1, \dots, s_r) = \sum_{n \ge k_1 \ge \cdots \ge k_r \ge 1}
@@ -252,7 +252,7 @@ $H_n^\star(s_1, \dots, s_r) = \sum_{n \ge k_1 \ge \cdots \ge k_r \ge 1}
 indexed over antitone tuples $k : \mathrm{Fin}\,r \to \mathrm{Fin}\,n$ via $k_j = k(j) + 1$. -/
 noncomputable def multipleHarmonicStar (n : ℕ) (s : List SignedIndex) : ℝ :=
   ∑ k : {k : Fin s.length → Fin n // Antitone k},
-    ∏ i : Fin s.length, s[i].sgn ^ ((k.1 i : ℕ) + 1) / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i].abs)
+    ∏ i : Fin s.length, s[i].sgn ^ ((k.val i : ℕ) + 1) / (((k.val i : ℕ) + 1 : ℝ) ^ s[i].abs)
 
 /-- Explicit finite sum formula for the alternating multiple harmonic star sum
 $H_n^\star(s_1, \dots, s_r)$ over antitone tuples $k : \mathrm{Fin}\,r \to \mathrm{Fin}\,n$ via
@@ -261,7 +261,7 @@ theorem multipleHarmonicStar_def (n : ℕ) (s : List SignedIndex) :
     multipleHarmonicStar n s =
       ∑ k : {k : Fin s.length → Fin n // Antitone k},
         ∏ i : Fin s.length,
-          s[i].sgn ^ ((k.1 i : ℕ) + 1) / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i].abs) := rfl
+          s[i].sgn ^ ((k.val i : ℕ) + 1) / (((k.val i : ℕ) + 1 : ℝ) ^ s[i].abs) := rfl
 
 /-- The finite unsigned multiple harmonic star sum
 $H_n^\star(s_1, \dots, s_r) = \sum_{n \ge k_1 \ge \cdots \ge k_r \ge 1}
@@ -269,7 +269,7 @@ $H_n^\star(s_1, \dots, s_r) = \sum_{n \ge k_1 \ge \cdots \ge k_r \ge 1}
 indexed over antitone tuples $k : \mathrm{Fin}\,r \to \mathrm{Fin}\,n$ via $k_j = k(j) + 1$. -/
 noncomputable def unsignedHarmonicStar (n : ℕ) (s : List ℕ) : ℝ :=
   ∑ k : {k : Fin s.length → Fin n // Antitone k},
-    ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i])
+    ∏ i : Fin s.length, 1 / (((k.val i : ℕ) + 1 : ℝ) ^ s[i])
 
 /-- Explicit finite sum formula for the unsigned multiple harmonic star sum
 $H_n^\star(s_1, \dots, s_r)$ over antitone tuples $k : \mathrm{Fin}\,r \to \mathrm{Fin}\,n$ via
@@ -277,7 +277,7 @@ $k_j = k(j) + 1$. -/
 theorem unsignedHarmonicStar_def (n : ℕ) (s : List ℕ) :
     unsignedHarmonicStar n s =
       ∑ k : {k : Fin s.length → Fin n // Antitone k},
-        ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i]) := rfl
+        ∏ i : Fin s.length, 1 / (((k.val i : ℕ) + 1 : ℝ) ^ s[i]) := rfl
 
 /-- The finite interval unsigned multiple harmonic star sum
 $H_{n, m}^\star(s_1, \dots, s_r) = \sum_{n \ge k_1 \ge \cdots \ge k_r \ge m}
@@ -285,14 +285,14 @@ $H_{n, m}^\star(s_1, \dots, s_r) = \sum_{n \ge k_1 \ge \cdots \ge k_r \ge m}
 indexed over antitone tuples in $\mathrm{Finset.Icc}\,m\,n$. -/
 noncomputable def unsignedHarmonicStarIcc (m n : ℕ) (s : List ℕ) : ℝ :=
   ∑ k : {k : Fin s.length → Finset.Icc m n // Antitone k},
-    ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) : ℝ) ^ s[i])
+    ∏ i : Fin s.length, 1 / (((k.val i : ℕ) : ℝ) ^ s[i])
 
 /-- Explicit finite sum formula for the interval unsigned multiple harmonic star sum
 $H_{n, m}^\star(s_1, \dots, s_r)$ over antitone tuples in $\mathrm{Finset.Icc}\,m\,n$. -/
 theorem unsignedHarmonicStarIcc_def (m n : ℕ) (s : List ℕ) :
     unsignedHarmonicStarIcc m n s =
       ∑ k : {k : Fin s.length → Finset.Icc m n // Antitone k},
-        ∏ i : Fin s.length, 1 / (((k.1 i : ℕ) : ℝ) ^ s[i]) := rfl
+        ∏ i : Fin s.length, 1 / (((k.val i : ℕ) : ℝ) ^ s[i]) := rfl
 
 /-- The shifted infinite unsigned multiple zeta star series
 $H_{\infty, m}^\star(s_1, \dots, s_r) = \sum_{k_1 \ge \cdots \ge k_r \ge m}
@@ -301,7 +301,7 @@ parameterized via `tsum` over antitone tuples $k : \mathrm{Fin}\,r \to \mathbb{N
 $k_j = k(j) + m$ (defaulting to $0$ when the series is not summable). -/
 noncomputable def unsignedZetaStarFrom (m : ℕ) (s : List ℕ) : ℝ :=
   ∑' k : {k : Fin s.length → ℕ // Antitone k},
-    ∏ i : Fin s.length, 1 / (((k.1 i + m : ℕ) : ℝ) ^ s[i])
+    ∏ i : Fin s.length, 1 / (((k.val i + m : ℕ) : ℝ) ^ s[i])
 
 /-- Explicit series definition of the shifted unsigned multiple zeta star value
 $H_{\infty, m}^\star(s_1, \dots, s_r)$ over antitone tuples $k : \mathrm{Fin}\,r \to \mathbb{N}$
@@ -309,7 +309,7 @@ via $k_j = k(j) + m$. -/
 theorem unsignedZetaStarFrom_def (m : ℕ) (s : List ℕ) :
     unsignedZetaStarFrom m s =
       ∑' k : {k : Fin s.length → ℕ // Antitone k},
-        ∏ i : Fin s.length, 1 / (((k.1 i + m : ℕ) : ℝ) ^ s[i]) := rfl
+        ∏ i : Fin s.length, 1 / (((k.val i + m : ℕ) : ℝ) ^ s[i]) := rfl
 
 @[instance_reducible]
 private def strictAntiFinZeroUnique (α : Type*) [Preorder α] :
@@ -375,7 +375,7 @@ theorem multipleHarmonic_of_lt_length {n : ℕ} {s : List SignedIndex} (h : n < 
   rw [multipleHarmonic_def]
   let : IsEmpty {k : Fin s.length → Fin n // StrictAnti k} :=
     ⟨fun k ↦ by
-      have hle := Fintype.card_le_of_injective k.1 k.2.injective
+      have hle := Fintype.card_le_of_injective k.val k.property.injective
       rw [Fintype.card_fin, Fintype.card_fin] at hle
       omega⟩
   exact Fintype.sum_empty _
@@ -390,7 +390,7 @@ theorem multipleHarmonicStar_zero_of_ne_nil {s : List SignedIndex} (hs : s ≠ [
     multipleHarmonicStar 0 s = 0 := by
   rw [multipleHarmonicStar_def]
   let : IsEmpty {k : Fin s.length → Fin 0 // Antitone k} :=
-    ⟨fun k ↦ (k.1 ⟨0, List.length_pos_of_ne_nil hs⟩).elim0⟩
+    ⟨fun k ↦ (k.val ⟨0, List.length_pos_of_ne_nil hs⟩).elim0⟩
   exact Fintype.sum_empty _
 
 /-- At $n = 0$, for any nonempty weight list $s$, the unsigned harmonic star sum vanishes. -/
@@ -398,7 +398,7 @@ theorem unsignedHarmonicStar_zero_of_ne_nil {s : List ℕ} (hs : s ≠ []) :
     unsignedHarmonicStar 0 s = 0 := by
   rw [unsignedHarmonicStar_def]
   let : IsEmpty {k : Fin s.length → Fin 0 // Antitone k} :=
-    ⟨fun k ↦ (k.1 ⟨0, List.length_pos_of_ne_nil hs⟩).elim0⟩
+    ⟨fun k ↦ (k.val ⟨0, List.length_pos_of_ne_nil hs⟩).elim0⟩
   exact Fintype.sum_empty _
 
 /-- When $n < m$ and $s$ is nonempty, the interval harmonic star sum $H_{n, m}^\star(s)$
@@ -409,7 +409,7 @@ theorem unsignedHarmonicStarIcc_of_lt_of_ne_nil {m n : ℕ} {s : List ℕ}
   rw [unsignedHarmonicStarIcc_def]
   let : IsEmpty {k : Fin s.length → Finset.Icc m n // Antitone k} :=
     ⟨fun k ↦ by
-      have hmem := Finset.mem_Icc.mp (k.1 ⟨0, List.length_pos_of_ne_nil hs⟩).2
+      have hmem := Finset.mem_Icc.mp (k.val ⟨0, List.length_pos_of_ne_nil hs⟩).property
       omega⟩
   exact Fintype.sum_empty _
 
@@ -419,7 +419,7 @@ theorem unsignedHarmonicStar_one (s : List ℕ) : unsignedHarmonicStar 1 s = 1 :
   rw [unsignedHarmonicStar_def]
   let : Unique {k : Fin s.length → Fin 1 // Antitone k} :=
     ⟨⟨⟨fun _ ↦ 0, fun _ _ _ ↦ le_rfl⟩⟩,
-      fun k ↦ Subtype.ext (funext fun i ↦ Fin.eq_zero (k.1 i))⟩
+      fun k ↦ Subtype.ext (funext fun i ↦ Fin.eq_zero (k.val i))⟩
   rw [Fintype.sum_unique]
   refine Finset.prod_eq_one (fun i _ ↦ ?_)
   simp
@@ -433,16 +433,16 @@ theorem unsignedHarmonicStarIcc_one_left (n : ℕ) (s : List ℕ) :
   let e : {k : Fin s.length → Fin n // Antitone k} ≃
       {k : Fin s.length → Finset.Icc 1 n // Antitone k} :=
     { toFun := fun k ↦
-        ⟨fun i ↦ ⟨(k.1 i : ℕ) + 1, Finset.mem_Icc.mpr ⟨by omega, by have := (k.1 i).2; omega⟩⟩,
-          fun i j hij ↦ Subtype.mk_le_mk.mpr (Nat.add_le_add_right (k.2 hij) 1)⟩
+        ⟨fun i ↦ ⟨(k.val i : ℕ) + 1, Finset.mem_Icc.mpr ⟨by omega, (k.val i).isLt⟩⟩,
+          fun i j hij ↦ Subtype.mk_le_mk.mpr (Nat.add_le_add_right (k.property hij) 1)⟩
       invFun := fun k ↦
-        ⟨fun i ↦ ⟨(k.1 i : ℕ) - 1, by
-            have hmem := Finset.mem_Icc.mp (k.1 i).2
+        ⟨fun i ↦ ⟨(k.val i : ℕ) - 1, by
+            have hmem := Finset.mem_Icc.mp (k.val i).property
             omega⟩,
-          fun i j hij ↦ Fin.mk_le_mk.mpr (Nat.sub_le_sub_right (k.2 hij) 1)⟩
+          fun i j hij ↦ Fin.mk_le_mk.mpr (Nat.sub_le_sub_right (k.property hij) 1)⟩
       left_inv := fun k ↦ Subtype.ext (funext fun i ↦ Fin.ext (Nat.add_sub_cancel _ 1))
       right_inv := fun k ↦ Subtype.ext (funext fun i ↦
-        Subtype.ext (Nat.sub_add_cancel (Finset.mem_Icc.mp (k.1 i).2).1)) }
+        Subtype.ext (Nat.sub_add_cancel (Finset.mem_Icc.mp (k.val i).property).1)) }
   rw [← e.sum_comp]
   refine Finset.sum_congr rfl (fun k _ ↦ Finset.prod_congr rfl (fun i _ ↦ ?_))
   simp [e]
@@ -468,17 +468,17 @@ theorem multipleHarmonicStar_ofPosList (n : ℕ) (s : List ℕ) (hs : ∀ c ∈ 
     SignedIndex.length_ofPosList s hs
   let e : {k : Fin s.length → Fin n // Antitone k} ≃
       {k : Fin (SignedIndex.ofPosList s hs).length → Fin n // Antitone k} :=
-    { toFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen), fun _ _ hij ↦ k.2 hij⟩
-      invFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen.symm), fun _ _ hij ↦ k.2 hij⟩
+    { toFun := fun k ↦ ⟨fun i ↦ k.val (i.cast hlen), fun _ _ hij ↦ k.property hij⟩
+      invFun := fun k ↦ ⟨fun i ↦ k.val (i.cast hlen.symm), fun _ _ hij ↦ k.property hij⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← e.sum_comp]
   refine Finset.sum_congr rfl (fun k _ ↦ ?_)
   rw [← (finCongr hlen.symm).prod_comp]
   refine Finset.prod_congr rfl (fun i _ ↦ ?_)
-  change (SignedIndex.ofPosList s hs)[i.cast hlen.symm].sgn ^ ((k.1 i : ℕ) + 1) /
-      (((k.1 i : ℕ) + 1 : ℝ) ^ (SignedIndex.ofPosList s hs)[i.cast hlen.symm].abs) =
-    1 / (((k.1 i : ℕ) + 1 : ℝ) ^ s[i])
+  change (SignedIndex.ofPosList s hs)[i.cast hlen.symm].sgn ^ ((k.val i : ℕ) + 1) /
+      (((k.val i : ℕ) + 1 : ℝ) ^ (SignedIndex.ofPosList s hs)[i.cast hlen.symm].abs) =
+    1 / (((k.val i : ℕ) + 1 : ℝ) ^ s[i])
   rw [SignedIndex.getElem_ofPosList_sgn, SignedIndex.getElem_ofPosList_abs, one_pow]
 
 /-- On a list of `PNat` weights mapped by `MultipleZeta.SignedIndex.pos`,
@@ -488,7 +488,7 @@ theorem multipleHarmonicStar_map_pos (n : ℕ) (l : List ℕ+) :
   have hs : ∀ c ∈ l.map PNat.val, 1 ≤ c := by
     intro c hc
     rcases List.mem_map.mp hc with ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   rw [SignedIndex.map_pos_eq_ofPosList l hs, multipleHarmonicStar_ofPosList]
 
 /-- In depth $1$, the finite alternating harmonic sum reduces to the single sum
@@ -499,7 +499,7 @@ theorem multipleHarmonic_singleton (n : ℕ) (x : SignedIndex) :
   rw [multipleHarmonic_def]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   let e : {k : Fin 1 → Fin n // StrictAnti k} ≃ Fin n :=
-    { toFun := fun k ↦ k.1 0
+    { toFun := fun k ↦ k.val 0
       invFun := fun m ↦ ⟨fun _ ↦ m, fun i j hij ↦
         (lt_irrefl (0 : Fin 1) (by rwa [Fin.eq_zero i, Fin.eq_zero j] at hij)).elim⟩
       left_inv := fun k ↦ Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i])
@@ -517,8 +517,8 @@ theorem multipleHarmonicStar_singleton (n : ℕ) (x : SignedIndex) :
   rw [multipleHarmonicStar_def, multipleHarmonic_def]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   let e : {k : Fin 1 → Fin n // StrictAnti k} ≃ {k : Fin 1 → Fin n // Antitone k} :=
-    { toFun := fun k ↦ ⟨k.1, k.2.antitone⟩
-      invFun := fun k ↦ ⟨k.1, fun i j hij ↦
+    { toFun := fun k ↦ ⟨k.val, k.property.antitone⟩
+      invFun := fun k ↦ ⟨k.val, fun i j hij ↦
         (lt_irrefl (0 : Fin 1) (by rwa [Fin.eq_zero i, Fin.eq_zero j] at hij)).elim⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -540,33 +540,33 @@ theorem unsignedHarmonicStarIcc_cons {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) 
       {k : Fin (s.length + 1) → Finset.Icc m (n' + 1) // Antitone k} :=
     { toFun := fun x ↦ match x with
         | Sum.inl k =>
-          ⟨fun i ↦ ⟨(k.1 i).1, Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (k.1 i).2).1,
-              Nat.le_succ_of_le (Finset.mem_Icc.mp (k.1 i).2).2⟩⟩,
-            fun _ _ hij ↦ k.2 hij⟩
+          ⟨fun i ↦ ⟨(k.val i).val, Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (k.val i).property).1,
+              Nat.le_succ_of_le (Finset.mem_Icc.mp (k.val i).property).2⟩⟩,
+            fun _ _ hij ↦ k.property hij⟩
         | Sum.inr k =>
-          ⟨Fin.cons ⟨n' + 1, Finset.mem_Icc.mpr ⟨hmn, le_rfl⟩⟩ k.1, by
+          ⟨Fin.cons ⟨n' + 1, Finset.mem_Icc.mpr ⟨hmn, le_rfl⟩⟩ k.val, by
             intro i₁ i₂
             refine Fin.cases ?_ (fun i₁' ↦ ?_) i₁ <;>
               refine Fin.cases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hij
             · exact le_rfl
             · rw [Fin.cons_zero, Fin.cons_succ]
-              exact (Finset.mem_Icc.mp (k.1 i₂').2).2
+              exact (Finset.mem_Icc.mp (k.val i₂').property).2
             · exact (not_le_of_gt (Fin.succ_pos i₁') hij).elim
             · rw [Fin.cons_succ, Fin.cons_succ]
-              exact k.2 (Fin.succ_le_succ_iff.mp hij)⟩
+              exact k.property (Fin.succ_le_succ_iff.mp hij)⟩
       invFun := fun k ↦
-        if h : (k.1 0 : ℕ) ≤ n' then
-          Sum.inl ⟨fun i ↦ ⟨(k.1 i).1, Finset.mem_Icc.mpr
-              ⟨(Finset.mem_Icc.mp (k.1 i).2).1, le_trans (k.2 (Fin.zero_le i)) h⟩⟩,
-            fun _ _ hij ↦ k.2 hij⟩
+        if h : (k.val 0 : ℕ) ≤ n' then
+          Sum.inl ⟨fun i ↦ ⟨(k.val i).val, Finset.mem_Icc.mpr
+              ⟨(Finset.mem_Icc.mp (k.val i).property).1, le_trans (k.property (Fin.zero_le i)) h⟩⟩,
+            fun _ _ hij ↦ k.property hij⟩
         else
-          Sum.inr ⟨fun i ↦ k.1 i.succ, fun _ _ hij ↦ k.2 (Fin.succ_le_succ_iff.mpr hij)⟩
+          Sum.inr ⟨fun i ↦ k.val i.succ, fun _ _ hij ↦ k.property (Fin.succ_le_succ_iff.mpr hij)⟩
       left_inv := fun x ↦ by
         rcases x with k | k
         · dsimp only
           split_ifs with h
           · rfl
-          · exact (h (Finset.mem_Icc.mp (k.1 0).2).2).elim
+          · exact (h (Finset.mem_Icc.mp (k.val 0).property).2).elim
         · have h : ¬ (n' + 1 ≤ n') := by omega
           simp [h]
       right_inv := fun k ↦ by
@@ -574,8 +574,8 @@ theorem unsignedHarmonicStarIcc_cons {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) 
         split_ifs with h
         · rfl
         · dsimp only
-          have h0 : (k.1 0 : ℕ) = n' + 1 := by
-            have hhi := (Finset.mem_Icc.mp (k.1 0).2).2
+          have h0 : (k.val 0 : ℕ) = n' + 1 := by
+            have hhi := (Finset.mem_Icc.mp (k.val 0).property).2
             omega
           refine Subtype.ext (funext fun i ↦ ?_)
           refine Fin.cases ?_ (fun _ ↦ rfl) i

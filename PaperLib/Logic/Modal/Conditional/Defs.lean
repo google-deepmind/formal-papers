@@ -642,7 +642,7 @@ theorem truthSet_def : φ.truthSet M g = {w | φ.Satisfies M w g} := by rfl
     φ.dia.Satisfies M w g ↔ (M.frame.sel (φ.truthSet M g) w).Nonempty := by
   simp only [dia, satisfies_neg, satisfies_cond]
   have hbot : bot.truthSet M g = ∅ := by ext v; simp
-  rw [hbot, Set.subset_empty_iff, Set.nonempty_iff_ne_empty]
+  rw [hbot, Set.subset_empty_iff, ← Set.ne_empty_iff_nonempty]
 
 @[simp, grind =] theorem truthSet_atom :
     (CondFormula.atom n idx args).truthSet M g =

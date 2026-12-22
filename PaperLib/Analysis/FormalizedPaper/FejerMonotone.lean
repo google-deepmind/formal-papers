@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -12,7 +13,10 @@ import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Quasi-Fejér Recurrences, Metric Fejér Monotonicity, and Opial's Principle
@@ -71,6 +75,11 @@ Milman–Pettis reflexivity and Šmulian's sequential compactness theorem.
   `Metric.exists_isFejerMonotone_and_not_isFejerMonotone`: nontrivial positive and negative
   separation witnesses `x⁺ n = (2⁻¹ : ℝ) ^ n • v` and `x⁻ n = (2 : ℝ) ^ n • v` for `C = {0}` on
   any nontrivial real normed space.
+
+## References
+
+* Hui Ouyang, *Weak and Strong Convergence of Generalized Proximal Point Algorithms with Relaxed
+  Parameters*, arXiv:2110.07015 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

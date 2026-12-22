@@ -157,7 +157,7 @@ theorem diagonalCLM_basis (b : HilbertBasis ι ℝ H) (μ : ι → ℝ)
     b.diagonalCLM μ hμ (b i) = μ i • b i := by
   classical
   apply b.repr.injective; ext j
-  simp only [repr_diagonalCLM_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [repr_diagonalCLM_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     b.repr_self, lp.single_apply, Pi.single_apply]
   by_cases h : j = i <;> simp [h]
 
@@ -188,7 +188,7 @@ theorem inner_diagonalCLM_self_eq_tsum (b : HilbertBasis ι ℝ H) (μ : ι → 
 theorem norm_sq_diagonalCLM_apply (b : HilbertBasis ι ℝ H) (μ : ι → ℝ)
     (hμ : BddAbove (Set.range fun i ↦ |μ i|)) (u : H) :
     ‖b.diagonalCLM μ hμ u‖ ^ 2 = ∑' i, (μ i) ^ 2 * (b.repr u i) ^ 2 := by
-  rw [← b.tsum_norm_sq_inner]
+  rw [← b.tsum_norm_inner_sq]
   exact tsum_congr fun i ↦ by
     rw [← b.repr_apply_apply, repr_diagonalCLM_apply, Real.norm_eq_abs, sq_abs, mul_pow]
 
@@ -345,11 +345,11 @@ theorem mem_ker_diagonalCLM_iff (b : HilbertBasis ι ℝ H) {ν : ι → ℝ}
   constructor
   · intro hu i hνi
     have hcoord := congrArg (fun x : lp (fun _ : ι ↦ ℝ) 2 ↦ x i) (congrArg b.repr hu)
-    simp only [repr_diagonalCLM_apply, map_zero, lp.coeFn_zero, Pi.zero_apply] at hcoord
+    simp only [repr_diagonalCLM_apply, map_zero, FunLike.coe_zero, Pi.zero_apply] at hcoord
     exact (mul_eq_zero.mp hcoord).resolve_left hνi
   · intro h
     apply b.repr.injective; ext i
-    simp only [repr_diagonalCLM_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+    simp only [repr_diagonalCLM_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hνi : ν i = 0 <;> simp [hνi, h]
 
 /-- If the zero set `{i | ν i = 0}` is a finite set `s : Finset ι`, then
@@ -379,9 +379,9 @@ theorem finrank_ker_diagonalCLM (b : HilbertBasis ι ℝ H) {ν : ι → ℝ}
     (hs : ∀ i, i ∈ s ↔ ν i = 0) :
     Module.finrank ℝ (LinearMap.ker (b.diagonalCLM ν hν : H →ₗ[ℝ] H)) = s.card := by
   rw [b.ker_diagonalCLM_eq_span hν hs]
-  have hli : LinearIndependent ℝ (fun i : s ↦ b i.1) :=
+  have hli : LinearIndependent ℝ (fun i : s ↦ b i.val) :=
     b.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
-  have hrange : Set.range (fun i : s ↦ b i.1) = b '' (s : Set ι) := by ext x; simp
+  have hrange : Set.range (fun i : s ↦ b i.val) = b '' (s : Set ι) := by ext x; simp
   rw [← hrange, finrank_span_eq_card hli, Fintype.card_coe]
 
 /-- Coordinate characterization of `(ker (b.diagonalCLM ν hν))ᗮ`: a vector is orthogonal to the
@@ -428,7 +428,7 @@ theorem hasEigenvalue_diagonalCLM_iff (b : HilbertBasis ι ℝ H) {ν : ι → �
     push Not at hnotall
     obtain ⟨i, hi⟩ := hnotall
     have hcoord := congrArg (fun x : lp (fun _ : ι ↦ ℝ) 2 ↦ x i) (congrArg b.repr hu_mem)
-    simp only [repr_diagonalCLM_apply, map_smul, lp.coeFn_smul, Pi.smul_apply,
+    simp only [repr_diagonalCLM_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul] at hcoord
     exact ⟨i, mul_right_cancel₀ hi hcoord⟩
   · rintro ⟨i, rfl⟩
@@ -455,12 +455,12 @@ theorem mul_norm_le_norm_diagonalCLM_of_mem_orthogonal_ker (b : HilbertBasis ι 
     c * ‖u‖ ≤ ‖b.diagonalCLM ν hν u‖ := by
   have hu_coord := (b.mem_orthogonal_ker_diagonalCLM_iff_zero hν).mp hu
   have hsum_u : Summable fun i ↦ (b.repr u i) ^ 2 := by
-    simpa only [b.repr_apply_apply, Real.norm_eq_abs, sq_abs] using b.summable_norm_sq_inner u
+    simpa only [b.repr_apply_apply, Real.norm_eq_abs, sq_abs] using b.summable_norm_inner_sq u
   have hsum_Tu : Summable fun i ↦ (ν i) ^ 2 * (b.repr u i) ^ 2 :=
-    (b.summable_norm_sq_inner (b.diagonalCLM ν hν u)).congr fun i ↦ by
+    (b.summable_norm_inner_sq (b.diagonalCLM ν hν u)).congr fun i ↦ by
       rw [← b.repr_apply_apply, repr_diagonalCLM_apply, Real.norm_eq_abs, sq_abs, mul_pow]
   have hsq_le : (c * ‖u‖) ^ 2 ≤ ‖b.diagonalCLM ν hν u‖ ^ 2 := by
-    rw [mul_pow, b.norm_sq_diagonalCLM_apply ν hν u, ← b.tsum_norm_sq_inner u,
+    rw [mul_pow, b.norm_sq_diagonalCLM_apply ν hν u, ← b.tsum_norm_inner_sq u,
       show ∑' i, ‖⟪b i, u⟫‖ ^ 2 = ∑' i, (b.repr u i) ^ 2 from tsum_congr fun i ↦ by
         rw [← b.repr_apply_apply, Real.norm_eq_abs, sq_abs], ← tsum_mul_left]
     refine (hsum_u.mul_left (c ^ 2)).tsum_le_tsum (fun i ↦ ?_) hsum_Tu
@@ -529,20 +529,20 @@ noncomputable def diagonalCLMOrthogonalEquiv (b : HilbertBasis ι ℝ H) {ν : �
   have hS_maps : ∀ u ∈ (LinearMap.ker (T : H →ₗ[ℝ] H))ᗮ,
       S u ∈ (LinearMap.ker (T : H →ₗ[ℝ] H))ᗮ := fun u _ ↦ by
     rw [b.mem_orthogonal_ker_diagonalCLM_iff_zero hν]; intro i hi; simp [S, νInv, hi]
-  refine ContinuousLinearEquiv.equivOfInverse (T.restrict hT_maps) (S.restrict hS_maps)
-    (fun u ↦ ?_) (fun u ↦ ?_)
-  · ext; apply b.repr.injective; ext i
-    have hu := (b.mem_orthogonal_ker_diagonalCLM_iff_zero hν).mp u.2
-    change b.repr (S (T u.1)) i = b.repr u.1 i; simp only [S, T, repr_diagonalCLM_apply]
-    by_cases h0 : ν i = 0
-    · simp [νInv, h0, hu i h0]
-    · simp only [νInv, h0, ↓reduceIte]; rw [← mul_assoc, inv_mul_cancel₀ h0, one_mul]
-  · ext; apply b.repr.injective; ext i
-    have hu := (b.mem_orthogonal_ker_diagonalCLM_iff_zero hν).mp u.2
-    change b.repr (T (S u.1)) i = b.repr u.1 i; simp only [S, T, repr_diagonalCLM_apply]
+  refine ContinuousLinearEquiv.ofContinuousLinearMap (T.restrict hT_maps) (S.restrict hS_maps)
+    ?_ ?_
+  · ext u; apply b.repr.injective; ext i
+    have hu := (b.mem_orthogonal_ker_diagonalCLM_iff_zero hν).mp u.property
+    change b.repr (T (S u.val)) i = b.repr u.val i; simp only [S, T, repr_diagonalCLM_apply]
     by_cases h0 : ν i = 0
     · simp [νInv, h0, hu i h0]
     · simp only [νInv, h0, ↓reduceIte]; rw [← mul_assoc, mul_inv_cancel₀ h0, one_mul]
+  · ext u; apply b.repr.injective; ext i
+    have hu := (b.mem_orthogonal_ker_diagonalCLM_iff_zero hν).mp u.property
+    change b.repr (S (T u.val)) i = b.repr u.val i; simp only [S, T, repr_diagonalCLM_apply]
+    by_cases h0 : ν i = 0
+    · simp [νInv, h0, hu i h0]
+    · simp only [νInv, h0, ↓reduceIte]; rw [← mul_assoc, inv_mul_cancel₀ h0, one_mul]
 
 /-- Forward action of `diagonalCLMOrthogonalEquiv` coincides with `b.diagonalCLM ν hν`. -/
 @[simp, grind =]
@@ -559,7 +559,8 @@ theorem norm_diagonalCLMOrthogonalEquiv_symm_le (b : HilbertBasis ι ℝ H) {ν 
     (w : (LinearMap.ker (b.diagonalCLM ν hν : H →ₗ[ℝ] H))ᗮ) :
     ‖(b.diagonalCLMOrthogonalEquiv hν hc hgap).symm w‖ ≤ c⁻¹ * ‖w‖ := by
   let e := b.diagonalCLMOrthogonalEquiv hν hc hgap
-  have hle := b.norm_le_inv_mul_norm_diagonalCLM_of_mem_orthogonal_ker hν hc hgap (e.symm w).2
+  have hle := b.norm_le_inv_mul_norm_diagonalCLM_of_mem_orthogonal_ker hν hc hgap
+    (e.symm w).property
   have hcoe : b.diagonalCLM ν hν (e.symm w : H) = (w : H) :=
     congrArg Subtype.val (e.apply_symm_apply w)
   simpa [e, hcoe] using hle
@@ -600,23 +601,23 @@ theorem enatMorseIndex_diagonalCLM (b : HilbertBasis ι ℝ H) {ν : ι → ℝ}
   apply le_antisymm
   · rw [Submodule.enatMorseIndex_le_iff]; intro Y _ hY
     let π : Y →ₗ[ℝ] (s_neg → ℝ) :=
-      { toFun := fun y j ↦ b.repr y.1 j.1
+      { toFun := fun y j ↦ b.repr y.val j.val
         map_add' := fun _ _ ↦ by ext j; simp
         map_smul' := fun _ _ ↦ by ext j; simp }
     have hπ_inj : Function.Injective π := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro y hy; by_contra hy_ne
-      have hQ_neg : Q y.1 < 0 := hY y.1 y.2 (fun h0 ↦ hy_ne (Subtype.ext h0))
-      have hQ_nonneg : 0 ≤ Q y.1 := by
-        dsimp [Q]; rw [b.inner_diagonalCLM_self_eq_tsum ν hν y.1]
+      have hQ_neg : Q y.val < 0 := hY y.val y.property (fun h0 ↦ hy_ne (Subtype.ext h0))
+      have hQ_nonneg : 0 ≤ Q y.val := by
+        dsimp [Q]; rw [b.inner_diagonalCLM_self_eq_tsum ν hν y.val]
         refine tsum_nonneg fun i ↦ ?_
         by_cases hi : i ∈ s_neg
-        · simp [show b.repr y.1 i = 0 from congrFun hy ⟨i, hi⟩]
+        · simp [show b.repr y.val i = 0 from congrFun hy ⟨i, hi⟩]
         · exact mul_nonneg (not_lt.mp fun hlt ↦ hi ((hs i).mpr hlt)) (sq_nonneg _)
       linarith
     have hle := LinearMap.finrank_le_finrank_of_injective hπ_inj
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at hle; exact_mod_cast hle
-  · let Y_neg : Submodule ℝ H := Submodule.span ℝ (Set.range fun i : s_neg ↦ b i.1)
-    have hli : LinearIndependent ℝ (fun i : s_neg ↦ b i.1) :=
+  · let Y_neg : Submodule ℝ H := Submodule.span ℝ (Set.range fun i : s_neg ↦ b i.val)
+    have hli : LinearIndependent ℝ (fun i : s_neg ↦ b i.val) :=
       b.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
     have hY_fd : FiniteDimensional ℝ Y_neg :=
       FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
@@ -631,7 +632,7 @@ theorem enatMorseIndex_diagonalCLM (b : HilbertBasis ι ℝ H) {ν : ι → ℝ}
           refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hx hy ↦ by
             rw [inner_add_left, hx, hy, add_zero]) (fun _ _ _ hx ↦ by
             rw [inner_smul_left, hx, mul_zero]) hv
-          rintro _ ⟨j, rfl⟩; exact b.orthonormal.2 (fun h ↦ hi (h ▸ j.2))
+          rintro _ ⟨j, rfl⟩; exact b.orthonormal.2 (fun h ↦ hi (h ▸ j.property))
         exact real_inner_comm u (b i) ▸ hmem_orth u hu
       have hsum_fin : Q u = ∑ i ∈ s_neg, ν i * (b.repr u i) ^ 2 := by
         dsimp [Q]; rw [b.inner_diagonalCLM_self_eq_tsum ν hν u]

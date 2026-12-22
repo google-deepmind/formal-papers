@@ -1,12 +1,10 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.Fourier
-public import CslibFrontier.Foundations.Data.BitString.Threshold
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Topology.Defs.Filter
+public import PaperLib.Combinatorics.BooleanFunction.ParitySpace
 
-import CslibFrontier.Foundations.Combinatorics.CentralBinomial
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Analysis.Real.Pi.Wallis
 import Mathlib.Data.Finset.NatAntidiagonal
@@ -71,8 +69,41 @@ namespace PaperLib
 
 namespace BooleanFunction
 
-open Cslib.BitString Filter Finset Topology
+open Filter Finset Topology
 open scoped BigOperators
+
+/-- Strict majority on a finset `S` of coordinates: `true` iff strictly more than half of the
+coordinates in `S` are `true`. -/
+@[expose]
+def strictMajorityOn {ι : Type*} (S : Finset ι) (x : ι → Bool) : Bool :=
+  decide (#S < 2 * #{i ∈ S | x i = true})
+
+/-- Majority function on `n` bits (`true` iff at least `n / 2 + 1` bits are `true`, i.e., strictly
+more than half for odd `n`). -/
+@[expose]
+def majority (n : ℕ) (x : BitString n) : Bool :=
+  strictMajorityOn univ x
+
+private lemma chi_eq_prod_signVal {ι : Type*} (T : Finset ι) (x : ι → Bool) :
+    chi ℝ T x = ∏ i ∈ T, signVal (x i) :=
+  Finset.prod_congr rfl fun i _ ↦ by cases x i <;> simp [signVal]
+
+private lemma chi_singleton {ι : Type*} (a : ι) (x : ι → Bool) :
+    chi ℝ ({a} : Finset ι) x = signVal (x a) := by
+  rw [chi_eq_prod_signVal, prod_singleton]
+
+private lemma chi_union {ι : Type*} [DecidableEq ι] {A B : Finset ι} (hAB : Disjoint A B)
+    (x : ι → Bool) :
+    chi ℝ (A ∪ B) x = chi ℝ A x * chi ℝ B x := by
+  simp only [chi_eq_prod_signVal, prod_union hAB]
+
+private lemma chi_update_of_mem {ι : Type*} [DecidableEq ι] {T : Finset ι} {i₀ : ι}
+    (hi₀ : i₀ ∈ T) (y : ι → Bool) (b : Bool) :
+    chi ℝ T (Function.update y i₀ b) = (-1 : ℝ) ^ b.toNat * chi ℝ (T.erase i₀) y := by
+  simp only [chi]
+  rw [← mul_prod_erase T _ hi₀, Function.update_self]
+  congr 1
+  exact prod_congr rfl fun u hu ↦ by rw [Function.update_of_ne (ne_of_mem_erase hu)]
 
 /-! ### Odd central binomial bounds and Wallis asymptotics -/
 
@@ -230,10 +261,8 @@ def oddMajoritySign {ι : Type*} [Fintype ι] (x : ι → Bool) : ℝ :=
   signVal (strictMajorityOn univ x)
 
 /-- On `BitString (2 * m + 1)`, `oddMajoritySign` agrees pointwise with `signVal (majority _ x)`. -/
-theorem oddMajoritySign_eq_signVal_majority (m : ℕ) (x : Cslib.BitString (2 * m + 1)) :
-    oddMajoritySign x = signVal (Cslib.majority (2 * m + 1) x) := by
-  rw [oddMajoritySign, ← Cslib.strictMajority_eq_strictMajorityOn,
-    Cslib.majority_eq_strictMajority]
+theorem oddMajoritySign_eq_signVal_majority (m : ℕ) (x : BitString (2 * m + 1)) :
+    oddMajoritySign x = signVal (majority (2 * m + 1) x) := by rfl
 
 private lemma strictMajorityOn_univ_eq_true_iff {ι : Type*} [Fintype ι] {m : ℕ}
     (hcard : Fintype.card ι = 2 * m + 1) (x : ι → Bool) :
@@ -595,27 +624,27 @@ private lemma slice_sum_chi_eq_of_card_eq {ι : Type*} [Fintype ι] [DecidableEq
   -- Assemble a permutation `σ : ι ≃ ι` fixing `i₀` and mapping `U₁` onto `U₂`
   let toFun (u : ι) : ι :=
     if hu0 : u = i₀ then i₀
-    else if hu1 : u ∈ U₁ then (e₁ ⟨u, hu1⟩).1
-    else (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).1
+    else if hu1 : u ∈ U₁ then (e₁ ⟨u, hu1⟩).val
+    else (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).val
   let invFun (v : ι) : ι :=
     if hv0 : v = i₀ then i₀
-    else if hv2 : v ∈ U₂ then (e₁.symm ⟨v, hv2⟩).1
-    else (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).1
+    else if hv2 : v ∈ U₂ then (e₁.symm ⟨v, hv2⟩).val
+    else (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).val
   have hleft : Function.LeftInverse invFun toFun := by
     intro u
     by_cases hu0 : u = i₀
     · simp only [toFun, invFun, hu0, ↓reduceDIte]
     · by_cases hu1 : u ∈ U₁
-      · have hne0 : (e₁ ⟨u, hu1⟩).1 ≠ i₀ := (mem_erase.mp (hU₂ (e₁ ⟨u, hu1⟩).2)).1
-        have hmem2 : (e₁ ⟨u, hu1⟩).1 ∈ U₂ := (e₁ ⟨u, hu1⟩).2
+      · have hne0 : (e₁ ⟨u, hu1⟩).val ≠ i₀ := (mem_erase.mp (hU₂ (e₁ ⟨u, hu1⟩).property)).1
+        have hmem2 : (e₁ ⟨u, hu1⟩).val ∈ U₂ := (e₁ ⟨u, hu1⟩).property
         simp only [toFun, hu0, hu1, ↓reduceDIte, invFun, hne0, hmem2, Subtype.coe_eta,
           Equiv.symm_apply_apply]
-      · have h2 := (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).2
+      · have h2 := (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).property
         have hne0 :
-            (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).1 ≠ i₀ :=
+            (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).val ≠ i₀ :=
           (mem_erase.mp (mem_sdiff.mp h2).1).1
         have hnot2 :
-            (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).1 ∉ U₂ :=
+            (e₂ ⟨u, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hu0, mem_univ u⟩, hu1⟩⟩).val ∉ U₂ :=
           (mem_sdiff.mp h2).2
         simp only [toFun, hu0, hu1, ↓reduceDIte, invFun, hne0, hnot2, Subtype.coe_eta,
           Equiv.symm_apply_apply]
@@ -624,16 +653,17 @@ private lemma slice_sum_chi_eq_of_card_eq {ι : Type*} [Fintype ι] [DecidableEq
     by_cases hv0 : v = i₀
     · simp only [toFun, invFun, hv0, ↓reduceDIte]
     · by_cases hv2 : v ∈ U₂
-      · have hne0 : (e₁.symm ⟨v, hv2⟩).1 ≠ i₀ := (mem_erase.mp (hU₁ (e₁.symm ⟨v, hv2⟩).2)).1
-        have hmem1 : (e₁.symm ⟨v, hv2⟩).1 ∈ U₁ := (e₁.symm ⟨v, hv2⟩).2
+      · have hne0 : (e₁.symm ⟨v, hv2⟩).val ≠ i₀ :=
+          (mem_erase.mp (hU₁ (e₁.symm ⟨v, hv2⟩).property)).1
+        have hmem1 : (e₁.symm ⟨v, hv2⟩).val ∈ U₁ := (e₁.symm ⟨v, hv2⟩).property
         simp only [invFun, hv0, hv2, ↓reduceDIte, toFun, hne0, hmem1, Subtype.coe_eta,
           Equiv.apply_symm_apply]
-      · have h1 := (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).2
+      · have h1 := (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).property
         have hne0 :
-            (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).1 ≠ i₀ :=
+            (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).val ≠ i₀ :=
           (mem_erase.mp (mem_sdiff.mp h1).1).1
         have hnot1 :
-            (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).1 ∉ U₁ :=
+            (e₂.symm ⟨v, mem_sdiff.mpr ⟨mem_erase.mpr ⟨hv0, mem_univ v⟩, hv2⟩⟩).val ∉ U₁ :=
           (mem_sdiff.mp h1).2
         simp only [invFun, hv0, hv2, ↓reduceDIte, toFun, hne0, hnot1, Subtype.coe_eta,
           Equiv.apply_symm_apply]
@@ -647,12 +677,12 @@ private lemma slice_sum_chi_eq_of_card_eq {ι : Type*} [Fintype ι] [DecidableEq
     constructor
     · rintro ⟨u, hu1, rfl⟩
       have hu0 : u ≠ i₀ := (mem_erase.mp (hU₁ hu1)).1
-      simpa only [σ, Equiv.coe_fn_mk, toFun, hu0, hu1, ↓reduceDIte] using (e₁ ⟨u, hu1⟩).2
+      simpa only [σ, Equiv.coe_fn_mk, toFun, hu0, hu1, ↓reduceDIte] using (e₁ ⟨u, hu1⟩).property
     · intro hv2
       refine ⟨σ.symm v, ?_, σ.apply_symm_apply v⟩
       have hv0 : v ≠ i₀ := (mem_erase.mp (hU₂ hv2)).1
       simpa only [σ, Equiv.coe_fn_symm_mk, invFun, hv0, hv2, ↓reduceDIte] using
-        (e₁.symm ⟨v, hv2⟩).2
+        (e₁.symm ⟨v, hv2⟩).property
   refine Finset.sum_bij (fun y _ ↦ y ∘ σ.symm) ?_ ?_ ?_ ?_
   · intro y hy
     simp only [mem_filter, mem_univ, true_and, Function.comp_apply] at hy ⊢
@@ -739,15 +769,20 @@ theorem choose_mul_fourierCoeff_oddMajoritySign_odd {ι : Type*} [Fintype ι] [D
 
 private lemma le_choose_of_one_le_of_lt {m j : ℕ} (hj : 1 ≤ j) (hjm : j < m) :
     m ≤ m.choose j := by
-  by_cases hhalf : j ≤ m / 2
-  · simpa only [Nat.choose_one_right] using
-      Cslib.choose_le_choose_of_le_of_le_half hj hhalf
-  · have h1 : 1 ≤ m - j := by omega
-    have h2 : m - j ≤ m / 2 := by omega
-    have hsym := Nat.choose_symm (by omega : j ≤ m)
-    rw [← hsym]
-    simpa only [Nat.choose_one_right] using
-      Cslib.choose_le_choose_of_le_of_le_half h1 h2
+  induction m generalizing j with
+  | zero => omega
+  | succ n ih =>
+    rcases eq_or_ne j 1 with rfl | hj1
+    · simp
+    · rcases eq_or_ne j n with rfl | hjn
+      · rw [Nat.choose_succ_self_right]
+      · have hj' : 1 ≤ j := hj
+        have hlt : j < n := by omega
+        have h1 : n ≤ n.choose j := ih hj' hlt
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
+        have h2 : 1 ≤ n.choose k := Nat.choose_pos (by omega)
+        rw [Nat.choose_succ_succ]
+        omega
 
 /-- Uniform decay bound for higher odd-degree Fourier coefficients of Majority: for $|T| = 2j + 1$
 with $1 \le j < m$,

@@ -65,6 +65,11 @@ finite division ring $F$ of cardinality $q = |F|$, paralleling the Boolean Johns
   `GrassmannScheme.kneserEigenvalue_one_lt_of_two_le`,
   `GrassmannScheme.kneserEigenvalue_zero_sub_one_mul`: $q$-Kneser eigenvalues, spectral action on
   $V_{k, i}$, strict minimum-eigenvalue bound, and Hoffman ratio identity.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1044,7 +1049,7 @@ theorem card_le_and_finrank_eq_and_disjoint {s i k : ℕ} (hik : i ≤ k)
       simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, Submodule.mem_bot]
       refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [hx]⟩
       have hxT : (x : V) ∈ T.submodule := hker ▸ LinearMap.mem_ker.mpr hx
-      have hxST : (x : V) ∈ S.submodule ⊓ T.submodule := ⟨x.2, hxT⟩
+      have hxST : (x : V) ∈ S.submodule ⊓ T.submodule := ⟨x.property, hxT⟩
       rw [disjoint_iff.mp hST] at hxST
       exact Subtype.ext ((Submodule.mem_bot F).mp hxST)
     rw [hrange, hkerS, finrank_bot, add_zero, S.finrank_submodule] at hrn

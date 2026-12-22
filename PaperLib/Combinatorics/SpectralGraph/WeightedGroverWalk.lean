@@ -63,6 +63,11 @@ equipped with a dart weight `w : G.Dart → ℝ`:
   `SimpleGraph.weightedSymWalkMatrix_quadForm_add`.
 - `SimpleGraph.weightedGroverMatrix_top_fin_two_unitary_witness`,
   `SimpleGraph.weightedGroverMatrix_top_fin_three_lift_witness`.
+
+## References
+
+* Taisuke Hosaka, Etsuo Segawa, *Pulsation of quantum walk between two arbitrary graphs with
+  weakly connected bridge*, arXiv:2511.12872 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

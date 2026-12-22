@@ -31,6 +31,11 @@ $S_N(x) = \sum_{k=1}^N c_k \varphi_k(x)$ converge for $\mu$-almost every $x \in 
   under $\sum_n c_n^2 (\log_2 n)^2 < \infty$.
 * `MeasureTheory.not_summable_sq_mul_log_sq_of_not_tendsto_ae`: contrapositive divergence
   criterion $\sum_n c_n^2 (\log n)^2 = \infty$ whenever almost-everywhere convergence fails.
+
+## References
+
+* L-E. Persson, V. Tsagareishvili, G. Tutberidze, *Properties of sequence of linear functionals
+  on $BV$ with applications*, arXiv:2308.04403 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

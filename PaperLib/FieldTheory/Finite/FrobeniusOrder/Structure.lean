@@ -6,7 +6,8 @@ public import PaperLib.FieldTheory.Finite.FrobeniusOrder.Totient
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.Tactic.FinCases
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Structural Theory of $r$-Primitive, $k$-Normal, $m$-Free, and $g$-Free Elements over Finite Fields
@@ -54,6 +55,12 @@ theory over finite fields:
   `PaperLib.Polynomial.isKNormal_iff_root`, `PaperLib.Polynomial.IsNormalPoly`,
   `PaperLib.Polynomial.isNormalPoly_iff_fqOrder_eq`: polynomial $k$-normality.
 * Concrete positive and negative witnesses over `ZMod 2` and `GaloisField 2 2`.
+
+## References
+
+* Maithri K., Vadiraja Bhatta G. R., Indira K. P., Prasanna Poojary, *On \(\mathbb{F}_q\)-Order
+  of Polynomials and Properties of \(r\)-Primitive and \(k\)-Normal Elements over Finite
+  Fields*, arXiv:2601.09201 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

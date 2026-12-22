@@ -19,14 +19,11 @@ import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 
 This module develops three foundational operator-ideal tools:
 
-1. **Kolmogorov-number index subadditivity**: for bounded operators `S, T : E →L[𝕜] F` over any
-   nontrivially normed field and `m, n : ℕ`,
-   `(S + T).kolmogorovNumber (m + n) ≤ S.kolmogorovNumber m + T.kolmogorovNumber n`.
-2. **Metric-surjection precomposition invariance**: if `Q : G →L[𝕜] E` is a contraction whose
+1. **Metric-surjection precomposition invariance**: if `Q : G →L[𝕜] E` is a contraction whose
    unit-ball image covers the open unit ball of `E` (in particular, a quotient projection
    `W.mkQL` or a contractive split surjection `Q ∘L J = id`), then precomposition with `Q`
    preserves every Kolmogorov number: `(T ∘L Q).kolmogorovNumber n = T.kolmogorovNumber n`.
-3. **Hilbert–Schmidt vs. trace-class duality and compact SVD spectral extraction**:
+2. **Hilbert–Schmidt vs. trace-class duality and compact SVD spectral extraction**:
    * Using `ContinuousLinearMap.singularValue_self_comp_adjoint` from
      `PaperLib.Analysis.OperatorIdeal.WeakSchatten.Basic`, `S` is Hilbert–Schmidt iff
      `S ∘L S†` (equivalently `S† ∘L S`) is trace class, with
@@ -39,13 +36,13 @@ This module develops three foundational operator-ideal tools:
      `closure (range S) = (ker S†)ᗮ = (ker (S ∘L S†))ᗮ`,
      operator-norm `HasSum` expansions for `S ∘L S†` and `S`, and the Parseval identity
      `‖S† y‖² = ∑' i, μᵢ * ⟪fᵢ, y⟫²`.
-4. **Nontrivial witnesses on `EuclideanSpace ℝ (Fin 2)`**: sharpness of
-   `kolmogorovNumber_add_index_le` and positive/negative witnesses for metric-surjection invariance.
+3. **Nontrivial witnesses on `EuclideanSpace ℝ (Fin 2)`**: sharpness of
+   `ContinuousLinearMap.kolmogorovNumber_add_index_le` (from
+   `TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov`) and positive/negative witnesses for
+   metric-surjection invariance.
 
 ## Main declarations
 
-* `ContinuousLinearMap.kolmogorovNumber_add_index_le`: mixed-index subadditivity
-  `d_{m+n}(S + T) ≤ d_m(S) + d_n(T)`.
 * `ContinuousLinearMap.opNNNorm_comp_eq_of_ball_subset_image`,
   `ContinuousLinearMap.kolmogorovNumber_comp_of_ball_subset_image`,
   `ContinuousLinearMap.kolmogorovNumber_comp_of_ball_subset_image_closedBall`,
@@ -63,6 +60,11 @@ This module develops three foundational operator-ideal tools:
 * `ContinuousLinearMap.exists_kolmogorovNumber_add_index_witness_euclidFinTwo`,
   `ContinuousLinearMap.exists_kolmogorovNumber_comp_surjection_witness_euclidFinTwo`:
   finite-dimensional witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Ingo Steinwart, *When does a Gaussian process have its paths in a reproducing kernel Hilbert
+  space?*, arXiv:2407.11898 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,39 +80,6 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
   [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-private instance instNonemptySubmoduleRankLeDom (n : ℕ) :
-    Nonempty {V : Submodule 𝕜 F // Module.rank 𝕜 V ≤ n} :=
-  ⟨⟨⊥, by simp⟩⟩
-
-private theorem nnnorm_sup_mkQL_comp_le (V₁ V₂ : Submodule 𝕜 F) (T : E →L[𝕜] F) :
-    ‖(V₁ ⊔ V₂).mkQL ∘L T‖₊ ≤ ‖V₁.mkQL ∘L T‖₊ := by
-  have hker : V₁ ≤ ((V₁ ⊔ V₂).mkQL).ker := fun x hx ↦
-    (Submodule.Quotient.mk_eq_zero _).mpr ((le_sup_left : V₁ ≤ V₁ ⊔ V₂) hx)
-  let D := V₁.liftQL (V₁ ⊔ V₂).mkQL hker
-  have hD : ‖D‖₊ ≤ 1 := by
-    exact_mod_cast (V₁.norm_liftQL_le _ hker).trans (V₁ ⊔ V₂).norm_mkQL_le
-  have hcomp : (V₁ ⊔ V₂).mkQL ∘L T = D ∘L (V₁.mkQL ∘L T) := by
-    ext x
-    simp [D]
-  rw [hcomp]
-  exact (opNNNorm_comp_le D _).trans (mul_le_of_le_one_left' hD)
-
-/-- **Mixed-index subadditivity for Kolmogorov numbers:**
-`d_{m + n}(S + T) ≤ d_m(S) + d_n(T)` over any nontrivially normed field. -/
-theorem kolmogorovNumber_add_index_le (S T : E →L[𝕜] F) (m n : ℕ) :
-    (S + T).kolmogorovNumber (m + n) ≤ S.kolmogorovNumber m + T.kolmogorovNumber n := by
-  rw [kolmogorovNumber_def S, kolmogorovNumber_def T]
-  refine NNReal.le_iInf_add_iInf fun V₁ V₂ ↦ ?_
-  have hrank : Module.rank 𝕜 (V₁.1 ⊔ V₂.1 : Submodule 𝕜 F) ≤ ↑(m + n) := by
-    refine (Submodule.rank_add_le_rank_add_rank V₁.1 V₂.1).trans ?_
-    rw [Nat.cast_add]
-    exact add_le_add V₁.2 V₂.2
-  refine ((S + T).kolmogorovNumber_le hrank).trans ?_
-  rw [comp_add]
-  refine (nnNorm_add_le _ _).trans (add_le_add (nnnorm_sup_mkQL_comp_le V₁.1 V₂.1 S) ?_)
-  rw [sup_comm]
-  exact nnnorm_sup_mkQL_comp_le V₂.1 V₁.1 T
 
 /-- Precomposing with a contractive split surjection
 (`Q ∘L J = id`, `‖Q‖₊ ≤ 1`, `‖J‖₊ ≤ 1`) preserves all Kolmogorov numbers. -/
@@ -195,7 +164,7 @@ theorem kolmogorovNumber_comp_of_ball_subset_image_closedBall {Q : G' →L[𝕜'
   congr 1
   funext V
   rw [← comp_assoc]
-  exact opNNNorm_comp_eq_of_ball_subset_image_closedBall hQ hsurj (V.1.mkQL ∘L T)
+  exact opNNNorm_comp_eq_of_ball_subset_image_closedBall hQ hsurj (V.val.mkQL ∘L T)
 
 /-- **Metric-surjection invariance of Kolmogorov numbers (open-ball form).**
 If `Q : G' →L[𝕜'] E'` satisfies `‖Q‖₊ ≤ 1` and
@@ -426,7 +395,7 @@ theorem exists_countable_orthonormal_svd_of_hilbertSchmidt
   let μ : K → ℝ := fun i ↦ ν i
   let e : K → H₁ := fun i ↦ (Real.sqrt (μ i))⁻¹ • S.adjoint (f i)
   have hf_orth : Orthonormal ℝ f := b.orthonormal.comp _ Subtype.val_injective
-  have hμ_pos (i : K) : 0 < μ i := i.2
+  have hμ_pos (i : K) : 0 < μ i := i.property
   have hsqrt_pos (i : K) : 0 < Real.sqrt (μ i) := Real.sqrt_pos.mpr (hμ_pos i)
   have he_orth : Orthonormal ℝ e := by
     rw [orthonormal_iff_ite]
@@ -437,10 +406,10 @@ theorem exists_countable_orthonormal_svd_of_hilbertSchmidt
         ← adjoint_inner_right, adjoint_adjoint]
       ring
     rw [h1]
-    simp only [f, happly j.1, real_inner_smul_right]
+    simp only [f, happly j.val, real_inner_smul_right]
     by_cases hij : i = j
     · subst hij
-      rw [hb_inner i.1, mul_one]
+      rw [hb_inner i.val, mul_one]
       have hsq : (Real.sqrt (μ i))⁻¹ * (Real.sqrt (μ i))⁻¹ * μ i = 1 := by
         calc (Real.sqrt (μ i))⁻¹ * (Real.sqrt (μ i))⁻¹ * μ i
             = ((Real.sqrt (μ i))⁻¹ * (Real.sqrt (μ i))⁻¹) *
@@ -452,7 +421,7 @@ theorem exists_countable_orthonormal_svd_of_hilbertSchmidt
     · have hne : (i : s) ≠ j := Subtype.coe_ne_coe.mpr hij
       rw [b.orthonormal.2 hne, mul_zero, mul_zero, ite_eq_right_iff.mpr fun h ↦ absurd h hij]
   have hSe (i : K) : S (e i) = Real.sqrt (μ i) • f i := by
-    simp only [e, f, map_smul, ← comp_apply, happly i.1, smul_smul]
+    simp only [e, f, map_smul, ← comp_apply, happly i.val, smul_smul]
     have hmul : (Real.sqrt (μ i))⁻¹ * μ i = Real.sqrt (μ i) := by
       calc (Real.sqrt (μ i))⁻¹ * μ i
           = (Real.sqrt (μ i))⁻¹ * (Real.sqrt (μ i) * Real.sqrt (μ i)) := by
@@ -498,7 +467,7 @@ theorem exists_countable_orthonormal_svd_of_hilbertSchmidt
     refine h.congr_fun fun i ↦ ?_
     ext z
     simp only [Function.comp_apply, smul_apply, InnerProductSpace.rankOne_apply, f, μ,
-      happly i.1, smul_smul, mul_comm]
+      happly i.val, smul_smul, mul_comm]
   have hpair_adj : Pairwise fun j k ↦ ⟪S.adjoint (b j), S.adjoint (b k)⟫_ℝ = 0 := by
     intro j k hjk
     rw [← adjoint_inner_right, adjoint_adjoint, ← comp_apply, happly k, real_inner_smul_right,
@@ -552,7 +521,7 @@ theorem exists_countable_orthonormal_svd_of_hilbertSchmidt
       simp [hnorm_adj_sq j, h0]
     have h := (hasSum_subtype_iff_of_support_subset hsupp_p).mpr hb_sum
     refine h.congr_fun fun i ↦ ?_
-    simp [f, μ, hnorm_adj_sq i.1, Real.norm_eq_abs, sq_abs, mul_comm]
+    simp [f, μ, hnorm_adj_sq i.val, Real.norm_eq_abs, sq_abs, mul_comm]
   have hsum_hs : HasSum μ (S.hilbertSchmidtNorm ^ 2) := by
     have hnorm_b (j : s) : RCLike.re ⟪b j, (S ∘L S.adjoint) (b j)⟫_ℝ = ν j := by
       rw [happly j, RCLike.re_to_real, real_inner_smul_right, hb_inner j, mul_one]
@@ -577,7 +546,7 @@ theorem exists_countable_orthonormal_svd_of_hilbertSchmidt
     have h := (hasSum_subtype_iff_of_support_subset hsupp_μ).mpr hsumm_b.hasSum
     rwa [htsum_b] at h
   exact ⟨K, f, e, μ, hK_count.to_subtype, hf_orth, he_orth, hμ_pos,
-    fun i ↦ happly i.1, fun _ ↦ rfl, hSe, hSadj_f, hrange, hker_eq, hclosure_set,
+    fun i ↦ happly i.val, fun _ ↦ rfl, hSe, hSadj_f, hrange, hker_eq, hclosure_set,
     hsum_T, hsum_S, hsum_pt, hsum_parseval, hsum_hs⟩
 
 end HilbertSchmidtSVDReal

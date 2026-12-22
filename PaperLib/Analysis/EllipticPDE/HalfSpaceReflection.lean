@@ -386,7 +386,8 @@ private theorem exists_wkp_two_comp_linearIsometryEquiv
     W1p.compMeasurePreservingL he_mp htop he_lip he_bound (Wkp.lowerOrder 1 u)
   have hv₁_val : (W1p.value v₁ : E → ℝ) =ᵐ[volume] fun x => Wkp.value 2 u (e x) := by
     have h := W1p.value_compMeasurePreservingL_ae he_mp htop he_lip he_bound (Wkp.lowerOrder 1 u)
-    simpa only [Opens.coe_top, Measure.restrict_univ, Wkp.value_lowerOrder_one] using h
+    rw [show W1p.value (Wkp.lowerOrder 1 u) = Wkp.value 2 u from Wkp.value_lowerOrder_one u] at h
+    simpa only [Opens.coe_top, Measure.restrict_univ] using h
   have hv₁_grad : (W1p.gradient v₁ : E → E) =ᵐ[volume]
       fun x => e.symm (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) (e x)) := by
     have h := W1p.gradient_compMeasurePreservingL_ae he_mp htop he_lip he_bound (Wkp.lowerOrder 1 u)
@@ -663,7 +664,7 @@ theorem exists_wkp_two_odd_reflection {n : ℕ}
         intro hle
         exact hpB (mem_ball.2 ((mem_closedBall.1 hle).trans_lt (by linarith)))
     rw [← heq]
-    exact ext₁.2
+    exact ext₁.property
   -- Apply odd reflection on `P` and pull back along `e : E ≃ₗᵢ[ℝ] P`.
   obtain ⟨UP, -, hUP_grad2⟩ := Wkp.exists_value_ae_eq_sub_comp_normalReflection wP hwP_zero
   obtain ⟨U, -, hU_grad2⟩ := exists_wkp_two_comp_linearIsometryEquiv e UP

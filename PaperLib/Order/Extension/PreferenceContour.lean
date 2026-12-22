@@ -25,6 +25,11 @@ uniqueness on the utility range, built on Mathlib's `AntisymmRel`, `InvImage`, a
 - `Order.RepresentsPreference`, `Order.RepresentsPreferenceOn`: real-valued utility representations
   on a type or subset, with `StrictMonoOn` invariance, constant-shift invariance, and ordinal
   comparison and uniqueness theorems.
+
+## References
+
+* Dipankar Das, *Measurement of Trustworthiness of the Online Reviews*, arXiv:2210.00815 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -637,7 +642,7 @@ $x, y \in S$. -/
 relation on the subtype $S$. -/
 lemma representsPreferenceOn_iff_invImage_subtypeVal {S : Set E} {R : E → E → Prop} {u : E → ℝ} :
     RepresentsPreferenceOn S R u ↔
-      RepresentsPreference (InvImage R (Subtype.val : S → E)) (fun x : S ↦ u x.1) := by
+      RepresentsPreference (InvImage R (Subtype.val : S → E)) (fun x : S ↦ u x.val) := by
   simp only [representsPreferenceOn_iff, representsPreference_iff, InvImage, Subtype.forall]
 
 /-- Every relation represented on $S \subseteq E$ by a real-valued utility is a preference relation
@@ -728,7 +733,7 @@ theorem RepresentsPreferenceOn.exists_strictMonoOn_image_comp_eq {S : Set E} {R 
   have hu' := representsPreferenceOn_iff_invImage_subtypeVal.mp hu
   have hv' := representsPreferenceOn_iff_invImage_subtypeVal.mp hv
   obtain ⟨g, hg_mono, hgv⟩ := hu'.exists_strictMonoOn_range_comp_eq hv'
-  have hrange : range (fun x : S ↦ u x.1) = u '' S := by
+  have hrange : range (fun x : S ↦ u x.val) = u '' S := by
     ext t
     exact ⟨fun ⟨⟨x, hx⟩, h⟩ ↦ ⟨x, hx, h⟩, fun ⟨x, hx, h⟩ ↦ ⟨⟨x, hx⟩, h⟩⟩
   exact ⟨g, hrange ▸ hg_mono, fun x hx ↦ congr_fun hgv ⟨x, hx⟩⟩

@@ -462,10 +462,10 @@ theorem continuousWithinAt_stablePathEval (d : ℕ) (α : ℝ) (ω : StablePathS
     refine hcont.continuousWithinAt.congr (fun t ht ↦ ?_) ?_
     · have ht0 : 0 ≤ t := ht₀.trans ht
       have hnn : (⟨t, ht0⟩ : ℝ≥0) = Real.toNNReal t :=
-        Subtype.ext (Real.coe_toNNReal t ht0).symm
+        NNReal.eq (Real.coe_toNNReal t ht0).symm
       rw [stablePathEval_two_of_nonneg d ht0 ω, hnn]
     · have hnn : (⟨t₀, ht₀⟩ : ℝ≥0) = Real.toNNReal t₀ :=
-        Subtype.ext (Real.coe_toNNReal t₀ ht₀).symm
+        NNReal.eq (Real.coe_toNNReal t₀ ht₀).symm
       rw [stablePathEval_two_of_nonneg d ht₀ ω, hnn]
   · let t₀_nn : ℝ≥0 := ⟨t₀, ht₀⟩
     have htoNN : ContinuousWithinAt Real.toNNReal (Ici t₀) t₀ :=
@@ -476,7 +476,7 @@ theorem continuousWithinAt_stablePathEval (d : ℕ) (α : ℝ) (ω : StablePathS
     have hsub : ContinuousWithinAt (fun t : ℝ ↦ subordinatorEval (Real.toNNReal t) ω.2.2)
         (Ici t₀) t₀ := by
       have hc := continuousWithinAt_subordinatorEval ω.2.2 t₀_nn
-      have heq : Real.toNNReal t₀ = t₀_nn := Subtype.ext (Real.coe_toNNReal t₀ ht₀)
+      have heq : Real.toNNReal t₀ = t₀_nn := NNReal.eq (Real.coe_toNNReal t₀ ht₀)
       rw [← heq] at hc
       exact hc.comp htoNN (by simpa [heq] using hmaps)
     have hcomp : ContinuousWithinAt
@@ -488,10 +488,10 @@ theorem continuousWithinAt_stablePathEval (d : ℕ) (α : ℝ) (ω : StablePathS
     refine hcomp.congr (fun t ht ↦ ?_) ?_
     · have ht0 : 0 ≤ t := ht₀.trans ht
       have hnn : (⟨t, ht0⟩ : ℝ≥0) = Real.toNNReal t :=
-        Subtype.ext (Real.coe_toNNReal t ht0).symm
+        NNReal.eq (Real.coe_toNNReal t ht0).symm
       rw [stablePathEval_of_ne_two_of_nonneg d hα ht0 ω, hnn]
     · have hnn : (⟨t₀, ht₀⟩ : ℝ≥0) = Real.toNNReal t₀ :=
-        Subtype.ext (Real.coe_toNNReal t₀ ht₀).symm
+        NNReal.eq (Real.coe_toNNReal t₀ ht₀).symm
       rw [stablePathEval_of_ne_two_of_nonneg d hα ht₀ ω, hnn]
 
 /-- Everywhere existence of finite left limits on $(0, \infty)$ for every sample path
@@ -508,7 +508,7 @@ theorem exists_leftLimit_stablePathEval (d : ℕ) (α : ℝ) (ω : StablePathSpa
         ((continuous_brownianEval_time d ω.2.1).comp continuous_real_toNNReal)
     have htend : Tendsto (fun t : ℝ ↦ ω.1 + brownianEval d (Real.toNNReal t) ω.2.1)
         (𝓝[<] t₀) (𝓝 (stablePathEval d 2 t₀ ω)) := by
-      have hnn : Real.toNNReal t₀ = ⟨t₀, ht₀.le⟩ := Subtype.ext (Real.coe_toNNReal t₀ ht₀.le)
+      have hnn : Real.toNNReal t₀ = ⟨t₀, ht₀.le⟩ := NNReal.eq (Real.coe_toNNReal t₀ ht₀.le)
       have heq : ω.1 + brownianEval d (Real.toNNReal t₀) ω.2.1 = stablePathEval d 2 t₀ ω := by
         rw [stablePathEval_two_of_nonneg d ht₀.le ω, hnn]
       rw [← heq]
@@ -516,7 +516,7 @@ theorem exists_leftLimit_stablePathEval (d : ℕ) (α : ℝ) (ω : StablePathSpa
     refine htend.congr' ?_
     filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds ht₀)] with t ht
     have ht0 : 0 ≤ t := le_of_lt ht
-    have hnn : Real.toNNReal t = ⟨t, ht0⟩ := Subtype.ext (Real.coe_toNNReal t ht0)
+    have hnn : Real.toNNReal t = ⟨t, ht0⟩ := NNReal.eq (Real.coe_toNNReal t ht0)
     rw [stablePathEval_two_of_nonneg d ht0 ω, hnn]
   · let t₀_nn : ℝ≥0 := ⟨t₀, ht₀.le⟩
     let img : Set ℝ≥0 := (fun s : ℝ≥0 ↦ subordinatorEval s ω.2.2) '' Iio t₀_nn
@@ -548,7 +548,7 @@ theorem exists_leftLimit_stablePathEval (d : ℕ) (α : ℝ) (ω : StablePathSpa
     refine htend.congr' ?_
     filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds ht₀)] with t ht
     have ht0 : 0 ≤ t := le_of_lt ht
-    have hnn : Real.toNNReal t = ⟨t, ht0⟩ := Subtype.ext (Real.coe_toNNReal t ht0)
+    have hnn : Real.toNNReal t = ⟨t, ht0⟩ := NNReal.eq (Real.coe_toNNReal t ht0)
     dsimp only [Function.comp_def]
     rw [stablePathEval_of_ne_two_of_nonneg d hα ht0 ω, hnn]
 
@@ -605,7 +605,7 @@ theorem measurable_uncurry_stablePathEval (d : ℕ) (α : ℝ) :
     ext ⟨t, ω⟩
     by_cases ht : 0 ≤ t
     · rw [Set.indicator_of_mem ht]
-      have hnn : (⟨t, ht⟩ : ℝ≥0) = Real.toNNReal t := Subtype.ext (Real.coe_toNNReal t ht).symm
+      have hnn : (⟨t, ht⟩ : ℝ≥0) = Real.toNNReal t := NNReal.eq (Real.coe_toNNReal t ht).symm
       by_cases hα : α = 2
       · subst hα
         simp only [stablePathEval_two_of_nonneg d ht ω, ↓reduceIte, hnn]
@@ -726,7 +726,7 @@ private lemma sum_subIncVec_eq_subordinatorEval {k : ℕ} {u : Fin (k + 1) → �
     rw [subIncVec_def]
     split_ifs with hl
     · exact sub_nonneg.mpr (NNReal.coe_le_coe.mpr
-        (subordinatorEval_monotone η (hu (by change l.1 - 1 ≤ l.1; omega))))
+        (subordinatorEval_monotone η (hu (by change l.val - 1 ≤ l.val; omega))))
     · exact NNReal.coe_nonneg _
   ext
   push_cast
@@ -755,8 +755,8 @@ private lemma sum_subIncVec_eq_subordinatorEval {k : ℕ} {u : Fin (k + 1) → �
       have hnot : j.succ ∉ Finset.univ.filter (· ≤ j.castSucc) := by
         simp [Fin.le_iff_val_le_val]
       rw [hflt, Finset.sum_insert hnot, ih]
-      have hpos : 0 < j.succ.castSucc.1 := Nat.succ_pos j.1
-      have hprev : (⟨j.succ.castSucc.1 - 1, by omega⟩ : Fin (k' + 2)) = j.castSucc.castSucc := by
+      have hpos : 0 < j.succ.castSucc.val := Nat.succ_pos j.val
+      have hprev : (⟨j.succ.castSucc.val - 1, by omega⟩ : Fin (k' + 2)) = j.castSucc.castSucc := by
         ext; simp
       simp only [subIncVec_def, hpos, ↓reduceDIte, hprev]
       ring
@@ -953,7 +953,7 @@ private lemma stablePathMeasure_cylinder_markov_lt_two {d : ℕ} {α : ℝ} (hα
     obtain ⟨j, hj⟩ := hmem_range
     have hle1 : s_nn ≤ u₀ lastK := by
       rw [← hj]
-      exact u₀.monotone (by change j.1 ≤ k - 1; omega)
+      exact u₀.monotone (by change j.val ≤ k - 1; omega)
     have hmem_T : u₀ lastK ∈ Tset := by
       have h1 : u₀ lastK ∈ Set.range u₀ := ⟨lastK, rfl⟩
       rw [Finset.range_orderEmbOfFin] at h1
@@ -981,14 +981,14 @@ private lemma stablePathMeasure_cylinder_markov_lt_two {d : ℕ} {α : ℝ} (hα
       rw [hb]
     · refine Fin.lastCases (fun _ ↦ ?_) (fun b' hab' ↦ ?_) b hab
       · rw [hu_cast, hu_last]
-        have hle : u₀ a' ≤ u₀ lastK := u₀.monotone (by change a'.1 ≤ k - 1; omega)
+        have hle : u₀ a' ≤ u₀ lastK := u₀.monotone (by change a'.val ≤ k - 1; omega)
         rw [hu₀_last] at hle
         exact hle.trans le_self_add
       · rw [hu_cast, hu_cast]
         exact u₀.monotone (Fin.castSucc_le_castSucc_iff.mp hab')
   have hstep_last : subTimeStep u (Fin.last k) = t := by
-    have hpos : 0 < (Fin.last k).1 := hk_pos
-    have hprev : (⟨(Fin.last k).1 - 1, by omega⟩ : Fin (k + 1)) = lastK.castSucc := by
+    have hpos : 0 < (Fin.last k).val := hk_pos
+    have hprev : (⟨(Fin.last k).val - 1, by omega⟩ : Fin (k + 1)) = lastK.castSucc := by
       ext; simp [lastK]
     simp only [subTimeStep_def, hpos, ↓reduceDIte, hprev, hu_last, hu_cast, hu₀_last]
     change ((s_nn + t_nn : ℝ≥0) : ℝ) - (s_nn : ℝ) = t
@@ -1022,7 +1022,7 @@ private lemma stablePathMeasure_cylinder_markov_lt_two {d : ℕ} {α : ℝ} (hα
     intro j v
     refine Finset.sum_le_sum_of_subset fun l hl ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl ⊢
-    exact hl.trans (by change j.1 ≤ k - 1; omega)
+    exact hl.trans (by change j.val ≤ k - 1; omega)
   have hcumNN_φ : ∀ (j : Fin k) (η : ℚ → ℝ),
       cumNN j (φ η).2 = subordinatorEval (u₀ j) η := by
     intro j η

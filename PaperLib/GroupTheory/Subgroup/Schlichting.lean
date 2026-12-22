@@ -24,6 +24,11 @@ minimal uniform defect `dMin = min_{U ~ L₀} max_{L ∈ ℱ} [U : U ⊓ L]` and
   `AddSubgroup.exists_characteristic_commensurable_of_autInvariant_uniform`: Bergman–Lenstra /
   Schlichting's theorem producing a characteristic subgroup commensurable with every member of an
   automorphism-invariant uniformly commensurable nonempty family in a commutative group.
+
+## References
+
+* Andrey R. Chekhlov, Peter V. Danchev, *Solution to the Uniformly Fully Inert Subgroups Problem
+  for Abelian Groups*, arXiv:2307.15932 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ private lemma le_sup_of_relIndex_eq {W V L U₀ : Subgroup G} (hWV : W ≤ V) (h
     have hmemL : (w : G)⁻¹ * v ∈ L := hmemV
     have hv_eq : v = (w : G) * ((w : G)⁻¹ * v) := (mul_inv_cancel_left (w : G) v).symm
     rw [hv_eq]
-    exact mul_mem_sup (hWU₀ w.2) hmemL
+    exact mul_mem_sup (hWU₀ w.property) hmemL
 
 @[to_additive]
 private lemma commensurable_finset_inf {L₀ U₀ : Subgroup G} (hU₀ : U₀.Commensurable L₀)
@@ -138,8 +143,8 @@ private lemma directedJoin_le {U₀ K : Subgroup G} {S : Set (Subgroup G)}
     (hU₀ : U₀ ≤ K) (hS : ∀ V ∈ S, V ≤ K) :
     directedJoin U₀ S ≤ K := by
   have hfin : ∀ t : Finset S, finJoin U₀ t ≤ K := fun t ↦
-    sup_le hU₀ (Finset.sup_le fun v _ ↦ hS v.1 v.2)
-  rw [IsConcreteLE.le_iff]
+    sup_le hU₀ (Finset.sup_le fun v _ ↦ hS v.val v.property)
+  rw [le_iff_mem_imp_mem]
   rintro x ⟨t, hx⟩
   exact hfin t hx
 
@@ -150,7 +155,7 @@ private lemma le_directedJoin {U₀ V : Subgroup G} {S : Set (Subgroup G)} (hV :
   let s0 : Finset S := {v0}
   have hVle : V ≤ finJoin U₀ s0 :=
     le_sup_of_le_right (Finset.le_sup (f := Subtype.val) (Finset.mem_singleton_self v0))
-  rw [IsConcreteLE.le_iff]
+  rw [le_iff_mem_imp_mem]
   exact fun x hx ↦ ⟨s0, hVle hx⟩
 
 @[to_additive]
@@ -173,10 +178,10 @@ private lemma isFiniteRelIndex_sSup_of_finJoin_le {U₀ : Subgroup G} {S : Set (
   by_contra hNotFin
   have hInf : Infinite (K ⧸ U₀.subgroupOf K) := not_finite_iff_infinite.mp hNotFin
   let embNat : ℕ ↪ (K ⧸ U₀.subgroupOf K) := @Infinite.natEmbedding _ hInf
-  let rep : Fin (N + 1) → K := fun i ↦ Quotient.out (embNat i.1)
+  let rep : Fin (N + 1) → K := fun i ↦ Quotient.out (embNat i.val)
   have hmemDir : ∀ i : Fin (N + 1), ∃ t : Finset S, (rep i : G) ∈ finJoin U₀ t := by
     intro i
-    have hmemK : (rep i : G) ∈ sSup S := (rep i).2
+    have hmemK : (rep i : G) ∈ sSup S := (rep i).property
     rwa [sSup_eq_directedJoin hU₀] at hmemK
   choose t ht using hmemDir
   let T : Finset S := Finset.univ.biUnion t
@@ -191,7 +196,7 @@ private lemma isFiniteRelIndex_sSup_of_finJoin_le {U₀ : Subgroup G} {S : Set (
     have hrelK : (rep i)⁻¹ * (rep j) ∈ U₀.subgroupOf K := hrelT
     have hmk : (QuotientGroup.mk (rep i) : K ⧸ U₀.subgroupOf K) = QuotientGroup.mk (rep j) :=
       QuotientGroup.eq.mpr hrelK
-    have hout : embNat i.1 = embNat j.1 := by
+    have hout : embNat i.val = embNat j.val := by
       simpa only [rep, QuotientGroup.mk, Quotient.out_eq] using hmk
     exact Fin.ext (embNat.injective hout)
   obtain ⟨hFinT, hLeT⟩ := hBound T
@@ -271,7 +276,7 @@ theorem exists_characteristic_commensurable_of_autInvariant_uniform
     intro t
     let W : Subgroup G := U₀ ⊓ t.inf Subtype.val
     have hW_comm : W.Commensurable L₀ :=
-      commensurable_finset_inf hU₀_comm t Subtype.val fun v _ ↦ v.2.1
+      commensurable_finset_inf hU₀_comm t Subtype.val fun v _ ↦ v.property.1
     have hWU₀ : W ≤ U₀ := inf_le_left
     have hW_le : ∀ L ∈ ℱ, L.relIndex W ≤ dMin := fun L hL ↦ by
       have hFinLU₀ : L.IsFiniteRelIndex U₀ :=
@@ -289,15 +294,16 @@ theorem exists_characteristic_commensurable_of_autInvariant_uniform
     rcases hAttain with ⟨Lstar, hLstar, hLstar_eq⟩
     have hJoinLe : finJoin U₀ t ≤ U₀ ⊔ Lstar := by
       refine sup_le le_sup_left (Finset.sup_le fun v hv ↦ ?_)
-      have hWv : W ≤ v.1 := inf_le_right.trans (Finset.inf_le hv)
-      have hFinLv : Lstar.IsFiniteRelIndex v.1 :=
-        (isFiniteRelIndex_and_le_mul_of_commensurable v.2.1 (hBoundℱ L₀ hL₀ Lstar hLstar).1).1
-      have hv_eq : Lstar.relIndex W = Lstar.relIndex v.1 := by
-        have hge : Lstar.relIndex W ≤ Lstar.relIndex v.1 :=
+      have hWv : W ≤ v.val := inf_le_right.trans (Finset.inf_le hv)
+      have hFinLv : Lstar.IsFiniteRelIndex v.val :=
+        (isFiniteRelIndex_and_le_mul_of_commensurable v.property.1
+          (hBoundℱ L₀ hL₀ Lstar hLstar).1).1
+      have hv_eq : Lstar.relIndex W = Lstar.relIndex v.val := by
+        have hge : Lstar.relIndex W ≤ Lstar.relIndex v.val :=
           relIndex_le_of_le_right hWv hFinLv.relIndex_ne_zero
-        have hle : Lstar.relIndex v.1 ≤ dMin := v.2.2 Lstar hLstar
+        have hle : Lstar.relIndex v.val ≤ dMin := v.property.2 Lstar hLstar
         omega
-      exact @le_sup_of_relIndex_eq _ _ W v.1 Lstar U₀ hWv hWU₀ hFinLv hv_eq
+      exact @le_sup_of_relIndex_eq _ _ W v.val Lstar U₀ hWv hWU₀ hFinLv hv_eq
     obtain ⟨hU₀LstarFin, hU₀LstarLe⟩ :=
       isFiniteRelIndex_and_le_mul_of_commensurable (hCommL₀ Lstar hLstar) hU₀_comm.1
     have hSupFin : U₀.IsFiniteRelIndex (Lstar ⊔ U₀) := by

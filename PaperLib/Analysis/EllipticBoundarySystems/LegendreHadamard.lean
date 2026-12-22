@@ -44,6 +44,11 @@ their Euclidean $L^2$ inner products and norms, while gradient matrices `Matrix 
   `Matrix.isPetrovskiiElliptic_lameStrainTensor_iff`,
   `Matrix.not_isStronglyElliptic_lameStrainTensor`,
   `Matrix.isStronglyElliptic_lameGradDivTensor_iff`: sharp thresholds and planar separations.
+
+## References
+
+* Ryeongkyung Yoon, Harish S. Bhat, Braxton Osting, *A non-autonomous equation discovery method
+  for time signal classification*, arXiv:2011.11096 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,8 +247,7 @@ theorem inner_toEuclideanLin_acousticSymbol [DecidableEq J]
   have hL : ⟪ζ, toEuclideanLin (acousticSymbol 𝒜 ξ) η⟫_ℝ =
       ∑ α : J, ∑ β : J, ζ α * (η β * acousticSymbol 𝒜 ξ α β) := by
     rw [PiLp.inner_apply]; refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [RCLike.inner_apply, conj_trivial, ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec,
-      dotProduct, Finset.sum_mul]
+    rw [RCLike.inner_apply, conj_trivial, ofLp_toLpLin, Matrix.mulVec, dotProduct, Finset.sum_mul]
     exact Finset.sum_congr rfl fun β _ ↦ by ring
   conv_rhs =>
     rw [euclideanOuterProd_basisFun_decomp ξ ζ, euclideanOuterProd_basisFun_decomp ξ η, map_sum]
@@ -629,7 +633,7 @@ lemma inner_toEuclideanLin_navierLameSymbol (lam mu : ℝ) (ξ ζ η : Euclidean
       mu * ‖ξ‖ ^ 2 * ⟪ζ, η⟫_ℝ + (lam + mu) * (⟪ξ, ζ⟫_ℝ * ⟪ξ, η⟫_ℝ) := by
   have houter : toEuclideanLin (euclideanOuterProd ξ ξ) η = ⟪ξ, η⟫_ℝ • ξ := by
     ext i
-    rw [ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, PiLp.inner_apply]
+    rw [ofLp_toLpLin, Matrix.mulVec, dotProduct, PiLp.inner_apply]
     simp only [euclideanOuterProd_apply, PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply,
       conj_trivial, Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ by ring

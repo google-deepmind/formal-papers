@@ -377,7 +377,7 @@ theorem isBipartite_iff_exists_isBipartition [Finite V(G)] :
     exact Set.disjoint_left.mp h.disjoint hxL.2 hxR.2
   · intro x
     simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact h.mem_or_mem x.2
+    exact h.mem_or_mem x.property
   · intro e x y he
     simp only [L, R, Finset.mem_filter, Finset.mem_univ, true_and]
     exact h.mem_of_isLink he
@@ -393,7 +393,7 @@ theorem Iso.isBipartiteWith_mapVertexSet (f : G.Iso H) (h : G.IsBipartiteWith A 
       ((f.mem_mapVertexSet_iff A vy).mp hyA) ((f.mem_mapVertexSet_iff B vy).mp hyB)
   vertexSet_subset y hy := by
     let vy : V(H) := ⟨y, hy⟩
-    rcases h.mem_or_mem (f.vertexEquiv.symm vy).2 with hA | hB
+    rcases h.mem_or_mem (f.vertexEquiv.symm vy).property with hA | hB
     · exact Or.inl ((f.mem_mapVertexSet_iff A vy).mpr hA)
     · exact Or.inr ((f.mem_mapVertexSet_iff B vy).mpr hB)
   mem_of_isLink e x y he := by
@@ -626,9 +626,9 @@ theorem isBipartite_iff_forall_walk_even :
   refine ⟨fun hG _ p ↦ hG.even_length_closed_walk p, fun hwalk ↦ ?_⟩
   classical
   let s : Setoid V(G) := ⟨fun x y ↦ G.Reachable x y, G.reachable_is_equivalence⟩
-  let r : ∀ x ∈ V(G), α := fun x hx ↦ (Quotient.out (Quotient.mk s ⟨x, hx⟩) : V(G)).1
+  let r : ∀ x ∈ V(G), α := fun x hx ↦ (Quotient.out (Quotient.mk s ⟨x, hx⟩) : V(G)).val
   have hr_mem : ∀ x (hx : x ∈ V(G)), r x hx ∈ V(G) :=
-    fun x hx ↦ (Quotient.out (Quotient.mk s ⟨x, hx⟩) : V(G)).2
+    fun x hx ↦ (Quotient.out (Quotient.mk s ⟨x, hx⟩) : V(G)).property
   have hr_reach : ∀ x (hx : x ∈ V(G)), G.Reachable (r x hx) x := fun x hx ↦ by
     have hq : @Quotient.mk _ s (Quotient.out (Quotient.mk s ⟨x, hx⟩)) = Quotient.mk s ⟨x, hx⟩ :=
       Quotient.out_eq (Quotient.mk s ⟨x, hx⟩)
@@ -637,7 +637,7 @@ theorem isBipartite_iff_forall_walk_even :
       G.Reachable x y → r x hx = r y hy := by
     intro x y hx hy hxy
     have hmk : Quotient.mk s ⟨x, hx⟩ = Quotient.mk s ⟨y, hy⟩ := Quotient.sound hxy
-    exact congrArg (fun q ↦ (Quotient.out q : V(G)).1) hmk
+    exact congrArg (fun q ↦ (Quotient.out q : V(G)).val) hmk
   let A : Set α := {x | ∃ hx : x ∈ V(G), ∃ p : G.Walk (r x hx) x, Even p.length}
   let B : Set α := {x | ∃ hx : x ∈ V(G), ∃ p : G.Walk (r x hx) x, Odd p.length}
   refine ⟨A, B, ?_, ?_, ?_⟩

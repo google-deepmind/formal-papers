@@ -35,6 +35,12 @@ the coupled bivariate quadratic polynomial `y₀² + y₀ y₁ + y₁²`.
 - `Quadrature.midpointGrid_bivariate_quadratic_eq`,
   `Quadrature.integral_unitCubeTwo_bivariate_quadratic_and_error`: exact `d = 2` midpoint sum,
   integral `11 / 12`, and `1 / (6 m²)` quadrature error for `y₀² + y₀ y₁ + y₁²`.
+
+## References
+
+* Rafid Umayer Murshed, Shahab Hamidi-Rad, Elahe Soltanaghai, Akshay Malhotra, *GCNO: Gramian
+  Chebyshev Neural Operator for Physics-Based Compression of Wireless Channels*,
+  arXiv:2608.18522 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,32 +155,15 @@ private theorem integral_comp_cellMid {E : Type*} [NormedAddCommGroup E] [Normed
     ∫ y : Fin d → I, g (cellMid d m hm y) ∂(unitCubeMeasure d) =
       ((m : ℝ) ^ d)⁻¹ • ∑ j : Fin (m ^ d), g (midpointGrid d m j) := by
   have : NeZero m := ⟨hm.ne'⟩
-  let f : (Fin d → ℕ) → E := fun k ↦
-    g fun v ↦ midpointCoord m ⟨min (k v) (m - 1),
-      Nat.lt_of_le_of_lt (min_le_right _ _) (Nat.sub_lt hm Nat.one_pos)⟩
+  let f : (Fin d → Fin m) → E := fun ψ ↦ g fun v ↦ midpointCoord m (ψ v)
   have h1 : (fun y : Fin d → I ↦ g (cellMid d m hm y)) =
-      fun y : Fin d → I ↦ f (fun v ↦ TauCeti.unitInterval.cellIdx m (y v)) := by
-    ext y
-    dsimp only [f, cellMid]
-    congr 1
-    funext v
-    refine congrArg (midpointCoord m) (Fin.ext ?_)
-    dsimp only
-    rw [TauCeti.unitInterval.coe_cellFin]
-    exact (min_eq_left (Nat.le_sub_one_of_lt (TauCeti.unitInterval.cellIdx_lt hm (y v)))).symm
-  have h2 : ∑ ψ : Fin d → Fin m, f (fun v ↦ (ψ v : ℕ)) =
+      fun y : Fin d → I ↦ f (fun v ↦ TauCeti.unitInterval.cellFin m (y v)) := rfl
+  have h2 : ∑ ψ : Fin d → Fin m, f ψ =
       ∑ j : Fin (m ^ d), g (midpointGrid d m j) := by
     rw [← (gridEquiv d m).symm.sum_comp]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    dsimp only [f]
-    congr 1
-    funext v
-    rw [midpointGrid_apply]
-    refine congrArg (midpointCoord m) (Fin.ext ?_)
-    dsimp only
-    exact min_eq_left (Nat.le_sub_one_of_lt ((gridEquiv d m).symm j v).isLt)
+    rfl
   rw [h1, unitCubeMeasure_def,
-    TauCeti.unitInterval.integral_pi_comp_cellIdx_eq_inv_smul_sum hm f, Fintype.card_fin]
+    TauCeti.unitInterval.integral_pi_comp_cellFin_eq_inv_smul_sum f, Fintype.card_fin]
   convert congrArg (((m : ℝ) ^ d)⁻¹ • ·) h2
 
 /-- Uniform midpoint Riemann-sum convergence on `[0, 1]^d`: for any compact pseudometric

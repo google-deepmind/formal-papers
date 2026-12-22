@@ -16,10 +16,10 @@ $D_{u, \varepsilon}$ in `EuclideanSpace ℝ (Fin n)`:
   support-function formulas, $O(n)$-equivariance, and Hausdorff-metric Lipschitz continuity on
   the unit sphere.
 - The smooth oblate-ellipsoid regularization `ConvexBody.orthEllipsoid` defined as the image of
-  `ConvexBody.unitBall n` under the self-adjoint linear operator `ConvexBody.orthEllipsoidCLM`,
-  establishing its exact support function, `C²_+` regularity for `ε > 0`, exact tangential
-  Hessian eigenvalues away from the poles `±u`, and Hausdorff convergence to `orthDisk u` as
-  `ε → 0⁺`.
+  `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin n))` under the self-adjoint linear operator
+  `ConvexBody.orthEllipsoidCLM`, establishing its exact support function, `C²_+` regularity for
+  `ε > 0`, exact tangential Hessian eigenvalues away from the poles `±u`, and Hausdorff
+  convergence to `orthDisk u` as `ε → 0⁺`.
 - Meridional orthonormal bases of `(ℝ ∙ v)ᗮ` away from `±u`, showing that in any meridional
   orthonormal basis the tangential Hessians of `orthEllipsoid ε u`, `Convex.zonalHomogExt g u`,
   and `Convex.zonalHomogExt (Convex.zonalTransform k f) u` take the exact diagonal forms
@@ -32,8 +32,8 @@ $D_{u, \varepsilon}$ in `EuclideanSpace ℝ (Fin n)`:
 
 - `ConvexBody.orthDisk`, `ConvexBody.orthDisk_def`, `ConvexBody.coe_orthDisk`,
   `ConvexBody.mem_orthDisk`, `ConvexBody.orthDisk_zero`, `ConvexBody.orthDisk_neg`,
-  `ConvexBody.orthDisk_smul_of_ne_zero`, `ConvexBody.orthDisk_le_unitBall`: orthogonal unit disk
-  $D_u = B \cap u^\perp$ and basic algebraic/order API.
+  `ConvexBody.orthDisk_smul_of_ne_zero`, `ConvexBody.orthDisk_le_closedUnitBall`: orthogonal unit
+  disk $D_u = B \cap u^\perp$ and basic algebraic/order API.
 - `ConvexBody.innerSupportFun_orthDisk`, `ConvexBody.innerSupportFun_orthDisk_eq_sqrt`,
   `ConvexBody.orthDisk_map_linearIsometryEquiv`, `ConvexBody.dist_orthDisk_le`,
   `ConvexBody.continuous_orthDisk_sphere`: exact support function, $O(n)$-equivariance, and
@@ -69,7 +69,7 @@ section OrthDisk
 
 /-- The orthogonal unit disk $D_u = \{x \in \mathbb{R}^n \mid \|x\| \le 1,\; \langle u, x \rangle
 = 0\}$ perpendicular to `u`, bundled as a convex body in `EuclideanSpace ℝ (Fin n)`. When `u = 0`,
-this reduces to `ConvexBody.unitBall n`. -/
+this reduces to `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin n))`. -/
 def orthDisk {n : ℕ} (u : EuclideanSpace ℝ (Fin n)) : ConvexBody (EuclideanSpace ℝ (Fin n)) where
   carrier := {x : EuclideanSpace ℝ (Fin n) | ‖x‖ ≤ 1 ∧ ⟪u, x⟫ = 0}
   convex' := fun x hx y hy a b ha hb hab ↦ by
@@ -111,7 +111,7 @@ theorem zero_mem_orthDisk {n : ℕ} (u : EuclideanSpace ℝ (Fin n)) :
 
 @[simp, grind =]
 theorem orthDisk_zero (n : ℕ) :
-    orthDisk (0 : EuclideanSpace ℝ (Fin n)) = unitBall n := by
+    orthDisk (0 : EuclideanSpace ℝ (Fin n)) = closedUnitBall (EuclideanSpace ℝ (Fin n)) := by
   ext x; simp
 
 @[simp, grind =]
@@ -124,9 +124,11 @@ theorem orthDisk_smul_of_ne_zero {n : ℕ} {c : ℝ} (hc : c ≠ 0)
     (u : EuclideanSpace ℝ (Fin n)) : orthDisk (c • u) = orthDisk u := by
   ext x; simp [real_inner_smul_left, hc]
 
-/-- Every orthogonal unit disk is contained in `ConvexBody.unitBall n`. -/
-theorem orthDisk_le_unitBall {n : ℕ} (u : EuclideanSpace ℝ (Fin n)) :
-    orthDisk u ≤ unitBall n := fun _ hx ↦ mem_unitBall.mpr hx.1
+/-- Every orthogonal unit disk is contained in
+`ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin n))`. -/
+theorem orthDisk_le_closedUnitBall {n : ℕ} (u : EuclideanSpace ℝ (Fin n)) :
+    orthDisk u ≤ closedUnitBall (EuclideanSpace ℝ (Fin n)) :=
+  fun _ hx ↦ mem_closedUnitBall.mpr hx.1
 
 private lemma norm_sub_inner_smul_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {u : E} (hu : ‖u‖ = 1) (v : E) :
@@ -252,8 +254,8 @@ end OrthDisk
 section OrthEllipsoid
 
 /-- The self-adjoint continuous linear operator
-`x ↦ √(1 + ε²) • (x - ⟪u, x⟫ • u) + ε • ⟪u, x⟫ • u` on `EuclideanSpace ℝ (Fin n)` whose image
-of `unitBall n` is the smooth oblate ellipsoid `orthEllipsoid ε u`. -/
+`x ↦ √(1 + ε²) • (x - ⟪u, x⟫ • u) + ε • ⟪u, x⟫ • u` on `EuclideanSpace ℝ (Fin n)` whose image of
+`closedUnitBall (EuclideanSpace ℝ (Fin n))` is the smooth oblate ellipsoid `orthEllipsoid ε u`. -/
 def orthEllipsoidCLM {n : ℕ} (ε : ℝ) (u : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
   Real.sqrt (1 + ε ^ 2) •
@@ -325,14 +327,16 @@ theorem orthEllipsoidCLM_ne_zero {n : ℕ} {ε : ℝ} (hε : ε ≠ 0) {u : Eucl
   linarith [sq_nonneg ‖x - ⟪u, x⟫ • u‖]
 
 /-- The smooth oblate-ellipsoid regularization $D_{u, \varepsilon}$ of the orthogonal unit disk
-`orthDisk u`, defined as `(unitBall n).map (orthEllipsoidCLM ε u)`. -/
+`orthDisk u`, defined as the image of `closedUnitBall (EuclideanSpace ℝ (Fin n))` under
+`orthEllipsoidCLM ε u`. -/
 def orthEllipsoid {n : ℕ} (ε : ℝ) (u : EuclideanSpace ℝ (Fin n)) :
     ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  (unitBall n).map (orthEllipsoidCLM ε u)
+  (closedUnitBall (EuclideanSpace ℝ (Fin n))).map (orthEllipsoidCLM ε u)
 
 /-- Definitional unfolding of `ConvexBody.orthEllipsoid`. -/
 theorem orthEllipsoid_def {n : ℕ} (ε : ℝ) (u : EuclideanSpace ℝ (Fin n)) :
-    orthEllipsoid ε u = (unitBall n).map (orthEllipsoidCLM ε u) := (rfl)
+    orthEllipsoid ε u =
+      (closedUnitBall (EuclideanSpace ℝ (Fin n))).map (orthEllipsoidCLM ε u) := (rfl)
 
 /-- Exact inner support function of `orthEllipsoid ε u`:
 `h_{D_{u,ε}}(v) = ‖orthEllipsoidCLM ε u v‖`. -/
@@ -347,7 +351,7 @@ theorem innerSupportFun_orthEllipsoid {n : ℕ} (ε : ℝ)
     ext x
     simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.toDual_apply_apply]
     exact (inner_orthEllipsoidCLM_left ε u v x).symm
-  rw [hcomp, ← innerSupportFun_eq_supportFun_toDual, innerSupportFun_unitBall]
+  rw [hcomp, ← innerSupportFun_eq_supportFun_toDual, innerSupportFun_closedUnitBall]
 
 /-- Square-root formula for the support function of `orthEllipsoid ε u` for a unit vector `u`:
 `h_{D_{u,ε}}(v) = √(‖v‖² - ⟪u, v⟫² + ε² ‖v‖²)`. -/
@@ -520,7 +524,7 @@ theorem isC2Plus_orthEllipsoid {n : ℕ} {ε : ℝ} (hε : 0 < ε)
     have hAv_pos : 0 < ‖A (v : E)‖ :=
       norm_pos_iff.mpr (orthEllipsoidCLM_ne_zero hε.ne' hu hv_ne)
     have hvw : ⟪(v : E), (w : E)⟫ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property
     rw [fderiv_gradient_orthEllipsoid hε.ne' hu hv_ne (w : E)]
     change 0 < ⟪‖A (v : E)‖⁻¹ • A (A (w : E)) -
         ((‖A (v : E)‖ ^ 3)⁻¹ * ⟪A (A (v : E)), (w : E)⟫) • A (A (v : E)), (w : E)⟫
@@ -652,7 +656,7 @@ private lemma tangentialHessian_eq_smul_of_fderiv {E : Type*} [NormedAddCommGrou
     tangentialHessian h v x = c • x := by
   apply Subtype.ext
   rw [coe_tangentialHessian_apply, hf]
-  exact (ℝ ∙ v)ᗮ.starProjection_eq_self_iff.mpr ((ℝ ∙ v)ᗮ.smul_mem c x.2)
+  exact (ℝ ∙ v)ᗮ.starProjection_eq_self_iff.mpr ((ℝ ∙ v)ᗮ.smul_mem c x.property)
 
 private lemma toMatrix_eq_diagonal_of_apply {W : Type*} [NormedAddCommGroup W]
     [InnerProductSpace ℝ W] {m : ℕ} (b : OrthonormalBasis (Fin m) ℝ W)
@@ -660,7 +664,7 @@ private lemma toMatrix_eq_diagonal_of_apply {W : Type*} [NormedAddCommGroup W]
     LinearMap.toMatrix b.toBasis b.toBasis T = Matrix.diagonal d := by
   ext i j
   rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis, hT j, map_smul,
-    Finsupp.smul_apply, smul_eq_mul, OrthonormalBasis.coe_toBasis_repr_apply,
+    smul_apply, smul_eq_mul, OrthonormalBasis.coe_toBasis_repr_apply,
     b.repr_self, Matrix.diagonal_apply]
   by_cases h : i = j
   · subst h; simp
@@ -687,7 +691,7 @@ theorem inner_meridional_orthonormalBasis_eq_zero {n : ℕ} (hn : 2 ≤ n)
   have hbj_0 : ⟪(b ⟨0, by omega⟩ : EuclideanSpace ℝ (Fin n)),
       (b j : EuclideanSpace ℝ (Fin n))⟫ = 0 := b.orthonormal.2 h0j
   have hbj_v : ⟪v, (b j : EuclideanSpace ℝ (Fin n))⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (b j).2
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (b j).property
   rw [hu_decomp, inner_add_left, real_inner_smul_left, real_inner_smul_left, hbj_0, hbj_v]
   ring
 
@@ -727,8 +731,8 @@ theorem exists_meridional_orthonormalBasis {n : ℕ} (hn : 2 ≤ n)
   have horth : Orthonormal ℝ (({i₀} : Set (Fin (n - 1))).domRestrict fun _ ↦ eθ) := by
     refine ⟨fun _ ↦ heθ_norm, fun a b hab ↦ ?_⟩
     exact absurd (Subtype.ext (by
-      have ha : (a : Fin (n - 1)) = i₀ := Set.mem_singleton_iff.mp a.2
-      have hb : (b : Fin (n - 1)) = i₀ := Set.mem_singleton_iff.mp b.2
+      have ha : (a : Fin (n - 1)) = i₀ := Set.mem_singleton_iff.mp a.property
+      have hb : (b : Fin (n - 1)) = i₀ := Set.mem_singleton_iff.mp b.property
       rw [ha, hb])) hab
   obtain ⟨b, hb⟩ := horth.exists_orthonormalBasis_extension_of_card_eq hcard
   have hb0 : (b i₀ : E) = r⁻¹ • (u - s • v) := congrArg Subtype.val (hb i₀ (Set.mem_singleton i₀))
@@ -762,7 +766,7 @@ theorem toMatrix_tangentialHessian_orthEllipsoid {n : ℕ} (hn : 2 ≤ n)
         refine tangentialHessian_eq_smul_of_fderiv _ _ ?_
         exact fderiv_gradient_orthEllipsoid_apply_orth hε hu hv
           (inner_meridional_orthonormalBasis_eq_zero hn hs b hb0 hj)
-          (Submodule.mem_orthogonal_singleton_iff_inner_right.mp (b j).2)
+          (Submodule.mem_orthogonal_singleton_iff_inner_right.mp (b j).property)
   rw [hdiag]
   ext i j
   simp only [Matrix.diagonal_apply, Matrix.smul_apply, Matrix.zonalEllipsoidDMat_apply,
@@ -796,7 +800,7 @@ theorem toMatrix_tangentialHessian_zonalHomogExt {n : ℕ} (hn : 2 ≤ n)
     refine tangentialHessian_eq_smul_of_fderiv _ _ ?_
     exact Convex.fderiv_gradient_zonalHomogExt_apply_orth hv hg
       (inner_meridional_orthonormalBasis_eq_zero hn hs b hb0 hj)
-      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp (b j).2)
+      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp (b j).property)
 
 /-- In any meridional orthonormal basis of `(ℝ ∙ v)ᗮ`, the matrix of the tangential Hessian of
 `Convex.zonalHomogExt (Convex.zonalTransform k f) u` at `v` equals

@@ -92,12 +92,12 @@ theorem isGreatest_lastExit (γ : Path x y) {F : Set X} (hF : IsClosed F)
 /-- `Path.firstHit` equals the infimum `sInf (γ ⁻¹' F)` in the complete linear order `I`. -/
 theorem firstHit_def (γ : Path x y) {F : Set X} (hF : IsClosed F)
     (h : (range γ ∩ F).Nonempty) : γ.firstHit hF h = sInf (γ ⁻¹' F) :=
-  ((γ.isLeast_firstHit hF h).isGLB.csInf_eq (preimage_nonempty_of_range_inter γ h)).symm
+  (γ.isLeast_firstHit hF h).isGLB.sInf_eq.symm
 
 /-- `Path.lastExit` equals the supremum `sSup (γ ⁻¹' F)` in the complete linear order `I`. -/
 theorem lastExit_def (γ : Path x y) {F : Set X} (hF : IsClosed F)
     (h : (range γ ∩ F).Nonempty) : γ.lastExit hF h = sSup (γ ⁻¹' F) :=
-  ((γ.isGreatest_lastExit hF h).isLUB.csSup_eq (preimage_nonempty_of_range_inter γ h)).symm
+  (γ.isGreatest_lastExit hF h).isLUB.sSup_eq.symm
 
 /-- `γ` lies in `F` at its first-entry parameter `γ.firstHit hF h`. -/
 @[simp, grind .]
@@ -133,7 +133,7 @@ theorem firstHit_eq_iff (γ : Path x y) {F : Set X} (hF : IsClosed F)
 theorem firstHit_eq_zero_iff (γ : Path x y) {F : Set X} (hF : IsClosed F)
     (h : (range γ ∩ F).Nonempty) : γ.firstHit hF h = 0 ↔ x ∈ F := by
   rw [γ.firstHit_eq_iff hF h, γ.source]
-  exact ⟨And.left, fun hx ↦ ⟨hx, fun s hs ↦ absurd hs (not_lt_of_ge s.2.1)⟩⟩
+  exact ⟨And.left, fun hx ↦ ⟨hx, fun s hs ↦ absurd hs (not_lt_of_ge s.property.1)⟩⟩
 
 /-- `0 < γ.firstHit hF h` if and only if the starting point `x` does not belong to `F`. -/
 theorem firstHit_pos_iff (γ : Path x y) {F : Set X} (hF : IsClosed F)
@@ -174,7 +174,7 @@ theorem lastExit_eq_iff (γ : Path x y) {F : Set X} (hF : IsClosed F)
 theorem lastExit_eq_one_iff (γ : Path x y) {F : Set X} (hF : IsClosed F)
     (h : (range γ ∩ F).Nonempty) : γ.lastExit hF h = 1 ↔ y ∈ F := by
   rw [γ.lastExit_eq_iff hF h, γ.target]
-  exact ⟨And.left, fun hy ↦ ⟨hy, fun s hs ↦ absurd hs (not_lt_of_ge s.2.2)⟩⟩
+  exact ⟨And.left, fun hy ↦ ⟨hy, fun s hs ↦ absurd hs (not_lt_of_ge s.property.2)⟩⟩
 
 /-- `γ.lastExit hF h < 1` if and only if the endpoint `y` does not belong to `F`. -/
 theorem lastExit_lt_one_iff (γ : Path x y) {F : Set X} (hF : IsClosed F)
@@ -236,7 +236,7 @@ theorem firstHit_mem_frontier (γ : Path x y) {F : Set X} (hF : IsClosed F)
   have hnhds : γ ⁻¹' V ∈ 𝓝 t₀ := (hV.preimage γ.continuous).mem_nhds ht₀V
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hnhds
   let s : I := ⟨max 0 ((t₀ : ℝ) - ε / 2), le_max_left _ _,
-    max_le zero_le_one (by linarith [t₀.2.2])⟩
+    max_le zero_le_one (by linarith [t₀.property.2])⟩
   have hs_lt : s < t₀ := Subtype.coe_lt_coe.mp (max_lt ht₀_pos (by linarith))
   have hs_ball : s ∈ Metric.ball t₀ ε := by
     rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq,
@@ -379,7 +379,8 @@ theorem exists_subpath_between_disjoint_isClosed (γ : Path x y) {A B : Set X}
   have hIoo : ∀ t ∈ Ioo a b, γ t ∉ A ∪ B := by
     rintro t ⟨hat, htb⟩
     have htB : γ t ∉ B := γ.notMem_of_lt_firstHit hB hneB htb
-    let u : I := ⟨(t : ℝ) / b, div_nonneg t.2.1 b.2.1, div_le_one_of_le₀ htb.le b.2.1⟩
+    let u : I := ⟨(t : ℝ) / b, div_nonneg t.property.1 b.property.1,
+      div_le_one_of_le₀ htb.le b.property.1⟩
     have hu_gt : u₀ < u := by
       rw [← Subtype.coe_lt_coe]
       exact (lt_div_iff₀ hb_pos).mpr (by rw [← ha_coe]; exact hat)
@@ -459,15 +460,14 @@ theorem realUnitPath_sInf_Ioc_half_one_notMem :
     norm_num
   have hne : (range realUnitPath ∩ S).Nonempty :=
     ⟨1, realUnitPath.target_mem_range, by norm_num [S]⟩
-  have hpre_ne : (realUnitPath ⁻¹' S).Nonempty := ⟨1, by norm_num [S]⟩
   have hsInf : sInf (realUnitPath ⁻¹' S) = half := by
     refine le_antisymm ?_ ?_
     · refine le_of_forall_gt fun w hw ↦ ?_
-      let v : I := ⟨((1 / 2 : ℝ) + w) / 2, by linarith [w.2.1], by linarith [w.2.2]⟩
+      let v : I := ⟨((1 / 2 : ℝ) + w) / 2, by linarith [w.property.1], by linarith [w.property.2]⟩
       have hvS : v ∈ realUnitPath ⁻¹' S := by
         have hw' : (1 / 2 : ℝ) < w := hw
         exact ⟨by change (1 / 2 : ℝ) < ((1 / 2 : ℝ) + w) / 2; linarith,
-          by change ((1 / 2 : ℝ) + w) / 2 ≤ 1; linarith [w.2.2]⟩
+          by change ((1 / 2 : ℝ) + w) / 2 ≤ 1; linarith [w.property.2]⟩
       have hvw : v < w := by
         rw [← Subtype.coe_lt_coe]
         have hw' : (1 / 2 : ℝ) < w := hw
@@ -480,7 +480,7 @@ theorem realUnitPath_sInf_Ioc_half_one_notMem :
     norm_num [S, half]
   have hno_least : ¬ ∃ t : I, IsLeast (realUnitPath ⁻¹' S) t := by
     rintro ⟨t, ht⟩
-    have ht_eq : sInf (realUnitPath ⁻¹' S) = t := ht.isGLB.csInf_eq hpre_ne
+    have ht_eq : sInf (realUnitPath ⁻¹' S) = t := ht.isGLB.sInf_eq
     exact hnotMem (ht_eq ▸ ht.1)
   exact ⟨hnot_closed, hne, hsInf, hnotMem, hno_least⟩
 

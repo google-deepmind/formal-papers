@@ -29,6 +29,11 @@ for finite loopless locally semicomplete digraphs:
   `Digraph.IsLocallySemicomplete.exists_isCanonicalViolatingTriple_right`,
   `Digraph.IsLocallySemicomplete.exists_isCanonicalViolatingTriple`
 - `Digraph.MixedCircuitStep`, `Digraph.exists_mixed_circuit_of_step`, `Digraph.no_mixed_circuit`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,12 +161,12 @@ private lemma exists_simplicial_in_component_boundary {G : SimpleGraph V} [Finit
     rw [SimpleGraph.isSimplicial_iff]; intro a _ b _ hne
     change H.Adj a b; rw [htop]; exact hne
   · obtain ⟨s₁, s₂, hsne, hsnadj, hs₁, hs₂⟩ := hH.exists_two_not_adj_isSimplicial_of_ne_top htop
-    have hnot_both : ¬ (s₁.1 ∈ S ∧ s₂.1 ∈ S) := fun ⟨h1, h2⟩ ↦
+    have hnot_both : ¬ (s₁.val ∈ S ∧ s₂.val ∈ S) := fun ⟨h1, h2⟩ ↦
       hsnadj (hSclique h1 h2 (Subtype.coe_ne_coe.mpr hsne))
-    have hex_Ku : ∃ s : ↥(Ku ∪ S), s.1 ∈ Ku ∧ H.IsSimplicial s := by
-      by_cases h1 : s₁.1 ∈ S
-      · exact ⟨s₂, s₂.2.resolve_right fun h2 ↦ hnot_both ⟨h1, h2⟩, hs₂⟩
-      · exact ⟨s₁, s₁.2.resolve_right h1, hs₁⟩
+    have hex_Ku : ∃ s : ↥(Ku ∪ S), s.val ∈ Ku ∧ H.IsSimplicial s := by
+      by_cases h1 : s₁.val ∈ S
+      · exact ⟨s₂, s₂.property.resolve_right fun h2 ↦ hnot_both ⟨h1, h2⟩, hs₂⟩
+      · exact ⟨s₁, s₁.property.resolve_right h1, hs₁⟩
     obtain ⟨⟨u', hu'mem⟩, hu'Ku, hu'sim⟩ := hex_Ku
     exact ⟨u', hsim_of hu'Ku hu'sim, hwalk_of hu'Ku⟩
 
@@ -326,48 +331,48 @@ private lemma fin_ofNat_inj {L : ℕ} [NeZero L] {a b : ℕ} (ha : a < L) (hb : 
   simpa [Fin.val_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] using this
 
 private lemma fin_succ_val {n : ℕ} [NeZero n] (hn : 1 < n) (i : Fin n) :
-    (i + 1).1 = if i.1 + 1 < n then i.1 + 1 else 0 := by
-  rw [Fin.val_add, show (1 : Fin n).1 = 1 from Nat.mod_eq_of_lt hn]
+    (i + 1).val = if i.val + 1 < n then i.val + 1 else 0 := by
+  rw [Fin.val_add, show (1 : Fin n).val = 1 from Nat.mod_eq_of_lt hn]
   split_ifs with h
   · exact Nat.mod_eq_of_lt h
-  · have := i.2; rw [show i.1 + 1 = n by omega, Nat.mod_self]
+  · have := i.isLt; rw [show i.val + 1 = n by omega, Nat.mod_self]
 
 private lemma shorter_cycle_of_chord {W : Type*} {H : Digraph W} {C : List W}
     (hC : H.IsDirectedCycle C) {i j : Fin C.length} (hij_ne : i ≠ j)
-    (hnot : ¬ ((i.1 + 1) % C.length = j.1 ∨ (j.1 + 1) % C.length = i.1))
-    (hadj : H.Adj C[i.1] C[j.1]) :
+    (hnot : ¬ ((i.val + 1) % C.length = j.val ∨ (j.val + 1) % C.length = i.val))
+    (hadj : H.Adj C[i.val] C[j.val]) :
     ∃ C' : List W, H.IsDirectedCycle C' ∧ C'.length < C.length ∧ ∀ x ∈ C', x ∈ C := by
-  let L := C.length; let C' := C.rotate j.1; let k := (i.1 + L - j.1) % L
+  let L := C.length; let C' := C.rotate j.val; let k := (i.val + L - j.val) % L
   have hL : 0 < L := List.length_pos_iff.mpr hC.ne_nil
-  have hkj : (k + j.1) % L = i.1 := by
-    dsimp [k]; rw [Nat.mod_add_mod, show i.1 + L - j.1 + j.1 = i.1 + L by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+  have hkj : (k + j.val) % L = i.val := by
+    dsimp [k]; rw [Nat.mod_add_mod, show i.val + L - j.val + j.val = i.val + L by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
   have hk_pos : 0 < k := by
-    by_contra hk0; rw [show k = 0 by omega, zero_add, Nat.mod_eq_of_lt j.2] at hkj
+    by_contra hk0; rw [show k = 0 by omega, zero_add, Nat.mod_eq_of_lt j.isLt] at hkj
     exact hij_ne (Fin.ext hkj.symm)
   have hk_lt : k + 1 < L := by
     have hk_le : k < L := Nat.mod_lt _ hL; by_contra hkge; have hkeq : k + 1 = L := by omega
-    exact hnot (.inl (by rw [← hkj, Nat.mod_add_mod, show k + j.1 + 1 = (k + 1) + j.1 by omega,
-      hkeq, Nat.add_mod_left, Nat.mod_eq_of_lt j.2]))
-  let C₂ := C'.take (k + 1); have hC' := hC.rotate j.1
+    exact hnot (.inl (by rw [← hkj, Nat.mod_add_mod, show k + j.val + 1 = (k + 1) + j.val by omega,
+      hkeq, Nat.add_mod_left, Nat.mod_eq_of_lt j.isLt]))
+  let C₂ := C'.take (k + 1); have hC' := hC.rotate j.val
   have hlenC2 : C₂.length = k + 1 := List.length_take_of_le (by rw [List.length_rotate]; omega)
   refine ⟨C₂, ⟨List.ne_nil_iff_length_pos.mpr (by omega), hC'.nodup.sublist (List.take_sublist _ _),
     hC'.isChain.take (k + 1), ?_⟩, by omega,
     fun x hx ↦ List.mem_rotate.mp (List.mem_of_mem_take hx)⟩
   rw [List.getLast_eq_getElem, List.head_eq_getElem_zero]
   simp only [C₂, List.getElem_take, hlenC2, Nat.add_sub_cancel, C', List.getElem_rotate,
-    zero_add, Nat.mod_eq_of_lt j.2]
+    zero_add, Nat.mod_eq_of_lt j.isLt]
   simpa only [L, hkj] using hadj
 
 private lemma exists_symm_chord_of_fin (hL : D.IsLoopless)
     (hnocyc : ¬ ∃ c : List V, D.IsInducedAsymCycle c) {L : ℕ} [NeZero L] (hL3 : 3 ≤ L)
     (g : Fin L → V) (hinj : Function.Injective g)
     (hfwd : ∀ i : Fin L, D.asymPart.Adj (g i) (g (i + 1))) :
-    ∃ i j : Fin L, i.1 < j.1 ∧ D.symmPart.Adj (g i) (g j) := by
+    ∃ i j : Fin L, i.val < j.val ∧ D.symmPart.Adj (g i) (g j) := by
   classical
   by_contra hnosym; push Not at hnosym
   have hnosym' : ∀ i j : Fin L, i ≠ j → ¬ D.symmPart.Adj (g i) (g j) := fun i j hne h ↦ by
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
     exacts [hnosym i j hlt h, hne (Fin.ext heq), hnosym j i hgt h.symm]
   let Z : Set V := Set.range g
   have horZ : (D.induce Z).IsOriented := by
@@ -396,7 +401,7 @@ private lemma exists_symm_chord_of_fin (hL : D.IsLoopless)
     fun C' hC' ↦ hClen ▸ Nat.find_min' hex ⟨C', hC', rfl⟩
   have hCind : (D.induce Z).IsInducedDirectedCycle C := by
     refine ⟨hC, fun i j hadj ↦ ?_⟩; by_contra hnot
-    have hij_ne : i ≠ j := fun h ↦ hadj.ne (congrArg (fun k : Fin C.length ↦ C[k.1]) h)
+    have hij_ne : i ≠ j := fun h ↦ hadj.ne (congrArg (fun k : Fin C.length ↦ C[k.val]) h)
     rcases ((toSimpleGraphInclusive_adj _ _ _).mp hadj).2 with hij | hji
     · obtain ⟨C', hC', hlen', _⟩ := shorter_cycle_of_chord hC hij_ne hnot hij
       exact absurd (hmin C' hC') (by omega)
@@ -415,23 +420,23 @@ private lemma exists_min_symm_chord (hL : D.IsLoopless)
         ¬ D.symmPart.Adj (g i) (g (i + Fin.ofNat L d)) := by
   classical
   obtain ⟨a, b, hab_lt, hab_sym⟩ := exists_symm_chord_of_fin hL hnocyc hL3 g hinj hfwd
-  have hba2 : 2 ≤ b.1 - a.1 := by
-    by_contra hlt; have hba1 : b.1 = a.1 + 1 := by omega
+  have hba2 : 2 ≤ b.val - a.val := by
+    by_contra hlt; have hba1 : b.val = a.val + 1 := by omega
     have hb : b = a + 1 := Fin.ext (by
       rw [fin_succ_val (by omega), ite_eq_left_iff.mpr (fun h ↦ by omega), hba1])
     exact (hfwd a).2 (hb ▸ ((symmPart_adj _ _ _).mp hab_sym).2)
-  have hbale : b.1 - a.1 ≤ L - 2 := by
-    by_contra hgt; have ha0 : a.1 = 0 := by have := b.2; omega
-    have hbL : b.1 = L - 1 := by have := b.2; omega
+  have hbale : b.val - a.val ≤ L - 2 := by
+    by_contra hgt; have ha0 : a.val = 0 := by have := b.isLt; omega
+    have hbL : b.val = L - 1 := by have := b.isLt; omega
     have ha : a = b + 1 := Fin.ext (by
       rw [fin_succ_val (by omega), ite_eq_right_iff.mpr (fun h ↦ by omega), ha0])
     exact (hfwd b).2 (ha ▸ ((symmPart_adj _ _ _).mp hab_sym).1)
-  have hsum : a + Fin.ofNat L (b.1 - a.1) = b := Fin.ext (by
-    rw [Fin.val_add, Fin.val_ofNat, Nat.mod_eq_of_lt (by omega : b.1 - a.1 < L),
-      Nat.add_sub_cancel' (le_of_lt hab_lt), Nat.mod_eq_of_lt b.2])
+  have hsum : a + Fin.ofNat L (b.val - a.val) = b := Fin.ext (by
+    rw [Fin.val_add, Fin.val_ofNat, Nat.mod_eq_of_lt (by omega : b.val - a.val < L),
+      Nat.add_sub_cancel' (le_of_lt hab_lt), Nat.mod_eq_of_lt b.isLt])
   let Q : ℕ → Prop := fun d ↦ 2 ≤ d ∧ d ≤ L - 2 ∧ ∃ i : Fin L,
     D.symmPart.Adj (g i) (g (i + Fin.ofNat L d))
-  have hexQ : ∃ d, Q d := ⟨b.1 - a.1, hba2, hbale, a, by rwa [hsum]⟩
+  have hexQ : ∃ d, Q d := ⟨b.val - a.val, hba2, hbale, a, by rwa [hsum]⟩
   obtain ⟨hs2, hsle, i₀, hi₀⟩ := Nat.find_spec hexQ
   exact ⟨Nat.find hexQ, i₀, hs2, hsle, hi₀,
     fun d hds hd2 hdle i hsym ↦ Nat.find_min hexQ hds ⟨hd2, hdle, i, hsym⟩⟩
@@ -465,37 +470,37 @@ private lemma no_mixed_circuit_of_forward (hlsc : D.IsLocallySemicomplete) (hL :
       by_cases hrev : D.Adj (z i_sm1) (z i₀)
       · have hrev_asym : D.asymPart.Adj (z i_sm1) (z i₀) := ⟨hrev, fun h ↦ hnsym ⟨h, hrev⟩⟩
         obtain ⟨k, rfl⟩ : ∃ k, s = k + 3 := ⟨s - 3, by omega⟩
-        let z' : Fin (k + 3) → V := fun j ↦ z (i₀ + Fin.ofNat (m + 3) j.1)
+        let z' : Fin (k + 3) → V := fun j ↦ z (i₀ + Fin.ofNat (m + 3) j.val)
         have hz'inj : Function.Injective z' := fun a' b' h ↦ Fin.ext (fin_ofNat_inj
-          (by omega : a'.1 < m + 3) (by omega : b'.1 < m + 3) (add_left_cancel (hinj h)))
+          (by omega : a'.val < m + 3) (by omega : b'.val < m + 3) (add_left_cancel (hinj h)))
         have hz'fwd : ∀ j : Fin (k + 3), D.asymPart.Adj (z' j) (z' (j + 1)) := fun j ↦ by
-          by_cases hj : j.1 + 1 < k + 3
-          · have hidx : i₀ + Fin.ofNat (m + 3) (j + 1).1 = i₀ + Fin.ofNat (m + 3) j.1 + 1 := by
+          by_cases hj : j.val + 1 < k + 3
+          · have hidx : i₀ + Fin.ofNat (m + 3) (j + 1).val = i₀ + Fin.ofNat (m + 3) j.val + 1 := by
               change _ = _ + Fin.ofNat (m + 3) 1
               rw [add_assoc, fin_ofNat_add, fin_succ_val (by omega),
                 ite_eq_left_iff.mpr (fun h ↦ (h hj).elim)]
-            simpa only [z', hidx] using hfwd (i₀ + Fin.ofNat (m + 3) j.1)
+            simpa only [z', hidx] using hfwd (i₀ + Fin.ofNat (m + 3) j.val)
           · have hj0 : j + 1 = 0 := Fin.ext (by
               rw [fin_succ_val (by omega), ite_eq_right_iff.mpr (fun h ↦ (hj h).elim)]; rfl)
-            simpa [z', hj0, show j.1 = k + 2 by omega, i_sm1] using hrev_asym
+            simpa [z', hj0, show j.val = k + 2 by omega, i_sm1] using hrev_asym
         obtain ⟨a', b', hlt, hab'sym⟩ :=
           exists_symm_chord_of_fin hL hnocyc (by omega : 3 ≤ k + 3) z' hz'inj hz'fwd
-        have hdiff_ge : 2 ≤ b'.1 - a'.1 := by
+        have hdiff_ge : 2 ≤ b'.val - a'.val := by
           by_contra h1
-          have hidx : i₀ + Fin.ofNat (m + 3) b'.1 = i₀ + Fin.ofNat (m + 3) a'.1 + 1 := by
+          have hidx : i₀ + Fin.ofNat (m + 3) b'.val = i₀ + Fin.ofNat (m + 3) a'.val + 1 := by
             change _ = _ + Fin.ofNat (m + 3) 1
-            rw [add_assoc, fin_ofNat_add, show b'.1 = a'.1 + 1 by omega]
+            rw [add_assoc, fin_ofNat_add, show b'.val = a'.val + 1 by omega]
           have h2 := ((symmPart_adj _ _ _).mp hab'sym).2
           dsimp only [z'] at h2; rw [hidx] at h2
-          exact (hfwd (i₀ + Fin.ofNat (m + 3) a'.1)).2 h2
-        have hdiff_lt : b'.1 - a'.1 < k + 3 := by
+          exact (hfwd (i₀ + Fin.ofNat (m + 3) a'.val)).2 h2
+        have hdiff_lt : b'.val - a'.val < k + 3 := by
           by_contra hge
-          exact hnsym (by simpa [z', show a'.1 = 0 by omega,
-            show b'.1 = k + 2 by omega, i_sm1] using hab'sym)
-        have hsum : i₀ + Fin.ofNat (m + 3) a'.1 + Fin.ofNat (m + 3) (b'.1 - a'.1) =
-            i₀ + Fin.ofNat (m + 3) b'.1 := by
+          exact hnsym (by simpa [z', show a'.val = 0 by omega,
+            show b'.val = k + 2 by omega, i_sm1] using hab'sym)
+        have hsum : i₀ + Fin.ofNat (m + 3) a'.val + Fin.ofNat (m + 3) (b'.val - a'.val) =
+            i₀ + Fin.ofNat (m + 3) b'.val := by
           rw [add_assoc, fin_ofNat_add, Nat.add_sub_cancel' (le_of_lt hlt)]
-        exact (hsmin (b'.1 - a'.1) hdiff_lt hdiff_ge (by omega) (i₀ + Fin.ofNat (m + 3) a'.1)
+        exact (hsmin (b'.val - a'.val) hdiff_lt hdiff_ge (by omega) (i₀ + Fin.ofNat (m + 3) a'.val)
           (by dsimp only [z'] at hab'sym; rwa [hsum])).elim
       · exact ⟨hadj.resolve_right hrev, hrev⟩
   obtain ⟨hw_viol, hw_sym⟩ := hviol_at i_sm1
@@ -550,34 +555,35 @@ theorem exists_mixed_circuit_of_step [Finite V] (P : V → Prop) (v₀ : V) (hv�
     ∃ (m : ℕ) (z w : Fin (m + 2) → V), Function.Injective z ∧
       ∀ i : Fin (m + 2), MixedCircuitStep D (z i) (z (i + 1)) (w i) := by
   let T := {v : V // P v}
-  let next : T → T := fun x ↦ ⟨(hstep x.1 x.2).choose, (hstep x.1 x.2).choose_spec.choose_spec.1⟩
-  let partner : T → V := fun x ↦ (hstep x.1 x.2).choose_spec.choose
-  have hnext_step : ∀ x : T, MixedCircuitStep D x.1 (next x).1 (partner x) :=
-    fun x ↦ (hstep x.1 x.2).choose_spec.choose_spec.2
+  let next : T → T :=
+      fun x ↦ ⟨(hstep x.val x.property).choose, (hstep x.val x.property).choose_spec.choose_spec.1⟩
+  let partner : T → V := fun x ↦ (hstep x.val x.property).choose_spec.choose
+  have hnext_step : ∀ x : T, MixedCircuitStep D x.val (next x).val (partner x) :=
+    fun x ↦ (hstep x.val x.property).choose_spec.choose_spec.2
   have hnext_ne : ∀ x : T, next x ≠ x := fun x h ↦ by
     have hs := hnext_step x; rw [congrArg Subtype.val h] at hs
-    exact hs.elim (fun h1 ↦ D.isLoopless_asymPart x.1 h1.2.1)
-      fun h2 ↦ D.isLoopless_asymPart x.1 h2.2.2
+    exact hs.elim (fun h1 ↦ D.isLoopless_asymPart x.val h1.2.1)
+      fun h2 ↦ D.isLoopless_asymPart x.val h2.2.2
   obtain ⟨a, b, hab, heq, hbmin⟩ := exists_periodic_segment next ⟨v₀, hv₀⟩
   obtain ⟨m, hr⟩ : ∃ m, b - a = m + 2 := ⟨b - a - 2, by
     by_contra hne; have hba1 : b = a + 1 := by omega
     exact hnext_ne (next^[a] ⟨v₀, hv₀⟩)
       ((Function.iterate_succ_apply' next a ⟨v₀, hv₀⟩) ▸ (hba1 ▸ heq).symm)⟩
-  let z : Fin (m + 2) → V := fun i ↦ (next^[a + i.1] ⟨v₀, hv₀⟩).1
-  let w : Fin (m + 2) → V := fun i ↦ partner (next^[a + i.1] ⟨v₀, hv₀⟩)
+  let z : Fin (m + 2) → V := fun i ↦ (next^[a + i.val] ⟨v₀, hv₀⟩).val
+  let w : Fin (m + 2) → V := fun i ↦ partner (next^[a + i.val] ⟨v₀, hv₀⟩)
   refine ⟨m, z, w, fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · wlog hlt : i.1 < j.1 generalizing i j
+  · wlog hlt : i.val < j.val generalizing i j
     · exact if h : i = j then h else (this j i hij.symm (by omega)).symm
-    exact (hbmin (a + j.1) (by omega) (a + i.1) (by omega) (Subtype.ext hij)).elim
-  · have hseq : next^[a + (i + 1).1] ⟨v₀, hv₀⟩ = next (next^[a + i.1] ⟨v₀, hv₀⟩) := by
-      by_cases hi : i.1 + 1 < m + 2
+    exact (hbmin (a + j.val) (by omega) (a + i.val) (by omega) (Subtype.ext hij)).elim
+  · have hseq : next^[a + (i + 1).val] ⟨v₀, hv₀⟩ = next (next^[a + i.val] ⟨v₀, hv₀⟩) := by
+      by_cases hi : i.val + 1 < m + 2
       · rw [fin_succ_val (by omega), ite_eq_left_iff.mpr (fun h ↦ (h hi).elim), ← add_assoc]
         exact Function.iterate_succ_apply' next _ _
       · have hi1 : i + 1 = 0 := Fin.ext (by
           rw [fin_succ_val (by omega), ite_eq_right_iff.mpr (fun h ↦ (hi h).elim)]; rfl)
         rw [hi1]; simp only [Fin.val_zero, add_zero, heq]
-        rw [show b = (a + i.1) + 1 by omega]; exact Function.iterate_succ_apply' next _ _
-    dsimp [z, w]; rw [hseq]; exact hnext_step (next^[a + i.1] ⟨v₀, hv₀⟩)
+        rw [show b = (a + i.val) + 1 by omega]; exact Function.iterate_succ_apply' next _ _
+    dsimp [z, w]; rw [hseq]; exact hnext_step (next^[a + i.val] ⟨v₀, hv₀⟩)
 
 /-- A finite loopless locally semicomplete digraph with no induced asymmetric directed cycle and
 no forbidden semicomplete subdigraph contains no closed mixed circuit. -/
@@ -608,9 +614,9 @@ theorem no_mixed_circuit (hlsc : D.IsLocallySemicomplete) (hL : D.IsLoopless)
               ¬ D.asymPart.Adj (z (a - Fin.ofNat (m + 3) t)) (z (a - Fin.ofNat (m + 3) t + 1))
             have hP0 : ¬ P 0 := not_not.mpr (by
               simpa using (hstep a).elim (fun h ↦ (ha h.2.1).elim) fun h ↦ h.2.2)
-            have hexP : ∃ t, P t := ⟨(a - b).1, by
-              have hab : a - Fin.ofNat (m + 3) (a - b).1 = b := by
-                have : Fin.ofNat (m + 3) (a - b).1 = a - b := Fin.ext (by simp)
+            have hexP : ∃ t, P t := ⟨(a - b).val, by
+              have hab : a - Fin.ofNat (m + 3) (a - b).val = b := by
+                have : Fin.ofNat (m + 3) (a - b).val = a - b := Fin.ext (by simp)
                 rw [this, sub_sub_cancel]
               simpa [P, hab] using hb⟩
             obtain ⟨t', ht'⟩ : ∃ t', Nat.find hexP = t' + 1 :=
@@ -676,7 +682,7 @@ theorem no_mixed_circuit (hlsc : D.IsLocallySemicomplete) (hL : D.IsLoopless)
               ∀ wlast' : V, MixedCircuitStep D (z' last) (z' 1) wlast' → False := by
             intro wlast' hwlast'
             let z'' : Fin (m + 2) → V := fun i ↦ z' i.succ
-            let w'' : Fin (m + 2) → V := fun i ↦ if i.1 < m + 1 then w' i.succ else wlast'
+            let w'' : Fin (m + 2) → V := fun i ↦ if i.val < m + 1 then w' i.succ else wlast'
             refine ih m (by omega) z'' w'' (hz'inj.comp (Fin.succ_injective _)) fun i ↦ ?_
             dsimp only [z'', w'']; split_ifs with hi
             · have hi_succ : (i + 1).succ = i.succ + 1 := Fin.ext (by

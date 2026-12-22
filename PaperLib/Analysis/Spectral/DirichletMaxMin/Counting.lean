@@ -51,6 +51,11 @@ quarter-ellipse lower bound on open coordinate boxes.
   `TauCeti.PDE.sub_sqrt_le_dirichletCountingLe_openBox_two`: exact open-box sine Hilbert basis,
   lattice-ellipsoid counting and multiplicity formulas, Pólya's upper bound in arbitrary dimension,
   planar quarter-ellipse lower bound, and unit-square spectral benchmarks.
+
+## References
+
+* Eldar Sultanow, Andreas Hatziiliou, *Hearing the Sides: Recovering a Planar Rectangle from
+  Eigenvalues*, arXiv:2511.23047 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,8 +267,8 @@ private theorem dirichletEnergy_sub_eq {d : ℕ} {Omega : Opens (EuclideanSpace 
     dirichletEnergy (u - v) =
       dirichletEnergy u - 2 * dirichletBilin v u + dirichletEnergy v := by
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletEnergy_def, ← dirichletBilin_def] using
-    norm_sq_map_sub ((W1p.gradientL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
+    Submodule.coe_subtype, ← dirichletEnergy_def, ← dirichletBilin_def] using
+    norm_sq_map_sub ((W1p.gradient (mu := volume) (Omega := Omega) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Omega 2).toSubmodule.subtype) u v
 
 private theorem exists_nonzero_mem_inter_ker_w1p0 {d : ℕ}
@@ -400,14 +405,14 @@ theorem dirichletVariationalEigenvalue_and_counting_of_hilbertBasis {d : ℕ}
     rw [heig i (eigvec j), hortho_inner i j]; split_ifs <;> ring
   have heq_eig : ∀ k, dirichletVariationalEigenvalue Omega (k + 1) = μ k := fun k ↦ by
     obtain ⟨hup, hbdd⟩ := upper_and_bddAbove_of_orthonormal_eigenfamily
-      (Φ := fun i : Fin (k + 1) ↦ eigvec i.1) (ν := fun i : Fin (k + 1) ↦ μ i.1)
-      (M := μ k) (fun i ↦ hmono (Nat.lt_succ_iff.mp i.2))
-      (fun i j ↦ by simpa only [Fin.ext_iff] using hortho_inner i.1 j.1)
-      (fun i j ↦ by simpa only [Fin.ext_iff] using heig_bilin i.1 j.1)
+      (Φ := fun i : Fin (k + 1) ↦ eigvec i.val) (ν := fun i : Fin (k + 1) ↦ μ i.val)
+      (M := μ k) (fun i ↦ hmono (Nat.lt_succ_iff.mp i.isLt))
+      (fun i j ↦ by simpa only [Fin.ext_iff] using hortho_inner i.val j.val)
+      (fun i j ↦ by simpa only [Fin.ext_iff] using heig_bilin i.val j.val)
     refine le_antisymm hup ?_
     rw [dirichletVariationalEigenvalue_def, Nat.add_sub_cancel]
     let F₀ : W1p0 volume Omega 2 →ₗ[ℝ] (Fin k → ℝ) :=
-      LinearMap.pi fun i : Fin k ↦ (innerSL ℝ (basis i.1)).toLinearMap.comp
+      LinearMap.pi fun i : Fin k ↦ (innerSL ℝ (basis i.val)).toLinearMap.comp
         (W1p0.valueL (mu := volume) (Omega := Omega) (p := 2)).toLinearMap
     have heigk_ne : eigvec k ≠ 0 := fun h0 ↦ by
       have h1 : ‖basis k‖ = 1 := basis.orthonormal.1 k
@@ -415,7 +420,7 @@ theorem dirichletVariationalEigenvalue_and_counting_of_hilbertBasis {d : ℕ}
     have heigk_ker : eigvec k ∈ LinearMap.ker F₀ := LinearMap.mem_ker.mpr <| funext fun i ↦ by
       simp only [F₀, LinearMap.pi_apply, LinearMap.coe_comp, ContinuousLinearMap.coe_coe,
         Function.comp_apply, W1p0.valueL_apply, innerSL_apply_apply, Pi.zero_apply, hval k]
-      exact basis.orthonormal.2 (ne_of_lt i.2)
+      exact basis.orthonormal.2 (ne_of_lt i.isLt)
     have hker_nt : (LinearMap.ker F₀ : Set (W1p0 volume Omega 2)).Nontrivial :=
       ⟨eigvec k, heigk_ker, 0, (LinearMap.ker F₀).zero_mem, heigk_ne⟩
     refine (le_subspaceRayleighInf hker_nt fun v hvF hv0 ↦ ?_).trans
@@ -561,9 +566,9 @@ theorem volume_real_openBox {ι : Type*} [Fintype ι] {a b : ι → ℝ} (hab : 
     ENNReal.toReal_ofReal (Finset.prod_nonneg fun i _ ↦ sub_nonneg.2 (hab i))]
 
 private def posModeEquiv (d : ℕ) : {m : Fin d → ℕ // ∀ i, 0 < m i} ≃ (Fin d → ℕ) where
-  toFun m i := m.1 i - 1
+  toFun m i := m.val i - 1
   invFun k := ⟨fun i ↦ k i + 1, fun _ ↦ Nat.succ_pos _⟩
-  left_inv m := Subtype.ext (funext fun i ↦ Nat.sub_add_cancel (m.2 i))
+  left_inv m := Subtype.ext (funext fun i ↦ Nat.sub_add_cancel (m.property i))
   right_inv _ := funext fun _ ↦ rfl
 
 /-- Orthonormal Hilbert basis of `L²(∏ᵢ (aᵢ, bᵢ))` indexed by positive mode tuples
@@ -579,7 +584,7 @@ def boxSineHilbertBasis {d : ℕ} {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
 @[simp, grind =]
 theorem boxSineHilbertBasis_apply {d : ℕ} {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
     (m : {m : Fin d → ℕ // ∀ i, 0 < m i}) :
-    boxSineHilbertBasis hab m = openBoxSineModeLp hab (fun i ↦ m.1 i - 1) := by
+    boxSineHilbertBasis hab m = openBoxSineModeLp hab (fun i ↦ m.val i - 1) := by
   simp [boxSineHilbertBasis, posModeEquiv]
 
 /-- Almost-everywhere representative of `boxSineHilbertBasis hab m`: it agrees with
@@ -588,11 +593,11 @@ theorem coeFn_boxSineHilbertBasis {d : ℕ} {a b : Fin d → ℝ} (hab : ∀ i, 
     (m : {m : Fin d → ℕ // ∀ i, 0 < m i}) :
     ⇑(boxSineHilbertBasis hab m) =ᵐ[volume.restrict
       (openBox a b : Set (EuclideanSpace ℝ (Fin d)))]
-      normalizedBoxSineMode a b m.1 := by
+      normalizedBoxSineMode a b m.val := by
   rw [boxSineHilbertBasis_apply]
-  have hm_eq : (fun i : Fin d ↦ (m.1 i - 1) + 1) = m.1 :=
-    funext fun i ↦ Nat.sub_add_cancel (m.2 i)
-  simpa only [hm_eq] using coeFn_openBoxSineModeLp hab (fun i ↦ m.1 i - 1)
+  have hm_eq : (fun i : Fin d ↦ (m.val i - 1) + 1) = m.val :=
+    funext fun i ↦ Nat.sub_add_cancel (m.property i)
+  simpa only [hm_eq] using coeFn_openBoxSineModeLp hab (fun i ↦ m.val i - 1)
 
 /-- Every mode of `boxSineHilbertBasis hab` is the `L²`-value of a weak Dirichlet eigenfunction in
 `W^{1,2}_0(openBox a b)` with eigenvalue `∑ i, (mᵢ π / (bᵢ - aᵢ))²`. -/
@@ -602,13 +607,13 @@ theorem exists_w1p0_boxSineHilbertBasis {d : ℕ} {a b : Fin d → ℝ} (hab : �
       W1p.value (u : W1p volume (openBox a b) 2) = boxSineHilbertBasis hab m ∧
       ∀ v : W1p0 volume (openBox a b) 2,
         dirichletBilin u v =
-          (∑ i : Fin d, ((m.1 i : ℝ) * Real.pi / (b i - a i)) ^ 2) * dirichletL2Inner u v := by
-  obtain ⟨u, hval, heig⟩ := exists_w1p0_openBoxSineHilbertBasis hab (fun i ↦ m.1 i - 1)
+          (∑ i : Fin d, ((m.val i : ℝ) * Real.pi / (b i - a i)) ^ 2) * dirichletL2Inner u v := by
+  obtain ⟨u, hval, heig⟩ := exists_w1p0_openBoxSineHilbertBasis hab (fun i ↦ m.val i - 1)
   refine ⟨u, by rw [boxSineHilbertBasis_apply, ← openBoxSineHilbertBasis_apply]; exact hval,
     fun v ↦ ?_⟩
   rw [dirichletBilin_eq_energyFormH1, dirichletL2Inner_def, heig v, openBoxDirichletEigenvalue_def]
   exact congrArg (· * _)
-    (Finset.sum_congr rfl fun i _ ↦ by rw [Nat.sub_add_cancel (m.2 i)])
+    (Finset.sum_congr rfl fun i _ ↦ by rw [Nat.sub_add_cancel (m.property i)])
 
 private theorem exists_nat_enumeration_openBox {d : ℕ} [NeZero d] {a b : Fin d → ℝ}
     (hab : ∀ i, a i < b i) :

@@ -695,7 +695,7 @@ theorem isSumSq_nonneg (hτ : IsEuclideanTraceForm τ) {s : J} (hs : IsSumSq s) 
 /-- Any commutative nonassociative algebra admitting a Euclidean trace form over a strictly ordered
 commutative ring is formally real (`IsFormallyReal J`). -/
 theorem isFormallyReal (hτ : IsEuclideanTraceForm τ) : IsFormallyReal J :=
-  IsFormallyReal.of_eq_zero_of_eq_zero_of_mul_self_add fun {s a} hs hsum ↦ by
+  IsFormallyReal.of_eq_zero_of_mul_self_add fun {s a} hs hsum ↦ by
     have h0 : τ (a * a) + τ s = 0 := by rw [← map_add, hsum, map_zero]
     have hsq0 : τ (a * a) = 0 :=
       ((add_eq_zero_iff_of_nonneg (hτ.mul_self_nonneg a) (hτ.isSumSq_nonneg hs)).mp h0).1

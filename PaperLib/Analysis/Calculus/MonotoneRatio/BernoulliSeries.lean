@@ -56,6 +56,12 @@ even-index Bernoulli numbers:
   its reciprocal on `(0, π)`.
 * `PaperLib.Real.jordan_kober_cusa_huygens_chain`: two-sided hierarchy
   `2 / π < 2 / π + (1 - 2 / π) * cos x < sin x / x < (2 + cos x) / 3 < 1` on `(0, π / 2)`.
+
+## References
+
+* Christophe Chesneau, Marko Kostic, Branko Malesevic, Bojan Banjac, Yogesh J. Bagul, *New
+  Refinements of Cusa-Huygens inequality*, arXiv:2009.01688 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

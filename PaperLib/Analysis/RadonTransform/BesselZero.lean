@@ -3,8 +3,24 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
 /-!
 # Real Bessel Functions of the First Kind, Jacobi--Anger Integrals, and Zeros of $J_0$
@@ -51,6 +67,11 @@ and ordered positive zero sequence `Real.besselJZero` of $J_0$:
   `Real.besselJ_besselJZero`, `Real.tendsto_besselJZero_atTop`,
   `Real.besselJ_zero_eq_zero_iff_exists_besselJZero`,
   `Real.finite_posZeros_besselJ_zero_inter_Ioc`, `Real.eq_besselJZero_of_strictMono`
+
+## References
+
+* R. B. Paris, *On some F\'ejer-type trigonometric sums*, arXiv:2012.01423 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

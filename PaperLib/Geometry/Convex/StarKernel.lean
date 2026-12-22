@@ -66,6 +66,11 @@ compact convex set and its positive homothets:
   `Convex.hausdorffDist_smul_self_convexBody`.
 - Witnesses: `Convex.exists_starKernel_inter_ssubset_union`,
   `Convex.exists_starKernel_union_ssubset_inter`.
+
+## References
+
+* James Guthrie, *Inner and Outer Approximations of Star-Convex Semialgebraic Sets*,
+  arXiv:2203.13071 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

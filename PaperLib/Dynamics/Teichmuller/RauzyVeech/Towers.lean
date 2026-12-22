@@ -41,6 +41,11 @@ Proposition 4.23), and concrete `Fin 2` positive/negative witnesses.
   `Dynamics.exists_height_ratio_bound_of_isPositiveRauzyPath`,
   `Dynamics.exists_height_ratio_bound_for_rauzyPath`: positive Rauzy paths, geometric return
   equivalence, uniform height-ratio bound, and `Fin 2` witnesses.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -523,7 +528,7 @@ private lemma multistep_tower_core {π : PermPair 𝒜} (hπ : IsIrreduciblePerm
       (∀ x ∈ In β, T^[hn β] x = ietMap πn ℓn x)) ∧
     (∀ α β, Set.ncard {j : ℕ | j < hn β ∧ T^[j] '' In β ⊆ ietTopSubinterval π ℓ α} =
       (rauzyVeechCocycleMatrix 0 n π ℓ α β).toNat) ∧
-    ((⋃ (β : 𝒜) (j : Fin (hn β)), T^[j.1] '' In β) = ietInterval ℓ) := by
+    ((⋃ (β : 𝒜) (j : Fin (hn β)), T^[j.val] '' In β) = ietInterval ℓ) := by
   classical
   induction n with
   | zero =>
@@ -552,7 +557,7 @@ private lemma multistep_tower_core {π : PermPair 𝒜} (hπ : IsIrreduciblePerm
           simpa using hne_sub
         rw [hset, Set.ncard_empty, Matrix.one_apply_ne hαβ]; rfl
     · refine Subset.antisymm (iUnion_subset fun β ↦ iUnion_subset fun j ↦ ?_) fun z hz ↦ ?_
-      · have hj0 : j.1 = 0 := Nat.lt_one_iff.mp (rauzyTowerHeightIter_zero π ℓ β ▸ j.isLt)
+      · have hj0 : j.val = 0 := Nat.lt_one_iff.mp (rauzyTowerHeightIter_zero π ℓ β ▸ j.isLt)
         rw [hj0]; simpa using ietTopSubinterval_subset_ietInterval π hℓ.nonneg β
       · rw [← iUnion_ietTopSubinterval π hℓ.nonneg, mem_iUnion] at hz; rcases hz with ⟨β, hzβ⟩
         exact mem_iUnion.mpr ⟨β, mem_iUnion.mpr
@@ -702,10 +707,10 @@ private lemma multistep_tower_core {π : PermPair 𝒜} (hπ : IsIrreduciblePerm
         have h1 := rauzyVeechCocycleMatrix_entry_nonneg 0 k π ℓ α b
         have h2 := rauzyVeechCocycleMatrix_entry_nonneg 0 k π ℓ α a; omega
     have hcov_new : (⋃ (β : 𝒜) (j : Fin (rauzyTowerHeightIter π ℓ (k + 1) β)),
-        (ietMap π ℓ)^[j.1] '' ietTopSubinterval π' ℓ' β) = ietInterval ℓ := by
+        (ietMap π ℓ)^[j.val] '' ietTopSubinterval π' ℓ' β) = ietInterval ℓ := by
       refine Subset.antisymm (iUnion_subset fun β ↦ iUnion_subset fun j ↦ ?_) fun z hz ↦ ?_
       · rintro z ⟨x, hx, rfl⟩
-        exact (bijOn_iterate_ietMap π hℓ.nonneg j.1).mapsTo
+        exact (bijOn_iterate_ietMap π hℓ.nonneg j.val).mapsTo
           (ietInterval_rauzyVeechLenIter_subset_aux hπ hm hℓ (k + 1) hne
             (ietTopSubinterval_subset_ietInterval π' hℓ'.nonneg β hx))
       · rw [← ih_cov, mem_iUnion] at hz; rcases hz with ⟨γ, hz⟩
@@ -719,14 +724,14 @@ private lemma multistep_tower_core {π : PermPair 𝒜} (hπ : IsIrreduciblePerm
               exact Set.disjoint_left.mp (pairwise_disjoint_ietTopSubinterval πk hℓk.nonneg hne_γ)
                 hxγ (hsub hxβ)
             exact mem_iUnion.mpr ⟨γ, mem_iUnion.mpr
-              ⟨⟨j.1, by rw [((hcol γ γ).1 hh1).2]; exact j.isLt⟩, x, hxβ, rfl⟩⟩
+              ⟨⟨j.val, by rw [((hcol γ γ).1 hh1).2]; exact j.isLt⟩, x, hxβ, rfl⟩⟩
           · obtain ⟨hsub, _⟩ := (hgeom β).2 hh2
             obtain rfl : γ = b := by
               by_contra hne_γ
               exact Set.disjoint_left.mp (pairwise_disjoint_ietTopSubinterval πk hℓk.nonneg hne_γ)
                 hxγ (hsub hxβ)
             exact mem_iUnion.mpr ⟨β, mem_iUnion.mpr
-              ⟨⟨j.1, by rw [((hcol β β).2 hh2).2]; exact j.isLt.trans_le (Nat.le_add_right _ _)⟩,
+              ⟨⟨j.val, by rw [((hcol β β).2 hh2).2]; exact j.isLt.trans_le (Nat.le_add_right _ _)⟩,
                 x, hxβ, rfl⟩⟩
         · have hxJk := ietTopSubinterval_subset_ietInterval πk hℓk.nonneg γ hxγ
           obtain ⟨x', ⟨hx'J', hr2⟩, hx'eq⟩ :=
@@ -742,11 +747,11 @@ private lemma multistep_tower_core {π : PermPair 𝒜} (hπ : IsIrreduciblePerm
             exact Set.disjoint_left.mp (pairwise_disjoint_ietTopSubinterval πk hℓk.nonneg hne_γ)
               hxγ (hx'eq ▸ (hTx x' hx'β).2.1)
           refine mem_iUnion.mpr ⟨β, mem_iUnion.mpr
-            ⟨⟨rauzyTowerHeightIter π ℓ k b + j.1, by
+            ⟨⟨rauzyTowerHeightIter π ℓ k b + j.val, by
                 rw [((hcol β β).2 hh2).2]; exact Nat.add_lt_add_left j.isLt _⟩, x', hx'β, ?_⟩⟩
-          have hadd : rauzyTowerHeightIter π ℓ k b + j.1 =
-              j.1 + rauzyTowerHeightIter π ℓ k b := Nat.add_comm _ _
-          change (ietMap π ℓ)^[rauzyTowerHeightIter π ℓ k b + j.1] x' = (ietMap π ℓ)^[j.1] x
+          have hadd : rauzyTowerHeightIter π ℓ k b + j.val =
+              j.val + rauzyTowerHeightIter π ℓ k b := Nat.add_comm _ _
+          change (ietMap π ℓ)^[rauzyTowerHeightIter π ℓ k b + j.val] x' = (ietMap π ℓ)^[j.val] x
           rw [hadd, Function.iterate_add_apply, (ih_ret b).2 x' (hsub hx'β), hx'eq]
     exact ⟨htr_new, hret_new, hcnt_new, hcov_new⟩
   where
@@ -1044,7 +1049,7 @@ theorem exists_lt_rauzyTowerHeightIter_iterate_rauzyProj_eq {π : PermPair 𝒜}
     rauzyProj_mem_base_of_mem_level_of_forall_lt hπ hm hind.1 hne j.isLt hxj
   obtain ⟨δ, hδ⟩ :=
     exists_translation_iterate_ietTopSubinterval_of_forall_lt hπ hm hind.1 hne β j.isLt
-  exact ⟨β, j.1, δ, j.isLt, hp_mem, hp_it, hδ⟩
+  exact ⟨β, j.val, δ, j.isLt, hp_mem, hp_it, hδ⟩
 
 /-- Center preservation: if a tower floor `(ietMap π ℓ)^[j] '' I^{(n)}_β` equals
 `Set.Ico a (a + λ^{(n)}_β)`, then `rauzyProj π ℓ n` maps the floor midpoint `a + λ^{(n)}_β / 2`

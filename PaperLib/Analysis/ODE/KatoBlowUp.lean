@@ -51,6 +51,12 @@ singular power-weight ordinary differential inequalities of Kato–Rammaha type
 * `ODE.rammaha_wave_lt_of_ge_four_mul`, `ODE.rammaha_wave_lifespan_le`,
   `ODE.exists_rammaha_wave_blowup_thresholds`
 * `ODE.exists_kato_rammaha_witness`, `ODE.exists_global_kato_critical_counterexample`
+
+## References
+
+* Takiko Sasaki, Shu Takamatsu, Hiroyuki Takamura, *The lifespan of classical solutions of one
+  dimensional wave equations with semilinear terms of the spatial derivative*, arXiv:2306.07070
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

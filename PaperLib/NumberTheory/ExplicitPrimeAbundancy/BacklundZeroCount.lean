@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import TauCeti.Analysis.Contour.Argument.Rectangle.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Riemann–von Mangoldt Formula and Backlund Bounds for `N(T)`
@@ -110,52 +110,6 @@ private lemma continuousOn_logDeriv_riemannZeta_comp {g : ℝ → ℂ} {s : Set 
     han.deriv.continuousAt.div han.continuousAt (hnz x hx)
   exact (hc.comp hg.continuousAt).continuousWithinAt
 
-private lemma logDeriv_zetaEntireCompletion_one_sub (s : ℂ) :
-    logDeriv TauCeti.LFunctions.zetaEntireCompletion (1 - s) =
-      -logDeriv TauCeti.LFunctions.zetaEntireCompletion s := by
-  have hcomp : HasDerivAt (fun z : ℂ ↦ TauCeti.LFunctions.zetaEntireCompletion (1 - z))
-      (deriv TauCeti.LFunctions.zetaEntireCompletion (1 - s) * (-1)) s := by
-    have h1 := (TauCeti.LFunctions.differentiable_zetaEntireCompletion (1 - s)).hasDerivAt
-    have h2 : HasDerivAt (fun z : ℂ ↦ (1 : ℂ) - z) (-1) s := by
-      simpa using (hasDerivAt_id s).const_sub (1 : ℂ)
-    exact h1.comp s h2
-  have heq : (fun z : ℂ ↦ TauCeti.LFunctions.zetaEntireCompletion (1 - z)) =
-      TauCeti.LFunctions.zetaEntireCompletion :=
-    funext TauCeti.LFunctions.zetaEntireCompletion_one_sub
-  have hd : deriv TauCeti.LFunctions.zetaEntireCompletion s =
-      -deriv TauCeti.LFunctions.zetaEntireCompletion (1 - s) := by
-    have h := hcomp.deriv
-    rw [heq] at h
-    linear_combination h
-  rw [logDeriv_apply, logDeriv_apply, TauCeti.LFunctions.zetaEntireCompletion_one_sub s, hd]
-  ring
-
-private lemma hasDerivAt_conj_of_conj_symm {f : ℂ → ℂ} {s : ℂ}
-    (hf : DifferentiableAt ℂ f (starRingEnd ℂ s))
-    (hsym : ∀ z : ℂ, f (starRingEnd ℂ z) = starRingEnd ℂ (f z)) :
-    HasDerivAt f (starRingEnd ℂ (deriv f (starRingEnd ℂ s))) s := by
-  rw [hasDerivAt_iff_tendsto_slope]
-  have h0 := hasDerivAt_iff_tendsto_slope.mp hf.hasDerivAt
-  have hcomp := (Complex.continuous_conj.tendsto (deriv f (starRingEnd ℂ s))).comp h0
-  have hmap : Tendsto (starRingEnd ℂ) (𝓝[≠] s) (𝓝[≠] (starRingEnd ℂ s)) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      ((Complex.continuous_conj.tendsto s).mono_left nhdsWithin_le_nhds) ?_
-    filter_upwards [self_mem_nhdsWithin] with z hz h
-    exact hz ((starRingEnd ℂ).injective h)
-  refine (hcomp.comp hmap).congr fun z ↦ ?_
-  simp only [Function.comp_apply, slope_def_field, hsym, ← map_sub, ← map_div₀,
-    RingHomCompTriple.comp_apply, RingHom.id_apply]
-
-private lemma logDeriv_zetaEntireCompletion_conj (s : ℂ) :
-    logDeriv TauCeti.LFunctions.zetaEntireCompletion (starRingEnd ℂ s) =
-      starRingEnd ℂ (logDeriv TauCeti.LFunctions.zetaEntireCompletion s) := by
-  have hd : HasDerivAt TauCeti.LFunctions.zetaEntireCompletion
-      (starRingEnd ℂ (deriv TauCeti.LFunctions.zetaEntireCompletion s)) (starRingEnd ℂ s) := by
-    simpa using hasDerivAt_conj_of_conj_symm (s := starRingEnd ℂ s)
-      (by simpa using TauCeti.LFunctions.differentiable_zetaEntireCompletion s)
-      zetaEntireCompletion_conj
-  rw [logDeriv_apply, logDeriv_apply, hd.deriv, zetaEntireCompletion_conj s, map_div₀]
-
 private lemma zetaEntireCompletion_ne_zero_of_im_eq {T : ℝ}
     (havoid : ∀ i : ZetaZeroIdx, (zetaZeroVal i).im ≠ T) {z : ℂ} (hz : z.im = T ∨ z.im = -T) :
     TauCeti.LFunctions.zetaEntireCompletion z ≠ 0 := by
@@ -217,8 +171,8 @@ private lemma zetaZeroCount_eq_L_integral {T : ℝ} (hT : 0 < T)
       exact zetaEntireCompletion_ne_zero_of_im_eq havoid himx.symm
     · simp only [mem_insert_iff, mem_singleton_iff] at hrex
       rcases hrex with h | h
-      · exact zetaEntireCompletion_ne_zero_of_re_le_zero (by linarith)
-      · exact zetaEntireCompletion_ne_zero_of_one_le_re (by linarith)
+      · exact TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_re_nonpos (by linarith)
+      · exact TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re (by linarith)
   have hξ_univ : AnalyticOnNhd ℂ ξ Set.univ := fun z _ ↦
     TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt z
   have harg := TauCeti.Contour.argumentPrinciple_rectBoundary_of_analyticOnNhd
@@ -306,7 +260,8 @@ private lemma zetaZeroCount_eq_L_integral {T : ℝ} (hT : 0 < T)
           hξ_univ.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ 2)
             (mem_univ _) (by
               rw [(hξ_univ 2 (mem_univ _)).analyticOrderAt_eq_zero.mpr
-                (zetaEntireCompletion_ne_zero_of_one_le_re (s := 2) (by norm_num))]
+                (TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re (s := 2)
+                  (by norm_num))]
               simp)
         have hcast : (analyticOrderAt ξ (ρ : ℂ)).map (Nat.cast : ℕ → ℤ) =
             ((analyticOrderNatAt ξ (ρ : ℂ) : ℤ) : WithTop ℤ) := by
@@ -332,7 +287,7 @@ private lemma zetaZeroCount_eq_L_integral {T : ℝ} (hT : 0 < T)
         refine intervalIntegral.integral_congr fun y _ ↦ ?_
         have hpt : ((-1 : ℝ) : ℂ) + (y : ℂ) * I = 1 - (((2 : ℝ) : ℂ) + ((-y : ℝ) : ℂ) * I) := by
           push_cast; ring
-        rw [hpt, logDeriv_zetaEntireCompletion_one_sub]
+        rw [hpt, TauCeti.LFunctions.logDeriv_zetaEntireCompletion_one_sub]
       rw [h1, intervalIntegral.integral_neg,
         intervalIntegral.integral_comp_neg (f := fun y : ℝ ↦ logDeriv ξ ((2 : ℝ) + (y : ℂ) * I))]
       simp
@@ -344,7 +299,7 @@ private lemma zetaZeroCount_eq_L_integral {T : ℝ} (hT : 0 < T)
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
       have hpt : (x : ℂ) + ((-T : ℝ) : ℂ) * I = 1 - (((1 - x : ℝ) : ℂ) + (T : ℂ) * I) := by
         push_cast; ring
-      rw [hpt, logDeriv_zetaEntireCompletion_one_sub]
+      rw [hpt, TauCeti.LFunctions.logDeriv_zetaEntireCompletion_one_sub]
     rw [h1, intervalIntegral.integral_neg,
       intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ logDeriv ξ (x + T * I)) 1]
     norm_num
@@ -375,7 +330,7 @@ private lemma zetaZeroCount_eq_L_integral {T : ℝ} (hT : 0 < T)
         have hpt : ((2 : ℝ) : ℂ) + ((-y : ℝ) : ℂ) * I =
             starRingEnd ℂ (((2 : ℝ) : ℂ) + (y : ℂ) * I) := by
           apply Complex.ext <;> simp
-        rw [hpt, logDeriv_zetaEntireCompletion_conj]
+        rw [hpt, TauCeti.LFunctions.logDeriv_zetaEntireCompletion_conj]
         rfl
       have h3 := Complex.conjLIE.toLinearIsometry.intervalIntegral_comp_comm (μ := volume)
         (f := fun y : ℝ ↦ logDeriv ξ ((2 : ℝ) + (y : ℂ) * I)) (a := (0 : ℝ)) (b := T)
@@ -408,7 +363,8 @@ private lemma zetaZeroCount_eq_L_integral {T : ℝ} (hT : 0 < T)
         have hpt : (x : ℂ) + (T : ℂ) * I =
             1 - starRingEnd ℂ (((1 - x : ℝ) : ℂ) + (T : ℂ) * I) := by
           apply Complex.ext <;> simp
-        rw [hpt, logDeriv_zetaEntireCompletion_one_sub, logDeriv_zetaEntireCompletion_conj]
+        rw [hpt, TauCeti.LFunctions.logDeriv_zetaEntireCompletion_one_sub,
+          TauCeti.LFunctions.logDeriv_zetaEntireCompletion_conj]
         simp [ξ]
       have h2 := Complex.conjLIE.toLinearIsometry.intervalIntegral_comp_comm (μ := volume)
         (f := fun x : ℝ ↦ logDeriv ξ ((x : ℂ) + (T : ℂ) * I)) (a := (1 / 2 : ℝ)) (b := 2)
@@ -467,7 +423,7 @@ private lemma logDeriv_zetaEntireCompletion_eq_sum {s : ℂ}
     linarith [Nat.cast_nonneg (α := ℝ) n]
   have hhad := neg_logDeriv_riemannZeta_eq_hadamard hnp hs1 hζ
   have hξ : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
-    (zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hs hs1).not.mpr hζ
+    fun h0 ↦ hζ (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mp h0).1
   have hsum := logDeriv_zetaEntireCompletion_eq_half_tsum hξ
   linear_combination hsum + hhad
 
@@ -493,16 +449,16 @@ theorem abs_im_logGamma_sub_main_le {T : ℝ} (hT : 9 ≤ T) :
   have hw_im : w.im = T / 2 := by simp [w]
   have hw_ne0 : w ≠ 0 := fun h ↦ by
     have := congrArg Complex.im h; simp [hw_im] at this; linarith
-  have hw_arg_le : |w.arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
-    exact Complex.abs_arg_le_pi_div_two_iff.mpr (by rw [hw_re]; norm_num)
-  have hst := TauCeti.norm_logGamma_sub_stirling_le (s := w) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) hw_arg_le hw_ne0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hst : ‖TauCeti.stirlingRemainder w‖ < 1 / (6 * ‖w‖) :=
+    TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by rw [hw_re]; norm_num) hw_ne0
   have hE_im : |(TauCeti.logGamma w).im -
       ((T / 2) * Real.log ‖w‖ - (1 / 4) * w.arg - T / 2)| ≤ 2 / ‖w‖ := by
-    refine le_trans (le_of_eq ?_) ((Complex.abs_im_le_norm _).trans hst)
+    have hw_pos : 0 < ‖w‖ := norm_pos_iff.mpr hw_ne0
+    have hle : ‖TauCeti.stirlingRemainder w‖ ≤ 2 / ‖w‖ :=
+      hst.le.trans (by rw [div_le_div_iff₀ (by positivity) hw_pos]; nlinarith)
+    refine le_trans (le_of_eq ?_) ((Complex.abs_im_le_norm _).trans hle)
     congr 1
+    rw [TauCeti.stirlingRemainder_def]
     simp only [sub_im, add_im, mul_im, Complex.log_re, Complex.log_im, ofReal_im, add_zero,
       sub_re, one_div, inv_re, re_ofNat, normSq_ofNat, inv_im, im_ofNat, neg_zero,
       zero_div, sub_zero, hw_re, hw_im]
@@ -633,10 +589,8 @@ theorem abs_zetaZeroCount_sub_main_sub_backlundS_le {T : ℝ} (hT : 9 ≤ T)
     intro σ hσ h0
     rw [uIcc_comm, uIcc_of_le (by norm_num : (1 / 2 : ℝ) ≤ 2)] at hσ
     have hre : 0 < ((σ : ℂ) + (T : ℂ) * I).re := by simp; linarith [hσ.1]
-    have hne1 : (σ : ℂ) + (T : ℂ) * I ≠ 1 := fun h ↦ by
-      have := congrArg Complex.im h; simp at this; linarith
     exact zetaEntireCompletion_ne_zero_of_im_eq havoid (Or.inl (by simp))
-      ((zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hre hne1).mpr h0)
+      (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mpr ⟨h0, hre⟩)
   have hV_eq : ∀ t ∈ uIcc (0 : ℝ) T,
       logDeriv ξ ((2 : ℂ) + (t : ℂ) * I) =
         (((2 : ℂ) + (t : ℂ) * I)⁻¹ + ((2 : ℂ) + (t : ℂ) * I - 1)⁻¹ -
@@ -952,9 +906,8 @@ theorem zetaZeroCount_eq_of_re_pos {T : ℝ} {K : ℕ} (hT : 9 ≤ T)
     have hpt : ((zetaZeroVal j).re : ℂ) + (T : ℂ) * I = zetaZeroVal j :=
       Complex.ext (by simp) (by simp [hj_im])
     have hζ0 : riemannZeta (zetaZeroVal j) = 0 :=
-      (zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hj_strip.1
-        (fun h ↦ by have := hj_strip.2.1; rw [h, one_re] at this; linarith)).mp
-        (zetaEntireCompletion_zetaZeroVal j)
+      (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mp
+        (zetaEntireCompletion_zetaZeroVal j)).1
     have hgt := hpos (zetaZeroVal j).re ⟨hj_ge, by linarith [hj_strip.2.1]⟩
     rw [hpt, hζ0, zero_re] at hgt
     exact lt_irrefl 0 hgt
@@ -1304,10 +1257,8 @@ private lemma abs_backlundS_le_of_avoid {T : ℝ} (hT : 9 ≤ T)
   have hH_nz : ∀ x ∈ Icc (1 / 2 : ℝ) 2, riemannZeta ((x : ℂ) + (T : ℂ) * I) ≠ 0 := by
     intro x hx h0
     have hre : 0 < ((x : ℂ) + (T : ℂ) * I).re := by simp; linarith [hx.1]
-    have hne1 : (x : ℂ) + (T : ℂ) * I ≠ 1 := fun h ↦ by
-      have := congrArg Complex.im h; simp at this; linarith
     exact zetaEntireCompletion_ne_zero_of_im_eq havoid (Or.inl (by simp))
-      ((zetaEntireCompletion_eq_zero_iff_riemannZeta_eq_zero hre hne1).mpr h0)
+      (TauCeti.LFunctions.zetaEntireCompletion_eq_zero_iff.mpr ⟨h0, hre⟩)
   have hH_deriv : ∀ x ∈ Icc (1 / 2 : ℝ) 2,
       HasDerivAt (fun σ : ℝ ↦ riemannZeta ((σ : ℂ) + (T : ℂ) * I))
         (deriv riemannZeta ((x : ℂ) + (T : ℂ) * I)) x := by
@@ -1362,7 +1313,7 @@ private lemma abs_zetaZeroCount_sub_main_le_of_avoid {T : ℝ} (hT : 9 ≤ T)
     have hpow : (2 : ℝ) ^ (10 : ℕ) < Real.exp 7 := by
       calc (2 : ℝ) ^ (10 : ℕ) < (2.7182818283 : ℝ) ^ (7 : ℕ) := by norm_num
         _ < (Real.exp 1) ^ (7 : ℕ) := pow_lt_pow_left₀ he (by positivity) (by norm_num)
-        _ = Real.exp 7 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 7 := by rw [← Real.exp_natCast_mul]; norm_num
     have hlog := Real.log_lt_log (by positivity) hpow
     rw [Real.log_pow, Real.log_exp] at hlog
     push_cast at hlog; linarith

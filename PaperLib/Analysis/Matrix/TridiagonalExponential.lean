@@ -81,6 +81,11 @@ closed-form hyperbolic formulas and parametric monotonicity for `2 Ã— 2` birthâ€
   `Matrix.hasDerivAt_log_exp_smul_tridiagGenerator_finTwo_zero`,
   `Matrix.hasDerivAt_deriv_log_exp_smul_tridiagGenerator_finTwo_zero`,
   `Matrix.second_deriv_log_w0_pos`
+
+## References
+
+* Leonardo Baggiani, Martin Herdegen, Leandro Sanchez-Betancourt, *Competition between DEXs
+  through Dynamic Fees*, arXiv:2603.09669 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

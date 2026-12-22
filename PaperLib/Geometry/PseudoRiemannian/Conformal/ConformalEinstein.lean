@@ -15,7 +15,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -34,6 +37,11 @@ global Gover–Nurowski characterization theorems, and 4D Lorentzian `AdS₂ × 
 ## Formalization notes
 
 None.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +88,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable [IsManifold I ∞ M]
 
 /-- The **conformally rescaled nondegenerate metric** `g = Θ^2 g₀` for smooth `Θ ≠ 0`. -/
-def conformalScaleNeZero (g₀ : ContMDiffNondegenerateMetric (I := I) (M := M))
+@[expose] def conformalScaleNeZero (g₀ : ContMDiffNondegenerateMetric (I := I) (M := M))
     (Θ : M → ℝ) (hΘ : ContMDiff I 𝓘(ℝ) ∞ Θ) (hΘ_ne : ∀ x, Θ x ≠ 0) :
     ContMDiffNondegenerateMetric (I := I) (M := M) :=
   g₀.conformalScale (fun y ↦ |Θ y|) (contMDiff_abs_of_ne_zero hΘ hΘ_ne)
@@ -259,7 +267,7 @@ private lemma mdifferentiableAt_restrictOpen_form_iff (U : Opens M)
     refine TauCeti.CotangentBundle.ext
       (TauCeti.CotangentBundle.proj_openInclusion U (sU y)).symm fun v ↦ ?_
     rw [TauCeti.CotangentBundle.openInclusion_snd_apply]
-    exact (congrArg (α y.1) ((tangentSpaceOpenEquiv (I := I) y).apply_symm_apply v)).symm
+    exact (congrArg (α y.val) ((tangentSpaceOpenEquiv (I := I) y).apply_symm_apply v)).symm
   refine ⟨fun hU ↦ ?_, fun hM ↦ ?_⟩
   · have h2 := (TauCeti.Manifold.mdifferentiableAt_subtype_val_comp_iff).mpr
       (((TauCeti.CotangentBundle.restrictOpen (I := I) U).contMDiff.mdifferentiable
@@ -511,7 +519,7 @@ private lemma hom_trivial_restrictOpen
     simp only [α', W', Function.comp_apply, ContinuousLinearMap.comp_apply,
       ← mfderiv_subtype_val, hf.mfderiv_apply_mpullback]
   have hαW_diff : MDiffAt (fun z ↦ α z (W z)) (x : M) := by
-    simpa [mdifferentiableAt_section] using hα.clm_bundle_apply hWfx
+    simpa [mdifferentiableAt_section_iff] using hα.clm_bundle_apply hWfx
   have hd_comp := congr($(mvfderiv_comp x hαW_diff (hf.contMDiff.mdifferentiableAt (by simp))) u)
   simp only [← hfun, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
     ContinuousLinearEquiv.coe_coe] at hd_comp
@@ -566,7 +574,6 @@ private lemma localChartCoordCLM_frame (a : M) {y : M}
   rw [localChartCoordCLM, ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
     chartLocalFrame_def, TauCeti.Manifold.continuousLinearMapAt_localFrame (Module.finBasis ℝ E)
       hy j, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp_all
 
 private def localMetricDualFrame (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (a : M)
     (i : Fin (Module.finrank ℝ E)) (y : M) : TangentSpace I y :=
@@ -1336,7 +1343,7 @@ theorem isLocallyConformalToEinsteinAt_iff_eventually_goverNurowskiTensor_eq_zer
     let _ : PreconnectedSpace U := Subtype.preconnectedSpace hU_pre
     have _ : Nonempty U := ⟨⟨x₀, hx₀U⟩⟩
     let fU : U → ℝ := f ∘ (Subtype.val : U → M)
-    have hfU : ContMDiff I 𝓘(ℝ) ∞ fU := hf.comp contMDiff_subtype_val
+    have hfU : ContMDiff I 𝓘(ℝ) ∞ fU := hf.comp contMDiff_subtypeVal
     let Θ : U → ℝ := fun y ↦ Real.exp (fU y)
     have hΘ : ContMDiff I 𝓘(ℝ) ∞ Θ := Real.contDiff_exp.comp_contMDiff hfU
     have hΘ_ne : ∀ y : U, Θ y ≠ 0 := fun y ↦ Real.exp_ne_zero (fU y)
@@ -1352,16 +1359,16 @@ theorem isLocallyConformalToEinsteinAt_iff_eventually_goverNurowskiTensor_eq_zer
         (show (fun z : U ↦ Real.log (Θ z)) = fU from funext fun z ↦ Real.log_exp (fU z))]
       ext v
       have hsub_mdiff : MDifferentiableAt I I (Subtype.val : U → M) y :=
-        ((contMDiff_subtype_val : ContMDiff I I ∞ (Subtype.val : U → M)) y).mdifferentiableAt
+        ((contMDiff_subtypeVal : ContMDiff I I ∞ (Subtype.val : U → M)) y).mdifferentiableAt
           (by simp)
       have hmc := mvfderiv_comp y ((hf (y : M)).mdifferentiableAt (by simp)) hsub_mdiff
-      have hfy := (hU_sub y.2).1
+      have hfy := (hU_sub y.property).1
       simpa only [fU, gU, ContinuousLinearMap.comp_apply, mfderiv_subtype_val,
         ContinuousLinearEquiv.coe_coe, hfy, goverNurowskiForm_restrictOpenTangentSpace] using
         congr($hmc v)
     have hg₀W (y : U) : g₀.weylScalar y ≠ 0 := by
       have hgUW : gU.weylScalar y ≠ 0 := by
-        rw [weylScalar_restrictOpenTangentSpace]; exact (hU_sub y.2).2.1
+        rw [weylScalar_restrictOpenTangentSpace]; exact (hU_sub y.property).2.1
       have hWs := g₀.weylScalar_conformalScaleNeZero Θ hΘ hΘ_ne (by omega) y
       rw [← hgU] at hWs; rw [hWs]
       exact mul_ne_zero (pow_ne_zero 4 (hΘ_ne y)) hgUW
@@ -1379,7 +1386,7 @@ theorem isLocallyConformalToEinsteinAt_iff_eventually_goverNurowskiTensor_eq_zer
       have hten₀ : g₀.goverNurowskiTensor y = 0 := by
         rw [g₀.goverNurowskiTensor_conformalScaleNeZero hdim Θ hΘ hΘ_ne (hg₀W y), ← hgU]
         ext a b
-        have hyE := (hU_sub y.2).2.2
+        have hyE := (hU_sub y.property).2.2
         simp only [gU, goverNurowskiTensor_restrictOpenTangentSpace, hyE, LinearMap.zero_apply]
       have hpre₀ : g₀.goverNurowskiPreBilin y = g₀.schoutenTensor g₀.leviCivitaConnection y := by
         ext a b; simp [goverNurowskiPreBilin_apply, congrFun hform₀ y, hhom₀ y]

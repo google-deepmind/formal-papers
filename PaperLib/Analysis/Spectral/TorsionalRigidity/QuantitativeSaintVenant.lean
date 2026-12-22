@@ -70,6 +70,11 @@ Saint-Venant torsional rigidity `TauCeti.PDE.torsionalRigidity` on `W^{1,2}_0(Ω
   `PaperLib.TorsionalRigidity.exists_ae_eq_ball_of_torsionalRigidity_eq_symmetrizedBall`:
   Brasco–De Philippis–Velichkov quantitative Saint-Venant pillar and `@[megatheorem_corollary]`
   consequences.
+
+## References
+
+* Vincenzo Amato, Luca Barbato, *On the stability of the annulus for the torsion of multiply
+  connected domains*, arXiv:2506.07592 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,17 +233,11 @@ private theorem continuous_w1p_torsionExpr {Ω : Opens (EuclideanSpace ℝ (Fin 
         ‖W1p.gradient u‖ ^ 2) := by
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
     isFiniteMeasure_restrict.2 hfin
-  let oneLp : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) :=
-    Lp.const 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) (1 : ℝ)
   have hexpr : (fun u : W1p volume Ω 2 ↦
       2 * (∫ x in (Ω : Set (EuclideanSpace ℝ (Fin d))), W1p.value u x) - ‖W1p.gradient u‖ ^ 2) =
       fun u : W1p volume Ω 2 ↦
-        2 * (innerSL ℝ oneLp (W1p.valueL u)) - ‖W1p.gradientL u‖ ^ 2 := by
-    ext u; rw [innerSL_apply_apply, L2.inner_def, W1p.valueL_apply, W1p.gradientL_apply]
-    congr 2; refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_const 2
-      (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) (1 : ℝ)] with x hx
-    rw [hx, Function.const_apply, RCLike.inner_apply, conj_trivial, mul_one]
+        2 * W1p.integralL u - ‖W1p.gradient u‖ ^ 2 := by
+    ext u; rw [W1p.integralL_apply]
   rw [hexpr]; fun_prop
 
 private theorem four_mul_torsionFunctional_le_symmetrizedBallOpens_of_volume_ne_top [NeZero d]
@@ -387,8 +386,8 @@ private theorem dirichletEnergy_add_eq {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (u v : W1p0 volume Ω 2) :
     dirichletEnergy (u + v) = dirichletEnergy u + 2 * dirichletBilin u v + dirichletEnergy v := by
   simpa only [LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
-    Submodule.coe_subtype, W1p.gradientL_apply, ← dirichletEnergy_def, ← dirichletBilin_def] using
-    norm_add_sq_map ((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).toLinearMap.comp
+    Submodule.coe_subtype, ← dirichletEnergy_def, ← dirichletBilin_def] using
+    norm_add_sq_map ((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).toLinearMap.comp
       (w1p0Submodule volume Ω 2).toSubmodule.subtype) u v
 
 private theorem torsionFunctional_add_of_dirichletBilin_eq_zero
@@ -1385,7 +1384,7 @@ theorem quantitative_saint_venant_symmetrizedBall (d : ℕ) (hd : 2 ≤ d) :
     have hΩ_bot : Ω = ⊥ := by
       apply SetLike.ext'
       by_contra hne
-      exact absurd h0 (Ω.isOpen.measure_pos volume (Set.nonempty_iff_ne_empty.2 hne)).ne'
+      exact absurd h0 (Ω.isOpen.measure_pos volume (Set.ne_empty_iff_nonempty.1 hne)).ne'
     have hexp_pos : 0 < ((d : ℝ) + 2) / (d : ℝ) := by positivity
     rw [hvol0, Real.zero_rpow hexp_pos.ne', mul_zero, zero_mul,
       torsionalRigidity_symmetrizedBallOpens hfin, hvol0, Real.zero_rpow hexp_pos.ne', mul_zero,

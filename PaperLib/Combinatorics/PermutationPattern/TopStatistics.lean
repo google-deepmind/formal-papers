@@ -24,6 +24,11 @@ statistic-refined Wilf-equivalence, and Dumont permutations of the first kind.
 - `PatternPerm.IsWilfEquivalent`, `PatternPerm.IsStatWilfEquivalent`,
   `Equiv.Perm.IsDumontFirstKind`, `Equiv.Perm.dumontFirstKindAvoiding`,
   `Equiv.Perm.dumontFirstKindAvoidingEquivOfEquiv`, `card_dumontFirstKindAvoiding_eq_of_equiv`.
+
+## References
+
+* Toufik Mansour, Reza Rastegar, *Pattern occurrences in $k$-ary words revisited: a few new and
+  old observations*, arXiv:2102.00443 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,16 +426,16 @@ theorem getElem_toWord_ofWord (w : List (Fin n)) (hw : w.Perm (List.finRange n))
 /-- Canonical equivalence between `Perm (Fin n)` and list permutations of `List.finRange n`. -/
 def wordEquivPerm (n : ℕ) : Perm (Fin n) ≃ {w : List (Fin n) // w.Perm (List.finRange n)} where
   toFun := fun ω ↦ ⟨ω.toWord, ω.perm_toWord_finRange⟩
-  invFun := fun w ↦ ofWord w.1 w.2
+  invFun := fun w ↦ ofWord w.val w.property
   left_inv := ofWord_toWord
-  right_inv := fun w ↦ Subtype.ext (toWord_ofWord w.1 w.2)
+  right_inv := fun w ↦ Subtype.ext (toWord_ofWord w.val w.property)
 
 @[simp, grind =] theorem wordEquivPerm_apply (n : ℕ) (ω : Perm (Fin n)) :
-    (wordEquivPerm n ω).1 = ω.toWord := rfl
+    (wordEquivPerm n ω).val = ω.toWord := rfl
 
 @[simp, grind =] theorem wordEquivPerm_symm_apply (n : ℕ)
     (w : {w : List (Fin n) // w.Perm (List.finRange n)}) :
-    (wordEquivPerm n).symm w = ofWord w.1 w.2 := rfl
+    (wordEquivPerm n).symm w = ofWord w.val w.property := rfl
 
 end OneLineWord
 
@@ -746,20 +751,21 @@ theorem isStatWilfEquivalent_of_equiv {α : ℕ → Type*}
       {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern σ} ≃
         {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern τ})
     (he : ∀ (n : ℕ) (ω : {ω : Equiv.Perm (Fin n) // ω.AvoidsPattern σ}),
-      st n (e n ω).1 = st n ω.1) :
+      st n (e n ω).val = st n ω.val) :
     IsStatWilfEquivalent st σ τ := fun n a ↦
   Nat.card_congr
-    { toFun := fun x ↦ ⟨(e n ⟨x.1, x.2.1⟩).1, (e n ⟨x.1, x.2.1⟩).2,
-        (he n ⟨x.1, x.2.1⟩).trans x.2.2⟩
-      invFun := fun y ↦ ⟨((e n).symm ⟨y.1, y.2.1⟩).1, ((e n).symm ⟨y.1, y.2.1⟩).2, by
-        have h1 := he n ((e n).symm ⟨y.1, y.2.1⟩)
-        rw [(e n).apply_symm_apply] at h1; exact h1.symm.trans y.2.2⟩
+    { toFun := fun x ↦ ⟨(e n ⟨x.val, x.property.1⟩).val, (e n ⟨x.val, x.property.1⟩).property,
+        (he n ⟨x.val, x.property.1⟩).trans x.property.2⟩
+      invFun := fun y ↦ ⟨((e n).symm ⟨y.val, y.property.1⟩).val,
+          ((e n).symm ⟨y.val, y.property.1⟩).property, by
+        have h1 := he n ((e n).symm ⟨y.val, y.property.1⟩)
+        rw [(e n).apply_symm_apply] at h1; exact h1.symm.trans y.property.2⟩
       left_inv := fun x ↦ Subtype.ext (by
         simpa only [Subtype.coe_eta] using
-          congrArg Subtype.val ((e n).symm_apply_apply ⟨x.1, x.2.1⟩))
+          congrArg Subtype.val ((e n).symm_apply_apply ⟨x.val, x.property.1⟩))
       right_inv := fun y ↦ Subtype.ext (by
         simpa only [Subtype.coe_eta] using
-          congrArg Subtype.val ((e n).apply_symm_apply ⟨y.1, y.2.1⟩)) }
+          congrArg Subtype.val ((e n).apply_symm_apply ⟨y.val, y.property.1⟩)) }
 
 /-- Post-composing a statistic with any levelwise function preserves statistic-refined
 Wilf-equivalence. -/
@@ -850,7 +856,7 @@ variable {n : ℕ} {σ τ : PatternPerm}
   (e : {ω : Perm (Fin (2 * n)) // ω.AvoidsPattern σ} ≃
     {ω : Perm (Fin (2 * n)) // ω.AvoidsPattern τ})
   (he : ∀ ω : {ω : Perm (Fin (2 * n)) // ω.AvoidsPattern σ},
-    (e ω).1.descentTopSet = ω.1.descentTopSet)
+    (e ω).val.descentTopSet = ω.val.descentTopSet)
 
 /-- A descent-top-preserving bijection between `σ`-avoiding and `τ`-avoiding permutations in
 `Perm (Fin (2 * n))` restricts to an explicit bijection between `σ`-avoiding and `τ`-avoiding
@@ -859,34 +865,36 @@ def dumontFirstKindAvoidingEquivOfEquiv :
     {ω : Perm (Fin (2 * n)) // ω ∈ dumontFirstKindAvoiding n σ} ≃
       {ω : Perm (Fin (2 * n)) // ω ∈ dumontFirstKindAvoiding n τ} where
   toFun := fun x ↦
-    ⟨(e ⟨x.1, ((mem_dumontFirstKindAvoiding_iff n σ x.1).mp x.2).2⟩).1,
+    ⟨(e ⟨x.val, ((mem_dumontFirstKindAvoiding_iff n σ x.val).mp x.property).2⟩).val,
       (mem_dumontFirstKindAvoiding_iff n τ _).mpr ⟨by
-        rw [isDumontFirstKind_iff, he ⟨x.1, ((mem_dumontFirstKindAvoiding_iff n σ x.1).mp x.2).2⟩]
-        exact ((mem_dumontFirstKindAvoiding_iff n σ x.1).mp x.2).1,
-       (e ⟨x.1, ((mem_dumontFirstKindAvoiding_iff n σ x.1).mp x.2).2⟩).2⟩⟩
+        rw [isDumontFirstKind_iff, he ⟨x.val,
+            ((mem_dumontFirstKindAvoiding_iff n σ x.val).mp x.property).2⟩]
+        exact ((mem_dumontFirstKindAvoiding_iff n σ x.val).mp x.property).1,
+       (e ⟨x.val, ((mem_dumontFirstKindAvoiding_iff n σ x.val).mp x.property).2⟩).property⟩⟩
   invFun := fun y ↦
-    ⟨(e.symm ⟨y.1, ((mem_dumontFirstKindAvoiding_iff n τ y.1).mp y.2).2⟩).1,
+    ⟨(e.symm ⟨y.val, ((mem_dumontFirstKindAvoiding_iff n τ y.val).mp y.property).2⟩).val,
       (mem_dumontFirstKindAvoiding_iff n σ _).mpr ⟨by
-        have hdes := he (e.symm ⟨y.1, ((mem_dumontFirstKindAvoiding_iff n τ y.1).mp y.2).2⟩)
+        have hdes := he (e.symm ⟨y.val,
+            ((mem_dumontFirstKindAvoiding_iff n τ y.val).mp y.property).2⟩)
         rw [e.apply_symm_apply] at hdes; rw [isDumontFirstKind_iff, ← hdes]
-        exact ((mem_dumontFirstKindAvoiding_iff n τ y.1).mp y.2).1,
-       (e.symm ⟨y.1, ((mem_dumontFirstKindAvoiding_iff n τ y.1).mp y.2).2⟩).2⟩⟩
+        exact ((mem_dumontFirstKindAvoiding_iff n τ y.val).mp y.property).1,
+       (e.symm ⟨y.val, ((mem_dumontFirstKindAvoiding_iff n τ y.val).mp y.property).2⟩).property⟩⟩
   left_inv := fun x ↦ Subtype.ext (by
     simpa only [Subtype.coe_eta] using congrArg Subtype.val
-      (e.symm_apply_apply ⟨x.1, ((mem_dumontFirstKindAvoiding_iff n σ x.1).mp x.2).2⟩))
+      (e.symm_apply_apply ⟨x.val, ((mem_dumontFirstKindAvoiding_iff n σ x.val).mp x.property).2⟩))
   right_inv := fun y ↦ Subtype.ext (by
     simpa only [Subtype.coe_eta] using congrArg Subtype.val
-      (e.apply_symm_apply ⟨y.1, ((mem_dumontFirstKindAvoiding_iff n τ y.1).mp y.2).2⟩))
+      (e.apply_symm_apply ⟨y.val, ((mem_dumontFirstKindAvoiding_iff n τ y.val).mp y.property).2⟩))
 
 @[simp] theorem dumontFirstKindAvoidingEquivOfEquiv_apply
     (ω : {ω : Perm (Fin (2 * n)) // ω ∈ dumontFirstKindAvoiding n σ}) :
-    (dumontFirstKindAvoidingEquivOfEquiv e he ω).1 =
-      (e ⟨ω.1, ((mem_dumontFirstKindAvoiding_iff n σ ω.1).mp ω.2).2⟩).1 := rfl
+    (dumontFirstKindAvoidingEquivOfEquiv e he ω).val =
+      (e ⟨ω.val, ((mem_dumontFirstKindAvoiding_iff n σ ω.val).mp ω.property).2⟩).val := rfl
 
 @[simp] theorem dumontFirstKindAvoidingEquivOfEquiv_symm_apply
     (ω : {ω : Perm (Fin (2 * n)) // ω ∈ dumontFirstKindAvoiding n τ}) :
-    ((dumontFirstKindAvoidingEquivOfEquiv e he).symm ω).1 =
-      (e.symm ⟨ω.1, ((mem_dumontFirstKindAvoiding_iff n τ ω.1).mp ω.2).2⟩).1 := rfl
+    ((dumontFirstKindAvoidingEquivOfEquiv e he).symm ω).val =
+      (e.symm ⟨ω.val, ((mem_dumontFirstKindAvoiding_iff n τ ω.val).mp ω.property).2⟩).val := rfl
 
 include e he in
 /-- A descent-top-preserving bijection between `σ`-avoiding and `τ`-avoiding permutations in
@@ -970,7 +978,7 @@ theorem PatternPerm.isStatWilfEquivalent_peakValSet_perm3412_perm2143 :
           ⟨ω * Fin.revPerm, (Equiv.Perm.avoidsPattern_mul_revPerm_perm3412 ω).mpr hω⟩
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by ext i; simp)
         right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by ext i; simp) })
-    (fun _ ω ↦ Equiv.Perm.peakValSet_mul_revPerm ω.1)
+    (fun _ ω ↦ Equiv.Perm.peakValSet_mul_revPerm ω.val)
 
 /-- Non-tautology witness: `1` and `12` are neither Wilf-equivalent nor `descentTopSet`-refined
 Wilf-equivalent. -/

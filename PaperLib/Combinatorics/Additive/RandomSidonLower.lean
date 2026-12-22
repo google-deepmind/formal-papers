@@ -30,6 +30,11 @@ lemmas.
 * `Nat.tendsto_random_addSidon_lower_subcritical`: subcritical lower-tail convergence to `0`.
 * `Nat.card_le_maxAddSidonCard_add_nonSidon_witness`, `Finset.powersetCard_filter_mono_le_witness`:
   concrete non-degenerate witnesses on `Finset.Icc 1 4`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

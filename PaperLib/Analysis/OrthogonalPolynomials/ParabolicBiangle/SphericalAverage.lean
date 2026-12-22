@@ -33,6 +33,8 @@ radial–polar product formula on the parabolic biangle, formalized under standa
 * T. H. Koornwinder and A. L. Schwartz, *Product formulas and associated hypergroups for orthogonal
   polynomials on the simplex and on a parabolic biangle*, Constructive Approximation 13 (1997),
   537–567, `doi:10.1007/s003659900058`.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

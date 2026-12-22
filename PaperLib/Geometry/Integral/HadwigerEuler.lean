@@ -306,7 +306,7 @@ private lemma nonemptyIndicator_congr {α β : Type*} {S : Set α} {T : Set β}
 
 theorem powerset_filter_nonempty_eq_erase {ι : Type*} [DecidableEq ι] (s : Finset ι) :
     s.powerset.filter Finset.Nonempty = s.powerset.erase ∅ := by
-  ext I; simp [Finset.nonempty_iff_ne_empty, and_comm]
+  ext I; simp [Finset.ne_empty_iff_nonempty, and_comm]
 
 /-- Pointwise inclusion--exclusion identity on integer-valued indicator functions. -/
 theorem indicator_biUnion_eq_sum_powerset {α ι : Type*} (s : Finset ι) (F : ι → Set α) (x : α) :

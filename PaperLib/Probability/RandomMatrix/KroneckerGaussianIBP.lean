@@ -19,6 +19,12 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 Measure-preserving transpose-conjugation symmetry, complex Gaussian Poincaré–Nash variance bounds,
 and exact complex Gaussian integration-by-parts (IBP) resolvent identities for diagonal
 Kronecker-structured complex Gaussian channels. All results are proved under standard Lean axioms.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

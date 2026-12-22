@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.CategoryTheory.FiberedCategory.HomLift
+
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
@@ -84,12 +86,6 @@ private lemma isHomLift_comp_eqToHom (q : 𝒮 ⥤ 𝒴) {a b₁ b₂ : 𝒮} {R
     (w : R ⟶ T) (u : a ⟶ b₁) (hb : b₁ = b₂) [q.IsHomLift w u] :
     q.IsHomLift w (u ≫ eqToHom hb) := by
   subst hb; rw [eqToHom_refl, Category.comp_id]; infer_instance
-
-private lemma isHomLift_comp_functor_iff (p : 𝒳 ⥤ 𝒮) (q : 𝒮 ⥤ 𝒴) {x y : 𝒳} {R T : 𝒴}
-    (w : R ⟶ T) (φ : x ⟶ y) :
-    (p ⋙ q).IsHomLift w φ ↔ q.IsHomLift w (p.map φ) where
-  mp h := by subst_hom_lift (p ⋙ q) w φ; exact IsHomLift.map (p := q) (p.map φ)
-  mpr h := by subst_hom_lift q w (p.map φ); exact IsHomLift.map (p := p ⋙ q) φ
 
 namespace IsDiscreteOpfibration
 
@@ -261,7 +257,7 @@ instance instIsDiscreteOpfibrationComp (p : 𝒳 ⥤ 𝒮) (q : 𝒮 ⥤ 𝒴)
   · intro x T w
     obtain ⟨⟨S, u⟩, hu, _⟩ := hq.existsUnique_lift w
     obtain ⟨⟨y, φ⟩, hφ, _⟩ := hp.existsUnique_lift u
-    refine ⟨y, φ, (isHomLift_comp_functor_iff p q w φ).mpr ?_⟩
+    refine ⟨y, φ, (isHomLift_precomp_iff q p w φ).mpr ?_⟩
     have : q.IsHomLift w u := hu
     have : p.IsHomLift u φ := hφ
     have hcod : p.obj y = S := IsHomLift.codomain_eq p u φ
@@ -269,8 +265,8 @@ instance instIsDiscreteOpfibrationComp (p : 𝒳 ⥤ 𝒮) (q : 𝒮 ⥤ 𝒴)
     rw [hmap]
     exact isHomLift_comp_eqToHom q w u hcod.symm
   · intro x y₁ y₂ T w φ₁ φ₂ h₁ h₂
-    have hq₁ : q.IsHomLift w (p.map φ₁) := (isHomLift_comp_functor_iff p q w φ₁).mp h₁
-    have hq₂ : q.IsHomLift w (p.map φ₂) := (isHomLift_comp_functor_iff p q w φ₂).mp h₂
+    have hq₁ : q.IsHomLift w (p.map φ₁) := (isHomLift_precomp_iff q p w φ₁).mp h₁
+    have hq₂ : q.IsHomLift w (p.map φ₂) := (isHomLift_precomp_iff q p w φ₂).mp h₂
     obtain ⟨hS, hmap⟩ :=
       @IsDiscreteOpfibration.eq_of_isHomLift _ _ _ _ q hq _ _ _ _ w (p.map φ₁) (p.map φ₂) hq₁ hq₂
     have hp₁ : p.IsHomLift (p.map φ₂) φ₁ :=
@@ -580,51 +576,41 @@ section TypeBridgeAndWitnesses
 
 universe u
 
-/-- A morphism `φ : x ⟶ y` in `E` lifts the underlying morphism of `u : Arrow B` along `p : E ⥤ B`
-if and only if `Arrow.mk (p.map φ) = u` in `Arrow B`. -/
-theorem Functor.isHomLift_iff_arrow_mk_eq {E B : Type*} [Category* E] [Category* B]
-    (p : E ⥤ B) {x y : E} (φ : x ⟶ y) (u : Arrow B) :
-    p.IsHomLift u.hom φ ↔ Arrow.mk (p.map φ) = u := by
-  rcases u with ⟨R, S, v⟩
-  constructor
-  · intro h; subst_hom_lift p v φ; rfl
-  · rintro ⟨⟩; exact IsHomLift.map (p := p) φ
-
 private lemma composePair_eq {D : Type u} [SmallCategory D]
     {q : Types.PullbackObj (↾Arrow.right : Arrow D ⟶ D) (↾Arrow.left : Arrow D ⟶ D)}
-    {a b : Arrow D} (ha : q.1.1 = a) (hb : q.1.2 = b) :
-    Arrow.mk (q.1.1.hom ≫ eqToHom q.2 ≫ q.1.2.hom) =
-      Arrow.mk (a.hom ≫ eqToHom ((ha ▸ hb ▸ q.2) : a.right = b.left) ≫ b.hom) := by
+    {a b : Arrow D} (ha : q.val.1 = a) (hb : q.val.2 = b) :
+    Arrow.mk (q.val.1.hom ≫ eqToHom q.property ≫ q.val.2.hom) =
+      Arrow.mk (a.hom ≫ eqToHom ((ha ▸ hb ▸ q.property) : a.right = b.left) ≫ b.hom) := by
   rcases q with ⟨⟨p₁, p₂⟩, hp⟩
   dsimp at ha hb hp ⊢; subst ha hb; rfl
 
 private lemma typesPullbackObjIsPullback {X Y Z : Type u} (f : X ⟶ Z) (g : Y ⟶ Z) :
-    IsPullback (↾fun q : Types.PullbackObj f g ↦ q.1.1) (↾fun q ↦ q.1.2) f g where
+    IsPullback (↾fun q : Types.PullbackObj f g ↦ q.val.1) (↾fun q ↦ q.val.2) f g where
   w := (Types.pullbackCone f g).condition
   isLimit' := ⟨(Types.pullbackLimitCone f g).isLimit⟩
 
 private lemma pullbackLift_fst_apply {W X Y Z : Type u} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (pb : IsPullback (↾fun q : Types.PullbackObj f g ↦ q.1.1) (↾fun q ↦ q.1.2) f g)
+    (pb : IsPullback (↾fun q : Types.PullbackObj f g ↦ q.val.1) (↾fun q ↦ q.val.2) f g)
     (a : W ⟶ X) (b : W ⟶ Y) (hab : a ≫ f = b ≫ g) (w : W) :
-    (pb.lift a b hab w).1.1 = a w := by
+    (pb.lift a b hab w).val.1 = a w := by
   have h := congr_hom (pb.lift_fst a b hab) w
   rwa [types_comp_apply, TypeCat.ofHom_apply] at h
 
 private lemma pullbackLift_snd_apply {W X Y Z : Type u} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (pb : IsPullback (↾fun q : Types.PullbackObj f g ↦ q.1.1) (↾fun q ↦ q.1.2) f g)
+    (pb : IsPullback (↾fun q : Types.PullbackObj f g ↦ q.val.1) (↾fun q ↦ q.val.2) f g)
     (a : W ⟶ X) (b : W ⟶ Y) (hab : a ≫ f = b ≫ g) (w : W) :
-    (pb.lift a b hab w).1.2 = b w := by
+    (pb.lift a b hab w).val.2 = b w := by
   have h := congr_hom (pb.lift_snd a b hab) w
   rwa [types_comp_apply, TypeCat.ofHom_apply] at h
 
 private lemma composePair_lift_eq {D W : Type u} [SmallCategory D]
     (pb : IsPullback
-      (↾fun q : Types.PullbackObj (↾Arrow.right : Arrow D ⟶ D) (↾Arrow.left) ↦ q.1.1)
-      (↾fun q ↦ q.1.2) (↾Arrow.right) (↾Arrow.left))
+      (↾fun q : Types.PullbackObj (↾Arrow.right : Arrow D ⟶ D) (↾Arrow.left) ↦ q.val.1)
+      (↾fun q ↦ q.val.2) (↾Arrow.right) (↾Arrow.left))
     (u v : W ⟶ Arrow D) (huv : u ≫ ↾Arrow.right = v ≫ ↾Arrow.left) (w : W)
     {a b : Arrow D} (ha : u w = a) (hb : v w = b) :
-    Arrow.mk ((pb.lift u v huv w).1.1.hom ≫
-      eqToHom (pb.lift u v huv w).2 ≫ (pb.lift u v huv w).1.2.hom) =
+    Arrow.mk ((pb.lift u v huv w).val.1.hom ≫
+      eqToHom (pb.lift u v huv w).property ≫ (pb.lift u v huv w).val.2.hom) =
     Arrow.mk (a.hom ≫ eqToHom (by
       have h := congr_hom huv w
       simp only [types_comp_apply, TypeCat.ofHom_apply, ha, hb] at h
@@ -643,10 +629,10 @@ def InternalCategory.ofSmallCategory (D : Type u) [SmallCategory D] :
   src := ↾Arrow.left
   tgt := ↾Arrow.right
   idMor := ↾fun x : D ↦ Arrow.mk (𝟙 x)
-  fst := ↾fun q ↦ q.1.1
-  snd := ↾fun q ↦ q.1.2
+  fst := ↾fun q ↦ q.val.1
+  snd := ↾fun q ↦ q.val.2
   isPullback := by exact typesPullbackObjIsPullback _ _
-  compMor := ↾fun q ↦ Arrow.mk (q.1.1.hom ≫ eqToHom q.2 ≫ q.1.2.hom)
+  compMor := ↾fun q ↦ Arrow.mk (q.val.1.hom ≫ eqToHom q.property ≫ q.val.2.hom)
   id_src := rfl
   id_tgt := rfl
   comp_src := rfl
@@ -663,11 +649,11 @@ def InternalCategory.ofSmallCategory (D : Type u) [SmallCategory D] :
     simp
   assoc_mor := fun {W} f g h hfg hgh ↦ by
     let pb : IsPullback
-        (↾fun q : Types.PullbackObj (↾Arrow.right : Arrow D ⟶ D) (↾Arrow.left) ↦ q.1.1)
-        (↾fun q ↦ q.1.2) (↾Arrow.right) (↾Arrow.left) :=
+        (↾fun q : Types.PullbackObj (↾Arrow.right : Arrow D ⟶ D) (↾Arrow.left) ↦ q.val.1)
+        (↾fun q ↦ q.val.2) (↾Arrow.right) (↾Arrow.left) :=
       typesPullbackObjIsPullback _ _
     let mMor : Types.PullbackObj (↾Arrow.right : Arrow D ⟶ D) (↾Arrow.left : Arrow D ⟶ D) ⟶
-        Arrow D := ↾fun q ↦ Arrow.mk (q.1.1.hom ≫ eqToHom q.2 ≫ q.1.2.hom)
+        Arrow D := ↾fun q ↦ Arrow.mk (q.val.1.hom ≫ eqToHom q.property ≫ q.val.2.hom)
     ext w
     have hfg_w := congr_hom hfg w
     simp only [types_comp_apply, TypeCat.ofHom_apply] at hfg_w
@@ -696,10 +682,10 @@ lemma InternalCategory.ofSmallCategory_def (D : Type u) [SmallCategory D] :
         src := ↾Arrow.left
         tgt := ↾Arrow.right
         idMor := ↾fun x : D ↦ Arrow.mk (𝟙 x)
-        fst := ↾fun q ↦ q.1.1
-        snd := ↾fun q ↦ q.1.2
+        fst := ↾fun q ↦ q.val.1
+        snd := ↾fun q ↦ q.val.2
         isPullback := (InternalCategory.ofSmallCategory D).isPullback
-        compMor := ↾fun q ↦ Arrow.mk (q.1.1.hom ≫ eqToHom q.2 ≫ q.1.2.hom)
+        compMor := ↾fun q ↦ Arrow.mk (q.val.1.hom ≫ eqToHom q.property ≫ q.val.2.hom)
         id_src := rfl, id_tgt := rfl, comp_src := rfl, comp_tgt := rfl
         id_comp_mor := (InternalCategory.ofSmallCategory D).id_comp_mor
         comp_id_mor := (InternalCategory.ofSmallCategory D).comp_id_mor
@@ -773,12 +759,12 @@ theorem InternalFunctor.isDiscreteOpfibration_ofFunctor_iff {E B : Type u}
     refine ⟨fun x S u ↦ ?_⟩
     obtain ⟨a, ha⟩ := hbij.surjective ⟨(Arrow.mk u, x), rfl⟩
     obtain ⟨x', y, φ, rfl⟩ := Arrow.mk_surjective a
-    cases congrArg (fun z ↦ z.1.2) ha
-    have hu : Arrow.mk (p.map φ) = Arrow.mk u := congrArg (fun z ↦ z.1.1) ha
-    refine ⟨⟨y, φ⟩, (Functor.isHomLift_iff_arrow_mk_eq p φ (Arrow.mk u)).mpr hu, ?_⟩
+    cases congrArg (fun z ↦ z.val.2) ha
+    have hu : Arrow.mk (p.map φ) = Arrow.mk u := congrArg (fun z ↦ z.val.1) ha
+    refine ⟨⟨y, φ⟩, (Functor.isHomLift_iff_arrow_mk_eq (p := p)).mpr hu, ?_⟩
     rintro ⟨y', φ'⟩ hlift'
     have hu' : Arrow.mk (p.map φ') = Arrow.mk u :=
-      (Functor.isHomLift_iff_arrow_mk_eq p φ' (Arrow.mk u)).mp hlift'
+      (Functor.isHomLift_iff_arrow_mk_eq (p := p)).mp hlift'
     have hpull : c.toPullbackObj (Arrow.mk φ') = c.toPullbackObj (Arrow.mk φ) := by
       ext
       · exact hu'.trans hu.symm
@@ -790,10 +776,10 @@ theorem InternalFunctor.isDiscreteOpfibration_ofFunctor_iff {E B : Type u}
     · intro a₁ a₂ h
       obtain ⟨x₁, y₁, φ₁, rfl⟩ := Arrow.mk_surjective a₁
       obtain ⟨x₂, y₂, φ₂, rfl⟩ := Arrow.mk_surjective a₂
-      cases congrArg (fun z ↦ z.1.2) h
-      have hmap : Arrow.mk (p.map φ₁) = Arrow.mk (p.map φ₂) := congrArg (fun z ↦ z.1.1) h
+      cases congrArg (fun z ↦ z.val.2) h
+      have hmap : Arrow.mk (p.map φ₁) = Arrow.mk (p.map φ₂) := congrArg (fun z ↦ z.val.1) h
       have : p.IsHomLift (p.map φ₂) φ₁ :=
-        (Functor.isHomLift_iff_arrow_mk_eq p φ₁ (Arrow.mk (p.map φ₂))).mpr hmap
+        (Functor.isHomLift_iff_arrow_mk_eq (p := p)).mpr hmap
       cases (Functor.IsDiscreteOpfibration.sigma_eq_lift p (p.map φ₂) φ₁).trans
         (Functor.IsDiscreteOpfibration.sigma_eq_lift p (p.map φ₂) φ₂).symm
       rfl
@@ -804,7 +790,7 @@ theorem InternalFunctor.isDiscreteOpfibration_ofFunctor_iff {E B : Type u}
         Functor.IsDiscreteOpfibration.liftHom p x u
       refine ⟨Arrow.mk φ, ?_⟩
       ext
-      · exact (Functor.isHomLift_iff_arrow_mk_eq p φ (Arrow.mk u)).mp
+      · exact (Functor.isHomLift_iff_arrow_mk_eq (p := p)).mp
           (inferInstance : p.IsHomLift u φ)
       · rfl
 

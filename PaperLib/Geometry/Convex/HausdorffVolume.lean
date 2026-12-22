@@ -54,6 +54,12 @@ with coordinate-explicit planar area formulas and strict positivity criteria in
   non-collinearity positivity criterion in `EuclideanSpace ℝ (Fin 2)`.
 - `EuclideanSpace.volumeReal_convexHull_graph_union_pos`: strict positivity of the convex-hull
   area of the union of the graphs of two distinct continuous functions on `[0, 1]`.
+
+## References
+
+* Guillaume Staerman, Pavlo Mozharovskyi, Stephan Clémençon, *The Area of the Convex Hull of
+  Sampled Curves: a Robust Functional Statistical Depth Measure*, arXiv:1910.04085 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,11 +291,11 @@ theorem volumeReal_convexHull_graph_union_pos (f g : C(Set.Icc (0 : ℝ) 1, ℝ)
     have hcont_f : Continuous φf :=
       (PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp
         (continuous_pi fun i ↦ by
-          fin_cases i <;> [exact continuous_subtype_val; exact f.continuous])
+          fin_cases i <;> [exact continuous_subtypeVal; exact f.continuous])
     have hcont_g : Continuous φg :=
       (PiLp.continuous_toLp 2 (fun _ : Fin 2 ↦ ℝ)).comp
         (continuous_pi fun i ↦ by
-          fin_cases i <;> [exact continuous_subtype_val; exact g.continuous])
+          fin_cases i <;> [exact continuous_subtypeVal; exact g.continuous])
     rw [hG_eq]
     exact ((isCompact_range hcont_f).union (isCompact_range hcont_g)).convexHull
   have hex : ∃ t : Set.Icc (0 : ℝ) 1, f t ≠ g t := by

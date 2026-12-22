@@ -44,6 +44,11 @@ $p \le 0$ boundary non-regularity.
 - `InformationTheory.not_exists_hasScoreAt_generalizedNormalMeasure_of_nonpos`,
   `InformationTheory.fisherInfo_generalizedNormalMeasure_of_nonpos`,
   `InformationTheory.generalizedNormal_fisherInfo_witness`.
+
+## References
+
+* Precious Ugo Abara, Sandra Hirche, *Fisher Information of a Family of Generalized Normal
+  Distributions*, arXiv:2011.08683 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.AffineHypersurface
 public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProgressionFourier
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.CurveExpSum
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 
 /-!
 # Linear-Phase Plane Curve Exponential Sums, Bombieri--Chalk--Smith Bound, and Discrepancy

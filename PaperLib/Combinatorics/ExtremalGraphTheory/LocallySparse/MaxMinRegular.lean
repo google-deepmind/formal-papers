@@ -25,6 +25,11 @@ positive (`K₃`) and negative (`K_{1, 3}`) witnesses.
   `SimpleGraph.exists_isMaxMinRegular_induce_of_edge_ge`.
 * `SimpleGraph.isMaxMinRegular_completeGraph_fin_three`,
   `SimpleGraph.not_isMaxMinRegular_completeBipartiteGraph_fin_one_three`.
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +251,7 @@ private lemma card_edgeFinset_induce_union_disjoint [DecidableEq V]
 
 private lemma degree_induce_le_degree [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (v : S) :
-    (G.induce (S : Set V)).degree v ≤ G.degree v.1 := by
+    (G.induce (S : Set V)).degree v ≤ G.degree v.val := by
   classical
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   refine card_le_card_of_injOn Subtype.val
@@ -423,8 +428,8 @@ private lemma hmst_case_peel [Fintype V]
     obtain ⟨vmax, hvmax⟩ := (G.induce (S : Set V)).exists_maximal_degree_vertex
     rw [hvmax]
     calc ((G.induce (S : Set V)).degree vmax : ℝ)
-        ≤ (G.degree vmax.1 : ℝ) := Nat.cast_le.mpr (degree_induce_le_degree G S vmax)
-      _ ≤ K * d_low := hSmall_deg vmax.1 (hS_sub vmax.2)
+        ≤ (G.degree vmax.val : ℝ) := Nat.cast_le.mpr (degree_induce_le_degree G S vmax)
+      _ ≤ K * d_low := hSmall_deg vmax.val (hS_sub vmax.property)
   have hreg : (G.induce (S : Set V)).IsMaxMinRegular K :=
     isMaxMinRegular_iff _ _ |>.mpr (hmax_le.trans (mul_le_mul_of_nonneg_left hmin_ge hK_pos.le))
   have hdel_le : ((#Small - #S : ℕ) : ℝ) * d_low ≤ (e : ℝ) / 4 := by
@@ -673,14 +678,14 @@ theorem exists_nonempty_isMaxMinRegular_induce_of_edge_ge [Fintype V] [Nonempty 
         let S : Finset V := S_sub.map (Function.Embedding.subtype _)
         have hSU : S ⊆ U := fun v hv ↦ by
           obtain ⟨u, _, rfl⟩ := mem_map.mp hv
-          exact u.2
-        have hmem_S_sub : ∀ y : S, (⟨y.1, hSU y.2⟩ : U) ∈ S_sub := fun y ↦ by
-          obtain ⟨u, hu, heq⟩ := mem_map.mp y.2
-          have hu_eq : u = ⟨y.1, hSU y.2⟩ := Subtype.ext heq
+          exact u.property
+        have hmem_S_sub : ∀ y : S, (⟨y.val, hSU y.property⟩ : U) ∈ S_sub := fun y ↦ by
+          obtain ⟨u, hu, heq⟩ := mem_map.mp y.property
+          have hu_eq : u = ⟨y.val, hSU y.property⟩ := Subtype.ext heq
           exact hu_eq ▸ hu
         let iso : (G.induce (U : Set V)).induce (S_sub : Set U) ≃g G.induce (S : Set V) :=
-          { toFun := fun x ↦ ⟨x.1.1, mem_map_of_mem (Function.Embedding.subtype _) x.2⟩
-            invFun := fun y ↦ ⟨⟨y.1, hSU y.2⟩, hmem_S_sub y⟩
+          { toFun := fun x ↦ ⟨x.val.val, mem_map_of_mem (Function.Embedding.subtype _) x.property⟩
+            invFun := fun y ↦ ⟨⟨y.val, hSU y.property⟩, hmem_S_sub y⟩
             left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
             right_inv := fun ⟨_, _⟩ ↦ rfl
             map_rel_iff' := Iff.rfl }

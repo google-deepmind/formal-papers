@@ -64,6 +64,8 @@ This module develops the basic enumerative and polynomial theory of Delannoy num
   (1999), DOI `10.1017/cbo9780511609589`.
 - P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press (2009),
   DOI `10.1017/cbo9780511801655`.
+* Jishe Feng, *Matrices about the lattice paths*, arXiv:1609.06976 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

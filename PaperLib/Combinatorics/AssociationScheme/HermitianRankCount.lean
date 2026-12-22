@@ -67,17 +67,17 @@ variable {E : Type*} [Field E]
 $\mathrm{rank}(h) \in \mathrm{Fin}(n + 1)$. -/
 noncomputable def hermitianRankClass (σ : E →+* E) (n : ℕ)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) : Fin (n + 1) :=
-  ⟨h.1.rank, Nat.lt_succ_of_le (by simpa using Matrix.rank_le_width h.1)⟩
+  ⟨h.val.rank, Nat.lt_succ_of_le (by simpa using Matrix.rank_le_width h.val)⟩
 
 /-- Definitional unfolding of `AssociationScheme.hermitianRankClass`. -/
 theorem hermitianRankClass_def (σ : E →+* E) (n : ℕ)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
-    (hermitianRankClass σ n h : ℕ) = h.1.rank := rfl
+    (hermitianRankClass σ n h : ℕ) = h.val.rank := rfl
 
 @[simp, grind =]
 theorem hermitianRankClass_val (σ : E →+* E) (n : ℕ)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
-    (hermitianRankClass σ n h).val = h.1.rank := rfl
+    (hermitianRankClass σ n h).val = h.val.rank := rfl
 
 @[simp]
 theorem hermitianRankClass_zero (σ : E →+* E) (n : ℕ) :
@@ -89,23 +89,15 @@ theorem hermitianRankClass_neg (σ : E →+* E) (n : ℕ)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianRankClass σ n (-h) = hermitianRankClass σ n h := by
   ext
-  change (-h.1).rank = h.1.rank
-  exact Matrix.rank_neg h.1
+  change (-h.val).rank = h.val.rank
+  exact Matrix.rank_neg h.val
 
 /-- The rank class of $h \in H_n(E, \sigma)$ is $0$ if and only if $h = 0$. -/
 theorem hermitianRankClass_eq_zero_iff (σ : E →+* E) (n : ℕ)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianRankClass σ n h = 0 ↔ h = 0 := by
-  constructor
-  · intro hr
-    have h0 : h.1.rank = 0 := congr_arg Fin.val hr
-    have hmul : h.1.mulVecLin = 0 := by
-      rw [Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h0
-      exact h0
-    ext i j
-    have hv := congr_fun (LinearMap.congr_fun hmul (Pi.single j 1)) i
-    simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single_one] using hv
-  · rintro rfl; simp
+  rw [Fin.ext_iff, hermitianRankClass_val, Fin.val_zero, Matrix.rank_eq_zero_iff, Subtype.ext_iff,
+    ZeroMemClass.coe_zero]
 
 /-- Every rank $k \in \mathrm{Fin}(n + 1)$ is attained by the canonical diagonal Hermitian
 projector `Matrix.canonicalHermitianProj E n k`. -/
@@ -121,27 +113,27 @@ preserving `hermitianRankClass`. -/
 noncomputable def sigmaCongruenceAddEquiv {n : ℕ} {σ : E →+* E}
     (hσ : Function.Involutive σ) {P : Matrix (Fin n) (Fin n) E} (hP : IsUnit P) :
     Matrix.hermitianAddSubgroup σ (Fin n) ≃+ Matrix.hermitianAddSubgroup σ (Fin n) where
-  toFun h := ⟨Matrix.sigmaCongruence σ P h.1, h.2.sigmaCongruence hσ P⟩
+  toFun h := ⟨Matrix.sigmaCongruence σ P h.val, h.property.sigmaCongruence hσ P⟩
   invFun h :=
-    ⟨Matrix.sigmaCongruence σ (↑hP.unit⁻¹ : Matrix (Fin n) (Fin n) E) h.1,
-      h.2.sigmaCongruence hσ _⟩
+    ⟨Matrix.sigmaCongruence σ (↑hP.unit⁻¹ : Matrix (Fin n) (Fin n) E) h.val,
+      h.property.sigmaCongruence hσ _⟩
   left_inv h := by
     ext i j
     change (Matrix.sigmaCongruence σ (↑hP.unit⁻¹ : Matrix (Fin n) (Fin n) E)
-      (Matrix.sigmaCongruence σ P h.1)) i j = h.1 i j
+      (Matrix.sigmaCongruence σ P h.val)) i j = h.val i j
     rw [← Matrix.sigmaCongruence_mul, hP.mul_val_inv, Matrix.sigmaCongruence_one]
   right_inv h := by
     ext i j
     change (Matrix.sigmaCongruence σ P (Matrix.sigmaCongruence σ
-      (↑hP.unit⁻¹ : Matrix (Fin n) (Fin n) E) h.1)) i j = h.1 i j
+      (↑hP.unit⁻¹ : Matrix (Fin n) (Fin n) E) h.val)) i j = h.val i j
     rw [← Matrix.sigmaCongruence_mul, hP.val_inv_mul, Matrix.sigmaCongruence_one]
-  map_add' h₁ h₂ := Subtype.ext (Matrix.sigmaCongruence_add σ P h₁.1 h₂.1)
+  map_add' h₁ h₂ := Subtype.ext (Matrix.sigmaCongruence_add σ P h₁.val h₂.val)
 
 @[simp]
 theorem sigmaCongruenceAddEquiv_coe {n : ℕ} {σ : E →+* E} (hσ : Function.Involutive σ)
     {P : Matrix (Fin n) (Fin n) E} (hP : IsUnit P)
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
-    (sigmaCongruenceAddEquiv hσ hP h).1 = Matrix.sigmaCongruence σ P h.1 := rfl
+    (sigmaCongruenceAddEquiv hσ hP h).val = Matrix.sigmaCongruence σ P h.val := rfl
 
 @[simp]
 theorem hermitianRankClass_sigmaCongruenceAddEquiv {n : ℕ} {σ : E →+* E}
@@ -149,7 +141,7 @@ theorem hermitianRankClass_sigmaCongruenceAddEquiv {n : ℕ} {σ : E →+* E}
     (h : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianRankClass σ n (sigmaCongruenceAddEquiv hσ hP h) = hermitianRankClass σ n h := by
   ext
-  exact Matrix.rank_sigmaCongruence_of_isUnit σ hP h.1
+  exact Matrix.rank_sigmaCongruence_of_isUnit σ hP h.val
 
 end RankClass
 
@@ -173,22 +165,22 @@ on $H_n(E, \sigma)$, where $\psi = \mathrm{AddChar.FiniteField.stdAddChar}(\math
 noncomputable def hermitianTraceBichar [Finite E] {n : ℕ} {σ : E →+* E}
     (X Y : Matrix.hermitianAddSubgroup σ (Fin n)) : ℂ :=
   AddChar.FiniteField.stdAddChar (σ.eqLocusField (RingHom.id E))
-    ⟨(X.1 * Y.1).trace, trace_mul_mem_eqLocusField X.2 Y.2⟩
+    ⟨(X.val * Y.val).trace, trace_mul_mem_eqLocusField X.property Y.property⟩
 
 /-- Definitional unfolding of `AssociationScheme.hermitianTraceBichar`. -/
 theorem hermitianTraceBichar_def [Finite E] {n : ℕ} {σ : E →+* E}
     (X Y : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianTraceBichar X Y =
       AddChar.FiniteField.stdAddChar (σ.eqLocusField (RingHom.id E))
-        ⟨(X.1 * Y.1).trace, trace_mul_mem_eqLocusField X.2 Y.2⟩ := rfl
+        ⟨(X.val * Y.val).trace, trace_mul_mem_eqLocusField X.property Y.property⟩ := rfl
 
 @[simp]
 theorem hermitianTraceBichar_zero_left [Finite E] {n : ℕ} {σ : E →+* E}
     (Y : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianTraceBichar (0 : Matrix.hermitianAddSubgroup σ (Fin n)) Y = 1 := by
   rw [hermitianTraceBichar_def]
-  have h0 : (⟨((0 : Matrix.hermitianAddSubgroup σ (Fin n)).1 * Y.1).trace,
-      trace_mul_mem_eqLocusField (0 : Matrix.hermitianAddSubgroup σ (Fin n)).2 Y.2⟩ :
+  have h0 : (⟨((0 : Matrix.hermitianAddSubgroup σ (Fin n)).val * Y.val).trace,
+      trace_mul_mem_eqLocusField (0 : Matrix.hermitianAddSubgroup σ (Fin n)).property Y.property⟩ :
       σ.eqLocusField (RingHom.id E)) = 0 := by ext; simp
   rw [h0, AddChar.map_zero_eq_one]
 
@@ -197,8 +189,8 @@ theorem hermitianTraceBichar_zero_right [Finite E] {n : ℕ} {σ : E →+* E}
     (X : Matrix.hermitianAddSubgroup σ (Fin n)) :
     hermitianTraceBichar X (0 : Matrix.hermitianAddSubgroup σ (Fin n)) = 1 := by
   rw [hermitianTraceBichar_def]
-  have h0 : (⟨(X.1 * (0 : Matrix.hermitianAddSubgroup σ (Fin n)).1).trace,
-      trace_mul_mem_eqLocusField X.2 (0 : Matrix.hermitianAddSubgroup σ (Fin n)).2⟩ :
+  have h0 : (⟨(X.val * (0 : Matrix.hermitianAddSubgroup σ (Fin n)).val).trace,
+      trace_mul_mem_eqLocusField X.property (0 : Matrix.hermitianAddSubgroup σ (Fin n)).property⟩ :
       σ.eqLocusField (RingHom.id E)) = 0 := by ext; simp
   rw [h0, AddChar.map_zero_eq_one]
 
@@ -219,7 +211,7 @@ theorem hermitianTraceBichar_symm [Finite E] {n : ℕ} {σ : E →+* E}
     hermitianTraceBichar X Y = hermitianTraceBichar Y X := by
   rw [hermitianTraceBichar_def, hermitianTraceBichar_def]
   congr 1; ext
-  exact Matrix.trace_mul_comm X.1 Y.1
+  exact Matrix.trace_mul_comm X.val Y.val
 
 /-- Complex conjugation of the Hermitian trace bicharacter:
 $\overline{\chi(X, Y)} = \chi(-X, Y)$. -/
@@ -257,18 +249,20 @@ theorem hermitianTraceBichar_nondeg [Finite E] {n : ℕ} {σ : E →+* E}
   classical
   let F := σ.eqLocusField (RingHom.id E)
   have hprim := AddChar.FiniteField.isPrimitive_stdAddChar F
-  have htr_zero : ∀ Y : Matrix.hermitianAddSubgroup σ (Fin n), (X.1 * Y.1).trace = 0 := fun Y ↦ by
-    let a : F := ⟨(X.1 * Y.1).trace, trace_mul_mem_eqLocusField X.2 Y.2⟩
+  have htr_zero : ∀ Y : Matrix.hermitianAddSubgroup σ (Fin n), (X.val * Y.val).trace = 0 :=
+      fun Y ↦ by
+    let a : F := ⟨(X.val * Y.val).trace, trace_mul_mem_eqLocusField X.property Y.property⟩
     by_contra ha0
     have haF : a ≠ 0 := fun h ↦ ha0 (congr_arg Subtype.val h)
     have hne1 : (AddChar.FiniteField.stdAddChar F).mulShift a ≠ 1 := hprim haF
     rw [AddChar.ne_one_iff] at hne1
     obtain ⟨c, hc⟩ := hne1
     let cY : Matrix.hermitianAddSubgroup σ (Fin n) :=
-      ⟨(c : E) • Y.1, Y.2.smul_of_map_eq c.2⟩
+      ⟨(c : E) • Y.val, Y.property.smul_of_map_eq c.property⟩
     have h1 := hX cY
     rw [hermitianTraceBichar_def] at h1
-    have hca : (⟨(X.1 * cY.1).trace, trace_mul_mem_eqLocusField X.2 cY.2⟩ : F) = c * a := by
+    have hca : (⟨(X.val * cY.val).trace, trace_mul_mem_eqLocusField X.property cY.property⟩ : F) =
+        c * a := by
       ext
       simp [cY, Matrix.trace_smul, a]
     rw [hca, mul_comm] at h1
@@ -281,10 +275,10 @@ theorem hermitianTraceBichar_nondeg [Finite E] {n : ℕ} {σ : E →+* E}
         simp only [Matrix.single, Matrix.of_apply]
         by_cases ha : i = a <;> by_cases hb : i = b <;> simp [ha, hb]⟩
     have htr := htr_zero D
-    rw [show D.1 = Matrix.single i i (1 : E) from rfl, trace_mul_single, mul_one] at htr
+    rw [show D.val = Matrix.single i i (1 : E) from rfl, trace_mul_single, mul_one] at htr
     exact htr
   · by_contra hne
-    have htr_off : ∀ c : E, σ (c * X.1 i j) + c * X.1 i j = 0 := fun c ↦ by
+    have htr_off : ∀ c : E, σ (c * X.val i j) + c * X.val i j = 0 := fun c ↦ by
       let S : Matrix (Fin n) (Fin n) E := Matrix.single j i c + Matrix.single i j (σ c)
       have hS : S.IsSigmaHermitian σ := Matrix.IsSigmaHermitian.ext fun a b ↦ by
         simp only [S, Matrix.add_apply, Matrix.single, Matrix.of_apply, map_add]
@@ -298,15 +292,15 @@ theorem hermitianTraceBichar_nondeg [Finite E] {n : ℕ} {σ : E →+* E}
             have h2' : ¬ (j = a ∧ i = b) := fun h ↦ h2 ⟨h.2, h.1⟩
             simp [h1, h2, h1', h2']
       have htr := htr_zero ⟨S, hS⟩
-      change (X.1 * (Matrix.single j i c + Matrix.single i j (σ c))).trace = 0 at htr
+      change (X.val * (Matrix.single j i c + Matrix.single i j (σ c))).trace = 0 at htr
       rw [Matrix.mul_add, Matrix.trace_add, trace_mul_single, trace_mul_single] at htr
-      have hji : X.1 j i = σ (X.1 i j) := (X.2.apply j i).symm
-      rw [hji, mul_comm (X.1 i j) c, mul_comm (σ (X.1 i j)) (σ c), ← map_mul, add_comm] at htr
+      have hji : X.val j i = σ (X.val i j) := (X.property.apply j i).symm
+      rw [hji, mul_comm (X.val i j) c, mul_comm (σ (X.val i j)) (σ c), ← map_mul, add_comm] at htr
       exact htr
     obtain ⟨t, ht⟩ := hσ.relTrace_surjective (1 : F)
     have htval : t + σ t = 1 := congr_arg Subtype.val ht
-    have h0 := htr_off (t * (X.1 i j)⁻¹)
-    have hne' : X.1 i j ≠ 0 := hne
+    have h0 := htr_off (t * (X.val i j)⁻¹)
+    have hne' : X.val i j ≠ 0 := hne
     rw [mul_assoc, inv_mul_cancel₀ hne', mul_one, add_comm] at h0
     exact one_ne_zero (htval.symm.trans h0)
 
@@ -318,7 +312,7 @@ theorem hermitianTraceBichar_rankOneHermitian [Finite E] {n : ℕ} {σ : E →+*
       Matrix.isSigmaHermitian_rankOneHermitian hσ u⟩ A = Matrix.hermitianPointChar hσ u A := by
   rw [hermitianTraceBichar_def, Matrix.hermitianPointChar_apply]
   congr 1; ext
-  exact Matrix.trace_rankOneHermitian_mul_eq_hermitianFormEval σ A.1 u
+  exact Matrix.trace_rankOneHermitian_mul_eq_hermitianFormEval σ A.val u
 
 /-- The rank-$i$ character sum $P_i(Y) = \sum_{\mathrm{rank}(X) = i} P_X(Y)$ on $H_n(E, \sigma)$.
 -/
@@ -326,16 +320,16 @@ noncomputable def hermitianRankCharSum [Finite E] {n : ℕ} {σ : E →+* E}
     (i : ℕ) (Y : Matrix.hermitianAddSubgroup σ (Fin n)) : ℂ :=
   let _ := Fintype.ofFinite (Matrix.hermitianAddSubgroup σ (Fin n))
   let _ := Classical.decEq (Matrix.hermitianAddSubgroup σ (Fin n))
-  ∑ X ∈ Finset.univ.filter (fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.1.rank = i),
+  ∑ X ∈ Finset.univ.filter (fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.val.rank = i),
     hermitianTraceBichar X Y
 
 /-- Definitional sum expression for `AssociationScheme.hermitianRankCharSum`. -/
 theorem hermitianRankCharSum_eq_sum [Finite E] {n : ℕ} {σ : E →+* E}
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
     (i : ℕ) (Y : Matrix.hermitianAddSubgroup σ (Fin n))
-    [DecidablePred fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.1.rank = i] :
+    [DecidablePred fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.val.rank = i] :
     hermitianRankCharSum i Y =
-      ∑ X ∈ Finset.univ.filter (fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.1.rank = i),
+      ∑ X ∈ Finset.univ.filter (fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.val.rank = i),
         hermitianTraceBichar X Y := by
   unfold hermitianRankCharSum
   convert rfl
@@ -347,11 +341,11 @@ theorem hermitianRankCharSum_zero [Finite E] {n : ℕ} {σ : E →+* E}
   classical
   let _ := Fintype.ofFinite (Matrix.hermitianAddSubgroup σ (Fin n))
   rw [hermitianRankCharSum_eq_sum]
-  have hfilt : Finset.univ.filter (fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.1.rank = 0) =
+  have hfilt : Finset.univ.filter (fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.val.rank = 0) =
       {0} := by
     ext X
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    have hiff : X.1.rank = 0 ↔ hermitianRankClass σ n X = 0 := by
+    have hiff : X.val.rank = 0 ↔ hermitianRankClass σ n X = 0 := by
       simp [Fin.ext_iff]
     exact hiff.trans (hermitianRankClass_eq_zero_iff σ n X)
   rw [hfilt, Finset.sum_singleton, hermitianTraceBichar_zero_left]
@@ -361,7 +355,7 @@ and any $Y \in H_n(E, \sigma)$, $P_i(P^* Y P) = P_i(Y)$. -/
 theorem hermitianRankCharSum_sigmaCongruence [Finite E] {n : ℕ} {σ : E →+* E}
     (hσ : Function.Involutive σ) {P : Matrix (Fin n) (Fin n) E} (hP : IsUnit P)
     (i : ℕ) (Y : Matrix.hermitianAddSubgroup σ (Fin n)) :
-    hermitianRankCharSum i ⟨Matrix.sigmaCongruence σ P Y.1, Y.2.sigmaCongruence hσ P⟩ =
+    hermitianRankCharSum i ⟨Matrix.sigmaCongruence σ P Y.val, Y.property.sigmaCongruence hσ P⟩ =
       hermitianRankCharSum i Y := by
   classical
   let _ := Fintype.ofFinite (Matrix.hermitianAddSubgroup σ (Fin n))
@@ -372,44 +366,45 @@ theorem hermitianRankCharSum_sigmaCongruence [Finite E] {n : ℕ} {σ : E →+* 
   refine Finset.sum_bij (fun X _ ↦ e X) ?_ ?_ ?_ ?_
   · intro X hX
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hX ⊢
-    exact (Matrix.rank_sigmaCongruence_of_isUnit σ hQ X.1).trans hX
+    exact (Matrix.rank_sigmaCongruence_of_isUnit σ hQ X.val).trans hX
   · intro X₁ _ X₂ _ h; exact e.injective h
   · intro Z hZ
     refine ⟨e.symm Z, ?_, e.apply_symm_apply Z⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hZ ⊢
-    have h1 := Matrix.rank_sigmaCongruence_of_isUnit σ hQ (e.symm Z).1
-    have h2 : Matrix.sigmaCongruence σ Q (e.symm Z).1 = Z.1 :=
+    have h1 := Matrix.rank_sigmaCongruence_of_isUnit σ hQ (e.symm Z).val
+    have h2 : Matrix.sigmaCongruence σ Q (e.symm Z).val = Z.val :=
       congr_arg Subtype.val (e.apply_symm_apply Z)
     rw [h2] at h1
     exact h1.symm.trans hZ
   · intro X _
     rw [hermitianTraceBichar_def, hermitianTraceBichar_def]
     congr 1; ext
-    change (X.1 * (P.sigmaConjTranspose σ * Y.1 * P)).trace =
-      (((P.sigmaConjTranspose σ).sigmaConjTranspose σ * X.1 * P.sigmaConjTranspose σ) * Y.1).trace
+    change (X.val * (P.sigmaConjTranspose σ * Y.val * P)).trace =
+      (((P.sigmaConjTranspose σ).sigmaConjTranspose σ * X.val * P.sigmaConjTranspose σ) *
+          Y.val).trace
     rw [Matrix.sigmaConjTranspose_sigmaConjTranspose hσ P]
-    calc (X.1 * (P.sigmaConjTranspose σ * Y.1 * P)).trace
-        = ((X.1 * P.sigmaConjTranspose σ * Y.1) * P).trace := by simp [Matrix.mul_assoc]
-      _ = (P * (X.1 * P.sigmaConjTranspose σ * Y.1)).trace := Matrix.trace_mul_comm _ P
-      _ = (P * X.1 * P.sigmaConjTranspose σ * Y.1).trace := by simp [Matrix.mul_assoc]
+    calc (X.val * (P.sigmaConjTranspose σ * Y.val * P)).trace
+        = ((X.val * P.sigmaConjTranspose σ * Y.val) * P).trace := by simp [Matrix.mul_assoc]
+      _ = (P * (X.val * P.sigmaConjTranspose σ * Y.val)).trace := Matrix.trace_mul_comm _ P
+      _ = (P * X.val * P.sigmaConjTranspose σ * Y.val).trace := by simp [Matrix.mul_assoc]
 
 /-- **`hermitianRankCharSum` depends only on $\mathrm{rank}(Y)$**. -/
 theorem hermitianRankCharSum_eq_of_rank_eq [Finite E] {n : ℕ} {σ : E →+* E}
     (hσ : FiniteField.IsQuadraticInvolution σ) (i : ℕ)
-    {Y₁ Y₂ : Matrix.hermitianAddSubgroup σ (Fin n)} (hr : Y₁.1.rank = Y₂.1.rank) :
+    {Y₁ Y₂ : Matrix.hermitianAddSubgroup σ (Fin n)} (hr : Y₁.val.rank = Y₂.val.rank) :
     hermitianRankCharSum i Y₁ = hermitianRankCharSum i Y₂ := by
   obtain ⟨P₁, hP₁, h1⟩ :=
-    Matrix.exists_sigmaCongruence_eq_canonicalHermitianProj hσ.involutive hσ.ne_id Y₁.2
+    Matrix.exists_sigmaCongruence_eq_canonicalHermitianProj hσ.involutive hσ.ne_id Y₁.property
   obtain ⟨P₂, hP₂, h2⟩ :=
-    Matrix.exists_sigmaCongruence_eq_canonicalHermitianProj hσ.involutive hσ.ne_id Y₂.2
-  have h1' : (⟨Matrix.sigmaCongruence σ P₁ Y₁.1, Y₁.2.sigmaCongruence hσ.involutive P₁⟩ :
+    Matrix.exists_sigmaCongruence_eq_canonicalHermitianProj hσ.involutive hσ.ne_id Y₂.property
+  have h1' : (⟨Matrix.sigmaCongruence σ P₁ Y₁.val, Y₁.property.sigmaCongruence hσ.involutive P₁⟩ :
       Matrix.hermitianAddSubgroup σ (Fin n)) =
-      ⟨Matrix.canonicalHermitianProj E n Y₁.1.rank,
-        Matrix.isSigmaHermitian_canonicalHermitianProj σ n Y₁.1.rank⟩ := Subtype.ext h1
-  have h2' : (⟨Matrix.sigmaCongruence σ P₂ Y₂.1, Y₂.2.sigmaCongruence hσ.involutive P₂⟩ :
+      ⟨Matrix.canonicalHermitianProj E n Y₁.val.rank,
+        Matrix.isSigmaHermitian_canonicalHermitianProj σ n Y₁.val.rank⟩ := Subtype.ext h1
+  have h2' : (⟨Matrix.sigmaCongruence σ P₂ Y₂.val, Y₂.property.sigmaCongruence hσ.involutive P₂⟩ :
       Matrix.hermitianAddSubgroup σ (Fin n)) =
-      ⟨Matrix.canonicalHermitianProj E n Y₁.1.rank,
-        Matrix.isSigmaHermitian_canonicalHermitianProj σ n Y₁.1.rank⟩ := Subtype.ext (hr ▸ h2)
+      ⟨Matrix.canonicalHermitianProj E n Y₁.val.rank,
+        Matrix.isSigmaHermitian_canonicalHermitianProj σ n Y₁.val.rank⟩ := Subtype.ext (hr ▸ h2)
   rw [← hermitianRankCharSum_sigmaCongruence hσ.involutive hP₁ i Y₁,
     ← hermitianRankCharSum_sigmaCongruence hσ.involutive hP₂ i Y₂, h1', h2']
 
@@ -551,16 +546,16 @@ theorem hermitianTotalChar_eq_mul_hermitianRankCharSum_one_add {n : ℕ} {σ : E
   · let f : (Fin n → E) → H := fun u ↦
       ⟨Matrix.rankOneHermitian σ u, Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩
     have hmaps : ((Finset.univ.erase (0 : Fin n → E) : Finset (Fin n → E)) : Set (Fin n → E)).MapsTo
-        f (Finset.univ.filter fun X : H ↦ X.1.rank = 1) := by
+        f (Finset.univ.filter fun X : H ↦ X.val.rank = 1) := by
       intro u hu
       simp only [Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_filter,
         f] at hu ⊢
       exact ⟨trivial, Matrix.rank_rankOneHermitian_of_ne_zero σ hu⟩
     rw [← Finset.sum_fiberwise_of_maps_to hmaps, Finset.mul_sum]
     refine Finset.sum_congr rfl fun X hX ↦ ?_
-    have hXr : X.1.rank = 1 := (Finset.mem_filter.mp hX).2
+    have hXr : X.val.rank = 1 := (Finset.mem_filter.mp hX).2
     have hfilt_eq : (Finset.univ.erase (0 : Fin n → E)).filter (fun u ↦ f u = X) =
-        Finset.univ.filter fun u : Fin n → E ↦ Matrix.rankOneHermitian σ u = X.1 := by
+        Finset.univ.filter fun u : Fin n → E ↦ Matrix.rankOneHermitian σ u = X.val := by
       ext u
       simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true, true_and, f,
         Subtype.ext_iff]
@@ -573,15 +568,15 @@ theorem hermitianTotalChar_eq_mul_hermitianRankCharSum_one_add {n : ℕ} {σ : E
       intro u hu
       have hfu : f u = X := (Finset.mem_filter.mp hu).2
       rw [← hfu, hermitianTraceBichar_rankOneHermitian]
-    have hcard : (Finset.univ.filter fun u : Fin n → E ↦ Matrix.rankOneHermitian σ u = X.1).card =
+    have hcard : (Finset.univ.filter fun u : Fin n → E ↦ Matrix.rankOneHermitian σ u = X.val).card =
         Matrix.fixedFieldCard σ + 1 := by
       rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-      exact card_rankOneHermitian_fiber hσ X.2 hXr
+      exact card_rankOneHermitian_fiber hσ X.property hXr
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul, hfilt_eq, hcard]
     push_cast; rfl
   · rw [Matrix.hermitianPointChar_apply]
-    have h0 : (⟨Matrix.hermitianFormEval σ A.1 (0 : Fin n → E),
-        Matrix.hermitianFormEval_mem_eqLocusField hσ.involutive A.2 0⟩ :
+    have h0 : (⟨Matrix.hermitianFormEval σ A.val (0 : Fin n → E),
+        Matrix.hermitianFormEval_mem_eqLocusField hσ.involutive A.property 0⟩ :
         σ.eqLocusField (RingHom.id E)) = 0 := by ext; simp
     rw [h0, AddChar.map_zero_eq_one]
 
@@ -589,7 +584,7 @@ theorem hermitianTotalChar_eq_mul_hermitianRankCharSum_one_add {n : ℕ} {σ : E
 -/
 theorem hermitianRankCharSum_one_eq_hermitianP1 {n : ℕ} {σ : E →+* E}
     (hσ : FiniteField.IsQuadraticInvolution σ) (Y : Matrix.hermitianAddSubgroup σ (Fin n)) :
-    hermitianRankCharSum 1 Y = (hermitianP1 (Matrix.fixedFieldCard σ : ℚ) n Y.1.rank : ℂ) := by
+    hermitianRankCharSum 1 Y = (hermitianP1 (Matrix.fixedFieldCard σ : ℚ) n Y.val.rank : ℂ) := by
   have h2 := hermitianTotalChar_eq_mul_hermitianRankCharSum_one_add hσ Y
   rw [Matrix.hermitianTotalChar_eq_neg_one_pow_mul_pow hσ Y, hermitianRankCharSum_zero] at h2
   have hq1 : ((Matrix.fixedFieldCard σ : ℂ) + 1) ≠ 0 := by
@@ -600,18 +595,18 @@ theorem hermitianRankCharSum_one_eq_hermitianP1 {n : ℕ} {σ : E →+* E}
   rw [hermitianP1_def]
   push_cast
   rw [mul_div_cancel₀ _ hq1]
-  have hpow : (-(Matrix.fixedFieldCard σ : ℂ)) ^ (2 * n - Y.1.rank) =
-      (-1 : ℂ) ^ Y.1.rank * (Matrix.fixedFieldCard σ : ℂ) ^ (2 * n - Y.1.rank) := by
-    have hle : Y.1.rank ≤ n := by simpa using Matrix.rank_le_width Y.1
+  have hpow : (-(Matrix.fixedFieldCard σ : ℂ)) ^ (2 * n - Y.val.rank) =
+      (-1 : ℂ) ^ Y.val.rank * (Matrix.fixedFieldCard σ : ℂ) ^ (2 * n - Y.val.rank) := by
+    have hle : Y.val.rank ≤ n := by simpa using Matrix.rank_le_width Y.val
     rw [neg_eq_neg_one_mul, mul_pow]
     congr 1
-    have hpar : (-1 : ℂ) ^ (2 * n - Y.1.rank) * (-1 : ℂ) ^ Y.1.rank = 1 := by
-      rw [← pow_add, Nat.sub_add_cancel (by omega : Y.1.rank ≤ 2 * n)]
+    have hpar : (-1 : ℂ) ^ (2 * n - Y.val.rank) * (-1 : ℂ) ^ Y.val.rank = 1 := by
+      rw [← pow_add, Nat.sub_add_cancel (by omega : Y.val.rank ≤ 2 * n)]
       exact Even.neg_one_pow ⟨n, by omega⟩
-    have hsq : (-1 : ℂ) ^ Y.1.rank * (-1 : ℂ) ^ Y.1.rank = 1 := by
+    have hsq : (-1 : ℂ) ^ Y.val.rank * (-1 : ℂ) ^ Y.val.rank = 1 := by
       rw [← pow_add]
-      exact Even.neg_one_pow ⟨Y.1.rank, rfl⟩
-    have hne : (-1 : ℂ) ^ Y.1.rank ≠ 0 := pow_ne_zero _ (by norm_num)
+      exact Even.neg_one_pow ⟨Y.val.rank, rfl⟩
+    have hne : (-1 : ℂ) ^ Y.val.rank ≠ 0 := pow_ne_zero _ (by norm_num)
     exact mul_right_cancel₀ hne (hpar.trans hsq.symm)
   rw [hpow]
   linear_combination -h2
@@ -743,6 +738,7 @@ private lemma rank_canonicalHermitianProj_add_rankOneHermitian {n k : ℕ} (hk :
           rintro _ ⟨w, rfl⟩
           refine ⟨M *ᵥ (w ∘ Sum.inl), ⟨w ∘ Sum.inl, rfl⟩, ?_⟩
           ext (i | i) <;> simp [L, Matrix.fromBlocks_mulVec]
+        rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin]
         exact (Submodule.finrank_mono hsub).trans (Submodule.finrank_map_le L _)
       · have hsub : M = (Matrix.fromBlocks M (0 : Matrix (Fin k) (Fin (n - k)) E)
             (0 : Matrix (Fin (n - k)) (Fin k) E) 0).submatrix Sum.inl Sum.inl := by ext i j; rfl
@@ -779,16 +775,16 @@ to the canonical projection $\mathrm{diag}(I_k, 0)$. -/
 private lemma card_rankOne_perturbations_reduce {n k : ℕ}
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
-    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.1.rank = k) (r : ℕ) :
+    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.val.rank = k) (r : ℕ) :
     (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = r).card =
+        R.val.rank = 1 ∧ (Z + R).val.rank = r).card =
       (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧
+        R.val.rank = 1 ∧
           (⟨Matrix.canonicalHermitianProj E n k,
-            Matrix.isSigmaHermitian_canonicalHermitianProj σ n k⟩ + R).1.rank = r).card := by
+            Matrix.isSigmaHermitian_canonicalHermitianProj σ n k⟩ + R).val.rank = r).card := by
   classical
   obtain ⟨P, hP, hcong⟩ :=
-    Matrix.exists_sigmaCongruence_eq_canonicalHermitianProj hσ.involutive hσ.ne_id Z.2
+    Matrix.exists_sigmaCongruence_eq_canonicalHermitianProj hσ.involutive hσ.ne_id Z.property
   rw [hZr] at hcong
   let e := sigmaCongruenceAddEquiv hσ.involutive hP
   let Z₀ : Matrix.hermitianAddSubgroup σ (Fin n) :=
@@ -797,19 +793,19 @@ private lemma card_rankOne_perturbations_reduce {n k : ℕ}
   refine Finset.card_bij (fun R _ ↦ e R) ?_ ?_ ?_
   · intro R hR
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hR ⊢
-    refine ⟨(Matrix.rank_sigmaCongruence_of_isUnit σ hP R.1).trans hR.1, ?_⟩
-    change (Z₀ + e R).1.rank = r
+    refine ⟨(Matrix.rank_sigmaCongruence_of_isUnit σ hP R.val).trans hR.1, ?_⟩
+    change (Z₀ + e R).val.rank = r
     rw [← heZ, ← map_add]
-    exact (Matrix.rank_sigmaCongruence_of_isUnit σ hP (Z + R).1).trans hR.2
+    exact (Matrix.rank_sigmaCongruence_of_isUnit σ hP (Z + R).val).trans hR.2
   · intro R₁ _ R₂ _ h; exact e.injective h
   · intro R' hR'
     refine ⟨e.symm R', ?_, e.apply_symm_apply R'⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hR' ⊢
-    have h1 := Matrix.rank_sigmaCongruence_of_isUnit σ hP (e.symm R').1
-    have h2 := Matrix.rank_sigmaCongruence_of_isUnit σ hP (Z + e.symm R').1
-    change (e (e.symm R')).1.rank = (e.symm R').1.rank at h1
+    have h1 := Matrix.rank_sigmaCongruence_of_isUnit σ hP (e.symm R').val
+    have h2 := Matrix.rank_sigmaCongruence_of_isUnit σ hP (Z + e.symm R').val
+    change (e (e.symm R')).val.rank = (e.symm R').val.rank at h1
     rw [e.apply_symm_apply] at h1
-    change (e (Z + e.symm R')).1.rank = (Z + e.symm R').1.rank at h2
+    change (e (Z + e.symm R')).val.rank = (Z + e.symm R').val.rank at h2
     rw [map_add, heZ, e.apply_symm_apply] at h2
     exact ⟨h1.symm.trans hR'.1, h2.symm.trans hR'.2⟩
 
@@ -822,7 +818,7 @@ private lemma mul_card_rankOne_filter {n : ℕ}
     (Pred : Matrix.hermitianAddSubgroup σ (Fin n) → Prop) [DecidablePred Pred] :
     (Matrix.fixedFieldCard σ + 1) *
         (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-          R.1.rank = 1 ∧ Pred R).card =
+          R.val.rank = 1 ∧ Pred R).card =
       Nat.card {u : Fin n → E // u ≠ 0 ∧
         Pred ⟨Matrix.rankOneHermitian σ u,
           Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩} := by
@@ -833,20 +829,20 @@ private lemma mul_card_rankOne_filter {n : ℕ}
     ⟨Matrix.rankOneHermitian σ u, Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩
   have hmaps : ((Finset.univ.filter fun u : Fin n → E ↦ u ≠ 0 ∧ Pred (f u)) : Set _).MapsTo f
       (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ Pred R) := by
+        R.val.rank = 1 ∧ Pred R) := by
     intro u hu
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
     exact ⟨Matrix.rank_rankOneHermitian_of_ne_zero σ hu.1, hu.2⟩
   rw [Finset.card_eq_sum_card_fiberwise hmaps]
   have hconst : ∀ R ∈ Finset.univ.filter (fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-      R.1.rank = 1 ∧ Pred R),
+      R.val.rank = 1 ∧ Pred R),
       ((Finset.univ.filter fun u : Fin n → E ↦ u ≠ 0 ∧ Pred (f u)).filter
         (fun u ↦ f u = R)).card = Matrix.fixedFieldCard σ + 1 := fun R hR ↦ by
-    have hR1 : R.1.rank = 1 := (Finset.mem_filter.mp hR).2.1
+    have hR1 : R.val.rank = 1 := (Finset.mem_filter.mp hR).2.1
     have hRP : Pred R := (Finset.mem_filter.mp hR).2.2
     have hfilt : (Finset.univ.filter fun u : Fin n → E ↦ u ≠ 0 ∧ Pred (f u)).filter
           (fun u ↦ f u = R) =
-        Finset.univ.filter fun u : Fin n → E ↦ Matrix.rankOneHermitian σ u = R.1 := by
+        Finset.univ.filter fun u : Fin n → E ↦ Matrix.rankOneHermitian σ u = R.val := by
       ext u
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, f, Subtype.ext_iff]
       refine ⟨fun h ↦ h.2, fun h ↦ ⟨⟨fun h0 ↦ ?_, ?_⟩, h⟩⟩
@@ -856,7 +852,7 @@ private lemma mul_card_rankOne_filter {n : ℕ}
       · convert hRP using 1
         exact Subtype.ext h
     rw [hfilt, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-    exact card_rankOneHermitian_fiber hσ R.2 hR1
+    exact card_rankOneHermitian_fiber hσ R.property hR1
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, smul_eq_mul, mul_comm]
 
 /-- Count of rank-$1$ Hermitian perturbations raising the rank of $Z$ from $k$ to $k + 1$:
@@ -864,9 +860,9 @@ equals $b_k = (q^{2n} - q^{2k}) / (q + 1)$. -/
 private lemma card_rankOne_perturbations_add_one {n k : ℕ} (hk : k ≤ n)
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
-    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.1.rank = k) :
+    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.val.rank = k) :
     ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = k + 1).card : ℚ) =
+        R.val.rank = 1 ∧ (Z + R).val.rank = k + 1).card : ℚ) =
       hermitianB (Matrix.fixedFieldCard σ : ℚ) n k := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
@@ -878,11 +874,11 @@ private lemma card_rankOne_perturbations_add_one {n k : ℕ} (hk : k ≤ n)
     ⟨Matrix.canonicalHermitianProj E n k, Matrix.isSigmaHermitian_canonicalHermitianProj σ n k⟩
   rw [card_rankOne_perturbations_reduce hσ Z hZr (k + 1), hermitianB_def, eq_div_iff hq1_ne,
     mul_comm]
-  have hmul := mul_card_rankOne_filter hσ (fun R ↦ (Z₀ + R).1.rank = k + 1)
+  have hmul := mul_card_rankOne_filter hσ (fun R ↦ (Z₀ + R).val.rank = k + 1)
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hmul
   have hvec_eq : (Finset.univ.filter fun u : Fin n → E ↦ u ≠ 0 ∧
         (Z₀ + ⟨Matrix.rankOneHermitian σ u,
-          Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩).1.rank = k + 1) =
+          Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩).val.rank = k + 1) =
       Finset.univ.filter fun u : Fin n → E ↦ ∃ i : Fin n, k ≤ (i : ℕ) ∧ u i ≠ 0 := by
     ext u
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -921,11 +917,11 @@ private lemma card_rankOne_perturbations_add_one {n k : ℕ} (hk : k ≤ n)
   rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, hE_card, ← pow_mul,
     hsupp_card] at hcomp
   have hmul' : (q + 1) * (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z₀ + R).1.rank = k + 1).card + q ^ (2 * k) = q ^ (2 * n) := by
+        R.val.rank = 1 ∧ (Z₀ + R).val.rank = k + 1).card + q ^ (2 * k) = q ^ (2 * n) := by
     rw [hmul, hvec_eq]; exact hcomp
   have hcast : ((q : ℚ) + 1) *
         ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-          R.1.rank = 1 ∧ (Z₀ + R).1.rank = k + 1).card : ℚ) + (q : ℚ) ^ (2 * k) =
+          R.val.rank = 1 ∧ (Z₀ + R).val.rank = k + 1).card : ℚ) + (q : ℚ) ^ (2 * k) =
       (q : ℚ) ^ (2 * n) := by exact_mod_cast hmul'
   linarith
 
@@ -934,9 +930,9 @@ private lemma card_rankOne_perturbations_add_one {n k : ℕ} (hk : k ≤ n)
 private lemma card_rankOne_perturbations_sub_one {n k : ℕ} (hk : k ≤ n)
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
-    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.1.rank = k) :
+    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.val.rank = k) :
     ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = k - 1 ∧ 1 ≤ k).card : ℚ) =
+        R.val.rank = 1 ∧ (Z + R).val.rank = k - 1 ∧ 1 ≤ k).card : ℚ) =
       hermitianC (Matrix.fixedFieldCard σ : ℚ) k := by
   classical
   let _ : Fintype E := Fintype.ofFinite E
@@ -948,17 +944,17 @@ private lemma card_rankOne_perturbations_sub_one {n k : ℕ} (hk : k ≤ n)
   · subst hk0; simp
   · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr hk0
     have hfilt_simp : (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-          R.1.rank = 1 ∧ (Z + R).1.rank = k - 1 ∧ 1 ≤ k) =
+          R.val.rank = 1 ∧ (Z + R).val.rank = k - 1 ∧ 1 ≤ k) =
         Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-          R.1.rank = 1 ∧ (Z + R).1.rank = k - 1 := by
+          R.val.rank = 1 ∧ (Z + R).val.rank = k - 1 := by
       ext R; simp [hk1]
     rw [hfilt_simp, card_rankOne_perturbations_reduce hσ Z hZr (k - 1), hermitianC_eq_pow_mul,
       eq_div_iff hq1_ne, mul_comm]
-    have hmul := mul_card_rankOne_filter hσ (fun R ↦ (Z₀ + R).1.rank = k - 1)
+    have hmul := mul_card_rankOne_filter hσ (fun R ↦ (Z₀ + R).val.rank = k - 1)
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hmul
     have hvec_eq : (Finset.univ.filter fun u : Fin n → E ↦ u ≠ 0 ∧
           (Z₀ + ⟨Matrix.rankOneHermitian σ u,
-            Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩).1.rank = k - 1) =
+            Matrix.isSigmaHermitian_rankOneHermitian hσ.involutive u⟩).val.rank = k - 1) =
         Finset.univ.filter fun u : Fin n → E ↦
           (∀ i : Fin n, k ≤ (i : ℕ) → u i = 0) ∧
           1 + ∑ i : Fin k, σ (u ⟨i.val, i.isLt.trans_le hk⟩) *
@@ -1021,16 +1017,16 @@ private lemma card_rankOne_perturbations_sub_one {n k : ℕ} (hk : k ≤ n)
       (Matrix.isSigmaHermitian_one σ) hnegOne_ne
     rw [Matrix.rank_one, Fintype.card_fin] at hfc
     have hmul_eq : (q + 1) * (Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-          R.1.rank = 1 ∧ (Z₀ + R).1.rank = k - 1).card =
+          R.val.rank = 1 ∧ (Z₀ + R).val.rank = k - 1).card =
         Matrix.hermitianFiberCount σ (1 : Matrix (Fin k) (Fin k) E) (negOneF : E) := by
       rw [hmul, hvec_eq, hvec_card]
     have hZ : ((q : ℤ) + 1) *
           ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-            R.1.rank = 1 ∧ (Z₀ + R).1.rank = k - 1).card : ℤ) =
+            R.val.rank = 1 ∧ (Z₀ + R).val.rank = k - 1).card : ℤ) =
         (q : ℤ) ^ (k - 1) * ((q : ℤ) ^ k - (-1 : ℤ) ^ k) := by
       have hcast : ((q : ℤ) + 1) *
           ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-            R.1.rank = 1 ∧ (Z₀ + R).1.rank = k - 1).card : ℤ) =
+            R.val.rank = 1 ∧ (Z₀ + R).val.rank = k - 1).card : ℤ) =
           (Matrix.hermitianFiberCount σ (1 : Matrix (Fin k) (Fin k) E) (negOneF : E) : ℤ) := by
         exact_mod_cast hmul_eq
       rw [hcast, hfc, (by omega : 2 * k - k - 1 = k - 1)]
@@ -1041,16 +1037,16 @@ equals $a_k = b_0 - b_k - c_k$. -/
 private lemma card_rankOne_perturbations_eq {n k : ℕ} (hk : k ≤ n)
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
-    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.1.rank = k) :
+    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.val.rank = k) :
     ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = k).card : ℚ) =
+        R.val.rank = 1 ∧ (Z + R).val.rank = k).card : ℚ) =
       hermitianA (Matrix.fixedFieldCard σ : ℚ) n k := by
   classical
   set q : ℕ := Matrix.fixedFieldCard σ
   have hB := card_rankOne_perturbations_add_one hk hσ Z hZr
   have hC := card_rankOne_perturbations_sub_one hk hσ Z hZr
   have htotal : ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-      R.1.rank = 1).card : ℚ) = hermitianB (q : ℚ) n 0 := by
+      R.val.rank = 1).card : ℚ) = hermitianB (q : ℚ) n 0 := by
     have h0 :=
       hermitianRankCharSum_one_eq_hermitianP1 hσ (0 : Matrix.hermitianAddSubgroup σ (Fin n))
     rw [hermitianRankCharSum_eq_sum] at h0
@@ -1058,13 +1054,13 @@ private lemma card_rankOne_perturbations_eq {n k : ℕ} (hk : k ≤ n)
       ZeroMemClass.coe_zero, Matrix.rank_zero, hermitianP1_zero] at h0
     rw [hermitianB_zero_right]
     exact_mod_cast h0
-  let S1 := Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦ R.1.rank = 1
+  let S1 := Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦ R.val.rank = 1
   let Sp := Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-    R.1.rank = 1 ∧ (Z + R).1.rank = k + 1
+    R.val.rank = 1 ∧ (Z + R).val.rank = k + 1
   let Sm := Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-    R.1.rank = 1 ∧ (Z + R).1.rank = k - 1 ∧ 1 ≤ k
+    R.val.rank = 1 ∧ (Z + R).val.rank = k - 1 ∧ 1 ≤ k
   let Se := Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-    R.1.rank = 1 ∧ (Z + R).1.rank = k
+    R.val.rank = 1 ∧ (Z + R).val.rank = k
   have hdisj_pm : Disjoint Sp Sm := by
     rw [Finset.disjoint_left]
     intro R h1 h2
@@ -1083,17 +1079,17 @@ private lemma card_rankOne_perturbations_eq {n k : ℕ} (hk : k ≤ n)
     simp only [S1, Sp, Sm, Se, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
     · intro hR1
-      have hup : (Z + R).1.rank ≤ k + 1 := by
-        have h1 : (Z.1 + R.1).rank ≤ Z.1.rank + R.1.rank := Matrix.rank_add_le Z.1 R.1
-        change (Z.1 + R.1).rank ≤ k + 1; omega
-      have hlo : k ≤ (Z + R).1.rank + 1 := by
-        have hsub : Z.1 = (Z.1 + R.1) + (-R.1) := by abel
-        have h1 := Matrix.rank_add_le (Z.1 + R.1) (-R.1)
+      have hup : (Z + R).val.rank ≤ k + 1 := by
+        have h1 : (Z.val + R.val).rank ≤ Z.val.rank + R.val.rank := Matrix.rank_add_le Z.val R.val
+        change (Z.val + R.val).rank ≤ k + 1; omega
+      have hlo : k ≤ (Z + R).val.rank + 1 := by
+        have hsub : Z.val = (Z.val + R.val) + (-R.val) := by abel
+        have h1 := Matrix.rank_add_le (Z.val + R.val) (-R.val)
         rw [← hsub, Matrix.rank_neg] at h1
-        change k ≤ (Z.1 + R.1).rank + 1; omega
-      by_cases h1 : (Z + R).1.rank = k + 1
+        change k ≤ (Z.val + R.val).rank + 1; omega
+      by_cases h1 : (Z + R).val.rank = k + 1
       · exact Or.inl (Or.inl ⟨hR1, h1⟩)
-      · by_cases h2 : (Z + R).1.rank = k
+      · by_cases h2 : (Z + R).val.rank = k
         · exact Or.inr ⟨hR1, h2⟩
         · exact Or.inl (Or.inr ⟨hR1, by omega, by omega⟩)
     · rintro ((h | h) | h) <;> exact h.1
@@ -1109,15 +1105,15 @@ the rank of a rank-$k$ Hermitian matrix $Z \in H_n(E, \sigma)$. -/
 private lemma card_rankOne_perturbations {n k : ℕ} (hk : k ≤ n)
     {σ : E →+* E} (hσ : FiniteField.IsQuadraticInvolution σ)
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
-    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.1.rank = k) :
+    (Z : Matrix.hermitianAddSubgroup σ (Fin n)) (hZr : Z.val.rank = k) :
     ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = k + 1).card : ℚ) =
+        R.val.rank = 1 ∧ (Z + R).val.rank = k + 1).card : ℚ) =
       hermitianB (Matrix.fixedFieldCard σ : ℚ) n k ∧
     ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = k - 1 ∧ 1 ≤ k).card : ℚ) =
+        R.val.rank = 1 ∧ (Z + R).val.rank = k - 1 ∧ 1 ≤ k).card : ℚ) =
       hermitianC (Matrix.fixedFieldCard σ : ℚ) k ∧
     ((Finset.univ.filter fun R : Matrix.hermitianAddSubgroup σ (Fin n) ↦
-        R.1.rank = 1 ∧ (Z + R).1.rank = k).card : ℚ) =
+        R.val.rank = 1 ∧ (Z + R).val.rank = k).card : ℚ) =
       hermitianA (Matrix.fixedFieldCard σ : ℚ) n k :=
   ⟨card_rankOne_perturbations_add_one hk hσ Z hZr,
     card_rankOne_perturbations_sub_one hk hσ Z hZr,
@@ -1140,10 +1136,10 @@ theorem hermitianRankCharSum_three_term_recurrence {n k : ℕ} (hk1 : 1 ≤ k) (
   let H := Matrix.hermitianAddSubgroup σ (Fin n)
   let _ : Fintype H := Fintype.ofFinite H
   simp_rw [hermitianRankCharSum_eq_sum]
-  let S1 := Finset.univ.filter fun R : H ↦ R.1.rank = 1
-  let Sk := Finset.univ.filter fun X : H ↦ X.1.rank = k
+  let S1 := Finset.univ.filter fun R : H ↦ R.val.rank = 1
+  let Sk := Finset.univ.filter fun X : H ↦ X.val.rank = k
   have hlhs : (∑ R ∈ S1, hermitianTraceBichar R Y) * (∑ X ∈ Sk, hermitianTraceBichar X Y) =
-      ∑ Z : H, (((S1.filter fun R ↦ (Z - R).1.rank = k).card : ℂ) *
+      ∑ Z : H, (((S1.filter fun R ↦ (Z - R).val.rank = k).card : ℂ) *
         hermitianTraceBichar Z Y) := by
     rw [Finset.sum_mul]
     simp_rw [Finset.mul_sum, ← hermitianTraceBichar_add_left]
@@ -1176,76 +1172,78 @@ theorem hermitianRankCharSum_three_term_recurrence {n k : ℕ} (hk1 : 1 ≤ k) (
         exact ⟨hR.1, hR.2⟩)
   rw [hlhs]
   have hcount : ∀ Z : H,
-      ((S1.filter fun R ↦ (Z - R).1.rank = k).card : ℂ) =
-        if Z.1.rank = k + 1 then (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 1) : ℂ)
-        else if Z.1.rank = k then (hermitianA (Matrix.fixedFieldCard σ : ℚ) n k : ℂ)
-        else if Z.1.rank = k - 1 then (hermitianB (Matrix.fixedFieldCard σ : ℚ) n (k - 1) : ℂ)
+      ((S1.filter fun R ↦ (Z - R).val.rank = k).card : ℂ) =
+        if Z.val.rank = k + 1 then (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 1) : ℂ)
+        else if Z.val.rank = k then (hermitianA (Matrix.fixedFieldCard σ : ℚ) n k : ℂ)
+        else if Z.val.rank = k - 1 then (hermitianB (Matrix.fixedFieldCard σ : ℚ) n (k - 1) : ℂ)
         else 0 := fun Z ↦ by
-    have hneg_bij : (S1.filter fun R ↦ (Z - R).1.rank = k).card =
-        (Finset.univ.filter fun R : H ↦ R.1.rank = 1 ∧ (Z + R).1.rank = k).card := by
+    have hneg_bij : (S1.filter fun R ↦ (Z - R).val.rank = k).card =
+        (Finset.univ.filter fun R : H ↦ R.val.rank = 1 ∧ (Z + R).val.rank = k).card := by
       refine Finset.card_bij (fun R _ ↦ -R) ?_ ?_ ?_
       · intro R hR
         simp only [Finset.mem_filter, S1, Finset.mem_univ, true_and] at hR ⊢
-        exact ⟨by simpa using (Matrix.rank_neg R.1).trans hR.1,
+        exact ⟨by simpa using (Matrix.rank_neg R.val).trans hR.1,
           by simpa [sub_eq_add_neg] using hR.2⟩
       · intro R₁ _ R₂ _ h; exact neg_injective h
       · intro R hR
         refine ⟨-R, ?_, neg_neg R⟩
         simp only [Finset.mem_filter, S1, Finset.mem_univ, true_and] at hR ⊢
-        exact ⟨by simpa using (Matrix.rank_neg R.1).trans hR.1,
+        exact ⟨by simpa using (Matrix.rank_neg R.val).trans hR.1,
           by simpa [sub_neg_eq_add] using hR.2⟩
     rw [hneg_bij]
-    by_cases h1 : Z.1.rank = k + 1
+    by_cases h1 : Z.val.rank = k + 1
     · rw [ite_eq_left h1]
       have hcnt := (card_rankOne_perturbations hkn hσ Z h1).2.1
-      have hfilt : (Finset.univ.filter fun R : H ↦ R.1.rank = 1 ∧ (Z + R).1.rank = k) =
+      have hfilt : (Finset.univ.filter fun R : H ↦ R.val.rank = 1 ∧ (Z + R).val.rank = k) =
           Finset.univ.filter fun R : H ↦
-            R.1.rank = 1 ∧ (Z + R).1.rank = (k + 1) - 1 ∧ 1 ≤ k + 1 := by
+            R.val.rank = 1 ∧ (Z + R).val.rank = (k + 1) - 1 ∧ 1 ≤ k + 1 := by
         ext R; simp
       rw [hfilt]
       exact_mod_cast hcnt
     · rw [ite_eq_right h1]
-      by_cases h2 : Z.1.rank = k
+      by_cases h2 : Z.val.rank = k
       · rw [ite_eq_left h2]
         exact_mod_cast (card_rankOne_perturbations (by omega) hσ Z h2).2.2
       · rw [ite_eq_right h2]
-        by_cases h3 : Z.1.rank = k - 1
+        by_cases h3 : Z.val.rank = k - 1
         · rw [ite_eq_left h3]
           have hcnt := (card_rankOne_perturbations (by omega : k - 1 ≤ n) hσ Z h3).1
           rw [(by omega : k - 1 + 1 = k)] at hcnt
           exact_mod_cast hcnt
         · rw [ite_eq_right h3]
-          have hemp : (Finset.univ.filter fun R : H ↦ R.1.rank = 1 ∧ (Z + R).1.rank = k) = ∅ := by
+          have hemp : (Finset.univ.filter fun R : H ↦ R.val.rank = 1 ∧
+              (Z + R).val.rank = k) = ∅ := by
             rw [Finset.filter_eq_empty_iff]
             intro R _ ⟨hR1, hZR⟩
-            have hup : (Z.1 + R.1).rank ≤ Z.1.rank + R.1.rank := Matrix.rank_add_le Z.1 R.1
-            have hlo : Z.1.rank ≤ (Z.1 + R.1).rank + R.1.rank := by
-              have hsub : Z.1 = (Z.1 + R.1) + (-R.1) := by abel
-              have hle := Matrix.rank_add_le (Z.1 + R.1) (-R.1)
+            have hup : (Z.val + R.val).rank ≤ Z.val.rank + R.val.rank :=
+                Matrix.rank_add_le Z.val R.val
+            have hlo : Z.val.rank ≤ (Z.val + R.val).rank + R.val.rank := by
+              have hsub : Z.val = (Z.val + R.val) + (-R.val) := by abel
+              have hle := Matrix.rank_add_le (Z.val + R.val) (-R.val)
               rw [← hsub, Matrix.rank_neg] at hle
               exact hle
-            change (Z.1 + R.1).rank = k at hZR
+            change (Z.val + R.val).rank = k at hZR
             omega
           rw [hemp, Finset.card_empty, Nat.cast_zero]
   simp_rw [hcount]
   have hsplit : ∀ Z : H,
-      (if Z.1.rank = k + 1 then (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 1) : ℂ)
-        else if Z.1.rank = k then (hermitianA (Matrix.fixedFieldCard σ : ℚ) n k : ℂ)
-        else if Z.1.rank = k - 1 then (hermitianB (Matrix.fixedFieldCard σ : ℚ) n (k - 1) : ℂ)
+      (if Z.val.rank = k + 1 then (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 1) : ℂ)
+        else if Z.val.rank = k then (hermitianA (Matrix.fixedFieldCard σ : ℚ) n k : ℂ)
+        else if Z.val.rank = k - 1 then (hermitianB (Matrix.fixedFieldCard σ : ℚ) n (k - 1) : ℂ)
         else 0) * hermitianTraceBichar Z Y =
-      (if Z.1.rank = k + 1 then (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 1) : ℂ) *
+      (if Z.val.rank = k + 1 then (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 1) : ℂ) *
           hermitianTraceBichar Z Y else 0) +
-      (if Z.1.rank = k then (hermitianA (Matrix.fixedFieldCard σ : ℚ) n k : ℂ) *
+      (if Z.val.rank = k then (hermitianA (Matrix.fixedFieldCard σ : ℚ) n k : ℂ) *
           hermitianTraceBichar Z Y else 0) +
-      (if Z.1.rank = k - 1 then (hermitianB (Matrix.fixedFieldCard σ : ℚ) n (k - 1) : ℂ) *
+      (if Z.val.rank = k - 1 then (hermitianB (Matrix.fixedFieldCard σ : ℚ) n (k - 1) : ℂ) *
           hermitianTraceBichar Z Y else 0) := fun Z ↦ by
-    by_cases h1 : Z.1.rank = k + 1
-    · rw [ite_eq_left h1, ite_eq_left h1, ite_eq_right (by omega : Z.1.rank ≠ k),
-        ite_eq_right (by omega : Z.1.rank ≠ k - 1), add_zero, add_zero]
-    · by_cases h2 : Z.1.rank = k
+    by_cases h1 : Z.val.rank = k + 1
+    · rw [ite_eq_left h1, ite_eq_left h1, ite_eq_right (by omega : Z.val.rank ≠ k),
+        ite_eq_right (by omega : Z.val.rank ≠ k - 1), add_zero, add_zero]
+    · by_cases h2 : Z.val.rank = k
       · rw [ite_eq_right h1, ite_eq_left h2, ite_eq_right h1, ite_eq_left h2,
-          ite_eq_right (by omega : Z.1.rank ≠ k - 1), zero_add, add_zero]
-      · by_cases h3 : Z.1.rank = k - 1
+          ite_eq_right (by omega : Z.val.rank ≠ k - 1), zero_add, add_zero]
+      · by_cases h3 : Z.val.rank = k - 1
         · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_left h3, ite_eq_right h1, ite_eq_right h2,
             ite_eq_left h3, zero_add, zero_add]
         · rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h1, ite_eq_right h2,
@@ -1257,7 +1255,7 @@ theorem hermitianRankCharSum_three_term_recurrence {n k : ℕ} (hk1 : 1 ≤ k) (
 $P_k(Y) = \mathrm{hermitianP}(q, n, k, \mathrm{rank}(Y))$. -/
 theorem hermitianRankCharSum_eq_hermitianP {n k : ℕ} (hk : k ≤ n) {σ : E →+* E}
     (hσ : FiniteField.IsQuadraticInvolution σ) (Y : Matrix.hermitianAddSubgroup σ (Fin n)) :
-    hermitianRankCharSum k Y = (hermitianP (Matrix.fixedFieldCard σ : ℚ) n k Y.1.rank : ℂ) := by
+    hermitianRankCharSum k Y = (hermitianP (Matrix.fixedFieldCard σ : ℚ) n k Y.val.rank : ℂ) := by
   have hq2 : 2 ≤ Matrix.fixedFieldCard σ :=
     FiniteField.IsQuadraticInvolution.one_lt_natCard_eqLocusField (σ := σ)
   induction k using Nat.twoStepInduction with
@@ -1270,15 +1268,15 @@ theorem hermitianRankCharSum_eq_hermitianP {n k : ℕ} (hk : k ≤ n) {σ : E �
     simp only [Nat.add_sub_cancel] at hrec1
     rw [hermitianRankCharSum_one_eq_hermitianP1 hσ Y, ih1 (by omega), ih0 (by omega)] at hrec1
     have hrec2 := hermitianP1_mul_hermitianP (q := Matrix.fixedFieldCard σ) (n := n)
-      (k := k + 1) (j := Y.1.rank) hq2 (by omega)
-    have hrec2C : (hermitianP1 (Matrix.fixedFieldCard σ : ℚ) n Y.1.rank : ℂ) *
-          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n (k + 1) Y.1.rank : ℂ) =
+      (k := k + 1) (j := Y.val.rank) hq2 (by omega)
+    have hrec2C : (hermitianP1 (Matrix.fixedFieldCard σ : ℚ) n Y.val.rank : ℂ) *
+          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n (k + 1) Y.val.rank : ℂ) =
         (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 2) : ℂ) *
-          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n (k + 2) Y.1.rank : ℂ) +
+          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n (k + 2) Y.val.rank : ℂ) +
         (hermitianA (Matrix.fixedFieldCard σ : ℚ) n (k + 1) : ℂ) *
-          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n (k + 1) Y.1.rank : ℂ) +
+          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n (k + 1) Y.val.rank : ℂ) +
         (hermitianB (Matrix.fixedFieldCard σ : ℚ) n k : ℂ) *
-          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n k Y.1.rank : ℂ) := by
+          (hermitianP (Matrix.fixedFieldCard σ : ℚ) n k Y.val.rank : ℂ) := by
       exact_mod_cast hrec2
     have hc_ne : (hermitianC (Matrix.fixedFieldCard σ : ℚ) (k + 2) : ℂ) ≠ 0 := by
       exact_mod_cast (hermitianC_pos hq2 (by omega : 1 ≤ k + 2)).ne'
@@ -1290,8 +1288,8 @@ $H_n(E, \sigma)$ equals `hermitianValency (Matrix.fixedFieldCard σ) n k` for ev
 theorem card_hermitianRankClass_eq_hermitianValency {n k : ℕ} (hk : k ≤ n) {σ : E →+* E}
     (hσ : FiniteField.IsQuadraticInvolution σ)
     [Fintype (Matrix.hermitianAddSubgroup σ (Fin n))]
-    [DecidablePred fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.1.rank = k] :
-    ((Finset.univ.filter fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.1.rank = k).card : ℚ) =
+    [DecidablePred fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.val.rank = k] :
+    ((Finset.univ.filter fun X : Matrix.hermitianAddSubgroup σ (Fin n) ↦ X.val.rank = k).card : ℚ) =
       hermitianValency (Matrix.fixedFieldCard σ : ℚ) n k := by
   have hq2 : 2 ≤ Matrix.fixedFieldCard σ :=
     FiniteField.IsQuadraticInvolution.one_lt_natCard_eqLocusField (σ := σ)

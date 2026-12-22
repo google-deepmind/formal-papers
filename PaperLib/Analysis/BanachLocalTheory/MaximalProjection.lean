@@ -48,6 +48,12 @@ projection constants `NormedSpace.maxRelProjConst` ($\lambda(r, n)$) and
   Kadec–Snobar upper bound `λ(r) ≤ √r`, unit lower bounds, exact evaluations `λ(r, r) = 1`,
   `λ(1, n) = 1`, `λ(1) = 1`, and concrete planar witnesses (`λ(1, 2) = 1` and a `2`-dimensional
   hyperplane in `PiLp ∞ (fun _ : Fin 3 ↦ ℝ)` with relative projection constant `≥ 4 / 3 > 1`).
+
+## References
+
+* Hitesh Kumar, Bojan Mohar, Seyed Ahmad Mojallal, Shivaramakrishna Pragada, *Stability of
+  maximal relative projection constants*, arXiv:2609.03200 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -176,9 +182,9 @@ theorem exists_linearIsometry_lp_nat_top {𝕜 E : Type*} [RCLike 𝕜]
   have hc_D : Countable D := hD_count.to_subtype
   have hne_D : Nonempty D := hD_ne.to_subtype
   obtain ⟨φ, hφ_surj⟩ := exists_surjective_nat D
-  let f : ℕ → StrongDual 𝕜 E := fun n ↦ ((φ n).1 : StrongDual 𝕜 E)
+  let f : ℕ → StrongDual 𝕜 E := fun n ↦ ((φ n).val : StrongDual 𝕜 E)
   have hf_norm : ∀ n : ℕ, ‖f n‖ ≤ 1 :=
-    fun n ↦ mem_closedBall_zero_iff.1 (φ n).1.2
+    fun n ↦ mem_closedBall_zero_iff.1 (φ n).val.property
   have hmem : ∀ x : E, Memℓp (fun n ↦ f n x) ∞ := by
     intro x
     refine memℓp_infty ⟨‖x‖, ?_⟩
@@ -202,7 +208,7 @@ theorem exists_linearIsometry_lp_nat_top {𝕜 E : Type*} [RCLike 𝕜]
     obtain ⟨n, hn⟩ := hφ_surj ⟨d, hd⟩
     have hdist : ‖g - f n‖ < ε := by
       have hfn_eq : f n = (d : StrongDual 𝕜 E) :=
-        congrArg (fun z : D ↦ (z.1 : StrongDual 𝕜 E)) hn
+        congrArg (fun z : D ↦ (z.val : StrongDual 𝕜 E)) hn
       rw [hfn_eq, ← dist_eq_norm]
       exact hdg
     have hgx_norm : ‖g x‖ = ‖x‖ := by
@@ -281,7 +287,7 @@ theorem projectionConstant_eq_relativeProjectionConstant_lp_nat_top {E : Type v}
     have hrange : LinearMap.range j.toLinearMap = M.map U.toLinearEquiv.toLinearMap := by
       ext x
       simp only [LinearMap.mem_range, LinearIsometry.coe_toLinearMap, Submodule.mem_map,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, M]
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, M]
       constructor
       · rintro ⟨e, rfl⟩
         exact ⟨T e, ⟨e, rfl⟩, rfl⟩
@@ -530,7 +536,7 @@ private theorem exists_fin_coord_truncation_distortion (r : ℕ) (E : Type)
   let n : ℕ := max r (F.sup id + 1)
   have hrn : r ≤ n := le_max_left _ _
   let π : lp (fun _ : ℕ ↦ ℝ) ∞ →ₗ[ℝ] PiLp ∞ (fun _ : Fin n ↦ ℝ) :=
-    { toFun := fun u ↦ WithLp.toLp ∞ (fun i : Fin n ↦ u i.1)
+    { toFun := fun u ↦ WithLp.toLp ∞ (fun i : Fin n ↦ u i.val)
       map_add' := fun u v ↦ by ext i; rfl
       map_smul' := fun c u ↦ by ext i; rfl }
   have hπ_norm : ∀ u : lp (fun _ : ℕ ↦ ℝ) ∞, ‖π u‖ ≤ ‖u‖ := by
@@ -538,7 +544,7 @@ private theorem exists_fin_coord_truncation_distortion (r : ℕ) (E : Type)
     rw [PiLp.norm_eq_ciSup]
     rcases isEmpty_or_nonempty (Fin n) with _ | _
     · simp [norm_nonneg u]
-    · exact ciSup_le fun i ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero u i.1
+    · exact ciSup_le fun i ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero u i.val
   let πL : lp (fun _ : ℕ ↦ ℝ) ∞ →L[ℝ] PiLp ∞ (fun _ : Fin n ↦ ℝ) :=
     π.mkContinuous 1 fun u ↦ by simpa using hπ_norm u
   have hπL_norm : ‖πL‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one _
@@ -682,7 +688,7 @@ private theorem exists_submodule_piLp_top_projectionConstant_le_add {r : ℕ}
 /-- **Monotone limit characterization of `maxProjConst`.** For every `r ≥ 1`, `maxProjConst r` is
 the least upper bound of `{maxRelProjConst r n | n ≥ r}`. -/
 theorem isLUB_maxRelProjConst {r : ℕ} (hr : 1 ≤ r) :
-    IsLUB ((fun n : {n : ℕ // r ≤ n} ↦ maxRelProjConst r n.1) '' Set.univ) (maxProjConst r) := by
+    IsLUB ((fun n : {n : ℕ // r ≤ n} ↦ maxRelProjConst r n.val) '' Set.univ) (maxProjConst r) := by
   refine ⟨?_, ?_⟩
   · rintro _ ⟨⟨n, hn⟩, -, rfl⟩
     exact maxRelProjConst_le_maxProjConst hn
@@ -703,10 +709,10 @@ theorem isLUB_maxRelProjConst {r : ℕ} (hr : 1 ≤ r) :
 
 /-- For every `r ≥ 1`, `maxProjConst r` is the supremum of `maxRelProjConst r n` over `n ≥ r`. -/
 theorem iSup_maxRelProjConst_eq_maxProjConst {r : ℕ} (hr : 1 ≤ r) :
-    (⨆ n : {n : ℕ // r ≤ n}, maxRelProjConst r n.1) = maxProjConst r := by
+    (⨆ n : {n : ℕ // r ≤ n}, maxRelProjConst r n.val) = maxProjConst r := by
   have hLUB := isLUB_maxRelProjConst hr
   rw [Set.image_univ] at hLUB
-  exact hLUB.ciSup_eq
+  exact hLUB.iSup_eq
 
 /-- **Kadec–Snobar universal bound on `maxProjConst`.** For every `r : ℕ`, `maxProjConst r ≤ √r`. -/
 theorem maxProjConst_le_sqrt (r : ℕ) : maxProjConst r ≤ √r := by
@@ -816,17 +822,17 @@ theorem exists_subspace_piLp_top_fin_three_one_lt :
       exact le_ciSup_of_le (Finite.bddAbove_range _) 0 (by norm_num [v₂])
     have hdiff01 : v₀ - v₁ ∈ Y := by rw [hmem]; norm_num [v₀, v₁]
     have hdiff02 : v₀ - v₂ ∈ Y := by rw [hmem]; norm_num [v₀, v₂]
-    have hP01 : (P v₀).1 - (P v₁).1 = v₀ - v₁ := by
+    have hP01 : (P v₀).val - (P v₁).val = v₀ - v₁ := by
       have h := congrArg Subtype.val (hP ⟨v₀ - v₁, hdiff01⟩)
       rwa [map_sub, Submodule.coe_sub] at h
-    have hP02 : (P v₀).1 - (P v₂).1 = v₀ - v₂ := by
+    have hP02 : (P v₀).val - (P v₂).val = v₀ - v₂ := by
       have h := congrArg Subtype.val (hP ⟨v₀ - v₂, hdiff02⟩)
       rwa [map_sub, Submodule.coe_sub] at h
-    set u₀ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := (P v₀).1
-    set u₁ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := (P v₁).1
-    set u₂ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := (P v₂).1
+    set u₀ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := (P v₀).val
+    set u₁ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := (P v₁).val
+    set u₂ : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) := (P v₂).val
     set a := u₀.ofLp 0; set b := u₀.ofLp 1; set c := u₀.ofLp 2
-    have habc : a + b + c = 0 := (hmem u₀).1 (P v₀).2
+    have habc : a + b + c = 0 := (hmem u₀).1 (P v₀).property
     have hu₁1 : u₁.ofLp 1 = b - 2 := by
       have h := congrArg (fun z : PiLp ∞ (fun _ : Fin 3 ↦ ℝ) ↦ z.ofLp 1) hP01
       change b - u₁.ofLp 1 = 1 - (-1) at h

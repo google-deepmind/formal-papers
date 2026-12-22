@@ -39,6 +39,11 @@ of finite **Aztec diamond pyramids** `AD_k` over arbitrary commutative semirings
   `Combinatorics.aztecGenFun4_zero`, `Combinatorics.aztecGenFun2_zero`,
   `Combinatorics.aztecGenFun4_one`, and `Combinatorics.aztecGenFun2_one`: 2-color and 4-color Aztec
   diamond pyramid generating functions, functoriality, variable folding, and base evaluations.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -49,31 +54,31 @@ namespace AztecPyramidPartition
 
 /-- Number of removed white stones in the 4-color grading (even-layer stones at even height). -/
 def whiteRemovedCount {k : ℕ} (P : AztecPyramidPartition k) : ℕ :=
-  (P.evenRemoved.filter fun s ↦ Even s.1.1.1).card
+  (P.evenRemoved.filter fun s ↦ Even s.1.1.val).card
 
 theorem whiteRemovedCount_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.whiteRemovedCount = (P.evenRemoved.filter fun s ↦ Even s.1.1.1).card := by rfl
+    P.whiteRemovedCount = (P.evenRemoved.filter fun s ↦ Even s.1.1.val).card := by rfl
 
 /-- Number of removed yellow stones in the 4-color grading (even-layer stones at odd height). -/
 def yellowRemovedCount {k : ℕ} (P : AztecPyramidPartition k) : ℕ :=
-  (P.evenRemoved.filter fun s ↦ Odd s.1.1.1).card
+  (P.evenRemoved.filter fun s ↦ Odd s.1.1.val).card
 
 theorem yellowRemovedCount_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.yellowRemovedCount = (P.evenRemoved.filter fun s ↦ Odd s.1.1.1).card := by rfl
+    P.yellowRemovedCount = (P.evenRemoved.filter fun s ↦ Odd s.1.1.val).card := by rfl
 
 /-- Number of removed black stones in the 4-color grading (odd-layer stones at even height). -/
 def blackRemovedCount {k : ℕ} (P : AztecPyramidPartition k) : ℕ :=
-  (P.oddRemoved.filter fun s ↦ Even s.1.1).card
+  (P.oddRemoved.filter fun s ↦ Even s.1.val).card
 
 theorem blackRemovedCount_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.blackRemovedCount = (P.oddRemoved.filter fun s ↦ Even s.1.1).card := by rfl
+    P.blackRemovedCount = (P.oddRemoved.filter fun s ↦ Even s.1.val).card := by rfl
 
 /-- Number of removed blue stones in the 4-color grading (odd-layer stones at odd height). -/
 def blueRemovedCount {k : ℕ} (P : AztecPyramidPartition k) : ℕ :=
-  (P.oddRemoved.filter fun s ↦ Odd s.1.1).card
+  (P.oddRemoved.filter fun s ↦ Odd s.1.val).card
 
 theorem blueRemovedCount_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.blueRemovedCount = (P.oddRemoved.filter fun s ↦ Odd s.1.1).card := by rfl
+    P.blueRemovedCount = (P.oddRemoved.filter fun s ↦ Odd s.1.val).card := by rfl
 
 @[simp, grind =]
 theorem empty_whiteRemovedCount (k : ℕ) : (empty k).whiteRemovedCount = 0 := by
@@ -105,8 +110,8 @@ theorem blackRemovedCount_add_blueRemovedCount {k : ℕ} (P : AztecPyramidPartit
 
 private lemma evenRemoved_filter_height_card_eq_simplex {k : ℕ} (P : AztecPyramidPartition k)
     (p : ℕ → Prop) [DecidablePred p] :
-    (P.evenRemoved.filter fun s ↦ p s.1.1.1).card =
-      ((simplexEquiv k P).1.1.filter fun t ↦ p (heightOfSimplex t.val)).card := by
+    (P.evenRemoved.filter fun s ↦ p s.1.1.val).card =
+      ((simplexEquiv k P).val.1.filter fun t ↦ p (heightOfSimplex t.val)).card := by
   refine Finset.card_bij (fun s _ ↦ aztecEvenSimplexEquiv k s) ?_
     (fun _ _ _ _ h ↦ (aztecEvenSimplexEquiv k).injective h) ?_
   · intro s hs; rcases Finset.mem_filter.mp hs with ⟨hsE, hps⟩
@@ -122,8 +127,8 @@ private lemma evenRemoved_filter_height_card_eq_simplex {k : ℕ} (P : AztecPyra
 
 private lemma oddRemoved_filter_height_card_eq_simplex {k : ℕ} (P : AztecPyramidPartition k)
     (p : ℕ → Prop) [DecidablePred p] :
-    (P.oddRemoved.filter fun s ↦ p s.1.1).card =
-      ((simplexEquiv k P).1.2.filter fun t ↦ p (heightOfSimplex t.val)).card := by
+    (P.oddRemoved.filter fun s ↦ p s.1.val).card =
+      ((simplexEquiv k P).val.2.filter fun t ↦ p (heightOfSimplex t.val)).card := by
   refine Finset.card_bij (fun s _ ↦ aztecOddSimplexEquiv k s) ?_
     (fun _ _ _ _ h ↦ (aztecOddSimplexEquiv k).injective h) ?_
   · intro s hs; rcases Finset.mem_filter.mp hs with ⟨hsO, hps⟩
@@ -140,33 +145,35 @@ private lemma oddRemoved_filter_height_card_eq_simplex {k : ℕ} (P : AztecPyram
 /-- Simplex-coordinate expression for `whiteRemovedCount` (even-height triples in `X`). -/
 theorem whiteRemovedCount_eq_card_simplex {k : ℕ} (P : AztecPyramidPartition k) :
     P.whiteRemovedCount =
-      ((simplexEquiv k P).1.1.filter fun t ↦ Even (heightOfSimplex t.val)).card := by
+      ((simplexEquiv k P).val.1.filter fun t ↦ Even (heightOfSimplex t.val)).card := by
   rw [whiteRemovedCount_def]; exact evenRemoved_filter_height_card_eq_simplex P Even
 
 /-- Simplex-coordinate expression for `yellowRemovedCount` (odd-height triples in `X`). -/
 theorem yellowRemovedCount_eq_card_simplex {k : ℕ} (P : AztecPyramidPartition k) :
     P.yellowRemovedCount =
-      ((simplexEquiv k P).1.1.filter fun t ↦ Odd (heightOfSimplex t.val)).card := by
+      ((simplexEquiv k P).val.1.filter fun t ↦ Odd (heightOfSimplex t.val)).card := by
   rw [yellowRemovedCount_def]; exact evenRemoved_filter_height_card_eq_simplex P Odd
 
 /-- Simplex-coordinate expression for `blackRemovedCount` (even-height triples in `Y`). -/
 theorem blackRemovedCount_eq_card_simplex {k : ℕ} (P : AztecPyramidPartition k) :
     P.blackRemovedCount =
-      ((simplexEquiv k P).1.2.filter fun t ↦ Even (heightOfSimplex t.val)).card := by
+      ((simplexEquiv k P).val.2.filter fun t ↦ Even (heightOfSimplex t.val)).card := by
   rw [blackRemovedCount_def]; exact oddRemoved_filter_height_card_eq_simplex P Even
 
 /-- Simplex-coordinate expression for `blueRemovedCount` (odd-height triples in `Y`). -/
 theorem blueRemovedCount_eq_card_simplex {k : ℕ} (P : AztecPyramidPartition k) :
     P.blueRemovedCount =
-      ((simplexEquiv k P).1.2.filter fun t ↦ Odd (heightOfSimplex t.val)).card := by
+      ((simplexEquiv k P).val.2.filter fun t ↦ Odd (heightOfSimplex t.val)).card := by
   rw [blueRemovedCount_def]; exact oddRemoved_filter_height_card_eq_simplex P Odd
 
 private def rowOddEquiv (k : ℕ) :
-    (Σ r : AztecRowIndex k, Fin (k - r.1.1 - 1)) ≃ AztecOddStone k where
-  toFun s := ⟨⟨s.1.1.1, by have := s.1.1.2; have := s.2.2; omega⟩,
-    ⟨s.1.2.1, by dsimp only; exact s.1.2.2⟩, ⟨s.2.1, by dsimp only; have := s.2.2; omega⟩⟩
-  invFun t := ⟨⟨⟨t.1.1, by have := t.1.2; omega⟩, ⟨t.2.1.1, by dsimp only; exact t.2.1.2⟩⟩,
-    ⟨t.2.2.1, by dsimp only; have := t.2.2.2; omega⟩⟩
+    (Σ r : AztecRowIndex k, Fin (k - r.1.val - 1)) ≃ AztecOddStone k where
+  toFun s := ⟨⟨s.1.1.val, by have := s.1.1.isLt; have := s.2.isLt; omega⟩,
+    ⟨s.1.2.val, by dsimp only; exact s.1.2.isLt⟩,
+    ⟨s.2.val, by dsimp only; have := s.2.isLt; omega⟩⟩
+  invFun t := ⟨⟨⟨t.1.val, by have := t.1.isLt; omega⟩,
+    ⟨t.2.1.val, by dsimp only; exact t.2.1.isLt⟩⟩,
+    ⟨t.2.2.val, by dsimp only; have := t.2.2.isLt; omega⟩⟩
   left_inv := fun ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, ⟨_, _⟩⟩ ↦ rfl
   right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl
 
@@ -182,8 +189,8 @@ private lemma filter_evenRemoved_card_eq_sum {k : ℕ} (P : AztecPyramidPartitio
 
 private lemma filter_oddRemoved_card_eq_sum {k : ℕ} (P : AztecPyramidPartition k)
     (q : ℕ → Prop) [DecidablePred q] :
-    (P.oddRemoved.filter fun s ↦ q s.1.1).card =
-      ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ q r.1.1),
+    (P.oddRemoved.filter fun s ↦ q s.1.val).card =
+      ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ q r.1.val),
         (P.rowRestriction r).blackRemoved.card := by
   symm; rw [← Finset.card_sigma]
   refine Finset.card_bij (fun s _ ↦ rowOddEquiv k s) ?_
@@ -211,25 +218,25 @@ theorem oddRemoved_card_eq_sum {k : ℕ} (P : AztecPyramidPartition k) :
 
 /-- Parity-refined row-sum formula for `whiteRemovedCount` (even-height rows). -/
 theorem whiteRemovedCount_eq_sum {k : ℕ} (P : AztecPyramidPartition k) :
-    P.whiteRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Even r.1.1),
+    P.whiteRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Even r.1.val),
       (P.rowRestriction r).whiteRemoved.card := by
-  rw [whiteRemovedCount_def]; exact filter_evenRemoved_card_eq_sum P (fun r ↦ Even r.1.1)
+  rw [whiteRemovedCount_def]; exact filter_evenRemoved_card_eq_sum P (fun r ↦ Even r.1.val)
 
 /-- Parity-refined row-sum formula for `yellowRemovedCount` (odd-height rows). -/
 theorem yellowRemovedCount_eq_sum {k : ℕ} (P : AztecPyramidPartition k) :
-    P.yellowRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Odd r.1.1),
+    P.yellowRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Odd r.1.val),
       (P.rowRestriction r).whiteRemoved.card := by
-  rw [yellowRemovedCount_def]; exact filter_evenRemoved_card_eq_sum P (fun r ↦ Odd r.1.1)
+  rw [yellowRemovedCount_def]; exact filter_evenRemoved_card_eq_sum P (fun r ↦ Odd r.1.val)
 
 /-- Parity-refined row-sum formula for `blackRemovedCount` (even-height rows). -/
 theorem blackRemovedCount_eq_sum {k : ℕ} (P : AztecPyramidPartition k) :
-    P.blackRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Even r.1.1),
+    P.blackRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Even r.1.val),
       (P.rowRestriction r).blackRemoved.card := by
   rw [blackRemovedCount_def]; exact filter_oddRemoved_card_eq_sum P Even
 
 /-- Parity-refined row-sum formula for `blueRemovedCount` (odd-height rows). -/
 theorem blueRemovedCount_eq_sum {k : ℕ} (P : AztecPyramidPartition k) :
-    P.blueRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Odd r.1.1),
+    P.blueRemovedCount = ∑ r ∈ Finset.univ.filter (fun r : AztecRowIndex k ↦ Odd r.1.val),
       (P.rowRestriction r).blackRemoved.card := by
   rw [blueRemovedCount_def]; exact filter_oddRemoved_card_eq_sum P Odd
 
@@ -252,17 +259,17 @@ theorem empty_alteredRows (k : ℕ) : (empty k).alteredRows = ∅ := by
 
 /-- Altered even-height rows `R₁(P)` (black/white rows in the 4-color pyramid). -/
 def alteredRowsEven {k : ℕ} (P : AztecPyramidPartition k) : Finset (AztecRowIndex k) :=
-  P.alteredRows.filter fun r ↦ Even r.1.1
+  P.alteredRows.filter fun r ↦ Even r.1.val
 
 theorem alteredRowsEven_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.alteredRowsEven = P.alteredRows.filter fun r ↦ Even r.1.1 := by rfl
+    P.alteredRowsEven = P.alteredRows.filter fun r ↦ Even r.1.val := by rfl
 
 /-- Altered odd-height rows `R₂(P)` (blue/yellow rows in the 4-color pyramid). -/
 def alteredRowsOdd {k : ℕ} (P : AztecPyramidPartition k) : Finset (AztecRowIndex k) :=
-  P.alteredRows.filter fun r ↦ Odd r.1.1
+  P.alteredRows.filter fun r ↦ Odd r.1.val
 
 theorem alteredRowsOdd_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.alteredRowsOdd = P.alteredRows.filter fun r ↦ Odd r.1.1 := by rfl
+    P.alteredRowsOdd = P.alteredRows.filter fun r ↦ Odd r.1.val := by rfl
 
 /-- Even-height and odd-height altered row counts sum to `alteredRows.card`. -/
 theorem alteredRowsEven_card_add_alteredRowsOdd_card {k : ℕ} (P : AztecPyramidPartition k) :
@@ -284,7 +291,7 @@ theorem isSimple_iff {k : ℕ} (P : AztecPyramidPartition k) :
 /-- `ofRowPartitions P hP` is simple if and only if every row partition `P r` is simple. -/
 @[grind =]
 theorem isSimple_ofRowPartitions {k : ℕ}
-    (P : ∀ r : AztecRowIndex k, RowPyramidPartition (k - r.1.1)) (hP : IsInterRowStable P) :
+    (P : ∀ r : AztecRowIndex k, RowPyramidPartition (k - r.1.val)) (hP : IsInterRowStable P) :
     (ofRowPartitions P hP).IsSimple ↔ ∀ r : AztecRowIndex k, (P r).IsSimple := by
   simp only [isSimple_iff, rowRestriction_ofRowPartitions]
 
@@ -373,27 +380,27 @@ theorem evenRemoved_card_eq_add_alteredRows_card_iff {k : ℕ} (P : AztecPyramid
 theorem blackRemovedCount_add_alteredRowsEven_card_le {k : ℕ} (P : AztecPyramidPartition k) :
     P.blackRemovedCount + P.alteredRowsEven.card ≤ P.whiteRemovedCount := by
   rw [blackRemovedCount_eq_sum, whiteRemovedCount_eq_sum, alteredRowsEven_def]
-  exact sum_black_add_altered_le_white P (fun r ↦ Even r.1.1)
+  exact sum_black_add_altered_le_white P (fun r ↦ Even r.1.val)
 
 /-- Parity-refined simplicity characterization on even-height (white/black) rows `R₁`. -/
 theorem whiteRemovedCount_eq_add_alteredRowsEven_card_iff {k : ℕ} (P : AztecPyramidPartition k) :
     P.whiteRemovedCount = P.blackRemovedCount + P.alteredRowsEven.card ↔
-      ∀ r : AztecRowIndex k, Even r.1.1 → (P.rowRestriction r).IsSimple := by
+      ∀ r : AztecRowIndex k, Even r.1.val → (P.rowRestriction r).IsSimple := by
   rw [blackRemovedCount_eq_sum, whiteRemovedCount_eq_sum, alteredRowsEven_def]
-  exact sum_white_eq_black_add_altered_iff P (fun r ↦ Even r.1.1)
+  exact sum_white_eq_black_add_altered_iff P (fun r ↦ Even r.1.val)
 
 /-- Parity-refined stone-difference inequality on odd-height (yellow/blue) rows `R₂`. -/
 theorem blueRemovedCount_add_alteredRowsOdd_card_le {k : ℕ} (P : AztecPyramidPartition k) :
     P.blueRemovedCount + P.alteredRowsOdd.card ≤ P.yellowRemovedCount := by
   rw [blueRemovedCount_eq_sum, yellowRemovedCount_eq_sum, alteredRowsOdd_def]
-  exact sum_black_add_altered_le_white P (fun r ↦ Odd r.1.1)
+  exact sum_black_add_altered_le_white P (fun r ↦ Odd r.1.val)
 
 /-- Parity-refined simplicity characterization on odd-height (yellow/blue) rows `R₂`. -/
 theorem yellowRemovedCount_eq_add_alteredRowsOdd_card_iff {k : ℕ} (P : AztecPyramidPartition k) :
     P.yellowRemovedCount = P.blueRemovedCount + P.alteredRowsOdd.card ↔
-      ∀ r : AztecRowIndex k, Odd r.1.1 → (P.rowRestriction r).IsSimple := by
+      ∀ r : AztecRowIndex k, Odd r.1.val → (P.rowRestriction r).IsSimple := by
   rw [blueRemovedCount_eq_sum, yellowRemovedCount_eq_sum, alteredRowsOdd_def]
-  exact sum_white_eq_black_add_altered_iff P (fun r ↦ Odd r.1.1)
+  exact sum_white_eq_black_add_altered_iff P (fun r ↦ Odd r.1.val)
 
 /-- Joint 4-color stone-difference characterization of `AztecPyramidPartition.IsSimple`. -/
 theorem isSimple_iff_white_and_yellow {k : ℕ} (P : AztecPyramidPartition k) :
@@ -403,25 +410,25 @@ theorem isSimple_iff_white_and_yellow {k : ℕ} (P : AztecPyramidPartition k) :
   rw [whiteRemovedCount_eq_add_alteredRowsEven_card_iff,
     yellowRemovedCount_eq_add_alteredRowsOdd_card_iff, isSimple_iff]
   exact ⟨fun h ↦ ⟨fun r _ ↦ h r, fun r _ ↦ h r⟩,
-    fun ⟨he, ho⟩ r ↦ (Nat.even_or_odd r.1.1).elim (he r) (ho r)⟩
+    fun ⟨he, ho⟩ r ↦ (Nat.even_or_odd r.1.val).elim (he r) (ho r)⟩
 
 /-- Height `h(P) = ∑_{r ∈ alteredRows} h(r)` of an Aztec diamond pyramid partition. -/
-def height {k : ℕ} (P : AztecPyramidPartition k) : ℕ := ∑ r ∈ P.alteredRows, r.1.1
+def height {k : ℕ} (P : AztecPyramidPartition k) : ℕ := ∑ r ∈ P.alteredRows, r.1.val
 
 theorem height_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.height = ∑ r ∈ P.alteredRows, r.1.1 := by rfl
+    P.height = ∑ r ∈ P.alteredRows, r.1.val := by rfl
 
 /-- Even-row height `h₁(P) = ∑_{r ∈ R₁(P)} h(r)`. -/
-def heightEven {k : ℕ} (P : AztecPyramidPartition k) : ℕ := ∑ r ∈ P.alteredRowsEven, r.1.1
+def heightEven {k : ℕ} (P : AztecPyramidPartition k) : ℕ := ∑ r ∈ P.alteredRowsEven, r.1.val
 
 theorem heightEven_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.heightEven = ∑ r ∈ P.alteredRowsEven, r.1.1 := by rfl
+    P.heightEven = ∑ r ∈ P.alteredRowsEven, r.1.val := by rfl
 
 /-- Odd-row height `h₂(P) = ∑_{r ∈ R₂(P)} h(r)`. -/
-def heightOdd {k : ℕ} (P : AztecPyramidPartition k) : ℕ := ∑ r ∈ P.alteredRowsOdd, r.1.1
+def heightOdd {k : ℕ} (P : AztecPyramidPartition k) : ℕ := ∑ r ∈ P.alteredRowsOdd, r.1.val
 
 theorem heightOdd_def {k : ℕ} (P : AztecPyramidPartition k) :
-    P.heightOdd = ∑ r ∈ P.alteredRowsOdd, r.1.1 := by rfl
+    P.heightOdd = ∑ r ∈ P.alteredRowsOdd, r.1.val := by rfl
 
 /-- `heightEven` and `heightOdd` sum to `height`. -/
 theorem heightEven_add_heightOdd {k : ℕ} (P : AztecPyramidPartition k) :
@@ -524,15 +531,15 @@ theorem remainingWhiteInAltered_eq_remainingBlackInAltered_of_isSimple {k : ℕ}
 theorem remainingWhiteEven_le_remainingBlackEven {k : ℕ} (P : AztecPyramidPartition k) :
     P.remainingWhiteEven ≤ P.remainingBlackEven := by
   rw [remainingWhiteEven_def, remainingBlackEven_def, alteredRowsEven_def]
-  exact sum_remainingWhite_le_remainingBlack P (fun r ↦ Even r.1.1)
+  exact sum_remainingWhite_le_remainingBlack P (fun r ↦ Even r.1.val)
 
 /-- Remaining white and black stone counts in `R₁(P)` coincide if and only if every even-height row
 restriction is simple. -/
 theorem remainingWhiteEven_eq_remainingBlackEven_iff {k : ℕ} (P : AztecPyramidPartition k) :
     P.remainingWhiteEven = P.remainingBlackEven ↔
-      ∀ r : AztecRowIndex k, Even r.1.1 → (P.rowRestriction r).IsSimple := by
+      ∀ r : AztecRowIndex k, Even r.1.val → (P.rowRestriction r).IsSimple := by
   rw [remainingWhiteEven_def, remainingBlackEven_def, alteredRowsEven_def]
-  exact sum_remainingWhite_eq_remainingBlack_iff P (fun r ↦ Even r.1.1)
+  exact sum_remainingWhite_eq_remainingBlack_iff P (fun r ↦ Even r.1.val)
 
 /-- For any simple partition `P`, remaining white and black stone counts in `R₁(P)` coincide. -/
 theorem remainingWhiteEven_eq_remainingBlackEven_of_isSimple {k : ℕ}
@@ -544,15 +551,15 @@ theorem remainingWhiteEven_eq_remainingBlackEven_of_isSimple {k : ℕ}
 theorem remainingYellowOdd_le_remainingBlueOdd {k : ℕ} (P : AztecPyramidPartition k) :
     P.remainingYellowOdd ≤ P.remainingBlueOdd := by
   rw [remainingYellowOdd_def, remainingBlueOdd_def, alteredRowsOdd_def]
-  exact sum_remainingWhite_le_remainingBlack P (fun r ↦ Odd r.1.1)
+  exact sum_remainingWhite_le_remainingBlack P (fun r ↦ Odd r.1.val)
 
 /-- Remaining yellow and blue stone counts in `R₂(P)` coincide if and only if every odd-height row
 restriction is simple. -/
 theorem remainingYellowOdd_eq_remainingBlueOdd_iff {k : ℕ} (P : AztecPyramidPartition k) :
     P.remainingYellowOdd = P.remainingBlueOdd ↔
-      ∀ r : AztecRowIndex k, Odd r.1.1 → (P.rowRestriction r).IsSimple := by
+      ∀ r : AztecRowIndex k, Odd r.1.val → (P.rowRestriction r).IsSimple := by
   rw [remainingYellowOdd_def, remainingBlueOdd_def, alteredRowsOdd_def]
-  exact sum_remainingWhite_eq_remainingBlack_iff P (fun r ↦ Odd r.1.1)
+  exact sum_remainingWhite_eq_remainingBlack_iff P (fun r ↦ Odd r.1.val)
 
 /-- For any simple partition `P`, remaining yellow and blue stone counts in `R₂(P)` coincide. -/
 theorem remainingYellowOdd_eq_remainingBlueOdd_of_isSimple {k : ℕ}
@@ -563,13 +570,13 @@ theorem remainingYellowOdd_eq_remainingBlueOdd_of_isSimple {k : ℕ}
 private lemma row_conservation {k : ℕ} (P : AztecPyramidPartition k)
     (q : AztecRowIndex k → Prop) [DecidablePred q] :
     (∑ r ∈ P.alteredRows.filter q, (P.rowRestriction r).remainingWhite) +
-      (∑ r ∈ P.alteredRows.filter q, r.1.1) +
+      (∑ r ∈ P.alteredRows.filter q, r.1.val) +
       (∑ r ∈ Finset.univ.filter q, (P.rowRestriction r).whiteRemoved.card) =
       (P.alteredRows.filter q).card * k := by
   rw [sum_white_over_altered, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
     ← Finset.sum_const_nat (f := fun _ ↦ k) (fun _ _ ↦ rfl)]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hle := (P.rowRestriction r).whiteRemoved_card_le; have hr := r.1.2
+  have hle := (P.rowRestriction r).whiteRemoved_card_le; have hr := r.1.isLt
   rw [RowPyramidPartition.remainingWhite_def]; omega
 
 /-- Exact row-length conservation law:
@@ -585,14 +592,14 @@ theorem remainingWhiteEven_add_heightEven_add_whiteRemovedCount {k : ℕ}
     (P : AztecPyramidPartition k) :
     P.remainingWhiteEven + P.heightEven + P.whiteRemovedCount = P.alteredRowsEven.card * k := by
   rw [remainingWhiteEven_def, heightEven_def, whiteRemovedCount_eq_sum, alteredRowsEven_def]
-  exact row_conservation P (fun r ↦ Even r.1.1)
+  exact row_conservation P (fun r ↦ Even r.1.val)
 
 /-- Parity-refined conservation law on odd-height rows `R₂(P)`. -/
 theorem remainingYellowOdd_add_heightOdd_add_yellowRemovedCount {k : ℕ}
     (P : AztecPyramidPartition k) :
     P.remainingYellowOdd + P.heightOdd + P.yellowRemovedCount = P.alteredRowsOdd.card * k := by
   rw [remainingYellowOdd_def, heightOdd_def, yellowRemovedCount_eq_sum, alteredRowsOdd_def]
-  exact row_conservation P (fun r ↦ Odd r.1.1)
+  exact row_conservation P (fun r ↦ Odd r.1.val)
 
 /-- Upper bound `|evenRemoved| ≤ |alteredRows| * k` on stones removed across altered rows. -/
 theorem evenRemoved_card_le_alteredRows_card_mul {k : ℕ} (P : AztecPyramidPartition k) :

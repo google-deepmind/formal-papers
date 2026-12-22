@@ -30,6 +30,11 @@ dimension-shifting two-sphere derivative identity in `TwoSphereDerivative`.
   `ProbabilityTheory.integral_rpow_norm_sum_smul_ge_of_majorizedBy`: Baernstein--Culverhouse
   Schur concavity ($p \ge 2$, $d \ge 2$) and Schur convexity ($1 \le q \le 2$, $d \ge 3$) on
   spheres.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,8 +267,8 @@ private lemma tendsto_two_sphere_regRadialPow_nhdsGT_zero (v : E) {r : ℝ} (hr 
     have hc : Continuous fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦
         (‖v + c₁ • (p.1 : E) + c₂ • (p.2 : E)‖ ^ 2 + δ) ^ (r / 2) :=
       (((continuous_norm.comp ((continuous_const.add (continuous_const.smul
-        (continuous_subtype_val.comp continuous_fst))).add
-        (continuous_const.smul (continuous_subtype_val.comp continuous_snd)))).pow 2).add
+        (continuous_subtypeVal.comp continuous_fst))).add
+        (continuous_const.smul (continuous_subtypeVal.comp continuous_snd)))).pow 2).add
           continuous_const).rpow_const fun _ ↦ Or.inr hhr
     exact (integral_prod _ (hc.integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _))).symm
@@ -274,8 +279,8 @@ private lemma tendsto_two_sphere_regRadialPow_nhdsGT_zero (v : E) {r : ℝ} (hr 
     have hc : Continuous fun p : sphere (0 : E) 1 × sphere (0 : E) 1 ↦
         (‖v + c₁ • (p.1 : E) + c₂ • (p.2 : E)‖ ^ 2 + 0) ^ (r / 2) :=
       (((continuous_norm.comp ((continuous_const.add (continuous_const.smul
-        (continuous_subtype_val.comp continuous_fst))).add
-        (continuous_const.smul (continuous_subtype_val.comp continuous_snd)))).pow 2).add
+        (continuous_subtypeVal.comp continuous_fst))).add
+        (continuous_const.smul (continuous_subtypeVal.comp continuous_snd)))).pow 2).add
           continuous_const).rpow_const fun _ ↦ Or.inr hhr
     rw [integral_prod _ (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))]
     refine integral_congr_ae (ae_of_all _ fun ξ₁ ↦ integral_congr_ae (ae_of_all _ fun ξ₂ ↦ ?_))
@@ -286,8 +291,8 @@ private lemma tendsto_two_sphere_regRadialPow_nhdsGT_zero (v : E) {r : ℝ} (hr 
   refine tendsto_integral_filter_of_dominated_convergence (bound := fun _ ↦ B)
     (Filter.eventually_of_mem (Ioo_mem_nhdsGT one_pos) fun δ _ ↦
       ((((continuous_norm.comp ((continuous_const.add (continuous_const.smul
-        (continuous_subtype_val.comp continuous_fst))).add
-        (continuous_const.smul (continuous_subtype_val.comp continuous_snd)))).pow 2).add
+        (continuous_subtypeVal.comp continuous_fst))).add
+        (continuous_const.smul (continuous_subtypeVal.comp continuous_snd)))).pow 2).add
           continuous_const).rpow_const fun _ ↦ Or.inr hhr).aestronglyMeasurable)
     (Filter.eventually_of_mem (Ioo_mem_nhdsGT one_pos) fun δ hδ ↦ ae_of_all _ fun p ↦ by
       have hnn : 0 ≤ ‖v + c₁ • (p.1 : E) + c₂ • (p.2 : E)‖ ^ 2 + δ :=
@@ -390,9 +395,9 @@ private def signSphereEquiv (s : ℝ) (hs : s = 1 ∨ s = -1) :
   left_inv u := by ext; dsimp; rcases hs with rfl | rfl <;> simp
   right_inv u := by ext; dsimp; rcases hs with rfl | rfl <;> simp
   measurable_toFun :=
-    ((continuous_const.smul continuous_subtype_val).subtype_mk (smul_mem_sphere hs)).measurable
+    ((continuous_const.smul continuous_subtypeVal).subtype_mk (smul_mem_sphere hs)).measurable
   measurable_invFun :=
-    ((continuous_const.smul continuous_subtype_val).subtype_mk (smul_mem_sphere hs)).measurable
+    ((continuous_const.smul continuous_subtypeVal).subtype_mk (smul_mem_sphere hs)).measurable
 
 private lemma measurePreserving_sign_uniformSphereMeasure (s : ℝ) (hs : s = 1 ∨ s = -1) :
     MeasurePreserving (signSphereEquiv (E := E) s hs)
@@ -442,7 +447,7 @@ theorem integral_rpow_norm_sum_smul_abs_eq {n : ℕ} {Ω : Type*} [MeasurableSpa
   have hF_meas : Measurable F :=
     (continuous_norm.measurable.pow_const p).comp
       (Finset.measurable_sum _ fun i _ ↦ measurable_const.smul
-        (continuous_subtype_val.comp (continuous_apply i)).measurable)
+        (continuous_subtypeVal.comp (continuous_apply i)).measurable)
   have h1 : (∫ ω, ‖∑ i, a i • (ξ i ω : E)‖ ^ p ∂P) =
       ∫ u : Fin n → sphere (0 : E) 1, F u ∂Measure.pi fun _ ↦ μ :=
     hpi.integral_comp (f := F) hF_meas.aestronglyMeasurable
@@ -478,7 +483,7 @@ theorem integral_rpow_norm_sum_smul_comp_perm {n : ℕ} {Ω : Type*} [Measurable
   have hF_meas : Measurable F :=
     (continuous_norm.measurable.pow_const p).comp
       (Finset.measurable_sum _ fun i _ ↦ measurable_const.smul
-        (continuous_subtype_val.comp (continuous_apply i)).measurable)
+        (continuous_subtypeVal.comp (continuous_apply i)).measurable)
   have hmp : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ sphere (0 : E) 1) σ)
       (Measure.pi fun _ : Fin n ↦ μ) (Measure.pi fun _ : Fin n ↦ μ) :=
     measurePreserving_piCongrLeft (fun _ : Fin n ↦ μ) σ
@@ -583,9 +588,9 @@ private lemma integral_pi_rpow_step_le {n : ℕ} (hd : 2 ≤ finrank ℝ E)
   subst hveq
   have hij_ne : i ≠ j := hij.ne
   let μ := uniformSphereMeasure E
-  have hpi_l := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) hij_ne
+  have hpi_l := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) i j
     (integrable_rpow_norm_sum_smul_pi (fun k ↦ Real.sqrt (u k)) hp0)
-  have hpi_r := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) hij_ne
+  have hpi_r := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) i j
     (integrable_rpow_norm_sum_smul_pi (fun k ↦ Real.sqrt (robinHood u i j δ k)) hp0)
   rw [hpi_l, hpi_r]
   refine integral_mono
@@ -653,9 +658,9 @@ private lemma integral_pi_rpow_step_ge {n : ℕ} (hd : 3 ≤ finrank ℝ E)
   subst hveq
   have hij_ne : i ≠ j := hij.ne
   let μ := uniformSphereMeasure E
-  have hpi_l := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) hij_ne
+  have hpi_l := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) i j
     (integrable_rpow_norm_sum_smul_pi (fun k ↦ Real.sqrt (robinHood u i j δ k)) hq0)
-  have hpi_r := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) hij_ne
+  have hpi_r := TauCeti.integral_pi_eq_integral_integral_update (fun _ : Fin n ↦ μ) i j
     (integrable_rpow_norm_sum_smul_pi (fun k ↦ Real.sqrt (u k)) hq0)
   rw [hpi_l, hpi_r]
   refine integral_mono
@@ -779,7 +784,7 @@ theorem integral_rpow_norm_sum_smul_le_of_majorizedBy {n : ℕ} {Ω : Type*} [Me
         ‖∑ i, Real.sqrt (ua i) • (ω i : E)‖ ^ p) :=
       (continuous_norm.measurable.pow_const p).comp
         (Finset.measurable_sum _ fun i _ ↦ measurable_const.smul
-          (continuous_subtype_val.comp (continuous_apply i)).measurable)
+          (continuous_subtypeVal.comp (continuous_apply i)).measurable)
     exact hpi.integral_comp hmeas.aestronglyMeasurable
   have hrhs_eq : (∫ ω, ‖∑ i, b i • (ξ i ω : E)‖ ^ p ∂P) = val ub := by
     rw [← integral_rpow_norm_sum_smul_sqrt_decSort_eq hind hξ b p]
@@ -787,7 +792,7 @@ theorem integral_rpow_norm_sum_smul_le_of_majorizedBy {n : ℕ} {Ω : Type*} [Me
         ‖∑ i, Real.sqrt (ub i) • (ω i : E)‖ ^ p) :=
       (continuous_norm.measurable.pow_const p).comp
         (Finset.measurable_sum _ fun i _ ↦ measurable_const.smul
-          (continuous_subtype_val.comp (continuous_apply i)).measurable)
+          (continuous_subtypeVal.comp (continuous_apply i)).measurable)
     exact hpi.integral_comp hmeas.aestronglyMeasurable
   rw [hlhs_eq, hrhs_eq]
   change val ua ≤ val ub
@@ -849,7 +854,7 @@ theorem integral_rpow_norm_sum_smul_ge_of_majorizedBy {n : ℕ} {Ω : Type*} [Me
         ‖∑ i, Real.sqrt (ub i) • (ω i : E)‖ ^ q) :=
       (continuous_norm.measurable.pow_const q).comp
         (Finset.measurable_sum _ fun i _ ↦ measurable_const.smul
-          (continuous_subtype_val.comp (continuous_apply i)).measurable)
+          (continuous_subtypeVal.comp (continuous_apply i)).measurable)
     exact hpi.integral_comp hmeas.aestronglyMeasurable
   have hrhs_eq : (∫ ω, ‖∑ i, a i • (ξ i ω : E)‖ ^ q ∂P) = val ua := by
     rw [← integral_rpow_norm_sum_smul_sqrt_decSort_eq hind hξ a q]
@@ -857,7 +862,7 @@ theorem integral_rpow_norm_sum_smul_ge_of_majorizedBy {n : ℕ} {Ω : Type*} [Me
         ‖∑ i, Real.sqrt (ua i) • (ω i : E)‖ ^ q) :=
       (continuous_norm.measurable.pow_const q).comp
         (Finset.measurable_sum _ fun i _ ↦ measurable_const.smul
-          (continuous_subtype_val.comp (continuous_apply i)).measurable)
+          (continuous_subtypeVal.comp (continuous_apply i)).measurable)
     exact hpi.integral_comp hmeas.aestronglyMeasurable
   rw [hlhs_eq, hrhs_eq]
   change val ub ≤ val ua

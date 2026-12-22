@@ -122,7 +122,7 @@ private lemma bochnerTerm_fourierOp_eq_character_of_isClassFunction (m : IrrepMo
   rw [bochnerTerm_apply, fourierOp_eq_smul_id_of_isClassFunction m hφ,
     ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id,
     ContinuousLinearMap.toLinearMap_smul, map_smul, smul_eq_mul,
-    ContinuousMap.smul_apply, smul_eq_mul, ContRepresentation.character_apply,
+    smul_apply, smul_eq_mul, ContRepresentation.character_apply,
     ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ hd_ne, one_mul]
 
 /-- **Central Bochner–Weyl Theorem:** a continuous class function `φ : C(G, ℂ)` is of positive type
@@ -224,8 +224,8 @@ theorem not_isPositiveType_neg_fourier_zero_addCircle :
   change 0 ≤ (-ContRepresentation.character (fourierRep (1 : ℝ) 0)
     (continuous_fourierRep (1 : ℝ) 0) 1).re at h0
   rw [heval] at h0
-  have hf1 : (fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ) = 1 := by simp
-  change 0 ≤ (-(fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ)).re at h0
+  have hf1 : (AddCircle.fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ) = 1 := by simp
+  change 0 ≤ (-(AddCircle.fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ)).re at h0
   rw [hf1] at h0; norm_num at h0
 
 /-- **Non-constant negative `[Nontrivial]` witness on `Multiplicative (AddCircle (1 : ℝ))`:**
@@ -249,10 +249,10 @@ theorem not_isPositiveType_fourier_one_sub_two_fourier_zero_addCircle :
     2 * ContRepresentation.character (fourierRep (1 : ℝ) 0)
       (continuous_fourierRep (1 : ℝ) 0) 1).re at h0
   rw [he1, he0] at h0
-  have hf1 : (fourier (T := (1 : ℝ)) 1 (0 : AddCircle (1 : ℝ)) : ℂ) = 1 := by simp
-  have hf0 : (fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ) = 1 := by simp
-  change 0 ≤ ((fourier (T := (1 : ℝ)) 1 (0 : AddCircle (1 : ℝ)) : ℂ) -
-    2 * (fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ)).re at h0
+  have hf1 : (AddCircle.fourier (T := (1 : ℝ)) 1 (0 : AddCircle (1 : ℝ)) : ℂ) = 1 := by simp
+  have hf0 : (AddCircle.fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ) = 1 := by simp
+  change 0 ≤ ((AddCircle.fourier (T := (1 : ℝ)) 1 (0 : AddCircle (1 : ℝ)) : ℂ) -
+    2 * (AddCircle.fourier (T := (1 : ℝ)) 0 (0 : AddCircle (1 : ℝ)) : ℂ)).re at h0
   rw [hf1, hf0] at h0; norm_num at h0
 
 end CircleWitnesses
@@ -376,7 +376,7 @@ noncomputable def irrepModelOfPontryaginDual (χ : PontryaginDual G) : IrrepMode
         change ((χ (g * h) : Circle) : ℂ) • v = (χ g : ℂ) • ((χ h : ℂ) • v)
         rw [hmul, mul_smul] }
   continuous_rep :=
-    Continuous.smul (continuous_subtype_val.comp (map_continuous χ)) continuous_const
+    Continuous.smul (continuous_subtypeVal.comp (map_continuous χ)) continuous_const
   isUnitary := (ContRepresentation.isUnitary_iff_norm_map _).mpr fun g v ↦ by
     change ‖(χ g : ℂ) • v‖ = ‖v‖; rw [norm_smul, Circle.norm_coe, one_mul]
   isIrreducible := Representation.isIrreducible_of_finrank_eq_one _ finrank_euclideanSpace_fin
@@ -394,7 +394,7 @@ theorem irrepModelOfPontryaginDual_def (χ : PontryaginDual G) :
               change ((χ (g * h) : Circle) : ℂ) • v = (χ g : ℂ) • ((χ h : ℂ) • v)
               rw [hmul, mul_smul] }
         continuous_rep :=
-          Continuous.smul (continuous_subtype_val.comp (map_continuous χ)) continuous_const
+          Continuous.smul (continuous_subtypeVal.comp (map_continuous χ)) continuous_const
         isUnitary := (ContRepresentation.isUnitary_iff_norm_map _).mpr fun g v ↦ by
           change ‖(χ g : ℂ) • v‖ = ‖v‖; rw [norm_smul, Circle.norm_coe, one_mul]
         isIrreducible :=

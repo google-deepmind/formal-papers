@@ -56,6 +56,8 @@ in a finite-dimensional real inner product space admits a face-to-face lattice t
   113--121.
 - P. M. Gruber and C. G. Lekkerkerker, *Geometry of Numbers*, 2nd ed., North-Holland, 1987,
   Section 32.2.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -144,7 +146,7 @@ theorem isFaceToFaceLatticeTiling_facetLattice {P : Set E}
     obtain ⟨q, hq⟩ := hbij.2 y
     refine GluedComplex.ind (motive := fun q ↦ devMap P q = y →
       ∃ ℓ : facetLattice P, y ∈ (ℓ : E) +ᵥ P) (fun ℓ x hqx ↦ ?_) q hq
-    refine ⟨ℓ.val, ⟨x.1, x.2, ?_⟩⟩
+    refine ⟨ℓ.val, ⟨x.val, x.property, ?_⟩⟩
     simpa [devMap_gluedMk] using hqx
   have hdisj : ∀ ℓ₁ ∈ facetLattice P, ∀ ℓ₂ ∈ facetLattice P, ℓ₁ ≠ ℓ₂ →
       Disjoint (interior (ℓ₁ +ᵥ P)) (interior (ℓ₂ +ᵥ P)) := by
@@ -177,7 +179,7 @@ theorem isFaceToFaceLatticeTiling_facetLattice {P : Set E}
         by_contra hne
         have hdiff_ne : (ℓ : E) - (ℓ₀ : E) ≠ 0 := sub_ne_zero.mpr (Subtype.coe_ne_coe.mpr hne)
         have hdiff_mem : (ℓ : E) - (ℓ₀ : E) ∈ facetLattice P :=
-          (facetLattice P).sub_mem ℓ.2 ℓ₀.2
+          (facetLattice P).sub_mem ℓ.property ℓ₀.property
         have hdj := hdisj 0 (facetLattice P).zero_mem ((ℓ : E) - (ℓ₀ : E)) hdiff_mem hdiff_ne.symm
         have h1 : (ℓ : E) - (ℓ₀ : E) ∈ interior ((0 : E) +ᵥ P) := by
           rw [zero_vadd]
@@ -187,7 +189,7 @@ theorem isFaceToFaceLatticeTiling_facetLattice {P : Set E}
           exact ⟨0, zero_mem_interior_of_neg_eq hP hneg, by simp⟩
         exact Set.disjoint_left.mp hdj h1 h2
     rw [hball_eq]
-    exact Metric.isOpen_ball.preimage continuous_subtype_val
+    exact Metric.isOpen_ball.preimage continuous_subtypeVal
   have hlat : IsZLattice ℝ (facetLattice P) := by
     refine ⟨?_⟩
     by_contra hne
@@ -207,7 +209,7 @@ theorem isFaceToFaceLatticeTiling_facetLattice {P : Set E}
       rw [hcov]; trivial
     rcases Set.mem_iUnion.mp hcov_u with ⟨ℓ, x, hxP, hsum⟩
     have hℓ_orth : ⟪(ℓ : E), u⟫ = 0 :=
-      (Submodule.mem_orthogonal _ u).mp hu_orth (ℓ : E) (Submodule.subset_span ℓ.2)
+      (Submodule.mem_orthogonal _ u).mp hu_orth (ℓ : E) (Submodule.subset_span ℓ.property)
     have hx_le : ‖x‖ ≤ R := by
       have hx0 : ‖x‖ ≤ R₀ := by simpa [Metric.mem_closedBall, dist_zero_right] using hR₀ hxP
       exact hx0.trans (le_max_left _ _)

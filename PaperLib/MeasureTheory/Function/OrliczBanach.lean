@@ -44,6 +44,11 @@ Extending `PaperLib.MeasureTheory.Function.OrliczSpace`, this module develops:
   `MeasureTheory.MemOrlicz.integrable_of_isFiniteMeasure`,
   `MeasureTheory.eLuxemburgNorm_condExp_le`, `MeasureTheory.MemOrlicz.condExp`,
   `MeasureTheory.OrliczLp.condExpCLM`.
+
+## References
+
+* S. Nojoumi, S. Shamsigamchi, *Ascent and descent of WCT operators on Orlicz spaces*,
+  arXiv:2305.09364 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -848,9 +853,9 @@ private lemma lintegral_young_condExp_le_of_isFiniteMeasure {α E : Type*} {m m�
     ∫⁻ x, Φ (‖μ[f | m] x‖₊ / c) ∂μ ≤ ∫⁻ x, Φ (‖f x‖₊ / c) ∂μ := by
   let S : Set ℚ≥0 := {q : ℚ≥0 | youngComplement Φ (q : ℝ≥0) < ∞}
   have : Nonempty S := ⟨⟨0, by simp [S]⟩⟩
-  have : Countable ℚ≥0 := Subtype.countable
+  have : Countable ℚ≥0 := Nonneg.val_injective.countable
   obtain ⟨seq_sub, hseq⟩ := exists_surjective_nat S
-  let seq : ℕ → ℚ≥0 := fun k ↦ (seq_sub k).1
+  let seq : ℕ → ℚ≥0 := fun k ↦ (seq_sub k).val
   let term : ℕ → ℝ≥0 → ℝ≥0∞ := fun k u ↦
     (((seq k : ℝ≥0) : ℝ≥0∞) * (u : ℝ≥0∞) - youngComplement Φ (seq k : ℝ≥0))
   have hΦ_eq : ∀ u, Φ u = ⨆ k, term k u := fun u ↦ by
@@ -861,7 +866,8 @@ private lemma lintegral_young_condExp_le_of_isFiniteMeasure {α E : Type*} {m m�
       rw [← hk_val]
       exact le_iSup (fun k ↦ term k u) k
     · exact le_iSup₂ (f := fun (q : ℚ≥0) (_ : youngComplement Φ (q : ℝ≥0) < ∞) ↦
-        (((q : ℝ≥0) : ℝ≥0∞) * (u : ℝ≥0∞) - youngComplement Φ (q : ℝ≥0))) (seq k) (seq_sub k).2
+        (((q : ℝ≥0) : ℝ≥0∞) * (u : ℝ≥0∞) -
+            youngComplement Φ (q : ℝ≥0))) (seq k) (seq_sub k).property
   let partMax : ℕ → ℝ≥0 → ℝ≥0∞ := fun N u ↦ ⨆ k ∈ Finset.range (N + 1), term k u
   have hpart_mono : ∀ u, Monotone (fun N ↦ partMax N u) := fun u M N hMN ↦
     biSup_mono fun k hk ↦
@@ -924,7 +930,7 @@ private lemma lintegral_young_condExp_le_of_isFiniteMeasure {α E : Type*} {m m�
     have hsingle : ∀ k ∈ Finset.range (N + 1),
         ∫⁻ x in A k, term k (‖μ[f | m] x‖₊ / c) ∂μ ≤ ∫⁻ x in A k, term k (‖f x‖₊ / c) ∂μ := by
       intro k _
-      have hkS : youngComplement Φ (seq k : ℝ≥0) < ∞ := (seq_sub k).2
+      have hkS : youngComplement Φ (seq k : ℝ≥0) < ∞ := (seq_sub k).property
       let r_k : ℝ := (youngComplement Φ (seq k : ℝ≥0)).toReal
       let s_k : ℝ := ((seq k : ℝ≥0) : ℝ)
       let φ : ℝ → ℝ := fun y ↦ s_k * y - r_k

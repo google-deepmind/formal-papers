@@ -10,6 +10,7 @@ import PaperLib.NumberTheory.FunctionField.ZetaSeries
 import PaperLib.NumberTheory.Kloosterman.WeilBound.SharpBound
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 import TauCeti.FieldTheory.Kummer.Cyclic
@@ -52,6 +53,12 @@ standard Lean axioms.
   $(a, b) = (0, 0)$ over `ZMod 11`, where $\|K(\psi_{11}, \mathbf{1}; 0, 0)\| = 10 > 2\sqrt{11}$.
 - `AddChar.sharpness_mulCharKloostermanSum_one_left_zmod_eleven`: sharpness witness at $\psi = 1$
   over `ZMod 11`, where $\|K(1, \mathbf{1}; 1, 1)\| = 10 > 2\sqrt{11}$.
+
+## References
+
+* David Covert, Derrick Hart, Alex Iosevich, Ignacio Uriarte-Tuero, *An analog of the
+  Furstenberg-Katznelson-Weiss theorem on triangles in sets of positive density in finite field
+  geometries*, arXiv:0804.4894 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -114,19 +121,19 @@ private lemma twistedKloostWeight_mul (χ : MulChar F ℂ) (ψ : AddChar F ℂ) 
 private def finSplitOne {n : ℕ} (j : Fin n) :
     F × ({i : Fin n // i ≠ j} → F) ≃ (Fin n → F) where
   toFun p i := if h : i = j then p.1 else p.2 ⟨i, h⟩
-  invFun c := (c j, fun i ↦ c i.1)
+  invFun c := (c j, fun i ↦ c i.val)
   left_inv p := Prod.ext (by simp) (funext fun ⟨i, hi⟩ ↦ by simp [hi])
   right_inv c := funext fun i ↦ by dsimp only; split_ifs with h <;> [rw [h]; rfl]
 
 private lemma mkMonic_finSplitOne {n : ℕ} (j : Fin n) (x : F) (r : {i : Fin n // i ≠ j} → F) :
-    mkMonic n (finSplitOne j (x, r)) = mkMonic n (finSplitOne j (0, r)) + C x * X ^ j.1 := by
+    mkMonic n (finSplitOne j (x, r)) = mkMonic n (finSplitOne j (0, r)) + C x * X ^ j.val := by
   ext k; rw [coeff_add, coeff_mkMonic, coeff_mkMonic, coeff_C_mul_X_pow]
   by_cases hkn : k < n
   · simp only [hkn, ↓reduceDIte, finSplitOne, Equiv.coe_fn_mk]
-    by_cases hkj : k = j.1
+    by_cases hkj : k = j.val
     · subst hkj; simp
     · simp [hkj, show (⟨k, hkn⟩ : Fin n) ≠ j from fun h ↦ hkj (congrArg Fin.val h)]
-  · simp [hkn, show k ≠ j.1 by omega]
+  · simp [hkn, show k ≠ j.val by omega]
 
 variable [Fintype F]
 
@@ -162,7 +169,7 @@ private lemma coeff_monicLSeries_twisted_eq_zero (χ : MulChar F ℂ) {ψ : AddC
     ← Equiv.sum_comp (finSplitOne j), Fintype.sum_prod_type_right]
   refine sum_eq_zero fun r _ ↦ ?_
   set base : F[X] := mkMonic n (finSplitOne j (0, r))
-  have hc_eq : ∀ k : ℕ, k ≠ j.1 → ∀ x : F,
+  have hc_eq : ∀ k : ℕ, k ≠ j.val → ∀ x : F,
       (mkMonic n (finSplitOne j (x, r))).coeff k = base.coeff k := fun k hk x ↦ by
     rw [mkMonic_finSplitOne, coeff_add, coeff_C_mul_X_pow]; simp [hk]; rfl
   have hc0 : ∀ x, (mkMonic n (finSplitOne j (x, r))).coeff 0 = base.coeff 0 :=
@@ -198,7 +205,7 @@ private noncomputable def twistedKloostLPoly (χ : MulChar F ℂ) (ψ : AddChar 
 private lemma coeff_twistedKloostLPoly (χ : MulChar F ℂ) (ψ : AddChar F ℂ) (a b : F) (k : ℕ) :
     (twistedKloostLPoly χ ψ a b).coeff k =
       if k ≤ 2 then PowerSeries.coeff k (monicLSeries (twistedKloostWeight χ ψ a b)) else 0 := by
-  simp only [twistedKloostLPoly, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range]
+  simp only [twistedKloostLPoly, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range]
   split_ifs with h1 h2 <;> first | rfl | omega
 
 private lemma natDegree_twistedKloostLPoly_le (χ : MulChar F ℂ) (ψ : AddChar F ℂ) (a b : F) :
@@ -332,7 +339,7 @@ private lemma artinSchreierFieldTraceSum_ratFunc_eq (p : ℕ) [Fact p.Prime] [Ch
   set T_F := (Place.finite_setOf_degree_le hF n).toFinset.filter (· ∉ SfF)
   let toPoly : Place F (RatFunc F) → F[X] := fun P ↦
     match (Place.ratFuncEquivMonicIrreducible F).symm P with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ P : Place F (RatFunc F), P ∉ SfF →
       ∃ (q : F[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly P = q ∧ P = Place.adicOfIrreducible hqi := fun P hP ↦ by
@@ -461,7 +468,7 @@ private lemma artinSchreierFieldTraceSum_kummer_eq (p : ℕ) [Fact p.Prime] [Cha
     exact ⟨fun ⟨P, hP, hQr⟩ ↦ hQr ▸ hP, fun h ↦ ⟨Q.restrict F (RatFunc F), h, rfl⟩⟩
   let toPoly : Place F K → F[X] := fun Q ↦
     match (Place.ratFuncEquivMonicIrreducible F).symm (Q.restrict F (RatFunc F)) with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ Q : Place F K, Q.restrict F (RatFunc F) ∉ SfF →
       ∃ (q : F[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly Q = q ∧ Q.restrict F (RatFunc F) = Place.adicOfIrreducible hqi := fun Q hQ ↦ by
@@ -624,18 +631,18 @@ private lemma artinSchreierFieldTraceSum_kummer_eq (p : ℕ) [Fact p.Prime] [Cha
         obtain ⟨e, he⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := F) (k' := F)
           hF P hgen hφ_min (ι := Sfac) (γ := Subtype.val)
           (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-            (Multiset.mem_toFinset.mp i.2)).2.1)
+            (Multiset.mem_toFinset.mp i.property)).2.1)
           (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-            (Multiset.mem_toFinset.mp i.2)).1)
+            (Multiset.mem_toFinset.mp i.property)).1)
           Subtype.val_injective hprod_fac
         have hsum_fib : (∑ Q ∈ fib, if Place.relativeDegree F (RatFunc F) Q ∣ k then
             (Place.relativeDegree F (RatFunc F) Q : ℂ) else 0) =
             ∑ γ ∈ Sfac, if γ.natDegree ∣ k then (γ.natDegree : ℂ) else 0 :=
-          (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).1)
-            (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).2)
+          (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).val)
+            (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).property)
             (fun _ _ _ _ h ↦ congrArg Subtype.val (e.injective (Subtype.ext h)))
-            (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-              (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+            (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+              (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
             fun γ hγ ↦ by rw [he ⟨γ, hγ⟩]).symm
         rw [hsum_fib, sum_natDegree_factors_X_pow_sub_C χ hc₀_ne hk_pos, mul_add, mul_one, mul_sum]
         congr 1; refine sum_congr rfl fun j hj ↦ ?_
@@ -811,7 +818,7 @@ private lemma norm_mulCharKloostermanSum_le_two_mul_sqrt_card_ne_zero {F : Type*
   have hPK_coe : ∀ r : ZMod p, r ≠ 0 →
       ((PK r : ℂ[X]) : PowerSeries ℂ) = artinSchreierFieldLSeries p SfK fK r := fun r hr ↦ by
     ext n; rw [coeff_coe]
-    simp only [PK, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range, Nat.lt_succ_iff]
+    simp only [PK, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range, Nat.lt_succ_iff]
     split_ifs with hle
     · rfl
     · exact (coeff_artinSchreierFieldLSeries_eq_zero_of_gt p hK hexK SfK mK ⟨Q₀, hQ₀⟩

@@ -63,7 +63,7 @@ private lemma div_pow_le_exp {a : ℝ} (ha : 0 ≤ a) {m : ℕ} (hm : 1 ≤ m) :
     have h := Real.add_one_le_exp (a / (m : ℝ) - 1); linarith
   calc (a / (m : ℝ)) ^ m
       ≤ (Real.exp (a / (m : ℝ) - 1)) ^ m := pow_le_pow_left₀ (by positivity) h1 m
-    _ = Real.exp ((m : ℝ) * (a / (m : ℝ) - 1)) := (Real.exp_nat_mul _ m).symm
+    _ = Real.exp ((m : ℝ) * (a / (m : ℝ) - 1)) := (Real.exp_natCast_mul m _).symm
     _ ≤ Real.exp a := Real.exp_le_exp.mpr (by
         have hmul : (m : ℝ) * (a / (m : ℝ) - 1) = a - (m : ℝ) := by field_simp
         linarith)
@@ -123,7 +123,7 @@ private lemma hookDerangementPrefactor_sq_le_exp (s : ℕ) :
     have := Real.add_one_le_exp 2; linarith
   have hsq : ((s : ℝ) + 1) ^ 2 ≤ Real.exp (2 * (s : ℝ)) := by
     calc ((s : ℝ) + 1) ^ 2 ≤ (Real.exp (s : ℝ)) ^ 2 := pow_le_pow_left₀ (by positivity) h2 2
-      _ = Real.exp (2 * (s : ℝ)) := by rw [← Real.exp_nat_mul]; push_cast; rfl
+      _ = Real.exp (2 * (s : ℝ)) := by rw [← Real.exp_natCast_mul]; push_cast; rfl
   calc (hookDerangementPrefactor s) ^ 2
       ≤ 2 * ((s : ℝ) + 1) ^ 2 := h1
     _ ≤ Real.exp 2 * Real.exp (2 * (s : ℝ)) :=
@@ -579,7 +579,7 @@ private lemma perm_frobenius_prod_le_of_small_depth {n : ℕ} (μ : n.Partition)
       have hexp2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
       nlinarith
     calc (4 : ℝ) ^ m ≤ (Real.exp 2) ^ m := pow_le_pow_left₀ (by norm_num) h4_le m
-      _ = Real.exp (2 * (m : ℝ)) := by rw [← Real.exp_nat_mul, mul_comm]
+      _ = Real.exp (2 * (m : ℝ)) := by rw [← Real.exp_natCast_mul, mul_comm]
       _ ≤ Real.exp (2 * (K : ℝ)) := Real.exp_le_exp.mpr (by
           have : (m : ℝ) ≤ (K : ℝ) := Nat.cast_le.mpr (by omega)
           linarith)
@@ -663,7 +663,7 @@ private lemma abs_spechtChar_derangement_le_exp_of_small_depth {n : ℕ} (μ : n
       exact_mod_cast this
     calc (d.factorial : ℝ) ≤ (d : ℝ) ^ d := h1
       _ ≤ (Real.exp (d : ℝ)) ^ d := pow_le_pow_left₀ (by positivity) h2 d
-      _ = Real.exp ((d : ℝ) ^ 2) := by rw [← Real.exp_nat_mul, sq]
+      _ = Real.exp ((d : ℝ) ^ 2) := by rw [← Real.exp_natCast_mul, sq]
       _ ≤ Real.exp (2 * (K : ℝ)) := Real.exp_le_exp.mpr hd_sq
   have hpref_prod : ∏ j ∈ Finset.range d, hookDerangementPrefactor (D.frobeniusLeg j) ≤
       Real.exp (3 * (K : ℝ) / 2) := by
@@ -1018,7 +1018,7 @@ private lemma abs_spechtChar_derangement_le_of_durfee_ge_two {n : ℕ} (μ : n.P
             ((6 * (n : ℝ)) / ((d : ℝ) ^ 2)) ^ (d ^ 2)) := by rw [hn_pow_add]
       _ ≤ (V_prod : ℝ) * E_half ^ 2 := by
           refine mul_le_mul_of_nonneg_left (hlog_bound.trans_eq ?_) hV_pos.le
-          dsimp only [E_half]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+          dsimp only [E_half]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hgiam := abs_spechtChar_derangement_le_giambelli μ hσ
   change |(TauCeti.spechtChar μ σ : ℝ)| * Real.sqrt _ ≤ _ at hgiam
   rw [frobenius_vandermonde_cast_eq D] at hgiam
@@ -1107,7 +1107,7 @@ private lemma abs_spechtChar_derangement_le_rpow_of_small_depth
     exact (le_div_iff₀ (by positivity)).mpr (by linarith)
   have hf_exp : Real.exp (8 * (K : ℝ)) ≤ (TauCeti.spechtChar ν 1 : ℝ) ^ ε' := by
     have hp : Real.exp ((8 / ε') * (K : ℝ)) ≤ (TauCeti.spechtChar ν 1 : ℝ) := by
-      rw [hf_nat_eq, mul_comm (8 / ε'), Real.exp_nat_mul]
+      rw [hf_nat_eq, mul_comm (8 / ε'), Real.exp_natCast_mul]
       exact (pow_le_pow_left₀ (Real.exp_pos _).le hbase_ge K).trans hsc_low
     have hr := Real.rpow_le_rpow (Real.exp_pos _).le hp hε'.le
     have hexp_eq : ((8 / ε') * (K : ℝ)) * ε' = 8 * (K : ℝ) := by
@@ -1260,7 +1260,7 @@ private lemma abs_spechtChar_derangement_le_rpow_of_large_durfee
         _ ≤ Real.exp ((16 / (ε' * η ^ 2)) * ((d ^ 2 : ℕ) : ℝ)) :=
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hdsq_ge (by positivity))
         _ = (Real.exp (16 / (ε' * η ^ 2))) ^ (d ^ 2) := by
-            rw [mul_comm, Real.exp_nat_mul]
+            rw [mul_comm, Real.exp_natCast_mul]
         _ ≤ ((d : ℝ) / 6) ^ (d ^ 2) :=
             pow_le_pow_left₀ (Real.exp_pos _).le hd6_ge (d ^ 2)
     have hp2 : Real.exp ((16 / ε') * (n : ℝ)) ≤ (TauCeti.spechtChar ν 1 : ℝ) := by

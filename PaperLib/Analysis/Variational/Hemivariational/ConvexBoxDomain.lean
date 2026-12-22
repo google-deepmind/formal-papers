@@ -88,6 +88,8 @@ This module bridges convex Lipschitz regularity
   Hall/CRC, 2025, DOI `10.1201/9781003583004`, ISBN `9781003583004`.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Classics in Mathematics, Springer, 2001, DOI `10.1007/978-3-642-61798-0`, ISBN `9783540411604`.
+* Jianguo Huang, Chunmei Wang, Haoqin Wang, *Adaptive Learning on the Grids for Elliptic
+  Hemivariational Inequalities*, arXiv:2104.04881 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,10 +121,10 @@ private lemma isBoundedLipschitzDomain_of_image_isLipschitzDomainWith {d : ℕ} 
       (hU_bdd.closure.subset frontier_subset_closure)
   obtain ⟨t, e, φ, a, b, hcharts, hcov⟩ :=
     hK_cpt.exists_finset_isLipschitzChartWith_cover hU_at
-  have hopen_cov : ∀ i : {p // p ∈ t}, IsOpen ((e i.1) ⁻¹' normalCylinder (a i.1) (b i.1)) :=
-    fun i ↦ (isOpen_normalCylinder _ _).preimage (e i.1).continuous
+  have hopen_cov : ∀ i : {p // p ∈ t}, IsOpen ((e i.val) ⁻¹' normalCylinder (a i.val) (b i.val)) :=
+    fun i ↦ (isOpen_normalCylinder _ _).preimage (e i.val).continuous
   have hsub_cov : frontier U ⊆ ⋃ i : {p // p ∈ t},
-      (e i.1) ⁻¹' normalCylinder (a i.1) (b i.1) := fun z hz ↦ by
+      (e i.val) ⁻¹' normalCylinder (a i.val) (b i.val) := fun z hz ↦ by
     obtain ⟨p, hpt, hzp⟩ := mem_iUnion₂.1 (hcov hz)
     exact mem_iUnion.2 ⟨⟨p, hpt⟩, hzp⟩
   obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric hK_cpt hopen_cov hsub_cov

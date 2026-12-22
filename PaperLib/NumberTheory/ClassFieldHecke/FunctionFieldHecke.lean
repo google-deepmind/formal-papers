@@ -12,7 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.AffineModel.Prime
 public import TauCeti.FieldTheory.FunctionField.Place.Approximation
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.AffineClassNumber
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
-public import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 public import PaperLib.NumberTheory.ClassFieldHecke.FunctionFieldLocal
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
@@ -31,15 +31,15 @@ function field $K / \mathbb{F}_q$ with an affine Dedekind model $\mathcal{O}$ (`
 1. **Infinite places, product formula, and coprime ideal groups**:
    the finite nonempty set `infinitePlaces` ($S_\infty$), local normalized absolute values
    `placeAbs` / `placeCompletionAbs`, fractional ideal norm `fracIdealAbsNorm`, the product
-   formula (`\label{lem:prodformula}`), the subgroups `coprimeUnits` ($K(\mathfrak{f})$),
+   formula, the subgroups `coprimeUnits` ($K(\mathfrak{f})$),
    `coprimeFracIdeals` ($I(\mathfrak{f})$), `principalCoprimeFracIdeals` ($P(\mathfrak{f})$),
    multiplicative congruence `mulCongrMod` ($\equiv^* \pmod{\mathfrak{f}}$), Dirichlet character
    extension `extendDirichletChar`, and $I(\mathfrak{f})/P(\mathfrak{f}) \simeq
-   \mathrm{Cl}(\mathcal{O})$ (`\label{lem:raycl}`).
+   \mathrm{Cl}(\mathcal{O})$.
 2. **Local completions and continuous characters**:
    the decomposition $K_w^\times \simeq_{\mathrm{top}} \mathbb{Z} \times \mu_{q^{d_w}-1}(K_w)
-   \times U_w^{(1)}$ (`\label{eq:local-decomp}`), no-small-subgroups for `Circle`, and the
-   classification of continuous local characters `K_wˣ →* Circle` (`\label{lem:localchar}`).
+   \times U_w^{(1)}$, no-small-subgroups for `Circle`, and the
+   classification of continuous local characters `K_wˣ →* Circle`.
 
 The idelic correspondence, conductors, extensions from $P(\mathfrak{f})$ to $I(\mathfrak{f})$,
 place values, and norm-twist reduction live in `FunctionFieldConductor.lean` and
@@ -272,26 +272,30 @@ theorem fracIdealAbsNorm_coeIdeal {a : Ideal O} (ha : a ≠ ⊥) :
       (Ideal.absNorm a : ℝ) := by
   have ha0 : a ≠ 0 := by rwa [Ideal.zero_eq_bot]
   have hfin : (Function.mulSupport fun p : HeightOneSpectrum O ↦ p.maxPowDividing a).Finite :=
-    Ideal.hasFiniteMulSupport ha0
+    Ideal.hasFiniteMulSupport a
   have habs : Ideal.absNorm a = ∏ p ∈ hfin.toFinset,
       Ideal.absNorm p.asIdeal ^ ((Associates.mk p.asIdeal).count (Associates.mk a).factors) := by
     conv_lhs => rw [← Ideal.finprod_heightOneSpectrum_factorization ha0]
     rw [finprod_eq_prod _ hfin, map_prod]
-    exact Finset.prod_congr rfl fun p _ ↦ map_pow Ideal.absNorm _ _
+    exact Finset.prod_congr rfl fun p _ ↦ by
+      rw [HeightOneSpectrum.maxPowDividing,
+        Ideal.count_associates_factors_eq_multiplicity, map_pow]
   rw [fracIdealAbsNorm_def, habs, Nat.cast_prod,
     finprod_eq_prod_of_mulSupport_subset _ (s := hfin.toFinset)]
   · exact Finset.prod_congr rfl fun p _ ↦ by
       rw [Units.val_mk0, FractionalIdeal.count_coeIdeal K p ha0, zpow_natCast, Nat.cast_pow]
   · intro p hp; rw [Finset.mem_coe, Set.Finite.mem_toFinset]
     intro h1; apply hp
-    have htop : p.asIdeal ^ (Associates.mk p.asIdeal).count (Associates.mk a).factors = ⊤ := by
+    have htop : p.asIdeal ^ multiplicity p.asIdeal a = ⊤ := by
       simpa [HeightOneSpectrum.maxPowDividing] using h1
-    have hc0 : (Associates.mk p.asIdeal).count (Associates.mk a).factors = 0 :=
-      by_contra fun hc ↦ p.isMaximal.ne_top ((Ideal.pow_eq_top_iff.mp htop).resolve_right hc)
+    have hc0 : (Associates.mk p.asIdeal).count (Associates.mk a).factors = 0 := by
+      rw [Ideal.count_associates_factors_eq_multiplicity]
+      exact by_contra fun hc ↦
+        p.isMaximal.ne_top ((Ideal.pow_eq_top_iff.mp htop).resolve_right hc)
     simp only [Units.val_mk0, FractionalIdeal.count_coeIdeal K p ha0, hc0, Int.ofNat_zero,
       zpow_zero]
 
-/-- **Product formula for norms and absolute values at infinity** (`\label{lem:prodformula}`):
+/-- **Product formula for norms and absolute values at infinity**:
 $\prod_{w \in S_\infty} |\alpha|_w = \mathcal{N}((\alpha))$ for all $\alpha \in K^\times$. -/
 theorem prod_placeAbs_infinitePlaces_eq_fracIdealAbsNorm {Fq : Type*} [Field Fq] [Finite Fq]
     [Algebra Fq K] [Algebra Fq O] [IsScalarTower Fq O K] [Algebra.FiniteType Fq O]
@@ -456,12 +460,7 @@ lemma mulCongrMod_def (f : Ideal O) (α β : K) :
 /-- Only finitely many height-one primes divide a nonzero ideal `f`. -/
 theorem finite_primes_ge {f : Ideal O} (hf : f ≠ ⊥) :
     {p : HeightOneSpectrum O | f ≤ p.asIdeal}.Finite := by
-  have hf0 : f ≠ 0 := by rwa [Ideal.zero_eq_bot]
-  refine (Ideal.hasFiniteMulSupport hf0).subset fun p hp h1 ↦ ?_
-  have hpos := (p.le_count_associates_iff_le_pow hf 1).mpr (by simpa using hp)
-  have htop : p.asIdeal ^ (Associates.mk p.asIdeal).count (Associates.mk f).factors = ⊤ := by
-    simpa [HeightOneSpectrum.maxPowDividing] using h1
-  exact p.isMaximal.ne_top ((Ideal.pow_eq_top_iff.mp htop).resolve_right (by omega))
+  simpa [Ideal.dvd_iff_le] using Ideal.finite_factors (I := f) (by rwa [Ideal.zero_eq_bot])
 
 private lemma mem_ideal_iff_forall_valuation_le {f : Ideal O} (hf : f ≠ ⊥) {r : O} :
     r ∈ f ↔ ∀ p : HeightOneSpectrum O, f ≤ p.asIdeal →
@@ -506,10 +505,12 @@ private lemma mem_ideal_iff_forall_valuation_le {f : Ideal O} (hf : f ≠ ⊥) {
     have hprod : (∏ᶠ p : HeightOneSpectrum O, p.maxPowDividing (Ideal.span {r})) =
         (∏ᶠ p : HeightOneSpectrum O, p.maxPowDividing f) *
           (∏ᶠ p : HeightOneSpectrum O, p.asIdeal ^ d p) := by
-      rw [← finprod_mul_distrib (Ideal.hasFiniteMulSupport hf0)
+      rw [← finprod_mul_distrib (Ideal.hasFiniteMulSupport f)
         (Ideal.hasFiniteMulSupport_asIdeal_pow_of_le_count hspan0 d fun _ ↦ Nat.sub_le _ _)]
       refine finprod_congr fun p ↦ ?_
-      simp only [HeightOneSpectrum.maxPowDividing]; rw [← pow_add, Nat.add_sub_cancel' (hle p)]
+      simp only [HeightOneSpectrum.maxPowDividing,
+        ← Ideal.count_associates_factors_eq_multiplicity]
+      rw [← pow_add, Nat.add_sub_cancel' (hle p)]
     exact le_trans (le_of_eq hprod) Ideal.mul_le_left
 
 private lemma isUnit_quotientMk_iff {f : Ideal O} (hf : f ≠ ⊥) {a : O} :
@@ -551,7 +552,7 @@ theorem exists_coprime_num_den {f : Ideal O} (hf : f ≠ ⊥) {α : Kˣ}
         Valuation.mem_valuationSubring_iff, hα p hp]
     obtain ⟨⟨a, s⟩, hs⟩ := IsLocalization.surj p.asIdeal.primeCompl
       (⟨(α : K), hmem⟩ : p.valuationSubringAtPrime K)
-    exact s.2 (hle ⟨a, by
+    exact s.property (hle ⟨a, by
       have hsub := congrArg Subtype.val hs
       change (α : K) * algebraMap O K (s : O) = algebraMap O K a at hsub; rwa [mul_comm] at hsub⟩)
   let S : Set (HeightOneSpectrum O) := {p | f ≤ p.asIdeal}
@@ -580,7 +581,7 @@ theorem exists_coprime_num_den {f : Ideal O} (hf : f ≠ ⊥) {α : Kˣ}
 noncomputable def coprimeUnitsToQuotUnits {f : Ideal O} (hf : f ≠ ⊥) :
     coprimeUnits O K f →* (O ⧸ f)ˣ where
   toFun α :=
-    let h := exists_coprime_num_den O K hf α.2
+    let h := exists_coprime_num_den O K hf α.property
     h.choose_spec.choose_spec.2.1.unit * (h.choose_spec.choose_spec.2.2.unit)⁻¹
   map_one' := by
     set h := exists_coprime_num_den O K hf (coprimeUnits O K f).one_mem
@@ -588,9 +589,10 @@ noncomputable def coprimeUnitsToQuotUnits {f : Ideal O} (hf : f ≠ ⊥) :
       IsFractionRing.injective O K (by simpa using h.choose_spec.choose_spec.1)
     rw [mul_inv_eq_one]; exact Units.ext (by rw [IsUnit.unit_spec, IsUnit.unit_spec, hba])
   map_mul' α β := by
-    obtain ⟨a₁, b₁, ha, hua₁, hub₁⟩ := exists_coprime_num_den O K hf α.2
-    obtain ⟨a₂, b₂, hb, hua₂, hub₂⟩ := exists_coprime_num_den O K hf β.2
-    obtain ⟨a₃, b₃, hab, hua₃, hub₃⟩ := exists_coprime_num_den O K hf (mul_mem α.2 β.2)
+    obtain ⟨a₁, b₁, ha, hua₁, hub₁⟩ := exists_coprime_num_den O K hf α.property
+    obtain ⟨a₂, b₂, hb, hua₂, hub₂⟩ := exists_coprime_num_den O K hf β.property
+    obtain ⟨a₃, b₃, hab, hua₃, hub₃⟩ :=
+        exists_coprime_num_den O K hf (mul_mem α.property β.property)
     have hsplit : ∀ {γ : Kˣ} (hγ : γ ∈ coprimeUnits O K f) {a b : O}
         (heq : algebraMap O K b * (γ : K) = algebraMap O K a)
         (hua : IsUnit (Ideal.Quotient.mk f a)) (hub : IsUnit (Ideal.Quotient.mk f b)),
@@ -616,7 +618,8 @@ noncomputable def coprimeUnitsToQuotUnits {f : Ideal O} (hf : f ≠ ⊥) :
       rw [map_mul, map_mul, map_mul, map_mul, ← ha, ← hb, ← hab, Units.val_mul]; ring)
     have hU : hua₃.unit * (hub₁.unit * hub₂.unit) = hub₃.unit * (hua₁.unit * hua₂.unit) :=
       Units.ext (by simpa [IsUnit.unit_spec, map_mul] using congrArg (Ideal.Quotient.mk f) heq)
-    rw [hsplit (mul_mem α.2 β.2) hab hua₃ hub₃, hsplit α.2 ha hua₁ hub₁, hsplit β.2 hb hua₂ hub₂,
+    rw [hsplit (mul_mem α.property β.property) hab hua₃ hub₃, hsplit α.property ha hua₁ hub₁,
+        hsplit β.property hb hua₂ hub₂,
       mul_inv_eq_iff_eq_mul]
     refine mul_right_cancel (b := hub₁.unit * hub₂.unit) ?_
     rw [hU]
@@ -630,10 +633,10 @@ noncomputable def coprimeUnitsToQuotUnits {f : Ideal O} (hf : f ≠ ⊥) :
 theorem coprimeUnitsToQuotUnits_eq_iff_mulCongrMod {f : Ideal O} (hf : f ≠ ⊥)
     (α : coprimeUnits O K f) {a : O} (ha : IsUnit (Ideal.Quotient.mk f a)) :
     coprimeUnitsToQuotUnits O K hf α = ha.unit ↔
-      mulCongrMod O K f (α.1 : K) (algebraMap O K a) := by
-  set h := exists_coprime_num_den O K hf α.2
+      mulCongrMod O K f (α.val : K) (algebraMap O K a) := by
+  set h := exists_coprime_num_den O K hf α.property
   set a₀ := h.choose; set b₀ := h.choose_spec.choose
-  have hab : algebraMap O K b₀ * (α.1 : K) = algebraMap O K a₀ := h.choose_spec.choose_spec.1
+  have hab : algebraMap O K b₀ * (α.val : K) = algebraMap O K a₀ := h.choose_spec.choose_spec.1
   have hb_val : ∀ p : HeightOneSpectrum O, f ≤ p.asIdeal →
       p.valuation K (algebraMap O K b₀) = 1 := fun p hp ↦
     le_antisymm (p.valuation_le_one _) (not_lt.mp fun hlt ↦ by
@@ -649,7 +652,7 @@ theorem coprimeUnitsToQuotUnits_eq_iff_mulCongrMod {f : Ideal O} (hf : f ≠ ⊥
   rw [hstep1, mem_ideal_iff_forall_valuation_le O K hf, mulCongrMod_def]
   refine forall₂_congr fun p hp ↦ ?_
   have hdiff : algebraMap O K (a₀ - a * b₀) =
-      algebraMap O K b₀ * ((α.1 : K) - algebraMap O K a) := by
+      algebraMap O K b₀ * ((α.val : K) - algebraMap O K a) := by
     rw [map_sub, map_mul, ← hab]; ring
   rw [hdiff, map_mul, hb_val p hp, one_mul]
 
@@ -697,12 +700,12 @@ lemma extendDirichletChar_def {f : Ideal O} (hf : f ≠ ⊥) (χ₀ : (O ⧸ f)�
 theorem extendDirichletChar_eq_of_mulCongrMod {f : Ideal O} (hf : f ≠ ⊥)
     (χ₀ : (O ⧸ f)ˣ →* Circle) (α : coprimeUnits O K f) {a : O}
     (ha : IsUnit (Ideal.Quotient.mk f a))
-    (hcongr : mulCongrMod O K f (α.1 : K) (algebraMap O K a)) :
+    (hcongr : mulCongrMod O K f (α.val : K) (algebraMap O K a)) :
     extendDirichletChar O K hf χ₀ α = χ₀ ha.unit := by
   rw [extendDirichletChar_apply,
     (coprimeUnitsToQuotUnits_eq_iff_mulCongrMod O K hf α ha).mpr hcongr]
 
-/-- **Ray-class quotient isomorphism** (`\label{lem:raycl}`):
+/-- **Ray-class quotient isomorphism**:
 $I(\mathfrak{f}) / P(\mathfrak{f}) \simeq^* \mathrm{Cl}(\mathcal{O})$. -/
 noncomputable def coprimeFracIdealsQuotEquivClassGroup {Fq : Type*} [Field Fq] [Algebra Fq K]
     [Algebra Fq O] [IsScalarTower Fq O K] {f : Ideal O} (hf : f ≠ ⊥) :
@@ -720,8 +723,8 @@ noncomputable def coprimeFracIdealsQuotEquivClassGroup {Fq : Type*} [Field Fq] [
     ext I
     simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
       Subgroup.mem_subgroupOf, φ]
-    rw [principalCoprimeFracIdeals_eq_range_inf O K f, Subgroup.mem_inf, and_iff_left I.2,
-      hmk_eq I.1, map_eq_one_iff _ (MulEquiv.injective _)]
+    rw [principalCoprimeFracIdeals_eq_range_inf O K f, Subgroup.mem_inf, and_iff_left I.property,
+      hmk_eq I.val, map_eq_one_iff _ (MulEquiv.injective _)]
     exact QuotientGroup.eq_one_iff _
   have hsurj : Function.Surjective φ := by
     intro c
@@ -749,8 +752,7 @@ noncomputable def coprimeFracIdealsQuotEquivClassGroup {Fq : Type*} [Field Fq] [
   exact (QuotientGroup.quotientMulEquivOfEq hker.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective φ hsurj)
 
-/-- Finiteness of $I(\mathfrak{f}) / P(\mathfrak{f})$ over a finite constant field
-(`\label{lem:raycl}`). -/
+/-- Finiteness of $I(\mathfrak{f}) / P(\mathfrak{f})$ over a finite constant field. -/
 theorem finite_coprimeFracIdealsQuot {Fq : Type*} [Field Fq] [Finite Fq] [Algebra Fq K]
     [Algebra Fq O] [IsScalarTower Fq O K] (hK : IsFunctionField Fq K)
     {f : Ideal O} (hf : f ≠ ⊥) :
@@ -828,7 +830,7 @@ theorem exists_unitFiltration_le_ker_of_continuous {L : Type*} [Field L] [Valuat
     [TopologicalSpace L] [IsNonarchimedeanLocalField L] {ξ : Lˣ →* Circle}
     (hξ : Continuous ξ) : ∃ m : ℕ, 1 ≤ m ∧ unitFiltration L m ≤ ξ.ker := by
   have hopen : IsOpen {z : Circle | ‖(z : ℂ) - 1‖ < 1} :=
-    isOpen_lt ((continuous_subtype_val.sub continuous_const).norm) continuous_const
+    isOpen_lt ((continuous_subtypeVal.sub continuous_const).norm) continuous_const
   have hpre : ξ ⁻¹' {z : Circle | ‖(z : ℂ) - 1‖ < 1} ∈ 𝓝 (1 : Lˣ) := by
     have h1 : Tendsto ξ (𝓝 1) (𝓝 (ξ 1)) := hξ.continuousAt
     rw [map_one] at h1; exact h1 (hopen.mem_nhds (by simp))
@@ -844,8 +846,7 @@ section CompletionDecomp
 variable {Fq K : Type*} [Field Fq] [Field K] [Algebra Fq K]
 variable (w : Place Fq K) [IsNonarchimedeanLocalField w.Completion]
 
-/-- Topological-group decomposition of $K_w^\times$ attached to a uniformizer $\varpi_w$
-(`\label{eq:local-decomp}`). -/
+/-- Topological-group decomposition of $K_w^\times$ attached to a uniformizer $\varpi_w$. -/
 noncomputable def completionUnitsDecomp (ϖ : w.Completionˣ)
     (hϖ : w.completionPlace.ord (ϖ : w.Completion) = 1) :
     w.Completionˣ ≃ₜ* Multiplicative ℤ ×
@@ -900,7 +901,7 @@ noncomputable def localPrincipalUnit (ϖ : w.Completionˣ)
   (MonoidHom.snd _ _).comp
     ((MonoidHom.snd _ _).comp (completionUnitsDecomp w ϖ hϖ).toMonoidHom)
 
-/-- **Canonical local decomposition formula** (`\label{eq:local-decomp}`):
+/-- **Canonical local decomposition formula**:
 every $x \in K_w^\times$ factors as
 $x = \mathrm{sgn}_w(x)\, \varpi_w^{v_w(x)}\, \langle x \rangle_w$. -/
 theorem eq_localSign_mul_zpow_mul_localPrincipalUnit (ϖ : w.Completionˣ)
@@ -945,7 +946,7 @@ theorem coe_circleExp_eq_placeCompletionAbs_cpow [Finite Fq] (v : ℝ) (x : w.Co
   congr 1; push_cast; ring
 
 /-- Local character $\tilde{\chi}_w(x) = \omega_w(\mathrm{sgn}_w(x))\, \eta_w(\langle x \rangle_w)\,
-|x|_w^{i v_w}$ (`\label{lem:localchar}`). -/
+|x|_w^{i v_w}$. -/
 noncomputable def localCharOfData (ϖ : w.Completionˣ)
     (hϖ : w.completionPlace.ord (ϖ : w.Completion) = 1)
     (ω : rootsOfUnity (Nat.card 𝓀[w.Completion] - 1) w.Completion →* Circle)
@@ -968,7 +969,7 @@ noncomputable def localCharOfData (ϖ : w.Completionˣ)
         Circle.exp (-(v * (w.degree : ℝ) * Real.log (Nat.card Fq) *
           (w.completionPlace.ord (x : w.Completion) : ℝ))) := rfl
 
-/-- Converse direction of `\label{lem:localchar}`: finite-level data yields a continuous
+/-- Converse direction of: finite-level data yields a continuous
 character. -/
 theorem continuous_localCharOfData (ϖ : w.Completionˣ)
     (hϖ : w.completionPlace.ord (ϖ : w.Completion) = 1)
@@ -988,7 +989,7 @@ theorem continuous_localCharOfData (ϖ : w.Completionˣ)
     (unitFiltration_antitone (Nat.zero_le m) hu)
   symm; rw [localCharOfData_apply, hsgn, map_one, hpu, hη ⟨u, hu1⟩ hu, hord]; simp
 
-/-- Forward direction of `\label{lem:localchar}`: every continuous local character has the form
+/-- Forward direction of: every continuous local character has the form
 `localCharOfData` with $\eta_w$ trivial on some $U_w^{(m)}$ ($m \ge 1$). -/
 theorem exists_localCharOfData_of_continuous [Finite Fq] (hK : IsFunctionField Fq K)
     (ϖ : w.Completionˣ) (hϖ : w.completionPlace.ord (ϖ : w.Completion) = 1)
@@ -1025,7 +1026,7 @@ theorem exists_localCharOfData_of_continuous [Finite Fq] (hK : IsFunctionField F
       Circle.exp_intCast_mul, hϖ_val]
   rw [hexp]; exact mul_right_comm _ _ _
 
-/-- Uniqueness part of `\label{lem:localchar}`: `v` is determined modulo
+/-- Uniqueness part of: `v` is determined modulo
 $\frac{2\pi}{d_w \log q} \mathbb{Z}$. -/
 theorem localCharOfData_eq_iff [Finite Fq] (hK : IsFunctionField Fq K) (ϖ : w.Completionˣ)
     (hϖ : w.completionPlace.ord (ϖ : w.Completion) = 1)
@@ -1044,7 +1045,7 @@ theorem localCharOfData_eq_iff [Finite Fq] (hK : IsFunctionField Fq K) (ϖ : w.C
         simpa using (completionUnitsDecomp w ϖ hϖ).apply_symm_apply (1, (ζ, 1))
       have hord := (mem_unitFiltration_zero_completion_iff_ord_eq_zero w).mp
         (rootsOfUnity_le_unitFiltration_zero w.Completion
-          (Nat.sub_ne_zero_of_lt Finite.one_lt_card) ζ.2)
+          (Nat.sub_ne_zero_of_lt Finite.one_lt_card) ζ.property)
       have hs : localSign w ϖ hϖ (ζ : w.Completionˣ) = ζ := congrArg (fun p ↦ p.2.1) hdec'
       have hp : localPrincipalUnit w ϖ hϖ (ζ : w.Completionˣ) = 1 := congrArg (fun p ↦ p.2.2) hdec'
       simpa [localCharOfData_apply, hord, hs, hp] using DFunLike.congr_fun heq (ζ : w.Completionˣ)
@@ -1052,7 +1053,7 @@ theorem localCharOfData_eq_iff [Finite Fq] (hK : IsFunctionField Fq K) (ϖ : w.C
       have hdec' : completionUnitsDecomp w ϖ hϖ (u : w.Completionˣ) = (1, (1, u)) := by
         simpa using (completionUnitsDecomp w ϖ hϖ).apply_symm_apply (1, (1, u))
       have hord := (mem_unitFiltration_zero_completion_iff_ord_eq_zero w).mp
-        (unitFiltration_antitone (Nat.zero_le 1) u.2)
+        (unitFiltration_antitone (Nat.zero_le 1) u.property)
       have hs : localSign w ϖ hϖ (u : w.Completionˣ) = 1 := congrArg (fun p ↦ p.2.1) hdec'
       have hp : localPrincipalUnit w ϖ hϖ (u : w.Completionˣ) = u := congrArg (fun p ↦ p.2.2) hdec'
       simpa [localCharOfData_apply, hord, hs, hp] using DFunLike.congr_fun heq (u : w.Completionˣ)
@@ -1085,7 +1086,7 @@ theorem localCharOfData_eq_iff [Finite Fq] (hK : IsFunctionField Fq K) (ϖ : w.C
       exact ⟨-k * w.completionPlace.ord (x : w.Completion), by push_cast; ring⟩)
     exact div_eq_one.mp (Circle.exp_sub _ _ ▸ hdiv)
 
-/-- Cardinality of $U_w^{(1)} / U_w^{(m)}$ for $m \ge 1$ (`\label{lem:localchar}` (2)):
+/-- Cardinality of $U_w^{(1)} / U_w^{(m)}$ for $m \ge 1$ ( (2)):
 $\#(U_w^{(1)} / U_w^{(m)}) = q^{d_w (m - 1)}$. -/
 theorem natCard_principalUnitsQuot_eq (hK : IsFunctionField Fq K) {m : ℕ} (hm : 1 ≤ m) :
     Nat.card (unitFiltration w.Completion 1 ⧸
@@ -1148,7 +1149,7 @@ end CompletionDecomp
 theorem exists_circle_pow_eq (z : Circle) {n : ℕ} (hn : n ≠ 0) :
     ∃ w : Circle, w ^ n = z := by
   refine ⟨Circle.exp (Complex.arg (z : ℂ) / n), Subtype.ext ?_⟩
-  rw [Circle.coe_pow, Circle.coe_exp, ← Complex.exp_nat_mul]
+  rw [Circle.coe_pow, Circle.coe_exp, ← Complex.exp_natCast_mul]
   have harg : (n : ℂ) * (↑(Complex.arg (z : ℂ) / n) * Complex.I) =
       (Complex.arg (z : ℂ) : ℂ) * Complex.I := by
     push_cast; field_simp [Nat.cast_ne_zero.mpr hn]
@@ -1184,7 +1185,7 @@ theorem exists_monoidHom_extension_of_finite_quotient {G : Type*} [CommGroup G]
         obtain ⟨w, hw⟩ := exists_circle_pow_eq (φK ⟨g ^ m, hgm⟩) hm_pos.ne'
         let K' : Subgroup G := K ⊔ Subgroup.zpowers g
         have hmem_K' : ∀ x : K', ∃ h : K, ∃ k : ℤ, (x : G) = (h : G) * g ^ k := fun x ↦ by
-          obtain ⟨a, ha, b, hb, hab⟩ := Subgroup.mem_sup.mp x.2
+          obtain ⟨a, ha, b, hb, hab⟩ := Subgroup.mem_sup.mp x.property
           obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hb
           exact ⟨⟨a, ha⟩, k, hab.symm⟩
         have hwd : ∀ (h₁ h₂ : K) (k₁ k₂ : ℤ),
@@ -1195,7 +1196,7 @@ theorem exists_monoidHom_extension_of_finite_quotient {G : Type*} [CommGroup G]
             calc g ^ k₁ = (h₁ : G)⁻¹ * ((h₁ : G) * g ^ k₁) := by simp
               _ = (h₁ : G)⁻¹ * ((h₂ : G) * g ^ k₂) := by rw [heq]
               _ = (h₁ : G)⁻¹ * (h₂ : G) * g ^ k₂ := by rw [mul_assoc]
-          have hdiff : g ^ (k₁ - k₂) ∈ K := h1 ▸ K.mul_mem (K.inv_mem h₁.2) h₂.2
+          have hdiff : g ^ (k₁ - k₂) ∈ K := h1 ▸ K.mul_mem (K.inv_mem h₁.property) h₂.property
           obtain ⟨q, hq⟩ : (m : ℤ) ∣ (k₁ - k₂) :=
             orderOf_dvd_iff_zpow_eq_one.mpr (by
               rw [← QuotientGroup.mk_zpow]; exact (QuotientGroup.eq_one_iff _).mpr hdiff)
@@ -1248,11 +1249,12 @@ theorem exists_monoidHom_extension_of_finite_quotient {G : Type*} [CommGroup G]
           nlinarith
         obtain ⟨ψ, hψ⟩ := ih K' φK' (by omega)
         refine ⟨ψ, MonoidHom.ext fun x ↦ ?_⟩
-        have hx' := DFunLike.congr_fun hψ ⟨x.1, hK_le x.2⟩
+        have hx' := DFunLike.congr_fun hψ ⟨x.val, hK_le x.property⟩
         simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hx' ⊢
         rw [hx']
         exact (hwd _ x _ 0
-          (by simpa using (hmem_K' ⟨x.1, hK_le x.2⟩).choose_spec.choose_spec.symm)).trans (by simp)
+          (by simpa using (hmem_K' ⟨x.val, hK_le x.property⟩).choose_spec.choose_spec.symm)).trans
+              (by simp)
   exact hrec (Nat.card (G ⧸ H)) H φ le_rfl
 
 /-- For any finite abelian group $G$, the character group $G \to^* \mathbb{T}$ has cardinality
@@ -1269,7 +1271,8 @@ theorem natCard_monoidHom_circle_eq (G : Type*) [CommGroup G] [Finite G] :
         rw [← Circle.coe_pow, ← map_pow, Nat.card_eq_fintype_card, pow_card_eq_one, map_one,
           Circle.coe_one]⟩
     exact Finite.of_injective f fun φ₁ φ₂ h ↦ MonoidHom.ext fun g ↦
-      Subtype.ext (congrArg (fun u : rootsOfUnity (Nat.card G) ℂ ↦ ((u.1 : ℂˣ) : ℂ)) (congrFun h g))
+      Subtype.ext (congrArg (fun u : rootsOfUnity (Nat.card G) ℂ ↦ ((u.val : ℂˣ) : ℂ))
+          (congrFun h g))
   let e1 : (G →* Circle) ≃ AddChar (Additive G) Circle :=
     { toFun := fun φ ↦
         { toFun := fun a ↦ φ a.toMul

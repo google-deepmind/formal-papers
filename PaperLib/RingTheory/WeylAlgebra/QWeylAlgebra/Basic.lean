@@ -54,6 +54,8 @@ subject to $D X = q X D + h X^s$ for parameters $q, h \in k$ and $s \in \mathbb{
 * Ken R. Goodearl and Robert B. Warfield, *An Introduction to Noncommutative Noetherian Rings*,
   Cambridge University Press, 2004, `doi:10.1017/cbo9780511841699`.
 * Christian Kassel, *Quantum Groups*, Springer, 1995, `doi:10.1007/978-1-4612-0783-2`.
+* Ken Joffaniel Gonzales, *Cyclic and Linear Graph Partitions and Normal Ordering*,
+  arXiv:2106.08069 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,13 +293,13 @@ def lift (q h : k) (s : ℕ) {A : Type*} [Semiring A] [Algebra k A] :
     { p : A × A // IsQWeylPair q h s p.1 p.2 } ≃ (QWeylAlgebra k q h s →ₐ[k] A) where
   toFun p :=
     RingQuot.liftAlgHom k
-      ⟨FreeAlgebra.lift k (fun b : Bool ↦ if b then p.1.2 else p.1.1),
-        fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel⟩
+      ⟨FreeAlgebra.lift k (fun b : Bool ↦ if b then p.val.2 else p.val.1),
+        fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel⟩
   invFun F := ⟨(F (X k q h s), F (D k q h s)), (isQWeylPair_X_D k q h s).map F⟩
   left_inv p := by
     ext <;>
       exact (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k q h s) _
-        (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel) _).trans (by simp)
+        (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel) _).trans (by simp)
   right_inv F := by
     let F' : RingQuot (Rel k q h s) →ₐ[k] A := F
     change RingQuot.liftAlgHom k
@@ -315,22 +317,22 @@ theorem lift_def (q h : k) (s : ℕ) {A : Type*} [Semiring A] [Algebra k A]
     (p : { p : A × A // IsQWeylPair q h s p.1 p.2 }) :
     lift k q h s p =
       RingQuot.liftAlgHom k
-        ⟨FreeAlgebra.lift k (fun b : Bool ↦ if b then p.1.2 else p.1.1),
-          fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel⟩ := by rfl
+        ⟨FreeAlgebra.lift k (fun b : Bool ↦ if b then p.val.2 else p.val.1),
+          fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel⟩ := by rfl
 
 @[simp, grind =]
 theorem lift_X {q h : k} {s : ℕ} {A : Type*} [Semiring A] [Algebra k A]
     (p : { p : A × A // IsQWeylPair q h s p.1 p.2 }) :
-    lift k q h s p (X k q h s) = p.1.1 :=
+    lift k q h s p (X k q h s) = p.val.1 :=
   (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k q h s) _
-    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel) (FreeAlgebra.ι k false)).trans (by simp)
+    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel) (FreeAlgebra.ι k false)).trans (by simp)
 
 @[simp, grind =]
 theorem lift_D {q h : k} {s : ℕ} {A : Type*} [Semiring A] [Algebra k A]
     (p : { p : A × A // IsQWeylPair q h s p.1 p.2 }) :
-    lift k q h s p (D k q h s) = p.1.2 :=
+    lift k q h s p (D k q h s) = p.val.2 :=
   (RingQuot.liftAlgHom_mkAlgHom_apply (S := k) (s := Rel k q h s) _
-    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.2 hrel) (FreeAlgebra.ι k true)).trans (by simp)
+    (fun _ _ hrel ↦ lift_freeAlgebra_rel p.property hrel) (FreeAlgebra.ι k true)).trans (by simp)
 
 @[simp, grind =]
 theorem lift_symm_apply {q h : k} {s : ℕ} {A : Type*} [Semiring A] [Algebra k A]

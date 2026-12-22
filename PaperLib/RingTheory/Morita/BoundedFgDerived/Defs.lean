@@ -35,6 +35,8 @@ between `D(Mod-A)`, `D^b(Mod-A)`, and `D^b_{fg}(Mod-A)`.
 * A. Zimmermann, *Representation Theory: A Homological Algebra Point of View*, Springer, 2014.
 * A. Yekutieli, *Derived Categories*, Cambridge University Press, 2019.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994.
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,17 +354,16 @@ theorem boundedFgDerivedRegularObj_def :
           D₀.map (ModuleCat.ofHom (LinearMap.mulRight A b))
       rw [← CategoryTheory.Functor.map_add]; congr 1
       exact ModuleCat.hom_ext <| LinearMap.ext fun (x : A) ↦ mul_add x a b
-    commutes' := fun r ↦ by
+    map_smul' := fun r a ↦ by
       apply MulOpposite.unop_injective; apply End.ext; apply ObjectProperty.hom_ext
-      let u : D₀.obj (ModuleCat.of A A) ⟶ D₀.obj (ModuleCat.of A A) :=
-        D₀.map (ModuleCat.ofHom (LinearMap.mulRight A (algebraMap R A r)))
-      have hr : (algebraMap R (End (boundedFgDerivedRegularObj A))ᵐᵒᵖ r).unop.asHom.hom =
-          r • 𝟙 (D₀.obj (ModuleCat.of A A)) := by
-        rw [Algebra.algebraMap_eq_smul_one, MulOpposite.unop_smul, MulOpposite.unop_one,
-          End.smul_asHom, End.one_asHom]; rfl
-      rw [hr]; change u = r • 𝟙 (D₀.obj (ModuleCat.of A A)); rw [← D₀.map_id, ← D₀.map_smul]
-      exact congrArg D₀.map (ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
-        change x * algebraMap R A r = algebraMap R A r * x; exact (Algebra.commutes r x).symm) }
+      change D₀.map (ModuleCat.ofHom (LinearMap.mulRight A (r • a))) =
+        r • D₀.map (ModuleCat.ofHom (LinearMap.mulRight A a))
+      rw [← D₀.map_smul]
+      exact congrArg D₀.map (ModuleCat.hom_ext <| LinearMap.ext fun (x : A) ↦ by
+        simp only [ModuleCat.hom_ofHom, ModuleCat.hom_smul, LinearMap.smul_apply,
+          LinearMap.mulRight_apply]
+        change x * (r • a) = algebraMap R A r * (x * a)
+        rw [Algebra.smul_def, ← mul_assoc, (Algebra.commutes r x).symm, mul_assoc]) }
 
 @[simp, grind =] theorem boundedFgDerivedRegularEndOpAlgEquiv_apply (R : Type*) [CommSemiring R]
     [Algebra R A] (a : A) :
@@ -560,20 +561,16 @@ theorem not_isFgCohomology_single_finsupp_nat [Nontrivial A]
     ((DerivedCategory.singleFunctorCompHomologyFunctorIso (ModuleCat.{u} A) 0).app
       (ModuleCat.of A (ℕ →₀ A))).toLinearEquiv
   obtain ⟨s, hs⟩ := hfin.fg_top; let N : ℕ := (s.biUnion fun f ↦ f.support).sup id + 1
-  have hvan : ∀ g ∈ Submodule.span A (s : Set (ℕ →₀ A)), Finsupp.lapply N (R := A) g = 0 := by
+  have hvan : ∀ g ∈ Submodule.span A (s : Set (ℕ →₀ A)), g N = 0 := by
     intro g hg
-    refine Submodule.span_induction (p := fun (g : ℕ →₀ A) _ ↦ Finsupp.lapply N (R := A) g = 0)
-      (fun f hf ↦ ?_) (map_zero _) (fun x y _ _ hx hy ↦ by
-        simp only [Finsupp.lapply_apply, Finsupp.coe_add, Pi.add_apply] at hx hy ⊢
-        rw [hx, hy, add_zero])
-      (fun a x _ hx ↦ by
-        simp only [Finsupp.lapply_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hx ⊢
-        rw [hx, mul_zero]) hg
+    refine Submodule.span_induction (p := fun (g : ℕ →₀ A) _ ↦ g N = 0)
+      (fun f hf ↦ ?_) rfl (fun x y _ _ hx hy ↦ by rw [add_apply, hx, hy, add_zero])
+      (fun a x _ hx ↦ by rw [smul_apply, hx, smul_zero]) hg
     by_contra hne
     have hle : N ≤ (s.biUnion fun f ↦ f.support).sup id :=
       Finset.le_sup (f := id) (Finset.mem_biUnion.mpr ⟨f, hf, Finsupp.mem_support_iff.mpr hne⟩)
     omega
   have h1 := hvan (Finsupp.single N (1 : A)) (hs.symm ▸ Submodule.mem_top)
-  simp only [Finsupp.lapply_apply, Finsupp.single_eq_same] at h1; exact one_ne_zero h1
+  rw [Finsupp.single_eq_same] at h1; exact one_ne_zero h1
 end SeparatingWitnesses
 end PaperLib.RingTheory.Morita

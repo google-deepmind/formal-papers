@@ -72,7 +72,7 @@ private lemma smul_kummerCoeff_two_eq_self {K : Type*} [Field K]
   apply Subtype.ext
   apply Units.ext
   have hsq : (((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K)) ^ 2 = 1 := by
-    have hmem := (mem_rootsOfUnity 2 (x.toMul : (SeparableClosure K)ˣ)).mp x.toMul.2
+    have hmem := (mem_rootsOfUnity 2 (x.toMul : (SeparableClosure K)ˣ)).mp x.toMul.property
     simpa using congrArg Units.val hmem
   rcases sq_eq_one_iff.mp hsq with h1 | hm1
   · change g (((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K)) = _
@@ -160,7 +160,7 @@ private lemma exists_algebraMap_eq_of_forall_gal_eq {L : Type*} [Field L]
     ∃ c : L, algebraMap L (SeparableClosure L) c = y := by
   have hmem : y ∈ IntermediateField.fixedField (⊤ : Subgroup (AbsoluteGaloisGroup L)) := by
     intro g
-    exact hy g.1
+    exact hy g.val
   have hbot : (⊥ : IntermediateField L (SeparableClosure L)).fixingSubgroup = ⊤ := by
     ext g
     simp
@@ -377,7 +377,7 @@ private lemma torsion_two_finite_and_galFixed (B : AbelianVariety L) {d : ℕ}
     (eSplit : (torsion B 2).X ≅ Over.mk (Spec.algebraMap L (Fin d → L))) :
     let T : AddSubgroup (PointGroup B (sepOver L)) :=
       (PointGroup.map (mulBy B 2) (sepOver L)).ker
-    Finite T ∧ ∀ (g : AbsoluteGaloisGroup L) (t : T), galAct B g t.1 = t.1 := by
+    Finite T ∧ ∀ (g : AbsoluteGaloisGroup L) (t : T), galAct B g t.val = t.val := by
   intro T
   have hT_mem (Q : PointGroup B (sepOver L)) : Q ∈ T ↔ 2 • Q = 0 := by
     change PointGroup.map (mulBy B 2) (sepOver L) Q = 0 ↔ _
@@ -387,15 +387,15 @@ private lemma torsion_two_finite_and_galFixed (B : AbelianVariety L) {d : ℕ}
     rfl
   let eTor := torsionPointsMulEquiv B 2 (sepOver L)
   let toHomT (t : T) : sepOver L ⟶ (torsion B 2).X :=
-    eTor.symm ⟨PointGroup.toPoint t.1, by
-      change (PointGroup.toPoint t.1) ^ (2 : ℤ) = 1
-      have h2 : (2 : ℕ) • t.1 = 0 := (hT_mem t.1).mp t.2
+    eTor.symm ⟨PointGroup.toPoint t.val, by
+      change (PointGroup.toPoint t.val) ^ (2 : ℤ) = 1
+      have h2 : (2 : ℕ) • t.val = 0 := (hT_mem t.val).mp t.property
       rw [two_nsmul] at h2
-      have hpt : PointGroup.toPoint t.1 * PointGroup.toPoint t.1 = 1 := by
+      have hpt : PointGroup.toPoint t.val * PointGroup.toPoint t.val = 1 := by
         rw [← PointGroup.toPoint_add, h2, PointGroup.toPoint_zero]
       rw [zpow_two]
       exact hpt⟩
-  have htoHomT_comp (t : T) : toHomT t ≫ torsionι B 2 = PointGroup.toPoint t.1 :=
+  have htoHomT_comp (t : T) : toHomT t ≫ torsionι B 2 = PointGroup.toPoint t.val :=
     torsionPointsMulEquiv_symm_apply_torsionι B 2 (sepOver L) _
   have htoHomT_inj : Function.Injective toHomT := by
     intro t₁ t₂ ht
@@ -647,19 +647,18 @@ private lemma h1pi_mem_unramifiedOutsideKummerCohomology
     (hvan : ∀ v ∉ S, ∀ (σ : AbsoluteGaloisGroup (v.adicCompletion L)),
       σ ∈ (inertiaSubgroup (v.adicCompletion L)).map
         (absoluteGaloisGroupRestrictEquiv (v.adicCompletion L)).toMonoidHom →
-      c.1 (absoluteGaloisGroupMap (τ v) σ) = 0) :
+      c.val (absoluteGaloisGroupMap (τ v) σ) = 0) :
     ContCohomology.H1pi (AbsoluteGaloisGroup L) (KummerCoeff L 2) c ∈
       unramifiedOutsideKummerCohomology τ S 2 := by
   rw [mem_unramifiedOutsideKummerCohomology_iff]
   intro v hv
-  change ContCohomology.explicitRes1 _ _ _ (ContCohomology.explicitMap1 _ _ _ _ _ _ _ _
-    (c : ContCohomology.H1 (AbsoluteGaloisGroup L) (KummerCoeff L 2))) = 0
-  rw [ContCohomology.explicitMap1_mk, ContCohomology.explicitRes1_mk]
-  refine Eq.trans (congrArg (QuotientAddGroup.mk (s := _)) ?_) rfl
-  apply Subtype.ext
-  funext ⟨σ, hσ⟩
-  rw [ContCohomology.cocyclesMap1_apply, ContCohomology.cocyclesMap1_apply]
-  change kummerCoeffBaseChange 2 (τ v) (c.1 (absoluteGaloisGroupMap (τ v) σ)) = 0
+  rw [show ContCohomology.H1pi (AbsoluteGaloisGroup L) (KummerCoeff L 2) c =
+      (c : ContCohomology.H1 (AbsoluteGaloisGroup L) (KummerCoeff L 2)) from rfl,
+    ContCohomology.explicitMap1_mk]
+  refine mk_mem_unramifiedH1_of_forall_mem_separableClosureInertiaSubgroup fun σ hσ ↦ ?_
+  rw [ContCohomology.cocyclesMap1_apply]
+  change kummerCoeffBaseChange 2 (τ v) (c.val (absoluteGaloisGroupMap (τ v) σ)) = 0
+  rw [separableClosureInertiaSubgroup_def] at hσ
   rw [hvan v hv σ hσ, map_zero]
 
 /-- **Weak Mordell–Weil at `2` when `B[2]` is split.** Let `B` be an abelian variety over a number
@@ -687,7 +686,7 @@ private theorem finite_weakMordellWeil_two_of_split
   obtain ⟨eSplit⟩ := hsplit
   obtain ⟨hT_fin, hT_fixed⟩ := torsion_two_finite_and_galFixed B eSplit
   have _ : Finite T := hT_fin
-  have hT_two (t : T) : 2 • t = 0 := Subtype.ext ((hT_mem t.1).mp t.2)
+  have hT_two (t : T) : 2 • t = 0 := Subtype.ext ((hT_mem t.val).mp t.property)
   choose Q_of hQ_of_two E_of hE_of_fin hE_of_fix using fun P : RationalPoints B ↦
     exists_two_smul_lift B P
   -- Build the Kummer cocycle `cocT : B(L) → (G_L → T)` and verify its properties.
@@ -835,7 +834,7 @@ private theorem finite_weakMordellWeil_two_of_split
           apply hembedT_inj
           funext j
           have hj := congrArg (fun f : Fin r → unramifiedOutsideKummerCohomology τ S 2 ↦
-            (f j).1) hκP
+            (f j).val) hκP
           change (cocK P j :
             ContCohomology.H1 (AbsoluteGaloisGroup L) (KummerCoeff L 2)) = 0 at hj
           obtain ⟨m, hm⟩ :=

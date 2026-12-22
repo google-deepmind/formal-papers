@@ -62,6 +62,11 @@ Develops three classical tools in geometric function theory on `Metric.ball (0 :
   `Complex.IsNormalizedAnalytic.re_alexanderTransform_div_maclaurinPartialSum_gt`,
   `Complex.IsNormalizedAnalytic.re_maclaurinPartialSum_div_alexanderTransform_gt`,
   `Complex.not_re_one_add_two_mul_nonneg`.
+
+## References
+
+* Basem Aref Frasin, *Partial sums of generalized Rabotnov function*, arXiv:2210.14294 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

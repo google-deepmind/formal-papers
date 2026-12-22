@@ -43,6 +43,12 @@ differentiability, and anti-Lipschitz benchmarks for strongly uniformly oscillat
   `Monofractal.IsStronglyUniformlyOscillatingOn.not_differentiableAt`,
   `Monofractal.not_isStronglyUniformlyOscillatingOn_of_lipschitzOnWith`: strong uniform oscillation
   and its regularity and non-differentiability properties.
+
+## References
+
+* Faustin Adiceam, Volodymyr Pavlenkov, Evgeniy Zorin, *Rational Points near Monofractal Curves
+  and the Strong Oscillation Principle*, arXiv:2609.16377 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

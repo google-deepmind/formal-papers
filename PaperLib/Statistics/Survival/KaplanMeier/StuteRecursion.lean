@@ -28,6 +28,11 @@ measure `stuteWeightMeasure`, the recursive envelope function `stuteEnvelopeU`, 
   measurability.
 - `ProbabilityTheory.integral_kaplanMeierPrefixWeight_eq_stuteEnvelopeU`: exact equality between
   $\mathbb{E}[\gamma_m(a, t; \mathbf{X})]$ and `stuteEnvelopeU μX μY m t a` for $a \le t$.
+
+## References
+
+* Taiki Miyagawa, Akinori F. Ebihara, *Accurate Evaluation of Quickest Changepoint Detectors via
+  Non-parametric Survival Analysis*, arXiv:2605.18798 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

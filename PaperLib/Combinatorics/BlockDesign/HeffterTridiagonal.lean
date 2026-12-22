@@ -33,6 +33,11 @@ the entire `k ≡ 3 (mod 4)` existence family (Archdeacon–Dinitz–Donovan–Y
   for `m ≥ 2`.
 - `BlockDesign.exists_isIntegerHeffterArray_three_mod_four`: existence of `H(n; k)` for `3 ≤ k ≤ n`,
   `k % 4 = 3`, and `n % 4 = 0 ∨ n % 4 = 1`.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

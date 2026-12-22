@@ -21,6 +21,11 @@ and an explicit non-vacuity and `k = 0` boundary sharpness witness.
   square-root increment lower bounds `√d - √m ≤ 𝔼[χ_d] - 𝔼[χ_m]`.
 * `ProbabilityTheory.chiMeasure_mean_increment_witness`: `m = 1, d = 4` non-vacuity witness and
   `k = 0` boundary sharpness counterexample.
+
+## References
+
+* Rajarshi Saha, Varun Srivastava, Mert Pilanci, *Matrix Compression via Randomized Low Rank and
+  Low Precision Factorization*, arXiv:2310.11028 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,12 @@ convergence (`1 ≤ p`).
   `ConvexBody.IsC2Plus.tendsto_integral_of_tendsto_in_prob`.
 - **Non-vacuity witness** (`ConvexBody`):
   `ConvexBody.exists_dumbgen_walther_tail_bound_unitBall_two`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +204,7 @@ private lemma dumbgen_walther_single_scale_prob_le {K : ConvexBody E} (hSmooth :
       rw [show μ_n = Convex.boundarySampleMeasure (K : Set E) n from rfl,
         Convex.boundarySampleMeasure_def, Measure.pi_pi, Finset.prod_const, Finset.card_fin,
         ENNReal.ofReal_pow (sub_nonneg.mpr hp_le1) n]
-      exact pow_le_pow_left' hsdiff n
+      exact pow_le_pow_left hsdiff n
   have hmeas_le : μ_n {ω : Fin n → E |
       ℓ * δ ^ 2 < Metric.hausdorffDist (K : Set E) (Convex.randomBoundaryHull n ω)} ≤
         ENNReal.ofReal ((Y.card : ℝ) * (1 - p) ^ n) := by
@@ -218,7 +224,7 @@ private lemma dumbgen_walther_single_scale_prob_le {K : ConvexBody E} (hSmooth :
   have hexp : (1 - p) ^ n ≤ Real.exp (-((n : ℝ) * p)) :=
     (pow_le_pow_left₀ (sub_nonneg.mpr hp_le1)
       (by linarith [Real.add_one_le_exp (-p)] : 1 - p ≤ Real.exp (-p)) n).trans_eq
-      (by rw [← Real.exp_nat_mul]; congr 1; ring)
+      (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   exact (ENNReal.toReal_le_of_le_ofReal
     (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (sub_nonneg.mpr hp_le1) n)) hmeas_le).trans
     (mul_le_mul hY_card hexp (pow_nonneg (sub_nonneg.mpr hp_le1) n) (inv_nonneg.mpr hp_pos.le))
@@ -448,7 +454,7 @@ private lemma exp_neg_rpow_le_inv_sq {η γ : ℝ} (hη : 0 < η) (hγ : 0 < γ)
   have hexp_ge : c_k * s ^ (2 : ℝ) ≤ Real.exp u := by
     have hpow := (pow_le_pow_left₀ (div_nonneg hu_pos.le hk_cast_pos.le)
       (by linarith [Real.add_one_le_exp (u / (k : ℝ))] : u / (k : ℝ) ≤ Real.exp (u / (k : ℝ)))
-      k).trans_eq (by rw [← Real.exp_nat_mul, mul_div_cancel₀ u hk_cast_pos.ne'])
+      k).trans_eq (by rw [← Real.exp_natCast_mul, mul_div_cancel₀ u hk_cast_pos.ne'])
     have hlhs : (u / (k : ℝ)) ^ k = c_k * s ^ (γ * (k : ℝ)) := by
       dsimp [u, c_k]
       rw [show η * s ^ γ / (k : ℝ) = (η / (k : ℝ)) * s ^ γ by ring, mul_pow,
@@ -737,22 +743,25 @@ end MomentBridge
 
 section Witnesses
 
-/-- Active witness on `ConvexBody.unitBall 2` in `EuclideanSpace ℝ (Fin 2)`: the closed Euclidean
+/-- Active witness on `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))`: the closed Euclidean
 unit disk is a `C²_+` convex body whose uniform boundary measure is a probability measure and whose
 random boundary hull satisfies the Dümbgen–Walther `O(t ^ (-1 / 2) * n ^ (1 - c₂ * t ^ (1 / 2)))`
 exponential tail bound. -/
 theorem exists_dumbgen_walther_tail_bound_unitBall_two :
     IsProbabilityMeasure
-      (Convex.boundaryUniformMeasure (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2)))) ∧
+      (Convex.boundaryUniformMeasure
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2)))) ∧
     ∃ C₁ c₂ : ℝ, 0 < C₁ ∧ 0 < c₂ ∧ ∀ n : ℕ, 2 ≤ n → ∀ t : ℝ, 0 < t →
-      (Convex.boundarySampleMeasure (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) n
+      (Convex.boundarySampleMeasure
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2))) n
         {ω : Fin n → EuclideanSpace ℝ (Fin 2) |
           t < ((n : ℝ) / Real.log (n : ℝ)) ^ (2 : ℝ) *
-            Metric.hausdorffDist (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2)))
+            Metric.hausdorffDist
+              (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2)))
               (Convex.randomBoundaryHull n ω)}).toReal ≤
         C₁ * t ^ (-(1 / 2 : ℝ)) * (n : ℝ) ^ ((1 : ℝ) - c₂ * t ^ (1 / 2 : ℝ)) := by
   have hdim : 2 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) := by simp
-  have hB : (unitBall 2).IsC2Plus := isC2Plus_unitBall 2
+  have hB : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).IsC2Plus := isC2Plus_closedUnitBall 2
   obtain ⟨hpos, hfin⟩ := hB.euclideanHausdorffMeasure_frontier_pos_and_lt_top hdim
   obtain ⟨C₁, c₂, hC₁, hc₂, htail⟩ := hB.exists_dumbgen_walther_tail_bound hdim
   refine ⟨Convex.isProbabilityMeasure_boundaryUniformMeasure hpos hfin, C₁, c₂, hC₁, hc₂,

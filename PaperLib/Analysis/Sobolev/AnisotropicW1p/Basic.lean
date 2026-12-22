@@ -57,6 +57,12 @@ first-order Sobolev spaces on open subsets of $\mathbb{R}^N$ (`EuclideanSpace �
 * `Sobolev.MemAnisotropicW1p`, `Sobolev.MemAnisotropicW1p0`, `Sobolev.anisotropicW1pSubmodule`,
   `Sobolev.anisotropicW1p0Submodule`, `Sobolev.continuousOn_preciseRepresentative_of_osc`,
   `Sobolev.exists_nontrivial_anisotropicW1p0_finTwo`.
+
+## References
+
+* Mariia O. Savchenko, Igor I. Skrypnik, Yevgeniia A. Yevgenieva, *On the continuity of
+  solutions to the anisotropic $N$-Laplacian with $L^1$ lower order term*, arXiv:2505.03381
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +336,7 @@ linear map into `Lp ℝ q (volume.restrict Ω)`. -/
 @[expose] def partialDerivL (i : Fin N) :
     W1p (volume : Measure E) Ω q →L[ℝ] Lp ℝ q ((volume : Measure E).restrict Ω) :=
   ((EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin N) i).compLpL q
-    ((volume : Measure E).restrict Ω)).comp W1p.gradientL
+    ((volume : Measure E).restrict Ω)).comp W1p.gradient
 
 /-- The `i`-th coordinate partial derivative `u_{x_i} ∈ L^q(Ω)` of a Sobolev function
 `u : W1p (volume : Measure E) Ω q`. -/
@@ -348,7 +354,7 @@ theorem partialDerivL_apply (i : Fin N) (u : W1p (volume : Measure E) Ω q) :
 theorem partialDeriv_ae (i : Fin N) (u : W1p (volume : Measure E) Ω q) :
     (partialDeriv i u : E → ℝ) =ᵐ[(volume : Measure E).restrict Ω]
       fun x ↦ W1p.gradient u x i := by
-  rw [partialDeriv, partialDerivL, ContinuousLinearMap.comp_apply, W1p.gradientL_apply]
+  rw [partialDeriv, partialDerivL, ContinuousLinearMap.comp_apply]
   filter_upwards [(EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin N) i).coeFn_compLpL
     (W1p.gradient u)] with x hx
   simpa using hx
@@ -389,8 +395,7 @@ derivatives. -/
 theorem partialDeriv_const [IsFiniteMeasure ((volume : Measure E).restrict (Ω : Set E))]
     (i : Fin N) (c : ℝ) :
     partialDeriv i (W1p.const c : W1p (volume : Measure E) Ω q) = 0 := by
-  rw [partialDeriv, partialDerivL, ContinuousLinearMap.comp_apply,
-    W1p.gradientL_apply, W1p.gradient_const, map_zero]
+  rw [partialDeriv, partialDerivL, ContinuousLinearMap.comp_apply, W1p.gradient_const, map_zero]
 
 /-- Pointwise a.e. bound `|∂_i u| ≤ ‖∇u‖` on `Ω`. -/
 theorem abs_partialDeriv_le_norm_gradient_ae (i : Fin N)
@@ -569,8 +574,7 @@ theorem partialDeriv_normedBumpL (hq : q ≠ ⊤) (φ : ContDiffBump (0 : E)) (i
     partialDeriv i (W1p.normedBumpL hq φ u) =
       normedBumpLp hq φ ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))
         (partialDeriv i u) := by
-  simp_rw [partialDeriv, partialDerivL, ContinuousLinearMap.comp_apply,
-    W1p.gradientL_apply]
+  simp_rw [partialDeriv, partialDerivL, ContinuousLinearMap.comp_apply]
   rw [W1p.gradient_normedBumpL]
   exact compLpL_normedBumpLp hq φ (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin N) i) (W1p.gradient u)
 
@@ -970,7 +974,7 @@ theorem MemAnisotropicW1p0.extendByZeroL {Ω Ω' : Opens E} (hsub : Ω ≤ Ω') 
       ((W1p0.extendByZeroL hsub ⟨u, hu.mem_w1p0Submodule⟩ : W1p0 volume Ω' 1) :
         W1p volume Ω' 1) := by
   refine memAnisotropicW1p0_iff.2
-    ⟨(W1p0.extendByZeroL hsub ⟨u, hu.mem_w1p0Submodule⟩).2,
+    ⟨(W1p0.extendByZeroL hsub ⟨u, hu.mem_w1p0Submodule⟩).property,
       memAnisotropicW1p_iff.2 ⟨hu.one_le, fun i ↦ ?_⟩⟩
   have hmem : MemLp ((Ω : Set E).indicator (partialDeriv i u : E → ℝ))
       (ENNReal.ofReal (p i)) ((volume : Measure E).restrict Ω') := by
@@ -1060,8 +1064,7 @@ theorem MemAnisotropicW1p0.compL_diagonal {U V : Opens E} (Φ : E → E) (x₀ :
     hΦ.continuousOn.aemeasurable U.isOpen.measurableSet
   have hcomp : MemLp (fun x ↦ partialDeriv i u (Φ x)) (ENNReal.ofReal (p i))
       ((volume : Measure E).restrict U) := by
-    change eLpNorm (fun x ↦ partialDeriv i u (Φ x)) (ENNReal.ofReal (p i))
-        ((volume : Measure E).restrict U) < ⊤
+    rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 (by linarith [hu.one_le i])).ne']
     have hbd := eLpNorm_comp_le_of_map_le_smul hmeas hmap (g := (partialDeriv i u : E → ℝ))
       (ENNReal.ofReal (p i))
     refine hbd.trans_lt (ENNReal.mul_lt_top ?_ (hu.memLp_partialDeriv i).eLpNorm_lt_top)

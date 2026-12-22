@@ -18,6 +18,11 @@ the normalization inclusion `R = k[S]_o ↪ V = k[X]_{(X)}` of the origin local 
 monomial curve `Spec (k[S])`, proving that `V` is a finite `R`-module equal to the integral closure
 of `R` in `Frac(R) ≅ Frac(V)`, that `dim R = 1`, that `R` is Noetherian and analytically reduced,
 and that `X^c V ⊆ R` with `𝔪_R^n ⊆ X^n V`.
+
+## References
+
+* Alessio Moscariello, *On the boundedness of the type of an almost Gorenstein monomial curve in
+  $\mathbb{A}^5$*, arXiv:2208.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,31 +212,31 @@ theorem surjective_residue_monomialCurveOrigin (k : Type u) [Field k] (S : AddSu
   obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective (monomialCurveOriginPrime k S).primeCompl r
   let c₀ : k := (a : k[X]).coeff 0 * (((s : A) : k[X]).coeff 0)⁻¹
   refine ⟨c₀, ?_⟩
-  have hs0 : ((s : A) : k[X]).coeff 0 ≠ 0 := s.2
-  have hdiff_coeff : ((a - algebraMap k A c₀ * s.1 : A) : k[X]).coeff 0 = 0 := by
+  have hs0 : ((s : A) : k[X]).coeff 0 ≠ 0 := s.property
+  have hdiff_coeff : ((a - algebraMap k A c₀ * s.val : A) : k[X]).coeff 0 = 0 := by
     rw [Subalgebra.coe_sub, Subalgebra.coe_mul, Polynomial.coeff_sub, Polynomial.mul_coeff_zero,
       Subalgebra.coe_algebraMap, Polynomial.algebraMap_eq, Polynomial.coeff_C_zero]
     dsimp [c₀]
     rw [mul_assoc, inv_mul_cancel₀ hs0, mul_one, sub_self]
-  have hdiff_mem : a - algebraMap k A c₀ * s.1 ∈ monomialCurveOriginPrime k S := hdiff_coeff
+  have hdiff_mem : a - algebraMap k A c₀ * s.val ∈ monomialCurveOriginPrime k S := hdiff_coeff
   have hdiff_R : IsLocalization.mk' R a s - algebraMap k R c₀ ∈ maximalIdeal R := by
     have hmul : IsLocalization.mk' R a s - algebraMap k R c₀ =
-        algebraMap A R (a - algebraMap k A c₀ * s.1) * IsLocalization.mk' R 1 s := by
-      have hspec : algebraMap A R s.1 * IsLocalization.mk' R a s = algebraMap A R a :=
+        algebraMap A R (a - algebraMap k A c₀ * s.val) * IsLocalization.mk' R 1 s := by
+      have hspec : algebraMap A R s.val * IsLocalization.mk' R a s = algebraMap A R a :=
         IsLocalization.mk'_spec' R a s
-      have hspec1 : algebraMap A R s.1 * IsLocalization.mk' R 1 s = 1 :=
+      have hspec1 : algebraMap A R s.val * IsLocalization.mk' R 1 s = 1 :=
         (IsLocalization.mk'_spec' R 1 s).trans (map_one _)
-      have hs_unit : IsUnit (algebraMap A R s.1) := IsLocalization.map_units R s
+      have hs_unit : IsUnit (algebraMap A R s.val) := IsLocalization.map_units R s
       apply hs_unit.mul_left_cancel
-      calc algebraMap A R s.1 * (IsLocalization.mk' R a s - algebraMap k R c₀)
-          = algebraMap A R a - algebraMap A R (algebraMap k A c₀ * s.1) := by
+      calc algebraMap A R s.val * (IsLocalization.mk' R a s - algebraMap k R c₀)
+          = algebraMap A R a - algebraMap A R (algebraMap k A c₀ * s.val) := by
               rw [mul_sub, hspec, IsScalarTower.algebraMap_eq k A R, RingHom.comp_apply,
-                mul_comm (algebraMap A R s.1), ← map_mul]
-        _ = algebraMap A R (a - algebraMap k A c₀ * s.1) := (map_sub _ _ _).symm
-        _ = algebraMap A R (a - algebraMap k A c₀ * s.1) *
-              (algebraMap A R s.1 * IsLocalization.mk' R 1 s) := by rw [hspec1, mul_one]
-        _ = algebraMap A R s.1 *
-              (algebraMap A R (a - algebraMap k A c₀ * s.1) * IsLocalization.mk' R 1 s) := by ring
+                mul_comm (algebraMap A R s.val), ← map_mul]
+        _ = algebraMap A R (a - algebraMap k A c₀ * s.val) := (map_sub _ _ _).symm
+        _ = algebraMap A R (a - algebraMap k A c₀ * s.val) *
+              (algebraMap A R s.val * IsLocalization.mk' R 1 s) := by rw [hspec1, mul_one]
+        _ = algebraMap A R s.val *
+              (algebraMap A R (a - algebraMap k A c₀ * s.val) * IsLocalization.mk' R 1 s) := by ring
     rw [hmul]
     refine Ideal.mul_mem_right _ _ ?_
     rw [IsLocalRing.mem_maximalIdeal]
@@ -258,7 +263,7 @@ theorem X_pow_conductor_mul_mem_range_originAlgHom (k : Type u) [Field k]
   let V := Localization.AtPrime (polynomialOriginPrime k)
   let c := S.numericalConductor
   obtain ⟨⟨p, q⟩, rfl⟩ := IsLocalization.mk'_surjective (polynomialOriginPrime k).primeCompl v
-  have hq0 : (q : k[X]).coeff 0 ≠ 0 := q.2
+  have hq0 : (q : k[X]).coeff 0 ≠ 0 := q.property
   let r₀ : k[X] := -C ((q : k[X]).coeff 0)⁻¹ * ((q : k[X]) - C ((q : k[X]).coeff 0))
   let u : k[X] := C ((q : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range c, r₀ ^ j
   have hspec := geomInv_spec k hq0 c
@@ -276,26 +281,26 @@ theorem X_pow_conductor_mul_mem_range_originAlgHom (k : Type u) [Field k]
     exact mem_of_numericalConductor_le hS hle
   let numA : A := ⟨X ^ c * (p * u), hnum_mem⟩
   refine ⟨IsLocalization.mk' R numA sP, ?_⟩
-  have hs_eq : (sA : k[X]) = u * q.1 := hspec.1.symm
+  have hs_eq : (sA : k[X]) = u * q.val := hspec.1.symm
   let sV : (polynomialOriginPrime k).primeCompl := ⟨(sA : k[X]), hs.2⟩
   have hs_unit : IsUnit (algebraMap k[X] V sV) := IsLocalization.map_units V sV
-  have huq : algebraMap k[X] V u * algebraMap k[X] V q.1 = algebraMap k[X] V sV := by
+  have huq : algebraMap k[X] V u * algebraMap k[X] V q.val = algebraMap k[X] V sV := by
     rw [← map_mul, ← hs_eq]
   apply hs_unit.mul_left_cancel
   calc algebraMap k[X] V sV * monomialCurveOriginAlgHom k S (IsLocalization.mk' R numA sP)
-      = monomialCurveOriginAlgHom k S (algebraMap A R sP.1) *
+      = monomialCurveOriginAlgHom k S (algebraMap A R sP.val) *
           monomialCurveOriginAlgHom k S (IsLocalization.mk' R numA sP) := by
           rw [monomialCurveOriginAlgHom_apply_algebraMap]
-    _ = monomialCurveOriginAlgHom k S (algebraMap A R sP.1 * IsLocalization.mk' R numA sP) :=
+    _ = monomialCurveOriginAlgHom k S (algebraMap A R sP.val * IsLocalization.mk' R numA sP) :=
           (map_mul _ _ _).symm
     _ = monomialCurveOriginAlgHom k S (algebraMap A R numA) := by rw [IsLocalization.mk'_spec']
     _ = algebraMap k[X] V (X ^ c * (p * u)) := monomialCurveOriginAlgHom_apply_algebraMap k S numA
     _ = algebraMap k[X] V u * (algebraMap k[X] V (X ^ c) * algebraMap k[X] V p) := by
           rw [map_mul, map_mul]; ring
     _ = algebraMap k[X] V u *
-          (algebraMap k[X] V (X ^ c) * (algebraMap k[X] V q.1 * IsLocalization.mk' V p q)) := by
+          (algebraMap k[X] V (X ^ c) * (algebraMap k[X] V q.val * IsLocalization.mk' V p q)) := by
           rw [IsLocalization.mk'_spec']
-    _ = (algebraMap k[X] V u * algebraMap k[X] V q.1) *
+    _ = (algebraMap k[X] V u * algebraMap k[X] V q.val) *
           (algebraMap k[X] V (X ^ c) * IsLocalization.mk' V p q) := by ring
     _ = algebraMap k[X] V sV *
           (algebraMap k[X] V (X ^ c) * IsLocalization.mk' V p q) := by rw [huq]
@@ -317,18 +322,18 @@ theorem moduleFinite_monomialCurveOriginAlgHom (k : Type u) [Field k]
   let V := Localization.AtPrime (polynomialOriginPrime k)
   let c := S.numericalConductor
   let xV : V := algebraMap k[X] V X
-  obtain ⟨gens, hgens⟩ := (Set.finite_range fun i : Fin c ↦ xV ^ i.1).exists_finset_coe
+  obtain ⟨gens, hgens⟩ := (Set.finite_range fun i : Fin c ↦ xV ^ i.val).exists_finset_coe
   have htop : Submodule.span R (gens : Set V) = (⊤ : Submodule R V) := by
     refine eq_top_iff.mpr fun v _ ↦ ?_
     obtain ⟨⟨p, q⟩, rfl⟩ := IsLocalization.mk'_surjective (polynomialOriginPrime k).primeCompl v
-    have hq0 : (q : k[X]).coeff 0 ≠ 0 := q.2
+    have hq0 : (q : k[X]).coeff 0 ≠ 0 := q.property
     let r₀ : k[X] := -C ((q : k[X]).coeff 0)⁻¹ * ((q : k[X]) - C ((q : k[X]).coeff 0))
     let u : k[X] := C ((q : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range c, r₀ ^ j
     have hspec := geomInv_spec k hq0 c
     have hs := geomInv_in_subalgebra k hS hne hq0 c le_rfl
     let sA : A := ⟨1 - r₀ ^ c, hs.1⟩
     let sP : (monomialCurveOriginPrime k S).primeCompl := ⟨sA, hs.2⟩
-    let headPoly : k[X] := ∑ i : Fin c, C ((p * u).coeff i.1) * X ^ i.1
+    let headPoly : k[X] := ∑ i : Fin c, C ((p * u).coeff i.val) * X ^ i.val
     let remPoly : k[X] := p * u - headPoly
     have hrem_mem : remPoly ∈ A := by
       rw [mem_semigroupSubalgebra_iff]
@@ -352,12 +357,12 @@ theorem moduleFinite_monomialCurveOriginAlgHom (k : Type u) [Field k]
     let remA : A := ⟨remPoly, hrem_mem⟩
     have hv_eq : IsLocalization.mk' V p q =
         (∑ i : Fin c,
-          IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.1)) sP • xV ^ i.1) +
+          IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.val)) sP • xV ^ i.val) +
         IsLocalization.mk' R remA sP • (1 : V) := by
-      have hs_eq : (sA : k[X]) = u * q.1 := hspec.1.symm
+      have hs_eq : (sA : k[X]) = u * q.val := hspec.1.symm
       let sV : (polynomialOriginPrime k).primeCompl := ⟨(sA : k[X]), hs.2⟩
       have hs_unit : IsUnit (algebraMap k[X] V sV) := IsLocalization.map_units V sV
-      have huq : algebraMap k[X] V u * algebraMap k[X] V q.1 = algebraMap k[X] V sV := by
+      have huq : algebraMap k[X] V u * algebraMap k[X] V q.val = algebraMap k[X] V sV := by
         rw [← map_mul, ← hs_eq]
       apply hs_unit.mul_left_cancel
       have hsmul_V : ∀ (r : R) (w : V), r • w = monomialCurveOriginAlgHom k S r * w := fun _ _ ↦ rfl
@@ -365,34 +370,34 @@ theorem moduleFinite_monomialCurveOriginAlgHom (k : Type u) [Field k]
       have hterm : ∀ i : Fin c,
           algebraMap k[X] V sV *
             (monomialCurveOriginAlgHom k S
-              (IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.1)) sP) * xV ^ i.1) =
-            algebraMap k[X] V (C ((p * u).coeff i.1) * X ^ i.1) := fun i ↦ by
-        have hm1 : monomialCurveOriginAlgHom k S (algebraMap A R sP.1) *
+              (IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.val)) sP) * xV ^ i.val) =
+            algebraMap k[X] V (C ((p * u).coeff i.val) * X ^ i.val) := fun i ↦ by
+        have hm1 : monomialCurveOriginAlgHom k S (algebraMap A R sP.val) *
             monomialCurveOriginAlgHom k S
-              (IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.1)) sP) =
-            algebraMap k[X] V (C ((p * u).coeff i.1)) := by
+              (IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.val)) sP) =
+            algebraMap k[X] V (C ((p * u).coeff i.val)) := by
           rw [← map_mul, IsLocalization.mk'_spec', monomialCurveOriginAlgHom_apply_algebraMap,
             Subalgebra.coe_algebraMap, Polynomial.algebraMap_eq]
         rw [← mul_assoc,
-          show algebraMap k[X] V sV = monomialCurveOriginAlgHom k S (algebraMap A R sP.1) from
+          show algebraMap k[X] V sV = monomialCurveOriginAlgHom k S (algebraMap A R sP.val) from
             (monomialCurveOriginAlgHom_apply_algebraMap k S sA).symm,
           hm1, map_mul, map_pow]
       have hrem : algebraMap k[X] V sV *
           (monomialCurveOriginAlgHom k S (IsLocalization.mk' R remA sP) * (1 : V)) =
           algebraMap k[X] V remPoly := by
         rw [mul_one,
-          show algebraMap k[X] V sV = monomialCurveOriginAlgHom k S (algebraMap A R sP.1) from
+          show algebraMap k[X] V sV = monomialCurveOriginAlgHom k S (algebraMap A R sP.val) from
             (monomialCurveOriginAlgHom_apply_algebraMap k S sA).symm,
           ← map_mul, IsLocalization.mk'_spec', monomialCurveOriginAlgHom_apply_algebraMap]
       have hsum_terms : (∑ i : Fin c, algebraMap k[X] V sV *
           (monomialCurveOriginAlgHom k S
-            (IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.1)) sP) * xV ^ i.1)) =
+            (IsLocalization.mk' R (algebraMap k A ((p * u).coeff i.val)) sP) * xV ^ i.val)) =
           algebraMap k[X] V headPoly := by
         rw [Finset.sum_congr rfl fun i _ ↦ hterm i, ← map_sum]
       have hLHS : algebraMap k[X] V sV * IsLocalization.mk' V p q =
           algebraMap k[X] V (p * u) := by
         calc algebraMap k[X] V sV * IsLocalization.mk' V p q
-            = algebraMap k[X] V u * (algebraMap k[X] V q.1 * IsLocalization.mk' V p q) := by
+            = algebraMap k[X] V u * (algebraMap k[X] V q.val * IsLocalization.mk' V p q) := by
                 rw [← huq, mul_assoc]
           _ = algebraMap k[X] V u * algebraMap k[X] V p := by rw [IsLocalization.mk'_spec']
           _ = algebraMap k[X] V (p * u) := by rw [← map_mul, mul_comm]
@@ -529,8 +534,8 @@ theorem isNoetherianRing_monomialCurveOrigin (k : Type u) [Field k] (S : AddSubm
   let G : Finset ℕ := S.finite_minimalGenerators.toFinset
   let ψ : MvPolynomial ↥G k →ₐ[k] A :=
     MvPolynomial.aeval fun i : ↥G ↦
-      semigroupMonomial k i.1
-        (S.minimalGenerators_subset (S.finite_minimalGenerators.mem_toFinset.mp i.2))
+      semigroupMonomial k i.val
+        (S.minimalGenerators_subset (S.finite_minimalGenerators.mem_toFinset.mp i.property))
   have hψ_surj : Function.Surjective ψ := fun a ↦ by
     have hmem : ∀ (s : ℕ) (hs : s ∈ S), semigroupMonomial k s hs ∈ ψ.range := by
       intro s hs
@@ -554,13 +559,14 @@ theorem isNoetherianRing_monomialCurveOrigin (k : Type u) [Field k] (S : AddSubm
       (a : k[X]).as_sum_support_C_mul_X_pow.trans (Finset.sum_congr rfl fun n _ ↦ by
         rw [Algebra.smul_def, algebraMap_eq])
     have ha_eq : a = ∑ n ∈ (a : k[X]).support.attach,
-        (a : k[X]).coeff n.1 •
-          semigroupMonomial k n.1 (mem_semigroupSubalgebra_iff.mp a.2 n.1 n.2) := by
+        (a : k[X]).coeff n.val •
+          semigroupMonomial k n.val
+              (mem_semigroupSubalgebra_iff.mp a.property n.val n.property) := by
       apply Subtype.ext
       change (a : k[X]) =
         (A.val (∑ n ∈ (a : k[X]).support.attach,
-          (a : k[X]).coeff n.1 •
-            semigroupMonomial k n.1 (mem_semigroupSubalgebra_iff.mp a.2 n.1 n.2)))
+          (a : k[X]).coeff n.val •
+            semigroupMonomial k n.val (mem_semigroupSubalgebra_iff.mp a.property n.val n.property)))
       rw [map_sum]
       simp only [Subalgebra.coe_val, SetLike.val_smul, coe_semigroupMonomial]
       rw [Finset.sum_attach (a : k[X]).support fun n ↦ (a : k[X]).coeff n • X ^ n]
@@ -568,7 +574,8 @@ theorem isNoetherianRing_monomialCurveOrigin (k : Type u) [Field k] (S : AddSubm
     have ha_mem : a ∈ ψ.range := by
       rw [ha_eq]
       exact Subalgebra.sum_mem _ fun n _ ↦
-        Subalgebra.smul_mem _ (hmem n.1 (mem_semigroupSubalgebra_iff.mp a.2 n.1 n.2)) _
+        Subalgebra.smul_mem _ (hmem n.val
+            (mem_semigroupSubalgebra_iff.mp a.property n.val n.property)) _
     exact ha_mem
   have hnoethA : IsNoetherianRing A :=
     isNoetherianRing_of_surjective _ _ ψ.toRingHom hψ_surj
@@ -600,16 +607,16 @@ theorem maximalIdeal_pow_le_comap_originAlgHom (k : Type u) [Field k] (S : AddSu
         obtain ⟨u, hu⟩ := (IsLocalization.AtPrime.isUnit_to_map_iff R
           (monomialCurveOriginPrime k S) a).mpr ha_nmem
         have hunit : IsUnit (IsLocalization.mk' R a s) := by
-          refine ⟨⟨IsLocalization.mk' R a s, algebraMap A R s.1 * (u⁻¹ : Rˣ).1, ?_, ?_⟩, rfl⟩
+          refine ⟨⟨IsLocalization.mk' R a s, algebraMap A R s.val * (u⁻¹ : Rˣ).val, ?_, ?_⟩, rfl⟩
           · rw [← mul_assoc, mul_comm (IsLocalization.mk' R a s), IsLocalization.mk'_spec', ← hu]
             simp
-          · rw [mul_assoc, mul_comm (u⁻¹ : Rˣ).1, ← mul_assoc, IsLocalization.mk'_spec', ← hu]
+          · rw [mul_assoc, mul_comm (u⁻¹ : Rˣ).val, ← mul_assoc, IsLocalization.mk'_spec', ← hu]
             simp
         exact ht hunit
       obtain ⟨p, hp⟩ := Polynomial.X_dvd_iff.mpr ha
       change (a : k[X]) = X * p at hp
-      let sV : (polynomialOriginPrime k).primeCompl := ⟨(s.1 : k[X]), s.2⟩
-      have hmul : monomialCurveOriginAlgHom k S (algebraMap A R s.1 * IsLocalization.mk' R a s) =
+      let sV : (polynomialOriginPrime k).primeCompl := ⟨(s.val : k[X]), s.property⟩
+      have hmul : monomialCurveOriginAlgHom k S (algebraMap A R s.val * IsLocalization.mk' R a s) =
           algebraMap k[X] V (X * p) := by
         rw [IsLocalization.mk'_spec', monomialCurveOriginAlgHom_apply_algebraMap, hp]
       rw [map_mul, monomialCurveOriginAlgHom_apply_algebraMap] at hmul
@@ -618,9 +625,9 @@ theorem maximalIdeal_pow_le_comap_originAlgHom (k : Type u) [Field k] (S : AddSu
         apply (IsLocalization.map_units V sV).mul_left_cancel
         rw [hmul, map_mul, show algebraMap k[X] V X = xV from rfl]
         calc xV * algebraMap k[X] V p
-            = xV * (algebraMap k[X] V sV.1 * IsLocalization.mk' V p sV) := by
+            = xV * (algebraMap k[X] V sV.val * IsLocalization.mk' V p sV) := by
                 rw [IsLocalization.mk'_spec']
-          _ = algebraMap k[X] V sV.1 * (xV * IsLocalization.mk' V p sV) := by ring
+          _ = algebraMap k[X] V sV.val * (xV * IsLocalization.mk' V p sV) := by ring
       rw [hV]
       exact Ideal.mul_mem_right _ _ (Ideal.subset_span rfl)
     rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_mul, pow_succ]

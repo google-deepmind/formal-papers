@@ -52,6 +52,11 @@ chains via Poisson uniformization:
 ## Formalization notes
 
 None.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

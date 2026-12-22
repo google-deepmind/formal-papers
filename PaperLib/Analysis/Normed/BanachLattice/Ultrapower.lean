@@ -39,6 +39,11 @@ negative part (`BanachUltrapower.nonneg_ofLp_iff_tendsto_negPart`).
 * `BanachUltrapower.nonneg_iff_exists_nonneg`, `BanachUltrapower.ofLp_nonneg_of_forall`,
   `BanachUltrapower.mk_nonneg_of_forall`, `BanachUltrapower.nonneg_ofLp_iff_tendsto_negPart`:
   representative and negative-part characterizations of positivity.
+
+## References
+
+* Stefano Ciaci, *Locally almost square Banach lattices*, arXiv:2210.13306 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,39 +238,39 @@ theorem mk_abs {x : ι → E} (hx : Bornology.IsBounded (Set.range x))
     (habs : Bornology.IsBounded (Set.range fun i : ι ↦ |x i|) := isBounded_range_abs hx) :
     mk U (fun i : ι ↦ |x i|) habs = |mk U x hx| := by
   rw [mk_def, mk_def, ← ofLp_abs]
-  exact congrArg (ofLp U) (Subtype.ext rfl)
+  exact congrArg (ofLp U) (lp.ext rfl)
 
 /-- Bounded-family construction `mk U` commutes with positive parts `(·)⁺`. -/
 theorem mk_posPart {x : ι → E} (hx : Bornology.IsBounded (Set.range x))
     (hpos : Bornology.IsBounded (Set.range fun i : ι ↦ (x i)⁺) := isBounded_range_posPart hx) :
     mk U (fun i : ι ↦ (x i)⁺) hpos = (mk U x hx)⁺ := by
   rw [mk_def, mk_def, ← ofLp_posPart]
-  exact congrArg (ofLp U) (Subtype.ext rfl)
+  exact congrArg (ofLp U) (lp.ext rfl)
 
 /-- Bounded-family construction `mk U` commutes with negative parts `(·)⁻`. -/
 theorem mk_negPart {x : ι → E} (hx : Bornology.IsBounded (Set.range x))
     (hneg : Bornology.IsBounded (Set.range fun i : ι ↦ (x i)⁻) := isBounded_range_negPart hx) :
     mk U (fun i : ι ↦ (x i)⁻) hneg = (mk U x hx)⁻ := by
   rw [mk_def, mk_def, ← ofLp_negPart]
-  exact congrArg (ofLp U) (Subtype.ext rfl)
+  exact congrArg (ofLp U) (lp.ext rfl)
 
 /-- The diagonal embedding `const U` preserves binary suprema. -/
 @[simp, grind =]
 theorem const_sup (a b : E) : const U (a ⊔ b) = const U a ⊔ const U b := by
   rw [const_def, const_def, const_def, ← ofLp_sup]
-  exact congrArg (ofLp U) (Subtype.ext rfl)
+  exact congrArg (ofLp U) (lp.ext rfl)
 
 /-- The diagonal embedding `const U` preserves binary infima. -/
 @[simp, grind =]
 theorem const_inf (a b : E) : const U (a ⊓ b) = const U a ⊓ const U b := by
   rw [const_def, const_def, const_def, ← ofLp_inf]
-  exact congrArg (ofLp U) (Subtype.ext rfl)
+  exact congrArg (ofLp U) (lp.ext rfl)
 
 /-- The diagonal embedding `const U` preserves lattice absolute values `|·|`. -/
 @[simp, grind =]
 theorem const_abs (a : E) : const U |a| = |const U a| := by
   rw [const_def, const_def, ← ofLp_abs]
-  exact congrArg (ofLp U) (Subtype.ext rfl)
+  exact congrArg (ofLp U) (lp.ext rfl)
 
 /-- The diagonal embedding `const U` preserves positive parts `(·)⁺`. -/
 @[simp, grind =]
@@ -447,7 +452,7 @@ instance instHasALNorm [HasALNorm E] : HasALNorm (BanachUltrapower U E) where
     have hcongr : Tendsto (fun i : ι ↦ ‖(x + y) i‖) (U : Filter ι)
         (𝓝 (‖ofLp U x‖ + ‖ofLp U y‖)) :=
       hadd.congr fun i ↦ by
-        rw [lp.coeFn_add, Pi.add_apply, HasALNorm.norm_add_eq_add (hx i) (hy i)]
+        rw [FunLike.coe_add, Pi.add_apply, HasALNorm.norm_add_eq_add (hx i) (hy i)]
     exact tendsto_nhds_unique (tendsto_norm_ofLp U (x + y)) hcongr
 
 end AMALInheritance

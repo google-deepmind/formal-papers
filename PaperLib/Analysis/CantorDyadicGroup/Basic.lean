@@ -46,6 +46,12 @@ and the Hausdorff `1`-measure bounds `2⁻¹ ≤ μH[1] univ ≤ 1` yielding `di
   `CantorDyadicGroup.half_le_hausdorffMeasure_one_univ`, `CantorDyadicGroup.dimH_univ`: normalized
   atomless Haar probability measure, exact coset masses, `1`-dimensional Hausdorff measure bounds,
   and `dimH univ = 1`.
+
+## References
+
+* Valentin Skvortsov, *Analogues of $s$-potential and $s$-energy of mass distribution on Cantor
+  dyadic group and their relation to Hausdorff dimension*, arXiv:2509.12054 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,7 +71,7 @@ structure CantorDyadicGroup where
 
 namespace CantorDyadicGroup
 
-/-! ### 1. Carrier and Algebraic Structure (`\label{def:cdg-group-filtration}`) -/
+/-! ### 1. Carrier and Algebraic Structure -/
 
 /-- Elements of `CantorDyadicGroup` coerce to coordinate sequences `ℕ → ZMod 2`. -/
 instance instDFunLike : DFunLike CantorDyadicGroup ℕ (fun _ ↦ ZMod 2) where
@@ -150,7 +156,7 @@ instance instNontrivial : Nontrivial CantorDyadicGroup :=
 instance instInfinite : Infinite CantorDyadicGroup :=
   Infinite.of_surjective toSeqAddEquiv toSeqAddEquiv.surjective
 
-/-! ### 2. Pontryagin–Fine Metric and Topology (`\label{def:cdg-pontryagin-metric}`) -/
+/-! ### 2. Pontryagin–Fine Metric and Topology -/
 
 /-- For `a, b : ZMod 2`, `|(a.val : ℝ) - (b.val : ℝ)|` is `0` if `a = b` and `1` otherwise. -/
 theorem abs_val_sub_eq_ite (a b : ZMod 2) :
@@ -423,7 +429,7 @@ instance instBorelSpace : BorelSpace CantorDyadicGroup := ⟨rfl⟩
   (continuous_apply i).measurable
 
 /-! ### 3. Filtration Subgroups, Cosets, Quotients, and Dyadic Shells
-(`\label{def:cdg-group-filtration}`, `\label{prop:cdg-coset-partition-quotient}`) -/
+-/
 
 /-- The `n`-th filtration subgroup `G_n = {x | ∀ i < n, x i = 0}` of `CantorDyadicGroup`. -/
 def dyadicSubgroup (n : ℕ) : AddSubgroup CantorDyadicGroup where
@@ -789,7 +795,7 @@ theorem compl_zero_eq_iUnion_dyadicSecondCoset :
   simp at h1
 
 /-! ### 4. Exact Metric-Coset Bounds, Sharpness Counterexample, and Diameter
-(`\label{thm:cdg-metric-topology-coset}`) -/
+-/
 
 /-- If `dist x y < 2⁻¹ ^ n`, then `y ∈ dyadicCoset n x`. -/
 theorem mem_dyadicCoset_of_dist_lt {n : ℕ} {x y : CantorDyadicGroup}
@@ -883,7 +889,7 @@ theorem diam_dyadicCoset (n : ℕ) (x : CantorDyadicGroup) :
     Metric.diam (dyadicCoset n x) = (2 : ℝ)⁻¹ ^ n := by
   rw [Metric.diam, ediam_dyadicCoset, ← ofReal_two_inv_pow, ENNReal.toReal_ofReal (by positivity)]
 
-/-! ### 5. Normalized Haar Measure and Hausdorff Dimension (`\label{thm:cdg-haar-hausdorff}`) -/
+/-! ### 5. Normalized Haar Measure and Hausdorff Dimension -/
 
 /-- The normalized Haar probability measure on `CantorDyadicGroup`, normalized on the compact open
 group `⊤ : PositiveCompacts CantorDyadicGroup`. -/

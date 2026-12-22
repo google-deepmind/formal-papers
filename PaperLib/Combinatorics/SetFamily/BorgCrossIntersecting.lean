@@ -603,7 +603,7 @@ theorem card_mul_card_le_of_crossIntersecting_powersetCardLe {α : Type*} [Decid
     fun {A x} hx ↦ by
       simp only [f, mem_map, mem_subtype, Equiv.coe_toEmbedding]
       refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hxA ↦ ⟨⟨x, hx⟩, hxA, rfl⟩⟩
-      have hyeq : y.1 = x := congrArg Subtype.val (e.injective hyx)
+      have hyeq : y.val = x := congrArg Subtype.val (e.injective hyx)
       exact hyeq ▸ hy
   have hf_inj : Set.InjOn f (X.powerset : Set (Finset α)) := fun A hA B hB hAB ↦ by
     rw [mem_coe, mem_powerset] at hA hB

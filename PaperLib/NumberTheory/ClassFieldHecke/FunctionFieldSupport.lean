@@ -134,7 +134,7 @@ theorem functionFieldPrincipalIdeleHom_injective (hF : IsFunctionField k F) :
 /-- Every global idele has nonzero local order at only finitely many places. -/
 theorem hasFiniteSupport_completionOrd (z : FunctionFieldIdeleGroup k F) :
     (Function.support fun P : Place k F ↦ P.completionPlace.ord (z.val P)).Finite := by
-  refine (z.val.2.and (z⁻¹).val.2).subset fun P hP ⟨hz1, hz2⟩ ↦ hP ?_
+  refine (z.val.property.and (z⁻¹).val.property).subset fun P hP ⟨hz1, hz2⟩ ↦ hP ?_
   have h1 : 0 ≤ P.completionPlace.ord (z.val P) :=
     P.completionPlace.mem_integers_iff_ord_nonneg.mp hz1
   have h2 : 0 ≤ P.completionPlace.ord ((z⁻¹).val P) :=
@@ -286,7 +286,7 @@ private theorem exists_filtration_subset_nhd_one (P : Place k F)
     P.completionPlace.mem_integers_iff_ord_nonneg.mpr
       (by rw [ord_eq_zero_of_sub_one_mem_filtration hm1 hz])
   refine ⟨hzint, hVU (hγ ?_)⟩
-  change (Valued.v : Valuation P.Completion ℤᵐ⁰).restrict (z - 1) < γ.1
+  change (Valued.v : Valuation P.Completion ℤᵐ⁰).restrict (z - 1) < γ.val
   rw [Valuation.restrict_lt_iff_lt_embedding]
   have hzn : z - 1 ∈ P.completionPlace.filtration (n : ℤ) :=
     P.completionPlace.filtration_antitone (Int.ofNat_le.mpr (le_max_right 1 n)) hz
@@ -500,8 +500,8 @@ theorem exists_finset_disjoint_sup_eq_top [Finite k] (hF : IsFunctionField k F)
     omega
   have hrep_ex (c : (Divisor.degreeClass hF).ker) :
       ∃ D : Divisor k F,
-        (Place.orderSystem hF).divisorClass D = c.1 ∧ Disjoint D.support T := by
-    obtain ⟨B, hB⟩ := (Place.orderSystem hF).divisorClass_surjective c.1
+        (Place.orderSystem hF).divisorClass D = c.val ∧ Disjoint D.support T := by
+    obtain ⟨B, hB⟩ := (Place.orderSystem hF).divisorClass_surjective c.val
     obtain ⟨D, hlin, hDdisj⟩ := Divisor.exists_linearlyEquivalent_disjoint_support hF B T
     refine ⟨D, ?_, hDdisj⟩
     rw [← hB]
@@ -632,13 +632,14 @@ theorem index_map_mk_mul_relIndex_sUnit (hF : IsFunctionField k F) (S : Finset (
 private def sUnitOrdLinearMap (S : Finset (Place k F)) :
     Additive (ffSUnitSubgroup S) →ₗ[ℤ] (S → ℤ) :=
   AddMonoidHom.toIntLinearMap
-    { toFun := fun a P ↦ P.1.ord ((Additive.toMul a).1 : F)
+    { toFun := fun a P ↦ P.val.ord ((Additive.toMul a).val : F)
       map_zero' := funext fun P ↦ by
-        change P.1.ord ((1 : Fˣ) : F) = 0
-        exact P.1.ord_one
+        change P.val.ord ((1 : Fˣ) : F) = 0
+        exact P.val.ord_one
       map_add' := fun a b ↦ funext fun P ↦ by
-        change P.1.ord ((((Additive.toMul a).1 * (Additive.toMul b).1 : Fˣ) : F)) = _
-        rw [Units.val_mul, P.1.ord_mul (Additive.toMul a).1.ne_zero (Additive.toMul b).1.ne_zero]
+        change P.val.ord ((((Additive.toMul a).val * (Additive.toMul b).val : Fˣ) : F)) = _
+        rw [Units.val_mul, P.val.ord_mul (Additive.toMul a).val.ne_zero
+            (Additive.toMul b).val.ne_zero]
         rfl }
 
 private theorem finite_ker_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k F)
@@ -647,13 +648,13 @@ private theorem finite_ker_sUnitOrdLinearMap [Finite k] (hF : IsFunctionField k 
   have _ : FiniteDimensional k (algebraicClosure k F) := hF.finiteDimensional_algebraicClosure
   have _ : Finite (algebraicClosure k F) := Module.finite_of_finite k
   let ι : LinearMap.ker (sUnitOrdLinearMap S) → algebraicClosure k F := fun x ↦
-    ⟨((Additive.toMul x.1).1 : F), by
+    ⟨((Additive.toMul x.val).val : F), by
       rw [← Divisor.principal_eq_zero_iff_mem_algebraicClosure hF]
       ext P
       rw [Divisor.coeff_principal, WeilDivisor.coeff_zero]
       by_cases hPS : P ∈ S
-      · exact congrFun x.2 ⟨P, hPS⟩
-      · exact (Additive.toMul x.1).2 P hPS⟩
+      · exact congrFun x.property ⟨P, hPS⟩
+      · exact (Additive.toMul x.val).property P hPS⟩
   have hι : Function.Injective ι := fun x y hxy ↦ by
     apply Subtype.ext
     apply Additive.toMul.injective
@@ -671,8 +672,8 @@ private theorem fg_ffSUnitSubgroup [Finite k] (hF : IsFunctionField k F)
   obtain ⟨t, ht_span⟩ := IsNoetherian.noetherian (LinearMap.range φ)
   have ht_mem (u : S → ℤ) (hu : u ∈ t) : u ∈ LinearMap.range φ :=
     ht_span ▸ Submodule.subset_span (Finset.mem_coe.mpr hu)
-  let lift : t → Additive (ffSUnitSubgroup S) := fun u ↦ (ht_mem u.1 u.2).choose
-  have hlift (u : t) : φ (lift u) = u.1 := (ht_mem u.1 u.2).choose_spec
+  let lift : t → Additive (ffSUnitSubgroup S) := fun u ↦ (ht_mem u.val u.property).choose
+  have hlift (u : t) : φ (lift u) = u.val := (ht_mem u.val u.property).choose_spec
   let s : Finset (Additive (ffSUnitSubgroup S)) :=
     Finset.univ.image (Subtype.val : LinearMap.ker φ → Additive (ffSUnitSubgroup S)) ∪
       t.attach.image lift
@@ -731,7 +732,7 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
   have _ : Group.FG (ffSUnitSubgroup S) := fg_ffSUnitSubgroup hF S
   let φ := sUnitOrdLinearMap S
   let degMap : (S → ℤ) →ₗ[ℤ] ℤ :=
-    { toFun := fun v ↦ ∑ P : S, (P.1.degree : ℤ) * v P
+    { toFun := fun v ↦ ∑ P : S, (P.val.degree : ℤ) * v P
       map_add' := fun u v ↦ by simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c v ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -740,27 +741,27 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
   have hrange_le : LinearMap.range φ ≤ H₀ := by
     rintro _ ⟨a, rfl⟩
     rw [LinearMap.mem_ker]
-    change ∑ P : S, (P.1.degree : ℤ) * P.1.ord ((Additive.toMul a).1 : F) = 0
-    have hdeg0 := Divisor.degree_principal hF (Additive.toMul a).1
+    change ∑ P : S, (P.val.degree : ℤ) * P.val.ord ((Additive.toMul a).val : F) = 0
+    have hdeg0 := Divisor.degree_principal hF (Additive.toMul a).val
     rw [Divisor.degree_eq_sum_support] at hdeg0
-    have hsub : (Divisor.principal hF (Additive.toMul a).1).support ⊆ S := by
+    have hsub : (Divisor.principal hF (Additive.toMul a).val).support ⊆ S := by
       intro P hP
       rw [WeilDivisor.mem_support_iff, Divisor.coeff_principal] at hP
       by_contra hnot
-      exact hP ((Additive.toMul a).2 P hnot)
-    have hsum_eq : ∑ P ∈ S, (P.degree : ℤ) * P.ord ((Additive.toMul a).1 : F) =
-        ∑ P ∈ (Divisor.principal hF (Additive.toMul a).1).support,
-          (Divisor.principal hF (Additive.toMul a).1) P * (P.degree : ℤ) := by
+      exact hP ((Additive.toMul a).property P hnot)
+    have hsum_eq : ∑ P ∈ S, (P.degree : ℤ) * P.ord ((Additive.toMul a).val : F) =
+        ∑ P ∈ (Divisor.principal hF (Additive.toMul a).val).support,
+          (Divisor.principal hF (Additive.toMul a).val) P * (P.degree : ℤ) := by
       rw [← Finset.sum_subset hsub]
       · refine Finset.sum_congr rfl fun P _ ↦ ?_
-        change (P.degree : ℤ) * P.ord ((Additive.toMul a).1 : F) =
-          (Divisor.principal hF (Additive.toMul a).1).coeff P * (P.degree : ℤ)
+        change (P.degree : ℤ) * P.ord ((Additive.toMul a).val : F) =
+          (Divisor.principal hF (Additive.toMul a).val).coeff P * (P.degree : ℤ)
         rw [Divisor.coeff_principal, mul_comm]
       · intro P _ hPnot
         rw [WeilDivisor.mem_support_iff, not_not, Divisor.coeff_principal] at hPnot
         rw [hPnot, mul_zero]
     rw [Finset.sum_coe_sort S
-      (fun P ↦ (P.degree : ℤ) * P.ord ((Additive.toMul a).1 : F)), hsum_eq]
+      (fun P ↦ (P.degree : ℤ) * P.ord ((Additive.toMul a).val : F)), hsum_eq]
     exact hdeg0
   let h : ℕ := Nat.card (Divisor.degreeClass hF).ker
   have _ : Finite (Divisor.degreeClass hF).ker := Divisor.finite_ker_degreeClass hF
@@ -768,11 +769,11 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
   let scaleH : H₀ →ₗ[ℤ] (S → ℤ) := (h : ℤ) • H₀.subtype
   have hsmul_le : LinearMap.range scaleH ≤ LinearMap.range φ := by
     rintro _ ⟨⟨v, hv⟩, rfl⟩
-    let D : Divisor k F := ∑ P : S, v P • WeilDivisor.ofPoint P.1
+    let D : Divisor k F := ∑ P : S, v P • WeilDivisor.ofPoint P.val
     have hDdeg : Divisor.degree D = 0 := by
       rw [map_sum]
-      calc ∑ P : S, Divisor.degree (v P • WeilDivisor.ofPoint P.1)
-          = ∑ P : S, (P.1.degree : ℤ) * v P := Finset.sum_congr rfl fun P _ ↦ by
+      calc ∑ P : S, Divisor.degree (v P • WeilDivisor.ofPoint P.val)
+          = ∑ P : S, (P.val.degree : ℤ) * v P := Finset.sum_congr rfl fun P _ ↦ by
               rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, mul_comm]
         _ = 0 := hv
     have hcls_mem : (Place.orderSystem hF).divisorClass D ∈ (Divisor.degreeClass hF).ker := by
@@ -785,11 +786,11 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
       exact congrArg Subtype.val hpow
     obtain ⟨a, ha⟩ := (Divisor.divisorClass_eq_zero_iff hF).mp hcls0
     have hDcoeff (Q : Place k F) : D.coeff Q = if hQ : Q ∈ S then v ⟨Q, hQ⟩ else 0 := by
-      change (∑ P : S, v P • WeilDivisor.ofPoint P.1).coeff Q = _
-      have hrewrite : (∑ P : S, v P • WeilDivisor.ofPoint P.1) =
+      change (∑ P : S, v P • WeilDivisor.ofPoint P.val).coeff Q = _
+      have hrewrite : (∑ P : S, v P • WeilDivisor.ofPoint P.val) =
           ∑ P ∈ S, (if hP : P ∈ S then v ⟨P, hP⟩ else 0) • WeilDivisor.ofPoint P := by
         rw [← Finset.sum_coe_sort S]
-        exact Finset.sum_congr rfl fun P _ ↦ by simp [P.2]
+        exact Finset.sum_congr rfl fun P _ ↦ by simp [P.property]
       rw [hrewrite, coeff_finset_sum_zsmul_ofPoint]
       split_ifs with hQS
       · rfl
@@ -798,9 +799,9 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
       rw [← Divisor.coeff_principal hF, ha, WeilDivisor.coeff_nsmul, hDcoeff Q]
       simp [hQS]
     refine ⟨Additive.ofMul ⟨a, haS⟩, funext fun P ↦ ?_⟩
-    change P.1.ord (a : F) = (h : ℤ) * v P
-    rw [← Divisor.coeff_principal hF, ha, WeilDivisor.coeff_nsmul, hDcoeff P.1]
-    simp [P.2]
+    change P.val.ord (a : F) = (h : ℤ) * v P
+    rw [← Divisor.coeff_principal hF, ha, WeilDivisor.coeff_nsmul, hDcoeff P.val]
+    simp [P.property]
   have hrank_H0_eq : Module.rank ℤ (LinearMap.range φ) = Module.rank ℤ H₀ := by
     apply le_antisymm
     · exact Submodule.rank_mono hrange_le
@@ -809,7 +810,7 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
         apply Subtype.ext
         funext P
         have hP := congrFun hxy P
-        change (h : ℤ) * x.1 P = (h : ℤ) * y.1 P at hP
+        change (h : ℤ) * x.val P = (h : ℤ) * y.val P at hP
         exact mul_left_cancel₀ (Int.natCast_ne_zero.mpr hh_pos.ne') hP
       have hle1 : Module.rank ℤ H₀ = Module.rank ℤ (LinearMap.range scaleH) :=
         (rank_range_of_injective scaleH hinj).symm
@@ -837,32 +838,32 @@ private theorem finrank_additive_ffSUnitSubgroup [Finite k] (hF : IsFunctionFiel
     · exact (Submodule.rank_mono (LinearMap.range_comp_le_range degMap constMap)).trans_eq
         hrank_const
     · let g : LinearMap.range constMap →ₗ[ℤ] LinearMap.range degLift :=
-        { toFun := fun z ↦ ⟨constMap (z.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ)),
-            ⟨Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.1 ⟨P₀, hP₀⟩), by
-              change constMap (∑ P : S, (P.1.degree : ℤ) *
-                Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.1 ⟨P₀, hP₀⟩) P) = _
+        { toFun := fun z ↦ ⟨constMap (z.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ)),
+            ⟨Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.val ⟨P₀, hP₀⟩), by
+              change constMap (∑ P : S, (P.val.degree : ℤ) *
+                Pi.single (M := fun _ : S ↦ ℤ) ⟨P₀, hP₀⟩ (z.val ⟨P₀, hP₀⟩) P) = _
               congr 1
               rw [Finset.sum_eq_single ⟨P₀, hP₀⟩]
               · simp [mul_comm]
               · intro P _ hne; simp [Pi.single_eq_of_ne hne]
               · intro hnot; exact (hnot (Finset.mem_univ _)).elim⟩⟩
           map_add' := fun x y ↦ Subtype.ext (funext fun _ ↦ by
-            change (x.1 ⟨P₀, hP₀⟩ + y.1 ⟨P₀, hP₀⟩) * (P₀.degree : ℤ) =
-              x.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ) +
-                y.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ)
+            change (x.val ⟨P₀, hP₀⟩ + y.val ⟨P₀, hP₀⟩) * (P₀.degree : ℤ) =
+              x.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ) +
+                y.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ)
             ring)
           map_smul' := fun c x ↦ Subtype.ext (funext fun _ ↦ by
-            change (c * x.1 ⟨P₀, hP₀⟩) * (P₀.degree : ℤ) =
-              c * (x.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ))
+            change (c * x.val ⟨P₀, hP₀⟩) * (P₀.degree : ℤ) =
+              c * (x.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ))
             ring) }
       have hP₀_pos : 0 < P₀.degree := P₀.one_le_degree_of_isFunctionField hF
       have hginj : Function.Injective g := fun x y hxy ↦ by
-        obtain ⟨a, ha⟩ := x.2
-        obtain ⟨b, hb⟩ := y.2
+        obtain ⟨a, ha⟩ := x.property
+        obtain ⟨b, hb⟩ := y.property
         have heq := congrFun (congrArg Subtype.val hxy) ⟨P₀, hP₀⟩
-        have heq' : x.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ) =
-            y.1 ⟨P₀, hP₀⟩ * (P₀.degree : ℤ) := heq
-        have hab : x.1 ⟨P₀, hP₀⟩ = y.1 ⟨P₀, hP₀⟩ :=
+        have heq' : x.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ) =
+            y.val ⟨P₀, hP₀⟩ * (P₀.degree : ℤ) := heq
+        have hab : x.val ⟨P₀, hP₀⟩ = y.val ⟨P₀, hP₀⟩ :=
           mul_right_cancel₀ (Int.natCast_ne_zero.mpr hP₀_pos.ne') heq'
         apply Subtype.ext
         rw [← ha, ← hb]
@@ -912,7 +913,7 @@ theorem relIndex_pow_ffSUnitSubgroup [Finite k] (hF : IsFunctionField k F)
       ext x
       simp only [Subgroup.mem_map, MonoidHom.mem_range, powMonoidHom_apply, Subgroup.coe_subtype]
       constructor
-      · rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨a.1, a.2, rfl⟩
+      · rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨a.val, a.property, rfl⟩
       · rintro ⟨a, ha, rfl⟩; exact ⟨⟨a, ha⟩ ^ n, ⟨⟨a, ha⟩, rfl⟩, rfl⟩
     have htop : (⊤ : Subgroup (ffSUnitSubgroup S)).map (ffSUnitSubgroup S).subtype =
         ffSUnitSubgroup S := by
@@ -929,16 +930,16 @@ theorem relIndex_pow_ffSUnitSubgroup [Finite k] (hF : IsFunctionField k F)
     mul_comm]
   congr 1
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, by
+    { toFun := fun x ↦ ⟨x.val.val, by
         rw [MonoidHom.mem_ker, powMonoidHom_apply]
-        exact congrArg Subtype.val x.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, fun P _ ↦ by
-        have hpow : (x.1 : F) ^ n = 1 := congrArg Units.val x.2
+        exact congrArg Subtype.val x.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, fun P _ ↦ by
+        have hpow : (x.val : F) ^ n = 1 := congrArg Units.val x.property
         have hord := congrArg P.ord hpow
         rw [P.ord_pow, P.ord_one] at hord
         have hnZ : (n : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hn
         exact mul_eq_zero.mp hord |>.resolve_left hnZ⟩, by
-        apply Subtype.ext; exact x.2⟩
+        apply Subtype.ext; exact x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -951,9 +952,9 @@ theorem relIndex_pow_ffSUnitSubgroup_char [Finite k] (hF : IsFunctionField k F)
   rw [relIndex_pow_ffSUnitSubgroup hF hS hp]
   have hsub : Subsingleton (powMonoidHom (α := Fˣ) p).ker := ⟨fun x y ↦ by
     apply Subtype.ext; apply Units.ext
-    have hx : (x.1 : F) ^ p = 1 := congrArg Units.val x.2
-    have hy : (y.1 : F) ^ p = 1 := congrArg Units.val y.2
-    have hsubp : ((x.1 : F) - (y.1 : F)) ^ p = 0 := by
+    have hx : (x.val : F) ^ p = 1 := congrArg Units.val x.property
+    have hy : (y.val : F) ^ p = 1 := congrArg Units.val y.property
+    have hsubp : ((x.val : F) - (y.val : F)) ^ p = 0 := by
       rw [sub_pow_char, hx, hy, sub_self]
     exact sub_eq_zero.mp (eq_zero_of_pow_eq_zero hsubp)⟩
   rw [Nat.card_unique, one_mul]
@@ -1065,9 +1066,9 @@ theorem isUnramified_of_separable_reduction [Finite k] [FiniteDimensional F L]
   intro Q hQ
   exact Place.ramificationIdx_eq_one_of_prod_eq_map_residue hF P hy hmin
     (γ := fun f : facSet ↦ (f : P.ResidueField[X]))
-    (fun f ↦ hfac_monic f.1 f.2)
-    (fun f ↦ UniqueFactorizationMonoid.irreducible_of_normalized_factor f.1
-      (Multiset.mem_toFinset.mp f.2))
+    (fun f ↦ hfac_monic f.val f.property)
+    (fun f ↦ UniqueFactorizationMonoid.irreducible_of_normalized_factor f.val
+      (Multiset.mem_toFinset.mp f.property))
     Subtype.val_injective hprod_eq hQ
 
 /-- **Local-to-global idele norm membership**: if `L / F` is unramified outside `S` and an idele
@@ -1079,9 +1080,9 @@ theorem mem_range_ffIdeleNorm_of_local_norms [Finite k] [FiniteDimensional F L]
     (hunram : ∀ Q : Place k L, Q.restrict k F ∉ S → Place.ramificationIdx F Q = 1)
     {a : FunctionFieldIdeleGroup k F}
     (hS : ∀ P ∈ S,
-      let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-      let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
-      ∃ u : (qP P).1.Completionˣ, Algebra.normUnits P.Completion u = ideleCoordUnit P a)
+      let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+      let _ := P.finiteDimensional_completion (qP P).val (qP P).property
+      ∃ u : (qP P).val.Completionˣ, Algebra.normUnits P.Completion u = ideleCoordUnit P a)
     (hout : ∀ P ∉ S, P.completionPlace.ord (a.val P) = 0) :
     a ∈ (ffIdeleNorm k F L hF).toMonoidHom.range := by
   classical
@@ -1091,44 +1092,44 @@ theorem mem_range_ffIdeleNorm_of_local_norms [Finite k] [FiniteDimensional F L]
       Place.finite_setOf_restrict_eq (k' := k) (F' := L) k F P).subset fun Q hQ ↦
         Set.mem_iUnion₂.mpr ⟨Q.restrict k F, hQ, rfl⟩
   have hlift (P : Place k F) :
-      ∃ u : (qP P).1.Completionˣ,
-        (let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-          let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+      ∃ u : (qP P).val.Completionˣ,
+        (let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+          let _ := P.finiteDimensional_completion (qP P).val (qP P).property
           Algebra.normUnits P.Completion u = ideleCoordUnit P a) ∧
-        (P ∉ S → (u : (qP P).1.Completion) ∈ (qP P).1.completionPlace.integers ∧
-          ((u⁻¹ : (qP P).1.Completionˣ) : (qP P).1.Completion) ∈
-            (qP P).1.completionPlace.integers) := by
-    let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-    let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+        (P ∉ S → (u : (qP P).val.Completion) ∈ (qP P).val.completionPlace.integers ∧
+          ((u⁻¹ : (qP P).val.Completionˣ) : (qP P).val.Completion) ∈
+            (qP P).val.completionPlace.integers) := by
+    let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+    let _ := P.finiteDimensional_completion (qP P).val (qP P).property
     let _ := isNonarchimedeanLocalField_completion hF P
-    let _ := isNonarchimedeanLocalField_completion hL (qP P).1
-    have _ : ValuativeExtension P.Completion (qP P).1.Completion :=
-      completionValuativeExtension P (qP P).1 (qP P).2
+    let _ := isNonarchimedeanLocalField_completion hL (qP P).val
+    have _ : ValuativeExtension P.Completion (qP P).val.Completion :=
+      completionValuativeExtension P (qP P).val (qP P).property
     by_cases hPS : P ∈ S
     · obtain ⟨u, hu⟩ := hS P hPS
       exact ⟨u, hu, fun hnot ↦ (hnot hPS).elim⟩
-    · have _ : TauCeti.IsUnramified P.Completion (qP P).1.Completion :=
-        (isUnramified_completion_iff P (qP P).1 (qP P).2).mpr
-          (hunram (qP P).1 ((qP P).2.symm ▸ hPS))
+    · have _ : TauCeti.IsUnramified P.Completion (qP P).val.Completion :=
+        (isUnramified_completion_iff P (qP P).val (qP P).property).mpr
+          (hunram (qP P).val ((qP P).property.symm ▸ hPS))
       have hmem0 : ideleCoordUnit P a ∈ TauCeti.unitFiltration P.Completion 0 :=
         (mem_unitFiltration_zero_completion_iff_ord_eq_zero P).mpr (hout P hPS)
-      rw [← TauCeti.map_normUnits_unitFiltration P.Completion (qP P).1.Completion 0] at hmem0
+      rw [← TauCeti.map_normUnits_unitFiltration P.Completion (qP P).val.Completion 0] at hmem0
       obtain ⟨u, hu0, hunorm⟩ := hmem0
-      have hordu : (qP P).1.completionPlace.ord (u : (qP P).1.Completion) = 0 :=
-        (mem_unitFiltration_zero_completion_iff_ord_eq_zero (qP P).1).mp hu0
+      have hordu : (qP P).val.completionPlace.ord (u : (qP P).val.Completion) = 0 :=
+        (mem_unitFiltration_zero_completion_iff_ord_eq_zero (qP P).val).mp hu0
       refine ⟨u, hunorm, fun _ ↦
-        ⟨(qP P).1.completionPlace.mem_integers_iff_ord_nonneg.mpr hordu.ge,
-         (qP P).1.completionPlace.mem_integers_iff_ord_nonneg.mpr (by
-          rw [Units.val_inv_eq_inv_val, (qP P).1.completionPlace.ord_inv, hordu, neg_zero])⟩⟩
-  let uP (P : Place k F) : (qP P).1.Completionˣ := (hlift P).choose
+        ⟨(qP P).val.completionPlace.mem_integers_iff_ord_nonneg.mpr hordu.ge,
+         (qP P).val.completionPlace.mem_integers_iff_ord_nonneg.mpr (by
+          rw [Units.val_inv_eq_inv_val, (qP P).val.completionPlace.ord_inv, hordu, neg_zero])⟩⟩
+  let uP (P : Place k F) : (qP P).val.Completionˣ := (hlift P).choose
   let yfun : ∀ Q : Place k L, Q.Completion := fun Q ↦
-    if h : Q = (qP (Q.restrict k F)).1 then
-      h ▸ (uP (Q.restrict k F) : (qP (Q.restrict k F)).1.Completion)
+    if h : Q = (qP (Q.restrict k F)).val then
+      h ▸ (uP (Q.restrict k F) : (qP (Q.restrict k F)).val.Completion)
     else 1
   let yinvfun : ∀ Q : Place k L, Q.Completion := fun Q ↦
-    if h : Q = (qP (Q.restrict k F)).1 then
-      h ▸ (((uP (Q.restrict k F))⁻¹ : (qP (Q.restrict k F)).1.Completionˣ) :
-        (qP (Q.restrict k F)).1.Completion)
+    if h : Q = (qP (Q.restrict k F)).val then
+      h ▸ (((uP (Q.restrict k F))⁻¹ : (qP (Q.restrict k F)).val.Completionˣ) :
+        (qP (Q.restrict k F)).val.Completion)
     else 1
   have hmem_eqRec {P₁ P₂ : Place k L} (h : P₁ = P₂) {x : P₂.Completion}
       (hx : x ∈ P₂.completionPlace.integers) :
@@ -1172,28 +1173,28 @@ theorem mem_range_ffIdeleNorm_of_local_norms [Finite k] [FiniteDimensional F L]
   ext P
   change (ffIdeleNorm k F L hF y).val P = a.val P
   rw [coe_ffIdeleNorm, ffAdeleNorm_apply, finprod_eq_single _ (qP P)]
-  · change (let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-      Algebra.norm P.Completion (yfun (qP P).1)) = a.val P
+  · change (let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+      Algebra.norm P.Completion (yfun (qP P).val)) = a.val P
     have heqRec_apply : ∀ {P₁ P₂ : Place k F} (hP : P₁ = P₂)
-        (hQ : (qP P₂).1 = (qP P₁).1),
-        (hQ ▸ (uP P₁ : (qP P₁).1.Completion)) = (uP P₂ : (qP P₂).1.Completion) := by
+        (hQ : (qP P₂).val = (qP P₁).val),
+        (hQ ▸ (uP P₁ : (qP P₁).val.Completion)) = (uP P₂ : (qP P₂).val.Completion) := by
       rintro P₁ _ rfl _; rfl
-    have hyval : yfun (qP P).1 = (uP P : (qP P).1.Completion) := by
+    have hyval : yfun (qP P).val = (uP P : (qP P).val.Completion) := by
       dsimp only [yfun]
-      have hcond : (qP P).1 = (qP ((qP P).1.restrict k F)).1 := by rw [(qP P).2]
+      have hcond : (qP P).val = (qP ((qP P).val.restrict k F)).val := by rw [(qP P).property]
       simp only [hcond, ↓reduceDIte]
-      exact heqRec_apply (qP P).2 hcond
+      exact heqRec_apply (qP P).property hcond
     rw [hyval]
-    let _ := P.completionExtensionAlgebra (qP P).1 (qP P).2
-    let _ := P.finiteDimensional_completion (qP P).1 (qP P).2
+    let _ := P.completionExtensionAlgebra (qP P).val (qP P).property
+    let _ := P.finiteDimensional_completion (qP P).val (qP P).property
     have hnm := congrArg Units.val (hlift P).choose_spec.1
     simpa [uP, ideleCoordUnit_val, Algebra.coe_normUnits] using hnm
   · rintro ⟨Q, hQP⟩ hne
     change (let _ := P.completionExtensionAlgebra Q hQP
       Algebra.norm P.Completion (yfun Q)) = 1
-    have hQne : Q ≠ (qP (Q.restrict k F)).1 := by
+    have hQne : Q ≠ (qP (Q.restrict k F)).val := by
       intro heq
-      have h1 : Q = (qP P).1 := by rwa [hQP] at heq
+      have h1 : Q = (qP P).val := by rwa [hQP] at heq
       exact hne (Subtype.ext h1)
     dsimp only [yfun]
     simp only [hQne, ↓reduceDIte]
@@ -1350,14 +1351,14 @@ theorem isMulCommutative_aut_sup (E₁ E₂ : IntermediateField F (SeparableClos
     MonoidHom.prod (AlgEquiv.restrictNormalHom E₁) (AlgEquiv.restrictNormalHom E₂)
   have hinj : Function.Injective res' := by
     intro σ τ hστ
-    have h1 (x : E₁) : σ ⟨x.1, h₁ x.2⟩ = τ ⟨x.1, h₁ x.2⟩ := by
+    have h1 (x : E₁) : σ ⟨x.val, h₁ x.property⟩ = τ ⟨x.val, h₁ x.property⟩ := by
       have h : ((σ.restrictNormal E₁ x : E₁) : SeparableClosure F) =
           ((τ.restrictNormal E₁ x : E₁) : SeparableClosure F) :=
         congrArg (fun p ↦ ((p.1 x : E₁) : SeparableClosure F)) hστ
       have hσ := congrArg Subtype.val (AlgEquiv.restrictNormal_commutes σ E₁ x)
       have hτ := congrArg Subtype.val (AlgEquiv.restrictNormal_commutes τ E₁ x)
       exact Subtype.ext (hσ.symm.trans (h.trans hτ))
-    have h2 (x : E₂) : σ ⟨x.1, h₂ x.2⟩ = τ ⟨x.1, h₂ x.2⟩ := by
+    have h2 (x : E₂) : σ ⟨x.val, h₂ x.property⟩ = τ ⟨x.val, h₂ x.property⟩ := by
       have h : ((σ.restrictNormal E₂ x : E₂) : SeparableClosure F) =
           ((τ.restrictNormal E₂ x : E₂) : SeparableClosure F) :=
         congrArg (fun p ↦ ((p.2 x : E₂) : SeparableClosure F)) hστ
@@ -1377,7 +1378,7 @@ theorem isMulCommutative_aut_sup (E₁ E₂ : IntermediateField F (SeparableClos
       (fun x hx ↦ ⟨⟨x, h₁ hx⟩, congrArg Subtype.val (h1 ⟨x, hx⟩), rfl⟩)
       (fun x hx ↦ ⟨⟨x, h₂ hx⟩, congrArg Subtype.val (h2 ⟨x, hx⟩), rfl⟩)
     exact AlgEquiv.ext fun x ↦ by
-      obtain ⟨y, hy, hyx⟩ := hle x.2
+      obtain ⟨y, hy, hyx⟩ := hle x.property
       have hxy : y = x := Subtype.ext hyx
       exact Subtype.ext (hxy ▸ hy)
   have _ : IsMulCommutative ((E₁ ≃ₐ[F] E₁) × (E₂ ≃ₐ[F] E₂)) :=

@@ -6,18 +6,31 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Geometry.MeanCurvatureBernstein.HigherRegularity
-public import TauCeti.Analysis.PDE.Regularity.Interior
+public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Families
+public import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+public import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
 public import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
-public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 import PaperLib.Geometry.MeanCurvatureBernstein.HigherLinearized
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
-import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
-import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Function.LocalRepresentative
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Smoothness (`C^∞`) bootstrap for truncated area weak solutions and minimal graphs
@@ -67,16 +80,6 @@ private def IsLocallyC (α : ℝ≥0) : ℕ → (E8 → ℝ) → Set E8 → Prop
       ContDiffOn ℝ 1 f U ∧
         ∀ k : Fin 8, IsLocallyC α m (fun x ↦ fderiv ℝ f x (EuclideanSpace.basisFun (Fin 8) ℝ k)) U
 
-private theorem holderOnWith_of_dist_le_mul_boot {X Y : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {C α : ℝ≥0} {f : X → Y} {S : Set X}
-    (h : ∀ x ∈ S, ∀ y ∈ S, dist (f x) (f y) ≤ (C : ℝ) * dist x y ^ (α : ℝ)) :
-    HolderOnWith C α f S := by
-  intro x hx y hy
-  rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal,
-    ENNReal.ofReal_rpow_of_nonneg dist_nonneg α.coe_nonneg,
-    ← ENNReal.ofReal_mul C.coe_nonneg]
-  exact ENNReal.ofReal_le_ofReal (h x hx y hy)
-
 private theorem isLocallyHolder_mono {α : ℝ≥0} {f : E8 → ℝ} {U V : Set E8}
     (h : IsLocallyHolder α f U) (hVU : V ⊆ U) (hV : IsOpen V) : IsLocallyHolder α f V := by
   intro x hx
@@ -89,7 +92,7 @@ private theorem isLocallyHolder_congr {α : ℝ≥0} {f g : E8 → ℝ} {U : Set
     (h : IsLocallyHolder α f U) (hfg : EqOn f g U) : IsLocallyHolder α g U := by
   intro x hx
   obtain ⟨r, hr, hrU, K, hK⟩ := h x hx
-  refine ⟨r, hr, hrU, K, holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+  refine ⟨r, hr, hrU, K, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
   rw [← hfg (hrU hy), ← hfg (hrU hz)]
   exact hK.dist_le hy hz
 
@@ -119,7 +122,7 @@ private theorem isLocallyC_of_locally {α : ℝ≥0} :
       · refine continuous_iff_continuousAt.2 fun ⟨x, hx⟩ ↦ ?_
         obtain ⟨V, hVo, hxV, _, hfV⟩ := hloc x hx
         have hcontAt : ContinuousAt f x := hfV.1.continuousAt (hVo.mem_nhds hxV)
-        exact hcontAt.comp continuous_subtype_val.continuousAt
+        exact hcontAt.comp continuous_subtypeVal.continuousAt
       · obtain ⟨V, _, hxV, hVU, hfV⟩ := hloc x hx
         obtain ⟨r, hr, hrV, K, hK⟩ := hfV.2 x hxV
         exact ⟨r, hr, hrV.trans hVU, K, hK⟩
@@ -139,7 +142,7 @@ private theorem isLocallyC_of_contDiffOn_one {α : ℝ≥0} (hα : (α : ℝ) �
   let r₁ := min r (1 / 2)
   have hr₁ : 0 < r₁ := lt_min hr (by norm_num)
   have hr₁_sub : ball x r₁ ⊆ s ∩ U := (ball_subset_ball (min_le_left _ _)).trans hrs
-  refine ⟨r₁, hr₁, hr₁_sub.trans inter_subset_right, K, holderOnWith_of_dist_le_mul_boot
+  refine ⟨r₁, hr₁, hr₁_sub.trans inter_subset_right, K, HolderOnWith.of_dist_le
     fun y hy z hz ↦ ?_⟩
   have hd : dist y z ≤ 1 := by
     calc dist y z ≤ dist y x + dist x z := dist_triangle y x z
@@ -195,7 +198,7 @@ private theorem isLocallyC_const {α : ℝ≥0} :
     ∀ (m : ℕ) (c : ℝ) {U : Set E8}, IsOpen U → IsLocallyC α m (fun _ ↦ c) U
   | 0, c, _, _ => ⟨continuousOn_const, fun x hx ↦ by
       obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 ‹IsOpen _› x hx
-      exact ⟨r, hr, hrU, 0, holderOnWith_of_dist_le_mul_boot fun _ _ _ _ ↦ by simp⟩⟩
+      exact ⟨r, hr, hrU, 0, HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp⟩⟩
   | m + 1, c, U, hU => ⟨contDiffOn_const, fun k ↦ by
       simpa [fderiv_const] using isLocallyC_const m 0 hU⟩
 
@@ -208,7 +211,7 @@ private theorem isLocallyC_add {α : ℝ≥0} :
       obtain ⟨r₁, hr₁, hr₁U, K₁, hK₁⟩ := hf.2 x hx
       obtain ⟨r₂, hr₂, hr₂U, K₂, hK₂⟩ := hg.2 x hx
       refine ⟨min r₁ r₂, lt_min hr₁ hr₂, (ball_subset_ball (min_le_left _ _)).trans hr₁U,
-        K₁ + K₂, holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+        K₁ + K₂, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
       have h1 := (hK₁.mono (ball_subset_ball (min_le_left _ _))).dist_le hy hz
       have h2 := (hK₂.mono (ball_subset_ball (min_le_right _ _))).dist_le hy hz
       have htri : dist (f y + g y) (f z + g z) ≤ dist (f y) (f z) + dist (g y) (g z) :=
@@ -232,7 +235,7 @@ private theorem isLocallyC_neg {α : ℝ≥0} :
   | 0, f, _, _, hf => by
       refine ⟨hf.1.neg, fun x hx ↦ ?_⟩
       obtain ⟨r, hr, hrU, K, hK⟩ := hf.2 x hx
-      refine ⟨r, hr, hrU, K, holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+      refine ⟨r, hr, hrU, K, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
       simpa [dist_neg_neg] using hK.dist_le hy hz
   | _ + 1, f, U, hU, hf => by
       refine ⟨hf.1.neg, fun k ↦ ?_⟩
@@ -278,7 +281,7 @@ private theorem isLocallyC_mul {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) :
         (hMg y (ball_subset_closedBall hy)).trans (le_max_left _ _)
       refine ⟨r / 2, half_pos hr, ball_subset_closedBall.trans hcbU,
         (max Mf 0).toNNReal * K₂ + (max Mg 0).toNNReal * K₁,
-        holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+        HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
       have hy1 : y ∈ ball x r₁ := ball_subset_ball (by linarith [min_le_left r₁ r₂]) hy
       have hz1 : z ∈ ball x r₁ := ball_subset_ball (by linarith [min_le_left r₁ r₂]) hz
       have hy2 : y ∈ ball x r₂ := ball_subset_ball (by linarith [min_le_right r₁ r₂]) hy
@@ -364,7 +367,7 @@ private theorem isLocallyC_comp_contDiff {α : ℝ≥0} (hα : (α : ℝ) ≤ 1)
         (hvec_cont.continuousAt (hU.mem_nhds hx)).preimage_mem_nhds hs
       obtain ⟨r₂, hr₂, hr₂s⟩ := Metric.mem_nhds_iff.1 hpre
       refine ⟨min r₁ r₂, lt_min hr₁ hr₂, (ball_subset_ball (min_le_left _ _)).trans hr₁U,
-        K_Φ * (8 * K_V), holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+        K_Φ * (8 * K_V), HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
       have hy_s : vec y ∈ s := hr₂s (ball_subset_ball (min_le_right _ _) hy)
       have hz_s : vec z ∈ s := hr₂s (ball_subset_ball (min_le_right _ _) hz)
       have hy1 : y ∈ ball x r₁ := ball_subset_ball (min_le_left _ _) hy
@@ -421,41 +424,6 @@ end LocallyC
 
 section DifferentiatedEquationC1
 
-private theorem energyFormH1_ofTestFunctionₗ_eq_sum_sum_cont {Omega : Opens E8}
-    {a : E8 → Matrix (Fin 8) (Fin 8) ℝ} (ha : ∀ i j, ContinuousOn (fun x ↦ a x i j) Omega)
-    (w : W1p volume Omega 2) (φ : 𝓓(Omega, ℝ)) :
-    PDE.energyFormH1 a 0 0 w (W1p.ofTestFunctionₗ volume Omega 2 φ) =
-      ∑ i : Fin 8, ∑ j : Fin 8,
-        ∫ x, lineDeriv ℝ (φ : E8 → ℝ) x (EuclideanSpace.basisFun (Fin 8) ℝ i) •
-          (a x i j • innerSL ℝ (W1p.gradient w x) (EuclideanSpace.basisFun (Fin 8) ℝ j)) := by
-  set b := EuclideanSpace.basisFun (Fin 8) ℝ
-  have hloc : ∀ i j, LocallyIntegrableOn
-      (fun x ↦ a x i j • innerSL ℝ (W1p.gradient w x) (b j)) Omega volume := fun i j ↦
-    ((W1p.hasWeakFDerivOn w).hasWeakLineDerivOn (b j)).locallyIntegrableOn_deriv.continuousOn_smul
-      Omega.isOpen.isLocallyClosed (ha i j)
-  have hB : ∀ (A : Matrix (Fin 8) (Fin 8) ℝ) (η ξ : E8), PDE.matrixBilinearForm A η ξ =
-      ∑ i : Fin 8, ∑ j : Fin 8, ⟪η, b i⟫_ℝ * (A i j * innerSL ℝ ξ (b j)) := fun A η ξ ↦ by
-    simp only [b, innerSL_apply_apply, EuclideanSpace.inner_basisFun_real,
-      PDE.matrixBilinearForm_apply, dotProduct, Matrix.mulVec, Finset.mul_sum]
-  rw [PDE.energyFormH1_zero_zero_eq_setIntegral]
-  calc ∫ x in Omega, PDE.matrixBilinearForm (a x)
-        (W1p.gradient (W1p.ofTestFunctionₗ volume Omega 2 φ) x) (W1p.gradient w x)
-      = ∫ x in Omega, ∑ i : Fin 8, ∑ j : Fin 8, lineDeriv ℝ (φ : E8 → ℝ) x (b i) •
-          (a x i j • innerSL ℝ (W1p.gradient w x) (b j)) := by
-        refine integral_congr_ae ?_
-        filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 φ] with x hx
-        rw [W1p.gradient_ofTestFunctionₗ, hx, hB]
-        simp only [smul_eq_mul, inner_gradient_left,
-          (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv]
-    _ = ∑ i : Fin 8, ∑ j : Fin 8, ∫ x in Omega, lineDeriv ℝ (φ : E8 → ℝ) x (b i) •
-          (a x i j • innerSL ℝ (W1p.gradient w x) (b j)) := by
-        rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-          (integrable_lineDeriv_smul_of_locallyIntegrableOn (hloc i j) φ (b i)).restrict]
-        exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦
-          (integrable_lineDeriv_smul_of_locallyIntegrableOn (hloc i j) φ (b i)).restrict
-    _ = _ := Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-        setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul φ (b i)
-
 private def extendTestFun {W Omega : Opens E8} (hWO : W ≤ Omega) (φ : 𝓓(W, ℝ)) : 𝓓(Omega, ℝ) :=
   ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hWO⟩
 
@@ -498,39 +466,6 @@ private theorem setIntegral_inner_gradient_extendTestFun {W Omega : Opens E8} (h
     have h0 : ∇ ((extendTestFun hWO φ : 𝓓(Omega, ℝ)) : E8 → ℝ) x = 0 :=
       gradient_of_notMem_tsupport hxK
     rw [indicator_of_notMem hxW, h0, inner_zero_right]
-
-private theorem energyFormH1_ofTestFunctionₗ_eq_neg_sub_of_contDiffOn_one {Omega : Opens E8}
-    {a : E8 → Matrix (Fin 8) (Fin 8) ℝ} (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) Omega)
-    {u d : W1p volume Omega 2} {e : E8}
-    (hd : HasWeakLineDerivOn volume Omega (W1p.value u) (W1p.value d) e) (φ : 𝓓(Omega, ℝ)) :
-    PDE.energyFormH1 a 0 0 d (W1p.ofTestFunctionₗ volume Omega 2 φ) =
-      -PDE.energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 (∂_{e} φ)) -
-        PDE.energyFormH1 (fun x ↦ Matrix.of fun i j ↦ fderiv ℝ (fun y ↦ a y i j) x e) 0 0 u
-          (W1p.ofTestFunctionₗ volume Omega 2 φ) := by
-  have hΩ : IsLocallyClosed (Omega : Set E8) := Omega.isOpen.isLocallyClosed
-  have hda : ∀ i j, ContinuousOn (fun x ↦ fderiv ℝ (fun y ↦ a y i j) x e) Omega := fun i j ↦
-    ((ha i j).continuousOn_fderiv_of_isOpen Omega.isOpen le_rfl).clm_apply continuousOn_const
-  rw [energyFormH1_ofTestFunctionₗ_eq_sum_sum_cont (fun i j ↦ (ha i j).continuousOn),
-    energyFormH1_ofTestFunctionₗ_eq_sum_sum_cont (fun i j ↦ (ha i j).continuousOn),
-    energyFormH1_ofTestFunctionₗ_eq_sum_sum_cont (fun i j ↦ by simpa using hda i j)]
-  simp only [Matrix.of_apply, ← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
-  set b := EuclideanSpace.basisFun (Fin 8) ℝ
-  have hcomm : ∀ j, HasWeakLineDerivOn volume Omega (fun x ↦ innerSL ℝ (W1p.gradient u x) (b j))
-      (fun x ↦ innerSL ℝ (W1p.gradient d x) (b j)) e := fun j ↦
-    hd.comm ((W1p.hasWeakFDerivOn d).hasWeakLineDerivOn (b j))
-      ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (b j))
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  have h := ((hcomm j).contDiffOn_smul_of_ne_zero (ha i j) one_ne_zero
-    ).integral_lineDeriv_smul_eq_neg_integral_smul (∂_{b i} φ)
-  have hint₁ := TestFunction.integrable_smul (∂_{b i} φ)
-    ((hcomm j).locallyIntegrableOn_deriv.continuousOn_smul hΩ (ha i j).continuousOn)
-  have hint₂ := TestFunction.integrable_smul (∂_{b i} φ)
-    ((hcomm j).locallyIntegrableOn.continuousOn_smul hΩ (hda i j))
-  simp only [smul_add] at h
-  rw [integral_add hint₁ hint₂] at h
-  simp only [TestFunction.lineDerivOp_apply,
-    TestFunction.lineDeriv_lineDerivOp_comm φ (b i) e] at h ⊢
-  linear_combination h
 
 private theorem setIntegral_inner_gradient_eq_neg_div {Omega : Opens E8}
     {F : E8 → E8} (hF : ∀ i : Fin 8, ContDiffOn ℝ 1 (fun x ↦ F x i) Omega) (φ : 𝓓(Omega, ℝ)) :
@@ -717,7 +652,7 @@ private theorem schauder_one_step {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) 
         _ < r := by dsimp only [R]; linarith
     have ha_bilin : HolderOnWith (64 * Ka0) α
         (fun x ↦ PDE.matrixBilinearForm (a x)) (thickening R S) := by
-      refine holderOnWith_of_dist_le_mul_boot fun x hx y hy ↦ ?_
+      refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
       rw [dist_eq_norm, ← PDE.matrixBilinearForm_sub]
       refine (PDE.norm_matrixBilinearForm_le_sum_abs _).trans ?_
       calc ∑ i : Fin 8, ∑ j : Fin 8, |(a x - a y) i j|
@@ -728,7 +663,7 @@ private theorem schauder_one_step {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) 
               (hr_sub_a (hthick_sub hx)) (hr_sub_a (hthick_sub hy))
         _ = ((64 * Ka0 : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by simp [mul_assoc]; ring
     have hF_hold : HolderOnWith (8 * KF0) α F (thickening R S) := by
-      refine holderOnWith_of_dist_le_mul_boot fun x hx y hy ↦ ?_
+      refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
       have hsplit : F x - F y = ∑ i : Fin 8, (F x i - F y i) • b i := by
         ext j
         rw [PiLp.sub_apply, ← inner_basisFun_eq_apply (∑ i : Fin 8, (F x i - F y i) • b i) j,
@@ -760,7 +695,7 @@ private theorem schauder_one_step {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) 
       (continuous_iff_continuousAt.2 fun ⟨x, hx⟩ ↦ ?_)
     obtain ⟨r, hr, _, K, hK⟩ := hH_holder x hx
     exact ((hK.continuousOn hα).continuousAt (isOpen_ball.mem_nhds (mem_ball_self hr))).comp
-      continuous_subtype_val.continuousAt
+      continuous_subtypeVal.continuousAt
   have hweak : HasWeakFDerivOn volume Omega (W1p.value w) (fun x ↦ innerSL ℝ (H x)) :=
     (W1p.hasWeakFDerivOn w).congr_ae_deriv (hH_ae.fun_comp (innerSL ℝ))
   obtain ⟨g, hg_cd1, hwg, hg_fd⟩ :=
@@ -774,7 +709,7 @@ private theorem schauder_one_step {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) 
       real_inner_comm _ _
   · intro x hx
     obtain ⟨r, hr, hrO, K, hK⟩ := hH_holder x hx
-    refine ⟨r, hr, hrO, K, holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+    refine ⟨r, hr, hrO, K, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
     rw [Real.dist_eq, ← inner_sub_left]
     calc |⟪H y - H z, b k⟫_ℝ| ≤ ‖H y - H z‖ := by
           simpa [b.orthonormal.1 k] using abs_real_inner_le_norm (H y - H z) (b k)
@@ -886,7 +821,7 @@ private theorem elliptic_bootstrap_isLocallyC {α : ℝ≥0} (hα : 0 < α) (hα
           PDE.energyFormH1 a 0 0 dk (W1p.ofTestFunctionₗ volume V 2 φ) =
             ∫ x in (V : Set E8), ⟪Gk x, ∇ (φ : E8 → ℝ) x⟫_ℝ := by
         intro φ
-        rw [energyFormH1_ofTestFunctionₗ_eq_neg_sub_of_contDiffOn_one
+        rw [PDE.energyFormH1_ofTestFunctionₗ_eq_neg_sub_of_hasWeakLineDerivOn
           (fun i j ↦ (ha_cd1 i j).mono hVO) hdk_line φ]
         have hwV_test (ψ : 𝓓(V, ℝ)) :
             PDE.energyFormH1 a 0 0 (W1p.restrictL hVO w) (W1p.ofTestFunctionₗ volume V 2 ψ) =
@@ -1060,7 +995,7 @@ private theorem exists_contDiffOn_infty_on_half_ball {M : ℝ} {x₀ : E8} {r : 
     refine ⟨hg_cd2.of_le (by norm_num), fun k ↦ ⟨hfd1 k, fun j ↦ ⟨?_, fun x hx ↦ ?_⟩⟩⟩
     · exact ((hfd1 k).continuousOn_fderiv_of_isOpen B₂.isOpen le_rfl).clm_apply continuousOn_const
     · obtain ⟨ρ, hρ, hρB⟩ := Metric.isOpen_iff.1 B₂.isOpen x hx
-      refine ⟨ρ, hρ, hρB, K_hess, holderOnWith_of_dist_le_mul_boot fun y hy z hz ↦ ?_⟩
+      refine ⟨ρ, hρ, hρB, K_hess, HolderOnWith.of_dist_le fun y hy z hz ↦ ?_⟩
       have hfd_apply (p : E8) (hp : p ∈ (B₂ : Set E8)) :
           fderiv ℝ (fun q ↦ fderiv ℝ g q (b k)) p (b j) = fderiv ℝ (fderiv ℝ g) p (b j) (b k) := by
         have hdf : HasFDerivAt (fderiv ℝ g) (fderiv ℝ (fderiv ℝ g) p) p :=

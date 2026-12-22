@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Combinatorics.Graph.Bipartite
 public import PaperLib.Combinatorics.Graph.Degree
-public import TauCeti.Combinatorics.Graph.Regular
+public import TauCeti.Combinatorics.Graph.Regular.Basic
 
 /-!
 # Multigraph Isomorphism Transport of Regularity and Spanning Subgraphs
@@ -41,6 +41,11 @@ pushforward.
   existential pullback of spanning subgraphs `H' ≤s G'` to `G`.
 * `PaperLib.Graph.simple_ofSimpleGraph_and_not_simple_banana_fin_two_three`: concrete non-vacuity
   witness on `SimpleGraph (Fin 2)` and `K_2^3`.
+
+## References
+
+* Jie Ma, Shengjie Xie, *Finding irregular subgraphs via local adjustments*, arXiv:2406.05675
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -63,7 +68,7 @@ open _root_.Graph.Iso
 private theorem loopless_imp {G : Graph α β} {G' : Graph α' β'} (Φ : G.Iso G')
     (hloop : G.Loopless) : G'.Loopless :=
   ⟨fun e' x' hx' ↦ hloop.not_isLoopAt _ _
-    ((Φ.symm.map_isLoopAt_iff_degree ⟨e', hx'.edge_mem⟩ ⟨x', hx'.vertex_mem⟩).mpr hx')⟩
+    ((Φ.symm.map_isLoopAt_iff ⟨e', hx'.edge_mem⟩ ⟨x', hx'.vertex_mem⟩).mpr hx')⟩
 
 /-- Multigraph isomorphisms preserve and reflect looplessness. -/
 theorem loopless_iff {G : Graph α β} {G' : Graph α' β'} (Φ : G.Iso G') :
@@ -127,29 +132,29 @@ noncomputable def spanningSubgraphIso {G H : Graph α β} {G' : Graph α' β'} (
         (Equiv.subtypeEquivRight fun _ ↦ by rw [vertexSet_mapSpanningSubgraph Φ H]))
   edgeEquiv :=
     { toFun := fun e ↦
-        ⟨(Φ.edgeEquiv ⟨e.1, hH.le.edgeSet_mono e.2⟩).1, by
+        ⟨(Φ.edgeEquiv ⟨e.val, hH.le.edgeSet_mono e.property⟩).val, by
           rw [edgeSet_mapSpanningSubgraph]
-          exact (Φ.mem_mapEdgeSet_iff E(H) (Φ.edgeEquiv ⟨e.1, hH.le.edgeSet_mono e.2⟩)).mpr
+          exact (Φ.mem_mapEdgeSet_iff E(H) (Φ.edgeEquiv ⟨e.val, hH.le.edgeSet_mono e.property⟩)).mpr
             (by simp)⟩
       invFun := fun e' ↦
-        have heG' : e'.1 ∈ E(G') := Φ.mapEdgeSet_subset_edgeSet E(H)
-          (by rw [← edgeSet_mapSpanningSubgraph Φ H]; exact e'.2)
-        ⟨(Φ.edgeEquiv.symm ⟨e'.1, heG'⟩).1,
-          (Φ.mem_mapEdgeSet_iff E(H) ⟨e'.1, heG'⟩).mp
-            (by rw [← edgeSet_mapSpanningSubgraph Φ H]; exact e'.2)⟩
+        have heG' : e'.val ∈ E(G') := Φ.mapEdgeSet_subset_edgeSet E(H)
+          (by rw [← edgeSet_mapSpanningSubgraph Φ H]; exact e'.property)
+        ⟨(Φ.edgeEquiv.symm ⟨e'.val, heG'⟩).val,
+          (Φ.mem_mapEdgeSet_iff E(H) ⟨e'.val, heG'⟩).mp
+            (by rw [← edgeSet_mapSpanningSubgraph Φ H]; exact e'.property)⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun _ ↦ Subtype.ext (by simp) }
   map_isLink_iff e x y := by
     change (mapSpanningSubgraph Φ H).IsLink
-        (Φ.edgeEquiv ⟨e.1, hH.le.edgeSet_mono e.2⟩).1
-        (Φ.vertexEquiv ⟨x.1, hH.le.vertexSet_mono x.2⟩).1
-        (Φ.vertexEquiv ⟨y.1, hH.le.vertexSet_mono y.2⟩).1 ↔ H.IsLink e.1 x.1 y.1
+        (Φ.edgeEquiv ⟨e.val, hH.le.edgeSet_mono e.property⟩).val
+        (Φ.vertexEquiv ⟨x.val, hH.le.vertexSet_mono x.property⟩).val
+        (Φ.vertexEquiv ⟨y.val, hH.le.vertexSet_mono y.property⟩).val ↔ H.IsLink e.val x.val y.val
     rw [mapSpanningSubgraph_isLink]
-    have hmem : (Φ.edgeEquiv ⟨e.1, hH.le.edgeSet_mono e.2⟩ : β') ∈ Φ.mapEdgeSet E(H) :=
-      (Φ.mem_mapEdgeSet_iff E(H) (Φ.edgeEquiv ⟨e.1, hH.le.edgeSet_mono e.2⟩)).mpr (by simp)
-    have hlinkG := Φ.map_isLink_iff ⟨e.1, hH.le.edgeSet_mono e.2⟩
-      ⟨x.1, hH.le.vertexSet_mono x.2⟩ ⟨y.1, hH.le.vertexSet_mono y.2⟩
-    exact ⟨fun ⟨hl', _⟩ ↦ (hH.le.isLink_iff e.2).mpr (hlinkG.mp hl'),
+    have hmem : (Φ.edgeEquiv ⟨e.val, hH.le.edgeSet_mono e.property⟩ : β') ∈ Φ.mapEdgeSet E(H) :=
+      (Φ.mem_mapEdgeSet_iff E(H) (Φ.edgeEquiv ⟨e.val, hH.le.edgeSet_mono e.property⟩)).mpr (by simp)
+    have hlinkG := Φ.map_isLink_iff ⟨e.val, hH.le.edgeSet_mono e.property⟩
+      ⟨x.val, hH.le.vertexSet_mono x.property⟩ ⟨y.val, hH.le.vertexSet_mono y.property⟩
+    exact ⟨fun ⟨hl', _⟩ ↦ (hH.le.isLink_iff e.property).mpr (hlinkG.mp hl'),
       fun hl ↦ ⟨hlinkG.mpr (hl.mono hH.le), hmem⟩⟩
 
 /-- Underlying vertex evaluation of `spanningSubgraphIso Φ hH`. -/
@@ -157,14 +162,14 @@ noncomputable def spanningSubgraphIso {G H : Graph α β} {G' : Graph α' β'} (
 theorem spanningSubgraphIso_vertexEquiv_apply {G H : Graph α β} {G' : Graph α' β'}
     (Φ : G.Iso G') (hH : H ≤s G) (x : V(H)) :
     ((spanningSubgraphIso Φ hH).vertexEquiv x : α') =
-      Φ.vertexEquiv ⟨x.1, hH.le.vertexSet_mono x.2⟩ := (rfl)
+      Φ.vertexEquiv ⟨x.val, hH.le.vertexSet_mono x.property⟩ := (rfl)
 
 /-- Underlying edge evaluation of `spanningSubgraphIso Φ hH`. -/
 @[simp, grind =]
 theorem spanningSubgraphIso_edgeEquiv_apply {G H : Graph α β} {G' : Graph α' β'}
     (Φ : G.Iso G') (hH : H ≤s G) (e : E(H)) :
     ((spanningSubgraphIso Φ hH).edgeEquiv e : β') =
-      Φ.edgeEquiv ⟨e.1, hH.le.edgeSet_mono e.2⟩ := (rfl)
+      Φ.edgeEquiv ⟨e.val, hH.le.edgeSet_mono e.property⟩ := (rfl)
 
 /-- Pulling back a spanning subgraph `H' ≤s G'` along `Φ : G.Iso G'` yields a spanning subgraph
 `H ≤s G` isomorphic to `H'`. -/

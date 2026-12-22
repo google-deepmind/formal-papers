@@ -60,6 +60,11 @@ spaces:
   `Convex.isPiercedByLinesThrough_image_iff`, `Convex.isTightTriple_image_iff`.
 - `Convex.nonempty_inter_of_nonempty_inter_convexHull`,
   `Convex.isPiercedByLines_of_forall_finset`, `Convex.exists_isTightTriple_not_hasTransversal`.
+
+## References
+
+* Daniel McGinnis, Shira Zerbib, *Line transversals in families of connected sets in the plane*,
+  arXiv:2103.05565 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,16 +317,16 @@ theorem isPiercedByLines_mono_of_pos {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) (hk�
     {F : Set (Set E)} (hF : IsPiercedByLines k₁ F) : IsPiercedByLines k₂ F := by
   rw [isPiercedByLines_iff] at hF ⊢
   obtain ⟨L, hL, hcov⟩ := hF
-  refine ⟨fun i : Fin k₂ ↦ if hi : i.1 < k₁ then L ⟨i.1, hi⟩ else L ⟨0, hk₁⟩, fun i ↦ ?_, ?_⟩
-  · by_cases hi : i.1 < k₁
+  refine ⟨fun i : Fin k₂ ↦ if hi : i.val < k₁ then L ⟨i.val, hi⟩ else L ⟨0, hk₁⟩, fun i ↦ ?_, ?_⟩
+  · by_cases hi : i.val < k₁
     · simp only [hi, ↓reduceDIte]
       exact hL _
     · simp only [hi, ↓reduceDIte]
       exact hL _
   · intro S hS
     obtain ⟨i, hi⟩ := hcov S hS
-    refine ⟨⟨i.1, lt_of_lt_of_le i.2 hk⟩, ?_⟩
-    simpa [i.2] using hi
+    refine ⟨⟨i.val, lt_of_lt_of_le i.isLt hk⟩, ?_⟩
+    simpa [i.isLt] using hi
 
 /-- Piercing by `k₁` lines implies piercing by `k₂` lines whenever `k₁ ≤ k₂` in a nontrivial
 real vector space. -/
@@ -588,7 +593,7 @@ variable {E₁ E₂ : Type*} [AddCommGroup E₁] [Module ℝ E₁] [AddCommGroup
 private lemma image_inter_affineLine_map_nonempty (e : E₁ ≃ᵃ[ℝ] E₂) (S : Set E₁)
     (L : AffineSubspace ℝ E₁) :
     ((e '' S) ∩ (L.map (e : E₁ →ᵃ[ℝ] E₂) : Set E₂)).Nonempty ↔ (S ∩ (L : Set E₁)).Nonempty := by
-  rw [AffineSubspace.coe_map, AffineEquiv.coe_coe, ← Set.image_inter e.injective,
+  rw [AffineSubspace.coe_map, AffineEquiv.coe_toAffineMap, ← Set.image_inter e.injective,
     Set.image_nonempty]
 
 private lemma symm_image_image (e : E₁ ≃ᵃ[ℝ] E₂) (S : Set E₁) :
@@ -710,7 +715,7 @@ theorem isTightTriple_image_iff (e : E₁ ≃ᵃ[ℝ] E₂) (A B C : Set E₁) :
       convexHull ℝ ((e : E₁ → E₂) '' X ∪ (e : E₁ → E₂) '' Y) =
         (e : E₁ → E₂) '' convexHull ℝ (X ∪ Y) := by
     intro X Y
-    rw [← Set.image_union, ← AffineEquiv.coe_coe e, (e : E₁ →ᵃ[ℝ] E₂).image_convexHull]
+    rw [← Set.image_union, ← AffineEquiv.coe_toAffineMap e, (e : E₁ →ᵃ[ℝ] E₂).image_convexHull]
   rw [hconv A B, hconv A C, hconv B C, ← Set.image_inter e.injective,
     ← Set.image_inter e.injective, Set.image_nonempty]
 
@@ -791,7 +796,7 @@ private lemma inner_euclideanFinTwo_eq (u z : EuclideanSpace ℝ (Fin 2)) :
 
 private def hitSet (S : Set (EuclideanSpace ℝ (Fin 2))) :
     Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-  {v | ∃ z ∈ S, v.1 0 * z 0 + v.1 1 * z 1 + v.1 2 = 0}
+  {v | ∃ z ∈ S, v.val 0 * z 0 + v.val 1 * z 1 + v.val 2 = 0}
 
 private def pierceSet (k : ℕ) (S : Set (EuclideanSpace ℝ (Fin 2))) :
     Set (Fin k → Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
@@ -800,19 +805,19 @@ private def pierceSet (k : ℕ) (S : Set (EuclideanSpace ℝ (Fin 2))) :
 private lemma isClosed_hitSet {S : Set (EuclideanSpace ℝ (Fin 2))} (hS : IsCompact S) :
     IsClosed (hitSet S) := by
   let φ : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × EuclideanSpace ℝ (Fin 2) → ℝ :=
-    fun p ↦ p.1.1 0 * p.2 0 + p.1.1 1 * p.2 1 + p.1.1 2
+    fun p ↦ p.1.val 0 * p.2 0 + p.1.val 1 * p.2 1 + p.1.val 2
   have hφ_cont : Continuous φ := by
     have hv : Continuous (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ×
-        EuclideanSpace ℝ (Fin 2) ↦ p.1.1) :=
-      continuous_subtype_val.comp continuous_fst
+        EuclideanSpace ℝ (Fin 2) ↦ p.1.val) :=
+      continuous_subtypeVal.comp continuous_fst
     have h0 : Continuous (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ×
-        EuclideanSpace ℝ (Fin 2) ↦ p.1.1 0) :=
+        EuclideanSpace ℝ (Fin 2) ↦ p.1.val 0) :=
       (PiLp.continuous_apply 2 (fun _ ↦ ℝ) 0).comp hv
     have h1 : Continuous (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ×
-        EuclideanSpace ℝ (Fin 2) ↦ p.1.1 1) :=
+        EuclideanSpace ℝ (Fin 2) ↦ p.1.val 1) :=
       (PiLp.continuous_apply 2 (fun _ ↦ ℝ) 1).comp hv
     have h2 : Continuous (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ×
-        EuclideanSpace ℝ (Fin 2) ↦ p.1.1 2) :=
+        EuclideanSpace ℝ (Fin 2) ↦ p.1.val 2) :=
       (PiLp.continuous_apply 2 (fun _ ↦ ℝ) 2).comp hv
     have hz0 : Continuous (fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ×
         EuclideanSpace ℝ (Fin 2) ↦ p.2 0) :=
@@ -847,7 +852,7 @@ private lemma isClosed_pierceSet (k : ℕ) {S : Set (EuclideanSpace ℝ (Fin 2))
 private lemma spherePoint_of_isAffineLine {L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2))}
     (hL : IsAffineLine L) :
     ∃ v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      ∀ z : EuclideanSpace ℝ (Fin 2), z ∈ L ↔ v.1 0 * z 0 + v.1 1 * z 1 + v.1 2 = 0 := by
+      ∀ z : EuclideanSpace ℝ (Fin 2), z ∈ L ↔ v.val 0 * z 0 + v.val 1 * z 1 + v.val 2 = 0 := by
   obtain ⟨u, hu, c, hL_eq⟩ := hL.exists_inner_eq
   let v₀ : EuclideanSpace ℝ (Fin 3) := (EuclideanSpace.equiv (Fin 3) ℝ).symm ![u 0, u 1, -c]
   have hv₀_ne : v₀ ≠ 0 := by
@@ -885,9 +890,9 @@ private lemma affineLine_of_spherePoint
     (v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     ∃ L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)),
       IsAffineLine L ∧
-      (∀ z : EuclideanSpace ℝ (Fin 2), v.1 0 * z 0 + v.1 1 * z 1 + v.1 2 = 0 → z ∈ L) := by
-  by_cases hdir : v.1 0 ≠ 0 ∨ v.1 1 ≠ 0
-  · let u : EuclideanSpace ℝ (Fin 2) := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![v.1 0, v.1 1]
+      (∀ z : EuclideanSpace ℝ (Fin 2), v.val 0 * z 0 + v.val 1 * z 1 + v.val 2 = 0 → z ∈ L) := by
+  by_cases hdir : v.val 0 ≠ 0 ∨ v.val 1 ≠ 0
+  · let u : EuclideanSpace ℝ (Fin 2) := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![v.val 0, v.val 1]
     have hu : u ≠ 0 := by
       intro hu0
       rcases hdir with h0 | h1
@@ -897,23 +902,23 @@ private lemma affineLine_of_spherePoint
       · apply h1
         have := congrArg (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1) hu0
         simpa [u] using this
-    obtain ⟨L, hL, hL_eq⟩ := isAffineLine_setOf_inner_eq hu (-v.1 2)
+    obtain ⟨L, hL, hL_eq⟩ := isAffineLine_setOf_inner_eq hu (-v.val 2)
     refine ⟨L, hL, fun z hz ↦ ?_⟩
     rw [← SetLike.mem_coe, hL_eq, Set.mem_ofPred_eq, inner_euclideanFinTwo_eq]
-    have hu0 : u 0 = v.1 0 := by simp [u]
-    have hu1 : u 1 = v.1 1 := by simp [u]
+    have hu0 : u 0 = v.val 0 := by simp [u]
+    have hu1 : u 1 = v.val 1 := by simp [u]
     rw [hu0, hu1]
     linarith
   · push Not at hdir
-    have hv_sq : v.1 0 ^ 2 + v.1 1 ^ 2 + v.1 2 ^ 2 = 1 := by
-      have hsum : ∑ i : Fin 3, v.1 i ^ 2 = 1 ^ 2 := by
-        let x : EuclideanSpace ℝ (Fin 3) := v.1
-        have hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := v.2
+    have hv_sq : v.val 0 ^ 2 + v.val 1 ^ 2 + v.val 2 ^ 2 = 1 := by
+      have hsum : ∑ i : Fin 3, v.val i ^ 2 = 1 ^ 2 := by
+        let x : EuclideanSpace ℝ (Fin 3) := v.val
+        have hx : x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := v.property
         rw [EuclideanSpace.sphere_zero_eq 1 zero_le_one, Set.mem_ofPred_eq] at hx
         exact hx
       rw [Fin.sum_univ_three] at hsum
       linarith
-    have hv2_ne : v.1 2 ≠ 0 := by
+    have hv2_ne : v.val 2 ≠ 0 := by
       rw [hdir.1, hdir.2] at hv_sq
       intro hv2
       rw [hv2] at hv_sq
@@ -941,8 +946,9 @@ theorem isPiercedByLines_of_forall_finset {k : ℕ}
         IsPiercedByLines k (G : Set (Set (EuclideanSpace ℝ (Fin 2))))) :
     IsPiercedByLines k F := by
   classical
-  have hclosed : ∀ S : F, IsClosed (pierceSet k S.1) := fun S ↦ isClosed_pierceSet k (hF S.1 S.2)
-  have hfip : ∀ u : Finset F, (⋂ S ∈ u, pierceSet k S.1).Nonempty := by
+  have hclosed : ∀ S : F, IsClosed (pierceSet k S.val) :=
+      fun S ↦ isClosed_pierceSet k (hF S.val S.property)
+  have hfip : ∀ u : Finset F, (⋂ S ∈ u, pierceSet k S.val).Nonempty := by
     intro u
     let G : Finset (Set (EuclideanSpace ℝ (Fin 2))) := u.image Subtype.val
     have hGsub : (G : Set (Set (EuclideanSpace ℝ (Fin 2)))) ⊆ F := by
@@ -955,8 +961,8 @@ theorem isPiercedByLines_of_forall_finset {k : ℕ}
     obtain ⟨L, hL, hcov⟩ := hGpierce
     choose w hw using fun i : Fin k ↦ spherePoint_of_isAffineLine (hL i)
     refine ⟨w, Set.mem_iInter₂.mpr fun S hSu ↦ ?_⟩
-    have hSG : S.1 ∈ G := Finset.mem_image_of_mem Subtype.val hSu
-    obtain ⟨i, z, hzS, hzL⟩ := hcov S.1 (Finset.mem_coe.mpr hSG)
+    have hSG : S.val ∈ G := Finset.mem_image_of_mem Subtype.val hSu
+    obtain ⟨i, z, hzS, hzL⟩ := hcov S.val (Finset.mem_coe.mpr hSG)
     refine ⟨i, z, hzS, (hw i z).mp hzL⟩
   obtain ⟨w, hw⟩ := CompactSpace.iInter_nonempty hclosed hfip
   choose L hL hL_hit using fun i : Fin k ↦ affineLine_of_spherePoint (w i)

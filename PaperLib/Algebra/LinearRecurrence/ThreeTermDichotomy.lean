@@ -29,6 +29,11 @@ super-exponential decay under the diagonal-dominance bound `2 * ‖a n‖ + 2 �
   `LinearRecurrence.not_both_branch_b_of_casoratian_ne_zero`: sharp growth/decay dichotomy under
   diagonal dominance, geometric and super-exponential decay along the minimal branch, and
   Casoratian exclusion of two independent minimal solutions.
+
+## References
+
+* David Berenstein, Upamanyu Moitra, *Analytic Bootstrap Solution for Quantum Mechanics on a
+  Circle*, arXiv:2610.36031 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

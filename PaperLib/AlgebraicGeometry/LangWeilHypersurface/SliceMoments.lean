@@ -8,7 +8,11 @@ import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneCurveBound
 import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Polynomial.RationalRoot
-import TauCeti.RingTheory.Polynomial.GaussLemma
+import Mathlib.FieldTheory.Perfect
+import TauCeti.RingTheory.Polynomial.Localization
+import TauCeti.RingTheory.Polynomial.Radical
+import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -18,8 +22,8 @@ import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 This helper module provides the algebraic and combinatorial ingredients for the Cafure--Matera
 effective Bertini plane-slicing proof:
 
-1. **Schwartz--Zippel wrappers**: zero-locus cardinality bounds for polynomials over a field
-   extension evaluated on $F^n$, and existence of non-vanishing points below $|F|$.
+1. **Schwartz--Zippel wrapper**: zero-locus cardinality bound for polynomials over a field
+   extension evaluated on $F^n$.
 2. **Multivariate discriminant**: weighted Sylvester resultant degree bound
    $\deg(\mathrm{discr}_{X_0}(f)) \le d(d - 1)$ and non-vanishing for monic irreducible polynomials
    with $\partial f / \partial X_0 \neq 0$, yielding separability of `fiberPoly f w`.
@@ -52,9 +56,9 @@ theorem card_eval_algebraMap_eq_zero_le {F K : Type*} [Field F] [Fintype F] [Fie
   set T : Finset (Fin n → K) := (Fintype.piFinset fun _ : Fin n ↦ S).filter fun y ↦ eval y p = 0
   have hinj : Function.Injective
       (fun x : {x : Fin n → F // eval (algebraMap F K ∘ x) p = 0} ↦
-        (⟨algebraMap F K ∘ x.1, Finset.mem_filter.mpr
+        (⟨algebraMap F K ∘ x.val, Finset.mem_filter.mpr
           ⟨Fintype.mem_piFinset.mpr fun i ↦
-            Finset.mem_image_of_mem _ (Finset.mem_univ (x.1 i)), x.2⟩⟩ : T)) := by
+            Finset.mem_image_of_mem _ (Finset.mem_univ (x.val i)), x.property⟩⟩ : T)) := by
     intro x y hxy
     apply Subtype.ext
     funext i
@@ -81,37 +85,6 @@ theorem card_eval_algebraMap_eq_zero_le {F K : Type*} [Field F] [Fintype F] [Fie
     rw [← hS_card]
     exact_mod_cast hmul
   exact hle_T.trans hT_le
-
-private lemma card_eval_eq_zero_le {F : Type*} [Field F] [Fintype F] {n : ℕ} (hn : 1 ≤ n)
-    {p : MvPolynomial (Fin n) F} (hp : p ≠ 0) :
-    Nat.card {x : Fin n → F // eval x p = 0} ≤ p.totalDegree * Fintype.card F ^ (n - 1) := by
-  simpa using card_eval_algebraMap_eq_zero_le (F := F) (K := F) hn hp
-
-theorem exists_eval_ne_zero_of_totalDegree_lt {F : Type*} [Field F] [Fintype F] {n : ℕ}
-    (hn : 1 ≤ n) {p : MvPolynomial (Fin n) F} (hp : p ≠ 0)
-    (hdeg : p.totalDegree < Fintype.card F) :
-    ∃ x : Fin n → F, eval x p ≠ 0 := by
-  classical
-  by_contra h
-  push Not at h
-  have hle := card_eval_eq_zero_le hn hp
-  have heq : Nat.card {x : Fin n → F // eval x p = 0} = Fintype.card F ^ n := by
-    rw [Nat.card_eq_fintype_card]
-    refine (Fintype.card_congr
-      { toFun := Subtype.val
-        invFun := fun x ↦ ⟨x, h x⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }).trans ?_
-    simp
-  rw [heq] at hle
-  have hpow : Fintype.card F ^ n = Fintype.card F * Fintype.card F ^ (n - 1) := by
-    rw [mul_comm, ← pow_succ, Nat.sub_add_cancel hn]
-  rw [hpow] at hle
-  have hpos : 0 < Fintype.card F ^ (n - 1) := pow_pos Fintype.card_pos _
-  have hlt : p.totalDegree * Fintype.card F ^ (n - 1) <
-      Fintype.card F * Fintype.card F ^ (n - 1) :=
-    Nat.mul_lt_mul_of_pos_right hdeg hpos
-  omega
 
 private lemma sum_sylvester_weight_mv {m n dP dQ : ℕ} (σ : Equiv.Perm (Fin (m + n)))
     (h_left : ∀ j : Fin m, (σ (Fin.castAdd n j) : ℕ) ≤ (j : ℕ) + dQ)
@@ -483,7 +456,7 @@ private lemma coeff_single_zero_linearSubst_shear {F : Type*} [CommRing F] {m d 
     simp [Ne.symm hsum_ne]
 
 theorem exists_monic_pderiv_ne_zero_shear {F : Type*} [Field F] [Fintype F] {m : ℕ}
-    (hm : 1 ≤ m) {f : MvPolynomial (Fin (m + 1)) F} (hf : f.IsAbsolutelyIrreducible)
+    {f : MvPolynomial (Fin (m + 1)) F} (hf : f.IsAbsolutelyIrreducible)
     (hq : f.totalDegree + 1 < Fintype.card F) :
     ∃ g : MvPolynomial (Fin (m + 1)) F,
       g.IsAbsolutelyIrreducible ∧
@@ -580,7 +553,7 @@ theorem exists_monic_pderiv_ne_zero_shear {F : Type*} [Field F] [Fintype F] {m :
           | succ j =>
             have hj := DFunLike.congr_fun hEq j
             simpa [tail] using hj
-        simp [htail_ne]
+        exact ite_eq_right htail_ne.symm
       · intro habs
         exact absurd (Finset.mem_filter.mpr ⟨hs_mem, hs_deg⟩) habs
     intro h0
@@ -620,7 +593,8 @@ theorem exists_monic_pderiv_ne_zero_shear {F : Type*} [Field F] [Fintype F] {m :
   have hprod_ne : g_top * L ≠ 0 := mul_ne_zero hg_top_ne hL_ne
   have hprod_deg : (g_top * L).totalDegree < Fintype.card F :=
     (totalDegree_mul _ _).trans_lt (by omega)
-  obtain ⟨c, hc⟩ := exists_eval_ne_zero_of_totalDegree_lt hm hprod_ne hprod_deg
+  obtain ⟨c, hc⟩ := exists_eval_ne_zero_of_totalDegree_lt_card hprod_ne
+    (by rw [Cardinal.mk_fintype]; exact_mod_cast hprod_deg)
   rw [map_mul, mul_ne_zero_iff] at hc
   obtain ⟨hc_top, hc_L⟩ := hc
   -- Step 3: apply `shearMatrix c` and rescale to be monic in `X 0`.

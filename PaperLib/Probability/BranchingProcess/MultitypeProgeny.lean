@@ -4,6 +4,7 @@ public import PaperLib.LinearAlgebra.Matrix.PerronReducible
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import Mathlib.Topology.Instances.ENat
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 
@@ -47,6 +48,12 @@ Perron–Frobenius extinction/criticality threshold for independent Poisson offs
   `ProbabilityTheory.multitypeExtinctionProb_poissonOffspringPMF_lt_one`: independent Poisson
   offspring specialization and the Perron–Frobenius criticality threshold `ρ(M) ≤ 1` vs
   `ρ(M) > 1`.
+
+## References
+
+* Jochem Hoogendijk, Ivan Kryven, Camillo Schenone, *Gelation and localization in multicomponent
+  coagulation with multiplicative kernel through branching processes*, arXiv:2401.12844 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -757,7 +764,7 @@ private lemma indepFun_genVecOne_add {ι : Type*} [Fintype ι]
     | false => ℕ × ι × ℕ
   let ψ : ∀ b : Bool, α b → ℕ × ι × ℕ := fun b ↦
     match b with
-    | true => fun x ↦ (0, x.1, x.2.1)
+    | true => fun x ↦ (0, x.1, x.2.val)
     | false => fun x ↦ if x.1 = 0 then (0, x.2.1, z₁ x.2.1 + x.2.2) else x
   have hψ_inj : ∀ b, Function.Injective (ψ b) := by
     intro b a₁ a₂ h
@@ -1175,14 +1182,14 @@ theorem poissonOffspringPMF_apply {ι : Type*} [Fintype ι]
 
 private lemma hasSum_finset_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℝ) (a : ι → ℝ)
     (hf : ∀ j ∈ s, HasSum (f j) (a j)) (hfn : ∀ j ∈ s, Summable (fun k ↦ ‖f j k‖)) :
-    HasSum (fun y : ↥s → ℕ ↦ ∏ j : ↥s, f j.1 (y j)) (∏ j ∈ s, a j) ∧
-      Summable (fun y : ↥s → ℕ ↦ ‖∏ j : ↥s, f j.1 (y j)‖) := by
+    HasSum (fun y : ↥s → ℕ ↦ ∏ j : ↥s, f j.val (y j)) (∏ j ∈ s, a j) ∧
+      Summable (fun y : ↥s → ℕ ↦ ‖∏ j : ↥s, f j.val (y j)‖) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     simp only [Finset.prod_empty]
     have huniq : (fun _ : ↥(∅ : Finset ι) → ℕ ↦ (1 : ℝ)) =
-        fun y ↦ ∏ j : ↥(∅ : Finset ι), f j.1 (y j) := by
+        fun y ↦ ∏ j : ↥(∅ : Finset ι), f j.val (y j) := by
       ext y
       simp
     rw [← huniq]
@@ -1194,10 +1201,10 @@ private lemma hasSum_finset_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ �
     obtain ⟨ih_sum, ih_norm⟩ := ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
       (fun j hj ↦ hfn j (Finset.mem_insert_of_mem hj))
     let e : ℕ × (↥s → ℕ) ≃ (↥(insert j₀ s) → ℕ) :=
-      { toFun := fun ⟨k, y⟩ j ↦ if h : j.1 = j₀ then k else
-          y ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left h⟩
+      { toFun := fun ⟨k, y⟩ j ↦ if h : j.val = j₀ then k else
+          y ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left h⟩
         invFun := fun y ↦ (y ⟨j₀, Finset.mem_insert_self j₀ s⟩,
-          fun j ↦ y ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+          fun j ↦ y ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
         left_inv := fun ⟨k, y⟩ ↦ by
           refine Prod.ext (by simp) ?_
           ext ⟨j, hj⟩
@@ -1209,15 +1216,15 @@ private lemma hasSum_finset_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ �
           · subst h
             simp
           · simp [h] }
-    have hprod : (fun p : ℕ × (↥s → ℕ) ↦ ∏ j : ↥(insert j₀ s), f j.1 (e p j)) =
-        fun p : ℕ × (↥s → ℕ) ↦ f j₀ p.1 * ∏ j : ↥s, f j.1 (p.2 j) := by
+    have hprod : (fun p : ℕ × (↥s → ℕ) ↦ ∏ j : ↥(insert j₀ s), f j.val (e p j)) =
+        fun p : ℕ × (↥s → ℕ) ↦ f j₀ p.1 * ∏ j : ↥s, f j.val (p.2 j) := by
       ext ⟨k, y⟩
       let eSub : Option ↥s ≃ ↥(insert j₀ s) :=
         { toFun := fun
             | none => ⟨j₀, Finset.mem_insert_self j₀ s⟩
-            | some j => ⟨j.1, Finset.mem_insert_of_mem j.2⟩
-          invFun := fun j ↦ if h : j.1 = j₀ then none else
-            some ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left h⟩
+            | some j => ⟨j.val, Finset.mem_insert_of_mem j.property⟩
+          invFun := fun j ↦ if h : j.val = j₀ then none else
+            some ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left h⟩
           left_inv := fun
             | none => by simp
             | some ⟨j, hj⟩ => by
@@ -1228,23 +1235,23 @@ private lemma hasSum_finset_prod {ι : Type*} (s : Finset ι) (f : ι → ℕ �
             · subst h
               simp
             · simp [h] }
-      rw [← Fintype.prod_equiv eSub (fun x : Option ↥s ↦ f (eSub x).1 (e (k, y) (eSub x)))
-        (fun j : ↥(insert j₀ s) ↦ f j.1 (e (k, y) j)) (fun _ ↦ rfl), Fintype.prod_option]
+      rw [← Fintype.prod_equiv eSub (fun x : Option ↥s ↦ f (eSub x).val (e (k, y) (eSub x)))
+        (fun j : ↥(insert j₀ s) ↦ f j.val (e (k, y) j)) (fun _ ↦ rfl), Fintype.prod_option]
       congr 1
       · simp [e, eSub]
       · refine Fintype.prod_congr _ _ fun ⟨j, hj⟩ ↦ ?_
         have hne : j ≠ j₀ := fun h ↦ hj₀ (h ▸ hj)
         simp [e, eSub, hne]
-    have hnorm_prod : Summable (fun p : ℕ × (↥s → ℕ) ↦ ‖f j₀ p.1 * ∏ j : ↥s, f j.1 (p.2 j)‖) := by
+    have hnorm_prod : Summable (fun p : ℕ × (↥s → ℕ) ↦ ‖f j₀ p.1 * ∏ j : ↥s, f j.val (p.2 j)‖) := by
       simp_rw [norm_mul]
       exact hfn₀.mul_of_nonneg ih_norm (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)
     refine ⟨?_, ?_⟩
-    · have h1 : HasSum (fun p : ℕ × (↥s → ℕ) ↦ ∏ j : ↥(insert j₀ s), f j.1 (e p j))
+    · have h1 : HasSum (fun p : ℕ × (↥s → ℕ) ↦ ∏ j : ↥(insert j₀ s), f j.val (e p j))
           (a j₀ * ∏ x ∈ s, a x) := by
         rw [hprod]
         exact hf₀.mul ih_sum hnorm_prod.of_norm
       exact e.hasSum_iff.mp h1
-    · have h2 : Summable (fun p : ℕ × (↥s → ℕ) ↦ ‖∏ j : ↥(insert j₀ s), f j.1 (e p j)‖) := by
+    · have h2 : Summable (fun p : ℕ × (↥s → ℕ) ↦ ‖∏ j : ↥(insert j₀ s), f j.val (e p j)‖) := by
         simp_rw [congrFun hprod]
         exact hnorm_prod
       exact e.summable_iff.mp h2
@@ -1274,7 +1281,7 @@ theorem multitypeOffspringPGF_poissonOffspringPMF {ι : Type*} [Fintype ι]
     exact (TauCeti.Probability.hasSum_pow_poissonMeasure (rate i j) |s j|).summable
   let e : (↥(Finset.univ : Finset ι) → ℕ) ≃ (ι → ℕ) :=
     { toFun := fun y j ↦ y ⟨j, Finset.mem_univ j⟩
-      invFun := fun y j ↦ y j.1
+      invFun := fun y j ↦ y j.val
       left_inv := fun y ↦ rfl
       right_inv := fun y ↦ rfl }
   have hhas := (hasSum_finset_prod Finset.univ f (fun j ↦ Real.exp ((rate i j : ℝ) * (s j - 1)))

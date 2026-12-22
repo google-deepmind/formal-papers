@@ -64,6 +64,11 @@ permutations:
   `Equiv.Perm.natParityInvolution_notMem_boundedSupport_aleph0`,
   `Equiv.Perm.boundedSupport_nat_aleph0_lt_top`, `Equiv.Perm.swap_mem_boundedSupport_three`,
   `Equiv.Perm.swap_zero_one_mul_swap_one_two_mem_boundedSupport_three`: concrete witnesses on `ℕ`.
+
+## References
+
+* I. V. Protasov, *On asymorphisms of finitary coarse spaces*, arXiv:2110.01375 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -209,7 +214,7 @@ finitary symmetric subgroup `Equiv.Perm.finitary α`. -/
 theorem boundedSupport_aleph0_eq_finitary (α : Type u) :
     boundedSupport α Cardinal.aleph0 = finitary α := by
   ext g
-  rw [mem_boundedSupport_iff le_rfl, Cardinal.lt_aleph0_iff_set_finite, Equiv.Perm.mem_finitary]
+  rw [mem_boundedSupport_iff le_rfl, Cardinal.mk_set_lt_aleph0_iff, Equiv.Perm.mem_finitary]
 
 /-- For every infinite cardinal `Cardinal.aleph0 ≤ κ`, the finitary symmetric subgroup
 `Equiv.Perm.finitary α` is contained in `Equiv.Perm.boundedSupport α κ`. -/
@@ -598,7 +603,7 @@ theorem natParityInvolution_two_mul_add_one (k : ℕ) :
 `Equiv.Perm.boundedSupport ℕ Cardinal.aleph0`. -/
 theorem natParityInvolution_notMem_boundedSupport_aleph0 :
     natParityInvolution ∉ boundedSupport ℕ Cardinal.aleph0 := by
-  rw [mem_boundedSupport_iff le_rfl, Cardinal.lt_aleph0_iff_set_finite]
+  rw [mem_boundedSupport_iff le_rfl, Cardinal.mk_set_lt_aleph0_iff]
   have huniv : (MulAction.fixedBy ℕ natParityInvolution)ᶜ = _root_.Set.univ := by
     ext n
     simp only [Set.mem_compl_iff, MulAction.mem_fixedBy, Perm.smul_def, _root_.Set.mem_univ,

@@ -8,6 +8,11 @@ public import PaperLib.Combinatorics.Digraph.ForestRefinement
 This module develops the subset-algebra, weight-measure, and induced-tree structure of minimal
 `k`-component entering forests under `WeightedDigraph.IsStrictConvexAt W k`
 (`φ^{k-1} - φ^k > φ^k - φ^{k+1}`).
+
+## References
+
+* Vasily Buslov, *When a forest, narrowed to an atom of subset algebra, turns out to be a tree*,
+  arXiv:2501.19068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,7 +383,7 @@ theorem extBoundary_eq_empty_of_mem_labeledForestAtoms [Finite V] {W : WeightedD
     {M : Set V} (hM : M ∈ Digraph.labeledForestAtoms (W.minKInForests k)) :
     F.extBoundary M = ∅ := by
   by_contra hne
-  obtain ⟨y, hy_ext⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨y, hy_ext⟩ := Set.ne_empty_iff_nonempty.mp hne
   rw [Digraph.mem_extBoundary_iff, Digraph.mem_outImage_iff] at hy_ext
   obtain ⟨⟨x, hxM, hxy⟩, hyM⟩ := hy_ext
   have hF_in := W.isInForest_of_mem_minKInForests hF
@@ -748,11 +753,11 @@ theorem exists_succ_mem_minKInForests_and_induce_isInTree [Finite V] [Nonempty V
     else ⟨s₁, hs₁, hr₁⟩
   have hsC_root : sC ∈ (F.induce M).inForestRoots := Digraph.mem_inForestRoots_iff.mpr hsC_sink
   let C := comp sC
-  have hCM : C ⊆ M := fun _ ⟨z, _, hz⟩ ↦ hz ▸ z.2
-  have hxC : sC.1 ∈ C := ⟨sC, Digraph.self_mem_inSubtreeVerts (F.induce M) sC, rfl⟩
-  obtain ⟨yC, hxyC⟩ : ∃ yC : V, F.Adj sC.1 yC := by
+  have hCM : C ⊆ M := fun _ ⟨z, _, hz⟩ ↦ hz ▸ z.property
+  have hxC : sC.val ∈ C := ⟨sC, Digraph.self_mem_inSubtreeVerts (F.induce M) sC, rfl⟩
+  obtain ⟨yC, hxyC⟩ : ∃ yC : V, F.Adj sC.val yC := by
     by_contra hall; push Not at hall
-    exact Set.disjoint_left.mp hdisj_FM (Digraph.mem_inForestRoots_iff.mpr hall) sC.2
+    exact Set.disjoint_left.mp hdisj_FM (Digraph.mem_inForestRoots_iff.mpr hall) sC.property
   have hyCM : yC ∉ M := fun hy ↦ hsC_sink ⟨yC, hy⟩ (F.induce_adj.mpr hxyC)
   let Q := H.arcReplace F M
   have hQ_in := W.isInForest_of_mem_minKInForests hQ_min
@@ -761,20 +766,20 @@ theorem exists_succ_mem_minKInForests_and_induce_isInTree [Finite V] [Nonempty V
     obtain ⟨⟨_, ⟨zb, hzb, rfl⟩, habQ⟩, haC⟩ := ha_ext
     by_cases haM : a ∈ M
     · exact haC ⟨⟨a, haM⟩, Digraph.mem_inSubtreeVerts_of_adj
-        (F.induce_adj.mpr ((Digraph.arcReplace_adj_of_mem haM zb.1).mp habQ)) hzb, rfl⟩
+        (F.induce_adj.mpr ((Digraph.arcReplace_adj_of_mem haM zb.val).mp habQ)) hzb, rfl⟩
     · have ha_in : a ∈ H.reverse.extBoundary M :=
         Digraph.mem_extBoundary_iff.mpr
           ⟨Digraph.outImage_reverse H M ▸ Digraph.mem_inImage_iff.mpr
-            ⟨zb.1, zb.2, (Digraph.arcReplace_adj_of_not_mem haM zb.1).mp habQ⟩, haM⟩
+            ⟨zb.val, zb.property, (Digraph.arcReplace_adj_of_not_mem haM zb.val).mp habQ⟩, haM⟩
       rw [hinH] at ha_in; exact ha_in
   have houtQC : Q.extBoundary C ⊆ {yC} := fun v hv_ext ↦ by
     rw [Digraph.mem_extBoundary_iff, Digraph.mem_outImage_iff] at hv_ext
     obtain ⟨⟨_, ⟨zu, hzu, rfl⟩, huvQ⟩, hvC⟩ := hv_ext
-    have huvF := (Digraph.arcReplace_adj_of_mem zu.2 v).mp huvQ
+    have huvF := (Digraph.arcReplace_adj_of_mem zu.property v).mp huvQ
     have hvM : v ∉ M := fun hvM ↦ hvC ⟨⟨v, hvM⟩,
       hFM_in.mem_inSubtreeVerts_of_root_of_adj hsC_root (F.induce_adj.mpr huvF) hzu, rfl⟩
     have hzu_sink : (F.induce M).IsSink zu := fun w hzw ↦
-      hvM (hF_in.eq_of_adj_left huvF (F.induce_adj.mp hzw) ▸ w.2)
+      hvM (hF_in.eq_of_adj_left huvF (F.induce_adj.mp hzw) ▸ w.property)
     have hzu_eq := eq_of_root_mem_inSubtreeVerts hFM_in hsC_root
       (Digraph.mem_inForestRoots_iff.mpr hzu_sink) hzu
     exact Set.mem_singleton_iff.mpr (hF_in.eq_of_adj_left huvF (hzu_eq ▸ hxyC))
@@ -812,12 +817,12 @@ theorem exists_succ_mem_minKInForests_and_induce_isInTree [Finite V] [Nonempty V
   have hdisj_tC := Disjoint.mono_right (hCM.trans hM_comp.subset)
     (hH_in.pairwiseDisjoint_inSubtreeVerts htH hrH htH_ne)
   obtain ⟨htHR, htH_sub⟩ := inSubtreeVerts_subset_arcReplace_of_disjoint (F := Q) htH hdisj_tC
-  have hsCR : sC.1 ∈ R.inSubtreeVerts tH :=
+  have hsCR : sC.val ∈ R.inSubtreeVerts tH :=
     Digraph.mem_inSubtreeVerts_of_adj
       ((Digraph.arcReplace_adj_of_mem hxC yC).mpr
-        ((Digraph.arcReplace_adj_of_mem sC.2 yC).mpr hxyC))
+        ((Digraph.arcReplace_adj_of_mem sC.property yC).mpr hxyC))
       (htH_sub (Digraph.mem_inSubtreeVerts_iff.mpr (hH_in.reflTransGen_inForestRoot yC)))
-  have hMtH := atom_subset_of_mem_gen hM_atom sC.2
+  have hMtH := atom_subset_of_mem_gen hM_atom sC.property
     (Digraph.mem_forestGenerators_iff.mpr ⟨R, hR_min, tH, htHR, rfl⟩) hsCR
   exact Set.disjoint_left.mp
     ((W.isInForest_of_mem_minKInForests hR_min).pairwiseDisjoint_inSubtreeVerts hrHR htHR

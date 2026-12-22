@@ -45,6 +45,12 @@ sums of `k`-th powers of matrices over an arbitrary commutative ring `R`:
   `Matrix.mem_powerSumAddSubmonoid_of_trace_eq_add_factorial_mul`: Katre--Garge's five-way
   equivalence and its quotient-trace corollaries.
 * `Matrix.forall_mem_powerSumAddSubmonoid_of_le`: size monotonicity for matrix power sums.
+
+## References
+
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -351,7 +357,7 @@ private lemma exists_companionFinTwo_trace_pow_neg {k : ℕ} (hk : 2 ≤ k) :
         (nhds ((Complex.exp (Complex.ofReal θ * Complex.I) ^ k).re)) :=
       Complex.continuous_re.continuousAt.tendsto.comp (hw_tendsto.pow k)
     have hexp_k : Complex.exp (Complex.ofReal θ * Complex.I) ^ k = -1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hmul :
           (k : ℂ) * (Complex.ofReal θ * Complex.I) = Complex.ofReal Real.pi * Complex.I := by
         dsimp [θ]

@@ -62,6 +62,11 @@ Proved under standard Lean axioms.
 * `ProbabilityTheory.IsFellerSemigroupC.exists_regular_measure_integral_eq`,
   `ProbabilityTheory.IsFellerResolvent.exists_regular_measure_integral_eq`: regular Borel
   measure representations for Feller semigroups and resolvents on compact Hausdorff spaces.
+
+## References
+
+* Adam Bobrowski, *Concatenation of dishonest Feller processes, exit laws, and limit theorems on
+  graphs*, arXiv:2204.09354 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,11 +307,12 @@ theorem PositiveMaximumPrinciple.nonneg_of_smul_sub_nonneg {A : C(S, ℝ) →ₗ
     (Semigroups.SatisfiesPositiveMaxPrinciple.nonneg_of_smul_sub_nonneg hA hlam
       (ContinuousMap.zero_le_iff.mp hsub))
 
-/-- If `A` satisfies the positive maximum principle and `lam > 0` lies in `A.resolventSet`, then
-`LinearPMap.resolvent A lam` is a nonnegative operator. -/
+/-- If `A` satisfies the positive maximum principle and `lam > 0` lies in
+`A.continuousResolventSet`, then `LinearPMap.resolvent A lam` is a nonnegative operator. -/
 theorem PositiveMaximumPrinciple.isNonnegativeOp_resolvent {A : C(S, ℝ) →ₗ.[ℝ] C(S, ℝ)}
     (hA : PositiveMaximumPrinciple A) {lam : ℝ} (hlam : 0 < lam)
-    (hmem : lam ∈ LinearPMap.resolventSet A) : IsNonnegativeOp (LinearPMap.resolvent A lam) :=
+    (hmem : lam ∈ LinearPMap.continuousResolventSet A) :
+    IsNonnegativeOp (LinearPMap.resolvent A lam) :=
   fun _ hg ↦ ContinuousMap.zero_le_iff.mpr
     (Semigroups.SatisfiesPositiveMaxPrinciple.resolvent_nonneg hA hlam hmem
       (ContinuousMap.zero_le_iff.mp hg))
@@ -388,7 +394,7 @@ theorem isNonnegativeOp_resolvent {T : ContractionSemigroup C(S, ℝ)} (hT : IsF
     Semigroups.IsFellerGenerator.satisfiesPositiveMaxPrinciple
       (Semigroups.isFellerGenerator_iff.mpr ⟨_, hT, rfl⟩)
   exact hpmp.isNonnegativeOp_resolvent hlam
-    (T.toStronglyContinuousSemigroup.mem_resolventSet_generator T.hasGrowthBound
+    (T.toStronglyContinuousSemigroup.mem_continuousResolventSet_generator T.hasGrowthBound
       (by simpa using hlam))
 
 /-- For a Feller semigroup `T` on `C(S, ℝ)` and `lam > 0`, the normalized resolvent
@@ -653,7 +659,7 @@ nonnegative operator. -/
 theorem isNonnegativeOp_resolvent {A : C(S, ℝ) →ₗ.[ℝ] C(S, ℝ)} (hA : IsFellerGeneratorC A)
     {lam : ℝ} (hlam : 0 < lam) : IsNonnegativeOp (LinearPMap.resolvent A lam) :=
   hA.positiveMaximumPrinciple.isNonnegativeOp_resolvent hlam
-    (hA.isMDissipative.mem_resolventSet hlam)
+    (hA.isMDissipative.mem_continuousResolventSet hlam)
 
 end IsFellerGeneratorC
 
@@ -790,7 +796,7 @@ theorem IsFellerSemigroupC.regular_measure_univ_eq_one_iff
     m Set.univ = 1 ↔ T t 1 x = 1 := by
   have : IsFiniteMeasure m := inferInstance
   have h1 := hint 1
-  simp only [ContinuousMap.one_apply, integral_const, smul_eq_mul, mul_one,
+  simp only [one_apply, integral_const, smul_eq_mul, mul_one,
     Measure.real_def] at h1
   rw [h1]
   exact (ENNReal.toReal_eq_one_iff _).symm
@@ -813,7 +819,7 @@ theorem IsFellerSemigroupC.exists_regular_measure_integral_eq
   have : IsFiniteMeasure m := inferInstance
   have hm_real : (m Set.univ).toReal ≤ 1 := by
     have h1 : ∫ y, (1 : C(S, ℝ)) y ∂m = L 1 := hm 1
-    simp only [ContinuousMap.one_apply, integral_const, smul_eq_mul, mul_one,
+    simp only [one_apply, integral_const, smul_eq_mul, mul_one,
       Measure.real_def] at h1
     rw [h1]
     exact ContinuousMap.le_one_iff.mp (IsFellerSemigroupC.apply_one_le T t) x
@@ -852,10 +858,10 @@ theorem IsFellerResolvent.exists_regular_measure_integral_eq
   have : IsFiniteMeasure m := inferInstance
   have hm_real : m.real Set.univ ≤ lam⁻¹ := by
     have h1 : ∫ y, (1 : C(S, ℝ)) y ∂m = L 1 := hm 1
-    simp only [ContinuousMap.one_apply, integral_const, smul_eq_mul, mul_one,
+    simp only [one_apply, integral_const, smul_eq_mul, mul_one,
       Measure.real_def] at h1
     have hle : lam * R lam 1 x ≤ 1 := by
-      simpa only [ContinuousMap.smul_apply, smul_eq_mul] using
+      simpa only [smul_apply, smul_eq_mul] using
         ContinuousMap.le_one_iff.mp (hR.smul_apply_one_le hlam) x
     change m.real Set.univ = R lam 1 x at h1
     rw [h1, ← mul_one lam⁻¹, le_inv_mul_iff₀ hlam]
@@ -928,7 +934,7 @@ theorem exists_killed_fellerSemigroupC_Icc :
     rw [IsFellerSemigroupC.isConservative_iff] at h
     have h1 := congrArg (fun g : C(S, ℝ) ↦ g x₀) (h 1)
     rw [killedIdentitySemigroup_apply] at h1
-    simp only [NNReal.coe_one, ContinuousMap.smul_apply, ContinuousMap.one_apply, smul_eq_mul,
+    simp only [NNReal.coe_one, smul_apply, one_apply, smul_eq_mul,
       mul_one] at h1
     linarith [Real.exp_lt_one_iff.mpr (by norm_num : (-1 : ℝ) < 0)]
   have hne : T ≠ ContractionSemigroup.id C(S, ℝ) := fun h ↦ hnoncons <|

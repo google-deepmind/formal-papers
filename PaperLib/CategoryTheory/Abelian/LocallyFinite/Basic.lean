@@ -124,16 +124,17 @@ theorem isFGObject_iff_iSup [LocallySmall.{w} C] [WellPowered.{w} C] [HasWidePul
   · have : Small.{w} S := small_subset (Set.subset_univ S)
     let I : Type w := Shrink.{w} S
     have : Nonempty I := Nonempty.map (equivShrink S) hne.to_subtype
-    let s : I → Subobject X := fun i ↦ ((equivShrink S).symm i).1
+    let s : I → Subobject X := fun i ↦ ((equivShrink S).symm i).val
     have hs : Directed (· ≤ ·) s := fun i₁ i₂ ↦ by
-      obtain ⟨z, hz, h₁, h₂⟩ := hdir ((equivShrink S).symm i₁).1 ((equivShrink S).symm i₁).2
-        ((equivShrink S).symm i₂).1 ((equivShrink S).symm i₂).2
+      obtain ⟨z, hz, h₁, h₂⟩ :=
+          hdir ((equivShrink S).symm i₁).val ((equivShrink S).symm i₁).property
+        ((equivShrink S).symm i₂).val ((equivShrink S).symm i₂).property
       exact ⟨equivShrink S ⟨z, hz⟩, by simpa [s] using h₁, by simpa [s] using h₂⟩
     have hiSup : (⨆ i : I, s i) = ⊤ := by
       rw [← hsup, sSup_eq_iSup']
       exact (equivShrink S).symm.iSup_comp (g := fun x : S ↦ (x : Subobject X))
     obtain ⟨i, hi⟩ := h s hs hiSup
-    exact hi ▸ ((equivShrink S).symm i).2
+    exact hi ▸ ((equivShrink S).symm i).property
 
 /-- Every Noetherian object in a category is finitely generated. -/
 instance IsNoetherianObject.isFGObject {X : C} [IsNoetherianObject X] : IsFGObject X where
@@ -220,7 +221,7 @@ theorem isFGObject_of_epi {X Y : A} (f : X ⟶ Y) [Epi f] [IsFGObject X] : IsFGO
         (Subobject.pullback f).monotone h₁₃, (Subobject.pullback f).monotone h₂₃⟩
     have hlub' : IsLUB S' ⊤ := ⟨fun _ _ ↦ le_top, fun U hU ↦ by
       obtain ⟨T₀, hT₀⟩ := hne
-      have hkU : kernelSubobject f ≤ U := (e T₀).2.1.trans (hU ⟨T₀, hT₀, rfl⟩)
+      have hkU : kernelSubobject f ≤ U := (e T₀).property.1.trans (hU ⟨T₀, hT₀, rfl⟩)
       have heU : e ⊤ ≤ ⟨U, hkU, le_top⟩ :=
         e.le_symm_apply.mp (hlub.2 fun T hT ↦ e.le_symm_apply.mpr (hU ⟨T, hT, rfl⟩))
       exact heTop ▸ heU⟩
@@ -640,7 +641,8 @@ theorem Subobject.small_subtype_of_essentiallySmall [Abelian A] [LocallySmall.{w
   refine small_of_surjective
     (f := fun p : Σ d : D, Shrink.{w} (j.obj d ⟶ X) ↦
       ⟨imageSubobject ((equivShrink _).symm p.2),
-        P.prop_of_epi (factorThruImageSubobject _) ((equivSmallModel.{w} _).inverse.obj p.1).2⟩)
+        P.prop_of_epi (factorThruImageSubobject _)
+            ((equivSmallModel.{w} _).inverse.obj p.1).property⟩)
     fun ⟨S, hS⟩ ↦ ?_
   let Q : P.FullSubcategory := ⟨(S : A), hS⟩
   let d : D := (equivSmallModel.{w} P.FullSubcategory).functor.obj Q
@@ -665,13 +667,13 @@ variable {P : ObjectProperty A} {X : A} [Small.{w} {S : Subobject X // P (S : A)
 
 /-- Underlying subobject in `Subobject X` of `S : SerreSubobject.{w} P X`. -/
 noncomputable def toSubobject (S : SerreSubobject.{w} P X) : Subobject X :=
-  ((equivShrink.{w} {S : Subobject X // P (S : A)}).symm S).1
+  ((equivShrink.{w} {S : Subobject X // P (S : A)}).symm S).val
 
 /-- Underlying object in `A` of `S : SerreSubobject.{w} P X`. -/
 noncomputable abbrev obj (S : SerreSubobject.{w} P X) : A := (S.toSubobject : A)
 
 theorem prop_obj (S : SerreSubobject.{w} P X) : P (S.toSubobject : A) :=
-  ((equivShrink.{w} {S : Subobject X // P (S : A)}).symm S).2
+  ((equivShrink.{w} {S : Subobject X // P (S : A)}).symm S).property
 
 /-- Construct `SerreSubobject.{w} P X` from `S : Subobject X` satisfying `P (S : A)`. -/
 noncomputable def mk (S : Subobject X) (hS : P (S : A)) : SerreSubobject.{w} P X :=

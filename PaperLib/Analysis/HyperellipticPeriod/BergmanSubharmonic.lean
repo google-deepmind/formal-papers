@@ -6,7 +6,11 @@ public import PaperLib.Analysis.Matrix.SiegelSubharmonic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Data.Fin.Tuple.Sort
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 /-!
 # Griffiths–Berndtsson Subharmonicity of Hyperelliptic Bergman Kernels
@@ -59,6 +63,11 @@ ordering or slit-plane restriction on `c` or `r`.
   plurisubharmonicity of `w ↦ Real.log (bergmanKernelZ (c w) (r w) (z w))`.
 - `Hyperelliptic.isPlurisubharmonicOn_log_bergmanKernelZ_family_witness`: concrete genus-1 family
   witness on `ball (0 : ℂ) (1 / 2)`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +208,7 @@ private lemma exists_shift_re_pos_and_isOrderedModuli {g : ℕ}
 private lemma leviForm_const_eq_zero (c : ℝ) (w : ℂ) :
     TauCeti.leviForm (fun _ : ℂ ↦ c) w = 0 := by
   have hc : ContDiffAt ℂ 2 (fun _ : ℂ ↦ (c : ℂ)) w := contDiffAt_const
-  simpa using TauCeti.leviForm_re_eq_zero hc
+  simp
 
 /-- For a holomorphic function `f : ℂ → ℂ` on an open set `U` that does not vanish at `w₀ ∈ U`,
 the function `w ↦ Real.log ‖f w‖` is `C²` at `w₀` and pluriharmonic there

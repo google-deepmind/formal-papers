@@ -80,6 +80,8 @@ Companion LaTeX exposition is maintained.
   doi:10.1007/b97544.
 * E. K. Ryu and W. Yin, *Large-Scale Convex Optimization: Algorithms & Analyses via Monotone
   Operators*, Cambridge University Press, 2022, doi:10.1017/9781009160865.
+* Phan Quoc Khanh, Le Ba Khiet, *On the Equilibria Computation of Set-Valued Lur'e Dynamical
+  Systems*, arXiv:2505.15006 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -409,7 +411,7 @@ theorem existsUnique_mem_zeroSet_and_tendsto_toWeakSpace_fbfIter
   have hdisp_weak :
       Tendsto (fun n ↦ toWeakSpace ℝ H (x n - y n)) atTop (𝓝 (toWeakSpace ℝ H 0)) := by
     have hclm := ((toWeakSpaceCLM ℝ H).continuous.tendsto 0).comp hdisp_zero
-    simpa only [Function.comp_def, toWeakSpaceCLM_eq_toWeakSpace] using hclm
+    simpa only [Function.comp_def, toWeakSpaceCLM_apply] using hclm
   -- Step 3: Weak-strong demiclosedness of `F + G` forces every weak cluster point into `Z`.
   let K : ℝ≥0 := ⟨L, hL⟩
   have hF_lipW : LipschitzWith K F := LipschitzWith.of_dist_le_mul fun u v ↦ by

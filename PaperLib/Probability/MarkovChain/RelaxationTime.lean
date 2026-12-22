@@ -285,9 +285,9 @@ private lemma charpoly_eq_X_sub_one_mul_charpoly_restrict (hP : IsStochasticMatr
       (symmetrizedMarkov P π).toEuclideanLin := by
     apply LinearMap.ext; intro x; obtain ⟨⟨v, w⟩, rfl⟩ := e.surjective x
     have hv : (symmetrizedMarkov P π).toEuclideanLin (v : EuclideanSpace ℝ S) = v := by
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.2
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.property
       rw [← hc, map_smul, toEuclideanLin_symmetrizedMarkov_sqrtVec hP hπ]
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, LinearMap.prodMap_apply, LinearMap.id_apply]
     dsimp only [e]
     rw [Submodule.coe_prodEquivOfIsCompl', Submodule.coe_prodEquivOfIsCompl', map_add, hv,
@@ -393,7 +393,7 @@ theorem exists_meanZero_eigenvector_abs_eq_secondEigenvalueAbs [Nontrivial S]
   · refine (mem_meanZeroSubmodule_mul_sqrt_iff hπ_prob.nonneg _).mp ?_
     rw [show (WithLp.toLp 2 (fun x ↦ √(π x) * (u x / √(π x))) : EuclideanSpace ℝ S) = u by
       ext x; exact hmul x]
-    exact (meanZeroEigenvectorBasis hP hrev hπ j).2
+    exact (meanZeroEigenvectorBasis hP hrev hπ j).property
   · rw [mulVec_eq_smul_iff_symmetrizedMarkov hπ, funext hmul]
     exact mulVec_meanZeroEigenvectorBasis hP hrev hπ j
   · rw [secondEigenvalueAbs_eq_sup'_abs_meanZeroEigenvalues hP hrev hπ_prob hπ, hj]
@@ -494,11 +494,11 @@ private lemma charpoly_lazyChain_eq_prod (hP : IsStochasticMatrix P)
             congrArg (fun u : meanZeroSubmodule π ↦ (u : EuclideanSpace ℝ S))
               (apply_meanZeroEigenvectorBasis hP hrev hπ j), Submodule.coe_smul]
       ext x; simp only [PiLp.smul_apply, PiLp.add_apply, smul_eq_mul]; ring
-    rw [hact, map_smul, Finsupp.smul_apply, b.repr_self, smul_eq_mul, Finsupp.single_apply,
+    rw [hact, map_smul, smul_apply, b.repr_self, smul_eq_mul, Finsupp.single_apply,
       diagonal_apply]
     rcases eq_or_ne j i with rfl | hji
     · simp
-    · simp [hji, Ne.symm hji]
+    · simp [Ne.symm hji]
   rw [hdiag, charpoly_diagonal]
 
 /-- Every real eigenvalue of `P.lazyChain` for reversible stochastic $P$ ($\pi > 0$) is $\ge 0$. -/
@@ -597,7 +597,7 @@ private lemma secondEigenvalueAbs_pow_le_exp (P : Matrix S S ℝ) (t : ℕ) :
   have h1 : P.secondEigenvalueAbs ≤ Real.exp (-P.absSpectralGap) := by
     have := Real.add_one_le_exp (-P.absSpectralGap); rw [absSpectralGap_def] at this ⊢; linarith
   exact (pow_le_pow_left₀ (secondEigenvalueAbs_nonneg P) h1 t).trans_eq
-    (by rw [← Real.exp_nat_mul]; ring_nf)
+    (by rw [← Real.exp_natCast_mul]; ring_nf)
 section ContractionProps
 variable {P : Matrix S S ℝ} {π : S → ℝ}
 private lemma symmetrizedMarkovRestrict_pow_apply (hP : IsStochasticMatrix P)

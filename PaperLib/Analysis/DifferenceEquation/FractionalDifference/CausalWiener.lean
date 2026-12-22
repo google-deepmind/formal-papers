@@ -66,6 +66,11 @@ asymptotic convolution lemmas.
   `PaperLib.DiscreteConvolution.CausalLpOneAlgebra.evalDisk_one_sub_shift_ne_zero_of_mem_ball`,
   `PaperLib.DiscreteConvolution.CausalLpOneAlgebra.not_isUnit_one_sub_shift`: positive geometric
   witness and boundary sharpness witness for `Metric.closedBall (0 : ℂ) 1`.
+
+## References
+
+* Prashant M. Gade, Sachin Bhalekar, Janardhan Chevala, *Analysis of the maps with variable
+  fractional order*, arXiv:2502.07290 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -433,13 +438,13 @@ private theorem hasSum_sum_antidiagonal_norm_coeff (a b : CausalLpOneAlgebra) :
   have hprod : HasSum (fun p : ℕ × ℕ ↦ ‖a.coeff p.1‖ * ‖b.coeff p.2‖) (‖a‖ * ‖b‖) :=
     (hasSum_norm_coeff a).mul (hasSum_norm_coeff b) (summable_mul_of_summable_norm ha' hb')
   have hsigma :
-      HasSum (fun x : Σ n : ℕ, Finset.antidiagonal n ↦ ‖a.coeff x.2.1.1‖ * ‖b.coeff x.2.1.2‖)
+      HasSum (fun x : Σ n : ℕ, Finset.antidiagonal n ↦ ‖a.coeff x.2.val.1‖ * ‖b.coeff x.2.val.2‖)
         (‖a‖ * ‖b‖) :=
     Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr hprod
   refine hsigma.sigma fun n ↦ ?_
   have hsum := Finset.sum_attach (Finset.antidiagonal n) (fun p ↦ ‖a.coeff p.1‖ * ‖b.coeff p.2‖)
   simpa only [Finset.univ_eq_attach, hsum] using
-    hasSum_fintype (fun y : Finset.antidiagonal n ↦ ‖a.coeff y.1.1‖ * ‖b.coeff y.1.2‖)
+    hasSum_fintype (fun y : Finset.antidiagonal n ↦ ‖a.coeff y.val.1‖ * ‖b.coeff y.val.2‖)
 
 private theorem norm_conv_coeff_le (a b : CausalLpOneAlgebra) (n : ℕ) :
     ‖(a.coeff ⋆ᵣ₊ b.coeff) n‖ ≤
@@ -670,7 +675,7 @@ theorem evalDisk_mul (a b : CausalLpOneAlgebra) {w : ℂ} (hw : ‖w‖ ≤ 1) :
         (summable_norm_coeff_mul_pow a hw) (summable_norm_coeff_mul_pow b hw))
   have hsigma :
       HasSum (fun x : Σ n : ℕ, Finset.antidiagonal n ↦
-          (a.coeff x.2.1.1 * b.coeff x.2.1.2) * w ^ x.1)
+          (a.coeff x.2.val.1 * b.coeff x.2.val.2) * w ^ x.1)
         (a.evalDisk w * b.evalDisk w) := by
     refine (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr hprod).congr_fun ?_
     rintro ⟨n, ⟨i, j⟩, hij⟩
@@ -680,13 +685,13 @@ theorem evalDisk_mul (a b : CausalLpOneAlgebra) {w : ℂ} (hw : ‖w‖ ≤ 1) :
   have hfiber : HasSum (fun n : ℕ ↦ (a * b).coeff n * w ^ n) (a.evalDisk w * b.evalDisk w) := by
     refine hsigma.sigma fun n ↦ ?_
     have hsum :
-        (∑ y : Finset.antidiagonal n, (a.coeff y.1.1 * b.coeff y.1.2) * w ^ n) =
+        (∑ y : Finset.antidiagonal n, (a.coeff y.val.1 * b.coeff y.val.2) * w ^ n) =
           (a * b).coeff n * w ^ n := by
       rw [Finset.univ_eq_attach,
         Finset.sum_attach (Finset.antidiagonal n) (fun p ↦ (a.coeff p.1 * b.coeff p.2) * w ^ n),
         ← Finset.sum_mul, coeff_mul_apply, addRingConvolution_eq_sum_antidiagonal]
     simpa only [hsum] using
-      hasSum_fintype (fun y : Finset.antidiagonal n ↦ (a.coeff y.1.1 * b.coeff y.1.2) * w ^ n)
+      hasSum_fintype (fun y : Finset.antidiagonal n ↦ (a.coeff y.val.1 * b.coeff y.val.2) * w ^ n)
   rw [evalDisk_def]; exact hfiber.tsum_eq
 
 /-- Closed-disk evaluation bundled as a unital complex algebra homomorphism
@@ -730,10 +735,10 @@ theorem algHom_apply_eq_evalDisk (φ : CausalLpOneAlgebra →ₐ[ℂ] ℂ) (a : 
 closed unit disk `Metric.closedBall (0 : ℂ) 1`. -/
 def algHomEquivClosedBall : (CausalLpOneAlgebra →ₐ[ℂ] ℂ) ≃ closedBall (0 : ℂ) 1 where
   toFun φ := ⟨φ (single 1 1), mem_closedBall_zero_iff.mpr (norm_algHom_single_one_le φ)⟩
-  invFun w := evalDiskAlgHom (mem_closedBall_zero_iff.mp w.2)
+  invFun w := evalDiskAlgHom (mem_closedBall_zero_iff.mp w.property)
   left_inv φ := AlgHom.ext fun a ↦ by
     change a.evalDisk (φ (single 1 1)) = φ a; exact (algHom_apply_eq_evalDisk φ a).symm
-  right_inv w := Subtype.ext <| by change (single 1 1).evalDisk w.1 = w.1; simp
+  right_inv w := Subtype.ext <| by change (single 1 1).evalDisk w.val = w.val; simp
 
 /-- The closed-unit-disk point associated to `φ` is `φ (single 1 1)`. -/
 @[simp] theorem coe_algHomEquivClosedBall_apply (φ : CausalLpOneAlgebra →ₐ[ℂ] ℂ) :
@@ -741,7 +746,7 @@ def algHomEquivClosedBall : (CausalLpOneAlgebra →ₐ[ℂ] ℂ) ≃ closedBall 
 
 /-- The inverse of `algHomEquivClosedBall` evaluates `a` at `w.1`. -/
 @[simp] theorem algHomEquivClosedBall_symm_apply (w : closedBall (0 : ℂ) 1)
-    (a : CausalLpOneAlgebra) : algHomEquivClosedBall.symm w a = a.evalDisk w.1 := by rfl
+    (a : CausalLpOneAlgebra) : algHomEquivClosedBall.symm w a = a.evalDisk w.val := by rfl
 
 /-- For every Gelfand character `φ : WeakDual.characterSpace ℂ CausalLpOneAlgebra`, the image
 `w = φ (single 1 1)` of the unit shift satisfies `‖φ (single 1 1)‖ ≤ 1`. -/

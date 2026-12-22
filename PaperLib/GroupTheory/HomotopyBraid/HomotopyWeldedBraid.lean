@@ -61,6 +61,11 @@ HomotopyWeldedBraidGroup n`.
   invariance.
 - `HomotopyWeldedBraidGroup.sigma_ne_rho_three`, `HomotopyWeldedBraidGroup.chi_ne_one_three`,
   `HomotopyWeldedBraidGroup.orderOf_lambda_three`: non-vacuity witnesses.
+
+## References
+
+* Emmanuel Graff, *Homotopy braid groups are torsion-free*, arXiv:2405.04422 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ theorem mk_eq_one_iff {n : ℕ} {w : WeldedBraidGroup n} : mk n w = 1 ↔ w ∈ 
 @[induction_eliminator]
 theorem induction_on {n : ℕ} {P : HomotopyWeldedBraidGroup n → Prop}
     (b : HomotopyWeldedBraidGroup n) (h : ∀ w : WeldedBraidGroup n, P (mk n w)) : P b :=
-  Quotient.inductionOn' b h
+  Quotient.inductionOn b h
 
 /-- The `i`-th classical Artin crossing generator $\sigma_i \in hWB_n$. -/
 def sigma {n : ℕ} (i : Fin (n - 1)) : HomotopyWeldedBraidGroup n :=
@@ -422,10 +427,10 @@ private lemma magnusAut_chi_eq_self_of_hasLetter {n : ℕ} (i j : Fin n) (hij : 
         rw [show C (var c) = _ from magnusAut_chi_var i j hij c]; simp [hci]
       rw [basis_cons c ⟨t, (List.nodup_cons.mp hl).2⟩ (List.nodup_cons.mp hl).1, map_mul, hCc,
         ih (List.nodup_cons.mp hl).2 (fun h ↦ hi (List.mem_cons_of_mem c h))]
-  have hbasis : ∀ w : NodupeWord n, j ∈ w.1 → C (basis w) = basis w := fun w hjw ↦ by
-    by_cases hiw : i ∈ w.1
+  have hbasis : ∀ w : NodupeWord n, j ∈ w.val → C (basis w) = basis w := fun w hjw ↦ by
+    by_cases hiw : i ∈ w.val
     · obtain ⟨l₁, l₂, hw⟩ := List.append_of_mem hiw
-      have hnd : (l₁ ++ i :: l₂).Nodup := hw ▸ w.2
+      have hnd : (l₁ ++ i :: l₂).Nodup := hw ▸ w.property
       have hdisj := List.disjoint_iff_ne.mpr (List.nodup_append.mp hnd).2.2
       have hl₁ := (List.nodup_append.mp hnd).1
       have hl₂ := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).2
@@ -452,7 +457,7 @@ private lemma magnusAut_chi_eq_self_of_hasLetter {n : ℕ} (i j : Fin n) (hij : 
             mul_zero]
       rw [← hbase, map_mul, map_mul, hfix_not_mem l₁ hl₁ hi₁, hfix_not_mem l₂ hl₂ hi₂, hCi,
         mul_add, add_mul, hzero, add_zero]
-    · exact hfix_not_mem w.1 w.2 hiw
+    · exact hfix_not_mem w.val w.property hiw
   conv_lhs => rw [eq_sum_coeff_smul_basis a]
   conv_rhs => rw [eq_sum_coeff_smul_basis a]
   rw [map_sum]; refine Finset.sum_congr rfl fun w _ ↦ ?_; rw [map_zsmul]
@@ -568,7 +573,7 @@ theorem exists_conj_artinRep_of {n : ℕ} (b : HomotopyWeldedBraidGroup n) (i : 
 `ReducedFreeGroup n`. -/
 theorem topDegSum_magnusHom_artinRep {n : ℕ} (b : HomotopyWeldedBraidGroup n)
     (g : ReducedFreeGroup n) :
-    topDegSum n (magnusHom n (artinRep n b g)).1 = topDegSum n (magnusHom n g).1 := by
+    topDegSum n (magnusHom n (artinRep n b g)).val = topDegSum n (magnusHom n g).val := by
   induction b with | h x => exact WeldedBraidGroup.topDegSum_magnusHom_artinRep x g
 
 /-- Graff's algebraic fixed-point obstruction: for `2 ≤ n` and any homotopy welded braid `β`,
@@ -579,8 +584,8 @@ theorem artinRep_lambda_ne_self_of_two_le {n : ℕ} (hn : 2 ≤ n)
       artinRep n β (ReducedFreeGroup.orderedGenProd n) := by
   intro h
   have hmag : permAlgAut (TauCeti.BraidGroup.cyclicShiftPerm n)
-      (magnusHom n (artinRep n β (orderedGenProd n))).1 =
-      (magnusHom n (artinRep n β (orderedGenProd n))).1 := by
+      (magnusHom n (artinRep n β (orderedGenProd n))).val =
+      (magnusHom n (artinRep n β (orderedGenProd n))).val := by
     rw [← magnusHom_permAut, ← artinRep_lambda, h]
   have hdvd := dvd_topDegSum_of_permAlgAut_eq hmag
   rw [topDegSum_magnusHom_artinRep, topDegSum_magnusHom_orderedGenProd] at hdvd
@@ -1029,11 +1034,11 @@ theorem exists_headSubgroup_split {n : ℕ} (P : Fin n → Prop) (k : Fin n)
 
 private lemma eq_of_of_eq_conj_of {n : ℕ} {i j : Fin n} {w : ReducedFreeGroup n}
     (h : ReducedFreeGroup.of i = w * ReducedFreeGroup.of j * w⁻¹) : i = j := by
-  have hmul : (magnusHom n w).1 * ((magnusHom n w)⁻¹).1 = 1 := by
+  have hmul : (magnusHom n w).val * ((magnusHom n w)⁻¹).val = 1 := by
     rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
   have hlet : HasLetter j (var i) := by
-    have hv : var i = (magnusHom n w).1 * var j * ((magnusHom n w)⁻¹).1 := by
-      have h1 : var i = (magnusHom n (w * ReducedFreeGroup.of j * w⁻¹)).1 - 1 := by
+    have hv : var i = (magnusHom n w).val * var j * ((magnusHom n w)⁻¹).val := by
+      have h1 : var i = (magnusHom n (w * ReducedFreeGroup.of j * w⁻¹)).val - 1 := by
         rw [← h, magnusHom_of, val_genUnit]; abel
       rw [h1, map_mul, map_mul, map_inv, magnusHom_of, Units.val_mul, Units.val_mul, val_genUnit,
         mul_add, add_mul, mul_one, hmul]; abel
@@ -1155,7 +1160,7 @@ open ReducedFreeGroup ReducedMagnusAlg
 theorem sigma_ne_rho_three : sigma (0 : Fin (3 - 1)) ≠ rho (0 : Fin (3 - 1)) := by
   intro h
   have h1 := congrArg (fun b : HomotopyWeldedBraidGroup 3 ↦
-    (magnusHom 3 (artinRep 3 b (of (1 : Fin 3)))).1.coeff ⟨[0, 1], by decide⟩) h
+    (magnusHom 3 (artinRep 3 b (of (1 : Fin 3)))).val.coeff ⟨[0, 1], by decide⟩) h
   have hsig : artinRep 3 (sigma (0 : Fin (3 - 1))) (of (1 : Fin 3)) =
       (of (1 : Fin 3))⁻¹ * of (0 : Fin 3) * of (1 : Fin 3) := by
     rw [artinRep_sigma, graffArtinAut_of]; rfl
@@ -1179,8 +1184,8 @@ theorem sigma_ne_rho_three : sigma (0 : Fin (3 - 1)) ≠ rho (0 : Fin (3 - 1)) :
 /-- Non-vacuity witness: in `HomotopyWeldedBraidGroup 3`, `chi 0 1` is nontrivial. -/
 theorem chi_ne_one_three : chi (0 : Fin 3) (1 : Fin 3) (by decide) ≠ 1 := by
   intro h
-  have h' : mk 3 (WeldedBraidGroup.chi (⟨(0 : Fin (3 - 1)).1, by decide⟩ : Fin 3)
-      ⟨(0 : Fin (3 - 1)).1 + 1, by decide⟩ (by decide)) = 1 := h
+  have h' : mk 3 (WeldedBraidGroup.chi (⟨(0 : Fin (3 - 1)).val, by decide⟩ : Fin 3)
+      ⟨(0 : Fin (3 - 1)).val + 1, by decide⟩ (by decide)) = 1 := h
   rw [WeldedBraidGroup.chi_adjacent_lt (0 : Fin (3 - 1)), map_mul, ← sigma_def, ← rho_def] at h'
   have hrho_inv : (rho (0 : Fin (3 - 1)))⁻¹ = rho (0 : Fin (3 - 1)) := by
     rw [rho_def, ← map_inv, WeldedBraidGroup.rho_inv]

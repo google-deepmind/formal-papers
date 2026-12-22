@@ -53,15 +53,15 @@ with positive integer side lengths and positive integer area):
 
 ## Source correspondence
 
-* Section `\label{sec:eucl-heronian-triangle}`:
-  - Definition `\label{def:eucl-heronian-triangle}`:
+* Section:
+  - Definition:
     `EuclideanGeometry.HeronianTriangle`,
     `EuclideanGeometry.HeronianTriangle.perimeter`,
     `EuclideanGeometry.HeronianTriangle.semiperimeter`,
     `EuclideanGeometry.HeronianTriangle.subA`,
     `EuclideanGeometry.HeronianTriangle.subB`,
     `EuclideanGeometry.HeronianTriangle.subC`.
-  - Proposition `\label{prop:eucl-heronian-semiperimeter}`:
+  - Proposition:
     `EuclideanGeometry.HeronianTriangle.two_mul_semiperimeter`,
     `EuclideanGeometry.HeronianTriangle.even_perimeter`,
     `EuclideanGeometry.HeronianTriangle.subA_pos`,
@@ -73,21 +73,21 @@ with positive integer side lengths and positive integer area):
     `EuclideanGeometry.HeronianTriangle.subA_add_subB`,
     `EuclideanGeometry.HeronianTriangle.semiperimeter_mul_subs_eq_area_sq`,
     `EuclideanGeometry.HeronianTriangle.heronPoly16_intCast`.
-  - Proposition `\label{prop:eucl-heronian-realization}`:
+  - Proposition:
     `EuclideanGeometry.HeronianTriangle.toEuclideanVertices`,
     `EuclideanGeometry.HeronianTriangle.affineIndependent_toEuclideanVertices`,
     `EuclideanGeometry.HeronianTriangle.toEuclideanTriangle`,
     `EuclideanGeometry.HeronianTriangle.dist_toEuclideanTriangle_zero_one`,
     `EuclideanGeometry.HeronianTriangle.dist_toEuclideanTriangle_zero_two`,
     `EuclideanGeometry.HeronianTriangle.dist_toEuclideanTriangle_one_two`.
-  - Definition `\label{def:eucl-heronian-congruent-sorted}`:
+  - Definition:
     `EuclideanGeometry.HeronianTriangle.sortedSides`,
     `EuclideanGeometry.HeronianTriangle.AreCongruent`,
     `EuclideanGeometry.HeronianTriangle.sortedSubA`,
     `EuclideanGeometry.HeronianTriangle.sortedSubB`,
     `EuclideanGeometry.HeronianTriangle.sortedSubC`,
     `EuclideanGeometry.HeronianTriangle.areCongruent_iff_sortedSubs_eq`.
-  - Theorem `\label{thm:eucl-heronian-equable-classification}`:
+  - Theorem:
     `EuclideanGeometry.HeronianTriangle.IsEquable`,
     `EuclideanGeometry.HeronianTriangle.AreAmicable`,
     `EuclideanGeometry.HeronianTriangle.equableTriFiveTwelveThirteen`,
@@ -96,6 +96,11 @@ with positive integer side lengths and positive integer area):
     `EuclideanGeometry.HeronianTriangle.equableTriSevenFifteenTwenty`,
     `EuclideanGeometry.HeronianTriangle.equableTriNineTenSeventeen`,
     `EuclideanGeometry.HeronianTriangle.isEquable_iff_areCongruent`.
+
+## References
+
+* Nart Shalqini, *N-sociable Heronian Triangles*, arXiv:2112.05517 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

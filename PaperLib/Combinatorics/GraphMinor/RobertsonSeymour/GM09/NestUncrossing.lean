@@ -50,8 +50,8 @@ private theorem theorem_10_1_step {N : Neighborhood α β} (P_pres : Presentatio
       (hP_sub : IsGraphPathWithEnds N.G P_sub v v'),
       P_sub ≤ P i' ∧ v ≠ v' ∧ V(P_sub) ∩ V(C j) = {v, v'} ∧ Disjoint E(P_sub) E(C j) ∧
       graphDrawingSubgraphU P_pres.Γ P_sub ∩ D j =
-        {(P_pres.Γ.iso.vertexEquiv ⟨v, hP_sub.le.vertexSet_mono hP_sub.left_mem⟩).1,
-         (P_pres.Γ.iso.vertexEquiv ⟨v', hP_sub.le.vertexSet_mono hP_sub.right_mem⟩).1}
+        {(P_pres.Γ.iso.vertexEquiv ⟨v, hP_sub.le.vertexSet_mono hP_sub.left_mem⟩).val,
+         (P_pres.Γ.iso.vertexEquiv ⟨v', hP_sub.le.vertexSet_mono hP_sub.right_mem⟩).val}
   · obtain ⟨i', v, v', P_sub, hP_sub, hP_sub_le, hvv', hVC, hEC, houter⟩ := h_outer
     obtain ⟨C', hC'_nest, hlt⟩ :=
       move2_outer_detour P_pres hX_sub hC_circ hC_disj hD_disc hD_bounds hD_mono hP_path hP_disj
@@ -76,7 +76,7 @@ private theorem theorem_10_1_step {N : Neighborhood α β} (P_pres : Presentatio
       exact this.2
     obtain ⟨hΔ₀_disc, hpy_i_Δ₀⟩ := isClosedDisc_Δ₀_and_mem_of_mem_bar₀ P_pres hy_i
     have hpy_i_Dj :
-        (P_pres.Γ.iso.vertexEquiv ⟨y_i, hPi_ft.le.vertexSet_mono hPi_ft.right_mem⟩).1 ∈ D j :=
+        (P_pres.Γ.iso.vertexEquiv ⟨y_i, hPi_ft.le.vertexSet_mono hPi_ft.right_mem⟩).val ∈ D j :=
       (hD_bounds j).1 hpy_i_Δ₀
     have hne_inter : (V(C j) ∩ V(P i)).Nonempty := by
       rw [inter_comm]
@@ -144,7 +144,7 @@ theorem nest_uncrossing {s r : ℕ} (G : Graph α β)
   have hex_j : ∃ n : ℕ, ∃ (hn : n < s) (i : Fin r),
       ¬ IsGraphPath G (subgraphInter G (P i) (C ⟨n, hn⟩)) := by
     obtain ⟨i, j, hij⟩ := hnot_all
-    exact ⟨j.1, j.2, i, hij⟩
+    exact ⟨j.val, j.isLt, i, hij⟩
   let n₀ := Nat.find hex_j
   obtain ⟨hn₀, i₀, hi₀⟩ := Nat.find_spec hex_j
   let j₀ : Fin s := ⟨n₀, hn₀⟩
@@ -152,7 +152,7 @@ theorem nest_uncrossing {s r : ℕ} (G : Graph α β)
       IsGraphPath G (subgraphInter G (P i') (C j')) := by
     intro j' hj' i'
     by_contra hnot'
-    exact Nat.find_min hex_j hj' ⟨j'.2, i', hnot'⟩
+    exact Nat.find_min hex_j hj' ⟨j'.isLt, i', hnot'⟩
   obtain ⟨C', P', hC', hP', hlt⟩ := hstep C P hC hP j₀ i₀ hprev hi₀
   exact Nat.lt_irrefl _ (lt_of_lt_of_le hlt (hmin C' P' ⟨hC', hP'⟩))
 
@@ -180,8 +180,8 @@ theorem nest_uncrossing_of_gt {s r : ℕ} (G : Graph α β)
   have hex_k : ∃ k : ℕ, ∃ (hk : k < s) (i : Fin r),
       ¬ IsGraphPath G (subgraphInter G (P i) (C ⟨s - 1 - k, by omega⟩)) := by
     obtain ⟨i, j, hij⟩ := hnot_all
-    refine ⟨s - 1 - j.1, by omega, i, ?_⟩
-    have hj_eq : (⟨s - 1 - (s - 1 - j.1), by omega⟩ : Fin s) = j :=
+    refine ⟨s - 1 - j.val, by omega, i, ?_⟩
+    have hj_eq : (⟨s - 1 - (s - 1 - j.val), by omega⟩ : Fin s) = j :=
       Fin.ext (by dsimp; omega)
     rwa [hj_eq]
   let k₀ := Nat.find hex_k
@@ -191,10 +191,10 @@ theorem nest_uncrossing_of_gt {s r : ℕ} (G : Graph α β)
       IsGraphPath G (subgraphInter G (P i') (C j')) := by
     intro j' hj' i'
     by_contra hnot'
-    have hj'_lt : s - 1 - j'.1 < k₀ := by
-      change s - 1 - k₀ < j'.1 at hj'
+    have hj'_lt : s - 1 - j'.val < k₀ := by
+      change s - 1 - k₀ < j'.val at hj'
       omega
-    have hj'_eq : (⟨s - 1 - (s - 1 - j'.1), by omega⟩ : Fin s) = j' :=
+    have hj'_eq : (⟨s - 1 - (s - 1 - j'.val), by omega⟩ : Fin s) = j' :=
       Fin.ext (by dsimp; omega)
     exact Nat.find_min hex_k hj'_lt ⟨by omega, i', hj'_eq.symm ▸ hnot'⟩
   obtain ⟨C', P', hC', hP', hlt⟩ := hstep C P hC hP j₀ i₀ hafter hi₀

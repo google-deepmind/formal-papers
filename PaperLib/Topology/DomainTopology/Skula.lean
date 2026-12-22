@@ -37,6 +37,11 @@ dichotomy for countable $T_D$ spaces whose nonempty open subsets are cofinite.
   `TopologicalSpace.exists_pi0Two_homeomorph_cofinite_or_withScott`,
   `TopologicalSpace.exists_strictMono_subseq_isPi0Two_homeomorph_cofinite_or_withScott`:
   order-theoretic and $\boldsymbol{\Pi}^0_2$ cofinite-open dichotomy theorems.
+
+## References
+
+* Hualin Miao, Xiaodong Jia, Ao Shen, Qingguo Li, *$\omega$-well-filtered spaces, revisited*,
+  arXiv:2409.01551 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -478,11 +483,11 @@ theorem isPi0Two_of_countable_isLocallyClosed_singleton [Countable X]
       have hz : z ∈ ({x} : Set X) ↔ z ∈ U ∧ z ∈ F := Set.ext_iff.mp hUF z
       simp only [mem_compl_iff, mem_himp_iff]; tauto
     exact heq ▸ IsPi0Two.himp_of_isOpen hU hF.isOpen_compl
-  have hB : B = ⋂ x : (Bᶜ : Set X), ({x.1}ᶜ : Set X) := by
+  have hB : B = ⋂ x : (Bᶜ : Set X), ({x.val}ᶜ : Set X) := by
     ext z
     simp only [mem_iInter, mem_compl_iff, mem_singleton_iff, Subtype.forall]
     exact ⟨fun hz y hy hzy ↦ hy (hzy ▸ hz), fun h ↦ by_contra fun hz ↦ h z hz rfl⟩
-  exact hB ▸ IsPi0Two.iInter_countable fun x ↦ hcompl_sing x.1
+  exact hB ▸ IsPi0Two.iInter_countable fun x ↦ hcompl_sing x.val
 
 /-- **Order-theoretic dichotomy**: every infinite partial order with finite principal ideals
 contains either a strictly increasing `ℕ`-chain or an infinite antichain. -/
@@ -502,16 +507,16 @@ theorem exists_strictMono_or_infinite_antichain {α : Type*} [PartialOrder α] [
         obtain ⟨z, hyz, hzy⟩ := hy
         exact ⟨z, lt_of_le_of_ne hyz (Ne.symm hzy)⟩
       let seq : ℕ → {y : α // x ≤ y} := Nat.rec ⟨x, le_rfl⟩ fun _ p ↦
-        ⟨(hstep p.1 p.2).choose, p.2.trans (hstep p.1 p.2).choose_spec.le⟩
-      exact hchain ⟨fun n ↦ (seq n).1,
-        strictMono_nat_of_lt_succ fun n ↦ (hstep (seq n).1 (seq n).2).choose_spec⟩
+        ⟨(hstep p.val p.property).choose, p.property.trans (hstep p.val p.property).choose_spec.le⟩
+      exact hchain ⟨fun n ↦ (seq n).val,
+        strictMono_nat_of_lt_succ fun n ↦ (hstep (seq n).val (seq n).property).choose_spec⟩
     have huniv : (univ : Set α) = ⋃ m ∈ M, Iic m := by
       ext x; simp only [mem_univ, mem_iUnion, mem_Iic, exists_prop, true_iff]; exact hcov x
     have hMinf : M.Infinite := fun hMfin ↦
       Set.infinite_univ_iff.mpr ‹Infinite α› (huniv ▸ hMfin.biUnion fun m _ ↦ hfin m)
     let e : ℕ ↪ M := hMinf.natEmbedding
     exact ⟨e.trans (Function.Embedding.subtype _),
-      fun i j hij hle ↦ hij (e.injective (Subtype.ext ((e i).2 _ hle).symm))⟩
+      fun i j hij hle ↦ hij (e.injective (Subtype.ext ((e i).property _ hle).symm))⟩
 
 /-- **Subsequence refinement of the order-theoretic dichotomy**. -/
 theorem exists_strictMono_subseq_strictMono_or_antichain {α : Type*} [PartialOrder α] {x : ℕ → α}
@@ -523,12 +528,12 @@ theorem exists_strictMono_subseq_strictMono_or_antichain {α : Type*} [PartialOr
     Set.infinite_coe_iff.mpr (Set.infinite_range_of_injective hx)
   have hfin_range : ∀ y : range x, (Iic y).Finite := by
     rintro ⟨_, n, rfl⟩
-    let φ : {m : ℕ | x m ≤ x n} → range x := fun m ↦ ⟨x m.1, m.1, rfl⟩
+    let φ : {m : ℕ | x m ≤ x n} → range x := fun m ↦ ⟨x m.val, m.val, rfl⟩
     have hdom_fin : Finite {m : ℕ | x m ≤ x n} := (hfin n).to_subtype
     exact (finite_range φ).subset (by rintro ⟨_, m, rfl⟩ hle; exact ⟨⟨m, hle⟩, rfl⟩)
   rcases exists_strictMono_or_infinite_antichain hfin_range with ⟨g, hg⟩ | ⟨f, hf⟩
   · left
-    choose m hm using fun j : ℕ ↦ (g j).2
+    choose m hm using fun j : ℕ ↦ (g j).property
     have hm_inj : Function.Injective m := fun i j hij ↦
       hg.injective <| Subtype.ext <| by rw [← hm i, ← hm j, hij]
     have hstep : ∀ r : ℕ, ∃ r' : ℕ, r < r' ∧ m r < m r' := fun r ↦ by
@@ -542,8 +547,8 @@ theorem exists_strictMono_subseq_strictMono_or_antichain {α : Type*} [PartialOr
       fun i j hij ↦ ?_⟩
     change x (m (r i)) < x (m (r j)); rw [hm (r i), hm (r j)]; exact hg (hr_strict hij)
   · right
-    choose idx hidx using fun i : ℕ ↦ (f i).2
-    let S : Set ℕ := {n : ℕ | ∃ i : ℕ, (f i).1 = x n}
+    choose idx hidx using fun i : ℕ ↦ (f i).property
+    let S : Set ℕ := {n : ℕ | ∃ i : ℕ, (f i).val = x n}
     have hSinf : S.Infinite := by
       have hinj : Function.Injective idx := fun i j hij ↦
         f.injective (Subtype.ext (by rw [← hidx i, ← hidx j, hij]))
@@ -557,7 +562,7 @@ theorem exists_strictMono_subseq_strictMono_or_antichain {α : Type*} [PartialOr
     obtain ⟨b, hb⟩ := Nat.nth_mem_of_infinite hSinf_pred j
     exact hf a b
       (fun h ↦ hij ((Nat.nth_strictMono hSinf_pred).injective (hx (by rw [← ha, ← hb, h]))))
-      (by change (f a).1 ≤ (f b).1; rw [ha, hb]; exact hle)
+      (by change (f a).val ≤ (f b).val; rw [ha, hb]; exact hle)
 
 /-- If every nonempty open set of `X` is cofinite and every singleton is locally closed, then every
 point closure `closure {x}` is finite. -/
@@ -591,14 +596,14 @@ theorem nonempty_homeomorph_cofinite_of_antichain {f : ℕ → X} (hf : Function
     rcases CofiniteTopology.isOpen_iff'.mp hW with rfl | hWc
     · simp
     · have hsing_closed : ∀ y : range f, IsClosed ({y} : Set (range f)) := fun y ↦ by
-        obtain ⟨n, hn⟩ := y.2
+        obtain ⟨n, hn⟩ := y.property
         have heq : ({y} : Set (range f)) = Subtype.val ⁻¹' closure ({f n} : Set X) := by
-          ext z; obtain ⟨m, hm⟩ := z.2
+          ext z; obtain ⟨m, hm⟩ := z.property
           simp only [mem_singleton_iff, mem_preimage, ← specializes_iff_mem_closure]
           refine ⟨fun hzy ↦ by rw [hzy, ← hn], fun hsp ↦ ?_⟩
           rw [← hm] at hsp; by_contra hne
           exact hanti m n (fun hmn ↦ hne (Subtype.ext (hm.symm.trans (hmn ▸ hn)))) hsp
-        exact heq ▸ isClosed_closure.preimage continuous_subtype_val
+        exact heq ▸ isClosed_closure.preimage continuous_subtypeVal
       have hWcompl : (e '' W)ᶜ = e '' Wᶜ := (Set.image_compl_eq e.bijective).symm
       rw [← isClosed_compl_iff, hWcompl, (biUnion_of_singleton (e '' Wᶜ)).symm]
       exact (hWc.image e).isClosed_biUnion fun y _ ↦ hsing_closed y
@@ -640,7 +645,7 @@ theorem nonempty_homeomorph_withScott_of_strictMono {f : ℕ → X}
         exact heq ▸ isOpen_univ
       · have heq : e '' Ici (Topology.WithScott.toScott (m + 1)) =
             Subtype.val ⁻¹' (closure ({f m} : Set X))ᶜ := by
-          ext y; obtain ⟨n, hn⟩ := y.2
+          ext y; obtain ⟨n, hn⟩ := y.property
           simp only [mem_image, mem_Ici, mem_preimage, mem_compl_iff, ← specializes_iff_mem_closure]
           refine ⟨?_, fun hnot ↦ ?_⟩
           · rintro ⟨x, hmx, hxy⟩
@@ -650,7 +655,7 @@ theorem nonempty_homeomorph_withScott_of_strictMono {f : ℕ → X}
           · rw [← hn, hspec_iff] at hnot
             exact ⟨Topology.WithScott.toScott n, Nat.succ_le_of_lt (Nat.lt_of_not_ge hnot),
               Subtype.ext hn⟩
-        exact heq ▸ isClosed_closure.isOpen_compl.preimage continuous_subtype_val
+        exact heq ▸ isClosed_closure.isOpen_compl.preimage continuous_subtypeVal
   exact ⟨(e.toHomeomorphOfContinuousOpen hcont hopen).symm⟩
 
 /-- **Main dichotomy (space form)**: every countable infinite $T_D$ space in which every nonempty
@@ -700,8 +705,8 @@ theorem exists_strictMono_subseq_isPi0Two_homeomorph_cofinite_or_withScott {x : 
     rw [isOpen_induced_iff] at hV
     obtain ⟨U, hU, rfl⟩ := hV
     obtain ⟨y, hy⟩ := hVne
-    exact ((hcof U hU ⟨y.1, hy, y.2⟩).preimage Subtype.val_injective.injOn).subset
-      fun z hz ↦ ⟨z.2, hz⟩
+    exact ((hcof U hU ⟨y.val, hy, y.property⟩).preimage Subtype.val_injective.injOn).subset
+      fun z hz ↦ ⟨z.property, hz⟩
   have hcnt_sub : Countable (range x) := (countable_range x).to_subtype
   let y : ℕ → Specialization (range x) := fun n ↦ Specialization.toEquiv ⟨x n, n, rfl⟩
   have hy_inj : Function.Injective y := fun i j hij ↦

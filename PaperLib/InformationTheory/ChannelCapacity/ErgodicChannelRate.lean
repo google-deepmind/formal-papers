@@ -36,6 +36,11 @@ information rate with the limiting normalized mutual information rate
 - `InformationTheory.spectralInfMutualInfo_eq_entropyRate_sub_of_ergodic`,
   `InformationTheory.tendsto_channelMutualInfoNat_div_eq_spectralInfMutualInfo`,
   `InformationTheory.tendsto_channelMutualInfoNat_div_eq_spectralInfMutualInfo_of_dmc`.
+
+## References
+
+* Xiao Ma, Lei Lin, Chulong Liang, Xiujie Huang, Baoming Bai, *An information spectrum approach
+  to the capacity region of GIFC*, arXiv:1310.1536 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -96,9 +101,9 @@ private lemma preimage_ofFibers_eq {X Y κ : Type*} [Finite κ] (g : Y → κ) (
   ext B
   simp only [Finpartition.mem_parts_preimage_iff, Finpartition.mem_ofFibers_parts,
     Function.comp_apply]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
   rintro ⟨hB, -, ⟨y, rfl⟩, rfl⟩
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
   exact ⟨x, by ext z; simp [show g (f x) = g y by simpa using hx]⟩
 
 private lemma ofFibers_inf_eq {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂]
@@ -108,10 +113,10 @@ private lemma ofFibers_inf_eq {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ�
   ext C
   simp only [Finpartition.parts_inf, Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image,
     Finset.mem_product, Prod.exists, Finpartition.mem_ofFibers_parts]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, _,
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, _,
     ⟨⟨x, rfl⟩, ⟨x, rfl⟩⟩, by rw [← h]; ext z; simp [Prod.ext_iff]⟩⟩
   rintro ⟨hC, -, -, ⟨⟨x₁, rfl⟩, ⟨x₂, rfl⟩⟩, rfl⟩
-  obtain ⟨x, hx₁, hx₂⟩ := Set.nonempty_iff_ne_empty.2 hC
+  obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hC
   exact ⟨x, by simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx₁ hx₂; ext; simp [hx₁, hx₂]⟩
 
 private lemma ofFibers_comp_inj {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂] {e : κ₁ → κ₂}
@@ -130,7 +135,7 @@ private lemma dynamicalRefinement_coordZeroPartition_shift {A : Type*} [Finite A
   induction n with
   | zero =>
     have huniv : (Set.univ : Set (ℕ → A)) ≠ ⊥ :=
-      Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
+      Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
     ext B
     rw [Finpartition.dynamicalRefinement_zero, Finpartition.parts_top huniv,
       Finset.mem_singleton, Finpartition.mem_ofFibers_parts]
@@ -173,9 +178,9 @@ private lemma partitionEntropy_ofFibers_eq {X κ : Type*} [MeasurableSpace X] [F
     ext B
     simp only [Finpartition.mem_ofFibers_parts, Finset.mem_erase, Finset.mem_image,
       Finset.mem_univ, true_and]
-    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
+    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
     rintro ⟨hB, w, rfl⟩
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
     exact ⟨x, by simpa using hx ▸ rfl⟩
   rw [partitionEntropy_def, hparts]
   exact sum_erase_empty_image_fin Finset.univ (fun w : κ ↦ g ⁻¹' {w})
@@ -378,28 +383,28 @@ private lemma pi_pmf_eval_singleton {A B : Type*} [Fintype A] [MeasurableSpace B
     have hsplit : ∀ (y' : B) (rest : {k : A // k ≠ a} → B),
         (if y = eqv (y', rest) a then PMF.pi W (eqv (y', rest)) else 0) =
           (if y = y' then W a y else 0) *
-            PMF.pi (fun k : {k : A // k ≠ a} ↦ W k.1) rest := fun y' rest ↦ by
+            PMF.pi (fun k : {k : A // k ≠ a} ↦ W k.val) rest := fun y' rest ↦ by
       have ha : eqv (y', rest) a = y' := by simp [eqv]
       rw [ha, PMF.pi_apply, PMF.pi_apply, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ a),
         ha]
       have hprod_rest : (∏ j ∈ Finset.univ.erase a, W j (eqv (y', rest) j)) =
-          ∏ k : {k : A // k ≠ a}, W k.1 (rest k) := by
+          ∏ k : {k : A // k ≠ a}, W k.val (rest k) := by
         rw [← Finset.prod_coe_sort (Finset.univ.erase a)]
         let esub : ↥(Finset.univ.erase a) ≃ {k : A // k ≠ a} :=
-          { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-            invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+          { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+            invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
             left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
         rw [← esub.symm.prod_comp]
         refine Finset.prod_congr rfl fun k _ ↦ ?_
-        have hk : eqv (y', rest) k.1 = rest k := by simp [eqv, k.2]
-        change W k.1 (eqv (y', rest) k.1) = W k.1 (rest k)
+        have hk : eqv (y', rest) k.val = rest k := by simp [eqv, k.property]
+        change W k.val (eqv (y', rest) k.val) = W k.val (rest k)
         rw [hk]
       rw [hprod_rest]
       by_cases hy : y = y'
       · subst hy; simp
       · simp [hy]
     simp_rw [hsplit, ENNReal.tsum_mul_left,
-      (PMF.pi fun k : {k : A // k ≠ a} ↦ W k.1).tsum_coe, mul_one]
+      (PMF.pi fun k : {k : A // k ≠ a} ↦ W k.val).tsum_coe, mul_one]
     rw [tsum_eq_single y]
     · exact ite_eq_left rfl
     · intro y' hy'

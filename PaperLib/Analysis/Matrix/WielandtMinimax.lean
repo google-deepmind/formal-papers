@@ -39,6 +39,12 @@ of Hermitian spectral theory:
 - `Matrix.wielandt_subspace_exists_of_finrank`, `Matrix.wielandt_subspace_exists`,
   `Matrix.IsHermitian.exists_isometry_sum_eigenvalues₀_le_re_trace`,
   `Matrix.IsHermitian.exists_isometry_re_trace_le_sum_eigenvalues₀`.
+
+## References
+
+* Jemima M. Tabeart, Sarah L. Dance, Amos S. Lawless, Nancy K. Nichols, Joanne A. Waller, *New
+  bounds on the condition number of the Hessian of the preconditioned variational data
+  assimilation problem*, arXiv:2010.08416 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,20 +158,20 @@ theorem exists_isometry_mul_sqrt_conjTranspose_mul_self_of_le {d k : ℕ} (hkd :
     · subst hij; rw [mul_one, sq]
     · rw [mul_zero]
   let w₀ : Fin d → EuclideanSpace 𝕜 (Fin d) := fun a ↦
-    if ha : a.1 < k then ((μ ⟨a.1, ha⟩ : ℝ) : 𝕜)⁻¹ • Y.toEuclideanLin (b ⟨a.1, ha⟩) else 0
-  let s : Set (Fin d) := {a : Fin d | ∃ ha : a.1 < k, μ ⟨a.1, ha⟩ ≠ 0}
+    if ha : a.val < k then ((μ ⟨a.val, ha⟩ : ℝ) : 𝕜)⁻¹ • Y.toEuclideanLin (b ⟨a.val, ha⟩) else 0
+  let s : Set (Fin d) := {a : Fin d | ∃ ha : a.val < k, μ ⟨a.val, ha⟩ ≠ 0}
   have hw₀_ortho : Orthonormal 𝕜 (s.domRestrict w₀) := by
     rw [orthonormal_iff_ite]
     rintro ⟨a₁, ha₁, hμ₁⟩ ⟨a₂, ha₂, hμ₂⟩
-    have hj₂ : ((μ ⟨a₂.1, ha₂⟩ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hμ₂
+    have hj₂ : ((μ ⟨a₂.val, ha₂⟩ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr hμ₂
     simp only [Set.domRestrict_apply, w₀, ha₁, ha₂, ↓reduceDIte, inner_smul_left,
       inner_smul_right, RCLike.conj_inv, RCLike.conj_ofReal, hY_inner]
-    by_cases h12 : (⟨a₁.1, ha₁⟩ : Fin k) = ⟨a₂.1, ha₂⟩
+    by_cases h12 : (⟨a₁.val, ha₁⟩ : Fin k) = ⟨a₂.val, ha₂⟩
     · have haeq : (⟨a₁, ha₁, hμ₁⟩ : s) = ⟨a₂, ha₂, hμ₂⟩ := by
         ext1; exact Fin.ext (by simpa using congrArg Fin.val h12)
       simp only [h12, haeq, ↓reduceIte]; field_simp [hj₂]
     · have hane : (⟨a₁, ha₁, hμ₁⟩ : s) ≠ ⟨a₂, ha₂, hμ₂⟩ := fun h ↦
-        h12 (Fin.ext (congrArg (fun p : s ↦ p.1.1) h))
+        h12 (Fin.ext (congrArg (fun p : s ↦ p.val.val) h))
       simp only [h12, hane, ↓reduceIte, mul_zero]
   obtain ⟨w, hw⟩ := hw₀_ortho.exists_orthonormalBasis_extension_of_card_eq (by simp)
   let U₀ : Matrix (Fin d) (Fin k) 𝕜 := Matrix.of fun i j ↦ w (Fin.castLE hkd j) i
@@ -213,7 +219,7 @@ theorem exists_isometry_mul_sqrt_conjTranspose_mul_self_of_le {d k : ℕ} (hkd :
         have hY0 : Y.toEuclideanLin (b j) = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm0)
         simp [hY0, hμj]
       · have hwj : w (Fin.castLE hkd j) = ((μ j : ℝ) : 𝕜)⁻¹ • Y.toEuclideanLin (b j) := by
-          rw [hw (Fin.castLE hkd j) ⟨j.2, hμj⟩]; simp [w₀, j.2]
+          rw [hw (Fin.castLE hkd j) ⟨j.isLt, hμj⟩]; simp [w₀, j.isLt]
         rw [hwj, WithLp.ofLp_smul, smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.mpr hμj),
           one_smul]
     calc Y = Y * (Q * Qᴴ) := by rw [hQr, Matrix.mul_one]
@@ -259,7 +265,7 @@ private lemma finrank_comap_orthogonal_span_singleton {𝕜 E : Type*} [RCLike �
   have hsup : (𝕜 ∙ u) ⊔ (V ⊓ H) = V := by
     refine le_antisymm (sup_le hV inf_le_left) fun v hv ↦ ?_
     have hv1 : ⟪u, v⟫_𝕜 • u ∈ 𝕜 ∙ u := Submodule.mem_span_singleton.mpr ⟨⟪u, v⟫_𝕜, rfl⟩
-    have hv2 : v - ⟪u, v⟫_𝕜 • u ∈ V ⊓ H := ⟨V.sub_mem hv (hV hv1), (projOrth 𝕜 u hu v).2⟩
+    have hv2 : v - ⟪u, v⟫_𝕜 • u ∈ V ⊓ H := ⟨V.sub_mem hv (hV hv1), (projOrth 𝕜 u hu v).property⟩
     exact (show v = ⟪u, v⟫_𝕜 • u + (v - ⟪u, v⟫_𝕜 • u) by abel) ▸ Submodule.add_mem_sup hv1 hv2
   have hdisj : (𝕜 ∙ u) ⊓ (V ⊓ H) = ⊥ := eq_bot_iff.mpr fun _ ⟨hx1, _, hx2⟩ ↦
     (𝕜 ∙ u).orthogonal_disjoint.eq_bot ▸ Submodule.mem_inf.mpr ⟨hx1, hx2⟩
@@ -271,8 +277,8 @@ private lemma finrank_comap_orthogonal_span_singleton {𝕜 E : Type*} [RCLike �
 private lemma sum_skip_eq {M : Type*} [AddCommMonoid M] {k : ℕ} (m : Fin (k + 1))
     (g : Fin (k + 1) → M) :
     ∑ t : Fin (k + 1), g t =
-      g m + ∑ s : Fin k, g (if s.1 < m.1 then s.castSucc else s.succ) := by
-  let f : Fin k → Fin (k + 1) := fun s ↦ if s.1 < m.1 then s.castSucc else s.succ
+      g m + ∑ s : Fin k, g (if s.val < m.val then s.castSucc else s.succ) := by
+  let f : Fin k → Fin (k + 1) := fun s ↦ if s.val < m.val then s.castSucc else s.succ
   have hf_inj : Function.Injective f := fun s₁ s₂ heq ↦ by
     dsimp only [f] at heq; split_ifs at heq with h1 h2 h2
     · exact Fin.castSucc_injective _ heq
@@ -287,16 +293,16 @@ private lemma sum_skip_eq {M : Type*} [AddCommMonoid M] {k : ℕ} (m : Fin (k + 
     ext t; simp only [Finset.mem_erase, Finset.mem_univ, ne_eq, and_true, Finset.mem_image,
       true_and]
     refine ⟨fun htm ↦ ?_, fun ⟨s, hs⟩ ↦ hs ▸ hf_ne s⟩
-    by_cases hlt : t.1 < m.1
-    · exact ⟨⟨t.1, by omega⟩, Fin.ext (by simp [f, hlt])⟩
-    · have hne : t.1 ≠ m.1 := fun h ↦ htm (Fin.ext h)
-      exact ⟨⟨t.1 - 1, by omega⟩, Fin.ext (by simp [f, show ¬ t.1 - 1 < m.1 by omega]; omega)⟩
+    by_cases hlt : t.val < m.val
+    · exact ⟨⟨t.val, by omega⟩, Fin.ext (by simp [f, hlt])⟩
+    · have hne : t.val ≠ m.val := fun h ↦ htm (Fin.ext h)
+      exact ⟨⟨t.val - 1, by omega⟩, Fin.ext (by simp [f, show ¬ t.val - 1 < m.val by omega]; omega)⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ m), hnotm,
     Finset.sum_image fun _ _ _ _ h ↦ hf_inj h]
 
 private def shiftOrderEmb {k d : ℕ} (idx : Fin (k + 1) ↪o Fin d) : Fin k ↪o Fin (d - 1) where
   toFun s := ⟨(idx s.succ : ℕ) - 1, by
-    have := idx.strictMono (Fin.succ_pos s); have := (idx s.succ).2; omega⟩
+    have := idx.strictMono (Fin.succ_pos s); have := (idx s.succ).isLt; omega⟩
   inj' s₁ s₂ h := by
     have h1 := idx.strictMono (Fin.succ_pos s₁)
     have h2 := idx.strictMono (Fin.succ_pos s₂)
@@ -342,7 +348,7 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
       intro hbot
       have hdisj : Disjoint (W 0) (U 0) := disjoint_iff.mpr hbot
       have hsum := Submodule.finrank_add_finrank_le_of_disjoint hdisj
-      have hU0 := hU_dim 0; have hW0 := hW_dim 0; have hidx0 := (idx 0).2
+      have hU0 := hU_dim 0; have hW0 := hW_dim 0; have hidx0 := (idx 0).isLt
       rw [hd] at hsum; omega
     obtain ⟨v₀, hv₀_mem, hv₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hWU0
     let P : Finset (Fin (k + 1)) :=
@@ -364,7 +370,7 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
       have htP : t ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, hv, hv_ne⟩
       exact not_lt_of_ge (P.le_max' t htP) hmt
     let H : Submodule 𝕜 E := (𝕜 ∙ u)ᗮ
-    have hd_pos : 1 ≤ d := by have := (idx 0).2; omega
+    have hd_pos : 1 ≤ d := by have := (idx 0).isLt; omega
     have hH_dim : Module.finrank 𝕜 H = d - 1 := by
       have h1 : Module.finrank 𝕜 ↥(𝕜 ∙ u) + Module.finrank 𝕜 ↥H = Module.finrank 𝕜 E :=
         Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ u)
@@ -372,7 +378,7 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
     let p : E →ₗ[𝕜] H := projOrth 𝕜 u hu_norm
     let U' : Fin k → Submodule 𝕜 H := fun s ↦ (U s.succ).comap H.subtype
     let W' : Fin k → Submodule 𝕜 H := fun s ↦
-      if s.1 < m.1 then (W s.castSucc).comap H.subtype else (W s.succ).map p
+      if s.val < m.val then (W s.castSucc).comap H.subtype else (W s.succ).map p
     have hU'_mono : Monotone U' := fun _ _ h ↦
       Submodule.comap_mono (hU_mono (Fin.succ_le_succ_iff.mpr h))
     have hU'_dim : ∀ s : Fin k, Module.finrank 𝕜 (U' s) = (shiftOrderEmb idx s : ℕ) + 1 := by
@@ -387,7 +393,7 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
       rw [hshift]
       omega
     have hW'_anti : Antitone W' := by
-      intro s₁ s₂ hle; have hsle : s₁.1 ≤ s₂.1 := Fin.le_def.mp hle
+      intro s₁ s₂ hle; have hsle : s₁.val ≤ s₂.val := Fin.le_def.mp hle
       dsimp only [W']; split_ifs with h1 h2 h2
       · exact Submodule.comap_mono (hW_anti (Fin.castSucc_le_castSucc_iff.mpr hle))
       · omega
@@ -403,7 +409,7 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
       intro s
       have hshift : (shiftOrderEmb idx s : ℕ) = (idx s.succ : ℕ) - 1 := rfl
       rw [hshift]
-      by_cases hs : s.1 < m.1
+      by_cases hs : s.val < m.val
       · have hW's : W' s = (W s.castSucc).comap H.subtype := by
           simp only [W', hs, ↓reduceIte]
         rw [LinearEquiv.finrank_eq (LinearEquiv.ofEq _ _ hW's)]
@@ -444,21 +450,21 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
         omega
     obtain ⟨S', x', hx'_ortho, hx'_span, hx'_W', hx'_dim⟩ :=
       ih hH_dim (shiftOrderEmb idx) U' W' hU'_mono hU'_dim hW'_anti hW'_dim
-    have hw_lift : ∀ (t : Fin (k + 1)) (ht : m.1 < t.1),
-        ∃ w ∈ W t, p w = x' ⟨t.1 - 1, by omega⟩ := by
+    have hw_lift : ∀ (t : Fin (k + 1)) (ht : m.val < t.val),
+        ∃ w ∈ W t, p w = x' ⟨t.val - 1, by omega⟩ := by
       intro t ht
-      have hmem := hx'_W' ⟨t.1 - 1, by omega⟩
+      have hmem := hx'_W' ⟨t.val - 1, by omega⟩
       dsimp only [W'] at hmem
       split_ifs at hmem with h_lt
       · omega
       obtain ⟨w, hw, hpw⟩ := Submodule.mem_map.mp hmem
-      have hsucc : (⟨t.1 - 1, by omega⟩ : Fin k).succ = t := Fin.ext (by dsimp; omega)
+      have hsucc : (⟨t.val - 1, by omega⟩ : Fin k).succ = t := Fin.ext (by dsimp; omega)
       exact ⟨w, hsucc ▸ hw, hpw⟩
     let y : Fin (k + 1) → E := fun t ↦
-      if hlt : t.1 < m.1 then (x' ⟨t.1, by omega⟩ : E)
-      else if heq : t.1 = m.1 then u
+      if hlt : t.val < m.val then (x' ⟨t.val, by omega⟩ : E)
+      else if heq : t.val = m.val then u
       else (hw_lift t (by omega)).choose
-    have hy_lt : ∀ s : Fin k, s.1 < m.1 → y s.castSucc = (x' s : E) := by
+    have hy_lt : ∀ s : Fin k, s.val < m.val → y s.castSucc = (x' s : E) := by
       intro s hs
       dsimp only [y]
       split_ifs with h1 h2
@@ -467,10 +473,10 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
     have hy_eq_m : y m = u := by
       dsimp only [y]
       split_ifs with h1 h2
-      · exfalso; exact lt_irrefl m.1 h1
+      · exfalso; exact lt_irrefl m.val h1
       · rfl
       · exfalso; exact h2 rfl
-    have hy_gt : ∀ (t : Fin (k + 1)) (ht : m.1 < t.1), y t = (hw_lift t ht).choose := by
+    have hy_gt : ∀ (t : Fin (k + 1)) (ht : m.val < t.val), y t = (hw_lift t ht).choose := by
       intro t ht
       dsimp only [y]
       split_ifs with h1 h2
@@ -479,8 +485,8 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
       · rfl
     have hy_W : ∀ t : Fin (k + 1), y t ∈ W t := by
       intro t
-      rcases lt_trichotomy t.1 m.1 with hlt | heq | hgt
-      · let s : Fin k := ⟨t.1, by omega⟩
+      rcases lt_trichotomy t.val m.val with hlt | heq | hgt
+      · let s : Fin k := ⟨t.val, by omega⟩
         have hst : s.castSucc = t := Fin.ext rfl
         rw [← hst, hy_lt s hlt]
         have hmem := hx'_W' s
@@ -491,13 +497,13 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
       · rw [Fin.ext heq, hy_eq_m]; exact huW
       · rw [hy_gt t hgt]; exact (hw_lift t hgt).choose_spec.1
     have hy_proj : ∀ s : Fin k,
-        p (y (if s.1 < m.1 then s.castSucc else s.succ)) = x' s := by
+        p (y (if s.val < m.val then s.castSucc else s.succ)) = x' s := by
       intro s; split_ifs with hs
       · rw [hy_lt s hs]; ext1
         have horth : ⟪u, (x' s : E)⟫_𝕜 = 0 :=
-          (Submodule.mem_orthogonal_singleton_iff_inner_right.mp (x' s).2)
+          (Submodule.mem_orthogonal_singleton_iff_inner_right.mp (x' s).property)
         rw [projOrth_coe, horth, zero_smul, sub_zero]
-      · have hgt : m.1 < (s.succ : Fin (k + 1)).1 := by dsimp; omega
+      · have hgt : m.val < (s.succ : Fin (k + 1)).val := by dsimp; omega
         rw [hy_gt s.succ hgt]
         exact (hw_lift s.succ hgt).choose_spec.2.trans (congrArg x' (Fin.ext rfl))
     have hy_lin : LinearIndependent 𝕜 y := by
@@ -509,7 +515,7 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
         exact Submodule.mem_span_singleton_self u
       simp_rw [map_smul, hy_proj] at hpg
       rw [hym, smul_zero, zero_add] at hpg
-      have hg_skip : ∀ s : Fin k, g (if s.1 < m.1 then s.castSucc else s.succ) = 0 :=
+      have hg_skip : ∀ s : Fin k, g (if s.val < m.val then s.castSucc else s.succ) = 0 :=
         Fintype.linearIndependent_iff.mp hx'_ortho.linearIndependent _ hpg
       by_cases htm : t = m
       · subst htm
@@ -518,16 +524,16 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
         rw [hsum0] at hg
         have hym_ne : y m ≠ 0 := by rwa [hy_eq_m]
         exact (smul_eq_zero.mp hg).resolve_right hym_ne
-      · have hne : t.1 ≠ m.1 := fun h ↦ htm (Fin.ext h)
-        by_cases hlt : t.1 < m.1
-        · have h := hg_skip ⟨t.1, by omega⟩
+      · have hne : t.val ≠ m.val := fun h ↦ htm (Fin.ext h)
+        by_cases hlt : t.val < m.val
+        · have h := hg_skip ⟨t.val, by omega⟩
           split_ifs at h with h_lt
           · exact h
           · exact False.elim (h_lt hlt)
-        · have h := hg_skip ⟨t.1 - 1, by omega⟩
+        · have h := hg_skip ⟨t.val - 1, by omega⟩
           split_ifs at h with h_lt
-          · change t.1 - 1 < m.1 at h_lt; omega
-          have hs_eq : (⟨t.1 - 1, by omega⟩ : Fin k).succ = t := Fin.ext (by dsimp; omega)
+          · change t.val - 1 < m.val at h_lt; omega
+          have hs_eq : (⟨t.val - 1, by omega⟩ : Fin k).succ = t := Fin.ext (by dsimp; omega)
           rwa [hs_eq] at h
     let S : Submodule 𝕜 E := Submodule.span 𝕜 (Set.range y)
     let yRev : Fin (k + 1) → E := fun j ↦ y j.rev
@@ -560,10 +566,10 @@ theorem wielandt_subspace_exists_of_finrank {𝕜 : Type*} [RCLike 𝕜] (k : �
         rw [← hx'_span, Submodule.map_span, Submodule.span_le]
         rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
         change (x' s : E) ∈ S
-        by_cases hs : s.1 < m.1
+        by_cases hs : s.val < m.val
         · rw [← hy_lt s hs]
           exact Submodule.subset_span ⟨s.castSucc, rfl⟩
-        · have hgt : m.1 < (s.succ : Fin (k + 1)).1 := by dsimp; omega
+        · have hgt : m.val < (s.succ : Fin (k + 1)).val := by dsimp; omega
           have hweq : (x' s : E) =
               (hw_lift s.succ hgt).choose - ⟪u, (hw_lift s.succ hgt).choose⟫_𝕜 • u := by
             have hspec := (hw_lift s.succ hgt).choose_spec.2

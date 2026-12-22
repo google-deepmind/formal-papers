@@ -24,6 +24,11 @@ single-measurement simulation combinators (`extendAncilla`, `liftExtend`, `padDu
 decision trees (`ofDTree`, `ofRandDTree`), and finite-branching adaptive expected-time quantum
 query algorithms (`AdaptiveQuantumAlg`) with Markov truncation (`toBoundedSingleAlgRel`,
 `toBoundedSingleAlg`) under standard Lean axioms.
+
+## References
+
+* Nikhil S. Mande, Swagato Sanyal, Viktor Zamaraev, *Complexity of learning matchings and half
+  graphs via edge queries*, arXiv:2507.03151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1459,16 +1464,16 @@ single-measurement `QuantumAlgorithm D Bool G` on `extendQuery (stdBitQuery D) d
 `⌊E / ε⌋₊` queries with success probability at least `1 - ε` on every `x : S`. -/
 theorem toBoundedSingleAlg (g₀ : G) (M : AdaptiveQuantumAlg D G) (S : Set (D → Bool))
     (f : S → G) {E ε : ℝ} (hE : 0 ≤ E) (hε : 0 < ε)
-    (hprob : ∀ x : S, M.prob x.1 {f x} = 1) (hexp : ∀ x : S, M.expectedQueries x.1 ≤ E) :
+    (hprob : ∀ x : S, M.prob x.val {f x} = 1) (hexp : ∀ x : S, M.expectedQueries x.val ≤ E) :
     ∃ (d : ℕ) (A : QuantumAlgorithm D Bool G),
       A.query = extendQuery (stdBitQuery D) d ∧ A.numQueries ≤ ⌊E / ε⌋₊ ∧
-      ∀ x : S, 1 - ε ≤ A.prob x.1 {f x} := by
+      ∀ x : S, 1 - ε ≤ A.prob x.val {f x} := by
   let R : (D → Bool) → G → Prop := fun x g ↦ ∃ hx : x ∈ S, g = f ⟨x, hx⟩
-  have hset : ∀ x : S, {g : G | R x.1 g} = {f x} := fun ⟨x, hx⟩ ↦ by ext g; simp [R, hx]
+  have hset : ∀ x : S, {g : G | R x.val g} = {f x} := fun ⟨x, hx⟩ ↦ by ext g; simp [R, hx]
   obtain ⟨d, A, hQ, hn, hp⟩ := toBoundedSingleAlgRel g₀ M S R hE hε
     (fun x hx ↦ by simpa [hset ⟨x, hx⟩] using hprob ⟨x, hx⟩)
     (fun x hx ↦ hexp ⟨x, hx⟩)
-  exact ⟨d, A, hQ, hn, fun x ↦ by simpa [hset x] using hp x.1 x.2⟩
+  exact ⟨d, A, hQ, hn, fun x ↦ by simpa [hset x] using hp x.val x.property⟩
 
 end Truncation
 end AdaptiveQuantumAlg

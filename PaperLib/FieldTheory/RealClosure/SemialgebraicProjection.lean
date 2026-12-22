@@ -8,7 +8,7 @@ public import Mathlib.ModelTheory.Algebra.Ring.Basic
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.WholeLine
 
-import PaperLib.FieldTheory.IsRealClosed.RealClosure
+import PaperLib.FieldTheory.IsRealClosed.Basic
 import PaperLib.FieldTheory.IsRealClosed.Ultraproduct
 import PaperLib.ModelTheory.OMinimality.RealClosedField
 import TauCeti.FieldTheory.RealClosure.Hom
@@ -27,7 +27,6 @@ no Archimedean, metric, or Dedekind-completeness hypothesis—building on
 
 ## Main declarations
 
-- `TauCeti.SignDetermination.exists_sign_eval_eq_iff`, `exists_sign_eval_eq_iff_exists_root`
 - `IsRealClosed.instHasSemialgebraicProjections`, `isSemialgebraic_image_comp_inr`,
   `isSemialgebraic_image_eval`
 - `IsRealClosed.exists_isQF_formula_realize_iff`, `exists_isQF_formula_realize_iff_canonical`,
@@ -51,82 +50,6 @@ universe u v w
 
 open Polynomial SignType Set TauCeti TauCeti.SignDetermination FirstOrder FirstOrder.Language
 open scoped Matrix
-
-namespace TauCeti.SignDetermination
-section WholeLineRealizability
-
-variable {R J : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
-  [Fintype J]
-
-/-- **Whole-line sign realizability (sign-count form)**: over an ordered real closed field `R`,
-`Q : J → R[X]` realizes `σ : J → SignType` at some `t : R` iff for `sampleProduct Q`:
-(i) `0 < Finset.signCount (sampleProduct Q).roots.toFinset Q σ`,
-(ii) `(sampleProduct Q).derivative ≠ 0` and
-`0 < Finset.signCount (sampleProduct Q).derivative.roots.toFinset Q σ`,
-(iii) `∀ j, SignType.sign (Q j).leadingCoeff = σ j` (`+∞` sign), or
-(iv) `∀ j, SignType.sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = σ j` (`-∞` sign). -/
-theorem exists_sign_eval_eq_iff (Q : J → R[X]) (σ : J → SignType) :
-    (∃ t : R, ∀ j : J, sign ((Q j).eval t) = σ j) ↔
-      0 < Finset.signCount (sampleProduct Q).roots.toFinset Q σ ∨
-      ((sampleProduct Q).derivative ≠ 0 ∧
-        0 < Finset.signCount (sampleProduct Q).derivative.roots.toFinset Q σ) ∨
-      (∀ j : J, sign (Q j).leadingCoeff = σ j) ∨
-      (∀ j : J, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = σ j) := by
-  classical
-  set b := (∑ z ∈ (sampleProduct Q).roots.toFinset, |z|) + 1
-  have hmem_le {j : J} {z : R} (hj : Q j ≠ 0) (hz : (Q j).eval z = 0) :
-      |z| ≤ ∑ w ∈ (sampleProduct Q).roots.toFinset, |w| :=
-    Finset.single_le_sum (fun w _ ↦ abs_nonneg w) <| Multiset.mem_toFinset.mpr <|
-      (mem_roots (sampleProduct_ne_zero Q)).mpr <|
-        eval_eq_zero_of_dvd_of_eval_eq_zero (dvd_sampleProduct Q hj) hz
-  constructor
-  · rintro ⟨t₀, ht₀⟩
-    obtain ⟨y, hy, hsign⟩ := exists_mem_signSamples_sign_eq Q t₀
-    have hyσ (j : J) : sign ((Q j).eval y) = σ j := (hsign j).trans (ht₀ j)
-    rcases (mem_signSamples _ _).mp hy with hr | hdr | hbot | htop
-    · exact Or.inl ((Finset.signCount_pos _ _ _).mpr ⟨y, hr, hyσ⟩)
-    · exact Or.inr (Or.inl ⟨ne_zero_of_mem_roots (Multiset.mem_toFinset.mp hdr),
-        (Finset.signCount_pos _ _ _).mpr ⟨y, hdr, hyσ⟩⟩)
-    · refine Or.inr (Or.inr (Or.inr fun j ↦ ?_))
-      by_cases hj : Q j = 0
-      · simpa [hj] using hyσ j
-      obtain ⟨B, hB⟩ := exists_sign_atBot (Q j); let t₁ := min (-b) B - 1
-      have hconst : sign ((Q j).eval t₁) = sign ((Q j).eval y) :=
-        (Q j).sign_eval_const (by rw [hbot]; dsimp [t₁, b]; linarith [min_le_left (-b) B])
-          fun z hz hz0 ↦ by
-            have := hmem_le hj hz0; have := neg_abs_le z; rw [hbot] at hz; linarith [hz.2]
-      rw [← hB t₁ (by dsimp [t₁]; linarith [min_le_right (-b) B]), hconst, hyσ j]
-    · refine Or.inr (Or.inr (Or.inl fun j ↦ ?_))
-      by_cases hj : Q j = 0
-      · simpa [hj] using hyσ j
-      obtain ⟨B, hB⟩ := exists_sign_atTop (Q j); let t₁ := max b B + 1
-      have hconst : sign ((Q j).eval y) = sign ((Q j).eval t₁) :=
-        (Q j).sign_eval_const (by rw [htop]; dsimp [t₁, b]; linarith [le_max_left b B])
-          fun z hz hz0 ↦ by
-            have := hmem_le hj hz0; have := le_abs_self z; rw [htop] at hz; linarith [hz.1]
-      rw [← hB t₁ (by dsimp [t₁]; linarith [le_max_right b B]), ← hconst, hyσ j]
-  · rintro (h | ⟨_, h⟩ | htop | hbot)
-    · obtain ⟨t, _, ht⟩ := (Finset.signCount_pos _ _ _).mp h; exact ⟨t, ht⟩
-    · obtain ⟨t, _, ht⟩ := (Finset.signCount_pos _ _ _).mp h; exact ⟨t, ht⟩
-    · obtain ⟨B, hB⟩ := List.exists_signs_atTop (Finset.univ.toList.map Q)
-      exact ⟨B + 1, fun j ↦ (hB _ (List.mem_map_of_mem (by simp)) _ (lt_add_one B)).trans (htop j)⟩
-    · obtain ⟨B, hB⟩ := List.exists_signs_atBot (Finset.univ.toList.map Q)
-      exact ⟨B - 1, fun j ↦ (hB _ (List.mem_map_of_mem (by simp)) _ (sub_one_lt B)).trans (hbot j)⟩
-
-/-- **Whole-line sign realizability (root-witness form)**: equivalent formulation of
-`exists_sign_eval_eq_iff` via explicit roots of `sampleProduct Q` and its derivative. -/
-theorem exists_sign_eval_eq_iff_exists_root (Q : J → R[X]) (σ : J → SignType) :
-    (∃ t : R, ∀ j : J, sign ((Q j).eval t) = σ j) ↔
-      (∃ t : R, (sampleProduct Q).eval t = 0 ∧ ∀ j : J, sign ((Q j).eval t) = σ j) ∨
-      ((sampleProduct Q).derivative ≠ 0 ∧
-        ∃ t : R, (sampleProduct Q).derivative.eval t = 0 ∧ ∀ j : J, sign ((Q j).eval t) = σ j) ∨
-      (∀ j : J, sign (Q j).leadingCoeff = σ j) ∨
-      (∀ j : J, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = σ j) := by
-  rw [exists_sign_eval_eq_iff, signCount_roots_pos (sampleProduct_ne_zero Q)]
-  exact or_congr_right (or_congr_left (and_congr_right fun hd ↦ signCount_roots_pos hd Q σ))
-
-end WholeLineRealizability
-end TauCeti.SignDetermination
 
 
 private structure RingSignCond (B : Type*) where
@@ -358,14 +281,12 @@ private noncomputable def RingSignCond.existsSignPred {m : ℕ}
       let F : B[X] := ∏ j ∈ A, P j
       let D := (RingSignCond.ofFinsetAll A fun j ↦ (RingSignCond.polyEqZero (P j)).not).and
         (.ofFinsetAll Aᶜ fun j ↦ .polyEqZero (P j))
-      let br₁ := RingSignCond.signCountRootsPos F P ε
-      let br₂ := (RingSignCond.polyEqZero F.derivative).not.and
-        (.signCountRootsPos F.derivative P ε)
-      let br₃ := RingSignCond.ofFinsetAll Finset.univ fun j ↦
+      let br₁ := RingSignCond.signCountRootsPos (F * F.derivative) P ε
+      let br₂ := RingSignCond.ofFinsetAll Finset.univ fun j ↦
         .signLeadingCoeffAt (P j) (fun _ ↦ 1) (ε j)
-      let br₄ := RingSignCond.ofFinsetAll Finset.univ fun j ↦
+      let br₃ := RingSignCond.ofFinsetAll Finset.univ fun j ↦
         .signLeadingCoeffAt (P j) (fun d ↦ (-1) ^ d) (ε j)
-      D.and (((br₁.or br₂).or br₃).or br₄)
+      D.and ((br₁.or br₂).or br₃)
 
 private lemma RingSignCond.holds_existsSignPred {R : Type*} {m : ℕ}
     [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
@@ -382,17 +303,18 @@ private lemma RingSignCond.holds_existsSignPred {R : Type*} {m : ℕ}
   rw [existsSignPred, holds_ofFinsetAny]
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, holds_ofFinsetAny, forall_true_left,
     holds_and, holds_or, holds_ofFinsetAll, holds_not, holds_polyEqZero, holds_signCountRootsPos,
-    holds_signLeadingCoeffAt, map_one, mul_one, map_pow, map_neg, Finset.mem_compl, or_assoc]
+    holds_signLeadingCoeffAt, map_one, mul_one, map_pow, map_neg, Finset.mem_compl, or_assoc,
+    Polynomial.map_mul, Finset.signCount_pos]
   refine ⟨fun ⟨ε, hε, A, hA, hbr⟩ ↦ ?_, fun ⟨t, ht⟩ ↦ ?_⟩
   · have hex : ∃ t : R, ∀ j : Fin m, sign (((P j).map φ).eval t) = ε j := by
-      rw [exists_sign_eval_eq_iff, hprod hA, derivative_map]; simpa only [ne_eq] using hbr
+      rw [exists_sign_eval_eq_iff, hprod hA, derivative_map]; exact hbr
     obtain ⟨t, ht⟩ := hex; exact ⟨t, by simpa only [funext ht] using hε⟩
   · let ε : Fin m → SignType := fun j ↦ sign (((P j).map φ).eval t)
     let A := Finset.univ.filter fun j : Fin m ↦ (P j).map φ ≠ 0
     have hA : (∀ j ∈ A, ¬ (P j).map φ = 0) ∧ ∀ j, j ∉ A → (P j).map φ = 0 := by simp [A]
     have hex : ∃ t' : R, ∀ j : Fin m, sign (((P j).map φ).eval t') = ε j := ⟨t, fun _ ↦ rfl⟩
     rw [exists_sign_eval_eq_iff, hprod hA, derivative_map] at hex
-    exact ⟨ε, ht, A, hA, by simpa only [ne_eq] using hex⟩
+    exact ⟨ε, ht, A, hA, hex⟩
 
 end PolyOverCommRing
 
@@ -690,12 +612,28 @@ variable (R₁ R₂) in
 `R₁ : Type u` and `R₂ : Type v` are elementarily equivalent. -/
 theorem elementarilyEquivalent_orderRing :
     ElementarilyEquivalent (Language.ring.sum Language.order) R₁ R₂ := by
-  let A₁ := algebraicClosure ℚ R₁
-  let _ := Ring.compatibleRingOfRing A₁; let _ := Language.orderStructure A₁
-  let f₂ : A₁ →+* R₂ := IsRealClosure.liftRingHom (algebraMap ℚ R₂) fun _ hx ↦
-    IsSquare.of_nonneg (by rw [eq_ratCast]; exact Rat.cast_nonneg.mpr hx)
-  exact (toOrderRingElementaryEmbedding (algebraMap A₁ R₁)).elementarilyEquivalent.symm.trans
-    (toOrderRingElementaryEmbedding f₂).elementarilyEquivalent
+  rw [elementarilyEquivalent_iff]
+  intro φ
+  have h₁ := holds_formulaToSignCond φ R₁ default default
+  have h₂ := holds_formulaToSignCond φ R₂ default default
+  rw [Sentence.Realize, Sentence.Realize, Formula.Realize, Formula.Realize, ← h₁, ← h₂]
+  dsimp only [RingSignCond.Holds]
+  congr! 2 with i
+  let e : MvPolynomial (Empty ⊕ Fin 0) ℤ →+* ℤ :=
+    MvPolynomial.eval₂Hom (RingHom.id ℤ) (Sum.elim Empty.elim Fin.elim0)
+  have he₁ : (MvPolynomial.aeval (R := ℤ)
+      (Sum.elim (default : Empty → R₁) (default : Fin 0 → R₁))).toRingHom =
+      (Int.castRingHom R₁).comp e :=
+    MvPolynomial.ringHom_ext (fun z ↦ by simp [e]) fun x ↦ x.elim Empty.elim Fin.elim0
+  have he₂ : (MvPolynomial.aeval (R := ℤ)
+      (Sum.elim (default : Empty → R₂) (default : Fin 0 → R₂))).toRingHom =
+      (Int.castRingHom R₂).comp e :=
+    MvPolynomial.ringHom_ext (fun z ↦ by simp [e]) fun x ↦ x.elim Empty.elim Fin.elim0
+  rw [he₁, he₂]
+  simp only [RingHom.comp_apply]
+  have hs₁ : StrictMono (Int.castRingHom R₁) := Int.cast_strictMono
+  have hs₂ : StrictMono (Int.castRingHom R₂) := Int.cast_strictMono
+  rw [hs₁.sign_comp, hs₂.sign_comp]
 end OrderRingElementary
 
 /-- Canonical-structure specialization of `IsRealClosed.elementarilyEquivalent_orderRing`. -/

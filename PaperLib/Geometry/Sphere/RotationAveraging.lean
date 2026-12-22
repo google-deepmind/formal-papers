@@ -84,6 +84,11 @@ on the unit sphere, and Tonelli subspace-slice averaging along linear isometric 
   `Convex.uniformSphereMeasure_real_le_of_forall_specialOrthogonal_isometry_preimage_le`,
   `Convex.map_specialOrthogonalHaarMeasure_toHomeomorphSphere_finOne_ne`,
   `Convex.uniformSphereMeasure_real_openHemisphere_le_half_finTwo`
+
+## References
+
+* Hong-Jun Ge, Zixiang Xu, *The sharp asymptotic density of zero-sum-free spherical sets*,
+  arXiv:2607.05099 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,24 +215,25 @@ noncomputable def specialOrthogonalMulEquiv (d : ℕ) :
     Matrix.specialOrthogonalGroup (Fin d) ℝ ≃*
       Convex.specialOrthogonalSubgroup (EuclideanSpace ℝ (Fin d)) where
   toFun M :=
-    ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.1, M.2.1⟩, by
+    ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.val, M.property.1⟩, by
       rw [Convex.mem_specialOrthogonalSubgroup]
       change LinearMap.det
-          (Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.1, M.2.1⟩).toLinearIsometry.toLinearMap = 1
+          (Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.val,
+              M.property.1⟩).toLinearIsometry.toLinearMap = 1
       rw [Matrix.UnitaryGroup.det_toLinearIsometryEquiv]
-      exact M.2.2⟩
+      exact M.property.2⟩
   invFun g :=
-    ⟨Matrix.toEuclideanLin.symm g.1.toLinearMap, by
+    ⟨Matrix.toEuclideanLin.symm g.val.toLinearMap, by
       rw [Matrix.mem_specialOrthogonalGroup_iff]
       refine ⟨?_, ?_⟩
       · rw [Matrix.toEuclideanLin_eq_toLin_orthonormal]
-        exact g.1.toMatrix_mem_unitaryGroup
+        exact g.val.toMatrix_mem_unitaryGroup
           (EuclideanSpace.basisFun (Fin d) ℝ) (EuclideanSpace.basisFun (Fin d) ℝ)
-      · have hlin : Matrix.toEuclideanLin (Matrix.toEuclideanLin.symm g.1.toLinearMap) =
-            g.1.toLinearMap :=
+      · have hlin : Matrix.toEuclideanLin (Matrix.toEuclideanLin.symm g.val.toLinearMap) =
+            g.val.toLinearMap :=
           Matrix.toEuclideanLin.apply_symm_apply _
         rw [← LinearMap.det_toLpLin (p := 2) (R := ℝ)]
-        exact (congrArg LinearMap.det hlin).trans g.2⟩
+        exact (congrArg LinearMap.det hlin).trans g.property⟩
   left_inv M := by
     apply Subtype.ext
     apply Matrix.toEuclideanLin.injective
@@ -238,19 +244,20 @@ noncomputable def specialOrthogonalMulEquiv (d : ℕ) :
     apply Subtype.ext
     apply LinearIsometryEquiv.ext
     intro x
-    change Matrix.UnitaryGroup.toLinearIsometryEquiv _ x = g.1 x
+    change Matrix.UnitaryGroup.toLinearIsometryEquiv _ x = g.val x
     rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
-    exact LinearMap.congr_fun (Matrix.toEuclideanLin.apply_symm_apply g.1.toLinearMap) x
+    exact LinearMap.congr_fun (Matrix.toEuclideanLin.apply_symm_apply g.val.toLinearMap) x
   map_mul' M N := by
     apply Subtype.ext
-    exact map_mul Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.1, M.2.1⟩ ⟨N.1, N.2.1⟩
+    exact map_mul Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.val, M.property.1⟩ ⟨N.val,
+        N.property.1⟩
 
 /-- Coercing `EuclideanSpace.specialOrthogonalMulEquiv d M` to a linear isometric equivalence
 recovers `Matrix.UnitaryGroup.toLinearIsometryEquiv`. -/
 theorem coe_specialOrthogonalMulEquiv (d : ℕ) (M : Matrix.specialOrthogonalGroup (Fin d) ℝ) :
     (specialOrthogonalMulEquiv d M :
         EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) =
-      Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.1, M.2.1⟩ :=
+      Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M.val, M.property.1⟩ :=
   rfl
 
 /-- Applying `EuclideanSpace.specialOrthogonalMulEquiv d M` to a vector `x` computes the Euclidean
@@ -261,7 +268,7 @@ theorem specialOrthogonalMulEquiv_apply (d : ℕ) (M : Matrix.specialOrthogonalG
     (specialOrthogonalMulEquiv d M :
         EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) x =
       WithLp.toLp 2 ((M : Matrix (Fin d) (Fin d) ℝ) *ᵥ x.ofLp) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv_apply ⟨M.1, M.2.1⟩ x
+  Matrix.UnitaryGroup.toLinearIsometryEquiv_apply ⟨M.val, M.property.1⟩ x
 
 /-- Coercing `(EuclideanSpace.specialOrthogonalMulEquiv d).symm g` to a matrix recovers the
 standard-basis matrix of `g.1.toLinearMap`. -/
@@ -269,7 +276,7 @@ standard-basis matrix of `g.1.toLinearMap`. -/
 theorem coe_specialOrthogonalMulEquiv_symm_apply (d : ℕ)
     (g : Convex.specialOrthogonalSubgroup (EuclideanSpace ℝ (Fin d))) :
     ((specialOrthogonalMulEquiv d).symm g : Matrix (Fin d) (Fin d) ℝ) =
-      Matrix.toEuclideanLin.symm g.1.toLinearMap :=
+      Matrix.toEuclideanLin.symm g.val.toLinearMap :=
   rfl
 
 end EuclideanSpace
@@ -312,9 +319,9 @@ theorem exists_mem_specialOrthogonalSubgroup_toHomeomorphSphere_eq {E : Type*}
       rw [real_inner_comm]
       exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp hw_orth
     have hrv : r (v : E) = (v : E) :=
-      TauCeti.reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hvw
+      TauCeti.reflection_orthogonal_singleton_eq_self_iff.mpr hvw
     have hr_det : LinearMap.det r.toLinearMap = -1 := by
-      have h1 := TauCeti.linearEquiv_det_reflection_orthogonal_singleton hw0
+      have h1 := TauCeti.linearEquiv_det_reflection_orthogonal_singleton (𝕜 := ℝ) hw0
       rwa [LinearEquiv.coe_det] at h1
     refine ⟨r * g₀, ?_, ?_⟩
     · rw [mem_specialOrthogonalSubgroup]
@@ -332,7 +339,7 @@ private lemma eq_one_of_mem_specialOrthogonalSubgroup_finOne
   let M : Matrix.specialOrthogonalGroup (Fin 1) ℝ :=
     (EuclideanSpace.specialOrthogonalMulEquiv 1).symm g'
   have hM00 : (M : Matrix (Fin 1) (Fin 1) ℝ) 0 0 = 1 := by
-    have hdet : (M : Matrix (Fin 1) (Fin 1) ℝ).det = 1 := M.2.2
+    have hdet : (M : Matrix (Fin 1) (Fin 1) ℝ).det = 1 := M.property.2
     rwa [Matrix.det_fin_one] at hdet
   have hM1 : M = 1 := by
     apply Subtype.ext
@@ -391,12 +398,12 @@ theorem IsClosedOrthogonalSubgroup.map_haarMeasure_toHomeomorphSphere
     {G : Subgroup (E ≃ₗᵢ[ℝ] E)} (hG : IsClosedOrthogonalSubgroup G)
     (htrans : ∀ u w : sphere (0 : E) 1, ∃ g ∈ G, toHomeomorphSphere g u = w)
     (v : sphere (0 : E) 1) :
-    hG.haarMeasure.map (fun g : G ↦ toHomeomorphSphere g.1 v) =
+    hG.haarMeasure.map (fun g : G ↦ toHomeomorphSphere g.val v) =
       TauCeti.Probability.uniformSphereMeasure E := by
   have : Nontrivial E := ⟨⟨(v : E), 0, ne_zero_of_mem_sphere one_ne_zero v⟩⟩
-  let ev : G → sphere (0 : E) 1 := fun g ↦ toHomeomorphSphere g.1 v
+  let ev : G → sphere (0 : E) 1 := fun g ↦ toHomeomorphSphere g.val v
   have hev_cont : Continuous ev :=
-    continuous_toHomeomorphSphere_prod.comp (continuous_subtype_val.prodMk continuous_const)
+    continuous_toHomeomorphSphere_prod.comp (continuous_subtypeVal.prodMk continuous_const)
   have hev_meas : Measurable ev := hev_cont.measurable
   have hinv : IsGroupInvariantMeasure G (hG.haarMeasure.map ev) := by
     intro k hk
@@ -423,13 +430,13 @@ theorem IsClosedOrthogonalSubgroup.haarMeasure_toHomeomorphSphere_mem
     {G : Subgroup (E ≃ₗᵢ[ℝ] E)} (hG : IsClosedOrthogonalSubgroup G)
     (htrans : ∀ u w : sphere (0 : E) 1, ∃ g ∈ G, toHomeomorphSphere g u = w)
     (v : sphere (0 : E) 1) {A : Set (sphere (0 : E) 1)} (hA : MeasurableSet A) :
-    hG.haarMeasure {g : G | toHomeomorphSphere g.1 v ∈ A} =
+    hG.haarMeasure {g : G | toHomeomorphSphere g.val v ∈ A} =
       TauCeti.Probability.uniformSphereMeasure E A := by
-  let ev : G → sphere (0 : E) 1 := fun g ↦ toHomeomorphSphere g.1 v
+  let ev : G → sphere (0 : E) 1 := fun g ↦ toHomeomorphSphere g.val v
   have hev_meas : Measurable ev :=
     (continuous_toHomeomorphSphere_prod.comp
-      (continuous_subtype_val.prodMk continuous_const)).measurable
-  calc hG.haarMeasure {g : G | toHomeomorphSphere g.1 v ∈ A}
+      (continuous_subtypeVal.prodMk continuous_const)).measurable
+  calc hG.haarMeasure {g : G | toHomeomorphSphere g.val v ∈ A}
       = (hG.haarMeasure.map ev) A := (Measure.map_apply hev_meas hA).symm
     _ = TauCeti.Probability.uniformSphereMeasure E A := by
         rw [hG.map_haarMeasure_toHomeomorphSphere htrans v]
@@ -470,7 +477,7 @@ theorem map_orthogonalHaarMeasure_toHomeomorphSphere (v : sphere (0 : E) 1) :
 theorem map_specialOrthogonalHaarMeasure_toHomeomorphSphere (hd : 2 ≤ Module.finrank ℝ E)
     (v : sphere (0 : E) 1) :
     (specialOrthogonalHaarMeasure E).map
-        (fun g : specialOrthogonalSubgroup E ↦ toHomeomorphSphere g.1 v) =
+        (fun g : specialOrthogonalSubgroup E ↦ toHomeomorphSphere g.val v) =
       TauCeti.Probability.uniformSphereMeasure E :=
   isClosedOrthogonalSubgroup_specialOrthogonalSubgroup.map_haarMeasure_toHomeomorphSphere
     (exists_mem_specialOrthogonalSubgroup_toHomeomorphSphere_eq hd) v
@@ -497,7 +504,7 @@ theorem orthogonalHaarMeasure_toHomeomorphSphere_mem (v : sphere (0 : E) 1)
 theorem specialOrthogonalHaarMeasure_toHomeomorphSphere_mem (hd : 2 ≤ Module.finrank ℝ E)
     (v : sphere (0 : E) 1) {A : Set (sphere (0 : E) 1)} (hA : MeasurableSet A) :
     specialOrthogonalHaarMeasure E
-        {g : specialOrthogonalSubgroup E | toHomeomorphSphere g.1 v ∈ A} =
+        {g : specialOrthogonalSubgroup E | toHomeomorphSphere g.val v ∈ A} =
       TauCeti.Probability.uniformSphereMeasure E A :=
   isClosedOrthogonalSubgroup_specialOrthogonalSubgroup.haarMeasure_toHomeomorphSphere_mem
     (exists_mem_specialOrthogonalSubgroup_toHomeomorphSphere_eq hd) v hA
@@ -532,10 +539,10 @@ private lemma ncard_cast_eq_sum_preimage_indicator {α ι β : Type*} [Fintype �
   by_cases hi : ev g i ∈ A <;> simp [hi]
 
 private lemma ncard_subtype_eq_ncard_inter {α : Type*} (F : Set α) (P : α → Prop) :
-    {x : F | P x.1}.ncard = {v ∈ F | P v}.ncard := by
-  have himg : ((↑) : F → α) '' {x : F | P x.1} = {v ∈ F | P v} := by
+    {x : F | P x.val}.ncard = {v ∈ F | P v}.ncard := by
+  have himg : ((↑) : F → α) '' {x : F | P x.val} = {v ∈ F | P v} := by
     ext v
-    exact ⟨fun ⟨x, hx, hxv⟩ ↦ hxv ▸ ⟨x.2, hx⟩, fun ⟨hvF, hvP⟩ ↦ ⟨⟨v, hvF⟩, hvP, rfl⟩⟩
+    exact ⟨fun ⟨x, hx, hxv⟩ ↦ hxv ▸ ⟨x.property, hx⟩, fun ⟨hvF, hvP⟩ ↦ ⟨⟨v, hvF⟩, hvP, rfl⟩⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
 
 /-- Expectation of the hit count `|{i : ι | g(f i) ∈ A}|` under the normalized Haar probability
@@ -544,15 +551,15 @@ theorem IsClosedOrthogonalSubgroup.integral_haarMeasure_ncard_toHomeomorphSphere
     {ι : Type*} [Fintype ι] {G : Subgroup (E ≃ₗᵢ[ℝ] E)} (hG : IsClosedOrthogonalSubgroup G)
     (htrans : ∀ u w : sphere (0 : E) 1, ∃ g ∈ G, toHomeomorphSphere g u = w)
     (f : ι → sphere (0 : E) 1) {A : Set (sphere (0 : E) 1)} (hA : MeasurableSet A) :
-    ∫ g : G, ({i : ι | toHomeomorphSphere g.1 (f i) ∈ A}.ncard : ℝ) ∂hG.haarMeasure =
+    ∫ g : G, ({i : ι | toHomeomorphSphere g.val (f i) ∈ A}.ncard : ℝ) ∂hG.haarMeasure =
       (Fintype.card ι : ℝ) * (TauCeti.Probability.uniformSphereMeasure E).real A := by
-  have hS_meas : ∀ i : ι, MeasurableSet {g : G | toHomeomorphSphere g.1 (f i) ∈ A} := fun i ↦
+  have hS_meas : ∀ i : ι, MeasurableSet {g : G | toHomeomorphSphere g.val (f i) ∈ A} := fun i ↦
     (continuous_toHomeomorphSphere_prod.comp
-      (continuous_subtype_val.prodMk continuous_const)).measurable hA
-  rw [ncard_cast_eq_sum_preimage_indicator (fun g : G ↦ fun i ↦ toHomeomorphSphere g.1 (f i)) A,
+      (continuous_subtypeVal.prodMk continuous_const)).measurable hA
+  rw [ncard_cast_eq_sum_preimage_indicator (fun g : G ↦ fun i ↦ toHomeomorphSphere g.val (f i)) A,
     integral_finsetSum _ (fun i _ ↦ (integrable_const (1 : ℝ)).indicator (hS_meas i))]
   have hterm : ∀ i : ι, ∫ g : G,
-      {g' : G | toHomeomorphSphere g'.1 (f i) ∈ A}.indicator (fun _ ↦ (1 : ℝ)) g
+      {g' : G | toHomeomorphSphere g'.val (f i) ∈ A}.indicator (fun _ ↦ (1 : ℝ)) g
         ∂hG.haarMeasure = (TauCeti.Probability.uniformSphereMeasure E).real A := fun i ↦ by
     rw [MeasureTheory.integral_indicator_const (1 : ℝ) (hS_meas i), smul_eq_mul, mul_one,
       Measure.real, hG.haarMeasure_toHomeomorphSphere_mem htrans (f i) hA, ← Measure.real]
@@ -569,17 +576,17 @@ theorem IsClosedOrthogonalSubgroup.uniformSphereMeasure_real_le_of_fintype_ncard
     (f : ι → sphere (0 : E) 1) {A : Set (sphere (0 : E) 1)} (hA : MeasurableSet A) {M : ℕ}
     (hM : ∀ g ∈ G, {i : ι | toHomeomorphSphere g (f i) ∈ A}.ncard ≤ M) :
     (TauCeti.Probability.uniformSphereMeasure E).real A ≤ (M : ℝ) / (Fintype.card ι : ℝ) := by
-  have hS_meas : ∀ i : ι, MeasurableSet {g : G | toHomeomorphSphere g.1 (f i) ∈ A} := fun i ↦
+  have hS_meas : ∀ i : ι, MeasurableSet {g : G | toHomeomorphSphere g.val (f i) ∈ A} := fun i ↦
     (continuous_toHomeomorphSphere_prod.comp
-      (continuous_subtype_val.prodMk continuous_const)).measurable hA
-  have hint : Integrable (fun g : G ↦ ({i : ι | toHomeomorphSphere g.1 (f i) ∈ A}.ncard : ℝ))
+      (continuous_subtypeVal.prodMk continuous_const)).measurable hA
+  have hint : Integrable (fun g : G ↦ ({i : ι | toHomeomorphSphere g.val (f i) ∈ A}.ncard : ℝ))
       hG.haarMeasure := by
-    rw [ncard_cast_eq_sum_preimage_indicator (fun g : G ↦ fun i ↦ toHomeomorphSphere g.1 (f i)) A]
+    rw [ncard_cast_eq_sum_preimage_indicator (fun g : G ↦ fun i ↦ toHomeomorphSphere g.val (f i)) A]
     exact integrable_finsetSum _ (fun i _ ↦ (integrable_const (1 : ℝ)).indicator (hS_meas i))
   have hle : (Fintype.card ι : ℝ) * (TauCeti.Probability.uniformSphereMeasure E).real A ≤ M := by
     rw [← hG.integral_haarMeasure_ncard_toHomeomorphSphere_mem htrans f hA]
     exact (integral_mono hint (integrable_const (M : ℝ)) fun g ↦ by
-      exact_mod_cast hM g.1 g.2).trans_eq (by simp)
+      exact_mod_cast hM g.val g.property).trans_eq (by simp)
   exact (le_div_iff₀ (Nat.cast_pos.mpr Fintype.card_pos)).mpr (by linarith)
 
 /-- **Katona Finite-Configuration Averaging Bound** for a closed subgroup `G ≤ O(E)` acting
@@ -665,7 +672,7 @@ theorem integral_specialOrthogonalHaarMeasure_ncard_toHomeomorphSphere_mem
     {ι : Type*} [Fintype ι] (hd : 2 ≤ Module.finrank ℝ E) (f : ι → sphere (0 : E) 1)
     {A : Set (sphere (0 : E) 1)} (hA : MeasurableSet A) :
     ∫ g : specialOrthogonalSubgroup E,
-        ({i : ι | toHomeomorphSphere g.1 (f i) ∈ A}.ncard : ℝ)
+        ({i : ι | toHomeomorphSphere g.val (f i) ∈ A}.ncard : ℝ)
         ∂specialOrthogonalHaarMeasure E =
       (Fintype.card ι : ℝ) * (TauCeti.Probability.uniformSphereMeasure E).real A :=
   IsClosedOrthogonalSubgroup.integral_haarMeasure_ncard_toHomeomorphSphere_mem
@@ -772,9 +779,9 @@ theorem IsClosedOrthogonalSubgroup.lintegral_haarMeasure_uniformSphereMeasure_pr
     (htrans : ∀ u w : sphere (0 : E) 1, ∃ g ∈ G, toHomeomorphSphere g u = w)
     (ι : F →ₗᵢ[ℝ] E) {A : Set (sphere (0 : E) 1)} (hA : MeasurableSet A) :
     ∫⁻ g : G, TauCeti.Probability.uniformSphereMeasure F
-        ((g.1.toLinearIsometry.comp ι).unitSphereMap ⁻¹' A) ∂hG.haarMeasure =
+        ((g.val.toLinearIsometry.comp ι).unitSphereMap ⁻¹' A) ∂hG.haarMeasure =
       TauCeti.Probability.uniformSphereMeasure E A :=
-  lintegral_slice_of_orbit_eq hG.haarMeasure Subtype.val continuous_subtype_val ι hA
+  lintegral_slice_of_orbit_eq hG.haarMeasure Subtype.val continuous_subtypeVal ι hA
     fun v ↦ hG.haarMeasure_toHomeomorphSphere_mem htrans v hA
 
 /-- **Orthogonal Subspace-Slice Averaging Identity**: for any linear isometric embedding
@@ -799,7 +806,7 @@ theorem lintegral_specialOrthogonalHaarMeasure_uniformSphereMeasure_preimage [No
     (hd : 2 ≤ Module.finrank ℝ E) (ι : F →ₗᵢ[ℝ] E) {A : Set (sphere (0 : E) 1)}
     (hA : MeasurableSet A) :
     ∫⁻ g : specialOrthogonalSubgroup E, TauCeti.Probability.uniformSphereMeasure F
-        ((g.1.toLinearIsometry.comp ι).unitSphereMap ⁻¹' A) ∂specialOrthogonalHaarMeasure E =
+        ((g.val.toLinearIsometry.comp ι).unitSphereMap ⁻¹' A) ∂specialOrthogonalHaarMeasure E =
       TauCeti.Probability.uniformSphereMeasure E A :=
   IsClosedOrthogonalSubgroup.lintegral_haarMeasure_uniformSphereMeasure_preimage
     isClosedOrthogonalSubgroup_specialOrthogonalSubgroup
@@ -837,7 +844,7 @@ theorem uniformSphereMeasure_real_le_of_forall_specialOrthogonal_isometry_preima
     rw [← lintegral_specialOrthogonalHaarMeasure_uniformSphereMeasure_preimage hd ι hA]
     refine (lintegral_mono (g := fun _ ↦ ENNReal.ofReal β) fun g ↦ ?_).trans_eq (by simp)
     rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
-    exact ENNReal.ofReal_le_ofReal (hβ g.1 g.2)
+    exact ENNReal.ofReal_le_ofReal (hβ g.val g.property)
   exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle_enn).trans_eq
     (ENNReal.toReal_ofReal (measureReal_nonneg.trans (hβ 1 (Subgroup.one_mem _))))
 
@@ -857,7 +864,7 @@ theorem map_specialOrthogonalHaarMeasure_toHomeomorphSphere_finOne_ne :
     let e₀ : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
     (specialOrthogonalHaarMeasure (EuclideanSpace ℝ (Fin 1))).map
         (fun g : specialOrthogonalSubgroup (EuclideanSpace ℝ (Fin 1)) ↦
-          toHomeomorphSphere g.1 e₀) ≠
+          toHomeomorphSphere g.val e₀) ≠
       TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 1)) := by
   dsimp only
   let e₀ : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -865,7 +872,7 @@ theorem map_specialOrthogonalHaarMeasure_toHomeomorphSphere_finOne_ne :
   let U : Set (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) :=
     {u | (u : EuclideanSpace ℝ (Fin 1)) 0 < 0}
   have hU_open : IsOpen U := isOpen_lt ((continuous_apply 0).comp
-    (PiLp.continuous_ofLp 2 _ |>.comp continuous_subtype_val)) continuous_const
+    (PiLp.continuous_ofLp 2 _ |>.comp continuous_subtypeVal)) continuous_const
   have hU_mem : -e₀ ∈ U := by simp [U, e₀]
   have hsupp : -e₀ ∈
       (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 1))).support := by simp
@@ -873,18 +880,18 @@ theorem map_specialOrthogonalHaarMeasure_toHomeomorphSphere_finOne_ne :
     (Measure.mem_support_iff_forall (-e₀)).mp hsupp U (hU_open.mem_nhds hU_mem)
   have hev_meas : Measurable
       (fun g : specialOrthogonalSubgroup (EuclideanSpace ℝ (Fin 1)) ↦
-        toHomeomorphSphere g.1 e₀) :=
+        toHomeomorphSphere g.val e₀) :=
     (continuous_toHomeomorphSphere_prod.comp
-      (continuous_subtype_val.prodMk continuous_const)).measurable
+      (continuous_subtypeVal.prodMk continuous_const)).measurable
   have hzero : ((specialOrthogonalHaarMeasure (EuclideanSpace ℝ (Fin 1))).map
       (fun g : specialOrthogonalSubgroup (EuclideanSpace ℝ (Fin 1)) ↦
-        toHomeomorphSphere g.1 e₀)) U = 0 := by
+        toHomeomorphSphere g.val e₀)) U = 0 := by
     rw [Measure.map_apply hev_meas hU_open.measurableSet]
     have hempty : (fun g : specialOrthogonalSubgroup (EuclideanSpace ℝ (Fin 1)) ↦
-        toHomeomorphSphere g.1 e₀) ⁻¹' U = ∅ := by
+        toHomeomorphSphere g.val e₀) ⁻¹' U = ∅ := by
       ext g
       simp only [mem_preimage, mem_empty_iff_false, iff_false]
-      rw [eq_one_of_mem_specialOrthogonalSubgroup_finOne g.2, toHomeomorphSphere_one,
+      rw [eq_one_of_mem_specialOrthogonalSubgroup_finOne g.property, toHomeomorphSphere_one,
         Homeomorph.refl_apply]
       simp [U, e₀]
     rw [hempty, measure_empty]
@@ -909,7 +916,7 @@ theorem uniformSphereMeasure_real_openHemisphere_le_half_finTwo :
   have hF_ne : F.Nonempty := ⟨e₀, mem_insert e₀ _⟩
   have hA_meas : MeasurableSet A :=
     (isOpen_lt continuous_const ((continuous_apply 0).comp
-      (PiLp.continuous_ofLp 2 _ |>.comp continuous_subtype_val))).measurableSet
+      (PiLp.continuous_ofLp 2 _ |>.comp continuous_subtypeVal))).measurableSet
   have he_ne : e₀ ≠ -e₀ := fun h ↦ by
     have h0 : (1 : ℝ) = -1 := by
       simpa [e₀] using congrArg (fun v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦

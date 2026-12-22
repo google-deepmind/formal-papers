@@ -43,6 +43,11 @@ frequently hypercyclic vectors.
   $\ell^2(\mathbb{N}, \mathbb{C})$.
 - `Dynamics.not_exists_openPos_ergodic_id_complex`: negative witness on $\mathbb{C}$ for
   $\mathrm{id}_{\mathbb{C}}$.
+
+## References
+
+* Vincent Béhani, *Linear dynamics of an operator associated to the Collatz map*,
+  arXiv:2303.03203 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -922,7 +927,7 @@ private lemma tendsto_cesaro_abs_re_inner_eigenvectorCovarianceCLM (σ : Measure
       Integrable (fun μ : Circle ↦ (star (μ : ℂ)) ^ n * ((‖inner ℂ u (F j μ)‖ ^ 2 : ℝ) : ℂ)) σ := by
     have hmeas : Measurable (fun μ : Circle ↦
         (star (μ : ℂ)) ^ n * ((‖inner ℂ u (F j μ)‖ ^ 2 : ℝ) : ℂ)) :=
-      ((Complex.continuous_conj.comp continuous_subtype_val).pow n).measurable.mul
+      ((Complex.continuous_conj.comp continuous_subtypeVal).pow n).measurable.mul
         (Complex.continuous_ofReal.measurable.comp
           ((((continuous_const.inner continuous_id).norm.pow 2).measurable).comp (hF_meas j)))
     refine Integrable.of_bound hmeas.aestronglyMeasurable ((1 / 4 : ℝ) ^ j * ‖u‖ ^ 2)

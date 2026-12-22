@@ -52,6 +52,11 @@ establish the canonical comparison isomorphism `differentialsIsoRelativeDifferen
   `AlgebraicGeometry.Scheme.Hom.nontrivial_derivation_spec_polynomial_int`, and
   `AlgebraicGeometry.Scheme.Hom.subsingleton_derivation_id_spec_int`: non-vacuity and
   non-tautology witnesses on `Spec R[X] ⟶ Spec R`, `Spec ℤ[X] ⟶ Spec ℤ`, and `𝟙 (Spec ℤ)`.
+
+## References
+
+* Sukmoon Huh, Min-Gyo Jeong, *Logarithmic vector bundles on the blown-up surface*,
+  arXiv:2302.08778 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -726,22 +731,24 @@ def derivationEquivBaseRing (M : X.Modules) :
         let F : TopCat.Sheaf AddCommGrpCat.{u} X := ⟨M.presheaf, M.isSheaf⟩
         let ι := { r : Γ(S, ⊤) // S.basicOpen r ≤ V.unop }
         refine TopCat.Sheaf.eq_of_locally_eq' F
-          (fun i : ι ↦ f ⁻¹ᵁ S.basicOpen i.1) (f ⁻¹ᵁ V.unop)
-          (fun i ↦ homOfLE (f.preimage_mono i.2)) ?_
+          (fun i : ι ↦ f ⁻¹ᵁ S.basicOpen i.val) (f ⁻¹ᵁ V.unop)
+          (fun i ↦ homOfLE (f.preimage_mono i.property)) ?_
           (D.d (f.app V.unop s)) 0 fun i ↦ ?_
         · intro x hx
           obtain ⟨r, hrV, hfxr⟩ :=
             (isAffineOpen_top S).exists_basicOpen_le ⟨f x, hx⟩ (Opens.mem_top (f x))
           exact Opens.mem_iSup.mpr ⟨⟨r, hrV⟩, hfxr⟩
-        · change M.presheaf.map (homOfLE (f.preimage_mono i.2)).op (D.d (f.app V.unop s)) =
-            M.presheaf.map (homOfLE (f.preimage_mono i.2)).op 0
+        · change M.presheaf.map (homOfLE (f.preimage_mono i.property)).op (D.d (f.app V.unop s)) =
+            M.presheaf.map (homOfLE (f.preimage_mono i.property)).op 0
           rw [map_zero]
-          have hmap : M.presheaf.map (homOfLE (f.preimage_mono i.2)).op (D.d (f.app V.unop s)) =
-              D.d (f.app (S.basicOpen i.1) (S.presheaf.map (homOfLE i.2).op s)) :=
-            (D.d_map (homOfLE (f.preimage_mono i.2)).op (f.app V.unop s)).symm.trans
-              (congrArg D.d (ConcreteCategory.congr_hom (f.naturality (homOfLE i.2).op) s).symm)
+          have hmap : M.presheaf.map (homOfLE (f.preimage_mono i.property)).op (D.d
+            (f.app V.unop s)) =
+              D.d (f.app (S.basicOpen i.val) (S.presheaf.map (homOfLE i.property).op s)) :=
+            (D.d_map (homOfLE (f.preimage_mono i.property)).op (f.app V.unop s)).symm.trans
+              (congrArg D.d (ConcreteCategory.congr_hom (f.naturality
+                (homOfLE i.property).op) s).symm)
           rw [hmap]
-          exact baseRing_vanish_on_basicOpen R X M D i.1 _ }
+          exact baseRing_vanish_on_basicOpen R X M D i.val _ }
   left_inv _ := by ext; rfl
   right_inv _ := by
     refine PresheafOfModulesOfCommRing.Derivation.ext ?_

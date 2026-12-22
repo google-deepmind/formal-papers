@@ -157,50 +157,50 @@ theorem isOArc_union [T2Space S] {L₁ L₂ : Set S} {a b : S} (h₁ : IsLineWit
   obtain ⟨f₂, a₂, b₂⟩ := h₂
   let I := unitInterval
   -- The loop that runs along `L₁` and back along `L₂`.
-  let up : I → I := fun t => Set.projIcc 0 1 zero_le_one (2 * t.1)
-  let dn : I → I := fun t => Set.projIcc 0 1 zero_le_one (2 - 2 * t.1)
-  let γ : I → S := fun t => if t.1 ≤ 1 / 2 then (f₁ (up t)).1 else (f₂ (dn t)).1
-  have hup : ∀ t : I, t.1 ≤ 1 / 2 → (up t).1 = 2 * t.1 := fun t ht => by
+  let up : I → I := fun t => Set.projIcc 0 1 zero_le_one (2 * t.val)
+  let dn : I → I := fun t => Set.projIcc 0 1 zero_le_one (2 - 2 * t.val)
+  let γ : I → S := fun t => if t.val ≤ 1 / 2 then (f₁ (up t)).val else (f₂ (dn t)).val
+  have hup : ∀ t : I, t.val ≤ 1 / 2 → (up t).val = 2 * t.val := fun t ht => by
     simp only [up]
-    rw [Set.projIcc_of_mem zero_le_one ⟨by have := t.2.1; positivity, by linarith⟩]
-  have hdn : ∀ t : I, 1 / 2 ≤ t.1 → (dn t).1 = 2 - 2 * t.1 := fun t ht => by
+    rw [Set.projIcc_of_mem zero_le_one ⟨by have := t.property.1; positivity, by linarith⟩]
+  have hdn : ∀ t : I, 1 / 2 ≤ t.val → (dn t).val = 2 - 2 * t.val := fun t ht => by
     simp only [dn]
-    rw [Set.projIcc_of_mem zero_le_one ⟨by have := t.2.2; linarith, by linarith⟩]
+    rw [Set.projIcc_of_mem zero_le_one ⟨by have := t.property.2; linarith, by linarith⟩]
   have hγ : Continuous γ := by
-    refine Continuous.if_le ?_ ?_ continuous_subtype_val continuous_const ?_
-    · exact continuous_subtype_val.comp (f₁.continuous.comp (by fun_prop))
-    · exact continuous_subtype_val.comp (f₂.continuous.comp (by fun_prop))
+    refine Continuous.if_le ?_ ?_ continuous_subtypeVal continuous_const ?_
+    · exact continuous_subtypeVal.comp (f₁.continuous.comp (by fun_prop))
+    · exact continuous_subtypeVal.comp (f₂.continuous.comp (by fun_prop))
     · intro t ht
       have e₁ : up t = 1 := Subtype.ext (by rw [hup t ht.le]; rw [ht]; norm_num)
       have e₂ : dn t = 1 := Subtype.ext (by rw [hdn t ht.ge]; rw [ht]; norm_num)
       rw [e₁, e₂, b₁, b₂]
-  have hγ₀ : ∀ t : I, t.1 ≤ 1 / 2 → γ t = (f₁ (up t)).1 := fun t ht =>
+  have hγ₀ : ∀ t : I, t.val ≤ 1 / 2 → γ t = (f₁ (up t)).val := fun t ht =>
       by simp only [γ, ht, ite_true]
-  have hγ₁ : ∀ t : I, ¬ t.1 ≤ 1 / 2 → γ t = (f₂ (dn t)).1 := fun t ht => by
+  have hγ₁ : ∀ t : I, ¬ t.val ≤ 1 / 2 → γ t = (f₂ (dn t)).val := fun t ht => by
     simp only [γ, ht, ite_false]
-  have hup0 : ∀ t : I, t.1 ≤ 1 / 2 → up t = 0 → t = 0 := fun t ht h => by
+  have hup0 : ∀ t : I, t.val ≤ 1 / 2 → up t = 0 → t = 0 := fun t ht h => by
     have := congrArg Subtype.val h
     rw [hup t ht] at this
     exact Subtype.ext (by simpa using this)
-  have hup1 : ∀ t : I, t.1 ≤ 1 / 2 → up t = 1 → t.1 = 1 / 2 := fun t ht h => by
+  have hup1 : ∀ t : I, t.val ≤ 1 / 2 → up t = 1 → t.val = 1 / 2 := fun t ht h => by
     have := congrArg Subtype.val h
     rw [hup t ht] at this
-    have h' : 2 * t.1 = 1 := this
+    have h' : 2 * t.val = 1 := this
     linarith
-  have hdn0 : ∀ t : I, ¬ t.1 ≤ 1 / 2 → dn t = 0 → t = 1 := fun t ht h => by
+  have hdn0 : ∀ t : I, ¬ t.val ≤ 1 / 2 → dn t = 0 → t = 1 := fun t ht h => by
     have := congrArg Subtype.val h
     rw [hdn t (le_of_not_ge ht)] at this
-    have h' : 2 - 2 * t.1 = 0 := this
-    exact Subtype.ext (by change t.1 = 1; linarith)
-  have hdn1 : ∀ t : I, ¬ t.1 ≤ 1 / 2 → dn t ≠ 1 := fun t ht h => by
+    have h' : 2 - 2 * t.val = 0 := this
+    exact Subtype.ext (by change t.val = 1; linarith)
+  have hdn1 : ∀ t : I, ¬ t.val ≤ 1 / 2 → dn t ≠ 1 := fun t ht h => by
     have := congrArg Subtype.val h
     rw [hdn t (le_of_not_ge ht)] at this
-    have h' : 2 - 2 * t.1 = 1 := this
+    have h' : 2 - 2 * t.val = 1 := this
     exact ht (by linarith)
-  have cross : ∀ s t : I, s.1 ≤ 1 / 2 → ¬ t.1 ≤ 1 / 2 → γ s = γ t → s = 0 ∧ t = 1 := by
+  have cross : ∀ s t : I, s.val ≤ 1 / 2 → ¬ t.val ≤ 1 / 2 → γ s = γ t → s = 0 ∧ t = 1 := by
     intro s t hs ht h
     rw [hγ₀ s hs, hγ₁ t ht] at h
-    have hmem : (f₁ (up s)).1 ∈ L₁ ∩ L₂ := ⟨(f₁ _).2, h ▸ (f₂ _).2⟩
+    have hmem : (f₁ (up s)).val ∈ L₁ ∩ L₂ := ⟨(f₁ _).property, h ▸ (f₂ _).property⟩
     rcases hcap hmem with h' | h'
     · have e₁ : up s = 0 := f₁.injective (Subtype.ext (h'.trans a₁.symm))
       have e₂ : dn t = 0 := f₂.injective (Subtype.ext ((h.symm.trans h').trans a₂.symm))
@@ -209,7 +209,7 @@ theorem isOArc_union [T2Space S] {L₁ L₂ : Set S} {a b : S} (h₁ : IsLineWit
       exact absurd e₂ (hdn1 t ht)
   have hinj : ∀ s t : I, γ s = γ t → s = t ∨ (s = 0 ∧ t = 1) ∨ (s = 1 ∧ t = 0) := by
     intro s t h
-    by_cases hs : s.1 ≤ 1 / 2 <;> by_cases ht : t.1 ≤ 1 / 2
+    by_cases hs : s.val ≤ 1 / 2 <;> by_cases ht : t.val ≤ 1 / 2
     · rw [hγ₀ s hs, hγ₀ t ht] at h
       have e : up s = up t := f₁.injective (Subtype.ext h)
       have := congrArg Subtype.val e
@@ -256,21 +256,23 @@ theorem isOArc_union [T2Space S] {L₁ L₂ : Set S} {a b : S} (h₁ : IsLineWit
     have hγr : range γ = L₁ ∪ L₂ := by
       apply subset_antisymm
       · rintro _ ⟨t, rfl⟩
-        by_cases ht : t.1 ≤ 1 / 2
+        by_cases ht : t.val ≤ 1 / 2
         · rw [hγ₀ t ht]
-          exact Or.inl (f₁ _).2
+          exact Or.inl (f₁ _).property
         · rw [hγ₁ t ht]
-          exact Or.inr (f₂ _).2
+          exact Or.inr (f₂ _).property
       · rintro x (hx | hx)
         · obtain ⟨u, hu⟩ := f₁.surjective ⟨x, hx⟩
-          let t : I := ⟨u.1 / 2, by have := u.2.1; positivity, by have := u.2.2; linarith⟩
-          have ht : t.1 ≤ 1 / 2 := by
-            change u.1 / 2 ≤ 1 / 2
-            have := u.2.2
+          let t : I := ⟨u.val / 2,
+            by have := u.property.1; positivity,
+            by have := u.property.2; linarith⟩
+          have ht : t.val ≤ 1 / 2 := by
+            change u.val / 2 ≤ 1 / 2
+            have := u.property.2
             linarith
           have e : up t = u := Subtype.ext (by
             rw [hup t ht]
-            change 2 * (u.1 / 2) = u.1
+            change 2 * (u.val / 2) = u.val
             ring)
           exact ⟨t, by rw [hγ₀ t ht, e, hu]⟩
         · obtain ⟨u, hu⟩ := f₂.surjective ⟨x, hx⟩
@@ -280,18 +282,20 @@ theorem isOArc_union [T2Space S] {L₁ L₂ : Set S} {a b : S} (h₁ : IsLineWit
               have := congrArg Subtype.val hu
               exact this.symm.trans b₂
             let t : I := ⟨1 / 2, by norm_num, by norm_num⟩
-            have ht : t.1 ≤ 1 / 2 := le_rfl
+            have ht : t.val ≤ 1 / 2 := le_rfl
             have e : up t = 1 := Subtype.ext
                 (by rw [hup t ht]; change (2 : ℝ) * (1 / 2) = 1; norm_num)
             exact ⟨t, by rw [hγ₀ t ht, e, b₁, hxb]⟩
-          · have hu' : u.1 < 1 := lt_of_le_of_ne u.2.2 fun h => hu1 (Subtype.ext h)
-            let t : I := ⟨1 - u.1 / 2, by have := u.2.2; linarith, by have := u.2.1; linarith⟩
-            have ht : ¬ t.1 ≤ 1 / 2 := by
-              change ¬ 1 - u.1 / 2 ≤ 1 / 2
+          · have hu' : u.val < 1 := lt_of_le_of_ne u.property.2 fun h => hu1 (Subtype.ext h)
+            let t : I := ⟨1 - u.val / 2,
+              by have := u.property.2; linarith,
+              by have := u.property.1; linarith⟩
+            have ht : ¬ t.val ≤ 1 / 2 := by
+              change ¬ 1 - u.val / 2 ≤ 1 / 2
               linarith
             have e : dn t = u := Subtype.ext (by
               rw [hdn t (le_of_not_ge ht)]
-              change 2 - 2 * (1 - u.1 / 2) = u.1
+              change 2 - 2 * (1 - u.val / 2) = u.val
               ring)
             exact ⟨t, by rw [hγ₁ t ht, e, hu]⟩
     rw [← hγr, ← hGq, range_comp, hqs.range_eq, image_univ]
@@ -305,14 +309,14 @@ theorem exists_disc_in_openDisc [T2Space S] {r J : Set S} (hr : IsOpenDisc r) (h
   obtain ⟨-, ⟨φ⟩⟩ := hr
   have hJc : IsCompact J := by
     obtain ⟨f⟩ := hJ
-    have : J = range fun x : Circle => (f x).1 := by
+    have : J = range fun x : Circle => (f x).val := by
       ext y
       constructor
       · intro hy
         obtain ⟨x, hx⟩ := f.surjective ⟨y, hy⟩
         exact ⟨x, by simp [hx]⟩
       · rintro ⟨x, rfl⟩
-        exact (f x).2
+        exact (f x).property
     rw [this]
     exact isCompact_range (by fun_prop)
   -- The points of the plane that correspond to `J` lie in a smaller closed disc.
@@ -326,7 +330,7 @@ theorem exists_disc_in_openDisc [T2Space S] {r J : Set S} (hr : IsOpenDisc r) (h
     · obtain ⟨x₀, hx₀, hmax⟩ := hT'.exists_isMaxOn hne
         (f := fun x : OpenUnitDisc => ‖(x : EuclideanPlane)‖) (by fun_prop)
       have hn : ‖(x₀ : EuclideanPlane)‖ < 1 := by
-        have := x₀.2
+        have := x₀.property
         simpa [OpenUnitDisc] using this
       refine ⟨(‖(x₀ : EuclideanPlane)‖ + 1) / 2, by positivity, by linarith, fun x hx => ?_⟩
       have := hmax hx
@@ -338,20 +342,20 @@ theorem exists_disc_in_openDisc [T2Space S] {r J : Set S} (hr : IsOpenDisc r) (h
   have hin : ∀ x : ClosedUnitDisc, ρ • (x : EuclideanPlane) ∈ OpenUnitDisc := by
     intro x
     have hx : ‖(x : EuclideanPlane)‖ ≤ 1 := by
-      have := x.2
+      have := x.property
       simpa [ClosedUnitDisc] using this
     have : ‖ρ • (x : EuclideanPlane)‖ < 1 := by
       rw [norm_smul, Real.norm_of_nonneg h0.le]
       nlinarith
     simpa [OpenUnitDisc] using this
-  let m : ClosedUnitDisc → S := fun x => (φ ⟨ρ • x.1, hin x⟩).1
+  let m : ClosedUnitDisc → S := fun x => (φ ⟨ρ • x.val, hin x⟩).val
   have hmc : Continuous m := by
-    refine continuous_subtype_val.comp (φ.continuous.comp ?_)
+    refine continuous_subtypeVal.comp (φ.continuous.comp ?_)
     exact Continuous.subtype_mk (by fun_prop) _
   have hmi : Function.Injective m := by
     intro x y hxy
     have h₁ := φ.injective (Subtype.ext hxy)
-    have h₂ : ρ • x.1 = ρ • y.1 := congrArg Subtype.val h₁
+    have h₂ : ρ • x.val = ρ • y.val := congrArg Subtype.val h₁
     exact Subtype.ext (smul_right_injective _ h0.ne' h₂)
   have : CompactSpace ClosedUnitDisc := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
   have hemb := hmc.isClosedEmbedding hmi
@@ -369,11 +373,11 @@ theorem exists_disc_in_openDisc [T2Space S] {r J : Set S} (hr : IsOpenDisc r) (h
     refine ⟨⟨_, hmem⟩, ?_⟩
     have heq : (⟨ρ • (ρ⁻¹ • (z : EuclideanPlane)), hin ⟨_, hmem⟩⟩ : OpenUnitDisc) = z :=
       Subtype.ext (smul_inv_smul₀ h0.ne' _)
-    change (φ _).1 = y
+    change (φ _).val = y
     rw [heq, hz, φ.apply_symm_apply]
   obtain ⟨Δ, ⟨hsubΔ, hd, hb, -⟩, -⟩ := disc_oArc (range m) J hD hJD hJ
   refine ⟨Δ, hsubΔ.trans ?_, hd, hb⟩
   rintro _ ⟨x, rfl⟩
-  exact (φ _).2
+  exact (φ _).property
 
 end PaperLib.GraphMinor.GM11

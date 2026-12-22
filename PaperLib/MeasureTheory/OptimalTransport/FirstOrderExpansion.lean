@@ -26,7 +26,8 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.BenamouBrenier
 
@@ -61,6 +62,12 @@ absolutely continuous curves in `TauCeti.WassersteinSpace 2 E`:
   `MeasureTheory.exists_seq_contDiff_hasCompactSupport_dense_gradient`
 * `MeasureTheory.edist_le_lintegral_eLpNorm_of_isContinuityEquation`
 * `MeasureTheory.ae_metricDerivative_le_eLpNorm_of_isContinuityEquation`
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +191,7 @@ theorem exists_seq_contDiff_hasCompactSupport_dense_fderiv
   have hφK : tsupport φ ⊆ K R := hr.trans <| closedBall_subset_closedBall <| by
     have : r ≤ (R : ℝ) := (le_max_left r 0).trans (Nat.le_ceil _)
     linarith
-  let φK : C(K R, ℝ) := ⟨fun x ↦ φ x.1, hφ.continuous.comp continuous_subtype_val⟩
+  let φK : C(K R, ℝ) := ⟨fun x ↦ φ x.val, hφ.continuous.comp continuous_subtypeVal⟩
   have hφ_ext : ext R φK = φ := by
     ext x
     by_cases hx : x ∈ K R

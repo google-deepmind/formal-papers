@@ -49,6 +49,12 @@ tangent-space characterization, and open-interval extensions live in
   curves.
 - `MeasureTheory.ae_integral_fderiv_eq_of_isContinuityEquation`: two velocity fields driving the
   same continuity equation share the same spatial divergence almost everywhere in time.
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +269,7 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
 private theorem measurable_toMeasure_iff {μ : ℝ → TauCeti.WassersteinSpace 2 E} :
     Measurable (fun t ↦ ((μ t : ProbabilityMeasure E) : Measure E)) ↔ Measurable μ := by
   refine ⟨fun h ↦ ?_, fun h ↦
-    measurable_subtype_coe.comp (TauCeti.WassersteinSpace.measurable_toProbabilityMeasure.comp h)⟩
+    measurable_subtypeVal.comp (TauCeti.WassersteinSpace.measurable_toProbabilityMeasure.comp h)⟩
   have hmk : Measurable fun t ↦ TauCeti.WassersteinSpace.mk (p := 2) (μ t : ProbabilityMeasure E)
       (TauCeti.WassersteinSpace.hasFiniteMoment (μ t)) :=
     TauCeti.WassersteinSpace.measurable_mk h.subtype_mk fun t ↦
@@ -415,8 +421,9 @@ theorem exists_tangentVelocity_of_curveAction_ne_top
   have _ : IsFiniteMeasure (volume.restrict (Ioo a b)) := ⟨by simp⟩
   have _ : IsFiniteMeasure μst := ⟨by rw [Measure.compProd_apply MeasurableSet.univ]; simp [κ]⟩
   have hV₀_memLp : MemLp (uncurry v₀) 2 μst := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-      hc₀.measurable_velocity.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
+        hc₀.measurable_velocity.aestronglyMeasurable]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
     rw [ENNReal.toReal_ofNat,
       Measure.lintegral_compProd (hc₀.measurable_velocity.eNorm.pow_const 2)]
@@ -614,7 +621,8 @@ theorem exists_tangentVelocity_of_curveAction_ne_top
       MemWassersteinTangentSpace ((μ t : ProbabilityMeasure E) : Measure E) (v t) := by
     filter_upwards [(ae_lt_top' (AEMeasurable.tsum herr_meas) htsum_lt_top.ne).mono fun _ h ↦ h.ne,
       hae_fin] with t ht_tsum ht_fin
-    have hw : MemLp (v t) 2 ((μ t : ProbabilityMeasure E) : Measure E) := ht_fin
+    have hw : MemLp (v t) 2 ((μ t : ProbabilityMeasure E) : Measure E) :=
+      (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 ht_fin
     refine ⟨hw, ?_⟩
     have hslice_cd (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (fun y ↦ ψ n (t, y)) :=
       (hψ_cd n).comp (contDiff_const.prodMk contDiff_id)

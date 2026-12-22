@@ -5,6 +5,10 @@ public import PaperLib.Computability.Complexity.EdmondsMatching.Augment
 public import PaperLib.Computability.Complexity.EdmondsMatching.Shrink
 public import PaperLib.Computability.Complexity.EdmondsMatching.DualStep
 import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Set
 
 /-!
 # Edmonds' Maximum Weight Matching Algorithm: Correctness and Termination

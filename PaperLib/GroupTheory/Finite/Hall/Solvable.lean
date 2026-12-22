@@ -4,6 +4,7 @@ public import PaperLib.GroupTheory.Finite.Hall.Basic
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import TauCeti.GroupTheory.Complement.Local
 import TauCeti.GroupTheory.Index.Basic
@@ -11,19 +12,23 @@ import TauCeti.GroupTheory.Index.Basic
 /-!
 # Philip Hall's Solvable Theorems, Nilpotent Decompositions, and Witnesses
 
-Philip Hall's existence, dominance, conjugacy, and $\pi$-core theorems for finite solvable groups,
-canonical internal direct-product decompositions of finite nilpotent groups, and concrete
-separation witnesses on $\mathrm{Sym}(3)$ and $A_5$.
+Philip Hall's existence, dominance, conjugacy, complementation, and $\pi$-core theorems for finite
+solvable groups, canonical internal direct-product decompositions of finite nilpotent groups, and
+concrete separation witnesses on $\mathrm{Sym}(3)$, $\mathrm{Sym}(4)$, and $A_5$.
 
 ## Main declarations
 
 - `Group.IsSolvable.exists_isHallPiSubgroup`: Philip Hall's existence theorem for Hall
   $\pi$-subgroups in finite solvable groups.
 - `Subgroup.IsHallPiSubgroup.exists_conj_le_of_isPiGroup`: Philip Hall's dominance theorem
-  embedding any $\pi$-subgroup into a conjugate of a given Hall $\pi$-subgroup in a finite solvable
-  group.
+  embedding a conjugate of any $\pi$-subgroup into a given Hall $\pi$-subgroup in a finite
+  solvable group.
+- `Subgroup.IsHallPiSubgroup.exists_le_conj_of_isPiGroup`: right-conjugate form of Philip Hall's
+  dominance theorem.
 - `Subgroup.IsHallPiSubgroup.exists_conj_eq`: Philip Hall's conjugacy theorem for Hall
   $\pi$-subgroups in finite solvable groups.
+- `Group.IsSolvable.exists_isHallPiSubgroup_isComplement'`: Philip Hall's complementation theorem
+  producing complementary Hall $\pi$- and $\pi^c$-subgroups in any finite solvable group.
 - `Subgroup.IsHallPiSubgroup.normalCore_eq_piCore`: in a finite solvable group, the normal core of
   any Hall $\pi$-subgroup equals $O_\pi(G)$.
 - `Subgroup.piCoreProdComplMulEquiv`: canonical internal direct-product decomposition
@@ -32,7 +37,7 @@ separation witnesses on $\mathrm{Sym}(3)$ and $A_5$.
   $\{3, 5\}$-subgroup.
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise IsMulCommutative
 
@@ -97,7 +102,7 @@ private theorem exists_minimal_normal_isPGroup {G : Type*} [Group G] [Finite G] 
     (hNmin (P.map N.subtype) hPmap_norm (Subgroup.map_subtype_le P)).resolve_left hPne
   have hNP : IsPGroup p N := by
     intro x
-    have hx : (x : G) ∈ P.map N.subtype := by rw [hPeq]; exact x.2
+    have hx : (x : G) ∈ P.map N.subtype := by rw [hPeq]; exact x.property
     obtain ⟨y, hyP, hyx⟩ := Subgroup.mem_map.mp hx
     have hy : y = x := Subtype.ext hyx
     exact hy ▸ hyP
@@ -140,7 +145,7 @@ theorem Group.IsSolvable.exists_isHallPiSubgroup {G : Type u} [Group G] [Finite 
         have hNM_equiv : N_M ≃* N := Subgroup.subgroupOfEquivOfLe hNM_le
         have hNM_norm : N_M.Normal := Subgroup.normal_subgroupOf
         have hquot_equiv : (M ⧸ N_M) ≃* Q := by
-          let f : M →* Q := (q.domRestrict M).codRestrict Q fun x ↦ x.2
+          let f : M →* Q := (q.domRestrict M).codRestrict Q fun x ↦ x.property
           have hf_surj : Function.Surjective f := by
             rintro ⟨y, hy⟩
             obtain ⟨x, rfl⟩ := hq_surj y
@@ -148,9 +153,9 @@ theorem Group.IsSolvable.exists_isHallPiSubgroup {G : Type u} [Group G] [Finite 
           have hker : f.ker = N_M := by
             ext x
             rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
-            change (⟨q x.1, x.2⟩ : Q) = 1 ↔ x.1 ∈ N
+            change (⟨q x.val, x.property⟩ : Q) = 1 ↔ x.val ∈ N
             rw [Subtype.ext_iff]
-            exact QuotientGroup.eq_one_iff x.1
+            exact QuotientGroup.eq_one_iff x.val
           exact (QuotientGroup.quotientMulEquivOfEq hker.symm).trans
             (QuotientGroup.quotientKerEquivOfSurjective f hf_surj)
         have hNM_idx : N_M.index = Nat.card Q := by
@@ -302,6 +307,20 @@ theorem IsHallPiSubgroup.exists_conj_le_of_isPiGroup {G : Type u} [Group G] [Fin
       have hx1 : x = 1 := Subsingleton.elim x 1
       exact hx1 ▸ H'.one_mem
 
+/-- **Philip Hall's Dominance Theorem (Right Conjugate Form)**: in a finite solvable group $G$,
+every $\pi$-subgroup $K \le G$ is contained in a $G$-conjugate $g H g^{-1}$ of any Hall
+$\pi$-subgroup $H \le G$. -/
+theorem IsHallPiSubgroup.exists_le_conj_of_isPiGroup {G : Type*} [Group G] [Finite G]
+    [Group.IsSolvable G] {π : Set ℕ} {H K : Subgroup G}
+    (hH : H.IsHallPiSubgroup π) (hK : IsPiGroup π K) :
+    ∃ g : G, K ≤ MulAut.conj g • H := by
+  obtain ⟨g, hg⟩ := hH.exists_conj_le_of_isPiGroup hK
+  refine ⟨g⁻¹, fun x hx ↦ ?_⟩
+  have hmem : MulAut.conj g⁻¹ • (MulAut.conj g • x) ∈ MulAut.conj g⁻¹ • H :=
+    Subgroup.smul_mem_pointwise_smul (MulAut.conj g • x) (MulAut.conj g⁻¹) H
+      (hg (Subgroup.smul_mem_pointwise_smul x (MulAut.conj g) K hx))
+  rwa [← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul] at hmem
+
 /-- **Philip Hall's Conjugacy Theorem**: any two Hall $\pi$-subgroups of a finite solvable group $G$
 are conjugate in $G$. -/
 theorem IsHallPiSubgroup.exists_conj_eq {G : Type*} [Group G] [Finite G] [Group.IsSolvable G]
@@ -322,7 +341,33 @@ theorem IsHallPiSubgroup.normalCore_eq_piCore {G : Type*} [Group G] [Finite G] [
     obtain ⟨g, hgle⟩ := hH.exists_conj_le_of_isPiGroup (isPiGroup_piCore π G)
     rwa [Subgroup.Normal.conj_smul_eq_self g (piCore π G)] at hgle
 
+private lemma natCard_mul_compl_of_isHallPiSubgroup {π : Set ℕ} {G : Type*} [Group G] [Finite G]
+    {H K : Subgroup G} (hH : H.IsHallPiSubgroup π) (hK : K.IsHallPiSubgroup πᶜ) :
+    Nat.card H * Nat.card K = Nat.card G := by
+  classical
+  have hcardG : Nat.card G ≠ 0 := Nat.card_pos.ne'
+  rw [hH.natCard_eq_prod, hK.natCard_eq_prod]
+  have hcompl :
+      (Nat.card G).primeFactors.filter (· ∈ πᶜ) =
+        (Nat.card G).primeFactors.filter (fun p ↦ p ∉ π) := by
+    ext p
+    simp
+  rw [hcompl, Finset.prod_filter_mul_prod_filter_not]
+  exact (Nat.prod_primeFactors_pow_factorization hcardG).symm
+
 end Subgroup
+
+/-- **Philip Hall's Complementation Theorem**: every finite solvable group $G$ admits a Hall
+$\pi$-subgroup $H$ and a Hall $\pi^c$-subgroup $K$ such that $H$ and $K$ are complements in $G$. -/
+theorem Group.IsSolvable.exists_isHallPiSubgroup_isComplement' {G : Type*} [Group G]
+    [Finite G] [Group.IsSolvable G] (π : Set ℕ) :
+    ∃ H K : Subgroup G,
+      H.IsHallPiSubgroup π ∧ K.IsHallPiSubgroup πᶜ ∧ H.IsComplement' K := by
+  obtain ⟨H, hH⟩ := Group.IsSolvable.exists_isHallPiSubgroup (G := G) π
+  obtain ⟨K, hK⟩ := Group.IsSolvable.exists_isHallPiSubgroup (G := G) πᶜ
+  exact ⟨H, K, hH, hK, Subgroup.isComplement'_of_card_mul_and_disjoint
+    (Subgroup.natCard_mul_compl_of_isHallPiSubgroup hH hK)
+    (IsPiGroup.disjoint_of_disjoint disjoint_compl_right hH.1 hK.1)⟩
 
 end HallSolvable
 
@@ -341,20 +386,6 @@ private lemma orderOf_coprime_of_isPiGroup_disjoint {π σ : Set ℕ} {G : Type*
   have hpx : p ∈ π := (hx ⟨x, Subgroup.mem_zpowers x⟩).2 p hp (by rwa [Subgroup.orderOf_mk])
   have hpy : p ∈ σ := (hy ⟨y, Subgroup.mem_zpowers y⟩).2 p hp (by rwa [Subgroup.orderOf_mk])
   exact Set.disjoint_left.mp hdisj hpx hpy
-
-private lemma natCard_mul_compl_of_isHallPiSubgroup {π : Set ℕ} {G : Type*} [Group G] [Finite G]
-    {H K : Subgroup G} (hH : H.IsHallPiSubgroup π) (hK : K.IsHallPiSubgroup πᶜ) :
-    Nat.card H * Nat.card K = Nat.card G := by
-  classical
-  have hcardG : Nat.card G ≠ 0 := Nat.card_pos.ne'
-  rw [hH.natCard_eq_prod, hK.natCard_eq_prod]
-  have hcompl :
-      (Nat.card G).primeFactors.filter (· ∈ πᶜ) =
-        (Nat.card G).primeFactors.filter (fun p ↦ p ∉ π) := by
-    ext p
-    simp
-  rw [hcompl, Finset.prod_filter_mul_prod_filter_not]
-  exact (Nat.prod_primeFactors_pow_factorization hcardG).symm
 
 variable {π : Set ℕ} {G : Type*} [Group G] [Finite G] [Group.IsNilpotent G]
 
@@ -435,7 +466,7 @@ theorem isComplement'_piCore_piCore_compl_of_isNilpotent :
 variable (π G) in
 /-- Canonical internal direct-product decomposition $O_\pi(G) \times O_{\pi^c}(G) \simeq_* G$ of a
 finite nilpotent group $G$. -/
-noncomputable def piCoreProdComplMulEquiv :
+@[expose] noncomputable def piCoreProdComplMulEquiv :
     (↥(piCore π G) × ↥(piCore πᶜ G)) ≃* G :=
   { (isComplement'_piCore_piCore_compl_of_isNilpotent π G).equiv.symm with
     map_mul' := by
@@ -444,7 +475,7 @@ noncomputable def piCoreProdComplMulEquiv :
       have hcomm : Commute (n₂ : G) (k₁ : G) :=
         Subgroup.commute_of_normal_of_disjoint (piCore π G) (piCore πᶜ G) inferInstance
           inferInstance (isComplement'_piCore_piCore_compl_of_isNilpotent π G).disjoint
-          n₂ k₁ n₂.2 k₁.2
+          n₂ k₁ n₂.property k₁.property
       rw [mul_assoc (n₁ : G), ← mul_assoc (n₂ : G), hcomm.eq, mul_assoc (k₁ : G), mul_assoc] }
 
 variable (π) in
@@ -592,6 +623,77 @@ theorem piCore_two_perm_fin_three_eq_bot :
     refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr hg2) ?_
     rw [hcard_z, Nat.card_zpowers, Equiv.Perm.IsSwap.orderOf ⟨1, 2, by decide, rfl⟩]
   exact zpowers_swap_zero_one_ne_zpowers_swap_one_two_fin_three (heq1.symm.trans heq2)
+
+/-- In $\mathrm{Sym}(3)$, the alternating subgroup $A_3$ is a Hall $\{3\}$-subgroup. -/
+theorem isHallPiSubgroup_three_alternatingGroup_fin_three :
+    (alternatingGroup (Fin 3)).IsHallPiSubgroup ({3} : Set ℕ) := by
+  have hcardS3 : Nat.card (Equiv.Perm (Fin 3)) = 6 := by
+    rw [Nat.card_perm]
+    simp [Nat.factorial]
+  have hcardA3 : Nat.card (alternatingGroup (Fin 3)) = 3 := by
+    rw [nat_card_alternatingGroup]
+    simp [Nat.factorial]
+  have hindA3 : (alternatingGroup (Fin 3)).index = 2 := by
+    have hm := (alternatingGroup (Fin 3)).card_mul_index
+    rw [hcardA3, hcardS3] at hm
+    omega
+  rw [isHallPiSubgroup_iff_of_finite]
+  refine ⟨isPiGroup_iff_prime_dvd_card.mpr fun p hp hdvd ↦ ?_, fun p _ hp3 ↦ ?_⟩
+  · rw [hcardA3] at hdvd
+    exact Set.mem_singleton_iff.mpr ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp hdvd)
+  · rw [Set.mem_singleton_iff.mp hp3, hindA3]
+    decide
+
+/-- In $\mathrm{Sym}(4)$, there exists a Hall $\{2\}$-subgroup of order $8$ and index $3$. -/
+theorem exists_isHallPiSubgroup_two_card_eight_perm_fin_four :
+    ∃ H₂ : Subgroup (Equiv.Perm (Fin 4)),
+      H₂.IsHallPiSubgroup ({2} : Set ℕ) ∧ Nat.card H₂ = 8 ∧ H₂.index = 3 := by
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have hcard_S4 : Nat.card (Equiv.Perm (Fin 4)) = 24 := by
+    rw [Nat.card_perm]
+    simp [Nat.factorial]
+  have hfac2 : (Nat.card (Equiv.Perm (Fin 4))).factorization 2 = 3 := by
+    have h24 : (24 : ℕ) = 2 ^ 3 * 3 := by norm_num
+    rw [hcard_S4, h24, Nat.factorization_mul (by decide) (by decide),
+      Nat.factorization_pow, FunLike.coe_add, Pi.add_apply, smul_apply,
+      smul_eq_mul, Nat.Prime.factorization_self Nat.prime_two,
+      Nat.Prime.factorization Nat.prime_three]
+    simp
+  let P₂ : Sylow 2 (Equiv.Perm (Fin 4)) := Classical.arbitrary _
+  have hP₂_card : Nat.card (P₂ : Subgroup (Equiv.Perm (Fin 4))) = 8 := by
+    rw [Sylow.card_eq_multiplicity, hfac2]
+    norm_num
+  have hP₂_idx : (P₂ : Subgroup (Equiv.Perm (Fin 4))).index = 3 := by
+    have hm := P₂.toSubgroup.card_mul_index
+    rw [hP₂_card, hcard_S4] at hm
+    omega
+  exact ⟨P₂, (isHallPiSubgroup_singleton_iff (p := 2)).mpr ⟨P₂, rfl⟩, hP₂_card, hP₂_idx⟩
+
+/-- In $\mathrm{Sym}(4)$, the $3$-cycle subgroup $\langle (0\ 1\ 2) \rangle$ is a Hall
+$\{3\}$-subgroup. -/
+theorem isHallPiSubgroup_three_zpowers_perm_fin_four :
+    (Subgroup.zpowers (Equiv.swap (0 : Fin 4) 1 * Equiv.swap 1 2)).IsHallPiSubgroup
+      ({3} : Set ℕ) := by
+  have hcard_S4 : Nat.card (Equiv.Perm (Fin 4)) = 24 := by
+    rw [Nat.card_perm]
+    simp [Nat.factorial]
+  let g : Equiv.Perm (Fin 4) := Equiv.swap 0 1 * Equiv.swap 1 2
+  have hg3 : g ^ 3 = 1 := by decide
+  have hg1 : g ≠ 1 := by decide
+  have hord : orderOf g = 3 :=
+    ((Nat.dvd_prime Nat.prime_three).mp (orderOf_dvd_iff_pow_eq_one.mpr hg3)).resolve_left
+      (mt orderOf_eq_one_iff.mp hg1)
+  have hcard_z : Nat.card (Subgroup.zpowers g) = 3 := by rw [Nat.card_zpowers, hord]
+  have hind : (Subgroup.zpowers g).index = 8 := by
+    have hm := (Subgroup.zpowers g).card_mul_index
+    rw [hcard_z, hcard_S4] at hm
+    omega
+  rw [isHallPiSubgroup_iff_of_finite]
+  refine ⟨isPiGroup_iff_prime_dvd_card.mpr fun p hp hdvd ↦ ?_, fun p _ hp3 ↦ ?_⟩
+  · rw [hcard_z] at hdvd
+    exact Set.mem_singleton_iff.mpr ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp hdvd)
+  · rw [Set.mem_singleton_iff.mp hp3, hind]
+    decide
 
 end Witnesses
 

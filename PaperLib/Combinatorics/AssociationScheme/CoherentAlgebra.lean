@@ -47,6 +47,11 @@ strongly regular graphs, and a biregular two-fibre coherent rank lower bound.
   `exists_hasCoherentType`, `not_isStronglyRegularDesign_top_fin_two`,
   `not_hasCoherentType_top_fin_two`, `exists_not_isStronglyRegularDesign`,
   `exists_not_hasCoherentType`.
+
+## References
+
+* Gary Greaves, Jose Yip, *Graphs with three eigenvalues from group divisible designs*,
+  arXiv:2610.21724 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1237,7 +1242,7 @@ lemma exists_not_isCoherentAlgebra :
     Submodule.span ℝ {(1 : Matrix (Fin 2) (Fin 2) ℝ)}, not_isCoherentAlgebra_span_one_fin_two⟩
 
 private def srgDesignH : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j : Fin 4 ↦ if i.1 / 2 = j.1 / 2 then 1 else 0
+  Matrix.of fun i j : Fin 4 ↦ if i.val / 2 = j.val / 2 then 1 else 0
 
 private def srgDesignBasis : Fin 10 → Matrix (Fin 4 ⊕ Fin 4) (Fin 4 ⊕ Fin 4) ℝ
   | 0 => Matrix.fromBlocks 1 0 0 0
@@ -1257,7 +1262,7 @@ private lemma srgDesignBasis_isCoherentBasis :
     IsCoherentBasis (Submodule.span ℝ (Set.range srgDesignBasis)) srgDesignBasis where
   isZeroOne i := by
     have hH : IsZeroOneMatrix srgDesignH := fun x y ↦ by
-      by_cases h : x.1 / 2 = y.1 / 2 <;> simp [srgDesignH, h]
+      by_cases h : x.val / 2 = y.val / 2 <;> simp [srgDesignH, h]
     have hH1 : IsZeroOneMatrix (srgDesignH - 1) := hH.sub_of_imp IsZeroOneMatrix.one fun x y h ↦ by
       rw [Matrix.one_apply] at h; split_ifs at h with hxy
       · subst hxy; simp [srgDesignH]
@@ -1384,7 +1389,7 @@ lemma exists_isStronglyRegularDesign_fin4_sum_fin4 :
   have hf1 : fibreDiag f 1 = Matrix.fromBlocks 0 0 0 1 := by
     ext (x | x) (y | y) <;> simp [f, fibreDiag_apply, Matrix.one_apply]
   let blk : Fin 10 → Fin 2 × Fin 2 := fun i ↦
-    if i.1 < 3 then (0, 0) else if i.1 < 5 then (0, 1) else if i.1 < 7 then (1, 0) else (1, 1)
+    if i.val < 3 then (0, 0) else if i.val < 5 then (0, 1) else if i.val < 7 then (1, 0) else (1, 1)
   have hblk_fn : ∀ i : Fin 10,
       fibreDiag f (blk i).1 * srgDesignBasis i * fibreDiag f (blk i).2 = srgDesignBasis i :=
     fun i ↦ by fin_cases i <;> simp [blk, hf0, hf1, srgDesignBasis, Matrix.fromBlocks_multiply]

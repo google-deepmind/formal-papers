@@ -1,14 +1,17 @@
 module
 
+public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 public import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 import PaperLib.NumberTheory.ClassFieldHecke.SiegelQuadratic
 import PaperLib.NumberTheory.LFunctions.DirichletBlaschke
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Conductor
 
 /-!
@@ -50,6 +53,11 @@ This module proves in Lean with standard axioms:
   `DirichletCharacter.exists_even_primitive_LFunction_zero_eq_zero`,
   `DirichletCharacter.exists_odd_primitive_LFunction_neg_one_eq_zero`: trivial-zero witnesses at
   `s = 0` (`q = 5`) and `s = -1` (`q = 4`) showing `0 < s.re` cannot be omitted.
+
+## References
+
+* Jin Li, *Large Even Number Represent The Sum Of Odd Primes*, arXiv:1404.3296 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -61,105 +69,19 @@ namespace DirichletCharacter
 
 /-! ### Section 1: Deleted Euler Factors and Logarithmic-Derivative Comparisons -/
 
-private lemma logDeriv_finset_prod {ι : Type*} {S : Finset ι} {f : ι → ℂ → ℂ} {z : ℂ}
-    (hne : ∀ i ∈ S, f i z ≠ 0) (hd : ∀ i ∈ S, DifferentiableAt ℂ (f i) z) :
-    logDeriv (fun w ↦ ∏ i ∈ S, f i w) z = ∑ i ∈ S, logDeriv (f i) z := by
-  induction S using Finset.cons_induction with
-  | empty => simp [logDeriv_apply]
-  | cons a s has ih =>
-    have hfa : f a z ≠ 0 := hne a (mem_cons_self a s)
-    have hfs : (∏ i ∈ s, f i z) ≠ 0 :=
-      prod_ne_zero_iff.mpr fun i hi ↦ hne i (mem_cons_of_mem hi)
-    have hfn : (fun w ↦ ∏ i ∈ cons a s has, f i w) = f a * (fun w ↦ ∏ i ∈ s, f i w) := by
-      ext w; simp only [prod_cons, Pi.mul_apply]
-    rw [hfn, logDeriv_mul z hfa hfs (hd a (mem_cons_self a s))
-      (DifferentiableAt.fun_finsetProd fun i hi ↦ hd i (mem_cons_of_mem hi)),
-      ih (fun i hi ↦ hne i (mem_cons_of_mem hi)) (fun i hi ↦ hd i (mem_cons_of_mem hi)),
-      sum_cons]
-
-private lemma norm_logDeriv_single_euler_factor {p : ℕ} (hp : p.Prime) {w : ℂ} (hw : ‖w‖ ≤ 1)
-    {s : ℂ} (hs : 1 < s.re) :
-    1 - w * (p : ℂ) ^ (-s) ≠ 0 ∧
-      DifferentiableAt ℂ (fun z : ℂ ↦ 1 - w * (p : ℂ) ^ (-z)) s ∧
-      ‖logDeriv (fun z : ℂ ↦ 1 - w * (p : ℂ) ^ (-z)) s‖ ≤ Real.log p := by
-  have hp_two : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
-  have hp_pos : (0 : ℝ) < p := by linarith
-  have hp_ne : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have hcp_norm : ‖w * (p : ℂ) ^ (-s)‖ ≤ 1 / (p : ℝ) := by
-    rw [norm_mul, ← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos hp_pos,
-      neg_re, Real.rpow_neg hp_pos.le, one_div]
-    have hpow : (p : ℝ) ≤ (p : ℝ) ^ s.re := by
-      calc (p : ℝ) = (p : ℝ) ^ (1 : ℝ) := (Real.rpow_one _).symm
-        _ ≤ (p : ℝ) ^ s.re := Real.rpow_le_rpow_of_exponent_le (by linarith) hs.le
-    exact (mul_le_of_le_one_left (by positivity) hw).trans (inv_anti₀ hp_pos hpow)
-  have hden_lo : 1 - 1 / (p : ℝ) ≤ ‖1 - w * (p : ℂ) ^ (-s)‖ := by
-    have htri := norm_sub_norm_le (1 : ℂ) (w * (p : ℂ) ^ (-s))
-    rw [norm_one] at htri; linarith
-  have hden_pos : 0 < 1 - 1 / (p : ℝ) := by
-    have : 1 / (p : ℝ) < 1 := (div_lt_one hp_pos).mpr (by linarith)
-    linarith
-  have hne : 1 - w * (p : ℂ) ^ (-s) ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hden_lo; linarith
-  have hhd : HasDerivAt (fun z : ℂ ↦ 1 - w * (p : ℂ) ^ (-z))
-      (w * ((p : ℂ) ^ (-s) * Complex.log (p : ℂ))) s := by
-    have h1 : HasDerivAt (fun z : ℂ ↦ (p : ℂ) ^ (-z))
-        ((p : ℂ) ^ (-s) * Complex.log (p : ℂ) * (-1)) s :=
-      (hasDerivAt_id s).neg.const_cpow (Or.inl hp_ne)
-    simpa only [mul_neg, mul_one, neg_neg] using (h1.const_mul w).const_sub (1 : ℂ)
-  refine ⟨hne, hhd.differentiableAt, ?_⟩
-  rw [logDeriv_apply, hhd.deriv, ← mul_assoc, norm_div, norm_mul,
-    ← Complex.ofReal_natCast, ← Complex.ofReal_log hp_pos.le, Complex.norm_real,
-    Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (by linarith))]
-  have hnum : ‖w * ((p : ℝ) : ℂ) ^ (-s)‖ * Real.log p ≤ (1 / (p : ℝ)) * Real.log p :=
-    mul_le_mul_of_nonneg_right (by simpa only [Complex.ofReal_natCast] using hcp_norm)
-      (Real.log_nonneg (by linarith))
-  calc ‖w * ((p : ℝ) : ℂ) ^ (-s)‖ * Real.log p / ‖1 - w * ((p : ℝ) : ℂ) ^ (-s)‖
-      ≤ (1 / (p : ℝ)) * Real.log p / (1 - 1 / (p : ℝ)) :=
-        div_le_div₀ (by positivity) hnum hden_pos
-          (by simpa only [Complex.ofReal_natCast] using hden_lo)
-    _ = Real.log p / ((p : ℝ) - 1) := by
-        have hsub : (p : ℝ) - 1 ≠ 0 := by linarith
-        field_simp [hp_pos.ne', hsub]
-    _ ≤ Real.log p := div_le_self (Real.log_nonneg (by linarith)) (by linarith)
-
-private lemma norm_logDeriv_euler_prod_le {q : ℕ} (hq : 0 < q) {c : ℕ → ℂ}
-    (hc : ∀ p ∈ q.primeFactors, ‖c p‖ ≤ 1) {s : ℂ} (hs : 1 < s.re) :
-    (∏ p ∈ q.primeFactors, (1 - c p * (p : ℂ) ^ (-s))) ≠ 0 ∧
-      DifferentiableAt ℂ (fun z ↦ ∏ p ∈ q.primeFactors, (1 - c p * (p : ℂ) ^ (-z))) s ∧
-      ‖logDeriv (fun z ↦ ∏ p ∈ q.primeFactors, (1 - c p * (p : ℂ) ^ (-z))) s‖ ≤ Real.log q := by
-  have hfac := fun p (hp : p ∈ q.primeFactors) ↦
-    norm_logDeriv_single_euler_factor (Nat.prime_of_mem_primeFactors hp) (hc p hp) hs
-  refine ⟨prod_ne_zero_iff.mpr fun p hp ↦ (hfac p hp).1,
-    DifferentiableAt.fun_finsetProd fun p hp ↦ (hfac p hp).2.1, ?_⟩
-  rw [logDeriv_finset_prod (fun p hp ↦ (hfac p hp).1) (fun p hp ↦ (hfac p hp).2.1)]
-  have hsum_le : ∑ p ∈ q.primeFactors, Real.log p ≤ Real.log q := by
-    rw [← Real.log_prod (fun p hp ↦
-      Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero), ← Nat.cast_prod]
-    exact Real.log_le_log
-      (by exact_mod_cast prod_pos fun p hp ↦ (Nat.prime_of_mem_primeFactors hp).pos)
-      (by exact_mod_cast Nat.le_of_dvd hq (Nat.prod_primeFactors_dvd q))
-  exact (norm_sum_le _ _).trans ((sum_le_sum fun p hp ↦ (hfac p hp).2.2).trans hsum_le)
-
 /-- For any modulus `q ≥ 2`, character `χ : DirichletCharacter ℂ q` with `χ ^ 2 = 1`, and
 `s : ℂ` with `1 < s.re`, `-Re(logDeriv (χ ^ 2).LFunction s)` exceeds
 `-Re(logDeriv riemannZeta s)` by at most `2 * Real.log q`. -/
 theorem neg_re_logDeriv_sq_eq_one_le_log {q : ℕ} [NeZero q] (hq : 2 ≤ q)
     {χ : DirichletCharacter ℂ q} (hsq : χ ^ 2 = 1) {s : ℂ} (hs : 1 < s.re) :
     -(logDeriv (χ ^ 2).LFunction s).re ≤ -(logDeriv riemannZeta s).re + 2 * Real.log q := by
-  have hq_pos : 0 < q := by omega
   have hlog_nn : 0 ≤ Real.log q := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ q))
-  have hs1 : s ≠ 1 := fun h ↦ by simp [h] at hs
-  set E : ℂ → ℂ := fun z ↦ ∏ p ∈ q.primeFactors, (1 - (1 : ℂ) * (p : ℂ) ^ (-z))
-  have heq : (χ ^ 2).LFunction =ᶠ[𝓝 s] fun z ↦ E z * riemannZeta z := by
-    filter_upwards [(isOpen_compl_singleton (x := (1 : ℂ))).mem_nhds hs1] with z hz
-    rw [hsq]; simpa only [E, one_mul] using LFunctionTrivChar_eq_mul_riemannZeta (N := q) hz
-  have hld_eq : logDeriv (χ ^ 2).LFunction s = logDeriv (E * riemannZeta) s := by
-    rw [logDeriv_apply, logDeriv_apply, heq.deriv_eq, heq.eq_of_nhds]; rfl
-  obtain ⟨hE_ne, hE_diff, hE_bd⟩ :=
-    norm_logDeriv_euler_prod_le hq_pos (c := fun _ ↦ 1) (fun _ _ ↦ by simp) hs
-  rw [hld_eq, logDeriv_mul s hE_ne (riemannZeta_ne_zero_of_one_le_re hs.le) hE_diff
-    (differentiableAt_riemannZeta hs1), add_re]
-  have hre_E : -(logDeriv E s).re ≤ Real.log q :=
-    (neg_re _ ▸ Complex.re_le_norm _).trans ((norm_neg _).le.trans hE_bd)
+  have hbd : ‖logDeriv (χ ^ 2).LFunction s - logDeriv riemannZeta s‖ ≤ Real.log q := by
+    rw [hsq]
+    exact TauCeti.norm_logDeriv_LFunctionTrivChar_sub_logDeriv_riemannZeta_le hs.le
+  have hre : -(logDeriv (χ ^ 2).LFunction s - logDeriv riemannZeta s).re ≤ Real.log q :=
+    (neg_re _ ▸ Complex.re_le_norm _).trans ((norm_neg _).le.trans hbd)
+  rw [sub_re] at hre
   linarith
 
 /-- For any nonprincipal Dirichlet character `ψ` modulo `q` and `s : ℂ` with `1 < s.re`, the
@@ -170,22 +92,12 @@ theorem norm_logDeriv_LFunction_sub_primitiveCharacter_le {q : ℕ} [NeZero q]
     ‖logDeriv ψ.LFunction s -
       logDeriv (@DirichletCharacter.LFunction ψ.conductor
         ⟨ψ.conductor_ne_zero⟩ ψ.primitiveCharacter) s‖ ≤ 2 * Real.log q := by
+  have _ := hψ
   let _ : NeZero ψ.conductor := ⟨ψ.conductor_ne_zero⟩
-  have hq_pos : 0 < q := NeZero.pos q
-  have hlog_nn : 0 ≤ Real.log q := Real.log_nonneg (by exact_mod_cast hq_pos)
-  have hprim_ne1 : ψ.primitiveCharacter ≠ 1 := fun h1 ↦ hψ <| by
-    rw [← changeLevel_primitiveCharacter (χ := ψ), h1, changeLevel_one]
-  set E : ℂ → ℂ := fun z ↦ ∏ p ∈ q.primeFactors, (1 - ψ.primitiveCharacter p * (p : ℂ) ^ (-z))
-  have hfn : ψ.LFunction = ψ.primitiveCharacter.LFunction * E := by
-    ext z
-    have hL := LFunction_changeLevel ψ.conductor_dvd_level ψ.primitiveCharacter
-      (s := z) (Or.inl hprim_ne1)
-    rwa [changeLevel_primitiveCharacter] at hL
-  obtain ⟨hE_ne, hE_diff, hE_bd⟩ := norm_logDeriv_euler_prod_le hq_pos
-    (c := fun p ↦ ψ.primitiveCharacter p) (fun p _ ↦ ψ.primitiveCharacter.norm_le_one p) hs
-  rw [hfn, logDeriv_mul s
-    (ψ.primitiveCharacter.LFunction_ne_zero_of_one_le_re (Or.inl hprim_ne1) hs.le) hE_ne
-    (differentiable_LFunction hprim_ne1 s) hE_diff, add_sub_cancel_left]
+  have hlog_nn : 0 ≤ Real.log q := Real.log_nonneg (by exact_mod_cast NeZero.one_le (n := q))
+  have hbd :=
+    norm_logDeriv_LFunction_changeLevel_sub_le ψ.primitiveCharacter ψ.conductor_dvd_level hs.le
+  rw [changeLevel_primitiveCharacter] at hbd
   linarith
 
 /-- For any nonprincipal Dirichlet character `ψ` modulo `q` and `s : ℂ` with `1 < s.re`,
@@ -205,68 +117,6 @@ theorem neg_re_logDeriv_LFunction_le_primitiveCharacter {q : ℕ} [NeZero q]
   linarith
 
 /-! ### Section 2: Classical de la Vallée Poussin Zero-Free Region -/
-
-private lemma one_add_re_logDeriv_LFunction_nonneg {q : ℕ} [NeZero q]
-    (χ : DirichletCharacter ℂ q) {σ : ℝ} (hσ : 1 < σ) :
-    0 ≤ -(logDeriv riemannZeta (σ : ℂ)).re + (-(logDeriv χ.LFunction (σ : ℂ)).re) := by
-  have hs : 1 < (σ : ℂ).re := by simpa using hσ
-  have hterm_zeta : ∀ n : ℕ, (LSeries.term (fun k : ℕ ↦ (Λ k : ℂ)) (σ : ℂ) n).re =
-      if n = 0 then (0 : ℝ) else (Λ n : ℝ) * (n : ℝ) ^ (-σ) := fun n ↦ by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [LSeries.term]
-    · have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-      simp only [hn, ↓reduceIte]
-      rw [LSeries.term_of_ne_zero hn, div_eq_mul_inv, ← Complex.cpow_neg,
-        ← Complex.ofReal_natCast, ← Complex.ofReal_neg, ← Complex.ofReal_cpow hn_pos.le,
-        ← Complex.ofReal_mul, Complex.ofReal_re]
-  have hrep_zeta : -(logDeriv riemannZeta (σ : ℂ)).re =
-      ∑' n : ℕ, if n = 0 then (0 : ℝ) else (Λ n : ℝ) * (n : ℝ) ^ (-σ) := by
-    have hL := ArithmeticFunction.LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs
-    have heq : -(logDeriv riemannZeta (σ : ℂ)) = LSeries (fun k : ℕ ↦ (Λ k : ℂ)) (σ : ℂ) := by
-      rw [hL, logDeriv_apply]; ring
-    rw [show -(logDeriv riemannZeta (σ : ℂ)).re = (-(logDeriv riemannZeta (σ : ℂ))).re by simp,
-      heq, LSeries, Complex.re_tsum (ArithmeticFunction.LSeriesSummable_vonMangoldt hs)]
-    exact tsum_congr hterm_zeta
-  have hsumm_zeta : Summable (fun n : ℕ ↦
-      if n = 0 then (0 : ℝ) else (Λ n : ℝ) * (n : ℝ) ^ (-σ)) :=
-    (Complex.reCLM.summable (ArithmeticFunction.LSeriesSummable_vonMangoldt hs)).congr hterm_zeta
-  have hterm_char : ∀ n : ℕ, (LSeries.term (fun k : ℕ ↦ χ k * (Λ k : ℂ)) (σ : ℂ) n).re =
-      if n = 0 then (0 : ℝ) else (Λ n : ℝ) * (n : ℝ) ^ (-σ) * (χ n).re := fun n ↦ by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [LSeries.term]
-    · have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-      simp only [hn, ↓reduceIte]
-      rw [LSeries.term_of_ne_zero hn, div_eq_mul_inv, ← Complex.cpow_neg,
-        ← Complex.ofReal_natCast, ← Complex.ofReal_neg, ← Complex.ofReal_cpow hn_pos.le]
-      have hrew : χ n * (Λ n : ℂ) * (((n : ℝ) ^ (-σ) : ℝ) : ℂ) =
-          (((Λ n : ℝ) * (n : ℝ) ^ (-σ) : ℝ) : ℂ) * χ n := by push_cast; ring
-      rw [hrew, Complex.re_ofReal_mul]
-  have hrep_char : -(logDeriv χ.LFunction (σ : ℂ)).re =
-      ∑' n : ℕ, if n = 0 then (0 : ℝ) else (Λ n : ℝ) * (n : ℝ) ^ (-σ) * (χ n).re := by
-    have heq : -(logDeriv χ.LFunction (σ : ℂ)) =
-        LSeries (fun k : ℕ ↦ χ k * (Λ k : ℂ)) (σ : ℂ) := by
-      rw [χ.logDeriv_LFunction_eq_neg_LSeries hs, neg_neg]; rfl
-    have hsumm : Summable (LSeries.term (fun k : ℕ ↦ χ k * (Λ k : ℂ)) (σ : ℂ)) :=
-      LSeriesSummable_twist_vonMangoldt χ hs
-    rw [show -(logDeriv χ.LFunction (σ : ℂ)).re = (-(logDeriv χ.LFunction (σ : ℂ))).re by simp,
-      heq, LSeries, Complex.re_tsum hsumm]
-    exact tsum_congr hterm_char
-  have hsumm_char : Summable (fun n : ℕ ↦
-      if n = 0 then (0 : ℝ) else (Λ n : ℝ) * (n : ℝ) ^ (-σ) * (χ n).re) :=
-    (Complex.reCLM.summable (LSeriesSummable_twist_vonMangoldt χ hs)).congr hterm_char
-  rw [hrep_zeta, hrep_char, ← hsumm_zeta.tsum_add hsumm_char]
-  refine tsum_nonneg fun n ↦ ?_
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · simp only [hn, ↓reduceIte]
-    have hcoeff : 0 ≤ (Λ n : ℝ) * (n : ℝ) ^ (-σ) :=
-      mul_nonneg ArithmeticFunction.vonMangoldt_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _)
-    have hre_lo : -1 ≤ (χ n).re :=
-      (neg_le_neg (χ.norm_le_one n)).trans (neg_le_of_abs_le (Complex.abs_re_le_norm (χ n)))
-    have hfac : (Λ n : ℝ) * (n : ℝ) ^ (-σ) + (Λ n : ℝ) * (n : ℝ) ^ (-σ) * (χ n).re =
-        ((Λ n : ℝ) * (n : ℝ) ^ (-σ)) * (1 + (χ n).re) := by ring
-    rw [hfac]
-    exact mul_nonneg hcoeff (by linarith)
 
 private lemma exists_neg_re_logDeriv_zeta_pole_bound :
     ∃ C_ζ : ℝ, 1 ≤ C_ζ ∧ ∀ {η y : ℝ}, 0 < η → η ≤ 1 →
@@ -723,7 +573,13 @@ theorem exists_classical_zero_free_region :
     exact hno_bound (by linarith)
   · obtain ⟨h1_pair_bd, hM2⟩ := pair_zero_logDeriv_LFunction_le hq3 hne hsq hL0 hs_lt1 ht_ne
       hη_pos hη_le h1mβ_le ht_small
-    have h11_nn := one_add_re_logDeriv_LFunction_nonneg χ (σ := 1 + η) (by linarith)
+    have h11_nn :
+        0 ≤ -(logDeriv riemannZeta ((1 + η : ℝ) : ℂ)).re +
+          -(logDeriv χ.LFunction ((1 + η : ℝ) : ℂ)).re := by
+      have h := re_logDeriv_riemannZeta_add_re_logDeriv_LFunction_nonpos χ
+        (s := ((1 + η : ℝ) : ℂ)) (by simpa using hη_pos)
+      simp only [Complex.ofReal_re] at h
+      linarith
     have hgap : 1 / (8 * η) ≤ 4 / (3 * η) - 1 / η := by
       have : 4 / (3 * η) - 1 / η - 1 / (8 * η) = 5 / (24 * η) := by
         field_simp [hη_pos.ne']; ring
@@ -780,13 +636,12 @@ private lemma eq_of_isQuadratic_unit_eq_one_iff {q : ℕ}
     · rw [h_neg, h2m]
 
 private lemma finrank_adjoin_gaussSum_eq_two {q : ℕ} [NeZero q]
+    {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {q} ℚ K]
     {ψ : DirichletCharacter ℤ q} (hψ_prim : ψ.IsPrimitive) (hψ_quad : ψ.IsQuadratic)
     (hψ_ne1 : ψ ≠ 1) :
-    let K := CyclotomicField q ℚ
-    let _ : IsCyclotomicExtension {q} ℚ K := CyclotomicField.isCyclotomicExtension q ℚ
     let hζ := IsCyclotomicExtension.zeta_spec q ℚ K
     Module.finrank ℚ ℚ⟮gaussSumOfPrimitiveRoot ψ hζ⟯ = 2 := by
-  intro K _ hζ
+  intro hζ
   let _ : IsGalois ℚ K := IsCyclotomicExtension.isGalois {q} ℚ K
   set g : K := gaussSumOfPrimitiveRoot ψ hζ
   have hg_sq : g ^ 2 = ((ψ (-1) * (q : ℤ) : ℤ) : K) := by
@@ -819,54 +674,36 @@ private lemma finrank_adjoin_gaussSum_eq_two {q : ℕ} [NeZero q]
     rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, ← hr, AlgEquiv.commutes]
   omega
 
-private lemma exists_mem_sq_eq_discr {K : Type*} [Field K] [NumberField K]
-    (F : IntermediateField ℚ K) (hF2 : Module.finrank ℚ F = 2) :
-    ∃ x : K, x ∈ F ∧ x ^ 2 = ((NumberField.discr F : ℤ) : K) := by
-  obtain ⟨θ, d, hmin, hgen, hsf⟩ :=
-    NumberField.exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hF2
-  have hD_eq : NumberField.discr F = TauCeti.Multiquadratic.fundamentalDiscriminant d :=
-    TauCeti.Multiquadratic.discr_eq_fundamentalDiscriminant hmin hgen hsf
-  obtain ⟨c, -, hcd⟩ := TauCeti.Multiquadratic.exists_sq_mul_eq_fundamentalDiscriminant d
-  have h0 := minpoly.aeval ℤ θ
-  rw [hmin] at h0
-  simp only [map_sub, map_pow, Polynomial.aeval_X, eq_intCast, sub_eq_zero] at h0
-  have hθ_F : (θ : F) ^ 2 = (d : F) := by
-    have h1 := congrArg (algebraMap (𝓞 F) F) h0
-    simpa only [map_pow, map_intCast, ← NumberField.RingOfIntegers.coe_eq_algebraMap] using h1
-  have hθ_sq : ((θ : F) : K) ^ 2 = (d : K) := by
-    exact_mod_cast hθ_F
-  refine ⟨(c : K) * ((θ : F) : K), mul_mem (intCast_mem F c) (θ : F).2, ?_⟩
-  rw [mul_pow, hθ_sq, hD_eq, ← hcd]
-  push_cast; ring
-
-/-- **Galois Gauss-sum realization of primitive real Dirichlet characters**: every primitive
-nonprincipal complex Dirichlet character `χ` modulo `q` satisfying `χ ^ 2 = 1` arises from a
-quadratic number field `F` of discriminant `d_F` with `|d_F| = q` and
-`χ.LFunction = (fundamentalDiscriminantCharCast ℂ (NumberField.discr F) _).LFunction`. -/
-theorem exists_quadratic_numberField_of_isPrimitive_sq_eq_one {q : ℕ} [NeZero q]
+private lemma exists_quadratic_numberField_of_isCyclotomicExtension {q : ℕ} [NeZero q]
+    (K : Type) [Field K] [NumberField K] [IsCyclotomicExtension {q} ℚ K]
     {χ : DirichletCharacter ℂ q} (hχ : χ.IsPrimitive) (hne : χ ≠ 1) (hsq : χ ^ 2 = 1) :
     ∃ (F : Type) (_ : Field F) (_ : NumberField F) (hF : Module.finrank ℚ F = 2),
       (NumberField.discr F).natAbs = q ∧
       ∀ s : ℂ, χ.LFunction s =
         (TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ (NumberField.discr F)
-          (TauCeti.Multiquadratic.isFundamentalDiscr_discr hF)).LFunction s := by
+          (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)).LFunction s := by
   obtain ⟨ψ, hψ_quad, hψ_comp⟩ :=
     exists_int_char_of_isQuadratic (MulChar.isQuadratic_iff_sq_eq_one.mpr hsq)
   have hψ_prim : ψ.IsPrimitive :=
     (isPrimitive_ringHomComp_iff ψ (Int.castRingHom ℂ) Int.cast_injective).mp (hψ_comp ▸ hχ)
   have hψ_ne1 : ψ ≠ 1 :=
     (MulChar.ringHomComp_ne_one_iff Int.cast_injective).mp (hψ_comp ▸ hne)
-  let K := CyclotomicField q ℚ
-  let _ : IsCyclotomicExtension {q} ℚ K := CyclotomicField.isCyclotomicExtension q ℚ
   let _ : IsGalois ℚ K := IsCyclotomicExtension.isGalois {q} ℚ K
   let hζ := IsCyclotomicExtension.zeta_spec q ℚ K
   set g : K := gaussSumOfPrimitiveRoot ψ hζ
   set F : IntermediateField ℚ K := ℚ⟮g⟯
-  have hF2 : Module.finrank ℚ F = 2 := finrank_adjoin_gaussSum_eq_two hψ_prim hψ_quad hψ_ne1
+  have hF2 : Module.finrank ℚ F = 2 :=
+    finrank_adjoin_gaussSum_eq_two (K := K) hψ_prim hψ_quad hψ_ne1
+  let _ : Algebra.IsQuadraticExtension ℚ F := ⟨hF2⟩
   set D : ℤ := NumberField.discr F
-  have hD : Int.IsFundamentalDiscr D := TauCeti.Multiquadratic.isFundamentalDiscr_discr hF2
+  have hD : Int.IsFundamentalDiscr D := NumberField.QuadraticField.isFundamentalDiscr_discr F
   let _ : NeZero D.natAbs := hD.neZero_natAbs
-  obtain ⟨x, hx_mem_F, hx_sq⟩ := exists_mem_sq_eq_discr F hF2
+  obtain ⟨xF, hxF_sq⟩ := NumberField.QuadraticField.exists_sq_eq_discr F
+  set x : K := (xF : K)
+  have hx_mem_F : x ∈ F := xF.property
+  have hx_sq : x ^ 2 = (D : K) := by
+    dsimp only [x, D]
+    exact_mod_cast hxF_sq
   have hx_mem_cyc : x ∈ ℚ⟮IsCyclotomicExtension.zeta q ℚ K⟯ := by
     have htop : ℚ⟮IsCyclotomicExtension.zeta q ℚ K⟯ = ⊤ := by
       simpa using IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ
@@ -884,8 +721,14 @@ theorem exists_quadratic_numberField_of_isPrimitive_sq_eq_one {q : ℕ} [NeZero 
     TauCeti.Multiquadratic.gaussSumOfPrimitiveRoot_fundamentalDiscriminantChar_sq hD hζ_D
   have hχ_D_prim : χ_D.IsPrimitive :=
     TauCeti.Multiquadratic.isPrimitive_fundamentalDiscriminantChar hD
-  have hχ_D_ne1 : χ_D ≠ 1 := (MulChar.ringHomComp_ne_one_iff Int.cast_injective).mp
-    (TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hF2)
+  have hD_ne1 : D ≠ 1 := fun h1 ↦
+    NumberField.QuadraticField.not_isSquare_discr F
+      (by change IsSquare D; rw [h1]; exact IsSquare.one)
+  have hχ_D_ne1 : χ_D ≠ 1 := by
+    dsimp only [χ_D]
+    rw [← TauCeti.Multiquadratic.fundamentalDiscriminantCharCast_int hD, ne_eq,
+      TauCeti.Multiquadratic.fundamentalDiscriminantCharCast_eq_one_iff]
+    exact hD_ne1
   have hadj_gD_le : ℚ⟮g_D⟯ ≤ F := by
     have hadj_eq : ℚ⟮g_D⟯ = ℚ⟮x⟯ := by
       apply TauCeti.IntermediateField.adjoin_eq_adjoin_of_forall_sq_eq
@@ -960,6 +803,21 @@ theorem exists_quadratic_numberField_of_isPrimitive_sq_eq_one {q : ℕ} [NeZero 
       simp [hzero]
   rw [hprod1, mul_one]
 
+/-- **Galois Gauss-sum realization of primitive real Dirichlet characters**: every primitive
+nonprincipal complex Dirichlet character `χ` modulo `q` satisfying `χ ^ 2 = 1` arises from a
+quadratic number field `F` of discriminant `d_F` with `|d_F| = q` and
+`χ.LFunction = (fundamentalDiscriminantCharCast ℂ (NumberField.discr F) _).LFunction`. -/
+theorem exists_quadratic_numberField_of_isPrimitive_sq_eq_one {q : ℕ} [NeZero q]
+    {χ : DirichletCharacter ℂ q} (hχ : χ.IsPrimitive) (hne : χ ≠ 1) (hsq : χ ^ 2 = 1) :
+    ∃ (F : Type) (_ : Field F) (_ : NumberField F) (hF : Module.finrank ℚ F = 2),
+      (NumberField.discr F).natAbs = q ∧
+      ∀ s : ℂ, χ.LFunction s =
+        (TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ (NumberField.discr F)
+          (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF⟩)).LFunction s := by
+  let _ : IsCyclotomicExtension {q} ℚ (CyclotomicField q ℚ) :=
+    CyclotomicField.isCyclotomicExtension q ℚ
+  exact exists_quadratic_numberField_of_isCyclotomicExtension (CyclotomicField q ℚ) hχ hne hsq
+
 /-- **Siegel's real-zero lower bound for primitive quadratic Dirichlet $L$-functions**: for every
 `η > 0`, there exists `C_η > 0` such that for every modulus `q`, every primitive nonprincipal
 real character `χ : DirichletCharacter ℂ q` (`χ ^ 2 = 1`), and every real zero `β ∈ (0, 1)` of
@@ -976,7 +834,8 @@ theorem siegel_zero_lower_bound {η : ℝ} (hη : 0 < η) :
     exists_quadratic_numberField_of_isPrimitive_sq_eq_one hχ hne hsq
   have hLF_zero :
       (TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ (NumberField.discr F)
-        (TauCeti.Multiquadratic.isFundamentalDiscr_discr hF2)).LFunction (β : ℂ) = 0 := by
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr F _ _ ⟨hF2⟩)).LFunction
+        (β : ℂ) = 0 := by
     rwa [← hL_eq (β : ℂ)]
   have hβ_ne0 : (β : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hβ0.ne'
   have hβ_ne1 : (β : ℂ) ≠ 1 := by exact_mod_cast hβ1.ne
@@ -1165,12 +1024,8 @@ hypothesis `0 < s.re` cannot be omitted from the lower bound `c₁ / √(log X) 
 theorem exists_even_primitive_LFunction_zero_eq_zero :
     ∃ χ : DirichletCharacter ℂ 5,
       χ.IsPrimitive ∧ χ ≠ 1 ∧ χ ^ 2 = 1 ∧ χ.Even ∧ χ.LFunction 0 = 0 := by
-  have hsf5 : Squarefree (5 : ℤ) :=
-    (Nat.prime_iff_prime_int.mp (by decide : Nat.Prime 5)).squarefree
-  have hfd5 : TauCeti.Multiquadratic.fundamentalDiscriminant 5 = 5 := by
-    rw [TauCeti.Multiquadratic.fundamentalDiscriminant_def]; decide
-  have hD5 : Int.IsFundamentalDiscr 5 :=
-    hfd5 ▸ TauCeti.Multiquadratic.isFundamentalDiscr_fundamentalDiscriminant hsf5
+  have hD5 : Int.IsFundamentalDiscr 5 := Int.isFundamentalDiscr_iff_squarefree.mpr <|
+    Or.inl ⟨by decide, (Nat.prime_iff_prime_int.mp (by decide : Nat.Prime 5)).squarefree⟩
   let χ : DirichletCharacter ℂ 5 := TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ 5 hD5
   have hprim : χ.IsPrimitive :=
     TauCeti.Multiquadratic.isPrimitive_fundamentalDiscriminantCharCast hD5
@@ -1191,11 +1046,8 @@ trivial zero on the negative real axis. -/
 theorem exists_odd_primitive_LFunction_neg_one_eq_zero :
     ∃ χ : DirichletCharacter ℂ 4,
       χ.IsPrimitive ∧ χ ≠ 1 ∧ χ ^ 2 = 1 ∧ χ.Odd ∧ χ.LFunction (-1) = 0 := by
-  have hsf_m1 : Squarefree (-1 : ℤ) := squarefree_one.neg
-  have hfd_m1 : TauCeti.Multiquadratic.fundamentalDiscriminant (-1) = -4 := by
-    rw [TauCeti.Multiquadratic.fundamentalDiscriminant_def]; decide
-  have hDm4 : Int.IsFundamentalDiscr (-4) :=
-    hfd_m1 ▸ TauCeti.Multiquadratic.isFundamentalDiscr_fundamentalDiscriminant hsf_m1
+  have hDm4 : Int.IsFundamentalDiscr (-4) := Int.isFundamentalDiscr_iff_squarefree.mpr <|
+    Or.inr ⟨by decide, by simp, by decide⟩
   let χ : DirichletCharacter ℂ 4 :=
     TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ (-4) hDm4
   have hprim : χ.IsPrimitive :=

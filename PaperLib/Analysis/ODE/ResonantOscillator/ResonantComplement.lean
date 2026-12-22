@@ -48,6 +48,11 @@ Parseval's identity and the one-dimensional periodic Sobolev embedding:
 * `PaperLib.ODE.abs_le_of_L2_and_deriv_L2`, `PaperLib.ODE.abs_resonantCompl_le_of_shifted_ode`,
   `PaperLib.ODE.abs_resonantCompl_le_of_damped_deriv_ode`
 * `PaperLib.ODE.resonantCompl_cos_eq_zero`, `PaperLib.ODE.resonantCompl_const_one`
+
+## References
+
+* Philip Korman, Yi Li, *Nonlinear oscillators at resonance with periodic forcing*,
+  arXiv:2512.14940 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,9 +256,9 @@ theorem integral_resonantCompl_mul_sin_eq_zero {n : ℕ} (hn : 1 ≤ n) {x : ℝ
   ring
 
 private lemma fourier_two_pi_coe (k : ℤ) (t : ℝ) :
-    fourier k (t : AddCircle (2 * Real.pi)) =
+    AddCircle.fourier k (t : AddCircle (2 * Real.pi)) =
       (Real.cos ((k : ℝ) * t) : ℂ) + Complex.I * (Real.sin ((k : ℝ) * t) : ℂ) := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have hpi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   have hexp : 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * (t : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
       (((k : ℝ) * t : ℝ) : ℂ) * Complex.I := by
@@ -267,13 +272,14 @@ private lemma fourier_two_pi_coe (k : ℤ) (t : ℝ) :
 vanish at frequencies `k = n` and `k = -n`. -/
 theorem fourierCoeffOn_resonantCompl_eq_zero {n : ℕ} (hn : 1 ≤ n) {x : ℝ → ℝ}
     (hx : Continuous x) {k : ℤ} (hk : k = (n : ℤ) ∨ k = -(n : ℤ)) :
-    fourierCoeffOn Real.two_pi_pos (fun t ↦ (resonantCompl n x t : ℂ)) k = 0 := by
-  rw [fourierCoeffOn_eq_integral]
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦ (resonantCompl n x t : ℂ)) k = 0 := by
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   simp only [sub_zero, smul_eq_mul]
   suffices h : ∫ t in (0 : ℝ)..(2 * Real.pi),
-      fourier (-k) (t : AddCircle (2 * Real.pi - 0)) * (resonantCompl n x t : ℂ) = 0 by
+      AddCircle.fourier (-k) (t : AddCircle (2 * Real.pi - 0)) * (resonantCompl n x t : ℂ) = 0 by
     have h' : (1 / (2 * Real.pi) : ℝ) • ∫ t in (0 : ℝ)..(2 * Real.pi),
-        fourier (-k) (t : AddCircle (2 * Real.pi - 0)) * (resonantCompl n x t : ℂ) = 0 := by
+        AddCircle.fourier (-k) (t : AddCircle (2 * Real.pi - 0)) * (resonantCompl n x t : ℂ) =
+            0 := by
       rw [h, smul_zero]
     exact h'
   have hw_cont : Continuous (resonantCompl n x) := continuous_resonantCompl n hx
@@ -293,11 +299,11 @@ theorem fourierCoeffOn_resonantCompl_eq_zero {n : ℕ} (hn : 1 ≤ n) {x : ℝ �
       rw [this, intervalIntegral.integral_neg,
         integral_resonantCompl_mul_sin_eq_zero hn hx, neg_zero]
   have hrew : (fun t : ℝ ↦
-      fourier (-k) (t : AddCircle (2 * Real.pi - 0)) * (resonantCompl n x t : ℂ)) =
+      AddCircle.fourier (-k) (t : AddCircle (2 * Real.pi - 0)) * (resonantCompl n x t : ℂ)) =
       fun t ↦ ((resonantCompl n x t * Real.cos ((k : ℝ) * t) : ℝ) : ℂ) -
         Complex.I * ((resonantCompl n x t * Real.sin ((k : ℝ) * t) : ℝ) : ℂ) := by
     ext t
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     have hpi : ((2 * Real.pi - 0 : ℝ) : ℂ) ≠ 0 := by
       rw [sub_zero]; exact_mod_cast Real.two_pi_pos.ne'
     have hexp : 2 * (Real.pi : ℂ) * Complex.I * ((-k : ℤ) : ℂ) * (t : ℂ) /
@@ -318,8 +324,8 @@ theorem fourierCoeffOn_resonantCompl_eq_zero {n : ℕ} (hn : 1 ≤ n) {x : ℝ �
 `[0, 2π]` at every non-resonant frequency `k ≠ ±n`. -/
 theorem fourierCoeffOn_resonantCompl_eq (n : ℕ) {x : ℝ → ℝ} (hx : Continuous x)
     {k : ℤ} (hkn : k ≠ (n : ℤ)) (hkneg : k ≠ -(n : ℤ)) :
-    fourierCoeffOn Real.two_pi_pos (fun t ↦ (resonantCompl n x t : ℂ)) k =
-      fourierCoeffOn Real.two_pi_pos (fun t ↦ (x t : ℂ)) k := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦ (resonantCompl n x t : ℂ)) k =
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦ (x t : ℂ)) k := by
   have hsub : (fun t : ℝ ↦ (resonantCompl n x t : ℂ)) =
       fun t ↦ (x t : ℂ) - (resonantProj n x t : ℂ) := by
     ext t
@@ -329,23 +335,24 @@ theorem fourierCoeffOn_resonantCompl_eq (n : ℕ) {x : ℝ → ℝ} (hx : Contin
     (Complex.continuous_ofReal.comp (continuous_resonantProj n x)).intervalIntegrable _ _
   rw [hsub, TauCeti.fourierCoeffOn_sub Real.two_pi_pos
     (Continuous.intervalIntegrable (by fun_prop) _ _) hproj_int]
-  suffices hproj : fourierCoeffOn Real.two_pi_pos (fun t ↦ (resonantProj n x t : ℂ)) k = 0 by
+  suffices hproj : AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦
+      (resonantProj n x t : ℂ)) k = 0 by
     rw [hproj, sub_zero]
   set A : ℂ :=
     Complex.ofReal ((1 / Real.pi) * ∫ s in (0 : ℝ)..(2 * Real.pi), x s * Real.cos ((n : ℝ) * s))
   set B : ℂ :=
     Complex.ofReal ((1 / Real.pi) * ∫ s in (0 : ℝ)..(2 * Real.pi), x s * Real.sin ((n : ℝ) * s))
   have hcos_eq (t : ℝ) : (Real.cos ((n : ℝ) * t) : ℂ) =
-      (1 / 2 : ℂ) * fourier (n : ℤ) (t : AddCircle (2 * Real.pi)) +
-      (1 / 2 : ℂ) * fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi)) := by
+      (1 / 2 : ℂ) * AddCircle.fourier (n : ℤ) (t : AddCircle (2 * Real.pi)) +
+      (1 / 2 : ℂ) * AddCircle.fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi)) := by
     rw [fourier_two_pi_coe (n : ℤ) t, fourier_two_pi_coe (-(n : ℤ)) t]
     have hneg : ((-(n : ℤ) : ℤ) : ℝ) * t = -((n : ℝ) * t) := by push_cast; ring
     rw [hneg, Real.cos_neg, Real.sin_neg]
     push_cast
     ring
   have hsin_eq (t : ℝ) : (Real.sin ((n : ℝ) * t) : ℂ) =
-      (-Complex.I / 2 : ℂ) * fourier (n : ℤ) (t : AddCircle (2 * Real.pi)) +
-      (Complex.I / 2 : ℂ) * fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi)) := by
+      (-Complex.I / 2 : ℂ) * AddCircle.fourier (n : ℤ) (t : AddCircle (2 * Real.pi)) +
+      (Complex.I / 2 : ℂ) * AddCircle.fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi)) := by
     rw [fourier_two_pi_coe (n : ℤ) t, fourier_two_pi_coe (-(n : ℤ)) t]
     have hneg : ((-(n : ℤ) : ℤ) : ℝ) * t = -((n : ℝ) * t) := by push_cast; ring
     rw [hneg, Real.cos_neg, Real.sin_neg]
@@ -354,28 +361,29 @@ theorem fourierCoeffOn_resonantCompl_eq (n : ℕ) {x : ℝ → ℝ} (hx : Contin
     linear_combination Complex.sin ((n : ℂ) * (t : ℂ)) * hI2
   have hproj_eq : (fun t : ℝ ↦ (resonantProj n x t : ℂ)) =
       fun t : ℝ ↦ (A * (1 / 2) + B * (-Complex.I / 2)) *
-          fourier (n : ℤ) (t : AddCircle (2 * Real.pi)) +
+          AddCircle.fourier (n : ℤ) (t : AddCircle (2 * Real.pi)) +
         (A * (1 / 2) + B * (Complex.I / 2)) *
-          fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi)) := by
+          AddCircle.fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi)) := by
     ext t
     simp only [resonantProj_apply, Complex.ofReal_add, Complex.ofReal_mul]
     rw [hcos_eq t, hsin_eq t]
     simp only [A, B, Complex.ofReal_mul]
     ring
   have hf_int (m : ℤ) :
-      IntervalIntegrable (fun t : ℝ ↦ fourier m (t : AddCircle (2 * Real.pi))) volume 0
+      IntervalIntegrable (fun t : ℝ ↦ AddCircle.fourier m (t : AddCircle (2 * Real.pi))) volume 0
         (2 * Real.pi) :=
-    ((fourier m).continuous.comp (AddCircle.continuous_mk' (2 * Real.pi))).intervalIntegrable _ _
+    ((AddCircle.fourier m).continuous.comp (AddCircle.continuous_mk'
+        (2 * Real.pi))).intervalIntegrable _ _
   rw [hproj_eq, TauCeti.fourierCoeffOn_add Real.two_pi_pos ((hf_int (n : ℤ)).const_mul _)
     ((hf_int (-(n : ℤ))).const_mul _),
-    fourierCoeffOn.const_mul, fourierCoeffOn.const_mul]
-  have hf1 : fourierCoeffOn Real.two_pi_pos
-      (fun t : ℝ ↦ fourier (n : ℤ) (t : AddCircle (2 * Real.pi))) k = 0 := by
+    AddCircle.fourierCoeffOn_const_mul, AddCircle.fourierCoeffOn_const_mul]
+  have hf1 : AddCircle.fourierCoeffOn Real.two_pi_pos
+      (fun t : ℝ ↦ AddCircle.fourier (n : ℤ) (t : AddCircle (2 * Real.pi))) k = 0 := by
     have := TauCeti.fourierCoeffOn_fourier Real.two_pi_pos (n : ℤ) k
     rw [sub_zero] at this
     rw [this, Pi.single_eq_of_ne hkn]
-  have hf2 : fourierCoeffOn Real.two_pi_pos
-      (fun t : ℝ ↦ fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi))) k = 0 := by
+  have hf2 : AddCircle.fourierCoeffOn Real.two_pi_pos
+      (fun t : ℝ ↦ AddCircle.fourier (-(n : ℤ)) (t : AddCircle (2 * Real.pi))) k = 0 := by
     have := TauCeti.fourierCoeffOn_fourier Real.two_pi_pos (-(n : ℤ)) k
     rw [sub_zero] at this
     rw [this, Pi.single_eq_of_ne hkneg]
@@ -511,16 +519,16 @@ private lemma memLp_two_Ioc_of_continuous {u : ℝ → ℝ} (hu : Continuous u) 
     (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ hC t (Ioc_subset_Icc_self ht))
 
 private lemma hasSum_sq_fourierCoeffOn_real {u : ℝ → ℝ} (hu : Continuous u) :
-    HasSum (fun k : ℤ ↦ ‖fourierCoeffOn Real.two_pi_pos (fun t ↦ (u t : ℂ)) k‖ ^ 2)
+    HasSum (fun k : ℤ ↦ ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦ (u t : ℂ)) k‖ ^ 2)
       ((2 * Real.pi)⁻¹ * ∫ t in (0 : ℝ)..(2 * Real.pi), u t ^ 2) := by
-  have h := hasSum_sq_fourierCoeffOn Real.two_pi_pos (memLp_two_Ioc_of_continuous hu)
+  have h := AddCircle.hasSum_sq_fourierCoeffOn Real.two_pi_pos (memLp_two_Ioc_of_continuous hu)
   simpa only [sub_zero, smul_eq_mul, Complex.norm_real, Real.norm_eq_abs, sq_abs] using h
 
 private lemma fourierCoeffOn_hasDerivAt_real {u u' : ℝ → ℝ}
     (hu_per : Periodic u (2 * Real.pi)) (hu'_cont : Continuous u')
     (hderiv : ∀ t, HasDerivAt u (u' t) t) (k : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun t ↦ (u' t : ℂ)) k =
-      Complex.I * (k : ℂ) * fourierCoeffOn Real.two_pi_pos (fun t ↦ (u t : ℂ)) k := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦ (u' t : ℂ)) k =
+      Complex.I * (k : ℂ) * AddCircle.fourierCoeffOn Real.two_pi_pos (fun t ↦ (u t : ℂ)) k := by
   have hderivC : ∀ t, HasDerivAt (fun s : ℝ ↦ (u s : ℂ)) (u' t : ℂ) t :=
     fun t ↦ (hderiv t).ofReal_comp
   have hu_end : (u (2 * Real.pi) : ℂ) = (u 0 : ℂ) := by
@@ -528,11 +536,11 @@ private lemma fourierCoeffOn_hasDerivAt_real {u u' : ℝ → ℝ}
     rw [zero_add] at this
     exact congrArg Complex.ofReal this
   rcases eq_or_ne k 0 with rfl | hk
-  · simp only [Int.cast_zero, mul_zero, zero_mul, fourierCoeffOn_eq_integral, neg_zero,
-      fourier_zero, one_smul, sub_zero]
+  · simp only [Int.cast_zero, neg_zero, mul_zero, zero_mul, AddCircle.fourierCoeffOn_eq_integral,
+      AddCircle.fourier_zero, one_smul, sub_zero]
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderivC t)
       (Continuous.intervalIntegrable (by fun_prop) _ _), hu_end, sub_self, smul_zero]
-  · have h := fourierCoeffOn_of_hasDerivAt Real.two_pi_pos hk
+  · have h := AddCircle.fourierCoeffOn_of_hasDerivAt Real.two_pi_pos hk
       (f := fun t : ℝ ↦ (u t : ℂ)) (f' := fun t : ℝ ↦ (u' t : ℂ))
       (fun t _ ↦ hderivC t) (Continuous.intervalIntegrable (by fun_prop) _ _)
     rw [hu_end, sub_self, mul_zero, zero_sub, Complex.ofReal_zero, sub_zero] at h
@@ -652,10 +660,10 @@ theorem abs_resonantCompl_le_of_shifted_ode {n : ℕ} (hn : 1 ≤ n) {μ : ℝ}
   have hw_cont : Continuous (resonantCompl n x) := continuous_resonantCompl n hx_cont
   have hw_per : Periodic (resonantCompl n x) (2 * Real.pi) := periodic_resonantCompl n hx_per
   have hmode : ∀ k : ℤ,
-      ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (resonantCompl n x s : ℂ)) k‖ ≤
-        ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k‖ ∧
-      ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (w' s : ℂ)) k‖ ≤
-        ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k‖ := by
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (resonantCompl n x s : ℂ)) k‖ ≤
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k‖ ∧
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (w' s : ℂ)) k‖ ≤
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k‖ := by
     intro k
     rw [fourierCoeffOn_hasDerivAt_real hw_per hw'_cont hw'_deriv k]
     by_cases hk : k = (n : ℤ) ∨ k = -(n : ℤ)
@@ -668,30 +676,32 @@ theorem abs_resonantCompl_le_of_shifted_ode {n : ℕ} (hn : 1 ≤ n) {μ : ℝ}
         ext s
         have := congrArg Complex.ofReal (hode s)
         simpa only [Complex.ofReal_add, Complex.ofReal_mul] using this.symm
-      have hf_ode : fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k =
+      have hf_ode : AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k =
           (((n : ℝ) ^ 2 + μ - (k : ℝ) ^ 2 : ℝ) : ℂ) *
-            fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k := by
+            AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k := by
         rw [hode_eq, TauCeti.fourierCoeffOn_add Real.two_pi_pos
           (Continuous.intervalIntegrable (by fun_prop) _ _)
           (Continuous.intervalIntegrable (by fun_prop) _ _),
-          fourierCoeffOn.const_mul,
+          AddCircle.fourierCoeffOn_const_mul,
           fourierCoeffOn_hasDerivAt_real hx'_per hx''_cont hx'_deriv k,
           fourierCoeffOn_hasDerivAt_real hx_per hx'_cont hx_deriv k]
         have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
         push_cast
         linear_combination (k : ℂ) ^ 2 *
-          fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k * hI2
-      have hnorm_eq : ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k‖ =
+          AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k * hI2
+      have hnorm_eq : ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (rhs s : ℂ)) k‖ =
           |(n : ℝ) ^ 2 + μ - (k : ℝ) ^ 2| *
-            ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ := by
+            ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ := by
         rw [hf_ode, norm_mul, Complex.norm_real, Real.norm_eq_abs]
       obtain ⟨h1, hk_le⟩ := resonant_denom_bounds hn hμ0 hμ1 hk.1 hk.2
-      have hIk : ‖Complex.I * (k : ℂ) * fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ =
-          |(k : ℝ)| * ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ := by
+      have hIk : ‖Complex.I * (k : ℂ) * AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦
+        (x s : ℂ)) k‖ =
+          |(k : ℝ)| * ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ := by
         rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast,
           ← Int.cast_abs, Int.cast_abs]
       rw [hnorm_eq, hIk]
-      exact ⟨by nlinarith [norm_nonneg (fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k)],
+      exact ⟨by nlinarith [norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦
+        (x s : ℂ)) k)],
         mul_le_mul_of_nonneg_right hk_le (norm_nonneg _)⟩
   have hPw := hasSum_sq_fourierCoeffOn_real hw_cont
   have hPw' := hasSum_sq_fourierCoeffOn_real hw'_cont
@@ -702,7 +712,7 @@ theorem abs_resonantCompl_le_of_shifted_ode {n : ℕ} (hn : 1 ≤ n) {μ : ℝ}
         (2 * Real.pi)⁻¹ * ∫ s in (0 : ℝ)..(2 * Real.pi), rhs s ^ 2 :=
       hasSum_mono hPw hPrhs fun k ↦ sq_le_sq'
         (by
-          have hnn := norm_nonneg (fourierCoeffOn Real.two_pi_pos
+          have hnn := norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos
             (fun s ↦ (resonantCompl n x s : ℂ)) k)
           linarith [(hmode k).1]) (hmode k).1
     exact hsum.trans (avg_sq_le_sq_of_bound hM)
@@ -710,7 +720,7 @@ theorem abs_resonantCompl_le_of_shifted_ode {n : ℕ} (hn : 1 ≤ n) {μ : ℝ}
     have hsum : (2 * Real.pi)⁻¹ * ∫ s in (0 : ℝ)..(2 * Real.pi), w' s ^ 2 ≤
         (2 * Real.pi)⁻¹ * ∫ s in (0 : ℝ)..(2 * Real.pi), rhs s ^ 2 :=
       hasSum_mono hPw' hPrhs fun k ↦ sq_le_sq'
-        (by linarith [norm_nonneg (fourierCoeffOn Real.two_pi_pos (fun s ↦ (w' s : ℂ)) k),
+        (by linarith [norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (w' s : ℂ)) k),
           (hmode k).2]) (hmode k).2
     exact hsum.trans (avg_sq_le_sq_of_bound hM)
   have hsq1 :
@@ -748,49 +758,50 @@ theorem abs_resonantCompl_le_of_damped_deriv_ode {n : ℕ} (hn : 1 ≤ n) (c : �
   have hw_cont : Continuous (resonantCompl n x) := continuous_resonantCompl n hx_cont
   have hw_per : Periodic (resonantCompl n x) (2 * Real.pi) := periodic_resonantCompl n hx_per
   have hmode : ∀ k : ℤ,
-      ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (resonantCompl n x s : ℂ)) k‖ ^ 2 ≤
-        2 * ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖ ^ 2 +
-        2 * ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k‖ ^ 2 ∧
-      ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (w' s : ℂ)) k‖ ^ 2 ≤
-        2 * ((n : ℝ) + 1) ^ 2 * ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖ ^ 2 +
-        2 * ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k‖ ^ 2 := by
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (resonantCompl n x s : ℂ)) k‖ ^ 2 ≤
+        2 * ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖ ^ 2 +
+        2 * ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k‖ ^ 2 ∧
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (w' s : ℂ)) k‖ ^ 2 ≤
+        2 * ((n : ℝ) +
+          1) ^ 2 * ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖ ^ 2 +
+        2 * ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k‖ ^ 2 := by
     intro k
     rw [fourierCoeffOn_hasDerivAt_real hw_per hw'_cont hw'_deriv k]
-    set pk := ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖
-    set qk := ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k‖
+    set pk := ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖
+    set qk := ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k‖
     by_cases hk : k = (n : ℤ) ∨ k = -(n : ℤ)
     · rw [fourierCoeffOn_resonantCompl_eq_zero hn hx_cont hk]
       simp only [norm_zero, mul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
       exact ⟨by positivity, by positivity⟩
     · push Not at hk
       rw [fourierCoeffOn_resonantCompl_eq n hx_cont hk.1 hk.2]
-      set xk := ‖fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖
+      set xk := ‖AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖
       have hode_eq :
           (fun s : ℝ ↦ (x'' s : ℂ) + (c : ℂ) * (x' s : ℂ) + ((n : ℝ) ^ 2 : ℂ) * (x s : ℂ)) =
           fun s ↦ (p' s : ℂ) + (q s : ℂ) := by
         ext s
         have := congrArg Complex.ofReal (hode s)
         simpa only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_pow] using this
-      have hlhs : fourierCoeffOn Real.two_pi_pos
+      have hlhs : AddCircle.fourierCoeffOn Real.two_pi_pos
             (fun s : ℝ ↦ (x'' s : ℂ) + (c : ℂ) * (x' s : ℂ) + ((n : ℝ) ^ 2 : ℂ) * (x s : ℂ)) k =
           ((((n : ℝ) ^ 2 - (k : ℝ) ^ 2 : ℝ) : ℂ) + Complex.I * ((c * (k : ℝ) : ℝ) : ℂ)) *
-            fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k := by
+            AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k := by
         rw [TauCeti.fourierCoeffOn_add Real.two_pi_pos
           (Continuous.intervalIntegrable (by fun_prop) _ _)
           (Continuous.intervalIntegrable (by fun_prop) _ _),
           TauCeti.fourierCoeffOn_add Real.two_pi_pos
           (Continuous.intervalIntegrable (by fun_prop) _ _)
           (Continuous.intervalIntegrable (by fun_prop) _ _),
-          fourierCoeffOn.const_mul, fourierCoeffOn.const_mul,
+          AddCircle.fourierCoeffOn_const_mul, AddCircle.fourierCoeffOn_const_mul,
           fourierCoeffOn_hasDerivAt_real hx'_per hx''_cont hx'_deriv k,
           fourierCoeffOn_hasDerivAt_real hx_per hx'_cont hx_deriv k]
         have hI2 : Complex.I * Complex.I = -1 := Complex.I_mul_I
         push_cast
         linear_combination (k : ℂ) ^ 2 *
-          fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k * hI2
-      have hrhs : fourierCoeffOn Real.two_pi_pos (fun s : ℝ ↦ (p' s : ℂ) + (q s : ℂ)) k =
-          Complex.I * (k : ℂ) * fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k +
-          fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k := by
+          AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k * hI2
+      have hrhs : AddCircle.fourierCoeffOn Real.two_pi_pos (fun s : ℝ ↦ (p' s : ℂ) + (q s : ℂ)) k =
+          Complex.I * (k : ℂ) * AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k +
+          AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k := by
         rw [TauCeti.fourierCoeffOn_add Real.two_pi_pos
           (Continuous.intervalIntegrable (by fun_prop) _ _)
           (Continuous.intervalIntegrable (by fun_prop) _ _),
@@ -805,8 +816,9 @@ theorem abs_resonantCompl_le_of_damped_deriv_ode {n : ℕ} (hn : 1 ≤ n) (c : �
         rw [← hre]
         exact Complex.abs_re_le_norm z
       have htri : ‖z‖ * xk ≤ |(k : ℝ)| * pk + qk := by
-        have hnorm : ‖z * fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ ≤
-            ‖Complex.I * (k : ℂ) * fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖ + qk := by
+        have hnorm : ‖z * AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ ≤
+            ‖Complex.I * (k : ℂ) * AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k‖ +
+              qk := by
           rw [← hlhs]
           exact norm_add_le _ _
         rw [norm_mul, norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast] at hnorm
@@ -820,18 +832,19 @@ theorem abs_resonantCompl_le_of_damped_deriv_ode {n : ℕ} (hn : 1 ≤ n) (c : �
       have hxk_le : xk ≤ pk + qk := by
         have h1' : |(n : ℝ) ^ 2 - (k : ℝ) ^ 2| * xk ≤
             |(n : ℝ) ^ 2 - (k : ℝ) ^ 2| * (pk + qk) := by
-          nlinarith [norm_nonneg (fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k),
-            norm_nonneg (fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k)]
+          nlinarith [norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k),
+            norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k)]
         exact le_of_mul_le_mul_left h1' hdenom_pos
       have hk_xk_le : |(k : ℝ)| * xk ≤ ((n : ℝ) + 1) * pk + qk := by
         have hmul := mul_le_mul_of_nonneg_left hbase (abs_nonneg (k : ℝ))
         have h2' : |(n : ℝ) ^ 2 - (k : ℝ) ^ 2| * (|(k : ℝ)| * xk) ≤
             |(n : ℝ) ^ 2 - (k : ℝ) ^ 2| * (((n : ℝ) + 1) * pk + qk) := by
           have hk2 : |(k : ℝ)| * |(k : ℝ)| = (k : ℝ) ^ 2 := by rw [← sq, sq_abs]
-          nlinarith [norm_nonneg (fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k),
-            norm_nonneg (fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k)]
+          nlinarith [norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (p s : ℂ)) k),
+            norm_nonneg (AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦ (q s : ℂ)) k)]
         exact le_of_mul_le_mul_left h2' hdenom_pos
-      have hIk : ‖Complex.I * (k : ℂ) * fourierCoeffOn Real.two_pi_pos (fun s ↦ (x s : ℂ)) k‖ =
+      have hIk : ‖Complex.I * (k : ℂ) * AddCircle.fourierCoeffOn Real.two_pi_pos (fun s ↦
+        (x s : ℂ)) k‖ =
           |(k : ℝ)| * xk := by
         rw [norm_mul, norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast]
       rw [hIk]

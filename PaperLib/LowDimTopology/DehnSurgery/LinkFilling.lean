@@ -100,6 +100,8 @@ for Dehn fillings of link exteriors (`TauCeti.LinkDehnFilling`), proved under st
   1976, Chapter 9, ISBN 0-914098-16-0.
 * D. Rolfsen, *Rational surgery calculus: extension of Kirby's theorem*, Pacific J. Math. **110**
   (1984), no. 2, 377–386, `doi:10.2140/pjm.1984.110.377`.
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -188,7 +190,7 @@ to `x` viewed in `linkExterior Φ`. -/
 @[simp, grind =]
 theorem openExteriorEmbedding_apply (F : LinkDehnFilling h s Y) (x : h.openLinkExterior) :
     F.openExteriorEmbedding x =
-      F.exteriorEmbedding ⟨x, h.openLinkExterior_subset_linkExterior x.2⟩ := by rfl
+      F.exteriorEmbedding ⟨x, h.openLinkExterior_subset_linkExterior x.property⟩ := by rfl
 
 /-- **The open link exterior fills the complement of all filling solid tori** in `Y`. -/
 theorem range_openExteriorEmbedding (F : LinkDehnFilling h s Y) :
@@ -198,13 +200,13 @@ theorem range_openExteriorEmbedding (F : LinkDehnFilling h s Y) :
   · rintro ⟨x, rfl⟩ hy
     obtain ⟨i, p, hp⟩ := mem_iUnion.1 hy
     obtain ⟨q, -, hq⟩ := F.exteriorEmbedding_eq_solidTorusEmbedding_iff.1 hp.symm
-    refine h.mem_openLinkExterior.1 x.2 i ⟨SolidTorus.boundaryInclusion (F.gluing i q), ?_⟩
+    refine h.mem_openLinkExterior.1 x.property i ⟨SolidTorus.boundaryInclusion (F.gluing i q), ?_⟩
     rw [← h.coe_exteriorBoundaryInclusion_apply, ← hq]
   · intro hy
     obtain ⟨x, rfl⟩ := (eq_univ_iff_forall.1 F.range_union_iUnion_range y).resolve_right hy
     refine ⟨⟨x, ?_⟩, rfl⟩
     rw [← SetLike.mem_coe, h.coe_openLinkExterior, ← linkExterior_sdiff_iUnion_range]
-    refine ⟨x.2, fun hbd ↦ ?_⟩
+    refine ⟨x.property, fun hbd ↦ ?_⟩
     obtain ⟨i, q, hq⟩ := mem_iUnion.1 hbd
     have hx : x = h.exteriorBoundaryInclusion i (F.gluing i ((F.gluing i).symm q)) := by
       rw [Homeomorph.apply_symm_apply]
@@ -418,7 +420,7 @@ theorem exists_whiteheadLink_isOrientationCompatible_and_not :
         ((h₀.neighborhood 0).isEmbedding.injective hp)
       simp only [SolidTorus.coe_halve_fst, SolidTorus.coe_boundaryInclusion_fst, norm_smul,
         Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2⁻¹), Circle.norm_coe] at hnorm
-      linarith [mem_closedBall_zero_iff.mp p.1.2]
+      linarith [mem_closedBall_zero_iff.mp p.1.property]
     · exact (h₀.pairwiseDisjoint_range (by decide : (1 : Fin 2) ≠ 0)).ne_of_mem
         (mem_range_self (SolidTorus.halve p))
         (mem_range_self (SolidTorus.boundaryInclusion (1, 1))) hp
@@ -519,7 +521,7 @@ theorem homeomorphOfSolidTorus_solidTorusEmbedding (F : LinkDehnFilling h s Y)
 components, if `F.gluing i` is isotopic to `F'.gluing i` for every `i`, then `Y` and `Y'` are
 homeomorphic by a map matching the exterior embeddings. -/
 theorem exists_homeomorph_of_isotopic (F : LinkDehnFilling h s Y) (F' : LinkDehnFilling h s' Y')
-    (hFF' : ∀ i, Isotopic (F.gluing i : C(Circle × Circle, Circle × Circle)) (F'.gluing i)) :
+    (hFF' : ∀ i, Isotopic (F.gluing i).toContinuousMap (F'.gluing i).toContinuousMap) :
     ∃ e : Y ≃ₜ Y', ∀ x, e (F.exteriorEmbedding x) = F'.exteriorEmbedding x := by
   have hex (i : ι) :=
     SolidTorus.exists_homeomorph_boundaryInclusion_symm_apply_of_isotopic (hFF' i).symm
@@ -532,9 +534,9 @@ family `s`, whose gluings are componentwise isotopic to `GL (Fin 2) ℤ` monomia
 homeomorphisms, are homeomorphic by a map matching the exterior embeddings. -/
 theorem exists_homeomorph_of_isotopic_torusHomeomorph (F : LinkDehnFilling h s Y)
     (F' : LinkDehnFilling h s Y') {A A' : ι → GL (Fin 2) ℤ}
-    (hA : ∀ i, Isotopic (F.gluing i : C(Circle × Circle, Circle × Circle)) (A i).torusHomeomorph)
+    (hA : ∀ i, Isotopic (F.gluing i).toContinuousMap (A i).torusHomeomorph.toContinuousMap)
     (hA' : ∀ i,
-      Isotopic (F'.gluing i : C(Circle × Circle, Circle × Circle)) (A' i).torusHomeomorph) :
+      Isotopic (F'.gluing i).toContinuousMap (A' i).torusHomeomorph.toContinuousMap) :
     ∃ e : Y ≃ₜ Y', ∀ x, e (F.exteriorEmbedding x) = F'.exteriorEmbedding x := by
   have hex (i : ι) : ∃ ψ : SolidTorus ≃ₜ SolidTorus, ∀ q, ψ (SolidTorus.boundaryInclusion q) =
       SolidTorus.boundaryInclusion ((F'.gluing i).symm (F.gluing i q)) := by
@@ -563,11 +565,11 @@ theorem nonempty_homeomorph_of_fillingSlope_meridian
     (F : LinkDehnFilling h (fun i ↦ (h.neighborhood i).framedBoundaryTorus.meridian) Y)
     {A : ι → GL (Fin 2) ℤ}
     (hA : ∀ i,
-      Isotopic (F.gluing i : C(Circle × Circle, Circle × Circle)) (A i).torusHomeomorph) :
+      Isotopic (F.gluing i).toContinuousMap (A i).torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ X) := by
   have h₁ (i : ι) : Isotopic
-      (h.meridianDehnFilling.gluing i : C(Circle × Circle, Circle × Circle))
-      (1 : GL (Fin 2) ℤ).torusHomeomorph := by
+      (h.meridianDehnFilling.gluing i).toContinuousMap
+      (1 : GL (Fin 2) ℤ).torusHomeomorph.toContinuousMap := by
     rw [IsSolidTorusLinkNeighborhood.meridianDehnFilling_gluing,
       Matrix.GeneralLinearGroup.torusHomeomorph_one]
     exact Isotopic.refl _ (Homeomorph.refl _).isEmbedding
@@ -589,19 +591,21 @@ namespace Homeomorph.TorusDehnNielsenBaerProperty
 `(Homeomorph.torusMatrixHom g).torusHomeomorph` of its homotopy matrix. -/
 theorem isotopic_torusMatrixHom (hDNB : Homeomorph.TorusDehnNielsenBaerProperty)
     (g : Circle × Circle ≃ₜ Circle × Circle) :
-    TauCeti.Isotopic (g : C(Circle × Circle, Circle × Circle))
-      (Homeomorph.torusMatrixHom g).torusHomeomorph := by
+    TauCeti.Isotopic g.toContinuousMap
+      (Homeomorph.torusMatrixHom g).torusHomeomorph.toContinuousMap := by
   have hmk : Homeomorph.MappingClassGroup.mk g =
       Homeomorph.MappingClassGroup.mk (Homeomorph.torusMatrixHom g).torusHomeomorph :=
     hDNB.bijective_torusGLHom.1 (by simp)
   obtain ⟨Φ, hΦ⟩ := Homeomorph.MappingClassGroup.mk_eq_mk_iff.1 hmk
   have hfinal : Φ.final.comp
-      ((Homeomorph.torusMatrixHom g).torusHomeomorph : C(Circle × Circle, Circle × Circle)) =
-      (g : C(Circle × Circle, Circle × Circle)) :=
+      (Homeomorph.torusMatrixHom g).torusHomeomorph.toContinuousMap =
+      g.toContinuousMap :=
     ContinuousMap.ext fun x ↦ by
       rw [ContinuousMap.comp_apply, ← TauCeti.AmbientIsotopy.finalHomeomorph_apply, hΦ,
-        Homeomorph.mul_apply, Homeomorph.inv_def, ContinuousMap.coe_ofClass,
-        ContinuousMap.coe_ofClass, Homeomorph.symm_apply_apply]
+        Homeomorph.mul_apply, Homeomorph.inv_def]
+      change g ((Homeomorph.torusMatrixHom g).torusHomeomorph.symm
+        ((Homeomorph.torusMatrixHom g).torusHomeomorph x)) = g x
+      rw [Homeomorph.symm_apply_apply]
   exact (hfinal ▸ Φ.isotopic (Homeomorph.torusMatrixHom g).torusHomeomorph.isEmbedding).symm
 
 end Homeomorph.TorusDehnNielsenBaerProperty
@@ -678,16 +682,16 @@ variable {ι X : Type*} [TopologicalSpace X] {f : ι → Circle → X} {Φ : ι 
 /-- Restricting a solid-torus link neighbourhood `h` to `{j : ι // j ≠ i₀}` yields the solid-torus
 link neighbourhood of the complementary sublink obtained by deleting component `i₀`. -/
 theorem complSublink (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ : ι) :
-    IsSolidTorusLinkNeighborhood (fun j : {j : ι // j ≠ i₀} ↦ f j.1)
-      (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1) where
-  neighborhood j := h.neighborhood j.1
+    IsSolidTorusLinkNeighborhood (fun j : {j : ι // j ≠ i₀} ↦ f j.val)
+      (fun j : {j : ι // j ≠ i₀} ↦ Φ j.val) where
+  neighborhood j := h.neighborhood j.val
   pairwiseDisjoint_range _ _ hj := h.pairwiseDisjoint_range (Subtype.coe_ne_coe.2 hj)
 
 /-- **Exterior of the complementary sublink.** Deleting component `i₀` from a solid-torus link
 neighbourhood `h` enlarges `linkExterior Φ` by adding back the `i₀`-th closed solid torus
 `range (Φ i₀)` (requiring neither `[Finite ι]` nor `[T2Space X]`). -/
 theorem linkExterior_complSublink (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ : ι) :
-    linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1) = linkExterior Φ ∪ range (Φ i₀) := by
+    linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.val) = linkExterior Φ ∪ range (Φ i₀) := by
   ext x
   simp only [mem_linkExterior, Subtype.forall, mem_union, mem_range]
   refine ⟨fun hx ↦ ?_, ?_⟩
@@ -703,7 +707,7 @@ theorem linkExterior_complSublink (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ 
 
 /-- The natural inclusion `linkExterior Φ → linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1)`. -/
 def complSublinkExteriorInclusion (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ : ι) :
-    linkExterior Φ → linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1) :=
+    linkExterior Φ → linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.val) :=
   inclusion (by rw [h.linkExterior_complSublink i₀]; exact subset_union_left)
 
 /-- Definitional unfolding of
@@ -717,7 +721,7 @@ theorem complSublinkExteriorInclusion_def (h : IsSolidTorusLinkNeighborhood f Φ
 theorem coe_complSublinkExteriorInclusion_apply (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ : ι)
     (x : linkExterior Φ) :
     ((h.complSublinkExteriorInclusion i₀ x :
-      linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1)) : X) = x := by rfl
+      linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.val)) : X) = x := by rfl
 
 /-- `complSublinkExteriorInclusion` is a closed embedding of `linkExterior Φ` into the exterior of
 the complementary sublink. -/
@@ -730,7 +734,7 @@ theorem isClosedEmbedding_complSublinkExteriorInclusion
 /-- The natural map `SolidTorus → linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1)` parametrizing
 `range (Φ i₀)` inside the exterior of the complementary sublink. -/
 def complSublinkTorusInclusion (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ : ι) (p : SolidTorus) :
-    linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1) :=
+    linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.val) :=
   ⟨Φ i₀ p, by rw [h.linkExterior_complSublink i₀]; exact Or.inr (mem_range_self p)⟩
 
 /-- Definitional unfolding of `TauCeti.IsSolidTorusLinkNeighborhood.complSublinkTorusInclusion`. -/
@@ -744,7 +748,7 @@ theorem complSublinkTorusInclusion_def (h : IsSolidTorusLinkNeighborhood f Φ) (
 theorem coe_complSublinkTorusInclusion_apply (h : IsSolidTorusLinkNeighborhood f Φ) (i₀ : ι)
     (p : SolidTorus) :
     ((h.complSublinkTorusInclusion i₀ p :
-      linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.1)) : X) = Φ i₀ p := by rfl
+      linkExterior (fun j : {j : ι // j ≠ i₀} ↦ Φ j.val)) : X) = Φ i₀ p := by rfl
 
 /-- In a Hausdorff ambient space `X`, `complSublinkTorusInclusion` is a closed embedding of
 `SolidTorus` into the exterior of the complementary sublink. -/
@@ -761,7 +765,8 @@ theorem range_complSublinkExteriorInclusion_union_range
     range (h.complSublinkExteriorInclusion i₀) ∪
       range (h.complSublinkTorusInclusion i₀) = univ := by
   rw [eq_univ_iff_forall]; intro w
-  rcases (h.linkExterior_complSublink i₀ ▸ w.2 : (w : X) ∈ linkExterior Φ ∪ range (Φ i₀)) with
+  rcases (h.linkExterior_complSublink i₀ ▸ w.property : (w : X) ∈ linkExterior Φ ∪ range
+      (Φ i₀)) with
     hw | ⟨p, hp⟩
   exacts [Or.inl ⟨⟨w, hw⟩, Subtype.ext rfl⟩, Or.inr ⟨p, Subtype.ext hp⟩]
 
@@ -822,8 +827,8 @@ private theorem deleteExteriorMap_compat (F : LinkDehnFilling h s Y) (i₀ : ι)
     F.exteriorEmbedding x = F.solidTorusEmbedding i₀ (ψ.symm p) := by
   have hxval : (x : X) = Φ i₀ p := by simpa using congrArg Subtype.val hxp
   have hnorm : ‖(p.1 : ℂ)‖ = 1 :=
-    le_antisymm (mem_closedBall_zero_iff.mp p.1.2)
-      (not_lt.mp fun hp ↦ mem_linkExterior.1 x.2 i₀ ⟨p, hp, hxval.symm⟩)
+    le_antisymm (mem_closedBall_zero_iff.mp p.1.property)
+      (not_lt.mp fun hp ↦ mem_linkExterior.1 x.property i₀ ⟨p, hp, hxval.symm⟩)
   obtain ⟨q, rfl⟩ : p ∈ range SolidTorus.boundaryInclusion := by
     rw [SolidTorus.range_boundaryInclusion]; exact hnorm
   obtain rfl : x = h.exteriorBoundaryInclusion i₀ q :=
@@ -856,7 +861,7 @@ def deleteComponent (F : LinkDehnFilling h s Y) (i₀ : ι)
     (ψ : SolidTorus ≃ₜ SolidTorus)
     (hψ : ∀ q, ψ (SolidTorus.boundaryInclusion q) =
       SolidTorus.boundaryInclusion (F.gluing i₀ q)) :
-    LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.1) Y where
+    LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.val) Y where
   exteriorEmbedding := ContinuousMap.glueClosedEmbeddings
     ⟨F.exteriorEmbedding, F.isClosedEmbedding_exteriorEmbedding.continuous⟩
     ⟨F.solidTorusEmbedding i₀ ∘ ψ.symm,
@@ -874,15 +879,15 @@ def deleteComponent (F : LinkDehnFilling h s Y) (i₀ : ι)
       ((F.isClosedEmbedding_solidTorusEmbedding i₀).comp ψ.symm.isClosedEmbedding)
       (deleteExteriorMap_compat F i₀ hψ)
       (deleteExteriorMap_inter F i₀ hψ)
-  solidTorusEmbedding j := F.solidTorusEmbedding j.1
-  isClosedEmbedding_solidTorusEmbedding j := F.isClosedEmbedding_solidTorusEmbedding j.1
-  gluing j := F.gluing j.1
+  solidTorusEmbedding j := F.solidTorusEmbedding j.val
+  isClosedEmbedding_solidTorusEmbedding j := F.isClosedEmbedding_solidTorusEmbedding j.val
+  gluing j := F.gluing j.val
   exteriorEmbedding_exteriorBoundaryInclusion j q := by
-    have hj : (h.complSublink i₀).exteriorBoundaryInclusion j (F.gluing j.1 q) =
+    have hj : (h.complSublink i₀).exteriorBoundaryInclusion j (F.gluing j.val q) =
         h.complSublinkExteriorInclusion i₀
-          (h.exteriorBoundaryInclusion j.1 (F.gluing j.1 q)) := Subtype.ext (by simp)
+          (h.exteriorBoundaryInclusion j.val (F.gluing j.val q)) := Subtype.ext (by simp)
     rw [hj, ContinuousMap.glueClosedEmbeddings_apply_left]
-    exact F.exteriorEmbedding_exteriorBoundaryInclusion j.1 q
+    exact F.exteriorEmbedding_exteriorBoundaryInclusion j.val q
   range_union_iUnion_range := by
     rw [eq_univ_iff_forall]; intro y
     obtain ⟨x, rfl⟩ | hy := F.range_union_iUnion_range.symm ▸ mem_univ y
@@ -896,13 +901,13 @@ def deleteComponent (F : LinkDehnFilling h s Y) (i₀ : ι)
     obtain ⟨x, rfl⟩ | ⟨p₀, rfl⟩ :=
       h.range_complSublinkExteriorInclusion_union_range i₀ ▸ mem_univ w
     · simp only [ContinuousMap.glueClosedEmbeddings_apply_left, ContinuousMap.coe_mk] at hp ⊢
-      exact F.range_inter_range_subset j.1 ⟨⟨x, rfl⟩, p, hp⟩
+      exact F.range_inter_range_subset j.val ⟨⟨x, rfl⟩, p, hp⟩
     · simp only [ContinuousMap.glueClosedEmbeddings_apply_right, ContinuousMap.coe_mk,
         comp_apply] at hp
-      exact False.elim ((F.pairwiseDisjoint_range j.2).ne_of_mem
+      exact False.elim ((F.pairwiseDisjoint_range j.property).ne_of_mem
         (mem_range_self p) (mem_range_self (ψ.symm p₀)) hp)
   pairwiseDisjoint_range _ _ hj := F.pairwiseDisjoint_range (Subtype.coe_ne_coe.2 hj)
-  fillingSlope_gluing j := F.fillingSlope_gluing j.1
+  fillingSlope_gluing j := F.fillingSlope_gluing j.val
 
 /-- On the original link exterior `linkExterior Φ`, `(F.deleteComponent i₀ ψ hψ).exteriorEmbedding`
 agrees with `F.exteriorEmbedding`. -/
@@ -932,7 +937,7 @@ theorem deleteComponent_solidTorusEmbedding (F : LinkDehnFilling h s Y) (i₀ : 
     (ψ : SolidTorus ≃ₜ SolidTorus)
     (hψ : ∀ q, ψ (SolidTorus.boundaryInclusion q) =
       SolidTorus.boundaryInclusion (F.gluing i₀ q)) (j : {j : ι // j ≠ i₀}) :
-    (F.deleteComponent i₀ ψ hψ).solidTorusEmbedding j = F.solidTorusEmbedding j.1 := by rfl
+    (F.deleteComponent i₀ ψ hψ).solidTorusEmbedding j = F.solidTorusEmbedding j.val := by rfl
 
 /-- On every remaining component `j ≠ i₀`, `deleteComponent` preserves `gluing`. -/
 @[simp, grind =]
@@ -940,14 +945,14 @@ theorem deleteComponent_gluing (F : LinkDehnFilling h s Y) (i₀ : ι)
     (ψ : SolidTorus ≃ₜ SolidTorus)
     (hψ : ∀ q, ψ (SolidTorus.boundaryInclusion q) =
       SolidTorus.boundaryInclusion (F.gluing i₀ q)) (j : {j : ι // j ≠ i₀}) :
-    (F.deleteComponent i₀ ψ hψ).gluing j = F.gluing j.1 := by rfl
+    (F.deleteComponent i₀ ψ hψ).gluing j = F.gluing j.val := by rfl
 
 /-- **Deleting a trivially-glued (`Homeomorph.refl`) component.** When `F.gluing i₀` is the
 identity homeomorphism of `Circle × Circle`, component `i₀` is deleted canonically using
 `Homeomorph.refl SolidTorus`. -/
 def deleteOfGluingRefl (F : LinkDehnFilling h s Y) (i₀ : ι)
     (hrefl : F.gluing i₀ = Homeomorph.refl (Circle × Circle)) :
-    LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.1) Y :=
+    LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.val) Y :=
   F.deleteComponent i₀ (Homeomorph.refl SolidTorus) fun q ↦ by rw [hrefl]; rfl
 
 /-- Definitional unfolding of `TauCeti.LinkDehnFilling.deleteOfGluingRefl`. -/
@@ -964,11 +969,11 @@ link Dehn filling of the complementary sublink `h.complSublink i₀` along the r
 theorem exists_deleteOfMeridianSlope (F : LinkDehnFilling h s Y) (i₀ : ι)
     (hmer : s i₀ = (h.neighborhood i₀).framedBoundaryTorus.meridian)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing i₀ : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
-    ∃ G : LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.1) Y,
+    (hA : Isotopic (F.gluing i₀).toContinuousMap A.torusHomeomorph.toContinuousMap) :
+    ∃ G : LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.val) Y,
       (∀ x : linkExterior Φ,
         G.exteriorEmbedding (h.complSublinkExteriorInclusion i₀ x) = F.exteriorEmbedding x) ∧
-      ∀ j : {j : ι // j ≠ i₀}, G.solidTorusEmbedding j = F.solidTorusEmbedding j.1 := by
+      ∀ j : {j : ι // j ≠ i₀}, G.solidTorusEmbedding j = F.solidTorusEmbedding j.val := by
   have hslope :
       (h.neighborhood i₀).fillingSlope A.torusHomeomorph =
         (h.neighborhood i₀).fillingSlope (1 : GL (Fin 2) ℤ).torusHomeomorph := by
@@ -997,10 +1002,10 @@ theorem exists_deleteOfMeridianSlope_of_torusDehnNielsenBaer
     (hDNB : Homeomorph.TorusDehnNielsenBaerProperty)
     (F : LinkDehnFilling h s Y) (i₀ : ι)
     (hmer : s i₀ = (h.neighborhood i₀).framedBoundaryTorus.meridian) :
-    ∃ G : LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.1) Y,
+    ∃ G : LinkDehnFilling (h.complSublink i₀) (fun j ↦ s j.val) Y,
       (∀ x : linkExterior Φ,
         G.exteriorEmbedding (h.complSublinkExteriorInclusion i₀ x) = F.exteriorEmbedding x) ∧
-      ∀ j : {j : ι // j ≠ i₀}, G.solidTorusEmbedding j = F.solidTorusEmbedding j.1 :=
+      ∀ j : {j : ι // j ≠ i₀}, G.solidTorusEmbedding j = F.solidTorusEmbedding j.val :=
   F.exists_deleteOfMeridianSlope i₀ hmer (hDNB.isotopic_torusMatrixHom (F.gluing i₀))
 
 end DeleteComponent

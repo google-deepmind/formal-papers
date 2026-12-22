@@ -49,6 +49,12 @@ exact Mittag-Leffler integral evaluation under standard Lean axioms.
   `PsiHilfer.mul_psiRiemannLiouvilleIntegral_mittagLefflerOne`,
   `PsiHilfer.psiRiemannLiouvilleIntegral_mittagLefflerOne_of_ne_zero`: Beta power rules,
   semigroup law, weighted norm bounds, injectivity, and Mittag-Leffler integral evaluation.
+
+## References
+
+* Ashwini D. Mali, Kishor D. Kucche, *Nonlocal Boundary Value Problem for Generalized Hilfer
+  Implicit Fractional Differential Equations*, arXiv:2001.08479 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -211,13 +217,13 @@ theorem continuousOn_psiInvOn {a b : ℝ} {ψ : ℝ → ℝ} (hab : a ≤ b) (h�
   have hbij := bijOn_Icc_psi hab hψ
   have he_cont : Continuous hbij.equiv :=
     (continuousOn_iff_continuous_domRestrict.mp hψ.continuousOn).codRestrict
-      fun x ↦ hbij.mapsTo x.2
+      fun x ↦ hbij.mapsTo x.property
   let h : Icc a b ≃ₜ Icc (ψ a) (ψ b) := he_cont.homeoOfEquivCompactToT2
   rw [continuousOn_iff_continuous_domRestrict]
-  refine (continuous_subtype_val.comp h.symm.continuous).congr fun u ↦ ?_
+  refine (continuous_subtypeVal.comp h.symm.continuous).congr fun u ↦ ?_
   have h1 : ψ (h.symm u : ℝ) = (u : ℝ) := congrArg Subtype.val (h.apply_symm_apply u)
   change (h.symm u : ℝ) = psiInvOn a b ψ (u : ℝ)
-  symm; rw [← h1]; exact psiInvOn_apply_self hab hψ (h.symm u).2
+  symm; rw [← h1]; exact psiInvOn_apply_self hab hψ (h.symm u).property
 
 end PsiScale
 
@@ -761,27 +767,27 @@ instance instSMulReal : SMul ℝ (PsiWeightedContinuousMap γ a b ψ E) :=
     (f + g) t = f t + g t := by
   by_cases ht : t ∈ Ioc a b
   · rw [apply_of_mem_Ioc _ ht, apply_of_mem_Ioc _ ht, apply_of_mem_Ioc _ ht, add_weightedProfile,
-      ContinuousMap.add_apply, smul_add]
+      _root_.add_apply, smul_add]
   · rw [apply_of_notMem_Ioc _ ht, apply_of_notMem_Ioc _ ht, apply_of_notMem_Ioc _ ht, add_zero]
 
 @[simp] theorem neg_apply (f : PsiWeightedContinuousMap γ a b ψ E) (t : ℝ) : (-f) t = -f t := by
   by_cases ht : t ∈ Ioc a b
   · rw [apply_of_mem_Ioc _ ht, apply_of_mem_Ioc _ ht, neg_weightedProfile,
-      ContinuousMap.neg_apply, smul_neg]
+      _root_.neg_apply, smul_neg]
   · rw [apply_of_notMem_Ioc _ ht, apply_of_notMem_Ioc _ ht, neg_zero]
 
 @[simp] theorem sub_apply (f g : PsiWeightedContinuousMap γ a b ψ E) (t : ℝ) :
     (f - g) t = f t - g t := by
   by_cases ht : t ∈ Ioc a b
   · rw [apply_of_mem_Ioc _ ht, apply_of_mem_Ioc _ ht, apply_of_mem_Ioc _ ht, sub_weightedProfile,
-      ContinuousMap.sub_apply, smul_sub]
+      _root_.sub_apply, smul_sub]
   · rw [apply_of_notMem_Ioc _ ht, apply_of_notMem_Ioc _ ht, apply_of_notMem_Ioc _ ht, sub_zero]
 
 @[simp] theorem smul_apply (c : ℝ) (f : PsiWeightedContinuousMap γ a b ψ E) (t : ℝ) :
     (c • f) t = c • f t := by
   by_cases ht : t ∈ Ioc a b
   · rw [apply_of_mem_Ioc _ ht, apply_of_mem_Ioc _ ht, smul_weightedProfile,
-      ContinuousMap.smul_apply, smul_comm]
+      _root_.smul_apply, smul_comm]
   · rw [apply_of_notMem_Ioc _ ht, apply_of_notMem_Ioc _ ht, smul_zero]
 
 /-- Additive group structure on `PsiWeightedContinuousMap`. -/
@@ -924,17 +930,17 @@ metric space, any norm-bounded subset $S \subseteq C_{\gamma; \psi}([a, b]; E)$ 
 profiles are equicontinuous on $[a, b]$ has compact closure. -/
 theorem isCompact_closure_of_bounded_of_equicontinuous [ProperSpace E]
     {S : Set (PsiWeightedContinuousMap γ a b ψ E)} (hS_bdd : Bornology.IsBounded S)
-    (hS_equi : Equicontinuous (fun f : S ↦ (f.1.weightedProfile : Icc a b → E))) :
+    (hS_equi : Equicontinuous (fun f : S ↦ (f.val.weightedProfile : Icc a b → E))) :
     IsCompact (closure S) := by
   obtain ⟨R, hR⟩ := hS_bdd.subset_closedBall 0
   let e := weightedProfileLinearIsometryEquiv (γ := γ) (a := a) (b := b) (ψ := ψ) (E := E)
-  have hcomp : IsCompact (closure (range fun f : S ↦ e f.1)) :=
+  have hcomp : IsCompact (closure (range fun f : S ↦ e f.val)) :=
     ArzelaAscoli.isCompact_closure_range_of_equicontinuous hS_equi fun x ↦
       ⟨Metric.closedBall 0 R, isCompact_closedBall 0 R, fun f ↦ by
         rw [Metric.mem_closedBall, dist_zero_right]
-        exact (f.1.weightedProfile.norm_coe_le_norm x).trans
-          (by simpa [Metric.mem_closedBall, dist_zero_right, norm_def] using hR f.2)⟩
-  have hrng : (range fun f : S ↦ e f.1) = e '' S := by ext g; simp [e]
+        exact (f.val.weightedProfile.norm_coe_le_norm x).trans
+          (by simpa [Metric.mem_closedBall, dist_zero_right, norm_def] using hR f.property)⟩
+  have hrng : (range fun f : S ↦ e f.val) = e '' S := by ext g; simp [e]
   rw [hrng] at hcomp
   exact (hcomp.image e.symm.continuous).of_isClosed_subset isClosed_closure fun f hf ↦
     ⟨e f, image_closure_subset_closure_image e.continuous ⟨f, hf, rfl⟩, e.symm_apply_apply f⟩

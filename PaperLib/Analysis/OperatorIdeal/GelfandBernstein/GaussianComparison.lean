@@ -39,9 +39,9 @@ bounded first and second partial derivatives, all under standard Lean axioms.
   inequality.
 
 *:
-  * `\label{lem:oi-gb-stein-ibp}`: `integral_mul_gaussianReal_eq_integral_deriv`,
+  * `integral_mul_gaussianReal_eq_integral_deriv`,
     `integral_coord_mul_stdGaussianPi`.
-  * `\label{thm:oi-gb-gaussian-interp}`: `gaussian_interpolation_le`.
+  * `gaussian_interpolation_le`.
 
 ## References
 

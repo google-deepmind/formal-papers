@@ -62,6 +62,12 @@ All results are proved under standard Lean axioms.
 - `GameTheory.rareMutationMatrix`, `GameTheory.isStochasticMatrix_rareMutationMatrix`,
   `GameTheory.isIrreducible_rareMutationMatrix`, `GameTheory.isUnichain_rareMutationMatrix`,
   `GameTheory.existsUnique_stationary_rareMutationMatrix`
+
+## References
+
+* Ogbo Ndidi Bianca, Aiman Elgarig, The Anh Han, *Evolution of Coordination in Pairwise and
+  Multi-player Interactions via Prior Commitments*, arXiv:2009.11727 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,11 @@ Erdős--Turán discrepancy framework, and convergence to `Complex.unitCircleUnif
   `Polynomial.erdosTuranAngularBound_X_pow_sub_one`.
 - `Polynomial.abs_integral_zeroCountingMeasure_sub_unitCircleUniformMeasure_le`,
   `Polynomial.abs_integral_zeroCountingMeasure_sub_unitCircleUniformMeasure_le_thirtyTwo`.
+
+## References
+
+* Stamatis Dostoglou, Petros Valettas, *On the clustering of Pad\'e zeros and poles of random
+  power series*, arXiv:2401.11532 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -832,11 +837,11 @@ private lemma roots_X_pow_sub_one {n : ℕ} (hn : 1 ≤ n) :
       obtain ⟨k, _, rfl⟩ := Multiset.mem_map.mp hz
       have hroot : (X ^ n - 1 : ℂ[X]).IsRoot (ζ k) := by
         dsimp only [ζ]; simp only [IsRoot, eval_sub, eval_pow, eval_X, eval_one, sub_eq_zero]
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         have heq : (n : ℂ) * ((2 * Real.pi * k / n : ℝ) * Complex.I) =
             k * (2 * Real.pi * Complex.I) := by
           push_cast; field_simp [Nat.cast_ne_zero.mpr (by omega : n ≠ 0)]
-        rw [heq, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+        rw [heq, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
       exact Multiset.count_pos.mpr ((mem_roots hne0).mpr hroot)
     · simp only [Multiset.count_eq_zero.mpr hz, zero_le]
   refine (Multiset.eq_of_le_of_card_le hle ?_).symm

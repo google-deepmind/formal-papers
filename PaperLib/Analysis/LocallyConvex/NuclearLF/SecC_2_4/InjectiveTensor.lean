@@ -289,12 +289,12 @@ variable (𝕜 E F) in
 noncomputable def seminormFamily :
     SeminormFamily 𝕜 (InjectiveTensorProduct 𝕜 E F)
       ({p : Seminorm 𝕜 E // Continuous p} × {q : Seminorm 𝕜 F // Continuous q}) :=
-  fun pq ↦ seminorm pq.1.1 pq.2.1
+  fun pq ↦ seminorm pq.1.val pq.2.val
 
 @[simp] theorem seminormFamily_apply
     (pq : {p : Seminorm 𝕜 E // Continuous p} × {q : Seminorm 𝕜 F // Continuous q})
     (u : InjectiveTensorProduct 𝕜 E F) :
-    seminormFamily 𝕜 E F pq u = (pq.1.1.injectiveTensor pq.2.1) u.toTensorProduct := rfl
+    seminormFamily 𝕜 E F pq u = (pq.1.val.injectiveTensor pq.2.val) u.toTensorProduct := rfl
 
 /-- The locally convex injective topology on `InjectiveTensorProduct 𝕜 E F`. -/
 noncomputable instance instTopologicalSpace : TopologicalSpace (InjectiveTensorProduct 𝕜 E F) :=
@@ -731,7 +731,7 @@ noncomputable def ProjectiveTensor.toInjectiveTensorProduct :
       InjectiveTensorProduct.withSeminorms _ fun pq ↦ ?_
     refine ⟨{pq}, 1, fun u ↦ ?_⟩
     rw [Finset.sup_singleton, one_smul]
-    exact pq.1.1.injectiveTensor_le_projectiveTensor pq.2.1 u.toTensorProduct
+    exact pq.1.val.injectiveTensor_le_projectiveTensor pq.2.val u.toTensorProduct
 
 @[simp]
 theorem ProjectiveTensor.toInjectiveTensorProduct_mk (z : E ⊗[𝕜] F) :
@@ -935,7 +935,7 @@ theorem isHomeomorph_toInjectiveTensor_iff_seminorm :
           (C : ℝ≥0),
           ∀ z : E ⊗[𝕜] F,
             (p.projectiveTensor q) z ≤
-              (C : ℝ) * (s.sup (fun pq ↦ pq.1.1.injectiveTensor pq.2.1)) z := by
+              (C : ℝ) * (s.sup (fun pq ↦ pq.1.val.injectiveTensor pq.2.val)) z := by
   let invLM : InjectiveTensorProduct 𝕜 E F →ₗ[𝕜] ProjectiveTensor 𝕜 E F :=
     (ProjectiveTensor.equiv 𝕜 E F).symm.toLinearMap.comp
       (InjectiveTensorProduct.equiv 𝕜 E F).toLinearMap
@@ -1018,8 +1018,7 @@ theorem isHomeomorph_toInjectiveTensor_iff_completed
       CompletedInjectiveTensorProduct.continuousLinearMap_ext fun x y ↦ by
         simp [f, g, CompletedInjectiveTensorProduct.tmul_apply, invCLM]
     let e : CompletedProjectiveTensor 𝕜 E F ≃L[𝕜] CompletedInjectiveTensorProduct 𝕜 E F :=
-      ContinuousLinearEquiv.equivOfInverse f g
-        (fun u ↦ DFunLike.congr_fun hgf u) (fun v ↦ DFunLike.congr_fun hfg v)
+      ContinuousLinearEquiv.ofContinuousLinearMap f g hfg hgf
     exact e.toHomeomorph.isHomeomorph
   · intro hhom
     -- Both uncompleted spaces are Hausdorff, so they embed uniformly into their completions.
@@ -1082,9 +1081,9 @@ noncomputable def IsNuclearSpace.projectiveToInjectiveCLE :
     rw [Finset.sup_singleton]
     change (p.projectiveTensor r) u.toTensorProduct ≤ C * (q.injectiveTensor r) u.toTensorProduct
     exact hpi u.toTensorProduct
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LocallyConvex.ProjectiveTensor.toInjectiveTensorProduct 𝕜 E F)
-    ⟨invLM, hinv_cont⟩ (fun _ ↦ rfl) (fun _ ↦ rfl)
+    ⟨invLM, hinv_cont⟩ (by ext x y; rfl) (by ext x y; rfl)
 
 @[simp]
 theorem IsNuclearSpace.projectiveToInjectiveCLE_apply
@@ -1123,8 +1122,7 @@ noncomputable def IsNuclearSpace.completedProjectiveToInjectiveCLE :
   have hfg : f.comp g = ContinuousLinearMap.id 𝕜 _ :=
     LocallyConvex.CompletedInjectiveTensorProduct.continuousLinearMap_ext fun x y ↦ by
       simp [f, g, e, LocallyConvex.CompletedInjectiveTensorProduct.tmul_apply]
-  ContinuousLinearEquiv.equivOfInverse f g
-    (fun u ↦ DFunLike.congr_fun hgf u) (fun v ↦ DFunLike.congr_fun hfg v)
+  ContinuousLinearEquiv.ofContinuousLinearMap f g hfg hgf
 
 @[simp]
 theorem IsNuclearSpace.completedProjectiveToInjectiveCLE_apply

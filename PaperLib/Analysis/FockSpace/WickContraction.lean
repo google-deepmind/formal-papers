@@ -28,6 +28,11 @@ contraction bilinear operator `Complex.fockWickComp`.
 - `Complex.wickPoly1D`, `Complex.evalFockPoly_wickPoly1D`, `Complex.fockWickComp`,
   `Complex.totalDegree_fockWickComp_le`, `Complex.integrable_and_integral_fockWickComp`,
   `Complex.fockPolyNeg_fockWickComp`, factor-moving rules, and `fockWickComp_one_*` contractions.
+
+## References
+
+* Siarhei Finski, *Semiclassical Ohsawa-Takegoshi extension theorem and asymptotics of the
+  orthogonal Bergman kernel*, arXiv:2109.06851 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -312,7 +317,7 @@ theorem fockPolyNeg_fockPolyLift {m n : ℕ} (hm : m ≤ n) (P : MvPolynomial (F
 @[expose] def fockPolyKillNormalLeft (m : ℕ) {n : ℕ} :
     MvPolynomial (FockKernelVar n) ℂ →ₐ[ℂ] MvPolynomial (FockKernelVar n) ℂ :=
   aeval fun v : FockKernelVar n ↦ match v with
-    | .z i => if i.1 < m then X (.z i) else 0 | .zBar i => if i.1 < m then X (.zBar i) else 0
+    | .z i => if i.val < m then X (.z i) else 0 | .zBar i => if i.val < m then X (.zBar i) else 0
     | .w i => X (.w i) | .wBar i => X (.wBar i)
 
 /-- Algebra endomorphism zeroing right normal variables (`m ≤ j.1`). -/
@@ -320,13 +325,14 @@ theorem fockPolyNeg_fockPolyLift {m n : ℕ} (hm : m ≤ n) (P : MvPolynomial (F
     MvPolynomial (FockKernelVar n) ℂ →ₐ[ℂ] MvPolynomial (FockKernelVar n) ℂ :=
   aeval fun v : FockKernelVar n ↦ match v with
     | .z i => X (.z i) | .zBar i => X (.zBar i)
-    | .w i => if i.1 < m then X (.w i) else 0 | .wBar i => if i.1 < m then X (.wBar i) else 0
+    | .w i => if i.val < m then X (.w i) else 0 | .wBar i => if i.val < m then X (.wBar i) else 0
 
 theorem fockPolyKillNormalLeft_def (m : ℕ) {n : ℕ} :
     (fockPolyKillNormalLeft m :
         MvPolynomial (FockKernelVar n) ℂ →ₐ[ℂ] MvPolynomial (FockKernelVar n) ℂ) =
       aeval fun v : FockKernelVar n ↦ match v with
-        | .z i => if i.1 < m then X (.z i) else 0 | .zBar i => if i.1 < m then X (.zBar i) else 0
+        | .z i => if i.val < m then X (.z i) else 0 | .zBar i => if i.val < m then X
+            (.zBar i) else 0
         | .w i => X (.w i) | .wBar i => X (.wBar i) := rfl
 
 theorem fockPolyKillNormalRight_def (m : ℕ) {n : ℕ} :
@@ -334,8 +340,8 @@ theorem fockPolyKillNormalRight_def (m : ℕ) {n : ℕ} :
         MvPolynomial (FockKernelVar n) ℂ →ₐ[ℂ] MvPolynomial (FockKernelVar n) ℂ) =
       aeval fun v : FockKernelVar n ↦ match v with
         | .z i => X (.z i) | .zBar i => X (.zBar i)
-        | .w i => if i.1 < m then X (.w i) else 0
-        | .wBar i => if i.1 < m then X (.wBar i) else 0 := rfl
+        | .w i => if i.val < m then X (.w i) else 0
+        | .wBar i => if i.val < m then X (.wBar i) else 0 := rfl
 
 @[simp, grind =] theorem evalFockPoly_fockPolyKillNormalLeft {m n : ℕ} (hm : m ≤ n)
     (P : MvPolynomial (FockKernelVar n) ℂ) (z w : Fin n → ℂ) :
@@ -347,7 +353,7 @@ theorem fockPolyKillNormalRight_def (m : ℕ) {n : ℕ} :
     simp only [map_mul, evalFockPoly_mul, hp]
     cases v with
     | z i | zBar i =>
-      rw [fockPolyKillNormalLeft_def, aeval_X]; by_cases hi : i.1 < m <;> simp [hi]
+      rw [fockPolyKillNormalLeft_def, aeval_X]; by_cases hi : i.val < m <;> simp [hi]
     | w _ | wBar _ => simp [fockPolyKillNormalLeft_def]
 
 @[simp, grind =] theorem evalFockPoly_fockPolyKillNormalRight {m n : ℕ} (hm : m ≤ n)
@@ -361,7 +367,7 @@ theorem fockPolyKillNormalRight_def (m : ℕ) {n : ℕ} :
     cases v with
     | z _ | zBar _ => simp [fockPolyKillNormalRight_def]
     | w i | wBar i =>
-      rw [fockPolyKillNormalRight_def, aeval_X]; by_cases hi : i.1 < m <;> simp [hi]
+      rw [fockPolyKillNormalRight_def, aeval_X]; by_cases hi : i.val < m <;> simp [hi]
 
 /-- Evaluation `evalFockPoly` is injective: polynomials agreeing on all `ℂ^n × ℂ^n` are equal. -/
 theorem evalFockPoly_injective {n : ℕ} : Function.Injective (evalFockPoly (n := n)) := by
@@ -709,7 +715,7 @@ private lemma fockWickComp_monomial {n : ℕ} (p q : Fin n → MvPolynomial (Foc
     (d₁ d₂ : FockKernelVar n →₀ ℕ) (c₁ c₂ : ℂ) :
     fockWickComp p q (monomial d₁ c₁) (monomial d₂ c₂) =
       C (c₁ * c₂) * fockWickCompMonomial p q d₁ d₂ := by
-  simp only [fockWickComp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [fockWickComp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AddMonoidAlgebra.coeffLinearEquiv_apply, monomial, AddMonoidAlgebra.lsingle_apply,
     AddMonoidAlgebra.coeff_single, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply,
     LinearMap.smul_apply, smul_eq_C_mul, map_mul, mul_assoc]
@@ -722,7 +728,7 @@ theorem fockWickComp_one_monomial {n : ℕ} (p q : Fin n → MvPolynomial (FockK
         ∏ i : Fin n, wickPoly1D (p i) (q i) (d (.z i)) (d (.zBar i)) := by
   rw [show (1 : MvPolynomial (FockKernelVar n) ℂ) = monomial 0 1 from rfl,
     fockWickComp_monomial, fockWickCompMonomial]
-  simp only [one_mul, Finsupp.coe_zero, Pi.zero_apply, pow_zero, mul_one,
+  simp only [one_mul, FunLike.coe_zero, Pi.zero_apply, pow_zero, mul_one,
     Finset.prod_const_one, zero_add, mul_assoc]
 
 private lemma sum_finsupp_fockKernelVar {n : ℕ} (d : FockKernelVar n →₀ ℕ) :
@@ -973,7 +979,7 @@ theorem fockWickComp_one_single {n : ℕ} (p q : Fin n → MvPolynomial (FockKer
     show (X (.z i) ^ a * X (.zBar i) ^ b : MvPolynomial (FockKernelVar n) ℂ) = monomial d 1 by
       rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, mul_one],
     fockWickComp_monomial, fockWickCompMonomial]
-  simp only [mul_one, map_one, one_mul, Finsupp.coe_zero, Pi.zero_apply, pow_zero,
+  simp only [mul_one, map_one, one_mul, FunLike.coe_zero, Pi.zero_apply, pow_zero,
     Finset.prod_const_one, zero_add]
   have hW : (∏ k : Fin n, X (.w k) ^ d (.w k) * X (.wBar k) ^ d (.wBar k) :
       MvPolynomial (FockKernelVar n) ℂ) = 1 := Finset.prod_eq_one fun k _ ↦ by simp [d]

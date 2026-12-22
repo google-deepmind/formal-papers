@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.Possibility.Basic
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.Data.Set.Lattice.Bounded
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -43,6 +44,11 @@ maxitivity, finite-space singleton representation, and the infinite-space separa
   `ProbabilityTheory.not_exists_possSetReal_eq_infiniteSetPossibility`,
   `ProbabilityTheory.not_exists_possSet_eq_infiniteSetPossibility`: infinite-subset possibility
   measure on `ℕ` separating binary from countable and complete maxitivity.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,7 +386,7 @@ theorem IsPossibilityMeasure.exists_isRealPossibilityDist_eq_iff_iUnion.{u}
   · intro hcomp
     refine hP.exists_isRealPossibilityDist_eq_iff_sUnion.mpr fun 𝒜 h𝒜 ↦ ?_
     have : Nonempty ↥𝒜 := h𝒜.to_subtype
-    rw [Set.sUnion_eq_iUnion, hcomp ↥𝒜 (fun S : ↥𝒜 ↦ S.1), iSup, ← Set.image_eq_range]
+    rw [Set.sUnion_eq_iUnion, hcomp ↥𝒜 (fun S : ↥𝒜 ↦ S.val), iSup, ← Set.image_eq_range]
 
 private lemma bddAbove_range_of_finite {Ω : Type*} [Finite Ω] (f : Ω → ℝ) :
     BddAbove (Set.range f) := by
@@ -465,19 +471,19 @@ theorem IsPossibilityMeasure.exists_singleton_eq_one {Ω : Type*} [Finite Ω]
 noncomputable def PossibilityMeasure.equivRealPossibilityDist {Ω : Type*} [Finite Ω] :
     PossibilityMeasure Ω ≃ {L : Ω → ℝ // IsRealPossibilityDist L} where
   toFun P := ⟨fun ω ↦ P {ω}, P.isRealPossibilityDist_singleton⟩
-  invFun L := L.2.toPossibilityMeasure
+  invFun L := L.property.toPossibilityMeasure
   left_inv P := by ext A; exact (P.eq_possSetReal_singleton A).symm
   right_inv L := by ext ω; simp
 
 /-- Forward evaluation of `PossibilityMeasure.equivRealPossibilityDist` at a point `ω : Ω`. -/
 @[simp, grind =] theorem PossibilityMeasure.equivRealPossibilityDist_apply {Ω : Type*} [Finite Ω]
     (P : PossibilityMeasure Ω) (ω : Ω) :
-    (PossibilityMeasure.equivRealPossibilityDist P).1 ω = P {ω} := rfl
+    (PossibilityMeasure.equivRealPossibilityDist P).val ω = P {ω} := rfl
 
 /-- Inverse evaluation of `PossibilityMeasure.equivRealPossibilityDist` on an event `A : Set Ω`. -/
 @[simp, grind =] theorem PossibilityMeasure.equivRealPossibilityDist_symm_apply
     {Ω : Type*} [Finite Ω] (L : {L : Ω → ℝ // IsRealPossibilityDist L}) (A : Set Ω) :
-    PossibilityMeasure.equivRealPossibilityDist.symm L A = possSetReal L.1 A := rfl
+    PossibilityMeasure.equivRealPossibilityDist.symm L A = possSetReal L.val A := rfl
 
 /-- The `{0, 1}`-valued possibility measure on `ℕ` assigning `1` to infinite subsets and `0` to
 finite subsets, witnessing the failure of singleton point-distribution representation without

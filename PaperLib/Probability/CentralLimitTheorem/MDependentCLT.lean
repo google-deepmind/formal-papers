@@ -36,6 +36,11 @@ two-sided strict stationarity infrastructure in
 * `ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_Icc_maOneCoordProcess`,
   `ProbabilityTheory.exists_nontrivial_mDependentCLT_witness`,
   `ProbabilityTheory.exists_nontrivial_isIntStationary_nonGaussian_without_mDependence`.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,7 +401,7 @@ private lemma variance_smallBlockSum_le {Ω : Type*} [MeasurableSpace Ω] {μ : 
     simp
   | succ m' =>
     have hL_indep : iIndepFun
-        (fun j : Fin (N / (blockLen N + (m' + 1))) ↦ smallBlockSum X (m' + 1) N j.1) μ :=
+        (fun j : Fin (N / (blockLen N + (m' + 1))) ↦ smallBlockSum X (m' + 1) N j.val) μ :=
       hm.indepFun_block_of_gap (k := N / (blockLen N + (m' + 1)))
         (a := fun j ↦ 1 + (j : ℤ) * ((blockLen N + (m' + 1) : ℕ) : ℤ) + (blockLen N : ℤ))
         (b := fun j ↦ 1 + (j : ℤ) * ((blockLen N + (m' + 1) : ℕ) : ℤ) + (blockLen N : ℤ) +
@@ -625,7 +630,7 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_Icc_of_isMDependentProcess_of_bou
         ext j ω; simp [U', hN]
       rw [hk'_eq, hU'_eq]
       have hind_fin :
-          iIndepFun (fun j : Fin (N / (blockLen N + m)) ↦ bigBlockVar X m N j.1) μ :=
+          iIndepFun (fun j : Fin (N / (blockLen N + m)) ↦ bigBlockVar X m N j.val) μ :=
         hm.indepFun_block_of_gap (k := N / (blockLen N + m))
           (a := fun j ↦ 1 + (j : ℤ) * ((blockLen N + m : ℕ) : ℤ))
           (b := fun j ↦ 1 + (j : ℤ) * ((blockLen N + m : ℕ) : ℤ) + (blockLen N : ℤ) - 1)
@@ -639,13 +644,13 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_Icc_of_isMDependentProcess_of_bou
             (Finset.measurable_fun_sum _ fun t ht ↦
               TauCeti.Probability.measurable_blockSigma_of_mem (Z := X) (Finset.mem_Icc.mp ht)) _)
       let toFin : ↥(Finset.range (N / (blockLen N + m))) → Fin (N / (blockLen N + m)) :=
-        fun x ↦ ⟨x.1, Finset.mem_range.mp x.2⟩
+        fun x ↦ ⟨x.val, Finset.mem_range.mp x.property⟩
       exact hind_fin.precomp (g := toFin) (fun x y hxy ↦ Subtype.ext (congrArg Fin.val hxy))
     · have hk'_eq : k' N = 0 := by simp [k', hN]
       rw [hk'_eq, Finset.range_zero, iIndepFun_iff_measure_inter_preimage_eq_mul]
       intro S _ _
       have hS : S = ∅ := by
-        ext x; exact False.elim (Finset.notMem_empty x.1 x.2)
+        ext x; exact False.elim (Finset.notMem_empty x.val x.property)
       rw [hS]; simp
   have hU'_lind : IsLindebergArray U' k' (fun _ ↦ μ) := by
     rw [isLindebergArray_iff]
@@ -993,9 +998,9 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_Icc_of_isMDependentProcess
   refine TendstoInDistribution.mk
     (fun N ↦ ((memLp_finset_sum_fun _ fun t _ ↦ hmem t).const_mul _).aemeasurable)
     aemeasurable_id ?_
-  have hmap_id : (⟨Measure.map (id : ℝ → ℝ) (gaussianReal (0 : ℝ) (Real.toNNReal v)),
-      inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨gaussianReal (0 : ℝ) (Real.toNNReal v), inferInstance⟩ :=
+  have hmap_id :
+      (Measure.map (id : ℝ → ℝ) (gaussianReal (0 : ℝ) (Real.toNNReal v))).toProbabilityMeasure =
+      (gaussianReal (0 : ℝ) (Real.toNNReal v)).toProbabilityMeasure :=
     Subtype.ext Measure.map_id
   rw [hmap_id]
   refine ProbabilityMeasure.tendsto_of_tendsto_charFun fun θ ↦ ?_
@@ -1019,7 +1024,7 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_Icc_of_isMDependentProcess
     refine hlim.congr fun K ↦ ?_
     rw [charFun_gaussianReal, Real.coe_toNNReal _ (hvK_nonneg K)]
     simp [neg_div]
-  dsimp only [ProbabilityMeasure.coe_mk]
+  simp only [Measure.coe_toProbabilityMeasure]
   rw [hgauss_cf_lim] at hgauss_cf ⊢
   obtain ⟨K0, hK0⟩ := eventually_atTop.mp
     (((tendsto_order.mp htailErr).2 (η / 3) (by positivity)).and

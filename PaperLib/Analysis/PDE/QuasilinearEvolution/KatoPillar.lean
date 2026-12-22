@@ -34,6 +34,12 @@ finite-horizon `Y`-norm a priori bounds.
 * `QuasilinearEvolution.exists_global_quasilinear_flow_of_apriori_bound`: global evolution flow
   `sol : Y → ℝ → Y` with global uniqueness and continuous dependence on `[0, T']` when every initial
   datum satisfies finite-horizon a priori bounds.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -75,7 +81,7 @@ theorem kato_quasilinear_evolution
       (∀ u₀ : Y, 0 < maxTime u₀ ∧
         IsQuasilinearSolutionOn ι A_Y f u₀ (maxTime u₀) (sol u₀)) ∧
       (∀ u₀ : Y, maxTime u₀ < ⊤ →
-        ∀ M : ℝ, ∃ t : lifespanIco (maxTime u₀), M < ‖sol u₀ t.1‖) ∧
+        ∀ M : ℝ, ∃ t : lifespanIco (maxTime u₀), M < ‖sol u₀ t.val‖) ∧
       (∀ (u₀ : Y) (T' : ℝ), 0 ≤ T' → ENNReal.ofReal T' < maxTime u₀ →
         ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
           ∀ v₀ : Y, ‖v₀ - u₀‖ < δ →

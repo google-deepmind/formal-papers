@@ -50,6 +50,11 @@ bracket `9 / 10 < c*_3 < 93 / 100` for `k = 3` (via `21 / 10 < ξ*_3 < 22 / 10`,
   `cuckooRoot_three_lt_twenty_two_tenths`, `cuckooThreshold_three_eq`,
   `nine_tenths_lt_cuckooThreshold_three`, `cuckooThreshold_three_lt`: explicit numerical bounds
   `21 / 10 < ξ*_3 < 22 / 10` and `9 / 10 < c*_3 < 93 / 100` for `k = 3`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -594,7 +599,7 @@ private lemma exp_twenty_two_tenths_lt : Real.exp ((22 : ℝ) / 10) < (37 : ℝ)
       norm_num
     exact hb.trans hrhs
   have hpow : Real.exp ((22 : ℝ) / 10) = Real.exp ((11 : ℝ) / 20) ^ (4 : ℕ) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
   rw [hpow]
   have hpow_le : Real.exp ((11 : ℝ) / 20) ^ (4 : ℕ) ≤ ((1734 : ℝ) / 1000) ^ (4 : ℕ) :=

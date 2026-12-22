@@ -53,6 +53,11 @@ develops:
   `SchurSuperalgebra.isSchurEquivariantFamily_chi_false`: comodule-dual left and right actions,
   bundled left action algebra homomorphism, bimodule commutativity, span stability, and even
   specialization.
+
+## References
+
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -466,7 +471,7 @@ noncomputable def superCoalgebraComulOnOrbit [Fintype α] [LinearOrder α] (isOd
   Quotient.lift (fun pq : (Fin r → α) × (Fin r → α) ↦ normalOrderSign isOdd pq.1 pq.2 •
       ∑ k : Fin r → α,
         koszulComulSign isOdd pq.1 k pq.2 • (chi R isOdd pq.1 k ⊗ₜ[R] chi R isOdd k pq.2))
-    (fun pq₁ pq₂ h ↦ by exact superCoalgebraComulOnOrbit_wd isOdd pq₁ pq₂ h) o.1
+    (fun pq₁ pq₂ h ↦ by exact superCoalgebraComulOnOrbit_wd isOdd pq₁ pq₂ h) o.val
 
 variable (R) in
 /-- Definitional expansion of `SchurSuperalgebra.superCoalgebraComulOnOrbit`. -/
@@ -476,7 +481,7 @@ lemma superCoalgebraComulOnOrbit_def [Fintype α] [LinearOrder α] (isOdd : α �
       Quotient.lift (fun pq : (Fin r → α) × (Fin r → α) ↦ normalOrderSign isOdd pq.1 pq.2 •
           ∑ k : Fin r → α,
             koszulComulSign isOdd pq.1 k pq.2 • (chi R isOdd pq.1 k ⊗ₜ[R] chi R isOdd k pq.2))
-        (fun pq₁ pq₂ h ↦ by exact superCoalgebraComulOnOrbit_wd isOdd pq₁ pq₂ h) o.1 := rfl
+        (fun pq₁ pq₂ h ↦ by exact superCoalgebraComulOnOrbit_wd isOdd pq₁ pq₂ h) o.val := rfl
 
 variable (R) in
 /-- Evaluation of `SchurSuperalgebra.superCoalgebraComulOnOrbit` on the orbit `[i, j]`. -/
@@ -558,7 +563,7 @@ noncomputable instance instCoalgebraSuperCoalgebra [Fintype α] [LinearOrder α]
   coassoc := SuperCoalgebra.linearMap_ext_chi fun i j ↦ by
     simp only [LinearMap.comp_apply, comul_eq_superCoalgebraComul, comul_chi, map_sum, map_zsmul,
       LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.sum_tmul,
-      TensorProduct.tmul_sum, LinearEquiv.coe_coe, TensorProduct.assoc_tmul,
+      TensorProduct.tmul_sum, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
       TensorProduct.smul_tmul', smul_sum, smul_smul]
     rw [sum_comm]
     refine sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ ?_

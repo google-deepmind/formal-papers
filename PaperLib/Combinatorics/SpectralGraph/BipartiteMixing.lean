@@ -21,9 +21,6 @@ bipartite expander mixing lemma for `k`-regular bipartite simple graphs, togethe
 
 - **Block bipartite matrix spectrum & affine shift (`Matrix`)**:
   `Matrix.charpoly_fromBlocks_zero_transpose`,
-  `Matrix.isHermitian_fromBlocks_zero_transpose`,
-  `Matrix.isHermitian_mul_transpose_self`,
-  `Matrix.eigenvalues_mul_transpose_self_nonneg`,
   `Matrix.roots_charpoly_fromBlocks_zero_transpose`,
   `Matrix.roots_charpoly_smul_one_add_smul`.
 - **Biadjacency matrices & root-multiset eigenvalue bounds (`SimpleGraph`)**:
@@ -44,7 +41,6 @@ bipartite expander mixing lemma for `k`-regular bipartite simple graphs, togethe
   `SimpleGraph.bipartiteEdgeCount_eq_sum_left`, `SimpleGraph.bipartiteEdgeCount_eq_sum_right`,
   `SimpleGraph.bipartiteEdgeCount_eq_sum_indicator`,
   `SimpleGraph.bipartiteEdgeCount_map_inl_inr`,
-  `SimpleGraph.bipartite_card_eq_of_isRegularOfDegree`,
   `SimpleGraph.bipartite_expander_mixing`,
   `SimpleGraph.bipartite_expander_mixing_sum`.
 - **Concrete `[Nontrivial]` witnesses (`SimpleGraph`)**:
@@ -61,6 +57,11 @@ bipartite expander mixing lemma for `k`-regular bipartite simple graphs, togethe
   `SimpleGraph.roots_charpoly_bipartiteMatchingGraph_fin_two`,
   `SimpleGraph.adjEigenvalues_one_bipartiteMatchingGraph_fin_two`,
   `SimpleGraph.bipartite_expander_mixing_bipartiteMatchingGraph_fin_two_eq`.
+
+## References
+
+* Sam Spiro, Sam Adriaensen, Sam Mattheus, *Incidence-free sets and edge domination in incidence
+  graphs*, arXiv:2211.14339 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,26 +132,6 @@ end BlockBipartiteCharpoly
 
 section RealBipartiteSpectrum
 
-/-- Any real off-diagonal symmetric block matrix `fromBlocks 0 N Nᵀ 0` is Hermitian. -/
-theorem isHermitian_fromBlocks_zero_transpose {m n : Type*} (N : Matrix m n ℝ) :
-    (Matrix.fromBlocks (0 : Matrix m m ℝ) N Nᵀ (0 : Matrix n n ℝ)).IsHermitian := by
-  ext (i | i) (j | j) <;> simp
-
-/-- For any finite real matrix `N : Matrix m n ℝ`, the Gram matrix `N * Nᵀ` is Hermitian. -/
-theorem isHermitian_mul_transpose_self {m n : Type*} [Fintype n] (N : Matrix m n ℝ) :
-    (N * Nᵀ).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_mul,
-    Matrix.transpose_transpose]
-
-/-- Every real eigenvalue of `N * Nᵀ` is nonnegative. -/
-theorem eigenvalues_mul_transpose_self_nonneg {m n : Type*} [Fintype m] [DecidableEq m]
-    [Fintype n] (N : Matrix m n ℝ) (i : m) :
-    0 ≤ (isHermitian_mul_transpose_self N).eigenvalues i := by
-  have hpsd : (N * Nᵀ).PosSemidef := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
-      Matrix.posSemidef_self_mul_conjTranspose N
-  exact hpsd.eigenvalues_nonneg i
-
 /-- Over `ℝ`, the real root multiset of `(fromBlocks 0 N Nᵀ 0).charpoly` consists of the positive
 and negative square roots of the eigenvalues of `N * Nᵀ`, counted with multiplicity. -/
 theorem roots_charpoly_fromBlocks_zero_transpose {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -158,15 +139,15 @@ theorem roots_charpoly_fromBlocks_zero_transpose {ι : Type*} [Fintype ι] [Deci
     (Matrix.fromBlocks (0 : Matrix ι ι ℝ) N Nᵀ 0).charpoly.roots =
       (N * Nᵀ).charpoly.roots.map Real.sqrt +
         (N * Nᵀ).charpoly.roots.map (fun x ↦ -Real.sqrt x) := by
-  let hNN := isHermitian_mul_transpose_self N
+  let hNN := Matrix.isHermitian_mul_conjTranspose_self N
   have hchar : (Matrix.fromBlocks (0 : Matrix ι ι ℝ) N Nᵀ 0).charpoly =
       (∏ i : ι, (Polynomial.X - Polynomial.C (Real.sqrt (hNN.eigenvalues i)))) *
         ∏ i : ι, (Polynomial.X - Polynomial.C (-Real.sqrt (hNN.eigenvalues i))) := by
-    rw [charpoly_fromBlocks_zero_transpose, hNN.charpoly_eq, Polynomial.prod_comp,
-      ← Finset.prod_mul_distrib]
+    rw [charpoly_fromBlocks_zero_transpose, ← Matrix.conjTranspose_eq_transpose_of_trivial,
+      hNN.charpoly_eq, Polynomial.prod_comp, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     have hsq : (Real.sqrt (hNN.eigenvalues i)) ^ 2 = hNN.eigenvalues i :=
-      Real.sq_sqrt (eigenvalues_mul_transpose_self_nonneg N i)
+      Real.sq_sqrt (Matrix.eigenvalues_self_mul_conjTranspose_nonneg N i)
     simp only [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, RCLike.ofReal_real_eq_id,
       id_eq]
     conv_lhs => rw [← hsq]
@@ -180,6 +161,7 @@ theorem roots_charpoly_fromBlocks_zero_transpose {ι : Type*} [Fintype ι] [Deci
   rw [hchar, Polynomial.roots_mul (mul_ne_zero hp1_ne hp2_ne),
     Polynomial.roots_prod _ _ hp1_ne, Polynomial.roots_prod _ _ hp2_ne]
   have hroots : (N * Nᵀ).charpoly.roots = Multiset.map hNN.eigenvalues Finset.univ.val := by
+    rw [← Matrix.conjTranspose_eq_transpose_of_trivial]
     simpa [Function.comp_def] using hNN.roots_charpoly_eq_eigenvalues
   rw [hroots, Multiset.map_map, Multiset.map_map]
   simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton]
@@ -645,18 +627,6 @@ private lemma bipartiteEdgeCount_left_subset_of_isRegularOfDegree {G : SimpleGra
               G.card_neighborFinset_eq_degree, hreg v]
     _ = k * T.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
 
-/-- Double-counting balance for `k`-regular bipartite graphs: if `k ≠ 0` and `(L, R)` is a
-bipartition of a `k`-regular finite simple graph `G`, then `L.card = R.card`. -/
-theorem bipartite_card_eq_of_isRegularOfDegree {G : SimpleGraph V} [DecidableRel G.Adj]
-    {L R : Finset V} {k : ℕ} (hunion : L ∪ R = Finset.univ)
-    (hL : ∀ u ∈ L, ∀ v ∈ L, ¬ G.Adj u v)
-    (hR : ∀ u ∈ R, ∀ v ∈ R, ¬ G.Adj u v)
-    (hreg : G.IsRegularOfDegree k) (hk : k ≠ 0) :
-    L.card = R.card := by
-  have h1 := bipartiteEdgeCount_subset_right_of_isRegularOfDegree hunion hL hreg Finset.Subset.rfl
-  have h2 := bipartiteEdgeCount_left_subset_of_isRegularOfDegree hunion hR hreg Finset.Subset.rfl
-  exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hk) (h1.symm.trans h2)
-
 private lemma inner_eigenvectorBasis_eq_zero_of_unique_eigenvalue {A : Matrix V V ℝ}
     (hA : A.IsHermitian) (i₀ : Fin (Fintype.card V)) {μ : ℝ} {u x : V → ℝ}
     (hu_ne : u ≠ 0) (hu_eig : A *ᵥ u = μ • u) (hux : u ⬝ᵥ x = 0)
@@ -671,8 +641,8 @@ private lemma inner_eigenvectorBasis_eq_zero_of_unique_eigenvalue {A : Matrix V 
     simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hA.eq
   have hdot_zero : ∀ j : Fin (Fintype.card V), j ≠ i₀ → (⇑(b j) : V → ℝ) ⬝ᵥ u = 0 := by
     intro j hj
-    have hmul_j : A *ᵥ (⇑(b j) : V → ℝ) = hA.eigenvalues₀ j • (⇑(b j) : V → ℝ) := by
-      rw [hb_apply, hA.mulVec_eigenvectorBasis (e j), hA.eigenvalues_apply_equivOfCardEq]
+    have hmul_j : A *ᵥ (⇑(b j) : V → ℝ) = hA.eigenvalues₀ j • (⇑(b j) : V → ℝ) :=
+      hA.mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul j
     have h1 : (⇑(b j) : V → ℝ) ⬝ᵥ (A *ᵥ u) = μ * ((⇑(b j) : V → ℝ) ⬝ᵥ u) := by
       rw [hu_eig, dotProduct_smul, smul_eq_mul]
     have h2 : (⇑(b j) : V → ℝ) ⬝ᵥ (A *ᵥ u) = hA.eigenvalues₀ j * ((⇑(b j) : V → ℝ) ⬝ᵥ u) := by
@@ -751,8 +721,9 @@ private lemma spectral_bilinear_expansion {A : Matrix V V ℝ} (hA : A.IsHermiti
       (hA.eigenvalues₀ i * d i) • (⇑(b i) : V → ℝ) := by
     rw [hy_vec, Matrix.mulVec_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Matrix.mulVec_smul, hb_apply, hA.mulVec_eigenvectorBasis (e i),
-      hA.eigenvalues_apply_equivOfCardEq, smul_smul, mul_comm]
+    rw [Matrix.mulVec_smul, hA.mulVec_eigenvectorBasis_reindex_eq_eigenvalues₀_smul i,
+      smul_smul, mul_comm]
+    rfl
   have hbilin : x ⬝ᵥ (A *ᵥ y) = ∑ i : Fin (Fintype.card V), hA.eigenvalues₀ i * c i * d i := by
     rw [hAy, dotProduct_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -994,8 +965,18 @@ theorem bipartite_expander_mixing {G : SimpleGraph V} [DecidableRel G.Adj]
       not_false_eq_true, zero_pow]
     exact mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (sq_nonneg _) (Nat.cast_nonneg _))
       (Nat.cast_nonneg _)) h1S) h1T
-  · have hLR : L.card = R.card :=
-      bipartite_card_eq_of_isRegularOfDegree hunion hL hR hreg hk0
+  · have hbip : G.IsBipartiteWith (L : Set V) (R : Set V) := by
+      refine ⟨Finset.disjoint_coe.mpr hdisj, fun {u v} huv ↦ ?_⟩
+      rcases Finset.mem_union.mp (hunion ▸ Finset.mem_univ u) with hu | hu <;>
+        rcases Finset.mem_union.mp (hunion ▸ Finset.mem_univ v) with hv | hv
+      · exact absurd huv (hL u hu v hv)
+      · exact Or.inl ⟨hu, hv⟩
+      · exact Or.inr ⟨hu, hv⟩
+      · exact absurd huv (hR u hu v hv)
+    have hLR : L.card = R.card := by
+      have hsum := G.isBipartiteWith_sum_degrees_eq hbip
+      simp_rw [hreg _, Finset.sum_const, smul_eq_mul] at hsum
+      exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hk0) hsum
     let α : ℝ := (S.card : ℝ) / (L.card : ℝ)
     let β : ℝ := (T.card : ℝ) / (R.card : ℝ)
     let indS : V → ℝ := fun v ↦ if v ∈ S then 1 else 0

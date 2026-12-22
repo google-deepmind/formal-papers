@@ -57,6 +57,8 @@ separation witnesses contrasting `Matrix.pathThreeNeighborhoodMatrix` with
   Mathematics, vol. 271, Springer, 2014, `doi:10.1007/978-3-319-11008-0`.
 * G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, Wiley, 1988,
   `doi:10.1002/9781118627372`.
+* G. Ravindra, Sanghita Ghosh, Abraham V. M, *Odd sun-free Triangulated Graphs are $S$-perfect*,
+  arXiv:2305.03540 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -141,7 +143,7 @@ private lemma eq_of_mem_extremePoints_of_average {n : Type*} {S : Set (n → ℝ
 
 private lemma isRationalPolyhedron_packingPolyhedron {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       {x : n → ℝ | (∀ j, 0 ≤ x j ∧ x j ≤ 1) ∧
         ∀ i, ((A.map (Int.cast : ℤ → ℝ)) *ᵥ x) i ≤ 1} ∧
     Convex ℝ
@@ -188,7 +190,7 @@ private lemma isRationalPolyhedron_packingPolyhedron {m n : Type*} [Finite m] [F
 
 private lemma isRationalPolyhedron_coveringPolyhedron {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       {y : n → ℝ | (∀ j, 0 ≤ y j) ∧ ∀ i, 1 ≤ ((A.map (Int.cast : ℤ → ℝ)) *ᵥ y) i} ∧
     Convex ℝ
       {y : n → ℝ | (∀ j, 0 ≤ y j) ∧ ∀ i, 1 ≤ ((A.map (Int.cast : ℤ → ℝ)) *ᵥ y) i} := by
@@ -614,7 +616,7 @@ section PackingCoveringDuality
 
 private lemma isRationalPolyhedron_boundedCoveringPolyhedron {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       {y : n → ℝ | (∀ j, 0 ≤ y j ∧ y j ≤ 1) ∧
         ∀ i, 1 ≤ ((A.map (Int.cast : ℤ → ℝ)) *ᵥ y) i} ∧
     Bornology.IsBounded
@@ -656,7 +658,7 @@ private lemma isRationalPolyhedron_boundedCoveringPolyhedron {m n : Type*} [Fini
 
 private lemma isRationalPolyhedron_coveringOptimalFace {m n : Type*} [Finite m] [Fintype n]
     (A : Matrix m n ℤ) (optQ : ℚ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n)
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
       {y : n → ℝ | (∀ j, 0 ≤ y j) ∧
         (∀ i, 1 ≤ ((A.map (Int.cast : ℤ → ℝ)) *ᵥ y) i) ∧
         (fun _ : n ↦ (1 : ℝ)) ⬝ᵥ y ≤ (optQ : ℝ)} ∧

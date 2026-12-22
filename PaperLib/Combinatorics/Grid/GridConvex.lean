@@ -65,6 +65,9 @@ finite lattice configurations $P \subseteq \mathbb{Z} \times \mathbb{Z}$ on
   doi:10.1021/ci00025a030.
 - R. Hammack, W. Imrich, and S. Klavžar, *Handbook of Product Graphs*, 2nd ed., CRC Press,
   2011, doi:10.1201/b10959.
+* S. Prabhu, Sandi Klavžar, M. Anitha, M. Arulperumjothi, Paul Manuel, *Wiener and Average
+  Distance of Irregular Square-Cell Configuration*, arXiv:2604.08992 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -427,7 +430,7 @@ theorem gridL1Dist_le_walk_length_gridGraphZ2 {u v : ℤ × ℤ} (w : gridGraphZ
 /-- **Walk Lower Bound**: for any finite lattice configuration $P \subseteq \mathbb{Z} \times
 \mathbb{Z}$, every walk in `polyominoGraph P` has length at least `gridL1Dist`. -/
 theorem gridL1Dist_le_walk_length {P : Finset (ℤ × ℤ)} {u v : P}
-    (w : (polyominoGraph P).Walk u v) : gridL1Dist u.1 v.1 ≤ w.length := by
+    (w : (polyominoGraph P).Walk u v) : gridL1Dist u.val v.val ≤ w.length := by
   simpa using gridL1Dist_le_walk_length_gridGraphZ2
     (w.map { toFun := Subtype.val, map_rel' := polyominoGraph_adj.mp })
 
@@ -435,7 +438,7 @@ theorem gridL1Dist_le_walk_length {P : Finset (ℤ × ℤ)} {u v : P}
 `Combinatorics.Grid.polyominoGraph` $P$ is bounded below by
 `PaperLib.Combinatorics.Grid.gridL1Dist`. -/
 theorem natCast_gridL1Dist_le_polyominoGraph_edist (P : Finset (ℤ × ℤ)) (u v : P) :
-    (gridL1Dist u.1 v.1 : ℕ∞) ≤ (polyominoGraph P).edist u v :=
+    (gridL1Dist u.val v.val : ℕ∞) ≤ (polyominoGraph P).edist u v :=
   le_iInf fun w ↦ Nat.cast_le.mpr (gridL1Dist_le_walk_length w)
 
 private lemma exists_walk_length_map_iff (e : gridGraphZ2 ≃g gridGraphZ2)
@@ -465,7 +468,8 @@ private lemma exists_horiz_walk_of_add {P : Finset (ℤ × ℤ)} (hRow : IsRowCo
 `Combinatorics.Grid.polyominoGraph` $P$ by a horizontal walk of exact length
 `PaperLib.Combinatorics.Grid.gridL1Dist` $u$ $v$. -/
 lemma IsRowConvex.exists_horiz_walk {P : Finset (ℤ × ℤ)} (hRow : IsRowConvex P) {u v : P}
-    (hy : u.1.2 = v.1.2) : ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.1 v.1 := by
+    (hy : u.val.2 = v.val.2) : ∃ w : (polyominoGraph P).Walk u v, w.length =
+        gridL1Dist u.val v.val := by
   rcases u with ⟨⟨x₁, y₁⟩, huP⟩; rcases v with ⟨⟨x₂, y₂⟩, hvP⟩
   dsimp only at hy; subst hy
   rcases le_total x₁ x₂ with hle | hle
@@ -479,8 +483,9 @@ lemma IsRowConvex.exists_horiz_walk {P : Finset (ℤ × ℤ)} (hRow : IsRowConve
 in `Combinatorics.Grid.polyominoGraph` $P$ by a vertical walk of exact length
 `PaperLib.Combinatorics.Grid.gridL1Dist` $u$ $v$. -/
 lemma IsColConvex.exists_vert_walk {P : Finset (ℤ × ℤ)} (hCol : IsColConvex P) {u v : P}
-    (hx : u.1.1 = v.1.1) : ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.1 v.1 := by
-  rw [← exists_walk_length_map_iff gridSwapIso P u v, ← gridL1Dist_gridSwapIso u.1 v.1]
+    (hx : u.val.1 = v.val.1) : ∃ w : (polyominoGraph P).Walk u v, w.length =
+        gridL1Dist u.val v.val := by
+  rw [← exists_walk_length_map_iff gridSwapIso P u v, ← gridL1Dist_gridSwapIso u.val v.val]
   exact hCol.isRowConvex_map_gridSwapIso.exists_horiz_walk hx
 
 private lemma mem_support_cons_of_mem {V : Type*} {G : SimpleGraph V} {u v w z : V}
@@ -489,71 +494,73 @@ private lemma mem_support_cons_of_mem {V : Type*} {G : SimpleGraph V} {u v w z :
   rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem u hz
 
 private lemma exit_xMin {P : Finset (ℤ × ℤ)} {xMin : ℤ} {c b : P}
-    (q : (polyominoGraph P).Walk c b) (hc : c.1.1 = xMin) (hb : xMin < b.1.1)
-    (hge : ∀ z ∈ q.support, xMin ≤ z.1.1) :
+    (q : (polyominoGraph P).Walk c b) (hc : c.val.1 = xMin) (hb : xMin < b.val.1)
+    (hge : ∀ z ∈ q.support, xMin ≤ z.val.1) :
     ∃ (d : P) (r : (polyominoGraph P).Walk d b),
-      d.1.1 = xMin + 1 ∧ (c.1.2 - d.1.2).natAbs + 1 + r.length ≤ q.length := by
+      d.val.1 = xMin + 1 ∧ (c.val.2 - d.val.2).natAbs + 1 + r.length ≤ q.length := by
   induction q with
   | nil => omega
   | @cons c c₁ b hadj q₁ ih =>
-    have hc₁_ge : xMin ≤ c₁.1.1 := hge c₁ (mem_support_cons_of_mem hadj q₁.start_mem_support)
-    have hadj' : (c.1.1 - c₁.1.1).natAbs + (c.1.2 - c₁.1.2).natAbs = 1 := by
+    have hc₁_ge : xMin ≤ c₁.val.1 := hge c₁ (mem_support_cons_of_mem hadj q₁.start_mem_support)
+    have hadj' : (c.val.1 - c₁.val.1).natAbs + (c.val.2 - c₁.val.2).natAbs = 1 := by
       rwa [polyominoGraph_adj, gridGraphZ2_adj] at hadj
-    rcases (by omega : (c₁.1.1 = xMin + 1 ∧ c₁.1.2 = c.1.2) ∨
-        (c₁.1.1 = xMin ∧ (c.1.2 - c₁.1.2).natAbs = 1)) with ⟨hc₁x, hc₁y⟩ | ⟨hc₁x, hc₁y⟩
+    rcases (by omega : (c₁.val.1 = xMin + 1 ∧ c₁.val.2 = c.val.2) ∨
+        (c₁.val.1 = xMin ∧ (c.val.2 - c₁.val.2).natAbs = 1)) with ⟨hc₁x, hc₁y⟩ | ⟨hc₁x, hc₁y⟩
     · exact ⟨c₁, q₁, hc₁x, by simp only [SimpleGraph.Walk.length_cons]; omega⟩
     · obtain ⟨d, r, hd, hlen⟩ := ih hc₁x hb fun z hz ↦ hge z (mem_support_cons_of_mem hadj hz)
       exact ⟨d, r, hd, by simp only [SimpleGraph.Walk.length_cons]; omega⟩
 
 private lemma exists_shorter_walk_of_xMin {P : Finset (ℤ × ℤ)} (hCol : IsColConvex P)
-    {xMin : ℤ} {a b : P} (p : (polyominoGraph P).Walk a b) (ha : xMin < a.1.1) (hb : xMin < b.1.1)
-    (hge : ∀ z ∈ p.support, xMin ≤ z.1.1) (hhit : ∃ z ∈ p.support, z.1.1 = xMin) :
+    {xMin : ℤ} {a b : P} (p : (polyominoGraph P).Walk a b) (ha : xMin < a.val.1)
+        (hb : xMin < b.val.1)
+    (hge : ∀ z ∈ p.support, xMin ≤ z.val.1) (hhit : ∃ z ∈ p.support, z.val.1 = xMin) :
     ∃ p' : (polyominoGraph P).Walk a b, p'.length < p.length := by
   induction p with
   | nil =>
     obtain ⟨z, hz, hzx⟩ := hhit; simp only [SimpleGraph.Walk.support_nil, List.mem_singleton] at hz
     subst hz; omega
   | @cons a c b hadj q ih =>
-    have hc_ge : xMin ≤ c.1.1 := hge c (mem_support_cons_of_mem hadj q.start_mem_support)
-    have hge_q : ∀ z ∈ q.support, xMin ≤ z.1.1 := fun z hz ↦ hge z (mem_support_cons_of_mem hadj hz)
+    have hc_ge : xMin ≤ c.val.1 := hge c (mem_support_cons_of_mem hadj q.start_mem_support)
+    have hge_q : ∀ z ∈ q.support, xMin ≤ z.val.1 :=
+        fun z hz ↦ hge z (mem_support_cons_of_mem hadj hz)
     rcases eq_or_lt_of_le hc_ge with hc_eq | hc_lt
-    · have hadj' : (a.1.1 - c.1.1).natAbs + (a.1.2 - c.1.2).natAbs = 1 := by
+    · have hadj' : (a.val.1 - c.val.1).natAbs + (a.val.2 - c.val.2).natAbs = 1 := by
         rwa [polyominoGraph_adj, gridGraphZ2_adj] at hadj
-      have hax : a.1.1 = xMin + 1 := by omega
-      have hay : a.1.2 = c.1.2 := by omega
+      have hax : a.val.1 = xMin + 1 := by omega
+      have hay : a.val.2 = c.val.2 := by omega
       obtain ⟨d, r, hd, hlen⟩ := exit_xMin q hc_eq.symm hb hge_q
       obtain ⟨wVert, hwVert⟩ := hCol.exists_vert_walk (hax.trans hd.symm)
       refine ⟨wVert.append r, ?_⟩
       rw [SimpleGraph.Walk.length_append, hwVert, gridL1Dist_def, SimpleGraph.Walk.length_cons]
       omega
-    · have hhit_q : ∃ z ∈ q.support, z.1.1 = xMin := by
+    · have hhit_q : ∃ z ∈ q.support, z.val.1 = xMin := by
         obtain ⟨z, hz, hzx⟩ := hhit; simp only [SimpleGraph.Walk.support_cons, List.mem_cons] at hz
         exact hz.elim (fun h ↦ by subst h; omega) fun hz' ↦ ⟨z, hz', hzx⟩
       obtain ⟨q', hq'⟩ := ih hc_lt hb hge_q hhit_q
       exact ⟨.cons hadj q', by simp only [SimpleGraph.Walk.length_cons]; omega⟩
 
 private lemma fst_le_of_mem_support_of_min_walk {P : Finset (ℤ × ℤ)} (hCol : IsColConvex P)
-    {u v : P} (hx : u.1.1 ≤ v.1.1) {w : (polyominoGraph P).Walk u v}
+    {u v : P} (hx : u.val.1 ≤ v.val.1) {w : (polyominoGraph P).Walk u v}
     (hmin : ∀ w' : (polyominoGraph P).Walk u v, w.length ≤ w'.length)
-    {z : P} (hz : z ∈ w.support) : u.1.1 ≤ z.1.1 := by
+    {z : P} (hz : z ∈ w.support) : u.val.1 ≤ z.val.1 := by
   by_contra hlt; push Not at hlt; classical
-  let S : Finset ℤ := w.support.toFinset.image fun t : P ↦ t.1.1
+  let S : Finset ℤ := w.support.toFinset.image fun t : P ↦ t.val.1
   have hS : S.Nonempty :=
-    ⟨u.1.1, Finset.mem_image.mpr ⟨u, List.mem_toFinset.mpr w.start_mem_support, rfl⟩⟩
+    ⟨u.val.1, Finset.mem_image.mpr ⟨u, List.mem_toFinset.mpr w.start_mem_support, rfl⟩⟩
   let xMin : ℤ := S.min' hS
-  have hge : ∀ t ∈ w.support, xMin ≤ t.1.1 := fun t ht ↦
-    Finset.min'_le S t.1.1 (Finset.mem_image.mpr ⟨t, List.mem_toFinset.mpr ht, rfl⟩)
+  have hge : ∀ t ∈ w.support, xMin ≤ t.val.1 := fun t ht ↦
+    Finset.min'_le S t.val.1 (Finset.mem_image.mpr ⟨t, List.mem_toFinset.mpr ht, rfl⟩)
   have hxMin_le_z := hge z hz
-  have hhit : ∃ t ∈ w.support, t.1.1 = xMin := by
+  have hhit : ∃ t ∈ w.support, t.val.1 = xMin := by
     obtain ⟨t, ht, htx⟩ := Finset.mem_image.mp (Finset.min'_mem S hS)
     exact ⟨t, List.mem_toFinset.mp ht, htx⟩
   obtain ⟨w', hw'⟩ := exists_shorter_walk_of_xMin hCol w (by omega) (by omega) hge hhit
   exact absurd (hmin w') (by omega)
 
 private lemma snd_le_of_mem_support_of_min_walk {P : Finset (ℤ × ℤ)} (hRow : IsRowConvex P)
-    {u v : P} (hy : u.1.2 ≤ v.1.2) {w : (polyominoGraph P).Walk u v}
+    {u v : P} (hy : u.val.2 ≤ v.val.2) {w : (polyominoGraph P).Walk u v}
     (hmin : ∀ w' : (polyominoGraph P).Walk u v, w.length ≤ w'.length)
-    {z : P} (hz : z ∈ w.support) : u.1.2 ≤ z.1.2 := by
+    {z : P} (hz : z ∈ w.support) : u.val.2 ≤ z.val.2 := by
   let φ := polyominoGraphMapIso gridSwapIso P
   let wQ := w.map φ.toHom
   have hminQ : ∀ wQ' : (polyominoGraph (P.map gridSwapIso.toEquiv.toEmbedding)).Walk (φ u) (φ v),
@@ -565,7 +572,7 @@ private lemma snd_le_of_mem_support_of_min_walk {P : Finset (ℤ × ℤ)} (hRow 
 
 private lemma exists_walk_length_eq_of_le_le {P : Finset (ℤ × ℤ)} (hHV : IsHVConvex P) :
     ∀ (k : ℕ) {u v : P}, (polyominoGraph P).Reachable u v →
-      u.1.1 ≤ v.1.1 → u.1.2 ≤ v.1.2 → gridL1Dist u.1 v.1 = k →
+      u.val.1 ≤ v.val.1 → u.val.2 ≤ v.val.2 → gridL1Dist u.val v.val = k →
       ∃ w : (polyominoGraph P).Walk u v, w.length = k := by
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -583,20 +590,21 @@ private lemma exists_walk_length_eq_of_le_le {P : Finset (ℤ × ℤ)} (hHV : Is
           have hu'mem := mem_support_cons_of_mem hadj w₁.start_mem_support
           have hu'x := fst_le_of_mem_support_of_min_walk hHV.isColConvex hx hmin hu'mem
           have hu'y := snd_le_of_mem_support_of_min_walk hHV.isRowConvex hy hmin hu'mem
-          have hadj' : (u.1.1 - u'.1.1).natAbs + (u.1.2 - u'.1.2).natAbs = 1 := by
+          have hadj' : (u.val.1 - u'.val.1).natAbs + (u.val.2 - u'.val.2).natAbs = 1 := by
             rwa [polyominoGraph_adj, gridGraphZ2_adj] at hadj
-          have hk' : gridL1Dist u'.1 v.1 < k := by
+          have hk' : gridL1Dist u'.val v.val < k := by
             rw [← hk, gridL1Dist_def, gridL1Dist_def]; omega
-          obtain ⟨w₂, hw₂⟩ := ih (gridL1Dist u'.1 v.1) hk' ⟨w₁⟩ (by omega) (by omega) rfl
+          obtain ⟨w₂, hw₂⟩ := ih (gridL1Dist u'.val v.val) hk' ⟨w₁⟩ (by omega) (by omega) rfl
           refine ⟨.cons hadj w₂, ?_⟩
           rw [SimpleGraph.Walk.length_cons, hw₂, ← hk, gridL1Dist_def, gridL1Dist_def]; omega
 
 private lemma exists_walk_length_eq_of_fst_le {P : Finset (ℤ × ℤ)} (hHV : IsHVConvex P)
-    {u v : P} (hr : (polyominoGraph P).Reachable u v) (hx : u.1.1 ≤ v.1.1) :
-    ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.1 v.1 := by
-  rcases le_total u.1.2 v.1.2 with hy | hy
-  · exact exists_walk_length_eq_of_le_le hHV (gridL1Dist u.1 v.1) hr hx hy rfl
-  · rw [← exists_walk_length_map_iff gridReflectYIso P u v, ← gridL1Dist_gridReflectYIso u.1 v.1]
+    {u v : P} (hr : (polyominoGraph P).Reachable u v) (hx : u.val.1 ≤ v.val.1) :
+    ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.val v.val := by
+  rcases le_total u.val.2 v.val.2 with hy | hy
+  · exact exists_walk_length_eq_of_le_le hHV (gridL1Dist u.val v.val) hr hx hy rfl
+  · rw [← exists_walk_length_map_iff gridReflectYIso P u v, ← gridL1Dist_gridReflectYIso u.val
+      v.val]
     exact exists_walk_length_eq_of_le_le ((isHVConvex_map_gridReflectYIso P).mpr hHV) _
       (hr.map (polyominoGraphMapIso gridReflectYIso P).toHom) hx (by simpa using hy) rfl
 
@@ -605,10 +613,11 @@ $P$, there exists a walk in `Combinatorics.Grid.polyominoGraph` $P$ of exact len
 `PaperLib.Combinatorics.Grid.gridL1Dist` $u$ $v$. -/
 theorem IsHVConvex.exists_walk_length_eq_gridL1Dist_of_reachable {P : Finset (ℤ × ℤ)}
     (hHV : IsHVConvex P) {u v : P} (hr : (polyominoGraph P).Reachable u v) :
-    ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.1 v.1 := by
-  rcases le_total u.1.1 v.1.1 with hx | hx
+    ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.val v.val := by
+  rcases le_total u.val.1 v.val.1 with hx | hx
   · exact exists_walk_length_eq_of_fst_le hHV hr hx
-  · rw [← exists_walk_length_map_iff gridReflectXIso P u v, ← gridL1Dist_gridReflectXIso u.1 v.1]
+  · rw [← exists_walk_length_map_iff gridReflectXIso P u v, ← gridL1Dist_gridReflectXIso u.val
+      v.val]
     exact exists_walk_length_eq_of_fst_le ((isHVConvex_map_gridReflectXIso P).mpr hHV)
       (hr.map (polyominoGraphMapIso gridReflectXIso P).toHom) (by simpa using hx)
 
@@ -617,7 +626,7 @@ cells $u, v \in P$, there exists a walk in `Combinatorics.Grid.polyominoGraph` $
 to `PaperLib.Combinatorics.Grid.gridL1Dist` $u$ $v$. -/
 theorem IsHVConvex.exists_walk_length_eq_gridL1Dist {P : Finset (ℤ × ℤ)}
     (hP : IsPolyomino P) (hHV : IsHVConvex P) (u v : P) :
-    ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.1 v.1 :=
+    ∃ w : (polyominoGraph P).Walk u v, w.length = gridL1Dist u.val v.val :=
   hHV.exists_walk_length_eq_gridL1Dist_of_reachable (hP.connected u v)
 
 /-- **$\ell_1$ Extended-Distance Isometry**: for every orthogonally convex polyomino $P$, the
@@ -625,7 +634,7 @@ extended shortest-path distance in `Combinatorics.Grid.polyominoGraph` $P$ equal
 $\ell_1$ distance `PaperLib.Combinatorics.Grid.gridL1Dist`. -/
 theorem IsHVConvex.polyominoGraph_edist_eq {P : Finset (ℤ × ℤ)}
     (hP : IsPolyomino P) (hHV : IsHVConvex P) (u v : P) :
-    (polyominoGraph P).edist u v = (gridL1Dist u.1 v.1 : ℕ∞) := by
+    (polyominoGraph P).edist u v = (gridL1Dist u.val v.val : ℕ∞) := by
   refine le_antisymm ?_ (natCast_gridL1Dist_le_polyominoGraph_edist P u v)
   obtain ⟨w, hw⟩ := hHV.exists_walk_length_eq_gridL1Dist hP u v
   exact ((polyominoGraph P).edist_le w).trans_eq (by rw [hw])
@@ -635,7 +644,7 @@ shortest-path distance in `Combinatorics.Grid.polyominoGraph` $P$ equals the pla
 distance `PaperLib.Combinatorics.Grid.gridL1Dist`. -/
 theorem IsHVConvex.polyominoGraph_dist_eq {P : Finset (ℤ × ℤ)}
     (hP : IsPolyomino P) (hHV : IsHVConvex P) (u v : P) :
-    (polyominoGraph P).dist u v = gridL1Dist u.1 v.1 := by
+    (polyominoGraph P).dist u v = gridL1Dist u.val v.val := by
   rw [SimpleGraph.dist, hHV.polyominoGraph_edist_eq hP u v, ENat.toNat_natCast]
 
 /-- Between any two cells of an orthogonally convex polyomino $P$, there exists a simple path in
@@ -643,7 +652,7 @@ theorem IsHVConvex.polyominoGraph_dist_eq {P : Finset (ℤ × ℤ)}
 `PaperLib.Combinatorics.Grid.gridL1Dist` $u$ $v$. -/
 theorem IsHVConvex.exists_path_length_eq_gridL1Dist {P : Finset (ℤ × ℤ)}
     (hP : IsPolyomino P) (hHV : IsHVConvex P) (u v : P) :
-    ∃ p : (polyominoGraph P).Walk u v, p.IsPath ∧ p.length = gridL1Dist u.1 v.1 := by
+    ∃ p : (polyominoGraph P).Walk u v, p.IsPath ∧ p.length = gridL1Dist u.val v.val := by
   obtain ⟨p, hp⟩ := hHV.exists_walk_length_eq_gridL1Dist hP u v
   exact ⟨p, p.isPath_of_length_eq_dist (hp.trans (hHV.polyominoGraph_dist_eq hP u v).symm), hp⟩
 end L1Isometry
@@ -742,15 +751,15 @@ inside $[x_0, x_0 + W] \times [y_0, y_0 + H]$. -/
 @[expose] def polyominoThermometerHom {P : Finset (ℤ × ℤ)} {x₀ y₀ : ℤ} {W H : ℕ}
     (hBound : ∀ v ∈ P, x₀ ≤ v.1 ∧ v.1 ≤ x₀ + W ∧ y₀ ≤ v.2 ∧ v.2 ≤ y₀ + H) :
     polyominoGraph P →g SimpleGraph.hypercubeGraph (W + H) where
-  toFun u := gridThermometerEmb x₀ y₀ W H u.1
+  toFun u := gridThermometerEmb x₀ y₀ W H u.val
   map_rel' {u v} hadj := by
     rw [SimpleGraph.hypercubeGraph_adj_iff_hammingDist_eq_one,
-      hammingDist_gridThermometerEmb (hBound u.1 u.2) (hBound v.1 v.2)]
+      hammingDist_gridThermometerEmb (hBound u.val u.property) (hBound v.val v.property)]
     exact gridGraphZ2_adj_iff_gridL1Dist_eq_one.mp (polyominoGraph_adj.mp hadj)
 
 @[simp, grind =] lemma polyominoThermometerHom_apply {P : Finset (ℤ × ℤ)} {x₀ y₀ : ℤ} {W H : ℕ}
     (hBound : ∀ v ∈ P, x₀ ≤ v.1 ∧ v.1 ≤ x₀ + W ∧ y₀ ≤ v.2 ∧ v.2 ≤ y₀ + H) (u : P) :
-    polyominoThermometerHom hBound u = gridThermometerEmb x₀ y₀ W H u.1 := rfl
+    polyominoThermometerHom hBound u = gridThermometerEmb x₀ y₀ W H u.val := rfl
 
 /-- Every finite lattice configuration $P \subseteq \mathbb{Z} \times \mathbb{Z}$ is enclosed in a
 bounding box $[x_0, x_0 + W] \times [y_0, y_0 + H]$ for some $x_0, y_0 \in \mathbb{Z}$ and
@@ -780,9 +789,9 @@ theorem IsHVConvex.exists_hypercubeGraph_isometry {P : Finset (ℤ × ℤ)}
       ∀ u v : P,
         (polyominoGraph P).edist u v = (SimpleGraph.hypercubeGraph d).edist (f u) (f v) := by
   obtain ⟨x₀, y₀, W, H, hB⟩ := exists_bounding_box P
-  exact ⟨W + H, fun u ↦ gridThermometerEmb x₀ y₀ W H u.1, fun u v ↦
+  exact ⟨W + H, fun u ↦ gridThermometerEmb x₀ y₀ W H u.val, fun u v ↦
     (hHV.polyominoGraph_edist_eq hP u v).trans
-      (edist_hypercubeGraph_gridThermometerEmb (hB u.1 u.2) (hB v.1 v.2)).symm⟩
+      (edist_hypercubeGraph_gridThermometerEmb (hB u.val u.property) (hB v.val v.property)).symm⟩
 end ThermometerEmbedding
 
 /-! ### Horizontal and vertical half-plane cut decomposition -/
@@ -1072,11 +1081,11 @@ theorem polyominoGraph_dist_cShapeFive_eq_four :
   · obtain ⟨w, hw⟩ := isPolyomino_cShapeFive.connected.exists_walk_length_eq_dist u₀ u₄
     rw [← hw]; generalize hstart : u₀ = a at w
     cases w with
-    | nil => have hne : (0 : ℤ) = 2 := congrArg (fun z : cShapeFive ↦ z.1.2) hstart; omega
+    | nil => have hne : (0 : ℤ) = 2 := congrArg (fun z : cShapeFive ↦ z.val.2) hstart; omega
     | @cons _ z _ hadj w' =>
       rw [← hstart, polyominoGraph_adj, gridGraphZ2_adj] at hadj; dsimp only [u₀] at hadj
-      have hz : z.1 = (0, 0) := by
-        have hzmem := z.2
+      have hz : z.val = (0, 0) := by
+        have hzmem := z.property
         simp only [cShapeFive_def, Finset.mem_insert, Finset.mem_singleton, Prod.ext_iff] at hzmem ⊢
         omega
       have hlen := gridL1Dist_le_walk_length w'

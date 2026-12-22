@@ -45,6 +45,12 @@ continuity on the nonnegative orthant away from the origin. All results use stan
 ## Formalization notes
 
 None.
+
+## References
+
+* Manan Mittal, Kanad Sarkar, Ryan M. Corey, John R. Buck, Andrew C. Singer, *Universal
+  Short-Time Fourier Transform: Data-Adaptive Window-Length Selection for Time-Frequency
+  Analysis*, arXiv:2610.37795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

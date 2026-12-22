@@ -58,7 +58,7 @@ theorem popcount_sub_one_add_one {n : ℕ} (hn : n ≠ 0) :
   have hmul : (n.factorial).factorization 2 =
       n.factorization 2 + ((n - 1).factorial).factorization 2 := by
     rw [← Nat.mul_factorial_pred hn, Nat.factorization_mul hn (Nat.factorial_ne_zero _),
-      Finsupp.coe_add, Pi.add_apply]
+      FunLike.coe_add, Pi.add_apply]
   omega
 
 /-- Disjoint binary-block additivity for `Nat.popcount`: if `b < 2 ^ t`, then
@@ -696,7 +696,7 @@ theorem two_pow_sub_dvd_factorial_mul_parityChooseSum (m l b : ℕ) (hb : b ≤ 
         Nat.factorization_mul (mul_ne_zero (by omega) (by positivity)) (Nat.factorial_ne_zero l),
         Nat.factorization_mul (by omega : m ≠ 0) (by positivity),
         Nat.Prime.factorization_pow Nat.prime_two] at hfac
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at hfac
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same] at hfac
       have hkum := factorization_two_choose_add_popcount (m := m - l) (k := l) (by omega)
       have hpred_m := popcount_sub_one_add_one (by omega : m ≠ 0)
       have hpred_ml := popcount_sub_one_add_one (by omega : m - l ≠ 0)
@@ -712,7 +712,7 @@ theorem two_pow_sub_dvd_factorial_mul_parityChooseSum (m l b : ℕ) (hb : b ≤ 
     rw [Nat.prime_two.pow_dvd_iff_le_factorization hprod_ne, hclosed,
       Nat.factorization_mul (Nat.factorial_ne_zero l) (mul_ne_zero (by positivity) (by omega)),
       Nat.factorization_mul (by positivity) (by omega), Nat.Prime.factorization_pow Nat.prime_two]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same]
     have hkum := factorization_two_choose_add_popcount (m := m - 1 - l) (k := l) (by omega)
     have hsubadd := popcount_add_le m (m - 1 - 2 * l)
     rw [show m + (m - 1 - 2 * l) = 2 * (m - 1 - l) + 1 by omega,

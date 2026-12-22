@@ -37,6 +37,11 @@ recovery, and `(ℤ, <)` separating witness.
   `Int.model_strictLinearOrderTheory_strictOrder`, `Int.not_model_strictDLO_strictOrder`:
   axioms, theory pushforwards, semantic characterizations, canonical `LinearOrder` recovery, and `ℤ`
   separating witness.
+
+## References
+
+* J K Truss, *Interpreting the weak monadic second order theory of the ordered rationals*,
+  arXiv:2108.09790 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

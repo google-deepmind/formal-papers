@@ -38,6 +38,12 @@ variational bilinear orthonormal Rayleigh characterization of their Euclidean op
 * **Witnesses**: `Matrix.exists_skewCanonical_witness_fin_three`,
   `Matrix.exists_skewCanonical_witness_fin_four`,
   `Matrix.not_exists_orthonormal_pair_fin_one`.
+
+## References
+
+* Pierre Clare, Chi-Kwong Li, Edward Poon, Eric Swartz, *Noncommutative distances on graphs: An
+  explicit approach via Birkhoff-James orthogonality*, arXiv:2409.04146 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,30 +141,30 @@ section SkewCanonicalMatrix
 def skewCanonicalMatrix (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin r → ℝ) :
     Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j ↦
-    if hi : n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1 then
-      s ⟨(i.1 - (n - 2 * r)) / 2, by omega⟩
-    else if hj : n - 2 * r ≤ j.1 ∧ (j.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1 then
-      -s ⟨(j.1 - (n - 2 * r)) / 2, by omega⟩
+    if hi : n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ j.val = i.val + 1 then
+      s ⟨(i.val - (n - 2 * r)) / 2, by omega⟩
+    else if hj : n - 2 * r ≤ j.val ∧ (j.val - (n - 2 * r)) % 2 = 0 ∧ i.val = j.val + 1 then
+      -s ⟨(j.val - (n - 2 * r)) / 2, by omega⟩
     else 0
 
 /-- Definitional expansion of `Matrix.skewCanonicalMatrix`. -/
 theorem skewCanonicalMatrix_def (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin r → ℝ) :
     skewCanonicalMatrix n r h2r s =
       Matrix.of fun i j ↦
-        if hi : n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1 then
-          s ⟨(i.1 - (n - 2 * r)) / 2, by omega⟩
-        else if hj : n - 2 * r ≤ j.1 ∧ (j.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1 then
-          -s ⟨(j.1 - (n - 2 * r)) / 2, by omega⟩
+        if hi : n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ j.val = i.val + 1 then
+          s ⟨(i.val - (n - 2 * r)) / 2, by omega⟩
+        else if hj : n - 2 * r ≤ j.val ∧ (j.val - (n - 2 * r)) % 2 = 0 ∧ i.val = j.val + 1 then
+          -s ⟨(j.val - (n - 2 * r)) / 2, by omega⟩
         else 0 :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.skewCanonicalMatrix`. -/
 theorem skewCanonicalMatrix_apply (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin r → ℝ) (i j : Fin n) :
     skewCanonicalMatrix n r h2r s i j =
-      if hi : n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1 then
-        s ⟨(i.1 - (n - 2 * r)) / 2, by omega⟩
-      else if hj : n - 2 * r ≤ j.1 ∧ (j.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1 then
-        -s ⟨(j.1 - (n - 2 * r)) / 2, by omega⟩
+      if hi : n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ j.val = i.val + 1 then
+        s ⟨(i.val - (n - 2 * r)) / 2, by omega⟩
+      else if hj : n - 2 * r ≤ j.val ∧ (j.val - (n - 2 * r)) % 2 = 0 ∧ i.val = j.val + 1 then
+        -s ⟨(j.val - (n - 2 * r)) / 2, by omega⟩
       else 0 :=
   rfl
 
@@ -169,24 +175,24 @@ theorem skewCanonicalMatrix_apply_diag (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin 
 
 @[simp, grind =]
 theorem skewCanonicalMatrix_apply_lt_left {n r : ℕ} (h2r : 2 * r ≤ n) (s : Fin r → ℝ)
-    {i j : Fin n} (hi : i.1 < n - 2 * r) : skewCanonicalMatrix n r h2r s i j = 0 := by
+    {i j : Fin n} (hi : i.val < n - 2 * r) : skewCanonicalMatrix n r h2r s i j = 0 := by
   rw [skewCanonicalMatrix_apply, dite_eq_right (by omega), dite_eq_right (by omega)]
 
 @[simp, grind =]
 theorem skewCanonicalMatrix_apply_lt_right {n r : ℕ} (h2r : 2 * r ≤ n) (s : Fin r → ℝ)
-    {i j : Fin n} (hj : j.1 < n - 2 * r) : skewCanonicalMatrix n r h2r s i j = 0 := by
+    {i j : Fin n} (hj : j.val < n - 2 * r) : skewCanonicalMatrix n r h2r s i j = 0 := by
   rw [skewCanonicalMatrix_apply, dite_eq_right (by omega), dite_eq_right (by omega)]
 
 @[simp, grind =]
 theorem skewCanonicalMatrix_apply_pair_zero_one {n r : ℕ} (h2r : 2 * r ≤ n) (s : Fin r → ℝ)
     (j : Fin r) :
     skewCanonicalMatrix n r h2r s
-        ⟨n - 2 * r + 2 * j.1, by omega⟩ ⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ = s j := by
+        ⟨n - 2 * r + 2 * j.val, by omega⟩ ⟨n - 2 * r + 2 * j.val + 1, by omega⟩ = s j := by
   rw [skewCanonicalMatrix_apply]
-  have hi : n - 2 * r ≤ (⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 ∧
-      ((⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 - (n - 2 * r)) % 2 = 0 ∧
-      (⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ : Fin n).1 =
-        (⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 + 1 := by
+  have hi : n - 2 * r ≤ (⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val ∧
+      ((⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val - (n - 2 * r)) % 2 = 0 ∧
+      (⟨n - 2 * r + 2 * j.val + 1, by omega⟩ : Fin n).val =
+        (⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val + 1 := by
     dsimp only
     omega
   rw [dite_eq_left hi]
@@ -199,18 +205,18 @@ theorem skewCanonicalMatrix_apply_pair_zero_one {n r : ℕ} (h2r : 2 * r ≤ n) 
 theorem skewCanonicalMatrix_apply_pair_one_zero {n r : ℕ} (h2r : 2 * r ≤ n) (s : Fin r → ℝ)
     (j : Fin r) :
     skewCanonicalMatrix n r h2r s
-        ⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ ⟨n - 2 * r + 2 * j.1, by omega⟩ = -s j := by
+        ⟨n - 2 * r + 2 * j.val + 1, by omega⟩ ⟨n - 2 * r + 2 * j.val, by omega⟩ = -s j := by
   rw [skewCanonicalMatrix_apply]
-  have hi : ¬ (n - 2 * r ≤ (⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ : Fin n).1 ∧
-      ((⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ : Fin n).1 - (n - 2 * r)) % 2 = 0 ∧
-      (⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 =
-        (⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ : Fin n).1 + 1) := by
+  have hi : ¬ (n - 2 * r ≤ (⟨n - 2 * r + 2 * j.val + 1, by omega⟩ : Fin n).val ∧
+      ((⟨n - 2 * r + 2 * j.val + 1, by omega⟩ : Fin n).val - (n - 2 * r)) % 2 = 0 ∧
+      (⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val =
+        (⟨n - 2 * r + 2 * j.val + 1, by omega⟩ : Fin n).val + 1) := by
     dsimp only
     omega
-  have hj : n - 2 * r ≤ (⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 ∧
-      ((⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 - (n - 2 * r)) % 2 = 0 ∧
-      (⟨n - 2 * r + 2 * j.1 + 1, by omega⟩ : Fin n).1 =
-        (⟨n - 2 * r + 2 * j.1, by omega⟩ : Fin n).1 + 1 := by
+  have hj : n - 2 * r ≤ (⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val ∧
+      ((⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val - (n - 2 * r)) % 2 = 0 ∧
+      (⟨n - 2 * r + 2 * j.val + 1, by omega⟩ : Fin n).val =
+        (⟨n - 2 * r + 2 * j.val, by omega⟩ : Fin n).val + 1 := by
     dsimp only
     omega
   rw [dite_eq_right hi, dite_eq_left hj]
@@ -221,7 +227,7 @@ theorem skewCanonicalMatrix_apply_pair_one_zero {n r : ℕ} (h2r : 2 * r ≤ n) 
 
 /-- Off-block entries of `Matrix.skewCanonicalMatrix` vanish whenever `|i - j| ≠ 1`. -/
 theorem skewCanonicalMatrix_apply_of_ne {n r : ℕ} (h2r : 2 * r ≤ n) (s : Fin r → ℝ)
-    {i j : Fin n} (hij : j.1 ≠ i.1 + 1) (hji : i.1 ≠ j.1 + 1) :
+    {i j : Fin n} (hij : j.val ≠ i.val + 1) (hji : i.val ≠ j.val + 1) :
     skewCanonicalMatrix n r h2r s i j = 0 := by
   rw [skewCanonicalMatrix_apply, dite_eq_right (fun h ↦ hij h.2.2),
     dite_eq_right (fun h ↦ hji h.2.2)]
@@ -239,10 +245,10 @@ theorem transpose_skewCanonicalMatrix (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin r
     (skewCanonicalMatrix n r h2r s)ᵀ = -skewCanonicalMatrix n r h2r s := by
   ext i j
   rw [transpose_apply, Matrix.neg_apply, skewCanonicalMatrix_apply, skewCanonicalMatrix_apply]
-  by_cases h1 : n - 2 * r ≤ j.1 ∧ (j.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1
-  · have h2 : ¬ (n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1) := by omega
+  by_cases h1 : n - 2 * r ≤ j.val ∧ (j.val - (n - 2 * r)) % 2 = 0 ∧ i.val = j.val + 1
+  · have h2 : ¬ (n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ j.val = i.val + 1) := by omega
     rw [dite_eq_left h1, dite_eq_right h2, dite_eq_left h1, neg_neg]
-  · by_cases h2 : n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1
+  · by_cases h2 : n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ j.val = i.val + 1
     · rw [dite_eq_right h1, dite_eq_left h2, dite_eq_left h2]
     · rw [dite_eq_right h1, dite_eq_right h2, dite_eq_right h2,
         dite_eq_right h1, neg_zero]
@@ -254,49 +260,50 @@ private lemma skewCanonicalMatrix_succ_eq_reindex {n r : ℕ} (h2r : 2 * (r + 1)
       fromBlocks (skewCanonicalMatrix (n - 2) r (by omega) (Fin.init s)) 0 0
         (skewBlock2 (s (Fin.last r))) := by
   intro e
-  have he_inl (i : Fin (n - 2)) : (e (Sum.inl i)).1 = i.1 := by
+  have he_inl (i : Fin (n - 2)) : (e (Sum.inl i)).val = i.val := by
     simp [e, finSumFinEquiv_apply_left]
-  have he_inr (p : Fin 2) : (e (Sum.inr p)).1 = n - 2 + p.1 := by
+  have he_inr (p : Fin 2) : (e (Sum.inr p)).val = n - 2 + p.val := by
     simp [e, finSumFinEquiv_apply_right]
   ext (i | i) (j | j)
   · simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, fromBlocks_apply₁₁]
     rw [skewCanonicalMatrix_apply, skewCanonicalMatrix_apply]
     have hdiff : n - 2 * (r + 1) = (n - 2) - 2 * r := by omega
     simp only [he_inl, hdiff]
-    by_cases h1 : (n - 2) - 2 * r ≤ i.1 ∧ (i.1 - ((n - 2) - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1
+    by_cases h1 : (n - 2) - 2 * r ≤ i.val ∧ (i.val - ((n - 2) - 2 * r)) % 2 = 0 ∧ j.val = i.val + 1
     · rw [dite_eq_left h1, dite_eq_left h1]; rfl
-    · by_cases h2 : (n - 2) - 2 * r ≤ j.1 ∧ (j.1 - ((n - 2) - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1
+    · by_cases h2 : (n - 2) - 2 * r ≤ j.val ∧ (j.val - ((n - 2) - 2 * r)) % 2 = 0 ∧
+      i.val = j.val + 1
       · rw [dite_eq_right h1, dite_eq_left h2, dite_eq_right h1, dite_eq_left h2]; rfl
       · rw [dite_eq_right h1, dite_eq_right h2, dite_eq_right h1, dite_eq_right h2]
   · simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, fromBlocks_apply₁₂]
     rw [skewCanonicalMatrix_apply]
-    have h1 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inl i)).1 ∧
-        ((e (Sum.inl i)).1 - (n - 2 * (r + 1))) % 2 = 0 ∧
-        (e (Sum.inr j)).1 = (e (Sum.inl i)).1 + 1) := by
+    have h1 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inl i)).val ∧
+        ((e (Sum.inl i)).val - (n - 2 * (r + 1))) % 2 = 0 ∧
+        (e (Sum.inr j)).val = (e (Sum.inl i)).val + 1) := by
       rw [he_inl, he_inr]
-      have : i.1 < n - 2 := i.isLt
+      have : i.val < n - 2 := i.isLt
       omega
-    have h2 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inr j)).1 ∧
-        ((e (Sum.inr j)).1 - (n - 2 * (r + 1))) % 2 = 0 ∧
-        (e (Sum.inl i)).1 = (e (Sum.inr j)).1 + 1) := by
+    have h2 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inr j)).val ∧
+        ((e (Sum.inr j)).val - (n - 2 * (r + 1))) % 2 = 0 ∧
+        (e (Sum.inl i)).val = (e (Sum.inr j)).val + 1) := by
       rw [he_inl, he_inr]
-      have : i.1 < n - 2 := i.isLt
+      have : i.val < n - 2 := i.isLt
       omega
     rw [dite_eq_right h1, dite_eq_right h2]
     rfl
   · simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, fromBlocks_apply₂₁]
     rw [skewCanonicalMatrix_apply]
-    have h1 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inr i)).1 ∧
-        ((e (Sum.inr i)).1 - (n - 2 * (r + 1))) % 2 = 0 ∧
-        (e (Sum.inl j)).1 = (e (Sum.inr i)).1 + 1) := by
+    have h1 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inr i)).val ∧
+        ((e (Sum.inr i)).val - (n - 2 * (r + 1))) % 2 = 0 ∧
+        (e (Sum.inl j)).val = (e (Sum.inr i)).val + 1) := by
       rw [he_inl, he_inr]
-      have : j.1 < n - 2 := j.isLt
+      have : j.val < n - 2 := j.isLt
       omega
-    have h2 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inl j)).1 ∧
-        ((e (Sum.inl j)).1 - (n - 2 * (r + 1))) % 2 = 0 ∧
-        (e (Sum.inr i)).1 = (e (Sum.inl j)).1 + 1) := by
+    have h2 : ¬ (n - 2 * (r + 1) ≤ (e (Sum.inl j)).val ∧
+        ((e (Sum.inl j)).val - (n - 2 * (r + 1))) % 2 = 0 ∧
+        (e (Sum.inr i)).val = (e (Sum.inl j)).val + 1) := by
       rw [he_inl, he_inr]
-      have : j.1 < n - 2 := j.isLt
+      have : j.val < n - 2 := j.isLt
       omega
     rw [dite_eq_right h1, dite_eq_right h2]
     rfl
@@ -304,14 +311,14 @@ private lemma skewCanonicalMatrix_succ_eq_reindex {n r : ℕ} (h2r : 2 * (r + 1)
     fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one,
       skewBlock2_zero_zero, skewBlock2_zero_one, skewBlock2_one_zero, skewBlock2_one_one]
     · rw [skewCanonicalMatrix_apply, dite_eq_right (by omega), dite_eq_right (by omega)]
-    · have h0 : e (Sum.inr 0) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).1, by omega⟩ := by
+    · have h0 : e (Sum.inr 0) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).val, by omega⟩ := by
         ext; rw [he_inr]; simp; omega
-      have h1 : e (Sum.inr 1) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).1 + 1, by omega⟩ := by
+      have h1 : e (Sum.inr 1) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).val + 1, by omega⟩ := by
         ext; rw [he_inr]; simp; omega
       rw [h0, h1, skewCanonicalMatrix_apply_pair_zero_one]
-    · have h0 : e (Sum.inr 0) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).1, by omega⟩ := by
+    · have h0 : e (Sum.inr 0) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).val, by omega⟩ := by
         ext; rw [he_inr]; simp; omega
-      have h1 : e (Sum.inr 1) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).1 + 1, by omega⟩ := by
+      have h1 : e (Sum.inr 1) = ⟨n - 2 * (r + 1) + 2 * (Fin.last r).val + 1, by omega⟩ := by
         ext; rw [he_inr]; simp; omega
       rw [h0, h1, skewCanonicalMatrix_apply_pair_one_zero]
     · rw [skewCanonicalMatrix_apply, dite_eq_right (by omega), dite_eq_right (by omega)]
@@ -333,16 +340,16 @@ theorem charpoly_skewCanonicalMatrix (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin r 
     rfl
 
 private noncomputable def skewPartner (n r : ℕ) (h2r : 2 * r ≤ n) (i : Fin n) : Fin n :=
-  if hi : n - 2 * r ≤ i.1 then
-    if hpar : (i.1 - (n - 2 * r)) % 2 = 0 then ⟨i.1 + 1, by omega⟩
-    else ⟨i.1 - 1, by omega⟩
+  if hi : n - 2 * r ≤ i.val then
+    if hpar : (i.val - (n - 2 * r)) % 2 = 0 then ⟨i.val + 1, by omega⟩
+    else ⟨i.val - 1, by omega⟩
   else i
 
 private lemma skewPartner_val (n r : ℕ) (h2r : 2 * r ≤ n) (i : Fin n) :
-    (skewPartner n r h2r i).1 =
-      if n - 2 * r ≤ i.1 then
-        if (i.1 - (n - 2 * r)) % 2 = 0 then i.1 + 1 else i.1 - 1
-      else i.1 := by
+    (skewPartner n r h2r i).val =
+      if n - 2 * r ≤ i.val then
+        if (i.val - (n - 2 * r)) % 2 = 0 then i.val + 1 else i.val - 1
+      else i.val := by
   simp only [skewPartner]
   split_ifs <;> rfl
 
@@ -356,63 +363,63 @@ private lemma skewPartner_involutive (n r : ℕ) (h2r : 2 * r ≤ n) :
 private lemma skewCanonicalMatrix_mulVec_apply (n r : ℕ) (h2r : 2 * r ≤ n) (s : Fin r → ℝ)
     (x : Fin n → ℝ) (i : Fin n) :
     (skewCanonicalMatrix n r h2r s *ᵥ x) i =
-      if hi : n - 2 * r ≤ i.1 then
-        if hpar : (i.1 - (n - 2 * r)) % 2 = 0 then
-          s ⟨(i.1 - (n - 2 * r)) / 2, by omega⟩ * x (skewPartner n r h2r i)
+      if hi : n - 2 * r ≤ i.val then
+        if hpar : (i.val - (n - 2 * r)) % 2 = 0 then
+          s ⟨(i.val - (n - 2 * r)) / 2, by omega⟩ * x (skewPartner n r h2r i)
         else
-          -(s ⟨(i.1 - 1 - (n - 2 * r)) / 2, by omega⟩ * x (skewPartner n r h2r i))
+          -(s ⟨(i.val - 1 - (n - 2 * r)) / 2, by omega⟩ * x (skewPartner n r h2r i))
       else 0 := by
   rw [mulVec, dotProduct]
-  by_cases hi : n - 2 * r ≤ i.1
-  · by_cases hpar : (i.1 - (n - 2 * r)) % 2 = 0
+  by_cases hi : n - 2 * r ≤ i.val
+  · by_cases hpar : (i.val - (n - 2 * r)) % 2 = 0
     · rw [dite_eq_left hi, dite_eq_left hpar]
-      let j : Fin r := ⟨(i.1 - (n - 2 * r)) / 2, by omega⟩
-      have hi_eq : i = ⟨n - 2 * r + 2 * j.1, by dsimp [j]; omega⟩ := by
+      let j : Fin r := ⟨(i.val - (n - 2 * r)) / 2, by omega⟩
+      have hi_eq : i = ⟨n - 2 * r + 2 * j.val, by dsimp [j]; omega⟩ := by
         ext; dsimp [j]; omega
-      have hpi : (skewPartner n r h2r i).1 = i.1 + 1 := by
+      have hpi : (skewPartner n r h2r i).val = i.val + 1 := by
         rw [skewPartner_val, ite_eq_left hi, ite_eq_left hpar]
       have hp_eq : skewPartner n r h2r i =
-          ⟨n - 2 * r + 2 * j.1 + 1, by dsimp [j]; omega⟩ := by
+          ⟨n - 2 * r + 2 * j.val + 1, by dsimp [j]; omega⟩ := by
         ext; rw [hpi]; dsimp [j]; omega
       have hentry : skewCanonicalMatrix n r h2r s i (skewPartner n r h2r i) = s j := by
         calc skewCanonicalMatrix n r h2r s i (skewPartner n r h2r i)
-            = skewCanonicalMatrix n r h2r s ⟨n - 2 * r + 2 * j.1, by dsimp [j]; omega⟩
-                ⟨n - 2 * r + 2 * j.1 + 1, by dsimp [j]; omega⟩ := by rw [← hi_eq, ← hp_eq]
+            = skewCanonicalMatrix n r h2r s ⟨n - 2 * r + 2 * j.val, by dsimp [j]; omega⟩
+                ⟨n - 2 * r + 2 * j.val + 1, by dsimp [j]; omega⟩ := by rw [← hi_eq, ← hp_eq]
           _ = s j := skewCanonicalMatrix_apply_pair_zero_one h2r s j
       rw [Finset.sum_eq_single (skewPartner n r h2r i)]
       · rw [hentry]
       · intro k _ hkne
-        have hnot1 : ¬ (n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ k.1 = i.1 + 1) := by
+        have hnot1 : ¬ (n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ k.val = i.val + 1) := by
           intro h1
           apply hkne
           ext
           exact h1.2.2.trans hpi.symm
-        have hnot2 : ¬ (n - 2 * r ≤ k.1 ∧ (k.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = k.1 + 1) := by
+        have hnot2 : ¬ (n - 2 * r ≤ k.val ∧ (k.val - (n - 2 * r)) % 2 = 0 ∧ i.val = k.val + 1) := by
           intro h2
           omega
         rw [skewCanonicalMatrix_apply, dite_eq_right hnot1, dite_eq_right hnot2, zero_mul]
       · intro hmem; exact absurd (Finset.mem_univ _) hmem
     · rw [dite_eq_left hi, dite_eq_right hpar]
-      let j : Fin r := ⟨(i.1 - 1 - (n - 2 * r)) / 2, by omega⟩
-      have hi_eq : i = ⟨n - 2 * r + 2 * j.1 + 1, by dsimp [j]; omega⟩ := by
+      let j : Fin r := ⟨(i.val - 1 - (n - 2 * r)) / 2, by omega⟩
+      have hi_eq : i = ⟨n - 2 * r + 2 * j.val + 1, by dsimp [j]; omega⟩ := by
         ext; dsimp [j]; omega
-      have hpi : (skewPartner n r h2r i).1 = i.1 - 1 := by
+      have hpi : (skewPartner n r h2r i).val = i.val - 1 := by
         rw [skewPartner_val, ite_eq_left hi, ite_eq_right hpar]
       have hp_eq : skewPartner n r h2r i =
-          ⟨n - 2 * r + 2 * j.1, by dsimp [j]; omega⟩ := by
+          ⟨n - 2 * r + 2 * j.val, by dsimp [j]; omega⟩ := by
         ext; rw [hpi]; dsimp [j]; omega
       have hentry : skewCanonicalMatrix n r h2r s i (skewPartner n r h2r i) = -s j := by
         calc skewCanonicalMatrix n r h2r s i (skewPartner n r h2r i)
-            = skewCanonicalMatrix n r h2r s ⟨n - 2 * r + 2 * j.1 + 1, by dsimp [j]; omega⟩
-                ⟨n - 2 * r + 2 * j.1, by dsimp [j]; omega⟩ := by rw [← hi_eq, ← hp_eq]
+            = skewCanonicalMatrix n r h2r s ⟨n - 2 * r + 2 * j.val + 1, by dsimp [j]; omega⟩
+                ⟨n - 2 * r + 2 * j.val, by dsimp [j]; omega⟩ := by rw [← hi_eq, ← hp_eq]
           _ = -s j := skewCanonicalMatrix_apply_pair_one_zero h2r s j
       rw [Finset.sum_eq_single (skewPartner n r h2r i)]
       · rw [hentry, neg_mul]
       · intro k _ hkne
-        have hnot1 : ¬ (n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ k.1 = i.1 + 1) := by
+        have hnot1 : ¬ (n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧ k.val = i.val + 1) := by
           intro h1
           exact hpar h1.2.1
-        have hnot2 : ¬ (n - 2 * r ≤ k.1 ∧ (k.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = k.1 + 1) := by
+        have hnot2 : ¬ (n - 2 * r ≤ k.val ∧ (k.val - (n - 2 * r)) % 2 = 0 ∧ i.val = k.val + 1) := by
           intro h2
           apply hkne
           ext
@@ -444,12 +451,12 @@ theorem l2_opNorm_skewCanonicalMatrix {n r : ℕ} (h2r : 2 * r ≤ n) (hr : 0 < 
       split_ifs with hi hpar
       · rw [mul_pow]
         refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-        have hle : s ⟨(i.1 - (n - 2 * r)) / 2, by omega⟩ ≤ s ⟨0, hr⟩ :=
+        have hle : s ⟨(i.val - (n - 2 * r)) / 2, by omega⟩ ≤ s ⟨0, hr⟩ :=
           hs_anti (Fin.mk_le_mk.mpr (Nat.zero_le _))
         exact pow_le_pow_left₀ (hs_pos _).le hle 2
       · rw [neg_sq, mul_pow]
         refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-        have hle : s ⟨(i.1 - 1 - (n - 2 * r)) / 2, by omega⟩ ≤ s ⟨0, hr⟩ :=
+        have hle : s ⟨(i.val - 1 - (n - 2 * r)) / 2, by omega⟩ ≤ s ⟨0, hr⟩ :=
           hs_anti (Fin.mk_le_mk.mpr (Nat.zero_le _))
         exact pow_le_pow_left₀ (hs_pos _).le hle 2
       · rw [zero_pow two_ne_zero]
@@ -467,8 +474,8 @@ theorem l2_opNorm_skewCanonicalMatrix {n r : ℕ} (h2r : 2 * r ≤ n) (hr : 0 < 
       refine (sq_eq_sq₀ (norm_nonneg _) hs0_pos.le).mp ?_
       change ‖toLpLin 2 2 (skewCanonicalMatrix n r h2r s) e‖ ^ 2 = s ⟨0, hr⟩ ^ 2
       rw [EuclideanSpace.norm_sq_eq, Finset.sum_eq_single idx0]
-      · have h0 : idx0 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).1, by omega⟩ := by ext; simp [idx0]
-        have h1 : idx1 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).1 + 1, by omega⟩ := by
+      · have h0 : idx0 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).val, by omega⟩ := by ext; simp [idx0]
+        have h1 : idx1 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).val + 1, by omega⟩ := by
           ext; simp [idx1]
         simp only [toLpLin_apply, e, PiLp.ofLp_single, mulVec_single, MulOpposite.op_one, one_smul,
           col_apply, Real.norm_eq_abs, sq_abs]
@@ -476,18 +483,18 @@ theorem l2_opNorm_skewCanonicalMatrix {n r : ℕ} (h2r : 2 * r ≤ n) (hr : 0 < 
       · intro k _ hk0
         simp only [toLpLin_apply, e, PiLp.ofLp_single, mulVec_single, MulOpposite.op_one, one_smul,
           col_apply, Real.norm_eq_abs, sq_abs]
-        have h1 : ¬ (n - 2 * r ≤ k.1 ∧ (k.1 - (n - 2 * r)) % 2 = 0 ∧ idx1.1 = k.1 + 1) := by
+        have h1 : ¬ (n - 2 * r ≤ k.val ∧ (k.val - (n - 2 * r)) % 2 = 0 ∧ idx1.val = k.val + 1) := by
           intro hnot
           apply hk0
           ext
-          have hidx0 : idx0.1 = n - 2 * r := rfl
-          have hidx1 : idx1.1 = n - 2 * r + 1 := rfl
+          have hidx0 : idx0.val = n - 2 * r := rfl
+          have hidx1 : idx1.val = n - 2 * r + 1 := rfl
           rw [hidx0]
           rw [hidx1] at hnot
           omega
-        have h2 : ¬ (n - 2 * r ≤ idx1.1 ∧ (idx1.1 - (n - 2 * r)) % 2 = 0 ∧
-            k.1 = idx1.1 + 1) := by
-          have hidx1 : idx1.1 = n - 2 * r + 1 := rfl
+        have h2 : ¬ (n - 2 * r ≤ idx1.val ∧ (idx1.val - (n - 2 * r)) % 2 = 0 ∧
+            k.val = idx1.val + 1) := by
+          have hidx1 : idx1.val = n - 2 * r + 1 := rfl
           rw [hidx1]
           omega
         have hzero : skewCanonicalMatrix n r h2r s k idx1 = 0 := by
@@ -514,20 +521,20 @@ private lemma skewAdj_prepend_pair {d r' : ℕ} {E : Type*} [NormedAddCommGroup 
     (hs'_le : ∀ j, s' j ≤ s₀)
     (hf_inv : ∀ x ∈ (Submodule.span ℝ {w, v})ᗮ, f x ∈ (Submodule.span ℝ {w, v})ᗮ)
     (b' : OrthonormalBasis (Fin (d - 2)) ℝ ↥((Submodule.span ℝ {w, v})ᗮ))
-    (hb'_ker : ∀ i : Fin (d - 2), i.1 < (d - 2) - 2 * r' → f.restrict hf_inv (b' i) = 0)
-    (hb'_pair : ∀ (j : Fin r') (h0 : (d - 2) - 2 * r' + 2 * j.1 < d - 2)
-        (h1 : (d - 2) - 2 * r' + 2 * j.1 + 1 < d - 2),
-      f.restrict hf_inv (b' ⟨(d - 2) - 2 * r' + 2 * j.1, h0⟩) =
-        -s' j • b' ⟨(d - 2) - 2 * r' + 2 * j.1 + 1, h1⟩ ∧
-      f.restrict hf_inv (b' ⟨(d - 2) - 2 * r' + 2 * j.1 + 1, h1⟩) =
-        s' j • b' ⟨(d - 2) - 2 * r' + 2 * j.1, h0⟩) :
+    (hb'_ker : ∀ i : Fin (d - 2), i.val < (d - 2) - 2 * r' → f.restrict hf_inv (b' i) = 0)
+    (hb'_pair : ∀ (j : Fin r') (h0 : (d - 2) - 2 * r' + 2 * j.val < d - 2)
+        (h1 : (d - 2) - 2 * r' + 2 * j.val + 1 < d - 2),
+      f.restrict hf_inv (b' ⟨(d - 2) - 2 * r' + 2 * j.val, h0⟩) =
+        -s' j • b' ⟨(d - 2) - 2 * r' + 2 * j.val + 1, h1⟩ ∧
+      f.restrict hf_inv (b' ⟨(d - 2) - 2 * r' + 2 * j.val + 1, h1⟩) =
+        s' j • b' ⟨(d - 2) - 2 * r' + 2 * j.val, h0⟩) :
     ∃ (r : ℕ), 2 * r ≤ d ∧
       ∃ (s : Fin r → ℝ) (b : OrthonormalBasis (Fin d) ℝ E),
         Antitone s ∧ (∀ j, 0 < s j) ∧
-        (∀ i : Fin d, i.1 < d - 2 * r → f (b i) = 0) ∧
-        (∀ (j : Fin r) (h0 : d - 2 * r + 2 * j.1 < d) (h1 : d - 2 * r + 2 * j.1 + 1 < d),
-          f (b ⟨d - 2 * r + 2 * j.1, h0⟩) = -s j • b ⟨d - 2 * r + 2 * j.1 + 1, h1⟩ ∧
-          f (b ⟨d - 2 * r + 2 * j.1 + 1, h1⟩) = s j • b ⟨d - 2 * r + 2 * j.1, h0⟩) := by
+        (∀ i : Fin d, i.val < d - 2 * r → f (b i) = 0) ∧
+        (∀ (j : Fin r) (h0 : d - 2 * r + 2 * j.val < d) (h1 : d - 2 * r + 2 * j.val + 1 < d),
+          f (b ⟨d - 2 * r + 2 * j.val, h0⟩) = -s j • b ⟨d - 2 * r + 2 * j.val + 1, h1⟩ ∧
+          f (b ⟨d - 2 * r + 2 * j.val + 1, h1⟩) = s j • b ⟨d - 2 * r + 2 * j.val, h0⟩) := by
   have hwv_inner : ⟪w, v⟫_ℝ = 0 := by rwa [real_inner_comm]
   let P : Submodule ℝ E := Submodule.span ℝ {w, v}
   let E' : Submodule ℝ E := Pᗮ
@@ -552,10 +559,10 @@ private lemma skewAdj_prepend_pair {d r' : ℕ} {E : Type*} [NormedAddCommGroup 
   let k : ℕ := d - 2 * r
   have hk_eq : k = (d - 2) - 2 * r' := by omega
   let vVec : Fin d → E := fun i ↦
-    if hi : i.1 < k then (b' ⟨i.1, by omega⟩ : E)
-    else if hi0 : i.1 = k then w
-    else if hi1 : i.1 = k + 1 then v
-    else (b' ⟨i.1 - 2, by omega⟩ : E)
+    if hi : i.val < k then (b' ⟨i.val, by omega⟩ : E)
+    else if hi0 : i.val = k then w
+    else if hi1 : i.val = k + 1 then v
+    else (b' ⟨i.val - 2, by omega⟩ : E)
   have hvVec_norm : ∀ i : Fin d, ‖vVec i‖ = 1 := fun i ↦ by
     dsimp only [vVec]
     split_ifs
@@ -565,12 +572,12 @@ private lemma skewAdj_prepend_pair {d r' : ℕ} {E : Type*} [NormedAddCommGroup 
     · exact b'.norm_eq_one _
   have hvVec_orth_diff : ∀ i j : Fin d, i ≠ j → ⟪vVec i, vVec j⟫_ℝ = 0 := by
     intro i j hij
-    have hij_val : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    have hij_val : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
     have hP_ortho : ∀ (u : E') (p : E), p ∈ P → ⟪(u : E), p⟫_ℝ = 0 := fun u p hp ↦ by
       rw [real_inner_comm]
-      exact u.2 p hp
+      exact u.property p hp
     have hP_ortho' : ∀ (p : E) (u : E'), p ∈ P → ⟪p, (u : E)⟫_ℝ = 0 := fun p u hp ↦
-      u.2 p hp
+      u.property p hp
     have hwP : w ∈ P := Submodule.subset_span (by simp)
     have hvP : v ∈ P := Submodule.subset_span (by simp)
     dsimp only [vVec]
@@ -609,15 +616,15 @@ private lemma skewAdj_prepend_pair {d r' : ℕ} {E : Type*} [NormedAddCommGroup 
   refine ⟨r, h2r, s, b, hs_anti, hs_pos, ?_, ?_⟩
   · intro i hi
     rw [hb_apply i]
-    change f (if hi : i.1 < k then (b' ⟨i.1, by omega⟩ : E)
-      else if hi0 : i.1 = k then w
-      else if hi1 : i.1 = k + 1 then v
-      else (b' ⟨i.1 - 2, by omega⟩ : E)) = 0
-    have hi_lt : i.1 < k := hi
+    change f (if hi : i.val < k then (b' ⟨i.val, by omega⟩ : E)
+      else if hi0 : i.val = k then w
+      else if hi1 : i.val = k + 1 then v
+      else (b' ⟨i.val - 2, by omega⟩ : E)) = 0
+    have hi_lt : i.val < k := hi
     rw [dite_eq_left hi_lt]
-    have hi' : (⟨i.1, by omega⟩ : Fin (d - 2)).1 < (d - 2) - 2 * r' := by
+    have hi' : (⟨i.val, by omega⟩ : Fin (d - 2)).val < (d - 2) - 2 * r' := by
       dsimp; omega
-    exact congrArg Subtype.val (hb'_ker ⟨i.1, by omega⟩ hi')
+    exact congrArg Subtype.val (hb'_ker ⟨i.val, by omega⟩ hi')
   · intro j h0 h1
     cases j using Fin.cases with
     | zero =>
@@ -628,23 +635,23 @@ private lemma skewAdj_prepend_pair {d r' : ℕ} {E : Type*} [NormedAddCommGroup 
       rw [hb0, hb1, hs_eq0, hfw, hfv]
       exact ⟨rfl, rfl⟩
     | succ j' =>
-      have h0' : (d - 2) - 2 * r' + 2 * j'.1 < d - 2 := by omega
-      have h1' : (d - 2) - 2 * r' + 2 * j'.1 + 1 < d - 2 := by omega
-      have hb0 : b ⟨d - 2 * r + 2 * (j'.succ).1, h0⟩ =
-          (b' ⟨(d - 2) - 2 * r' + 2 * j'.1, h0'⟩ : E) := by
+      have h0' : (d - 2) - 2 * r' + 2 * j'.val < d - 2 := by omega
+      have h1' : (d - 2) - 2 * r' + 2 * j'.val + 1 < d - 2 := by omega
+      have hb0 : b ⟨d - 2 * r + 2 * (j'.succ).val, h0⟩ =
+          (b' ⟨(d - 2) - 2 * r' + 2 * j'.val, h0'⟩ : E) := by
         rw [hb_apply]
-        have hn1 : ¬ d - 2 * r + 2 * (j'.succ).1 < k := by dsimp [k]; omega
-        have hn2 : ¬ d - 2 * r + 2 * (j'.succ).1 = k := by dsimp [k]; omega
-        have hn3 : ¬ d - 2 * r + 2 * (j'.succ).1 = k + 1 := by dsimp [k]; omega
+        have hn1 : ¬ d - 2 * r + 2 * (j'.succ).val < k := by dsimp [k]; omega
+        have hn2 : ¬ d - 2 * r + 2 * (j'.succ).val = k := by dsimp [k]; omega
+        have hn3 : ¬ d - 2 * r + 2 * (j'.succ).val = k + 1 := by dsimp [k]; omega
         simp only [vVec]
         rw [dite_eq_right hn1, dite_eq_right hn2, dite_eq_right hn3]
         congr 2; ext; dsimp [r]; omega
-      have hb1 : b ⟨d - 2 * r + 2 * (j'.succ).1 + 1, h1⟩ =
-          (b' ⟨(d - 2) - 2 * r' + 2 * j'.1 + 1, h1'⟩ : E) := by
+      have hb1 : b ⟨d - 2 * r + 2 * (j'.succ).val + 1, h1⟩ =
+          (b' ⟨(d - 2) - 2 * r' + 2 * j'.val + 1, h1'⟩ : E) := by
         rw [hb_apply]
-        have hn1 : ¬ d - 2 * r + 2 * (j'.succ).1 + 1 < k := by dsimp [k]; omega
-        have hn2 : ¬ d - 2 * r + 2 * (j'.succ).1 + 1 = k := by dsimp [k]; omega
-        have hn3 : ¬ d - 2 * r + 2 * (j'.succ).1 + 1 = k + 1 := by dsimp [k]; omega
+        have hn1 : ¬ d - 2 * r + 2 * (j'.succ).val + 1 < k := by dsimp [k]; omega
+        have hn2 : ¬ d - 2 * r + 2 * (j'.succ).val + 1 = k := by dsimp [k]; omega
+        have hn3 : ¬ d - 2 * r + 2 * (j'.succ).val + 1 = k + 1 := by dsimp [k]; omega
         simp only [vVec]
         rw [dite_eq_right hn1, dite_eq_right hn2, dite_eq_right hn3]
         congr 2; ext; dsimp [r]; omega
@@ -698,10 +705,10 @@ private lemma exists_orthonormalBasis_skewCanonical_of_skewAdj :
         ∃ (r : ℕ), 2 * r ≤ d ∧
           ∃ (s : Fin r → ℝ) (b : OrthonormalBasis (Fin d) ℝ E),
             Antitone s ∧ (∀ j, 0 < s j) ∧
-            (∀ i : Fin d, i.1 < d - 2 * r → f (b i) = 0) ∧
-            (∀ (j : Fin r) (h0 : d - 2 * r + 2 * j.1 < d) (h1 : d - 2 * r + 2 * j.1 + 1 < d),
-              f (b ⟨d - 2 * r + 2 * j.1, h0⟩) = -s j • b ⟨d - 2 * r + 2 * j.1 + 1, h1⟩ ∧
-              f (b ⟨d - 2 * r + 2 * j.1 + 1, h1⟩) = s j • b ⟨d - 2 * r + 2 * j.1, h0⟩) := by
+            (∀ i : Fin d, i.val < d - 2 * r → f (b i) = 0) ∧
+            (∀ (j : Fin r) (h0 : d - 2 * r + 2 * j.val < d) (h1 : d - 2 * r + 2 * j.val + 1 < d),
+              f (b ⟨d - 2 * r + 2 * j.val, h0⟩) = -s j • b ⟨d - 2 * r + 2 * j.val + 1, h1⟩ ∧
+              f (b ⟨d - 2 * r + 2 * j.val + 1, h1⟩) = s j • b ⟨d - 2 * r + 2 * j.val, h0⟩) := by
   intro d
   induction d using Nat.strong_induction_on with | ind d ih =>
   intro E _ _ _ hd f hf
@@ -819,12 +826,12 @@ private lemma exists_orthonormalBasis_skewCanonical_of_skewAdj :
       obtain ⟨r', h2r', s', b', hs'_anti, hs'_pos, hb'_ker, hb'_pair⟩ :=
         ih (d - 2) (by omega) E' hE'_dim f' hf'
       have hs'_le : ∀ j : Fin r', s' j ≤ s₀ := fun j ↦ by
-        have h0' : (d - 2) - 2 * r' + 2 * j.1 < d - 2 := by omega
-        have h1' : (d - 2) - 2 * r' + 2 * j.1 + 1 < d - 2 := by omega
-        let u' : E' := b' ⟨(d - 2) - 2 * r' + 2 * j.1 + 1, h1'⟩
-        let w' : E' := b' ⟨(d - 2) - 2 * r' + 2 * j.1, h0'⟩
-        have hu'_norm : ‖(u' : E)‖ = 1 := b'.norm_eq_one ⟨(d - 2) - 2 * r' + 2 * j.1 + 1, h1'⟩
-        have hw'_norm : ‖(w' : E)‖ = 1 := b'.norm_eq_one ⟨(d - 2) - 2 * r' + 2 * j.1, h0'⟩
+        have h0' : (d - 2) - 2 * r' + 2 * j.val < d - 2 := by omega
+        have h1' : (d - 2) - 2 * r' + 2 * j.val + 1 < d - 2 := by omega
+        let u' : E' := b' ⟨(d - 2) - 2 * r' + 2 * j.val + 1, h1'⟩
+        let w' : E' := b' ⟨(d - 2) - 2 * r' + 2 * j.val, h0'⟩
+        have hu'_norm : ‖(u' : E)‖ = 1 := b'.norm_eq_one ⟨(d - 2) - 2 * r' + 2 * j.val + 1, h1'⟩
+        have hw'_norm : ‖(w' : E)‖ = 1 := b'.norm_eq_one ⟨(d - 2) - 2 * r' + 2 * j.val, h0'⟩
         have hfu' : f (u' : E) = s' j • (w' : E) := congrArg Subtype.val (hb'_pair j h0' h1').2
         have hsq_le : s' j ^ 2 ≤ s₀ ^ 2 := by
           have hnorm_fu : ‖f (u' : E)‖ ^ 2 = s' j ^ 2 := by
@@ -870,55 +877,59 @@ theorem exists_orthogonal_skewCanonicalMatrix {n : ℕ} {T : Matrix (Fin n) (Fin
   refine ⟨r, h2r, s, Q, hQ, hs_anti, hs_pos, ?_⟩
   ext i j
   rw [hQTQ_entry]
-  by_cases hi_lt : i.1 < n - 2 * r
+  by_cases hi_lt : i.val < n - 2 * r
   · rw [skewCanonicalMatrix_apply_lt_left h2r s hi_lt]
     rw [real_inner_comm, hf (b j) (b i), real_inner_comm, hb_ker i hi_lt, inner_zero_left,
       neg_zero]
-  · by_cases hj_lt : j.1 < n - 2 * r
+  · by_cases hj_lt : j.val < n - 2 * r
     · rw [skewCanonicalMatrix_apply_lt_right h2r s hj_lt, hb_ker j hj_lt, inner_zero_right]
-    · have hi_ge : n - 2 * r ≤ i.1 := not_lt.mp hi_lt
-      have hj_ge : n - 2 * r ≤ j.1 := not_lt.mp hj_lt
-      let q : Fin r := ⟨(j.1 - (n - 2 * r)) / 2, by omega⟩
-      have h0 : n - 2 * r + 2 * q.1 < n := by dsimp [q]; omega
-      have h1 : n - 2 * r + 2 * q.1 + 1 < n := by dsimp [q]; omega
-      rcases Nat.mod_two_eq_zero_or_one (j.1 - (n - 2 * r)) with hpar | hpar
-      · have hj_eq : j = ⟨n - 2 * r + 2 * q.1, h0⟩ := by ext; dsimp [q]; omega
-        have hj1 : j.1 = n - 2 * r + 2 * q.1 := by rw [hj_eq]
-        have hfb : f (b j) = -s q • b ⟨n - 2 * r + 2 * q.1 + 1, h1⟩ := by
+    · have hi_ge : n - 2 * r ≤ i.val := not_lt.mp hi_lt
+      have hj_ge : n - 2 * r ≤ j.val := not_lt.mp hj_lt
+      let q : Fin r := ⟨(j.val - (n - 2 * r)) / 2, by omega⟩
+      have h0 : n - 2 * r + 2 * q.val < n := by dsimp [q]; omega
+      have h1 : n - 2 * r + 2 * q.val + 1 < n := by dsimp [q]; omega
+      rcases Nat.mod_two_eq_zero_or_one (j.val - (n - 2 * r)) with hpar | hpar
+      · have hj_eq : j = ⟨n - 2 * r + 2 * q.val, h0⟩ := by ext; dsimp [q]; omega
+        have hj1 : j.val = n - 2 * r + 2 * q.val := by rw [hj_eq]
+        have hfb : f (b j) = -s q • b ⟨n - 2 * r + 2 * q.val + 1, h1⟩ := by
           rw [hj_eq]; exact (hb_pair q h0 h1).1
         rw [hfb, inner_smul_right,
-          orthonormal_iff_ite.mp b.orthonormal i ⟨n - 2 * r + 2 * q.1 + 1, h1⟩]
-        by_cases hij : i = ⟨n - 2 * r + 2 * q.1 + 1, h1⟩
+          orthonormal_iff_ite.mp b.orthonormal i ⟨n - 2 * r + 2 * q.val + 1, h1⟩]
+        by_cases hij : i = ⟨n - 2 * r + 2 * q.val + 1, h1⟩
         · rw [hij, hj_eq]
           simp only [↓reduceIte, mul_one]
           rw [skewCanonicalMatrix_apply_pair_one_zero]
-        · have hnot1 : ¬ (n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1) := by
+        · have hnot1 : ¬ (n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧
+          j.val = i.val + 1) := by
             intro hnot
             rw [hj1] at hnot
             omega
-          have hnot2 : ¬ (n - 2 * r ≤ j.1 ∧ (j.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1) := by
+          have hnot2 : ¬ (n - 2 * r ≤ j.val ∧ (j.val - (n - 2 * r)) % 2 = 0 ∧
+            i.val = j.val + 1) := by
             intro hnot
             apply hij
             ext
             exact hnot.2.2.trans (by rw [hj1])
           simp only [hij, ↓reduceIte, mul_zero]
           rw [skewCanonicalMatrix_apply, dite_eq_right hnot1, dite_eq_right hnot2]
-      · have hj_eq : j = ⟨n - 2 * r + 2 * q.1 + 1, h1⟩ := by ext; dsimp [q]; omega
-        have hj1 : j.1 = n - 2 * r + 2 * q.1 + 1 := by rw [hj_eq]
-        have hfb : f (b j) = s q • b ⟨n - 2 * r + 2 * q.1, h0⟩ := by
+      · have hj_eq : j = ⟨n - 2 * r + 2 * q.val + 1, h1⟩ := by ext; dsimp [q]; omega
+        have hj1 : j.val = n - 2 * r + 2 * q.val + 1 := by rw [hj_eq]
+        have hfb : f (b j) = s q • b ⟨n - 2 * r + 2 * q.val, h0⟩ := by
           rw [hj_eq]; exact (hb_pair q h0 h1).2
         rw [hfb, inner_smul_right,
-          orthonormal_iff_ite.mp b.orthonormal i ⟨n - 2 * r + 2 * q.1, h0⟩]
-        by_cases hij : i = ⟨n - 2 * r + 2 * q.1, h0⟩
+          orthonormal_iff_ite.mp b.orthonormal i ⟨n - 2 * r + 2 * q.val, h0⟩]
+        by_cases hij : i = ⟨n - 2 * r + 2 * q.val, h0⟩
         · rw [hij, hj_eq]
           simp only [↓reduceIte, mul_one]
           rw [skewCanonicalMatrix_apply_pair_zero_one]
-        · have hnot1 : ¬ (n - 2 * r ≤ i.1 ∧ (i.1 - (n - 2 * r)) % 2 = 0 ∧ j.1 = i.1 + 1) := by
+        · have hnot1 : ¬ (n - 2 * r ≤ i.val ∧ (i.val - (n - 2 * r)) % 2 = 0 ∧
+          j.val = i.val + 1) := by
             intro hnot
             apply hij
             ext
             exact Nat.add_right_cancel (hnot.2.2.symm.trans hj1)
-          have hnot2 : ¬ (n - 2 * r ≤ j.1 ∧ (j.1 - (n - 2 * r)) % 2 = 0 ∧ i.1 = j.1 + 1) := by
+          have hnot2 : ¬ (n - 2 * r ≤ j.val ∧ (j.val - (n - 2 * r)) % 2 = 0 ∧
+            i.val = j.val + 1) := by
             intro hnot
             rw [hj1] at hnot
             omega
@@ -1043,9 +1054,9 @@ theorem exists_orthonormal_dotProduct_eq_l2_opNorm_of_skew {n : ℕ} (hn : 2 ≤
         rw [Matrix.mul_assoc, Matrix.mul_apply]
         simp [x, y, dotProduct, mulVec, transpose_apply, Matrix.mul_apply, Finset.mul_sum]
       rw [← hentry, hQTQ]
-      have hi0' : i0 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).1, by omega⟩ := by
+      have hi0' : i0 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).val, by omega⟩ := by
         ext; simp [i0]
-      have hi1' : i1 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).1 + 1, by omega⟩ := by
+      have hi1' : i1 = ⟨n - 2 * r + 2 * (⟨0, hr⟩ : Fin r).val + 1, by omega⟩ := by
         ext; simp [i1]
       rw [hi0', hi1', skewCanonicalMatrix_apply_pair_zero_one,
         head_eq_l2_opNorm_of_skewCanonical hr hs_anti hs_pos hQ hQTQ]

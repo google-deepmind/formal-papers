@@ -5,9 +5,9 @@ public import TauCeti.CategoryTheory.Comma.Over
 /-!
 # Fullness, Faithfulness, and Units of Slice and Coslice Adjunctions
 
-For any morphism `f : X ⟶ Y` in a category `C`, post-composing structure arrows with `f` defines
-the covariant slice functor `Over.map f : Over X ⥤ Over Y`, while pre-composing costructure arrows
-with `f` defines the contravariant coslice functor `Under.map f : Under Y ⥤ Under X`.
+For any morphism `f: X ⟶ Y` in a category `C`, post-composing structure arrows with `f` defines
+the covariant slice functor `Over.map f: Over X ⥤ Over Y`, while pre-composing costructure arrows
+with `f` defines the contravariant coslice functor `Under.map f: Under Y ⥤ Under X`.
 
 This module establishes their unconditional faithfulness and isomorphism reflection, supplies the
 coslice cobase-change pushout square dual to `CategoryTheory.Over.isPullback_pullback_map_left`,
@@ -90,16 +90,16 @@ results are proved under standard Lean axioms.
 
 ## Implementation notes
 
-* `\label{subsec:over-adjunction}`: section overview of slice post-composition and coslice
+* section overview of slice post-composition and coslice
   pre-composition functors and their base-change adjunctions.
-* `\label{prop:over-under-map-faithful-reflects}`:
+*
   `PaperLib.CategoryTheory.Under.isIso_right`,
   `PaperLib.CategoryTheory.Over.faithful_map`,
   `PaperLib.CategoryTheory.Over.reflectsIsomorphisms_map`,
   `PaperLib.CategoryTheory.Under.faithful_map`,
   `PaperLib.CategoryTheory.Under.reflectsIsomorphisms_map`,
   `PaperLib.CategoryTheory.Under.isPushout_pushout_map_right`.
-* `\label{thm:over-map-full-mono}`:
+*
   `PaperLib.CategoryTheory.Over.fullyFaithfulMapOfMono`,
   `PaperLib.CategoryTheory.Over.fullyFaithfulMapOfMono_preimage`,
   `PaperLib.CategoryTheory.Over.fullyFaithfulMapOfMono_preimage_left`,
@@ -118,7 +118,7 @@ results are proved under standard Lean axioms.
   `PaperLib.CategoryTheory.Under.nonempty_full_map_iff_epi`,
   `PaperLib.CategoryTheory.Under.nonempty_fullyFaithful_map_iff_epi`,
   `PaperLib.CategoryTheory.Under.tfae_epi_full_map`.
-* `\label{thm:over-map-pullback-unit}`:
+*
   `PaperLib.CategoryTheory.Over.mapPullbackAdj_unit_app_left_fst`,
   `PaperLib.CategoryTheory.Over.mapPullbackAdj_unit_app_left_snd`,
   `PaperLib.CategoryTheory.Over.splitMonoMapPullbackAdjUnitAppLeft`,
@@ -139,7 +139,7 @@ results are proved under standard Lean axioms.
   `PaperLib.CategoryTheory.Under.isIso_mapPushoutAdj_counit_iff_epi`,
   `PaperLib.CategoryTheory.Under.isIso_mapPushoutAdj_counit_app_mk_id_iff_epi`,
   `PaperLib.CategoryTheory.Under.tfae_epi_mapPushoutAdj_counit`.
-* `\label{prop:over-map-mono-witness}`:
+*
   `PaperLib.CategoryTheory.Over.mono_ofHom_int_mul_two`,
   `PaperLib.CategoryTheory.Over.nonempty_fullyFaithful_map_ofHom_int_mul_two`,
   `PaperLib.CategoryTheory.Over.isIso_mapPullbackAdj_unit_ofHom_int_mul_two`,
@@ -158,6 +158,8 @@ results are proved under standard Lean axioms.
 * Saunders Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Mathematics,
   Vol. 5, Springer-Verlag, 1971, doi:10.1007/978-1-4612-9839-7.
 * Emily Riehl, *Category Theory in Context*, Dover Publications, 2017, ISBN 048680903X.
+* Axel Osmond, *On coslices and commas of locally finitely presentable categories*,
+  arXiv:2104.06537 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

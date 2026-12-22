@@ -143,7 +143,7 @@ private theorem hdec_sum (W : Type u) [LinearOrder W] (hW : HCls α β (LinOrd.o
 
 private theorem hcls_fin (hβ : ℵ₀ ≤ β) (n : ℕ) : HCls α β (LinOrd.of (ULift.{u} (Fin n))) := by
   refine hcls_of_unit (HCls.wellOrder _ ?_ _ (fun _ ↦ HCls.sub _ punit_subsingleton))
-  exact (not_emb_ord_of_mk_lt _ ((lt_aleph0_of_finite _).trans_le hβ)).1
+  exact (not_emb_ord_of_mk_lt _ ((mk_lt_aleph0 _).trans_le hβ)).1
 
 omit [Preorder Q] in
 private theorem add_empty_liso' (A : QLO.{u} Q) : QLO.LIso (QLO.add A QLO.empty) A := by
@@ -171,8 +171,8 @@ private def GoodD (α β : Cardinal.{u}) (Φ : QLO.{u} Q) (K : Set Φ.carrier) :
 
 private theorem goodSys_goodD (hβ : ℵ₀ ≤ β) (Φ : QLO.{u} Q) (hΦ : Cls α β Φ.carrier) :
     GoodSys (GoodD α β Φ) where
-  empty := hdec_of_subsingleton ⟨fun x ↦ x.2.elim⟩
-  single x := hdec_of_subsingleton ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+  empty := hdec_of_subsingleton ⟨fun x ↦ x.property.elim⟩
+  single x := hdec_of_subsingleton ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
   union K₁ K₂ h₁ h₂ hK := hdec_of_liso (QLO.restrict_union hK) (hdec_add hβ h₁ h₂)
   wsum W _ _ P hne hG hord := by
     refine hdec_of_liso (QLO.restrict_iUnion_blocks Φ P hord) (hdec_sum W ?_ _ hG)
@@ -220,11 +220,11 @@ private theorem hdec_step (hα : α.IsRegular) (hβ : β.IsRegular) (hα₀ : �
       rw [Set.uIcc_of_le hd] at hK
       refine IH q (hR hq) (Φ.restrict K) (Cls.of_emb ⟨OrderEmbedding.subtype _⟩ hΦ) ?_
       rintro _ ⟨y, rfl⟩
-      refine ⟨hR ⟨y.1, rfl⟩, hno y.1 ?_ ?_⟩
-      · have h3 := mkC_le _ hG (hK y.2).1
+      refine ⟨hR ⟨y.val, rfl⟩, hno y.val ?_ ?_⟩
+      · have h3 := mkC_le _ hG (hK y.property).1
         rw [mkC_out] at h3
         exact h1.trans_le h3
-      · have h3 := mkC_le _ hG (hK y.2).2
+      · have h3 := mkC_le _ hG (hK y.property).2
         rw [mkC_out] at h3
         exact h3.trans_lt h2'
     have := (mkC_eq_iff _ hG).2 hcrel
@@ -242,7 +242,7 @@ private theorem hdec_step (hα : α.IsRegular) (hβ : β.IsRegular) (hα₀ : �
       intro K hK hKc
       rw [Set.uIcc_of_le hd] at hK
       let C : Set (Classes (GoodD α β Φ) hG) := mkC _ hG '' K
-      let P : C → Set Φ.carrier := fun c ↦ {y | y ∈ K ∧ mkC _ hG y = c.1}
+      let P : C → Set Φ.carrier := fun c ↦ {y | y ∈ K ∧ mkC _ hG y = c.val}
       have hKU : K = ⋃ c, P c := by
         ext y
         simp only [Set.mem_iUnion]
@@ -262,14 +262,14 @@ private theorem hdec_step (hα : α.IsRegular) (hβ : β.IsRegular) (hα₀ : �
           mkC_eq_of_between _ hG ha.2 hb.2 hz.1 hz.2⟩⟩ ?_
         intro a ha b hb
         exact (mkC_eq_iff _ hG).1 (ha.2.trans hb.2.symm)
-      have hmem : ∀ c : C, x' < c.1 ∧ c.1 < y' := by
+      have hmem : ∀ c : C, x' < c.val ∧ c.val < y' := by
         rintro ⟨_, y, hy, rfl⟩
         have h3 := mkC_le _ hG (hK hy).1
         have h4 := mkC_le _ hG (hK hy).2
         rw [mkC_out] at h3 h4
         exact ⟨hx1.trans_le h3, h4.trans_lt h2y⟩
       have hCemb : Emb C (Set.Ioo x' y') :=
-        Emb.ofStrictMono (fun c ↦ (⟨c.1, hmem c⟩ : Set.Ioo x' y')) (fun _ _ h ↦ h)
+        Emb.ofStrictMono (fun c ↦ (⟨c.val, hmem c⟩ : Set.Ioo x' y')) (fun _ _ h ↦ h)
       have hCh : HCls α β (LinOrd.of C) :=
         hcls_of_unit (HCls.shuf γ δ hγ hδ hne (LinOrd.of C) (hsh.of_emb hCemb) _
           (fun _ ↦ HCls.sub _ punit_subsingleton))

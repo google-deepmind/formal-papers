@@ -48,6 +48,12 @@ characterizations `two_le_cyclicWeakSignChanges_iff` and `four_le_cyclicWeakSign
   `Matrix.cyclicStrongSignChanges_smul_of_ne_zero`, `Matrix.cyclicStrongSignChanges_neg`,
   `Matrix.two_le_cyclicWeakSignChanges_iff`, `Matrix.cyclicWeakSignChanges_eq_zero_iff`,
   `Matrix.four_le_cyclicWeakSignChanges_iff`.
+
+## References
+
+* Kang Tong, Christian Grussler, Michelle S. Chong, *Self-sustained oscillations in
+  discrete-time relay feedback systems*, arXiv:2504.05941 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -124,7 +130,7 @@ theorem cyclicBackShiftMatrix_pow_eq_one (n : ℕ) (R : Type*) [Semiring R] :
       rw [cyclicBackShiftMatrix_pow_mulVec]
       have hpow : finRotate n ^ n = 1 := by
         ext x
-        simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt x.2]
+        simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt x.isLt]
       rw [hpow, Equiv.Perm.one_def, Equiv.refl_symm, Equiv.refl_apply]
     rw [Matrix.mulVec_single] at hbasis
     simp only [Pi.smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, mul_one,
@@ -243,19 +249,19 @@ end ShiftAndDiff
 section CyclicWeak
 
 private def cyclicWrapList {n : ℕ} {R : Type*} (v : Fin n → R) (k : Fin n) : List R :=
-  List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) ++ [v k]
+  List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) ++ [v k]
 
 /-- The cyclic weak sign-variation count `S_c⁻(v)` of `v : Fin n → R`, defined as the supremum
 of `List.signVariations [v_k, v_{k+1}, ..., v_{k-1}, v_k]` over all starting indices `k : Fin n`. -/
 @[expose] def cyclicWeakSignChanges {n : ℕ} {R : Type*} [Zero R] [LinearOrder R] (v : Fin n → R) :
     ℕ :=
   Finset.univ.sup fun k : Fin n ↦
-    List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) ++ [v k])
+    List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) ++ [v k])
 
 theorem cyclicWeakSignChanges_def {n : ℕ} {R : Type*} [Zero R] [LinearOrder R] (v : Fin n → R) :
     cyclicWeakSignChanges v =
       Finset.univ.sup fun k : Fin n ↦
-        List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) ++ [v k]) := rfl
+        List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) ++ [v k]) := rfl
 
 section CyclicWeakZeroLinearOrder
 variable {R : Type*} [Zero R] [LinearOrder R]
@@ -266,7 +272,7 @@ theorem cyclicWeakSignChanges_zero {n : ℕ} :
   rw [cyclicWeakSignChanges_def]
   apply Nat.eq_zero_of_le_zero
   refine Finset.sup_le fun k _ ↦ ?_
-  have hz : ∀ x ∈ List.ofFn ((0 : Fin n → R) ∘ ⇑(finRotate n ^ k.1)) ++ [(0 : Fin n → R) k],
+  have hz : ∀ x ∈ List.ofFn ((0 : Fin n → R) ∘ ⇑(finRotate n ^ k.val)) ++ [(0 : Fin n → R) k],
       x = 0 := by
     intro x hx
     simp only [List.mem_append, List.mem_ofFn, Function.comp_apply, Pi.zero_apply,
@@ -282,9 +288,9 @@ theorem cyclicWeakSignChanges_of_n_eq_one (v : Fin 1 → R) : cyclicWeakSignChan
   apply Nat.eq_zero_of_le_zero
   refine Finset.sup_le fun k _ ↦ ?_
   fin_cases k
-  have hof : List.ofFn (v ∘ ⇑(finRotate 1 ^ (0 : Fin 1).1)) ++ [v 0] = [v 0, v 0] := by
+  have hof : List.ofFn (v ∘ ⇑(finRotate 1 ^ (0 : Fin 1).val)) ++ [v 0] = [v 0, v 0] := by
     simp
-  change List.signVariations (List.ofFn (v ∘ ⇑(finRotate 1 ^ (0 : Fin 1).1)) ++ [v 0]) ≤ 0
+  change List.signVariations (List.ofFn (v ∘ ⇑(finRotate 1 ^ (0 : Fin 1).val)) ++ [v 0]) ≤ 0
   rw [hof]
   by_cases h : v 0 = 0
   · rw [h, List.signVariations_zero_cons, List.signVariations_singleton]
@@ -299,15 +305,15 @@ private lemma list_ofFn_comp_finRotate_pow_eq_rotate {n : ℕ} (v : Fin n → R)
 
 omit [Zero R] [LinearOrder R] in
 private lemma finRotate_pow_zero_apply {n : ℕ} (k : Fin n) :
-    (finRotate n ^ k.1) ⟨0, k.pos⟩ = k := by
+    (finRotate n ^ k.val) ⟨0, k.pos⟩ = k := by
   ext
-  simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt k.2]
+  simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt k.isLt]
 
 omit [Zero R] [LinearOrder R] in
 private lemma cyclicWrapList_head {n : ℕ} (v : Fin n → R) (k : Fin n) :
-    List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) =
+    List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) =
       v k :: List.ofFn (fun j : Fin (n - 1) ↦
-        (v ∘ ⇑(finRotate n ^ k.1)) ⟨j.1 + 1, by omega⟩) := by
+        (v ∘ ⇑(finRotate n ^ k.val)) ⟨j.val + 1, by omega⟩) := by
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt k.pos)
   subst hm
   rw [List.ofFn_succ]
@@ -326,8 +332,8 @@ private lemma list_signVariations_wrap_even {l : List R} {a : R} (ha : a ≠ 0) 
       (-1 : SignType) ^ List.signVariations (a :: l ++ [a]) * List.firstSign (a :: l ++ [a]) := by
     let xs := a :: l ++ [a]
     have hmat := Matrix.lastNonzeroSign_eq_pow_mul_firstNonzeroSign (R := R)
-      (n := xs.length) (fun i ↦ xs[i.1])
-    have hof : List.ofFn (fun i : Fin xs.length ↦ xs[i.1]) = xs := List.ofFn_getElem
+      (n := xs.length) (fun i ↦ xs[i.val])
+    have hof : List.ofFn (fun i : Fin xs.length ↦ xs[i.val]) = xs := List.ofFn_getElem
     change List.lastSign xs = (-1 : SignType) ^ List.signVariations xs * List.firstSign xs
     simpa only [Matrix.lastNonzeroSign_def, Matrix.firstNonzeroSign_def,
       Matrix.weakSignChanges_def, hof] using hmat
@@ -480,7 +486,7 @@ private lemma list_signVariations_wrap_rotate (l : List R) (hl : ∀ x ∈ l, x 
 private lemma filter_ne_zero_cyclicWrapList_of_ne_zero {n : ℕ} (v : Fin n → R)
     {k : Fin n} (hk : v k ≠ 0) :
     (cyclicWrapList v k).filter (fun x ↦ !decide (x = 0)) =
-      let fz := (List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter (fun x ↦ !decide (x = 0))
+      let fz := (List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter (fun x ↦ !decide (x = 0))
       fz ++ fz.take 1 := by
   have hhd := cyclicWrapList_head v k
   rw [cyclicWrapList, List.filter_append]
@@ -493,7 +499,7 @@ private lemma filter_ne_zero_cyclicWrapList_of_ne_zero {n : ℕ} (v : Fin n → 
 private lemma filter_ne_zero_cyclicWrapList_of_eq_zero {n : ℕ} (v : Fin n → R)
     {k : Fin n} (hk : v k = 0) :
     (cyclicWrapList v k).filter (fun x ↦ !decide (x = 0)) =
-      (List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter (fun x ↦ !decide (x = 0)) := by
+      (List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter (fun x ↦ !decide (x = 0)) := by
   simp [cyclicWrapList, List.filter_append, hk]
 
 private lemma signVariations_cyclicWrapList_eq_of_ne_zero {n : ℕ} (v : Fin n → R)
@@ -503,13 +509,13 @@ private lemma signVariations_cyclicWrapList_eq_of_ne_zero {n : ℕ} (v : Fin n �
     ← list_signVariations_filter_ne_zero' (cyclicWrapList v k₂),
     filter_ne_zero_cyclicWrapList_of_ne_zero v h₁,
     filter_ne_zero_cyclicWrapList_of_ne_zero v h₂]
-  let f₁ := (List.ofFn (v ∘ ⇑(finRotate n ^ k₁.1))).filter (fun x ↦ !decide (x = 0))
-  let f₂ := (List.ofFn (v ∘ ⇑(finRotate n ^ k₂.1))).filter (fun x ↦ !decide (x = 0))
-  have hrot_raw : (List.ofFn (v ∘ ⇑(finRotate n ^ k₁.1))) ~r
-      (List.ofFn (v ∘ ⇑(finRotate n ^ k₂.1))) := by
+  let f₁ := (List.ofFn (v ∘ ⇑(finRotate n ^ k₁.val))).filter (fun x ↦ !decide (x = 0))
+  let f₂ := (List.ofFn (v ∘ ⇑(finRotate n ^ k₂.val))).filter (fun x ↦ !decide (x = 0))
+  have hrot_raw : (List.ofFn (v ∘ ⇑(finRotate n ^ k₁.val))) ~r
+      (List.ofFn (v ∘ ⇑(finRotate n ^ k₂.val))) := by
     rw [list_ofFn_comp_finRotate_pow_eq_rotate, list_ofFn_comp_finRotate_pow_eq_rotate]
-    exact (List.IsRotated.forall (List.ofFn v) k₁.1).trans
-      (List.IsRotated.forall (List.ofFn v) k₂.1).symm
+    exact (List.IsRotated.forall (List.ofFn v) k₁.val).trans
+      (List.IsRotated.forall (List.ofFn v) k₂.val).symm
   obtain ⟨m, _, hm⟩ := List.isRotated_iff_mod.mp (hrot_raw.filter (fun x ↦ !decide (x = 0)))
   change List.signVariations (f₁ ++ f₁.take 1) = List.signVariations (f₂ ++ f₂.take 1)
   have hfm : f₁.rotate m = f₂ := hm
@@ -526,13 +532,13 @@ private lemma signVariations_cyclicWrapList_le_of_ne_zero {n : ℕ} (v : Fin n �
       filter_ne_zero_cyclicWrapList_of_eq_zero v hk,
       ← list_signVariations_filter_ne_zero' (cyclicWrapList v k₀),
       filter_ne_zero_cyclicWrapList_of_ne_zero v hk₀]
-    let fk := (List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter (fun x ↦ !decide (x = 0))
-    let f₀ := (List.ofFn (v ∘ ⇑(finRotate n ^ k₀.1))).filter (fun x ↦ !decide (x = 0))
-    have hrot_raw : (List.ofFn (v ∘ ⇑(finRotate n ^ k.1))) ~r
-        (List.ofFn (v ∘ ⇑(finRotate n ^ k₀.1))) := by
+    let fk := (List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter (fun x ↦ !decide (x = 0))
+    let f₀ := (List.ofFn (v ∘ ⇑(finRotate n ^ k₀.val))).filter (fun x ↦ !decide (x = 0))
+    have hrot_raw : (List.ofFn (v ∘ ⇑(finRotate n ^ k.val))) ~r
+        (List.ofFn (v ∘ ⇑(finRotate n ^ k₀.val))) := by
       rw [list_ofFn_comp_finRotate_pow_eq_rotate, list_ofFn_comp_finRotate_pow_eq_rotate]
-      exact (List.IsRotated.forall (List.ofFn v) k.1).trans
-        (List.IsRotated.forall (List.ofFn v) k₀.1).symm
+      exact (List.IsRotated.forall (List.ofFn v) k.val).trans
+        (List.IsRotated.forall (List.ofFn v) k₀.val).symm
     obtain ⟨m, _, hm⟩ := List.isRotated_iff_mod.mp (hrot_raw.filter (fun x ↦ !decide (x = 0)))
     change List.signVariations fk ≤ List.signVariations (f₀ ++ f₀.take 1)
     have hle : List.signVariations fk ≤ List.signVariations (fk ++ fk.take 1) := by
@@ -549,7 +555,7 @@ private lemma signVariations_cyclicWrapList_le_of_ne_zero {n : ℕ} (v : Fin n �
 starting and ending at `k`. -/
 theorem cyclicWeakSignChanges_eq_of_ne_zero {n : ℕ} (v : Fin n → R) {k : Fin n} (hk : v k ≠ 0) :
     cyclicWeakSignChanges v =
-      List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) ++ [v k]) := by
+      List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) ++ [v k]) := by
   rw [cyclicWeakSignChanges_def]
   exact le_antisymm
     (Finset.sup_le fun j _ ↦ signVariations_cyclicWrapList_le_of_ne_zero v j hk)
@@ -578,13 +584,13 @@ theorem cyclicWeakSignChanges_comp_finRotate_pow {n : ℕ} (v : Fin n → R) (m 
     have hk' : (v ∘ ⇑(finRotate n ^ m)) k' ≠ 0 := by simpa [k'] using hk
     have hk'_val : (v ∘ ⇑(finRotate n ^ m)) k' = v k := by simp [k']
     rw [cyclicWeakSignChanges_eq_of_ne_zero _ hk', cyclicWeakSignChanges_eq_of_ne_zero v hk]
-    have hpow_eq : (finRotate n ^ m) * (finRotate n ^ k'.1) = finRotate n ^ k.1 := by
+    have hpow_eq : (finRotate n ^ m) * (finRotate n ^ k'.val) = finRotate n ^ k.val := by
       ext i
       simp only [Equiv.Perm.mul_apply, Fin.coe_finRotate_pow]
-      have hk0 : ((finRotate n ^ m) k').1 = k.1 := by simp [k']
+      have hk0 : ((finRotate n ^ m) k').val = k.val := by simp [k']
       rw [Fin.coe_finRotate_pow] at hk0
       rw [Nat.mod_add_mod, Nat.add_assoc, ← Nat.add_mod_mod, hk0]
-    have hfn : (v ∘ ⇑(finRotate n ^ m)) ∘ ⇑(finRotate n ^ k'.1) = v ∘ ⇑(finRotate n ^ k.1) := by
+    have hfn : (v ∘ ⇑(finRotate n ^ m)) ∘ ⇑(finRotate n ^ k'.val) = v ∘ ⇑(finRotate n ^ k.val) := by
       ext i
       exact congrArg v (DFunLike.congr_fun hpow_eq i)
     rw [hfn, hk'_val]
@@ -598,29 +604,29 @@ theorem cyclicWeakSignChanges_le_two_of_le_three {n : ℕ} (hn : n ≤ 3) (v : F
   by_cases hk : v k = 0
   · rw [← list_signVariations_filter_ne_zero' (cyclicWrapList v k),
       filter_ne_zero_cyclicWrapList_of_eq_zero v hk]
-    have hlen : ((List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter
+    have hlen : ((List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter
         (fun x ↦ !decide (x = 0))).length ≤ 3 := by
-      have hsub := List.filter_sublist (l := List.ofFn (v ∘ ⇑(finRotate n ^ k.1)))
+      have hsub := List.filter_sublist (l := List.ofFn (v ∘ ⇑(finRotate n ^ k.val)))
         (p := fun x ↦ !decide (x = 0))
       exact hsub.length_le.trans (by simp [hn])
     have hle := Matrix.weakSignChanges_le_sub_one
-      (R := R) (n := ((List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter
+      (R := R) (n := ((List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter
         (fun x ↦ !decide (x = 0))).length)
-      (fun i ↦ ((List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter (fun x ↦ !decide (x = 0)))[i.1])
-    have hof : List.ofFn (fun i : Fin ((List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter
+      (fun i ↦ ((List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter (fun x ↦ !decide (x = 0)))[i.val])
+    have hof : List.ofFn (fun i : Fin ((List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter
         (fun x ↦ !decide (x = 0))).length ↦
-        ((List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter (fun x ↦ !decide (x = 0)))[i.1]) =
-        (List.ofFn (v ∘ ⇑(finRotate n ^ k.1))).filter (fun x ↦ !decide (x = 0)) :=
+        ((List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter (fun x ↦ !decide (x = 0)))[i.val]) =
+        (List.ofFn (v ∘ ⇑(finRotate n ^ k.val))).filter (fun x ↦ !decide (x = 0)) :=
       List.ofFn_getElem
     rw [Matrix.weakSignChanges_def, hof] at hle
     omega
   · have hev : Even (List.signVariations (cyclicWrapList v k)) := by
-      change Even (List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) ++ [v k]))
+      change Even (List.signVariations (List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) ++ [v k]))
       rw [cyclicWrapList_head]
       exact list_signVariations_wrap_even hk
     have hle : List.signVariations (cyclicWrapList v k) ≤ n := by
       have hsub := Matrix.weakSignChanges_le_sub_one (R := R) (n := (cyclicWrapList v k).length)
-        (fun i ↦ (cyclicWrapList v k)[i.1])
+        (fun i ↦ (cyclicWrapList v k)[i.val])
       have hlen : (cyclicWrapList v k).length = n + 1 := by simp [cyclicWrapList]
       rw [Matrix.weakSignChanges_def, List.ofFn_getElem, hlen] at hsub
       omega
@@ -645,7 +651,7 @@ theorem cyclicWeakSignChanges_cyclicBackShiftMatrix {n : ℕ} (v : Fin n → R) 
       apply ((finRotate n).symm_apply_eq).mpr
       have hpow : finRotate n ^ n = 1 := by
         ext x
-        simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt x.2]
+        simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt x.isLt]
       change i = (finRotate n * finRotate n ^ (n - 1)) i
       rw [← pow_succ', Nat.sub_add_cancel hn, hpow, Equiv.Perm.one_def, Equiv.refl_apply]
     rw [hfn, cyclicWeakSignChanges_comp_finRotate_pow]
@@ -660,8 +666,8 @@ theorem cyclicWeakSignChanges_smul_of_ne_zero {n : ℕ} {c : R} (hc : c ≠ 0) (
     cyclicWeakSignChanges (c • v) = cyclicWeakSignChanges v := by
   simp only [cyclicWeakSignChanges_def]
   congr 1; ext k
-  have hmap : List.ofFn ((c • v) ∘ ⇑(finRotate n ^ k.1)) ++ [(c • v) k] =
-      (List.ofFn (v ∘ ⇑(finRotate n ^ k.1)) ++ [v k]).map (c * ·) := by
+  have hmap : List.ofFn ((c • v) ∘ ⇑(finRotate n ^ k.val)) ++ [(c • v) k] =
+      (List.ofFn (v ∘ ⇑(finRotate n ^ k.val)) ++ [v k]).map (c * ·) := by
     rw [List.map_append, List.map_singleton, List.map_ofFn]
     rfl
   rw [hmap, List.signVariations_map_mul_left _ hc]
@@ -777,15 +783,15 @@ theorem cyclicWeakSignChanges_le_cyclicStrongSignChanges {n : ℕ} (v : Fin n �
   let sk := cyclicWrapList (fun i ↦ (s i : ℤ)) k
   change List.signVariations vk ≤ List.signVariations sk
   rw [← list_signVariations_filter_ne_zero' vk]
-  have hmap : vk = (List.ofFn (finRotate n ^ k.1) ++ [k]).map v := by
+  have hmap : vk = (List.ofFn (finRotate n ^ k.val) ++ [k]).map v := by
     simp [vk, cyclicWrapList, List.map_ofFn]
-  have hsmap : sk = (List.ofFn (finRotate n ^ k.1) ++ [k]).map (fun i ↦ (s i : ℤ)) := by
+  have hsmap : sk = (List.ofFn (finRotate n ^ k.val) ++ [k]).map (fun i ↦ (s i : ℤ)) := by
     simp [sk, cyclicWrapList, List.map_ofFn]
   rw [hmap, hsmap, List.filter_map]
   have hcongr : List.signVariations
-      (((List.ofFn (finRotate n ^ k.1) ++ [k]).filter ((fun x ↦ !decide (x = 0)) ∘ v)).map v) =
+      (((List.ofFn (finRotate n ^ k.val) ++ [k]).filter ((fun x ↦ !decide (x = 0)) ∘ v)).map v) =
       List.signVariations
-        (((List.ofFn (finRotate n ^ k.1) ++ [k]).filter ((fun x ↦ !decide (x = 0)) ∘ v)).map
+        (((List.ofFn (finRotate n ^ k.val) ++ [k]).filter ((fun x ↦ !decide (x = 0)) ∘ v)).map
           fun i ↦ (s i : ℤ)) := by
     refine List.signVariations_congr ?_
     rw [List.map_map, List.map_map]
@@ -795,7 +801,7 @@ theorem cyclicWeakSignChanges_le_cyclicStrongSignChanges {n : ℕ} (v : Fin n �
     exact hs i hi.2
   rw [hcongr]
   have hsub := list_signVariations_sublist_add
-    ((List.filter_sublist (l := List.ofFn (finRotate n ^ k.1) ++ [k])
+    ((List.filter_sublist (l := List.ofFn (finRotate n ^ k.val) ++ [k])
       (p := (fun x ↦ !decide (x = 0)) ∘ v)).map fun i ↦ (s i : ℤ))
   omega
 
@@ -816,7 +822,7 @@ theorem cyclicStrongSignChanges_le_two_mul_div_two {n : ℕ} (v : Fin n → R) :
     refine Finset.sup_le fun k _ ↦ ?_
     have hsub := Matrix.weakSignChanges_le_sub_one (R := ℤ)
       (n := (cyclicWrapList (fun i ↦ (s i : ℤ)) k).length)
-      (fun i ↦ (cyclicWrapList (fun i ↦ (s i : ℤ)) k)[i.1])
+      (fun i ↦ (cyclicWrapList (fun i ↦ (s i : ℤ)) k)[i.val])
     have hlen : (cyclicWrapList (fun i ↦ (s i : ℤ)) k).length = n + 1 := by
       simp [cyclicWrapList]
     rw [Matrix.weakSignChanges_def, List.ofFn_getElem, hlen] at hsub
@@ -833,12 +839,12 @@ theorem cyclicStrongSignChanges_zero {n : ℕ} :
   rcases le_or_gt n 1 with hn | hn
   · have : n / 2 = 0 := by omega
     simp [this]
-  · let s : Fin n → ℤˣ := fun i ↦ if Even i.1 then 1 else -1
+  · let s : Fin n → ℤˣ := fun i ↦ if Even i.val then 1 else -1
     have hs : IsSignCompletion (0 : Fin n → R) s := fun i hi ↦ absurd rfl hi
     refine le_trans ?_ (cyclicWeakSignChanges_le_cyclicStrongSignChanges_of_isSignCompletion hs)
     let w : Fin (n + 1) → ℤ := Fin.snoc (fun i : Fin n ↦ (s i : ℤ)) (s ⟨0, by omega⟩)
     have h0 : List.ofFn ((fun i : Fin n ↦ (s i : ℤ)) ∘
-        ⇑(finRotate n ^ (⟨0, by omega⟩ : Fin n).1)) ++ [(s ⟨0, by omega⟩ : ℤ)] =
+        ⇑(finRotate n ^ (⟨0, by omega⟩ : Fin n).val)) ++ [(s ⟨0, by omega⟩ : ℤ)] =
         List.ofFn w := by
       dsimp only [w]
       rw [ofFn_snoc]
@@ -847,26 +853,26 @@ theorem cyclicStrongSignChanges_zero {n : ℕ} :
       rw [weakSignChanges_def, cyclicWeakSignChanges_def, ← h0]
       exact Finset.le_sup
         (f := fun k : Fin n ↦
-          List.signVariations (List.ofFn ((fun i ↦ (s i : ℤ)) ∘ ⇑(finRotate n ^ k.1)) ++
+          List.signVariations (List.ofFn ((fun i ↦ (s i : ℤ)) ∘ ⇑(finRotate n ^ k.val)) ++
             [(s k : ℤ)]))
         (Finset.mem_univ (⟨0, by omega⟩ : Fin n))
     refine le_trans ?_ hwk
-    let idx : Fin (2 * (n / 2) + 1) → Fin (n + 1) := fun j ↦ ⟨j.1, by omega⟩
+    let idx : Fin (2 * (n / 2) + 1) → Fin (n + 1) := fun j ↦ ⟨j.val, by omega⟩
     have hidx : StrictMono idx := fun a b hab ↦ hab
     have hpos : ∀ j : Fin (2 * (n / 2) + 1),
-        0 < ((1 : ℤˣ) : ℤ) * (-1 : ℤ) ^ j.1 * w (idx j) := by
+        0 < ((1 : ℤˣ) : ℤ) * (-1 : ℤ) ^ j.val * w (idx j) := by
       intro j
-      have hval : w (idx j) = (-1 : ℤ) ^ j.1 := by
-        rcases Nat.lt_or_ge j.1 n with hlt | hge
-        · have hcast : idx j = (⟨j.1, hlt⟩ : Fin n).castSucc := Fin.ext rfl
+      have hval : w (idx j) = (-1 : ℤ) ^ j.val := by
+        rcases Nat.lt_or_ge j.val n with hlt | hge
+        · have hcast : idx j = (⟨j.val, hlt⟩ : Fin n).castSucc := Fin.ext rfl
           dsimp only [w]
           rw [hcast, Fin.snoc_castSucc]
           simp only [s]
-          rcases Nat.even_or_odd j.1 with hev | hodd
+          rcases Nat.even_or_odd j.val with hev | hodd
           · simp [hev, hev.neg_one_pow]
           · simp [Nat.not_even_iff_odd.mpr hodd, hodd.neg_one_pow]
-        · have hjlt : j.1 < 2 * (n / 2) + 1 := j.2
-          have heq : j.1 = n := by omega
+        · have hjlt : j.val < 2 * (n / 2) + 1 := j.isLt
+          have heq : j.val = n := by omega
           have hlast : idx j = Fin.last n := Fin.ext heq
           dsimp only [w]
           rw [hlast, Fin.snoc_last]
@@ -932,14 +938,14 @@ rotation of `v` starting and ending at `v k`. -/
 theorem cyclicStrongSignChanges_eq_strongSignChanges_snoc_of_ne_zero {n : ℕ} (v : Fin n → R)
     {k : Fin n} (hk : v k ≠ 0) :
     cyclicStrongSignChanges v =
-      strongSignChanges (Fin.snoc (v ∘ ⇑(finRotate n ^ k.1)) (v k)) := by
-  let w : Fin n → R := v ∘ ⇑(finRotate n ^ k.1)
+      strongSignChanges (Fin.snoc (v ∘ ⇑(finRotate n ^ k.val)) (v k)) := by
+  let w : Fin n → R := v ∘ ⇑(finRotate n ^ k.val)
   have hn : 0 < n := k.pos
   have hw0 : w ⟨0, hn⟩ ≠ 0 := by
     simpa [w, finRotate_pow_zero_apply] using hk
   have hw0_val : w ⟨0, hn⟩ = v k := by
     simp [w, finRotate_pow_zero_apply]
-  rw [← cyclicStrongSignChanges_comp_finRotate_pow v k.1]
+  rw [← cyclicStrongSignChanges_comp_finRotate_pow v k.val]
   change cyclicStrongSignChanges w = strongSignChanges (Fin.snoc w (v k))
   let u : Fin (n + 1) → R := Fin.snoc w (v k)
   have hu : u ≠ 0 := fun h0 ↦ hk (by simpa [u] using congr_fun h0 (Fin.last n))
@@ -962,7 +968,7 @@ theorem cyclicStrongSignChanges_eq_strongSignChanges_snoc_of_ne_zero {n : ℕ} (
         induction i using Fin.lastCases with
         | cast j => simp [t]
         | last => simp [t]
-      have hs0 : (fun i : Fin n ↦ (s i : ℤ)) ∘ ⇑(finRotate n ^ (⟨0, hn⟩ : Fin n).1) =
+      have hs0 : (fun i : Fin n ↦ (s i : ℤ)) ∘ ⇑(finRotate n ^ (⟨0, hn⟩ : Fin n).val) =
           fun i ↦ (s i : ℤ) := by
         simp
       rw [cyclicWeakSignChanges_eq_of_ne_zero (fun i ↦ (s i : ℤ))
@@ -989,7 +995,7 @@ theorem cyclicStrongSignChanges_eq_strongSignChanges_snoc_of_ne_zero {n : ℕ} (
         induction i using Fin.lastCases with
         | cast j => simp [s, Fin.init_def]
         | last => simp [h0_eq_last]
-      have hs0 : (fun i : Fin n ↦ (s i : ℤ)) ∘ ⇑(finRotate n ^ (⟨0, hn⟩ : Fin n).1) =
+      have hs0 : (fun i : Fin n ↦ (s i : ℤ)) ∘ ⇑(finRotate n ^ (⟨0, hn⟩ : Fin n).val) =
           fun i ↦ (s i : ℤ) := by
         simp
       rw [weakSignChanges_def, ht_snoc, ofFn_snoc,
@@ -1004,13 +1010,13 @@ indices `k` of `strongSignChanges` of the wrapped rotation starting and ending a
 theorem cyclicStrongSignChanges_eq_sup_filter_ne_zero {n : ℕ} {v : Fin n → R} (hv : v ≠ 0) :
     cyclicStrongSignChanges v =
       (Finset.univ.filter fun k : Fin n ↦ v k ≠ 0).sup
-        fun k ↦ strongSignChanges (Fin.snoc (v ∘ ⇑(finRotate n ^ k.1)) (v k)) := by
+        fun k ↦ strongSignChanges (Fin.snoc (v ∘ ⇑(finRotate n ^ k.val)) (v k)) := by
   obtain ⟨k₀, hk₀⟩ : ∃ k₀ : Fin n, v k₀ ≠ 0 := by
     by_contra h; push Not at h; exact hv (funext h)
   refine le_antisymm ?_ ?_
   · rw [cyclicStrongSignChanges_eq_strongSignChanges_snoc_of_ne_zero v hk₀]
     exact Finset.le_sup
-      (f := fun k ↦ strongSignChanges (Fin.snoc (v ∘ ⇑(finRotate n ^ k.1)) (v k)))
+      (f := fun k ↦ strongSignChanges (Fin.snoc (v ∘ ⇑(finRotate n ^ k.val)) (v k)))
       (s := Finset.univ.filter fun k : Fin n ↦ v k ≠ 0)
       (Finset.mem_filter.mpr ⟨Finset.mem_univ k₀, hk₀⟩)
   · refine Finset.sup_le fun k hk ↦ ?_
@@ -1024,12 +1030,12 @@ theorem card_zero_le_cyclicStrongSignChanges {n : ℕ} {v : Fin n → R} (hv : v
   obtain ⟨k, hk⟩ : ∃ k : Fin n, v k ≠ 0 := by
     by_contra h; push Not at h; exact hv (funext h)
   rw [cyclicStrongSignChanges_eq_strongSignChanges_snoc_of_ne_zero v hk]
-  let u : Fin (n + 1) → R := Fin.snoc (v ∘ ⇑(finRotate n ^ k.1)) (v k)
+  let u : Fin (n + 1) → R := Fin.snoc (v ∘ ⇑(finRotate n ^ k.val)) (v k)
   have hle := Matrix.card_zero_le_strongSignChanges u
   refine le_trans ?_ hle
-  have hinj : Function.Injective (fun i : Fin n ↦ ((finRotate n ^ k.1).symm i).castSucc) :=
-    fun a b hab ↦ (finRotate n ^ k.1).symm.injective (Fin.castSucc_injective n hab)
-  rw [← Finset.card_map ⟨fun i : Fin n ↦ ((finRotate n ^ k.1).symm i).castSucc, hinj⟩]
+  have hinj : Function.Injective (fun i : Fin n ↦ ((finRotate n ^ k.val).symm i).castSucc) :=
+    fun a b hab ↦ (finRotate n ^ k.val).symm.injective (Fin.castSucc_injective n hab)
+  rw [← Finset.card_map ⟨fun i : Fin n ↦ ((finRotate n ^ k.val).symm i).castSucc, hinj⟩]
   refine Finset.card_le_card fun j hj ↦ ?_
   simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
     Function.Embedding.coeFn_mk] at hj ⊢
@@ -1054,7 +1060,7 @@ theorem cyclicStrongSignChanges_cyclicBackShiftMatrix {n : ℕ} (v : Fin n → R
       apply ((finRotate n).symm_apply_eq).mpr
       have hpow : finRotate n ^ n = 1 := by
         ext x
-        simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt x.2]
+        simp [Fin.coe_finRotate_pow, Nat.mod_eq_of_lt x.isLt]
       change i = (finRotate n * finRotate n ^ (n - 1)) i
       rw [← pow_succ', Nat.sub_add_cancel hn, hpow, Equiv.Perm.one_def, Equiv.refl_apply]
     rw [hfn, cyclicStrongSignChanges_comp_finRotate_pow]
@@ -1229,33 +1235,34 @@ theorem two_le_cyclicWeakSignChanges_iff {n : ℕ} (v : Fin n → R) :
       revert hs h₁
       cases SignType.sign (θ : ℤ) <;> decide
     rw [cyclicWeakSignChanges_eq_of_ne_zero v hne₀]
-    let d : Fin n := ⟨(i₁.1 + n - i₀.1) % n, Nat.mod_lt _ i₀.pos⟩
-    have hd_pos : 0 < d.1 := by
+    let d : Fin n := ⟨(i₁.val + n - i₀.val) % n, Nat.mod_lt _ i₀.pos⟩
+    have hd_pos : 0 < d.val := by
       by_contra h0
-      have hd0 : (i₁.1 + n - i₀.1) % n = 0 := by dsimp [d] at h0; omega
+      have hd0 : (i₁.val + n - i₀.val) % n = 0 := by dsimp [d] at h0; omega
       have heq : i₀ = i₁ := by
         ext
-        rcases le_or_gt i₀.1 i₁.1 with hle | hgt
-        · rw [show i₁.1 + n - i₀.1 = (i₁.1 - i₀.1) + n by omega, Nat.add_mod_right,
+        rcases le_or_gt i₀.val i₁.val with hle | hgt
+        · rw [show i₁.val + n - i₀.val = (i₁.val - i₀.val) + n by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)] at hd0
           omega
         · rw [Nat.mod_eq_of_lt (by omega)] at hd0
           omega
       exact hne_idx heq
-    have hrot_d : (finRotate n ^ i₀.1) d = i₁ := by
+    have hrot_d : (finRotate n ^ i₀.val) d = i₁ := by
       ext
       rw [Fin.coe_finRotate_pow]
       dsimp only [d]
-      rw [Nat.mod_add_mod, show i₁.1 + n - i₀.1 + i₀.1 = i₁.1 + n by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt i₁.2]
+      rw [Nat.mod_add_mod, show i₁.val + n - i₀.val + i₀.val = i₁.val + n by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt i₁.isLt]
     have hsub : List.Sublist [v i₀, v i₁, v i₀]
-        (List.ofFn (v ∘ ⇑(finRotate n ^ i₀.1)) ++ [v i₀]) := by
+        (List.ofFn (v ∘ ⇑(finRotate n ^ i₀.val)) ++ [v i₀]) := by
       have hmem : v i₁ ∈ List.ofFn (fun j : Fin (n - 1) ↦
-          (v ∘ ⇑(finRotate n ^ i₀.1)) ⟨j.1 + 1, by omega⟩) := by
+          (v ∘ ⇑(finRotate n ^ i₀.val)) ⟨j.val + 1, by omega⟩) := by
         rw [List.mem_ofFn]
-        refine ⟨⟨d.1 - 1, by omega⟩, ?_⟩
+        refine ⟨⟨d.val - 1, by omega⟩, ?_⟩
         simp only [Function.comp_apply]
-        have hd_eq : (⟨d.1 - 1 + 1, by rw [Nat.sub_add_cancel hd_pos]; exact d.2⟩ : Fin n) = d :=
+        have hd_eq :
+            (⟨d.val - 1 + 1, by rw [Nat.sub_add_cancel hd_pos]; exact d.isLt⟩ : Fin n) = d :=
           Fin.ext (Nat.sub_add_cancel hd_pos)
         rw [hd_eq, hrot_d]
       rw [cyclicWrapList_head, List.cons_append]
@@ -1325,7 +1332,7 @@ theorem four_le_cyclicWeakSignChanges_iff {n : ℕ} (v : Fin n → R) :
     obtain ⟨k, hk⟩ : ∃ k : Fin n, v k ≠ 0 := by
       by_contra h; push Not at h; exact hv (funext h)
     rw [cyclicWeakSignChanges_eq_of_ne_zero v hk] at h4
-    let w : Fin n → R := v ∘ ⇑(finRotate n ^ k.1)
+    let w : Fin n → R := v ∘ ⇑(finRotate n ^ k.val)
     have hw0 : w ⟨0, k.pos⟩ ≠ 0 := by simpa [w, finRotate_pow_zero_apply] using hk
     let idxs : List (Fin n) := List.finRange n ++ [⟨0, k.pos⟩]
     have hmap : idxs.map w = List.ofFn w ++ [v k] := by
@@ -1362,10 +1369,10 @@ theorem four_le_cyclicWeakSignChanges_iff {n : ℕ} (v : Fin n → R) :
     let b₁ : Fin n := t[1]'(by omega)
     let b₂ : Fin n := t[2]'(by omega)
     let b₃ : Fin n := t[3]'(by omega)
-    let c₀ : Fin n := (finRotate n ^ k.1) b₀
-    let c₁ : Fin n := (finRotate n ^ k.1) b₁
-    let c₂ : Fin n := (finRotate n ^ k.1) b₂
-    let c₃ : Fin n := (finRotate n ^ k.1) b₃
+    let c₀ : Fin n := (finRotate n ^ k.val) b₀
+    let c₁ : Fin n := (finRotate n ^ k.val) b₁
+    let c₂ : Fin n := (finRotate n ^ k.val) b₂
+    let c₃ : Fin n := (finRotate n ^ k.val) b₃
     have hmul_neg : ∀ {a b : SignType}, a * b = -1 → b = -a := fun {a b} hab ↦ by
       cases a <;> cases b <;> simp_all
     let θ₀ : ℤˣ := unitsIntOfSign' (SignType.sign (v c₀))
@@ -1378,48 +1385,50 @@ theorem four_le_cyclicWeakSignChanges_iff {n : ℕ} (v : Fin n → R) :
     have s3 : SignType.sign (v c₃) = -SignType.sign (θ₀ : ℤ) := by
       have h := hmul_neg (halt 2 (by omega))
       change SignType.sign (v c₃) = -SignType.sign (v c₂) at h; rw [h, s2]
-    have hlt_mod : ∀ {a b : Fin n}, a < b → b.1 + k.1 < n →
-        (finRotate n ^ k.1) a < (finRotate n ^ k.1) b := fun {a b} hab hbk ↦ by
+    have hlt_mod : ∀ {a b : Fin n}, a < b → b.val + k.val < n →
+        (finRotate n ^ k.val) a < (finRotate n ^ k.val) b := fun {a b} hab hbk ↦ by
       rw [Fin.lt_def, Fin.coe_finRotate_pow, Fin.coe_finRotate_pow,
-        Nat.mod_eq_of_lt (by have : a.1 < b.1 := hab; omega), Nat.mod_eq_of_lt hbk]
+        Nat.mod_eq_of_lt (by have : a.val < b.val := hab; omega), Nat.mod_eq_of_lt hbk]
       exact Nat.add_lt_add_right hab _
-    have hge_mod : ∀ {a b : Fin n}, a < b → n ≤ a.1 + k.1 →
-        (finRotate n ^ k.1) a < (finRotate n ^ k.1) b := fun {a b} hab hak ↦ by
+    have hge_mod : ∀ {a b : Fin n}, a < b → n ≤ a.val + k.val →
+        (finRotate n ^ k.val) a < (finRotate n ^ k.val) b := fun {a b} hab hak ↦ by
       rw [Fin.lt_def, Fin.coe_finRotate_pow, Fin.coe_finRotate_pow,
-        show a.1 + k.1 = (a.1 + k.1 - n) + n by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt (by omega), show b.1 + k.1 = (b.1 + k.1 - n) + n by omega,
+        show a.val + k.val = (a.val + k.val - n) + n by omega, Nat.add_mod_right,
+        Nat.mod_eq_of_lt (by omega), show b.val + k.val = (b.val + k.val - n) + n by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-      have : a.1 < b.1 := hab; omega
-    have hwrap_mod : ∀ {a b : Fin n}, b.1 + k.1 < n → n ≤ a.1 + k.1 →
-        (finRotate n ^ k.1) a < (finRotate n ^ k.1) b := fun {a b} hbk hak ↦ by
+      have : a.val < b.val := hab; omega
+    have hwrap_mod : ∀ {a b : Fin n}, b.val + k.val < n → n ≤ a.val + k.val →
+        (finRotate n ^ k.val) a < (finRotate n ^ k.val) b := fun {a b} hbk hak ↦ by
       rw [Fin.lt_def, Fin.coe_finRotate_pow, Fin.coe_finRotate_pow,
-        show a.1 + k.1 = (a.1 + k.1 - n) + n by omega, Nat.add_mod_right,
+        show a.val + k.val = (a.val + k.val - n) + n by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hbk]
-      have : a.1 < n := a.2; omega
+      have : a.val < n := a.isLt; omega
     have hns0 : ∀ x, SignType.sign ((-θ₀ : ℤˣ) : ℤ) = -SignType.sign (θ₀ : ℤ) →
         x = SignType.sign (θ₀ : ℤ) → x = -SignType.sign ((-θ₀ : ℤˣ) : ℤ) := fun _ h1 h2 ↦ by
       rw [h1, neg_neg, h2]
     have hns1 : SignType.sign ((-θ₀ : ℤˣ) : ℤ) = -SignType.sign (θ₀ : ℤ) := by
       rw [Units.val_neg, Left.sign_neg]
-    rcases lt_or_ge (b₃.1 + k.1) n with h3 | h3
-    · exact ⟨c₀, c₁, c₂, c₃, θ₀, hlt_mod hb01 (by have : b₁.1 < b₃.1 := hb12.trans hb23; omega),
-        hlt_mod hb12 (by have : b₂.1 < b₃.1 := hb23; omega), hlt_mod hb23 h3, s0, s1, s2, s3⟩
-    · rcases lt_or_ge (b₂.1 + k.1) n with h2 | h2
-      · exact ⟨c₃, c₀, c₁, c₂, -θ₀, hwrap_mod (by have : b₀.1 < b₂.1 := hb01.trans hb12; omega) h3,
-          hlt_mod hb01 (by have : b₁.1 < b₂.1 := hb12; omega), hlt_mod hb12 h2,
+    rcases lt_or_ge (b₃.val + k.val) n with h3 | h3
+    · exact ⟨c₀, c₁, c₂, c₃, θ₀, hlt_mod hb01 (by have : b₁.val < b₃.val := hb12.trans hb23; omega),
+        hlt_mod hb12 (by have : b₂.val < b₃.val := hb23; omega), hlt_mod hb23 h3, s0, s1, s2, s3⟩
+    · rcases lt_or_ge (b₂.val + k.val) n with h2 | h2
+      · exact ⟨c₃, c₀, c₁, c₂, -θ₀,
+          hwrap_mod (by have : b₀.val < b₂.val := hb01.trans hb12; omega) h3,
+          hlt_mod hb01 (by have : b₁.val < b₂.val := hb12; omega), hlt_mod hb12 h2,
           s3.trans hns1.symm, hns0 _ hns1 s0, s1.trans hns1.symm, hns0 _ hns1 s2⟩
-      · rcases lt_or_ge (b₁.1 + k.1) n with h1 | h1
+      · rcases lt_or_ge (b₁.val + k.val) n with h1 | h1
         · exact ⟨c₂, c₃, c₀, c₁, θ₀, hge_mod hb23 h2,
-            hwrap_mod (by have : b₀.1 < b₁.1 := hb01; omega) (by have : b₂.1 < b₃.1 := hb23; omega),
+            hwrap_mod (by have : b₀.val < b₁.val := hb01; omega)
+              (by have : b₂.val < b₃.val := hb23; omega),
             hlt_mod hb01 h1, s2, s3, s0, s1⟩
-        · rcases lt_or_ge (b₀.1 + k.1) n with h0 | h0
+        · rcases lt_or_ge (b₀.val + k.val) n with h0 | h0
           · exact ⟨c₁, c₂, c₃, c₀, -θ₀, hge_mod hb12 h1,
-              hge_mod hb23 (by have : b₁.1 < b₂.1 := hb12; omega),
-              hwrap_mod h0 (by have : b₁.1 < b₃.1 := hb12.trans hb23; omega),
+              hge_mod hb23 (by have : b₁.val < b₂.val := hb12; omega),
+              hwrap_mod h0 (by have : b₁.val < b₃.val := hb12.trans hb23; omega),
               s1.trans hns1.symm, hns0 _ hns1 s2, s3.trans hns1.symm, hns0 _ hns1 s0⟩
           · exact ⟨c₀, c₁, c₂, c₃, θ₀, hge_mod hb01 h0,
-              hge_mod hb12 (by have : b₀.1 < b₁.1 := hb01; omega),
-              hge_mod hb23 (by have : b₀.1 < b₂.1 := hb01.trans hb12; omega), s0, s1, s2, s3⟩
+              hge_mod hb12 (by have : b₀.val < b₁.val := hb01; omega),
+              hge_mod hb23 (by have : b₀.val < b₂.val := hb01.trans hb12; omega), s0, s1, s2, s3⟩
   · rintro ⟨i₀, i₁, i₂, i₃, θ, h01, h12, h23, s0, s1, s2, s3⟩
     have hne₀ : v i₀ ≠ 0 := fun h ↦
       sign_unitsInt_ne_zero' θ (by rw [h, sign_zero] at s0; exact s0.symm)
@@ -1430,15 +1439,15 @@ theorem four_le_cyclicWeakSignChanges_iff {n : ℕ} (v : Fin n → R) :
     have hne₃ : v i₃ ≠ 0 := fun h ↦
       sign_unitsInt_ne_zero' θ (by rw [h, sign_zero] at s3; simpa using s3.symm)
     rw [cyclicWeakSignChanges_eq_of_ne_zero v hne₀]
-    let d₁ : Fin (n - 1) := ⟨i₁.1 - i₀.1 - 1, by omega⟩
-    let d₂ : Fin (n - 1) := ⟨i₂.1 - i₀.1 - 1, by omega⟩
-    let d₃ : Fin (n - 1) := ⟨i₃.1 - i₀.1 - 1, by omega⟩
-    have hrot : ∀ m (hm2 : m + i₀.1 < n),
-        (v ∘ ⇑(finRotate n ^ i₀.1)) ⟨m, by omega⟩ = v ⟨i₀.1 + m, by omega⟩ := by
+    let d₁ : Fin (n - 1) := ⟨i₁.val - i₀.val - 1, by omega⟩
+    let d₂ : Fin (n - 1) := ⟨i₂.val - i₀.val - 1, by omega⟩
+    let d₃ : Fin (n - 1) := ⟨i₃.val - i₀.val - 1, by omega⟩
+    have hrot : ∀ m (hm2 : m + i₀.val < n),
+        (v ∘ ⇑(finRotate n ^ i₀.val)) ⟨m, by omega⟩ = v ⟨i₀.val + m, by omega⟩ := by
       intro m hm2; simp only [Function.comp_apply]; congr 1; ext
       rw [Fin.coe_finRotate_pow]; dsimp; rw [Nat.mod_eq_of_lt (by omega), Nat.add_comm]
     have hsub : List.Sublist [v i₀, v i₁, v i₂, v i₃, v i₀]
-        (List.ofFn (v ∘ ⇑(finRotate n ^ i₀.1)) ++ [v i₀]) := by
+        (List.ofFn (v ∘ ⇑(finRotate n ^ i₀.val)) ++ [v i₀]) := by
       rw [cyclicWrapList_head, List.cons_append]
       refine List.Sublist.cons_cons (v i₀) ?_
       have hidx_sub : List.Sublist [d₁, d₂, d₃] (List.finRange (n - 1)) := by
@@ -1448,17 +1457,17 @@ theorem four_le_cyclicWeakSignChanges_iff {n : ℕ} (v : Fin n → R) :
         refine pairwise_lt_sublist_of_subset (by simp [h12', h13', h23'])
           (List.pairwise_lt_finRange _) fun _ _ ↦ List.mem_finRange _
       have hmap_sub := hidx_sub.map fun j : Fin (n - 1) ↦
-        (v ∘ ⇑(finRotate n ^ i₀.1)) ⟨j.1 + 1, by omega⟩
+        (v ∘ ⇑(finRotate n ^ i₀.val)) ⟨j.val + 1, by omega⟩
       rw [← List.ofFn_eq_map] at hmap_sub
       have hmap_eq : [d₁, d₂, d₃].map (fun j : Fin (n - 1) ↦
-          (v ∘ ⇑(finRotate n ^ i₀.1)) ⟨j.1 + 1, by omega⟩) = [v i₁, v i₂, v i₃] := by
+          (v ∘ ⇑(finRotate n ^ i₀.val)) ⟨j.val + 1, by omega⟩) = [v i₁, v i₂, v i₃] := by
         simp only [List.map_cons, List.map_nil]
         refine congrArg₂ List.cons
-          (by rw [hrot (d₁.1 + 1) (by dsimp [d₁]; omega)]; congr 1; ext; dsimp [d₁]; omega)
+          (by rw [hrot (d₁.val + 1) (by dsimp [d₁]; omega)]; congr 1; ext; dsimp [d₁]; omega)
           (congrArg₂ List.cons
-            (by rw [hrot (d₂.1 + 1) (by dsimp [d₂]; omega)]; congr 1; ext; dsimp [d₂]; omega)
+            (by rw [hrot (d₂.val + 1) (by dsimp [d₂]; omega)]; congr 1; ext; dsimp [d₂]; omega)
             (congrArg₂ List.cons
-              (by rw [hrot (d₃.1 + 1) (by dsimp [d₃]; omega)]; congr 1; ext; dsimp [d₃]; omega)
+              (by rw [hrot (d₃.val + 1) (by dsimp [d₃]; omega)]; congr 1; ext; dsimp [d₃]; omega)
               rfl))
       rw [hmap_eq] at hmap_sub
       exact hmap_sub.append (List.Sublist.refl [v i₀])

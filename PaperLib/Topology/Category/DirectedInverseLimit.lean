@@ -44,6 +44,11 @@ $\Gamma$, extending the sequential $\mathbb{N}$-indexed theory in
 * `Topology.DirectedInverseLimit.equivConst`, `Topology.DirectedInverseLimit.homeomorphConst`,
   `Topology.DirectedInverseLimit.instNontrivialConst`, and concrete positive and sharpness
   witnesses on `Bool` and `ℕ`.
+
+## References
+
+* Patrik Lundström, *An infinite completely normal basis theorem*, arXiv:2610.22247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,24 +102,24 @@ instance instCoeFun : CoeFun (DirectedInverseLimit P f) (fun _ ↦ ∀ γ : Γ, 
 /-- Two coherent threads in `Topology.DirectedInverseLimit P f` are equal if and only if all of
 their coordinates agree. -/
 @[ext]
-lemma ext {x y : DirectedInverseLimit P f} (h : ∀ γ : Γ, x.1 γ = y.1 γ) : x = y :=
+lemma ext {x y : DirectedInverseLimit P f} (h : ∀ γ : Γ, x.val γ = y.val γ) : x = y :=
   Subtype.ext (funext h)
 
 /-- Coherence $f_{\gamma_1 \le \gamma_2}(x_{\gamma_2}) = x_{\gamma_1}$ of a thread in
 `Topology.DirectedInverseLimit P f`. -/
 lemma bond (x : DirectedInverseLimit P f) {γ₁ γ₂ : Γ} (h : γ₁ ≤ γ₂) :
-    f h (x.1 γ₂) = x.1 γ₁ :=
-  x.2 h
+    f h (x.val γ₂) = x.val γ₁ :=
+  x.property h
 
 /-- The $\gamma$-th coordinate projection $\pi_\gamma \colon \varprojlim P \to P_\gamma$. -/
 def proj (γ : Γ) (x : DirectedInverseLimit P f) : P γ :=
-  x.1 γ
+  x.val γ
 
 /-- Definitional unfolding of `Topology.DirectedInverseLimit.proj`. -/
-lemma proj_def (γ : Γ) : proj (P := P) (f := f) γ = fun x ↦ x.1 γ := rfl
+lemma proj_def (γ : Γ) : proj (P := P) (f := f) γ = fun x ↦ x.val γ := rfl
 
 @[simp, grind =]
-lemma proj_apply (γ : Γ) (x : DirectedInverseLimit P f) : proj γ x = x.1 γ := rfl
+lemma proj_apply (γ : Γ) (x : DirectedInverseLimit P f) : proj γ x = x.val γ := rfl
 
 section Topology
 
@@ -142,7 +147,7 @@ lemma isEmbedding_val : IsEmbedding (Subtype.val : DirectedInverseLimit P f → 
 /-- Every coordinate projection `DirectedInverseLimit.proj γ` is continuous. -/
 @[fun_prop]
 lemma continuous_proj (γ : Γ) : Continuous (proj (P := P) (f := f) γ) :=
-  (continuous_apply γ).comp continuous_subtype_val
+  (continuous_apply γ).comp continuous_subtypeVal
 
 end Topology
 
@@ -201,22 +206,22 @@ variable {Γ : Type*} [Preorder Γ] {P : Γ → Type*}
 /-- Restriction of a coherent thread in $\varprojlim_{\gamma \in \Gamma} P_\gamma$ to a subset
 $\Gamma' \subseteq \Gamma$. -/
 def restrict (Γ' : Set Γ) (x : DirectedInverseLimit P f) :
-    DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h) :=
-  ⟨fun γ' ↦ x.1 γ'.1, fun _ _ h ↦ x.2 h⟩
+    DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h) :=
+  ⟨fun γ' ↦ x.val γ'.val, fun _ _ h ↦ x.property h⟩
 
 /-- Definitional unfolding of `Topology.DirectedInverseLimit.restrict`. -/
 lemma restrict_def (Γ' : Set Γ) :
-    restrict (P := P) (f := f) Γ' = fun x ↦ ⟨fun γ' ↦ x.1 γ'.1, fun _ _ h ↦ x.2 h⟩ := rfl
+    restrict (P := P) (f := f) Γ' = fun x ↦ ⟨fun γ' ↦ x.val γ'.val, fun _ _ h ↦ x.property h⟩ := rfl
 
 @[simp, grind =]
 lemma restrict_apply (Γ' : Set Γ) (x : DirectedInverseLimit P f) (γ' : Γ') :
-    (restrict Γ' x).1 γ' = x.1 γ'.1 := rfl
+    (restrict Γ' x).val γ' = x.val γ'.val := rfl
 
 /-- Restricting coherent threads to a subset $\Gamma' \subseteq \Gamma$ is continuous. -/
 @[fun_prop]
 lemma continuous_restrict [∀ γ, TopologicalSpace (P γ)] (Γ' : Set Γ) :
     Continuous (restrict (P := P) (f := f) Γ') :=
-  (continuous_pi fun γ' ↦ continuous_proj γ'.1).subtype_mk _
+  (continuous_pi fun γ' ↦ continuous_proj γ'.val).subtype_mk _
 
 section CofinalExtend
 
@@ -230,27 +235,27 @@ include h_cof hf_comp
 /-- Independence of the bonding-map pullback `f h (y.1 γ')` from the choice of upper bound
 `γ' ∈ Γ'` above `γ` in a directed preorder with a cofinal subset `Γ'`. -/
 private lemma cofinalExtend_coord_eq
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h))
-    {γ : Γ} {γ'₁ γ'₂ : Γ'} (h₁ : γ ≤ γ'₁.1) (h₂ : γ ≤ γ'₂.1) :
-    f h₁ (y.1 γ'₁) = f h₂ (y.1 γ'₂) := by
-  obtain ⟨γ₀, h₁₀, h₂₀⟩ := directed_of (· ≤ ·) γ'₁.1 γ'₂.1
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h))
+    {γ : Γ} {γ'₁ γ'₂ : Γ'} (h₁ : γ ≤ γ'₁.val) (h₂ : γ ≤ γ'₂.val) :
+    f h₁ (y.val γ'₁) = f h₂ (y.val γ'₂) := by
+  obtain ⟨γ₀, h₁₀, h₂₀⟩ := directed_of (· ≤ ·) γ'₁.val γ'₂.val
   obtain ⟨γ₃, hγ₃, h₀₃⟩ := h_cof γ₀
   have h₁₃ : γ'₁ ≤ ⟨γ₃, hγ₃⟩ := h₁₀.trans h₀₃
   have h₂₃ : γ'₂ ≤ ⟨γ₃, hγ₃⟩ := h₂₀.trans h₀₃
   calc
-    f h₁ (y.1 γ'₁) = f h₁ (f h₁₃ (y.1 ⟨γ₃, hγ₃⟩)) := by rw [y.bond h₁₃]
-    _ = f (h₁.trans h₁₃) (y.1 ⟨γ₃, hγ₃⟩) := (hf_comp h₁ h₁₃ _).symm
-    _ = f (h₂.trans h₂₃) (y.1 ⟨γ₃, hγ₃⟩) := rfl
-    _ = f h₂ (f h₂₃ (y.1 ⟨γ₃, hγ₃⟩)) := hf_comp h₂ h₂₃ _
-    _ = f h₂ (y.1 γ'₂) := by rw [y.bond h₂₃]
+    f h₁ (y.val γ'₁) = f h₁ (f h₁₃ (y.val ⟨γ₃, hγ₃⟩)) := by rw [y.bond h₁₃]
+    _ = f (h₁.trans h₁₃) (y.val ⟨γ₃, hγ₃⟩) := (hf_comp h₁ h₁₃ _).symm
+    _ = f (h₂.trans h₂₃) (y.val ⟨γ₃, hγ₃⟩) := rfl
+    _ = f h₂ (f h₂₃ (y.val ⟨γ₃, hγ₃⟩)) := hf_comp h₂ h₂₃ _
+    _ = f h₂ (y.val γ'₂) := by rw [y.bond h₂₃]
 
 /-- Extension of a coherent thread indexed by a cofinal subset $\Gamma' \subseteq \Gamma$ of a
 directed preorder to a coherent thread over all of $\Gamma$, sending $y$ at index $\gamma$ to
 $f_{\gamma \le \gamma'}(y_{\gamma'})$ for any $\gamma' \in \Gamma'$ with $\gamma \le \gamma'$. -/
 noncomputable def cofinalExtend
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) :
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) :
     DirectedInverseLimit P f :=
-  ⟨fun γ ↦ f (h_cof γ).choose_spec.2 (y.1 ⟨(h_cof γ).choose, (h_cof γ).choose_spec.1⟩), by
+  ⟨fun γ ↦ f (h_cof γ).choose_spec.2 (y.val ⟨(h_cof γ).choose, (h_cof γ).choose_spec.1⟩), by
     intro γ₁ γ₂ h₁₂
     rw [← hf_comp h₁₂ (h_cof γ₂).choose_spec.2]
     exact cofinalExtend_coord_eq h_cof hf_comp y (h₁₂.trans (h_cof γ₂).choose_spec.2)
@@ -258,28 +263,28 @@ noncomputable def cofinalExtend
 
 /-- Definitional unfolding of `Topology.DirectedInverseLimit.cofinalExtend`. -/
 lemma cofinalExtend_def
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) (γ : Γ) :
-    (cofinalExtend h_cof hf_comp y).1 γ =
-      f (h_cof γ).choose_spec.2 (y.1 ⟨(h_cof γ).choose, (h_cof γ).choose_spec.1⟩) := rfl
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) (γ : Γ) :
+    (cofinalExtend h_cof hf_comp y).val γ =
+      f (h_cof γ).choose_spec.2 (y.val ⟨(h_cof γ).choose, (h_cof γ).choose_spec.1⟩) := rfl
 
 /-- Coordinate formula for `Topology.DirectedInverseLimit.cofinalExtend` using any cofinal upper
 bound $\gamma' \in \Gamma'$ with $\gamma \le \gamma'$. -/
 lemma cofinalExtend_apply_of_le
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h))
-    {γ : Γ} {γ' : Γ'} (h : γ ≤ γ'.1) :
-    (cofinalExtend h_cof hf_comp y).1 γ = f h (y.1 γ') :=
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h))
+    {γ : Γ} {γ' : Γ'} (h : γ ≤ γ'.val) :
+    (cofinalExtend h_cof hf_comp y).val γ = f h (y.val γ') :=
   cofinalExtend_coord_eq h_cof hf_comp y (h_cof γ).choose_spec.2 h
 
 @[simp, grind =]
 lemma cofinalExtend_apply_coe
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) (γ' : Γ') :
-    (cofinalExtend h_cof hf_comp y).1 γ'.1 = y.1 γ' := by
-  rw [cofinalExtend_apply_of_le h_cof hf_comp y (le_rfl : γ'.1 ≤ γ'.1)]
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) (γ' : Γ') :
+    (cofinalExtend h_cof hf_comp y).val γ'.val = y.val γ' := by
+  rw [cofinalExtend_apply_of_le h_cof hf_comp y (le_rfl : γ'.val ≤ γ'.val)]
   exact y.bond (le_rfl : γ' ≤ γ')
 
 @[simp, grind =]
 lemma restrict_cofinalExtend
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) :
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) :
     restrict Γ' (cofinalExtend h_cof hf_comp y) = y :=
   ext fun γ' ↦ cofinalExtend_apply_coe h_cof hf_comp y γ'
 
@@ -294,7 +299,7 @@ $f_{\gamma \le \gamma} = \mathrm{id}$ is not required because every coherent thr
 satisfies $f_{\gamma' \le \gamma'}(y_{\gamma'}) = y_{\gamma'}$. -/
 noncomputable def cofinalEquiv :
     DirectedInverseLimit P f ≃
-      DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h) where
+      DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h) where
   toFun := restrict Γ'
   invFun := cofinalExtend h_cof hf_comp
   left_inv := cofinalExtend_restrict h_cof hf_comp
@@ -310,12 +315,12 @@ lemma cofinalEquiv_def :
 
 @[simp, grind =]
 lemma cofinalEquiv_apply (x : DirectedInverseLimit P f) (γ' : Γ') :
-    (cofinalEquiv h_cof hf_comp x).1 γ' = x.1 γ'.1 := rfl
+    (cofinalEquiv h_cof hf_comp x).val γ' = x.val γ'.val := rfl
 
 @[simp, grind =]
 lemma cofinalEquiv_symm_apply
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) (γ : Γ) :
-    ((cofinalEquiv h_cof hf_comp).symm y).1 γ = (cofinalExtend h_cof hf_comp y).1 γ := rfl
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) (γ : Γ) :
+    ((cofinalEquiv h_cof hf_comp).symm y).val γ = (cofinalExtend h_cof hf_comp y).val γ := rfl
 
 section CofinalHomeo
 
@@ -338,7 +343,7 @@ restriction to a cofinal subset $\Gamma' \subseteq \Gamma$. Holds for arbitrary 
 $P_\gamma$ (without compactness or Hausdorff assumptions) and continuous composable bonding maps. -/
 noncomputable def cofinalHomeomorph :
     DirectedInverseLimit P f ≃ₜ
-      DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h) where
+      DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h) where
   toEquiv := cofinalEquiv h_cof hf_comp
   continuous_toFun := continuous_restrict Γ'
   continuous_invFun := continuous_cofinalExtend h_cof hf_comp hf_cont
@@ -352,20 +357,20 @@ lemma cofinalHomeomorph_def :
 
 @[simp, grind =]
 lemma cofinalHomeomorph_apply (x : DirectedInverseLimit P f) (γ' : Γ') :
-    (cofinalHomeomorph h_cof hf_comp hf_cont x).1 γ' = x.1 γ'.1 := rfl
+    (cofinalHomeomorph h_cof hf_comp hf_cont x).val γ' = x.val γ'.val := rfl
 
 @[simp, grind =]
 lemma cofinalHomeomorph_symm_apply
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) (γ : Γ) :
-    ((cofinalHomeomorph h_cof hf_comp hf_cont).symm y).1 γ =
-      (cofinalExtend h_cof hf_comp y).1 γ := rfl
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) (γ : Γ) :
+    ((cofinalHomeomorph h_cof hf_comp hf_cont).symm y).val γ =
+      (cofinalExtend h_cof hf_comp y).val γ := rfl
 
 /-- Coordinate formula for the inverse of `Topology.DirectedInverseLimit.cofinalHomeomorph` using
 any cofinal upper bound $\gamma' \in \Gamma'$ with $\gamma \le \gamma'$. -/
 lemma cofinalHomeomorph_symm_apply_of_le
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h))
-    {γ : Γ} {γ' : Γ'} (h : γ ≤ γ'.1) :
-    ((cofinalHomeomorph h_cof hf_comp hf_cont).symm y).1 γ = f h (y.1 γ') :=
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h))
+    {γ : Γ} {γ' : Γ'} (h : γ ≤ γ'.val) :
+    ((cofinalHomeomorph h_cof hf_comp hf_cont).symm y).val γ = f h (y.val γ') :=
   cofinalExtend_apply_of_le h_cof hf_comp y h
 
 end CofinalHomeo
@@ -395,14 +400,14 @@ lemma lift_def :
     lift φ hφ = fun z ↦ ⟨fun γ ↦ φ γ z, fun _ _ h ↦ hφ h z⟩ := rfl
 
 @[simp, grind =]
-lemma lift_apply (z : Z) (γ : Γ) : (lift φ hφ z).1 γ = φ γ z := rfl
+lemma lift_apply (z : Z) (γ : Γ) : (lift φ hφ z).val γ = φ γ z := rfl
 
 @[simp, grind =]
 lemma proj_comp_lift (γ : Γ) : proj γ ∘ lift φ hφ = φ γ := rfl
 
 /-- Uniqueness of the universal cone lift into `Topology.DirectedInverseLimit P f`. -/
 theorem lift_unique {g : Z → DirectedInverseLimit P f}
-    (hg : ∀ (γ : Γ) (z : Z), (g z).1 γ = φ γ z) : g = lift φ hφ :=
+    (hg : ∀ (γ : Γ) (z : Z), (g z).val γ = φ γ z) : g = lift φ hφ :=
   funext fun z ↦ ext fun γ ↦ hg γ z
 
 /-- Universal property of `Topology.DirectedInverseLimit P f`: every compatible family of maps
@@ -416,7 +421,7 @@ separates points of $Z$. -/
 lemma injective_lift_iff :
     Function.Injective (lift φ hφ) ↔ ∀ z₁ z₂ : Z, (∀ γ : Γ, φ γ z₁ = φ γ z₂) → z₁ = z₂ := by
   refine ⟨fun hinj z₁ z₂ h ↦ hinj (ext h), fun h z₁ z₂ heq ↦ h z₁ z₂ fun γ ↦ ?_⟩
-  exact congrArg (fun x : DirectedInverseLimit P f ↦ x.1 γ) heq
+  exact congrArg (fun x : DirectedInverseLimit P f ↦ x.val γ) heq
 
 lemma ker_lift_iff {z₁ z₂ : Z} :
     Setoid.ker (lift φ hφ) z₁ z₂ ↔ ∀ γ : Γ, φ γ z₁ = φ γ z₂ := by
@@ -448,23 +453,23 @@ theorem surjective_lift [IsDirected Γ (· ≤ ·)] [Nonempty Γ] [CompactSpace 
     (hφ_cont : ∀ γ : Γ, Continuous (φ γ)) (hφ_surj : ∀ γ : Γ, Function.Surjective (φ γ)) :
     Function.Surjective (lift φ hφ) := by
   intro x
-  let F : Γ → Set Z := fun γ ↦ φ γ ⁻¹' {x.1 γ}
+  let F : Γ → Set Z := fun γ ↦ φ γ ⁻¹' {x.val γ}
   have hF_dir : Directed (· ⊇ ·) F := by
     intro γ₁ γ₂
     obtain ⟨γ₃, h₁, h₂⟩ := directed_of (· ≤ ·) γ₁ γ₂
     refine ⟨γ₃, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-    · change φ γ₁ z = x.1 γ₁
+    · change φ γ₁ z = x.val γ₁
       calc
         φ γ₁ z = f h₁ (φ γ₃ z) := (hφ h₁ z).symm
-        _ = f h₁ (x.1 γ₃) := congrArg (f h₁) hz
-        _ = x.1 γ₁ := x.bond h₁
-    · change φ γ₂ z = x.1 γ₂
+        _ = f h₁ (x.val γ₃) := congrArg (f h₁) hz
+        _ = x.val γ₁ := x.bond h₁
+    · change φ γ₂ z = x.val γ₂
       calc
         φ γ₂ z = f h₂ (φ γ₃ z) := (hφ h₂ z).symm
-        _ = f h₂ (x.1 γ₃) := congrArg (f h₂) hz
-        _ = x.1 γ₂ := x.bond h₂
+        _ = f h₂ (x.val γ₃) := congrArg (f h₂) hz
+        _ = x.val γ₂ := x.bond h₂
   have hF_ne : ∀ γ : Γ, (F γ).Nonempty := fun γ ↦ by
-    obtain ⟨z, hz⟩ := hφ_surj γ (x.1 γ)
+    obtain ⟨z, hz⟩ := hφ_surj γ (x.val γ)
     exact ⟨z, hz⟩
   have hF_closed : ∀ γ : Γ, IsClosed (F γ) := fun γ ↦
     isClosed_singleton.preimage (hφ_cont γ)
@@ -596,11 +601,11 @@ section Const
 coordinates of any coherent thread are equal. -/
 lemma const_coord_eq {Γ X : Type*} [Preorder Γ] [IsDirected Γ (· ≤ ·)]
     (x : DirectedInverseLimit (fun _ : Γ ↦ X) (fun _ _ _ ↦ id)) (γ₁ γ₂ : Γ) :
-    x.1 γ₁ = x.1 γ₂ := by
+    x.val γ₁ = x.val γ₂ := by
   obtain ⟨γ₃, h₁, h₂⟩ := directed_of (· ≤ ·) γ₁ γ₂
   calc
-    x.1 γ₁ = x.1 γ₃ := (x.bond h₁).symm
-    _ = x.1 γ₂ := x.bond h₂
+    x.val γ₁ = x.val γ₃ := (x.bond h₁).symm
+    _ = x.val γ₂ := x.bond h₂
 
 variable (Γ X : Type*) [Preorder Γ] [IsDirected Γ (· ≤ ·)] [Nonempty Γ]
 
@@ -608,7 +613,7 @@ variable (Γ X : Type*) [Preorder Γ] [IsDirected Γ (· ≤ ·)] [Nonempty Γ]
 bonding maps over a nonempty directed preorder $\Gamma$ and the fibre $X$. -/
 noncomputable def equivConst :
     DirectedInverseLimit (fun _ : Γ ↦ X) (fun _ _ _ ↦ id) ≃ X where
-  toFun x := x.1 (Classical.arbitrary Γ)
+  toFun x := x.val (Classical.arbitrary Γ)
   invFun a := ⟨fun _ ↦ a, fun _ _ _ ↦ rfl⟩
   left_inv x := ext fun γ ↦ const_coord_eq x (Classical.arbitrary Γ) γ
   right_inv _ := rfl
@@ -616,7 +621,7 @@ noncomputable def equivConst :
 /-- Definitional unfolding of `Topology.DirectedInverseLimit.equivConst`. -/
 lemma equivConst_def :
     equivConst Γ X =
-      { toFun := fun x ↦ x.1 (Classical.arbitrary Γ)
+      { toFun := fun x ↦ x.val (Classical.arbitrary Γ)
         invFun := fun a ↦ ⟨fun _ ↦ a, fun _ _ _ ↦ rfl⟩
         left_inv := fun x ↦ ext fun γ ↦ const_coord_eq x (Classical.arbitrary Γ) γ
         right_inv := fun _ ↦ rfl } := rfl
@@ -625,12 +630,12 @@ lemma equivConst_def :
 $x_\gamma$. -/
 lemma equivConst_apply_eq
     (x : DirectedInverseLimit (fun _ : Γ ↦ X) (fun _ _ _ ↦ id)) (γ : Γ) :
-    equivConst Γ X x = x.1 γ :=
+    equivConst Γ X x = x.val γ :=
   const_coord_eq x (Classical.arbitrary Γ) γ
 
 @[simp, grind =]
 lemma equivConst_symm_apply (a : X) (γ : Γ) :
-    ((equivConst Γ X).symm a).1 γ = a := rfl
+    ((equivConst Γ X).symm a).val γ = a := rfl
 
 /-- The directed inverse limit of a constant system on a nontrivial type over a nonempty directed
 preorder is nontrivial. -/
@@ -661,12 +666,12 @@ lemma homeomorphConst_def :
 projection $x_\gamma$. -/
 lemma homeomorphConst_apply_eq
     (x : DirectedInverseLimit (fun _ : Γ ↦ X) (fun _ _ _ ↦ id)) (γ : Γ) :
-    homeomorphConst Γ X x = x.1 γ :=
+    homeomorphConst Γ X x = x.val γ :=
   const_coord_eq x (Classical.arbitrary Γ) γ
 
 @[simp, grind =]
 lemma homeomorphConst_symm_apply (a : X) (γ : Γ) :
-    ((homeomorphConst Γ X).symm a).1 γ = a := rfl
+    ((homeomorphConst Γ X).symm a).val γ = a := rfl
 
 end ConstTopology
 
@@ -750,7 +755,7 @@ theorem exists_not_injective_and_not_surjective_restrict_noncofinal_nat_bool :
         simp [f, hm0, hn0]⟩
   have hne : xFalse ≠ xTrue := by
     intro heq
-    have h1 := congrArg (fun x : DirectedInverseLimit (fun _ : ℕ ↦ Bool) f ↦ x.1 1) heq
+    have h1 := congrArg (fun x : DirectedInverseLimit (fun _ : ℕ ↦ Bool) f ↦ x.val 1) heq
     simp [xFalse, xTrue] at h1
   have hnotinj :
       ¬ Function.Injective (restrict (P := fun _ : ℕ ↦ Bool) (f := f) ({0} : Set ℕ)) := by
@@ -765,15 +770,15 @@ theorem exists_not_injective_and_not_surjective_restrict_noncofinal_nat_bool :
     intro hsurj
     let yTrue : DirectedInverseLimit (fun _ : ({0} : Set ℕ) ↦ Bool) (fun _ _ h ↦ f h) :=
       ⟨fun _ ↦ true, fun ⦃a b⦄ _ ↦ by
-        have ha : a.1 = 0 := Set.mem_singleton_iff.mp a.2
-        have hb : b.1 = 0 := Set.mem_singleton_iff.mp b.2
+        have ha : a.val = 0 := Set.mem_singleton_iff.mp a.property
+        have hb : b.val = 0 := Set.mem_singleton_iff.mp b.property
         simp [f, ha, hb]⟩
     obtain ⟨x, hx⟩ := hsurj yTrue
-    have hx0 : x.1 0 = true := by
+    have hx0 : x.val 0 = true := by
       simpa [yTrue] using
         congrArg (fun y : DirectedInverseLimit (fun _ : ({0} : Set ℕ) ↦ Bool) (fun _ _ h ↦ f h) ↦
-          y.1 ⟨0, Set.mem_singleton 0⟩) hx
-    have h01 : f (Nat.zero_le 1) (x.1 1) = x.1 0 := x.bond (Nat.zero_le 1)
+          y.val ⟨0, Set.mem_singleton 0⟩) hx
+    have h01 : f (Nat.zero_le 1) (x.val 1) = x.val 0 := x.bond (Nat.zero_le 1)
     simp [f, hx0] at h01
   exact ⟨f, hf_id, hf_comp, hf_cont, ⟨⟨xFalse, xTrue, hne⟩⟩, hnotinj, hnotsurj⟩
 
@@ -809,7 +814,7 @@ theorem exists_not_surjective_lift_noncompact_nat :
       (∀ n : ℕ, Function.Surjective (φ n)) ∧
       ¬ Function.Surjective (lift φ hφ) := by
   let f : ∀ ⦃m n : ℕ⦄, m ≤ n → Fin (n + 1) → Fin (m + 1) :=
-    fun ⦃m _⦄ _ x ↦ ⟨min x.1 m, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
+    fun ⦃m _⦄ _ x ↦ ⟨min x.val m, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
   let φ : ∀ n : ℕ, ℕ → Fin (n + 1) :=
     fun n k ↦ ⟨min k n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
   have hφ : ∀ ⦃m n : ℕ⦄ (h : m ≤ n) (k : ℕ), f h (φ n k) = φ m k := by
@@ -819,7 +824,7 @@ theorem exists_not_surjective_lift_noncompact_nat :
   have hf_id : ∀ (n : ℕ) (x : Fin (n + 1)), f (le_refl n) x = x := by
     intro n x
     apply Fin.ext
-    exact Nat.min_eq_left (Nat.lt_succ_iff.mp x.2)
+    exact Nat.min_eq_left (Nat.lt_succ_iff.mp x.isLt)
   have hf_comp : ∀ ⦃k m n : ℕ⦄ (h₁ : k ≤ m) (h₂ : m ≤ n) (x : Fin (n + 1)),
       f (h₁.trans h₂) x = f h₁ (f h₂ x) := by
     intro k m n h₁ _ x
@@ -829,7 +834,7 @@ theorem exists_not_surjective_lift_noncompact_nat :
     continuous_of_discreteTopology
   have hφ_cont : ∀ n : ℕ, Continuous (φ n) := fun _ ↦ continuous_of_discreteTopology
   have hφ_surj : ∀ n : ℕ, Function.Surjective (φ n) := fun n x ↦
-    ⟨x.1, Fin.ext (Nat.min_eq_left (Nat.lt_succ_iff.mp x.2))⟩
+    ⟨x.val, Fin.ext (Nat.min_eq_left (Nat.lt_succ_iff.mp x.isLt))⟩
   have hnotsurj : ¬ Function.Surjective (lift φ hφ) := by
     intro hsurj
     let xTop : DirectedInverseLimit (fun n : ℕ ↦ Fin (n + 1)) f :=
@@ -837,7 +842,7 @@ theorem exists_not_surjective_lift_noncompact_nat :
         Fin.ext (Nat.min_eq_right hmn)⟩
     obtain ⟨k, hk⟩ := hsurj xTop
     have hval := congrArg (fun x : DirectedInverseLimit (fun n : ℕ ↦ Fin (n + 1)) f ↦
-      (x.1 (k + 1)).1) hk
+      (x.val (k + 1)).val) hk
     simp only [lift_apply, φ, xTop, Nat.min_eq_left (Nat.le_succ k)] at hval
     exact Nat.ne_of_lt (Nat.lt_succ_self k) hval
   exact ⟨f, φ, hφ, hf_id, hf_comp, hf_cont, hφ_cont, hφ_surj, hnotsurj⟩

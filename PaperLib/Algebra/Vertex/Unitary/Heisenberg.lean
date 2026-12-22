@@ -45,6 +45,11 @@ for `TauCeti.FormalVertexAxioms`:
   `TauCeti.FormalVertexAxioms.heisenbergCommutantEquiv`,
   `TauCeti.FormalVertexAxioms.heisenbergCommutantEquiv_tmul`,
   `TauCeti.FormalVertexAxioms.heisenbergCommutantEquiv_ncoeff_tmul`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,7 +335,7 @@ theorem isConformalVector_heisenbergSubalgebra (A : FormalVertexAxioms K V) {w :
   rw [hH.formalVertexAxioms.isConformalVector_iff_field]
   refine ⟨?_, ?_, ?_, ?_, fun j hj ↦ ?_⟩
   · ext x; rw [hH.coe_ncoeff_formalVertexAxioms_field_apply, hH.coe_formalVertexAxioms_translation]
-    exact hT_sub x.2
+    exact hT_sub x.property
   · apply Subtype.ext; rw [hH.coe_ncoeff_formalVertexAxioms_field_apply]
     have h0 := hmode 0 le_rfl
     rw [A.virasoroMode_apply, zero_add, zero_sub, A.ncoeff_neg_one_field_apply_vacuum] at h0
@@ -422,7 +427,7 @@ section HeisenbergDecomposition
 
 private lemma finsupp_single_add_sub_eq (m : ℕ+) {μ : ℕ+ →₀ ℕ} (hm : μ m ≠ 0) :
     Finsupp.single m 1 + (μ - Finsupp.single m 1) = μ := by
-  ext n; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext n; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h; · subst h; omega
   · simp
 
@@ -441,7 +446,7 @@ private lemma finsupp_ind {P : (ℕ+ →₀ ℕ) → Prop} (h0 : P 0)
       exact hμ0 ▸ h0
     | succ d ih =>
       intro μ hμ
-      have hne : μ.support.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+      have hne : μ.support.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
         rw [Finsupp.sum, hemp, sum_empty] at hμ; omega
       obtain ⟨m, hm⟩ := hne
       let μ' : ℕ+ →₀ ℕ := μ - Finsupp.single m 1
@@ -473,10 +478,10 @@ private lemma list_prod_map_pow_single_add {M : Type*} [Monoid M] (f : ℕ+ → 
       f m * ((μ.support.sort (· ≤ ·)).map fun n : ℕ+ ↦ f n ^ μ n).prod := by
   let ν : ℕ+ →₀ ℕ := Finsupp.single m 1 + μ
   have hsupp : ν.support = insert m μ.support := by
-    ext n; simp only [ν, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+    ext n; simp only [ν, Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
       mem_insert]
     by_cases hnm : m = n; · subst hnm; simp
-    · simp [hnm, Ne.symm hnm]
+    · simp [Ne.symm hnm]
   have hcp : ∀ {l : List ℕ+} (g : ℕ+ → ℕ), ∀ x ∈ l.map fun n ↦ f n ^ g n,
       ∀ y ∈ l.map fun n ↦ f n ^ g n, Commute x y := fun _ _ hx _ hy ↦ by
     rcases List.mem_map.mp hx with ⟨a, _, rfl⟩; rcases List.mem_map.mp hy with ⟨b, _, rfl⟩
@@ -756,18 +761,18 @@ theorem heisMonomial_inner (A : FormalVertexAxioms ℂ V) {ω w : V}
               ∏ n ∈ s, ((n : ℕ) : ℂ) ^ ν' n * ((ν' n).factorial : ℂ) := fun s hs ↦
           prod_congr rfl fun n hn ↦ by
             have hnm : n ≠ m := fun h ↦ hs (h ▸ hn)
-            rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hnm, zero_add]
+            rw [add_apply, Finsupp.single_eq_of_ne hnm, zero_add]
         have hsupp : (Finsupp.single m 1 + ν').support = insert m ν'.support := by
-          ext n; simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply,
+          ext n; simp only [Finsupp.mem_support_iff, add_apply, Finsupp.single_apply,
             mem_insert]
           by_cases hnm : m = n; · subst hnm; simp
-          · simp [hnm, Ne.symm hnm]
+          · simp [Ne.symm hnm]
         rw [hsupp]
         by_cases hm : m ∈ ν'.support
         · rw [insert_eq_of_mem hm, ← mul_prod_erase _ _ hm, ← mul_prod_erase _ _ hm,
-            hprod_eq _ (notMem_erase m _), Finsupp.add_apply, Finsupp.single_eq_same,
+            hprod_eq _ (notMem_erase m _), add_apply, Finsupp.single_eq_same,
             add_comm 1 (ν' m), pow_succ, Nat.factorial_succ]; push_cast; ring
-        · rw [prod_insert hm, hprod_eq _ hm, Finsupp.add_apply, Finsupp.single_eq_same,
+        · rw [prod_insert hm, hprod_eq _ hm, add_apply, Finsupp.single_eq_same,
             Finsupp.notMem_support_iff.mp hm, add_zero, pow_one, Nat.factorial_one, Nat.cast_one,
             mul_one]; simp
       · have hne : Finsupp.single m 1 + μ' ≠ Finsupp.single m 1 + ν' :=
@@ -826,7 +831,7 @@ private def heisenbergCommutantMap (A : FormalVertexAxioms ℂ V) (w : V) :
     (A.generatedSubalgebra {w}) ⊗[ℂ] (A.commutant (A.generatedSubalgebra {w})) →ₗ[ℂ] V :=
   TensorProduct.lift (LinearMap.mk₂ ℂ
     (fun (α : A.generatedSubalgebra {w}) (b : A.commutant (A.generatedSubalgebra {w})) ↦
-      ((A.field α.1)[[-1]]) b.1)
+      ((A.field α.val)[[-1]]) b.val)
     (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
     (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp))
 
@@ -868,9 +873,9 @@ def heisenbergCommutantEquiv (A : FormalVertexAxioms ℂ V) {ω w : V} {c : ℂ}
         (mul_ne_zero (hprod_ne ν) (hU.self_eq_zero_iff.not.mpr hvac))
     have hspan : Submodule.span ℂ (Set.range genVec) = ⊤ := by
       rw [eq_top_iff]; intro α _
-      have hα : α.1 ∈ Submodule.span ℂ
+      have hα : α.val ∈ Submodule.span ℂ
           (Set.range fun μ : ℕ+ →₀ ℕ ↦ A.heisMonomial w μ A.vacuum) := by
-        rw [A.span_heisMonomial_vacuum_eq hw0 hw1 hw2]; exact α.2
+        rw [A.span_heisMonomial_vacuum_eq hw0 hw1 hw2]; exact α.property
       have hmap : (Submodule.span ℂ (Set.range genVec)).map H.subtype =
           Submodule.span ℂ (Set.range fun μ : ℕ+ →₀ ℕ ↦ A.heisMonomial w μ A.vacuum) := by
         rw [Submodule.map_span, ← Set.range_comp]; rfl
@@ -881,8 +886,8 @@ def heisenbergCommutantEquiv (A : FormalVertexAxioms ℂ V) {ω w : V} {c : ℂ}
     refine ⟨?_, ?_⟩
     · let coord : (ℕ+ →₀ ℕ) → (H ⊗[ℂ] C) →ₗ[ℂ] C := fun μ ↦
         TensorProduct.lift (LinearMap.mk₂ ℂ (fun α b ↦ (bH.repr α μ) • b)
-          (fun _ _ _ ↦ by rw [map_add, Finsupp.add_apply, add_smul])
-          (fun _ _ _ ↦ by rw [map_smul, Finsupp.smul_apply, smul_eq_mul, mul_smul])
+          (fun _ _ _ ↦ by rw [map_add, add_apply, add_smul])
+          (fun _ _ _ ↦ by rw [map_smul, smul_apply, smul_eq_mul, mul_smul])
           (fun _ _ _ ↦ by rw [smul_add]) (fun _ _ _ ↦ by rw [smul_comm]))
       have hexpand : ∀ t : H ⊗[ℂ] C, ∃ s : Finset (ℕ+ →₀ ℕ),
           (∀ μ, μ ∉ s → coord μ t = 0) ∧ t = ∑ μ ∈ s, (bH μ) ⊗ₜ[ℂ] (coord μ t) := fun t ↦
@@ -913,19 +918,21 @@ def heisenbergCommutantEquiv (A : FormalVertexAxioms ℂ V) {ω w : V} {c : ℂ}
                rw [hsx, hsy, ← sum_add_distrib]
                exact sum_congr rfl fun μ _ ↦ by rw [map_add, TensorProduct.tmul_add]⟩)
       rw [injective_iff_map_eq_zero]; intro t ht; obtain ⟨s, _, hteq⟩ := hexpand t
-      have hft : ∑ μ ∈ s, A.heisMonomial w μ (coord μ t).1 = 0 := by
+      have hft : ∑ μ ∈ s, A.heisMonomial w μ (coord μ t).val = 0 := by
         have hft' : f (∑ μ ∈ s, (bH μ) ⊗ₜ[ℂ] (coord μ t)) = 0 := hteq ▸ ht
         rw [map_sum] at hft'; rw [← hft']; refine sum_congr rfl fun μ _ ↦ ?_
-        change A.heisMonomial w μ (coord μ t).1 = ((A.field (bH μ).1)[[-1]]) (coord μ t).1
+        change A.heisMonomial w μ (coord μ t).val = ((A.field (bH μ).val)[[-1]]) (coord μ t).val
         rw [hbH_apply]
-        exact (A.ncoeff_neg_one_heisMonomial_vacuum hw0w hw1 hw2 μ (coord μ t).2).symm
+        exact (A.ncoeff_neg_one_heisMonomial_vacuum hw0w hw1 hw2 μ (coord μ t).property).symm
       have hzero : ∀ ν ∈ s, coord ν t = 0 := fun ν hν ↦ by
-        have hB : B (∑ μ ∈ s, A.heisMonomial w μ (coord μ t).1)
-            (A.heisMonomial w ν (coord ν t).1) = 0 := by rw [hft, map_zero, LinearMap.zero_apply]
+        have hB : B (∑ μ ∈ s, A.heisMonomial w μ (coord μ t).val)
+            (A.heisMonomial w ν (coord ν t).val) = 0 := by rw [hft, map_zero, LinearMap.zero_apply]
         rw [map_sum, LinearMap.sum_apply, sum_eq_single ν (fun μ _ hμν ↦ by
-            rw [A.heisMonomial_inner hU hw_wt hwL1 hw0w hw1 hw2 hφw (coord μ t).2 (coord ν t).2,
+            rw [A.heisMonomial_inner hU hw_wt hwL1 hw0w hw1 hw2 hφw (coord μ t).property
+                (coord ν t).property,
               ite_eq_right_iff.mpr fun h ↦ absurd h hμν]) (fun h ↦ absurd hν h),
-          A.heisMonomial_inner hU hw_wt hwL1 hw0w hw1 hw2 hφw (coord ν t).2 (coord ν t).2,
+          A.heisMonomial_inner hU hw_wt hwL1 hw0w hw1 hw2 hφw (coord ν t).property
+              (coord ν t).property,
           ite_eq_left_iff.mpr fun h ↦ absurd rfl h] at hB
         exact Subtype.ext (hU.self_eq_zero_iff.mp ((mul_eq_zero.mp hB).resolve_left (hprod_ne ν)))
       rw [hteq]; exact sum_eq_zero fun ν hν ↦ by rw [hzero ν hν, TensorProduct.tmul_zero]
@@ -937,52 +944,52 @@ def heisenbergCommutantEquiv (A : FormalVertexAxioms ℂ V) {ω w : V} {c : ℂ}
         rintro m _ ⟨t, rfl⟩
         refine TensorProduct.inductionOn t (fun α b ↦ ?_)
           (fun x y hx hy ↦ by rw [map_add, map_add]; exact (LinearMap.range f).add_mem hx hy)
-        refine ⟨⟨((A.field w)[[m]]) α.1, (A.isVertexSubalgebra_generatedSubalgebra {w}).ncoeff_mem
-          (A.subset_generatedSubalgebra {w} (Set.mem_singleton w)) α.2 m⟩ ⊗ₜ[ℂ] b, ?_⟩
+        refine ⟨⟨((A.field w)[[m]]) α.val, (A.isVertexSubalgebra_generatedSubalgebra {w}).ncoeff_mem
+          (A.subset_generatedSubalgebra {w} (Set.mem_singleton w)) α.property m⟩ ⊗ₜ[ℂ] b, ?_⟩
         exact (A.ncoeff_ncoeff_neg_one_of_mem_commutant
           (A.isVertexSubalgebra_generatedSubalgebra {w})
-          (A.subset_generatedSubalgebra {w} (Set.mem_singleton w)) α.2 b.2 m).symm
+          (A.subset_generatedSubalgebra {w} (Set.mem_singleton w)) α.property b.property m).symm
       have hind : ∀ n : ℕ, weight (n : ℤ) ≤ LinearMap.range f := fun n ↦ by
         induction n using Nat.strong_induction_on with
         | ind n ih =>
           intro x hx
           have : Module.Finite ℂ (weight (n : ℤ)) := hgr.finiteDim (n : ℤ)
           let Bw : (weight (n : ℤ)) →ₗ[ℂ] (weight (n : ℤ)) →ₗ⋆[ℂ] ℂ :=
-            { toFun := fun u ↦ (B u.1).comp (weight (n : ℤ)).subtype
+            { toFun := fun u ↦ (B u.val).comp (weight (n : ℤ)).subtype
               map_add' := fun _ _ ↦ by ext; simp
               map_smul' := fun _ _ ↦ by ext; simp }
           obtain ⟨u, huU, v, hxv, hv_orth⟩ := exists_add_orthogonal Bw
             (fun u hu ↦ hU.self_eq_zero_iff.not.mpr fun h0 ↦ hu (Subtype.ext h0))
             ((LinearMap.range f).comap (weight (n : ℤ)).subtype) ⟨x, hx⟩
-          have hvC : v.1 ∈ C := by
+          have hvC : v.val ∈ C := by
             rw [A.mem_commutant_generatedSubalgebra_singleton_iff]; intro r
             rcases r with _ | r; · rw [Nat.cast_zero, hw0, LinearMap.zero_apply]
-            have hwr_wt : ((A.field w)[[(r + 1 : ℕ)]]) v.1 ∈ weight ((n : ℤ) - (r + 1 : ℕ)) := by
-              have hm := hgr.ncoeff_mem (r + 1 : ℕ) hw_wt v.2
+            have hwr_wt : ((A.field w)[[(r + 1 : ℕ)]]) v.val ∈ weight ((n : ℤ) - (r + 1 : ℕ)) := by
+              have hm := hgr.ncoeff_mem (r + 1 : ℕ) hw_wt v.property
               rwa [show (1 : ℤ) + (n : ℤ) - ((r + 1 : ℕ) : ℤ) - 1 =
                 (n : ℤ) - ((r + 1 : ℕ) : ℤ) by omega] at hm
-            have hwr_mem : ((A.field w)[[(r + 1 : ℕ)]]) v.1 ∈ LinearMap.range f := by
+            have hwr_mem : ((A.field w)[[(r + 1 : ℕ)]]) v.val ∈ LinearMap.range f := by
               rcases lt_or_ge ((n : ℤ) - ((r + 1 : ℕ) : ℤ)) 0 with hlt | hge
               · rw [hU.weight_eq_bot_of_neg hω hgr hlt, Submodule.mem_bot] at hwr_wt
                 rw [hwr_wt]; exact (LinearMap.range f).zero_mem
               · let d : ℕ := ((n : ℤ) - ((r + 1 : ℕ) : ℤ)).toNat
                 have hd : (d : ℤ) = (n : ℤ) - ((r + 1 : ℕ) : ℤ) := Int.toNat_of_nonneg hge
                 exact ih d (by omega) (hd.symm ▸ hwr_wt)
-            let y : V := ((A.field w)[[-((r + 1 : ℕ) : ℤ)]]) (((A.field w)[[(r + 1 : ℕ)]]) v.1)
+            let y : V := ((A.field w)[[-((r + 1 : ℕ) : ℤ)]]) (((A.field w)[[(r + 1 : ℕ)]]) v.val)
             have hy_wt : y ∈ weight (n : ℤ) := by
               have hm := hgr.ncoeff_mem (-((r + 1 : ℕ) : ℤ)) hw_wt hwr_wt
               rwa [show (1 : ℤ) + ((n : ℤ) - ((r + 1 : ℕ) : ℤ)) -
                 (-((r + 1 : ℕ) : ℤ)) - 1 = (n : ℤ) by omega] at hm
-            have hBy : B v.1 y = 0 := hv_orth ⟨y, hy_wt⟩ (hR_closed _ hwr_mem)
+            have hBy : B v.val y = 0 := hv_orth ⟨y, hy_wt⟩ (hR_closed _ hwr_mem)
             have hadj := hU.weight_one_primary_adjoint hw_wt hwL1
-              (-((r + 1 : ℕ) : ℤ)) v.1 (((A.field w)[[(r + 1 : ℕ)]]) v.1)
+              (-((r + 1 : ℕ) : ℤ)) v.val (((A.field w)[[(r + 1 : ℕ)]]) v.val)
             rw [neg_neg, hφw, map_neg, map_neg, Pi.neg_apply, LinearMap.neg_apply, map_neg,
               neg_neg] at hadj
             rw [← hadj] at hBy; exact hU.self_eq_zero_iff.mp hBy
-          have hv_mem : v.1 ∈ LinearMap.range f :=
+          have hv_mem : v.val ∈ LinearMap.range f :=
             ⟨⟨A.vacuum, (A.isVertexSubalgebra_generatedSubalgebra {w}).vacuum_mem⟩ ⊗ₜ[ℂ]
-              ⟨v.1, hvC⟩, by simp [f, heisenbergCommutantMap]⟩
-          rw [show x = u.1 + v.1 from congrArg Subtype.val hxv]
+              ⟨v.val, hvC⟩, by simp [f, heisenbergCommutantMap]⟩
+          rw [show x = u.val + v.val from congrArg Subtype.val hxv]
           exact (LinearMap.range f).add_mem huU hv_mem
       lift k to ℕ using hk; exact hind k
 
@@ -995,7 +1002,7 @@ def heisenbergCommutantEquiv (A : FormalVertexAxioms ℂ V) {ω w : V} {c : ℂ}
     (hw2 : ∀ n : ℤ, 2 ≤ n → ((A.field w)[[n]]) w = 0) (hφw : φ w = -w)
     (α : A.generatedSubalgebra {w}) (b : A.commutant (A.generatedSubalgebra {w})) :
     A.heisenbergCommutantEquiv hω hgr hU hvac hw_wt hwL1 hw0 hw1 hw2 hφw (α ⊗ₜ[ℂ] b) =
-      ((A.field α.1)[[-1]]) b.1 := by rfl
+      ((A.field α.val)[[-1]]) b.val := by rfl
 
 /-- **Full tensor-product mode compatibility** of `heisenbergCommutantEquiv` on pure tensors. -/
 theorem heisenbergCommutantEquiv_ncoeff_tmul (A : FormalVertexAxioms ℂ V) {ω w : V} {c : ℂ}
@@ -1010,26 +1017,30 @@ theorem heisenbergCommutantEquiv_ncoeff_tmul (A : FormalVertexAxioms ℂ V) {ω 
           (α ⊗ₜ[ℂ] b)))[[m]])
         (A.heisenbergCommutantEquiv hω hgr hU hvac hw_wt hwL1 hw0 hw1 hw2 hφw (β ⊗ₜ[ℂ] b')) =
       ∑ᶠ k : ℤ, A.heisenbergCommutantEquiv hω hgr hU hvac hw_wt hwL1 hw0 hw1 hw2 hφw
-        (⟨((A.field α.1)[[k]]) β.1,
-            (A.isVertexSubalgebra_generatedSubalgebra {w}).ncoeff_mem α.2 β.2 k⟩ ⊗ₜ[ℂ]
-          ⟨((A.field b.1)[[m - k - 1]]) b'.1,
-            (A.isVertexSubalgebra_commutant _).ncoeff_mem b.2 b'.2 (m - k - 1)⟩) := by
+        (⟨((A.field α.val)[[k]]) β.val,
+            (A.isVertexSubalgebra_generatedSubalgebra {w}).ncoeff_mem α.property β.property k⟩ ⊗ₜ[ℂ]
+          ⟨((A.field b.val)[[m - k - 1]]) b'.val,
+            (A.isVertexSubalgebra_commutant _).ncoeff_mem b.property b'.property (m - k - 1)⟩) := by
   let hH := A.isVertexSubalgebra_generatedSubalgebra {w}
   let hC := A.isVertexSubalgebra_commutant (A.generatedSubalgebra {w})
   simp only [heisenbergCommutantEquiv_tmul]
-  obtain ⟨K₁, hK₁⟩ := (A.field b.1).exists_forall_ncoeff_apply_eq_zero (((A.field β.1)[[-1]]) b'.1)
-  obtain ⟨K₂, hK₂⟩ := (A.field α.1).exists_forall_ncoeff_apply_eq_zero (((A.field β.1)[[-1]]) b'.1)
-  obtain ⟨K₃, hK₃⟩ := (A.field b.1).exists_forall_ncoeff_apply_eq_zero b'.1
-  obtain ⟨K₄, hK₄⟩ := (A.field α.1).exists_forall_ncoeff_apply_eq_zero β.1
+  obtain ⟨K₁, hK₁⟩ :=
+      (A.field b.val).exists_forall_ncoeff_apply_eq_zero (((A.field β.val)[[-1]]) b'.val)
+  obtain ⟨K₂, hK₂⟩ :=
+      (A.field α.val).exists_forall_ncoeff_apply_eq_zero (((A.field β.val)[[-1]]) b'.val)
+  obtain ⟨K₃, hK₃⟩ := (A.field b.val).exists_forall_ncoeff_apply_eq_zero b'.val
+  obtain ⟨K₄, hK₄⟩ := (A.field α.val).exists_forall_ncoeff_apply_eq_zero β.val
   let K : ℕ := max (max (K₁ + m.natAbs) K₂) (max (K₃ + m.natAbs) K₄)
-  rw [A.borcherds_iterate_eq_sum α.1 b.1 (((A.field β.1)[[-1]]) b'.1) (-1) m (M := K)
+  rw [A.borcherds_iterate_eq_sum α.val b.val (((A.field β.val)[[-1]]) b'.val) (-1) m (M := K)
     (fun i hi ↦ hK₁ _ (by omega)) (fun i hi ↦ hK₂ _ (by omega))]
   have hterm (i : ℕ) : (-1 : ℤ) ^ i • Ring.choose (-1 : ℤ) i •
-      (((A.field α.1)[[-1 - i]]) (((A.field b.1)[[m + i]]) (((A.field β.1)[[-1]]) b'.1)) -
+      (((A.field α.val)[[-1 - i]]) (((A.field b.val)[[m + i]]) (((A.field β.val)[[-1]]) b'.val)) -
         ((-1 : ℤ).negOnePow : ℤ) •
-          ((A.field b.1)[[m + -1 - i]]) (((A.field α.1)[[(i : ℤ)]]) (((A.field β.1)[[-1]]) b'.1))) =
-      ((A.field (((A.field α.1)[[-1 - i]]) β.1))[[-1]]) (((A.field b.1)[[m + i]]) b'.1) +
-        ((A.field (((A.field α.1)[[(i : ℤ)]]) β.1))[[-1]]) (((A.field b.1)[[m - 1 - i]]) b'.1) := by
+          ((A.field b.val)[[m +
+              -1 - i]]) (((A.field α.val)[[(i : ℤ)]]) (((A.field β.val)[[-1]]) b'.val))) =
+      ((A.field (((A.field α.val)[[-1 - i]]) β.val))[[-1]]) (((A.field b.val)[[m + i]]) b'.val) +
+        ((A.field (((A.field α.val)[[(i : ℤ)]]) β.val))[[-1]]) (((A.field b.val)[[m - 1 -
+            i]]) b'.val) := by
     have hch : (-1 : ℤ) ^ i * Ring.choose (-1 : ℤ) i = 1 := by
       rw [Ring.choose_neg, Units.smul_def, zsmul_eq_mul, Int.coe_negOnePow_natCast,
         show (1 : ℤ) + i - 1 = (i : ℕ) by omega, Ring.choose_natCast, Nat.choose_self,
@@ -1037,14 +1048,16 @@ theorem heisenbergCommutantEquiv_ncoeff_tmul (A : FormalVertexAxioms ℂ V) {ω 
       simp [← pow_add, ← two_mul, (even_two_mul i).neg_one_pow]
     rw [smul_smul, hch, one_smul, Int.negOnePow_neg, Int.negOnePow_one, Units.val_neg,
       Units.val_one, neg_one_smul, sub_neg_eq_add,
-      A.ncoeff_commutant_ncoeff_neg_one β.2 b.2 (m + i),
-      A.ncoeff_ncoeff_neg_one_of_mem_commutant hH α.2 β.2 (hC.ncoeff_mem b.2 b'.2 (m + i)) (-1 - i),
-      A.ncoeff_ncoeff_neg_one_of_mem_commutant hH α.2 β.2 b'.2 (i : ℤ),
-      A.ncoeff_commutant_ncoeff_neg_one (hH.ncoeff_mem α.2 β.2 (i : ℤ)) b.2 (m + -1 - i),
+      A.ncoeff_commutant_ncoeff_neg_one β.property b.property (m + i),
+      A.ncoeff_ncoeff_neg_one_of_mem_commutant hH α.property β.property
+          (hC.ncoeff_mem b.property b'.property (m + i)) (-1 - i),
+      A.ncoeff_ncoeff_neg_one_of_mem_commutant hH α.property β.property b'.property (i : ℤ),
+      A.ncoeff_commutant_ncoeff_neg_one (hH.ncoeff_mem α.property β.property (i : ℤ)) b.property
+          (m + -1 - i),
       show m + (-1 : ℤ) - i = m - 1 - i by omega]
   rw [sum_congr rfl (fun i _ ↦ hterm i), sum_add_distrib]; symm
   let F : ℤ → V := fun k ↦
-    ((A.field (((A.field α.1)[[k]]) β.1))[[-1]]) (((A.field b.1)[[m - k - 1]]) b'.1)
+    ((A.field (((A.field α.val)[[k]]) β.val))[[-1]]) (((A.field b.val)[[m - k - 1]]) b'.val)
   have hsupp : Function.support F ⊆ (Finset.Ico (-(K : ℤ)) (K : ℤ) : Set ℤ) := by
     intro k hk; rw [mem_coe, Finset.mem_Ico]; by_contra! h; apply hk; dsimp only [F]
     by_cases hkl : k < -(K : ℤ)

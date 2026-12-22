@@ -46,6 +46,12 @@ over feature index type $J$, linearly ordered threshold carrier $R$, and output 
   `BinaryDecisionTree.AxisAlignedTree.joinSubtrees`,
   `BinaryDecisionTree.AxisAlignedTree.replaceSubtree`: constant trees, subtree extraction,
   root-split assembly, and subtree grafting.
+
+## References
+
+* Chenxuanyin Zou, Jiayang Ren, Qiangqiang Mao, Jing Liu, Marcus Lai, et al., *A Moving-Horizon
+  Approximate Branch-and-Reduce Method for Deep Classification Trees*, arXiv:2609.38194 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

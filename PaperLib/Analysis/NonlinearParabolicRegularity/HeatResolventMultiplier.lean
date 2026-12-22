@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.NonlinearParabolicRegularity.HeatKernelHormander
 public import PaperLib.Analysis.NonlinearParabolicRegularity.HeatResolventKernel
 public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicCalderonZygmund
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -192,11 +192,12 @@ private lemma fourier_timeReflectLpST (N : ℕ) (f : Lp ℂ 2 (volume : Measure 
     have hL1 : Integrable (fun z : ST N => φ (timeReflectST N z)) (volume : Measure (ST N)) :=
       hJ_mp.integrable_comp_of_integrable φ.integrable
     have hL2 : MemLp (fun z : ST N => φ (timeReflectST N z)) 2 (volume : Measure (ST N)) :=
-      (φ.memLp 2).comp_measurePreserving hJ_mp
+      (φ.memLp 2 (by simp)).comp_measurePreserving hJ_mp
     have hclass : timeReflectLpST N (φ.toLp 2) = hL2.toLp (fun z => φ (timeReflectST N z)) := by
       apply Lp.ext
       filter_upwards [coeFn_timeReflectLpST N (φ.toLp 2),
-        hJ_mp.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp 2 volume), hL2.coeFn_toLp]
+        hJ_mp.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp (p := 2) (by simp) volume),
+        hL2.coeFn_toLp]
         with z h1 h2 h3
       exact h1.trans (h2.trans h3.symm)
     change 𝓕 (timeReflectLpST N (φ.toLp 2)) = timeReflectLpST N (𝓕 (φ.toLp 2))
@@ -204,7 +205,7 @@ private lemma fourier_timeReflectLpST (N : ℕ) (f : Lp ℂ 2 (volume : Measure 
     apply Lp.ext
     filter_upwards [hL1.coeFn_fourier_toLp hL2,
       coeFn_timeReflectLpST N ((𝓕 φ).toLp 2 volume),
-      hJ_mp.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)]
+      hJ_mp.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) (by simp) volume)]
       with ξ h1 h2 h3
     simp only [Function.comp_apply] at h3
     rw [h1, h2, h3, SchwartzMap.fourier_coe, Real.fourier_eq, Real.fourier_eq]
@@ -681,7 +682,7 @@ private lemma exists_heatResolventHessOp_lp_unit (N : ℕ) {p : ℝ≥0∞} [Fac
       (heatResolventHessOpP_adj_cancellation hB hlam hv hw) f
   let SP : Lp ℂ p (volume : Measure (ParabolicPoint (Fin N))) →L[ℝ]
       Lp ℂ p (volume : Measure (ParabolicPoint (Fin N))) :=
-    ContinuousLinearMap.strongTypeExtension TP C₀ hTp hpt.ne
+    LinearMap.strongTypeExtension TP.toLinearMap C₀ hTp
   -- Transport `SP` from `ParabolicPoint (Fin N)` to `Euc N × ℝ` and restrict to `ℝ`.
   let E_PE : Lp ℂ p (volume : Measure (ParabolicPoint (Fin N))) ≃ₗᵢ[ℝ]
       Lp ℂ p (volume : Measure (Euc N × ℝ)) :=
@@ -712,7 +713,7 @@ private lemma exists_heatResolventHessOp_lp_unit (N : ℕ) {p : ℝ≥0∞} [Fac
       refine (SP.le_opNorm _).trans ?_
       rw [LinearIsometryEquiv.norm_map]
       exact mul_le_mul_of_nonneg_right
-        (ContinuousLinearMap.norm_strongTypeExtension_le TP C₀ hTp hpt.ne) (norm_nonneg _)
+        (LinearMap.norm_strongTypeExtension_le TP.toLinearMap C₀ hTp) (norm_nonneg _)
     have h3 : ‖Complex.ofRealCLM.compLpL p volume g‖ ≤ ‖g‖ :=
       (ContinuousLinearMap.norm_compLp_le Complex.ofRealCLM g).trans
         (mul_le_of_le_one_left (norm_nonneg _) hof_le)
@@ -751,7 +752,7 @@ private lemma exists_heatResolventHessOp_lp_unit (N : ℕ) {p : ℝ≥0∞} [Fac
             ((WithLp.volume_preserving_ofLp (U := Euc N) (V := ℝ)).comp hmp_to))
       exact hmem.ae_eq h1.symm
     have hmatch_P : (SP (hfC_P_memp.toLp fC_P) : ParabolicPoint (Fin N) → ℂ) =ᵐ[volume] TP fC_P :=
-      ContinuousLinearMap.strongTypeExtension_apply_of_memLp TP C₀ hTp hpt.ne fC_P hfC_P_memp
+      LinearMap.strongTypeExtension_apply_of_memLp TP.toLinearMap C₀ hTp hpt.ne fC_P hfC_P_memp
     have hE_in : E_PE.symm (Complex.ofRealCLM.compLpL p (volume : Measure (Euc N × ℝ))
         (hfp.toLp f)) = hfC_P_memp.toLp fC_P := by
       apply Lp.ext

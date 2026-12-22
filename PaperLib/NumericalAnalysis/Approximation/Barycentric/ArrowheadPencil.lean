@@ -3,6 +3,7 @@ module
 public import PaperLib.NumericalAnalysis.Approximation.Barycentric.Evaluation
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
@@ -58,6 +59,11 @@ All public declarations below live in `namespace PaperLib.NumericalAnalysis`:
   `PaperLib.NumericalAnalysis.tendsto_sub_mul_barycentricQuot_nhdsNE`,
   `PaperLib.NumericalAnalysis.tendsto_sub_mul_barycentricPolyQuot_nhdsNE`: simple-pole residue
   quotient and deleted-neighborhood limit.
+
+## References
+
+* Toby Driscoll, Yuji Nakatsukasa, Lloyd N. Trefethen, *AAA Rational Approximation on a
+  Continuum*, arXiv:2305.03677 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

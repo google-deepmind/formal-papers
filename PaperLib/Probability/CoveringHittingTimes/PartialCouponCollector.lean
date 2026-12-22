@@ -32,8 +32,11 @@ missed coupons, and explicit `Fin 2` non-vacuity and floor-threshold witnesses.
   and its probability-measure instance.
 - `ProbabilityTheory.uniformOnSeqMeasure`, `ProbabilityTheory.uniformOnSeqMeasure_def`,
   `ProbabilityTheory.instIsProbabilityMeasureUniformOnSeqMeasure`,
-  `ProbabilityTheory.measurePreserving_prefix_uniformOnSeqMeasure`: infinite i.i.d. uniform sequence
-  measure on `ℕ → S` and prefix projection invariance.
+  `ProbabilityTheory.measurePreserving_prefix_uniformOnSeqMeasure`,
+  `ProbabilityTheory.measurePreserving_eval_uniformOnSeqMeasure`,
+  `ProbabilityTheory.iIndepFun_eval_uniformOnSeqMeasure`,
+  `ProbabilityTheory.uniformOnSeqMeasure_map_fin`: infinite i.i.d. uniform sequence measure on
+  `ℕ → S`, coordinate marginals, mutual independence, and prefix projection invariance.
 - `ProbabilityTheory.partialCoverDraws`, `ProbabilityTheory.partialCoverDraws_def`,
   `ProbabilityTheory.partialCoverDraws_zero`, `ProbabilityTheory.partialCoverDraws_one`,
   `ProbabilityTheory.lt_partialCoverDraws_iff_ncard`,
@@ -48,20 +51,26 @@ missed coupons, and explicit `Fin 2` non-vacuity and floor-threshold witnesses.
   `ProbabilityTheory.mul_harmonic_sub_lt_mul_log_add_one_add_eulerMascheroni`: exact harmonic
   expectation formulas and strict Euler--Mascheroni logarithmic bounds.
 - `ProbabilityTheory.uniformOnSampleMeasure_disjoint_range`,
+  `ProbabilityTheory.uniformOnSeqMeasure_forall_lt_not_mem`,
+  `ProbabilityTheory.uniformOnSeqMeasure_forall_lt_not_mem_real`,
   `ProbabilityTheory.uniformOnSampleMeasure_card_image_lt_le_choose_mul_prod`,
   `ProbabilityTheory.uniformOnSampleMeasure_card_image_lt_le_exp_harmonic`,
   `ProbabilityTheory.uniformOnSampleMeasure_card_image_lt_le_exp_div`,
   `ProbabilityTheory.uniformOnSampleMeasure_card_image_lt_le_rpow`,
   `ProbabilityTheory.uniformOnSeqMeasure_partialCoverDraws_gt_ceil_le`,
-  `ProbabilityTheory.uniformOnSeqMeasure_partialCoverDraws_gt_add_one_le`: subset avoidance formula
+  `ProbabilityTheory.uniformOnSeqMeasure_partialCoverDraws_gt_add_one_le`: subset avoidance formulas
   and union-bound, harmonic-exponential, and power-law upper tail inequalities.
 - `ProbabilityTheory.integral_missedCoupons_eq`,
   `ProbabilityTheory.variance_missedCoupons_le`,
   `ProbabilityTheory.chebyshev_card_image_lt_ge`,
   `ProbabilityTheory.uniformOnSampleMeasure_fin2_card_image_lt_two`,
-  `ProbabilityTheory.exists_partialCouponCollector_nontrivial_witness`,
   `ProbabilityTheory.exists_partialCouponCollector_floor_tail_gap`: missed-coupon mean/variance
-  bounds, Chebyshev lower tail bound, exact `Fin 2` formula, and `Fin 2` witnesses.
+  bounds, Chebyshev lower tail bound, exact `Fin 2` formula, and `Fin 2` sharpness witness.
+
+## References
+
+* Sameera Bharadwaja H., Chandra R. Murthy, *A Probably Approximately Correct Analysis of Group
+  Testing Algorithms*, arXiv:2412.00466 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,10 +134,38 @@ theorem measurePreserving_prefix_uniformOnSeqMeasure (r : ℕ) {S : Type*} [Fini
     [MeasurableSpace S] :
     MeasurePreserving (fun (ω : ℕ → S) (i : Fin r) ↦ ω i) (uniformOnSeqMeasure S)
       (uniformOnSampleMeasure r S) where
-  measurable := Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+  measurable := Measurable.of_eval fun i ↦ measurable_pi_apply i.val
   map_eq := by
     rw [uniformOnSeqMeasure_def, uniformOnSampleMeasure_def,
       Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective, Measure.infinitePi_eq_pi]
+
+/-- Every coordinate projection `Function.eval n` is measure-preserving from
+`uniformOnSeqMeasure S` to `uniformOn (Set.univ : Set S)`. -/
+theorem measurePreserving_eval_uniformOnSeqMeasure (S : Type*) [Finite S] [Nonempty S]
+    [MeasurableSpace S] (n : ℕ) :
+    MeasurePreserving (Function.eval n) (uniformOnSeqMeasure S)
+      (uniformOn (Set.univ : Set S)) where
+  measurable := measurable_pi_apply n
+  map_eq := by
+    rw [uniformOnSeqMeasure_def]
+    exact (measurePreserving_eval_infinitePi _ n).map_eq
+
+/-- The coordinate projections `fun n ω ↦ ω n` are mutually independent under
+`uniformOnSeqMeasure S`. -/
+theorem iIndepFun_eval_uniformOnSeqMeasure (S : Type*) [Finite S] [Nonempty S]
+    [MeasurableSpace S] :
+    iIndepFun (fun (n : ℕ) (ω : ℕ → S) ↦ ω n) (uniformOnSeqMeasure S) := by
+  rw [uniformOnSeqMeasure_def]
+  exact iIndepFun_infinitePi (X := fun (_ : ℕ) (x : S) ↦ x) fun _ ↦ measurable_id
+
+/-- Pushing `uniformOnSeqMeasure S` forward to the first `r` coordinates yields the uniform
+measure `uniformOn (Set.univ : Set (Fin r → S))`. -/
+theorem uniformOnSeqMeasure_map_fin (r : ℕ) (S : Type*) [Finite S] [Nonempty S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] :
+    (uniformOnSeqMeasure S).map (fun (ω : ℕ → S) (j : Fin r) ↦ ω j) =
+      uniformOn (Set.univ : Set (Fin r → S)) :=
+  (measurePreserving_prefix_uniformOnSeqMeasure r).map_eq.trans
+    (uniformOnSampleMeasure_eq_uniformOn_univ r S)
 
 end UniformMeasures
 
@@ -154,7 +191,7 @@ private lemma finset_image_prefix_eq_range {S : Type*} [DecidableEq S] (ω : ℕ
     Finset.univ.image (fun j : Fin r ↦ ω j) = Finset.image ω (Finset.range r) := by
   ext y
   simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_range]
-  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, j.2, hj⟩, fun ⟨j, hjr, hj⟩ ↦ ⟨⟨j, hjr⟩, hj⟩⟩
+  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, j.isLt, hj⟩, fun ⟨j, hjr, hj⟩ ↦ ⟨⟨j, hjr⟩, hj⟩⟩
 
 /-- Number of draws needed for a trajectory `ω : ℕ → S` to collect at least `m` distinct elements
 of `S`, valued in `WithTop ℕ`. -/
@@ -234,7 +271,7 @@ theorem measurable_partialCoverDraws {S : Type*} [MeasurableSpace S] [Measurable
         ← lt_partialCoverDraws_iff, finset_image_prefix_eq_range]
     rw [hpre]
     exact ((measurableSet_finite_pi r _).preimage
-      (Measurable.of_eval fun j ↦ measurable_pi_apply j.1)).compl
+      (Measurable.of_eval fun j ↦ measurable_pi_apply j.val)).compl
 
 /-- The probability under `uniformOnSeqMeasure S` that `partialCoverDraws m ω > r` equals the
 probability under `uniformOnSampleMeasure r S` that the `r`-sample image has cardinality `< m`. -/
@@ -598,6 +635,40 @@ theorem uniformOnSampleMeasure_disjoint_range {S : Type*} [Fintype S] [Nonempty 
   have hw0 : (Fintype.card S : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   congr 1; field_simp
 
+/-- Extended-real joint avoidance probability under `uniformOnSeqMeasure S`: the probability that
+none of the first `T` draws falls in `A : Finset S` equals
+`(uniformOn Set.univ (A : Set S)ᶜ) ^ T`. -/
+theorem uniformOnSeqMeasure_forall_lt_not_mem (S : Type*) [Finite S] [Nonempty S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] (A : Finset S) (T : ℕ) :
+    uniformOnSeqMeasure S {ω : ℕ → S | ∀ j < T, ω j ∉ A} =
+      (uniformOn (Set.univ : Set S) (A : Set S)ᶜ) ^ T := by
+  have hset : {ω : ℕ → S | ∀ j < T, ω j ∉ A} =
+      ((Finset.range T : Set ℕ).pi fun _ ↦ (A : Set S)ᶜ) := by
+    ext ω; simp
+  rw [hset, uniformOnSeqMeasure_def, Measure.infinitePi_pi]
+  · simp
+  · intro _ _
+    exact (Set.toFinite (A : Set S)).measurableSet.compl
+
+/-- Real-valued joint avoidance probability under `uniformOnSeqMeasure S`: for any `A : Finset S`
+and `T : ℕ`, the probability that none of the first `T` draws lands in `A` equals
+`(1 - (A.card : ℝ) / (Fintype.card S : ℝ)) ^ T`. -/
+theorem uniformOnSeqMeasure_forall_lt_not_mem_real {S : Type*} [Fintype S] [Nonempty S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] (A : Finset S) (T : ℕ) :
+    (uniformOnSeqMeasure S).real {ω : ℕ → S | ∀ j < T, ω j ∉ A} =
+      (1 - (A.card : ℝ) / (Fintype.card S : ℝ)) ^ T := by
+  have hpre : {ω : ℕ → S | ∀ j < T, ω j ∉ A} =
+      (fun (ω : ℕ → S) (j : Fin T) ↦ ω j) ⁻¹'
+        {ω' : Fin T → S | Disjoint (A : Set S) (Set.range ω')} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.disjoint_left, Finset.mem_coe,
+      Set.mem_range, not_exists]
+    exact ⟨fun h x hx j hj ↦ h j.val j.isLt (hj ▸ hx),
+      fun h j hj hjA ↦ h hjA ⟨j, hj⟩ rfl⟩
+  rw [hpre, (measurePreserving_prefix_uniformOnSeqMeasure T).measureReal_preimage
+    (measurableSet_finite_pi T _).nullMeasurableSet,
+    uniformOnSampleMeasure_disjoint_range T A]
+
 private lemma prod_range_one_sub_div {w q : ℕ} (hq : q ≤ w) :
     ∏ i ∈ Finset.range q, (1 - (1 : ℝ) / ((w - i : ℕ) : ℝ)) = 1 - (q : ℝ) / (w : ℝ) := by
   induction q with
@@ -704,7 +775,7 @@ theorem uniformOnSampleMeasure_card_image_lt_le_exp_harmonic {S : Type*} [Fintyp
         ≤ (Real.exp (-((1 : ℝ) / ((w - i : ℕ) : ℝ)))) ^ r :=
           pow_le_pow_left₀ (hterm_nn i hi) (Real.one_sub_le_exp_neg _) r
       _ = Real.exp (-(r : ℝ) / ((w - i : ℕ) : ℝ)) := by
-          rw [← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_natCast_mul]; congr 1; ring
   refine hprod.trans_eq ?_
   rw [← Real.exp_sum]
   congr 1
@@ -735,7 +806,7 @@ theorem uniformOnSampleMeasure_card_image_lt_le_exp_div {S : Type*} [Fintype S] 
   calc (1 - (g + 1 : ℝ) / (w : ℝ)) ^ r
       ≤ (Real.exp (-((g + 1 : ℝ) / (w : ℝ)))) ^ r :=
         pow_le_pow_left₀ hsub (Real.one_sub_le_exp_neg _) r
-    _ = Real.exp (-(r : ℝ) * (g + 1 : ℝ) / (w : ℝ)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp (-(r : ℝ) * (g + 1 : ℝ) / (w : ℝ)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma pow_div_exp_le_factorial (n : ℕ) :
     ((n + 1 : ℕ) : ℝ) ^ (n + 1) / Real.exp n ≤ ((n + 1).factorial : ℝ) := by
@@ -749,7 +820,7 @@ private lemma pow_div_exp_le_factorial (n : ℕ) :
       calc (1 + ((n + 1 : ℕ) : ℝ)⁻¹) ^ (n + 1)
           ≤ (Real.exp (((n + 1 : ℕ) : ℝ)⁻¹)) ^ (n + 1) :=
             pow_le_pow_left₀ (by positivity) h1 (n + 1)
-        _ = Real.exp 1 := by rw [← Real.exp_nat_mul]; congr 1; field_simp
+        _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; congr 1; field_simp
     have hid : ((n + 2 : ℕ) : ℝ) ^ (n + 2) / Real.exp (n + 1 : ℕ) =
         ((n + 2 : ℕ) : ℝ) * (((1 + ((n + 1 : ℕ) : ℝ)⁻¹) ^ (n + 1)) / Real.exp 1) *
           (((n + 1 : ℕ) : ℝ) ^ (n + 1) / Real.exp n) := by
@@ -1189,9 +1260,9 @@ private lemma eulerMascheroniConstant_lt_harmonic_sub_log_half (k : ℕ) :
   refine lt_of_le_of_lt ?_ (eulerMascheroniSeqMid_strictAnti (Nat.lt_succ_self k))
   exact eulerMascheroniSeqMid_strictAnti.antitone.le_of_tendsto htend (k + 1)
 
-/-- Concrete `Fin 2` witness demonstrating the strict expectation gap and tail-bound satisfaction
+/- Concrete `Fin 2` witness demonstrating the strict expectation gap and tail-bound satisfaction
 at `r = 6` draws (`χ = 2`, `g = 0`). -/
-theorem exists_partialCouponCollector_nontrivial_witness :
+example :
     let χ : ℝ := 2
     1 < χ ∧
       (2 : ℝ) * (Real.log 2 + Real.eulerMascheroniConstant) <

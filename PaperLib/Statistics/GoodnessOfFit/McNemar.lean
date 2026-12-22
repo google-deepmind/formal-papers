@@ -58,6 +58,8 @@ the exact two-sided McNemar paired binomial test on discordant cell counts `(b, 
 - A. Agresti, *Categorical Data Analysis*, 2nd ed., Wiley, 2002, doi:10.1002/0471249688.
 - E. L. Lehmann and J. P. Romano, *Testing Statistical Hypotheses*, 3rd ed., Springer, 2005,
   doi:10.1007/0-387-27605-x, Zbl 1076.62018.
+* Rodrigo Mendoza-Smith, *Geometric Measurements of the Axiom of Choice in Neural Proof
+  Embeddings*, arXiv:2606.28572 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -35,6 +35,11 @@ For an abstract simplicial complex `K` on an arbitrary vertex type `ι`, this mo
   edge-path classes and continuous path-homotopy classes between realized vertices.
 * `AbstractSimplicialComplex.edgePathGroupMulEquivFundamentalGroup`: canonical group isomorphism
   `K.EdgePathGroup v₀ ≃* FundamentalGroup (Realization K) (vertex K v₀)`.
+
+## References
+
+* Mike Krebs, Maya Sankar, *Abelian groups without 3-chromatic Cayley graphs*, arXiv:2410.11028
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +66,7 @@ private theorem continuous_standardSimplex_lineMap {σ : Finset ι} (a b : Stand
   apply continuous_induced_rng.mpr
   apply continuous_pi
   intro w
-  have hc : Continuous (fun t : unitInterval ↦ (1 - (t : ℝ)) * a.1 w + (t : ℝ) * b.1 w) := by
+  have hc : Continuous (fun t : unitInterval ↦ (1 - (t : ℝ)) * a.val w + (t : ℝ) * b.val w) := by
     fun_prop
   exact hc.congr fun t ↦ by
     simp [StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module]
@@ -72,8 +77,10 @@ variable {K} in
 def edgeSegmentPath {u v : ι} (h : K.IsEdge u v) : Path (vertex K u) (vertex K v) :=
   let h' := K.isEdge_iff.mp h
   let σ : Face K := ⟨h'.choose, h'.choose_spec.1⟩
-  let a : StandardSimplex σ.1 := ⟨Finsupp.single u 1, mem_standardSimplex_single h'.choose_spec.2.1⟩
-  let b : StandardSimplex σ.1 := ⟨Finsupp.single v 1, mem_standardSimplex_single h'.choose_spec.2.2⟩
+  let a : StandardSimplex σ.val :=
+    ⟨Finsupp.single u 1, mem_standardSimplex_single h'.choose_spec.2.1⟩
+  let b : StandardSimplex σ.val :=
+    ⟨Finsupp.single v 1, mem_standardSimplex_single h'.choose_spec.2.2⟩
   { toFun := fun t ↦ faceInclusion K σ (StandardSimplex.lineMap a b t)
     continuous_toFun :=
       (continuous_faceInclusion K σ).comp (continuous_standardSimplex_lineMap a b)
@@ -88,7 +95,7 @@ theorem edgeSegmentPath_val {u v : ι} (h : K.IsEdge u v) (t : unitInterval) :
 
 private theorem edgeSegmentPath_support_subset {u v : ι} (h : K.IsEdge u v)
     (t : unitInterval) {σ : Finset ι} (hu : u ∈ σ) (hv : v ∈ σ) :
-    (edgeSegmentPath h t).1.support ⊆ σ := by
+    (edgeSegmentPath h t).val.support ⊆ σ := by
   intro z hz
   rw [Finsupp.mem_support_iff] at hz
   by_contra hnot
@@ -111,9 +118,9 @@ private theorem edgeSegmentPath_triangle_homotopic {a b c : ι} (hab : K.IsEdge 
     ((edgeSegmentPath hab).trans (edgeSegmentPath hbc)).Homotopic (edgeSegmentPath hac) := by
   obtain ⟨σ₀, hσ₀, ha, hb, hc⟩ := K.isTriangle_iff.mp ht
   let σ : Face K := ⟨σ₀, hσ₀⟩
-  let ea : StandardSimplex σ.1 := ⟨Finsupp.single a 1, mem_standardSimplex_single ha⟩
-  let eb : StandardSimplex σ.1 := ⟨Finsupp.single b 1, mem_standardSimplex_single hb⟩
-  let ec : StandardSimplex σ.1 := ⟨Finsupp.single c 1, mem_standardSimplex_single hc⟩
+  let ea : StandardSimplex σ.val := ⟨Finsupp.single a 1, mem_standardSimplex_single ha⟩
+  let eb : StandardSimplex σ.val := ⟨Finsupp.single b 1, mem_standardSimplex_single hb⟩
+  let ec : StandardSimplex σ.val := ⟨Finsupp.single c 1, mem_standardSimplex_single hc⟩
   let p₁ : Path ea ec :=
     (Path.mk ⟨StandardSimplex.lineMap ea eb, continuous_standardSimplex_lineMap ea eb⟩
       (by simp) (by simp) : Path ea eb).trans
@@ -122,20 +129,20 @@ private theorem edgeSegmentPath_triangle_homotopic {a b c : ι} (hab : K.IsEdge 
   let p₂ : Path ea ec :=
     Path.mk ⟨StandardSimplex.lineMap ea ec, continuous_standardSimplex_lineMap ea ec⟩
       (by simp) (by simp)
-  let sq : unitInterval × unitInterval → StandardSimplex σ.1 :=
+  let sq : unitInterval × unitInterval → StandardSimplex σ.val :=
     fun st ↦ StandardSimplex.lineMap (p₁ st.2) (p₂ st.2) st.1
   have hsq_cont : Continuous sq := by
     apply continuous_induced_rng.mpr
     apply continuous_pi
     intro w
-    have hproj : Continuous (fun y : StandardSimplex σ.1 ↦ y.1 w) :=
+    have hproj : Continuous (fun y : StandardSimplex σ.val ↦ y.val w) :=
       (continuous_apply w).comp continuous_induced_dom
-    have hp₁ : Continuous (fun st : unitInterval × unitInterval ↦ (p₁ st.2).1 w) :=
+    have hp₁ : Continuous (fun st : unitInterval × unitInterval ↦ (p₁ st.2).val w) :=
       hproj.comp (p₁.continuous.comp continuous_snd)
-    have hp₂ : Continuous (fun st : unitInterval × unitInterval ↦ (p₂ st.2).1 w) :=
+    have hp₂ : Continuous (fun st : unitInterval × unitInterval ↦ (p₂ st.2).val w) :=
       hproj.comp (p₂.continuous.comp continuous_snd)
     have hlin : Continuous (fun st : unitInterval × unitInterval ↦
-        (1 - (st.1 : ℝ)) * (p₁ st.2).1 w + (st.1 : ℝ) * (p₂ st.2).1 w) := by
+        (1 - (st.1 : ℝ)) * (p₁ st.2).val w + (st.1 : ℝ) * (p₂ st.2).val w) := by
       fun_prop
     exact hlin.congr fun st ↦ by simp [sq, AffineMap.lineMap_apply_module]
   refine Path.homotopic_of_continuous_square (fun st ↦ faceInclusion K σ (sq st))
@@ -250,7 +257,7 @@ private theorem mem_openStarRealization_pickVertex (x : Realization K) :
   (K.exists_mem_openStarRealization x).choose_spec
 
 private theorem pickVertex_mem_support (x : Realization K) :
-    pickVertex K x ∈ x.1.support :=
+    pickVertex K x ∈ x.val.support :=
   (K.mem_openStarRealization_iff_mem_support).mp (mem_openStarRealization_pickVertex K x)
 
 @[simp]
@@ -261,13 +268,13 @@ private theorem pickVertex_vertex (u : ι) : pickVertex K (vertex K u) = u := by
 
 private theorem isEdge_pickVertex_of_mem_openStar (x : Realization K) {w : ι}
     (hx : x ∈ K.openStarRealization w) : K.IsEdge (pickVertex K x) w :=
-  K.isEdge_iff.mpr ⟨x.1.support, support_mem K x, pickVertex_mem_support K x,
+  K.isEdge_iff.mpr ⟨x.val.support, support_mem K x, pickVertex_mem_support K x,
     (K.mem_openStarRealization_iff_mem_support).mp hx⟩
 
 private theorem isTriangle_pickVertex_of_mem_openStar (x : Realization K) {w₁ w₂ : ι}
     (hx₁ : x ∈ K.openStarRealization w₁) (hx₂ : x ∈ K.openStarRealization w₂) :
     K.IsTriangle (pickVertex K x) w₁ w₂ :=
-  K.isTriangle_iff.mpr ⟨x.1.support, support_mem K x, pickVertex_mem_support K x,
+  K.isTriangle_iff.mpr ⟨x.val.support, support_mem K x, pickVertex_mem_support K x,
     (K.mem_openStarRealization_iff_mem_support).mp hx₁,
     (K.mem_openStarRealization_iff_mem_support).mp hx₂⟩
 
@@ -785,7 +792,7 @@ private theorem trans_openStar_left {u v w z : ι} (p : Path (vertex K u) (verte
       field_simp
     have h2 : ((m : ℝ) + 1) / (M : ℝ) ≤ 1 := (div_le_one hMpos).mpr hm_le
     linarith
-  let s : unitInterval := ⟨2 * (t : ℝ), ⟨mul_nonneg zero_le_two t.2.1, h2t_le⟩⟩
+  let s : unitInterval := ⟨2 * (t : ℝ), ⟨mul_nonneg zero_le_two t.property.1, h2t_le⟩⟩
   rw [Path.trans_apply_of_eq_two_mul p q s rfl]
   apply hw s
   · change (gridPt M m hm.le : ℝ) ≤ 2 * (t : ℝ)
@@ -820,7 +827,7 @@ private theorem trans_openStar_right {u v w z : ι} (p : Path (vertex K u) (vert
       field_simp
     have h2 : (0 : ℝ) ≤ (j : ℝ) / (M : ℝ) := by positivity
     linarith
-  let s : unitInterval := ⟨2 * (t : ℝ) - 1, ⟨by linarith, by linarith [t.2.2]⟩⟩
+  let s : unitInterval := ⟨2 * (t : ℝ) - 1, ⟨by linarith, by linarith [t.property.2]⟩⟩
   rw [Path.trans_apply_of_eq_two_mul_sub_one p q s rfl]
   apply hw s
   · change (gridPt M j hj.le : ℝ) ≤ 2 * (t : ℝ) - 1
@@ -999,7 +1006,7 @@ private theorem homotopicQuotientToEdgePathClass_ofEdge {u v : ι} (h : K.IsEdge
     intro t hhi
     rw [K.mem_openStarRealization]
     have hthalf : (t : ℝ) ≤ 1 / 2 := by simpa [coe_gridPt_of_pos two_pos] using hhi
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
     by_cases huv : v = u
     · subst huv
       have hval : (γ t : ι →₀ ℝ) v = 1 := by simp [γ]
@@ -1103,12 +1110,12 @@ private theorem left_inv_edgePathClass {u v : ι} (x : K.EdgePathClass u v) :
 /-! ### Closed-star radial contraction and `Φ ∘ Ψ = id` -/
 
 private theorem closedStar_paths_homotopic (w : ι) {a b : Realization K} (p q : Path a b)
-    (hp : ∀ t, ∃ σ ∈ K, (p t).1.support ⊆ σ ∧ w ∈ σ)
-    (hq : ∀ t, ∃ σ ∈ K, (q t).1.support ⊆ σ ∧ w ∈ σ) :
+    (hp : ∀ t, ∃ σ ∈ K, (p t).val.support ⊆ σ ∧ w ∈ σ)
+    (hq : ∀ t, ∃ σ ∈ K, (q t).val.support ⊆ σ ∧ w ∈ σ) :
     p.Homotopic q := by
   let L : PreAbstractSimplicialComplex ι :=
     PreAbstractSimplicialComplex.closedStar K.toPreAbstractSimplicialComplex {w}
-  let S : Set (Realization K) := {x : Realization K | x.1.support ∈ L}
+  let S : Set (Realization K) := {x : Realization K | x.val.support ∈ L}
   have hmem_p : ∀ t, p t ∈ S := by
     intro t
     obtain ⟨σ, hσ, hsub, hw⟩ := hp t
@@ -1125,14 +1132,14 @@ private theorem closedStar_paths_homotopic (w : ι) {a b : Realization K} (p q :
       (Finset.nonempty_of_ne_empty (by simp))
   let F : ContinuousMap.Homotopy (ContinuousMap.subtypeVal S)
       (ContinuousMap.const S (vertex K w)) :=
-    { toFun := fun sx ↦ ⟨(1 - (sx.1 : ℝ)) • sx.2.1.1 + (sx.1 : ℝ) • Finsupp.single w 1, by
-        have hxS : sx.2.1.1.support ∪ {w} ∈ K :=
-          (PreAbstractSimplicialComplex.mem_closedStar.mp sx.2.2).2
-        have hins : insert w sx.2.1.1.support ∈ K := by
+    { toFun := fun sx ↦ ⟨(1 - (sx.1 : ℝ)) • sx.2.val.val + (sx.1 : ℝ) • Finsupp.single w 1, by
+        have hxS : sx.2.val.val.support ∪ {w} ∈ K :=
+          (PreAbstractSimplicialComplex.mem_closedStar.mp sx.2.property).2
+        have hins : insert w sx.2.val.val.support ∈ K := by
           simpa only [Finset.union_singleton] using hxS
-        exact mem_realization_iff.mpr ⟨insert w sx.2.1.1.support, hins,
+        exact mem_realization_iff.mpr ⟨insert w sx.2.val.val.support, hins,
           StandardSimplex.smul_add_single_mem
-            ⟨sx.2.1.1, by simpa only [carrier_val] using mem_convexHull_carrier K sx.2.1⟩
+            ⟨sx.2.val.val, by simpa only [carrier_val] using mem_convexHull_carrier K sx.2.val⟩
             w sx.1⟩⟩
       continuous_toFun := by
         apply (continuous_prod_subtype_iff_faceInclusion
@@ -1142,16 +1149,16 @@ private theorem closedStar_paths_homotopic (w : ι) {a b : Realization K} (p q :
           have h1 := (PreAbstractSimplicialComplex.mem_closedStar.mp hσ).2
           simpa only [Finset.union_singleton, mem_toPreAbstractSimplicialComplex] using h1
         let g : unitInterval × StandardSimplex σ → StandardSimplex (insert w σ) :=
-          fun sx ↦ ⟨(1 - (sx.1 : ℝ)) • sx.2.1 + (sx.1 : ℝ) • Finsupp.single w 1,
+          fun sx ↦ ⟨(1 - (sx.1 : ℝ)) • sx.2.val + (sx.1 : ℝ) • Finsupp.single w 1,
             sx.2.smul_add_single_mem w sx.1⟩
         have hg : Continuous g := by
           apply continuous_induced_rng.mpr
           apply continuous_pi
           intro z
-          have hx : Continuous (fun y : StandardSimplex σ ↦ y.1 z) :=
+          have hx : Continuous (fun y : StandardSimplex σ ↦ y.val z) :=
             (continuous_apply z).comp continuous_induced_dom
           have hh : Continuous (fun sx : unitInterval × StandardSimplex σ ↦
-              (1 - (sx.1 : ℝ)) * sx.2.1 z + (sx.1 : ℝ) * (Finsupp.single w 1 z)) := by
+              (1 - (sx.1 : ℝ)) * sx.2.val z + (sx.1 : ℝ) * (Finsupp.single w 1 z)) := by
             fun_prop
           exact hh.congr fun sx ↦ by simp [g, Finsupp.single_apply]
         exact ((continuous_faceInclusion K ⟨insert w σ, hins⟩).comp hg).congr fun sx ↦
@@ -1179,10 +1186,10 @@ private theorem closedStar_paths_homotopic (w : ι) {a b : Realization K} (p q :
   exact Path.Homotopic.trans_right_cancel (hpF.trans hqF.symm)
 
 private def rungPath (x : Realization K) : Path x (vertex K (pickVertex K x)) :=
-  let σ : Face K := ⟨x.1.support, support_mem K x⟩
-  let a : StandardSimplex σ.1 :=
-    ⟨x.1, by simpa only [carrier_val] using mem_convexHull_carrier K x⟩
-  let b : StandardSimplex σ.1 :=
+  let σ : Face K := ⟨x.val.support, support_mem K x⟩
+  let a : StandardSimplex σ.val :=
+    ⟨x.val, by simpa only [carrier_val] using mem_convexHull_carrier K x⟩
+  let b : StandardSimplex σ.val :=
     ⟨Finsupp.single (pickVertex K x) 1, mem_standardSimplex_single (pickVertex_mem_support K x)⟩
   { toFun := fun t ↦ faceInclusion K σ (StandardSimplex.lineMap a b t)
     continuous_toFun :=
@@ -1192,15 +1199,15 @@ private def rungPath (x : Realization K) : Path x (vertex K (pickVertex K x)) :=
 
 private theorem rungPath_val (x : Realization K) (t : unitInterval) :
     (rungPath K x t : ι →₀ ℝ) =
-      (1 - (t : ℝ)) • x.1 + (t : ℝ) • Finsupp.single (pickVertex K x) 1 := by
+      (1 - (t : ℝ)) • x.val + (t : ℝ) • Finsupp.single (pickVertex K x) 1 := by
   simp [rungPath, AffineMap.lineMap_apply_module]
 
 private theorem rungPath_support_subset (x : Realization K) (t : unitInterval) :
-    (rungPath K x t).1.support ⊆ x.1.support := by
+    (rungPath K x t).val.support ⊆ x.val.support := by
   intro z hz
   rw [Finsupp.mem_support_iff] at hz
   by_contra hzx
-  have hx0 : x.1 z = 0 := Finsupp.notMem_support_iff.mp hzx
+  have hx0 : x.val z = 0 := Finsupp.notMem_support_iff.mp hzx
   have hne : pickVertex K x ≠ z := fun h ↦ hzx (h ▸ pickVertex_mem_support K x)
   apply hz
   simp [rungPath_val, hx0, hne]
@@ -1248,31 +1255,31 @@ private theorem right_inv_homotopicQuotient {u v : ι}
         · intro t
           rw [Path.trans_apply]
           split_ifs with ht
-          · let s := seg ⟨2 * (t : ℝ), ⟨mul_nonneg zero_le_two t.2.1, by linarith⟩⟩
-            have hs_w : w ∈ s.1.support := by
+          · let s := seg ⟨2 * (t : ℝ), ⟨mul_nonneg zero_le_two t.property.1, by linarith⟩⟩
+            have hs_w : w ∈ s.val.support := by
               rw [← K.mem_openStarRealization_iff_mem_support]
               have hs_mem : s ∈ range seg := mem_range_self _
               rw [Path.range_subpath_of_le _ _ _ hle] at hs_mem
               obtain ⟨r, hr, hsr⟩ := hs_mem
               exact hsr ▸ hw r hr.1 hr.2
-            exact ⟨s.1.support, support_mem K s, Subset.rfl, hs_w⟩
-          · exact ⟨(γ (gridPt N (m + 1) hm)).1.support, support_mem K _,
+            exact ⟨s.val.support, support_mem K s, Subset.rfl, hs_w⟩
+          · exact ⟨(γ (gridPt N (m + 1) hm)).val.support, support_mem K _,
               rungPath_support_subset K _ _,
               (K.mem_openStarRealization_iff_mem_support).mp hxm1⟩
         · intro t
           rw [Path.trans_apply]
           split_ifs with ht
-          · exact ⟨(γ (gridPt N m hm'.le)).1.support, support_mem K _,
+          · exact ⟨(γ (gridPt N m hm'.le)).val.support, support_mem K _,
               rungPath_support_subset K _ _,
               (K.mem_openStarRealization_iff_mem_support).mp hxm⟩
           · rw [Path.trans_apply]
             split_ifs with ht2
-            · exact ⟨(γ (gridPt N m hm'.le)).1.support, support_mem K _,
+            · exact ⟨(γ (gridPt N m hm'.le)).val.support, support_mem K _,
                 edgeSegmentPath_support_subset K e₁ _
                   (pickVertex_mem_support K _)
                   ((K.mem_openStarRealization_iff_mem_support).mp hxm),
                 (K.mem_openStarRealization_iff_mem_support).mp hxm⟩
-            · exact ⟨(γ (gridPt N (m + 1) hm)).1.support, support_mem K _,
+            · exact ⟨(γ (gridPt N (m + 1) hm)).val.support, support_mem K _,
                 edgeSegmentPath_support_subset K e₂ _
                   ((K.mem_openStarRealization_iff_mem_support).mp hxm1)
                   (pickVertex_mem_support K _),

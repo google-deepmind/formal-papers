@@ -551,13 +551,13 @@ the subtype $V$. -/
 def IsInvariantMap.restrictPreimage {G X Y : Type*} [SMul G X] {π : X → Y}
     (hinv : IsInvariantMap G π) (V : Set Y)
     (x : (hinv.isInvariantSet_preimage V).toSubMulAction) : V :=
-  ⟨π x.1, x.2⟩
+  ⟨π x.val, x.property⟩
 
 /-- Explicit function-level unfolding of `PaperLib.MulAction.IsInvariantMap.restrictPreimage`. -/
 lemma IsInvariantMap.restrictPreimage_def {G X Y : Type*} [SMul G X] {π : X → Y}
     (hinv : IsInvariantMap G π) (V : Set Y) :
     hinv.restrictPreimage V =
-      fun x : (hinv.isInvariantSet_preimage V).toSubMulAction ↦ ⟨π x.1, x.2⟩ :=
+      fun x : (hinv.isInvariantSet_preimage V).toSubMulAction ↦ ⟨π x.val, x.property⟩ :=
   rfl
 
 /-- Underlying value in $Y$ of `PaperLib.MulAction.IsInvariantMap.restrictPreimage`. -/
@@ -565,7 +565,7 @@ lemma IsInvariantMap.restrictPreimage_def {G X Y : Type*} [SMul G X] {π : X →
 lemma IsInvariantMap.coe_restrictPreimage {G X Y : Type*} [SMul G X] {π : X → Y}
     (hinv : IsInvariantMap G π) (V : Set Y)
     (x : (hinv.isInvariantSet_preimage V).toSubMulAction) :
-    (hinv.restrictPreimage V x : Y) = π x.1 :=
+    (hinv.restrictPreimage V x : Y) = π x.val :=
   rfl
 
 /-- For any $G$-invariant map $\pi : X \to Y$ and subset $V \subseteq Y$, the restricted map
@@ -583,7 +583,7 @@ lemma IsInvariantMap.continuous_restrictPreimage {G X Y : Type*} [SMul G X]
     [TopologicalSpace X] [TopologicalSpace Y] {π : X → Y}
     (hinv : IsInvariantMap G π) (V : Set Y) (hcont : Continuous π) :
     Continuous (hinv.restrictPreimage V) :=
-  (hcont.comp continuous_subtype_val).subtype_mk fun x ↦ x.2
+  (hcont.comp continuous_subtypeVal).subtype_mk fun x ↦ x.property
 
 /-- If $\pi : X \to Y$ is surjective and $G$-invariant, then its target restriction
 `hinv.restrictPreimage V` is surjective onto $V$ for every subset $V \subseteq Y$. -/
@@ -692,8 +692,8 @@ theorem IsGoodQuotient.restrictPreimage_of_t1Space {G X Y : Type*} [Group G] [Mu
       ext ⟨y, hy⟩
       constructor
       · rintro ⟨u, hu, huv⟩
-        have hy_eq : π u.1 = y := congrArg Subtype.val huv
-        exact ⟨u.1, subset_closure ⟨u, hu, rfl⟩, hy_eq⟩
+        have hy_eq : π u.val = y := congrArg Subtype.val huv
+        exact ⟨u.val, subset_closure ⟨u, hu, rfl⟩, hy_eq⟩
       · rintro ⟨z, hz, rfl⟩
         have hzU : z ∈ U := (hπ.isInvariantMap.isInvariantSet_preimage V).mem_toSubMulAction.mpr hy
         have hzW : (⟨z, hzU⟩ : U) ∈ W := by
@@ -701,14 +701,14 @@ theorem IsGoodQuotient.restrictPreimage_of_t1Space {G X Y : Type*} [Group G] [Mu
           exact hz
         exact ⟨⟨z, hzU⟩, hzW, rfl⟩
     rw [himg_eq]
-    exact (hπ.isClosed_image isClosed_closure hS_inv).preimage continuous_subtype_val
+    exact (hπ.isClosed_image isClosed_closure hS_inv).preimage continuous_subtypeVal
   · refine Set.disjoint_left.mpr fun v hv₁ hv₂ ↦ ?_
     obtain ⟨u₁, hu₁, huv₁⟩ := hv₁
     obtain ⟨u₂, hu₂, huv₂⟩ := hv₂
-    let y : Y := v.1
-    have hyV : y ∈ V := v.2
-    have hu₁_y : π u₁.1 = y := congrArg Subtype.val huv₁
-    have hu₂_y : π u₂.1 = y := congrArg Subtype.val huv₂
+    let y : Y := v.val
+    have hyV : y ∈ V := v.property
+    have hu₁_y : π u₁.val = y := congrArg Subtype.val huv₁
+    have hu₂_y : π u₂.val = y := congrArg Subtype.val huv₂
     let F : Set X := π ⁻¹' {y}
     have hF_closed : IsClosed F := isClosed_singleton.preimage hπ.continuous
     have hF_inv : IsInvariantSet G F := hπ.isInvariantMap.isInvariantSet_preimage {y}
@@ -736,8 +736,8 @@ theorem IsGoodQuotient.restrictPreimage_of_t1Space {G X Y : Type*} [Group G] [Mu
         Set.inter_subset_left Set.inter_subset_left)
     have himg_disj := hπ.disjoint_image hK₁_closed hK₂_closed hK₁_inv hK₂_inv hK_disj
     exact Set.disjoint_left.mp himg_disj
-      ⟨u₁.1, ⟨⟨u₁, hu₁, rfl⟩, hu₁_y⟩, hu₁_y⟩
-      ⟨u₂.1, ⟨⟨u₂, hu₂, rfl⟩, hu₂_y⟩, hu₂_y⟩
+      ⟨u₁.val, ⟨⟨u₁, hu₁, rfl⟩, hu₁_y⟩, hu₁_y⟩
+      ⟨u₂.val, ⟨⟨u₂, hu₂, rfl⟩, hu₂_y⟩, hu₂_y⟩
 
 /-- When $G$ acts on $X$ by homeomorphisms (`ContinuousConstSMul G X`) and $Y$ is a $T_1$ space,
 restricting a good quotient $\pi : X \to Y$ to the preimage $\pi^{-1}(V) \to V$ of any bundled open

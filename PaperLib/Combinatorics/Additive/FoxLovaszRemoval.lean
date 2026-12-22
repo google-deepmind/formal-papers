@@ -50,6 +50,8 @@ witnesses.
 
 * J. Fox and L. M. Lovász, "A tight bound for Green's arithmetic triangle removal lemma in vector
   spaces", *Adv. Math.* **321** (2017), 287–297, Theorem 1.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,16 +151,16 @@ private lemma exists_bounded_matching_or_dual_cover
   let cube : Set (T → ℝ) := Set.univ.pi fun _ ↦ Set.Icc (0 : ℝ) B
   let L : (T → ℝ) →ₗ[ℝ] E :=
     { toFun := fun w ↦
-        (fun i ↦ ∑ q : T, if tripleCoord i.1 q.1 = i.2 then w q else 0, ∑ q : T, w q)
+        (fun i ↦ ∑ q : T, if tripleCoord i.1 q.val = i.2 then w q else 0, ∑ q : T, w q)
       map_add' := fun w₁ w₂ ↦ Prod.ext (funext fun i ↦ by
-        change (∑ q : T, if tripleCoord i.1 q.1 = i.2 then w₁ q + w₂ q else 0) =
-          (∑ q : T, if tripleCoord i.1 q.1 = i.2 then w₁ q else 0) +
-          (∑ q : T, if tripleCoord i.1 q.1 = i.2 then w₂ q else 0)
+        change (∑ q : T, if tripleCoord i.1 q.val = i.2 then w₁ q + w₂ q else 0) =
+          (∑ q : T, if tripleCoord i.1 q.val = i.2 then w₁ q else 0) +
+          (∑ q : T, if tripleCoord i.1 q.val = i.2 then w₂ q else 0)
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun q _ ↦ by split_ifs <;> ring) Finset.sum_add_distrib
       map_smul' := fun r w ↦ Prod.ext (funext fun i ↦ by
-        change (∑ q : T, if tripleCoord i.1 q.1 = i.2 then r * w q else 0) =
-          r * ∑ q : T, if tripleCoord i.1 q.1 = i.2 then w q else 0
+        change (∑ q : T, if tripleCoord i.1 q.val = i.2 then r * w q else 0) =
+          r * ∑ q : T, if tripleCoord i.1 q.val = i.2 then w q else 0
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun q _ ↦ by split_ifs <;> ring)
         (Finset.mul_sum _ _ _).symm }
   let K₀ : Set E := L '' cube
@@ -221,7 +223,7 @@ private lemma exists_bounded_matching_or_dual_cover
       fun _ ↦ le_max_left _ _,
       fun q _ ↦ by linarith [le_max_right (0 : ℝ) (1 - (α₁ q.1 + α₂ q.2.1 + α₃ q.2.2))], ?_⟩
     let wStar : T → ℝ :=
-      fun q ↦ if 0 < 1 - (α₁ q.1.1 + α₂ q.1.2.1 + α₃ q.1.2.2) then B else 0
+      fun q ↦ if 0 < 1 - (α₁ q.val.1 + α₂ q.val.2.1 + α₃ q.val.2.2) then B else 0
     have hfw : f (L wStar) < (∑ i : Fin 3 × G, ψ i) + M * μ :=
       (hfu (L wStar) ⟨wStar, fun q _ ↦ by
         dsimp [wStar]; split_ifs <;> [exact ⟨hB, le_rfl⟩; exact ⟨le_rfl, hB⟩], rfl⟩).trans
@@ -231,7 +233,7 @@ private lemma exists_bounded_matching_or_dual_cover
         (∑ x : G, g (0, x)) + (∑ y : G, g (1, y)) + (∑ z : G, g (2, z)) := fun g ↦ by
       rw [Fintype.sum_prod_type, Fin.sum_univ_three]
     have hcoord_sum : ∀ k : Fin 3,
-        ∑ g : G, (L wStar).1 (k, g) * ψ (k, g) = ∑ q : T, wStar q * ψ (k, tripleCoord k q.1) :=
+        ∑ g : G, (L wStar).1 (k, g) * ψ (k, g) = ∑ q : T, wStar q * ψ (k, tripleCoord k q.val) :=
       fun k ↦ by
         simp only [L, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_mul]; rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun q _ ↦ by
@@ -243,9 +245,9 @@ private lemma exists_bounded_matching_or_dual_cover
         ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
         ← Finset.sum_coe_sort T (fun q ↦ lam q), Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [show wStar q * ψ (0, tripleCoord 0 q.1) + wStar q * ψ (1, tripleCoord 1 q.1) +
-          wStar q * ψ (2, tripleCoord 2 q.1) + wStar q * μ =
-          wStar q * (μ * (1 - (α₁ q.1.1 + α₂ q.1.2.1 + α₃ q.1.2.2))) by
+      rw [show wStar q * ψ (0, tripleCoord 0 q.val) + wStar q * ψ (1, tripleCoord 1 q.val) +
+          wStar q * ψ (2, tripleCoord 2 q.val) + wStar q * μ =
+          wStar q * (μ * (1 - (α₁ q.val.1 + α₂ q.val.2.1 + α₃ q.val.2.2))) by
         simp only [tripleCoord, α₁, α₂, α₃]; field_simp [hμ_pos.ne']; ring]
       dsimp [wStar, lam]; split_ifs with hpos_q
       · rw [max_eq_right hpos_q.le]; ring
@@ -262,14 +264,14 @@ private lemma exists_bounded_matching_or_dual_cover
     have hcoord_le : ∀ (k : Fin 3) (g : G),
         ∑ q ∈ T.filter (fun q ↦ tripleCoord k q = g), w' q ≤ 1 := fun k g ↦ by
       rw [Finset.sum_filter, ← Finset.sum_coe_sort T]
-      exact (Finset.sum_congr rfl fun q _ ↦ by simp [w', q.2]).trans_le (hS.1 (k, g))
+      exact (Finset.sum_congr rfl fun q _ ↦ by simp [w', q.property]).trans_le (hS.1 (k, g))
     refine ⟨w', fun q hq ↦ by simp [w', hq], fun q ↦ by
       by_cases hq : q ∈ T
       · simpa [w', hq] using hw_cube ⟨q, hq⟩ (Set.mem_univ _)
       · simp [w', hq, hB],
       hcoord_le 0, hcoord_le 1, hcoord_le 2, ?_⟩
     rw [← Finset.sum_coe_sort T]
-    exact hS.2.trans_eq (Finset.sum_congr rfl fun q _ ↦ by simp [w', q.2])
+    exact hS.2.trans_eq (Finset.sum_congr rfl fun q _ ↦ by simp [w', q.property])
 
 /-! ### 2. Second-Moment Affine Subspace Sampling -/
 
@@ -367,9 +369,9 @@ private lemma sum_affine_triple_row {p d n : ℕ} [Fact p.Prime]
         (p : ℝ) ^ ((d - 1) * n) * ∑ y₂ : Fin n → ZMod p, f x y₁ y₂ := fun x y₁ ↦ by
     let splitEquiv : (Fin d → Fin n → ZMod p) ≃
         (Fin n → ZMod p) × ({r : Fin d // r ≠ r₀} → Fin n → ZMod p) :=
-      ⟨fun φ' ↦ (φ' r₀, fun r ↦ φ' r.1), fun q r ↦ if h : r = r₀ then q.1 else q.2 ⟨r, h⟩,
+      ⟨fun φ' ↦ (φ' r₀, fun r ↦ φ' r.val), fun q r ↦ if h : r = r₀ then q.1 else q.2 ⟨r, h⟩,
        fun φ' ↦ funext fun r ↦ by by_cases h : r = r₀ <;> simp [h],
-       fun ⟨w, g⟩ ↦ Prod.ext (by simp) (funext fun r ↦ by simp [r.2])⟩
+       fun ⟨w, g⟩ ↦ Prod.ext (by simp) (funext fun r ↦ by simp [r.property])⟩
     rw [Fintype.sum_equiv splitEquiv (fun φ' ↦ f x y₁ (φ' r₀)) (fun q ↦ f x y₁ q.1) (fun _ ↦ rfl),
       Fintype.sum_prod_type]
     simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; rw [← Finset.mul_sum]; congr 1
@@ -839,16 +841,16 @@ private lemma exists_tricolored_sumFree_of_matching
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hM_pos
   let T := (X ×ˢ Y ×ˢ Z).filter fun q ↦ q.1 + q.2.1 = q.2.2
   let eM : Fin m ≃ {q // q ∈ M} := M.equivFin.symm
-  let u : Fin m → Fin d → ZMod p := fun i ↦ (eM i).1.1
-  let v : Fin m → Fin d → ZMod p := fun i ↦ (eM i).1.2.1
-  let w : Fin m → Fin d → ZMod p := fun i ↦ (eM i).1.2.2
+  let u : Fin m → Fin d → ZMod p := fun i ↦ (eM i).val.1
+  let v : Fin m → Fin d → ZMod p := fun i ↦ (eM i).val.2.1
+  let w : Fin m → Fin d → ZMod p := fun i ↦ (eM i).val.2.2
   have hu_inj : Function.Injective u := fun i j hij ↦
-    eM.injective (Subtype.ext (hM_match.1 _ (eM i).2 _ (eM j).2 hij))
+    eM.injective (Subtype.ext (hM_match.1 _ (eM i).property _ (eM j).property hij))
   have hv_inj : Function.Injective v := fun i j hij ↦
-    eM.injective (Subtype.ext (hM_match.2.1 _ (eM i).2 _ (eM j).2 hij))
+    eM.injective (Subtype.ext (hM_match.2.1 _ (eM i).property _ (eM j).property hij))
   have hw_inj : Function.Injective w := fun i j hij ↦
-    eM.injective (Subtype.ext (hM_match.2.2 _ (eM i).2 _ (eM j).2 hij))
-  have hmemT : ∀ i : Fin m, (u i, v i, w i) ∈ T := fun i ↦ hM_sub (eM i).2
+    eM.injective (Subtype.ext (hM_match.2.2 _ (eM i).property _ (eM j).property hij))
+  have hmemT : ∀ i : Fin m, (u i, v i, w i) ∈ T := fun i ↦ hM_sub (eM i).property
   have hdiag : ∀ i : Fin m, u i + v i = w i := fun i ↦ (Finset.mem_filter.mp (hmemT i)).2
   let dir : Fin m → Fin m → Prop := fun i j ↦ i ≠ j ∧ ∃ k : Fin m, u k + v i = w j
   let adj : Fin m → Fin m → Prop := fun i j ↦ dir i j ∨ dir j i
@@ -944,15 +946,15 @@ private lemma exists_tricolored_sumFree_of_matching
       (Finset.sum_le_sum (g := fun _ ↦ 1 + cap) fun i hi ↦ by
         linarith [(Finset.mem_filter.mp (hS_sub hi)).2]).trans_eq (by simp; ring)
   let eS : Fin #S ≃ {i // i ∈ S} := S.equivFin.symm
-  refine ⟨#S, fun i ↦ u (eS i).1, fun j ↦ v (eS j).1, fun k ↦ -w (eS k).1, ?_, ?_⟩
+  refine ⟨#S, fun i ↦ u (eS i).val, fun j ↦ v (eS j).val, fun k ↦ -w (eS k).val, ?_, ?_⟩
   · intro i j k; refine ⟨fun hsum ↦ ?_, fun ⟨h1, h2⟩ ↦ by subst h1 h2; rw [hdiag, add_neg_cancel]⟩
-    have heq : u (eS i).1 + v (eS j).1 = w (eS k).1 := by
+    have heq : u (eS i).val + v (eS j).val = w (eS k).val := by
       rwa [← sub_eq_add_neg, sub_eq_zero] at hsum
-    have hjk : j = k := by_contra fun hne_jk ↦ hS_indep _ (eS j).2 _ (eS k).2
-      (Or.inl ⟨fun h ↦ hne_jk (eS.injective (Subtype.ext h)), (eS i).1, heq⟩)
+    have hjk : j = k := by_contra fun hne_jk ↦ hS_indep _ (eS j).property _ (eS k).property
+      (Or.inl ⟨fun h ↦ hne_jk (eS.injective (Subtype.ext h)), (eS i).val, heq⟩)
     subst hjk
-    have hu_eq : u (eS i).1 = u (eS j).1 := by
-      rw [show u (eS i).1 = w (eS j).1 - v (eS j).1 by rw [← heq]; abel, ← hdiag]; abel
+    have hu_eq : u (eS i).val = u (eS j).val := by
+      rw [show u (eS i).val = w (eS j).val - v (eS j).val by rw [← heq]; abel, ← hdiag]; abel
     exact ⟨eS.injective (Subtype.ext (hu_inj hu_eq)), rfl⟩
   · rw [div_le_iff₀ (add_pos_of_pos_of_nonneg two_pos
       (div_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (Nat.cast_nonneg _)))]

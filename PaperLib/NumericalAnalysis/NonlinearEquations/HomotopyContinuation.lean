@@ -23,7 +23,7 @@ import Mathlib.Topology.Order.DenselyOrdered
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.UniformSpace.Cauchy
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
@@ -89,6 +89,12 @@ Function Theorem: History, Theory, and Applications*, Springer, 2013):
   `NumericalAnalysis.NonlinearEquations.exists_local_newtonHomotopy_continuation_of_simple_root`,
   `NumericalAnalysis.NonlinearEquations.exists_homotopy_sharpness_le_bound_counterexample`,
   `NumericalAnalysis.NonlinearEquations.exists_homotopy_sharpness_fold_counterexample`.
+
+## References
+
+* Ling-Zhe Zai, Lei-Lei Guo, Zhi-Yong Zhang, *HANN: Homotopy auxiliary neural network for
+  solving nonlinear algebraic equations*, arXiv:2509.26358 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -369,15 +375,15 @@ theorem eq_on_Icc_of_homotopy_zero
   let A : Set I := {t : I | x₁ t = x₂ t}
   have hA_ne : A.Nonempty := ⟨⟨0, Set.left_mem_Icc.mpr hT⟩, h0⟩
   have h₁_sub : Continuous (fun t : I ↦ x₁ t) :=
-    hx₁_cont.comp_continuous continuous_subtype_val Subtype.prop
+    hx₁_cont.comp_continuous continuous_subtypeVal Subtype.prop
   have h₂_sub : Continuous (fun t : I ↦ x₂ t) :=
-    hx₂_cont.comp_continuous continuous_subtype_val Subtype.prop
+    hx₂_cont.comp_continuous continuous_subtypeVal Subtype.prop
   have hA_closed : IsClosed A := isClosed_eq h₁_sub h₂_sub
   have hA_open : IsOpen A := by
     rw [Metric.isOpen_iff]
     intro t₀ ht₀
     have ht₀_eq : x₁ t₀ = x₂ t₀ := ht₀
-    have ht₀_mem : (t₀ : ℝ) ∈ I := t₀.2
+    have ht₀_mem : (t₀ : ℝ) ∈ I := t₀.property
     have hxStar_U : x₁ t₀ ∈ U := (hx₁ t₀ ht₀_mem).1
     have hpW : (x₁ t₀, (t₀ : ℝ)) ∈ W := hUW ⟨hxStar_U, ht₀_mem⟩
     obtain ⟨δ, hδ_pos, r, hr_pos, ψ, _, _, _, hψ_uniq⟩ :=
@@ -397,8 +403,8 @@ theorem eq_on_Icc_of_homotopy_zero
     have ht_η : dist t t₀ < η :=
       lt_of_lt_of_le (Metric.mem_ball.mp ht) (min_le_right _ _)
     obtain ⟨h₁_ball, h₂_ball⟩ := hη ht_η
-    have h₁_ψ := hψ_uniq t ht_δ (x₁ t) h₁_ball (hx₁ t t.2).2
-    have h₂_ψ := hψ_uniq t ht_δ (x₂ t) h₂_ball (hx₂ t t.2).2
+    have h₁_ψ := hψ_uniq t ht_δ (x₁ t) h₁_ball (hx₁ t t.property).2
+    have h₂_ψ := hψ_uniq t ht_δ (x₂ t) h₂_ball (hx₂ t t.property).2
     exact h₁_ψ.trans h₂_ψ.symm
   have hA_univ : A = Set.univ := IsClopen.eq_univ ⟨hA_closed, hA_open⟩ hA_ne
   intro t ht

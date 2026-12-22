@@ -20,6 +20,11 @@ quotient bimodule filtration.
 - `LeibnizBimodule.symKerSubmodule`, `LeibnizBimodule.symKerBimodule`,
   `LeibnizBimodule.quotientSym`: canonical antisymmetric sub-bimodule and symmetric quotient
   bimodule.
+
+## References
+
+* Bibhash Mondal, Ripan Saha, *Nijenhuis operators on Leibniz algebras*, arXiv:2306.06428 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +253,7 @@ def symKerBimodule (B : LeibnizBimodule R L M) : LeibnizBimodule R L B.symKerSub
       map_add' := fun _ _ ↦ by ext ⟨_, _⟩; simp
       map_smul' := fun _ _ ↦ by ext ⟨_, _⟩; simp }
   ract := 0
-  lact_lact x y m := Subtype.ext (B.lact_lact x y m.1)
+  lact_lact x y m := Subtype.ext (B.lact_lact x y m.val)
   lact_ract _ _ _ := by simp
   ract_lie _ _ _ := by simp
 

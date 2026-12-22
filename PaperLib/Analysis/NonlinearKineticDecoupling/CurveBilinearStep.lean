@@ -30,17 +30,17 @@ and the efficient-congruencing recurrence step `curveBil6_step`.
 
 ## Source correspondence
 
-* `\label{subsec:nkd-planar-curve-l6-decoupling}`:
+*
   `MeasureTheory.kAdicInterval`, `MeasureTheory.kAdicSub`, `MeasureTheory.curveDec6`,
   `MeasureTheory.curveBil6`, `MeasureTheory.curveBil6_step`
-* `\label{def:nkd-kadic-curve-decoupling}`:
+*
   `MeasureTheory.kAdicInterval`, `MeasureTheory.kAdicMid`, `MeasureTheory.kAdicEmbed`,
   `MeasureTheory.kAdicSub`, `MeasureTheory.IsKAdicSupported`, `MeasureTheory.KAdicSeparated`,
   `MeasureTheory.HasCurveDec6`, `MeasureTheory.curveDec6`,
   `MeasureTheory.HasCurveBil6`, `MeasureTheory.curveBil6`,
   `MeasureTheory.hasCurveDec6_curveDec6`, `MeasureTheory.curveDec6_le_iff`,
   `MeasureTheory.hasCurveBil6_curveBil6`, `MeasureTheory.curveBil6_le_iff`
-* `\label{thm:nkd-planar-curve-l6-decoupling}`:
+*
   `MeasureTheory.eLpNorm_kAdicSub_le_curveDec6`,
   `MeasureTheory.curveBil6_le_curveDec6_rpow`,
   `MeasureTheory.orthBandWidth`,
@@ -145,22 +145,23 @@ lemma abs_sub_kAdicMid_le {K : ℕ} (hK : 1 ≤ K) {n : ℕ} {j : Fin (K ^ n)} {
 parent block `r : Fin (K ^ a)` ($a \le n$). -/
 def kAdicEmbed (K : ℕ) {a n : ℕ} (h : a ≤ n) (r : Fin (K ^ a)) :
     Fin (K ^ (n - a)) ↪ Fin (K ^ n) where
-  toFun j' := ⟨r.1 * K ^ (n - a) + j'.1, by
+  toFun j' := ⟨r.val * K ^ (n - a) + j'.val, by
     have hpow : K ^ a * K ^ (n - a) = K ^ n := by rw [← pow_add, Nat.add_sub_of_le h]
-    calc r.1 * K ^ (n - a) + j'.1
-        < r.1 * K ^ (n - a) + K ^ (n - a) := Nat.add_lt_add_left j'.isLt _
-      _ = (r.1 + 1) * K ^ (n - a) := by ring
+    calc r.val * K ^ (n - a) + j'.val
+        < r.val * K ^ (n - a) + K ^ (n - a) := Nat.add_lt_add_left j'.isLt _
+      _ = (r.val + 1) * K ^ (n - a) := by ring
       _ ≤ K ^ a * K ^ (n - a) := Nat.mul_le_mul_right _ r.isLt
       _ = K ^ n := hpow⟩
   inj' j₁ j₂ heq := by
     apply Fin.ext
-    have hval : r.1 * K ^ (n - a) + j₁.1 = r.1 * K ^ (n - a) + j₂.1 := congrArg Fin.val heq
+    have hval : r.val * K ^ (n - a) + j₁.val = r.val * K ^ (n - a) + j₂.val :=
+      congrArg Fin.val heq
     exact Nat.add_left_cancel hval
 
 /-- Explicit natural-number value of the child-block embedding `kAdicEmbed`. -/
 @[simp, grind =]
 lemma kAdicEmbed_val (K : ℕ) {a n : ℕ} (h : a ≤ n) (r : Fin (K ^ a)) (j' : Fin (K ^ (n - a))) :
-    (kAdicEmbed K h r j' : ℕ) = r.1 * K ^ (n - a) + j'.1 := rfl
+    (kAdicEmbed K h r j' : ℕ) = r.val * K ^ (n - a) + j'.val := rfl
 
 /-- The finset of level-$n$ $K$-adic sub-indices contained in level-$a$ parent block `r`. -/
 def kAdicSub (K a n : ℕ) (h : a ≤ n) (r : Fin (K ^ a)) : Finset (Fin (K ^ n)) :=
@@ -171,18 +172,18 @@ lemma kAdicSub_def (K a n : ℕ) (h : a ≤ n) (r : Fin (K ^ a)) :
     kAdicSub K a n h r = Finset.univ.map (kAdicEmbed K h r) := rfl
 
 /-- For $K \ge 1$ and $a \le n$, `j` lies in `kAdicSub K a n h r` iff
-`j.1 / K ^ (n - a) = r.1`. -/
+`j.val / K ^ (n - a) = r.val`. -/
 lemma mem_kAdicSub_iff {K : ℕ} (hK : 1 ≤ K) {a n : ℕ} (h : a ≤ n)
     {r : Fin (K ^ a)} {j : Fin (K ^ n)} :
-    j ∈ kAdicSub K a n h r ↔ j.1 / K ^ (n - a) = r.1 := by
+    j ∈ kAdicSub K a n h r ↔ j.val / K ^ (n - a) = r.val := by
   have hM : 0 < K ^ (n - a) := pow_pos (by omega) _
   rw [kAdicSub_def, Finset.mem_map]
   constructor
   · rintro ⟨j', _, rfl⟩
     simp only [kAdicEmbed_val]
-    rw [mul_comm r.1, Nat.mul_add_div hM, Nat.div_eq_of_lt j'.isLt, add_zero]
+    rw [mul_comm r.val, Nat.mul_add_div hM, Nat.div_eq_of_lt j'.isLt, add_zero]
   · intro hdiv
-    refine ⟨⟨j.1 % K ^ (n - a), Nat.mod_lt _ hM⟩, Finset.mem_univ _, Fin.ext ?_⟩
+    refine ⟨⟨j.val % K ^ (n - a), Nat.mod_lt _ hM⟩, Finset.mem_univ _, Fin.ext ?_⟩
     simp only [kAdicEmbed_val]
     rw [← hdiv, mul_comm, Nat.div_add_mod]
 
@@ -204,10 +205,10 @@ lemma biUnion_kAdicSub_univ {K : ℕ} (hK : 1 ≤ K) {a n : ℕ} (h : a ≤ n) :
   ext j
   simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, iff_true]
   have hM : 0 < K ^ (n - a) := pow_pos (by omega) _
-  have hlt : j.1 / K ^ (n - a) < K ^ a := by
+  have hlt : j.val / K ^ (n - a) < K ^ a := by
     rw [Nat.div_lt_iff_lt_mul hM, ← pow_add, Nat.add_sub_of_le h]
     exact j.isLt
-  exact ⟨⟨j.1 / K ^ (n - a), hlt⟩, (mem_kAdicSub_iff hK h).mpr rfl⟩
+  exact ⟨⟨j.val / K ^ (n - a), hlt⟩, (mem_kAdicSub_iff hK h).mpr rfl⟩
 
 /-- Transitivity of $K$-adic sub-block refinement across scales $a \le b \le n$ for $K \ge 1$. -/
 lemma kAdicSub_biUnion {K : ℕ} (hK : 1 ≤ K) {a b n : ℕ} (hab : a ≤ b) (hbn : b ≤ n)
@@ -221,10 +222,10 @@ lemma kAdicSub_biUnion {K : ℕ} (hK : 1 ≤ K) {a b n : ℕ} (hab : a ≤ b) (h
   · rintro ⟨q, hq, hj⟩
     rw [← hq, ← hj, Nat.div_div_eq_div_mul, ← pow_add, show n - b + (b - a) = n - a by omega]
   · intro hj
-    have hlt : j.1 / K ^ (n - b) < K ^ b := by
+    have hlt : j.val / K ^ (n - b) < K ^ b := by
       rw [Nat.div_lt_iff_lt_mul hMb, ← pow_add, Nat.add_sub_of_le hbn]
       exact j.isLt
-    refine ⟨⟨j.1 / K ^ (n - b), hlt⟩, ?_, rfl⟩
+    refine ⟨⟨j.val / K ^ (n - b), hlt⟩, ?_, rfl⟩
     rw [Nat.div_div_eq_div_mul, ← pow_add, show n - b + (b - a) = n - a by omega]
     exact hj
 
@@ -352,13 +353,13 @@ lemma KAdicSeparated.sub_right {K : ℕ} (hK : 1 ≤ K) {a b b' : ℕ} (hb : b �
 /-- For $K \ge 1$, two level-$1$ indices at discrete distance at least $2$ are $K$-adically
 separated. -/
 lemma kAdicSeparated_level_one {K : ℕ} (hK : 1 ≤ K) {r s : Fin (K ^ 1)}
-    (hsep : 2 ≤ Int.natAbs ((r.1 : ℤ) - (s.1 : ℤ))) :
+    (hsep : 2 ≤ Int.natAbs ((r.val : ℤ) - (s.val : ℤ))) :
     KAdicSeparated K 1 1 r s := by
   have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
   intro t₁ ht₁ t₂ ht₂
   rw [mem_kAdicInterval_iff] at ht₁ ht₂
   simp only [pow_one] at ht₁ ht₂
-  have hcases : r.1 + 2 ≤ s.1 ∨ s.1 + 2 ≤ r.1 := by omega
+  have hcases : r.val + 2 ≤ s.val ∨ s.val + 2 ≤ r.val := by omega
   rcases hcases with hlt | hgt
   · have hcast : (r : ℝ) + 2 ≤ (s : ℝ) := by exact_mod_cast hlt
     have hdiff : 2 / (K : ℝ) ≤ t₂ - t₁ := by
@@ -706,7 +707,7 @@ private lemma disjoint_band_curveNbhd {c_eta M : ℝ} (hc : 0 < c_eta) {K a b : 
     {r : Fin (K ^ a)} {s : Fin (K ^ b)} (hsep : KAdicSeparated K a b r s)
     {q₁ q₂ : Fin (K ^ (2 * b))} (hq₁ : q₁ ∈ kAdicSub K a (2 * b) (by omega) r)
     (hq₂ : q₂ ∈ kAdicSub K a (2 * b) (by omega) r)
-    (hfar : orthBandWidth c_eta M K < Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ))) :
+    (hfar : orthBandWidth c_eta M K < Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ))) :
     let δ := ((K : ℝ) ^ (2 * b))⁻¹
     let SJ := curveNbhd η δ (kAdicInterval K b s)
     let SJ4 := (SJ + (-SJ)) + (SJ + (-SJ))
@@ -832,12 +833,13 @@ private lemma disjoint_band_curveNbhd {c_eta M : ℝ} (hc : 0 < c_eta) {K a b : 
         _ ≤ |deriv η u - deriv η tJ| * |ξ₂ 0 - ξ₁ 0| :=
             mul_le_mul_of_nonneg_right hder_u (abs_nonneg _)
         _ ≤ (2 * M + 6) * δ := hfac ▸ hdiff_η
-  have hdist_q : 2 * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1) * δ ≤ |ξ₂ 0 - ξ₁ 0| := by
+  have hdist_q :
+      2 * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1) * δ ≤ |ξ₂ 0 - ξ₁ 0| := by
     have h1 := mem_kAdicInterval_iff.mp hξ₁.1
     have h2 := mem_kAdicInterval_iff.mp hξ₂.1
-    rcases le_total q₁.1 q₂.1 with hle | hle
-    · have hnat : (Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) = (q₂ : ℝ) - (q₁ : ℝ) := by
-        have hsub : (0 : ℤ) ≤ (q₂.1 : ℤ) - (q₁.1 : ℤ) := by omega
+    rcases le_total q₁.val q₂.val with hle | hle
+    · have hnat : (Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) = (q₂ : ℝ) - (q₁ : ℝ) := by
+        have hsub : (0 : ℤ) ≤ (q₂.val : ℤ) - (q₁.val : ℤ) := by omega
         rw [← Int.cast_natCast, Int.natAbs_of_nonneg hsub]; push_cast; ring
       rw [hnat]
       have hstep : 2 * ((q₂ : ℝ) - (q₁ : ℝ) - 1) * δ ≤ ξ₂ 0 - ξ₁ 0 := by
@@ -847,8 +849,8 @@ private lemma disjoint_band_curveNbhd {c_eta M : ℝ} (hc : 0 < c_eta) {K a b : 
           simp only [δ]; field_simp [hK2b.ne']; ring
         linarith
       exact hstep.trans (le_abs_self _)
-    · have hnat : (Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) = (q₁ : ℝ) - (q₂ : ℝ) := by
-        have hsub : (0 : ℤ) ≤ (q₁.1 : ℤ) - (q₂.1 : ℤ) := by omega
+    · have hnat : (Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) = (q₁ : ℝ) - (q₂ : ℝ) := by
+        have hsub : (0 : ℤ) ≤ (q₁.val : ℤ) - (q₂.val : ℤ) := by omega
         rw [← Int.natAbs_neg, neg_sub, ← Int.cast_natCast, Int.natAbs_of_nonneg hsub]
         push_cast; ring
       rw [hnat, abs_sub_comm]
@@ -860,53 +862,54 @@ private lemma disjoint_band_curveNbhd {c_eta M : ℝ} (hc : 0 < c_eta) {K a b : 
         linarith
       exact hstep.trans (le_abs_self _)
   have hcomb : (2 * c_eta / (K : ℝ)) *
-      (2 * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1) * δ) ≤ (2 * M + 6) * δ :=
+      (2 * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1) * δ) ≤ (2 * M + 6) * δ :=
     (mul_le_mul_of_nonneg_left hdist_q (by positivity)).trans hslope_bd
   have hcancel : (2 * c_eta / (K : ℝ)) *
-      (2 * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1)) ≤ 2 * M + 6 := by
+      (2 * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1)) ≤ 2 * M + 6 := by
     have : ((2 * c_eta / (K : ℝ)) *
-        (2 * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1))) * δ ≤ (2 * M + 6) * δ := by
+        (2 * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1))) * δ ≤ (2 * M + 6) * δ := by
       linarith
     exact le_of_mul_le_mul_right this hδ_pos
-  have hbd_real : (Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) ≤
+  have hbd_real : (Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) ≤
       1 + (M + 3) * (K : ℝ) / (2 * c_eta) := by
     have h4c : 0 < 4 * c_eta / (K : ℝ) := by positivity
-    have hmul : (4 * c_eta / (K : ℝ)) * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1) ≤
+    have hmul : (4 * c_eta / (K : ℝ)) * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1) ≤
         2 * M + 6 := by
-      calc (4 * c_eta / (K : ℝ)) * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1)
+      calc (4 * c_eta / (K : ℝ)) * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1)
           = (2 * c_eta / (K : ℝ)) *
-              (2 * ((Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) : ℝ) - 1)) := by ring
+              (2 * ((Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) : ℝ) - 1)) := by ring
         _ ≤ 2 * M + 6 := hcancel
     have hdiv := (le_div_iff₀' h4c).mpr hmul
     have hrhs : (2 * M + 6) / (4 * c_eta / (K : ℝ)) = (M + 3) * (K : ℝ) / (2 * c_eta) := by
       field_simp [hc.ne', hKpos.ne']; ring
     linarith
-  have hle_ceil : Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ orthBandWidth c_eta M K := by
+  have hle_ceil : Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ orthBandWidth c_eta M K := by
     rw [orthBandWidth]
     exact_mod_cast hbd_real.trans (Nat.le_ceil _)
   omega
 
 /-- Cardinality of a radius-$B$ discrete band inside any finset of `Fin N`. -/
 lemma card_band_filter_le {N : ℕ} (Q : Finset (Fin N)) (B : ℕ) (q₀ : Fin N) :
-    (Q.filter fun q ↦ Int.natAbs ((q.1 : ℤ) - (q₀.1 : ℤ)) ≤ B).card ≤ 2 * B + 1 := by
-  let emb : Fin N → ℕ := fun q ↦ Int.toNat ((q.1 : ℤ) - (q₀.1 : ℤ) + (B : ℤ))
-  have hinj : Set.InjOn emb ↑(Q.filter fun q ↦ Int.natAbs ((q.1 : ℤ) - (q₀.1 : ℤ)) ≤ B) := by
+    (Q.filter fun q ↦ Int.natAbs ((q.val : ℤ) - (q₀.val : ℤ)) ≤ B).card ≤ 2 * B + 1 := by
+  let emb : Fin N → ℕ := fun q ↦ Int.toNat ((q.val : ℤ) - (q₀.val : ℤ) + (B : ℤ))
+  have hinj :
+      Set.InjOn emb ↑(Q.filter fun q ↦ Int.natAbs ((q.val : ℤ) - (q₀.val : ℤ)) ≤ B) := by
     intro q₁ hq₁ q₂ hq₂ heq
     simp only [Finset.mem_coe, Finset.mem_filter] at hq₁ hq₂
-    have h1 : 0 ≤ (q₁.1 : ℤ) - (q₀.1 : ℤ) + (B : ℤ) := by omega
-    have h2 : 0 ≤ (q₂.1 : ℤ) - (q₀.1 : ℤ) + (B : ℤ) := by omega
+    have h1 : 0 ≤ (q₁.val : ℤ) - (q₀.val : ℤ) + (B : ℤ) := by omega
+    have h2 : 0 ≤ (q₂.val : ℤ) - (q₀.val : ℤ) + (B : ℤ) := by omega
     have hz : ((emb q₁ : ℕ) : ℤ) = ((emb q₂ : ℕ) : ℤ) := by exact_mod_cast heq
     simp only [emb, Int.toNat_of_nonneg h1, Int.toNat_of_nonneg h2] at hz
     exact Fin.ext (by omega)
-  have hsub : (Q.filter fun q ↦ Int.natAbs ((q.1 : ℤ) - (q₀.1 : ℤ)) ≤ B).image emb ⊆
+  have hsub : (Q.filter fun q ↦ Int.natAbs ((q.val : ℤ) - (q₀.val : ℤ)) ≤ B).image emb ⊆
       Finset.range (2 * B + 1) := by
     intro y hy
     rcases Finset.mem_image.mp hy with ⟨q, hq, rfl⟩
     simp only [Finset.mem_filter] at hq
     simp only [Finset.mem_range, emb]
     omega
-  calc (Q.filter fun q ↦ Int.natAbs ((q.1 : ℤ) - (q₀.1 : ℤ)) ≤ B).card
-      = ((Q.filter fun q ↦ Int.natAbs ((q.1 : ℤ) - (q₀.1 : ℤ)) ≤ B).image emb).card :=
+  calc (Q.filter fun q ↦ Int.natAbs ((q.val : ℤ) - (q₀.val : ℤ)) ≤ B).card
+      = ((Q.filter fun q ↦ Int.natAbs ((q.val : ℤ) - (q₀.val : ℤ)) ≤ B).image emb).card :=
         (Finset.card_image_of_injOn hinj).symm
     _ ≤ (Finset.range (2 * B + 1)).card := Finset.card_le_card hsub
     _ = 2 * B + 1 := Finset.card_range _
@@ -1005,7 +1008,7 @@ private theorem lintegral_orth_step {c_eta M : ℝ} (hc : 0 < c_eta) {K a b n : 
   have hint_Fq : ∀ q, Integrable (fun x ↦ ‖Fq q x‖ ^ 2 * ‖FJ x‖ ^ 4) volume := fun q ↦
     hint_real _ (Fq q) (hSq_bdd q) (hFq_pkt q)
   have horth_zero : ∀ q₁ ∈ Q, ∀ q₂ ∈ Q,
-      B < Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) →
+      B < Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) →
       ∫ x, Fq q₁ x * ((‖FJ x‖ ^ 4 : ℝ) : ℂ) * star (Fq q₂ x) ∂volume = 0 := by
     intro q₁ hq₁ q₂ hq₂ hfar
     have hprod : IsCurvePacket (Sq q₁ + SJ4) (fun x ↦ Fq q₁ x * ((‖FJ x‖ ^ 4 : ℝ) : ℂ)) :=
@@ -1016,7 +1019,7 @@ private theorem lintegral_orth_step {c_eta M : ℝ} (hc : 0 < c_eta) {K a b n : 
   let Ireal : ℝ := ∫ x, ‖FI x‖ ^ 2 * ‖FJ x‖ ^ 4 ∂volume
   have hIreal_nn : 0 ≤ Ireal := integral_nonneg fun _ ↦ by positivity
   have hIreal_eq : (Ireal : ℂ) =
-      ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+      ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
         ∫ x, Fq q₁ x * ((‖FJ x‖ ^ 4 : ℝ) : ℂ) * star (Fq q₂ x) ∂volume := by
     rw [show (Ireal : ℂ) = ∫ x, ((‖FI x‖ ^ 2 * ‖FJ x‖ ^ 4 : ℝ) : ℂ) ∂volume from
       integral_ofReal.symm]
@@ -1034,8 +1037,8 @@ private theorem lintegral_orth_step {c_eta M : ℝ} (hc : 0 < c_eta) {K a b n : 
     refine Finset.sum_congr rfl fun q₁ hq₁ ↦ ?_
     rw [integral_finsetSum Q fun q₂ _ ↦ hint_cross q₁ q₂]
     rw [← Finset.sum_filter_add_sum_filter_not Q
-      (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B)]
-    have hrem : ∑ q₂ ∈ Q.filter (fun q₂ ↦ ¬ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+      (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B)]
+    have hrem : ∑ q₂ ∈ Q.filter (fun q₂ ↦ ¬ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
         ∫ x, Fq q₁ x * ((‖FJ x‖ ^ 4 : ℝ) : ℂ) * star (Fq q₂ x) ∂volume = 0 :=
       Finset.sum_eq_zero fun q₂ hq₂ ↦ by
         simp only [Finset.mem_filter, not_le] at hq₂
@@ -1065,38 +1068,43 @@ private theorem lintegral_orth_step {c_eta M : ℝ} (hc : 0 < c_eta) {K a b n : 
     have hIreal_norm : Ireal = ‖(Ireal : ℂ)‖ := by
       rw [Complex.norm_real, Real.norm_of_nonneg hIreal_nn]
     rw [hIreal_norm, hIreal_eq]
-    have htri : ‖∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+    have htri :
+        ‖∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
           ∫ x, Fq q₁ x * ((‖FJ x‖ ^ 4 : ℝ) : ℂ) * star (Fq q₂ x) ∂volume‖ ≤
-        ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+        ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
           (1 / 2 : ℝ) * (diag q₁ + diag q₂) :=
       (norm_sum_le _ _).trans <| Finset.sum_le_sum fun q₁ _ ↦
         (norm_sum_le _ _).trans <| Finset.sum_le_sum fun q₂ _ ↦ hnorm_cross q₁ q₂
-    have hsum1 : ∑ q₁ ∈ Q, ∑ _q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+    have hsum1 :
+        ∑ q₁ ∈ Q, ∑ _q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
           diag q₁ ≤ ((2 * B + 1 : ℕ) : ℝ) * ∑ q ∈ Q, diag q := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun q₁ _ ↦ ?_
       rw [Finset.sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_band_filter_le Q B q₁) (hdiag_nn q₁)
-    have hsum2 : ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+    have hsum2 :
+        ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
           diag q₂ ≤ ((2 * B + 1 : ℕ) : ℝ) * ∑ q ∈ Q, diag q := by
-      have hswap : ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+      have hswap :
+          ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
             diag q₂ =
-          ∑ q₂ ∈ Q, ∑ _q₁ ∈ Q.filter (fun q₁ ↦ Int.natAbs ((q₁.1 : ℤ) - (q₂.1 : ℤ)) ≤ B),
+          ∑ q₂ ∈ Q, ∑ _q₁ ∈ Q.filter (fun q₁ ↦ Int.natAbs ((q₁.val : ℤ) - (q₂.val : ℤ)) ≤ B),
             diag q₂ := by
         simp_rw [Finset.sum_filter]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun q₂ _ ↦ Finset.sum_congr rfl fun q₁ _ ↦ ?_
-        rw [← Int.natAbs_neg ((q₁.1 : ℤ) - (q₂.1 : ℤ)), neg_sub]
+        rw [← Int.natAbs_neg ((q₁.val : ℤ) - (q₂.val : ℤ)), neg_sub]
       rw [hswap, Finset.mul_sum]
       refine Finset.sum_le_sum fun q₂ _ ↦ ?_
       rw [Finset.sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_band_filter_le Q B q₂) (hdiag_nn q₂)
-    have hsplit : ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+    have hsplit :
+        ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
           (1 / 2 : ℝ) * (diag q₁ + diag q₂) =
         (1 / 2 : ℝ) *
-          (∑ q₁ ∈ Q, ∑ _q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+          (∑ q₁ ∈ Q, ∑ _q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
             diag q₁ +
-          ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.1 : ℤ) - (q₁.1 : ℤ)) ≤ B),
+          ∑ q₁ ∈ Q, ∑ q₂ ∈ Q.filter (fun q₂ ↦ Int.natAbs ((q₂.val : ℤ) - (q₁.val : ℤ)) ≤ B),
             diag q₂) := by
       simp_rw [← Finset.mul_sum, ← Finset.sum_add_distrib]
     linarith

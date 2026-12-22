@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Matrix.PositiveSpectralGap.Basic
+public import Mathlib.LinearAlgebra.Matrix.Vec
 
 import PaperLib.NumericalAnalysis.LinearAlgebra.RandomizedSketching
 import PaperLib.NumericalAnalysis.LinearAlgebra.TruncatedSVD
@@ -35,6 +36,12 @@ Kronecker left and right identity-lift invariance (`1 ⊗ₖ A` and `A ⊗ₖ 1`
 ## Formalization Notes
 
 None.
+
+## References
+
+* Demyan Yarmoshik, Alexander Rogozin, Oleg. O. Khamisov, Pavel Dvurechensky, Alexander
+  Gasnikov, *Decentralized convex optimization under affine constraints for power systems
+  control*, arXiv:2203.16686 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

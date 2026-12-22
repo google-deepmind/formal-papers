@@ -43,6 +43,11 @@ derived length at most `d`, and bounded exponent dividing `e`).
   `PaperLib.Group.Variety.nilpotent`, `PaperLib.Group.Variety.solvable`,
   `PaperLib.Group.Variety.exponent`: canonical concrete varieties with membership equivalences and
   `[Nontrivial]` witnesses.
+
+## References
+
+* Mohammad Shahryari, *Nullstellensatz for relative existentially closed groups*,
+  arXiv:2105.09520 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -157,7 +162,7 @@ private lemma exists_forall_mem_of_directed {G : Type*} [Group G] {ι : Type*} [
     ⟨i₀, fun k ↦ Fin.elim0 k⟩
   | m + 1, g => by
     obtain ⟨i₁, hi₁⟩ := exists_forall_mem_of_directed hd (g ∘ Fin.castSucc)
-    obtain ⟨i₂, hi₂⟩ := (Subgroup.mem_iSup_of_directed hd).mp (g (Fin.last m)).2
+    obtain ⟨i₂, hi₂⟩ := (Subgroup.mem_iSup_of_directed hd).mp (g (Fin.last m)).property
     obtain ⟨i, h1, h2⟩ := hd i₁ i₂
     refine ⟨i, fun k ↦ ?_⟩
     refine Fin.lastCases ?_ ?_ k
@@ -189,7 +194,7 @@ theorem Mem.sSup_of_isChain {G : Type*} [Group G] {c : Set (Subgroup G)}
     V.Mem ↥(sSup c) := by
   rw [sSup_eq_iSup']
   have : Nonempty c := hne.to_subtype
-  exact Mem.iSup_of_directed hc.directedOn.directed_val fun K ↦ hmem K.1 K.2
+  exact Mem.iSup_of_directed hc.directedOn.directed_val fun K ↦ hmem K.val K.property
 
 /-- Every `V`-subgroup of a group `G` is contained in a maximal `V`-subgroup of `G` (by Zorn's
 lemma). -/
@@ -218,7 +223,7 @@ theorem mem_freeGroup_fin_two_iff (V : Variety) :
     let g : Fin w.1 → FreeGroup (Fin 2) := fun i ↦
       FreeGroup.of (1 : Fin 2) ^ k i * FreeGroup.of 0 * (FreeGroup.of 1 ^ k i)⁻¹
     have hinj : Function.Injective (FreeGroup.lift g) :=
-      FreeGroup.injective_lift_conj_zpow_of_ne (by decide) hk
+      (FreeGroup.injective_lift_conj_zpow_iff_of_ne (by decide)).mpr hk
     apply hinj
     rw [map_one]
     exact h w hw g

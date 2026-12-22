@@ -55,6 +55,11 @@ finite simple graph `G : SimpleGraph V`:
   `SimpleGraph.IsChipNonAbundant.chipPeriod_chipComplement`,
   `SimpleGraph.IsChipNonAbundant.chipCommonFire_chipComplement`,
   `SimpleGraph.IsChipNonAbundant.chipActivity_chipComplement`
+
+## References
+
+* Daniel Wang, Nathan Lannan, *All parallel chip-firing games with $2|E|-|V|<|σ|<2|E|$ have
+  period $2$*, arXiv:2608.04153 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

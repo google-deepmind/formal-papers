@@ -61,6 +61,11 @@ dimension `n ≥ 2`:
   `MeasureTheory.fourierPhys_radial_finThree`, `MeasureTheory.fourierPhys_pos_radial_finThree`,
   `MeasureTheory.fourierPhys_gaussian_finThree`,
   `MeasureTheory.integral_Ioi_exp_neg_sq_div_two_mul_sin_mul`.
+
+## References
+
+* Utsav Dewan, *Transference principles for divergence sets of dispersive equations and their
+  applications*, arXiv:2610.20480 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

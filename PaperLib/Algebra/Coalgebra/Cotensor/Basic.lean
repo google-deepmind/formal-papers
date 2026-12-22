@@ -43,6 +43,11 @@ Three-fold associativity of `Coalgebra.cotensorProduct` is developed in
   `Coalgebra.cotensorSelfEquiv_rightCoact`, `Coalgebra.cotensorSelfEquiv_symm_rightCoact`,
   `Coalgebra.cotensorSelfEquiv_lcoact`, `Coalgebra.cotensorSelfEquiv_symm_lcoact`:
   coaction compatibility for the left and right counit unitors.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ theorem cotensorMap_mem (f : TauCeti.Comodule.Hom R C V₁ V₂) (g : LeftComodH
       LinearMap.comp_assoc]
   have hLz := LinearMap.congr_fun hL z
   have hRz := LinearMap.congr_fun hR z
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hLz hRz
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hLz hRz
   rw [hLz, hRz, hz]
 
 /-- Functoriality of `Coalgebra.cotensorProduct`: given right `C`-colinear
@@ -157,27 +162,27 @@ noncomputable def cotensorMap (f : TauCeti.Comodule.Hom R C V₁ V₂) (g : Left
     cotensorProduct R C V₁ W₁ →ₗ[R] cotensorProduct R C V₂ W₂ :=
   (_root_.TensorProduct.map f.toLinearMap g.toLinearMap ∘ₗ
     (cotensorProduct R C V₁ W₁).subtype).codRestrict
-      (cotensorProduct R C V₂ W₂) (fun z ↦ cotensorMap_mem f g z.2)
+      (cotensorProduct R C V₂ W₂) (fun z ↦ cotensorMap_mem f g z.property)
 
 /-- Definitional unfolding of `Coalgebra.cotensorMap`. -/
 theorem cotensorMap_def (f : TauCeti.Comodule.Hom R C V₁ V₂) (g : LeftComodHom R C W₁ W₂) :
     cotensorMap f g =
       (_root_.TensorProduct.map f.toLinearMap g.toLinearMap ∘ₗ
         (cotensorProduct R C V₁ W₁).subtype).codRestrict
-          (cotensorProduct R C V₂ W₂) (fun z ↦ cotensorMap_mem f g z.2) := (rfl)
+          (cotensorProduct R C V₂ W₂) (fun z ↦ cotensorMap_mem f g z.property) := (rfl)
 
 /-- Pointwise action of `Coalgebra.cotensorMap f g` on underlying tensors. -/
 @[simp, grind =]
 theorem cotensorMap_apply (f : TauCeti.Comodule.Hom R C V₁ V₂) (g : LeftComodHom R C W₁ W₂)
     (z : cotensorProduct R C V₁ W₁) :
     (cotensorMap f g z : V₂ ⊗[R] W₂) =
-      _root_.TensorProduct.map f.toLinearMap g.toLinearMap z.1 := (rfl)
+      _root_.TensorProduct.map f.toLinearMap g.toLinearMap z.val := (rfl)
 
 /-- `Coalgebra.cotensorMap` preserves identity morphisms. -/
 theorem cotensorMap_id :
     cotensorMap (TauCeti.Comodule.Hom.id R C V₁) (LeftComodHom.id R C W₁) = LinearMap.id := by
   ext z
-  change _root_.TensorProduct.map LinearMap.id (LinearMap.id : W₁ →ₗ[R] W₁) z.1 = z.1
+  change _root_.TensorProduct.map LinearMap.id (LinearMap.id : W₁ →ₗ[R] W₁) z.val = z.val
   rw [_root_.TensorProduct.map_id, LinearMap.id_apply]
 
 /-- `Coalgebra.cotensorMap` preserves composition of morphisms. -/
@@ -272,7 +277,7 @@ private lemma tensorLeftCoact_mem_range [LeftComodule K L V] [Bicomodule K L C V
         F₁ ∘ₗ (_root_.TensorProduct.assoc K V C W).symm.toLinearMap ∘ₗ
           (LeftComodule.lcoact (R := K) (C := C) (M := W)).lTensor V :=
     _root_.TensorProduct.ext' fun v w ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorLeftCoact, Ψ, F₁]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorLeftCoact, Ψ, F₁]
       have h1 : ∀ cw : C ⊗[K] W,
           ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor C).rTensor W
               ((_root_.TensorProduct.assoc K V C W).symm (v ⊗ₜ[K] cw)) =
@@ -330,7 +335,7 @@ private lemma tensorRightCoact_mem_range [TauCeti.Comodule K L' W] [Bicomodule K
         F₁ ∘ₗ (_root_.TensorProduct.assoc K V C W).toLinearMap ∘ₗ
           (TauCeti.Comodule.coact (R := K) (C := C) (M := V)).rTensor W :=
     _root_.TensorProduct.ext' fun v w ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorRightCoact, Ψ, F₁]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorRightCoact, Ψ, F₁]
       have h1 : ∀ vc : V ⊗[K] C,
           (_root_.TensorProduct.assoc K V C (W ⊗[K] L')).symm
               (((TauCeti.Comodule.coact (R := K) (C := L') (M := W)).lTensor C).lTensor V
@@ -355,7 +360,7 @@ private lemma tensorRightCoact_mem_range [TauCeti.Comodule K L' W] [Bicomodule K
           tensorRightCoact K L' V W =
         F₁ ∘ₗ (LeftComodule.lcoact (R := K) (C := C) (M := W)).lTensor V :=
     _root_.TensorProduct.ext' fun v w ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorRightCoact,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorRightCoact,
         LinearMap.lTensor_tmul, Ψ, F₁]
       have hbc := congrArg (fun t : C ⊗[K] (W ⊗[K] L') ↦
         (_root_.TensorProduct.assoc K V C (W ⊗[K] L')).symm (v ⊗ₜ[K] t))
@@ -373,7 +378,7 @@ private lemma tensorRightCoact_mem_range [TauCeti.Comodule K L' W] [Bicomodule K
         induction wl using _root_.TensorProduct.inductionOn with
         | tmul w' l' =>
           simp only [_root_.TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul,
-            LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_tmul, Ψ]
+            LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul, Ψ]
           generalize LeftComodule.lcoact (R := K) (C := C) w' = cw
           induction cw using _root_.TensorProduct.inductionOn with
           | tmul c w'' =>
@@ -403,7 +408,7 @@ private lemma tensorRightCoact_mem_range [TauCeti.Comodule K L' W] [Bicomodule K
   rw [map_sub, map_zero, sub_eq_zero]
   have hLz := LinearMap.congr_fun hL z
   have hRz := LinearMap.congr_fun hR z
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hLz hRz
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hLz hRz
   exact hLz.trans ((congrArg F₁ hz').trans hRz.symm)
 
 /-- Underlying left `L`-coaction linear map on `Coalgebra.cotensorProduct K C V W`. -/
@@ -412,14 +417,14 @@ noncomputable def lcoactCotensorLinearMap [LeftComodule K L V] [Bicomodule K L C
   (LinearEquiv.ofInjective ((cotensorProduct K C V W).subtype.lTensor L)
     (lTensor_injective_of_injective _ Subtype.val_injective)).symm.toLinearMap ∘ₗ
     (tensorLeftCoact K L V W ∘ₗ (cotensorProduct K C V W).subtype).codRestrict _
-      (fun z ↦ tensorLeftCoact_mem_range z.2)
+      (fun z ↦ tensorLeftCoact_mem_range z.property)
 
 private lemma coe_lcoactCotensorLinearMap [LeftComodule K L V] [Bicomodule K L C V]
     (z : cotensorProduct K C V W) :
     (cotensorProduct K C V W).subtype.lTensor L (lcoactCotensorLinearMap z) =
       _root_.TensorProduct.assoc K L V W
-        ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.1) := by
-  simp only [lcoactCotensorLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.val) := by
+  simp only [lcoactCotensorLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofInjective_symm_apply]
   rfl
 
@@ -435,7 +440,7 @@ noncomputable instance instLeftComoduleCotensorProduct
     ext z
     apply lTensor_injective_of_injective (M := L) (ι.lTensor L)
       (lTensor_injective_of_injective (M := L) ι Subtype.val_injective)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have hcomp : ι.lTensor L ∘ₗ lcoactCotensorLinearMap (K := K) (C := C) (L := L) (V := V)
         (W := W) = tensorLeftCoact K L V W ∘ₗ ι := LinearMap.ext coe_lcoactCotensorLinearMap
     have hL :
@@ -446,7 +451,7 @@ noncomputable instance instLeftComoduleCotensorProduct
           _root_.TensorProduct.assoc K L L (V ⊗[K] W)
             ((Coalgebra.comul (R := K) (A := L)).rTensor (V ⊗[K] W)
               (_root_.TensorProduct.assoc K L V W
-                ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.1))) := by
+                ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.val))) := by
       have hm := LinearMap.congr_fun (lTensor_lTensor_assoc (R := K) L L ι)
         ((Coalgebra.comul (R := K) (A := L)).rTensor (cotensorProduct K C V W)
           (lcoactCotensorLinearMap z))
@@ -455,7 +460,7 @@ noncomputable instance instLeftComoduleCotensorProduct
             (Coalgebra.comul (R := K) (A := L)).rTensor (V ⊗[K] W) ∘ₗ ι.lTensor L := by
         rw [LinearMap.rTensor_def, LinearMap.lTensor_def, ← _root_.TensorProduct.map_comp,
           LinearMap.comp_id, LinearMap.id_comp]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm
       rw [hm, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, hmap, LinearMap.comp_apply,
         coe_lcoactCotensorLinearMap]
     have hR :
@@ -466,7 +471,7 @@ noncomputable instance instLeftComoduleCotensorProduct
             (_root_.TensorProduct.assoc K L (L ⊗[K] V) W
               (((_root_.TensorProduct.assoc K L L V).toLinearMap ∘ₗ
                 (Coalgebra.comul (R := K) (A := L)).rTensor V).rTensor W
-                ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.1))) := by
+                ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.val))) := by
       have hsub :
           (ι.lTensor L).lTensor L ∘ₗ
               (lcoactCotensorLinearMap (K := K) (C := C) (L := L) (V := V) (W := W)).lTensor L ∘ₗ
@@ -496,8 +501,8 @@ noncomputable instance instLeftComoduleCotensorProduct
             ← LinearMap.rTensor_comp, ← LeftComodule.lcoassoc (R := K) (C := L) (M := V),
             ← LinearMap.comp_assoc, LinearMap.rTensor_comp]
         rw [tensorLeftCoact, LinearMap.lTensor_comp, LinearMap.comp_assoc, hstep1]
-      have hmz := LinearMap.congr_fun hm z.1
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hmz
+      have hmz := LinearMap.congr_fun hm z.val
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hmz
       exact hmz
     have h1 :
         (_root_.TensorProduct.assoc K L L (V ⊗[K] W)).toLinearMap ∘ₗ
@@ -508,14 +513,14 @@ noncomputable instance instLeftComoduleCotensorProduct
             ((_root_.TensorProduct.assoc K L L V).toLinearMap ∘ₗ
               (Coalgebra.comul (R := K) (A := L)).rTensor V).rTensor W :=
       _root_.TensorProduct.ext_threefold fun l v w ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.rTensor_tmul,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_tmul,
           _root_.TensorProduct.assoc_tmul]
         induction Coalgebra.comul (R := K) l using _root_.TensorProduct.inductionOn with
         | tmul a b => rfl
         | add x y hx hy => simp only [_root_.TensorProduct.add_tmul, map_add, hx, hy]
     have h1z := LinearMap.congr_fun h1
-      ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.1)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1z
+      ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.val)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1z
     rw [hL, hR, h1z]
   lcounit := by
     let ι := (cotensorProduct K C V W).subtype
@@ -528,13 +533,13 @@ noncomputable instance instLeftComoduleCotensorProduct
       _root_.TensorProduct.ext' fun l x ↦ by simp
     have hmz := LinearMap.congr_fun hm (lcoactCotensorLinearMap z)
     simp only [LinearMap.comp_apply] at hmz
-    have hR : ι.lTensor K ((1 : K) ⊗ₜ[K] z) = (1 : K) ⊗ₜ[K] z.1 := by simp [ι]
+    have hR : ι.lTensor K ((1 : K) ⊗ₜ[K] z) = (1 : K) ⊗ₜ[K] z.val := by simp [ι]
     rw [hmz, coe_lcoactCotensorLinearMap, hR]
     have hcounit :
         (Coalgebra.counit (R := K) (A := L)).rTensor (V ⊗[K] W) ∘ₗ tensorLeftCoact K L V W =
           _root_.TensorProduct.mk K K (V ⊗[K] W) 1 :=
       _root_.TensorProduct.ext' fun v w ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorLeftCoact,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorLeftCoact,
           _root_.TensorProduct.mk_apply]
         have hlc := congrArg (fun t : K ⊗[K] V ↦
           _root_.TensorProduct.assoc K K V W (t ⊗ₜ[K] w))
@@ -554,7 +559,7 @@ noncomputable instance instLeftComoduleCotensorProduct
           | add x y hx hy => simp only [_root_.TensorProduct.add_tmul, map_add, hx, hy]
         rw [h1, hlc]
         simp [_root_.TensorProduct.assoc_tmul]
-    exact LinearMap.congr_fun hcounit z.1
+    exact LinearMap.congr_fun hcounit z.val
 
 /-- Underlying tensor formula for the left `L`-coaction on `Coalgebra.cotensorProduct K C V W`. -/
 @[simp]
@@ -563,7 +568,7 @@ theorem coe_lcoact_cotensorProduct [LeftComodule K L V] [Bicomodule K L C V]
     (cotensorProduct K C V W).subtype.lTensor L
         (LeftComodule.lcoact (R := K) (C := L) z) =
       _root_.TensorProduct.assoc K L V W
-        ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.1) :=
+        ((LeftComodule.lcoact (R := K) (C := L) (M := V)).rTensor W z.val) :=
   coe_lcoactCotensorLinearMap z
 
 /-- Underlying right `L'`-coaction linear map on `Coalgebra.cotensorProduct K C V W`. -/
@@ -572,14 +577,14 @@ noncomputable def coactCotensorLinearMap [TauCeti.Comodule K L' W] [Bicomodule K
   (LinearEquiv.ofInjective ((cotensorProduct K C V W).subtype.rTensor L')
     (rTensor_injective_of_injective _ Subtype.val_injective)).symm.toLinearMap ∘ₗ
     (tensorRightCoact K L' V W ∘ₗ (cotensorProduct K C V W).subtype).codRestrict _
-      (fun z ↦ tensorRightCoact_mem_range z.2)
+      (fun z ↦ tensorRightCoact_mem_range z.property)
 
 private lemma coe_coactCotensorLinearMap [TauCeti.Comodule K L' W] [Bicomodule K C L' W]
     (z : cotensorProduct K C V W) :
     (cotensorProduct K C V W).subtype.rTensor L' (coactCotensorLinearMap z) =
       (_root_.TensorProduct.assoc K V W L').symm
-        ((TauCeti.Comodule.coact (R := K) (C := L') (M := W)).lTensor V z.1) := by
-  simp only [coactCotensorLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        ((TauCeti.Comodule.coact (R := K) (C := L') (M := W)).lTensor V z.val) := by
+  simp only [coactCotensorLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofInjective_symm_apply]
   rfl
 
@@ -593,7 +598,7 @@ noncomputable instance instComoduleCotensorProduct
     let ι := (cotensorProduct K C V W).subtype
     ext z
     apply rTensor_injective_of_injective (M := L' ⊗[K] L') ι Subtype.val_injective
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have hcomp : ι.rTensor L' ∘ₗ coactCotensorLinearMap (K := K) (C := C) (L' := L') (V := V)
         (W := W) = tensorRightCoact K L' V W ∘ₗ ι := LinearMap.ext coe_coactCotensorLinearMap
     have hL :
@@ -602,11 +607,11 @@ noncomputable instance instComoduleCotensorProduct
               ((coactCotensorLinearMap (K := K) (C := C) (L' := L') (V := V) (W := W)).rTensor L'
                 (coactCotensorLinearMap z))) =
           _root_.TensorProduct.assoc K (V ⊗[K] W) L' L'
-            ((tensorRightCoact K L' V W).rTensor L' (tensorRightCoact K L' V W z.1)) := by
+            ((tensorRightCoact K L' V W).rTensor L' (tensorRightCoact K L' V W z.val)) := by
       have hm := LinearMap.congr_fun (rTensor_rTensor_assoc L' L' ι)
         ((coactCotensorLinearMap (K := K) (C := C) (L' := L') (V := V) (W := W)).rTensor L'
           (coactCotensorLinearMap z))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm
       rw [hm, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hcomp, LinearMap.rTensor_comp,
         LinearMap.comp_apply, coe_coactCotensorLinearMap]
       rfl
@@ -615,7 +620,7 @@ noncomputable instance instComoduleCotensorProduct
             ((Coalgebra.comul (R := K) (A := L')).lTensor (cotensorProduct K C V W)
               (coactCotensorLinearMap z)) =
           (Coalgebra.comul (R := K) (A := L')).lTensor (V ⊗[K] W)
-            (tensorRightCoact K L' V W z.1) := by
+            (tensorRightCoact K L' V W z.val) := by
       rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
         ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, coe_coactCotensorLinearMap]
       rfl
@@ -625,10 +630,10 @@ noncomputable instance instComoduleCotensorProduct
             (tensorRightCoact K L' V W).rTensor L' ∘ₗ tensorRightCoact K L' V W =
           (Coalgebra.comul (R := K) (A := L')).lTensor (V ⊗[K] W) ∘ₗ tensorRightCoact K L' V W :=
       _root_.TensorProduct.ext' fun v w ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-        conv_lhs => rw [tensorRightCoact, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+        conv_lhs => rw [tensorRightCoact, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearMap.lTensor_tmul]
-        conv_rhs => rw [tensorRightCoact, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        conv_rhs => rw [tensorRightCoact, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearMap.lTensor_tmul]
         have hrc := congrArg (fun t : W ⊗[K] (L' ⊗[K] L') ↦
           _root_.TensorProduct.assoc K (V ⊗[K] W) L' L'
@@ -650,7 +655,8 @@ noncomputable instance instComoduleCotensorProduct
           induction wl using _root_.TensorProduct.inductionOn with
           | tmul w' l' =>
             simp only [_root_.TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul,
-              tensorRightCoact, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.lTensor_tmul]
+              tensorRightCoact, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+                  LinearMap.lTensor_tmul]
             generalize TauCeti.Comodule.coact (R := K) (C := L') w' = wl'
             induction wl' using _root_.TensorProduct.inductionOn with
             | tmul w'' l'' => simp
@@ -678,7 +684,7 @@ noncomputable instance instComoduleCotensorProduct
           | add x y hx hy => simp only [_root_.TensorProduct.tmul_add, map_add, hx, hy]
         simp only [LinearEquiv.symm_apply_apply] at hrc
         exact (h1.trans hrc).trans h2.symm
-    exact LinearMap.congr_fun hassoc z.1
+    exact LinearMap.congr_fun hassoc z.val
   lTensor_counit_comp_coact := by
     let ι := (cotensorProduct K C V W).subtype
     ext z
@@ -690,13 +696,13 @@ noncomputable instance instComoduleCotensorProduct
       _root_.TensorProduct.ext' fun x l ↦ by simp
     have hmz := LinearMap.congr_fun hm (coactCotensorLinearMap z)
     simp only [LinearMap.comp_apply] at hmz
-    have hR : ι.rTensor K (z ⊗ₜ[K] (1 : K)) = z.1 ⊗ₜ[K] (1 : K) := by simp [ι]
+    have hR : ι.rTensor K (z ⊗ₜ[K] (1 : K)) = z.val ⊗ₜ[K] (1 : K) := by simp [ι]
     rw [hmz, coe_coactCotensorLinearMap, hR]
     have hcounit :
         (Coalgebra.counit (R := K) (A := L')).lTensor (V ⊗[K] W) ∘ₗ tensorRightCoact K L' V W =
           (_root_.TensorProduct.mk K (V ⊗[K] W) K).flip 1 :=
       _root_.TensorProduct.ext' fun v w ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorRightCoact,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorRightCoact,
           LinearMap.flip_apply, _root_.TensorProduct.mk_apply]
         have hrc := congrArg (fun t : W ⊗[K] K ↦
           (_root_.TensorProduct.assoc K V W K).symm (v ⊗ₜ[K] t))
@@ -716,7 +722,7 @@ noncomputable instance instComoduleCotensorProduct
           | add x y hx hy => simp only [_root_.TensorProduct.tmul_add, map_add, hx, hy]
         rw [h1, hrc]
         simp [_root_.TensorProduct.assoc_symm_tmul]
-    exact LinearMap.congr_fun hcounit z.1
+    exact LinearMap.congr_fun hcounit z.val
 
 /-- Underlying tensor formula for the right `L'`-coaction on `Coalgebra.cotensorProduct K C V W`. -/
 @[simp]
@@ -725,7 +731,7 @@ theorem coe_coact_cotensorProduct [TauCeti.Comodule K L' W] [Bicomodule K C L' W
     (cotensorProduct K C V W).subtype.rTensor L'
         (TauCeti.Comodule.coact (R := K) (C := L') z) =
       (_root_.TensorProduct.assoc K V W L').symm
-        ((TauCeti.Comodule.coact (R := K) (C := L') (M := W)).lTensor V z.1) :=
+        ((TauCeti.Comodule.coact (R := K) (C := L') (M := W)).lTensor V z.val) :=
   coe_coactCotensorLinearMap z
 
 /-- Induced `(L, L')`-bicomodule structure on `Coalgebra.cotensorProduct K C V W` when `V` is an
@@ -740,7 +746,7 @@ noncomputable instance instBicomoduleCotensorProduct
     ext z
     apply lTensor_injective_of_injective (M := L) (ι.rTensor L')
       (rTensor_injective_of_injective (M := L') ι Subtype.val_injective)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have hL :
         (ι.rTensor L').lTensor L
             (_root_.TensorProduct.assoc K L (cotensorProduct K C V W) L'
@@ -748,12 +754,12 @@ noncomputable instance instBicomoduleCotensorProduct
                 (M := cotensorProduct K C V W)).rTensor L'
                 (TauCeti.Comodule.coact (R := K) (C := L') z))) =
           _root_.TensorProduct.assoc K L (V ⊗[K] W) L'
-            ((tensorLeftCoact K L V W).rTensor L' (tensorRightCoact K L' V W z.1)) := by
+            ((tensorLeftCoact K L V W).rTensor L' (tensorRightCoact K L' V W z.val)) := by
       have hm := LinearMap.congr_fun (lTensor_rTensor_assoc L (cotensorProduct K C V W) L' ι)
         ((LeftComodule.lcoact (R := K) (C := L)
           (M := cotensorProduct K C V W)).rTensor L'
           (TauCeti.Comodule.coact (R := K) (C := L') z))
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hm
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hm
       have hcomp :
           ι.lTensor L ∘ₗ LeftComodule.lcoact (R := K) (C := L)
               (M := cotensorProduct K C V W) =
@@ -767,7 +773,7 @@ noncomputable instance instBicomoduleCotensorProduct
             ((TauCeti.Comodule.coact (R := K) (C := L')
               (M := cotensorProduct K C V W)).lTensor L
               (LeftComodule.lcoact (R := K) (C := L) z)) =
-          (tensorRightCoact K L' V W).lTensor L (tensorLeftCoact K L V W z.1) := by
+          (tensorRightCoact K L' V W).lTensor L (tensorLeftCoact K L V W z.val) := by
       rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
       have hcomp :
           ι.rTensor L' ∘ₗ TauCeti.Comodule.coact (R := K) (C := L')
@@ -782,7 +788,8 @@ noncomputable instance instBicomoduleCotensorProduct
             (tensorLeftCoact K L V W).rTensor L' ∘ₗ tensorRightCoact K L' V W =
           (tensorRightCoact K L' V W).lTensor L ∘ₗ tensorLeftCoact K L V W :=
       _root_.TensorProduct.ext' fun v w ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorLeftCoact, tensorRightCoact,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorLeftCoact,
+            tensorRightCoact,
           LinearMap.rTensor_comp, LinearMap.lTensor_comp, LinearMap.rTensor_tmul,
           LinearMap.lTensor_tmul]
         have h1 : ∀ wl : W ⊗[K] L',
@@ -815,7 +822,7 @@ noncomputable instance instBicomoduleCotensorProduct
             | add x y hx hy => simp only [_root_.TensorProduct.tmul_add, map_add, hx, hy]
           | add x y hx hy => simp only [_root_.TensorProduct.add_tmul, map_add, hx, hy]
         rw [h1, h2, h3]
-    exact LinearMap.congr_fun hassoc z.1
+    exact LinearMap.congr_fun hassoc z.val
 
 /-- `cotensorMap f g` intertwines the induced left `L`-coactions when `f` is left `L`-colinear. -/
 theorem lcoact_cotensorMap {V₁ V₂ W₁ W₂ : Type*}
@@ -853,8 +860,8 @@ theorem lcoact_cotensorMap {V₁ V₂ W₁ W₂ : Type*}
     refine congrArg ((_root_.TensorProduct.assoc K L V₂ W₂).toLinearMap.comp ·) ?_
     rw [LinearMap.rTensor_def, ← _root_.TensorProduct.map_comp, LinearMap.comp_id,
       ← LinearMap.lTensor_def, hf]
-  have hmz := LinearMap.congr_fun hm z.1
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hmz
+  have hmz := LinearMap.congr_fun hm z.val
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hmz
   exact hmz
 
 /-- `cotensorMap f g` intertwines the induced right `L'`-coactions when `g` is right
@@ -894,8 +901,8 @@ theorem coact_cotensorMap {V₁ V₂ W₁ W₂ : Type*}
     refine congrArg ((_root_.TensorProduct.assoc K V₂ W₂ L').symm.toLinearMap.comp ·) ?_
     rw [LinearMap.lTensor_def, ← _root_.TensorProduct.map_comp, LinearMap.comp_id,
       ← LinearMap.rTensor_def, hg]
-  have hmz := LinearMap.congr_fun hm z.1
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hmz
+  have hmz := LinearMap.congr_fun hm z.val
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hmz
   exact hmz
 
 end CotensorBicomodule
@@ -928,7 +935,7 @@ noncomputable def cotensorLeftSelfEquiv : cotensorProduct R C C W ≃ₗ[R] W :=
       (cotensorProduct R C C W) lcoact_mem_cotensorProduct)
     (LinearMap.ext fun w ↦ by
       simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.coe_subtype,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
       exact LeftComodule.lid_rTensor_counit_lcoact (R := R) (C := C) w)
     (LinearMap.ext fun ⟨z, hz⟩ ↦ Subtype.ext <| by
       have hmem := mem_cotensorProduct_iff.mp hz
@@ -946,7 +953,7 @@ noncomputable def cotensorLeftSelfEquiv : cotensorProduct R C C W ≃ₗ[R] W :=
               (Coalgebra.counit (R := R) (A := C)).rTensor (C ⊗[R] W) ∘ₗ
                 (LeftComodule.lcoact (R := R) (C := C) (M := W)).lTensor C :=
         _root_.TensorProduct.ext' fun c w ↦ by
-          simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+          simp only [LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
             _root_.TensorProduct.lid_tmul, LinearMap.lTensor_tmul, map_smul]
       have hlid :
           (_root_.TensorProduct.lid R (C ⊗[R] W)).toLinearMap ∘ₗ
@@ -981,7 +988,7 @@ noncomputable def cotensorLeftSelfEquiv : cotensorProduct R C C W ≃ₗ[R] W :=
                 exact _root_.TensorProduct.ext' fun c w ↦ by simp
       have h1 := LinearMap.congr_fun hcomm z
       have h2 := LinearMap.congr_fun hlid z
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply] at h1 h2
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply] at h1 h2
       change LeftComodule.lcoact (R := R) (C := C)
         (_root_.TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := C)).rTensor W z)) = z
       rw [h1, hmem']
@@ -1007,7 +1014,7 @@ theorem cotensorLeftSelfEquiv_def :
 @[simp, grind =]
 theorem cotensorLeftSelfEquiv_apply (z : cotensorProduct R C C W) :
     cotensorLeftSelfEquiv R C W z =
-      _root_.TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := C)).rTensor W z.1) := (rfl)
+      _root_.TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := C)).rTensor W z.val) := (rfl)
 
 /-- Underlying tensor of `(Coalgebra.cotensorLeftSelfEquiv R C W).symm w`. -/
 @[simp, grind =]

@@ -5,7 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.DAlembert
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Duhamel
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Estimates
+public import TauCeti.Analysis.PDE.Wave.DAlembert.HalfWave
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Propagator
 
 import PaperLib.MeasureTheory.Integral.MovingBoundaryLeibniz
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -51,6 +55,11 @@ We establish:
   `TauCeti.PDE.eq_dAlembert_add_waveDuhamel_of_Ico_deriv`,
   `TauCeti.PDE.eq_dAlembert_add_waveDuhamel`
 * `TauCeti.PDE.waveDuhamel_poly_witness`
+
+## References
+
+* Yuki Haruyama, Hiroyuki Takamura, *Blow-up of classical solutions of quasilinear wave
+  equations in one space dimension*, arXiv:2404.06274 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -60,6 +60,11 @@ following Boza and Carro:
   `MeasureTheory.tendsto_apply_of_tendsto_discreteHardyEQuasinorm`,
   `MeasureTheory.discreteHardyEQuasinorm_pos_const_equiv`.
 * `MeasureTheory.not_memDiscreteHardy_single`, `MeasureTheory.memDiscreteHardy_zero_dim_single`.
+
+## References
+
+* Pablo Rocha, *A note about the discrete Riesz potential on $\mathbb{Z}^n$*, arXiv:2407.15262
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -789,7 +794,7 @@ theorem exists_tsum_discretePoissonKernel_le (n : ℕ) :
         · obtain ⟨r, hr, _⟩ := exists_shell_of_notMem_symmCube hM_pos hj
           exact ⟨r + 1, hr⟩
       choose Rfun hRfun using hs_shells
-      let Rmax : ℕ := s.attach.sup fun j ↦ Rfun j.1 j.2
+      let Rmax : ℕ := s.attach.sup fun j ↦ Rfun j.val j.property
       have hcov : s ⊆ discreteSymmCube (0 : Fin n → ℤ) M ∪
           (Finset.range Rmax).biUnion (fun r ↦
             discreteSymmCube (0 : Fin n → ℤ) (2 ^ (r + 1) * M) \
@@ -802,7 +807,7 @@ theorem exists_tsum_discretePoissonKernel_le (n : ℕ) :
             (Finset.mem_biUnion.mpr ⟨r, ?_, Finset.mem_sdiff.mpr ⟨hr1, hr0⟩⟩)
           rw [Finset.mem_range]
           have hRj : Rfun j hj ≤ Rmax :=
-            Finset.le_sup (f := fun x : ↥s ↦ Rfun x.1 x.2) (Finset.mem_attach s ⟨j, hj⟩)
+            Finset.le_sup (f := fun x : ↥s ↦ Rfun x.val x.property) (Finset.mem_attach s ⟨j, hj⟩)
           by_contra hge
           have hle : Rmax ≤ r := Nat.le_of_not_lt hge
           have hmono : discreteSymmCube (0 : Fin n → ℤ) (2 ^ (Rfun j hj) * M) ⊆
@@ -979,7 +984,7 @@ section DiscreteHardySpaceDef
 `j ↦ sup_{t > 0} |P_{t,c}^d * b(j)|` with values in `ℝ≥0∞`. -/
 noncomputable def discretePoissonMaximalENormWith {n : ℕ} (c : ℝ) (b : (Fin n → ℤ) → ℂ)
     (j : Fin n → ℤ) : ℝ≥0∞ :=
-  ⨆ t : {t : ℝ // 0 < t}, ‖discretePoissonConvWith c b t.1 j‖ₑ
+  ⨆ t : {t : ℝ // 0 < t}, ‖discretePoissonConvWith c b t.val j‖ₑ
 
 /-- Canonical extended radial discrete Poisson maximal function `j ↦ sup_{t > 0} |P_t^d * b(j)|`.
 -/
@@ -995,12 +1000,12 @@ noncomputable def discretePoissonMaximal {n : ℕ} (b : (Fin n → ℤ) → ℂ)
 theorem discretePoissonMaximalENormWith_def {n : ℕ} (c : ℝ) (b : (Fin n → ℤ) → ℂ)
     (j : Fin n → ℤ) :
     discretePoissonMaximalENormWith c b j =
-      ⨆ t : {t : ℝ // 0 < t}, ‖discretePoissonConvWith c b t.1 j‖ₑ := rfl
+      ⨆ t : {t : ℝ // 0 < t}, ‖discretePoissonConvWith c b t.val j‖ₑ := rfl
 
 /-- Unfolding formula for `discretePoissonMaximalENorm`. -/
 theorem discretePoissonMaximalENorm_def {n : ℕ} (b : (Fin n → ℤ) → ℂ) (j : Fin n → ℤ) :
     discretePoissonMaximalENorm b j =
-      ⨆ t : {t : ℝ // 0 < t}, ‖discretePoissonConv b t.1 j‖ₑ := rfl
+      ⨆ t : {t : ℝ // 0 < t}, ‖discretePoissonConv b t.val j‖ₑ := rfl
 
 /-- Unfolding formula for `discretePoissonMaximal`. -/
 theorem discretePoissonMaximal_def {n : ℕ} (b : (Fin n → ℤ) → ℂ) (j : Fin n → ℤ) :
@@ -1046,11 +1051,11 @@ theorem discretePoissonMaximalENorm_add_le {n : ℕ} {b₁ b₂ : (Fin n → ℤ
     discretePoissonMaximalENorm (b₁ + b₂) j ≤
       discretePoissonMaximalENorm b₁ j + discretePoissonMaximalENorm b₂ j := by
   refine iSup_le fun t ↦ ?_
-  change ‖discretePoissonConv (b₁ + b₂) t.1 j‖ₑ ≤ _
-  rw [discretePoissonConv_add hb₁ hb₂ t.2.le j]
+  change ‖discretePoissonConv (b₁ + b₂) t.val j‖ₑ ≤ _
+  rw [discretePoissonConv_add hb₁ hb₂ t.property.le j]
   exact (eNorm_add_le _ _).trans (add_le_add (le_iSup (fun s : {t : ℝ // 0 < t} ↦
-    ‖discretePoissonConv b₁ s.1 j‖ₑ) t) (le_iSup (fun s : {t : ℝ // 0 < t} ↦
-    ‖discretePoissonConv b₂ s.1 j‖ₑ) t))
+    ‖discretePoissonConv b₁ s.val j‖ₑ) t) (le_iSup (fun s : {t : ℝ // 0 < t} ↦
+    ‖discretePoissonConv b₂ s.val j‖ₑ) t))
 
 /-- Extended discrete Hardy quasinorm with scaled Poisson kernel:
 `‖b‖_{ℓ^p(ℤ^n)} + ‖sup_{t>0} |P_{t,c}^d * b|‖_{ℓ^p(ℤ^n)}`. -/
@@ -1336,7 +1341,7 @@ theorem not_memDiscreteHardy_single {n : ℕ} (hn : 1 ≤ n) {p : ℝ} (hp₀ : 
     intro j hj
     have hnorm_pos : 0 < latticeNorm j := latticeNorm_pos_iff.mpr hj
     refine le_trans ?_ (le_iSup (fun t : {t : ℝ // 0 < t} ↦
-      ‖discretePoissonConv delta0 t.1 j‖ₑ) ⟨latticeNorm j, hnorm_pos⟩)
+      ‖discretePoissonConv delta0 t.val j‖ₑ) ⟨latticeNorm j, hnorm_pos⟩)
     rw [discretePoissonConv_single, ← ofReal_norm, Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg (discretePoissonKernel_nonneg n hnorm_pos.le j),
       discretePoissonKernel_def]

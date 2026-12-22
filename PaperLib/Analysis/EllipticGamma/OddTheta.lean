@@ -4,6 +4,7 @@ public import PaperLib.Analysis.EllipticGamma.Basic
 public import Mathlib.Data.Matrix.Basic
 public import TauCeti.NumberTheory.ModularForms.JacobiTheta.QTheta
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Analytic.ExtractZeros
@@ -307,7 +308,7 @@ theorem oddTheta_eq_zero_iff {r τ : ℂ} (hr : r ≠ 0) (hτ : 0 < τ.im) (u : 
     jacobiThetaProd_eq_zero_iff hp (exp_ne_zero _)]
   constructor
   · rintro ⟨m, hm⟩
-    rw [← Complex.exp_int_mul] at hm
+    rw [← exp_intCast_mul] at hm
     obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hm
     refine ⟨m, -n, ?_⟩
     have hrt : r * τ ≠ 0 := mul_ne_zero hr hτ₀
@@ -317,7 +318,7 @@ theorem oddTheta_eq_zero_iff {r τ : ℂ} (hr : r ≠ 0) (hτ : 0 < τ.im) (u : 
     linear_combination -h'
   · rintro ⟨m, n, rfl⟩
     refine ⟨m, ?_⟩
-    rw [← Complex.exp_int_mul]
+    rw [← exp_intCast_mul]
     apply Complex.exp_eq_exp_iff_exists_int.mpr
     refine ⟨-n, ?_⟩
     push_cast
@@ -820,7 +821,7 @@ private theorem neg_exp_zpow_two_mul (τ : ℂ) (k : ℤ) :
     (-cexp (π * I * τ)) ^ (2 * k) = cexp ((k : ℂ) * (2 * π * I * τ)) := by
   rw [zpow_mul, show (-cexp (π * I * τ)) ^ (2 : ℤ) = cexp (2 * π * I * τ) by
     rw [zpow_two, neg_mul_neg, ← Complex.exp_add]; congr 1; ring,
-    ← Complex.exp_int_mul]
+    ← exp_intCast_mul]
 
 /-- **Appell–Humbert $1$-cocycle identity**: for any symmetric integral matrix
 $N \in M_M(\mathbb{Z})$, shift vector $\xi \in \mathbb{C}^M$, and $r \ne 0$,

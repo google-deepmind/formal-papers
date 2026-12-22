@@ -32,6 +32,8 @@ rational witness on `TauCeti.LineQuiver 2`.
 - W. Chin, S. Montgomery, *Basic coalgebras*, AMS/IP Stud. Adv. Math. **4** (1997), 41–47.
 - D. Simson, *Coalgebras, comodules, pseudocompact algebras and tame comodule type*,
   Colloq. Math. **90** (2001), 101–150.
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +162,7 @@ private lemma Fn_vanish (D : PointedDecomposition K C) (m n : ℕ) (hmn : m < n)
           have h0 : D.pI ∘ₗ (Coalgebra.coradical K C).toSubmodule.subtype = 0 := by
             ext y
             exact LinearMap.mem_ker.mp
-              (show (y : C) ∈ LinearMap.ker D.pI by rw [D.ker_pI]; exact y.2)
+              (show (y : C) ∈ LinearMap.ker D.pI by rw [D.ker_pI]; exact y.property)
           rw [h0, TensorProduct.map_zero_left, LinearMap.zero_apply]
         have hΔx : D.Δbar x = TensorProduct.map D.pI D.pI v := by
           rw [PointedDecomposition.Δbar_def, LinearMap.comp_apply, ← huv, map_add, hkill_u,
@@ -174,7 +176,7 @@ private lemma Fn_vanish (D : PointedDecomposition K C) (m n : ℕ) (hmn : m < n)
           ← TensorProduct.map_comp]
         have h0 : Fn D (r + 1) ∘ₗ
             (Coalgebra.coradicalFiltration K C m).toSubmodule.subtype = 0 := by
-          ext y; exact ih (r + 1) hmr y.1 y.2
+          ext y; exact ih (r + 1) hmr y.val y.property
         rw [h0, TensorProduct.map_zero_right, LinearMap.zero_apply, map_zero]
 
 private lemma exists_finset_L_rTensor_sum (D : PointedDecomposition K C) (w : C ⊗[K] C) :
@@ -447,7 +449,7 @@ private lemma comul_Fn_term_pos_pos (D : PointedDecomposition K C) (i' j' : ℕ)
       LinearMap.comp_id, LinearMap.comp_assoc]
     rfl
   have hev := LinearMap.congr_fun hmain x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hev
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hev
   rw [hev, PointedDecomposition.Δbar_def, LinearMap.comp_apply,
     ← LinearMap.comp_apply, ← TensorProduct.map_comp, Fn_comp_pI D (i' + 1), Fn_comp_pI D j']
 
@@ -611,7 +613,7 @@ private noncomputable def embeddingCoalgHom (D : PointedDecomposition K C) :
       have hF_CN : FLin ∘ₗ CN.carrier.subtype =
           (∑ n ∈ Finset.range (N + 1), Fn D n) ∘ₗ CN.carrier.subtype := LinearMap.ext fun y ↦ by
         simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sum_apply]
-        exact embeddingFun_eq_sum D y.1 N y.2
+        exact embeddingFun_eq_sum D y.val N y.property
       have hRHS : TensorProduct.map FLin FLin (Coalgebra.comul (R := K) x) =
           ∑ i ∈ Finset.range (N + 1), ∑ j ∈ Finset.range (N + 1),
             TensorProduct.map (Fn D i) (Fn D j) (Coalgebra.comul (R := K) x) := by
@@ -647,10 +649,10 @@ private noncomputable def embeddingCoalgHom (D : PointedDecomposition K C) :
           rw [← ht, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
           rcases hor with hi | hj
           · have h0 : Fn D ij.1 ∘ₗ CN.carrier.subtype = 0 := by
-              ext y; exact Fn_vanish D N ij.1 (by omega) y.1 y.2
+              ext y; exact Fn_vanish D N ij.1 (by omega) y.val y.property
             rw [h0, TensorProduct.map_zero_left, LinearMap.zero_apply]
           · have h0 : Fn D ij.2 ∘ₗ CN.carrier.subtype = 0 := by
-              ext y; exact Fn_vanish D N ij.2 (by omega) y.1 y.2
+              ext y; exact Fn_vanish D N ij.2 (by omega) y.val y.property
             rw [h0, TensorProduct.map_zero_right, LinearMap.zero_apply]
       rw [← Finset.sum_product']
       refine Finset.sum_bij_ne_zero
@@ -717,14 +719,15 @@ private lemma embeddingCoalgHom_injective (D : PointedDecomposition K C) :
     refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
     have hpab1 : (D.Pab a b (x - y) : C) ∈ D.I1ab a b := by
       rw [D.mem_I1ab_iff]
-      refine ⟨(D.Pab a b (x - y)).2, ?_⟩
+      refine ⟨(D.Pab a b (x - y)).property, ?_⟩
       have hR_C1 : D.R b (x - y) ∈ Coalgebra.coradicalFiltration K C 1 := by
         obtain ⟨t, ht⟩ := (Coalgebra.coradicalFiltration K C 1).comul_mem hdiff
         rw [D.R_apply, ← ht]
         clear ht
         induction t using TensorProduct.inductionOn with
         | tmul u v =>
-          simpa [TensorProduct.map_tmul] using SMulMemClass.smul_mem ((D.eFn b).ofConv v.1) u.2
+          simpa [TensorProduct.map_tmul] using
+            SMulMemClass.smul_mem ((D.eFn b).ofConv v.val) u.property
         | add _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
       have hL_C1 : D.L a (D.R b (x - y)) ∈ Coalgebra.coradicalFiltration K C 1 := by
         obtain ⟨t, ht⟩ := (Coalgebra.coradicalFiltration K C 1).comul_mem hR_C1
@@ -732,29 +735,30 @@ private lemma embeddingCoalgHom_injective (D : PointedDecomposition K C) :
         clear ht
         induction t using TensorProduct.inductionOn with
         | tmul u v =>
-          simpa [TensorProduct.map_tmul] using SMulMemClass.smul_mem ((D.eFn a).ofConv u.1) v.2
+          simpa [TensorProduct.map_tmul] using
+            SMulMemClass.smul_mem ((D.eFn a).ofConv u.val) v.property
         | add _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
       rw [D.Pab_val, D.pI_of_mem_I hmemI]
       exact hL_C1
     have hcoord0 : ∀ e : a ⟶ b, (D.arrowBasis a b).repr ⟨(D.Pab a b (x - y) : C), hpab1⟩ e = 0 :=
       fun e ↦ by
         have hzero : (basis K (GroupLike K C)).repr (D.f₁ (x - y)) ⟨a, b, e.toPath⟩ = 0 := by
-          rw [hf₁_eq, map_zero, Finsupp.zero_apply]
+          rw [hf₁_eq, map_zero, zero_apply]
         let SA := insert a (D.lam₀ (D.pI (x - y))).support
         let SB := insert b (D.ρ₀ (D.pI (x - y))).support
         rw [D.f₁_eq_sum (x - y) SA SB (Finset.subset_insert _ _) (Finset.subset_insert _ _),
-          map_sum, Finset.sum_apply'] at hzero
+          map_sum, sum_apply] at hzero
         have hfab_coord : ∀ (a' b' : GroupLike K C) (u : D.Iab a' b'),
             (basis K (GroupLike K C)).repr (D.fab a' b' u) ⟨a, b, e.toPath⟩ =
               if ha : a' = a then if hb : b' = b then
                 (D.arrowBasis a b).repr (D.arrowProj a b (ha ▸ hb ▸ u)) e
               else 0 else 0 := fun a' b' u ↦ by
-          rw [D.fab_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, Finset.sum_apply']
+          rw [D.fab_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, sum_apply]
           by_cases ha : a' = a
           · subst ha
             by_cases hb : b' = b
             · subst hb
-              simp only [↓reduceDIte, map_smul, basis_repr_ofArrow, Finsupp.smul_apply, smul_eq_mul]
+              simp only [↓reduceDIte, map_smul, basis_repr_ofArrow, smul_apply, smul_eq_mul]
               rw [Finset.sum_eq_single e]
               · simp
               · intro e' _ he'
@@ -776,7 +780,7 @@ private lemma embeddingCoalgHom_injective (D : PointedDecomposition K C) :
             have hne : (⟨a', b', e'.toPath⟩ : TauCeti.Quiver.TotalPath (GroupLike K C)) ≠
                 ⟨a, b, e.toPath⟩ := fun h ↦ ha (congrArg Sigma.fst h)
             simp [map_smul, basis_repr_ofArrow, hne]
-        simp_rw [map_sum, Finset.sum_apply', hfab_coord] at hzero
+        simp_rw [map_sum, sum_apply, hfab_coord] at hzero
         rw [Finset.sum_eq_single a] at hzero
         · rw [Finset.sum_eq_single b] at hzero
           · simp only [↓reduceDIte] at hzero
@@ -810,7 +814,7 @@ private lemma isAdmissibleSubcoalgebra_map_embeddingCoalgHom (D : PointedDecompo
       D.retract_groupLike v, vertexIncl_single, one_smul]
   · let x : C := (D.arrowBasis a b e : C)
     have hxI1 : x ∈ D.Iab a b ∧ x ∈ (Coalgebra.coradicalFiltration K C 1).toSubmodule :=
-      D.mem_I1ab_iff.mp (D.arrowBasis a b e).2
+      D.mem_I1ab_iff.mp (D.arrowBasis a b e).property
     have hxIab : x ∈ D.I ∧ D.L a x = x ∧ D.R b x = x := D.mem_Iab_iff.mp hxI1.1
     refine TauCeti.Subcoalgebra.mem_map.mpr ⟨x, trivial, ?_⟩
     change embeddingFun D x = ofArrow K e

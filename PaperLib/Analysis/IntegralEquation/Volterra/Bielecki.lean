@@ -51,6 +51,12 @@ invariant subsets and closedness/embedding results for anchored Lipschitz subset
   `MeasureTheory.BieleckiMap.ofLipZero`, `MeasureTheory.BieleckiMap.coord`,
   `MeasureTheory.bieleckiCoordLipZeroSet`, `MeasureTheory.isClosed_bieleckiCoordLipZeroSet`,
   `MeasureTheory.BieleckiMap.ofCoordLipZero`.
+
+## References
+
+* Lawrence Frolov, Samuel Leigh, Shadi Tahvildar-Zadeh, *Joint evolution of a Lorentz-covariant
+  massless scalar field and its point-charge source in one space dimension*, arXiv:2307.03149
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -491,7 +497,7 @@ theorem continuous_bieleckiPicardRaw_of_intervalIntegrable {f : X × ℝ≥0 →
     rw [uIcc_of_le b.coe_nonneg] at hprim
     exact continuousOn_const.add hprim
   have hcompOn : ContinuousOn (bieleckiPicardRaw f x₀ q) (Iio b) :=
-    hcontOn.comp continuous_subtype_val.continuousOn fun t ht ↦ ⟨t.coe_nonneg, le_of_lt ht⟩
+    hcontOn.comp NNReal.continuous_coe.continuousOn fun t ht ↦ ⟨t.coe_nonneg, le_of_lt ht⟩
   exact (hcompOn.continuousWithinAt (lt_add_one t₀)).continuousAt
     (isOpen_Iio.mem_nhds (lt_add_one t₀))
 
@@ -588,15 +594,15 @@ noncomputable def bieleckiPicardMap {γ : ℝ} {f : X × ℝ≥0 → X} {x₀ : 
     {Y : Set (BieleckiMap γ X)}
     (hMaps : ∀ q ∈ Y, ∃ Fq ∈ Y, ∀ t : ℝ≥0, Fq t = bieleckiPicardRaw f x₀ q t)
     (q : Y) : Y :=
-  ⟨Classical.choose (hMaps q.1 q.2), (Classical.choose_spec (hMaps q.1 q.2)).1⟩
+  ⟨Classical.choose (hMaps q.val q.property), (Classical.choose_spec (hMaps q.val q.property)).1⟩
 
 @[simp, grind =]
 theorem bieleckiPicardMap_apply {γ : ℝ} {f : X × ℝ≥0 → X} {x₀ : X}
     {Y : Set (BieleckiMap γ X)}
     (hMaps : ∀ q ∈ Y, ∃ Fq ∈ Y, ∀ t : ℝ≥0, Fq t = bieleckiPicardRaw f x₀ q t)
     (q : Y) (t : ℝ≥0) :
-    ((bieleckiPicardMap hMaps q : Y) : BieleckiMap γ X) t = bieleckiPicardRaw f x₀ q.1 t :=
-  (Classical.choose_spec (hMaps q.1 q.2)).2 t
+    ((bieleckiPicardMap hMaps q : Y) : BieleckiMap γ X) t = bieleckiPicardRaw f x₀ q.val t :=
+  (Classical.choose_spec (hMaps q.val q.property)).2 t
 
 omit [NormedSpace ℝ X] in
 private lemma nonneg_lipschitz_of_ne {γ L : ℝ} {f : X × ℝ≥0 → X} {Y : Set (BieleckiMap γ X)}
@@ -604,11 +610,12 @@ private lemma nonneg_lipschitz_of_ne {γ L : ℝ} {f : X × ℝ≥0 → X} {Y : 
       ‖f (q₂ τ, τ) - f (q₁ τ, τ)‖ ≤ L * ‖q₂ τ - q₁ τ‖)
     {q₁ q₂ : Y} (hne : q₁ ≠ q₂) : 0 ≤ L := by
   have hne_map : (q₁ : BieleckiMap γ X) ≠ (q₂ : BieleckiMap γ X) := fun h ↦ hne (Subtype.ext h)
-  have hex : ∃ τ : ℝ≥0, q₁.1 τ ≠ q₂.1 τ := by
+  have hex : ∃ τ : ℝ≥0, q₁.val τ ≠ q₂.val τ := by
     by_contra hall; push Not at hall; exact hne_map (BieleckiMap.ext hall)
   obtain ⟨τ, hτ⟩ := hex
   exact nonneg_of_mul_nonneg_left
-    ((norm_nonneg (f (q₂.1 τ, τ) - f (q₁.1 τ, τ))).trans (hLip q₁.1 q₁.2 q₂.1 q₂.2 τ))
+    ((norm_nonneg (f (q₂.val τ, τ) -
+      f (q₁.val τ, τ))).trans (hLip q₁.val q₁.property q₂.val q₂.property τ))
     (norm_pos_iff.2 (sub_ne_zero.2 hτ.symm))
 
 /-- Explicit `ContractingWith (Real.toNNReal (L / γ))` estimate on `Y` when `0 < γ` and `L < γ`.
@@ -620,7 +627,7 @@ theorem contractingWith_of_bieleckiPicard_of_pos {γ L : ℝ} (hγ : 0 < γ) (hL
     (hLip : ∀ q₁ ∈ Y, ∀ q₂ ∈ Y, ∀ τ : ℝ≥0,
       ‖f (q₂ τ, τ) - f (q₁ τ, τ)‖ ≤ L * ‖q₂ τ - q₁ τ‖)
     {F : Y → Y}
-    (hF : ∀ (q : Y) (t : ℝ≥0), (F q : BieleckiMap γ X) t = bieleckiPicardRaw f x₀ q.1 t) :
+    (hF : ∀ (q : Y) (t : ℝ≥0), (F q : BieleckiMap γ X) t = bieleckiPicardRaw f x₀ q.val t) :
     ContractingWith (Real.toNNReal (L / γ)) F := by
   refine ⟨?_, LipschitzWith.of_dist_le_mul fun q₂ q₁ ↦ ?_⟩
   · rw [← NNReal.coe_lt_coe, Real.coe_toNNReal', NNReal.coe_one]
@@ -633,11 +640,12 @@ theorem contractingWith_of_bieleckiPicard_of_pos {γ L : ℝ} (hγ : 0 < γ) (hL
       rw [hK_eq, Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
       refine BieleckiMap.norm_le_iff.2 fun t ↦ ?_
       have hval : ((F q₂ : BieleckiMap γ X) - (F q₁ : BieleckiMap γ X)) t =
-          bieleckiPicardRaw f x₀ q₂.1 t - bieleckiPicardRaw f x₀ q₁.1 t := by
+          bieleckiPicardRaw f x₀ q₂.val t - bieleckiPicardRaw f x₀ q₁.val t := by
         rw [BieleckiMap.sub_apply, hF q₂ t, hF q₁ t]
       rw [hval]
       exact exp_neg_mul_norm_bieleckiPicardRaw_sub_le hγ hL_nn x₀
-        (hInt q₁.1 q₁.2) (hInt q₂.1 q₂.2) (hLip q₁.1 q₁.2 q₂.1 q₂.2) t
+        (hInt q₁.val q₁.property) (hInt q₂.val q₂.property)
+          (hLip q₁.val q₁.property q₂.val q₂.property) t
 
 /-- General contraction witness on `Y` under the single assumption `L < γ`: when `Y` is a
 subsingleton, `0` is a contraction constant; otherwise `0 ≤ L < γ` forces `0 < γ` and
@@ -649,7 +657,7 @@ theorem exists_contractingWith_of_bieleckiPicard {γ L : ℝ} (hL : L < γ)
     (hLip : ∀ q₁ ∈ Y, ∀ q₂ ∈ Y, ∀ τ : ℝ≥0,
       ‖f (q₂ τ, τ) - f (q₁ τ, τ)‖ ≤ L * ‖q₂ τ - q₁ τ‖)
     {F : Y → Y}
-    (hF : ∀ (q : Y) (t : ℝ≥0), (F q : BieleckiMap γ X) t = bieleckiPicardRaw f x₀ q.1 t) :
+    (hF : ∀ (q : Y) (t : ℝ≥0), (F q : BieleckiMap γ X) t = bieleckiPicardRaw f x₀ q.val t) :
     ∃ K : ℝ≥0, ContractingWith K F := by
   rcases subsingleton_or_nontrivial Y with hsub | hnontriv
   · refine ⟨0, zero_lt_one, LipschitzWith.of_dist_le_mul fun q₁ q₂ ↦ ?_⟩
@@ -678,7 +686,7 @@ theorem existsUnique_fixedPoint_bieleckiPicard [CompleteSpace X] {γ L : ℝ} {x
   obtain ⟨K, hContract⟩ :=
     exists_contractingWith_of_bieleckiPicard hL hInt hLip (bieleckiPicardMap_apply hMaps)
   let qstar : Y := hContract.fixedPoint F
-  refine ⟨qstar.1, ⟨qstar.2, fun t ↦ ?_⟩, fun q ⟨hqY, hq_eq⟩ ↦ ?_⟩
+  refine ⟨qstar.val, ⟨qstar.property, fun t ↦ ?_⟩, fun q ⟨hqY, hq_eq⟩ ↦ ?_⟩
   · have hstep := congrArg (fun p : Y ↦ (p : BieleckiMap γ X) t) hContract.fixedPoint_isFixedPt.symm
     simpa [F, bieleckiPicardMap_apply] using hstep
   · have hpt : Function.IsFixedPt F ⟨q, hqY⟩ := by
@@ -969,7 +977,7 @@ section Witnesses
 
 private noncomputable def expBieleckiMap (γ : ℝ) (hγ : 1 ≤ γ) : BieleckiMap γ ℝ where
   toFun t := Real.exp (t : ℝ)
-  continuous_toFun := Real.continuous_exp.comp continuous_subtype_val
+  continuous_toFun := Real.continuous_exp.comp NNReal.continuous_coe
   bdd_weighted := ⟨1, fun t ↦ by
     rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add]
     exact Real.exp_le_one_iff.2 (by nlinarith [t.coe_nonneg])⟩
@@ -1055,15 +1063,15 @@ for any `K : ℝ≥0`. -/
 theorem not_contractingWith_bieleckiPicard_eq :
     ∀ (F : ↥(Set.univ : Set (BieleckiMap 1 ℝ)) → ↥(Set.univ : Set (BieleckiMap 1 ℝ))),
       (∀ (q : ↥(Set.univ : Set (BieleckiMap 1 ℝ))) (t : ℝ≥0),
-        (F q : BieleckiMap 1 ℝ) t = bieleckiPicardRaw (fun p : ℝ × ℝ≥0 ↦ p.1) 0 q.1 t) →
+        (F q : BieleckiMap 1 ℝ) t = bieleckiPicardRaw (fun p : ℝ × ℝ≥0 ↦ p.1) 0 q.val t) →
       ¬ ∃ K : ℝ≥0, ContractingWith K F := by
   intro F hF ⟨K, hK⟩
   let qexp : ↥(Set.univ : Set (BieleckiMap 1 ℝ)) := ⟨expBieleckiMap 1 le_rfl, trivial⟩
   let qzero : ↥(Set.univ : Set (BieleckiMap 1 ℝ)) := ⟨0, trivial⟩
-  have hnorm_exp : ‖qexp.1‖ = 1 := by
+  have hnorm_exp : ‖qexp.val‖ = 1 := by
     refine le_antisymm (BieleckiMap.norm_le_iff.2 fun t ↦ ?_) ?_
     · simp [qexp, expBieleckiMap, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add]
-    · simpa [qexp, expBieleckiMap] using BieleckiMap.exp_neg_mul_norm_le qexp.1 0
+    · simpa [qexp, expBieleckiMap] using BieleckiMap.exp_neg_mul_norm_le qexp.val 0
   have hF_exp : ∀ t : ℝ≥0, (F qexp : BieleckiMap 1 ℝ) t = Real.exp (t : ℝ) - 1 := fun t ↦ by
     have hcongr : (∫ τ in (0 : ℝ)..(t : ℝ), Real.exp (Real.toNNReal τ : ℝ)) =
         ∫ τ in (0 : ℝ)..(t : ℝ), Real.exp τ :=

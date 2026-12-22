@@ -48,6 +48,11 @@ Foundational convex-cone, integer-lattice, and norm geometry for Mesh Adaptive D
   `PaperLib.DirectSearch.madsMeshSize_strictMonoOn`,
   `PaperLib.DirectSearch.tendsto_madsMeshSize_div_nhdsGT_zero`,
   `PaperLib.DirectSearch.latticeMesh_madsMeshSize_zpow_subset`.
+
+## References
+
+* Stéphane Alarie, Charles Audet, Paulin Jacquot, Sébastien Le Digabel, *Hierarchically
+  constrained blackbox optimization*, arXiv:2111.13953 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +113,7 @@ theorem IsPositiveSpanningSet.map_linearEquiv {F : Type*} [AddCommMonoid F] [Mod
       (fun r a _ ha ↦ ?_) hz
     change e ((r : ℝ) • a) ∈ PointedCone.hull ℝ (e '' D)
     rw [map_smul]
-    exact (PointedCone.hull ℝ (e '' D)).smul_mem r.2 ha
+    exact (PointedCone.hull ℝ (e '' D)).smul_mem r.val_nonneg ha
   simpa using himg (e.symm y) hx
 
 /-- A list `L : List E` is a positive spanning list when its underlying set `{d | d ∈ L}` is a
@@ -147,7 +152,7 @@ theorem IsPositiveSpanningSet.exists_inner_pos {D : Set E} (hD : IsPositiveSpann
     · intro r a _ ha
       change ⟪v, (r : ℝ) • a⟫_ℝ ≤ 0
       rw [inner_smul_right]
-      exact mul_nonpos_of_nonneg_of_nonpos r.2 ha
+      exact mul_nonpos_of_nonneg_of_nonpos r.val_nonneg ha
   have hv_mem : v ∈ PointedCone.hull ℝ D := (isPositiveSpanningSet_iff_mem_hull D).mp hD v
   have hvv_le : ⟪v, v⟫_ℝ ≤ 0 := hnonpos v hv_mem
   have hvv_pos : 0 < ⟪v, v⟫_ℝ := real_inner_self_pos.mpr hv
@@ -194,16 +199,16 @@ theorem IsPositiveSpanningSet.finrank_add_one_le_ncard {D : Set E}
   let v : E := - ∑ d : S, (d : E)
   have hv : v ∈ PointedCone.hull ℝ D := (isPositiveSpanningSet_iff_mem_hull D).mp hD v
   obtain ⟨c, hc_supp, hc_nonneg, hcsum⟩ := PointedCone.mem_hull_set.mp hv
-  have hsum_eq : ∑ d : S, c d.1 • d.1 = v := by
+  have hsum_eq : ∑ d : S, c d.val • d.val = v := by
     rw [← hcsum, Finsupp.sum]
     have hsub : c.support ⊆ S := fun x hx ↦
       (Set.Finite.mem_toFinset hfin).mpr (hc_supp hx)
     rw [Finset.sum_subset hsub (fun x _ hx ↦ by simp [Finsupp.notMem_support_iff.mp hx])]
     exact Finset.sum_coe_sort S (fun x ↦ c x • x)
-  have hzero : ∑ d : S, (c d.1 + 1) • d.1 = 0 := by
+  have hzero : ∑ d : S, (c d.val + 1) • d.val = 0 := by
     simp_rw [add_smul, one_smul, Finset.sum_add_distrib, hsum_eq]
     exact neg_add_cancel _
-  have hcoeff := Fintype.linearIndependent_iff.mp hli (fun d ↦ c d.1 + 1) hzero
+  have hcoeff := Fintype.linearIndependent_iff.mp hli (fun d ↦ c d.val + 1) hzero
   obtain ⟨d₀, hd₀⟩ := hne
   have h0 := hcoeff ⟨d₀, (Set.Finite.mem_toFinset hfin).mpr hd₀⟩
   linarith [hc_nonneg d₀]

@@ -24,6 +24,11 @@ extraction, and zero-mean preservation under weak convergence on
   strongly in $H^{m_1}$ ($m_1 < m_2$).
 * `UnitAddTorus.PeriodicSobolev.isPeriodicZeroMean_of_weak_tendsto`: preservation of
   `IsPeriodicZeroMean` under weak convergence in $H^m_{\mathrm{per}}([0, L]^d)$.
+
+## References
+
+* Luciano Lopez, Sabrina Francesca Pellegrino, *A space-time discretization of a nonlinear
+  peridynamic model on a 2D lamina*, arXiv:2102.06485 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +113,7 @@ private theorem isCompactOperator_freqTruncCLM {m₁ m₂ : ℕ} (h : m₁ ≤ m
   let T : Finset (Fin d → ℤ) := S ∪ S.image Neg.neg
   have hT := mem_symmClosure_iff_cpt S
   let eval : PeriodicSobolev d L m₂ →L[ℝ] (T → ℝ × ℝ) :=
-    ContinuousLinearMap.pi fun k : T ↦ (cosCoeffCLM k.1).prod (sinCoeffCLM k.1)
+    ContinuousLinearMap.pi fun k : T ↦ (cosCoeffCLM k.val).prod (sinCoeffCLM k.val)
   let synthLin : (T → ℝ × ℝ) →ₗ[ℝ] PeriodicSobolev d L m₁ :=
     { toFun := fun v ↦ ofRealFourierCoeffs
         (fun k ↦ if hk : k ∈ T then ((v ⟨k, hk⟩).1 + (v ⟨-k, (hT k).2 hk⟩).1) / 2 else 0)

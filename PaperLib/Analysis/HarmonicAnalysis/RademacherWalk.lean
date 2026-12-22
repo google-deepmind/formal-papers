@@ -71,6 +71,8 @@ All results in this module are proved under standard Lean axioms.
   martingales and related sharp inequalities*, Ann. Probab. **23** (1995), 522–551.
 * G. Pisier, *Martingales in Banach Spaces*, Cambridge Studies in Advanced Mathematics **155**,
   Cambridge University Press, 2016.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -558,7 +560,7 @@ theorem martingale_rademacher_sum {N d : ℕ} {E : Type*}
     have hjk : j < k := Finset.mem_range.mp hj
     rw [rademacherSign_eq_of_prefixEq hjk m hprefix,
       ha j m ω₁ ω₂ (rademacherPrefixEq_mono hjk.le hprefix)]
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   induction t, hst using Nat.le_induction with
   | base =>
     exact (condExp_of_stronglyMeasurable ((rademacherFiltration N d).le s)

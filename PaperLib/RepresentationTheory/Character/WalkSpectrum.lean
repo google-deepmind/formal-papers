@@ -5,7 +5,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Symmetric.Standard
 
@@ -45,6 +45,11 @@ witnesses on $S_3 = \mathrm{Equiv.Perm}(\mathrm{Fin}\,3)$.
   Hermitian spectral convergence bounds.
 - `Representation.witness_s3_lazy_transpositions`,
   `Representation.witness_s3_two_swaps`: concrete central and non-central witnesses on $S_3$.
+
+## References
+
+* Yang Chen, Xuanrui Hu, *Spectra and eigenspaces of non-normal Cayley graphs*, arXiv:2504.04134
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,26 +63,6 @@ open TauCeti
 /-! ### 1. General Non-Abelian Spectral Correspondence -/
 
 section WalkSpectralCorrespondence
-
-private lemma charpoly_blockDiagonal' {o : Type*} [Fintype o] [DecidableEq o]
-    {m : o → Type*} [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)]
-    {R : Type*} [CommRing R] (M : ∀ i : o, Matrix (m i) (m i) R) :
-    (Matrix.blockDiagonal' M).charpoly = ∏ i : o, (M i).charpoly := by
-  have hcm : (Matrix.blockDiagonal' M).charmatrix =
-      Matrix.blockDiagonal' fun i ↦ (M i).charmatrix := by
-    refine Matrix.ext fun ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ ↦ ?_
-    by_cases hij : i₁ = i₂
-    · subst hij
-      by_cases hjj : j₁ = j₂
-      · subst hjj; simp
-      · have hne : (⟨i₁, j₁⟩ : Σ i, m i) ≠ ⟨i₁, j₂⟩ :=
-          fun h ↦ hjj (eq_of_heq (Sigma.mk.inj h).2)
-        simp [hne, hjj]
-    · have hne : (⟨i₁, j₁⟩ : Σ i, m i) ≠ ⟨i₂, j₂⟩ := fun h ↦ hij (Sigma.mk.inj h).1
-      rw [Matrix.charmatrix_apply_ne _ _ _ hne, Matrix.blockDiagonal'_apply_ne _ _ _ hij,
-        Matrix.blockDiagonal'_apply_ne _ _ _ hij, map_zero, neg_zero]
-  rw [Matrix.charpoly, hcm, Matrix.det_blockDiagonal']
-  rfl
 
 private lemma rootMultiplicity_prod_pow {κ : Type*} (s : Finset κ) (p : κ → Polynomial ℂ)
     (d : κ → ℕ) (hp : ∀ i ∈ s, p i ≠ 0) (μ : ℂ) :
@@ -107,7 +92,7 @@ private lemma finrank_eigenspace_conj {M₁ M₂ : Type*} [AddCommGroup M₁] [M
   have hmap : Module.End.eigenspace (e.conj φ) μ =
       (Module.End.eigenspace φ μ).map e.toLinearMap := by
     ext y
-    simp only [Module.End.mem_eigenspace_iff, Submodule.mem_map, LinearEquiv.coe_coe,
+    simp only [Module.End.mem_eigenspace_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
       LinearEquiv.conj_apply]
     constructor
     · intro hy
@@ -139,7 +124,7 @@ theorem charpoly_fourierTransform_leftRegular (f : G → ℂ) :
   let e := peterWeylLinearEquiv ρ hind hcard b
   rw [← LinearEquiv.charpoly_conj e, ← LinearMap.charpoly_toMatrix _
       (Pi.basis fun p : (Σ i : ι, Fin (Module.finrank ℂ (V i))) ↦ b p.1),
-    toMatrix_conj_peterWeylLinearEquiv_fourierTransform, charpoly_blockDiagonal',
+    toMatrix_conj_peterWeylLinearEquiv_fourierTransform, Matrix.charpoly_blockDiagonal',
     Fintype.prod_sigma]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   have hcongr : ∏ x : Fin (Module.finrank ℂ (V i)),
@@ -175,7 +160,7 @@ theorem hasEigenvalue_rightWalkMatrix_iff [Finite ι] [DecidableEq G] (f : G →
     Module.End.HasEigenvalue (Matrix.toLin' (rightWalkMatrix f)) μ ↔
       ∃ i : ι, Module.End.HasEigenvalue (fourierTransform f (ρ i)) μ := by
   cases nonempty_fintype ι
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin',
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
     charpoly_rightWalkMatrix ρ hind hcard f, Polynomial.IsRoot.def, Polynomial.eval_prod,
     Finset.prod_eq_zero_iff]
   refine ⟨?_, ?_⟩
@@ -198,7 +183,7 @@ theorem hasEigenvalue_leftWalkMatrix_iff [Finite ι] [DecidableEq G] (f : G → 
     Module.End.HasEigenvalue (Matrix.toLin' (leftWalkMatrix f)) μ ↔
       ∃ i : ι, Module.End.HasEigenvalue (fourierTransform f (ρ i)) μ := by
   cases nonempty_fintype ι
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin',
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
     charpoly_leftWalkMatrix ρ hind hcard f, Polynomial.IsRoot.def, Polynomial.eval_prod,
     Finset.prod_eq_zero_iff]
   refine ⟨?_, ?_⟩
@@ -228,7 +213,7 @@ theorem mem_spectrum_rightWalkMatrix_iff [Finite ι] [DecidableEq G] (f : G → 
     ∃ i : ι, Module.End.HasEigenvalue (fourierTransform f (ρ i)) μ
   rw [← hasEigenvalue_rightWalkMatrix_iff ρ hind hcard f μ,
     Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    Matrix.charpoly_toLin, Matrix.charpoly_toLin']
+    Matrix.charpoly_toLin, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin]
 
 /-- **Algebraic multiplicity formula** for `rightWalkMatrix f`:
 $m_{\mathrm{alg}}(\mu, P_f) = \sum_{i \in I} d_i\,m_{\mathrm{alg}}(\mu, \widehat{f}(\rho_i))$. -/
@@ -256,8 +241,10 @@ theorem finrank_eigenspace_rightWalkMatrix [DecidableEq G] (f : G → ℂ) (μ :
       ext x; simp [A, Module.End.eigenspace_def, Matrix.transpose_sub, Matrix.transpose_smul]
     have h1 := LinearMap.finrank_range_add_finrank_ker A.toLin'
     have h2 := LinearMap.finrank_range_add_finrank_ker (Aᵀ).toLin'
-    have hr1 : Module.finrank ℂ (LinearMap.range A.toLin') = A.rank := rfl
-    have hr2 : Module.finrank ℂ (LinearMap.range (Aᵀ).toLin') = (Aᵀ).rank := rfl
+    have hr1 : Module.finrank ℂ (LinearMap.range A.toLin') = A.rank := by
+      rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
+    have hr2 : Module.finrank ℂ (LinearMap.range (Aᵀ).toLin') = (Aᵀ).rank := by
+      rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
     rw [hker₁, hker₂]
     rw [hr1] at h1
     rw [hr2, Matrix.rank_transpose] at h2
@@ -282,7 +269,8 @@ theorem finrank_eigenspace_rightWalkMatrix [DecidableEq G] (f : G → ℂ) (μ :
           (bReg.equivFun.symm (Pi.single t (1 : ℂ)))) s =
         (Matrix.toLin' (LinearMap.toMatrix bReg bReg
           (fourierTransform f (Representation.leftRegular ℂ G))) (Pi.single t (1 : ℂ))) s
-      rw [h1, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Finset.sum_eq_single t]
+      rw [h1, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
+        Finset.sum_eq_single t]
       · simp [LinearMap.toMatrix_apply]
       · intro x _ hx; simp [Pi.single_eq_of_ne hx]
       · intro ht; exact absurd (Finset.mem_univ t) ht
@@ -303,11 +291,11 @@ theorem finrank_eigenspace_rightWalkMatrix [DecidableEq G] (f : G → ℂ) (μ :
     let eSub : Module.End.eigenspace B μ ≃ₗ[ℂ]
         (∀ p : (Σ i : ι, Fin (Module.finrank ℂ (V i))),
           Module.End.eigenspace (fourierTransform f (ρ p.1)) μ) :=
-      { toFun v p := ⟨v.1 p, by
-          have hv := Module.End.mem_eigenspace_iff.mp v.2
+      { toFun v p := ⟨v.val p, by
+          have hv := Module.End.mem_eigenspace_iff.mp v.property
           exact Module.End.mem_eigenspace_iff.mpr (congrFun hv p)⟩
-        invFun w := ⟨fun p ↦ (w p).1, Module.End.mem_eigenspace_iff.mpr (funext fun p ↦
-          Module.End.mem_eigenspace_iff.mp (w p).2)⟩
+        invFun w := ⟨fun p ↦ (w p).val, Module.End.mem_eigenspace_iff.mpr (funext fun p ↦
+          Module.End.mem_eigenspace_iff.mp (w p).property)⟩
         left_inv _ := rfl
         right_inv _ := rfl
         map_add' _ _ := rfl
@@ -336,8 +324,10 @@ theorem finrank_eigenspace_leftWalkMatrix [DecidableEq G] (f : G → ℂ) (μ : 
       ext x; simp [A, Module.End.eigenspace_def, Matrix.transpose_sub, Matrix.transpose_smul]
     have h1 := LinearMap.finrank_range_add_finrank_ker A.toLin'
     have h2 := LinearMap.finrank_range_add_finrank_ker (Aᵀ).toLin'
-    have hr1 : Module.finrank ℂ (LinearMap.range A.toLin') = A.rank := rfl
-    have hr2 : Module.finrank ℂ (LinearMap.range (Aᵀ).toLin') = (Aᵀ).rank := rfl
+    have hr1 : Module.finrank ℂ (LinearMap.range A.toLin') = A.rank := by
+      rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
+    have hr2 : Module.finrank ℂ (LinearMap.range (Aᵀ).toLin') = (Aᵀ).rank := by
+      rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
     rw [hker₁, hker₂]
     rw [hr1] at h1
     rw [hr2, Matrix.rank_transpose] at h2
@@ -376,7 +366,7 @@ theorem charpoly_rightWalkMatrix_of_isConjInvariant [DecidableEq G] {f : G → �
     have hm : LinearMap.toMatrix b b (c • (1 : Module.End ℂ (V i))) =
         Matrix.diagonal (fun _ ↦ c) := by
       ext j k
-      simp [LinearMap.toMatrix_apply, Matrix.diagonal_apply, Finsupp.single_apply, eq_comm]
+      simp [LinearMap.toMatrix_apply, Matrix.diagonal_apply, Finsupp.single_apply]
     rw [hm, Matrix.charpoly_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [show ((∑ s : G, f s * (ρ i).character s) / (Module.finrank ℂ (V i) : ℂ)) •
         (LinearMap.id : Module.End ℂ (V i)) =
@@ -393,7 +383,7 @@ theorem hasEigenvalue_rightWalkMatrix_iff_of_isConjInvariant [Finite ι] [Decida
       ∃ i : ι, μ = (∑ s : G, f s * (ρ i).character s) / (Module.finrank ℂ (V i) : ℂ) := by
   classical
   cases nonempty_fintype ι
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin',
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
     charpoly_rightWalkMatrix_of_isConjInvariant ρ hind hcard hf, Polynomial.IsRoot.def,
     Polynomial.eval_prod, Finset.prod_eq_zero_iff]
   refine ⟨?_, ?_⟩
@@ -536,7 +526,8 @@ theorem im_eq_zero_of_hasEigenvalue_rightWalkMatrix [DecidableEq G] {f : G → �
       ← Module.End.hasUnifEigenvalue_iff_mem_spectrum]
     change Module.End.HasEigenvalue _ μ
     rwa [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin,
-      ← Matrix.charpoly_toLin', ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+      ← Matrix.charpoly_mulVecLin, ← Matrix.toLin'_apply',
+      ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
   rw [hH.spectrum_eq_image_range] at hmem
   rcases hmem with ⟨r, -, rfl⟩
   simp
@@ -828,36 +819,36 @@ private lemma coeff_sum_monoidAlgebra_perm_single (σ : Equiv.Perm (Fin 3)) (g :
 private noncomputable def s3AugLinearEquiv :
     s3AugSubspace ≃ₗ[ℂ]
       (TauCeti.augmentationSubrepresentation ℂ (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule where
-  toFun u := ⟨∑ j : Fin 3, MonoidAlgebra.single j (u.1 j), by
+  toFun u := ⟨∑ j : Fin 3, MonoidAlgebra.single j (u.val j), by
     rw [TauCeti.toSubmodule_augmentationSubrepresentation, LinearMap.mem_ker,
       Module.Basis.coe_sumCoords_of_fintype]
-    simpa [Finset.sum_apply, MonoidAlgebra.coeff_single] using mem_s3AugSubspace_iff.mp u.2⟩
-  invFun v := ⟨WithLp.toLp 2 (fun j ↦ (v.1 : MonoidAlgebra ℂ (Fin 3)).coeff j), by
-    let x : MonoidAlgebra ℂ (Fin 3) := v.1
+    simpa [Finset.sum_apply, MonoidAlgebra.coeff_single] using mem_s3AugSubspace_iff.mp u.property⟩
+  invFun v := ⟨WithLp.toLp 2 (fun j ↦ (v.val : MonoidAlgebra ℂ (Fin 3)).coeff j), by
+    let x : MonoidAlgebra ℂ (Fin 3) := v.val
     have hx : x ∈
         (TauCeti.augmentationSubrepresentation ℂ (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
-      v.2
+      v.property
     rw [TauCeti.toSubmodule_augmentationSubrepresentation, LinearMap.mem_ker,
       Module.Basis.coe_sumCoords_of_fintype] at hx
     simpa [x] using hx⟩
   left_inv u := Subtype.ext (PiLp.ext fun j ↦ by
     dsimp only
-    exact coeff_sum_monoidAlgebra_single (fun k ↦ (u.1 : EuclideanSpace ℂ (Fin 3)) k) j)
+    exact coeff_sum_monoidAlgebra_single (fun k ↦ (u.val : EuclideanSpace ℂ (Fin 3)) k) j)
   right_inv v := Subtype.ext (MonoidAlgebra.coeff_injective (Finsupp.ext fun j ↦ by
-    exact coeff_sum_monoidAlgebra_single (fun k ↦ (v.1 : MonoidAlgebra ℂ (Fin 3)).coeff k) j))
+    exact coeff_sum_monoidAlgebra_single (fun k ↦ (v.val : MonoidAlgebra ℂ (Fin 3)).coeff k) j))
   map_add' u₁ u₂ := Subtype.ext (MonoidAlgebra.coeff_injective (Finsupp.ext fun j ↦ by
     change (∑ k : Fin 3, MonoidAlgebra.single k
         (((u₁ + u₂ : s3AugSubspace) : EuclideanSpace ℂ (Fin 3)) k)).coeff j =
       ((∑ k : Fin 3, MonoidAlgebra.single k ((u₁ : EuclideanSpace ℂ (Fin 3)) k)) +
         (∑ k : Fin 3, MonoidAlgebra.single k ((u₂ : EuclideanSpace ℂ (Fin 3)) k))).coeff j
-    rw [MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, coeff_sum_monoidAlgebra_single,
+    rw [MonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, coeff_sum_monoidAlgebra_single,
       coeff_sum_monoidAlgebra_single, coeff_sum_monoidAlgebra_single,
       Submodule.coe_add, PiLp.add_apply]))
   map_smul' c u := Subtype.ext (MonoidAlgebra.coeff_injective (Finsupp.ext fun j ↦ by
     change (∑ k : Fin 3, MonoidAlgebra.single k
         (((c • u : s3AugSubspace) : EuclideanSpace ℂ (Fin 3)) k)).coeff j =
       (c • ∑ k : Fin 3, MonoidAlgebra.single k ((u : EuclideanSpace ℂ (Fin 3)) k)).coeff j
-    rw [MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       coeff_sum_monoidAlgebra_single, coeff_sum_monoidAlgebra_single,
       Submodule.coe_smul, PiLp.smul_apply, smul_eq_mul]))
 
@@ -865,7 +856,7 @@ private noncomputable def s3StdUnitaryRepEquivStandard :
     s3StdUnitaryRep.Equiv (TauCeti.standardRepresentation ℂ (Fin 3)) :=
   Representation.Equiv.mk s3AugLinearEquiv fun σ ↦ LinearMap.ext fun u ↦
     Subtype.ext (MonoidAlgebra.coeff_injective (Finsupp.ext fun j ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       rw [TauCeti.coe_standardRepresentation_apply]
       change (∑ i : Fin 3, MonoidAlgebra.single i
           ((s3StdUnitaryRep σ u : EuclideanSpace ℂ (Fin 3)) i)).coeff j =
@@ -1327,7 +1318,8 @@ theorem witness_s3_two_swaps :
     have hconj : eStd.conj (fourierTransform f (s3Irrep 2)) =
         fourierTransform f s3StdUnitaryRep := by
       refine LinearMap.ext fun u ↦ ?_
-      rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap,
         fourierTransform_apply, fourierTransform_apply, map_sum]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       rw [map_smul]
@@ -1380,11 +1372,11 @@ theorem witness_s3_two_swaps :
       rw [LinearMap.toMatrix_apply, Matrix.diagonal_apply]
       fin_cases k
       · change (b2.repr ((fourierTransform f s3StdUnitaryRep) (b2 0))) j = _
-        rw [hb0, hv0, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ← hb0,
+        rw [hb0, hv0, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← hb0,
           Module.Basis.repr_self, Finsupp.single_apply]
         fin_cases j <;> simp
       · change (b2.repr ((fourierTransform f s3StdUnitaryRep) (b2 1))) j = _
-        rw [hb1, hv1, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, ← hb1,
+        rw [hb1, hv1, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ← hb1,
           Module.Basis.repr_self, Finsupp.single_apply]
         fin_cases j <;> simp
     rw [← LinearMap.charpoly_toMatrix _ b2, hm, Matrix.charpoly_diagonal, Fin.prod_univ_two]

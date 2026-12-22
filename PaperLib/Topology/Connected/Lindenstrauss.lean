@@ -39,6 +39,11 @@ with $d(C(X, \mathbb{K})) = w(X) = 2^{\aleph_0}$ on infinite separable Stonean s
   `TopologicalSpace.topologicalDensity_continuousMap_eq_two_power_aleph0`,
   `TopologicalSpace.topologicalWeight_eq_two_power_aleph0`: Lindenstrauss–Pełczyński theorem and
   $2^{\aleph_0}$ density/weight identities.
+
+## References
+
+* Igor Baskov, *Isomorphic Loday functors of non-homeomorphic spaces*, arXiv:2512.17618 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +60,7 @@ noncomputable def toStoneCech {α E : Type*} [TopologicalSpace α] [NormedAddCom
     isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : E) ‖f‖)
   let hg : Continuous (fun a : α ↦ (⟨f a, mem_closedBall_zero_iff.mpr (f.norm_coe_le_norm a)⟩ :
       closedBall (0 : E) ‖f‖)) := Continuous.subtype_mk f.continuous _
-  ⟨Subtype.val ∘ stoneCechExtend hg, continuous_subtype_val.comp (continuous_stoneCechExtend hg)⟩
+  ⟨Subtype.val ∘ stoneCechExtend hg, continuous_subtypeVal.comp (continuous_stoneCechExtend hg)⟩
 
 @[simp, grind =] theorem toStoneCech_stoneCechUnit {α E : Type*} [TopologicalSpace α]
     [NormedAddCommGroup E] [ProperSpace E] (f : α →ᵇ E) (a : α) :
@@ -75,7 +80,7 @@ theorem norm_toStoneCech {α E : Type*} [TopologicalSpace α] [NormedAddCommGrou
       isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : E) ‖f‖)
     let hg : Continuous (fun x : α ↦ (⟨f x, mem_closedBall_zero_iff.mpr (f.norm_coe_le_norm x)⟩ :
         closedBall (0 : E) ‖f‖)) := Continuous.subtype_mk f.continuous _
-    exact mem_closedBall_zero_iff.mp (stoneCechExtend hg z).2
+    exact mem_closedBall_zero_iff.mp (stoneCechExtend hg z).property
   · rw [← toStoneCech_stoneCechUnit f a]; exact (toStoneCech f).norm_coe_le_norm (stoneCechUnit a)
 
 /-- Stone–Čech bounded extension as a surjective linear isometry
@@ -150,8 +155,8 @@ private lemma topologicalWeight_le_topologicalDensity_real (X : Type u) [Topolog
     exact Infinite.of_injective (fun n : ℕ ↦ (const X (n : ℝ) : C(X, ℝ))) fun _ _ h ↦
       Nat.cast_injective (DFunLike.congr_fun h (g 0))
   obtain ⟨D, hD_dense, hD_card⟩ := exists_dense_card_eq_topologicalDensity C(X, ℝ)
-  let ev : X → (↥D → ℝ) := fun x f ↦ f.1 x
-  have hev_cont : Continuous ev := continuous_pi fun f ↦ f.1.continuous
+  let ev : X → (↥D → ℝ) := fun x f ↦ f.val x
+  have hev_cont : Continuous ev := continuous_pi fun f ↦ f.val.continuous
   have hev_inj : Injective ev := fun x y hxy ↦ by
     by_contra hne
     obtain ⟨g, hgx, hgy, -⟩ := exists_continuous_zero_one_of_isClosed
@@ -203,10 +208,11 @@ theorem topologicalDensity_eq_topologicalWeight (X : Type u) [TopologicalSpace X
   have hinf_w : ℵ₀ ≤ topologicalWeight X :=
     (aleph0_le_piWeight (X := X)).trans (piWeight_le_topologicalWeight X)
   obtain ⟨B, hB_basis, hB_card⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
-  let P : Type u := {p : ↥B × ↥B // Disjoint (closure p.1.1) p.2.1ᶜ}
-  have hury : ∀ p : P, ∃ f : C(X, ℝ), EqOn f 0 (closure p.1.1.1) ∧ EqOn f 1 p.1.2.1ᶜ := fun p ↦ by
+  let P : Type u := {p : ↥B × ↥B // Disjoint (closure p.1.val) p.2.valᶜ}
+  have hury : ∀ p : P, ∃ f : C(X, ℝ), EqOn f 0 (closure p.val.1.val) ∧ EqOn f 1 p.val.2.valᶜ :=
+      fun p ↦ by
     obtain ⟨f, hf0, hf1, -⟩ := exists_continuous_zero_one_of_isClosed isClosed_closure
-      (hB_basis.isOpen p.1.2.2).isClosed_compl p.2
+      (hB_basis.isOpen p.val.2.property).isClosed_compl p.property
     exact ⟨f, hf0, hf1⟩
   choose uFun huFun using hury
   let S : Set C(X, ℝ) := range uFun
@@ -285,8 +291,8 @@ theorem topologicalDensity_eq_lift_topologicalWeight (X : Type u) (𝕜 : Type v
       exact (aleph0_le_piWeight (X := X)).trans (piWeight_le_topologicalWeight X))
     have hcard_prod : #(D ×ˢ D : Set (C(X, ℝ) × C(X, ℝ))) = #D * #D := by
       have heq : #(D ×ˢ D : Set (C(X, ℝ) × C(X, ℝ))) = #(↥D × ↥D) := Cardinal.mk_congr
-        { toFun := fun p ↦ (⟨p.1.1, p.2.1⟩, ⟨p.1.2, p.2.2⟩)
-          invFun := fun p ↦ ⟨(p.1.1, p.2.1), p.1.2, p.2.2⟩
+        { toFun := fun p ↦ (⟨p.val.1, p.property.1⟩, ⟨p.val.2, p.property.2⟩)
+          invFun := fun p ↦ ⟨(p.1.val, p.2.val), p.1.property, p.2.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [heq, Cardinal.mk_prod, Cardinal.lift_id]
     calc topologicalDensity (C(X, ℝ) × C(X, ℝ)) ≤ #(D ×ˢ D : Set (C(X, ℝ) × C(X, ℝ))) :=
@@ -647,17 +653,17 @@ space $X$ into a nonempty compact Hausdorff space $K$ extends continuously to $X
 theorem exists_continuous_extend_of_isOpen {X K : Type u} [TopologicalSpace X] [CompactSpace X]
     [T2Space X] [ExtremallyDisconnected X] [TopologicalSpace K] [CompactSpace K] [T2Space K]
     {W : Set X} (hW : IsOpen W) {f : ↥W → K} (hf : Continuous f) (k₀ : K) :
-    ∃ g : X → K, Continuous g ∧ ∀ w : ↥W, g w.1 = f w := by
-  let S : Set (X × K) := closure (range fun w : ↥W ↦ (w.1, f w)) ∪ ((closure W)ᶜ ×ˢ {k₀})
+    ∃ g : X → K, Continuous g ∧ ∀ w : ↥W, g w.val = f w := by
+  let S : Set (X × K) := closure (range fun w : ↥W ↦ (w.val, f w)) ∪ ((closure W)ᶜ ×ˢ {k₀})
   have hS_closed : IsClosed S :=
     isClosed_closure.union ((ExtremallyDisconnected.open_closure W hW).isClosed_compl.prod
       isClosed_singleton)
   have : CompactSpace ↥S := isCompact_iff_compactSpace.mp hS_closed.isCompact
   let π₁ : ↥S → X := Prod.fst ∘ Subtype.val
-  have hπ₁_cont : Continuous π₁ := continuous_fst.comp continuous_subtype_val
+  have hπ₁_cont : Continuous π₁ := continuous_fst.comp continuous_subtypeVal
   have hπ₁_surj : Surjective π₁ := fun x ↦ by
     by_cases hx : x ∈ closure W
-    · have hsub : closure W ⊆ Prod.fst '' closure (range fun w : ↥W ↦ (w.1, f w)) :=
+    · have hsub : closure W ⊆ Prod.fst '' closure (range fun w : ↥W ↦ (w.val, f w)) :=
         closure_minimal (fun y hy ↦ ⟨(y, f ⟨y, hy⟩), subset_closure ⟨⟨y, hy⟩, rfl⟩, rfl⟩)
           ((isClosed_closure.isCompact.image continuous_fst).isClosed)
       obtain ⟨⟨x', k⟩, hxk, rfl⟩ := hsub hx
@@ -665,22 +671,22 @@ theorem exists_continuous_extend_of_isOpen {X K : Type u} [TopologicalSpace X] [
     · exact ⟨⟨(x, k₀), Or.inr ⟨hx, rfl⟩⟩, rfl⟩
   obtain ⟨σ, hσ_cont, hσ_sec⟩ :=
     CompactT2.ExtremallyDisconnected.projective (A := X) continuous_id hπ₁_cont hπ₁_surj
-  refine ⟨Prod.snd ∘ Subtype.val ∘ σ, continuous_snd.comp (continuous_subtype_val.comp hσ_cont),
+  refine ⟨Prod.snd ∘ Subtype.val ∘ σ, continuous_snd.comp (continuous_subtypeVal.comp hσ_cont),
     fun w ↦ ?_⟩
-  have h1 : (σ w.1).1.1 = w.1 := congrFun hσ_sec w.1
-  rcases (σ w.1).2 with hcl | hcompl
+  have h1 : (σ w.val).val.1 = w.val := congrFun hσ_sec w.val
+  rcases (σ w.val).property with hcl | hcompl
   · by_contra hne
     obtain ⟨U₁, U₂, hU₁, hU₂, hk₁, hk₂, hdisj⟩ := t2_separation hne
     have hV_open : IsOpen ((Subtype.val '' (f ⁻¹' U₂)) ×ˢ U₁) :=
-      (hW.isOpenMap_subtype_val _ (hU₂.preimage hf)).prod hU₁
-    have hmem : ((σ w.1).1.1, (σ w.1).1.2) ∈ (Subtype.val '' (f ⁻¹' U₂)) ×ˢ U₁ :=
+      (hW.isOpenMap_subtypeVal _ (hU₂.preimage hf)).prod hU₁
+    have hmem : ((σ w.val).val.1, (σ w.val).val.2) ∈ (Subtype.val '' (f ⁻¹' U₂)) ×ˢ U₁ :=
       ⟨⟨w, hk₂, h1.symm⟩, hk₁⟩
     obtain ⟨_, ⟨hV_mem, ⟨w', hw'_eq⟩⟩⟩ := mem_closure_iff.mp hcl _ hV_open hmem
     rw [← hw'_eq] at hV_mem
     obtain ⟨⟨w'', hw''U₂, hw''_val⟩, hfw'U₁⟩ := hV_mem
     obtain rfl : w'' = w' := Subtype.ext hw''_val
     exact Set.disjoint_left.mp hdisj hfw'U₁ hw''U₂
-  · exact absurd (subset_closure w.2) (h1 ▸ hcompl.1)
+  · exact absurd (subset_closure w.property) (h1 ▸ hcompl.1)
 
 /-- In every infinite extremally disconnected Hausdorff space $X$, there exists a sequence of
 pairwise disjoint nonempty clopen subsets. -/
@@ -694,7 +700,7 @@ theorem exists_seq_nonempty_isClopen_pairwise_disjoint (X : Type*) [TopologicalS
       (hV_disj hmn) (hV_open m) (hV_open n)⟩
 
 private noncomputable def disjointOpenIndex {X : Type*} {U : ℕ → Set X}
-    (x : ↥(⋃ n, U n)) : ℕ := (mem_iUnion.mp x.2).choose
+    (x : ↥(⋃ n, U n)) : ℕ := (mem_iUnion.mp x.property).choose
 
 private lemma disjointOpenIndex_eq_of_mem {X : Type*} {U : ℕ → Set X}
     (hd : Pairwise (Disjoint on U)) {x : X} {n : ℕ} (hx : x ∈ U n) :
@@ -798,7 +804,7 @@ theorem topologicalDensity_lpInfty_eq_two_power_aleph0 (𝕜 : Type v) [RCLike �
       ((Cardinal.mk_set_le Set.univ).trans hcard_lp)
   · obtain ⟨D, hD_dense, hD_card⟩ := exists_dense_card_eq_topologicalDensity (lp (fun _ : ℕ ↦ 𝕜) ⊤)
     have hnear : ∀ S : ULift.{v} (Set ℕ),
-        ∃ d : ↥D, dist (lp.setIndicatorInfty 𝕜 S.down) d.1 < 1 / 2 := fun S ↦ by
+        ∃ d : ↥D, dist (lp.setIndicatorInfty 𝕜 S.down) d.val < 1 / 2 := fun S ↦ by
       obtain ⟨d, hdD, hd_dist⟩ :=
         Metric.mem_closure_iff.mp (hD_dense (lp.setIndicatorInfty 𝕜 S.down)) (1 / 2) (by norm_num)
       exact ⟨⟨d, hdD⟩, hd_dist⟩
@@ -808,9 +814,9 @@ theorem topologicalDensity_lpInfty_eq_two_power_aleph0 (𝕜 : Type v) [RCLike �
       have hne' : S₁.down ≠ S₂.down := fun h ↦ hne (ULift.down_injective h)
       have h1 := lp.one_le_dist_setIndicatorInfty_of_ne (𝕜 := 𝕜) hne'
       have htri := dist_triangle_right (lp.setIndicatorInfty 𝕜 S₁.down)
-        (lp.setIndicatorInfty 𝕜 S₂.down) (near S₁).1
+        (lp.setIndicatorInfty 𝕜 S₂.down) (near S₁).val
       have hd₁ := hnear_spec S₁
-      have hd₂ : dist (lp.setIndicatorInfty 𝕜 S₂.down) (near S₁).1 < 1 / 2 := by
+      have hd₂ : dist (lp.setIndicatorInfty 𝕜 S₂.down) (near S₁).val < 1 / 2 := by
         rw [h_eq]; exact hnear_spec S₂
       linarith
     calc (2 : Cardinal.{v}) ^ ℵ₀ = #(ULift.{v} (Set ℕ)) := by

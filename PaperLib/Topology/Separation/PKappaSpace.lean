@@ -67,6 +67,11 @@ arbitrary cardinal $\kappa$:
   `TopologicalSpace.exists_t35Space_isPKappaSpace_aleph_one_not_discrete`,
   `TopologicalSpace.not_isPKappaSpace_aleph_one_real`,
   `TopologicalSpace.not_isPKappaSpace_succ_card_onePointLindelof_real`.
+
+## References
+
+* Ol'ga Sipacheva, *Extremally Disconnected Groups of Measurable Cardinality*, arXiv:2104.11822
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ theorem isPKappaPoint_iff_forall_iInter_mem_nhds {κ : Cardinal.{u}} {X : Type u
   · have := hx.cardinalInterFilter
     exact (Filter.cardinal_iInter_mem hι).mpr hS
   · rw [Set.sInter_eq_iInter]
-    exact h h𝒮 Subtype.val fun S ↦ hmem S.1 S.2
+    exact h h𝒮 Subtype.val fun S ↦ hmem S.val S.property
 
 /-- Open-neighborhood characterization of `IsPKappaPoint`: $x \in X$ is a $P_\kappa$-point iff
 every family $(U_i)_{i \in \iota}$ of open neighborhoods of $x$ with `#ι < κ` has intersection in
@@ -217,7 +222,7 @@ theorem IsPKappaSpace.isOpen_biInter_of_card_lt {κ : Cardinal.{u}} {X : Type u}
     [TopologicalSpace X] [IsPKappaSpace κ X] {ι : Type u} {I : Set ι} (hI : #I < κ)
     {U : ι → Set X} (hU : ∀ i ∈ I, IsOpen (U i)) : IsOpen (⋂ i ∈ I, U i) := by
   rw [Set.biInter_eq_iInter]
-  exact IsPKappaSpace.isOpen_iInter_of_card_lt hI fun i ↦ hU i.1 i.2
+  exact IsPKappaSpace.isOpen_iInter_of_card_lt hI fun i ↦ hU i.val i.property
 
 /-- $X$ is a $P_\kappa$-space iff every intersection of open subsets indexed by `#ι < κ` is open. -/
 theorem isPKappaSpace_iff_forall_isOpen_iInter {κ : Cardinal.{u}} {X : Type u}
@@ -227,7 +232,7 @@ theorem isPKappaSpace_iff_forall_isOpen_iInter {κ : Cardinal.{u}} {X : Type u}
   ⟨fun h _ hι U hU ↦ @IsPKappaSpace.isOpen_iInter_of_card_lt κ X _ h _ hι U hU,
     fun h ↦ ⟨fun 𝒮 h𝒮 hU ↦ by
       rw [Set.sInter_eq_iInter]
-      exact h h𝒮 Subtype.val fun U ↦ hU U.1 U.2⟩⟩
+      exact h h𝒮 Subtype.val fun U ↦ hU U.val U.property⟩⟩
 
 /-- In a $P_\kappa$-space $X$, the union $\bigcup_{i \in \iota} F_i$ of any family of closed subsets
 indexed by `#ι < κ` is closed. -/
@@ -243,7 +248,7 @@ theorem IsPKappaSpace.isClosed_biUnion_of_card_lt {κ : Cardinal.{u}} {X : Type 
     [TopologicalSpace X] [IsPKappaSpace κ X] {ι : Type u} {I : Set ι} (hI : #I < κ)
     {F : ι → Set X} (hF : ∀ i ∈ I, IsClosed (F i)) : IsClosed (⋃ i ∈ I, F i) := by
   rw [Set.biUnion_eq_iUnion]
-  exact IsPKappaSpace.isClosed_iUnion_of_card_lt hI fun i ↦ hF i.1 i.2
+  exact IsPKappaSpace.isClosed_iUnion_of_card_lt hI fun i ↦ hF i.val i.property
 
 /-- In a $P_\kappa$-space $X$, the union $\bigcup \mathcal{F}$ of any family $\mathcal{F}$ of closed
 subsets with $|\mathcal{F}| < \kappa$ is closed. -/
@@ -251,7 +256,7 @@ theorem IsPKappaSpace.isClosed_sUnion_of_card_lt {κ : Cardinal.{u}} {X : Type u
     [TopologicalSpace X] [IsPKappaSpace κ X] {ℱ : Set (Set X)} (hℱ : #ℱ < κ)
     (hF : ∀ F ∈ ℱ, IsClosed F) : IsClosed (⋃₀ ℱ) := by
   rw [Set.sUnion_eq_iUnion]
-  exact IsPKappaSpace.isClosed_iUnion_of_card_lt hℱ fun F ↦ hF F.1 F.2
+  exact IsPKappaSpace.isClosed_iUnion_of_card_lt hℱ fun F ↦ hF F.val F.property
 
 /-- $X$ is a $P_\kappa$-space iff every union of closed subsets indexed by `#ι < κ` is closed. -/
 theorem isPKappaSpace_iff_forall_isClosed_iUnion {κ : Cardinal.{u}} {X : Type u}
@@ -273,7 +278,7 @@ theorem isPKappaSpace_iff_forall_isClosed_sUnion {κ : Cardinal.{u}} {X : Type u
   rw [isPKappaSpace_iff_forall_isClosed_iUnion]
   refine ⟨fun h ℱ hℱ hF ↦ ?_, fun h _ hι F hF ↦ ?_⟩
   · rw [Set.sUnion_eq_iUnion]
-    exact h hℱ Subtype.val fun F ↦ hF F.1 F.2
+    exact h hℱ Subtype.val fun F ↦ hF F.val F.property
   · rw [← Set.sUnion_range F]
     refine h (Cardinal.mk_range_le.trans_lt hι) ?_
     rintro _ ⟨i, rfl⟩
@@ -449,7 +454,7 @@ section SmallSubsets
 /-- In a $T_1$ $P_\kappa$-space $X$, every subset $S \subseteq X$ with `#S < κ` is closed in $X$. -/
 theorem IsPKappaSpace.isClosed_of_card_lt {κ : Cardinal.{u}} {X : Type u} [TopologicalSpace X]
     [T1Space X] [IsPKappaSpace κ X] {S : Set X} (hS : #S < κ) : IsClosed S := by
-  have heq : S = ⋃ x : S, ({x.1} : Set X) := by
+  have heq : S = ⋃ x : S, ({x.val} : Set X) := by
     ext y
     simp
   rw [heq]
@@ -544,7 +549,7 @@ theorem not_discreteTopology_top_fin_two : ¬ @DiscreteTopology (Fin 2) ⊤ := b
   intro hdisc
   have hopen : IsOpen ({(0 : Fin 2)} : Set (Fin 2)) := @isOpen_discrete (Fin 2) ⊤ hdisc {0}
   rcases (TopologicalSpace.isOpen_top_iff _).mp hopen with h0 | huniv
-  · exact Set.singleton_ne_empty (0 : Fin 2) h0
+  · exact (Set.singleton_nonempty (0 : Fin 2)).ne_empty h0
   · have h1 : (1 : Fin 2) ∈ ({(0 : Fin 2)} : Set (Fin 2)) := huniv ▸ Set.mem_univ 1
     exact one_ne_zero (Set.mem_singleton_iff.mp h1)
 

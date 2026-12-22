@@ -35,6 +35,11 @@ All declarations are proved under standard Lean axioms (`propext`, `Classical.ch
 * `LinearIndependent.mul_add_monomials`: Under the same hypotheses, the family of monomials
   $x \mapsto \prod_{i=1}^n a_i(x)^{\alpha_i}$ indexed by $\alpha : \mathrm{Fin}\,n \to_0 \mathbb{N}$
   is $\mathbb{F}$-linearly independent.
+
+## References
+
+* Eszter Gselmann, Tomasz Małolepszy, Janusz Matkowski, *Perturbations of Cauchy differences*,
+  arXiv:2603.19242 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,9 +158,9 @@ private lemma exists_inv_eval_matrix_of_linearIndependent {G 𝔽 : Type*} [Fiel
   let B_s : Module.Basis s 𝔽 (Fin n → 𝔽) :=
     Module.Basis.mk hs_li (by rw [Subtype.range_coe]; exact le_of_eq hs_top.symm)
   let e : Fin n ≃ s := (Pi.basisFun 𝔽 (Fin n)).indexEquiv B_s
-  let g : Fin n → G := fun j ↦ Classical.choose (hs_sub (e j).2)
+  let g : Fin n → G := fun j ↦ Classical.choose (hs_sub (e j).property)
   have hg : ∀ j : Fin n, Φ (g j) = (e j : Fin n → 𝔽) :=
-    fun j ↦ Classical.choose_spec (hs_sub (e j).2)
+    fun j ↦ Classical.choose_spec (hs_sub (e j).property)
   let B : Module.Basis (Fin n) 𝔽 (Fin n → 𝔽) := B_s.reindex e.symm
   have hB : ∀ j : Fin n, B j = Φ (g j) := by
     intro j
@@ -257,8 +262,7 @@ theorem mul_add_monomials {G 𝔽 : Type*} [CommGroup G] [Field 𝔽] [CharZero 
   have hcoeff := congr_arg (fun q : MvPolynomial (Fin n) 𝔽 ↦ q.coeff α) hP0
   dsimp [P] at hcoeff
   rw [Finsupp.sum, MvPolynomial.coeff_sum] at hcoeff
-  simp only [MvPolynomial.coeff_monomial, Finset.sum_ite_eq', Finsupp.mem_support_iff,
-    ne_eq] at hcoeff
+  simp only [MvPolynomial.coeff_monomial] at hcoeff
   by_cases hlα : l α = 0
   · exact hlα
   · simp [hlα] at hcoeff

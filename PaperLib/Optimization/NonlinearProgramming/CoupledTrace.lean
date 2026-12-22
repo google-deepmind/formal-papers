@@ -64,6 +64,11 @@ fields (`ℝ` and `ℂ`) inside `namespace Matrix`:
 * `Matrix.coupledTrace_rankDeficient_scf_fin_two_complex`,
   `Matrix.coupledTrace_globalMax_and_kkt_fin_two_real`,
   `Matrix.coupledTrace_nonmax_kkt_fin_two_real`.
+
+## References
+
+* Ren-Cang Li, Li Wang, Mei Yang, *An NPDo Approach for Tensor Block-Diagonalization*,
+  arXiv:2605.12932 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -767,10 +772,10 @@ theorem coupledTraceSCF_summable_sq_sinThetaFrobenius {A : ι → Matrix n n �
     (hA : ∀ i, (A i).PosSemidef) {J : (i : ι) → Matrix k (r i) 𝕜} {X : ℕ → Matrix n k 𝕜}
     (hSCF : IsCoupledTraceSCFSeq A J X) :
     Summable fun j ↦
-      (coupledTraceGrad A J (X j)).minSingularValue *
+      (coupledTraceGrad A J (X j)).toEuclideanLin.minimalStretch *
         ((LinearMap.range (X (j + 1)).toEuclideanLin).sinThetaFrobenius
           (LinearMap.range (X j).toEuclideanLin)) ^ 2 :=
-  Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (minSingularValue_nonneg _) (sq_nonneg _))
+  Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (LinearMap.minimalStretch_nonneg _) (sq_nonneg _))
     (fun j ↦ (hSCF.isUnitaryPolarFactor j).minSingularValue_mul_sq_sinThetaFrobenius_le_two_mul
       (hSCF.isUnitaryCols j))
     ((coupledTraceSCF_summable_gap hA hSCF).mul_left 2)
@@ -783,16 +788,17 @@ theorem coupledTraceSCF_summable_proj_residual {A : ι → Matrix n n 𝕜}
     (hA : ∀ i, (A i).PosSemidef) {J : (i : ι) → Matrix k (r i) 𝕜} {X : ℕ → Matrix n k 𝕜}
     (hSCF : IsCoupledTraceSCFSeq A J X) :
     Summable fun j ↦
-      (coupledTraceGrad A J (X j)).minSingularValue *
+      (coupledTraceGrad A J (X j)).toEuclideanLin.minimalStretch *
         (‖coupledTraceGrad A J (X j) -
             X j * ((X j)ᴴ * coupledTraceGrad A J (X j))‖ ^ 2 /
           ‖coupledTraceGrad A J (X j)‖ ^ 2) :=
   Summable.of_nonneg_of_le
-    (fun _ ↦ mul_nonneg (minSingularValue_nonneg _) (div_nonneg (sq_nonneg _) (sq_nonneg _)))
+    (fun _ ↦ mul_nonneg (LinearMap.minimalStretch_nonneg _)
+      (div_nonneg (sq_nonneg _) (sq_nonneg _)))
     (fun j ↦ mul_le_mul_of_nonneg_left
       ((hSCF.isUnitaryPolarFactor j).frobenius_norm_sq_sub_proj_div_le_sq_sinThetaFrobenius
         (hSCF.isUnitaryCols j))
-      (minSingularValue_nonneg _))
+      (LinearMap.minimalStretch_nonneg _))
     (coupledTraceSCF_summable_sq_sinThetaFrobenius hA hSCF)
 
 end SCFConvergence
@@ -881,8 +887,8 @@ theorem coupledTrace_rankDeficient_scf_fin_two_complex :
     have hmul_zero : H *ᵥ ![0, 1] = 0 := by
       ext a; fin_cases a <;> simp [hH_eq, mulVec, dotProduct, Fin.sum_univ_two]
     have hadd := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
-    change H.rank + Module.finrank ℂ (LinearMap.ker H.mulVecLin) = _ at hadd
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hadd
+    rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card,
+      Fintype.card_fin] at hadd
     by_contra hge
     have hker0 : Module.finrank ℂ (LinearMap.ker H.mulVecLin) = 0 := by omega
     have h01 : (![0, 1] : Fin 2 → ℂ) = 0 :=

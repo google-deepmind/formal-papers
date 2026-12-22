@@ -8,6 +8,7 @@ public import Mathlib.FieldTheory.Separable
 import PaperLib.Optimization.Control.Controllability.Hautus
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Static Output Feedback, SISO Coprimality, and the Davison–Wang Theorem
@@ -16,9 +17,8 @@ This module develops the algebraic and spectral theory of rank-one perturbations
 single-input single-output (SISO) transfer functions, and static output feedback
 $A \mapsto A + B H C$ for finite-dimensional linear control systems:
 
-1. **Unconditional rank-one adjugate determinant identity**: over any commutative ring $R$
-   (without any invertibility assumption on $M$), $\det(M + u v^\top) = \det M + v \cdot
-   (\mathrm{adj}(M) u)$, yielding the affine rank-one characteristic-polynomial identity
+1. **Affine rank-one characteristic-polynomial identity**: over any commutative ring $R$
+   (without any invertibility assumption on $A$), applying `Matrix.det_add_vecMulVec` gives
    $\chi_{A + \alpha b c^\top}(X) = \chi_A(X) - \alpha N_{A, b, c}(X)$.
 2. **Minimal SISO transfer coprimality, Wronskian, and shift-determinant polynomials**: over an
    algebraically closed field and over $\mathbb{R}$, controllability of $(A, b)$ and observability
@@ -33,7 +33,7 @@ $A \mapsto A + B H C$ for finite-dimensional linear control systems:
 
 ## Main declarations
 
-- `Matrix.det_add_vecMulVec_eq_add_adjugate`, `Matrix.charpoly_add_smul_vecMulVec`.
+- `Matrix.charpoly_add_smul_vecMulVec`.
 - `Matrix.isCoprime_charpoly_sisoNumerPoly_of_minimal`,
   `Matrix.isCoprime_charpoly_sisoNumerPoly_real`,
   `Matrix.sisoNumerPoly_ne_zero_of_minimal`, `Matrix.natDegree_sisoNumerPoly_lt_card`.
@@ -45,6 +45,12 @@ $A \mapsto A + B H C$ for finite-dimensional linear control systems:
 - `Matrix.firstOutputFinTwo`, `Matrix.det_add_vecMulVec_shiftMatrixFinTwo`,
   `Matrix.isCoprime_charpoly_sisoNumerPoly_shiftMatrixFinTwo`,
   `Matrix.exists_separable_outputFeedback_shiftMatrixFinTwo`.
+
+## References
+
+* Kang-Kang Zhang, Emilia Fridman, *Using delays for prescribed-time static output feedback
+  stabilization of LTI controllable and observable systems*, arXiv:2610.38417 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,58 +59,10 @@ open Polynomial
 
 namespace Matrix
 
-/-! ### Section 1: Unconditional rank-one adjugate determinant and characteristic polynomial -/
+/-! ### Section 1: Affine rank-one characteristic polynomial identity -/
 
 section RankOneAdjugate
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-private def partialRankOneUpdate (M : Matrix n n R) (u v : n → R) (S : Finset n) :
-    Matrix n n R :=
-  Matrix.of fun i j ↦ if j ∈ S then M i j + u i * v j else M i j
-
-private lemma det_updateCol_partialRankOneUpdate_eq (M : Matrix n n R) (u v : n → R)
-    (S : Finset n) {j : n} (hj : j ∉ S) :
-    ((partialRankOneUpdate M u v S).updateCol j u).det = (M.updateCol j u).det := by
-  induction S using Finset.cons_induction with
-  | empty =>
-    rw [show partialRankOneUpdate M u v ∅ = M by ext i k; simp [partialRankOneUpdate]]
-  | cons k T hkT ih =>
-    have hjk : j ≠ k := fun h ↦ hj (h ▸ Finset.mem_cons_self k T)
-    have hstep : (partialRankOneUpdate M u v (Finset.cons k T hkT)).updateCol j u =
-        ((partialRankOneUpdate M u v T).updateCol j u).updateCol k
-          ((fun i ↦ ((partialRankOneUpdate M u v T).updateCol j u) i k) + v k • u) := by
-      ext i l; by_cases hlk : l = k
-      · subst hlk; simp [partialRankOneUpdate, hkT, hjk.symm, mul_comm]
-      · by_cases hlj : l = j
-        · subst hlj; simp [hjk]
-        · simp [partialRankOneUpdate, hlk, hlj]
-    have hzero : (((partialRankOneUpdate M u v T).updateCol j u).updateCol k u).det = 0 :=
-      det_zero_of_column_eq hjk fun i ↦ by rw [updateCol_ne hjk, updateCol_self, updateCol_self]
-    rw [hstep, det_updateCol_add, det_updateCol_smul, updateCol_eq_self, hzero, mul_zero, add_zero,
-      ih (fun h ↦ hj (Finset.mem_cons_of_mem h))]
-
-/-- **Unconditional Rank-One Matrix Determinant Lemma**: over any commutative ring $R$ (with no
-invertibility assumption on $M$),
-$\det(M + u v^\top) = \det M + v \cdot (\mathrm{adj}(M) u)$. -/
-theorem det_add_vecMulVec_eq_add_adjugate (M : Matrix n n R) (u v : n → R) :
-    (M + vecMulVec u v).det = M.det + v ⬝ᵥ (M.adjugate *ᵥ u) := by
-  have hS : ∀ S : Finset n,
-      (partialRankOneUpdate M u v S).det = M.det + ∑ j ∈ S, v j * (M.adjugate *ᵥ u) j := fun S ↦ by
-    induction S using Finset.cons_induction with
-    | empty =>
-      simp [show partialRankOneUpdate M u v ∅ = M by ext i j; simp [partialRankOneUpdate]]
-    | cons j T hjT ih =>
-      have hupd : partialRankOneUpdate M u v (Finset.cons j T hjT) =
-          (partialRankOneUpdate M u v T).updateCol j
-            ((fun i ↦ partialRankOneUpdate M u v T i j) + v j • u) := by
-        ext i k; by_cases hkj : k = j
-        · subst hkj; simp [partialRankOneUpdate, hjT, mul_comm]
-        · simp [partialRankOneUpdate, hkj]
-      rw [hupd, det_updateCol_add, det_updateCol_smul, updateCol_eq_self,
-        det_updateCol_partialRankOneUpdate_eq M u v T hjT, ← cramer_apply,
-        cramer_eq_adjugate_mulVec, ih, Finset.sum_cons]; ring
-  rw [← show partialRankOneUpdate M u v Finset.univ = M + vecMulVec u v by
-    ext i j; simp [partialRankOneUpdate, vecMulVec_apply], hS Finset.univ, dotProduct]
 
 /-- **Affine Rank-One Characteristic Polynomial Identity**: over any commutative ring $R$, adding
 a scaled rank-one perturbation $\alpha \, b c^\top$ shifts the characteristic polynomial by
@@ -119,7 +77,7 @@ theorem charpoly_add_smul_vecMulVec (A : Matrix n n R) (b c : n → R) (α : R) 
         vecMulVec_apply, smul_eq_mul, map_add, map_mul, Pi.smul_apply, Function.comp_apply]; ring
     · simp only [charmatrix_apply_ne _ _ _ hij, Matrix.add_apply, Matrix.smul_apply,
         vecMulVec_apply, smul_eq_mul, map_add, map_mul, Pi.smul_apply, Function.comp_apply]; ring
-  rw [charpoly, hcm, det_add_vecMulVec_eq_add_adjugate, ← charpoly, mulVec_smul, dotProduct_smul,
+  rw [charpoly, hcm, Matrix.det_add_vecMulVec, ← charpoly, mulVec_smul, dotProduct_smul,
     smul_eq_mul, neg_mul, ← sub_eq_add_neg, sisoNumerPoly_def]
 
 end RankOneAdjugate
@@ -164,17 +122,17 @@ private lemma finrank_ker_transpose_le_one_of_isControllable_replicateCol {K : T
     Module.finrank K (LinearMap.ker (z • (1 : Matrix n n K) - A)ᵀ.mulVecLin) ≤ 1 := by
   set M : Matrix n n K := z • (1 : Matrix n n K) - A
   let φ : LinearMap.ker Mᵀ.mulVecLin →ₗ[K] K :=
-    { toFun := fun x ↦ x.1 ⬝ᵥ b
-      map_add' := fun x y ↦ add_dotProduct x.1 y.1 b
+    { toFun := fun x ↦ x.val ⬝ᵥ b
+      map_add' := fun x y ↦ add_dotProduct x.val y.val b
       map_smul' := fun c x ↦ by simp [smul_dotProduct] }
   have hφ_inj : Function.Injective φ := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro x hx; by_contra hx0
-    have hMx : Mᵀ *ᵥ x.1 = 0 := x.2
-    have hAx : Aᵀ *ᵥ x.1 = z • x.1 := (sub_eq_zero.mp <| by
+    have hMx : Mᵀ *ᵥ x.val = 0 := x.property
+    have hAx : Aᵀ *ᵥ x.val = z • x.val := (sub_eq_zero.mp <| by
       simpa [M, Matrix.transpose_sub, Matrix.transpose_smul, sub_mulVec, smul_mulVec]
         using hMx).symm
-    have hBx : (replicateCol (Fin 1) b)ᵀ *ᵥ x.1 = 0 := funext fun j ↦ by
-      have hj : ((replicateCol (Fin 1) b)ᵀ *ᵥ x.1) j = b ⬝ᵥ x.1 := by
+    have hBx : (replicateCol (Fin 1) b)ᵀ *ᵥ x.val = 0 := funext fun j ↦ by
+      have hj : ((replicateCol (Fin 1) b)ᵀ *ᵥ x.val) j = b ⬝ᵥ x.val := by
         simp [mulVec, dotProduct, replicateCol_apply]
       rw [hj, dotProduct_comm, Pi.zero_apply]; exact hx
     exact not_exists_left_eigenvector_mulVec_zero_of_isControllable hctrl
@@ -191,7 +149,7 @@ private lemma rank_one_adjugate_factorization {K : Type*} [Field K] {M : Matrix 
     exact one_ne_zero (M.det_isEmpty.symm.trans hdet)
   have hrn_M := M.mulVecLin.finrank_range_add_finrank_ker
   have hrn_MT := Mᵀ.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_fintype_fun_eq_card, ← Matrix.rank] at hrn_M hrn_MT
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at hrn_M hrn_MT
   rw [M.rank_transpose] at hrn_MT
   have hrank_lt : M.rank < Fintype.card n := by
     by_contra hge
@@ -945,16 +903,16 @@ private lemma exists_fitting_block_decomp (F_C : Matrix n n ℂ) (μ₀ : ℂ) :
           basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix b b_std b b_std ψ
       _ = LinearMap.toMatrix (b₀.prod b₁) (b₀.prod b₁) (f₀.prodMap f₁) := by
           rw [hψ]; ext i j; simp [b, LinearMap.toMatrix_apply, LinearEquiv.conj_apply]
-      _ = fromBlocks F₀ 0 0 F₁ := LinearMap.toMatrix_prodMap b₀ b₁ f₀ f₁
+      _ = fromBlocks F₀ 0 0 F₁ := LinearMap.toMatrix_prodMap b₀ b₁ b₀ b₁ f₀ f₁
   set N₀ : Matrix (Fin d₀) (Fin d₀) ℂ := F₀ - μ₀ • (1 : Matrix (Fin d₀) (Fin d₀) ℂ)
   let φ₀ : Module.End ℂ V₀ := f₀ - μ₀ • (1 : Module.End ℂ V₀)
   have hN₀_mat : LinearMap.toMatrix b₀ b₀ φ₀ = N₀ := by
     change LinearMap.toMatrixAlgEquiv b₀ φ₀ = N₀; rw [map_sub, map_smul, map_one]; rfl
-  have hφ₀_coe : ∀ z : V₀, (φ₀ z).1 = φ z.1 := fun z ↦ by simp [φ₀, f₀, φ]
+  have hφ₀_coe : ∀ z : V₀, (φ₀ z).val = φ z.val := fun z ↦ by simp [φ₀, f₀, φ]
   have hN₀_char : N₀.charpoly = X ^ d₀ := by
     rw [← hN₀_mat, LinearMap.charpoly_toMatrix]
     refine (LinearMap.charpoly_eq_X_pow_iff φ₀).mpr fun x ↦ ?_
-    obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace ψ μ₀ x.1).mp x.2
+    obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace ψ μ₀ x.val).mp x.property
     refine ⟨k, Subtype.ext ?_⟩; rw [ZeroMemClass.coe_zero]; refine Eq.trans ?_ hk
     clear hk; induction k with
     | zero => rfl
@@ -975,9 +933,9 @@ private lemma exists_fitting_block_decomp (F_C : Matrix n n ℂ) (μ₀ : ℂ) :
       ext i j; by_cases h : i = j <;> simp [F₁, h] <;> rfl
     have hcc : Polynomial.constantCoeff φ₁.charpoly ≠ 0 :=
       ((LinearMap.not_hasEigenvalue_zero_tfae φ₁).out 3 6).mpr fun x hx ↦ Subtype.ext <| by
-        have hφx : φ x.1 = 0 := by simpa [φ₁, f₁, φ] using congrArg Subtype.val hx
-        have hx0 : x.1 ∈ V₀ ⊓ V₁ := ⟨(Module.End.mem_maxGenEigenspace ψ μ₀ x.1).mpr
-          ⟨1, by rw [pow_one]; exact hφx⟩, x.2⟩
+        have hφx : φ x.val = 0 := by simpa [φ₁, f₁, φ] using congrArg Subtype.val hx
+        have hx0 : x.val ∈ V₀ ⊓ V₁ := ⟨(Module.End.mem_maxGenEigenspace ψ μ₀ x.val).mpr
+          ⟨1, by rw [pow_one]; exact hφx⟩, x.property⟩
         rw [hVW.inf_eq_bot, Submodule.mem_bot] at hx0; exact hx0
     rw [← LinearMap.charpoly_toMatrix φ₁ b₁, hmat₁, Matrix.charpoly_sub_scalar,
       Polynomial.constantCoeff_apply, Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_comp,
@@ -1260,8 +1218,8 @@ private lemma exists_observable_replicateRow_of_nodup_roots [Fintype p]
       Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_comp, Polynomial.eval_add,
       Polynomial.eval_X, Polynomial.eval_C, zero_add]; exact hz_root
   obtain ⟨xW, hxW_ne, hxW_ker⟩ := (LinearMap.charpoly_constantCoeff_eq_zero_iff _).mp hcc0
-  have hx_ne : xW.1 ≠ 0 := fun h0 ↦ hxW_ne (Subtype.ext h0)
-  have hFx : F_C *ᵥ xW.1 = z • xW.1 := sub_eq_zero.mp (congrArg Subtype.val hxW_ker)
+  have hx_ne : xW.val ≠ 0 := fun h0 ↦ hxW_ne (Subtype.ext h0)
+  have hFx : F_C *ᵥ xW.val = z • xW.val := sub_eq_zero.mp (congrArg Subtype.val hxW_ker)
   have hz_S : z ∈ S := by
     set Mz : Matrix n n ℂ := z • (1 : Matrix n n ℂ) - F_C
     have hdet0 : Mz.det = 0 := by
@@ -1278,15 +1236,15 @@ private lemma exists_observable_replicateRow_of_nodup_roots [Fintype p]
       _ ≤ 1 := Multiset.nodup_iff_count_le_one.mp hndC z
   obtain ⟨u, hu_span⟩ := finrank_le_one_iff.mp hdim_eig
   obtain ⟨cr, hcr⟩ := hu_span ⟨r_vec z, Module.End.mem_eigenspace_iff.mpr (hr_spec z hz_S).2⟩
-  obtain ⟨cx, hcx⟩ := hu_span ⟨xW.1, Module.End.mem_eigenspace_iff.mpr hFx⟩
-  have hcr_val : cr • u.1 = r_vec z := congrArg Subtype.val hcr
-  have hcx_val : cx • u.1 = xW.1 := congrArg Subtype.val hcx
+  obtain ⟨cx, hcx⟩ := hu_span ⟨xW.val, Module.End.mem_eigenspace_iff.mpr hFx⟩
+  have hcr_val : cr • u.val = r_vec z := congrArg Subtype.val hcr
+  have hcx_val : cx • u.val = xW.val := congrArg Subtype.val hcx
   have hcx_ne : cx ≠ 0 := fun h0 ↦ hx_ne (by simp [← hcx_val, h0])
-  have hprop : r_vec z = (cr * cx⁻¹) • xW.1 := by
+  have hprop : r_vec z = (cr * cx⁻¹) • xW.val := by
     rw [← hcx_val, smul_smul, mul_assoc, inv_mul_cancel₀ hcx_ne, mul_one, hcr_val]
-  have hcx_dot : c_C ⬝ᵥ xW.1 = 0 := by
+  have hcx_dot : c_C ⬝ᵥ xW.val = 0 := by
     simpa [pow_zero, Matrix.mul_one, mulVec, replicateRow_apply] using
-      congrFun ((mem_unobservableSubmodule_iff.mp xW.2) 0) 0
+      congrFun ((mem_unobservableSubmodule_iff.mp xW.property) 0) 0
   have hcr_dot : (C_C *ᵥ r_vec z) ⬝ᵥ w_C = 0 := by
     rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose,
       show C_Cᵀ *ᵥ w_C = c_C from rfl, hprop, dotProduct_smul, hcx_dot, smul_zero]
@@ -1350,7 +1308,7 @@ theorem isObservable_shiftMatrixFinTwo_firstOutputFinTwo :
       dotProduct, Fin.sum_univ_two] using congrFun (hx 1) 0
   ext i; fin_cases i <;> assumption
 
-/-- Concrete `Fin 2` witness of `Matrix.det_add_vecMulVec_eq_add_adjugate` on the singular Jordan
+/-- Concrete `Fin 2` witness of `Matrix.det_add_vecMulVec` on the singular Jordan
 block `Matrix.shiftMatrixFinTwo` ($\det M = 0$, $\det(M + u v^\top) = -1$). -/
 theorem det_add_vecMulVec_shiftMatrixFinTwo :
     (shiftMatrixFinTwo + vecMulVec (![0, 1] : Fin 2 → ℝ) (![1, 0] : Fin 2 → ℝ)).det = -1 ∧
@@ -1360,7 +1318,7 @@ theorem det_add_vecMulVec_shiftMatrixFinTwo :
       (shiftMatrixFinTwo.adjugate *ᵥ (![0, 1] : Fin 2 → ℝ)) = -1 := by
     simp [Matrix.det_fin_two, Matrix.adjugate_fin_two, shiftMatrixFinTwo_apply, mulVec, dotProduct,
       Fin.sum_univ_two]
-  exact ⟨(det_add_vecMulVec_eq_add_adjugate shiftMatrixFinTwo
+  exact ⟨(Matrix.det_add_vecMulVec shiftMatrixFinTwo
     (![0, 1] : Fin 2 → ℝ) (![1, 0] : Fin 2 → ℝ)).trans hrhs, hrhs⟩
 
 /-- Concrete `Fin 2` witness of `Matrix.isCoprime_charpoly_sisoNumerPoly_real` on the defective

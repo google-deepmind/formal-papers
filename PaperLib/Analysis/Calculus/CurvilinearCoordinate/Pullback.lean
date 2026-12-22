@@ -47,6 +47,12 @@ definiteness, and induced anisotropy properties of contravariant pullback tensor
 * `PaperLib.Curvilinear.pullbackTensor_shearScaleMap_one_posDef`,
   `PaperLib.Curvilinear.pullbackTensor_shearScaleMap_one_offDiag_ne_zero`: concrete witnesses on
   `EuclideanSpace ℝ (Fin 2)` demonstrating positive definiteness and nonzero off-diagonal entries.
+
+## References
+
+* Vladimir Fanaskov, Tianchi Yu, Alexander Rudikov, Ivan Oseledets, *General Covariance Data
+  Augmentation for Neural PDE Solvers*, arXiv:2301.12730 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

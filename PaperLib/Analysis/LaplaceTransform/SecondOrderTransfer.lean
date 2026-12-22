@@ -40,6 +40,12 @@ and intended-domain exponential witnesses.
 - `LaplaceTransform.complexLaplace_dampedSecondOrder_zero_init_witness`,
   `LaplaceTransform.complexLaplace_dampedSecondOrder_nonzero_init_witness`: positive zero-initial
   transfer-function witness on $\mathrm{Re}(s) > 0$ and nonzero-initial-condition sharpness witness.
+
+## References
+
+* Alexander Zuyev, Francesco Pellicano, Antonio Zippo, Giovanni Iarriccio, *Dynamic Modelling of
+  a Controlled Orthotropic Plate: Analytic and Data-Driven Approaches in the Frequency Domain*,
+  arXiv:2406.15116 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

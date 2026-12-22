@@ -51,6 +51,11 @@ topological decomposition of open subsets of $\mathbb{R}$ into connected compone
   `Real.exists_homeomorph_connectedComponentIn_of_isOpen`: 1D open-component structure.
 - `Homeomorph.addRightHom`, `Homeomorph.isFreeAction_addRightHom`,
   `Homeomorph.not_isFreeAction_unitsIntSmoothHomReal`: concrete free and non-free witnesses.
+
+## References
+
+* Shengkui Ye, Yanxin Zhao, *The group of quasi-isometries of the real line cannot act
+  effectively on the line*, arXiv:2202.04911 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -823,27 +828,27 @@ theorem countable_of_pairwiseDisjoint_nonempty_isOpen {ι : Type*} {U : ι → S
 
 private noncomputable def homeomorphIoi (a : ℝ) : ℝ ≃ₜ Ioi a where
   toFun t := ⟨a + Real.exp t, by change a < a + Real.exp t; linarith [Real.exp_pos t]⟩
-  invFun x := Real.log (x.1 - a)
+  invFun x := Real.log (x.val - a)
   left_inv t := by simp
   right_inv x := Subtype.ext (by
-    have hx : 0 < x.1 - a := sub_pos.mpr x.2
+    have hx : 0 < x.val - a := sub_pos.mpr x.property
     simp [Real.exp_log hx])
   continuous_toFun := (continuous_const.add Real.continuous_exp).subtype_mk _
   continuous_invFun := Real.continuousOn_log.comp_continuous
-    (continuous_subtype_val.sub continuous_const) fun x ↦ (sub_pos.mpr x.2).ne'
+    (continuous_subtypeVal.sub continuous_const) fun x ↦ (sub_pos.mpr x.property).ne'
 
 private noncomputable def homeomorphIio (b : ℝ) : ℝ ≃ₜ Iio b where
   toFun t := ⟨b - Real.exp (-t), by change b - Real.exp (-t) < b; linarith [Real.exp_pos (-t)]⟩
-  invFun x := -Real.log (b - x.1)
+  invFun x := -Real.log (b - x.val)
   left_inv t := by simp
   right_inv x := Subtype.ext (by
-    have hx : 0 < b - x.1 := sub_pos.mpr x.2
+    have hx : 0 < b - x.val := sub_pos.mpr x.property
     simp [Real.exp_log hx])
   continuous_toFun := (continuous_const.sub (Real.continuous_exp.comp continuous_neg)).subtype_mk _
   continuous_invFun := (Real.continuousOn_log.comp_continuous
-    (continuous_const.sub continuous_subtype_val) fun x ↦ by
-      change b - x.1 ≠ 0
-      exact (sub_pos.mpr x.2).ne').neg
+    (continuous_const.sub continuous_subtypeVal) fun x ↦ by
+      change b - x.val ≠ 0
+      exact (sub_pos.mpr x.property).ne').neg
 
 private noncomputable def homeomorphIoo {a b : ℝ} (hab : a < b) : ℝ ≃ₜ Ioo a b where
   toFun t :=
@@ -854,7 +859,7 @@ private noncomputable def homeomorphIoo {a b : ℝ} (hab : a < b) : ℝ ≃ₜ I
       have hinv_lt : (1 + Real.exp (-t))⁻¹ < 1 := inv_lt_one_of_one_lt₀ hden
       have hba : 0 < b - a := sub_pos.mpr hab
       exact ⟨by nlinarith [hba], by nlinarith [hba]⟩⟩
-  invFun x := Real.log ((x.1 - a) / (b - x.1))
+  invFun x := Real.log ((x.val - a) / (b - x.val))
   left_inv t := by
     have hexp : 0 < Real.exp (-t) := Real.exp_pos (-t)
     have hden : 0 < 1 + Real.exp (-t) := by linarith
@@ -872,10 +877,10 @@ private noncomputable def homeomorphIoo {a b : ℝ} (hab : a < b) : ℝ ≃ₜ I
       (b - (a + (b - a) * (1 + Real.exp (-t))⁻¹))) = t
     rw [hcalc, Real.log_exp]
   right_inv x := Subtype.ext (by
-    have hxa : 0 < x.1 - a := sub_pos.mpr x.2.1
-    have hbx : 0 < b - x.1 := sub_pos.mpr x.2.2
+    have hxa : 0 < x.val - a := sub_pos.mpr x.property.1
+    have hbx : 0 < b - x.val := sub_pos.mpr x.property.2
     have hba : 0 < b - a := sub_pos.mpr hab
-    change a + (b - a) * (1 + Real.exp (-(Real.log ((x.1 - a) / (b - x.1)))))⁻¹ = x.1
+    change a + (b - a) * (1 + Real.exp (-(Real.log ((x.val - a) / (b - x.val)))))⁻¹ = x.val
     rw [Real.exp_neg, Real.exp_log (div_pos hxa hbx), inv_div]
     field_simp [hxa.ne', hbx.ne', hba.ne']
     ring)
@@ -886,9 +891,9 @@ private noncomputable def homeomorphIoo {a b : ℝ} (hab : a < b) : ℝ ≃ₜ I
     change 1 + Real.exp (-t) ≠ 0
     linarith [Real.exp_pos (-t)]
   continuous_invFun := Real.continuousOn_log.comp_continuous
-    ((continuous_subtype_val.sub continuous_const).div
-      (continuous_const.sub continuous_subtype_val) fun x ↦ (sub_pos.mpr x.2.2).ne')
-    fun x ↦ (div_pos (sub_pos.mpr x.2.1) (sub_pos.mpr x.2.2)).ne'
+    ((continuous_subtypeVal.sub continuous_const).div
+      (continuous_const.sub continuous_subtypeVal) fun x ↦ (sub_pos.mpr x.property.2).ne')
+    fun x ↦ (div_pos (sub_pos.mpr x.property.1) (sub_pos.mpr x.property.2)).ne'
 
 /-- Every nonempty open connected subset of $\mathbb{R}$ is one of `univ`, `Ioi a`, `Iio b`, or
 `Ioo a b` with `a < b`. -/

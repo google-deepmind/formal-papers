@@ -34,6 +34,12 @@ complex Banach space `X`, modeled canonically on `ClosedSubmodule 𝕜 X`, `Stro
 - `BanachNest.leftDenseSubspace`, `BanachNest.dense_leftDenseSubspace`,
   `BanachNest.rightAnnihilatorSubspace`: the canonical subspaces `𝒟₁(𝒩)` (norm-dense in `X`)
   and `𝒟₂(𝒩) ⊆ StrongDual 𝕜 X`, together with invariance under `nestAlgebra 𝒩`.
+
+## References
+
+* Yanfang Zhang, Jinchuan Hou, Xiaofei Qi, *Characterizing derivations for any nest algebras on
+  Banach spaces by their behaviors at an injective operator*, arXiv:1311.5276 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -88,7 +94,7 @@ theorem exists_mem_dualAnnihilator_apply_eq_one {N : ClosedSubmodule 𝕜 X} {x 
 /-- Every proper closed subspace `N < ⊤` has a nonzero functional in `N⊥`. -/
 theorem exists_ne_zero_mem_dualAnnihilator_of_lt_top {N : ClosedSubmodule 𝕜 X} (hN : N < ⊤) :
     ∃ f : StrongDual 𝕜 X, f ∈ dualAnnihilator N ∧ f ≠ 0 := by
-  obtain ⟨x, -, hxN⟩ := IsConcreteLE.exists_of_lt hN
+  obtain ⟨x, -, hxN⟩ := exists_mem_notMem_of_lt hN
   obtain ⟨f, hfN, hfx⟩ := exists_mem_dualAnnihilator_apply_eq_one hxN
   exact ⟨f, hfN, fun h0 ↦ by simp [h0] at hfx⟩
 

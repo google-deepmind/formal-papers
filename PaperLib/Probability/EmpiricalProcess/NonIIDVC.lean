@@ -39,6 +39,11 @@ distributed coordinate laws `P : κ → Measure α`.
   `ProbabilityTheory.ae_tendsto_inv_mul_biSup_prefix_sum_openDiagHalfPlane`:
   open planar upper-diagonal half-planes, unconditional rational supremum identity without atomless
   assumptions, uncountable triangular-array window-maximal LLN, and `[Nontrivial]` witnesses.
+
+## References
+
+* Mingrui Wang, Prakash Chakraborty, *Volterra-Skorokhod Reflection and Fluid Limits of Loss
+  Queues*, arXiv:2610.22607 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1017,7 +1022,7 @@ private lemma summable_linear_mul_exp_neg {C c : ℝ} (hc : 0 < c) :
     (summable_geometric_of_lt_one hr0 (by simpa [Real.norm_of_nonneg hr0] using hr1))).mul_left
       (C * r)).congr fun n ↦ ?_
   have hexp : r * r ^ n = Real.exp (-c * ((n : ℝ) + 1)) := by
-    dsimp [r]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    dsimp [r]; rw [← exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [← hexp]; ring
 
 /-- **Triangular-Array Almost-Sure Window-Maximal VC Law of Large Numbers** (`((n : ℝ) + 1)⁻¹`

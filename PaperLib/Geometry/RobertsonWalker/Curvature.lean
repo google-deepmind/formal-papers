@@ -25,6 +25,9 @@ reusing the vertical Levi-Civita connection and scalar curvature formulas from
 
 - B. O'Neill, *Semi-Riemannian Geometry*, Academic Press, 1983, Chapter 7 (Propositions 35 and 42,
   Corollary 43).
+* Soumendu Roy, Santu Dey, Arindam Bhattacharyya, *Geometrical structure in a perfect fluid
+  spacetime with conformal Ricci-Yamabe soliton*, arXiv:2105.11142 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -50,13 +53,13 @@ private lemma isManifold_minSmoothness_two
 
 private def openRealUnitBasis (U : Opens ℝ) (t : U) :
     Module.Basis Unit ℝ (TangentSpace 𝓘(ℝ, ℝ) t) :=
-  (Module.Basis.singleton Unit ℝ).map (((NormedSpace.fromTangentSpace t.1).symm.trans
+  (Module.Basis.singleton Unit ℝ).map (((NormedSpace.fromTangentSpace t.val).symm.trans
     (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).symm).toLinearEquiv)
 
 private lemma openRealUnitBasis_apply (U : Opens ℝ) (t : U) :
     openRealUnitBasis U t () = openRealUnitField U t :=
   (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t).injective <|
-    (NormedSpace.fromTangentSpace t.1).injective <| by
+    (NormedSpace.fromTangentSpace t.val).injective <| by
       rw [fromTangentSpace_openRealUnitField]
       simp only [openRealUnitBasis, Module.Basis.map_apply, Module.Basis.singleton_apply,
         ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.trans_apply,
@@ -64,7 +67,7 @@ private lemma openRealUnitBasis_apply (U : Opens ℝ) (t : U) :
 
 private lemma openRealUnitBasis_repr (U : Opens ℝ) (t : U) (v : TangentSpace 𝓘(ℝ, ℝ) t) :
     (openRealUnitBasis U t).repr v () =
-      NormedSpace.fromTangentSpace t.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t v) := by
+      NormedSpace.fromTangentSpace t.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t v) := by
   simp [openRealUnitBasis]
 
 end SmoothLeviCivita
@@ -85,7 +88,7 @@ private lemma vlift_eq_symm (U : Opens ℝ) (W : Π y : F, TangentSpace JF y) (p
     rw [ContinuousLinearEquiv.apply_symm_apply, tangentSpaceProdEquiv_prodVectorField]; rfl)
 
 private lemma grwTangent_decomp (U : Opens ℝ) (p : U × F) (w : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
-    w = NormedSpace.fromTangentSpace p.1.1
+    w = NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p w).1) •
         grwUnitTimeField (JF := JF) U F p +
       (tangentSpaceProdEquiv p).symm (0, (tangentSpaceProdEquiv p w).2) :=
@@ -132,16 +135,16 @@ theorem grwWarpedMetric_grwUnitTimeField_eq_mvfderiv_negTime
     (gF : ContMDiffRiemannianMetric JF ∞ EF (fun y : F ↦ TangentSpace JF y))
     (p : U × F) (u : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     grwWarpedMetric U f hf hf_pos gF p (grwUnitTimeField (JF := JF) U F p) u =
-      mvfderiv (𝓘(ℝ, ℝ).prod JF) (fun q : U × F ↦ -q.1.1) p u := by
-  have hcomp : mvfderiv (𝓘(ℝ, ℝ).prod JF) (fun q : U × F ↦ -q.1.1) p u =
-      mvfderiv 𝓘(ℝ, ℝ) (fun t : U ↦ -t.1) p.1 (tangentSpaceProdEquiv p u).1 :=
-    (TauCeti.mvfderiv_comp_fst_apply (I := 𝓘(ℝ, ℝ)) (J := JF) (fun t : U ↦ -t.1) p u).trans
+      mvfderiv (𝓘(ℝ, ℝ).prod JF) (fun q : U × F ↦ -q.1.val) p u := by
+  have hcomp : mvfderiv (𝓘(ℝ, ℝ).prod JF) (fun q : U × F ↦ -q.1.val) p u =
+      mvfderiv 𝓘(ℝ, ℝ) (fun t : U ↦ -t.val) p.1 (tangentSpaceProdEquiv p u).1 :=
+    (TauCeti.mvfderiv_comp_fst_apply (I := 𝓘(ℝ, ℝ)) (J := JF) (fun t : U ↦ -t.val) p u).trans
       (by rw [tangentSpaceProdEquiv_apply])
-  have hneg_td : timeDeriv U (fun t : U ↦ -t.1) p.1 = -1 := by
+  have hneg_td : timeDeriv U (fun t : U ↦ -t.val) p.1 = -1 := by
     have htd : timeDeriv U (Subtype.val : U → ℝ) p.1 = 1 := by
       simpa [Function.id_comp] using
         timeDeriv_comp_subtypeVal U (h := _root_.id) (t := p.1) differentiableAt_id
-    rw [timeDeriv_def, show (fun t : U ↦ -t.1) = -(Subtype.val : U → ℝ) from rfl,
+    rw [timeDeriv_def, show (fun t : U ↦ -t.val) = -(Subtype.val : U → ℝ) from rfl,
       mvfderiv_neg, neg_apply, ← timeDeriv_def, htd]
   rw [grwWarpedMetric_apply, tangentSpaceProdEquiv_grwUnitTimeField,
     fromTangentSpace_openRealUnitField, hcomp, mvfderiv_openReal_eq_mul_timeDeriv, hneg_td]; simp
@@ -199,7 +202,7 @@ private lemma grwProdBasis_inr (U : Opens ℝ) (p : U × F) (i : Fin (Module.fin
 private lemma grwProdBasis_repr_inl (U : Opens ℝ) (p : U × F)
     (w : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     (grwProdBasis (JF := JF) U p).repr w (Sum.inl ()) =
-      NormedSpace.fromTangentSpace p.1.1
+      NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p w).1) := by
   rw [grwProdBasis, Module.Basis.map_repr, LinearEquiv.trans_apply]
   change ((openRealUnitBasis U p.1).prod (fiberBasis (JF := JF) p.2)).repr
@@ -270,7 +273,7 @@ theorem divVec_grwUnitTimeField (p : U × F) :
   simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe,
     PUnit.default_eq_unit, grwProdBasis_inr, grwProdBasis_repr_inl, grwProdBasis_repr_inr,
     leviCivitaConnection_grwUnitTimeField, ContinuousLinearEquiv.apply_symm_apply, map_zero,
-    zero_add, map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
+    zero_add, map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
     smul_eq_mul, mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
 /-- If $f' = f$ everywhere on $U$, then the unit timelike field $\partial_t$ satisfies the
@@ -288,7 +291,7 @@ theorem grwUnitTimeField_torseForming_of_timeDeriv_eq (hf' : ∀ t : U, timeDeri
   simp only [mul_one, map_zero, mul_zero, add_zero, Prod.smul_mk, smul_zero]
   refine Prod.ext ?_ (by rw [Prod.snd_add]; exact (add_zero _).symm)
   change (0 : TangentSpace 𝓘(ℝ, ℝ) p.1) = (tangentSpaceProdEquiv p u).1 +
-    -(NormedSpace.fromTangentSpace p.1.1
+    -(NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1)) •
       openRealUnitField U p.1
   rw [neg_smul, ← eq_smul_openRealUnitField U p.1 (tangentSpaceProdEquiv p u).1, add_neg_cancel]
@@ -507,7 +510,7 @@ theorem curvatureTensor_grwWarpedMetric_vert_vert_vert
       fromTangentSpace_openRealUnitField] at hpair
     simp only [mul_one, map_zero, mul_zero, add_zero, neg_eq_zero] at hpair
     exact (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1).injective
-      ((NormedSpace.fromTangentSpace p.1.1).injective (by rw [map_zero, map_zero]; exact hpair))
+      ((NormedSpace.fromTangentSpace p.1.val).injective (by rw [map_zero, map_zero]; exact hpair))
   · obtain ⟨X₂, hX₂, rfl⟩ := exists_contMDiff_section_eq JF EF ∞ x₂
     obtain ⟨Y₂, hY₂, rfl⟩ := exists_contMDiff_section_eq JF EF ∞ y₂
     obtain ⟨Z₂, hZ₂, rfl⟩ := exists_contMDiff_section_eq JF EF ∞ z₂
@@ -567,7 +570,7 @@ theorem curvatureTensor_grwWarpedMetric_vert_vert_vert
 
 private lemma ricciTensor_grw_eq_sum (p : U × F) (u v : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     (grwWarpedMetric U f hf hf_pos gF).leviCivitaConnection.ricciTensor p u v =
-      NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
+      NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
         (tangentSpaceProdEquiv p
           ((grwWarpedMetric U f hf hf_pos gF).leviCivitaConnection.curvatureTensor p
             (grwUnitTimeField (JF := JF) U F p) u v)).1) +
@@ -585,7 +588,7 @@ private lemma ricciTensor_grw_horiz_horiz (p : U × F) :
   rw [ricciTensor_grw_eq_sum U f hf hf_pos gF p]
   simp only [CovariantDerivative.curvatureTensor_self, LinearMap.zero_apply, map_zero,
     Prod.fst_zero, zero_add, curvatureTensor_grwWarpedMetric_vert_horiz_horiz U f hf hf_pos gF p,
-    map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul,
+    map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul,
     mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
 private lemma ricciTensor_grw_horiz_vert (p : U × F) (v₂ : TangentSpace JF p.2) :
@@ -609,7 +612,7 @@ private lemma ricciTensor_grw_vert_vert (p : U × F) (u₂ v₂ : TangentSpace J
     curvatureTensor_grwWarpedMetric_horiz_vert_vert U f hf hf_pos gF p u₂ v₂]
   simp only [map_smul, fromTangentSpace_openRealUnitField, smul_eq_mul, mul_one,
     curvatureTensor_grwWarpedMetric_vert_vert_vert U f hf hf_pos gF p _ u₂ v₂,
-    map_add, map_sub, Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply,
+    map_add, map_sub, add_apply, sub_apply, smul_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, Finset.sum_add_distrib, Finset.sum_sub_distrib,
     ← Finset.mul_sum]
   have hsum_u : ∑ i, gF.inner p.2 (b₂ i) v₂ * b₂.repr u₂ i = gF.inner p.2 u₂ v₂ := by
@@ -627,9 +630,9 @@ theorem ricciTensor_grwWarpedMetric
     (p : U × F) (u v : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     (grwWarpedMetric U f hf hf_pos gF).leviCivitaConnection.ricciTensor p u v =
       -(Module.finrank ℝ EF : ℝ) * (timeDeriv U (timeDeriv U f) p.1 / f p.1) *
-        (NormedSpace.fromTangentSpace p.1.1
+        (NormedSpace.fromTangentSpace p.1.val
             (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1) *
-          NormedSpace.fromTangentSpace p.1.1
+          NormedSpace.fromTangentSpace p.1.val
             (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p v).1)) +
         gF.toNondegenerateMetric.leviCivitaConnection.ricciTensor p.2
           (tangentSpaceProdEquiv p u).2 (tangentSpaceProdEquiv p v).2 +

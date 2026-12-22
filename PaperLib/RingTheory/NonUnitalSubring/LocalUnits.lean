@@ -394,14 +394,14 @@ theorem not_isNonUnitalRightArtinian_of_strictAnti
 private def rightIdealOrderIsoOpLeftIdeal :
     {I : NonUnitalSubring R // I.IsRightIdeal} ≃o
       {J : NonUnitalSubring Rᵐᵒᵖ // J.IsLeftIdeal} where
-  toFun I := ⟨I.1.op, fun r x hx ↦ by
-    change (r * x).unop ∈ I.1
+  toFun I := ⟨I.val.op, fun r x hx ↦ by
+    change (r * x).unop ∈ I.val
     rw [MulOpposite.unop_mul]
-    exact I.2.mul_mem_right r.unop hx⟩
-  invFun J := ⟨J.1.unop, fun r x hx ↦ by
-    change MulOpposite.op (x * r) ∈ J.1
+    exact I.property.mul_mem_right r.unop hx⟩
+  invFun J := ⟨J.val.unop, fun r x hx ↦ by
+    change MulOpposite.op (x * r) ∈ J.val
     rw [MulOpposite.op_mul]
-    exact J.2.mul_mem_left (MulOpposite.op r) hx⟩
+    exact J.property.mul_mem_left (MulOpposite.op r) hx⟩
   left_inv _ := Subtype.ext (NonUnitalSubring.unop_op _)
   right_inv _ := Subtype.ext (NonUnitalSubring.op_unop _)
   map_rel_iff' := NonUnitalSubring.op_le_op_iff
@@ -431,10 +431,10 @@ variable {R : Type*} [Ring R]
 private def leftIdealSubringOrderIsoIdeal :
     {I : NonUnitalSubring R // I.IsLeftIdeal} ≃o Ideal R where
   toFun I :=
-    { carrier := (I.1 : Set R)
-      add_mem' := fun hx hy ↦ I.1.add_mem hx hy
-      zero_mem' := I.1.zero_mem
-      smul_mem' := fun r _ hx ↦ I.2.mul_mem_left r hx }
+    { carrier := (I.val : Set R)
+      add_mem' := fun hx hy ↦ I.val.add_mem hx hy
+      zero_mem' := I.val.zero_mem
+      smul_mem' := fun r _ hx ↦ I.property.mul_mem_left r hx }
   invFun J :=
     ⟨{ carrier := (J : Set R)
        mul_mem' := fun {a _} _ hb ↦ J.mul_mem_left a hb
@@ -475,18 +475,18 @@ private def idealSubringOrderIsoOfRingEquiv {R S : Type*} [NonUnitalRing R] [Non
     (hPQ : ∀ I, P I → Q (I.comap e.symm.toNonUnitalRingHom))
     (hQP : ∀ J, Q J → P (J.comap e.toNonUnitalRingHom)) :
     {I : NonUnitalSubring R // P I} ≃o {J : NonUnitalSubring S // Q J} where
-  toFun I := ⟨I.1.comap e.symm.toNonUnitalRingHom, hPQ I.1 I.2⟩
-  invFun J := ⟨J.1.comap e.toNonUnitalRingHom, hQP J.1 J.2⟩
+  toFun I := ⟨I.val.comap e.symm.toNonUnitalRingHom, hPQ I.val I.property⟩
+  invFun J := ⟨J.val.comap e.toNonUnitalRingHom, hQP J.val J.property⟩
   left_inv I := Subtype.ext <| NonUnitalSubring.ext fun x ↦ by
-    change e.symm (e x) ∈ I.1 ↔ x ∈ I.1
+    change e.symm (e x) ∈ I.val ↔ x ∈ I.val
     rw [e.symm_apply_apply]
   right_inv J := Subtype.ext <| NonUnitalSubring.ext fun y ↦ by
-    change e (e.symm y) ∈ J.1 ↔ y ∈ J.1
+    change e (e.symm y) ∈ J.val ↔ y ∈ J.val
     rw [e.apply_symm_apply]
   map_rel_iff' {I₁ I₂} := by
     refine ⟨fun h x hx ↦ ?_, fun h _ hy ↦ h hy⟩
-    have := h (x := e x) (by change e.symm (e x) ∈ I₁.1; rwa [e.symm_apply_apply])
-    change e.symm (e x) ∈ I₂.1 at this
+    have := h (x := e x) (by change e.symm (e x) ∈ I₁.val; rwa [e.symm_apply_apply])
+    change e.symm (e x) ∈ I₂.val at this
     rwa [e.symm_apply_apply] at this
 
 /-- Being non-unital left Noetherian is invariant under ring isomorphism. -/
@@ -714,7 +714,8 @@ private lemma decompose_mul_mem_of_forall_mem [AddMonoid Γ] [SetLike.GradedMul 
   rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
   refine sum_mem fun j _ ↦ ?_
   have hij : (DirectSum.decompose 𝒜 a i : R) * (DirectSum.decompose 𝒜 b j : R) ∈ 𝒜 (i + j) :=
-    SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 a i).2 (DirectSum.decompose 𝒜 b j).2
+    SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 a i).property
+        (DirectSum.decompose 𝒜 b j).property
   by_cases hdeg : i + j = g
   · subst hdeg; rw [DirectSum.decompose_of_mem_same 𝒜 hij]; exact h i j
   · rw [DirectSum.decompose_of_mem_ne 𝒜 hij hdeg]; exact I.zero_mem
@@ -827,7 +828,7 @@ theorem not_hasLocalUnits_evenInt : ¬ HasLocalUnits NonUnitalSubring.evenInt :=
   rcases he_zero_or_one with h0 | h1
   · have hmul : (e : ℤ) * 2 = 2 := congrArg Subtype.val he2
     rw [h0, zero_mul] at hmul; norm_num at hmul
-  · exact NonUnitalSubring.one_notMem_evenInt (h1 ▸ e.2)
+  · exact NonUnitalSubring.one_notMem_evenInt (h1 ▸ e.property)
 
 /-- The ring of integers $\mathbb{Z}$ is non-unital left Noetherian. -/
 theorem isNonUnitalLeftNoetherian_int : IsNonUnitalLeftNoetherian ℤ :=

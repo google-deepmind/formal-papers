@@ -43,6 +43,8 @@ finite-dimensional real inner product spaces.
 * Kai-Tai Fang, Samuel Kotz, and Kai-Wang Ng, *Symmetric Multivariate and Related
   Distributions*, Monographs on Statistics and Applied Probability 36, Chapman & Hall, 1990,
   Ch. 2, ISBN 978-0-412-31430-8.
+* Jean-Pierre Delmas, Habti Abeida, *The Gaussian data assumption does not always lead to the
+  largest Cramér-Rao bound*, arXiv:2604.06974 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

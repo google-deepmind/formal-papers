@@ -69,6 +69,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1007/978-3-662-28579-4`.
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., American
   Mathematical Society, 2015, `doi:10.1090/gsm/163`.
+* Manik Dhar, *The Kakeya Set Conjecture for $\mathbb{Z}/N\mathbb{Z}$ for general $N$*,
+  arXiv:2110.14889 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -27,6 +27,11 @@ Andruszkiewicz, Brzeziński, and Radziszewski, *Results Math.* 80 (2025), art. 6
    classification of morphisms, isomorphisms, and nonempty Lie subaffgebras of `a(g; κ, lam, s)`.
 
 All declarations in this module rely only on standard Lean axioms.
+
+## References
+
+* Tarik Anowar, Ripan Saha, Sayan Thokdar, *Nilpotency and Engel-Type Theorems for Lie
+  Affgebras*, arXiv:2608.15190 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -797,7 +802,7 @@ def subaffgebraEquiv (B : AffineSubspace K (Model K g κ lam hpair s)) (a : g)
     have hpair_h : IsGenDerivPair K κ_h lam_h := by
       intro u v
       apply Subtype.ext
-      have h1 := (hpair.add_ad a) u.1 v.1
+      have h1 := (hpair.add_ad a) u.val v.val
       simp only [κ_h, lam_h, LinearMap.add_apply, LieAlgebra.ad_apply] at h1 ⊢
       exact h1
     @Equiv K B.direction h B (Model K h κ_h lam_h hpair_h ⟨κ a + s - a, hs⟩)
@@ -810,18 +815,18 @@ def subaffgebraEquiv (B : AffineSubspace K (Model K g κ lam hpair s)) (a : g)
   have hpair_h : IsGenDerivPair K κ_h lam_h := by
     intro u v
     apply Subtype.ext
-    have h1 := (hpair.add_ad a) u.1 v.1
+    have h1 := (hpair.add_ad a) u.val v.val
     simp only [κ_h, lam_h, LinearMap.add_apply, LieAlgebra.ad_apply] at h1 ⊢
     exact h1
   let _ := hsub.affgebra
   have hdir : B.direction = h.toSubmodule := by rw [hB, AffineSubspace.direction_mk']
   let lin : B.direction ≃ₗ[K] h := LinearEquiv.ofEq B.direction h.toSubmodule hdir
   refine {
-    toFun := fun p ↦ Model.ofVal ⟨val p.1 - a, by
-      have hp : p.1 ∈ AffineSubspace.mk' (ofVal a) h.toSubmodule := hB ▸ p.2
+    toFun := fun p ↦ Model.ofVal ⟨val p.val - a, by
+      have hp : p.val ∈ AffineSubspace.mk' (ofVal a) h.toSubmodule := hB ▸ p.property
       rw [AffineSubspace.mem_mk', vsub_eq] at hp; exact hp⟩
-    invFun := fun x ↦ ⟨ofVal (a + (Model.val x).1), by
-      have hx : (ofVal (a + (Model.val x).1) : Model K g κ lam hpair s) ∈
+    invFun := fun x ↦ ⟨ofVal (a + (Model.val x).val), by
+      have hx : (ofVal (a + (Model.val x).val) : Model K g κ lam hpair s) ∈
           AffineSubspace.mk' (ofVal a) h.toSubmodule := by
         rw [AffineSubspace.mem_mk', vsub_eq]; simp
       exact hB ▸ hx⟩
@@ -830,19 +835,19 @@ def subaffgebraEquiv (B : AffineSubspace K (Model K g κ lam hpair s)) (a : g)
     linear := lin
     map_vadd' := fun p v ↦ by
       apply Model.ext; apply Subtype.ext
-      change (v.1 + val p.1) - a = v.1 + (val p.1 - a)
+      change (v.val + val p.val) - a = v.val + (val p.val - a)
       abel
     map_ibracket' := fun p₁ p₂ ↦ by
       apply Model.ext; apply Subtype.ext
-      let x := val p₁.1 - a
-      let y := val p₂.1 - a
-      have hp₁' : val p₁.1 = a + x := by simp [x]
-      have hp₂' : val p₂.1 = a + y := by simp [y]
-      have hcoe : (ibracket (K := K) p₁ p₂).1 = ibracket (K := K) p₁.1 p₂.1 :=
+      let x := val p₁.val - a
+      let y := val p₂.val - a
+      have hp₁' : val p₁.val = a + x := by simp [x]
+      have hp₂' : val p₂.val = a + y := by simp [y]
+      have hcoe : (ibracket (K := K) p₁ p₂).val = ibracket (K := K) p₁.val p₂.val :=
         IsSubaffgebra.coe_ibracket _ p₁ p₂
-      change val (ibracket (K := K) p₁ p₂).1 - a =
+      change val (ibracket (K := K) p₁ p₂).val - a =
         ⁅x, y⁆ + κ x + (lam + (LieAlgebra.ad K g a : g →ₗ[K] g)) (y - x) + (κ a + s - a)
-      rw [hcoe, ← ofVal_val p₁.1, ← ofVal_val p₂.1, ibracket_apply, hp₁', hp₂']
+      rw [hcoe, ← ofVal_val p₁.val, ← ofVal_val p₂.val, ibracket_apply, hp₁', hp₂']
       simp only [LinearMap.add_apply, LieAlgebra.ad_apply, add_lie,
         lie_add, lie_self, zero_add, add_sub_add_left_eq_sub, map_add, map_sub,
         ← lie_skew a x]

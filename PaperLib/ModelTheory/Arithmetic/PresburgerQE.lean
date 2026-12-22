@@ -32,6 +32,11 @@ concrete semantic entailment witnesses.
   `FirstOrder.OrderedPresburger.addCommMonoidWithOneOfOrderedPresburger`,
   `FirstOrder.OrderedPresburger.orderedPresburgerTheory_isComplete`: abstract model extraction and
   completeness of `orderedPresburgerTheory`.
+
+## References
+
+* Łukasz Kamiński, *Definable sets in Skolem arithmetic*, arXiv:2510.02062 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -172,15 +177,18 @@ theorem eval_ofTerm {n : ℕ} {M : Type*} [AddCommMonoidWithOne M] [LE M]
     rcases f with f | e
     · cases f with
       | zero =>
-        rw [ofTerm, eval_zero]
+        change LinExpr.zero.eval xs = _
+        rw [eval_zero]
         exact (CompatibleOrderedPresburger.funMap_zero (M := M)
           (fun i ↦ Term.realize (Sum.elim v xs) (ts i))).symm
       | one =>
-        rw [ofTerm, eval_constExpr, Nat.cast_one]
+        change (LinExpr.constExpr 1).eval xs = _
+        rw [eval_constExpr, Nat.cast_one]
         exact (CompatibleOrderedPresburger.funMap_one (M := M)
           (fun i ↦ Term.realize (Sum.elim v xs) (ts i))).symm
       | add =>
-        rw [ofTerm, eval_add, ih 0, ih 1]
+        change ((ofTerm (ts 0)).add (ofTerm (ts 1))).eval xs = _
+        rw [eval_add, ih 0, ih 1]
         exact (CompatibleOrderedPresburger.funMap_add (M := M)
           (fun i ↦ Term.realize (Sum.elim v xs) (ts i))).symm
     · exact isEmptyElim e
@@ -272,24 +280,24 @@ theorem modAddMonoidHom_nsmul_eq_iff (d m : ℕ) [NeZero d] [NeZero m] (x y : M)
     modAddMonoidHom m x = modAddMonoidHom m y ↔
       modAddMonoidHom (d * m) (d • x) = modAddMonoidHom (d * m) (d • y) := by
   have hcast : ∀ z : M, modAddMonoidHom (d * m) (d • z) =
-      ((d * (remainder m z).1 : ℕ) : ZMod (d * m)) := fun z ↦ by
+      ((d * (remainder m z).val : ℕ) : ZMod (d * m)) := fun z ↦ by
     have hz := divMod_spec m z
-    have hmul : d • z = (d * m) • quotient m z + ((d * (remainder m z).1 : ℕ) : M) := by
+    have hmul : d • z = (d * m) • quotient m z + ((d * (remainder m z).val : ℕ) : M) := by
       calc
-        d • z = d • (m • quotient m z + ((remainder m z).1 : M)) := congrArg (d • ·) hz
-        _ = d • (m • quotient m z) + d • ((remainder m z).1 : M) := smul_add _ _ _
-        _ = (d * m) • quotient m z + ((d * (remainder m z).1 : ℕ) : M) := by
+        d • z = d • (m • quotient m z + ((remainder m z).val : M)) := congrArg (d • ·) hz
+        _ = d • (m • quotient m z) + d • ((remainder m z).val : M) := smul_add _ _ _
+        _ = (d * m) • quotient m z + ((d * (remainder m z).val : ℕ) : M) := by
           rw [← mul_nsmul, mul_comm m d, nsmul_cast_eq]
     rw [hmul, modAddMonoidHom_add]
     have h0 : modAddMonoidHom (d * m) ((d * m) • quotient m z) = 0 :=
       (modAddMonoidHom_eq_zero_iff (M := M) (d * m)).mpr ⟨quotient m z, rfl⟩
     rw [h0, zero_add, modAddMonoidHom_natCast]
   rw [hcast x, hcast y, modAddMonoidHom_apply, modAddMonoidHom_apply]
-  have hxlt : (remainder m x).1 < m := (remainder m x).2
-  have hylt : (remainder m y).1 < m := (remainder m y).2
+  have hxlt : (remainder m x).val < m := (remainder m x).isLt
+  have hylt : (remainder m y).val < m := (remainder m y).isLt
   have hdpos : 0 < d := NeZero.pos d
-  have hdxlt : d * (remainder m x).1 < d * m := Nat.mul_lt_mul_of_pos_left hxlt hdpos
-  have hdylt : d * (remainder m y).1 < d * m := Nat.mul_lt_mul_of_pos_left hylt hdpos
+  have hdxlt : d * (remainder m x).val < d * m := Nat.mul_lt_mul_of_pos_left hxlt hdpos
+  have hdylt : d * (remainder m y).val < d * m := Nat.mul_lt_mul_of_pos_left hylt hdpos
   constructor
   · intro h
     have hval := congrArg ZMod.val h
@@ -901,9 +909,9 @@ def CooperBounds.substLower {n : ℕ} (sys : CooperBounds n) (Lᵢ Rᵢ : LinExp
 def CooperBounds.elimDisj {n : ℕ} (sys : CooperBounds n) : PresQF n :=
   let M_mod := (sys.congrs.map (·.1 + 1)).prod
   PresQF.or
-    (PresQF.disj ((List.finRange M_mod).map fun r ↦ sys.substConst r.1))
+    (PresQF.disj ((List.finRange M_mod).map fun r ↦ sys.substConst r.val))
     (PresQF.disj (sys.lowers.flatMap fun (Lᵢ, Rᵢ) ↦
-      (List.finRange M_mod).map fun r ↦ sys.substLower Lᵢ Rᵢ r.1))
+      (List.finRange M_mod).map fun r ↦ sys.substLower Lᵢ Rᵢ r.val))
 
 private lemma realize_substConst {n : ℕ} {M : Type*} [AddCommMonoidWithOne M] [LinearOrder M]
     [CompatibleOrderedPresburger M] [M ⊨ orderedPresburgerTheory]
@@ -1071,13 +1079,13 @@ theorem realize_cooperBounds_elimDisj {n : ℕ} {M : Type*} [AddCommMonoidWithOn
   · simp only [CooperBounds.elimDisj, PresQF.realize_or, PresQF.realize_disj, List.mem_map,
       List.mem_finRange, true_and, List.mem_flatMap]
     rintro (⟨_, ⟨r, rfl⟩, hr⟩ | ⟨_, ⟨⟨Lᵢ, Rᵢ⟩, _, ⟨r, rfl⟩⟩, hr⟩)
-    · exact ⟨(r.1 : M), (realize_substConst sys r.1 xs).mp hr⟩
+    · exact ⟨(r.val : M), (realize_substConst sys r.val xs).mp hr⟩
     · simp only [CooperBounds.substLower, PresQF.realize_and, PresQF.realize_atom,
         PresAtom.realize_le, LinExpr.eval_add, LinExpr.eval_constExpr, Nat.cast_one] at hr
       have hle : Rᵢ.eval xs ≤ Lᵢ.eval xs :=
         (lt_iff_add_one_le_of_models.mpr hr.1).le
       obtain ⟨b, hb⟩ := le_iff_exists_add_of_models.mp hle
-      refine ⟨b + (r.1 : M), (realize_substLower_of_eq sys Lᵢ Rᵢ r.1 xs (b + r.1) ?_).mp hr.2⟩
+      refine ⟨b + (r.val : M), (realize_substLower_of_eq sys Lᵢ Rᵢ r.val xs (b + r.val) ?_).mp hr.2⟩
       rw [← add_assoc, hb]
   · rintro ⟨z, hzL, hzU, hzC⟩
     let mkCand : (LinExpr n × LinExpr n) →
@@ -1118,10 +1126,10 @@ theorem realize_cooperBounds_elimDisj {n : ℕ} {M : Type*} [AddCommMonoidWithOn
     have hdiv := divMod_spec M_mod d
     set q := quotient M_mod d
     set r := remainder M_mod d
-    set z' := best.2 + (r.1 : M)
+    set z' := best.2 + (r.val : M)
     have hz_eq : z = z' + M_mod • q := by
       rw [← hd, hdiv]
-      change best.2 + (M_mod • q + (r.1 : M)) = (best.2 + (r.1 : M)) + M_mod • q
+      change best.2 + (M_mod • q + (r.val : M)) = (best.2 + (r.val : M)) + M_mod • q
       ac_rfl
     have hz'le : z' ≤ z := le_iff_exists_add_of_models.mpr ⟨M_mod • q, hz_eq.symm⟩
     have hz'sys : sys.Realize xs z' := by
@@ -1136,7 +1144,7 @@ theorem realize_cooperBounds_elimDisj {n : ℕ} {M : Type*} [AddCommMonoidWithOn
             refine List.mem_cons_of_mem _ (List.mem_filterMap.mpr ⟨(L, R), hLR, ?_⟩)
             simp [mkCand, hstrict, b]
           have hble : b ≤ best.2 := le_maxBySnd (none, (0 : M)) extras (some (L, R), b) hcand
-          have hbz' : b ≤ z' := hble.trans (le_iff_exists_add_of_models.mpr ⟨(r.1 : M), rfl⟩)
+          have hbz' : b ≤ z' := hble.trans (le_iff_exists_add_of_models.mpr ⟨(r.val : M), rfl⟩)
           calc
             L.eval xs = R.eval xs + b := hspec.symm
             _ ≤ R.eval xs + z' := add_le_add_left_of_models hbz' (R.eval xs)
@@ -1157,8 +1165,8 @@ theorem realize_cooperBounds_elimDisj {n : ℕ} {M : Type*} [AddCommMonoidWithOn
     | none =>
       left
       have hb0 : best.2 = 0 := hbest_prop.2.1 htag
-      have hz'r : z' = (r.1 : M) := by simp [z', hb0]
-      refine ⟨_, ⟨r, rfl⟩, (realize_substConst sys r.1 xs).mpr ?_⟩
+      have hz'r : z' = (r.val : M) := by simp [z', hb0]
+      refine ⟨_, ⟨r, rfl⟩, (realize_substConst sys r.val xs).mpr ?_⟩
       rwa [← hz'r]
     | some p =>
       right
@@ -1166,8 +1174,8 @@ theorem realize_cooperBounds_elimDisj {n : ℕ} {M : Type*} [AddCommMonoidWithOn
       refine ⟨_, ⟨p, hmem, r, rfl⟩, ?_⟩
       simp only [CooperBounds.substLower, PresQF.realize_and, PresQF.realize_atom,
         PresAtom.realize_le, LinExpr.eval_add, LinExpr.eval_constExpr, Nat.cast_one]
-      refine ⟨hstrict, (realize_substLower_of_eq sys p.1 p.2 r.1 xs z' ?_).mpr hz'sys⟩
-      change p.2.eval xs + (best.2 + (r.1 : M)) = p.1.eval xs + (r.1 : M)
+      refine ⟨hstrict, (realize_substLower_of_eq sys p.1 p.2 r.val xs z' ?_).mpr hz'sys⟩
+      change p.2.eval xs + (best.2 + (r.val : M)) = p.1.eval xs + (r.val : M)
       rw [← add_assoc, hspec]
 
 /-- Cooper's existential elimination on a single conjunction `atoms : List (PresAtom (n + 1))`. -/
@@ -1436,8 +1444,8 @@ theorem parity_models_orderedPresburgerTheory :
   intro x
   refine ⟨quotient 2 x, ?_⟩
   have hspec := divMod_spec 2 x
-  have hrem : (remainder 2 x).1 = 0 ∨ (remainder 2 x).1 = 1 := by
-    have hlt := (remainder 2 x).2
+  have hrem : (remainder 2 x).val = 0 ∨ (remainder 2 x).val = 1 := by
+    have hlt := (remainder 2 x).isLt
     omega
   rcases hrem with h0 | h1
   · left; simpa [Fin.snoc, h0] using hspec

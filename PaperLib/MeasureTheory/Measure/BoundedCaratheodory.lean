@@ -45,6 +45,11 @@ Hausdorffness when $A$ is Polish.
   `MeasureTheory.WeakStrongMeasure.continuous_fst`,
   `MeasureTheory.WeakStrongMeasure.isEmbedding_evalBoundedCaratheodory`,
   `MeasureTheory.WeakStrongMeasure.instT2Space`.
+
+## References
+
+* François Dufour, Tomás Prieto-Rumeau, *Absorbing Markov Decision Processes*, arXiv:2309.07059
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

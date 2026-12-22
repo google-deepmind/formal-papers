@@ -39,6 +39,9 @@ Narkiewicz 1974) under standard Lean axioms (`propext`, `Classical.choice`, `Quo
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Monografie Matematyczne
   57, PWN, Warsaw, 1974.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,11 +113,11 @@ private lemma normCoeff_rayClassCoeff_eq_ofReal {K : Type*} [Field K] [NumberFie
     (𝔪 : Modulus K) (c : RayClassGroup 𝔪) (n : ℕ) :
     ∃ u : ℝ, 0 ≤ u ∧ (normCoeff K (rayClassCoeff 𝔪 c)) n = (u : ℂ) := by
   classical
-  refine ⟨∑ I ∈ normFiber K n,
+  refine ⟨∑ I ∈ Ideal.absNormFiber (𝓞 K) n,
     (if ∃ (hI : 𝔪.IsCoprimeTo (I : Ideal (𝓞 K))),
         idealClass 𝔪 ⟨I, Modulus.mem_integralIdealsPrimeTo.mpr hI⟩ = c then (1 : ℝ) else 0),
     Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> norm_num, ?_⟩
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   push_cast
   refine Finset.sum_congr rfl fun I _ ↦ ?_
   rw [rayClassCoeff_apply]
@@ -228,20 +231,16 @@ private lemma card_rayClassCharacter_eq_of_support_empty {K : Type*} [Field K] [
   let _ : Fintype (RayClassGroup 𝔪) := Fintype.ofFinite _
   let _ : Fintype (RayClassCharacter 𝔪) := Fintype.ofFinite _
   have h := rayClassCharacter_normCoeff_orthog hsupp (1 : RayClassGroup 𝔪) 1
-  have hnf : normFiber K 1 = {1} := by
-    ext I
-    simp only [Finset.mem_singleton, mem_normFiber, Subtype.ext_iff, OneMemClass.coe_one,
-      Ideal.absNorm_eq_one_iff]
-    rw [Ideal.one_eq_top]
+  have hnf : Ideal.absNormFiber (𝓞 K) 1 = {1} := Ideal.absNormFiber_one (𝓞 K)
   have h1 : ∀ χ : RayClassCharacter 𝔪,
       (χ (1 : RayClassGroup 𝔪) : ℂ)⁻¹ *
         (normCoeff K χ.toUnitaryIdealWeight.toIdealArithmeticFunction) 1 = 1 := by
     intro χ
-    rw [map_one, Units.val_one, inv_one, one_mul, normCoeff_eq_sum_normFiber, hnf,
+    rw [map_one, Units.val_one, inv_one, one_mul, normCoeff_eq_sum_absNormFiber, hnf,
       Finset.sum_singleton]
     simp [UnitaryIdealWeight.toIdealArithmeticFunction_apply]
   have h2 : (normCoeff K (rayClassCoeff 𝔪 (1 : RayClassGroup 𝔪))) 1 = 1 := by
-    rw [normCoeff_eq_sum_normFiber, hnf, Finset.sum_singleton, rayClassCoeff_apply]
+    rw [normCoeff_eq_sum_absNormFiber, hnf, Finset.sum_singleton, rayClassCoeff_apply]
     have hcop : 𝔪.IsCoprimeTo ((1 : (Ideal (𝓞 K))⁰) : Ideal (𝓞 K)) :=
       Modulus.isCoprimeTo_iff.mpr ⟨one_ne_zero, fun _ hv ↦ by simp [hsupp] at hv⟩
     have hid : idealClass 𝔪 ⟨1, Modulus.mem_integralIdealsPrimeTo.mpr hcop⟩ = 1 := by

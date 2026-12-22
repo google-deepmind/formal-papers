@@ -35,6 +35,11 @@ dichotomy, and Tang–Sheng dual Leibniz bimodules on `Module.Dual R M`.
   *Schunck classes of soluble Leibniz algebras*, Comm. Algebra 41 (2013), 4046–4065.
 - R. Tang and Y. Sheng, *Leibniz bialgebras, relative Rota–Baxter operators, and the classical
   Leibniz Yang–Baxter equation*, J. Noncommut. Geom. 16 (2022), 1179–1211.
+
+## References
+
+* A. Nourou Issa, *A note on representations of Lie-Yamaguti algebras induced by left Leibniz
+  algebras*, arXiv:2501.16163 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

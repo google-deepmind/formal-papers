@@ -778,8 +778,8 @@ theorem hasDerivWithinAt_intervalIntegral_Icc {E : Type*} [NormedAddCommGroup E]
     HasDerivWithinAt (fun u ↦ ∫ τ in a..u, f τ) (f t) (Set.Icc a b) t := by
   let g : ℝ → E := fun τ ↦ f (Set.projIcc a b hab τ : ℝ)
   have hg_cont : Continuous g :=
-    hf.comp_continuous (continuous_subtype_val.comp
-      (continuous_projIcc (a := a) (b := b) (h := hab))) (fun τ ↦ (Set.projIcc a b hab τ).2)
+    hf.comp_continuous (continuous_subtypeVal.comp
+      (continuous_projIcc (a := a) (b := b) (h := hab))) (fun τ ↦ (Set.projIcc a b hab τ).property)
   have hderiv : HasDerivWithinAt (fun u ↦ ∫ τ in a..u, g τ) (g t) (Set.Icc a b) t :=
     (intervalIntegral.integral_hasDerivAt_right (hg_cont.intervalIntegrable a t)
       hg_cont.stronglyMeasurable.stronglyMeasurableAtFilter hg_cont.continuousAt).hasDerivWithinAt

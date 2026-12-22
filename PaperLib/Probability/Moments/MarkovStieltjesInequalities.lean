@@ -19,6 +19,12 @@ alternating inequalities for the kernel `(1 + t x)⁻¹` under standard Lean axi
 * `MeasureTheory.integrable_inv_one_add_mul`,
   `MeasureTheory.sFracDen_div_sFracNum_le_integral_inv_one_add`,
   `MeasureTheory.integral_inv_one_add_le_sFracDen_div_sFracNum`
+
+## References
+
+* Alan D. Sokal, James Walrad, *Continued-fraction characterization of Stieltjes moment
+  sequences with support in $[\xi, \infty)$*, arXiv:2404.12131 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

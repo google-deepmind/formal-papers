@@ -30,6 +30,11 @@ decompositions using `PaperLib.RingTheory.EuclideanDomain.GaussianOctagon`:
 - `GaussianInt.baseOnePlusISet_sdiff_zero_eq_biUnion_doilySet`,
   `GaussianInt.pairwiseDisjoint_one_add_i_pow_mul_doilySet`: Graves' doily decomposition of
   $B_n \setminus \{0\}$.
+
+## References
+
+* Hester Graves, *The Minimal Euclidean Function on the Gaussian Integers*, arXiv:2110.13112
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

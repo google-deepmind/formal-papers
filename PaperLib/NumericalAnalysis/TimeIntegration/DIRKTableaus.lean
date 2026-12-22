@@ -21,6 +21,12 @@ accurate Ascher–Ruuth–Spiteri IMEX-RK tableau `ARS(2,2,2)`.
   `ars222Tableau_isDIRKExplicit`, `ars222Tableau_isStifflyAccurate`,
   `ars222Tableau_isIMEXOrderTwo`, `not_ars222Tableau_isIMEXOrderThree`,
   `ars222Tableau_snd_comp_last_eq_zero`.
+
+## References
+
+* Sergey Tkachenko, Sergey Gavrilyuk, Jacques Massoni, *Extended Lagrangian approach for the
+  numerical study of multidimensional dispersive waves: applications to the Serre-Green-Naghdi
+  equations*, arXiv:2203.10901 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,25 +68,25 @@ theorem dirk2Nu_ne_zero : dirk2Nu ≠ 0 := dirk2Nu_pos.ne'
 `ν = 1 - √2 / 2`: `A = [[ν, 0], [1 - ν, ν]]`, `b = [1 - ν, ν]`, `c = [ν, 1]`. -/
 noncomputable def dirk2Tableau : ButcherTableau 2 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => dirk2Nu
     | 1, 0 => 1 - dirk2Nu
     | 1, 1 => dirk2Nu
     | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => 1 - dirk2Nu | _ => dirk2Nu
-  nodes := fun i ↦ match i.1 with | 0 => dirk2Nu | _ => 1
+  weights := fun i ↦ match i.val with | 0 => 1 - dirk2Nu | _ => dirk2Nu
+  nodes := fun i ↦ match i.val with | 0 => dirk2Nu | _ => 1
 
 /-- Definitional unfolding of `dirk2Tableau`. -/
 lemma dirk2Tableau_def :
     dirk2Tableau =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with
+          match i.val, j.val with
           | 0, 0 => dirk2Nu
           | 1, 0 => 1 - dirk2Nu
           | 1, 1 => dirk2Nu
           | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 - dirk2Nu | _ => dirk2Nu,
-        fun i ↦ match i.1 with | 0 => dirk2Nu | _ => 1⟩ := rfl
+        fun i ↦ match i.val with | 0 => 1 - dirk2Nu | _ => dirk2Nu,
+        fun i ↦ match i.val with | 0 => dirk2Nu | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma dirk2Tableau_matrix_zero_zero :
     dirk2Tableau.matrix 0 0 = dirk2Nu := rfl
@@ -359,7 +365,7 @@ lemma dirk3Beta2_def :
 `ν = dirk3Nu` and terminal row/weights `(β₁, β₂, ν)`. -/
 noncomputable def dirk3Tableau : ButcherTableau 3 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => dirk3Nu
     | 1, 0 => (1 - dirk3Nu) / 2
     | 1, 1 => dirk3Nu
@@ -367,14 +373,14 @@ noncomputable def dirk3Tableau : ButcherTableau 3 where
     | 2, 1 => dirk3Beta2
     | 2, 2 => dirk3Nu
     | _, _ => 0
-  weights := fun i ↦ match i.1 with | 0 => dirk3Beta1 | 1 => dirk3Beta2 | _ => dirk3Nu
-  nodes := fun i ↦ match i.1 with | 0 => dirk3Nu | 1 => (1 + dirk3Nu) / 2 | _ => 1
+  weights := fun i ↦ match i.val with | 0 => dirk3Beta1 | 1 => dirk3Beta2 | _ => dirk3Nu
+  nodes := fun i ↦ match i.val with | 0 => dirk3Nu | 1 => (1 + dirk3Nu) / 2 | _ => 1
 
 /-- Definitional unfolding of `dirk3Tableau`. -/
 lemma dirk3Tableau_def :
     dirk3Tableau =
       ⟨Matrix.of fun i j ↦
-          match i.1, j.1 with
+          match i.val, j.val with
           | 0, 0 => dirk3Nu
           | 1, 0 => (1 - dirk3Nu) / 2
           | 1, 1 => dirk3Nu
@@ -382,8 +388,8 @@ lemma dirk3Tableau_def :
           | 2, 1 => dirk3Beta2
           | 2, 2 => dirk3Nu
           | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => dirk3Beta1 | 1 => dirk3Beta2 | _ => dirk3Nu,
-        fun i ↦ match i.1 with | 0 => dirk3Nu | 1 => (1 + dirk3Nu) / 2 | _ => 1⟩ := rfl
+        fun i ↦ match i.val with | 0 => dirk3Beta1 | 1 => dirk3Beta2 | _ => dirk3Nu,
+        fun i ↦ match i.val with | 0 => dirk3Nu | 1 => (1 + dirk3Nu) / 2 | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma dirk3Tableau_matrix_zero_zero :
     dirk3Tableau.matrix 0 0 = dirk3Nu := rfl
@@ -496,42 +502,42 @@ IMEX-RK tableau `ARS(2,2,2)` with parameter `ν = dirk2Nu` and `δ = ars222Delta
 noncomputable def ars222Tableau : IMEXButcherTableau 3 where
   implicit :=
     { matrix := Matrix.of fun i j ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 1, 1 => dirk2Nu
         | 2, 1 => 1 - dirk2Nu
         | 2, 2 => dirk2Nu
         | _, _ => 0
-      weights := fun i ↦ match i.1 with | 0 => 0 | 1 => 1 - dirk2Nu | _ => dirk2Nu
-      nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => dirk2Nu | _ => 1 }
+      weights := fun i ↦ match i.val with | 0 => 0 | 1 => 1 - dirk2Nu | _ => dirk2Nu
+      nodes := fun i ↦ match i.val with | 0 => 0 | 1 => dirk2Nu | _ => 1 }
   explicit :=
     { matrix := Matrix.of fun i j ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 1, 0 => dirk2Nu
         | 2, 0 => ars222Delta
         | 2, 1 => 1 - ars222Delta
         | _, _ => 0
-      weights := fun i ↦ match i.1 with | 0 => ars222Delta | 1 => 1 - ars222Delta | _ => 0
-      nodes := fun i ↦ match i.1 with | 0 => 0 | 1 => dirk2Nu | _ => 1 }
+      weights := fun i ↦ match i.val with | 0 => ars222Delta | 1 => 1 - ars222Delta | _ => 0
+      nodes := fun i ↦ match i.val with | 0 => 0 | 1 => dirk2Nu | _ => 1 }
 
 /-- Definitional unfolding of `ars222Tableau`. -/
 lemma ars222Tableau_def :
     ars222Tableau =
       ⟨⟨Matrix.of fun i j ↦
-            match i.1, j.1 with
+            match i.val, j.val with
             | 1, 1 => dirk2Nu
             | 2, 1 => 1 - dirk2Nu
             | 2, 2 => dirk2Nu
             | _, _ => 0,
-          fun i ↦ match i.1 with | 0 => 0 | 1 => 1 - dirk2Nu | _ => dirk2Nu,
-          fun i ↦ match i.1 with | 0 => 0 | 1 => dirk2Nu | _ => 1⟩,
+          fun i ↦ match i.val with | 0 => 0 | 1 => 1 - dirk2Nu | _ => dirk2Nu,
+          fun i ↦ match i.val with | 0 => 0 | 1 => dirk2Nu | _ => 1⟩,
         ⟨Matrix.of fun i j ↦
-            match i.1, j.1 with
+            match i.val, j.val with
             | 1, 0 => dirk2Nu
             | 2, 0 => ars222Delta
             | 2, 1 => 1 - ars222Delta
             | _, _ => 0,
-          fun i ↦ match i.1 with | 0 => ars222Delta | 1 => 1 - ars222Delta | _ => 0,
-          fun i ↦ match i.1 with | 0 => 0 | 1 => dirk2Nu | _ => 1⟩⟩ := rfl
+          fun i ↦ match i.val with | 0 => ars222Delta | 1 => 1 - ars222Delta | _ => 0,
+          fun i ↦ match i.val with | 0 => 0 | 1 => dirk2Nu | _ => 1⟩⟩ := rfl
 
 @[simp, grind =] lemma ars222Tableau_implicit_matrix_zero_zero :
     ars222Tableau.implicit.matrix 0 0 = 0 := rfl

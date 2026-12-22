@@ -56,6 +56,11 @@ Brouwerianity of `CompactCongruence L M`, and concrete positive and negative sep
   `PaperLib.FirstOrder.Language.zmod2_isDuallyBrouwerian_compactCongruence`,
   `PaperLib.FirstOrder.Language.zmod2_isDistribLattice_congruence`: positive and negative nontrivial
   witnesses separating modular, distributive, and dually Brouwerian lattices and congruences.
+
+## References
+
+* Adriana Balan, Alexander Kurz, *An equational approach to enriched distributivity*,
+  arXiv:2112.13290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,21 +396,21 @@ private lemma orderIso_isCompactElement {α β : Type*} [Preorder α] [Preorder 
 @[expose]
 def OrderIso.compactElementOrderIso {α β : Type*} [CompleteLattice α] [CompleteLattice β]
     (e : α ≃o β) : {x : α // IsCompactElement x} ≃o {y : β // IsCompactElement y} where
-  toFun x := ⟨e x.1, (OrderIso.isCompactElement_iff e).mpr x.2⟩
-  invFun y := ⟨e.symm y.1, (OrderIso.isCompactElement_iff e.symm).mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, (OrderIso.isCompactElement_iff e).mpr x.property⟩
+  invFun y := ⟨e.symm y.val, (OrderIso.isCompactElement_iff e.symm).mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_rel_iff
 
 /-- Underlying value of `e.compactElementOrderIso x` is `e x.1`. -/
 @[simp] theorem OrderIso.coe_compactElementOrderIso_apply {α β : Type*} [CompleteLattice α]
     [CompleteLattice β] (e : α ≃o β) (x : {x : α // IsCompactElement x}) :
-    (OrderIso.compactElementOrderIso e x : β) = e x.1 := rfl
+    (OrderIso.compactElementOrderIso e x : β) = e x.val := rfl
 
 /-- Underlying value of `e.compactElementOrderIso.symm y` is `e.symm y.1`. -/
 @[simp] theorem OrderIso.coe_compactElementOrderIso_symm_apply {α β : Type*} [CompleteLattice α]
     [CompleteLattice β] (e : α ≃o β) (y : {y : β // IsCompactElement y}) :
-    ((OrderIso.compactElementOrderIso e).symm y : α) = e.symm y.1 := rfl
+    ((OrderIso.compactElementOrderIso e).symm y : α) = e.symm y.val := rfl
 
 /-- `OrderIso.compactElementOrderIso` sends the identity order isomorphism to the identity. -/
 @[simp] theorem OrderIso.compactElementOrderIso_refl (α : Type*) [CompleteLattice α] :
@@ -473,7 +478,7 @@ namespace CompactCongruence
 section Semilattice
 variable {L : Language.{u, v}} {M : Type w} [L.Structure M]
 /-- Underlying bundled `L.Congruence M` of a compact congruence. -/
-@[expose, coe] def toCongruence (θ : CompactCongruence L M) : L.Congruence M := θ.1
+@[expose, coe] def toCongruence (θ : CompactCongruence L M) : L.Congruence M := θ.val
 
 /-- Canonical coercion from `CompactCongruence L M` to `L.Congruence M`. -/
 instance instCoeOut : CoeOut (CompactCongruence L M) (L.Congruence M) := ⟨toCongruence⟩
@@ -497,7 +502,7 @@ equal. -/
 
 /-- Every `θ : CompactCongruence L M` coerces to a compact element of `L.Congruence M`. -/
 @[simp] theorem coe_isCompactElement (θ : CompactCongruence L M) :
-    IsCompactElement (θ : L.Congruence M) := θ.2
+    IsCompactElement (θ : L.Congruence M) := θ.property
 
 /-- Join-semilattice structure on `CompactCongruence L M` ordered by congruence inclusion and
 equipped with binary congruence join. -/
@@ -508,7 +513,7 @@ instance instSemilatticeSup : SemilatticeSup (CompactCongruence L M) where
   le_trans _ _ _ := le_trans
   lt_iff_le_not_ge _ _ := lt_iff_le_not_ge
   le_antisymm _ _ h₁ h₂ := ext (le_antisymm h₁ h₂)
-  sup θ₁ θ₂ := ⟨(θ₁ : L.Congruence M) ⊔ (θ₂ : L.Congruence M), θ₁.2.sup θ₂.2⟩
+  sup θ₁ θ₂ := ⟨(θ₁ : L.Congruence M) ⊔ (θ₂ : L.Congruence M), θ₁.property.sup θ₂.property⟩
   le_sup_left θ₁ θ₂ := le_sup_left (a := (θ₁ : L.Congruence M)) (b := (θ₂ : L.Congruence M))
   le_sup_right θ₁ θ₂ := le_sup_right (a := (θ₁ : L.Congruence M)) (b := (θ₂ : L.Congruence M))
   sup_le _ _ _ := sup_le

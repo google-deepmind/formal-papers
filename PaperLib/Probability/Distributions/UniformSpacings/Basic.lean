@@ -8,6 +8,7 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Data.Nat.Log
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 
@@ -50,6 +51,11 @@ collision and minimum-spacing bounds for independent non-identically distributed
   `PaperLib.ProbabilityTheory.ae_tendsto_mul_minInternalSpacing_atTop_of_bdd_density`,
   `PaperLib.ProbabilityTheory.ae_tendsto_mul_minUniformSpacing_atTop_of_bdd_density`:
   bounded-density collision, minimum-spacing, and divergence bounds.
+
+## References
+
+* David L. Donoho, Alon Kipnis, *The Impossibility Region for Detecting Sparse Mixtures using
+  the Higher Criticism*, arXiv:2103.03218 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,13 +76,14 @@ variable {n : ℕ}
 /-- The boundary-augmented order statistics of `x : Fin n → ℝ`, placing `0` at index `0`, `1` at
 `Fin.last (n + 1)`, and `TauCeti.orderStatistic ⟨i.1 - 1, _⟩ x` at `1 ≤ i.1 ≤ n`. -/
 def orderStatBoundary (x : Fin n → ℝ) (i : Fin (n + 2)) : ℝ :=
-  if h0 : i.1 = 0 then 0
-  else if hlast : i.1 = n + 1 then 1
-  else TauCeti.orderStatistic ⟨i.1 - 1, by omega⟩ x
+  if h0 : i.val = 0 then 0
+  else if hlast : i.val = n + 1 then 1
+  else TauCeti.orderStatistic ⟨i.val - 1, by omega⟩ x
 
 theorem orderStatBoundary_def (x : Fin n → ℝ) (i : Fin (n + 2)) :
-    orderStatBoundary x i = if h0 : i.1 = 0 then 0
-      else if hlast : i.1 = n + 1 then 1 else TauCeti.orderStatistic ⟨i.1 - 1, by omega⟩ x := (rfl)
+    orderStatBoundary x i = if h0 : i.val = 0 then 0
+      else if hlast : i.val = n + 1 then 1 else TauCeti.orderStatistic ⟨i.val - 1, by omega⟩ x :=
+        (rfl)
 
 @[simp] theorem orderStatBoundary_zero (x : Fin n → ℝ) : orderStatBoundary x 0 = 0 := by
   simp [orderStatBoundary_def]
@@ -119,7 +126,7 @@ theorem monotone_orderStatBoundary {x : Fin n → ℝ} (hx : ∀ i, x i ∈ Icc 
   · omega
   · exact (hmem _).2
   · rw [TauCeti.orderStatistic_def, TauCeti.orderStatistic_def]
-    exact Tuple.monotone_sort x (show (⟨i.1 - 1, by omega⟩ : Fin n) ≤ ⟨j.1 - 1, by omega⟩ from
+    exact Tuple.monotone_sort x (show (⟨i.val - 1, by omega⟩ : Fin n) ≤ ⟨j.val - 1, by omega⟩ from
       Nat.sub_le_sub_right hij 1)
 
 /-- If all entries of `x` lie in `[0, 1]`, then every boundary order statistic lies in `[0, 1]`. -/
@@ -299,13 +306,13 @@ order-statistic gaps when `2 ≤ n`, and `1` when `n < 2`. -/
 def minInternalSpacing (x : Fin n → ℝ) : ℝ :=
   if h : 2 ≤ n then
     Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) fun i : Fin (n - 1) ↦
-      TauCeti.orderStatistic ⟨i.1 + 1, by omega⟩ x - TauCeti.orderStatistic ⟨i.1, by omega⟩ x
+      TauCeti.orderStatistic ⟨i.val + 1, by omega⟩ x - TauCeti.orderStatistic ⟨i.val, by omega⟩ x
   else 1
 
 theorem minInternalSpacing_def (x : Fin n → ℝ) :
     minInternalSpacing x = if h : 2 ≤ n then
       Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) fun i : Fin (n - 1) ↦
-        TauCeti.orderStatistic ⟨i.1 + 1, by omega⟩ x - TauCeti.orderStatistic ⟨i.1, by omega⟩ x
+        TauCeti.orderStatistic ⟨i.val + 1, by omega⟩ x - TauCeti.orderStatistic ⟨i.val, by omega⟩ x
     else 1 := (rfl)
 
 /-- For tuples of length `n < 2`, `minInternalSpacing` takes the default value `1`. -/
@@ -320,8 +327,8 @@ theorem minInternalSpacing_of_lt (h : n < 2) (x : Fin n → ℝ) : minInternalSp
 
 theorem minInternalSpacing_le_iff (hn : 2 ≤ n) (x : Fin n → ℝ) (t : ℝ) :
     minInternalSpacing x ≤ t ↔ ∃ i : Fin (n - 1),
-      TauCeti.orderStatistic ⟨i.1 + 1, by omega⟩ x -
-        TauCeti.orderStatistic ⟨i.1, by omega⟩ x ≤ t := by
+      TauCeti.orderStatistic ⟨i.val + 1, by omega⟩ x -
+        TauCeti.orderStatistic ⟨i.val, by omega⟩ x ≤ t := by
   rw [minInternalSpacing_def, dite_eq_left hn, Finset.inf'_le_iff]; simp
 
 @[simp] theorem minInternalSpacing_comp_perm (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)) :
@@ -335,7 +342,8 @@ theorem minInternalSpacing_le_iff (hn : 2 ≤ n) (x : Fin n → ℝ) (t : ℝ) :
   · have hne : (Finset.univ : Finset (Fin (n - 1))).Nonempty :=
       Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩
     rw [show (minInternalSpacing : (Fin n → ℝ) → ℝ) = Finset.univ.inf' hne fun i x ↦
-        TauCeti.orderStatistic ⟨i.1 + 1, by omega⟩ x - TauCeti.orderStatistic ⟨i.1, by omega⟩ x by
+        TauCeti.orderStatistic ⟨i.val +
+          1, by omega⟩ x - TauCeti.orderStatistic ⟨i.val, by omega⟩ x by
       funext x; rw [minInternalSpacing_def, dite_eq_left hn]; simp]
     exact Finset.inf'_induction hne _ (p := Measurable) (fun _ hf _ hg ↦ hf.inf hg) fun i _ ↦
       (TauCeti.measurable_orderStatistic _).sub (TauCeti.measurable_orderStatistic _)
@@ -350,23 +358,23 @@ theorem minInternalSpacing_le_iff_exists_abs_sub_le (hn : 2 ≤ n) (x : Fin n �
   rw [minInternalSpacing_le_iff hn]; let σ := Tuple.sort x
   constructor
   · rintro ⟨k, hk⟩
-    refine ⟨σ ⟨k.1 + 1, by omega⟩, σ ⟨k.1, by omega⟩, fun h ↦ by
+    refine ⟨σ ⟨k.val + 1, by omega⟩, σ ⟨k.val, by omega⟩, fun h ↦ by
       have := σ.injective h; simp [Fin.ext_iff] at this, ?_⟩
-    have hle : x (σ ⟨k.1, by omega⟩) ≤ x (σ ⟨k.1 + 1, by omega⟩) :=
+    have hle : x (σ ⟨k.val, by omega⟩) ≤ x (σ ⟨k.val + 1, by omega⟩) :=
       Tuple.monotone_sort x (Nat.le_succ _)
     rw [abs_of_nonneg (sub_nonneg.mpr hle)]; simpa only [TauCeti.orderStatistic_def] using hk
   · rintro ⟨i, j, hij, hdist⟩
     wlog hlt : σ.symm i < σ.symm j generalizing i j
     · exact this j i hij.symm (by rwa [abs_sub_comm])
         (lt_of_le_of_ne (not_lt.mp hlt) fun h ↦ hij (σ.symm.injective h.symm))
-    refine ⟨⟨(σ.symm i).1, by omega⟩, ?_⟩
-    have h1 : x (σ ⟨(σ.symm i).1 + 1, by omega⟩) ≤ x (σ (σ.symm j)) :=
-      Tuple.monotone_sort x (show (⟨(σ.symm i).1 + 1, by omega⟩ : Fin n) ≤ σ.symm j from hlt)
+    refine ⟨⟨(σ.symm i).val, by omega⟩, ?_⟩
+    have h1 : x (σ ⟨(σ.symm i).val + 1, by omega⟩) ≤ x (σ (σ.symm j)) :=
+      Tuple.monotone_sort x (show (⟨(σ.symm i).val + 1, by omega⟩ : Fin n) ≤ σ.symm j from hlt)
     have hle : x (σ (σ.symm i)) ≤ x (σ (σ.symm j)) := Tuple.monotone_sort x hlt.le
     simp only [Equiv.apply_symm_apply] at h1 hle
     rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)] at hdist
     simp only [TauCeti.orderStatistic_def]
-    have h0 : x (σ ⟨(σ.symm i).1, by omega⟩) = x i := by simp [σ]
+    have h0 : x (σ ⟨(σ.symm i).val, by omega⟩) = x i := by simp [σ]
     linarith
 
 /-- The minimum uniform spacing never exceeds the minimum internal spacing. -/
@@ -375,8 +383,8 @@ theorem minUniformSpacing_le_minInternalSpacing (x : Fin n → ℝ) :
   by_cases hn : 2 ≤ n
   · rw [minInternalSpacing_def, dite_eq_left hn, Finset.le_inf'_iff]
     exact fun i _ ↦ by
-      rw [← uniformSpacing_interior x (k := i.1) (by omega)]
-      exact minUniformSpacing_le x ⟨i.1 + 1, by omega⟩
+      rw [← uniformSpacing_interior x (k := i.val) (by omega)]
+      exact minUniformSpacing_le x ⟨i.val + 1, by omega⟩
   · rw [minInternalSpacing_of_lt (by omega)]
     exact (minUniformSpacing_le_div x).trans
       ((div_le_one (by positivity)).mpr (by linarith [Nat.cast_nonneg (α := ℝ) n]))
@@ -389,18 +397,18 @@ theorem minUniformSpacing_le_iff_exists (hn : 1 ≤ n) (x : Fin n → ℝ) (t : 
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   constructor
   · intro h; obtain ⟨k, hk⟩ := (minUniformSpacing_le_iff x t).mp h
-    by_cases hk0 : k.1 = 0
+    by_cases hk0 : k.val = 0
     · rw [show k = 0 from Fin.ext hk0, uniformSpacing_zero, TauCeti.orderStatistic_def] at hk
       exact Or.inl ⟨Tuple.sort x 0, hk⟩
-    · by_cases hkl : k.1 = m + 1
+    · by_cases hkl : k.val = m + 1
       · rw [show k = Fin.last (m + 1) from Fin.ext hkl, uniformSpacing_last,
           TauCeti.orderStatistic_def] at hk
         exact Or.inr (Or.inl ⟨Tuple.sort x (Fin.last m), hk⟩)
       · have hm2 : 2 ≤ m + 1 := by omega
-        rw [show k = ⟨(k.1 - 1) + 1, by omega⟩ by ext; simp; omega,
+        rw [show k = ⟨(k.val - 1) + 1, by omega⟩ by ext; simp; omega,
           uniformSpacing_interior x (by omega)] at hk
         exact Or.inr (Or.inr ((minInternalSpacing_le_iff_exists_abs_sub_le hm2 x t).mp
-          ((minInternalSpacing_le_iff hm2 x t).mpr ⟨⟨k.1 - 1, by omega⟩, hk⟩)))
+          ((minInternalSpacing_le_iff hm2 x t).mpr ⟨⟨k.val - 1, by omega⟩, hk⟩)))
   · rintro (⟨i, hi⟩ | ⟨i, hi⟩ | ⟨i, j, hij, hdist⟩)
     · exact (minUniformSpacing_le x 0).trans (by
         rw [uniformSpacing_zero, TauCeti.orderStatistic_zero]
@@ -470,11 +478,11 @@ private theorem pi_nnreal_smul_volume (n : ℕ) (a : ℝ≥0) :
 private theorem preimage_affine_ordered_cube (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t)
     (ht1 : ((n : ℝ) + 1) * t < 1) :
     (fun z : Fin n → ℝ ↦ fun i : Fin n ↦
-        (1 - ((n : ℝ) + 1) * t) * z i + ((i.1 : ℝ) + 1) * t) ⁻¹'
+        (1 - ((n : ℝ) + 1) * t) * z i + ((i.val : ℝ) + 1) * t) ⁻¹'
       {y : Fin n → ℝ | StrictMono y ∧ (∀ i, y i ∈ Ioo (0 : ℝ) 1) ∧ t < minUniformSpacing y} =
       {z : Fin n → ℝ | StrictMono z ∧ ∀ i, z i ∈ Ioo (0 : ℝ) 1} := by
   set c : ℝ := 1 - ((n : ℝ) + 1) * t; have hc : 0 < c := by linarith
-  let Φ : (Fin n → ℝ) → (Fin n → ℝ) := fun z i ↦ c * z i + ((i.1 : ℝ) + 1) * t
+  let Φ : (Fin n → ℝ) → (Fin n → ℝ) := fun z i ↦ c * z i + ((i.val : ℝ) + 1) * t
   ext z; simp only [mem_preimage, mem_ofPred_eq]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact ⟨fun _ ↦ ⟨fun i _ _ ↦ i.elim0, fun i ↦ i.elim0⟩, fun _ ↦
@@ -487,11 +495,11 @@ private theorem preimage_affine_ordered_cube (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t)
       have hΦord := orderStatistic_eq_self_of_monotone hΦmono.monotone
       have hsp := (lt_minUniformSpacing_iff (Φ z) t).mp hΦmin
       have hzmono : StrictMono z := Fin.strictMono_iff_lt_succ.mpr fun k ↦ by
-        have hk := hsp ⟨k.1 + 1, by omega⟩
+        have hk := hsp ⟨k.val + 1, by omega⟩
         rw [uniformSpacing_interior (Φ z) (by omega), hΦord, hΦord] at hk
         simp only [Nat.cast_add, Nat.cast_one] at hk
-        rw [show (⟨k.1 + 1, by omega⟩ : Fin (m + 1)) = k.succ from rfl,
-          show (⟨k.1, by omega⟩ : Fin (m + 1)) = k.castSucc from rfl] at hk; nlinarith
+        rw [show (⟨k.val + 1, by omega⟩ : Fin (m + 1)) = k.succ from rfl,
+          show (⟨k.val, by omega⟩ : Fin (m + 1)) = k.castSucc from rfl] at hk; nlinarith
       refine ⟨hzmono, fun i ↦ ?_⟩
       have h0 : 0 < z 0 := by
         have hk := hsp 0; rw [uniformSpacing_zero, hΦord] at hk
@@ -503,24 +511,25 @@ private theorem preimage_affine_ordered_cube (n : ℕ) {t : ℝ} (ht0 : 0 ≤ t)
         (hzmono.monotone (Fin.le_last i)).trans_lt hlast⟩
     · rintro ⟨hzmono, hzmem⟩
       have hΦmono : StrictMono (Φ z) := fun i j hij ↦ by
-        have hzi := hzmono hij; have hij' : (i.1 : ℝ) < (j.1 : ℝ) := Nat.cast_lt.mpr hij
+        have hzi := hzmono hij; have hij' : (i.val : ℝ) < (j.val : ℝ) := Nat.cast_lt.mpr hij
         simp only [Φ]; nlinarith
       have hΦmem : ∀ i : Fin (m + 1), Φ z i ∈ Ioo (0 : ℝ) 1 := fun i ↦ by
-        have hi := hzmem i; have hi1 : (i.1 : ℝ) + 1 ≤ (m : ℝ) + 1 := by exact_mod_cast i.2
+        have hi := hzmem i; have hi1 : (i.val : ℝ) + 1 ≤ (m : ℝ) + 1 := by exact_mod_cast i.isLt
         have hct : c = 1 - ((m : ℝ) + 2) * t := by simp only [c, hcast]; ring
-        exact ⟨by simp only [Φ]; nlinarith [hi.1, Nat.cast_nonneg (α := ℝ) i.1],
+        exact ⟨by simp only [Φ]; nlinarith [hi.1, Nat.cast_nonneg (α := ℝ) i.val],
           by simp only [Φ]; nlinarith [hi.2, hct]⟩
       have hΦord := orderStatistic_eq_self_of_monotone hΦmono.monotone
       refine ⟨hΦmono, hΦmem, (lt_minUniformSpacing_iff (Φ z) t).mpr fun k ↦ ?_⟩
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · rw [show k = 0 from Fin.ext hk0, uniformSpacing_zero, hΦord]
         simp only [Φ, Fin.val_zero, Nat.cast_zero, zero_add, one_mul]; nlinarith [(hzmem 0).1]
-      · by_cases hkl : k.1 = m + 1
+      · by_cases hkl : k.val = m + 1
         · rw [show k = Fin.last (m + 1) from Fin.ext hkl, uniformSpacing_last, hΦord]
           simp only [Φ, Fin.val_last, c, hcast]; nlinarith [(hzmem (Fin.last m)).2]
-        · rw [show k = ⟨(k.1 - 1) + 1, by omega⟩ by ext; simp; omega,
+        · rw [show k = ⟨(k.val - 1) + 1, by omega⟩ by ext; simp; omega,
             uniformSpacing_interior (Φ z) (by omega), hΦord, hΦord]
-          have hlt := hzmono (show (⟨k.1 - 1, by omega⟩ : Fin (m + 1)) < ⟨(k.1 - 1) + 1, by omega⟩
+          have hlt := hzmono (show (⟨k.val - 1, by omega⟩ : Fin (m + 1)) < ⟨(k.val - 1) +
+            1, by omega⟩
             from Nat.lt_succ_self _)
           simp only [Φ, Nat.cast_add, Nat.cast_one]; nlinarith
 
@@ -536,7 +545,8 @@ theorem measureReal_minUniformSpacing_gt_pi_uniformMeasure_of_lt (n : ℕ) {t : 
   let Δt : Set (Fin n → ℝ) :=
     {y | StrictMono y ∧ (∀ i, y i ∈ Ioo (0 : ℝ) 1) ∧ t < minUniformSpacing y}
   have hS : Measurable S := by fun_prop
-  have hΔ : MeasurableSet Δ := TauCeti.measurableSet_strictMono_mem_Ioo n 0 1
+  have hΔ : MeasurableSet Δ :=
+    TauCeti.measurableSet_setOf_strictMono_and_forall_mem measurableSet_Ioo
   have hgt : MeasurableSet {y : Fin n → ℝ | t < minUniformSpacing y} :=
     measurable_minUniformSpacing measurableSet_Ioi
   have hΔt : MeasurableSet Δt := by
@@ -550,7 +560,7 @@ theorem measureReal_minUniformSpacing_gt_pi_uniformMeasure_of_lt (n : ℕ) {t : 
       rw [Measure.map_apply hS MeasurableSet.univ, preimage_univ, measure_univ]
     rwa [hmap, smul_apply, smul_eq_mul, Measure.restrict_apply_univ] at h1
   set c : ℝ := 1 - ((n : ℝ) + 1) * t; have hc : 0 < c := by linarith
-  let φ : Fin n → ℝ → ℝ := fun i u ↦ c * u + ((i.1 : ℝ) + 1) * t
+  let φ : Fin n → ℝ → ℝ := fun i u ↦ c * u + ((i.val : ℝ) + 1) * t
   let Φ : (Fin n → ℝ) → (Fin n → ℝ) := fun z i ↦ φ i (z i)
   have hΦ_meas : Measurable Φ :=
     Measurable.of_eval fun i ↦ (measurable_const.mul (measurable_pi_apply i)).add measurable_const
@@ -824,20 +834,21 @@ private theorem not_mem_Ioo_orderStatBoundary {n : ℕ} (x : Fin n → ℝ) (q :
     (j : Fin n) : x j ∉ Ioo (orderStatBoundary x q.castSucc) (orderStatBoundary x q.succ) := by
   rintro ⟨hlo, hhi⟩; let σ := Tuple.sort x; let r : Fin n := σ.symm j
   have hxr : x (σ r) = x j := by simp [r]
-  rcases lt_or_ge r.1 q.1 with hrlt | hrge
-  · have hbd : orderStatBoundary x q.castSucc = TauCeti.orderStatistic ⟨q.1 - 1, by omega⟩ x := by
+  rcases lt_or_ge r.val q.val with hrlt | hrge
+  · have hbd : orderStatBoundary x q.castSucc = TauCeti.orderStatistic ⟨q.val - 1, by omega⟩ x := by
       rw [orderStatBoundary_def, dite_eq_right (by rw [Fin.val_castSucc]; omega),
         dite_eq_right (by rw [Fin.val_castSucc]; omega)]; rfl
-    have hle : x (σ r) ≤ TauCeti.orderStatistic ⟨q.1 - 1, by omega⟩ x := by
+    have hle : x (σ r) ≤ TauCeti.orderStatistic ⟨q.val - 1, by omega⟩ x := by
       rw [TauCeti.orderStatistic_def]
-      exact Tuple.monotone_sort x (show r ≤ ⟨q.1 - 1, by omega⟩ by change r.1 ≤ q.1 - 1; omega)
+      exact Tuple.monotone_sort x
+        (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt hrlt) : r ≤ ⟨q.val - 1, by omega⟩)
     rw [hxr, ← hbd] at hle; exact not_lt_of_ge hle hlo
-  · have hbd : orderStatBoundary x q.succ = TauCeti.orderStatistic ⟨q.1, by omega⟩ x := by
+  · have hbd : orderStatBoundary x q.succ = TauCeti.orderStatistic ⟨q.val, by omega⟩ x := by
       rw [orderStatBoundary_def, dite_eq_right (by rw [Fin.val_succ]; omega),
         dite_eq_right (by rw [Fin.val_succ]; omega)]; rfl
-    have hle : TauCeti.orderStatistic ⟨q.1, by omega⟩ x ≤ x (σ r) := by
+    have hle : TauCeti.orderStatistic ⟨q.val, by omega⟩ x ≤ x (σ r) := by
       rw [TauCeti.orderStatistic_def]
-      exact Tuple.monotone_sort x (show (⟨q.1, by omega⟩ : Fin n) ≤ r from hrge)
+      exact Tuple.monotone_sort x (show (⟨q.val, by omega⟩ : Fin n) ≤ r from hrge)
     rw [hxr, ← hbd] at hle; exact not_lt_of_ge hle hhi
 
 /-- **Exponential upper tail for the maximum uniform spacing**: for `n` independent standard
@@ -868,11 +879,11 @@ theorem measureReal_maxUniformSpacing_ge_le_pi_uniformMeasure (n : ℕ) {t : ℝ
         linarith [Nat.ceil_lt_add_one (a := 2 / t) (by positivity)]
       linarith [mul_lt_mul_of_pos_right hm_lt hhpos]
     let J : Fin m → Set ℝ := fun k ↦
-      if k.1 + 1 < m then Ioo ((k.1 : ℝ) * h) (((k.1 : ℝ) + 1) * h) else Ioo (1 - h) 1
+      if k.val + 1 < m then Ioo ((k.val : ℝ) * h) (((k.val : ℝ) + 1) * h) else Ioo (1 - h) 1
     have hJ_sub : ∀ k : Fin m, J k ⊆ Ioo (0 : ℝ) 1 := fun k z hz ↦ by
       simp only [J] at hz; split_ifs at hz with hk
-      · have hk_le : ((k.1 : ℝ) + 1) * h ≤ ((m - 1 : ℕ) : ℝ) * h :=
-          mul_le_mul_of_nonneg_right (by exact_mod_cast (show k.1 + 1 ≤ m - 1 by omega)) hhpos.le
+      · have hk_le : ((k.val : ℝ) + 1) * h ≤ ((m - 1 : ℕ) : ℝ) * h :=
+          mul_le_mul_of_nonneg_right (by exact_mod_cast (show k.val + 1 ≤ m - 1 by omega)) hhpos.le
         exact ⟨lt_of_le_of_lt (by positivity) hz.1, hz.2.trans (hk_le.trans_lt hm1h)⟩
       · exact ⟨lt_trans (by linarith) hz.1, hz.2⟩
     have hJ_vol : ∀ k : Fin m, TauCeti.Probability.uniformMeasure 0 1 (J k) = ENNReal.ofReal h :=
@@ -920,7 +931,7 @@ theorem measureReal_maxUniformSpacing_ge_le_pi_uniformMeasure (n : ℕ) {t : ℝ
       rw [measureReal_def, hmeas_eq, ENNReal.toReal_ofReal (pow_nonneg (by linarith) n)]
       exact (pow_le_pow_left₀ (b := Real.exp (-h)) (by linarith)
         (by linarith [Real.add_one_le_exp (-h)]) n).trans_eq
-        (by rw [← Real.exp_nat_mul]; congr 1; simp only [h]; ring)
+        (by rw [← Real.exp_natCast_mul]; congr 1; simp only [h]; ring)
     calc μ.real {u | t ≤ maxUniformSpacing u}
         = μ.real ({u | t ≤ maxUniformSpacing u} ∩ {u | ∀ i, u i ∈ Icc (0 : ℝ) 1}) :=
           measureReal_congr (eventuallyEqSet_iff.mpr

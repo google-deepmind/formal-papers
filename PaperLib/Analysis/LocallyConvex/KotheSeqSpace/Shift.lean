@@ -50,6 +50,12 @@ and $\lambda_p(A, \mathbb{N})$ ($p \in \{0\} \cup [1, \infty)$).
   `exists_not_bwInvertible_constOne`, `exists_not_fwDefined_constOne`,
   `exists_not_fwInvertible_constOne`, `exists_not_uniFwDefined_constOne`, and
   `exists_not_uniBwDefined_constOne`.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -659,13 +665,17 @@ noncomputable def biWeightedBackwardShiftCLE [h : ValidParams A p] (w : ℤ → 
     (bwInvertible_iff_fwDefined_inv h.isKotheMatrix.nonneg hw).mp hInv
   let B := biWeightedBackwardShiftCLM (A := A) (p := p) w hBw
   let F := biWeightedForwardShiftCLM (A := A) (p := p) (fun j ↦ (w (j + 1))⁻¹) hFwInv
-  ContinuousLinearEquiv.equivOfInverse B F
-    (fun x ↦ ext_of_forall fun j ↦ by
-      simp only [F, B, biWeightedForwardShiftCLM_apply, biWeightedBackwardShiftCLM_apply,
-        sub_add_cancel, inv_mul_cancel_left₀ (hw j)])
-    (fun x ↦ ext_of_forall fun j ↦ by
-      simp only [F, B, biWeightedForwardShiftCLM_apply, biWeightedBackwardShiftCLM_apply,
+  ContinuousLinearEquiv.ofContinuousLinearMap B F
+    (by
+      ext x j
+      simp only [F, B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        biWeightedBackwardShiftCLM_apply, biWeightedForwardShiftCLM_apply,
         add_sub_cancel_right, mul_inv_cancel_left₀ (hw (j + 1))])
+    (by
+      ext x j
+      simp only [F, B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        biWeightedForwardShiftCLM_apply, biWeightedBackwardShiftCLM_apply,
+        sub_add_cancel, inv_mul_cancel_left₀ (hw j)])
 
 @[simp, grind =]
 theorem biWeightedBackwardShiftCLE_apply [ValidParams A p] (w : ℤ → 𝕜) (hw : ∀ j, w j ≠ 0)
@@ -689,13 +699,17 @@ noncomputable def biWeightedForwardShiftCLE [h : ValidParams A p] (w : ℤ → �
     (fwInvertible_iff_bwDefined_inv h.isKotheMatrix.nonneg hw).mp hInv
   let F := biWeightedForwardShiftCLM (A := A) (p := p) w hFw
   let B := biWeightedBackwardShiftCLM (A := A) (p := p) (fun j ↦ (w (j - 1))⁻¹) hBwInv
-  ContinuousLinearEquiv.equivOfInverse F B
-    (fun x ↦ ext_of_forall fun j ↦ by
-      simp only [F, B, biWeightedForwardShiftCLM_apply, biWeightedBackwardShiftCLM_apply,
-        add_sub_cancel_right, inv_mul_cancel_left₀ (hw j)])
-    (fun x ↦ ext_of_forall fun j ↦ by
-      simp only [F, B, biWeightedForwardShiftCLM_apply, biWeightedBackwardShiftCLM_apply,
+  ContinuousLinearEquiv.ofContinuousLinearMap F B
+    (by
+      ext x j
+      simp only [F, B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        biWeightedForwardShiftCLM_apply, biWeightedBackwardShiftCLM_apply,
         sub_add_cancel, mul_inv_cancel_left₀ (hw (j - 1))])
+    (by
+      ext x j
+      simp only [F, B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        biWeightedBackwardShiftCLM_apply, biWeightedForwardShiftCLM_apply,
+        add_sub_cancel_right, inv_mul_cancel_left₀ (hw j)])
 
 @[simp, grind =]
 theorem biWeightedForwardShiftCLE_apply [ValidParams A p] (w : ℤ → 𝕜) (hw : ∀ j, w j ≠ 0)

@@ -256,7 +256,7 @@ theorem expSum_eval_inl {Y : Type*} (σ : X → GX G Y) (w : GX G X) (y : Y) :
     expSum y (eval (inl : G →* GX G Y) σ w) =
       (exponentSum w).sum fun x k ↦ k * expSum y (σ x) := by
   rw [expSum_def, exponentSum_eval_inl, Finsupp.linearCombination_apply, Finsupp.sum,
-    Finsupp.coe_finsetSum, Finset.sum_apply]
+    FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun x _ ↦ by simp [expSum]
 
 /-- The `R`-valued exponent-sum row `expSumRow R w : X →₀ R` of `w : GX G X` for any ring `R`. -/
@@ -336,7 +336,7 @@ theorem expSumRow_eval_inl (R : Type*) [Ring R] {Y : Type*} (σ : X → GX G Y) 
   ext y
   rw [expSumRow_apply, expSum_eval_inl, Finsupp.linearCombination_apply, expSumRow_def,
     Finsupp.mapRange.addMonoidHom_apply, Finsupp.sum_mapRange_index (by intro; simp),
-    Finsupp.sum, Finsupp.sum, Finsupp.coe_finsetSum, Finset.sum_apply, Int.cast_sum]
+    Finsupp.sum, Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, Int.cast_sum]
   exact Finset.sum_congr rfl fun x _ ↦ by simp [expSumRow_apply, Int.cast_mul]
 
 /-- The rational exponent-sum vector `X →₀ ℚ` of a formal equation word `w ∈ G[X]`
@@ -514,7 +514,7 @@ theorem isNonsingularSystem_def (S : Set (GX G X)) :
 /-- Characterization of `TauCeti.GroupAlgGeom.IsNonsingularSystem`. -/
 @[simp, grind =]
 theorem isNonsingularSystem_iff {S : Set (GX G X)} :
-    IsNonsingularSystem S ↔ LinearIndependent ℚ (fun s : S ↦ expSumRow ℚ s.1) := Iff.rfl
+    IsNonsingularSystem S ↔ LinearIndependent ℚ (fun s : S ↦ expSumRow ℚ s.val) := Iff.rfl
 
 /-- Definitional unfolding of `TauCeti.GroupAlgGeom.IsPNonsingular`. -/
 theorem isPNonsingular_def (p : ℕ) (w : I → GX G X) :
@@ -532,7 +532,7 @@ theorem isPNonsingularSystem_def (p : ℕ) (S : Set (GX G X)) :
 /-- Characterization of `TauCeti.GroupAlgGeom.IsPNonsingularSystem`. -/
 @[simp, grind =]
 theorem isPNonsingularSystem_iff {p : ℕ} {S : Set (GX G X)} :
-    IsPNonsingularSystem p S ↔ LinearIndependent (ZMod p) (fun s : S ↦ expSumRow (ZMod p) s.1) :=
+    IsPNonsingularSystem p S ↔ LinearIndependent (ZMod p) (fun s : S ↦ expSumRow (ZMod p) s.val) :=
   Iff.rfl
 
 /-- Definitional unfolding of `TauCeti.GroupAlgGeom.IsUnimodular`. -/
@@ -561,7 +561,7 @@ private lemma mapRange_intCast_linearCombination_int {R : Type*} [CommRing R]
         (c.mapRange (Int.cast : ℤ → R) Int.cast_zero) := by
   ext x
   simp only [Finsupp.mapRange_apply, Finsupp.linearCombination_apply, Finsupp.sum_apply,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   rw [Finsupp.sum_mapRange_index (by intro _; simp)]
   simp [Finsupp.sum, Int.cast_sum, Int.cast_mul]
 
@@ -585,7 +585,7 @@ theorem isNonsingular_iff_linearIndependent_int {w : I → GX G X} :
     let d : I →₀ ℤ := c.mapRange (fun q : ℚ ↦ q.num * (D / q.den : ℕ)) (by simp)
     have hd_cast : d.mapRange (Int.cast : ℤ → ℚ) Int.cast_zero = (D : ℚ) • c := by
       ext i
-      simp only [d, Finsupp.mapRange_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      simp only [d, Finsupp.mapRange_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         Int.cast_mul, Int.cast_natCast]
       by_cases hi : i ∈ c.support
       · have hdvd : (c i).den ∣ D := Finset.dvd_prod_of_mem _ hi
@@ -622,14 +622,14 @@ theorem IsPNonsingular.isNonsingular {w : I → GX G X} {p : ℕ} (hp : p.Prime)
   let c' : I →₀ ℤ := c.mapRange (fun z : ℤ ↦ z / (g : ℤ)) (Int.zero_ediv _)
   have hgc' : (g : ℤ) • c' = c := by
     ext i
-    simp only [c', Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
+    simp only [c', FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
     exact Int.mul_ediv_cancel' (hg_dvd i)
   have hlin' : Finsupp.linearCombination ℤ (fun i ↦ exponentSum (w i)) c' = 0 := by
     have hsmul : (g : ℤ) • Finsupp.linearCombination ℤ (fun i ↦ exponentSum (w i)) c' = 0 := by
       rw [← map_smul, hgc', hc]
     ext x
     have hx := DFunLike.congr_fun hsmul x
-    simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply] at hx
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply] at hx
     exact (mul_eq_zero.mp hx).resolve_left (Int.natCast_ne_zero.mpr hg_pos.ne')
   have hmod0 : c'.mapRange (Int.cast : ℤ → ZMod p) Int.cast_zero = 0 :=
     linearIndependent_iff.mp hlin _ (by
@@ -643,7 +643,7 @@ theorem IsPNonsingular.isNonsingular {w : I → GX G X} {p : ℕ} (hp : p.Prime)
       Int.natCast_dvd.mp ((ZMod.intCast_zmod_eq_zero_iff_dvd (c' i) p).mp hci')
     have hmul_eq : g * (c' i).natAbs = (c i).natAbs := by
       have h1 : (g : ℤ) * c' i = c i := by
-        simpa [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] using DFunLike.congr_fun hgc' i
+        simpa [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using DFunLike.congr_fun hgc' i
       rw [← h1, Int.natAbs_mul, Int.natAbs_natCast]
     rw [← hmul_eq, mul_comm p g]
     exact mul_dvd_mul_left g hp_dvd_nat
@@ -913,13 +913,14 @@ theorem map_id_freeGroup_injective {Y : Type*} (e : X ↪ Y) :
 private theorem linearIndependent_expSumRow_image_map_iff (R : Type*) [Ring R] {Y : Type*}
     (e : X ↪ Y) (S : Set (GX G X)) :
     LinearIndependent R
-        (fun s : (Monoid.Coprod.map (.id G) (FreeGroup.map e)) '' S ↦ expSumRow R s.1) ↔
-      LinearIndependent R (fun s : S ↦ expSumRow R s.1) := by
+        (fun s : (Monoid.Coprod.map (.id G) (FreeGroup.map e)) '' S ↦ expSumRow R s.val) ↔
+      LinearIndependent R (fun s : S ↦ expSumRow R s.val) := by
   let m : GX G X →* GX G Y := Monoid.Coprod.map (.id G) (FreeGroup.map e)
   let φ : S ≃ (m '' S) := Equiv.Set.image m S (map_id_freeGroup_injective e)
-  have h1 : (fun s : S ↦ expSumRow R (m s.1)) = (fun t : (m '' S) ↦ expSumRow R t.1) ∘ φ := rfl
-  have h2 : (fun t : (m '' S) ↦ expSumRow R t.1) =
-      (fun s : S ↦ expSumRow R (m s.1)) ∘ φ.symm := by
+  have h1 : (fun s : S ↦ expSumRow R (m s.val)) =
+      (fun t : (m '' S) ↦ expSumRow R t.val) ∘ φ := rfl
+  have h2 : (fun t : (m '' S) ↦ expSumRow R t.val) =
+      (fun s : S ↦ expSumRow R (m s.val)) ∘ φ.symm := by
     funext t; exact congrArg (expSumRow R) (congrArg Subtype.val (φ.apply_symm_apply t)).symm
   exact ⟨fun h ↦ (linearIndependent_expSumRow_map_iff R (.id G) e Subtype.val).mp
       (h1 ▸ h.comp φ φ.injective),
@@ -944,12 +945,12 @@ theorem isUnimodularSystem_image_map_iff {Y : Type*} (e : X ↪ Y) (S : Set (GX 
 /-- An indexed family is nonsingular iff every finite subfamily is nonsingular. -/
 theorem isNonsingular_iff_forall_finset {w : I → GX G X} :
     IsNonsingular w ↔ ∀ s : Finset I, IsNonsingular (w ∘ (Subtype.val : s → I)) :=
-  linearIndependent_iff_finset_linearIndependent
+  linearIndependent_iff_linearIndepOn_finset
 
 /-- An indexed family is `p`-nonsingular iff every finite subfamily is `p`-nonsingular. -/
 theorem isPNonsingular_iff_forall_finset {p : ℕ} {w : I → GX G X} :
     IsPNonsingular p w ↔ ∀ s : Finset I, IsPNonsingular p (w ∘ (Subtype.val : s → I)) :=
-  linearIndependent_iff_finset_linearIndependent
+  linearIndependent_iff_linearIndepOn_finset
 
 /-- An indexed family is unimodular iff every finite subfamily is unimodular. -/
 theorem isUnimodular_iff_forall_finset {w : I → GX G X} :
@@ -959,14 +960,15 @@ theorem isUnimodular_iff_forall_finset {w : I → GX G X} :
 
 private theorem linearIndependent_expSumRow_iff_forall_finite (R : Type*) [Ring R]
     (S : Set (GX G X)) :
-    LinearIndependent R (fun s : S ↦ expSumRow R s.1) ↔
-      ∀ S₀ ⊆ S, S₀.Finite → LinearIndependent R (fun s : S₀ ↦ expSumRow R s.1) := by
+    LinearIndependent R (fun s : S ↦ expSumRow R s.val) ↔
+      ∀ S₀ ⊆ S, S₀.Finite → LinearIndependent R (fun s : S₀ ↦ expSumRow R s.val) := by
   refine ⟨fun h S₀ hS₀ _ ↦ h.comp (Set.inclusion hS₀) (Set.inclusion_injective hS₀), fun hfin ↦ ?_⟩
-  rw [linearIndependent_iff_finset_linearIndependent]; intro s
+  rw [linearIndependent_iff_linearIndepOn_finset]; intro s
   let S₀ : Set (GX G X) := Subtype.val '' (s : Set S)
-  let φ : s → S₀ := fun x ↦ ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-  exact (hfin S₀ (Set.image_subset_iff.mpr fun x _ ↦ x.2) (s.finite_toSet.image Subtype.val)).comp
-    φ fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : S₀ ↦ z.1) h))
+  let φ : s → S₀ := fun x ↦ ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+  exact (hfin S₀ (Set.image_subset_iff.mpr fun x _ ↦ x.property)
+    (s.finite_toSet.image Subtype.val)).comp
+    φ fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : S₀ ↦ z.val) h))
 
 /-- A system `S` is nonsingular iff every finite subsystem `S₀ ⊆ S` is nonsingular. -/
 theorem isNonsingularSystem_iff_forall_finite {S : Set (GX G X)} :
@@ -1002,13 +1004,13 @@ theorem IsUnimodular.injective {w : I → GX G X} (hw : IsUnimodular w) :
 private theorem linearIndependent_expSumRow_iff_range_and_injective (R : Type*) [Ring R]
     [Nontrivial R] {w : I → GX G X} :
     LinearIndependent R (fun i ↦ expSumRow R (w i)) ↔
-      LinearIndependent R (fun s : Set.range w ↦ expSumRow R s.1) ∧ Function.Injective w := by
+      LinearIndependent R (fun s : Set.range w ↦ expSumRow R s.val) ∧ Function.Injective w := by
   constructor
   · intro hw
     have hinj : Function.Injective w := fun _ _ heq ↦ hw.injective (congrArg (expSumRow R) heq)
     let e : I ≃ Set.range w := Equiv.ofInjective w hinj
     refine ⟨?_, hinj⟩
-    have hcomp : (fun s : Set.range w ↦ expSumRow R s.1) =
+    have hcomp : (fun s : Set.range w ↦ expSumRow R s.val) =
         (fun i ↦ expSumRow R (w i)) ∘ e.symm := by
       funext ⟨y, hy⟩
       exact congrArg (expSumRow R) (congrArg Subtype.val (e.apply_symm_apply _)).symm
@@ -1117,7 +1119,7 @@ theorem not_isPNonsingular_five_mikheenkoWords {G : Type*} [Group G] (g₁ g₂ 
     ¬ IsPNonsingular 5 (mikheenkoWords g₁ g₂ g₃) := by
   intro h5; let c : Fin 3 → ZMod 5 := ![1, 2, 3]
   have hzero : ∑ j : Fin 3, c j • expSumRow (ZMod 5) (mikheenkoWords g₁ g₂ g₃ j) = 0 := by
-    ext i; rw [Finsupp.coe_finsetSum, Finset.sum_apply, Fin.sum_univ_three]
+    ext i; rw [FunLike.coe_sum, Finset.sum_apply, Fin.sum_univ_three]
     change c 0 * (expSum i (mikheenkoWords g₁ g₂ g₃ 0) : ZMod 5) +
       c 1 * (expSum i (mikheenkoWords g₁ g₂ g₃ 1) : ZMod 5) +
       c 2 * (expSum i (mikheenkoWords g₁ g₂ g₃ 2) : ZMod 5) = 0

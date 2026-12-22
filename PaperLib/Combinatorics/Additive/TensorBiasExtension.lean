@@ -29,6 +29,12 @@ field extensions, and the degree-factor comparison for partition rank under scal
 * `TensorRank.piTensorBias_map_algebraMap_ge`
 * `TensorRank.piAnalyticRank_map_algebraMap_le`
 * `TensorRank.partitionRank_le_finrank_mul_map_algebraMap`
+
+## References
+
+* W. T. Gowers, Thomas Karam, *Equidistribution of high-rank polynomials with variables
+  restricted to subsets of $\mathbb{F}_p$*, arXiv:2209.04932 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -50,7 +56,7 @@ theorem exists_finiteField_extension_card (F : Type u) [Field F] [Fintype F]
       Module.finrank F E = s ∧ Fintype.card E = Fintype.card F ^ s := by
   let p : ℕ := ringChar F
   have hp : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
-  have _ : NeZero p := ⟨hp.1.ne_zero⟩
+  have _ : NeZero p := ⟨hp.out.ne_zero⟩
   let _ : Algebra (ZMod p) F := ZMod.algebra F p
   have _ : Module.Finite (ZMod p) F := Module.Finite.of_finite
   set n : ℕ := Module.finrank (ZMod p) F
@@ -120,11 +126,11 @@ theorem card_boxPower_ge {d' : ℕ} {A : Fin d' → Type*} [∀ i, Fintype (A i)
       rw [← Fintype.card_subtype, ← Fintype.card_subtype]
       refine Fintype.card_congr
         { toFun := fun x ↦ ⟨isEmptyElim, fun a ↦ by
-            have heq : (fun i : Fin 0 ↦ isEmptyElim i (a i)) = x.1 := funext fun i ↦ Fin.elim0 i
-            simpa only [heq] using x.2⟩
+            have heq : (fun i : Fin 0 ↦ isEmptyElim i (a i)) = x.val := funext fun i ↦ Fin.elim0 i
+            simpa only [heq] using x.property⟩
           invFun := fun y ↦ ⟨isEmptyElim, by
-            have hy := y.2 isEmptyElim
-            have heq : (fun i : Fin 0 ↦ y.1 i (isEmptyElim i)) = isEmptyElim :=
+            have hy := y.property isEmptyElim
+            have heq : (fun i : Fin 0 ↦ y.val i (isEmptyElim i)) = isEmptyElim :=
               funext fun i ↦ Fin.elim0 i
             simpa only [heq] using hy⟩
           left_inv := fun x ↦ Subtype.ext (funext fun i ↦ Fin.elim0 i)
@@ -178,11 +184,11 @@ theorem card_boxPower_ge {d' : ℕ} {A : Fin d' → Type*} [∀ i, Fintype (A i)
           = Fintype.card { p : (Fin s → A 0) × ∀ i : Fin d', Fin s → A' i //
               ∀ a' : Fin d' → Fin s, Q p.1 (fun i ↦ p.2 i (a' i)) } :=
             Fintype.card_congr
-              { toFun := fun y ↦ ⟨eY.symm y.1, (hiff (eY.symm y.1)).mp (by
-                  simpa only [eY.apply_symm_apply] using y.2)⟩
-                invFun := fun p ↦ ⟨eY p.1, (hiff p.1).mpr p.2⟩
-                left_inv := fun y ↦ Subtype.ext (eY.apply_symm_apply y.1)
-                right_inv := fun p ↦ Subtype.ext (eY.symm_apply_apply p.1) }
+              { toFun := fun y ↦ ⟨eY.symm y.val, (hiff (eY.symm y.val)).mp (by
+                  simpa only [eY.apply_symm_apply] using y.property)⟩
+                invFun := fun p ↦ ⟨eY p.val, (hiff p.val).mpr p.property⟩
+                left_inv := fun y ↦ Subtype.ext (eY.apply_symm_apply y.val)
+                right_inv := fun p ↦ Subtype.ext (eY.symm_apply_apply p.val) }
         _ = ∑ y0 : Fin s → A 0,
               (Finset.univ.filter (fun y' : ∀ i : Fin d', Fin s → A' i ↦
                 ∀ a' : Fin d' → Fin s, Q y0 (fun i ↦ y' i (a' i)))).card := by
@@ -207,8 +213,8 @@ theorem card_boxPower_ge {d' : ℕ} {A : Fin d' → Type*} [∀ i, Fintype (A i)
       have hbox : Fintype.card { y0 : Fin s → A 0 // Q y0 x' } =
           Fintype.card (Fin s → { u : A 0 // P (Fin.cons u x') }) :=
         Fintype.card_congr
-          { toFun := fun y0 j ↦ ⟨y0.1 j, y0.2 j⟩
-            invFun := fun f ↦ ⟨fun j ↦ (f j).1, fun j ↦ (f j).2⟩
+          { toFun := fun y0 j ↦ ⟨y0.val j, y0.property j⟩
+            invFun := fun f ↦ ⟨fun j ↦ (f j).val, fun j ↦ (f j).property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       rw [hbox, Fintype.card_fun, Fintype.card_fin, Fintype.card_subtype]
@@ -221,13 +227,13 @@ theorem card_boxPower_ge {d' : ℕ} {A : Fin d' → Type*} [∀ i, Fintype (A i)
       calc Fintype.card { x : ∀ i : Fin (d' + 1), A i // P x }
           = Fintype.card { p : A 0 × ∀ i : Fin d', A' i // P (Fin.cons p.1 p.2) } :=
             Fintype.card_congr
-              { toFun := fun x ↦ ⟨eX.symm x.1, by
-                  have heq : Fin.cons (eX.symm x.1).1 (eX.symm x.1).2 = x.1 :=
-                    eX.apply_symm_apply x.1
-                  simpa only [heq] using x.2⟩
-                invFun := fun p ↦ ⟨eX p.1, p.2⟩
-                left_inv := fun x ↦ Subtype.ext (eX.apply_symm_apply x.1)
-                right_inv := fun p ↦ Subtype.ext (eX.symm_apply_apply p.1) }
+              { toFun := fun x ↦ ⟨eX.symm x.val, by
+                  have heq : Fin.cons (eX.symm x.val).1 (eX.symm x.val).2 = x.val :=
+                    eX.apply_symm_apply x.val
+                  simpa only [heq] using x.property⟩
+                invFun := fun p ↦ ⟨eX p.val, p.property⟩
+                left_inv := fun x ↦ Subtype.ext (eX.apply_symm_apply x.val)
+                right_inv := fun p ↦ Subtype.ext (eX.symm_apply_apply p.val) }
         _ = ∑ x' : ∀ i : Fin d', A' i,
               (Finset.univ.filter (fun u : A 0 ↦ P (Fin.cons u x'))).card := by
             rw [Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter,
@@ -464,12 +470,12 @@ theorem partitionRank_le_finrank_mul_map_algebraMap {d : ℕ} (hd : 2 ≤ d)
   have hcomp_one (a : Fin m) : Function.HasPartitionRankLe (fun x ↦ φ (S a x)) s := by
     obtain ⟨I, hI, hI_ne, f, g, hfg⟩ := isPartitionRankOne_fin_iff.mp (hS1 a)
     let R : Fin s → (∀ i : Fin d, X i) → F := fun j x ↦
-      b.repr (f (fun i ↦ x i.1)) j * φ (b j * g (fun i ↦ x i.1))
+      b.repr (f (fun i ↦ x i.val)) j * φ (b j * g (fun i ↦ x i.val))
     rw [Function.hasPartitionRankLe_def]
     refine ⟨s, R, le_rfl, fun j ↦ isPartitionRankOne_fin_iff.mpr
       ⟨I, hI, hI_ne, fun u ↦ b.repr (f u) j, fun v ↦ φ (b j * g v), fun _ ↦ rfl⟩, ?_⟩
     funext x
-    rw [Finset.sum_apply, hfg x, ← b.sum_repr (f (fun i ↦ x i.1)), Finset.sum_mul, map_sum]
+    rw [Finset.sum_apply, hfg x, ← b.sum_repr (f (fun i ↦ x i.val)), Finset.sum_mul, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [smul_mul_assoc, map_smul, smul_eq_mul]
   have hT_eq : T = ∑ a : Fin m, (fun x ↦ φ (S a x)) := by

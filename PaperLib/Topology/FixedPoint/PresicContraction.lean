@@ -90,6 +90,8 @@ witnesses on $\mathbb{R}$. All results are proved unconditionally under standard
   principle*, Acta Math. Univ. Comenian. (2007).
 - V. Berinde, *Iterative Approximation of Fixed Points*, Springer, 2007, ISBN 978-3-540-72233-5,
   `doi:10.1007/978-3-540-72234-2`.
+* Vasile Berinde, Mădălina Păcurar, *Recent developments in the fixed point theory of enriched
+  contractive mappings. A survey*, arXiv:2404.04928 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -512,7 +514,7 @@ theorem IsPresicContractionOn.tendsto_iterate_presicDiag [MetricSpace X] {α : F
   have hp_sub : (⟨p, hps⟩ : s) = IsPresicContraction.fixedPoint hsub :=
     IsPresicContraction.fixedPoint_unique hsub
       ((IsPresicInvariant.isPresicFixedPoint_restrictMap_iff hT.1).mpr hp)
-  have ht := (continuous_subtype_val.tendsto (IsPresicContraction.fixedPoint hsub)).comp
+  have ht := (continuous_subtypeVal.tendsto (IsPresicContraction.fixedPoint hsub)).comp
     (IsPresicContraction.tendsto_iterate_presicDiag hsub ⟨x₀, hx₀⟩)
   rw [← hp_sub] at ht
   refine ht.congr fun n ↦ ?_
@@ -533,7 +535,7 @@ theorem IsPresicContractionOn.tendsto_presicSeq [MetricSpace X] [NeZero k] {α :
     IsPresicContraction.fixedPoint_unique hsub
       ((IsPresicInvariant.isPresicFixedPoint_restrictMap_iff hT.1).mpr hp)
   let initSub : Fin k → s := fun i ↦ ⟨init i, hinit i⟩
-  have ht := (continuous_subtype_val.tendsto (IsPresicContraction.fixedPoint hsub)).comp
+  have ht := (continuous_subtypeVal.tendsto (IsPresicContraction.fixedPoint hsub)).comp
     (IsPresicContraction.tendsto_presicSeq hsub initSub)
   rw [← hp_sub] at ht
   refine ht.congr fun n ↦ ?_

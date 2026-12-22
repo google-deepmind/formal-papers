@@ -28,6 +28,11 @@ paths under standard Lean axioms.
   `pow_card_wiredSingleSiteMatrix_pos_empty`, `pow_card_wiredUniformMatrix_pos_empty`,
   `eq_wiredExactSampleVec_of_isStationary_singleSite`,
   `eq_wiredExactSampleVec_of_isStationary_uniform`.
+
+## References
+
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +355,7 @@ private lemma measurableSet_extraParticle_stop {V : Type*} [DecidableEq V] [Meas
   have hm_pos : ∀ n : ℕ,
       (∀ x, MeasurableSet {ω : ARWStack V | (extraParticlePos Λ ω v n).1 = x}) ∧
       (∀ f : Λ → ℕ, MeasurableSet {ω : ARWStack V |
-        ∀ x : Λ, (extraParticlePos Λ ω v n).2 x.1 = f x}) := by
+        ∀ x : Λ, (extraParticlePos Λ ω v n).2 x.val = f x}) := by
     intro n; induction n with
     | zero =>
       exact ⟨fun _ ↦ by simp [extraParticlePos],
@@ -358,48 +363,48 @@ private lemma measurableSet_extraParticle_stop {V : Type*} [DecidableEq V] [Meas
     | succ n ih =>
       have h_out : MeasurableSet {ω : ARWStack V | (extraParticlePos Λ ω v n).1 ∉ Λ} := by
         rw [show {ω : ARWStack V | (extraParticlePos Λ ω v n).1 ∉ Λ} =
-            (⋃ x : Λ, {ω | (extraParticlePos Λ ω v n).1 = x.1})ᶜ by ext ω; simp]
-        exact (MeasurableSet.iUnion fun x : Λ ↦ ih.1 x.1).compl
+            (⋃ x : Λ, {ω | (extraParticlePos Λ ω v n).1 = x.val})ᶜ by ext ω; simp]
+        exact (MeasurableSet.iUnion fun x : Λ ↦ ih.1 x.val).compl
       have h_hit (x : Λ) (k : ℕ) (y : V) :
           MeasurableSet {ω : ARWStack V |
-            (extraParticlePos Λ ω v n).1 = x.1 ∧
-            (extraParticlePos Λ ω v n).2 x.1 = k ∧ ω.move x.1 k = y} := by
-        have hk : MeasurableSet {ω : ARWStack V | (extraParticlePos Λ ω v n).2 x.1 = k} := by
-          rw [show {ω : ARWStack V | (extraParticlePos Λ ω v n).2 x.1 = k} =
+            (extraParticlePos Λ ω v n).1 = x.val ∧
+            (extraParticlePos Λ ω v n).2 x.val = k ∧ ω.move x.val k = y} := by
+        have hk : MeasurableSet {ω : ARWStack V | (extraParticlePos Λ ω v n).2 x.val = k} := by
+          rw [show {ω : ARWStack V | (extraParticlePos Λ ω v n).2 x.val = k} =
               ⋃ f : {f : Λ → ℕ // f x = k},
-                {ω | ∀ z : Λ, (extraParticlePos Λ ω v n).2 z.1 = f.1 z} by
+                {ω | ∀ z : Λ, (extraParticlePos Λ ω v n).2 z.val = f.val z} by
             ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists]
-            exact ⟨fun h ↦ ⟨fun z ↦ (extraParticlePos Λ ω v n).2 z.1, h, fun _ ↦ rfl⟩,
+            exact ⟨fun h ↦ ⟨fun z ↦ (extraParticlePos Λ ω v n).2 z.val, h, fun _ ↦ rfl⟩,
               fun ⟨f, hfx, hall⟩ ↦ by rw [hall x, hfx]⟩]
-          exact MeasurableSet.iUnion fun f ↦ ih.2 f.1
-        rw [show {ω : ARWStack V | (extraParticlePos Λ ω v n).1 = x.1 ∧
-              (extraParticlePos Λ ω v n).2 x.1 = k ∧ ω.move x.1 k = y} =
-            ({ω | (extraParticlePos Λ ω v n).1 = x.1} ∩
-              {ω | (extraParticlePos Λ ω v n).2 x.1 = k}) ∩
-              ((fun ω : ARWStack V ↦ ω.move x.1 k) ⁻¹' {y}) by ext ω; simp [and_assoc]]
-        exact ((ih.1 x.1).inter hk).inter
-          (((measurable_pi_apply k).comp ((measurable_pi_apply x.1).comp measurable_move))
+          exact MeasurableSet.iUnion fun f ↦ ih.2 f.val
+        rw [show {ω : ARWStack V | (extraParticlePos Λ ω v n).1 = x.val ∧
+              (extraParticlePos Λ ω v n).2 x.val = k ∧ ω.move x.val k = y} =
+            ({ω | (extraParticlePos Λ ω v n).1 = x.val} ∩
+              {ω | (extraParticlePos Λ ω v n).2 x.val = k}) ∩
+              ((fun ω : ARWStack V ↦ ω.move x.val k) ⁻¹' {y}) by ext ω; simp [and_assoc]]
+        exact ((ih.1 x.val).inter hk).inter
+          (((measurable_pi_apply k).comp ((measurable_pi_apply x.val).comp measurable_move))
             (measurableSet_singleton y))
       refine ⟨fun y ↦ ?_, fun f ↦ ?_⟩
       · have hset : {ω : ARWStack V | (extraParticlePos Λ ω v (n + 1)).1 = y} =
             ({ω | (extraParticlePos Λ ω v n).1 ∉ Λ} ∩ {ω | (extraParticlePos Λ ω v n).1 = y}) ∪
-            ⋃ x : Λ, ⋃ k : ℕ, {ω | (extraParticlePos Λ ω v n).1 = x.1 ∧
-              (extraParticlePos Λ ω v n).2 x.1 = k ∧ ω.move x.1 k = y} := by
+            ⋃ x : Λ, ⋃ k : ℕ, {ω | (extraParticlePos Λ ω v n).1 = x.val ∧
+              (extraParticlePos Λ ω v n).2 x.val = k ∧ ω.move x.val k = y} := by
           ext ω; simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_inter_iff, Set.mem_iUnion]
           by_cases hp : (extraParticlePos Λ ω v n).1 ∈ Λ
           · simp only [extraParticlePos, hp, ↓reduceIte, not_true_eq_false, false_and, false_or]
             exact ⟨fun h ↦ ⟨⟨_, hp⟩, _, rfl, rfl, h⟩,
               fun ⟨_, _, hx, hk, hm⟩ ↦ by rw [hx, hk]; exact hm⟩
           · simp only [extraParticlePos, hp, ↓reduceIte, not_false_eq_true, true_and]
-            exact ⟨Or.inl, fun h ↦ h.elim id fun ⟨x, _, hx, _, _⟩ ↦ absurd (hx ▸ x.2) hp⟩
+            exact ⟨Or.inl, fun h ↦ h.elim id fun ⟨x, _, hx, _, _⟩ ↦ absurd (hx ▸ x.property) hp⟩
         rw [hset]
         exact (h_out.inter (ih.1 y)).union
           (MeasurableSet.iUnion fun x : Λ ↦ MeasurableSet.iUnion fun k : ℕ ↦ h_hit x k y)
-      · have hset : {ω : ARWStack V | ∀ x : Λ, (extraParticlePos Λ ω v (n + 1)).2 x.1 = f x} =
+      · have hset : {ω : ARWStack V | ∀ x : Λ, (extraParticlePos Λ ω v (n + 1)).2 x.val = f x} =
             ({ω | (extraParticlePos Λ ω v n).1 ∉ Λ} ∩
-              {ω | ∀ x : Λ, (extraParticlePos Λ ω v n).2 x.1 = f x}) ∪
-            ⋃ x : Λ, ({ω | (extraParticlePos Λ ω v n).1 = x.1} ∩ {ω | 0 < f x}) ∩
-              {ω | ∀ z : Λ, (extraParticlePos Λ ω v n).2 z.1 =
+              {ω | ∀ x : Λ, (extraParticlePos Λ ω v n).2 x.val = f x}) ∪
+            ⋃ x : Λ, ({ω | (extraParticlePos Λ ω v n).1 = x.val} ∩ {ω | 0 < f x}) ∩
+              {ω | ∀ z : Λ, (extraParticlePos Λ ω v n).2 z.val =
                 if z = x then f x - 1 else f z} := by
           ext ω; simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_inter_iff, Set.mem_iUnion]
           by_cases hp : (extraParticlePos Λ ω v n).1 ∈ Λ
@@ -409,32 +414,33 @@ private lemma measurableSet_extraParticle_stop {V : Type*} [DecidableEq V] [Meas
             · have h := hall z
               rcases eq_or_ne z ⟨(extraParticlePos Λ ω v n).1, hp⟩ with rfl | hzx
               · simp at h ⊢; omega
-              · simpa [hzx, show z.1 ≠ (extraParticlePos Λ ω v n).1 from fun h' ↦
+              · simpa [hzx, show z.val ≠ (extraParticlePos Λ ω v n).1 from fun h' ↦
                   hzx (Subtype.ext h')] using h
             · rcases eq_or_ne z x with rfl | hzx
               · have := hall z; simp [hx] at this ⊢; omega
-              · simpa [hzx, show z.1 ≠ (extraParticlePos Λ ω v n).1 from fun h' ↦
+              · simpa [hzx, show z.val ≠ (extraParticlePos Λ ω v n).1 from fun h' ↦
                   hzx (Subtype.ext (h'.trans hx))] using hall z
           · simp only [extraParticlePos, hp, ↓reduceIte, not_false_eq_true, true_and]
-            exact ⟨Or.inl, fun h ↦ h.elim id fun ⟨x, ⟨hx, _⟩, _⟩ ↦ absurd (hx ▸ x.2) hp⟩
+            exact ⟨Or.inl, fun h ↦ h.elim id fun ⟨x, ⟨hx, _⟩, _⟩ ↦ absurd (hx ▸ x.property) hp⟩
         rw [hset]
         exact (h_out.inter (ih.2 f)).union (MeasurableSet.iUnion fun x : Λ ↦
-          ((ih.1 x.1).inter (MeasurableSet.const _)).inter
+          ((ih.1 x.val).inter (MeasurableSet.const _)).inter
             (ih.2 fun z ↦ if z = x then f x - 1 else f z))
   have heq : {ω : ARWStack V |
         ∃ n : ℕ, (extraParticlePos Λ ω v n).1 ∉ Λ ∧ (extraParticlePos Λ ω v n).2 = m} =
       {ω | ∀ z ∉ Λ, m z = 0} ∩
-        ⋃ n : ℕ, (⋃ x : Λ, {ω | (extraParticlePos Λ ω v n).1 = x.1})ᶜ ∩
-          {ω | ∀ x : Λ, (extraParticlePos Λ ω v n).2 x.1 = m x.1} := by
+        ⋃ n : ℕ, (⋃ x : Λ, {ω | (extraParticlePos Λ ω v n).1 = x.val})ᶜ ∩
+          {ω | ∀ x : Λ, (extraParticlePos Λ ω v n).2 x.val = m x.val} := by
     ext ω; simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iUnion, Set.mem_compl_iff]
     exact ⟨fun ⟨n, hout, hm⟩ ↦ ⟨fun z hz ↦ hm ▸ extraParticlePos_snd_zero_of_notMem Λ ω v hz n, n,
-        fun ⟨x, hx⟩ ↦ hout (hx ▸ x.2), fun x ↦ congrFun hm x.1⟩,
+        fun ⟨x, hx⟩ ↦ hout (hx ▸ x.property), fun x ↦ congrFun hm x.val⟩,
       fun ⟨hmz, n, hout, hml⟩ ↦ ⟨n, fun hin ↦ hout ⟨⟨_, hin⟩, rfl⟩,
         funext fun z ↦ if hz : z ∈ Λ then hml ⟨z, hz⟩
           else by rw [extraParticlePos_snd_zero_of_notMem Λ ω v hz n, hmz z hz]⟩⟩
   rw [heq]
   exact (MeasurableSet.const _).inter (MeasurableSet.iUnion fun n ↦
-    (MeasurableSet.iUnion fun x : Λ ↦ (hm_pos n).1 x.1).compl.inter ((hm_pos n).2 fun x ↦ m x.1))
+    (MeasurableSet.iUnion fun x : Λ ↦ (hm_pos n).1 x.val).compl.inter
+      ((hm_pos n).2 fun x ↦ m x.val))
 
 private lemma measureReal_terminalBoolConfig_one_add_single {V : Type*} [DecidableEq V]
     [MeasurableSpace V] [MeasurableSingletonClass V] {Λ : Finset V} {adj : V → Finset V}
@@ -464,15 +470,16 @@ private lemma measureReal_terminalBoolConfig_one_add_single {V : Type*} [Decidab
         rcases le_total n₁ n₂ with h | h
         · rw [← Nat.add_sub_of_le h, hconst_after ω ho₁]
         · rw [← Nat.add_sub_of_le h, hconst_after ω ho₂]
-      simpa [mOf, x.2] using congrFun (hm₁.symm.trans ((congrArg Prod.snd heq).trans hm₂)) x.1
+      simpa [mOf, x.property] using
+        congrFun (hm₁.symm.trans ((congrArg Prod.snd heq).trans hm₂)) x.val
   have hB_meas_movePrefix (f : Λ → ℕ) :
-      ∃ S_f : Set ((x : Λ) → Fin (mOf f x.1) → V),
+      ∃ S_f : Set ((x : Λ) → Fin (mOf f x.val) → V),
         MeasurableSet S_f ∧ B f = movePrefix Λ (mOf f) ⁻¹' S_f := by
-    let extend (p : (x : Λ) → Fin (mOf f x.1) → V) : ARWStack V :=
+    let extend (p : (x : Λ) → Fin (mOf f x.val) → V) : ARWStack V :=
       ⟨fun x k ↦ if hx : x ∈ Λ then if hk : k < mOf f x then p ⟨x, hx⟩ ⟨k, hk⟩ else v else v,
         fun _ _ ↦ 0⟩
     have hm_ext : Measurable extend := by
-      have hmv : Measurable (fun p : (x : Λ) → Fin (mOf f x.1) → V ↦ (extend p).move) :=
+      have hmv : Measurable (fun p : (x : Λ) → Fin (mOf f x.val) → V ↦ (extend p).move) :=
         measurable_pi_iff.mpr fun x ↦ measurable_pi_iff.mpr fun k ↦ by
           by_cases hx : x ∈ Λ
           · by_cases hk : k < mOf f x
@@ -538,7 +545,7 @@ private lemma measureReal_terminalBoolConfig_one_add_single {V : Type*} [Decidab
           exists_gt_prefixHitCount_of_levelOccupation_ne_top (hocc_ω x hx y hy) k
     rcases extraParticle_eventually_exits hEsc hmem hunb v with ⟨n, hout⟩
     rw [Set.mem_iUnion]
-    refine ⟨fun x ↦ (extraParticlePos Λ ω v n).2 x.1, n, hout, funext fun z ↦ ?_⟩
+    refine ⟨fun x ↦ (extraParticlePos Λ ω v n).2 x.val, n, hout, funext fun z ↦ ?_⟩
     by_cases hz : z ∈ Λ
     · simp [mOf, hz]
     · simp [mOf, hz, extraParticlePos_snd_zero_of_notMem Λ ω v hz n]
@@ -992,7 +999,7 @@ private lemma exists_single_step_clear_site_pos {V : Type*} [DecidableEq V] [Mea
     refine ⟨terminalBoolConfig Λ (wiredAddActive Λ v w) ω, rfl, fun z hz ↦ ?_, ?_⟩
     · simp only [terminalBoolConfig_apply, terminalStateConfig_eq_of_isStabilizingSeq hβ,
         decide_eq_true_eq] at hz
-      exact (hβ_sl z.1 z.2 hz).1
+      exact (hβ_sl z.val z.property hz).1
     · simp only [terminalBoolConfig_apply, terminalStateConfig_eq_of_isStabilizingSeq hβ,
         decide_eq_false_iff_not]
       exact fun h1 ↦ (hβ_sl x₀ hx₀ h1).2 rfl
@@ -1090,7 +1097,8 @@ theorem pow_card_wiredSingleSiteMatrix_pos_empty {V : Type*} [DecidableEq V] [Me
     {v : V} (hv : v ∈ Λ) (hreach : IsReachableIn adj Λ v) (w : Λ → Bool) :
     0 < ((wiredSingleSiteMatrix Λ adj lam v) ^ Λ.card) w (fun _ ↦ false) := by
   refine pow_clear_to_empty_pos_of_step (isStochasticMatrix_wiredSingleSiteMatrix Λ hadj lam v)
-    (fun u x₀ ↦ exists_single_step_clear_site_pos hadj hEsc lam u hv x₀.1 x₀.2 (hreach x₀.1 x₀.2))
+    (fun u x₀ ↦ exists_single_step_clear_site_pos hadj hEsc lam u hv x₀.val x₀.property
+      (hreach x₀.val x₀.property))
     Λ.card w ?_
   calc (Finset.univ.filter fun x : Λ ↦ w x = true).card
       ≤ (Finset.univ : Finset Λ).card := Finset.card_filter_le _ _
@@ -1105,13 +1113,13 @@ theorem pow_card_wiredUniformMatrix_pos_empty {V : Type*} [DecidableEq V] [Measu
   have hcard_pos : (0 : ℝ) < (Λ.card : ℝ) := Nat.cast_pos.mpr hΛ.card_pos
   refine pow_clear_to_empty_pos_of_step (isStochasticMatrix_wiredUniformMatrix Λ hadj lam)
     (fun u x₀ ↦ ?_) Λ.card w ?_
-  · rcases exists_single_step_clear_site_pos hadj hEsc lam u x₀.2 x₀.1 x₀.2
-        ⟨[x₀.1], fun z hz ↦ by simp only [List.mem_singleton] at hz; exact hz ▸ x₀.2,
+  · rcases exists_single_step_clear_site_pos hadj hEsc lam u x₀.property x₀.val x₀.property
+        ⟨[x₀.val], fun z hz ↦ by simp only [List.mem_singleton] at hz; exact hz ▸ x₀.property,
           List.isChain_singleton _, rfl, rfl⟩ with ⟨w', hpos, hle, hfalse⟩
     refine ⟨w', ?_, hle, hfalse⟩
     rw [wiredUniformMatrix_apply_of_nonempty hΛ]
     exact mul_pos (inv_pos.mpr hcard_pos) (lt_of_lt_of_le hpos (Finset.single_le_sum
-      (fun v _ ↦ (isStochasticMatrix_wiredSingleSiteMatrix Λ hadj lam v).1 u w') x₀.2))
+      (fun v _ ↦ (isStochasticMatrix_wiredSingleSiteMatrix Λ hadj lam v).1 u w') x₀.property))
   · calc (Finset.univ.filter fun x : Λ ↦ w x = true).card
         ≤ (Finset.univ : Finset Λ).card := Finset.card_filter_le _ _
       _ = Λ.card := Fintype.card_coe Λ

@@ -58,7 +58,7 @@ private theorem frameRank_le_edgeVertexSpan [Finite Γ.V] (ψ : Γ.E → G) (F :
       {C : (Γ.toGraph.restrict F).ConnectedComponent // Γ.IsBalancedComponent ψ F C} :=
     fun ⟨v, hv⟩ ↦
       let Cv := (Γ.toGraph.restrict F).connectedComponentOf v (by simp)
-      have hv_singleton : V(Cv.1) = {v} := Set.ext fun w ↦
+      have hv_singleton : V(Cv.val) = {v} := Set.ext fun w ↦
         ⟨fun hr ↦ by
           obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp
             ((Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mp hr)
@@ -69,7 +69,7 @@ private theorem frameRank_le_edgeVertexSpan [Finite Γ.V] (ψ : Γ.E → G) (F :
          fun hEq ↦ (mem_singleton_iff.mp hEq) ▸
           Graph.mem_vertexSet_connectedComponentOf_self (by simp)⟩
       ⟨Cv, by
-        have hEmpty : {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(Cv.1)} = ∅ :=
+        have hEmpty : {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(Cv.val)} = ∅ :=
           eq_empty_iff_forall_notMem.mpr fun e ⟨heF, hs⟩ ↦ hv
             (Graph.mem_edgeVertexSpan_iff_exists_inc.mpr ⟨Γ.edge e,
               Γ.mem_edgePreimageDarts_iff.mp heF,
@@ -78,7 +78,7 @@ private theorem frameRank_le_edgeVertexSpan [Finite Γ.V] (ψ : Γ.E → G) (F :
         rw [isBalancedComponent_def, hEmpty]
         exact Γ.isBalancedOn_empty ψ⟩
   have hiso_inj : Function.Injective isoMap := fun ⟨v₁, hv₁⟩ ⟨v₂, hv₂⟩ h12 ↦ by
-    have hv₁_mem : v₁ ∈ V((isoMap ⟨v₁, hv₁⟩).1.1) :=
+    have hv₁_mem : v₁ ∈ V((isoMap ⟨v₁, hv₁⟩).val.val) :=
       Graph.mem_vertexSet_connectedComponentOf_self (by simp)
     rw [h12] at hv₁_mem
     obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp
@@ -99,7 +99,8 @@ private theorem frameRank_le_edgeVertexSpan [Finite Γ.V] (ψ : Γ.E → G) (F :
   let C₀ : {C : (Γ.toGraph.restrict F).ConnectedComponent // Γ.IsBalancedComponent ψ F C} :=
     ⟨(Γ.toGraph.restrict F).connectedComponentOf (Γ.src e₀) (by simp), hbal.mono fun _ he ↦ he.1⟩
   have hnot_range : C₀ ∉ Set.range isoMap := fun ⟨⟨v, hv⟩, hEq⟩ ↦ by
-    have hs_mem : Γ.src e₀ ∈ V(C₀.1.1) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
+    have hs_mem : Γ.src e₀ ∈ V(C₀.val.val) :=
+        Graph.mem_vertexSet_connectedComponentOf_self (by simp)
     rw [← hEq] at hs_mem
     obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp
       ((Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mp hs_mem)
@@ -127,16 +128,16 @@ private theorem ncard_vertexSet_le_ncard_edgeSet_of_not_isBalancedComponent [Fin
     {ψ : Γ.E → G} (hψ : Γ.IsGainAssignment ψ) {s : Set Γ.Edge} (hs : s.Finite)
     (C : (Γ.toGraph.restrict s).ConnectedComponent)
     (hunbal : ¬ Γ.IsBalancedComponent ψ s C) :
-    V(C.1).ncard ≤ E(C.1).ncard := by
-  have hVCfin : Finite V(C.1) :=
+    V(C.val).ncard ≤ E(C.val).ncard := by
+  have hVCfin : Finite V(C.val) :=
     Set.Finite.to_subtype ((toFinite (Set.univ : Set Γ.V)).subset (by simp))
-  have hECfin : Finite E(C.1) :=
+  have hECfin : Finite E(C.val) :=
     (hs.subset fun q hq ↦ by simpa using C.property.le.edgeSet_mono hq).to_subtype
-  have hcyc_ne : C.1.cyclomaticNumber ≠ 0 :=
-    (@Graph.cyclomaticNumber_eq_zero_iff_isForest _ _ C.1 hVCfin hECfin).not.mpr
+  have hcyc_ne : C.val.cyclomaticNumber ≠ 0 :=
+    (@Graph.cyclomaticNumber_eq_zero_iff_isForest _ _ C.val hVCfin hECfin).not.mpr
       fun hf ↦ hunbal (isBalancedComponent_of_isForest hψ C hf)
-  have hident := @Graph.ncard_vertexSet_add_cyclomaticNumber _ _ C.1 hVCfin hECfin
-  have hcomp1 : C.1.componentCount = 1 := Graph.componentCount_eq_one_iff.mpr C.property.connected
+  have hident := @Graph.ncard_vertexSet_add_cyclomaticNumber _ _ C.val hVCfin hECfin
+  have hcomp1 : C.val.componentCount = 1 := Graph.componentCount_eq_one_iff.mpr C.property.connected
   omega
 
 variable {Γ} in
@@ -172,31 +173,31 @@ theorem frameRank_eq_ncard_iff_isFrameIndep [Finite Γ.V] {ψ : Γ.E → G}
         let Cst := (Γ.toGraph.restrict (insert (Γ.edge e₀) s)).connectedComponentOf
           (Γ.src e₀) (by simp)
         obtain ⟨hVCst, hECst⟩ := Γ.edgeSet_connectedComponentOf_insert_eq s e₀
-        change V(Cst.1) = V(Cs.1) ∪ V(Ct.1) at hVCst
-        change E(Cst.1) = insert (Γ.edge e₀) (E(Cs.1) ∪ E(Ct.1)) at hECst
-        have hECs_sub : E(Cs.1) ⊆ s := fun x hx ↦ by simpa using Cs.property.le.edgeSet_mono hx
-        have hECt_sub : E(Ct.1) ⊆ s := fun x hx ↦ by simpa using Ct.property.le.edgeSet_mono hx
-        have hECst_sub : E(Cst.1) ⊆ insert (Γ.edge e₀) s :=
+        change V(Cst.val) = V(Cs.val) ∪ V(Ct.val) at hVCst
+        change E(Cst.val) = insert (Γ.edge e₀) (E(Cs.val) ∪ E(Ct.val)) at hECst
+        have hECs_sub : E(Cs.val) ⊆ s := fun x hx ↦ by simpa using Cs.property.le.edgeSet_mono hx
+        have hECt_sub : E(Ct.val) ⊆ s := fun x hx ↦ by simpa using Ct.property.le.edgeSet_mono hx
+        have hECst_sub : E(Cst.val) ⊆ insert (Γ.edge e₀) s :=
           hECst ▸ insert_subset_insert (union_subset hECs_sub hECt_sub)
-        have hECst_ne : E(Cst.1).Nonempty := ⟨Γ.edge e₀, hECst.symm ▸ mem_insert _ _⟩
+        have hECst_ne : E(Cst.val).Nonempty := ⟨Γ.edge e₀, hECst.symm ▸ mem_insert _ _⟩
         have hspanCst := Γ.edgeVertexSpan_edgeSet_component Cst hECst_ne
-        have he₀_not_Cs : Γ.edge e₀ ∉ E(Cs.1) := fun h ↦ hqs (hECs_sub h)
+        have he₀_not_Cs : Γ.edge e₀ ∉ E(Cs.val) := fun h ↦ hqs (hECs_sub h)
         rcases hstep with ⟨hEq, hnCs | hbalCst⟩ | ⟨hNe, hnCs, hnCt⟩
         · have hEq' : Ct = Cs := hEq.symm
           have hVle := Γ.ncard_vertexSet_le_ncard_edgeSet_of_not_isBalancedComponent hψ hs Cs hnCs
-          have hcardE : E(Cst.1).ncard = E(Cs.1).ncard + 1 := by
+          have hcardE : E(Cst.val).ncard = E(Cs.val).ncard + 1 := by
             rw [hECst, hEq', union_self,
               Set.ncard_insert_of_notMem he₀_not_Cs (hs.subset hECs_sub)]
           have hsp := hF.ncard_le hECst_sub hECst_ne
           rw [hspanCst, hVCst, hEq', union_self, hcardE] at hsp; omega
         · have hEq' : Ct = Cs := hEq.symm
-          have hVCs_fin : Finite V(Cs.1) :=
+          have hVCs_fin : Finite V(Cs.val) :=
             Set.Finite.to_subtype ((toFinite (Set.univ : Set Γ.V)).subset (by simp))
-          have hECs_fin : Finite E(Cs.1) := (hs.subset hECs_sub).to_subtype
+          have hECs_fin : Finite E(Cs.val) := (hs.subset hECs_sub).to_subtype
           have hconn_le := @Graph.ncard_vertexSet_le_ncard_edgeSet_add_componentCount _ _
-            Cs.1 hVCs_fin hECs_fin
+            Cs.val hVCs_fin hECs_fin
           rw [Graph.componentCount_eq_one_iff.mpr Cs.property.connected] at hconn_le
-          have hcardE : E(Cst.1).ncard = E(Cs.1).ncard + 1 := by
+          have hcardE : E(Cst.val).ncard = E(Cs.val).ncard + 1 := by
             rw [hECst, hEq', union_self,
               Set.ncard_insert_of_notMem he₀_not_Cs (hs.subset hECs_sub)]
           have hsp := hF.ncard_add_one_le_of_isBalancedOn hECst_sub hECst_ne
@@ -204,18 +205,18 @@ theorem frameRank_eq_ncard_iff_isFrameIndep [Finite Γ.V] {ψ : Γ.E → G}
           rw [hspanCst, hVCst, hEq', union_self, hcardE] at hsp; omega
         · have hVle_s := Γ.ncard_vertexSet_le_ncard_edgeSet_of_not_isBalancedComponent hψ hs Cs hnCs
           have hVle_t := Γ.ncard_vertexSet_le_ncard_edgeSet_of_not_isBalancedComponent hψ hs Ct hnCt
-          have hdisjV : Disjoint V(Cs.1) V(Ct.1) := disjoint_left.mpr fun _ hvCs hvCt ↦
+          have hdisjV : Disjoint V(Cs.val) V(Ct.val) := disjoint_left.mpr fun _ hvCs hvCt ↦
             hNe (Graph.ConnectedComponent.eq_of_mem_of_mem hvCs hvCt)
-          have hdisjE : Disjoint E(Cs.1) E(Ct.1) := disjoint_left.mpr fun f hfCs hfCt ↦ by
-            obtain ⟨x₁, y₁, h₁⟩ := Cs.1.exists_isLink_of_mem_edgeSet hfCs
-            obtain ⟨x₂, y₂, h₂⟩ := Ct.1.exists_isLink_of_mem_edgeSet hfCt
+          have hdisjE : Disjoint E(Cs.val) E(Ct.val) := disjoint_left.mpr fun f hfCs hfCt ↦ by
+            obtain ⟨x₁, y₁, h₁⟩ := Cs.val.exists_isLink_of_mem_edgeSet hfCs
+            obtain ⟨x₂, y₂, h₂⟩ := Ct.val.exists_isLink_of_mem_edgeSet hfCt
             rcases (h₁.mono Cs.property.le).2.inc_left.eq_or_eq_of_isLink
               (h₂.mono Ct.property.le).2 with rfl | rfl
             exacts [disjoint_left.mp hdisjV h₁.left_mem h₂.left_mem,
               disjoint_left.mp hdisjV h₁.left_mem h₂.right_mem]
-          have hcardV : V(Cst.1).ncard = V(Cs.1).ncard + V(Ct.1).ncard := by
+          have hcardV : V(Cst.val).ncard = V(Cs.val).ncard + V(Ct.val).ncard := by
             rw [hVCst, Set.ncard_union_eq hdisjV (toFinite _) (toFinite _)]
-          have hcardE : E(Cst.1).ncard = 1 + E(Cs.1).ncard + E(Ct.1).ncard := by
+          have hcardE : E(Cst.val).ncard = 1 + E(Cs.val).ncard + E(Ct.val).ncard := by
             rw [hECst, Set.ncard_insert_of_notMem
               (fun h ↦ hqs ((union_subset hECs_sub hECt_sub) h))
               ((hs.subset hECs_sub).union (hs.subset hECt_sub)),

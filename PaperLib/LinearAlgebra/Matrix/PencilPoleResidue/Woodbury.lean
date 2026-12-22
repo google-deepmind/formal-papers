@@ -164,7 +164,7 @@ section RankDeficiency
 variable {n k m K : Type*} [Fintype k] [Field K]
 
 /-- The rank of a matrix product `U * V` is at most the inner dimension `Fintype.card k`. -/
-theorem rank_mul_le_card [Fintype m] (U : Matrix n k K) (V : Matrix k m K) :
+theorem rank_mul_le_card [Finite m] (U : Matrix n k K) (V : Matrix k m K) :
     (U * V).rank ≤ Fintype.card k :=
   (Matrix.rank_mul_le_left U V).trans (Matrix.rank_le_card_width U)
 

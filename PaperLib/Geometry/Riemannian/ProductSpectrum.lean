@@ -9,40 +9,39 @@ public import PaperLib.Geometry.Riemannian.LaplacianSpectrum
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
-import PaperLib.Geometry.Riemannian.SphereLaplacian
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Orientation.Sphere
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Lichnerowicz.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 import TauCeti.Geometry.Sphere.Connected
 
 /-!
 # Product Spectral Formula and Round Two-Sphere Witnesses
 
 This module proves the Riemannian product formula for the first positive Laplace–Beltrami
-eigenvalue (`firstLaplaceEigenvalue_prod`) together with product volume and gradient splitting
-(`riemannianVolume_prod`, `tangentSpaceProdEquiv_mgradient`, `norm_sq_mgradient_prod`), and
-supplies concrete `[Nontrivial]` spectral and sharpness witnesses on the unit round `2`-sphere
-`S² ⊂ ℝ³`.
+eigenvalue (`firstLaplaceEigenvalue_prod`), and supplies concrete `[Nontrivial]` spectral and
+sharpness witnesses on the unit round `2`-sphere `S² ⊂ ℝ³`.
 
 ## Main declarations
 
-* `TauCeti.Manifold.riemannianVolume_prod`: the Riemannian volume measure of `M₁ × M₂` equals the
-  product measure `(riemannianVolume I₁ M₁).prod (riemannianVolume I₂ M₂)`.
-* `TauCeti.Manifold.tangentSpaceProdEquiv_mgradient`, `TauCeti.Manifold.norm_sq_mgradient_prod`:
-  orthogonal gradient decomposition and squared-norm splitting on Riemannian products.
 * `TauCeti.Manifold.firstLaplaceEigenvalue_prod`: product spectral formula
   `λ₁(M₁ × M₂) = min (λ₁(M₁)) (λ₁(M₂))`.
 * `TauCeti.Manifold.firstLaplaceEigenvalue_sphere_two`: `firstLaplaceEigenvalue` on `S² ⊂ ℝ³`
   equals `2`.
 * `TauCeti.Manifold.laplaceBeltrami_const_one_sphere_two_and_integral_pos`: sharpness witness on
   `S² ⊂ ℝ³` showing the mean-zero hypothesis cannot be dropped.
+
+## References
+
+* Mingwei Wang, Xiaokui Yang, *First eigenvalue estimates on complete Kähler manifolds*,
+  arXiv:2507.09203 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -55,6 +54,262 @@ open scoped ContDiff Manifold InnerProductSpace Topology ENNReal Real
 namespace TauCeti
 
 namespace Manifold
+
+section ProductVolume
+
+open FiberBundle Riemannian.Tensor Topology
+open scoped TauCeti
+
+private lemma setLIntegral_addHaar_borel_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (m : MeasurableSpace E) [hB : @BorelSpace E _ m]
+    (b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ E) (s : Set E) (f : E → ℝ≥0∞) :
+    @lintegral E (borel E) (@Measure.restrict E (borel E)
+        (let _ : MeasurableSpace E := borel E; let _ : BorelSpace E := ⟨rfl⟩; b.addHaar) s) f =
+      @lintegral E m (@Measure.restrict E m (let _ : MeasurableSpace E := m; b.addHaar) s) f := by
+  rcases hB with ⟨h⟩
+  cases h
+  rfl
+
+/-- The Riemannian volume measure of a product Riemannian manifold equals the product of the
+factor Riemannian volume measures. -/
+private theorem riemannianVolume_prod
+    {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+    {H₁ : Type*} [TopologicalSpace H₁] {I₁ : ModelWithCorners ℝ E₁ H₁}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H₁ M] [IsManifold I₁ 1 M]
+    [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I₁ x)]
+    [IsContinuousRiemannianBundle E₁ (fun x : M ↦ TangentSpace I₁ x)]
+    {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+    {H₂ : Type*} [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H₂ N] [IsManifold I₂ 1 N]
+    [MeasurableSpace N] [BorelSpace N] [SecondCountableTopology N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace I₂ y)]
+    [IsContinuousRiemannianBundle E₂ (fun y : N ↦ TangentSpace I₂ y)] :
+    TauCeti.riemannianVolume (I₁.prod I₂) (M × N) =
+      (TauCeti.riemannianVolume I₁ M).prod (TauCeti.riemannianVolume I₂ N) := by
+  let _ : MeasurableSpace E₁ := borel E₁
+  let _ : BorelSpace E₁ := ⟨rfl⟩
+  let _ : MeasurableSpace E₂ := borel E₂
+  let _ : BorelSpace E₂ := ⟨rfl⟩
+  let _ : IsLocallyFiniteMeasure (TauCeti.riemannianVolume I₁ M) :=
+    TauCeti.isLocallyFiniteMeasure_riemannianVolume (I := I₁) (M := M)
+  let _ : IsLocallyFiniteMeasure (TauCeti.riemannianVolume I₂ N) :=
+    TauCeti.isLocallyFiniteMeasure_riemannianVolume (I := I₂) (M := N)
+  symm
+  rw [TauCeti.eq_riemannianVolume_iff]
+  intro p
+  obtain ⟨α, β⟩ := p
+  have hsrc : (chartAt (ModelProd H₁ H₂) (α, β)).source =
+      (chartAt H₁ α).source ×ˢ (chartAt H₂ β).source := rfl
+  rw [hsrc, ← Measure.prod_restrict, TauCeti.riemannianVolume_restrict_source α,
+    TauCeti.riemannianVolume_restrict_source β]
+  let _ : SigmaFinite (TauCeti.chartRiemannianVolume (I := I₁) α) := by
+    rw [← TauCeti.riemannianVolume_restrict_source α]; infer_instance
+  let _ : SigmaFinite (TauCeti.chartRiemannianVolume (I := I₂) β) := by
+    rw [← TauCeti.riemannianVolume_restrict_source β]; infer_instance
+  refine Measure.prod_eq fun s t hs ht ↦ ?_
+  rw [TauCeti.chartRiemannianVolume_apply (I := I₁.prod I₂) (α, β) (hs.prod ht),
+    TauCeti.chartRiemannianVolume_apply (I := I₁) α hs,
+    TauCeti.chartRiemannianVolume_apply (I := I₂) β ht,
+    setLIntegral_addHaar_borel_eq Prod.instMeasurableSpace]
+  let b₁ := Module.finBasis ℝ E₁
+  let b₂ := Module.finBasis ℝ E₂
+  let b := Module.finBasis ℝ (E₁ × E₂)
+  have hfr : Module.finrank ℝ E₁ + Module.finrank ℝ E₂ = Module.finrank ℝ (E₁ × E₂) :=
+    (Module.finrank_prod (R := ℝ) (M := E₁) (M' := E₂)).symm
+  let eIdx : Fin (Module.finrank ℝ E₁) ⊕ Fin (Module.finrank ℝ E₂) ≃
+      Fin (Module.finrank ℝ (E₁ × E₂)) :=
+    finSumFinEquiv.trans (finCongr hfr)
+  let b' : Module.Basis (Fin (Module.finrank ℝ (E₁ × E₂))) ℝ (E₁ × E₂) :=
+    (b₁.prod b₂).reindex eIdx
+  let A : Matrix (Fin (Module.finrank ℝ (E₁ × E₂))) (Fin (Module.finrank ℝ (E₁ × E₂))) ℝ :=
+    b'.toMatrix b
+  have hAdet_ne : A.det ≠ 0 := (b'.isUnit_det b).ne_zero
+  have hhaar_prod : b'.addHaar = b₁.addHaar.prod b₂.addHaar := by
+    rw [Module.Basis.addHaar_reindex, Module.Basis.prod_addHaar]
+  have hhaar_scale : b.addHaar = ENNReal.ofReal |A.det|⁻¹ • (b₁.addHaar.prod b₂.addHaar) := by
+    rw [← hhaar_prod]
+    let cA : NNReal := Real.toNNReal |A.det|⁻¹
+    have hcA : cA ≠ 0 := by simp [cA, hAdet_ne]
+    have hsm : ENNReal.ofReal |A.det|⁻¹ • b'.addHaar = cA • b'.addHaar := by
+      ext u _; simp [ENNReal.ofReal, cA, Measure.nnreal_smul_coe_apply]
+    rw [hsm]
+    have _ : (cA • b'.addHaar).IsAddHaarMeasure := Measure.IsAddHaarMeasure.nnreal_smul _ hcA
+    rw [Module.Basis.addHaar_eq_iff, smul_apply, Measure.nnreal_smul_coe_apply,
+      Module.Basis.coe_parallelepiped]
+    have hpar : b'.addHaar (parallelepiped ℝ b) = ENNReal.ofReal |A.det| := by
+      simpa [A, Module.Basis.det_apply] using Measure.addHaar_parallelepiped b' b
+    rw [hpar]
+    change ENNReal.ofReal |A.det|⁻¹ * ENNReal.ofReal |A.det| = 1
+    rw [← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ (abs_ne_zero.mpr hAdet_ne),
+      ENNReal.ofReal_one]
+  have hdens : ∀ q : M × N, q ∈ (extChartAt (I₁.prod I₂) (α, β)).source →
+      TauCeti.chartVolumeDensity (I := I₁.prod I₂) (α, β) q =
+        |A.det| * TauCeti.chartVolumeDensity (I := I₁) α q.1 *
+          TauCeti.chartVolumeDensity (I := I₂) β q.2 := fun q hq ↦ by
+    have hq_chart : q ∈ (chartAt (ModelProd H₁ H₂) (α, β)).source := by
+      simpa [extChartAt_source] using hq
+    have hq' : q.1 ∈ (chartAt H₁ α).source ∧ q.2 ∈ (chartAt H₂ β).source := by
+      simpa [prodChartedSpace_chartAt] using hq_chart
+    have hq₁ : q.1 ∈ (trivializationAt E₁ (TangentSpace I₁) α).baseSet := by simpa using hq'.1
+    have hq₂ : q.2 ∈ (trivializationAt E₂ (TangentSpace I₂) β).baseSet := by simpa using hq'.2
+    have hq₁₂ :
+        q ∈ (trivializationAt (E₁ × E₂) (TangentSpace (I₁.prod I₂)) (α, β)).baseSet := by
+      simpa using hq_chart
+    let tr₁ := trivializationAt E₁ (TangentSpace I₁) α
+    let tr₂ := trivializationAt E₂ (TangentSpace I₂) β
+    let tr := trivializationAt (E₁ × E₂) (TangentSpace (I₁.prod I₂)) (α, β)
+    let fB := tr.basisAt b hq₁₂
+    let fB' := tr.basisAt b' hq₁₂
+    have htoMat : fB'.toMatrix fB = A := by
+      ext i j
+      simp only [fB', fB, A, Trivialization.basisAt, Module.Basis.toMatrix_apply,
+        Module.Basis.map_repr, Module.Basis.map_apply]
+      change (b'.repr (tr ⟨q, tr.symm q (b j)⟩).2) i = (b'.repr (b j)) i
+      rw [tr.mk_symm hq₁₂, tr.apply_symm_apply' hq₁₂]
+    have hdet_change : (chartGramMatrix (I := I₁.prod I₂) (α, β) q).det = A.det ^ 2 *
+        (LinearMap.BilinForm.toMatrix fB' (innerₗ (TangentSpace (I₁.prod I₂) q))).det := by
+      rw [chartGramMatrix_eq_toMatrix (α, β) hq₁₂,
+        ← LinearMap.BilinForm.toMatrix_mul_basis_toMatrix fB' fB
+          (innerₗ (TangentSpace (I₁.prod I₂) q)), htoMat]
+      simp only [Matrix.det_mul, Matrix.det_transpose]
+      ring
+    have hblock :
+        (LinearMap.BilinForm.toMatrix fB' (innerₗ (TangentSpace (I₁.prod I₂) q))).det =
+          (chartGramMatrix (I := I₁) α q.1).det * (chartGramMatrix (I := I₂) β q.2).det := by
+      let fB₁₂ := fB'.reindex eIdx.symm
+      have hdet_re :
+          (LinearMap.BilinForm.toMatrix fB' (innerₗ (TangentSpace (I₁.prod I₂) q))).det =
+          (LinearMap.BilinForm.toMatrix fB₁₂ (innerₗ (TangentSpace (I₁.prod I₂) q))).det := by
+        have hre : LinearMap.BilinForm.toMatrix fB₁₂ (innerₗ (TangentSpace (I₁.prod I₂) q)) =
+            (LinearMap.BilinForm.toMatrix fB' (innerₗ (TangentSpace (I₁.prod I₂) q))).submatrix
+              eIdx eIdx := by
+          ext i j; simp [fB₁₂, LinearMap.BilinForm.toMatrix_apply]
+        rw [hre, Matrix.det_submatrix_equiv_self]
+      rw [hdet_re]
+      have hfB₁₂ : ∀ x, fB₁₂ x = tr.symmL ℝ q ((b₁.prod b₂) x) := fun x ↦ by
+        simp [fB₁₂, fB', b', TauCeti.Manifold.basisAt_apply]
+      have hinner_tr : ∀ (u₁ u₂ : E₁) (v₁ v₂ : E₂),
+          ⟪tr.symmL ℝ q (u₁, v₁), tr.symmL ℝ q (u₂, v₂)⟫_ℝ =
+            ⟪tr₁.symmL ℝ q.1 u₁, tr₁.symmL ℝ q.1 u₂⟫_ℝ +
+              ⟪tr₂.symmL ℝ q.2 v₁, tr₂.symmL ℝ q.2 v₂⟫_ℝ := fun u₁ u₂ v₁ v₂ ↦ by
+        rw [TauCeti.Manifold.inner_tangentSpace_prod,
+          TauCeti.Manifold.tangentSpaceProdEquiv_symmL_trivializationAt hq_chart,
+          TauCeti.Manifold.tangentSpaceProdEquiv_symmL_trivializationAt hq_chart]
+      have hmat_eq :
+          LinearMap.BilinForm.toMatrix fB₁₂ (innerₗ (TangentSpace (I₁.prod I₂) q)) =
+          Matrix.fromBlocks (chartGramMatrix (I := I₁) α q.1) 0 0
+            (chartGramMatrix (I := I₂) β q.2) := by
+        ext i j
+        rcases i with i | i <;> rcases j with j | j
+        · simp only [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₁₁,
+            chartGramMatrix_apply, chartLocalFrame_eq_symmL, hfB₁₂, Module.Basis.prod_apply]
+          change ⟪tr.symmL ℝ q (b₁ i, 0), tr.symmL ℝ q (b₁ j, 0)⟫_ℝ = _
+          rw [hinner_tr]; simp; rfl
+        · simp only [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₁₂,
+            Matrix.zero_apply, hfB₁₂, Module.Basis.prod_apply]
+          change ⟪tr.symmL ℝ q (b₁ i, 0), tr.symmL ℝ q (0, b₂ j)⟫_ℝ = 0
+          rw [hinner_tr]; simp
+        · simp only [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₂₁,
+            Matrix.zero_apply, hfB₁₂, Module.Basis.prod_apply]
+          change ⟪tr.symmL ℝ q (0, b₂ i), tr.symmL ℝ q (b₁ j, 0)⟫_ℝ = 0
+          rw [hinner_tr]; simp
+        · simp only [LinearMap.BilinForm.toMatrix_apply, Matrix.fromBlocks_apply₂₂,
+            chartGramMatrix_apply, chartLocalFrame_eq_symmL, hfB₁₂, Module.Basis.prod_apply]
+          change ⟪tr.symmL ℝ q (0, b₂ i), tr.symmL ℝ q (0, b₂ j)⟫_ℝ = _
+          rw [hinner_tr]; simp; rfl
+      rw [hmat_eq, Matrix.det_fromBlocks_zero₁₂]
+    rw [TauCeti.chartVolumeDensity_def, TauCeti.chartVolumeDensity_def,
+      TauCeti.chartVolumeDensity_def, hdet_change, hblock,
+      Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs,
+      Real.sqrt_mul (chartGramMatrix_det_nonneg α q.1), mul_assoc]
+  have him : extChartAt (I₁.prod I₂) (α, β) ''
+      ((s ×ˢ t) ∩ (extChartAt (I₁.prod I₂) (α, β)).source) =
+      (extChartAt I₁ α '' (s ∩ (extChartAt I₁ α).source)) ×ˢ
+        (extChartAt I₂ β '' (t ∩ (extChartAt I₂ β).source)) := by
+    ext ⟨u, v⟩
+    simp only [mem_image, mem_inter_iff, mem_prod, extChartAt_prod, PartialEquiv.prod_source,
+      PartialEquiv.prod_coe, Prod.mk.injEq, Prod.exists]
+    exact ⟨fun ⟨a, b, ⟨⟨ha, hb⟩, ha', hb'⟩, hu, hv⟩ ↦ ⟨⟨a, ⟨ha, ha'⟩, hu⟩, ⟨b, ⟨hb, hb'⟩, hv⟩⟩,
+      fun ⟨⟨a, ⟨ha, ha'⟩, hu⟩, ⟨b, ⟨hb, hb'⟩, hv⟩⟩ ↦ ⟨a, b, ⟨⟨ha, hb⟩, ha', hb'⟩, hu, hv⟩⟩
+  let S₁ := extChartAt I₁ α '' (s ∩ (extChartAt I₁ α).source)
+  let S₂ := extChartAt I₂ β '' (t ∩ (extChartAt I₂ β).source)
+  have hS₁ : MeasurableSet S₁ :=
+    (hs.inter (isOpen_extChartAt_source α).measurableSet).image_extChartAt α inter_subset_right
+  have hS₂ : MeasurableSet S₂ :=
+    (ht.inter (isOpen_extChartAt_source β).measurableSet).image_extChartAt β inter_subset_right
+  change ∫⁻ z in extChartAt (I₁.prod I₂) (α, β) ''
+      ((s ×ˢ t) ∩ (extChartAt (I₁.prod I₂) (α, β)).source),
+      ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁.prod I₂) (α, β)
+        ((extChartAt (I₁.prod I₂) (α, β)).symm z)) ∂b.addHaar =
+    (∫⁻ x in S₁, ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁) α
+      ((extChartAt I₁ α).symm x)) ∂b₁.addHaar) *
+    (∫⁻ y in S₂, ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₂) β
+      ((extChartAt I₂ β).symm y)) ∂b₂.addHaar)
+  rw [him, hhaar_scale, Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul]
+  have hcongr : ∫⁻ z : E₁ × E₂ in S₁ ×ˢ S₂,
+      ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁.prod I₂) (α, β)
+        ((extChartAt (I₁.prod I₂) (α, β)).symm z)) ∂(b₁.addHaar.prod b₂.addHaar) =
+      ∫⁻ z : E₁ × E₂ in S₁ ×ˢ S₂,
+        ENNReal.ofReal |A.det| *
+          (ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁) α ((extChartAt I₁ α).symm z.1)) *
+           ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₂) β ((extChartAt I₂ β).symm z.2)))
+        ∂(b₁.addHaar.prod b₂.addHaar) := by
+    refine setLIntegral_congr_fun (hS₁.prod hS₂) fun z hz ↦ ?_
+    have hz₁ : z.1 ∈ (extChartAt I₁ α).target := by
+      rcases hz.1 with ⟨x, hx, hxz⟩
+      exact hxz ▸ (extChartAt I₁ α).map_source hx.2
+    have hz₂ : z.2 ∈ (extChartAt I₂ β).target := by
+      rcases hz.2 with ⟨y, hy, hyz⟩
+      exact hyz ▸ (extChartAt I₂ β).map_source hy.2
+    have hq_src : (extChartAt (I₁.prod I₂) (α, β)).symm z ∈
+        (extChartAt (I₁.prod I₂) (α, β)).source :=
+      (extChartAt (I₁.prod I₂) (α, β)).map_target (by
+        rw [extChartAt_prod, PartialEquiv.prod_target]; exact ⟨hz₁, hz₂⟩)
+    rw [hdens _ hq_src, ENNReal.ofReal_mul (mul_nonneg (abs_nonneg _)
+        (TauCeti.chartVolumeDensity_nonneg _ _)),
+      ENNReal.ofReal_mul (abs_nonneg _), mul_assoc]
+    rfl
+  rw [hcongr, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ (abs_ne_zero.mpr hAdet_ne),
+    ENNReal.ofReal_one, one_mul, ← Measure.prod_restrict]
+  have hf₁ : AEMeasurable (fun x : E₁ ↦
+      ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁) α ((extChartAt I₁ α).symm x)))
+      (b₁.addHaar.restrict S₁) := by
+    have hcont : ContinuousOn (fun x ↦ ENNReal.ofReal
+        (TauCeti.chartVolumeDensity (I := I₁) α ((extChartAt I₁ α).symm x))) S₁ := by
+      have : IsManifold I₁ (0 + 1) M := by simpa using (inferInstance : IsManifold I₁ 1 M)
+      have : IsContMDiffRiemannianBundle I₁ 0 E₁ (fun x : M ↦ TangentSpace I₁ x) :=
+        Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero
+      refine ENNReal.continuous_ofReal.comp_continuousOn
+        ((TauCeti.contMDiffOn_chartVolumeDensity (I := I₁) (n := 0) α).continuousOn.comp
+          ((continuousOn_extChartAt_symm α).mono ?_) ?_)
+      · rintro x ⟨p, hp, rfl⟩; exact (extChartAt I₁ α).map_source hp.2
+      · rintro x ⟨p, hp, rfl⟩
+        rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I₁ α,
+          (extChartAt I₁ α).left_inv hp.2]
+        exact hp.2
+    exact hcont.aemeasurable hS₁
+  have hf₂ : AEMeasurable (fun y : E₂ ↦
+      ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₂) β ((extChartAt I₂ β).symm y)))
+      (b₂.addHaar.restrict S₂) := by
+    have hcont : ContinuousOn (fun y ↦ ENNReal.ofReal
+        (TauCeti.chartVolumeDensity (I := I₂) β ((extChartAt I₂ β).symm y))) S₂ := by
+      have : IsManifold I₂ (0 + 1) N := by simpa using (inferInstance : IsManifold I₂ 1 N)
+      have : IsContMDiffRiemannianBundle I₂ 0 E₂ (fun y : N ↦ TangentSpace I₂ y) :=
+        Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero
+      refine ENNReal.continuous_ofReal.comp_continuousOn
+        ((TauCeti.contMDiffOn_chartVolumeDensity (I := I₂) (n := 0) β).continuousOn.comp
+          ((continuousOn_extChartAt_symm β).mono ?_) ?_)
+      · rintro y ⟨p, hp, rfl⟩; exact (extChartAt I₂ β).map_source hp.2
+      · rintro y ⟨p, hp, rfl⟩
+        rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I₂ β,
+          (extChartAt I₂ β).left_inv hp.2]
+        exact hp.2
+    exact hcont.aemeasurable hS₂
+  exact lintegral_prod_mul hf₁ hf₂
+
+end ProductVolume
 
 /-! ### Section 1: Riemannian product spectral formula -/
 
@@ -70,365 +325,20 @@ variable
   {H₂ : Type*} [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
   {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂]
 
-private theorem chartVolumeDensity_prod_eq [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
-    [RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x)]
-    [RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y)]
-    (σ : Fin (Module.finrank ℝ E₁) ⊕ Fin (Module.finrank ℝ E₂) ≃
-      Fin (Module.finrank ℝ (E₁ × E₂)))
-    (α p : M₁ × M₂) (hp : p ∈ (chartAt (ModelProd H₁ H₂) α).source) :
-    let b_fin := Module.finBasis ℝ (E₁ × E₂)
-    let b_prod' := ((Module.finBasis ℝ E₁).prod (Module.finBasis ℝ E₂)).reindex σ
-    TauCeti.chartVolumeDensity (I := I₁.prod I₂) α p =
-      |(b_prod'.toMatrix b_fin).det| *
-        (TauCeti.chartVolumeDensity (I := I₁) α.1 p.1 *
-          TauCeti.chartVolumeDensity (I := I₂) α.2 p.2) := by
-  intro b_fin b_prod'
-  have hbase : p ∈ (trivializationAt (E₁ × E₂) (TangentSpace (I₁.prod I₂)) α).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet] using hp
-  have hbase1 : p.1 ∈ (trivializationAt E₁ (TangentSpace I₁) α.1).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet] using hp.1
-  have hbase2 : p.2 ∈ (trivializationAt E₂ (TangentSpace I₂) α.2).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet] using hp.2
-  let e := trivializationAt (E₁ × E₂) (TangentSpace (I₁.prod I₂)) α
-  let b_prod := (Module.finBasis ℝ E₁).prod (Module.finBasis ℝ E₂)
-  let B_fin := e.basisAt b_fin hbase
-  let B_prod := e.basisAt b_prod hbase
-  let B_prod' := e.basisAt b_prod' hbase
-  have hB_reindex : B_prod' = B_prod.reindex σ := by
-    ext i
-    rw [Module.Basis.reindex_apply, basisAt_apply (e := e) b_prod' hbase,
-      basisAt_apply (e := e) b_prod hbase]
-    simp only [b_prod', Module.Basis.reindex_apply]
-    rfl
-  have htoMat : B_prod'.toMatrix B_fin = b_prod'.toMatrix b_fin := by
-    ext i j
-    rw [Module.Basis.toMatrix_apply, Module.Basis.toMatrix_apply,
-      show B_fin j = e.symmL ℝ p (b_fin j) from basisAt_apply (e := e) b_fin hbase j]
-    have hlin : (e.continuousLinearEquivAt ℝ p hbase).symm.toLinearEquiv (b_fin j) =
-        e.symmL ℝ p (b_fin j) := by simp [Trivialization.symmL_apply e hbase]
-    rw [← hlin]
-    change (b_prod'.map (e.continuousLinearEquivAt ℝ p hbase).symm.toLinearEquiv).repr
-      ((e.continuousLinearEquivAt ℝ p hbase).symm.toLinearEquiv (b_fin j)) i =
-      b_prod'.repr (b_fin j) i
-    rw [Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  have hgram_block : LinearMap.BilinForm.toMatrix B_prod (innerₗ (TangentSpace (I₁.prod I₂) p)) =
-      Matrix.fromBlocks (Riemannian.Tensor.chartGramMatrix (I := I₁) α.1 p.1) 0 0
-        (Riemannian.Tensor.chartGramMatrix (I := I₂) α.2 p.2) := by
-    have hB_inl (i : Fin (Module.finrank ℝ E₁)) :
-        tangentSpaceProdEquiv p (B_prod (Sum.inl i)) =
-          (Riemannian.Tensor.chartLocalFrame (I := I₁) α.1 i p.1, 0) := by
-      rw [show B_prod (Sum.inl i) = e.symmL ℝ p (Module.finBasis ℝ E₁ i, 0) by
-        simp [B_prod, b_prod, basisAt_apply (e := e) b_prod hbase],
-        tangentSpaceProdEquiv_symmL_trivializationAt hp,
-        Riemannian.Tensor.chartLocalFrame_eq_symmL, map_zero]
-    have hB_inr (j : Fin (Module.finrank ℝ E₂)) :
-        tangentSpaceProdEquiv p (B_prod (Sum.inr j)) =
-          (0, Riemannian.Tensor.chartLocalFrame (I := I₂) α.2 j p.2) := by
-      rw [show B_prod (Sum.inr j) = e.symmL ℝ p (0, Module.finBasis ℝ E₂ j) by
-        simp [B_prod, b_prod, basisAt_apply (e := e) b_prod hbase],
-        tangentSpaceProdEquiv_symmL_trivializationAt hp,
-        Riemannian.Tensor.chartLocalFrame_eq_symmL, map_zero]
-    ext a b
-    rcases a with i | j <;> rcases b with i' | j'
-    · simp only [LinearMap.BilinForm.toMatrix_apply, innerₗ_apply_apply, inner_tangentSpace_prod,
-        hB_inl, inner_zero_left, add_zero, Matrix.fromBlocks_apply₁₁,
-        Riemannian.Tensor.chartGramMatrix_eq_toMatrix α.1 hbase1,
-        Riemannian.Tensor.chartLocalFrame_apply_of_mem_chart_source α.1 hp.1]
-    · simp [LinearMap.BilinForm.toMatrix_apply, innerₗ_apply_apply, hB_inl, hB_inr]
-    · simp [LinearMap.BilinForm.toMatrix_apply, innerₗ_apply_apply, hB_inl, hB_inr]
-    · simp only [LinearMap.BilinForm.toMatrix_apply, innerₗ_apply_apply, inner_tangentSpace_prod,
-        hB_inr, inner_zero_left, zero_add, Matrix.fromBlocks_apply₂₂,
-        Riemannian.Tensor.chartGramMatrix_eq_toMatrix α.2 hbase2,
-        Riemannian.Tensor.chartLocalFrame_apply_of_mem_chart_source α.2 hp.2]
-  have hdet_prod :
-      (LinearMap.BilinForm.toMatrix B_prod' (innerₗ (TangentSpace (I₁.prod I₂) p))).det =
-        (Riemannian.Tensor.chartGramMatrix (I := I₁) α.1 p.1).det *
-          (Riemannian.Tensor.chartGramMatrix (I := I₂) α.2 p.2).det := by
-    have hreidx : LinearMap.BilinForm.toMatrix B_prod' (innerₗ (TangentSpace (I₁.prod I₂) p)) =
-        Matrix.reindex σ σ
-          (LinearMap.BilinForm.toMatrix B_prod (innerₗ (TangentSpace (I₁.prod I₂) p))) := by
-      ext i j; simp [hB_reindex, LinearMap.BilinForm.toMatrix_apply, Matrix.reindex_apply]
-    rw [hreidx, Matrix.det_reindex_self, hgram_block, Matrix.det_fromBlocks_zero₁₂]
-  have hdet_fin : (Riemannian.Tensor.chartGramMatrix (I := I₁.prod I₂) α p).det =
-      (b_prod'.toMatrix b_fin).det ^ 2 *
-        ((Riemannian.Tensor.chartGramMatrix (I := I₁) α.1 p.1).det *
-          (Riemannian.Tensor.chartGramMatrix (I := I₂) α.2 p.2).det) := by
-    rw [Riemannian.Tensor.chartGramMatrix_eq_toMatrix α hbase,
-      ← LinearMap.BilinForm.toMatrix_mul_basis_toMatrix B_prod' B_fin
-        (innerₗ (TangentSpace (I₁.prod I₂) p)),
-      Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, htoMat, hdet_prod]
-    ring
-  rw [TauCeti.chartVolumeDensity_def, hdet_fin, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs,
-    Real.sqrt_mul (Riemannian.Tensor.chartGramMatrix_det_nonneg α.1 p.1),
-    ← TauCeti.chartVolumeDensity_def, ← TauCeti.chartVolumeDensity_def]
-
-private theorem basis_addHaar_prod_eq
-    [MeasurableSpace E₁] [BorelSpace E₁] [MeasurableSpace E₂] [BorelSpace E₂]
-    (σ : Fin (Module.finrank ℝ E₁) ⊕ Fin (Module.finrank ℝ E₂) ≃
-      Fin (Module.finrank ℝ (E₁ × E₂))) :
-    let b_fin := Module.finBasis ℝ (E₁ × E₂)
-    let b_prod' := ((Module.finBasis ℝ E₁).prod (Module.finBasis ℝ E₂)).reindex σ
-    b_fin.addHaar =
-      (Real.toNNReal |(b_prod'.toMatrix b_fin).det|⁻¹) •
-        ((Module.finBasis ℝ E₁).addHaar.prod (Module.finBasis ℝ E₂).addHaar) := by
-  intro b_fin b_prod'
-  have hc_pos : 0 < |(b_prod'.toMatrix b_fin).det| := abs_pos.mpr fun h0 ↦ by
-    have h1 := congrArg Matrix.det (b_prod'.toMatrix_mul_toMatrix_flip b_fin)
-    rw [Matrix.det_mul, h0, zero_mul, Matrix.det_one] at h1; exact zero_ne_one h1
-  rw [b_fin.addHaar_eq_iff, smul_apply, ENNReal.smul_def, smul_eq_mul,
-    ← Module.Basis.prod_addHaar, ← Module.Basis.addHaar_reindex _ σ,
-    Module.Basis.coe_parallelepiped, Measure.addHaar_parallelepiped, Module.Basis.det_apply]
-  change ENNReal.ofReal |(b_prod'.toMatrix b_fin).det|⁻¹ *
-      ENNReal.ofReal |(b_prod'.toMatrix b_fin).det| = 1
-  rw [← ENNReal.ofReal_mul (inv_nonneg.mpr hc_pos.le), inv_mul_cancel₀ hc_pos.ne',
-    ENNReal.ofReal_one]
-
-/-- **Riemannian product volume measure**: on compact second-countable Riemannian manifolds
-`M₁` and `M₂`, the Riemannian volume of the product metric equals the product of the factor
-volume measures. -/
-theorem riemannianVolume_prod [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
-    [MeasurableSpace M₁] [BorelSpace M₁] [SecondCountableTopology M₁] [CompactSpace M₁]
-    [MeasurableSpace M₂] [BorelSpace M₂] [SecondCountableTopology M₂] [CompactSpace M₂]
-    [RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x)]
-    [IsContinuousRiemannianBundle E₁ (fun x : M₁ ↦ TangentSpace I₁ x)]
-    [RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y)]
-    [IsContinuousRiemannianBundle E₂ (fun y : M₂ ↦ TangentSpace I₂ y)] :
-    riemannianVolume (I₁.prod I₂) (M₁ × M₂) =
-      (riemannianVolume I₁ M₁).prod (riemannianVolume I₂ M₂) := by
-  let _ : MeasurableSpace E₁ := TauCeti.extChartAtMeasurableSpaceE
-  let _ : BorelSpace E₁ := TauCeti.extChartAtBorelSpaceE
-  let _ : MeasurableSpace E₂ := TauCeti.extChartAtMeasurableSpaceE
-  let _ : BorelSpace E₂ := TauCeti.extChartAtBorelSpaceE
-  symm; rw [TauCeti.eq_riemannianVolume_iff]; intro α
-  have hsrc : (chartAt (ModelProd H₁ H₂) α).source =
-      (chartAt H₁ α.1).source ×ˢ (chartAt H₂ α.2).source := rfl
-  rw [hsrc, ← Measure.prod_restrict, TauCeti.riemannianVolume_restrict_source α.1,
-    TauCeti.riemannianVolume_restrict_source α.2]
-  have hfin1 : IsFiniteMeasure (TauCeti.chartRiemannianVolume (I := I₁) α.1) := by
-    rw [← TauCeti.riemannianVolume_restrict_source α.1]; infer_instance
-  have hfin2 : IsFiniteMeasure (TauCeti.chartRiemannianVolume (I := I₂) α.2) := by
-    rw [← TauCeti.riemannianVolume_restrict_source α.2]; infer_instance
-  let σ : Fin (Module.finrank ℝ E₁) ⊕ Fin (Module.finrank ℝ E₂) ≃
-      Fin (Module.finrank ℝ (E₁ × E₂)) := Fintype.equivOfCardEq (by simp [Module.finrank_prod])
-  let b_fin := Module.finBasis ℝ (E₁ × E₂)
-  let b_prod' := ((Module.finBasis ℝ E₁).prod (Module.finBasis ℝ E₂)).reindex σ
-  let c : ℝ := |(b_prod'.toMatrix b_fin).det|
-  have hc_pos : 0 < c := abs_pos.mpr fun h0 ↦ by
-    have h1 := congrArg Matrix.det (b_prod'.toMatrix_mul_toMatrix_flip b_fin)
-    rw [Matrix.det_mul, h0, zero_mul, Matrix.det_one] at h1; exact zero_ne_one h1
-  let e1 := extChartAt I₁ α.1
-  let e2 := extChartAt I₂ α.2
-  let e12 := extChartAt (I₁.prod I₂) α
-  have he12_tgt : e12.target = e1.target ×ˢ e2.target := by
-    simp only [e12, e1, e2, extChartAt_prod]; rfl
-  have he1_tgt_meas : MeasurableSet e1.target := by
-    simpa only [e1, Set.range_domRestrict, PartialEquiv.image_source_eq_target] using
-      (TauCeti.measurableEmbedding_extChartAt_restrict (I := I₁) α.1).measurableSet_range
-  have he2_tgt_meas : MeasurableSet e2.target := by
-    simpa only [e2, Set.range_domRestrict, PartialEquiv.image_source_eq_target] using
-      (TauCeti.measurableEmbedding_extChartAt_restrict (I := I₂) α.2).measurableSet_range
-  ext s hs
-  rw [Measure.prod_apply hs, ← setLIntegral_univ,
-    TauCeti.setLIntegral_chartRiemannianVolume (I := I₁) α.1 MeasurableSet.univ,
-    TauCeti.chartRiemannianVolume_apply (I := I₁.prod I₂) α hs,
-    show e1 '' (univ ∩ e1.source) = e1.target by rw [univ_inter, e1.image_source_eq_target]]
-  have hmsEF : (Prod.instMeasurableSpace : MeasurableSpace (E₁ × E₂)) =
-      TauCeti.extChartAtMeasurableSpaceE :=
-    let _ : MeasurableSpace (E₁ × E₂) := Prod.instMeasurableSpace
-    BorelSpace.measurable_eq
-  have himg12_meas_borel :
-      @MeasurableSet (E₁ × E₂) TauCeti.extChartAtMeasurableSpaceE (e12 '' (s ∩ e12.source)) := by
-    let _ : MeasurableSpace (E₁ × E₂) := TauCeti.extChartAtMeasurableSpaceE
-    rw [← Set.image_domRestrict]
-    exact (TauCeti.measurableEmbedding_extChartAt_restrict
-      (I := I₁.prod I₂) α).measurableSet_image.mpr (hs.preimage measurable_subtype_coe)
-  have hRHS_ind :
-      @MeasureTheory.lintegral (E₁ × E₂) TauCeti.extChartAtMeasurableSpaceE
-        ((@Module.Basis.addHaar _ _ _ _ _ TauCeti.extChartAtMeasurableSpaceE
-            TauCeti.extChartAtBorelSpaceE b_fin).restrict (e12 '' (s ∩ e12.source)))
-        (fun y ↦ ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁.prod I₂) α (e12.symm y))) =
-        @MeasureTheory.lintegral (E₁ × E₂) Prod.instMeasurableSpace
-          (((Module.finBasis ℝ E₁).addHaar.prod (Module.finBasis ℝ E₂).addHaar).restrict
-            (e1.target ×ˢ e2.target))
-          (fun y ↦ s.indicator (fun p ↦
-            ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁) α.1 p.1) *
-              ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₂) α.2 p.2)) (e12.symm y)) := by
-    have himg12_sub : e12 '' (s ∩ e12.source) ⊆ e12.target :=
-      (Set.image_mono inter_subset_right).trans e12.image_source_eq_target.subset
-    have hcast : ∀ (m : MeasurableSpace (E₁ × E₂)) (_ : m = Prod.instMeasurableSpace)
-        [BorelSpace (α := E₁ × E₂)],
-        @MeasureTheory.lintegral (E₁ × E₂) m
-          ((@Module.Basis.addHaar _ _ _ _ _ m _ b_fin).restrict (e12 '' (s ∩ e12.source)))
-          (fun y ↦ ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁.prod I₂) α (e12.symm y))) =
-        @MeasureTheory.lintegral (E₁ × E₂) Prod.instMeasurableSpace
-          (((Module.finBasis ℝ E₁).addHaar.prod (Module.finBasis ℝ E₂).addHaar).restrict
-            (e1.target ×ˢ e2.target))
-          (fun y ↦ s.indicator (fun p ↦
-            ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁) α.1 p.1) *
-              ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₂) α.2 p.2)) (e12.symm y)) := by
-      rintro m rfl _
-      have himg12_meas : @MeasurableSet (E₁ × E₂) Prod.instMeasurableSpace
-          (e12 '' (s ∩ e12.source)) := hmsEF.symm ▸ himg12_meas_borel
-      have he12_tgt_meas : @MeasurableSet (E₁ × E₂) Prod.instMeasurableSpace
-          (e1.target ×ˢ e2.target) := he1_tgt_meas.prod he2_tgt_meas
-      let _ : MeasurableSpace (E₁ × E₂) := Prod.instMeasurableSpace
-      rw [basis_addHaar_prod_eq (E₁ := E₁) (E₂ := E₂) σ, Measure.restrict_smul,
-        lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul]
-      change ENNReal.ofReal c⁻¹ * _ = _
-      rw [← lintegral_const_mul' _ _ (by simp), ← lintegral_indicator himg12_meas,
-        ← lintegral_indicator he12_tgt_meas]
-      refine lintegral_congr fun y ↦ ?_
-      by_cases hyt : y ∈ e1.target ×ˢ e2.target
-      · have hyt12 : y ∈ e12.target := he12_tgt.symm ▸ hyt
-        have hp_src : e12.symm y ∈ (chartAt (ModelProd H₁ H₂) α).source := by
-          simpa only [e12, extChartAt_source] using e12.map_target hyt12
-        have hmem : y ∈ e12 '' (s ∩ e12.source) ↔ e12.symm y ∈ s :=
-          ⟨fun ⟨_, ⟨hqs, hqsrc⟩, hq⟩ ↦ by simpa [← hq, e12.left_inv hqsrc] using hqs,
-            fun hys ↦ ⟨e12.symm y, ⟨hys, e12.map_target hyt12⟩, e12.right_inv hyt12⟩⟩
-        by_cases hys : e12.symm y ∈ s
-        · rw [Set.indicator_of_mem (hmem.mpr hys), Set.indicator_of_mem hyt,
-            Set.indicator_of_mem hys, chartVolumeDensity_prod_eq σ α (e12.symm y) hp_src,
-            ← ENNReal.ofReal_mul (inv_nonneg.mpr hc_pos.le), ← mul_assoc,
-            inv_mul_cancel₀ hc_pos.ne', one_mul,
-            ENNReal.ofReal_mul (TauCeti.chartVolumeDensity_nonneg _ _)]
-        · rw [Set.indicator_of_notMem (mt hmem.mp hys), Set.indicator_of_mem hyt,
-            Set.indicator_of_notMem hys]
-      · rw [Set.indicator_of_notMem (fun hy ↦ hyt (he12_tgt ▸ himg12_sub hy)),
-          Set.indicator_of_notMem hyt]
-    exact @hcast TauCeti.extChartAtMeasurableSpaceE hmsEF.symm TauCeti.extChartAtBorelSpaceE
-  let _ : MeasurableSpace (E₁ × E₂) := Prod.instMeasurableSpace
-  change _ = @MeasureTheory.lintegral (E₁ × E₂) TauCeti.extChartAtMeasurableSpaceE
-    ((@Module.Basis.addHaar _ _ _ _ _ TauCeti.extChartAtMeasurableSpaceE
-        TauCeti.extChartAtBorelSpaceE b_fin).restrict (e12 '' (s ∩ e12.source)))
-    (fun y ↦ ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁.prod I₂) α (e12.symm y)))
-  rw [hRHS_ind, ← Measure.prod_restrict, lintegral_prod]
-  · refine setLIntegral_congr_fun he1_tgt_meas fun y1 _ ↦ ?_
-    rw [TauCeti.chartRiemannianVolume_apply (I := I₂) α.2 (hs.preimage measurable_prodMk_left)]
-    have himg2_sub : e2 '' ((Prod.mk (e1.symm y1) ⁻¹' s) ∩ e2.source) ⊆ e2.target :=
-      (Set.image_mono inter_subset_right).trans e2.image_source_eq_target.subset
-    have himg2_meas : MeasurableSet (e2 '' ((Prod.mk (e1.symm y1) ⁻¹' s) ∩ e2.source)) := by
-      rw [← Set.image_domRestrict]
-      exact (TauCeti.measurableEmbedding_extChartAt_restrict (I := I₂) α.2).measurableSet_image.mpr
-        ((hs.preimage measurable_prodMk_left).preimage measurable_subtype_coe)
-    rw [← lintegral_const_mul' _ _ (by simp), ← lintegral_indicator himg2_meas,
-      ← lintegral_indicator he2_tgt_meas]
-    refine lintegral_congr fun y2 ↦ ?_
-    by_cases hy2 : y2 ∈ e2.target
-    · have hmem2 : y2 ∈ e2 '' ((Prod.mk (e1.symm y1) ⁻¹' s) ∩ e2.source) ↔
-          (e1.symm y1, e2.symm y2) ∈ s :=
-        ⟨fun ⟨_, ⟨hqs, hqsrc⟩, hq⟩ ↦ by simpa [← hq, e2.left_inv hqsrc] using hqs,
-          fun hqs ↦ ⟨e2.symm y2, ⟨hqs, e2.map_target hy2⟩, e2.right_inv hy2⟩⟩
-      have he12_eq : e12.symm (y1, y2) = (e1.symm y1, e2.symm y2) := rfl
-      by_cases hqs : (e1.symm y1, e2.symm y2) ∈ s
-      · rw [Set.indicator_of_mem (hmem2.mpr hqs), Set.indicator_of_mem hy2, he12_eq,
-          Set.indicator_of_mem hqs]
-      · rw [Set.indicator_of_notMem (mt hmem2.mp hqs), Set.indicator_of_mem hy2, he12_eq,
-          Set.indicator_of_notMem hqs]
-    · rw [Set.indicator_of_notMem (fun hy ↦ hy2 (himg2_sub hy)), Set.indicator_of_notMem hy2]
-  · rw [Measure.prod_restrict]
-    have himg12_meas : @MeasurableSet (E₁ × E₂) Prod.instMeasurableSpace
-        (e12 '' (s ∩ e12.source)) := hmsEF.symm ▸ himg12_meas_borel
-    have he12_tgt_meas : MeasurableSet (e1.target ×ˢ e2.target) := he1_tgt_meas.prod he2_tgt_meas
-    have hcont_symm : ContinuousOn e12.symm (e1.target ×ˢ e2.target) :=
-      he12_tgt ▸ continuousOn_extChartAt_symm (I := I₁.prod I₂) α
-    have hcont1 : ContinuousOn (fun p : M₁ × M₂ ↦
-        TauCeti.chartVolumeDensity (I := I₁) α.1 p.1) e12.source := by
-      let _ : IsManifold I₁ (0 + 1) M₁ := by simpa only [zero_add] using ‹IsManifold I₁ 1 M₁›
-      let _ : IsContMDiffRiemannianBundle I₁ 0 E₁ (fun x : M₁ ↦ TangentSpace I₁ x) :=
-        IsContinuousRiemannianBundle.toIsContMDiffZero
-      have hc1 : ContinuousOn (TauCeti.chartVolumeDensity (I := I₁) α.1) e1.source := by
-        simpa only [e1, TangentBundle.trivializationAt_baseSet, extChartAt_source] using
-          (TauCeti.contMDiffOn_chartVolumeDensity (I := I₁) (n := 0) α.1).continuousOn
-      exact hc1.comp continuous_fst.continuousOn fun p hp ↦ by
-        rw [extChartAt_source] at hp ⊢; exact hp.1
-    have hcont2 : ContinuousOn (fun p : M₁ × M₂ ↦
-        TauCeti.chartVolumeDensity (I := I₂) α.2 p.2) e12.source := by
-      let _ : IsManifold I₂ (0 + 1) M₂ := by simpa only [zero_add] using ‹IsManifold I₂ 1 M₂›
-      let _ : IsContMDiffRiemannianBundle I₂ 0 E₂ (fun y : M₂ ↦ TangentSpace I₂ y) :=
-        IsContinuousRiemannianBundle.toIsContMDiffZero
-      have hc2 : ContinuousOn (TauCeti.chartVolumeDensity (I := I₂) α.2) e2.source := by
-        simpa only [e2, TangentBundle.trivializationAt_baseSet, extChartAt_source] using
-          (TauCeti.contMDiffOn_chartVolumeDensity (I := I₂) (n := 0) α.2).continuousOn
-      exact hc2.comp continuous_snd.continuousOn fun p hp ↦ by
-        rw [extChartAt_source] at hp ⊢; exact hp.2
-    have hae1 : AEMeasurable
-        (fun y : E₁ × E₂ ↦ ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₁) α.1 (e12.symm y).1))
-        (((Module.finBasis ℝ E₁).addHaar.prod (Module.finBasis ℝ E₂).addHaar).restrict
-          (e1.target ×ˢ e2.target)) :=
-      (ENNReal.continuous_ofReal.comp_continuousOn
-        (hcont1.comp hcont_symm fun _ hy ↦ e12.map_target (he12_tgt.symm ▸ hy))).aemeasurable
-        he12_tgt_meas
-    have hae2 : AEMeasurable
-        (fun y : E₁ × E₂ ↦ ENNReal.ofReal (TauCeti.chartVolumeDensity (I := I₂) α.2 (e12.symm y).2))
-        (((Module.finBasis ℝ E₁).addHaar.prod (Module.finBasis ℝ E₂).addHaar).restrict
-          (e1.target ×ˢ e2.target)) :=
-      (ENNReal.continuous_ofReal.comp_continuousOn
-        (hcont2.comp hcont_symm fun _ hy ↦ e12.map_target (he12_tgt.symm ▸ hy))).aemeasurable
-        he12_tgt_meas
-    refine ((hae1.mul hae2).indicator himg12_meas).congr ?_
-    filter_upwards [ae_restrict_mem he12_tgt_meas] with y hy
-    have hyt12 : y ∈ e12.target := he12_tgt.symm ▸ hy
-    have hmem : y ∈ e12 '' (s ∩ e12.source) ↔ e12.symm y ∈ s :=
-      ⟨fun ⟨_, ⟨hqs, hqsrc⟩, hq⟩ ↦ by simpa [← hq, e12.left_inv hqsrc] using hqs,
-        fun hys ↦ ⟨e12.symm y, ⟨hys, e12.map_target hyt12⟩, e12.right_inv hyt12⟩⟩
-    by_cases hys : e12.symm y ∈ s
-    · rw [Set.indicator_of_mem (hmem.mpr hys), Set.indicator_of_mem hys]; rfl
-    · rw [Set.indicator_of_notMem (mt hmem.mp hys), Set.indicator_of_notMem hys]
-
-/-- **Product gradient decomposition**: for a differentiable function `F : M₁ × M₂ → ℝ`,
-the gradient at `(x, y)` splits orthogonally into the factor gradients. -/
-theorem tangentSpaceProdEquiv_mgradient [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
+private theorem tangentSpaceProdEquiv_mgradient_prod [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
     [RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x)]
     [RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y)]
     {F : M₁ × M₂ → ℝ} {p : M₁ × M₂}
     (hF : MDifferentiableAt (I₁.prod I₂) 𝓘(ℝ) F p) :
     tangentSpaceProdEquiv p (mgradient (I₁.prod I₂) F p) =
       (mgradient I₁ (fun x ↦ F (x, p.2)) p.1, mgradient I₂ (fun y ↦ F (p.1, y)) p.2) := by
-  ext : 1
-  · apply ext_inner_right ℝ; intro v₁
-    have hsw_md : MDifferentiableAt (I₂.prod I₁) (I₁.prod I₂) Prod.swap (p.2, p.1) :=
-      mdifferentiableAt_snd.prodMk mdifferentiableAt_fst
-    have hswap : MDifferentiableAt (I₂.prod I₁) 𝓘(ℝ) (F ∘ Prod.swap) (p.2, p.1) :=
-      hF.comp_of_eq _ hsw_md (Prod.mk.eta (p := p))
-    have hcur := congrArg (fun L : TangentSpace I₁ p.1 →L[ℝ] ℝ ↦ L v₁)
-      (TauCeti.mvfderiv_curry_right p.2 p.1 hswap)
-    have hsw_val := congrArg (fun L : TangentSpace (I₂.prod I₁) (p.2, p.1) →L[ℝ] ℝ ↦
-        L ((0 : TangentSpace I₂ p.2), v₁))
-      (mvfderiv_comp_of_eq hF hsw_md (Prod.mk.eta (p := p)))
-    have hcomp : mvfderiv I₁ (fun x ↦ F (x, p.2)) p.1 v₁ =
-        mvfderiv (I₁.prod I₂) F p ((tangentSpaceProdEquiv p).symm (v₁, 0)) := by
-      have h1 : mvfderiv I₁ (fun x ↦ F (x, p.2)) p.1 v₁ =
-          mvfderiv (I₂.prod I₁) (F ∘ Prod.swap) (p.2, p.1) ((0 : TangentSpace I₂ p.2), v₁) :=
-        hcur
-      have h2 : mvfderiv (I₂.prod I₁) (F ∘ Prod.swap) (p.2, p.1) ((0 : TangentSpace I₂ p.2), v₁) =
-          mvfderiv (I₁.prod I₂) F p ((tangentSpaceProdEquiv p).symm (v₁, 0)) := by
-        rw [tangentSpaceProdEquiv_symm_apply]
-        exact hsw_val.trans (by
-          change mvfderiv (I₁.prod I₂) F p
-            (mfderiv (I₂.prod I₁) (I₁.prod I₂) Prod.swap (p.2, p.1) (0, v₁)) = _
-          rw [TauCeti.mfderiv_swap]; rfl)
-      exact h1.trans h2
-    have h1 := inner_mgradient (I := I₁.prod I₂) (f := F) (x := p)
-      ((tangentSpaceProdEquiv p).symm (v₁, 0))
-    rw [inner_tangentSpace_prod, ContinuousLinearEquiv.apply_symm_apply, inner_zero_right,
-      add_zero] at h1
-    rw [h1, ← hcomp, inner_mgradient]
-  · apply ext_inner_right ℝ; intro v₂
-    have hcur := congrArg (fun L : TangentSpace I₂ p.2 →L[ℝ] ℝ ↦ L v₂)
-      (TauCeti.mvfderiv_curry_right p.1 p.2 hF)
-    have hcomp : mvfderiv I₂ (fun y ↦ F (p.1, y)) p.2 v₂ =
-        mvfderiv (I₁.prod I₂) F p ((tangentSpaceProdEquiv p).symm (0, v₂)) := by
-      rw [tangentSpaceProdEquiv_symm_apply]
-      exact hcur
-    have h2 := inner_mgradient (I := I₁.prod I₂) (f := F) (x := p)
-      ((tangentSpaceProdEquiv p).symm (0, v₂))
-    rw [inner_tangentSpace_prod, ContinuousLinearEquiv.apply_symm_apply, inner_zero_right,
-      zero_add] at h2
-    rw [h2, ← hcomp, inner_mgradient]
+  apply (tangentSpaceProdEquiv p).symm.injective
+  rw [ContinuousLinearEquiv.symm_apply_apply, eq_comm, eq_mgradient_iff]
+  intro v
+  rw [inner_tangentSpace_prod, ContinuousLinearEquiv.apply_symm_apply, tangentSpaceProdEquiv_apply,
+    inner_mgradient, inner_mgradient, hF.mvfderiv_prod_eq_add_apply]
 
-/-- **Product gradient norm splitting**: for a differentiable function `F : M₁ × M₂ → ℝ`,
-`‖∇ F (x, y)‖² = ‖∇₁ F (x, y)‖² + ‖∇₂ F (x, y)‖²`. -/
-theorem norm_sq_mgradient_prod [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
+private theorem norm_sq_mgradient_prod [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
     [RiemannianBundle (fun x : M₁ ↦ TangentSpace I₁ x)]
     [RiemannianBundle (fun y : M₂ ↦ TangentSpace I₂ y)]
     {F : M₁ × M₂ → ℝ} {p : M₁ × M₂}
@@ -437,7 +347,7 @@ theorem norm_sq_mgradient_prod [IsManifold I₁ 1 M₁] [IsManifold I₂ 1 M₂]
       ‖mgradient I₁ (fun x ↦ F (x, p.2)) p.1‖ ^ 2 +
         ‖mgradient I₂ (fun y ↦ F (p.1, y)) p.2‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, inner_tangentSpace_prod,
-    tangentSpaceProdEquiv_mgradient hF, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+    tangentSpaceProdEquiv_mgradient_prod hF, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
 
 /-- Smoothness and Cauchy–Schwarz gradient bound for the fiberwise average
 `g(x) = V₂⁻¹ ∫ F(x, y) dV₂` on a compact factor `M₂`. -/
@@ -665,10 +575,7 @@ theorem firstLaplaceEigenvalue_prod
         ⟨(x₀, y_wit), hx₀⟩
       have hF_grad (p : M₁ × M₂) : ‖mgradient (I₁.prod I₂) F p‖ ^ 2 = ‖mgradient I₁ f p.1‖ ^ 2 := by
         rw [norm_sq_mgradient_prod (hF_sm.mdifferentiable (by simp) p)]
-        have hc : mgradient I₂ (fun _ : M₂ ↦ f p.1) p.2 = 0 :=
-          ext_inner_right ℝ fun w ↦ by
-            rw [inner_mgradient, inner_zero_left, mvfderiv_const, zero_apply]
-        simp [F, hc]
+        simp [F, mgradient_const]
       have hnum : ∫ p, ‖mgradient (I₁.prod I₂) F p‖ ^ 2 ∂μ =
           V₂ * ∫ x, ‖mgradient I₁ f x‖ ^ 2 ∂μ₁ := by
         let h1 : M₁ → ℝ := fun x ↦ ‖mgradient I₁ f x‖ ^ 2
@@ -706,10 +613,7 @@ theorem firstLaplaceEigenvalue_prod
         ⟨(x_wit, y₀), hy₀⟩
       have hF_grad (p : M₁ × M₂) : ‖mgradient (I₁.prod I₂) F p‖ ^ 2 = ‖mgradient I₂ f p.2‖ ^ 2 := by
         rw [norm_sq_mgradient_prod (hF_sm.mdifferentiable (by simp) p)]
-        have hc : mgradient I₁ (fun _ : M₁ ↦ f p.2) p.1 = 0 :=
-          ext_inner_right ℝ fun w ↦ by
-            rw [inner_mgradient, inner_zero_left, mvfderiv_const, zero_apply]
-        simp [F, hc]
+        simp [F, mgradient_const]
       have hnum : ∫ p, ‖mgradient (I₁.prod I₂) F p‖ ^ 2 ∂μ =
           V₁ * ∫ y, ‖mgradient I₂ f y‖ ^ 2 ∂μ₂ := by
         let h2 : M₂ → ℝ := fun y ↦ ‖mgradient I₂ f y‖ ^ 2
@@ -792,6 +696,11 @@ theorem firstLaplaceEigenvalue_prod
           dsimp only [hx]
           rw [mvfderiv_fun_sub hslice mdifferentiableAt_const, mvfderiv_const, sub_zero]
       simpa only [hx, hgrad_sub] using firstLaplaceEigenvalue_mul_integral_sq_le hhx_sm hhx_mean
+    have hnorm_sq (p : M₁ × M₂) :
+        ‖mgradient (I₁.prod I₂) F p‖ ^ 2 =
+          ‖mgradient I₁ (fun x ↦ F (x, p.2)) p.1‖ ^ 2 +
+            ‖mgradient I₂ (fun y ↦ F (p.1, y)) p.2‖ ^ 2 :=
+      norm_sq_mgradient_prod (hF_sm.mdifferentiable (by simp) p)
     have hgrad1_cont :
         Continuous (fun p : M₁ × M₂ ↦ ‖mgradient I₁ (fun x ↦ F (x, p.2)) p.1‖ ^ 2) := by
       let _ : IsManifold (I₁.prod I₂) (0 + 1) (M₁ × M₂) :=
@@ -828,14 +737,14 @@ theorem firstLaplaceEigenvalue_prod
           (E := fun p : M₁ × M₂ ↦ TangentSpace (I₁.prod I₂) p) (b := id) hX1 hX1
       refine hinner_cd.continuous.congr fun p ↦ ?_
       rw [inner_tangentSpace_prod, ContinuousLinearEquiv.apply_symm_apply, inner_zero_right,
-        add_zero, tangentSpaceProdEquiv_mgradient (hF_sm.mdifferentiable (by simp) p),
+        add_zero, tangentSpaceProdEquiv_mgradient_prod (hF_sm.mdifferentiable (by simp) p),
         real_inner_self_eq_norm_sq]
     have hgrad2_cont :
         Continuous (fun p : M₁ × M₂ ↦ ‖mgradient I₂ (fun y ↦ F (p.1, y)) p.2‖ ^ 2) := by
       refine ((continuous_norm_sq_mgradient (hF_sm.of_le (by simp))).sub hgrad1_cont).congr
         fun p ↦ ?_
       dsimp only [Pi.sub_apply]
-      linarith [norm_sq_mgradient_prod (hF_sm.mdifferentiable (by simp) p)]
+      linarith [hnorm_sq p]
     have hgrad1_int : Integrable (fun p : M₁ × M₂ ↦ ‖mgradient I₁ (fun x ↦ F (x, p.2)) p.1‖ ^ 2)
         (μ₁.prod μ₂) :=
       hgrad1_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -860,8 +769,7 @@ theorem firstLaplaceEigenvalue_prod
           (∫ x, ∫ y, ‖mgradient I₂ (fun y' ↦ F (x, y')) y‖ ^ 2 ∂μ₂ ∂μ₁) := by
       rw [hμ_eq, show (fun p : M₁ × M₂ ↦ ‖mgradient (I₁.prod I₂) F p‖ ^ 2) =
             fun p ↦ ‖mgradient I₁ (fun x ↦ F (x, p.2)) p.1‖ ^ 2 +
-              ‖mgradient I₂ (fun y ↦ F (p.1, y)) p.2‖ ^ 2 from
-          funext fun p ↦ norm_sq_mgradient_prod (hF_sm.mdifferentiable (by simp) p),
+              ‖mgradient I₂ (fun y ↦ F (p.1, y)) p.2‖ ^ 2 from funext hnorm_sq,
         integral_add hgrad1_int hgrad2_int, integral_prod _ hgrad1_int,
         integral_prod _ hgrad2_int]
     have hpart1 : firstLaplaceEigenvalue I₁ M₁ * (V₂ * ∫ x, g x ^ 2 ∂μ₁) ≤
@@ -915,19 +823,20 @@ theorem firstLaplaceEigenvalue_sphere_two :
   let S2 := Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
   let _ : ConnectedSpace S2 := TauCeti.connectedSpace_sphere (n := 2)
   apply le_antisymm
-  · let f : S2 → ℝ := fun p ↦ MvPolynomial.sphereEval (MvPolynomial.X 0 : MvPolynomial (Fin 3) ℝ) p
-    have hf_sm : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ f := MvPolynomial.contMDiff_sphereEval _
-    have hf_eig : ∀ p : S2, laplaceBeltrami (𝓡 2) f p = -(2 : ℝ) * f p :=
-      MvPolynomial.laplaceBeltrami_sphereEval_X_zero_fin_three
+  · let v₀ : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 0 (1 : ℝ)
+    let f : S2 → ℝ := fun q ↦ inner ℝ v₀ (q : EuclideanSpace ℝ (Fin 3))
+    have hf_sm : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ f :=
+      (innerSL ℝ v₀).contDiff.contMDiff.comp contMDiff_coe_sphere
+    have hf_eig : ∀ p : S2, laplaceBeltrami (𝓡 2) f p = -(2 : ℝ) * f p := fun p ↦ by
+      dsimp only [f]; rw [TauCeti.laplaceBeltrami_inner_coe_sphere]; norm_num
     have hf_mean : ∫ p, f p ∂riemannianVolume (𝓡 2) S2 = 0 := by
       have h0 := integral_laplaceBeltrami_eq_zero (I := 𝓡 2) (hf_sm.of_le (by simp))
         (HasCompactSupport.of_compactSpace _)
       simp_rw [hf_eig] at h0; rw [integral_const_mul] at h0; linarith
     have hf_nz : ∃ p : S2, f p ≠ 0 := by
-      let v₀ : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 0 (1 : ℝ)
       have hv₀ : v₀ ∈ S2 := by simp [S2, v₀, PiLp.norm_single]
       refine ⟨⟨v₀, hv₀⟩, ?_⟩
-      simp [f, MvPolynomial.sphereEval_apply, v₀]
+      simp [f, v₀]
     exact firstLaplaceEigenvalue_le_of_isEigenfunction hf_sm hf_mean hf_nz hf_eig
   · let o : Manifold.Orientation (𝓡 2) S2 (Fin 2) :=
       (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation

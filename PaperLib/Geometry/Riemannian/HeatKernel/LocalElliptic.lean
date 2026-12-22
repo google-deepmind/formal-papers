@@ -10,7 +10,14 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-public import TauCeti.Analysis.PDE.Regularity.Interior
+public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Families
+public import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+public import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
@@ -30,6 +37,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.PDE.Regularity.Smooth
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.ContDiffRepresentative
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
@@ -37,6 +45,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import TauCeti.MeasureTheory.Function.LocalRepresentative
 
 /-!
@@ -65,6 +74,12 @@ All results are proved under standard Lean axioms.
   change-of-variables formulas in Euclidean chart coordinates.
 - `PaperLib.RiemannianGeometry.exists_contMDiffOn_top_of_local_weak_laplace_eq`: interior `C^∞`
   regularity and pointwise classical equation `-Δ g + c g = f` for locally weak solutions.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,9 +123,6 @@ theorem hkCoordModelEquiv_finBasis (hdim : Module.finrank ℝ E = n + 1) (i : Fi
     (EuclideanSpace.single i (1 : ℝ)) j
   rw [Module.Basis.equivFun_apply, Module.Basis.repr_self, Finsupp.single_apply,
     PiLp.single_apply]
-  by_cases h : i = j
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 @[simp]
 theorem hkCoordModelEquiv_symm_single (hdim : Module.finrank ℝ E = n + 1) (i : Fin (n + 1)) :
@@ -409,7 +421,9 @@ private lemma mvfderiv_chartLocalFrame_hkCoordFromEuc [I.Boundaryless]
       fderiv ℝ (f ∘ hkCoordFromEuc I hdim α) (hkCoordToEuc I hdim α y)
         (EuclideanSpace.single i 1) := by
   let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  rw [mvfderiv_chartLocalFrame α hy hf]
+  rw [chartLocalFrame_def,
+    (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin α hy f,
+    I.range_eq_univ, fderivWithin_univ]
   have hsymm_eq : (hkCoordModelEquiv hdim).symm (hkCoordToEuc I hdim α y) = extChartAt I α y := by
     rw [hkCoordToEuc_apply, ContinuousLinearEquiv.symm_apply_apply]
   have hdiff_ext : DifferentiableAt ℝ (f ∘ (extChartAt I α).symm)
@@ -592,21 +606,7 @@ private lemma map_volume_hkCoordModelEquiv_symm {n : ℕ} [MeasurableSpace E] [B
     congr 1
     ext i
     simp [EuclideanSpace.basisFun_apply]
-  rw [h1]
-  set b := Module.finBasis ℝ E
-  set b' := b.reindex (finCongr hdim)
-  have hpar : parallelepiped (b' : Fin (n + 1) → E) = parallelepiped (b : Fin _ → E) := by
-    have hfun : (b' : Fin (n + 1) → E) = (b : Fin _ → E) ∘ (finCongr hdim).symm := by
-      ext i; simp [b', Module.Basis.reindex_apply]
-    rw [hfun]
-    exact parallelepiped_comp_equiv (b : Fin _ → E) (finCongr hdim).symm
-  have hsmul := Measure.isAddLeftInvariant_eq_smul b'.addHaar b.addHaar
-  have hval := congrArg (fun μ : Measure E ↦ μ (parallelepiped (b : Fin _ → E))) hsmul
-  simp only [smul_apply, b.addHaar_self, ENNReal.smul_def, smul_eq_mul, mul_one] at hval
-  rw [← hpar, b'.addHaar_self] at hval
-  have hfactor : b'.addHaar.addHaarScalarFactor b.addHaar = 1 := by
-    exact_mod_cast hval.symm
-  rw [hsmul, hfactor, one_smul]
+  rw [h1, Module.Basis.addHaar_reindex]
 
 omit [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M]
   [LindelofSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -1004,7 +1004,7 @@ private lemma ae_eq_riemannianVolume_of_hkCoord_ae_eq {n : ℕ}
   have hnull_B : volume ({ξ | u (hkCoordFromEuc I hdim p ξ) ≠ g_c ξ} ∩ (B : Set _)) = 0 := by
     have h1 : (volume.restrict (B : Set _))
         {ξ | u (hkCoordFromEuc I hdim p ξ) ≠ g_c ξ} = 0 := by
-      simpa [Filter.EventuallyEq, ae_iff] using hae_B
+      simpa [Filter.EventuallyEq, MeasureTheory.ae_iff] using hae_B
     rwa [Measure.restrict_apply' B.isOpen.measurableSet] at h1
   obtain ⟨N, hN_sub, hN_meas, hN_zero⟩ := exists_measurable_superset_of_null hnull_B
   set S : Set M := U ∩ hkCoordToEuc I hdim p ⁻¹' N
@@ -1015,7 +1015,7 @@ private lemma ae_eq_riemannianVolume_of_hkCoord_ae_eq {n : ℕ}
       (continuousOn_iff_continuous_domRestrict.mp hcont_to).measurable hN_meas
     have himg : MeasurableSet ((Subtype.val : U → M) ''
         ((U.domRestrict (hkCoordToEuc I hdim p)) ⁻¹' N)) :=
-      (MeasurableEmbedding.subtype_coe hU_open.measurableSet).measurableSet_image.mpr hpre
+      (MeasurableEmbedding.subtypeVal hU_open.measurableSet).measurableSet_image.mpr hpre
     have heq : (Subtype.val : U → M) '' ((U.domRestrict (hkCoordToEuc I hdim p)) ⁻¹' N) = S := by
       ext x
       simp only [mem_image, mem_preimage, Set.domRestrict_apply, mem_inter_iff, Subtype.exists,
@@ -1030,7 +1030,7 @@ private lemma ae_eq_riemannianVolume_of_hkCoord_ae_eq {n : ℕ}
         S.indicator (1 : M → ℝ≥0∞) (hkCoordFromEuc I hdim p ξ)) =ᵐ[volume.restrict (B : Set _)]
         0 := by
       have hN_ae : ∀ᵐ ξ ∂volume.restrict (B : Set _), ξ ∉ N := by
-        rw [ae_iff]
+        rw [MeasureTheory.ae_iff]
         have hset : {a : EuclideanSpace ℝ (Fin (n + 1)) | ¬a ∉ N} = N := by ext a; simp
         rw [hset, Measure.restrict_apply hN_meas]
         exact measure_mono_null inter_subset_left hN_zero
@@ -1041,7 +1041,7 @@ private lemma ae_eq_riemannianVolume_of_hkCoord_ae_eq {n : ℕ}
         exact hξN h2
       simp only [Pi.zero_apply, indicator_of_notMem hnotS, mul_zero]
     rw [lintegral_congr_ae hzero_ae]; simp
-  rw [Filter.EventuallyEq, ae_iff, Measure.restrict_apply' hU_open.measurableSet]
+  rw [Filter.EventuallyEq, MeasureTheory.ae_iff, Measure.restrict_apply' hU_open.measurableSet]
   refine measure_mono_null ?_ hS_zero
   rintro x ⟨hxne, hxU⟩
   obtain ⟨ξ, hξB, rfl⟩ := hxU
@@ -1300,7 +1300,7 @@ private lemma ae_eq_of_locally_ae_eq_lindelof {Ω : Opens M} {u g : M → ℝ}
     (fun c : M ↦ (chartAt H c).source) (fun c ↦ chart_source_mem_nhds H c)
   have hnull_U : ∀ p : Ω, riemannianVolume I M ({x | u x ≠ g x} ∩ U p) = 0 := fun p ↦ by
     have h1 : (riemannianVolume I M).restrict (U p) {x | u x ≠ g x} = 0 := by
-      simpa [Filter.EventuallyEq, ae_iff] using hae p
+      simpa [Filter.EventuallyEq, MeasureTheory.ae_iff] using hae p
     rwa [Measure.restrict_apply' (hU_open p).measurableSet] at h1
   have hnull_chart : ∀ c : M,
       riemannianVolume I M ({x | u x ≠ g x} ∩ ((Ω : Set M) ∩ (chartAt H c).source)) = 0 :=
@@ -1338,7 +1338,7 @@ private lemma ae_eq_of_locally_ae_eq_lindelof {Ω : Opens M} {u g : M → ℝ}
         (by rwa [extChartAt_source]) hyx
       exact mem_iUnion₂.2 ⟨p, hpt, hxne, hxy ▸ hyU⟩
     · exact (measure_biUnion_null_iff ht_count).2 fun p _ ↦ hnull_U p
-  rw [Filter.EventuallyEq, ae_iff, Measure.restrict_apply' Ω.isOpen.measurableSet]
+  rw [Filter.EventuallyEq, MeasureTheory.ae_iff, Measure.restrict_apply' Ω.isOpen.measurableSet]
   refine measure_mono_null
     (t := ⋃ c ∈ S, ({x | u x ≠ g x} ∩ ((Ω : Set M) ∩ (chartAt H c).source)))
     ?_ ((measure_biUnion_null_iff hS_count).2 fun c _ ↦ hnull_chart c)
@@ -1386,7 +1386,7 @@ theorem exists_contMDiffOn_top_of_local_weak_laplace_eq {n : ℕ}
       ∃ g_loc : M → ℝ, ContMDiffOn I 𝓘(ℝ) ∞ g_loc U ∧
         u =ᵐ[(riemannianVolume I M).restrict U] g_loc ∧
         ∀ x ∈ U, -laplaceBeltrami I g_loc x + c * g_loc x = f x := fun p ↦ by
-    obtain ⟨r, hr, hcl_target, hcl_Ω, u_W, hu_val, hu_weak⟩ := hweak p.1 p.2
+    obtain ⟨r, hr, hcl_target, hcl_Ω, u_W, hu_val, hu_weak⟩ := hweak p.val p.property
     exact exists_local_smooth_rep_of_weak_ball hdim hf c hr hcl_target hcl_Ω u_W hu_val hu_weak
   choose U hU_open hpU hUΩ floc hfloc_cd hfloc_ae hfloc_pde using hloc
   have hoverlap : ∀ p q : Ω, ∀ x ∈ U p ∩ U q, floc p x = floc q x := by

@@ -45,18 +45,23 @@ All results hold under standard Lean axioms (`propext`, `Classical.choice`, `Quo
 
 ## Source correspondence
 
-- Section `\label{sec:radon-state-minimax}`:
-  - `\label{prop:radon-state-compact}`: `ProbabilityTheory.radonProbStates`,
+- Section:
+  - `ProbabilityTheory.radonProbStates`,
     `ProbabilityTheory.evalState`, `ProbabilityTheory.isCompact_radonProbStates`,
     `ProbabilityTheory.exists_regular_probMeasure_of_mem_radonProbStates`,
     `ProbabilityTheory.signedRieszMarkovEquiv_of_mem_radonProbStates`.
-  - `\label{lem:radon-one-step-sion}`: `ProbabilityTheory.finSuppProbSet`,
+  - `ProbabilityTheory.finSuppProbSet`,
     `ProbabilityTheory.tsum_mul_eq_finset_sum_of_mem_finSuppProbSet`,
     `ProbabilityTheory.finset_sum_eq_one_of_mem_finSuppProbSet`,
     `ProbabilityTheory.abs_tsum_mul_le_of_mem_finSuppProbSet`,
     `ProbabilityTheory.exists_radonProbState_oneStep_minimax`.
-  - `\label{ex:radon-one-step-witness}`:
+  -
     `ProbabilityTheory.exists_nontrivial_radonProbState_oneStep_minimax_witness`.
+
+## References
+
+* Karthik Sridharan, Seung Won Wilson Yoo, *Online Learning with Unknown Constraints*,
+  arXiv:2403.04033 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,9 +165,9 @@ theorem isClosed_radonProbStates (S : Set A) : IsClosed (radonProbStates S) := b
           (fun φ : WeakDual ℝ C(A, ℝ) ↦ φ f) ⁻¹' Set.Ici 0 := by
     ext φ; simp [radonProbStates_def]
   rw [heq]
-  exact (isClosed_singleton.preimage (WeakDual.eval_continuous (1 : C(A, ℝ)))).inter
+  exact (isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id (1 : C(A, ℝ)))).inter
     (isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦
-      isClosed_Ici.preimage (WeakDual.eval_continuous f))
+      isClosed_Ici.preimage (WeakDual.continuous_eval continuous_id f))
 
 end BasicStates
 
@@ -328,7 +333,7 @@ theorem nonempty_finSuppProbSet {Y : Type*} [Nonempty Y] :
 private lemma lp_linear_comb_apply {Y : Type*} (q₁ q₂ : lp (fun _ : Y ↦ ℝ) 1)
     (c₁ c₂ : ℝ) (y : Y) :
     (c₁ • q₁ + c₂ • q₂ : lp (fun _ : Y ↦ ℝ) 1) y = c₁ * q₁ y + c₂ * q₂ y := by
-  rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul]; rfl
+  rw [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul]; rfl
 
 /-- `finSuppProbSet Y` is convex in $\ell^1(Y)$. -/
 theorem convex_finSuppProbSet (Y : Type*) : Convex ℝ (finSuppProbSet Y) := by
@@ -380,13 +385,13 @@ private lemma continuous_lp_tsum_mul_of_bdd {Y : Type*} {h : Y → ℝ} {M : ℝ
       map_add' := fun q₁ q₂ ↦ by
         have hfun : (fun y ↦ (q₁ + q₂ : lp (fun _ : Y ↦ ℝ) 1) y * h y) =
             fun y ↦ q₁ y * h y + q₂ y * h y := by
-          ext y; rw [lp.coeFn_add]; exact add_mul (q₁ y) (q₂ y) (h y)
+          ext y; rw [FunLike.coe_add]; exact add_mul (q₁ y) (q₂ y) (h y)
         rw [hfun]
         exact (lp_summable_mul_of_bdd q₁ hM).tsum_add (lp_summable_mul_of_bdd q₂ hM)
       map_smul' := fun c q ↦ by
         have hfun : (fun y ↦ (c • q : lp (fun _ : Y ↦ ℝ) 1) y * h y) =
             fun y ↦ c * (q y * h y) := by
-          ext y; rw [lp.coeFn_smul]; exact mul_assoc c (q y) (h y)
+          ext y; rw [FunLike.coe_smul]; exact mul_assoc c (q y) (h y)
         rw [hfun, RingHom.id_apply, smul_eq_mul, tsum_mul_left] }
   let Lc := L.mkContinuous (max M 0) fun q ↦ by
     change |∑' y : Y, q y * h y| ≤ max M 0 * ‖q‖
@@ -482,7 +487,7 @@ theorem exists_radonProbState_oneStep_minimax
       intro y t hy ht
       have hterm : Continuous fun φ : WeakDual ℝ C(A, ℝ) ↦
           q y * (φ (gC y) + ψ y) :=
-        continuous_const.mul ((WeakDual.eval_continuous (gC y)).add continuous_const)
+        continuous_const.mul ((WeakDual.continuous_eval continuous_id (gC y)).add continuous_const)
       have hadd : (fun φ : WeakDual ℝ C(A, ℝ) ↦ ∑ x ∈ insert y t, q x * (φ (gC x) + ψ x)) =
           fun φ ↦ q y * (φ (gC y) + ψ y) + ∑ x ∈ t, q x * (φ (gC x) + ψ x) := by
         ext φ; exact Finset.sum_insert hy

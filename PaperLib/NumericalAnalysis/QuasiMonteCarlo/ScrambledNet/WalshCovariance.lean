@@ -26,6 +26,11 @@ and proves the exact two-point Walsh covariance and orthogonality identity
   multivariate base-`b` Walsh functions.
 - `QMC.integral_owenScramble_walshMulti_mul_star`: exact two-point Walsh orthogonality and
   covariance identity under `owenMeasure b s`.
+
+## References
+
+* Yang Liu, *Integrability of weak mixed first-order derivatives and convergence rates of
+  scrambled digital nets*, arXiv:2502.02266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,10 +170,10 @@ private lemma integral_uniformPerm_eval_fun {b : ℕ} (c : Fin b) (f : Fin b →
   exact_mod_cast (by simpa [div_eq_mul_inv, mul_comm] using hreal)
 
 private lemma integral_uniformPerm_single {b : ℕ} (hb : 1 < b) (d : ℕ) (hd : d < b) (c : Fin b) :
-    ∫ π : Equiv.Perm (Fin b), walshRoot b ^ (d * (π c).1) ∂(uniformPermMeasure b) =
+    ∫ π : Equiv.Perm (Fin b), walshRoot b ^ (d * (π c).val) ∂(uniformPermMeasure b) =
       if d = 0 then 1 else 0 := by
   have hbpos : 0 < b := by omega
-  rw [integral_uniformPerm_eval_fun c (fun r ↦ walshRoot b ^ (d * r.1)),
+  rw [integral_uniformPerm_eval_fun c (fun r ↦ walshRoot b ^ (d * r.val)),
     Fin.sum_univ_eq_sum_range (fun r ↦ walshRoot b ^ (d * r)),
     Finset.sum_congr rfl (fun r _ ↦ by rw [← pow_mul] :
       ∀ r ∈ Finset.range b, walshRoot b ^ (d * r) = (walshRoot b ^ d) ^ r),
@@ -181,12 +186,12 @@ private lemma integral_uniformPerm_single {b : ℕ} (hb : 1 < b) (d : ℕ) (hd :
 private lemma integral_uniformPerm_same {b : ℕ} (hb : 1 < b) {d d' : ℕ} (hd : d < b) (hd' : d' < b)
     (c : Fin b) :
     ∫ π : Equiv.Perm (Fin b),
-        walshRoot b ^ (d * (π c).1) * star (walshRoot b ^ (d' * (π c).1))
+        walshRoot b ^ (d * (π c).val) * star (walshRoot b ^ (d' * (π c).val))
         ∂(uniformPermMeasure b) =
       if d = d' then 1 else 0 := by
   have hbpos : 0 < b := by omega
   rw [integral_uniformPerm_eval_fun c
-      (fun r ↦ walshRoot b ^ (d * r.1) * star (walshRoot b ^ (d' * r.1))),
+      (fun r ↦ walshRoot b ^ (d * r.val) * star (walshRoot b ^ (d' * r.val))),
     Fin.sum_univ_eq_sum_range (fun r ↦ walshRoot b ^ (d * r) * star (walshRoot b ^ (d' * r))),
     sum_walshRoot_mul_star hbpos]
   simp only [dvd_add_sub_mod_iff hd hd', Complex.ofReal_inv, Complex.ofReal_natCast]
@@ -198,7 +203,7 @@ private lemma integral_uniformPerm_same {b : ℕ} (hb : 1 < b) {d d' : ℕ} (hd 
 private lemma integral_uniformPerm_pair {b : ℕ} (hb : 1 < b) {d d' : ℕ} (hd : d < b) (hd' : d' < b)
     {c c' : Fin b} (hcc : c ≠ c') :
     ∫ π : Equiv.Perm (Fin b),
-        walshRoot b ^ (d * (π c).1) * star (walshRoot b ^ (d' * (π c').1))
+        walshRoot b ^ (d * (π c).val) * star (walshRoot b ^ (d' * (π c').val))
         ∂(uniformPermMeasure b) =
       if d = d' then (if d = 0 then 1 else -(((b : ℝ) - 1)⁻¹ : ℂ)) else 0 := by
   classical
@@ -211,9 +216,9 @@ private lemma integral_uniformPerm_pair {b : ℕ} (hb : 1 < b) {d d' : ℕ} (hd 
   have hfib_eq : ∀ p ∈ offDiag,
       (((Fintype.card (Equiv.Perm (Fin b)) : ℝ)⁻¹ : ℝ) : ℂ) *
         ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin b) ↦ (π c, π c') = p),
-          walshRoot b ^ (d * (π c).1) * star (walshRoot b ^ (d' * (π c').1)) =
+          walshRoot b ^ (d * (π c).val) * star (walshRoot b ^ (d' * (π c').val)) =
       ((((b * (b - 1) : ℕ) : ℝ)⁻¹ : ℝ) : ℂ) *
-        (walshRoot b ^ (d * p.1.1) * star (walshRoot b ^ (d' * p.2.1))) := fun p hp ↦ by
+        (walshRoot b ^ (d * p.1.val) * star (walshRoot b ^ (d' * p.2.val))) := fun p hp ↦ by
     have hpne : p.1 ≠ p.2 := (Finset.mem_filter.1 hp).2
     rw [Finset.sum_congr rfl fun π hπ ↦ by
         have hp1 : π c = p.1 := congrArg Prod.fst (Finset.mem_filter.1 hπ).2
@@ -232,20 +237,21 @@ private lemma integral_uniformPerm_pair {b : ℕ} (hb : 1 < b) {d d' : ℕ} (hd 
         congrArg ENNReal.toReal hpair
     exact_mod_cast (by simpa [div_eq_mul_inv, mul_comm] using hreal)
   rw [Finset.sum_congr rfl hfib_eq, ← Finset.mul_sum]
-  have hoff_sum : ∑ p ∈ offDiag, walshRoot b ^ (d * p.1.1) * star (walshRoot b ^ (d' * p.2.1)) =
-      (∑ r₁ : Fin b, walshRoot b ^ (d * r₁.1)) * (∑ r₂ : Fin b, star (walshRoot b ^ (d' * r₂.1))) -
-        ∑ r : Fin b, walshRoot b ^ (d * r.1) * star (walshRoot b ^ (d' * r.1)) := by
-    have hfull : (∑ r₁ : Fin b, walshRoot b ^ (d * r₁.1)) *
-        (∑ r₂ : Fin b, star (walshRoot b ^ (d' * r₂.1))) =
-        ∑ p : Fin b × Fin b, walshRoot b ^ (d * p.1.1) * star (walshRoot b ^ (d' * p.2.1)) := by
+  have hoff_sum : ∑ p ∈ offDiag, walshRoot b ^ (d * p.1.val) * star (walshRoot b ^ (d' * p.2.val)) =
+      (∑ r₁ : Fin b, walshRoot b ^ (d * r₁.val)) * (∑ r₂ : Fin b, star (walshRoot b ^
+          (d' * r₂.val))) -
+        ∑ r : Fin b, walshRoot b ^ (d * r.val) * star (walshRoot b ^ (d' * r.val)) := by
+    have hfull : (∑ r₁ : Fin b, walshRoot b ^ (d * r₁.val)) *
+        (∑ r₂ : Fin b, star (walshRoot b ^ (d' * r₂.val))) =
+        ∑ p : Fin b × Fin b, walshRoot b ^ (d * p.1.val) * star (walshRoot b ^ (d' * p.2.val)) := by
       rw [Fintype.sum_prod_type, Finset.sum_mul]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.mul_sum _ _ _
     have hsplit := Finset.sum_filter_add_sum_filter_not
       (s := (Finset.univ : Finset (Fin b × Fin b))) (p := fun p ↦ p.1 ≠ p.2)
-      (fun p ↦ walshRoot b ^ (d * p.1.1) * star (walshRoot b ^ (d' * p.2.1)))
+      (fun p ↦ walshRoot b ^ (d * p.1.val) * star (walshRoot b ^ (d' * p.2.val)))
     have hdiag : ∑ p ∈ Finset.univ.filter (fun p : Fin b × Fin b ↦ ¬ p.1 ≠ p.2),
-        walshRoot b ^ (d * p.1.1) * star (walshRoot b ^ (d' * p.2.1)) =
-        ∑ r : Fin b, walshRoot b ^ (d * r.1) * star (walshRoot b ^ (d' * r.1)) :=
+        walshRoot b ^ (d * p.1.val) * star (walshRoot b ^ (d' * p.2.val)) =
+        ∑ r : Fin b, walshRoot b ^ (d * r.val) * star (walshRoot b ^ (d' * r.val)) :=
       Finset.sum_bij (fun p _ ↦ p.1) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ hp₁ _ hp₂ h ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hp₁ hp₂
@@ -254,19 +260,19 @@ private lemma integral_uniformPerm_pair {b : ℕ} (hb : 1 < b) {d d' : ℕ} (hd 
         fun p hp ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hp; rw [hp]
     change _ = _ - _; rw [hfull, ← hsplit, hdiag]; ring
-  have hs1 : ∑ r₁ : Fin b, walshRoot b ^ (d * r₁.1) = if d = 0 then (b : ℂ) else 0 := by
+  have hs1 : ∑ r₁ : Fin b, walshRoot b ^ (d * r₁.val) = if d = 0 then (b : ℂ) else 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun r ↦ walshRoot b ^ (d * r)),
       Finset.sum_congr rfl (fun r _ ↦ by rw [← pow_mul] :
         ∀ r ∈ Finset.range b, walshRoot b ^ (d * r) = (walshRoot b ^ d) ^ r),
       sum_walshRoot_pow hbpos]
     by_cases hd0 : d = 0 <;> simp [hd0, Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero _) hd]
-  have hs2 : ∑ r₂ : Fin b, star (walshRoot b ^ (d' * r₂.1)) = if d' = 0 then (b : ℂ) else 0 := by
+  have hs2 : ∑ r₂ : Fin b, star (walshRoot b ^ (d' * r₂.val)) = if d' = 0 then (b : ℂ) else 0 := by
     rw [← star_sum, Fin.sum_univ_eq_sum_range (fun r ↦ walshRoot b ^ (d' * r)),
       Finset.sum_congr rfl (fun r _ ↦ by rw [← pow_mul] :
         ∀ r ∈ Finset.range b, walshRoot b ^ (d' * r) = (walshRoot b ^ d') ^ r),
       sum_walshRoot_pow hbpos]
     by_cases hd0 : d' = 0 <;> simp [hd0, Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero _) hd']
-  have hs3 : ∑ r : Fin b, walshRoot b ^ (d * r.1) * star (walshRoot b ^ (d' * r.1)) =
+  have hs3 : ∑ r : Fin b, walshRoot b ^ (d * r.val) * star (walshRoot b ^ (d' * r.val)) =
       if d = d' then (b : ℂ) else 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun r ↦ walshRoot b ^ (d * r) * star (walshRoot b ^ (d' * r))),
       sum_walshRoot_mul_star hbpos]
@@ -286,7 +292,7 @@ private noncomputable def owenWalshFactor {b s : ℕ} (hb : 0 < b) (k : Fin s �
     (x : Fin s → ℝ) (M : Fin s → ℕ) (p : OwenNode b s) (σ : Equiv.Perm (Fin b)) : ℂ :=
   if p.2.1 < M p.1 ∧ p = owenNodeOf hb x p.1 p.2.1 then
     walshRoot b ^ (digit b (k p.1) p.2.1 *
-      (σ ⟨realDigit b (x p.1) p.2.1, realDigit_lt hb (x p.1) p.2.1⟩).1)
+      (σ ⟨realDigit b (x p.1) p.2.1, realDigit_lt hb (x p.1) p.2.1⟩).val)
   else 1
 
 private lemma owenWalshFactor_of_eq {b s : ℕ} (hb : 0 < b) (k : Fin s → ℕ) (x : Fin s → ℝ)
@@ -294,7 +300,7 @@ private lemma owenWalshFactor_of_eq {b s : ℕ} (hb : 0 < b) (k : Fin s → ℕ)
     (hx : p = owenNodeOf hb x p.1 p.2.1) (σ : Equiv.Perm (Fin b)) :
     owenWalshFactor hb k x M p σ =
       walshRoot b ^ (digit b (k p.1) p.2.1 *
-        (σ ⟨realDigit b (x p.1) p.2.1, realDigit_lt hb (x p.1) p.2.1⟩).1) := by
+        (σ ⟨realDigit b (x p.1) p.2.1, realDigit_lt hb (x p.1) p.2.1⟩).val) := by
   dsimp only [owenWalshFactor]; exact ite_eq_left_of_eq_true _ _ (eq_true ⟨ha, hx⟩)
 
 private lemma owenWalshFactor_of_ne {b s : ℕ} (hb : 0 < b) (k : Fin s → ℕ) (x : Fin s → ℝ)
@@ -307,7 +313,7 @@ private lemma prod_owenWalshFactor {b s : ℕ} (hb : 1 < b) (k : Fin s → ℕ) 
     (M : Fin s → ℕ) (hM : ∀ j, digitLen b (k j) ≤ M j) (S : Finset (OwenNode b s))
     (hS : ∀ j a, a < M j → owenNodeOf (by omega : 0 < b) x j a ∈ S) (ω : OwenSpace b s)
     (hdx : ∀ j a, realDigit b (owenScramble b ω x j) a = scrambledDigit b ω x j a) :
-    (∏ p : S, owenWalshFactor (by omega : 0 < b) k x M p.1 (S.restrict ω p)) =
+    (∏ p : S, owenWalshFactor (by omega : 0 < b) k x M p.val (S.restrict ω p)) =
       walshMulti b k (owenScramble b ω x) := by
   classical
   have hbpos : 0 < b := by omega
@@ -319,19 +325,19 @@ private lemma prod_owenWalshFactor {b s : ℕ} (hb : 1 < b) (k : Fin s → ℕ) 
     have h2 : a₁ = a₂ := congrArg (fun q : OwenNode b s ↦ q.2.1) h
     subst h1; subst h2; rfl
   let filt : Finset S := Finset.univ.filter fun p : S ↦
-    p.1 ∈ idx.image (fun p : (j : Fin s) × ℕ ↦ nodeX p.1 p.2)
-  have h1 : (∏ p : S, owenWalshFactor hbpos k x M p.1 (S.restrict ω p)) =
-      ∏ p ∈ filt, owenWalshFactor hbpos k x M p.1 (S.restrict ω p) := by
+    p.val ∈ idx.image (fun p : (j : Fin s) × ℕ ↦ nodeX p.1 p.2)
+  have h1 : (∏ p : S, owenWalshFactor hbpos k x M p.val (S.restrict ω p)) =
+      ∏ p ∈ filt, owenWalshFactor hbpos k x M p.val (S.restrict ω p) := by
     refine (Finset.prod_subset (Finset.filter_subset _ _) fun p _ hp ↦ ?_).symm
     rw [Finset.mem_filter] at hp; push Not at hp
     refine owenWalshFactor_of_ne hbpos k x M ?_ _
     rintro ⟨ha, heq⟩
-    exact hp (Finset.mem_univ p) (Finset.mem_image.2 ⟨⟨p.1.1, p.1.2.1⟩,
+    exact hp (Finset.mem_univ p) (Finset.mem_image.2 ⟨⟨p.val.1, p.val.2.1⟩,
       Finset.mem_sigma.2 ⟨Finset.mem_univ _, Finset.mem_range.2 ha⟩, heq.symm⟩)
-  have h2 : (∏ p ∈ filt, owenWalshFactor hbpos k x M p.1 (S.restrict ω p)) =
+  have h2 : (∏ p ∈ filt, owenWalshFactor hbpos k x M p.val (S.restrict ω p)) =
       ∏ q ∈ idx.image (fun p : (j : Fin s) × ℕ ↦ nodeX p.1 p.2),
         owenWalshFactor hbpos k x M q (ω q) := by
-    refine Finset.prod_bij (fun p _ ↦ p.1) (fun _ hp ↦ (Finset.mem_filter.1 hp).2)
+    refine Finset.prod_bij (fun p _ ↦ p.val) (fun _ hp ↦ (Finset.mem_filter.1 hp).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun q hq ↦ ?_) (fun _ _ ↦ rfl)
     rcases Finset.mem_image.1 hq with ⟨⟨j, a⟩, hja, rfl⟩
     exact ⟨⟨nodeX j a, hS j a (Finset.mem_range.1 (Finset.mem_sigma.1 hja).2)⟩,
@@ -359,32 +365,32 @@ private lemma integral_owenScramble_walsh_eq_prod {b s : ℕ} (hb : 1 < b)
     ∫ ω, walshMulti b k (owenScramble b ω x) * star (walshMulti b k' (owenScramble b ω y))
         ∂(owenMeasure b s) =
       ∏ p : S, ∫ σ : Equiv.Perm (Fin b),
-        owenWalshFactor (by omega : 0 < b) k x M p.1 σ *
-          star (owenWalshFactor (by omega : 0 < b) k' y M p.1 σ) ∂(uniformPermMeasure b) := by
+        owenWalshFactor (by omega : 0 < b) k x M p.val σ *
+          star (owenWalshFactor (by omega : 0 < b) k' y M p.val σ) ∂(uniformPermMeasure b) := by
   classical
   have hbpos : 0 < b := by omega
   have hae : (fun ω : OwenSpace b s ↦
       walshMulti b k (owenScramble b ω x) * star (walshMulti b k' (owenScramble b ω y))) =ᵐ[
       owenMeasure b s]
       fun ω ↦ ∏ p : S,
-        owenWalshFactor hbpos k x M p.1 (S.restrict ω p) *
-          star (owenWalshFactor hbpos k' y M p.1 (S.restrict ω p)) := by
+        owenWalshFactor hbpos k x M p.val (S.restrict ω p) *
+          star (owenWalshFactor hbpos k' y M p.val (S.restrict ω p)) := by
     filter_upwards [ae_realDigit_owenScramble hb x, ae_realDigit_owenScramble hb y] with ω hdx hdy
     rw [Finset.prod_mul_distrib, prod_owenWalshFactor hb k x M hk S hSX ω hdx,
       ← star_prod, prod_owenWalshFactor hb k' y M hk' S hSY ω hdy]
   have hmeas : AEStronglyMeasurable
       (fun π : (p : S) → Equiv.Perm (Fin b) ↦ ∏ p : S,
-        owenWalshFactor hbpos k x M p.1 (π p) * star (owenWalshFactor hbpos k' y M p.1 (π p)))
+        owenWalshFactor hbpos k x M p.val (π p) * star (owenWalshFactor hbpos k' y M p.val (π p)))
       (Measure.pi fun _ : S ↦ uniformPermMeasure b) :=
     (Finset.measurable_prod Finset.univ fun p _ ↦
       (measurable_from_top : Measurable fun σ : Equiv.Perm (Fin b) ↦
-        owenWalshFactor hbpos k x M p.1 σ * star (owenWalshFactor hbpos k' y M p.1 σ)).comp
+        owenWalshFactor hbpos k x M p.val σ * star (owenWalshFactor hbpos k' y M p.val σ)).comp
         (measurable_pi_apply p)).aestronglyMeasurable
   rw [integral_congr_ae hae, owenMeasure_def]
   exact (integral_restrict_infinitePi (ι := OwenNode b s) (X := fun _ ↦ Equiv.Perm (Fin b))
       (μ := fun _ ↦ uniformPermMeasure b) (s := S) hmeas).trans
     (integral_fintype_prod_eq_prod fun (p : S) (σ : Equiv.Perm (Fin b)) ↦
-      owenWalshFactor hbpos k x M p.1 σ * star (owenWalshFactor hbpos k' y M p.1 σ))
+      owenWalshFactor hbpos k x M p.val σ * star (owenWalshFactor hbpos k' y M p.val σ))
 
 private lemma nodeInt_eval_both {b s : ℕ} (hb : 1 < b) (k k' : Fin s → ℕ) (x y : Fin s → ℝ)
     (M : Fin s → ℕ) (p : OwenNode b s) (ha : p.2.1 < M p.1)
@@ -458,8 +464,9 @@ theorem integral_owenScramble_walshMulti_mul_star {b s : ℕ} (hb : 1 < b)
       Finset.mem_sigma.2 ⟨Finset.mem_univ j, Finset.mem_range.2 ha⟩, rfl⟩)
   rw [integral_owenScramble_walsh_eq_prod hb k k' x y M
     (fun j ↦ le_max_left _ _) (fun j ↦ le_max_right _ _) S hSX hSY]
-  have hltM : ∀ p : S, p.1.2.1 < M p.1.1 := fun p ↦ by
-    rcases Finset.mem_union.1 p.2 with hp | hp <;> rcases Finset.mem_image.1 hp with ⟨q, hq, hqe⟩
+  have hltM : ∀ p : S, p.val.2.1 < M p.val.1 := fun p ↦ by
+    rcases Finset.mem_union.1 p.property with hp | hp <;> rcases Finset.mem_image.1 hp with ⟨q,
+        hq, hqe⟩
     · have ha : q.2 < M q.1 := Finset.mem_range.1 (Finset.mem_sigma.1 hq).2
       rw [← congrArg Prod.fst hqe, ← congrArg (fun r : OwenNode b s ↦ r.2.1) hqe]; exact ha
     · have ha : q.2 < M q.1 := Finset.mem_range.1 (Finset.mem_sigma.1 hq).2
@@ -467,28 +474,28 @@ theorem integral_owenScramble_walshMulti_mul_star {b s : ℕ} (hb : 1 < b)
   by_cases hkk' : k = k'
   · subst hkk'; simp only [↓reduceIte, Complex.ofReal_prod]
     rw [← Finset.prod_fiberwise_of_maps_to (s := (Finset.univ : Finset S))
-      (t := (Finset.univ : Finset (Fin s))) (g := fun p ↦ p.1.1) (fun _ _ ↦ Finset.mem_univ _)]
+      (t := (Finset.univ : Finset (Fin s))) (g := fun p ↦ p.val.1) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     set ℓ := digitLen b (k j); have hMj : M j = ℓ := max_self _
-    have hp_agree : ∀ (p : S) (m : ℕ), p.1.1 = j → p.1.2.1 ≤ m →
+    have hp_agree : ∀ (p : S) (m : ℕ), p.val.1 = j → p.val.2.1 ≤ m →
         (∀ a < m, realDigit b (x j) a = realDigit b (y j) a) →
-        p.1 = nodeX j p.1.2.1 ∧ p.1 = nodeY j p.1.2.1 := by
+        p.val = nodeX j p.val.2.1 ∧ p.val = nodeY j p.val.2.1 := by
       intro p m hj hm hagr
-      have hxy : nodeX j p.1.2.1 = nodeY j p.1.2.1 :=
+      have hxy : nodeX j p.val.2.1 = nodeY j p.val.2.1 :=
         owenNodeOf_eq_of_digit_eq hbpos fun a ha ↦ hagr a (lt_of_lt_of_le ha hm)
-      have hpx : p.1 = nodeX j p.1.2.1 := by
-        rcases Finset.mem_union.1 p.2 with hp' | hp' <;>
+      have hpx : p.val = nodeX j p.val.2.1 := by
+        rcases Finset.mem_union.1 p.property with hp' | hp' <;>
           rcases Finset.mem_image.1 hp' with ⟨⟨j', a'⟩, _, hqe⟩
         · have hj' : j' = j := (congrArg Prod.fst hqe).trans hj
-          have ha' : a' = p.1.2.1 := congrArg (fun r : OwenNode b s ↦ r.2.1) hqe
+          have ha' : a' = p.val.2.1 := congrArg (fun r : OwenNode b s ↦ r.2.1) hqe
           subst hj'; subst ha'; exact hqe.symm
         · have hj' : j' = j := (congrArg Prod.fst hqe).trans hj
-          have ha' : a' = p.1.2.1 := congrArg (fun r : OwenNode b s ↦ r.2.1) hqe
+          have ha' : a' = p.val.2.1 := congrArg (fun r : OwenNode b s ↦ r.2.1) hqe
           subst hj'; subst ha'; exact hqe.symm.trans hxy.symm
       exact ⟨hpx, hpx.trans hxy⟩
     change _ = ((owenKernel1D b ℓ (x j) (y j) : ℝ) : ℂ)
     by_cases hℓ0 : ℓ = 0
-    · have hemp : Finset.univ.filter (fun p : S ↦ p.1.1 = j) = ∅ := by
+    · have hemp : Finset.univ.filter (fun p : S ↦ p.val.1 = j) = ∅ := by
         rw [Finset.filter_eq_empty_iff]; intro p _ hj
         have ha := hltM p; rw [hj, hMj, hℓ0] at ha; exact Nat.not_lt_zero _ ha
       rw [hemp, Finset.prod_empty, hℓ0, owenKernel1D_zero, Complex.ofReal_one]
@@ -498,14 +505,14 @@ theorem integral_owenScramble_walshMulti_mul_star {b s : ℕ} (hb : 1 < b)
         rwa [← show ℓ - 1 = Nat.log b (k j) by
           simp [ℓ, digitLen_def, ite_eq_right (fun h0 ↦ absurd h0 hkj_ne)]] at h
       by_cases h1 : ∀ a < ℓ, realDigit b (x j) a = realDigit b (y j) a
-      · have hprod1 : ∏ p ∈ Finset.univ.filter (fun p : S ↦ p.1.1 = j),
-            ∫ σ : Equiv.Perm (Fin b), owenWalshFactor hbpos k x M p.1 σ *
-              star (owenWalshFactor hbpos k y M p.1 σ) ∂(uniformPermMeasure b) = 1 :=
+      · have hprod1 : ∏ p ∈ Finset.univ.filter (fun p : S ↦ p.val.1 = j),
+            ∫ σ : Equiv.Perm (Fin b), owenWalshFactor hbpos k x M p.val σ *
+              star (owenWalshFactor hbpos k y M p.val σ) ∂(uniformPermMeasure b) = 1 :=
           Finset.prod_eq_one fun p hp ↦ by
-            have hj : p.1.1 = j := (Finset.mem_filter.1 hp).2
-            have ha := hltM p; have ha' : p.1.2.1 < ℓ := by simpa [hj, hMj] using ha
+            have hj : p.val.1 = j := (Finset.mem_filter.1 hp).2
+            have ha := hltM p; have ha' : p.val.2.1 < ℓ := by simpa [hj, hMj] using ha
             obtain ⟨hpx, hpy⟩ := hp_agree p ℓ hj ha'.le h1
-            rw [nodeInt_eval_both hb k k x y M p.1 ha (hj ▸ hpx) (hj ▸ hpy)]
+            rw [nodeInt_eval_both hb k k x y M p.val ha (hj ▸ hpx) (hj ▸ hpy)]
             simp [hj, h1 _ ha']
         rw [hprod1, owenKernel1D_def, ite_eq_right_of_eq_false _ _ (eq_false hℓ0),
           ite_eq_left_of_eq_true _ _ (eq_true h1), Complex.ofReal_one]
@@ -513,19 +520,19 @@ theorem integral_owenScramble_walshMulti_mul_star {b s : ℕ} (hb : 1 < b)
         · have hne_top : realDigit b (x j) (ℓ - 1) ≠ realDigit b (y j) (ℓ - 1) := fun heq ↦
             h1 fun a ha ↦ (Nat.lt_or_eq_of_le (Nat.le_pred_of_lt ha)).elim (h2 a) (fun h ↦ h ▸ heq)
           let ptop : S := ⟨nodeX j (ℓ - 1), hSX j (ℓ - 1) (by rw [hMj]; omega)⟩
-          have hptop_mem : ptop ∈ Finset.univ.filter (fun p : S ↦ p.1.1 = j) :=
+          have hptop_mem : ptop ∈ Finset.univ.filter (fun p : S ↦ p.val.1 = j) :=
             Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩
-          have hptop_eqY : ptop.1 = nodeY j (ℓ - 1) := owenNodeOf_eq_of_digit_eq hbpos h2
-          have hother : ∀ p ∈ Finset.univ.filter (fun p : S ↦ p.1.1 = j), p ≠ ptop →
-              (∫ σ : Equiv.Perm (Fin b), owenWalshFactor hbpos k x M p.1 σ *
-                star (owenWalshFactor hbpos k y M p.1 σ) ∂(uniformPermMeasure b)) = 1 := by
+          have hptop_eqY : ptop.val = nodeY j (ℓ - 1) := owenNodeOf_eq_of_digit_eq hbpos h2
+          have hother : ∀ p ∈ Finset.univ.filter (fun p : S ↦ p.val.1 = j), p ≠ ptop →
+              (∫ σ : Equiv.Perm (Fin b), owenWalshFactor hbpos k x M p.val σ *
+                star (owenWalshFactor hbpos k y M p.val σ) ∂(uniformPermMeasure b)) = 1 := by
             intro p hp hne
-            have hj : p.1.1 = j := (Finset.mem_filter.1 hp).2
-            have ha := hltM p; have ha' : p.1.2.1 < ℓ := by simpa [hj, hMj] using ha
-            have hlt_pred : p.1.2.1 < ℓ - 1 := by
-              by_contra hge; have haeq : p.1.2.1 = ℓ - 1 := by omega
+            have hj : p.val.1 = j := (Finset.mem_filter.1 hp).2
+            have ha := hltM p; have ha' : p.val.2.1 < ℓ := by simpa [hj, hMj] using ha
+            have hlt_pred : p.val.2.1 < ℓ - 1 := by
+              by_contra hge; have haeq : p.val.2.1 = ℓ - 1 := by omega
               apply hne; refine Subtype.ext ?_
-              rcases Finset.mem_union.1 p.2 with hp' | hp' <;>
+              rcases Finset.mem_union.1 p.property with hp' | hp' <;>
                 rcases Finset.mem_image.1 hp' with ⟨⟨j', a'⟩, _, hqe⟩
               · have hj' : j' = j := (congrArg Prod.fst hqe).trans hj
                 have ha'' : a' = ℓ - 1 :=
@@ -536,22 +543,22 @@ theorem integral_owenScramble_walshMulti_mul_star {b s : ℕ} (hb : 1 < b)
                   (congrArg (fun r : OwenNode b s ↦ r.2.1) hqe).trans haeq
                 subst hj'; subst ha''; exact hqe.symm.trans hptop_eqY.symm
             obtain ⟨hpx, hpy⟩ := hp_agree p (ℓ - 1) hj hlt_pred.le h2
-            rw [nodeInt_eval_both hb k k x y M p.1 ha (hj ▸ hpx) (hj ▸ hpy)]
+            rw [nodeInt_eval_both hb k k x y M p.val ha (hj ▸ hpx) (hj ▸ hpy)]
             simp [hj, h2 _ hlt_pred]
           rw [Finset.prod_eq_single_of_mem ptop hptop_mem hother,
-            nodeInt_eval_both hb k k x y M ptop.1 (hltM ptop) rfl hptop_eqY,
+            nodeInt_eval_both hb k k x y M ptop.val (hltM ptop) rfl hptop_eqY,
             owenKernel1D_def, ite_eq_right_of_eq_false _ _ (eq_false hℓ0),
             ite_eq_right_of_eq_false _ _ (eq_false h1), ite_eq_left_of_eq_true _ _ (eq_true h2)]
           simp [ptop, nodeX, hne_top, htop_nz]
         · push Not at h2; rcases h2 with ⟨a₀, ha₀, hne₀⟩
           let ptop : S := ⟨nodeX j (ℓ - 1), hSX j (ℓ - 1) (by rw [hMj]; omega)⟩
-          have hptop_mem : ptop ∈ Finset.univ.filter (fun p : S ↦ p.1.1 = j) :=
+          have hptop_mem : ptop ∈ Finset.univ.filter (fun p : S ↦ p.val.1 = j) :=
             Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩
-          have hne_XY : ptop.1 ≠ nodeY j (ℓ - 1) := fun heq ↦
+          have hne_XY : ptop.val ≠ nodeY j (ℓ - 1) := fun heq ↦
             hne₀ ((owenNodeOf_eq_iff hbpos).1 heq a₀ ha₀)
-          have hptop_zero : (∫ σ : Equiv.Perm (Fin b), owenWalshFactor hbpos k x M ptop.1 σ *
-              star (owenWalshFactor hbpos k y M ptop.1 σ) ∂(uniformPermMeasure b)) = 0 := by
-            rw [nodeInt_eval_left hb k k x y M ptop.1 (hltM ptop) rfl hne_XY]
+          have hptop_zero : (∫ σ : Equiv.Perm (Fin b), owenWalshFactor hbpos k x M ptop.val σ *
+              star (owenWalshFactor hbpos k y M ptop.val σ) ∂(uniformPermMeasure b)) = 0 := by
+            rw [nodeInt_eval_left hb k k x y M ptop.val (hltM ptop) rfl hne_XY]
             simp [ptop, nodeX, htop_nz]
           rw [Finset.prod_eq_zero hptop_mem hptop_zero, owenKernel1D_def,
             ite_eq_right_of_eq_false _ _ (eq_false hℓ0), ite_eq_right_of_eq_false _ _ (eq_false h1),
@@ -571,19 +578,19 @@ theorem integral_owenScramble_walshMulti_mul_star {b s : ℕ} (hb : 1 < b)
     by_cases hxy : nodeX j₀ a₀ = nodeY j₀ a₀
     · let p₀ : S := ⟨nodeX j₀ a₀, hSX j₀ a₀ ha₀_lt⟩
       refine Finset.prod_eq_zero (Finset.mem_univ p₀) ?_
-      rw [nodeInt_eval_both hb k k' x y M p₀.1 (hltM p₀) rfl hxy]
-      have hne_d : digit b (k p₀.1.1) p₀.1.2.1 ≠ digit b (k' p₀.1.1) p₀.1.2.1 := ha₀
-      by_cases hdig : realDigit b (x p₀.1.1) p₀.1.2.1 = realDigit b (y p₀.1.1) p₀.1.2.1 <;>
+      rw [nodeInt_eval_both hb k k' x y M p₀.val (hltM p₀) rfl hxy]
+      have hne_d : digit b (k p₀.val.1) p₀.val.2.1 ≠ digit b (k' p₀.val.1) p₀.val.2.1 := ha₀
+      by_cases hdig : realDigit b (x p₀.val.1) p₀.val.2.1 = realDigit b (y p₀.val.1) p₀.val.2.1 <;>
         simp [hdig, hne_d]
     · by_cases hdk : digit b (k j₀) a₀ = 0
       · have hdk' : digit b (k' j₀) a₀ ≠ 0 := by rw [← hdk]; exact ha₀.symm
         let p₀ : S := ⟨nodeY j₀ a₀, hSY j₀ a₀ ha₀_lt⟩
         refine Finset.prod_eq_zero (Finset.mem_univ p₀) ?_
-        rw [nodeInt_eval_right hb k k' x y M p₀.1 (hltM p₀) (Ne.symm hxy) rfl]
+        rw [nodeInt_eval_right hb k k' x y M p₀.val (hltM p₀) (Ne.symm hxy) rfl]
         simp [p₀, nodeY, hdk']
       · let p₀ : S := ⟨nodeX j₀ a₀, hSX j₀ a₀ ha₀_lt⟩
         refine Finset.prod_eq_zero (Finset.mem_univ p₀) ?_
-        rw [nodeInt_eval_left hb k k' x y M p₀.1 (hltM p₀) rfl hxy]
+        rw [nodeInt_eval_left hb k k' x y M p₀.val (hltM p₀) rfl hxy]
         simp [p₀, nodeX, hdk]
 
 end QMC

@@ -41,6 +41,11 @@ Montgomery–Vaughan, *Multiplicative Number Theory I*, Ch. 5; and Davenport,
   basic API, monotonicity, finite-difference inequalities, and concrete evaluations.
 - `ArithmeticFunction.rieszMean_eq_perronIntegral`: exact Riesz–Perron vertical integral formula
   for $k$-fold Riesz means ($k \ge 1$).
+
+## References
+
+* Greg Martin, Chau Nguyen, *The least primary factor of the multiplicative group*,
+  arXiv:2403.02548 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

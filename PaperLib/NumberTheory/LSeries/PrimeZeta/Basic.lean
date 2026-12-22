@@ -51,6 +51,8 @@ positivity, monotonicity, and Riemann-zeta comparison properties.
   doi:10.1007/bf01933420.
 - H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory*,
   Cambridge University Press, 2006, doi:10.1017/cbo9780511618314.
+* Raghavendra N. Bhat, Sundarraman Madhusudanan, *Algebraic Results on SP Numbers along with a
+  generalization*, arXiv:2211.09009 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

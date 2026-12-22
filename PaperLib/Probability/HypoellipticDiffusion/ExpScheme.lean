@@ -1196,7 +1196,7 @@ theorem exists_expScheme_L2_error_bound (M : Matrix ι ι ℝ) (N : κ → Matri
     calc (1 + Λ * h) ^ j
         ≤ (Real.exp (Λ * h)) ^ j :=
           pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (Λ * h)]) j
-      _ = Real.exp ((j : ℝ) * (Λ * h)) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((j : ℝ) * (Λ * h)) := by rw [← Real.exp_natCast_mul]
       _ ≤ Real.exp (Λ * (T : ℝ)) := by
           refine Real.exp_le_exp.mpr ?_
           have h2n : (2 : ℝ) ^ n * h = (T : ℝ) := by

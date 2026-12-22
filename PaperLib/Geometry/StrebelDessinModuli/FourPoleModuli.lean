@@ -483,7 +483,7 @@ private def harmonicSqrt (w : ℂ) : ℂ :=
 
 private lemma harmonicSqrt_sq {w : ℂ} (hw : ‖w‖ < 1) :
     (harmonicSqrt w) ^ 2 = (1 + w) / (1 - w) := by
-  rw [harmonicSqrt, ← Complex.exp_nat_mul]
+  rw [harmonicSqrt, ← Complex.exp_natCast_mul]
   have h2 : (2 : ℕ) * (Complex.log ((1 + w) / (1 - w)) / 2) = Complex.log ((1 + w) / (1 - w)) := by
     push_cast; ring
   rw [h2, Complex.exp_log (Complex.slitPlane_ne_zero (mem_slitPlane_one_add_div_one_sub hw))]
@@ -941,9 +941,9 @@ private theorem isStrebelOn_pullback_harmonicGL :
       simp only [qH, QuadraticDifferential.pullback_apply, mobiusDiffeomorph_apply,
         fourPoleQuadDiff_apply_eq_zero ((hmap_iff p).mpr hp)]; rfl
   · let rotFactor (p : PH) : ℂ :=
-      if p.1 = ((1 : ℂ) : OnePoint ℂ) then 1
-      else if p.1 = ((-1 : ℂ) : OnePoint ℂ) then -1
-      else if p.1 = ((Complex.I : ℂ) : OnePoint ℂ) then Complex.I
+      if p.val = ((1 : ℂ) : OnePoint ℂ) then 1
+      else if p.val = ((-1 : ℂ) : OnePoint ℂ) then -1
+      else if p.val = ((Complex.I : ℂ) : OnePoint ℂ) then Complex.I
       else -Complex.I
     let U : PH → Set (OnePoint ℂ) := fun p ↦
       ((↑) : ℂ → OnePoint ℂ) '' harmonicSectorSet (rotFactor p)
@@ -961,10 +961,11 @@ private theorem isStrebelOn_pullback_harmonicGL :
     have hI_nenI : (Complex.I : ℂ) ≠ -Complex.I := fun h ↦ by
       have := congrArg Complex.im h; simp at this; norm_num at this
     have hm1_ne1 : (-1 : ℂ) ≠ 1 := by norm_num
-    have hp_cases : ∀ p : PH, p.1 = ((1 : ℂ) : OnePoint ℂ) ∨ p.1 = ((-1 : ℂ) : OnePoint ℂ) ∨
-        p.1 = ((Complex.I : ℂ) : OnePoint ℂ) ∨ p.1 = ((-Complex.I : ℂ) : OnePoint ℂ) := fun p ↦ by
-      simpa only [PH, Finset.mem_insert, Finset.mem_singleton] using p.2
-    have hp_val : ∀ p : PH, (rotFactor p : OnePoint ℂ) = p.1 := fun p ↦ by
+    have hp_cases : ∀ p : PH, p.val = ((1 : ℂ) : OnePoint ℂ) ∨ p.val = ((-1 : ℂ) : OnePoint ℂ) ∨
+        p.val = ((Complex.I : ℂ) : OnePoint ℂ) ∨ p.val = ((-Complex.I : ℂ) : OnePoint ℂ) :=
+            fun p ↦ by
+      simpa only [PH, Finset.mem_insert, Finset.mem_singleton] using p.property
+    have hp_val : ∀ p : PH, (rotFactor p : OnePoint ℂ) = p.val := fun p ↦ by
       dsimp only [rotFactor]
       rcases hp_cases p with h | h | h | h <;>
         simp [h, hm1_ne1, hI_ne1, hI_nem1, hnI_ne1, hnI_nem1, hI_nenI.symm]
@@ -1386,14 +1387,14 @@ on `OnePoint ℂ` to its Möbius class in `StrebelFourSimpleZeroModuli`. -/
     (q : {q : QuadraticDifferential (OnePoint ℂ) // IsUnitFourSimpleZeroStrebel q}) :
     StrebelFourSimpleZeroModuli :=
   StrebelFourSimpleZeroModuli.mk
-    (Classical.choose (exists_legendre_of_isUnitFourSimpleZeroStrebel q.2))
+    (Classical.choose (exists_legendre_of_isUnitFourSimpleZeroStrebel q.property))
 
 /-- Definitional formula for `StrebelFourSimpleZeroModuli.ofQuadDiff`. -/
 lemma StrebelFourSimpleZeroModuli.ofQuadDiff_def
     (q : {q : QuadraticDifferential (OnePoint ℂ) // IsUnitFourSimpleZeroStrebel q}) :
     StrebelFourSimpleZeroModuli.ofQuadDiff q =
       StrebelFourSimpleZeroModuli.mk
-        (Classical.choose (exists_legendre_of_isUnitFourSimpleZeroStrebel q.2)) := rfl
+        (Classical.choose (exists_legendre_of_isUnitFourSimpleZeroStrebel q.property)) := rfl
 
 /-- Two unit-circumference four-simple-zero Strebel differentials define the same point in
 `StrebelFourSimpleZeroModuli` iff they are Möbius-equivalent. -/
@@ -1401,10 +1402,10 @@ lemma StrebelFourSimpleZeroModuli.ofQuadDiff_def
 theorem StrebelFourSimpleZeroModuli.ofQuadDiff_eq_iff
     {q₁ q₂ : {q : QuadraticDifferential (OnePoint ℂ) // IsUnitFourSimpleZeroStrebel q}} :
     StrebelFourSimpleZeroModuli.ofQuadDiff q₁ = StrebelFourSimpleZeroModuli.ofQuadDiff q₂ ↔
-      q₁.1.IsMobiusEquiv q₂.1 := by
+      q₁.val.IsMobiusEquiv q₂.val := by
   rw [ofQuadDiff_def, ofQuadDiff_def, mk_eq_mk]
-  have h1 := Classical.choose_spec (exists_legendre_of_isUnitFourSimpleZeroStrebel q₁.2)
-  have h2 := Classical.choose_spec (exists_legendre_of_isUnitFourSimpleZeroStrebel q₂.2)
+  have h1 := Classical.choose_spec (exists_legendre_of_isUnitFourSimpleZeroStrebel q₁.property)
+  have h2 := Classical.choose_spec (exists_legendre_of_isUnitFourSimpleZeroStrebel q₂.property)
   exact ⟨fun h ↦ (h1.trans h).trans h2.symm, fun h ↦ (h1.symm.trans h).trans h2⟩
 
 /-- On a Legendre-normalized four-pole differential, `ofQuadDiff` agrees with `mk`. -/

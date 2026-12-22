@@ -39,6 +39,12 @@ splines on strict finite interval subdivisions in a real normed vector space `E`
 * `HermiteSpline.sharpnessSpline`, `HermiteSpline.not_differentiableAt_deriv_sharpnessSpline_one`,
   `HermiteSpline.not_contDiffOn_two_sharpnessSpline_Icc`,
   `HermiteSpline.sharpnessSpline_right_endpoint_nonuniqueness`.
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Robert M. Corless, *Optimal Solution of Linear Ordinary
+  Differential Equations by Conjugate Gradient Method*, arXiv:1805.01085 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -47,9 +53,9 @@ noncomputable section
 namespace HermiteSpline
 
 private lemma eqOn_extend_subtype_of_eq {E : Type*} [Zero E] {a b : ℝ} {u : Set.Icc a b → E}
-    {f : ℝ → E} (huf : ∀ t : Set.Icc a b, u t = f t.1) :
+    {f : ℝ → E} (huf : ∀ t : Set.Icc a b, u t = f t.val) :
     Set.EqOn (Function.extend Subtype.val u 0) f (Set.Icc a b) := fun r hr ↦ by
-  change Function.extend Subtype.val u 0 (⟨r, hr⟩ : Set.Icc a b).1 = f r
+  change Function.extend Subtype.val u 0 (⟨r, hr⟩ : Set.Icc a b).val = f r
   rw [Subtype.val_injective.extend_apply, huf ⟨r, hr⟩]
 
 /-! ### 1. Two-Piece Vector-Valued `C¹` Gluing -/
@@ -290,7 +296,7 @@ private lemma hermiteCubicSplineAux_add {m : ℕ} (s : Fin (m + 1) → ℝ)
   induction m with
   | zero => simp only [hermiteCubicSplineAux, Pi.add_apply]; module
   | succ m ih =>
-    rw [hermiteCubicSplineAux, hermiteCubicSplineAux, hermiteCubicSplineAux]; split_ifs
+    simp only [hermiteCubicSplineAux]; split_ifs
     · exact ih (s ∘ Fin.castSucc) _ _ _ _
     · exact hermiteCubicPiece_add _ _ _ _ _ _ _ _ _ _ t
     · simp only [Pi.add_apply]; module
@@ -301,7 +307,7 @@ private lemma hermiteCubicSplineAux_smul {m : ℕ} (s : Fin (m + 1) → ℝ) (c 
   induction m with
   | zero => simp only [hermiteCubicSplineAux, Pi.smul_apply]; module
   | succ m ih =>
-    rw [hermiteCubicSplineAux, hermiteCubicSplineAux]; split_ifs
+    simp only [hermiteCubicSplineAux]; split_ifs
     · exact ih (s ∘ Fin.castSucc) _ _
     · exact hermiteCubicPiece_smul _ _ c _ _ _ _ t
     · simp only [Pi.smul_apply]; module
@@ -311,7 +317,7 @@ private lemma hermiteCubicSplineAux_const {m : ℕ} (s : Fin (m + 1) → ℝ) (v
   induction m with
   | zero => simp [hermiteCubicSplineAux]
   | succ m ih =>
-    rw [hermiteCubicSplineAux]; split_ifs
+    simp only [hermiteCubicSplineAux]; split_ifs
     · exact ih (s ∘ Fin.castSucc)
     · exact hermiteCubicPiece_const _ _ v t
     · simp
@@ -623,7 +629,7 @@ theorem hermiteCubicSpline_eq_zero_on_Icc_iff {s : Fin (m + 1) → ℝ} {a b : �
     exact h (s j) (hs.isIntervalSubdivision.mem_Icc j)
   · rw [← derivWithin_hermiteCubicSpline_Icc_knot hs hm x dx j,
       derivWithin_congr h (h (s j) (hs.isIntervalSubdivision.mem_Icc j)),
-      derivWithin_fun_const, Pi.zero_apply, Pi.zero_apply]
+      derivWithin_fun_const, Pi.zero_apply]
 
 /-- The real vector subspace of `Set.Icc a b → E` consisting of restrictions of `C¹`
 piecewise-cubic splines subordinate to `s : Fin (m + 1) → ℝ`. -/
@@ -647,11 +653,11 @@ def hermiteCubicSplineEquiv {s : Fin (m + 1) → ℝ} {a b : ℝ}
     (hs : Order.IsStrictIntervalSubdivision s a b) (hm : 0 < m) :
     ((Fin (m + 1) → E) × (Fin (m + 1) → E)) ≃ₗ[ℝ]
       piecewiseCubicSplineSubmodule (E := E) s a b where
-  toFun p := ⟨fun t ↦ hermiteCubicSpline s p.1 p.2 t.1,
+  toFun p := ⟨fun t ↦ hermiteCubicSpline s p.1 p.2 t.val,
     ⟨hermiteCubicSpline s p.1 p.2, isPiecewiseCubicSplineOn_hermiteCubicSpline hs p.1 p.2,
       fun _ ↦ rfl⟩⟩
-  map_add' p q := by ext t; exact hermiteCubicSpline_add s p.1 p.2 q.1 q.2 t.1
-  map_smul' c p := by ext t; exact hermiteCubicSpline_smul s c p.1 p.2 t.1
+  map_add' p q := by ext t; exact hermiteCubicSpline_add s p.1 p.2 q.1 q.2 t.val
+  map_smul' c p := by ext t; exact hermiteCubicSpline_smul s c p.1 p.2 t.val
   invFun u :=
     (fun j ↦ (u : Set.Icc a b → E) ⟨s j, hs.isIntervalSubdivision.mem_Icc j⟩,
       fun j ↦ derivWithin (Function.extend Subtype.val (u : Set.Icc a b → E) 0)
@@ -672,7 +678,8 @@ def hermiteCubicSplineEquiv {s : Fin (m + 1) → ℝ} {a b : ℝ}
     have hdx : ∀ j, derivWithin f (Set.Icc a b) (s j) =
         derivWithin (Function.extend Subtype.val u 0) (Set.Icc a b) (s j) := fun j ↦
       (derivWithin_congr heq (heq (hs.isIntervalSubdivision.mem_Icc j))).symm
-    exact (eqOn_hermiteCubicSpline_of_isPiecewiseCubicSplineOn hs hm hf hx hdx t.2).symm.trans
+    exact
+      (eqOn_hermiteCubicSpline_of_isPiecewiseCubicSplineOn hs hm hf hx hdx t.property).symm.trans
       (huf t).symm
 
 /-- Evaluation of `hermiteCubicSplineEquiv` at `p = (x, dx)` and `t : Set.Icc a b`. -/
@@ -680,7 +687,7 @@ def hermiteCubicSplineEquiv {s : Fin (m + 1) → ℝ} {a b : ℝ}
     (hs : Order.IsStrictIntervalSubdivision s a b) (hm : 0 < m)
     (p : (Fin (m + 1) → E) × (Fin (m + 1) → E)) (t : Set.Icc a b) :
     (hermiteCubicSplineEquiv (E := E) hs hm p : Set.Icc a b → E) t =
-      hermiteCubicSpline s p.1 p.2 t.1 := by rfl
+      hermiteCubicSpline s p.1 p.2 t.val := by rfl
 
 /-- Evaluation of `(hermiteCubicSplineEquiv hs hm).symm` at `u`. -/
 @[simp] theorem hermiteCubicSplineEquiv_symm_apply {s : Fin (m + 1) → ℝ} {a b : ℝ}
@@ -696,7 +703,7 @@ hs hm).symm u` evaluates to the nodal values and relative derivatives of `f`. -/
 theorem hermiteCubicSplineEquiv_symm_apply_of_eq {s : Fin (m + 1) → ℝ} {a b : ℝ}
     (hs : Order.IsStrictIntervalSubdivision s a b) (hm : 0 < m)
     {u : piecewiseCubicSplineSubmodule (E := E) s a b} {f : ℝ → E}
-    (huf : ∀ t : Set.Icc a b, (u : Set.Icc a b → E) t = f t.1) :
+    (huf : ∀ t : Set.Icc a b, (u : Set.Icc a b → E) t = f t.val) :
     (hermiteCubicSplineEquiv (E := E) hs hm).symm u =
       (fun j ↦ f (s j), fun j ↦ derivWithin f (Set.Icc a b) (s j)) := by
   have heq := eqOn_extend_subtype_of_eq huf

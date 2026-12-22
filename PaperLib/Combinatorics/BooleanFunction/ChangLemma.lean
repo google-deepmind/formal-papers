@@ -6,10 +6,10 @@ module
 
 public import PaperLib.Combinatorics.BooleanFunction.FourierMeasures
 
-import CslibFrontier.Foundations.BooleanAnalysis.FourierBitVal
-import CslibFrontier.Foundations.BooleanAnalysis.LevelK
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -53,7 +53,7 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset Real
+open Finset Real
 open scoped BigOperators
 
 section MonotoneHelper
@@ -192,8 +192,157 @@ theorem parityDim_largeSpectrum_le (f : (ι → Bool) → Bool) {t : ℝ} (ht : 
       simp [A, hf, bitVal]
   have hexp : 𝔼 x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x = boolWeight f := by
     rw [hind, ← boolWeight_eq_expect_bitVal, boolWeight_fourierBasisChange]
-  have hlvl := levelWeight_one_indicator_le A
-  rw [levelWeight_one, hexp] at hlvl
+  have hlvl : ∑ i : ι, fourierCoeff (A.indicator 1) {i} ^ 2 ≤
+      2 * (𝔼 x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x) ^ 2 *
+        Real.log (1 / 𝔼 x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x) := by
+    classical
+    set μ : ℝ := 𝔼 x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x
+    set c : ι → ℝ := fun i ↦ fourierCoeff (A.indicator 1) {i}
+    set S : ℝ := ∑ i : ι, c i ^ 2
+    have hμ0 : 0 ≤ μ := expect_nonneg fun x _ ↦ by
+      by_cases hx : x ∈ A <;> simp [hx]
+    have hμ1 : μ ≤ 1 := by
+      have hle : ∀ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x ≤ 1 := fun x ↦ by
+        by_cases hx : x ∈ A <;> simp [hx]
+      simpa using expect_le_expect (s := (univ : Finset (ι → Bool))) fun x _ ↦ hle x
+    by_cases hS0 : S = 0
+    · rw [hS0]
+      rcases hμ0.eq_or_lt with h0 | hpos
+      · simp [← h0]
+      · have hlog : 0 ≤ Real.log (1 / μ) := Real.log_nonneg (one_le_one_div hpos hμ1)
+        positivity
+    have hSpos : 0 < S := lt_of_le_of_ne (sum_nonneg fun _ _ ↦ sq_nonneg _) (Ne.symm hS0)
+    have hμpos : 0 < μ := by
+      rcases hμ0.eq_or_lt with h0 | hpos
+      · exfalso
+        have hzero : ∀ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x = 0 := by
+          have hsum0 : ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x = 0 := by
+            have := h0.symm
+            rw [show μ = (∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x) /
+                (2 : ℝ) ^ Fintype.card ι by simp [μ, expect_eq_sum_div_card]] at this
+            exact (div_eq_zero_iff.mp this).resolve_right (by positivity)
+          intro x
+          exact (sum_eq_zero_iff_of_nonneg fun y _ ↦ by
+            by_cases hy : y ∈ A <;> simp [hy]).mp hsum0 x (mem_univ x)
+        have : S = 0 := sum_eq_zero fun i _ ↦ by
+          have : c i = 0 := by simp [c, fourierCoeff, hzero]
+          simp [this]
+        exact hS0 this
+      · exact hpos
+    let Af : Finset (ι → Bool) := univ.filter fun x ↦ x ∈ A
+    have hAf_card : (#Af : ℝ) = μ * (2 : ℝ) ^ Fintype.card ι := by
+      have hsum : ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x = (#Af : ℝ) := by
+        rw [← sum_filter_add_sum_filter_not univ (fun x : ι → Bool ↦ x ∈ A)]
+        have h1 : ∑ x ∈ Af, A.indicator (1 : (ι → Bool) → ℝ) x = (#Af : ℝ) := by
+          trans ∑ _x ∈ Af, (1 : ℝ)
+          · refine sum_congr rfl fun x hx ↦ ?_
+            simp [(mem_filter.mp hx).2]
+          · simp
+        have h2 : ∑ x ∈ univ.filter (fun x : ι → Bool ↦ x ∉ A),
+            A.indicator (1 : (ι → Bool) → ℝ) x = 0 :=
+          sum_eq_zero fun x hx ↦ by simp [(mem_filter.mp hx).2]
+        simp [Af, h1, h2]
+      have hμeq : μ = (#Af : ℝ) / (2 : ℝ) ^ Fintype.card ι := by
+        rw [← hsum]
+        simp [μ, expect_eq_sum_div_card]
+      have h2pos : (0 : ℝ) < (2 : ℝ) ^ Fintype.card ι := by positivity
+      rw [hμeq, div_mul_cancel₀ _ h2pos.ne']
+    have hAf_pos : (0 : ℝ) < (#Af : ℝ) := by rw [hAf_card]; positivity
+    let g : (ι → Bool) → ℝ := fun x ↦ ∑ i : ι, c i * chi ℝ {i} x
+    have hsum_g : ∑ x ∈ Af, g x = S * (2 : ℝ) ^ Fintype.card ι := by
+      have h1 : ∑ x ∈ Af, g x =
+          ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x * g x := by
+        rw [← sum_filter_add_sum_filter_not univ (fun x : ι → Bool ↦ x ∈ A)]
+        have hA1 : ∑ x ∈ Af, A.indicator (1 : (ι → Bool) → ℝ) x * g x = ∑ x ∈ Af, g x :=
+          sum_congr rfl fun x hx ↦ by simp [(mem_filter.mp hx).2]
+        have hA2 : ∑ x ∈ univ.filter (fun x : ι → Bool ↦ x ∉ A),
+            A.indicator (1 : (ι → Bool) → ℝ) x * g x = 0 :=
+          sum_eq_zero fun x hx ↦ by simp [(mem_filter.mp hx).2]
+        simp [Af, hA1, hA2]
+      rw [h1]
+      simp_rw [g, mul_sum]
+      rw [sum_comm]
+      have h2 : ∀ i : ι, ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x * (c i * chi ℝ {i} x) =
+          c i ^ 2 * (2 : ℝ) ^ Fintype.card ι := fun i ↦ by
+        have hci : c i * (2 : ℝ) ^ Fintype.card ι =
+            ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x * chi ℝ {i} x := by
+          rw [show c i = (∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x * chi ℝ {i} x) /
+              (2 : ℝ) ^ Fintype.card ι from fourierCoeff_eq_sum _ _]
+          field_simp
+        calc ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x * (c i * chi ℝ {i} x)
+            = c i * ∑ x : ι → Bool, A.indicator (1 : (ι → Bool) → ℝ) x * chi ℝ {i} x := by
+                rw [mul_sum]; refine sum_congr rfl fun x _ ↦ by ring
+          _ = c i * (c i * (2 : ℝ) ^ Fintype.card ι) := by rw [← hci]
+          _ = c i ^ 2 * (2 : ℝ) ^ Fintype.card ι := by ring
+      simp_rw [h2, ← sum_mul]
+      rfl
+    let t : ℝ := 1 / μ
+    have hjensen : Real.exp (t * (S / μ)) ≤ (1 / (#Af : ℝ)) * ∑ x ∈ Af, Real.exp (t * g x) := by
+      have hw : ∀ x ∈ Af, (0 : ℝ) ≤ 1 / (#Af : ℝ) := fun _ _ ↦ by positivity
+      have hw1 : ∑ _x ∈ Af, (1 / (#Af : ℝ)) = 1 := by
+        rw [sum_const, nsmul_eq_mul, one_div, mul_inv_cancel₀ hAf_pos.ne']
+      have hj := convexOn_exp.map_sum_le hw hw1 (fun x _ ↦ Set.mem_univ (t * g x))
+      have havg : ∑ x ∈ Af, (1 / (#Af : ℝ)) • (t * g x) = t * (S / μ) := by
+        simp only [smul_eq_mul]
+        rw [← mul_sum, ← mul_sum, hsum_g, hAf_card]
+        have h2ne : ((2 : ℝ) ^ Fintype.card ι) ≠ 0 := by positivity
+        field_simp [hμpos.ne', h2ne]
+      rw [havg] at hj
+      simpa only [smul_eq_mul, ← mul_sum] using hj
+    have hexp_sum : ∑ x : ι → Bool, Real.exp (t * g x) =
+        (2 : ℝ) ^ Fintype.card ι * ∏ i : ι, Real.cosh (t * c i) := by
+      have hfactor : ∀ x : ι → Bool,
+          Real.exp (t * g x) = ∏ i : ι, Real.exp (t * c i * (-1 : ℝ) ^ (x i).toNat) := fun x ↦ by
+        simp only [g, mul_sum, Real.exp_sum, chi, prod_singleton]
+        refine prod_congr rfl fun i _ ↦ by ring_nf
+      simp_rw [hfactor]
+      rw [← Fintype.prod_sum (fun (i : ι) (b : Bool) ↦ Real.exp (t * c i * (-1 : ℝ) ^ b.toNat))]
+      have h2prod : (2 : ℝ) ^ Fintype.card ι * ∏ i : ι, Real.cosh (t * c i) =
+          ∏ i : ι, (2 * Real.cosh (t * c i)) := by
+        rw [prod_mul_distrib, prod_const, card_univ]
+      rw [h2prod]
+      refine prod_congr rfl fun i _ ↦ ?_
+      simp [Real.cosh_eq]
+      ring
+    have hprod_le : ∏ i : ι, Real.cosh (t * c i) ≤ Real.exp (t ^ 2 * S / 2) := by
+      have hpp : ∀ s : Finset ι, ∏ i ∈ s, Real.cosh (t * c i) ≤
+          ∏ i ∈ s, Real.exp ((t * c i) ^ 2 / 2) := fun s ↦ by
+        induction s using Finset.induction_on with
+        | empty => simp
+        | insert a s ha ih =>
+          rw [prod_insert ha, prod_insert ha]
+          exact mul_le_mul (Real.cosh_le_exp_half_sq _) ih
+            (prod_nonneg fun _ _ ↦ (Real.cosh_pos _).le) (Real.exp_pos _).le
+      calc ∏ i : ι, Real.cosh (t * c i)
+          ≤ ∏ i : ι, Real.exp ((t * c i) ^ 2 / 2) := hpp univ
+        _ = Real.exp (∑ i : ι, (t * c i) ^ 2 / 2) := (Real.exp_sum _ _).symm
+        _ = Real.exp (t ^ 2 * S / 2) := by
+            congr 1
+            simp_rw [mul_pow, div_eq_mul_inv, ← sum_mul, ← mul_sum]
+            rfl
+    have hbound : Real.exp (t * (S / μ)) ≤ (1 / μ) * Real.exp (t ^ 2 * S / 2) := by
+      calc Real.exp (t * (S / μ))
+          ≤ (1 / (#Af : ℝ)) * ∑ x ∈ Af, Real.exp (t * g x) := hjensen
+        _ ≤ (1 / (#Af : ℝ)) * ∑ x : ι → Bool, Real.exp (t * g x) :=
+            mul_le_mul_of_nonneg_left
+              (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ (Real.exp_pos _).le)
+              (by positivity)
+        _ = (1 / μ) * ∏ i : ι, Real.cosh (t * c i) := by
+            rw [hexp_sum, hAf_card]
+            have h2ne : ((2 : ℝ) ^ Fintype.card ι) ≠ 0 := by positivity
+            field_simp [hμpos.ne', h2ne]
+        _ ≤ (1 / μ) * Real.exp (t ^ 2 * S / 2) :=
+            mul_le_mul_of_nonneg_left hprod_le (by positivity)
+    have hlog := Real.log_le_log (Real.exp_pos _) hbound
+    rw [Real.log_exp, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp] at hlog
+    have hfinal : S / (2 * μ ^ 2) ≤ Real.log (1 / μ) := by
+      have h1 : t * (S / μ) - t ^ 2 * S / 2 = S / (2 * μ ^ 2) := by
+        dsimp [t]; field_simp [hμpos.ne']; ring
+      linarith
+    have h2μ2 : 0 < 2 * μ ^ 2 := by positivity
+    have hmul := (div_le_iff₀ h2μ2).mp hfinal
+    linarith
+  rw [hexp] at hlvl
   have hsum_lb : (#ℬ : ℝ) * (1 / (2 * t)) ^ 2 ≤
       ∑ i : ι, fourierCoeff (A.indicator 1) {i} ^ 2 := by
     rw [hind]
@@ -202,17 +351,18 @@ theorem parityDim_largeSpectrum_le (f : (ι → Bool) → Bool) {t : ℝ} (ht : 
       _ ≤ ∑ S : ℬ, fourierCoeff (fun x ↦ bitVal ℝ (h x)) {emb S} ^ 2 := by
           refine sum_le_sum fun S _ ↦ ?_
           rw [fourierCoeff_bitVal_of_nonempty h (singleton_nonempty (emb S))]
-          have hcoeff : boolFourierCoeff h {emb S} = boolFourierCoeff f S.1 := by
+          have hcoeff : boolFourierCoeff h {emb S} = boolFourierCoeff f S.val := by
             rw [boolFourierCoeff_fourierBasisChange, hB_eq S]
-            exact congr_arg (boolFourierCoeff f) (parityVecEquiv.symm_apply_apply S.1)
+            exact congr_arg (boolFourierCoeff f) (parityVecEquiv.symm_apply_apply S.val)
           change (1 / (2 * t)) ^ 2 ≤ (-boolFourierCoeff h {emb S} / 2) ^ 2
           rw [hcoeff]
-          have hge : 1 / t ≤ |boolFourierCoeff f S.1| := mem_largeSpectrum.1 (hℬ_sub S.2)
-          have hge2 : 1 / (2 * t) ≤ |boolFourierCoeff f S.1| / 2 := by
+          have hge : 1 / t ≤ |boolFourierCoeff f S.val| := mem_largeSpectrum.1 (hℬ_sub S.property)
+          have hge2 : 1 / (2 * t) ≤ |boolFourierCoeff f S.val| / 2 := by
             have : 1 / (2 * t) = (1 / t) / 2 := by ring
             rw [this]
             linarith
-          have hsq : (-boolFourierCoeff f S.1 / 2) ^ 2 = (|boolFourierCoeff f S.1| / 2) ^ 2 := by
+          have hsq : (-boolFourierCoeff f S.val / 2) ^ 2 =
+            (|boolFourierCoeff f S.val| / 2) ^ 2 := by
             rw [div_pow, div_pow, neg_sq, sq_abs]
           rw [hsq]
           exact pow_le_pow_left₀ (by positivity) hge2 2

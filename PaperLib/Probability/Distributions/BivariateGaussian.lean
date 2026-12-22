@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Smooth
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -22,22 +23,22 @@ for the standard bivariate Gaussian law `ProbabilityTheory.bivariateStdGaussian 
 
 ## Source correspondence
 
-- `\label{sec:biv-gauss-distribution}`: overall section scope.
-- `\label{def:biv-gauss-corr-matrix}`: `bivariateCorrMatrix`, `posSemidef_bivariateCorrMatrix_iff`,
+- overall section scope.
+- `bivariateCorrMatrix`, `posSemidef_bivariateCorrMatrix_iff`,
   `posDef_bivariateCorrMatrix_iff`, `map_pair_multivariateGaussian_bivariateCorrMatrix`.
-- `\label{prop:biv-gauss-moments-symmetry}`: `map_swap_bivariateStdGaussian`,
+- `map_swap_bivariateStdGaussian`,
   `covariance_fst_snd_bivariateStdGaussian`, `pearsonCorr_fst_snd_bivariateStdGaussian`.
-- `\label{def:biv-gauss-pdf}`: `bivariateStdGaussianPDFReal`,
+- `bivariateStdGaussianPDFReal`,
   `bivariateStdGaussianPDFReal_eq_mul_gaussianPDFReal`.
-- `\label{thm:biv-gauss-with-density}`:
+-
   `bivariateStdGaussianPDFReal_eq_multivariateGaussianPDFReal`,
   `bivariateStdGaussian_eq_withDensity_of_mem_Ioo`.
-- `\label{def:biv-gauss-cdf}`: `bivariateStdGaussianCdf`, `bivariateStdGaussianCdfEReal`.
-- `\label{thm:biv-gauss-cdf-integrals-rectangles}`: `bivariateStdGaussianCdf_eq_integral`,
+- `bivariateStdGaussianCdf`, `bivariateStdGaussianCdfEReal`.
+- `bivariateStdGaussianCdf_eq_integral`,
   `bivariateStdGaussian_preimage_Ioo_pos`, `measureReal_preimage_Ico_prod_bivariateStdGaussian`.
-- `\label{thm:biv-gauss-plackett-tallis-first-order}`: `hasDerivAt_bivariateStdGaussianCdf_left`,
+- `hasDerivAt_bivariateStdGaussianCdf_left`,
   `hasDerivAt_bivariateStdGaussianCdf_corr`, `tendsto_bivariateStdGaussianCdf_nhdsLT_one`.
-- `\label{thm:biv-gauss-second-order-smoothness}`: `hasDerivAt_deriv_bivariateStdGaussianCdf_corr`,
+- `hasDerivAt_deriv_bivariateStdGaussianCdf_corr`,
   `hasDerivAt_deriv_bivariateStdGaussianCdf_left_right`, `contDiffOn_bivariateStdGaussianCdf`.
 
 ## References
@@ -45,6 +46,8 @@ for the standard bivariate Gaussian law `ProbabilityTheory.bivariateStdGaussian 
 - R. L. Plackett, *Biometrika* 41 (1954), 351–360.
 - G. M. Tallis, *Biometrics* 18 (1962), 342–353.
 - Y. L. Tong, *The Multivariate Normal Distribution*, Springer, 1990.
+* Max Welz, Patrick Mair, Andreas Alfons, *Robust Estimation of Polychoric Correlation*,
+  arXiv:2407.18835 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,16 +343,16 @@ private lemma measureReal_prod_eq_double_integral {ρ : ℝ} (hρ : ρ ∈ Set.I
     (bivariateStdGaussian ρ).real (A ×ˢ B) =
       ∫ t in A, ∫ s in B, bivariateStdGaussianPDFReal ρ t s := by
   have hint : Integrable (fun p : ℝ × ℝ ↦ bivariateStdGaussianPDFReal ρ p.1 p.2) volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity
       (bivariateStdGaussian_eq_withDensity_of_mem_Ioo hρ)
       (measurable_bivariateStdGaussianPDFReal_uncurry ρ).aemeasurable
       (ae_of_all _ fun p ↦ bivariateStdGaussianPDFReal_nonneg ρ p.1 p.2)
   have hmass : (bivariateStdGaussian ρ).real (A ×ˢ B) =
       ∫ p in A ×ˢ B, bivariateStdGaussianPDFReal ρ p.1 p.2 := by
     rw [bivariateStdGaussian_eq_withDensity_of_mem_Ioo hρ]
-    exact TauCeti.Probability.measureReal_withDensity_ofReal
-      (ae_of_all _ fun p ↦ bivariateStdGaussianPDFReal_nonneg ρ p.1 p.2) (hA.prod hB)
-      hint.aemeasurable.restrict
+    exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ fun p ↦ bivariateStdGaussianPDFReal_nonneg ρ p.1 p.2)
+      (hA.prod hB).nullMeasurableSet hint.aemeasurable.restrict
   rw [hmass, Measure.volume_eq_prod, setIntegral_prod _ hint.integrableOn]
 
 /-- Double Lebesgue integral representation of `bivariateStdGaussianCdf` for `ρ ∈ (-1, 1)`. -/
@@ -578,26 +581,19 @@ private lemma hasDerivAt_bivariateStdGaussianPDFReal_left {r : ℝ} (hr : r ∈ 
     (2 * Real.pi * Real.sqrt (1 - r ^ 2))⁻¹).congr_deriv ?_
   field_simp [hpos.ne']; ring
 
-private lemma gaussianPDFReal_zero_one_le (z : ℝ) :
-    gaussianPDFReal 0 1 z ≤ (Real.sqrt (2 * Real.pi))⁻¹ := by
-  rw [gaussianPDFReal_zero_one]
-  exact mul_le_of_le_one_right (inv_nonneg.mpr (Real.sqrt_nonneg _))
-    (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (div_nonneg (sq_nonneg z) zero_le_two)))
-
 private lemma tendsto_bivariateStdGaussianPDFReal_atBot {r : ℝ} (hr : r ∈ Ioo (-1 : ℝ) 1)
     (v : ℝ) : Tendsto (fun t ↦ bivariateStdGaussianPDFReal r t v) atBot (𝓝 0) := by
-  have hpdf_bot : Tendsto (gaussianPDFReal 0 1) atBot (𝓝 0) := by
-    have h := Tendsto.mul (tendsto_inv_atBot_zero (𝕜 := ℝ))
-      (tendsto_mul_gaussianPDFReal_zero_one_cocompact.mono_left atBot_le_cocompact)
-    rw [zero_mul] at h
-    exact h.congr' ((eventually_lt_atBot 0).mono fun x hx ↦ inv_mul_cancel_left₀ hx.ne _)
+  have hpdf_bot : Tendsto (gaussianPDFReal 0 1) atBot (𝓝 0) :=
+    (tendsto_gaussianPDFReal_cocompact 0 1).mono_left atBot_le_cocompact
   have hlim := hpdf_bot.mul_const ((Real.sqrt (2 * Real.pi))⁻¹ / Real.sqrt (1 - r ^ 2))
   rw [zero_mul] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
     (fun t ↦ bivariateStdGaussianPDFReal_nonneg r t v) fun t ↦ ?_
   rw [bivariateStdGaussianPDFReal_eq_mul_gaussianPDFReal hr t v, mul_div_assoc]
   exact mul_le_mul_of_nonneg_left
-    (div_le_div_of_nonneg_right (gaussianPDFReal_zero_one_le _) (Real.sqrt_nonneg _))
+    (div_le_div_of_nonneg_right
+      ((gaussianPDFReal_le 0 1 _).trans_eq (by simp only [NNReal.coe_one, mul_one]))
+      (Real.sqrt_nonneg _))
     (gaussianPDFReal_nonneg 0 1 t)
 
 /-- **Plackett's identity** (1954): for `ρ ∈ (-1, 1)`, `∂/∂ρ Φ₂(ρ, u, v) = φ₂(ρ, u, v)`. -/
@@ -642,8 +638,10 @@ theorem hasDerivAt_bivariateStdGaussianCdf_corr {ρ : ℝ} (hρ : ρ ∈ Set.Ioo
       rw [abs_mul, abs_mul, abs_div, abs_of_nonneg (gaussianPDFReal_nonneg 0 1 t),
         abs_of_nonneg (gaussianPDFReal_nonneg 0 1 _),
         abs_of_nonneg (pow_nonneg (Real.sqrt_nonneg _) 3)]
-      exact (mul_le_mul (mul_le_mul_of_nonneg_left (gaussianPDFReal_zero_one_le _)
-          (gaussianPDFReal_nonneg 0 1 t))
+      have hpdf_le : gaussianPDFReal 0 1 ((v - r * t) / Real.sqrt (1 - r ^ 2)) ≤
+          (Real.sqrt (2 * Real.pi))⁻¹ := by
+        simpa only [NNReal.coe_one, mul_one] using gaussianPDFReal_le 0 1 _
+      exact (mul_le_mul (mul_le_mul_of_nonneg_left hpdf_le (gaussianPDFReal_nonneg 0 1 t))
           (div_le_div₀ (add_nonneg (abs_nonneg v) (abs_nonneg t)) hlin
             (pow_pos (Real.sqrt_pos.mpr hc_pos) 3) hden_le)
           (div_nonneg (abs_nonneg _) (pow_nonneg (Real.sqrt_nonneg _) 3))

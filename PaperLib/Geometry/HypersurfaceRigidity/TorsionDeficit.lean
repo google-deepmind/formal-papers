@@ -462,8 +462,9 @@ theorem IsHypersurfaceDiffeo.bijOn {k : WithTop ℕ∞} {S₁ S₂ : Set Euc[n +
 theorem IsHypersurfaceDiffeo.nonempty_homeomorph {k : WithTop ℕ∞} {S₁ S₂ : Set Euc[n + 1]}
     {F : Euc[n + 1] → Euc[n + 1]} (h : IsHypersurfaceDiffeo k S₁ S₂ F) : Nonempty (S₁ ≃ₜ S₂) := by
   rcases h with ⟨_, _, G, _, hS₁, _, hS₂, hFcd, hGcd, hF, hG, hl, hr⟩
-  exact ⟨⟨⟨fun x ↦ ⟨F x.1, hF x.2⟩, fun y ↦ ⟨G y.1, hG y.2⟩, fun x ↦ Subtype.ext (hl x.2),
-    fun y ↦ Subtype.ext (hr y.2)⟩, (hFcd.continuousOn.mono hS₁).domRestrict.subtype_mk _,
+  exact ⟨⟨⟨fun x ↦ ⟨F x.val, hF x.property⟩, fun y ↦ ⟨G y.val, hG y.property⟩, fun x ↦ Subtype.ext
+      (hl x.property),
+    fun y ↦ Subtype.ext (hr y.property)⟩, (hFcd.continuousOn.mono hS₁).domRestrict.subtype_mk _,
     (hGcd.continuousOn.mono hS₂).domRestrict.subtype_mk _⟩⟩
 end HypersurfaceDiffeo
 

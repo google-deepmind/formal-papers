@@ -34,6 +34,11 @@ diagonal sum $\sum_{l=0}^n (-1)^l B_{n-l}^{(-l)} = 0$ ($n \ge 1$).
   `Bernoulli.cast_negPolyBernoulliC`, `Bernoulli.sum_alternating_negPolyBernoulli`,
   `Bernoulli.sum_alternating_intPolyBernoulli_neg_natCast`: integer-valued lifts in $\mathbb{Z}$ and
   the Arakawa–Kaneko alternating diagonal sum.
+
+## References
+
+* Peter J. Cameron, C. A. Glass, Kamilla Rekvényi, R. U. Schumacher, *Acyclic orientations and
+  poly-Bernoulli numbers*, arXiv:1412.3685 (2014) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

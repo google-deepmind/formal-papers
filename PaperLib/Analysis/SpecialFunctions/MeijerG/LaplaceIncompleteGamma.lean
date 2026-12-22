@@ -9,7 +9,14 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Laplace Transform of Power-Weighted Lower Incomplete Gamma via Meijer $G$
@@ -39,6 +46,12 @@ closed-form Frullani evaluation at $\alpha = 1$.
   for $\alpha, z > 0$.
 * `Real.meijerG_two_two_one_one`: closed-form Frullani evaluation
   $G^{1,2}_{2,2}(z \mid 1, 1 ; 1, 0) = \log(1 + z)$ for $z > 0$.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci, *On
+  the Impacts of Phase Shifting Design and Eavesdropping Uncertainty on Secrecy Metrics of
+  RIS-aided Systems*, arXiv:2202.05979 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

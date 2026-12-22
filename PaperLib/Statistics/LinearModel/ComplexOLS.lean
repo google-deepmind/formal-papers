@@ -58,6 +58,12 @@ everywhere defined, while positive definiteness and determinant invertibility of
 - `ProbabilityTheory.complexOls_fin_three_two_full_rank_witness`,
   `ProbabilityTheory.complexOls_fin_two_rank_deficient_nonunique`: concrete full-rank and
   rank-deficient witnesses.
+
+## References
+
+* Ahmad Naghavi, Mohammad Sadegh Fazel, Mojtaba Beheshti, Ehsan Yazdian, *Super-resolving
+  multiple scatterers detection in SAR Tomography assisted by correlation information*,
+  arXiv:2203.15745 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

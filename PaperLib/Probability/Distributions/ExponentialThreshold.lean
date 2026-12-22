@@ -64,6 +64,12 @@ involving independent exponential random variables:
   `ProbabilityTheory.measureReal_mul_lt_proportional_Ioi`,
   `ProbabilityTheory.exists_exponentialThreshold_witness`,
   `ProbabilityTheory.exponentialThreshold_nonpos_intercept_sharpness`.
+
+## References
+
+* Sapna Thapar, Insha Amin, Deepak Mishra, Ravikant Saini, *Secrecy Outage Probability Analysis
+  for Downlink NOMA with Imperfect SIC at Untrusted Users*, arXiv:2308.08811 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

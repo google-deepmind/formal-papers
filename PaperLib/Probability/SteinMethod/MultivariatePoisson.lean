@@ -71,6 +71,11 @@ total-variation distance is `tvDist μ ν / 2`. All main inequalities are stated
   `ProbabilityTheory.tvDist_map_sum_pi_poissonMeasure_le_two_mul_sum_sq`,
   `ProbabilityTheory.tvDist_map_sum_pi_poissonMeasure_div_two_le_sum_sq`,
   `ProbabilityTheory.exists_fin_two_multivariateLeCam_pos_and_lt_sum_sq`.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,22 +316,22 @@ theorem tvDist_map_finset_sum_le_of_iIndepFun {X : J → Ω → E} {Y : J → Ω
   have hsum_meas : Measurable (fun v : s → E ↦ ∑ j : s, v j) :=
     Finset.measurable_sum Finset.univ fun j _ ↦ measurable_pi_apply j
   have hP_law : P.map (fun ω ↦ ∑ j ∈ s, X j ω) =
-      (Measure.pi fun j : s ↦ P.map (X j.1)).map (fun v : s → E ↦ ∑ j : s, v j) := by
+      (Measure.pi fun j : s ↦ P.map (X j.val)).map (fun v : s → E ↦ ∑ j : s, v j) := by
     rw [← (hX_ind.precomp Subtype.val_injective).map_fun_eq_pi_map fun j : s ↦
-        (hX j.1 j.2).aemeasurable,
-      Measure.map_map hsum_meas (measurable_pi_iff.mpr fun j ↦ hX j.1 j.2)]
+        (hX j.val j.property).aemeasurable,
+      Measure.map_map hsum_meas (measurable_pi_iff.mpr fun j ↦ hX j.val j.property)]
     congr 1; funext ω; exact (Finset.sum_attach s fun j ↦ X j ω).symm
   have hQ_law : Q.map (fun ω' ↦ ∑ j ∈ s, Y j ω') =
-      (Measure.pi fun j : s ↦ Q.map (Y j.1)).map (fun v : s → E ↦ ∑ j : s, v j) := by
+      (Measure.pi fun j : s ↦ Q.map (Y j.val)).map (fun v : s → E ↦ ∑ j : s, v j) := by
     rw [← (hY_ind.precomp Subtype.val_injective).map_fun_eq_pi_map fun j : s ↦
-        (hY j.1 j.2).aemeasurable,
-      Measure.map_map hsum_meas (measurable_pi_iff.mpr fun j ↦ hY j.1 j.2)]
+        (hY j.val j.property).aemeasurable,
+      Measure.map_map hsum_meas (measurable_pi_iff.mpr fun j ↦ hY j.val j.property)]
     congr 1; funext ω'; exact (Finset.sum_attach s fun j ↦ Y j ω').symm
   calc tvDist (P.map fun ω ↦ ∑ j ∈ s, X j ω) (Q.map fun ω' ↦ ∑ j ∈ s, Y j ω')
-      ≤ tvDist (Measure.pi fun j : s ↦ P.map (X j.1))
-          (Measure.pi fun j : s ↦ Q.map (Y j.1)) := by
+      ≤ tvDist (Measure.pi fun j : s ↦ P.map (X j.val))
+          (Measure.pi fun j : s ↦ Q.map (Y j.val)) := by
         rw [hP_law, hQ_law]; exact tvDist_map_le_aux hsum_meas _ _
-    _ ≤ ∑ j : s, tvDist (P.map (X j.1)) (Q.map (Y j.1)) := tvDist_pi_le _ _
+    _ ≤ ∑ j : s, tvDist (P.map (X j.val)) (Q.map (Y j.val)) := tvDist_pi_le _ _
     _ = ∑ j ∈ s, tvDist (P.map (X j)) (Q.map (Y j)) :=
         Finset.sum_attach s fun j ↦ tvDist (P.map (X j)) (Q.map (Y j))
 
@@ -393,8 +398,8 @@ theorem tvDist_map_pi_le_sum_prefix :
     ∀ {m : ℕ} (X : Fin m → Ω → E), (∀ i, Measurable (X i)) →
     tvDist (P.map fun ω i ↦ X i ω) (Measure.pi fun i ↦ P.map (X i)) ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.1 ω, X i ω))
-          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.1 ω).prod (P.map (X i)))
+        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.val ω, X i ω))
+          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.val ω).prod (P.map (X i)))
   | 0, X, _ => by
       have h : (P.map fun ω i ↦ X i ω) = Measure.pi fun i ↦ P.map (X i) := by
         rw [Measure.pi_of_empty,
@@ -423,22 +428,22 @@ theorem tvDist_map_pi_le_sum_prefix :
         exact Measure.prod_swap
       let eqLast : Fin m ≃ {j : Fin (m + 1) // j < Fin.last m} :=
         { toFun := fun j ↦ ⟨j.castSucc, Fin.castSucc_lt_last j⟩
-          invFun := fun j ↦ ⟨j.1.1, j.2⟩
+          invFun := fun j ↦ ⟨j.val.val, j.property⟩
           left_inv := fun _ ↦ by ext; rfl
           right_inv := fun _ ↦ by ext; rfl }
       let eqCast (k : Fin m) : {j : Fin m // j < k} ≃ {j : Fin (m + 1) // j < k.castSucc} :=
-        { toFun := fun j ↦ ⟨j.1.castSucc, Fin.castSucc_lt_castSucc_iff.mpr j.2⟩
-          invFun := fun j ↦ ⟨⟨j.1.1, lt_trans j.2 k.isLt⟩, j.2⟩
+        { toFun := fun j ↦ ⟨j.val.castSucc, Fin.castSucc_lt_castSucc_iff.mpr j.property⟩
+          invFun := fun j ↦ ⟨⟨j.val.val, lt_trans j.property k.isLt⟩, j.property⟩
           left_inv := fun _ ↦ by ext; rfl
           right_inv := fun _ ↦ by ext; rfl }
-      have hlast_eq := tvDist_map_pair_piCongr (P := P) eqLast (fun j ↦ X j.1) (X (Fin.last m))
-        (fun j ↦ hX j.1) (hX (Fin.last m))
-      have hcast_eq (k : Fin m) := tvDist_map_pair_piCongr (P := P) (eqCast k) (fun j ↦ X j.1)
-        (X k.castSucc) (fun j ↦ hX j.1) (hX k.castSucc)
+      have hlast_eq := tvDist_map_pair_piCongr (P := P) eqLast (fun j ↦ X j.val) (X (Fin.last m))
+        (fun j ↦ hX j.val) (hX (Fin.last m))
+      have hcast_eq (k : Fin m) := tvDist_map_pair_piCongr (P := P) (eqCast k) (fun j ↦ X j.val)
+        (X k.castSucc) (fun j ↦ hX j.val) (hX k.castSucc)
       have hih := tvDist_map_pi_le_sum_prefix (fun j : Fin m ↦ X j.castSucc) (fun j ↦ hX j.castSucc)
       let term (i : Fin (m + 1)) : ℝ :=
-        tvDist (P.map fun ω ↦ (fun j : {j : Fin (m + 1) // j < i} ↦ X j.1 ω, X i ω))
-          ((P.map fun ω (j : {j : Fin (m + 1) // j < i}) ↦ X j.1 ω).prod (P.map (X i)))
+        tvDist (P.map fun ω ↦ (fun j : {j : Fin (m + 1) // j < i} ↦ X j.val ω, X i ω))
+          ((P.map fun ω (j : {j : Fin (m + 1) // j < i}) ↦ X j.val ω).prod (P.map (X i)))
       calc tvDist (P.map fun ω i ↦ X i ω) (Measure.pi fun i ↦ P.map (X i))
           = tvDist ((P.map fun ω i ↦ X i ω).map e) ((Measure.pi fun i ↦ P.map (X i)).map e) :=
             (tvDist_map_eq_of_measurableEquiv_aux e _ _).symm
@@ -462,8 +467,8 @@ theorem tvDist_map_pi_div_two_le_sum_prefix {m : ℕ} (X : Fin m → Ω → E)
     (hX : ∀ i, Measurable (X i)) :
     tvDist (P.map fun ω i ↦ X i ω) (Measure.pi fun i ↦ P.map (X i)) / 2 ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.1 ω, X i ω))
-          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.1 ω).prod (P.map (X i))) / 2 := by
+        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.val ω, X i ω))
+          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.val ω).prod (P.map (X i))) / 2 := by
   have h := tvDist_map_pi_le_sum_prefix (P := P) X hX; rw [← Finset.sum_div]; linarith
 
 /-- **Suffix sequential decorrelation telescoping inequality**: total-variation distance between
@@ -473,8 +478,8 @@ current-to-suffix decorrelation terms
 theorem tvDist_map_pi_le_sum_suffix {m : ℕ} (X : Fin m → Ω → E) (hX : ∀ i, Measurable (X i)) :
     tvDist (P.map fun ω i ↦ X i ω) (Measure.pi fun i ↦ P.map (X i)) ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.1 ω))
-          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.1 ω)) := by
+        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.val ω))
+          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.val ω)) := by
   let Y : Fin m → Ω → E := fun i ↦ X i.rev
   have hY : ∀ i, Measurable (Y i) := fun i ↦ hX i.rev
   let eRev : (Fin m → E) ≃ᵐ (Fin m → E) :=
@@ -486,24 +491,24 @@ theorem tvDist_map_pi_le_sum_suffix {m : ℕ} (X : Fin m → Ω → E) (hX : ∀
   have hpi : (Measure.pi fun i ↦ P.map (Y i)).map eRev = Measure.pi fun i ↦ P.map (X i) :=
     (measurePreserving_piCongrLeft (fun i : Fin m ↦ P.map (X i)) Fin.revPerm).map_eq
   let eqRev (k : Fin m) : {j : Fin m // j < k} ≃ {j : Fin m // k.rev < j} :=
-    { toFun := fun j ↦ ⟨j.1.rev, Fin.rev_lt_rev.mpr j.2⟩
-      invFun := fun j ↦ ⟨j.1.rev, by simpa using Fin.rev_lt_rev.mpr j.2⟩
+    { toFun := fun j ↦ ⟨j.val.rev, Fin.rev_lt_rev.mpr j.property⟩
+      invFun := fun j ↦ ⟨j.val.rev, by simpa using Fin.rev_lt_rev.mpr j.property⟩
       left_inv := fun _ ↦ by ext; simp
       right_inv := fun _ ↦ by ext; simp }
   let sufTerm (i : Fin m) : ℝ :=
-    tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.1 ω))
-      ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.1 ω))
+    tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.val ω))
+      ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.val ω))
   have hterm (k : Fin m) :
-      tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < k} ↦ Y j.1 ω, Y k ω))
-        ((P.map fun ω (j : {j : Fin m // j < k}) ↦ Y j.1 ω).prod (P.map (Y k))) =
+      tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < k} ↦ Y j.val ω, Y k ω))
+        ((P.map fun ω (j : {j : Fin m // j < k}) ↦ Y j.val ω).prod (P.map (Y k))) =
       sufTerm k.rev := by
-    have hcongr := tvDist_map_pair_piCongr (P := P) (eqRev k) (fun j ↦ X j.1) (X k.rev)
-      (fun j ↦ hX j.1) (hX k.rev)
-    change tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < k} ↦ Y j.1 ω, Y k ω))
-        ((P.map fun ω (j : {j : Fin m // j < k}) ↦ Y j.1 ω).prod (P.map (Y k))) = _ at hcongr
+    have hcongr := tvDist_map_pair_piCongr (P := P) (eqRev k) (fun j ↦ X j.val) (X k.rev)
+      (fun j ↦ hX j.val) (hX k.rev)
+    change tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < k} ↦ Y j.val ω, Y k ω))
+        ((P.map fun ω (j : {j : Fin m // j < k}) ↦ Y j.val ω).prod (P.map (Y k))) = _ at hcongr
     rw [hcongr, ← tvDist_map_eq_of_measurableEquiv_aux MeasurableEquiv.prodComm]
-    have hsuf_meas : Measurable (fun ω (j : {j : Fin m // k.rev < j}) ↦ X j.1 ω) :=
-      measurable_pi_iff.mpr fun j ↦ hX j.1
+    have hsuf_meas : Measurable (fun ω (j : {j : Fin m // k.rev < j}) ↦ X j.val ω) :=
+      measurable_pi_iff.mpr fun j ↦ hX j.val
     congr 1
     · rw [Measure.map_map MeasurableEquiv.prodComm.measurable (hsuf_meas.prodMk (hX k.rev))]; rfl
     · exact Measure.prod_swap
@@ -513,8 +518,8 @@ theorem tvDist_map_pi_le_sum_suffix {m : ℕ} (X : Fin m → Ω → E) (hX : ∀
     _ = tvDist (P.map fun ω i ↦ Y i ω) (Measure.pi fun i ↦ P.map (Y i)) :=
         tvDist_map_eq_of_measurableEquiv_aux eRev _ _
     _ ≤ ∑ k : Fin m,
-          tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < k} ↦ Y j.1 ω, Y k ω))
-            ((P.map fun ω (j : {j : Fin m // j < k}) ↦ Y j.1 ω).prod (P.map (Y k))) :=
+          tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < k} ↦ Y j.val ω, Y k ω))
+            ((P.map fun ω (j : {j : Fin m // j < k}) ↦ Y j.val ω).prod (P.map (Y k))) :=
         tvDist_map_pi_le_sum_prefix Y hY
     _ = ∑ k : Fin m, sufTerm k.rev := Finset.sum_congr rfl fun k _ ↦ hterm k
     _ = ∑ i : Fin m, sufTerm i := Equiv.sum_comp Fin.revPerm sufTerm
@@ -524,8 +529,8 @@ theorem tvDist_map_pi_div_two_le_sum_suffix {m : ℕ} (X : Fin m → Ω → E)
     (hX : ∀ i, Measurable (X i)) :
     tvDist (P.map fun ω i ↦ X i ω) (Measure.pi fun i ↦ P.map (X i)) / 2 ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.1 ω))
-          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.1 ω)) / 2 := by
+        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.val ω))
+          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.val ω)) / 2 := by
   have h := tvDist_map_pi_le_sum_suffix (P := P) X hX; rw [← Finset.sum_div]; linarith
 
 /-- Prefix sequential decorrelation bound for sums `∑ i, X i` in an additive commutative monoid. -/
@@ -534,8 +539,8 @@ theorem tvDist_map_sum_pi_le_sum_prefix [AddCommMonoid E] [MeasurableAdd₂ E] {
     tvDist (P.map fun ω ↦ ∑ i : Fin m, X i ω)
         ((Measure.pi fun i ↦ P.map (X i)).map fun v ↦ ∑ i : Fin m, v i) ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.1 ω, X i ω))
-          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.1 ω).prod (P.map (X i))) := by
+        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.val ω, X i ω))
+          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.val ω).prod (P.map (X i))) := by
   have hsum : Measurable (fun v : Fin m → E ↦ ∑ i : Fin m, v i) :=
     Finset.measurable_sum Finset.univ fun i _ ↦ measurable_pi_apply i
   have hmap : (P.map fun ω i ↦ X i ω).map (fun v ↦ ∑ i : Fin m, v i) =
@@ -548,8 +553,8 @@ theorem tvDist_map_sum_pi_div_two_le_sum_prefix [AddCommMonoid E] [MeasurableAdd
     tvDist (P.map fun ω ↦ ∑ i : Fin m, X i ω)
         ((Measure.pi fun i ↦ P.map (X i)).map fun v ↦ ∑ i : Fin m, v i) / 2 ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.1 ω, X i ω))
-          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.1 ω).prod (P.map (X i))) / 2 := by
+        tvDist (P.map fun ω ↦ (fun j : {j : Fin m // j < i} ↦ X j.val ω, X i ω))
+          ((P.map fun ω (j : {j : Fin m // j < i}) ↦ X j.val ω).prod (P.map (X i))) / 2 := by
   have h := tvDist_map_sum_pi_le_sum_prefix (P := P) X hX; rw [← Finset.sum_div]; linarith
 
 /-- Suffix sequential decorrelation bound for sums `∑ i, X i` in an additive commutative monoid. -/
@@ -558,8 +563,8 @@ theorem tvDist_map_sum_pi_le_sum_suffix [AddCommMonoid E] [MeasurableAdd₂ E] {
     tvDist (P.map fun ω ↦ ∑ i : Fin m, X i ω)
         ((Measure.pi fun i ↦ P.map (X i)).map fun v ↦ ∑ i : Fin m, v i) ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.1 ω))
-          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.1 ω)) := by
+        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.val ω))
+          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.val ω)) := by
   have hsum : Measurable (fun v : Fin m → E ↦ ∑ i : Fin m, v i) :=
     Finset.measurable_sum Finset.univ fun i _ ↦ measurable_pi_apply i
   have hmap : (P.map fun ω i ↦ X i ω).map (fun v ↦ ∑ i : Fin m, v i) =
@@ -572,8 +577,8 @@ theorem tvDist_map_sum_pi_div_two_le_sum_suffix [AddCommMonoid E] [MeasurableAdd
     tvDist (P.map fun ω ↦ ∑ i : Fin m, X i ω)
         ((Measure.pi fun i ↦ P.map (X i)).map fun v ↦ ∑ i : Fin m, v i) / 2 ≤
       ∑ i : Fin m,
-        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.1 ω))
-          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.1 ω)) / 2 := by
+        tvDist (P.map fun ω ↦ (X i ω, fun j : {j : Fin m // i < j} ↦ X j.val ω))
+          ((P.map (X i)).prod (P.map fun ω (j : {j : Fin m // i < j}) ↦ X j.val ω)) / 2 := by
   have h := tvDist_map_sum_pi_le_sum_suffix (P := P) X hX; rw [← Finset.sum_div]; linarith
 
 end SequentialDecorrelation
@@ -893,11 +898,11 @@ theorem tvDist_map_pi_poissonMeasure_eq_of_ae_sum_le_one {X : Ω → (ι → ℕ
   have hset_mono (τ₁ τ₂ : Measure (ι → ℕ)) [IsFiniteMeasure τ₂] (B : Set (ι → ℕ))
       (hB : ∀ v ∈ B, τ₁ {v} ≤ τ₂ {v}) : τ₁.real B ≤ τ₂.real B := by
     refine ENNReal.toReal_mono (measure_ne_top τ₂ B) ?_
-    have htsum (τ : Measure (ι → ℕ)) : τ B = ∑' v : B, τ {v.1} := by
-      conv_lhs => rw [show B = ⋃ v : B, ({v.1} : Set (ι → ℕ)) by ext x; simp]
+    have htsum (τ : Measure (ι → ℕ)) : τ B = ∑' v : B, τ {v.val} := by
+      conv_lhs => rw [show B = ⋃ v : B, ({v.val} : Set (ι → ℕ)) by ext x; simp]
       exact measure_iUnion (fun _ _ hxy ↦ Set.disjoint_singleton.mpr (Subtype.coe_ne_coe.mpr hxy))
         fun _ ↦ measurableSet_singleton _
-    rw [htsum τ₁, htsum τ₂]; exact tsum_le_tsum (fun v : B ↦ hB v.1 v.2)
+    rw [htsum τ₁, htsum τ₂]; exact tsum_le_tsum (fun v : B ↦ hB v.val v.property)
   have hupper : tvDist μ ν ≤ 2 * (q_tot * (1 - Real.exp (-q_tot))) := by
     have hetv : etvDist μ ν ≤ 2 * ENNReal.ofReal (q_tot * (1 - Real.exp (-q_tot))) := by
       refine (etvDist_le_two_mul_iff (by simp)).mpr fun A hA ↦ ?_

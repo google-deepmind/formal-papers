@@ -862,8 +862,9 @@ theorem memLp_causalLinearProcess_of_eLpNorm_le (hp : 1 ≤ p) (hM : M ≠ ⊤)
     (hh : Summable (fun k : ℕ ↦ |h k|)) (hmeas : ∀ t : ℤ, AEStronglyMeasurable (ε t) μ)
     (hbound : ∀ t : ℤ, eLpNorm (ε t) p μ ≤ M) (n : ℤ) :
     MemLp (causalLinearProcess h ε n) p μ :=
-  lt_of_le_of_lt (eLpNorm_causalLinearProcess_le hp hh hmeas hbound n)
-    (ENNReal.mul_lt_top (tsum_ofReal_abs_ne_top hh).lt_top hM.lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
+    (lt_of_le_of_lt (eLpNorm_causalLinearProcess_le hp hh hmeas hbound n)
+      (ENNReal.mul_lt_top (tsum_ofReal_abs_ne_top hh).lt_top hM.lt_top))
 
 /-- Almost-sure exact ARMA equation for uniformly $L^p$-bounded innovations ($1 \le p \le \infty$)
 and an absolutely summable rational transfer filter $D(X) / C(X)$. -/
@@ -934,7 +935,7 @@ theorem armaTransferCoeff_arma11_eq_stateSpaceMarkov (a b : ℝ) (k : ℕ) :
       (1 - Polynomial.C r * Polynomial.X).coeff 1 = -r ∧
       (∀ j : ℕ, 2 ≤ j → (1 - Polynomial.C r * Polynomial.X).coeff j = 0) := fun r ↦
     ⟨by simp, by simp [Polynomial.coeff_one], fun j hj ↦ by
-      simp [Polynomial.coeff_one, Polynomial.coeff_X, show j ≠ 0 by omega, show 1 ≠ j by omega]⟩
+      simp [Polynomial.coeff_one, Polynomial.coeff_X, show j ≠ 0 by omega, show j ≠ 1 by omega]⟩
   obtain ⟨hC0, hC1, hCge2⟩ := hcoeff a
   obtain ⟨hD0, hD1, hDge2⟩ := hcoeff b
   have hmarkov : ∀ m : ℕ,

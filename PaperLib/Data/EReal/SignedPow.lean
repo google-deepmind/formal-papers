@@ -62,6 +62,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
 * [B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*][davey_priestley] (2002),
   Cambridge University Press, 2nd ed., Ch. 2, `doi:10.1017/cbo9780511809088`,
   ISBN `0-521-78451-4`, MR1902334.
+* Leandro Lyra Braga Dognini, Constantino Tsallis, *Generalized Algebra Grounded on Nonadditive
+  Entropies*, arXiv:2508.13324 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

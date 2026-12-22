@@ -67,6 +67,11 @@ This module develops index transformations and algebraic power-series closure pr
   `TauCeti.IsAutomatic.exists_units_mk_inv_card`,
   `TauCeti.IsAutomatic.exists_units_mk_inv_char`: characteristic-`p` Christol equivalence, Cauchy
   convolution closure, and unit reciprocal closure over finite fields.
+
+## References
+
+* Zhi-Xiong Wen, Wen Wu, Jie-Meng Zhang, *On the regular sum-free sets*, arXiv:1405.6493 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -384,7 +389,7 @@ theorem IsAutomatic.comp_mul_add (ha : IsAutomatic k a) (m c : ℕ) :
       omega
     · exact isAutomatic_one_comp_mul_add ha m c
     · have := ha.finite_kernel.to_subtype
-      let F : kernel k a × Fin (m + c) → ℕ → Δ := fun p n ↦ p.1.1 (m * n + p.2.1)
+      let F : kernel k a × Fin (m + c) → ℕ → Δ := fun p n ↦ p.1.val (m * n + p.2.val)
       refine isAutomatic_of_finite_kernel hk ((Set.finite_range F).subset ?_)
       intro g hg
       obtain ⟨b, hb, j, hj, rfl⟩ := kernel_comp_mul_add_subset hm c a hg

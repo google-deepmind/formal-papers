@@ -11,10 +11,9 @@ public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.Sard.Meagre
+import TauCeti.Geometry.Manifold.Sard.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
@@ -76,6 +75,11 @@ pseudo-Riemannian manifolds:
 * `hasSpacelikeClosedPseudoGeodesic_of_compactLieGroup`
 * `hasTimelikeClosedPseudoGeodesic_of_compactLieGroup`
 * `hasClosedPseudoGeodesic_of_compactLieGroup`
+
+## References
+
+* Souheib Allout, Abderrahmane Belkacem, Abdelghani Zeghib, *On closed geodesics in Lorentz
+  manifolds*, arXiv:2307.16810 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,7 +239,7 @@ private theorem exists_isMaxOn_continuous_apply_self [CompactSpace M]
     ∃ p₀ : M, ∀ y : M, g y (X y) (X y) ≤ g p₀ (X p₀) (X p₀) := by
   have hcont : Continuous (fun y : M ↦ g y (X y) (X y)) :=
     continuous_iff_continuousAt.mpr fun y ↦
-      (g.mdifferentiableAt_apply (hX.mdifferentiable (by simp) y)
+      (g.mdifferentiableAt_apply (by simp) (hX.mdifferentiable (by simp) y)
         (hX.mdifferentiable (by simp) y)).continuousAt
   obtain ⟨p₀, -, hmax⟩ := isCompact_univ.exists_isMaxOn ⟨p, mem_univ p⟩ hcont.continuousOn
   exact ⟨p₀, fun y ↦ hmax (mem_univ y)⟩
@@ -245,7 +249,7 @@ private theorem exists_isMinOn_continuous_apply_self [CompactSpace M]
     ∃ p₀ : M, ∀ y : M, g p₀ (X p₀) (X p₀) ≤ g y (X y) (X y) := by
   have hcont : Continuous (fun y : M ↦ g y (X y) (X y)) :=
     continuous_iff_continuousAt.mpr fun y ↦
-      (g.mdifferentiableAt_apply (hX.mdifferentiable (by simp) y)
+      (g.mdifferentiableAt_apply (by simp) (hX.mdifferentiable (by simp) y)
         (hX.mdifferentiable (by simp) y)).continuousAt
   obtain ⟨p₀, -, hmin⟩ := isCompact_univ.exists_isMinOn ⟨p, mem_univ p⟩ hcont.continuousOn
   exact ⟨p₀, fun y ↦ hmin (mem_univ y)⟩
@@ -552,13 +556,13 @@ theorem isPseudoGeodesicCurve_of_critical_isometricFlow [T2Space M] [I.Boundaryl
     (hψ : ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ ψ p.1 p.2))
     (h0 : ψ 0 = 1) (hadd : ∀ s t : ℝ, ψ (s + t) = ψ s * ψ t) {p₀ : M}
     (hcrit : mvfderiv I (fun y : M ↦ g y (flowGenerator ψ y) (flowGenerator ψ y)) p₀ = 0) :
-    g.IsPseudoGeodesicCurve (fun t : ℝ ↦ ψ t p₀) := by
+    g.leviCivitaConnection.IsGeodesicOn (fun t : ℝ ↦ ψ t p₀) univ := by
   set X : Π y : M, TangentSpace I y := flowGenerator ψ
   set f : M → ℝ := fun y ↦ g y (X y) (X y)
   have hX_kill : g.IsPseudoKillingField X := g.isPseudoKillingField_of_isometricFlow ψ hψ h0
   have hX_sm : CMDiff ∞ (T% X) := hX_kill.1
   have hf_md : ∀ y : M, MDiffAt f y := fun y ↦
-    g.mdifferentiableAt_apply (hX_sm.mdifferentiable (by simp) y)
+    g.mdifferentiableAt_apply (by simp) (hX_sm.mdifferentiable (by simp) y)
       (hX_sm.mdifferentiable (by simp) y)
   -- Each `ψ t` preserves `X` (flow commutativity) and hence preserves `f`.
   have hX_inv : ∀ (t : ℝ) (y : M), mfderiv I I (ψ t) y (X y) = X (ψ t y) := fun t y ↦ by
@@ -604,8 +608,8 @@ theorem isPseudoGeodesicCurve_of_critical_isometricFlow [T2Space M] [I.Boundaryl
         (mfderiv I 𝓘(ℝ) f p₀ w : ℝ)
       exact h1.symm
     rw [h2, hcrit, zero_apply, zero_apply]
-  -- Apply `g.isPseudoGeodesicCurve_iff`: smoothness + vanishing covariant acceleration.
-  rw [g.isPseudoGeodesicCurve_iff]
+  -- Apply `CovariantDerivative.isGeodesicOn_univ_iff`: smoothness + vanishing acceleration.
+  rw [CovariantDerivative.isGeodesicOn_univ_iff]
   refine ⟨((hψ.comp (contMDiff_id.prodMk contMDiff_const)).of_le (by simp)), fun t ↦ ?_⟩
   let γ : ℝ → M := fun s ↦ ψ s p₀
   have hγ_vel : ∀ s : ℝ, curveVelocity I γ s = X (γ s) := fun s ↦
@@ -646,7 +650,7 @@ theorem hasSpacelikeClosedPseudoGeodesic_of_periodicFlow
   obtain ⟨p, hp⟩ := hsp
   obtain ⟨p₀, hp₀_max⟩ := g.exists_isMaxOn_continuous_apply_self hX.1 p
   have hf_md : MDiffAt (fun y : M ↦ g y (X y) (X y)) p₀ :=
-    g.mdifferentiableAt_apply (hX.1.mdifferentiable (by simp) p₀)
+    g.mdifferentiableAt_apply (by simp) (hX.1.mdifferentiable (by simp) p₀)
       (hX.1.mdifferentiable (by simp) p₀)
   have hcrit : mvfderiv I (fun y : M ↦ g y (X y) (X y)) p₀ = 0 :=
     mvfderiv_eq_zero_of_isLocalExtr hf_md (Or.inr (Filter.Eventually.of_forall hp₀_max))
@@ -660,7 +664,7 @@ theorem hasSpacelikeClosedPseudoGeodesic_of_periodicFlow
     fun t ↦ congrArg (fun Φ : g.PseudoIsom ↦ Φ p₀) (hper t)
   refine ⟨fun t : ℝ ↦ ψ t p₀, ⟨T, hT, hgeo, hper_γ, hv_ne⟩, ?_⟩
   rw [isSpacelikeAt_iff, g.apply_at_flow_zero ψ h0 p₀]
-  exact hp₀_pos
+  exact Or.inl hp₀_pos
 
 /-- **Timelike closed geodesic from a periodic isometric flow**: if `ψ` is a smooth `T`-periodic
 isometric flow on compact `(M, g)` whose Killing generator `flowGenerator ψ` is timelike at some
@@ -676,7 +680,7 @@ theorem hasTimelikeClosedPseudoGeodesic_of_periodicFlow
   obtain ⟨p, hp⟩ := hti
   obtain ⟨p₀, hp₀_min⟩ := g.exists_isMinOn_continuous_apply_self hX.1 p
   have hf_md : MDiffAt (fun y : M ↦ g y (X y) (X y)) p₀ :=
-    g.mdifferentiableAt_apply (hX.1.mdifferentiable (by simp) p₀)
+    g.mdifferentiableAt_apply (by simp) (hX.1.mdifferentiable (by simp) p₀)
       (hX.1.mdifferentiable (by simp) p₀)
   have hcrit : mvfderiv I (fun y : M ↦ g y (X y) (X y)) p₀ = 0 :=
     mvfderiv_eq_zero_of_isLocalExtr hf_md (Or.inl (Filter.Eventually.of_forall hp₀_min))
@@ -716,7 +720,7 @@ theorem hasNullClosedPseudoGeodesic_of_periodicFlow
     fun t ↦ congrArg (fun Φ : g.PseudoIsom ↦ Φ p₁) (hper t)
   refine ⟨fun t : ℝ ↦ ψ t p₁, ⟨T, hT, hgeo, hper_γ, hp₁⟩, ?_⟩
   rw [isNullAt_iff, g.apply_at_flow_zero ψ h0 p₁]
-  exact hnull p₁
+  exact ⟨hnull p₁, hp₁⟩
 
 /-- **Unconditional closed geodesic from a nontrivial periodic isometric flow on compact
 `(M, g)`**. -/
@@ -862,9 +866,9 @@ private theorem exists_rat_mul_mem_of_isZLattice {V W : Type*}
   refine ⟨bℝ.equivFun.symm qℝ, m, hm_pos, hball hq_mem, ?_⟩
   rw [Module.Basis.equivFun_symm_apply, Finset.smul_sum]
   refine AddSubgroup.sum_mem Λ fun i _ ↦ ?_
-  have hbi : bℝ i = (b i : Lℤ).1 := Module.Basis.ofZLatticeBasis_apply ℝ Lℤ b i
+  have hbi : bℝ i = (b i : Lℤ).val := Module.Basis.ofZLatticeBasis_apply ℝ Lℤ b i
   rw [smul_smul, hk i, hbi, Int.cast_smul_eq_zsmul ℝ (k i)]
-  exact Λ.zsmul_mem (b i).2 (k i)
+  exact Λ.zsmul_mem (b i).property (k i)
 
 private theorem exists_periodic_approx_in_torus
     {K : Subgroup G} (hK : TauCeti.Lie.IsTorus K)
@@ -1190,18 +1194,16 @@ theorem hasTimelikeClosedPseudoGeodesic_of_precompactOneParam
     (isTorus_closedOneParameterSubgroup_of_isCompact ξ hpre)
     (fun t ↦ TauCeti.Lie.mulInvariantExp_smul_mem_closedOneParameterSubgroup (I := IG) ξ t) hti
 
-/-! ### 6. Compact Lie Group Base Case (under standard Lean axioms)-/
+/-! ### 6. Compact Lie Group Base Case (under standard Lean axioms) -/
 
+omit [I.Boundaryless] [T2Space M] [CompactSpace M] in
 /-- **Surjectivity of the orbit differential for a transitive smooth Lie group action**: if a
-Lindelöf finite-dimensional real Lie group `G` acts smoothly and transitively on a compact
-Hausdorff boundaryless manifold `M`, then for every `p₀ : M` the fundamental vector field
-evaluation `ξ ↦ ξ_M(p₀)` is surjective onto `TangentSpace I p₀`. -/
+Lindelöf finite-dimensional real Lie group `G` acts smoothly and transitively on a smooth
+finite-dimensional manifold `M`, then for every `p₀ : M` the fundamental vector field evaluation
+`ξ ↦ ξ_M(p₀)` is surjective onto `TangentSpace I p₀`. -/
 theorem surjective_fundamentalVectorField_of_transitive [IG.Boundaryless] [LindelofSpace G]
     [MulAction.IsPretransitive G M] (p₀ : M) :
     Surjective (fun ξ : GroupLieAlgebra IG G ↦ TauCeti.fundamentalVectorField I ξ p₀) := by
-  let _ : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  let _ : BaireSpace M := BaireSpace.of_t2Space_locallyCompactSpace
   let orb : G → M := fun a ↦ a • p₀
   have horb_sm : ContMDiff IG I ∞ orb := ContMDiffSMul.contMDiff_smul_const p₀
   have horb_surj : Surjective orb := fun y ↦ MulAction.exists_smul_eq G p₀ y
@@ -1252,15 +1254,11 @@ theorem surjective_fundamentalVectorField_of_transitive [IG.Boundaryless] [Linde
       refine ⟨mfderiv IG IG La 1 u, ?_⟩
       exact (hmf_pt u).trans (by rw [hu, hw])
   have hreg1 : IsRegularPoint IG I orb 1 := by
-    by_contra hnot
-    have hcrit_all : ∀ a : G, ¬ IsRegularPoint IG I orb a := fun a h ↦ hnot ((hreg_iff a).mp h)
-    have hmeagre_crit := horb_sm.isMeagre_image_criticalPoints le_rfl
-    have heq_univ : {a : G | ¬ IsRegularPoint IG I orb a} = univ := eq_univ_of_forall hcrit_all
-    rw [heq_univ, image_univ, horb_surj.range_eq] at hmeagre_crit
-    have hd : Dense (∅ : Set M) :=
-      dense_of_mem_residual (by rwa [IsMeagre, compl_univ] at hmeagre_crit)
-    obtain ⟨x, hx⟩ := hd.inter_open_nonempty univ isOpen_univ ⟨p₀, mem_univ p₀⟩
-    exact hx.2
+    have hdense : Dense {y : M | TauCeti.IsRegularValue IG I orb y} :=
+      horb_sm.dense_isRegularValue (by simp)
+    obtain ⟨y, -, hy⟩ := hdense.inter_open_nonempty univ isOpen_univ ⟨p₀, mem_univ p₀⟩
+    obtain ⟨a, ha⟩ := horb_surj y
+    exact (hreg_iff a).mp (TauCeti.IsRegularValue.isRegularPoint hy ha)
   intro v
   obtain ⟨ξ, hξ⟩ := TauCeti.isRegularPoint_iff.mp hreg1 v
   exact ⟨ξ, (TauCeti.fundamentalVectorField_apply ξ p₀).trans hξ⟩

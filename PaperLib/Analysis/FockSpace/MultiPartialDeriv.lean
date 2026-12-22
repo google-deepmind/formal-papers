@@ -35,6 +35,12 @@ product, dimension-reduction, and Cauchy–Taylor coefficient identities.
 * `Complex.multiPartialDeriv_zero_eq_factorial_mul_holomorphicTaylorCoeff`,
   `Complex.hasSum_multiPartialDeriv_zero`: identification with `Complex.holomorphicTaylorCoeff`
   and global multivariate Taylor series on `ℂᵈ`.
+
+## References
+
+* Arindam Chakraborty, *Understanding Partial PT symmetry as weighted composition conjugation in
+  Reproducing Kernel Hilbert Space :An application to non-hermitian Bose-Hubbard type
+  Hamiltonian in Fock space*, arXiv:2012.14101 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,8 @@ cubic-residue witnesses at $q = 3$, $k = 2$, proved under standard Lean axioms.
   DOI `10.1007/978-3-662-03983-0`.
 * Lawrence C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., Springer, 1997,
   DOI `10.1007/978-1-4612-1934-7`.
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +119,7 @@ theorem powerResidue_hyperplane_covering_tfae {q : ℕ} [Fact q.Prime] (hq : Odd
       (Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero _ (hp_prime i).ne_zero)
     intro r
     rw [Nat.factorization_prod (fun i _ ↦ pow_ne_zero _ (hp_prime i).ne_zero)]
-    simp only [Finset.sum_apply']
+    simp only [sum_apply]
     by_cases hr : r ∈ Set.range p
     · obtain ⟨i, rfl⟩ := hr
       rw [Finset.sum_eq_single i]

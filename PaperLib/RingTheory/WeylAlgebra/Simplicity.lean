@@ -26,9 +26,8 @@ characteristic-zero fields together with sharp ring and characteristic counterex
   injective, yielding the PBW linear isomorphism `WeylAlgebra.pbwLinearEquiv` and the canonical
   algebra isomorphism `WeylAlgebra.toPolynomialWeylAlgEquiv`. Moreover, `WeylAlgebra k σ` is
   nontrivial over every nontrivial commutative semiring `k` (`WeylAlgebra.instNontrivial`).
-- Constant-derivation characterization (`MvPolynomial.forall_pderiv_eq_zero_iff`) and scalar center
-  theorems (`MvPolynomial.center_weylAlgebra_eq_bot`, `WeylAlgebra.center_eq_bot`) over
-  characteristic-zero integral domains, contrasted with central $p$-th powers
+- Scalar center theorems (`MvPolynomial.center_weylAlgebra_eq_bot`, `WeylAlgebra.center_eq_bot`)
+  over characteristic-zero integral domains, contrasted with central $p$-th powers
   (`WeylAlgebra.X_pow_char_mem_center`, `WeylAlgebra.D_pow_char_mem_center`) and non-scalar center
   over $\mathbb{Z}/2\mathbb{Z}$ (`WeylAlgebra.center_zmod_two_ne_bot`).
 - Strict total-degree drop under nonzero partial differentiation
@@ -51,9 +50,8 @@ characteristic-zero fields together with sharp ring and characteristic counterex
   polynomial embedding, and universal normally ordered PBW map.
 - `WeylAlgebra.pbwLinearEquiv`, `WeylAlgebra.toPolynomialWeylAlgEquiv`: characteristic-zero PBW
   linear equivalence and algebra isomorphism `WeylAlgebra K σ ≃ₐ[K] MvPolynomial.weylAlgebra K σ`.
-- `MvPolynomial.forall_pderiv_eq_zero_iff`, `MvPolynomial.center_weylAlgebra_eq_bot`,
-  `WeylAlgebra.center_eq_bot`: constant-derivation criterion and characteristic-zero center
-  theorems.
+- `MvPolynomial.center_weylAlgebra_eq_bot`, `WeylAlgebra.center_eq_bot`: characteristic-zero
+  center theorems.
 - `WeylAlgebra.X_pow_char_mem_center`, `WeylAlgebra.D_pow_char_mem_center`,
   `WeylAlgebra.X_sq_notMem_bot_zmod_two`, `WeylAlgebra.center_zmod_two_ne_bot`:
   positive-characteristic central powers and non-scalar center witness.
@@ -61,6 +59,11 @@ characteristic-zero fields together with sharp ring and characteristic counterex
   `WeylAlgebra.instIsSimpleRing`, `WeylAlgebra.ringHom_injective_of_charZero`,
   `WeylAlgebra.not_isSimpleRing_int`, `WeylAlgebra.not_isSimpleRing_zmod_two`: simplicity over
   characteristic-zero fields and sharp ring/characteristic counterexamples.
+
+## References
+
+* Dario Beraldo, Kevin Lin, Wyatt Reeves, *Coherent sheaves, sheared D-modules, and Hochschild
+  cochains*, arXiv:2410.10692 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -769,35 +772,6 @@ end WeylAlgebra
 
 /-! ### Center of the Weyl algebra in characteristic zero and positive characteristic -/
 
-/-- Over any characteristic-zero commutative semiring `R` with cancellative nonzero multiplication,
-a multivariate polynomial `f : MvPolynomial σ R` has all formal partial derivatives equal to zero
-if and only if `f` is a constant polynomial in `Set.range MvPolynomial.C`. -/
-theorem MvPolynomial.forall_pderiv_eq_zero_iff {R σ : Type*} [CommSemiring R]
-    [IsCancelMulZero R] [CharZero R] {f : MvPolynomial σ R} :
-    (∀ i : σ, MvPolynomial.pderiv i f = 0) ↔
-      f ∈ Set.range (MvPolynomial.C : R →+* MvPolynomial σ R) := by
-  refine ⟨fun h ↦ ⟨f.coeff 0, ?_⟩, ?_⟩
-  · ext β
-    classical
-    rw [MvPolynomial.coeff_C]
-    split_ifs with hβ
-    · rw [hβ]
-    · have hne : β ≠ 0 := Ne.symm hβ
-      obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hne
-      have hpos : 0 < β i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
-      have hsub : β - Finsupp.single i 1 + Finsupp.single i 1 = β :=
-        Finsupp.sub_add_single_one_cancel hpos.ne'
-      let γ : σ →₀ ℕ := β - Finsupp.single i 1
-      have hcoeff := congrArg (fun q : MvPolynomial σ R ↦ q.coeff γ) (h i)
-      rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply, MvPolynomial.coeff_pderiv,
-        hsub] at hcoeff
-      have hcast : ((γ i : R) + 1) ≠ 0 := by
-        rw [← Nat.cast_succ]
-        exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero (γ i))
-      exact ((mul_eq_zero.mp hcoeff).resolve_right hcast).symm
-  · rintro ⟨r, rfl⟩ i
-    exact MvPolynomial.pderiv_C
-
 /-- Over any characteristic-zero commutative ring `K` with no zero divisors (i.e., any
 characteristic-zero integral domain) and any index type `σ`, the center of the polynomial Weyl
 algebra `MvPolynomial.weylAlgebra K σ` is the scalar subalgebra `⊥`. -/
@@ -819,7 +793,7 @@ theorem MvPolynomial.center_weylAlgebra_eq_bot (K σ : Type*) [CommRing K] [NoZe
     exact sub_eq_zero.mpr hcomm.symm
   obtain ⟨p, hp⟩ := MvPolynomial.forall_pderiv_eq_zero_iff.mp hpderiv_c
   have hTp : (T : Module.End K (MvPolynomial σ K)) = LinearMap.mulLeft K p := by
-    rw [← hcT, ← hp, MvPolynomial.weylDiffOp_C]
+    rw [← hcT, hp, MvPolynomial.weylDiffOp_C]
   have hpderiv_p : ∀ i : σ, MvPolynomial.pderiv i p = 0 := by
     intro i
     have hcomm := congrArg Subtype.val
@@ -923,11 +897,7 @@ theorem WeylAlgebra.X_sq_notMem_bot_zmod_two :
         (Finsupp.single () 2)) = 0 := by
     rw [Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self,
       Algebra.smul_def, mul_one, MvPolynomial.algebraMap_eq, MvPolynomial.coeff_C]
-    have hne : (0 : Unit →₀ ℕ) ≠ Finsupp.single () 2 := by
-      intro h0
-      have := Finsupp.ext_iff.mp h0 ()
-      simp at this
-    simp [hne]
+    simp
   have hright :
       ((MvPolynomial.X () : MvPolynomial Unit (ZMod 2)) ^ 2).coeff (Finsupp.single () 2) = 1 := by
     rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
@@ -990,7 +960,7 @@ private theorem MvPolynomial.exists_ne_zero_mulLeft_mem_ideal {F σ : Type*} [Fi
         change LinearMap.mulLeft F (c.coeff 0) = MvPolynomial.weylDiffOp F σ c
         conv_rhs => rw [hcC, MvPolynomial.weylDiffOp_C]
       rwa [heq]
-    · have hnotC : c ∉ Set.range (MvPolynomial.C : MvPolynomial σ F →+* _) := by
+    · have hnotC : ¬ ∃ p : MvPolynomial σ F, c = MvPolynomial.C p := by
         rintro ⟨p, rfl⟩
         rw [MvPolynomial.totalDegree_C] at hdeg
         exact hd hdeg.symm
@@ -1043,7 +1013,7 @@ private theorem MvPolynomial.exists_ne_zero_scalar_mem_ideal {F σ : Type*} [Fie
         intro q
         simp [Algebra.smul_def]
       rwa [heq]
-    · have hnotC : p ∉ Set.range (MvPolynomial.C : F →+* MvPolynomial σ F) := by
+    · have hnotC : ¬ ∃ r : F, p = MvPolynomial.C r := by
         rintro ⟨r, rfl⟩
         rw [MvPolynomial.totalDegree_C] at hdeg
         exact hm hdeg.symm
@@ -1079,7 +1049,7 @@ instance MvPolynomial.instIsSimpleRingWeylAlgebra (F σ : Type*) [Field F] [Char
   rw [or_iff_not_imp_left, ← I.one_mem_iff]
   intro hI
   obtain ⟨T, hTI, hT0 : T ≠ 0⟩ :=
-    IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+    exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
   let c : MvPolynomial σ (MvPolynomial σ F) :=
     (MvPolynomial.weylDiffOpLinearEquiv F σ).symm T
   have hc0 : c ≠ 0 := by
@@ -1110,7 +1080,7 @@ instance WeylAlgebra.instIsSimpleRing (F σ : Type*) [Field F] [CharZero F] :
   rw [or_iff_not_imp_left, ← I.one_mem_iff]
   intro hI
   obtain ⟨w, hwI, hw0 : w ≠ 0⟩ :=
-    IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+    exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
   let e := WeylAlgebra.toPolynomialWeylAlgEquiv F σ
   let J : TwoSidedIdeal (MvPolynomial.weylAlgebra F σ) := I.comap e.symm.toRingHom
   have hewI : e w ∈ J := by

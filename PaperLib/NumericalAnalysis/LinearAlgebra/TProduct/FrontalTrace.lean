@@ -26,6 +26,12 @@ Kilmer–Martin t-product (`Matrix.tMul`):
    `Matrix.tCirc_eq_dft_conjTranspose_tBdiag_tFft`.
 3. **Frontal trace**: `Matrix.tFTrace`, first-slice equality `Matrix.tFTrace_eq_firstSlice_trace`,
    cyclicity `Matrix.tFTrace_tMul_comm`, and Frobenius trace identities.
+
+## References
+
+* Mohamed El Guide, Alaa El Ichi, Khalide Jbilou, Lothar Reichel, Hessah Alqahtani, *A Unified
+  Trace-Optimization Framework for Multidimensionality Reduction*, arXiv:2601.00729 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -217,7 +223,7 @@ private lemma dftMatrix_eq_stdAddChar [NeZero p] (ξ k : Fin p) :
   congr 1
   obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne p)
   have hz : -(ZMod.finEquiv (q + 1) k * ZMod.finEquiv (q + 1) ξ) =
-      (((-((k.1 : ℤ) * (ξ.1 : ℤ)) : ℤ) : ZMod (q + 1))) := by
+      (((-((k.val : ℤ) * (ξ.val : ℤ)) : ℤ) : ZMod (q + 1))) := by
     let k' : ZMod (q + 1) := ZMod.finEquiv (q + 1) k
     let ξ' : ZMod (q + 1) := ZMod.finEquiv (q + 1) ξ
     change -(k' * ξ') = (((-((k'.val : ℤ) * (ξ'.val : ℤ)) : ℤ) : ZMod (q + 1)))

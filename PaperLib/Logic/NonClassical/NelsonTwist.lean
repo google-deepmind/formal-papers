@@ -16,6 +16,19 @@ coordinate API, functoriality in $F$ and $H$, the Sendlewski–Busaniche–Cigno
 (`Order.NelsonTwist.unique_heyting_and_filter`),
 and Odintsov's subalgebra theorem (`Order.NelsonTwist.subalgebraFilter`,
 `Order.NelsonTwist.coe_subalgebra_eq_twist`, `Order.NelsonTwist.subalgebraEquiv`).
+
+## References
+
+* A. Sendlewski (1990), Nelson algebras through Heyting ones: I, Studia Logica 49(1):105-126,
+  doi:10.1007/bf00401557 — missing ## References entry in NelsonLattice.lean and
+  NelsonTwist.lean.
+* S. P. Odintsov (2004), On representation of N4-lattices, Studia Logica 76(3):385-405 —
+  Odintsov's subalgebra theorem in NelsonTwist.lean lacks a bibliographic citation.
+* N. Galatos, P. Jipsen, T. Kowalski, and H. Ono (2007), Residuated Lattices: An Algebraic
+  Glimpse at Substructural Logics, Studies in Logic and the Foundations of Mathematics 151 —
+  missing ## References entry in NelsonLattice.lean for FL_ew-algebras.
+* Paula Menchón, Ricardo O. Rodriguez, *Twist-structures isomorphic to modal Nelson lattices*,
+  arXiv:2504.08109 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -814,7 +827,7 @@ theorem coe_subalgebra_eq_twist : (S : Set (NelsonTwist (fullBooleanFilter H))) 
 /-- Canonical Nelson equivalence `S ≃ NelsonTwist (subalgebraFilter S hsurj)` for a subalgebra
 `S` with surjective first projection. -/
 def subalgebraEquiv : NelsonEquiv S (NelsonTwist (subalgebraFilter S hsurj)) where
-  toFun a := ⟨a.1.fst, a.1.snd, a.1.disjoint, ⟨a.1, a.2, rfl⟩⟩
+  toFun a := ⟨a.val.fst, a.val.snd, a.val.disjoint, ⟨a.val, a.property, rfl⟩⟩
   invFun b := ⟨⟨b.fst, b.snd, b.disjoint, BooleanFilter.mem_top _⟩,
     (coe_subalgebra_eq_twist S hsurj).symm.subset b.sup_mem⟩
   left_inv a := Subtype.ext (ext rfl rfl); right_inv b := ext rfl rfl
@@ -825,10 +838,10 @@ def subalgebraEquiv : NelsonEquiv S (NelsonTwist (subalgebraFilter S hsurj)) whe
   map_bot' := ext (by simp [NelsonSubalgebra.val_bot]) (by simp [NelsonSubalgebra.val_bot])
 
 include hsurj in @[simp, grind =] lemma fst_subalgebraEquiv (a : S) :
-    (subalgebraEquiv S hsurj a).fst = a.1.fst := by rfl
+    (subalgebraEquiv S hsurj a).fst = a.val.fst := by rfl
 
 include hsurj in @[simp, grind =] lemma snd_subalgebraEquiv (a : S) :
-    (subalgebraEquiv S hsurj a).snd = a.1.snd := by rfl
+    (subalgebraEquiv S hsurj a).snd = a.val.snd := by rfl
 end
 end OdintsovSubalgebra
 end NelsonTwist

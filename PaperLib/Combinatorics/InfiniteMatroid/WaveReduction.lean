@@ -60,6 +60,11 @@ nearly cofinitary matroids on arbitrary ground sets:
   `Matroid.exists_isBase_indep_iff_hasWaveCondition_of_nearlyCofinitary_nearlyFinitary`:
   unconditional mixed intersection property and independent-base wave equivalences on arbitrary
   ground sets.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -608,16 +613,16 @@ theorem HasIntersectionProperty.of_finitary_cofinitary [M.Finitary] [N.Cofinitar
       have hUN : U ⊆ N.E := sUnion_subset fun S hS ↦ by
         obtain ⟨I, -, rfl⟩ := h𝒞_sub hS
         exact N.closure_subset_ground I
-      have hfin_inter : ∀ u : Finset ↑U, (K_M ∩ ⋂ s ∈ u, L_N s.1).Nonempty := by
+      have hfin_inter : ∀ u : Finset ↑U, (K_M ∩ ⋂ s ∈ u, L_N s.val).Nonempty := by
         intro u
-        have hex_mem : ∃ S₀ ∈ 𝒞, ∀ s ∈ u, s.1 ∈ S₀ := by
+        have hex_mem : ∃ S₀ ∈ 𝒞, ∀ s ∈ u, s.val ∈ S₀ := by
           induction u using Finset.induction_on with
           | empty =>
             obtain ⟨S₀, hS₀⟩ := h𝒞_ne
             exact ⟨S₀, hS₀, by simp⟩
           | @insert a u' _ ih =>
             obtain ⟨S₁, hS₁, hu'⟩ := ih
-            obtain ⟨S₂, hS₂, haS₂⟩ := mem_sUnion.mp a.2
+            obtain ⟨S₂, hS₂, haS₂⟩ := mem_sUnion.mp a.property
             obtain ⟨S₀, hS₀, h1, h2⟩ := h𝒞_chain.directedOn S₁ hS₁ S₂ hS₂
             refine ⟨S₀, hS₀, fun s hs ↦ ?_⟩
             rcases Finset.mem_insert.mp hs with rfl | hs'
@@ -628,11 +633,11 @@ theorem HasIntersectionProperty.of_finitary_cofinitary [M.Finitary] [N.Cofinitar
         let f₀ : α → Bool := fun x ↦ decide (x ∈ I₀)
         have hset₀ : {x | f₀ x = true} = I₀ := by ext x; simp [f₀]
         refine ⟨f₀, by simpa [K_M, hset₀] using hI₀M, mem_iInter₂.mpr fun s hs ↦ ?_⟩
-        rw [hLN_iff (hUN s.2), hset₀]
+        rw [hLN_iff (hUN s.property), hset₀]
         exact huS₀ s hs
       obtain ⟨f, hfK, hfL⟩ :=
-        hKM_compact.inter_iInter_nonempty (fun s : ↑U ↦ L_N s.1)
-          (fun s ↦ isClosed_cocircuit_hit_bool (N := N) s.1) hfin_inter
+        hKM_compact.inter_iInter_nonempty (fun s : ↑U ↦ L_N s.val)
+          (fun s ↦ isClosed_cocircuit_hit_bool (N := N) s.val) hfin_inter
       refine ⟨N.closure {x | f x = true}, ⟨{x | f x = true}, hfK, rfl⟩, fun S hS y hyS ↦ ?_⟩
       have hyU : y ∈ U := mem_sUnion_of_mem hyS hS
       exact (hLN_iff (hUN hyU)).mp (mem_iInter.mp hfL ⟨y, hyU⟩)

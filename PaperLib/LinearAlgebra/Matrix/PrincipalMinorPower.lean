@@ -737,8 +737,10 @@ theorem realGeneralizedPower_diagonal {m : ℕ} (κ : Fin m → ℝ) {d : Fin m 
     realGeneralizedPower κ (diagonal d) = ∏ i : Fin m, (d i) ^ (κ i) := by
   let P : ℝ≥0 → ℝ → ℝ := fun x g ↦ (x : ℝ) ^ g
   let d' : Fin m → ℝ≥0 := fun i ↦ ⟨d i, (hd i).le⟩
-  have h := prod_initial_pow_weightDiff P Real.one_rpow (fun x y _ ↦ Real.mul_rpow x.2 y.2)
-    d' (fun _ ↦ Real.rpow_zero _) (fun j g h ↦ Real.rpow_add (hd j) g h) κ
+  have h :=
+    prod_initial_pow_weightDiff P Real.one_rpow
+      (fun x y _ ↦ Real.mul_rpow x.val_nonneg y.val_nonneg)
+      d' (fun _ ↦ Real.rpow_zero _) (fun j g h ↦ Real.rpow_add (hd j) g h) κ
   rw [realGeneralizedPower_eq_prod_weightDiff]; simp_rw [leadingPrincipalMinor_diagonal]
   refine (Finset.prod_congr rfl fun _ _ ↦ ?_).trans h
   dsimp only [P]; rw [NNReal.coe_prod]; rfl
@@ -761,7 +763,7 @@ theorem complexGeneralizedPower_diagonal_of_pos {m : ℕ} (κ : Fin m → ℂ) {
   let d' : Fin m → ℝ≥0 := fun i ↦ ⟨d i, (hd i).le⟩
   have hmul : ∀ x y : ℝ≥0, ∀ z : ℂ, P (x * y) z = P x z * P y z := fun x y z ↦ by
     dsimp only [P]; rw [NNReal.coe_mul, Complex.ofReal_mul]
-    exact Complex.mul_cpow_ofReal_nonneg x.2 y.2 z
+    exact Complex.ofReal_mul_cpow x.val_nonneg (y : ℂ) z
   have h := prod_initial_pow_weightDiff P (fun z ↦ by simp [P]) hmul d'
     (fun _ ↦ Complex.cpow_zero _)
     (fun j g h ↦ Complex.cpow_add g h (Complex.ofReal_ne_zero.mpr (hd j).ne')) κ

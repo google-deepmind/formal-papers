@@ -45,6 +45,11 @@ registered in `scoped[Braconnier]` (building on the global `Group` instances imp
   `ContinuousMulEquiv.instSecondCountableTopology` (and their `ContinuousAddEquiv` counterparts)
 - `ContinuousMulEquiv.braconnierTopology_eq_induced_braconnierAut`,
   `ContinuousMulEquiv.braconnierAutHomeomorph`, `ContinuousMulEquiv.braconnierAutEquiv`
+
+## References
+
+* A. R. Mirotin, *Boundedness of Hausdorff-type operators with two-variable kernels on Lebesgue
+  spaces*, arXiv:2506.14333 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

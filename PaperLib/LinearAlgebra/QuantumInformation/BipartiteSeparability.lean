@@ -50,6 +50,11 @@ in complex inner product spaces under standard Lean axioms.
   `QuantumInformation.exists_isIntrinsicallyNonSeparableState`,
   `QuantumInformation.exists_not_isIntrinsicallyNonSeparableState`: non-vacuity and separation
   witnesses constructed on two-qubit and single-qubit Euclidean spaces.
+
+## References
+
+* Liam P. McGuinness, *Genuine certifiable randomness from a black-box*, arXiv:2603.00401 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

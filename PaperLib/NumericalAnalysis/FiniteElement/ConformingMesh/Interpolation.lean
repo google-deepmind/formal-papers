@@ -4,6 +4,8 @@ public import PaperLib.NumericalAnalysis.FiniteElement.ConformingMesh.BrambleHil
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Sobolev.Trace.Continuous
 import TauCeti.Analysis.Sobolev.Trace.ZeroBoundary
 import TauCeti.Analysis.Sobolev.W1p.Extension
@@ -38,6 +40,11 @@ simplicial meshes `hmesh : IsConformingMesh Ω mesh σ Q` in `ℝ²`.
 * `FiniteElement.triangleWkpToCont_eq_of_mem_interior_domain`,
   `FiniteElement.triangleWkpToCont_eq_of_mem_inter_of_mem_w1p0`: agreement of `triangleWkpToCont`
   across shared edges and vertices of adjacent triangles.
+
+## References
+
+* Xuejun Xu, Shangyou Zhang, *A family of stabilizer-free virtual elements on triangular
+  meshes*, arXiv:2309.09660 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -904,112 +911,10 @@ theorem triangleWkpToCont_eq_zero_on_boundaryFacet_of_mem_w1p0 {Ω : Set Euc[2]}
     (tendsto_const_nhds.congr' (.of_forall fun n ↦ (hval0 n).symm))
 
 private lemma isConnected_punctured_ball_euc2 (v : Euc[2]) {r : ℝ} (hr : 0 < r) :
-    IsConnected (Metric.ball v r \ {v}) := by
-  have hne : (Metric.ball v r \ {v}).Nonempty := by
-    let p := v + ((r / 2) • WithLp.toLp 2 ![1, 0])
-    refine ⟨p, ?_, ?_⟩
-    · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg
-        (by positivity)]
-      have h1 : ‖(WithLp.toLp 2 ![1, 0] : Euc[2])‖ = 1 := by
-        rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-        simp
-      rw [h1, mul_one]; exact half_lt_self hr
-    · intro h
-      have h0 : ((r / 2) • WithLp.toLp 2 ![1, 0] : Euc[2]) = 0 := add_eq_left.mp h
-      have h1 := congrArg (fun z : Euc[2] ↦ z.ofLp 0) h0
-      simp at h1; linarith
-  refine IsPathConnected.isConnected ⟨hne.some, hne.some_mem, fun y hy ↦ ?_⟩
-  let x := hne.some
-  have hx := hne.some_mem
-  have hseg_ok : ∀ a b : Euc[2], a ∈ Metric.ball v r \ {v} → b ∈ Metric.ball v r \ {v} →
-      v ∉ segment ℝ a b → JoinedIn (Metric.ball v r \ {v}) a b := by
-    intro a b ha hb hmiss
-    refine JoinedIn.ofLine (f := AffineMap.lineMap a b) ?_ (by simp) (by simp) ?_
-    · rw [continuousOn_iff_continuous_domRestrict]; fun_prop
-    · rintro _ ⟨t, ht, rfl⟩
-      have hm : AffineMap.lineMap a b t ∈ segment ℝ a b :=
-        ⟨1 - t, t, sub_nonneg.mpr ht.2, ht.1, sub_add_cancel _ _,
-          by rw [AffineMap.lineMap_apply_module]⟩
-      exact ⟨(convex_ball v r).segment_subset ha.1 hb.1 hm, fun heq ↦ hmiss (heq ▸ hm)⟩
-  by_cases hv_seg : v ∉ segment ℝ x y
-  · exact hseg_ok x y hx hy hv_seg
-  · rw [not_not] at hv_seg
-    let u := x - v
-    have hu_ne : u ≠ 0 := sub_ne_zero.mpr hx.2
-    let w₀ : Euc[2] := WithLp.toLp 2 ![-(u.ofLp 1), u.ofLp 0]
-    have hw₀_norm : ‖w₀‖ = ‖u‖ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
-        EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, Fin.sum_univ_two]
-      simp [w₀, Real.norm_eq_abs, sq_abs]; ring
-    have hw₀_ne : w₀ ≠ 0 := norm_ne_zero_iff.mp (hw₀_norm ▸ norm_ne_zero_iff.mpr hu_ne)
-    have hperp : ⟪u, w₀⟫ = 0 := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct]
-      simp [w₀, dotProduct, Fin.sum_univ_two, star_trivial]; ring
-    let m := v + ((r / 2 / ‖w₀‖) • w₀)
-    have hm_mem : m ∈ Metric.ball v r \ {v} := by
-      refine ⟨?_, ?_⟩
-      · rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
-          Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hw₀_ne)]
-        exact half_lt_self hr
-      · intro h
-        have h0 : (r / 2 / ‖w₀‖) • w₀ = 0 := add_eq_left.mp h
-        rcases smul_eq_zero.mp h0 with hd | hw
-        · have : 0 < r / 2 / ‖w₀‖ := div_pos (half_pos hr) (norm_pos_iff.mpr hw₀_ne)
-          linarith
-        · exact hw₀_ne hw
-    have hmiss_xm : v ∉ segment ℝ x m := by
-      intro hmem
-      rcases hmem with ⟨a, b, ha0, hb0, hab, hcomb⟩
-      have h0 : a • u + b • ((r / 2 / ‖w₀‖) • w₀) = 0 := by
-        have hsub : a • (x - v) + b • (m - v) = 0 := by
-          calc a • (x - v) + b • (m - v) = a • x + b • m - (a + b) • v := by module
-            _ = 0 := by rw [hab, one_smul, hcomb, sub_self]
-        simpa [u, m] using hsub
-      have hi1 := congrArg (fun z ↦ ⟪z, u⟫) h0
-      simp only [inner_add_left, real_inner_smul_left, inner_zero_left] at hi1
-      have hwu : ⟪w₀, u⟫ = 0 := by rw [real_inner_comm, hperp]
-      rw [hwu, mul_zero, mul_zero, add_zero] at hi1
-      have husq : ⟪u, u⟫ ≠ 0 := by
-        rw [real_inner_self_eq_norm_sq]; exact pow_ne_zero 2 (norm_ne_zero_iff.mpr hu_ne)
-      have ha0' : a = 0 := (mul_eq_zero.mp hi1).resolve_right husq
-      rw [ha0', zero_add] at hab
-      rw [ha0', zero_smul, zero_add, hab, one_smul] at h0
-      exact hm_mem.2 (by simpa [m] using h0)
-    have hmiss_my : v ∉ segment ℝ m y := by
-      intro hmem
-      rcases hmem with ⟨a, b, ha0, hb0, hab, hcomb⟩
-      rcases hv_seg with ⟨s, t, hs0, ht0, hst, hvxy⟩
-      have hxv : s • (x - v) + t • (y - v) = 0 := by
-        calc s • (x - v) + t • (y - v) = s • x + t • y - (s + t) • v := by module
-          _ = 0 := by rw [hst, one_smul, hvxy, sub_self]
-      have hy_perp : ⟪y - v, w₀⟫ = 0 := by
-        have ht_pos : t ≠ 0 := fun ht_z ↦ by
-          rw [ht_z, add_zero] at hst; rw [hst, one_smul, ht_z, zero_smul, add_zero] at hxv
-          exact hu_ne hxv
-        have h1 := congrArg (fun z ↦ ⟪z, w₀⟫) hxv
-        simp only [inner_add_left, real_inner_smul_left, inner_zero_left] at h1
-        change s * ⟪u, w₀⟫ + t * ⟪y - v, w₀⟫ = 0 at h1
-        rw [hperp, mul_zero, zero_add] at h1
-        exact (mul_eq_zero.mp h1).resolve_left ht_pos
-      have h0 : a • ((r / 2 / ‖w₀‖) • w₀) + b • (y - v) = 0 := by
-        have hsub : a • (m - v) + b • (y - v) = 0 := by
-          calc a • (m - v) + b • (y - v) = a • m + b • y - (a + b) • v := by module
-            _ = 0 := by rw [hab, one_smul, hcomb, sub_self]
-        simpa [m] using hsub
-      have hi1 := congrArg (fun z ↦ ⟪z, w₀⟫) h0
-      simp only [inner_add_left, real_inner_smul_left, inner_zero_left, hy_perp,
-        mul_zero, add_zero] at hi1
-      have ha0' : a = 0 := by
-        have hc : r / 2 / ‖w₀‖ ≠ 0 :=
-          (div_pos (half_pos hr) (norm_pos_iff.mpr hw₀_ne)).ne'
-        have hwsq : ⟪w₀, w₀⟫ ≠ 0 := by
-          rw [real_inner_self_eq_norm_sq]; exact pow_ne_zero 2 (norm_ne_zero_iff.mpr hw₀_ne)
-        have ha0'' : a * (r / 2 / ‖w₀‖ * ⟪w₀, w₀⟫) = 0 := by linarith [hi1]
-        exact (mul_eq_zero.mp ha0'').resolve_right (mul_ne_zero hc hwsq)
-      rw [ha0', zero_add] at hab
-      rw [ha0', zero_smul, zero_add, hab, one_smul] at h0
-      exact hy.2 (sub_eq_zero.mp h0)
-    exact (hseg_ok x m hx hm_mem hmiss_xm).trans (hseg_ok m y hm_mem hy hmiss_my)
+    IsConnected (Metric.ball v r \ {v}) :=
+  TauCeti.isConnected_ball_sdiff_singleton (by
+    rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+    norm_num) v hr
 
 /-- Pointwise agreement of `triangleWkpToCont` on `Ω ∩ T₁.closedInterior ∩ T₂.closedInterior`. -/
 theorem triangleWkpToCont_eq_of_mem_interior_domain {Ωo : Opens Euc[2]}
@@ -1376,13 +1281,13 @@ theorem triangleWkpToCont_eq_zero_of_mem_frontier_of_mem_w1p0 {Ω : Set Euc[2]}
         exact (hmesh.isOpen.frontier_eq ▸ hvfr).2 (hmesh.interior_subset hT (hv_eq ▸ hy₀))
       exact ⟨_, mem_biUnion hT_good (interior_subset hpt), hnB, hne_v⟩
     have hcl_W : IsClosed ((Subtype.val : Bstar → Euc[2]) ⁻¹' W) :=
-      hW_closed.preimage continuous_subtype_val
+      hW_closed.preimage continuous_subtypeVal
     have hop_W : IsOpen ((Subtype.val : Bstar → Euc[2]) ⁻¹' W) := by
       rw [isOpen_iff_mem_nhds]
       intro ⟨z, hzB⟩ hzW
       obtain ⟨δ, hδ, hb⟩ := hW_open_Bstar z ⟨hzW, hzB⟩
       exact Filter.mem_of_superset
-        (continuousAt_subtype_val.preimage_mem_nhds
+        (continuousAt_subtypeVal.preimage_mem_nhds
           (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hδ)))
         fun ⟨w, _⟩ hw ↦ hb hw
     have huniv : ((Subtype.val : Bstar → Euc[2]) ⁻¹' W) = univ := by

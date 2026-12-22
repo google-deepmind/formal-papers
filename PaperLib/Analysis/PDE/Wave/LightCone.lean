@@ -56,6 +56,11 @@ equation `∂ₜ² u - div (K ∇ u) = 0` on any finite-dimensional real inner p
   from compactly supported initial data.
 - `VariableWave.waveEnergy_timeAntideriv_eq_of_compact_support`: unconditional energy identity for
   `timeAntideriv u` from compactly supported initial data.
+
+## References
+
+* Ryo Ikehata, *Local energy decay for 2-D wave equations with variable coefficients*,
+  arXiv:2509.13640 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +244,7 @@ private lemma coneCutoff_flux_nonpos {c r₀ t₁ t : ℝ} (hc : 0 < c) (hr₀ :
     have hgt1 : 1 < (R t - ‖x - x₀‖) / δ := by
       rw [one_lt_div hδ, hRt]; dsimp only [δ]; nlinarith [ht.2]
     have hT1_0 : deriv (fun r ↦ χ r x) t = 0 := by
-      rw [hχ_deriv, Real.smoothTransition.deriv_of_one_lt hgt1]; simp
+      rw [hχ_deriv, Real.smoothTransition.deriv_of_one_le hgt1.le]; simp
     have hgrad0 : ∇ (χ t) x = 0 := by
       have hx_ball : x ∈ Metric.ball x₀ (r₀ / 2) :=
         Metric.mem_ball.mpr (by rw [dist_eq_norm]; exact hx)
@@ -386,7 +391,7 @@ private lemma coneCutoff_energy_deriv_nonpos [MeasurableSpace E] [BorelSpace E]
     have hRt : R t ≤ c * t₁ + r₀ := by
       simp only [R, coneRadius, coneTimeClamp_eq_of_le hc hr₀ ht.2.le]; nlinarith [ht.1]
     have hneg : (R t - ‖x - x₀‖) / δ < 0 := div_neg_of_neg_of_pos (by linarith) hδ
-    simp [T₁, hχ_deriv_eq, Real.smoothTransition.deriv_of_neg hneg]
+    simp [T₁, hχ_deriv_eq, Real.smoothTransition.deriv_of_nonpos hneg.le]
   have hT₂_int : Integrable T₂ μ := integrable_of_continuous_support_closedBall μ
     (hχt_cd.continuous.mul ((contDiff_slice (contDiff_uncurry_timeDeriv (n := 0)
       (contDiff_uncurry_timeDeriv (n := 1) (hu.of_le (by norm_num)))) t).continuous.mul

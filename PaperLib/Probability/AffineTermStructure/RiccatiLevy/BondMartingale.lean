@@ -1111,7 +1111,7 @@ theorem martingale_expNegTest_bondGen
     have ht2 := norm_sub_le (expNegTest lam (R t ω)) (expNegTest lam (R 0 ω))
     simp only [Real.norm_eq_abs] at ht1 ht2
     linarith
-  refine ⟨hadp_M, fun s t hst ↦ ?_⟩
+  refine ⟨hadp_M, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hM_int t)
     (fun _ _ _ ↦ (hM_int s).integrableOn) (fun S hS _ ↦ ?_)
     (hadp_M s).aestronglyMeasurable).symm

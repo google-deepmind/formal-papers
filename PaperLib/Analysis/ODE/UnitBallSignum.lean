@@ -47,6 +47,11 @@ This module extends `PaperLib.Analysis.ODE.FilippovSignum` with:
   `ODE.unitBallSgn_ne_euclideanSetValuedSgn_fin_two`, `ODE.sqrt_settling_equality_witness`,
   `ODE.sqrt_settling_sharpness_kappa_zero`,
   `ODE.exists_isNonautDiffInclusionSolFrom_linear_growth_witness`.
+
+## References
+
+* Samir Adly, Ba Khiet Le, *Sliding Mode Observer for Set-valued Lur'e Systems and Chattering
+  Removing*, arXiv:2303.18052 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

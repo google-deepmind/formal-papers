@@ -35,6 +35,12 @@ endomorphisms and matrices.
   `PaperLib.Matrix.IsNonderogatory.exists_equiv_isConj_companion`: matrix invariant factors,
   similarity classification, Frobenius Rational Canonical Form, and non-derogatory companion
   conjugacy.
+
+## References
+
+* Peter Danchev, Esther García, Miguel Gómez Lozano, *Matrices over finite fields of odd
+  characteristic as sums of diagonalizable and square-zero matrices*, arXiv:2507.05762 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,8 @@ theorem IsInvariantFactorChain.dvd_of_le {f : List K[X]} (hf : IsInvariantFactor
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact dvd_rfl
   · have : IsTrans K[X] (· ∣ ·) := ⟨fun _ _ _ ↦ dvd_trans⟩
-    exact List.pairwise_iff_getElem.mp (List.isChain_iff_pairwise.mp hf.2) i.1 j.1 i.2 j.2 hlt
+    exact List.pairwise_iff_getElem.mp
+        (List.isChain_iff_pairwise.mp hf.2) i.val j.val i.isLt j.isLt hlt
 
 /-- The initial entry of a nonempty invariant-factor chain divides every entry of the chain. -/
 theorem IsInvariantFactorChain.head_dvd {f : List K[X]} (hf : IsInvariantFactorChain f)
@@ -171,7 +178,7 @@ private lemma prod_dvd_iff_forall_dvd {S ι : Type*} [CommRing S] (s : Finset ι
   have hCop : IsCoprime (Ideal.span ({p} : Set R[X])) (Ideal.span {q}) := by
     exact isCoprime_span_singleton h
   let eRing := (Ideal.quotEquivOfEq hEq).trans (Ideal.quotientInfEquivQuotientProd _ _ hCop)
-  { eRing with map_smul' := fun _ x ↦ Quotient.inductionOn' x fun _ ↦ rfl }
+  { eRing with map_smul' := fun _ x ↦ Quotient.inductionOn x fun _ ↦ rfl }
 
 @[simp, grind =] theorem quotientSpanMulEquivProd_mk {p q : R[X]} (h : IsCoprime p q) (g : R[X]) :
     quotientSpanMulEquivProd h (Ideal.Quotient.mk (Ideal.span {p * q}) g) =
@@ -188,7 +195,7 @@ pairwise coprime polynomials. -/
   have hId : Pairwise (Function.onFun IsCoprime fun i ↦ Ideal.span ({P i} : Set R[X])) := by
     exact fun _ _ hij ↦ isCoprime_span_singleton (h hij)
   let eRing := (Ideal.quotEquivOfEq hEq).trans (Ideal.quotientInfRingEquivPiQuotient _ hId)
-  { eRing with map_smul' := fun _ x ↦ Quotient.inductionOn' x fun _ ↦ rfl }
+  { eRing with map_smul' := fun _ x ↦ Quotient.inductionOn x fun _ ↦ rfl }
 
 @[simp, grind =] theorem quotientSpanProdEquivPi_mk_apply {ι : Type*} [Fintype ι] {P : ι → R[X]}
     (h : Pairwise (Function.onFun IsCoprime P)) (g : R[X]) (i : ι) :
@@ -325,8 +332,8 @@ private noncomputable def quotSpanPiCongr {R α β : Type*} [CommRing R] (e : α
 private noncomputable def piDropSubsingletonEquiv {R α : Type*} [Semiring R] (p : α → Prop)
     [DecidablePred p] {M : α → Type*} [∀ a, AddCommMonoid (M a)] [∀ a, Module R (M a)]
     (h0 : ∀ a, ¬ p a → Subsingleton (M a)) :
-    (∀ a : α, M a) ≃ₗ[R] ∀ a : {a // p a}, M a.1 where
-  toFun f a := f a.1
+    (∀ a : α, M a) ≃ₗ[R] ∀ a : {a // p a}, M a.val where
+  toFun f a := f a.val
   invFun g a := if ha : p a then g ⟨a, ha⟩ else 0
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -341,40 +348,40 @@ theorem exists_isInvariantFactorDecomp [FiniteDimensional K V] (φ : _root_.Modu
   classical
   obtain ⟨s, P, e, hprim⟩ := exists_isPrimaryFrobeniusDecomp φ
   let S : Finset K[X] := Finset.univ.image P
-  let fib (Q : S) : Type _ := {j : Fin s // P j = Q.1}
+  let fib (Q : S) : Type _ := {j : Fin s // P j = Q.val}
   let k (Q : S) : ℕ := Fintype.card (fib Q)
   let e0 (Q : S) : Fin (k Q) ≃ fib Q := (Fintype.equivFin (fib Q)).symm
   let σ (Q : S) : Fin (k Q) ≃ fib Q :=
-    (Tuple.sort fun a : Fin (k Q) ↦ e (e0 Q a).1).trans (e0 Q)
-  have hmono : ∀ (Q : S) ⦃a b : Fin (k Q)⦄, a ≤ b → e (σ Q a).1 ≤ e (σ Q b).1 :=
-    fun Q ↦ Tuple.monotone_sort (fun a : Fin (k Q) ↦ e (e0 Q a).1)
+    (Tuple.sort fun a : Fin (k Q) ↦ e (e0 Q a).val).trans (e0 Q)
+  have hmono : ∀ (Q : S) ⦃a b : Fin (k Q)⦄, a ≤ b → e (σ Q a).val ≤ e (σ Q b).val :=
+    fun Q ↦ Tuple.monotone_sort (fun a : Fin (k Q) ↦ e (e0 Q a).val)
   let r : ℕ := Finset.univ.sup k
   have hk_le : ∀ Q : S, k Q ≤ r := fun Q ↦ Finset.le_sup (Finset.mem_univ Q)
   let E (i : Fin r) (Q : S) : ℕ :=
-    if hi : r - k Q ≤ i.1 then e (σ Q ⟨i.1 - (r - k Q), by have := i.2; omega⟩).1 else 0
-  have hS_monic : ∀ Q : S, Q.1.Monic := fun Q ↦ by
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp Q.2; exact hj ▸ hprim.monic j
-  have hS_irr : ∀ Q : S, Irreducible Q.1 := fun Q ↦ by
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp Q.2; exact hj ▸ hprim.irreducible j
-  let F (i : Fin r) : K[X] := ∏ Q : S, Q.1 ^ E i Q
+    if hi : r - k Q ≤ i.val then e (σ Q ⟨i.val - (r - k Q), by have := i.isLt; omega⟩).val else 0
+  have hS_monic : ∀ Q : S, Q.val.Monic := fun Q ↦ by
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp Q.property; exact hj ▸ hprim.monic j
+  have hS_irr : ∀ Q : S, Irreducible Q.val := fun Q ↦ by
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp Q.property; exact hj ▸ hprim.irreducible j
+  let F (i : Fin r) : K[X] := ∏ Q : S, Q.val ^ E i Q
   have hF_monic : ∀ i : Fin r, (F i).Monic := fun i ↦
     monic_prod_of_monic _ _ fun Q _ ↦ (hS_monic Q).pow (E i Q)
   have hF_pos : ∀ i : Fin r, 0 < (F i).natDegree := fun i ↦ by
-    have hr_pos : 0 < r := Nat.zero_lt_of_lt i.2
+    have hr_pos : 0 < r := Nat.zero_lt_of_lt i.isLt
     have hne : (Finset.univ : Finset S).Nonempty := by
       by_contra hempty; rw [Finset.not_nonempty_iff_eq_empty] at hempty
       have h0 : r = 0 := by simp [r, hempty]
       omega
     obtain ⟨Q₀, -, hQ₀⟩ := Finset.exists_mem_eq_sup Finset.univ hne k
     have hE₀ : 0 < E i Q₀ := by
-      dsimp only [E]; rw [dite_eq_left (by omega : r - k Q₀ ≤ i.1)]; exact hprim.pos _
+      dsimp only [E]; rw [dite_eq_left (by omega : r - k Q₀ ≤ i.val)]; exact hprim.pos _
     have hle := natDegree_le_of_dvd (Finset.dvd_prod_of_mem _ (Finset.mem_univ Q₀))
       (hF_monic i).ne_zero
     rw [natDegree_pow] at hle
     exact lt_of_lt_of_le (Nat.mul_pos hE₀ (hS_irr Q₀).natDegree_pos) hle
   have hE_le : ∀ {i i' : Fin r}, i ≤ i' → ∀ Q : S, E i Q ≤ E i' Q := fun {i i'} hii' Q ↦ by
     dsimp only [E]
-    by_cases hi : r - k Q ≤ i.1
+    by_cases hi : r - k Q ≤ i.val
     · rw [dite_eq_left hi, dite_eq_left (le_trans hi hii')]
       exact hmono Q (Fin.mk_le_mk.mpr (Nat.sub_le_sub_right hii' _))
     · rw [dite_eq_right hi]; exact Nat.zero_le _
@@ -384,19 +391,19 @@ theorem exists_isInvariantFactorDecomp [FiniteDimensional K V] (φ : _root_.Modu
     · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp; exact ⟨hF_monic i, hF_pos i⟩
     · simp only [f, List.getElem_ofFn]
       exact Finset.prod_dvd_prod_of_dvd _ _ fun Q _ ↦
-        pow_dvd_pow Q.1 (hE_le (Fin.mk_le_mk.mpr (Nat.le_succ i)) Q)
-  have hcop : ∀ i : Fin r, Pairwise (Function.onFun IsCoprime fun Q : S ↦ Q.1 ^ E i Q) :=
+        pow_dvd_pow Q.val (hE_le (Fin.mk_le_mk.mpr (Nat.le_succ i)) Q)
+  have hcop : ∀ i : Fin r, Pairwise (Function.onFun IsCoprime fun Q : S ↦ Q.val ^ E i Q) :=
     fun i Q₁ Q₂ hne ↦ Polynomial.isCoprime_pow_of_monic_irreducible_ne
       (hS_monic Q₁) (hS_irr Q₁) (hS_monic Q₂) (hS_irr Q₂) (Subtype.coe_ne_coe.mpr hne) _ _
   let eCRT : (∀ i : Fin r, K[X] ⧸ Ideal.span {F i}) ≃ₗ[K[X]]
-      ∀ p : Fin r × S, K[X] ⧸ Ideal.span {p.2.1 ^ E p.1 p.2} :=
+      ∀ p : Fin r × S, K[X] ⧸ Ideal.span {p.2.val ^ E p.1 p.2} :=
     (LinearEquiv.piCongrRight fun i ↦ Polynomial.quotientSpanProdEquivPi (hcop i)).trans
-      (piProdCurryEquiv K[X] fun p : Fin r × S ↦ K[X] ⧸ Ideal.span {p.2.1 ^ E p.1 p.2})
-  let Active := {p : Fin r × S // r - k p.2 ≤ p.1.1}
-  have hsub0 : ∀ p : Fin r × S, ¬ (r - k p.2 ≤ p.1.1) →
-      Subsingleton (K[X] ⧸ Ideal.span {p.2.1 ^ E p.1 p.2}) := fun p hp ↦ by
+      (piProdCurryEquiv K[X] fun p : Fin r × S ↦ K[X] ⧸ Ideal.span {p.2.val ^ E p.1 p.2})
+  let Active := {p : Fin r × S // r - k p.2 ≤ p.1.val}
+  have hsub0 : ∀ p : Fin r × S, ¬ (r - k p.2 ≤ p.1.val) →
+      Subsingleton (K[X] ⧸ Ideal.span {p.2.val ^ E p.1 p.2}) := fun p hp ↦ by
     have h0 : E p.1 p.2 = 0 := dite_eq_right hp
-    have htop : Ideal.span ({p.2.1 ^ E p.1 p.2} : Set K[X]) = ⊤ := by
+    have htop : Ideal.span ({p.2.val ^ E p.1 p.2} : Set K[X]) = ⊤ := by
       rw [h0, pow_zero, Ideal.span_singleton_one]
     exact ⟨fun x y ↦ by
       obtain ⟨qx, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -404,33 +411,35 @@ theorem exists_isInvariantFactorDecomp [FiniteDimensional K V] (φ : _root_.Modu
       exact (Ideal.Quotient.eq_zero_iff_mem.mpr (htop ▸ Submodule.mem_top)).trans
         (Ideal.Quotient.eq_zero_iff_mem.mpr (htop ▸ Submodule.mem_top)).symm⟩
   let τ : Active ≃ Fin s :=
-    { toFun := fun ⟨p, _⟩ ↦ (σ p.2 ⟨p.1.1 - (r - k p.2), by omega⟩).1
+    { toFun := fun ⟨p, _⟩ ↦ (σ p.2 ⟨p.1.val - (r - k p.2), by omega⟩).val
       invFun := fun j ↦
         let Q : S := ⟨P j, Finset.mem_image_of_mem P (Finset.mem_univ j)⟩
         let a : Fin (k Q) := (σ Q).symm ⟨j, rfl⟩
-        ⟨(⟨(r - k Q) + a.1, by have := hk_le Q; omega⟩, Q), Nat.le_add_right _ _⟩
+        ⟨(⟨(r - k Q) + a.val, by have := hk_le Q; omega⟩, Q), Nat.le_add_right _ _⟩
       left_inv := fun ⟨⟨i, Q⟩, hp⟩ ↦ by
         dsimp only at hp
-        have hjQ : (⟨P (σ Q ⟨i.1 - (r - k Q), by omega⟩).1,
+        have hjQ : (⟨P (σ Q ⟨i.val - (r - k Q), by omega⟩).val,
             Finset.mem_image_of_mem P (Finset.mem_univ _)⟩ : S) = Q :=
-          Subtype.ext (σ Q ⟨i.1 - (r - k Q), by omega⟩).2
+          Subtype.ext (σ Q ⟨i.val - (r - k Q), by omega⟩).property
         refine Subtype.ext (Prod.ext (Fin.ext ?_) hjQ)
-        have hstep : ∀ (Q' : S) (_ : Q' = Q) (hj : P (σ Q ⟨i.1 - (r - k Q), by omega⟩).1 = Q'.1),
-            (r - k Q') + ((σ Q').symm ⟨(σ Q ⟨i.1 - (r - k Q), by omega⟩).1, hj⟩).1 = i.1 := by
+        have hstep : ∀ (Q' : S) (_ : Q' = Q) (hj : P (σ Q ⟨i.val - (r - k Q), by omega⟩).val =
+            Q'.val),
+            (r - k Q') + ((σ Q').symm ⟨(σ Q ⟨i.val - (r - k Q), by omega⟩).val, hj⟩).val =
+                i.val := by
           intro Q' hQQ' hj; subst Q'
-          change (r - k Q) + ((σ Q).symm (σ Q ⟨i.1 - (r - k Q), _⟩)).1 = i.1
+          change (r - k Q) + ((σ Q).symm (σ Q ⟨i.val - (r - k Q), _⟩)).val = i.val
           rw [(σ Q).symm_apply_apply, Nat.add_sub_of_le hp]
         exact hstep _ hjQ rfl
       right_inv := fun j ↦ by
         let Q : S := ⟨P j, Finset.mem_image_of_mem P (Finset.mem_univ j)⟩
         let a : Fin (k Q) := (σ Q).symm ⟨j, rfl⟩
-        change (σ Q ⟨(r - k Q) + a.1 - (r - k Q), _⟩).1 = j
-        have ha : (⟨(r - k Q) + a.1 - (r - k Q), by have := hk_le Q; omega⟩ : Fin (k Q)) = a :=
+        change (σ Q ⟨(r - k Q) + a.val - (r - k Q), _⟩).val = j
+        have ha : (⟨(r - k Q) + a.val - (r - k Q), by have := hk_le Q; omega⟩ : Fin (k Q)) = a :=
           Fin.ext (Nat.add_sub_cancel_left _ _)
         rw [ha]; exact congrArg Subtype.val ((σ Q).apply_symm_apply ⟨j, rfl⟩) }
-  have hτ_eq : ∀ u : Active, u.1.2.1 ^ E u.1.1 u.1.2 = P (τ u) ^ e (τ u) := fun ⟨p, hp⟩ ↦
-    congrArg₂ (· ^ ·) (σ p.2 ⟨p.1.1 - (r - k p.2), by omega⟩).2.symm (dite_eq_left hp)
-  let ePack := (piDropSubsingletonEquiv (fun p : Fin r × S ↦ r - k p.2 ≤ p.1.1) hsub0).trans
+  have hτ_eq : ∀ u : Active, u.val.2.val ^ E u.val.1 u.val.2 = P (τ u) ^ e (τ u) := fun ⟨p, hp⟩ ↦
+    congrArg₂ (· ^ ·) (σ p.2 ⟨p.1.val - (r - k p.2), by omega⟩).property.symm (dite_eq_left hp)
+  let ePack := (piDropSubsingletonEquiv (fun p : Fin r × S ↦ r - k p.2 ≤ p.1.val) hsub0).trans
     (quotSpanPiCongr τ (g := fun j ↦ P j ^ e j) hτ_eq)
   let eFinList := quotSpanPiCongr (R := K[X])
     (finCongr List.length_ofFn : Fin f.length ≃ Fin r) (f := fun i : Fin f.length ↦ f[i])
@@ -439,7 +448,7 @@ theorem exists_isInvariantFactorDecomp [FiniteDimensional K V] (φ : _root_.Modu
 
 private lemma prod_toFinset_normalizedFactors_eq [DecidableEq K] {q : K[X]} (hq : q.Monic) :
     (∏ p : (UniqueFactorizationMonoid.normalizedFactors q).toFinset,
-      p.1 ^ (UniqueFactorizationMonoid.normalizedFactors q).count p.1) = q := by
+      p.val ^ (UniqueFactorizationMonoid.normalizedFactors q).count p.val) = q := by
   have h1 := Finset.prod_coe_sort (UniqueFactorizationMonoid.normalizedFactors q).toFinset
     (fun p ↦ p ^ (UniqueFactorizationMonoid.normalizedFactors q).count p)
   rw [h1, ← Finset.prod_multiset_count]
@@ -452,7 +461,7 @@ private lemma exists_primaryFrobeniusDecomp_of_indexed_factors [DecidableEq K]
     (hmem : ∀ (i : Fin f.length) (x : κ i), Irreducible (q i x) ∧ (q i x).Monic)
     (hc_pos : ∀ (i : Fin f.length) (x : κ i), 0 < c i x)
     (hq_inj : ∀ i : Fin f.length, Function.Injective (q i))
-    (hprod : ∀ i : Fin f.length, f[i.1] = ∏ x : κ i, q i x ^ c i x) :
+    (hprod : ∀ i : Fin f.length, f[i.val] = ∏ x : κ i, q i x ^ c i x) :
     ∃ (s : ℕ) (P : Fin s → K[X]) (e : Fin s → ℕ),
       IsPrimaryFrobeniusDecomp φ P e ∧
       (∀ (Q : K[X]) (m : ℕ),
@@ -503,18 +512,18 @@ theorem IsInvariantFactorDecomp.eq_of_isInvariantFactorDecomp {φ : _root_.Modul
     intro f hf
     let κ (i : Fin f.length) : Type _ := (UniqueFactorizationMonoid.normalizedFactors f[i]).toFinset
     let c (i : Fin f.length) (x : κ i) : ℕ :=
-      (UniqueFactorizationMonoid.normalizedFactors f[i]).count x.1
+      (UniqueFactorizationMonoid.normalizedFactors f[i]).count x.val
     obtain ⟨s, P, e, hprim, hcnt⟩ := exists_primaryFrobeniusDecomp_of_indexed_factors hf κ
-      (fun _ x ↦ x.1) c
+      (fun _ x ↦ x.val) c
       (fun i x ↦ by
         have hm := (_root_.Polynomial.mem_normalizedFactors_iff
-          (hf.isInvariantFactorChain.monic (List.getElem_mem i.2)).ne_zero).mp
-          (Multiset.mem_toFinset.mp x.2)
+          (hf.isInvariantFactorChain.monic (List.getElem_mem i.isLt)).ne_zero).mp
+          (Multiset.mem_toFinset.mp x.property)
         exact ⟨hm.1, hm.2.1⟩)
-      (fun _ x ↦ Multiset.count_pos.mpr (Multiset.mem_toFinset.mp x.2))
+      (fun _ x ↦ Multiset.count_pos.mpr (Multiset.mem_toFinset.mp x.property))
       (fun _ ↦ Subtype.val_injective)
       (fun i ↦ (prod_toFinset_normalizedFactors_eq
-        (hf.isInvariantFactorChain.monic (List.getElem_mem i.2))).symm)
+        (hf.isInvariantFactorChain.monic (List.getElem_mem i.isLt))).symm)
     refine ⟨s, P, e, hprim, fun Q m hm ↦ (hcnt Q m).trans ?_⟩
     rw [List.count_ofFn, ← Fintype.card_subtype]
     exact Fintype.card_congr
@@ -556,8 +565,8 @@ theorem IsInvariantFactorDecomp.eq_of_isInvariantFactorDecomp {φ : _root_.Modul
         intro x hx; obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
         have hle := (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors
           (ha.monic (List.getElem_mem hpos)).ne_zero
-          (ha.monic (List.getElem_mem i.2)).ne_zero).mp
-          (ha.dvd_of_le (i := ⟨0, hpos⟩) (j := i) (Fin.mk_le_mk.mpr (Nat.zero_le i.1)))
+          (ha.monic (List.getElem_mem i.isLt)).ne_zero).mp
+          (ha.dvd_of_le (i := ⟨0, hpos⟩) (j := i) (Fin.mk_le_mk.mpr (Nat.zero_le i.val)))
         exact decide_eq_true (lt_of_lt_of_le (Multiset.count_pos.mpr hQ)
           (Multiset.count_le_of_le Q hle))
       have hlen_eq := hfilter Q
@@ -642,7 +651,7 @@ noncomputable def IsInvariantFactorDecomp.companionBlockLinearEquiv {φ : _root_
   h.linearEquivPi.trans <|
     (LinearEquiv.piCongrRight fun i ↦
       Polynomial.quotientSpanEquivFin
-        (h.isInvariantFactorChain.monic (List.getElem_mem i.2))).trans
+        (h.isInvariantFactorChain.monic (List.getElem_mem i.isLt))).trans
       (piSigmaFunLinearEquiv K fun i : Fin f.length ↦ Fin f[i].natDegree)
 
 lemma IsInvariantFactorDecomp.companionBlockLinearEquiv_apply {φ : _root_.Module.End K V}
@@ -650,7 +659,7 @@ lemma IsInvariantFactorDecomp.companionBlockLinearEquiv_apply {φ : _root_.Modul
     (j : Fin f[i].natDegree) :
     h.companionBlockLinearEquiv v ⟨i, j⟩ =
       Polynomial.quotientSpanEquivFin
-        (h.isInvariantFactorChain.monic (List.getElem_mem i.2))
+        (h.isInvariantFactorChain.monic (List.getElem_mem i.isLt))
         (h.linearEquivPi v i) j := by rfl
 
 theorem IsInvariantFactorDecomp.conj_companionBlockLinearEquiv {φ : _root_.Module.End K V}
@@ -659,7 +668,7 @@ theorem IsInvariantFactorDecomp.conj_companionBlockLinearEquiv {φ : _root_.Modu
       Matrix.toLin' (Matrix.blockDiagonal' fun i : Fin f.length ↦
         Matrix.companion f[i].natDegree f[i]) := by
   let eQ := LinearEquiv.piCongrRight fun i : Fin f.length ↦
-    Polynomial.quotientSpanEquivFin (h.isInvariantFactorChain.monic (List.getElem_mem i.2))
+    Polynomial.quotientSpanEquivFin (h.isInvariantFactorChain.monic (List.getElem_mem i.isLt))
   let eS := piSigmaFunLinearEquiv K fun i : Fin f.length ↦ Fin f[i].natDegree
   have h1 : h.linearEquivPi.conj φ =
       LinearMap.piMap fun i : Fin f.length ↦ Polynomial.mulXLinearMap f[i] :=
@@ -670,7 +679,7 @@ theorem IsInvariantFactorDecomp.conj_companionBlockLinearEquiv {φ : _root_.Modu
       LinearMap.piMap fun i : Fin f.length ↦
         Matrix.mulVecLin (Matrix.companion f[i].natDegree f[i]) :=
     LinearMap.ext fun g ↦ funext fun i ↦ by
-      let hm : f[i].Monic := h.isInvariantFactorChain.monic (List.getElem_mem i.2)
+      let hm : f[i].Monic := h.isInvariantFactorChain.monic (List.getElem_mem i.isLt)
       change (Polynomial.quotientSpanEquivFin hm).conj (Polynomial.mulXLinearMap f[i]) (g i) = _
       rw [Polynomial.conj_quotientSpanEquivFin_mulXLinearMap hm, LinearMap.coe_piMap, Pi.map_apply]
   have hcomp : h.companionBlockLinearEquiv.conj φ = eS.conj (eQ.conj (h.linearEquivPi.conj φ)) :=
@@ -778,10 +787,14 @@ theorem exists_conj_eq_iff_invariantFactors_eq {W : Type*} [AddCommGroup W] [Mod
     (invariantFactors φ).prod = φ.charpoly := by
   have h := isInvariantFactorDecomp_invariantFactors φ
   have hc := congrArg LinearMap.charpoly h.conj_companionBlockLinearEquiv
-  rw [LinearEquiv.charpoly_conj, Matrix.charpoly_toLin', Matrix.charpoly_blockDiagonal'] at hc
+  rw [LinearEquiv.charpoly_conj] at hc
+  change φ.charpoly = (Matrix.mulVecLin (Matrix.blockDiagonal' fun i :
+    Fin (invariantFactors φ).length ↦ Matrix.companion (invariantFactors φ)[i].natDegree
+      (invariantFactors φ)[i])).charpoly at hc
+  rw [Matrix.charpoly_mulVecLin, Matrix.charpoly_blockDiagonal'] at hc
   rw [hc, ← Fin.prod_univ_getElem (invariantFactors φ)]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hm := h.isInvariantFactorChain.monic (List.getElem_mem i.2)
+  have hm := h.isInvariantFactorChain.monic (List.getElem_mem i.isLt)
   rw [Fin.getElem_fin, Matrix.charpoly_companion hm (degree_eq_natDegree hm.ne_zero)]
 
 /-- The sum of the degrees of `invariantFactors φ` equals `Module.finrank K V`. -/
@@ -805,7 +818,7 @@ theorem getLast_invariantFactors_eq_minpoly {φ : _root_.Module.End K V}
   have hmin_dvd_last : minpoly K φ ∣ (invariantFactors φ).getLast hne :=
     minpoly.dvd K φ <|
       (aeval_eq_zero_iff_forall_dvd_of_isInvariantFactorDecomp h
-        ((invariantFactors φ).getLast hne)).mpr fun i ↦ hf.dvd_getLast hne (List.getElem_mem i.2)
+        ((invariantFactors φ).getLast hne)).mpr fun i ↦ hf.dvd_getLast hne (List.getElem_mem i.isLt)
   exact eq_of_monic_of_associated (hf.monic (List.getLast_mem hne))
     (minpoly.monic (LinearMap.isIntegral φ)) (associated_of_dvd_dvd hlast_dvd_min hmin_dvd_last)
 
@@ -1063,8 +1076,8 @@ theorem isConj_iff_invariantFactors_eq {A B : _root_.Matrix n n K} :
 /-- The product of `invariantFactors A` equals `A.charpoly`. -/
 @[simp] theorem prod_invariantFactors_eq_charpoly (A : _root_.Matrix n n K) :
     (invariantFactors A).prod = A.charpoly := by
-  rw [invariantFactors_def, Module.End.prod_invariantFactors_eq_charpoly,
-    _root_.Matrix.charpoly_toLin']
+  rw [invariantFactors_def, Module.End.prod_invariantFactors_eq_charpoly]
+  exact _root_.Matrix.charpoly_mulVecLin A
 
 /-- The sum of the degrees of `invariantFactors A` equals `Fintype.card n`. -/
 @[simp] theorem sum_natDegree_invariantFactors_eq_card (A : _root_.Matrix n n K) :
@@ -1077,14 +1090,15 @@ theorem getLast_invariantFactors_eq_minpoly {A : _root_.Matrix n n K}
     (hne : invariantFactors A ≠ []) :
     (invariantFactors A).getLast hne = minpoly K A := by
   rw [invariantFactors_def] at hne
-  exact (Module.End.getLast_invariantFactors_eq_minpoly hne).trans (_root_.Matrix.minpoly_toLin' A)
+  exact (Module.End.getLast_invariantFactors_eq_minpoly hne).trans
+    (_root_.Matrix.minpoly_mulVecLin A)
 
 /-- Unconditionally (including `Fintype.card n = 0`),
 `(invariantFactors A).getLastD 1 = minpoly K A`. -/
 theorem getLastD_invariantFactors_eq_minpoly (A : _root_.Matrix n n K) :
     (invariantFactors A).getLastD 1 = minpoly K A := by
-  rw [invariantFactors_def, Module.End.getLastD_invariantFactors_eq_minpoly,
-    _root_.Matrix.minpoly_toLin']
+  rw [invariantFactors_def, Module.End.getLastD_invariantFactors_eq_minpoly]
+  exact _root_.Matrix.minpoly_mulVecLin A
 
 /-- Simp-normal form of `PaperLib.Matrix.getLastD_invariantFactors_eq_minpoly` via
 `getLast?.getD 1`. -/
@@ -1206,7 +1220,8 @@ theorem isNonderogatory_def (A : _root_.Matrix n n K) :
 theorem isNonderogatory_iff_isNonderogatory_toLin' {A : _root_.Matrix n n K} :
     IsNonderogatory A ↔ Module.End.IsNonderogatory (_root_.Matrix.toLin' A) := by
   rw [isNonderogatory_iff_minpoly_eq_charpoly, Module.End.isNonderogatory_iff_minpoly_eq_charpoly,
-    _root_.Matrix.minpoly_toLin', _root_.Matrix.charpoly_toLin']
+    show minpoly K (_root_.Matrix.toLin' A) = minpoly K A from _root_.Matrix.minpoly_mulVecLin A,
+    show (_root_.Matrix.toLin' A).charpoly = A.charpoly from _root_.Matrix.charpoly_mulVecLin A]
 
 /-- `A : Matrix n n K` is non-derogatory iff `Matrix.toLin' A` is a cyclic endomorphism. -/
 theorem isNonderogatory_iff_isCyclicEnd_toLin' {A : _root_.Matrix n n K} :
@@ -1258,7 +1273,8 @@ theorem invariantFactors_eq_singleton_charpoly {A : _root_.Matrix n n K} (hA : I
 @[simp, grind =] theorem isNonderogatory_add_smul_one_iff (A : _root_.Matrix n n K) (c : K) :
     IsNonderogatory (A + c • (1 : _root_.Matrix n n K)) ↔ IsNonderogatory A := by
   rw [isNonderogatory_iff_isNonderogatory_toLin', isNonderogatory_iff_isNonderogatory_toLin',
-    map_add, map_smul, _root_.Matrix.toLin'_one]
+    map_add, map_smul, show _root_.Matrix.toLin' (1 : _root_.Matrix n n K) = LinearMap.id from
+      _root_.Matrix.mulVecLin_one]
   exact Module.End.isNonderogatory_add_smul_one_iff (_root_.Matrix.toLin' A) c
 
 /-- Subtracting a scalar multiple of the identity matrix preserves
@@ -1285,7 +1301,8 @@ theorem IsNonderogatory.exists_isConj_companion {d : ℕ} {A : _root_.Matrix (Fi
   apply (_root_.Module.End.exists_conj_eq_iff_charpoly_eq
     (isNonderogatory_iff_isCyclicEnd_toLin'.mp hA)
     (isNonderogatory_iff_isCyclicEnd_toLin'.mp (isNonderogatory_companion d A.charpoly))).mpr
-  rw [_root_.Matrix.charpoly_toLin', _root_.Matrix.charpoly_toLin',
+  change A.mulVecLin.charpoly = (PaperLib.Matrix.companion d A.charpoly).mulVecLin.charpoly
+  rw [_root_.Matrix.charpoly_mulVecLin, _root_.Matrix.charpoly_mulVecLin,
     PaperLib.Matrix.charpoly_companion A.charpoly_monic
       ((degree_eq_natDegree A.charpoly_monic.ne_zero).trans
         (by rw [A.charpoly_natDegree_eq_dim, Fintype.card_fin]))]

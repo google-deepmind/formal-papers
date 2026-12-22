@@ -97,6 +97,8 @@ continuous linear endomorphisms, initial-value existence and uniqueness on open 
   `doi:10.1080/00029890.1966.11970714`.
 * A. S. Edelman and H. Murakami, *Polynomial Roots from Companion Matrix Eigenvalues*, Math. Comp.
   **64** (1995), 763–776, `doi:10.1090/s0025-5718-1995-1262279-2`.
+* Ali Hasan Ali, Zsolt Páles, *Hermite-type interpolation in terms of exponential polynomials*,
+  arXiv:2412.07925 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -531,8 +533,8 @@ noncomputable def constCoeffSolJetEquiv {n : ℕ} (hn : 1 ≤ n) {c : Fin (n + 1
       ((isConstCoeffSol_exp_companionCLM hn hlast t₀ v).2.1.on I)⟩
   map_add' y₁ y₂ := by
     simp only [Submodule.coe_add, extZero_add]
-    exact jetVec_add ((y₁.2.1 t₀ ht₀).of_le (by exact_mod_cast Nat.sub_le n 1))
-      ((y₂.2.1 t₀ ht₀).of_le (by exact_mod_cast Nat.sub_le n 1))
+    exact jetVec_add ((y₁.property.1 t₀ ht₀).of_le (by exact_mod_cast Nat.sub_le n 1))
+      ((y₂.property.1 t₀ ht₀).of_le (by exact_mod_cast Nat.sub_le n 1))
   map_smul' a y := by
     simp only [SetLike.val_smul, extZero_smul, RingHom.id_apply]
     exact jetVec_smul n a (extZero I (y : I → 𝕜)) t₀
@@ -546,7 +548,7 @@ noncomputable def constCoeffSolJetEquiv {n : ℕ} (hn : 1 ≤ n) {c : Fin (n + 1
       rw [jetVec_congr_nhds n (extZero_restrict_eventuallyEq hI_open f ht₀)]; exact hf.2.2
     have heq := eqOn_of_isConstCoeffSolOn_of_jetVec_eq hn hlast hI_conv ht₀
       ((mem_constCoeffSolSpaceOn_iff n c I _).mp
-        ((mem_constCoeffSolSpaceOn_restrict_iff n c hI_open f).mpr (hf.2.1.on I))) y.2 hjet
+        ((mem_constCoeffSolSpaceOn_restrict_iff n c hI_open f).mpr (hf.2.1.on I))) y.property hjet
     simpa [f, extZero_apply_mem _ ht] using heq ht
   right_inv v := by
     dsimp only; let f : ℝ → 𝕜 := fun s ↦
@@ -588,14 +590,14 @@ noncomputable def constCoeffSolJetEquivUniv {n : ℕ} (hn : 1 ≤ n) {c : Fin (n
     (isConstCoeffSol_exp_companionCLM hn hlast t₀ v).2.1⟩
   map_add' f₁ f₂ := by
     simp only [Submodule.coe_add]
-    exact jetVec_add ((f₁.2.1.contDiffAt).of_le (by exact_mod_cast Nat.sub_le n 1))
-      ((f₂.2.1.contDiffAt).of_le (by exact_mod_cast Nat.sub_le n 1))
+    exact jetVec_add ((f₁.property.1.contDiffAt).of_le (by exact_mod_cast Nat.sub_le n 1))
+      ((f₂.property.1.contDiffAt).of_le (by exact_mod_cast Nat.sub_le n 1))
   map_smul' a f := by
     simp only [SetLike.val_smul, RingHom.id_apply]; exact jetVec_smul n a (f : ℝ → 𝕜) t₀
   left_inv f := by
     ext t; have hg := isConstCoeffSol_exp_companionCLM hn hlast t₀ (jetVec n (f : ℝ → 𝕜) t₀)
     exact eqOn_of_isConstCoeffSolOn_of_jetVec_eq hn hlast convex_univ (Set.mem_univ t₀)
-      (hg.2.1.on Set.univ) (f.2.on Set.univ) hg.2.2 (Set.mem_univ t)
+      (hg.2.1.on Set.univ) (f.property.on Set.univ) hg.2.2 (Set.mem_univ t)
   right_inv v := (isConstCoeffSol_exp_companionCLM hn hlast t₀ v).2.2
 
 /-- Forward evaluation formula for `PaperLib.ODE.constCoeffSolJetEquivUniv`. -/
@@ -648,14 +650,14 @@ noncomputable def constCoeffSolRestrictEquiv {n : ℕ} (hn : 1 ≤ n) {c : Fin (
     (hI_ne : I.Nonempty) : constCoeffSolSpace n c ≃ₗ[𝕜] constCoeffSolSpaceOn n c I :=
   LinearEquiv.ofBijective
     { toFun := fun f ↦ ⟨I.domRestrict (f : ℝ → 𝕜),
-        (mem_constCoeffSolSpaceOn_restrict_iff n c hI_open (f : ℝ → 𝕜)).mpr (f.2.on I)⟩
+        (mem_constCoeffSolSpaceOn_restrict_iff n c hI_open (f : ℝ → 𝕜)).mpr (f.property.on I)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     (by
       obtain ⟨t₀, ht₀⟩ := hI_ne
       let res : constCoeffSolSpace n c →ₗ[𝕜] constCoeffSolSpaceOn n c I :=
         { toFun := fun f ↦ ⟨I.domRestrict (f : ℝ → 𝕜),
-            (mem_constCoeffSolSpaceOn_restrict_iff n c hI_open (f : ℝ → 𝕜)).mpr (f.2.on I)⟩
+            (mem_constCoeffSolSpaceOn_restrict_iff n c hI_open (f : ℝ → 𝕜)).mpr (f.property.on I)⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hcomp : (⇑(constCoeffSolJetEquiv hn hlast hI_open hI_conv t₀ ht₀) ∘ ⇑res) =

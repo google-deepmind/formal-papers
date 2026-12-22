@@ -412,7 +412,7 @@ section PullbackSolution
     ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ :=
   chartPullbackDeriv C hτ u -
     (constTimeSmoothParabolicC2 (by norm_num : (0 : ℝ≥0) < 1 / 2) (by norm_num) hτ
-      ((contDiff_chartG C hg).of_le (by decide)) (hasCompactSupport_chartG C g)).1
+      ((contDiff_chartG C hg).of_le (by decide)) (hasCompactSupport_chartG C g)).val
 
 /-- Pointwise evaluation of `chartPullbackDeriv` on `closedBall 0 C.R`. -/
 lemma chartPullbackDeriv_apply_of_mem_closedBall {hn : 0 < n}
@@ -439,7 +439,8 @@ lemma chartPullbackSol_apply_of_mem_closedBall {hn : 0 < n}
   dsimp only [chartPullbackSol]
   rw [ParabolicC2HolderSpace.sub_apply, chartPullbackDeriv_apply_of_mem_closedBall C hτ u hy t]
   have hwg := (constTimeSmoothParabolicC2 (by norm_num : (0 : ℝ≥0) < 1 / 2) (by norm_num) hτ
-    ((contDiff_chartG C hg).of_le (by decide)) (hasCompactSupport_chartG C g)).2.1 (slabMk y t)
+    ((contDiff_chartG C hg).of_le (by decide)) (hasCompactSupport_chartG C g)).property.1
+    (slabMk y t)
   simp only [space_slabMk] at hwg
   rw [hwg, chartG_eq_of_mem_closedBall C g hy]
 
@@ -468,7 +469,7 @@ lemma timeDerivL_chartPullbackSol_of_mem_closedBall {hn : 0 < n}
       timeDerivL u (slabMk (C.e.symm y) t) := by
   dsimp only [chartPullbackSol]
   have hdt0 := (constTimeSmoothParabolicC2 (by norm_num : (0 : ℝ≥0) < 1 / 2) (by norm_num) hτ
-    ((contDiff_chartG C hg).of_le (by decide)) (hasCompactSupport_chartG C g)).2.2.2
+    ((contDiff_chartG C hg).of_le (by decide)) (hasCompactSupport_chartG C g)).property.2.2
   rw [map_sub, HolderSpace.sub_apply, hdt0.2, HolderSpace.zero_apply, sub_zero]
   exact timeDerivL_chartPullbackDeriv_of_mem_closedBall C hτ u hy t
 
@@ -491,31 +492,32 @@ lemma chartJetMap_pullbackSol_eq {hn : 0 < n} {Q U_collar : Set (EuclideanSpace 
   let u_raw : EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun x s ↦ u (slabMk x (projIcc 0 τ hτ.le s))
   let w_raw : EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun y' s ↦
     u_raw (C.e.symm y') s - g (C.e.symm y')
-  have hev_w : (fun y' ↦ w (slabMk y' t)) =ᶠ[𝓝 y] fun y' ↦ w_raw y' t.1 := by
+  have hev_w : (fun y' ↦ w (slabMk y' t)) =ᶠ[𝓝 y] fun y' ↦ w_raw y' t.val := by
     refine Filter.eventually_of_mem (isOpen_ball.mem_nhds hy) fun y' hy' ↦ ?_
-    change w (slabMk y' t) = w_raw y' t.1
+    change w (slabMk y' t) = w_raw y' t.val
     rw [chartPullbackSol_apply_of_mem_closedBall C hg hτ u (ball_subset_closedBall hy') t]
-    simp [w_raw, u_raw, projIcc_of_mem hτ.le t.2]
-  have hu_cd : ContDiffAt ℝ 2 (fun x ↦ u_raw x t.1) (C.e.symm y) := by
-    have heq : (fun x ↦ u_raw x t.1) = fun x ↦ u (slabMk x t) := funext fun x ↦ by
-      simp [u_raw, projIcc_of_mem hτ.le t.2]
+    simp [w_raw, u_raw, projIcc_of_mem hτ.le t.property]
+  have hu_cd : ContDiffAt ℝ 2 (fun x ↦ u_raw x t.val) (C.e.symm y) := by
+    have heq : (fun x ↦ u_raw x t.val) = fun x ↦ u (slabMk x t) := funext fun x ↦ by
+      simp [u_raw, projIcc_of_mem hτ.le t.property]
     rw [heq]
     exact (u.contDiff_spatialSlice t).contDiffAt
-  have hgrad_w : gradient (fun y' ↦ w (slabMk y' t)) y = gradient (fun y' ↦ w_raw y' t.1) y := by
+  have hgrad_w :
+      gradient (fun y' ↦ w (slabMk y' t)) y = gradient (fun y' ↦ w_raw y' t.val) y := by
     apply (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).injective
     simp only [toDual_gradient]
     exact hev_w.fderiv_eq
   have hhess_w : hessianMatrix (fun y' ↦ w (slabMk y' t)) y =
-      hessianMatrix (fun y' ↦ w_raw y' t.1) y := by
+      hessianMatrix (fun y' ↦ w_raw y' t.val) y := by
     ext i j
     simp only [hessianMatrix_apply]
     rw [hev_w.fderiv.fderiv_eq]
-  have hgrad_u : gradient (fun x ↦ u_raw x t.1) (C.e.symm y) =
+  have hgrad_u : gradient (fun x ↦ u_raw x t.val) (C.e.symm y) =
       gradient (fun x ↦ u (slabMk x t)) (C.e.symm y) := by
-    congr 1; ext x; simp [u_raw, projIcc_of_mem hτ.le t.2]
-  have hhess_u : hessianMatrix (fun x ↦ u_raw x t.1) (C.e.symm y) =
+    congr 1; ext x; simp [u_raw, projIcc_of_mem hτ.le t.property]
+  have hhess_u : hessianMatrix (fun x ↦ u_raw x t.val) (C.e.symm y) =
       hessianMatrix (fun x ↦ u (slabMk x t)) (C.e.symm y) := by
-    congr 1; ext x; simp [u_raw, projIcc_of_mem hτ.le t.2]
+    congr 1; ext x; simp [u_raw, projIcc_of_mem hτ.le t.property]
   have hgrad_ch := chart_grad_eq C hg hy_cl (hu_cd.of_le (by decide))
   have hhess_ch := chart_hess_eq C hg hy_cl hu_cd
   have hval_eq : w (slabMk y t) + chartG C g y = u (slabMk (C.e.symm y) t) := by
@@ -739,8 +741,8 @@ theorem exists_chart_pullback_halfSpace_system (hn : 0 < n)
   · intro k y hy t
     exact chartPullbackDeriv_apply_of_mem_closedBall C hτ (w_seq (k + 1)) hy t
   · intro y hy hy_last t
-    have hpr : projIcc 0 τ hτ.le t.1 = t := projIcc_of_mem hτ.le t.2
-    refine ⟨(y, t.1), ⟨⟨ball_subset_closedBall hy, hy_last⟩, t.2⟩, ?_⟩
+    have hpr : projIcc 0 τ hτ.le t.val = t := projIcc_of_mem hτ.le t.property
+    refine ⟨(y, t.val), ⟨⟨ball_subset_closedBall hy, hy_last⟩, t.property⟩, ?_⟩
     dsimp only [j_pb]; rw [hpr]
   · intro y hy hy_last t
     have hy_R : y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) C.R := ball_subset_ball hr_ch_lt.le hy
@@ -749,10 +751,11 @@ theorem exists_chart_pullback_halfSpace_system (hn : 0 < n)
       C.closedBall_sub_ball le_rfl hy_cl
     have hy_last' : 0 ≤ y ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ := by rwa [← hl_eq]
     have hx_cl : C.e.symm y ∈ closure Q := (C.symm_mem_closure_iff y hy_2R).mpr hy_last'
-    have hpr : projIcc 0 τ hτ.le t.1 = t := projIcc_of_mem hτ.le t.2
+    have hpr : projIcc 0 τ hτ.le t.val = t := projIcc_of_mem hτ.le t.property
     have hmem_K : (y, w0 (slabMk y t), gradient (fun y' ↦ w0 (slabMk y' t)) y,
         hessianMatrix (fun y' ↦ w0 (slabMk y' t)) y) ∈ K_pb :=
-      ⟨(y, t.1), ⟨⟨ball_subset_closedBall hy, hy_last⟩, t.2⟩, by dsimp only [j_pb]; rw [hpr]⟩
+      ⟨(y, t.val), ⟨⟨ball_subset_closedBall hy, hy_last⟩, t.property⟩,
+        by dsimp only [j_pb]; rw [hpr]⟩
     have hmem_th : (y, w0 (slabMk y t), gradient (fun y' ↦ w0 (slabMk y' t)) y,
         hessianMatrix (fun y' ↦ w0 (slabMk y' t)) y) ∈ Metric.thickening δ_jet K_pb :=
       Metric.mem_thickening_iff.mpr ⟨_, hmem_K, by simpa using hδ_jet⟩

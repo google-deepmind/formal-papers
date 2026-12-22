@@ -7,11 +7,13 @@ public import TauCeti.Algebra.Module.SpanRank
 public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.TrivSqZeroExt
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.GroupTheory.Index
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Module.Injective.Envelope.Existence
-import TauCeti.Algebra.Module.Projective.Reduction
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
+import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -59,6 +61,11 @@ local projectives, free injective envelopes, and Horimoto--Shiromoto socle-rank 
   `Submodule.exists_free_injectiveEnvelope_of_finiteChainRing`,
   `Submodule.exists_free_injectiveEnvelope_left_of_finiteChainRing`,
   `Submodule.spanFinrank_leftOrthogonal_pi_compl_bot_of_free`.
+
+## References
+
+* Yang Xu, Haibin Kan, Guangyue Han, *A Galois Connection Approach to Wei-Type Duality
+  Theorems*, arXiv:2011.13599 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +205,7 @@ theorem exists_ideal_eq_jacobson_pow (I : Ideal A) :
     (n := nilpotencyIndex A) (by simp [Submodule.pow_zero, Ideal.one_eq_top])
     fun h ↦ hbot (le_bot_iff.mp (h.trans_eq (jacobson_pow_nilpotencyIndex A)))
   let k := m - 1; have hI : I ≤ (Ring.jacobson A) ^ k := not_not.mp hk
-  obtain ⟨x, hxI, _⟩ := IsConcreteLE.not_le_iff_exists.mp hm
+  obtain ⟨x, hxI, _⟩ := not_le_iff_exists_mem_notMem.mp hm
   obtain ⟨u, rfl⟩ := Ideal.mem_span_singleton'.mp (jacobson_pow_eq_span_singleton hJ k ▸ hI hxI)
   have hu := isUnit_of_mul_pow_not_mem_succ hJ k (by rwa [Nat.sub_add_cancel hm0])
   have hpi : π ^ k ∈ I := by
@@ -311,8 +318,8 @@ theorem coe_span_op_singleton_eq_jacobson {π : A} (hπ : Ideal.span {π} = Ring
         (Fintype.card_le_of_injective _ (Submodule.inclusion_injective hsub))
         (by rwa [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card])⟩).2
     exact congrArg SetLike.coe (le_antisymm hsub fun x hx ↦ by
-      obtain ⟨y, hy⟩ := hsurj ⟨x, hx⟩; have hyx : y.1 = x := congrArg Subtype.val hy
-      exact hyx ▸ y.2)
+      obtain ⟨y, hy⟩ := hsurj ⟨x, hx⟩; have hyx : y.val = x := congrArg Subtype.val hy
+      exact hyx ▸ y.property)
 
 private lemma span_op_singleton_eq_jacobson_op {π : A} (hπ : Ideal.span {π} = Ring.jacobson A) :
     Ideal.span {MulOpposite.op π} = Ring.jacobson Aᵐᵒᵖ := by
@@ -622,7 +629,7 @@ private lemma mem_socle_iff_jacobson_smul_eq_zero {Y : Type*} [AddCommGroup Y] [
       smul_mem' := fun a {_} hz r hr ↦ by
         rw [smul_smul]; exact hz (r * a) (Ideal.IsTwoSided.mul_mem_of_left a hr) }
   have htor : Module.IsTorsionBySet A N (Ring.jacobson A) :=
-    fun ⟨_, hz⟩ r ↦ Subtype.ext (hz r.1 r.2)
+    fun ⟨_, hz⟩ r ↦ Subtype.ext (hz r.val r.property)
   let _ := htor.module; have _ : IsSemisimpleModule (A ⧸ Ring.jacobson A) N := inferInstance
   exact (TauCeti.le_socle_iff_isSemisimpleModule (N := N)).mpr
     (htor.isSemisimpleModule_iff.mp inferInstance) hy
@@ -704,7 +711,8 @@ theorem spanFinrank_mono_of_finiteChainRing {V W : Submodule A X} [Module.Finite
   have _ : Finite V := Finite.of_injective _ (Submodule.inclusion_injective hVW)
   have _ : Module.Finite A V := Module.Finite.of_finite
   let f : TauCeti.socle A V → TauCeti.socle A W := fun x ↦
-    ⟨Submodule.inclusion hVW x.1, TauCeti.map_socle_le (Submodule.inclusion hVW) ⟨x.1, x.2, rfl⟩⟩
+    ⟨Submodule.inclusion hVW x.val, TauCeti.map_socle_le
+        (Submodule.inclusion hVW) ⟨x.val, x.property, rfl⟩⟩
   have hcard := Nat.card_le_card_of_injective f fun _ _ hxy ↦
     Subtype.ext (Submodule.inclusion_injective hVW (congrArg Subtype.val hxy))
   rw [natCard_socle_eq_pow_spanFinrank, natCard_socle_eq_pow_spanFinrank,
@@ -722,7 +730,7 @@ theorem spanFinrank_le_add_quotient_of_finiteChainRing (V W : Submodule A X)
   have hp_map : p.map W.subtype = V ⊓ W := by
     ext x; simp only [p, Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
       Submodule.mem_inf]
-    exact ⟨fun ⟨w, hwV, hwx⟩ ↦ ⟨hwx ▸ hwV, hwx ▸ w.2⟩, fun ⟨hxV, hxW⟩ ↦ ⟨⟨x, hxW⟩, hxV, rfl⟩⟩
+    exact ⟨fun ⟨w, hwV, hwx⟩ ↦ ⟨hwx ▸ hwV, hwx ▸ w.property⟩, fun ⟨hxV, hxW⟩ ↦ ⟨⟨x, hxW⟩, hxV, rfl⟩⟩
   have hle := Submodule.spanFinrank_le_spanFinrank_map_mkQ_add_spanFinrank
     (p := p) (q := (⊤ : Submodule A W)) le_top (Module.Finite.iff_fg.mp inferInstance)
   rw [Submodule.spanFinrank_top, Submodule.map_top, Submodule.range_mkQ,
@@ -779,7 +787,7 @@ private lemma spanFinrank_top_eq_of_bijective {R S M N : Type*} [Ring R] [Ring S
 private noncomputable def piComplBotEquivFun (S M : Type*) [Ring S] [AddCommGroup M]
     [Module S M] (E : Type*) (J : Finset E) :
     ↥(Submodule.pi (J : Set E)ᶜ (fun _ ↦ (⊥ : Submodule S M))) ≃ₗ[S] (J → M) where
-  toFun α j := α.1 j.1; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun α j := α.val j.val; map_add' _ _ := rfl; map_smul' _ _ := rfl
   invFun β := by
     classical
     exact ⟨fun e ↦ if he : e ∈ J then β ⟨e, he⟩ else 0,
@@ -828,7 +836,7 @@ theorem exists_spanFinrank_eq_of_le_of_finiteChainRing
       t.finite_toSet).trans_eq (Set.ncard_coe_finset t)
     have hbound := spanFinrank_le_add_quotient_of_finiteChainRing D C
     let t' : Finset C := (s \ t).attach.image fun x ↦
-      ⟨x.1, hsspan ▸ Submodule.subset_span (Finset.sdiff_subset x.2)⟩
+      ⟨x.val, hsspan ▸ Submodule.subset_span (Finset.sdiff_subset x.property)⟩
     let T : Submodule A C := Submodule.span A (t' : Set C)
     have hT_map : T.map C.subtype = Submodule.span A ((s \ t : Finset X) : Set X) := by
       rw [Submodule.map_span, ← Finset.coe_image]; congr 1; ext y
@@ -958,9 +966,9 @@ private noncomputable def splitEquivOfRetraction {A : Type u} [Ring A] {E : Type
     {M : Submodule Aᵐᵒᵖ (E → A)} (ρ : (E → A) →ₗ[Aᵐᵒᵖ] M) (hρ : ∀ x : M, ρ (M.subtype x) = x) :
     (E → A) ≃ₗ[Aᵐᵒᵖ] M × LinearMap.ker ρ where
   toFun x := (ρ x, ⟨x - M.subtype (ρ x), by rw [LinearMap.mem_ker, map_sub, hρ, sub_self]⟩)
-  invFun p := p.1.1 + p.2.1; left_inv x := add_sub_cancel _ _
+  invFun p := p.1.val + p.2.val; left_inv x := add_sub_cancel _ _
   right_inv := fun ⟨m, m'⟩ ↦ by
-    have hm : ρ m.1 = m := hρ m; have hm' : ρ m'.1 = 0 := LinearMap.mem_ker.mp m'.2
+    have hm : ρ m.val = m := hρ m; have hm' : ρ m'.val = 0 := LinearMap.mem_ker.mp m'.property
     exact Prod.ext (Subtype.ext (by simp [map_add, hm, hm']))
       (Subtype.ext (by simp [map_add, hm, hm']))
   map_add' _ _ := Prod.ext (Subtype.ext (by simp [map_add]))
@@ -976,7 +984,7 @@ private noncomputable def leftOrthogonalSplitEquiv {A : Type u} [Ring A] {E : Ty
   let ϖ := piDotPairing (E := E) (mulPairing A)
   let eProd := splitEquivOfRetraction ρ hρ
   { toFun := fun α ↦
-      { toFun := fun m' ↦ ϖ α.1 m'.1, map_add' := fun _ _ ↦ map_add _ _ _,
+      { toFun := fun m' ↦ ϖ α.val m'.val, map_add' := fun _ _ ↦ map_add _ _ _,
         map_smul' := fun _ _ ↦ map_smul _ _ _ }
     invFun := fun g ↦
       let ψ : (E → A) →ₗ[Aᵐᵒᵖ] A :=
@@ -988,30 +996,31 @@ private noncomputable def leftOrthogonalSplitEquiv {A : Type u} [Ring A] {E : Ty
         have hψ : ψ y = 0 := by change g (eProd y).2 = 0; rw [hy0, map_zero]
         rw [piDotPairing_eval_op_linear ψ y, hψ]⟩
     left_inv := fun α ↦ Subtype.ext (funext fun e ↦ by
-      have he_sum : ϖ α.1 (Pi.single e 1) = α.1 e := by
+      have he_sum : ϖ α.val (Pi.single e 1) = α.val e := by
         rw [piDotPairing_apply, Finset.sum_eq_single e]
         · simp
         · intro b _ hb; simp [Pi.single_eq_of_ne hb]
         · intro he'; exact absurd (Finset.mem_univ e) he'
-      have hsub : ϖ α.1 (M.subtype (ρ (Pi.single e 1))) = 0 := α.2 _ (ρ (Pi.single e 1)).2
-      change ϖ α.1 (Pi.single e 1 - M.subtype (ρ (Pi.single e 1))) = α.1 e
+      have hsub : ϖ α.val (M.subtype (ρ (Pi.single e 1))) = 0 :=
+          α.property _ (ρ (Pi.single e 1)).property
+      change ϖ α.val (Pi.single e 1 - M.subtype (ρ (Pi.single e 1))) = α.val e
       rw [map_sub, hsub, sub_zero, he_sum])
     right_inv := fun g ↦ LinearMap.ext fun m' ↦ by
       let ψ : (E → A) →ₗ[Aᵐᵒᵖ] A :=
         g ∘ₗ (LinearMap.snd Aᵐᵒᵖ M (LinearMap.ker ρ) ∘ₗ eProd.toLinearMap)
-      change ϖ (fun e ↦ ψ (Pi.single e 1)) m'.1 = g m'
-      rw [piDotPairing_eval_op_linear ψ m'.1]
-      have h2 : (eProd m'.1).2 = m' := Subtype.ext (by
-        change m'.1 - M.subtype (ρ m'.1) = m'.1; simp [LinearMap.mem_ker.mp m'.2])
-      change g (eProd m'.1).2 = g m'; rw [h2]
+      change ϖ (fun e ↦ ψ (Pi.single e 1)) m'.val = g m'
+      rw [piDotPairing_eval_op_linear ψ m'.val]
+      have h2 : (eProd m'.val).2 = m' := Subtype.ext (by
+        change m'.val - M.subtype (ρ m'.val) = m'.val; simp [LinearMap.mem_ker.mp m'.property])
+      change g (eProd m'.val).2 = g m'; rw [h2]
     map_add' := fun α₁ α₂ ↦ LinearMap.ext fun m' ↦ by
-      change ϖ (α₁.1 + α₂.1) m'.1 = ϖ α₁.1 m'.1 + ϖ α₂.1 m'.1; rw [map_add]; rfl
+      change ϖ (α₁.val + α₂.val) m'.val = ϖ α₁.val m'.val + ϖ α₂.val m'.val; rw [map_add]; rfl
     map_smul' := fun c α ↦ LinearMap.ext fun m' ↦ by
-      change ϖ (c • α.1) m'.1 = c • ϖ α.1 m'.1; rw [map_smul]; rfl }
+      change ϖ (c • α.val) m'.val = c • ϖ α.val m'.val; rw [map_smul]; rfl }
 
 private def restrictToFinset (A : Type u) [Ring A] {E : Type w} (J : Finset E) :
     (E → A) →ₗ[Aᵐᵒᵖ] (J → A) where
-  toFun y j := y j.1; map_add' _ _ := rfl; map_smul' _ _ := rfl
+  toFun y j := y j.val; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 private def quotientJacobsonPi (A : Type u) [Ring A] (J : Type*) :
     (J → A) →+ (J → A ⧸ Ring.jacobson A) where
@@ -1033,13 +1042,14 @@ private def quotientJacobsonImage {A : Type u} [Ring A] {E : Type w}
 
 private lemma sum_eq_sum_subtype_of_compl_zero {A : Type u} [Ring A] {E : Type w} [Fintype E]
     (J : Finset E) (x y : E → A) (hx0 : ∀ i : E, i ∉ J → x i = 0) :
-    (∑ e : E, x e * y e) = ∑ j : J, x j.1 * y j.1 := by
+    (∑ e : E, x e * y e) = ∑ j : J, x j.val * y j.val := by
   classical
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : E ↦ i ∈ J)]
   have hzero : ∑ i ∈ Finset.univ.filter (fun i : E ↦ ¬ i ∈ J), x i * y i = 0 :=
     Finset.sum_eq_zero fun i hi ↦ by rw [hx0 i (Finset.mem_filter.mp hi).2, zero_mul]
   rw [hzero, add_zero]
-  exact (Finset.sum_bij (fun j _ ↦ j.1) (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+  exact (Finset.sum_bij (fun j _ ↦ j.val)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
@@ -1115,11 +1125,11 @@ private lemma card_socle_leftOrthogonal_eq (M : Submodule Aᵐᵒᵖ (E → A)) 
         using hprod
   let L : AddSubgroup (J → A) := (leftOrthogonal ϖk qR).toAddSubgroup.comap qJ
   let hL : L →+ ↥(leftOrthogonal ϖJ R ⊓ TauCeti.socle A (J → A)).toAddSubgroup :=
-    { toFun := fun c ↦ ⟨h c.1, (hleft_iff c.1).mpr c.2,
-        show h c.1 ∈ (TauCeti.socle A (J → A)).toAddSubgroup from hrange_h ▸ ⟨c.1, rfl⟩⟩,
+    { toFun := fun c ↦ ⟨h c.val, (hleft_iff c.val).mpr c.property,
+        show h c.val ∈ (TauCeti.socle A (J → A)).toAddSubgroup from hrange_h ▸ ⟨c.val, rfl⟩⟩,
       map_zero' := Subtype.ext (map_zero h), map_add' := fun _ _ ↦ Subtype.ext (map_add h _ _) }
   let qL : L →+ ↥(leftOrthogonal ϖk qR).toAddSubgroup :=
-    { toFun := fun c ↦ ⟨qJ c.1, c.2⟩, map_zero' := Subtype.ext (map_zero qJ),
+    { toFun := fun c ↦ ⟨qJ c.val, c.property⟩, map_zero' := Subtype.ext (map_zero qJ),
       map_add' := fun _ _ ↦ Subtype.ext (map_add qJ _ _) }
   have hhL : Function.Surjective hL := fun ⟨u, huO, huS⟩ ↦ by
     obtain ⟨c, rfl⟩ := (hrange_h ▸ huS : u ∈ h.range); exact ⟨⟨c, (hleft_iff c).mp huO⟩, rfl⟩
@@ -1129,7 +1139,7 @@ private lemma card_socle_leftOrthogonal_eq (M : Submodule Aᵐᵒᵖ (E → A)) 
     exact ⟨⟨c, show qJ c ∈ leftOrthogonal ϖk qR from hq ▸ hv⟩, Subtype.ext hq⟩
   have hker_L : hL.ker = qL.ker := by
     ext x; simp only [AddMonoidHom.mem_ker, Subtype.ext_iff, ZeroMemClass.coe_zero]
-    exact SetLike.ext_iff.mp hker_h x.1
+    exact SetLike.ext_iff.mp hker_h x.val
   have hcard_r := Ring.natCard_range_eq_of_ker_eq hL qL hker_L
   rw [AddMonoidHom.range_eq_top.mpr hhL, AddMonoidHom.range_eq_top.mpr hqL,
     Nat.card_congr AddSubgroup.topEquiv.toEquiv, Nat.card_congr AddSubgroup.topEquiv.toEquiv]
@@ -1172,7 +1182,7 @@ theorem exists_free_injectiveEnvelope_of_finiteChainRing (C : Submodule Aᵐᵒ�
   have _ : Module.Projective Aᵐᵒᵖ M' :=
     Module.Projective.of_split M'.subtype (LinearMap.snd Aᵐᵒᵖ M M' ∘ₗ eProd.toLinearMap)
       (LinearMap.ext fun m' ↦ Subtype.ext (by
-        change m'.1 - M.subtype (ρ m'.1) = m'.1; simp [LinearMap.mem_ker.mp m'.2]))
+        change m'.val - M.subtype (ρ m'.val) = m'.val; simp [LinearMap.mem_ker.mp m'.property]))
   obtain ⟨r, ⟨eM⟩⟩ :=
     Module.nonempty_linearEquiv_fin_of_projective_of_isLocalRing (A := Aᵐᵒᵖ) (P := M)
   obtain ⟨s, ⟨eM'⟩⟩ :=
@@ -1189,10 +1199,10 @@ theorem exists_free_injectiveEnvelope_of_finiteChainRing (C : Submodule Aᵐᵒ�
       Module.finrank_fin_fun]
   have hsoc_le : M ⊓ TauCeti.socle Aᵐᵒᵖ (E → A) ≤ C := by
     have hess := hEnv.isEssential_range
-    have hrange : LinearMap.range (C.subtype.codRestrict M fun x ↦ hCM x.2) =
+    have hrange : LinearMap.range (C.subtype.codRestrict M fun x ↦ hCM x.property) =
         C.comap M.subtype := by
       ext m; simp only [LinearMap.mem_range, Submodule.mem_comap]
-      exact ⟨fun ⟨⟨a, _⟩, h⟩ ↦ h ▸ ‹_›, fun hm ↦ ⟨⟨m.1, hm⟩, rfl⟩⟩
+      exact ⟨fun ⟨⟨a, _⟩, h⟩ ↦ h ▸ ‹_›, fun hm ↦ ⟨⟨m.val, hm⟩, rfl⟩⟩
     rw [hrange] at hess
     have hmap := Submodule.map_mono (f := M.subtype) (TauCeti.IsEssential.socle_le hess)
     rwa [TauCeti.map_subtype_socle,
@@ -1324,27 +1334,28 @@ private noncomputable def leftOrthogonalPiComplEquiv (M : Submodule Aᵐᵒᵖ (
       ↥(leftOrthogonal (piDotPairing (E := J) (mulPairing A))
         (LinearMap.range ((restrictToFinset A J) ∘ₗ M.subtype))) :=
   let eδJ := piComplBotEquivFun A A E J
-  { toFun := fun x ↦ ⟨eδJ ⟨x.1, x.2.2⟩, by
+  { toFun := fun x ↦ ⟨eδJ ⟨x.val, x.property.2⟩, by
       rintro _ ⟨m, rfl⟩
-      have hx0 : ∀ i : E, i ∉ J → x.1 i = 0 := fun i hi ↦ (Submodule.mem_bot A).mp (x.2.2 i hi)
-      have hsum := x.2.1 m.1 m.2
+      have hx0 : ∀ i : E, i ∉ J → x.val i = 0 :=
+          fun i hi ↦ (Submodule.mem_bot A).mp (x.property.2 i hi)
+      have hsum := x.property.1 m.val m.property
       simp only [piDotPairing_apply, mulPairing_apply] at hsum ⊢
-      change ∑ j : J, x.1 j.1 * m.1 j.1 = 0
-      rwa [← sum_eq_sum_subtype_of_compl_zero J x.1 m.1 hx0]⟩
-    invFun := fun u ↦ ⟨(eδJ.symm u.1).1, by
+      change ∑ j : J, x.val j.val * m.val j.val = 0
+      rwa [← sum_eq_sum_subtype_of_compl_zero J x.val m.val hx0]⟩
+    invFun := fun u ↦ ⟨(eδJ.symm u.val).val, by
       intro y hy
-      have hu_sum := u.2 ((restrictToFinset A J) y) ⟨⟨y, hy⟩, rfl⟩
-      have h0 : ∀ i : E, i ∉ J → (eδJ.symm u.1).1 i = 0 := fun i hi ↦
-        (Submodule.mem_bot A).mp ((eδJ.symm u.1).2 i hi)
+      have hu_sum := u.property ((restrictToFinset A J) y) ⟨⟨y, hy⟩, rfl⟩
+      have h0 : ∀ i : E, i ∉ J → (eδJ.symm u.val).val i = 0 := fun i hi ↦
+        (Submodule.mem_bot A).mp ((eδJ.symm u.val).property i hi)
       simp only [piDotPairing_apply, mulPairing_apply] at hu_sum ⊢
-      change ∑ e : E, (eδJ.symm u.1).1 e * y e = 0
-      rw [sum_eq_sum_subtype_of_compl_zero J (eδJ.symm u.1).1 y h0]
-      have hval : ∀ j : J, (eδJ.symm u.1).1 j.1 = u.1 j := fun j ↦
-        congrFun (eδJ.apply_symm_apply u.1) j
-      simp only [hval]; exact hu_sum, (eδJ.symm u.1).2⟩
+      change ∑ e : E, (eδJ.symm u.val).val e * y e = 0
+      rw [sum_eq_sum_subtype_of_compl_zero J (eδJ.symm u.val).val y h0]
+      have hval : ∀ j : J, (eδJ.symm u.val).val j.val = u.val j := fun j ↦
+        congrFun (eδJ.apply_symm_apply u.val) j
+      simp only [hval]; exact hu_sum, (eδJ.symm u.val).property⟩
     left_inv := fun x ↦ by
-      ext e; exact congrFun (congrArg Subtype.val (eδJ.symm_apply_apply ⟨x.1, x.2.2⟩)) e
-    right_inv := fun u ↦ by ext j; exact congrFun (eδJ.apply_symm_apply u.1) j
+      ext e; exact congrFun (congrArg Subtype.val (eδJ.symm_apply_apply ⟨x.val, x.property.2⟩)) e
+    right_inv := fun u ↦ by ext j; exact congrFun (eδJ.apply_symm_apply u.val) j
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl }
 
@@ -1364,7 +1375,7 @@ private lemma card_socle_free_inf_eq [DecidableEq E] (M : Submodule Aᵐᵒᵖ (
     ext ⟨m, _⟩; simp [LinearMap.mem_ker, Submodule.mem_comap, f, restrictToFinset, εJc,
       Submodule.mem_pi, funext_iff, Subtype.forall]
   let g₁ : R →+ (J → A) :=
-    ⟨⟨fun r j ↦ r.1 j * π ^ (e - 1), funext fun _ ↦ zero_mul _⟩,
+    ⟨⟨fun r j ↦ r.val j * π ^ (e - 1), funext fun _ ↦ zero_mul _⟩,
       fun _ _ ↦ funext fun _ ↦ add_mul _ _ _⟩
   let g₂ : R →+ (J → (A ⧸ Ring.jacobson A)) :=
     (quotientJacobsonPi A J).comp R.subtype.toAddMonoidHom
@@ -1391,7 +1402,7 @@ private lemma card_socle_free_inf_eq [DecidableEq E] (M : Submodule Aᵐᵒᵖ (
       change f (MulOpposite.op (π ^ (e - 1)) • m') j = f m' j * π ^ (e - 1); rw [map_smul]; rfl
   let eKer : fSoc.ker ≃ TauCeti.socle Aᵐᵒᵖ ↥(M ⊓ εJc) :=
     { toFun := fun ⟨⟨m, hm⟩, hfm⟩ ↦
-        ⟨⟨m.1, m.2, by
+        ⟨⟨m.val, m.property, by
             have h : m ∈ LinearMap.ker f := hfm; rwa [hkerf, Submodule.mem_comap] at h⟩, by
           rw [← TauCeti.comap_subtype_socle, Submodule.mem_comap]
           exact TauCeti.map_socle_le M.subtype ⟨m, hm, rfl⟩⟩

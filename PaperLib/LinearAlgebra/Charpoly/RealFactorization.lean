@@ -418,7 +418,7 @@ theorem finrank_ne_one_of_mem_invtSubmodule_quarterTurn
     Module.finrank R W ≠ 1 := by
   intro h1
   obtain ⟨v, hv_ne, hv_span⟩ := (finrank_eq_one_iff' (K := R) (V := W)).mp h1
-  obtain ⟨μ, hμ⟩ := hv_span ⟨quarterTurn R v.1, hW v.2⟩
+  obtain ⟨μ, hμ⟩ := hv_span ⟨quarterTurn R v.val, hW v.property⟩
   have hv0 : (v : R × R) ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
   have heig : quarterTurn R (v : R × R) = μ • (v : R × R) :=
     (congrArg Subtype.val hμ).symm

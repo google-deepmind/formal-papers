@@ -628,7 +628,7 @@ private lemma ae_tendsto_subseq_prefixEventCount_div {μ : Measure Ω} [IsProbab
           exact (le_div_iff₀ hM_pos).mp hω
         have hint : Integrable (fun ω ↦ ‖prefixEventCount E (ν m) ω - M (ν m)‖ ^ 2) μ := by
           simpa only [Real.norm_eq_abs, sq_abs] using integrable_sq_prefixEventCount_sub hE (ν m)
-        have hcheb := TauCeti.meas_ge_le_integral_norm_sq_div_sq hint (mul_pos hη_pos hM_pos)
+        have hcheb := TauCeti.meas_ge_le_integral_sq_div_sq hint (mul_pos hη_pos hM_pos)
         simp only [g, mem_singleton_iff, hm0, not_false_eq_true, indicator_of_notMem, zero_add]
         refine (measure_mono hsub).trans (hcheb.trans (ENNReal.ofReal_le_ofReal ?_))
         simp only [Real.norm_eq_abs, sq_abs]

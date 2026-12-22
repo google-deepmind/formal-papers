@@ -49,6 +49,11 @@ probability measure `π` and a positive absolute $L^2(\pi)$ spectral gap
   `MeasureTheory.measureReal_sum_shift_gt_quantile_le_jiangBernstein_burnIn`.
 * `MeasureTheory.exists_nonReversible_markovChain_jiangBernstein`,
   `MeasureTheory.exists_markovChain_spectralRadius_one_violating_concentration`.
+
+## References
+
+* Oleksii Kachaiev, Luc Brogat-Motte, Silvia Villa, Lorenzo Rosasco, *Markov Chain Convergence
+  in Kernel-Induced Geometry*, arXiv:2610.13916 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -890,23 +895,23 @@ theorem exists_nonReversible_markovChain_jiangBernstein :
     have h_op_norm_eq : ∀ g : centeredL2 π,
         ‖centeredMarkovL2Op lazyCycle3Kernel hπ_inv g‖ = (1 / 2 : ℝ) * ‖g‖ := by
       intro g
-      have hsum0 := h_cent_sum g.1 g.2
+      have hsum0 := h_cent_sum g.val g.property
       have hsq : ‖centeredMarkovL2Op lazyCycle3Kernel hπ_inv g‖ ^ 2 = ((1 / 2 : ℝ) * ‖g‖) ^ 2 := by
         have hg_coe : ‖centeredMarkovL2Op lazyCycle3Kernel hπ_inv g‖ =
-            ‖(centeredMarkovL2Op lazyCycle3Kernel hπ_inv g).1‖ := (Submodule.norm_coe _).symm
-        have hg_coe2 : ‖g‖ = ‖g.1‖ := (Submodule.norm_coe g).symm
+            ‖(centeredMarkovL2Op lazyCycle3Kernel hπ_inv g).val‖ := (Submodule.norm_coe _).symm
+        have hg_coe2 : ‖g‖ = ‖g.val‖ := (Submodule.norm_coe g).symm
         rw [hg_coe, hg_coe2, mul_pow,
-          h_norm_sq ((centeredMarkovL2Op lazyCycle3Kernel hπ_inv g).1), h_norm_sq g.1]
-        have h0 := h_TP_val g.1 0
-        have h1 := h_TP_val g.1 1
-        have h2 := h_TP_val g.1 2
+          h_norm_sq ((centeredMarkovL2Op lazyCycle3Kernel hπ_inv g).val), h_norm_sq g.val]
+        have h0 := h_TP_val g.val 0
+        have h1 := h_TP_val g.val 1
+        have h2 := h_TP_val g.val 2
         have h01 : (0 : Fin 3) + 1 = 1 := rfl
         have h11 : (1 : Fin 3) + 1 = 2 := rfl
         have h21 : (2 : Fin 3) + 1 = 0 := rfl
         rw [h01] at h0; rw [h11] at h1; rw [h21] at h2
-        change ((markovL2Op lazyCycle3Kernel hπ_inv g.1 : Fin 3 → ℝ) 0 ^ 2 +
-            (markovL2Op lazyCycle3Kernel hπ_inv g.1 : Fin 3 → ℝ) 1 ^ 2 +
-            (markovL2Op lazyCycle3Kernel hπ_inv g.1 : Fin 3 → ℝ) 2 ^ 2) / 3 = _
+        change ((markovL2Op lazyCycle3Kernel hπ_inv g.val : Fin 3 → ℝ) 0 ^ 2 +
+            (markovL2Op lazyCycle3Kernel hπ_inv g.val : Fin 3 → ℝ) 1 ^ 2 +
+            (markovL2Op lazyCycle3Kernel hπ_inv g.val : Fin 3 → ℝ) 2 ^ 2) / 3 = _
         rw [h0, h1, h2]
         nlinarith
       exact (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp hsq
@@ -1062,10 +1067,10 @@ theorem exists_markovChain_spectralRadius_one_violating_concentration :
       ext1 g
       apply Subtype.ext
       ext1
-      refine (coeFn_markovL2Op P hπ_inv g.1).trans (ae_of_all _ fun b ↦ ?_)
+      refine (coeFn_markovL2Op P hπ_inv g.val).trans (ae_of_all _ fun b ↦ ?_)
       rw [markovBochnerFun_apply]
       simp only [P, Kernel.id_apply]
-      exact integral_dirac (fun y ↦ (g.1 : Bool → ℝ) y) b
+      exact integral_dirac (fun y ↦ (g.val : Bool → ℝ) y) b
     refine le_antisymm (markovSpectralRadius_le_one P hπ_inv) ?_
     rw [markovSpectralRadius_def, hTP_id]
     let gSub : centeredL2 π := ⟨fLp, hfLp_cent⟩

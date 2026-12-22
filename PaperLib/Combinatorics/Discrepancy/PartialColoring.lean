@@ -56,6 +56,11 @@ scales, together with its large-deviation specialization and `Finset`-supported 
   `Discrepancy.exists_partial_coloring_on_finset_of_sum_gauge_le`,
   `Discrepancy.exists_partial_coloring_on_finset_of_sum_exp_le`: Matoušek–Spencer partial
   coloring theorems over `[Fintype α]` and arbitrary finite subsets `X : Finset α`.
+
+## References
+
+* Jacob Fox, Max Wenqiang Xu, Yunkun Zhou, *Discrepancy in modular arithmetic progressions*,
+  arXiv:2104.03929 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -335,22 +340,22 @@ lemma uniformEntropy_pair_le [Fintype Ω] (f : Ω → α) (g : Ω → β) :
 /-- Finite-product subadditivity of `uniformEntropy` over a `Finset` of coordinates. -/
 theorem uniformEntropy_pi_finset_le {ι : Type*} {β : ι → Type*} [Fintype Ω] (s : Finset ι)
     (F : ∀ i, Ω → β i) :
-    uniformEntropy (fun (ω : Ω) (i : s) ↦ F i.1 ω) ≤ ∑ i ∈ s, uniformEntropy (F i) := by
+    uniformEntropy (fun (ω : Ω) (i : s) ↦ F i.val ω) ≤ ∑ i ∈ s, uniformEntropy (F i) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
-    have hconst : (fun (ω : Ω) (i : (∅ : Finset ι)) ↦ F i.1 ω) =
+    have hconst : (fun (ω : Ω) (i : (∅ : Finset ι)) ↦ F i.val ω) =
         fun _ : Ω ↦
-          (fun i : (∅ : Finset ι) ↦ False.elim (Finset.notMem_empty i.1 i.2)) := by
+          (fun i : (∅ : Finset ι) ↦ False.elim (Finset.notMem_empty i.val i.property)) := by
       ext ω ⟨i, hi⟩; exact False.elim (Finset.notMem_empty i hi)
     simp [hconst]
   | @insert a s ha ih =>
-    let e : (∀ i : ↥(insert a s), β i.1) ≃ β a × (∀ i : s, β i.1) :=
+    let e : (∀ i : ↥(insert a s), β i.val) ≃ β a × (∀ i : s, β i.val) :=
       { toFun := fun g ↦ (g ⟨a, Finset.mem_insert_self a s⟩,
-          fun i ↦ g ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+          fun i ↦ g ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
         invFun := fun p i ↦
-          if hia : i.1 = a then Eq.recOn hia.symm p.1
-          else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hia⟩
+          if hia : i.val = a then Eq.recOn hia.symm p.1
+          else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hia⟩
         left_inv := fun g ↦ by
           ext ⟨i, hi⟩; dsimp only
           by_cases hia : i = a
@@ -361,19 +366,19 @@ theorem uniformEntropy_pi_finset_le {ι : Type*} {β : ι → Type*} [Fintype Ω
           ext ⟨i, hi⟩
           have hne : i ≠ a := fun h ↦ ha (h ▸ hi)
           simp [hne] }
-    have heq : uniformEntropy (fun (ω : Ω) (i : ↥(insert a s)) ↦ F i.1 ω) =
-        uniformEntropy (fun ω : Ω ↦ (F a ω, fun i : s ↦ F i.1 ω)) :=
-      (uniformEntropy_comp_equiv e (fun (ω : Ω) (i : ↥(insert a s)) ↦ F i.1 ω)).symm
+    have heq : uniformEntropy (fun (ω : Ω) (i : ↥(insert a s)) ↦ F i.val ω) =
+        uniformEntropy (fun ω : Ω ↦ (F a ω, fun i : s ↦ F i.val ω)) :=
+      (uniformEntropy_comp_equiv e (fun (ω : Ω) (i : ↥(insert a s)) ↦ F i.val ω)).symm
     rw [heq, Finset.sum_insert ha]
-    linarith [uniformEntropy_pair_le (F a) (fun ω (i : s) ↦ F i.1 ω)]
+    linarith [uniformEntropy_pair_le (F a) (fun ω (i : s) ↦ F i.val ω)]
 
 /-- Subadditivity of `uniformEntropy` across a finite index type `[Fintype ι]`:
 $H(\omega \mapsto (F_i(\omega))_{i \in \iota}) \le \sum_{i \in \iota} H(F_i)$. -/
 theorem uniformEntropy_pi_le {ι : Type*} [Fintype ι] {β : ι → Type*} [Fintype Ω]
     (F : ∀ i, Ω → β i) :
     uniformEntropy (fun ω i ↦ F i ω) ≤ ∑ i : ι, uniformEntropy (F i) := by
-  let e : (∀ i : ι, β i) ≃ (∀ i : (Finset.univ : Finset ι), β i.1) :=
-    { toFun := fun g i ↦ g i.1
+  let e : (∀ i : ι, β i) ≃ (∀ i : (Finset.univ : Finset ι), β i.val) :=
+    { toFun := fun g i ↦ g i.val
       invFun := fun g i ↦ g ⟨i, Finset.mem_univ i⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -717,7 +722,7 @@ lemma sum_exp_mul_sum_signVecOfBool_le [Fintype α] [DecidableEq α] (S : Finset
     (Real.cosh t) ^ S.card
       ≤ (Real.exp (t ^ 2 / 2)) ^ S.card :=
         pow_le_pow_left₀ (Real.cosh_pos t).le (Real.cosh_le_exp_half_sq t) S.card
-    _ = Real.exp ((S.card : ℝ) * t ^ 2 / 2) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp ((S.card : ℝ) * t ^ 2 / 2) := by rw [← Real.exp_natCast_mul]; ring_nf
 
 private lemma geometric_gibbs_weight_sum_le {M : ℕ} {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     (∑ k ∈ Finset.Icc (-M : ℤ) M, r ^ k.natAbs) ≤ (1 + r) / (1 - r) := by
@@ -993,7 +998,7 @@ private lemma ten_ninths_pow_ten_mul_nine_lt :
     (10 / 9 : ℝ) ^ 10 * 9 < (2 : ℝ) ^ 10 * Real.exp (-6 / 5) := by
   have he2 : Real.exp (6 / 5) < 9 := by
     have hle : Real.exp (6 / 5) ≤ Real.exp 2 := Real.exp_le_exp.mpr (by norm_num)
-    have hexp2 : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp2 : Real.exp 2 = (Real.exp 1) ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
     nlinarith [Real.exp_one_lt_three, (Real.exp_pos 1).le]
   have hexp_gt : (1 / 9 : ℝ) < Real.exp (-6 / 5) := by
     have hinv := inv_strictAnti₀ (Real.exp_pos (6 / 5)) he2
@@ -1006,7 +1011,7 @@ private lemma ten_ninths_base_lt :
     (10 / 9 : ℝ) < 2 * Real.exp (-3 / 25) := by
   have h10 : ((10 / 9 : ℝ)) ^ 10 < (2 * Real.exp (-3 / 25)) ^ 10 := by
     have hrhs : (2 * Real.exp (-3 / 25)) ^ 10 = (2 : ℝ) ^ 10 * Real.exp (-6 / 5) := by
-      rw [mul_pow, ← Real.exp_nat_mul]; congr 2; norm_num
+      rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; norm_num
     rw [hrhs]
     linarith [ten_ninths_pow_ten_mul_nine_lt, (show (0 : ℝ) < (10 / 9 : ℝ) ^ 10 by positivity)]
   by_contra! hge
@@ -1030,7 +1035,7 @@ private lemma hammingBall_numeric_lt (n : ℕ) (hn : 1 ≤ n) :
     rw [mul_pow, ← pow_mul, mul_right_comm, ← pow_add, ← hn_decomp]
   have hrhs : ((2 : ℝ) ^ 10 * Real.exp (-6 / 5)) ^ m * (2 * Real.exp (-3 / 25)) ^ (r + 1) =
       (2 : ℝ) ^ n * Real.exp (-3 * (n : ℝ) / 25) := by
-    rw [mul_pow, mul_pow, ← pow_mul, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+    rw [mul_pow, mul_pow, ← pow_mul, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
       mul_mul_mul_comm, ← pow_add, ← Real.exp_add, ← hn_decomp]
     congr 2; push_cast [hn_decomp]; ring
   rwa [hlhs, hrhs] at hmul
@@ -1144,16 +1149,16 @@ theorem exists_partial_coloring_of_sum_gauge_le [Fintype α] (C : Finset (Finset
     simpa [Finset.eq_empty_of_isEmpty S] using hΔ_nonneg S hS
   · set C' : Finset (Finset α) := C.filter Finset.Nonempty
     let F : ∀ _S : C', (α → Bool) → ℤ :=
-      fun S b ↦ discrepancyBucket S.1 (Δ S.1) (signVecOfBool b)
+      fun S b ↦ discrepancyBucket S.val (Δ S.val) (signVecOfBool b)
     let jointMap : (α → Bool) → (C' → ℤ) := fun b S ↦ F S b
     have hH_le : uniformEntropy jointMap ≤ 3 * (Fintype.card α : ℝ) / 25 := by
       calc
         uniformEntropy jointMap
           ≤ ∑ S : C', uniformEntropy (F S) := uniformEntropy_pi_le F
-        _ ≤ ∑ S : C', (3 / 5) * partialColoringGauge (Δ S.1 / √(S.1.card : ℝ)) :=
+        _ ≤ ∑ S : C', (3 / 5) * partialColoringGauge (Δ S.val / √(S.val.card : ℝ)) :=
             Finset.sum_le_sum fun S _ ↦ by
-              have hmem := Finset.mem_filter.mp S.2
-              exact uniformEntropy_discrepancyBucket_le hmem.2 (hΔ_pos S.1 hmem.1 hmem.2)
+              have hmem := Finset.mem_filter.mp S.property
+              exact uniformEntropy_discrepancyBucket_le hmem.2 (hΔ_pos S.val hmem.1 hmem.2)
         _ = (3 / 5) * ∑ S ∈ C', partialColoringGauge (Δ S / √(S.card : ℝ)) := by
             rw [← Finset.mul_sum, Finset.univ_eq_attach,
               Finset.sum_attach C' (fun S ↦ partialColoringGauge (Δ S / √(S.card : ℝ)))]
@@ -1259,9 +1264,9 @@ theorem exists_partial_coloring_on_finset_of_sum_gauge_le (X : Finset α) (C : F
       (X.card : ℝ) / 10 ≤ ∑ v ∈ X, |χ v| ∧
       ∀ S ∈ C, |∑ v ∈ S, χ v| ≤ Δ S := by
   classical
-  let pull : Finset α → Finset X := fun S ↦ Finset.univ.filter (fun x : X ↦ x.1 ∈ S)
+  let pull : Finset α → Finset X := fun S ↦ Finset.univ.filter (fun x : X ↦ x.val ∈ S)
   have hpull_card : ∀ {S : Finset α}, S ⊆ X → (pull S).card = S.card := fun hSX ↦
-    Finset.card_bij (fun (x : X) _ ↦ x.1)
+    Finset.card_bij (fun (x : X) _ ↦ x.val)
       (fun _ hx ↦ (Finset.mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun v hvS ↦
@@ -1320,14 +1325,14 @@ theorem exists_partial_coloring_on_finset_of_sum_gauge_le (X : Finset α) (C : F
   · have hmass_eq : ∑ v ∈ X, |χ v| = ∑ x : X, |χ₀ x| := by
       rw [← Finset.sum_attach X]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      dsimp only [χ]; rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.2)]; rfl
+      dsimp only [χ]; rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.property)]; rfl
     rw [hmass_eq]; simpa only [Fintype.card_coe] using hmass₀
   · have hSX := hCX S hSC
     have hsum_S : ∑ v ∈ S, χ v = ∑ x ∈ pull S, χ₀ x := by
       conv_lhs => rw [← hmap_pull hSX, Finset.sum_map]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       dsimp only [Function.Embedding.coeFn_mk, χ]
-      rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.2)]; rfl
+      rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.property)]; rfl
     rw [hsum_S]
     have hbound := hdisc₀ (pull S) (Finset.mem_image_of_mem pull hSC)
     dsimp only [Δ_sub] at hbound; rwa [hmap_pull hSX] at hbound
@@ -1393,7 +1398,7 @@ lemma exists_partial_coloring_fin_ten_univ :
       have h16 : (16 : ℝ) < (Real.exp 1) ^ 4 :=
         (by norm_num : (16 : ℝ) = 2 ^ 4) ▸
           pow_lt_pow_left₀ Real.exp_one_gt_two zero_le_two (by decide)
-      have hexp : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+      have hexp : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
       linarith
     have hinv := inv_strictAnti₀ (by norm_num : (0 : ℝ) < 5) hgt
     rw [Real.exp_neg]

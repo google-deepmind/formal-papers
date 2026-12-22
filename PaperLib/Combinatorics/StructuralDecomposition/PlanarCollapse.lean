@@ -6,7 +6,16 @@ public import PaperLib.Topology.JordanCurve.ThetaCurve.Crosscut
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 
@@ -184,7 +193,8 @@ lemma IsQuotientCollapse.injective_path_map_of_target_mem {f : ℂ → ℂ} {A :
     (ha : a ∉ A) (hb : b ∈ A) (hioo : γ '' Ioo (0 : I) 1 ⊆ Aᶜ) :
     Injective (γ.map h.continuous) := by
   have hlt1 : ∀ t : I, t ≠ 1 → γ t ∉ A := fun t ht ↦ by
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht'
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b :=
+        1) t.property with rfl | rfl | ht'
     · simpa [γ.source] using ha
     · exact (ht rfl).elim
     · exact hioo ⟨t, ht', rfl⟩
@@ -463,7 +473,7 @@ private lemma continuous_circleStretchFun {a b c d : ℝ}
     (ha : -π < a) (hab : a < b) (hb : b < π) :
     Continuous (circleStretchFun a b c d) := by
   let q : Icc (-π) π → Circle := fun θ ↦ Circle.exp θ
-  have hq_cont : Continuous q := Circle.exp.continuous.comp continuous_subtype_val
+  have hq_cont : Continuous q := Circle.exp.continuous.comp continuous_subtypeVal
   have hq_surj : Surjective q := fun u ↦
     ⟨⟨Complex.arg u, (Complex.neg_pi_lt_arg u).le, Complex.arg_le_pi u⟩, Circle.exp_arg u⟩
   have hq_quot : Topology.IsQuotientMap q :=
@@ -483,7 +493,7 @@ private lemma continuous_circleStretchFun {a b c d : ℝ}
       simp [Circle.coe_exp]
     · rw [Circle.arg_exp hgt hθ.2]
   rw [hcomp]
-  exact Circle.exp.continuous.comp ((continuous_angleStretch ha hab hb).comp continuous_subtype_val)
+  exact Circle.exp.continuous.comp ((continuous_angleStretch ha hab hb).comp continuous_subtypeVal)
 
 private noncomputable def circleStretchHomeomorph {a b c d : ℝ}
     (ha : -π < a) (hab : a < b) (hb : b < π)
@@ -719,7 +729,7 @@ theorem exists_planeHomeomorph_arc_eq_std {C : Set ℂ} (hC : IsJordanCurve C)
   have hψ_range : range ψ = Icc a b := by
     refine Subset.antisymm ?_ ?_
     · rintro _ ⟨t, rfl⟩
-      exact ⟨hψ_mono.monotone t.2.1, hψ_mono.monotone t.2.2⟩
+      exact ⟨hψ_mono.monotone t.property.1, hψ_mono.monotone t.property.2⟩
     · intro θ hθ
       have hmem := intermediate_value_Icc (a := (0 : I)) (b := 1)
         (by norm_num) hψ_cont.continuousOn hθ

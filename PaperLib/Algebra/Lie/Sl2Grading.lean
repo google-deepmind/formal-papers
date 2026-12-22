@@ -52,6 +52,9 @@ alternating form `ω_{1/2}(u, v) = κ(f, [u, v])` on `𝔤_{1/2}` under standard
 
 * D. H. Collingwood and W. M. McGovern, *Nilpotent Orbits in Semisimple Lie Algebras*, 1993, §3.4.
 * V. G. Kac, S.-S. Roan, and M. Wakimoto, *Comm. Math. Phys.* 241 (2003), 307–342, §2.
+* Minoru Wakimoto, *A note on modular properties of non-principal and non-coprincipal admissible
+  $C^{(1)}_2$-modules of integer level*, arXiv:2512.10556 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -155,10 +158,10 @@ theorem sl2HalfSymplecticForm_ad_skew {H : LieSubalgebra K L} [IsLieAbelian H]
     {x : H} {f : L} {h' : H} (hh' : h' ∈ cartanCentralizer H f)
     (u v : sl2GradeSubmodule x (2⁻¹ : K)) :
     sl2HalfSymplecticForm x f
-        ⟨⁅(h' : L), (u : L)⁆, lie_mem_sl2GradeSubmodule_of_mem_cartan x h' (2⁻¹ : K) u.2⟩ v +
+        ⟨⁅(h' : L), (u : L)⁆, lie_mem_sl2GradeSubmodule_of_mem_cartan x h' (2⁻¹ : K) u.property⟩ v +
       sl2HalfSymplecticForm x f u
         ⟨⁅(h' : L), (v : L)⁆,
-          lie_mem_sl2GradeSubmodule_of_mem_cartan x h' (2⁻¹ : K) v.2⟩ = 0 := by
+          lie_mem_sl2GradeSubmodule_of_mem_cartan x h' (2⁻¹ : K) v.property⟩ = 0 := by
   simp only [sl2HalfSymplecticForm_apply]
   rw [← map_add, ← leibniz_lie, ← LieModule.traceForm_apply_lie_apply,
     mem_cartanCentralizer_iff.mp hh', map_zero, LinearMap.zero_apply]
@@ -284,12 +287,13 @@ theorem sl2HalfSymplecticForm_nondegenerate [IsKilling K L] {H : LieSubalgebra K
   refine (sl2HalfSymplecticForm_isAlt x f).isRefl.nondegenerate_iff_separatingLeft.mpr ?_
   intro u hu; by_contra hu0
   have hu1 : (u : L) ∈ (LieAlgebra.ad K L ((2 : K) • (x : L))).eigenspace (1 : K) := by
-    rw [← sl2GradeSubmodule_half_eq_eigenspace_two_smul]; exact u.2
+    rw [← sl2GradeSubmodule_half_eq_eigenspace_two_smul]; exact u.property
   have hfu0 : ⁅f, (u : L)⁆ ≠ 0 := fun h ↦
     hu0 (Subtype.ext (Submodule.disjoint_def.mp (disjoint_ker_ad_f_eigenspace_one t)
       (u : L) (by simpa [LinearMap.mem_ker] using h) hu1))
   have hfu_mem : ⁅f, (u : L)⁆ ∈ (LieAlgebra.ad K L ((2 : K) • (x : L))).eigenspace (-1 : K) := by
-    simpa [show (1 : K) - 2 = -1 by ring] using TauCeti.lie_mem_eigenspace_sub_two (M := L) t hu1
+    simpa [show (1 : K) - 2 = -1 by ring] using
+      t.isSl2TripleOrZero.lie_mem_eigenspace_sub_two (M := L) hu1
   refine hfu0 ((IsKilling.killingForm_nondegenerate K L).1 _ fun y ↦ ?_)
   have htop : ⨆ z : ℤ, (LieAlgebra.ad K L ((2 : K) • (x : L))).eigenspace (z : K) = ⊤ :=
     TauCeti.iSup_eigenspace_toEnd_intCast_eq_top (M := L) t
@@ -319,13 +323,13 @@ variable {K : Type u} {L : Type v} [Field K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
 
 /-- The set `Δ_{1/2}` of roots taking the value `1/2` on `x ∈ H`. -/
-def sl2HalfRoots (x : H) : Set H.root := {α | α.1 x = (2 : K)⁻¹}
+def sl2HalfRoots (x : H) : Set H.root := {α | α.val x = (2 : K)⁻¹}
 
-theorem sl2HalfRoots_def (x : H) : sl2HalfRoots H x = {α | α.1 x = (2 : K)⁻¹} := by rfl
+theorem sl2HalfRoots_def (x : H) : sl2HalfRoots H x = {α | α.val x = (2 : K)⁻¹} := by rfl
 
 @[simp]
 theorem mem_sl2HalfRoots_iff (x : H) {α : H.root} :
-    α ∈ sl2HalfRoots H x ↔ α.1 x = (2 : K)⁻¹ := Iff.rfl
+    α ∈ sl2HalfRoots H x ↔ α.val x = (2 : K)⁻¹ := Iff.rfl
 
 /-- The finset of `1/2`-roots `Δ_{1/2}`, for finite sums and products. -/
 noncomputable def sl2HalfRootsFinset (x : H) : Finset H.root :=
@@ -358,14 +362,14 @@ variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebr
 
 /-- The set `Δ_0^+` of positive roots (relative to a base `b`) that vanish on `x ∈ H`. -/
 def sl2ZeroPosRoots (b : (IsKilling.rootSystem H).Base) (x : H) : Set H.root :=
-  {α | b.IsPos α ∧ α.1 x = 0}
+  {α | b.IsPos α ∧ α.val x = 0}
 
 theorem sl2ZeroPosRoots_def (b : (IsKilling.rootSystem H).Base) (x : H) :
-    sl2ZeroPosRoots b x = {α | b.IsPos α ∧ α.1 x = 0} := by rfl
+    sl2ZeroPosRoots b x = {α | b.IsPos α ∧ α.val x = 0} := by rfl
 
 @[simp]
 theorem mem_sl2ZeroPosRoots_iff (b : (IsKilling.rootSystem H).Base) (x : H) {α : H.root} :
-    α ∈ sl2ZeroPosRoots b x ↔ b.IsPos α ∧ α.1 x = 0 := Iff.rfl
+    α ∈ sl2ZeroPosRoots b x ↔ b.IsPos α ∧ α.val x = 0 := Iff.rfl
 
 private theorem sl2GradeSubmodule_eq_biSup_rootSpace (x : H) (j : K) :
     sl2GradeSubmodule x j =
@@ -407,11 +411,11 @@ private theorem finrank_sl2GradeSubmodule_eq_sum [DecidableEq K] (x : H) (j : K)
   classical
   set S : Finset (Weight K H L) := Finset.univ.filter fun α : Weight K H L ↦ α x = j
   have hsup : sl2GradeSubmodule x j =
-      ⨆ α : S, (rootSpace H (α.1 : H → K)).toSubmodule := by
+      ⨆ α : S, (rootSpace H (α.val : H → K)).toSubmodule := by
     rw [sl2GradeSubmodule_eq_biSup_rootSpace]
     refine le_antisymm (iSup₂_le fun α hα ↦ le_iSup_of_le ⟨α, by simp [S, hα]⟩ le_rfl)
-      (iSup_le fun α ↦ le_iSup₂_of_le α.1 (Finset.mem_filter.mp α.2).2 le_rfl)
-  have hindep : iSupIndep fun α : S ↦ (rootSpace H (α.1 : H → K)).toSubmodule :=
+      (iSup_le fun α ↦ le_iSup₂_of_le α.val (Finset.mem_filter.mp α.property).2 le_rfl)
+  have hindep : iSupIndep fun α : S ↦ (rootSpace H (α.val : H → K)).toSubmodule :=
     (TauCeti.isInternal_rootSpace H).submodule_iSupIndep.comp Subtype.val_injective
   rw [hsup, TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep hindep]
   simp only [LieSubmodule.finrank_toSubmodule]
@@ -445,26 +449,27 @@ theorem sl2Grading_finrank_zero_eq (b : (IsKilling.rootSystem H).Base) (x : H) :
       rw [hsingle, Finset.sum_singleton]; exact TauCeti.finrank_rootSpace_zero_eq_finrank_cartan H
   have hroot_sum : ∑ α ∈ S.filter (fun α ↦ α ∈ H.root),
       Module.finrank K (rootSpace H (α : H → K)) =
-      ({α : H.root | α.1 x = 0} : Set H.root).ncard := by
+      ({α : H.root | α.val x = 0} : Set H.root).ncard := by
     rw [Finset.sum_congr rfl fun α hα ↦ IsKilling.finrank_rootSpace_eq_one α
           (H.isNonZero_coe_root ⟨α, (Finset.mem_filter.mp hα).2⟩),
       Finset.sum_const, smul_eq_mul, mul_one, Set.ncard_eq_toFinset_card']
     refine Finset.card_bij (fun α hα ↦ ⟨α, (Finset.mem_filter.mp hα).2⟩)
       (fun α hα ↦ by simpa using (Finset.mem_filter.mp (Finset.mem_filter.mp hα).1).2)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun α hα ↦ ⟨α.1, Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hα⟩, α.2⟩, Subtype.eta α α.2⟩)
-  have hneg_val : ∀ α : H.root, (P.reflectionPerm α α).1 x = -(α.1 x) := fun α ↦ by
+      (fun α hα ↦ ⟨α.val, Finset.mem_filter.mpr
+        ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hα⟩, α.property⟩,
+          Subtype.eta α α.property⟩)
+  have hneg_val : ∀ α : H.root, (P.reflectionPerm α α).val x = -(α.val x) := fun α ↦ by
     have hroot : P.root (P.reflectionPerm α α) = -P.root α := by
       rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self]
     exact congrArg (fun f : Dual K H ↦ f x) hroot
-  have hpos_neg : ({α : H.root | α.1 x = 0} : Set H.root) =
-      sl2ZeroPosRoots b x ∪ {α : H.root | ¬ b.IsPos α ∧ α.1 x = 0} := by
+  have hpos_neg : ({α : H.root | α.val x = 0} : Set H.root) =
+      sl2ZeroPosRoots b x ∪ {α : H.root | ¬ b.IsPos α ∧ α.val x = 0} := by
     ext α; simp only [Set.mem_ofPred_eq, Set.mem_union, mem_sl2ZeroPosRoots_iff]; tauto
-  have hdisj : Disjoint (sl2ZeroPosRoots b x) {α : H.root | ¬ b.IsPos α ∧ α.1 x = 0} :=
+  have hdisj : Disjoint (sl2ZeroPosRoots b x) {α : H.root | ¬ b.IsPos α ∧ α.val x = 0} :=
     Set.disjoint_left.mpr fun _ h1 h2 ↦ h2.1 h1.1
   have himg : (fun α : H.root ↦ P.reflectionPerm α α) '' sl2ZeroPosRoots b x =
-      {α : H.root | ¬ b.IsPos α ∧ α.1 x = 0} := by
+      {α : H.root | ¬ b.IsPos α ∧ α.val x = 0} := by
     ext α; constructor
     · rintro ⟨β, hβ, rfl⟩
       exact ⟨fun hp ↦ (TauCeti.mem_negRoots P b β).mp
@@ -497,8 +502,8 @@ theorem sl2Grading_finrank_half_eq (x : H) :
     (fun α hα ↦ by
       simp only [Set.mem_toFinset, mem_sl2HalfRoots_iff]; exact (Finset.mem_filter.mp hα).2)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun α hα ↦ ⟨α.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hα⟩,
-      Subtype.eta α α.2⟩)
+    (fun α hα ↦ ⟨α.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hα⟩,
+      Subtype.eta α α.property⟩)
 
 /-- **Evenness of `#Δ_{1/2}`**: the number of `1/2`-roots attached to an `sl₂`-triple
 `(2 • x, e, f)` is even. -/
@@ -538,20 +543,20 @@ variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebr
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [LieModule.IsTriangularizable K H L]
 
 private def halfRestrictSet (x : H) (f : L) (ψ : cartanCentralizer H f → K) : Set H.root :=
-  {α : H.root | α ∈ sl2HalfRoots H x ∧ (fun h' : cartanCentralizer H f ↦ α.1 h'.1) = ψ}
+  {α : H.root | α ∈ sl2HalfRoots H x ∧ (fun h' : cartanCentralizer H f ↦ α.val h'.val) = ψ}
 
 private def halfRestrictSubmodule (x : H) (f : L) (ψ : cartanCentralizer H f → K) :
     Submodule K (sl2GradeSubmodule x (2⁻¹ : K)) :=
-  (⨆ α : halfRestrictSet x f ψ, (rootSpace H (α.1.1 : H → K)).toSubmodule).comap
+  (⨆ α : halfRestrictSet x f ψ, (rootSpace H (α.val.val : H → K)).toSubmodule).comap
     (sl2GradeSubmodule x (2⁻¹ : K)).subtype
 
 private theorem map_subtype_halfRestrictSubmodule (x : H) (f : L)
     (ψ : cartanCentralizer H f → K) :
     (halfRestrictSubmodule x f ψ).map (sl2GradeSubmodule x (2⁻¹ : K)).subtype =
-      ⨆ α : halfRestrictSet x f ψ, (rootSpace H (α.1.1 : H → K)).toSubmodule := by
+      ⨆ α : halfRestrictSet x f ψ, (rootSpace H (α.val.val : H → K)).toSubmodule := by
   rw [halfRestrictSubmodule, Submodule.map_comap_subtype, inf_eq_right]
   refine iSup_le fun α v hv ↦ ?_
-  rw [mem_sl2GradeSubmodule_iff, ← (mem_sl2HalfRoots_iff H x).mp α.2.1]
+  rw [mem_sl2GradeSubmodule_iff, ← (mem_sl2HalfRoots_iff H x).mp α.property.1]
   exact (TauCeti.mem_genWeightSpace_iff_forall_lie_eq_smul.mp hv) x
 
 private theorem iSup_halfRestrictSubmodule_eq_top (x : H) (f : L) :
@@ -560,25 +565,25 @@ private theorem iSup_halfRestrictSubmodule_eq_top (x : H) (f : L) :
   rw [Submodule.map_top, Submodule.range_subtype, Submodule.map_iSup]
   simp_rw [map_subtype_halfRestrictSubmodule]
   refine le_antisymm (iSup_le fun _ ↦ iSup_le fun α v hv ↦ by
-    rw [mem_sl2GradeSubmodule_iff, ← (mem_sl2HalfRoots_iff H x).mp α.2.1]
+    rw [mem_sl2GradeSubmodule_iff, ← (mem_sl2HalfRoots_iff H x).mp α.property.1]
     exact (TauCeti.mem_genWeightSpace_iff_forall_lie_eq_smul.mp hv) x) ?_
   rw [sl2GradeSubmodule_eq_biSup_rootSpace]
   refine iSup₂_le fun α hα ↦ ?_
   have hnz : α.IsNonZero := fun h0 ↦
     inv_ne_zero (two_ne_zero (α := K)) (hα.symm.trans (by simp [h0]))
   let α' : H.root := ⟨α, by simpa [LieSubalgebra.root] using hnz⟩
-  exact le_iSup_of_le (fun h' : cartanCentralizer H f ↦ α'.1 h'.1)
+  exact le_iSup_of_le (fun h' : cartanCentralizer H f ↦ α'.val h'.val)
     (le_iSup_of_le (⟨α', hα, rfl⟩ : halfRestrictSet x f _) le_rfl)
 
 private theorem lie_eq_smul_of_mem_halfRestrictSubmodule (x : H) (f : L)
     (ψ : cartanCentralizer H f → K) {u : sl2GradeSubmodule x (2⁻¹ : K)}
     (hu : u ∈ halfRestrictSubmodule x f ψ) (h' : cartanCentralizer H f) :
-    ⁅(h'.1 : L), (u : L)⁆ = ψ h' • (u : L) := by
-  refine Submodule.iSup_induction (motive := fun w ↦ ⁅(h'.1 : L), w⁆ = ψ h' • w)
-    (fun α : halfRestrictSet x f ψ ↦ (rootSpace H (α.1.1 : H → K)).toSubmodule)
+    ⁅(h'.val : L), (u : L)⁆ = ψ h' • (u : L) := by
+  refine Submodule.iSup_induction (motive := fun w ↦ ⁅(h'.val : L), w⁆ = ψ h' • w)
+    (fun α : halfRestrictSet x f ψ ↦ (rootSpace H (α.val.val : H → K)).toSubmodule)
     hu (fun α w hw ↦ ?_) (by simp) (fun _ _ ha hb ↦ by rw [lie_add, ha, hb, smul_add])
-  rw [← congrFun α.2.2 h']
-  exact (TauCeti.mem_genWeightSpace_iff_forall_lie_eq_smul.mp hw) h'.1
+  rw [← congrFun α.property.2 h']
+  exact (TauCeti.mem_genWeightSpace_iff_forall_lie_eq_smul.mp hw) h'.val
 
 private theorem sl2HalfSymplecticForm_eq_zero_of_mem_halfRestrictSubmodule (x : H) (f : L)
     {ψ φ : cartanCentralizer H f → K} (hφ : φ ≠ -ψ)
@@ -587,13 +592,13 @@ private theorem sl2HalfSymplecticForm_eq_zero_of_mem_halfRestrictSubmodule (x : 
     sl2HalfSymplecticForm x f u v = 0 := by
   obtain ⟨h', hh'⟩ : ∃ h' : cartanCentralizer H f, ψ h' + φ h' ≠ 0 := by
     by_contra! hall; exact hφ (funext fun h' ↦ eq_neg_of_add_eq_zero_right (hall h'))
-  have hskew := sl2HalfSymplecticForm_ad_skew h'.2 u v
-  have hu' : (⟨⁅(h'.1 : L), (u : L)⁆,
-      lie_mem_sl2GradeSubmodule_of_mem_cartan x h'.1 (2⁻¹ : K) u.2⟩ :
+  have hskew := sl2HalfSymplecticForm_ad_skew h'.property u v
+  have hu' : (⟨⁅(h'.val : L), (u : L)⁆,
+      lie_mem_sl2GradeSubmodule_of_mem_cartan x h'.val (2⁻¹ : K) u.property⟩ :
       sl2GradeSubmodule x (2⁻¹ : K)) = ψ h' • u :=
     Subtype.ext (lie_eq_smul_of_mem_halfRestrictSubmodule x f ψ hu h')
-  have hv' : (⟨⁅(h'.1 : L), (v : L)⁆,
-      lie_mem_sl2GradeSubmodule_of_mem_cartan x h'.1 (2⁻¹ : K) v.2⟩ :
+  have hv' : (⟨⁅(h'.val : L), (v : L)⁆,
+      lie_mem_sl2GradeSubmodule_of_mem_cartan x h'.val (2⁻¹ : K) v.property⟩ :
       sl2GradeSubmodule x (2⁻¹ : K)) = φ h' • v :=
     Subtype.ext (lie_eq_smul_of_mem_halfRestrictSubmodule x f φ hv h')
   rw [hu', hv', map_smul, LinearMap.smul_apply, map_smul, smul_eq_mul, smul_eq_mul,
@@ -615,17 +620,17 @@ private theorem finrank_halfRestrictSubmodule_eq_ncard (x : H) (f : L)
     (ψ : cartanCentralizer H f → K) :
     Module.finrank K (halfRestrictSubmodule x f ψ) =
       ({α : H.root | α ∈ sl2HalfRoots H x ∧
-        (fun h' : cartanCentralizer H f ↦ α.1 h'.1) = ψ}).ncard := by
+        (fun h' : cartanCentralizer H f ↦ α.val h'.val) = ψ}).ncard := by
   classical
   have hindep : iSupIndep fun α : halfRestrictSet x f ψ ↦
-      (rootSpace H (α.1.1 : H → K)).toSubmodule :=
+      (rootSpace H (α.val.val : H → K)).toSubmodule :=
     (TauCeti.isInternal_rootSpace H).submodule_iSupIndep.comp
       (fun _ _ h ↦ Subtype.ext (Subtype.ext h))
   rw [← Submodule.finrank_map_subtype_eq (sl2GradeSubmodule x (2⁻¹ : K)),
     map_subtype_halfRestrictSubmodule, TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep hindep]
   simp only [LieSubmodule.finrank_toSubmodule]
   rw [Finset.sum_congr rfl fun α _ ↦
-      IsKilling.finrank_rootSpace_eq_one α.1.1 (H.isNonZero_coe_root α.1),
+      IsKilling.finrank_rootSpace_eq_one α.val.val (H.isNonZero_coe_root α.val),
     Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
     ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   rfl
@@ -636,9 +641,9 @@ to `-ψ`. -/
 theorem sl2Grading_ncard_halfRoots_restrict_eq_neg {x : H} {e f : L}
     (t : IsSl2Triple ((2 : K) • (x : L)) e f) (ψ : cartanCentralizer H f → K) :
     ({α : H.root | α ∈ sl2HalfRoots H x ∧
-        (fun h' : cartanCentralizer H f ↦ α.1 h'.1) = ψ}).ncard =
+        (fun h' : cartanCentralizer H f ↦ α.val h'.val) = ψ}).ncard =
       ({α : H.root | α ∈ sl2HalfRoots H x ∧
-        (fun h' : cartanCentralizer H f ↦ α.1 h'.1) = -ψ}).ncard := by
+        (fun h' : cartanCentralizer H f ↦ α.val h'.val) = -ψ}).ncard := by
   rw [← finrank_halfRestrictSubmodule_eq_ncard, ← finrank_halfRestrictSubmodule_eq_ncard]
   have hle : ∀ φ : cartanCentralizer H f → K,
       Module.finrank K (halfRestrictSubmodule x f φ) ≤
@@ -648,7 +653,7 @@ theorem sl2Grading_ncard_halfRoots_restrict_eq_neg {x : H} {e f : L}
         (halfRestrictSubmodule x f (-φ)).subtype
     have hinj : Function.Injective Φ := by
       rw [injective_iff_map_eq_zero]; intro u hu; by_contra hu0
-      obtain ⟨w, hw, huw⟩ := exists_partner_halfRestrict t u.2 (fun h ↦ hu0 (Subtype.ext h))
+      obtain ⟨w, hw, huw⟩ := exists_partner_halfRestrict t u.property (fun h ↦ hu0 (Subtype.ext h))
       exact huw (congrArg (fun g : Module.Dual K (halfRestrictSubmodule x f (-φ)) ↦ g ⟨w, hw⟩) hu)
     exact (LinearMap.finrank_le_finrank_of_injective hinj).trans Subspace.dual_finrank_eq.le
   have hrev := hle (-ψ); rw [neg_neg] at hrev
@@ -659,14 +664,14 @@ on `𝔥^f` is even. -/
 theorem sl2Grading_even_ncard_halfRoots_restrict_zero {x : H} {e f : L}
     (t : IsSl2Triple ((2 : K) • (x : L)) e f) :
     Even ({α : H.root | α ∈ sl2HalfRoots H x ∧
-        (fun h' : cartanCentralizer H f ↦ α.1 h'.1) = 0}).ncard := by
+        (fun h' : cartanCentralizer H f ↦ α.val h'.val) = 0}).ncard := by
   rw [← finrank_halfRestrictSubmodule_eq_ncard]
   set W₀ := halfRestrictSubmodule x f 0
   have hAlt : ((sl2HalfSymplecticForm x f).restrict W₀).IsAlt :=
-    fun u ↦ sl2HalfSymplecticForm_isAlt x f u.1
+    fun u ↦ sl2HalfSymplecticForm_isAlt x f u.val
   refine hAlt.even_finrank (hAlt.isRefl.nondegenerate_iff_separatingLeft.mpr fun u hu ↦ ?_)
   by_contra hu0
-  obtain ⟨w, hw, huw⟩ := exists_partner_halfRestrict t u.2 (fun h ↦ hu0 (Subtype.ext h))
+  obtain ⟨w, hw, huw⟩ := exists_partner_halfRestrict t u.property (fun h ↦ hu0 (Subtype.ext h))
   exact huw (hu ⟨w, by simpa [W₀] using hw⟩)
 
 private theorem exists_balanced_half_finset {ι A : Type*} [DecidableEq A]
@@ -763,16 +768,16 @@ theorem sl2Grading_exists_balanced_halfRoots {x : H} {e f : L}
     ∃ (S : Finset H.root) (σ : H.root → H.root),
       (S : Set H.root) ⊆ sl2HalfRoots H x ∧ 2 * S.card = (sl2HalfRoots H x).ncard ∧
         (∀ α ∈ S, σ α ∈ sl2HalfRoots H x ∧ σ α ∉ S) ∧ Set.InjOn σ (S : Set H.root) ∧
-        (∀ α ∈ S, ∀ h' : H, ⁅f, (h' : L)⁆ = 0 → (σ α).1 h' = -(α.1 h')) := by
+        (∀ α ∈ S, ∀ h' : H, ⁅f, (h' : L)⁆ = 0 → (σ α).val h' = -(α.val h')) := by
   classical
-  let res : H.root → (cartanCentralizer H f → K) := fun α h' ↦ α.1 h'.1
+  let res : H.root → (cartanCentralizer H f → K) := fun α h' ↦ α.val h'.val
   have h2 : ∀ a : cartanCentralizer H f → K, a + a = 0 → a = 0 := fun a ha ↦
     funext fun h' ↦ (mul_eq_zero.mp (by rw [two_mul]; exact congrFun ha h')).resolve_left
       (two_ne_zero (α := K))
   have hfib : ∀ ψ : cartanCentralizer H f → K,
       ((sl2HalfRootsFinset H x).filter fun α ↦ res α = ψ).card =
         ({α : H.root | α ∈ sl2HalfRoots H x ∧
-          (fun h' : cartanCentralizer H f ↦ α.1 h'.1) = ψ}).ncard := fun ψ ↦ by
+          (fun h' : cartanCentralizer H f ↦ α.val h'.val) = ψ}).ncard := fun ψ ↦ by
     rw [Set.ncard_eq_toFinset_card']; congr 1; ext α; simp [res]
   obtain ⟨S, σ, hsub, hcard, hmem, hinj, hσneg⟩ :=
     exists_balanced_half_finset h2 res (sl2HalfRootsFinset H x)
@@ -813,8 +818,8 @@ theorem sl2Grading_prod_balanced_halfRoots_sq {M : Type w} [CommMonoid M]
     {S : Finset H.root} {σ : H.root → H.root} (hsub : (S : Set H.root) ⊆ sl2HalfRoots H x)
     (hcard : 2 * S.card = (sl2HalfRoots H x).ncard)
     (hmem : ∀ α ∈ S, σ α ∈ sl2HalfRoots H x ∧ σ α ∉ S) (hinj : Set.InjOn σ (S : Set H.root))
-    (hneg : ∀ α ∈ S, (σ α).1 h' = -(α.1 h')) :
-    (∏ α ∈ S, φ (α.1 h')) ^ 2 = ∏ α ∈ sl2HalfRootsFinset H x, φ (α.1 h') := by
+    (hneg : ∀ α ∈ S, (σ α).val h' = -(α.val h')) :
+    (∏ α ∈ S, φ (α.val h')) ^ 2 = ∏ α ∈ sl2HalfRootsFinset H x, φ (α.val h') := by
   classical
   obtain ⟨hdisj, hunion⟩ := balanced_halfRoots_union_image hsub hcard hmem hinj
   rw [← hunion, Finset.prod_union hdisj, Finset.prod_image hinj, sq]
@@ -829,22 +834,22 @@ theorem sl2Grading_prod_balanced_halfRoots_eq {M : Type w} [CommMonoid M]
     (hsub₁ : (S₁ : Set H.root) ⊆ sl2HalfRoots H x)
     (hcard₁ : 2 * S₁.card = (sl2HalfRoots H x).ncard)
     (hmem₁ : ∀ α ∈ S₁, σ₁ α ∈ sl2HalfRoots H x ∧ σ₁ α ∉ S₁)
-    (hinj₁ : Set.InjOn σ₁ (S₁ : Set H.root)) (hneg₁ : ∀ α ∈ S₁, (σ₁ α).1 h' = -(α.1 h'))
+    (hinj₁ : Set.InjOn σ₁ (S₁ : Set H.root)) (hneg₁ : ∀ α ∈ S₁, (σ₁ α).val h' = -(α.val h'))
     (hsub₂ : (S₂ : Set H.root) ⊆ sl2HalfRoots H x)
     (hcard₂ : 2 * S₂.card = (sl2HalfRoots H x).ncard)
     (hmem₂ : ∀ α ∈ S₂, σ₂ α ∈ sl2HalfRoots H x ∧ σ₂ α ∉ S₂)
-    (hinj₂ : Set.InjOn σ₂ (S₂ : Set H.root)) (hneg₂ : ∀ α ∈ S₂, (σ₂ α).1 h' = -(α.1 h')) :
-    ∏ α ∈ S₁, φ (α.1 h') = ∏ α ∈ S₂, φ (α.1 h') := by
+    (hinj₂ : Set.InjOn σ₂ (S₂ : Set H.root)) (hneg₂ : ∀ α ∈ S₂, (σ₂ α).val h' = -(α.val h')) :
+    ∏ α ∈ S₁, φ (α.val h') = ∏ α ∈ S₂, φ (α.val h') := by
   classical
-  let cls : H.root → Finset K := fun α ↦ {α.1 h', -(α.1 h')}
-  have hcls_eq : ∀ α β : H.root, cls α = cls β → φ (α.1 h') = φ (β.1 h') := fun α β h ↦ by
-    have hm : α.1 h' ∈ cls β := h ▸ Finset.mem_insert_self _ _
+  let cls : H.root → Finset K := fun α ↦ {α.val h', -(α.val h')}
+  have hcls_eq : ∀ α β : H.root, cls α = cls β → φ (α.val h') = φ (β.val h') := fun α β h ↦ by
+    have hm : α.val h' ∈ cls β := h ▸ Finset.mem_insert_self _ _
     simp only [cls, Finset.mem_insert, Finset.mem_singleton] at hm
     rcases hm with heq | heq <;> simp [heq, hφ]
   have hcls_fiber : ∀ (S : Finset H.root) (σ : H.root → H.root),
       (S : Set H.root) ⊆ sl2HalfRoots H x → 2 * S.card = (sl2HalfRoots H x).ncard →
       (∀ α ∈ S, σ α ∈ sl2HalfRoots H x ∧ σ α ∉ S) → Set.InjOn σ (S : Set H.root) →
-      (∀ α ∈ S, (σ α).1 h' = -(α.1 h')) → ∀ U : Finset K,
+      (∀ α ∈ S, (σ α).val h' = -(α.val h')) → ∀ U : Finset K,
         2 * (S.filter fun α ↦ cls α = U).card =
           ((sl2HalfRootsFinset H x).filter fun α ↦ cls α = U).card := by
     intro S σ hsub hcard hmem hinj hneg U

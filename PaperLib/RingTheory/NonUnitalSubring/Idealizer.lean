@@ -56,6 +56,12 @@ non-unital ring `R`:
   `Matrix.not_isRightIdeal_strictlyUpperTriangular2Int`,
   `Matrix.not_isTwoSidedIdeal_strictlyUpperTriangular2Int`,
   `Matrix.not_isNilpotent_upperTriangular2Int`
+
+## References
+
+* Amin Hosseini, others, *Characterization of Jordan centralizers and Jordan two-sided
+  centralizers on triangular rings without assuming unity*, arXiv:2105.06450 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -374,8 +380,8 @@ inherits a canonical associative non-unital ring structure. -/
 def idealizerTraceIdeal (A : NonUnitalSubring R) : TwoSidedIdeal A.idealizer :=
   TwoSidedIdeal.mk' {x : A.idealizer | (x : R) ∈ A} A.zero_mem
     (fun hx hy ↦ A.add_mem hx hy) (fun hx ↦ A.neg_mem hx)
-    (fun {r x} hx ↦ (mem_idealizer_iff.mp r.2 (x : R) hx).1)
-    (fun {x r} hx ↦ (mem_idealizer_iff.mp r.2 (x : R) hx).2)
+    (fun {r x} hx ↦ (mem_idealizer_iff.mp r.property (x : R) hx).1)
+    (fun {x r} hx ↦ (mem_idealizer_iff.mp r.property (x : R) hx).2)
 
 /-- The carrier set of `A.idealizerTraceIdeal` is `{x : A.idealizer | (x : R) ∈ A}`. -/
 theorem idealizerTraceIdeal_def (A : NonUnitalSubring R) :
@@ -390,8 +396,8 @@ theorem idealizerTraceIdeal_def (A : NonUnitalSubring R) :
 two-sided ideal subring of $A.\mathrm{idealizer}$. -/
 theorem isTwoSidedIdeal_comap_subtype_idealizer (A : NonUnitalSubring R) :
     (A.comap (NonUnitalSubringClass.subtype A.idealizer)).IsTwoSidedIdeal :=
-  ⟨fun {r _} hx ↦ (mem_idealizer_iff.mp r.2 _ hx).1,
-    fun {r _} hx ↦ (mem_idealizer_iff.mp r.2 _ hx).2⟩
+  ⟨fun {r _} hx ↦ (mem_idealizer_iff.mp r.property _ hx).1,
+    fun {r _} hx ↦ (mem_idealizer_iff.mp r.property _ hx).2⟩
 
 /-- Universal maximality of the Ore–Robson idealizer (bundled subring form): for any non-unital
 subring $B \subseteq R$ with $A \le B$, the pullback of $A$ to $B$ is a two-sided ideal subring of
@@ -400,8 +406,8 @@ theorem isTwoSidedIdeal_comap_subtype_iff_le_idealizer {A B : NonUnitalSubring R
     (A.comap (NonUnitalSubringClass.subtype B)).IsTwoSidedIdeal ↔ B ≤ A.idealizer := by
   refine ⟨fun hB b hb ↦ mem_idealizer_iff.mpr fun x hx ↦ ?_, fun hBI ↦ ?_⟩
   · exact ⟨hB.1 (r := ⟨b, hb⟩) (x := ⟨x, hAB hx⟩) hx, hB.2 (r := ⟨b, hb⟩) (x := ⟨x, hAB hx⟩) hx⟩
-  · exact ⟨fun {b x} hx ↦ (mem_idealizer_iff.mp (hBI b.2) x hx).1,
-      fun {b x} hx ↦ (mem_idealizer_iff.mp (hBI b.2) x hx).2⟩
+  · exact ⟨fun {b x} hx ↦ (mem_idealizer_iff.mp (hBI b.property) x hx).1,
+      fun {b x} hx ↦ (mem_idealizer_iff.mp (hBI b.property) x hx).2⟩
 
 /-- Universal maximality of the Ore–Robson idealizer (elementwise form): for any non-unital subring
 $B \subseteq R$ containing $A$, $A$ absorbs multiplication by all elements of $B$ on both sides if
@@ -410,7 +416,8 @@ theorem forall_mul_mem_iff_le_idealizer {A B : NonUnitalSubring R} (hAB : A ≤ 
     (∀ b ∈ B, ∀ x ∈ A, b * x ∈ A ∧ x * b ∈ A) ↔ B ≤ A.idealizer := by
   rw [← isTwoSidedIdeal_comap_subtype_iff_le_idealizer hAB, isTwoSidedIdeal_iff,
     isLeftIdeal_iff, isRightIdeal_iff]
-  exact ⟨fun h ↦ ⟨fun {b x} hx ↦ (h b.1 b.2 x.1 hx).1, fun {b x} hx ↦ (h b.1 b.2 x.1 hx).2⟩,
+  exact ⟨fun h ↦ ⟨fun {b x} hx ↦ (h b.val b.property x.val hx).1,
+    fun {b x} hx ↦ (h b.val b.property x.val hx).2⟩,
     fun h b hb x hx ↦ ⟨h.1 (r := ⟨b, hb⟩) (x := ⟨x, hAB hx⟩) hx,
       h.2 (r := ⟨b, hb⟩) (x := ⟨x, hAB hx⟩) hx⟩⟩
 end Idealizer
@@ -789,8 +796,8 @@ theorem mul_right_mem_powSucc_of_mem {A : NonUnitalSubring R} {n : ℕ} {x a : R
 ideal subring of $A$. -/
 theorem isTwoSidedIdeal_powSucc_comap_subtype (A : NonUnitalSubring R) (n : ℕ) :
     ((A.powSucc n).comap (NonUnitalSubringClass.subtype A)).IsTwoSidedIdeal :=
-  ⟨fun {a _} hx ↦ mul_left_mem_powSucc_of_mem a.2 hx,
-    fun {a _} hx ↦ mul_right_mem_powSucc_of_mem hx a.2⟩
+  ⟨fun {a _} hx ↦ mul_left_mem_powSucc_of_mem a.property hx,
+    fun {a _} hx ↦ mul_right_mem_powSucc_of_mem hx a.property⟩
 
 private lemma mul_left_mem_prodSet_of_isLeftIdeal {A : NonUnitalSubring R} (hA : A.IsLeftIdeal) :
     ∀ {n : ℕ} (r : R) {z : R}, z ∈ A.prodSet n → r * z ∈ A.prodSet n

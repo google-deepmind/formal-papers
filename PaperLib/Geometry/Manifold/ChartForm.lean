@@ -112,8 +112,7 @@ theorem wedgeCovector_sum_left {ι : Type*} (s : Finset ι) (α : ι → E →L[
     (β : E [⋀^Fin k]→L[𝕜] F) :
     wedgeCovector (∑ i ∈ s, α i) β = ∑ i ∈ s, wedgeCovector (α i) β := by
   ext v
-  simp only [wedgeCovector_apply, sum_apply, FunLike.coe_sum, Finset.sum_apply, Finset.sum_smul,
-    Finset.smul_sum]
+  simp only [wedgeCovector_apply, sum_apply, Finset.sum_smul, Finset.smul_sum]
   exact Finset.sum_comm
 
 /-- Left covector wedge distributes over finite sums in the form argument. -/
@@ -396,7 +395,7 @@ theorem wedgeCovector_coord_basisForm_of_omitIndex_eq (b : Module.Basis ι 𝕜 
     · rw [ite_eq_right hJ]
       by_cases h2 : J i = s
       · simp [h2, show I ≠ J.omitIndex i from fun heq ↦ hJ (hiff.mp ⟨heq.symm, h2⟩)]
-      · simp [h2]
+      · simp [Ne.symm h2]
   simp_rw [hterm]
   by_cases hJσ : J = σ
   · subst hJσ
@@ -575,7 +574,7 @@ scalar function. -/
 theorem inChart_fun_smul (f : M → ℝ) (φ : RoughForm I M F k) (e : OpenPartialHomeomorph M H)
     (y : E) :
     inChart (I := I) (fun x ↦ f x • φ x) e y = f ((e.extend I).symm y) • φ.inChart e y := by
-  ext v; simp only [inChart_apply, ContinuousAlternatingMap.smul_apply]
+  ext v; simp only [inChart_apply, smul_apply]
 
 /-- Recovering a rough form at `x ∈ e.source` from its chart expression in a `C¹` chart
 `e ∈ maximalAtlas I 1 M` by pulling back along `mvfderiv I (e.extend I) x`. -/
@@ -592,7 +591,9 @@ theorem apply_eq_inChart_comp_mvfderiv (φ : RoughForm I M F k)
   have hi := congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L (v i)) hcomp
   change (mfderivWithin 𝓘(ℝ, E) I (e.extend I).symm (range I) (e.extend I x)
     (mfderiv I 𝓘(ℝ, E) (e.extend I) x (v i)) : TangentSpace I x) = v i at hi
-  rw [Function.comp_apply, mvfderiv_apply_eq_mfderiv_apply]; exact hi.symm
+  rw [Function.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
+  exact hi.symm
 
 /-- Two rough forms agree at `x ∈ e.source` (for `e ∈ maximalAtlas I 1 M`) iff their chart
 expressions in `e` agree at `e.extend I x`. -/
@@ -778,9 +779,14 @@ private lemma fderivWithin_extendCoordChange_comp_mvfderiv
     mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) ((e.extend I) ∘ (e'.extend I).symm) (range I) (e'.extend I x)
       (mfderiv I 𝓘(ℝ, E) (e'.extend I) x v) at hv
   rw [mfderivWithin_eq_fderivWithin] at hv
-  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply]
-  exact hv.symm
+  rw [ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply]
+  have hv' := congrArg
+    (NormedSpace.fromTangentSpace ((e.extend I ∘ (e'.extend I).symm) (e'.extend I x))) hv
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply, NormedSpace.fromTangentSpace_apply] at hv'
+  exact hv'.symm
 
 namespace RoughForm
 
@@ -834,7 +840,9 @@ theorem inChart_ofCompatibleCharts {j : ι} {z : E} (hz : z ∈ ((e j).extend I)
   have ha := congrArg (fun L : TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z ↦ L (v a)) hcomp
   change mfderiv I 𝓘(ℝ, E) ((e j).extend I) (((e j).extend I).symm z)
     (mfderivWithin 𝓘(ℝ, E) I ((e j).extend I).symm (range I) z (v a)) = v a at ha
-  exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ha
+  rw [Function.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
+  exact ha
 
 end Compatibility
 
@@ -897,14 +905,14 @@ def ofCompatibleCharts : SmoothForm I M F k :=
 /-- The underlying rough form of `SmoothForm.ofCompatibleCharts`. -/
 @[simp]
 theorem coe_ofCompatibleCharts :
-    (ofCompatibleCharts I e he hcover loc hsmooth hcompat).1 =
+    (ofCompatibleCharts I e he hcover loc hsmooth hcompat).val =
       RoughForm.ofCompatibleCharts I e hcover loc := by
   rw [ofCompatibleCharts]
 
 /-- On `((e j).extend I).target`, reading `SmoothForm.ofCompatibleCharts` in `e j` recovers `loc j`.
 -/
 theorem inChart_ofCompatibleCharts {j : ι} {z : E} (hz : z ∈ ((e j).extend I).target) :
-    RoughForm.inChart (I := I) (ofCompatibleCharts I e he hcover loc hsmooth hcompat).1 (e j) z =
+    RoughForm.inChart (I := I) (ofCompatibleCharts I e he hcover loc hsmooth hcompat).val (e j) z =
       loc j z := by
   rw [coe_ofCompatibleCharts]
   exact RoughForm.inChart_ofCompatibleCharts I e hcover loc
@@ -918,7 +926,7 @@ theorem ext_inChart [IsManifold I 1 M] {ι : Type*} {e : ι → OpenPartialHomeo
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas I 1 M) (hcover : ∀ x : M, ∃ i, x ∈ (e i).source)
     {φ η : SmoothForm I M F k}
     (h : ∀ i, ∀ z ∈ ((e i).extend I).target,
-      RoughForm.inChart (I := I) φ.1 (e i) z = RoughForm.inChart (I := I) η.1 (e i) z) :
+      RoughForm.inChart (I := I) φ.val (e i) z = RoughForm.inChart (I := I) η.val (e i) z) :
     φ = η :=
   Subtype.ext (RoughForm.ext_inChart he hcover h)
 
@@ -927,7 +935,7 @@ chart produces a nonzero smooth 1-form whose chart expression recovers `dx`. -/
 theorem exists_ofCompatibleCharts_ne_zero :
     ∃ φ : SmoothForm 𝓘(ℝ) ℝ ℝ 1,
       φ ≠ 0 ∧ ∀ z : ℝ,
-        RoughForm.inChart (I := 𝓘(ℝ)) φ.1 (OpenPartialHomeomorph.refl ℝ) z =
+        RoughForm.inChart (I := 𝓘(ℝ)) φ.val (OpenPartialHomeomorph.refl ℝ) z =
           ContinuousAlternatingMap.ofSubsingleton ℝ ℝ ℝ (0 : Fin 1)
             (ContinuousLinearMap.id ℝ ℝ) := by
   let e : Unit → OpenPartialHomeomorph ℝ ℝ := fun _ ↦ OpenPartialHomeomorph.refl ℝ
@@ -945,7 +953,7 @@ theorem exists_ofCompatibleCharts_ne_zero :
     rw [hid, fderiv_fun_id]; rfl
   let φ := ofCompatibleCharts 𝓘(ℝ) e he (fun _ ↦ ⟨(), trivial⟩) (fun _ _ ↦ dx)
     (fun _ ↦ contDiffOn_const) hcompat
-  have hin : ∀ z : ℝ, RoughForm.inChart (I := 𝓘(ℝ)) φ.1 (OpenPartialHomeomorph.refl ℝ) z = dx :=
+  have hin : ∀ z : ℝ, RoughForm.inChart (I := 𝓘(ℝ)) φ.val (OpenPartialHomeomorph.refl ℝ) z = dx :=
     fun z ↦ inChart_ofCompatibleCharts 𝓘(ℝ) e he (fun _ ↦ ⟨(), trivial⟩) (fun _ _ ↦ dx)
       (fun _ ↦ contDiffOn_const) hcompat (j := ()) (by simp [e])
   refine ⟨φ, fun hzero ↦ ?_, hin⟩

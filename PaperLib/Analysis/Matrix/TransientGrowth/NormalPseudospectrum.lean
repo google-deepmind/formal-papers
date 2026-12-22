@@ -25,9 +25,10 @@ axioms:
 - **Spectral neighborhood inclusion and metric distance**: for every matrix $A$ and
   $\varepsilon \in \mathbb{R}$, the Minkowski sum
   $\sigma(A) + B(0, \varepsilon) = \{z \in \mathbb{C} : \exists w \in \sigma(A),\,
-  |z - w| < \varepsilon\}$ is contained in $\Lambda_\varepsilon(A)$, equals
-  $\{z \in \mathbb{C} : \mathrm{dist}(z, \sigma(A)) < \varepsilon\}$ when $\iota$ is nonempty, and
-  yields the universal resolvent lower bound
+  |z - w| < \varepsilon\} = \bigcup_{\mu \in \sigma(A)} B(\mu, \varepsilon)$ is contained in
+  $\Lambda_\varepsilon(A)$, equals
+  $\{z \in \mathbb{C} : \mathrm{dist}(z, \sigma(A)) < \varepsilon\}$ when $\iota$ is nonempty,
+  and yields the universal resolvent lower bound
   $\mathrm{dist}(z, \sigma(A))^{-1} \le \|(z I - A)^{-1}\|_{2 \to 2}$ for $z \notin \sigma(A)$.
 - **Normal matrix pseudospectrum and resolvent norm**: when $A$ is normal (`IsStarNormal A`),
   $\Lambda_\varepsilon(A) = \sigma(A) + B(0, \varepsilon)$ for all $\varepsilon > 0$ and
@@ -43,8 +44,9 @@ axioms:
 
 ## Main declarations
 
-- `Matrix.spectrum_add_ball_eq`, `Matrix.mem_spectrum_add_ball_iff`,
-  `Matrix.mem_spectrum_add_ball_iff_infDist_lt`, `Matrix.spectrum_add_ball_eq_infDist_lt`.
+- `Matrix.spectrum_add_ball_eq`, `Matrix.spectrum_add_ball_eq_biUnion_ball`,
+  `Matrix.mem_spectrum_add_ball_iff`, `Matrix.mem_spectrum_add_ball_iff_infDist_lt`,
+  `Matrix.spectrum_add_ball_eq_infDist_lt`.
 - `Matrix.spectrum_add_ball_subset_pseudospectrum`,
   `Matrix.inv_infDist_spectrum_le_l2_opNorm_inv_sub`.
 - `Matrix.pseudospectrum_eq_spectrum_add_ball_of_isStarNormal`,
@@ -56,6 +58,12 @@ axioms:
   `Matrix.forall_pseudospectrum_eq_spectrum_add_ball_iff_isStarNormal`.
 - `Matrix.not_isStarNormal_jordanTwoNilpotent`,
   `Matrix.jordanTwoNilpotent_pseudospectrum_strict_superset`.
+
+## References
+
+* Habib Ammari, Silvio Barandun, Bryn Davies, Erik Orvehed Hiltunen, Thea Kosche, et al.,
+  *Exponentially localised interface eigenmodes in finite chains of resonators*,
+  arXiv:2312.09667 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,6 +90,14 @@ theorem spectrum_add_ball_eq (A : Matrix ι ι ℂ) (ε : ℝ) :
     exact ⟨w, hw, by simpa [add_sub_cancel_left] using hu⟩
   · rintro ⟨w, hw, hzw⟩
     exact ⟨w, hw, z - w, hzw, add_sub_cancel w z⟩
+
+/-- Pointwise sum of `spectrum ℂ A` with `Metric.ball 0 ε` equals the union of open
+`ε`-balls centered at eigenvalues in `spectrum ℂ A`. -/
+theorem spectrum_add_ball_eq_biUnion_ball (A : Matrix ι ι ℂ) (ε : ℝ) :
+    spectrum ℂ A + Metric.ball (0 : ℂ) ε = ⋃ μ ∈ spectrum ℂ A, Metric.ball μ ε := by
+  rw [spectrum_add_ball_eq]
+  ext z
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Metric.mem_ball, dist_eq_norm, exists_prop]
 
 /-- Membership in `spectrum ℂ A + Metric.ball 0 ε` holds iff some eigenvalue lies strictly within
 distance `ε`. -/

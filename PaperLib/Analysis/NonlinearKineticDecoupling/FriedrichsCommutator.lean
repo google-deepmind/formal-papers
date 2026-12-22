@@ -6,7 +6,17 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -18,7 +28,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Friedrichs Commutator Lemma for $W^{1, 1}_{\mathrm{loc}}$ Vector Fields
@@ -83,12 +94,10 @@ theorem mollifierBump_rOut (ε : ℝ) (hε : 0 < ε) :
 
 end MollifierDef
 
-section MollifierSetup
+section MollifierInnerProduct
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Scaling identity `mollifierBump ε hε x = mollifierBump 1 _ (ε⁻¹ • x)`. -/
 theorem mollifierBump_apply_eq (ε : ℝ) (hε : 0 < ε) (x : E) :
     (mollifierBump (E := E) ε hε) x =
@@ -97,6 +106,19 @@ theorem mollifierBump_apply_eq (ε : ℝ) (hε : 0 < ε) (x : E) :
   have hscale : (ε / 2)⁻¹ • x = ((1 : ℝ) / 2)⁻¹ • (ε⁻¹ • x) := by
     rw [smul_smul]; congr 1; field_simp
   simp only [ContDiffBump.apply, sub_zero, mollifierBump_rIn, mollifierBump_rOut, hratio, hscale]
+
+/-- Evenness of the normalized radial mollifier `(mollifierBump ε hε).normed μ`. -/
+theorem mollifierBump_normed_neg [MeasurableSpace E] {μ : Measure E}
+    (ε : ℝ) (hε : 0 < ε) (x : E) :
+    (mollifierBump ε hε).normed μ (-x) = (mollifierBump ε hε).normed μ x := by
+  simp only [ContDiffBump.normed_def, ContDiffBump.neg]
+
+end MollifierInnerProduct
+
+section MollifierSetup
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- Scaling identity for the Haar-normalized mollifier `(mollifierBump ε hε).normed μ`. -/
 theorem mollifierBump_normed_apply_eq {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -113,13 +135,6 @@ theorem mollifierBump_normed_apply_eq {μ : Measure E} [μ.IsAddHaarMeasure]
     (ContDiffBump.integral_pos _).ne'
   have hεd : ε ^ d ≠ 0 := pow_ne_zero d hε.ne'
   simp only [ContDiffBump.normed_def]; rw [hI, mollifierBump_apply_eq ε hε]; field_simp
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Evenness of the normalized radial mollifier `(mollifierBump ε hε).normed μ`. -/
-theorem mollifierBump_normed_neg {μ : Measure E}
-    (ε : ℝ) (hε : 0 < ε) (x : E) :
-    (mollifierBump ε hε).normed μ (-x) = (mollifierBump ε hε).normed μ x := by
-  simp only [ContDiffBump.normed_def, ContDiffBump.neg]
 
 /-- Scaling identity for the gradient of `(mollifierBump ε hε).normed μ`. -/
 theorem gradient_mollifierBump_normed_apply_eq {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -884,7 +899,7 @@ private lemma tendsto_setLIntegral_friedrichsCommutator_of_contDiff {μ : Measur
         by_cases hw : ‖w‖ ≤ 1
         · have htrans : Tendsto (fun n ↦ eLpNorm (fun x ↦
               uK (x + -(mollifierScale n • w)) - uK x) 1 μ) atTop (𝓝 0) :=
-            (huK_mem.tendsto_eLpNorm_comp_add_sub le_rfl ENNReal.one_ne_top).comp
+            (huK_mem.tendsto_eLpNorm_comp_add_sub ENNReal.one_ne_top).comp
               (by simpa using (tendsto_mollifierScale.smul_const w).neg)
           have hinner_lim : Tendsto (fun n ↦
               ∫⁻ x in K, ‖u (x - mollifierScale n • w) - u x‖ₑ ∂μ) atTop (𝓝 0) := by

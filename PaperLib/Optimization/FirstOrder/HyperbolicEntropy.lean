@@ -51,6 +51,12 @@ $$\psi_\delta(\theta) = \frac{1}{4}\left(2\theta\,\mathrm{arsinh}\left(\frac{2\t
   `Optimization.hyperbolicBregmanDiv_finTwo_pos`,
   `Optimization.tendsto_hyperbolicEntropy_finTwo_div_quarter_l1`,
   `Optimization.not_isEquivalent_hyperbolicEntropy_finTwo_quarter`.
+
+## References
+
+* Hristo Papazov, Scott Pesme, Nicolas Flammarion, *Leveraging Continuous Time to Understand
+  Momentum When Training Diagonal Linear Networks*, arXiv:2403.05293 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

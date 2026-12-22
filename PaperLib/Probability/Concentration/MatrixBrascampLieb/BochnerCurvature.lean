@@ -6,7 +6,13 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import PaperLib.Probability.Concentration.MatrixBrascampLieb.BochnerIdentity
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 /-!
 # Matrix-Weighted Bochner--Bakry--Émery Curvature Inequality
@@ -33,6 +39,8 @@ $\mathcal{K}_M(g) \succeq \kappa (I_n \otimes M(g))$ ($\kappa > 0$).
   doi:10.1016/j.aim.2019.04.046.
 * L. C. Evans, *Partial Differential Equations* (2010), Graduate Studies in Mathematics 19, Sections
   5.2--5.3 and 6.3, doi:10.1090/gsm/019, ISBN 978-0-8218-4974-3.
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -537,7 +545,7 @@ private lemma cutoff_dirichlet_le {n d : ℕ} {M : E n → Matrix (Fin d) (Fin d
   have hηs : tsupport η ⊆ ballSet n R := (closure_minimal hη_supp isClosed_closedBall).trans
     (Metric.closedBall_subset_ball (by linarith))
   have hfd_bd : ∀ g, ‖fderiv ℝ η g‖ ≤ C₀ / R := fun g ↦ by
-    rw [(hη_fd g).fderiv, div_eq_mul_inv]; exact hη_bd g
+    rw [(hη_fd g).fderiv, div_eq_mul_inv]; exact hη_bd.1 g
   obtain ⟨dU, H, hdU_val, hd2u_symm, hH_val⟩ := extract_dU_and_H hR h_u_wkp h_h_w1p
   let c : CurvCtx n d R := ⟨M, hM_diff, hM_pos, h, du, dU, hdU_val, H, hH_val, η, hη⟩
   have hboch := cutoff_bochner_identity hM_diff hM_pos h_weak dU hdU_val hd2u_symm H hH_val

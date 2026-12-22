@@ -16,6 +16,12 @@ holds locally for a real-analytic curve `G : ℝ → C`, under standard Lean axi
 
 * `AnalyticAt.of_isometry_comp`: pointwise descent of real analyticity along `ι : H →L[ℝ] C`.
 * `AnalyticOnNhd.of_isometry_comp`: open-set descent of real analyticity along `ι : H →L[ℝ] C`.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -507,9 +507,9 @@ private lemma realize_constantsVars_fromRelational {L : MSLanguage.{u, v, w} S}
       (MSBoundedFormula.constantsVarsEquiv.symm
         (fromRelationalFormula (MSBoundedFormula.constantsVarsEquiv ψ))).Realize v xs := by
   have h1 := @MSBoundedFormula.realize_constantsVarsEquiv S L.relationalize
-    (fun r ↦ ↥(A r)) α M (relationalizeStructure L M) (fun _ a ↦ a.1) Γ ψ v xs
+    (fun r ↦ ↥(A r)) α M (relationalizeStructure L M) (fun _ a ↦ a.val) Γ ψ v xs
   have h2 := @MSBoundedFormula.realize_constantsVarsEquiv S L
-    (fun r ↦ ↥(A r)) α M _ (fun _ a ↦ a.1) Γ
+    (fun r ↦ ↥(A r)) α M _ (fun _ a ↦ a.val) Γ
     (MSBoundedFormula.constantsVarsEquiv.symm
       (fromRelationalFormula (MSBoundedFormula.constantsVarsEquiv ψ))) v xs
   rw [_root_.Equiv.apply_symm_apply] at h2
@@ -525,9 +525,9 @@ private lemma realize_constantsVars_toRelational {L : MSLanguage.{u, v, w} S}
         (MSBoundedFormula.constantsVarsEquiv.symm
           (toRelationalFormula (MSBoundedFormula.constantsVarsEquiv φ))) v xs := by
   have h1 := @MSBoundedFormula.realize_constantsVarsEquiv S L
-    (fun r ↦ ↥(A r)) α M _ (fun _ a ↦ a.1) Γ φ v xs
+    (fun r ↦ ↥(A r)) α M _ (fun _ a ↦ a.val) Γ φ v xs
   have h2 := @MSBoundedFormula.realize_constantsVarsEquiv S L.relationalize
-    (fun r ↦ ↥(A r)) α M (relationalizeStructure L M) (fun _ a ↦ a.1) Γ
+    (fun r ↦ ↥(A r)) α M (relationalizeStructure L M) (fun _ a ↦ a.val) Γ
     (MSBoundedFormula.constantsVarsEquiv.symm
       (toRelationalFormula (MSBoundedFormula.constantsVarsEquiv φ))) v xs
   rw [_root_.Equiv.apply_symm_apply] at h2

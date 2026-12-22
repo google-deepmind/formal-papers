@@ -29,6 +29,11 @@ k_E |\mathcal{E}|$), univariate Hermite edge-determination, and `[Nontrivial]` w
   `globalMacroFunEquiv`, `finrank_globalMacroFun`, `poly_eq_zero_of_two_point_derivs`,
   `poly_eq_zero_of_endpoint_derivs`, `stdSquareTriangulation`, `tJunctionTriangulation`,
   `p1AffineSubmodule`, `finrank_p1_stdSquareTriangulation`.
+
+## References
+
+* L. L. Stachó, *On Hermitian interpolation of first order data with locally generated
+  C1-splines over triangular meshes*, arXiv:2308.15201 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ theorem card_triEdgeSet_eq_three : (triEdgeSet T).card = 3 := by
     Finset.card_singleton] <;> simp [T.independent.injective.eq_iff]
 
 private noncomputable abbrev bary {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ T.closedSimplex) :
-    Fin 3 → ℝ := (T.barycentricEquiv.symm ⟨x, hx⟩).1
+    Fin 3 → ℝ := (T.barycentricEquiv.symm ⟨x, hx⟩).val
 
 private theorem exists_edge_pair {u v : EuclideanSpace ℝ (Fin 2)} (h : s(u, v) ∈ triEdgeSet T) :
     ∃ i j k : Fin 3, i ≠ j ∧ k ∉ ({i, j} : Finset (Fin 3)) ∧ T.points i = u ∧ T.points j = v := by
@@ -139,18 +144,19 @@ private theorem mem_faceSet_iff_bary_zero (K : Finset (Fin 3)) {x : EuclideanSpa
         rw [Finset.sum_comm]
         simpa [Affine.Simplex.face_points, e] using hαx
       intro m hm
-      rw [bary, T.barycentric_coords_injective (T.barycentricEquiv.symm ⟨x, hx⟩).2.2 hβ1
+      rw [bary, T.barycentric_coords_injective (T.barycentricEquiv.symm ⟨x, hx⟩).property.2 hβ1
         ((T.sum_barycentricEquiv_symm_smul ⟨x, hx⟩).trans hβx.symm)]
       exact Finset.sum_eq_zero fun i _ ↦
         ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ (K.orderEmbOfFin_mem hK i : e i ∈ K)) hm
   · have hsumK := (Finset.sum_subset (Finset.subset_univ K) fun m _ hm ↦ hzero m hm).trans
-      (T.barycentricEquiv.symm ⟨x, hx⟩).2.2
+      (T.barycentricEquiv.symm ⟨x, hx⟩).property.2
     have hptK := (Finset.sum_subset (Finset.subset_univ K) fun m _ hm ↦
       show bary T hx m • T.points m = 0 by rw [hzero m hm, zero_smul]).trans
       (T.sum_barycentricEquiv_symm_smul ⟨x, hx⟩)
     rw [Affine.Simplex.faceSet_def, ← show K.centerMass (bary T hx) T.points = x by
       simp [Finset.centerMass, hsumK, hptK]]
-    exact Finset.centerMass_mem_convexHull K (fun m _ ↦ (T.barycentricEquiv.symm ⟨x, hx⟩).2.1 m)
+    exact Finset.centerMass_mem_convexHull K (fun m _ ↦
+        (T.barycentricEquiv.symm ⟨x, hx⟩).property.1 m)
       (by linarith) fun m hm ↦ ⟨m, hm, rfl⟩
 
 private theorem faceSet_inter_faceSet (K₁ K₂ : Finset (Fin 3)) :
@@ -171,7 +177,7 @@ theorem disjoint_openSimplex_segment_of_mem_triEdgeSet {u v : EuclideanSpace ℝ
   have hxcl := T.openSimplex_subset_closedSimplex hxopen
   have h0 := (mem_faceSet_iff_bary_zero T {i, j} hxcl).mp
     (faceSet_pair_eq_segment T i j ▸ hxseg) k hk
-  rw [bary, T.barycentric_coords_injective (T.barycentricEquiv.symm ⟨x, hxcl⟩).2.2
+  rw [bary, T.barycentric_coords_injective (T.barycentricEquiv.symm ⟨x, hxcl⟩).property.2
     (Affine.Simplex.sum_coordBarycentric α) ((T.sum_barycentricEquiv_symm_smul _).trans
       (hαx.symm.trans (T.coordMap_eq_sum_coordBarycentric α)))] at h0
   cases k using Fin.cases with
@@ -270,8 +276,9 @@ private theorem closedSimplex_inter_faceSet_eq_faceSet
           Finset.sum_congr rfl fun j _ ↦ (Finset.mul_sum _ _ _).symm
       _ = ∑ j : Fin 3, α j := Finset.sum_congr rfl fun j _ ↦ by
           rw [show ∑ r : Fin 3, β j r = 1 from
-            (T.barycentricEquiv.symm ⟨S.points j, hST (S.point_mem_closedSimplex j)⟩).2.2, mul_one]
-      _ = 1 := (S.barycentricEquiv.symm ⟨x, hxS⟩).2.2
+            (T.barycentricEquiv.symm ⟨S.points j, hST
+                (S.point_mem_closedSimplex j)⟩).property.2, mul_one]
+      _ = 1 := (S.barycentricEquiv.symm ⟨x, hxS⟩).property.2
   have hγx : ∑ r : Fin 3, γ r • T.points r = x := by
     simp_rw [γ, Finset.sum_smul, mul_smul]; rw [Finset.sum_comm]
     calc ∑ j : Fin 3, ∑ r : Fin 3, α j • β j r • T.points r
@@ -281,7 +288,8 @@ private theorem closedSimplex_inter_faceSet_eq_faceSet
           rw [show ∑ r : Fin 3, β j r • T.points r = S.points j from
             T.sum_barycentricEquiv_symm_smul ⟨S.points j, hST (S.point_mem_closedSimplex j)⟩]
       _ = x := S.sum_barycentricEquiv_symm_smul ⟨x, hxS⟩
-  have hpull := congrFun (T.barycentric_coords_injective (T.barycentricEquiv.symm ⟨x, hST hxS⟩).2.2
+  have hpull := congrFun (T.barycentric_coords_injective
+      (T.barycentricEquiv.symm ⟨x, hST hxS⟩).property.2
     hγ1 ((T.sum_barycentricEquiv_symm_smul ⟨x, hST hxS⟩).trans hγx.symm))
   refine (mem_faceSet_iff_bary_zero S I hxS).mpr fun m hmI ↦ ?_
   obtain ⟨r, hrK, hmr⟩ : ∃ r ∉ K, β m r ≠ 0 := by
@@ -289,8 +297,8 @@ private theorem closedSimplex_inter_faceSet_eq_faceSet
     exact (by simpa [I] using hmI : S.points m ∉ T.faceSet K)
       ((mem_faceSet_iff_bary_zero T K (hST (S.point_mem_closedSimplex m))).mpr hall)
   exact (mul_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
-    mul_nonneg ((S.barycentricEquiv.symm ⟨x, hxS⟩).2.1 j)
-      ((T.barycentricEquiv.symm ⟨S.points j, hST (S.point_mem_closedSimplex j)⟩).2.1 r)).mp
+    mul_nonneg ((S.barycentricEquiv.symm ⟨x, hxS⟩).property.1 j)
+      ((T.barycentricEquiv.symm ⟨S.points j, hST (S.point_mem_closedSimplex j)⟩).property.1 r)).mp
       ((hpull r).symm.trans ((mem_faceSet_iff_bary_zero T K (hST hxS)).mp hxK r hrK)) m
       (Finset.mem_univ m))).resolve_right hmr
 
@@ -576,27 +584,27 @@ variable (ΦE : ∀ e ∈ triEdges T, (EuclideanSpace ℝ (Fin 2) → ℝ) →�
 /-- The local vertex–edge DOF evaluation map on triangle `t`. -/
 noncomputable def localDofMap (t : ι) :
     S t →ₗ[ℝ] (Fin 3 → Fin kV → ℝ) × (Fin 3 → Fin kE → ℝ) where
-  toFun f := (fun i ↦ ΦV ((T t).points i) (point_mem_triVertices T t i) f.1,
-    fun i ↦ ΦE s((T t).points i, (T t).points (i + 1)) (edge_mem_triEdges T t i) f.1)
+  toFun f := (fun i ↦ ΦV ((T t).points i) (point_mem_triVertices T t i) f.val,
+    fun i ↦ ΦE s((T t).points i, (T t).points (i + 1)) (edge_mem_triEdges T t i) f.val)
   map_add' _ _ := by ext _ _ <;> simp
   map_smul' _ _ := by ext _ _ <;> simp
 
 @[simp, grind =]
 theorem localDofMap_apply_fst (t : ι) (f : S t) (i : Fin 3) :
-    (localDofMap T S ΦV ΦE t f).1 i = ΦV ((T t).points i) (point_mem_triVertices T t i) f.1 := rfl
+    (localDofMap T S ΦV ΦE t f).1 i = ΦV ((T t).points i) (point_mem_triVertices T t i) f.val := rfl
 
 @[simp, grind =]
 theorem localDofMap_apply_snd (t : ι) (f : S t) (i : Fin 3) :
     (localDofMap T S ΦV ΦE t f).2 i =
-      ΦE s((T t).points i, (T t).points (i + 1)) (edge_mem_triEdges T t i) f.1 := rfl
+      ΦE s((T t).points i, (T t).points (i + 1)) (edge_mem_triEdges T t i) f.val := rfl
 
 /-- Global conforming macro-element space of tuples `s : ∀ t, S t` with matching shared DOFs. -/
 noncomputable def globalMacroSpace : Submodule ℝ (∀ t : ι, S t) where
   carrier := {s |
     (∀ t₁ t₂ v (hv : v ∈ triVertices T), v ∈ triVertexSet (T t₁) → v ∈ triVertexSet (T t₂) →
-      ΦV v hv (s t₁).1 = ΦV v hv (s t₂).1) ∧
+      ΦV v hv (s t₁).val = ΦV v hv (s t₂).val) ∧
     (∀ t₁ t₂ e (he : e ∈ triEdges T), e ∈ triEdgeSet (T t₁) → e ∈ triEdgeSet (T t₂) →
-      ΦE e he (s t₁).1 = ΦE e he (s t₂).1)}
+      ΦE e he (s t₁).val = ΦE e he (s t₂).val)}
   zero_mem' := ⟨fun _ _ _ _ _ _ ↦ by simp, fun _ _ _ _ _ _ ↦ by simp⟩
   add_mem' ha hb := ⟨fun t₁ t₂ v hv h₁ h₂ ↦ by simp [ha.1 t₁ t₂ v hv h₁ h₂, hb.1 t₁ t₂ v hv h₁ h₂],
     fun t₁ t₂ e he h₁ h₂ ↦ by simp [ha.2 t₁ t₂ e he h₁ h₂, hb.2 t₁ t₂ e he h₁ h₂]⟩
@@ -607,9 +615,9 @@ noncomputable def globalMacroSpace : Submodule ℝ (∀ t : ι, S t) where
 theorem mem_globalMacroSpace_iff {s : ∀ t : ι, S t} :
     s ∈ globalMacroSpace T S ΦV ΦE ↔
       (∀ t₁ t₂ v (hv : v ∈ triVertices T), v ∈ triVertexSet (T t₁) → v ∈ triVertexSet (T t₂) →
-        ΦV v hv (s t₁).1 = ΦV v hv (s t₂).1) ∧
+        ΦV v hv (s t₁).val = ΦV v hv (s t₂).val) ∧
       (∀ t₁ t₂ e (he : e ∈ triEdges T), e ∈ triEdgeSet (T t₁) → e ∈ triEdgeSet (T t₂) →
-        ΦE e he (s t₁).1 = ΦE e he (s t₂).1) := Iff.rfl
+        ΦE e he (s t₁).val = ΦE e he (s t₂).val) := Iff.rfl
 
 /-- **Main Vertex–Edge Macro-Element Assembly Equivalence**: if every local DOF map is bijective,
 `globalMacroSpace` is linearly equivalent to global vertex and edge DOF arrays. -/
@@ -618,23 +626,25 @@ noncomputable def globalMacroEquiv
     globalMacroSpace T S ΦV ΦE ≃ₗ[ℝ]
       (triVertices T → Fin kV → ℝ) × (triEdges T → Fin kE → ℝ) := by
   let locE t := LinearEquiv.ofBijective (localDofMap T S ΦV ΦE t) (hbij t)
-  let pickV (v : triVertices T) := Classical.choose ((mem_triVertices_iff T).mp v.2)
-  have hpickV := fun v : triVertices T ↦ Classical.choose_spec ((mem_triVertices_iff T).mp v.2)
-  let pickE (e : triEdges T) := Classical.choose ((mem_triEdges_iff T).mp e.2)
-  have hpickE := fun e : triEdges T ↦ Classical.choose_spec ((mem_triEdges_iff T).mp e.2)
+  let pickV (v : triVertices T) := Classical.choose ((mem_triVertices_iff T).mp v.property)
+  have hpickV := fun v : triVertices T ↦ Classical.choose_spec
+      ((mem_triVertices_iff T).mp v.property)
+  let pickE (e : triEdges T) := Classical.choose ((mem_triEdges_iff T).mp e.property)
+  have hpickE := fun e : triEdges T ↦ Classical.choose_spec ((mem_triEdges_iff T).mp e.property)
   let invT (d : (triVertices T → Fin kV → ℝ) × (triEdges T → Fin kE → ℝ)) (t : ι) : S t :=
     (locE t).symm (fun i ↦ d.1 ⟨(T t).points i, point_mem_triVertices T t i⟩,
       fun i ↦ d.2 ⟨s((T t).points i, (T t).points (i + 1)), edge_mem_triEdges T t i⟩)
   have hinvV : ∀ d t v (hv : v ∈ triVertices T), v ∈ triVertexSet (T t) →
-      ΦV v hv (invT d t).1 = d.1 ⟨v, hv⟩ := fun d t v hv hvt ↦ by
+      ΦV v hv (invT d t).val = d.1 ⟨v, hv⟩ := fun d t v hv hvt ↦ by
     obtain ⟨i, rfl⟩ := (mem_triVertexSet_iff_exists (T t)).mp hvt
     exact congrFun (congrArg Prod.fst ((locE t).apply_symm_apply _)) i
   have hinvE : ∀ d t e (he : e ∈ triEdges T), e ∈ triEdgeSet (T t) →
-      ΦE e he (invT d t).1 = d.2 ⟨e, he⟩ := fun d t e he het ↦ by
+      ΦE e he (invT d t).val = d.2 ⟨e, he⟩ := fun d t e he het ↦ by
     obtain ⟨i, rfl⟩ := (mem_triEdgeSet_iff_exists (T t)).mp het
     exact congrFun (congrArg Prod.snd ((locE t).apply_symm_apply _)) i
   exact
-    { toFun := fun s ↦ (fun v ↦ ΦV v.1 v.2 (s.1 (pickV v)).1, fun e ↦ ΦE e.1 e.2 (s.1 (pickE e)).1)
+    { toFun := fun s ↦ (fun v ↦ ΦV v.val v.property (s.val
+        (pickV v)).val, fun e ↦ ΦE e.val e.property (s.val (pickE e)).val)
       map_add' := fun _ _ ↦ by ext _ _ <;> simp
       map_smul' := fun _ _ ↦ by ext _ _ <;> simp
       invFun := fun d ↦ ⟨invT d,
@@ -642,23 +652,24 @@ noncomputable def globalMacroEquiv
          fun t₁ t₂ e he h₁ h₂ ↦ (hinvE d t₁ e he h₁).trans (hinvE d t₂ e he h₂).symm⟩⟩
       left_inv := fun s ↦ Subtype.ext <| funext fun t ↦ (hbij t).1 <| Prod.ext
         (funext fun i ↦ (hinvV _ t _ _ (point_mem_triVertexSet (T t) i)).trans
-          (s.2.1 _ t _ _ (hpickV _) (point_mem_triVertexSet (T t) i)))
+          (s.property.1 _ t _ _ (hpickV _) (point_mem_triVertexSet (T t) i)))
         (funext fun i ↦ (hinvE _ t _ _ (edge_mem_triEdgeSet (T t) i)).trans
-          (s.2.2 _ t _ _ (hpickE _) (edge_mem_triEdgeSet (T t) i)))
-      right_inv := fun d ↦ Prod.ext (funext fun v ↦ hinvV d (pickV v) v.1 v.2 (hpickV v))
-        (funext fun e ↦ hinvE d (pickE e) e.1 e.2 (hpickE e)) }
+          (s.property.2 _ t _ _ (hpickE _) (edge_mem_triEdgeSet (T t) i)))
+      right_inv := fun d ↦ Prod.ext (funext fun v ↦ hinvV d (pickV v) v.val v.property (hpickV v))
+        (funext fun e ↦ hinvE d (pickE e) e.val e.property (hpickE e)) }
 
 /-- Vertex DOF evaluation of `globalMacroEquiv` coincides with `ΦV` on any incident triangle `t`. -/
 theorem globalMacroEquiv_apply_fst (hbij : ∀ t : ι, Function.Bijective (localDofMap T S ΦV ΦE t))
-    (s : globalMacroSpace T S ΦV ΦE) (v : triVertices T) {t : ι} (ht : v.1 ∈ triVertexSet (T t)) :
-    (globalMacroEquiv T S ΦV ΦE hbij s).1 v = ΦV v.1 v.2 (s.1 t).1 :=
-  s.2.1 _ t v.1 v.2 (Classical.choose_spec ((mem_triVertices_iff T).mp v.2)) ht
+    (s : globalMacroSpace T S ΦV ΦE) (v : triVertices T) {t : ι} (ht : v.val ∈ triVertexSet (T t)) :
+    (globalMacroEquiv T S ΦV ΦE hbij s).1 v = ΦV v.val v.property (s.val t).val :=
+  s.property.1 _ t v.val v.property (Classical.choose_spec
+      ((mem_triVertices_iff T).mp v.property)) ht
 
 /-- Edge DOF evaluation of `globalMacroEquiv` coincides with `ΦE` on any incident triangle `t`. -/
 theorem globalMacroEquiv_apply_snd (hbij : ∀ t : ι, Function.Bijective (localDofMap T S ΦV ΦE t))
-    (s : globalMacroSpace T S ΦV ΦE) (e : triEdges T) {t : ι} (ht : e.1 ∈ triEdgeSet (T t)) :
-    (globalMacroEquiv T S ΦV ΦE hbij s).2 e = ΦE e.1 e.2 (s.1 t).1 :=
-  s.2.2 _ t e.1 e.2 (Classical.choose_spec ((mem_triEdges_iff T).mp e.2)) ht
+    (s : globalMacroSpace T S ΦV ΦE) (e : triEdges T) {t : ι} (ht : e.val ∈ triEdgeSet (T t)) :
+    (globalMacroEquiv T S ΦV ΦE hbij s).2 e = ΦE e.val e.property (s.val t).val :=
+  s.property.2 _ t e.val e.property (Classical.choose_spec ((mem_triEdges_iff T).mp e.property)) ht
 
 /-- **Main Vertex–Edge Macro-Element Dimension Formula**:
 $\dim \mathcal{S} = k_V |\mathcal{V}| + k_E |\mathcal{E}|$. -/
@@ -671,21 +682,21 @@ theorem finrank_globalMacroSpace (hbij : ∀ t : ι, Function.Bijective (localDo
 section FunGluing
 
 variable (G : Submodule ℝ (triDomain T → ℝ))
-variable (huniq : ∀ t (f₁ f₂ : S t), (∀ x ∈ (T t).closedSimplex, f₁.1 x = f₂.1 x) → f₁ = f₂)
+variable (huniq : ∀ t (f₁ f₂ : S t), (∀ x ∈ (T t).closedSimplex, f₁.val x = f₂.val x) → f₁ = f₂)
 variable (hmem : ∀ g : triDomain T → ℝ, g ∈ G ↔ ∃ s ∈ globalMacroSpace T S ΦV ΦE,
-  ∀ t x (hx : x ∈ (T t).closedSimplex), g ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩ = (s t).1 x)
+  ∀ t x (hx : x ∈ (T t).closedSimplex), g ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩ = (s t).val x)
 variable (hglue : ∀ s ∈ globalMacroSpace T S ΦV ΦE, ∀ t₁ t₂ x,
-  x ∈ (T t₁).closedSimplex → x ∈ (T t₂).closedSimplex → (s t₁).1 x = (s t₂).1 x)
+  x ∈ (T t₁).closedSimplex → x ∈ (T t₂).closedSimplex → (s t₁).val x = (s t₂).val x)
 
 /-- **Function-space gluing isomorphism** identifying `G` with `globalMacroSpace T S ΦV ΦE`. -/
 noncomputable def globalMacroFunEquiv : G ≃ₗ[ℝ] globalMacroSpace T S ΦV ΦE :=
-  let toF (g : G) := Classical.choose ((hmem g.1).mp g.2)
-  let htoF (g : G) := Classical.choose_spec ((hmem g.1).mp g.2)
-  let pick (x : triDomain T) := Classical.choose (Set.mem_iUnion.mp x.2)
-  let hpick (x : triDomain T) := Classical.choose_spec (Set.mem_iUnion.mp x.2)
+  let toF (g : G) := Classical.choose ((hmem g.val).mp g.property)
+  let htoF (g : G) := Classical.choose_spec ((hmem g.val).mp g.property)
+  let pick (x : triDomain T) := Classical.choose (Set.mem_iUnion.mp x.property)
+  let hpick (x : triDomain T) := Classical.choose_spec (Set.mem_iUnion.mp x.property)
   let invF (s : globalMacroSpace T S ΦV ΦE) : G :=
-    ⟨fun x ↦ (s.1 (pick x)).1 x.1, (hmem _).mpr ⟨s.1, s.2, fun t x hx ↦
-      hglue s.1 s.2 _ t x (hpick ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩) hx⟩⟩
+    ⟨fun x ↦ (s.val (pick x)).val x.val, (hmem _).mpr ⟨s.val, s.property, fun t x hx ↦
+      hglue s.val s.property _ t x (hpick ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩) hx⟩⟩
   { toFun := fun g ↦ ⟨toF g, (htoF g).1⟩
     map_add' := fun g₁ g₂ ↦ Subtype.ext <| funext fun t ↦ huniq t _ _ fun x hx ↦
       ((htoF (g₁ + g₂)).2 t x hx).symm.trans
@@ -693,18 +704,18 @@ noncomputable def globalMacroFunEquiv : G ≃ₗ[ℝ] globalMacroSpace T S ΦV �
     map_smul' := fun c g ↦ Subtype.ext <| funext fun t ↦ huniq t _ _ fun x hx ↦
       ((htoF (c • g)).2 t x hx).symm.trans (congrArg (c * ·) ((htoF g).2 t x hx))
     invFun := invF
-    left_inv := fun g ↦ Subtype.ext <| funext fun x ↦ let ⟨t, ht⟩ := Set.mem_iUnion.mp x.2
-      (hglue _ (htoF g).1 _ t x.1 (hpick x) ht).trans ((htoF g).2 t x.1 ht).symm
+    left_inv := fun g ↦ Subtype.ext <| funext fun x ↦ let ⟨t, ht⟩ := Set.mem_iUnion.mp x.property
+      (hglue _ (htoF g).1 _ t x.val (hpick x) ht).trans ((htoF g).2 t x.val ht).symm
     right_inv := fun s ↦ Subtype.ext <| funext fun t ↦ huniq t _ _ fun x hx ↦
       ((htoF (invF s)).2 t x hx).symm.trans
-        (hglue s.1 s.2 _ t x (hpick ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩) hx) }
+        (hglue s.val s.property _ t x (hpick ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩) hx) }
 
 @[simp, grind =]
 theorem globalMacroFunEquiv_apply_val (g : G) (t : ι) {x : EuclideanSpace ℝ (Fin 2)}
     (hx : x ∈ (T t).closedSimplex) :
-    ((globalMacroFunEquiv T S ΦV ΦE G huniq hmem hglue g).1 t).1 x =
-      g.1 ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩ :=
-  ((Classical.choose_spec ((hmem g.1).mp g.2)).2 t x hx).symm
+    ((globalMacroFunEquiv T S ΦV ΦE G huniq hmem hglue g).val t).val x =
+      g.val ⟨x, Set.mem_iUnion.mpr ⟨t, hx⟩⟩ :=
+  ((Classical.choose_spec ((hmem g.val).mp g.property)).2 t x hx).symm
 
 include huniq hmem hglue in
 /-- Dimension formula for a global conforming macro-element function space `G`. -/
@@ -892,10 +903,10 @@ theorem mem_p1AffineSubmodule_iff {f : EuclideanSpace ℝ (Fin 2) → ℝ} :
 private theorem p1_bijective_of_det (p : Fin 3 → EuclideanSpace ℝ (Fin 2))
     (hdet : (p 1 0 - p 0 0) * (p 2 1 - p 0 1) - (p 1 1 - p 0 1) * (p 2 0 - p 0 0) ≠ 0) :
     Function.Bijective (fun f : p1AffineSubmodule ↦
-      ((fun i : Fin 3 ↦ fun _ : Fin 1 ↦ f.1 (p i)), (fun _ : Fin 3 ↦ (0 : Fin 0 → ℝ)))) := by
+      ((fun i : Fin 3 ↦ fun _ : Fin 1 ↦ f.val (p i)), (fun _ : Fin 3 ↦ (0 : Fin 0 → ℝ)))) := by
   set D := (p 1 0 - p 0 0) * (p 2 1 - p 0 1) - (p 1 1 - p 0 1) * (p 2 0 - p 0 0)
   refine ⟨fun f g hfg ↦ ?_, fun d ↦ ?_⟩
-  · obtain ⟨a₁, b₁, c₁, hf⟩ := f.2; obtain ⟨a₂, b₂, c₂, hg⟩ := g.2
+  · obtain ⟨a₁, b₁, c₁, hf⟩ := f.property; obtain ⟨a₂, b₂, c₂, hg⟩ := g.property
     have hv : ∀ i : Fin 3, a₁ + b₁ * p i 0 + c₁ * p i 1 = a₂ + b₂ * p i 0 + c₂ * p i 1 :=
       fun i ↦ by simpa [hf, hg] using congrFun (congrFun (congrArg Prod.fst hfg) i) 0
     have hb : b₁ = b₂ := sub_eq_zero.mp <| (mul_eq_zero.mp (show D * (b₁ - b₂) = 0 by

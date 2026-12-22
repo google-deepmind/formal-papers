@@ -54,6 +54,11 @@ using pure `ℕ` arithmetic via `Nat.descFactorial_eq_factorial_mul_choose`.
   `ringKrullDim_quotient_witness_line`, `ringKrullDim_quotient_witness_point`,
   `ringKrullDim_quotient_initialIdeal_witness_point`,
   `ringKrullDim_quotient_initialIdeal_witness_top`.
+
+## References
+
+* J. Neves, G. Varejão, *Degree and regularity of Eulerian ideals of hypergraphs*,
+  arXiv:2202.07000 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,15 +111,6 @@ theorem initialIdeal_top : m.initialIdeal (⊤ : Ideal (MvPolynomial σ R)) = �
       leadingTerm_mem_initialIdeal Submodule.mem_top
     simpa [leadingTerm, leadingCoeff, degree_one] using h1
 
-private theorem eq_C_leadingCoeff_of_degree_eq_zero {f : MvPolynomial σ R}
-    (h0 : m.degree f = 0) : f = C (m.leadingCoeff f) := by
-  classical
-  ext α; rw [coeff_C]; split_ifs with hα
-  · subst hα; rw [leadingCoeff, h0]
-  · by_contra hne
-    have hle : m.toSyn α ≤ m.toSyn 0 := h0 ▸ m.le_degree (mem_support_iff.2 hne)
-    exact hα (m.toSyn.injective (le_antisymm hle (by simp))).symm
-
 /-- An ideal equals `⊤` if and only if its initial ideal equals `⊤`. -/
 @[simp]
 theorem initialIdeal_eq_top_iff : m.initialIdeal I = ⊤ ↔ I = ⊤ := by
@@ -128,7 +124,7 @@ theorem initialIdeal_eq_top_iff : m.initialIdeal I = ⊤ ↔ I = ⊤ := by
       (Ideal.span (m.leadingCoeff '' {g ∈ (I : Set (MvPolynomial σ R)) | m.degree g ≤ 0})) ≤ I := by
     rw [Ideal.map_span, Ideal.span_le]
     rintro _ ⟨_, ⟨g, ⟨hgI, hg0⟩, rfl⟩, rfl⟩
-    rwa [← eq_C_leadingCoeff_of_degree_eq_zero
+    rwa [← eq_C_of_degree_eq_zero
       (Finsupp.ext fun i ↦ Nat.eq_zero_of_le_zero (hg0 i))]
   simpa using hmap (Ideal.mem_map_of_mem C h1)
 
@@ -355,7 +351,7 @@ private theorem ker_killCompl_subtype {σ K : Type*} [Field K] (S : Set σ) :
     obtain ⟨i, hiS, his⟩ := h (s.mapDomain Subtype.val) (mem_support_iff.2 (by simpa using hne))
     obtain ⟨j, _, hj⟩ := Finset.mem_image.1
       (Finsupp.mapDomain_support (Finsupp.mem_support_iff.2 his))
-    exact hiS (hj ▸ j.2)
+    exact hiS (hj ▸ j.property)
 
 section MonomialIdealKrullDim
 
@@ -393,9 +389,9 @@ theorem ringKrullDim_quotient_eq_iSup_of_monomial {J : Ideal (MvPolynomial σ K)
   refine le_antisymm ?_ (iSup₂_le fun S hS ↦ ?_)
   · rw [ringKrullDim_quotient, Order.krullDim]
     refine iSup_le fun l ↦ ?_
-    let P₀ : Ideal (MvPolynomial σ K) := (l 0).1.asIdeal
-    have hP₀prime : P₀.IsPrime := (l 0).1.isPrime
-    have hJP₀ : J ≤ P₀ := (PrimeSpectrum.mem_zeroLocus _ _).1 (l 0).2
+    let P₀ : Ideal (MvPolynomial σ K) := (l 0).val.asIdeal
+    have hP₀prime : P₀.IsPrime := (l 0).val.isPrime
+    have hJP₀ : J ≤ P₀ := (PrimeSpectrum.mem_zeroLocus _ _).1 (l 0).property
     let S : Finset σ := Finset.univ.filter (fun i : σ ↦ (X i : MvPolynomial σ K) ∉ P₀)
     have hS : ∀ α : σ →₀ ℕ, (α.support : Set σ) ⊆ S → monomial α (1 : K) ∉ J := fun α hα hmem ↦ by
       have hP : monomial α (1 : K) ∈ P₀ := hJP₀ hmem
@@ -408,7 +404,7 @@ theorem ringKrullDim_quotient_eq_iSup_of_monomial {J : Ideal (MvPolynomial σ K)
     let l' : LTSeries (PrimeSpectrum.zeroLocus
         (Ideal.span (X '' ((S : Set σ)ᶜ) : Set (MvPolynomial σ K)) :
           Set (MvPolynomial σ K))) :=
-      .mk l.length (fun k ↦ ⟨(l k).1, (PrimeSpectrum.mem_zeroLocus _ _).2 <|
+      .mk l.length (fun k ↦ ⟨(l k).val, (PrimeSpectrum.mem_zeroLocus _ _).2 <|
           hPS.trans (l.monotone (Fin.zero_le k))⟩)
         fun _ _ hab ↦ Subtype.mk_lt_mk.mpr (l.strictMono hab)
     have hlen : (l.length : WithBot ℕ∞) ≤ (S.card : WithBot ℕ∞) := by
@@ -477,7 +473,7 @@ theorem comap_rename_eq_bot_of_avoid_initialIdeal {m : MonomialOrder σ}
   obtain ⟨β, _, hβ⟩ := hmem
   refine hS _ (fun i hi ↦ ?_) (monomial_degree_mem_initialIdeal hq hp0)
   obtain ⟨j, _, hj⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support (hβ ▸ hi))
-  exact hj ▸ j.2
+  exact hj ▸ j.property
 
 /-- If `S : Finset σ` avoids all monomials in `m.initialIdeal I`, then
 `S.card ≤ dim (K[σ] ⧸ I)`. -/
@@ -497,8 +493,8 @@ theorem card_le_ringKrullDim_quotient_of_avoid_initialIdeal [Finite σ] {m : Mon
     by_contra hall; push Not at hall
     have hne : ∀ P : hfin.toFinset, ∃ q : MvPolynomial S K, q ≠ 0 ∧ ψ q ∈ (P : Ideal R) := by
       intro P
-      have hni : ¬ Function.Injective ((Ideal.Quotient.mkₐ K P.1).comp ψ).toRingHom :=
-        hall P.1 (hfin.mem_toFinset.1 P.2)
+      have hni : ¬ Function.Injective ((Ideal.Quotient.mkₐ K P.val).comp ψ).toRingHom :=
+        hall P.val (hfin.mem_toFinset.1 P.property)
       rw [RingHom.injective_iff_ker_eq_bot] at hni
       obtain ⟨q, hqmem, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hni
       exact ⟨q, hq0, Ideal.Quotient.eq_zero_iff_mem.1 hqmem⟩
@@ -692,7 +688,7 @@ private theorem exists_card_standardMonomials_le [Fintype σ] (m : MonomialOrder
     ∀ α : σ →₀ ℕ, (α.support : Set σ) ⊆ S → monomial α (1 : K) ∉ m.initialIdeal I
   let big : Finset (σ → ℕ) := goodS.biUnion box
   have hinj : ∀ α : {α : σ →₀ ℕ // α ∈ m.standardMonomials I ∧ α.degree ≤ D},
-      (α.1 : σ → ℕ) ∈ big := by
+      (α.val : σ → ℕ) ∈ big := by
     rintro ⟨α, hαstd, hαdeg⟩
     let S : Finset σ := Finset.univ.filter (fun i : σ ↦ M < α i)
     have hS : S ∈ goodS := Finset.mem_filter.2 ⟨Finset.mem_univ S, fun β hβ hmem ↦ by
@@ -717,7 +713,7 @@ private theorem exists_card_standardMonomials_le [Fintype σ] (m : MonomialOrder
     · exact Finset.mem_range.2 (Nat.lt_succ_of_le <| Nat.le_of_not_lt fun hlt ↦
         hi (Finset.mem_filter.2 ⟨Finset.mem_univ i, hlt⟩))
   let f : {α : σ →₀ ℕ // α ∈ m.standardMonomials I ∧ α.degree ≤ D} → big :=
-    fun α ↦ ⟨fun i ↦ α.1 i, hinj α⟩
+    fun α ↦ ⟨fun i ↦ α.val i, hinj α⟩
   have hf_inj : Function.Injective f := fun _ _ hab ↦
     Subtype.ext (Finsupp.ext fun i ↦ congr_fun (congr_arg Subtype.val hab) i)
   have hbox : ∀ S ∈ goodS, (box S).card ≤ (M + 1) ^ Fintype.card σ * (D + 1) ^ d := by
@@ -800,18 +796,18 @@ theorem IsDegreeCompatible.ringKrullDim_quotient_le_initialIdeal [Finite σ] {m 
   have : Module.Finite K W := Module.Finite.of_basis (basisRestrictSupport K _)
   have : Module.Finite K (W.map (Ideal.Quotient.mkₐ K I).toLinearMap) := Module.Finite.map _ _
   have hmap_mem : ∀ p : restrictTotalDegree (Fin s) K D,
-      g p.1 ∈ W.map (Ideal.Quotient.mkₐ K I).toLinearMap := fun p ↦ by
-    let f := aeval h p.1
+      g p.val ∈ W.map (Ideal.Quotient.mkₐ K I).toLinearMap := fun p ↦ by
+    let f := aeval h p.val
     have hfD : f.totalDegree ≤ c * D :=
-      totalDegree_aeval_le h hhc ((mem_restrictTotalDegree (Fin s) D p.1).1 p.2)
+      totalDegree_aeval_le h hhc ((mem_restrictTotalDegree (Fin s) D p.val).1 p.property)
     obtain ⟨r, hrstd, hrdeg, hfr⟩ := hm.exists_mem_restrictSupport_totalDegree_le I f
     refine ⟨r, (mem_restrictSupport_iff K).2 fun α hα ↦ ⟨(mem_restrictSupport_iff K).1 hrstd hα,
       (Finset.le_sup (f := fun e : σ →₀ ℕ ↦ e.sum fun _ k ↦ k) hα).trans (hrdeg.trans hfD)⟩,
-      (Ideal.Quotient.eq.2 hfr).symm.trans (hcomp p.1)⟩
+      (Ideal.Quotient.eq.2 hfr).symm.trans (hcomp p.val)⟩
   let emb : restrictTotalDegree (Fin s) K D →ₗ[K] W.map (Ideal.Quotient.mkₐ K I).toLinearMap :=
-    { toFun := fun p ↦ ⟨g p.1, hmap_mem p⟩
-      map_add' := fun p q ↦ Subtype.ext (map_add g p.1 q.1)
-      map_smul' := fun r p ↦ Subtype.ext (map_smul g r p.1) }
+    { toFun := fun p ↦ ⟨g p.val, hmap_mem p⟩
+      map_add' := fun p q ↦ Subtype.ext (map_add g p.val q.val)
+      map_smul' := fun r p ↦ Subtype.ext (map_smul g r p.val) }
   have hemb_inj : Function.Injective emb := fun _ _ hpq ↦
     Subtype.ext (hginj (congr_arg Subtype.val hpq))
   calc (D + s).choose s = Module.finrank K (restrictTotalDegree (Fin s) K D) := by
@@ -871,7 +867,7 @@ private theorem degLex_leadingTerm_X0_sub_X1 :
       ((X 0 : MvPolynomial (Fin 2) ℚ) - X 1) = Finsupp.single 0 1 := by
     rw [sub_eq_add_neg, degree_add_of_lt (by simp only [degree_neg, degree_X]; exact hlt)]
     simp [degree_X]
-  have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
+  have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
     have := congr_arg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this
   rw [leadingTerm, hdeg, leadingCoeff, hdeg]
   have hcoeff : ((X 0 : MvPolynomial (Fin 2) ℚ) - X 1).coeff (Finsupp.single 0 1) = 1 := by

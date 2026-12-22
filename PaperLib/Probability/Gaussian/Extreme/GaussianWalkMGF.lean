@@ -36,6 +36,11 @@ $\int_0^\infty \frac{g(\theta, \mu, t)}{t}\,dt = \log\frac{2\mu}{2\mu - \theta}$
 - `PaperLib.ProbabilityTheory.integrableOn_gaussianWalkTerm_div`,
   `PaperLib.ProbabilityTheory.integral_gaussianWalkTerm_div_eq_log`: integrability and exact
   logarithmic evaluation of the continuous Spitzer kernel integral.
+
+## References
+
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +442,7 @@ theorem summable_one_div_mul_gaussianWalkTerm {θ μ δ : ℝ} (hμ : 0 < μ) (h
         mul_le_mul hle1 (abs_gaussianWalkTerm_le_exp hμ (by positivity) hθ)
           (abs_nonneg _) zero_le_one
     _ = (3 / 2 : ℝ) * (Real.exp (-α * δ)) ^ (k + 1) := by
-        rw [one_mul, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        rw [one_mul, ← exp_natCast_mul]; congr 2; push_cast; ring
 
 /-- **Closed-form Spitzer MGF for drifted Gaussian walks**: for `0 < μ`, `0 < δ`, and all
 `θ < 2 * μ`, an i.i.d. Gaussian random walk with increments `N(-μ * δ, δ)` satisfies:

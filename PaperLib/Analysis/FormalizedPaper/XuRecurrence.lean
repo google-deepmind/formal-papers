@@ -47,6 +47,11 @@ both divergence of `∑ θ k` and asymptotic vanishing of `ζ k / θ k` are esse
   when `Summable θ`.
 - `xu_sharpness_quotient_tendsto_zero`: sharpness witness `θ k = 1 / 2`, `ζ k = 1 / 2`, `U k = 1`
   showing `¬ Tendsto U atTop (𝓝 0)` when `∑ θ k = ∞` but `ζ k / θ k` does not tend to `0`.
+
+## References
+
+* Hui Ouyang, *Weak and Strong Convergence of Generalized Proximal Point Algorithms with Relaxed
+  Parameters*, arXiv:2110.07015 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

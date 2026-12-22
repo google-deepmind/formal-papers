@@ -12,6 +12,11 @@ along Lie algebra equivalences (`LieAlgebra.conjMul`), associative mutations
 (`LieAlgebra.mutationMul`), and central extensions by zero from complements of `[L, L]`
 (`LieAlgebra.extensionByZero`, `LieAlgebra.restrictToCenter`), with a concrete witness on
 `TauCeti.heisenberg ℚ`.
+
+## References
+
+* Ivan Kaygorodov, Mykola Khrypchenko, *Transposed Poisson structures on generalized Witt
+  algebras and Block Lie algebras*, arXiv:2302.00403 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -327,7 +332,7 @@ theorem extensionByZero_def (star : V →ₗ[R] V →ₗ[R] LieAlgebra.center R 
 /-- Every product under `LieAlgebra.extensionByZero` lies in `LieAlgebra.center R L`. -/
 theorem extensionByZero_mem_center
     (star : V →ₗ[R] V →ₗ[R] LieAlgebra.center R L) (x y : L) :
-    extensionByZero hV star x y ∈ LieAlgebra.center R L := (star (projV hV x) (projV hV y)).2
+    extensionByZero hV star x y ∈ LieAlgebra.center R L := (star (projV hV x) (projV hV y)).property
 
 /-- `extensionByZero hV star = 0` if and only if `star = 0`. -/
 theorem extensionByZero_eq_zero_iff (star : V →ₗ[R] V →ₗ[R] LieAlgebra.center R L) :
@@ -373,8 +378,8 @@ theorem isAssociative_extensionByZero_of_center_le_derived
   change ((star (projV hV ((star u v : LieAlgebra.center R L) : L)) (projV hV (w : L)) :
     LieAlgebra.center R L) : L) = ((star (projV hV (u : L))
     (projV hV ((star v w : LieAlgebra.center R L) : L)) : LieAlgebra.center R L) : L)
-  rw [projV_apply_of_mem_derived hV (hcd (star u v).2),
-    projV_apply_of_mem_derived hV (hcd (star v w).2), map_zero, LinearMap.zero_apply,
+  rw [projV_apply_of_mem_derived hV (hcd (star u v).property),
+    projV_apply_of_mem_derived hV (hcd (star v w).property), map_zero, LinearMap.zero_apply,
     map_zero, ZeroMemClass.coe_zero]
 
 /-- Any symmetric associative `star` extends by zero to a transposed Poisson multiplication. -/
@@ -491,7 +496,7 @@ theorem isCompl_heisenbergComplement : IsCompl heisenbergComplement
 @[expose] def heisenbergStar : heisenbergComplement →ₗ[ℚ] heisenbergComplement →ₗ[ℚ]
     LieAlgebra.center ℚ (TauCeti.heisenberg ℚ) :=
   LinearMap.mk₂ ℚ (fun u v ↦
-      ⟨((u.1 : Matrix (Fin 3) (Fin 3) ℚ) 0 1 * (v.1 : Matrix (Fin 3) (Fin 3) ℚ) 0 1) •
+      ⟨((u.val : Matrix (Fin 3) (Fin 3) ℚ) 0 1 * (v.val : Matrix (Fin 3) (Fin 3) ℚ) 0 1) •
         TauCeti.heisenbergZ ℚ,
        Submodule.smul_mem (LieAlgebra.center ℚ (TauCeti.heisenberg ℚ)).toSubmodule _
          (TauCeti.lie_heisenbergX_heisenbergY (R := ℚ) ▸

@@ -84,6 +84,11 @@ spaces `E` (`[NormedAddCommGroup E] [InnerProductSpace ℝ E]`):
   `Optimization.not_isPersistentlyExciting_constUnit2`, `Optimization.unboundedAxis2`,
   `Optimization.unboundedAxis2_def`, `Optimization.unboundedAxis2_apply`,
   `Optimization.not_memℓp_infty_unboundedAxis2`.
+
+## References
+
+* Yingnan Cui, Anuradha M. Annaswamy, *Accelerated Performance and Accelerated Learning with
+  Discrete-Time High-Order Tuners*, arXiv:2203.16438 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

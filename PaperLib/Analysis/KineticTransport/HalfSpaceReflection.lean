@@ -39,6 +39,13 @@ composite boundary operator `I - P ∘L R` via `TauCeti.Analysis.Fredholm`.
   `wallFluxFunctional_specularReflectionOp`, `specular_bgk_compositeBoundaryOp_witness`,
   `diffuseReflectionKernel`, `diffuseReflectionOp`,
   `isFluxConservingWallReflection_diffuseReflectionOp`.
+
+## References
+
+* Joseph M. Coale, Dmitriy Y. Anistratov, *A Reduced-Order Model for Nonlinear Radiative
+  Transfer Problems Based on Moment Equations and POD-Petrov-Galerkin Projection of the
+  Normalized Boltzmann Transport Equation*, arXiv:2308.15375 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -57,41 +64,41 @@ section Hemispheres
 variable (ν : EuclideanSpace ℝ (Fin n))
 
 /-- The incoming velocity hemisphere `S⁺_ν = {v ∈ S^{n-1} | ⟪v, ν⟫ > 0}`. -/
-def incomingHemisphere : Set (UnitSphere n) := {v | 0 < ⟪v.1, ν⟫_ℝ}
+def incomingHemisphere : Set (UnitSphere n) := {v | 0 < ⟪v.val, ν⟫_ℝ}
 
-theorem incomingHemisphere_def : incomingHemisphere ν = {v | 0 < ⟪v.1, ν⟫_ℝ} := by
+theorem incomingHemisphere_def : incomingHemisphere ν = {v | 0 < ⟪v.val, ν⟫_ℝ} := by
   rw [incomingHemisphere]
 
 @[simp, grind =] theorem mem_incomingHemisphere_iff {ν : EuclideanSpace ℝ (Fin n)}
-    {v : UnitSphere n} : v ∈ incomingHemisphere ν ↔ 0 < ⟪v.1, ν⟫_ℝ := by
+    {v : UnitSphere n} : v ∈ incomingHemisphere ν ↔ 0 < ⟪v.val, ν⟫_ℝ := by
   rw [incomingHemisphere_def]; rfl
 
 /-- The outgoing velocity hemisphere `S⁻_ν = {v ∈ S^{n-1} | ⟪v, ν⟫ < 0}`. -/
-def outgoingHemisphere : Set (UnitSphere n) := {v | ⟪v.1, ν⟫_ℝ < 0}
+def outgoingHemisphere : Set (UnitSphere n) := {v | ⟪v.val, ν⟫_ℝ < 0}
 
-theorem outgoingHemisphere_def : outgoingHemisphere ν = {v | ⟪v.1, ν⟫_ℝ < 0} := by
+theorem outgoingHemisphere_def : outgoingHemisphere ν = {v | ⟪v.val, ν⟫_ℝ < 0} := by
   rw [outgoingHemisphere]
 
 @[simp, grind =] theorem mem_outgoingHemisphere_iff {ν : EuclideanSpace ℝ (Fin n)}
-    {v : UnitSphere n} : v ∈ outgoingHemisphere ν ↔ ⟪v.1, ν⟫_ℝ < 0 := by
+    {v : UnitSphere n} : v ∈ outgoingHemisphere ν ↔ ⟪v.val, ν⟫_ℝ < 0 := by
   rw [outgoingHemisphere_def]; rfl
 
 /-- The equatorial great sphere `{v ∈ S^{n-1} | ⟪v, ν⟫ = 0}`. -/
-def equatorSet : Set (UnitSphere n) := {v | ⟪v.1, ν⟫_ℝ = 0}
+def equatorSet : Set (UnitSphere n) := {v | ⟪v.val, ν⟫_ℝ = 0}
 
-theorem equatorSet_def : equatorSet ν = {v | ⟪v.1, ν⟫_ℝ = 0} := by rw [equatorSet]
+theorem equatorSet_def : equatorSet ν = {v | ⟪v.val, ν⟫_ℝ = 0} := by rw [equatorSet]
 
 @[simp, grind =] theorem mem_equatorSet_iff {ν : EuclideanSpace ℝ (Fin n)} {v : UnitSphere n} :
-    v ∈ equatorSet ν ↔ ⟪v.1, ν⟫_ℝ = 0 := by rw [equatorSet_def]; rfl
+    v ∈ equatorSet ν ↔ ⟪v.val, ν⟫_ℝ = 0 := by rw [equatorSet_def]; rfl
 
 theorem isOpen_incomingHemisphere : IsOpen (incomingHemisphere ν) :=
-  isOpen_lt continuous_const (continuous_subtype_val.inner continuous_const)
+  isOpen_lt continuous_const (continuous_subtypeVal.inner continuous_const)
 
 theorem isOpen_outgoingHemisphere : IsOpen (outgoingHemisphere ν) :=
-  isOpen_lt (continuous_subtype_val.inner continuous_const) continuous_const
+  isOpen_lt (continuous_subtypeVal.inner continuous_const) continuous_const
 
 theorem isClosed_equatorSet : IsClosed (equatorSet ν) :=
-  isClosed_eq (continuous_subtype_val.inner continuous_const) continuous_const
+  isClosed_eq (continuous_subtypeVal.inner continuous_const) continuous_const
 
 theorem measurableSet_incomingHemisphere : MeasurableSet (incomingHemisphere ν) :=
   (isOpen_incomingHemisphere ν).measurableSet
@@ -140,7 +147,7 @@ theorem sphereMeasure_equator_eq_zero {ν : EuclideanSpace ℝ (Fin n)} (hν : �
     rintro _ ⟨_, _, _, ⟨v, hv, rfl⟩, rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_orthogonal]; intro u hu
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu
-    simp [inner_smul_left, inner_smul_right, real_inner_comm v.1 ν, mem_equatorSet_iff.mp hv]
+    simp [inner_smul_left, inner_smul_right, real_inner_comm v.val ν, mem_equatorSet_iff.mp hv]
   rw [sphereMeasure_def, Measure.toSphere_apply' volume (measurableSet_equatorSet ν),
     measure_mono_null hsub (Measure.addHaar_submodule volume H hH_ne), mul_zero]
 
@@ -150,8 +157,8 @@ theorem integral_sphere_eq_add_hemispheres {E : Type*} [NormedAddCommGroup E] [N
     {ν : EuclideanSpace ℝ (Fin n)} (hν : ν ≠ 0) {f : UnitSphere n → E}
     (hf : Integrable f (sphereMeasure n)) :
     ∫ v, f v ∂sphereMeasure n =
-      (∫ v : incomingHemisphere ν, f v.1 ∂incomingMeasure ν) +
-        (∫ v : outgoingHemisphere ν, f v.1 ∂outgoingMeasure ν) := by
+      (∫ v : incomingHemisphere ν, f v.val ∂incomingMeasure ν) +
+        (∫ v : outgoingHemisphere ν, f v.val ∂outgoingMeasure ν) := by
   have hunion : incomingHemisphere ν ∪ outgoingHemisphere ν =ᵐ[sphereMeasure n] Set.univ := by
     rw [ae_eq_univ, show (incomingHemisphere ν ∪ outgoingHemisphere ν)ᶜ = equatorSet ν by
       ext v; simp only [mem_compl_iff, mem_union, mem_incomingHemisphere_iff,
@@ -167,24 +174,24 @@ theorem integral_sphere_eq_add_hemispheres {E : Type*} [NormedAddCommGroup E] [N
 /-- Hyperplane reflection across `νᗮ` restricts to a bijection between `S⁺_ν` and `S⁻_ν`. -/
 def hemisphereReflectionEquiv {ν : EuclideanSpace ℝ (Fin n)} (hν : ‖ν‖ = 1) :
     incomingHemisphere ν ≃ outgoingHemisphere ν where
-  toFun v := ⟨sphereReflectionMap hν v.1, by
+  toFun v := ⟨sphereReflectionMap hν v.val, by
     rw [mem_outgoingHemisphere_iff, coe_sphereReflectionMap_apply,
-      inner_sphereReflection_self hν v.1]; linarith [mem_incomingHemisphere_iff.mp v.2]⟩
-  invFun v := ⟨sphereReflectionMap hν v.1, by
+      inner_sphereReflection_self hν v.val]; linarith [mem_incomingHemisphere_iff.mp v.property]⟩
+  invFun v := ⟨sphereReflectionMap hν v.val, by
     rw [mem_incomingHemisphere_iff, coe_sphereReflectionMap_apply,
-      inner_sphereReflection_self hν v.1]; linarith [mem_outgoingHemisphere_iff.mp v.2]⟩
-  left_inv v := Subtype.ext (sphereReflection_involutive hν v.1)
-  right_inv v := Subtype.ext (sphereReflection_involutive hν v.1)
+      inner_sphereReflection_self hν v.val]; linarith [mem_outgoingHemisphere_iff.mp v.property]⟩
+  left_inv v := Subtype.ext (sphereReflection_involutive hν v.val)
+  right_inv v := Subtype.ext (sphereReflection_involutive hν v.val)
 
 @[simp, grind =] theorem coe_hemisphereReflectionEquiv_apply {ν : EuclideanSpace ℝ (Fin n)}
     (hν : ‖ν‖ = 1) (v : incomingHemisphere ν) :
     ((hemisphereReflectionEquiv hν v : outgoingHemisphere ν) : UnitSphere n) =
-      sphereReflectionMap hν v.1 := by simp [hemisphereReflectionEquiv]
+      sphereReflectionMap hν v.val := by simp [hemisphereReflectionEquiv]
 
 @[simp, grind =] theorem coe_hemisphereReflectionEquiv_symm_apply {ν : EuclideanSpace ℝ (Fin n)}
     (hν : ‖ν‖ = 1) (v : outgoingHemisphere ν) :
     (((hemisphereReflectionEquiv hν).symm v : incomingHemisphere ν) : UnitSphere n) =
-      sphereReflectionMap hν v.1 := by simp [hemisphereReflectionEquiv]
+      sphereReflectionMap hν v.val := by simp [hemisphereReflectionEquiv]
 
 private theorem measurableEmbedding_hemisphereReflectionEquiv {ν : EuclideanSpace ℝ (Fin n)}
     (hν : ‖ν‖ = 1) : MeasurableEmbedding (hemisphereReflectionEquiv hν) := by
@@ -192,8 +199,8 @@ private theorem measurableEmbedding_hemisphereReflectionEquiv {ν : EuclideanSpa
     rw [sphereReflectionMap_def hν]
     exact ((Submodule.span ℝ {ν})ᗮ.reflection).isometry_unitSphereEquiv.continuous
   exact (Homeomorph.mk (hemisphereReflectionEquiv hν)
-    ((hrefl.comp continuous_subtype_val).subtype_mk _)
-    ((hrefl.comp continuous_subtype_val).subtype_mk _)).measurableEmbedding
+    ((hrefl.comp continuous_subtypeVal).subtype_mk _)
+    ((hrefl.comp continuous_subtypeVal).subtype_mk _)).measurableEmbedding
 
 /-- The hemisphere reflection equivalence preserves the hemisphere surface measures. -/
 theorem measurePreserving_hemisphereReflectionEquiv {ν : EuclideanSpace ℝ (Fin n)}
@@ -201,8 +208,8 @@ theorem measurePreserving_hemisphereReflectionEquiv {ν : EuclideanSpace ℝ (Fi
     MeasurePreserving (hemisphereReflectionEquiv hν) (incomingMeasure ν) (outgoingMeasure ν) := by
   have hme := measurableEmbedding_hemisphereReflectionEquiv hν
   refine ⟨hme.measurable, ?_⟩; ext s hs
-  have hmeIn := MeasurableEmbedding.subtype_coe (measurableSet_incomingHemisphere ν)
-  have hmeOut := MeasurableEmbedding.subtype_coe (measurableSet_outgoingHemisphere ν)
+  have hmeIn := MeasurableEmbedding.subtypeVal (measurableSet_incomingHemisphere ν)
+  have hmeOut := MeasurableEmbedding.subtypeVal (measurableSet_outgoingHemisphere ν)
   rw [Measure.map_apply hme.measurable hs, incomingMeasure_def, outgoingMeasure_def,
     Measure.comap_apply _ Subtype.val_injective (fun _ ht ↦ hmeIn.measurableSet_image.mpr ht) _
       (hme.measurable hs),
@@ -227,16 +234,16 @@ private theorem integral_hemisphere_refl {ν : EuclideanSpace ℝ (Fin n)} (hν 
 /-- Exact incoming hemisphere second moment (`1 ≤ n`, `‖ν‖ = 1`):
 `∫_{S⁺_ν} ⟪v, ν⟫² dσ = |S^{n-1}| / (2 n)`. -/
 theorem integral_incoming_inner_sq (hn : 1 ≤ n) {ν : EuclideanSpace ℝ (Fin n)} (hν : ‖ν‖ = 1) :
-    ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ ^ 2 ∂incomingMeasure ν =
+    ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ ^ 2 ∂incomingMeasure ν =
       sphereArea n / (2 * (n : ℝ)) := by
-  have hint : Integrable (fun v : UnitSphere n ↦ ⟪v.1, ν⟫_ℝ ^ 2) (sphereMeasure n) :=
-    ((continuous_subtype_val.inner continuous_const).pow 2).integrable_of_hasCompactSupport
+  have hint : Integrable (fun v : UnitSphere n ↦ ⟪v.val, ν⟫_ℝ ^ 2) (sphereMeasure n) :=
+    ((continuous_subtypeVal.inner continuous_const).pow 2).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hsplit := integral_sphere_eq_add_hemispheres (ν := ν) (fun h ↦ by simp [h] at hν) hint
-  have hout : ∫ v : outgoingHemisphere ν, ⟪v.1.1, ν⟫_ℝ ^ 2 ∂outgoingMeasure ν =
-      ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ ^ 2 ∂incomingMeasure ν :=
+  have hout : ∫ v : outgoingHemisphere ν, ⟪v.val.val, ν⟫_ℝ ^ 2 ∂outgoingMeasure ν =
+      ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ ^ 2 ∂incomingMeasure ν :=
     (integral_hemisphere_refl hν _).symm.trans (integral_congr_ae (ae_of_all _ fun v ↦ by
-      simp [inner_sphereReflection_self hν v.1]))
+      simp [inner_sphereReflection_self hν v.val]))
   have htot := integral_sphere_inner_sq hn ν
   rw [hν, one_pow, mul_one] at htot; rw [htot, hout] at hsplit
   have hn0 : (n : ℝ) ≠ 0 := by positivity
@@ -245,20 +252,20 @@ theorem integral_incoming_inner_sq (hn : 1 ≤ n) {ν : EuclideanSpace ℝ (Fin 
 /-! ### 2. Canonical elements of `Lp ℝ 2` on `S^{n-1}`, `S⁺_ν`, and `S⁻_ν` -/
 
 private theorem memLp_inner_subtype (s : Set (UnitSphere n)) (J : EuclideanSpace ℝ (Fin n)) :
-    MemLp (fun v : s ↦ ⟪v.1.1, J⟫_ℝ) 2 ((sphereMeasure n).comap Subtype.val) :=
-  MemLp.of_bound ((continuous_subtype_val.comp continuous_subtype_val).inner
+    MemLp (fun v : s ↦ ⟪v.val.val, J⟫_ℝ) 2 ((sphereMeasure n).comap Subtype.val) :=
+  MemLp.of_bound ((continuous_subtypeVal.comp continuous_subtypeVal).inner
     continuous_const).aestronglyMeasurable ‖J‖
-    (ae_of_all _ fun v ↦ (norm_inner_le_norm v.1.1 J).trans
-      (by rw [mem_sphere_zero_iff_norm.mp v.1.2, one_mul]))
+    (ae_of_all _ fun v ↦ (norm_inner_le_norm v.val.val J).trans
+      (by rw [mem_sphere_zero_iff_norm.mp v.val.property, one_mul]))
 
 private theorem memLp_inner_sphere (ν : EuclideanSpace ℝ (Fin n)) :
-    MemLp (fun v : UnitSphere n ↦ ⟪v.1, ν⟫_ℝ) 2 (sphereMeasure n) :=
-  MemLp.of_bound (continuous_subtype_val.inner continuous_const).aestronglyMeasurable ‖ν‖
-    (ae_of_all _ fun v ↦ (norm_inner_le_norm v.1 ν).trans
-      (by rw [mem_sphere_zero_iff_norm.mp v.2, one_mul]))
+    MemLp (fun v : UnitSphere n ↦ ⟪v.val, ν⟫_ℝ) 2 (sphereMeasure n) :=
+  MemLp.of_bound (continuous_subtypeVal.inner continuous_const).aestronglyMeasurable ‖ν‖
+    (ae_of_all _ fun v ↦ (norm_inner_le_norm v.val ν).trans
+      (by rw [mem_sphere_zero_iff_norm.mp v.property, one_mul]))
 
 private theorem memLp_abs_inner_outgoing (ν : EuclideanSpace ℝ (Fin n)) :
-    MemLp (fun v : outgoingHemisphere ν ↦ |⟪v.1.1, ν⟫_ℝ|) 2 (outgoingMeasure ν) := by
+    MemLp (fun v : outgoingHemisphere ν ↦ |⟪v.val.val, ν⟫_ℝ|) 2 (outgoingMeasure ν) := by
   rw [outgoingMeasure_def]; exact (memLp_inner_subtype (outgoingHemisphere ν) ν).abs
 
 /-- The constant function `c` viewed as an element of `L²(S^{n-1})`. -/
@@ -301,10 +308,11 @@ theorem constOut_ae_eq (c : ℝ) :
 
 /-- The linear velocity observable `v ↦ ⟪v, J⟫` in `L²(S⁺_ν)`. -/
 def innerVecIn (J : EuclideanSpace ℝ (Fin n)) : Lp ℝ 2 (incomingMeasure ν) :=
-  (incomingMeasure_def ν ▸ memLp_inner_subtype (incomingHemisphere ν) J).toLp (fun v ↦ ⟪v.1.1, J⟫_ℝ)
+  (incomingMeasure_def ν ▸ memLp_inner_subtype (incomingHemisphere ν) J).toLp
+    (fun v ↦ ⟪v.val.val, J⟫_ℝ)
 
 theorem innerVecIn_ae_eq (J : EuclideanSpace ℝ (Fin n)) :
-    (innerVecIn ν J : incomingHemisphere ν → ℝ) =ᵐ[incomingMeasure ν] fun v ↦ ⟪v.1.1, J⟫_ℝ :=
+    (innerVecIn ν J : incomingHemisphere ν → ℝ) =ᵐ[incomingMeasure ν] fun v ↦ ⟪v.val.val, J⟫_ℝ :=
   (incomingMeasure_def ν ▸ memLp_inner_subtype (incomingHemisphere ν) J).coeFn_toLp
 
 @[simp] theorem innerVecIn_add (J₁ J₂ : EuclideanSpace ℝ (Fin n)) :
@@ -321,10 +329,11 @@ theorem innerVecIn_ae_eq (J : EuclideanSpace ℝ (Fin n)) :
 
 /-- The linear velocity observable `v ↦ ⟪v, J⟫` in `L²(S⁻_ν)`. -/
 def innerVecOut (J : EuclideanSpace ℝ (Fin n)) : Lp ℝ 2 (outgoingMeasure ν) :=
-  (outgoingMeasure_def ν ▸ memLp_inner_subtype (outgoingHemisphere ν) J).toLp (fun v ↦ ⟪v.1.1, J⟫_ℝ)
+  (outgoingMeasure_def ν ▸ memLp_inner_subtype (outgoingHemisphere ν) J).toLp
+    (fun v ↦ ⟪v.val.val, J⟫_ℝ)
 
 theorem innerVecOut_ae_eq (J : EuclideanSpace ℝ (Fin n)) :
-    (innerVecOut ν J : outgoingHemisphere ν → ℝ) =ᵐ[outgoingMeasure ν] fun v ↦ ⟪v.1.1, J⟫_ℝ :=
+    (innerVecOut ν J : outgoingHemisphere ν → ℝ) =ᵐ[outgoingMeasure ν] fun v ↦ ⟪v.val.val, J⟫_ℝ :=
   (outgoingMeasure_def ν ▸ memLp_inner_subtype (outgoingHemisphere ν) J).coeFn_toLp
 
 @[simp] theorem innerVecOut_add (J₁ J₂ : EuclideanSpace ℝ (Fin n)) :
@@ -345,28 +354,29 @@ def normalWeightIn : Lp ℝ 2 (incomingMeasure ν) := innerVecIn ν ν
 theorem normalWeightIn_def : normalWeightIn ν = innerVecIn ν ν := by rw [normalWeightIn]
 
 theorem normalWeightIn_ae_eq :
-    (normalWeightIn ν : incomingHemisphere ν → ℝ) =ᵐ[incomingMeasure ν] fun v ↦ ⟪v.1.1, ν⟫_ℝ :=
+    (normalWeightIn ν : incomingHemisphere ν → ℝ) =ᵐ[incomingMeasure ν] fun v ↦ ⟪v.val.val, ν⟫_ℝ :=
   innerVecIn_ae_eq ν ν
 
 /-- The outgoing normal flux weight `v ↦ |⟪v, ν⟫| = -⟪v, ν⟫ > 0` in `L²(S⁻_ν)`. -/
 def normalWeightOut : Lp ℝ 2 (outgoingMeasure ν) :=
-  (memLp_abs_inner_outgoing ν).toLp (fun v ↦ |⟪v.1.1, ν⟫_ℝ|)
+  (memLp_abs_inner_outgoing ν).toLp (fun v ↦ |⟪v.val.val, ν⟫_ℝ|)
 
 theorem normalWeightOut_ae_eq :
-    (normalWeightOut ν : outgoingHemisphere ν → ℝ) =ᵐ[outgoingMeasure ν] fun v ↦ |⟪v.1.1, ν⟫_ℝ| :=
+    (normalWeightOut ν : outgoingHemisphere ν → ℝ) =ᵐ[outgoingMeasure ν]
+      fun v ↦ |⟪v.val.val, ν⟫_ℝ| :=
   (memLp_abs_inner_outgoing ν).coeFn_toLp
 
 /-- Pairing with `normalWeightIn ν` computes the incoming normal flux integral. -/
 theorem inner_normalWeightIn_eq_integral (f : Lp ℝ 2 (incomingMeasure ν)) :
     ⟪normalWeightIn ν, f⟫_ℝ =
-      ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ * f v ∂incomingMeasure ν :=
+      ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ * f v ∂incomingMeasure ν :=
   (L2.inner_def _ _).trans (integral_congr_ae ((normalWeightIn_ae_eq ν).mono fun _ hv ↦ by
     dsimp only; rw [hv, RCLike.inner_apply, conj_trivial, mul_comm]))
 
 /-- Pairing with `normalWeightOut ν` computes the outgoing normal flux integral. -/
 theorem inner_normalWeightOut_eq_integral (g : Lp ℝ 2 (outgoingMeasure ν)) :
     ⟪normalWeightOut ν, g⟫_ℝ =
-      ∫ v : outgoingHemisphere ν, |⟪v.1.1, ν⟫_ℝ| * g v ∂outgoingMeasure ν :=
+      ∫ v : outgoingHemisphere ν, |⟪v.val.val, ν⟫_ℝ| * g v ∂outgoingMeasure ν :=
   (L2.inner_def _ _).trans (integral_congr_ae ((normalWeightOut_ae_eq ν).mono fun _ hv ↦ by
     dsimp only; rw [hv, RCLike.inner_apply, conj_trivial, mul_comm]))
 
@@ -374,15 +384,15 @@ theorem inner_normalWeightOut_eq_integral (g : Lp ℝ 2 (outgoingMeasure ν)) :
 moment. -/
 theorem inner_normalWeightIn_eq_inner_vectorMoment (f : Lp ℝ 2 (incomingMeasure ν)) :
     ⟪normalWeightIn ν, f⟫_ℝ =
-      ⟪ν, ∫ v : incomingHemisphere ν, f v • v.1.1 ∂incomingMeasure ν⟫_ℝ := by
+      ⟪ν, ∫ v : incomingHemisphere ν, f v • v.val.val ∂incomingMeasure ν⟫_ℝ := by
   have hf := (Lp.memLp f).integrable one_le_two
-  have hsmul : Integrable (fun v : incomingHemisphere ν ↦ f v • v.1.1) (incomingMeasure ν) :=
+  have hsmul : Integrable (fun v : incomingHemisphere ν ↦ f v • v.val.val) (incomingMeasure ν) :=
     hf.norm.mono' (hf.aestronglyMeasurable.smul
-      (continuous_subtype_val.comp continuous_subtype_val).aestronglyMeasurable)
-      (ae_of_all _ fun v ↦ by rw [norm_smul, mem_sphere_zero_iff_norm.mp v.1.2, mul_one])
+      (continuous_subtypeVal.comp continuous_subtypeVal).aestronglyMeasurable)
+      (ae_of_all _ fun v ↦ by rw [norm_smul, mem_sphere_zero_iff_norm.mp v.val.property, mul_one])
   rw [inner_normalWeightIn_eq_integral, ← integral_inner hsmul]
   exact integral_congr_ae (ae_of_all _ fun v ↦ by
-    dsimp only; rw [inner_smul_right, real_inner_comm ν v.1.1, mul_comm])
+    dsimp only; rw [inner_smul_right, real_inner_comm ν v.val.val, mul_comm])
 end CanonicalLp
 
 /-- Exact self-pairing of `normalWeightIn ν` (`1 ≤ n`, `‖ν‖ = 1`):
@@ -397,17 +407,17 @@ theorem inner_normalWeightIn_innerVecIn_self (hn : 1 ≤ n) {ν : EuclideanSpace
 theorem inner_normalWeightIn_constIn_one_pos (hn : 1 ≤ n) {ν : EuclideanSpace ℝ (Fin n)}
     (hν : ‖ν‖ = 1) : 0 < ⟪normalWeightIn ν, constIn ν 1⟫_ℝ := by
   rw [inner_normalWeightIn_eq_integral,
-    integral_congr_ae (g := fun v : incomingHemisphere ν ↦ ⟪v.1.1, ν⟫_ℝ)
+    integral_congr_ae (g := fun v : incomingHemisphere ν ↦ ⟪v.val.val, ν⟫_ℝ)
       ((constIn_ae_eq ν 1).mono fun _ hv ↦ by simp [hv])]
-  have hm : MemLp (fun v : incomingHemisphere ν ↦ ⟪v.1.1, ν⟫_ℝ) 2 (incomingMeasure ν) :=
+  have hm : MemLp (fun v : incomingHemisphere ν ↦ ⟪v.val.val, ν⟫_ℝ) 2 (incomingMeasure ν) :=
     incomingMeasure_def ν ▸ memLp_inner_subtype (incomingHemisphere ν) ν
-  have hle : ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ ^ 2 ∂incomingMeasure ν ≤
-      ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ ∂incomingMeasure ν :=
+  have hle : ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ ^ 2 ∂incomingMeasure ν ≤
+      ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ ∂incomingMeasure ν :=
     integral_mono (hm.integrable_sq.congr (ae_of_all _ fun _ ↦ rfl)) (hm.integrable one_le_two)
       fun v ↦ by
-        have hpos : 0 < ⟪v.1.1, ν⟫_ℝ := mem_incomingHemisphere_iff.mp v.2
-        have hbd : ⟪v.1.1, ν⟫_ℝ ≤ 1 := (real_inner_le_norm v.1.1 ν).trans
-          (by rw [mem_sphere_zero_iff_norm.mp v.1.2, hν, mul_one])
+        have hpos : 0 < ⟪v.val.val, ν⟫_ℝ := mem_incomingHemisphere_iff.mp v.property
+        have hbd : ⟪v.val.val, ν⟫_ℝ ≤ 1 := (real_inner_le_norm v.val.val ν).trans
+          (by rw [mem_sphere_zero_iff_norm.mp v.val.property, hν, mul_one])
         nlinarith
   have : 0 < sphereArea n / (2 * (n : ℝ)) := by have := sphereArea_pos hn; positivity
   linarith [integral_incoming_inner_sq hn hν]
@@ -416,13 +426,14 @@ theorem inner_normalWeightIn_constIn_one_pos (hn : 1 ≤ n) {ν : EuclideanSpace
 theorem inner_normalWeightOut_constOut_one_eq {ν : EuclideanSpace ℝ (Fin n)} (hν : ‖ν‖ = 1) :
     ⟪normalWeightOut ν, constOut ν 1⟫_ℝ = ⟪normalWeightIn ν, constIn ν 1⟫_ℝ := by
   rw [inner_normalWeightOut_eq_integral, inner_normalWeightIn_eq_integral,
-    integral_congr_ae (g := fun v : outgoingHemisphere ν ↦ |⟪v.1.1, ν⟫_ℝ|)
+    integral_congr_ae (g := fun v : outgoingHemisphere ν ↦ |⟪v.val.val, ν⟫_ℝ|)
       ((constOut_ae_eq ν 1).mono fun _ hv ↦ by simp [hv]),
-    integral_congr_ae (g := fun v : incomingHemisphere ν ↦ ⟪v.1.1, ν⟫_ℝ)
+    integral_congr_ae (g := fun v : incomingHemisphere ν ↦ ⟪v.val.val, ν⟫_ℝ)
       ((constIn_ae_eq ν 1).mono fun _ hv ↦ by simp [hv]),
-    ← integral_hemisphere_refl hν (fun v : outgoingHemisphere ν ↦ |⟪v.1.1, ν⟫_ℝ|)]
+    ← integral_hemisphere_refl hν (fun v : outgoingHemisphere ν ↦ |⟪v.val.val, ν⟫_ℝ|)]
   exact integral_congr_ae (ae_of_all _ fun v ↦ by
-    simp [inner_sphereReflection_self hν v.1, abs_of_pos (mem_incomingHemisphere_iff.mp v.2)])
+    simp [inner_sphereReflection_self hν v.val,
+      abs_of_pos (mem_incomingHemisphere_iff.mp v.property)])
 
 /-! ### 3. Flux-conserving albedo operators `R` and prompt wall reflection operators `P` -/
 
@@ -475,14 +486,14 @@ theorem isFluxConservingWallReflection_iff_adjoint
 def IsPromptReflectionKernel (p : UnitSphere n → UnitSphere n → ℝ) : Prop :=
   Measurable (Function.uncurry p) ∧
     (∀ v' ∈ outgoingHemisphere ν, ∀ v ∈ incomingHemisphere ν, 0 ≤ p v' v) ∧
-    (∀ v' : outgoingHemisphere ν, ∫ v : incomingHemisphere ν, p v'.1 v.1 ∂incomingMeasure ν = 1)
+    (∀ v' : outgoingHemisphere ν, ∫ v : incomingHemisphere ν, p v'.val v.val ∂incomingMeasure ν = 1)
 
 @[simp, grind =] theorem isPromptReflectionKernel_iff (p : UnitSphere n → UnitSphere n → ℝ) :
     IsPromptReflectionKernel ν p ↔
       Measurable (Function.uncurry p) ∧
         (∀ v' ∈ outgoingHemisphere ν, ∀ v ∈ incomingHemisphere ν, 0 ≤ p v' v) ∧
         (∀ v' : outgoingHemisphere ν,
-          ∫ v : incomingHemisphere ν, p v'.1 v.1 ∂incomingMeasure ν = 1) := by
+          ∫ v : incomingHemisphere ν, p v'.val v.val ∂incomingMeasure ν = 1) := by
   rw [IsPromptReflectionKernel]
 end Reflection
 
@@ -534,15 +545,16 @@ theorem specularReflectionOp_innerVecOut {ν : EuclideanSpace ℝ (Fin n)} (hν 
   dsimp only [Function.comp_def] at hc
   rw [hspec, hc, hsub, Pi.sub_apply, hsmul, Pi.smul_apply, smul_eq_mul, hin, hnw,
     coe_hemisphereReflectionEquiv_apply, coe_sphereReflectionMap_apply, sphereReflection_def,
-    inner_sub_left, inner_smul_left, RCLike.conj_to_real, real_inner_comm ν v.1.1]; ring
+    inner_sub_left, inner_smul_left, RCLike.conj_to_real, real_inner_comm ν v.val.val]; ring
 
 /-- The specular reflection operator conserves normal flux. -/
 theorem isFluxConservingWallReflection_specularReflectionOp {ν : EuclideanSpace ℝ (Fin n)}
     (hν : ‖ν‖ = 1) : IsFluxConservingWallReflection ν (specularReflectionOp hν) := fun h ↦ by
   rw [inner_normalWeightIn_eq_integral, inner_normalWeightOut_eq_integral,
-    ← integral_hemisphere_refl hν (fun w : outgoingHemisphere ν ↦ |⟪w.1.1, ν⟫_ℝ| * h w)]
+    ← integral_hemisphere_refl hν (fun w : outgoingHemisphere ν ↦ |⟪w.val.val, ν⟫_ℝ| * h w)]
   exact integral_congr_ae ((specularReflectionOp_ae_eq hν h).mono fun v hv ↦ by
-    simp [hv, inner_sphereReflection_self hν v.1, abs_of_pos (mem_incomingHemisphere_iff.mp v.2)])
+    simp [hv, inner_sphereReflection_self hν v.val,
+      abs_of_pos (mem_incomingHemisphere_iff.mp v.property)])
 
 /-- Any bounded wall reflection operator `P` represented by a prompt reflection kernel `p` via
 `(v·ν) (P h)(v) = ∫_{S⁻_ν} |v'·ν| p(v', v) h(v') dσ(v')` conserves normal flux. -/
@@ -551,36 +563,39 @@ theorem isFluxConservingWallReflection_of_promptReflectionKernel
     (hp : IsPromptReflectionKernel ν p)
     {P : Lp ℝ 2 (outgoingMeasure ν) →L[ℝ] Lp ℝ 2 (incomingMeasure ν)}
     (hP : ∀ h : Lp ℝ 2 (outgoingMeasure ν),
-      (fun v : incomingHemisphere ν ↦ ⟪v.1.1, ν⟫_ℝ * P h v) =ᵐ[incomingMeasure ν]
+      (fun v : incomingHemisphere ν ↦ ⟪v.val.val, ν⟫_ℝ * P h v) =ᵐ[incomingMeasure ν]
         fun v ↦ ∫ v' : outgoingHemisphere ν,
-          |⟪v'.1.1, ν⟫_ℝ| * p v'.1 v.1 * h v' ∂outgoingMeasure ν) :
+          |⟪v'.val.val, ν⟫_ℝ| * p v'.val v.val * h v' ∂outgoingMeasure ν) :
     IsFluxConservingWallReflection ν P := by
   rcases hp with ⟨hp_meas, hp_nn, hp_norm⟩; intro h
   let μin := incomingMeasure ν; let μout := outgoingMeasure ν
   let F : incomingHemisphere ν × outgoingHemisphere ν → ℝ :=
-    fun q ↦ |⟪q.2.1.1, ν⟫_ℝ| * p q.2.1 q.1.1 * h q.2
+    fun q ↦ |⟪q.2.val.val, ν⟫_ℝ| * p q.2.val q.1.val * h q.2
   have hF_meas : AEStronglyMeasurable F (μin.prod μout) :=
-    ((((continuous_subtype_val.comp continuous_subtype_val).inner
+    ((((continuous_subtypeVal.comp continuous_subtypeVal).inner
       continuous_const).abs.measurable.comp measurable_snd).aestronglyMeasurable.mul
-      (hp_meas.comp ((measurable_subtype_coe.comp measurable_snd).prodMk
-        (measurable_subtype_coe.comp measurable_fst))).aestronglyMeasurable).mul
+      (hp_meas.comp ((measurable_subtypeVal.comp measurable_snd).prodMk
+        (measurable_subtypeVal.comp measurable_fst))).aestronglyMeasurable).mul
       (Lp.aestronglyMeasurable h).comp_snd
   have hF_fin : HasFiniteIntegral F (μin.prod μout) := by
     rw [HasFiniteIntegral, lintegral_prod_symm _ hF_meas.eNorm]
     have hinner : ∀ v' : outgoingHemisphere ν,
-        ∫⁻ v : incomingHemisphere ν, ‖F (v, v')‖ₑ ∂μin = ‖|⟪v'.1.1, ν⟫_ℝ| * h v'‖ₑ := fun v' ↦ by
-      have hp_int : Integrable (fun v : incomingHemisphere ν ↦ p v'.1 v.1) μin :=
+        ∫⁻ v : incomingHemisphere ν, ‖F (v, v')‖ₑ ∂μin =
+          ‖|⟪v'.val.val, ν⟫_ℝ| * h v'‖ₑ := fun v' ↦ by
+      have hp_int : Integrable (fun v : incomingHemisphere ν ↦ p v'.val v.val) μin :=
         by_contra fun hni ↦ zero_ne_one (integral_undef hni ▸ hp_norm v')
-      have hp_lint : ∫⁻ v : incomingHemisphere ν, ENNReal.ofReal (p v'.1 v.1) ∂μin = 1 := by
+      have hp_lint : ∫⁻ v : incomingHemisphere ν, ENNReal.ofReal (p v'.val v.val) ∂μin = 1 := by
         rw [← ofReal_integral_eq_lintegral_ofReal hp_int
-          (ae_of_all _ fun v ↦ hp_nn v'.1 v'.2 v.1 v.2), hp_norm v', ENNReal.ofReal_one]
-      have hm : Measurable (fun v : incomingHemisphere ν ↦ ENNReal.ofReal (p v'.1 v.1)) :=
+          (ae_of_all _ fun v ↦ hp_nn v'.val v'.property v.val v.property), hp_norm v',
+          ENNReal.ofReal_one]
+      have hm : Measurable (fun v : incomingHemisphere ν ↦ ENNReal.ofReal (p v'.val v.val)) :=
         ENNReal.measurable_ofReal.comp
-          (hp_meas.comp (measurable_const.prodMk measurable_subtype_coe))
+          (hp_meas.comp (measurable_const.prodMk measurable_subtypeVal))
       have heq : (fun v : incomingHemisphere ν ↦ ‖F (v, v')‖ₑ) =
-          fun v ↦ ‖|⟪v'.1.1, ν⟫_ℝ| * h v'‖ₑ * ENNReal.ofReal (p v'.1 v.1) := funext fun v ↦ by
-        rw [show F (v, v') = (|⟪v'.1.1, ν⟫_ℝ| * h v') * p v'.1 v.1 by dsimp [F]; ring,
-          eNorm_mul, Real.eNorm_eq_ofReal (hp_nn v'.1 v'.2 v.1 v.2)]
+          fun v ↦ ‖|⟪v'.val.val, ν⟫_ℝ| * h v'‖ₑ * ENNReal.ofReal (p v'.val v.val) :=
+        funext fun v ↦ by
+        rw [show F (v, v') = (|⟪v'.val.val, ν⟫_ℝ| * h v') * p v'.val v.val by dsimp [F]; ring,
+          eNorm_mul, Real.eNorm_eq_ofReal (hp_nn v'.val v'.property v.val v.property)]
       rw [heq, lintegral_const_mul _ hm, hp_lint, mul_one]
     simp_rw [hinner]; exact ((memLp_abs_inner_outgoing ν).integrable_mul (Lp.memLp h)).2
   have hF_int : Integrable F (μin.prod μout) := ⟨hF_meas, hF_fin⟩
@@ -588,7 +603,7 @@ theorem isFluxConservingWallReflection_of_promptReflectionKernel
     integral_congr_ae (hP h), ← integral_prod F hF_int, integral_prod_symm F hF_int]
   refine integral_congr_ae (ae_of_all _ fun v' ↦ ?_); dsimp only
   rw [show (fun v : incomingHemisphere ν ↦ F (v, v')) =
-    fun v ↦ (|⟪v'.1.1, ν⟫_ℝ| * h v') * p v'.1 v.1 from funext fun _ ↦ by dsimp [F]; ring,
+    fun v ↦ (|⟪v'.val.val, ν⟫_ℝ| * h v') * p v'.val v.val from funext fun _ ↦ by dsimp [F]; ring,
     integral_const_mul, hp_norm v', mul_one]
 
 /-! ### 4. Milne–Larsen half-space representation & current conservation -/
@@ -647,18 +662,18 @@ theorem HasMilneDecomposition.tendsto_zero_iff (hn : 1 ≤ n)
 boundary normal current at `r = 0` vanishes. -/
 theorem integral_sphere_normal_mul_eq_zero_of_milne (hf : HasMilneDecomposition ν W G f)
     (ℓ : Lp ℝ 2 (incomingMeasure ν))
-    (hconst : ∀ r ≥ 0, ∫ v, ⟪v.1, ν⟫_ℝ * (f r ℓ) v ∂sphereMeasure n =
-      ∫ v, ⟪v.1, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n) :
-    ∫ v, ⟪v.1, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n = 0 := by
-  let ξ : Lp ℝ 2 (sphereMeasure n) := (memLp_inner_sphere ν).toLp (fun v ↦ ⟪v.1, ν⟫_ℝ)
+    (hconst : ∀ r ≥ 0, ∫ v, ⟪v.val, ν⟫_ℝ * (f r ℓ) v ∂sphereMeasure n =
+      ∫ v, ⟪v.val, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n) :
+    ∫ v, ⟪v.val, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n = 0 := by
+  let ξ : Lp ℝ 2 (sphereMeasure n) := (memLp_inner_sphere ν).toLp (fun v ↦ ⟪v.val, ν⟫_ℝ)
   have hinner_eq : ∀ g : Lp ℝ 2 (sphereMeasure n),
-      ⟪ξ, g⟫_ℝ = ∫ v, ⟪v.1, ν⟫_ℝ * g v ∂sphereMeasure n := fun g ↦
+      ⟪ξ, g⟫_ℝ = ∫ v, ⟪v.val, ν⟫_ℝ * g v ∂sphereMeasure n := fun g ↦
     (L2.inner_def _ _).trans (integral_congr_ae <| (memLp_inner_sphere ν).coeFn_toLp.mono fun _ hv ↦
       by dsimp only; rw [hv, RCLike.inner_apply, conj_trivial, mul_comm])
   have hξ1 : ⟪ξ, constSphere n 1⟫_ℝ = 0 := (hinner_eq _).trans
     ((integral_congr_ae ((constSphere_ae_eq n 1).mono fun _ hv ↦ by simp [hv])).trans
       (integral_sphere_inner_eq_zero ν))
-  set C := ∫ v, ⟪v.1, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n
+  set C := ∫ v, ⟪v.val, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n
   have hbound : ∀ᶠ r in atTop, |C| ≤ ‖ξ‖ * ‖G r ℓ‖ := by
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with r hr
     rw [show C = ⟪ξ, G r ℓ⟫_ℝ by
@@ -670,8 +685,8 @@ theorem integral_sphere_normal_mul_eq_zero_of_milne (hf : HasMilneDecomposition 
 
 private theorem ae_comap_subtype_of_ae {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {s : Set α} (hs : MeasurableSet s) {g₁ g₂ : α → ℝ} (h : g₁ =ᵐ[μ] g₂) :
-    (fun x : s ↦ g₁ x.1) =ᵐ[μ.comap Subtype.val] fun x : s ↦ g₂ x.1 :=
-  (⟨measurable_subtype_coe.aemeasurable, (map_comap_subtype_coe hs μ).symm ▸
+    (fun x : s ↦ g₁ x.val) =ᵐ[μ.comap Subtype.val] fun x : s ↦ g₂ x.val :=
+  (⟨measurable_subtypeVal.aemeasurable, (map_comap_subtypeVal hs μ).symm ▸
     Measure.restrict_le_self.absolutelyContinuous⟩ :
     QuasiMeasurePreserving (Subtype.val : s → α) (μ.comap Subtype.val) μ).ae_eq_comp h
 
@@ -680,27 +695,27 @@ with constant normal current for `r ≥ 0` and boundary traces `ℓ` on `S⁺_ν
 then `R` is a flux-conserving albedo operator. -/
 theorem isFluxConservingAlbedo_of_milne (hν : ν ≠ 0) (hf : HasMilneDecomposition ν W G f)
     {R : Lp ℝ 2 (incomingMeasure ν) →L[ℝ] Lp ℝ 2 (outgoingMeasure ν)}
-    (hin : ∀ ℓ, (fun v : incomingHemisphere ν ↦ (f 0 ℓ) v.1) =ᵐ[incomingMeasure ν] ℓ)
-    (hout : ∀ ℓ, (fun v : outgoingHemisphere ν ↦ (f 0 ℓ) v.1) =ᵐ[outgoingMeasure ν] R ℓ)
-    (hconst : ∀ ℓ, ∀ r ≥ 0, ∫ v, ⟪v.1, ν⟫_ℝ * (f r ℓ) v ∂sphereMeasure n =
-      ∫ v, ⟪v.1, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n) :
+    (hin : ∀ ℓ, (fun v : incomingHemisphere ν ↦ (f 0 ℓ) v.val) =ᵐ[incomingMeasure ν] ℓ)
+    (hout : ∀ ℓ, (fun v : outgoingHemisphere ν ↦ (f 0 ℓ) v.val) =ᵐ[outgoingMeasure ν] R ℓ)
+    (hconst : ∀ ℓ, ∀ r ≥ 0, ∫ v, ⟪v.val, ν⟫_ℝ * (f r ℓ) v ∂sphereMeasure n =
+      ∫ v, ⟪v.val, ν⟫_ℝ * (f 0 ℓ) v ∂sphereMeasure n) :
     IsFluxConservingAlbedo ν R := by
   refine ⟨Lp.ext ?_, fun ℓ ↦ ?_⟩
   · have h0 := hout (constIn ν 1); rw [hf.2.2 0] at h0
     exact h0.symm.trans ((ae_comap_subtype_of_ae (measurableSet_outgoingHemisphere ν)
       (constSphere_ae_eq n 1)).trans (constOut_ae_eq ν 1).symm)
   · have hzero := integral_sphere_normal_mul_eq_zero_of_milne hf ℓ (hconst ℓ)
-    have hint : Integrable (fun v : UnitSphere n ↦ ⟪v.1, ν⟫_ℝ * (f 0 ℓ) v) (sphereMeasure n) :=
+    have hint : Integrable (fun v : UnitSphere n ↦ ⟪v.val, ν⟫_ℝ * (f 0 ℓ) v) (sphereMeasure n) :=
       (memLp_inner_sphere ν).integrable_mul (Lp.memLp (f 0 ℓ))
     rw [integral_sphere_eq_add_hemispheres hν hint] at hzero
-    have hin_eq : ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ * (f 0 ℓ) v.1 ∂incomingMeasure ν =
+    have hin_eq : ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ * (f 0 ℓ) v.val ∂incomingMeasure ν =
         ⟪normalWeightIn ν, ℓ⟫_ℝ := (integral_congr_ae ((hin ℓ).mono fun _ hv ↦ by
       dsimp only at hv ⊢; rw [hv])).trans (inner_normalWeightIn_eq_integral ν ℓ).symm
-    have hout_eq : ∫ v : outgoingHemisphere ν, ⟪v.1.1, ν⟫_ℝ * (f 0 ℓ) v.1 ∂outgoingMeasure ν =
+    have hout_eq : ∫ v : outgoingHemisphere ν, ⟪v.val.val, ν⟫_ℝ * (f 0 ℓ) v.val ∂outgoingMeasure ν =
         -⟪normalWeightOut ν, R ℓ⟫_ℝ := by
       rw [inner_normalWeightOut_eq_integral, ← integral_neg]
       exact integral_congr_ae ((hout ℓ).mono fun v hv ↦ by
-        dsimp only at hv ⊢; rw [hv, abs_of_neg (mem_outgoingHemisphere_iff.mp v.2)]; ring)
+        dsimp only at hv ⊢; rw [hv, abs_of_neg (mem_outgoingHemisphere_iff.mp v.property)]; ring)
     linarith
 end Milne
 
@@ -901,7 +916,7 @@ theorem wallFluxFunctional_specularReflectionOp (hn : 1 ≤ n)
 private theorem sphereMeasure_image_eq_zero_of_incomingMeasure_eq_zero
     {ν : EuclideanSpace ℝ (Fin n)} {s : Set (incomingHemisphere ν)}
     (hs : incomingMeasure ν s = 0) : sphereMeasure n (Subtype.val '' s) = 0 := by
-  have hme := MeasurableEmbedding.subtype_coe (measurableSet_incomingHemisphere ν)
+  have hme := MeasurableEmbedding.subtypeVal (measurableSet_incomingHemisphere ν)
   have h1 : ((sphereMeasure n).comap Subtype.val) s = 0 := by rw [← incomingMeasure_def]; exact hs
   rwa [Measure.comap_apply₀ Subtype.val (sphereMeasure n) Subtype.val_injective
     (fun _ ht ↦ (hme.measurableSet_image.mpr ht).nullMeasurableSet)
@@ -944,19 +959,19 @@ theorem specular_bgk_compositeBoundaryOp_witness (hn : 2 ≤ n)
   have heq : normalWeightIn ν = c • constIn ν 1 := by
     have h0 : compositeBoundaryOp P R (normalWeightIn ν) = 0 := by rw [hzero, zero_apply]
     rwa [compositeBoundaryOp_apply, hPR, sub_eq_zero] at h0
-  have hae : (fun v : incomingHemisphere ν ↦ ⟪v.1.1, ν⟫_ℝ) =ᵐ[incomingMeasure ν] fun _ ↦ c := by
+  have hae : (fun v : incomingHemisphere ν ↦ ⟪v.val.val, ν⟫_ℝ) =ᵐ[incomingMeasure ν] fun _ ↦ c := by
     filter_upwards [normalWeightIn_ae_eq ν, Lp.coeFn_smul c (constIn ν 1),
       constIn_ae_eq ν 1] with _ h1 h2 h3
     rw [← h1, heq, h2, Pi.smul_apply, smul_eq_mul, h3, mul_one]
-  let U : Set (UnitSphere n) := {v | 0 < ⟪v.1, ν⟫_ℝ ∧ ⟪v.1, ν⟫_ℝ ≠ c}
+  let U : Set (UnitSphere n) := {v | 0 < ⟪v.val, ν⟫_ℝ ∧ ⟪v.val, ν⟫_ℝ ≠ c}
   have hUempty : U = ∅ := ((isOpen_incomingHemisphere ν).inter
-    (isOpen_ne.preimage (continuous_subtype_val.inner continuous_const))
+    (isOpen_ne.preimage (continuous_subtypeVal.inner continuous_const))
       |>.measure_eq_zero_iff (sphereMeasure n)).mp
-    (measure_mono_null (show U ⊆ Subtype.val '' {v : incomingHemisphere ν | ¬ ⟪v.1.1, ν⟫_ℝ = c}
+    (measure_mono_null (show U ⊆ Subtype.val '' {v : incomingHemisphere ν | ¬ ⟪v.val.val, ν⟫_ℝ = c}
       from fun v ⟨h1, h2⟩ ↦ ⟨⟨v, mem_incomingHemisphere_iff.mpr h1⟩, h2, rfl⟩)
       (sphereMeasure_image_eq_zero_of_incomingMeasure_eq_zero
         (by rwa [Filter.EventuallyEq, ae_iff] at hae)))
-  have hall : ∀ v : UnitSphere n, 0 < ⟪v.1, ν⟫_ℝ → ⟪v.1, ν⟫_ℝ = c := fun v hv ↦
+  have hall : ∀ v : UnitSphere n, 0 < ⟪v.val, ν⟫_ℝ → ⟪v.val, ν⟫_ℝ = c := fun v hv ↦
     by_contra fun hne ↦ Set.notMem_empty v (hUempty ▸ ⟨hv, hne⟩)
   have hdim : 0 < Module.finrank ℝ (Submodule.span ℝ {ν})ᗮ := by
     have htot := Submodule.finrank_add_finrank_orthogonal (Submodule.span ℝ {ν})
@@ -1021,17 +1036,17 @@ theorem not_isPromptReflectionKernel_zero {ν : EuclideanSpace ℝ (Fin n)} (hν
 
 /-- The Maxwell diffuse wall reflection kernel `p_diff(v', v) = ⟪v·ν, 1⟫⁻¹ max(⟪v, ν⟫, 0)`. -/
 def diffuseReflectionKernel (ν : EuclideanSpace ℝ (Fin n)) : UnitSphere n → UnitSphere n → ℝ :=
-  fun _ v ↦ (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * max ⟪v.1, ν⟫_ℝ 0
+  fun _ v ↦ (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * max ⟪v.val, ν⟫_ℝ 0
 
 theorem diffuseReflectionKernel_def (ν : EuclideanSpace ℝ (Fin n)) :
     diffuseReflectionKernel ν =
-      fun _ v ↦ (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * max ⟪v.1, ν⟫_ℝ 0 := by
+      fun _ v ↦ (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * max ⟪v.val, ν⟫_ℝ 0 := by
   unfold diffuseReflectionKernel; rfl
 
 @[simp, grind =] theorem diffuseReflectionKernel_apply (ν : EuclideanSpace ℝ (Fin n))
     (v' v : UnitSphere n) :
     diffuseReflectionKernel ν v' v =
-      (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * max ⟪v.1, ν⟫_ℝ 0 := by
+      (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * max ⟪v.val, ν⟫_ℝ 0 := by
   rw [diffuseReflectionKernel_def]
 
 /-- The rank-1 Maxwell diffuse wall reflection operator `P_diff h = (⟪v·ν, 1⟫⁻¹ ⟪|v·ν|, h⟫) • 1`. -/
@@ -1057,13 +1072,13 @@ theorem isPromptReflectionKernel_diffuseReflectionKernel (hn : 1 ≤ n)
     IsPromptReflectionKernel ν (diffuseReflectionKernel ν) := by
   have hpos := inner_normalWeightIn_constIn_one_pos hn hν
   refine ⟨(continuous_const.mul
-      (((continuous_subtype_val.comp continuous_snd).inner continuous_const).max
+      (((continuous_subtypeVal.comp continuous_snd).inner continuous_const).max
         continuous_const)).measurable,
     fun _ _ _ _ ↦ mul_nonneg (inv_nonneg.mpr hpos.le) (le_max_right _ _), fun v' ↦ ?_⟩
-  have hcongr : (fun v : incomingHemisphere ν ↦ diffuseReflectionKernel ν v'.1 v.1) =
-      fun v ↦ (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * ⟪v.1.1, ν⟫_ℝ := funext fun v ↦ by
-    rw [diffuseReflectionKernel_apply, max_eq_left (mem_incomingHemisphere_iff.mp v.2).le]
-  have hint : ∫ v : incomingHemisphere ν, ⟪v.1.1, ν⟫_ℝ ∂incomingMeasure ν =
+  have hcongr : (fun v : incomingHemisphere ν ↦ diffuseReflectionKernel ν v'.val v.val) =
+      fun v ↦ (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * ⟪v.val.val, ν⟫_ℝ := funext fun v ↦ by
+    rw [diffuseReflectionKernel_apply, max_eq_left (mem_incomingHemisphere_iff.mp v.property).le]
+  have hint : ∫ v : incomingHemisphere ν, ⟪v.val.val, ν⟫_ℝ ∂incomingMeasure ν =
       ⟪normalWeightIn ν, constIn ν 1⟫_ℝ := by
     rw [inner_normalWeightIn_eq_integral]
     exact integral_congr_ae ((constIn_ae_eq ν 1).mono fun _ hv ↦ by simp [hv])
@@ -1072,17 +1087,19 @@ theorem isPromptReflectionKernel_diffuseReflectionKernel (hn : 1 ≤ n)
 /-- Integral-kernel representation of `diffuseReflectionOp ν` by `diffuseReflectionKernel ν`. -/
 theorem diffuseReflectionOp_integral_rep (ν : EuclideanSpace ℝ (Fin n))
     (h : Lp ℝ 2 (outgoingMeasure ν)) :
-    (fun v : incomingHemisphere ν ↦ ⟪v.1.1, ν⟫_ℝ * diffuseReflectionOp ν h v) =ᵐ[incomingMeasure ν]
+    (fun v : incomingHemisphere ν ↦ ⟪v.val.val, ν⟫_ℝ * diffuseReflectionOp ν h v) =ᵐ[
+        incomingMeasure ν]
       fun v ↦ ∫ v' : outgoingHemisphere ν,
-        |⟪v'.1.1, ν⟫_ℝ| * diffuseReflectionKernel ν v'.1 v.1 * h v' ∂outgoingMeasure ν := by
+        |⟪v'.val.val, ν⟫_ℝ| * diffuseReflectionKernel ν v'.val v.val * h v' ∂outgoingMeasure ν := by
   set c : ℝ := (⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * ⟪normalWeightOut ν, h⟫_ℝ
   filter_upwards [Lp.coeFn_smul c (constIn ν 1), constIn_ae_eq ν 1] with v hsmul h1
   rw [diffuseReflectionOp_apply, hsmul, Pi.smul_apply, smul_eq_mul, h1, mul_one]
   have hrhs : (fun v' : outgoingHemisphere ν ↦
-      |⟪v'.1.1, ν⟫_ℝ| * diffuseReflectionKernel ν v'.1 v.1 * h v') =
-      fun v' ↦ ((⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * ⟪v.1.1, ν⟫_ℝ) *
-        (|⟪v'.1.1, ν⟫_ℝ| * h v') := funext fun v' ↦ by
-    rw [diffuseReflectionKernel_apply, max_eq_left (mem_incomingHemisphere_iff.mp v.2).le]; ring
+      |⟪v'.val.val, ν⟫_ℝ| * diffuseReflectionKernel ν v'.val v.val * h v') =
+      fun v' ↦ ((⟪normalWeightIn ν, constIn ν 1⟫_ℝ)⁻¹ * ⟪v.val.val, ν⟫_ℝ) *
+        (|⟪v'.val.val, ν⟫_ℝ| * h v') := funext fun v' ↦ by
+    rw [diffuseReflectionKernel_apply,
+      max_eq_left (mem_incomingHemisphere_iff.mp v.property).le]; ring
   rw [hrhs, integral_const_mul, ← inner_normalWeightOut_eq_integral ν h]; simp only [c]; ring
 
 /-- **Positive active witness (`1 ≤ n`, `‖ν‖ = 1`)**: `diffuseReflectionOp ν` conserves normal flux

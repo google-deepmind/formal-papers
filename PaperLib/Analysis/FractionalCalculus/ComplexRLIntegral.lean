@@ -119,7 +119,7 @@ theorem argZeroTwoPi_ofReal_of_neg {x : ℝ} (hx : x < 0) : argZeroTwoPi (x : �
 /-- Multiplying by a positive real scalar leaves `Complex.argZeroTwoPi` invariant. -/
 theorem argZeroTwoPi_ofReal_mul {r : ℝ} (hr : 0 < r) (z : ℂ) :
     argZeroTwoPi ((r : ℂ) * z) = argZeroTwoPi z := by
-  simp only [argZeroTwoPi_def, Complex.arg_real_mul z hr]
+  simp only [argZeroTwoPi_def, Complex.arg_ofReal_mul hr z]
 
 /-- Complex power $z_{[0, 2\pi)}^\nu = \exp(\nu (\log \|z\| + i \arg_{[0, 2\pi)}(z)))$ using the
 $[0, 2\pi)$ argument branch (and $0^\nu$ at $z = 0$). -/
@@ -188,7 +188,7 @@ theorem cpowArgZeroTwoPi_natCast (z : ℂ) (n : ℕ) :
     cpowArgZeroTwoPi z (n : ℂ) = z ^ n := by
   by_cases hz : z = 0
   · subst hz; simp [cpowArgZeroTwoPi_def, Complex.cpow_natCast]
-  · rw [cpowArgZeroTwoPi_def, ite_eq_right hz, Complex.exp_nat_mul]
+  · rw [cpowArgZeroTwoPi_def, ite_eq_right hz, exp_natCast_mul]
     congr 1
     rw [Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log (norm_pos_iff.mpr hz)]
     have hexp_arg : Complex.exp (Complex.I * (argZeroTwoPi z : ℂ)) =

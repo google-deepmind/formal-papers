@@ -453,7 +453,7 @@ theorem exists_besselK_zero_lt_exp_neg_add_one_div_sqrt :
     rw [h2, log_lt_iff_lt_exp (by positivity)]
     have h17 : (2 : ℝ) ^ 17 < (exp 1) ^ 17 :=
       pow_lt_pow_left₀ exp_one_gt_two (by positivity) (by norm_num)
-    simpa [← exp_nat_mul] using h17
+    simpa [← exp_natCast_mul] using h17
   have hk_lt : besselK 0 x < 18 := by
     calc besselK 0 x ≤ log (2 / x) + exp (-1) :=
           besselK_zero_le_log_two_div_add_exp_neg_one hx0 (hx1.le.trans one_le_two)
@@ -465,7 +465,7 @@ theorem exists_besselK_zero_lt_exp_neg_add_one_div_sqrt :
   have hexp_gt : (1 / 9 : ℝ) < exp (-(x + 1)) := by
     have h3 : (1 / 9 : ℝ) = (3 : ℝ)⁻¹ ^ 2 := by norm_num
     have h2 : (exp 1)⁻¹ ^ 2 < exp (-(x + 1)) := by
-      rw [← exp_neg, ← exp_nat_mul]
+      rw [← exp_neg, ← exp_natCast_mul]
       apply exp_lt_exp.mpr
       dsimp [x]
       norm_num

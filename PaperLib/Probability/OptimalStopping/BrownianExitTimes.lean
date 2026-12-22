@@ -61,19 +61,19 @@ variable {Ω : Type*}
 
 /-- Lower hitting time `inf {t ≥ 0 : x + W_t ≤ a}` for `a ≤ x`, defined via `-W` hitting `x - a`. -/
 def lowerHitTime (W : ℝ≥0 → Ω → ℝ) (x a : ℝ) : Ω → WithTop ℝ≥0 :=
-  hittingAfter (fun t ω ↦ -W t ω) (Ici (x - a)) 0
+  fun ω ↦ Function.hittingAfter (fun t ↦ -W t ω) (Ici (x - a)) 0
 
 /-- Definitional unfolding of `lowerHitTime`. -/
 lemma lowerHitTime_def (W : ℝ≥0 → Ω → ℝ) (x a : ℝ) (ω : Ω) :
-    lowerHitTime W x a ω = hittingAfter (fun t ω' ↦ -W t ω') (Ici (x - a)) 0 ω := rfl
+    lowerHitTime W x a ω = Function.hittingAfter (fun t ↦ -W t ω) (Ici (x - a)) 0 := rfl
 
 /-- Upper hitting time `inf {t ≥ 0 : x + W_t ≥ b}` for `x ≤ b`, defined via `W` hitting `b - x`. -/
 def upperHitTime (W : ℝ≥0 → Ω → ℝ) (x b : ℝ) : Ω → WithTop ℝ≥0 :=
-  hittingAfter W (Ici (b - x)) 0
+  fun ω ↦ Function.hittingAfter (W · ω) (Ici (b - x)) 0
 
 /-- Definitional unfolding of `upperHitTime`. -/
 lemma upperHitTime_def (W : ℝ≥0 → Ω → ℝ) (x b : ℝ) (ω : Ω) :
-    upperHitTime W x b ω = hittingAfter W (Ici (b - x)) 0 ω := rfl
+    upperHitTime W x b ω = Function.hittingAfter (W · ω) (Ici (b - x)) 0 := rfl
 
 /-- Two-sided exit time from `(a, b)`: `min (lowerHitTime W x a ω) (upperHitTime W x b ω)`. -/
 def exitIntervalTime (W : ℝ≥0 → Ω → ℝ) (x a b : ℝ) : Ω → WithTop ℝ≥0 :=
@@ -88,14 +88,14 @@ waits until `x + W` first reaches `b`, then stops at the first subsequent time `
 or falls below `a'` (and equals `⊤` if `upperHitTime W x b` is `⊤`). -/
 def postUpperLowerHitTime (W : ℝ≥0 → Ω → ℝ) (x b a' : ℝ) : Ω → WithTop ℝ≥0 :=
   fun ω ↦ match upperHitTime W x b ω with
-    | (s : ℝ≥0) => hittingAfter (fun t ω' ↦ -W t ω') (Ici (x - a')) s ω
+    | (s : ℝ≥0) => Function.hittingAfter (fun t ↦ -W t ω) (Ici (x - a')) s
     | ⊤ => ⊤
 
 /-- Definitional unfolding of `postUpperLowerHitTime`. -/
 lemma postUpperLowerHitTime_def (W : ℝ≥0 → Ω → ℝ) (x b a' : ℝ) (ω : Ω) :
     postUpperLowerHitTime W x b a' ω =
       match upperHitTime W x b ω with
-      | (s : ℝ≥0) => hittingAfter (fun t ω' ↦ -W t ω') (Ici (x - a')) s ω
+      | (s : ℝ≥0) => Function.hittingAfter (fun t ↦ -W t ω) (Ici (x - a')) s
       | ⊤ => ⊤ := rfl
 
 lemma lowerHitTime_eq_upperHitTime_neg (W : ℝ≥0 → Ω → ℝ) (x a : ℝ) :
@@ -109,13 +109,15 @@ lemma lowerHitTime_eq_upperHitTime_neg (W : ℝ≥0 → Ω → ℝ) (x a : ℝ) 
 theorem upperHitTime_of_le {W : ℝ≥0 → Ω → ℝ} {x b : ℝ} {ω : Ω}
     (h0 : W 0 ω = 0) (hbx : b ≤ x) : upperHitTime W x b ω = 0 := by
   rw [upperHitTime_def]
-  exact le_antisymm (hittingAfter_le_of_mem le_rfl (by change b - x ≤ W 0 ω; linarith)) bot_le
+  exact le_antisymm
+    (Function.hittingAfter_le_of_mem le_rfl (by change b - x ≤ W 0 ω; linarith)) bot_le
 
 @[simp]
 theorem lowerHitTime_of_le {W : ℝ≥0 → Ω → ℝ} {x a : ℝ} {ω : Ω}
     (h0 : W 0 ω = 0) (hxa : x ≤ a) : lowerHitTime W x a ω = 0 := by
   rw [lowerHitTime_def]
-  exact le_antisymm (hittingAfter_le_of_mem le_rfl (by change x - a ≤ -W 0 ω; linarith)) bot_le
+  exact le_antisymm
+    (Function.hittingAfter_le_of_mem le_rfl (by change x - a ≤ -W 0 ω; linarith)) bot_le
 
 @[simp]
 theorem postUpperLowerHitTime_of_top {W : ℝ≥0 → Ω → ℝ} {x b a' : ℝ} {ω : Ω}
@@ -129,25 +131,29 @@ theorem postUpperLowerHitTime_of_zero {W : ℝ≥0 → Ω → ℝ} {x b a' : ℝ
   rw [postUpperLowerHitTime_def, h]
   rfl
 
-private lemma hittingAfter_Ici_spec_of_lt_top {X : ℝ≥0 → Ω → ℝ} {ω : Ω} {s : ℝ≥0} {c : ℝ}
-    (hcont : Continuous (X · ω)) (hs0 : X s ω ≤ c) (hfin : hittingAfter X (Ici c) s ω < ⊤) :
-    X ((hittingAfter X (Ici c) s ω).untopD 0) ω = c ∧
-      ∀ t : ℝ≥0, s ≤ t → (t : WithTop ℝ≥0) ≤ hittingAfter X (Ici c) s ω → X t ω ≤ c := by
-  obtain ⟨u, hu_eq, hsu, hu_mem⟩ := isClosed_Ici.exists_hittingAfter_eq hcont hfin.ne
-  have huntop : (hittingAfter X (Ici c) s ω).untopD 0 = u := by rw [hu_eq]; rfl
-  have hle_before : ∀ t : ℝ≥0, s ≤ t → t < u → X t ω < c := fun t hst htu ↦ by
+private lemma hittingAfter_Ici_spec_of_lt_top {f : ℝ≥0 → ℝ} {s : ℝ≥0} {c : ℝ}
+    (hcont : Continuous f) (hs0 : f s ≤ c)
+    (hfin : Function.hittingAfter f (Ici c) s < ⊤) :
+    f ((Function.hittingAfter f (Ici c) s).untopD 0) = c ∧
+      ∀ t : ℝ≥0, s ≤ t → (t : WithTop ℝ≥0) ≤ Function.hittingAfter f (Ici c) s →
+        f t ≤ c := by
+  obtain ⟨u, hu_eq, hsu, hu_mem⟩ :=
+    isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+      (X := fun t (_ : Unit) ↦ f t) (ω := ()) hcont.isRightContinuous hfin.ne
+  have huntop : (Function.hittingAfter f (Ici c) s).untopD 0 = u := by rw [hu_eq]; rfl
+  have hle_before : ∀ t : ℝ≥0, s ≤ t → t < u → f t < c := fun t hst htu ↦ by
     by_contra hge
-    have hhit : hittingAfter X (Ici c) s ω ≤ t :=
-      hittingAfter_le_of_mem hst (not_lt.mp hge)
+    have hhit : Function.hittingAfter f (Ici c) s ≤ t :=
+      Function.hittingAfter_le_of_mem hst (not_lt.mp hge)
     exact (WithTop.coe_lt_coe.mpr htu).not_ge (hu_eq ▸ hhit)
-  have heq_c : X u ω = c := by
+  have heq_c : f u = c := by
     rcases eq_or_lt_of_le hsu with rfl | hsu_lt
     · exact le_antisymm hs0 hu_mem
     · refine le_antisymm ?_ hu_mem
-      have hlim : Tendsto (fun t ↦ X t ω) (𝓝[<] u) (𝓝 (X u ω)) :=
+      have hlim : Tendsto f (𝓝[<] u) (𝓝 (f u)) :=
         hcont.continuousAt.continuousWithinAt.tendsto
       have hne : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨s, hsu_lt⟩
-      have hev : ∀ᶠ t in 𝓝[<] u, X t ω ≤ c := by
+      have hev : ∀ᶠ t in 𝓝[<] u, f t ≤ c := by
         have hgt : ∀ᶠ t in 𝓝[<] u, s < t :=
           nhdsWithin_le_nhds (isOpen_Ioi.mem_nhds hsu_lt)
         filter_upwards [hgt, self_mem_nhdsWithin] with t hst htu
@@ -159,14 +165,14 @@ private lemma hittingAfter_Ici_spec_of_lt_top {X : ℝ≥0 → Ω → ℝ} {ω :
   · exact heq_c.le
   · exact (hle_before t hst htu).le
 
-private lemma hittingAfter_Ici_le_of_le {X : ℝ≥0 → Ω → ℝ} {ω : Ω} {s : ℝ≥0} {c : ℝ}
-    (hcont : Continuous (X · ω)) (hs0 : X s ω ≤ c) {t : ℝ≥0} (hst : s ≤ t)
-    (ht : (t : WithTop ℝ≥0) ≤ hittingAfter X (Ici c) s ω) : X t ω ≤ c := by
-  cases hval : hittingAfter X (Ici c) s ω with
+private lemma hittingAfter_Ici_le_of_le {f : ℝ≥0 → ℝ} {s : ℝ≥0} {c : ℝ}
+    (hcont : Continuous f) (hs0 : f s ≤ c) {t : ℝ≥0} (hst : s ≤ t)
+    (ht : (t : WithTop ℝ≥0) ≤ Function.hittingAfter f (Ici c) s) : f t ≤ c := by
+  cases hval : Function.hittingAfter f (Ici c) s with
   | top =>
     by_contra hgt
-    have hhit : hittingAfter X (Ici c) s ω ≤ t :=
-      hittingAfter_le_of_mem hst (mem_Ici.mpr (not_le.mp hgt).le)
+    have hhit : Function.hittingAfter f (Ici c) s ≤ t :=
+      Function.hittingAfter_le_of_mem hst (mem_Ici.mpr (not_le.mp hgt).le)
     exact WithTop.not_top_le_coe t (hval ▸ hhit)
   | coe u =>
     exact (hittingAfter_Ici_spec_of_lt_top hcont hs0 (hval ▸ WithTop.coe_lt_top u)).2 t hst ht
@@ -190,7 +196,8 @@ theorem lowerHitTime_spec_of_lt_top {W : ℝ≥0 → Ω → ℝ} {ω : Ω} {x a 
     x + W ((lowerHitTime W x a ω).untopD 0) ω = a ∧
       ∀ t : ℝ≥0, (t : WithTop ℝ≥0) ≤ lowerHitTime W x a ω → a ≤ x + W t ω := by
   rw [lowerHitTime_def] at hfin ⊢
-  have hspec := hittingAfter_Ici_spec_of_lt_top hcont.neg (show -W 0 ω ≤ x - a by linarith) hfin
+  have hspec := hittingAfter_Ici_spec_of_lt_top (f := fun t ↦ -W t ω) hcont.neg
+    (show -W 0 ω ≤ x - a by linarith) hfin
   exact ⟨by linarith [hspec.1], fun t ht ↦ by linarith [hspec.2 t (zero_le : (0 : ℝ≥0) ≤ t) ht]⟩
 
 /-- Pathwise upper bound `x + W t ω ≤ b` for all `t ≤ upperHitTime W x b ω`
@@ -209,8 +216,8 @@ theorem le_add_of_le_lowerHitTime {W : ℝ≥0 → Ω → ℝ} {ω : Ω} {x a : 
     (hcont : Continuous (W · ω)) (h0 : W 0 ω = 0) (hax : a ≤ x)
     {t : ℝ≥0} (ht : (t : WithTop ℝ≥0) ≤ lowerHitTime W x a ω) : a ≤ x + W t ω := by
   rw [lowerHitTime_def] at ht
-  have := hittingAfter_Ici_le_of_le hcont.neg (show -W 0 ω ≤ x - a by linarith)
-    (zero_le : (0 : ℝ≥0) ≤ t) ht
+  have := hittingAfter_Ici_le_of_le (f := fun t ↦ -W t ω) hcont.neg
+    (show -W 0 ω ≤ x - a by linarith) (zero_le : (0 : ℝ≥0) ≤ t) ht
   linarith
 
 /-- Before the two-sided exit time `exitIntervalTime W x a b`, the shifted path remains inside
@@ -228,7 +235,7 @@ theorem upperHitTime_le_postUpperLowerHitTime (W : ℝ≥0 → Ω → ℝ) (x b 
   rw [postUpperLowerHitTime_def]
   cases h : upperHitTime W x b ω with
   | top => exact le_rfl
-  | coe s => exact le_hittingAfter (u := (fun t ω' ↦ -W t ω')) (s := Ici (x - a')) (n := s) (ω := ω)
+  | coe s => exact Function.start_le_hittingAfter (fun t ↦ -W t ω) (Ici (x - a')) s
 
 /-- If `x ≤ b ≤ a'` and `upperHitTime W x b ω < ⊤`, then the post-exit lower hitting time
 stops immediately at `upperHitTime W x b ω`. -/
@@ -243,9 +250,8 @@ theorem postUpperLowerHitTime_eq_upperHitTime_of_le {W : ℝ≥0 → Ω → ℝ}
   | coe s =>
     have huntop : (upperHitTime W x b ω).untopD 0 = s := by rw [h]; rfl
     rw [huntop] at hspec
-    refine le_antisymm ?_ (le_hittingAfter (u := fun t ω' ↦ -W t ω') (s := Ici (x - a'))
-      (n := s) (ω := ω))
-    exact hittingAfter_le_of_mem le_rfl (show x - a' ≤ -W s ω by linarith)
+    refine le_antisymm ?_ (Function.start_le_hittingAfter (fun t ↦ -W t ω) (Ici (x - a')) s)
+    exact Function.hittingAfter_le_of_mem le_rfl (show x - a' ≤ -W s ω by linarith)
 
 /-- On a continuous path with `W 0 ω = 0`, `x ≤ b`, and `a' ≤ b`, whenever
 `postUpperLowerHitTime W x b a' ω < ⊤`, the shifted path hits `a'` at the post-exit time and stays
@@ -267,7 +273,8 @@ theorem postUpperLowerHitTime_spec_of_lt_top {W : ℝ≥0 → Ω → ℝ} {ω : 
     dsimp only at hfin ⊢
     have huntop : (upperHitTime W x b ω).untopD 0 = s := by rw [h]; rfl
     rw [huntop] at hup_eq
-    have hspec := hittingAfter_Ici_spec_of_lt_top hcont.neg (show -W s ω ≤ x - a' by linarith) hfin
+    have hspec := hittingAfter_Ici_spec_of_lt_top (f := fun t ↦ -W t ω) hcont.neg
+      (show -W s ω ≤ x - a' by linarith) hfin
     refine ⟨by linarith [hspec.1], fun t hst ht ↦ ?_⟩
     have hst' : s ≤ t := WithTop.coe_le_coe.mp hst
     linarith [hspec.2 t hst' ht]
@@ -285,10 +292,12 @@ theorem le_add_of_le_postUpperLowerHitTime {W : ℝ≥0 → Ω → ℝ} {ω : Ω
   | top => exact absurd h hup_lt.ne
   | coe s =>
     rw [h] at hlo hhi
+    dsimp only at hhi
     have huntop : (upperHitTime W x b ω).untopD 0 = s := by rw [h]; rfl
     rw [huntop] at hup_eq
     have hst : s ≤ t := WithTop.coe_le_coe.mp hlo
-    have := hittingAfter_Ici_le_of_le hcont.neg (show -W s ω ≤ x - a' by linarith) hst hhi
+    have := hittingAfter_Ici_le_of_le (f := fun t ↦ -W t ω) hcont.neg
+      (show -W s ω ≤ x - a' by linarith) hst hhi
     linarith
 
 /-- If `a ≤ a'`, `a ≤ x`, and the path hits `b` before (or at) hitting `a`, then the post-exit
@@ -312,7 +321,7 @@ theorem postUpperLowerHitTime_le_lowerHitTime_of_le {W : ℝ≥0 → Ω → ℝ}
     | coe s =>
       rw [hup, hlo] at hle
       have hsu : s ≤ u := WithTop.coe_le_coe.mp hle
-      exact hittingAfter_le_of_mem hsu (show x - a' ≤ -W u ω by linarith)
+      exact Function.hittingAfter_le_of_mem hsu (show x - a' ≤ -W u ω by linarith)
 
 end ExitTimes
 
@@ -355,19 +364,19 @@ theorem isStoppingTime_postUpperLowerHitTime (hW : Adapted ℱ W)
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_compact
   have : Nonempty K := ⟨⟨(0, 0), le_rfl, zero_le⟩⟩
   let g : K → Ω → ℝ≥0∞ := fun p ω ↦
-    max (ENNReal.ofReal (b - x - W p.1.1 ω)) (ENNReal.ofReal (x - a' + W p.1.2 ω))
+    max (ENNReal.ofReal (b - x - W p.val.1 ω)) (ENNReal.ofReal (x - a' + W p.val.2 ω))
   have hg_cont : ∀ ω, Continuous (fun p : K ↦ g p ω) := fun ω ↦
     (ENNReal.continuous_ofReal.comp
-      (continuous_const.sub ((hcont ω).comp (continuous_fst.comp continuous_subtype_val)))).max
+      (continuous_const.sub ((hcont ω).comp (continuous_fst.comp continuous_subtypeVal)))).max
       (ENNReal.continuous_ofReal.comp
-        (continuous_const.add ((hcont ω).comp (continuous_snd.comp continuous_subtype_val))))
+        (continuous_const.add ((hcont ω).comp (continuous_snd.comp continuous_subtypeVal))))
   have hinf_meas : @Measurable Ω ℝ≥0∞ (ℱ t) _ (fun ω ↦ ⨅ p : K, g p ω) := by
     have hm' : @Measurable Ω ℝ≥0∞ (ℱ t) _ (⨅ p : K, fun ω ↦ g p ω) := by
       apply measurable_iInf_of_upperSemicontinuous
       · intro p
-        have hm1 : Measurable[ℱ t] (W p.1.1) :=
-          (hW p.1.1).mono (ℱ.mono (p.2.1.trans p.2.2)) le_rfl
-        have hm2 : Measurable[ℱ t] (W p.1.2) := (hW p.1.2).mono (ℱ.mono p.2.2) le_rfl
+        have hm1 : Measurable[ℱ t] (W p.val.1) :=
+          (hW p.val.1).mono (ℱ.mono (p.property.1.trans p.property.2)) le_rfl
+        have hm2 : Measurable[ℱ t] (W p.val.2) := (hW p.val.2).mono (ℱ.mono p.property.2) le_rfl
         exact (ENNReal.measurable_ofReal.comp (measurable_const.sub hm1)).max
           (ENNReal.measurable_ofReal.comp (measurable_const.add hm2))
       · exact fun ω ↦ (hg_cont ω).upperSemicontinuous
@@ -377,7 +386,7 @@ theorem isStoppingTime_postUpperLowerHitTime (hW : Adapted ℱ W)
   ext ω
   rw [mem_ofPred_eq, mem_preimage, mem_singleton_iff]
   have hiff_K : postUpperLowerHitTime W x b a' ω ≤ (t : WithTop ℝ≥0) ↔
-      ∃ p : K, b - x ≤ W p.1.1 ω ∧ x - a' ≤ -W p.1.2 ω := by
+      ∃ p : K, b - x ≤ W p.val.1 ω ∧ x - a' ≤ -W p.val.2 ω := by
     constructor
     · intro hle
       rw [postUpperLowerHitTime_def] at hle
@@ -385,15 +394,20 @@ theorem isStoppingTime_postUpperLowerHitTime (hW : Adapted ℱ W)
       | top => rw [hup] at hle; exact False.elim (WithTop.not_top_le_coe t hle)
       | coe s =>
         rw [hup] at hle
-        obtain ⟨u, hu, hu_mem⟩ := (isClosed_Ici.hittingAfter_le_iff (hcont ω).neg).mp hle
+        dsimp only at hle
+        obtain ⟨u, hu, hu_mem⟩ :=
+          (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+            (X := fun t ω ↦ -W t ω) (hcont ω).neg.isRightContinuous).mp hle
         have hup_le : upperHitTime W x b ω ≤ (s : WithTop ℝ≥0) := hup ▸ le_rfl
         rw [upperHitTime_def] at hup_le
-        obtain ⟨r, hr, hr_mem⟩ := (isClosed_Ici.hittingAfter_le_iff (hcont ω)).mp hup_le
+        obtain ⟨r, hr, hr_mem⟩ :=
+          (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+            (hcont ω).isRightContinuous).mp hup_le
         exact ⟨⟨(r, u), hr.2.trans hu.1, hu.2⟩, hr_mem, hu_mem⟩
     · rintro ⟨⟨⟨r, u⟩, hru, hut⟩, hr_mem, hu_mem⟩
       have hup_le : upperHitTime W x b ω ≤ (r : WithTop ℝ≥0) := by
         rw [upperHitTime_def]
-        exact hittingAfter_le_of_mem (zero_le : (0 : ℝ≥0) ≤ r) hr_mem
+        exact Function.hittingAfter_le_of_mem (zero_le : (0 : ℝ≥0) ≤ r) hr_mem
       rw [postUpperLowerHitTime_def]
       cases hup : upperHitTime W x b ω with
       | top =>
@@ -402,23 +416,25 @@ theorem isStoppingTime_postUpperLowerHitTime (hW : Adapted ℱ W)
       | coe s =>
         rw [hup] at hup_le
         have hsu : s ≤ u := (WithTop.coe_le_coe.mp hup_le).trans hru
-        exact (hittingAfter_le_of_mem hsu hu_mem).trans (WithTop.coe_le_coe.mpr hut)
+        exact (Function.hittingAfter_le_of_mem hsu hu_mem).trans (WithTop.coe_le_coe.mpr hut)
   rw [hiff_K]
   constructor
   · rintro ⟨p, hp1, hp2⟩
     refine le_antisymm ((iInf_le (fun q : K ↦ g q ω) p).trans_eq ?_) bot_le
     dsimp only [g]
-    have h1 : ENNReal.ofReal (b - x - W p.1.1 ω) = 0 := ENNReal.ofReal_eq_zero.mpr (by linarith)
-    have h2 : ENNReal.ofReal (x - a' + W p.1.2 ω) = 0 := ENNReal.ofReal_eq_zero.mpr (by linarith)
+    have h1 : ENNReal.ofReal (b - x - W p.val.1 ω) = 0 :=
+      ENNReal.ofReal_eq_zero.mpr (by linarith)
+    have h2 : ENNReal.ofReal (x - a' + W p.val.2 ω) = 0 :=
+      ENNReal.ofReal_eq_zero.mpr (by linarith)
     rw [h1, h2, max_self]
   · intro hz
     obtain ⟨p, _, hp_min⟩ := isCompact_univ.exists_isMinOn
       (Set.univ_nonempty : (Set.univ : Set K).Nonempty) (hg_cont ω).continuousOn
     have hgp : g p ω = 0 :=
       le_antisymm ((le_iInf fun q ↦ hp_min (mem_univ q)).trans_eq hz) bot_le
-    have h1 : ENNReal.ofReal (b - x - W p.1.1 ω) = 0 :=
+    have h1 : ENNReal.ofReal (b - x - W p.val.1 ω) = 0 :=
       le_antisymm ((le_max_left _ _).trans_eq hgp) bot_le
-    have h2 : ENNReal.ofReal (x - a' + W p.1.2 ω) = 0 :=
+    have h2 : ENNReal.ofReal (x - a' + W p.val.2 ω) = 0 :=
       le_antisymm ((le_max_right _ _).trans_eq hgp) bot_le
     exact ⟨p, by linarith [ENNReal.ofReal_eq_zero.mp h1],
       by linarith [ENNReal.ofReal_eq_zero.mp h2]⟩
@@ -653,8 +669,8 @@ theorem ae_postUpperLowerHitTime_lt_top (hW : IsFilteredPreBrownianReal ℱ W P)
       have hus : u ∈ Icc (0 : ℝ≥0) s := ⟨zero_le, le_of_not_ge hlt⟩
       have hle : -W u ω ≤ -W t0 ω := ht0_max hus
       linarith
-    have hhit : hittingAfter (fun t ω' ↦ -W t ω') (Ici (x - a')) s ω ≤ (u : WithTop ℝ≥0) :=
-      hittingAfter_le_of_mem hsu (show x - a' ≤ -W u ω by linarith)
+    have hhit : Function.hittingAfter (fun t ↦ -W t ω) (Ici (x - a')) s ≤ (u : WithTop ℝ≥0) :=
+      Function.hittingAfter_le_of_mem hsu (show x - a' ≤ -W u ω by linarith)
     exact hhit.trans_lt (WithTop.coe_lt_top u)
 
 /-- One-sided upper Laplace transform (un-indicated, using a.s. finiteness):
@@ -702,13 +718,14 @@ theorem upperHitTime_linear_witness :
       upperHitTime (fun (t : ℝ≥0) (b : Bool) ↦ if b then (t : ℝ) else 0) 0 2 false = ⊤ := by
   constructor
   · rw [upperHitTime_def]
-    refine le_antisymm (hittingAfter_le_of_mem (zero_le : (0 : ℝ≥0) ≤ 2) (by norm_num)) ?_
+    refine le_antisymm
+      (Function.hittingAfter_le_of_mem (zero_le : (0 : ℝ≥0) ≤ 2) (by norm_num)) ?_
     rw [hittingAfter_eq_iInf]
     refine le_iInf fun t ↦ le_iInf fun ht ↦ ?_
     exact WithTop.coe_le_coe.mpr (by
       have h : (2 : ℝ) ≤ (t : ℝ) := by simpa using ht.2
       exact_mod_cast h)
-  · rw [upperHitTime_def, hittingAfter_eq_top_iff]
+  · rw [upperHitTime_def, Function.hittingAfter_eq_top_iff]
     intro t _ ht
     simp at ht
     linarith
@@ -724,7 +741,8 @@ theorem postUpperLowerHitTime_tent_witness :
   let W : ℝ≥0 → Bool → ℝ := fun t b ↦ if b then 1 - |(t : ℝ) - 1| else 0
   have hup_t : upperHitTime W 0 1 true = ((1 : ℝ≥0) : WithTop ℝ≥0) := by
     rw [upperHitTime_def]
-    refine le_antisymm (hittingAfter_le_of_mem (zero_le : (0 : ℝ≥0) ≤ 1) (by simp [W])) ?_
+    refine le_antisymm
+      (Function.hittingAfter_le_of_mem (zero_le : (0 : ℝ≥0) ≤ 1) (by simp [W])) ?_
     rw [hittingAfter_eq_iInf]
     refine le_iInf fun t ↦ le_iInf fun ht ↦ ?_
     have h1 : 1 ≤ 1 - |(t : ℝ) - 1| := by simpa [W] using ht.2
@@ -732,15 +750,15 @@ theorem postUpperLowerHitTime_tent_witness :
     have h3 : (t : ℝ) = 1 := sub_eq_zero.mp (abs_eq_zero.mp h2)
     exact WithTop.coe_le_coe.mpr (by exact_mod_cast h3.ge)
   have hup_f : upperHitTime W 0 1 false = ⊤ := by
-    rw [upperHitTime_def, hittingAfter_eq_top_iff]
+    rw [upperHitTime_def, Function.hittingAfter_eq_top_iff]
     intro t _ ht; simp [W] at ht; linarith
   constructor
   · change postUpperLowerHitTime W 0 1 0 true = ((2 : ℝ≥0) : WithTop ℝ≥0)
     rw [postUpperLowerHitTime_def, hup_t]
     dsimp only
-    refine le_antisymm (hittingAfter_le_of_mem (by norm_num : (1 : ℝ≥0) ≤ 2) (by
+    refine le_antisymm (Function.hittingAfter_le_of_mem (by norm_num : (1 : ℝ≥0) ≤ 2) (by
       simp [W]; norm_num)) ?_
-    rw [hittingAfter_eq_iInf]
+    rw [hittingAfter_eq_iInf (X := fun t b ↦ -W t b)]
     refine le_iInf fun t ↦ le_iInf fun ht ↦ ?_
     have h1 : (0 : ℝ) ≤ -(1 - |(t : ℝ) - 1|) := by simpa [W] using ht.2
     have hge : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht.1

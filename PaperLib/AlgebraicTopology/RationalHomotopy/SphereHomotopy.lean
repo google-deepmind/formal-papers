@@ -318,7 +318,7 @@ theorem homotopicalPoincarePoly_circle : homotopicalPoincarePoly Circle = Polyno
   ext n
   rw [coeff_homotopicalPoincarePoly hasFiniteRationalHomotopy_circle, homotopicalBettiNumber_circle,
     Polynomial.coeff_X]
-  by_cases h : n = 1 <;> simp [h, eq_comm]
+  by_cases h : n = 1 <;> simp [h]
 
 /-- The total rational Betti number of `Circle` is $2$. -/
 @[simp]

@@ -25,6 +25,11 @@ families, **Ismail's Theorem 20.1.3** (`Polynomial.ismail_secondOrder_characteri
   `Polynomial.isAskeyWilsonFamily_chebyshevU`,
   `Polynomial.isAskeyWilsonFamily_continuousQHermite`,
   `Polynomial.isAskeyWilsonFamily_qInvHermite`, `Polynomial.isAskeyWilsonFamily_alSalamChihara`.
+
+## References
+
+* K. Castillo, D. Mbouna, *Proof of two conjectures on Askey-Wilson polynomials*,
+  arXiv:2202.02637 (2022) (source licensed under CC0 1.0).
 -/
 
 open PaperLib.Polynomial
@@ -170,12 +175,12 @@ public theorem isAskeyWilsonFamily_algebraicClosure {r : K} (hr0 : r ≠ 0)
         rw [← hEq, aw_ofRoots_eq]; dsimp only; linear_combination B.a0 * h), fun n ↦ ?_⟩
       obtain ⟨cn, hcn0, hPn⟩ := hPB n
       have h_aw := awEigenPoly_eq_monicAWPoly hρ0 hρ_pow hx0 (fun m ↦ hEq.symm ▸ hB m) n
-      have hden : (2 : L) ^ n * QAnalogue.qPochhammer (x * y * z * w * (ρ ^ 2) ^ (n - 1))
+      have hden : (2 : L) ^ n * TauCeti.qPochhammer (x * y * z * w * (ρ ^ 2) ^ (n - 1))
           (ρ ^ 2) n ≠ 0 := mul_ne_zero (pow_ne_zero n two_ne_zero) (by
-        rw [QAnalogue.qPochhammer_def, Finset.prod_ne_zero_iff]; intro j _; rw [sub_ne_zero]
+        rw [TauCeti.qPochhammer_def, Finset.prod_ne_zero_iff]; intro j _; rw [sub_ne_zero]
         intro h; apply hB (n - 1 + j); rw [← hEq, aw_ofRoots_eq, pow_add]; dsimp only
         linear_combination (norm := ring) B.a0 * h)
-      rw [hEq] at h_aw; exact ⟨cn * ((2 : L) ^ n * QAnalogue.qPochhammer (x * y * z * w *
+      rw [hEq] at h_aw; exact ⟨cn * ((2 : L) ^ n * TauCeti.qPochhammer (x * y * z * w *
         (ρ ^ 2) ^ (n - 1)) (ρ ^ 2) n)⁻¹, mul_ne_zero hcn0 (inv_ne_zero hden),
         by rw [hPn, h_aw, monicAWPoly_def, ← mul_assoc, ← map_mul]⟩
     by_cases ha : a ≠ 0; · exact h_perm a b c d ha hB_eq.symm
@@ -268,8 +273,8 @@ public theorem secondOrderEq_parameters_of_solutions {r : K} (hr0 : r ≠ 0)
     have hm := congrArg natDegree hf_eq; rw [natDegree_mul_C hD2_nz] at hm; omega
   let A : AWQuintic K := (awDiffOpQuinticEquiv r hr0 hr2).symm ⟨(f, g), hf_deg, hg_deg⟩
   have hFG := (awDiffOpQuinticEquiv r hr0 hr2).apply_symm_apply ⟨(f, g), hf_deg, hg_deg⟩
-  have hfA : f = awDiffOpPolyF r A := (congrArg (fun x ↦ x.1.1) hFG).symm
-  have hgA : g = awDiffOpPolyG r A := (congrArg (fun x ↦ x.1.2) hFG).symm
+  have hfA : f = awDiffOpPolyF r A := (congrArg (fun x ↦ x.val.1) hFG).symm
+  have hgA : g = awDiffOpPolyG r A := (congrArg (fun x ↦ x.val.2) hFG).symm
   have hP_c : ∀ k, (P k).coeff k = (P k).leadingCoeff := fun k ↦ by rw [leadingCoeff, (hdeg k).1]
   have hA04 : A.a0 ≠ 0 ∨ A.a4 ≠ 0 := by
     by_contra hboth; push Not at hboth; rcases hboth with ⟨ha0, ha4⟩

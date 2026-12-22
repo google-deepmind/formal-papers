@@ -68,6 +68,12 @@ convolutions with $|x|$:
   `MeasureTheory.cmAbsSmooth_triweightKernel_eq`, `MeasureTheory.cmAbsSmooth_biweightKernel_eq`,
   `MeasureTheory.cmAbsSmooth_epanechnikovKernel_eq`, `MeasureTheory.cmAbsSmooth_gaussianPDFReal_eq`,
   `MeasureTheory.cmAbsSmooth_logisticPDFReal_eq`, `MeasureTheory.cmAbsSmooth_algebraicKernel_eq`.
+
+## References
+
+* Jan Harold Alcantara, Chieu Thanh Nguyen, Takayuki Okuno, Akiko Takeda, Jein-Shan Chen,
+  *Unified Smoothing Approach for Best Hyperparameter Selection Problem Using a Bilevel
+  Optimization Strategy*, arXiv:2110.12630 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -946,7 +952,7 @@ private lemma tanh_half_eq_one_sub_exp_div (S : ℝ) :
   have hexp1 : Real.exp (S / 2) = (Real.exp (-(S / 2)))⁻¹ := by
     rw [← Real.exp_neg, neg_neg]
   have hexp2 : Real.exp (-S) = Real.exp (-(S / 2)) ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   rw [hexp1, hexp2]
   field_simp [(Real.exp_pos (-(S / 2))).ne']

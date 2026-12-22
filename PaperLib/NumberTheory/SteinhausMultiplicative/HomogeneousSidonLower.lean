@@ -26,6 +26,12 @@ prime-counting bounds shared with `SteinhausMultiplicative.HomogeneousSidon`.
   `SteinhausMultiplicative.truncExpVec_prodNthPrimePow`
 - `SteinhausMultiplicative.exists_dyadic_primeCounting_upper`
 - `SteinhausMultiplicative.homogeneous_sidon_lower_ge_two`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,33 +46,33 @@ namespace SteinhausMultiplicative
 /-- Integer reconstructed from a finite non-negative exponent vector over the first `r` primes:
 $\prod_{j=0}^{r-1} p_j^{|\alpha_j|}$. -/
 def prodNthPrimePow {r : ℕ} (α : Fin r → ℤ) : ℕ :=
-  ∏ j : Fin r, nthPrime j.1 ^ (α j).natAbs
+  ∏ j : Fin r, nthPrime j.val ^ (α j).natAbs
 
 /-- Definitional expansion of `prodNthPrimePow`. -/
 lemma prodNthPrimePow_def {r : ℕ} (α : Fin r → ℤ) :
-    prodNthPrimePow α = ∏ j : Fin r, nthPrime j.1 ^ (α j).natAbs := by
+    prodNthPrimePow α = ∏ j : Fin r, nthPrime j.val ^ (α j).natAbs := by
   unfold prodNthPrimePow; rfl
 
 /-- Every reconstructed integer `prodNthPrimePow α` is at least `1`. -/
 lemma prodNthPrimePow_pos {r : ℕ} (α : Fin r → ℤ) : 1 ≤ prodNthPrimePow α :=
-  Finset.one_le_prod fun j _ ↦ Nat.one_le_pow _ _ (Nat.one_le_of_lt (two_le_nthPrime j.1))
+  Finset.one_le_prod fun j _ ↦ Nat.one_le_pow _ _ (Nat.one_le_of_lt (two_le_nthPrime j.val))
 
 private lemma finsupp_sum_apply {ι : Type*} (s : Finset ι) (f : ι → ℕ →₀ ℤ) (k : ℕ) :
     (∑ i ∈ s, f i) k = ∑ i ∈ s, f i k := by
   classical
   induction s using Finset.cons_induction with
   | empty => simp
-  | cons a t _ ih => rw [Finset.sum_cons, Finsupp.add_apply, ih, Finset.sum_cons]
+  | cons a t _ ih => rw [Finset.sum_cons, add_apply, ih, Finset.sum_cons]
 
 private lemma primeExpFinsupp_finset_prod {r : ℕ} (s : Finset (Fin r)) (e : Fin r → ℕ) :
-    primeExpFinsupp (∏ j ∈ s, nthPrime j.1 ^ e j) =
-      ∑ j ∈ s, e j • Finsupp.single j.1 (1 : ℤ) := by
+    primeExpFinsupp (∏ j ∈ s, nthPrime j.val ^ e j) =
+      ∑ j ∈ s, e j • Finsupp.single j.val (1 : ℤ) := by
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a t _ ih =>
-    have ha_ne : nthPrime a.1 ^ e a ≠ 0 := pow_ne_zero _ (prime_nthPrime a.1).ne_zero
-    have ht_ne : (∏ j ∈ t, nthPrime j.1 ^ e j) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (prime_nthPrime j.1).ne_zero
+    have ha_ne : nthPrime a.val ^ e a ≠ 0 := pow_ne_zero _ (prime_nthPrime a.val).ne_zero
+    have ht_ne : (∏ j ∈ t, nthPrime j.val ^ e j) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (prime_nthPrime j.val).ne_zero
     rw [Finset.prod_cons, primeExpFinsupp_mul ha_ne ht_ne, primeExpFinsupp_pow,
       primeExpFinsupp_prime, ih, Finset.sum_cons]
 
@@ -77,26 +83,26 @@ private lemma primeExpFinsupp_prodNthPrimePow {r : ℕ} {α : Fin r → ℤ} (h�
   split_ifs with hk
   · rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp [Int.natAbs_of_nonneg (hα ⟨k, hk⟩)]
-    · intro j _ hj; simp [show j.1 ≠ k from fun h ↦ hj (Fin.ext h)]
+    · intro j _ hj; simp [show j.val ≠ k from fun h ↦ hj (Fin.ext h)]
     · intro hnot; exact absurd (Finset.mem_univ _) hnot
-  · exact Finset.sum_eq_zero fun j _ ↦ by simp [show j.1 ≠ k by omega]
+  · exact Finset.sum_eq_zero fun j _ ↦ by simp [show j.val ≠ k by omega]
 
 /-- Truncating prime exponents of `prodNthPrimePow α` recovers `α` for non-negative `α`. -/
 lemma truncExpVec_prodNthPrimePow {r : ℕ} {α : Fin r → ℤ} (hα : ∀ j, 0 ≤ α j) :
     truncExpVec r (prodNthPrimePow α) = α := by
-  ext j; simp [truncExpVec_apply, primeExpFinsupp_prodNthPrimePow hα j.1, j.2]
+  ext j; simp [truncExpVec_apply, primeExpFinsupp_prodNthPrimePow hα j.val, j.isLt]
 
 private lemma cardFactors_finset_prod {r : ℕ} (s : Finset (Fin r)) (e : Fin r → ℕ) :
-    ArithmeticFunction.cardFactors (∏ j ∈ s, nthPrime j.1 ^ e j) = ∑ j ∈ s, e j := by
+    ArithmeticFunction.cardFactors (∏ j ∈ s, nthPrime j.val ^ e j) = ∑ j ∈ s, e j := by
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a t _ ih =>
-    have ha_ne : nthPrime a.1 ^ e a ≠ 0 := pow_ne_zero _ (prime_nthPrime a.1).ne_zero
-    have ht_ne : (∏ j ∈ t, nthPrime j.1 ^ e j) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (prime_nthPrime j.1).ne_zero
+    have ha_ne : nthPrime a.val ^ e a ≠ 0 := pow_ne_zero _ (prime_nthPrime a.val).ne_zero
+    have ht_ne : (∏ j ∈ t, nthPrime j.val ^ e j) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (prime_nthPrime j.val).ne_zero
     rw [Finset.prod_cons, ArithmeticFunction.cardFactors_mul ha_ne ht_ne,
       ArithmeticFunction.cardFactors_pow,
-      ArithmeticFunction.cardFactors_eq_one_iff_prime.mpr (prime_nthPrime a.1),
+      ArithmeticFunction.cardFactors_eq_one_iff_prime.mpr (prime_nthPrime a.val),
       mul_one, ih, Finset.sum_cons]
 
 /-- Total prime-factor multiplicity $\Omega(n(\alpha))$ equals $\sum_{j=0}^{r-1} |\alpha_j|$. -/
@@ -110,7 +116,7 @@ lemma prodNthPrimePow_truncExpVec {r n : ℕ} (hn : 1 ≤ n)
     (hr : ∀ k ≥ r, primeExpFinsupp n k = 0) :
     prodNthPrimePow (truncExpVec r n) = n := by
   have hnn : ∀ j : Fin r, 0 ≤ truncExpVec r n j := fun j ↦ by
-    rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.1
+    rw [truncExpVec_apply]; exact primeExpFinsupp_nonneg n j.val
   rw [← primeExpFinsupp_eq_iff (prodNthPrimePow_pos _) hn]
   ext k; rw [primeExpFinsupp_prodNthPrimePow hnn k]
   by_cases hk : k < r
@@ -238,11 +244,11 @@ lemma homogeneous_sidon_lower_ge_two {m : ℕ} (hm : 2 ≤ m) :
     rw [mem_omegaShell]
     refine ⟨prodNthPrimePow_pos α, ?_, by rw [cardFactors_prodNthPrimePow, hsum]⟩
     calc (prodNthPrimePow α : ℝ)
-        = ∏ j : Fin r, (nthPrime j.1 : ℝ) ^ (α j).natAbs := by simp [prodNthPrimePow]
+        = ∏ j : Fin r, (nthPrime j.val : ℝ) ^ (α j).natAbs := by simp [prodNthPrimePow]
       _ ≤ ∏ j : Fin r, y ^ (α j).natAbs :=
           Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun j _ ↦ by
-            have hj_y : (nthPrime j.1 : ℝ) ≤ y :=
-              (Nat.cast_le.mpr (nthPrime_le_iff_lt_primeCounting.mpr j.2)).trans
+            have hj_y : (nthPrime j.val : ℝ) ≤ y :=
+              (Nat.cast_le.mpr (nthPrime_le_iff_lt_primeCounting.mpr j.isLt)).trans
                 (Nat.floor_le hy_pos.le)
             exact pow_le_pow_left₀ (by positivity) hj_y _
       _ = y ^ (∑ j : Fin r, (α j).natAbs) := Finset.prod_pow_eq_pow_sum _ _ _

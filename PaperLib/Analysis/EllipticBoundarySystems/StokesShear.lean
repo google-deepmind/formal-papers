@@ -836,8 +836,8 @@ theorem setIntegral_shearGrad_diffQuot {a : E → E} (ha_cont : Continuous a)
     apply WithLp.ofLp_injective 2; ext <;> simp [v, neg_smul]
   have hgrad_neg : (W1p.gradient (-tangDQ τ (-h) w) : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)) =ᵐ[μH]
       fun x => h⁻¹ • (W1p.gradient w (x + (-v)) - W1p.gradient w x) := by
-    have h1 : W1p.gradient (-tangDQ τ (-h) w) = -W1p.gradient (tangDQ τ (-h) w) := by
-      rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply]
+    have h1 : W1p.gradient (-tangDQ τ (-h) w) = -W1p.gradient (tangDQ τ (-h) w) :=
+      map_neg W1p.gradient (tangDQ τ (-h) w)
     rw [h1]
     filter_upwards [Lp.coeFn_neg (W1p.gradient (tangDQ τ (-h) w)),
       W1p.gradient_differenceQuotient_ae le_rfl (WithLp.toLp 2 ((0 : ℝ), τ)) (-h)
@@ -1034,8 +1034,8 @@ theorem setIntegral_shearDiv_diffQuot {ι : Type*} [Fintype ι] (b : Orthonormal
   have hgrad_neg : ∀ z : W1p (volume : Measure (WithLp 2 (ℝ × E))) H 2,
       (W1p.gradient (-tangDQ τ (-h) z) : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)) =ᵐ[μH]
         fun x => h⁻¹ • (W1p.gradient z (x + (-v)) - W1p.gradient z x) := fun z => by
-    have h1 : W1p.gradient (-tangDQ τ (-h) z) = -W1p.gradient (tangDQ τ (-h) z) := by
-      rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply]
+    have h1 : W1p.gradient (-tangDQ τ (-h) z) = -W1p.gradient (tangDQ τ (-h) z) :=
+      map_neg W1p.gradient (tangDQ τ (-h) z)
     rw [h1]
     filter_upwards [Lp.coeFn_neg (W1p.gradient (tangDQ τ (-h) z)),
       W1p.gradient_differenceQuotient_ae le_rfl (WithLp.toLp 2 ((0 : ℝ), τ)) (-h)

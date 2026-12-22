@@ -100,6 +100,8 @@ Chapter 7). All results are proved unconditionally under standard Lean axioms (`
   Springer-Verlag, New York, 1998, `doi:10.1007/b98956`.
 - V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin, 2007,
   `doi:10.1007/978-3-540-34514-5`, `ISBN 978-3-540-34513-8`.
+* Erhan Bayraktar, Ali D. Kara, *Infinite Horizon Average Cost Optimality Criteria for
+  Mean-Field Control*, arXiv:2309.11744 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +211,7 @@ theorem isLowerSemianalytic_iff_rat {f : X → ℝ} :
     · rintro ⟨q, hqa, hfxq⟩
       exact hfxq.trans hqa
   rw [hlt]
-  exact AnalyticSet.iUnion fun q ↦ h q.1
+  exact AnalyticSet.iUnion fun q ↦ h q.val
 
 end Definition
 
@@ -716,7 +718,7 @@ private lemma measurable_kernel_closure_prefix
       closure (g '' {β | ∀ k < n, β k ≤ N k}) = K (fun i : Fin n ↦ N i) := fun N ↦ by
     congr 2
     ext β
-    exact ⟨fun h i ↦ h i.1 i.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩
+    exact ⟨fun h i ↦ h i.val i.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩
   intro s hs
   have hpre : (fun p : Y × (ℕ → ℕ) ↦
       κ p.1 (closure (g '' {β | ∀ k < n, β k ≤ p.2 k}))) ⁻¹' s =

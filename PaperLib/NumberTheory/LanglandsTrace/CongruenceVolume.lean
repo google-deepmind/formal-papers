@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.LanglandsTrace.CongruenceBottomRow
 import Mathlib.Data.Nat.Totient
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Congruence Projective Index Ratio and Hyperbolic One-Cusp Signature
@@ -107,13 +108,13 @@ private lemma index_gamma0Sub_in_group {N h Q : ℕ} {Γ : Subgroup (GL (Fin 2) 
     (gamma0Sub N).relIndex Γ = ∑ g ∈ N.divisors, (Nat.gcd g (N / g)).totient := by
   have hN_pos : 0 < N := by rw [hN]; positivity
   have : NeZero N := ⟨hN_pos.ne'⟩
-  have hchoose (g : Γ) : ∃ γ : SL(2, ℤ), mapGL ℝ γ • (∞ : OnePoint ℝ) = g.1⁻¹ • ∞ := by
-    have hcusp : IsCusp (g.1⁻¹ • (∞ : OnePoint ℝ)) 𝒮ℒ :=
-      isCusp_SL2Z_of_mem_normSL hh hh24 hQ hQsq (hN ▸ le_normSL hΓ hcong (Γ.inv_mem g.2))
+  have hchoose (g : Γ) : ∃ γ : SL(2, ℤ), mapGL ℝ γ • (∞ : OnePoint ℝ) = g.val⁻¹ • ∞ := by
+    have hcusp : IsCusp (g.val⁻¹ • (∞ : OnePoint ℝ)) 𝒮ℒ :=
+      isCusp_SL2Z_of_mem_normSL hh hh24 hQ hQsq (hN ▸ le_normSL hΓ hcong (Γ.inv_mem g.property))
     obtain ⟨γ, hγ⟩ := isCusp_SL2Z_iff'.mp hcusp
     exact ⟨γ, hγ.symm⟩
   let pick : Γ → SL(2, ℤ) := fun g ↦ (hchoose g).choose
-  have hpick (g : Γ) : mapGL ℝ (pick g) • (∞ : OnePoint ℝ) = g.1⁻¹ • ∞ := (hchoose g).choose_spec
+  have hpick (g : Γ) : mapGL ℝ (pick g) • (∞ : OnePoint ℝ) = g.val⁻¹ • ∞ := (hchoose g).choose_spec
   let H : Subgroup Γ := (gamma0Sub N).subgroupOf Γ
   have hlabel_iff (g₁ g₂ : Γ) :
       TauCeti.gamma0CuspLabel N (pick g₁) = TauCeti.gamma0CuspLabel N (pick g₂) ↔
@@ -130,43 +131,44 @@ private lemma index_gamma0Sub_in_group {N h Q : ℕ} {Γ : Subgroup (GL (Fin 2) 
       have hfix : mapGL ℝ ((pick g₁)⁻¹ * m * pick g₂) • (∞ : OnePoint ℝ) = ∞ :=
         smul_infty_eq_self_iff.mpr hw10
       rw [map_mul, map_mul, map_inv, mul_smul, mul_smul, hpick g₂] at hfix
-      have hsmul : (g₁.1 * mapGL ℝ m * g₂.1⁻¹) • (∞ : OnePoint ℝ) = ∞ := by
+      have hsmul : (g₁.val * mapGL ℝ m * g₂.val⁻¹) • (∞ : OnePoint ℝ) = ∞ := by
         have h1 : mapGL ℝ (pick g₁) •
-            ((mapGL ℝ (pick g₁))⁻¹ • (mapGL ℝ m • (g₂.1⁻¹ • ∞))) =
+            ((mapGL ℝ (pick g₁))⁻¹ • (mapGL ℝ m • (g₂.val⁻¹ • ∞))) =
             mapGL ℝ (pick g₁) • ∞ := congrArg (mapGL ℝ (pick g₁) • ·) hfix
         rw [smul_inv_smul, hpick g₁] at h1
         rw [mul_smul, mul_smul, h1, smul_inv_smul]
       have hm_mem : mapGL ℝ m ∈ gamma0Sub N := Subgroup.mem_map.mpr ⟨m, hm, rfl⟩
-      have hu_mem : g₁.1 * mapGL ℝ m * g₂.1⁻¹ ∈ Γ :=
-        Γ.mul_mem (Γ.mul_mem g₁.2 (hcong.gamma0_le hm_mem)) (Γ.inv_mem g₂.2)
-      have hu0 : g₁.1 * mapGL ℝ m * g₂.1⁻¹ ∈ gamma0Sub N :=
+      have hu_mem : g₁.val * mapGL ℝ m * g₂.val⁻¹ ∈ Γ :=
+        Γ.mul_mem (Γ.mul_mem g₁.property (hcong.gamma0_le hm_mem)) (Γ.inv_mem g₂.property)
+      have hu0 : g₁.val * mapGL ℝ m * g₂.val⁻¹ ∈ gamma0Sub N :=
         stab_infty_le_gamma0Sub hΓ hcong hh hh24 hQ hQsq hN hu_mem
           (smul_infty_eq_self_iff.mp hsmul)
-      have hconj : g₁.1⁻¹ * (g₁.1 * mapGL ℝ m * g₂.1⁻¹) * g₁.1 ∈ gamma0Sub N := by
-        have hnorm := Subgroup.mem_normalizer_iff.mp (hcong.le_normalizer (Γ.inv_mem g₁.2))
-          (g₁.1 * mapGL ℝ m * g₂.1⁻¹)
+      have hconj : g₁.val⁻¹ * (g₁.val * mapGL ℝ m * g₂.val⁻¹) * g₁.val ∈ gamma0Sub N := by
+        have hnorm := Subgroup.mem_normalizer_iff.mp (hcong.le_normalizer (Γ.inv_mem g₁.property))
+          (g₁.val * mapGL ℝ m * g₂.val⁻¹)
         simpa [inv_inv] using hnorm.mp hu0
-      have hsimp : g₁.1⁻¹ * (g₁.1 * mapGL ℝ m * g₂.1⁻¹) * g₁.1 = mapGL ℝ m * (g₂.1⁻¹ * g₁.1) := by
+      have hsimp : g₁.val⁻¹ * (g₁.val * mapGL ℝ m * g₂.val⁻¹) * g₁.val =
+          mapGL ℝ m * (g₂.val⁻¹ * g₁.val) := by
         group
       rw [hsimp] at hconj
-      have h21 : g₂.1⁻¹ * g₁.1 ∈ gamma0Sub N := by
+      have h21 : g₂.val⁻¹ * g₁.val ∈ gamma0Sub N := by
         have := Subgroup.mul_mem _ (Subgroup.inv_mem _ hm_mem) hconj
         simpa [mul_assoc] using this
-      have h12 : g₁.1⁻¹ * g₂.1 ∈ gamma0Sub N := by
+      have h12 : g₁.val⁻¹ * g₂.val ∈ gamma0Sub N := by
         have := Subgroup.inv_mem _ h21
         simpa [_root_.mul_inv_rev] using this
       exact h12
     · intro hmem
-      have h12 : g₁.1⁻¹ * g₂.1 ∈ gamma0Sub N := hmem
+      have h12 : g₁.val⁻¹ * g₂.val ∈ gamma0Sub N := hmem
       obtain ⟨m, hm, hm_eq⟩ := Subgroup.mem_map.mp h12
       refine ⟨m, hm, ?_⟩
       have hfix : mapGL ℝ ((pick g₁)⁻¹ * m * pick g₂) • (∞ : OnePoint ℝ) = ∞ := by
         calc mapGL ℝ ((pick g₁)⁻¹ * m * pick g₂) • (∞ : OnePoint ℝ)
             = (mapGL ℝ (pick g₁))⁻¹ • (mapGL ℝ m • (mapGL ℝ (pick g₂) • ∞)) := by
               rw [map_mul, map_mul, map_inv, mul_smul, mul_smul]
-          _ = (mapGL ℝ (pick g₁))⁻¹ • ((g₁.1⁻¹ * g₂.1) • (g₂.1⁻¹ • ∞)) := by
+          _ = (mapGL ℝ (pick g₁))⁻¹ • ((g₁.val⁻¹ * g₂.val) • (g₂.val⁻¹ • ∞)) := by
               rw [hpick g₂, hm_eq]
-          _ = (mapGL ℝ (pick g₁))⁻¹ • (g₁.1⁻¹ • ∞) := by
+          _ = (mapGL ℝ (pick g₁))⁻¹ • (g₁.val⁻¹ • ∞) := by
               congr 1; rw [← mul_smul, mul_assoc, mul_inv_cancel, mul_one]
           _ = (mapGL ℝ (pick g₁))⁻¹ • (mapGL ℝ (pick g₁) • ∞) := by rw [← hpick g₁]
           _ = ∞ := inv_smul_smul _ _
@@ -212,7 +214,7 @@ private lemma index_gamma0Sub_in_group {N h Q : ℕ} {Γ : Subgroup (GL (Fin 2) 
     ← Finset.sum_coe_sort N.divisors]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   have : NeZero (Nat.gcd g (N / g)) :=
-    ⟨Nat.gcd_ne_zero_left (Nat.ne_of_gt (Nat.pos_of_mem_divisors g.2))⟩
+    ⟨Nat.gcd_ne_zero_left (Nat.ne_of_gt (Nat.pos_of_mem_divisors g.property))⟩
   rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
 
 private def cuspCountFn (n : ℕ) : ℕ :=
@@ -476,8 +478,8 @@ theorem index_ratio_congruence_oneCusp {N h Q : ℕ} {Γ : Subgroup (GL (Fin 2) 
     rfl
   rw [hnum, hden, ← Finset.prod_div_distrib]
   have hN_fac (p : ℕ) : N.factorization p = 2 * h.factorization p + Q.factorization p := by
-    rw [hN, Nat.factorization_mul (pow_ne_zero 2 hh.ne') hQ.ne', Finsupp.add_apply,
-      Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [hN, Nat.factorization_mul (pow_ne_zero 2 hh.ne') hQ.ne', add_apply,
+      Nat.factorization_pow, smul_apply, smul_eq_mul]
   have hN_pf_eq : N.primeFactors = h.primeFactors ∪ Q.primeFactors := by
     rw [hN, Nat.primeFactors_mul (pow_ne_zero 2 hh.ne') hQ.ne',
       Nat.primeFactors_pow h (by norm_num : 2 ≠ 0)]

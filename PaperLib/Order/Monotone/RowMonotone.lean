@@ -62,6 +62,11 @@ row-monotone submatrix theorem and its lexicographic hypercube sharpness constru
 - `Matrix.rowMonotoneWitnessPos`, `Matrix.rowMonotoneWitnessNeg`,
   `Matrix.exists_nontrivial_isRowMonotone`, `Matrix.exists_nontrivial_not_isRowMonotone`: concrete
   `2 × 4` separation witnesses.
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

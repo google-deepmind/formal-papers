@@ -55,6 +55,8 @@ difference-of-submodular (DS) structure of subset mutual information
   Control **39** (1978), 55–72, `doi:10.1016/s0019-9958(78)91063-x`.
 - S. Fujishige, *Submodular Functions and Optimization*, 2nd ed., Elsevier, 2005,
   `doi:10.1016/s0167-5060(05)x8001-3`.
+* Marwa El Halabi, George Orfanides, Tim Hoheisel, *Difference of Submodular Minimization via DC
+  Programming*, arXiv:2305.11046 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,12 +136,12 @@ private lemma condEntropyReal_of_unique_left {X Y : Type*} [Unique X] [Fintype X
 private lemma measurable_finset_restrict₂' {I : Type*} {X : I → Type*}
     [∀ i, MeasurableSpace (X i)] {S T : Finset I} (hST : S ⊆ T) :
     Measurable (Finset.restrict₂ (π := X) hST) :=
-  measurable_pi_iff.mpr fun (i : ↥S) ↦ measurable_pi_apply (⟨i.1, hST i.2⟩ : ↥T)
+  measurable_pi_iff.mpr fun (i : ↥S) ↦ measurable_pi_apply (⟨i.val, hST i.property⟩ : ↥T)
 
 private def singletonPiEquiv {I : Type*} {X : I → Type*} [∀ i, MeasurableSpace (X i)] (i : I) :
-    (∀ j : ↥({i} : Finset I), X j.1) ≃ᵐ X i where
+    (∀ j : ↥({i} : Finset I), X j.val) ≃ᵐ X i where
   toFun f := f ⟨i, Finset.mem_singleton_self i⟩
-  invFun x j := cast (congrArg X (Finset.mem_singleton.mp j.2).symm) x
+  invFun x j := cast (congrArg X (Finset.mem_singleton.mp j.property).symm) x
   left_inv f := by
     ext ⟨j, hj⟩
     obtain rfl := Finset.mem_singleton.mp hj
@@ -157,10 +159,10 @@ private lemma subsetEntropyRVReal_singleton_priv {Ω I : Type*} [MeasurableSpace
     subsetEntropyRVReal U P {i} = shannonEntropyRVReal (U i) P := by
   classical
   rw [subsetEntropyRVReal_eq_shannonEntropyRVReal]
-  have hUi : ∀ j : ↥({i} : Finset I), AEMeasurable (U j.1) P := fun j ↦ by
-    rw [Finset.mem_singleton.mp j.2]
+  have hUi : ∀ j : ↥({i} : Finset I), AEMeasurable (U j.val) P := fun j ↦ by
+    rw [Finset.mem_singleton.mp j.property]
     exact hU
-  have hcomp : ((singletonPiEquiv (X := X) i) ∘ fun ω (j : ↥({i} : Finset I)) ↦ U j.1 ω) = U i :=
+  have hcomp : ((singletonPiEquiv (X := X) i) ∘ fun ω (j : ↥({i} : Finset I)) ↦ U j.val ω) = U i :=
     rfl
   have heq := shannonEntropyRVReal_comp_equiv (singletonPiEquiv (X := X) i)
     (AEMeasurable.of_eval hUi)
@@ -240,10 +242,10 @@ lemma aemeasurable_condAugRV {Ω I : Type*} [MeasurableSpace Ω] {Y : Type u₂}
 
 private def condAugEquiv {I : Type*} [DecidableEq I] (X : I → Type u₁) (Y : Type u₂)
     [∀ i, MeasurableSpace (X i)] [MeasurableSpace Y] (S : Finset I) :
-    (∀ j : ↥(insert (none : Option I) (S.image some)), condAugSpace X Y j.1) ≃ᵐ
-      (∀ i : ↥S, X i.1) × Y where
+    (∀ j : ↥(insert (none : Option I) (S.image some)), condAugSpace X Y j.val) ≃ᵐ
+      (∀ i : ↥S, X i.val) × Y where
   toFun f :=
-    (fun i ↦ (f ⟨some i.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ i.2)⟩).down,
+    (fun i ↦ (f ⟨some i.val, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ i.property)⟩).down,
      (f ⟨none, Finset.mem_insert_self _ _⟩).down)
   invFun p j :=
     match j with
@@ -266,7 +268,7 @@ private def condAugEquiv {I : Type*} [DecidableEq I] (X : I → Type u₁) (Y : 
   measurable_toFun := by
     refine Measurable.prodMk (measurable_pi_iff.mpr fun i ↦ ?_) ?_
     · exact measurable_down.comp (measurable_pi_apply
-        (⟨some i.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ i.2)⟩ :
+        (⟨some i.val, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ i.property)⟩ :
           ↥(insert (none : Option I) (S.image some))))
     · exact measurable_down.comp (measurable_pi_apply
         (⟨none, Finset.mem_insert_self _ _⟩ : ↥(insert (none : Option I) (S.image some))))
@@ -288,21 +290,21 @@ variable {Ω I Y : Type*} [MeasurableSpace Ω] {X : I → Type*}
 coordinate tuple `(fun ω (i : S) ↦ U i.1 ω)` given `C` under `P`. -/
 @[expose] def subsetCondEntropyRVReal (U : ∀ i : I, Ω → X i) (C : Ω → Y) (P : Measure Ω)
     (S : Finset I) : ℝ := by
-  classical exact condEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) C P
+  classical exact condEntropyRVReal (fun ω (i : S) ↦ U i.val ω) C P
 
 /-- Definitional unfolding of `subsetCondEntropyRVReal`. -/
 lemma subsetCondEntropyRVReal_def (U : ∀ i : I, Ω → X i) (C : Ω → Y) (P : Measure Ω)
     (S : Finset I) :
     subsetCondEntropyRVReal U C P S =
-      by classical exact condEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) C P := rfl
+      by classical exact condEntropyRVReal (fun ω (i : S) ↦ U i.val ω) C P := rfl
 
 /-- When `[DecidableEq I]` is in scope, `subsetCondEntropyRVReal U C P S` equals
 `condEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) C P`. -/
 theorem subsetCondEntropyRVReal_eq_condEntropyRVReal [DecidableEq I] (U : ∀ i : I, Ω → X i)
     (C : Ω → Y) (P : Measure Ω) (S : Finset I) :
-    subsetCondEntropyRVReal U C P S = condEntropyRVReal (fun ω (i : S) ↦ U i.1 ω) C P := by
+    subsetCondEntropyRVReal U C P S = condEntropyRVReal (fun ω (i : S) ↦ U i.val ω) C P := by
   rw [subsetCondEntropyRVReal_def]
-  exact condEntropyRVReal_fintype_congr _ _ (fun ω (i : S) ↦ U i.1 ω) C P
+  exact condEntropyRVReal_fintype_congr _ _ (fun ω (i : S) ↦ U i.val ω) C P
 
 /-- Conditional subset Shannon entropy under the zero measure vanishes. -/
 @[simp, grind =] theorem subsetCondEntropyRVReal_zero (U : ∀ i : I, Ω → X i) (C : Ω → Y)
@@ -338,10 +340,10 @@ theorem subsetCondEntropyRVReal_nonneg [∀ i, MeasurableSingletonClass (X i)]
     subsetCondEntropyRVReal U C P {i} = condEntropyRVReal (U i) C P := by
   classical
   rw [subsetCondEntropyRVReal_eq_condEntropyRVReal]
-  have hUi : ∀ j : ↥({i} : Finset I), AEMeasurable (U j.1) P := fun j ↦ by
-    rw [Finset.mem_singleton.mp j.2]
+  have hUi : ∀ j : ↥({i} : Finset I), AEMeasurable (U j.val) P := fun j ↦ by
+    rw [Finset.mem_singleton.mp j.property]
     exact hU
-  have hcomp : ((singletonPiEquiv (X := X) i) ∘ fun ω (j : ↥({i} : Finset I)) ↦ U j.1 ω) =
+  have hcomp : ((singletonPiEquiv (X := X) i) ∘ fun ω (j : ↥({i} : Finset I)) ↦ U j.val ω) =
       U i := rfl
   have heq := condEntropyRVReal_comp_equiv_left (singletonPiEquiv (X := X) i)
     (AEMeasurable.of_eval hUi) hC
@@ -356,7 +358,7 @@ theorem subsetCondEntropyRVReal_nonneg [∀ i, MeasurableSingletonClass (X i)]
     (hU : ∀ i, AEMeasurable (U i) P) (hC : AEMeasurable C P) :
     subsetCondEntropyRVReal U C P Finset.univ = condEntropyRVReal (fun ω i ↦ U i ω) C P := by
   rw [subsetCondEntropyRVReal_eq_condEntropyRVReal]
-  let e : (∀ i : ↥(Finset.univ : Finset I), X i.1) ≃ᵐ (∀ i : I, X i) :=
+  let e : (∀ i : ↥(Finset.univ : Finset I), X i.val) ≃ᵐ (∀ i : I, X i) :=
     { toFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
       invFun := (Finset.univ : Finset I).restrict
       left_inv := fun _ ↦ rfl
@@ -364,12 +366,12 @@ theorem subsetCondEntropyRVReal_nonneg [∀ i, MeasurableSingletonClass (X i)]
       measurable_toFun := measurable_pi_iff.mpr fun i ↦
         measurable_pi_apply (⟨i, Finset.mem_univ i⟩ : ↥(Finset.univ : Finset I))
       measurable_invFun := measurable_pi_iff.mpr fun (i : ↥(Finset.univ : Finset I)) ↦
-        measurable_pi_apply i.1 }
-  have hcomp : (fun ω ↦ e (fun i : ↥(Finset.univ : Finset I) ↦ U i.1 ω)) =
+        measurable_pi_apply i.val }
+  have hcomp : (fun ω ↦ e (fun i : ↥(Finset.univ : Finset I) ↦ U i.val ω)) =
       fun ω i ↦ U i ω := rfl
   rw [← hcomp]
   exact (condEntropyRVReal_comp_equiv_left e
-    (AEMeasurable.of_eval fun i : ↥(Finset.univ : Finset I) ↦ hU i.1) hC).symm
+    (AEMeasurable.of_eval fun i : ↥(Finset.univ : Finset I) ↦ hU i.val) hC).symm
 
 /-- Conditioning on `C` does not increase subset joint entropy:
 `H((U_i)_{i \in S} \mid C) \le H((U_i)_{i \in S})`. -/
@@ -381,7 +383,7 @@ theorem subsetCondEntropyRVReal_le_subsetEntropyRVReal [∀ i, MeasurableSinglet
   classical
   rw [subsetCondEntropyRVReal_eq_condEntropyRVReal, subsetEntropyRVReal_eq_shannonEntropyRVReal]
   exact condEntropyRVReal_le_shannonEntropyRVReal
-    (AEMeasurable.of_eval fun i : ↥S ↦ hU i.1) hC
+    (AEMeasurable.of_eval fun i : ↥S ↦ hU i.val) hC
 
 /-- Chain-rule formula expressing conditional subset entropy as joint entropy minus conditioning
 entropy: `H((U_i)_{i \in S} \mid C) = H((U_i)_{i \in S}, C) - H(C)`. -/
@@ -390,11 +392,11 @@ theorem subsetCondEntropyRVReal_eq_shannonEntropyRVReal_prod_sub [DecidableEq I]
     {U : ∀ i : I, Ω → X i} {C : Ω → Y} {P : Measure Ω} [IsFiniteMeasure P]
     (hU : ∀ i, AEMeasurable (U i) P) (hC : AEMeasurable C P) (S : Finset I) :
     subsetCondEntropyRVReal U C P S =
-      shannonEntropyRVReal (fun ω ↦ ((fun i : ↥S ↦ U i.1 ω), C ω)) P -
+      shannonEntropyRVReal (fun ω ↦ ((fun i : ↥S ↦ U i.val ω), C ω)) P -
         shannonEntropyRVReal C P := by
   rw [subsetCondEntropyRVReal_eq_condEntropyRVReal]
   have hchain := shannonEntropyRVReal_prod_eq_right
-    (AEMeasurable.of_eval fun i : ↥S ↦ hU i.1) hC
+    (AEMeasurable.of_eval fun i : ↥S ↦ hU i.val) hC
   linarith
 
 /-- **Shifted-polymatroid identity**: via the `Option I` augmentation `condAugRV U C`,
@@ -409,13 +411,13 @@ theorem subsetCondEntropyRVReal_eq_sub_shannon [DecidableEq I]
   rw [subsetCondEntropyRVReal_eq_shannonEntropyRVReal_prod_sub hU hC S,
     subsetEntropyRVReal_eq_shannonEntropyRVReal]
   let e := condAugEquiv X Y S
-  have hcomp : (fun ω ↦ e (fun j ↦ condAugRV U C j.1 ω)) =
-      fun ω ↦ ((fun i : ↥S ↦ U i.1 ω), C ω) := by
+  have hcomp : (fun ω ↦ e (fun j ↦ condAugRV U C j.val ω)) =
+      fun ω ↦ ((fun i : ↥S ↦ U i.val ω), C ω) := by
     funext ω; ext1 <;> rfl
   rw [← hcomp]
-  change shannonEntropyRVReal (e ∘ fun ω j ↦ condAugRV U C j.1 ω) P - shannonEntropyRVReal C P = _
+  change shannonEntropyRVReal (e ∘ fun ω j ↦ condAugRV U C j.val ω) P - shannonEntropyRVReal C P = _
   rw [shannonEntropyRVReal_comp_equiv e
-    (AEMeasurable.of_eval fun j ↦ aemeasurable_condAugRV hU hC j.1)]
+    (AEMeasurable.of_eval fun j ↦ aemeasurable_condAugRV hU hC j.val)]
 
 /-- Monotonicity of conditional subset Shannon entropy under subset inclusion:
 `S ⊆ T → H((U_i)_{i \in S} \mid C) ≤ H((U_i)_{i \in T} \mid C)`. -/
@@ -567,12 +569,12 @@ theorem subsetMutualInfoRVReal_eq_toReal_mutualInfoRV
     {U : ∀ i : I, Ω → X i} {C : Ω → Y} {P : Measure Ω} [IsProbabilityMeasure P]
     (hU : ∀ i, AEMeasurable (U i) P) (hC : AEMeasurable C P) (S : Finset I) :
     subsetMutualInfoRVReal U C P S =
-      (mutualInfoRV (fun ω (i : S) ↦ U i.1 ω) C P).toReal := by
+      (mutualInfoRV (fun ω (i : S) ↦ U i.val ω) C P).toReal := by
   classical
   rw [subsetMutualInfoRVReal_def, subsetEntropyRVReal_eq_shannonEntropyRVReal,
     subsetCondEntropyRVReal_eq_condEntropyRVReal,
     toReal_mutualInfoRV_eq_sub_condEntropyRVReal
-      (AEMeasurable.of_eval fun i : ↥S ↦ hU i.1) hC]
+      (AEMeasurable.of_eval fun i : ↥S ↦ hU i.val) hC]
 
 /-- On a singleton subset `{i}`, `subsetMutualInfoRVReal U C P {i}` equals
 `(mutualInfoRV (U i) C P).toReal`. -/
@@ -605,9 +607,9 @@ theorem subsetMutualInfoRVReal_eq_shannon_sub_cond [DecidableEq I]
     {U : ∀ i : I, Ω → X i} {C : Ω → Y} {P : Measure Ω} [IsProbabilityMeasure P]
     (hU : ∀ i, AEMeasurable (U i) P) (hC : AEMeasurable C P) (S : Finset I) :
     subsetMutualInfoRVReal U C P S =
-      shannonEntropyRVReal C P - condEntropyRVReal C (fun ω (i : S) ↦ U i.1 ω) P := by
-  have hUS : AEMeasurable (fun ω (i : S) ↦ U i.1 ω) P :=
-    AEMeasurable.of_eval fun i : ↥S ↦ hU i.1
+      shannonEntropyRVReal C P - condEntropyRVReal C (fun ω (i : S) ↦ U i.val ω) P := by
+  have hUS : AEMeasurable (fun ω (i : S) ↦ U i.val ω) P :=
+    AEMeasurable.of_eval fun i : ↥S ↦ hU i.val
   rw [subsetMutualInfoRVReal_eq_toReal_mutualInfoRV hU hC S, mutualInfoRV_comm hUS hC,
     toReal_mutualInfoRV_eq_sub_condEntropyRVReal hC hUS]
 
@@ -646,11 +648,11 @@ theorem subsetMutualInfoRVReal_sub_eq_condMutualInfoRVReal [DecidableEq I]
     {U : ∀ i : I, Ω → X i} {C : Ω → Y} {P : Measure Ω} [IsProbabilityMeasure P]
     (hU : ∀ i, AEMeasurable (U i) P) (hC : AEMeasurable C P) {S T : Finset I} (hST : S ⊆ T) :
     subsetMutualInfoRVReal U C P T - subsetMutualInfoRVReal U C P S =
-      condMutualInfoRVReal C (fun ω (i : T) ↦ U i.1 ω) (fun ω (i : S) ↦ U i.1 ω) P := by
-  let US : Ω → (∀ i : ↥S, X i.1) := fun ω i ↦ U i.1 ω
-  let UT : Ω → (∀ i : ↥T, X i.1) := fun ω i ↦ U i.1 ω
-  have hUS : AEMeasurable US P := AEMeasurable.of_eval fun i : ↥S ↦ hU i.1
-  have hUT : AEMeasurable UT P := AEMeasurable.of_eval fun i : ↥T ↦ hU i.1
+      condMutualInfoRVReal C (fun ω (i : T) ↦ U i.val ω) (fun ω (i : S) ↦ U i.val ω) P := by
+  let US : Ω → (∀ i : ↥S, X i.val) := fun ω i ↦ U i.val ω
+  let UT : Ω → (∀ i : ↥T, X i.val) := fun ω i ↦ U i.val ω
+  have hUS : AEMeasurable US P := AEMeasurable.of_eval fun i : ↥S ↦ hU i.val
+  have hUT : AEMeasurable UT P := AEMeasurable.of_eval fun i : ↥T ↦ hU i.val
   have hdrop : condEntropyRVReal C (fun ω ↦ (UT ω, US ω)) P = condEntropyRVReal C UT P := by
     refine le_antisymm ?_ ?_
     · have hfst : UT = Prod.fst ∘ fun ω ↦ (UT ω, US ω) := rfl
@@ -658,7 +660,7 @@ theorem subsetMutualInfoRVReal_sub_eq_condMutualInfoRVReal [DecidableEq I]
           ≤ condEntropyRVReal C (Prod.fst ∘ fun ω ↦ (UT ω, US ω)) P :=
             condEntropyRVReal_le_comp_right hC (hUT.prodMk hUS) measurable_fst
         _ = condEntropyRVReal C UT P := by rw [← hfst]
-    · let g : (∀ i : ↥T, X i.1) → (∀ i : ↥T, X i.1) × (∀ i : ↥S, X i.1) :=
+    · let g : (∀ i : ↥T, X i.val) → (∀ i : ↥T, X i.val) × (∀ i : ↥S, X i.val) :=
         fun f ↦ (f, Finset.restrict₂ (π := X) hST f)
       have hg : Measurable g := measurable_id.prodMk (measurable_finset_restrict₂' hST)
       have hcomp : g ∘ UT = fun ω ↦ (UT ω, US ω) := rfl
@@ -678,14 +680,14 @@ information with `C`, i.e. `S ⊆ T → I((U_i)_{i \in S}; C) ≤ I((U_i)_{i \in
     {S T : Finset I} (hST : S ⊆ T) :
     subsetMutualInfoRVReal U C P S ≤ subsetMutualInfoRVReal U C P T := by
   classical
-  have hUS : AEMeasurable (fun ω (i : S) ↦ U i.1 ω) P :=
-    AEMeasurable.of_eval fun i : ↥S ↦ hU i.1
-  have hUT : AEMeasurable (fun ω (i : T) ↦ U i.1 ω) P :=
-    AEMeasurable.of_eval fun i : ↥T ↦ hU i.1
+  have hUS : AEMeasurable (fun ω (i : S) ↦ U i.val ω) P :=
+    AEMeasurable.of_eval fun i : ↥S ↦ hU i.val
+  have hUT : AEMeasurable (fun ω (i : T) ↦ U i.val ω) P :=
+    AEMeasurable.of_eval fun i : ↥T ↦ hU i.val
   rw [subsetMutualInfoRVReal_eq_toReal_mutualInfoRV hU hC S,
     subsetMutualInfoRVReal_eq_toReal_mutualInfoRV hU hC T]
-  have hcomp : (Finset.restrict₂ (π := X) hST ∘ fun ω (i : T) ↦ U i.1 ω) =
-      fun ω (i : S) ↦ U i.1 ω := rfl
+  have hcomp : (Finset.restrict₂ (π := X) hST ∘ fun ω (i : T) ↦ U i.val ω) =
+      fun ω (i : S) ↦ U i.val ω := rfl
   have hdpi := mutualInfoRV_comp_le hUT hC (measurable_finset_restrict₂' hST) measurable_id
   rw [hcomp, Function.id_comp] at hdpi
   exact ENNReal.toReal_mono (mutualInfoRV_ne_top_of_fintype _ _ _) hdpi

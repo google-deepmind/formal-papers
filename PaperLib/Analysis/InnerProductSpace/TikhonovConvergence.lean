@@ -34,6 +34,11 @@ two-step noisy-data error bounds and strong convergence under the classical para
 - Concrete convergence and sharpness witnesses (`ContinuousLinearMap`):
   `tikhonovOp_id_real`, `tendsto_tikhonovOp_id_real_linear_param`,
   `not_tendsto_tikhonovOp_finTwo_ker`, `norm_sub_tikhonovOp_id_real_one`.
+
+## References
+
+* A. S. Leonov, D. V. Lukyanenko, *What Inverse Problems Can Be Solved Using Neural Networks?*,
+  arXiv:2610.19637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

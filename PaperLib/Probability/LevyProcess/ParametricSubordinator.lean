@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Gamma
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.InverseGaussian.Transforms
@@ -260,7 +261,7 @@ theorem inv_mul_intervalIntegral_measure_Iic_eq {μ : Measure ℝ} [IsFiniteMeas
     r⁻¹ * ∫ x in (0 : ℝ)..r, (μ (Iic x)).toReal =
       ∫ y in (0 : ℝ)..r, (1 - r⁻¹ * y) * f y := by
   have hf_int : Integrable f :=
-    TauCeti.Probability.integrable_of_eq_withDensity hμ hf_meas.aemeasurable (.of_forall hf_nn)
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hμ hf_meas.aemeasurable (.of_forall hf_nn)
   have hmeas_Iic : Measurable fun x : ℝ ↦ (μ (Iic x)).toReal :=
     Monotone.measurable fun _ _ hab ↦ ENNReal.toReal_mono (measure_ne_top μ _)
       (measure_mono (Iic_subset_Iic.mpr hab))

@@ -34,6 +34,12 @@ and bits, and the Gaussian-input reference MMSE asymptotics.
   differential-entropy formula, and cardinality bounds.
 * `InformationTheory.complexGaussianMMSE`, `tendsto_mul_complexGaussianMMSE_atTop`: Gaussian-input
   reference MMSE and high-SNR normalization limit.
+
+## References
+
+* Subin Shin, Jaehoon Lee, Seok-Hwan Park, Jeonghun Park, *Fronthaul Compression for Uplink
+  Cloud-RAN with Finite-Alphabet Inputs: A Reverse Mercury/Waterfilling Approach*,
+  arXiv:2609.21265 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

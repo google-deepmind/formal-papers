@@ -82,6 +82,8 @@ truncation infrastructure underlying the eleven Euclidean Archimedean grids:
   *Phys. Rev. E* 60 (1999), 275–283 (DOI: 10.1103/physreve.60.275).
 * Michael Baake and Uwe Grimm, "Coordination sequences for root lattices and related graphs",
   *Z. Kristallogr.* 212 (1997), 253–256 (DOI: 10.1524/zkri.1997.212.4.253).
+* Rudini M. Sampaio, *Identifying codes of Archimedean grids*, arXiv:2610.32192 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,35 +239,36 @@ open _root_.Complex
 rotating `γ 0` around some circumcenter `c : ℂ` by signed multiples of `2π / n`. -/
 @[expose] def IsRegularUnitPolygon (n : ℕ) (γ : Fin n → ℂ) : Prop :=
   3 ≤ n ∧ Function.Injective γ ∧
-    (∀ i : Fin n, dist (γ i) (γ ⟨(i.1 + 1) % n, Nat.mod_lt _ i.pos⟩) = 1) ∧
+    (∀ i : Fin n, dist (γ i) (γ ⟨(i.val + 1) % n, Nat.mod_lt _ i.pos⟩) = 1) ∧
     ∃ c : ℂ, ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
       ∀ i : Fin n,
         γ i - c =
-          _root_.Complex.exp (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) *
+          _root_.Complex.exp (((s * (2 * Real.pi / (n : ℝ)) *
+              (i.val : ℝ)) : ℂ) * _root_.Complex.I) *
             (γ ⟨0, i.pos⟩ - c)
 
 /-- Definitional unfolding of `PaperLib.Complex.IsRegularUnitPolygon`. -/
 theorem isRegularUnitPolygon_def (n : ℕ) (γ : Fin n → ℂ) :
     IsRegularUnitPolygon n γ =
       (3 ≤ n ∧ Function.Injective γ ∧
-        (∀ i : Fin n, dist (γ i) (γ ⟨(i.1 + 1) % n, Nat.mod_lt _ i.pos⟩) = 1) ∧
+        (∀ i : Fin n, dist (γ i) (γ ⟨(i.val + 1) % n, Nat.mod_lt _ i.pos⟩) = 1) ∧
         ∃ c : ℂ, ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
           ∀ i : Fin n,
             γ i - c =
               _root_.Complex.exp
-                  (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) *
+                  (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I) *
                 (γ ⟨0, i.pos⟩ - c)) := rfl
 
 @[grind =]
 theorem isRegularUnitPolygon_iff {n : ℕ} {γ : Fin n → ℂ} :
     IsRegularUnitPolygon n γ ↔
       3 ≤ n ∧ Function.Injective γ ∧
-        (∀ i : Fin n, dist (γ i) (γ ⟨(i.1 + 1) % n, Nat.mod_lt _ i.pos⟩) = 1) ∧
+        (∀ i : Fin n, dist (γ i) (γ ⟨(i.val + 1) % n, Nat.mod_lt _ i.pos⟩) = 1) ∧
         ∃ c : ℂ, ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
           ∀ i : Fin n,
             γ i - c =
               _root_.Complex.exp
-                  (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) *
+                  (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I) *
                 (γ ⟨0, i.pos⟩ - c) := Iff.rfl
 
 /-- Every regular unit-side polygon has at least `3` vertices. -/
@@ -278,7 +281,7 @@ theorem IsRegularUnitPolygon.injective {n : ℕ} {γ : Fin n → ℂ} (h : IsReg
 
 /-- Consecutive vertices of a regular unit-side polygon lie at distance `1`. -/
 theorem IsRegularUnitPolygon.dist_succ {n : ℕ} {γ : Fin n → ℂ} (h : IsRegularUnitPolygon n γ)
-    (i : Fin n) : dist (γ i) (γ ⟨(i.1 + 1) % n, Nat.mod_lt _ i.pos⟩) = 1 :=
+    (i : Fin n) : dist (γ i) (γ ⟨(i.val + 1) % n, Nat.mod_lt _ i.pos⟩) = 1 :=
   h.2.2.1 i
 
 /-- No `n`-tuple with `n < 3` is a regular unit-side polygon. -/
@@ -316,10 +319,10 @@ theorem IsRegularUnitPolygon.mul_left {n : ℕ} {γ : Fin n → ℂ}
       u * γ i - u * c = u * (γ i - c) := (mul_sub u (γ i) c).symm
       _ = u *
             (_root_.Complex.exp
-                (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) *
+                (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I) *
               (γ ⟨0, i.pos⟩ - c)) := by rw [hrot i]
       _ = _root_.Complex.exp
-              (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) *
+              (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I) *
             (u * γ ⟨0, i.pos⟩ - u * c) := by ring
 
 /-- Regular unit-side polygons are invariant under right unit-modulus multiplication `z ↦ z * u`
@@ -343,14 +346,14 @@ theorem IsRegularUnitPolygon.conj {n : ℕ} {γ : Fin n → ℂ}
   · have hexp :
         starRingEnd ℂ
             (_root_.Complex.exp
-              (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I)) =
+              (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I)) =
           _root_.Complex.exp
-            (((((-s : ℝ) : ℂ) * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ))) * _root_.Complex.I) := by
+            (((((-s : ℝ) : ℂ) * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ))) * _root_.Complex.I) := by
       rw [← _root_.Complex.exp_conj]
       congr 1
       have hc :
-          (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) =
-            ((((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ)) * _root_.Complex.I) := by
+          (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I) =
+            ((((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ)) * _root_.Complex.I) := by
         push_cast
         rfl
       rw [hc, map_mul, _root_.Complex.conj_ofReal, _root_.Complex.conj_I, mul_neg]
@@ -361,10 +364,10 @@ theorem IsRegularUnitPolygon.conj {n : ℕ} {γ : Fin n → ℂ}
           = starRingEnd ℂ (γ i - c) := (map_sub (starRingEnd ℂ) (γ i) c).symm
       _ = starRingEnd ℂ
             (_root_.Complex.exp
-              (((s * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) : ℂ) * _root_.Complex.I) *
+              (((s * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) : ℂ) * _root_.Complex.I) *
               (γ ⟨0, i.pos⟩ - c)) := by rw [hrot i]
       _ = _root_.Complex.exp
-            ((((-s : ℝ) : ℂ) * (2 * Real.pi / (n : ℝ)) * (i.1 : ℝ)) * _root_.Complex.I) *
+            ((((-s : ℝ) : ℂ) * (2 * Real.pi / (n : ℝ)) * (i.val : ℝ)) * _root_.Complex.I) *
             (starRingEnd ℂ (γ ⟨0, i.pos⟩) - starRingEnd ℂ c) := by
           rw [map_mul, hexp, map_sub]
 
@@ -416,14 +419,14 @@ private lemma norm_one_sub_exp_ofReal_mul_I (θ : ℝ) :
 `(2 * Real.sin (Real.pi / n))⁻¹`. -/
 @[expose] noncomputable def regularUnitPolygon (n : ℕ) (i : Fin n) : ℂ :=
   (((2 * Real.sin (Real.pi / (n : ℝ)))⁻¹ : ℝ) : ℂ) *
-    _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I)
+    _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I)
 
 /-- Definitional unfolding of `PaperLib.Complex.regularUnitPolygon`. -/
 theorem regularUnitPolygon_def (n : ℕ) (i : Fin n) :
     regularUnitPolygon n i =
       (((2 * Real.sin (Real.pi / (n : ℝ)))⁻¹ : ℝ) : ℂ) *
         _root_.Complex.exp
-          ((((2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) := rfl
+          ((((2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) := rfl
 
 private lemma regularUnitPolygon_injective {n : ℕ} (hn : 3 ≤ n) :
     Function.Injective (regularUnitPolygon n) := by
@@ -440,41 +443,42 @@ private lemma regularUnitPolygon_injective {n : ℕ} (hn : 3 ≤ n) :
     _root_.Complex.ofReal_ne_zero.mpr hR_pos.ne'
   intro i j hij
   have hexp_eq :
-      _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) =
+      _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) =
         _root_.Complex.exp
-          ((((2 * Real.pi / (n : ℝ)) * (j.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) :=
+          ((((2 * Real.pi / (n : ℝ)) * (j.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) :=
     mul_left_cancel₀ hR_ne hij
   by_contra hne
-  wlog hlt : i.1 < j.1 generalizing i j
+  wlog hlt : i.val < j.val generalizing i j
   · exact this hij.symm hexp_eq.symm (Ne.symm hne)
       (Nat.lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne (Ne.symm hne)))
   have hratio :
       _root_.Complex.exp
-          ((((2 * Real.pi / (n : ℝ)) * ((j.1 : ℝ) - (i.1 : ℝ)) : ℝ) : ℂ) * _root_.Complex.I) =
+          ((((2 * Real.pi / (n : ℝ)) * ((j.val : ℝ) - (i.val : ℝ)) : ℝ) : ℂ) * _root_.Complex.I) =
         1 := by
     have hmul :
-        _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) *
+        _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) *
             _root_.Complex.exp
-              ((((2 * Real.pi / (n : ℝ)) * ((j.1 : ℝ) - (i.1 : ℝ)) : ℝ) : ℂ) * _root_.Complex.I) =
+              ((((2 * Real.pi / (n : ℝ)) * ((j.val : ℝ) -
+                  (i.val : ℝ)) : ℝ) : ℂ) * _root_.Complex.I) =
           _root_.Complex.exp
-            ((((2 * Real.pi / (n : ℝ)) * (j.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) := by
+            ((((2 * Real.pi / (n : ℝ)) * (j.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) := by
       rw [← _root_.Complex.exp_add]
       congr 1
       push_cast
       ring
     exact mul_left_cancel₀ (_root_.Complex.exp_ne_zero _)
       (hmul.trans (hexp_eq.symm.trans (mul_one _).symm))
-  set θ : ℝ := (2 * Real.pi / (n : ℝ)) * ((j.1 : ℝ) - (i.1 : ℝ))
-  have hji_pos : (0 : ℝ) < (j.1 : ℝ) - (i.1 : ℝ) := sub_pos.mpr (by exact_mod_cast hlt)
-  have hji_lt : (j.1 : ℝ) - (i.1 : ℝ) < (n : ℝ) := by
-    have hj : (j.1 : ℝ) < (n : ℝ) := by exact_mod_cast j.2
-    linarith [Nat.cast_nonneg (α := ℝ) i.1]
+  set θ : ℝ := (2 * Real.pi / (n : ℝ)) * ((j.val : ℝ) - (i.val : ℝ))
+  have hji_pos : (0 : ℝ) < (j.val : ℝ) - (i.val : ℝ) := sub_pos.mpr (by exact_mod_cast hlt)
+  have hji_lt : (j.val : ℝ) - (i.val : ℝ) < (n : ℝ) := by
+    have hj : (j.val : ℝ) < (n : ℝ) := by exact_mod_cast j.isLt
+    linarith [Nat.cast_nonneg (α := ℝ) i.val]
   have hθ_half_pos : 0 < θ / 2 := by
-    have : θ / 2 = (Real.pi / (n : ℝ)) * ((j.1 : ℝ) - (i.1 : ℝ)) := by unfold θ; ring
+    have : θ / 2 = (Real.pi / (n : ℝ)) * ((j.val : ℝ) - (i.val : ℝ)) := by unfold θ; ring
     rw [this]
     exact mul_pos hpi_div_pos hji_pos
   have hθ_half_lt : θ / 2 < Real.pi := by
-    have : θ / 2 = (Real.pi / (n : ℝ)) * ((j.1 : ℝ) - (i.1 : ℝ)) := by unfold θ; ring
+    have : θ / 2 = (Real.pi / (n : ℝ)) * ((j.val : ℝ) - (i.val : ℝ)) := by unfold θ; ring
     rw [this, div_mul_eq_mul_div, div_lt_iff₀ hn_pos]
     exact mul_lt_mul_of_pos_left hji_lt Real.pi_pos
   have hnorm0 : ‖(1 : ℂ) - _root_.Complex.exp ((θ : ℂ) * _root_.Complex.I)‖ = 0 := by
@@ -500,30 +504,30 @@ theorem isRegularUnitPolygon_regularUnitPolygon {n : ℕ} (hn : 3 ≤ n) :
   · intro i
     have hnext :
         _root_.Complex.exp
-            ((((2 * Real.pi / (n : ℝ)) * (((i.1 + 1) % n : ℕ) : ℝ) : ℝ) : ℂ) *
+            ((((2 * Real.pi / (n : ℝ)) * (((i.val + 1) % n : ℕ) : ℝ) : ℝ) : ℂ) *
               _root_.Complex.I) =
           _root_.Complex.exp
-            ((((2 * Real.pi / (n : ℝ)) * ((i.1 : ℝ) + 1) : ℝ) : ℂ) * _root_.Complex.I) := by
-      by_cases hi : i.1 + 1 < n
+            ((((2 * Real.pi / (n : ℝ)) * ((i.val : ℝ) + 1) : ℝ) : ℂ) * _root_.Complex.I) := by
+      by_cases hi : i.val + 1 < n
       · rw [Nat.mod_eq_of_lt hi]
         push_cast
         rfl
-      · have hin : i.1 + 1 = n := by omega
+      · have hin : i.val + 1 = n := by omega
         rw [hin, Nat.mod_self]
         have h2pi :
-            (((2 * Real.pi / (n : ℝ)) * ((i.1 : ℝ) + 1) : ℝ) : ℂ) * _root_.Complex.I =
+            (((2 * Real.pi / (n : ℝ)) * ((i.val : ℝ) + 1) : ℝ) : ℂ) * _root_.Complex.I =
               ((2 * Real.pi : ℝ) : ℂ) * _root_.Complex.I := by
-          have hn_cast : (i.1 : ℝ) + 1 = (n : ℝ) := by exact_mod_cast hin
+          have hn_cast : (i.val : ℝ) + 1 = (n : ℝ) := by exact_mod_cast hin
           rw [hn_cast, div_mul_cancel₀ _ hn_pos.ne']
         rw [h2pi]
         simp
     rw [regularUnitPolygon_def, regularUnitPolygon_def, hnext, dist_eq_norm, ← mul_sub]
     have hstep :
-        _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) -
+        _root_.Complex.exp ((((2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) -
             _root_.Complex.exp
-              ((((2 * Real.pi / (n : ℝ)) * ((i.1 : ℝ) + 1) : ℝ) : ℂ) * _root_.Complex.I) =
+              ((((2 * Real.pi / (n : ℝ)) * ((i.val : ℝ) + 1) : ℝ) : ℂ) * _root_.Complex.I) =
           _root_.Complex.exp
-              ((((2 * Real.pi / (n : ℝ)) * (i.1 : ℝ) : ℝ) : ℂ) * _root_.Complex.I) *
+              ((((2 * Real.pi / (n : ℝ)) * (i.val : ℝ) : ℝ) : ℂ) * _root_.Complex.I) *
             ((1 : ℂ) -
               _root_.Complex.exp (((2 * Real.pi / (n : ℝ) : ℝ) : ℂ) * _root_.Complex.I)) := by
       rw [mul_sub, mul_one, ← _root_.Complex.exp_add]
@@ -579,12 +583,12 @@ private def Iso.mapSubgraph {G : _root_.SimpleGraph V} {G' : _root_.SimpleGraph 
 
 private def Iso.mapSubgraphCoeIso {G : _root_.SimpleGraph V} {G' : _root_.SimpleGraph W}
     (e : G ≃g G') (H : G.Subgraph) : H.coe ≃g (Iso.mapSubgraph e H).coe where
-  toFun x := ⟨e x.1, by simp [Iso.mapSubgraph]⟩
-  invFun y := ⟨e.symm y.1, y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, by simp [Iso.mapSubgraph]⟩
+  invFun y := ⟨e.symm y.val, y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' {x y} := by
-    change H.Adj (e.symm (e x.1)) (e.symm (e y.1)) ↔ H.Adj x.1 y.1
+    change H.Adj (e.symm (e x.val)) (e.symm (e y.val)) ↔ H.Adj x.val y.val
     simp
 
 private lemma Iso.mapSubgraph_symm_mapSubgraph {G : _root_.SimpleGraph V}
@@ -643,8 +647,9 @@ private lemma nonempty_coe_iso_cycleGraph_three_of_isNClique {G : _root_.SimpleG
   have htop : (cycleGraph 3).Adj (e x) (e y) ↔ e x ≠ e y := by
     rw [cycleGraph_three_eq_top, top_adj]
   rw [htop, e.injective.ne_iff]
-  change x ≠ y ↔ (x.1 ∈ T ∧ y.1 ∈ T ∧ x.1 ≠ y.1)
-  exact ⟨fun h ↦ ⟨x.2, y.2, Subtype.coe_ne_coe.mpr h⟩, fun h ↦ Subtype.coe_ne_coe.mp h.2.2⟩
+  change x ≠ y ↔ (x.val ∈ T ∧ y.val ∈ T ∧ x.val ≠ y.val)
+  exact ⟨fun h ↦ ⟨x.property, y.property, Subtype.coe_ne_coe.mpr h⟩, fun h ↦ Subtype.coe_ne_coe.mp
+      h.2.2⟩
 
 private lemma subgraph_adj_iff_of_iso_cycleGraph_three {G : _root_.SimpleGraph V} {H : G.Subgraph}
     (φ : H.coe ≃g cycleGraph 3) {u w : V} :
@@ -666,13 +671,13 @@ theorem hasUniqueCycleThrough_three_iff_clique {G : _root_.SimpleGraph V} :
   classical
   refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
   · obtain ⟨H, ⟨⟨φ⟩, hv⟩, huniq⟩ := h v
-    let T : Finset V := Finset.univ.map ⟨fun i : Fin 3 ↦ (φ.symm i).1,
+    let T : Finset V := Finset.univ.map ⟨fun i : Fin 3 ↦ (φ.symm i).val,
       fun i j hij ↦ φ.symm.injective (Subtype.ext hij)⟩
     have hmem_T : ∀ x : V, x ∈ T ↔ x ∈ H.verts := by
       intro x
       simp only [T, Finset.mem_map, Finset.mem_univ, true_and]
-      refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ.symm i).2, fun hx ↦ ⟨φ ⟨x, hx⟩, ?_⟩⟩
-      change (φ.symm (φ ⟨x, hx⟩)).1 = x
+      refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ.symm i).property, fun hx ↦ ⟨φ ⟨x, hx⟩, ?_⟩⟩
+      change (φ.symm (φ ⟨x, hx⟩)).val = x
       simp
     have hT_clique : G.IsNClique 3 T := by
       refine ⟨fun x hx y hy hxy ↦ ?_, by simp [T]⟩
@@ -688,13 +693,13 @@ theorem hasUniqueCycleThrough_three_iff_clique {G : _root_.SimpleGraph V} :
   · obtain ⟨T, ⟨hT, hv⟩, huniq⟩ := h v
     refine ⟨subgraphOfThreeClique hT,
       ⟨nonempty_coe_iso_cycleGraph_three_of_isNClique hT, hv⟩, fun H ⟨⟨φ⟩, hv'⟩ ↦ ?_⟩
-    let T' : Finset V := Finset.univ.map ⟨fun i : Fin 3 ↦ (φ.symm i).1,
+    let T' : Finset V := Finset.univ.map ⟨fun i : Fin 3 ↦ (φ.symm i).val,
       fun i j hij ↦ φ.symm.injective (Subtype.ext hij)⟩
     have hmem_T' : ∀ x : V, x ∈ T' ↔ x ∈ H.verts := by
       intro x
       simp only [T', Finset.mem_map, Finset.mem_univ, true_and]
-      refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ.symm i).2, fun hx ↦ ⟨φ ⟨x, hx⟩, ?_⟩⟩
-      change (φ.symm (φ ⟨x, hx⟩)).1 = x
+      refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ.symm i).property, fun hx ↦ ⟨φ ⟨x, hx⟩, ?_⟩⟩
+      change (φ.symm (φ ⟨x, hx⟩)).val = x
       simp
     have hT'_clique : G.IsNClique 3 T' := by
       refine ⟨fun x hx y hy hxy ↦ ?_, by simp [T']⟩
@@ -724,7 +729,7 @@ distinct fibers across matching neighbor darts `(c x.1 x.2).1 = y.1 ∧ (c y.1 y
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) : _root_.SimpleGraph (W × Fin d) where
   Adj x y :=
     (x.1 = y.1 ∧ (cycleGraph d).Adj x.2 y.2) ∨
-      (x.1 ≠ y.1 ∧ (c x.1 x.2).1 = y.1 ∧ (c y.1 y.2).1 = x.1)
+      (x.1 ≠ y.1 ∧ (c x.1 x.2).val = y.1 ∧ (c y.1 y.2).val = x.1)
   symm := ⟨fun _ _ h ↦
     h.elim (fun ⟨h1, h2⟩ ↦ Or.inl ⟨h1.symm, (cycleGraph d).symm.symm _ _ h2⟩)
       (fun ⟨h1, h2, h3⟩ ↦ Or.inr ⟨h1.symm, h3, h2⟩)⟩
@@ -739,7 +744,7 @@ theorem truncation_def (H : _root_.SimpleGraph W) {d : ℕ}
       _root_.SimpleGraph.mk
         (fun x y : W × Fin d ↦
           (x.1 = y.1 ∧ (cycleGraph d).Adj x.2 y.2) ∨
-            (x.1 ≠ y.1 ∧ (c x.1 x.2).1 = y.1 ∧ (c y.1 y.2).1 = x.1))
+            (x.1 ≠ y.1 ∧ (c x.1 x.2).val = y.1 ∧ (c y.1 y.2).val = x.1))
         ⟨fun _ _ h ↦
           h.elim (fun ⟨h1, h2⟩ ↦ Or.inl ⟨h1.symm, (cycleGraph d).symm.symm _ _ h2⟩)
             (fun ⟨h1, h2, h3⟩ ↦ Or.inr ⟨h1.symm, h3, h2⟩)⟩
@@ -752,32 +757,32 @@ theorem truncation_adj {H : _root_.SimpleGraph W} {d : ℕ}
     {c : ∀ w : W, Fin d ≃ H.neighborSet w} {x y : W × Fin d} :
     (truncation H c).Adj x y ↔
       (x.1 = y.1 ∧ (cycleGraph d).Adj x.2 y.2) ∨
-        (x.1 ≠ y.1 ∧ (c x.1 x.2).1 = y.1 ∧ (c y.1 y.2).1 = x.1) := Iff.rfl
+        (x.1 ≠ y.1 ∧ (c x.1 x.2).val = y.1 ∧ (c y.1 y.2).val = x.1) := Iff.rfl
 
 /-- The involutive *bridge neighbor* of a vertex `x : W × Fin d` in `truncation H c`, joining `x`
 to the unique matching dart in the neighboring fiber `(c x.1 x.2).1`. -/
 @[expose] def truncationBridge (H : _root_.SimpleGraph W) {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (x : W × Fin d) : W × Fin d :=
-  ((c x.1 x.2).1, (c (c x.1 x.2).1).symm ⟨x.1, (c x.1 x.2).2.symm⟩)
+  ((c x.1 x.2).val, (c (c x.1 x.2).val).symm ⟨x.1, (c x.1 x.2).property.symm⟩)
 
 @[simp, grind =]
 theorem truncationBridge_fst {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (x : W × Fin d) :
-    (truncationBridge H c x).1 = (c x.1 x.2).1 := rfl
+    (truncationBridge H c x).1 = (c x.1 x.2).val := rfl
 
 /-- The bridge neighbor of `x` always lies in a fiber distinct from `x.1`. -/
 theorem truncationBridge_fst_ne {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (x : W × Fin d) :
     (truncationBridge H c x).1 ≠ x.1 :=
-  (H.ne_of_adj (c x.1 x.2).2).symm
+  (H.ne_of_adj (c x.1 x.2).property).symm
 
 private lemma truncationBridge_involutive_aux {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (w w' : W) (a b : Fin d)
-    (hw' : (c w a).1 = w') (hb : b = (c w').symm ⟨w, hw' ▸ (c w a).2.symm⟩) :
-    ((c w' b).1, (c (c w' b).1).symm ⟨w', (c w' b).2.symm⟩) = (w, a) := by
-  have hcw' : c w' b = ⟨w, hw' ▸ (c w a).2.symm⟩ := by
+    (hw' : (c w a).val = w') (hb : b = (c w').symm ⟨w, hw' ▸ (c w a).property.symm⟩) :
+    ((c w' b).val, (c (c w' b).val).symm ⟨w', (c w' b).property.symm⟩) = (w, a) := by
+  have hcw' : c w' b = ⟨w, hw' ▸ (c w a).property.symm⟩ := by
     rw [hb, Equiv.apply_symm_apply]
-  have hcw'_fst : (c w' b).1 = w := congrArg Subtype.val hcw'
+  have hcw'_fst : (c w' b).val = w := congrArg Subtype.val hcw'
   refine Prod.ext hcw'_fst ?_
   subst hcw'_fst
   rw [Equiv.symm_apply_eq]
@@ -789,15 +794,15 @@ private lemma truncationBridge_involutive_aux {H : _root_.SimpleGraph W} {d : �
 theorem truncationBridge_involutive {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (x : W × Fin d) :
     truncationBridge H c (truncationBridge H c x) = x :=
-  truncationBridge_involutive_aux c x.1 (c x.1 x.2).1 x.2
-    ((c (c x.1 x.2).1).symm ⟨x.1, (c x.1 x.2).2.symm⟩) rfl rfl
+  truncationBridge_involutive_aux c x.1 (c x.1 x.2).val x.2
+    ((c (c x.1 x.2).val).symm ⟨x.1, (c x.1 x.2).property.symm⟩) rfl rfl
 
 /-- Every vertex `x` is adjacent to `truncationBridge H c x` in `truncation H c`. -/
 theorem truncation_adj_truncationBridge {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (x : W × Fin d) :
     (truncation H c).Adj x (truncationBridge H c x) := by
   refine Or.inr ⟨(@truncationBridge_fst_ne _ H d c x).symm, rfl, ?_⟩
-  change (c (c x.1 x.2).1 ((c (c x.1 x.2).1).symm ⟨x.1, (c x.1 x.2).2.symm⟩)).1 = x.1
+  change (c (c x.1 x.2).val ((c (c x.1 x.2).val).symm ⟨x.1, (c x.1 x.2).property.symm⟩)).val = x.1
   simp
 
 /-- Out-of-fiber adjacency in `truncation H c` is uniquely realized by `truncationBridge`. -/
@@ -999,14 +1004,14 @@ private def truncationFiberSubgraph (H : _root_.SimpleGraph W) {d : ℕ}
 private def truncationFiberSubgraphCoeIso (H : _root_.SimpleGraph W) {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (w : W) :
     (truncationFiberSubgraph H c w).coe ≃g cycleGraph d where
-  toFun x := x.1.2
+  toFun x := x.val.2
   invFun a := ⟨(w, a), rfl⟩
-  left_inv x := Subtype.ext (Prod.ext x.2.symm rfl)
+  left_inv x := Subtype.ext (Prod.ext x.property.symm rfl)
   right_inv _ := rfl
   map_rel_iff' {x y} := by
-    change (cycleGraph d).Adj x.1.2 y.1.2 ↔
-      (x.1.1 = w ∧ y.1.1 = w ∧ (cycleGraph d).Adj x.1.2 y.1.2)
-    exact ⟨fun h ↦ ⟨x.2, y.2, h⟩, fun h ↦ h.2.2⟩
+    change (cycleGraph d).Adj x.val.2 y.val.2 ↔
+      (x.val.1 = w ∧ y.val.1 = w ∧ (cycleGraph d).Adj x.val.2 y.val.2)
+    exact ⟨fun h ↦ ⟨x.property, y.property, h⟩, fun h ↦ h.2.2⟩
 
 /-- For a `4`-regular neighbor specification `c : ∀ w : W, Fin 4 ≃ H.neighborSet w`, every vertex
 of `truncation H c` lies on a unique `4`-cycle subgraph. -/
@@ -1017,7 +1022,7 @@ theorem hasUniqueCycleThrough_four_truncation {H : _root_.SimpleGraph W}
   refine ⟨truncationFiberSubgraph H c v.1,
     ⟨⟨truncationFiberSubgraphCoeIso H c v.1⟩, rfl⟩, fun K ⟨⟨φ⟩, hv⟩ ↦ ?_⟩
   let ψ : cycleGraph 4 ≃g K.coe := φ.symm
-  let u : Fin 4 → W × Fin 4 := fun i ↦ (ψ i).1
+  let u : Fin 4 → W × Fin 4 := fun i ↦ (ψ i).val
   have hu_inj : Function.Injective u := fun i j hij ↦ ψ.injective (Subtype.ext hij)
   have hu_adj_K : ∀ {i j : Fin 4}, (cycleGraph 4).Adj i j → K.Adj (u i) (u j) :=
     fun hij ↦ ψ.map_adj_iff.mpr hij
@@ -1080,7 +1085,7 @@ theorem hasUniqueCycleThrough_four_truncation {H : _root_.SimpleGraph W}
       exact hall_v _
     · obtain ⟨i, hi⟩ := h2_surj x.2
       have hux : u i = x := Prod.ext ((hall_v i).trans hx.symm) hi
-      exact hux ▸ (ψ i).2
+      exact hux ▸ (ψ i).property
   ext x y
   · change x ∈ K.verts ↔ x.1 = v.1
     rw [hverts]
@@ -1114,7 +1119,7 @@ theorem hasUniqueCycleThrough_four_truncation {H : _root_.SimpleGraph W}
           rwa [← hxi]
         · exact False.elim (hne ((hall_v i).trans hzv.symm))
       let fnb : (cycleGraph 4).neighborSet i → (cycleGraph 4).neighborSet x.2 := fun a ↦
-        ⟨(u a.1).2, (hsub_nb (u a.1) (hu_adj_K a.2)).2⟩
+        ⟨(u a.val).2, (hsub_nb (u a.val) (hu_adj_K a.property)).2⟩
       have hfnb_inj : Function.Injective fnb := fun a b hab ↦
         Subtype.ext (h2_inj (congrArg Subtype.val hab))
       have hfnb_bij : Function.Bijective fnb := by
@@ -1125,7 +1130,7 @@ theorem hasUniqueCycleThrough_four_truncation {H : _root_.SimpleGraph W}
       obtain ⟨k, hk⟩ := hfnb_bij.2 ⟨y.2, hcyc⟩
       have huk : u k = u j :=
         Prod.ext ((hall_v k).trans (hall_v j).symm) ((congrArg Subtype.val hk).trans hj.symm)
-      exact hnot (huk ▸ hu_adj_K k.2)
+      exact hnot (huk ▸ hu_adj_K k.property)
 
 /-- Given a graph automorphism `φ : H ≃g H` and neighbor-set bijections
 `c : ∀ w : W, Fin d ≃ H.neighborSet w`, `truncationAutPerm c φ w` is the induced permutation
@@ -1137,13 +1142,13 @@ of `Fin d` at `w` satisfying `c (φ w) (σ a) = φ (c w a)`. -/
 @[simp, grind =]
 theorem truncationAutPerm_apply {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (φ : H ≃g H) (w : W) (a : Fin d) :
-    (c (φ w) (truncationAutPerm c φ w a)).1 = φ (c w a).1 := by
+    (c (φ w) (truncationAutPerm c φ w a)).val = φ (c w a).val := by
   simp [truncationAutPerm]
 
 @[simp, grind =]
 theorem truncationAutPerm_symm_apply {H : _root_.SimpleGraph W} {d : ℕ}
     (c : ∀ w : W, Fin d ≃ H.neighborSet w) (φ : H ≃g H) (w : W) (b : Fin d) :
-    (c w ((truncationAutPerm c φ w).symm b)).1 = φ.symm (c (φ w) b).1 := by
+    (c w ((truncationAutPerm c φ w).symm b)).val = φ.symm (c (φ w) b).val := by
   simp [truncationAutPerm]
 
 /-- Lift a graph automorphism `φ : H ≃g H` whose induced fiber permutations
@@ -1223,6 +1228,7 @@ theorem isVertexTransitive_truncation {H : _root_.SimpleGraph W} {d : ℕ}
           (cycleGraph d).Adj a b) ∧
       φ x.1 = y.1 ∧ truncationAutPerm c φ x.1 x.2 = y.2) :
     (truncation H c).IsVertexTransitive := by
+  rw [isVertexTransitive_iff]
   intro x y
   obtain ⟨φ, hφ, h1, h2⟩ := htrans x y
   exact ⟨truncationIsoOfAut c φ hφ, Prod.ext h1 h2⟩
@@ -1233,18 +1239,19 @@ vertex-transitivity of `truncation H c`. -/
 theorem isVertexTransitive_truncation_three {H : _root_.SimpleGraph W}
     (c : ∀ w : W, Fin 3 ≃ H.neighborSet w)
     (hdart : ∀ (w₁ w₂ : W) (u₁ : H.neighborSet w₁) (u₂ : H.neighborSet w₂),
-      ∃ φ : H ≃g H, φ w₁ = w₂ ∧ φ u₁.1 = u₂.1) :
+      ∃ φ : H ≃g H, φ w₁ = w₂ ∧ φ u₁.val = u₂.val) :
     (truncation H c).IsVertexTransitive := by
+  rw [isVertexTransitive_iff]
   intro x y
   obtain ⟨φ, h1, h2⟩ := hdart x.1 y.1 (c x.1 x.2) (c y.1 y.2)
   refine ⟨truncationIsoOfAutThree c φ, Prod.ext h1 ?_⟩
   apply (c y.1).injective
   apply Subtype.ext
   calc
-    (c y.1 (truncationAutPerm c φ x.1 x.2)).1
-        = (c (φ x.1) (truncationAutPerm c φ x.1 x.2)).1 := by rw [h1]
-    _ = φ (c x.1 x.2).1 := truncationAutPerm_apply c φ x.1 x.2
-    _ = (c y.1 y.2).1 := h2
+    (c y.1 (truncationAutPerm c φ x.1 x.2)).val
+        = (c (φ x.1) (truncationAutPerm c φ x.1 x.2)).val := by rw [h1]
+    _ = φ (c x.1 x.2).val := truncationAutPerm_apply c φ x.1 x.2
+    _ = (c y.1 y.2).val := h2
 
 end Truncation
 
@@ -1255,27 +1262,27 @@ section ConcreteWitnesses
 /-- Neighbor-set enumeration for `K₄` on `Fin 4` omitting the base vertex `w`. -/
 @[expose] def tetraNeighborEquiv (w : Fin 4) : Fin 3 ≃ (completeGraph (Fin 4)).neighborSet w where
   toFun a :=
-    ⟨if a.1 < w.1 then ⟨a.1, by omega⟩ else ⟨a.1 + 1, by omega⟩, by
+    ⟨if a.val < w.val then ⟨a.val, by omega⟩ else ⟨a.val + 1, by omega⟩, by
       simp only [mem_neighborSet, top_adj, ne_eq, Fin.ext_iff]
-      by_cases h : a.1 < w.1
+      by_cases h : a.val < w.val
       · simp [h]; omega
       · simp [h]; omega⟩
   invFun u :=
-    ⟨if u.1.1 < w.1 then u.1.1 else u.1.1 - 1, by
-      have _hne : u.1.1 ≠ w.1 := Fin.val_ne_of_ne (by simpa using u.2)
-      by_cases h : u.1.1 < w.1 <;> simp [h] <;> omega⟩
+    ⟨if u.val.val < w.val then u.val.val else u.val.val - 1, by
+      have _hne : u.val.val ≠ w.val := Fin.val_ne_of_ne (by simpa using u.property)
+      by_cases h : u.val.val < w.val <;> simp [h] <;> omega⟩
   left_inv a := by
     ext
-    by_cases h1 : a.1 < w.1
+    by_cases h1 : a.val < w.val
     · simp [h1]
     · simp [h1]
       omega
   right_inv u := by
-    have _hne : u.1.1 ≠ w.1 := Fin.val_ne_of_ne (by simpa using u.2)
+    have _hne : u.val.val ≠ w.val := Fin.val_ne_of_ne (by simpa using u.property)
     ext
-    by_cases h1 : u.1.1 < w.1
+    by_cases h1 : u.val.val < w.val
     · simp [h1]
-    · have h2 : ¬ u.1.1 - 1 < w.1 := by omega
+    · have h2 : ¬ u.val.val - 1 < w.val := by omega
       simp [h1, h2]
       omega
 
@@ -1302,22 +1309,22 @@ theorem truncatedTetrahedron_props :
     hasUniqueCycleThrough_three_truncation tetraNeighborEquiv
   have hvt : truncatedTetrahedron.IsVertexTransitive := by
     refine isVertexTransitive_truncation_three tetraNeighborEquiv fun w₁ w₂ u₁ u₂ ↦ ?_
-    have h1 : w₁ ≠ u₁.1 := (completeGraph (Fin 4)).ne_of_adj u₁.2
-    have h2 : w₂ ≠ u₂.1 := (completeGraph (Fin 4)).ne_of_adj u₂.2
+    have h1 : w₁ ≠ u₁.val := (completeGraph (Fin 4)).ne_of_adj u₁.property
+    have h2 : w₂ ≠ u₂.val := (completeGraph (Fin 4)).ne_of_adj u₂.property
     let f : Fin 4 ≃ Fin 4 :=
       let s1 := Equiv.swap w₁ w₂
-      let s2 := Equiv.swap (s1 u₁.1) u₂.1
+      let s2 := Equiv.swap (s1 u₁.val) u₂.val
       s1.trans s2
     have hf1 : f w₁ = w₂ := by
-      change Equiv.swap (Equiv.swap w₁ w₂ u₁.1) u₂.1 (Equiv.swap w₁ w₂ w₁) = w₂
+      change Equiv.swap (Equiv.swap w₁ w₂ u₁.val) u₂.val (Equiv.swap w₁ w₂ w₁) = w₂
       rw [Equiv.swap_apply_left]
-      have hne1 : Equiv.swap w₁ w₂ u₁.1 ≠ w₂ := by
+      have hne1 : Equiv.swap w₁ w₂ u₁.val ≠ w₂ := by
         intro heq
         apply h1
         exact (Equiv.swap w₁ w₂).injective (by simpa using heq.symm)
       rw [Equiv.swap_apply_of_ne_of_ne hne1.symm h2]
-    have hf2 : f u₁.1 = u₂.1 := by
-      change Equiv.swap (Equiv.swap w₁ w₂ u₁.1) u₂.1 (Equiv.swap w₁ w₂ u₁.1) = u₂.1
+    have hf2 : f u₁.val = u₂.val := by
+      change Equiv.swap (Equiv.swap w₁ w₂ u₁.val) u₂.val (Equiv.swap w₁ w₂ u₁.val) = u₂.val
       rw [Equiv.swap_apply_left]
     exact ⟨{ toEquiv := f, map_rel_iff' := by simp }, hf1, hf2⟩
   exact ⟨hreg, hconn, hcyc, hvt⟩
@@ -1342,7 +1349,7 @@ theorem k44Graph_adj {u v : Bool × Fin 4} : k44Graph.Adj u v ↔ u.1 ≠ v.1 :=
 /-- Cyclic neighbor-set enumeration for `K₄,₄` on `Bool × Fin 4`. -/
 @[expose] def k44NeighborEquiv (w : Bool × Fin 4) : Fin 4 ≃ k44Graph.neighborSet w where
   toFun a := ⟨(!w.1, a), by simp [k44Graph_adj]⟩
-  invFun u := u.1.2
+  invFun u := u.val.2
   left_inv _ := rfl
   right_inv u := by
     rcases u with ⟨⟨ub, ui⟩, hu⟩
@@ -1404,9 +1411,9 @@ theorem truncatedCompleteBipartiteFour_props :
       intro w a
       apply (k44NeighborEquiv (φ w)).injective
       apply Subtype.ext
-      have h1 : (k44NeighborEquiv (φ w) (truncationAutPerm k44NeighborEquiv φ w a)).1 =
-          φ (k44NeighborEquiv w a).1 := truncationAutPerm_apply k44NeighborEquiv φ w a
-      have h2 : (k44NeighborEquiv (φ w) (a + shift (!w.1))).1 =
+      have h1 : (k44NeighborEquiv (φ w) (truncationAutPerm k44NeighborEquiv φ w a)).val =
+          φ (k44NeighborEquiv w a).val := truncationAutPerm_apply k44NeighborEquiv φ w a
+      have h2 : (k44NeighborEquiv (φ w) (a + shift (!w.1))).val =
           (!(φ w).1, a + shift (!w.1)) := rfl
       rw [h1, h2]
       refine Prod.ext ?_ rfl

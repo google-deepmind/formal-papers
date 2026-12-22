@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.GraphMinor.PlanarFaceInsert
 public import PaperLib.Combinatorics.GraphMinor.VertexSplit
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Preservation
 
 /-!
 # Peripheral Facial Link Cycles in Four-Connected Planar Graphs
@@ -10,6 +11,11 @@ This module proves that around any deleted vertex `v₀` of a finite 4-vertex-co
 graph `H`, any simple facial cycle `L` in `H.induce {v₀}ᶜ` is chordless (`link_cycle_chordless`),
 every vertex of `L` has an exterior neighbor (`exists_adj_compl_link`), and the exterior complement
 `(Set.range cyc)ᶜ` in `H.induce {v₀}ᶜ` is connected (`connected_induce_compl_link`).
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -21,13 +27,13 @@ open _root_.SimpleGraph
 section LinkCyclePeripheral
 
 /-- Forward cyclic distance from `p` to `x` in `Fin m`. -/
-@[expose] def cycDist {m : ℕ} (p x : Fin m) : ℕ := (x.1 + m - p.1) % m
+@[expose] def cycDist {m : ℕ} (p x : Fin m) : ℕ := (x.val + m - p.val) % m
 
 lemma inCyclicArc_iff_cycDist {m : ℕ} {a b x : Fin m} :
     InCyclicArc m a b x ↔ cycDist a x ≤ cycDist a b := inCyclicArc_iff m a b x
 
 lemma cycDist_lt {m : ℕ} (p x : Fin m) : cycDist p x < m :=
-  Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.2)
+  Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.isLt)
 
 @[simp] lemma cycDist_self {m : ℕ} (p : Fin m) : cycDist p p = 0 := by
   dsimp only [cycDist]
@@ -38,8 +44,8 @@ lemma cycDist_lt {m : ℕ} (p x : Fin m) : cycDist p x < m :=
   constructor
   · intro h
     apply Fin.ext
-    by_cases hpx : p.1 ≤ x.1
-    · rw [show x.1 + m - p.1 = m + (x.1 - p.1) by omega, Nat.add_mod_left,
+    by_cases hpx : p.val ≤ x.val
+    · rw [show x.val + m - p.val = m + (x.val - p.val) by omega, Nat.add_mod_left,
         Nat.mod_eq_of_lt (by omega)] at h
       omega
     · rw [Nat.mod_eq_of_lt (by omega)] at h
@@ -47,27 +53,27 @@ lemma cycDist_lt {m : ℕ} (p x : Fin m) : cycDist p x < m :=
   · rintro rfl; exact cycDist_self x
 
 lemma cycDist_shift {m : ℕ} (p : Fin m) {k : ℕ} (hk : k < m) :
-    cycDist p ⟨(p.1 + k) % m, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.2)⟩ = k := by
+    cycDist p ⟨(p.val + k) % m, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.isLt)⟩ = k := by
   unfold cycDist; dsimp only
-  by_cases hlt : p.1 + k < m
-  · rw [Nat.mod_eq_of_lt hlt, show p.1 + k + m - p.1 = m + k by omega,
+  by_cases hlt : p.val + k < m
+  · rw [Nat.mod_eq_of_lt hlt, show p.val + k + m - p.val = m + k by omega,
       Nat.add_mod_left, Nat.mod_eq_of_lt hk]
-  · have hmod : (p.1 + k) % m = p.1 + k - m := by
+  · have hmod : (p.val + k) % m = p.val + k - m := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    rw [hmod, show p.1 + k - m + m - p.1 = k by omega, Nat.mod_eq_of_lt hk]
+    rw [hmod, show p.val + k - m + m - p.val = k by omega, Nat.mod_eq_of_lt hk]
 
 lemma shift_cycDist_val {m : ℕ} (p z : Fin m) :
-    (p.1 + cycDist p z) % m = z.1 := by
-  have hp := p.2
-  have hz := z.2
+    (p.val + cycDist p z) % m = z.val := by
+  have hp := p.isLt
+  have hz := z.isLt
   unfold cycDist
-  by_cases h : p.1 ≤ z.1
-  · have hmod : (z.1 + m - p.1) % m = z.1 - p.1 := by
-      rw [show z.1 + m - p.1 = m + (z.1 - p.1) by omega, Nat.add_mod_left,
+  by_cases h : p.val ≤ z.val
+  · have hmod : (z.val + m - p.val) % m = z.val - p.val := by
+      rw [show z.val + m - p.val = m + (z.val - p.val) by omega, Nat.add_mod_left,
         Nat.mod_eq_of_lt (by omega)]
-    rw [hmod, show p.1 + (z.1 - p.1) = z.1 by omega, Nat.mod_eq_of_lt hz]
-  · have hmod : (z.1 + m - p.1) % m = z.1 + m - p.1 := Nat.mod_eq_of_lt (by omega)
-    rw [hmod, show p.1 + (z.1 + m - p.1) = m + z.1 by omega, Nat.add_mod_left,
+    rw [hmod, show p.val + (z.val - p.val) = z.val by omega, Nat.mod_eq_of_lt hz]
+  · have hmod : (z.val + m - p.val) % m = z.val + m - p.val := Nat.mod_eq_of_lt (by omega)
+    rw [hmod, show p.val + (z.val + m - p.val) = m + z.val by omega, Nat.add_mod_left,
       Nat.mod_eq_of_lt hz]
 
 /-- Half-open cyclic vertex arc `[a, b)` along `c : Fin m → W`. -/
@@ -76,15 +82,15 @@ lemma shift_cycDist_val {m : ℕ} (p z : Fin m) :
 
 lemma cycDist_rel {m : ℕ} (o u z : Fin m) :
     cycDist u z = (cycDist o z + m - cycDist o u) % m := by
-  have hm0 : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) o.2
+  have hm0 : 0 < m := Nat.lt_of_le_of_lt (Nat.zero_le _) o.isLt
   have ho := shift_cycDist_val o u
   have hu := shift_cycDist_val u z
-  have hsum : (o.1 + (cycDist o u + cycDist u z) % m) % m = z.1 := by
-    rw [Nat.add_mod o.1, Nat.mod_mod, ← Nat.add_mod, ← add_assoc,
-      Nat.add_mod (o.1 + cycDist o u), ho, Nat.mod_eq_of_lt (cycDist_lt u z), hu]
+  have hsum : (o.val + (cycDist o u + cycDist u z) % m) % m = z.val := by
+    rw [Nat.add_mod o.val, Nat.mod_mod, ← Nat.add_mod, ← add_assoc,
+      Nat.add_mod (o.val + cycDist o u), ho, Nat.mod_eq_of_lt (cycDist_lt u z), hu]
   have hsh := cycDist_shift o (Nat.mod_lt (cycDist o u + cycDist u z) hm0)
-  have hfin : (⟨(o.1 + (cycDist o u + cycDist u z) % m) % m,
-      Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) o.2)⟩ : Fin m) = z := Fin.ext hsum
+  have hfin : (⟨(o.val + (cycDist o u + cycDist u z) % m) % m,
+      Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) o.isLt)⟩ : Fin m) = z := Fin.ext hsum
   have hadd : cycDist o z = (cycDist o u + cycDist u z) % m := by rw [← hsh, hfin]
   have hlu := cycDist_lt o u
   have hlz := cycDist_lt u z
@@ -157,14 +163,14 @@ private lemma isWagnerPlanar_apexGraph {W : Type*} [Finite W] {H₀ : SimpleGrap
   obtain ⟨u₁, hu₁, u₂, hu₂, hne⟩ := (Set.one_lt_ncard (Set.toFinite T)).mp (by omega)
   have hdeg : ∃ a₁ a₂ : Option W, a₁ ≠ a₂ ∧ G.Adj none a₁ ∧ G.Adj none a₂ :=
     ⟨some u₁, some u₂, fun h ↦ hne (Option.some.inj h), hu₁, hu₂⟩
-  have hcov : ∀ w : ({none}ᶜ : Set (Option W)), G.Adj none w.1 → w ∈ faceWalkList R' d' := by
+  have hcov : ∀ w : ({none}ᶜ : Set (Option W)), G.Adj none w.val → w ∈ faceWalkList R' d' := by
     rintro ⟨_ | x, h⟩ hx
     · exact (h rfl).elim
     · rw [hwalk_eq, List.mem_map]
       exact ⟨x, hT_sub x hx, rfl⟩
   obtain ⟨RG, _, _, _, _, _⟩ :=
     exists_planarMap_insertVertex_in_simpleFace none R' d' hnd' hlen' hdeg hcov
-      (faceWalkList R' d').length (fun k _ ↦ k.2.le)
+      (faceWalkList R' d').length (fun k _ ↦ k.isLt.le)
   have hG_conn : G.Connected := by
     rw [connected_iff]
     refine ⟨fun a b ↦ ?_, ⟨none⟩⟩
@@ -181,33 +187,33 @@ private lemma isWagnerPlanar_apexGraph {W : Type*} [Finite W] {H₀ : SimpleGrap
     exact (hto a).symm.trans (hto b)
   exact planarMap_isWagnerPlanar RG hG_conn ⟨⟨(none, some u₁), hu₁⟩⟩
 
-lemma cycDist_eq_sub_of_le {m : ℕ} {a b : Fin m} (h : a.1 ≤ b.1) :
-    cycDist a b = b.1 - a.1 := by
+lemma cycDist_eq_sub_of_le {m : ℕ} {a b : Fin m} (h : a.val ≤ b.val) :
+    cycDist a b = b.val - a.val := by
   unfold cycDist
-  rw [show b.1 + m - a.1 = m + (b.1 - a.1) by omega, Nat.add_mod_left,
+  rw [show b.val + m - a.val = m + (b.val - a.val) by omega, Nat.add_mod_left,
     Nat.mod_eq_of_lt (by omega)]
 
-lemma cycDist_eq_add_sub_of_lt {m : ℕ} {a b : Fin m} (h : b.1 < a.1) :
-    cycDist a b = b.1 + m - a.1 := by
+lemma cycDist_eq_add_sub_of_lt {m : ℕ} {a b : Fin m} (h : b.val < a.val) :
+    cycDist a b = b.val + m - a.val := by
   unfold cycDist
   exact Nat.mod_eq_of_lt (by omega)
 
 private lemma cycDist_lt_iff_lt {m : ℕ} {a b : Fin m} (hab : a < b) (k : Fin m) :
-    cycDist a k < cycDist a b ↔ a.1 ≤ k.1 ∧ k.1 < b.1 := by
+    cycDist a k < cycDist a b ↔ a.val ≤ k.val ∧ k.val < b.val := by
   rw [cycDist_eq_sub_of_le hab.le]
-  by_cases h : a.1 ≤ k.1
+  by_cases h : a.val ≤ k.val
   · rw [cycDist_eq_sub_of_le h]; omega
   · rw [cycDist_eq_add_sub_of_lt (by omega)]; omega
 
 private lemma cycDist_lt_iff_gt {m : ℕ} {a b : Fin m} (hba : b < a) (k : Fin m) :
-    cycDist a k < cycDist a b ↔ a.1 ≤ k.1 ∨ k.1 < b.1 := by
+    cycDist a k < cycDist a b ↔ a.val ≤ k.val ∨ k.val < b.val := by
   rw [cycDist_eq_add_sub_of_lt hba]
-  by_cases h : a.1 ≤ k.1
+  by_cases h : a.val ≤ k.val
   · rw [cycDist_eq_sub_of_le h]; omega
   · rw [cycDist_eq_add_sub_of_lt (by omega)]; omega
 
 lemma connected_induce_cycleArc' {W : Type*} {G : SimpleGraph W} {m : ℕ} (hm : 0 < m)
-    {c : Fin m → W} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩))
+    {c : Fin m → W} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩))
     {a b : Fin m} (hne : a ≠ b) :
     (G.induce (cycleArc c a b)).Connected := by
   have ha_mem : c a ∈ cycleArc c a b := by
@@ -217,22 +223,22 @@ lemma connected_induce_cycleArc' {W : Type*} {G : SimpleGraph W} {m : ℕ} (hm :
     exact hne ((cycDist_eq_zero_iff a b).mp (by omega)).symm
   have hreach : ∀ k : ℕ, (hk : k < cycDist a b) →
       (G.induce (cycleArc c a b)).Reachable ⟨c a, ha_mem⟩
-        ⟨c ⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩,
-          ⟨⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩,
+        ⟨c ⟨(a.val + k) % m, Nat.mod_lt _ hm⟩,
+          ⟨⟨(a.val + k) % m, Nat.mod_lt _ hm⟩,
             by rw [cycDist_shift a (lt_trans hk (cycDist_lt a b))]; exact hk, rfl⟩⟩ := by
     intro k
     induction k with
     | zero =>
       intro _
-      have h0 : (⟨(a.1 + 0) % m, Nat.mod_lt _ hm⟩ : Fin m) = a := by
-        apply Fin.ext; simp [Nat.mod_eq_of_lt a.2]
+      have h0 : (⟨(a.val + 0) % m, Nat.mod_lt _ hm⟩ : Fin m) = a := by
+        apply Fin.ext; simp [Nat.mod_eq_of_lt a.isLt]
       convert SimpleGraph.Reachable.refl (G := G.induce (cycleArc c a b)) ⟨c a, ha_mem⟩ using 1
       apply Subtype.ext; exact congrArg c h0
     | succ k ih =>
       intro hlt
-      let i_k : Fin m := ⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩
-      let i_s : Fin m := ⟨(a.1 + (k + 1)) % m, Nat.mod_lt _ hm⟩
-      have hnext : (⟨(i_k.1 + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = i_s := by
+      let i_k : Fin m := ⟨(a.val + k) % m, Nat.mod_lt _ hm⟩
+      let i_s : Fin m := ⟨(a.val + (k + 1)) % m, Nat.mod_lt _ hm⟩
+      have hnext : (⟨(i_k.val + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = i_s := by
         apply Fin.ext; dsimp only [i_k, i_s]
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
       have hstep : G.Adj (c i_k) (c i_s) := hnext ▸ hadj i_k
@@ -241,26 +247,26 @@ lemma connected_induce_cycleArc' {W : Type*} {G : SimpleGraph W} {m : ℕ} (hm :
   refine ⟨fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ ?_, ⟨⟨c a, ha_mem⟩⟩⟩
   have hto : ∀ w : cycleArc c a b, (G.induce (cycleArc c a b)).Reachable ⟨c a, ha_mem⟩ w := by
     rintro ⟨w, ⟨i, hi, rfl⟩⟩
-    have hi_eq : (⟨(a.1 + cycDist a i) % m, Nat.mod_lt _ hm⟩ : Fin m) = i :=
+    have hi_eq : (⟨(a.val + cycDist a i) % m, Nat.mod_lt _ hm⟩ : Fin m) = i :=
       Fin.ext (shift_cycDist_val a i)
     convert hreach (cycDist a i) hi using 1
     apply Subtype.ext; exact congrArg c hi_eq.symm
   exact (hto ⟨u, hu⟩).symm.trans (hto ⟨v, hv⟩)
 
 lemma exists_adj_cycleArc_end' {W : Type*} {G : SimpleGraph W} {m : ℕ} (hm : 0 < m)
-    {c : Fin m → W} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩))
+    {c : Fin m → W} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩))
     {a b : Fin m} (hne : a ≠ b) :
     ∃ v ∈ cycleArc c a b, G.Adj v (c b) := by
   have hd_pos : 0 < cycDist a b := by
     by_contra h0; exact hne ((cycDist_eq_zero_iff a b).mp (by omega)).symm
   have hd_lt : cycDist a b < m := cycDist_lt a b
   let k := cycDist a b - 1
-  let j : Fin m := ⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩
+  let j : Fin m := ⟨(a.val + k) % m, Nat.mod_lt _ hm⟩
   have hj_mem : c j ∈ cycleArc c a b := ⟨j, by rw [cycDist_shift a (by omega)]; omega, rfl⟩
-  have hj_next : (⟨(j.1 + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = b := by
+  have hj_next : (⟨(j.val + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = b := by
     apply Fin.ext; dsimp only [j]
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-      show a.1 + k + 1 = a.1 + cycDist a b by omega, shift_cycDist_val]
+      show a.val + k + 1 = a.val + cycDist a b by omega, shift_cycDist_val]
   exact ⟨c j, hj_mem, hj_next ▸ hadj j⟩
 
 lemma disjoint_cycleArc_quad {W : Type*} {m : ℕ} {c : Fin m → W}
@@ -350,15 +356,17 @@ private lemma connected_induce_union_of_adj {W : Type*} {G : SimpleGraph W} {A B
     (hA : (G.induce A).Connected) (hB : (G.induce B).Connected)
     {a₀ b₀ : W} (ha₀ : a₀ ∈ A) (hb₀ : b₀ ∈ B) (hab : G.Adj a₀ b₀) :
     (G.induce (A ∪ B)).Connected := by
-  have liftA : ∀ x : A, (G.induce (A ∪ B)).Reachable ⟨a₀, Or.inl ha₀⟩ ⟨x.1, Or.inl x.2⟩ := by
+  have liftA : ∀ x : A, (G.induce
+      (A ∪ B)).Reachable ⟨a₀, Or.inl ha₀⟩ ⟨x.val, Or.inl x.property⟩ := by
     intro x
     let f : G.induce A →g G.induce (A ∪ B) :=
-      { toFun := fun z ↦ ⟨z.1, Or.inl z.2⟩, map_rel' := id }
+      { toFun := fun z ↦ ⟨z.val, Or.inl z.property⟩, map_rel' := id }
     exact Reachable.map f (hA.preconnected ⟨a₀, ha₀⟩ x)
-  have liftB : ∀ y : B, (G.induce (A ∪ B)).Reachable ⟨b₀, Or.inr hb₀⟩ ⟨y.1, Or.inr y.2⟩ := by
+  have liftB : ∀ y : B, (G.induce
+      (A ∪ B)).Reachable ⟨b₀, Or.inr hb₀⟩ ⟨y.val, Or.inr y.property⟩ := by
     intro y
     let f : G.induce B →g G.induce (A ∪ B) :=
-      { toFun := fun z ↦ ⟨z.1, Or.inr z.2⟩, map_rel' := id }
+      { toFun := fun z ↦ ⟨z.val, Or.inr z.property⟩, map_rel' := id }
     exact Reachable.map f (hB.preconnected ⟨b₀, hb₀⟩ y)
   have hstep : (G.induce (A ∪ B)).Reachable ⟨a₀, Or.inl ha₀⟩ ⟨b₀, Or.inr hb₀⟩ :=
     Adj.reachable hab
@@ -374,7 +382,7 @@ private lemma connected_some_image {W : Type*} {H₀ : SimpleGraph W} {T S : Set
     ((apexGraph H₀ T).induce (Option.some '' S)).Connected := by
   obtain ⟨⟨s₀, hs₀⟩⟩ := hS.nonempty
   let f : H₀.induce S →g (apexGraph H₀ T).induce (Option.some '' S) :=
-    { toFun := fun z ↦ ⟨some z.1, ⟨z.1, z.2, rfl⟩⟩, map_rel' := id }
+    { toFun := fun z ↦ ⟨some z.val, ⟨z.val, z.property, rfl⟩⟩, map_rel' := id }
   rw [connected_iff]
   refine ⟨fun ⟨u, x, hxS, hxu⟩ ⟨v, y, hyS, hyv⟩ ↦ ?_, ⟨⟨some s₀, ⟨s₀, hs₀, rfl⟩⟩⟩⟩
   subst hxu hyv
@@ -385,16 +393,16 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
     (hH₀3 : H₀.IsVertexConnected 3) (MH : PlanarMap H₀)
     (d₀ : H₀.Dart) (hnd : (faceWalkList MH d₀).Nodup) (hlen : 3 ≤ (faceWalkList MH d₀).length)
     (i j : Fin (faceWalkList MH d₀).length)
-    (hadj : H₀.Adj ((faceWalkList MH d₀)[i.1]'i.2) ((faceWalkList MH d₀)[j.1]'j.2)) :
+    (hadj : H₀.Adj ((faceWalkList MH d₀)[i.val]'i.isLt) ((faceWalkList MH d₀)[j.val]'j.isLt)) :
     cycDist i j = 1 ∨ cycDist i j = (faceWalkList MH d₀).length - 1 := by
   let L := faceWalkList MH d₀
   let m := L.length
   change cycDist i j = 1 ∨ cycDist i j = m - 1
   have hm3 : 3 ≤ m := hlen
   have hm0 : 0 < m := by omega
-  let cyc : Fin m → W := fun k ↦ L[k.1]'k.2
+  let cyc : Fin m → W := fun k ↦ L[k.val]'k.isLt
   have hcyc_inj : Function.Injective cyc := fun a b h ↦ Fin.ext (hnd.getElem_inj_iff.mp h)
-  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.1 + 1) % m, Nat.mod_lt _ hm0⟩) :=
+  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.val + 1) % m, Nat.mod_lt _ hm0⟩) :=
     fun k ↦ faceWalk_adj_mod MH d₀ hnd hlen k
   have hij_ne : i ≠ j := fun h ↦ hadj.ne (congrArg cyc h)
   have hd_pos : 0 < cycDist i j := by
@@ -404,15 +412,15 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
   push Not at hnot_consec
   have hd_gt1 : 1 < cycDist i j := by omega
   have hd_lt_m1 : cycDist i j < m - 1 := by omega
-  let p : Fin m := ⟨(i.1 + 1) % m, Nat.mod_lt _ hm0⟩
-  let q : Fin m := ⟨(j.1 + 1) % m, Nat.mod_lt _ hm0⟩
+  let p : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ hm0⟩
+  let q : Fin m := ⟨(j.val + 1) % m, Nat.mod_lt _ hm0⟩
   have hip_d : cycDist i p = 1 := cycDist_shift i (by omega)
   have hij_q_d : cycDist i q = cycDist i j + 1 := by
-    have hj_sh : (i.1 + cycDist i j) % m = j.1 := shift_cycDist_val i j
-    have hq_val : q.1 = (i.1 + (cycDist i j + 1)) % m := by
+    have hj_sh : (i.val + cycDist i j) % m = j.val := shift_cycDist_val i j
+    have hq_val : q.val = (i.val + (cycDist i j + 1)) % m := by
       dsimp only [q]
       rw [← hj_sh, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
-    have hq_eq : q = ⟨(i.1 + (cycDist i j + 1)) % m, Nat.mod_lt _ hm0⟩ := Fin.ext hq_val
+    have hq_eq : q = ⟨(i.val + (cycDist i j + 1)) % m, Nat.mod_lt _ hm0⟩ := Fin.ext hq_val
     rw [hq_eq]
     exact cycDist_shift i (show cycDist i j + 1 < m by omega)
   obtain ⟨hd01, hd02, hd03, hd12, hd13, hd23⟩ :=
@@ -457,13 +465,13 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
       · right; left
         refine ⟨k, ?_, rfl⟩
         -- cycDist p k = cycDist i k - 1 < cycDist i j - 1 = cycDist p j
-        have hp_sh : (i.1 + 1) % m = p.1 := rfl
-        have hk_eq : (p.1 + (cycDist i k - 1)) % m = k.1 := by
+        have hp_sh : (i.val + 1) % m = p.val := rfl
+        have hk_eq : (p.val + (cycDist i k - 1)) % m = k.val := by
           rw [← hp_sh, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-            show i.1 + 1 + (cycDist i k - 1) = i.1 + cycDist i k by omega, shift_cycDist_val]
-        have hj_eq : (p.1 + (cycDist i j - 1)) % m = j.1 := by
+            show i.val + 1 + (cycDist i k - 1) = i.val + cycDist i k by omega, shift_cycDist_val]
+        have hj_eq : (p.val + (cycDist i j - 1)) % m = j.val := by
           rw [← hp_sh, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-            show i.1 + 1 + (cycDist i j - 1) = i.1 + cycDist i j by omega, shift_cycDist_val]
+            show i.val + 1 + (cycDist i j - 1) = i.val + cycDist i j by omega, shift_cycDist_val]
         have hpk : cycDist p k = cycDist i k - 1 := by
           have hs := cycDist_shift p (k := cycDist i k - 1) (by omega)
           convert hs using 2; exact Fin.ext hk_eq.symm
@@ -479,16 +487,16 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
           exact congrArg cyc (Fin.ext (h1.symm.trans h2))
         · right; right; right
           refine ⟨k, ?_, rfl⟩
-          have hq_sh : (i.1 + (cycDist i j + 1)) % m = q.1 := by
+          have hq_sh : (i.val + (cycDist i j + 1)) % m = q.val := by
             rw [← hij_q_d, shift_cycDist_val]
-          have hk_eq : (q.1 + (cycDist i k - (cycDist i j + 1))) % m = k.1 := by
+          have hk_eq : (q.val + (cycDist i k - (cycDist i j + 1))) % m = k.val := by
             rw [← hq_sh, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-              show i.1 + (cycDist i j + 1) + (cycDist i k - (cycDist i j + 1)) =
-                i.1 + cycDist i k by omega, shift_cycDist_val]
-          have hi_eq : (q.1 + (m - (cycDist i j + 1))) % m = i.1 := by
+              show i.val + (cycDist i j + 1) + (cycDist i k - (cycDist i j + 1)) =
+                i.val + cycDist i k by omega, shift_cycDist_val]
+          have hi_eq : (q.val + (m - (cycDist i j + 1))) % m = i.val := by
             rw [← hq_sh, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-              show i.1 + (cycDist i j + 1) + (m - (cycDist i j + 1)) = i.1 + m by omega,
-              Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+              show i.val + (cycDist i j + 1) + (m - (cycDist i j + 1)) = i.val + m by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
           have hqk : cycDist q k = cycDist i k - (cycDist i j + 1) := by
             have hs := cycDist_shift q (k := cycDist i k - (cycDist i j + 1))
               (show cycDist i k - (cycDist i j + 1) < m by omega)
@@ -513,7 +521,7 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
     intro w hw
     have hconn := connected_induce_cycleArc' hm0 hcyc_adj hp_ne_j
     let f : H₀.induce A_pj →g H₀.induce U₁ :=
-      { toFun := fun z ↦ ⟨z.1, hApj_sub_U₁ z.2⟩, map_rel' := id }
+      { toFun := fun z ↦ ⟨z.val, hApj_sub_U₁ z.property⟩, map_rel' := id }
     exact ⟨hApj_sub_U₁ hw, Reachable.map f (hconn.preconnected ⟨cyc p, hp_mem_pj⟩ ⟨w, hw⟩)⟩
   have hX₁_conn : (H₀.induce X₁).Connected := by
     have hp_X₁ : cyc p ∈ X₁ := hApj_sub_X₁ hp_mem_pj
@@ -521,14 +529,15 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
       rintro ⟨z, hzU, ⟨w⟩⟩
       have hwalk : ∀ {a b : U₁} (r : (H₀.induce U₁).Walk a b)
           (ha : (H₀.induce U₁).Reachable ⟨cyc p, hp_U₁⟩ a),
-          (H₀.induce X₁).Reachable ⟨a.1, a.2, ha⟩ ⟨b.1, b.2, ha.trans ⟨r⟩⟩ := by
+          (H₀.induce X₁).Reachable ⟨a.val, a.property, ha⟩ ⟨b.val, b.property, ha.trans ⟨r⟩⟩ := by
         intro a b r ha
         induction r with
         | nil => exact .refl _
         | @cons s t _ hst r' ih =>
           have ht : (H₀.induce U₁).Reachable ⟨cyc p, hp_U₁⟩ t := ha.trans (Adj.reachable hst)
           exact (Adj.reachable
-            (show (H₀.induce X₁).Adj ⟨s.1, s.2, ha⟩ ⟨t.1, t.2, ht⟩ from hst)).trans (ih ht)
+            (show (H₀.induce X₁).Adj ⟨s.val, s.property, ha⟩ ⟨t.val, t.property, ht⟩ from
+                hst)).trans (ih ht)
       exact hwalk w (.refl _)
     rw [connected_iff]
     exact ⟨fun a b ↦ (hto a).symm.trans (hto b), ⟨⟨cyc p, hp_X₁⟩⟩⟩
@@ -545,19 +554,19 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
   have hex_cross : ∃ x ∈ X₁, ∃ y ∈ A_qi, H₀.Adj x y := by
     suffices hwalk : ∀ {a b : (({cyc i, cyc j} : Set W)ᶜ : Set W)},
         (H₀.induce ({cyc i, cyc j} : Set W)ᶜ).Walk a b →
-        a.1 ∈ X₁ → b.1 ∉ X₁ → ∃ x ∈ X₁, ∃ y ∈ A_qi, H₀.Adj x y from
+        a.val ∈ X₁ → b.val ∉ X₁ → ∃ x ∈ X₁, ∃ y ∈ A_qi, H₀.Adj x y from
       hwalk w_cut (hApj_sub_X₁ hp_mem_pj) (fun hqX ↦ (hX₁_sub hqX) (Or.inr hq_mem_qi))
     intro a b r ha hb
     induction r with
     | nil => exact (hb ha).elim
     | @cons u v _ huv _r' ih =>
-      by_cases hvX : v.1 ∈ X₁
+      by_cases hvX : v.val ∈ X₁
       · exact ih hvX hb
-      · refine ⟨u.1, ha, v.1, ?_, huv⟩
+      · refine ⟨u.val, ha, v.val, ?_, huv⟩
         by_contra hv_not_qi
-        have hvU : v.1 ∈ U₁ := fun hbad ↦ hbad.elim v.2 hv_not_qi
+        have hvU : v.val ∈ U₁ := fun hbad ↦ hbad.elim v.property hv_not_qi
         obtain ⟨huU, hru⟩ := ha
-        exact hvX ⟨hvU, hru.trans (Adj.reachable (show (H₀.induce U₁).Adj ⟨u.1, huU⟩ ⟨v.1, hvU⟩
+        exact hvX ⟨hvU, hru.trans (Adj.reachable (show (H₀.induce U₁).Adj ⟨u.val, huU⟩ ⟨v.val, hvU⟩
           from huv))⟩
   obtain ⟨x_cr, hx_cr, y_cr, hy_cr, hxy_cr⟩ := hex_cross
   -- Insert apex joined to `T := {cyc i, cyc p, cyc j, cyc q}` and exhibit `K₅` minor!
@@ -574,7 +583,7 @@ lemma link_cycle_chordless {W : Type*} [Finite W] {H₀ : SimpleGraph W}
   have hW_apex := isWagnerPlanar_apexGraph (hH₀3.connected (by decide)) MH d₀ hnd hlen hT2 hT_sub
   apply hW_apex.1
   let B : Fin 5 → Set (Option W) := fun k ↦
-    match k.1 with
+    match k.val with
     | 0 => {none}
     | 1 => Option.some '' {cyc i}
     | 2 => Option.some '' {cyc j}
@@ -663,19 +672,21 @@ lemma exists_adj_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
     (i : Fin (faceWalkList MH d₀).length) :
     let H₀ := H.induce ({v₀}ᶜ : Set U)
     let cyc : Fin (faceWalkList MH d₀).length → ({v₀}ᶜ : Set U) :=
-      fun k ↦ (faceWalkList MH d₀)[k.1]'k.2
+      fun k ↦ (faceWalkList MH d₀)[k.val]'k.isLt
     ∃ k ∈ (Set.range cyc)ᶜ, H₀.Adj (cyc i) k := by
   intro H₀ cyc
-  have hH₀3 : H₀.IsVertexConnected 3 := hH4.induce_compl_singleton v₀
+  have hH₀3 : H₀.IsVertexConnected 3 :=
+    (by rw [Set.encard_singleton]; norm_num; exact hH4 :
+      H.IsVertexConnected (({v₀} : Set U).encard + 3)).induce_compl (Set.finite_singleton v₀)
   let m := (faceWalkList MH d₀).length
   have hm0 : 0 < m := by omega
   by_contra hno
   push Not at hno
-  let p_next : Fin m := ⟨(i.1 + 1) % m, Nat.mod_lt _ hm0⟩
-  let p_prev : Fin m := ⟨(i.1 + (m - 1)) % m, Nat.mod_lt _ hm0⟩
+  let p_next : Fin m := ⟨(i.val + 1) % m, Nat.mod_lt _ hm0⟩
+  let p_prev : Fin m := ⟨(i.val + (m - 1)) % m, Nat.mod_lt _ hm0⟩
   have hd_next : cycDist i p_next = 1 := cycDist_shift i (by omega)
   have hd_prev : cycDist i p_prev = m - 1 := cycDist_shift i (by omega)
-  have hsub : H.neighborSet (cyc i).1 ⊆ {v₀, (cyc p_next).1, (cyc p_prev).1} := by
+  have hsub : H.neighborSet (cyc i).val ⊆ {v₀, (cyc p_next).val, (cyc p_prev).val} := by
     intro w hw
     by_cases hwv : w = v₀
     · exact Or.inl hwv
@@ -698,11 +709,11 @@ lemma exists_adj_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
           exact Fin.ext (h1.symm.trans h2)
         exact Or.inr (Or.inr (Set.mem_singleton_iff.mpr
           (congrArg Subtype.val (hj.symm.trans (congrArg cyc hj_eq)))))
-  have hle3 : (H.neighborSet (cyc i).1).ncard ≤ 3 :=
+  have hle3 : (H.neighborSet (cyc i).val).ncard ≤ 3 :=
     (Set.ncard_le_ncard hsub (Set.toFinite _)).trans
       ((Set.ncard_insert_le _ _).trans (Nat.add_le_add_right
         ((Set.ncard_insert_le _ _).trans (by simp)) 1))
-  have hge4 : 4 ≤ (H.neighborSet (cyc i).1).ncard := hH4.le_ncard_neighborSet (cyc i).1
+  have hge4 : 4 ≤ (H.neighborSet (cyc i).val).ncard := hH4.le_ncard_neighborSet (cyc i).val
   omega
 
 /-- The exterior `(Set.range cyc)ᶜ` of the link cycle around `v₀` in `H - v₀` is connected. -/
@@ -713,7 +724,7 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
     (hnd : (faceWalkList MH d₀).Nodup) (hlen : 3 ≤ (faceWalkList MH d₀).length) :
     let H₀ := H.induce ({v₀}ᶜ : Set U)
     let cyc : Fin (faceWalkList MH d₀).length → ({v₀}ᶜ : Set U) :=
-      fun k ↦ (faceWalkList MH d₀)[k.1]'k.2
+      fun k ↦ (faceWalkList MH d₀)[k.val]'k.isLt
     ((H₀.induce (Set.range cyc)ᶜ)).Connected := by
   classical
   intro H₀ cyc
@@ -721,9 +732,11 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
   let m := L.length
   have hm3 : 3 ≤ m := hlen
   have hm0 : 0 < m := by omega
-  have hH₀3 : H₀.IsVertexConnected 3 := hH4.induce_compl_singleton v₀
+  have hH₀3 : H₀.IsVertexConnected 3 :=
+    (by rw [Set.encard_singleton]; norm_num; exact hH4 :
+      H.IsVertexConnected (({v₀} : Set U).encard + 3)).induce_compl (Set.finite_singleton v₀)
   have hcyc_inj : Function.Injective cyc := fun a b h ↦ Fin.ext (hnd.getElem_inj_iff.mp h)
-  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.1 + 1) % m, Nat.mod_lt _ hm0⟩) :=
+  have hcyc_adj : ∀ k : Fin m, H₀.Adj (cyc k) (cyc ⟨(k.val + 1) % m, Nat.mod_lt _ hm0⟩) :=
     fun k ↦ faceWalk_adj_mod MH d₀ hnd hlen k
   let K_ext : Set ({v₀}ᶜ : Set U) := (Set.range cyc)ᶜ
   obtain ⟨k₀_val, hk₀_mem, _⟩ := exists_adj_compl_link hH4 MH d₀ hnd hlen ⟨0, hm0⟩
@@ -739,21 +752,23 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
   let SOf : K_ext → Finset (Fin m) := fun k ↦
     Finset.univ.filter fun i : Fin m ↦ ∃ x ∈ compOf k, H₀.Adj (cyc i) x
   have hcomp_conn : ∀ k : K_ext, (H₀.induce (compOf k)).Connected := fun k ↦ by
-    have hk_mem : k.1 ∈ compOf k := ⟨k.2, .refl _⟩
-    have hto : ∀ z : compOf k, (H₀.induce (compOf k)).Reachable ⟨k.1, hk_mem⟩ z := by
+    have hk_mem : k.val ∈ compOf k := ⟨k.property, .refl _⟩
+    have hto : ∀ z : compOf k, (H₀.induce (compOf k)).Reachable ⟨k.val, hk_mem⟩ z := by
       rintro ⟨z, hzK, ⟨w⟩⟩
       have hwalk : ∀ {a b : K_ext} (r : (H₀.induce K_ext).Walk a b)
           (ha : (H₀.induce K_ext).Reachable k a),
-          (H₀.induce (compOf k)).Reachable ⟨a.1, a.2, ha⟩ ⟨b.1, b.2, ha.trans ⟨r⟩⟩ := by
+          (H₀.induce (compOf k)).Reachable ⟨a.val, a.property, ha⟩ ⟨b.val, b.property, ha.trans
+              ⟨r⟩⟩ := by
         intro a b r ha
         induction r with
         | nil => exact .refl _
         | @cons s t _ hst r' ih =>
           have ht := ha.trans (Adj.reachable hst)
-          exact (Adj.reachable (show (H₀.induce (compOf k)).Adj ⟨s.1, s.2, ha⟩ ⟨t.1, t.2, ht⟩
+          exact (Adj.reachable (show (H₀.induce
+              (compOf k)).Adj ⟨s.val, s.property, ha⟩ ⟨t.val, t.property, ht⟩
             from hst)).trans (ih ht)
       exact hwalk w (.refl _)
-    exact (connected_iff _).mpr ⟨fun a b ↦ (hto a).symm.trans (hto b), ⟨⟨k.1, hk_mem⟩⟩⟩
+    exact (connected_iff _).mpr ⟨fun a b ↦ (hto a).symm.trans (hto b), ⟨⟨k.val, hk_mem⟩⟩⟩
   have hcomp_closed : ∀ (k : K_ext) {x y : ({v₀}ᶜ : Set U)},
       x ∈ compOf k → H₀.Adj x y → y ∈ compOf k ∨ ∃ i ∈ SOf k, cyc i = y := by
     intro k x y ⟨hxK, hrx⟩ hxy
@@ -772,19 +787,19 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
       rw [hcyc_inj.encard_image, Set.encard_coe_eq_coe_finsetCard]
       exact_mod_cast hlt3
     have hpre := (isVertexConnected_iff.mp hH₀3).2 hScut_lt
-    have hk₁_not : k₁.1 ∈ Scutᶜ := fun ⟨i, _, hi⟩ ↦ k₁.2 ⟨i, hi⟩
-    have hk₂_not : k₂.1 ∈ Scutᶜ := fun ⟨i, _, hi⟩ ↦ k₂.2 ⟨i, hi⟩
-    obtain ⟨w⟩ := hpre ⟨k₁.1, hk₁_not⟩ ⟨k₂.1, hk₂_not⟩
+    have hk₁_not : k₁.val ∈ Scutᶜ := fun ⟨i, _, hi⟩ ↦ k₁.property ⟨i, hi⟩
+    have hk₂_not : k₂.val ∈ Scutᶜ := fun ⟨i, _, hi⟩ ↦ k₂.property ⟨i, hi⟩
+    obtain ⟨w⟩ := hpre ⟨k₁.val, hk₁_not⟩ ⟨k₂.val, hk₂_not⟩
     have hwalk : ∀ {a b : (Scutᶜ : Set ({v₀}ᶜ : Set U))},
-        (H₀.induce Scutᶜ).Walk a b → a.1 ∈ compOf k₁ → b.1 ∈ compOf k₁ := by
+        (H₀.induce Scutᶜ).Walk a b → a.val ∈ compOf k₁ → b.val ∈ compOf k₁ := by
       intro a b r ha
       induction r with
       | nil => exact ha
       | @cons u v _ huv _r' ih =>
         rcases hcomp_closed k₁ ha huv with hv | ⟨i, hi, hiv⟩
         · exact ih hv
-        · exact (v.2 ⟨i, hi, hiv⟩).elim
-    obtain ⟨_, hr⟩ := hwalk w ⟨k₁.2, .refl _⟩
+        · exact (v.property ⟨i, hi, hiv⟩).elim
+    obtain ⟨_, hr⟩ := hwalk w ⟨k₁.property, .refl _⟩
     exact hnr hr
   -- Refute 3 common neighbors of `(SOf k_start, SOf k)` for any `k` not reachable from `k_start`
   have hno_common3 : ∀ (k : K_ext), ¬ (H₀.induce K_ext).Reachable k_start k →
@@ -823,8 +838,8 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
     refine (isMinor_iff _ _).mpr ⟨B, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
     · rintro (a | b) <;> [fin_cases a; fin_cases b]
       · exact ⟨none, rfl⟩
-      · exact ⟨some k_start.1, ⟨k_start.1, ⟨k_start.2, .refl _⟩, rfl⟩⟩
-      · exact ⟨some k.1, ⟨k.1, ⟨k.2, .refl _⟩, rfl⟩⟩
+      · exact ⟨some k_start.val, ⟨k_start.val, ⟨k_start.property, .refl _⟩, rfl⟩⟩
+      · exact ⟨some k.val, ⟨k.val, ⟨k.property, .refl _⟩, rfl⟩⟩
       · exact ⟨some (cyc c₀), ⟨cyc c₀, rfl, rfl⟩⟩
       · exact ⟨some (cyc c₁), ⟨cyc c₁, rfl, rfl⟩⟩
       · exact ⟨some (cyc c₂), ⟨cyc c₂, rfl, rfl⟩⟩
@@ -950,7 +965,7 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
     obtain ⟨v23, hv23, hadj23⟩ := exists_adj_cycleArc_end' hm0 hcyc_adj hu23_ne
     obtain ⟨v30, hv30, hadj30⟩ := exists_adj_cycleArc_end' hm0 hcyc_adj hu30_ne
     let B : Fin 5 → Set (Option ({v₀}ᶜ : Set U)) := fun r ↦
-      match r.1 with
+      match r.val with
       | 0 => {none}
       | 1 => Option.some '' (compOf k_start ∪ cycleArc cyc u₀ u₁)
       | 2 => Option.some '' (compOf k ∪ cycleArc cyc u₁ u₂)
@@ -985,7 +1000,7 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
       have hsub_s : compOf k_start ⊆ K_ext := fun _ hx ↦ hx.1
       have hsub_k : compOf k ⊆ K_ext := fun _ hx ↦ hx.1
       refine disjoint_symm_of_lt fun a b hab ↦ ?_
-      have hab_val : a.1 < b.1 := hab
+      have hab_val : a.val < b.val := hab
       rcases a with ⟨_ | _ | _ | _ | a', ha⟩ <;> rcases b with ⟨_ | _ | _ | _ | b', hb⟩
       all_goals dsimp only at hab_val
       all_goals try omega
@@ -1058,7 +1073,7 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
       · rw [cycDist_eq_sub_of_le h2.le]; exact Nat.sub_pos_of_lt h2
       · rw [cycDist_eq_sub_of_le h2.le, cycDist_eq_sub_of_le (h2.trans h3_).le]; omega
       · rw [cycDist_eq_sub_of_le (h2.trans h3_).le, cycDist_eq_add_sub_of_lt h1]
-        have := j₂.2; omega
+        have := j₂.isLt; omega
     · refine hno_alt k_end hnreach_se i₁ j₁ i₂ j₂ ⟨hb1, ha1, hb2, ha2, ?_, ?_, ?_⟩
       · rw [cycDist_eq_sub_of_le h1.le]; exact Nat.sub_pos_of_lt h1
       · rw [cycDist_eq_sub_of_le h1.le, cycDist_eq_sub_of_le (h1.trans h2).le]; omega
@@ -1169,40 +1184,40 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
     {x | (∃ k : Fin m, dp < cycDist q₁ k ∧ cyc k = x) ∨
       (∃ hx : x ∈ K_ext, ¬ (H₀.induce K_ext).Reachable k_start ⟨x, hx⟩ ∧
         ∃ k ∈ SOf ⟨x, hx⟩, dp < cycDist q₁ k)}
-  have hkend_A : k_end.1 ∈ SideA := Or.inr ⟨k_end.2, hnreach_se, a₀, ha₀S₀, ha₀_gt⟩
-  have hkstart_notA : k_start.1 ∉ SideA := by
+  have hkend_A : k_end.val ∈ SideA := Or.inr ⟨k_end.property, hnreach_se, a₀, ha₀S₀, ha₀_gt⟩
+  have hkstart_notA : k_start.val ∉ SideA := by
     rintro (⟨k, _, hk⟩ | ⟨_, hnr, _⟩)
-    · exact k_start.2 ⟨k, hk⟩
+    · exact k_start.property ⟨k, hk⟩
     · exact hnr (.refl _)
   have hcut2_lt : ({cyc p₁, cyc q₁} : Set ({v₀}ᶜ : Set U)).encard < 3 :=
     (Set.encard_insert_le _ _).trans_lt (by rw [Set.encard_singleton]; decide)
-  have hkstart_not2 : k_start.1 ∈ ({cyc p₁, cyc q₁} : Set _)ᶜ := by
+  have hkstart_not2 : k_start.val ∈ ({cyc p₁, cyc q₁} : Set _)ᶜ := by
     rintro (h1 | h2)
-    · exact k_start.2 ⟨p₁, h1.symm⟩
-    · exact k_start.2 ⟨q₁, h2.symm⟩
-  have hkend_not2 : k_end.1 ∈ ({cyc p₁, cyc q₁} : Set _)ᶜ := by
+    · exact k_start.property ⟨p₁, h1.symm⟩
+    · exact k_start.property ⟨q₁, h2.symm⟩
+  have hkend_not2 : k_end.val ∈ ({cyc p₁, cyc q₁} : Set _)ᶜ := by
     rintro (h1 | h2)
-    · exact k_end.2 ⟨p₁, h1.symm⟩
-    · exact k_end.2 ⟨q₁, h2.symm⟩
+    · exact k_end.property ⟨p₁, h1.symm⟩
+    · exact k_end.property ⟨q₁, h2.symm⟩
   obtain ⟨w_sep⟩ := ((isVertexConnected_iff.mp hH₀3).2 hcut2_lt)
-    ⟨k_end.1, hkend_not2⟩ ⟨k_start.1, hkstart_not2⟩
+    ⟨k_end.val, hkend_not2⟩ ⟨k_start.val, hkstart_not2⟩
   have hclosed_A : ∀ {u v : (({cyc p₁, cyc q₁} : Set _)ᶜ : Set _)},
-      (H₀.induce ({cyc p₁, cyc q₁} : Set _)ᶜ).Walk u v → u.1 ∈ SideA → v.1 ∈ SideA := by
+      (H₀.induce ({cyc p₁, cyc q₁} : Set _)ᶜ).Walk u v → u.val ∈ SideA → v.val ∈ SideA := by
     intro u v r huA
     induction r with
     | nil => exact huA
     | @cons x y _ hxy _r' ih =>
       apply ih
-      have hy_ne_p1 : y.1 ≠ cyc p₁ := fun h ↦ y.2 (Or.inl h)
-      have hy_ne_q1 : y.1 ≠ cyc q₁ := fun h ↦ y.2 (Or.inr h)
+      have hy_ne_p1 : y.val ≠ cyc p₁ := fun h ↦ y.property (Or.inl h)
+      have hy_ne_q1 : y.val ≠ cyc q₁ := fun h ↦ y.property (Or.inr h)
       rcases huA with ⟨k, hk_gt, hkx⟩ | ⟨hxK, hnr_x, k₀, hk₀S, hk₀_gt⟩
-      · have hky : H₀.Adj (cyc k) y.1 := hkx.symm ▸ (show H₀.Adj x.1 y.1 from hxy)
-        by_cases hyK : y.1 ∈ K_ext
+      · have hky : H₀.Adj (cyc k) y.val := hkx.symm ▸ (show H₀.Adj x.val y.val from hxy)
+        by_cases hyK : y.val ∈ K_ext
         · refine Or.inr ⟨hyK, fun hr_sy ↦ ?_, k, ?_, hk_gt⟩
           · have hkS₁ : k ∈ S₁ := Finset.mem_filter.mpr
-              ⟨Finset.mem_univ _, ⟨y.1, ⟨hyK, hr_sy⟩, hky⟩⟩
+              ⟨Finset.mem_univ _, ⟨y.val, ⟨hyK, hr_sy⟩, hky⟩⟩
             have := hS₁_le_dp k hkS₁; omega
-          · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨y.1, ⟨hyK, .refl _⟩, hky⟩⟩
+          · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨y.val, ⟨hyK, .refl _⟩, hky⟩⟩
         · simp only [K_ext, Set.mem_compl_iff, not_not] at hyK
           obtain ⟨k', hk'⟩ := hyK
           refine Or.inl ⟨k', ?_, hk'⟩
@@ -1231,9 +1246,9 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
                 dsimp only [dp] at heq
                 rw [heq] at h1; exact Fin.ext (h1.symm.trans h2)
               omega
-      · by_cases hyK : y.1 ∈ K_ext
-        · have hry : (H₀.induce K_ext).Reachable ⟨x.1, hxK⟩ ⟨y.1, hyK⟩ := Adj.reachable hxy
-          have hk₀S_y : k₀ ∈ SOf ⟨y.1, hyK⟩ := by
+      · by_cases hyK : y.val ∈ K_ext
+        · have hry : (H₀.induce K_ext).Reachable ⟨x.val, hxK⟩ ⟨y.val, hyK⟩ := Adj.reachable hxy
+          have hk₀S_y : k₀ ∈ SOf ⟨y.val, hyK⟩ := by
             obtain ⟨z, ⟨hzK, hrz⟩, hjz⟩ := (Finset.mem_filter.mp hk₀S).2
             exact Finset.mem_filter.mpr
               ⟨Finset.mem_univ _, ⟨z, ⟨hzK, hry.symm.trans hrz⟩, hjz⟩⟩
@@ -1243,9 +1258,9 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
           refine Or.inl ⟨k', ?_, hk'⟩
           have hk'_ne_p1 : k' ≠ p₁ := fun h ↦ hy_ne_p1 (hk'.symm.trans (congrArg cyc h))
           have hk'_ne_q1 : k' ≠ q₁ := fun h ↦ hy_ne_q1 (hk'.symm.trans (congrArg cyc h))
-          have hk'S : k' ∈ SOf ⟨x.1, hxK⟩ := Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, ⟨x.1, ⟨hxK, .refl _⟩,
-              hk' ▸ (show H₀.Adj x.1 y.1 from hxy).symm⟩⟩
+          have hk'S : k' ∈ SOf ⟨x.val, hxK⟩ := Finset.mem_filter.mpr
+            ⟨Finset.mem_univ _, ⟨x.val, ⟨hxK, .refl _⟩,
+              hk' ▸ (show H₀.Adj x.val y.val from hxy).symm⟩⟩
           have hk'_pos : 0 < cycDist q₁ k' := by
             by_contra h0; exact hk'_ne_q1 ((cycDist_eq_zero_iff q₁ k').mp (by omega))
           have hk'_ne_dp : cycDist q₁ k' ≠ dp := fun heq ↦ hk'_ne_p1 <| by
@@ -1253,7 +1268,7 @@ lemma connected_induce_compl_link {U : Type*} [Finite U] {H : SimpleGraph U}
             dsimp only [dp] at heq
             rw [heq] at h1; exact Fin.ext (h1.symm.trans h2)
           by_contra hle_dp
-          exact hno_alt ⟨x.1, hxK⟩ hnr_x q₁ k' p₁ k₀
+          exact hno_alt ⟨x.val, hxK⟩ hnr_x q₁ k' p₁ k₀
             ⟨hq₁S₁, hk'S, hp₁S₁, hk₀S, hk'_pos, by omega, by omega⟩
   exact hkstart_notA (hclosed_A w_sep hkend_A)
 

@@ -52,6 +52,11 @@ series on complete normed fields and on the punctured open unit disk in `ℂ`:
   `QSeries.eq_of_hasAbsLaurentSum_complex`.
 * Concrete non-vacuity witnesses (`QSeries`): `QSeries.thetaBracket_witness`,
   `QSeries.quintupleSeries_witness`.
+
+## References
+
+* Taylor Daniels, Timothy Huber, James McLaughlin, Dongxi Ye, *The $p$-Dissection of a Product
+  of Quintuple Products*, arXiv:2603.04666 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -760,12 +765,12 @@ theorem hasAbsLaurentSum_thetaBracket {q : 𝕜} (hq : ‖q‖ < 1) (hq0 : q ≠
   have hterm_hasSum : HasSum term (QSeries.thetaBracket ((u.val : 𝕜) * q ^ x) (q ^ (y : ℕ))) :=
     hasSum_thetaBracket hqy hz_ne
   have hfiber_sum : ∀ n : ℤ,
-      ∑' k : {k : ℤ // e k = n}, term k.1 =
+      ∑' k : {k : ℤ // e k = n}, term k.val =
         ((LaurentSeries.thetaBracket u x y).coeff n : 𝕜) * q ^ n := fun n ↦ by
     have hfin := LaurentSeries.finite_support_thetaBracket_term u x y n
     let S : Finset ℤ := hfin.toFinset
     let emb : {j // j ∈ S.filter (fun j ↦ e j = n)} ↪ {k : ℤ // e k = n} :=
-      ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
+      ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
         fun a b h ↦ by cases a; cases b; simp only [Subtype.mk.injEq] at h ⊢; exact h⟩
     let Sf : Finset {k : ℤ // e k = n} := (S.filter (fun j ↦ e j = n)).attach.map emb
     have hSf_univ : ∀ k : {k : ℤ // e k = n}, k ∈ Sf := fun ⟨k, hk⟩ ↦ by
@@ -779,23 +784,23 @@ theorem hasAbsLaurentSum_thetaBracket {q : 𝕜} (hq : ‖q‖ < 1) (hq0 : q ≠
     rw [LaurentSeries.coeff_thetaBracket,
       finsum_eq_sum_of_support_subset _ (s := S) (by simp [S]), Int.cast_sum, Finset.sum_mul]
     rw [Finset.sum_map]
-    change ∑ x ∈ (S.filter (fun j ↦ e j = n)).attach, term x.1 = _
+    change ∑ x ∈ (S.filter (fun j ↦ e j = n)).attach, term x.val = _
     rw [Finset.sum_attach (f := term), Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     split_ifs with hk
     · rw [hterm_eq k, hk]
     · simp
-  have hsigma_norm : Summable fun p : Σ n : ℤ, {k : ℤ // e k = n} ↦ ‖term p.2.1‖ := by
+  have hsigma_norm : Summable fun p : Σ n : ℤ, {k : ℤ // e k = n} ↦ ‖term p.2.val‖ := by
     let eqv : (Σ n : ℤ, {k : ℤ // e k = n}) ≃ ℤ := Equiv.sigmaFiberEquiv e
     exact eqv.summable_iff.mpr hterm_norm
-  have hsigma : Summable fun p : Σ n : ℤ, {k : ℤ // e k = n} ↦ term p.2.1 := hsigma_norm.of_norm
+  have hsigma : Summable fun p : Σ n : ℤ, {k : ℤ // e k = n} ↦ term p.2.val := hsigma_norm.of_norm
   constructor
   · refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hsigma_norm.sigma
     rw [← hfiber_sum n]
     exact norm_tsum_le_tsum_norm (hsigma_norm.sigma_factor n)
-  · have htot : HasSum (fun n : ℤ ↦ ∑' k : {k : ℤ // e k = n}, term k.1)
+  · have htot : HasSum (fun n : ℤ ↦ ∑' k : {k : ℤ // e k = n}, term k.val)
         (QSeries.thetaBracket ((u.val : 𝕜) * q ^ x) (q ^ (y : ℕ))) := by
-      have heq : (∑' n : ℤ, ∑' k : {k : ℤ // e k = n}, term k.1) =
+      have heq : (∑' n : ℤ, ∑' k : {k : ℤ // e k = n}, term k.val) =
           QSeries.thetaBracket ((u.val : 𝕜) * q ^ x) (q ^ (y : ℕ)) := by
         rw [← hsigma.tsum_sigma, ← hterm_hasSum.tsum_eq]
         exact (Equiv.sigmaFiberEquiv e).tsum_eq term

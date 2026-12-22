@@ -60,6 +60,9 @@ state `x₀ : S`, uniqueness of the stationary probability measure `π`, and con
   Probability 8 (1976), 737–771, doi:10.2307/1425932.
 * Mark Kac, *On the notion of recurrence in discrete stochastic processes*, Bulletin of the
   American Mathematical Society 53 (1947), 1002–1010, doi:10.1090/s0002-9904-1947-08927-8.
+* Rami Atar, Isaac Keslassy, Gal Mendelson, Ariel Orda, Shay Vargaftik, *On the Persistent-Idle
+  Load Distribution Policy Under Batch Arrivals and Random Service Capacity*, arXiv:2103.12140
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,7 +97,7 @@ theorem isPositiveRecurrent_of_meanSetReturnTime_lt_top (κ : Kernel S S) [IsMar
   have : Countable S := countable_of_isIrreducible_count (κ := κ)
   have hA_meas : MeasurableSet A := hA.countable.measurableSet
   have hret_ae (a : S) (ha : a ∈ A) : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ,
-      hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤ :=
+      Function.hittingAfter ω A 1 ≠ ⊤ :=
     ae_hittingAfter_one_ne_top_of_meanSetReturnTime_ne_top κ hA_meas (hret a ha).ne
   have : Finite A := hA.to_subtype
   have : Nonempty A := hAne.to_subtype
@@ -102,19 +105,19 @@ theorem isPositiveRecurrent_of_meanSetReturnTime_lt_top (κ : Kernel S S) [IsMar
   let K : Kernel A A := κ.firstReturnKernel hA.countable
   have : IsMarkovKernel K := isMarkovKernel_firstReturnKernel κ hA.countable hret_ae
   have : K.IsIrreducible Measure.count := isIrreducible_firstReturnKernel κ hA.countable
-  obtain ⟨ν, ⟨hν_prob, hν_inv⟩, -⟩ := existsUnique_invariant_probabilityMeasure K
+  obtain ⟨ν, ⟨hν_prob, hν_inv⟩, -⟩ := existsUnique_invariant_probability K
   have : IsProbabilityMeasure ν := hν_prob
   -- Step 2: Lift `ν` via set excursion occupation measures to a finite nonzero measure `μ` on `S`.
-  let μ : Measure S := Measure.sum fun a : A ↦ ν {a} • κ.excursionSetMeasure A a.1
+  let μ : Measure S := Measure.sum fun a : A ↦ ν {a} • κ.excursionSetMeasure A a.val
   have hμ_apply {C : Set S} (hC : MeasurableSet C) :
-      μ C = ∑ a : A, ν {a} * κ.excursionSetMeasure A a.1 C := by
+      μ C = ∑ a : A, ν {a} * κ.excursionSetMeasure A a.val C := by
     rw [Measure.sum_apply _ hC, tsum_fintype]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp
   have hμ_fin : IsFiniteMeasure μ := ⟨by
     rw [hμ_apply MeasurableSet.univ]
     refine ENNReal.sum_lt_top.mpr fun a _ ↦ ?_
-    rw [excursionSetMeasure_univ κ hA_meas a.1]
-    exact ENNReal.mul_lt_top (measure_lt_top ν {a}) (hret a.1 a.2)⟩
+    rw [excursionSetMeasure_univ κ hA_meas a.val]
+    exact ENNReal.mul_lt_top (measure_lt_top ν {a}) (hret a.val a.property)⟩
   have hμ_A : μ A = 1 := by
     rw [hμ_apply hA_meas]
     simp_rw [excursionSetMeasure_apply_self κ hA_meas (Subtype.coe_prop _), mul_one]
@@ -125,24 +128,25 @@ theorem isPositiveRecurrent_of_meanSetReturnTime_lt_top (κ : Kernel S S) [IsMar
     rw [Invariant]
     refine Measure.ext_of_singleton fun y ↦ ?_
     have hy := measurableSet_singleton y
-    have hbind : (κ ∘ₘ μ) {y} = ∑ a : A, ν {a} * (κ ∘ₘ κ.excursionSetMeasure A a.1) {y} := by
+    have hbind :
+        (κ ∘ₘ μ) {y} = ∑ a : A, ν {a} * (κ ∘ₘ κ.excursionSetMeasure A a.val) {y} := by
       rw [Measure.bind_apply hy κ.aemeasurable, lintegral_sum_measure, tsum_fintype]
       exact Finset.sum_congr rfl fun _ _ ↦ by
         rw [lintegral_smul_measure, smul_eq_mul, Measure.bind_apply hy κ.aemeasurable]
-    let νS : ℝ≥0∞ := ∑ a : A, ν {a} * Measure.dirac a.1 {y}
-    have hνS_eq : νS = ∑ a : A, ν {a} * κ.firstReturnMeasure A a.1 {y} := by
+    let νS : ℝ≥0∞ := ∑ a : A, ν {a} * Measure.dirac a.val {y}
+    have hνS_eq : νS = ∑ a : A, ν {a} * κ.firstReturnMeasure A a.val {y} := by
       by_cases hyA : y ∈ A
       · have hi := (invariant_iff_singleton.mp hν_inv) ⟨y, hyA⟩
         rw [tsum_fintype] at hi
         simp only [K, firstReturnKernel_apply_singleton] at hi
         rw [hi]
         refine (Finset.sum_eq_single ⟨y, hyA⟩ (fun a _ hne ↦ ?_) (by simp)).trans (by simp)
-        have hne' : a.1 ≠ y := mt (fun h ↦ Subtype.ext h) hne
+        have hne' : a.val ≠ y := mt (fun h ↦ Subtype.ext h) hne
         simp [Measure.dirac_apply' _ hy, hne']
-      · have h0 (a : A) : κ.firstReturnMeasure A a.1 {y} = 0 :=
+      · have h0 (a : A) : κ.firstReturnMeasure A a.val {y} = 0 :=
           measure_mono_null (Set.singleton_subset_iff.mpr hyA)
-            (firstReturnMeasure_compl κ hA_meas a.1)
-        have h1 (a : A) : a.1 ≠ y := fun h ↦ hyA (h ▸ a.2)
+            (firstReturnMeasure_compl κ hA_meas a.val)
+        have h1 (a : A) : a.val ≠ y := fun h ↦ hyA (h ▸ a.property)
         simp [νS, h0, Measure.dirac_apply' _ hy, h1]
     have htele : νS + (κ ∘ₘ μ) {y} = νS + μ {y} := by
       rw [hbind, hμ_apply hy]
@@ -150,7 +154,7 @@ theorem isPositiveRecurrent_of_meanSetReturnTime_lt_top (κ : Kernel S S) [IsMar
       simp only [νS, ← Finset.sum_add_distrib, ← mul_add]
       exact Finset.sum_congr rfl fun a _ ↦ congrArg (ν {a} * ·) <| by
         simpa only [add_apply] using congrArg (fun m : Measure S ↦ m {y})
-          (dirac_add_comp_excursionSetMeasure_eq κ hA_meas (hret_ae a.1 a.2))
+          (dirac_add_comp_excursionSetMeasure_eq κ hA_meas (hret_ae a.val a.property))
     exact (ENNReal.add_right_inj (ENNReal.sum_lt_top.mpr fun a _ ↦
       ENNReal.mul_lt_top (measure_lt_top ν {a}) (measure_lt_top _ _)).ne).mp htele
   -- Step 4: Normalize `μ` to an invariant probability measure and apply Kac's theorem.
@@ -160,7 +164,7 @@ theorem isPositiveRecurrent_of_meanSetReturnTime_lt_top (κ : Kernel S S) [IsMar
   have : IsProbabilityMeasure ((μ Set.univ)⁻¹ • μ) :=
     ⟨by rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel hμ_ne (measure_ne_top μ Set.univ)]⟩
   exact (show κ.Invariant ((μ Set.univ)⁻¹ • μ) by
-    rw [Invariant, Measure.comp_smul, hμ_inv.def]).isPositiveRecurrent_of_isIrreducible x₀
+    rw [Invariant, Measure.comp_smul, hμ_inv.def]).isPositiveRecurrent x₀
 
 /-- **Existence and uniqueness of the stationary probability measure via finite set-return times.**
 For an irreducible Markov kernel `κ` admitting a finite nonempty subset `A ⊆ S` with finite
@@ -169,15 +173,10 @@ expected return times `κ.meanSetReturnTime A a < ∞` for all `a ∈ A`, there 
 theorem existsUnique_invariant_probabilityMeasure_of_meanSetReturnTime_lt_top (κ : Kernel S S)
     [IsMarkovKernel κ] [κ.IsIrreducible Measure.count] (A : Set S) (hA : A.Finite)
     (hAne : A.Nonempty) (hret : ∀ a ∈ A, κ.meanSetReturnTime A a < ∞) :
-    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
+    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
   let ⟨a, haA⟩ := hAne
-  have ha : κ.IsPositiveRecurrent a :=
-    isPositiveRecurrent_of_meanSetReturnTime_lt_top κ A hA ⟨a, haA⟩ hret a
-  exact ⟨κ.excursionProbMeasure a,
-    ⟨ha.isProbabilityMeasure_excursionProbMeasure, ha.invariant_excursionProbMeasure⟩,
-    fun _ ⟨hprob, hinv⟩ ↦ by
-      have := hprob
-      exact hinv.eq_excursionProbMeasure a⟩
+  (isPositiveRecurrent_of_meanSetReturnTime_lt_top κ A hA ⟨a, haA⟩ hret a)
+    |>.existsUnique_invariant_probability
 
 /-- **Convergence to equilibrium via finite set-return times.** Let `κ` be an irreducible,
 aperiodic Markov kernel on a measurable space `S` with measurable singletons, admitting a finite
@@ -193,26 +192,27 @@ theorem tendsto_pow_apply_of_meanSetReturnTime_lt_top (κ : Kernel S S) [IsMarko
   obtain ⟨a, haA⟩ := hAne
   have ha : κ.IsPositiveRecurrent a :=
     isPositiveRecurrent_of_meanSetReturnTime_lt_top κ A hA ⟨a, haA⟩ hret a
-  have hπ_eq : π = κ.excursionProbMeasure a := hπ.eq_excursionProbMeasure a
+  set π₀ : Measure S := (κ.meanReturnTime a)⁻¹ • κ.cycleOccupation a
+  have hπ_eq : π = π₀ := hπ.eq_inv_meanReturnTime_smul_cycleOccupation a
   rw [hπ_eq]
-  have hπ' : κ.Invariant (κ.excursionProbMeasure a) := ha.invariant_excursionProbMeasure
-  have : IsProbabilityMeasure (κ.excursionProbMeasure a) :=
-    ha.isProbabilityMeasure_excursionProbMeasure
-  have htv : Filter.Tendsto (fun t : ℕ ↦ tvDist ((κ ^ t : Kernel S S) ∘ₘ Measure.dirac x)
-      (κ.excursionProbMeasure a)) Filter.atTop (nhds 0) :=
+  have hπ' : κ.Invariant π₀ := ha.invariant_inv_meanReturnTime_smul_cycleOccupation
+  have : IsProbabilityMeasure π₀ :=
+    ha.isProbabilityMeasure_inv_meanReturnTime_smul_cycleOccupation
+  have htv : Filter.Tendsto (fun t : ℕ ↦ tvDist ((κ ^ t : Kernel S S) ∘ₘ Measure.dirac x) π₀)
+      Filter.atTop (nhds 0) :=
     hπ'.tendsto_tvDist_pow_comp haper (Measure.dirac x)
-  have habs : Filter.Tendsto (fun t : ℕ ↦
-      |((κ ^ t) x).real B - (κ.excursionProbMeasure a).real B|) Filter.atTop (nhds 0) :=
+  have habs : Filter.Tendsto (fun t : ℕ ↦ |((κ ^ t) x).real B - π₀.real B|)
+      Filter.atTop (nhds 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htv
       (fun _ ↦ abs_nonneg _) fun t ↦ by
         simpa only [Measure.dirac_bind (κ ^ t).measurable] using
-          abs_measureReal_sub_le_tvDist (μ := (κ ^ t) x) (ν := κ.excursionProbMeasure a) hB
+          abs_measureReal_sub_le_tvDist (μ := (κ ^ t) x) (ν := π₀) hB
   have hreal : Filter.Tendsto (fun t : ℕ ↦ ((κ ^ t) x B).toReal) Filter.atTop
-      (nhds (κ.excursionProbMeasure a B).toReal) :=
+      (nhds (π₀ B).toReal) :=
     tendsto_iff_norm_sub_tendsto_zero.mpr (by simpa only [Real.norm_eq_abs, Measure.real_def]
       using habs)
   exact (ENNReal.tendsto_toReal_iff (fun t ↦ measure_ne_top ((κ ^ t) x) B)
-    (measure_ne_top (κ.excursionProbMeasure a) B)).mp hreal
+    (measure_ne_top π₀ B)).mp hreal
 
 end SetReturnCriterion
 
@@ -262,11 +262,13 @@ instance instIsMarkovKernelLazyReflectedNatWalk (p : unitInterval) :
     | zero =>
       simp only [lazyReflectedNatWalk_zero, add_apply, smul_apply, smul_eq_mul,
         Measure.dirac_apply' _ MeasurableSet.univ, Set.indicator_univ, Pi.one_apply, mul_one]
-      rw [← ENNReal.ofReal_add (sub_nonneg.mpr p.2.2) p.2.1, sub_add_cancel, ENNReal.ofReal_one]
+      rw [← ENNReal.ofReal_add
+          (sub_nonneg.mpr p.property.2) p.property.1, sub_add_cancel, ENNReal.ofReal_one]
     | succ n =>
       simp only [lazyReflectedNatWalk_succ, add_apply, smul_apply, smul_eq_mul,
         Measure.dirac_apply' _ MeasurableSet.univ, Set.indicator_univ, Pi.one_apply, mul_one]
-      rw [← ENNReal.ofReal_add p.2.1 (sub_nonneg.mpr p.2.2), add_sub_cancel, ENNReal.ofReal_one]⟩⟩
+      rw [← ENNReal.ofReal_add p.property.1
+          (sub_nonneg.mpr p.property.2), add_sub_cancel, ENNReal.ofReal_one]⟩⟩
 
 /-- For `0 < (p : ℝ) < 1`, `lazyReflectedNatWalk p` is irreducible on `ℕ`. -/
 theorem isIrreducible_lazyReflectedNatWalk (p : unitInterval) (hp0 : 0 < (p : ℝ))
@@ -315,8 +317,9 @@ theorem meanSetReturnTime_lazyReflectedNatWalk_lt_top (p : unitInterval) (hp0 : 
       lintegral_smul_measure, lintegral_smul_measure, lintegral_dirac, lintegral_dirac,
       smul_eq_mul, smul_eq_mul]
     simp_rw [← ENNReal.ofReal_natCast]
-    have hq : 0 ≤ (1 - (p : ℝ)) * (m : ℝ) := mul_nonneg (sub_nonneg.mpr p.2.2) (Nat.cast_nonneg _)
-    rw [← ENNReal.ofReal_mul p.2.1, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.2.2),
+    have hq : 0 ≤ (1 - (p : ℝ)) * (m : ℝ) :=
+        mul_nonneg (sub_nonneg.mpr p.property.2) (Nat.cast_nonneg _)
+    rw [← ENNReal.ofReal_mul p.property.1, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.property.2),
       ← ENNReal.ofReal_add (by positivity) hq,
       ← ENNReal.ofReal_add (by linarith) (add_nonneg (by positivity) hq)]
     exact ENNReal.ofReal_le_ofReal (by push_cast; linarith)

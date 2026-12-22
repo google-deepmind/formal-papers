@@ -66,6 +66,12 @@ for $\theta \in [0, 1]$, and concrete witnesses for $c = 1$, $c = 2$, and $c = \
   `det_fderiv_relativisticVelocityInv_eq`.
 - Witnesses: `relativisticVelocity_witness_one`, `relativisticVelocity_witness_two`,
   `relativisticVelocity_witness_top`.
+
+## References
+
+* Younghun Hong, Stephen Pankavich, *The non-relativistic limit of scattering states for the
+  Vlasov equation with short-range interaction potentials*, arXiv:2509.08072 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +412,7 @@ theorem contDiff_relativisticJacobian (c : WithTop ℝ) :
   have h1 : ContDiff ℝ ∞ (fun p : E ↦ (lorentzFactor c p)⁻¹ • ContinuousLinearMap.id ℝ E) :=
     ((contDiff_lorentzFactor c).inv fun p ↦ (lorentzFactor_pos c p).ne').smul contDiff_const
   have hrank : ContDiff ℝ ∞ (fun p : E ↦ (innerSL ℝ p).smulRight p) :=
-    ((ContinuousLinearMap.smulRightL ℝ E E).comp (innerSL ℝ)).contDiff.clm_apply contDiff_id
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).comp (innerSL ℝ)).contDiff.clm_apply contDiff_id
   have h2 : ContDiff ℝ ∞
       (fun p : E ↦ (invSpeedSq c / lorentzFactor c p ^ 3) • (innerSL ℝ p).smulRight p) :=
     (contDiff_const.div ((contDiff_lorentzFactor c).pow 3) fun p ↦
@@ -438,7 +444,7 @@ theorem fderiv_relativisticJacobian_apply (c : WithTop ℝ) (p h : E) :
   let toDual : E →L[ℝ] StrongDual ℝ E :=
     { toFun := innerSL ℝ, map_add' := fun x y ↦ by ext z; simp
       map_smul' := fun r x ↦ by ext z; simp, cont := (innerSL ℝ).continuous }
-  let B : E →L[ℝ] E →L[ℝ] E →L[ℝ] E := (ContinuousLinearMap.smulRightL ℝ E E).comp toDual
+  let B : E →L[ℝ] E →L[ℝ] E →L[ℝ] E := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).comp toDual
   have h2 := hcoeff.smul (B.hasFDerivAt.clm_apply (hasFDerivAt_id p))
   have hfn : relativisticJacobian (E := E) c =
       ((fun y : E ↦ (lorentzFactor c y)⁻¹) • fun _ : E ↦ ContinuousLinearMap.id ℝ E) -

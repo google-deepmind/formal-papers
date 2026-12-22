@@ -521,12 +521,13 @@ theorem linearIndependent_one_casimirArf (hm : 0 < m)
       rw [two_mul, Subalgebra.coe_add, two_smul], hz0, hone] at hcoe
   have hc0 := congrArg (B_basis.coord (symplecticPairFinset ∅)) hcoe
   have hc1 := congrArg (B_basis.coord (symplecticPairFinset {0})) hcoe
-  have h0_ne : (∅ : Finset (Fin (k + 1))) ≠ {0} := (Finset.singleton_ne_empty 0).symm
+  have h1_ne : ({0} : Finset (Fin (k + 1))) ≠ ∅ := (Finset.singleton_nonempty 0).ne_empty
+  have h0_ne : (∅ : Finset (Fin (k + 1))) ≠ {0} := h1_ne.symm
   simp only [map_add, map_sub, map_smul, map_zero, (hu_coord ∅ u (Or.inl rfl) hu_mem).1,
     (hu_coord ∅ u (Or.inl rfl) hu_mem).2, (hu_coord {0} u (Or.inr rfl) hu_mem).1,
     (hu_coord {0} u (Or.inr rfl) hu_mem).2,
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-    symplecticPairFinset_injective.eq_iff, Finset.singleton_ne_empty, h0_ne, ↓reduceIte,
+    symplecticPairFinset_injective.eq_iff, h1_ne, h0_ne, ↓reduceIte,
     add_zero, sub_zero, smul_eq_mul, mul_one, mul_zero, zero_add] at hc0 hc1
   intro i; fin_cases i
   · exact hc0

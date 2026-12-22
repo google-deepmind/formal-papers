@@ -57,6 +57,8 @@ the Billera--Lee (1981) geometric realization theorem.
 * L. J. Billera and C. W. Lee, *A proof of the sufficiency of McMullen's conditions for
   $f$-vectors of simplicial convex polytopes*, J. Combin. Theory Ser. A **31** (1981), 237--255.
 * D. Gale, *Neighborly and cyclic polytopes*, Proc. Sympos. Pure Math. **7** (1963), 225--232.
+* David Allen, José J. La Luz, Guarionex Salivia, Jonathan Hardwick, *Non-detectable patterns
+  hidden within sequences of bits*, arXiv:2405.03587 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +141,7 @@ with nonempty face `P.faceSet {i}` admits a point `x ∈ P.carrier` with `P.acti
 theorem exists_activeFacets_eq_singleton_of_geomSimple {F : Type*} [Fintype F] {d : ℕ}
     {P : GeomHPolytope F d}
     (hsimple : ∀ σ : Finset F, (P.faceSet σ).Nonempty →
-      LinearIndependent ℝ (fun f : σ ↦ P.normal f.1))
+      LinearIndependent ℝ (fun f : σ ↦ P.normal f.val))
     {i : F} (hne : (P.faceSet {i}).Nonempty) :
     ∃ x ∈ P.carrier, P.activeFacets x = {i} := by
   classical
@@ -150,7 +152,7 @@ theorem exists_activeFacets_eq_singleton_of_geomSimple {F : Type*} [Fintype F] {
   have hS_ne : (P.faceSet S).Nonempty :=
     ⟨y, mem_faceSet_iff.mpr ⟨hyP, fun f hf ↦ mem_activeFacets_iff.mp hf⟩⟩
   obtain ⟨u, hu⟩ := exists_dotProduct_eq_of_linearIndependent (hsimple S hS_ne)
-    (fun f : S ↦ if f.1 = i then (0 : ℝ) else -1)
+    (fun f : S ↦ if f.val = i then (0 : ℝ) else -1)
   have hδ_ex : ∃ δ : ℝ, 0 < δ ∧ ∀ j ∉ S, δ ≤ P.bound j - P.normal j ⬝ᵥ y := by
     by_cases hne' : Sᶜ.Nonempty
     · let vals := Sᶜ.image (fun j ↦ P.bound j - P.normal j ⬝ᵥ y)
@@ -299,8 +301,8 @@ theorem exists_max_active_vertex_of_card_le {F : Type*} [Fintype F] {d : ℕ}
     · exact ⟨y, hy, heq⟩
     · let T := P.activeFacets y
       let L : (Fin d → ℝ) →ₗ[ℝ] (T → ℝ) :=
-        { toFun := fun u f ↦ P.normal f.1 ⬝ᵥ u
-          map_add' := fun u₁ u₂ ↦ by ext f; exact dotProduct_add (P.normal f.1) u₁ u₂
+        { toFun := fun u f ↦ P.normal f.val ⬝ᵥ u
+          map_add' := fun u₁ u₂ ↦ by ext f; exact dotProduct_add (P.normal f.val) u₁ u₂
           map_smul' := fun r u ↦ by ext f; simp [dotProduct_smul] }
       have hker_ne : LinearMap.ker L ≠ ⊥ := by
         intro hbot
@@ -437,7 +439,7 @@ theorem card_activeFacets_mcDual_le {D n : ℕ} {t : Fin n → ℝ} (ht : Strict
 /-- The active outer normals of `mcDual t` on any nonempty face `S` are linearly independent. -/
 theorem linearIndependent_mcDual_of_faceSet {D n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t)
     {S : Finset (Fin n)} (hS : ((mcDual (D := D) t).faceSet S).Nonempty) :
-    LinearIndependent ℝ (fun i : S ↦ (mcDual (D := D) t).normal i.1) := by
+    LinearIndependent ℝ (fun i : S ↦ (mcDual (D := D) t).normal i.val) := by
   obtain ⟨y, hy⟩ := hS
   obtain ⟨hyP, hyS⟩ := mem_faceSet_iff.mp hy
   have hScard : S.card ≤ D :=
@@ -446,28 +448,28 @@ theorem linearIndependent_mcDual_of_faceSet {D n : ℕ} {t : Fin n → ℝ} (ht 
   rw [Fintype.linearIndependent_iff]
   intro c hc
   have hcsum : ∑ i : S, c i = 0 := by
-    have hdot : (∑ i : S, c i • (mcDual (D := D) t).normal i.1) ⬝ᵥ y = 0 := by rw [hc]; simp
-    have hexp : (∑ i : S, c i • (mcDual (D := D) t).normal i.1) ⬝ᵥ y =
-        ∑ i : S, c i * ((mcDual (D := D) t).normal i.1 ⬝ᵥ y) := by
+    have hdot : (∑ i : S, c i • (mcDual (D := D) t).normal i.val) ⬝ᵥ y = 0 := by rw [hc]; simp
+    have hexp : (∑ i : S, c i • (mcDual (D := D) t).normal i.val) ⬝ᵥ y =
+        ∑ i : S, c i * ((mcDual (D := D) t).normal i.val ⬝ᵥ y) := by
       simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
         Finset.sum_mul, Finset.mul_sum, mul_assoc]
       rw [Finset.sum_comm]
     rw [hexp] at hdot
-    have hone : ∑ i : S, c i * ((mcDual (D := D) t).normal i.1 ⬝ᵥ y) = ∑ i : S, c i :=
-      Finset.sum_congr rfl fun i _ ↦ by rw [hyS i.1 i.2]; simp
+    have hone : ∑ i : S, c i * ((mcDual (D := D) t).normal i.val ⬝ᵥ y) = ∑ i : S, c i :=
+      Finset.sum_congr rfl fun i _ ↦ by rw [hyS i.val i.property]; simp
     linarith
-  have hmom : ∀ j : Fin D, ∑ i : S, c i * (t i.1) ^ (j.val + 1) = 0 := fun j ↦ by
+  have hmom : ∀ j : Fin D, ∑ i : S, c i * (t i.val) ^ (j.val + 1) = 0 := fun j ↦ by
     have hj := congrFun hc j
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mcDual_normal, mul_sub,
       Finset.sum_sub_distrib, ← Finset.sum_mul, hcsum, zero_mul, sub_zero, Pi.zero_apply] at hj
     exact hj
   intro i₀
-  let L : Polynomial ℝ := ∏ i ∈ S.erase i₀.1, (Polynomial.X - Polynomial.C (t i))
+  let L : Polynomial ℝ := ∏ i ∈ S.erase i₀.val, (Polynomial.X - Polynomial.C (t i))
   have hL_deg : L.natDegree < D := by
     rw [Polynomial.natDegree_prod_of_monic _ _ fun _ _ ↦ Polynomial.monic_X_sub_C _]
     simp only [Polynomial.natDegree_X_sub_C, Finset.sum_const, smul_eq_mul, mul_one,
-      Finset.card_erase_of_mem i₀.2]
-    have hpos : 0 < S.card := Finset.card_pos.mpr ⟨i₀.1, i₀.2⟩
+      Finset.card_erase_of_mem i₀.property]
+    have hpos : 0 < S.card := Finset.card_pos.mpr ⟨i₀.val, i₀.property⟩
     omega
   have hL_eval : ∀ x : ℝ, L.eval x =
       L.coeff 0 + ∑ j : Fin D, L.coeff (j.val + 1) * x ^ (j.val + 1) :=
@@ -476,31 +478,31 @@ theorem linearIndependent_mcDual_of_faceSet {D n : ℕ} {t : Fin n → ℝ} (ht 
       rw [hev, Finset.sum_range_succ', pow_zero, mul_one, add_comm]
       congr 1
       rw [Fin.sum_univ_eq_sum_range (fun r ↦ L.coeff (r + 1) * x ^ (r + 1))]
-  have hsum_L : ∑ i : S, c i * L.eval (t i.1) = 0 := by
-    calc ∑ i : S, c i * L.eval (t i.1)
+  have hsum_L : ∑ i : S, c i * L.eval (t i.val) = 0 := by
+    calc ∑ i : S, c i * L.eval (t i.val)
         = ∑ i : S, (c i * L.coeff 0 +
-            ∑ j : Fin D, L.coeff (j.val + 1) * (c i * (t i.1) ^ (j.val + 1))) :=
+            ∑ j : Fin D, L.coeff (j.val + 1) * (c i * (t i.val) ^ (j.val + 1))) :=
           Finset.sum_congr rfl fun i _ ↦ by
-            rw [hL_eval (t i.1), mul_add, Finset.mul_sum]
+            rw [hL_eval (t i.val), mul_add, Finset.mul_sum]
             congr 1; exact Finset.sum_congr rfl fun j _ ↦ by ring
       _ = (∑ i : S, c i) * L.coeff 0 +
-            ∑ j : Fin D, L.coeff (j.val + 1) * (∑ i : S, c i * (t i.1) ^ (j.val + 1)) := by
+            ∑ j : Fin D, L.coeff (j.val + 1) * (∑ i : S, c i * (t i.val) ^ (j.val + 1)) := by
           rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_comm]
           congr 1; exact Finset.sum_congr rfl fun j _ ↦ by rw [← Finset.mul_sum]
       _ = 0 := by
           rw [hcsum, zero_mul, zero_add]
           exact Finset.sum_eq_zero fun j _ ↦ by rw [hmom j, mul_zero]
-  have hsingle : ∑ i : S, c i * L.eval (t i.1) = c i₀ * L.eval (t i₀.1) := by
+  have hsingle : ∑ i : S, c i * L.eval (t i.val) = c i₀ * L.eval (t i₀.val) := by
     rw [Finset.sum_eq_single i₀]
     · intro i _ hne
-      have hmem : i.1 ∈ S.erase i₀.1 := mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h), i.2⟩
-      have h0 : L.eval (t i.1) = 0 := by
+      have hmem : i.val ∈ S.erase i₀.val := mem_erase.mpr ⟨fun h ↦ hne (Subtype.ext h), i.property⟩
+      have h0 : L.eval (t i.val) = 0 := by
         simp only [L, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
           Polynomial.eval_C]
         exact Finset.prod_eq_zero hmem (sub_self _)
       rw [h0, mul_zero]
     · intro h; exact absurd (mem_univ i₀) h
-  have hL_ne : L.eval (t i₀.1) ≠ 0 := by
+  have hL_ne : L.eval (t i₀.val) ≠ 0 := by
     simp only [L, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
     exact Finset.prod_ne_zero_iff.mpr fun j hj ↦
       sub_ne_zero.mpr (ht.injective.ne (mem_erase.mp hj).1.symm)
@@ -873,7 +875,7 @@ theorem mcDual_vertex_unique {D n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t)
     (h2 : y₂ ∈ (mcDual (D := D) t).faceSet F) : y₁ = y₂ := by
   have hli := linearIndependent_mcDual_of_faceSet ht ⟨y₁, h1⟩
   let M : (F → ℝ) →ₗ[ℝ] (Fin D → ℝ) :=
-    { toFun := fun c ↦ ∑ i : F, c i • (mcDual (D := D) t).normal i.1
+    { toFun := fun c ↦ ∑ i : F, c i • (mcDual (D := D) t).normal i.val
       map_add' := fun c₁ c₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
       map_smul' := fun r c ↦ by simp [Finset.smul_sum, mul_smul] }
   have hM_inj : Function.Injective M := by
@@ -885,16 +887,17 @@ theorem mcDual_vertex_unique {D n : ℕ} {t : Fin n → ℝ} (ht : StrictMono t)
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfr).mp hM_inj (y₁ - y₂)
   have hdot : (y₁ - y₂) ⬝ᵥ (y₁ - y₂) = 0 := by
     calc (y₁ - y₂) ⬝ᵥ (y₁ - y₂)
-        = (∑ i : F, c i • (mcDual (D := D) t).normal i.1) ⬝ᵥ (y₁ - y₂) := by rw [← hc]; rfl
-      _ = ∑ i : F, c i * ((mcDual (D := D) t).normal i.1 ⬝ᵥ (y₁ - y₂)) := by
+        = (∑ i : F, c i • (mcDual (D := D) t).normal i.val) ⬝ᵥ (y₁ - y₂) := by rw [← hc]; rfl
+      _ = ∑ i : F, c i * ((mcDual (D := D) t).normal i.val ⬝ᵥ (y₁ - y₂)) := by
           simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
             Finset.sum_mul, Finset.mul_sum, mul_assoc]
           rw [Finset.sum_comm]
       _ = 0 := Finset.sum_eq_zero fun i _ ↦ by
-          have hsub : (mcDual (D := D) t).normal i.1 ⬝ᵥ (y₁ - y₂) =
-              (mcDual (D := D) t).normal i.1 ⬝ᵥ y₁ - (mcDual (D := D) t).normal i.1 ⬝ᵥ y₂ :=
+          have hsub : (mcDual (D := D) t).normal i.val ⬝ᵥ (y₁ - y₂) =
+              (mcDual (D := D) t).normal i.val ⬝ᵥ y₁ - (mcDual (D := D) t).normal i.val ⬝ᵥ y₂ :=
             dotProduct_sub _ y₁ y₂
-          rw [hsub, (mem_faceSet_iff.mp h1).2 i.1 i.2, (mem_faceSet_iff.mp h2).2 i.1 i.2,
+          rw [hsub, (mem_faceSet_iff.mp h1).2 i.val i.property,
+              (mem_faceSet_iff.mp h2).2 i.val i.property,
             sub_self, mul_zero]
   exact sub_eq_zero.mp ((dotProduct_self_eq_zero_iff (y₁ - y₂)).mp hdot)
 

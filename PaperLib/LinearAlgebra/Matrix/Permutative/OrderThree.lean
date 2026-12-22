@@ -52,6 +52,11 @@ row/column-sum criterion and two-entry equal-multiset elimination, and rational,
   `Matrix.finTwoRatOrthogonalWitness_not_mem_permSpan`,
   `Matrix.not_isPermutative_finTwoRatOrthogonalWitness`,
   `Matrix.not_isPermutative_one_add_swap_one_two_permMatrix`.
+
+## References
+
+* Amrita Mandal, Bibhas Adhikari, *A characterization of orthogonal permutative matrices of
+  order 4*, arXiv:2303.06467 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -639,12 +644,12 @@ def opmThreeSubgroup (K : Type*) [Field K] : Subgroup (Matrix.orthogonalGroup (F
   carrier := {B | (B : Matrix (Fin 3) (Fin 3) K).IsPermutative}
   mul_mem' {A B} hA hB :=
     (IsOrthogonalPermutative.mul_fin_three
-      ((isOrthogonalPermutative_iff _).mpr ⟨A.2, hA⟩)
-      ((isOrthogonalPermutative_iff _).mpr ⟨B.2, hB⟩)).isPermutative
+      ((isOrthogonalPermutative_iff _).mpr ⟨A.property, hA⟩)
+      ((isOrthogonalPermutative_iff _).mpr ⟨B.property, hB⟩)).isPermutative
   one_mem' := isPermutative_one
   inv_mem' {B} hB :=
     (IsOrthogonalPermutative.transpose_fin_three
-      ((isOrthogonalPermutative_iff _).mpr ⟨B.2, hB⟩)).isPermutative
+      ((isOrthogonalPermutative_iff _).mpr ⟨B.property, hB⟩)).isPermutative
 
 /-- Definitional characterization of the carrier of `Matrix.opmThreeSubgroup`. -/
 theorem opmThreeSubgroup_def (K : Type*) [Field K] :

@@ -29,6 +29,11 @@ on canonical `Mathlib` `SimpleGraph` carriers.
   `SimpleGraph.strongRomanDominationNumber_mul_le`,
   `SimpleGraph.romanKDominationNumber_mul_add_one_le`,
   `SimpleGraph.strongRomanDominationNumber_mul_add_one_le`.
+
+## References
+
+* Fahimeh Khosh-Ahang Ghasr, *Bounds for (strong) Roman k-dominations*, arXiv:2604.06818 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

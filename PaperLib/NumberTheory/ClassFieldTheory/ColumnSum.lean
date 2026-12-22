@@ -108,7 +108,7 @@ theorem cocycleColumnSum_mem_invariants (c : cocycles₂ A) (g : G) :
     cocycleColumnSum c g ∈ A.ρ.invariants := by
   rw [Representation.mem_invariants]; intro σ
   have hcoc (γ : G) : A.ρ σ (c (γ, g)) = c (σ * γ, g) - c (σ, γ * g) + c (σ, γ) := by
-    linear_combination (norm := abel) (mem_cocycles₂_def c).mp c.2 σ γ g
+    linear_combination (norm := abel) (mem_cocycles₂_def c).mp c.property σ γ g
   simp only [cocycleColumnSum_apply, map_sum, hcoc, Finset.sum_add_distrib, Finset.sum_sub_distrib]
   rw [Fintype.sum_equiv (Equiv.mulLeft σ) (fun γ ↦ c (σ * γ, g)) (fun γ ↦ c (γ, g)) (fun _ ↦ rfl),
     Fintype.sum_equiv (Equiv.mulRight g) (fun γ ↦ c (σ, γ * g)) (fun γ ↦ c (σ, γ)) (fun _ ↦ rfl)]
@@ -157,7 +157,7 @@ theorem cocycleColumnSum_mul_sub (c : cocycles₂ A) (g h : G) :
     cocycleColumnSum c (g * h) - cocycleColumnSum c g - cocycleColumnSum c h =
       -A.ρ.norm (c (g, h)) := by
   have hcoc (γ : G) : c (γ, g * h) - c (γ, g) - c (γ * g, h) = -A.ρ γ (c (g, h)) := by
-    linear_combination (norm := abel) (mem_cocycles₂_def c).mp c.2 γ g h
+    linear_combination (norm := abel) (mem_cocycles₂_def c).mp c.property γ g h
   rw [cocycleColumnSum_apply, cocycleColumnSum_apply, cocycleColumnSum_apply,
     ← Fintype.sum_equiv (Equiv.mulRight g) (fun γ ↦ c (γ * g, h)) (fun γ ↦ c (γ, h)) (fun _ ↦ rfl),
     ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
@@ -334,7 +334,8 @@ theorem cup_neg_two_eq_H0π_cocycleColumnSum (A : Rep ℤ G) (c : cocycles₂ A)
   set u := H2π A c
   set x := -(HNegTwoAddEquivAbelianization.symm (Additive.ofMul (Group.Abelianization.of g)))
   let one : (Rep.trivial ℤ G ℤ).ρ.invariants := ⟨1, by simp [Representation.invariants]⟩
-  have htate_aug : _root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (trivialTateHZeroOne G) =
+  have htate_aug : _root_.TateCohomology.δ (shortExact_augSES (G := G)) 0
+      (H0π (Rep.trivial ℤ G ℤ) one) =
       fromGroupCohomology (augmentationIdeal ℤ G) 1
         (H1π (augmentationIdeal ℤ G) ⟨fun k ↦ TauCeti.AugmentationIdeal.singleSub ℤ G 1 k,
           aug_cocycle_mem⟩) := by
@@ -349,9 +350,9 @@ theorem cup_neg_two_eq_H0π_cocycleColumnSum (A : Rep ℤ G) (c : cocycles₂ A)
       (δ_comp_fromGroupCohomology (shortExact_augSES (G := G)) 0)
       ((groupCohomology.H0Iso (Rep.trivial ℤ G ℤ)).inv one)
     simp only [ConcreteCategory.comp_apply, fromGroupCohomology_zero, Iso.inv_hom_id_apply] at hcomp
-    rw [trivialTateHZeroOne_def]; exact hcomp.symm.trans (congrArg _ hord)
+    exact hcomp.symm.trans (congrArg _ hord)
   have htate_split : _root_.TateCohomology.δ (shortExact_splitSES A u) 1
-      (_root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (trivialTateHZeroOne G)) =
+      (_root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (H0π (Rep.trivial ℤ G ℤ) one)) =
       ((_root_.TateCohomology.isoGroupCohomology 2).app A).inv u := by
     rw [htate_aug]
     have hord : groupCohomology.δ (shortExact_splitSES A u) 1 2 rfl
@@ -368,9 +369,9 @@ theorem cup_neg_two_eq_H0π_cocycleColumnSum (A : Rep ℤ G) (c : cocycles₂ A)
   rw [← htate_split]
   have h1 := cup_δ_of_flat (Rep.trivial ℤ G ℤ) (shortExact_splitSES A u)
     (p := -2) (q := 1) (n := -1) (by omega) x
-    (_root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (trivialTateHZeroOne G))
+    (_root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (H0π (Rep.trivial ℤ G ℤ) one))
   have h2 := cup_δ_of_flat (Rep.trivial ℤ G ℤ) (shortExact_augSES (G := G))
-    (p := -2) (q := 0) (n := -2) (by omega) x (trivialTateHZeroOne G)
+    (p := -2) (q := 0) (n := -2) (by omega) x (H0π (Rep.trivial ℤ G ℤ) one)
   rw [Int.negOnePow_even (-2) ⟨-1, by norm_num⟩, one_smul] at h1 h2
   have step1 := (congrArg ((tateCohomologyFunctor (-1 + 1)).map (λ_ (splitSES A u).X₁).hom)
     h1).trans (tate_δ_leftUnitor (shortExact_splitSES A u) (-1) _)
@@ -378,8 +379,8 @@ theorem cup_neg_two_eq_H0π_cocycleColumnSum (A : Rep ℤ G) (c : cocycles₂ A)
     h2).trans (tate_δ_leftUnitor (shortExact_augSES (G := G)) (-2) _)
   have hunit : (tateCohomologyFunctor (-2)).map (λ_ (Rep.trivial ℤ G ℤ)).hom
       (cup (Rep.trivial ℤ G ℤ) (Rep.trivial ℤ G ℤ) (-2) 0 (-2) (add_zero _) x
-        (trivialTateHZeroOne G)) = x := by
-    rw [cup_zero_right, trivialTateHZeroOne_def G, cupH0_H0π, ← ModuleCat.comp_apply,
+        (H0π (Rep.trivial ℤ G ℤ) one)) = x := by
+    rw [cup_zero_right, cupH0_H0π, ← ModuleCat.comp_apply,
       ← Functor.map_comp]
     have hcomp : Rep.tensorInvariant (Rep.trivial ℤ G ℤ) one ≫
         (λ_ (Rep.trivial ℤ G ℤ)).hom = 𝟙 (Rep.trivial ℤ G ℤ) := by
@@ -392,7 +393,7 @@ theorem cup_neg_two_eq_H0π_cocycleColumnSum (A : Rep ℤ G) (c : cocycles₂ A)
   have step12 : (tateCohomologyFunctor 0).map (λ_ A).hom
       (cup (Rep.trivial ℤ G ℤ) A (-2) 2 0 (by omega) x
         (_root_.TateCohomology.δ (shortExact_splitSES A u) 1
-          (_root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (trivialTateHZeroOne G)))) =
+          (_root_.TateCohomology.δ (shortExact_augSES (G := G)) 0 (H0π (Rep.trivial ℤ G ℤ) one)))) =
       _root_.TateCohomology.δ (shortExact_splitSES A u) (-1)
         (_root_.TateCohomology.δ (shortExact_augSES (G := G)) (-2) x) :=
     step1.trans (congrArg (_root_.TateCohomology.δ (shortExact_splitSES A u) (-1))
@@ -530,7 +531,7 @@ theorem ClassFormation.nakayamaNegTwo_eq_columnSumHom (cf : ClassFormation F)
       (Rep.h2Representative (L.rep F) (cf.fundamentalClass L))
       (Rep.H2π_h2Representative (L.rep F) (cf.fundamentalClass L)) g,
     groupCohomology.columnSumHom_def, groupCohomology.cocycleColumnSumAbelianizationHom_of,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
     L.normQuotientMk_apply F]
 
 /-- Whenever the abelianized Galois group `Abelianization L.Gal` of a finite normal layer `L` in a

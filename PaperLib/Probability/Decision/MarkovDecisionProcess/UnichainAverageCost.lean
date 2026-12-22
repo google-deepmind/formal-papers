@@ -54,6 +54,11 @@ spaces under the unichain MDP hypothesis, built over canonical kernels `P : S �
 * `ProbabilityTheory.policyAverageCost_sub_policyAverageCost`,
   `ProbabilityTheory.policyAverageCost_le_of_improve`,
   `ProbabilityTheory.policyAverageCost_lt_of_strict_improve`
+
+## References
+
+* Li Xia, Shuai Ma, *Global Algorithms for Mean-Variance Optimization in Markov Decision
+  Processes*, arXiv:2302.13710 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +187,7 @@ theorem IsUnichainMDP.isUnichain_stochastic {P : S → A → S → ℝ} (hU : Is
   have hDisj : Disjoint (κ.communicatingClass y₁) (κ.communicatingClass y₂) := by
     rw [Set.disjoint_iff_inter_eq_empty]
     by_contra hInter
-    obtain ⟨w, hw₁, hw₂⟩ := Set.nonempty_iff_ne_empty.mpr hInter
+    obtain ⟨w, hw₁, hw₂⟩ := Set.ne_empty_iff_nonempty.mp hInter
     simp only [Kernel.mem_communicatingClass_iff] at hw₁ hw₂
     apply hC₂_ne; ext z; simp only [Kernel.mem_communicatingClass_iff]
     exact ⟨fun hz ↦ hw₁.trans (hw₂.symm.trans hz), fun hz ↦ hw₂.trans (hw₁.symm.trans hz)⟩

@@ -44,6 +44,11 @@ finitely generated normal factor `N`.
   `Group.not_isEFRFPlus_of_isRecursivelyPresented_not_hasSolvableWordProblem`,
   `Group.not_residuallyFinite_of_isFinitelyPresented_not_hasSolvableWordProblem`,
   `Group.exists_isFinitelyPresented_not_isEFRFPlus`.
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,11 +62,11 @@ namespace Equiv.Perm
 /-- Encode a permutation `σ : Equiv.Perm (Fin k)` as the length-`k` list of its values
 `[(σ 0).1, ..., (σ (k - 1)).1]`. -/
 def encodeFinList {k : ℕ} (σ : Equiv.Perm (Fin k)) : List ℕ :=
-  List.ofFn fun i : Fin k ↦ (σ i).1
+  List.ofFn fun i : Fin k ↦ (σ i).val
 
 /-- Definitional unfolding of `Equiv.Perm.encodeFinList`. -/
 theorem encodeFinList_def {k : ℕ} (σ : Equiv.Perm (Fin k)) :
-    encodeFinList σ = List.ofFn fun i : Fin k ↦ (σ i).1 := (rfl)
+    encodeFinList σ = List.ofFn fun i : Fin k ↦ (σ i).val := (rfl)
 
 /-- The encoded list of `σ : Equiv.Perm (Fin k)` has length `k`. -/
 @[simp, grind =] theorem length_encodeFinList {k : ℕ} (σ : Equiv.Perm (Fin k)) :
@@ -71,7 +76,7 @@ theorem encodeFinList_def {k : ℕ} (σ : Equiv.Perm (Fin k)) :
 /-- Entry lookup in `Equiv.Perm.encodeFinList σ`. -/
 @[simp, grind =] theorem getElem_encodeFinList {k : ℕ} (σ : Equiv.Perm (Fin k)) {i : ℕ}
     (hi : i < (encodeFinList σ).length) :
-    (encodeFinList σ)[i] = (σ ⟨i, length_encodeFinList σ ▸ hi⟩).1 := by
+    (encodeFinList σ)[i] = (σ ⟨i, length_encodeFinList σ ▸ hi⟩).val := by
   simp [encodeFinList_def]
 
 /-- Every `Equiv.Perm.encodeFinList σ` has pairwise distinct entries. -/
@@ -82,13 +87,13 @@ theorem nodup_encodeFinList {k : ℕ} (σ : Equiv.Perm (Fin k)) : (encodeFinList
 theorem mem_encodeFinList_lt {k : ℕ} (σ : Equiv.Perm (Fin k)) {x : ℕ}
     (hx : x ∈ encodeFinList σ) : x < k := by
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx
-  exact (σ i).2
+  exact (σ i).isLt
 
 /-- `Equiv.Perm.encodeFinList` is injective on `Equiv.Perm (Fin k)`. -/
 theorem encodeFinList_injective {k : ℕ} :
     Function.Injective (encodeFinList (k := k)) := fun σ τ h ↦ by
   ext i
-  have hget := congrArg (fun l : List ℕ ↦ l[i.1]?) h
+  have hget := congrArg (fun l : List ℕ ↦ l[i.val]?) h
   simp only [encodeFinList_def, List.getElem?_ofFn, i.isLt, ↓reduceDIte, Option.some.injEq] at hget
   exact hget
 
@@ -122,8 +127,8 @@ theorem compFinList_def (l₁ l₂ : List ℕ) :
   refine List.ext_getElem (by simp [compFinList_def]) fun i hi _ ↦ ?_
   have hi₂ : i < (encodeFinList σ₂).length := by simpa [compFinList_def] using hi
   have hik : i < k := length_encodeFinList σ₂ ▸ hi₂
-  have hj : (σ₂ ⟨i, hik⟩).1 < (encodeFinList σ₁).length := by
-    rw [length_encodeFinList]; exact (σ₂ ⟨i, hik⟩).2
+  have hj : (σ₂ ⟨i, hik⟩).val < (encodeFinList σ₁).length := by
+    rw [length_encodeFinList]; exact (σ₂ ⟨i, hik⟩).isLt
   simp [compFinList_def, List.getD_eq_getElem?_getD, Equiv.Perm.mul_apply]
 
 /-- `Equiv.Perm.compFinList` is primitive recursive. -/
@@ -149,10 +154,10 @@ theorem invFinList_def (k : ℕ) (l : List ℕ) :
   have hy_mem : i ∈ encodeFinList σ := by
     rw [encodeFinList_def, List.mem_ofFn]
     exact ⟨y, by simp [y]⟩
-  have hy_lt : y.1 < (encodeFinList σ).length := by rw [length_encodeFinList]; exact y.2
+  have hy_lt : y.val < (encodeFinList σ).length := by rw [length_encodeFinList]; exact y.isLt
   have hidx_lt : (encodeFinList σ).idxOf i < (encodeFinList σ).length :=
     List.idxOf_lt_length_iff.mpr hy_mem
-  have hval : (encodeFinList σ)[(encodeFinList σ).idxOf i] = (encodeFinList σ)[y.1] := by
+  have hval : (encodeFinList σ)[(encodeFinList σ).idxOf i] = (encodeFinList σ)[y.val] := by
     rw [List.getElem_idxOf hidx_lt, getElem_encodeFinList]
     simp [y]
   exact (List.Nodup.getElem_inj_iff (nodup_encodeFinList σ)).mp hval
@@ -166,7 +171,7 @@ theorem primrec₂_invFinList : Primrec₂ invFinList :=
 `< k`, and `l.Nodup`. -/
 noncomputable def decodeFinList (k : ℕ) (l : List ℕ) : Option (Equiv.Perm (Fin k)) :=
   if h : l.length = k ∧ (∀ x ∈ l, x < k) ∧ l.Nodup then
-    let g : Fin k → Fin k := fun i ↦ ⟨l[i.1]'(h.1.symm ▸ i.2), h.2.1 _ (List.getElem_mem _)⟩
+    let g : Fin k → Fin k := fun i ↦ ⟨l[i.val]'(h.1.symm ▸ i.isLt), h.2.1 _ (List.getElem_mem _)⟩
     have hg : Function.Injective g := fun _ _ hij ↦
       Fin.ext <| (List.Nodup.getElem_inj_iff h.2.2).mp (Fin.mk.inj hij)
     some (Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg))
@@ -176,7 +181,8 @@ noncomputable def decodeFinList (k : ℕ) (l : List ℕ) : Option (Equiv.Perm (F
 theorem decodeFinList_def (k : ℕ) (l : List ℕ) :
     decodeFinList k l =
       if h : l.length = k ∧ (∀ x ∈ l, x < k) ∧ l.Nodup then
-        let g : Fin k → Fin k := fun i ↦ ⟨l[i.1]'(h.1.symm ▸ i.2), h.2.1 _ (List.getElem_mem _)⟩
+        let g : Fin k → Fin k :=
+            fun i ↦ ⟨l[i.val]'(h.1.symm ▸ i.isLt), h.2.1 _ (List.getElem_mem _)⟩
         have hg : Function.Injective g := fun _ _ hij ↦
           Fin.ext <| (List.Nodup.getElem_inj_iff h.2.2).mp (Fin.mk.inj hij)
         some (Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg))
@@ -223,11 +229,11 @@ private lemma list_nodup_iff_range_getElem?_ne (l : List ℕ) :
   · intro i j hij
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have hne' := h j.1 (List.mem_range.mpr j.2) i.1 (List.mem_range.mpr hlt)
-      rw [List.getElem?_eq_getElem i.2, List.getElem?_eq_getElem j.2] at hne'
+    · have hne' := h j.val (List.mem_range.mpr j.isLt) i.val (List.mem_range.mpr hlt)
+      rw [List.getElem?_eq_getElem i.isLt, List.getElem?_eq_getElem j.isLt] at hne'
       exact hne' (congrArg some hij)
-    · have hne' := h i.1 (List.mem_range.mpr i.2) j.1 (List.mem_range.mpr hgt)
-      rw [List.getElem?_eq_getElem j.2, List.getElem?_eq_getElem i.2] at hne'
+    · have hne' := h i.val (List.mem_range.mpr i.isLt) j.val (List.mem_range.mpr hgt)
+      rw [List.getElem?_eq_getElem j.isLt, List.getElem?_eq_getElem i.isLt] at hne'
       exact hne' (congrArg some hij.symm)
 
 private lemma primrecPred_list_nodup_nat : PrimrecPred (List.Nodup : List ℕ → Prop) := by

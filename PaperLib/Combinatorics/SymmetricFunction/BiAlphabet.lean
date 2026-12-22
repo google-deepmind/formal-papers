@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.SymmetricFunction.Omega
+public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Algebra
 
 /-!
@@ -38,6 +39,12 @@ bi-Schur positivity cone on `BiSym R`.
   `TauCeti.SymmetricFunction.biSchurBasis`,
   `TauCeti.SymmetricFunction.biSchurCoeff`, `TauCeti.SymmetricFunction.IsBiSchurPositive`,
   `TauCeti.SymmetricFunction.isBiSchurPositive_addXY_of_stableSchur`
+
+## References
+
+* Matthew H. Y. Xie, Philip B. Zhang, Michael X. X. Zhong, *Equivariant Kazhdan--Lusztig
+  Polynomials of Thagomizer Matroids with a Hyperoctahedral Group Action*, arXiv:2602.10646
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,11 +238,12 @@ theorem plethysmAdd_def (φ ψ : SymmetricFunction R →ₐ[R] A) :
 defined by precomposing $\psi$ with the Hopf antipode $S$:
 $(\varphi \boxminus \psi) := \varphi \boxplus (\psi \circ S)$. -/
 noncomputable def plethysmSub (φ ψ : SymmetricFunction R →ₐ[R] A) : SymmetricFunction R →ₐ[R] A :=
-  plethysmAdd φ (ψ.comp (antipodeAlgEquiv R).toAlgHom)
+  plethysmAdd φ (ψ.comp (HopfAlgebra.antipodeAlgHom R (SymmetricFunction R)))
 
 /-- Definitional expansion of `plethysmSub`. -/
 theorem plethysmSub_def (φ ψ : SymmetricFunction R →ₐ[R] A) :
-    plethysmSub φ ψ = plethysmAdd φ (ψ.comp (antipodeAlgEquiv R).toAlgHom) := (rfl)
+    plethysmSub φ ψ =
+      plethysmAdd φ (ψ.comp (HopfAlgebra.antipodeAlgHom R (SymmetricFunction R))) := (rfl)
 
 /-- Plethystic sum on $h_n$:
 $(\varphi \boxplus \psi)(h_n) = \sum_{i + j = n} \varphi(h_i)\psi(h_j)$. -/
@@ -309,9 +317,8 @@ $(\varphi \boxminus \psi)(h_n) = \sum_{i + j = n} (-1)^j \varphi(h_i)\psi(e_j)$.
             ψ (DirectSum.of _ p.2 (stableEsymm R p.2))) := by
   rw [plethysmSub_def, plethysmAdd_of_stableHsymm]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← antipode_eq_antipodeAlgEquiv,
-    antipode_of_stableHsymm, map_mul, map_pow, map_neg, map_one, Algebra.smul_def, map_pow,
-    map_neg, map_one]; ring
+  rw [AlgHom.comp_apply, HopfAlgebra.antipodeAlgHom_apply, antipode_of_stableHsymm, map_mul,
+    map_pow, map_neg, map_one, Algebra.smul_def, map_pow, map_neg, map_one]; ring
 
 /-- Range-sum form of `plethysmSub_of_stableHsymm`. -/
 theorem plethysmSub_of_stableHsymm_eq_sum_range (φ ψ : SymmetricFunction R →ₐ[R] A) (n : ℕ) :
@@ -332,9 +339,8 @@ $(\varphi \boxminus \psi)(e_n) = \sum_{i + j = n} (-1)^j \varphi(e_i)\psi(h_j)$.
             ψ (DirectSum.of _ p.2 (stableHsymm R p.2))) := by
   rw [plethysmSub_def, plethysmAdd_of_stableEsymm]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← antipode_eq_antipodeAlgEquiv,
-    antipode_of_stableEsymm, map_mul, map_pow, map_neg, map_one, Algebra.smul_def, map_pow,
-    map_neg, map_one]; ring
+  rw [AlgHom.comp_apply, HopfAlgebra.antipodeAlgHom_apply, antipode_of_stableEsymm, map_mul,
+    map_pow, map_neg, map_one, Algebra.smul_def, map_pow, map_neg, map_one]; ring
 
 /-- Plethystic difference on $p_n$ ($n \ne 0$):
 $(\varphi \boxminus \psi)(p_n) = \varphi(p_n) - \psi(p_n)$. -/
@@ -342,8 +348,8 @@ $(\varphi \boxminus \psi)(p_n) = \varphi(p_n) - \psi(p_n)$. -/
     (hn : n ≠ 0) :
     plethysmSub φ ψ (DirectSum.of _ n (stablePsum R hn)) =
       φ (DirectSum.of _ n (stablePsum R hn)) - ψ (DirectSum.of _ n (stablePsum R hn)) := by
-  rw [plethysmSub_def, plethysmAdd_of_stablePsum, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    ← antipode_eq_antipodeAlgEquiv, antipode_of_stablePsum, map_neg, sub_eq_add_neg]
+  rw [plethysmSub_def, plethysmAdd_of_stablePsum, AlgHom.comp_apply,
+    HopfAlgebra.antipodeAlgHom_apply, antipode_of_stablePsum, map_neg, sub_eq_add_neg]
 
 /-- Plethystic addition is commutative (cocommutativity of $\Lambda_R$ and commutativity of $A$). -/
 theorem plethysmAdd_comm (φ ψ : SymmetricFunction R →ₐ[R] A) :
@@ -674,7 +680,7 @@ theorem seriesNegE_twoXAddY (R : Type*) [CommRing R] :
 section BiSchurBasis
 /-- A bipartition of total weight $n$: a degree split $k \in \{0, \dots, n\}$ together with a
 partition of $k$ and a partition of $n - k$. -/
-abbrev Bipartition (n : ℕ) := Σ k : Fin (n + 1), k.1.Partition × (n - k.1).Partition
+abbrev Bipartition (n : ℕ) := Σ k : Fin (n + 1), k.val.Partition × (n - k.val).Partition
 
 variable (R : Type*) [CommRing R]
 
@@ -698,12 +704,16 @@ noncomputable def biSchurBasis :
 /-- **Bi-Schur coordinate functional** extracting the coefficient of $s_\lambda[X] s_\mu[Y]$ in an
 element of `BiSym R`. -/
 noncomputable def biSchurCoeff {a b : ℕ} (lam : a.Partition) (mu : b.Partition) : BiSym R →ₗ[R] R :=
-  Finsupp.lapply (⟨a, lam⟩, ⟨b, mu⟩) ∘ₗ (biSchurBasis R).repr.toLinearMap
+  FunLike.evalLinearMap R (((Σ k : ℕ, k.Partition) × (Σ k : ℕ, k.Partition)) →₀ R)
+      (⟨a, lam⟩, ⟨b, mu⟩) ∘ₗ
+    (biSchurBasis R).repr.toLinearMap
 
 /-- Definitional expansion of `biSchurCoeff`. -/
 theorem biSchurCoeff_def {a b : ℕ} (lam : a.Partition) (mu : b.Partition) :
     biSchurCoeff R lam mu =
-      Finsupp.lapply (⟨a, lam⟩, ⟨b, mu⟩) ∘ₗ (biSchurBasis R).repr.toLinearMap := (rfl)
+      FunLike.evalLinearMap R (((Σ k : ℕ, k.Partition) × (Σ k : ℕ, k.Partition)) →₀ R)
+          (⟨a, lam⟩, ⟨b, mu⟩) ∘ₗ
+        (biSchurBasis R).repr.toLinearMap := (rfl)
 
 variable {R}
 
@@ -739,10 +749,10 @@ coordinates of $f$ and $g$. -/
         then 1 else 0 := by
   have hbasis : biSchur R nu kappa = biSchurBasis R (⟨c, nu⟩, ⟨d, kappa⟩) :=
     (biSchurBasis_apply (R := R) (⟨c, nu⟩, ⟨d, kappa⟩)).symm
-  rw [biSchurCoeff_def, hbasis, LinearMap.comp_apply, Finsupp.lapply_apply,
+  rw [biSchurCoeff_def, hbasis, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
     LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, Finsupp.single_apply]
-  exact if_congr ⟨fun h ↦ ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩,
-    fun ⟨h₁, h₂⟩ ↦ Prod.ext h₁ h₂⟩ rfl rfl
+  exact if_congr ⟨fun h ↦ ⟨(congrArg Prod.fst h).symm, (congrArg Prod.snd h).symm⟩,
+    fun ⟨h₁, h₂⟩ ↦ Prod.ext h₁.symm h₂.symm⟩ rfl rfl
 
 theorem biSchurCoeff_biSchur_self {a b : ℕ} (lam : a.Partition) (mu : b.Partition) :
     biSchurCoeff R lam mu (biSchur R lam mu) = 1 := by simp
@@ -847,7 +857,7 @@ theorem isBiSchurPositive_and_ne_zero_addXY_stableHsymm_one :
   have hz : (stableSchurBasis ℤ 1).repr
       ((DirectSum.of _ 0 (stableHsymm ℤ 0) : SymmetricFunction ℤ) 1)
       (_root_.Nat.Partition.indiscrete 1) = 0 := by
-    rw [DirectSum.of_eq_of_ne _ _ _ (by decide), map_zero, Finsupp.zero_apply]
+    rw [DirectSum.of_eq_of_ne _ _ _ (by decide), map_zero, _root_.zero_apply]
   rw [hz, zero_mul, zero_add, h1, h00, mul_one] at hc
   exact one_ne_zero hc
 

@@ -10,7 +10,7 @@ This module develops connectivity and symmetry-preserving transformation theory 
 `PaperLib.Combinatorics.Digraph.Basic` and `TauCeti`'s quiver-walk foundations:
 
 1. **Arc-set realization and closed in-neighborhoods**:
-   `Digraph.ofArcSet` realizing any relation `E : Set (V × V)` as a `Digraph V`, and
+   `Digraph.ofArcSet` realizing any relation `E: Set (V × V)` as a `Digraph V`, and
    `Digraph.closedInNeighborhood` (`insert v (D.inNeighborSet v)`) with membership, `⊥`/`⊤`, and
    monotonicity APIs.
 2. **Strong and quasi-strong connectivity**:
@@ -20,7 +20,7 @@ This module develops connectivity and symmetry-preserving transformation theory 
    monotone upward closure, `toSimpleGraphInclusive.Preconnected` implications, converse invariance,
    and subsingleton/nontrivial boundary laws.
 3. **Equivariance under vertex bijections and symmetric suprema**:
-   `Digraph.mapEquiv` transporting a digraph along `e : V ≃ W` with functoriality, isomorphism
+   `Digraph.mapEquiv` transporting a digraph along `e: V ≃ W` with functoriality, isomorphism
    witness `Digraph.isoMapEquiv`, and preservation/reflection of `ReflTransGen`,
    `toSimpleGraphInclusive.Preconnected`, `IsSymmetric`, `IsStronglyConnected`, and
    `IsQuasiStronglyConnected`; plus closure of `Digraph.IsSymmetric` under `iSup` and `sSup`.
@@ -31,7 +31,7 @@ This module develops connectivity and symmetry-preserving transformation theory 
    decidability hypotheses, and explicit `[Nontrivial]` witnesses on `Fin 2` and `Fin 3`
    (`Digraph.outStarFinThree`).
 
-### Boundary regimes (`\label{rem:digraph_connectivity_boundary}`)
+### Boundary regimes
 On an empty vertex type, `IsStronglyConnected` and `toSimpleGraphInclusive.Preconnected` hold
 vacuously whereas `IsQuasiStronglyConnected` fails for lack of a root (requiring `[Nonempty V]` in
 `IsStronglyConnected.isQuasiStronglyConnected`). On `Fin 3`, `Digraph.outStarFinThree` witnesses a

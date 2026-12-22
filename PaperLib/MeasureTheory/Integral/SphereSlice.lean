@@ -59,6 +59,11 @@ It also establishes continuous-integrability on spheres, Wallis cosine-power int
   `MeasureTheory.not_axisInvariant_reduction_fin_two`,
   `MeasureTheory.toSphere_fin_one_ne_slice_fin_zero`: `S^1` / `S^2` mass checks, active
   dimensional reduction witness, non-axis-invariant failure witness, and `d = 0` contrast.
+
+## References
+
+* Ovidiu Savin, Hui Yu, *Concentration of cones in the Alt-Phillips problem*, arXiv:2503.03626
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,7 +115,7 @@ theorem continuous_sphereSliceProd {E' : Type*} [NormedAddCommGroup E'] [NormedS
     Continuous (fun p : sphere (0 : E') 1 × ℝ ↦ sphereSliceProd p.1 p.2) := by
   refine Continuous.subtype_mk ((WithLp.prod_continuous_toLp 2 E' ℝ).comp ?_) _
   exact ((Real.continuous_cos.comp continuous_snd).smul
-    (continuous_subtype_val.comp continuous_fst)).prodMk (Real.continuous_sin.comp continuous_snd)
+    (continuous_subtypeVal.comp continuous_fst)).prodMk (Real.continuous_sin.comp continuous_snd)
 
 /-- Joint Borel measurability of the orthogonal latitude slice map `sphereSliceProd`. -/
 @[fun_prop]
@@ -258,7 +263,7 @@ theorem euclideanDropLast_sphereSlice {d : ℕ}
 @[fun_prop]
 theorem continuous_sphereSlice {d : ℕ} :
     Continuous (fun p : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 × ℝ ↦ sphereSlice p.1 p.2) :=
-  ((euclideanSpaceSuccEquiv d).symm.continuous.comp continuous_subtype_val).subtype_mk _ |>.comp
+  ((euclideanSpaceSuccEquiv d).symm.continuous.comp continuous_subtypeVal).subtype_mk _ |>.comp
     continuous_sphereSliceProd
 
 @[fun_prop]
@@ -656,7 +661,7 @@ theorem toSphere_withLp_prod_eq_map (E' : Type*) [NormedAddCommGroup E'] [InnerP
         refine ((measurable_snd.pow_const _).ennreal_ofReal).mul
           (hG_meas.comp ((MeasurableEquiv.toLp 2 (E' × ℝ)).measurable.comp ?_))
         exact (measurable_snd.smul
-          (measurable_subtype_coe.comp (measurable_snd.comp measurable_fst))).prodMk
+          (measurable_subtypeVal.comp (measurable_snd.comp measurable_fst))).prodMk
           (measurable_fst.comp measurable_fst)
       have hcur : Measurable (fun p : ℝ × sphere (0 : E') 1 ↦
           ∫⁻ ρ : ℝ in Ioi (0 : ℝ), ENNReal.ofReal (ρ ^ (d - 1)) *
@@ -966,7 +971,7 @@ private lemma toSphere_fin_succ_dropLast_eq_zero (n : ℕ) :
   have hmeas_zero : MeasurableSet
       {ω : sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 |
         euclideanDropLast (n + 1) (ω : EuclideanSpace ℝ (Fin (n + 2))) = 0} :=
-    (isClosed_eq ((continuous_euclideanDropLast (n + 1)).comp continuous_subtype_val)
+    (isClosed_eq ((continuous_euclideanDropLast (n + 1)).comp continuous_subtypeVal)
       continuous_const).measurableSet
   rw [toSphere_fin_succ_eq_map_sphereSlice n, Measure.map_apply measurable_sphereSlice hmeas_zero]
   refine measure_mono_null (fun p hp ↦ ?_)
@@ -990,7 +995,7 @@ private lemma quasiMeasurePreserving_sphereDirection_dropLast (n : ℕ)
     fun ω ↦ TauCeti.sphereDirection e₀ (euclideanDropLast (n + 1) ω)
   have hproj_meas : Measurable projEq :=
     (TauCeti.measurable_sphereDirection e₀).comp
-      ((measurable_euclideanDropLast (n + 1)).comp measurable_subtype_coe)
+      ((measurable_euclideanDropLast (n + 1)).comp measurable_subtypeVal)
   refine ⟨hproj_meas.aemeasurable, ?_⟩
   rw [toSphere_fin_succ_eq_map_sphereSlice n, Measure.map_map hproj_meas measurable_sphereSlice]
   have hmap_eq : ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere.prod
@@ -1065,7 +1070,7 @@ theorem integral_toSphere_fin_succ_axisInvariant_sub (n : ℕ) (c : ℝ)
       (fun ω : sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 ↦ h ω * p ω)
       (volume : Measure (EuclideanSpace ℝ (Fin (n + 2)))).toSphere := by
     refine ((Continuous.pow ((continuous_norm.comp
-      ((continuous_euclideanDropLast (n + 1)).comp continuous_subtype_val))) 2)
+      ((continuous_euclideanDropLast (n + 1)).comp continuous_subtypeVal))) 2)
       |>.aestronglyMeasurable.mul (hh₀q_int.1.comp_quasiMeasurePreserving hqmp)).congr ?_
     filter_upwards [hne_ae] with ω hω
     have hdir_ne := hsphere_ne (projEq ω)
@@ -1283,7 +1288,7 @@ theorem not_axisInvariant_reduction_fin_two :
 /-- In ambient dimension `0`, the unit sphere `S^{-1} ⊂ ℝ^0` is empty. -/
 theorem isEmpty_sphere_fin_zero :
     IsEmpty (sphere (0 : EuclideanSpace ℝ (Fin 0)) 1) :=
-  ⟨fun x ↦ by simpa [Subsingleton.elim (x : EuclideanSpace ℝ (Fin 0)) 0] using x.2⟩
+  ⟨fun x ↦ by simpa [Subsingleton.elim (x : EuclideanSpace ℝ (Fin 0)) 0] using x.property⟩
 
 /-- **Hypothesis-sharpness witness (`Nontrivial E'` / `d = 0` empty-equator contrast)**:
 splitting `ℝ^1 = ℝ^0 × ℝ` violates the slice formula for `g = 1` on `S^0 ⊂ ℝ^1`, where the

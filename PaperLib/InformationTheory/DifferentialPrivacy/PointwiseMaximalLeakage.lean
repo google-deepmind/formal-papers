@@ -41,6 +41,11 @@ random variables and discrete Markov transition kernels `P : X → Y → ℝ`, p
   `InformationTheory.IsEpsPML.compKernel`, `InformationTheory.IsPureDP.isEpsPML`,
   `InformationTheory.exists_bool_isEpsPML_not_pureDP`,
   `InformationTheory.not_isEpsPML_identity_small`
+
+## References
+
+* Leonhard Grosse, Sara Saeidian, Tobias Oechtering, *Extremal Mechanisms for Pointwise Maximal
+  Leakage*, arXiv:2310.07381 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -718,21 +723,21 @@ theorem pointwiseMaximalLeakage_eq_log_iSup_randFunc [Fintype X]
     (hy : 0 < outputMarginal pX P y) :
     pointwiseMaximalLeakage pX P y =
       Real.log (⨆ (p : Σ k : ℕ, {K : X → Fin (k + 1) → ℝ // IsDiscreteMarkovKernel K}),
-        pmlRandFuncRatio pX P y p.2.1) := by
+        pmlRandFuncRatio pX P y p.2.val) := by
   obtain ⟨m, K, hK, hK_eq⟩ := exists_pmlRandFuncRatio_eq hpX hP hy
   let _ : Nonempty (Σ k : ℕ, {K : X → Fin (k + 1) → ℝ // IsDiscreteMarkovKernel K}) :=
     ⟨⟨m, ⟨K, hK⟩⟩⟩
   have hbdd : BddAbove (Set.range fun p : Σ k : ℕ,
       {K : X → Fin (k + 1) → ℝ // IsDiscreteMarkovKernel K} ↦
-      pmlRandFuncRatio pX P y p.2.1) :=
+      pmlRandFuncRatio pX P y p.2.val) :=
     ⟨pmlLikelihoodSup pX P y, by
       rintro _ ⟨⟨k, K', hK'⟩, rfl⟩; exact pmlRandFuncRatio_le hpX hP hy hK'⟩
   have hsup_le : ⨆ p : Σ k : ℕ, {K : X → Fin (k + 1) → ℝ // IsDiscreteMarkovKernel K},
-      pmlRandFuncRatio pX P y p.2.1 ≤ pmlLikelihoodSup pX P y :=
+      pmlRandFuncRatio pX P y p.2.val ≤ pmlLikelihoodSup pX P y :=
     ciSup_le fun ⟨_, K', hK'⟩ ↦ pmlRandFuncRatio_le hpX hP hy hK'
   have hle_sup : pmlLikelihoodSup pX P y ≤ ⨆ p : Σ k : ℕ,
       {K : X → Fin (k + 1) → ℝ // IsDiscreteMarkovKernel K},
-      pmlRandFuncRatio pX P y p.2.1 := by
+      pmlRandFuncRatio pX P y p.2.val := by
     rw [← hK_eq]
     exact le_ciSup hbdd ⟨m, ⟨K, hK⟩⟩
   rw [pointwiseMaximalLeakage_def, le_antisymm hsup_le hle_sup]
@@ -747,7 +752,7 @@ theorem pointwiseMaximalLeakage_eq_log_iSup_gainFunc {G : Type*} [Fintype X] [Fi
     (hP : ∀ x y, 0 ≤ P x y) (hy : 0 < outputMarginal pX P y) :
     pointwiseMaximalLeakage pX P y =
       Real.log (⨆ (g : {g : X → G → ℝ // (∀ x xhat, 0 ≤ g x xhat) ∧
-        ∃ xhat, 0 < ∑ x : X, pX x * g x xhat}), pmlGainFuncRatio pX P y g.1) := by
+        ∃ xhat, 0 < ∑ x : X, pX x * g x xhat}), pmlGainFuncRatio pX P y g.val) := by
   classical
   obtain ⟨g₀⟩ := (inferInstance : Nonempty G)
   obtain ⟨x₀, hx₀⟩ := hpX.exists_pos
@@ -767,11 +772,11 @@ theorem pointwiseMaximalLeakage_eq_log_iSup_gainFunc {G : Type*} [Fintype X] [Fi
   let _ : Nonempty {g : X → G → ℝ // (∀ x xhat, 0 ≤ g x xhat) ∧
       ∃ xhat, 0 < ∑ x : X, pX x * g x xhat} := ⟨⟨g_star, hg_star⟩⟩
   have hbdd : BddAbove (Set.range fun g : {g : X → G → ℝ // (∀ x xhat, 0 ≤ g x xhat) ∧
-      ∃ xhat, 0 < ∑ x : X, pX x * g x xhat} ↦ pmlGainFuncRatio pX P y g.1) :=
+      ∃ xhat, 0 < ∑ x : X, pX x * g x xhat} ↦ pmlGainFuncRatio pX P y g.val) :=
     ⟨pmlLikelihoodSup pX P y, by
       rintro _ ⟨⟨g, hg⟩, rfl⟩; exact pmlGainFuncRatio_le hpX hP hy hg.1 hg.2⟩
   have hsup_le : ⨆ g : {g : X → G → ℝ // (∀ x xhat, 0 ≤ g x xhat) ∧
-      ∃ xhat, 0 < ∑ x : X, pX x * g x xhat}, pmlGainFuncRatio pX P y g.1 ≤
+      ∃ xhat, 0 < ∑ x : X, pX x * g x xhat}, pmlGainFuncRatio pX P y g.val ≤
       pmlLikelihoodSup pX P y :=
     ciSup_le fun ⟨g, hg⟩ ↦ pmlGainFuncRatio_le hpX hP hy hg.1 hg.2
   have hg_eq : pmlGainFuncRatio pX P y g_star = pmlLikelihoodSup pX P y := by
@@ -808,7 +813,7 @@ theorem pointwiseMaximalLeakage_eq_log_iSup_gainFunc {G : Type*} [Fintype X] [Fi
       field_simp [hx_star_pos.ne', hy.ne']
     exact hcancel
   have hle_sup : pmlLikelihoodSup pX P y ≤ ⨆ g : {g : X → G → ℝ // (∀ x xhat, 0 ≤ g x xhat) ∧
-      ∃ xhat, 0 < ∑ x : X, pX x * g x xhat}, pmlGainFuncRatio pX P y g.1 := by
+      ∃ xhat, 0 < ∑ x : X, pX x * g x xhat}, pmlGainFuncRatio pX P y g.val := by
     rw [← hg_eq]
     exact le_ciSup hbdd ⟨g_star, hg_star⟩
   rw [pointwiseMaximalLeakage_def, le_antisymm hsup_le hle_sup]

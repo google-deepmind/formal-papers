@@ -5,7 +5,8 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Moments.Tilted
 
 import Mathlib.Analysis.Calculus.Taylor
-import TauCeti.Probability.Moments.Tilted
+import TauCeti.Probability.Moments.Tilted.Basic
+import TauCeti.Probability.Moments.Tilted.SampleMean
 
 /-!
 # Natural Exponential Families, Bregman Divergence, and Kullback–Leibler Curvature
@@ -49,6 +50,11 @@ $X : \Omega \to \mathbb{R}$ and a nonzero base measure $\mu$ on $\Omega$:
   `InformationTheory.tendsto_two_mul_klDiv_tilted_mul_div_sq`,
   `InformationTheory.tendsto_two_mul_klDiv_tilted_mul_rev_div_sq`: forward and reverse second-order
   Kullback–Leibler curvature limits.
+
+## References
+
+* Anthony C. Davison, Nancy Reid, *The Tangent Exponential Model*, arXiv:2106.10496 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,7 +348,7 @@ private lemma pow_four_le_const_mul_exp {δ u : ℝ} (hδ : 0 < δ) (hu : 0 ≤ 
       ≤ ((4 / δ) * Real.exp ((δ / 4) * u)) ^ 4 := pow_le_pow_left₀ hu h1 4
     _ = (4 / δ) ^ 4 * (Real.exp ((δ / 4) * u)) ^ 4 := mul_pow _ _ 4
     _ = (4 / δ) ^ 4 * Real.exp (δ * u) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 2
       push_cast
       field_simp [hδ.ne']
@@ -383,7 +389,7 @@ private lemma exp_dqm_pointwise_bound {δ h b x c : ℝ} (hδ : 0 < δ) (hh0 : h
         ≤ (|h| * |w| ^ 2 * Real.exp (|h| * |w|)) ^ 2 :=
           pow_le_pow_left₀ (abs_nonneg _) h_rem_abs 2
       _ = h ^ 2 * (|w| ^ 4 * Real.exp (2 * |h| * |w|)) := by
-        rw [mul_pow, mul_pow, sq_abs, ← pow_mul, ← Real.exp_nat_mul]
+        rw [mul_pow, mul_pow, sq_abs, ← pow_mul, ← Real.exp_natCast_mul]
         ring_nf
   have hw_exp_le : |w| ^ 4 * Real.exp (2 * |h| * |w|) ≤
       (4 / δ) ^ 4 * Real.exp (2 * δ * |w|) := by
@@ -538,7 +544,7 @@ theorem hasScoreAt_tilted_mul [NeZero μ] {θ₀ : ℝ}
       ENNReal.toReal_ofReal (by positivity), ← Real.exp_sub]
     have hsqrt_exp : √(Real.exp (h * X ω - (ψ (θ₀ + h) - ψ θ₀))) =
         Real.exp ((h / 2) * (X ω - c) + b h) := by
-      rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_nat_mul]
+      rw [Real.sqrt_eq_iff_eq_sq (Real.exp_pos _).le (Real.exp_pos _).le, ← Real.exp_natCast_mul]
       congr 1
       dsimp [b]
       ring
@@ -553,7 +559,7 @@ theorem hasScoreAt_tilted_mul [NeZero μ] {θ₀ : ℝ}
       (Measure.measurable_rnDeriv P₀ P₀).ennreal_toReal
     have h_meas : AEStronglyMeasurable (fun ω ↦ h⁻¹ ^ 2 * f_dqm ω) P₀ :=
       (measurable_const.mul (((hm1.sub hm0).sub
-        ((measurable_const.mul (tiltedScore X μ hθ₀).1.measurable).mul hm0)).pow_const 2)
+        ((measurable_const.mul (tiltedScore X μ hθ₀).val.measurable).mul hm0)).pow_const 2)
         ).aestronglyMeasurable
     exact h_dom.mono' h_meas (h_pt_ae.mono fun ω hω ↦
       (Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _))).trans_le hω)

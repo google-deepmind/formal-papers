@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.HarmonicAnalysis.MultilinearMuckenhoupt.SparseForm
 
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+
 /-!
 # Functions of Bounded Lower Oscillation on `ℝ`
 
@@ -41,6 +43,11 @@ canonical logarithmic separation witnesses are developed in
 * `MeasureTheory.bloSeminormOn_const_mul_add_of_pos`, `MeasureTheory.bloSeminormOn_add_le`,
   `MeasureTheory.bloSeminorm_comp_add_right`, `MeasureTheory.bloSeminorm_comp_mul_left`,
   `MeasureTheory.bloSeminormOn_eq_zero_iff`, `MeasureTheory.bloSeminorm_eq_zero_iff`.
+
+## References
+
+* Chao Zhang, *Sharp constants in the one-sided John-Nirenberg inequality for functions of
+  bounded lower oscillation*, arXiv:2608.10892 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

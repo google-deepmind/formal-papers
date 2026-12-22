@@ -54,6 +54,11 @@ commutative rings, building on `PaperLib.LinearAlgebra.Determinant.LayeredTreeCo
 * `Matrix.twoLeafTree`, `Matrix.threeLeafBranchTree`,
   `Matrix.det_monomialMatrix_witness_fin_two`, `Matrix.det_monomialMatrix_witness_fin_three`,
   `Matrix.det_monomialMatrix_sibling_eq_counterexample`
+
+## References
+
+* Garreth Kemp, Sanjaye Ramgoolam, *Gauge-string duality, monomial bases and graph
+  determinants*, arXiv:2603.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,7 +364,7 @@ lemma card_pruneVerts_pos (T : LayeredTree (n + 1)) (d : ℕ)
     (T.mem_pruneVerts d i _).mpr ⟨a₀, rfl, ha₀ ▸ hd⟩⟩
 
 private lemma orderIso_val_symm {α : Type*} [LinearOrder α] (s : Finset α)
-    (x : {a // a ∈ s}) : ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm x)).1 = x.1 := by
+    (x : {a // a ∈ s}) : ((s.orderIsoOfFin rfl) ((s.orderIsoOfFin rfl).symm x)).val = x.val := by
   rw [OrderIso.apply_symm_apply]
 
 /-- The pruned `n`-layer tree obtained by retaining only vertices of `T : LayeredTree (n + 1)`
@@ -369,15 +374,15 @@ def pruneLast (T : LayeredTree (n + 1)) (d : ℕ)
   width i := (T.pruneVerts d i).card
   width_pos i := card_pruneVerts_pos T d hd i
   parent r b :=
-    let v := ((T.pruneVerts d r.succ).orderIsoOfFin rfl b).1
+    let v := ((T.pruneVerts d r.succ).orderIsoOfFin rfl b).val
     have hu : T.parent r.castSucc v ∈ T.pruneVerts d r.castSucc :=
       (mem_pruneVerts_castSucc T d r _).mpr
-        ⟨v, (T.mem_children).mpr rfl, ((T.pruneVerts d r.succ).orderIsoOfFin rfl b).2⟩
+        ⟨v, (T.mem_children).mpr rfl, ((T.pruneVerts d r.succ).orderIsoOfFin rfl b).property⟩
     ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl).symm ⟨T.parent r.castSucc v, hu⟩
   parent_surjective r a := by
     obtain ⟨v, hv_c, hv_p⟩ := (mem_pruneVerts_castSucc T d r
-      ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl a).1).mp
-      ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl a).2
+      ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl a).val).mp
+      ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl a).property
     refine ⟨((T.pruneVerts d r.succ).orderIsoOfFin rfl).symm ⟨v, hv_p⟩, ?_⟩
     apply ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl).injective; ext
     simp_rw [orderIso_val_symm]; exact congrArg Fin.val ((T.mem_children).mp hv_c)
@@ -652,7 +657,7 @@ private lemma sum_pruneSibExp (T : LayeredTree (n + 1)) (i : Fin (n + 1))
         ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl).symm ⟨q, hpq_mem.2⟩
       have hpq_d : p_d ≠ q_d := fun heq ↦ hpq (by
         simpa [p_d, q_d] using congrArg
-          (fun x ↦ ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl x).1) heq)
+          (fun x ↦ ((T.pruneVerts d r.castSucc).orderIsoOfFin rfl x).val) heq)
       have hp_emb : pruneEmb T d hd.2 r.castSucc p_d = p :=
         orderIso_val_symm (T.pruneVerts d r.castSucc) ⟨p, hpq_mem.1⟩
       have hq_emb : pruneEmb T d hd.2 r.castSucc q_d = q :=
@@ -664,15 +669,15 @@ private lemma sum_pruneSibExp (T : LayeredTree (n + 1)) (i : Fin (n + 1))
         have hle_T : T_d.maxBranching ⟨r.val + k.val, Nat.add_lt_of_lt_sub' k.isLt⟩ ≤ B_d k := by
           rw [maxBranching_def, Finset.sup_le_iff]; intro a' _
           let jr : Fin n := ⟨r.val + k.val, Nat.add_lt_of_lt_sub' k.isLt⟩
-          let u := ((T.pruneVerts d jr.castSucc).orderIsoOfFin rfl a').1
+          let u := ((T.pruneVerts d jr.castSucc).orderIsoOfFin rfl a').val
           have hcard : (T_d.children jr a').card ≤ (T.children jr.castSucc u).card := by
             refine Finset.card_le_card_of_injOn
-              (fun v' ↦ ((T.pruneVerts d jr.succ).orderIsoOfFin rfl v').1)
+              (fun v' ↦ ((T.pruneVerts d jr.succ).orderIsoOfFin rfl v').val)
               (fun v' hv' ↦ ?_) (fun _ _ _ _ heq ↦
                 ((T.pruneVerts d jr.succ).orderIsoOfFin rfl).injective (Subtype.ext heq))
             rw [Finset.mem_coe, T_d.mem_children] at hv'; rw [Finset.mem_coe, T.mem_children]
             have hpar := congrArg
-              (fun x ↦ ((T.pruneVerts d jr.castSucc).orderIsoOfFin rfl x).1) hv'
+              (fun x ↦ ((T.pruneVerts d jr.castSucc).orderIsoOfFin rfl x).val) hv'
             dsimp only [T_d, pruneLast] at hpar; simpa [u] using hpar
           exact le_trans hcard (T.card_children_le_maxBranching jr.castSucc u)
         exact le_trans hmax hle_T)]
@@ -858,7 +863,7 @@ private lemma det_monomialMatrix_zero (T : LayeredTree 0) {R : Type*} [CommRing 
         rw [T.mem_monomialExponents]; change k.val < (T.thresholdSet (Fin.last 0) _).card
         rw [T.thresholdSet_last, Finset.card_univ, Fintype.card_fin]; exact k.isLt⟩
       invFun := fun m ↦ ⟨(m : Fin 1 → ℕ) 0, by
-        have hm := (T.mem_monomialExponents).mp m.2
+        have hm := (T.mem_monomialExponents).mp m.property
         change (m : Fin 1 → ℕ) 0 < (T.thresholdSet (Fin.last 0) _).card at hm
         rwa [T.thresholdSet_last, Finset.card_univ, Fintype.card_fin] at hm⟩
       left_inv := fun _ ↦ by ext; rfl
@@ -963,24 +968,25 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
       · intro a' _ ha'; exact Finset.sum_eq_zero fun k _ ↦ by simp [L, ha'.symm]
       · intro ha; exact False.elim (ha (Finset.mem_univ a))
     let D := Finset.Icc 1 (T.maxBranching (Fin.last n))
-    have hd2 : ∀ d : D, d.1 ≤ T.maxBranching (Fin.last n) :=
-      fun d ↦ (Finset.mem_Icc.mp d.2).2
+    have hd2 : ∀ d : D, d.val ≤ T.maxBranching (Fin.last n) :=
+      fun d ↦ (Finset.mem_Icc.mp d.property).2
     have hr_le : ∀ a : Fin W_n, r a ≤ T.maxBranching (Fin.last n) :=
       fun a ↦ T.card_children_le_maxBranching (Fin.last n) a
-    let eMidToBlocks : Mid ≃ Σ d : D, Fin ((T.pruneLast d.1 (hd2 d)).width (Fin.last n)) :=
+    let eMidToBlocks : Mid ≃ Σ d : D, Fin ((T.pruneLast d.val (hd2 d)).width (Fin.last n)) :=
       { toFun := fun ⟨a, k⟩ ↦
           let d : D := ⟨k.val + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos _, le_trans k.isLt (hr_le a)⟩⟩
-          ⟨d, ((T.pruneVerts d.1 (Fin.last n)).orderIsoOfFin rfl).symm
-            ⟨a, (T.mem_pruneVerts_last d.1 a).mpr k.isLt⟩⟩
+          ⟨d, ((T.pruneVerts d.val (Fin.last n)).orderIsoOfFin rfl).symm
+            ⟨a, (T.mem_pruneVerts_last d.val a).mpr k.isLt⟩⟩
         invFun := fun ⟨d, leaf_d⟩ ↦
-          let a := ((T.pruneVerts d.1 (Fin.last n)).orderIsoOfFin rfl leaf_d).1
-          have ha := (T.mem_pruneVerts_last d.1 a).mp
-            ((T.pruneVerts d.1 (Fin.last n)).orderIsoOfFin rfl leaf_d).2
-          ⟨a, ⟨d.1 - 1, by have := (Finset.mem_Icc.mp d.2).1; change d.1 ≤ r a at ha; omega⟩⟩
+          let a := ((T.pruneVerts d.val (Fin.last n)).orderIsoOfFin rfl leaf_d).val
+          have ha := (T.mem_pruneVerts_last d.val a).mp
+            ((T.pruneVerts d.val (Fin.last n)).orderIsoOfFin rfl leaf_d).property
+          ⟨a, ⟨d.val - 1, by have :=
+              (Finset.mem_Icc.mp d.property).1; change d.val ≤ r a at ha; omega⟩⟩
         left_inv := fun ⟨a, k⟩ ↦ by
           have ha_eq : ((T.pruneVerts (k.val + 1) (Fin.last n)).orderIsoOfFin rfl
               (((T.pruneVerts (k.val + 1) (Fin.last n)).orderIsoOfFin rfl).symm
-                ⟨a, (T.mem_pruneVerts_last (k.val + 1) a).mpr k.isLt⟩)).1 = a := by
+                ⟨a, (T.mem_pruneVerts_last (k.val + 1) a).mpr k.isLt⟩)).val = a := by
             rw [OrderIso.apply_symm_apply]
           have hk_eq : ∀ (a' : Fin W_n) (ha' : a' = a) (hlt : k.val < r a'),
               (⟨k.val, hlt⟩ : Fin (r a')) =
@@ -992,27 +998,29 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
           have hd_eq : (⟨d - 1 + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos _, by
               have := (Finset.mem_Icc.mp hd).2; omega⟩⟩ : D) = ⟨d, hd⟩ :=
             Subtype.ext (Nat.sub_add_cancel hd1)
-          have hmem₀ : ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).1 ∈
+          have hmem₀ : ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).val ∈
               T.pruneVerts (d - 1 + 1) (Fin.last n) := by
             rw [Nat.sub_add_cancel hd1]
-            exact ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).2
+            exact ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).property
           have hleaf : ∀ (d' : D) (hd' : d' = ⟨d, hd⟩)
-              (hmem : ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).1 ∈
-                T.pruneVerts d'.1 (Fin.last n)),
-              ((T.pruneVerts d'.1 (Fin.last n)).orderIsoOfFin rfl).symm
-                ⟨((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).1, hmem⟩ =
-                cast (congrArg (fun x : D ↦ Fin ((T.pruneLast x.1 (hd2 x)).width (Fin.last n)))
+              (hmem : ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).val ∈
+                T.pruneVerts d'.val (Fin.last n)),
+              ((T.pruneVerts d'.val (Fin.last n)).orderIsoOfFin rfl).symm
+                ⟨((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl leaf_d).val, hmem⟩ =
+                cast (congrArg (fun x : D ↦ Fin ((T.pruneLast x.val (hd2 x)).width (Fin.last n)))
                   hd'.symm) leaf_d := by
             rintro d' rfl hmem
             apply ((T.pruneVerts d (Fin.last n)).orderIsoOfFin rfl).injective; ext; simp
           exact sigma_ext_cast hd_eq (hleaf _ hd_eq hmem₀) }
-    let eBlocksToExp : (Σ d : D, (T.pruneLast d.1 (hd2 d)).monomialExponents) ≃
+    let eBlocksToExp : (Σ d : D, (T.pruneLast d.val (hd2 d)).monomialExponents) ≃
         T.monomialExponents :=
       { toFun := fun ⟨d, m'⟩ ↦
-          ⟨@Fin.snoc (n + 1) (fun _ ↦ ℕ) (m' : Fin (n + 1) → ℕ) (d.1 - 1),
-            (T.snoc_mem_monomialExponents_iff (m' : Fin (n + 1) → ℕ) (d.1 - 1)).mpr
-              ⟨by have := (Finset.mem_Icc.mp d.2).1; have := (Finset.mem_Icc.mp d.2).2; omega,
-                by have heq : d.1 - 1 + 1 = d.1 := Nat.sub_add_cancel (Finset.mem_Icc.mp d.2).1
+          ⟨@Fin.snoc (n + 1) (fun _ ↦ ℕ) (m' : Fin (n + 1) → ℕ) (d.val - 1),
+            (T.snoc_mem_monomialExponents_iff (m' : Fin (n + 1) → ℕ) (d.val - 1)).mpr
+              ⟨by have := (Finset.mem_Icc.mp d.property).1; have :=
+                  (Finset.mem_Icc.mp d.property).2; omega,
+                by have heq : d.val - 1 + 1 = d.val :=
+                    Nat.sub_add_cancel (Finset.mem_Icc.mp d.property).1
                    simp [heq]⟩⟩
         invFun := fun m ↦
           let m_vec : Fin (n + 2) → ℕ := m
@@ -1036,11 +1044,11 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
             rw [show Fin.init snocVec = (m' : Fin (n + 1) → ℕ) from Fin.init_snoc _ _]
             have htree : T.pruneLast (snocVec (Fin.last (n + 1)) + 1) hd_le =
                 T.pruneLast d (Finset.mem_Icc.mp hd).2 := by congr 1
-            rw [htree]; exact m'.2
+            rw [htree]; exact m'.property
           have hm_eq : ∀ (d' : D) (hd' : d' = ⟨d, hd⟩)
-              (hmem : Fin.init snocVec ∈ (T.pruneLast d'.1 (hd2 d')).monomialExponents),
-              (⟨Fin.init snocVec, hmem⟩ : (T.pruneLast d'.1 (hd2 d')).monomialExponents) =
-                cast (congrArg (fun x : D ↦ ↥(T.pruneLast x.1 (hd2 x)).monomialExponents)
+              (hmem : Fin.init snocVec ∈ (T.pruneLast d'.val (hd2 d')).monomialExponents),
+              (⟨Fin.init snocVec, hmem⟩ : (T.pruneLast d'.val (hd2 d')).monomialExponents) =
+                cast (congrArg (fun x : D ↦ ↥(T.pruneLast x.val (hd2 x)).monomialExponents)
                   hd'.symm) m' := by
             rintro d' rfl hmem; ext i; simp only [snocVec, Fin.init_snoc]; rfl
           exact sigma_ext_cast hd_eq (hm_eq _ hd_eq hmem₀)
@@ -1050,9 +1058,9 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
     let eCol : Mid ≃ T.monomialExponents :=
       eMidToBlocks.trans
         ((@Equiv.sigmaCongrRight D
-          (fun d : D ↦ Fin ((T.pruneLast d.1 (hd2 d)).width (Fin.last n)))
-          (fun d : D ↦ ↥(T.pruneLast d.1 (hd2 d)).monomialExponents)
-          fun d ↦ canonicalMonomialEquiv (T.pruneLast d.1 (hd2 d))).trans eBlocksToExp)
+          (fun d : D ↦ Fin ((T.pruneLast d.val (hd2 d)).width (Fin.last n)))
+          (fun d : D ↦ ↥(T.pruneLast d.val (hd2 d)).monomialExponents)
+          fun d ↦ canonicalMonomialEquiv (T.pruneLast d.val (hd2 d))).trans eBlocksToExp)
     let U_sq : Matrix Mid Mid R := Matrix.reindex (Equiv.refl _) eCol.symm U
     have hLU_sq : Matrix.reindex eRow.symm eCol.symm (T.monomialMatrix x) = L * U_sq := by
       ext p₁ p₂
@@ -1073,7 +1081,7 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
               (y a s - y a k) := by
         intro a
         let eB : {p : Mid // p.1 = a} ≃ Fin (r a) :=
-          { toFun := fun p ↦ Fin.cast (by rw [p.2]) p.1.2
+          { toFun := fun p ↦ Fin.cast (by rw [p.property]) p.val.2
             invFun := fun s ↦ ⟨⟨a, s⟩, rfl⟩
             left_inv := fun ⟨⟨a', s'⟩, h⟩ ↦ by subst h; rfl
             right_inv := fun _ ↦ rfl }
@@ -1153,11 +1161,11 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
       rw [hlast_val, Polynomial.newtonExpandCoeff_eq_zero_of_lt _ hlt, mul_zero]
     have hU_det : ∃ ε_U : ℤˣ, U_sq.det =
         (ε_U : R) * ∏ d : D,
-          ∏ i : Fin (n + 1), ∏ p : Fin ((T.pruneLast d.1 (hd2 d)).width i),
-            ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ (T.pruneLast d.1 (hd2 d)).SameParent i p q),
-              (x i.castSucc (T.pruneEmb d.1 (hd2 d) i p) -
-                x i.castSucc (T.pruneEmb d.1 (hd2 d) i q)) ^
-                (T.pruneLast d.1 (hd2 d)).siblingExponent i p q := by
+          ∏ i : Fin (n + 1), ∏ p : Fin ((T.pruneLast d.val (hd2 d)).width i),
+            ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ (T.pruneLast d.val (hd2 d)).SameParent i p q),
+              (x i.castSucc (T.pruneEmb d.val (hd2 d) i p) -
+                x i.castSucc (T.pruneEmb d.val (hd2 d) i q)) ^
+                (T.pruneLast d.val (hd2 d)).siblingExponent i p q := by
       rw [Matrix.BlockTriangular.det_fintype hU_tri]
       refine exists_unit_mul_prod Finset.univ _ _ fun d _ ↦ ?_
       obtain ⟨d_val, hd_mem⟩ := d
@@ -1166,15 +1174,15 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
       let T_d := T.pruneLast d_val hd2'
       let eB : {p : Mid // bU p = ⟨d_val, hd_mem⟩} ≃ Fin (T_d.width (Fin.last n)) :=
         { toFun := fun p ↦
-            have ha : p.1.1 ∈ T.pruneVerts d_val (Fin.last n) := by
+            have ha : p.val.1 ∈ T.pruneVerts d_val (Fin.last n) := by
               rw [T.mem_pruneVerts_last]
-              have hval : p.1.2.val + 1 = d_val := Subtype.ext_iff.mp p.2
-              have hlt : p.1.2.val < (T.children (Fin.last n) p.1.1).card := p.1.2.isLt; omega
-            ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl).symm ⟨p.1.1, ha⟩
+              have hval : p.val.2.val + 1 = d_val := Subtype.ext_iff.mp p.property
+              have hlt : p.val.2.val < (T.children (Fin.last n) p.val.1).card := p.val.2.isLt; omega
+            ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl).symm ⟨p.val.1, ha⟩
           invFun := fun leaf_d ↦
-            let a := ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf_d).1
+            let a := ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf_d).val
             have ha := (T.mem_pruneVerts_last d_val a).mp
-              ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf_d).2
+              ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf_d).property
             ⟨⟨a, ⟨d_val - 1, by change d_val ≤ r a at ha; omega⟩⟩, by
               ext; dsimp only [bU]; exact Nat.sub_add_cancel hd1⟩
           left_inv := fun ⟨⟨a, k⟩, hk⟩ ↦ by
@@ -1183,7 +1191,7 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
               (T.mem_pruneVerts_last d_val a).mpr (by
                 have hlt : k.val < (T.children (Fin.last n) a).card := k.isLt; omega)
             have ha_eq : ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl
-                (((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl).symm ⟨a, ha⟩)).1 = a := by
+                (((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl).symm ⟨a, ha⟩)).val = a := by
               rw [OrderIso.apply_symm_apply]
             have hk_eq : ∀ (a' : Fin W_n) (ha' : a' = a) (hlt : d_val - 1 < r a'),
                 (⟨d_val - 1, hlt⟩ : Fin (r a')) =
@@ -1198,39 +1206,40 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
           Matrix.reindex (Equiv.refl _) (canonicalMonomialEquiv T_d).symm
             (T_d.monomialMatrix x_d) := by
         ext leaf₁ leaf₂
-        have hcol_eq : eCol (eB.symm leaf₂).1 =
+        have hcol_eq : eCol (eB.symm leaf₂).val =
             eBlocksToExp ⟨⟨d_val, hd_mem⟩, canonicalMonomialEquiv T_d leaf₂⟩ := by
           simp only [eCol, Equiv.trans_apply, Equiv.sigmaCongrRight_apply]; congr 1
           have hsub : d_val - 1 + 1 = d_val := Nat.sub_add_cancel hd1
           have hd_eq : (⟨d_val - 1 + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos _, by omega⟩⟩ : D) =
               ⟨d_val, hd_mem⟩ := Subtype.ext hsub
-          have hmem₀ : ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).1 ∈
+          have hmem₀ : ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).val ∈
               T.pruneVerts (d_val - 1 + 1) (Fin.last n) := by
-            rw [hsub]; exact ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).2
+            rw [hsub]; exact ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).property
           have hm_eq : ∀ (d' : D) (hd' : d' = ⟨d_val, hd_mem⟩)
-              (hmem : ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).1 ∈
-                T.pruneVerts d'.1 (Fin.last n)),
-              (canonicalMonomialEquiv (T.pruneLast d'.1 (hd2 d')))
-                (((T.pruneVerts d'.1 (Fin.last n)).orderIsoOfFin rfl).symm
-                  ⟨((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).1, hmem⟩) =
-                cast (congrArg (fun z : D ↦ ↥(T.pruneLast z.1 (hd2 z)).monomialExponents)
+              (hmem : ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).val ∈
+                T.pruneVerts d'.val (Fin.last n)),
+              (canonicalMonomialEquiv (T.pruneLast d'.val (hd2 d')))
+                (((T.pruneVerts d'.val (Fin.last n)).orderIsoOfFin rfl).symm
+                  ⟨((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).val, hmem⟩) =
+                cast (congrArg (fun z : D ↦ ↥(T.pruneLast z.val (hd2 z)).monomialExponents)
                   hd'.symm) (canonicalMonomialEquiv T_d leaf₂) := by
             rintro d' rfl hmem
             have hleaf_eq : ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl).symm
-                ⟨((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).1, hmem⟩ = leaf₂ := by
+                ⟨((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl leaf₂).val, hmem⟩ =
+                    leaf₂ := by
               apply ((T.pruneVerts d_val (Fin.last n)).orderIsoOfFin rfl).injective; ext; simp
             rw [hleaf_eq]; rfl
           exact sigma_ext_cast hd_eq (hm_eq _ hd_eq hmem₀)
-        change U (eB.symm leaf₁).1 (eCol (eB.symm leaf₂).1) =
+        change U (eB.symm leaf₁).val (eCol (eB.symm leaf₂).val) =
           ∏ i : Fin (n + 1), x_d i (T_d.ancestor leaf₁ i) ^
             (canonicalMonomialEquiv T_d leaf₂ : Fin (n + 1) → ℕ) i
         rw [hcol_eq]
-        have hlast_coeff : c (eB.symm leaf₁).1.1
+        have hlast_coeff : c (eB.symm leaf₁).val.1
             (@Fin.snoc (n + 1) (fun _ ↦ ℕ) (canonicalMonomialEquiv T_d leaf₂ : Fin (n + 1) → ℕ)
-              (d_val - 1) (Fin.last (n + 1))) (eB.symm leaf₁).1.2 = 1 := by
-          simp only [Fin.snoc_last]; exact Polynomial.newtonExpandCoeff_self _ (eB.symm leaf₁).1.2
+              (d_val - 1) (Fin.last (n + 1))) (eB.symm leaf₁).val.2 = 1 := by
+          simp only [Fin.snoc_last]; exact Polynomial.newtonExpandCoeff_self _ (eB.symm leaf₁).val.2
         dsimp only [U, Matrix.of_apply, eBlocksToExp, Equiv.coe_fn_mk]
-        have ha₁ : (eB.symm leaf₁).1.1 = T.pruneEmb d_val hd2' (Fin.last n) leaf₁ := rfl
+        have ha₁ : (eB.symm leaf₁).val.1 = T.pruneEmb d_val hd2' (Fin.last n) leaf₁ := rfl
         rw [hlast_coeff, mul_one, ha₁]
         exact Finset.prod_congr rfl fun i _ ↦ by
           dsimp only [x_d]; rw [Fin.snoc_castSucc, T.pruneEmb_ancestor d_val hd2' leaf₁ i]
@@ -1239,65 +1248,65 @@ private lemma det_monomialMatrix_aux (n : ℕ) :
     obtain ⟨ε_L, hε_L⟩ := hL_det
     obtain ⟨ε_U, hε_U⟩ := hU_det
     have hcomb : (∏ d : D, ∏ i : Fin (n + 1),
-          ∏ p : Fin ((T.pruneLast d.1 (hd2 d)).width i),
-            ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ (T.pruneLast d.1 (hd2 d)).SameParent i p q),
-              (x i.castSucc (T.pruneEmb d.1 (hd2 d) i p) -
-                x i.castSucc (T.pruneEmb d.1 (hd2 d) i q)) ^
-                (T.pruneLast d.1 (hd2 d)).siblingExponent i p q) =
+          ∏ p : Fin ((T.pruneLast d.val (hd2 d)).width i),
+            ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ (T.pruneLast d.val (hd2 d)).SameParent i p q),
+              (x i.castSucc (T.pruneEmb d.val (hd2 d) i p) -
+                x i.castSucc (T.pruneEmb d.val (hd2 d) i q)) ^
+                (T.pruneLast d.val (hd2 d)).siblingExponent i p q) =
         ∏ i : Fin (n + 1), ∏ p : Fin (T.width i.castSucc),
           ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ T.SameParent i.castSucc p q),
             (x i.castSucc p - x i.castSucc q) ^ T.siblingExponent i.castSucc p q := by
       have hper_d : ∀ d : D,
-          (∏ i : Fin (n + 1), ∏ p : Fin ((T.pruneLast d.1 (hd2 d)).width i),
-            ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ (T.pruneLast d.1 (hd2 d)).SameParent i p q),
-              (x i.castSucc (T.pruneEmb d.1 (hd2 d) i p) -
-                x i.castSucc (T.pruneEmb d.1 (hd2 d) i q)) ^
-                (T.pruneLast d.1 (hd2 d)).siblingExponent i p q) =
+          (∏ i : Fin (n + 1), ∏ p : Fin ((T.pruneLast d.val (hd2 d)).width i),
+            ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ (T.pruneLast d.val (hd2 d)).SameParent i p q),
+              (x i.castSucc (T.pruneEmb d.val (hd2 d) i p) -
+                x i.castSucc (T.pruneEmb d.val (hd2 d) i q)) ^
+                (T.pruneLast d.val (hd2 d)).siblingExponent i p q) =
           ∏ i : Fin (n + 1), ∏ p : Fin (T.width i.castSucc),
             ∏ q ∈ Finset.univ.filter (fun q ↦ p < q ∧ T.SameParent i.castSucc p q),
-              (x i.castSucc p - x i.castSucc q) ^ T.pruneSibExp i p q d.1 := by
+              (x i.castSucc p - x i.castSucc q) ^ T.pruneSibExp i p q d.val := by
         intro d
-        have hd1 : 1 ≤ d.1 := (Finset.mem_Icc.mp d.2).1
-        have hd2' : d.1 ≤ T.maxBranching (Fin.last n) := (Finset.mem_Icc.mp d.2).2
+        have hd1 : 1 ≤ d.val := (Finset.mem_Icc.mp d.property).1
+        have hd2' : d.val ≤ T.maxBranching (Fin.last n) := (Finset.mem_Icc.mp d.property).2
         refine Finset.prod_congr rfl fun i _ ↦ ?_
-        have hPQ : ∀ p' q' : Fin ((T.pruneLast d.1 (hd2 d)).width i),
-            (T.pruneLast d.1 (hd2 d)).SameParent i p' q' ↔
-              T.SameParent i.castSucc (T.pruneEmb d.1 (hd2 d) i p')
-                (T.pruneEmb d.1 (hd2 d) i q') := by
+        have hPQ : ∀ p' q' : Fin ((T.pruneLast d.val (hd2 d)).width i),
+            (T.pruneLast d.val (hd2 d)).SameParent i p' q' ↔
+              T.SameParent i.castSucc (T.pruneEmb d.val (hd2 d) i p')
+                (T.pruneEmb d.val (hd2 d) i q') := by
           intro p' q'; revert p' q'
           refine Fin.cases (by simp) (fun r p' q' ↦ ?_) i
-          rw [(T.pruneLast d.1 (hd2 d)).sameParent_succ r, sameParent_succ_castSucc]
+          rw [(T.pruneLast d.val (hd2 d)).sameParent_succ r, sameParent_succ_castSucc]
           exact ⟨fun hpar ↦ by rw [← T.pruneEmb_parent, ← T.pruneEmb_parent, hpar],
-            fun hpar ↦ (T.pruneEmb d.1 (hd2 d) r.castSucc).injective
+            fun hpar ↦ (T.pruneEmb d.val (hd2 d) r.castSucc).injective
               (by rw [T.pruneEmb_parent, T.pruneEmb_parent, hpar])⟩
-        have hexp : ∀ p' q' : Fin ((T.pruneLast d.1 (hd2 d)).width i),
-            (T.pruneLast d.1 (hd2 d)).siblingExponent i p' q' =
-              T.pruneSibExp i (T.pruneEmb d.1 (hd2 d) i p')
-                (T.pruneEmb d.1 (hd2 d) i q') d.1 := fun p' q' ↦ by
-          have h : 1 ≤ d.1 ∧ d.1 ≤ T.maxBranching (Fin.last n) ∧
-              T.pruneEmb d.1 (hd2 d) i p' ∈ T.pruneVerts d.1 i ∧
-              T.pruneEmb d.1 (hd2 d) i q' ∈ T.pruneVerts d.1 i :=
-            ⟨hd1, hd2', (T.pruneVerts d.1 i).orderEmbOfFin_mem rfl p',
-              (T.pruneVerts d.1 i).orderEmbOfFin_mem rfl q'⟩
+        have hexp : ∀ p' q' : Fin ((T.pruneLast d.val (hd2 d)).width i),
+            (T.pruneLast d.val (hd2 d)).siblingExponent i p' q' =
+              T.pruneSibExp i (T.pruneEmb d.val (hd2 d) i p')
+                (T.pruneEmb d.val (hd2 d) i q') d.val := fun p' q' ↦ by
+          have h : 1 ≤ d.val ∧ d.val ≤ T.maxBranching (Fin.last n) ∧
+              T.pruneEmb d.val (hd2 d) i p' ∈ T.pruneVerts d.val i ∧
+              T.pruneEmb d.val (hd2 d) i q' ∈ T.pruneVerts d.val i :=
+            ⟨hd1, hd2', (T.pruneVerts d.val i).orderEmbOfFin_mem rfl p',
+              (T.pruneVerts d.val i).orderEmbOfFin_mem rfl q'⟩
           rw [LayeredTree.pruneSibExp, dite_eq_left h]
-          congr 1 <;> exact (((T.pruneVerts d.1 i).orderIsoOfFin rfl).symm_apply_apply _).symm
+          congr 1 <;> exact (((T.pruneVerts d.val i).orderIsoOfFin rfl).symm_apply_apply _).symm
         simp_rw [hexp]
-        rw [prod_filter_orderEmb (T.pruneEmb d.1 (hd2 d) i)
-          (fun p' q' ↦ (T.pruneLast d.1 (hd2 d)).SameParent i p' q')
+        rw [prod_filter_orderEmb (T.pruneEmb d.val (hd2 d) i)
+          (fun p' q' ↦ (T.pruneLast d.val (hd2 d)).SameParent i p' q')
           (T.SameParent i.castSucc) hPQ
-          (fun p q ↦ (x i.castSucc p - x i.castSucc q) ^ T.pruneSibExp i p q d.1)]
+          (fun p q ↦ (x i.castSucc p - x i.castSucc q) ^ T.pruneSibExp i p q d.val)]
         refine Finset.prod_congr rfl fun p _ ↦ Finset.prod_congr rfl fun q _ ↦ ?_
-        have hrange : Set.range (T.pruneEmb d.1 (hd2 d) i) =
-            (T.pruneVerts d.1 i : Set (Fin (T.width i.castSucc))) :=
-          (T.pruneVerts d.1 i).range_orderEmbOfFin rfl
-        by_cases hpq_mem : p ∈ T.pruneVerts d.1 i ∧ q ∈ T.pruneVerts d.1 i
-        · have hp_r : p ∈ Set.range (T.pruneEmb d.1 (hd2 d) i) := by rw [hrange]; exact hpq_mem.1
-          have hq_r : q ∈ Set.range (T.pruneEmb d.1 (hd2 d) i) := by rw [hrange]; exact hpq_mem.2
+        have hrange : Set.range (T.pruneEmb d.val (hd2 d) i) =
+            (T.pruneVerts d.val i : Set (Fin (T.width i.castSucc))) :=
+          (T.pruneVerts d.val i).range_orderEmbOfFin rfl
+        by_cases hpq_mem : p ∈ T.pruneVerts d.val i ∧ q ∈ T.pruneVerts d.val i
+        · have hp_r : p ∈ Set.range (T.pruneEmb d.val (hd2 d) i) := by rw [hrange]; exact hpq_mem.1
+          have hq_r : q ∈ Set.range (T.pruneEmb d.val (hd2 d) i) := by rw [hrange]; exact hpq_mem.2
           rw [ite_eq_left ⟨hp_r, hq_r⟩, LayeredTree.pruneSibExp,
             dite_eq_left ⟨hd1, hd2', hpq_mem.1, hpq_mem.2⟩]
-        · have hpq_r : ¬(p ∈ Set.range (T.pruneEmb d.1 (hd2 d) i) ∧
-              q ∈ Set.range (T.pruneEmb d.1 (hd2 d) i)) := by rw [hrange]; exact hpq_mem
-          have h0 : T.pruneSibExp i p q d.1 = 0 := dite_eq_right (fun h ↦ hpq_mem h.2.2)
+        · have hpq_r : ¬(p ∈ Set.range (T.pruneEmb d.val (hd2 d) i) ∧
+              q ∈ Set.range (T.pruneEmb d.val (hd2 d) i)) := by rw [hrange]; exact hpq_mem
+          have h0 : T.pruneSibExp i p q d.val = 0 := dite_eq_right (fun h ↦ hpq_mem h.2.2)
           rw [ite_eq_right hpq_r, h0, pow_zero]
       simp_rw [hper_d]; rw [Finset.prod_comm]
       refine Finset.prod_congr rfl fun i _ ↦ ?_; rw [Finset.prod_comm]

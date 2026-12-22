@@ -25,6 +25,11 @@ Hahn–Banach curve-cone exhaustion linking `AlbertiDichotomy` and `EuclideanDav
   `MeasureTheory.exists_subcurve_in_coneSpeedCurves_of_directionalSpeed`: closed directional
   speed-cone curve families, countable Hahn–Banach exhaustion, and positive-measure secant
   restriction onto `δ_net`-sphere directions.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ theorem areXiSeparatedVectors_of_orthProjection_ge {V : Type*} [NormedAddCommGro
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {η : ℝ} (hη : 0 < η) :
     ∀ {r : ℕ} (e : Fin r → V), (∀ i, ‖e i‖ = 1) →
       (∀ i : Fin r,
-        η ≤ ‖(Submodule.span ℝ (e '' {j : Fin r | j.1 < i.1}))ᗮ.starProjection (e i)‖) →
+        η ≤ ‖(Submodule.span ℝ (e '' {j : Fin r | j.val < i.val}))ᗮ.starProjection (e i)‖) →
       AreXiSeparatedVectors (orthSepConst η r) e
   | 0, _, _, _ => fun _ _ i ↦ Fin.elim0 i
   | 1, e, he_unit, _ => fun lam hlam i ↦ by
@@ -89,22 +94,22 @@ theorem areXiSeparatedVectors_of_orthProjection_ge {V : Type*} [NormedAddCommGro
       let e' : Fin m → V := fun j ↦ e j.castSucc
       have he'_unit : ∀ j, ‖e' j‖ = 1 := fun j ↦ he_unit j.castSucc
       have he'_orth : ∀ j : Fin m,
-          η ≤ ‖(Submodule.span ℝ (e' '' {k : Fin m | k.1 < j.1}))ᗮ.starProjection (e' j)‖ := by
+          η ≤ ‖(Submodule.span ℝ (e' '' {k : Fin m | k.val < j.val}))ᗮ.starProjection (e' j)‖ := by
         intro j
-        have hset : e' '' {k : Fin m | k.1 < j.1} =
-            e '' {k : Fin (m + 1) | k.1 < (j.castSucc).1} := by
+        have hset : e' '' {k : Fin m | k.val < j.val} =
+            e '' {k : Fin (m + 1) | k.val < (j.castSucc).val} := by
           ext v; constructor
           · rintro ⟨k, hk, rfl⟩; exact ⟨k.castSucc, hk, rfl⟩
           · rintro ⟨k, hk, rfl⟩
-            have hkm : k.1 < m := lt_trans hk j.2
-            exact ⟨⟨k.1, hkm⟩, hk, congrArg e (Fin.ext rfl)⟩
+            have hkm : k.val < m := lt_trans hk j.isLt
+            exact ⟨⟨k.val, hkm⟩, hk, congrArg e (Fin.ext rfl)⟩
         rw [hset]; exact horth j.castSucc
       have ih := areXiSeparatedVectors_of_orthProjection_ge hη e' he'_unit he'_orth
       intro lam hlam i
-      let W : Submodule ℝ V := Submodule.span ℝ (e '' {j : Fin (m + 1) | j.1 < m})
+      let W : Submodule ℝ V := Submodule.span ℝ (e '' {j : Fin (m + 1) | j.val < m})
       let u : V := ∑ j : Fin m, lam j.castSucc • e j.castSucc
       have hu_mem : u ∈ W := Submodule.sum_mem W fun j _ ↦
-        Submodule.smul_mem W _ (Submodule.subset_span ⟨j.castSucc, j.2, rfl⟩)
+        Submodule.smul_mem W _ (Submodule.subset_span ⟨j.castSucc, j.isLt, rfl⟩)
       let w : V := W.starProjection (e (Fin.last m))
       let z : V := Wᗮ.starProjection (e (Fin.last m))
       have hz_ge : η ≤ ‖z‖ := by
@@ -333,7 +338,7 @@ theorem exists_orthonormal_orthCompl_of_finrank_le {m n : ℕ} (hn : 1 ≤ n) (h
   have hge : m - n + 1 ≤ finrank ℝ Wᗮ := by omega
   let b := stdOrthonormalBasis ℝ Wᗮ
   refine ⟨fun s ↦ (b (Fin.castLE hge s) : EuclideanSpace ℝ (Fin m)),
-    ⟨fun s ↦ b.orthonormal.1 (Fin.castLE hge s), fun s t hst ↦ ?_⟩, fun s ↦ (b _).2⟩
+    ⟨fun s ↦ b.orthonormal.1 (Fin.castLE hge s), fun s t hst ↦ ?_⟩, fun s ↦ (b _).property⟩
   exact b.orthonormal.2 fun h ↦ hst (Fin.castLE_injective hge h)
 
 /-- **Greedy `η`-orthogonal selection dichotomy**: given a finite set `J` in a finite-dimensional
@@ -345,13 +350,13 @@ theorem exists_orth_seq_or_span_finrank_le {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] (J : Finset V) {η : ℝ} (n : ℕ) :
     (∃ e : Fin n → V, (∀ i, e i ∈ J) ∧
       ∀ i : Fin n,
-        η ≤ ‖(Submodule.span ℝ (e '' {j : Fin n | j.1 < i.1}))ᗮ.starProjection (e i)‖) ∨
+        η ≤ ‖(Submodule.span ℝ (e '' {j : Fin n | j.val < i.val}))ᗮ.starProjection (e i)‖) ∨
     (∃ W : Submodule ℝ V, finrank ℝ W ≤ n - 1 ∧ ∀ u ∈ J, ‖Wᗮ.starProjection u‖ < η) := by
   classical
   have hrec : ∀ r : ℕ,
       (∃ e : Fin r → V, (∀ i, e i ∈ J) ∧
         ∀ i : Fin r,
-          η ≤ ‖(Submodule.span ℝ (e '' {j : Fin r | j.1 < i.1}))ᗮ.starProjection (e i)‖) ∨
+          η ≤ ‖(Submodule.span ℝ (e '' {j : Fin r | j.val < i.val}))ᗮ.starProjection (e i)‖) ∨
       (∃ (r' : ℕ) (W : Submodule ℝ V), r' < r ∧ finrank ℝ W ≤ r' ∧
         ∀ u ∈ J, ‖Wᗮ.starProjection u‖ < η) := by
     intro r
@@ -375,20 +380,20 @@ theorem exists_orth_seq_or_span_finrank_le {V : Type*} [NormedAddCommGroup V]
           refine ⟨e', fun i ↦ Fin.lastCases (by simpa [e'] using hu_J)
             (fun j ↦ by simpa [e'] using he_J j) i, fun i ↦ ?_⟩
           refine Fin.lastCases ?_ (fun j ↦ ?_) i
-          · have hset : e' '' {k : Fin (r + 1) | k.1 < (Fin.last r).1} = Set.range e := by
+          · have hset : e' '' {k : Fin (r + 1) | k.val < (Fin.last r).val} = Set.range e := by
               ext v; constructor
               · rintro ⟨k, hk, rfl⟩
-                have hkr : k.1 < r := hk
-                exact ⟨⟨k.1, hkr⟩, by simp [e', Fin.snoc, hkr]; rfl⟩
+                have hkr : k.val < r := hk
+                exact ⟨⟨k.val, hkr⟩, by simp [e', Fin.snoc, hkr]; rfl⟩
               · rintro ⟨j, rfl⟩
-                exact ⟨j.castSucc, j.2, by simp [e']⟩
+                exact ⟨j.castSucc, j.isLt, by simp [e']⟩
             simpa [e', W, hset] using hu_orth
-          · have hset : e' '' {k : Fin (r + 1) | k.1 < (j.castSucc).1} =
-                e '' {k : Fin r | k.1 < j.1} := by
+          · have hset : e' '' {k : Fin (r + 1) | k.val < (j.castSucc).val} =
+                e '' {k : Fin r | k.val < j.val} := by
               ext v; constructor
               · rintro ⟨k, hk, rfl⟩
-                have hkr : k.1 < r := lt_trans hk j.2
-                exact ⟨⟨k.1, hkr⟩, hk, by simp [e', Fin.snoc, hkr]; rfl⟩
+                have hkr : k.val < r := lt_trans hk j.isLt
+                exact ⟨⟨k.val, hkr⟩, hk, by simp [e', Fin.snoc, hkr]; rfl⟩
               · rintro ⟨k, hk, rfl⟩
                 exact ⟨k.castSucc, hk, by simp [e']⟩
             simpa [e', hset] using he_orth j
@@ -793,25 +798,28 @@ theorem exists_subcurve_in_coneSpeedCurves_of_directionalSpeed {K : Type*} [Metr
   let D' : Set ℝ := S_pair w k ∩ Icc ((j : ℝ) * step) (((j : ℝ) + 1) * step)
   have hD'_comp : IsCompact D' :=
     isCompact_Icc.of_isClosed_subset ((hS_closed w k).inter isClosed_Icc) inter_subset_right
-  have hD'_ne : D'.Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ by simp [D', h] at hj_pos
+  have hD'_ne : D'.Nonempty := ne_empty_iff_nonempty.mp fun h ↦ by simp [D', h] at hj_pos
   have hD'_sub_dom : D' ⊆ γ.dom := inter_subset_left.trans (hS_sub w k)
   let γ' : BoundedBiLipCurve K (1 / β) Lmax :=
     { dom := D', dom_nonempty := hD'_ne, dom_isCompact := hD'_comp
       dom_subset := hD'_sub_dom.trans γ.dom_subset
-      toFun := fun t ↦ γ.toFun ⟨t.1, hD'_sub_dom t.2⟩
-      dist_ge := fun s t ↦ γ.dist_ge ⟨s.1, hD'_sub_dom s.2⟩ ⟨t.1, hD'_sub_dom t.2⟩
-      dist_le := fun s t ↦ γ.dist_le ⟨s.1, hD'_sub_dom s.2⟩ ⟨t.1, hD'_sub_dom t.2⟩ }
-  have hγ'_img : γ'.image ⊆ γ.image := by rintro _ ⟨t, rfl⟩; exact ⟨⟨t.1, hD'_sub_dom t.2⟩, rfl⟩
+      toFun := fun t ↦ γ.toFun ⟨t.val, hD'_sub_dom t.property⟩
+      dist_ge := fun s t ↦ γ.dist_ge ⟨s.val, hD'_sub_dom s.property⟩ ⟨t.val, hD'_sub_dom t.property⟩
+      dist_le := fun s t ↦ γ.dist_le ⟨s.val, hD'_sub_dom s.property⟩ ⟨t.val, hD'_sub_dom
+          t.property⟩ }
+  have hγ'_img : γ'.image ⊆ γ.image := by
+      rintro _ ⟨t, rfl⟩; exact ⟨⟨t.val, hD'_sub_dom t.property⟩, rfl⟩
   have hδ_σ : δ_net ≤ σ₀ ^ 2 / 8 := hδ_small.trans (min_le_right _ _)
   refine ⟨e, γ', he_mem, he_orth, hγ'_img, hj_pos, ?_, ?_⟩
   · intro a b hab
     rcases hab.eq_or_lt with heq | hlt
     · have hab' : a = b := Subtype.ext heq; subst hab'; simp [mem_albertiCone_iff]
-    · have ha_sec : (γ, (a : ℝ)) ∈ secantLocus f₀ (1 / β) Lmax w ρ k := a.2.1
+    · have ha_sec : (γ, (a : ℝ)) ∈ secantLocus f₀ (1 / β) Lmax w ρ k := a.property.1
       have hba_lt : |(b : ℝ) - (a : ℝ)| < 1 / ((k : ℝ) + 1) := by
-        rw [abs_of_pos (sub_pos.mpr hlt)]; linarith [a.2.2.1, a.2.2.2, b.2.2.1, b.2.2.2]
-      have herr := ha_sec.2 (b : ℝ) (hD'_sub_dom b.2) hba_lt
-      rw [γ.extendFun_apply (hD'_sub_dom b.2), γ.extendFun_apply (hD'_sub_dom a.2),
+        rw [abs_of_pos (sub_pos.mpr hlt)]; linarith [a.property.2.1, a.property.2.2,
+            b.property.2.1, b.property.2.2]
+      have herr := ha_sec.2 (b : ℝ) (hD'_sub_dom b.property) hba_lt
+      rw [γ.extendFun_apply (hD'_sub_dom b.property), γ.extendFun_apply (hD'_sub_dom a.property),
         abs_of_pos (sub_pos.mpr hlt)] at herr
       let u := f₀ (γ'.toFun b) - f₀ (γ'.toFun a)
       change ‖u - ((b : ℝ) - (a : ℝ)) • w‖ ≤ ρ * ((b : ℝ) - (a : ℝ)) at herr
@@ -836,11 +844,12 @@ theorem exists_subcurve_in_coneSpeedCurves_of_directionalSpeed {K : Type*} [Metr
   · intro a b hab
     rcases hab.eq_or_lt with heq | hlt
     · have hab' : a = b := Subtype.ext heq; subst hab'; simp
-    · have ha_sec : (γ, (a : ℝ)) ∈ secantLocus f₀ (1 / β) Lmax w ρ k := a.2.1
+    · have ha_sec : (γ, (a : ℝ)) ∈ secantLocus f₀ (1 / β) Lmax w ρ k := a.property.1
       have hba_lt : |(b : ℝ) - (a : ℝ)| < 1 / ((k : ℝ) + 1) := by
-        rw [abs_of_pos (sub_pos.mpr hlt)]; linarith [a.2.2.1, a.2.2.2, b.2.2.1, b.2.2.2]
-      have herr := ha_sec.2 (b : ℝ) (hD'_sub_dom b.2) hba_lt
-      rw [γ.extendFun_apply (hD'_sub_dom b.2), γ.extendFun_apply (hD'_sub_dom a.2),
+        rw [abs_of_pos (sub_pos.mpr hlt)]; linarith [a.property.2.1, a.property.2.2,
+            b.property.2.1, b.property.2.2]
+      have herr := ha_sec.2 (b : ℝ) (hD'_sub_dom b.property) hba_lt
+      rw [γ.extendFun_apply (hD'_sub_dom b.property), γ.extendFun_apply (hD'_sub_dom a.property),
         abs_of_pos (sub_pos.mpr hlt)] at herr
       let u := f₀ (γ'.toFun b) - f₀ (γ'.toFun a)
       change ‖u - ((b : ℝ) - (a : ℝ)) • w‖ ≤ ρ * ((b : ℝ) - (a : ℝ)) at herr

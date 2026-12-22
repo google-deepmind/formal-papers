@@ -54,6 +54,11 @@ adaptive forces.
   `Optimization.adamEps`, `Optimization.adamNormalizedForce`,
   `Optimization.firstOrderNormalizedForce`, `Optimization.effectiveStep`,
   `Optimization.firstOrderDrift`, `Optimization.firstOrderDrift_eq_neg_eta_smul`.
+
+## References
+
+* Carlos Heredia, *From Adam to Adam-Like Lagrangians: Second-Order Nonlocal Dynamics*,
+  arXiv:2602.09101 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

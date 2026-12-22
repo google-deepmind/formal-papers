@@ -3,24 +3,23 @@ module
 public import PaperLib.Analysis.BanachLocalTheory.Injective.Basic
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Subtype
 
 import PaperLib.Analysis.BanachLocalTheory.Injective.SeparableDualEmbedding
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Regular
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
-import TauCeti.MeasureTheory.Function.L1Space.Dual
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.Lp.Subtype
 
 /-!
 # Metric Injectivity, Squareness, and $\ell_\infty$ Embeddings for $L^\infty([0, 1])$
@@ -29,11 +28,11 @@ This module establishes the metric Banach-space geometry of $L^\infty([0, 1], \m
 $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ (in both the `unitInterval` and
 `volume.restrict (Set.Icc (0 : ℝ) 1)` models):
 
-1. Since $C([0, 1], \mathbb{K})$ is separable and dense in $L^1([0, 1], \mathbb{K})$, the predual
-   $L^1([0, 1], \mathbb{K})$ is separable; combining this with the isometric duality
-   $L^\infty([0, 1], \mathbb{K}) \simeq_{\mathrm{iso}} L^1([0, 1], \mathbb{K})^*$ yields a linear
-   isometric embedding $L^\infty([0, 1], \mathbb{K}) \hookrightarrow \ell_\infty(\mathbb{N},
-   \mathbb{K})$.
+1. Combining separability of the predual $L^1([0, 1], \mathbb{K})$
+   (`MeasureTheory.Lp.SecondCountableTopology`) with the isometric duality
+   $L^\infty([0, 1], \mathbb{K}) \simeq_{\mathrm{iso}} L^1([0, 1], \mathbb{K})^*$
+   (`MeasureTheory.Lp.dualEquiv`) yields a linear isometric embedding
+   $L^\infty([0, 1], \mathbb{K}) \hookrightarrow \ell_\infty(\mathbb{N}, \mathbb{K})$.
 2. Partitioning $(0, 1]$ into the disjoint positive-measure geometric shells
    $(2^{-(n+1)}, 2^{-n}]$ gives an explicit linear isometric embedding
    $\ell_\infty(\mathbb{N}, \mathbb{K}) \hookrightarrow L^\infty([0, 1], \mathbb{K})$.
@@ -44,7 +43,7 @@ $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ (in both the `unitInterval` and
    nonprincipal ultrafilter on $\mathbb{N}$ via $L^\infty([0, 1]) \simeq L^1([0, 1])^*$, and
    applying $L^1$-convergence of dyadic conditional expectations proves $1$-injectivity of
    $L^\infty([0, 1], \mathbb{K})$.
-5. Transporting along `LInftyUnitIntervalEquivRestrictIcc` yields the corresponding results on
+5. Transporting along `MeasureTheory.Lp.comapSubtypeEquivₗᵢ` yields the corresponding results on
    `volume.restrict (Set.Icc (0 : ℝ) 1)` and mutual $1$-complemented isometric copies between
    $\ell_\infty(\mathbb{N}, \mathbb{K})$ and $L^\infty([0, 1], \mathbb{K})$.
 
@@ -52,9 +51,7 @@ All definitions and theorems are established under standard Lean axioms.
 
 ## Main declarations
 
-- `MeasureTheory.Lp.separableSpace_one_unitInterval`,
-  `MeasureTheory.Lp.nonempty_linearIsometry_LInfty_unitInterval_lp_infty`: separability of
-  `Lp 𝕜 1 (volume : Measure unitInterval)` and isometric embedding of
+- `MeasureTheory.Lp.nonempty_linearIsometry_LInfty_unitInterval_lp_infty`: isometric embedding of
   `Lp 𝕜 ∞ (volume : Measure unitInterval)` into `lp (fun _ : ℕ ↦ 𝕜) ∞`.
 - `MeasureTheory.Lp.lpInftyToLInftyUnitInterval`,
   `MeasureTheory.Lp.coeFn_lpInftyToLInftyUnitInterval`,
@@ -67,14 +64,18 @@ All definitions and theorems are established under standard Lean axioms.
   equivalence and isometric squareness of `Lp 𝕜 ∞ (volume : Measure unitInterval)`.
 - `MeasureTheory.Lp.isBanachInjective_one_LInfty_unitInterval`: $1$-injectivity of
   `Lp 𝕜 ∞ (volume : Measure unitInterval)`.
-- `MeasureTheory.Lp.LInftyUnitIntervalEquivRestrictIcc`,
-  `MeasureTheory.Lp.isIsometricallySquare_LInfty_Icc`,
+- `MeasureTheory.Lp.isIsometricallySquare_LInfty_Icc`,
   `MeasureTheory.Lp.isBanachInjective_one_LInfty_Icc`,
   `MeasureTheory.Lp.exists_oneComplemented_lp_infty_equiv_LInfty_unitInterval`,
   `MeasureTheory.Lp.exists_oneComplemented_LInfty_unitInterval_equiv_lp_infty`,
   `MeasureTheory.Lp.exists_oneComplemented_lp_infty_equiv_LInfty_Icc`,
   `MeasureTheory.Lp.exists_oneComplemented_LInfty_Icc_equiv_lp_infty`: transport to
   `volume.restrict (Set.Icc (0 : ℝ) 1)` and mutual $1$-complemented isometric embeddings.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *$(λ^+)$-injective Banach spaces*, arXiv:2603.09710 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,31 +89,16 @@ namespace MeasureTheory.Lp
 
 section SeparableL1AndDualEmbedding
 
-/-- **Separability of `L¹([0, 1], 𝕜)`.** Over `𝕜 ∈ {ℝ, ℂ}`, the Banach space
-`Lp 𝕜 1 (volume : Measure unitInterval)` is separable, by density of `C(unitInterval, 𝕜)`. -/
-theorem separableSpace_one_unitInterval (𝕜 : Type u) [RCLike 𝕜] :
-    TopologicalSpace.SeparableSpace (Lp 𝕜 1 (volume : Measure unitInterval)) := by
-  have _ : ProperSpace 𝕜 := FiniteDimensional.proper_real 𝕜
-  have _ : (volume : Measure unitInterval).WeaklyRegular :=
-    Measure.WeaklyRegular.of_pseudoMetrizableSpace_of_isFiniteMeasure
-      (volume : Measure unitInterval)
-  have hdense :
-      DenseRange (ContinuousMap.toLp 1 (volume : Measure unitInterval) 𝕜 :
-        C(unitInterval, 𝕜) →L[𝕜] Lp 𝕜 1 (volume : Measure unitInterval)) :=
-    ContinuousMap.toLp_denseRange 𝕜 (volume : Measure unitInterval) 𝕜 ENNReal.one_ne_top
-  exact hdense.separableSpace
-    (ContinuousMap.toLp 1 (volume : Measure unitInterval) 𝕜).continuous
-
 /-- **Isometric embedding `L^∞([0, 1], 𝕜) ↪ ℓ_∞(ℕ, 𝕜)`.** Over `𝕜 ∈ {ℝ, ℂ}`, the Banach space
 `Lp 𝕜 ∞ (volume : Measure unitInterval)` embeds linearly and isometrically into
 `lp (fun _ : ℕ ↦ 𝕜) ∞`. -/
 theorem nonempty_linearIsometry_LInfty_unitInterval_lp_infty (𝕜 : Type u) [RCLike 𝕜] :
     Nonempty (Lp 𝕜 ∞ (volume : Measure unitInterval) →ₗᵢ[𝕜] lp (fun _ : ℕ ↦ 𝕜) ∞) := by
-  have _ : TopologicalSpace.SeparableSpace (Lp 𝕜 1 (volume : Measure unitInterval)) :=
-    separableSpace_one_unitInterval 𝕜
+  have _ : Fact ((1 : ℝ≥0∞) ≠ ⊤) := ⟨ENNReal.one_ne_top⟩
   obtain ⟨j⟩ := NormedSpace.nonempty_linearIsometry_strongDual_lp_infty 𝕜
     (Lp 𝕜 1 (volume : Measure unitInterval))
-  exact ⟨j.comp (MeasureTheory.Lp.dualOneEquiv 𝕜 (volume : Measure unitInterval)).toLinearIsometry⟩
+  exact ⟨j.comp (MeasureTheory.Lp.dualEquiv 𝕜 (volume : Measure unitInterval) ∞ 1
+    ENNReal.one_ne_top).toLinearIsometry⟩
 
 end SeparableL1AndDualEmbedding
 
@@ -123,7 +109,7 @@ private noncomputable def shellIdx (x : unitInterval) : ℕ :=
 
 private theorem measurable_shellIdx : Measurable shellIdx :=
   (measurable_from_top (f := Nat.log 2)).comp
-    (Nat.measurable_floor.comp measurable_subtype_coe.inv)
+    (Nat.measurable_floor.comp measurable_subtypeVal.inv)
 
 private def geometricShell (n : ℕ) : Set unitInterval :=
   {x : unitInterval | (2 : ℝ)⁻¹ ^ (n + 1) < (x : ℝ) ∧ (x : ℝ) ≤ (2 : ℝ)⁻¹ ^ n}
@@ -228,13 +214,13 @@ private theorem ae_eq_smul_measure_iff {α β : Type*} [MeasurableSpace α] {μ 
 private noncomputable def unitHalf : unitInterval := ⟨(1 : ℝ) / 2, by norm_num, by norm_num⟩
 
 private noncomputable def leftHalf (s : unitInterval) : unitInterval :=
-  ⟨(s : ℝ) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩
+  ⟨(s : ℝ) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩
 
 private noncomputable def rightHalf (s : unitInterval) : unitInterval :=
   unitInterval.symm (leftHalf (unitInterval.symm s))
 
 private noncomputable def leftHalfInv (x : unitInterval) : unitInterval :=
-  ⟨min (2 * (x : ℝ)) 1, le_min (by linarith [x.2.1]) zero_le_one, min_le_right _ _⟩
+  ⟨min (2 * (x : ℝ)) 1, le_min (by linarith [x.property.1]) zero_le_one, min_le_right _ _⟩
 
 private noncomputable def rightHalfInv (x : unitInterval) : unitInterval :=
   unitInterval.symm (leftHalfInv (unitInterval.symm x))
@@ -243,10 +229,10 @@ private theorem rightHalf_coe (s : unitInterval) : (rightHalf s : ℝ) = ((s : �
   change 1 - (1 - (s : ℝ)) / 2 = ((s : ℝ) + 1) / 2; ring
 
 private theorem measurable_leftHalf : Measurable leftHalf :=
-  (measurable_subtype_coe.div_const 2).subtype_mk
+  (measurable_subtypeVal.div_const 2).subtype_mk
 
 private theorem measurable_leftHalfInv : Measurable leftHalfInv :=
-  ((measurable_const.mul measurable_subtype_coe).min measurable_const).subtype_mk
+  ((measurable_const.mul measurable_subtypeVal).min measurable_const).subtype_mk
 
 private theorem measurePreserving_leftHalf :
     MeasurePreserving leftHalf (volume : Measure unitInterval)
@@ -258,11 +244,12 @@ private theorem measurePreserving_leftHalf :
       (fun t : ℝ ↦ (2 : ℝ)⁻¹ * t) ⁻¹' (Subtype.val '' (A ∩ Set.Iic unitHalf)) := by
     ext t; constructor
     · rintro ⟨s, hs, rfl⟩
-      exact ⟨leftHalf s, ⟨hs, by change (s : ℝ) / 2 ≤ 1 / 2; linarith [s.2.2]⟩,
+      exact ⟨leftHalf s, ⟨hs, by change (s : ℝ) / 2 ≤ 1 / 2; linarith [s.property.2]⟩,
         by change (s : ℝ) / 2 = (2 : ℝ)⁻¹ * (s : ℝ); ring⟩
     · rintro ⟨x, ⟨hxA, hxle⟩, htx⟩
       have hxle' : (x : ℝ) ≤ 1 / 2 := hxle
-      have htI : t ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [x.2.1, htx], by linarith [hxle', htx]⟩
+      have htI : t ∈ Set.Icc (0 : ℝ) 1 :=
+          ⟨by linarith [x.property.1, htx], by linarith [hxle', htx]⟩
       have heq : leftHalf ⟨t, htI⟩ = x := Subtype.ext (by change t / 2 = (x : ℝ); linarith)
       exact ⟨⟨t, htI⟩, by simpa [Set.mem_preimage, heq] using hxA, rfl⟩
   rw [hset, Real.volume_preimage_mul_left (show (2 : ℝ)⁻¹ ≠ 0 by norm_num)]
@@ -284,11 +271,12 @@ private theorem measurePreserving_leftHalfInv :
       exact ⟨leftHalfInv x, hxB, by
         change min (2 * (x : ℝ)) 1 = 2 * (x : ℝ); exact min_eq_left (by linarith)⟩
     · rintro ⟨s, hsB, hts⟩
-      have htI : t ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [s.2.1, hts], by linarith [s.2.2, hts]⟩
+      have htI : t ∈ Set.Icc (0 : ℝ) 1 :=
+          ⟨by linarith [s.property.1, hts], by linarith [s.property.2, hts]⟩
       have hinv : leftHalfInv ⟨t, htI⟩ = s := Subtype.ext <| by
-        change min (2 * t) 1 = (s : ℝ); rw [min_eq_left (by linarith [s.2.2, hts])]; linarith
+        change min (2 * t) 1 = (s : ℝ); rw [min_eq_left (by linarith [s.property.2, hts])]; linarith
       exact ⟨⟨t, htI⟩, ⟨by simpa [Set.mem_preimage, hinv] using hsB,
-        by change t ≤ 1 / 2; linarith [s.2.2, hts]⟩, rfl⟩
+        by change t ≤ 1 / 2; linarith [s.property.2, hts]⟩, rfl⟩
   rw [hset, Real.volume_preimage_mul_left (show (2 : ℝ) ≠ 0 by norm_num), abs_inv,
     abs_of_pos (show (0 : ℝ) < 2 by norm_num),
     ENNReal.ofReal_inv_of_pos (show (0 : ℝ) < 2 by norm_num), ENNReal.ofReal_ofNat, ← mul_assoc,
@@ -365,13 +353,16 @@ private theorem rightHalf_comp_rightHalfInv_ae :
 private theorem memLp_smul_measure_top {α : Type*} [MeasurableSpace α] {𝕜 : Type u} [RCLike 𝕜]
     {μ : Measure α} {c : ℝ≥0∞} (hc : c ≠ 0) {f : α → 𝕜} (hf : MemLp f ∞ μ) :
     MemLp f ∞ (c • μ) := by
-  rw [memLp_iff, eLpNorm_smul_measure_of_ne_zero hc]; simpa using hf.eLpNorm_lt_top
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_smul_measure_of_ne_zero hc]
+  simpa using hf.eLpNorm_lt_top
 
 private theorem memLp_of_smul_measure_top {α : Type*} [MeasurableSpace α] {𝕜 : Type u} [RCLike 𝕜]
     {μ : Measure α} {c : ℝ≥0∞} (hc : c ≠ 0) {f : α → 𝕜} (hf : MemLp f ∞ (c • μ)) :
     MemLp f ∞ μ := by
-  rw [memLp_iff]; have h := hf.eLpNorm_lt_top
-  rw [eLpNorm_smul_measure_of_ne_zero hc] at h; simpa using h
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero]
+  have h := hf.eLpNorm_lt_top
+  rw [eLpNorm_smul_measure_of_ne_zero hc] at h
+  simpa using h
 
 private noncomputable def lpInftySmulMeasureEquiv {α : Type*} [MeasurableSpace α] (𝕜 : Type u)
     [RCLike 𝕜] (μ : Measure α) (c : ℝ≥0∞) (hc : c ≠ 0) :
@@ -469,14 +460,6 @@ private noncomputable def lpInftySplitRestrictEquiv {α : Type*} [MeasurableSpac
     rw [hsplit]
     exact (ENNReal.toReal_max hne1 hne2).symm
 
-private noncomputable def linearIsometryEquivProdCongr {𝕜 : Type*} [Semiring 𝕜]
-    {E₁ E₂ F₁ F₂ : Type*} [SeminormedAddCommGroup E₁] [Module 𝕜 E₁]
-    [SeminormedAddCommGroup E₂] [Module 𝕜 E₂] [SeminormedAddCommGroup F₁] [Module 𝕜 F₁]
-    [SeminormedAddCommGroup F₂] [Module 𝕜 F₂]
-    (e₁ : E₁ ≃ₗᵢ[𝕜] F₁) (e₂ : E₂ ≃ₗᵢ[𝕜] F₂) : E₁ × E₂ ≃ₗᵢ[𝕜] F₁ × F₂ where
-  toLinearEquiv := e₁.toLinearEquiv.prodCongr e₂.toLinearEquiv
-  norm_map' p := by simp [Prod.norm_def]
-
 /-- **Bisection linear isometric equivalence for `L^∞([0, 1], 𝕜)`.** Sending `u ∈ L^∞([0, 1], 𝕜)`
 to `(s ↦ u (s / 2), s ↦ u ((s + 1) / 2))` defines a surjective `𝕜`-linear isometry
 `Lp 𝕜 ∞ (volume : Measure unitInterval) ≃ₗᵢ[𝕜] Lp 𝕜 ∞ volume × Lp 𝕜 ∞ volume`. -/
@@ -484,7 +467,7 @@ noncomputable def LInftyUnitIntervalSquareEquiv (𝕜 : Type u) [RCLike 𝕜] :
     Lp 𝕜 ∞ (volume : Measure unitInterval) ≃ₗᵢ[𝕜]
       Lp 𝕜 ∞ (volume : Measure unitInterval) × Lp 𝕜 ∞ (volume : Measure unitInterval) :=
   (lpInftySplitRestrictEquiv 𝕜 (volume : Measure unitInterval) measurableSet_Iic).trans <|
-    linearIsometryEquivProdCongr
+    LinearIsometryEquiv.prodCongr
       ((lpInftySmulMeasureEquiv 𝕜 ((volume : Measure unitInterval).restrict (Set.Iic unitHalf))
           2 (by norm_num)).trans
         (compMeasurePreservingₗᵢEquiv 𝕜 measurePreserving_leftHalf measurePreserving_leftHalfInv
@@ -501,7 +484,7 @@ evaluates `u` on the left half `[0, 1 / 2]` via `s ↦ u (s / 2)`. -/
 theorem coeFn_LInftyUnitIntervalSquareEquiv_fst (𝕜 : Type u) [RCLike 𝕜]
     (u : Lp 𝕜 ∞ (volume : Measure unitInterval)) :
     ((LInftyUnitIntervalSquareEquiv 𝕜 u).1 : unitInterval → 𝕜) =ᵐ[volume]
-      fun s ↦ u ⟨(s : ℝ) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ := by
+      fun s ↦ u ⟨(s : ℝ) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩ := by
   have h1 := coeFn_compMeasurePreservingₗᵢEquiv (𝕜 := 𝕜) measurePreserving_leftHalf
     measurePreserving_leftHalfInv leftHalf_comp_leftHalfInv_ae
     (lpInftySmulMeasureEquiv 𝕜 _ 2 (by norm_num) (LpToLpRestrictCLM _ _ 𝕜 volume ∞ _ u))
@@ -510,6 +493,8 @@ theorem coeFn_LInftyUnitIntervalSquareEquiv_fst (𝕜 : Type u) [RCLike 𝕜]
       (Lp.memLp (LpToLpRestrictCLM _ _ 𝕜 volume ∞ (Set.Iic unitHalf) u))))
   have h3 := measurePreserving_leftHalf.quasiMeasurePreserving.ae_eq_comp
     ((ae_eq_smul_measure_iff (by norm_num)).2 (LpToLpRestrictCLM_coeFn 𝕜 (Set.Iic unitHalf) u))
+  rw [LInftyUnitIntervalSquareEquiv, LinearIsometryEquiv.trans_apply,
+    LinearIsometryEquiv.prodCongr_apply]
   exact (h1.trans h2).trans h3
 
 /-- Almost everywhere on `[0, 1]`, the second coordinate of `LInftyUnitIntervalSquareEquiv 𝕜 u`
@@ -517,7 +502,7 @@ evaluates `u` on the right half `(1 / 2, 1]` via `s ↦ u ((s + 1) / 2)`. -/
 theorem coeFn_LInftyUnitIntervalSquareEquiv_snd (𝕜 : Type u) [RCLike 𝕜]
     (u : Lp 𝕜 ∞ (volume : Measure unitInterval)) :
     ((LInftyUnitIntervalSquareEquiv 𝕜 u).2 : unitInterval → 𝕜) =ᵐ[volume]
-      fun s ↦ u ⟨((s : ℝ) + 1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ := by
+      fun s ↦ u ⟨((s : ℝ) + 1) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩ := by
   set uR := LpToLpRestrictCLM unitInterval 𝕜 𝕜 volume ∞ (Set.Iic unitHalf)ᶜ u
   set uC := TauCeti.castLpₗᵢ (𝕜 := 𝕜)
     (congrArg (volume : Measure unitInterval).restrict compl_Iic) uR
@@ -533,6 +518,8 @@ theorem coeFn_LInftyUnitIntervalSquareEquiv_snd (𝕜 : Type u) [RCLike 𝕜]
     hc.trans (by simpa only [compl_Iic] using LpToLpRestrictCLM_coeFn 𝕜 (Set.Iic unitHalf)ᶜ u)
   have h4 := measurePreserving_rightHalf.quasiMeasurePreserving.ae_eq_comp
     ((ae_eq_smul_measure_iff (by norm_num)).2 h3)
+  rw [LInftyUnitIntervalSquareEquiv, LinearIsometryEquiv.trans_apply,
+    LinearIsometryEquiv.prodCongr_apply]
   exact ((h1.trans h2).trans h4).trans
     (Filter.Eventually.of_forall fun s ↦ congrArg (⇑u) (Subtype.ext (rightHalf_coe s)))
 
@@ -801,18 +788,16 @@ theorem isBanachInjective_one_LInfty_unitInterval (𝕜 : Type u) [RCLike 𝕜] 
               simp only [Q, map_smul, smul_eq_mul, mul_assoc])
           exact (heq ▸ (hΛ_tendsto z h).const_mul c).limUnder_eq }
       ‖T‖ hΛdual_norm
+  let eDual :=
+    MeasureTheory.Lp.dualEquiv 𝕜 (volume : Measure unitInterval) ∞ 1 ENNReal.one_ne_top
   let T' : Z →L[𝕜] Lp 𝕜 ∞ (volume : Measure unitInterval) :=
-    (MeasureTheory.Lp.dualOneEquiv 𝕜 (volume : Measure unitInterval)).symm.toLinearIsometry
-      |>.toContinuousLinearMap.comp Λ
+    eDual.symm.toLinearIsometry.toContinuousLinearMap.comp Λ
   refine ⟨T', ?_, ?_⟩
   · intro e
-    apply (MeasureTheory.Lp.dualOneEquiv 𝕜 (volume : Measure unitInterval)).injective
+    apply eDual.injective
     ext h
-    change (MeasureTheory.Lp.dualOneEquiv 𝕜 (volume : Measure unitInterval))
-      ((MeasureTheory.Lp.dualOneEquiv 𝕜 (volume : Measure unitInterval)).symm (Λ e)) h =
-        (MeasureTheory.Lp.dualOneEquiv 𝕜 (volume : Measure unitInterval)) (T e) h
-    rw [LinearIsometryEquiv.apply_symm_apply, MeasureTheory.Lp.coe_dualOneEquiv,
-      MeasureTheory.Lp.toDual_apply]
+    change eDual (eDual.symm (Λ e)) h = eDual (T e) h
+    rw [LinearIsometryEquiv.apply_symm_apply, MeasureTheory.Lp.dualEquiv_apply]
     change Λfun e h = ∫ x, T e x * h x ∂volume
     have hseq_eq : pairSeq e h = fun N ↦ ∫ y, T e y * (volume[(⇑h : unitInterval → 𝕜) |
         TauCeti.unitInterval.dyadicFiltration (N + 1)]) y ∂volume := funext fun N ↦
@@ -830,61 +815,18 @@ end OneInjectivity
 
 section RestrictIccAndMutualComplementation
 
-/-- **Canonical isometric equivalence `L^∞(unitInterval, 𝕜) ≃ₗᵢ[𝕜] L^∞([0, 1] ⊆ ℝ, 𝕜)`.**
-Induced by precomposition with the subtype inclusion `(↑) : unitInterval → ℝ`. -/
-noncomputable def LInftyUnitIntervalEquivRestrictIcc (𝕜 : Type u) [RCLike 𝕜] :
-    Lp 𝕜 ∞ (volume : Measure unitInterval) ≃ₗᵢ[𝕜]
-      Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1)) :=
-  (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm
-
-/-- Defining formula for `MeasureTheory.Lp.LInftyUnitIntervalEquivRestrictIcc`. -/
-theorem LInftyUnitIntervalEquivRestrictIcc_def (𝕜 : Type u) [RCLike 𝕜] :
-    LInftyUnitIntervalEquivRestrictIcc 𝕜 =
-      (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm :=
-  (rfl)
-
-@[simp, grind =]
-theorem LInftyUnitIntervalEquivRestrictIcc_apply (𝕜 : Type u) [RCLike 𝕜]
-    (u : Lp 𝕜 ∞ (volume : Measure unitInterval)) :
-    LInftyUnitIntervalEquivRestrictIcc 𝕜 u =
-      (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm u :=
-  (rfl)
-
-@[simp, grind =]
-theorem LInftyUnitIntervalEquivRestrictIcc_symm_apply (𝕜 : Type u) [RCLike 𝕜]
-    (f : Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1))) :
-    (LInftyUnitIntervalEquivRestrictIcc 𝕜).symm f =
-      comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc f :=
-  (rfl)
-
-/-- Almost everywhere on `volume.restrict (Set.Icc 0 1)`, `LInftyUnitIntervalEquivRestrictIcc 𝕜 u`
-agrees with the zero extension of `u` along `(↑) : unitInterval → ℝ`. -/
-theorem coeFn_LInftyUnitIntervalEquivRestrictIcc (𝕜 : Type u) [RCLike 𝕜]
-    (u : Lp 𝕜 ∞ (volume : Measure unitInterval)) :
-    (LInftyUnitIntervalEquivRestrictIcc 𝕜 u : ℝ → 𝕜) =ᵐ[(volume : Measure ℝ).restrict
-      (Set.Icc (0 : ℝ) 1)] Function.extend ((↑) : unitInterval → ℝ) (⇑u) 0 :=
-  coeFn_comapSubtypeEquivₗᵢ_symm (𝕜 := 𝕜) measurableSet_Icc u
-
-/-- Almost everywhere on `unitInterval`, `(LInftyUnitIntervalEquivRestrictIcc 𝕜).symm f` agrees
-with the restriction `f ∘ Subtype.val`. -/
-theorem coeFn_LInftyUnitIntervalEquivRestrictIcc_symm (𝕜 : Type u) [RCLike 𝕜]
-    (f : Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1))) :
-    ((LInftyUnitIntervalEquivRestrictIcc 𝕜).symm f : unitInterval → 𝕜) =ᵐ[volume]
-      ⇑f ∘ ((↑) : unitInterval → ℝ) :=
-  coeFn_comapSubtypeEquivₗᵢ (𝕜 := 𝕜) measurableSet_Icc f
-
 /-- **Isometric squareness of `L^∞(volume.restrict [0, 1], 𝕜)`.** -/
 theorem isIsometricallySquare_LInfty_Icc (𝕜 : Type u) [RCLike 𝕜] :
     NormedSpace.IsIsometricallySquare 𝕜
       (Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1))) :=
-  (LInftyUnitIntervalEquivRestrictIcc 𝕜).isIsometricallySquare_iff.1
+  (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm.isIsometricallySquare_iff.1
     (isIsometricallySquare_LInfty_unitInterval 𝕜)
 
 /-- **`1`-injectivity of `L^∞(volume.restrict [0, 1], 𝕜)`.** -/
 theorem isBanachInjective_one_LInfty_Icc (𝕜 : Type u) [RCLike 𝕜] :
     NormedSpace.IsBanachInjective 𝕜 1
       (Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1))) :=
-  (LInftyUnitIntervalEquivRestrictIcc 𝕜).isBanachInjective_iff.1
+  (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm.isBanachInjective_iff.1
     (isBanachInjective_one_LInfty_unitInterval 𝕜)
 
 /-- There exists a `1`-complemented subspace of `ℓ_∞(ℕ, 𝕜)` that is linearly isometric to
@@ -914,7 +856,8 @@ theorem exists_oneComplemented_lp_infty_equiv_LInfty_Icc (𝕜 : Type u) [RCLike
       M.IsContractiveComplemented ∧
         Nonempty (M ≃ₗᵢ[𝕜] Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1))) := by
   obtain ⟨M, hM, ⟨e⟩⟩ := exists_oneComplemented_lp_infty_equiv_LInfty_unitInterval 𝕜
-  exact ⟨M, hM, ⟨e.trans (LInftyUnitIntervalEquivRestrictIcc 𝕜)⟩⟩
+  exact ⟨M, hM,
+    ⟨e.trans (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm⟩⟩
 
 /-- There exists a `1`-complemented subspace of `L^∞(volume.restrict [0, 1], 𝕜)` that is linearly
 isometric to `ℓ_∞(ℕ, 𝕜)`. -/
@@ -923,7 +866,8 @@ theorem exists_oneComplemented_LInfty_Icc_equiv_lp_infty (𝕜 : Type u) [RCLike
       M.IsContractiveComplemented ∧ Nonempty (M ≃ₗᵢ[𝕜] lp (fun _ : ℕ ↦ 𝕜) ∞) := by
   let j : lp (fun _ : ℕ ↦ 𝕜) ∞ →ₗᵢ[𝕜]
       Lp 𝕜 ∞ ((volume : Measure ℝ).restrict (Set.Icc (0 : ℝ) 1)) :=
-    (LInftyUnitIntervalEquivRestrictIcc 𝕜).toLinearIsometry.comp (lpInftyToLInftyUnitInterval 𝕜)
+    (comapSubtypeEquivₗᵢ 𝕜 (volume : Measure ℝ) measurableSet_Icc).symm.toLinearIsometry.comp
+      (lpInftyToLInftyUnitInterval 𝕜)
   exact ⟨LinearMap.range j.toLinearMap,
     (NormedSpace.isBanachInjective_lp_infty ℕ).isContractiveComplemented_range_linearIsometry j,
     ⟨j.equivRange.symm⟩⟩

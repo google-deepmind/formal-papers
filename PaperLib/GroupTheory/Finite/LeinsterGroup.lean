@@ -46,6 +46,11 @@ $\sigma(G) = 2|G|$.
   (`Group.isLeinster_multiplicative_zmod_six`,
   `Group.isLeinster_multiplicative_zmod_twentyeight`,
   `Group.not_isLeinster_dihedralGroup_three`).
+
+## References
+
+* Sekhar Jyoti Baishya, *On Leinster groups of order pqrs*, arXiv:1911.04829 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -65,9 +70,10 @@ private lemma finite_normalSublattice (G : Type*) [Group G] [Finite G] :
 private def normalSublatticeCongr {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
     Subgroup.normalSublattice G ≃o Subgroup.normalSublattice H where
   toFun N := ⟨(N : Subgroup G).map e, Subgroup.mem_normalSublattice_iff.mpr
-    (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.2) (e : G →* H) e.surjective)⟩
+    (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.property)
+        (e : G →* H) e.surjective)⟩
   invFun M := ⟨(M : Subgroup H).map e.symm, Subgroup.mem_normalSublattice_iff.mpr
-    (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp M.2)
+    (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp M.property)
       (e.symm : H →* G) e.symm.surjective)⟩
   left_inv N := by
     ext x
@@ -380,14 +386,14 @@ def normalSublatticeProdOrderIso {G₁ G₂ : Type*} [Group G₁] [Group G₂]
   toFun L :=
     (⟨(L : Subgroup (G₁ × G₂)).map (MonoidHom.fst G₁ G₂),
         mem_normalSublattice_iff.mpr (Subgroup.Normal.map
-          (mem_normalSublattice_iff.mp L.2) _ Prod.fst_surjective)⟩,
+          (mem_normalSublattice_iff.mp L.property) _ Prod.fst_surjective)⟩,
       ⟨(L : Subgroup (G₁ × G₂)).map (MonoidHom.snd G₁ G₂),
         mem_normalSublattice_iff.mpr (Subgroup.Normal.map
-          (mem_normalSublattice_iff.mp L.2) _ Prod.snd_surjective)⟩)
+          (mem_normalSublattice_iff.mp L.property) _ Prod.snd_surjective)⟩)
   invFun NM :=
     ⟨(NM.1 : Subgroup G₁).prod (NM.2 : Subgroup G₂), mem_normalSublattice_iff.mpr (by
-      have := (mem_normalSublattice_iff.mp NM.1.2)
-      have := (mem_normalSublattice_iff.mp NM.2.2)
+      have := (mem_normalSublattice_iff.mp NM.1.property)
+      have := (mem_normalSublattice_iff.mp NM.2.property)
       infer_instance)⟩
   left_inv L := Subtype.ext (eq_prod_map_of_coprime hcop L).symm
   right_inv NM := Prod.ext
@@ -487,7 +493,7 @@ theorem quotient_normalSubgroupOrderSum_le {G : Type*} [Group G] [Finite G]
     intro K
     let M : Subgroup G := (((e K : Set.Ici L₀) : Subgroup.normalSublattice G) : Subgroup G)
     have hM_def : M = (K : Subgroup (G ⧸ N)).comap (QuotientGroup.mk' N) := by
-      change ((e K : Set.Ici L₀) : Subgroup.normalSublattice G).1 = _
+      change ((e K : Set.Ici L₀) : Subgroup.normalSublattice G).val = _
       exact QuotientGroup.coe_normalSublatticeOrderIsoIci_apply N K
     have hidx : M.index = (K : Subgroup (G ⧸ N)).index := by
       rw [hM_def]
@@ -581,9 +587,9 @@ private lemma two_mul_card_lt_normalSubgroupOrderSum_of_isMulCommutative_of_not_
     Finset.univ.filter fun M ↦ IsCoatom (M : Subgroup P)
   have hS_card : p + 1 ≤ S.card := by
     let emb : S ≃ {M : Subgroup P | IsCoatom M} :=
-      { toFun := fun M ↦ ⟨(M.1 : Subgroup P), (Finset.mem_filter.mp M.2).2⟩
-        invFun := fun M ↦ ⟨⟨M.1, Subgroup.mem_normalSublattice_iff.mpr
-          M.1.normal_of_isMulCommutative⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, M.2⟩⟩
+      { toFun := fun M ↦ ⟨(M.val : Subgroup P), (Finset.mem_filter.mp M.property).2⟩
+        invFun := fun M ↦ ⟨⟨M.val, Subgroup.mem_normalSublattice_iff.mpr
+          M.val.normal_of_isMulCommutative⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, M.property⟩⟩
         left_inv := fun M ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun M ↦ Subtype.ext rfl }
     rw [← Fintype.card_coe S, ← Nat.card_eq_fintype_card, Nat.card_congr emb]
@@ -689,36 +695,36 @@ theorem isLeinster_iff_isCyclic_and_perfect_of_isMulCommutative {G : Type*} [Gro
     rw [normalSubgroupOrderSum_eq_sum]
     let iso : Subgroup.normalSublattice (Multiplicative (ZMod n)) ≃ n.divisors :=
       { toFun := fun N ↦
-          let d := ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' N.1)
-          ⟨d.1, Nat.mem_divisors.mpr ⟨d.2, hn.ne⟩⟩
+          let d := ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' N.val)
+          ⟨d.val, Nat.mem_divisors.mpr ⟨d.property, hn.ne⟩⟩
         invFun := fun d ↦
-          let d' : {m : ℕ // m ∣ n} := ⟨d.1, (Nat.mem_divisors.mp d.2).1⟩
+          let d' : {m : ℕ // m ∣ n} := ⟨d.val, (Nat.mem_divisors.mp d.property).1⟩
           ⟨AddSubgroup.toSubgroup ((ZMod.addSubgroupOrderIsoDivisors n).symm d'),
             Subgroup.mem_normalSublattice_iff.mpr (Subgroup.normal_of_isMulCommutative _)⟩
         left_inv := fun N ↦ Subtype.ext (by
           apply Subgroup.toAddSubgroup'.injective
           change ((ZMod.addSubgroupOrderIsoDivisors n).symm
-            (ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' N.1))) = _
+            (ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' N.val))) = _
           exact (ZMod.addSubgroupOrderIsoDivisors n).left_inv _)
         right_inv := fun d ↦ Subtype.ext (by
           dsimp only
           change (ZMod.addSubgroupOrderIsoDivisors n (AddSubgroup.toSubgroup.symm
             (AddSubgroup.toSubgroup ((ZMod.addSubgroupOrderIsoDivisors n).symm
-              ⟨d.1, (Nat.mem_divisors.mp d.2).1⟩)))).1 = d.1
+              ⟨d.val, (Nat.mem_divisors.mp d.property).1⟩)))).val = d.val
           rw [AddSubgroup.toSubgroup.symm_apply_apply, RelIso.apply_symm_apply]) }
     have hcard_iso : ∀ N : Subgroup.normalSublattice (Multiplicative (ZMod n)),
-        Nat.card (N : Subgroup (Multiplicative (ZMod n))) = (iso N).1 := fun N ↦ by
-      have h1 : (iso N).1 =
+        Nat.card (N : Subgroup (Multiplicative (ZMod n))) = (iso N).val := fun N ↦ by
+      have h1 : (iso N).val =
           Nat.card ↥(Subgroup.toAddSubgroup' (N : Subgroup (Multiplicative (ZMod n)))) := by
-        change (ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' N.1)).1 = _
+        change (ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' N.val)).val = _
         rw [ZMod.addSubgroupOrderIsoDivisors_apply_val]
       rw [h1]
       exact (Nat.card_congr (Multiplicative.ofAdd.subtypeEquiv
-        (fun a ↦ Subgroup.mem_toAddSubgroup' (S := N.1) a))).symm
+        (fun a ↦ Subgroup.mem_toAddSubgroup' (S := N.val) a))).symm
     calc ∑ N : Subgroup.normalSublattice (Multiplicative (ZMod n)),
             Nat.card (N : Subgroup (Multiplicative (ZMod n)))
-        = ∑ d : n.divisors, d.1 :=
-          Fintype.sum_equiv iso _ (fun d : n.divisors ↦ d.1) hcard_iso
+        = ∑ d : n.divisors, d.val :=
+          Fintype.sum_equiv iso _ (fun d : n.divisors ↦ d.val) hcard_iso
       _ = ∑ d ∈ n.divisors, d := Finset.sum_coe_sort n.divisors (fun d : ℕ ↦ d)
   constructor
   · intro hL
@@ -801,7 +807,7 @@ private lemma normal_dihedralGroup_eq_top_or_le_rotations {n : ℕ} (hn : Odd n)
   by_cases hle : N ≤ TauCeti.dihedralRotations n
   · exact Or.inr hle
   · left
-    obtain ⟨s, hsN, hsR⟩ := IsConcreteLE.not_le_iff_exists.mp hle
+    obtain ⟨s, hsN, hsR⟩ := not_le_iff_exists_mem_notMem.mp hle
     have hrot_le : TauCeti.dihedralRotations n ≤ N := by
       intro g hg
       have hg_pow : g ^ n = 1 := by
@@ -855,7 +861,7 @@ private lemma normal_map_subtype_dihedralRotations {n : ℕ}
       rw [hcomm, mul_inv_cancel_right]
     exact heq ▸ ⟨k, hkK, rfl⟩
   · have hinv : x * (k : DihedralGroup n) * x⁻¹ = (k⁻¹ : TauCeti.dihedralRotations n) :=
-      TauCeti.conj_eq_inv_of_notMem_dihedralRotations hx k.2
+      TauCeti.conj_eq_inv_of_notMem_dihedralRotations hx k.property
     exact hinv ▸ ⟨k⁻¹, K.inv_mem hkK, rfl⟩
 
 /-- For odd $n \ge 1$, the sum of the orders of normal subgroups of `DihedralGroup n` is
@@ -896,20 +902,20 @@ theorem normalSubgroupOrderSum_dihedralGroup_of_odd {n : ℕ} (hn : Odd n) :
   let iso : S ≃ n.divisors :=
     { toFun := fun N ↦
         let K : Subgroup (TauCeti.dihedralRotations n) :=
-          (N.1 : Subgroup (DihedralGroup n)).subgroupOf (TauCeti.dihedralRotations n)
+          (N.val : Subgroup (DihedralGroup n)).subgroupOf (TauCeti.dihedralRotations n)
         let A : AddSubgroup (ZMod n) := Subgroup.toAddSubgroup' (K.map (eRot : _ →* _))
         let d := ZMod.addSubgroupOrderIsoDivisors n A
-        ⟨d.1, Nat.mem_divisors.mpr ⟨d.2, hn_pos.ne'⟩⟩
+        ⟨d.val, Nat.mem_divisors.mpr ⟨d.property, hn_pos.ne'⟩⟩
       invFun := fun d ↦
-        let d' : {m : ℕ // m ∣ n} := ⟨d.1, (Nat.mem_divisors.mp d.2).1⟩
+        let d' : {m : ℕ // m ∣ n} := ⟨d.val, (Nat.mem_divisors.mp d.property).1⟩
         let K : Subgroup (TauCeti.dihedralRotations n) :=
           (((ZMod.addSubgroupOrderIsoDivisors n).symm d').toSubgroup).comap (eRot : _ →* _)
         let M : Subgroup (DihedralGroup n) := K.map (TauCeti.dihedralRotations n).subtype
         ⟨⟨M, Subgroup.mem_normalSublattice_iff.mpr (normal_map_subtype_dihedralRotations K)⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subgroup.map_subtype_le K⟩⟩
       left_inv := fun N ↦ Subtype.ext (Subtype.ext (by
-        have hle : (N.1 : Subgroup (DihedralGroup n)) ≤ TauCeti.dihedralRotations n :=
-          (Finset.mem_filter.mp N.2).2
+        have hle : (N.val : Subgroup (DihedralGroup n)) ≤ TauCeti.dihedralRotations n :=
+          (Finset.mem_filter.mp N.property).2
         ext x
         rw [Subgroup.mem_map]
         constructor
@@ -925,7 +931,7 @@ theorem normalSubgroupOrderSum_dihedralGroup_of_odd {n : ℕ} (hn : Odd n) :
             Subgroup.mem_toAddSubgroup', ofAdd_toAdd, Subgroup.mem_map]
           exact ⟨⟨x, hle hx⟩, hx, rfl⟩))
       right_inv := fun d ↦ Subtype.ext (by
-        let d' : {m : ℕ // m ∣ n} := ⟨d.1, (Nat.mem_divisors.mp d.2).1⟩
+        let d' : {m : ℕ // m ∣ n} := ⟨d.val, (Nat.mem_divisors.mp d.property).1⟩
         have hsub : Subgroup.toAddSubgroup' ((((((ZMod.addSubgroupOrderIsoDivisors n).symm
             d').toSubgroup.comap (eRot : _ →* _)).map (TauCeti.dihedralRotations n).subtype)
               |>.subgroupOf (TauCeti.dihedralRotations n)).map (eRot : _ →* _)) =
@@ -948,20 +954,20 @@ theorem normalSubgroupOrderSum_dihedralGroup_of_odd {n : ℕ} (hn : Odd n) :
             refine ⟨eRot.symm (Multiplicative.ofAdd a), ?_, rfl⟩
             rw [Subgroup.mem_comap, Multiplicative.mem_toSubgroup]
             simpa using ha
-        change (ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' _)).1 = d.1
+        change (ZMod.addSubgroupOrderIsoDivisors n (Subgroup.toAddSubgroup' _)).val = d.val
         rw [hsub, RelIso.apply_symm_apply]) }
-  have hcard_iso : ∀ N : S, Nat.card (N.1 : Subgroup (DihedralGroup n)) = (iso N).1 := by
+  have hcard_iso : ∀ N : S, Nat.card (N.val : Subgroup (DihedralGroup n)) = (iso N).val := by
     intro N
-    have hle : (N.1 : Subgroup (DihedralGroup n)) ≤ TauCeti.dihedralRotations n :=
-      (Finset.mem_filter.mp N.2).2
-    let K := (N.1 : Subgroup (DihedralGroup n)).subgroupOf (TauCeti.dihedralRotations n)
-    have h1 : Nat.card (N.1 : Subgroup (DihedralGroup n)) = Nat.card K :=
+    have hle : (N.val : Subgroup (DihedralGroup n)) ≤ TauCeti.dihedralRotations n :=
+      (Finset.mem_filter.mp N.property).2
+    let K := (N.val : Subgroup (DihedralGroup n)).subgroupOf (TauCeti.dihedralRotations n)
+    have h1 : Nat.card (N.val : Subgroup (DihedralGroup n)) = Nat.card K :=
       (Nat.card_congr (Subgroup.subgroupOfEquivOfLe hle).toEquiv).symm
     have h2 : Nat.card K = Nat.card (K.map eRot.toMonoidHom) :=
       Nat.card_congr (eRot.subgroupMap K).toEquiv
-    have h3 : (iso N).1 = Nat.card ↥(Subgroup.toAddSubgroup' (K.map eRot.toMonoidHom)) := by
+    have h3 : (iso N).val = Nat.card ↥(Subgroup.toAddSubgroup' (K.map eRot.toMonoidHom)) := by
       change (ZMod.addSubgroupOrderIsoDivisors n
-        (Subgroup.toAddSubgroup' (K.map eRot.toMonoidHom))).1 = _
+        (Subgroup.toAddSubgroup' (K.map eRot.toMonoidHom))).val = _
       rw [ZMod.addSubgroupOrderIsoDivisors_apply_val]
     have h4 : Nat.card (K.map eRot.toMonoidHom) =
         Nat.card ↥(Subgroup.toAddSubgroup' (K.map eRot.toMonoidHom)) :=
@@ -969,10 +975,10 @@ theorem normalSubgroupOrderSum_dihedralGroup_of_odd {n : ℕ} (hn : Odd n) :
         (fun a ↦ Subgroup.mem_toAddSubgroup' (S := K.map eRot.toMonoidHom) a))).symm
     rw [h1, h2, h4, h3]
   calc ∑ N ∈ S, Nat.card (N : Subgroup (DihedralGroup n))
-      = ∑ N : S, Nat.card (N.1 : Subgroup (DihedralGroup n)) :=
+      = ∑ N : S, Nat.card (N.val : Subgroup (DihedralGroup n)) :=
         (Finset.sum_coe_sort S _).symm
-    _ = ∑ d : n.divisors, d.1 :=
-        Fintype.sum_equiv iso _ (fun d : n.divisors ↦ d.1) hcard_iso
+    _ = ∑ d : n.divisors, d.val :=
+        Fintype.sum_equiv iso _ (fun d : n.divisors ↦ d.val) hcard_iso
     _ = ∑ d ∈ n.divisors, d := Finset.sum_coe_sort n.divisors (fun d : ℕ ↦ d)
 
 /-- For odd $n \ge 1$, `DihedralGroup n` is a Leinster group if and only if $n$ is a perfect

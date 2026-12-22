@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Statistics.InferentialModel.PossibilityCredal
 
+import PaperLib.Statistics.InferentialModel.Possibility
+
 /-!
 # Zadeh Extension Principle and Probability-to-Possibility Transform
 
@@ -30,9 +32,14 @@ transform `probToPossContour` on top of `PaperLib.Statistics.InferentialModel.Po
   `ProbabilityTheory.probToPossContour_le_of_mem_possCredalSet`,
   `ProbabilityTheory.possCredalSet_probToPossContour_subset`,
   `ProbabilityTheory.exists_nontrivial_probToPossContour_bool`.
+
+## References
+
+* Ryan Martin, *Regularized e-processes: anytime valid inference with knowledge-based efficiency
+  gains*, arXiv:2410.01427 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
@@ -45,7 +52,7 @@ section ExtensionPrinciple
 
 /-- **Zadeh extension principle** pushing forward a possibility contour `q : Θ → ℝ` along a
 map `h : Θ → Δ`: `(extContour h q) δ = possUpperProb q (h ⁻¹' {δ})`. -/
-noncomputable def extContour {Θ Δ : Type*} (h : Θ → Δ) (q : Θ → ℝ) (δ : Δ) : ℝ :=
+@[expose] noncomputable def extContour {Θ Δ : Type*} (h : Θ → Δ) (q : Θ → ℝ) (δ : Δ) : ℝ :=
   possUpperProb q (h ⁻¹' {δ})
 
 /-- Function-level unfolding of `ProbabilityTheory.extContour`. -/
@@ -108,8 +115,8 @@ theorem map_mem_possCredalSet_extContour {Θ Δ : Type*} [MeasurableSpace Θ] [M
     Q.map h ∈ possCredalSet (extContour h q) := by
   have := hQ.1
   refine ⟨inferInstance, fun D hD ↦ ?_⟩
-  rw [map_measureReal_apply hh hD, possUpperProb_extContour hq h]
-  exact hQ.2 (h ⁻¹' D) (hh hD)
+  rw [map_measureReal_apply hh hD]
+  exact (hQ.2 (h ⁻¹' D) (hh hD)).trans_eq (possUpperProb_extContour hq h D).symm
 
 end ExtensionPrinciple
 
@@ -119,7 +126,7 @@ section ProbToPossTransform
 
 /-- **Probability-to-possibility transform** induced by a measure `P` and real score `f : Θ → ℝ`:
 `probToPossContour P f θ = P.real {θ' | f θ' ≤ f θ}`. -/
-noncomputable def probToPossContour {Θ : Type*} [MeasurableSpace Θ] (P : Measure Θ)
+@[expose] noncomputable def probToPossContour {Θ : Type*} [MeasurableSpace Θ] (P : Measure Θ)
     (f : Θ → ℝ) (θ : Θ) : ℝ :=
   P.real {θ' | f θ' ≤ f θ}
 
@@ -156,67 +163,7 @@ theorem mem_possCredalSet_probToPossContour {Θ : Type*} [MeasurableSpace Θ] (P
   have hsub : IsSubPossibilityContour (probToPossContour P f) := fun _ ↦
     ⟨measureReal_nonneg, measureReal_le_one⟩
   rw [mem_possCredalSet_iff_sublevel hsub (measurable_probToPossContour P hf)]
-  refine ⟨inferInstance, fun α hα ↦ ?_⟩
-  let A : Set Θ := {θ | probToPossContour P f θ ≤ α}
-  change P.real A ≤ α
-  rcases A.eq_empty_or_nonempty with hA_empty | hA_ne
-  · rw [hA_empty, measureReal_empty]; exact hα.1
-  · let F : Set ℝ := f '' A
-    by_cases hbdd : BddAbove F
-    · let r := sSup F
-      have h_le : P.real A ≤ P.real {θ' | f θ' ≤ r} :=
-        measureReal_mono fun θ hθ ↦ le_csSup hbdd (mem_image_of_mem f hθ)
-      by_cases hr_mem : r ∈ F
-      · obtain ⟨θ, hθA, hθr⟩ := hr_mem
-        exact h_le.trans ((by rw [probToPossContour_apply, hθr] :
-          P.real {θ' | f θ' ≤ r} = probToPossContour P f θ) ▸ hθA)
-      · have hex : ∀ n : ℕ, ∃ θ ∈ A, r - 1 / ((n : ℝ) + 1) < f θ := fun n ↦ by
-          have hlt : r - 1 / ((n : ℝ) + 1) < r := sub_lt_self r (by positivity)
-          obtain ⟨_, ⟨θ, hθA, rfl⟩, hy⟩ := (lt_csSup_iff hbdd (hA_ne.image f)).mp hlt
-          exact ⟨θ, hθA, hy⟩
-        choose θ_seq hθA hθ_gt using hex
-        let U : ℕ → Set Θ := fun n ↦ ⋃ k ≤ n, {θ' | f θ' ≤ f (θ_seq k)}
-        have hU_mono : Monotone U := fun _ _ hmn _ h ↦ by
-          obtain ⟨k, hk, hfk⟩ := mem_iUnion₂.mp h
-          exact mem_iUnion₂.mpr ⟨k, hk.trans hmn, hfk⟩
-        have hU_le : ∀ n : ℕ, P.real (U n) ≤ α := fun n ↦ by
-          obtain ⟨k₀, _, hmax⟩ := (Finset.range (n + 1)).exists_max_image (fun k ↦ f (θ_seq k))
-            ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ n)⟩
-          have hsub_k₀ : U n ⊆ {θ' | f θ' ≤ f (θ_seq k₀)} := fun θ' hθ' ↦ by
-            obtain ⟨k, hk, hfk⟩ := mem_iUnion₂.mp hθ'
-            have hle_k := hmax k (Finset.mem_range.mpr (Nat.lt_succ_of_le hk))
-            exact (mem_ofPred_eq.mp hfk).trans hle_k
-          exact (measureReal_mono hsub_k₀).trans (hθA k₀)
-        have hA_sub_U : A ⊆ ⋃ n : ℕ, U n := fun θ hθ ↦ by
-          have hlt_r : f θ < r := lt_of_le_of_ne (le_csSup hbdd (mem_image_of_mem f hθ)) fun heq ↦
-            hr_mem ⟨θ, hθ, heq⟩
-          obtain ⟨n, hn⟩ := exists_nat_gt (1 / (r - f θ))
-          have hlt_n : 1 / ((n : ℝ) + 1) < r - f θ :=
-            (one_div_lt (by positivity) (sub_pos.mpr hlt_r)).mpr (hn.trans (lt_add_one (n : ℝ)))
-          exact mem_iUnion.mpr ⟨n, mem_iUnion₂.mpr
-            ⟨n, le_rfl, (by linarith [hθ_gt n] : f θ ≤ f (θ_seq n))⟩⟩
-        have hlim : Tendsto (fun n : ℕ ↦ P.real (U n)) atTop (𝓝 (P.real (⋃ n : ℕ, U n))) := by
-          simp only [measureReal_def]
-          exact (ENNReal.tendsto_toReal (measure_ne_top P _)).comp
-            (tendsto_measure_iUnion_atTop hU_mono)
-        exact (measureReal_mono hA_sub_U).trans (le_of_tendsto hlim (Eventually.of_forall hU_le))
-    · have hunb : ∀ n : ℕ, ∃ θ ∈ A, (n : ℝ) < f θ := fun n ↦ by
-        obtain ⟨_, ⟨θ, hθA, rfl⟩, hy⟩ := not_bddAbove_iff.mp hbdd (n : ℝ)
-        exact ⟨θ, hθA, hy⟩
-      choose θ_seq hθA hθ_gt using hunb
-      have h_cover : (⋃ n : ℕ, {θ' | f θ' ≤ (n : ℝ)}) = univ :=
-        eq_univ_of_forall fun θ' ↦ mem_iUnion.mpr ⟨⌈f θ'⌉₊, Nat.le_ceil (f θ')⟩
-      have hmono : Monotone (fun n : ℕ ↦ {θ' | f θ' ≤ (n : ℝ)}) := fun _ _ hmn _ (h : f _ ≤ _) ↦
-        h.trans (by exact_mod_cast hmn)
-      have hlim : Tendsto (fun n : ℕ ↦ P.real {θ' | f θ' ≤ (n : ℝ)}) atTop (𝓝 1) := by
-        rw [show (1 : ℝ) = P.real (⋃ n : ℕ, {θ' | f θ' ≤ (n : ℝ)}) by rw [h_cover, probReal_univ]]
-        simp only [measureReal_def]
-        exact (ENNReal.tendsto_toReal (measure_ne_top P _)).comp
-          (tendsto_measure_iUnion_atTop hmono)
-      have h1_le : (1 : ℝ) ≤ α := le_of_tendsto' hlim fun (n : ℕ) ↦
-        (measureReal_mono (s₁ := {θ' | f θ' ≤ (n : ℝ)}) fun _ (h : f _ ≤ (n : ℝ)) ↦
-          le_trans h (hθ_gt n).le).trans (hθA n)
-      rw [le_antisymm hα.2 h1_le]; exact measureReal_le_one
+  exact ⟨inferInstance, fun _ hα ↦ measureReal_sublevel_score_le P hf.aemeasurable hα.1⟩
 
 /-- **Unconditional normalization of `probToPossContour`**: for any probability measure `P` on a
 nonempty measurable space `Θ` and any measurable `f : Θ → ℝ` (without atom-freeness or

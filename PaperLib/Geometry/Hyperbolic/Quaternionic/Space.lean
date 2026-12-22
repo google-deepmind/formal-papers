@@ -48,6 +48,11 @@ quaternionic projective space `TauCeti.QuaternionicProjectiveSpace n` on ambient
   `QuaternionicHyperbolic.isLift_verticalGeodesic`,
   `QuaternionicHyperbolic.bergmanDist_geodesic_points`, `QuaternionicHyperbolic.bergmanInfDist`:
   the Bergman distance on $\mathbf{H}_{\mathbb{H}}^n$ and distance to subsets.
+
+## References
+
+* Wensheng Cao, *Congruence classes of points in quaternionic hyperbolic spaces*,
+  arXiv:1505.01240 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,10 +87,10 @@ private lemma fin_last_ne_zero {n : ℕ} (hn : 1 ≤ n) : Fin.last n ≠ (0 : Fi
   (fin_zero_ne_last hn).symm
 
 /-- The middle coordinate index embedding `Fin (n - 1) ↪ Fin (n + 1)` sending `k` to `k + 1`. -/
-def midIdx {n : ℕ} (k : Fin (n - 1)) : Fin (n + 1) := ⟨k.1 + 1, by omega⟩
+def midIdx {n : ℕ} (k : Fin (n - 1)) : Fin (n + 1) := ⟨k.val + 1, by omega⟩
 
-theorem midIdx_def {n : ℕ} (k : Fin (n - 1)) : midIdx k = ⟨k.1 + 1, by omega⟩ := (rfl)
-@[simp] theorem val_midIdx {n : ℕ} (k : Fin (n - 1)) : (midIdx k).1 = k.1 + 1 := (rfl)
+theorem midIdx_def {n : ℕ} (k : Fin (n - 1)) : midIdx k = ⟨k.val + 1, by omega⟩ := (rfl)
+@[simp] theorem val_midIdx {n : ℕ} (k : Fin (n - 1)) : (midIdx k).val = k.val + 1 := (rfl)
 
 /-- Every middle index `midIdx k` is nonzero. -/
 theorem midIdx_ne_zero {n : ℕ} (k : Fin (n - 1)) : midIdx k ≠ 0 := by
@@ -121,9 +126,9 @@ private lemma sum_midFinset_eq_sum_fin {α : Type*} [AddCommMonoid α] {n : ℕ}
     ⟨midIdx_ne_zero k, midIdx_ne_last k⟩) (fun _ _ _ _ h ↦ midIdx_injective n h) ?_ (fun _ _ ↦ rfl)
   intro i hi
   rcases mem_midFinset_iff.mp (Finset.mem_coe.mp hi) with ⟨h0, hlast⟩
-  have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero (fun h ↦ h0 (Fin.ext h))
-  have hi_lt : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) (fun h ↦ hlast (Fin.ext h))
-  exact ⟨⟨i.1 - 1, by omega⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
+  have hi_pos : 0 < i.val := Nat.pos_of_ne_zero (fun h ↦ h0 (Fin.ext h))
+  have hi_lt : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) (fun h ↦ hlast (Fin.ext h))
+  exact ⟨⟨i.val - 1, by omega⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
     Fin.ext (by simp only [val_midIdx]; omega)⟩
 private lemma fun_ext_zero_last_mid {n : ℕ} {u v : Fin (n + 1) → ℍ[ℝ]}
     (h0 : u 0 = v 0) (hlast : u (Fin.last n) = v (Fin.last n))
@@ -138,10 +143,10 @@ private lemma fun_ext_zero_last_midIdx {n : ℕ} {u v : Fin (n + 1) → ℍ[ℝ]
     (hmid : ∀ k : Fin (n - 1), u (midIdx k) = v (midIdx k)) : u = v :=
   fun_ext_zero_last_mid h0 hlast fun i hi ↦ by
     rcases mem_midFinset_iff.mp hi with ⟨hi0, hil⟩
-    have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero (fun h ↦ hi0 (Fin.ext h))
-    have hi_lt : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) (fun h ↦ hil (Fin.ext h))
-    have hidx : midIdx ⟨i.1 - 1, by omega⟩ = i := Fin.ext (by simp [midIdx]; omega)
-    rw [← hidx]; exact hmid ⟨i.1 - 1, by omega⟩
+    have hi_pos : 0 < i.val := Nat.pos_of_ne_zero (fun h ↦ hi0 (Fin.ext h))
+    have hi_lt : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) (fun h ↦ hil (Fin.ext h))
+    have hidx : midIdx ⟨i.val - 1, by omega⟩ = i := Fin.ext (by simp [midIdx]; omega)
+    rw [← hidx]; exact hmid ⟨i.val - 1, by omega⟩
 private lemma mid_diff_sum_eq {n : ℕ} (u v : Fin (n + 1) → ℍ[ℝ]) :
     ∑ k : Fin (n - 1), ‖u (midIdx k) - v (midIdx k)‖ ^ 2 =
       (∑ k : Fin (n - 1), ‖u (midIdx k)‖ ^ 2) + (∑ k : Fin (n - 1), ‖v (midIdx k)‖ ^ 2) -
@@ -556,13 +561,13 @@ theorem project_eq_iff {n : ℕ} {z w : Fin (n + 1) → ℍ[ℝ]} (hz : z ≠ 0)
   constructor
   · rintro ⟨u, hu⟩
     have hu_ne : (u : ℍ[ℝ]) ≠ 0 :=
-      norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp u.2]; exact one_ne_zero)
+      norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp u.property]; exact one_ne_zero)
     set r : ℝ := ‖(WithLp.toLp 2 w : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ])‖ *
       ‖(WithLp.toLp 2 z : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ])‖⁻¹
     refine ⟨(r : ℍ[ℝ]) * (u : ℍ[ℝ])⁻¹,
       mul_ne_zero (q_coe_ne_zero (mul_ne_zero hw' (inv_ne_zero hz'))) (inv_ne_zero hu_ne),
       funext fun i ↦ ?_⟩
-    have hi := congrArg (fun v : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ]) 1 ↦ v.1 i) hu
+    have hi := congrArg (fun v : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ]) 1 ↦ v.val i) hu
     simp only [TauCeti.Sphere.coe_op_sphere_smul, PiLp.smul_apply, op_smul_eq_mul,
       MulOpposite.unop_op, toUnitSphere, NormedSpace.normalize, ← Quaternion.coe_mul_eq_smul] at hi
     have hmul : w i * (u : ℍ[ℝ]) = (r : ℍ[ℝ]) * z i := by
@@ -608,26 +613,27 @@ theorem project_eq_iff {n : ℕ} {z w : Fin (n + 1) → ℍ[ℝ]} (hz : z ≠ 0)
 theorem project_surjective (n : ℕ) (p : TauCeti.QuaternionicProjectiveSpace n) :
     ∃ (z : Fin (n + 1) → ℍ[ℝ]) (hz : z ≠ 0), project z hz = p := by
   obtain ⟨v, rfl⟩ := TauCeti.QuaternionicProjectiveSpace.mk_surjective n p
-  have hv_norm : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
-  have hz : (WithLp.ofLp v.1 : Fin (n + 1) → ℍ[ℝ]) ≠ 0 := by
-    intro h; have hv0 : v.1 = 0 := PiLp.ext fun i ↦ congrFun h i
+  have hv_norm : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
+  have hz : (WithLp.ofLp v.val : Fin (n + 1) → ℍ[ℝ]) ≠ 0 := by
+    intro h; have hv0 : v.val = 0 := PiLp.ext fun i ↦ congrFun h i
     rw [hv0, norm_zero] at hv_norm; exact zero_ne_one hv_norm
-  refine ⟨WithLp.ofLp v.1, hz, ?_⟩
+  refine ⟨WithLp.ofLp v.val, hz, ?_⟩
   rw [project_eq_mk_toUnitSphere]; congr 1; apply Subtype.ext
-  change NormedSpace.normalize v.1 = v.1
+  change NormedSpace.normalize v.val = v.val
   rw [NormedSpace.normalize, hv_norm, inv_one, one_smul]
 
 /-- The projective projection is continuous on $\{z \in \mathbb{H}^{n+1} \mid z \ne 0\}$. -/
 @[fun_prop] theorem continuous_project (n : ℕ) :
-    Continuous (fun z : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0} ↦ project z.1 z.2) := by
+    Continuous (fun z : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0} ↦ project z.val z.property) := by
   have h1 : Continuous (fun z : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0} ↦
-      (WithLp.toLp 2 z.1 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ])) :=
-    (PiLp.continuous_toLp 2 (fun _ : Fin (n + 1) ↦ ℍ[ℝ])).comp continuous_subtype_val
-  have h2 : Continuous (fun z : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0} ↦ toUnitSphere z.1 z.2) := by
-    have heq : (fun z : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0} ↦ toUnitSphere z.1 z.2) =
-        ⇑(TauCeti.normalizeToSphere _ h1 (fun z ↦ toLp_ne_zero z.2)) :=
+      (WithLp.toLp 2 z.val : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ[ℝ])) :=
+    (PiLp.continuous_toLp 2 (fun _ : Fin (n + 1) ↦ ℍ[ℝ])).comp continuous_subtypeVal
+  have h2 : Continuous (fun z : {z : Fin (n + 1) →
+    ℍ[ℝ] // z ≠ 0} ↦ toUnitSphere z.val z.property) := by
+    have heq : (fun z : {z : Fin (n + 1) → ℍ[ℝ] // z ≠ 0} ↦ toUnitSphere z.val z.property) =
+        ⇑(TauCeti.normalizeToSphere _ h1 (fun z ↦ toLp_ne_zero z.property)) :=
       funext fun z ↦ Subtype.ext (TauCeti.coe_normalizeToSphere_apply _ h1 _ z).symm
-    rw [heq]; exact (TauCeti.normalizeToSphere _ h1 (fun z ↦ toLp_ne_zero z.2)).continuous
+    rw [heq]; exact (TauCeti.normalizeToSphere _ h1 (fun z ↦ toLp_ne_zero z.property)).continuous
   exact (TauCeti.QuaternionicProjectiveSpace.continuous_mk n).comp h2
 @[simp] theorem ratio_project {n : ℕ} (k j : Fin (n + 1)) {z : Fin (n + 1) → ℍ[ℝ]} (hz : z ≠ 0) :
     TauCeti.QuaternionicProjectiveSpace.ratio k j (project z hz) = z j * (z k)⁻¹ := by
@@ -1414,7 +1420,7 @@ theorem bergmanDist_geodesic_points {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
       hermQuad_verticalGeodesicLift hn, hermQuad_baseLift hn,
       show |t| / 2 = |t / 2| by rw [abs_div, abs_two], Real.cosh_abs, Real.cosh_eq]
     have hsq : Real.exp (t / 2) ^ 2 = Real.exp t := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have hsqrt : Real.sqrt (-2 * Real.exp t * -2) = 2 * Real.exp (t / 2) := by
       rw [show -2 * Real.exp t * -2 = (2 * Real.exp (t / 2)) ^ 2 by rw [mul_pow, hsq]; ring]
       exact Real.sqrt_sq (by positivity)

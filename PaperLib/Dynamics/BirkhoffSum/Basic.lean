@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Dynamics.BirkhoffSum.Average
+public import TauCeti.Dynamics.BirkhoffSum.Average
 
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 
@@ -31,7 +32,8 @@ systems `T : X → X`:
   (`tendsto_birkhoffAverage_coboundary_of_isBounded_range`,
   `tendsto_birkhoffAverage_coboundary_of_norm_le`), and periodic-orbit multi-period identities and
   convergence (`Function.IsPeriodicPt.birkhoffSum_mul`,
-  `Function.IsPeriodicPt.birkhoffAverage_mul`, `Function.IsPeriodicPt.tendsto_birkhoffAverage`).
+  `Function.IsPeriodicPt.tendsto_birkhoffAverage`, complementing
+  `Function.IsPeriodicPt.birkhoffAverage_mul` from `TauCeti.Dynamics.BirkhoffSum.Average`).
 
 ## Main declarations
 
@@ -49,6 +51,11 @@ systems `T : X → X`:
   `tendsto_birkhoffAverage_coboundary_of_isBounded_range`,
   `Function.IsPeriodicPt.tendsto_birkhoffAverage`: shift invariance of convergence, vanishing of
   bounded coboundaries, and convergence along periodic orbits.
+
+## References
+
+* Matias Alvarado, Nicolás Arévalo-Hurtado, *The Lyapunov spectrum for Schneider map on
+  $p\mathbb{Z}_p$*, arXiv:2601.05915 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,19 +424,6 @@ theorem Function.IsPeriodicPt.birkhoffSum_mul {X M : Type*} [AddCommMonoid M] {T
   | zero => simp
   | succ q ih =>
     rw [Nat.mul_succ, birkhoffSum_add_right_apply, ih, (hx.mul_const q).eq, add_nsmul, one_nsmul]
-
-/-- At a periodic point `x` of period `p`, the Birkhoff average over `p * q` steps coincides with
-the `p`-step period average whenever `(p : R) ≠ 0` and `(q : R) ≠ 0`. -/
-theorem Function.IsPeriodicPt.birkhoffAverage_mul (R : Type*) [DivisionSemiring R] {X M : Type*}
-    [AddCommMonoid M] [Module R M] {T : X → X} {x : X} {p q : ℕ}
-    (hx : Function.IsPeriodicPt T p x) (hp : (p : R) ≠ 0) (hq : (q : R) ≠ 0) (φ : X → M) :
-    birkhoffAverage R T φ (p * q) x = birkhoffAverage R T φ p x := by
-  have hpq : ((p * q : ℕ) : R) ≠ 0 := by
-    rw [Nat.cast_mul]
-    exact mul_ne_zero hp hq
-  rw [birkhoffAverage, hx.birkhoffSum_mul, ← smul_birkhoffAverage_eq_birkhoffSum R T φ hp x,
-    ← Nat.cast_smul_eq_nsmul R, ← mul_smul (q : R) (p : R), ← Nat.cast_mul, mul_comm q p,
-    inv_smul_smul₀ hpq]
 
 /-- At a periodic point `x` of positive period `0 < p`, the Birkhoff averages of any observable
 `φ : X → E` valued in a seminormed `ℝ`-space converge to the period average

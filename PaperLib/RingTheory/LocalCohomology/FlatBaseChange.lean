@@ -59,6 +59,11 @@ arithmetic witnesses along `ℤ → ℚ`, `ℤ → ℤ[X]`, and `ℤ → ℤ₂`
   `localCohomology.nontrivial_one_map_span_two_adicCompletion_int`,
   `localCohomology.nontrivial_adicCompletion_tensor_one_span_two_int`: arithmetic witnesses on
   `H^1_{(2)}(ℤ)` along `ℤ → ℚ`, `ℤ → ℤ[X]`, and `ℤ → ℤ₂`.
+
+## References
+
+* Majid Eghbali, *A note on the Annihilator of local cohomology modules in characteristic zero*,
+  arXiv:1501.00718 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -135,8 +140,8 @@ variable {R : Type u} [CommRing R]
 
 private lemma algebraMap_mem_cechSubmonoid (S : Type u) [CommRing S] [Algebra R S]
     {J : Type*} (f : J → R) (T : Finset J) (u : cechSubmonoid f T) :
-    algebraMap R S u.1 ∈ cechSubmonoid (algebraMap R S ∘ f) T := by
-  obtain ⟨n, hn⟩ := (cechSubmonoid_def f T ▸ u.2 : u.1 ∈ Submonoid.powers (cechProd f T))
+    algebraMap R S u.val ∈ cechSubmonoid (algebraMap R S ∘ f) T := by
+  obtain ⟨n, hn⟩ := (cechSubmonoid_def f T ▸ u.property : u.val ∈ Submonoid.powers (cechProd f T))
   rw [cechSubmonoid_def, cechProd_comp_algebraMap]
   exact ⟨n, by dsimp only at hn ⊢; rw [← map_pow, hn]⟩
 
@@ -144,28 +149,29 @@ private lemma isUnit_end_localizedBaseChange_target (S : Type u) [CommRing S] [A
     {J : Type*} (f : J → R) (T : Finset J) (M : Type u) [AddCommGroup M] [Module R M]
     (u : cechSubmonoid f T) :
     IsUnit (algebraMap R
-      (Module.End R (LocalizedModule (cechSubmonoid (algebraMap R S ∘ f) T) (S ⊗[R] M))) u.1) := by
+      (Module.End R (LocalizedModule (cechSubmonoid (algebraMap R S ∘ f) T)
+          (S ⊗[R] M))) u.val) := by
   let U' := cechSubmonoid (algebraMap R S ∘ f) T
   let L₂ := LocalizedModule U' (S ⊗[R] M)
-  let u' : U' := ⟨algebraMap R S u.1, algebraMap_mem_cechSubmonoid S f T u⟩
+  let u' : U' := ⟨algebraMap R S u.val, algebraMap_mem_cechSubmonoid S f T u⟩
   obtain ⟨v, hv⟩ := IsLocalizedModule.map_units (LocalizedModule.mkLinearMap U' (S ⊗[R] M)) u'
   let restrictEnd : Module.End S L₂ →+* Module.End R L₂ :=
     { toFun := fun g ↦ g.restrictScalars R, map_one' := rfl, map_mul' := fun _ _ ↦ rfl
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
-  have heq : restrictEnd (algebraMap S (Module.End S L₂) u'.1) =
-      algebraMap R (Module.End R L₂) u.1 := LinearMap.ext fun z ↦ algebraMap_smul S u.1 z
+  have heq : restrictEnd (algebraMap S (Module.End S L₂) u'.val) =
+      algebraMap R (Module.End R L₂) u.val := LinearMap.ext fun z ↦ algebraMap_smul S u.val z
   rw [← heq, ← hv]; exact v.isUnit.map restrictEnd
 
 private lemma isUnit_end_tensor_localizedModule (S : Type u) [CommRing S] [Algebra R S]
     {J : Type*} (f : J → R) (T : Finset J) (M : Type u) [AddCommGroup M] [Module R M]
     (u' : cechSubmonoid (algebraMap R S ∘ f) T) :
     IsUnit (algebraMap S
-      (Module.End S (S ⊗[R] LocalizedModule (cechSubmonoid f T) M)) u'.1) := by
+      (Module.End S (S ⊗[R] LocalizedModule (cechSubmonoid f T) M)) u'.val) := by
   let U := cechSubmonoid f T
   let N := LocalizedModule U M
-  obtain ⟨n, hn⟩ := (cechSubmonoid_def (algebraMap R S ∘ f) T ▸ u'.2 :
-    u'.1 ∈ Submonoid.powers (cechProd (algebraMap R S ∘ f) T))
-  have hu' : u'.1 = algebraMap R S ((cechProd f T) ^ n) := by
+  obtain ⟨n, hn⟩ := (cechSubmonoid_def (algebraMap R S ∘ f) T ▸ u'.property :
+    u'.val ∈ Submonoid.powers (cechProd (algebraMap R S ∘ f) T))
+  have hu' : u'.val = algebraMap R S ((cechProd f T) ^ n) := by
     rw [← hn, cechProd_comp_algebraMap, map_pow]
   let u : U := ⟨(cechProd f T) ^ n, by dsimp only [U]; rw [cechSubmonoid_def]; exact ⟨n, rfl⟩⟩
   obtain ⟨v, hv⟩ := IsLocalizedModule.map_units (LocalizedModule.mkLinearMap U M) u
@@ -173,10 +179,10 @@ private lemma isUnit_end_tensor_localizedModule (S : Type u) [CommRing S] [Algeb
     { toFun := fun g ↦ g.baseChange S, map_one' := LinearMap.baseChange_one R N
       map_mul' := LinearMap.baseChange_mul, map_zero' := LinearMap.baseChange_zero
       map_add' := LinearMap.baseChange_add }
-  have heq : liftEnd (algebraMap R (Module.End R N) u.1) =
-      algebraMap S (Module.End S (S ⊗[R] N)) u'.1 :=
+  have heq : liftEnd (algebraMap R (Module.End R N) u.val) =
+      algebraMap S (Module.End S (S ⊗[R] N)) u'.val :=
     TensorProduct.AlgebraTensorModule.ext fun s₀ y ↦ by
-      change s₀ ⊗ₜ[R] (u.1 • y) = u'.1 • (s₀ ⊗ₜ[R] y)
+      change s₀ ⊗ₜ[R] (u.val • y) = u'.val • (s₀ ⊗ₜ[R] y)
       rw [hu', ← TensorProduct.smul_tmul, Algebra.smul_def, ← smul_eq_mul,
         ← TensorProduct.smul_tmul']
   rw [← heq, ← hv]; exact v.isUnit.map liftEnd
@@ -230,8 +236,8 @@ noncomputable def cechLocalizedBaseChangeEquiv (S : Type u) [CommRing S] [Algebr
             map_mul' := fun g₁ g₂ ↦ LinearMap.lTensor_comp S g₁ g₂
             map_zero' := LinearMap.lTensor_zero S
             map_add' := fun g₁ g₂ ↦ LinearMap.lTensor_add S g₁ g₂ }
-        have heq : liftEnd (algebraMap R (Module.End R (LocalizedModule U M)) u.1) =
-            algebraMap R (Module.End R (S ⊗[R] LocalizedModule U M)) u.1 :=
+        have heq : liftEnd (algebraMap R (Module.End R (LocalizedModule U M)) u.val) =
+            algebraMap R (Module.End R (S ⊗[R] LocalizedModule U M)) u.val :=
           TensorProduct.ext' fun s₀ y ↦ by simp [liftEnd]
         rw [← heq, ← hv]; exact v.isUnit.map liftEnd
       · rw [LinearMap.comp_apply, LinearMap.comp_apply, LocalizedModule.mkLinearMap_apply]
@@ -313,7 +319,8 @@ private lemma cechLocalizedBaseChangeEquiv_tmul_cechTransition (S : Type u) [Com
   refine LinearMap.congr_fun (show lhsR = rhsR from
     IsLocalizedModule.ext (cechSubmonoid f T₁) (LocalizedModule.mkLinearMap (cechSubmonoid f T₁) M)
       (fun u ↦ ?_) (LinearMap.ext fun m ↦ ?_)) x
-  · obtain ⟨n, hn⟩ := (cechSubmonoid_def f T₁ ▸ u.2 : u.1 ∈ Submonoid.powers (cechProd f T₁))
+  · obtain ⟨n, hn⟩ :=
+      (cechSubmonoid_def f T₁ ▸ u.property : u.val ∈ Submonoid.powers (cechProd f T₁))
     obtain ⟨c, hc⟩ := cechProd_dvd_of_subset f hTS
     let L₂ := LocalizedModule (cechSubmonoid (algebraMap R S ∘ f) T₂) (S ⊗[R] M)
     let u₂ : cechSubmonoid f T₂ := ⟨cechProd f T₂, by rw [cechSubmonoid_def]; exact ⟨1, pow_one _⟩⟩
@@ -329,7 +336,7 @@ private lemma cechLocalizedBaseChangeEquiv_tmul_cechTransition (S : Type u) [Com
     rw [← hn, map_pow]; exact hunit₁.pow n
   · rw [LinearMap.comp_apply, LinearMap.comp_apply]
     dsimp only [lhsR, rhsR, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-      LinearEquiv.coe_coe, TensorProduct.mk_apply]
+      LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply]
     rw [cechTransition_mkLinearMap, cechLocalizedBaseChangeEquiv_tmul_mkLinearMap,
       cechLocalizedBaseChangeEquiv_tmul_mkLinearMap, cechTransition_mkLinearMap]
 
@@ -367,7 +374,7 @@ private lemma cechLocalizedBaseChangeEquiv_tmul_map (S : Type u) [CommRing S] [A
       (isUnit_end_localizedBaseChange_target S f T N) (LinearMap.ext fun m ↦ ?_)) x
   rw [LinearMap.comp_apply, LinearMap.comp_apply]
   dsimp only [lhsR, rhsR, mapR, mapS, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_coe, TensorProduct.mk_apply]
+    LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply]
   have hmap₁ : LocalizedModule.map (cechSubmonoid f T) φ
       (LocalizedModule.mkLinearMap (cechSubmonoid f T) M m) =
       LocalizedModule.mkLinearMap (cechSubmonoid f T) N (φ m) := by
@@ -391,8 +398,8 @@ noncomputable def cechCochainBaseChangeLinearEquiv (S : Type u) [CommRing S] [Al
     (S ⊗[R] CechCochain f M p) ≃ₗ[S] CechCochain (algebraMap R S ∘ f) (S ⊗[R] M) p :=
   let _ := Fintype.ofFinite J
   (TensorProduct.piRight R S S
-    (fun T : {T : Finset J // T.card = p} ↦ LocalizedModule (cechSubmonoid f T.1) M)).trans
-    (LinearEquiv.piCongrRight fun T ↦ cechLocalizedBaseChangeEquiv S f T.1 M)
+    (fun T : {T : Finset J // T.card = p} ↦ LocalizedModule (cechSubmonoid f T.val) M)).trans
+    (LinearEquiv.piCongrRight fun T ↦ cechLocalizedBaseChangeEquiv S f T.val M)
 
 /-- Pointwise evaluation of `cechCochainBaseChangeLinearEquiv` on a pure tensor `s ⊗ₜ c`. -/
 @[simp, grind =]
@@ -400,7 +407,7 @@ theorem cechCochainBaseChangeLinearEquiv_tmul_apply (S : Type u) [CommRing S] [A
     {J : Type} [Finite J] [LinearOrder J] (f : J → R) (M : Type u) [AddCommGroup M] [Module R M]
     (p : ℕ) (s : S) (c : CechCochain f M p) (T : {T : Finset J // T.card = p}) :
     cechCochainBaseChangeLinearEquiv S f M p (s ⊗ₜ[R] c) T =
-      cechLocalizedBaseChangeEquiv S f T.1 M (s ⊗ₜ[R] c T) := by
+      cechLocalizedBaseChangeEquiv S f T.val M (s ⊗ₜ[R] c T) := by
   simp [cechCochainBaseChangeLinearEquiv]
 
 private lemma cechCochainBaseChangeLinearEquiv_comm_cechDiff (S : Type u) [CommRing S]
@@ -411,7 +418,7 @@ private lemma cechCochainBaseChangeLinearEquiv_comm_cechDiff (S : Type u) [CommR
       (cechDiff (algebraMap R S ∘ f) (S ⊗[R] M) p).comp
         (cechCochainBaseChangeLinearEquiv S f M p).toLinearMap := by
   refine TensorProduct.AlgebraTensorModule.ext fun s c ↦ funext fun T ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.baseChange_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
     cechCochainBaseChangeLinearEquiv_tmul_apply, cechDiff_apply, TensorProduct.tmul_sum, map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← TensorProduct.smul_tmul, Algebra.smul_def, ← smul_eq_mul, ← TensorProduct.smul_tmul',
@@ -426,9 +433,9 @@ private lemma cechCochainBaseChangeLinearEquiv_comm_map (S : Type u) [CommRing S
       (cechCochainMap (algebraMap R S ∘ f) (φ.baseChange S) p).comp
         (cechCochainBaseChangeLinearEquiv S f M p).toLinearMap := by
   refine TensorProduct.AlgebraTensorModule.ext fun s c ↦ funext fun T ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.baseChange_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
     cechCochainBaseChangeLinearEquiv_tmul_apply, cechCochainMap_apply]
-  exact cechLocalizedBaseChangeEquiv_tmul_map S f T.1 φ s (c T)
+  exact cechLocalizedBaseChangeEquiv_tmul_map S f T.val φ s (c T)
 
 @[reassoc]
 private lemma extendScalars_inv_comp_map_comp_hom (S : Type u) [CommRing S] [Algebra R S]
@@ -861,7 +868,7 @@ private lemma exists_pow_mul_eq_of_mem_annihilator_principalOne {R : Type u} [Co
   have h1 := congrArg e (Module.mem_annihilator.mp hn (e.symm q))
   rw [LinearEquiv.map_smul, LinearEquiv.apply_symm_apply, map_zero, ← Submodule.Quotient.mk_smul,
     Submodule.Quotient.mk_eq_zero, LocalizedModule.smul'_mk] at h1
-  obtain ⟨m, hm⟩ := h1; obtain ⟨u, hu⟩ := LocalizedModule.mk_eq.mp hm; obtain ⟨r, hr⟩ := u.2
+  obtain ⟨m, hm⟩ := h1; obtain ⟨u, hu⟩ := LocalizedModule.mk_eq.mp hm; obtain ⟨r, hr⟩ := u.property
   have hu' : (u : R) * ((s : R) * m) = (u : R) * (1 * (n • (1 : R))) := by
     simpa [Submonoid.smul_def, smul_eq_mul] using hu
   exact ⟨r, m, by simpa [s, ← hr, smul_eq_mul] using hu'⟩
@@ -927,7 +934,8 @@ theorem nontrivial_one_map_span_two_adicCompletion_int :
   have hmem : LocalizedModule.mk (1 : ModuleCat.of Z2 Z2) s2 ∈
       LinearMap.range (LocalizedModule.mkLinearMap (Submonoid.powers (2 : Z2))
         (ModuleCat.of Z2 Z2)) := by rwa [eq_comm, Submodule.Quotient.mk_eq_zero] at h0
-  obtain ⟨x, hx⟩ := hmem; obtain ⟨u, hu⟩ := LocalizedModule.mk_eq.mp hx; obtain ⟨k, hk⟩ := u.2
+  obtain ⟨x, hx⟩ := hmem; obtain ⟨u, hu⟩ := LocalizedModule.mk_eq.mp hx; obtain ⟨k, hk⟩ :=
+      u.property
   have hZ2 : (2 : Z2) ^ k * ((2 : Z2) * x) = (2 : Z2) ^ k := by
     have hu' : (u : Z2) * ((2 : Z2) * x) = (u : Z2) * 1 := by
       simpa [s2, Submonoid.smul_def, smul_eq_mul] using hu

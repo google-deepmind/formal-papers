@@ -23,6 +23,11 @@ model `(V : Type u) [Language.set.Structure V]` of `zfcMinusTheory`:
   `UniformFODef.isStrictWellOrder`, `UniformFODef.isOrderIso`.
 * `FirstOrder.Language.zermelo_wellOrdering`.
 * `FirstOrder.Language.ordinal_rigidity`, `ordinal_collapse`, `exists_bij_ordinal`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

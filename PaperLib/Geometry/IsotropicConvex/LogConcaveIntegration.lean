@@ -33,6 +33,11 @@ Lean axioms, together with its coordinate-free inner-product transfer
   finite-dimensional Borel real inner product spaces.
 - `MeasureTheory.exists_amplified_logConcave_integration`: confidence-amplified randomized
   integration with arbitrary failure tolerance `0 < δ ≤ 1` via median-of-`(2r + 1)` boosting.
+
+## References
+
+* Alexander Barvinok, *Computing the theta function*, arXiv:2208.05405 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -691,7 +696,7 @@ theorem exists_amplified_logConcave_integration :
           rw [hTs.1] at hpow
           have hle_pow :
               (2 : ℝ≥0∞) ^ (2 * goodCount A₀ Ts) ≤ (2 : ℝ≥0∞) ^ (2 * r) :=
-            pow_le_pow_right' (by norm_num) (by omega)
+            pow_le_pow_right (by norm_num) (by omega)
           have h1 :
               (2 : ℝ≥0∞) ^ (2 * r) * 2 ≤ (2 : ℝ≥0∞) ^ (2 * r) * listTilt A₀ Ts := by
             calc (2 : ℝ≥0∞) ^ (2 * r) * 2
@@ -723,7 +728,7 @@ theorem exists_amplified_logConcave_integration :
         calc (7 / 8 : ℝ) ^ (2 * r + 1)
             ≤ (Real.exp (-1 / 8)) ^ (2 * r + 1) :=
               pow_le_pow_left₀ (by norm_num) hbase_exp _
-          _ = Real.exp (((2 * r + 1 : ℕ) : ℝ) * (-1 / 8)) := (Real.exp_nat_mul _ _).symm
+          _ = Real.exp (((2 * r + 1 : ℕ) : ℝ) * (-1 / 8)) := (Real.exp_natCast_mul _ _).symm
           _ = Real.exp (-((2 * r + 1 : ℕ) : ℝ) / 8) := by ring_nf
       have hr_ge : 4 * Real.log δ⁻¹ ≤ (r : ℝ) := by
         dsimp only [r]

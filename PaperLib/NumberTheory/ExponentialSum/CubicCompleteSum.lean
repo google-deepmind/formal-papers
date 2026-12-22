@@ -44,6 +44,11 @@ under standard Lean axioms.
   `ExponentialSum.norm_cubicCompleteSum_hua1940_le`,
   `ExponentialSum.exists_pos_norm_cubicCompleteSum_hua1940_le`: Hua (1940) prime-power and
   general composite bounds.
+
+## References
+
+* D. R. Heath-Brown, *Bounds for the quartic Weyl sum*, arXiv:2312.14531 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +167,7 @@ private lemma factorization_mul_eq_left_of_coprime {a b p : ℕ} (ha : a ≠ 0) 
   have hbp : b.factorization p = 0 := Nat.factorization_eq_zero_of_not_dvd fun hd ↦
     Finset.disjoint_left.mp hcop.disjoint_primeFactors hp_mem
       (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp_mem, hd, hb⟩)
-  rw [Nat.factorization_mul ha hb, Finsupp.add_apply, hbp, add_zero]
+  rw [Nat.factorization_mul ha hb, add_apply, hbp, add_zero]
 
 /-- Chinese Remainder Theorem multiplicativity for complete cubic exponential sums: whenever
 $\gcd(q_1, q_2) = 1$,
@@ -304,12 +309,12 @@ theorem norm_cubicCompleteSum_prime_le {p : ℕ} (hp : p.Prime) {u : ℤ} (hu : 
     have hg3 : g.coeff (3 : ℤ) = (u : ZMod p) := by
       dsimp only [g]
       rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-        AddMonoidAlgebra.coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+        AddMonoidAlgebra.coeff_single, add_apply, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne (by norm_num), add_zero]
     have hg1 : g.coeff (1 : ℤ) = (v : ZMod p) := by
       dsimp only [g]
       rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-        AddMonoidAlgebra.coeff_single, Finsupp.add_apply,
+        AddMonoidAlgebra.coeff_single, add_apply,
         Finsupp.single_eq_of_ne (by norm_num), Finsupp.single_eq_same, zero_add]
     have hg_supp : g.coeff.support ⊆ ({(3 : ℤ), 1} : Finset ℤ) := by
       intro e he
@@ -510,7 +515,7 @@ private lemma pow_ceil_half_dvd_of_pow_dvd_sq {p s x : ℕ} (hp : p.Prime) (hdvd
   · exact dvd_zero _
   · rw [hp.pow_dvd_iff_le_factorization hx]
     have hsq := (hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hx)).mp hdvd
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hsq; omega
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hsq; omega
 
 private lemma card_filter_dvd_range_mul {a b : ℕ} :
     ((Finset.range (a * b)).filter (fun x ↦ a ∣ x)).card ≤ b := by

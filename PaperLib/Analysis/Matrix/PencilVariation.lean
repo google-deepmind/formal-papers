@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 
@@ -66,6 +67,12 @@ arbitrary `RCLike` scalar field `𝕜` acting on `EuclideanSpace 𝕜 n`:
 - **`Fin 2` crossing & tightness witnesses**: `Matrix.pencil_crossing_eigenvalues₀_finTwo`,
   `Matrix.not_differentiableAt_pencil_crossing_finTwo`,
   `Matrix.kato_temple_parlett_tightness_finTwo`.
+
+## References
+
+* Irina-Beatrice Haas, Yuji Nakatsukasa, *Sharp error bounds for approximate eigenvalues and
+  singular values from subspace methods*, arXiv:2506.01207 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -732,7 +739,7 @@ theorem IsHermitian.exists_unit_eigenvector_liminf_right_slope_eigenvalues₀_le
     obtain ⟨W_k, hWk_dim, hWk_low⟩ :=
       (hT (t + ((k : ℝ) + 1)⁻¹)).exists_submodule_forall_unit_eigenvalue_le_re_inner hn m
     obtain ⟨z, hz_norm, hz_Wk, hz_Vm⟩ :=
-      exists_unit_mem_inf_of_finrank_gt W_k V_minus (by have := m.2; omega)
+      exists_unit_mem_inf_of_finrank_gt W_k V_minus (by have := m.isLt; omega)
     exact ⟨z, hz_norm, hz_Vm, hWk_low z hz_Wk hz_norm⟩
   choose z hz_norm hz_Vm hz_low using hex
   have hVm_le : ∀ {x : EuclideanSpace 𝕜 n}, x ∈ V_minus → ‖x‖ = 1 →
@@ -786,7 +793,7 @@ theorem IsHermitian.exists_unit_eigenvector_liminf_right_slope_neg_eigenvalues�
     have hWk_dim : Module.finrank 𝕜 W'_k = Fintype.card n - (m : ℕ) := by
       rw [OrthonormalBasis.finrank_spanIndices, Fin.card_Ici]
     obtain ⟨z, hz_norm, hz_Wk, hz_Vp⟩ :=
-      exists_unit_mem_inf_of_finrank_gt W'_k V_plus (by have := m.2; omega)
+      exists_unit_mem_inf_of_finrank_gt W'_k V_plus (by have := m.isLt; omega)
     refine ⟨z, hz_norm, hz_Vp, ?_⟩
     calc RCLike.re ⟪(H₀ + ((t + ((k : ℝ) + 1)⁻¹ : ℝ) : 𝕜) • F).toEuclideanLin z, z⟫_𝕜
         ≤ (hT (t + ((k : ℝ) + 1)⁻¹)).eigenvalues hn m * ‖z‖ ^ 2 :=
@@ -1073,15 +1080,15 @@ private lemma diagonal_finTwo_eigenvalues₀ (a b : ℝ)
       simp [toLpLin_apply, EuclideanSpace.basisFun_apply, -algebraMap_smul]
   rcases le_total b a with hba | hab
   · have hant : Antitone ![a, b] := fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all
-    have heq := hS.eigenvalues_eq_of_eigenbasis hn
-      (EuclideanSpace.basisFun (Fin 2) 𝕜) hant hdiag_apply
+    have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hS hn
+      (EuclideanSpace.basisFun (Fin 2) 𝕜).toBasis hant hdiag_apply
     rw [hcast ⟨0, h0lt⟩, hcast ⟨1, h1lt⟩]; simp [heq, max_eq_left hba, min_eq_right hba]
   · let w := (EuclideanSpace.basisFun (Fin 2) 𝕜).reindex (Equiv.swap (0 : Fin 2) 1)
     have hant : Antitone ![b, a] := fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all
     have hw_apply : ∀ j : Fin 2, (Matrix.diagonal ![(a : 𝕜), (b : 𝕜)]).toEuclideanLin (w j) =
         (![b, a] j : 𝕜) • w j := fun j ↦ by
       fin_cases j <;> [simpa [w] using hdiag_apply 1; simpa [w] using hdiag_apply 0]
-    have heq := hS.eigenvalues_eq_of_eigenbasis hn w hant hw_apply
+    have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hS hn w.toBasis hant hw_apply
     rw [hcast ⟨0, h0lt⟩, hcast ⟨1, h1lt⟩]; simp [heq, max_eq_right hab, min_eq_left hab]
 
 /-- **Eigenvalue-crossing witness (`Fin 2`)**: for `H₀ = diagonal ![0, 1]` and
@@ -1209,7 +1216,7 @@ theorem kato_temple_parlett_tightness_finTwo :
   have hj0 : ∀ j : Fin 2, j ≠ e ⟨0, h0lt⟩ → hA.eigenvalues j = 0 := fun j hj ↦ by
     have hne0 : (e.symm j).val ≠ 0 := fun h0 ↦
       hj (by rw [← e.apply_symm_apply j, show e.symm j = ⟨0, h0lt⟩ from Fin.ext h0])
-    have hlt2 : (e.symm j).val < 2 := (e.symm j).2.trans_eq (Fintype.card_fin 2)
+    have hlt2 : (e.symm j).val < 2 := (e.symm j).isLt.trans_eq (Fintype.card_fin 2)
     rw [← e.apply_symm_apply j, hA.eigenvalues_apply_equivOfCardEq,
       show e.symm j = ⟨1, h1lt⟩ from Fin.ext (show (e.symm j).val = 1 by omega), hcongr, heig1]
     norm_num

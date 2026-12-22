@@ -52,6 +52,12 @@ surface witnesses (`ℙ²`, `ℙ¹ × ℙ¹`, `𝔽₁`, `𝔽₂`, `Bl₁ ℙ²
   `hirzebruchThreeRays`, `isSmoothPlanarFanRays_hirzebruchThree`,
   `not_isSemiFanoPlanarFanRays_hirzebruchThree`, `hirzebruchThree_violates_fan_sums`,
   `hirzebruchThree_violates_no_new_directions`, `not_isSmoothPlanarFanRays_singularFakeProjPlane`.
+
+## References
+
+* Sam Bardwell-Evans, Man-Wai Mandy Cheung, Hansol Hong, Yu-Shen Lin, *Scattering Diagrams from
+  Holomorphic Discs in Log Calabi-Yau Surfaces*, arXiv:2110.15234 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,47 +258,47 @@ theorem mem_range_starSubdividePlanarRays_iff {c : ℕ} (r : Fin c → (Fin 2 �
     · exact ⟨i₀.succ, starSubdividePlanarRays_insert r i₀⟩
     · exact ⟨i₀.succ.succAbove j, starSubdividePlanarRays_succAbove r i₀ j⟩
 
-private lemma succAbove_val_of_le {c : ℕ} {i₀ j : Fin c} (h : j.1 ≤ i₀.1) :
-    (i₀.succ.succAbove j).1 = j.1 := by
+private lemma succAbove_val_of_le {c : ℕ} {i₀ j : Fin c} (h : j.val ≤ i₀.val) :
+    (i₀.succ.succAbove j).val = j.val := by
   rw [Fin.succAbove_of_castSucc_lt i₀.succ j (by simp [Fin.lt_def]; omega), Fin.val_castSucc]
 
-private lemma succAbove_val_of_gt {c : ℕ} {i₀ j : Fin c} (h : i₀.1 < j.1) :
-    (i₀.succ.succAbove j).1 = j.1 + 1 := by
+private lemma succAbove_val_of_gt {c : ℕ} {i₀ j : Fin c} (h : i₀.val < j.val) :
+    (i₀.succ.succAbove j).val = j.val + 1 := by
   rw [Fin.succAbove_of_le_castSucc i₀.succ j (by simp [Fin.le_def]; omega), Fin.val_succ]
 
 private lemma cyclicNext_succAbove_self {c : ℕ} (i₀ : Fin c) :
     cyclicNext (i₀.succ.succAbove i₀) = i₀.succ := by
   ext
   rw [cyclicNext_val, succAbove_val_of_le le_rfl, Fin.val_succ,
-    Nat.mod_eq_of_lt (by omega : i₀.1 + 1 < c + 1)]
+    Nat.mod_eq_of_lt (by omega : i₀.val + 1 < c + 1)]
 
 private lemma cyclicNext_insert_eq {c : ℕ} (i₀ : Fin c) :
     cyclicNext i₀.succ = i₀.succ.succAbove (cyclicNext i₀) := by
   ext
   rw [cyclicNext_val, Fin.val_succ]
-  by_cases hlt : i₀.1 + 1 < c
-  · have hval : (cyclicNext i₀).1 = i₀.1 + 1 := by rw [cyclicNext_val, Nat.mod_eq_of_lt hlt]
-    rw [succAbove_val_of_gt (by omega), hval, Nat.mod_eq_of_lt (by omega : i₀.1 + 1 + 1 < c + 1)]
-  · have heq : i₀.1 + 1 = c := by omega
-    have hval : (cyclicNext i₀).1 = 0 := by rw [cyclicNext_val, heq, Nat.mod_self]
+  by_cases hlt : i₀.val + 1 < c
+  · have hval : (cyclicNext i₀).val = i₀.val + 1 := by rw [cyclicNext_val, Nat.mod_eq_of_lt hlt]
+    rw [succAbove_val_of_gt (by omega), hval, Nat.mod_eq_of_lt (by omega : i₀.val + 1 + 1 < c + 1)]
+  · have heq : i₀.val + 1 = c := by omega
+    have hval : (cyclicNext i₀).val = 0 := by rw [cyclicNext_val, heq, Nat.mod_self]
     rw [succAbove_val_of_le (by omega), hval, heq, Nat.mod_self]
 
 private lemma cyclicNext_succAbove_of_ne {c : ℕ} {i₀ j : Fin c} (hj : j ≠ i₀) :
     cyclicNext (i₀.succ.succAbove j) = i₀.succ.succAbove (cyclicNext j) := by
-  have hjne : j.1 ≠ i₀.1 := fun h ↦ hj (Fin.ext h)
+  have hjne : j.val ≠ i₀.val := fun h ↦ hj (Fin.ext h)
   ext
   rw [cyclicNext_val]
   rcases lt_or_gt_of_ne hjne with hlt | hgt
-  · have hval : (cyclicNext j).1 = j.1 + 1 := by
-      rw [cyclicNext_val, Nat.mod_eq_of_lt (by omega : j.1 + 1 < c)]
+  · have hval : (cyclicNext j).val = j.val + 1 := by
+      rw [cyclicNext_val, Nat.mod_eq_of_lt (by omega : j.val + 1 < c)]
     rw [succAbove_val_of_le hlt.le, succAbove_val_of_le (by omega), hval,
-      Nat.mod_eq_of_lt (by omega : j.1 + 1 < c + 1)]
-  · by_cases htop : j.1 + 1 < c
-    · have hval : (cyclicNext j).1 = j.1 + 1 := by rw [cyclicNext_val, Nat.mod_eq_of_lt htop]
+      Nat.mod_eq_of_lt (by omega : j.val + 1 < c + 1)]
+  · by_cases htop : j.val + 1 < c
+    · have hval : (cyclicNext j).val = j.val + 1 := by rw [cyclicNext_val, Nat.mod_eq_of_lt htop]
       rw [succAbove_val_of_gt hgt, succAbove_val_of_gt (by omega), hval,
-        Nat.mod_eq_of_lt (by omega : j.1 + 1 + 1 < c + 1)]
-    · have heq : j.1 + 1 = c := by omega
-      have hval : (cyclicNext j).1 = 0 := by rw [cyclicNext_val, heq, Nat.mod_self]
+        Nat.mod_eq_of_lt (by omega : j.val + 1 + 1 < c + 1)]
+    · have heq : j.val + 1 = c := by omega
+      have hval : (cyclicNext j).val = 0 := by rw [cyclicNext_val, heq, Nat.mod_self]
       rw [succAbove_val_of_gt hgt, succAbove_val_of_le (by omega), hval, heq, Nat.mod_self]
 
 private lemma cyclicPrev_insert_eq {c : ℕ} (i₀ : Fin c) :
@@ -595,29 +601,30 @@ end StarSubdivision
 section SemiFanoFanSums
 
 private lemma cyclicNext_iterate_val {c : ℕ} (i₀ : Fin c) (m : ℕ) :
-    (cyclicNext^[m] i₀).1 = (i₀.1 + m) % c := by
+    (cyclicNext^[m] i₀).val = (i₀.val + m) % c := by
   induction m with
-  | zero => simp [Nat.mod_eq_of_lt i₀.2]
+  | zero => simp [Nat.mod_eq_of_lt i₀.isLt]
   | succ m ih =>
     rw [Function.iterate_succ_apply', cyclicNext_val, ih, Nat.mod_add_mod, add_assoc]
 
 private lemma exists_cyclicNext_iterate {c : ℕ} (i₀ k : Fin c) :
     ∃ m : ℕ, m < c ∧ cyclicNext^[m] i₀ = k := by
   have hc : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; exact i₀.elim0)
-  refine ⟨(k.1 + c - i₀.1) % c, Nat.mod_lt _ hc, ?_⟩
+  refine ⟨(k.val + c - i₀.val) % c, Nat.mod_lt _ hc, ?_⟩
   ext
   rw [cyclicNext_iterate_val, Nat.add_mod_mod,
-    show i₀.1 + (k.1 + c - i₀.1) = k.1 + c by omega, Nat.add_mod_right, Nat.mod_eq_of_lt k.2]
+    show i₀.val + (k.val + c - i₀.val) =
+        k.val + c by omega, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
 
 private lemma cyclicNext_iterate_ne_zero_of_lt {c : ℕ} (i₀ : Fin c) {m : ℕ}
     (hm1 : 1 ≤ m) (hmc : m < c) : cyclicNext^[m] i₀ ≠ i₀ := by
   intro heq
   have hval := congrArg Fin.val heq
   rw [cyclicNext_iterate_val] at hval
-  by_cases hlt : i₀.1 + m < c
+  by_cases hlt : i₀.val + m < c
   · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-  · rw [show i₀.1 + m = (i₀.1 + m - c) + c by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt (by omega : i₀.1 + m - c < c)] at hval
+  · rw [show i₀.val + m = (i₀.val + m - c) + c by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega : i₀.val + m - c < c)] at hval
     omega
 
 /-- **General `(-2)`-chain ray formula**: in any smooth planar fan, if the divisors at
@@ -911,11 +918,11 @@ private lemma rev_cyclicNext {c : ℕ} (i : Fin c) :
   have hc : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; exact i.elim0)
   ext
   simp only [Fin.val_rev, cyclicNext_val, cyclicPrev_val]
-  by_cases hi : i.1 + 1 < c
-  · rw [Nat.mod_eq_of_lt hi, show c - (i.1 + 1) + c - 1 = (c - (i.1 + 1) - 1) + c by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : c - (i.1 + 1) - 1 < c)]
+  by_cases hi : i.val + 1 < c
+  · rw [Nat.mod_eq_of_lt hi, show c - (i.val + 1) + c - 1 = (c - (i.val + 1) - 1) + c by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : c - (i.val + 1) - 1 < c)]
     omega
-  · rw [show i.1 + 1 = c by omega, Nat.mod_self, zero_add, Nat.sub_self, zero_add,
+  · rw [show i.val + 1 = c by omega, Nat.mod_self, zero_add, Nat.sub_self, zero_add,
       Nat.mod_eq_of_lt (by omega : c - 1 < c)]
 
 private lemma rev_cyclicPrev {c : ℕ} (i : Fin c) :

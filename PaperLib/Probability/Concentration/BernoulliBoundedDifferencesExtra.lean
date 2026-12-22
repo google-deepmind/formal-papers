@@ -54,9 +54,21 @@ All results are proved under standard Lean axioms.
 * `ProbabilityTheory.map_setOf_bernoulliMeasure_pi`,
   `ProbabilityTheory.measureReal_abs_sub_integral_ge_le_setBernoulli_of_set`,
   `ProbabilityTheory.measureReal_abs_sub_integral_ge_le_setBernoulli`
-* `ProbabilityTheory.exists_nontrivial_bernoulliBoundedDifferences_witness`,
-  `ProbabilityTheory.not_bernoulliBoundedDifferences_without_lipschitz`,
+* `ProbabilityTheory.not_bernoulliBoundedDifferences_without_lipschitz`,
   `ProbabilityTheory.exists_bernoulli_tail_gt_subgaussian_variance_bound`
+
+## References
+
+* L. Warnke, *On the Method of Typical Bounded Differences*, Combinatorics, Probability and
+  Computing 25(2) (2016), 269–299, doi:10.1017/S0963548315000103.
+* C. McDiarmid, *On the method of bounded differences*, Surveys in Combinatorics, 1989,
+  Cambridge University Press, pp. 148–188, doi:10.1017/CBO9781107359949.008.
+* S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities*, Oxford University Press,
+  2013, doi:10.1093/acprof:oso/9780199535255.001.0001.
+* D. P. Dubhashi and A. Panconesi, *Concentration of Measure for the Analysis of Randomized
+  Algorithms*, Cambridge University Press, 2009, doi:10.1017/CBO9780511581274.
+* Zur Luria, Michael Simkin, *A lower bound for the $n$-queens problem*, arXiv:2105.11431 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,8 +102,8 @@ theorem integral_exp_mul_sub_bernoulliMeasure_le (p : unitInterval) (Y : Bool �
   have hZf : Z false = -(p : ℝ) * (Y true - Y false) := by
     simp only [Z, hm]
     ring
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : (p : ℝ) ≤ 1 := p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : (p : ℝ) ≤ 1 := p.property.2
   have h1p0 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr hp1
   rcases hK.eq_or_lt with rfl | hK_pos
   · have hYeq : Y true = Y false := sub_eq_zero.mp (abs_nonpos_iff.mp hYK)
@@ -243,7 +255,7 @@ private lemma integral_exp_mul_centered_le_bernoulli_fin_succ {n : ℕ}
       simp only [e, piFinSuccAbove_zero_symm_succAbove]
   have hc0 : 0 ≤ c 0 := hbd.nonneg 0
   have hp0_prod : 0 ≤ (p 0 : ℝ) * (1 - (p 0 : ℝ)) :=
-    mul_nonneg (p 0).2.1 (sub_nonneg.mpr (p 0).2.2)
+    mul_nonneg (p 0).property.1 (sub_nonneg.mpr (p 0).property.2)
   have hphi_step :
       (p 0 : ℝ) * (1 - (p 0 : ℝ)) * bennettPhi (t * c 0) ≤
         (((p 0 : ℝ) * (1 - (p 0 : ℝ)) * c 0 ^ 2) / K ^ 2) * bennettPhi (t * K) := by
@@ -458,7 +470,7 @@ theorem HasBoundedDifferences.measureReal_sub_integral_ge_le_bernoulli
   let μ : ι → Measure Bool := fun i ↦ bernoulliMeasure true false (p i)
   set V : ℝ := ∑ i : ι, (p i : ℝ) * (1 - (p i : ℝ)) * c i ^ 2
   have hV_nonneg : 0 ≤ V := Finset.sum_nonneg fun i _ ↦
-    mul_nonneg (mul_nonneg (p i).2.1 (sub_nonneg.mpr (p i).2.2)) (sq_nonneg _)
+    mul_nonneg (mul_nonneg (p i).property.1 (sub_nonneg.mpr (p i).property.2)) (sq_nonneg _)
   rcases hV_nonneg.eq_or_lt with hV0 | hV_pos
   · rcases hε.eq_or_lt with rfl | hε_pos
     · have hle : (Measure.pi μ).real
@@ -467,7 +479,8 @@ theorem HasBoundedDifferences.measureReal_sub_integral_ge_le_bernoulli
       exact hle.trans_eq (by simp)
     · have hterm0 : ∀ i : ι, (p i : ℝ) * (1 - (p i : ℝ)) * c i ^ 2 = 0 := by
         have hsum0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-          mul_nonneg (mul_nonneg (p i).2.1 (sub_nonneg.mpr (p i).2.2)) (sq_nonneg _)).mp hV0.symm
+          mul_nonneg (mul_nonneg (p i).property.1 (sub_nonneg.mpr (p i).property.2))
+              (sq_nonneg _)).mp hV0.symm
         exact fun i ↦ hsum0 i (Finset.mem_univ i)
       let x₀ : ι → Bool := fun i ↦ if (p i : ℝ) = 1 then true else false
       have hae_coord : ∀ i : ι, ∀ᵐ x ∂Measure.pi μ, c i ≠ 0 → x i = x₀ i := by
@@ -742,11 +755,11 @@ end SetBernoulliBridge
 
 section Witnesses
 
-/-- **Non-vacuity and strict variance/tail improvement witness on `Fin 2 → Bool`.** Taking
-`p = 1 / 4` and `f(x) = 1_{x₀} + 1_{x₁}` with coordinate differences `c ≡ 1`, Warnke's variance
-proxy `3 / 8` strictly improves over McDiarmid's Hoeffding proxy `1 / 2`, and the resulting tail
-bound at `ε = 1 / 4` holds and strictly improves over McDiarmid's bound. -/
-theorem exists_nontrivial_bernoulliBoundedDifferences_witness :
+-- Non-vacuity and strict variance/tail improvement witness on `Fin 2 → Bool`: taking
+-- `p = 1 / 4` and `f(x) = 1_{x₀} + 1_{x₁}` with coordinate differences `c ≡ 1`, Warnke's variance
+-- proxy `3 / 8` strictly improves over McDiarmid's Hoeffding proxy `1 / 2`, and the resulting tail
+-- bound at `ε = 1 / 4` holds and strictly improves over McDiarmid's bound.
+private theorem exists_nontrivial_bernoulliBoundedDifferences_witness :
     ∃ (p : Fin 2 → unitInterval) (f : (Fin 2 → Bool) → ℝ),
       Nontrivial (Fin 2 → Bool) ∧ (∃ x x', f x ≠ f x') ∧
         HasBoundedDifferences f (fun _ ↦ 1) ∧
@@ -808,7 +821,7 @@ private lemma two_mul_exp_neg_lt_of_nat_le {x : ℝ} {n : ℕ} {b : ℝ} (hn : (
   have hexp1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have hexp_n : (2 : ℝ) ^ n ≤ Real.exp (n : ℝ) := by
     have h := pow_le_pow_left₀ (by norm_num) hexp1 n
-    simpa [← Real.exp_nat_mul] using h
+    simpa [← Real.exp_natCast_mul] using h
   have hexp_x : (2 : ℝ) ^ n ≤ Real.exp x := hexp_n.trans (Real.exp_le_exp.mpr hn)
   rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos x)]
   nlinarith
@@ -860,7 +873,7 @@ theorem not_bernoulliBoundedDifferences_without_lipschitz :
       have hnull : NullMeasurableSet ({true} : Set Bool) (μ 0) :=
         (measurableSet_singleton (true : Bool)).nullMeasurableSet
       rw [← hpre, hmp.measureReal_preimage hnull]
-      simp [μ, p, q, bernoulliMeasure_real_apply_of_mem_of_notMem]
+      simp [μ, p, q]
     exact heval ▸ measureReal_mono hsub
   have hexp_lt : 2 * Real.exp (-(7 : ℝ) ^ 2 /
       (2 * (∑ i : Fin 1, (p i : ℝ) * (1 - (p i : ℝ)) * (1 : ℝ) ^ 2) + 2 * 1 * 7 / 3)) <
@@ -924,7 +937,7 @@ theorem exists_bernoulli_tail_gt_subgaussian_variance_bound :
       have hnull : NullMeasurableSet ({true} : Set Bool) (μ 0) :=
         (measurableSet_singleton (true : Bool)).nullMeasurableSet
       rw [← hpre, hmp.measureReal_preimage hnull]
-      simp [μ, p, q, bernoulliMeasure_real_apply_of_mem_of_notMem]
+      simp [μ, p, q]
     exact heval ▸ measureReal_mono hsub
   have hexp_lt : 2 * Real.exp (-(1 / 2 : ℝ) ^ 2 /
       (2 * ∑ i : Fin 1, (p i : ℝ) * (1 - (p i : ℝ)) * (1 : ℝ) ^ 2)) < 1 / 100 := by

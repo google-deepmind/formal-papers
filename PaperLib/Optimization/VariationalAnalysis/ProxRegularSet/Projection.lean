@@ -49,6 +49,11 @@ $\rho$-prox-regular sets, without finite-dimensional or properness assumptions
   `PaperLib.Optimization.IsUniformlyProxRegular.hasFDerivAt_infDist_sq`,
   `PaperLib.Optimization.IsUniformlyProxRegular.metricProjSet_add_eq_singleton`,
   `PaperLib.Optimization.IsUniformlyProxRegular.nearestPointProj_add_eq_self`.
+
+## References
+
+* Emilio Vilches, *Well-posedness for integro-differential sweeping processes of Volterra type*,
+  arXiv:2404.07279 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,18 +203,21 @@ private lemma borweinPreiss_seq {S : Set H} {w x₀ : H} {α : ℝ} (hα : 0 < �
     simpa [hδ0] using h0 y hy
   let stepFn (k : ℕ) (prev : { p : H × (H → ℝ) // Inv k p.1 p.2 }) :
       { p : H × (H → ℝ) // Inv (k + 1) p.1 p.2 } :=
-    let h := borweinPreiss_step hα δ hδ_pos k prev.1.1 prev.1.2 prev.2.1 prev.2.2.1 prev.2.2.2.1
-    ⟨(h.choose, fun y ↦ prev.1.2 y + α * lam k * ‖y - prev.1.1‖ ^ 2), h.choose_spec.1,
+    let h := borweinPreiss_step hα δ hδ_pos k prev.val.1 prev.val.2 prev.property.1
+        prev.property.2.1 prev.property.2.2.1
+    ⟨(h.choose, fun y ↦ prev.val.2 y + α * lam k * ‖y - prev.val.1‖ ^ 2), h.choose_spec.1,
       h.choose_spec.2.2.1, h.choose_spec.2.2.2.1, h.choose_spec.2.2.2.2⟩
   let st : (k : ℕ) → { p : H × (H → ℝ) // Inv k p.1 p.2 } := Nat.rec ⟨(x₀, fun _ ↦ 0), hInv0⟩ stepFn
-  let v : ℕ → H := fun k ↦ (st k).1.1
-  let Sfn : ℕ → H → ℝ := fun k ↦ (st k).1.2
+  let v : ℕ → H := fun k ↦ (st k).val.1
+  let Sfn : ℕ → H → ℝ := fun k ↦ (st k).val.2
   have hv_decr : ∀ k,
       ‖v (k + 1) - w‖ ^ 2 + Sfn (k + 1) (v (k + 1)) ≤ ‖v k - w‖ ^ 2 + Sfn k (v k) := fun k ↦
-    (borweinPreiss_step hα δ hδ_pos k (st k).1.1 (st k).1.2 (st k).2.1 (st k).2.2.1
-      (st k).2.2.2.1).choose_spec.2.1
-  refine ⟨v, Sfn, fun k ↦ (st k).2.1, fun k ↦ (st k).2.2.1, fun k ↦ (st k).2.2.2.1,
-    fun k ↦ (st k).2.2.2.2, ?_, ?_⟩
+    (borweinPreiss_step hα δ hδ_pos k (st k).val.1 (st k).val.2 (st k).property.1
+        (st k).property.2.1
+      (st k).property.2.2.1).choose_spec.2.1
+  refine ⟨v, Sfn, fun k ↦ (st k).property.1, fun k ↦ (st k).property.2.1, fun k ↦
+      (st k).property.2.2.1,
+    fun k ↦ (st k).property.2.2.2, ?_, ?_⟩
   · intro k y
     induction k with
     | zero =>
@@ -221,7 +229,7 @@ private lemma borweinPreiss_seq {S : Set H} {w x₀ : H} {α : ℝ} (hα : 0 < �
       ring
   · intro k
     have hdec := hv_decr k
-    have hinv_k := (st k).2.2.2.2 (v (k + 1)) (st (k + 1)).2.1
+    have hinv_k := (st k).property.2.2.2 (v (k + 1)) (st (k + 1)).property.1
     have hmul_le : α * lam k * ‖v (k + 1) - v k‖ ^ 2 ≤ δ k := by linarith
     have hdiv_pos : 0 < α * lam k := by dsimp [lam]; positivity
     have hsq_le : ‖v (k + 1) - v k‖ ^ 2 ≤ ((1 / 2 : ℝ) ^ k) ^ 2 := by

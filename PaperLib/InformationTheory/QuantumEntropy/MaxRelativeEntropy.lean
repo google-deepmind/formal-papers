@@ -71,6 +71,8 @@ identification with `c * 2^{-D_max(P ‖ Q)}`.
   IEEE Trans. Inform. Theory 55(6), 2816–2826 (2009).
 - M. Tomamichel, *Quantum Information Processing with Finite Resources*,
   SpringerBriefs in Mathematical Physics 5, Springer (2016), Chapter 4.
+* Yu-Ao Chen, Chenghong Zhu, Keming He, Yingjian Liu, Xin Wang, *Hypothesis testing of symmetry
+  in quantum dynamics*, arXiv:2411.14292 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

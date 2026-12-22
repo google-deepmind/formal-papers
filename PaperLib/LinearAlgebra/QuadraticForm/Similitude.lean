@@ -49,6 +49,11 @@ $u$ to be a square in odd rank), and Witt's extension theorem for subspace simil
   `QuadraticMap.IsSimilitudeWith.isSquare_of_odd_finrank`,
   `QuadraticMap.IsSimilarWith.isSquare_of_odd_finrank`,
   `QuadraticMap.exists_mem_generalOrthogonalGroup_eq_on_submodule`.
+
+## References
+
+* Priyabrata Mandal, *Norm Principles for ${\rm Go}(q)$ and ${\rm Spin}(q)$*, arXiv:2608.28286
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ theorem IsSimilitudeWith.symm {e : M₁ ≃ₗ[R] M₂} {u : Rˣ}
     IsSimilitudeWith Q₂ Q₁ (↑u⁻¹ : R) e.symm.toLinearMap := by
   intro y
   have hy := he.apply (e.symm y)
-  simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hy ⊢
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at hy ⊢
   calc Q₁ (e.symm y)
       = ((↑u⁻¹ : R) * (u : R)) • Q₁ (e.symm y) := by rw [Units.inv_mul, one_smul]
     _ = (↑u⁻¹ : R) • (u : R) • Q₁ (e.symm y) := mul_smul _ _ _
@@ -309,15 +314,16 @@ lemma mem_ker_similitudeMultiplier_iff {g : generalOrthogonalGroup Q} :
 /-- Canonical isomorphism between $\ker(\mu_Q)$ and `TauCeti.QuadraticMap.orthogonalGroup Q`. -/
 def kerSimilitudeMultiplierEquivOrthogonalGroup (Q : QuadraticMap R M P) :
     (similitudeMultiplier Q).ker ≃* TauCeti.QuadraticMap.orthogonalGroup Q where
-  toFun g := ⟨(g.1 : (M ≃ₗ[R] M) × Rˣ).1, by
-    have hg := g.1.2
-    rw [mem_generalOrthogonalGroup_iff, mem_ker_similitudeMultiplier_iff.mp g.2, Units.val_one,
+  toFun g := ⟨(g.val : (M ≃ₗ[R] M) × Rˣ).1, by
+    have hg := g.val.property
+    rw [mem_generalOrthogonalGroup_iff, mem_ker_similitudeMultiplier_iff.mp g.property,
+        Units.val_one,
       isSimilitudeWith_one_iff] at hg
     exact TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mpr hg⟩
-  invFun e := ⟨⟨(e.1, 1), by
+  invFun e := ⟨⟨(e.val, 1), by
     rw [mem_generalOrthogonalGroup_iff, Units.val_one, isSimilitudeWith_one_iff]
-    exact TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mp e.2⟩, rfl⟩
-  left_inv g := by ext : 2; exact Prod.ext rfl (mem_ker_similitudeMultiplier_iff.mp g.2).symm
+    exact TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mp e.property⟩, rfl⟩
+  left_inv g := by ext : 2; exact Prod.ext rfl (mem_ker_similitudeMultiplier_iff.mp g.property).symm
   right_inv _ := rfl
   map_mul' _ _ := rfl
 
@@ -334,7 +340,7 @@ automorphism with multiplier `1`. -/
 lemma kerSimilitudeMultiplierEquivOrthogonalGroup_symm_apply
     (e : TauCeti.QuadraticMap.orthogonalGroup Q) :
     ((kerSimilitudeMultiplierEquivOrthogonalGroup Q).symm e :
-      generalOrthogonalGroup Q).1 = ((e : M ≃ₗ[R] M), 1) := rfl
+      generalOrthogonalGroup Q).val = ((e : M ≃ₗ[R] M), 1) := rfl
 
 /-- Canonical embedding of `TauCeti.QuadraticMap.orthogonalGroup Q` into
 `Q.generalOrthogonalGroup` pairing an orthogonal automorphism with multiplier $1$. -/
@@ -444,7 +450,7 @@ lemma generalOrthogonalAutHom_injective_of_smul_eq_zero_imp {x₀ : M}
   have hlin : (g₁ : (M ≃ₗ[R] M) × Rˣ).1.toLinearMap = (g₂ : (M ≃ₗ[R] M) × Rˣ).1.toLinearMap :=
     congrArg LinearEquiv.toLinearMap h
   have hu : ((g₁ : (M ≃ₗ[R] M) × Rˣ).2 : R) = ((g₂ : (M ≃ₗ[R] M) × Rˣ).2 : R) :=
-    g₁.2.eq_of_smul_eq_zero_imp (hlin ▸ g₂.2) hx₀
+    g₁.property.eq_of_smul_eq_zero_imp (hlin ▸ g₂.property) hx₀
   exact Subtype.ext (Prod.ext h (Units.ext hu))
 
 /-- When $Q(x_0) \in P$ has trivial $R$-annihilator, projecting onto the underlying linear
@@ -688,7 +694,8 @@ R^\times$ preserves and reflects total isotropy of submodules. -/
 theorem IsSimilitudeWith.isTotallyIsotropic_map_iff {e : M₁ ≃ₗ[R] M₂} {u : Rˣ}
     (he : IsSimilitudeWith Q₁ Q₂ (u : R) e.toLinearMap) (W : Submodule R M₁) :
     Q₂.IsTotallyIsotropic (W.map e.toLinearMap) ↔ Q₁.IsTotallyIsotropic W := by
-  simp only [isTotallyIsotropic_iff, Submodule.mem_map, LinearEquiv.coe_coe, forall_exists_index,
+  simp only [isTotallyIsotropic_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      forall_exists_index,
     and_imp, forall_apply_eq_imp_iff₂]
   refine forall₂_congr fun x _ ↦ ?_
   rw [he.apply_equiv x, u.isUnit.smul_eq_zero]
@@ -697,8 +704,8 @@ theorem IsSimilitudeWith.isTotallyIsotropic_map_iff {e : M₁ ≃ₗ[R] M₂} {u
 @[simp]
 theorem isTotallyIsotropic_map_generalOrthogonalGroup_iff
     (g : generalOrthogonalGroup Q) (W : Submodule R M) :
-    Q.IsTotallyIsotropic (W.map g.1.1.toLinearMap) ↔ Q.IsTotallyIsotropic W :=
-  g.2.isTotallyIsotropic_map_iff W
+    Q.IsTotallyIsotropic (W.map g.val.1.toLinearMap) ↔ Q.IsTotallyIsotropic W :=
+  g.property.isTotallyIsotropic_map_iff W
 
 end SubspaceInvarianceSemiring
 
@@ -720,7 +727,7 @@ theorem IsSimilitudeWith.map_radical {e : M₁ ≃ₗ[R] M₂} {u : Rˣ}
 /-- Every element of `Q.generalOrthogonalGroup` preserves the radical $\mathrm{rad}(Q)$. -/
 @[simp]
 theorem map_radical_generalOrthogonalGroup (g : generalOrthogonalGroup Q) :
-    Q.radical.map g.1.1.toLinearMap = Q.radical := g.2.map_radical
+    Q.radical.map g.val.1.toLinearMap = Q.radical := g.property.map_radical
 
 /-- A linear equivalence $e : M_1 \simeq_R M_2$ that is a similitude with unit multiplier $u \in
 R^\times$ maps $\ker(B_{Q_1})$ onto $\ker(B_{Q_2})$. -/
@@ -732,17 +739,18 @@ theorem IsSimilitudeWith.map_ker_polarBilin {e : M₁ ≃ₗ[R] M₂} {u : Rˣ}
     polarBilin_apply_apply, LinearMap.zero_apply]
   refine ⟨fun h z ↦ ?_, fun h x ↦ ?_⟩
   · have hz := he.polar_apply (e.symm y) (e.symm z)
-    simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, h (e.symm z), smul_zero] at hz
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, h
+        (e.symm z), smul_zero] at hz
     exact hz
   · have hx := he.polar_apply (e.symm y) x
-    simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, h (e x),
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, h (e x),
       eq_comm (a := (0 : P)), u.isUnit.smul_eq_zero] at hx
     exact hx
 
 /-- Every element of `Q.generalOrthogonalGroup` preserves the polar kernel $\ker(B_Q)$. -/
 @[simp]
 theorem map_ker_polarBilin_generalOrthogonalGroup (g : generalOrthogonalGroup Q) :
-    Q.polarBilin.ker.map g.1.1.toLinearMap = Q.polarBilin.ker := g.2.map_ker_polarBilin
+    Q.polarBilin.ker.map g.val.1.toLinearMap = Q.polarBilin.ker := g.property.map_ker_polarBilin
 
 /-- A unit-multiplier similitude $e : M \simeq_R M$ of $Q : M \to R$ commutes with taking polar
 orthogonal complements: $e(W^{\perp_{B_Q}}) = (e(W))^{\perp_{B_Q}}$. -/
@@ -756,9 +764,9 @@ theorem IsSimilitudeWith.map_orthogonal_polarBilin {Q : QuadraticForm R M}
 @[simp]
 theorem map_orthogonal_polarBilin_generalOrthogonalGroup {Q : QuadraticForm R M}
     (g : generalOrthogonalGroup Q) (W : Submodule R M) :
-    (LinearMap.BilinForm.orthogonal Q.polarBilin W).map g.1.1.toLinearMap =
-      LinearMap.BilinForm.orthogonal Q.polarBilin (W.map g.1.1.toLinearMap) :=
-  g.2.map_orthogonal_polarBilin W
+    (LinearMap.BilinForm.orthogonal Q.polarBilin W).map g.val.1.toLinearMap =
+      LinearMap.BilinForm.orthogonal Q.polarBilin (W.map g.val.1.toLinearMap) :=
+  g.property.map_orthogonal_polarBilin W
 
 /-- A linear equivalence that is a unit-multiplier similitude preserves and reflects nondegeneracy
 of restrictions to submodules. -/
@@ -774,8 +782,8 @@ restrictions to submodules. -/
 @[simp]
 lemma nondegenerate_restrict_map_generalOrthogonalGroup_iff
     (g : generalOrthogonalGroup Q) (W : Submodule R M) :
-    (Q.restrict (W.map g.1.1.toLinearMap)).Nondegenerate ↔ (Q.restrict W).Nondegenerate :=
-  g.2.nondegenerate_restrict_map_iff W
+    (Q.restrict (W.map g.val.1.toLinearMap)).Nondegenerate ↔ (Q.restrict W).Nondegenerate :=
+  g.property.nondegenerate_restrict_map_iff W
 
 end SubspaceInvarianceRing
 
@@ -832,14 +840,15 @@ determinant is a non-zero-divisor, $(\det e)^2 = \mu_Q(g)^{\mathrm{rank}_R(M)}$ 
 theorem det_sq_eq_similitudeMultiplier_pow_finrank (b : Module.Basis ι R M)
     (hG : (LinearMap.BilinForm.toMatrix b Q.polarBilin).det ∈ nonZeroDivisors R)
     (g : generalOrthogonalGroup Q) : LinearEquiv.det (generalOrthogonalAutHom Q g) ^ 2 =
-      similitudeMultiplier Q g ^ Module.finrank R M := g.2.linearEquiv_det_sq_eq_pow_finrank b hG
+      similitudeMultiplier Q g ^ Module.finrank R M :=
+          g.property.linearEquiv_det_sq_eq_pow_finrank b hG
 
 /-- Scalar-coerced version of `det_sq_eq_similitudeMultiplier_pow_finrank` in `R`. -/
 lemma coe_det_sq_eq_similitudeMultiplier_pow_finrank (b : Module.Basis ι R M)
     (hG : (LinearMap.BilinForm.toMatrix b Q.polarBilin).det ∈ nonZeroDivisors R)
     (g : generalOrthogonalGroup Q) : (LinearEquiv.det (generalOrthogonalAutHom Q g) : R) ^ 2 =
       (similitudeMultiplier Q g : R) ^ Module.finrank R M :=
-  g.2.coe_linearEquiv_det_sq_eq_pow_finrank b hG
+  g.property.coe_linearEquiv_det_sq_eq_pow_finrank b hG
 
 /-- On a module of odd rank $d = 2m + 1$ with basis $b$ whose polar Gram determinant is a
 non-zero-divisor, the unit multiplier $u \in R^\times$ of any similitude $e : M \simeq_R M$ of
@@ -871,7 +880,7 @@ every element $g \in \mathrm{GO}(Q)$ has a square multiplier $\mu_Q(g) \in (R^\t
 theorem isSquare_similitudeMultiplier_of_odd_finrank (b : Module.Basis ι R M)
     (hG : (LinearMap.BilinForm.toMatrix b Q.polarBilin).det ∈ nonZeroDivisors R)
     (hodd : Odd (Module.finrank R M)) (g : generalOrthogonalGroup Q) :
-    IsSquare (similitudeMultiplier Q g) := g.2.isSquare_of_odd_finrank b hG hodd
+    IsSquare (similitudeMultiplier Q g) := g.property.isSquare_of_odd_finrank b hG hodd
 
 /-- On a module of odd rank with basis $b$ whose polar Gram determinant is a non-zero-divisor,
 every self-similarity factor $u \in R^\times$ of $Q$ is a square in $R^\times$. -/
@@ -907,7 +916,7 @@ lemma det_sq_eq_similitudeMultiplier_pow_finrank_of_det_ne_zero
     (b : Module.Basis ι R M) (hG : (LinearMap.BilinForm.toMatrix b Q.polarBilin).det ≠ 0)
     (g : generalOrthogonalGroup Q) : LinearEquiv.det (generalOrthogonalAutHom Q g) ^ 2 =
       similitudeMultiplier Q g ^ Module.finrank R M :=
-  g.2.linearEquiv_det_sq_eq_pow_finrank_of_det_ne_zero b hG
+  g.property.linearEquiv_det_sq_eq_pow_finrank_of_det_ne_zero b hG
 
 /-- Over an integral domain $R$, on a module of odd rank whose polar Gram determinant in a basis
 $b$ is nonzero, the unit multiplier $u \in R^\times$ of any similitude $e : M \simeq_R M$ of $Q$
@@ -923,7 +932,8 @@ rank when the polar Gram determinant in `b` is nonzero. -/
 lemma isSquare_similitudeMultiplier_of_odd_finrank_of_det_ne_zero
     (b : Module.Basis ι R M) (hG : (LinearMap.BilinForm.toMatrix b Q.polarBilin).det ≠ 0)
     (hodd : Odd (Module.finrank R M)) (g : generalOrthogonalGroup Q) :
-    IsSquare (similitudeMultiplier Q g) := g.2.isSquare_of_odd_finrank_of_det_ne_zero b hG hodd
+    IsSquare (similitudeMultiplier Q g) :=
+        g.property.isSquare_of_odd_finrank_of_det_ne_zero b hG hodd
 
 /-- Over an integral domain, every self-similarity unit factor of `Q` is a square in `Rˣ` in odd
 rank when the polar Gram determinant in `b` is nonzero. -/
@@ -961,9 +971,9 @@ theorem exists_mem_generalOrthogonalGroup_eq_on_submodule
     (hW : (Q.restrict W).Nondegenerate) {u : Kˣ}
     (g₀ : generalOrthogonalGroup Q) (hg₀ : similitudeMultiplier Q g₀ = u)
     (f : W ≃ₗ[K] W') (hf : ∀ w : W, Q (f w) = (u : K) * Q w) : ∃ g : generalOrthogonalGroup Q,
-      similitudeMultiplier Q g = u ∧ ∀ w : W, (g.1.1 : V → V) w = f w := by
-  let e₀ : V ≃ₗ[K] V := g₀.1.1
-  have he₀ : IsSimilitudeWith Q Q (u : K) e₀.toLinearMap := hg₀ ▸ g₀.2
+      similitudeMultiplier Q g = u ∧ ∀ w : W, (g.val.1 : V → V) w = f w := by
+  let e₀ : V ≃ₗ[K] V := g₀.val.1
+  have he₀ : IsSimilitudeWith Q Q (u : K) e₀.toLinearMap := hg₀ ▸ g₀.property
   have he₀_symm : IsSimilitudeWith Q Q (↑u⁻¹ : K) e₀.symm.toLinearMap := he₀.symm
   let W'' : Submodule K V := W'.map e₀.symm.toLinearMap
   let h_lin : W ≃ₗ[K] W'' := f.trans (e₀.symm.submoduleMap W')

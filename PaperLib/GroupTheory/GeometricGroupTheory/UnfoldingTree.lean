@@ -75,6 +75,11 @@ of tree automorphism groups, and focal unfolding cycles:
 ## Source notes
 
 None.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

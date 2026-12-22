@@ -81,6 +81,11 @@ characteristic), extending `TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic`,
   `MvPolynomial.sum_toNat_orderAt_fin_eq_add_sq_zmod_two`,
   `MvPolynomial.exists_ne_zero_totalDegree_le_orderAt_zmod_two_witness`,
   `MvPolynomial.homogeneousComponent_hasseDeriv_lt_counterexample`: sharpness witnesses.
+
+## References
+
+* Manik Dhar, Zeev Dvir, Ben Lund, *Simple proofs for Furstenberg sets over finite fields*,
+  arXiv:1909.03180 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -497,7 +502,7 @@ section Interpolation
 private theorem finite_finsupp_degree_lt {σ : Type*} [Finite σ] (n : ℕ) :
     Finite {s : σ →₀ ℕ // s.degree < n} :=
   Finite.of_injective
-    (fun s : {s : σ →₀ ℕ // s.degree < n} ↦ (⟨s.1, s.2.le⟩ : {s : σ →₀ ℕ // s.degree ≤ n}))
+    (fun s : {s : σ →₀ ℕ // s.degree < n} ↦ (⟨s.val, s.property.le⟩ : {s : σ →₀ ℕ // s.degree ≤ n}))
     fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
 
 /-- Over any finite variable type `σ`, the number of multi-indices `α : σ →₀ ℕ` of total degree at
@@ -515,7 +520,7 @@ theorem natCard_degree_lt (σ : Type*) [Fintype σ] [Nonempty σ] (M : ℕ) :
       (M + Fintype.card σ - 1).choose (Fintype.card σ) := by
   rcases M with _ | m
   · have hpos : 0 < Fintype.card σ := Fintype.card_pos
-    have : IsEmpty {α : σ →₀ ℕ // α.degree < 0} := ⟨fun α ↦ Nat.not_lt_zero _ α.2⟩
+    have : IsEmpty {α : σ →₀ ℕ // α.degree < 0} := ⟨fun α ↦ Nat.not_lt_zero _ α.property⟩
     rw [Nat.card_of_isEmpty, zero_add, Nat.choose_eq_zero_of_lt (by omega)]
   · have heq : m + 1 + Fintype.card σ - 1 = m + Fintype.card σ := by omega
     let e : {α : σ →₀ ℕ // α.degree < m + 1} ≃ {α : σ →₀ ℕ // α.degree ≤ m} :=
@@ -544,20 +549,20 @@ theorem exists_ne_zero_totalDegree_le_orderAt {σ F : Type*} [Field F] [Fintype 
   classical
   let V := restrictTotalDegree σ F d
   have : Module.Finite F V := Module.Finite.of_basis (basisRestrictTotalDegree σ F d)
-  let instFin (x : S) : Fintype {α : σ →₀ ℕ // α.degree < N x.1} :=
-    @Fintype.ofFinite _ (finite_finsupp_degree_lt (N x.1))
-  let Φ : V →ₗ[F] (∀ x : S, {α : σ →₀ ℕ // α.degree < N x.1} → F) :=
+  let instFin (x : S) : Fintype {α : σ →₀ ℕ // α.degree < N x.val} :=
+    @Fintype.ofFinite _ (finite_finsupp_degree_lt (N x.val))
+  let Φ : V →ₗ[F] (∀ x : S, {α : σ →₀ ℕ // α.degree < N x.val} → F) :=
     LinearMap.pi fun x ↦ LinearMap.pi fun α ↦
-      (aeval x.1).toLinearMap ∘ₗ hasseDeriv α.1 ∘ₗ V.subtype
+      (aeval x.val).toLinearMap ∘ₗ hasseDeriv α.val ∘ₗ V.subtype
   have hdimV : Module.finrank F V = (d + Fintype.card σ).choose (Fintype.card σ) :=
     TauCeti.finrank_restrictTotalDegree σ F d
   have hdimW :
-      Module.finrank F (∀ x : S, {α : σ →₀ ℕ // α.degree < N x.1} → F) =
+      Module.finrank F (∀ x : S, {α : σ →₀ ℕ // α.degree < N x.val} → F) =
         ∑ x ∈ S, (N x + Fintype.card σ - 1).choose (Fintype.card σ) := by
     rw [Module.finrank_pi_fintype]
     have hstep (x : S) :
-        Module.finrank F ({α : σ →₀ ℕ // α.degree < N x.1} → F) =
-          (N x.1 + Fintype.card σ - 1).choose (Fintype.card σ) := by
+        Module.finrank F ({α : σ →₀ ℕ // α.degree < N x.val} → F) =
+          (N x.val + Fintype.card σ - 1).choose (Fintype.card σ) := by
       rw [Module.finrank_pi, ← Nat.card_eq_fintype_card, natCard_degree_lt]
     simp_rw [hstep]
     exact Finset.sum_coe_sort S fun x ↦ (N x + Fintype.card σ - 1).choose (Fintype.card σ)
@@ -566,7 +571,7 @@ theorem exists_ne_zero_totalDegree_le_orderAt {σ F : Type*} [Field F] [Fintype 
   have hpos : 0 < Module.finrank F (LinearMap.ker Φ) := by omega
   obtain ⟨P, hP_ker, hP_ne⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (Submodule.one_le_finrank_iff.mp hpos)
-  refine ⟨P.1, fun h0 ↦ hP_ne (Subtype.ext h0), (mem_restrictTotalDegree σ d P.1).mp P.2,
+  refine ⟨P.val, fun h0 ↦ hP_ne (Subtype.ext h0), (mem_restrictTotalDegree σ d P.val).mp P.property,
     fun x hx ↦ ?_⟩
   rw [le_orderAt_iff]
   intro α hα

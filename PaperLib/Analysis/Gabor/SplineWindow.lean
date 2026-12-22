@@ -41,7 +41,12 @@ and periodized square-sum sandwich bounds from compactly supported partitions of
 - Square-sum bounds: `periodizedSqSum_bounds_of_partitionOfUnity{,_Icc}`,
   `summable_{centeredBSpline,expBSpline3}_sq_shift`,
   `{centeredBSpline,expBSpline3}_periodizedSqSum_bounds`.
--/
+
+## References
+
+* Sruthi Raghoothaman, Noufal Asharaf, *Performance Assessment and Construction of Compactly
+  Supported Dual Windows for B-spline and Exponential B-spline Gabor Frames*, arXiv:2511.01726
+  (2025) (source licensed under CC BY 4.0). -/
 
 public section
 noncomputable section

@@ -54,6 +54,11 @@ algebras and compatible modules to `ModuleCat R`:
 * `CategoryTheory.HopfObj.isIso_antipode_of_isCommComonObj`,
   `CategoryTheory.HopfObj.isIso_antipode_of_comm`, `HopfAlgebra.toHopfObj`,
   `HopfAlgebra.isCommComonObj_toHopfObj_iff`, `HopfAlgebra.modObjOfModule`.
+
+## References
+
+* Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén Rodríguez Raposo, *On modules over a
+  Hopf brace*, arXiv:2603.22932 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

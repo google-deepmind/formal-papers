@@ -5,7 +5,6 @@ public import PaperLib.NumericalAnalysis.SaddlePoint.BlockMatrix
 
 import PaperLib.Analysis.Matrix.PencilInertia
 import PaperLib.LinearAlgebra.Matrix.SchurComplement
-import PaperLib.NumericalAnalysis.SaddlePoint.Spectral
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -54,6 +53,11 @@ matrices and Schur-projected Hessians under standard Lean axioms:
   `Matrix.rank_sub_schurProjHessian_le`, `Matrix.schurProjHessian_eq_self_of_card_eq`.
 - Witnesses: `Matrix.exists_saddlePoint_schurProj_fin_two_witness`,
   `Matrix.exists_not_isUnit_saddlePointMatrix_fin_two`.
+
+## References
+
+* Samah Karim, Edgar Solomonik, *Efficient Preconditioners for Interior Point Methods via a New
+  Schur Complement-Based Strategy*, arXiv:2104.12916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,18 +400,38 @@ theorem posSemidef_inv_mul_sub_schurProjHessian_mul_inv {H : Matrix n n ℝ} {A 
     rw [conjTranspose_eq_transpose_of_trivial, hH.inv.isHermitian.isSymm.eq]]
   exact (posSemidef_sub_schurProjHessian hH hA).conjTranspose_mul_mul_same H⁻¹
 
-omit [DecidableEq n] [DecidableEq m] in
+omit [Fintype m] [DecidableEq n] [DecidableEq m] in
 /-- Over any field, congruence `C * M * Cᵀ` by a full-column-rank matrix `C` preserves rank. -/
 theorem rank_mul_mul_transpose_eq_of_injective {K : Type*} [Field K] {C : Matrix m n K}
     (M : Matrix n n K) (hC : Function.Injective C.mulVec) :
     (C * M * Cᵀ).rank = M.rank := by
-  have hCT : Cᵀ.rank = Fintype.card n := by
-    rw [rank_transpose, rank_eq_card_iff_mulVec_injective]; exact hC
-  have htop : LinearMap.range Cᵀ.mulVecLin = ⊤ :=
-    LinearMap.range_eq_top.mpr (mulVec_surjective_iff_rank_eq_card.mpr hCT)
-  rw [Matrix.rank, Matrix.rank, Matrix.mul_assoc, mulVecLin_mul, mulVecLin_mul,
-    LinearMap.range_comp, LinearMap.range_comp, htop, Submodule.map_top,
-    ← (Submodule.equivMapOfInjective C.mulVecLin hC _).finrank_eq]
+  classical
+  have hrow : Submodule.span K (Set.range C.row) = ⊤ := by
+    by_contra hne
+    obtain ⟨f, hf0, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hne)
+    let v : n → K := fun j ↦ f (Pi.single j 1)
+    have hfv : ∀ x : n → K, f x = dotProduct x v := fun x ↦ by
+      conv_lhs => rw [← Finset.univ_sum_single x]
+      rw [map_sum, dotProduct]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [show Pi.single j (x j) = x j • Pi.single j 1 by
+        rw [← Pi.single_smul, smul_eq_mul, mul_one], map_smul, smul_eq_mul]
+    have hv0 : v = 0 := hC <| by
+      ext i
+      have hi : C.row i ∈ LinearMap.ker f := hle (Submodule.subset_span ⟨i, rfl⟩)
+      have h0 : C.row i ⬝ᵥ v = 0 := by simpa [hfv] using LinearMap.mem_ker.mp hi
+      rw [mulVec_zero]
+      exact h0
+    exact hf0 <| LinearMap.ext fun x ↦ by simp [hfv, hv0]
+  have hcol : Set.range (C * M * Cᵀ).col = (C.mulVecLin.comp M.mulVecLin) '' Set.range C.row := by
+    rw [← Set.range_comp]
+    congr 1; ext j i
+    change (C * M * Cᵀ) i j = (C *ᵥ (M *ᵥ C.row j)) i
+    rw [mulVec_mulVec, Matrix.mul_apply]
+    rfl
+  rw [← finrank_span_range_col (C * M * Cᵀ), hcol, ← Submodule.map_span, hrow,
+    Submodule.map_top, LinearMap.range_comp,
+    ← (Submodule.equivMapOfInjective C.mulVecLin hC _).finrank_eq, finrank_range_mulVecLin]
 
 /-- Rank upper bound `(schurProjHessian H A).rank ≤ Fintype.card m` over any field. -/
 theorem rank_schurProjHessian_le {K : Type*} [Field K] (H : Matrix n n K) (A : Matrix m n K) :
@@ -442,8 +466,7 @@ theorem ker_sub_schurProjHessian_eq_range_inv_mul_transpose {H : Matrix n n ℝ}
 theorem finrank_ker_sub_schurProjHessian_eq {H : Matrix n n ℝ} {A : Matrix m n ℝ}
     (hH : H.PosDef) (hA : A.HasFullRowRank) :
     Module.finrank ℝ (LinearMap.ker (H - schurProjHessian H A).mulVecLin) = Fintype.card m := by
-  rw [ker_sub_schurProjHessian_eq_range_inv_mul_transpose hH hA]
-  change (H⁻¹ * Aᵀ).rank = Fintype.card m
+  rw [ker_sub_schurProjHessian_eq_range_inv_mul_transpose hH hA, finrank_range_mulVecLin]
   rw [rank_mul_eq_right_of_isUnit_det H⁻¹ Aᵀ ((isUnit_iff_isUnit_det _).mp hH.inv.isUnit)]
   exact (rank_eq_card_iff_mulVec_injective Aᵀ).mpr hA.transpose_mulVec_injective
 
@@ -452,8 +475,7 @@ theorem rank_sub_schurProjHessian_eq {H : Matrix n n ℝ} {A : Matrix m n ℝ}
     (hH : H.PosDef) (hA : A.HasFullRowRank) :
     (H - schurProjHessian H A).rank = Fintype.card n - Fintype.card m := by
   have hrn := LinearMap.finrank_range_add_finrank_ker (H - schurProjHessian H A).mulVecLin
-  rw [finrank_ker_sub_schurProjHessian_eq hH hA, Module.finrank_pi] at hrn
-  change (H - schurProjHessian H A).rank + Fintype.card m = Fintype.card n at hrn
+  rw [finrank_range_mulVecLin, finrank_ker_sub_schurProjHessian_eq hH hA, Module.finrank_pi] at hrn
   omega
 
 /-- Rank upper bound `(H - schurProjHessian H A).rank ≤ Fintype.card n - Fintype.card m`. -/

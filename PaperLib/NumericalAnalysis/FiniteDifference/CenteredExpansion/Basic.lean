@@ -37,6 +37,12 @@ on additive commutative groups, real vector spaces, and 2D Cartesian integer gri
   `NumericalAnalysis.gridAvgDiffY`, `NumericalAnalysis.gridAvgDiffX3`,
   `NumericalAnalysis.gridAvgDiffY3`, `NumericalAnalysis.gridIterAvgDiffX3`,
   `NumericalAnalysis.gridIterAvgDiffY3`, `NumericalAnalysis.gridAxisDot`.
+
+## References
+
+* Eric Ngondiep, *Unconditional Stability Of A Two-Step Fourth-Order Modified Explicit
+  Euler/Crank-Nicolson Approach For Solving Time-Variable Fractional Mobile-Immobile
+  Advection-Dispersion Equation*, arXiv:2205.05077 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -739,8 +739,8 @@ theorem exists_measurePreserving_romagnoliOpenCoverEntropy_ge_scaleEntropySep
       obtain ⟨A, hA, rfl⟩ := mem_dynSetCover_succ_iff.mp hE
       rw [bowenDist_succ, Finset.sup'_le_iff]
       intro k _
-      have hxk : f^[k.1] x ∈ A k := Set.mem_iInter.mp (hCE hx) k
-      have hyk : f^[k.1] y ∈ A k := Set.mem_iInter.mp (hCE hy) k
+      have hxk : f^[k.val] x ∈ A k := Set.mem_iInter.mp (hCE hx) k
+      have hyk : f^[k.val] y ∈ A k := Set.mem_iInter.mp (hCE hy) k
       exact (Metric.dist_le_diam_of_mem (h𝒰_diam (A k) (hA k)).1 hxk hyk).trans
         (h𝒰_diam (A k) (hA k)).2
     have hle_enn := hpart hq hr hξ_meas hξ_bowen
@@ -1010,8 +1010,8 @@ theorem lowerMetricMeanDim_twoSidedShift_icc_weighted_eq_one :
         rwa [mul_inv_cancel₀ (by positivity : (2 * ε : ℝ) ≠ 0)] at hmul
       linarith
     let pt : Fin (M + 1) → Set.Icc (0 : ℝ) 1 := fun r ↦
-      ⟨(r.1 : ℝ) / (M : ℝ),
-        ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ r.2) hM_pos_r.le⟩⟩
+      ⟨(r.val : ℝ) / (M : ℝ),
+        ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ r.isLt) hM_pos_r.le⟩⟩
     have hcard_sep : ∀ n : ℕ, 1 ≤ n →
         (((M + 1) ^ n : ℕ) : ℕ∞) ≤
           metricSepMaxcard (twoSidedShift (Set.Icc (0 : ℝ) 1)) Set.univ n ε := fun n _ ↦ by
@@ -1020,12 +1020,12 @@ theorem lowerMetricMeanDim_twoSidedShift_icc_weighted_eq_one :
         if hi : 0 ≤ i ∧ i < (n : ℤ) then pt (w ⟨i.toNat, by omega⟩) else k₀
       have hinj : Function.Injective embed := fun w₁ w₂ heq ↦ by
         funext j
-        have h := congrFun heq (j.1 : ℤ)
-        have hcond : (0 : ℤ) ≤ (j.1 : ℤ) ∧ (j.1 : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
+        have h := congrFun heq (j.val : ℤ)
+        have hcond : (0 : ℤ) ≤ (j.val : ℤ) ∧ (j.val : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
         simp only [embed, dite_eq_left hcond] at h
-        have hval : ((w₁ j).1 : ℝ) / (M : ℝ) = ((w₂ j).1 : ℝ) / (M : ℝ) :=
+        have hval : ((w₁ j).val : ℝ) / (M : ℝ) = ((w₂ j).val : ℝ) / (M : ℝ) :=
           congrArg Subtype.val h
-        have hnat : (w₁ j).1 = (w₂ j).1 := by
+        have hnat : (w₁ j).val = (w₂ j).val := by
           exact_mod_cast (div_left_inj₀ hM_pos_r.ne').mp hval
         exact Fin.ext hnat
       let S : Finset (ℤ → Set.Icc (0 : ℝ) 1) :=
@@ -1036,26 +1036,26 @@ theorem lowerMetricMeanDim_twoSidedShift_icc_weighted_eq_one :
         obtain ⟨w₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
         obtain ⟨w₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
         obtain ⟨j, hj⟩ := Function.ne_iff.mp (fun h ↦ hxy (congrArg embed h))
-        refine ⟨j.1, j.2, ?_⟩
+        refine ⟨j.val, j.isLt, ?_⟩
         have hcoord := div_two_pow_le_shiftWeightedDist
-          ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.1] (embed w₁))
-          ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.1] (embed w₂)) 0
-        have hcond : (0 : ℤ) ≤ (j.1 : ℤ) ∧ (j.1 : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
-        have he1 : ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.1] (embed w₁)) 0 = pt (w₁ j) := by
+          ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.val] (embed w₁))
+          ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.val] (embed w₂)) 0
+        have hcond : (0 : ℤ) ≤ (j.val : ℤ) ∧ (j.val : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
+        have he1 : ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.val] (embed w₁)) 0 = pt (w₁ j) := by
           rw [twoSidedShift_iterate_apply, zero_add]; simp [embed, hcond]
-        have he2 : ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.1] (embed w₂)) 0 = pt (w₂ j) := by
+        have he2 : ((twoSidedShift (Set.Icc (0 : ℝ) 1))^[j.val] (embed w₂)) 0 = pt (w₂ j) := by
           rw [twoSidedShift_iterate_apply, zero_add]; simp [embed, hcond]
         rw [he1, he2, Int.natAbs_zero, pow_zero, div_one] at hcoord
         have hdist_ge : 1 / (M : ℝ) ≤ dist (pt (w₁ j)) (pt (w₂ j)) := by
-          change 1 / (M : ℝ) ≤ |((w₁ j).1 : ℝ) / (M : ℝ) - ((w₂ j).1 : ℝ) / (M : ℝ)|
+          change 1 / (M : ℝ) ≤ |((w₁ j).val : ℝ) / (M : ℝ) - ((w₂ j).val : ℝ) / (M : ℝ)|
           rw [← sub_div, abs_div, abs_of_pos hM_pos_r]
           refine div_le_div_of_nonneg_right ?_ hM_pos_r.le
-          have hne_nat : (w₁ j).1 ≠ (w₂ j).1 := Fin.val_ne_of_ne hj
+          have hne_nat : (w₁ j).val ≠ (w₂ j).val := Fin.val_ne_of_ne hj
           rcases lt_or_gt_of_ne hne_nat with hlt | hgt
-          · have hle1 : ((w₁ j).1 : ℝ) + 1 ≤ ((w₂ j).1 : ℝ) := by
+          · have hle1 : ((w₁ j).val : ℝ) + 1 ≤ ((w₂ j).val : ℝ) := by
               exact_mod_cast Nat.succ_le_of_lt hlt
             rw [abs_sub_comm, abs_of_nonneg (by linarith)]; linarith
-          · have hle1 : ((w₂ j).1 : ℝ) + 1 ≤ ((w₁ j).1 : ℝ) := by
+          · have hle1 : ((w₂ j).val : ℝ) + 1 ≤ ((w₁ j).val : ℝ) := by
               exact_mod_cast Nat.succ_le_of_lt hgt
             rw [abs_of_nonneg (by linarith)]; linarith
         exact (hstep_gt.le.trans hdist_ge).trans hcoord
@@ -1143,8 +1143,8 @@ theorem exists_nontrivial_smallDiamPartitionEntropy_zero_and_pos :
           if hi : 0 ≤ i ∧ i < (n : ℤ) then w ⟨i.toNat, by omega⟩ else false
         have hinj : Function.Injective embed := fun w₁ w₂ heq ↦ by
           funext j
-          have h := congrFun heq (j.1 : ℤ)
-          have hcond : (0 : ℤ) ≤ (j.1 : ℤ) ∧ (j.1 : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
+          have h := congrFun heq (j.val : ℤ)
+          have hcond : (0 : ℤ) ≤ (j.val : ℤ) ∧ (j.val : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
           simpa [embed, dite_eq_left hcond] using h
         let S : Finset (ℤ → Bool) := (Finset.univ : Finset (Fin n → Bool)).image embed
         have hS_sep : IsMetricSeparated (twoSidedShift Bool) Set.univ n (1 / 2)
@@ -1153,13 +1153,13 @@ theorem exists_nontrivial_smallDiamPartitionEntropy_zero_and_pos :
           obtain ⟨w₁, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
           obtain ⟨w₂, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
           obtain ⟨j, hj⟩ := Function.ne_iff.mp (fun h ↦ hxy (congrArg embed h))
-          refine ⟨j.1, j.2, ?_⟩
+          refine ⟨j.val, j.isLt, ?_⟩
           have hcoord := div_two_pow_le_shiftWeightedDist
-            ((twoSidedShift Bool)^[j.1] (embed w₁)) ((twoSidedShift Bool)^[j.1] (embed w₂)) 0
-          have hcond : (0 : ℤ) ≤ (j.1 : ℤ) ∧ (j.1 : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
-          have he1 : ((twoSidedShift Bool)^[j.1] (embed w₁)) 0 = w₁ j := by
+            ((twoSidedShift Bool)^[j.val] (embed w₁)) ((twoSidedShift Bool)^[j.val] (embed w₂)) 0
+          have hcond : (0 : ℤ) ≤ (j.val : ℤ) ∧ (j.val : ℤ) < (n : ℤ) := ⟨by omega, by omega⟩
+          have he1 : ((twoSidedShift Bool)^[j.val] (embed w₁)) 0 = w₁ j := by
             rw [twoSidedShift_iterate_apply, zero_add]; simp [embed, hcond]
-          have he2 : ((twoSidedShift Bool)^[j.1] (embed w₂)) 0 = w₂ j := by
+          have he2 : ((twoSidedShift Bool)^[j.val] (embed w₂)) 0 = w₂ j := by
             rw [twoSidedShift_iterate_apply, zero_add]; simp [embed, hcond]
           rw [he1, he2, Int.natAbs_zero, pow_zero, div_one] at hcoord
           have hd1 : dist (w₁ j) (w₂ j) = 1 := ite_eq_right hj

@@ -1,27 +1,24 @@
 module
 
 public import PaperLib.LinearAlgebra.Matrix.FiniteGaussBorel
-public import Mathlib.Algebra.BigOperators.Finprod
+public import PaperLib.LinearAlgebra.Matrix.GaussBorel
+
+import Mathlib.Algebra.BigOperators.Finprod
 
 /-!
 # Semi-Infinite Nonsymmetric Gauss–Borel Factorization and Truncated Inverses
 
-Support-finite rectangular matrix multiplication (`Matrix.supportMul`), row- and column-support
-finiteness (`Matrix.HasFiniteRows`, `Matrix.HasFiniteCols`), three associativity regimes with a
-sharpness counterexample over `ℤ`, coherent semi-infinite unitriangular inversion along leading
-principal truncations (`Matrix.semiInfTrunc`, `Matrix.semiInfUnitLowerInv`,
-`Matrix.semiInfUnitUpperInv`), projective-limit existence and uniqueness of nonsymmetric
-semi-infinite Gauss–Borel factorizations (`Matrix.IsSemiInfGaussBorel`), the Aitken–Berg–Collar
-padded truncated inverse identity, and explicit tridiagonal and permutation witnesses over `ℚ`.
+Coherent semi-infinite unitriangular inversion along leading principal truncations
+(`Matrix.semiInfUnitLowerInv`, `Matrix.semiInfUnitUpperInv`), projective-limit existence and
+uniqueness of nonsymmetric semi-infinite Gauss–Borel factorizations (`Matrix.IsSemiInfGaussBorel`),
+bridge theorems connecting to `Matrix.HasGaussBorel`, `Matrix.infLowerInv`, and
+`Matrix.infUpperInv` from `PaperLib.LinearAlgebra.Matrix.GaussBorel`, the Aitken–Berg–Collar padded
+truncated inverse identity, and explicit tridiagonal and permutation witnesses over `ℚ`.
 
 ## Main declarations
 
-* `Matrix.HasFiniteRows`, `Matrix.HasFiniteCols`, `Matrix.supportMul`,
-  `Matrix.supportMul_assoc_of_hasFiniteRows_hasFiniteCols`,
-  `Matrix.supportMul_assoc_of_hasFiniteRows_left`, `Matrix.supportMul_assoc_of_hasFiniteCols_right`,
-  `Matrix.exists_hasFiniteRows_hasFiniteCols_supportMul_not_assoc_int`.
-* `Matrix.semiInfTrunc`, `Matrix.semiInfUnitLowerInv`, `Matrix.semiInfUnitUpperInv`,
-  `Matrix.IsUnitLowerTriangular.semiInfTrunc_semiInfUnitLowerInv`,
+* `Matrix.leadingPrincipalSubmatrix_semiInfTrunc`, `Matrix.semiInfUnitLowerInv`,
+  `Matrix.semiInfUnitUpperInv`, `Matrix.IsUnitLowerTriangular.semiInfTrunc_semiInfUnitLowerInv`,
   `Matrix.IsUnitLowerTriangular.supportMul_semiInfUnitLowerInv`,
   `Matrix.IsUnitLowerTriangular.semiInfUnitLowerInv_supportMul`,
   `Matrix.IsUpperUnitriangular.supportMul_semiInfUnitUpperInv`,
@@ -30,537 +27,57 @@ padded truncated inverse identity, and explicit tridiagonal and permutation witn
   `Matrix.IsSemiInfGaussBorel.semiInfTrunc`, `Matrix.IsSemiInfGaussBorel.unique`,
   `Matrix.exists_isSemiInfGaussBorel_iff_forall_isUnit_det_semiInfTrunc`,
   `Matrix.existsUnique_isSemiInfGaussBorel_iff_forall_isUnit_det_semiInfTrunc`,
-  `Matrix.semiInfCoordProj`, `Matrix.semiInfZeroPad`, `Matrix.semiInfColTrunc`,
+  `Matrix.semiInfUnitLowerInv_eq_infLowerInv`, `Matrix.semiInfUnitUpperInv_eq_infUpperInv`,
+  `Matrix.hasGaussBorel_iff_exists_isSemiInfGaussBorel`.
+* `Matrix.semiInfCoordProj`, `Matrix.semiInfZeroPad`, `Matrix.semiInfColTrunc`,
   `Matrix.semiInfRowTrunc`, `Matrix.supportMul_semiInfZeroPad_supportMul`,
   `Matrix.IsSemiInfGaussBorel.abc_truncated_inv`,
   `Matrix.exists_nonsymm_tridiagonal_isSemiInfGaussBorel_rat`,
   `Matrix.supportMul_self_and_not_exists_isSemiInfGaussBorel_swap_one_two_rat`.
+
+## References
+
+* Manuel Mañas, Miguel Rojas, JianWen Wu, *Bivariate multiple orthogonal polynomials of mixed
+  type on the step-line*, arXiv:2507.17694 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace Matrix
 
-/-! ### 1. Row/column support finiteness and support-finite rectangular matrix product -/
-
-section SupportFiniteProduct
-
-variable {α β γ R S : Type*}
-
-/-- A rectangular matrix `A : Matrix α β R` *has finite rows* if each row has finite support. -/
-@[expose] def HasFiniteRows [Zero R] (A : Matrix α β R) : Prop := ∀ i, {k : β | A i k ≠ 0}.Finite
-/-- Definitional unfolding of `Matrix.HasFiniteRows`. -/
-theorem hasFiniteRows_def [Zero R] (A : Matrix α β R) :
-    A.HasFiniteRows = ∀ i, {k : β | A i k ≠ 0}.Finite := rfl
-/-- Logical equivalence unfolding `Matrix.HasFiniteRows`. -/
-@[grind =] theorem hasFiniteRows_iff [Zero R] (A : Matrix α β R) :
-    A.HasFiniteRows ↔ ∀ i, {k : β | A i k ≠ 0}.Finite := Iff.rfl
-/-- A matrix `A : Matrix α β R` *has finite columns* if each column has finite support. -/
-@[expose] def HasFiniteCols [Zero R] (A : Matrix α β R) : Prop := ∀ j, {i : α | A i j ≠ 0}.Finite
-/-- Definitional unfolding of `Matrix.HasFiniteCols`. -/
-theorem hasFiniteCols_def [Zero R] (A : Matrix α β R) :
-    A.HasFiniteCols = ∀ j, {i : α | A i j ≠ 0}.Finite := rfl
-/-- Logical equivalence unfolding `Matrix.HasFiniteCols`. -/
-@[grind =] theorem hasFiniteCols_iff [Zero R] (A : Matrix α β R) :
-    A.HasFiniteCols ↔ ∀ j, {i : α | A i j ≠ 0}.Finite := Iff.rfl
-/-- Every matrix with finitely many columns has finite rows. -/
-theorem hasFiniteRows_of_finite [Zero R] [Finite β] (A : Matrix α β R) : A.HasFiniteRows :=
-  fun _ ↦ Set.toFinite _
-/-- Every matrix with finitely many rows has finite columns. -/
-theorem hasFiniteCols_of_finite [Zero R] [Finite α] (A : Matrix α β R) : A.HasFiniteCols :=
-  fun _ ↦ Set.toFinite _
-/-- Transposition swaps row-finiteness with column-finiteness. -/
-@[simp, grind =] theorem hasFiniteRows_transpose_iff_hasFiniteCols [Zero R] (A : Matrix α β R) :
-    Aᵀ.HasFiniteRows ↔ A.HasFiniteCols := Iff.rfl
-/-- Transposition swaps column-finiteness with row-finiteness. -/
-@[simp, grind =] theorem hasFiniteCols_transpose_iff_hasFiniteRows [Zero R] (A : Matrix α β R) :
-    Aᵀ.HasFiniteCols ↔ A.HasFiniteRows := Iff.rfl
-/-- The transpose of a row-finite matrix is column-finite. -/
-theorem HasFiniteRows.transpose [Zero R] {A : Matrix α β R} (h : A.HasFiniteRows) :
-    Aᵀ.HasFiniteCols := h
-/-- The transpose of a column-finite matrix is row-finite. -/
-theorem HasFiniteCols.transpose [Zero R] {A : Matrix α β R} (h : A.HasFiniteCols) :
-    Aᵀ.HasFiniteRows := h
-/-- The zero matrix has finite rows. -/
-@[simp] theorem hasFiniteRows_zero [Zero R] : (0 : Matrix α β R).HasFiniteRows :=
-  fun _ ↦ by simp
-/-- The zero matrix has finite columns. -/
-@[simp] theorem hasFiniteCols_zero [Zero R] : (0 : Matrix α β R).HasFiniteCols :=
-  fun _ ↦ by simp
-/-- Every diagonal matrix has finite rows. -/
-@[simp] theorem hasFiniteRows_diagonal [DecidableEq α] [Zero R] (d : α → R) :
-    (diagonal d).HasFiniteRows := fun i ↦ (Set.finite_singleton i).subset fun _ hk ↦ by
-  by_contra h; exact hk (diagonal_apply_ne _ (Ne.symm h))
-/-- Every diagonal matrix has finite columns. -/
-@[simp] theorem hasFiniteCols_diagonal [DecidableEq α] [Zero R] (d : α → R) :
-    (diagonal d).HasFiniteCols := fun j ↦ (Set.finite_singleton j).subset fun _ hi ↦ by
-  by_contra h; exact hi (diagonal_apply_ne _ h)
-/-- The identity matrix has finite rows. -/
-@[simp] theorem hasFiniteRows_one [DecidableEq α] [Zero R] [One R] :
-    (1 : Matrix α α R).HasFiniteRows := by rw [← diagonal_one]; exact hasFiniteRows_diagonal _
-/-- The identity matrix has finite columns. -/
-@[simp] theorem hasFiniteCols_one [DecidableEq α] [Zero R] [One R] :
-    (1 : Matrix α α R).HasFiniteCols := by rw [← diagonal_one]; exact hasFiniteCols_diagonal _
-/-- Row-finite matrices are closed under addition. -/
-theorem HasFiniteRows.add [AddZeroClass R] {A₁ A₂ : Matrix α β R}
-    (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) : (A₁ + A₂).HasFiniteRows := fun i ↦
-  ((h₁ i).union (h₂ i)).subset fun _ hk ↦ by
-    by_contra hm
-    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq] at hm
-    push Not at hm; exact hk (by simp [hm.1, hm.2])
-/-- Column-finite matrices are closed under addition. -/
-theorem HasFiniteCols.add [AddZeroClass R] {A₁ A₂ : Matrix α β R}
-    (h₁ : A₁.HasFiniteCols) (h₂ : A₂.HasFiniteCols) : (A₁ + A₂).HasFiniteCols :=
-  (h₁.transpose.add h₂.transpose).transpose
-/-- Row-finite matrices are closed under negation. -/
-theorem HasFiniteRows.neg [NegZeroClass R] {A : Matrix α β R} (h : A.HasFiniteRows) :
-    (-A).HasFiniteRows := fun i ↦ (h i).subset fun _ hk h0 ↦ hk (by simp [h0])
-/-- Column-finite matrices are closed under negation. -/
-theorem HasFiniteCols.neg [NegZeroClass R] {A : Matrix α β R} (h : A.HasFiniteCols) :
-    (-A).HasFiniteCols := h.transpose.neg.transpose
-/-- Row-finite matrices are closed under subtraction. -/
-theorem HasFiniteRows.sub [SubNegZeroMonoid R] {A₁ A₂ : Matrix α β R}
-    (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) : (A₁ - A₂).HasFiniteRows := fun i ↦
-  ((h₁ i).union (h₂ i)).subset fun _ hk ↦ by
-    by_contra hm
-    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq] at hm
-    push Not at hm; exact hk (by simp [hm.1, hm.2])
-/-- Column-finite matrices are closed under subtraction. -/
-theorem HasFiniteCols.sub [SubNegZeroMonoid R] {A₁ A₂ : Matrix α β R}
-    (h₁ : A₁.HasFiniteCols) (h₂ : A₂.HasFiniteCols) : (A₁ - A₂).HasFiniteCols :=
-  (h₁.transpose.sub h₂.transpose).transpose
-/-- Row-finite matrices are closed under zero-preserving scalar multiplication. -/
-theorem HasFiniteRows.smul [Zero R] [SMulZeroClass S R] {A : Matrix α β R}
-    (h : A.HasFiniteRows) (c : S) : (c • A).HasFiniteRows := fun i ↦
-  (h i).subset fun _ hk h0 ↦ hk (by simp [h0])
-/-- Column-finite matrices are closed under zero-preserving scalar multiplication. -/
-theorem HasFiniteCols.smul [Zero R] [SMulZeroClass S R] {A : Matrix α β R}
-    (h : A.HasFiniteCols) (c : S) : (c • A).HasFiniteCols := (h.transpose.smul c).transpose
-/-- Applying a zero-preserving map entrywise preserves row-finiteness. -/
-theorem HasFiniteRows.map [Zero R] [Zero S] {A : Matrix α β R}
-    (h : A.HasFiniteRows) {f : R → S} (hf : f 0 = 0) : (A.map f).HasFiniteRows := fun i ↦
-  (h i).subset fun _ hk h0 ↦ hk (by simp [h0, hf])
-/-- Applying a zero-preserving map entrywise preserves column-finiteness. -/
-theorem HasFiniteCols.map [Zero R] [Zero S] {A : Matrix α β R}
-    (h : A.HasFiniteCols) {f : R → S} (hf : f 0 = 0) : (A.map f).HasFiniteCols :=
-  (h.transpose.map hf).transpose
-/-- The *support-finite matrix product* of `A : Matrix α β R` and `B : Matrix β γ R`. -/
-noncomputable def supportMul [AddCommMonoid R] [Mul R]
-    (A : Matrix α β R) (B : Matrix β γ R) : Matrix α γ R :=
-  Matrix.of fun i j ↦ ∑ᶠ k : β, A i k * B k j
-/-- Definitional unfolding of `Matrix.supportMul`. -/
-theorem supportMul_def [AddCommMonoid R] [Mul R] (A : Matrix α β R) (B : Matrix β γ R) :
-    A.supportMul B = Matrix.of fun i j ↦ ∑ᶠ k : β, A i k * B k j := by rfl
-/-- Entrywise formula for `Matrix.supportMul`. -/
-@[simp, grind =] theorem supportMul_apply [AddCommMonoid R] [Mul R]
-    (A : Matrix α β R) (B : Matrix β γ R) (i : α) (j : γ) :
-    (A.supportMul B) i j = ∑ᶠ k : β, A i k * B k j := by rfl
-/-- Over a `Fintype` middle index set, `Matrix.supportMul` agrees with `A * B`. -/
-theorem supportMul_eq_mul [Fintype β] [AddCommMonoid R] [Mul R]
-    (A : Matrix α β R) (B : Matrix β γ R) : A.supportMul B = A * B := by
-  ext i j; rw [supportMul_apply, finsum_eq_sum_of_fintype, Matrix.mul_apply]
-/-- Left zero annihilation for `Matrix.supportMul`. -/
-@[simp] theorem zero_supportMul [NonUnitalNonAssocSemiring R] (B : Matrix β γ R) :
-    (0 : Matrix α β R).supportMul B = 0 := by ext i j; simp
-/-- Right zero annihilation for `Matrix.supportMul`. -/
-@[simp] theorem supportMul_zero [NonUnitalNonAssocSemiring R] (A : Matrix α β R) :
-    A.supportMul (0 : Matrix β γ R) = 0 := by ext i j; simp
-/-- Left multiplication by a diagonal matrix under `Matrix.supportMul` scales each row. -/
-theorem diagonal_supportMul_apply [DecidableEq α] [NonUnitalNonAssocSemiring R]
-    (d : α → R) (B : Matrix α γ R) (i : α) (j : γ) :
-    ((diagonal d).supportMul B) i j = d i * B i j := by
-  rw [supportMul_apply, finsum_eq_single _ i fun _ hki ↦ by
-    rw [diagonal_apply_ne _ (Ne.symm hki), zero_mul], diagonal_apply_eq]
-/-- Right multiplication by a diagonal matrix under `Matrix.supportMul` scales each column. -/
-theorem supportMul_diagonal_apply [DecidableEq β] [NonUnitalNonAssocSemiring R]
-    (A : Matrix α β R) (d : β → R) (i : α) (j : β) :
-    (A.supportMul (diagonal d)) i j = A i j * d j := by
-  rw [supportMul_apply, finsum_eq_single _ j fun _ hkj ↦ by
-    rw [diagonal_apply_ne _ hkj, mul_zero], diagonal_apply_eq]
-/-- Multiplying two diagonal matrices under `Matrix.supportMul` multiplies their diagonals. -/
-@[simp] theorem diagonal_supportMul_diagonal [DecidableEq α] [NonUnitalNonAssocSemiring R]
-    (d₁ d₂ : α → R) :
-    (diagonal d₁).supportMul (diagonal d₂) = diagonal fun i ↦ d₁ i * d₂ i := by
-  ext i j; rw [supportMul_diagonal_apply]; by_cases hij : i = j <;> simp [hij]
-/-- Left identity law `1.supportMul B = B`. -/
-@[simp] theorem one_supportMul [DecidableEq α] [NonAssocSemiring R] (B : Matrix α γ R) :
-    (1 : Matrix α α R).supportMul B = B := by
-  ext i j; rw [← diagonal_one, diagonal_supportMul_apply, one_mul]
-/-- Right identity law `A.supportMul 1 = A`. -/
-@[simp] theorem supportMul_one [DecidableEq β] [NonAssocSemiring R] (A : Matrix α β R) :
-    A.supportMul (1 : Matrix β β R) = A := by
-  ext i j; rw [← diagonal_one, supportMul_diagonal_apply, mul_one]
-/-- Finite-sum reduction of `(A.supportMul B) i j` when row `i` of `A` is supported in `F`. -/
-theorem supportMul_apply_eq_sum_of_rowSupport_subset [NonUnitalNonAssocSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} {i : α} {j : γ} {F : Finset β}
-    (hF : {k : β | A i k ≠ 0} ⊆ (F : Set β)) : (A.supportMul B) i j = ∑ k ∈ F, A i k * B k j :=
-  finsum_eq_sum_of_support_subset _ fun _ hk ↦
-    hF (left_ne_zero_of_mul (Function.mem_support.mp hk))
-/-- Finite-sum reduction of `(A.supportMul B) i j` when column `j` of `B` is supported in `F`. -/
-theorem supportMul_apply_eq_sum_of_colSupport_subset [NonUnitalNonAssocSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} {i : α} {j : γ} {F : Finset β}
-    (hF : {k : β | B k j ≠ 0} ⊆ (F : Set β)) : (A.supportMul B) i j = ∑ k ∈ F, A i k * B k j :=
-  finsum_eq_sum_of_support_subset _ fun _ hk ↦
-    hF (right_ne_zero_of_mul (Function.mem_support.mp hk))
-/-- Row-finite matrices are closed under `Matrix.supportMul`. -/
-theorem HasFiniteRows.supportMul [NonUnitalNonAssocSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) (hB : B.HasFiniteRows) :
-    (A.supportMul B).HasFiniteRows := fun i ↦
-  (Set.Finite.biUnion (hA i) fun k _ ↦ hB k).subset fun j hj ↦ by
-    have hex : ∃ k, A i k * B k j ≠ 0 := by
-      by_contra h0; push Not at h0; exact hj (finsum_eq_zero_of_forall_eq_zero h0)
-    obtain ⟨k, hk⟩ := hex
-    exact Set.mem_biUnion (left_ne_zero_of_mul hk) (right_ne_zero_of_mul hk)
-/-- Column-finite matrices are closed under `Matrix.supportMul`. -/
-theorem HasFiniteCols.supportMul [NonUnitalNonAssocSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteCols) (hB : B.HasFiniteCols) :
-    (A.supportMul B).HasFiniteCols := fun j ↦
-  (Set.Finite.biUnion (hB j) fun k _ ↦ hA k).subset fun i hi ↦ by
-    have hex : ∃ k, A i k * B k j ≠ 0 := by
-      by_contra h0; push Not at h0; exact hi (finsum_eq_zero_of_forall_eq_zero h0)
-    obtain ⟨k, hk⟩ := hex
-    exact Set.mem_biUnion (right_ne_zero_of_mul hk) (left_ne_zero_of_mul hk)
-/-- Over a commutative semiring, transposition reverses `Matrix.supportMul`. -/
-theorem supportMul_transpose [CommSemiring R] (A : Matrix α β R) (B : Matrix β γ R) :
-    (A.supportMul B)ᵀ = Bᵀ.supportMul Aᵀ := by
-  ext j i; simp only [transpose_apply, supportMul_apply, mul_comm]
-/-- Entrywise non-unital ring homomorphisms preserve `A.supportMul B` when `A` has finite rows. -/
-theorem map_supportMul_of_hasFiniteRows {F : Type*}
-    [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S]
-    [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F)
-    {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) :
-    (A.supportMul B).map f = (A.map f).supportMul (B.map f) := by
-  ext i j
-  have hsubA : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
-  have hsubAf : {k : β | (A.map f) i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := fun _ hk ↦
-    (hA i).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
-  rw [Matrix.map_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsubA,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsubAf, map_sum]; simp
-/-- Entrywise non-unital ring homomorphisms preserve `A.supportMul B` for col-finite `B`. -/
-theorem map_supportMul_of_hasFiniteCols {F : Type*}
-    [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S]
-    [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F)
-    {A : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
-    (A.supportMul B).map f = (A.map f).supportMul (B.map f) := by
-  ext i j
-  have hsubB : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
-  have hsubBf : {k : β | (B.map f) k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := fun _ hk ↦
-    (hB j).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
-  rw [Matrix.map_apply, supportMul_apply_eq_sum_of_colSupport_subset hsubB,
-    supportMul_apply_eq_sum_of_colSupport_subset hsubBf, map_sum]; simp
-
-/-! #### Distributivity and scalar linearity -/
-private lemma support_add_subset_union_toFinset {ι R : Type*} [AddZeroClass R] {f g : ι → R}
-    (hf : {k | f k ≠ 0}.Finite) (hg : {k | g k ≠ 0}.Finite) :
-    {k | f k + g k ≠ 0} ⊆ ((hf.union hg).toFinset : Set ι) := fun _ hk ↦ by
-  rw [Set.Finite.coe_toFinset, Set.mem_union]
-  by_contra hnot; push Not at hnot
-  exact hk (by simp [Set.mem_ofPred_eq] at hnot; simp [hnot.1, hnot.2])
-
-section Linearity
-
-variable {α β γ S R : Type*}
-private lemma supportMul_neg_left [NonUnitalNonAssocRing R] {A : Matrix α β R} {B : Matrix β γ R}
-    (hA : A.HasFiniteRows) : (-A).supportMul B = -(A.supportMul B) := by
-  ext i j
-  have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
-  have hsubN : {k : β | (-A) i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := fun _ hk ↦
-    (hA i).mem_toFinset.mpr (by simpa using hk)
-  rw [Matrix.neg_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsubN,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ neg_mul _ _
-private lemma supportMul_neg_right [NonUnitalNonAssocRing R] {A : Matrix α β R} {B : Matrix β γ R}
-    (hB : B.HasFiniteCols) : A.supportMul (-B) = -(A.supportMul B) := by
-  ext i j
-  have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
-  have hsubN : {k : β | (-B) k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := fun _ hk ↦
-    (hB j).mem_toFinset.mpr (by simpa using hk)
-  rw [Matrix.neg_apply, supportMul_apply_eq_sum_of_colSupport_subset hsubN,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub, ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_neg _ _
-/-- Right distributivity `(A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B` (row-fin). -/
-theorem add_supportMul_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
-    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) :
-    (A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B := by
-  ext i j; let F := ((h₁ i).union (h₂ i)).toFinset
-  have hsub₁ : {k : β | A₁ i k ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
-  have hsub₂ : {k : β | A₂ i k ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
-  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_rowSupport_subset
-      (support_add_subset_union_toFinset (h₁ i) (h₂ i)),
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub₁,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub₂, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ add_mul _ _ _
-/-- Right distributivity `(A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B` (col-fin). -/
-theorem add_supportMul_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
-    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
-    (A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B := by
-  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
-  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_colSupport_subset hsub,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ add_mul _ _ _
-/-- Left distributivity `A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂` (row-fin). -/
-theorem supportMul_add_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
-    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (hA : A.HasFiniteRows) :
-    A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂ := by
-  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
-  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsub,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_add _ _ _
-/-- Left distributivity `A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂` (col-fin). -/
-theorem supportMul_add_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
-    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (h₁ : B₁.HasFiniteCols) (h₂ : B₂.HasFiniteCols) :
-    A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂ := by
-  ext i j; let F := ((h₁ j).union (h₂ j)).toFinset
-  have hsub₁ : {k : β | B₁ k j ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
-  have hsub₂ : {k : β | B₂ k j ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
-  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_colSupport_subset
-      (support_add_subset_union_toFinset (h₁ j) (h₂ j)),
-    supportMul_apply_eq_sum_of_colSupport_subset hsub₁,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub₂, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_add _ _ _
-/-- Right subtraction `(A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B` (row-finite). -/
-theorem sub_supportMul_of_hasFiniteRows [NonUnitalNonAssocRing R]
-    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) :
-    (A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B := by
-  rw [sub_eq_add_neg, add_supportMul_of_hasFiniteRows h₁ h₂.neg, supportMul_neg_left h₂,
-    ← sub_eq_add_neg]
-/-- Right subtraction `(A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B` (col-finite). -/
-theorem sub_supportMul_of_hasFiniteCols [NonUnitalNonAssocRing R]
-    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
-    (A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B := by
-  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
-  rw [Matrix.sub_apply, supportMul_apply_eq_sum_of_colSupport_subset hsub,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ sub_mul _ _ _
-/-- Left subtraction `A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂` (row-finite). -/
-theorem supportMul_sub_of_hasFiniteRows [NonUnitalNonAssocRing R]
-    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (hA : A.HasFiniteRows) :
-    A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂ := by
-  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
-  rw [Matrix.sub_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsub,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_sub _ _ _
-/-- Left subtraction `A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂` (col-finite). -/
-theorem supportMul_sub_of_hasFiniteCols [NonUnitalNonAssocRing R]
-    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (h₁ : B₁.HasFiniteCols) (h₂ : B₂.HasFiniteCols) :
-    A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂ := by
-  rw [sub_eq_add_neg, supportMul_add_of_hasFiniteCols h₁ h₂.neg, supportMul_neg_right h₂,
-    ← sub_eq_add_neg]
-/-- Left scalar linearity `(c • A).supportMul B = c • A.supportMul B` for row-finite `A`. -/
-theorem smul_supportMul_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
-    [DistribSMul S R] [IsScalarTower S R R]
-    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) :
-    (c • A).supportMul B = c • A.supportMul B := by
-  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
-  have hsubS : {k : β | (c • A) i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := fun _ hk ↦
-    (hA i).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
-  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsubS,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ smul_mul_assoc c _ _
-/-- Left scalar linearity `(c • A).supportMul B = c • A.supportMul B` for column-finite `B`. -/
-theorem smul_supportMul_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
-    [DistribSMul S R] [IsScalarTower S R R]
-    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
-    (c • A).supportMul B = c • A.supportMul B := by
-  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
-  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_colSupport_subset hsub,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ smul_mul_assoc c _ _
-/-- Right scalar linearity `A.supportMul (c • B) = c • A.supportMul B` for row-finite `A`. -/
-theorem supportMul_smul_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
-    [DistribSMul S R] [SMulCommClass S R R]
-    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) :
-    A.supportMul (c • B) = c • A.supportMul B := by
-  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
-  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsub,
-    supportMul_apply_eq_sum_of_rowSupport_subset hsub, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_smul_comm c _ _
-/-- Right scalar linearity `A.supportMul (c • B) = c • A.supportMul B` for column-finite `B`. -/
-theorem supportMul_smul_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
-    [DistribSMul S R] [SMulCommClass S R R]
-    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
-    A.supportMul (c • B) = c • A.supportMul B := by
-  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
-  have hsubS : {k : β | (c • B) k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := fun _ hk ↦
-    (hB j).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
-  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_colSupport_subset hsubS,
-    supportMul_apply_eq_sum_of_colSupport_subset hsub, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_smul_comm c _ _
-
-end Linearity
-
-/-! #### Three associativity regimes and sharpness over `ℤ` -/
-
-section Associativity
-
-variable {α β γ δ R : Type*}
-private lemma supportMul_assoc_entry_of_finset [NonUnitalSemiring R]
-    (A : Matrix α β R) (B : Matrix β γ R) (C : Matrix γ δ R)
-    (i : α) (l : δ) (P : Finset β) (Q : Finset γ)
-    (hL₁ : ∀ q, (A.supportMul B) i q * C q l ≠ 0 → q ∈ Q)
-    (hL₂ : ∀ q ∈ Q, ∀ p, A i p * B p q ≠ 0 → p ∈ P)
-    (hR₁ : ∀ p, A i p * (B.supportMul C) p l ≠ 0 → p ∈ P)
-    (hR₂ : ∀ p ∈ P, ∀ q, B p q * C q l ≠ 0 → q ∈ Q) :
-    ((A.supportMul B).supportMul C) i l = (A.supportMul (B.supportMul C)) i l := by
-  have hLHS : ((A.supportMul B).supportMul C) i l = ∑ q ∈ Q, (∑ p ∈ P, A i p * B p q) * C q l := by
-    rw [supportMul_apply, finsum_eq_sum_of_support_subset _ hL₁]
-    exact Finset.sum_congr rfl fun q hq ↦ by
-      rw [supportMul_apply, finsum_eq_sum_of_support_subset _ (hL₂ q hq)]
-  have hRHS : (A.supportMul (B.supportMul C)) i l = ∑ p ∈ P, A i p * ∑ q ∈ Q, B p q * C q l := by
-    rw [supportMul_apply, finsum_eq_sum_of_support_subset _ hR₁]
-    exact Finset.sum_congr rfl fun p hp ↦ by
-      rw [supportMul_apply, finsum_eq_sum_of_support_subset _ (hR₂ p hp)]
-  rw [hLHS, hRHS]; simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]; exact Finset.sum_comm
-/-- **Outer-support associativity**:
-`(A.supportMul B).supportMul C = A.supportMul (B.supportMul C)` whenever `A` has finite rows and `C`
-has finite columns (with `B` completely unrestricted). -/
-theorem supportMul_assoc_of_hasFiniteRows_hasFiniteCols [NonUnitalSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} {C : Matrix γ δ R}
-    (hA : A.HasFiniteRows) (hC : C.HasFiniteCols) :
-    (A.supportMul B).supportMul C = A.supportMul (B.supportMul C) := by
-  ext i l; exact supportMul_assoc_entry_of_finset A B C i l (hA i).toFinset (hC l).toFinset
-    (fun _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
-    (fun _ _ _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
-    (fun _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
-    (fun _ _ _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
-/-- **Left row-finite associativity**:
-`(A.supportMul B).supportMul C = A.supportMul (B.supportMul C)` whenever `A` and `B` both have
-finite rows (with `C` completely unrestricted). -/
-theorem supportMul_assoc_of_hasFiniteRows_left [NonUnitalSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} {C : Matrix γ δ R}
-    (hA : A.HasFiniteRows) (hB : B.HasFiniteRows) :
-    (A.supportMul B).supportMul C = A.supportMul (B.supportMul C) := by
-  ext i l
-  have hQfin : (⋃ p ∈ {p : β | A i p ≠ 0}, {q : γ | B p q ≠ 0}).Finite :=
-    Set.Finite.biUnion (hA i) fun p _ ↦ hB p
-  refine supportMul_assoc_entry_of_finset A B C i l (hA i).toFinset hQfin.toFinset (fun q hq ↦ ?_)
-    (fun _ _ _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
-    (fun _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
-    (fun _ hp _ hq ↦ hQfin.mem_toFinset.mpr
-      (Set.mem_biUnion ((hA i).mem_toFinset.mp hp) (left_ne_zero_of_mul hq)))
-  have hAB : (A.supportMul B) i q ≠ 0 := left_ne_zero_of_mul hq
-  obtain ⟨p, hp⟩ : ∃ p, A i p * B p q ≠ 0 := by
-    by_contra h0; push Not at h0; exact hAB (finsum_eq_zero_of_forall_eq_zero h0)
-  exact hQfin.mem_toFinset.mpr
-    (Set.mem_biUnion (left_ne_zero_of_mul hp) (right_ne_zero_of_mul hp))
-/-- **Right column-finite associativity**:
-`(A.supportMul B).supportMul C = A.supportMul (B.supportMul C)` whenever `B` and `C` both have
-finite columns (with `A` completely unrestricted). -/
-theorem supportMul_assoc_of_hasFiniteCols_right [NonUnitalSemiring R]
-    {A : Matrix α β R} {B : Matrix β γ R} {C : Matrix γ δ R}
-    (hB : B.HasFiniteCols) (hC : C.HasFiniteCols) :
-    (A.supportMul B).supportMul C = A.supportMul (B.supportMul C) := by
-  ext i l
-  have hPfin : (⋃ q ∈ {q : γ | C q l ≠ 0}, {p : β | B p q ≠ 0}).Finite :=
-    Set.Finite.biUnion (hC l) fun q _ ↦ hB q
-  refine supportMul_assoc_entry_of_finset A B C i l hPfin.toFinset (hC l).toFinset
-    (fun _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
-    (fun _ hq _ hp ↦ hPfin.mem_toFinset.mpr
-      (Set.mem_biUnion ((hC l).mem_toFinset.mp hq) (right_ne_zero_of_mul hp)))
-    (fun p hp ↦ ?_) (fun _ _ _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
-  have hBC : (B.supportMul C) p l ≠ 0 := right_ne_zero_of_mul hp
-  obtain ⟨q, hq⟩ : ∃ q, B p q * C q l ≠ 0 := by
-    by_contra h0; push Not at h0; exact hBC (finsum_eq_zero_of_forall_eq_zero h0)
-  exact hPfin.mem_toFinset.mpr
-    (Set.mem_biUnion (right_ne_zero_of_mul hq) (left_ne_zero_of_mul hq))
-
-end Associativity
-
-/-- **Sharpness of support-compatibility in `Matrix.supportMul` associativity**: there exist
-semi-infinite integer matrices `A, B, C : Matrix ℕ ℕ ℤ` such that `B` has both finite rows and
-finite columns and every pairwise summand support in `A.supportMul B` and `B.supportMul C` is
-finite, yet `((A.supportMul B).supportMul C) 0 0 = 1` whereas
-`(A.supportMul (B.supportMul C)) 0 0 = 0`. -/
-theorem exists_hasFiniteRows_hasFiniteCols_supportMul_not_assoc_int : ∃ A B C : Matrix ℕ ℕ ℤ,
-      B.HasFiniteRows ∧ B.HasFiniteCols ∧
-      (∀ i j, {k | A i k * B k j ≠ 0}.Finite) ∧
-      (∀ i j, {k | B i k * C k j ≠ 0}.Finite) ∧
-      ((A.supportMul B).supportMul C) 0 0 = 1 ∧
-      (A.supportMul (B.supportMul C)) 0 0 = 0 ∧
-      (A.supportMul B).supportMul C ≠ A.supportMul (B.supportMul C) := by
-  let A : Matrix ℕ ℕ ℤ := Matrix.of fun i _ ↦ if i = 0 then 1 else 0
-  let B : Matrix ℕ ℕ ℤ := Matrix.of fun p q ↦
-    (if p = q then (1 : ℤ) else 0) - (if p + 1 = q then 1 else 0)
-  let C : Matrix ℕ ℕ ℤ := Aᵀ
-  have hBrow : B.HasFiniteRows := fun p ↦ ((Set.finite_singleton p).insert (p + 1)).subset
-    fun _ hq ↦ by simp only [B, of_apply, Set.mem_ofPred_eq, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at hq ⊢; omega
-  have hBcol : B.HasFiniteCols := fun q ↦ ((Set.finite_singleton q).insert (q - 1)).subset
-    fun _ hp ↦ by simp only [B, of_apply, Set.mem_ofPred_eq, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at hp ⊢; omega
-  have hAB0 : ∀ q, (A.supportMul B) 0 q = if q = 0 then 1 else 0 := fun q ↦ by
-    rcases q with _ | m
-    · rw [supportMul_apply, finsum_eq_single _ 0 fun _ hk ↦ by simp [A, B, hk]]; simp [A, B]
-    · have hsub : {k : ℕ | B k (m + 1) ≠ 0} ⊆ ({m, m + 1} : Finset ℕ) := fun _ hk ↦ by
-        simp only [B, of_apply, Set.mem_ofPred_eq, Finset.coe_insert, Finset.coe_singleton,
-          Set.mem_insert_iff, Set.mem_singleton_iff] at hk ⊢; omega
-      rw [supportMul_apply_eq_sum_of_colSupport_subset hsub, Finset.sum_pair (by omega : m ≠ m + 1)]
-      simp [A, B]
-  have hBC : B.supportMul C = 0 := by
-    ext p l
-    have hsub : {k : ℕ | B p k ≠ 0} ⊆ ({p, p + 1} : Finset ℕ) := fun _ hk ↦ by
-      simp only [B, of_apply, Set.mem_ofPred_eq, Finset.coe_insert, Finset.coe_singleton,
-        Set.mem_insert_iff, Set.mem_singleton_iff] at hk ⊢; omega
-    rw [supportMul_apply_eq_sum_of_rowSupport_subset hsub, Finset.sum_pair (by omega : p ≠ p + 1)]
-    by_cases hl : l = 0 <;> simp [B, C, A, hl]
-  have hLHS : ((A.supportMul B).supportMul C) 0 0 = 1 := by
-    rw [supportMul_apply, finsum_eq_single _ 0 fun q hq ↦ by
-      rw [hAB0 q, ite_eq_right_iff.mpr fun h ↦ False.elim (hq h), zero_mul], hAB0 0]
-    simp [C, A]
-  have hRHS : (A.supportMul (B.supportMul C)) 0 0 = 0 := by rw [hBC, supportMul_zero]; rfl
-  refine ⟨A, B, C, hBrow, hBcol,
-    fun _ j ↦ (hBcol j).subset fun _ hk ↦ right_ne_zero_of_mul hk,
-    fun i _ ↦ (hBrow i).subset fun _ hk ↦ left_ne_zero_of_mul hk, hLHS, hRHS, fun hEq ↦ ?_⟩
-  have h00 := congrFun (congrFun hEq 0) 0; rw [hLHS, hRHS] at h00; exact absurd h00 (by decide)
-
-end SupportFiniteProduct
-
-/-! ### 2. Leading principal truncations and semi-infinite unitriangular inverses -/
+/-! ### 1. Leading principal truncations and semi-infinite unitriangular inverses -/
 
 section SemiInfTriangular
 
 variable {α γ R : Type*}
-/-- The order-`(n + 1)` leading principal truncation of `M : Matrix ℕ ℕ R`. -/
-@[expose] def semiInfTrunc (M : Matrix ℕ ℕ R) (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-  Matrix.of fun i j ↦ M i.1 j.1
-/-- Definitional unfolding of `Matrix.semiInfTrunc`. -/
-theorem semiInfTrunc_def (M : Matrix ℕ ℕ R) (n : ℕ) :
-    M.semiInfTrunc n = Matrix.of fun i j ↦ M i.1 j.1 := rfl
-/-- Entrywise formula for `Matrix.semiInfTrunc`. -/
-@[simp, grind =] theorem semiInfTrunc_apply (M : Matrix ℕ ℕ R) (n : ℕ) (i j : Fin (n + 1)) :
-    M.semiInfTrunc n i j = M i.1 j.1 := rfl
-/-- Truncating the semi-infinite identity matrix gives the finite identity matrix. -/
-@[simp] theorem semiInfTrunc_one [Zero R] [One R] (n : ℕ) :
-    (1 : Matrix ℕ ℕ R).semiInfTrunc n = 1 := by
-  ext i j; by_cases hij : i = j <;> simp [Matrix.one_apply, Fin.val_inj, hij]
-/-- Truncating a semi-infinite diagonal matrix restricts its diagonal sequence. -/
-@[simp] theorem semiInfTrunc_diagonal [Zero R] (d : ℕ → R) (n : ℕ) :
-    (diagonal d).semiInfTrunc n = diagonal fun i : Fin (n + 1) ↦ d i.1 := by
-  ext i j; by_cases hij : i = j <;> simp [Fin.val_inj, hij]
-/-- Truncation commutes with transposition. -/
-@[simp] theorem semiInfTrunc_transpose (M : Matrix ℕ ℕ R) (n : ℕ) :
-    Mᵀ.semiInfTrunc n = (M.semiInfTrunc n)ᵀ := rfl
+
 /-- Restricting `M.semiInfTrunc n` to its leading `(m + 1) × (m + 1)` principal submatrix for
 `m ≤ n` recovers `M.semiInfTrunc m`. -/
 @[simp, grind =]
 theorem leadingPrincipalSubmatrix_semiInfTrunc (M : Matrix ℕ ℕ R) {m n : ℕ} (hmn : m ≤ n) :
     (M.semiInfTrunc n).leadingPrincipalSubmatrix (Nat.add_le_add_right hmn 1) =
       M.semiInfTrunc m := by ext i j; rfl
-/-- Two semi-infinite matrices over `ℕ` are equal iff all their finite leading truncations
-agree. -/
-theorem ext_iff_forall_semiInfTrunc_eq {A B : Matrix ℕ ℕ R} :
-    A = B ↔ ∀ n, A.semiInfTrunc n = B.semiInfTrunc n :=
-  ⟨fun h _ ↦ h ▸ rfl, fun h ↦ Matrix.ext fun i j ↦
-    congrFun (congrFun (h (max i j)) ⟨i, by omega⟩) ⟨j, by omega⟩⟩
+/-- Equivalence between `Matrix.IsInfLowerTriangular` and `Matrix.IsLowerTriangular` on `ℕ`. -/
+theorem isInfLowerTriangular_iff_isLowerTriangular [Zero R] (L : Matrix ℕ ℕ R) :
+    IsInfLowerTriangular L ↔ L.IsLowerTriangular :=
+  ⟨fun h _ _ hij ↦ h _ _ (OrderDual.toDual_lt_toDual.mp hij),
+    fun h _ _ hij ↦ h (OrderDual.toDual_lt_toDual.mpr hij)⟩
+/-- Equivalence between `Matrix.IsInfUpperTriangular` and `Matrix.IsUpperTriangular` on `ℕ`. -/
+theorem isInfUpperTriangular_iff_isUpperTriangular [Zero R] (U : Matrix ℕ ℕ R) :
+    IsInfUpperTriangular U ↔ U.IsUpperTriangular := Iff.rfl
+/-- Equivalence between `IsInfUnitLowerTriangular` and `IsUnitLowerTriangular` on `ℕ`. -/
+theorem isInfUnitLowerTriangular_iff_isUnitLowerTriangular [Zero R] [One R] (L : Matrix ℕ ℕ R) :
+    IsInfUnitLowerTriangular L ↔ L.IsUnitLowerTriangular := by
+  rw [isUnitLowerTriangular_def, ← isInfLowerTriangular_iff_isLowerTriangular]; rfl
+/-- Equivalence between `IsInfUnitUpperTriangular` and `IsUpperUnitriangular` on `ℕ`. -/
+theorem isInfUnitUpperTriangular_iff_isUpperUnitriangular [Zero R] [One R] (U : Matrix ℕ ℕ R) :
+    IsInfUnitUpperTriangular U ↔ U.IsUpperUnitriangular := by
+  rw [isUpperUnitriangular_def]; rfl
 /-- Every lower-triangular semi-infinite matrix indexed by `ℕ` has finite rows. -/
 theorem IsLowerTriangular.hasFiniteRows_nat [Zero R] {L : Matrix ℕ ℕ R}
-    (hL : L.IsLowerTriangular) : L.HasFiniteRows := fun i ↦
-  (Finset.range (i + 1)).finite_toSet.subset fun k hk ↦ by
-    rw [Finset.mem_coe, Finset.mem_range]; by_contra hle; exact hk (hL (by omega : i < k))
+    (hL : L.IsLowerTriangular) : L.HasFiniteRows :=
+  (isInfRowBounded_iff_hasFiniteRows L).mp
+    ((isInfLowerTriangular_iff_isLowerTriangular L).mpr hL).isInfRowBounded
 /-- Finite-sum formula `(L.supportMul B) i j = ∑ k ∈ Finset.range (i + 1), L i k * B k j` for any
 lower-triangular `L : Matrix ℕ ℕ R`. -/
 theorem IsLowerTriangular.supportMul_apply_nat [NonUnitalNonAssocSemiring R] {L : Matrix ℕ ℕ R}
@@ -570,9 +87,9 @@ theorem IsLowerTriangular.supportMul_apply_nat [NonUnitalNonAssocSemiring R] {L 
     rw [Finset.mem_coe, Finset.mem_range]; by_contra hle; exact hk (hL (by omega : i < k))
 /-- Every upper-triangular semi-infinite matrix indexed by `ℕ` has finite columns. -/
 theorem IsUpperTriangular.hasFiniteCols_nat [Zero R] {U : Matrix ℕ ℕ R}
-    (hU : U.IsUpperTriangular) : U.HasFiniteCols := fun j ↦
-  (Finset.range (j + 1)).finite_toSet.subset fun k hk ↦ by
-    rw [Finset.mem_coe, Finset.mem_range]; by_contra hle; exact hk (hU (by omega : j < k))
+    (hU : U.IsUpperTriangular) : U.HasFiniteCols :=
+  (isInfColBounded_iff_hasFiniteCols U).mp
+    ((isInfUpperTriangular_iff_isUpperTriangular U).mpr hU).isInfColBounded
 /-- Finite-sum formula `(A.supportMul U) i j = ∑ k ∈ Finset.range (j + 1), A i k * U k j` for any
 upper-triangular `U : Matrix ℕ ℕ R`. -/
 theorem IsUpperTriangular.supportMul_apply_nat [NonUnitalNonAssocSemiring R] {U : Matrix ℕ ℕ R}
@@ -631,30 +148,30 @@ theorem IsUpperTriangular.semiInfTrunc [Zero R] {U : Matrix ℕ ℕ R}
 theorem IsUnitLowerTriangular.semiInfTrunc [Zero R] [One R] {L : Matrix ℕ ℕ R}
     (hL : L.IsUnitLowerTriangular) (n : ℕ) : (L.semiInfTrunc n).IsUnitLowerTriangular :=
   (isUnitLowerTriangular_def _).mpr
-    ⟨hL.isLowerTriangular.semiInfTrunc n, fun i ↦ hL.apply_diag i.1⟩
+    ⟨hL.isLowerTriangular.semiInfTrunc n, fun i ↦ hL.apply_diag i.val⟩
 /-- Leading principal truncation preserves upper unitriangularity. -/
 theorem IsUpperUnitriangular.semiInfTrunc [Zero R] [One R] {U : Matrix ℕ ℕ R}
     (hU : U.IsUpperUnitriangular) (n : ℕ) : (U.semiInfTrunc n).IsUpperUnitriangular :=
   (isUpperUnitriangular_def _).mpr
-    ⟨hU.isUpperTriangular.semiInfTrunc n, fun i ↦ hU.apply_diag i.1⟩
+    ⟨hU.isUpperTriangular.semiInfTrunc n, fun i ↦ hU.apply_diag i.val⟩
 /-- Left multiplication by a lower-triangular matrix commutes with `Matrix.semiInfTrunc`. -/
 theorem semiInfTrunc_supportMul_of_isLowerTriangular [NonUnitalNonAssocSemiring R]
     {A B : Matrix ℕ ℕ R} (hA : A.IsLowerTriangular) (n : ℕ) :
     (A.supportMul B).semiInfTrunc n = A.semiInfTrunc n * B.semiInfTrunc n := by
   ext i j; rw [semiInfTrunc_apply, hA.supportMul_apply_nat, Matrix.mul_apply]
   simp only [semiInfTrunc_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ A i.1 k * B k j.1) (n + 1)]
-  refine Finset.sum_subset (Finset.range_mono (by omega : i.1 + 1 ≤ n + 1)) fun k _ hnot ↦ ?_
-  rw [Finset.mem_range] at hnot; rw [hA (by omega : i.1 < k), zero_mul]
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ A i.val k * B k j.val) (n + 1)]
+  refine Finset.sum_subset (Finset.range_mono (by omega : i.val + 1 ≤ n + 1)) fun k _ hnot ↦ ?_
+  rw [Finset.mem_range] at hnot; rw [hA (by omega : i.val < k), zero_mul]
 /-- Right multiplication by an upper-triangular matrix commutes with `Matrix.semiInfTrunc`. -/
 theorem semiInfTrunc_supportMul_of_isUpperTriangular [NonUnitalNonAssocSemiring R]
     {A B : Matrix ℕ ℕ R} (hB : B.IsUpperTriangular) (n : ℕ) :
     (A.supportMul B).semiInfTrunc n = A.semiInfTrunc n * B.semiInfTrunc n := by
   ext i j; rw [semiInfTrunc_apply, hB.supportMul_apply_nat, Matrix.mul_apply]
   simp only [semiInfTrunc_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ A i.1 k * B k j.1) (n + 1)]
-  refine Finset.sum_subset (Finset.range_mono (by omega : j.1 + 1 ≤ n + 1)) fun k _ hnot ↦ ?_
-  rw [Finset.mem_range] at hnot; rw [hB (by omega : j.1 < k), mul_zero]
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ A i.val k * B k j.val) (n + 1)]
+  refine Finset.sum_subset (Finset.range_mono (by omega : j.val + 1 ≤ n + 1)) fun k _ hnot ↦ ?_
+  rw [Finset.mem_range] at hnot; rw [hB (by omega : j.val < k), mul_zero]
 /-- The *semi-infinite unit-lower-triangular inverse* candidate of `L : Matrix ℕ ℕ R`. -/
 noncomputable def semiInfUnitLowerInv [CommRing R] (L : Matrix ℕ ℕ R) : Matrix ℕ ℕ R :=
   Matrix.of fun i j ↦ (L.semiInfTrunc (max i j))⁻¹ ⟨i, by omega⟩ ⟨j, by omega⟩
@@ -678,11 +195,11 @@ private lemma semiInfTrunc_of_coherent_family (B : ∀ n : ℕ, Matrix (Fin (n +
     (hcoh : ∀ {m n : ℕ} (hmn : m ≤ n),
       (B n).leadingPrincipalSubmatrix (Nat.add_le_add_right hmn 1) = B m) (n : ℕ) :
     (Matrix.of fun i j ↦ B (max i j) ⟨i, by omega⟩ ⟨j, by omega⟩).semiInfTrunc n = B n := by
-  ext i j; have hmn : max i.1 j.1 ≤ n := by omega
-  have hij := congrFun (congrFun (hcoh hmn) ⟨i.1, by omega⟩) ⟨j.1, by omega⟩
+  ext i j; have hmn : max i.val j.val ≤ n := by omega
+  have hij := congrFun (congrFun (hcoh hmn) ⟨i.val, by omega⟩) ⟨j.val, by omega⟩
   rw [leadingPrincipalSubmatrix_apply] at hij
-  have hi : Fin.castLE (Nat.add_le_add_right hmn 1) ⟨i.1, by omega⟩ = i := Fin.ext rfl
-  have hj : Fin.castLE (Nat.add_le_add_right hmn 1) ⟨j.1, by omega⟩ = j := Fin.ext rfl
+  have hi : Fin.castLE (Nat.add_le_add_right hmn 1) ⟨i.val, by omega⟩ = i := Fin.ext rfl
+  have hj : Fin.castLE (Nat.add_le_add_right hmn 1) ⟨j.val, by omega⟩ = j := Fin.ext rfl
   rw [hi, hj] at hij; exact hij.symm
 private lemma isUnitLowerTriangular_of_semiInfTrunc [Zero R] [One R] {A : Matrix ℕ ℕ R}
     (hA : ∀ n, (A.semiInfTrunc n).IsUnitLowerTriangular) : A.IsUnitLowerTriangular := by
@@ -787,7 +304,7 @@ end CommRing
 
 end SemiInfTriangular
 
-/-! ### 3. Semi-infinite Gauss–Borel factorization, coordinate projection, and ABC inverse -/
+/-! ### 2. Semi-infinite Gauss–Borel factorization, coordinate projection, and ABC inverse -/
 
 section SemiInfGaussBorel
 
@@ -892,12 +409,12 @@ theorem isSemiInfGaussBorel_iff_biorthogonal (M : Matrix ℕ ℕ R)
 `M.semiInfTrunc n` has finite Gauss–Borel factorization
 `((S.semiInfTrunc n)⁻¹, fun i ↦ h i.1, ((Sbar.semiInfTrunc n)⁻¹)ᵀ)`. -/
 theorem IsSemiInfGaussBorel.semiInfTrunc (hGB : M.IsSemiInfGaussBorel S h Sbar) (n : ℕ) :
-    (M.semiInfTrunc n).IsGaussBorel (S.semiInfTrunc n)⁻¹ (fun i ↦ h i.1)
+    (M.semiInfTrunc n).IsGaussBorel (S.semiInfTrunc n)⁻¹ (fun i ↦ h i.val)
       ((Sbar.semiInfTrunc n)⁻¹)ᵀ := by
   have hS := hGB.isUnitLowerTriangular_left; have hSb := hGB.isUnitLowerTriangular_right
   rw [isGaussBorel_iff]
   refine ⟨(hS.semiInfTrunc n).inv, (hSb.semiInfTrunc n).inv.transpose,
-    fun i ↦ hGB.isUnit_diag i.1, ?_⟩
+    fun i ↦ hGB.isUnit_diag i.val, ?_⟩
   rw [hGB.eq_supportMul,
     semiInfTrunc_supportMul_of_isLowerTriangular hS.semiInfUnitLowerInv.isLowerTriangular,
     hS.semiInfTrunc_semiInfUnitLowerInv,
@@ -962,11 +479,11 @@ theorem exists_isSemiInfGaussBorel_iff_forall_isUnit_det_semiInfTrunc (M : Matri
     obtain ⟨L, d, U, hGB⟩ :=
       (exists_isGaussBorel_iff_forall_fin_isUnit_leadingPrincipalMinor (M.semiInfTrunc n)).mpr
         fun k ↦ by
-          have hk : k.1 ≤ n := by omega
+          have hk : k.val ≤ n := by omega
           rw [leadingPrincipalMinor_def,
             show Nat.succ_le_of_lt k.isLt = Nat.add_le_add_right hk 1 from rfl,
             leadingPrincipalSubmatrix_semiInfTrunc M hk]
-          exact hdet k.1
+          exact hdet k.val
     exact ⟨⟨L, d, U⟩, hGB⟩
   choose p hp using hex
   have hcoh {m n : ℕ} (hmn : m ≤ n) :
@@ -988,10 +505,10 @@ theorem exists_isSemiInfGaussBorel_iff_forall_isUnit_det_semiInfTrunc (M : Matri
     semiInfTrunc_of_coherent_family (fun k ↦ (p k).1⁻¹) (fun hmn ↦ (hcoh hmn).1) n
   have hSbtrunc (n : ℕ) : Sbar.semiInfTrunc n = ((p n).2.2⁻¹)ᵀ :=
     semiInfTrunc_of_coherent_family (fun k ↦ ((p k).2.2⁻¹)ᵀ) (fun hmn ↦ (hcoh hmn).2.2) n
-  have hhtrunc (n : ℕ) (i : Fin (n + 1)) : h i.1 = (p n).2.1 i := by
-    have hi : i.1 ≤ n := by omega
-    have hd := congrFun (hcoh hi).2.1 ⟨i.1, by omega⟩
-    have hcast : Fin.castLE (Nat.add_le_add_right hi 1) ⟨i.1, by omega⟩ = i := Fin.ext rfl
+  have hhtrunc (n : ℕ) (i : Fin (n + 1)) : h i.val = (p n).2.1 i := by
+    have hi : i.val ≤ n := by omega
+    have hd := congrFun (hcoh hi).2.1 ⟨i.val, by omega⟩
+    have hcast : Fin.castLE (Nat.add_le_add_right hi 1) ⟨i.val, by omega⟩ = i := Fin.ext rfl
     simpa only [h, hcast] using hd.symm
   have hS : S.IsUnitLowerTriangular := isUnitLowerTriangular_of_semiInfTrunc fun n ↦ by
     rw [hStrunc]; exact (hp n).isUnitLowerTriangular.inv
@@ -1003,7 +520,7 @@ theorem exists_isSemiInfGaussBorel_iff_forall_isUnit_det_semiInfTrunc (M : Matri
   have hUinv : ((((p n).2.2⁻¹)ᵀ)⁻¹)ᵀ = (p n).2.2 := by
     rw [← transpose_nonsing_inv, transpose_transpose]
     exact inv_eq_right_inv (hp n).isUpperUnitriangular.inv_mul
-  have hdiag : (diagonal fun i : Fin (n + 1) ↦ h i.1) = diagonal (p n).2.1 := by
+  have hdiag : (diagonal fun i : Fin (n + 1) ↦ h i.val) = diagonal (p n).2.1 := by
     ext i j; by_cases hij : i = j <;> simp [hij, hhtrunc n]
   have hSbU := hSbar.semiInfUnitLowerInv.transpose.isUpperTriangular
   rw [semiInfTrunc_supportMul_of_isLowerTriangular hS.semiInfUnitLowerInv.isLowerTriangular,
@@ -1041,6 +558,52 @@ theorem existsUnique_isSemiInfGaussBorel_iff_forall_det_semiInfTrunc_ne_zero (M 
       M.IsSemiInfGaussBorel p.1 p.2.1 p.2.2) ↔ ∀ n, (M.semiInfTrunc n).det ≠ 0 := by
   simp only [existsUnique_isSemiInfGaussBorel_iff_forall_isUnit_det_semiInfTrunc,
     isUnit_iff_ne_zero]
+/-- Over a field, `Matrix.semiInfUnitLowerInv` coincides with `Matrix.infLowerInv`. -/
+theorem semiInfUnitLowerInv_eq_infLowerInv {L : Matrix ℕ ℕ K} (hL : L.IsUnitLowerTriangular) :
+    L.semiInfUnitLowerInv = infLowerInv L := by
+  have hL' := (isInfUnitLowerTriangular_iff_isUnitLowerTriangular L).mpr hL
+  refine (hL.eq_semiInfUnitLowerInv_of_supportMul_eq_one ?_).symm
+  exact infMul_infLowerInv hL'.1 fun i ↦ by rw [hL'.2]; exact one_ne_zero
+/-- Over a field, `Matrix.semiInfUnitUpperInv` coincides with `Matrix.infUpperInv`. -/
+theorem semiInfUnitUpperInv_eq_infUpperInv {U : Matrix ℕ ℕ K} (hU : U.IsUpperUnitriangular) :
+    U.semiInfUnitUpperInv = infUpperInv U := by
+  have hU' := (isInfUnitUpperTriangular_iff_isUpperUnitriangular U).mpr hU
+  refine (hU.eq_semiInfUnitUpperInv_of_eq_one_supportMul ?_).symm
+  exact infUpperInv_infMul hU'.1 fun i ↦ by rw [hU'.2]; exact one_ne_zero
+/-- Over a field, `Matrix.IsSemiInfGaussBorel` implies `Matrix.HasGaussBorel`. -/
+theorem IsSemiInfGaussBorel.hasGaussBorel (hGB : M.IsSemiInfGaussBorel S h Sbar) :
+    HasGaussBorel M
+  | 0 => by simp
+  | n + 1 => (hGB.isUnit_det_semiInfTrunc n).ne_zero
+/-- Over a field, `Matrix.HasGaussBorel M` is equivalent to the existence of a factorization
+`M.IsSemiInfGaussBorel S h Sbar`. -/
+theorem hasGaussBorel_iff_exists_isSemiInfGaussBorel (M : Matrix ℕ ℕ K) :
+    HasGaussBorel M ↔ ∃ S h Sbar, M.IsSemiInfGaussBorel S h Sbar := by
+  rw [exists_isSemiInfGaussBorel_iff_forall_det_semiInfTrunc_ne_zero]
+  refine ⟨fun h n ↦ h (n + 1), fun h N ↦ ?_⟩
+  rcases N with _ | n
+  · simp
+  · exact h n
+/-- Over a field, `M.IsSemiInfGaussBorel S h Sbar` is equivalent to the `infMul` factorization
+`M = infMul (infMul (infLowerInv S) (infDiag h)) (infUpperInv Sbarᵀ)`. -/
+theorem isSemiInfGaussBorel_iff_gaussBorel_eq
+    (hS : S.IsUnitLowerTriangular) (hSbar : Sbar.IsUnitLowerTriangular) (hh : ∀ n, h n ≠ 0) :
+    M.IsSemiInfGaussBorel S h Sbar ↔
+      M = infMul (infMul (infLowerInv S) (infDiag h)) (infUpperInv Sbarᵀ) := by
+  rw [isSemiInfGaussBorel_iff]
+  have hLinv : S.semiInfUnitLowerInv = infLowerInv S := semiInfUnitLowerInv_eq_infLowerInv hS
+  have hUinv : (Sbar.semiInfUnitLowerInv)ᵀ = infUpperInv Sbarᵀ := by
+    rw [← semiInfUnitUpperInv_eq_infUpperInv hSbar.transpose, semiInfUnitUpperInv_def,
+      transpose_transpose]
+  have hassoc :
+      S.semiInfUnitLowerInv.supportMul ((diagonal h).supportMul (Sbar.semiInfUnitLowerInv)ᵀ) =
+        infMul (infMul (infLowerInv S) (infDiag h)) (infUpperInv Sbarᵀ) := by
+    rw [← hLinv, ← hUinv]
+    exact (supportMul_assoc_of_hasFiniteRows_hasFiniteCols
+      hS.semiInfUnitLowerInv.isLowerTriangular.hasFiniteRows_nat
+      hSbar.semiInfUnitLowerInv.transpose.isUpperTriangular.hasFiniteCols_nat).symm
+  refine ⟨fun hGB ↦ hGB.2.2.2.trans hassoc, fun hEq ↦
+    ⟨hS, hSbar, fun n ↦ isUnit_iff_ne_zero.mpr (hh n), hEq.trans hassoc.symm⟩⟩
 
 end Field
 
@@ -1113,7 +676,7 @@ theorem semiInfZeroPad_def {R : Type*} [Zero R] {n : ℕ}
 private lemma supportMul_semiInfZeroPad_apply {α R : Type*} [NonUnitalNonAssocSemiring R] {n : ℕ}
     (X : Matrix α ℕ R) (B : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (i : α) (q : ℕ) :
     (X.supportMul (semiInfZeroPad B)) i q =
-      if hq : q < n + 1 then ∑ p : Fin (n + 1), X i p.1 * B p ⟨q, hq⟩ else 0 := by
+      if hq : q < n + 1 then ∑ p : Fin (n + 1), X i p.val * B p ⟨q, hq⟩ else 0 := by
   have hsub : {p : ℕ | semiInfZeroPad B p q ≠ 0} ⊆ (Finset.range (n + 1) : Set ℕ) := fun _ hp ↦ by
     rw [Finset.mem_coe, Finset.mem_range]; by_contra hge; exact hp (by simp [hge])
   rw [supportMul_apply_eq_sum_of_colSupport_subset hsub]
@@ -1124,7 +687,7 @@ private lemma supportMul_semiInfZeroPad_apply {α R : Type*} [NonUnitalNonAssocS
 private lemma semiInfZeroPad_supportMul_apply {γ R : Type*} [NonUnitalNonAssocSemiring R] {n : ℕ}
     (B : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (Y : Matrix ℕ γ R) (p : ℕ) (l : γ) :
     ((semiInfZeroPad B).supportMul Y) p l =
-      if hp : p < n + 1 then ∑ q : Fin (n + 1), B ⟨p, hp⟩ q * Y q.1 l else 0 := by
+      if hp : p < n + 1 then ∑ q : Fin (n + 1), B ⟨p, hp⟩ q * Y q.val l else 0 := by
   have hsub : {q : ℕ | semiInfZeroPad B p q ≠ 0} ⊆ (Finset.range (n + 1) : Set ℕ) := fun _ hq ↦ by
     rw [Finset.mem_coe, Finset.mem_range]; by_contra hge; exact hq (by simp [hge])
   rw [supportMul_apply_eq_sum_of_rowSupport_subset hsub]
@@ -1144,23 +707,23 @@ private lemma semiInfZeroPad_supportMul_apply {γ R : Type*} [NonUnitalNonAssocS
 /-- First `n + 1` columns of a rectangular matrix `X : Matrix α ℕ R`. -/
 @[expose] def semiInfColTrunc {α R : Type*} (X : Matrix α ℕ R) (n : ℕ) :
     Matrix α (Fin (n + 1)) R :=
-  Matrix.of fun i j ↦ X i j.1
+  Matrix.of fun i j ↦ X i j.val
 /-- Definitional unfolding of `Matrix.semiInfColTrunc`. -/
 theorem semiInfColTrunc_def {α R : Type*} (X : Matrix α ℕ R) (n : ℕ) :
-    X.semiInfColTrunc n = Matrix.of fun i j ↦ X i j.1 := by rfl
+    X.semiInfColTrunc n = Matrix.of fun i j ↦ X i j.val := by rfl
 /-- Entrywise formula for `Matrix.semiInfColTrunc`. -/
 @[simp, grind =] theorem semiInfColTrunc_apply {α R : Type*} (X : Matrix α ℕ R) (n : ℕ) (i : α)
-    (j : Fin (n + 1)) : X.semiInfColTrunc n i j = X i j.1 := by rfl
+    (j : Fin (n + 1)) : X.semiInfColTrunc n i j = X i j.val := by rfl
 /-- First `n + 1` rows of a rectangular matrix `Y : Matrix ℕ γ R`. -/
 @[expose] def semiInfRowTrunc {γ R : Type*} (Y : Matrix ℕ γ R) (n : ℕ) :
     Matrix (Fin (n + 1)) γ R :=
-  Matrix.of fun i j ↦ Y i.1 j
+  Matrix.of fun i j ↦ Y i.val j
 /-- Definitional unfolding of `Matrix.semiInfRowTrunc`. -/
 theorem semiInfRowTrunc_def {γ R : Type*} (Y : Matrix ℕ γ R) (n : ℕ) :
-    Y.semiInfRowTrunc n = Matrix.of fun i j ↦ Y i.1 j := by rfl
+    Y.semiInfRowTrunc n = Matrix.of fun i j ↦ Y i.val j := by rfl
 /-- Entrywise formula for `Matrix.semiInfRowTrunc`. -/
 @[simp, grind =] theorem semiInfRowTrunc_apply {γ R : Type*} (Y : Matrix ℕ γ R) (n : ℕ)
-    (i : Fin (n + 1)) (j : γ) : Y.semiInfRowTrunc n i j = Y i.1 j := by rfl
+    (i : Fin (n + 1)) (j : γ) : Y.semiInfRowTrunc n i j = Y i.val j := by rfl
 /-- **Rectangular zero-padded sandwich identity (left association)**:
 `(X.supportMul (semiInfZeroPad B)).supportMul Y = X.semiInfColTrunc n * B * Y.semiInfRowTrunc n`. -/
 theorem supportMul_semiInfZeroPad_supportMul {α γ R : Type*} [NonUnitalSemiring R] {n : ℕ}
@@ -1224,7 +787,7 @@ theorem IsSemiInfGaussBorel.semiInfCoordProj_supportMul_diag_inv_supportMul
     (hGB : M.IsSemiInfGaussBorel S h Sbar) (n : ℕ) :
     (semiInfCoordProj R n).supportMul ((diagonal fun k ↦ Ring.inverse (h k)).supportMul S) =
       semiInfZeroPad
-        (diagonal (fun i : Fin (n + 1) ↦ Ring.inverse (h i.1)) * S.semiInfTrunc n) := by
+        (diagonal (fun i : Fin (n + 1) ↦ Ring.inverse (h i.val)) * S.semiInfTrunc n) := by
   ext i j
   rw [semiInfCoordProj_def, diagonal_supportMul_apply, diagonal_supportMul_apply,
     semiInfZeroPad_apply]
@@ -1247,7 +810,7 @@ theorem IsSemiInfGaussBorel.abc_truncated_inv (hGB : M.IsSemiInfGaussBorel S h S
     ext i l; rw [semiInfZeroPad_supportMul_apply, semiInfZeroPad_supportMul_apply]
     split_ifs with hi
     · refine Finset.sum_congr rfl fun q _ ↦ ?_
-      have hq : q.1 ≤ n := Nat.lt_succ_iff.mp q.isLt
+      have hq : q.val ≤ n := Nat.lt_succ_iff.mp q.isLt
       rw [semiInfCoordProj_def, diagonal_supportMul_apply,
         ite_eq_left_iff.mpr fun h' ↦ False.elim (h' hq), one_mul]
     · rfl
@@ -1280,7 +843,7 @@ end CoordinateProjectionAndABC
 
 end SemiInfGaussBorel
 
-/-! ### 4. Concrete benchmark witnesses over `ℚ` -/
+/-! ### 3. Concrete benchmark witnesses over `ℚ` -/
 
 section Witnesses
 

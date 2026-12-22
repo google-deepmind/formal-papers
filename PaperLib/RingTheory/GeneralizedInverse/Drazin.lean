@@ -29,6 +29,11 @@ and $\mathrm{End}_{\mathbb{Z}}(\mathbb{Z} \times \mathbb{Z})$.
 * `Int.not_isDrazinInvertible_two`, `intProdNilpotentEnd`, `intProdTransposeEnd`,
   `isDrazinInvertible_intProdNilpotentEnd`, `not_isGroupInvertible_intProdNilpotentEnd`,
   `drazinIndex_intProdNilpotentEnd`.
+
+## References
+
+* Shifang Zhang, Junde Wu, *The Drazin inverse of the linear combinations of two idempotents in
+  the Banach algebras*, arXiv:0906.1406 (2009) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

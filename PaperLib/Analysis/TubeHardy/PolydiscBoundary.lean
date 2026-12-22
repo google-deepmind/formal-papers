@@ -30,6 +30,11 @@ This module extends the one-dimensional and polynomial-approximation machinery o
    - `PolydiscHardy.tendsto_radDil` and `PolydiscHardy.dense_span_monomial`;
    - `PolydiscHardy.ae_exists_nontangential_limit` (simultaneous unrestricted product
      nontangential boundary limit across every aperture `β : Fin d → ℝ` with `0 < β i`).
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

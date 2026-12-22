@@ -253,7 +253,7 @@ private theorem one_sub_mul_mem_unitSphere {n : ℕ} {z : ℂ} (hz : z ∈ hawai
 $u \in S^1$ to $\frac{1 - u}{n + 1} \in C_n$, with inverse $z \mapsto 1 - (n + 1) z$. -/
 def petalHomeomorph (n : ℕ) : Circle ≃ₜ hawaiianPetalSet n where
   toFun u := ⟨(1 - (u : ℂ)) / ((n : ℂ) + 1), sub_div_mem_hawaiianPetalSet n u⟩
-  invFun z := ⟨1 - ((n : ℂ) + 1) * (z : ℂ), one_sub_mul_mem_unitSphere z.2⟩
+  invFun z := ⟨1 - ((n : ℂ) + 1) * (z : ℂ), one_sub_mul_mem_unitSphere z.property⟩
   left_inv u := by
     ext; have : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < (n : ℝ) + 1).ne'
     change (1 : ℂ) - ((n : ℂ) + 1) * ((1 - (u : ℂ)) / ((n : ℂ) + 1)) = (u : ℂ); field_simp; ring
@@ -351,7 +351,7 @@ private theorem coe_pinchRetractFun_of_notMem {n : ℕ} {z : HawaiianEarring}
 
 private theorem continuous_pinchRetractFun (n : ℕ) : Continuous (pinchRetractFun n) := by
   classical
-  refine Continuous.subtype_mk ?_ fun z ↦ (pinchRetractFun n z).2
+  refine Continuous.subtype_mk ?_ fun z ↦ (pinchRetractFun n z).property
   have hcoe : (fun z : HawaiianEarring ↦ (pinchRetractFun n z : ℂ)) =
       Set.piecewise {z : HawaiianEarring | (z : ℂ) ∈ hawaiianPetalSet n}
         (fun z : HawaiianEarring ↦ 1 - ((n : ℂ) + 1) * (z : ℂ)) (fun _ ↦ 1) := by
@@ -362,11 +362,11 @@ private theorem continuous_pinchRetractFun (n : ℕ) : Continuous (pinchRetractF
   let C_sub : Set HawaiianEarring := {z : HawaiianEarring | (z : ℂ) ∈ hawaiianPetalSet n}
   let D_sub : Set HawaiianEarring :=
     {z : HawaiianEarring | (z : ℂ) ∈ ⋃ m ∈ ({n}ᶜ : Set ℕ), hawaiianPetalSet m}
-  have hC_closed : IsClosed C_sub := (isClosed_hawaiianPetalSet n).preimage continuous_subtype_val
+  have hC_closed : IsClosed C_sub := (isClosed_hawaiianPetalSet n).preimage continuous_subtypeVal
   have hD_closed : IsClosed D_sub :=
-    (isClosed_biUnion_hawaiianPetalSet ({n}ᶜ)).preimage continuous_subtype_val
+    (isClosed_biUnion_hawaiianPetalSet ({n}ᶜ)).preimage continuous_subtypeVal
   have hcompl_sub : C_subᶜ ⊆ D_sub := fun z hz ↦ by
-    obtain ⟨m, hm⟩ := mem_hawaiianEarringSet_iff.mp z.2
+    obtain ⟨m, hm⟩ := mem_hawaiianEarringSet_iff.mp z.property
     have hmn : m ≠ n := fun h ↦ hz (by simpa [C_sub, h] using hm)
     exact mem_biUnion hmn hm
   refine continuous_piecewise (fun z hz ↦ ?_) (by fun_prop) continuous_const.continuousOn
@@ -504,7 +504,7 @@ joined to $0 = \iota_n(1)$ along that petal. -/
 instance instPathConnectedSpace : PathConnectedSpace HawaiianEarring := by
   refine PathConnectedSpace.mk ⟨0⟩ fun x y ↦ ?_
   have hjoin (z : HawaiianEarring) : Joined (0 : HawaiianEarring) z := by
-    obtain ⟨n, hzn⟩ := mem_hawaiianEarringSet_iff.mp z.2
+    obtain ⟨n, hzn⟩ := mem_hawaiianEarringSet_iff.mp z.property
     obtain ⟨γ⟩ := PathConnectedSpace.joined (1 : Circle) ((petalHomeomorph n).symm ⟨(z : ℂ), hzn⟩)
     exact ⟨(γ.map (petalIncl n).continuous).cast (petalIncl_one n).symm
       (petalIncl_symm_eq n hzn).symm⟩
@@ -532,7 +532,7 @@ theorem puncturedPetal_eq_compl_otherPetals (n : ℕ) :
   refine ⟨fun ⟨hzn, hz0⟩ m hmn hzm ↦ hz0 <| Subtype.ext <| ?_, fun hnot ↦ ?_⟩
   · have : (z : ℂ) ∈ hawaiianPetalSet m ∩ hawaiianPetalSet n := ⟨hzm, hzn⟩
     rwa [hawaiianPetalSet_inter_eq_singleton_zero hmn, mem_singleton_iff] at this
-  · obtain ⟨m, hzm⟩ := mem_hawaiianEarringSet_iff.mp z.2
+  · obtain ⟨m, hzm⟩ := mem_hawaiianEarringSet_iff.mp z.property
     rcases eq_or_ne m n with hmn | hmn
     · subst hmn; exact ⟨hzm, fun hz0 ↦ hnot (m + 1) (Nat.succ_ne_self m)
         (by simpa [hz0] using zero_mem_hawaiianPetalSet (m + 1))⟩
@@ -541,7 +541,7 @@ theorem puncturedPetal_eq_compl_otherPetals (n : ℕ) :
 /-- Every punctured petal $C_n \setminus \{0\}$ is open in `HawaiianEarring`. -/
 theorem isOpen_puncturedPetal (n : ℕ) : IsOpen (puncturedPetal n) := by
   rw [puncturedPetal_eq_compl_otherPetals]
-  exact ((isClosed_biUnion_hawaiianPetalSet ({n}ᶜ)).preimage continuous_subtype_val).isOpen_compl
+  exact ((isClosed_biUnion_hawaiianPetalSet ({n}ᶜ)).preimage continuous_subtypeVal).isOpen_compl
 
 /-- The complement $\mathbb{H} \setminus \{0\}$ of the origin is $\bigcup_n (C_n \setminus \{0\})$.
 -/
@@ -549,36 +549,36 @@ theorem iUnion_puncturedPetal_eq_compl_zero :
     (⋃ n : ℕ, puncturedPetal n) = ({0}ᶜ : Set HawaiianEarring) := by
   ext z; simp only [mem_iUnion, mem_puncturedPetal_iff, mem_compl_iff, mem_singleton_iff]
   exact ⟨fun ⟨_, _, hz0⟩ ↦ hz0, fun hz0 ↦
-    let ⟨n, hzn⟩ := mem_hawaiianEarringSet_iff.mp z.2; ⟨n, hzn, hz0⟩⟩
+    let ⟨n, hzn⟩ := mem_hawaiianEarringSet_iff.mp z.property; ⟨n, hzn, hz0⟩⟩
 
 /-- Homeomorphism between $S^1 \setminus \{1\}$ and the punctured $n$-th petal
 $C_n \setminus \{0\} \subseteq \mathbb{H}$, induced by $\psi_n$. -/
 def puncturedPetalHomeomorph (n : ℕ) :
     ({(1 : Circle)}ᶜ : Set Circle) ≃ₜ puncturedPetal n where
-  toFun u := ⟨petalIncl n u.1, petalIncl_mem_hawaiianPetalSet n u.1, fun h0 ↦ u.2 <| by
+  toFun u := ⟨petalIncl n u.val, petalIncl_mem_hawaiianPetalSet n u.val, fun h0 ↦ u.property <| by
     simpa using congrArg (pinchRetract n) h0⟩
-  invFun z := ⟨(petalHomeomorph n).symm ⟨(z.1 : ℂ), z.2.1⟩, fun h1 ↦ z.2.2 <| by
-    rw [← petalIncl_symm_eq n z.2.1, h1, petalIncl_one]⟩
+  invFun z := ⟨(petalHomeomorph n).symm ⟨(z.val : ℂ), z.property.1⟩, fun h1 ↦ z.property.2 <| by
+    rw [← petalIncl_symm_eq n z.property.1, h1, petalIncl_one]⟩
   left_inv u := Subtype.ext <| Circle.ext <| by
     rw [coe_petalHomeomorph_symm_apply, coe_petalIncl_apply]
     have : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < (n : ℝ) + 1).ne'
     field_simp; ring
-  right_inv z := Subtype.ext (petalIncl_symm_eq n z.2.1)
-  continuous_toFun := ((petalIncl n).continuous.comp continuous_subtype_val).subtype_mk _
+  right_inv z := Subtype.ext (petalIncl_symm_eq n z.property.1)
+  continuous_toFun := ((petalIncl n).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
     ((petalHomeomorph n).symm.continuous.comp
-      (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _)).subtype_mk _
+      (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _)).subtype_mk _
 
 /-- Evaluation of `HawaiianEarring.puncturedPetalHomeomorph` in complex coordinates. -/
 @[simp, grind =]
 theorem coe_puncturedPetalHomeomorph_apply (n : ℕ) (u : ({(1 : Circle)}ᶜ : Set Circle)) :
     ((puncturedPetalHomeomorph n u : HawaiianEarring) : ℂ) = (1 - (u : ℂ)) / ((n : ℂ) + 1) :=
-  coe_petalIncl_apply n u.1
+  coe_petalIncl_apply n u.val
 
 /-- Evaluation of `(HawaiianEarring.puncturedPetalHomeomorph n).symm` in complex coordinates. -/
 @[simp, grind =]
 theorem coe_puncturedPetalHomeomorph_symm_apply (n : ℕ) (z : puncturedPetal n) :
-    (((puncturedPetalHomeomorph n).symm z : Circle) : ℂ) = 1 - ((n : ℂ) + 1) * (z.1 : ℂ) :=
+    (((puncturedPetalHomeomorph n).symm z : Circle) : ℂ) = 1 - ((n : ℂ) + 1) * (z.val : ℂ) :=
   coe_petalHomeomorph_symm_apply n _
 
 /-- Every punctured petal $C_n \setminus \{0\}$ is locally simply connected in the subspace
@@ -612,9 +612,9 @@ private theorem isPathConnected_circle_arc {δ : ℝ} (hδ : 0 < δ) :
   refine ⟨⟨⟨fun s ↦ Circle.exp ((s : ℝ) * θ), by fun_prop⟩, by simp, by simp [θ]⟩, fun s ↦ ?_⟩
   change ‖1 - (Circle.exp ((s : ℝ) * θ) : ℂ)‖ < δ
   have hcos : Real.cos θ ≤ Real.cos ((s : ℝ) * θ) := by
-    rw [← Real.cos_abs θ, ← Real.cos_abs ((s : ℝ) * θ), abs_mul, abs_of_nonneg s.2.1]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (mul_nonneg s.2.1 (abs_nonneg θ))
-      (Complex.abs_arg_le_pi (u : ℂ)) (mul_le_of_le_one_left (abs_nonneg θ) s.2.2)
+    rw [← Real.cos_abs θ, ← Real.cos_abs ((s : ℝ) * θ), abs_mul, abs_of_nonneg s.property.1]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi (mul_nonneg s.property.1 (abs_nonneg θ))
+      (Complex.abs_arg_le_pi (u : ℂ)) (mul_le_of_le_one_left (abs_nonneg θ) s.property.2)
   have hle : ‖1 - (Circle.exp ((s : ℝ) * θ) : ℂ)‖ ≤ ‖1 - (u : ℂ)‖ := by
     conv_rhs => rw [(Circle.exp_arg u).symm]
     rw [hnorm_exp, hnorm_exp]; exact Real.sqrt_le_sqrt (by linarith)
@@ -624,7 +624,7 @@ private theorem isPathConnected_ball_zero {ε : ℝ} (hε : 0 < ε) :
     IsPathConnected (Metric.ball (0 : HawaiianEarring) ε) := by
   refine ⟨0, Metric.mem_ball_self hε, fun z hz ↦ ?_⟩
   have hz_norm : ‖(z : ℂ)‖ < ε := by simpa [Subtype.dist_eq, dist_zero_right] using hz
-  obtain ⟨n, hzn⟩ := mem_hawaiianEarringSet_iff.mp z.2
+  obtain ⟨n, hzn⟩ := mem_hawaiianEarringSet_iff.mp z.property
   have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   let u : Circle := (petalHomeomorph n).symm ⟨(z : ℂ), hzn⟩
   have hu_arc : u ∈ {v : Circle | ‖1 - (v : ℂ)‖ < ((n : ℝ) + 1) * ε} := by

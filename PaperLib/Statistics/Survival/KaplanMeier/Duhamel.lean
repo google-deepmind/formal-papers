@@ -37,6 +37,11 @@ approximation bounds, general discrete product-limit functionals (`discreteProd`
   discrete product-limit error decompositions.
 - `ProbabilityTheory.exists_fin_two_kaplanMeier_censored_pos_and_strict_breslow`: concrete
   `Fin 2` separation and strict-Breslow witness.
+
+## References
+
+* Jürgen Rodenkirchen, Annika Hoyer, *Quantifying the Uncertainty of Uncertainty - Extending
+  Greenwood's Formula to Variances*, arXiv:2406.07994 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -51,6 +51,8 @@ standard Lean axioms:
   Cambridge University Press, 1992, doi:10.1017/cbo9781316529836, ISBN 978-0-521-41361-9.
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia Math. Appl. **20**,
   Cambridge University Press, 1996, doi:10.1017/cbo9780511525926.
+* Cunsheng Ding, Zhonghua Sun, Qianqian Yan, *The Support Designs of Several Families of Lifted
+  Linear Codes*, arXiv:2407.15104 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -142,7 +144,7 @@ private lemma intCast_card_reducedExponentsOfSum (q n t : ℕ) :
           (if j * q ≤ t then ((t - j * q + n).choose (t - j * q) : ℤ) else 0) := by
   classical
   let U := {e : Fin (n + 1) → ℕ // e ∈ Finset.Nat.antidiagonalTuple (n + 1) t}
-  let S : Fin (n + 1) → Finset U := fun i ↦ Finset.univ.filter fun e ↦ q ≤ e.1 i
+  let S : Fin (n + 1) → Finset U := fun i ↦ Finset.univ.filter fun e ↦ q ≤ e.val i
   -- Step 1: Identify `reducedExponentsOfSum` with the complement of the bad coordinate events.
   have hcard_red : #(TauCeti.reducedExponentsOfSum q (n + 1) t) =
       #((Finset.univ : Finset (Fin (n + 1))).inf fun i ↦ (S i)ᶜ) := by
@@ -152,9 +154,9 @@ private lemma intCast_card_reducedExponentsOfSum (q n t : ℕ) :
       (fun e he ↦ Finset.mem_inf.mpr fun i _ ↦ by
         simp [S, (TauCeti.mem_reducedExponentsOfSum_iff.mp he).1 i])
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun e he ↦ ⟨e.1, TauCeti.mem_reducedExponentsOfSum_iff.mpr ⟨fun i ↦ by
+      (fun e he ↦ ⟨e.val, TauCeti.mem_reducedExponentsOfSum_iff.mpr ⟨fun i ↦ by
         have hi := (Finset.mem_inf.mp he) i (Finset.mem_univ i)
-        simpa [S] using hi, Finset.Nat.mem_antidiagonalTuple.mp e.2⟩, Subtype.eta e _⟩)
+        simpa [S] using hi, Finset.Nat.mem_antidiagonalTuple.mp e.property⟩, Subtype.eta e _⟩)
   -- Step 2: Apply finite inclusion–exclusion and evaluate each `I`-intersection cardinality.
   rw [hcard_red, Finset.inclusion_exclusion_card_inf_compl]
   have hinf_card (I : Finset (Fin (n + 1))) :
@@ -163,13 +165,14 @@ private lemma intCast_card_reducedExponentsOfSum (q n t : ℕ) :
     split_ifs with hle
     · norm_cast
       rw [← card_antidiagonalTuple_choose n (t - #I * q)]
-      refine Finset.card_bij (fun e _ i ↦ if i ∈ I then e.1 i - q else e.1 i)
+      refine Finset.card_bij (fun e _ i ↦ if i ∈ I then e.val i - q else e.val i)
         (fun e he ↦ ?_) (fun e₁ he₁ e₂ he₂ h ↦ ?_) (fun f hf ↦ ?_)
       · rw [Finset.mem_inf] at he
         rw [Finset.Nat.mem_antidiagonalTuple]
-        have hesum : ∑ i : Fin (n + 1), e.1 i = t := Finset.Nat.mem_antidiagonalTuple.mp e.2
-        have hadd : (∑ i : Fin (n + 1), if i ∈ I then e.1 i - q else e.1 i) + #I * q =
-            ∑ i : Fin (n + 1), e.1 i := by
+        have hesum : ∑ i : Fin (n + 1), e.val i = t :=
+          Finset.Nat.mem_antidiagonalTuple.mp e.property
+        have hadd : (∑ i : Fin (n + 1), if i ∈ I then e.val i - q else e.val i) + #I * q =
+            ∑ i : Fin (n + 1), e.val i := by
           have hqsum : #I * q = ∑ i : Fin (n + 1), if i ∈ I then q else 0 := by
             simp [Finset.sum_ite_mem]
           rw [hqsum, ← Finset.sum_add_distrib]
@@ -182,8 +185,8 @@ private lemma intCast_card_reducedExponentsOfSum (q n t : ℕ) :
         ext i
         have hi := congrFun h i
         by_cases hiI : i ∈ I
-        · have h1 : q ≤ e₁.1 i := by simpa [S] using he₁ i hiI
-          have h2 : q ≤ e₂.1 i := by simpa [S] using he₂ i hiI
+        · have h1 : q ≤ e₁.val i := by simpa [S] using he₁ i hiI
+          have h2 : q ≤ e₂.val i := by simpa [S] using he₂ i hiI
           simp only [hiI, ↓reduceIte] at hi
           omega
         · simpa [hiI] using hi
@@ -204,12 +207,12 @@ private lemma intCast_card_reducedExponentsOfSum (q n t : ℕ) :
         rw [Finset.eq_empty_iff_forall_notMem]
         intro e he
         rw [Finset.mem_inf] at he
-        have hsum : #I * q ≤ ∑ i : Fin (n + 1), e.1 i := by
+        have hsum : #I * q ≤ ∑ i : Fin (n + 1), e.val i := by
           calc
             #I * q = ∑ _i ∈ I, q := by simp
-            _ ≤ ∑ i ∈ I, e.1 i := Finset.sum_le_sum fun i hi ↦ by simpa [S] using he i hi
-            _ ≤ ∑ i : Fin (n + 1), e.1 i := Finset.sum_le_sum_of_subset (Finset.subset_univ I)
-        have ht := Finset.Nat.mem_antidiagonalTuple.mp e.2
+            _ ≤ ∑ i ∈ I, e.val i := Finset.sum_le_sum fun i hi ↦ by simpa [S] using he i hi
+            _ ≤ ∑ i : Fin (n + 1), e.val i := Finset.sum_le_sum_of_subset (Finset.subset_univ I)
+        have ht := Finset.Nat.mem_antidiagonalTuple.mp e.property
         omega
       simp [hempty]
   -- Step 3: Group the powerset sum by subset cardinality `j = #I`.

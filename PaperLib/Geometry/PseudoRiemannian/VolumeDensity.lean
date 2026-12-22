@@ -24,6 +24,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Fra
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorField.Chart.Flux
 import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
 import TauCeti.Topology.Algebra.Module.Trace
 
@@ -580,17 +581,17 @@ theorem setLIntegral_chartVolume (α : M) {s : Set M} (hs : MeasurableSet s) (φ
   have hR : MeasurableEmbedding (e.source.domRestrict e) :=
     measurableEmbedding_extChartAt_restrict α
   have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtype_coe (isOpen_extChartAt_source α).measurableSet
+    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
   have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' (s ∩ e.source) :=
     Set.image_domRestrict _ _ _
   have hA : MeasurableSet (e '' (s ∩ e.source)) := by
     rw [← himage]
-    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtype_coe)
+    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
   have htarget : e '' (s ∩ e.source) ⊆ e.target :=
     e.image_source_eq_target.subset.trans' (Set.image_mono inter_subset_right)
   have hφ (μ : Measure e.source) : ∫⁻ z, φ z ∂μ =
       ∫⁻ z, (fun y ↦ φ (e.symm y)) (e.source.domRestrict e z) ∂μ :=
-    lintegral_congr fun z ↦ by simp only [Set.domRestrict_apply, e.left_inv z.2]
+    lintegral_congr fun z ↦ by simp only [Set.domRestrict_apply, e.left_inv z.property]
   rw [chartVolume, hval.restrict_map, hval.lintegral_map, hR.restrict_comap, himage, hφ]
   refine (hR.lintegral_map (fun y ↦ φ (e.symm y))).symm.trans ?_
   rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
@@ -614,18 +615,18 @@ theorem setIntegral_chartVolume {F : Type*} [NormedAddCommGroup F] [NormedSpace 
   have hR : MeasurableEmbedding (e.source.domRestrict e) :=
     measurableEmbedding_extChartAt_restrict α
   have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtype_coe (isOpen_extChartAt_source α).measurableSet
+    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
   have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' (s ∩ e.source) :=
     Set.image_domRestrict _ _ _
   have hA : MeasurableSet (e '' (s ∩ e.source)) := by
     rw [← himage]
-    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtype_coe)
+    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
   have htarget : e '' (s ∩ e.source) ⊆ e.target :=
     e.image_source_eq_target.subset.trans' (Set.image_mono inter_subset_right)
   have hφ (μ : Measure e.source) : ∫ z, φ z ∂μ =
       ∫ z, (fun y ↦ φ (e.symm y)) (e.source.domRestrict e z) ∂μ :=
     integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
-      simp only [Set.domRestrict_apply, e.left_inv z.2])
+      simp only [Set.domRestrict_apply, e.left_inv z.property])
   rw [chartVolume, hval.restrict_map, hval.integral_map, hR.restrict_comap, himage, hφ]
   refine (hR.integral_map (fun y ↦ φ (e.symm y))).symm.trans ?_
   rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
@@ -895,79 +896,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffNondegenerateMetric (I := I) (M := M))
 
-private def chartFlux (α : M) (X : (x : M) → TangentSpace I x)
-    (k : Fin (Module.finrank ℝ E)) : E → ℝ :=
-  (extChartAt I α).target.indicator fun z ↦
-    g.chartVolumeDensity α ((extChartAt I α).symm z) *
-      (trivializationAt E (TangentSpace I) α).localFrameCoeff I (Module.finBasis ℝ E) k
-        ((extChartAt I α).symm z) (X ((extChartAt I α).symm z))
-
-private theorem chartFlux_eq_zero (α : M) {X : (x : M) → TangentSpace I x}
-    (k : Fin (Module.finrank ℝ E)) {z : E}
-    (hz : z ∉ extChartAt I α '' tsupport (α := E) X) : chartFlux g α X k z = 0 := by
-  by_cases ht : z ∈ (extChartAt I α).target
-  · have hX : X ((extChartAt I α).symm z) = 0 :=
-      image_eq_zero_of_notMem_tsupport (α := E) fun h ↦
-        hz ⟨_, h, (extChartAt I α).right_inv ht⟩
-    simp only [chartFlux, indicator_of_mem ht, hX, map_zero, mul_zero]
-  · exact indicator_of_notMem ht _
-
-private theorem chartFlux_eventuallyEq_zero (α : M) {X : (x : M) → TangentSpace I x}
-    (hK : IsCompact (extChartAt I α '' tsupport (α := E) X))
-    (k : Fin (Module.finrank ℝ E)) {z : E}
-    (hz : z ∉ extChartAt I α '' tsupport (α := E) X) : chartFlux g α X k =ᶠ[𝓝 z] 0 :=
-  Filter.eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hz) fun _ h ↦
-    chartFlux_eq_zero g α k h
-
-private theorem contMDiffOn_chartVolumeDensity_mul_localFrameCoeff (α : M)
-    {X : (x : M) → TangentSpace I x} (hX : ContMDiff I I.tangent 1 (T% X))
-    (k : Fin (Module.finrank ℝ E)) :
-    ContMDiffOn I 𝓘(ℝ) 1 (fun y ↦ g.chartVolumeDensity α y *
-      (trivializationAt E (TangentSpace I) α).localFrameCoeff I (Module.finBasis ℝ E) k y (X y))
-      (chartAt H α).source := by
-  have hs : (trivializationAt E (TangentSpace I) α).baseSet = (chartAt H α).source := by simp
-  have h1 := (g.contMDiffOn_chartVolumeDensity α).of_le (by simp : (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω))
-  have h2 := contMDiffOn_baseSet_localFrameCoeff (I := I)
-    (e := trivializationAt E (TangentSpace I) α) (Module.finBasis ℝ E) (k := 1) hX.contMDiffOn k
-  rw [hs] at h1 h2
-  exact h1.mul h2
-
-private theorem contDiff_chartFlux [I.Boundaryless] (α : M) {X : (x : M) → TangentSpace I x}
-    (hX : ContMDiff I I.tangent 1 (T% X))
-    (hKc : IsCompact (extChartAt I α '' tsupport (α := E) X))
-    (himage : extChartAt I α '' tsupport (α := E) X ⊆ (extChartAt I α).target)
-    (k : Fin (Module.finrank ℝ E)) :
-    ContDiff ℝ 1 (chartFlux g α X k) := by
-  have hon : ContDiffOn ℝ 1 (chartFlux g α X k) (extChartAt I α).target := by
-    have h := (contMDiffOn_chartVolumeDensity_mul_localFrameCoeff g α hX k).comp
-      (contMDiffOn_extChartAt_symm (n := 1) α) fun z hz ↦ by
-        rw [mem_preimage, ← extChartAt_source (I := I)]
-        exact (extChartAt I α).map_target hz
-    exact (contMDiffOn_iff_contDiffOn.1 h).congr fun z hz ↦ indicator_of_mem hz _
-  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-  by_cases hz : z ∈ (extChartAt I α).target
-  · exact hon.contDiffAt ((isOpen_extChartAt_target α).mem_nhds hz)
-  · exact contDiffAt_const.congr_of_eventuallyEq
-      (chartFlux_eventuallyEq_zero g α hKc k fun h ↦ hz (himage h))
-
 private theorem sum_fderiv_chartFlux [I.Boundaryless] (α : M) {X : (x : M) → TangentSpace I x}
     (hX : ContMDiff I I.tangent 1 (T% X)) {z : E} (hz : z ∈ (extChartAt I α).target) :
-    ∑ k, fderiv ℝ (chartFlux g α X k) z (Module.finBasis ℝ E k) =
+    ∑ k, fderiv ℝ ((Module.finBasis ℝ E).chartFlux (g.chartVolumeDensity α) α X k) z
+        (Module.finBasis ℝ E k) =
       g.chartVolumeDensity α ((extChartAt I α).symm z) *
         divVec g.leviCivitaConnection X ((extChartAt I α).symm z) := by
+  let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   have hy : (extChartAt I α).symm z ∈ (chartAt H α).source := by
     rw [← extChartAt_source (I := I)]
     exact (extChartAt I α).map_target hz
   rw [g.chartVolumeDensity_mul_divVec α (by simpa using hy) ((hX _).mdifferentiableAt one_ne_zero)]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [mvfderiv_chartLocalFrame α hy
-    ((contMDiffOn_chartVolumeDensity_mul_localFrameCoeff g α hX k).contMDiffAt
-      ((chartAt H α).open_source.mem_nhds hy) |>.mdifferentiableAt one_ne_zero),
-    (extChartAt I α).right_inv hz]
-  have h : chartFlux g α X k =ᶠ[𝓝 z] _ :=
-    Filter.eventually_of_mem ((isOpen_extChartAt_target α).mem_nhds hz) fun z' hz' ↦
-      indicator_of_mem hz' _
-  rw [h.fderiv_eq, Function.comp_def]
+  simpa only [I.range_eq_univ, fderivWithin_univ, chartLocalFrame_def] using
+    (Module.finBasis ℝ E).fderivWithin_chartFlux_apply_eq_mvfderiv (g.chartVolumeDensity α) k hz
 
 variable [MeasurableSpace M] [BorelSpace M]
 
@@ -984,14 +926,26 @@ private theorem integral_divVec_eq_zero_of_tsupport_subset [I.Boundaryless] [Lin
     (α : M) {X : (x : M) → TangentSpace I x} (hX : ContMDiff I I.tangent 1 (T% X))
     (hK : IsCompact (tsupport (α := E) X)) (hKs : tsupport (α := E) X ⊆ (chartAt H α).source) :
     ∫ x, divVec g.leviCivitaConnection X x ∂g.volume = 0 := by
+  let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
+  let _ : IsManifold I ((1 : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
   have hKs' : tsupport (α := E) X ⊆ (extChartAt I α).source := by rwa [extChartAt_source]
   have hKc := hK.image_of_continuousOn ((continuousOn_extChartAt α).mono hKs')
   have himage := ((extChartAt I α).mapsTo.mono_left hKs').image_subset
-  have hflux (k : Fin (Module.finrank ℝ E)) := contDiff_chartFlux g α hX hKc himage k
-  have hfluxc (k : Fin (Module.finrank ℝ E)) : HasCompactSupport (chartFlux g α X k) :=
-    HasCompactSupport.intro hKc fun _ hz ↦ chartFlux_eq_zero g α k hz
+  have hρ : ContMDiffOn I 𝓘(ℝ) 1 (g.chartVolumeDensity α) (chartAt H α).source := by
+    simpa only [TangentBundle.trivializationAt_baseSet] using
+      (g.contMDiffOn_chartVolumeDensity α).of_le (by simp : (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω))
+  have hflux (k : Fin (Module.finrank ℝ E)) :
+      ContDiff ℝ 1 ((Module.finBasis ℝ E).chartFlux (g.chartVolumeDensity α) α X k) := by
+    have h := ((Module.finBasis ℝ E).contDiffOn_hasCompactSupport_chartFlux hρ hX.contMDiffOn
+      hK hKs k).1
+    rwa [I.range_eq_univ, contDiffOn_univ] at h
+  have hfluxc (k : Fin (Module.finrank ℝ E)) :
+      HasCompactSupport ((Module.finBasis ℝ E).chartFlux (g.chartVolumeDensity α) α X k) :=
+    (Module.finBasis ℝ E).hasCompactSupport_chartFlux (g.chartVolumeDensity α) hKc k
   have hint (k : Fin (Module.finrank ℝ E)) :
-      Integrable (fun z ↦ fderiv ℝ (chartFlux g α X k) z (Module.finBasis ℝ E k))
+      Integrable
+        (fun z ↦ fderiv ℝ ((Module.finBasis ℝ E).chartFlux (g.chartVolumeDensity α) α X k) z
+          (Module.finBasis ℝ E k))
         (Module.finBasis ℝ E).addHaar :=
     ((hflux k).continuous_fderiv one_ne_zero).clm_apply continuous_const
       |>.integrable_of_hasCompactSupport ((hfluxc k).fderiv_apply ℝ _)
@@ -1003,7 +957,8 @@ private theorem integral_divVec_eq_zero_of_tsupport_subset [I.Boundaryless] [Lin
   rw [setIntegral_congr_fun (isOpen_extChartAt_target α).measurableSet fun z hz ↦
       (sum_fderiv_chartFlux g α hX hz).symm,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ Finset.sum_eq_zero fun k _ ↦ by
-      rw [(chartFlux_eventuallyEq_zero g α hKc k fun h ↦ hz (himage h)).fderiv_eq]
+      rw [((Module.finBasis ℝ E).chartFlux_eventuallyEq_zero (g.chartVolumeDensity α) hKc k
+        fun h ↦ hz (himage h)).fderiv_eq]
       simp,
     integral_finsetSum _ fun k _ ↦ hint k]
   exact Finset.sum_eq_zero fun k _ ↦ integral_apply_eq_zero_of_hasFDerivAt_off_countable

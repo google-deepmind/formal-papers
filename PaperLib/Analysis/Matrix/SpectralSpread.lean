@@ -58,6 +58,11 @@ entry-sum bound, and `Fin 2` attainment and non-symmetric spread witnesses.
   `Matrix.sum_entries_offDiagOne_fin_two`, `Matrix.symmPart_skewOne_fin_two`,
   `Matrix.realSpectralSpread_symmPart_skewOne_fin_two`, `Matrix.spectrum_skewOne_fin_two`,
   `Matrix.realSpectralSpread_skewOne_fin_two`.
+
+## References
+
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,7 +389,7 @@ private lemma range_eigenvalues_eq_range_eigenvalues₀ {𝕜 : Type*} [RCLike �
   · rintro ⟨i, rfl⟩
     exact ⟨(Fintype.equivOfCardEq (Fintype.card_fin _)).symm i, rfl⟩
   · rintro ⟨k, rfl⟩
-    exact ⟨Fintype.equivOfCardEq (Fintype.card_fin _) k, hM.eigenvalues_apply_equivOfCardEq k⟩
+    exact ⟨Fintype.equivOfCardEq (Fintype.card_fin _) k, by simp [Matrix.IsHermitian.eigenvalues]⟩
 
 private lemma csSup_range_eigenvalues₀ {𝕜 : Type*} [RCLike 𝕜] [Nonempty n]
     {M : Matrix n n 𝕜} (hM : M.IsHermitian) :
@@ -456,7 +461,7 @@ private lemma maxEigenvalue_eq_eigenvalues₀ [Nonempty n] {A : Matrix n n ℝ} 
   · have hv0 : (⇑(hH.eigenvectorBasis i₀) : n → ℝ) ≠ 0 :=
       (WithLp.ofLp_eq_zero 2).ne.mpr (hH.eigenvectorBasis.orthonormal.ne_zero i₀)
     have hmem := (hA.eigenvalue_mem_Icc_of_mulVec_eq_smul hv0 (hH.mulVec_eigenvectorBasis i₀)).2
-    rwa [hH.eigenvalues_apply_equivOfCardEq ⟨0, Fintype.card_pos⟩] at hmem
+    simpa [i₀, Matrix.IsHermitian.eigenvalues] using hmem
 
 private lemma minEigenvalue_eq_eigenvalues₀ [Nonempty n] {A : Matrix n n ℝ} (hA : A.IsSymm) :
     hA.minEigenvalue =
@@ -470,7 +475,7 @@ private lemma minEigenvalue_eq_eigenvalues₀ [Nonempty n] {A : Matrix n n ℝ} 
   · have hv0 : (⇑(hH.eigenvectorBasis il) : n → ℝ) ≠ 0 :=
       (WithLp.ofLp_eq_zero 2).ne.mpr (hH.eigenvectorBasis.orthonormal.ne_zero il)
     have hmem := (hA.eigenvalue_mem_Icc_of_mulVec_eq_smul hv0 (hH.mulVec_eigenvectorBasis il)).1
-    rwa [hH.eigenvalues_apply_equivOfCardEq last] at hmem
+    simpa [il, Matrix.IsHermitian.eigenvalues] using hmem
   · obtain ⟨v, hv1, heig⟩ := hA.exists_unit_eigenvector_minEigenvalue
     have hv0 : v ≠ 0 := fun h0 ↦ by simp [h0] at hv1
     have hmem : hA.minEigenvalue ∈ spectrum ℝ A :=

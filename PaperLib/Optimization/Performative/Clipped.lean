@@ -66,6 +66,12 @@ descent, and time-varying contraction step-size recurrences:
   `Performative.sum_pow_mul_prod_one_sub_le`,
   `Performative.exists_sum_pow_mul_prod_violation_of_pow_ratio`,
   `Performative.exists_clipVec_strict_bias`, `Performative.exists_isTVSensitive_and_not`.
+
+## References
+
+* Qiang Li, Michal Yemini, Hoi-To Wai, *Clipped SGD Algorithms for Performative Prediction:
+  Tight Bounds for Clipping Bias and Remedies*, arXiv:2404.10995 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

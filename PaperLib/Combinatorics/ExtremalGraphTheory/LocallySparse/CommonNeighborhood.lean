@@ -29,6 +29,11 @@ finite vertex subsets of a simple graph `G : SimpleGraph V`:
 - `SimpleGraph.exists_bipartition_card_interedges_ge_half`
 - `SimpleGraph.exists_common_neighborhood_few_light_tuples`
 - `SimpleGraph.card_light_subset_lt`
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

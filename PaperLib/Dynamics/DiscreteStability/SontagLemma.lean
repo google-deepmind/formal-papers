@@ -57,6 +57,8 @@ discrete-time stability analysis under standard Lean axioms:
 * E. D. Sontag (1998), *Comments on integral variants of ISS*, Systems & Control Letters 34(1),
   93–100, Proposition 7.
 * H. K. Khalil (2002), *Nonlinear Systems*, 3rd ed., Prentice Hall, Section 4.4, Lemma 4.3.
+* Assalé Adjé, *$\mathcal{KL}$ and Lyapunov Approaches for Discrete-time Peak Computation
+  Problems*, arXiv:2509.24689 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

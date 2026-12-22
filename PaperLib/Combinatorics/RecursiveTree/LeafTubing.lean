@@ -32,6 +32,12 @@ Extends `PaperLib.Combinatorics.RecursiveTree.BinaryTubingGrafting` and
   `OrderedTree.sum_card_leafTubing_planeTreesOfSize_eq_doubleFactorial`,
   `OrderedTree.exists_isLeafTubing`, `OrderedTree.exists_isBinaryTubing_not_isLeafTubing`,
   `OrderedTree.exists_isIncreasingLabeling`, `OrderedTree.exists_not_isIncreasingLabeling`.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 open scoped Nat
@@ -159,7 +165,7 @@ noncomputable instance instFintypeLeafTubing (t : OrderedTree α) : Fintype t.Le
     {τ : t.BinaryTubing //
       ∀ A ∈ nonSingletonTubes τ.tubes, (t.lowerPart τ.tubes A).card = 1}
     { toFun := fun τ ↦
-        ⟨τ.1.tubes, (isLeafTubing_def t τ.1.tubes).mpr ⟨τ.1.isBinaryTubing, τ.2⟩⟩
+        ⟨τ.val.tubes, (isLeafTubing_def t τ.val.tubes).mpr ⟨τ.val.isBinaryTubing, τ.property⟩⟩
       invFun := fun τ ↦ ⟨τ.toBinaryTubing, fun _ hA ↦ by
         rw [LeafTubing.tubes_toBinaryTubing] at hA ⊢
         exact τ.isLeafTubing.lowerPart_card_eq_one hA⟩
@@ -346,8 +352,8 @@ noncomputable instance instFintypeIncreasingLabeling (t : OrderedTree α) :
     Fintype (IncreasingLabeling t) :=
   Fintype.ofInjective
     (fun (ℓ : IncreasingLabeling t) (v : t.vertexFinset) ↦
-      (⟨ℓ v.1, Finset.mem_coe.mp
-        (((isIncreasingLabeling_def t ℓ.toFun).mp ℓ.isIncreasingLabeling).1.mapsTo v.2)⟩ :
+      (⟨ℓ v.val, Finset.mem_coe.mp
+        (((isIncreasingLabeling_def t ℓ.toFun).mp ℓ.isIncreasingLabeling).1.mapsTo v.property)⟩ :
         Finset.Icc 1 t.nodeCount))
     fun _ _ h ↦ IncreasingLabeling.ext fun v hv ↦ congrArg Subtype.val (congrFun h ⟨v, hv⟩)
 
@@ -988,11 +994,11 @@ section PORTBijectionAndWitnesses
 
 private noncomputable def sigmaIncreasingLabelingEquivPORT (n : ℕ) :
     (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize (n + 1)}) ×
-      u.1.indexPreOrder.IncreasingLabeling ≃ PlaneOrientedRecursiveTree (n + 1) where
+      u.val.indexPreOrder.IncreasingLabeling ≃ PlaneOrientedRecursiveTree (n + 1) where
   toFun p :=
-    let u := p.1.1
+    let u := p.1.val
     let ℓ := p.2
-    have hu_nc : u.nodeCount = n + 1 := mem_planeTreesOfSize_iff.mp p.1.2
+    have hu_nc : u.nodeCount = n + 1 := mem_planeTreesOfSize_iff.mp p.1.property
     have hP0 :
         (u.indexPreOrder.map ℓ).IsPlaneOrientedRecursiveTree u.indexPreOrder.nodeCount :=
       (isIncreasingLabeling_iff_isPlaneOrientedRecursiveTree
@@ -1024,7 +1030,7 @@ private noncomputable def sigmaIncreasingLabelingEquivPORT (n : ℕ) :
           (∀ v ∈ u₂.indexPreOrder.vertexFinset, ℓ₁ v = ℓ₂ v) →
           (⟨⟨u₁, h₁⟩, ℓ₁⟩ :
             (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize (n + 1)}) ×
-              u.1.indexPreOrder.IncreasingLabeling) = ⟨⟨u₂, h₂⟩, ℓ₂⟩ := by
+              u.val.indexPreOrder.IncreasingLabeling) = ⟨⟨u₂, h₂⟩, ℓ₂⟩ := by
       intro u₁ u₂ h₁ h₂ hu_eq'
       subst hu_eq'
       intro ℓ₁ ℓ₂ hfun
@@ -1053,24 +1059,24 @@ for every `n : ℕ`, sending `(u, τ)` with `u ∈ planeTreesOfSize (n + 1)` and
 `u.indexPreOrder.map (u.indexPreOrder.labelingOfLeafTubing τ.tubes)`
 defines a canonical bijection onto `PlaneOrientedRecursiveTree (n + 1)`. -/
 noncomputable def sigmaLeafTubingEquivPORT (n : ℕ) :
-    (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize (n + 1)}) × u.1.indexPreOrder.LeafTubing ≃
-      PlaneOrientedRecursiveTree (n + 1) :=
+    (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize (n + 1)}) ×
+      u.val.indexPreOrder.LeafTubing ≃ PlaneOrientedRecursiveTree (n + 1) :=
   (Equiv.sigmaCongrRight fun u ↦
-    (increasingLabelingEquivLeafTubing u.1.isDistinctLabels_indexPreOrder).symm).trans
+    (increasingLabelingEquivLeafTubing u.val.isDistinctLabels_indexPreOrder).symm).trans
     (sigmaIncreasingLabelingEquivPORT n)
 
 @[simp, grind =]
 theorem sigmaLeafTubingEquivPORT_apply_val (n : ℕ)
     (p : (u : {u : OrderedTree Unit // u ∈ planeTreesOfSize (n + 1)}) ×
-      u.1.indexPreOrder.LeafTubing) :
+      u.val.indexPreOrder.LeafTubing) :
     (sigmaLeafTubingEquivPORT n p).val =
-      p.1.1.indexPreOrder.map (p.1.1.indexPreOrder.labelingOfLeafTubing p.2.tubes) := by
+      p.1.val.indexPreOrder.map (p.1.val.indexPreOrder.labelingOfLeafTubing p.2.tubes) := by
   dsimp only [sigmaLeafTubingEquivPORT, Equiv.trans_apply, Equiv.sigmaCongrRight_apply,
     sigmaIncreasingLabelingEquivPORT, Equiv.coe_fn_mk]
   rw [PlaneOrientedRecursiveTree.val_mk]
   refine map_congr fun v hv ↦ ?_
   exact increasingLabelingEquivLeafTubing_symm_apply_of_mem
-    p.1.1.isDistinctLabels_indexPreOrder p.2 (mem_vertexFinset_iff.mpr hv)
+    p.1.val.isDistinctLabels_indexPreOrder p.2 (mem_vertexFinset_iff.mpr hv)
 
 /-- Total number of leaf tubings across all unlabeled plane rooted trees on `n + 1` vertices
 equals `Fintype.card (PlaneOrientedRecursiveTree (n + 1))`. -/
@@ -1081,8 +1087,8 @@ theorem sum_card_leafTubing_planeTreesOfSize (n : ℕ) :
   exact (Finset.sum_coe_sort (planeTreesOfSize (n + 1))
     fun u ↦ Fintype.card u.indexPreOrder.LeafTubing).symm
 
-/-- **Double-factorial leaf-tubing enumeration (`\label{thm:leaf-tubing-heap-bijection}` part 2)**:
-for every `n : ℕ`, the total number of leaf tubings across all unlabeled plane rooted trees on
+/-- **Double-factorial leaf-tubing enumeration ( part 2)**:
+for every `n: ℕ`, the total number of leaf tubings across all unlabeled plane rooted trees on
 `n + 1` vertices equals `(2 * n - 1)‼`. -/
 theorem sum_card_leafTubing_planeTreesOfSize_eq_doubleFactorial (n : ℕ) :
     ∑ u ∈ planeTreesOfSize (n + 1), Fintype.card u.indexPreOrder.LeafTubing = (2 * n - 1)‼ := by

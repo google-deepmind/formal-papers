@@ -32,6 +32,9 @@ standard Lean axioms, and concrete two-state strict-contraction and sharpness wi
   Rational Mech. Anal. 52 (1973), 330–338.
 - J. M. Mooij and H. J. Kappen, *Sufficient conditions for convergence of the sum–product
   algorithm*, IEEE Trans. Inf. Theory 53 (2007), no. 12, 4422–4437.
+* Nouman Khan, Kangle Mu, Mehrdad Moharrami, Vijay Subramanian, *Backward and Forward Inference
+  in Interacting Independent-Cascade Processes: A Scalable and Convergent Message-Passing
+  Approach*, arXiv:2310.19138 (2023) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -379,7 +382,8 @@ theorem birkhoffPairRatio_eq_tanh_log_div_four {A C : Type*} {K : A → C → �
   set w := Real.log (K a c * K a' c' / (K a c' * K a' c)) / 4
   have hexp_sq : (Real.exp (2 * w)) ^ 2 = (m₁ / m₂) ^ 2 := by
     have hnum_pos := mul_pos (hK a c) (hK a' c'); have hden_pos := mul_pos (hK a c') (hK a' c)
-    rw [← Real.exp_nat_mul, show (2 : ℕ) * (2 * w) = Real.log (K a c * K a' c' / (K a c' * K a' c))
+    rw [← Real.exp_natCast_mul, show (2 : ℕ) * (2 * w) =
+        Real.log (K a c * K a' c' / (K a c' * K a' c))
         by simp only [w]; ring, Real.exp_log (div_pos hnum_pos hden_pos), div_pow,
       Real.sq_sqrt hnum_pos.le, Real.sq_sqrt (mul_pos (hK a' c) (hK a c')).le,
       mul_comm (K a c') (K a' c)]
@@ -805,10 +809,10 @@ private theorem hilbertProjectiveDist_multilinear_of_step_birkhoff
     {f : A → (∀ u, β u) → W → ℝ}
     (hf_nonneg : ∀ a z w, 0 ≤ f a z w) (hf_row : ∀ a, ∃ z w, 0 < f a z w)
     {M : U → ℝ}
-    (hstep_coeff : ∀ (u₀ : U) (wt : (∀ v : {v : U // v ≠ u₀}, β v.1) × W → ℝ),
+    (hstep_coeff : ∀ (u₀ : U) (wt : (∀ v : {v : U // v ≠ u₀}, β v.val) × W → ℝ),
       (∀ ω, 0 ≤ wt ω) →
       birkhoffCoeff (fun (a : A) (c : β u₀) ↦
-        ∑ ω : (∀ v : {v : U // v ≠ u₀}, β v.1) × W,
+        ∑ ω : (∀ v : {v : U // v ≠ u₀}, β v.val) × W,
           f a ((Equiv.piSplitAt u₀ β).symm (c, ω.1)) ω.2 * wt ω) ≤ M u₀)
     {X Y : ∀ u, β u → ℝ} (hX : ∀ u b, 0 < X u b) (hY : ∀ u b, 0 < Y u b) :
     hilbertProjectiveDist
@@ -834,12 +838,12 @@ private theorem hilbertProjectiveDist_multilinear_of_step_birkhoff
       (y := Φ Z) (fun a ↦ (multilinear_pos hf_nonneg hf_row hZ_pos a).ne')
     rw [Finset.sum_insert hu₀]
     refine hΦ_tri.trans (add_le_add ?_ ih)
-    let Ω := (∀ v : {v : U // v ≠ u₀}, β v.1) × W
+    let Ω := (∀ v : {v : U // v ≠ u₀}, β v.val) × W
     let g : A → β u₀ → Ω → ℝ :=
       fun a c ω ↦ f a ((Equiv.piSplitAt u₀ β).symm (c, ω.1)) ω.2
-    let wt : Ω → ℝ := fun ω ↦ ∏ v : {v : U // v ≠ u₀}, Z v.1 (ω.1 v)
+    let wt : Ω → ℝ := fun ω ↦ ∏ v : {v : U // v ≠ u₀}, Z v.val (ω.1 v)
     let K : A → β u₀ → ℝ := fun a c ↦ ∑ ω : Ω, g a c ω * wt ω
-    have hwt_pos : ∀ ω : Ω, 0 < wt ω := fun ω ↦ Finset.prod_pos fun v _ ↦ hZ_pos v.1 (ω.1 v)
+    have hwt_pos : ∀ ω : Ω, 0 < wt ω := fun ω ↦ Finset.prod_pos fun v _ ↦ hZ_pos v.val (ω.1 v)
     have hK_nn : ∀ a c, 0 ≤ K a c :=
       fun a c ↦ Finset.sum_nonneg fun ω _ ↦ mul_nonneg (hf_nonneg _ _ _) (hwt_pos ω).le
     have hK_row : ∀ a, ∃ c, 0 < K a c := fun a ↦ by
@@ -860,14 +864,15 @@ private theorem hilbertProjectiveDist_multilinear_of_step_birkhoff
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_
       set z := (Equiv.piSplitAt u₀ β).symm (c, r)
       have hz_u₀ : z u₀ = c := congrArg Prod.fst ((Equiv.piSplitAt u₀ β).apply_symm_apply (c, r))
-      have hz_ne : ∀ v : {v : U // v ≠ u₀}, z v.1 = r v := fun v ↦
+      have hz_ne : ∀ v : {v : U // v ≠ u₀}, z v.val = r v := fun v ↦
         congrFun (congrArg Prod.snd ((Equiv.piSplitAt u₀ β).apply_symm_apply (c, r))) v
-      have hprod_split : ∏ u : U, H u (z u) = H u₀ c * ∏ v : {v : U // v ≠ u₀}, Z v.1 (r v) := by
+      have hprod_split : ∏ u : U, H u (z u) = H u₀ c * ∏ v : {v : U // v ≠ u₀}, Z v.val (r v) := by
         rw [← Finset.mul_prod_erase Finset.univ (fun u ↦ H u (z u)) (Finset.mem_univ u₀), hz_u₀]
         congr 1
         refine Finset.prod_bij (fun u hu ↦ ⟨u, (Finset.mem_erase.mp hu).1⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun v _ ↦ ⟨v.1, Finset.mem_erase.mpr ⟨v.2, Finset.mem_univ v.1⟩, Subtype.ext rfl⟩)
+          (fun v _ ↦ ⟨v.val, Finset.mem_erase.mpr ⟨v.property, Finset.mem_univ v.val⟩, Subtype.ext
+              rfl⟩)
           fun u hu ↦ ?_
         have hne : u ≠ u₀ := (Finset.mem_erase.mp hu).1; rw [hHZ u hne, hz_ne ⟨u, hne⟩]
       rw [hprod_split]; ring

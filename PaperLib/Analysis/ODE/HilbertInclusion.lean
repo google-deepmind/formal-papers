@@ -27,15 +27,15 @@ Chapter 2, Section 2, Theorem 3, p. 98):
    open domain `Ω ⊆ ℝ × X` of a real Hilbert space `X`, the minimal-norm selection
    $q \mapsto \mathrm{proj}_{F(q)}(0)$ (realized via `Optimization.metricProj (F q) 0`) is locally
    relatively compact on `Ω` when every $p \in \Omega$ admits a neighborhood $U$ such that
-   $\overline{\{\mathrm{proj}_{F(q)}(0) : q \in U \cap \Omega\}}$ is compact in `X`. On
+   $\overline{\{\mathrm{proj}_{F(q)}(0): q \in U \cap \Omega\}}$ is compact in `X`. On
    finite-dimensional spaces (`[FiniteDimensional ℝ X]`), properness makes this condition
    automatic from local boundedness of minimal-norm selections, from
    `Dynamics.IsLocallyBoundedSetValuedOn F Ω`, or from upper semicontinuity with bounded values.
 2. **Aubin–Cellina Hilbert-space existence theorem** (`ODE.exists_local_sol_hilbert_inclusion`):
    for an open domain `Ω ⊆ ℝ × X` containing `(0, x₀)` and an upper semicontinuous set-valued map
-   `F : ℝ × X → Set X` on `Ω` with nonempty, closed, convex values satisfying
+   `F: ℝ × X → Set X` on `Ω` with nonempty, closed, convex values satisfying
    `ODE.IsLocallyCompactMinNormSelectionOn F Ω` (with no finite-dimensionality assumption on `X`),
-   there exist a horizon `T > 0`, a trajectory `x : ℝ → X`, and a Bochner velocity `v : ℝ → X`
+   there exist a horizon `T > 0`, a trajectory `x: ℝ → X`, and a Bochner velocity `v: ℝ → X`
    such that `x 0 = x₀`, `IntervalIntegrable v volume 0 T`, `(t, x t) ∈ Ω` and
    $x(t) = x_0 + \int_0^t v(s)\,ds$ for all $t \in [0, T]$, and `HasDerivAt x (v t) t` with
    `v t ∈ F (t, x t)` almost everywhere on `[0, T]`.
@@ -79,20 +79,26 @@ Chapter 2, Section 2, Theorem 3, p. 98):
 - Literature reference: J.-P. Aubin and A. Cellina, *Differential Inclusions: Set-Valued Maps and
   Viability Theory*, Grundlehren der mathematischen Wissenschaften, vol. 264, Springer-Verlag,
   1984 (reprinted 2012), Chapter 2, Section 2, Theorem 3, p. 98.
-- `\label{def:hilbert-di-loc-compact-proj}`: `ODE.IsLocallyCompactMinNormSelectionOn`,
+- `ODE.IsLocallyCompactMinNormSelectionOn`,
   `ODE.isLocallyCompactMinNormSelectionOn_def`, `ODE.isLocallyCompactMinNormSelectionOn_iff`,
   `ODE.IsLocallyCompactMinNormSelectionOn.mono`,
   `ODE.isLocallyCompactMinNormSelectionOn_of_locallyBounded_minNorm`,
   `ODE.isLocallyCompactMinNormSelectionOn_of_isLocallyBoundedSetValuedOn`,
   `ODE.isLocallyCompactMinNormSelectionOn_of_usc_isBounded`.
-- `\label{thm:hilbert-di-aubin-cellina}`: `ODE.exists_local_sol_hilbert_inclusion`,
+- `ODE.exists_local_sol_hilbert_inclusion`,
   `ODE.exists_local_sol_hilbert_inclusion_of_finiteDimensional`.
-- `\label{cor:hilbert-di-autonomous}`: `ODE.exists_local_sol_autonomous_hilbert_inclusion`.
-- `\label{prop:hilbert-di-witnesses}`:
+- `ODE.exists_local_sol_autonomous_hilbert_inclusion`.
+-
   `ODE.isLocallyCompactMinNormSelectionOn_singleton_snd_iff`,
   `ODE.exists_local_sol_hilbert_segment_inclusion`,
   `ODE.not_exists_local_sol_signorini_discontinuous`,
   `ODE.not_exists_local_sol_bivalued_nonconvex`.
+
+## References
+
+* Konstantin Sonntag, Sebastian Peitz, *Fast Multiobjective Gradient Methods with Nesterov
+  Acceleration via Inertial Gradient-like Systems*, arXiv:2207.12707 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,11 @@ measurable singletons.
   `one_sub_potentialWell_eq`.
 - `ProbabilityTheory.measureReal_wordCylinder_le_exp`,
   `ProbabilityTheory.exists_dirac_isProcessPsiMixing_wordCylinder_eq_one`.
+
+## References
+
+* Miguel Abadi, Vitor G. de Amorim, Sandro Gallo, *Potential well in Poincaré recurrence*,
+  arXiv:2101.12381 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

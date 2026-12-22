@@ -64,6 +64,11 @@ adapted subspaces of continuous real-valued functions over locally compact Hausd
   `MeasureTheory.constRealSubspace`, `MeasureTheory.constRealSubspace_def`,
   `MeasureTheory.mem_constRealSubspace_iff`,
   `MeasureTheory.not_isAdaptedSubspace_constRealSubspace`.
+
+## References
+
+* R. Ben Taher, K. Schmüdgen, E. H. Zerouali, *The Quaternionic Moment Problem*,
+  arXiv:2608.00188 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,65 +89,65 @@ variable {X : Type*} [TopologicalSpace X]
 /-- The pointed cone of pointwise nonnegative functions in a real linear subspace
 `E : Submodule ℝ C(X, ℝ)`. -/
 def adaptedPosCone (E : Submodule ℝ C(X, ℝ)) : PointedCone ℝ E where
-  carrier := {f : E | ∀ x : X, 0 ≤ f.1 x}
+  carrier := {f : E | ∀ x : X, 0 ≤ f.val x}
   add_mem' hf hg x := add_nonneg (hf x) (hg x)
   zero_mem' _ := le_rfl
-  smul_mem' c _ hf x := mul_nonneg c.2 (hf x)
+  smul_mem' c _ hf x := mul_nonneg c.val_nonneg (hf x)
 
 /-- Extensional characterization of `MeasureTheory.adaptedPosCone` via its carrier set. -/
 theorem adaptedPosCone_def (E : Submodule ℝ C(X, ℝ)) :
-    (adaptedPosCone E : Set E) = {f : E | ∀ x : X, 0 ≤ f.1 x} := by
+    (adaptedPosCone E : Set E) = {f : E | ∀ x : X, 0 ≤ f.val x} := by
   ext f
   rfl
 
 /-- Membership in `MeasureTheory.adaptedPosCone E` is pointwise nonnegativity. -/
 @[simp, grind =]
 theorem mem_adaptedPosCone_iff {E : Submodule ℝ C(X, ℝ)} {f : E} :
-    f ∈ adaptedPosCone E ↔ ∀ x : X, 0 ≤ f.1 x := Iff.rfl
+    f ∈ adaptedPosCone E ↔ ∀ x : X, 0 ≤ f.val x := Iff.rfl
 
 /-- A real linear subspace `E ≤ C(X, ℝ)` is *adapted* if it is spanned by its positive cone
 `E_+`, strictly positive at each point, and closed under dominance at infinity. -/
 structure IsAdaptedSubspace (E : Submodule ℝ C(X, ℝ)) : Prop where
   /-- Every `f ∈ E` is a difference of two elements in `adaptedPosCone E`. -/
-  diff_posCone : ∀ f ∈ E, ∃ f₁ ∈ adaptedPosCone E, ∃ f₂ ∈ adaptedPosCone E, f = f₁.1 - f₂.1
+  diff_posCone : ∀ f ∈ E, ∃ f₁ ∈ adaptedPosCone E, ∃ f₂ ∈ adaptedPosCone E, f = f₁.val - f₂.val
   /-- Every point `x : X` admits an `f ∈ adaptedPosCone E` strictly positive at `x`. -/
-  exists_pos_at : ∀ x : X, ∃ f ∈ adaptedPosCone E, 0 < f.1 x
+  exists_pos_at : ∀ x : X, ∃ f ∈ adaptedPosCone E, 0 < f.val x
   /-- Every `f ∈ adaptedPosCone E` is dominated outside compact sets by some `g ∈ adaptedPosCone E`.
-  -/
+-/
   exists_dominating : ∀ f ∈ adaptedPosCone E, ∃ g ∈ adaptedPosCone E,
-    ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.1 x ≤ ε * g.1 x
+    ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.val x ≤ ε * g.val x
 
 /-- Definitional characterization of `MeasureTheory.IsAdaptedSubspace`. -/
 theorem isAdaptedSubspace_def (E : Submodule ℝ C(X, ℝ)) :
     IsAdaptedSubspace E ↔
-      (∀ f ∈ E, ∃ f₁ ∈ adaptedPosCone E, ∃ f₂ ∈ adaptedPosCone E, f = f₁.1 - f₂.1) ∧
-      (∀ x : X, ∃ f ∈ adaptedPosCone E, 0 < f.1 x) ∧
+      (∀ f ∈ E, ∃ f₁ ∈ adaptedPosCone E, ∃ f₂ ∈ adaptedPosCone E, f = f₁.val - f₂.val) ∧
+      (∀ x : X, ∃ f ∈ adaptedPosCone E, 0 < f.val x) ∧
       (∀ f ∈ adaptedPosCone E, ∃ g ∈ adaptedPosCone E,
-        ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.1 x ≤ ε * g.1 x) :=
+        ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.val x ≤ ε * g.val x) :=
   ⟨fun h ↦ ⟨h.diff_posCone, h.exists_pos_at, h.exists_dominating⟩,
    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Equivalence characterizing `MeasureTheory.IsAdaptedSubspace`. -/
 theorem isAdaptedSubspace_iff {E : Submodule ℝ C(X, ℝ)} :
     IsAdaptedSubspace E ↔
-      (∀ f ∈ E, ∃ f₁ ∈ adaptedPosCone E, ∃ f₂ ∈ adaptedPosCone E, f = f₁.1 - f₂.1) ∧
-      (∀ x : X, ∃ f ∈ adaptedPosCone E, 0 < f.1 x) ∧
+      (∀ f ∈ E, ∃ f₁ ∈ adaptedPosCone E, ∃ f₂ ∈ adaptedPosCone E, f = f₁.val - f₂.val) ∧
+      (∀ x : X, ∃ f ∈ adaptedPosCone E, 0 < f.val x) ∧
       (∀ f ∈ adaptedPosCone E, ∃ g ∈ adaptedPosCone E,
-        ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.1 x ≤ ε * g.1 x) :=
+        ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.val x ≤ ε * g.val x) :=
   isAdaptedSubspace_def E
 
 /-- Adaptedness lifts to any larger subspace `E₂ ≥ E₁` that is also spanned by its positive cone
 and closed under domination at infinity. -/
 theorem IsAdaptedSubspace.mono {E₁ E₂ : Submodule ℝ C(X, ℝ)} (hE₁ : IsAdaptedSubspace E₁)
     (hle : E₁ ≤ E₂)
-    (hdiff : ∀ f ∈ E₂, ∃ f₁ ∈ adaptedPosCone E₂, ∃ f₂ ∈ adaptedPosCone E₂, f = f₁.1 - f₂.1)
+    (hdiff : ∀ f ∈ E₂, ∃ f₁ ∈ adaptedPosCone E₂, ∃ f₂ ∈ adaptedPosCone E₂, f = f₁.val - f₂.val)
     (hdom : ∀ f ∈ adaptedPosCone E₂, ∃ g ∈ adaptedPosCone E₂,
-      ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.1 x ≤ ε * g.1 x) :
+      ∀ ε : ℝ, 0 < ε → ∃ K : Set X, IsCompact K ∧ ∀ x ∉ K, f.val x ≤ ε * g.val x) :
     IsAdaptedSubspace E₂ where
   diff_posCone := hdiff
   exists_pos_at x := by
     obtain ⟨f, hf, hfx⟩ := hE₁.exists_pos_at x
-    exact ⟨⟨f.1, hle f.2⟩, hf, hfx⟩
+    exact ⟨⟨f.val, hle f.property⟩, hf, hfx⟩
   exists_dominating := hdom
 
 end AdaptedDefinitions
@@ -157,19 +162,19 @@ variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
 every `f : E` is `μ`-integrable and `L f = ∫ x, f.1 x ∂μ`. -/
 def IsAdaptedMomentFunctional (E : Submodule ℝ C(X, ℝ)) (L : E →ₗ[ℝ] ℝ)
     (μ : Measure X) : Prop :=
-  μ.Regular ∧ ∀ f : E, Integrable (fun x ↦ f.1 x) μ ∧ L f = ∫ x, f.1 x ∂μ
+  μ.Regular ∧ ∀ f : E, Integrable (fun x ↦ f.val x) μ ∧ L f = ∫ x, f.val x ∂μ
 
 /-- Definitional equality for `MeasureTheory.IsAdaptedMomentFunctional`. -/
 theorem isAdaptedMomentFunctional_def (E : Submodule ℝ C(X, ℝ)) (L : E →ₗ[ℝ] ℝ)
     (μ : Measure X) :
     IsAdaptedMomentFunctional E L μ ↔
-      μ.Regular ∧ ∀ f : E, Integrable (fun x ↦ f.1 x) μ ∧ L f = ∫ x, f.1 x ∂μ := Iff.rfl
+      μ.Regular ∧ ∀ f : E, Integrable (fun x ↦ f.val x) μ ∧ L f = ∫ x, f.val x ∂μ := Iff.rfl
 
 /-- Equivalence characterizing `MeasureTheory.IsAdaptedMomentFunctional`. -/
 theorem isAdaptedMomentFunctional_iff {E : Submodule ℝ C(X, ℝ)} {L : E →ₗ[ℝ] ℝ}
     {μ : Measure X} :
     IsAdaptedMomentFunctional E L μ ↔
-      μ.Regular ∧ ∀ f : E, Integrable (fun x ↦ f.1 x) μ ∧ L f = ∫ x, f.1 x ∂μ := Iff.rfl
+      μ.Regular ∧ ∀ f : E, Integrable (fun x ↦ f.val x) μ ∧ L f = ∫ x, f.val x ∂μ := Iff.rfl
 
 end MomentFunctional
 
@@ -180,7 +185,7 @@ section ChoquetProof
 variable {X : Type*} [TopologicalSpace X]
 
 private def adaptedHull (E : Submodule ℝ C(X, ℝ)) : Submodule ℝ C(X, ℝ) where
-  carrier := {φ : C(X, ℝ) | ∃ h ∈ adaptedPosCone E, ∀ x : X, |φ x| ≤ h.1 x}
+  carrier := {φ : C(X, ℝ) | ∃ h ∈ adaptedPosCone E, ∀ x : X, |φ x| ≤ h.val x}
   zero_mem' := ⟨0, fun _ ↦ le_rfl, fun _ ↦ by simp⟩
   add_mem' := by
     rintro φ ψ ⟨h₁, hh₁, hφ⟩ ⟨h₂, hh₂, hψ⟩
@@ -189,7 +194,7 @@ private def adaptedHull (E : Submodule ℝ C(X, ℝ)) : Submodule ℝ C(X, ℝ) 
   smul_mem' := by
     rintro c φ ⟨h, hh, hφ⟩
     refine ⟨|c| • h, fun x ↦ mul_nonneg (abs_nonneg c) (hh x), fun x ↦ ?_⟩
-    change |c * φ x| ≤ |c| * h.1 x
+    change |c * φ x| ≤ |c| * h.val x
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hφ x) (abs_nonneg c)
 
@@ -197,52 +202,52 @@ private lemma mem_adaptedHull_of_mem {E : Submodule ℝ C(X, ℝ)} (hE : IsAdapt
     {f : C(X, ℝ)} (hf : f ∈ E) : f ∈ adaptedHull E := by
   obtain ⟨f₁, hf₁, f₂, hf₂, hsub⟩ := hE.diff_posCone f hf
   refine ⟨f₁ + f₂, fun x ↦ add_nonneg (hf₁ x) (hf₂ x), fun x ↦ ?_⟩
-  have hx : f x = f₁.1 x - f₂.1 x := congrArg (fun g : C(X, ℝ) ↦ g x) hsub
+  have hx : f x = f₁.val x - f₂.val x := congrArg (fun g : C(X, ℝ) ↦ g x) hsub
   rw [hx]
-  exact (abs_sub (f₁.1 x) (f₂.1 x)).trans (by
+  exact (abs_sub (f₁.val x) (f₂.val x)).trans (by
     rw [abs_of_nonneg (hf₁ x), abs_of_nonneg (hf₂ x)]; rfl)
 
 private lemma mem_adaptedHull_of_compactSupport {E : Submodule ℝ C(X, ℝ)}
     (hE : IsAdaptedSubspace E) (φ : C_c(X, ℝ)) :
-    (φ : C(X, ℝ)) ∈ adaptedHull E := by
+    φ.toContinuousMap ∈ adaptedHull E := by
   let K : Set X := tsupport φ
   have hK : IsCompact K := φ.hasCompactSupport
   by_cases hne : K.Nonempty
   · choose f_pt hf_cone hf_pos using hE.exists_pos_at
-    let U : X → Set X := fun x ↦ {y : X | 0 < (f_pt x).1 y}
+    let U : X → Set X := fun x ↦ {y : X | 0 < (f_pt x).val y}
     have hU_open : ∀ x : X, IsOpen (U x) := fun x ↦
-      isOpen_lt continuous_const (f_pt x).1.continuous
+      isOpen_lt continuous_const (f_pt x).val.continuous
     have hK_cov : K ⊆ ⋃ x : X, U x := fun x _ ↦ mem_iUnion.mpr ⟨x, hf_pos x⟩
     obtain ⟨t, hKt⟩ := hK.elim_finite_subcover U hU_open hK_cov
     let H : E := ∑ x ∈ t, f_pt x
-    have hH_val : ∀ y : X, H.1 y = ∑ x ∈ t, (f_pt x).1 y := by
+    have hH_val : ∀ y : X, H.val y = ∑ x ∈ t, (f_pt x).val y := by
       intro y
       change (↑(∑ x ∈ t, f_pt x) : C(X, ℝ)) y = _
-      rw [Submodule.coe_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+      rw [Submodule.coe_sum, FunLike.coe_sum, Finset.sum_apply]
     have hH_cone : H ∈ adaptedPosCone E := fun y ↦ by
-      change 0 ≤ H.1 y
+      change 0 ≤ H.val y
       rw [hH_val y]
       exact Finset.sum_nonneg fun x _ ↦ hf_cone x y
-    have hH_pos : ∀ y ∈ K, 0 < H.1 y := by
+    have hH_pos : ∀ y ∈ K, 0 < H.val y := by
       intro y hy
       obtain ⟨x, hxt, hyU⟩ := mem_iUnion₂.mp (hKt hy)
       rw [hH_val y]
       exact Finset.sum_pos' (fun z _ ↦ hf_cone z y) ⟨x, hxt, hyU⟩
-    obtain ⟨y₀, hy₀K, hy₀_min⟩ := hK.exists_isMinOn hne H.1.continuous.continuousOn
-    have hδ_pos : 0 < H.1 y₀ := hH_pos y₀ hy₀K
+    obtain ⟨y₀, hy₀K, hy₀_min⟩ := hK.exists_isMinOn hne H.val.continuous.continuousOn
+    have hδ_pos : 0 < H.val y₀ := hH_pos y₀ hy₀K
     have hK_comp : CompactSpace K := isCompact_iff_compactSpace.mp hK
-    let φK : C(K, ℝ) := (φ : C(X, ℝ)).restrict K
-    let C : ℝ := ‖φK‖ / H.1 y₀
+    let φK : C(K, ℝ) := φ.toContinuousMap.restrict K
+    let C : ℝ := ‖φK‖ / H.val y₀
     refine ⟨C • H, (adaptedPosCone E).smul_mem (div_nonneg (norm_nonneg _) hδ_pos.le) hH_cone,
       fun y ↦ ?_⟩
-    change |φ y| ≤ C * H.1 y
+    change |φ y| ≤ C * H.val y
     by_cases hyK : y ∈ K
     · have hφy : |φ y| ≤ ‖φK‖ := by
         simpa [φK, Real.norm_eq_abs] using φK.norm_coe_le_norm ⟨y, hyK⟩
-      have hHy : H.1 y₀ ≤ H.1 y := hy₀_min hyK
+      have hHy : H.val y₀ ≤ H.val y := hy₀_min hyK
       calc |φ y| ≤ ‖φK‖ := hφy
-        _ = (‖φK‖ / H.1 y₀) * H.1 y₀ := (div_mul_cancel₀ _ hδ_pos.ne').symm
-        _ ≤ C * H.1 y := mul_le_mul_of_nonneg_left hHy (div_nonneg (norm_nonneg _) hδ_pos.le)
+        _ = (‖φK‖ / H.val y₀) * H.val y₀ := (div_mul_cancel₀ _ hδ_pos.ne').symm
+        _ ≤ C * H.val y := mul_le_mul_of_nonneg_left hHy (div_nonneg (norm_nonneg _) hδ_pos.le)
     · have hφ0 : φ y = 0 := image_eq_zero_of_notMem_tsupport hyK
       rw [hφ0, abs_zero]
       exact mul_nonneg (div_nonneg (norm_nonneg _) hδ_pos.le) (hH_cone y)
@@ -252,26 +257,26 @@ private lemma mem_adaptedHull_of_compactSupport {E : Submodule ℝ C(X, ℝ)}
     simp [image_eq_zero_of_notMem_tsupport hyK]
 
 private def adaptedHullCone (E : Submodule ℝ C(X, ℝ)) : PointedCone ℝ (adaptedHull E) where
-  carrier := {v : adaptedHull E | ∀ x : X, 0 ≤ v.1 x}
+  carrier := {v : adaptedHull E | ∀ x : X, 0 ≤ v.val x}
   add_mem' hv hw x := add_nonneg (hv x) (hw x)
   zero_mem' _ := le_rfl
-  smul_mem' c _ hv x := mul_nonneg c.2 (hv x)
+  smul_mem' c _ hv x := mul_nonneg c.val_nonneg (hv x)
 
 private def inclE (E : Submodule ℝ C(X, ℝ)) (hE : IsAdaptedSubspace E) :
     E →ₗ[ℝ] adaptedHull E where
-  toFun f := ⟨f.1, mem_adaptedHull_of_mem hE f.2⟩
+  toFun f := ⟨f.val, mem_adaptedHull_of_mem hE f.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 private def inclCc (E : Submodule ℝ C(X, ℝ)) (hE : IsAdaptedSubspace E) :
     C_c(X, ℝ) →ₗ[ℝ] adaptedHull E where
-  toFun φ := ⟨(φ : C(X, ℝ)), mem_adaptedHull_of_compactSupport hE φ⟩
+  toFun φ := ⟨φ.toContinuousMap, mem_adaptedHull_of_compactSupport hE φ⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 private lemma inclE_injective {E : Submodule ℝ C(X, ℝ)} (hE : IsAdaptedSubspace E) :
     Function.Injective (inclE E hE) := fun _ _ h ↦
-  Subtype.ext (congrArg (fun v : adaptedHull E ↦ v.1) h)
+  Subtype.ext (congrArg (fun v : adaptedHull E ↦ v.val) h)
 
 private lemma exists_positive_extension_adaptedHull {E : Submodule ℝ C(X, ℝ)}
     (hE : IsAdaptedSubspace E) (L : E →ₗ[ℝ] ℝ)
@@ -288,7 +293,7 @@ private lemma exists_positive_extension_adaptedHull {E : Submodule ℝ C(X, ℝ)
       0 ≤ Ldom x := by
     rintro ⟨v, ⟨f, hf_eq⟩⟩ hv
     have hf_cone : f ∈ adaptedPosCone E := fun z ↦ by
-      have hfz : f.1 z = v.1 z := congrArg (fun w : adaptedHull E ↦ w.1 z) hf_eq
+      have hfz : f.val z = v.val z := congrArg (fun w : adaptedHull E ↦ w.val z) hf_eq
       rw [hfz]
       exact hv z
     have he_eq : e.symm ⟨v, ⟨f, hf_eq⟩⟩ = f := by
@@ -304,8 +309,8 @@ private lemma exists_positive_extension_adaptedHull {E : Submodule ℝ C(X, ℝ)
       ∃ x : Ldom.domain, (x : adaptedHull E) + y ∈ adaptedHullCone E := by
     rintro ⟨φ, h, _, hφ⟩
     refine ⟨⟨ι h, LinearMap.mem_range_self ι h⟩, fun z ↦ ?_⟩
-    have hle : -h.1 z ≤ φ z := (abs_le.mp (hφ z)).1
-    change 0 ≤ h.1 z + φ z
+    have hle : -h.val z ≤ φ z := (abs_le.mp (hφ z)).1
+    change 0 ≤ h.val z + φ z
     linarith
   obtain ⟨Λ, hΛ_eq, hΛ_pos⟩ := riesz_extension (adaptedHullCone E) Ldom hLdom_nonneg hLdom_dense
   refine ⟨Λ, fun f ↦ ?_, hΛ_pos⟩
@@ -326,14 +331,14 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
     [MeasurableSpace X] [BorelSpace X] {E : Submodule ℝ C(X, ℝ)}
     (hE : IsAdaptedSubspace E) (Λ : adaptedHull E →ₗ[ℝ] ℝ)
     (hΛ : ∀ v ∈ adaptedHullCone E, 0 ≤ Λ v) (h : E) (hh : h ∈ adaptedPosCone E) :
-    ∫⁻ x, ENNReal.ofReal (h.1 x) ∂(RealRMK.rieszMeasure (restrictToCc hE Λ hΛ)) ≤
+    ∫⁻ x, ENNReal.ofReal (h.val x) ∂(RealRMK.rieszMeasure (restrictToCc hE Λ hΛ)) ≤
       ENNReal.ofReal (Λ (inclE E hE h)) := by
   let Λcc := restrictToCc hE Λ hΛ
   let μ := RealRMK.rieszMeasure Λcc
   have hμ_reg : μ.Regular := RealRMK.regular_rieszMeasure Λcc
-  let U : ℕ → ℕ → Set X := fun n k ↦ {x : X | ((k : ℝ) / n) < h.1 x}
+  let U : ℕ → ℕ → Set X := fun n k ↦ {x : X | ((k : ℝ) / n) < h.val x}
   have hU_open : ∀ n k : ℕ, IsOpen (U n k) := fun n k ↦
-    isOpen_lt continuous_const h.1.continuous
+    isOpen_lt continuous_const h.val.continuous
   let s : ℕ → X → ℝ := fun n x ↦
     ((1 : ℝ) / n) * ∑ k ∈ Finset.Icc 1 (n ^ 2), (U n k).indicator (fun _ ↦ (1 : ℝ)) x
   have hsn_lintegral : ∀ n : ℕ, 0 < n →
@@ -382,52 +387,53 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
         Measure.restrict_apply MeasurableSet.univ, univ_inter]
     rw [h_meas_sum]
     let S : Finset ℕ := Finset.Icc 1 (n ^ 2)
-    have hU_iSup : ∀ k : ℕ, μ (U n k) = ⨆ (K : {K : Set X // K ⊆ U n k ∧ IsCompact K}), μ K.1 := by
+    have hU_iSup : ∀ k : ℕ, μ (U n k) = ⨆ (K : {K : Set X // K ⊆ U n k ∧
+      IsCompact K}), μ K.val := by
       intro k
       rw [(hU_open n k).measure_eq_iSup_isCompact μ]
       refine le_antisymm ?_ ?_
       · refine iSup₂_le fun K hKU ↦ iSup_le fun hK ↦ ?_
-        exact le_iSup (fun K' : {K : Set X // K ⊆ U n k ∧ IsCompact K} ↦ μ K'.1) ⟨K, hKU, hK⟩
+        exact le_iSup (fun K' : {K : Set X // K ⊆ U n k ∧ IsCompact K} ↦ μ K'.val) ⟨K, hKU, hK⟩
       · exact iSup_le fun K' ↦
-          le_iSup_of_le K'.1 (le_iSup_of_le K'.2.1 (le_iSup_of_le K'.2.2 le_rfl))
+          le_iSup_of_le K'.val (le_iSup_of_le K'.property.1 (le_iSup_of_le K'.property.2 le_rfl))
     have h_ne_pt : ∀ k : ℕ, Nonempty {K : Set X // K ⊆ U n k ∧ IsCompact K} := fun _ ↦
       ⟨⟨∅, empty_subset _, isCompact_empty⟩⟩
-    have h_ne_fun : Nonempty (∀ k : S, {K : Set X // K ⊆ U n k.1 ∧ IsCompact K}) :=
+    have h_ne_fun : Nonempty (∀ k : S, {K : Set X // K ⊆ U n k.val ∧ IsCompact K}) :=
       ⟨fun _ ↦ ⟨∅, empty_subset _, isCompact_empty⟩⟩
     have h_sum_iSup :
         ∑ k ∈ S, μ (U n k) ≤
-          ⨆ (K : ∀ k : S, {K : Set X // K ⊆ U n k.1 ∧ IsCompact K}),
-            ∑ k : S, μ (K k).1 := by
+          ⨆ (K : ∀ k : S, {K : Set X // K ⊆ U n k.val ∧ IsCompact K}),
+            ∑ k : S, μ (K k).val := by
       have h_sub : ∀ T : Finset S,
-          ∑ k ∈ T, μ (U n k.1) ≤
-            ⨆ (K : ∀ k : S, {K : Set X // K ⊆ U n k.1 ∧ IsCompact K}),
-              ∑ k ∈ T, μ (K k).1 := by
+          ∑ k ∈ T, μ (U n k.val) ≤
+            ⨆ (K : ∀ k : S, {K : Set X // K ⊆ U n k.val ∧ IsCompact K}),
+              ∑ k ∈ T, μ (K k).val := by
         intro T
         induction T using Finset.induction with
         | empty => simp
         | insert a T ha ih =>
           rw [Finset.sum_insert ha]
-          have h_add_le : μ (U n a.1) + ∑ k ∈ T, μ (U n k.1) ≤
-              (⨆ (Ka : {K : Set X // K ⊆ U n a.1 ∧ IsCompact K}), μ Ka.1) +
-                ⨆ (K : ∀ k : S, {K : Set X // K ⊆ U n k.1 ∧ IsCompact K}),
-                  ∑ k ∈ T, μ (K k).1 :=
-            add_le_add (le_of_eq (hU_iSup a.1)) ih
-          have := h_ne_pt a.1
+          have h_add_le : μ (U n a.val) + ∑ k ∈ T, μ (U n k.val) ≤
+              (⨆ (Ka : {K : Set X // K ⊆ U n a.val ∧ IsCompact K}), μ Ka.val) +
+                ⨆ (K : ∀ k : S, {K : Set X // K ⊆ U n k.val ∧ IsCompact K}),
+                  ∑ k ∈ T, μ (K k).val :=
+            add_le_add (le_of_eq (hU_iSup a.val)) ih
+          have := h_ne_pt a.val
           have := h_ne_fun
           refine h_add_le.trans (ENNReal.iSup_add_iSup_le fun Ka K ↦ ?_)
           classical
-          let K' : ∀ k : S, {K : Set X // K ⊆ U n k.1 ∧ IsCompact K} :=
+          let K' : ∀ k : S, {K : Set X // K ⊆ U n k.val ∧ IsCompact K} :=
             fun k ↦ if hka : k = a then hka ▸ Ka else K k
           refine le_iSup_of_le K' (le_of_eq ?_)
           rw [Finset.sum_insert ha]
-          have hKa' : (K' a).1 = Ka.1 := by simp [K']
-          have hKT' : ∑ k ∈ T, μ (K' k).1 = ∑ k ∈ T, μ (K k).1 := by
+          have hKa' : (K' a).val = Ka.val := by simp [K']
+          have hKT' : ∑ k ∈ T, μ (K' k).val = ∑ k ∈ T, μ (K k).val := by
             refine Finset.sum_congr rfl fun k hk ↦ ?_
             have hne : k ≠ a := fun hka ↦ ha (hka ▸ hk)
             simp [K', hne]
           rw [hKa', hKT']
       have h_eq_attach :
-          ∑ k ∈ S, μ (U n k) = ∑ k ∈ (Finset.univ : Finset S), μ (U n k.1) := by
+          ∑ k ∈ S, μ (U n k) = ∑ k ∈ (Finset.univ : Finset S), μ (U n k.val) := by
         symm
         exact Finset.sum_coe_sort S (fun k ↦ μ (U n k))
       rw [h_eq_attach]
@@ -436,46 +442,46 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
     rw [ENNReal.mul_iSup]
     refine iSup_le fun K ↦ ?_
     have hφ_exists : ∀ k : S,
-        ∃ φ : C_c(X, ℝ), Set.EqOn φ 1 (K k).1 ∧ tsupport φ ⊆ U n k.1 ∧
+        ∃ φ : C_c(X, ℝ), Set.EqOn φ 1 (K k).val ∧ tsupport φ ⊆ U n k.val ∧
           ∀ x, φ x ∈ Icc (0 : ℝ) 1 := by
       intro k
       obtain ⟨φ, hφ_one, hφ_c, hφ_U, hφ_01⟩ :=
         exists_continuousMap_one_of_isCompact_subset_isOpen
-          (K k).2.2 (hU_open n k.1) (K k).2.1
+          (K k).property.2 (hU_open n k.val) (K k).property.1
       exact ⟨⟨φ, hasCompactSupport_def.mpr hφ_c⟩, hφ_one, hφ_U, hφ_01⟩
     choose φ hφ_one hφ_U hφ_01 using hφ_exists
     let Φ : C_c(X, ℝ) := ((1 : ℝ) / n) • ∑ k : S, φ k
-    have hΦ_le_h : ∀ x : X, Φ x ≤ h.1 x := by
+    have hΦ_le_h : ∀ x : X, Φ x ≤ h.val x := by
       intro x
-      let T : Finset S := Finset.univ.filter fun k : S ↦ x ∈ U n k.1
+      let T : Finset S := Finset.univ.filter fun k : S ↦ x ∈ U n k.val
       have h_sum_le : ∑ k : S, φ k x ≤ (T.card : ℝ) := by
         calc ∑ k : S, φ k x
             = ∑ k ∈ T, φ k x := by
-              rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : S ↦ x ∈ U n k.1)]
-              have hzero : ∑ k ∈ Finset.univ.filter (fun k : S ↦ x ∉ U n k.1), φ k x = 0 := by
+              rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : S ↦ x ∈ U n k.val)]
+              have hzero : ∑ k ∈ Finset.univ.filter (fun k : S ↦ x ∉ U n k.val), φ k x = 0 := by
                 refine Finset.sum_eq_zero fun k hk ↦ ?_
-                have hx_not : x ∉ U n k.1 := (Finset.mem_filter.mp hk).2
+                have hx_not : x ∉ U n k.val := (Finset.mem_filter.mp hk).2
                 exact image_eq_zero_of_notMem_tsupport fun hsupp ↦ hx_not (hφ_U k hsupp)
               rw [hzero, add_zero]
           _ ≤ ∑ _k ∈ T, (1 : ℝ) := Finset.sum_le_sum fun k _ ↦ (hφ_01 k x).2
           _ = (T.card : ℝ) := by simp
-      have hcard_le : (T.card : ℝ) / n ≤ h.1 x := by
+      have hcard_le : (T.card : ℝ) / n ≤ h.val x := by
         by_cases hT : T.Nonempty
-        · obtain ⟨kmax, hkmaxT, hkmax_le⟩ := T.exists_max_image (fun k : S ↦ k.1) hT
-          have hkmax_U : (kmax.1 : ℝ) / n < h.1 x := (Finset.mem_filter.mp hkmaxT).2
-          have hT_sub : T.image Subtype.val ⊆ Finset.Icc 1 kmax.1 := by
+        · obtain ⟨kmax, hkmaxT, hkmax_le⟩ := T.exists_max_image (fun k : S ↦ k.val) hT
+          have hkmax_U : (kmax.val : ℝ) / n < h.val x := (Finset.mem_filter.mp hkmaxT).2
+          have hT_sub : T.image Subtype.val ⊆ Finset.Icc 1 kmax.val := by
             intro j hj
             obtain ⟨k, hkT, rfl⟩ := Finset.mem_image.mp hj
-            exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp k.2).1, hkmax_le k hkT⟩
-          have hcard_nat : T.card ≤ kmax.1 := by
+            exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp k.property).1, hkmax_le k hkT⟩
+          have hcard_nat : T.card ≤ kmax.val := by
             calc T.card = (T.image Subtype.val).card :=
                   (Finset.card_image_of_injective T Subtype.val_injective).symm
-              _ ≤ (Finset.Icc 1 kmax.1).card := Finset.card_le_card hT_sub
-              _ = kmax.1 := by simp
-          have hcard_real : (T.card : ℝ) ≤ (kmax.1 : ℝ) := Nat.cast_le.mpr hcard_nat
-          calc (T.card : ℝ) / n ≤ (kmax.1 : ℝ) / n :=
+              _ ≤ (Finset.Icc 1 kmax.val).card := Finset.card_le_card hT_sub
+              _ = kmax.val := by simp
+          have hcard_real : (T.card : ℝ) ≤ (kmax.val : ℝ) := Nat.cast_le.mpr hcard_nat
+          calc (T.card : ℝ) / n ≤ (kmax.val : ℝ) / n :=
                 div_le_div_of_nonneg_right hcard_real hn_pos.le
-            _ ≤ h.1 x := hkmax_U.le
+            _ ≤ h.val x := hkmax_U.le
         · rw [Finset.not_nonempty_iff_eq_empty] at hT
           simp [hT, hh x]
       calc Φ x = (1 / (n : ℝ)) * ∑ k : S, φ k x := by
@@ -484,22 +490,22 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
         _ ≤ (1 / (n : ℝ)) * (T.card : ℝ) :=
             mul_le_mul_of_nonneg_left h_sum_le (by positivity)
         _ = (T.card : ℝ) / n := by ring
-        _ ≤ h.1 x := hcard_le
+        _ ≤ h.val x := hcard_le
     have hΦ_le_Λ : Λ (inclCc E hE Φ) ≤ Λ (inclE E hE h) := by
       have hdiff : inclE E hE h - inclCc E hE Φ ∈ adaptedHullCone E := fun x ↦ by
-        change 0 ≤ h.1 x - Φ x
+        change 0 ≤ h.val x - Φ x
         exact sub_nonneg.mpr (hΦ_le_h x)
       have hnn := hΛ _ hdiff
       rwa [map_sub, sub_nonneg] at hnn
-    have hK_le_φ : ∀ k : S, μ (K k).1 ≤ ENNReal.ofReal (Λcc (φ k)) := fun k ↦
-      RealRMK.rieszMeasure_le_of_eq_one Λcc (fun x ↦ (hφ_01 k x).1) (K k).2.2 (hφ_one k)
+    have hK_le_φ : ∀ k : S, μ (K k).val ≤ ENNReal.ofReal (Λcc (φ k)) := fun k ↦
+      RealRMK.rieszMeasure_le_of_eq_one Λcc (fun x ↦ (hφ_01 k x).1) (K k).property.2 (hφ_one k)
     have hsum_le_Φ :
-        ENNReal.ofReal (1 / (n : ℝ)) * ∑ k : S, μ (K k).1 ≤ ENNReal.ofReal (Λcc Φ) := by
+        ENNReal.ofReal (1 / (n : ℝ)) * ∑ k : S, μ (K k).val ≤ ENNReal.ofReal (Λcc Φ) := by
       have h_sum_ofReal : ∑ k : S, ENNReal.ofReal (Λcc (φ k)) =
           ENNReal.ofReal (∑ k : S, Λcc (φ k)) := by
         symm
         exact ENNReal.ofReal_sum_of_nonneg fun k _ ↦ Λcc.map_nonneg fun x ↦ (hφ_01 k x).1
-      calc ENNReal.ofReal (1 / (n : ℝ)) * ∑ k : S, μ (K k).1
+      calc ENNReal.ofReal (1 / (n : ℝ)) * ∑ k : S, μ (K k).val
           ≤ ENNReal.ofReal (1 / (n : ℝ)) * ∑ k : S, ENNReal.ofReal (Λcc (φ k)) := by
             gcongr
             exact hK_le_φ _
@@ -510,27 +516,27 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
             simp [Φ, map_smul, map_sum]
     exact hsum_le_Φ.trans (ENNReal.ofReal_le_ofReal hΦ_le_Λ)
   have h_pt_liminf : ∀ x : X,
-      ENNReal.ofReal (h.1 x) ≤ liminf (fun n : ℕ ↦ ENNReal.ofReal (s n x)) atTop := by
+      ENNReal.ofReal (h.val x) ≤ liminf (fun n : ℕ ↦ ENNReal.ofReal (s n x)) atTop := by
     intro x
-    have hs_tendsto : Tendsto (fun n : ℕ ↦ s n x) atTop (𝓝 (h.1 x)) := by
-      have h_ev : ∀ᶠ n : ℕ in atTop, h.1 x - 1 / (n : ℝ) ≤ s n x ∧ s n x ≤ h.1 x := by
-        obtain ⟨N, hN⟩ := exists_nat_gt (h.1 x)
+    have hs_tendsto : Tendsto (fun n : ℕ ↦ s n x) atTop (𝓝 (h.val x)) := by
+      have h_ev : ∀ᶠ n : ℕ in atTop, h.val x - 1 / (n : ℝ) ≤ s n x ∧ s n x ≤ h.val x := by
+        obtain ⟨N, hN⟩ := exists_nat_gt (h.val x)
         refine eventually_atTop.mpr ⟨max N 1, fun n hn ↦ ?_⟩
         have hn1 : 1 ≤ n := (le_max_right N 1).trans hn
         have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn1
-        have hN_le : h.1 x < n := lt_of_lt_of_le hN (Nat.cast_le.mpr ((le_max_left N 1).trans hn))
-        let m : ℕ := Nat.floor ((n : ℝ) * h.1 x)
-        have hm_le : (m : ℝ) ≤ (n : ℝ) * h.1 x := Nat.floor_le (mul_nonneg hn_pos.le (hh x))
-        have h_lt_m1 : (n : ℝ) * h.1 x < (m : ℝ) + 1 := Nat.lt_floor_add_one _
+        have hN_le : h.val x < n := lt_of_lt_of_le hN (Nat.cast_le.mpr ((le_max_left N 1).trans hn))
+        let m : ℕ := Nat.floor ((n : ℝ) * h.val x)
+        have hm_le : (m : ℝ) ≤ (n : ℝ) * h.val x := Nat.floor_le (mul_nonneg hn_pos.le (hh x))
+        have h_lt_m1 : (n : ℝ) * h.val x < (m : ℝ) + 1 := Nat.lt_floor_add_one _
         have hm_le_sq : m ≤ n ^ 2 := by
           have hm_real : (m : ℝ) ≤ (n ^ 2 : ℝ) := by
-            calc (m : ℝ) ≤ (n : ℝ) * h.1 x := hm_le
+            calc (m : ℝ) ≤ (n : ℝ) * h.val x := hm_le
               _ ≤ (n : ℝ) * (n : ℝ) := mul_le_mul_of_nonneg_left hN_le.le hn_pos.le
               _ = (n ^ 2 : ℝ) := by ring
           exact_mod_cast hm_real
         have h_filter_eq :
-            (Finset.Icc (1 : ℕ) (n ^ 2)).filter (fun k : ℕ ↦ (k : ℝ) / n < h.1 x) =
-              if ((m : ℝ) / n < h.1 x) then Finset.Icc 1 m else Finset.Icc 1 (m - 1) := by
+            (Finset.Icc (1 : ℕ) (n ^ 2)).filter (fun k : ℕ ↦ (k : ℝ) / n < h.val x) =
+              if ((m : ℝ) / n < h.val x) then Finset.Icc 1 m else Finset.Icc 1 (m - 1) := by
           split_ifs with hm_lt
           · ext k
             simp only [Finset.mem_filter, Finset.mem_Icc]
@@ -538,8 +544,8 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
             · by_contra! hgt
               have hk_ge : m + 1 ≤ k := hgt
               have h_real : (m : ℝ) + 1 ≤ k := by exact_mod_cast hk_ge
-              have h_mul : (n : ℝ) * h.1 x < k := h_lt_m1.trans_le h_real
-              have h_div : h.1 x < (k : ℝ) / n := (lt_div_iff₀' hn_pos).mpr h_mul
+              have h_mul : (n : ℝ) * h.val x < k := h_lt_m1.trans_le h_real
+              have h_div : h.val x < (k : ℝ) / n := (lt_div_iff₀' hn_pos).mpr h_mul
               exact not_lt.mpr h_div.le hkx
             · have : (k : ℝ) ≤ m := Nat.cast_le.mpr hkm
               exact (div_le_div_of_nonneg_right this hn_pos.le).trans_lt hm_lt
@@ -550,7 +556,7 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
                 by_contra! hmk
                 have hmk' : (m : ℝ) ≤ k := Nat.cast_le.mpr hmk
                 have : (m : ℝ) / n ≤ (k : ℝ) / n := div_le_div_of_nonneg_right hmk' hn_pos.le
-                have hle_m : h.1 x ≤ (m : ℝ) / n := not_lt.mp hm_lt
+                have hle_m : h.val x ≤ (m : ℝ) / n := not_lt.mp hm_lt
                 exact not_le_of_gt hkx (hle_m.trans this)
               exact Nat.le_sub_one_of_lt hk_lt_m
             · exact hkm.trans ((Nat.sub_le m 1).trans hm_le_sq)
@@ -561,53 +567,53 @@ private lemma lintegral_ofReal_le_of_adaptedPosCone [T2Space X] [LocallyCompactS
                 omega
               have hk_lt_m : k < m := Nat.lt_of_le_pred hm_pos hkm
               have hk_real : (k : ℝ) + 1 ≤ m := by exact_mod_cast hk_lt_m
-              have hm_div_le : (m : ℝ) / n ≤ h.1 x := (div_le_iff₀' hn_pos).mpr hm_le
+              have hm_div_le : (m : ℝ) / n ≤ h.val x := (div_le_iff₀' hn_pos).mpr hm_le
               calc (k : ℝ) / n < ((k : ℝ) + 1) / n := div_lt_div_of_pos_right (by linarith) hn_pos
                 _ ≤ (m : ℝ) / n := div_le_div_of_nonneg_right hk_real hn_pos.le
-                _ ≤ h.1 x := hm_div_le
+                _ ≤ h.val x := hm_div_le
         have hs_val : s n x =
-            ((Finset.Icc (1 : ℕ) (n ^ 2)).filter (fun k : ℕ ↦ (k : ℝ) / n < h.1 x)).card /
+            ((Finset.Icc (1 : ℕ) (n ^ 2)).filter (fun k : ℕ ↦ (k : ℝ) / n < h.val x)).card /
               (n : ℝ) := by
           simp only [s, U]
           rw [one_div, inv_mul_eq_div, Finset.card_filter]
           congr 1
           push_cast
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          by_cases hk : (k : ℝ) / n < h.1 x <;> simp [hk]
+          by_cases hk : (k : ℝ) / n < h.val x <;> simp [hk]
         rw [hs_val, h_filter_eq]
         split_ifs with hm_lt
         · simp only [Nat.card_Icc, Nat.add_one_sub_one]
-          have h1 : h.1 x - 1 / (n : ℝ) ≤ (m : ℝ) / n := by
+          have h1 : h.val x - 1 / (n : ℝ) ≤ (m : ℝ) / n := by
             rw [sub_le_iff_le_add, ← add_div]
             exact (le_div_iff₀' hn_pos).mpr (by linarith)
-          have h2 : (m : ℝ) / n ≤ h.1 x := (div_le_iff₀' hn_pos).mpr hm_le
+          have h2 : (m : ℝ) / n ≤ h.val x := (div_le_iff₀' hn_pos).mpr hm_le
           exact ⟨h1, h2⟩
         · simp only [Nat.card_Icc, Nat.add_one_sub_one]
-          have hmeq : (m : ℝ) / n = h.1 x :=
+          have hmeq : (m : ℝ) / n = h.val x :=
             le_antisymm ((div_le_iff₀' hn_pos).mpr hm_le) (not_lt.mp hm_lt)
-          have h1 : h.1 x - 1 / (n : ℝ) ≤ ((m - 1 : ℕ) : ℝ) / n := by
+          have h1 : h.val x - 1 / (n : ℝ) ≤ ((m - 1 : ℕ) : ℝ) / n := by
             by_cases hm0 : m = 0
-            · have hh0 : h.1 x = 0 := by simpa [hm0] using hmeq.symm
+            · have hh0 : h.val x = 0 := by simpa [hm0] using hmeq.symm
               rw [hm0, Nat.zero_sub, Nat.cast_zero, zero_div, hh0, zero_sub]
               exact neg_nonpos.mpr (div_nonneg zero_le_one hn_pos.le)
             · have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm0
               rw [Nat.cast_sub hm1, Nat.cast_one, ← hmeq]
               linarith [show ((m : ℝ) - 1) / n = (m : ℝ) / n - 1 / n by ring]
-          have h2 : ((m - 1 : ℕ) : ℝ) / n ≤ h.1 x := by
+          have h2 : ((m - 1 : ℕ) : ℝ) / n ≤ h.val x := by
             have : ((m - 1 : ℕ) : ℝ) ≤ m := Nat.cast_le.mpr (Nat.sub_le m 1)
             exact (div_le_div_of_nonneg_right this hn_pos.le).trans hmeq.le
           exact ⟨h1, h2⟩
-      have h_low : Tendsto (fun n : ℕ ↦ h.1 x - 1 / (n : ℝ)) atTop (𝓝 (h.1 x)) := by
+      have h_low : Tendsto (fun n : ℕ ↦ h.val x - 1 / (n : ℝ)) atTop (𝓝 (h.val x)) := by
         simpa only [sub_zero] using
-          (tendsto_const_nhds (x := h.1 x)).sub tendsto_one_div_atTop_nhds_zero_nat
+          (tendsto_const_nhds (x := h.val x)).sub tendsto_one_div_atTop_nhds_zero_nat
       exact tendsto_of_tendsto_of_tendsto_of_le_of_le' h_low tendsto_const_nhds
         (h_ev.mono fun _ hn ↦ hn.1) (h_ev.mono fun _ hn ↦ hn.2)
     have h_en_tendsto :
-        Tendsto (fun n : ℕ ↦ ENNReal.ofReal (s n x)) atTop (𝓝 (ENNReal.ofReal (h.1 x))) :=
+        Tendsto (fun n : ℕ ↦ ENNReal.ofReal (s n x)) atTop (𝓝 (ENNReal.ofReal (h.val x))) :=
       ENNReal.tendsto_ofReal hs_tendsto
     exact h_en_tendsto.liminf_eq.ge
   have h_fatou :
-      ∫⁻ x, ENNReal.ofReal (h.1 x) ∂μ ≤
+      ∫⁻ x, ENNReal.ofReal (h.val x) ∂μ ≤
         liminf (fun n : ℕ ↦ ∫⁻ x, ENNReal.ofReal (s n x) ∂μ) atTop :=
     (lintegral_mono h_pt_liminf).trans (lintegral_liminf_le fun n ↦ by
       have hs_meas : Measurable (s n) := by
@@ -622,27 +628,27 @@ private lemma integrable_and_integral_eq_of_adaptedPosCone [T2Space X] [LocallyC
     [MeasurableSpace X] [BorelSpace X] {E : Submodule ℝ C(X, ℝ)}
     (hE : IsAdaptedSubspace E) (Λ : adaptedHull E →ₗ[ℝ] ℝ)
     (hΛ : ∀ v ∈ adaptedHullCone E, 0 ≤ Λ v) (f : E) (hf : f ∈ adaptedPosCone E) :
-    Integrable (fun x ↦ f.1 x) (RealRMK.rieszMeasure (restrictToCc hE Λ hΛ)) ∧
-      Λ (inclE E hE f) = ∫ x, f.1 x ∂(RealRMK.rieszMeasure (restrictToCc hE Λ hΛ)) := by
+    Integrable (fun x ↦ f.val x) (RealRMK.rieszMeasure (restrictToCc hE Λ hΛ)) ∧
+      Λ (inclE E hE f) = ∫ x, f.val x ∂(RealRMK.rieszMeasure (restrictToCc hE Λ hΛ)) := by
   let Λcc := restrictToCc hE Λ hΛ
   let μ := RealRMK.rieszMeasure Λcc
   have h_le_of_pos : ∀ h ∈ adaptedPosCone E,
-      Integrable (fun x ↦ h.1 x) μ ∧ ∫ x, h.1 x ∂μ ≤ Λ (inclE E hE h) := by
+      Integrable (fun x ↦ h.val x) μ ∧ ∫ x, h.val x ∂μ ≤ Λ (inclE E hE h) := by
     intro h hh
     have hlin := lintegral_ofReal_le_of_adaptedPosCone hE Λ hΛ h hh
-    have hlt_top : ∫⁻ x, ENNReal.ofReal (h.1 x) ∂μ < ⊤ := hlin.trans_lt ENNReal.ofReal_lt_top
-    have haesm : AEStronglyMeasurable (fun x ↦ h.1 x) μ :=
-      (ContinuousMap.continuous h.1).measurable.aestronglyMeasurable
-    have hfin : HasFiniteIntegral (fun x ↦ h.1 x) μ := by
+    have hlt_top : ∫⁻ x, ENNReal.ofReal (h.val x) ∂μ < ⊤ := hlin.trans_lt ENNReal.ofReal_lt_top
+    have haesm : AEStronglyMeasurable (fun x ↦ h.val x) μ :=
+      (ContinuousMap.continuous h.val).measurable.aestronglyMeasurable
+    have hfin : HasFiniteIntegral (fun x ↦ h.val x) μ := by
       rw [hasFiniteIntegral_iff_eNorm]
-      have h_eq : ∫⁻ x, ‖h.1 x‖ₑ ∂μ = ∫⁻ x, ENNReal.ofReal (h.1 x) ∂μ :=
+      have h_eq : ∫⁻ x, ‖h.val x‖ₑ ∂μ = ∫⁻ x, ENNReal.ofReal (h.val x) ∂μ :=
         lintegral_eNorm_of_nonneg (fun x ↦ hh x)
       rwa [h_eq]
-    have hint : Integrable (fun x ↦ h.1 x) μ := ⟨haesm, hfin⟩
+    have hint : Integrable (fun x ↦ h.val x) μ := ⟨haesm, hfin⟩
     refine ⟨hint, ?_⟩
     rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun x ↦ hh x) haesm]
     have hΛnn : 0 ≤ Λ (inclE E hE h) := hΛ (inclE E hE h) (fun x ↦ hh x)
-    calc (∫⁻ x, ENNReal.ofReal (h.1 x) ∂μ).toReal
+    calc (∫⁻ x, ENNReal.ofReal (h.val x) ∂μ).toReal
         ≤ (ENNReal.ofReal (Λ (inclE E hE h))).toReal :=
           ENNReal.toReal_mono ENNReal.ofReal_ne_top hlin
       _ = Λ (inclE E hE h) := ENNReal.toReal_ofReal hΛnn
@@ -650,7 +656,7 @@ private lemma integrable_and_integral_eq_of_adaptedPosCone [T2Space X] [LocallyC
   obtain ⟨g, hg, hdom⟩ := hE.exists_dominating f hf
   obtain ⟨hint_g, _⟩ := h_le_of_pos g hg
   have hΛg_nn : 0 ≤ Λ (inclE E hE g) := hΛ (inclE E hE g) (fun x ↦ hg x)
-  have h_ge : Λ (inclE E hE f) ≤ ∫ x, f.1 x ∂μ := by
+  have h_ge : Λ (inclE E hE f) ≤ ∫ x, f.val x ∂μ := by
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     have hε' : 0 < ε / (Λ (inclE E hE g) + 1) :=
       div_pos hε (by linarith)
@@ -658,37 +664,37 @@ private lemma integrable_and_integral_eq_of_adaptedPosCone [T2Space X] [LocallyC
     obtain ⟨χ, hχK, hχc, -, hχ01⟩ :=
       exists_continuousMap_one_of_isCompact_subset_isOpen hK isOpen_univ (subset_univ K)
     let χf : C_c(X, ℝ) :=
-      ⟨⟨fun x ↦ χ x * f.1 x, χ.continuous.mul f.1.continuous⟩,
+      ⟨⟨fun x ↦ χ x * f.val x, χ.continuous.mul f.val.continuous⟩,
         (hasCompactSupport_def.mpr hχc).mul_right⟩
-    have hχf_le_f : ∀ x : X, χf x ≤ f.1 x := fun x ↦ by
-      change χ x * f.1 x ≤ f.1 x
+    have hχf_le_f : ∀ x : X, χf x ≤ f.val x := fun x ↦ by
+      change χ x * f.val x ≤ f.val x
       exact mul_le_of_le_one_left (hf x) (hχ01 x).2
-    have hf_sub_le : ∀ x : X, f.1 x - χf x ≤ (ε / (Λ (inclE E hE g) + 1)) * g.1 x := by
+    have hf_sub_le : ∀ x : X, f.val x - χf x ≤ (ε / (Λ (inclE E hE g) + 1)) * g.val x := by
       intro x
       by_cases hx : x ∈ K
       · have h1 : χ x = 1 := hχK hx
-        change f.1 x - χ x * f.1 x ≤ _
+        change f.val x - χ x * f.val x ≤ _
         rw [h1, one_mul, sub_self]
         exact mul_nonneg hε'.le (hg x)
-      · have h1 : f.1 x - χ x * f.1 x = (1 - χ x) * f.1 x := by ring
-        change f.1 x - χ x * f.1 x ≤ _
+      · have h1 : f.val x - χ x * f.val x = (1 - χ x) * f.val x := by ring
+        change f.val x - χ x * f.val x ≤ _
         rw [h1]
         have hle1 : 1 - χ x ≤ 1 := sub_le_self 1 (hχ01 x).1
-        calc (1 - χ x) * f.1 x ≤ 1 * f.1 x := mul_le_mul_of_nonneg_right hle1 (hf x)
-          _ = f.1 x := one_mul _
-          _ ≤ (ε / (Λ (inclE E hE g) + 1)) * g.1 x := hK_dom x hx
+        calc (1 - χ x) * f.val x ≤ 1 * f.val x := mul_le_mul_of_nonneg_right hle1 (hf x)
+          _ = f.val x := one_mul _
+          _ ≤ (ε / (Λ (inclE E hE g) + 1)) * g.val x := hK_dom x hx
     have hΛ_sub_le : Λ (inclE E hE f) - Λcc χf ≤
         (ε / (Λ (inclE E hE g) + 1)) * Λ (inclE E hE g) := by
       let δ := ε / (Λ (inclE E hE g) + 1)
       have hcone : δ • inclE E hE g - (inclE E hE f - inclCc E hE χf) ∈ adaptedHullCone E := by
         intro x
-        change 0 ≤ δ * g.1 x - (f.1 x - χf x)
+        change 0 ≤ δ * g.val x - (f.val x - χf x)
         exact sub_nonneg.mpr (hf_sub_le x)
       have hnn := hΛ _ hcone
       rw [map_sub, map_smul, map_sub, smul_eq_mul, sub_nonneg] at hnn
       exact hnn
     have hΛcc_eq : Λcc χf = ∫ x, χf x ∂μ := (RealRMK.integral_rieszMeasure Λcc χf).symm
-    have hint_χf_le : ∫ x, χf x ∂μ ≤ ∫ x, f.1 x ∂μ :=
+    have hint_χf_le : ∫ x, χf x ∂μ ≤ ∫ x, f.val x ∂μ :=
       integral_mono χf.integrable hint_f hχf_le_f
     have hmul_le : (ε / (Λ (inclE E hE g) + 1)) * Λ (inclE E hE g) ≤ ε := by
       calc (ε / (Λ (inclE E hE g) + 1)) * Λ (inclE E hE g)
@@ -749,18 +755,18 @@ theorem isAdaptedMomentFunctional_tfae (E : Submodule ℝ C(X, ℝ)) (hE : IsAda
     obtain ⟨Λ, hΛ_eq, hΛ_pos⟩ := exists_positive_extension_adaptedHull hE L hL
     let μ := RealRMK.rieszMeasure (restrictToCc hE Λ hΛ_pos)
     refine ⟨μ, RealRMK.regular_rieszMeasure _, fun f ↦ ?_⟩
-    obtain ⟨f₁, hf₁, f₂, hf₂, hsub⟩ := hE.diff_posCone f.1 f.2
+    obtain ⟨f₁, hf₁, f₂, hf₂, hsub⟩ := hE.diff_posCone f.val f.property
     obtain ⟨hint₁, heq₁⟩ := integrable_and_integral_eq_of_adaptedPosCone hE Λ hΛ_pos f₁ hf₁
     obtain ⟨hint₂, heq₂⟩ := integrable_and_integral_eq_of_adaptedPosCone hE Λ hΛ_pos f₂ hf₂
     have hf_eq_sub : f = f₁ - f₂ := Subtype.ext hsub
-    have hf_fun : ∀ x : X, f.1 x = f₁.1 x - f₂.1 x := fun x ↦
+    have hf_fun : ∀ x : X, f.val x = f₁.val x - f₂.val x := fun x ↦
       congrArg (fun g : C(X, ℝ) ↦ g x) hsub
-    have hint_f : Integrable (fun x ↦ f.1 x) μ :=
+    have hint_f : Integrable (fun x ↦ f.val x) μ :=
       (hint₁.sub hint₂).congr (Eventually.of_forall fun x ↦ (hf_fun x).symm)
     refine ⟨hint_f, ?_⟩
     rw [hf_eq_sub, map_sub, ← hΛ_eq f₁, ← hΛ_eq f₂, heq₁, heq₂, ← integral_sub hint₁ hint₂]
     exact integral_congr_ae (Eventually.of_forall fun _ ↦ by
-      simp only [Submodule.coe_sub, ContinuousMap.coe_sub, Pi.sub_apply])
+      simp only [Submodule.coe_sub, FunLike.coe_sub, Pi.sub_apply])
   tfae_finish
 
 /-- Equivalence between representability as an adapted moment functional and nonnegativity on
@@ -856,7 +862,7 @@ theorem isAdaptedSubspace_polyContinuousSubspace :
     change 0 < (1 : ℝ[X]).eval x
     simp
   · intro f hf
-    obtain ⟨p, hp⟩ := mem_polyContinuousSubspace_iff.mp f.2
+    obtain ⟨p, hp⟩ := mem_polyContinuousSubspace_iff.mp f.property
     let d : ℕ := p.natDegree
     let A : ℝ := ∑ k ∈ Finset.range (d + 1), |p.coeff k|
     let n : ℕ := d + 1
@@ -876,7 +882,7 @@ theorem isAdaptedSubspace_polyContinuousSubspace :
     have hA_le : A ≤ ε * |x| := by
       have hdiv : A / ε ≤ |x| := (le_max_right 1 (A / ε)).trans hx_gt.le
       exact (div_le_iff₀' hε).mp hdiv
-    have hf_le : f.1 x ≤ A * |x| ^ d := by
+    have hf_le : f.val x ≤ A * |x| ^ d := by
       rw [hp x, Polynomial.eval_eq_sum_range' (Nat.lt_succ_self d)]
       calc ∑ k ∈ Finset.range (d + 1), p.coeff k * x ^ k
           ≤ ∑ k ∈ Finset.range (d + 1), |p.coeff k * x ^ k| :=
@@ -895,13 +901,13 @@ theorem isAdaptedSubspace_polyContinuousSubspace :
       have h3 : |x| ^ (2 * n) = x ^ (2 * n) := by
         rw [pow_mul, sq_abs, ← pow_mul]
       exact h2.trans_eq h3
-    calc f.1 x ≤ A * |x| ^ d := hf_le
+    calc f.val x ≤ A * |x| ^ d := hf_le
       _ ≤ (ε * |x|) * |x| ^ d := mul_le_mul_of_nonneg_right hA_le (pow_nonneg (abs_nonneg x) d)
       _ = ε * |x| ^ (d + 1) := by rw [mul_assoc, ← pow_succ']
       _ ≤ ε * x ^ (2 * n) := mul_le_mul_of_nonneg_left hx_pow_le hε.le
       _ ≤ ε * (1 + x ^ (2 * n)) :=
           mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) hε.le
-      _ = ε * g.1 x := by
+      _ = ε * g.val x := by
           change _ = ε * (1 + Polynomial.X ^ (2 * n) : ℝ[X]).eval x
           simp
 
@@ -936,7 +942,7 @@ theorem not_isAdaptedSubspace_constRealSubspace : ¬ IsAdaptedSubspace constReal
     change 0 ≤ (1 : ℝ)
     exact zero_le_one
   obtain ⟨g, _, hdom⟩ := hadap.exists_dominating oneF honeF
-  obtain ⟨c, hc⟩ := mem_constRealSubspace_iff.mp g.2
+  obtain ⟨c, hc⟩ := mem_constRealSubspace_iff.mp g.property
   let ε : ℝ := 1 / (2 * (|c| + 1))
   have hε : 0 < ε := by positivity
   obtain ⟨K, hK, hK_dom⟩ := hdom ε hε
@@ -947,7 +953,7 @@ theorem not_isAdaptedSubspace_constRealSubspace : ¬ IsAdaptedSubspace constReal
     obtain ⟨B, hB⟩ := hK.bddAbove
     linarith [hB (Set.mem_univ (B + 1))]
   have h1 := hK_dom x hx
-  change (1 : ℝ) ≤ ε * g.1 x at h1
+  change (1 : ℝ) ≤ ε * g.val x at h1
   rw [hc x] at h1
   have hbound : ε * c ≤ 1 / 2 := by
     have hcle : c ≤ |c| + 1 := by linarith [le_abs_self c]

@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.FiniteFieldIncidence.Kakeya.JetCodimension
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Nat.Choose.Sum
@@ -28,10 +29,10 @@ the algebraic core of the Ellenberg–Oberlin–Tao finite-field Kakeya maximal 
    to Hasse order `w (p + t • v)`, then its top homogeneous component `homogeneousComponent m P`
    satisfies `(hasseDeriv β (homogeneousComponent m P))(v) = 0` whenever
    `m + Nat.card F * β.degree < ∑ t, w (p + t • v)`.
-2. **Projective chart dehomogenization** (`chartDehom`, `chartDehom_hasseDeriv`):
-   evaluating coordinate `Xᵢ = 1` commutes with Hasse derivatives supported on the remaining `n`
-   variables and embeds `homogeneousSubmodule (Fin (n + 1)) F m` injectively into
-   `restrictTotalDegree (Fin n) F m` of equal `F`-dimension.
+2. **Projective chart dehomogenization** (`hasseDeriv_dehomogenize`):
+   evaluating coordinate `Xᵢ = 1` (`TauCeti.dehomogenize i`) commutes with Hasse derivatives
+   supported on the remaining `n` variables and embeds `homogeneousSubmodule (Fin (n + 1)) F m`
+   injectively into `restrictTotalDegree (Fin n) F m` of equal `F`-dimension.
 3. **Degree-filtration rank-nullity inequality** (`sumHasseJetCodim_chart_le_sum_choose`):
    filtering the kernel of the point-jet map on `restrictTotalDegree (Fin (n + 1)) F M` by total
    degree bounds `sumHasseJetCodim N Bᵢ` above by `∑ x, (w x + n).choose (n + 1)`.
@@ -44,13 +45,18 @@ the algebraic core of the Ellenberg–Oberlin–Tao finite-field Kakeya maximal 
 
 - `FiniteFieldIncidence.eval_hasseDeriv_homogeneousComponent_eq_zero_of_line`: affine-line
   root-multiplicity transfer to homogeneous Hasse derivatives.
-- `FiniteFieldIncidence.chartDehom`, `FiniteFieldIncidence.chartDehom_def`,
-  `FiniteFieldIncidence.eval_chartDehom`, `FiniteFieldIncidence.chartDehom_hasseDeriv`:
-  standard-chart dehomogenization and commutation with Hasse derivatives.
+- `FiniteFieldIncidence.hasseDeriv_dehomogenize`: commutation of `TauCeti.dehomogenize` with Hasse
+  derivatives supported away from the dehomogenized coordinate.
 - `FiniteFieldIncidence.sumHasseJetCodim_chart_le_sum_choose`: degree-filtration rank-nullity
   upper bound on `sumHasseJetCodim`.
 - `FiniteFieldIncidence.sum_pow_line_sum_nat_le`: exact `ℕ`-valued `ℓ^d` Kakeya maximal bound over
   arbitrary finite fields.
+
+## References
+
+* Thang Pham, Andrea Pinamonti, Dung The Tran, Boqing Xue, *Horizontal Kakeya maximal operators
+  in finite Heisenberg groups: Exact exponents and applications*, arXiv:2603.02111 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,51 +216,12 @@ theorem eval_hasseDeriv_homogeneousComponent_eq_zero_of_line
 
 /-! ### 2. Projective chart dehomogenization -/
 
-/-- Dehomogenization algebra homomorphism at standard projective chart `i : Fin (n + 1)`, setting
-variable `Xᵢ = 1` and mapping `X_{i.succAbove j}` to `Xⱼ`. -/
-noncomputable def chartDehom {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n + 1)) :
-    MvPolynomial (Fin (n + 1)) F →ₐ[F] MvPolynomial (Fin n) F :=
-  MvPolynomial.aeval (i.insertNth (α := fun _ ↦ MvPolynomial (Fin n) F) 1 MvPolynomial.X)
-
-/-- Definitional characterization of `chartDehom`. -/
-theorem chartDehom_def {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n + 1))
-    (P : MvPolynomial (Fin (n + 1)) F) :
-    chartDehom i P =
-      MvPolynomial.aeval (i.insertNth (α := fun _ ↦ MvPolynomial (Fin n) F) 1 MvPolynomial.X) P :=
-  rfl
-
-/-- Evaluating `chartDehom i P` at `y : Fin n → F` agrees with evaluating `P` at
-`i.insertNth 1 y`. -/
-theorem eval_chartDehom {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n + 1))
-    (y : Fin n → F) (P : MvPolynomial (Fin (n + 1)) F) :
-    MvPolynomial.eval y (chartDehom i P) =
-      MvPolynomial.eval (i.insertNth (α := fun _ ↦ F) 1 y) P := by
-  rw [chartDehom_def, ← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply,
-    MvPolynomial.aeval_eq_eval]
-  congr 2
-  funext k
-  refine Fin.succAboveCases i ?_ (fun j ↦ ?_) k
-  · simp
-  · simp
-
-private lemma chartDehom_monomial {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n + 1))
-    (s : Fin (n + 1) →₀ ℕ) (a : F) :
-    chartDehom i (MvPolynomial.monomial s a) =
-      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun j ↦ s (i.succAbove j)) a := by
-  rw [chartDehom_def, MvPolynomial.aeval_monomial, MvPolynomial.algebraMap_eq,
-    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_succAbove _ i,
-    Fin.insertNth_apply_same, one_pow, one_mul, MvPolynomial.monomial_eq,
-    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
-  congr 1
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simp
-
-/-- `chartDehom i` intertwines Hasse derivatives `∂^{γ'}` in `Fin n` with Hasse derivatives
-`∂^{γ'.mapDomain i.succAbove}` supported away from coordinate `i`. -/
-theorem chartDehom_hasseDeriv {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n + 1))
+/-- `TauCeti.dehomogenize i` intertwines Hasse derivatives `∂^{γ'}` in `Fin n` with Hasse
+derivatives `∂^{γ'.mapDomain i.succAbove}` supported away from coordinate `i`. -/
+theorem hasseDeriv_dehomogenize {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n + 1))
     (γ' : Fin n →₀ ℕ) (P : MvPolynomial (Fin (n + 1)) F) :
-    MvPolynomial.hasseDeriv γ' (chartDehom i P) =
-      chartDehom i (MvPolynomial.hasseDeriv (γ'.mapDomain i.succAbove) P) := by
+    MvPolynomial.hasseDeriv γ' (TauCeti.dehomogenize i P) =
+      TauCeti.dehomogenize i (MvPolynomial.hasseDeriv (γ'.mapDomain i.succAbove) P) := by
   induction P using MvPolynomial.induction_on' with
   | monomial s a =>
     let γ := γ'.mapDomain i.succAbove
@@ -264,16 +231,16 @@ theorem chartDehom_hasseDeriv {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n
       exact Fin.succAbove_ne i j hj
     have hγj : ∀ j : Fin n, γ (i.succAbove j) = γ' j :=
       fun j ↦ Finsupp.mapDomain_apply_of_injective Fin.succAbove_right_injective γ' j
-    rw [chartDehom_monomial, MvPolynomial.hasseDeriv_monomial, MvPolynomial.hasseDeriv_monomial,
-      chartDehom_monomial]
+    rw [TauCeti.dehomogenize_monomial, MvPolynomial.hasseDeriv_monomial,
+      MvPolynomial.hasseDeriv_monomial, TauCeti.dehomogenize_monomial]
     have hexp :
-        Finsupp.equivFunOnFinite.symm (fun j ↦ s (i.succAbove j)) - γ' =
-          Finsupp.equivFunOnFinite.symm (fun j ↦ (s - γ) (i.succAbove j)) := by
+        Finsupp.equivFunOnFinite.symm (⇑s ∘ i.succAbove) - γ' =
+          Finsupp.equivFunOnFinite.symm (⇑(s - γ) ∘ i.succAbove) := by
       ext j
       simp [hγj j]
     have hbinom :
         (γ'.prod fun j k ↦
-            (Finsupp.equivFunOnFinite.symm (fun r ↦ s (i.succAbove r)) j).choose k) =
+            (Finsupp.equivFunOnFinite.symm (⇑s ∘ i.succAbove) j).choose k) =
           γ.prod fun k c ↦ (s k).choose c := by
       rw [Finsupp.prod_fintype _ _ (fun _ ↦ Nat.choose_zero_right _),
         Finsupp.prod_fintype _ _ (fun _ ↦ Nat.choose_zero_right _),
@@ -284,74 +251,27 @@ theorem chartDehom_hasseDeriv {F : Type*} [CommSemiring F] {n : ℕ} (i : Fin (n
   | add p q hp hq =>
     simp [hp, hq]
 
-private noncomputable def chartDehomLinear {F : Type*} [Field F] {n : ℕ}
+private noncomputable def dehomogenizeLinear {F : Type*} [Field F] {n : ℕ}
     (i : Fin (n + 1)) (m : ℕ) :
     MvPolynomial.homogeneousSubmodule (Fin (n + 1)) F m →ₗ[F]
       MvPolynomial.restrictTotalDegree (Fin n) F m where
   toFun H :=
-    ⟨chartDehom i H.1, by
-      rw [chartDehom_def]
-      refine MvPolynomial.aeval_mem_restrictTotalDegree (fun k ↦ ?_)
-        (MvPolynomial.homogeneousSubmodule_le_restrictTotalDegree _ _ le_rfl H.2)
-      refine Fin.succAboveCases i ?_ (fun j ↦ ?_) k
-      · simp
-      · simp⟩
+    ⟨TauCeti.dehomogenize i H.val,
+      (MvPolynomial.mem_restrictTotalDegree _ m _).2 <|
+        (TauCeti.totalDegree_dehomogenize_le i H.val).trans
+          ((MvPolynomial.mem_restrictTotalDegree _ m _).1
+            (MvPolynomial.homogeneousSubmodule_le_restrictTotalDegree _ _ le_rfl H.property))⟩
   map_add' H₁ H₂ := by
     ext1
     simp [Submodule.coe_add]
   map_smul' c H := by
     ext1
-    simp [SetLike.val_smul, MvPolynomial.smul_eq_C_mul, chartDehom_def]
+    simp [SetLike.val_smul]
 
-private lemma chartDehomLinear_injective {F : Type*} [Field F] {n : ℕ}
+private lemma dehomogenizeLinear_injective {F : Type*} [Field F] {n : ℕ}
     (i : Fin (n + 1)) (m : ℕ) :
-    Function.Injective (chartDehomLinear (F := F) i m) := by
-  classical
-  rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-  intro H hH
-  rw [LinearMap.mem_ker] at hH
-  have h0 : chartDehom i H.1 = 0 := congrArg Subtype.val hH
-  rw [Submodule.mem_bot]
-  ext1
-  by_contra hne
-  obtain ⟨s₀, hs₀⟩ := MvPolynomial.support_nonempty.2 hne
-  let res : (Fin (n + 1) →₀ ℕ) → (Fin n →₀ ℕ) :=
-    fun s ↦ Finsupp.equivFunOnFinite.symm fun j ↦ s (i.succAbove j)
-  have hcoeff0 : (chartDehom i H.1).coeff (res s₀) = 0 := by
-    rw [h0]
-    rfl
-  conv_lhs at hcoeff0 => rw [H.1.as_sum, map_sum]
-  rw [MvPolynomial.coeff_sum] at hcoeff0
-  have hsum_single :
-      (∑ s ∈ H.1.support, (chartDehom i (MvPolynomial.monomial s (H.1.coeff s))).coeff (res s₀)) =
-        H.1.coeff s₀ := by
-    rw [Finset.sum_eq_single s₀]
-    · rw [chartDehom_monomial, MvPolynomial.coeff_monomial]
-      simp [res]
-    · intro s hs hss₀
-      rw [chartDehom_monomial, MvPolynomial.coeff_monomial]
-      refine ite_eq_right_iff.2 fun hres ↦ absurd ?_ hss₀
-      have hdeg_s : ∑ k : Fin (n + 1), s k = m := by
-        have hw := H.2 (MvPolynomial.mem_support_iff.1 hs)
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hw
-      have hdeg_s₀ : ∑ k : Fin (n + 1), s₀ k = m := by
-        have hw := H.2 (MvPolynomial.mem_support_iff.1 hs₀)
-        simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hw
-      have hj : ∀ j : Fin n, s (i.succAbove j) = s₀ (i.succAbove j) := by
-        intro j
-        have := DFunLike.congr_fun hres j
-        simpa [res] using this
-      have hsum_j :
-          ∑ j : Fin n, s (i.succAbove j) = ∑ j : Fin n, s₀ (i.succAbove j) :=
-        Finset.sum_congr rfl fun j _ ↦ hj j
-      rw [Fin.sum_univ_succAbove _ i] at hdeg_s hdeg_s₀
-      have hsi : s i = s₀ i := by omega
-      ext k
-      refine Fin.succAboveCases i hsi hj k
-    · intro habs
-      exact absurd hs₀ habs
-  rw [hsum_single] at hcoeff0
-  exact (MvPolynomial.mem_support_iff.1 hs₀) hcoeff0
+    Function.Injective (dehomogenizeLinear (F := F) i m) := fun H₁ H₂ h ↦
+  Subtype.ext (TauCeti.dehomogenize_injOn i m H₁.property H₂.property (congrArg Subtype.val h))
 
 /-! ### 3. Degree-filtration rank-nullity inequality -/
 
@@ -401,7 +321,7 @@ private lemma moduleFinite_restrictTotalDegree' {F : Type*} [Field F] (d M : ℕ
   classical
   let S := jetOrderFinset d (M + 1)
   let emb : {s : Fin d →₀ ℕ // s.degree ≤ M} → S :=
-    fun s ↦ ⟨s.1, mem_jetOrderFinset_iff.2 (Nat.lt_succ_of_le s.2)⟩
+    fun s ↦ ⟨s.val, mem_jetOrderFinset_iff.2 (Nat.lt_succ_of_le s.property)⟩
   have hemb : Function.Injective emb := fun s₁ s₂ h ↦ Subtype.ext (Subtype.mk.inj h)
   have hfin : Finite {s : Fin d →₀ ℕ // s.degree ≤ M} := Finite.of_injective emb hemb
   exact Module.Finite.of_basis (MvPolynomial.basisRestrictTotalDegree (Fin d) F M)
@@ -437,28 +357,28 @@ theorem sumHasseJetCodim_chart_le_sum_choose {F : Type*} [Field F] [Fintype F]
   let JetSpace := ∀ x : Fin (n + 1) → F, jetOrderFinset (n + 1) (w x) → F
   let Φ : MvPolynomial.restrictTotalDegree (Fin (n + 1)) F M →ₗ[F] JetSpace :=
     LinearMap.pi fun x ↦ LinearMap.pi fun α ↦
-      (MvPolynomial.aeval x).toLinearMap ∘ₗ MvPolynomial.hasseDeriv α.1 ∘ₗ
+      (MvPolynomial.aeval x).toLinearMap ∘ₗ MvPolynomial.hasseDeriv α.val ∘ₗ
         (MvPolynomial.restrictTotalDegree (Fin (n + 1)) F M).subtype
   have hdim_Jet : Module.finrank F JetSpace =
       ∑ x : Fin (n + 1) → F, (w x + n).choose (n + 1) := by
     simp [JetSpace, Module.finrank_pi_fintype, card_jetOrderFinset_succ]
   let K : ℕ → Submodule F (MvPolynomial.restrictTotalDegree (Fin (n + 1)) F M) := fun m ↦
-    { carrier := {Q | Q ∈ LinearMap.ker Φ ∧ Q.1.totalDegree ≤ m}
+    { carrier := {Q | Q ∈ LinearMap.ker Φ ∧ Q.val.totalDegree ≤ m}
       zero_mem' := ⟨Submodule.zero_mem _, by simp⟩
       add_mem' := fun {Q₁ Q₂} h₁ h₂ ↦
         ⟨Submodule.add_mem _ h₁.1 h₂.1,
-          (MvPolynomial.totalDegree_add Q₁.1 Q₂.1).trans (max_le h₁.2 h₂.2)⟩
+          (MvPolynomial.totalDegree_add Q₁.val Q₂.val).trans (max_le h₁.2 h₂.2)⟩
       smul_mem' := fun c {Q} hQ ↦
         ⟨Submodule.smul_mem _ c hQ.1, by
           rw [SetLike.val_smul, MvPolynomial.smul_eq_C_mul]
           exact (MvPolynomial.totalDegree_mul _ _).trans (by simpa using hQ.2)⟩ }
   have hKM : K M = LinearMap.ker Φ := by
     ext Q
-    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, (MvPolynomial.mem_restrictTotalDegree _ M Q.1).1 Q.2⟩⟩
+    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, (MvPolynomial.mem_restrictTotalDegree _ M Q.val).1 Q.property⟩⟩
   let π : ∀ m : ℕ, K m →ₗ[F] MvPolynomial.homogeneousSubmodule (Fin (n + 1)) F m := fun m ↦
     { toFun := fun Q ↦
-        ⟨MvPolynomial.homogeneousComponent m Q.1.1,
-          MvPolynomial.homogeneousComponent_isHomogeneous m Q.1.1⟩
+        ⟨MvPolynomial.homogeneousComponent m Q.val.val,
+          MvPolynomial.homogeneousComponent_isHomogeneous m Q.val.val⟩
       map_add' := fun Q₁ Q₂ ↦ by
         ext1
         simp [Submodule.coe_add]
@@ -471,21 +391,21 @@ theorem sumHasseJetCodim_chart_le_sum_choose {F : Type*} [Field F] [Fintype F]
     intro m
     have hfin_n : Module.Finite F (MvPolynomial.restrictTotalDegree (Fin n) F m) :=
       moduleFinite_restrictTotalDegree' n m
-    let U := (LinearMap.range (π m)).map (chartDehomLinear (F := F) i m)
+    let U := (LinearMap.range (π m)).map (dehomogenizeLinear (F := F) i m)
     have hU_sub : U ≤ boundedHasseJetSubmodule m Bᵢ := by
       rintro _ ⟨_, ⟨⟨Q, hQ_ker, hQ_deg⟩, rfl⟩, rfl⟩
       rw [mem_boundedHasseJetSubmodule_iff]
       intro y γ' hγ'
       change MvPolynomial.eval y
         (MvPolynomial.hasseDeriv γ'
-          (chartDehom i (MvPolynomial.homogeneousComponent m Q.1))) = 0
-      rw [chartDehom_hasseDeriv, eval_chartDehom]
+          (TauCeti.dehomogenize i (MvPolynomial.homogeneousComponent m Q.val))) = 0
+      rw [hasseDeriv_dehomogenize, TauCeti.eval_dehomogenize]
       apply eval_hasseDeriv_homogeneousComponent_eq_zero_of_line hQ_deg (p y)
         (i.insertNth (α := fun _ ↦ F) 1 y) w
       · intro t α hα
         have hker_pt :
             MvPolynomial.aeval (p y + t • i.insertNth (α := fun _ ↦ F) 1 y)
-              (MvPolynomial.hasseDeriv α Q.1) = 0 :=
+              (MvPolynomial.hasseDeriv α Q.val) = 0 :=
           congrFun (congrFun hQ_ker (p y + t • i.insertNth (α := fun _ ↦ F) 1 y))
             ⟨α, mem_jetOrderFinset_iff.2 hα⟩
         rwa [MvPolynomial.aeval_eq_eval] at hker_pt
@@ -494,7 +414,7 @@ theorem sumHasseJetCodim_chart_le_sum_choose {F : Type*} [Field F] [Fintype F]
         rwa [hdeg_map]
     calc Module.finrank F (LinearMap.range (π m))
         = Module.finrank F U :=
-          (finrank_map_eq_of_inj (chartDehomLinear_injective i m) _).symm
+          (finrank_map_eq_of_inj (dehomogenizeLinear_injective i m) _).symm
       _ ≤ Module.finrank F (boundedHasseJetSubmodule m Bᵢ) := Submodule.finrank_mono hU_sub
   have hker_π0 : LinearMap.ker (π 0) = ⊥ := by
     rw [eq_bot_iff]
@@ -502,9 +422,9 @@ theorem sumHasseJetCodim_chart_le_sum_choose {F : Type*} [Field F] [Fintype F]
     rw [Submodule.mem_bot]
     ext1
     ext1
-    have hhom0 : MvPolynomial.homogeneousComponent 0 Q.1 = 0 := congrArg Subtype.val hker
+    have hhom0 : MvPolynomial.homogeneousComponent 0 Q.val = 0 := congrArg Subtype.val hker
     have hc := MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 (Nat.eq_zero_of_le_zero hQ0)
-    have hcoeff0 : Q.1.coeff 0 = 0 := by
+    have hcoeff0 : Q.val.coeff 0 = 0 := by
       have h1 := congrArg (fun R : MvPolynomial (Fin (n + 1)) F ↦ R.coeff 0) hhom0
       simpa [MvPolynomial.coeff_homogeneousComponent] using h1
     rw [hc, hcoeff0, map_zero]
@@ -526,9 +446,9 @@ theorem sumHasseJetCodim_chart_le_sum_choose {F : Type*} [Field F] [Fintype F]
           have hdeg_μ : μ.degree = m + 1 := by
             rw [Finsupp.degree_apply]
             exact heq
-          have hhom_val : MvPolynomial.homogeneousComponent (m + 1) Q'.1 = 0 :=
+          have hhom_val : MvPolynomial.homogeneousComponent (m + 1) Q'.val = 0 :=
             congrArg Subtype.val hhom
-          have hc0 : (MvPolynomial.homogeneousComponent (m + 1) Q'.1).coeff μ = 0 := by
+          have hc0 : (MvPolynomial.homogeneousComponent (m + 1) Q'.val).coeff μ = 0 := by
             rw [hhom_val]
             rfl
           rw [MvPolynomial.coeff_homogeneousComponent,
@@ -538,7 +458,7 @@ theorem sumHasseJetCodim_chart_le_sum_choose {F : Type*} [Field F] [Fintype F]
       · rintro ⟨hQ_ker, hQ_deg⟩
         refine ⟨⟨Q, hQ_ker, hQ_deg.trans (Nat.le_succ m)⟩, ?_, rfl⟩
         ext1
-        exact MvPolynomial.homogeneousComponent_eq_zero (m + 1) Q.1
+        exact MvPolynomial.homogeneousComponent_eq_zero (m + 1) Q.val
           (Nat.lt_succ_of_le hQ_deg)
     rw [← hmap_eq]
     exact (finrank_map_eq_of_inj (Submodule.subtype_injective _) _).symm

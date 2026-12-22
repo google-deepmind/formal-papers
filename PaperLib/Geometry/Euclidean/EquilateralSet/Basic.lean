@@ -108,6 +108,8 @@ conjectures and Walsh–Hadamard character orthogonality over `Fin k → ZMod 2`
   2002, DOI `10.1007/978-1-4613-0039-7`.
 - N. Alon and P. Pudlák, *Equilateral sets in $\ell_p^n$*, Geom. Funct. Anal. **13** (2003),
   467–482, DOI `10.1007/s00039-003-0418-7`.
+* Nathan Xiong, *Kusner's conjecture is false for $p>4$*, arXiv:2609.14794 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

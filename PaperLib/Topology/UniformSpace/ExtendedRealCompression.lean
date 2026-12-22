@@ -2,14 +2,12 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
-
 /-!
-# Extended-Real Compression, Finiteness Domain, and Spatial Graph Slices
+# Extended-Real Compression, Finiteness Domain, and Euclidean Coordinate Snoc
 
-This module develops bounded order-preserving compression, finiteness-domain convergence upgrades,
-and fixed-time graph-slice completeness for functions $u : Z \to \overline{\mathbb{R}}$ taking
-values in `EReal`:
+This module develops bounded order-preserving compression and finiteness-domain convergence upgrades
+for functions $u : Z \to \overline{\mathbb{R}}$ taking values in `EReal`, together with canonical
+coordinate-concatenation equivalences on Euclidean spaces:
 
 1. **Bounded compression and canonical order-homeomorphism**: the strictly increasing compression
    `erealCompression` mapping $\bot \mapsto -1$, $x \mapsto x / (1 + \lvert x \rvert)$,
@@ -23,10 +21,10 @@ values in `EReal`:
    bounds on compact subsets, and upgrade from compressed uniform convergence to real uniform and
    locally uniform convergence (`tendstoUniformlyOn_toReal_of_erealCompression_tendstoUniformlyOn`,
    `tendstoLocallyUniformlyOn_toReal_erealFiniteDomain`).
-3. **Fixed-time graph slices**: closedness, completeness, bounded-height compactness, and isometric
-   embedding into `EuclideanSpace` of spatial graph slices `erealSpatialGraphSlice` and
-   `erealEuclideanGraphSlice` via `EuclideanSpace.snocLinearIsometryEquiv` and
-   `EuclideanSpace.snocHomeomorph`, together with non-vacuity witnesses.
+3. **Euclidean coordinate concatenation**: canonical linear isometry equivalence
+   `EuclideanSpace.snocLinearIsometryEquiv` and homeomorphism `EuclideanSpace.snocHomeomorph`
+   identifying `EuclideanSpace ℝ (Fin n) × ℝ` with `EuclideanSpace ℝ (Fin (n + 1))` via
+   `Fin.snoc`.
 
 ## Main declarations
 
@@ -34,15 +32,23 @@ values in `EReal`:
   `EReal.homeomorphIccNegOneOne`, `EReal.isClosedEmbedding_erealCompression`, `EReal.truncateTop`
 * `erealFiniteDomain`, `isOpen_erealFiniteDomain`,
   `tendstoUniformlyOn_toReal_of_erealCompression_tendstoUniformlyOn`,
-  `tendstoLocallyUniformlyOn_toReal_erealFiniteDomain`
-* `erealSpatialGraphSlice`, `erealEuclideanGraphSlice`, `EuclideanSpace.snocLinearIsometryEquiv`,
-  `EuclideanSpace.snocHomeomorph`, `isClosed_erealSpatialGraphSlice`,
-  `isClosed_erealEuclideanGraphSlice`
-* `exists_mem_and_notMem_erealFiniteDomain_real`,
-  `exists_mem_and_notMem_erealSpatialGraphSlice_real`
+  `tendstoLocallyUniformlyOn_toReal_erealFiniteDomain`,
+  `exists_mem_and_notMem_erealFiniteDomain_real`
+* `EuclideanSpace.snocLinearIsometryEquiv`, `EuclideanSpace.snocHomeomorph`,
+  `snocHomeomorph_eq_snocLinearIsometryEquiv`,
+  `snocHomeomorph_symm_eq_snocLinearIsometryEquiv_symm`
+
+## References
+
+* N. Bourbaki, *Elements of Mathematics: General Topology, Part 1*, Hermann / Addison-Wesley,
+  1966.
+* R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989, ISBN 3-88538-006-4.
+* J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, 2000, ISBN 0-13-181629-2.
+* Wolfgang Maurer, *$H^\alpha$-flow of mean convex, complete graphical hypersurfaces*,
+  arXiv:2104.00047 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section ExtendedRealCompression
 
@@ -51,7 +57,7 @@ open Set Filter Topology
 /-- Bounded order-preserving compression of the extended real line `EReal` onto $[-1, 1] \subset
 \mathbb{R}$, sending $\bot \mapsto -1$, a finite real $x \mapsto x / (1 + \lvert x \rvert)$, and
 $\top \mapsto 1$. -/
-noncomputable def erealCompression (y : EReal) : ℝ :=
+@[expose] noncomputable def erealCompression (y : EReal) : ℝ :=
   EReal.rec (-1) (fun x : ℝ ↦ x / (1 + |x|)) 1 y
 
 /-- Definitional unfolding of `erealCompression`. -/
@@ -158,7 +164,7 @@ lemma erealCompression_mem_Ioo_iff (y : EReal) :
 /-- Explicit decompression map $\mathbb{R} \to \mathrm{EReal}$ inverting `erealCompression` on
 $[-1, 1]$ by sending $(-\infty, -1] \mapsto \bot$, $[1, \infty) \mapsto \top$, and
 $s \in (-1, 1) \mapsto s / (1 - \lvert s \rvert)$. -/
-noncomputable def erealDecompression (s : ℝ) : EReal :=
+@[expose] noncomputable def erealDecompression (s : ℝ) : EReal :=
   if s ≤ -1 then ⊥ else if 1 ≤ s then ⊤ else ((s / (1 - |s|) : ℝ) : EReal)
 
 /-- Definitional unfolding of `erealDecompression`. -/
@@ -223,12 +229,12 @@ lemma erealCompression_erealDecompression {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1
 
 /-- Canonical order isomorphism between `EReal` and $[-1, 1] \subset \mathbb{R}$ induced by
 `erealCompression` and `erealDecompression`. -/
-noncomputable def EReal.orderIsoIccNegOneOne : EReal ≃o Icc (-1 : ℝ) 1 :=
+@[expose] noncomputable def EReal.orderIsoIccNegOneOne : EReal ≃o Icc (-1 : ℝ) 1 :=
   StrictMono.orderIsoOfRightInverse
     (fun y ↦ ⟨erealCompression y, erealCompression_mem_Icc y⟩)
     (fun _ _ h ↦ strictMono_erealCompression h)
-    (fun s ↦ erealDecompression s.1)
-    (fun s ↦ Subtype.ext (erealCompression_erealDecompression s.2))
+    (fun s ↦ erealDecompression s.val)
+    (fun s ↦ Subtype.ext (erealCompression_erealDecompression s.property))
 
 /-- Definitional unfolding of `EReal.orderIsoIccNegOneOne`. -/
 lemma EReal.orderIsoIccNegOneOne_def :
@@ -236,8 +242,8 @@ lemma EReal.orderIsoIccNegOneOne_def :
       StrictMono.orderIsoOfRightInverse
         (fun y ↦ ⟨erealCompression y, erealCompression_mem_Icc y⟩)
         (fun _ _ h ↦ strictMono_erealCompression h)
-        (fun s ↦ erealDecompression s.1)
-        (fun s ↦ Subtype.ext (erealCompression_erealDecompression s.2)) := rfl
+        (fun s ↦ erealDecompression s.val)
+        (fun s ↦ Subtype.ext (erealCompression_erealDecompression s.property)) := rfl
 
 /-- Underlying real value of `EReal.orderIsoIccNegOneOne`. -/
 @[simp, grind =] lemma EReal.coe_orderIsoIccNegOneOne_apply (y : EReal) :
@@ -245,12 +251,12 @@ lemma EReal.orderIsoIccNegOneOne_def :
 
 /-- Evaluation of the inverse of `EReal.orderIsoIccNegOneOne`. -/
 @[simp, grind =] lemma EReal.orderIsoIccNegOneOne_symm_apply (s : Icc (-1 : ℝ) 1) :
-    EReal.orderIsoIccNegOneOne.symm s = erealDecompression s.1 := by
+    EReal.orderIsoIccNegOneOne.symm s = erealDecompression s.val := by
   apply EReal.orderIsoIccNegOneOne.injective; ext
-  simp [EReal.coe_orderIsoIccNegOneOne_apply, erealCompression_erealDecompression s.2]
+  simp [EReal.coe_orderIsoIccNegOneOne_apply, erealCompression_erealDecompression s.property]
 
 /-- Canonical order-preserving homeomorphism between `EReal` and $[-1, 1] \subset \mathbb{R}$. -/
-noncomputable def EReal.homeomorphIccNegOneOne : EReal ≃ₜ Icc (-1 : ℝ) 1 :=
+@[expose] noncomputable def EReal.homeomorphIccNegOneOne : EReal ≃ₜ Icc (-1 : ℝ) 1 :=
   EReal.orderIsoIccNegOneOne.toHomeomorph
 
 /-- Definitional unfolding of `EReal.homeomorphIccNegOneOne`. -/
@@ -263,13 +269,13 @@ lemma EReal.homeomorphIccNegOneOne_def :
 
 /-- Evaluation of the inverse of `EReal.homeomorphIccNegOneOne`. -/
 @[simp, grind =] lemma EReal.homeomorphIccNegOneOne_symm_apply (s : Icc (-1 : ℝ) 1) :
-    EReal.homeomorphIccNegOneOne.symm s = erealDecompression s.1 :=
+    EReal.homeomorphIccNegOneOne.symm s = erealDecompression s.val :=
   EReal.orderIsoIccNegOneOne_symm_apply s
 
 /-- The bounded compression `erealCompression` is continuous. -/
 theorem continuous_erealCompression : Continuous erealCompression :=
   (funext EReal.coe_homeomorphIccNegOneOne_apply) ▸
-    continuous_subtype_val.comp EReal.homeomorphIccNegOneOne.continuous
+    continuous_subtypeVal.comp EReal.homeomorphIccNegOneOne.continuous
 
 /-- The bounded compression `erealCompression` is a closed topological embedding. -/
 theorem EReal.isClosedEmbedding_erealCompression : IsClosedEmbedding erealCompression :=
@@ -391,7 +397,7 @@ theorem abs_erealCompression_add_one_le {M : ℝ} (hM : 0 ≤ M) {y : EReal}
 
 /-- Real upper truncation of an extended real number at height $M \in \mathbb{R}$, defined as
 $(\min(y, M)).\mathrm{toReal}$. -/
-noncomputable def EReal.truncateTop (M : ℝ) (y : EReal) : ℝ :=
+@[expose] noncomputable def EReal.truncateTop (M : ℝ) (y : EReal) : ℝ :=
   (min y (M : EReal)).toReal
 
 /-- Definitional unfolding of `EReal.truncateTop`. -/
@@ -483,7 +489,8 @@ open Set Filter Topology
 
 /-- The finiteness domain $\{z \in Z \mid u(z) \ne \bot \wedge u(z) \ne \top\}$ of
 $u : Z \to \mathrm{EReal}$. -/
-def erealFiniteDomain {Z : Type*} (u : Z → EReal) : Set Z := {z : Z | u z ≠ ⊥ ∧ u z ≠ ⊤}
+@[expose] def erealFiniteDomain {Z : Type*} (u : Z → EReal) : Set Z :=
+  {z : Z | u z ≠ ⊥ ∧ u z ≠ ⊤}
 
 /-- Definitional unfolding of `erealFiniteDomain`. -/
 lemma erealFiniteDomain_def {Z : Type*} (u : Z → EReal) :
@@ -579,7 +586,7 @@ theorem tendstoUniformlyOn_toReal_of_erealCompression_tendstoUniformlyOn
   obtain ⟨M₁, _, hev₁⟩ :=
     exists_eventually_abs_toReal_le_of_erealCompression_tendstoUniformlyOn
       (u := fun _ ↦ uLim) hKc hKΩ huLim
-      (TauCeti.tendstoUniformlyOn_const (fun z ↦ erealCompression (uLim z)) atTop K)
+      (fun _ hu ↦ .of_forall fun _ _ _ ↦ refl_mem_uniformity hu)
   obtain ⟨l₁, hl₁⟩ := hev₁.exists; set M : ℝ := max M₀ M₁
   have hM : 0 ≤ M := le_trans hM₀ (le_max_left _ _)
   rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
@@ -628,91 +635,11 @@ theorem exists_mem_and_notMem_erealFiniteDomain_real :
 
 end FinitenessDomain
 
-section FixedTimeGraphCompleteness
-
-open Set Filter Topology
-
-/-- Fixed-time spatial graph slice $\Gamma_t = \{(x, y) \in X \times \mathbb{R} \mid
-(x, t) \in \mathrm{erealFiniteDomain}(u_{\mathrm{lim}}) \wedge
-(u_{\mathrm{lim}}(x, t)).\mathrm{toReal} = y\}$. -/
-def erealSpatialGraphSlice {X T : Type*} (uLim : X × T → EReal) (t : T) : Set (X × ℝ) :=
-  {p : X × ℝ | (p.1, t) ∈ erealFiniteDomain uLim ∧ (uLim (p.1, t)).toReal = p.2}
-
-/-- Definitional unfolding of `erealSpatialGraphSlice`. -/
-lemma erealSpatialGraphSlice_def {X T : Type*} (uLim : X × T → EReal) (t : T) :
-    erealSpatialGraphSlice uLim t =
-      {p : X × ℝ | (p.1, t) ∈ erealFiniteDomain uLim ∧ (uLim (p.1, t)).toReal = p.2} := rfl
-
-/-- Membership characterization for `erealSpatialGraphSlice`. -/
-@[grind =] lemma mem_erealSpatialGraphSlice_iff {X T : Type*} {uLim : X × T → EReal}
-    {t : T} {p : X × ℝ} : p ∈ erealSpatialGraphSlice uLim t ↔
-      (p.1, t) ∈ erealFiniteDomain uLim ∧ (uLim (p.1, t)).toReal = p.2 := Iff.rfl
-
-/-- Characterization of membership in `erealSpatialGraphSlice` via equality in `EReal`. -/
-lemma mem_erealSpatialGraphSlice_iff_eq_coe {X T : Type*} {uLim : X × T → EReal} {t : T}
-    {p : X × ℝ} : p ∈ erealSpatialGraphSlice uLim t ↔ uLim (p.1, t) = (p.2 : EReal) := by
-  rw [mem_erealSpatialGraphSlice_iff]
-  refine ⟨fun ⟨hfin, h⟩ ↦ h ▸ (coe_toReal_of_mem_erealFiniteDomain hfin).symm,
-    fun h ↦ ⟨⟨h ▸ EReal.coe_ne_bot p.2, h ▸ EReal.coe_ne_top p.2⟩, by rw [h, EReal.toReal_coe]⟩⟩
-
-/-- If $u_{\mathrm{lim}} : X \times T \to \mathrm{EReal}$ is continuous on $X \times S_T$ and
-$t \in S_T$, then `erealSpatialGraphSlice` is closed in $X \times \mathbb{R}$. -/
-theorem isClosed_erealSpatialGraphSlice_of_continuousOn {X T : Type*} [TopologicalSpace X]
-    [TopologicalSpace T] {ST : Set T} {uLim : X × T → EReal}
-    (huLim : ContinuousOn uLim (univ ×ˢ ST)) {t : T} (ht : t ∈ ST) :
-    IsClosed (erealSpatialGraphSlice uLim t) := by
-  have heq : erealSpatialGraphSlice uLim t = {p : X × ℝ | uLim (p.1, t) = (p.2 : EReal)} :=
-    Set.ext fun _ ↦ mem_erealSpatialGraphSlice_iff_eq_coe
-  rw [heq]
-  exact isClosed_eq
-    (huLim.comp_continuous (continuous_fst.prodMk continuous_const) fun _ ↦ ⟨trivial, ht⟩)
-    (continuous_coe_real_ereal.comp continuous_snd)
-
-/-- For continuous $u_{\mathrm{lim}} : X \times T \to \mathrm{EReal}$ and $t \in T$,
-`erealSpatialGraphSlice` is closed in $X \times \mathbb{R}$. -/
-theorem isClosed_erealSpatialGraphSlice {X T : Type*} [TopologicalSpace X] [TopologicalSpace T]
-    {uLim : X × T → EReal} (huLim : Continuous uLim) (t : T) :
-    IsClosed (erealSpatialGraphSlice uLim t) :=
-  isClosed_erealSpatialGraphSlice_of_continuousOn huLim.continuousOn (mem_univ t)
-
-/-- When $X$ is complete, every fixed-time spatial graph slice of continuous $u_{\mathrm{lim}}$ is
-complete in $X \times \mathbb{R}$. -/
-theorem isComplete_erealSpatialGraphSlice {X T : Type*} [UniformSpace X] [CompleteSpace X]
-    [TopologicalSpace T] {uLim : X × T → EReal} (huLim : Continuous uLim) (t : T) :
-    IsComplete (erealSpatialGraphSlice uLim t) :=
-  (isClosed_erealSpatialGraphSlice huLim t).isComplete
-
-/-- When $X$ is complete, every fixed-time spatial graph slice of continuous $u_{\mathrm{lim}}$ is
-a complete space under the subtype uniformity. -/
-theorem completeSpace_erealSpatialGraphSlice {X T : Type*} [UniformSpace X] [CompleteSpace X]
-    [TopologicalSpace T] {uLim : X × T → EReal} (huLim : Continuous uLim) (t : T) :
-    CompleteSpace (erealSpatialGraphSlice uLim t) :=
-  (isClosed_erealSpatialGraphSlice huLim t).completeSpace_coe
-
-/-- In a proper real seminormed space $X$, for continuous $u_{\mathrm{lim}} : X \times T \to
-\mathrm{EReal}$, $t \in T$, and $R, c \in \mathbb{R}$, the bounded-radius bounded-height slice
-$\{x \in X \mid \lVert x \rVert \le R \wedge (x, t) \in \mathrm{erealFiniteDomain}(u_{\mathrm{lim}})
-\wedge \lvert (u_{\mathrm{lim}}(x, t)).\mathrm{toReal} \rvert \le c\}$ is compact. -/
-theorem isCompact_closedBall_inter_erealFiniteDomain_abs_toReal_le
-    {X T : Type*} [SeminormedAddCommGroup X] [ProperSpace X] [TopologicalSpace T]
-    {uLim : X × T → EReal} (huLim : Continuous uLim) (t : T) (R c : ℝ) :
-    IsCompact {x : X | ‖x‖ ≤ R ∧ (x, t) ∈ erealFiniteDomain uLim ∧
-      |(uLim (x, t)).toReal| ≤ c} := by
-  let B : Set (X × ℝ) :=
-    (Metric.closedBall (0 : X) R ×ˢ Icc (-c) c) ∩ erealSpatialGraphSlice uLim t
-  have hBc : IsCompact B := ((isCompact_closedBall (0 : X) R).prod isCompact_Icc).inter_right
-    (isClosed_erealSpatialGraphSlice huLim t)
-  have heq : {x : X | ‖x‖ ≤ R ∧ (x, t) ∈ erealFiniteDomain uLim ∧ |(uLim (x, t)).toReal| ≤ c} =
-      Prod.fst '' B := by
-    ext x; refine ⟨fun ⟨hxR, hfin, habs⟩ ↦ ⟨(x, (uLim (x, t)).toReal),
-      ⟨⟨mem_closedBall_zero_iff.mpr hxR, abs_le.mp habs⟩, ⟨hfin, rfl⟩⟩, rfl⟩, ?_⟩
-    rintro ⟨⟨x', y⟩, ⟨⟨hxR, hyc⟩, ⟨hfin, hy_eq⟩⟩, rfl⟩
-    exact ⟨mem_closedBall_zero_iff.mp hxR, hfin, hy_eq.symm ▸ abs_le.mpr hyc⟩
-  exact heq ▸ hBc.image continuous_fst
+section EuclideanSnoc
 
 /-- Canonical linear isometry equivalence identifying `WithLp` of `EuclideanSpace` and $\mathbb{R}$
 with `EuclideanSpace` via `Fin.snoc`. -/
-noncomputable def EuclideanSpace.snocLinearIsometryEquiv (n : ℕ) :
+@[expose] noncomputable def EuclideanSpace.snocLinearIsometryEquiv (n : ℕ) :
     WithLp 2 (EuclideanSpace ℝ (Fin n) × ℝ) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)) where
   toFun p := WithLp.toLp 2 (Fin.snoc p.ofLp.1.ofLp p.ofLp.2)
   map_add' p q := by ext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
@@ -743,7 +670,7 @@ lemma EuclideanSpace.snocLinearIsometryEquiv_def (n : ℕ) :
 
 /-- Canonical homeomorphism between `EuclideanSpace` $\times \mathbb{R}$ and
 `EuclideanSpace` induced by `Fin.snoc`. -/
-noncomputable def EuclideanSpace.snocHomeomorph (n : ℕ) :
+@[expose] noncomputable def EuclideanSpace.snocHomeomorph (n : ℕ) :
     EuclideanSpace ℝ (Fin n) × ℝ ≃ₜ EuclideanSpace ℝ (Fin (n + 1)) where
   toFun p := WithLp.toLp 2 (Fin.snoc p.1.ofLp p.2)
   invFun q := (WithLp.toLp 2 (Fin.init q.ofLp), q.ofLp (Fin.last n))
@@ -774,62 +701,6 @@ lemma EuclideanSpace.snocHomeomorph_def (n : ℕ) :
     (EuclideanSpace.snocHomeomorph n).symm q =
       (WithLp.toLp 2 (Fin.init q.ofLp), q.ofLp (Fin.last n)) := rfl
 
-/-- Fixed-time spatial graph slice embedded in `EuclideanSpace` via `Fin.snoc`. -/
-def erealEuclideanGraphSlice {n : ℕ} {T : Type*}
-    (uLim : EuclideanSpace ℝ (Fin n) × T → EReal) (t : T) :
-    Set (EuclideanSpace ℝ (Fin (n + 1))) :=
-  {q : EuclideanSpace ℝ (Fin (n + 1)) | ∃ x : EuclideanSpace ℝ (Fin n),
-    (x, t) ∈ erealFiniteDomain uLim ∧
-      q = WithLp.toLp 2 (Fin.snoc x.ofLp ((uLim (x, t)).toReal))}
-
-/-- Definitional unfolding of `erealEuclideanGraphSlice`. -/
-lemma erealEuclideanGraphSlice_def {n : ℕ} {T : Type*}
-    (uLim : EuclideanSpace ℝ (Fin n) × T → EReal) (t : T) :
-    erealEuclideanGraphSlice uLim t =
-      {q : EuclideanSpace ℝ (Fin (n + 1)) | ∃ x : EuclideanSpace ℝ (Fin n),
-        (x, t) ∈ erealFiniteDomain uLim ∧
-          q = WithLp.toLp 2 (Fin.snoc x.ofLp ((uLim (x, t)).toReal))} := rfl
-
-/-- Membership characterization for `erealEuclideanGraphSlice`. -/
-@[grind =] lemma mem_erealEuclideanGraphSlice_iff {n : ℕ} {T : Type*}
-    {uLim : EuclideanSpace ℝ (Fin n) × T → EReal} {t : T}
-    {q : EuclideanSpace ℝ (Fin (n + 1))} : q ∈ erealEuclideanGraphSlice uLim t ↔
-      ∃ x : EuclideanSpace ℝ (Fin n), (x, t) ∈ erealFiniteDomain uLim ∧
-        q = WithLp.toLp 2 (Fin.snoc x.ofLp ((uLim (x, t)).toReal)) := Iff.rfl
-
-/-- `erealEuclideanGraphSlice` is the image of `erealSpatialGraphSlice` under
-`EuclideanSpace.snocHomeomorph`. -/
-lemma erealEuclideanGraphSlice_eq_image {n : ℕ} {T : Type*}
-    (uLim : EuclideanSpace ℝ (Fin n) × T → EReal) (t : T) :
-    erealEuclideanGraphSlice uLim t =
-      EuclideanSpace.snocHomeomorph n '' erealSpatialGraphSlice uLim t := by
-  ext q; rw [mem_erealEuclideanGraphSlice_iff]
-  refine ⟨fun ⟨x, hfin, hq⟩ ↦ ⟨(x, (uLim (x, t)).toReal), ⟨hfin, rfl⟩,
-    by rw [EuclideanSpace.snocHomeomorph_apply, hq]⟩, fun ⟨p, ⟨hfin, hy_eq⟩, hq⟩ ↦ by
-      rw [← hq, EuclideanSpace.snocHomeomorph_apply]; exact ⟨p.1, hfin, by rw [hy_eq]⟩⟩
-
-/-- For continuous $u_{\mathrm{lim}} : \mathbb{R}^n \times T \to \mathrm{EReal}$ and $t \in T$,
-`erealEuclideanGraphSlice` is closed in `EuclideanSpace`. -/
-theorem isClosed_erealEuclideanGraphSlice {n : ℕ} {T : Type*} [TopologicalSpace T]
-    {uLim : EuclideanSpace ℝ (Fin n) × T → EReal} (huLim : Continuous uLim) (t : T) :
-    IsClosed (erealEuclideanGraphSlice uLim t) :=
-  erealEuclideanGraphSlice_eq_image uLim t ▸ (EuclideanSpace.snocHomeomorph n).isClosed_image.mpr
-    (isClosed_erealSpatialGraphSlice huLim t)
-
-/-- For continuous $u_{\mathrm{lim}} : \mathbb{R}^n \times T \to \mathrm{EReal}$ and $t \in T$,
-`erealEuclideanGraphSlice` is complete in `EuclideanSpace`. -/
-theorem isComplete_erealEuclideanGraphSlice {n : ℕ} {T : Type*} [TopologicalSpace T]
-    {uLim : EuclideanSpace ℝ (Fin n) × T → EReal} (huLim : Continuous uLim) (t : T) :
-    IsComplete (erealEuclideanGraphSlice uLim t) :=
-  (isClosed_erealEuclideanGraphSlice huLim t).isComplete
-
-/-- For continuous $u_{\mathrm{lim}} : \mathbb{R}^n \times T \to \mathrm{EReal}$ and $t \in T$,
-`erealEuclideanGraphSlice` is a complete metric space under the induced Euclidean metric. -/
-theorem completeSpace_erealEuclideanGraphSlice {n : ℕ} {T : Type*} [TopologicalSpace T]
-    {uLim : EuclideanSpace ℝ (Fin n) × T → EReal} (huLim : Continuous uLim) (t : T) :
-    CompleteSpace (erealEuclideanGraphSlice uLim t) :=
-  (isClosed_erealEuclideanGraphSlice huLim t).completeSpace_coe
-
 /-- Compatibility of `EuclideanSpace.snocHomeomorph` with `EuclideanSpace.snocLinearIsometryEquiv`
 on `WithLp`. -/
 theorem snocHomeomorph_eq_snocLinearIsometryEquiv (n : ℕ) (p : EuclideanSpace ℝ (Fin n) × ℝ) :
@@ -845,18 +716,4 @@ theorem snocHomeomorph_symm_eq_snocLinearIsometryEquiv_symm (n : ℕ)
       ((EuclideanSpace.snocLinearIsometryEquiv n).symm q).ofLp := by
   rw [EuclideanSpace.snocHomeomorph_symm_apply, EuclideanSpace.snocLinearIsometryEquiv_symm_apply]
 
-/-- Non-vacuity witness for `erealSpatialGraphSlice`: for $u(x, t) = x + t$, the graph slice at
-$t = 0$ contains $(1, 1)$ and excludes $(1, 2)$. -/
-theorem exists_mem_and_notMem_erealSpatialGraphSlice_real :
-    ∃ (uLim : ℝ × ℝ → EReal) (t : ℝ) (p q : ℝ × ℝ),
-      Continuous uLim ∧
-      p ∈ erealSpatialGraphSlice uLim t ∧
-      q ∉ erealSpatialGraphSlice uLim t := by
-  refine ⟨fun p ↦ ((p.1 + p.2 : ℝ) : EReal), 0, (1, 1), (1, 2),
-    continuous_coe_real_ereal.comp (continuous_fst.add continuous_snd), ?_, ?_⟩
-  · rw [mem_erealSpatialGraphSlice_iff_eq_coe, EReal.coe_eq_coe_iff]
-    norm_num
-  · rw [mem_erealSpatialGraphSlice_iff_eq_coe, EReal.coe_eq_coe_iff]
-    norm_num
-
-end FixedTimeGraphCompleteness
+end EuclideanSnoc

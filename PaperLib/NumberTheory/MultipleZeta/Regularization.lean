@@ -185,15 +185,15 @@ $\sum_j \zeta(w_j) T^j$ for the unique decomposition $f = \sum_j w_j * y^{*j}$ (
 \mathfrak{H}^0$), and vanishing on words outside $\mathfrak{H}^1$. -/
 noncomputable def harmonicRegPoly : HoffmanAlgebra →ₗ[ℚ] Polynomial mzvSubalgebra where
   toFun f :=
-    (hoffmanStuffleCoeffs (hoffmanOneProj f).1).sum fun j wj ↦
+    (hoffmanStuffleCoeffs (hoffmanOneProj f).val).sum fun j wj ↦
       Polynomial.C (mzvEvalSubalg wj) * Polynomial.X ^ j
   map_add' f g := by
     rw [map_add, Submodule.coe_add,
-      hoffmanStuffleCoeffs_add (hoffmanOneProj f).2 (hoffmanOneProj g).2]
+      hoffmanStuffleCoeffs_add (hoffmanOneProj f).property (hoffmanOneProj g).property]
     exact finsupp_sum_add _ _ (fun j wj ↦ Polynomial.C (mzvEvalSubalg wj) * Polynomial.X ^ j)
       (fun _ ↦ by simp) (fun j a b ↦ by simp [map_add, add_mul])
   map_smul' c f := by
-    rw [map_smul, SetLike.val_smul, hoffmanStuffleCoeffs_smul c (hoffmanOneProj f).2,
+    rw [map_smul, SetLike.val_smul, hoffmanStuffleCoeffs_smul c (hoffmanOneProj f).property,
       finsupp_sum_smul c _ (fun j wj ↦ Polynomial.C (mzvEvalSubalg wj) * Polynomial.X ^ j)
         (fun _ ↦ by simp),
       RingHom.id_apply, Finsupp.smul_sum]
@@ -249,7 +249,7 @@ theorem harmonicRegPoly_stuffle {f g : HoffmanAlgebra} (hf : f ∈ HoffmanOne)
       (∑ i ∈ s, F i) n = ∑ i ∈ s, (F i) n := by
     induction s using Finset.induction_on with
     | empty => simp
-    | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+    | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
   have hh0 : ∀ n, h n ∈ HoffmanZero := fun n ↦ by
     dsimp only [h, Finsupp.sum]
     rw [hsum_apply]
@@ -570,13 +570,13 @@ private lemma finite_euler_depth_two_sum (m N : ℕ) :
     let e : Fin N ≃ {u : Fin ([k].reverse.length) → Fin N // StrictAnti u} :=
       { toFun a := ⟨fun _ ↦ a, fun i j hij ↦ by
           change i < j at hij
-          have hi : i.val = 0 := by have := i.2; simp at this; omega
-          have hj : j.val = 0 := by have := j.2; simp at this; omega
+          have hi : i.val = 0 := by have := i.isLt; simp at this; omega
+          have hj : j.val = 0 := by have := j.isLt; simp at this; omega
           omega⟩
-        invFun u := u.1 ⟨0, by simp⟩
+        invFun u := u.val ⟨0, by simp⟩
         left_inv _ := rfl
         right_inv u := Subtype.ext (funext fun i ↦ by
-          have hi : i = ⟨0, by simp⟩ := Fin.ext (by have := i.2; simp at this; omega)
+          have hi : i = ⟨0, by simp⟩ := Fin.ext (by have := i.isLt; simp at this; omega)
           rw [hi]) }
     rw [← Fintype.sum_equiv e]
     · rw [Fin.sum_univ_eq_sum_range]
@@ -589,19 +589,19 @@ private lemma finite_euler_depth_two_sum (m N : ℕ) :
         ∑ c ∈ Finset.range b, 1 / (c + 1 : ℝ) := by
     rw [intervalMultipleHarmonicSum_zero_succ_eq_sum_finStrictAnti]
     change (∑ u : {u : Fin 2 → Fin N // StrictAnti u},
-        ∏ i : Fin 2, 1 / (((u.1 i : ℕ) + 1 : ℝ) ^ [m + 2, 1][i])) = _
+        ∏ i : Fin 2, 1 / (((u.val i : ℕ) + 1 : ℝ) ^ [m + 2, 1][i])) = _
     let S : Finset (Fin N × Fin N) := Finset.univ.filter (fun q ↦ q.2.val < q.1.val)
     let e2 : {q : Fin N × Fin N // q ∈ S} ≃ {u : Fin 2 → Fin N // StrictAnti u} :=
-      { toFun q := ⟨![q.1.1, q.1.2], fun i j hij ↦ by
-          have hq : q.1.2 < q.1.1 := (Finset.mem_filter.mp q.2).2
+      { toFun q := ⟨![q.val.1, q.val.2], fun i j hij ↦ by
+          have hq : q.val.2 < q.val.1 := (Finset.mem_filter.mp q.property).2
           fin_cases i <;> fin_cases j
           · simp at hij
           · simpa only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one,
               Fin.zero_eta, Matrix.cons_val_zero] using hq
           · simp at hij
           · simp at hij⟩
-        invFun u := ⟨(u.1 0, u.1 1), Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, u.2 (by decide : (0 : Fin 2) < 1)⟩⟩
+        invFun u := ⟨(u.val 0, u.val 1), Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, u.property (by decide : (0 : Fin 2) < 1)⟩⟩
         left_inv q := by apply Subtype.ext; ext <;> rfl
         right_inv u := by
           apply Subtype.ext; funext i; fin_cases i <;> rfl }

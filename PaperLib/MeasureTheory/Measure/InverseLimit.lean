@@ -15,7 +15,7 @@ import PaperLib.SetTheory.Ordinal.CocountableMeasure
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Integral.PiSystem
 
 /-!
@@ -55,6 +55,11 @@ carrier `Topology.DirectedInverseLimit`.
 * Separating witnesses (`MeasureTheory.exists_convergent_const_bool`,
   `MeasureTheory.exists_surjective_bonds_isEmpty_directedInverseLimit`, and
   `MeasureTheory.exists_isSimplyMaximal_not_isSigmaAdditiveOnCylinder`).
+
+## References
+
+* Remus Floricel, Patrick Melanson, *Convergence of Tsirelson convolution systems of probability
+  spaces*, arXiv:2406.18468 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,16 +86,16 @@ theorem measurableSpace_eq_iSup_comap :
       ⨆ γ : Γ, MeasurableSpace.comap (proj (P := P) (f := f) γ) inferInstance := by
   have h :
       (inferInstance : MeasurableSpace (DirectedInverseLimit P f)) =
-        MeasurableSpace.comap (fun (x : DirectedInverseLimit P f) γ ↦ x.1 γ)
+        MeasurableSpace.comap (fun (x : DirectedInverseLimit P f) γ ↦ x.val γ)
           MeasurableSpace.pi := rfl
   rw [h]
   simpa only [proj_def] using
-    MeasurableSpace.comap_process_pi (fun γ (x : DirectedInverseLimit P f) ↦ x.1 γ)
+    MeasurableSpace.comap_process_pi (fun γ (x : DirectedInverseLimit P f) ↦ x.val γ)
 
 /-- Every coordinate projection `DirectedInverseLimit.proj γ` is measurable. -/
 @[fun_prop]
 lemma measurable_proj (γ : Γ) : Measurable (proj (P := P) (f := f) γ) :=
-  (measurable_pi_apply γ).comp measurable_subtype_coe
+  (measurable_pi_apply γ).comp measurable_subtypeVal
 
 /-- A compatible lift `lift φ hφ : Z → DirectedInverseLimit P f` is measurable if and only if each
 coordinate map `φ γ : Z → P γ` is measurable. -/
@@ -115,7 +120,7 @@ lemma measurable_lift {Z : Type*} [MeasurableSpace Z]
 @[fun_prop]
 lemma measurable_restrict (Γ' : Set Γ) :
     Measurable (restrict (P := P) (f := f) Γ') :=
-  Measurable.subtype_mk (measurable_pi_iff.mpr fun γ' ↦ measurable_proj γ'.1)
+  Measurable.subtype_mk (measurable_pi_iff.mpr fun γ' ↦ measurable_proj γ'.val)
 
 section CofinalMeasurable
 
@@ -140,7 +145,7 @@ lemma measurable_cofinalExtend :
 restriction to a cofinal subset $\Gamma' \subseteq \Gamma$. -/
 noncomputable def cofinalMeasurableEquiv :
     DirectedInverseLimit P f ≃ᵐ
-      DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h) where
+      DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h) where
   toEquiv := cofinalEquiv h_cof hf_comp
   measurable_toFun := measurable_restrict Γ'
   measurable_invFun := measurable_cofinalExtend h_cof hf_comp hf_meas
@@ -154,13 +159,13 @@ lemma cofinalMeasurableEquiv_def :
 
 @[simp, grind =]
 lemma cofinalMeasurableEquiv_apply (x : DirectedInverseLimit P f) (γ' : Γ') :
-    (cofinalMeasurableEquiv h_cof hf_comp hf_meas x).1 γ' = x.1 γ'.1 := rfl
+    (cofinalMeasurableEquiv h_cof hf_comp hf_meas x).val γ' = x.val γ'.val := rfl
 
 @[simp, grind =]
 lemma cofinalMeasurableEquiv_symm_apply
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) (γ : Γ) :
-    ((cofinalMeasurableEquiv h_cof hf_comp hf_meas).symm y).1 γ =
-      (cofinalExtend h_cof hf_comp y).1 γ := rfl
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) (γ : Γ) :
+    ((cofinalMeasurableEquiv h_cof hf_comp hf_meas).symm y).val γ =
+      (cofinalExtend h_cof hf_comp y).val γ := rfl
 
 end CofinalMeasurable
 
@@ -189,12 +194,12 @@ lemma measurableEquivConst_def :
 /-- Evaluating `Topology.DirectedInverseLimit.measurableEquivConst` matches every projection. -/
 lemma measurableEquivConst_apply_eq
     (x : DirectedInverseLimit (fun _ : Γ ↦ X) (fun _ _ _ ↦ id)) (γ : Γ) :
-    measurableEquivConst Γ X x = x.1 γ :=
+    measurableEquivConst Γ X x = x.val γ :=
   equivConst_apply_eq Γ X x γ
 
 @[simp, grind =]
 lemma measurableEquivConst_symm_apply (a : X) (γ : Γ) :
-    ((measurableEquivConst Γ X).symm a).1 γ = a := rfl
+    ((measurableEquivConst Γ X).symm a).val γ = a := rfl
 
 end ConstMeasurable
 
@@ -227,9 +232,9 @@ lemma IsInverseMeasureFamily.measurable {ι : Type*} [Preorder ι] {Ω : ι → 
 lemma IsInverseMeasureFamily.restrict {ι : Type*} [Preorder ι] {Ω : ι → Type*}
     [∀ i, MeasurableSpace (Ω i)] (T : ∀ ⦃i j : ι⦄, i ≤ j → Ω j → Ω i)
     (μ : ∀ i, Measure (Ω i)) [IsInverseMeasureFamily T μ] (Γ' : Set ι) :
-    IsInverseMeasureFamily (Ω := fun i' : Γ' ↦ Ω i'.1)
-      (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1) where
-  map_self i' x := IsInverseMeasureFamily.map_self (T := T) (μ := μ) i'.1 x
+    IsInverseMeasureFamily (Ω := fun i' : Γ' ↦ Ω i'.val)
+      (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val) where
+  map_self i' x := IsInverseMeasureFamily.map_self (T := T) (μ := μ) i'.val x
   map_comp _ _ _ h₁₂ h₂₃ x := IsInverseMeasureFamily.map_comp (T := T) (μ := μ) h₁₂ h₂₃ x
   measurePreserving _ _ h := IsInverseMeasureFamily.measurePreserving (T := T) (μ := μ) h
 
@@ -278,7 +283,7 @@ lemma IsSimplyMaximal.surjective_bond {ι : Type*} [Preorder ι] {Ω : ι → Ty
     Function.Surjective (T hij) := by
   intro y
   obtain ⟨x, hx⟩ := h.2 i y
-  refine ⟨x.1 j, ?_⟩
+  refine ⟨x.val j, ?_⟩
   rw [x.bond hij]
   exact hx
 
@@ -709,9 +714,9 @@ variable {ι : Type*} [Preorder ι] {Ω : ι → Type*} {T : ∀ ⦃i j : ι⦄,
 /-- Simple maximality passes from an inverse system over $\iota$ to any subset $\Gamma' \subseteq
 \iota$. -/
 theorem IsSimplyMaximal.restrict (hmax : IsSimplyMaximal Ω T) (Γ' : Set ι) :
-    IsSimplyMaximal (fun i' : Γ' ↦ Ω i'.1) (fun _ _ h ↦ T h) := by
+    IsSimplyMaximal (fun i' : Γ' ↦ Ω i'.val) (fun _ _ h ↦ T h) := by
   refine ⟨⟨DirectedInverseLimit.restrict Γ' hmax.nonempty.some⟩, fun i' y ↦ ?_⟩
-  obtain ⟨x, hx⟩ := hmax.surjective_proj i'.1 y
+  obtain ⟨x, hx⟩ := hmax.surjective_proj i'.val y
   exact ⟨DirectedInverseLimit.restrict Γ' x, hx⟩
 
 /-- Conversely, when $\Gamma' \subseteq \iota$ is cofinal, bonding maps are functorial, and every
@@ -720,7 +725,7 @@ theorem isSimplyMaximal_of_restrict_of_surjective [IsDirectedOrder ι]
     {Γ' : Set ι} (hcof : IsCofinal Γ')
     (hf_comp : ∀ ⦃i j k : ι⦄ (hij : i ≤ j) (hjk : j ≤ k) (x : Ω k),
       T (hij.trans hjk) x = T hij (T hjk x))
-    (hmax' : IsSimplyMaximal (fun i' : Γ' ↦ Ω i'.1) (fun _ _ h ↦ T h))
+    (hmax' : IsSimplyMaximal (fun i' : Γ' ↦ Ω i'.val) (fun _ _ h ↦ T h))
     (hT_surj : ∀ ⦃i j : ι⦄ (hij : i ≤ j), Function.Surjective (T hij)) :
     IsSimplyMaximal Ω T := by
   refine ⟨⟨cofinalExtend hcof hf_comp hmax'.nonempty.some⟩, fun i y ↦ ?_⟩
@@ -739,7 +744,7 @@ variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
 lemma isDirectedOrder_of_isCofinal {Γ' : Set ι} (hcof : IsCofinal Γ') :
     IsDirectedOrder Γ' := by
   refine ⟨fun a b ↦ ?_⟩
-  obtain ⟨c, hac, hbc⟩ := exists_ge_ge a.1 b.1
+  obtain ⟨c, hac, hbc⟩ := exists_ge_ge a.val b.val
   obtain ⟨d, hd, hcd⟩ := hcof c
   exact ⟨⟨d, hd⟩, hac.trans hcd, hbc.trans hcd⟩
 
@@ -750,13 +755,13 @@ variable {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
 on any cofinal subset $\Gamma' \subseteq \iota$. -/
 theorem isSigmaAdditiveOnCylinder_restrict_iff [IsInverseMeasureFamily T μ]
     {Γ' : Set ι} (hcof : IsCofinal Γ') (hmax : IsSimplyMaximal Ω T) :
-    IsSigmaAdditiveOnCylinder (Ω := fun i' : Γ' ↦ Ω i'.1)
-        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1) ↔
+    IsSigmaAdditiveOnCylinder (Ω := fun i' : Γ' ↦ Ω i'.val)
+        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val) ↔
       IsSigmaAdditiveOnCylinder T μ := by
   have hdir' : IsDirectedOrder Γ' := isDirectedOrder_of_isCofinal hcof
   have hfam' :
-      IsInverseMeasureFamily (Ω := fun i' : Γ' ↦ Ω i'.1)
-        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1) :=
+      IsInverseMeasureFamily (Ω := fun i' : Γ' ↦ Ω i'.val)
+        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val) :=
     IsInverseMeasureFamily.restrict T μ Γ'
   have hmax' := hmax.restrict Γ'
   have hcomp : ∀ ⦃i j k : ι⦄ (hij : i ≤ j) (hjk : j ≤ k) (x : Ω k),
@@ -764,17 +769,17 @@ theorem isSigmaAdditiveOnCylinder_restrict_iff [IsInverseMeasureFamily T μ]
     IsInverseMeasureFamily.map_comp (T := T) (μ := μ) h₁₂ h₂₃ x
   let e := cofinalEquiv (P := Ω) (f := T) hcof hcomp
   have himg : ∀ (S : Set (DirectedInverseLimit Ω T)), S ∈ cylinderAlgebra Ω T →
-      ⇑e '' S ∈ cylinderAlgebra (fun i' : Γ' ↦ Ω i'.1) (fun _ _ h ↦ T h) ∧
-        cylinderFun (Ω := fun i' : Γ' ↦ Ω i'.1) (T := fun _ _ h ↦ T h)
-          (fun i' : Γ' ↦ μ i'.1) (⇑e '' S) = cylinderFun (T := T) μ S := by
+      ⇑e '' S ∈ cylinderAlgebra (fun i' : Γ' ↦ Ω i'.val) (fun _ _ h ↦ T h) ∧
+        cylinderFun (Ω := fun i' : Γ' ↦ Ω i'.val) (T := fun _ _ h ↦ T h)
+          (fun i' : Γ' ↦ μ i'.val) (⇑e '' S) = cylinderFun (T := T) μ S := by
     intro S hS
     rcases (mem_cylinderAlgebra_iff Ω T).mp hS with ⟨i, A, hA, rfl⟩
     obtain ⟨j, hj, hij⟩ := hcof i
-    have hj_mem : (proj (P := fun i' : Γ' ↦ Ω i'.1) (f := fun _ _ h ↦ T h) ⟨j, hj⟩) ⁻¹'
+    have hj_mem : (proj (P := fun i' : Γ' ↦ Ω i'.val) (f := fun _ _ h ↦ T h) ⟨j, hj⟩) ⁻¹'
         (T hij ⁻¹' A) = ⇑e '' ((proj (P := Ω) (f := T) i) ⁻¹' A) := by
       rw [e.image_eq_preimage_symm]
       ext y
-      change T hij (y.1 ⟨j, hj⟩) ∈ A ↔ (cofinalExtend hcof hcomp y).1 i ∈ A
+      change T hij (y.val ⟨j, hj⟩) ∈ A ↔ (cofinalExtend hcof hcomp y).val i ∈ A
       rw [cofinalExtend_apply_of_le (γ' := ⟨j, hj⟩) hcof hcomp y hij]
     have hAm : MeasurableSet (T hij ⁻¹' A) :=
       IsInverseMeasureFamily.measurable T μ hij hA
@@ -782,26 +787,26 @@ theorem isSigmaAdditiveOnCylinder_restrict_iff [IsInverseMeasureFamily T μ]
     · rw [← hj_mem]
       exact preimage_proj_mem_cylinderAlgebra _ _ hAm
     · rw [← hj_mem,
-        cylinderFun_preimage (Ω := fun i' : Γ' ↦ Ω i'.1) (T := fun _ _ h ↦ T h)
-          (fun i' : Γ' ↦ μ i'.1) hmax' hAm,
+        cylinderFun_preimage (Ω := fun i' : Γ' ↦ Ω i'.val) (T := fun _ _ h ↦ T h)
+          (fun i' : Γ' ↦ μ i'.val) hmax' hAm,
         cylinderFun_preimage μ hmax hA,
         (IsInverseMeasureFamily.measurePreserving (T := T) (μ := μ) hij).measure_preimage
           hA.nullMeasurableSet]
-  have hpre : ∀ (S' : Set (DirectedInverseLimit (fun i' : Γ' ↦ Ω i'.1) (fun _ _ h ↦ T h))),
-      S' ∈ cylinderAlgebra (fun i' : Γ' ↦ Ω i'.1) (fun _ _ h ↦ T h) →
+  have hpre : ∀ (S' : Set (DirectedInverseLimit (fun i' : Γ' ↦ Ω i'.val) (fun _ _ h ↦ T h))),
+      S' ∈ cylinderAlgebra (fun i' : Γ' ↦ Ω i'.val) (fun _ _ h ↦ T h) →
       ⇑e ⁻¹' S' ∈ cylinderAlgebra Ω T ∧
         cylinderFun (T := T) μ (⇑e ⁻¹' S') =
-          cylinderFun (Ω := fun i' : Γ' ↦ Ω i'.1) (T := fun _ _ h ↦ T h)
-            (fun i' : Γ' ↦ μ i'.1) S' := by
+          cylinderFun (Ω := fun i' : Γ' ↦ Ω i'.val) (T := fun _ _ h ↦ T h)
+            (fun i' : Γ' ↦ μ i'.val) S' := by
     intro S' hS'
     rcases (mem_cylinderAlgebra_iff _ _).mp hS' with ⟨i', A, hA, rfl⟩
-    have heq : ⇑e ⁻¹' ((proj (P := fun i' : Γ' ↦ Ω i'.1)
-        (f := fun _ _ h ↦ T h) i') ⁻¹' A) = proj (P := Ω) (f := T) i'.1 ⁻¹' A := rfl
+    have heq : ⇑e ⁻¹' ((proj (P := fun i' : Γ' ↦ Ω i'.val)
+        (f := fun _ _ h ↦ T h) i') ⁻¹' A) = proj (P := Ω) (f := T) i'.val ⁻¹' A := rfl
     rw [heq]
     exact ⟨preimage_proj_mem_cylinderAlgebra Ω T hA,
       by rw [cylinderFun_preimage μ hmax hA,
-        cylinderFun_preimage (Ω := fun i' : Γ' ↦ Ω i'.1) (T := fun _ _ h ↦ T h)
-          (fun i' : Γ' ↦ μ i'.1) hmax' hA]⟩
+        cylinderFun_preimage (Ω := fun i' : Γ' ↦ Ω i'.val) (T := fun _ _ h ↦ T h)
+          (fun i' : Γ' ↦ μ i'.val) hmax' hA]⟩
   refine ⟨fun hσ' ↦ ⟨hmax, fun f hf hfU hdisj ↦ ?_⟩,
     fun hσ ↦ ⟨hmax', fun f' hf' hf'U hdisj' ↦ ?_⟩⟩
   · have he_disj : Pairwise (Disjoint on fun n ↦ ⇑e '' f n) := fun a b hab ↦
@@ -828,20 +833,20 @@ theorem measurePreserving_cofinalMeasurableEquiv [Nonempty ι] [IsInverseMeasure
         (fun _ _ _ h₁₂ h₂₃ x ↦ IsInverseMeasureFamily.map_comp (T := T) (μ := μ) h₁₂ h₂₃ x)
         fun _ _ h ↦ IsInverseMeasureFamily.measurable T μ h)
       (inverseLimitMeasure T μ hσ)
-      (@inverseLimitMeasure Γ' _ (fun i' : Γ' ↦ Ω i'.1) _
-        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1)
+      (@inverseLimitMeasure Γ' _ (fun i' : Γ' ↦ Ω i'.val) _
+        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val)
         (isDirectedOrder_of_isCofinal hcof) hcof.nonempty.to_subtype
         (IsInverseMeasureFamily.restrict T μ Γ')
         ((isSigmaAdditiveOnCylinder_restrict_iff T μ hcof hσ.isSimplyMaximal).mpr hσ)) := by
   have hdir' : IsDirectedOrder Γ' := isDirectedOrder_of_isCofinal hcof
   have hne' : Nonempty Γ' := hcof.nonempty.to_subtype
   have hfam' :
-      IsInverseMeasureFamily (Ω := fun i' : Γ' ↦ Ω i'.1)
-        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1) :=
+      IsInverseMeasureFamily (Ω := fun i' : Γ' ↦ Ω i'.val)
+        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val) :=
     IsInverseMeasureFamily.restrict T μ Γ'
   have hσ' :
-      IsSigmaAdditiveOnCylinder (Ω := fun i' : Γ' ↦ Ω i'.1)
-        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1) :=
+      IsSigmaAdditiveOnCylinder (Ω := fun i' : Γ' ↦ Ω i'.val)
+        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val) :=
     (isSigmaAdditiveOnCylinder_restrict_iff T μ hcof hσ.isSimplyMaximal).mpr hσ
   let e := cofinalMeasurableEquiv (P := Ω) (f := T) hcof
     (fun _ _ _ h₁₂ h₂₃ x ↦ IsInverseMeasureFamily.map_comp (T := T) (μ := μ) h₁₂ h₂₃ x)
@@ -851,9 +856,9 @@ theorem measurePreserving_cofinalMeasurableEquiv [Nonempty ι] [IsInverseMeasure
   refine ⟨e.measurable, inverseLimitMeasure_unique _ _ hσ' ((inverseLimitMeasure T μ hσ).map e)
     fun i' ↦ ⟨measurable_proj i', ?_⟩⟩
   rw [Measure.map_map (measurable_proj i') e.measurable]
-  have hcomp : proj (P := fun j : Γ' ↦ Ω j.1) (f := fun _ _ h ↦ T h) i' ∘ e =
-      proj (P := Ω) (f := T) i'.1 := rfl
-  rw [hcomp, (measurePreserving_proj T μ hσ i'.1).map_eq]
+  have hcomp : proj (P := fun j : Γ' ↦ Ω j.val) (f := fun _ _ h ↦ T h) i' ∘ e =
+      proj (P := Ω) (f := T) i'.val := rfl
+  rw [hcomp, (measurePreserving_proj T μ hσ i'.val).map_eq]
 
 /-- Inverse direction of `measurePreserving_cofinalMeasurableEquiv`: cofinal extension from
 `Γ'` to `ι` is measure-preserving. -/
@@ -864,8 +869,8 @@ theorem measurePreserving_cofinalMeasurableEquiv_symm [Nonempty ι] [IsInverseMe
       (cofinalMeasurableEquiv hcof
         (fun _ _ _ h₁₂ h₂₃ x ↦ IsInverseMeasureFamily.map_comp (T := T) (μ := μ) h₁₂ h₂₃ x)
         fun _ _ h ↦ IsInverseMeasureFamily.measurable T μ h).symm
-      (@inverseLimitMeasure Γ' _ (fun i' : Γ' ↦ Ω i'.1) _
-        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.1)
+      (@inverseLimitMeasure Γ' _ (fun i' : Γ' ↦ Ω i'.val) _
+        (fun _ _ h ↦ T h) (fun i' : Γ' ↦ μ i'.val)
         (isDirectedOrder_of_isCofinal hcof) hcof.nonempty.to_subtype
         (IsInverseMeasureFamily.restrict T μ Γ')
         ((isSigmaAdditiveOnCylinder_restrict_iff T μ hcof hσ.isSimplyMaximal).mpr hσ))
@@ -886,18 +891,18 @@ compatible family of maps $\theta_i \colon \Omega₁_i \to \Omega₂_i$. -/
 def inverseLimitMap (θ : ∀ i : ι, Ω₁ i → Ω₂ i)
     (hθ : ∀ ⦃i j : ι⦄ (hij : i ≤ j) (x : Ω₁ j), T₂ hij (θ j x) = θ i (T₁ hij x)) :
     DirectedInverseLimit Ω₁ T₁ → DirectedInverseLimit Ω₂ T₂ :=
-  lift (fun i x ↦ θ i (x.1 i)) fun _ _ hij x ↦ by rw [hθ hij, x.bond hij]
+  lift (fun i x ↦ θ i (x.val i)) fun _ _ hij x ↦ by rw [hθ hij, x.bond hij]
 
 lemma inverseLimitMap_def (θ : ∀ i : ι, Ω₁ i → Ω₂ i)
     (hθ : ∀ ⦃i j : ι⦄ (hij : i ≤ j) (x : Ω₁ j), T₂ hij (θ j x) = θ i (T₁ hij x)) :
     inverseLimitMap (T₁ := T₁) (T₂ := T₂) θ hθ =
-      lift (fun i x ↦ θ i (x.1 i)) fun _ _ hij x ↦ by rw [hθ hij, x.bond hij] := rfl
+      lift (fun i x ↦ θ i (x.val i)) fun _ _ hij x ↦ by rw [hθ hij, x.bond hij] := rfl
 
 @[simp, grind =]
 lemma inverseLimitMap_apply (θ : ∀ i : ι, Ω₁ i → Ω₂ i)
     (hθ : ∀ ⦃i j : ι⦄ (hij : i ≤ j) (x : Ω₁ j), T₂ hij (θ j x) = θ i (T₁ hij x))
     (x : DirectedInverseLimit Ω₁ T₁) (i : ι) :
-    (inverseLimitMap θ hθ x).1 i = θ i (x.1 i) := rfl
+    (inverseLimitMap θ hθ x).val i = θ i (x.val i) := rfl
 
 @[simp, grind =]
 lemma proj_comp_inverseLimitMap (θ : ∀ i : ι, Ω₁ i → Ω₂ i)
@@ -969,14 +974,14 @@ def inverseLimitMeasurableEquiv (e : ∀ i : ι, Ω₁ i ≃ᵐ Ω₂ i)
 lemma inverseLimitMeasurableEquiv_apply (e : ∀ i : ι, Ω₁ i ≃ᵐ Ω₂ i)
     (he : ∀ ⦃i j : ι⦄ (hij : i ≤ j) (x : Ω₁ j), T₂ hij (e j x) = e i (T₁ hij x))
     (x : DirectedInverseLimit Ω₁ T₁) (i : ι) :
-    (inverseLimitMeasurableEquiv (T₁ := T₁) (T₂ := T₂) e he x).1 i = e i (x.1 i) := rfl
+    (inverseLimitMeasurableEquiv (T₁ := T₁) (T₂ := T₂) e he x).val i = e i (x.val i) := rfl
 
 @[simp, grind =]
 lemma inverseLimitMeasurableEquiv_symm_apply (e : ∀ i : ι, Ω₁ i ≃ᵐ Ω₂ i)
     (he : ∀ ⦃i j : ι⦄ (hij : i ≤ j) (x : Ω₁ j), T₂ hij (e j x) = e i (T₁ hij x))
     (y : DirectedInverseLimit Ω₂ T₂) (i : ι) :
-    ((inverseLimitMeasurableEquiv (T₁ := T₁) (T₂ := T₂) e he).symm y).1 i =
-      (e i).symm (y.1 i) := rfl
+    ((inverseLimitMeasurableEquiv (T₁ := T₁) (T₂ := T₂) e he).symm y).val i =
+      (e i).symm (y.val i) := rfl
 
 /-- When each level equivalence `e i : Ω₁ i ≃ᵐ Ω₂ i` is measure-preserving, the induced inverse
 limit equivalence `inverseLimitMeasurableEquiv e he` is measure-preserving. -/
@@ -1070,7 +1075,7 @@ theorem iSup_range_compMeasurePreservingₗᵢ_topologicalClosure_eq_top
       hf_int huniv fun s hs ↦ ?_
     rcases (mem_cylinderAlgebra_iff Ω T).mp hs with ⟨i, A, hA, rfl⟩
     exact hpi i A hA
-  refine Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero f two_ne_zero ENNReal.ofNat_ne_top
+  refine Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero f ENNReal.ofNat_ne_top
     (fun _ _ _ ↦ hf_int.integrableOn) fun _ hu _ ↦ hzero _ hu).trans
     (Lp.coeFn_zero 𝕜 2 μlim).symm)
 
@@ -1172,8 +1177,8 @@ theorem exists_surjective_bonds_isEmpty_directedInverseLimit :
       ¬ IsSimplyMaximal Ω T := by
   let Ω : Finset ℝ → Type := fun I ↦ {f : I → ℕ // Function.Injective f}
   let T : ∀ ⦃I J : Finset ℝ⦄, I ≤ J → Ω J → Ω I :=
-    fun _ J h f ↦ ⟨fun x ↦ f.1 ⟨x.1, h x.2⟩, fun a b hab ↦
-      Subtype.ext (congrArg (Subtype.val : J → ℝ) (f.2 hab))⟩
+    fun _ J h f ↦ ⟨fun x ↦ f.val ⟨x.val, h x.property⟩, fun a b hab ↦
+      Subtype.ext (congrArg (Subtype.val : J → ℝ) (f.property hab))⟩
   have hne : ∀ I : Finset ℝ, Nonempty (Ω I) := fun I ↦ by
     classical
     let e := (Finset.equivFin I).toEmbedding.trans ⟨Fin.val, Fin.val_injective⟩
@@ -1181,58 +1186,59 @@ theorem exists_surjective_bonds_isEmpty_directedInverseLimit :
   have hsurj : ∀ ⦃I J : Finset ℝ⦄ (h : I ≤ J), Function.Surjective (T h) := by
     intro I J h f
     classical
-    let M := 1 + (Finset.univ.image f.1).sup id
-    let enc : J → ℕ := fun x ↦ if hx : x.1 ∈ I then f.1 ⟨x.1, hx⟩
-      else M + (Finset.equivFin (J \ I)) ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, hx⟩⟩
+    let M := 1 + (Finset.univ.image f.val).sup id
+    let enc : J → ℕ := fun x ↦ if hx : x.val ∈ I then f.val ⟨x.val, hx⟩
+      else M + (Finset.equivFin (J \ I)) ⟨x.val, Finset.mem_sdiff.mpr ⟨x.property, hx⟩⟩
     have henc_inj : Function.Injective enc := by
       intro a b hab
-      by_cases ha : a.1 ∈ I <;> by_cases hb : b.1 ∈ I
+      by_cases ha : a.val ∈ I <;> by_cases hb : b.val ∈ I
       · simp only [enc, ha, hb, ↓reduceDIte] at hab
-        exact Subtype.ext (congrArg (Subtype.val : I → ℝ) (f.2 hab))
+        exact Subtype.ext (congrArg (Subtype.val : I → ℝ) (f.property hab))
       · exfalso
-        have hlt : f.1 ⟨a.1, ha⟩ < M :=
-          Nat.lt_one_add_iff.mpr (Finset.le_sup (f := id) (Finset.mem_image_of_mem f.1
+        have hlt : f.val ⟨a.val, ha⟩ < M :=
+          Nat.lt_one_add_iff.mpr (Finset.le_sup (f := id) (Finset.mem_image_of_mem f.val
             (Finset.mem_univ _)))
         have hge : M ≤ M + (Finset.equivFin (J \ I))
-            ⟨b.1, Finset.mem_sdiff.mpr ⟨b.2, hb⟩⟩ := Nat.le_add_right _ _
+            ⟨b.val, Finset.mem_sdiff.mpr ⟨b.property, hb⟩⟩ := Nat.le_add_right _ _
         simp only [enc, ha, hb, ↓reduceDIte] at hab
         omega
       · exfalso
-        have hlt : f.1 ⟨b.1, hb⟩ < M :=
-          Nat.lt_one_add_iff.mpr (Finset.le_sup (f := id) (Finset.mem_image_of_mem f.1
+        have hlt : f.val ⟨b.val, hb⟩ < M :=
+          Nat.lt_one_add_iff.mpr (Finset.le_sup (f := id) (Finset.mem_image_of_mem f.val
             (Finset.mem_univ _)))
         have hge : M ≤ M + (Finset.equivFin (J \ I))
-            ⟨a.1, Finset.mem_sdiff.mpr ⟨a.2, ha⟩⟩ := Nat.le_add_right _ _
+            ⟨a.val, Finset.mem_sdiff.mpr ⟨a.property, ha⟩⟩ := Nat.le_add_right _ _
         simp only [enc, ha, hb, ↓reduceDIte] at hab
         omega
       · simp only [enc, ha, hb, ↓reduceDIte] at hab
         have hidx := (Finset.equivFin (J \ I)).injective (Fin.ext (Nat.add_left_cancel hab))
         exact Subtype.ext (congrArg (Subtype.val : ↥(J \ I) → ℝ) hidx)
     refine ⟨⟨enc, henc_inj⟩, Subtype.ext (funext fun x ↦ ?_)⟩
-    simp [T, enc, x.2]
+    simp [T, enc, x.property]
   have hempty : IsEmpty (DirectedInverseLimit Ω T) := by
     refine ⟨fun x ↦ ?_⟩
-    let g : ℝ → ℕ := fun r ↦ (x.1 {r}).1 ⟨r, Finset.mem_singleton_self r⟩
+    let g : ℝ → ℕ := fun r ↦ (x.val {r}).val ⟨r, Finset.mem_singleton_self r⟩
     have hg : Function.Injective g := by
       intro r₁ r₂ hr
       have hsub₁ : ({r₁} : Finset ℝ) ≤ {r₁, r₂} := Finset.singleton_subset_iff.mpr
         (Finset.mem_insert_self r₁ {r₂})
       have hsub₂ : ({r₂} : Finset ℝ) ≤ {r₁, r₂} := Finset.singleton_subset_iff.mpr
         (Finset.mem_insert_of_mem (Finset.mem_singleton_self r₂))
-      have hb₁ := congrArg (fun f : Ω {r₁} ↦ f.1 ⟨r₁, Finset.mem_singleton_self r₁⟩)
+      have hb₁ := congrArg (fun f : Ω {r₁} ↦ f.val ⟨r₁, Finset.mem_singleton_self r₁⟩)
         (x.bond hsub₁)
-      have hb₂ := congrArg (fun f : Ω {r₂} ↦ f.1 ⟨r₂, Finset.mem_singleton_self r₂⟩)
+      have hb₂ := congrArg (fun f : Ω {r₂} ↦ f.val ⟨r₂, Finset.mem_singleton_self r₂⟩)
         (x.bond hsub₂)
-      have heq : (x.1 {r₁, r₂}).1 ⟨r₁, Finset.mem_insert_self r₁ {r₂}⟩ =
-          (x.1 {r₁, r₂}).1 ⟨r₂, Finset.mem_insert_of_mem (Finset.mem_singleton_self r₂)⟩ := by
+      have heq : (x.val {r₁, r₂}).val ⟨r₁, Finset.mem_insert_self r₁ {r₂}⟩ =
+          (x.val {r₁, r₂}).val ⟨r₂, Finset.mem_insert_of_mem (Finset.mem_singleton_self r₂)⟩ := by
         calc
-          (x.1 {r₁, r₂}).1 ⟨r₁, Finset.mem_insert_self r₁ {r₂}⟩
-              = (T hsub₁ (x.1 {r₁, r₂})).1 ⟨r₁, Finset.mem_singleton_self r₁⟩ := rfl
+          (x.val {r₁, r₂}).val ⟨r₁, Finset.mem_insert_self r₁ {r₂}⟩
+              = (T hsub₁ (x.val {r₁, r₂})).val ⟨r₁, Finset.mem_singleton_self r₁⟩ := rfl
           _ = g r₁ := hb₁
           _ = g r₂ := hr
-          _ = (T hsub₂ (x.1 {r₁, r₂})).1 ⟨r₂, Finset.mem_singleton_self r₂⟩ := hb₂.symm
-          _ = (x.1 {r₁, r₂}).1 ⟨r₂, Finset.mem_insert_of_mem (Finset.mem_singleton_self r₂)⟩ := rfl
-      exact congrArg (Subtype.val : ↥({r₁, r₂} : Finset ℝ) → ℝ) ((x.1 {r₁, r₂}).2 heq)
+          _ = (T hsub₂ (x.val {r₁, r₂})).val ⟨r₂, Finset.mem_singleton_self r₂⟩ := hb₂.symm
+          _ = (x.val {r₁, r₂}).val ⟨r₂, Finset.mem_insert_of_mem
+              (Finset.mem_singleton_self r₂)⟩ := rfl
+      exact congrArg (Subtype.val : ↥({r₁, r₂} : Finset ℝ) → ℝ) ((x.val {r₁, r₂}).property heq)
     have hcount : Countable ℝ := hg.countable
     exact not_countable_iff.mpr (inferInstance : Uncountable ℝ) hcount
   exact ⟨Ω, T, hne, hsurj, hempty, fun h ↦ hempty.false h.nonempty.some⟩
@@ -1255,7 +1261,7 @@ theorem exists_isSimplyMaximal_not_isSigmaAdditiveOnCylinder :
   have hE_unc : ∀ k, ¬ (E k).Countable := fun k hc ↦ by
     have hinj : Function.Injective
         (fun x : ℝ ↦ (⟨(x, k), show k ≤ (x, k).2 from le_rfl⟩ : E k)) :=
-      fun _ _ hab ↦ congrArg (fun z : E k ↦ z.1.1) hab
+      fun _ _ hab ↦ congrArg (fun z : E k ↦ z.val.1) hab
     have hcount : Countable (E k) := countable_coe_iff.mpr hc
     exact not_countable_iff.mpr (inferInstance : Uncountable ℝ) hinj.countable
   have hE_thick : ∀ k, @IsThickSubset (ℝ × ℕ) mY ρ (E k) := fun k C hC hCE ↦ by
@@ -1265,8 +1271,8 @@ theorem exists_isSimplyMaximal_not_isSigmaAdditiveOnCylinder :
   let mE : ∀ n, MeasurableSpace (E n) := fun n ↦ @Subtype.instMeasurableSpace (ℝ × ℕ) (· ∈ E n) mY
   let μE : ∀ n, @Measure (E n) (mE n) := fun n ↦ @IsThickSubset.inducedMeasure _ mY ρ (E n)
     (hE_thick n)
-  let Ω : ℕ → Type := fun n ↦ ∀ k : Fin (n + 1), E k.1
-  let Δ : ∀ n, E n → Ω n := fun n y k ↦ ⟨y.1, (Nat.le_of_lt_succ k.2).trans y.2⟩
+  let Ω : ℕ → Type := fun n ↦ ∀ k : Fin (n + 1), E k.val
+  let Δ : ∀ n, E n → Ω n := fun n y k ↦ ⟨y.val, (Nat.le_of_lt_succ k.isLt).trans y.property⟩
   let mΩ : ∀ n, MeasurableSpace (Ω n) := fun n ↦ MeasurableSpace.map (Δ n) (mE n)
   let T : ∀ ⦃m n : ℕ⦄, m ≤ n → Ω n → Ω m :=
     fun _ _ h x k ↦ x (Fin.castLE (Nat.succ_le_succ h) k)
@@ -1311,19 +1317,19 @@ theorem exists_isSimplyMaximal_not_isSigmaAdditiveOnCylinder :
       measurePreserving := hT_mp }
   have hmax : IsSimplyMaximal Ω T := by
     have hbase : DirectedInverseLimit Ω T :=
-      ⟨fun _ k ↦ ⟨(0, k.1), show (k.1 : ℕ) ≤ (0, k.1).2 from le_rfl⟩, fun _ _ _ ↦ rfl⟩
+      ⟨fun _ k ↦ ⟨(0, k.val), show (k.val : ℕ) ≤ (0, k.val).2 from le_rfl⟩, fun _ _ _ ↦ rfl⟩
     refine ⟨⟨hbase⟩, fun n x₀ ↦ ?_⟩
     let x : DirectedInverseLimit Ω T :=
-      ⟨fun m k ↦ if hk : k.1 ≤ n then x₀ ⟨k.1, Nat.lt_succ_of_le hk⟩
-        else ⟨(0, k.1), show (k.1 : ℕ) ≤ (0, k.1).2 from le_rfl⟩,
+      ⟨fun m k ↦ if hk : k.val ≤ n then x₀ ⟨k.val, Nat.lt_succ_of_le hk⟩
+        else ⟨(0, k.val), show (k.val : ℕ) ≤ (0, k.val).2 from le_rfl⟩,
         fun {m₁ m₂} _ ↦ funext fun k ↦ rfl⟩
     refine ⟨x, funext fun k ↦ ?_⟩
     rw [proj_apply]
-    change (if hk : k.1 ≤ n then x₀ ⟨k.1, Nat.lt_succ_of_le hk⟩
-      else ⟨(0, k.1), show (k.1 : ℕ) ≤ (0, k.1).2 from le_rfl⟩) = x₀ k
+    change (if hk : k.val ≤ n then x₀ ⟨k.val, Nat.lt_succ_of_le hk⟩
+      else ⟨(0, k.val), show (k.val : ℕ) ≤ (0, k.val).2 from le_rfl⟩) = x₀ k
     split_ifs with hk
     · rfl
-    · exact absurd (Nat.le_of_lt_succ k.2) hk
+    · exact absurd (Nat.le_of_lt_succ k.isLt) hk
   have hnot : ¬ @IsSigmaAdditiveOnCylinder ℕ _ Ω mΩ T μ := by
     intro hσ
     let D : ℕ → Set (DirectedInverseLimit Ω T) := fun n ↦
@@ -1337,14 +1343,14 @@ theorem exists_isSimplyMaximal_not_isSigmaAdditiveOnCylinder :
       rw [proj_apply, ← x.bond (Nat.le_succ n), ← hy]
     have hD_empty : (⋂ n, D n) = ∅ := by
       ext x; simp only [mem_iInter, mem_empty_iff_false, iff_false, not_forall]
-      let k := ((x.1 0 ⟨0, Nat.zero_lt_succ 0⟩).1).2
+      let k := ((x.val 0 ⟨0, Nat.zero_lt_succ 0⟩).val).2
       refine ⟨k + 1, fun hk ↦ ?_⟩; rcases hk with ⟨y, hy⟩; rw [proj_apply] at hy
-      have h0 : (x.1 (k + 1) ⟨0, Nat.zero_lt_succ (k + 1)⟩).1 =
-          (x.1 0 ⟨0, Nat.zero_lt_succ 0⟩).1 :=
-        congrArg (fun w : Ω 0 ↦ (w ⟨0, Nat.zero_lt_succ 0⟩).1) (x.bond (Nat.zero_le (k + 1)))
-      have hy0 : y.1 = (x.1 0 ⟨0, Nat.zero_lt_succ 0⟩).1 :=
-        (congrArg (fun w : Ω (k + 1) ↦ (w ⟨0, Nat.zero_lt_succ (k + 1)⟩).1) hy).trans h0
-      have hk_ge : k + 1 ≤ ((x.1 0 ⟨0, Nat.zero_lt_succ 0⟩).1).2 := hy0 ▸ y.2
+      have h0 : (x.val (k + 1) ⟨0, Nat.zero_lt_succ (k + 1)⟩).val =
+          (x.val 0 ⟨0, Nat.zero_lt_succ 0⟩).val :=
+        congrArg (fun w : Ω 0 ↦ (w ⟨0, Nat.zero_lt_succ 0⟩).val) (x.bond (Nat.zero_le (k + 1)))
+      have hy0 : y.val = (x.val 0 ⟨0, Nat.zero_lt_succ 0⟩).val :=
+        (congrArg (fun w : Ω (k + 1) ↦ (w ⟨0, Nat.zero_lt_succ (k + 1)⟩).val) hy).trans h0
+      have hk_ge : k + 1 ≤ ((x.val 0 ⟨0, Nat.zero_lt_succ 0⟩).val).2 := hy0 ▸ y.property
       exact Nat.not_succ_le_self k hk_ge
     let C : ℕ → Set (DirectedInverseLimit Ω T) := fun n ↦
       match n with

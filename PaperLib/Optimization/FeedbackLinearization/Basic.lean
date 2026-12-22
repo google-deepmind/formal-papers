@@ -70,6 +70,11 @@ control-affine systems $\dot{x} = f(x) + g(x) u$, $y = h(x)$ on real normed vect
   `Dynamics.witnessNonlinearPlant_linearizes`,
   `Dynamics.witnessSharpRelDegOne_hasRelativeDegreeOne`,
   `Dynamics.witnessSharpRelDegOne_not_hasRelativeDegreeTwo`.
+
+## References
+
+* Alexey Starykh, *Nonlinear Control Synthesis for a Self-energizing Electro-Hydraulic Brake*,
+  arXiv:1005.2694 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -93,24 +98,24 @@ def ofContDiffOn {n : ℕ∞ω} (U : TopologicalSpace.Opens E) (V : TopologicalS
     (hleft : ∀ x ∈ U, g (f x) = x) (hright : ∀ y ∈ V, f (g y) = y)
     (hf : ContDiffOn ℝ n f U) (hg : ContDiffOn ℝ n g V) :
     U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ V where
-  toFun x := ⟨f x.1, hfU x.1 x.2⟩
-  invFun y := ⟨g y.1, hgV y.1 y.2⟩
-  left_inv x := Subtype.ext (hleft x.1 x.2)
-  right_inv y := Subtype.ext (hright y.1 y.2)
+  toFun x := ⟨f x.val, hfU x.val x.property⟩
+  invFun y := ⟨g y.val, hgV y.val y.property⟩
+  left_inv x := Subtype.ext (hleft x.val x.property)
+  right_inv y := Subtype.ext (hright y.val y.property)
   contMDiff_toFun x := by
     change ChartedSpace.LiftPropWithinAt (ContDiffWithinAtProp 𝓘(ℝ, E) 𝓘(ℝ, F) n)
-      (fun u : U ↦ (⟨f u.1, hfU u.1 u.2⟩ : V)) Set.univ x
+      (fun u : U ↦ (⟨f u.val, hfU u.val u.property⟩ : V)) Set.univ x
     rw [← ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff]
-    change ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) n (fun u : U ↦ f u.1) x
+    change ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, F) n (fun u : U ↦ f u.val) x
     rw [contMDiffAt_subtype_iff, contMDiffAt_iff_contDiffAt]
-    exact hf.contDiffAt (U.isOpen.mem_nhds x.2)
+    exact hf.contDiffAt (U.isOpen.mem_nhds x.property)
   contMDiff_invFun y := by
     change ChartedSpace.LiftPropWithinAt (ContDiffWithinAtProp 𝓘(ℝ, F) 𝓘(ℝ, E) n)
-      (fun v : V ↦ (⟨g v.1, hgV v.1 v.2⟩ : U)) Set.univ y
+      (fun v : V ↦ (⟨g v.val, hgV v.val v.property⟩ : U)) Set.univ y
     rw [← ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff]
-    change ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ, E) n (fun v : V ↦ g v.1) y
+    change ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ, E) n (fun v : V ↦ g v.val) y
     rw [contMDiffAt_subtype_iff, contMDiffAt_iff_contDiffAt]
-    exact hg.contDiffAt (V.isOpen.mem_nhds y.2)
+    exact hg.contDiffAt (V.isOpen.mem_nhds y.property)
 
 /-- Underlying-space evaluation of `Diffeomorph.ofContDiffOn`. -/
 @[simp, grind =]
@@ -515,11 +520,11 @@ theorem HasNonlinearRelativeDegreeOn.unique
 /-- The normal output-derivative coordinate map $H(x) \in \mathbb{R}^r$, given at index
 $i \in \mathrm{Fin}\, r$ by $H(x)_i = L_f^i h(x)$. -/
 noncomputable def normalOutputCoord (f : E → E) (h : E → ℝ) (r : ℕ) (x : E) (i : Fin r) : ℝ :=
-  iteratedLieDeriv f i.1 h x
+  iteratedLieDeriv f i.val h x
 
 /-- Definitional unfolding of `Dynamics.normalOutputCoord`. -/
 theorem normalOutputCoord_def (f : E → E) (h : E → ℝ) (r : ℕ) (x : E) (i : Fin r) :
-    normalOutputCoord f h r x i = iteratedLieDeriv f i.1 h x := rfl
+    normalOutputCoord f h r x i = iteratedLieDeriv f i.val h x := rfl
 
 /-- Evaluation of `Dynamics.normalOutputCoord` at index `0` recovers the output `h x`. -/
 @[simp, grind =]
@@ -539,14 +544,14 @@ theorem contDiffOn_normalOutputCoord {f : E → E} {h : E → ℝ} {U : Set E} {
     ContDiffOn ℝ m (normalOutputCoord f h r) U := by
   rw [contDiffOn_pi]
   intro i
-  refine contDiffOn_iteratedLieDeriv hU hf hh i.1 ?_ ?_
+  refine contDiffOn_iteratedLieDeriv hU hf hh i.val ?_ ?_
   · intro hi0
     have hlt1 : 1 < r := by omega
-    have hle : ((i.1 - 1 : ℕ) : ℕ∞ω) ≤ ((r - 2 : ℕ) : ℕ∞ω) := by
-      exact_mod_cast (by omega : i.1 - 1 ≤ r - 2)
+    have hle : ((i.val - 1 : ℕ) : ℕ∞ω) ≤ ((r - 2 : ℕ) : ℕ∞ω) := by
+      exact_mod_cast (by omega : i.val - 1 ≤ r - 2)
     exact le_trans (add_le_add_right hle m) (hmV hlt1)
-  · have hle : (i.1 : ℕ∞ω) ≤ ((r - 1 : ℕ) : ℕ∞ω) := by
-      exact_mod_cast (by omega : i.1 ≤ r - 1)
+  · have hle : (i.val : ℕ∞ω) ≤ ((r - 1 : ℕ) : ℕ∞ω) := by
+      exact_mod_cast (by omega : i.val ≤ r - 1)
     exact le_trans (add_le_add_right hle m) hmφ
 
 /-- The feedback-linearizing state-feedback control law at relative degree `r`:
@@ -576,12 +581,12 @@ under relative degree `r` on `U`, `z_i'(t) = z_{i+1}(t)` regardless of the input
 theorem hasDerivAt_normalOutputCoord_lt {f g : E → E} {h : E → ℝ} {U : Set E} {r : ℕ}
     (hr : HasNonlinearRelativeDegreeOn f g h U r) {x : ℝ → E} {u t : ℝ}
     (hxU : x t ∈ U) (hx : HasDerivAt x (f (x t) + u • g (x t)) t)
-    {i : Fin r} (hi : i.1 + 1 < r)
-    (hdiff : DifferentiableAt ℝ (iteratedLieDeriv f i.1 h) (x t)) :
+    {i : Fin r} (hi : i.val + 1 < r)
+    (hdiff : DifferentiableAt ℝ (iteratedLieDeriv f i.val h) (x t)) :
     HasDerivAt (fun s ↦ normalOutputCoord f h r (x s) i)
-      (normalOutputCoord f h r (x t) ⟨i.1 + 1, hi⟩) t := by
+      (normalOutputCoord f h r (x t) ⟨i.val + 1, hi⟩) t := by
   have hcomp := hasDerivAt_comp_of_hasDerivAt_add_smul hx hdiff
-  have hg0 : lieDeriv g (iteratedLieDeriv f i.1 h) (x t) = 0 :=
+  have hg0 : lieDeriv g (iteratedLieDeriv f i.val h) (x t) = 0 :=
     hr.lieDeriv_g_eq_zero (by omega) hxU
   simpa only [normalOutputCoord_def, hg0, smul_zero, add_zero, iteratedLieDeriv_succ] using hcomp
 
@@ -589,13 +594,13 @@ theorem hasDerivAt_normalOutputCoord_lt {f g : E → E} {h : E → ℝ} {U : Set
 `z_{r-1}'(t) = L_f^r h(x(t)) + u • L_g L_f^{r-1} h(x(t))`. -/
 theorem hasDerivAt_normalOutputCoord_last {f g : E → E} {h : E → ℝ} {r : ℕ}
     {x : ℝ → E} {u t : ℝ} (hx : HasDerivAt x (f (x t) + u • g (x t)) t)
-    {i : Fin r} (hi : i.1 + 1 = r)
+    {i : Fin r} (hi : i.val + 1 = r)
     (hdiff : DifferentiableAt ℝ (iteratedLieDeriv f (r - 1) h) (x t)) :
     HasDerivAt (fun s ↦ normalOutputCoord f h r (x s) i)
       (iteratedLieDeriv f r h (x t) + u * lieDeriv g (iteratedLieDeriv f (r - 1) h) (x t)) t := by
-  have hir : i.1 = r - 1 := by omega
+  have hir : i.val = r - 1 := by omega
   have hr_eq : (r - 1) + 1 = r := by omega
-  have hdiff_i : DifferentiableAt ℝ (iteratedLieDeriv f i.1 h) (x t) := hir ▸ hdiff
+  have hdiff_i : DifferentiableAt ℝ (iteratedLieDeriv f i.val h) (x t) := hir ▸ hdiff
   have hcomp := hasDerivAt_comp_of_hasDerivAt_add_smul hx hdiff_i
   simpa only [normalOutputCoord_def, hir, ← iteratedLieDeriv_succ, hr_eq, smul_eq_mul] using hcomp
 
@@ -606,7 +611,7 @@ theorem hasDerivAt_normalOutputCoord_feedbackLinearizing
     (hr : HasNonlinearRelativeDegreeOn f g h U r) {x : ℝ → E} {t ν : ℝ}
     (hxU : x t ∈ U)
     (hx : HasDerivAt x (f (x t) + feedbackLinearizingInput f g h r (x t) ν • g (x t)) t)
-    {i : Fin r} (hi : i.1 + 1 = r)
+    {i : Fin r} (hi : i.val + 1 = r)
     (hdiff : DifferentiableAt ℝ (iteratedLieDeriv f (r - 1) h) (x t)) :
     HasDerivAt (fun s ↦ normalOutputCoord f h r (x s) i) ν t := by
   have hlast := hasDerivAt_normalOutputCoord_last hx hi hdiff
@@ -870,10 +875,10 @@ theorem witnessNonlinearPlant_linearizes :
     ring
   · refine ⟨?_, ?_⟩
     · refine hasDerivAt_normalOutputCoord_lt witnessNonlinearPlant_relDegTwo (Set.mem_univ _) hx
-        (by decide : (0 : Fin 2).1 + 1 < 2) ?_
+        (by decide : (0 : Fin 2).val + 1 < 2) ?_
       exact differentiableAt_proj_finTwo 0 (x t)
     · refine hasDerivAt_normalOutputCoord_feedbackLinearizing witnessNonlinearPlant_relDegTwo
-        (Set.mem_univ _) hx (by decide : (1 : Fin 2).1 + 1 = 2) ?_
+        (Set.mem_univ _) hx (by decide : (1 : Fin 2).val + 1 = 2) ?_
       change DifferentiableAt ℝ
         (iteratedLieDeriv witnessNonlinearPlantDrift 1 witnessNonlinearPlantOutput) (x t)
       rw [witness_iteratedLieDeriv_one_fun]

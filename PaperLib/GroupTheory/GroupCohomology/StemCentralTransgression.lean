@@ -22,6 +22,11 @@ Central transgression for central subgroups `N ≤ center G` and surjective cent
    `groupCohomology.range_extensionTransgression_eq_ker_map`, and stem injectivity
    `groupCohomology.extensionTransgression_injective_of_isStemExtension`.
 4. **Witnesses**: `D₈ / Z(D₈)` nontrivial stem transgression and `C₂ × C₂` non-stem sharpness.
+
+## References
+
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,7 +127,7 @@ private theorem conjInvariants_eq_top_of_le_center {N : Subgroup G} [N.Normal]
   rw [eq_top_iff]; intro x _; rw [mem_conjInvariants_iff]; intro g
   have hconj : normalConjHom N g = MonoidHom.id N := MonoidHom.ext fun y ↦ Subtype.ext <| by
     simp only [coe_normalConjHom_apply, MonoidHom.id_apply]
-    rw [mul_assoc, ← Subgroup.mem_center_iff.mp (hcent y.2) g, inv_mul_cancel_left]
+    rw [mul_assoc, ← Subgroup.mem_center_iff.mp (hcent y.property) g, inv_mul_cancel_left]
   have hmap : conjActMap A N g n = 𝟙 (groupCohomology (Rep.res N.subtype A) n) := by
     rw [conjActMap_def, ← groupCohomology.map_id (G := N) (B := Rep.res N.subtype A) n]
     refine groupCohomology.map_congr hconj (LinearMap.ext fun a ↦ ?_) n
@@ -171,11 +176,11 @@ private noncomputable def centralH1ConjInvariantsAddEquiv {N : Subgroup G} [N.No
 @[expose, instance_reducible]
 def centralSubgroupCommGroup {N : Subgroup G} (hcent : N ≤ Subgroup.center G) :
     CommGroup N :=
-  { mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hcent a.2) b.1).symm }
+  { mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hcent a.property) b.val).symm }
 
 private theorem resSubtypeIsTrivial (N : Subgroup G) (htriv : ∀ (g : G) (m : M), g • m = m) :
     Representation.IsTrivial ((Rep.ofMulDistribMulAction G M).ρ.comp N.subtype) :=
-  ⟨fun x ↦ LinearMap.ext fun m ↦ congrArg Additive.ofMul (htriv x.1 (Additive.toMul m))⟩
+  ⟨fun x ↦ LinearMap.ext fun m ↦ congrArg Additive.ofMul (htriv x.val (Additive.toMul m))⟩
 
 private def centralCocycle₁ {H : Type} [Group H] [MulDistribMulAction H M]
     (htriv : ∀ (h : H) (m : M), h • m = m) (φ : H →* M) :
@@ -193,7 +198,7 @@ private def centralResCocycle₁ {N : Subgroup G}
   ⟨fun x ↦ Additive.ofMul (χ x), (mem_cocycles₁_iff _).2 fun x y ↦ by
     have hρ : (Rep.res N.subtype (Rep.ofMulDistribMulAction G M)).ρ x (Additive.ofMul (χ y)) =
         Additive.ofMul (χ y) :=
-      congrArg Additive.ofMul (htriv x.1 (χ y))
+      congrArg Additive.ofMul (htriv x.val (χ y))
     have hxy : Additive.ofMul (χ (x * y)) = Additive.ofMul (χ y) + Additive.ofMul (χ x) := by
       rw [map_mul, ofMul_mul, add_comm]
     exact hxy.trans (congrArg (· + Additive.ofMul (χ x)) hρ.symm)⟩
@@ -203,7 +208,7 @@ private lemma H1π_centralCocycle_eq {N : Subgroup G} [N.Normal]
     let _ := resSubtypeIsTrivial N htriv
     let A := Rep.ofMulDistribMulAction G M
     H1π (Rep.res N.subtype A) (centralResCocycle₁ htriv χ) =
-      (centralH1ConjInvariantsAddEquiv htriv hcent (Additive.ofMul χ)).1 := by
+      (centralH1ConjInvariantsAddEquiv htriv hcent (Additive.ofMul χ)).val := by
   let _ := resSubtypeIsTrivial N htriv
   let A := Rep.ofMulDistribMulAction G M
   apply (ModuleCat.mono_iff_injective (H1IsoOfIsTrivial (Rep.res N.subtype A)).hom).1 inferInstance
@@ -292,15 +297,15 @@ theorem centralTransgression_apply_section {N : Subgroup G} [N.Normal]
     rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hμ, inv_mul_cancel]⟩
   have hκ_mul (g : G) (x : N) : κ (g * x) = κ g * x := Subtype.ext <| by
     have hx : ((g * x : G) : G ⧸ N) = (g : G ⧸ N) := by
-      rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 x.2, mul_one]
+      rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 x.property, mul_one]
     simp only [κ, Subgroup.coe_mul, hx, mul_assoc]
   have hκ_mul_left (g₁ g₂ : G) :
       κ (g₁ * g₂) = quotientSectionFactorSet hcent μ hμ1 hμ ((g₁ : G ⧸ N), (g₂ : G ⧸ N)) *
         (κ g₁ * κ g₂) := Subtype.ext <| by
     let q₁ : G ⧸ N := g₁; let q₂ : G ⧸ N := g₂
-    have hc1 := (Subgroup.mem_center_iff.mp (hcent (κ g₁).2) (μ q₂)).symm
+    have hc1 := (Subgroup.mem_center_iff.mp (hcent (κ g₁).property) (μ q₂)).symm
     have hcs := Subgroup.mem_center_iff.mp
-      (hcent (quotientSectionFactorSet hcent μ hμ1 hμ (q₁, q₂)).2) (μ (q₁ * q₂))
+      (hcent (quotientSectionFactorSet hcent μ hμ1 hμ (q₁, q₂)).property) (μ (q₁ * q₂))
     rw [coe_quotientSectionFactorSet_apply] at hcs
     change (μ ((g₁ * g₂ : G) : G ⧸ N))⁻¹ * (g₁ * g₂) =
       (μ q₁ * μ q₂ * (μ (q₁ * q₂))⁻¹) * ((κ g₁ : G) * (κ g₂ : G))
@@ -316,7 +321,7 @@ theorem centralTransgression_apply_section {N : Subgroup G} [N.Normal]
   let f : G → A := fun g ↦ Additive.ofMul (χ (κ g))
   let y := centralH1ConjInvariantsAddEquiv htriv hcent (Additive.ofMul χ)
   let c₁ : cocycles₁ (Rep.res N.subtype A) := centralResCocycle₁ htriv χ
-  have hc₁ : H1π (Rep.res N.subtype A) c₁ = y.1 := H1π_centralCocycle_eq htriv hcent χ
+  have hc₁ : H1π (Rep.res N.subtype A) c₁ = y.val := H1π_centralCocycle_eq htriv hcent χ
   have hf : IsTransgressionLift A N c₁ f := isTransgressionLift_iff.2
     ⟨fun g x ↦ by
       change Additive.ofMul (χ (κ (g * x))) = f g + A.ρ g (Additive.ofMul (χ x))
@@ -324,7 +329,7 @@ theorem centralTransgression_apply_section {N : Subgroup G} [N.Normal]
       exact congrArg (f g + ·) (congrArg Additive.ofMul (htriv g (χ x))).symm,
     fun g x ↦ by
       have hconj : normalConjHom N g x = x := Subtype.ext <| by
-        rw [coe_normalConjHom_apply, mul_assoc, ← Subgroup.mem_center_iff.mp (hcent x.2) g,
+        rw [coe_normalConjHom_apply, mul_assoc, ← Subgroup.mem_center_iff.mp (hcent x.property) g,
           inv_mul_cancel_left]
       have hρg : A.ρ g (c₁ (normalConjHom N g x)) = c₁ x := by
         rw [hconj]; exact congrArg Additive.ofMul (htriv g (χ x))
@@ -355,7 +360,7 @@ theorem centralTransgression_apply_section {N : Subgroup G} [N.Normal]
       change -(((quotientSectionFactorSet hcent μ hμ1 hμ).map χ').toCocycles₂ (↑g₁, ↑g₂)) = _
       rw [FactorSet.coe_toCocycles₂]; dsimp only; rw [FactorSet.map_apply]; rfl
     change A.ρ g₁ (f g₂) - f (g₁ * g₂) + f g₁ = (((quotientToInvariantsCoeffHom N htriv htrivQ).hom
-      ((-((quotientSectionFactorSet hcent μ hμ1 hμ).map χ').toCocycles₂) (↑g₁, ↑g₂)) : _).1 : A)
+      ((-((quotientSectionFactorSet hcent μ hμ1 hμ).map χ').toCocycles₂) (↑g₁, ↑g₂)) : _).val : A)
     rw [hneg]; change A.ρ g₁ (f g₂) - f (g₁ * g₂) + f g₁ = -cs; rw [hρ, hf12]; abel
   change -((quotientToInvariantsH2IsoOfTrivial N htriv htrivQ).inv.hom
     ((transgression A N).hom y)) = _
@@ -420,7 +425,7 @@ theorem centralTransgression_injective_of_le_commutator {N : Subgroup G} [N.Norm
     refine AddMonoidHom.ext fun a ↦ ?_
     let φ : G →* Multiplicative A := ((H1IsoOfIsTrivial A).hom (H1π A c)).toMultiplicativeRight
     have hmem : (a.toMul : G) ∈ φ.ker :=
-      (hstem.trans (Group.Abelianization.commutator_le_ker φ)) a.toMul.2
+      (hstem.trans (Group.Abelianization.commutator_le_ker φ)) a.toMul.property
     rw [MonoidHom.mem_ker] at hmem
     change (H1IsoOfIsTrivial (Rep.res N.subtype A)).hom.hom (H1π (Rep.res N.subtype A) _) a = 0
     rw [H1IsoOfIsTrivial_H1π_apply_apply, TauCeti.groupCohomology.mapCocycles₁_apply]
@@ -545,7 +550,7 @@ private lemma dihedralFour_r2_sq : DihedralGroup.r (2 : ZMod 4) ^ (2 : ℕ) = 1 
 
 private lemma dihedralFour_mem_zpowers_r2 (x : Subgroup.zpowers (DihedralGroup.r (2 : ZMod 4))) :
     (x : DihedralGroup 4) = 1 ∨ (x : DihedralGroup 4) = DihedralGroup.r 2 := by
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp x.2; rw [← hk]
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp x.property; rw [← hk]
   rw [← zpow_mod_orderOf, orderOf_eq_prime dihedralFour_r2_sq (by decide)]
   rcases (by omega : k % 2 = 0 ∨ k % 2 = 1) with h | h <;> [left; right] <;> simp [h]
 
@@ -574,7 +579,7 @@ theorem dihedralFour_stem_transgression_witness :
     (hcomm_r2 ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))
   have h12 : (1 : DihedralGroup 4) ≠ DihedralGroup.r 2 := by decide
   let χ : N →* Multiplicative (ZMod 2) :=
-    { toFun := fun x ↦ if x.1 = DihedralGroup.r 2 then Multiplicative.ofAdd 1 else 1
+    { toFun := fun x ↦ if x.val = DihedralGroup.r 2 then Multiplicative.ofAdd 1 else 1
       map_one' := by simp [h12]
       map_mul' := fun x y ↦ by
         rcases dihedralFour_mem_zpowers_r2 x with hx | hx <;>
@@ -635,7 +640,7 @@ theorem abelian_non_stem_transgression_zero_witness :
   let c : cocycles₁ A := centralCocycle₁ (H := G) (fun _ _ ↦ rfl) φ
   have hy : (resToConjInvariants A N 1).hom (H1π A c) =
       (centralH1ConjInvariantsAddEquiv (G := G) (M := Multiplicative (ZMod 2))
-        (N := N) (fun _ _ ↦ rfl) hcent (Additive.ofMul χ)).1 := by
+        (N := N) (fun _ _ ↦ rfl) hcent (Additive.ofMul χ)).val := by
     rw [coe_resToConjInvariants_apply, H1π_comp_map_apply]
     exact H1π_centralCocycle_eq (G := G) (M := Multiplicative (ZMod 2)) (fun _ _ ↦ rfl) hcent χ
   have hzero : centralTransgression (G := G) (M := Multiplicative (ZMod 2))

@@ -37,6 +37,11 @@ cubic/non-monotone/flat-phase sharpness witnesses on compact intervals.
   `MeasureTheory.norm_oscillatoryIntervalIntegral_nonmonotone_cubic_one_le`,
   `MeasureTheory.not_exists_oscillatoryIntervalIntegral_zero_phase_rpow_le`: positive cubic
   ($k = 3$) and non-monotone ($k = 1$) decay witnesses and flat-phase all-order sharpness witness.
+
+## References
+
+* Benjamin B. Bruce, Malabika Pramanik, *Two-point patterns determined by curves*,
+  arXiv:2304.02882 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

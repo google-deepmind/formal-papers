@@ -55,6 +55,11 @@ Catalan moment asymptotics.
   `ProbabilityTheory.not_tendsto_dirac_zero_semicircularProbMeasure`,
   `ProbabilityTheory.exists_match_two_moments_not_tendsto_semicircular`: concrete `m = 0, 1, 2, 4`
   moment witnesses and sharpness counterexamples.
+
+## References
+
+* Sudhir Pujahari, Neelam Saikia, *Sato-Tate Distribution of $p$-adic hypergeometric functions*,
+  arXiv:2207.10375 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

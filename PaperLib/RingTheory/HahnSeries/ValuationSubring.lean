@@ -186,7 +186,7 @@ noncomputable def constantCoeffSubsemiringHom : nonnegSubsemiring Γ R →+* R w
   map_zero' := coeff_zero
   map_one' := by simp
   map_add' _ _ := coeff_add
-  map_mul' x y := coeff_zero_mul_of_nonneg x.2 y.2
+  map_mul' x y := coeff_zero_mul_of_nonneg x.property y.property
 
 /-- Definitional unfolding of `constantCoeffSubsemiringHom Γ R`. -/
 theorem constantCoeffSubsemiringHom_def :
@@ -439,7 +439,7 @@ theorem posOrderIdeal_def :
 /-- `x : nonnegSubring Γ R` belongs to `posOrderIdeal Γ R` iff `0 < (x : R⟦Γ⟧).orderTop`. -/
 theorem mem_posOrderIdeal_iff_orderTop_pos {x : nonnegSubring Γ R} :
     x ∈ posOrderIdeal Γ R ↔ 0 < (x : R⟦Γ⟧).orderTop :=
-  (orderTop_pos_iff_coeff_zero_eq_zero_of_nonneg x.2).symm
+  (orderTop_pos_iff_coeff_zero_eq_zero_of_nonneg x.property).symm
 
 /-- `x : nonnegSubring Γ R` belongs to `posOrderIdeal Γ R` iff every `g ∈ (x : R⟦Γ⟧).support`
 satisfies `0 < g`. -/
@@ -542,7 +542,7 @@ theorem isUnit_nonnegSubring_iff_orderTop_eq_zero {x : nonnegSubring Γ R} :
   rw [isUnit_nonnegSubring_iff, constantCoeffRingHom_apply]
   refine ⟨fun hu ↦ ?_, fun ⟨hord, hlc⟩ ↦ ?_⟩
   · have hord : (x : R⟦Γ⟧).orderTop = 0 :=
-      (orderTop_eq_zero_iff_coeff_zero_ne_zero_of_nonneg x.2).mpr hu.ne_zero
+      (orderTop_eq_zero_iff_coeff_zero_ne_zero_of_nonneg x.property).mpr hu.ne_zero
     exact ⟨hord, (leadingCoeff_eq_coeff_zero_of_orderTop_eq_zero hord).symm ▸ hu⟩
   · rwa [← leadingCoeff_eq_coeff_zero_of_orderTop_eq_zero hord]
 
@@ -723,8 +723,8 @@ variable (Γ K) in
 `(HahnSeries.valuation Γ K).valuationSubring`. -/
 noncomputable def nonnegSubringRingEquivValuationSubring :
     nonnegSubring Γ K ≃+* (HahnSeries.valuation Γ K).valuationSubring where
-  toFun x := ⟨x.1, (mem_valuation_valuationSubring_iff x.1).mpr x.2⟩
-  invFun x := ⟨x.1, (mem_valuation_valuationSubring_iff x.1).mp x.2⟩
+  toFun x := ⟨x.val, (mem_valuation_valuationSubring_iff x.val).mpr x.property⟩
+  invFun x := ⟨x.val, (mem_valuation_valuationSubring_iff x.val).mp x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -733,7 +733,7 @@ noncomputable def nonnegSubringRingEquivValuationSubring :
 /-- Definitional unfolding of `nonnegSubringRingEquivValuationSubring Γ K`. -/
 theorem nonnegSubringRingEquivValuationSubring_def (x : nonnegSubring Γ K) :
     nonnegSubringRingEquivValuationSubring Γ K x =
-      ⟨x.1, (mem_valuation_valuationSubring_iff x.1).mpr x.2⟩ := rfl
+      ⟨x.val, (mem_valuation_valuationSubring_iff x.val).mpr x.property⟩ := rfl
 
 /-- Underlying Hahn series of `nonnegSubringRingEquivValuationSubring Γ K x`. -/
 @[simp] theorem nonnegSubringRingEquivValuationSubring_apply (x : nonnegSubring Γ K) :

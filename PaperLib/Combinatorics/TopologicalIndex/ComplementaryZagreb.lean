@@ -88,6 +88,11 @@ $cM_2(G) = \sum_{uv \in E(G)} |d_u^2 - d_v^2|$ on finite simple graphs `G : Simp
   `SimpleGraph.complementarySecondZagrebIndex_pathGraph_three`,
   `SimpleGraph.complementarySecondZagrebIndex_compl_starGraph_fin_four`,
   `SimpleGraph.exists_disconnected_complementarySecondZagrebIndex_eq_zero_fin_four`.
+
+## References
+
+* Hui Gao, *Extremal graphs with maximum complementary second Zagreb index*, arXiv:2503.01343
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

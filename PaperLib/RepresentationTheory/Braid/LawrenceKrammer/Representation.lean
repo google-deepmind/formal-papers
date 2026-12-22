@@ -31,6 +31,12 @@ constructs the resulting `GL` and module representations `TauCeti.BraidGroup.kra
 - `TauCeti.BraidGroup.krammerRep`, `TauCeti.BraidGroup.eq_krammerRep_of_sigma`,
   `TauCeti.BraidGroup.krammerModuleRep`:
   universal `GL` and module representations of `TauCeti.BraidGroup n`.
+
+## References
+
+* Valeriy G. Bardakov, Nafaa Chbili, Tatyana A. Kozlovskaya, *Extensions of braid group
+  representations to the monoid of singular braids*, arXiv:2403.00516 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +122,7 @@ theorem krammerVec_mk'_straddle (q t : R) (i : Fin (n - 1)) {x y : Fin n}
 
 private theorem krammerMatrix_mulVec_eq_self_of_supp (q t : R) (k : Fin (n - 1))
     {v : StrandPair n → R}
-    (hv : ∀ p : StrandPair n, v p ≠ 0 → p.1.2 < strand k ∨ strandSucc k < p.1.1) :
+    (hv : ∀ p : StrandPair n, v p ≠ 0 → p.val.2 < strand k ∨ strandSucc k < p.val.1) :
     krammerMatrix q t k *ᵥ v = v := by
   have hvsum : v = ∑ p : StrandPair n, v p • Pi.single p 1 := by ext r; simp [Pi.single_apply]
   rw [hvsum, Matrix.mulVec_sum]
@@ -126,18 +132,18 @@ private theorem krammerMatrix_mulVec_eq_self_of_supp (q t : R) (k : Fin (n - 1))
   · rw [Matrix.mulVec_smul, krammerMatrix_mulVec_single, krammerVec_of_disjoint q t k (hv p hp)]
 
 private theorem single_mk'_eq_zero_of_snd {a b : Fin n} (hab : a < b) {r : StrandPair n}
-    {s : Fin n} (hb : b < s) (hr : ¬ r.1.2 < s) :
+    {s : Fin n} (hb : b < s) (hr : ¬ r.val.2 < s) :
     (Pi.single (StrandPair.mk' a b hab) 1 : StrandPair n → R) r = 0 :=
   Pi.single_eq_of_ne (fun heq ↦ hr (by rw [heq, StrandPair.mk'_snd]; exact hb)) 1
 
 private theorem single_mk'_eq_zero_of_fst {a b : Fin n} (hab : a < b) {r : StrandPair n}
-    {s : Fin n} (ha : s < a) (hr : ¬ s < r.1.1) :
+    {s : Fin n} (ha : s < a) (hr : ¬ s < r.val.1) :
     (Pi.single (StrandPair.mk' a b hab) 1 : StrandPair n → R) r = 0 :=
   Pi.single_eq_of_ne (fun heq ↦ hr (by rw [heq, StrandPair.mk'_fst]; exact ha)) 1
 
 private theorem krammerVec_supp_lt (q t : R) {i j : Fin (n - 1)} (hij : strandSucc i < strand j)
-    {p r : StrandPair n} (hp : p.1.2 < strand j) (hr : krammerVec q t i p r ≠ 0) :
-    r.1.2 < strand j := by
+    {p r : StrandPair n} (hp : p.val.2 < strand j) (hr : krammerVec q t i p r ≠ 0) :
+    r.val.2 < strand j := by
   by_contra hge
   have hne_p : r ≠ p := fun heq ↦ hge (heq ▸ hp)
   have hne_adj : r ≠ adjPair i := fun heq ↦ hge (by rw [heq, adjPair_snd]; exact hij)
@@ -155,8 +161,8 @@ private theorem krammerVec_supp_lt (q t : R) {i j : Fin (n - 1)} (hij : strandSu
   · exact Pi.single_eq_of_ne hne_p 1
 
 private theorem krammerVec_supp_gt (q t : R) {i j : Fin (n - 1)} (hij : strandSucc i < strand j)
-    {p r : StrandPair n} (hp : strandSucc i < p.1.1) (hr : krammerVec q t j p r ≠ 0) :
-    strandSucc i < r.1.1 := by
+    {p r : StrandPair n} (hp : strandSucc i < p.val.1) (hr : krammerVec q t j p r ≠ 0) :
+    strandSucc i < r.val.1 := by
   by_contra hle
   have hne_p : r ≠ p := fun heq ↦ hle (heq ▸ hp)
   have hne_adj : r ≠ adjPair j := fun heq ↦ hle (by rw [heq, adjPair_fst]; exact hij)

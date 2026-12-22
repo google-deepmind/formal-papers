@@ -70,10 +70,10 @@ theorem isRepSemisimple_iff_normal_finiteIndex [Module.Finite K V]
         refine ⟨fun n x hx => ?_, fun hbot => hU.2.1 ?_, fun U' hU'_inv hU'_le => ?_⟩
         · rcases hx with ⟨u, hu, rfl⟩
           have hconj : g⁻¹ * (n : G) * g ∈ N := by
-            have := ‹N.Normal›.conj_mem n.1 n.2 g⁻¹
+            have := ‹N.Normal›.conj_mem n.val n.property g⁻¹
             simpa [mul_assoc] using this
           refine ⟨ρ (g⁻¹ * (n : G) * g) u, hU.1 ⟨_, hconj⟩ u hu, ?_⟩
-          change ρ g (ρ (g⁻¹ * (n : G) * g) u) = ρ n.1 (ρ g u)
+          change ρ g (ρ (g⁻¹ * (n : G) * g) u) = ρ n.val (ρ g u)
           rw [hρ_mul, hρ_mul, ← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul]
         · rw [eq_bot_iff]
           intro u hu
@@ -82,9 +82,9 @@ theorem isRepSemisimple_iff_normal_finiteIndex [Module.Finite K V]
         · let U₀ : Submodule K V := U'.map (ρ g⁻¹).toLinearMap
           have hU₀_inv : IsGroupInv ρN U₀ := fun n x hx => by
             rcases hx with ⟨u', hu', rfl⟩
-            have hconj : g * (n : G) * g⁻¹ ∈ N := ‹N.Normal›.conj_mem n.1 n.2 g
+            have hconj : g * (n : G) * g⁻¹ ∈ N := ‹N.Normal›.conj_mem n.val n.property g
             refine ⟨ρ (g * (n : G) * g⁻¹) u', hU'_inv ⟨_, hconj⟩ u' hu', ?_⟩
-            change ρ g⁻¹ (ρ (g * (n : G) * g⁻¹) u') = ρ n.1 (ρ g⁻¹ u')
+            change ρ g⁻¹ (ρ (g * (n : G) * g⁻¹) u') = ρ n.val (ρ g⁻¹ u')
             rw [hρ_mul, hρ_mul, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul]
           have hU₀_le : U₀ ≤ U := by
             rintro _ ⟨u', hu', rfl⟩
@@ -114,7 +114,7 @@ theorem isRepSemisimple_iff_normal_finiteIndex [Module.Finite K V]
       by_contra hTne
       let P : ℕ → Prop := fun d =>
         ∃ U : Submodule K V, IsGroupInv ρN U ∧ U ≤ T ∧ U ≠ ⊥ ∧ Module.finrank K U = d
-      have hP : ∃ d, P d := ⟨Module.finrank K T, T, fun n v hv => hT_inv n.1 v hv, le_rfl,
+      have hP : ∃ d, P d := ⟨Module.finrank K T, T, fun n v hv => hT_inv n.val v hv, le_rfl,
         hTne, rfl⟩
       obtain ⟨U₀, hU₀_inv, hU₀_le, hU₀_ne, hU₀_dim⟩ := Nat.find_spec hP
       have hU₀_simp : IsSimpleN U₀ := ⟨hU₀_inv, hU₀_ne, fun U' hU'_inv hU'_le => by
@@ -182,31 +182,31 @@ theorem isRepSemisimple_iff_normal_finiteIndex [Module.Finite K V]
     omega
   · intro hN W hW_inv
     let : Fintype (G ⧸ N) := Fintype.ofFinite _
-    obtain ⟨W', hW'_inv, hcompl⟩ := hN W (fun n v hv => hW_inv n.1 v hv)
+    obtain ⟨W', hW'_inv, hcompl⟩ := hN W (fun n v hv => hW_inv n.val v hv)
     let π : V →ₗ[K] V := W.subtype.comp (Submodule.projectionOnto W W' hcompl)
-    have hπ_mem : ∀ v : V, π v ∈ W := fun v => (Submodule.projectionOnto W W' hcompl v).2
+    have hπ_mem : ∀ v : V, π v ∈ W := fun v => (Submodule.projectionOnto W W' hcompl v).property
     have hπ_fix : ∀ w ∈ W, π w = w := fun w hw => by
-      change (Submodule.projectionOnto W W' hcompl w).1 = w
+      change (Submodule.projectionOnto W W' hcompl w).val = w
       rw [Submodule.projectionOnto_apply_of_mem_left hcompl hw]
     have hπ_zero : ∀ w' ∈ W', π w' = 0 := fun w' hw' => by
-      change (Submodule.projectionOnto W W' hcompl w').1 = 0
+      change (Submodule.projectionOnto W W' hcompl w').val = 0
       rw [Submodule.projectionOnto_apply_right hcompl ⟨w', hw'⟩]; rfl
-    have hπ_N : ∀ n : N, ∀ v : V, ρ n.1 (π v) = π (ρ n.1 v) := fun n v => by
+    have hπ_N : ∀ n : N, ∀ v : V, ρ n.val (π v) = π (ρ n.val v) := fun n v => by
       have hv_sup : v ∈ W ⊔ W' := hcompl.codisjoint.eq_top ▸ Submodule.mem_top
       rcases Submodule.mem_sup.mp hv_sup with ⟨w, hw, w', hw', rfl⟩
-      have hw'N : ρ n.1 w' ∈ W' := hW'_inv n w' hw'
+      have hw'N : ρ n.val w' ∈ W' := hW'_inv n w' hw'
       rw [map_add, hπ_fix w hw, hπ_zero w' hw', add_zero, map_add, map_add,
-        hπ_fix _ (hW_inv n.1 w hw), hπ_zero _ hw'N, add_zero]
+        hπ_fix _ (hW_inv n.val w hw), hπ_zero _ hw'N, add_zero]
     let conj : G → (V →ₗ[K] V) := fun g =>
       (ρ g).toLinearMap.comp (π.comp (ρ g⁻¹).toLinearMap)
-    have hconj_coset : ∀ g : G, ∀ n : N, conj (g * n.1) = conj g := fun g n => by
+    have hconj_coset : ∀ g : G, ∀ n : N, conj (g * n.val) = conj g := fun g n => by
       ext v
-      have h1 : ρ (g * n.1)⁻¹ v = ρ n.1⁻¹ (ρ g⁻¹ v) := by
+      have h1 : ρ (g * n.val)⁻¹ v = ρ n.val⁻¹ (ρ g⁻¹ v) := by
         rw [mul_inv_rev, hρ_mul]
-      have h2 : ρ (g * n.1) (ρ n.1⁻¹ (π (ρ g⁻¹ v))) = ρ g (π (ρ g⁻¹ v)) := by
+      have h2 : ρ (g * n.val) (ρ n.val⁻¹ (π (ρ g⁻¹ v))) = ρ g (π (ρ g⁻¹ v)) := by
         rw [hρ_mul, mul_inv_cancel_right]
-      change ρ (g * n.1) (π (ρ (g * n.1)⁻¹ v)) = ρ g (π (ρ g⁻¹ v))
-      rw [h1, ← hπ_N ⟨n.1⁻¹, N.inv_mem n.2⟩ (ρ g⁻¹ v), h2]
+      change ρ (g * n.val) (π (ρ (g * n.val)⁻¹ v)) = ρ g (π (ρ g⁻¹ v))
+      rw [h1, ← hπ_N ⟨n.val⁻¹, N.inv_mem n.property⟩ (ρ g⁻¹ v), h2]
     have hconj_well : ∀ q : G ⧸ N, ∀ g : G, QuotientGroup.mk g = q → conj g = conj q.out := by
       intro q g hq
       have hmem : q.out⁻¹ * g ∈ N := by
@@ -533,7 +533,7 @@ lemma finite [IsNoetherianRing H] (hg : AffineGroupAlg K H) :
   let I : Ideal H := RingHom.ker hg.counit.toRingHom
   obtain ⟨s, hs⟩ := IsNoetherian.noetherian I
   let ev : PointDeriv hg →ₗ[K] (s → K) :=
-    { toFun := fun δ x => δ.toLinearMap x.1
+    { toFun := fun δ x => δ.toLinearMap x.val
       map_add' := fun _ _ => funext fun _ => rfl
       map_smul' := fun _ _ => funext fun _ => rfl }
   refine Module.Finite.of_injective ev ?_
@@ -662,7 +662,7 @@ theorem eq_zero_of_iterated_leftInvDeriv_mem [CharZero K] [IsDomain H] [IsNoethe
   have hQ_fin : Module.Finite K Q := by
     obtain ⟨s, hs⟩ := IsNoetherian.noetherian I
     let gens : Finset Q := s.attach.image fun y =>
-      Submodule.Quotient.mk (p := I2) ⟨y.1, hs ▸ Submodule.subset_span y.2⟩
+      Submodule.Quotient.mk (p := I2) ⟨y.val, hs ▸ Submodule.subset_span y.property⟩
     have hspan_mem : ∀ y : H, ∀ hy : y ∈ I,
         Submodule.Quotient.mk (p := I2) ⟨y, hy⟩ ∈ Submodule.span K (gens : Set Q) := fun y hy => by
       have hy' : y ∈ Submodule.span H (s : Set H) := hs.symm ▸ hy
@@ -702,8 +702,8 @@ theorem eq_zero_of_iterated_leftInvDeriv_mem [CharZero K] [IsDomain H] [IsNoethe
   have hlift : ∀ i : Fin d, ∃ y : I, Submodule.Quotient.mk (p := I2) y = b i :=
     fun i => Submodule.Quotient.mk_surjective I2 (b i)
   let xI : Fin d → I := fun i => (hlift i).choose
-  let x : Fin d → H := fun i => (xI i).1
-  have hx_mem : ∀ i : Fin d, x i ∈ I := fun i => (xI i).2
+  let x : Fin d → H := fun i => (xI i).val
+  have hx_mem : ∀ i : Fin d, x i ∈ I := fun i => (xI i).property
   have hx_mk : ∀ i : Fin d, Submodule.Quotient.mk (p := I2) (xI i) = b i :=
     fun i => (hlift i).choose_spec
   let δ : Fin d → PointDeriv hg := fun i =>
@@ -725,10 +725,11 @@ theorem eq_zero_of_iterated_leftInvDeriv_mem [CharZero K] [IsDomain H] [IsNoethe
             hg.counit a₂ • Submodule.Quotient.mk (p := I2) a₁' := by
           rw [← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_smul,
             ← Submodule.Quotient.mk_add, Submodule.Quotient.eq]
-          change (ab'.1 - (hg.counit a₁ • a₂'.1 + hg.counit a₂ • a₁'.1)) ∈ I * I
-          have heq : ab'.1 - (hg.counit a₁ • a₂'.1 + hg.counit a₂ • a₁'.1) = a₁'.1 * a₂'.1 := by
+          change (ab'.val - (hg.counit a₁ • a₂'.val + hg.counit a₂ • a₁'.val)) ∈ I * I
+          have heq : ab'.val - (hg.counit a₁ • a₂'.val + hg.counit a₂ • a₁'.val) =
+              a₁'.val * a₂'.val := by
             simp only [ab', a₁', a₂', map_mul, Algebra.smul_def]; ring
-          rw [heq]; exact Ideal.mul_mem_mul a₁'.2 a₂'.2
+          rw [heq]; exact Ideal.mul_mem_mul a₁'.property a₂'.property
         change b.coord i (Submodule.Quotient.mk (p := I2) ab') =
           hg.counit a₁ * b.coord i (Submodule.Quotient.mk (p := I2) a₂') +
           b.coord i (Submodule.Quotient.mk (p := I2) a₁') * hg.counit a₂
@@ -739,7 +740,6 @@ theorem eq_zero_of_iterated_leftInvDeriv_mem [CharZero K] [IsDomain H] [IsNoethe
       Subtype.ext (by simp [hε, x])
     change b.coord i (Submodule.Quotient.mk (p := I2) _) = _
     rw [hsub, hx_mk, Module.Basis.coord_apply, b.repr_self, Finsupp.single_apply]
-    by_cases h : i = j <;> simp [h, eq_comm]
   let X : Fin d → Derivation K H H := fun i => (δ i).toDeriv
   have hX_counit : ∀ i j : Fin d, hg.counit (X i (x j)) = if i = j then 1 else 0 := fun i j => by
     rw [(δ i).counit_toDeriv, hδ_x]

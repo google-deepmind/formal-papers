@@ -7,7 +7,8 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.Bridge.Basic
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -27,6 +28,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Graph.Connectivity.Component
 import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 /-!
@@ -80,18 +82,18 @@ def mkGraphIsoOfSym2 {α₁ α₂ β₁ β₂ : Type*} {ends₁ : β₁ → Sym2
   vertexEquiv := (Equiv.Set.univ α₁).trans (vEq.trans (Equiv.Set.univ α₂).symm)
   edgeEquiv := (Equiv.Set.univ β₁).trans (eEq.trans (Equiv.Set.univ β₂).symm)
   map_isLink_iff e x y := by
-    change ends₂ (eEq e.1) = s(vEq x.1, vEq y.1) ↔ ends₁ e.1 = s(x.1, y.1)
-    rw [← hmap e.1, ← Sym2.map_mk]; exact (Sym2.map.injective vEq.injective).eq_iff
+    change ends₂ (eEq e.val) = s(vEq x.val, vEq y.val) ↔ ends₁ e.val = s(x.val, y.val)
+    rw [← hmap e.val, ← Sym2.map_mk]; exact (Sym2.map.injective vEq.injective).eq_iff
 
 @[simp] theorem mkGraphIsoOfSym2_vertexEquiv_apply {α₁ α₂ β₁ β₂ : Type*}
     {ends₁ : β₁ → Sym2 α₁} {ends₂ : β₂ → Sym2 α₂} (vEq : α₁ ≃ α₂) (eEq : β₁ ≃ β₂)
     (hmap : ∀ e : β₁, Sym2.map vEq (ends₁ e) = ends₂ (eEq e)) (x : V(mkGraphOfSym2 ends₁)) :
-    ((mkGraphIsoOfSym2 vEq eEq hmap).vertexEquiv x).1 = vEq x.1 := by rfl
+    ((mkGraphIsoOfSym2 vEq eEq hmap).vertexEquiv x).val = vEq x.val := by rfl
 
 @[simp] theorem mkGraphIsoOfSym2_edgeEquiv_apply {α₁ α₂ β₁ β₂ : Type*}
     {ends₁ : β₁ → Sym2 α₁} {ends₂ : β₂ → Sym2 α₂} (vEq : α₁ ≃ α₂) (eEq : β₁ ≃ β₂)
     (hmap : ∀ e : β₁, Sym2.map vEq (ends₁ e) = ends₂ (eEq e)) (e : E(mkGraphOfSym2 ends₁)) :
-    ((mkGraphIsoOfSym2 vEq eEq hmap).edgeEquiv e).1 = eEq e.1 := by rfl
+    ((mkGraphIsoOfSym2 vEq eEq hmap).edgeEquiv e).val = eEq e.val := by rfl
 
 /-- An edge `e` of `G` is a **self-loop** if it links some vertex `x` to itself. -/
 def IsLoop {α β : Type*} (G : Graph α β) (e : β) : Prop := ∃ x : α, G.IsLoopAt e x
@@ -174,7 +176,7 @@ private lemma exists_mem_spanningTreeSets_aux :
     intro α β G _ _ hcard hConn
     have hE : E(G) = ∅ := (Set.ncard_eq_zero (Set.toFinite E(G))).mp (Nat.eq_zero_of_le_zero hcard)
     have hsub : Subsingleton V(G) := ⟨fun x y ↦ by
-      obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp (hConn.reachable x.2 y.2)
+      obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp (hConn.reachable x.property y.property)
       have hwalk : ∀ {a b : α}, G.Walk a b → a = b := fun w ↦ by
         cases w with
         | nil => rfl
@@ -265,23 +267,25 @@ theorem spanningTreeCount_eq_of_iso {α₁ α₂ β₁ β₂ : Type*} {G₁ : Gr
       refine ⟨{
         vertexEquiv := f.vertexEquiv
         edgeEquiv :=
-          { toFun := fun e ↦ ⟨(f.edgeEquiv ⟨e.1, hT ((hE1 e.1).mp e.2)⟩).1, (hE2 _).mpr
-              ((f.mem_mapEdgeSet_iff T _).mpr (by simpa using (hE1 e.1).mp e.2))⟩
+          { toFun := fun e ↦ ⟨(f.edgeEquiv ⟨e.val, hT ((hE1 e.val).mp e.property)⟩).val, (hE2 _).mpr
+              ((f.mem_mapEdgeSet_iff T _).mpr (by simpa using (hE1 e.val).mp e.property))⟩
             invFun := fun e ↦
-              ⟨(f.edgeEquiv.symm ⟨e.1, f.mapEdgeSet_subset_edgeSet T ((hE2 e.1).mp e.2)⟩).1,
+              ⟨(f.edgeEquiv.symm ⟨e.val,
+                f.mapEdgeSet_subset_edgeSet T ((hE2 e.val).mp e.property)⟩).val,
                 (hE1 _).mpr ((f.mem_mapEdgeSet_iff T
-                  ⟨e.1, f.mapEdgeSet_subset_edgeSet T ((hE2 e.1).mp e.2)⟩).mp
-                  ((hE2 e.1).mp e.2))⟩
+                  ⟨e.val, f.mapEdgeSet_subset_edgeSet T ((hE2 e.val).mp e.property)⟩).mp
+                  ((hE2 e.val).mp e.property))⟩
             left_inv := fun e ↦ Subtype.ext (by simp)
             right_inv := fun e ↦ Subtype.ext (by simp) }
         map_isLink_iff := fun e x y ↦ by
-          have he1 : e.1 ∈ T := (hE1 e.1).mp e.2
-          have he2 : (f.edgeEquiv ⟨e.1, hT he1⟩).1 ∈ f.mapEdgeSet T :=
+          have he1 : e.val ∈ T := (hE1 e.val).mp e.property
+          have he2 : (f.edgeEquiv ⟨e.val, hT he1⟩).val ∈ f.mapEdgeSet T :=
             (f.mem_mapEdgeSet_iff T _).mpr (by simpa using he1)
-          change ((f.edgeEquiv ⟨e.1, hT he1⟩).1 ∈ f.mapEdgeSet T ∧
-            G₂.IsLink (f.edgeEquiv ⟨e.1, hT he1⟩).1 (f.vertexEquiv x).1 (f.vertexEquiv y).1) ↔
-            (e.1 ∈ T ∧ G₁.IsLink e.1 x.1 y.1)
-          simp only [he1, he2, true_and]; exact f.map_isLink_iff ⟨e.1, hT he1⟩ x y }⟩
+          change ((f.edgeEquiv ⟨e.val, hT he1⟩).val ∈ f.mapEdgeSet T ∧
+            G₂.IsLink (f.edgeEquiv ⟨e.val,
+              hT he1⟩).val (f.vertexEquiv x).val (f.vertexEquiv y).val) ↔
+            (e.val ∈ T ∧ G₁.IsLink e.val x.val y.val)
+          simp only [he1, he2, true_and]; exact f.map_isLink_iff ⟨e.val, hT he1⟩ x y }⟩
     have hTfin_iff : ∀ {T : Set β₁}, T ⊆ E(G₁) → (T.Finite ↔ (f.mapEdgeSet T).Finite) :=
       fun {T} hT ↦ by
         obtain ⟨iso⟩ := hiso T hT
@@ -612,20 +616,20 @@ noncomputable def weightedLaplacian {α β R : Type*} [CommRing R] (G : Graph α
   let _ := Classical.decEq α
   Matrix.of fun x y ↦
     if x = y then
-      ∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0
+      ∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0
     else
-      -(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0)
+      -(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0)
 
 theorem weightedLaplacian_apply_self {α β R : Type*} [CommRing R] (G : Graph α β) (c : β → R)
     (x : V(G)) :
     weightedLaplacian G c x x =
-      ∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0 := by
+      ∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0 := by
   classical simp [weightedLaplacian]
 
 theorem weightedLaplacian_apply_of_ne {α β R : Type*} [CommRing R] (G : Graph α β) (c : β → R)
     {x y : V(G)} (hxy : x ≠ y) :
     weightedLaplacian G c x y =
-      -(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0) := by
+      -(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0) := by
   classical simp [weightedLaplacian, hxy]
 
 /-- The reduced weighted Laplacian obtained by deleting row and column `v₀ : V(G)`. -/
@@ -639,11 +643,11 @@ theorem reducedLaplacian_def {α β R : Type*} [CommRing R] (G : Graph α β) (c
 
 @[simp] theorem reducedLaplacian_apply {α β R : Type*} [CommRing R] (G : Graph α β) (c : β → R)
     (v₀ : V(G)) (x y : {x : V(G) // x ≠ v₀}) :
-    reducedLaplacian G c v₀ x y = weightedLaplacian G c x.1 y.1 := by rfl
+    reducedLaplacian G c v₀ x y = weightedLaplacian G c x.val y.val := by rfl
 
 private def incMat {α β : Type*} [DecidableEq α] (u v : β → α) (v₀ : α) :
     Matrix β {x : α // x ≠ v₀} ℤ :=
-  Matrix.of fun e x ↦ (if x.1 = u e then (1 : ℤ) else 0) - (if x.1 = v e then 1 else 0)
+  Matrix.of fun e x ↦ (if x.val = u e then (1 : ℤ) else 0) - (if x.val = v e then 1 else 0)
 
 private lemma natAbs_det_submatrix_equiv {α β γ δ : Type*} [Fintype γ] [Fintype δ]
     [DecidableEq γ] [DecidableEq δ] (A : Matrix α β ℤ)
@@ -662,7 +666,7 @@ private lemma det_weighted_cauchy_binet {ι β R : Type*} [CommRing R] [Fintype 
     (Cᵀ * (Matrix.diagonal w * C)).det =
       ∑ S ∈ (Finset.univ : Finset β).powersetCard (Fintype.card ι),
         if hS : S.card = Fintype.card ι then
-          (∏ e ∈ S, w e) * (C.submatrix (fun i ↦ (chooseEquiv S hS i).1) id).det ^ 2
+          (∏ e ∈ S, w e) * (C.submatrix (fun i ↦ (chooseEquiv S hS i).val) id).det ^ 2
         else 0 := by
   classical
   let D : Matrix β ι R := Matrix.diagonal w * C
@@ -684,26 +688,27 @@ private lemma det_weighted_cauchy_binet {ι β R : Type*} [CommRing R] [Fintype 
   have hSc : S.card = Fintype.card ι := (Finset.mem_powersetCard.mp hS).2
   simp only [hSc, ↓reduceDIte]
   let eS : ι ≃ S := chooseEquiv S hSc
-  let M : Matrix ι ι R := C.submatrix (fun i ↦ (eS i).1) id
-  have hdetD : ∀ σ : Equiv.Perm ι, (D.submatrix (fun i ↦ (eS (σ i)).1) id).det =
+  let M : Matrix ι ι R := C.submatrix (fun i ↦ (eS i).val) id
+  have hdetD : ∀ σ : Equiv.Perm ι, (D.submatrix (fun i ↦ (eS (σ i)).val) id).det =
       (∏ e ∈ S, w e) * (((Equiv.Perm.sign σ : ℤ) : R) * M.det) := fun σ ↦ by
-    have hEq : D.submatrix (fun i ↦ (eS (σ i)).1) id =
-        Matrix.diagonal (fun i ↦ w (eS (σ i)).1) * M.submatrix σ id := by
+    have hEq : D.submatrix (fun i ↦ (eS (σ i)).val) id =
+        Matrix.diagonal (fun i ↦ w (eS (σ i)).val) * M.submatrix σ id := by
       ext i j; simp [D, M, Matrix.diagonal_mul]
-    have hprod : (∏ i : ι, w (eS (σ i)).1) = ∏ e ∈ S, w e := by
-      rw [Fintype.prod_equiv (σ.trans eS) (fun i ↦ w (eS (σ i)).1) (fun e : S ↦ w e.1)
+    have hprod : (∏ i : ι, w (eS (σ i)).val) = ∏ e ∈ S, w e := by
+      rw [Fintype.prod_equiv (σ.trans eS) (fun i ↦ w (eS (σ i)).val) (fun e : S ↦ w e.val)
         (fun _ ↦ rfl), Finset.prod_coe_sort]
     rw [hEq, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_permute, hprod]
   have hbij : ∑ f ∈ (Finset.univ.filter (fun f : ι → β ↦ Function.Injective f)).filter
       (fun f ↦ img f = S), (∏ i, Cᵀ i (f i)) * (D.submatrix f id).det =
       ∑ σ : Equiv.Perm ι,
         (∏ i, M (σ i) i) * ((∏ e ∈ S, w e) * (((Equiv.Perm.sign σ : ℤ) : R) * M.det)) := by
-    refine (Finset.sum_bij (fun (σ : Equiv.Perm ι) _ ↦ fun i ↦ (eS (σ i)).1) ?_ ?_ ?_ ?_).symm
+    refine (Finset.sum_bij (fun (σ : Equiv.Perm ι) _ ↦ fun i ↦ (eS (σ i)).val) ?_ ?_ ?_ ?_).symm
     · intro σ _
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, img]
       refine ⟨fun i j hij ↦ σ.injective (eS.injective (Subtype.ext hij)), ?_⟩
       ext b; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eS (σ i)).2, fun hb ↦ ⟨σ.symm (eS.symm ⟨b, hb⟩), by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eS (σ i)).property,
+        fun hb ↦ ⟨σ.symm (eS.symm ⟨b, hb⟩), by simp⟩⟩
     · intro σ₁ _ σ₂ _ h; ext i; exact eS.injective (Subtype.ext (congrFun h i))
     · intro f hf
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, img] at hf
@@ -712,7 +717,7 @@ private lemma det_weighted_cauchy_binet {ι β R : Type*} [CommRing R] [Fintype 
       have hg_inj : Function.Injective g := fun i j hij ↦
         hf.1 (congrArg Subtype.val (eS.symm.injective hij))
       refine ⟨Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg_inj), Finset.mem_univ _,
-        funext fun i ↦ by change (eS (eS.symm ⟨f i, hmem i⟩)).1 = f i; simp⟩
+        funext fun i ↦ by change (eS (eS.symm ⟨f i, hmem i⟩)).val = f i; simp⟩
     · intro σ _; rw [hdetD σ]; rfl
   rw [hbij, sq]; change _ = (∏ e ∈ S, w e) * (M.det * M.det)
   rw [Matrix.det_apply M, Finset.sum_mul, Finset.mul_sum]
@@ -721,7 +726,7 @@ private lemma det_weighted_cauchy_binet {ι β R : Type*} [CommRing R] [Fintype 
 private lemma det_incMat_submatrix_eq_zero_of_not_connected {α β : Type*} [Fintype α]
     [DecidableEq α] (u v : β → α) (v₀ : α) (S : Finset β) (eS : {x : α // x ≠ v₀} ≃ S)
     (hnc : ¬ ((mkGraphOfSym2 (fun e : β ↦ s(u e, v e))).restrict (S : Set β)).Connected) :
-    ((incMat u v v₀).submatrix (fun i ↦ (eS i).1) id).det = 0 := by
+    ((incMat u v v₀).submatrix (fun i ↦ (eS i).val) id).det = 0 := by
   classical
   let H := (mkGraphOfSym2 (fun e : β ↦ s(u e, v e))).restrict (S : Set β)
   have hVH : ∀ a : α, a ∈ V(H) := fun a ↦ Set.mem_univ a
@@ -733,24 +738,24 @@ private lemma det_incMat_submatrix_eq_zero_of_not_connected {α β : Type*} [Fin
   have hwne : w ≠ v₀ := fun h ↦ hw (h ▸ Graph.Reachable.refl (hVH v₀))
   let φ := Int.castRingHom ℚ
   let M : Matrix {x : α // x ≠ v₀} {x : α // x ≠ v₀} ℤ :=
-    (incMat u v v₀).submatrix (fun i ↦ (eS i).1) id
-  let vec : {x : α // x ≠ v₀} → ℚ := fun x ↦ if H.Reachable v₀ x.1 then 0 else 1
+    (incMat u v v₀).submatrix (fun i ↦ (eS i).val) id
+  let vec : {x : α // x ≠ v₀} → ℚ := fun x ↦ if H.Reachable v₀ x.val then 0 else 1
   have hvec_ne : vec ≠ 0 := fun h0 ↦ by have := congrFun h0 ⟨w, hwne⟩; simp [vec, hw] at this
   have hMvec : (M.map φ) *ᵥ vec = 0 := by
     ext i
     simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, M, incMat, Matrix.submatrix_apply,
       Matrix.of_apply, id_eq, map_sub, Pi.zero_apply, sub_mul, Finset.sum_sub_distrib]
-    have hval : ∀ a : α, (∑ x : {x : α // x ≠ v₀}, φ (if x.1 = a then (1 : ℤ) else 0) * vec x) =
+    have hval : ∀ a : α, (∑ x : {x : α // x ≠ v₀}, φ (if x.val = a then (1 : ℤ) else 0) * vec x) =
         if H.Reachable v₀ a then 0 else 1 := fun a ↦ by
       by_cases ha : a = v₀
       · subst ha
         have hr0 : H.Reachable a a := Graph.Reachable.refl (hVH a)
-        simp only [hr0, ↓reduceIte]; exact Finset.sum_eq_zero fun x _ ↦ by simp [x.2]
+        simp only [hr0, ↓reduceIte]; exact Finset.sum_eq_zero fun x _ ↦ by simp [x.property]
       · rw [Fintype.sum_eq_single (⟨a, ha⟩ : {x : α // x ≠ v₀}) fun x hx ↦ by
-          simp [show x.1 ≠ a from fun h ↦ hx (Subtype.ext h)]]; simp [vec]
-    rw [hval (u (eS i).1), hval (v (eS i).1)]
-    have hlink : H.IsLink (eS i).1 (u (eS i).1) (v (eS i).1) := ⟨(eS i).2, rfl⟩
-    have hiff : H.Reachable v₀ (u (eS i).1) ↔ H.Reachable v₀ (v (eS i).1) :=
+          simp [show x.val ≠ a from fun h ↦ hx (Subtype.ext h)]]; simp [vec]
+    rw [hval (u (eS i).val), hval (v (eS i).val)]
+    have hlink : H.IsLink (eS i).val (u (eS i).val) (v (eS i).val) := ⟨(eS i).property, rfl⟩
+    have hiff : H.Reachable v₀ (u (eS i).val) ↔ H.Reachable v₀ (v (eS i).val) :=
       ⟨fun hr ↦ hr.trans hlink.reachable, fun hr ↦ hr.trans hlink.symm.reachable⟩
     simp [hiff]
   have hdetQ : (M.map φ).det = 0 := Matrix.exists_mulVec_eq_zero_iff.mp ⟨vec, hvec_ne, hMvec⟩
@@ -761,15 +766,15 @@ private lemma det_natAbs_incMat_submatrix_eq_one_of_connected :
       (u v : β → α) (v₀ : α) (S : Finset β) (eS : {x : α // x ≠ v₀} ≃ S),
       Fintype.card α = k →
       ((mkGraphOfSym2 (fun e : β ↦ s(u e, v e))).restrict (S : Set β)).Connected →
-      ((incMat u v v₀).submatrix (fun i ↦ (eS i).1) id).det.natAbs = 1 := by
+      ((incMat u v v₀).submatrix (fun i ↦ (eS i).val) id).det.natAbs = 1 := by
   intro k; induction k with
   | zero => intro α _ _ _ _ _ v₀ _ _ h0 _; exact absurd (Fintype.card_pos_iff.mpr ⟨v₀⟩) (by omega)
   | succ k ih =>
     intro α β _ _ u v v₀ S eS hcard hConn; classical
     cases k with
     | zero =>
-      have : IsEmpty {x : α // x ≠ v₀} := ⟨fun x ↦ x.2
-        ((Fintype.card_le_one_iff_subsingleton.mp (by omega)).elim x.1 v₀)⟩
+      have : IsEmpty {x : α // x ≠ v₀} := ⟨fun x ↦ x.property
+        ((Fintype.card_le_one_iff_subsingleton.mp (by omega)).elim x.val v₀)⟩
       rw [Matrix.det_isEmpty]; rfl
     | succ m =>
       let H := (mkGraphOfSym2 (fun e : β ↦ s(u e, v e))).restrict (S : Set β)
@@ -848,7 +853,7 @@ private lemma det_natAbs_incMat_submatrix_eq_one_of_connected :
         by
         rw [Graph.connected_iff_forall_reachable]
         refine ⟨⟨v₀', Set.mem_univ _⟩, fun a b _ _ ↦ ?_⟩
-        obtain ⟨p, hp⟩ := (hConn.reachable (Set.mem_univ a.1) (Set.mem_univ b.1)).exists_isPath
+        obtain ⟨p, hp⟩ := (hConn.reachable (Set.mem_univ a.val) (Set.mem_univ b.val)).exists_isPath
         have hlift : ∀ {x y : α} (q : H.Walk x y), q.IsPath → (hxx : x ≠ x₀) → (hyy : y ≠ x₀) →
             ((mkGraphOfSym2 (fun e : β ↦ s(u' e, v' e))).restrict (S' : Set β)).Reachable
               ⟨x, hxx⟩ ⟨y, hyy⟩ := by
@@ -888,66 +893,69 @@ private lemma det_natAbs_incMat_submatrix_eq_one_of_connected :
               · rw [Sym2.eq_swap]; exact congrArg₂ (fun p q ↦ s(p, q)) (Subtype.ext h2)
                   (Subtype.ext h1)
             exact hlk'.reachable.trans (ihq hq' hne_z hyy)
-        exact hlift p hp a.2 b.2
+        exact hlift p hp a.property b.property
       have hIH := ih u' v' v₀' S' eS' hcard' hConn'
       let fSub : Fin m ≃ {x : α' // x ≠ v₀'} := (Fintype.equivFinOfCardEq (by
         rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard']; omega)).symm
       let eCol : Fin (m + 1) ≃ {x : α // x ≠ v₀} :=
-        Equiv.ofBijective (Fin.cases ⟨x₀, hx₀⟩ fun j ↦ ⟨(fSub j).1.1,
-          fun h ↦ (fSub j).2 (Subtype.ext h)⟩)
+        Equiv.ofBijective (Fin.cases ⟨x₀, hx₀⟩ fun j ↦ ⟨(fSub j).val.val,
+          fun h ↦ (fSub j).property (Subtype.ext h)⟩)
           ⟨fun a b hab ↦ by
             cases a using Fin.cases with
             | zero => cases b using Fin.cases with
               | zero => rfl
               | succ j =>
                 simp only [Fin.cases_zero, Fin.cases_succ] at hab
-                exact ((fSub j).1.2 (congrArg Subtype.val hab).symm).elim
+                exact ((fSub j).val.property (congrArg Subtype.val hab).symm).elim
             | succ i => cases b using Fin.cases with
               | zero =>
                 simp only [Fin.cases_zero, Fin.cases_succ] at hab
-                exact ((fSub i).1.2 (congrArg Subtype.val hab)).elim
+                exact ((fSub i).val.property (congrArg Subtype.val hab)).elim
               | succ j =>
                 simp only [Fin.cases_succ] at hab
-                have hv : (fSub i).1.1 = (fSub j).1.1 := congrArg (fun z : {x : α // x ≠ v₀} ↦ z.1)
+                have hv : (fSub i).val.val = (fSub j).val.val :=
+                  congrArg (fun z : {x : α // x ≠ v₀} ↦ z.val)
                   hab
                 exact congrArg Fin.succ (fSub.injective (Subtype.ext (Subtype.ext hv))),
-          fun y ↦ if hy : y.1 = x₀ then ⟨0, by simp [Subtype.ext_iff, hy]⟩
-            else ⟨(fSub.symm ⟨⟨y.1, hy⟩, fun h ↦ y.2 (congrArg Subtype.val h)⟩).succ,
+          fun y ↦ if hy : y.val = x₀ then ⟨0, by simp [Subtype.ext_iff, hy]⟩
+            else ⟨(fSub.symm ⟨⟨y.val, hy⟩, fun h ↦ y.property (congrArg Subtype.val h)⟩).succ,
               Subtype.ext (by simp)⟩⟩
       let eRow : Fin (m + 1) ≃ S :=
-        Equiv.ofBijective (Fin.cases ⟨e₀, he₀S⟩ fun j ↦ ⟨(eS' (fSub j)).1,
-          Finset.mem_of_mem_erase (eS' (fSub j)).2⟩)
+        Equiv.ofBijective (Fin.cases ⟨e₀, he₀S⟩ fun j ↦ ⟨(eS' (fSub j)).val,
+          Finset.mem_of_mem_erase (eS' (fSub j)).property⟩)
           ⟨fun a b hab ↦ by
             cases a using Fin.cases with
             | zero => cases b using Fin.cases with
               | zero => rfl
               | succ j =>
                 simp only [Fin.cases_zero, Fin.cases_succ] at hab
-                exact ((Finset.mem_erase.mp (eS' (fSub j)).2).1
+                exact ((Finset.mem_erase.mp (eS' (fSub j)).property).1
                   (congrArg Subtype.val hab).symm).elim
             | succ i => cases b using Fin.cases with
               | zero =>
                 simp only [Fin.cases_zero, Fin.cases_succ] at hab
-                exact ((Finset.mem_erase.mp (eS' (fSub i)).2).1 (congrArg Subtype.val hab)).elim
+                exact ((Finset.mem_erase.mp (eS' (fSub i)).property).1
+                  (congrArg Subtype.val hab)).elim
               | succ j =>
                 simp only [Fin.cases_succ] at hab
-                have hv : (eS' (fSub i)).1 = (eS' (fSub j)).1 := congrArg (fun z : S ↦ z.1) hab
+                have hv : (eS' (fSub i)).val = (eS' (fSub j)).val :=
+                  congrArg (fun z : S ↦ z.val) hab
                 exact congrArg Fin.succ (fSub.injective (eS'.injective (Subtype.ext hv))),
-          fun y ↦ if hy : y.1 = e₀ then ⟨0, by simp [Subtype.ext_iff, hy]⟩
-            else ⟨(fSub.symm (eS'.symm ⟨y.1, Finset.mem_erase.mpr ⟨hy, y.2⟩⟩)).succ,
+          fun y ↦ if hy : y.val = e₀ then ⟨0, by simp [Subtype.ext_iff, hy]⟩
+            else ⟨(fSub.symm (eS'.symm ⟨y.val, Finset.mem_erase.mpr ⟨hy, y.property⟩⟩)).succ,
               Subtype.ext (by simp)⟩⟩
       let B : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ :=
-        (incMat u v v₀).submatrix (fun i ↦ (eRow i).1) eCol
-      have hB_eq : ((incMat u v v₀).submatrix (fun i ↦ (eS i).1) id).det.natAbs = B.det.natAbs :=
+        (incMat u v v₀).submatrix (fun i ↦ (eRow i).val) eCol
+      have hB_eq : ((incMat u v v₀).submatrix (fun i ↦ (eS i).val) id).det.natAbs = B.det.natAbs :=
         (natAbs_det_submatrix_equiv ((incMat u v v₀).submatrix Subtype.val id)
           eS (Equiv.refl _) eRow eCol).symm
       rw [hB_eq, Matrix.det_succ_column_zero B]
       have hcol0 : ∀ i : Fin (m + 1), i ≠ 0 → B i 0 = 0 := fun i hi ↦ by
         obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hi
-        have hmem := Finset.mem_erase.mp (eS' (fSub j)).2
+        have hmem := Finset.mem_erase.mp (eS' (fSub j)).property
         have ⟨hu_ne, hv_ne⟩ := he₀uniq _ hmem.2 hmem.1
-        change (if x₀ = u (eS' (fSub j)).1 then (1 : ℤ) else 0) -
-          (if x₀ = v (eS' (fSub j)).1 then 1 else 0) = 0
+        change (if x₀ = u (eS' (fSub j)).val then (1 : ℤ) else 0) -
+          (if x₀ = v (eS' (fSub j)).val then 1 else 0) = 0
         simp [Ne.symm hu_ne, Ne.symm hv_ne]
       rw [Finset.sum_eq_single 0 (fun i _ hi ↦ by simp [hcol0 i hi]) (by simp)]
       simp only [Fin.val_zero, pow_zero, one_mul, Int.natAbs_mul]
@@ -958,14 +966,14 @@ private lemma det_natAbs_incMat_submatrix_eq_one_of_connected :
         · simp [hv, (hv ▸ he₀ne).symm]
       rw [hB00, one_mul]
       have hsub_eq : B.submatrix (Fin.succAbove 0) Fin.succ =
-          ((incMat u' v' v₀').submatrix (fun i ↦ (eS' i).1) id).submatrix fSub fSub := by
+          ((incMat u' v' v₀').submatrix (fun i ↦ (eS' i).val) id).submatrix fSub fSub := by
         ext i j
-        have hmem := Finset.mem_erase.mp (eS' (fSub i)).2
+        have hmem := Finset.mem_erase.mp (eS' (fSub i)).property
         have ⟨hu_ne, hv_ne⟩ := he₀uniq _ hmem.2 hmem.1
-        change (if (fSub j).1.1 = u (eS' (fSub i)).1 then (1 : ℤ) else 0) -
-            (if (fSub j).1.1 = v (eS' (fSub i)).1 then 1 else 0) =
-          (if (fSub j).1 = u' (eS' (fSub i)).1 then (1 : ℤ) else 0) -
-            (if (fSub j).1 = v' (eS' (fSub i)).1 then 1 else 0)
+        change (if (fSub j).val.val = u (eS' (fSub i)).val then (1 : ℤ) else 0) -
+            (if (fSub j).val.val = v (eS' (fSub i)).val then 1 else 0) =
+          (if (fSub j).val = u' (eS' (fSub i)).val then (1 : ℤ) else 0) -
+            (if (fSub j).val = v' (eS' (fSub i)).val then 1 else 0)
         simp only [u', v', hu_ne, hv_ne, ↓reduceDIte]
         congr 1 <;> exact if_congr (by rw [Subtype.ext_iff]) rfl rfl
       rw [hsub_eq, Matrix.det_submatrix_equiv_self fSub]; exact hIH
@@ -977,18 +985,19 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
   classical
   have : Fintype E(G) := Fintype.ofFinite E(G)
   let u : E(G) → V(G) := fun e ↦
-    ⟨Classical.choose ((G.edge_mem_iff_exists_isLink e.1).mp e.2),
+    ⟨Classical.choose ((G.edge_mem_iff_exists_isLink e.val).mp e.property),
       (Classical.choose_spec
-        (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.1).mp e.2))).left_mem⟩
+        (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.val).mp e.property))).left_mem⟩
   let v : E(G) → V(G) := fun e ↦
-    ⟨Classical.choose (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.1).mp e.2)),
+    ⟨Classical.choose (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.val).mp e.property)),
       (Classical.choose_spec
-        (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.1).mp e.2))).right_mem⟩
-  have huv_lk : ∀ e : E(G), G.IsLink e.1 (u e).1 (v e).1 := fun e ↦
-    Classical.choose_spec (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.1).mp e.2))
+        (Classical.choose_spec ((G.edge_mem_iff_exists_isLink e.val).mp e.property))).right_mem⟩
+  have huv_lk : ∀ e : E(G), G.IsLink e.val (u e).val (v e).val := fun e ↦
+    Classical.choose_spec (Classical.choose_spec
+      ((G.edge_mem_iff_exists_isLink e.val).mp e.property))
   let A : Matrix E(G) {x : V(G) // x ≠ v₀} ℤ := incMat u v v₀
   let A_R : Matrix E(G) {x : V(G) // x ≠ v₀} R := A.map (Int.castRingHom R)
-  have hL : reducedLaplacian G c v₀ = A_Rᵀ * (Matrix.diagonal (fun e : E(G) ↦ c e.1) * A_R) := by
+  have hL : reducedLaplacian G c v₀ = A_Rᵀ * (Matrix.diagonal (fun e : E(G) ↦ c e.val) * A_R) := by
     let eFin : E(G) ≃ (Set.toFinite E(G)).toFinset :=
       Equiv.subtypeEquivRight fun _ ↦ (Set.toFinite E(G)).mem_toFinset.symm
     ext x y
@@ -1000,7 +1009,7 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
       rw [weightedLaplacian_apply_self, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G)),
         ← Finset.sum_coe_sort (Set.toFinite E(G)).toFinset]
       refine (Fintype.sum_equiv eFin _ _ fun e ↦ ?_).symm
-      have hnl : G.IsNonloopAt e.1 x.1.1 ↔ (x.1 = u e ∨ x.1 = v e) ∧ u e ≠ v e := by
+      have hnl : G.IsNonloopAt e.val x.val.val ↔ (x.val = u e ∨ x.val = v e) ∧ u e ≠ v e := by
         constructor
         · rintro ⟨z, hxz, hlk⟩
           rcases (huv_lk e).eq_and_eq_or_eq_and_eq hlk with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -1009,20 +1018,21 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
           · exact ⟨Or.inr (Subtype.ext h2.symm),
               fun h ↦ hxz (h2.symm.trans ((congrArg Subtype.val h).symm.trans h1)).symm⟩
         · rintro ⟨h | h, huv⟩
-          · rw [h]; exact ⟨(v e).1, fun hEq ↦ huv (Subtype.ext hEq.symm), huv_lk e⟩
-          · rw [h]; exact ⟨(u e).1, fun hEq ↦ huv (Subtype.ext hEq), (huv_lk e).symm⟩
+          · rw [h]; exact ⟨(v e).val, fun hEq ↦ huv (Subtype.ext hEq.symm), huv_lk e⟩
+          · rw [h]; exact ⟨(u e).val, fun hEq ↦ huv (Subtype.ext hEq), (huv_lk e).symm⟩
       simp only [eFin, Equiv.subtypeEquivRight_apply_coe, hnl]
-      by_cases h1 : x.1 = u e <;> by_cases h2 : x.1 = v e
+      by_cases h1 : x.val = u e <;> by_cases h2 : x.val = v e
       · have huv : u e = v e := h1.symm.trans h2; simp [h1, huv]
       · have huv : u e ≠ v e := fun h ↦ h2 (h1.trans h); simp [h1, huv]
       · have huv : v e ≠ u e := fun h ↦ h1 (h2.trans h); simp [h2, huv, huv.symm]
       · simp [h1, h2]
-    · have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+    · have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
       rw [weightedLaplacian_apply_of_ne _ _ hne,
         finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G)), ← Finset.sum_neg_distrib,
         ← Finset.sum_coe_sort (Set.toFinite E(G)).toFinset]
       refine (Fintype.sum_equiv eFin _ _ fun e ↦ ?_).symm
-      have hlk : G.IsLink e.1 x.1.1 y.1.1 ↔ (x.1 = u e ∧ y.1 = v e) ∨ (x.1 = v e ∧ y.1 = u e) :=
+      have hlk : G.IsLink e.val x.val.val y.val.val ↔
+        (x.val = u e ∧ y.val = v e) ∨ (x.val = v e ∧ y.val = u e) :=
         ⟨fun h ↦ by
           rcases (huv_lk e).eq_and_eq_or_eq_and_eq h with ⟨h1, h2⟩ | ⟨h1, h2⟩
           · exact Or.inl ⟨Subtype.ext h1.symm, Subtype.ext h2.symm⟩
@@ -1033,13 +1043,13 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
           · rw [h1, h2]; exact (huv_lk e).symm⟩
       simp only [eFin, Equiv.subtypeEquivRight_apply_coe, hlk]
       by_cases huv : u e = v e
-      · have hno : ¬ ((x.1 = u e ∧ y.1 = v e) ∨ (x.1 = v e ∧ y.1 = u e)) := by
+      · have hno : ¬ ((x.val = u e ∧ y.val = v e) ∨ (x.val = v e ∧ y.val = u e)) := by
           rintro (⟨hx, hy⟩ | ⟨hx, hy⟩)
           · exact hne (hx.trans (huv.trans hy.symm))
           · exact hne (hx.trans (huv.symm.trans hy.symm))
         rw [ite_eq_right_iff.mpr fun h ↦ (hno h).elim]; simp [huv]
-      · by_cases h1 : x.1 = u e <;> by_cases h2 : x.1 = v e <;>
-          by_cases h3 : y.1 = u e <;> by_cases h4 : y.1 = v e
+      · by_cases h1 : x.val = u e <;> by_cases h2 : x.val = v e <;>
+          by_cases h3 : y.val = u e <;> by_cases h4 : y.val = v e
         all_goals
           try exact (huv (h1.symm.trans h2)).elim
           try exact (huv (h3.symm.trans h4)).elim
@@ -1049,7 +1059,7 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
   let ι := {x : V(G) // x ≠ v₀}
   let chooseEquiv : ∀ S : Finset E(G), S.card = Fintype.card ι → ι ≃ S :=
     fun S hS ↦ Fintype.equivOfCardEq (by rw [Fintype.card_coe, hS])
-  rw [hL, det_weighted_cauchy_binet A_R (fun e : E(G) ↦ c e.1) chooseEquiv]
+  rw [hL, det_weighted_cauchy_binet A_R (fun e : E(G) ↦ c e.val) chooseEquiv]
   have hiso_sub : ∀ S : Finset E(G),
       ((mkGraphOfSym2 (fun e : E(G) ↦ s(u e, v e))).restrict (S : Set E(G))).Connected ↔
         (G.restrict (Subtype.val '' (S : Set E(G)))).Connected := fun S ↦ by
@@ -1060,26 +1070,28 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
         (G.restrict (Subtype.val '' (S : Set E(G)))) :=
       { vertexEquiv := Equiv.Set.univ V(G)
         edgeEquiv :=
-          { toFun := fun e ↦ ⟨e.1.1, ⟨e.1.2, ⟨e.1, (hE1 e.1).mp e.2, rfl⟩⟩⟩
-            invFun := fun e ↦ ⟨⟨e.1, e.2.1⟩, (hE1 _).mpr (by
-              obtain ⟨a, ha, hEq⟩ := e.2.2; exact (Subtype.ext hEq : a = ⟨e.1, e.2.1⟩) ▸ ha)⟩
+          { toFun := fun e ↦ ⟨e.val.val, ⟨e.val.property, ⟨e.val, (hE1 e.val).mp e.property, rfl⟩⟩⟩
+            invFun := fun e ↦ ⟨⟨e.val, e.property.1⟩, (hE1 _).mpr (by
+              obtain ⟨a, ha, hEq⟩ :=
+                e.property.2; exact (Subtype.ext hEq : a = ⟨e.val, e.property.1⟩) ▸ ha)⟩
             left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
         map_isLink_iff := fun e x y ↦ by
-          have heS : e.1 ∈ (S : Set E(G)) := (hE1 e.1).mp e.2
-          have hmem : e.1.1 ∈ Subtype.val '' (S : Set E(G)) := ⟨e.1, heS, rfl⟩
-          change (e.1.1 ∈ Subtype.val '' (S : Set E(G)) ∧ G.IsLink e.1.1 x.1.1 y.1.1) ↔
-            (e.1 ∈ (S : Set E(G)) ∧ s(u e.1, v e.1) = s(x.1, y.1))
+          have heS : e.val ∈ (S : Set E(G)) := (hE1 e.val).mp e.property
+          have hmem : e.val.val ∈ Subtype.val '' (S : Set E(G)) := ⟨e.val, heS, rfl⟩
+          change (e.val.val ∈ Subtype.val '' (S : Set E(G)) ∧
+            G.IsLink e.val.val x.val.val y.val.val) ↔
+            (e.val ∈ (S : Set E(G)) ∧ s(u e.val, v e.val) = s(x.val, y.val))
           simp only [hmem, heS, true_and]
           constructor
           · intro h
-            rcases (huv_lk e.1).eq_and_eq_or_eq_and_eq h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+            rcases (huv_lk e.val).eq_and_eq_or_eq_and_eq h with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · exact congrArg₂ (fun p q ↦ s(p, q)) (Subtype.ext h1) (Subtype.ext h2)
             · rw [Sym2.eq_swap]; exact congrArg₂ (fun p q ↦ s(p,
               q)) (Subtype.ext h2) (Subtype.ext h1)
           · intro h
             rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-            · rw [← h1, ← h2]; exact huv_lk e.1
-            · rw [← h1, ← h2]; exact (huv_lk e.1).symm }
+            · rw [← h1, ← h2]; exact huv_lk e.val
+            · rw [← h1, ← h2]; exact (huv_lk e.val).symm }
     exact iso.connected_iff.symm
   have hcard_ne : Fintype.card ι + 1 = V(G).ncard := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, ← Nat.card_coe_set_eq,
@@ -1087,32 +1099,32 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
     have : 0 < Fintype.card V(G) := Fintype.card_pos_iff.mpr ⟨v₀⟩; omega
   have hterm : ∀ S ∈ (Finset.univ : Finset E(G)).powersetCard (Fintype.card ι),
       (if hS : S.card = Fintype.card ι then
-        (∏ e ∈ S, c e.1) * (A_R.submatrix (fun i ↦ (chooseEquiv S hS i).1) id).det ^ 2 else 0) =
-      if (Subtype.val '' (S : Set E(G))) ∈ spanningTreeSets G then ∏ e ∈ S, c e.1 else 0 := by
+        (∏ e ∈ S, c e.val) * (A_R.submatrix (fun i ↦ (chooseEquiv S hS i).val) id).det ^ 2 else 0) =
+      if (Subtype.val '' (S : Set E(G))) ∈ spanningTreeSets G then ∏ e ∈ S, c e.val else 0 := by
     intro S hS
     have hSc : S.card = Fintype.card ι := (Finset.mem_powersetCard.mp hS).2
     simp only [hSc, ↓reduceDIte]
-    have hdet_cast : (A_R.submatrix (fun i ↦ (chooseEquiv S hSc i).1) id).det =
-        ((A.submatrix (fun i ↦ (chooseEquiv S hSc i).1) id).det : R) := by
-      have hsub : A_R.submatrix (fun i ↦ (chooseEquiv S hSc i).1) id =
-          (A.submatrix (fun i ↦ (chooseEquiv S hSc i).1) id).map (Int.castRingHom R) := rfl
+    have hdet_cast : (A_R.submatrix (fun i ↦ (chooseEquiv S hSc i).val) id).det =
+        ((A.submatrix (fun i ↦ (chooseEquiv S hSc i).val) id).det : R) := by
+      have hsub : A_R.submatrix (fun i ↦ (chooseEquiv S hSc i).val) id =
+          (A.submatrix (fun i ↦ (chooseEquiv S hSc i).val) id).map (Int.castRingHom R) := rfl
       rw [hsub, ← RingHom.mapMatrix_apply, ← RingHom.map_det]; rfl
     rw [hdet_cast, ← Int.cast_pow]
     by_cases hConn : ((mkGraphOfSym2 (fun e : E(G) ↦ s(u e,
       v e))).restrict (S : Set E(G))).Connected
     · have hmem : Subtype.val '' (S : Set E(G)) ∈ spanningTreeSets G := by
-        refine ⟨by rintro _ ⟨e, _, rfl⟩; exact e.2, (hiso_sub S).mp hConn,
+        refine ⟨by rintro _ ⟨e, _, rfl⟩; exact e.property, (hiso_sub S).mp hConn,
           (Set.toFinite (S : Set E(G))).image Subtype.val, Set.toFinite V(G), ?_⟩
         rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]; omega
       simp only [hmem, ↓reduceIte]
       have h1 := det_natAbs_incMat_submatrix_eq_one_of_connected (Fintype.card V(G)) u v v₀ S
         (chooseEquiv S hSc) rfl hConn
-      have hsq : (A.submatrix (fun i ↦ (chooseEquiv S hSc i).1) id).det ^ 2 = 1 := by
+      have hsq : (A.submatrix (fun i ↦ (chooseEquiv S hSc i).val) id).det ^ 2 = 1 := by
         rw [← Int.natAbs_sq, h1]; norm_num
       rw [hsq, Int.cast_one, mul_one]
     · have hnot : Subtype.val '' (S : Set E(G)) ∉ spanningTreeSets G :=
         fun h ↦ hConn ((hiso_sub S).mpr h.2.1)
-      have h0 : (A.submatrix (fun i ↦ (chooseEquiv S hSc i).1) id).det = 0 :=
+      have h0 : (A.submatrix (fun i ↦ (chooseEquiv S hSc i).val) id).det = 0 :=
         det_incMat_submatrix_eq_zero_of_not_connected u v v₀ S (chooseEquiv S hSc) hConn
       rw [h0]; simp [hnot]
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_filter,
@@ -1122,7 +1134,7 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
     (fun _ _ _ _ hEq ↦ Finset.coe_injective (Set.image_injective.mpr Subtype.val_injective hEq))
     (fun T hT ↦ by
       have hTm := (finite_spanningTreeSets G).mem_toFinset.mp hT
-      let S : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ e.1 ∈ T
+      let S : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ e.val ∈ T
       have himg : Subtype.val '' (S : Set E(G)) = T := by
         ext b; simp only [Set.mem_image, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
           true_and, S]
@@ -1135,7 +1147,7 @@ theorem det_reducedLaplacian_eq_finsum_finprod {α β R : Type*} [CommRing R] [D
         himg.symm ▸ hTm⟩, himg⟩)
     (fun S _ ↦ by
       rw [finprod_mem_eq_finite_toFinset_prod _ ((Set.toFinite (S : Set E(G))).image Subtype.val)]
-      refine Finset.prod_bij (fun e _ ↦ e.1)
+      refine Finset.prod_bij (fun e _ ↦ e.val)
         (fun e he ↦ ((Set.toFinite (S : Set E(G))).image Subtype.val).mem_toFinset.mpr ⟨e, he, rfl⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun b hb ↦ by
           obtain ⟨e, he, rfl⟩ :=
@@ -1290,7 +1302,7 @@ private lemma ncard_nonLoopNonBridgeEdges_le_aux :
     have hfinM : (nonLoopNonBridgeEdges G).Finite := hfinE.subset fun _ h ↦ h.1
     by_cases hempty : nonLoopNonBridgeEdges G = ∅
     · rw [hempty, Set.ncard_empty]; exact Nat.zero_le _
-    · obtain ⟨e, heM⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨e, heM⟩ := Set.ne_empty_iff_nonempty.mp hempty
       have ⟨heE, henl, henb⟩ := heM
       obtain ⟨u, v, helk⟩ := (G.edge_mem_iff_exists_isLink e).mp heE
       have huv : u ≠ v := fun hEq ↦ henl ⟨u, hEq ▸ helk⟩
@@ -1328,7 +1340,7 @@ private lemma ncard_nonLoopNonBridgeEdges_le_aux :
         have hle := Set.ncard_le_ncard hsub
           ((Set.toFinite E(contractSingle G e)).subset fun _ h ↦ h.1)
         rw [Set.ncard_sdiff_singleton_of_mem heM] at hle; omega
-      · obtain ⟨f, hfE, hfe, hflk⟩ := Set.nonempty_iff_ne_empty.mpr hP0
+      · obtain ⟨f, hfE, hfe, hflk⟩ := Set.ne_empty_iff_nonempty.mp hP0
         by_cases hP2 : ∃ f₂ ∈ P, f₂ ≠ f
         · obtain ⟨f₂, ⟨_, hf₂e, hf₂lk⟩, hf₂f⟩ := hP2
           have hsub : nonLoopNonBridgeEdges G \ {e} ⊆
@@ -1375,7 +1387,7 @@ private lemma ncard_nonLoopNonBridgeEdges_le_aux :
             omega
           by_cases hR0 : nonLoopNonBridgeEdges G \ {e, f} = ∅
           · rw [hR0, Set.ncard_empty] at hdiff_card; omega
-          · obtain ⟨g₀, hg₀R⟩ := Set.nonempty_iff_ne_empty.mpr hR0
+          · obtain ⟨g₀, hg₀R⟩ := Set.ne_empty_iff_nonempty.mp hR0
             have hg₀_del := hsub_del hg₀R
             have hg₀_ne_e : g₀ ≠ e := fun h ↦ hg₀R.2 (Or.inl h)
             have hg₀_ne_f : g₀ ≠ f := fun h ↦ hg₀R.2 (Or.inr h)

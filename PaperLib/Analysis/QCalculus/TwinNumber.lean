@@ -22,6 +22,11 @@ $(p, q) = (1, 1)$. All declarations in this module are proved under standard Lea
 - `QCalculus.pqNumber`: real-exponent $(p, q)$-numbers $[x]_{p,q} = (p^x - q^x) / (p - q)$,
   natural-number compatibility, additive shift laws (`QCalculus.pqNumber_add`), negation
   (`QCalculus.pqNumber_neg`), and power-rescaling (`QCalculus.pqNumber_mul_pqNumber_rpow`).
+
+## References
+
+* Lahcen Oussi, *$(p, q)$-analogues of the generalized Touchard polynomials and Stirling
+  numbers*, arXiv:2106.12935 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

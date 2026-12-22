@@ -162,24 +162,16 @@ theorem baseChangeHomMap_tmul_tmul {R : Type u} {A : Type w} {M : Type v}
     baseChangeHomMap R A M (a ⊗ₜ[R] φ) (b ⊗ₜ[R] m) = a * (b * algebraMap R A (φ m)) := by
   simp [baseChangeHomMap]
 
-/-- Precomposition with a linear map `f : M →ₗ[R] N` on `R`-linear duals into `P`. -/
-def precomp {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P] (f : M →ₗ[R] N) :
-    (N →ₗ[R] P) →ₗ[R] (M →ₗ[R] P) where
-  toFun g := g ∘ₗ f
-  map_add' g₁ g₂ := by ext x; simp
-  map_smul' r g := by ext x; simp
-
 /-- Naturality of `baseChangeHomMap` in the module `M`. -/
 theorem baseChangeHomMap_natural {R : Type u} {A : Type w} {M N : Type*}
     [CommRing R] [CommRing A] [Algebra R A]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N)
     (x : A ⊗[R] (N →ₗ[R] R)) :
-    baseChangeHomMap R A M (LinearMap.lTensor A (precomp (P := R) f) x) =
-      precomp (P := A) (LinearMap.baseChange A f) (baseChangeHomMap R A N x) := by
+    baseChangeHomMap R A M (LinearMap.lTensor A (LinearMap.lcomp R R f) x) =
+      LinearMap.lcomp A A (LinearMap.baseChange A f) (baseChangeHomMap R A N x) := by
   refine TensorProduct.inductionOn x (fun a φ ↦ ?_) (fun x₁ x₂ hx₁ hx₂ ↦ by simp [hx₁, hx₂])
   refine TensorProduct.AlgebraTensorModule.ext fun b m ↦ ?_
-  simp [precomp]
+  simp
 
 /-- For a finite free module `Fin n → R`, `baseChangeHomMap` is bijective. -/
 theorem baseChangeHomMap_bijective_fin (R : Type u) (A : Type w) (n : ℕ)
@@ -253,14 +245,14 @@ theorem baseChangeHomMap_bijective_of_flat {R : Type u} {A : Type w} {M : Type v
       obtain ⟨w, hw⟩ := hf'_surj ⟨v, hv⟩
       exact ⟨w, congrArg Subtype.val hw⟩
     · rintro ⟨w, rfl⟩
-      exact (f' w).2
+      exact (f' w).property
   -- Left exactness of Hom(-, R) followed by flat A ⊗[R] -
-  have hg_comp_inj : Function.Injective (precomp (P := R) g) := by
+  have hg_comp_inj : Function.Injective (LinearMap.lcomp R R g) := by
     intro φ₁ φ₂ h
     refine LinearMap.ext fun y ↦ ?_
     obtain ⟨v, rfl⟩ := hg_surj y
     exact LinearMap.congr_fun h v
-  have h_hom_exact : Function.Exact (precomp (P := R) g) (precomp (P := R) f) := by
+  have h_hom_exact : Function.Exact (LinearMap.lcomp R R g) (LinearMap.lcomp R R f) := by
     intro ψ
     constructor
     · intro hψ
@@ -284,10 +276,10 @@ theorem baseChangeHomMap_bijective_of_flat {R : Type u} {A : Type w} {M : Type v
       refine LinearMap.ext fun w ↦ ?_
       change φ (g (f w)) = 0
       rw [(hfg (f w)).mpr ⟨w, rfl⟩, map_zero]
-  have hlT_inj : Function.Injective (LinearMap.lTensor A (precomp (P := R) g)) :=
+  have hlT_inj : Function.Injective (LinearMap.lTensor A (LinearMap.lcomp R R g)) :=
     Module.Flat.lTensor_preserves_injective_linearMap _ hg_comp_inj
-  have hlT_exact : Function.Exact (LinearMap.lTensor A (precomp (P := R) g))
-      (LinearMap.lTensor A (precomp (P := R) f)) :=
+  have hlT_exact : Function.Exact (LinearMap.lTensor A (LinearMap.lcomp R R g))
+      (LinearMap.lTensor A (LinearMap.lcomp R R f)) :=
     Module.Flat.lTensor_exact A h_hom_exact
   -- Right exactness of A ⊗[R] - on f, g
   have hbg_surj : Function.Surjective (LinearMap.baseChange A g) := by
@@ -301,7 +293,7 @@ theorem baseChangeHomMap_bijective_of_flat {R : Type u} {A : Type w} {M : Type v
   have hbfg : Function.Exact (LinearMap.baseChange A f) (LinearMap.baseChange A g) :=
     lTensor_exact A hfg hg_surj
   have hbg_comp_inj :
-      Function.Injective (precomp (P := A) (LinearMap.baseChange A g)) := by
+      Function.Injective (LinearMap.lcomp A A (LinearMap.baseChange A g)) := by
     intro ψ₁ ψ₂ h
     refine LinearMap.ext fun z ↦ ?_
     obtain ⟨v, rfl⟩ := hbg_surj z
@@ -316,8 +308,8 @@ theorem baseChangeHomMap_bijective_of_flat {R : Type u} {A : Type w} {M : Type v
     rw [baseChangeHomMap_natural (A := A) g x₁, baseChangeHomMap_natural (A := A) g x₂, hx]
   · -- Surjectivity of baseChangeHomMap R A M
     intro ψ
-    obtain ⟨y, hy⟩ := hbij_n.2 (precomp (P := A) (LinearMap.baseChange A g) ψ)
-    have hfy : LinearMap.lTensor A (precomp (P := R) f) y = 0 := by
+    obtain ⟨y, hy⟩ := hbij_n.2 (LinearMap.lcomp A A (LinearMap.baseChange A g) ψ)
+    have hfy : LinearMap.lTensor A (LinearMap.lcomp R R f) y = 0 := by
       apply hbij_m.1
       rw [map_zero, baseChangeHomMap_natural (A := A) f y, hy]
       refine TensorProduct.AlgebraTensorModule.ext fun a w ↦ ?_
@@ -680,7 +672,7 @@ private theorem exists_tmul_eq_zero_of_iSup_eq_top {R S E : Type*} [CommRing R] 
     [Algebra R S] [AddCommGroup E] [Module R E] (P : ℕ → Submodule R E)
     (hmono : Monotone P) (hsup : ⨆ t, P t = ⊤) {t₀ : ℕ} {e : P t₀}
     (h0 : (1 : S) ⊗ₜ[R] (e : E) = 0) :
-    ∃ (t : ℕ) (ht : t₀ ≤ t), (1 : S) ⊗ₜ[R] (⟨(e : E), hmono ht e.2⟩ : P t) = 0 := by
+    ∃ (t : ℕ) (ht : t₀ ≤ t), (1 : S) ⊗ₜ[R] (⟨(e : E), hmono ht e.property⟩ : P t) = 0 := by
   classical
   let f (i j : ℕ) (hij : i ≤ j) : P i →ₗ[R] P j := Submodule.inclusion (hmono hij)
   have : DirectedSystem (fun t ↦ P t) (fun i j hij ↦ f i j hij) :=
@@ -1009,7 +1001,7 @@ theorem isLinearlySplit_of_notMem_pow_succ {R S : Type u}
           have ha' : u (ι a) = 0 := ha
           rw [hsmul, map_smul, map_smul, ha', smul_zero]
     obtain ⟨φ₀, hφ₀⟩ := hex_iso 0
-    have he0 : ι 1 ∈ P 0 := hφ₀ ▸ (φ₀ (Ideal.Quotient.mk (I 0) (x.prod ^ 0))).2
+    have he0 : ι 1 ∈ P 0 := hφ₀ ▸ (φ₀ (Ideal.Quotient.mk (I 0) (x.prod ^ 0))).property
     obtain ⟨t, ht, ht0⟩ := exists_tmul_eq_zero_of_iSup_eq_top P hP_mono hP_sup
       (t₀ := 0) (e := ⟨ι 1, he0⟩) h1
     obtain ⟨φ_t, hφ_t⟩ := hex_iso t
@@ -1097,7 +1089,7 @@ theorem isLinearlySplit_of_charP {R S : Type u} [CommRing R] [IsRegularLocalRing
     (IsFractionRing.injective S L).comp hinj
   let hKL : K →+* L := IsLocalization.lift (M := nonZeroDivisors R)
     (g := hRL) fun y ↦ IsUnit.mk0 _ (fun h0 ↦
-      nonZeroDivisors.ne_zero y.2 (hinj_RL (by simpa using h0)))
+      nonZeroDivisors.ne_zero y.property (hinj_RL (by simpa using h0)))
   let : Algebra K L := hKL.toAlgebra
   have hKL_alg (r : R) : algebraMap K L (algebraMap R K r) = algebraMap S L (algebraMap R S r) :=
     IsLocalization.lift_eq _ r
@@ -1110,10 +1102,11 @@ theorem isLinearlySplit_of_charP {R S : Type u} [CommRing R] [IsRegularLocalRing
     intro y _
     obtain ⟨⟨a, d⟩, hd⟩ := IsLocalization.surj (nonZeroDivisors R) (ψ (algebraMap S L y))
     exact ⟨d, a, by rw [Algebra.smul_def, mul_comm]; exact hd.symm⟩
-  let c : R := ∏ y ∈ s.attach, ((Classical.choose (hden y.1 y.2) : nonZeroDivisors R) : R)
+  let c : R :=
+    ∏ y ∈ s.attach, ((Classical.choose (hden y.val y.property) : nonZeroDivisors R) : R)
   have hc_ne : c ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr fun y _ ↦ ?_
-    exact nonZeroDivisors.ne_zero (Classical.choose (hden y.1 y.2)).2
+    exact nonZeroDivisors.ne_zero (Classical.choose (hden y.val y.property)).property
   have hψ_smul (r : R) (y : S) :
       ψ (algebraMap S L (r • y)) = algebraMap R K r * ψ (algebraMap S L y) := by
     rw [Algebra.smul_def, map_mul, ← hKL_alg r, ← Algebra.smul_def, map_smul, smul_eq_mul]
@@ -1326,7 +1319,7 @@ theorem isLinearlySplit_of_complete_mixedChar {R : Type u} {S : Type v}
       let hQR : ℚ →+* Rhat := IsLocalization.lift (M := nonZeroDivisors ℤ)
         (g := Int.castRingHom Rhat) fun y ↦ by
           by_contra hnu
-          have hy0 : (y : ℤ) ≠ 0 := nonZeroDivisors.ne_zero y.2
+          have hy0 : (y : ℤ) ≠ 0 := nonZeroDivisors.ne_zero y.property
           have hmem : (Int.castRingHom Rhat (y : ℤ)) ∈ maximalIdeal Rhat :=
             (IsLocalRing.mem_maximalIdeal _).mpr hnu
           have h0 : IsLocalRing.residue Rhat (Int.castRingHom Rhat (y : ℤ)) = 0 :=

@@ -7,6 +7,7 @@ public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Fredholm.ClosedRange
+public import TauCeti.Analysis.Normed.Lp.MapCLM
 public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -18,6 +19,11 @@ Three-term topological/Banach cochain complexes $0 \to X_0 \xrightarrow{d^0} X_1
 \xrightarrow{d^1} X_2 \to 0$, cohomology $H^0, H^1, H^2$, exactness, Fredholmness, closed range,
 complex isomorphisms, Słodkowski spectra $\sigma^{\pi, n}, \sigma^{\delta, n}$, Taylor and
 essential spectra, Taylor's stability theorem, and Słodkowski's lemma (standard Lean axioms).
+
+## References
+
+* Anar Dosi, *Taylor spectrum of a Banach module over the quantum plane*, arXiv:2412.04824
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,26 +146,27 @@ private lemma continuousQuotientEquiv_mk (e : X₀ ≃L[𝕜] Y₀) (P : Submodu
 
 private lemma ker_mem_map_of_comm (d : X₀ →L[𝕜] X₁) (d' : Y₀ →L[𝕜] Y₁) (eA : X₀ ≃L[𝕜] Y₀)
     (eB : X₁ ≃L[𝕜] Y₁) (hcomm : ∀ x, eB (d x) = d' (eA x)) (x : LinearMap.ker d.toLinearMap) :
-    eA x.1 ∈ LinearMap.ker d'.toLinearMap := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hcomm, show d x.1 = 0 from x.2, map_zero]
+    eA x.val ∈ LinearMap.ker d'.toLinearMap := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hcomm, show d x.val =
+    0 from x.property, map_zero]
 
 private lemma ker_mem_symm_of_comm (d : X₀ →L[𝕜] X₁) (d' : Y₀ →L[𝕜] Y₁) (eA : X₀ ≃L[𝕜] Y₀)
     (eB : X₁ ≃L[𝕜] Y₁) (hcomm : ∀ x, eB (d x) = d' (eA x)) (y : LinearMap.ker d'.toLinearMap) :
-    eA.symm y.1 ∈ LinearMap.ker d.toLinearMap := by
-  apply eB.injective; change eB (d (eA.symm y.1)) = eB 0
-  rw [hcomm, eA.apply_symm_apply, show d' y.1 = 0 from y.2, map_zero]
+    eA.symm y.val ∈ LinearMap.ker d.toLinearMap := by
+  apply eB.injective; change eB (d (eA.symm y.val)) = eB 0
+  rw [hcomm, eA.apply_symm_apply, show d' y.val = 0 from y.property, map_zero]
 
 private def equivKer (d : X₀ →L[𝕜] X₁) (d' : Y₀ →L[𝕜] Y₁) (eA : X₀ ≃L[𝕜] Y₀) (eB : X₁ ≃L[𝕜] Y₁)
     (hcomm : ∀ x, eB (d x) = d' (eA x)) :
     LinearMap.ker d.toLinearMap ≃L[𝕜] LinearMap.ker d'.toLinearMap where
-  toFun x := ⟨eA x.1, ker_mem_map_of_comm d d' eA eB hcomm x⟩
-  invFun y := ⟨eA.symm y.1, ker_mem_symm_of_comm d d' eA eB hcomm y⟩
-  left_inv x := Subtype.ext (eA.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (eA.apply_symm_apply y.1)
-  map_add' x y := Subtype.ext (eA.map_add x.1 y.1)
-  map_smul' c x := Subtype.ext (eA.map_smul c x.1)
-  continuous_toFun := (eA.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (eA.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨eA x.val, ker_mem_map_of_comm d d' eA eB hcomm x⟩
+  invFun y := ⟨eA.symm y.val, ker_mem_symm_of_comm d d' eA eB hcomm y⟩
+  left_inv x := Subtype.ext (eA.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (eA.apply_symm_apply y.val)
+  map_add' x y := Subtype.ext (eA.map_add x.val y.val)
+  map_smul' c x := Subtype.ext (eA.map_smul c x.val)
+  continuous_toFun := (eA.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (eA.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 private lemma isClosed_range_of_comm (d : X₀ →L[𝕜] X₁) (d' : Y₀ →L[𝕜] Y₁) (eA : X₀ ≃L[𝕜] Y₀)
     (eB : X₁ ≃L[𝕜] Y₁) (hcomm : ∀ x, eB (d x) = d' (eA x)) :
@@ -214,15 +221,15 @@ def equivH1 : K.H1 ≃L[𝕜] K'.H1 :=
     K'.H1Submodule (by
       ext ⟨y, hy⟩; simp only [Submodule.mem_map, LinearMap.mem_range,
         ContinuousLinearMap.coe_coe, K.mem_h1Submodule_iff, K'.mem_h1Submodule_iff]
-      refine ⟨fun ⟨_, ⟨u, hu⟩, h⟩ ↦ ⟨e.e0 u, by rw [← e.comm0_apply, hu]; exact congrArg (·.1) h⟩,
+      refine ⟨fun ⟨_, ⟨u, hu⟩, h⟩ ↦ ⟨e.e0 u, by rw [← e.comm0_apply, hu]; exact congrArg (·.val) h⟩,
         fun ⟨v, hv⟩ ↦ ⟨⟨e.e1.symm y, ker_mem_symm_of_comm K.d1 K'.d1 e.e1 e.e2 e.comm1_apply
             ⟨y, hy⟩⟩, ⟨e.e0.symm v, e.e1.injective (by simp [hv])⟩,
           Subtype.ext (e.e1.apply_symm_apply y)⟩⟩)
 
 @[simp] theorem equivH1_mk (x : LinearMap.ker K.d1.toLinearMap) :
-    e.equivH1 (Submodule.Quotient.mk x) = Submodule.Quotient.mk ⟨e.e1 x.1, by
+    e.equivH1 (Submodule.Quotient.mk x) = Submodule.Quotient.mk ⟨e.e1 x.val, by
       rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← e.comm1_apply,
-        show K.d1 x.1 = 0 from x.2, map_zero]⟩ :=
+        show K.d1 x.val = 0 from x.property, map_zero]⟩ :=
   continuousQuotientEquiv_mk _ _ _ _ x
 
 /-- Induced continuous linear equivalence on `H2`. -/
@@ -472,12 +479,12 @@ theorem ThreeTermComplex.IsFredholmComplex.isClosed_range {𝕜 X₀ X₁ X₂ :
   have : CompleteSpace Z := K.d1.isClosed_ker.completeSpace_coe
   let d0' : X₀ →L[𝕜] Z := K.d0.codRestrict Z K.d1_d0
   have hreq : LinearMap.range d0'.toLinearMap = K.H1Submodule := by
-    ext ⟨y, _⟩; exact ⟨fun ⟨x, h⟩ ↦ ⟨x, congrArg (·.1) h⟩, fun ⟨x, h⟩ ↦ ⟨x, Subtype.ext h⟩⟩
+    ext ⟨y, _⟩; exact ⟨fun ⟨x, h⟩ ↦ ⟨x, congrArg (·.val) h⟩, fun ⟨x, h⟩ ↦ ⟨x, Subtype.ext h⟩⟩
   have : FiniteDimensional 𝕜 (Z ⧸ LinearMap.range d0'.toLinearMap) :=
     (Submodule.quotEquivOfEq _ _ hreq).symm.finiteDimensional
   have him : Subtype.val '' (LinearMap.range d0'.toLinearMap : Set Z) =
       (LinearMap.range K.d0.toLinearMap : Set X₁) := Set.ext fun y ↦
-    ⟨fun ⟨_, ⟨x, h⟩, hy⟩ ↦ ⟨x, hy ▸ congrArg (·.1) h⟩,
+    ⟨fun ⟨_, ⟨x, h⟩, hy⟩ ↦ ⟨x, hy ▸ congrArg (·.val) h⟩,
       fun ⟨x, h⟩ ↦ ⟨⟨K.d0 x, K.d1_d0 x⟩, ⟨x, rfl⟩, h⟩⟩
   exact him ▸ K.d1.isClosed_ker.isClosedEmbedding_subtypeVal.isClosedMap _
     d0'.isClosed_range_of_finite_coker
@@ -510,7 +517,7 @@ theorem isOpen_isExact_of_continuous (K : Ω → ThreeTermComplex 𝕜 X₀ X₁
   let d₀ω := (K ω).d0; let d₁ω := (K ω).d1
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
     le_antisymm (K ω).range_d0_le_ker_d1 fun v hv ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨u, hu, hux⟩ := hpre₀ (d₀' x); rw [hω₀.1 (congrArg (·.1) hu)] at hux
+  · obtain ⟨u, hu, hux⟩ := hpre₀ (d₀' x); rw [hω₀.1 (congrArg (·.val) hu)] at hux
     have hnorm : ‖d₀ x‖ ≤ ‖d₀ω - d₀‖ * ‖x‖ := by
       rw [show d₀ x = -(d₀ω - d₀) x by simp [d₀ω, hx], norm_neg]; exact (d₀ω - d₀).le_opNorm x
     have : ‖x‖ ≤ 1 / 5 * ‖x‖ := (hux.trans (mul_le_mul_of_nonneg_left (hnorm.trans
@@ -518,24 +525,24 @@ theorem isOpen_isExact_of_continuous (K : Ω → ThreeTermComplex 𝕜 X₀ X₁
     exact norm_eq_zero.mp (by linarith [norm_nonneg x])
   · obtain ⟨u, hu, -⟩ := (d₀ω.codRestrict _ (K ω).d1_d0).exists_preimage_norm_le_of_approx
       (r := 1 / 2) (C := 5 / 4 * C₀) (by norm_num) (fun z ↦ by
-      have hdz : ‖d₁ z.1‖ ≤ ‖d₁ω - d₁‖ * ‖z‖ := by
-        simpa [sub_apply, LinearMap.mem_ker.mp z.2] using (d₁ω - d₁).le_opNorm z.1
-      obtain ⟨w, hw, hwn⟩ := hpre₁ (d₁ z.1)
+      have hdz : ‖d₁ z.val‖ ≤ ‖d₁ω - d₁‖ * ‖z‖ := by
+        simpa [sub_apply, LinearMap.mem_ker.mp z.property] using (d₁ω - d₁).le_opNorm z.val
+      obtain ⟨w, hw, hwn⟩ := hpre₁ (d₁ z.val)
       have hwbd : ‖w‖ ≤ 1 / 4 * ‖z‖ := (hwn.trans (mul_le_mul_of_nonneg_left (hdz.trans
         (mul_le_mul_of_nonneg_right hδ₁.le (norm_nonneg _))) hC₁.le)).trans_eq (by field_simp)
-      obtain ⟨u, hu, hun⟩ := hpre₀ ⟨z.1 - w, by
+      obtain ⟨u, hu, hun⟩ := hpre₀ ⟨z.val - w, by
         rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hw, sub_self]⟩
       have hubd : ‖u‖ ≤ 5 / 4 * C₀ * ‖z‖ := (hun.trans (mul_le_mul_of_nonneg_left
         ((norm_sub_le _ _).trans (add_le_add (Submodule.norm_coe z).le hwbd)) hC₀.le)).trans_eq
         (by ring)
-      have hle : ‖d₀ω u - z.1‖ ≤ 1 / 2 * ‖z‖ := by
-        rw [show d₀ω u - z.1 = (d₀ω - d₀) u - w by
-          simp [d₀ω, show d₀ u = z.1 - w from congrArg (·.1) hu]; abel]
+      have hle : ‖d₀ω u - z.val‖ ≤ 1 / 2 * ‖z‖ := by
+        rw [show d₀ω u - z.val = (d₀ω - d₀) u - w by
+          simp [d₀ω, show d₀ u = z.val - w from congrArg (·.val) hu]; abel]
         exact (norm_sub_le _ _).trans ((add_le_add (((d₀ω - d₀).le_opNorm u).trans
           (mul_le_mul hδ₀.le hubd (norm_nonneg _) (by positivity))) hwbd).trans_eq
           (by field_simp; ring))
       exact ⟨u, by rwa [Subtype.dist_eq, dist_eq_norm], hubd⟩) ⟨v, hv⟩
-    exact ⟨u, congrArg (·.1) hu⟩
+    exact ⟨u, congrArg (·.val) hu⟩
   · refine (d₁ω.exists_preimage_norm_le_of_approx (r := 1 / 2) (C := C₁) (by norm_num)
       (fun z ↦ ?_) y).elim fun x h ↦ ⟨x, h.1⟩
     obtain ⟨x, hx, hxz⟩ := hpre₁ z
@@ -570,7 +577,7 @@ theorem isClosed_c0Submodule : IsClosed (c0Submodule 𝕜 E : Set (lp (fun _ : �
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (show Tendsto _ _ _ from hg) (ε / 2) (half_pos hε)
   refine ⟨N, fun n hn ↦ ?_⟩; rw [dist_zero_right]
   exact (norm_le_norm_sub_add (f n) (g n)).trans_lt ((add_lt_add
-    (by simpa [lp.coeFn_sub] using (lp.norm_apply_le_norm ENNReal.top_ne_zero
+    (by simpa [FunLike.coe_sub] using (lp.norm_apply_le_norm ENNReal.top_ne_zero
       (f - g) n).trans_lt (dist_eq_norm f g ▸ hfg))
     (by simpa [dist_zero_right] using hN n hn)).trans_eq (add_halves ε))
 end
@@ -580,52 +587,32 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 @[simp] theorem mem_c0Submodule_iff (f : lp (fun _ : ℕ ↦ E) ⊤) :
     f ∈ c0Submodule 𝕜 E ↔ Tendsto (fun n ↦ f n) atTop (𝓝 0) := Iff.rfl
 
-private lemma lpMap_norm_le_aux (L : E →L[𝕜] F) (f : lp (fun _ : ℕ ↦ E) ⊤) (n : ℕ) :
-    ‖L (f n)‖ ≤ ‖L‖ * ‖f‖ :=
-  (L.le_opNorm _).trans
-    (mul_le_mul_of_nonneg_left (lp.norm_apply_le_norm ENNReal.top_ne_zero f n) (norm_nonneg L))
-
-/-- Coordinatewise application of `L : E →L[𝕜] F` on $\ell^\infty(\mathbb{N}, E)$. -/
-def lpMap (L : E →L[𝕜] F) : lp (fun _ : ℕ ↦ E) ⊤ →L[𝕜] lp (fun _ : ℕ ↦ F) ⊤ :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ ⟨fun n ↦ L (f n), memℓp_infty ⟨‖L‖ * ‖f‖,
-        by rintro _ ⟨n, rfl⟩; exact lpMap_norm_le_aux L f n⟩⟩
-      map_add' := fun _ _ ↦ by ext n; simp; rfl
-      map_smul' := fun _ _ ↦ by ext n; simp }
-    ‖L‖ fun f ↦ lp.norm_le_of_forall_le (by positivity) (lpMap_norm_le_aux L f)
-
-@[simp] theorem lpMap_apply (L : E →L[𝕜] F) (f : lp (fun _ : ℕ ↦ E) ⊤) (n : ℕ) :
-    lpMap L f n = L (f n) := (rfl)
-
-/-- Operator norm bound for `lpMap`. -/
-theorem norm_lpMap_le (L : E →L[𝕜] F) : ‖lpMap L‖ ≤ ‖L‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg L) fun f ↦
-    lp.norm_le_of_forall_le (by positivity) (lpMap_norm_le_aux L f)
-
-/-- `lpMap L` preserves `c0Submodule`. -/
-theorem lpMap_maps_c0 (L : E →L[𝕜] F) {f : lp (fun _ : ℕ ↦ E) ⊤}
-    (hf : f ∈ c0Submodule 𝕜 E) : lpMap L f ∈ c0Submodule 𝕜 F := by
-  simpa only [mem_c0Submodule_iff, lpMap_apply, Function.comp_def, ← map_zero L] using
+/-- `lp.ampliation ℕ ⊤ L` preserves `c0Submodule`. -/
+theorem ampliation_maps_c0 (L : E →L[𝕜] F) {f : lp (fun _ : ℕ ↦ E) ⊤}
+    (hf : f ∈ c0Submodule 𝕜 E) : lp.ampliation ℕ ⊤ L f ∈ c0Submodule 𝕜 F := by
+  simpa only [mem_c0Submodule_iff, lp.ampliation_apply_apply, Function.comp_def, ← map_zero L] using
     (L.continuous.tendsto 0).comp ((mem_c0Submodule_iff f).mp hf)
 
 /-- Induced bounded linear map on $\ell^\infty / c_0$. -/
 def lpQuotMap (L : E →L[𝕜] F) : (lp (fun _ : ℕ ↦ E) ⊤ ⧸ c0Submodule 𝕜 E) →L[𝕜]
     (lp (fun _ : ℕ ↦ F) ⊤ ⧸ c0Submodule 𝕜 F) :=
   LinearMap.mkContinuous ((c0Submodule 𝕜 E).liftQ ((c0Submodule 𝕜 F).mkQ.comp
-      (lpMap L).toLinearMap) fun _ hf ↦
-        (Submodule.Quotient.mk_eq_zero _).mpr (lpMap_maps_c0 L hf))
+      (lp.ampliation ℕ ⊤ L).toLinearMap) fun _ hf ↦
+        (Submodule.Quotient.mk_eq_zero _).mpr (ampliation_maps_c0 L hf))
     ‖L‖ (fun x ↦ le_of_forall_pos_le_add fun ε hε ↦ by
       obtain ⟨f, rfl, hf⟩ :=
         Submodule.Quotient.norm_mk_lt x (ε := ε / (‖L‖ + 1)) (div_pos hε (by positivity))
-      have h1 := (Submodule.Quotient.norm_mk_le (c0Submodule 𝕜 F) (lpMap L f)).trans
-        (lp.norm_le_of_forall_le (f := lpMap L f) (by positivity) (lpMap_norm_le_aux L f))
-      change ‖(Submodule.Quotient.mk (lpMap L f) : _ ⧸ c0Submodule 𝕜 F)‖ ≤ _
+      have h1 := (Submodule.Quotient.norm_mk_le (c0Submodule 𝕜 F)
+          (lp.ampliation ℕ ⊤ L f)).trans
+        (((lp.ampliation ℕ ⊤ L).le_opNorm f).trans
+          (mul_le_mul_of_nonneg_right (lp.norm_ampliation_le L) (norm_nonneg f)))
+      change ‖(Submodule.Quotient.mk (lp.ampliation ℕ ⊤ L f) : _ ⧸ c0Submodule 𝕜 F)‖ ≤ _
       nlinarith [mul_le_mul_of_nonneg_left hf.le (norm_nonneg L),
         div_nonneg hε.le (by positivity : 0 ≤ ‖L‖ + 1),
         mul_div_cancel₀ ε (by positivity : ‖L‖ + 1 ≠ 0)])
 
 @[simp] theorem lpQuotMap_mk (L : E →L[𝕜] F) (f : lp (fun _ : ℕ ↦ E) ⊤) :
-    lpQuotMap L (Submodule.Quotient.mk f) = Submodule.Quotient.mk (lpMap L f) := (rfl)
+    lpQuotMap L (Submodule.Quotient.mk f) = Submodule.Quotient.mk (lp.ampliation ℕ ⊤ L f) := (rfl)
 
 private lemma lpQuotMap_ext {L₁ L₂ : (lp (fun _ : ℕ ↦ E) ⊤ ⧸ c0Submodule 𝕜 E) →L[𝕜]
     (lp (fun _ : ℕ ↦ F) ⊤ ⧸ c0Submodule 𝕜 F)}
@@ -634,18 +621,19 @@ private lemma lpQuotMap_ext {L₁ L₂ : (lp (fun _ : ℕ ↦ E) ⊤ ⧸ c0Submo
 
 /-- Functoriality of `lpQuotMap` under composition. -/
 theorem lpQuotMap_comp (L₂ : F →L[𝕜] G) (L₁ : E →L[𝕜] F) :
-    lpQuotMap (L₂.comp L₁) = (lpQuotMap L₂).comp (lpQuotMap L₁) := lpQuotMap_ext fun _ ↦ rfl
+    lpQuotMap (L₂.comp L₁) = (lpQuotMap L₂).comp (lpQuotMap L₁) :=
+  lpQuotMap_ext fun f ↦ by simp [lp.ampliation_comp]
 
 @[simp] theorem lpQuotMap_id : lpQuotMap (ContinuousLinearMap.id 𝕜 E) =
     ContinuousLinearMap.id 𝕜 (lp (fun _ : ℕ ↦ E) ⊤ ⧸ c0Submodule 𝕜 E) :=
-  lpQuotMap_ext fun _ ↦ rfl
+  lpQuotMap_ext fun f ↦ by simp [lp.ampliation_id]
 
 @[simp] theorem lpQuotMap_smul (c : 𝕜) (L : E →L[𝕜] F) : lpQuotMap (c • L) = c • lpQuotMap L :=
-  lpQuotMap_ext fun f ↦ by simp [← Submodule.Quotient.mk_smul]; congr 1
+  lpQuotMap_ext fun f ↦ by simp [← Submodule.Quotient.mk_smul]
 
 @[simp] theorem lpQuotMap_sub (L₁ L₂ : E →L[𝕜] F) :
     lpQuotMap (L₁ - L₂) = lpQuotMap L₁ - lpQuotMap L₂ :=
-  lpQuotMap_ext fun f ↦ by simp [← Submodule.Quotient.mk_sub]; congr 1
+  lpQuotMap_ext fun f ↦ by simp [← Submodule.Quotient.mk_sub]
 end
 
 section
@@ -711,7 +699,7 @@ end
 private lemma frontier_spectrum_nonempty_of_nonempty {𝕜 A : Type*} [RCLike 𝕜] [ProperSpace 𝕜]
     [NormedRing A] [NormedAlgebra 𝕜 A] [CompleteSpace A] {a : A}
     (ha : (spectrum 𝕜 a).Nonempty) : (frontier (spectrum 𝕜 a)).Nonempty := by
-  obtain ⟨μ, hμ, hrad⟩ := spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty ha
+  obtain ⟨μ, hμ, hrad⟩ := exists_eNorm_spectrum_eq_spectralRadius_of_nonempty ha
   have hout {z : 𝕜} (hz : ‖μ‖ < ‖z‖) : z ∉ spectrum 𝕜 a := fun h ↦ (spectrum.mem_iff.mp h)
     (spectrum.mem_resolventSet_iff.mp <| spectrum.mem_resolventSet_of_spectralRadius_lt <|
       hrad ▸ ENNReal.coe_lt_coe.mpr (NNReal.coe_lt_coe.mp hz))
@@ -741,7 +729,7 @@ private lemma extract_unit_dual_of_lp_quot {X Y : Type*}
   let Tstar : StrongDual ℂ Y →L[ℂ] StrongDual ℂ X := .precomp ℂ T
   let Bstar : StrongDual ℂ Y →L[ℂ] StrongDual ℂ Y := .precomp ℂ B
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective (c0Submodule ℂ (StrongDual ℂ Y)) z
-  let r := lpMap Bstar f - μ • f; let rq : Q := Submodule.Quotient.mk r
+  let r := lp.ampliation ℕ ⊤ Bstar f - μ • f; let rq : Q := Submodule.Quotient.mk r
   have hmk : ‖rq‖ < δ := by
     simpa [rq, r, Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul] using hzB
   obtain ⟨m, hm_eq, hm_norm⟩ := Submodule.Quotient.norm_mk_lt rq (ε := δ - ‖rq‖) (by linarith)
@@ -767,12 +755,17 @@ private lemma extract_unit_dual_of_lp_quot {X Y : Type*}
   have hinv_norm : ‖((‖f n‖⁻¹ : ℝ) : ℂ)‖ = ‖f n‖⁻¹ := by simp
   refine ⟨((‖f n‖⁻¹ : ℝ) : ℂ) • f n,
     by rw [norm_smul, hinv_norm, inv_mul_cancel₀ hfpos.ne'], ?_, ?_⟩
-  · have h1 := dist_zero_right ((f n).comp T) ▸ hN₁ n ((le_max_left _ _).trans hn)
+  · have h1 : ‖(f n).comp T‖ < δ := by
+      simpa [Tstar, lp.ampliation_apply_apply, dist_zero_right] using
+        hN₁ n ((le_max_left _ _).trans hn)
     rw [ContinuousLinearMap.smul_comp, norm_smul, hinv_norm, inv_mul_eq_div, div_lt_iff₀ hfpos]
     nlinarith
   · have h2 := dist_zero_right ((r - m) n) ▸ hN₂ n ((le_max_right _ _).trans hn)
     have hres_n : ‖(f n).comp B - μ • f n‖ < 2 * δ := ((show (f n).comp B - μ • f n =
-      m n + (r - m) n by change r n = (m + (r - m)) n; rw [add_sub_cancel]) ▸
+      m n + (r - m) n by
+        have hrn : r n = (f n).comp B - μ • f n := by
+          simp [r, Bstar, lp.ampliation_apply_apply]
+        rw [← hrn]; change r n = (m + (r - m)) n; rw [add_sub_cancel]) ▸
       norm_add_le _ _).trans_lt (by linarith [lp.norm_apply_le_norm ENNReal.top_ne_zero m n])
     rw [show (((‖f n‖⁻¹ : ℝ) : ℂ) • f n).comp B - μ • (((‖f n‖⁻¹ : ℝ) : ℂ) • f n) =
         ((‖f n‖⁻¹ : ℝ) : ℂ) • ((f n).comp B - μ • f n) by ext x; simp; ring,
@@ -798,7 +791,7 @@ theorem exists_mem_spectrum_not_surjective_add {X Y : Type*}
   let Z := LinearMap.ker Ttil.toLinearMap
   have : CompleteSpace Z := Ttil.isClosed_ker.completeSpace_coe
   let BZ : Z →L[ℂ] Z := (Btil.comp Z.subtypeL).codRestrict Z fun z ↦ by
-    have hz : Ttil z.1 = 0 := z.2; change (Ttil.comp Btil) z.1 = 0
+    have hz : Ttil z.val = 0 := z.property; change (Ttil.comp Btil) z.val = 0
     rw [← hcomm_til, ContinuousLinearMap.comp_apply, hz, map_zero]
   obtain ⟨φ, hφ_norm, hφ_lim⟩ := exists_unit_dual_tendsto_zero_comp T hsurj
   let z₀ : lp (fun _ : ℕ ↦ DY) ⊤ ⧸ c0Submodule ℂ DY :=
@@ -808,16 +801,17 @@ theorem exists_mem_spectrum_not_surjective_add {X Y : Type*}
     (tendsto_zero_iff_norm_tendsto_zero.mp <| by
       simpa [z₀, Submodule.Quotient.mk_eq_zero, mem_c0Submodule_iff] using h0)
   have : Nontrivial Z := ⟨⟨⟨z₀, by
-    change Ttil z₀ = 0; rwa [lpQuotMap_mk, Submodule.Quotient.mk_eq_zero,
-      mem_c0Submodule_iff, tendsto_zero_iff_norm_tendsto_zero]⟩, 0,
-    fun h ↦ hz₀_ne (congrArg (·.1) h)⟩⟩
+    change Ttil z₀ = 0; rw [lpQuotMap_mk, Submodule.Quotient.mk_eq_zero,
+      mem_c0Submodule_iff, tendsto_zero_iff_norm_tendsto_zero]
+    exact hφ_lim.congr fun n ↦ by rw [lp.ampliation_apply_apply]; rfl⟩, 0,
+    fun h ↦ hz₀_ne (congrArg (·.val) h)⟩⟩
   obtain ⟨μ, hμ⟩ := frontier_spectrum_nonempty_of_nonempty (spectrum.nonempty BZ)
   have hμ_approx := (ContinuousLinearMap.mem_approximatePointSpectrum_iff_forall_pos BZ μ).mp
     (ContinuousLinearMap.frontier_spectrum_subset_approximatePointSpectrum BZ hμ)
   choose χ hχ using fun k : ℕ ↦
     let ⟨zk, hzk_norm, hzk_res⟩ := hμ_approx (1 / ((k : ℝ) + 1)) (by positivity)
-    extract_unit_dual_of_lp_quot T B μ (by positivity) zk.1 hzk_norm
-      (LinearMap.mem_ker.mp zk.2) hzk_res
+    extract_unit_dual_of_lp_quot T B μ (by positivity) zk.val hzk_norm
+      (LinearMap.mem_ker.mp zk.property) hzk_res
   have hlim (c : ℝ) : Tendsto (fun k : ℕ ↦ c * (1 / ((k : ℝ) + 1))) atTop (𝓝 0) := by
     simpa using (tendsto_const_nhds (x := c)).mul tendsto_one_div_add_atTop_nhds_zero_nat
   exact ⟨μ, mem_spectrum_and_not_surjective_add_of_dual_approx T B μ χ (fun k ↦ (hχ k).1)
@@ -918,9 +912,9 @@ noncomputable def unilateralShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun
   LinearIsometry.toContinuousLinearMap
     { toFun := fun f ↦ ⟨shiftSeq f, memℓp_shiftSeq f⟩
       map_add' := fun _ _ ↦ by
-        ext n; simp only [lp.coeFn_add, Pi.add_apply]; cases n <;> simp [shiftSeq]
+        ext n; simp only [FunLike.coe_add, Pi.add_apply]; cases n <;> simp [shiftSeq]
       map_smul' := fun _ _ ↦ by
-        ext n; simp only [lp.coeFn_smul, Pi.smul_apply]; cases n <;> simp [shiftSeq]
+        ext n; simp only [FunLike.coe_smul, Pi.smul_apply]; cases n <;> simp [shiftSeq]
       norm_map' := fun f ↦ by
         rw [lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num),
           ENNReal.toReal_ofNat]
@@ -960,9 +954,9 @@ theorem mem_essentialSpectrum_koszulFamily_zero_l2 :
   have hli : LinearIndependent ℂ (fun i : Fin (Module.finrank ℂ (lp (fun _ : ℕ ↦ ℂ) 2) + 1) ↦
       (lp.single 2 (i : ℕ) (1 : ℂ) : lp (fun _ : ℕ ↦ ℂ) 2)) :=
     Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
-      simpa only [lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_single, Finset.sum_apply, Pi.smul_apply,
-        Pi.single_apply, smul_eq_mul, Fin.val_inj, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, lp.coeFn_zero, Pi.zero_apply] using
+      simpa only [FunLike.coe_sum, FunLike.coe_smul, lp.coeFn_single, Finset.sum_apply,
+        Pi.smul_apply, Pi.single_apply, smul_eq_mul, Fin.val_inj, mul_ite, mul_one, mul_zero,
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, FunLike.coe_zero, Pi.zero_apply] using
         congrArg (fun g : lp (fun _ : ℕ ↦ ℂ) 2 ↦ g (i : ℕ)) hc
   have := hli.fintype_card_le_finrank; simp at this
 end

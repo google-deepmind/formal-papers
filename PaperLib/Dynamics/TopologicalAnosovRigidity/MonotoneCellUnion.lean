@@ -8,7 +8,8 @@ public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Regular.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
-import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Equivalence
 import TauCeti.AlgebraicTopology.UniversalCover.Deck.FundamentalGroup.Opposite
 import TauCeti.Analysis.Normed.Module.Ball.Radial.OrderIso
 import TauCeti.Topology.Covering.Clopen
@@ -438,10 +439,10 @@ noncomputable def homeomorphEuclideanOfMonotoneOpenUnion {S : Type*} [Topologica
   have hC_sub (n : ℕ) : C n ⊆ U n := by
     refine iUnion₂_subset fun j hj ↦ ?_
     rintro _ ⟨u, -, rfl⟩
-    exact hmono (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) u.2
+    exact hmono (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) u.property
   have hC_compact (n : ℕ) : IsCompact (C n) :=
     (Finset.finite_toSet _).isCompact_biUnion fun j _ ↦
-      ((isCompact_closedBall 0 (n : ℝ)).image (h j).symm.continuous).image continuous_subtype_val
+      ((isCompact_closedBall 0 (n : ℝ)).image (h j).symm.continuous).image continuous_subtypeVal
   have hC_cov (s : S) : ∃ n, s ∈ C n := by
     obtain ⟨j, hj⟩ := mem_iUnion.mp (hcov ▸ mem_univ s : s ∈ ⋃ k, U k)
     let x : E := h j ⟨s, hj⟩
@@ -453,8 +454,8 @@ noncomputable def homeomorphEuclideanOfMonotoneOpenUnion {S : Type*} [Topologica
   let EmbStep (n : ℕ) := {g : E → ↥(U n) // IsOpenEmbedding g}
   have hstep_lift (n : ℕ) (gn : EmbStep n) :
       ∃ gn1 : EmbStep (n + 1),
-        (∀ x ∈ closedBall (0 : E) ((n : ℝ) + 1), (gn1.1 x : S) = (gn.1 x : S)) ∧
-        C n ⊆ Subtype.val '' (gn1.1 '' ball (0 : E) ((n : ℝ) + 2)) := by
+        (∀ x ∈ closedBall (0 : E) ((n : ℝ) + 1), (gn1.val x : S) = (gn.val x : S)) ∧
+        C n ⊆ Subtype.val '' (gn1.val '' ball (0 : E) ((n : ℝ) + 2)) := by
     let incl : ↥(U n) → ↥(U (n + 1)) := Set.inclusion (hmono (Nat.le_succ n))
     have hincl : IsOpenEmbedding incl := by
       refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
@@ -463,7 +464,7 @@ noncomputable def homeomorphEuclideanOfMonotoneOpenUnion {S : Type*} [Topologica
         ext w; simp only [mem_image, mem_preimage]
         exact ⟨fun ⟨v, hv, hvw⟩ ↦ ⟨v, hv, congrArg Subtype.val hvw⟩,
           fun ⟨v, hv, hvw⟩ ↦ ⟨v, hv, Subtype.ext hvw⟩⟩
-      rw [heq]; exact ((hopen n).isOpenMap_subtype_val V hV).preimage continuous_subtype_val
+      rw [heq]; exact ((hopen n).isOpenMap_subtypeVal V hV).preimage continuous_subtypeVal
     let Ksub : Set ↥(U (n + 1)) := Subtype.val ⁻¹' C n
     have hC_sub_n1 : C n ⊆ U (n + 1) := (hC_sub n).trans (hmono (Nat.le_succ n))
     have hKsub_img : Subtype.val '' Ksub = C n := Subtype.coe_image_of_subset hC_sub_n1
@@ -471,21 +472,22 @@ noncomputable def homeomorphEuclideanOfMonotoneOpenUnion {S : Type*} [Topologica
       rw [Topology.IsEmbedding.subtypeVal.isCompact_iff, hKsub_img]
       exact hC_compact n
     obtain ⟨g', hg'_open, hg'_agree, hg'_cov⟩ :=
-      mortonBrown_step (h (n + 1)) (hincl.comp gn.2) (by positivity : (0 : ℝ) < (n : ℝ) + 1)
+      mortonBrown_step (h (n + 1)) (hincl.comp gn.property) (by positivity : (0 : ℝ) < (n : ℝ) + 1)
         hKsub_compact
     refine ⟨⟨g', hg'_open⟩, fun x hx ↦ congrArg Subtype.val (hg'_agree x hx), fun s hs ↦ ?_⟩
     obtain ⟨x, hx, hgx⟩ := hg'_cov (show (⟨s, hC_sub_n1 hs⟩ : ↥(U (n + 1))) ∈ Ksub from hs)
     exact ⟨g' x, mem_image_of_mem g' (by convert hx using 2; ring), congrArg Subtype.val hgx⟩
   let seq : ∀ n, EmbStep n := fun n ↦
     Nat.rec ⟨(h 0).symm, (h 0).symm.isOpenEmbedding⟩ (fun k gk ↦ (hstep_lift k gk).choose) n
-  let gS : ℕ → E → S := fun n x ↦ ((seq n).1 x).1
+  let gS : ℕ → E → S := fun n x ↦ ((seq n).val x).val
   have hgS_open (n : ℕ) : IsOpenEmbedding (gS n) :=
-    (hopen n).isOpenEmbedding_subtypeVal.comp (seq n).2
+    (hopen n).isOpenEmbedding_subtypeVal.comp (seq n).property
   have hgS_step (n : ℕ) {x : E} (hx : x ∈ closedBall (0 : E) ((n : ℝ) + 1)) :
       gS (n + 1) x = gS n x := (hstep_lift n (seq n)).choose_spec.1 x hx
   have hgS_cov (n : ℕ) : C n ⊆ gS (n + 1) '' ball (0 : E) ((n : ℝ) + 2) := by
     rw [show gS (n + 1) '' ball (0 : E) ((n : ℝ) + 2) =
-      Subtype.val '' ((seq (n + 1)).1 '' ball (0 : E) ((n : ℝ) + 2)) from (image_image _ _ _).symm]
+      Subtype.val '' ((seq (n + 1)).val '' ball (0 : E) ((n : ℝ) +
+        2)) from (image_image _ _ _).symm]
     exact (hstep_lift n (seq n)).choose_spec.2
   have hgS_le {n m : ℕ} (hnm : n ≤ m) {x : E} (hx : ‖x‖ ≤ (n : ℝ) + 1) : gS m x = gS n x := by
     induction m, hnm using Nat.le_induction with
@@ -816,7 +818,7 @@ private theorem small_of_isUniversalCoveringMap {E : Type v} {M : Type u}
   have := hP.2.1
   obtain ⟨x₀⟩ := (inferInstance : Nonempty E)
   let Φ : (Σ y : M, Path.Homotopic.Quotient (P x₀) y) → E := fun q ↦
-    (hP.1.monodromy q.2 ⟨x₀, Set.mem_singleton _⟩).1
+    (hP.1.monodromy q.2 ⟨x₀, Set.mem_singleton _⟩).val
   refine small_of_surjective (f := Φ) fun e ↦ ?_
   let γ : Path x₀ e := PathConnectedSpace.somePath x₀ e
   refine ⟨⟨P e, Path.Homotopic.Quotient.mk (γ.map hP.1.continuous)⟩, ?_⟩

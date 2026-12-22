@@ -47,9 +47,14 @@ the $\mathrm{P} = \mathrm{NP}$ collapse criterion under standard Lean axioms.
   `Computability.inP_maxCutLanguage_iff_eq`,
   `Computability.threeSATToMaxCut_satWitness_mem`,
   `Computability.threeSATToMaxCut_unsatWitness_not_mem`.
+
+## References
+
+* Dustin G. Mixon, Tom Needham, Nathan Willey, *Certifiably Correct Fréchet Means in Orbit
+  Spaces*, arXiv:2610.24191 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Computability
 
@@ -98,9 +103,11 @@ private lemma k5Cut_optClauseAux : ∀ (b0 b2 b3 b4 : Bool),
 /-! ### Section 2: Carrier, Encoding, Language, and Non-Vacuity Witnesses -/
 
 /-- Classical decidability fallback for `G.Adj` on finite simple graphs `SimpleGraph (Fin n)`. -/
-noncomputable local instance (priority := 10) instMaxCutDecidableAdj {n : ℕ}
+@[expose, instance_reducible] noncomputable def instMaxCutDecidableAdj {n : ℕ}
     (G : SimpleGraph (Fin n)) : DecidableRel G.Adj :=
   Classical.decRel G.Adj
+
+attribute [local instance 10] instMaxCutDecidableAdj
 
 /-- Canonical carrier for the Maximum Cut decision problem: a finite simple graph
 `⟨n, G⟩ : SimpleGraph.FinGraph` paired with a target cut-edge threshold `k : ℕ`. -/
@@ -108,7 +115,7 @@ abbrev MaxCutInstance : Type := SimpleGraph.FinGraph × ℕ
 
 /-- Canonical bit-and-unary encoding of `(G, k) : MaxCutInstance`, pairing the row-major
 adjacency-matrix bit-string `SimpleGraph.encodeFinGraph G` with `unaryUnit k`. -/
-noncomputable def encodeMaxCut : MaxCutInstance → List (Bool ⊕ Unit) :=
+@[expose] noncomputable def encodeMaxCut : MaxCutInstance → List (Bool ⊕ Unit) :=
   encodeProdList SimpleGraph.encodeFinGraph unaryUnit
 
 /-- Definitional unfolding of `Computability.encodeMaxCut`. -/
@@ -141,7 +148,7 @@ theorem encodeMaxCut_injective : Function.Injective encodeMaxCut := by
 
 /-- The canonical Maximum Cut decision language: pairs `(⟨n, G⟩, k)` whose maximum cut size
 `G.maxCutSize` is at least `k`. -/
-def maxCutLanguage : Set MaxCutInstance :=
+@[expose] def maxCutLanguage : Set MaxCutInstance :=
   {I | I.2 ≤ I.1.2.maxCutSize}
 
 /-- Definitional unfolding of `Computability.maxCutLanguage`. -/
@@ -170,10 +177,10 @@ theorem zero_mem_maxCutLanguage (G : SimpleGraph.FinGraph) : (G, 0) ∈ maxCutLa
   simp
 
 /-- Concrete positive Maximum Cut witness: the complete graph $K_2$ with threshold `k = 1`. -/
-def yesWitnessMaxCut : MaxCutInstance := (⟨2, ⊤⟩, 1)
+@[expose] def yesWitnessMaxCut : MaxCutInstance := (⟨2, ⊤⟩, 1)
 
 /-- Concrete negative Maximum Cut witness: the complete graph $K_2$ with threshold `k = 2`. -/
-def noWitnessMaxCut : MaxCutInstance := (⟨2, ⊤⟩, 2)
+@[expose] def noWitnessMaxCut : MaxCutInstance := (⟨2, ⊤⟩, 2)
 
 private lemma cutEdgeCount_congr_dec {V : Type*} (G : SimpleGraph V)
     (d₁ d₂ : DecidableRel G.Adj) (X Y : Finset V) :
@@ -313,10 +320,10 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_eq_true_iff (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false = true ↔ G.2.Adj i j := by
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false = true ↔ G.2.Adj i j := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     ((List.range n).filter (fun u ↦ if h : u < n then p ⟨u, h⟩ else false)).length =
@@ -331,24 +338,24 @@ private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [hmap, List.filter_map, List.length_map]
   congr 1
-  exact List.filter_congr fun u _ ↦ by simp [u.2]
+  exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 private lemma filter_cut_length_eq_cutEdgeCount (G : SimpleGraph.FinGraph) (w : List Bool) :
     ((List.range (G.1 * G.1)).filter (fun q ↦
       (SimpleGraph.encodeFinGraph G).getD q false &&
         w.getD (q / G.1) false && !(w.getD (q % G.1) false))).length =
       G.2.cutEdgeCount
-        ((Finset.univ : Finset (Fin G.1)).filter fun u ↦ w.getD u.1 false = true)
-        ((Finset.univ : Finset (Fin G.1)).filter fun u ↦ w.getD u.1 false = true)ᶜ := by
+        ((Finset.univ : Finset (Fin G.1)).filter fun u ↦ w.getD u.val false = true)
+        ((Finset.univ : Finset (Fin G.1)).filter fun u ↦ w.getD u.val false = true)ᶜ := by
   rcases G with ⟨_ | n, G⟩
   · simp [SimpleGraph.cutEdgeCount_def]
   · have hn : 0 < n + 1 := Nat.succ_pos n
     let m := (n + 1) * (n + 1)
     let pred : Fin m → Bool := fun q ↦
-      (SimpleGraph.encodeFinGraph ⟨n + 1, G⟩).getD q.1 false &&
-        w.getD (q.1 / (n + 1)) false && !(w.getD (q.1 % (n + 1)) false)
+      (SimpleGraph.encodeFinGraph ⟨n + 1, G⟩).getD q.val false &&
+        w.getD (q.val / (n + 1)) false && !(w.getD (q.val % (n + 1)) false)
     set S : Finset (Fin (n + 1)) :=
-      (Finset.univ : Finset (Fin (n + 1))).filter fun u ↦ w.getD u.1 false = true
+      (Finset.univ : Finset (Fin (n + 1))).filter fun u ↦ w.getD u.val false = true
     have hflt : (List.range m).filter (fun q ↦
         (SimpleGraph.encodeFinGraph ⟨n + 1, G⟩).getD q false &&
           w.getD (q / (n + 1)) false && !(w.getD (q % (n + 1)) false)) =
@@ -357,15 +364,15 @@ private lemma filter_cut_length_eq_cutEdgeCount (G : SimpleGraph.FinGraph) (w : 
     change ((List.range m).filter _).length = G.cutEdgeCount S Sᶜ
     rw [hflt, count_range_finset_filter m pred, SimpleGraph.cutEdgeCount_def]
     refine Finset.card_bij
-      (fun q _ ↦ (⟨q.1 / (n + 1), (Nat.div_lt_iff_lt_mul hn).mpr q.2⟩,
-        ⟨q.1 % (n + 1), Nat.mod_lt q.1 hn⟩)) ?_ ?_ ?_
+      (fun q _ ↦ (⟨q.val / (n + 1), (Nat.div_lt_iff_lt_mul hn).mpr q.isLt⟩,
+        ⟨q.val % (n + 1), Nat.mod_lt q.val hn⟩)) ?_ ?_ ?_
     · intro q hq
       simp only [pred, Finset.mem_filter, Finset.mem_univ, true_and, Bool.and_eq_true,
         Bool.not_eq_true'] at hq
-      have hdivmod : (q.1 / (n + 1)) * (n + 1) + q.1 % (n + 1) = q.1 := by
-        have := Nat.div_add_mod q.1 (n + 1); nlinarith
-      have hadj : G.Adj ⟨q.1 / (n + 1), (Nat.div_lt_iff_lt_mul hn).mpr q.2⟩
-          ⟨q.1 % (n + 1), Nat.mod_lt q.1 hn⟩ := by
+      have hdivmod : (q.val / (n + 1)) * (n + 1) + q.val % (n + 1) = q.val := by
+        have := Nat.div_add_mod q.val (n + 1); nlinarith
+      have hadj : G.Adj ⟨q.val / (n + 1), (Nat.div_lt_iff_lt_mul hn).mpr q.isLt⟩
+          ⟨q.val % (n + 1), Nat.mod_lt q.val hn⟩ := by
         rw [← encodeFinGraph_getD_eq_true_iff ⟨n + 1, G⟩]
         simpa [hdivmod] using hq.1.1
       refine Rel.mem_interedges_iff.mpr ⟨?_, ?_, hadj⟩
@@ -374,23 +381,23 @@ private lemma filter_cut_length_eq_cutEdgeCount (G : SimpleGraph.FinGraph) (w : 
         rintro ⟨_, ht⟩
         exact Bool.noConfusion (hq.2.symm.trans ht)
     · intro q₁ _ q₂ _ heq
-      have h1 := congrArg (fun p : Fin (n + 1) × Fin (n + 1) ↦ p.1.1) heq
-      have h2 := congrArg (fun p : Fin (n + 1) × Fin (n + 1) ↦ p.2.1) heq
+      have h1 := congrArg (fun p : Fin (n + 1) × Fin (n + 1) ↦ p.1.val) heq
+      have h2 := congrArg (fun p : Fin (n + 1) × Fin (n + 1) ↦ p.2.val) heq
       dsimp only at h1 h2
-      have hd1 := Nat.div_add_mod q₁.1 (n + 1)
-      have hd2 := Nat.div_add_mod q₂.1 (n + 1)
+      have hd1 := Nat.div_add_mod q₁.val (n + 1)
+      have hd2 := Nat.div_add_mod q₂.val (n + 1)
       exact Fin.ext (by nlinarith)
     · rintro ⟨u, v⟩ huv
       obtain ⟨huS, hvS, hadj⟩ := Rel.mem_interedges_iff.mp huv
-      have hlt : u.1 * (n + 1) + v.1 < m :=
-        calc u.1 * (n + 1) + v.1 < u.1 * (n + 1) + (n + 1) := Nat.add_lt_add_left v.2 _
-          _ = (u.1 + 1) * (n + 1) := by rw [Nat.add_one_mul]
-          _ ≤ (n + 1) * (n + 1) := Nat.mul_le_mul_right (n + 1) u.2
-      have hdiv : (u.1 * (n + 1) + v.1) / (n + 1) = u.1 := by
-        rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt v.2, zero_add]
-      have hmod : (u.1 * (n + 1) + v.1) % (n + 1) = v.1 := by
-        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt v.2]
-      refine ⟨⟨u.1 * (n + 1) + v.1, hlt⟩, ?_, ?_⟩
+      have hlt : u.val * (n + 1) + v.val < m :=
+        calc u.val * (n + 1) + v.val < u.val * (n + 1) + (n + 1) := Nat.add_lt_add_left v.isLt _
+          _ = (u.val + 1) * (n + 1) := by rw [Nat.add_one_mul]
+          _ ≤ (n + 1) * (n + 1) := Nat.mul_le_mul_right (n + 1) u.isLt
+      have hdiv : (u.val * (n + 1) + v.val) / (n + 1) = u.val := by
+        rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt v.isLt, zero_add]
+      have hmod : (u.val * (n + 1) + v.val) % (n + 1) = v.val := by
+        rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt v.isLt]
+      refine ⟨⟨u.val * (n + 1) + v.val, hlt⟩, ?_, ?_⟩
       · simp only [pred, Finset.mem_filter, Finset.mem_univ, true_and, Bool.and_eq_true,
           Bool.not_eq_true', hdiv, hmod]
         simp only [S, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and] at huS hvS
@@ -443,7 +450,7 @@ theorem maxCutLanguage_inNP : InNP encodeMaxCut maxCutLanguage := by
     refine ⟨w, hle_enc, ?_⟩
     rw [filter_cut_length_eq_cutEdgeCount]
     have hset :
-        ((Finset.univ : Finset (Fin I.1.1)).filter fun u ↦ w.getD u.1 false = true) = S := by
+        ((Finset.univ : Finset (Fin I.1.1)).filter fun u ↦ w.getD u.val false = true) = S := by
       ext u; simp [w, List.getD_eq_getElem?_getD]
     rw [hset]
     exact hS
@@ -481,7 +488,8 @@ private lemma clause_satisfies_of_slot {Φ : ThreeSATInstance} {j : ℕ} (hj : j
 private lemma exists_slot_of_clause_satisfies {Φ : ThreeSATInstance} {j : ℕ}
     (hj : j < Φ.clauses.length) {τ : Fin Φ.numVars → Bool}
     (hsat : (Φ.clauses[j]'hj).Satisfies τ) :
-    ∃ r : Fin 3, τ ⟨clauseSlotVar Φ j r.1, clauseSlotVar_lt hj r.1⟩ = clauseSlotPol Φ j r.1 := by
+    ∃ r : Fin 3, τ ⟨clauseSlotVar Φ j r.val, clauseSlotVar_lt hj r.val⟩ =
+        clauseSlotPol Φ j r.val := by
   rw [ThreeSATClause.satisfies_iff] at hsat
   rcases hsat with h | h | h
   · exact ⟨0, by simpa [clauseSlotVar, clauseSlotPol, hj] using h⟩
@@ -586,7 +594,7 @@ private lemma not_halfAdj_symm {Φ : ThreeSATInstance} {x y : ℕ} (hxy : halfAd
 on `1 + 2 * N + M + 2 * (N * (2 * M + 1) + 10 * M)` vertices with target threshold
 `3 * N * (2 * M + 1) + 26 * M`, replacing each consistency and $K_5$-clause pair by a dedicated
 three-edge path. -/
-def threeSATToMaxCut (Φ : ThreeSATInstance) : MaxCutInstance :=
+@[expose] def threeSATToMaxCut (Φ : ThreeSATInstance) : MaxCutInstance :=
   let N := Φ.numVars
   let M := Φ.clauses.length
   let B := 2 * M + 1
@@ -616,7 +624,7 @@ def threeSATToMaxCut (Φ : ThreeSATInstance) : MaxCutInstance :=
         y = pFst ((x - baseV) / 2) ∨ y = baseV + 2 * ((x - baseV) / 2) + 1
       else y = pSnd ((x - baseV) / 2)
   (⟨baseV + 2 * P,
-    { Adj := fun x y ↦ x ≠ y ∧ (hAdj x.1 y.1 ∨ hAdj y.1 x.1)
+    { Adj := fun x y ↦ x ≠ y ∧ (hAdj x.val y.val ∨ hAdj y.val x.val)
       symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.symm⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩,
    3 * N * B + 26 * M)
@@ -653,7 +661,7 @@ lemma threeSATToMaxCut_def (Φ : ThreeSATInstance) :
              y = pFst ((x - baseV) / 2) ∨ y = baseV + 2 * ((x - baseV) / 2) + 1
            else y = pSnd ((x - baseV) / 2)
        (⟨baseV + 2 * P,
-         { Adj := fun x y ↦ x ≠ y ∧ (hAdj x.1 y.1 ∨ hAdj y.1 x.1)
+         { Adj := fun x y ↦ x ≠ y ∧ (hAdj x.val y.val ∨ hAdj y.val x.val)
            symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, h.symm⟩⟩
            loopless := ⟨fun _ h ↦ h.1 rfl⟩ }⟩,
         3 * N * B + 26 * M)) := rfl
@@ -671,30 +679,30 @@ lemma threeSATToMaxCut_target (Φ : ThreeSATInstance) :
 
 private lemma threeSATToMaxCut_adj_iff (Φ : ThreeSATInstance)
     (x y : Fin (threeSATToMaxCut Φ).1.1) :
-    (threeSATToMaxCut Φ).1.2.Adj x y ↔ halfAdj Φ x.1 y.1 ∨ halfAdj Φ y.1 x.1 := by
+    (threeSATToMaxCut Φ).1.2.Adj x y ↔ halfAdj Φ x.val y.val ∨ halfAdj Φ y.val x.val := by
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨?_, h⟩⟩
   rintro rfl
-  exact h.elim (halfAdj_irrefl Φ x.1) (halfAdj_irrefl Φ x.1)
+  exact h.elim (halfAdj_irrefl Φ x.val) (halfAdj_irrefl Φ x.val)
 
 private def aVert (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) :
     Fin (threeSATToMaxCut Φ).1.1 :=
-  ⟨pairFst Φ p.1, (pairFst_lt p.2).trans_le (Nat.le_add_right _ _)⟩
+  ⟨pairFst Φ p.val, (pairFst_lt p.isLt).trans_le (Nat.le_add_right _ _)⟩
 
 private def bVert (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) :
     Fin (threeSATToMaxCut Φ).1.1 :=
-  ⟨pairSnd Φ p.1, (pairSnd_lt p.2).trans_le (Nat.le_add_right _ _)⟩
+  ⟨pairSnd Φ p.val, (pairSnd_lt p.isLt).trans_le (Nat.le_add_right _ _)⟩
 
 private def uVert (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) :
     Fin (threeSATToMaxCut Φ).1.1 :=
-  ⟨maxCutBaseVerts Φ + 2 * p.1, by change _ < maxCutBaseVerts Φ + 2 * maxCutNumPairs Φ; omega⟩
+  ⟨maxCutBaseVerts Φ + 2 * p.val, by change _ < maxCutBaseVerts Φ + 2 * maxCutNumPairs Φ; omega⟩
 
 private def vVert (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) :
     Fin (threeSATToMaxCut Φ).1.1 :=
-  ⟨maxCutBaseVerts Φ + 2 * p.1 + 1, by change _ < maxCutBaseVerts Φ + 2 * maxCutNumPairs Φ; omega⟩
+  ⟨maxCutBaseVerts Φ + 2 * p.val + 1, by change _ < maxCutBaseVerts Φ + 2 * maxCutNumPairs Φ; omega⟩
 
 private def edgeOf (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) (t : Fin 3) :
     Fin (threeSATToMaxCut Φ).1.1 × Fin (threeSATToMaxCut Φ).1.1 :=
-  match t.1 with
+  match t.val with
   | 0 => (uVert Φ p, aVert Φ p)
   | 1 => (uVert Φ p, vVert Φ p)
   | _ => (vVert Φ p, bVert Φ p)
@@ -711,8 +719,8 @@ private lemma edgeOf_two (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) :
 private lemma fin3_eq_or (t : Fin 3) : t = 0 ∨ t = 1 ∨ t = 2 := by omega
 
 private lemma halfAdj_edgeOf (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ)) (t : Fin 3) :
-    halfAdj Φ (edgeOf Φ p t).1.1 (edgeOf Φ p t).2.1 := by
-  have hp := p.2
+    halfAdj Φ (edgeOf Φ p t).1.val (edgeOf Φ p t).2.val := by
+  have hp := p.isLt
   rcases fin3_eq_or t with rfl | rfl | rfl
   · rw [edgeOf_zero]
     dsimp only [uVert, aVert]
@@ -734,10 +742,10 @@ private lemma halfAdj_edgeOf (Φ : ThreeSATInstance) (p : Fin (maxCutNumPairs Φ
 private lemma edgeOf_injective (Φ : ThreeSATInstance)
     {p₁ p₂ : Fin (maxCutNumPairs Φ)} {t₁ t₂ : Fin 3}
     (heq : edgeOf Φ p₁ t₁ = edgeOf Φ p₂ t₂) : p₁ = p₂ ∧ t₁ = t₂ := by
-  have h1 := congrArg (fun q ↦ q.1.1) heq
-  have h2 := congrArg (fun q ↦ q.2.1) heq
-  have ha1 := pairFst_lt p₁.2
-  have ha2 := pairFst_lt p₂.2
+  have h1 := congrArg (fun q ↦ q.1.val) heq
+  have h2 := congrArg (fun q ↦ q.2.val) heq
+  have ha1 := pairFst_lt p₁.isLt
+  have ha2 := pairFst_lt p₂.isLt
   have hp : p₁ = p₂ := Fin.ext (by
     rcases fin3_eq_or t₁ with rfl | rfl | rfl <;>
       rcases fin3_eq_or t₂ with rfl | rfl | rfl <;>
@@ -758,10 +766,10 @@ private lemma edgeOf_injective (Φ : ThreeSATInstance)
   · rfl
 
 private lemma exists_edgeOf_of_halfAdj {Φ : ThreeSATInstance}
-    {x y : Fin (threeSATToMaxCut Φ).1.1} (h : halfAdj Φ x.1 y.1) :
+    {x y : Fin (threeSATToMaxCut Φ).1.1} (h : halfAdj Φ x.val y.val) :
     ∃ (p : Fin (maxCutNumPairs Φ)) (t : Fin 3), edgeOf Φ p t = (x, y) := by
   rcases h with ⟨hbase, hp, hcase⟩
-  let p : Fin (maxCutNumPairs Φ) := ⟨(x.1 - maxCutBaseVerts Φ) / 2, hp⟩
+  let p : Fin (maxCutNumPairs Φ) := ⟨(x.val - maxCutBaseVerts Φ) / 2, hp⟩
   split_ifs at hcase with hmod
   · have hx : x = uVert Φ p := Fin.ext (by dsimp only [uVert, p]; omega)
     rcases hcase with hy | hy
@@ -851,18 +859,18 @@ private lemma cutEdgeCount_threeSATToMaxCut (Φ : ThreeSATInstance)
     bNeCount_comm (decide (uVert Φ p ∈ S)) (decide (aVert Φ p ∈ S))]
 
 private lemma sum_fin_mul (m k : ℕ) (g : ℕ → ℕ) :
-    (∑ p : Fin (m * k), g p.1) = ∑ i : Fin m, ∑ r : Fin k, g (i.1 * k + r.1) := by
+    (∑ p : Fin (m * k), g p.val) = ∑ i : Fin m, ∑ r : Fin k, g (i.val * k + r.val) := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have hcast : (∑ p : Fin ((m + 1) * k), g p.1) = ∑ p : Fin (m * k + k), g p.1 :=
+    have hcast : (∑ p : Fin ((m + 1) * k), g p.val) = ∑ p : Fin (m * k + k), g p.val :=
       Finset.sum_equiv (Fin.castOrderIso (Nat.add_one_mul m k)).toEquiv (by simp) (by simp)
     rw [hcast, Fin.sum_univ_add, Fin.sum_univ_castSucc]
     simp only [Fin.val_castAdd, Fin.val_natAdd, Fin.val_castSucc, Fin.val_last]
     rw [ih]
 
 private lemma sum_fin10_eq_list_range (f : ℕ → ℕ) :
-    (∑ e : Fin 10, f e.1) = ((List.range 10).map f).sum := by
+    (∑ e : Fin 10, f e.val) = ((List.range 10).map f).sum := by
   rw [Fin.sum_univ_def]
   have hr : List.range 10 = (List.finRange 10).map Fin.val :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -897,50 +905,50 @@ private lemma optBaseSide_zero (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → 
     optBaseSide Φ τ 0 = false := rfl
 
 private lemma optBaseSide_pos (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
-    (i : Fin Φ.numVars) : optBaseSide Φ τ (1 + 2 * i.1) = τ i := by
-  have hne : 1 + 2 * i.1 ≠ 0 := by omega
-  have hlt : 1 + 2 * i.1 < 1 + 2 * Φ.numVars := by omega
-  have hmod : (1 + 2 * i.1 - 1) % 2 = 0 := by omega
+    (i : Fin Φ.numVars) : optBaseSide Φ τ (1 + 2 * i.val) = τ i := by
+  have hne : 1 + 2 * i.val ≠ 0 := by omega
+  have hlt : 1 + 2 * i.val < 1 + 2 * Φ.numVars := by omega
+  have hmod : (1 + 2 * i.val - 1) % 2 = 0 := by omega
   simp only [optBaseSide, hne, ↓reduceDIte, hlt, hmod, ↓reduceIte]
   congr 1; exact Fin.ext (by dsimp; omega)
 
 private lemma optBaseSide_neg (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
-    (i : Fin Φ.numVars) : optBaseSide Φ τ (1 + 2 * i.1 + 1) = !(τ i) := by
-  have hne : 1 + 2 * i.1 + 1 ≠ 0 := by omega
-  have hlt : 1 + 2 * i.1 + 1 < 1 + 2 * Φ.numVars := by omega
-  have hmod : (1 + 2 * i.1 + 1 - 1) % 2 ≠ 0 := by omega
+    (i : Fin Φ.numVars) : optBaseSide Φ τ (1 + 2 * i.val + 1) = !(τ i) := by
+  have hne : 1 + 2 * i.val + 1 ≠ 0 := by omega
+  have hlt : 1 + 2 * i.val + 1 < 1 + 2 * Φ.numVars := by omega
+  have hmod : (1 + 2 * i.val + 1 - 1) % 2 ≠ 0 := by omega
   simp only [optBaseSide, hne, ↓reduceDIte, hlt, hmod, ↓reduceIte]
   congr 2; exact Fin.ext (by dsimp; omega)
 
 private lemma optBaseSide_aux (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (j : Fin Φ.clauses.length) :
-    optBaseSide Φ τ (1 + 2 * Φ.numVars + j.1) =
-      optClauseAux false (optLitSide Φ τ j.1 0) (optLitSide Φ τ j.1 1)
-        (optLitSide Φ τ j.1 2) := by
-  have hne : 1 + 2 * Φ.numVars + j.1 ≠ 0 := by omega
-  have hlt : ¬(1 + 2 * Φ.numVars + j.1 < 1 + 2 * Φ.numVars) := by omega
-  have hsub : 1 + 2 * Φ.numVars + j.1 - (1 + 2 * Φ.numVars) = j.1 := by omega
+    optBaseSide Φ τ (1 + 2 * Φ.numVars + j.val) =
+      optClauseAux false (optLitSide Φ τ j.val 0) (optLitSide Φ τ j.val 1)
+        (optLitSide Φ τ j.val 2) := by
+  have hne : 1 + 2 * Φ.numVars + j.val ≠ 0 := by omega
+  have hlt : ¬(1 + 2 * Φ.numVars + j.val < 1 + 2 * Φ.numVars) := by omega
+  have hsub : 1 + 2 * Φ.numVars + j.val - (1 + 2 * Φ.numVars) = j.val := by omega
   simp only [optBaseSide, hne, ↓reduceDIte, hlt, hsub]
 
 private lemma optBaseSide_lit (Φ : ThreeSATInstance) (τ : Fin Φ.numVars → Bool)
     (j : Fin Φ.clauses.length) (r : ℕ) :
-    optBaseSide Φ τ (litBaseVertex Φ j.1 r) = optLitSide Φ τ j.1 r := by
-  let v : Fin Φ.numVars := ⟨clauseSlotVar Φ j.1 r, clauseSlotVar_lt j.2 r⟩
+    optBaseSide Φ τ (litBaseVertex Φ j.val r) = optLitSide Φ τ j.val r := by
+  let v : Fin Φ.numVars := ⟨clauseSlotVar Φ j.val r, clauseSlotVar_lt j.isLt r⟩
   unfold litBaseVertex
-  cases hpol : clauseSlotPol Φ j.1 r
-  · simp [optBaseSide_neg Φ τ v, v, optLitSide, j.2, hpol]
-  · simp [optBaseSide_pos Φ τ v, v, optLitSide, j.2, hpol]
+  cases hpol : clauseSlotPol Φ j.val r
+  · simp [optBaseSide_neg Φ τ v, v, optLitSide, j.isLt, hpol]
+  · simp [optBaseSide_pos Φ τ v, v, optLitSide, j.isLt, hpol]
 
 private lemma sum_pairCost_eq (Φ : ThreeSATInstance) (side : ℕ → Bool) :
     (∑ p : Fin (maxCutNumPairs Φ),
-        (2 + bNeCount (side (pairFst Φ p.1)) (side (pairSnd Φ p.1)))) =
+        (2 + bNeCount (side (pairFst Φ p.val)) (side (pairSnd Φ p.val)))) =
       (∑ i : Fin Φ.numVars,
         (2 * Φ.clauses.length + 1) *
-          (2 + bNeCount (side (1 + 2 * i.1)) (side (1 + 2 * i.1 + 1)))) +
+          (2 + bNeCount (side (1 + 2 * i.val)) (side (1 + 2 * i.val + 1)))) +
       (∑ j : Fin Φ.clauses.length,
-        (20 + k5Cut (side 0) (side (1 + 2 * Φ.numVars + j.1))
-          (side (litBaseVertex Φ j.1 0)) (side (litBaseVertex Φ j.1 1))
-          (side (litBaseVertex Φ j.1 2)))) := by
+        (20 + k5Cut (side 0) (side (1 + 2 * Φ.numVars + j.val))
+          (side (litBaseVertex Φ j.val 0)) (side (litBaseVertex Φ j.val 1))
+          (side (litBaseVertex Φ j.val 2)))) := by
   let N := Φ.numVars
   let M := Φ.clauses.length
   let B := 2 * M + 1
@@ -948,54 +956,54 @@ private lemma sum_pairCost_eq (Φ : ThreeSATInstance) (side : ℕ → Bool) :
   let g (p : ℕ) : ℕ := 2 + bNeCount (side (pairFst Φ p)) (side (pairSnd Φ p))
   have hpair_eq : maxCutNumPairs Φ = N * B + M * 10 := by
     unfold maxCutNumPairs; dsimp only [N, M, B]; omega
-  have hsplit : (∑ p : Fin (maxCutNumPairs Φ), g p.1) =
-      (∑ i : Fin N, ∑ r : Fin B, g (i.1 * B + r.1)) +
-        (∑ j : Fin M, ∑ e : Fin 10, g (N * B + (j.1 * 10 + e.1))) := by
-    have hcast : (∑ p : Fin (maxCutNumPairs Φ), g p.1) = ∑ p : Fin (N * B + M * 10), g p.1 :=
+  have hsplit : (∑ p : Fin (maxCutNumPairs Φ), g p.val) =
+      (∑ i : Fin N, ∑ r : Fin B, g (i.val * B + r.val)) +
+        (∑ j : Fin M, ∑ e : Fin 10, g (N * B + (j.val * 10 + e.val))) := by
+    have hcast : (∑ p : Fin (maxCutNumPairs Φ), g p.val) = ∑ p : Fin (N * B + M * 10), g p.val :=
       Finset.sum_equiv (Fin.castOrderIso hpair_eq).toEquiv (by simp) (by simp)
     rw [hcast, Fin.sum_univ_add]
     simp only [Fin.val_castAdd, Fin.val_natAdd]
     rw [sum_fin_mul N B g, sum_fin_mul M 10 (fun q ↦ g (N * B + q))]
   have hvar_eq : ∀ i : Fin N,
-      (∑ r : Fin B, g (i.1 * B + r.1)) =
-        B * (2 + bNeCount (side (1 + 2 * i.1)) (side (1 + 2 * i.1 + 1))) := fun i ↦ by
-    have hr_eq : ∀ r : Fin B, g (i.1 * B + r.1) =
-        2 + bNeCount (side (1 + 2 * i.1)) (side (1 + 2 * i.1 + 1)) := fun r ↦ by
-      have hlt : i.1 * B + r.1 < N * B :=
-        calc i.1 * B + r.1 < i.1 * B + B := Nat.add_lt_add_left r.2 _
-          _ = (i.1 + 1) * B := by rw [Nat.add_one_mul]
-          _ ≤ N * B := Nat.mul_le_mul_right B i.2
-      have hdiv : (i.1 * B + r.1) / B = i.1 := by
-        rw [Nat.add_comm, Nat.add_mul_div_right _ _ hBpos, Nat.div_eq_of_lt r.2, zero_add]
+      (∑ r : Fin B, g (i.val * B + r.val)) =
+        B * (2 + bNeCount (side (1 + 2 * i.val)) (side (1 + 2 * i.val + 1))) := fun i ↦ by
+    have hr_eq : ∀ r : Fin B, g (i.val * B + r.val) =
+        2 + bNeCount (side (1 + 2 * i.val)) (side (1 + 2 * i.val + 1)) := fun r ↦ by
+      have hlt : i.val * B + r.val < N * B :=
+        calc i.val * B + r.val < i.val * B + B := Nat.add_lt_add_left r.isLt _
+          _ = (i.val + 1) * B := by rw [Nat.add_one_mul]
+          _ ≤ N * B := Nat.mul_le_mul_right B i.isLt
+      have hdiv : (i.val * B + r.val) / B = i.val := by
+        rw [Nat.add_comm, Nat.add_mul_div_right _ _ hBpos, Nat.div_eq_of_lt r.isLt, zero_add]
       simp [g, pairFst, pairSnd, B, N, M, hlt, hdiv]
     simp [hr_eq]
   have hcl_eq : ∀ j : Fin M,
-      (∑ e : Fin 10, g (N * B + (j.1 * 10 + e.1))) =
-        20 + k5Cut (side 0) (side (1 + 2 * N + j.1))
-          (side (litBaseVertex Φ j.1 0)) (side (litBaseVertex Φ j.1 1))
-          (side (litBaseVertex Φ j.1 2)) := fun j ↦ by
-    have he_eq : ∀ e : Fin 10, g (N * B + (j.1 * 10 + e.1)) =
-        2 + bNeCount (side (clauseK5Vert Φ j.1 (k5Fst e.1)))
-          (side (clauseK5Vert Φ j.1 (k5Snd e.1))) := fun e ↦ by
-      have hge : ¬(N * B + (j.1 * 10 + e.1) < N * B) := by omega
-      have hsub : N * B + (j.1 * 10 + e.1) - N * B = j.1 * 10 + e.1 := by omega
-      have hdiv : (j.1 * 10 + e.1) / 10 = j.1 := by have := e.2; omega
-      have hmod : (j.1 * 10 + e.1) % 10 = e.1 := by have := e.2; omega
+      (∑ e : Fin 10, g (N * B + (j.val * 10 + e.val))) =
+        20 + k5Cut (side 0) (side (1 + 2 * N + j.val))
+          (side (litBaseVertex Φ j.val 0)) (side (litBaseVertex Φ j.val 1))
+          (side (litBaseVertex Φ j.val 2)) := fun j ↦ by
+    have he_eq : ∀ e : Fin 10, g (N * B + (j.val * 10 + e.val)) =
+        2 + bNeCount (side (clauseK5Vert Φ j.val (k5Fst e.val)))
+          (side (clauseK5Vert Φ j.val (k5Snd e.val))) := fun e ↦ by
+      have hge : ¬(N * B + (j.val * 10 + e.val) < N * B) := by omega
+      have hsub : N * B + (j.val * 10 + e.val) - N * B = j.val * 10 + e.val := by omega
+      have hdiv : (j.val * 10 + e.val) / 10 = j.val := by have := e.isLt; omega
+      have hmod : (j.val * 10 + e.val) % 10 = e.val := by have := e.isLt; omega
       simp [g, pairFst, pairSnd, B, N, M, hge, hsub, hdiv, hmod]
     simp only [he_eq, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, smul_eq_mul]
     rw [sum_fin10_eq_list_range
-      (fun e ↦ bNeCount (side (clauseK5Vert Φ j.1 (k5Fst e)))
-        (side (clauseK5Vert Φ j.1 (k5Snd e))))]
-    have hcv : ∀ s, side (clauseK5Vert Φ j.1 s) =
-        (if s = 0 then side 0 else if s = 1 then side (1 + 2 * N + j.1)
-         else if s = 2 then side (litBaseVertex Φ j.1 0)
-         else if s = 3 then side (litBaseVertex Φ j.1 1)
-         else side (litBaseVertex Φ j.1 2)) := fun s ↦ by
+      (fun e ↦ bNeCount (side (clauseK5Vert Φ j.val (k5Fst e)))
+        (side (clauseK5Vert Φ j.val (k5Snd e))))]
+    have hcv : ∀ s, side (clauseK5Vert Φ j.val s) =
+        (if s = 0 then side 0 else if s = 1 then side (1 + 2 * N + j.val)
+         else if s = 2 then side (litBaseVertex Φ j.val 0)
+         else if s = 3 then side (litBaseVertex Φ j.val 1)
+         else side (litBaseVertex Φ j.val 2)) := fun s ↦ by
       unfold clauseK5Vert; split_ifs <;> rfl
     simp only [hcv]
     rfl
-  change (∑ p : Fin (maxCutNumPairs Φ), g p.1) = _
+  change (∑ p : Fin (maxCutNumPairs Φ), g p.val) = _
   rw [hsplit]
   simp only [hvar_eq, hcl_eq]
   rfl
@@ -1011,28 +1019,28 @@ private lemma threeSATToMaxCut_mem_only_if (Φ : ThreeSATInstance)
   let B := 2 * M + 1
   let side (v : ℕ) : Bool :=
     if hv : v < (threeSATToMaxCut Φ).1.1 then decide (⟨v, hv⟩ ∈ S) else false
-  have hside_lt : ∀ x : Fin (threeSATToMaxCut Φ).1.1, decide (x ∈ S) = side x.1 := fun x ↦ by
-    simp only [side, x.2, ↓reduceDIte]
+  have hside_lt : ∀ x : Fin (threeSATToMaxCut Φ).1.1, decide (x ∈ S) = side x.val := fun x ↦ by
+    simp only [side, x.isLt, ↓reduceDIte]
   have hsum_le : (∑ p : Fin (maxCutNumPairs Φ),
       pathCutBool (decide (aVert Φ p ∈ S)) (decide (uVert Φ p ∈ S))
         (decide (vVert Φ p ∈ S)) (decide (bVert Φ p ∈ S))) ≤
       ∑ p : Fin (maxCutNumPairs Φ),
-        (2 + bNeCount (side (pairFst Φ p.1)) (side (pairSnd Φ p.1))) :=
+        (2 + bNeCount (side (pairFst Φ p.val)) (side (pairSnd Φ p.val))) :=
     Finset.sum_le_sum fun p _ ↦
       (pathCutBool_le _ _ _ _).trans_eq (by rw [hside_lt (aVert Φ p), hside_lt (bVert Φ p)]; rfl)
-  let vf (i : Fin N) : ℕ := B * (2 + bNeCount (side (1 + 2 * i.1)) (side (1 + 2 * i.1 + 1)))
+  let vf (i : Fin N) : ℕ := B * (2 + bNeCount (side (1 + 2 * i.val)) (side (1 + 2 * i.val + 1)))
   let cf (j : Fin M) : ℕ :=
-    20 + k5Cut (side 0) (side (1 + 2 * N + j.1))
-      (side (litBaseVertex Φ j.1 0)) (side (litBaseVertex Φ j.1 1))
-      (side (litBaseVertex Φ j.1 2))
+    20 + k5Cut (side 0) (side (1 + 2 * N + j.val))
+      (side (litBaseVertex Φ j.val 0)) (side (litBaseVertex Φ j.val 1))
+      (side (litBaseVertex Φ j.val 2))
   have hvar_le : ∀ i : Fin N, vf i ≤ 3 * B := fun i ↦ by
-    have : bNeCount (side (1 + 2 * i.1)) (side (1 + 2 * i.1 + 1)) ≤ 1 := by
+    have : bNeCount (side (1 + 2 * i.val)) (side (1 + 2 * i.val + 1)) ≤ 1 := by
       unfold bNeCount; split_ifs <;> omega
     dsimp only [vf]; nlinarith
   have hcl_le : ∀ j : Fin M, cf j ≤ 26 := fun j ↦ by
-    have := k5Cut_le_six (side 0) (side (1 + 2 * N + j.1))
-      (side (litBaseVertex Φ j.1 0)) (side (litBaseVertex Φ j.1 1))
-      (side (litBaseVertex Φ j.1 2))
+    have := k5Cut_le_six (side 0) (side (1 + 2 * N + j.val))
+      (side (litBaseVertex Φ j.val 0)) (side (litBaseVertex Φ j.val 1))
+      (side (litBaseVertex Φ j.val 2))
     dsimp only [cf]; omega
   have h3NB : (∑ _ : Fin N, 3 * B) = 3 * N * B := by simp [N, Nat.mul_comm, Nat.mul_left_comm]
   have h26M : (∑ _ : Fin M, 26) = 26 * M := by simp [M, Nat.mul_comm]
@@ -1042,19 +1050,20 @@ private lemma threeSATToMaxCut_mem_only_if (Φ : ThreeSATInstance)
     (Finset.sum_le_sum fun j _ ↦ hcl_le j).trans_eq h26M
   have htot_ge : 3 * N * B + 26 * M ≤ (∑ i : Fin N, vf i) + (∑ j : Fin M, cf j) := by
     have hsplit : (∑ p : Fin (maxCutNumPairs Φ),
-        (2 + bNeCount (side (pairFst Φ p.1)) (side (pairSnd Φ p.1)))) =
+        (2 + bNeCount (side (pairFst Φ p.val)) (side (pairSnd Φ p.val)))) =
         (∑ i : Fin N, vf i) + (∑ j : Fin M, cf j) := sum_pairCost_eq Φ side
     rw [← hsplit]; exact hS.trans hsum_le
   have hvar_all :=
     (Finset.sum_eq_sum_iff_of_le (fun i _ ↦ hvar_le i)).mp (by omega : (∑ i, vf i) = ∑ _, 3 * B)
   have hcl_all :=
     (Finset.sum_eq_sum_iff_of_le (fun j _ ↦ hcl_le j)).mp (by omega : (∑ j, cf j) = ∑ _, 26)
-  have hcons : ∀ i : Fin N, side (1 + 2 * i.1) ≠ side (1 + 2 * i.1 + 1) := fun i heq ↦ by
+  have hcons : ∀ i : Fin N, side (1 + 2 * i.val) ≠ side (1 + 2 * i.val + 1) := fun i heq ↦ by
     have hi := hvar_all i (Finset.mem_univ i)
     dsimp only [vf, B] at hi
-    have hb0 : bNeCount (side (1 + 2 * i.1)) (side (1 + 2 * i.1 + 1)) = 0 := by simp [bNeCount, heq]
+    have hb0 : bNeCount (side (1 + 2 * i.val)) (side (1 + 2 * i.val + 1)) = 0 := by
+        simp [bNeCount, heq]
     rw [hb0] at hi; omega
-  let τ : Fin N → Bool := fun i ↦ side (1 + 2 * i.1) != side 0
+  let τ : Fin N → Bool := fun i ↦ side (1 + 2 * i.val) != side 0
   refine ⟨τ, fun c hc ↦ ?_⟩
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hc
   have hcj := hcl_all ⟨j, hj⟩ (Finset.mem_univ _)
@@ -1091,77 +1100,77 @@ private lemma threeSATToMaxCut_mem_if (Φ : ThreeSATInstance)
   rw [mem_maxCutLanguage_iff_exists_cutEdgeCount_ge, threeSATToMaxCut_target]
   obtain ⟨τ, hτ⟩ := hsat
   let S : Finset (Fin (threeSATToMaxCut Φ).1.1) :=
-    Finset.univ.filter fun x ↦ optFullSide Φ τ x.1 = true
+    Finset.univ.filter fun x ↦ optFullSide Φ τ x.val = true
   have hmemS : ∀ x : Fin (threeSATToMaxCut Φ).1.1,
-      decide (x ∈ S) = optFullSide Φ τ x.1 := fun x ↦ by
+      decide (x ∈ S) = optFullSide Φ τ x.val := fun x ↦ by
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-    cases optFullSide Φ τ x.1 <;> rfl
+    cases optFullSide Φ τ x.val <;> rfl
   refine ⟨S, ?_⟩
   rw [cutEdgeCount_threeSATToMaxCut]
   have hpath_eq : ∀ p : Fin (maxCutNumPairs Φ),
       pathCutBool (decide (aVert Φ p ∈ S)) (decide (uVert Φ p ∈ S))
         (decide (vVert Φ p ∈ S)) (decide (bVert Φ p ∈ S)) =
-        2 + bNeCount (optBaseSide Φ τ (pairFst Φ p.1))
-          (optBaseSide Φ τ (pairSnd Φ p.1)) := fun p ↦ by
+        2 + bNeCount (optBaseSide Φ τ (pairFst Φ p.val))
+          (optBaseSide Φ τ (pairSnd Φ p.val)) := fun p ↦ by
     rw [hmemS, hmemS, hmemS, hmemS]
-    have ha : optFullSide Φ τ (aVert Φ p).1 = optBaseSide Φ τ (pairFst Φ p.1) := by
-      simp only [optFullSide, aVert, pairFst_lt p.2, ↓reduceIte]
-    have hb : optFullSide Φ τ (bVert Φ p).1 = optBaseSide Φ τ (pairSnd Φ p.1) := by
-      simp only [optFullSide, bVert, pairSnd_lt p.2, ↓reduceIte]
-    have hu : optFullSide Φ τ (uVert Φ p).1 = !(optBaseSide Φ τ (pairFst Φ p.1)) := by
-      have hlt : ¬(maxCutBaseVerts Φ + 2 * p.1 < maxCutBaseVerts Φ) := by omega
-      have hm : (maxCutBaseVerts Φ + 2 * p.1 - maxCutBaseVerts Φ) % 2 = 0 := by omega
-      have hd : (maxCutBaseVerts Φ + 2 * p.1 - maxCutBaseVerts Φ) / 2 = p.1 := by omega
+    have ha : optFullSide Φ τ (aVert Φ p).val = optBaseSide Φ τ (pairFst Φ p.val) := by
+      simp only [optFullSide, aVert, pairFst_lt p.isLt, ↓reduceIte]
+    have hb : optFullSide Φ τ (bVert Φ p).val = optBaseSide Φ τ (pairSnd Φ p.val) := by
+      simp only [optFullSide, bVert, pairSnd_lt p.isLt, ↓reduceIte]
+    have hu : optFullSide Φ τ (uVert Φ p).val = !(optBaseSide Φ τ (pairFst Φ p.val)) := by
+      have hlt : ¬(maxCutBaseVerts Φ + 2 * p.val < maxCutBaseVerts Φ) := by omega
+      have hm : (maxCutBaseVerts Φ + 2 * p.val - maxCutBaseVerts Φ) % 2 = 0 := by omega
+      have hd : (maxCutBaseVerts Φ + 2 * p.val - maxCutBaseVerts Φ) / 2 = p.val := by omega
       simp only [optFullSide, uVert, hlt, hm, hd, ↓reduceIte]
-    have hv : optFullSide Φ τ (vVert Φ p).1 =
-        (if optBaseSide Φ τ (pairFst Φ p.1) != optBaseSide Φ τ (pairSnd Φ p.1) then
-           optBaseSide Φ τ (pairFst Φ p.1)
-         else !(optBaseSide Φ τ (pairFst Φ p.1))) := by
-      have hlt : ¬(maxCutBaseVerts Φ + 2 * p.1 + 1 < maxCutBaseVerts Φ) := by omega
-      have hm : (maxCutBaseVerts Φ + 2 * p.1 + 1 - maxCutBaseVerts Φ) % 2 ≠ 0 := by omega
-      have hd : (maxCutBaseVerts Φ + 2 * p.1 + 1 - maxCutBaseVerts Φ) / 2 = p.1 := by omega
+    have hv : optFullSide Φ τ (vVert Φ p).val =
+        (if optBaseSide Φ τ (pairFst Φ p.val) != optBaseSide Φ τ (pairSnd Φ p.val) then
+           optBaseSide Φ τ (pairFst Φ p.val)
+         else !(optBaseSide Φ τ (pairFst Φ p.val))) := by
+      have hlt : ¬(maxCutBaseVerts Φ + 2 * p.val + 1 < maxCutBaseVerts Φ) := by omega
+      have hm : (maxCutBaseVerts Φ + 2 * p.val + 1 - maxCutBaseVerts Φ) % 2 ≠ 0 := by omega
+      have hd : (maxCutBaseVerts Φ + 2 * p.val + 1 - maxCutBaseVerts Φ) / 2 = p.val := by omega
       simp only [optFullSide, vVert, hlt, hm, hd, ↓reduceIte]
     rw [ha, hb, hu, hv, pathCutBool_opt]
   simp only [hpath_eq, sum_pairCost_eq Φ (optBaseSide Φ τ)]
   have hvar_sum :
       (∑ i : Fin Φ.numVars,
         (2 * Φ.clauses.length + 1) *
-          (2 + bNeCount (optBaseSide Φ τ (1 + 2 * i.1))
-            (optBaseSide Φ τ (1 + 2 * i.1 + 1)))) =
+          (2 + bNeCount (optBaseSide Φ τ (1 + 2 * i.val))
+            (optBaseSide Φ τ (1 + 2 * i.val + 1)))) =
         3 * Φ.numVars * (2 * Φ.clauses.length + 1) := by
     have hb : ∀ i : Fin Φ.numVars,
-        2 + bNeCount (optBaseSide Φ τ (1 + 2 * i.1)) (optBaseSide Φ τ (1 + 2 * i.1 + 1)) = 3 :=
+        2 + bNeCount (optBaseSide Φ τ (1 + 2 * i.val)) (optBaseSide Φ τ (1 + 2 * i.val + 1)) = 3 :=
       fun i ↦ by rw [optBaseSide_pos Φ τ i, optBaseSide_neg Φ τ i]; cases τ i <;> rfl
     simp only [hb]; simp [Nat.mul_comm, Nat.mul_left_comm]
   have hcl_sum :
       (∑ j : Fin Φ.clauses.length,
-        (20 + k5Cut (optBaseSide Φ τ 0) (optBaseSide Φ τ (1 + 2 * Φ.numVars + j.1))
-          (optBaseSide Φ τ (litBaseVertex Φ j.1 0))
-          (optBaseSide Φ τ (litBaseVertex Φ j.1 1))
-          (optBaseSide Φ τ (litBaseVertex Φ j.1 2)))) = 26 * Φ.clauses.length := by
+        (20 + k5Cut (optBaseSide Φ τ 0) (optBaseSide Φ τ (1 + 2 * Φ.numVars + j.val))
+          (optBaseSide Φ τ (litBaseVertex Φ j.val 0))
+          (optBaseSide Φ τ (litBaseVertex Φ j.val 1))
+          (optBaseSide Φ τ (litBaseVertex Φ j.val 2)))) = 26 * Φ.clauses.length := by
     have hj_eq : ∀ j : Fin Φ.clauses.length,
-        20 + k5Cut (optBaseSide Φ τ 0) (optBaseSide Φ τ (1 + 2 * Φ.numVars + j.1))
-          (optBaseSide Φ τ (litBaseVertex Φ j.1 0))
-          (optBaseSide Φ τ (litBaseVertex Φ j.1 1))
-          (optBaseSide Φ τ (litBaseVertex Φ j.1 2)) = 26 := fun j ↦ by
+        20 + k5Cut (optBaseSide Φ τ 0) (optBaseSide Φ τ (1 + 2 * Φ.numVars + j.val))
+          (optBaseSide Φ τ (litBaseVertex Φ j.val 0))
+          (optBaseSide Φ τ (litBaseVertex Φ j.val 1))
+          (optBaseSide Φ τ (litBaseVertex Φ j.val 2)) = 26 := fun j ↦ by
       rw [optBaseSide_zero Φ τ, optBaseSide_aux Φ τ j, optBaseSide_lit Φ τ j 0,
         optBaseSide_lit Φ τ j 1, optBaseSide_lit Φ τ j 2]
-      obtain ⟨r, hr⟩ := exists_slot_of_clause_satisfies j.2
-        (hτ (Φ.clauses[j.1]'j.2) (List.getElem_mem j.2))
-      have hr_true : optLitSide Φ τ j.1 r.1 = true := by
-        simp only [optLitSide, j.2, ↓reduceDIte]
-        cases hpol : clauseSlotPol Φ j.1 r.1 <;> (rw [hpol] at hr; simp [hr])
+      obtain ⟨r, hr⟩ := exists_slot_of_clause_satisfies j.isLt
+        (hτ (Φ.clauses[j.val]'j.isLt) (List.getElem_mem j.isLt))
+      have hr_true : optLitSide Φ τ j.val r.val = true := by
+        simp only [optLitSide, j.isLt, ↓reduceDIte]
+        cases hpol : clauseSlotPol Φ j.val r.val <;> (rw [hpol] at hr; simp [hr])
       have hsat_or :
-          optLitSide Φ τ j.1 0 ≠ false ∨
-          optLitSide Φ τ j.1 1 ≠ false ∨
-          optLitSide Φ τ j.1 2 ≠ false := by
+          optLitSide Φ τ j.val 0 ≠ false ∨
+          optLitSide Φ τ j.val 1 ≠ false ∨
+          optLitSide Φ τ j.val 2 ≠ false := by
         rcases r with ⟨_ | _ | _ | _, _⟩
         · left; simp [hr_true]
         · right; left; simp [hr_true]
         · right; right; simp [hr_true]
         · omega
-      exact congrArg (20 + ·) (k5Cut_optClauseAux false (optLitSide Φ τ j.1 0)
-        (optLitSide Φ τ j.1 1) (optLitSide Φ τ j.1 2) hsat_or)
+      exact congrArg (20 + ·) (k5Cut_optClauseAux false (optLitSide Φ τ j.val 0)
+        (optLitSide Φ τ j.val 1) (optLitSide Φ τ j.val 2) hsat_or)
     simp only [hj_eq]; simp [Nat.mul_comm]
   rw [hvar_sum, hcl_sum]
 
@@ -1174,14 +1183,14 @@ theorem threeSATToMaxCut_mem_iff (Φ : ThreeSATInstance) :
 /-! ### Section 5: Polynomial-Time Computability and $\mathrm{NP}$-Completeness -/
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp

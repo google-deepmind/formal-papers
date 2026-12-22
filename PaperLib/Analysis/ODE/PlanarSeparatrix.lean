@@ -30,6 +30,11 @@ d - b m$ and the characteristic ratio is $\beta = (d - b m) / (a + b m)$.
   `ODE.eventuallyEq_nhdsWithin_Iio_of_planarSaddle`.
 - Saddle witnesses: `ODE.isPlanarSingularSol_saddle_witness`,
   `ODE.not_isPlanarSingularSol_saddle_zero`, `ODE.eventuallyEq_saddle_witness_Ioi`.
+
+## References
+
+* Fabio Nunes da Silva, Keti Tenenblat, *Soliton Solutions to the Curve Shortening Flow on the
+  2-dimensional hyperbolic plane*, arXiv:2101.07916 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +306,7 @@ private lemma exists_bound_sub_fderiv_of_contDiffAt_two {E : Type*} [NormedAddCo
   obtain ⟨r₂, hr₂, hball₂⟩ := Metric.eventually_nhds_iff_ball.mp (hH.eventually (by norm_num))
   let r : ℝ := min r₁ r₂
   have hr : 0 < r := lt_min hr₁ hr₂
-  refine ⟨r, hr, K, K.2, fun p hp q hq ↦ ?_⟩
+  refine ⟨r, hr, K, K.val_nonneg, fun p hp q hq ↦ ?_⟩
   let ρ : ℝ := max ‖p - p₀‖ ‖q - p₀‖
   have hρ_lt : ρ < r := max_lt (by simpa [mem_ball, dist_eq_norm] using hp)
     (by simpa [mem_ball, dist_eq_norm] using hq)
@@ -315,7 +320,7 @@ private lemma exists_bound_sub_fderiv_of_contDiffAt_two {E : Type*} [NormedAddCo
     have hdist := hLip.dist_le_mul z hz_s p₀ hp₀_s
     rw [dist_eq_norm, dist_eq_norm, hdH.fderiv] at hdist
     exact hdist.trans (mul_le_mul_of_nonneg_left (by simpa [mem_closedBall, dist_eq_norm] using hz)
-      K.2)
+      K.val_nonneg)
   have hq_mem : q ∈ closedBall p₀ ρ := by rw [mem_closedBall, dist_eq_norm]; exact le_max_right _ _
   have hp_mem : p ∈ closedBall p₀ ρ := by rw [mem_closedBall, dist_eq_norm]; exact le_max_left _ _
   have hmv := (convex_closedBall p₀ ρ).norm_image_sub_le_of_norm_hasFDerivWithin_le

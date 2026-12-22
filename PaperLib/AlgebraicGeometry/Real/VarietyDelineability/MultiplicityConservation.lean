@@ -10,7 +10,10 @@ import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.Analysis.Complex.Weierstrass
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.Polynomial.Order
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 /-!
 # Local Multiplicity Conservation for Plane Polynomial Systems
@@ -26,6 +29,12 @@ Weierstrass preparation in the fiber variable, and the Weierstrass resultant-ord
 - `PaperLib.AlgebraicGeometry.exists_lower_bound_sum_complexIntersectionMult_in_nhds`: local lower
   semicontinuity of total complex intersection multiplicity in a neighborhood of an isolated
   complex common zero of a two-variable real polynomial system.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

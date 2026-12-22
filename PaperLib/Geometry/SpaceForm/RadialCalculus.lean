@@ -18,6 +18,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 Unified radial calculus for supporting `λ`-spheres tangent to a geodesic ball of radius `s`
 in a constant-curvature space form `Mⁿ(c)` (`c ∈ ℝ`, `λ > 0`, `n ≥ 2`).
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *A complete solution to the reverse isoperimetric problem
+  for $λ$-convex bodies*, arXiv:2610.40291 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

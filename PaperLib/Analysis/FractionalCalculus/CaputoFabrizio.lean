@@ -72,6 +72,11 @@ integral ${}^{\mathrm{CF}} I_a^\alpha$ on real normed and Banach spaces $E$:
   `MeasureTheory.exists_not_caputoFabrizioDeriv_eq_nonzero_const`,
   `MeasureTheory.exists_ode_solution_not_caputoFabrizioDeriv_eq`: explicit evaluation and sharpness
   witnesses on $\mathbb{R}$.
+
+## References
+
+* Caterina Balzotti, Mirko D'Ovidio, Anna Chiara Lai, Paola Loreti, *Effects of fractional
+  derivatives in epidemic models*, arXiv:2107.02877 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,6 +46,11 @@ proved under standard Lean axioms.
   `LatinSquare.two_le_card_col_of_isDisjointMate`,
   `LatinSquare.two_le_card_symbolCells_of_isDisjointMate`,
   `LatinSquare.four_le_filledCellCount_of_isLatinInterchange`.
+
+## References
+
+* Manuel González-Regadera, Raúl M. Falcón, María Dolores Frau, *Critical sets of Latin squares
+  based on autoparatopisms*, arXiv:2609.21532 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

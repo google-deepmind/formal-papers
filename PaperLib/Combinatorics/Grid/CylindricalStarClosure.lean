@@ -33,6 +33,11 @@ column-projection witness and counterexample on `pathGraph 3 □ cycleGraph 6`.
   `SimpleGraph.snd_image_starClosure_pathGraph_three_cycleGraph_six`,
   `SimpleGraph.starClosure_pathGraph_three_cycleGraph_six_ncard`, and
   `SimpleGraph.not_cols_card_le_of_starClosure_pathGraph_three_cycleGraph_six`.
+
+## References
+
+* Beth Bjorkman, Sean English, Johnathan Koch, *Cost-Benefit Analysis for PMU Placement in Power
+  Grids*, arXiv:2601.19775 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

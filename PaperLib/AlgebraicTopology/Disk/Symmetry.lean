@@ -417,12 +417,12 @@ section OrthogonalHomotopy
 private lemma det_eq_one_or_neg_one_linearIsometryEquiv {n : ℕ}
     (g : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :
     LinearMap.det g.toLinearMap = 1 ∨ LinearMap.det g.toLinearMap = -1 := by
-  obtain ⟨A, rfl⟩ := _root_.Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective g
+  obtain ⟨A, rfl⟩ := _root_.Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective g
   have hdet : LinearMap.det (_root_.Matrix.UnitaryGroup.toLinearIsometryEquiv A).toLinearMap =
       (A : _root_.Matrix (Fin n) (Fin n) ℝ).det :=
     _root_.Matrix.UnitaryGroup.det_toLinearIsometryEquiv A
   rw [hdet]
-  exact det_eq_one_or_neg_one_of_mem_orthogonalGroup A.2
+  exact det_eq_one_or_neg_one_of_mem_orthogonalGroup A.property
 
 private def diskPathHomotopy {n : ℕ}
     {g : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)}
@@ -761,7 +761,7 @@ theorem diskClosedBallHomeomorph_fix_sphere {n : ℕ} (f : TopCat.disk.{u} n ≃
       f (TopCat.diskBoundaryInclusion.{u} n s) = TopCat.diskBoundaryInclusion.{u} n s)
     (x : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) (hx : ‖(x : EuclideanSpace ℝ (Fin n))‖ = 1) :
     diskClosedBallHomeomorph f x = x := by
-  let s : TopCat.diskBoundary.{u} n := ULift.up ⟨x.1, mem_sphere_zero_iff_norm.2 hx⟩
+  let s : TopCat.diskBoundary.{u} n := ULift.up ⟨x.val, mem_sphere_zero_iff_norm.2 hx⟩
   have hs : TopCat.diskBoundaryInclusion.{u} n s = ULift.up x :=
     ULift.ext (Subtype.ext (coe_diskBoundaryInclusion_apply_down n s))
   rw [diskClosedBallHomeomorph_apply, ← hs, hf s, hs]
@@ -789,13 +789,13 @@ theorem diskExtendHomeomorph_def :
 -/
 @[simp, grind =]
 theorem diskExtendHomeomorph_coe_down (z : TopCat.disk.{u} n) :
-    diskExtendHomeomorph f hf z.down.1 = (f z).down.1 := by
+    diskExtendHomeomorph f hf z.down.val = (f z).down.val := by
   rw [diskExtendHomeomorph_def, Homeomorph.extendClosedBall_coe, diskClosedBallHomeomorph_apply]
   rfl
 
 /-- On the closed unit ball (`‖x‖ ≤ 1`), `TauCeti.TopCat.diskExtendHomeomorph` agrees with `f`. -/
 theorem diskExtendHomeomorph_apply_of_norm_le {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
-    diskExtendHomeomorph f hf x = (f (ULift.up ⟨x, mem_closedBall_zero_iff.2 hx⟩)).down.1 :=
+    diskExtendHomeomorph f hf x = (f (ULift.up ⟨x, mem_closedBall_zero_iff.2 hx⟩)).down.val :=
   diskExtendHomeomorph_coe_down f hf (ULift.up ⟨x, mem_closedBall_zero_iff.2 hx⟩)
 
 /-- Outside the open unit ball (`1 ≤ ‖x‖`), `TauCeti.TopCat.diskExtendHomeomorph` acts as the
@@ -814,7 +814,7 @@ theorem symm_diskExtendHomeomorph :
   refine Homeomorph.ext fun x ↦ ?_
   by_cases hx : ‖x‖ ≤ 1
   · let z : TopCat.disk.{u} n := ULift.up ⟨x, mem_closedBall_zero_iff.2 hx⟩
-    change (diskExtendHomeomorph f hf).symm z.down.1 = diskExtendHomeomorph f.symm _ z.down.1
+    change (diskExtendHomeomorph f hf).symm z.down.val = diskExtendHomeomorph f.symm _ z.down.val
     rw [diskExtendHomeomorph_coe_down, Homeomorph.symm_apply_eq,
       diskExtendHomeomorph_coe_down, f.apply_symm_apply]
   · have hx' : 1 ≤ ‖x‖ := le_of_not_ge hx
@@ -870,8 +870,8 @@ theorem diskAlexanderIsotopy_def (t : I) (z : TopCat.disk.{u} n) :
 /-- For positive times (`t ≠ 0`), `TauCeti.TopCat.diskAlexanderIsotopy` acts by the rescaled
 identity-extended homeomorphism `t • diskExtendHomeomorph f hf (t⁻¹ • x)`. -/
 theorem coe_diskAlexanderIsotopy_apply_of_ne_zero {t : I} (ht : t ≠ 0) (z : TopCat.disk.{u} n) :
-    ((diskAlexanderIsotopy f hf).toContinuousMap (t, z)).down.1 =
-      (t : ℝ) • diskExtendHomeomorph f hf ((t : ℝ)⁻¹ • z.down.1) := by
+    ((diskAlexanderIsotopy f hf).toContinuousMap (t, z)).down.val =
+      (t : ℝ) • diskExtendHomeomorph f hf ((t : ℝ)⁻¹ • z.down.val) := by
   rw [diskAlexanderIsotopy_def, ULift.down_up, Homeomorph.coe_alexanderIsotopyClosedBall_apply,
     Homeomorph.alexanderIsotopy_apply_of_ne_zero _ _ _ ht, ← diskExtendHomeomorph_def]
 
@@ -879,9 +879,9 @@ theorem coe_diskAlexanderIsotopy_apply_of_ne_zero {t : I} (ht : t ≠ 0) (z : To
 `EuclideanSpace ℝ (Fin n)`: at `t = 0` it is the identity, and for `t ≠ 0` it is
 `t • diskExtendHomeomorph f hf (t⁻¹ • x)`. -/
 theorem coe_diskAlexanderIsotopy_apply (t : I) (z : TopCat.disk.{u} n) :
-    ((diskAlexanderIsotopy f hf).toContinuousMap (t, z)).down.1 =
-      if t = 0 then z.down.1
-      else (t : ℝ) • diskExtendHomeomorph f hf ((t : ℝ)⁻¹ • z.down.1) := by
+    ((diskAlexanderIsotopy f hf).toContinuousMap (t, z)).down.val =
+      if t = 0 then z.down.val
+      else (t : ℝ) • diskExtendHomeomorph f hf ((t : ℝ)⁻¹ • z.down.val) := by
   by_cases ht : t = 0
   · subst ht
     simp
@@ -890,9 +890,9 @@ theorem coe_diskAlexanderIsotopy_apply (t : I) (z : TopCat.disk.{u} n) :
 /-- Inside the shrinking disk of radius `t`, `TauCeti.TopCat.diskAlexanderIsotopy` sends any point
 `w` with `w.down.1 = t • z.down.1` to `t • (f z).down.1`. -/
 theorem coe_diskAlexanderIsotopy_smul (t : I) (w z : TopCat.disk.{u} n)
-    (hw : w.down.1 = (t : ℝ) • z.down.1) :
-    ((diskAlexanderIsotopy f hf).toContinuousMap (t, w)).down.1 = (t : ℝ) • (f z).down.1 := by
-  have hw' : w.down = ⟨(t : ℝ) • z.down.1, hw ▸ w.down.2⟩ := Subtype.ext hw
+    (hw : w.down.val = (t : ℝ) • z.down.val) :
+    ((diskAlexanderIsotopy f hf).toContinuousMap (t, w)).down.val = (t : ℝ) • (f z).down.val := by
+  have hw' : w.down = ⟨(t : ℝ) • z.down.val, hw ▸ w.down.property⟩ := Subtype.ext hw
   rw [diskAlexanderIsotopy_def, ULift.down_up, hw',
     Homeomorph.coe_alexanderIsotopyClosedBall_smul, diskClosedBallHomeomorph_apply]
   rfl
@@ -914,7 +914,7 @@ theorem diskAlexanderIsotopy_final (z : TopCat.disk.{u} n) :
 /-- At time `t`, `TauCeti.TopCat.diskAlexanderIsotopy` fixes every point of `TopCat.disk n` of norm
 at least `t`. -/
 theorem diskAlexanderIsotopy_apply_of_le_norm (t : I) {z : TopCat.disk.{u} n}
-    (hz : (t : ℝ) ≤ ‖z.down.1‖) :
+    (hz : (t : ℝ) ≤ ‖z.down.val‖) :
     (diskAlexanderIsotopy f hf).toContinuousMap (t, z) = z :=
   ULift.ext <| (diskClosedBallHomeomorph f).alexanderIsotopyClosedBall_apply_of_le_norm
     (diskClosedBallHomeomorph_fix_sphere f hf) t z.down hz
@@ -926,7 +926,7 @@ theorem diskAlexanderIsotopy_diskBoundaryInclusion (t : I) (s : TopCat.diskBound
     (diskAlexanderIsotopy f hf).toContinuousMap (t, TopCat.diskBoundaryInclusion.{u} n s) =
       TopCat.diskBoundaryInclusion.{u} n s :=
   diskAlexanderIsotopy_apply_of_le_norm f hf t
-    (t.2.2.trans_eq (norm_diskBoundaryInclusion s).symm)
+    (t.property.2.trans_eq (norm_diskBoundaryInclusion s).symm)
 
 end BoundaryFixing
 
@@ -951,7 +951,7 @@ theorem homotopicRel_id_of_fix_diskBoundary {n : ℕ} (f : TopCat.disk.{u} n ≃
     (hf : ∀ s : TopCat.diskBoundary.{u} n,
       f (TopCat.diskBoundaryInclusion.{u} n s) = TopCat.diskBoundaryInclusion.{u} n s) :
     (ContinuousMap.id (TopCat.disk.{u} n)).HomotopicRel
-      (f : C(TopCat.disk.{u} n, TopCat.disk.{u} n))
+      f.toContinuousMap
       (range (TopCat.diskBoundaryInclusion.{u} n)) := by
   refine ⟨{
     toFun := (diskAlexanderIsotopy f hf).toContinuousMap
@@ -963,12 +963,12 @@ theorem homotopicRel_id_of_fix_diskBoundary {n : ℕ} (f : TopCat.disk.{u} n ≃
   exact diskAlexanderIsotopy_diskBoundaryInclusion f hf t s
 
 private def unitIntervalSqHomeomorph : I ≃ₜ I where
-  toFun t := ⟨(t : ℝ) ^ 2, sq_nonneg _, by nlinarith [t.2.1, t.2.2]⟩
-  invFun t := ⟨Real.sqrt (t : ℝ), Real.sqrt_nonneg _, Real.sqrt_le_one.2 t.2.2⟩
-  left_inv t := Subtype.ext (Real.sqrt_sq t.2.1)
-  right_inv t := Subtype.ext (Real.sq_sqrt t.2.1)
-  continuous_toFun := (continuous_subtype_val.pow 2).subtype_mk _
-  continuous_invFun := (Real.continuous_sqrt.comp continuous_subtype_val).subtype_mk _
+  toFun t := ⟨(t : ℝ) ^ 2, sq_nonneg _, by nlinarith [t.property.1, t.property.2]⟩
+  invFun t := ⟨Real.sqrt (t : ℝ), Real.sqrt_nonneg _, Real.sqrt_le_one.2 t.property.2⟩
+  left_inv t := Subtype.ext (Real.sqrt_sq t.property.1)
+  right_inv t := Subtype.ext (Real.sq_sqrt t.property.1)
+  continuous_toFun := (continuous_subtypeVal.pow 2).subtype_mk _
+  continuous_invFun := (Real.continuous_sqrt.comp continuous_subtypeVal).subtype_mk _
 
 /-- Active non-identity witness on the nontrivial 1-disk `TopCat.disk 1`: conjugating the
 squaring homeomorphism `t ↦ t ^ 2` of the unit interval across `TauCeti.diskHomeomorphCube 1`
@@ -983,7 +983,7 @@ theorem diskAlexanderIsotopy_disk_one_witness :
         (∀ s : TopCat.diskBoundary.{u} 1,
           f (TopCat.diskBoundaryInclusion.{u} 1 s) = TopCat.diskBoundaryInclusion.{u} 1 s) ∧
         (ContinuousMap.id (TopCat.disk.{u} 1)).HomotopicRel
-          (f : C(TopCat.disk.{u} 1, TopCat.disk.{u} 1))
+          f.toContinuousMap
           (range (TopCat.diskBoundaryInclusion.{u} 1)) := by
   let hCube : (Fin 1 → I) ≃ₜ (Fin 1 → I) := Homeomorph.piCongrRight fun _ ↦ unitIntervalSqHomeomorph
   let f : TopCat.disk.{u} 1 ≃ₜ TopCat.disk.{u} 1 :=

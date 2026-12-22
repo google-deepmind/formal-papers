@@ -216,7 +216,7 @@ theorem IsD0.replacement_mem {M : ZFClass.{u}} (hM : M.IsInnerModel)
     Fin.cases (Sum.inr (0 : Fin 2)) (Fin.cases (Sum.inr (1 : Fin 2)) (fun i ↦ Sum.inl (ps i)))
   let ψ : Language.set.BoundedFormula M 2 := BoundedFormula.relabel g φ
   have hψ : ∀ a b : M,
-      ψ.Realize id ![a, b] ↔ P (Fin.cons a.1 (Fin.cons b.1 (Subtype.val ∘ ps))) := by
+      ψ.Realize id ![a, b] ↔ P (Fin.cons a.val (Fin.cons b.val (Subtype.val ∘ ps))) := by
     intro a b
     have habs := (hφ.relabel g).realize_subtype_iff hM.isTransitiveClass id ![a, b]
     rw [← habs, BoundedFormula.realize_relabel, hreal, Formula.Realize]
@@ -226,15 +226,15 @@ theorem IsD0.replacement_mem {M : ZFClass.{u}} (hM : M.IsInnerModel)
     | succ j => cases j using Fin.cases with
       | zero => rfl
       | succ i => rfl
-  have huniq' : ∀ a : M, a.1 ∈ A → ∃! b : M, ψ.Realize id ![a, b] := fun a ha ↦ by
-    obtain ⟨b, ⟨hbM, hbP⟩, hbU⟩ := huniq a.1 ha
+  have huniq' : ∀ a : M, a.val ∈ A → ∃! b : M, ψ.Realize id ![a, b] := fun a ha ↦ by
+    obtain ⟨b, ⟨hbM, hbP⟩, hbU⟩ := huniq a.val ha
     exact ⟨⟨b, hbM⟩, (hψ a ⟨b, hbM⟩).mpr hbP, fun c hc ↦
-      Subtype.ext (hbU c.1 ⟨c.2, (hψ a c).mp hc⟩)⟩
+      Subtype.ext (hbU c.val ⟨c.property, (hψ a c).mp hc⟩)⟩
   obtain ⟨S, hSM, hS⟩ := ZFClass.satisfiesReplacement_iff_boundedFormula.mp
     hM.satisfiesReplacement A hA ψ huniq'
   refine ⟨S, hSM, fun y ↦ (hS y).trans ?_⟩
   constructor
-  · rintro ⟨hyM, a, haA, hrel⟩; exact ⟨hyM, a.1, haA, (hψ a ⟨y, hyM⟩).mp hrel⟩
+  · rintro ⟨hyM, a, haA, hrel⟩; exact ⟨hyM, a.val, haA, (hψ a ⟨y, hyM⟩).mp hrel⟩
   · rintro ⟨hyM, a, haA, hPa⟩
     have haM : a ∈ M := hM.isTransitiveClass.mem_of_mem hA haA
     exact ⟨hyM, ⟨a, haM⟩, haA, (hψ ⟨a, haM⟩ ⟨y, hyM⟩).mpr hPa⟩
@@ -695,15 +695,15 @@ theorem isD0_pair_mem_sNextOrder :
   have hcode : IsD0 4 (fun xs ↦
       ∃ i : Fin 17, ∃ a ∈ xs 2, ∃ b ∈ xs 2, xs 0 = basisOp i a b ∧
         ∀ j : Fin 17, ∀ a' ∈ xs 2, ∀ b' ∈ xs 2, xs 1 = basisOp j a' b' →
-          i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ xs 3) ∨
-            (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ xs 3)) :=
+          i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ xs 3) ∨
+            (i.val = j.val ∧ a = a' ∧ pair b b' ∈ xs 3)) :=
     IsD0.finEx fun i ↦ IsD0.bdEx 2 <| IsD0.bdEx 3 <|
       ((isD0_eq_basisOp i).relabel ![2, 1, 0]).and <|
       IsD0.finAll fun j ↦ IsD0.bdAll 4 <| IsD0.bdAll 5 <|
         ((isD0_eq_basisOp j).relabel ![5, 1, 0]).imp <|
-          (IsD0.constProp (i.1 < j.1)).or <|
-          ((IsD0.constProp (i.1 = j.1)).and (isD0_pair_mem.relabel ![3, 1, 7])).or <|
-          ((IsD0.constProp (i.1 = j.1)).and ((IsD0.of_eq 3 1).and
+          (IsD0.constProp (i.val < j.val)).or <|
+          ((IsD0.constProp (i.val = j.val)).and (isD0_pair_mem.relabel ![3, 1, 7])).or <|
+          ((IsD0.constProp (i.val = j.val)).and ((IsD0.of_eq 3 1).and
             (isD0_pair_mem.relabel ![2, 0, 7])))
   have h1 : IsD0 4 (fun xs ↦ xs 0 ∈ basisStep (xs 2) ∧ xs 1 ∈ basisStep (xs 2) ∧
       ((xs 0 ∈ xs 2 ∧ xs 1 ∈ xs 2 ∧ pair (xs 0) (xs 1) ∈ xs 3) ∨
@@ -711,8 +711,8 @@ theorem isD0_pair_mem_sNextOrder :
        (xs 0 ∉ xs 2 ∧ xs 1 ∉ xs 2 ∧
          ∃ i : Fin 17, ∃ a ∈ xs 2, ∃ b ∈ xs 2, xs 0 = basisOp i a b ∧
            ∀ j : Fin 17, ∀ a' ∈ xs 2, ∀ b' ∈ xs 2, xs 1 = basisOp j a' b' →
-             i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ xs 3) ∨
-               (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ xs 3)))) :=
+             i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ xs 3) ∨
+               (i.val = j.val ∧ a = a' ∧ pair b b' ∈ xs 3)))) :=
     (isD0_mem_basisStep.relabel ![0, 2]).and <|
     (isD0_mem_basisStep.relabel ![1, 2]).and <|
     (((IsD0.of_mem 0 2).and ((IsD0.of_mem 1 2).and (isD0_pair_mem.relabel ![0, 1, 3]))).or <|
@@ -798,15 +798,15 @@ theorem isD0_pair_mem_sNextOrder_succ :
         xs 0 = basisOp i a b ∧
         ∀ j : Fin 17, ∀ a' ∈ insert (xs 2) (xs 2), ∀ b' ∈ insert (xs 2) (xs 2),
           xs 1 = basisOp j a' b' →
-          i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ xs 3 ∪ prod (xs 2) {xs 2}) ∨
-            (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ xs 3 ∪ prod (xs 2) {xs 2})) :=
+          i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ xs 3 ∪ prod (xs 2) {xs 2}) ∨
+            (i.val = j.val ∧ a = a' ∧ pair b b' ∈ xs 3 ∪ prod (xs 2) {xs 2})) :=
     IsD0.finEx fun i ↦ IsD0.bdEx_insert_self 2 <| IsD0.bdEx_insert_self 3 <|
       ((isD0_eq_basisOp i).relabel ![2, 1, 0]).and <|
       IsD0.finAll fun j ↦ IsD0.bdAll_insert_self 4 <| IsD0.bdAll_insert_self 5 <|
         ((isD0_eq_basisOp j).relabel ![5, 1, 0]).imp <|
-          (IsD0.constProp (i.1 < j.1)).or <|
-          ((IsD0.constProp (i.1 = j.1)).and (hru.relabel ![3, 1, 6, 7])).or <|
-          ((IsD0.constProp (i.1 = j.1)).and ((IsD0.of_eq 3 1).and
+          (IsD0.constProp (i.val < j.val)).or <|
+          ((IsD0.constProp (i.val = j.val)).and (hru.relabel ![3, 1, 6, 7])).or <|
+          ((IsD0.constProp (i.val = j.val)).and ((IsD0.of_eq 3 1).and
             (hru.relabel ![2, 0, 6, 7])))
   have h1 : IsD0 4 (fun xs ↦ xs 0 ∈ basisStep (insert (xs 2) (xs 2)) ∧
       xs 1 ∈ basisStep (insert (xs 2) (xs 2)) ∧
@@ -818,8 +818,8 @@ theorem isD0_pair_mem_sNextOrder_succ :
            xs 0 = basisOp i a b ∧
            ∀ j : Fin 17, ∀ a' ∈ insert (xs 2) (xs 2), ∀ b' ∈ insert (xs 2) (xs 2),
              xs 1 = basisOp j a' b' →
-             i.1 < j.1 ∨ (i.1 = j.1 ∧ pair a a' ∈ xs 3 ∪ prod (xs 2) {xs 2}) ∨
-               (i.1 = j.1 ∧ a = a' ∧ pair b b' ∈ xs 3 ∪ prod (xs 2) {xs 2})))) :=
+             i.val < j.val ∨ (i.val = j.val ∧ pair a a' ∈ xs 3 ∪ prod (xs 2) {xs 2}) ∨
+               (i.val = j.val ∧ a = a' ∧ pair b b' ∈ xs 3 ∪ prod (xs 2) {xs 2})))) :=
     (isD0_mem_basisStep_succ.relabel ![0, 2]).and <|
     (isD0_mem_basisStep_succ.relabel ![1, 2]).and <|
     (((hmemU.relabel ![0, 2]).and ((hmemU.relabel ![1, 2]).and hru)).or <|

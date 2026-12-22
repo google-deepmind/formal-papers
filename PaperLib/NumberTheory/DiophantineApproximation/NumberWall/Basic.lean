@@ -52,6 +52,8 @@ directly on `Matrix.det_interiorCore_mul_det` (Desnanot–Jacobi condensation) a
   Linear Algebra and its Applications (2005), DOI: `10.1016/j.laa.2005.06.042`.
 * W. B. Gragg, *The Padé Table and Its Relation to Certain Algorithms of Numerical Analysis*,
   SIAM Review (1972), DOI: `10.1137/1014001`.
+* Samuel Garrett, Steven Robertson, *Counterexamples to the $p(t)$-adic Littlewood Conjecture
+  Over Small Finite Fields*, arXiv:2405.14454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -28,12 +28,18 @@ ultra-log-concavity equivalence, and matroid basis-generating polynomials.
   `QuadraticForm.hasLorentzianBound_iff_exists_submodule`,
   `QuadraticForm.sigPos_eq_one_of_pos_of_nonpos_orthogonal`,
   `Matrix.hasLorentzianSignature_fin2_iff`.
-- `MvPolynomial.sum_X_mul_pderiv_eq`, `MvPolynomial.sum_X_mul_X_mul_pderiv_pderiv_eq`,
+- `MvPolynomial.sum_X_mul_X_mul_pderiv_pderiv_eq`,
+  `MvPolynomial.coeff_bivarHomogenize_pair`, `MvPolynomial.mem_support_bivarHomogenize_iff`,
   `MvPolynomial.hasLorentzianQuadDerivs_bivarHomogenize_iff`.
 - `Matroid.basisGenPoly_isHomogeneous`, `Matroid.pderiv_basisGenPoly_of_isNonloop`,
   `Matroid.eval₂_zero_basisGenPoly_of_not_isColoop`,
   `Matroid.sigPos_scalarHessian_basisGenPoly_eq_one`,
   `Matroid.hasLorentzianSignature_scalarHessian_basisGenPoly`.
+
+## References
+
+* Hamilton Sawczuk, Edinah Gnang, *Two Proofs of the Hamiltonian Cycle Identity*,
+  arXiv:2510.02473 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -306,7 +312,7 @@ lemma pderivSubmonoid_mul_comm {I R : Type*} [CommSemiring R]
 /-- Commutative monoid instance on `pderivSubmonoid` induced by `pderiv_comm`. -/
 noncomputable instance instCommMonoidPderivSubmonoid (I R : Type*) [CommSemiring R] :
     CommMonoid (pderivSubmonoid I R) where
-  mul_comm a b := Subtype.ext (pderivSubmonoid_mul_comm a.2 b.2)
+  mul_comm a b := Subtype.ext (pderivSubmonoid_mul_comm a.property b.property)
 
 section IterPDeriv
 variable {I R : Type*} [CommSemiring R]
@@ -318,12 +324,12 @@ lemma pderiv_mem_pderivSubmonoid (i : I) :
 associated to a finitely supported multi-index $\alpha : I \to_0 \mathbb{N}$. -/
 noncomputable def iterPDeriv (α : I →₀ ℕ) : MvPolynomial I R →ₗ[R] MvPolynomial I R :=
   ((α.prod fun i k ↦ (⟨(pderiv i).toLinearMap, pderiv_mem_pderivSubmonoid i⟩ :
-    pderivSubmonoid I R) ^ k) : pderivSubmonoid I R).1
+    pderivSubmonoid I R) ^ k) : pderivSubmonoid I R).val
 
 /-- Definitional unfolding of `MvPolynomial.iterPDeriv`. -/
 lemma iterPDeriv_def (α : I →₀ ℕ) : iterPDeriv (R := R) α =
     ((α.prod fun i k ↦ (⟨(pderiv i).toLinearMap, pderiv_mem_pderivSubmonoid i⟩ :
-      pderivSubmonoid I R) ^ k) : pderivSubmonoid I R).1 := rfl
+      pderivSubmonoid I R) ^ k) : pderivSubmonoid I R).val := rfl
 
 /-- The zero multi-index acts as the identity map. -/
 @[simp, grind =]
@@ -376,7 +382,7 @@ theorem iterPDeriv_monomial (α m : I →₀ ℕ) (a : R) :
       · exact absurd (Finsupp.single_eq_of_ne hxi (b := k)) (Finsupp.mem_support_iff.mp hx)
   rw [hpow, Finsupp.prod_add_index_of_disjoint hdisj, Finsupp.prod_single_index (by simp),
     show m - β - Finsupp.single i k = m - (Finsupp.single i k + β) by
-      ext j; simp only [Finsupp.tsub_apply, Finsupp.add_apply]; omega,
+      ext j; simp only [Finsupp.tsub_apply, add_apply]; omega,
     show (m - β) i = m i by simp [Finsupp.notMem_support_iff.mp hi]]
   congr 1; ring
 
@@ -438,24 +444,6 @@ theorem scalarHessian_isSymm {I R : Type*} [CommSemiring R] (f : MvPolynomial I 
     (scalarHessian f).IsSymm :=
   Matrix.IsSymm.ext fun i j ↦ congrArg constantCoeff (pderiv_comm j i f)
 
-/-- **Euler's First Homogeneous Differential Identity**: for a degree-$d$ homogeneous polynomial
-$f \in R[x_i : i \in I]$ over a finite index set $I$,
-$\sum_{i \in I} x_i \partial_{x_i} f = d f$. -/
-theorem sum_X_mul_pderiv_eq {I R : Type*} [CommSemiring R] [Fintype I] {d : ℕ}
-    {f : MvPolynomial I R} (hf : f.IsHomogeneous d) :
-    ∑ i : I, X i * pderiv i f = d • f := by
-  classical
-  conv_rhs => rw [f.as_sum]
-  rw [Finset.smul_sum]
-  simp_rw [show ∀ i : I, X i * pderiv i f =
-      ∑ m ∈ f.support, X i * pderiv i (monomial m (f.coeff m)) from fun i ↦ by
-    conv_lhs => rw [f.as_sum]
-    rw [map_sum, Finset.mul_sum]]
-  rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun m hm ↦ ?_
-  simp_rw [X_mul_pderiv_monomial, ← Finset.sum_smul]
-  rw [← Finset.sum_subset (Finset.subset_univ m.support) fun _ _ hi ↦
-    Finsupp.notMem_support_iff.mp hi, (hf.degree_eq_sum_deg_support hm).symm]
-
 /-- **Euler's Second Homogeneous Differential Identity**: for a degree-$d$ homogeneous polynomial
 $f \in R[x_i : i \in I]$ over a finite index set $I$,
 $\sum_{i, j \in I} x_i x_j \partial_{x_i} \partial_{x_j} f = d(d - 1) f$. -/
@@ -470,10 +458,10 @@ theorem sum_X_mul_X_mul_pderiv_pderiv_eq {I R : Type*} [CommSemiring R] [Fintype
     simp [hf0]
   · have step : ∀ j : I, ∑ i : I, X i * X j * pderiv i (pderiv j f) =
         X j * ((d - 1) • pderiv j f) := fun j ↦ by
-      rw [← sum_X_mul_pderiv_eq (hf.pderiv (i := j)), Finset.mul_sum]
+      rw [← (hf.pderiv (i := j)).sum_X_mul_pderiv, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     rw [Finset.sum_comm]
-    simp_rw [step, mul_smul_comm, ← Finset.smul_sum, sum_X_mul_pderiv_eq hf, smul_smul,
+    simp_rw [step, mul_smul_comm, ← Finset.smul_sum, hf.sum_X_mul_pderiv, smul_smul,
       mul_comm (d - 1) d]
 
 /-- For a degree-$2$ homogeneous polynomial $f$, the quadratic form of its scalar Hessian satisfies
@@ -493,7 +481,7 @@ theorem scalarHessian_toQuadraticForm'_eq_two_mul_eval {I R : Type*} [CommRing R
         rw [Finsupp.degree_eq_sum]
         exact (Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _)
           ⟨k, Finset.mem_univ k, Nat.pos_of_ne_zero hk⟩).ne'
-      rw [ite_eq_right_iff.mpr fun h ↦ absurd h.symm hm, hh.coeff_eq_zero hdeg]
+      rw [ite_eq_right hm, hh.coeff_eq_zero hdeg]
   simp only [Nat.add_one_sub_one, mul_one, two_smul, map_add] at heuler
   rw [Matrix.toQuadraticForm'_apply, dotProduct, two_mul, ← heuler]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -551,8 +539,42 @@ theorem bivarHomogenize_isHomogeneous {R : Type*} [CommSemiring R] (d : ℕ)
   rw [bivarHomogenize_def, ← mem_homogeneousSubmodule]
   refine Submodule.sum_mem _ fun k _ ↦ (mem_homogeneousSubmodule d _).mpr ?_
   rw [bivarTerm_eq_monomial]; refine isHomogeneous_monomial _ ?_
-  have hk : (k : ℕ) ≤ d := Nat.lt_succ_iff.mp k.2
+  have hk : (k : ℕ) ≤ d := Nat.lt_succ_iff.mp k.isLt
   rw [map_add, Finsupp.degree_single, Finsupp.degree_single]; omega
+
+/-- Coefficient extraction for `MvPolynomial.bivarHomogenize`: the coefficient of
+$x_0^k x_1^{d - k}$ equals $b_k$. -/
+theorem coeff_bivarHomogenize_pair {R : Type*} [CommSemiring R] (d : ℕ) (b : Fin (d + 1) → R)
+    (k : Fin (d + 1)) :
+    (bivarHomogenize d b).coeff
+        (Finsupp.single 0 (k : ℕ) + Finsupp.single 1 (d - (k : ℕ))) = b k := by
+  rw [bivarHomogenize_def, coeff_sum]
+  simp_rw [bivarTerm_eq_monomial, coeff_monomial]
+  rw [Finset.sum_eq_single k]
+  · simp
+  · intro r _ hne
+    refine ite_eq_right_iff.mpr fun heq ↦ absurd (Fin.ext ?_) hne
+    have h0 := Finsupp.ext_iff.mp heq 0
+    simpa using h0.symm
+  · intro hnot
+    exact absurd (Finset.mem_univ k) hnot
+
+/-- Support characterization for `MvPolynomial.bivarHomogenize`. -/
+theorem mem_support_bivarHomogenize_iff {R : Type*} [CommSemiring R] {d : ℕ}
+    {b : Fin (d + 1) → R} {m : Fin 2 →₀ ℕ} :
+    m ∈ (bivarHomogenize d b).support ↔
+      ∃ k : Fin (d + 1), b k ≠ 0 ∧
+        m = Finsupp.single 0 (k : ℕ) + Finsupp.single 1 (d - (k : ℕ)) := by
+  rw [mem_support_iff]
+  refine ⟨fun hm ↦ ?_, ?_⟩
+  · rw [bivarHomogenize_def, coeff_sum] at hm
+    obtain ⟨k, _, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
+    rw [bivarTerm_eq_monomial, coeff_monomial] at hne
+    split_ifs at hne with heq
+    · exact ⟨k, hne, heq⟩
+    · exact False.elim (hne rfl)
+  · rintro ⟨k, hbk, rfl⟩
+    rwa [coeff_bivarHomogenize_pair]
 
 private lemma coeff_bivarHomogenize_nonneg {R : Type*} [CommSemiring R] [PartialOrder R]
     [IsOrderedRing R] {d : ℕ} {b : Fin (d + 1) → R} (hb : ∀ i, 0 ≤ b i) (m : Fin 2 →₀ ℕ) :
@@ -745,7 +767,7 @@ private lemma sum_single_apply_le_one (s : Finset I) (i : I) :
     (∑ e ∈ s, Finsupp.single e (1 : ℕ)) i ≤ 1 := by
   classical
   have hsum : (∑ e ∈ s, Finsupp.single e (1 : ℕ)) i = ∑ e ∈ s, Finsupp.single e (1 : ℕ) i :=
-    map_sum (Finsupp.lapply i : (I →₀ ℕ) →ₗ[ℕ] ℕ) _ s
+    map_sum (FunLike.evalLinearMap ℕ (I →₀ ℕ) i) _ s
   rw [hsum]
   by_cases hi : i ∈ s
   · rw [Finset.sum_eq_single i (fun b _ hbi ↦ Finsupp.single_eq_of_ne hbi.symm)
@@ -759,10 +781,10 @@ theorem basisGenPoly_isHomogeneous (M : Matroid I) [M.Finite] :
   have := finite_subtype_isBase M; let _ := Fintype.ofFinite {B : Set I // M.IsBase B}
   rw [basisGenPoly_def, finsum_eq_sum_of_fintype, ← mem_homogeneousSubmodule]
   refine Submodule.sum_mem _ fun B _ ↦ (mem_homogeneousSubmodule M.rank _).mpr ?_
-  rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite,
-    show M.rank = B.2.finite.toFinset.card by
-      rw [← ncard_eq_toFinset_card B.1 B.2.finite, B.2.ncard_eq_rank]]
-  induction B.2.finite.toFinset using Finset.cons_induction with
+  rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite,
+    show M.rank = B.property.finite.toFinset.card by
+      rw [← ncard_eq_toFinset_card B.val B.property.finite, B.property.ncard_eq_rank]]
+  induction B.property.finite.toFinset using Finset.cons_induction with
   | empty => simp [isHomogeneous_one]
   | cons a s _ ih =>
     rw [Finset.prod_cons, Finset.card_cons, add_comm]; exact (isHomogeneous_X R a).mul ih
@@ -775,7 +797,8 @@ theorem coeff_basisGenPoly_le_one (M : Matroid I) [M.Finite] {m : I →₀ ℕ}
   have := finite_subtype_isBase M; let _ := Fintype.ofFinite {B : Set I // M.IsBase B}
   rw [mem_support_iff, basisGenPoly_def, finsum_eq_sum_of_fintype, coeff_sum] at hm
   obtain ⟨B, _, hB_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
-  rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite, prod_X_eq_monomial, coeff_monomial] at hB_ne
+  rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite, prod_X_eq_monomial, coeff_monomial]
+      at hB_ne
   split_ifs at hB_ne with heq <;> [exact heq ▸ sum_single_apply_le_one _ i; exact absurd rfl hB_ne]
 
 /-- Evaluating the basis-generating polynomial $g_M$ at the all-ones vector gives the number of
@@ -787,12 +810,14 @@ theorem eval_one_basisGenPoly (M : Matroid I) [M.Finite] :
   rw [basisGenPoly_def, finsum_eq_sum_of_fintype, map_sum]
   simp_rw [show ∀ B : {B : Set I // M.IsBase B},
       eval (1 : I → R) (∏ᶠ e ∈ (B : Set I), (X e : MvPolynomial I R)) = 1 from fun B ↦ by
-        rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite, map_prod]; simp,
+        rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite, map_prod]; simp,
     Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
     ncard_eq_toFinset_card _ hs, ← Fintype.card_coe hs.toFinset]
   exact congrArg Nat.cast <| Fintype.card_of_bijective
-    (f := fun B : {B : Set I // M.IsBase B} ↦ (⟨B.1, hs.mem_toFinset.mpr B.2⟩ : hs.toFinset))
-    ⟨fun _ _ h ↦ Subtype.ext (by simpa using h), fun y ↦ ⟨⟨y.1, hs.mem_toFinset.mp y.2⟩, rfl⟩⟩
+    (f := fun B : {B : Set I // M.IsBase B} ↦
+        (⟨B.val, hs.mem_toFinset.mpr B.property⟩ : hs.toFinset))
+    ⟨fun _ _ h ↦ Subtype.ext
+        (by simpa using h), fun y ↦ ⟨⟨y.val, hs.mem_toFinset.mp y.property⟩, rfl⟩⟩
 
 private lemma pderiv_finset_prod_X [DecidableEq I] (s : Finset I) (e : I) :
     pderiv e (∏ x ∈ s, (X x : MvPolynomial I R)) =
@@ -821,9 +846,10 @@ theorem pderiv_basisGenPoly_of_isLoop {M : Matroid I} [M.Finite] {e : I} (he : M
   have := finite_subtype_isBase M; let _ := Fintype.ofFinite {B : Set I // M.IsBase B}
   rw [basisGenPoly_def, finsum_eq_sum_of_fintype, map_sum]
   refine Finset.sum_eq_zero fun B _ ↦ ?_
-  rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite, pderiv_finset_prod_X, ite_eq_right_iff]
+  rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite, pderiv_finset_prod_X,
+      ite_eq_right_iff]
   exact fun heB ↦ absurd
-    (B.2.indep.subset (singleton_subset_iff.mpr (B.2.finite.mem_toFinset.mp heB)))
+    (B.property.indep.subset (singleton_subset_iff.mpr (B.property.finite.mem_toFinset.mp heB)))
     (indep_singleton.not.mpr he.not_isNonloop)
 
 /-- **Contraction Formula for Basis-Generating Polynomials**: for every nonloop $e$ of a finite
@@ -839,26 +865,27 @@ theorem pderiv_basisGenPoly_of_isNonloop {M : Matroid I} [M.Finite] {e : I}
     map_sum]
   simp_rw [show ∀ B : {B : Set I // M.IsBase B},
       pderiv e (∏ᶠ x ∈ (B : Set I), (X x : MvPolynomial I R)) =
-        if e ∈ B.1 then ∏ x ∈ B.2.finite.toFinset.erase e, (X x : MvPolynomial I R) else 0
+        if e ∈ B.val then ∏ x ∈ B.property.finite.toFinset.erase e, (X x : MvPolynomial I R) else 0
     from fun B ↦ by
-      rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite, pderiv_finset_prod_X]
-      simp only [B.2.finite.mem_toFinset], ← Finset.sum_filter]
+      rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite, pderiv_finset_prod_X]
+      simp only [B.property.finite.mem_toFinset], ← Finset.sum_filter]
   symm
   refine Finset.sum_nbij
-    (fun B' ↦ ⟨B'.1 ∪ {e}, (he.indep.contract_isBase_iff.mp B'.2).1⟩)
+    (fun B' ↦ ⟨B'.val ∪ {e}, (he.indep.contract_isBase_iff.mp B'.property).1⟩)
     (fun B' _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Or.inr rfl⟩)
     (fun B₁ _ B₂ _ hEq ↦ Subtype.ext <| by
-      have hd1 := (he.indep.contract_isBase_iff.mp B₁.2).2
-      have hd2 := (he.indep.contract_isBase_iff.mp B₂.2).2
+      have hd1 := (he.indep.contract_isBase_iff.mp B₁.property).2
+      have hd2 := (he.indep.contract_isBase_iff.mp B₂.property).2
       simpa [hd1.sdiff_eq_left, hd2.sdiff_eq_left] using
-        congrArg (fun S : {B : Set I // M.IsBase B} ↦ S.1 \ {e}) hEq)
-    (fun B hB ↦ ⟨⟨B.1 \ {e}, he.indep.contract_isBase_iff.mpr
+        congrArg (fun S : {B : Set I // M.IsBase B} ↦ S.val \ {e}) hEq)
+    (fun B hB ↦ ⟨⟨B.val \ {e}, he.indep.contract_isBase_iff.mpr
       ⟨by simpa [sdiff_union_of_subset (singleton_subset_iff.mpr (Finset.mem_filter.mp hB).2)]
-          using B.2, disjoint_sdiff_left⟩⟩, Finset.mem_univ _,
+          using B.property, disjoint_sdiff_left⟩⟩, Finset.mem_univ _,
       Subtype.ext (sdiff_union_of_subset (singleton_subset_iff.mpr (Finset.mem_filter.mp hB).2))⟩)
     (fun B' _ ↦ ?_)
-  rw [finprod_mem_eq_finite_toFinset_prod _ B'.2.finite]; congr 1; ext x
-  have he_not : e ∉ B'.1 := disjoint_singleton_right.mp (he.indep.contract_isBase_iff.mp B'.2).2
+  rw [finprod_mem_eq_finite_toFinset_prod _ B'.property.finite]; congr 1; ext x
+  have he_not : e ∉ B'.val :=
+      disjoint_singleton_right.mp (he.indep.contract_isBase_iff.mp B'.property).2
   simp only [Finite.mem_toFinset, Finset.mem_erase, mem_union, mem_singleton_iff]
   exact ⟨fun hx ↦ ⟨fun h ↦ he_not (h ▸ hx), Or.inl hx⟩, fun ⟨hne, hx⟩ ↦ hx.resolve_right hne⟩
 
@@ -889,23 +916,24 @@ theorem eval₂_zero_basisGenPoly_of_not_isColoop {M : Matroid I} [M.Finite] [De
   have hterm : ∀ B : {B : Set I // M.IsBase B},
       eval₂ C (fun i ↦ if i = e then (0 : MvPolynomial I R) else X i)
         (∏ᶠ x ∈ (B : Set I), (X x : MvPolynomial I R)) =
-        if e ∉ B.1 then ∏ x ∈ B.2.finite.toFinset, (X x : MvPolynomial I R) else 0 := fun B ↦ by
-    rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite, eval₂_prod]
-    by_cases heB : e ∈ B.1
+        if e ∉ B.val then ∏ x ∈ B.property.finite.toFinset, (X x : MvPolynomial I R) else 0 :=
+            fun B ↦ by
+    rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite, eval₂_prod]
+    by_cases heB : e ∈ B.val
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd heB h]
-      exact Finset.prod_eq_zero (B.2.finite.mem_toFinset.mpr heB) (by simp)
+      exact Finset.prod_eq_zero (B.property.finite.mem_toFinset.mpr heB) (by simp)
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd heB h]
       exact Finset.prod_congr rfl fun x hx ↦ by
-        simp [show x ≠ e from fun h ↦ heB (h ▸ B.2.finite.mem_toFinset.mp hx)]
+        simp [show x ≠ e from fun h ↦ heB (h ▸ B.property.finite.mem_toFinset.mp hx)]
   simp_rw [hterm, ← Finset.sum_filter]; symm
   refine Finset.sum_nbij
-    (fun B' ↦ ⟨B'.1, ((deleteElem_isBase_iff_of_not_isColoop he).mp B'.2).1⟩)
+    (fun B' ↦ ⟨B'.val, ((deleteElem_isBase_iff_of_not_isColoop he).mp B'.property).1⟩)
     (fun B' _ ↦ Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, ((deleteElem_isBase_iff_of_not_isColoop he).mp B'.2).2⟩)
+      ⟨Finset.mem_univ _, ((deleteElem_isBase_iff_of_not_isColoop he).mp B'.property).2⟩)
     (fun _ _ _ _ hEq ↦ Subtype.ext (by simpa using hEq))
-    (fun B hB ↦ ⟨⟨B.1, (deleteElem_isBase_iff_of_not_isColoop he).mpr
-      ⟨B.2, (Finset.mem_filter.mp hB).2⟩⟩, Finset.mem_univ _, rfl⟩)
-    (fun B' _ ↦ by rw [finprod_mem_eq_finite_toFinset_prod _ B'.2.finite])
+    (fun B hB ↦ ⟨⟨B.val, (deleteElem_isBase_iff_of_not_isColoop he).mpr
+      ⟨B.property, (Finset.mem_filter.mp hB).2⟩⟩, Finset.mem_univ _, rfl⟩)
+    (fun B' _ ↦ by rw [finprod_mem_eq_finite_toFinset_prod _ B'.property.finite])
 end BasisGenPoly
 
 section RankTwoHelpers
@@ -962,9 +990,9 @@ private lemma two_mul_eval_basisGenPoly_rank2 {J S : Type*} [CommRing S] [Fintyp
       else ⟨M.exists_isBase.choose, M.exists_isBase.choose_spec⟩
     rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.univ) (g := g) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun B _ ↦ ?_
-    obtain ⟨a, b, hab, hBeq⟩ := ncard_eq_two.mp (B.2.ncard_eq_rank.trans hr)
-    have hB_nl := (rank2_pair_isBase_iff hr hab).mp (hBeq ▸ B.2)
-    have hB_nl' := (rank2_pair_isBase_iff hr hab.symm).mp (Set.pair_comm a b ▸ hBeq ▸ B.2)
+    obtain ⟨a, b, hab, hBeq⟩ := ncard_eq_two.mp (B.property.ncard_eq_rank.trans hr)
+    have hB_nl := (rank2_pair_isBase_iff hr hab).mp (hBeq ▸ B.property)
+    have hB_nl' := (rank2_pair_isBase_iff hr hab.symm).mp (Set.pair_comm a b ▸ hBeq ▸ B.property)
     have hfib : P.filter (fun p ↦ g p = B) = {(a, b), (b, a)} := by
       ext ⟨u, v⟩
       simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
@@ -986,9 +1014,9 @@ private lemma two_mul_eval_basisGenPoly_rank2 {J S : Type*} [CommRing S] [Fintyp
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hB_nl'.2.1⟩⟩, hB_nl'.2.2⟩
           exact ⟨hp, (dite_eq_left_of_eq_true (eq_true hp)).trans
             (Subtype.ext ((Set.pair_comm u v).trans hBeq.symm))⟩
-    have hfinB : B.2.finite.toFinset = {a, b} := by ext u; simp [hBeq]
+    have hfinB : B.property.finite.toFinset = {a, b} := by ext u; simp [hBeq]
     rw [hfib, Finset.sum_pair (fun h ↦ hab (Prod.mk.inj h).1),
-      finprod_mem_eq_finite_toFinset_prod _ B.2.finite, hfinB, Finset.prod_pair hab,
+      finprod_mem_eq_finite_toFinset_prod _ B.property.finite, hfinB, Finset.prod_pair hab,
       map_mul, eval_X, eval_X]; ring
   have hprod_sq : ∀ T : Finset J, (∑ e ∈ T, x e) ^ 2 = ∑ p ∈ T ×ˢ T, x p.1 * x p.2 := fun T ↦ by
     rw [_root_.sq, Finset.sum_mul_sum, Finset.sum_product]
@@ -1041,7 +1069,7 @@ theorem sigPos_scalarHessian_basisGenPoly_eq_one [DecidableEq I] {M : Matroid I}
       finsum_eq_sum_of_fintype, map_sum]
     refine mul_pos two_pos <| Finset.sum_pos'
       (fun C _ ↦ by
-        rw [finprod_mem_eq_finite_toFinset_prod _ C.2.finite, map_prod]
+        rw [finprod_mem_eq_finite_toFinset_prod _ C.property.finite, map_prod]
         exact Finset.prod_nonneg fun e _ ↦ by simpa using hv_nonneg e)
       ⟨⟨{e₁, e₂}, hB⟩, Finset.mem_univ _, ?_⟩
     have hfinB : ({e₁, e₂} : Set I).Finite := Set.toFinite _

@@ -15,7 +15,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
-import TauCeti.FieldTheory.Galois.SquareRoot
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.FieldTheory.Galois.SquareRoot.Character
+import TauCeti.FieldTheory.Galois.SquareRoot.Decomposition
+import TauCeti.FieldTheory.Galois.SquareRoot.Involution
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.Smooth.Hypersurface
 
@@ -45,6 +48,11 @@ over algebraic number fields (`@[megatheorem_corollary]`).
   `AlgebraicGeometry.finite_affineHyperellipticPoints_X_pow_six_add_one_of_finite`,
   `AlgebraicGeometry.infinite_affineHyperellipticPoints_X_rat`,
   `AlgebraicGeometry.infinite_affineHyperellipticPoints_X_pow_six_rat`
+
+## References
+
+* John Cullinan, *On the Irreducibility of the Krawtchouck Polynomials*, arXiv:2212.07539 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -327,7 +335,7 @@ private noncomputable def hyperellipticChartEquiv {K F : Type u} [Field K] [Fiel
       rw [TauCeti.mem_holomorphyRing_iff]; intro P huP
       have hu_smul : u ∈ (σ.symm • P).integers := by
         rw [TauCeti.Place.mem_integers_smul_iff]; simpa [u, ι] using huP
-      have hz_smul := (TauCeti.mem_holomorphyRing_iff.mp z.2) (σ.symm • P) hu_smul
+      have hz_smul := (TauCeti.mem_holomorphyRing_iff.mp z.property) (σ.symm • P) hu_smul
       rwa [TauCeti.Place.mem_integers_smul_iff, AlgEquiv.symm_symm] at hz_smul
     have hσz_eq : σ (z : F) = ι a - ι b * w := by
       rw [hab, map_add, map_mul, AlgEquiv.commutes, AlgEquiv.commutes, hσ, mul_neg, sub_eq_add_neg]
@@ -337,13 +345,13 @@ private noncomputable def hyperellipticChartEquiv {K F : Type u} [Field K] [Fiel
       rwa [map_mul, map_ofNat, map_one] at h
     have haB : ι a ∈ B := by
       have hsum : (z : F) + σ (z : F) = 2 * ι a := by linear_combination hab + hσz_eq
-      have hmem := B.mul_mem h2invB (B.add_mem z.2 hσzB)
+      have hmem := B.mul_mem h2invB (B.add_mem z.property hσzB)
       rwa [hsum, ← mul_assoc, h2F, one_mul] at hmem
     obtain ⟨p, rfl⟩ := TauCeti.Place.forall_ord_adicOfIrreducible_nonneg_iff.mp fun q hq ↦
       ord_adic_nonneg_of_algebraMap_mem_holomorphyRing hF haB hq
     have hbwB : ι b * w ∈ B := by
       have hdiff : (z : F) - σ (z : F) = 2 * (ι b * w) := by linear_combination hab - hσz_eq
-      have hmem := B.mul_mem h2invB (B.sub_mem z.2 hσzB)
+      have hmem := B.mul_mem h2invB (B.sub_mem z.property hσzB)
       rwa [hdiff, ← mul_assoc, h2F, one_mul] at hmem
     have hb2gB : ι (b ^ 2 * ιP g) ∈ B := by
       have hmem := B.pow_mem hbwB 2; rwa [mul_pow, hw, ← map_pow, ← map_mul] at hmem
@@ -598,8 +606,8 @@ theorem geometricallyIntegral_hyperellipticCurve {K : Type u} [Field K]
             (Ideal.span {hyperellipticPlanePoly f})).toRingEquiv.trans <|
             (Ideal.quotientEquivAlg _ _ (MvPolynomial.algebraTensorAlgEquiv K L) (by
               rw [Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton]
-              congr 1; ext1; simp [Algebra.TensorProduct.includeRight_apply,
-                map_hyperellipticPlanePoly, fL])).toRingEquiv.trans eL.toRingEquiv
+              congr 1; ext1; simp [map_hyperellipticPlanePoly, fL])).toRingEquiv.trans
+                  eL.toRingEquiv
     have : IsDomain (B ⊗[K] L) := eTensor.toMulEquiv.isDomain _
     exact (pullbackSpecIso K B L).inv.homeomorph.irreducibleSpace_iff.mp inferInstance
   have : IsDominant ιFin := by
@@ -614,25 +622,25 @@ private noncomputable def hyperellipticPlaneEvalAlgHom {K : Type u} [Field K] {f
     (p : affineHyperellipticPoints f) :
     (MvPolynomial (Fin 2) K ⧸ Ideal.span {hyperellipticPlanePoly f}) →ₐ[K] K :=
   Ideal.Quotient.liftₐ (Ideal.span {hyperellipticPlanePoly f})
-    (MvPolynomial.aeval ![p.1.1, p.1.2]) fun _ hq ↦ by
+    (MvPolynomial.aeval ![p.val.1, p.val.2]) fun _ hq ↦ by
       obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hq
-      have haeval : MvPolynomial.aeval ![p.1.1, p.1.2]
-          (Polynomial.aeval (MvPolynomial.X 0 : MvPolynomial (Fin 2) K) f) = f.eval p.1.1 := by
-        simpa using algHom_aeval_eq (MvPolynomial.aeval ![p.1.1, p.1.2]) (MvPolynomial.X 0) f
-      have hx1 : MvPolynomial.aeval ![p.1.1, p.1.2]
-          (MvPolynomial.X 1 : MvPolynomial (Fin 2) K) = p.1.2 := by simp
-      have hH : MvPolynomial.aeval ![p.1.1, p.1.2] (hyperellipticPlanePoly f) = 0 := by
-        rw [hyperellipticPlanePoly, map_sub, map_pow, hx1, haeval, p.2, sub_self]
+      have haeval : MvPolynomial.aeval ![p.val.1, p.val.2]
+          (Polynomial.aeval (MvPolynomial.X 0 : MvPolynomial (Fin 2) K) f) = f.eval p.val.1 := by
+        simpa using algHom_aeval_eq (MvPolynomial.aeval ![p.val.1, p.val.2]) (MvPolynomial.X 0) f
+      have hx1 : MvPolynomial.aeval ![p.val.1, p.val.2]
+          (MvPolynomial.X 1 : MvPolynomial (Fin 2) K) = p.val.2 := by simp
+      have hH : MvPolynomial.aeval ![p.val.1, p.val.2] (hyperellipticPlanePoly f) = 0 := by
+        rw [hyperellipticPlanePoly, map_sub, map_pow, hx1, haeval, p.property, sub_self]
       rw [map_mul, hH, zero_mul]
 
 private theorem hyperellipticPlaneEvalAlgHom_X_zero {K : Type u} [Field K] {f : Polynomial K}
     (p : affineHyperellipticPoints f) :
-    hyperellipticPlaneEvalAlgHom p (Ideal.Quotient.mk _ (MvPolynomial.X 0)) = p.1.1 := by
+    hyperellipticPlaneEvalAlgHom p (Ideal.Quotient.mk _ (MvPolynomial.X 0)) = p.val.1 := by
   simp [hyperellipticPlaneEvalAlgHom]
 
 private theorem hyperellipticPlaneEvalAlgHom_X_one {K : Type u} [Field K] {f : Polynomial K}
     (p : affineHyperellipticPoints f) :
-    hyperellipticPlaneEvalAlgHom p (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = p.1.2 := by
+    hyperellipticPlaneEvalAlgHom p (Ideal.Quotient.mk _ (MvPolynomial.X 1)) = p.val.2 := by
   simp [hyperellipticPlaneEvalAlgHom]
 
 /-- `K`-rational point on `hyperellipticCurve` attached to `p : affineHyperellipticPoints f`. -/

@@ -223,7 +223,7 @@ theorem degreeOf_oneStepPolarize_some_some_le (d : ℕ) (P : MvPolynomial (Optio
     have hm' : m + Finsupp.single none 1 ∈ P.support := by
       rw [mem_support_iff]; intro h0; simp [h0] at hm
     have hle := monomial_le_degreeOf (some i) hm'
-    rwa [Finsupp.add_apply, Finsupp.single_eq_of_ne (Option.some_ne_none i), add_zero] at hle
+    rwa [add_apply, Finsupp.single_eq_of_ne (Option.some_ne_none i), add_zero] at hle
   refine (degreeOf_add_le _ _ _).trans (max_le (hren P) ?_)
   refine (degreeOf_mul_le _ _ _).trans ?_
   have hlin : (C ((d : ℂ)⁻¹) * (X none - X (some none)) :
@@ -488,7 +488,7 @@ private lemma inrIndicator_inl (d : ℕ) (S : Finset (Fin d)) (i : ι) :
   unfold inrIndicator
   induction S using Finset.induction_on with
   | empty => rfl
-  | insert j S hj ih => rw [Finset.sum_insert hj, Finsupp.add_apply, ih]; simp
+  | insert j S hj ih => rw [Finset.sum_insert hj, add_apply, ih]; simp
 
 private lemma inrIndicator_inr (d : ℕ) (S : Finset (Fin d)) (j : Fin d) :
     inrIndicator ι d S (Sum.inr j) = if j ∈ S then 1 else 0 := by
@@ -497,7 +497,7 @@ private lemma inrIndicator_inr (d : ℕ) (S : Finset (Fin d)) (j : Fin d) :
   induction S using Finset.induction_on with
   | empty => simp
   | insert k S hk ih =>
-    rw [Finset.sum_insert hk, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert hk, add_apply, ih]
     by_cases hjk : j = k
     · subst hjk; simp [hk]
     · have hne : (Sum.inr k : ι ⊕ Fin d) ≠ Sum.inr j := fun h ↦ hjk (Sum.inr.inj h).symm
@@ -569,7 +569,7 @@ private lemma coeff_symmPolarize_aux {K : Type*} [Field K] (d : ℕ) (P : MvPoly
     rw [C_apply, rename_monomial, prod_X_inr_eq_monomial, monomial_mul_monomial,
       monomial_mul_monomial]
     simp
-  simp_rw [Finset.mul_sum, hterm, coeff_sum, coeff_monomial]
+  simp_rw [Finset.mul_sum, hterm, coeff_sum, coeff_monomial, eq_comm (a := m)]
   have hnr_inr : ∀ j : Fin d, (Sum.inr j : ι ⊕ Fin d) ∉ Set.range Sum.inl := by
     rintro j ⟨i, hi⟩; exact Sum.inl_ne_inr hi
   split_ifs with hle
@@ -592,25 +592,25 @@ private lemma coeff_symmPolarize_aux {K : Type*} [Field K] (d : ℕ) (P : MvPoly
           have h0 : ((s.comapDomain Option.some
               (Option.some_injective ι).injOn).mapDomain Sum.inl) (Sum.inr j) = 0 :=
             Finsupp.mapDomain_of_notMem_range _ _ (hnr_inr j)
-          rw [Finsupp.add_apply, h0, zero_add, inrIndicator_inr] at hj
+          rw [add_apply, h0, zero_add, inrIndicator_inr] at hj
           simp only [S₀, Finset.mem_filter, Finset.mem_univ, true_and, ← hj]
           split_ifs with h <;> simp [h]
         refine ⟨?_, hS_eq⟩
         ext (_ | i)
         · rw [← (Finset.mem_powersetCard.mp hS).2, hS_eq, hcard, hs₀_none]
         · have hi := congrArg (fun f : (ι ⊕ Fin d) →₀ ℕ ↦ f (Sum.inl i)) heq
-          rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
+          rw [add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
             Finsupp.comapDomain_apply, inrIndicator_inl, add_zero] at hi
           rw [hi, ← mapDomain_collapse_some d m i]
       · rw [hs_eq, hS_eq]
         ext (i | j)
-        · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
+        · rw [add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
             Finsupp.comapDomain_apply, inrIndicator_inl, add_zero]
           exact mapDomain_collapse_some d m i
         · have h0 : ((s₀.comapDomain Option.some
               (Option.some_injective ι).injOn).mapDomain Sum.inl) (Sum.inr j) = 0 :=
             Finsupp.mapDomain_of_notMem_range _ _ (hnr_inr j)
-          rw [Finsupp.add_apply, h0, zero_add, inrIndicator_inr]
+          rw [add_apply, h0, zero_add, inrIndicator_inr]
           have hj := hle j
           simp only [S₀, Finset.mem_filter, Finset.mem_univ, true_and]
           split_ifs <;> omega
@@ -641,7 +641,7 @@ private lemma coeff_symmPolarize_aux {K : Type*} [Field K] (d : ℕ) (P : MvPoly
     have h0 : ((s.comapDomain Option.some
         (Option.some_injective ι).injOn).mapDomain Sum.inl) (Sum.inr j₀) = 0 :=
       Finsupp.mapDomain_of_notMem_range _ _ (hnr_inr j₀)
-    rw [Finsupp.add_apply, h0, zero_add, inrIndicator_inr] at hj
+    rw [add_apply, h0, zero_add, inrIndicator_inr] at hj
     split_ifs at hj <;> omega
 
 /-- Exact closed-form coefficient formula for `symmPolarize`. -/
@@ -925,7 +925,7 @@ private lemma rename_symmPolarize_oneStepPolarize (d : ℕ) (P : MvPolynomial (O
         have hmon : X none ^ k * rename Option.some Q =
             monomial (m_ι.mapDomain Option.some + Finsupp.single none k) 1 := by
           dsimp [Q]; rw [X_pow_eq_monomial, rename_monomial, monomial_mul_monomial]; simp [add_comm]
-        rw [hmon, coeff_monomial]
+        simp_rw [hmon, coeff_monomial, eq_comm (a := s₀)]
         have heq_s : m_ι.mapDomain Option.some + Finsupp.single none k = s₀ ↔
             k = m (Sum.inr 0) + k' ∧ ∀ i, m_ι i = m (Sum.inl i) := by
           have h0 : (m_ι.mapDomain Option.some) none = 0 :=
@@ -956,7 +956,7 @@ private lemma rename_symmPolarize_oneStepPolarize (d : ℕ) (P : MvPolynomial (O
           rw [C_apply, X_pow_eq_monomial, X_pow_eq_monomial, rename_monomial,
             monomial_mul_monomial, monomial_mul_monomial, monomial_mul_monomial]
           simp [add_comm, add_left_comm, add_assoc]
-        rw [hm1, coeff_monomial]
+        simp_rw [hm1, coeff_monomial, eq_comm (a := q')]
         have hinj2 : Function.Injective φ₂ :=
           (Option.some_injective _).comp (Option.some_injective ι)
         have hnr1 : (none : Option (Option ι)) ∉ Set.range φ₂ := by

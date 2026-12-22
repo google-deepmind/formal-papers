@@ -73,12 +73,12 @@ private def oneReduce_hennebergOneExt_iso {V : Type u} [DecidableEq V] {G : Simp
     ((G.oneReduce w x y).hennebergOneExt ⟨x, hwx.ne'⟩ ⟨y, hwy.ne'⟩ ⟨z, hwz.ne'⟩) ≃g G where
   toFun o := match o with
     | none => w
-    | some u => u.1
+    | some u => u.val
   invFun u := if h : u = w then none else some ⟨u, h⟩
   left_inv o := by
     cases o with
     | none => simp
-    | some u => simp [u.2]
+    | some u => simp [u.property]
   right_inv u := by
     by_cases h : u = w <;> simp [h]
   map_rel_iff' {a b} := by
@@ -90,7 +90,7 @@ private def oneReduce_hennebergOneExt_iso {V : Type u} [DecidableEq V] {G : Simp
         simp only [SimpleGraph.hennebergOneExt_adj_none_some]
         constructor
         · intro h
-          rcases hnbr v.1 h with h1 | h1 | h1
+          rcases hnbr v.val h with h1 | h1 | h1
           · exact Or.inl (Subtype.ext h1)
           · exact Or.inr (Or.inl (Subtype.ext h1))
           · exact Or.inr (Or.inr (Subtype.ext h1))
@@ -101,7 +101,7 @@ private def oneReduce_hennebergOneExt_iso {V : Type u} [DecidableEq V] {G : Simp
         simp only [SimpleGraph.hennebergOneExt_adj_some_none]
         constructor
         · intro h
-          rcases hnbr u.1 h.symm with h1 | h1 | h1
+          rcases hnbr u.val h.symm with h1 | h1 | h1
           · exact Or.inl (Subtype.ext h1)
           · exact Or.inr (Or.inl (Subtype.ext h1))
           · exact Or.inr (Or.inr (Subtype.ext h1))
@@ -214,7 +214,8 @@ private lemma exists_stressMatrix_rank_of_threeConn_isMConnected_aux (m : ℕ) :
       have hpos : 0 < (stressMatrix ω).rank := by
         by_contra h0
         have hr0 : LinearMap.range (stressMatrix ω).mulVecLin = ⊥ :=
-          Submodule.finrank_eq_zero.mp (Nat.eq_zero_of_not_pos h0)
+          Submodule.finrank_eq_zero.mp
+            ((Matrix.finrank_range_mulVecLin _).trans (Nat.eq_zero_of_not_pos h0))
         have hmem : (stressMatrix ω).mulVecLin (Pi.single b 1) ∈ (⊥ : Submodule ℝ (V → ℝ)) :=
           hr0 ▸ LinearMap.mem_range_self _ _
         have hval := congr_fun ((Submodule.mem_bot ℝ).mp hmem) a

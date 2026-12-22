@@ -30,6 +30,11 @@ regime, affine scalar-plus-all-ones determinants, and commuting two-block / Whit
   `Matrix.isDOptimalMatrix_pow_two_iff`, `Matrix.isDOptimalMatrix_of_four_dvd_iff`.
 - `Matrix.twoBlockArray`, `Matrix.det_twoBlockArray_of_comm`, `Matrix.whitemanArray`,
   `Matrix.det_whitemanArray`.
+
+## References
+
+* Dragomir Ž. Djoković, *A few new orders for D-optimal matrices*, arXiv:2210.03931 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ Lean axioms.
   $s_2^\dagger \in (s^*, 1)$ with $f'(s_i^\dagger) = 1$, unique interior fixed point
   $s_c \in (0, 1)$ with $f(s_c) = s_c$, strict bracketing $s_1^\dagger < s_c < s_2^\dagger$,
   super-unit slope $1 < f'(s_c)$, and sign of $f(s) - s$ on $(0, s_c)$ and $(s_c, 1)$.
+
+## References
+
+* A. C. Alvarez, J. Bruining, D. Marchesin, *Nonlinear wave interactions in geochemical
+  modeling*, arXiv:2207.05625 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

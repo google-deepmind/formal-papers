@@ -19,8 +19,9 @@ import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LSeries.Quadratic.Character
 import TauCeti.NumberTheory.LSeries.Quadratic.Pair.Basic
 import TauCeti.NumberTheory.LSeries.Quadratic.Pair.Bounds
-import TauCeti.NumberTheory.LSeries.RiemannZeta
-import TauCeti.NumberTheory.LSeries.ZetaMul
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.Zeta.Mul
 
 /-!
 # Siegel's Theorem and Uniform Zero-Free Regions for Dirichlet `L`-Functions
@@ -504,7 +505,7 @@ private lemma estermann_residue_lower_bound {P : ℂ → ℂ} {a : ℕ → ℂ} 
         norm_num at this ⊢
         linarith
       have h2 : (Real.exp (1 / 4 : ℝ)) ^ 4 = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
       exact le_of_pow_le_pow_left₀ (n := 4) (by norm_num) (by norm_num) (by linarith)
     have h4log_le : 4 * Real.log (8 * B) ≤ (N : ℝ) := by
       dsimp only [N]
@@ -514,7 +515,7 @@ private lemma estermann_residue_lower_bound {P : ℂ → ℂ} {a : ℕ → ℂ} 
       calc
         8 * B = Real.exp (Real.log (8 * B)) := (Real.exp_log (by positivity)).symm
         _ ≤ Real.exp ((N : ℝ) * (1 / 4)) := Real.exp_le_exp.mpr (by linarith)
-        _ = (Real.exp (1 / 4 : ℝ)) ^ N := Real.exp_nat_mul _ N
+        _ = (Real.exp (1 / 4 : ℝ)) ^ N := Real.exp_natCast_mul N _
         _ ≤ (4 / 3 : ℝ) ^ N := pow_le_pow_left₀ (Real.exp_pos _).le h43_exp N
     have hprod : (3 / 4 : ℝ) ^ N * (4 / 3 : ℝ) ^ N = 1 := by rw [← mul_pow]; norm_num
     have hpos43 : 0 < (4 / 3 : ℝ) ^ N := by positivity
@@ -572,7 +573,7 @@ private lemma estermann_residue_lower_bound {P : ℂ → ℂ} {a : ℕ → ℂ} 
       dsimp only [w₁]; linarith
     calc
       w₁ ^ N ≤ (Real.exp δ) ^ N := pow_le_pow_left₀ (by linarith) hw₁_exp N
-      _ = Real.exp ((N : ℝ) * δ) := (Real.exp_nat_mul δ N).symm
+      _ = Real.exp ((N : ℝ) * δ) := (Real.exp_natCast_mul N δ).symm
       _ ≤ Real.exp ((4 * Real.log (8 * B) + 2) * δ) :=
           Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hN_le hδ0.le)
       _ = Real.exp (2 * δ) * Real.exp (4 * δ * Real.log (8 * B)) := by

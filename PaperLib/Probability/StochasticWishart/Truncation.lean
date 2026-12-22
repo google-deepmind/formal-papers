@@ -30,6 +30,11 @@ centered trace statistics and recentered truncated centered trace statistics. Bo
   `ProbabilityTheory.tendsto_prob_abs_centeredWishartTraceStat_sub_recentered_of_le_two`,
   `ProbabilityTheory.tendsto_measure_abs_centeredWishartTraceStat_sub_recentered`:
   in-probability equivalence of centered untruncated and recentered truncated trace statistics.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -44,7 +49,7 @@ private noncomputable def walkShiftedTerm {m n p : ℕ} {Ω 𝔽 : Type*} [Dyson
     (ρ : Fin m ↪ ℕ) (γ : Fin n ↪ ℕ) (w : BipartiteClosedWalk (Fin m) (Fin n) p)
     (S : Finset (Fin (2 * p))) (ω : Ω) : ℝ :=
   dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-    walkStep (decide (k.1 % 2 = 0))
+    walkStep (decide (k.val % 2 = 0))
       (if k ∈ S then truncShift Z P L τ (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2)
        else recenteredTruncArray Z P L τ (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod
 
@@ -81,7 +86,7 @@ private lemma abs_integral_walkTuple_shifted_le
     positivity
   let Z_til := recenteredTruncArray Z P L τ
   let μ := truncShift Z P L τ
-  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.1 % 2 = 0)
+  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.val % 2 = 0)
   let U : Fin q → Finset (Fin (2 * p)) := fun i ↦ (S₀ i)ᶜ
   let E_U := Finset.univ.biUnion fun i ↦ (U i).image (w i).edgeAt
   let m_U : Fin m × Fin n → ℕ := fun ed ↦
@@ -308,56 +313,59 @@ private lemma abs_integral_walkTuple_shifted_le
 private lemma sum_rv_cv_shifted_bound_le {q p m n K : ℕ} {L C C₀ α : ℝ}
     (hL : 1 ≤ L) (hm : (m : ℝ) ≤ C * L) (hn : (n : ℝ) ≤ C * L) (hC₀ : 0 ≤ C₀) :
     ∑ rv : Fin (q * p + 1), ∑ cv : Fin (q * p + 1),
-      ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) *
-        (if 2 * (rv.1 + cv.1) ≤ 2 * q * p + K then
-          C₀ * L ^ (α - ((rv.1 + cv.1 : ℕ) : ℝ)) else 0) ≤
+      ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+        (if 2 * (rv.val + cv.val) ≤ 2 * q * p + K then
+          C₀ * L ^ (α - ((rv.val + cv.val : ℕ) : ℝ)) else 0) ≤
       ((q * p + 1 : ℝ) ^ 2 * ((q * p : ℝ) ^ (2 * q * p) * (max C 1) ^ (2 * q * p) * C₀)) *
         L ^ α := by
   have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one hL
   calc
     ∑ rv : Fin (q * p + 1), ∑ cv : Fin (q * p + 1),
-        ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) *
-          (if 2 * (rv.1 + cv.1) ≤ 2 * q * p + K then
-            C₀ * L ^ (α - ((rv.1 + cv.1 : ℕ) : ℝ)) else 0)
+        ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+          (if 2 * (rv.val + cv.val) ≤ 2 * q * p + K then
+            C₀ * L ^ (α - ((rv.val + cv.val : ℕ) : ℝ)) else 0)
         ≤ ∑ _rv : Fin (q * p + 1), ∑ _cv : Fin (q * p + 1),
             ((q * p : ℝ) ^ (2 * q * p) * (max C 1) ^ (2 * q * p) * C₀ * L ^ α) := by
           refine Finset.sum_le_sum fun rv _ ↦ Finset.sum_le_sum fun cv _ ↦ ?_
           split_ifs
-          · have hm_le : (m : ℝ) ^ rv.1 ≤ (max C 1) ^ (q * p) * L ^ rv.1 := by
+          · have hm_le : (m : ℝ) ^ rv.val ≤ (max C 1) ^ (q * p) * L ^ rv.val := by
               have h1 : (m : ℝ) ≤ max C 1 * L :=
                 hm.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hL_pos.le)
               calc
-                (m : ℝ) ^ rv.1 ≤ (max C 1 * L) ^ rv.1 := pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
-                _ = (max C 1) ^ rv.1 * L ^ rv.1 := mul_pow _ _ _
-                _ ≤ (max C 1) ^ (q * p) * L ^ rv.1 := mul_le_mul_of_nonneg_right
-                      (pow_le_pow_right₀ (le_max_right _ _) (Nat.lt_succ_iff.mp rv.2))
+                (m : ℝ) ^ rv.val ≤ (max C 1 * L) ^ rv.val :=
+                  pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
+                _ = (max C 1) ^ rv.val * L ^ rv.val := mul_pow _ _ _
+                _ ≤ (max C 1) ^ (q * p) * L ^ rv.val := mul_le_mul_of_nonneg_right
+                      (pow_le_pow_right₀ (le_max_right _ _) (Nat.lt_succ_iff.mp rv.isLt))
                       (pow_nonneg hL_pos.le _)
-            have hn_le : (n : ℝ) ^ cv.1 ≤ (max C 1) ^ (q * p) * L ^ cv.1 := by
+            have hn_le : (n : ℝ) ^ cv.val ≤ (max C 1) ^ (q * p) * L ^ cv.val := by
               have h1 : (n : ℝ) ≤ max C 1 * L :=
                 hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hL_pos.le)
               calc
-                (n : ℝ) ^ cv.1 ≤ (max C 1 * L) ^ cv.1 := pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
-                _ = (max C 1) ^ cv.1 * L ^ cv.1 := mul_pow _ _ _
-                _ ≤ (max C 1) ^ (q * p) * L ^ cv.1 := mul_le_mul_of_nonneg_right
-                      (pow_le_pow_right₀ (le_max_right _ _) (Nat.lt_succ_iff.mp cv.2))
+                (n : ℝ) ^ cv.val ≤ (max C 1 * L) ^ cv.val :=
+                  pow_le_pow_left₀ (Nat.cast_nonneg _) h1 _
+                _ = (max C 1) ^ cv.val * L ^ cv.val := mul_pow _ _ _
+                _ ≤ (max C 1) ^ (q * p) * L ^ cv.val := mul_le_mul_of_nonneg_right
+                      (pow_le_pow_right₀ (le_max_right _ _) (Nat.lt_succ_iff.mp cv.isLt))
                       (pow_nonneg hL_pos.le _)
-            have hL_cancel : L ^ rv.1 * L ^ cv.1 * L ^ (α - ((rv.1 + cv.1 : ℕ) : ℝ)) = L ^ α := by
-              rw [← pow_add, ← Real.rpow_natCast L (rv.1 + cv.1), ← Real.rpow_add hL_pos]
+            have hL_cancel :
+                L ^ rv.val * L ^ cv.val * L ^ (α - ((rv.val + cv.val : ℕ) : ℝ)) = L ^ α := by
+              rw [← pow_add, ← Real.rpow_natCast L (rv.val + cv.val), ← Real.rpow_add hL_pos]
               congr 1; ring
-            have hmn : (q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1 ≤
-                (q * p : ℝ) ^ (2 * q * p) * ((max C 1) ^ (q * p) * L ^ rv.1) *
-                  ((max C 1) ^ (q * p) * L ^ cv.1) :=
+            have hmn : (q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val ≤
+                (q * p : ℝ) ^ (2 * q * p) * ((max C 1) ^ (q * p) * L ^ rv.val) *
+                  ((max C 1) ^ (q * p) * L ^ cv.val) :=
               mul_le_mul (mul_le_mul_of_nonneg_left hm_le (by positivity)) hn_le
                 (pow_nonneg (Nat.cast_nonneg _) _) (by positivity)
             calc
-              ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) *
-                  (C₀ * L ^ (α - ((rv.1 + cv.1 : ℕ) : ℝ)))
-                  ≤ ((q * p : ℝ) ^ (2 * q * p) * ((max C 1) ^ (q * p) * L ^ rv.1) *
-                      ((max C 1) ^ (q * p) * L ^ cv.1)) *
-                      (C₀ * L ^ (α - ((rv.1 + cv.1 : ℕ) : ℝ))) :=
+              ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+                  (C₀ * L ^ (α - ((rv.val + cv.val : ℕ) : ℝ)))
+                  ≤ ((q * p : ℝ) ^ (2 * q * p) * ((max C 1) ^ (q * p) * L ^ rv.val) *
+                      ((max C 1) ^ (q * p) * L ^ cv.val)) *
+                      (C₀ * L ^ (α - ((rv.val + cv.val : ℕ) : ℝ))) :=
                     mul_le_mul_of_nonneg_right hmn (mul_nonneg hC₀ (Real.rpow_nonneg hL_pos.le _))
               _ = (q * p : ℝ) ^ (2 * q * p) * ((max C 1) ^ (q * p) * (max C 1) ^ (q * p)) * C₀ *
-                    (L ^ rv.1 * L ^ cv.1 * L ^ (α - ((rv.1 + cv.1 : ℕ) : ℝ))) := by ring
+                    (L ^ rv.val * L ^ cv.val * L ^ (α - ((rv.val + cv.val : ℕ) : ℝ))) := by ring
               _ = (q * p : ℝ) ^ (2 * q * p) * (max C 1) ^ (2 * q * p) * C₀ * L ^ α := by
                     rw [← pow_add, show q * p + q * p = 2 * q * p by ring, hL_cancel]
           · rw [mul_zero]
@@ -404,7 +412,7 @@ private lemma abs_integral_pow_wishartTraceStat_truncArray_sub_recentered_le
   let μ := truncShift Z P L τ
   let Walk := BipartiteClosedWalk (Fin m) (Fin n) p
   let NonemptyS := {S : Finset (Fin (2 * p)) // S.Nonempty}
-  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.1 % 2 = 0)
+  let s : Fin (2 * p) → Bool := fun k ↦ decide (k.val % 2 = 0)
   have hZ_til_ind := hZ_ind.recenteredTruncArray L τ
   have hT_meas : ∀ w S, Measurable (walkShiftedTerm Z P L τ ρ γ w S) := fun w S ↦
     continuous_dysonRe.measurable.comp (measurable_list_ofFn_prod_dyson fun k ↦
@@ -432,7 +440,7 @@ private lemma abs_integral_pow_wishartTraceStat_truncArray_sub_recentered_le
           walkStep (s k) (Z_tr (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod -
         dysonRe (List.ofFn fun k : Fin (2 * p) ↦
           walkStep (s k) (Z_til (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)).prod =
-        ∑ S : NonemptyS, walkShiftedTerm Z P L τ ρ γ w S.1 ω := by
+        ∑ S : NonemptyS, walkShiftedTerm Z P L τ ρ γ w S.val ω := by
     intro w ω
     have hstep : (fun k : Fin (2 * p) ↦
         walkStep (s k) (Z_tr (ρ (w.edgeAt k).1) (γ (w.edgeAt k).2) ω)) =
@@ -456,40 +464,40 @@ private lemma abs_integral_pow_wishartTraceStat_truncArray_sub_recentered_le
     exact Finset.sum_subtype ((Finset.univ : Finset (Finset (Fin (2 * p)))).erase ∅)
       (p := Finset.Nonempty)
       (fun S ↦ by simp only [Finset.mem_erase, Finset.mem_univ, and_true, ne_eq,
-        Finset.nonempty_iff_ne_empty])
+        Finset.ne_empty_iff_nonempty])
       (fun S ↦ walkShiftedTerm Z P L τ ρ γ w S ω)
   have hexpand : ∀ ω,
       (wishartTraceStat L (submatrixArray Z_tr ρ γ ω) p -
         wishartTraceStat L (submatrixArray Z_til ρ γ ω) p) ^ q =
       (L⁻¹ ^ p) ^ q * ∑ S : Fin q → NonemptyS, ∑ w : Fin q → Walk,
-        ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω := by
+        ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω := by
     intro ω
     rw [wishartTraceStat_submatrixArray_eq_walk_sum Z_tr ρ γ L hp,
       wishartTraceStat_submatrixArray_eq_walk_sum Z_til ρ γ L hp,
       ← mul_sub, ← Finset.sum_sub_distrib, mul_pow]
     congr 1
     rw [Finset.sum_congr rfl fun w _ ↦ hdiff_walk w ω]
-    exact prod_sum_walk_pair fun w (S : NonemptyS) ↦ walkShiftedTerm Z P L τ ρ γ w S.1 ω
+    exact prod_sum_walk_pair fun w (S : NonemptyS) ↦ walkShiftedTerm Z P L τ ρ γ w S.val ω
   have hint_prod : ∀ (S : Fin q → NonemptyS) (w : Fin q → Walk),
-      Integrable (fun ω ↦ ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω) P :=
+      Integrable (fun ω ↦ ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω) P :=
     fun S w ↦ by
       refine Integrable.of_bound
         ((Finset.measurable_prod _ fun i _ ↦ hT_meas _ _).aestronglyMeasurable)
         (((2 * L ^ τ) ^ (2 * p)) ^ q) (Filter.Eventually.of_forall fun ω ↦ ?_)
       rw [Real.norm_eq_abs, Finset.abs_prod]
       calc
-        ∏ i : Fin q, |walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω|
+        ∏ i : Fin q, |walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω|
             ≤ ∏ _i : Fin q, (2 * L ^ τ) ^ (2 * p) :=
               Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ hT_bd _ _ ω
         _ = ((2 * L ^ τ) ^ (2 * p)) ^ q := by simp
   have hint_S : ∀ S : Fin q → NonemptyS,
       Integrable (fun ω ↦ ∑ w : Fin q → Walk,
-        ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω) P :=
+        ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω) P :=
     fun S ↦ integrable_finsetSum _ fun w _ ↦ hint_prod S w
   have hmain_split : |∫ ω, (wishartTraceStat L (submatrixArray Z_tr ρ γ ω) p -
         wishartTraceStat L (submatrixArray Z_til ρ γ ω) p) ^ q ∂P| ≤
       (L⁻¹ ^ p) ^ q * ∑ S : Fin q → NonemptyS, ∑ w : Fin q → Walk,
-        |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω ∂P| := by
+        |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω ∂P| := by
     simp_rw [hexpand]
     rw [integral_const_mul, abs_mul,
       abs_of_nonneg (pow_nonneg (pow_nonneg (inv_nonneg.mpr hL_pos.le) _) _),
@@ -500,12 +508,12 @@ private lemma abs_integral_pow_wishartTraceStat_truncArray_sub_recentered_le
     exact Finset.abs_sum_le_sum_abs _ _
   have hS_bound : ∀ S : Fin q → NonemptyS,
       (L⁻¹ ^ p) ^ q * ∑ w : Fin q → Walk,
-          |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω ∂P| ≤
+          |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω ∂P| ≤
         ((q * p + 1 : ℝ) ^ 2 * ((q * p : ℝ) ^ (2 * q * p) * (max C 1) ^ (2 * q * p) *
           (max M 1) ^ (2 * q * p) * (1 + 8 * (2 + M)) ^ (2 * q * p) * 2 ^ (4 * q * p))) *
           L ^ ((q : ℝ) * (1 / 2 - (3 + ε) * τ)) := by
     intro S
-    let S₀ : Fin q → Finset (Fin (2 * p)) := fun i ↦ (S i).1
+    let S₀ : Fin q → Finset (Fin (2 * p)) := fun i ↦ (S i).val
     let K : ℕ := ∑ i : Fin q, (S₀ i).card
     let C₀ : ℝ := (max M 1) ^ (2 * q * p) * (1 + 8 * (2 + M)) ^ (2 * q * p) * 2 ^ (4 * q * p)
     have hC₀_nn : 0 ≤ C₀ := by
@@ -520,17 +528,18 @@ private lemma abs_integral_pow_wishartTraceStat_truncArray_sub_recentered_le
       · exact mul_nonneg hC₀_nn (Real.rpow_nonneg hL_pos.le _)
       · exact le_rfl
     have hw_bound : ∀ w : Fin q → Walk,
-        (L⁻¹ ^ p) ^ q * |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω ∂P| ≤
+        (L⁻¹ ^ p) ^ q * |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω ∂P| ≤
           B (Finset.univ.biUnion fun i ↦ (w i).vertexFinset).card := fun w ↦
-      abs_integral_walkTuple_shifted_le hZ_ind hZ hL ρ γ hp S₀ (fun i ↦ (S i).2) w
+      abs_integral_walkTuple_shifted_le hZ_ind hZ hL ρ γ hp S₀ (fun i ↦ (S i).property) w
     calc
       (L⁻¹ ^ p) ^ q * ∑ w : Fin q → Walk,
-          |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω ∂P|
+          |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω ∂P|
           = ∑ w : Fin q → Walk, (L⁻¹ ^ p) ^ q *
-              |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω ∂P| := by
+              |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω ∂P| := by
             rw [Finset.mul_sum]
       _ ≤ ∑ rv : Fin (q * p + 1), ∑ cv : Fin (q * p + 1),
-            ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.1 * (n : ℝ) ^ cv.1) * B (rv.1 + cv.1) :=
+            ((q * p : ℝ) ^ (2 * q * p) * (m : ℝ) ^ rv.val * (n : ℝ) ^ cv.val) *
+              B (rv.val + cv.val) :=
           sum_walkFamily_le_of_bound _ B hB0 hw_bound
       _ ≤ ((q * p + 1 : ℝ) ^ 2 *
             ((q * p : ℝ) ^ (2 * q * p) * (max C 1) ^ (2 * q * p) * C₀)) *
@@ -556,7 +565,7 @@ private lemma abs_integral_pow_wishartTraceStat_truncArray_sub_recentered_le
           wishartTraceStat L (submatrixArray Z_til ρ γ ω) p) ^ q ∂P|
         ≤ ∑ S : Fin q → NonemptyS,
             (L⁻¹ ^ p) ^ q * ∑ w : Fin q → Walk,
-              |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).1 ω ∂P| := by
+              |∫ ω, ∏ i : Fin q, walkShiftedTerm Z P L τ ρ γ (w i) (S i).val ω ∂P| := by
           rw [Finset.mul_sum] at hmain_split; exact hmain_split
     _ ≤ ∑ _S : Fin q → NonemptyS,
           ((q * p + 1 : ℝ) ^ 2 * ((q * p : ℝ) ^ (2 * q * p) * (max C 1) ^ (2 * q * p) *

@@ -38,6 +38,11 @@ unconditionally under standard Lean axioms.
 * `RiemannZeta.korobov_vinogradov_const_le_of_zero_free`: critical-line sharpness bound showing
   that any valid Korobov–Vinogradov constant `c₀` is strictly bounded above in terms of
   `riemannZetaCriticalLineOrdinate 0`.
+
+## References
+
+* Xiumin Ren, Wei Zhang, *Averages of exponential twists of the von Mangoldt function*,
+  arXiv:2203.12168 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

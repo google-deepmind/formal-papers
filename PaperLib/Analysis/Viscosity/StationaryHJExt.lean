@@ -66,6 +66,12 @@ finite-dimensional Euclidean spaces:
   `Viscosity.not_contDiff_neg_norm_fin1`,
   `Viscosity.not_isStrictGlobalFirstOrderSupersolution_norm_fin1`,
   `Viscosity.not_isStrictGlobalFirstOrderSupersolution_norm_rhs_fin1`.
+
+## References
+
+* Huynh P.N. Le, Thuy T. Le, Loc H. Nguyen, *The Carleman convexification method for
+  Hamilton-Jacobi equations on the whole space*, arXiv:2206.09824 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

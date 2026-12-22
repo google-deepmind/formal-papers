@@ -37,6 +37,11 @@ intervals $(q_0(t), q_0^*(t))$ indexed by component blocks `IsComponentBlock t`.
   `PaperLib.Real.BetaExpansion.interior_closure_univoqueBases`: characterization of
   $\overline{\mathcal{U}(M)}$, the complement decomposition, pairwise disjointness of connected
   components, and nowhere density of $\overline{\mathcal{U}(M)}$.
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ private lemma pos_of_isAdmissibleBlock {M : ℕ} {t : List (Fin (M + 1))}
   exact Nat.zero_lt_of_lt hlast
 
 private lemma fin_val_add_one_lt {M : ℕ} {a : Fin (M + 1)} (ha : a < Fin.last M) :
-    (a + 1 : Fin (M + 1)).1 = a.1 + 1 := by
+    (a + 1 : Fin (M + 1)).val = a.val + 1 := by
   rw [Fin.lt_def, Fin.val_last] at ha
   have h1 : ((1 : Fin (M + 1)) : ℕ) = 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ (by omega))
   rw [Fin.val_add, h1]
@@ -732,38 +737,38 @@ theorem exists_strictAnti_univoqueComponentRight_tendsto {M : ℕ} (hM : 0 < M) 
     (by linarith : q < q + 1)
   let base : RecPair := ⟨base_ex.choose, base_ex.choose_spec.1, base_ex.choose_spec.2.1⟩
   let step : ℕ → RecPair → RecPair := fun k prev ↦
-    let r : ℝ := min (univoqueComponentRight M prev.1) (q + 1 / ((k : ℝ) + 2))
-    have hqr : q < r := lt_min prev.2.2 (by
+    let r : ℝ := min (univoqueComponentRight M prev.val) (q + 1 / ((k : ℝ) + 2))
+    have hqr : q < r := lt_min prev.property.2 (by
       have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 2) := by positivity
       linarith)
     let ex := exists_univoqueComponentRight_mem_Ioo_of_mem_univoqueBases hM hq hqM hqr
     ⟨ex.choose, ex.choose_spec.1, ex.choose_spec.2.1⟩
-  have hstep_lt : ∀ k prev, univoqueComponentRight M (step k prev).1 <
-      min (univoqueComponentRight M prev.1) (q + 1 / ((k : ℝ) + 2)) := fun k prev ↦ by
+  have hstep_lt : ∀ k prev, univoqueComponentRight M (step k prev).val <
+      min (univoqueComponentRight M prev.val) (q + 1 / ((k : ℝ) + 2)) := fun k prev ↦ by
     dsimp only [step]
-    let r : ℝ := min (univoqueComponentRight M prev.1) (q + 1 / ((k : ℝ) + 2))
-    have hqr : q < r := lt_min prev.2.2 (by
+    let r : ℝ := min (univoqueComponentRight M prev.val) (q + 1 / ((k : ℝ) + 2))
+    have hqr : q < r := lt_min prev.property.2 (by
       have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 2) := by positivity
       linarith)
     exact (exists_univoqueComponentRight_mem_Ioo_of_mem_univoqueBases hM hq hqM hqr).choose_spec.2.2
   let seq : ℕ → RecPair := Nat.rec base step
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2.1, ?_, ?_⟩
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property.1, ?_, ?_⟩
   · refine strictAnti_nat_of_succ_lt fun n ↦ ?_
-    change univoqueComponentRight M (step n (seq n)).1 < univoqueComponentRight M (seq n).1
+    change univoqueComponentRight M (step n (seq n)).val < univoqueComponentRight M (seq n).val
     exact lt_of_lt_of_le (hstep_lt n (seq n)) (min_le_left _ _)
-  · have h_ub : ∀ n : ℕ, univoqueComponentRight M (seq n).1 ≤ q + 1 / ((n : ℝ) + 1) := by
+  · have h_ub : ∀ n : ℕ, univoqueComponentRight M (seq n).val ≤ q + 1 / ((n : ℝ) + 1) := by
       intro n
       cases n with
       | zero =>
         simp only [Nat.cast_zero, zero_add, div_one]
         exact base_ex.choose_spec.2.2.le
       | succ k =>
-        have hle : univoqueComponentRight M (seq (k + 1)).1 ≤ q + 1 / ((k : ℝ) + 2) :=
+        have hle : univoqueComponentRight M (seq (k + 1)).val ≤ q + 1 / ((k : ℝ) + 2) :=
           le_trans (hstep_lt k (seq k)).le (min_le_right _ _)
         push_cast
         rwa [show (k : ℝ) + 1 + 1 = (k : ℝ) + 2 by ring]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
-      (fun n ↦ (seq n).2.2.le) h_ub
+      (fun n ↦ (seq n).property.2.le) h_ub
     simpa using tendsto_const_nhds.add (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
 
 /-- Backwards-compatible alias for `exists_strictAnti_univoqueComponentRight_tendsto`. -/
@@ -841,40 +846,40 @@ theorem exists_strictMono_univoqueComponentRight_tendsto {M : ℕ} (hM : 0 < M) 
     (by linarith : q - 1 < q)
   let base : RecPair := ⟨base_ex.choose, base_ex.choose_spec.1, base_ex.choose_spec.2.2⟩
   let step : ℕ → RecPair → RecPair := fun k prev ↦
-    let p : ℝ := max (univoqueComponentRight M prev.1) (q - 1 / ((k : ℝ) + 2))
-    have hpq : p < q := max_lt prev.2.2 (by
+    let p : ℝ := max (univoqueComponentRight M prev.val) (q - 1 / ((k : ℝ) + 2))
+    have hpq : p < q := max_lt prev.property.2 (by
       have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 2) := by positivity
       linarith)
     let ex := exists_univoqueComponentRight_mem_Ioo_of_isShiftBoundedBase hM hq hq_kl hq_right hpq
     ⟨ex.choose, ex.choose_spec.1, ex.choose_spec.2.2⟩
   have hstep_gt : ∀ (k : ℕ) (prev : RecPair),
-      max (univoqueComponentRight M prev.1) (q - 1 / ((k : ℝ) + 2)) <
-        univoqueComponentRight M (step k prev).1 := fun k prev ↦ by
+      max (univoqueComponentRight M prev.val) (q - 1 / ((k : ℝ) + 2)) <
+        univoqueComponentRight M (step k prev).val := fun k prev ↦ by
     dsimp only [step]
-    let p : ℝ := max (univoqueComponentRight M prev.1) (q - 1 / ((k : ℝ) + 2))
-    have hpq : p < q := max_lt prev.2.2 (by
+    let p : ℝ := max (univoqueComponentRight M prev.val) (q - 1 / ((k : ℝ) + 2))
+    have hpq : p < q := max_lt prev.property.2 (by
       have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 2) := by positivity
       linarith)
     exact (exists_univoqueComponentRight_mem_Ioo_of_isShiftBoundedBase
       hM hq hq_kl hq_right hpq).choose_spec.2.1
   let seq : ℕ → RecPair := Nat.rec base step
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2.1, ?_, ?_⟩
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property.1, ?_, ?_⟩
   · refine strictMono_nat_of_lt_succ fun n ↦ ?_
-    change univoqueComponentRight M (seq n).1 < univoqueComponentRight M (step n (seq n)).1
+    change univoqueComponentRight M (seq n).val < univoqueComponentRight M (step n (seq n)).val
     exact lt_of_le_of_lt (le_max_left _ _) (hstep_gt n (seq n))
-  · have h_lb : ∀ n : ℕ, q - 1 / ((n : ℝ) + 1) ≤ univoqueComponentRight M (seq n).1 := by
+  · have h_lb : ∀ n : ℕ, q - 1 / ((n : ℝ) + 1) ≤ univoqueComponentRight M (seq n).val := by
       intro n
       cases n with
       | zero =>
         simp only [Nat.cast_zero, zero_add, div_one]
         exact base_ex.choose_spec.2.1.le
       | succ k =>
-        have hle : q - 1 / ((k : ℝ) + 2) ≤ univoqueComponentRight M (seq (k + 1)).1 :=
+        have hle : q - 1 / ((k : ℝ) + 2) ≤ univoqueComponentRight M (seq (k + 1)).val :=
           le_trans (le_max_right _ _) (hstep_gt k (seq k)).le
         push_cast
         rwa [show (k : ℝ) + 1 + 1 = (k : ℝ) + 2 by ring]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le ?_ tendsto_const_nhds
-      h_lb (fun n ↦ (seq n).2.2.le)
+      h_lb (fun n ↦ (seq n).property.2.le)
     simpa using tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
 
 end LeftApproximation
@@ -923,7 +928,7 @@ endpoints `univoqueComponentLeft M t` of component blocks `t`. -/
 theorem closure_univoqueBases_diff_eq_range_univoqueComponentLeft {M : ℕ} (hM : 0 < M) :
     closure (univoqueBases M) \ univoqueBases M =
       Set.range fun t : {t : List (Fin (M + 1)) // IsComponentBlock t} ↦
-        univoqueComponentLeft M t.1 := by
+        univoqueComponentLeft M t.val := by
   ext q
   simp only [Set.mem_sdiff, mem_closure_univoqueBases_iff hM, Set.mem_range, Subtype.exists]
   constructor

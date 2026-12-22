@@ -23,6 +23,12 @@ convex and starlike functions on `Metric.ball (0 : ℂ) 1` under standard Lean a
    `Complex.negOneExtremalLimit` for `-g(-1) = lim_{r → 1⁻} (-Re g(-r))`, strict positivity and
    unit upper bound `(0, 1]` for `k_Φ` and `h_Φ`, universal lower frontier-distance bounds for
    `IsMaMindaConvex Φ` and `IsMaMindaStarlike Φ`, and exact frontier distances for `k_Φ` and `h_Φ`.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Bohr inequality and Bohr-Rogosinski inequality for
+  $K$-Quasiconformal harmonic mappings*, arXiv:2508.00012 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

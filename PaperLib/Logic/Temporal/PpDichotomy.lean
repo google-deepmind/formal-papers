@@ -44,7 +44,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 universe u v
 
@@ -64,10 +64,10 @@ theorem exists_binary_polymorphism_not_relLe (L : Language.{u, v}) [L.IsRelation
   push Not at hnot
   obtain ⟨rows, hrows, hgt⟩ := hnot
   have hlt_all : f (fun j => rows j 1) < f (fun j => rows j 0) := lt_of_not_ge hgt
-  let stepTuple (k : ℕ) (i : Fin m) : ℚ := if i.1 < k then rows i 1 else rows i 0
+  let stepTuple (k : ℕ) (i : Fin m) : ℚ := if i.val < k then rows i 1 else rows i 0
   have hstep0 : stepTuple 0 = fun i => rows i 0 := funext fun i => by simp [stepTuple]
-  have hstepm : stepTuple m = fun i => rows i 1 := funext fun i => by simp [stepTuple, i.2]
-  have hex_k : ∃ k : Fin m, f (stepTuple (k.1 + 1)) < f (stepTuple k.1) := by
+  have hstepm : stepTuple m = fun i => rows i 1 := funext fun i => by simp [stepTuple, i.isLt]
+  have hex_k : ∃ k : Fin m, f (stepTuple (k.val + 1)) < f (stepTuple k.val) := by
     by_contra hall
     push Not at hall
     have hmono : ∀ t : ℕ, t ≤ m → f (stepTuple 0) ≤ f (stepTuple t) := fun t => by
@@ -80,17 +80,17 @@ theorem exists_binary_polymorphism_not_relLe (L : Language.{u, v}) [L.IsRelation
     rw [hstep0, hstepm] at hle
     exact hlt_all.not_ge hle
   obtain ⟨k, hk_lt⟩ := hex_k
-  let g : (Fin 2 → ℚ) → ℚ := fun p => f (fun i => if i = k then p 0 else p 1 + stepTuple k.1 i)
+  let g : (Fin 2 → ℚ) → ℚ := fun p => f (fun i => if i = k then p 0 else p 1 + stepTuple k.val i)
   refine ⟨g, ?_, ?_⟩
   · rw [isStructurePolymorphism_iff_forall_rel]
     intro a r M hM
     let M' : Fin m → Fin a → ℚ := fun i =>
-      if i = k then M 0 else (OrderIso.addRight (stepTuple k.1 i)) ∘ M 1
+      if i = k then M 0 else (OrderIso.addRight (stepTuple k.val i)) ∘ M 1
     have hM' : ∀ i : Fin m, Structure.RelMap r (M' i) := fun i => by
       dsimp only [M']
       split_ifs
       · exact hM 0
-      · exact (htemp.definable_rel r).map_orderIso (OrderIso.addRight (stepTuple k.1 i)) (hM 1)
+      · exact (htemp.definable_rel r).map_orderIso (OrderIso.addRight (stepTuple k.val i)) (hM 1)
     have hres := (isStructurePolymorphism_iff_forall_rel.mp hf) r M' hM'
     convert hres using 1
     ext j; dsimp only [g]; congr 1; ext i; dsimp only [M']; split_ifs <;> rfl
@@ -101,17 +101,17 @@ theorem exists_binary_polymorphism_not_relLe (L : Language.{u, v}) [L.IsRelation
       · exact hrows k
       · exact (le_rfl : (0 : ℚ) ≤ 0)
     have hres : g (fun b => M b 0) ≤ g (fun b => M b 1) := hg_le M hM
-    have h0 : g (fun b => M b 0) = f (stepTuple k.1) := by
+    have h0 : g (fun b => M b 0) = f (stepTuple k.val) := by
       dsimp only [g, M]; congr 1; ext i
       by_cases hik : i = k
       · subst hik; simp [stepTuple]
       · simp [hik]
-    have h1 : g (fun b => M b 1) = f (stepTuple (k.1 + 1)) := by
+    have h1 : g (fun b => M b 1) = f (stepTuple (k.val + 1)) := by
       dsimp only [g, M]; congr 1; ext i
       by_cases hik : i = k
       · subst hik; simp [stepTuple]
-      · have hne : i.1 ≠ k.1 := fun h => hik (Fin.ext h)
-        have hiff : i.1 < k.1 + 1 ↔ i.1 < k.1 := by omega
+      · have hne : i.val ≠ k.val := fun h => hik (Fin.ext h)
+        have hiff : i.val < k.val + 1 ↔ i.val < k.val := by omega
         simp [hik, stepTuple, hiff]
     rw [h0, h1] at hres
     exact hk_lt.not_ge hres
@@ -196,14 +196,14 @@ private theorem isStructurePolymorphism_of_pp_gadget {L : Language.{u, v}} [L.Is
   have hbuild : ∀ k : ℕ, k ≤ r →
       ∃ F : (Fin 2 → ℚ) → ℚ, IsStructurePolymorphism L F ∧
         ∀ a b : Fin 2 → ℚ, (∀ i, a i ∈ S) → (∀ i, b i ∈ S) →
-          (∀ idx : Fin r, r - k ≤ idx.1 → vals.get idx ≤ min (a 0) (a 1) →
+          (∀ idx : Fin r, r - k ≤ idx.val → vals.get idx ≤ min (a 0) (a 1) →
             vals.get idx ≤ min (b 0) (b 1) → (F a ≤ F b ↔ target a ≤ target b)) := by
     intro k
     induction k with
     | zero =>
       intro _
       refine ⟨fun a => a 0, (isLocallyClosed_structurePolymorphisms L ℚ).1.proj_mem 0,
-        fun _ _ _ _ idx hidx => absurd idx.2 (not_lt_of_ge hidx)⟩
+        fun _ _ _ _ idx hidx => absurd idx.isLt (not_lt_of_ge hidx)⟩
     | succ k ih =>
       intro hk
       obtain ⟨F, hF_pol, hF_ord⟩ := ih (Nat.le_of_succ_le hk)
@@ -247,7 +247,7 @@ private theorem isStructurePolymorphism_of_pp_gadget {L : Language.{u, v}} [L.Is
         linarith [hg11 _ _ h0 h1]
       refine ⟨F', hF'_pol, fun a b haS hbS idx hidx hva hvb => ?_⟩
       have ht_le_idx : t ≤ vals.get idx :=
-        hvals_mono.monotone (show kIdx ≤ idx by change r - (k + 1) ≤ idx.1; omega)
+        hvals_mono.monotone (show kIdx ≤ idx by change r - (k + 1) ≤ idx.val; omega)
       have ha_ge : t ≤ min (a 0) (a 1) := ht_le_idx.trans hva
       have hb_ge : t ≤ min (b 0) (b 1) := ht_le_idx.trans hvb
       dsimp only [F']
@@ -278,10 +278,10 @@ private theorem isStructurePolymorphism_of_pp_gadget {L : Language.{u, v}} [L.Is
         have hka : kIdx < ia := hvals_mono.lt_iff_lt.mp (hia.symm ▸ ha_gt)
         have hkb : kIdx < ib := hvals_mono.lt_iff_lt.mp (hib.symm ▸ hb_gt)
         let mIdx : Fin r := min ia ib
-        have hkm : r - k ≤ mIdx.1 := by
+        have hkm : r - k ≤ mIdx.val := by
           have : kIdx < mIdx := lt_min hka hkb
-          change r - k ≤ mIdx.1
-          have : kIdx.1 = r - (k + 1) := rfl; omega
+          change r - k ≤ mIdx.val
+          have : kIdx.val = r - (k + 1) := rfl; omega
         have hordF := hF_ord a b haS hbS mIdx hkm
           ((hvals_mono.monotone (min_le_left ia ib)).trans hia.le)
           ((hvals_mono.monotone (min_le_right ia ib)).trans hib.le)
@@ -299,7 +299,8 @@ private theorem isStructurePolymorphism_of_pp_gadget {L : Language.{u, v}} [L.Is
         intro c hc
         have hle_i : ∀ i : Fin 2, vals.get ⟨0, hr_pos⟩ ≤ c i := fun i => by
           obtain ⟨idx, hidx⟩ := List.mem_iff_get.mp ((S.mem_sort (· ≤ ·)).mpr (hc i))
-          exact hidx ▸ hvals_mono.monotone (show (⟨0, hr_pos⟩ : Fin r) ≤ idx from Nat.zero_le idx.1)
+          exact hidx ▸
+            hvals_mono.monotone (show (⟨0, hr_pos⟩ : Fin r) ≤ idx from Nat.zero_le idx.val)
         exact le_min (hle_i 0) (hle_i 1)
       exact hF_ord a b ha hb ⟨0, hr_pos⟩ (by omega) (hmin_ge a ha) (hmin_ge b hb)
     -- Interpolate `β : ℚ ≃o ℚ` matching `F` to `target` on `S × S`!

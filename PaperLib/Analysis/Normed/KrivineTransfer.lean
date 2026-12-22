@@ -85,7 +85,7 @@ private lemma finsupp_finset_sum_apply {ι : Type*}
     (s : Finset ι) (f : ι → ℕ →₀ ℝ) (k : ℕ) : (∑ i ∈ s, f i) k = ∑ i ∈ s, f i k := by
   induction s using Finset.cons_induction with
   | empty => simp
-  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, Finsupp.add_apply, ih]
+  | cons i s hi ih => rw [Finset.sum_cons, Finset.sum_cons, add_apply, ih]
 
 private lemma lpNormSeq_sum_single_inj {p : ℝ} (hp : 0 < p) {M : ℕ}
     {g : Fin M → ℕ} (hg : Function.Injective g) (c : Fin M → ℝ) :
@@ -324,36 +324,36 @@ private lemma suppBound_le_iff {a : ℕ →₀ ℝ} {M : ℕ} :
 
 private def spreadVal (𝒰 : Ultrafilter ℕ) (ν₀ : (ℕ →₀ ℝ) → ℝ)
     (a : ℕ →₀ ℝ) : ℝ :=
-  iterLim 𝒰 (suppBound a) fun g ↦ ν₀ (∑ i : Fin (suppBound a), a i.1 • Finsupp.single (g i) 1)
+  iterLim 𝒰 (suppBound a) fun g ↦ ν₀ (∑ i : Fin (suppBound a), a i.val • Finsupp.single (g i) 1)
 
 private lemma spreadVal_eq_iterLim {𝒰 : Ultrafilter ℕ} {p C : ℝ} (hp : 1 < p) (hC : 1 ≤ C)
     {ν₀ : (ℕ →₀ ℝ) → ℝ}
     (hlow : ∀ a, C⁻¹ * lpNormSeq p a ≤ ν₀ a) (hup : ∀ a, ν₀ a ≤ lpNormSeq p a)
     (a : ℕ →₀ ℝ) {M : ℕ} (hM : ∀ k ∈ a.support, k < M) :
-    spreadVal 𝒰 ν₀ a = iterLim 𝒰 M fun g ↦ ν₀ (∑ i : Fin M, a i.1 • Finsupp.single (g i) 1) := by
+    spreadVal 𝒰 ν₀ a = iterLim 𝒰 M fun g ↦ ν₀ (∑ i : Fin M, a i.val • Finsupp.single (g i) 1) := by
   have hle : suppBound a ≤ M := suppBound_le_iff.2 hM
-  let ψ : Fin (suppBound a) → Fin M := fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 hle⟩
+  let ψ : Fin (suppBound a) → Fin M := fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩
   have hψ : StrictMono ψ := fun _ _ h ↦ h
   have hR : ∀ (N : ℕ) (g : Fin N → ℕ),
-      ν₀ (∑ i : Fin N, a i.1 • Finsupp.single (g i) 1) ∈
+      ν₀ (∑ i : Fin N, a i.val • Finsupp.single (g i) 1) ∈
         Set.Icc (0 : ℝ) (∑ k ∈ a.support, |a k|) := fun N g ↦ by
-    have hnn : 0 ≤ ν₀ (∑ i : Fin N, a i.1 • Finsupp.single (g i) 1) :=
+    have hnn : 0 ≤ ν₀ (∑ i : Fin N, a i.val • Finsupp.single (g i) 1) :=
       le_trans (mul_nonneg (inv_nonneg.2 (by linarith)) (lpNormSeq_nonneg _)) (hlow _)
     refine ⟨hnn, (hup _).trans ?_⟩
     have hp_pos : 0 < p := by linarith
-    have hpt : ∀ k : ℕ, |(∑ i : Fin N, a i.1 • Finsupp.single (g i) 1) k| ≤
-        ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.1| := fun k ↦ by
+    have hpt : ∀ k : ℕ, |(∑ i : Fin N, a i.val • Finsupp.single (g i) 1) k| ≤
+        ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.val| := fun k ↦ by
       rw [finsupp_finset_sum_apply]
-      calc |∑ i : Fin N, (a i.1 • Finsupp.single (g i) (1 : ℝ)) k|
-          ≤ ∑ i : Fin N, |(a i.1 • Finsupp.single (g i) (1 : ℝ)) k| :=
+      calc |∑ i : Fin N, (a i.val • Finsupp.single (g i) (1 : ℝ)) k|
+          ≤ ∑ i : Fin N, |(a i.val • Finsupp.single (g i) (1 : ℝ)) k| :=
             Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.1| := by
+        _ = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.val| := by
             rw [Finset.sum_filter]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             by_cases hi : g i = k
             · simp [hi]
             · simp [hi, Finsupp.single_eq_of_ne' hi]
-    let v : ℕ →₀ ℝ := ∑ i : Fin N, a i.1 • Finsupp.single (g i) 1
+    let v : ℕ →₀ ℝ := ∑ i : Fin N, a i.val • Finsupp.single (g i) 1
     have hv_sum : ∑ k ∈ v.support, |v k| ≤ ∑ k ∈ a.support, |a k| := by
       have hsub : v.support ⊆ Finset.univ.image g := by
         intro k hk
@@ -363,23 +363,23 @@ private lemma spreadVal_eq_iterLim {𝒰 : Ultrafilter ℕ} {p C : ℝ} (hp : 1 
         have hne : g i ≠ k := fun h ↦ hnot (Finset.mem_image.2 ⟨i, Finset.mem_univ _, h⟩)
         simp [Finsupp.single_eq_of_ne' hne]
       calc ∑ k ∈ v.support, |v k|
-          ≤ ∑ k ∈ v.support, ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.1| :=
+          ≤ ∑ k ∈ v.support, ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.val| :=
             Finset.sum_le_sum fun k _ ↦ hpt k
         _ ≤ ∑ k ∈ Finset.univ.image g,
-              ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.1| :=
+              ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ g i = k), |a i.val| :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦
               Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-        _ = ∑ i : Fin N, |a i.1| := Finset.sum_fiberwise_of_maps_to
+        _ = ∑ i : Fin N, |a i.val| := Finset.sum_fiberwise_of_maps_to
               (fun i _ ↦ Finset.mem_image_of_mem g (Finset.mem_univ i)) _
-        _ = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 ∈ a.support), |a i.1| := by
+        _ = ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val ∈ a.support), |a i.val| := by
             rw [Finset.sum_filter]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
-            by_cases hi : i.1 ∈ a.support
+            by_cases hi : i.val ∈ a.support
             · simp [hi]
             · simp [hi, Finsupp.notMem_support_iff.1 hi]
         _ ≤ ∑ k ∈ a.support, |a k| := by
             rw [← Finset.sum_image (f := fun k ↦ |a k|)
-              (g := fun i : Fin N ↦ i.1) (fun _ _ _ _ h ↦ Fin.ext h)]
+              (g := fun i : Fin N ↦ i.val) (fun _ _ _ _ h ↦ Fin.ext h)]
             exact Finset.sum_le_sum_of_subset_of_nonneg
               (fun k hk ↦ by
                 obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hk
@@ -419,11 +419,11 @@ private lemma spreadVal_eq_iterLim {𝒰 : Ultrafilter ℕ} {p C : ℝ} (hp : 1 
   refine iterLim_comp_strictMono 𝒰 M (suppBound a) ψ hψ _ _ (hR (suppBound a)) fun g ↦ ?_
   congr 1
   have hzero_out : ∀ i : Fin M, i ∉ Finset.univ.image ψ →
-      a i.1 • Finsupp.single (g i) (1 : ℝ) = 0 := fun i hi ↦ by
-    have ha0 : a i.1 = 0 := by
+      a i.val • Finsupp.single (g i) (1 : ℝ) = 0 := fun i hi ↦ by
+    have ha0 : a i.val = 0 := by
       by_contra hne
-      have hlt : i.1 < suppBound a := lt_suppBound_of_mem (Finsupp.mem_support_iff.2 hne)
-      exact hi (Finset.mem_image.2 ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      have hlt : i.val < suppBound a := lt_suppBound_of_mem (Finsupp.mem_support_iff.2 hne)
+      exact hi (Finset.mem_image.2 ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     rw [ha0, zero_smul]
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image ψ))
       (fun i _ hi ↦ hzero_out i hi),
@@ -453,12 +453,12 @@ theorem exists_lp_orderedBlock_of_equiv
   have h𝒰 : (𝒰 : Filter ℕ) ≤ atTop := Ultrafilter.of_le atTop
   let μ₀ : (ℕ →₀ ℝ) → ℝ := spreadVal 𝒰 ν₀
   have hbdd_M : ∀ (a : ℕ →₀ ℝ) (M : ℕ) (g : Fin M → ℕ),
-      ν₀ (∑ i : Fin M, a i.1 • Finsupp.single (g i) 1) ∈
-        Set.Icc (0 : ℝ) (∑ i : Fin M, |a i.1|) := fun a M g ↦ by
+      ν₀ (∑ i : Fin M, a i.val • Finsupp.single (g i) 1) ∈
+        Set.Icc (0 : ℝ) (∑ i : Fin M, |a i.val|) := fun a M g ↦ by
     refine ⟨le_trans (mul_nonneg (inv_nonneg.2 hC_pos.le) (lpNormSeq_nonneg _)) (hlow _), ?_⟩
     have hts : ∀ s : Finset (Fin M),
-        ν₀ (∑ i ∈ s, a i.1 • Finsupp.single (g i) 1) ≤
-          ∑ i ∈ s, ν₀ (a i.1 • Finsupp.single (g i) 1) := by
+        ν₀ (∑ i ∈ s, a i.val • Finsupp.single (g i) 1) ≤
+          ∑ i ∈ s, ν₀ (a i.val • Finsupp.single (g i) 1) := by
       intro s
       induction s using Finset.induction_on with
       | empty => simp [hzero]
@@ -473,7 +473,7 @@ theorem exists_lp_orderedBlock_of_equiv
       dsimp [lpNormSeq] at h2
       rw [h2, abs_one] at h1
       exact h1
-    nlinarith [abs_nonneg (a i.1)]
+    nlinarith [abs_nonneg (a i.val)]
   have hμ0_zero : μ₀ 0 = 0 := by
     have h0 : suppBound (0 : ℕ →₀ ℝ) = 0 := by simp [suppBound]
     dsimp [μ₀, spreadVal]; rw [h0]; simp [iterLim, hzero]
@@ -485,9 +485,9 @@ theorem exists_lp_orderedBlock_of_equiv
     dsimp only [μ₀]
     rw [spreadVal_eq_iterLim hp hC hlow hup (c • a) hMca,
       spreadVal_eq_iterLim hp hC hlow hup a hMa]
-    have heq : (fun g : Fin M → ℕ ↦ ν₀ (∑ i : Fin M, (c • a) i.1 • Finsupp.single (g i) 1)) =
-        fun g ↦ |c| * ν₀ (∑ i : Fin M, a i.1 • Finsupp.single (g i) 1) := funext fun g ↦ by
-      simp only [Finsupp.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, hsmul]
+    have heq : (fun g : Fin M → ℕ ↦ ν₀ (∑ i : Fin M, (c • a) i.val • Finsupp.single (g i) 1)) =
+        fun g ↦ |c| * ν₀ (∑ i : Fin M, a i.val • Finsupp.single (g i) 1) := funext fun g ↦ by
+      simp only [smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, hsmul]
     rw [heq]
     exact iterLim_const_mul 𝒰 |c| M _ (hbdd_M a M)
   have hμ0_tri : ∀ a b, μ₀ (a + b) ≤ μ₀ a + μ₀ b := fun a b ↦ by
@@ -504,21 +504,21 @@ theorem exists_lp_orderedBlock_of_equiv
     rw [spreadVal_eq_iterLim hp hC hlow hup (a + b) hMab,
       spreadVal_eq_iterLim hp hC hlow hup a hMa,
       spreadVal_eq_iterLim hp hC hlow hup b hMb]
-    let R : ℝ := ∑ i : Fin M, (|a i.1| + |b i.1|)
-    have hba : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, a i.1 • Finsupp.single (g i) 1) ∈
+    let R : ℝ := ∑ i : Fin M, (|a i.val| + |b i.val|)
+    have hba : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, a i.val • Finsupp.single (g i) 1) ∈
         Set.Icc (0 : ℝ) R := fun g ↦
       ⟨(hbdd_M a M g).1, (hbdd_M a M g).2.trans
         (Finset.sum_le_sum fun i _ ↦ le_add_of_nonneg_right (abs_nonneg _))⟩
-    have hbb : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, b i.1 • Finsupp.single (g i) 1) ∈
+    have hbb : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, b i.val • Finsupp.single (g i) 1) ∈
         Set.Icc (0 : ℝ) R := fun g ↦
       ⟨(hbdd_M b M g).1, (hbdd_M b M g).2.trans
         (Finset.sum_le_sum fun i _ ↦ le_add_of_nonneg_left (abs_nonneg _))⟩
-    have hbab : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, (a + b) i.1 • Finsupp.single (g i) 1) ∈
+    have hbab : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, (a + b) i.val • Finsupp.single (g i) 1) ∈
         Set.Icc (0 : ℝ) R := fun g ↦
       ⟨(hbdd_M (a + b) M g).1, (hbdd_M (a + b) M g).2.trans
-        (Finset.sum_le_sum fun i _ ↦ abs_add_le (a i.1) (b i.1))⟩
+        (Finset.sum_le_sum fun i _ ↦ abs_add_le (a i.val) (b i.val))⟩
     exact iterLim_add_le 𝒰 M _ _ _ hbab hba hbb fun g ↦ by
-      simp only [Finsupp.add_apply, add_smul, Finset.sum_add_distrib]
+      simp only [add_apply, add_smul, Finset.sum_add_distrib]
       exact htri _ _
   have hμ0_spread : ∀ a φ, StrictMono φ → μ₀ (Finsupp.mapDomain φ a) = μ₀ a := fun a φ hφ ↦ by
     let M : ℕ := φ (suppBound a) + 1
@@ -528,13 +528,13 @@ theorem exists_lp_orderedBlock_of_equiv
     dsimp only [μ₀]
     rw [spreadVal_eq_iterLim hp hC hlow hup (Finsupp.mapDomain φ a) hMφ]
     let ψ : Fin (suppBound a) → Fin M := fun j ↦
-      ⟨φ j.1, lt_trans (hφ j.2) (Nat.lt_succ_self _)⟩
+      ⟨φ j.val, lt_trans (hφ j.isLt) (Nat.lt_succ_self _)⟩
     have hψ : StrictMono ψ := fun _ _ h ↦ hφ h
     refine iterLim_comp_strictMono 𝒰 M (suppBound a) ψ hψ _ _ (hbdd_M a (suppBound a)) fun g ↦ ?_
     congr 1
     have hzero_out : ∀ i : Fin M, i ∉ Finset.univ.image ψ →
-        (Finsupp.mapDomain φ a) i.1 • Finsupp.single (g i) (1 : ℝ) = 0 := fun i hi ↦ by
-      have ha0 : (Finsupp.mapDomain φ a) i.1 = 0 := by
+        (Finsupp.mapDomain φ a) i.val • Finsupp.single (g i) (1 : ℝ) = 0 := fun i hi ↦ by
+      have ha0 : (Finsupp.mapDomain φ a) i.val = 0 := by
         by_contra hne
         obtain ⟨j, hj, hji⟩ :=
           Finset.mem_image.1 (Finsupp.mapDomain_support (Finsupp.mem_support_iff.2 hne))
@@ -549,13 +549,13 @@ theorem exists_lp_orderedBlock_of_equiv
     rfl
   have hμ0_lo_up : ∀ a, C⁻¹ * lpNormSeq p a ≤ μ₀ a ∧ μ₀ a ≤ lpNormSeq p a := fun a ↦ by
     let M : ℕ := suppBound a
-    let hR : ℝ := max (lpNormSeq p a) (∑ i : Fin M, |a i.1|)
-    have hfa : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, a i.1 • Finsupp.single (g i) 1) ∈
+    let hR : ℝ := max (lpNormSeq p a) (∑ i : Fin M, |a i.val|)
+    have hfa : ∀ g : Fin M → ℕ, ν₀ (∑ i : Fin M, a i.val • Finsupp.single (g i) 1) ∈
         Set.Icc (0 : ℝ) hR := fun g ↦
       ⟨(hbdd_M a M g).1, (hbdd_M a M g).2.trans (le_max_right _ _)⟩
     have hlp_eq : ∀ g : Fin M → ℕ, StrictMono g →
-        lpNormSeq p (∑ i : Fin M, a i.1 • Finsupp.single (g i) 1) = lpNormSeq p a := fun g hg ↦ by
-      rw [lpNormSeq_sum_single_inj hp_pos hg.injective (fun i : Fin M ↦ a i.1)]
+        lpNormSeq p (∑ i : Fin M, a i.val • Finsupp.single (g i) 1) = lpNormSeq p a := fun g hg ↦ by
+      rw [lpNormSeq_sum_single_inj hp_pos hg.injective (fun i : Fin M ↦ a i.val)]
       have hsub : a.support ⊆ Finset.range M := fun k hk ↦
         Finset.mem_range.2 (lt_suppBound_of_mem hk)
       rw [lpNormSeq_eq_sum_of_sub hp_pos a hsub]
@@ -611,20 +611,20 @@ theorem exists_lp_orderedBlock_of_equiv
     refine hk (Finset.sum_eq_zero fun j _ ↦ ?_)
     have hnot : k ∉ (w j).support := fun hm' ↦ hge (hM_lt j k hm')
     simp [Finsupp.notMem_support_iff.1 hnot]
-  let Rnet : ℝ := ∑ x ∈ F, ∑ i : Fin M, |(vecOf x) i.1|
+  let Rnet : ℝ := ∑ x ∈ F, ∑ i : Fin M, |(vecOf x) i.val|
   have hnet_bdd : ∀ x ∈ F, ∀ g : Fin M → ℕ,
-      ν₀ (∑ i : Fin M, (vecOf x) i.1 • Finsupp.single (g i) 1) ∈ Set.Icc (0 : ℝ) Rnet :=
+      ν₀ (∑ i : Fin M, (vecOf x) i.val • Finsupp.single (g i) 1) ∈ Set.Icc (0 : ℝ) Rnet :=
     fun x hx g ↦
       ⟨(hbdd_M (vecOf x) M g).1, (hbdd_M (vecOf x) M g).2.trans
-        (Finset.single_le_sum (f := fun y ↦ ∑ i : Fin M, |(vecOf y) i.1|)
+        (Finset.single_le_sum (f := fun y ↦ ∑ i : Fin M, |(vecOf y) i.val|)
           (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) hx)⟩
   obtain ⟨g, _, hg_sm, hg_approx⟩ :=
     exists_strictMono_iterLim_approx 𝒰 h𝒰 M (Fin m → ℝ) F
-      (fun x g ↦ ν₀ (∑ i : Fin M, (vecOf x) i.1 • Finsupp.single (g i) 1))
+      (fun x g ↦ ν₀ (∑ i : Fin M, (vecOf x) i.val • Finsupp.single (g i) 1))
       0 (half_pos hδ_pos) hnet_bdd
-  let wg : Fin m → ℕ →₀ ℝ := fun j ↦ ∑ i : Fin M, (w j) i.1 • Finsupp.single (g i) 1
+  let wg : Fin m → ℕ →₀ ℝ := fun j ↦ ∑ i : Fin M, (w j) i.val • Finsupp.single (g i) 1
   have hwg_comb : ∀ b : Fin m → ℝ,
-      ∑ j : Fin m, b j • wg j = ∑ i : Fin M, (vecOf b) i.1 • Finsupp.single (g i) 1 := fun b ↦ by
+      ∑ j : Fin m, b j • wg j = ∑ i : Fin M, (vecOf b) i.val • Finsupp.single (g i) 1 := fun b ↦ by
     dsimp [wg, vecOf]
     simp_rw [Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
@@ -632,7 +632,7 @@ theorem exists_lp_orderedBlock_of_equiv
     rw [finsupp_finset_sum_apply, Finset.sum_smul]
     refine Finset.sum_congr rfl fun j _ ↦ by simp
   have hwg_lp : ∀ j : Fin m, lpNormSeq p (wg j) = lpNormSeq p (w j) := fun j ↦ by
-    rw [lpNormSeq_sum_single_inj hp_pos hg_sm.injective (fun i : Fin M ↦ (w j) i.1)]
+    rw [lpNormSeq_sum_single_inj hp_pos hg_sm.injective (fun i : Fin M ↦ (w j) i.val)]
     have hsub : (w j).support ⊆ Finset.range M := fun k hk ↦ Finset.mem_range.2 (hM_lt j k hk)
     rw [lpNormSeq_eq_sum_of_sub hp_pos (w j) hsub]
     dsimp [lpNormFin]; congr 1
@@ -726,16 +726,16 @@ theorem exists_lp_orderedBlock_of_equiv
     rw [Finset.not_nonempty_iff_eq_empty, Finsupp.support_eq_empty] at hempty
     have h1 := hu_norm j; rw [hempty, hzero] at h1; norm_num at h1
   have hu_supp_img : ∀ (j : Fin m) (k : ℕ), k ∈ (u j).support →
-      ∃ i : Fin M, g i = k ∧ i.1 ∈ (w j).support := by
+      ∃ i : Fin M, g i = k ∧ i.val ∈ (w j).support := by
     intro j k hk
     rw [Finsupp.mem_support_iff] at hk
     dsimp [u, wg] at hk
-    rw [finsupp_finset_sum_apply] at hk
+    rw [smul_apply, smul_eq_mul, finsupp_finset_sum_apply] at hk
     by_contra hno
     push Not at hno
     refine hk (mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i _ ↦ ?_))
     by_cases hgi : g i = k
-    · have hw0 : (w j) i.1 = 0 := Finsupp.notMem_support_iff.1 (hno i hgi)
+    · have hw0 : (w j) i.val = 0 := Finsupp.notMem_support_iff.1 (hno i hgi)
       simp [hw0]
     · simp [Finsupp.single_eq_of_ne' hgi]
   have hu_ord : ∀ ⦃j₁ j₂ : Fin m⦄, j₁ < j₂ →
@@ -806,7 +806,7 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
     · exact Or.inr (hb h1)
     · exact Or.inl (lt_of_not_ge h1)
   choose ν hν0 hνsmul hνtri hνeq hfail using hbad
-  let normN : ℕ → (ℕ →₀ ℝ) → ℝ := fun n a ↦ ν n (fun i : Fin (n + 1) ↦ a i.1)
+  let normN : ℕ → (ℕ →₀ ℝ) → ℝ := fun n a ↦ ν n (fun i : Fin (n + 1) ↦ a i.val)
   have hnormN_nn : ∀ n a, 0 ≤ normN n a := fun n a ↦
     le_trans (mul_nonneg (inv_nonneg.2 hC_pos.le) (lpNormFin_nonneg _)) (hνeq n _).1
   have hnormN_up : ∀ n a, normN n a ≤ lpNormSeq p a := fun n a ↦ by
@@ -830,7 +830,7 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
   have hnormN_lo : ∀ n a, (∀ k ∈ a.support, k < n + 1) → C⁻¹ * lpNormSeq p a ≤ normN n a := by
     intro n a hsupp
     have hsub : a.support ⊆ Finset.range (n + 1) := fun k hk ↦ Finset.mem_range.2 (hsupp k hk)
-    have hlp : lpNormSeq p a = lpNormFin p (fun i : Fin (n + 1) ↦ a i.1) := by
+    have hlp : lpNormSeq p a = lpNormFin p (fun i : Fin (n + 1) ↦ a i.val) := by
       rw [lpNormSeq_eq_sum_of_sub hp_pos a hsub]
       dsimp [lpNormFin]; congr 1
       exact (Fin.sum_univ_eq_sum_range (fun k ↦ |a k| ^ p) (n + 1)).symm
@@ -849,13 +849,13 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
     exact (tendsto_const_nhds (f := (𝒰 : Filter ℕ)) (x := (0 : ℝ))).limUnder_eq
   have hν₀_smul : ∀ c a, ν₀ (c • a) = |c| * ν₀ a := fun c a ↦ by
     have hsc : (fun n ↦ normN n (c • a)) = fun n ↦ |c| * normN n a := funext fun n ↦ by
-      change ν n (c • fun i : Fin (n + 1) ↦ a i.1) = |c| * ν n (fun i : Fin (n + 1) ↦ a i.1)
+      change ν n (c • fun i : Fin (n + 1) ↦ a i.val) = |c| * ν n (fun i : Fin (n + 1) ↦ a i.val)
       exact hνsmul n c _
     dsimp [ν₀]; rw [hsc]
     exact ((hν₀_tendsto a).const_mul |c|).limUnder_eq
   have hν₀_tri : ∀ a b, ν₀ (a + b) ≤ ν₀ a + ν₀ b := fun a b ↦
     le_of_tendsto_of_tendsto' (hν₀_tendsto (a + b)) ((hν₀_tendsto a).add (hν₀_tendsto b)) fun n ↦ by
-      change ν n ((fun i : Fin (n + 1) ↦ a i.1) + (fun i : Fin (n + 1) ↦ b i.1)) ≤ _
+      change ν n ((fun i : Fin (n + 1) ↦ a i.val) + (fun i : Fin (n + 1) ↦ b i.val)) ≤ _
       exact hνtri n _ _
   have hν₀_lo : ∀ a, C⁻¹ * lpNormSeq p a ≤ ν₀ a := fun a ↦ by
     have hge : ∀ᶠ n in (𝒰 : Filter ℕ), suppBound a ≤ n :=
@@ -945,10 +945,10 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
           dsimp [Bw]; ring
   have hnormN_smul : ∀ c a, normN n (c • a) = |c| * normN n a := fun c a ↦ by
-    change ν n (c • fun i : Fin (n + 1) ↦ a i.1) = |c| * ν n (fun i : Fin (n + 1) ↦ a i.1)
+    change ν n (c • fun i : Fin (n + 1) ↦ a i.val) = |c| * ν n (fun i : Fin (n + 1) ↦ a i.val)
     exact hνsmul n c _
   have hnormN_tri : ∀ a b, normN n (a + b) ≤ normN n a + normN n b := fun a b ↦ by
-    change ν n ((fun i : Fin (n + 1) ↦ a i.1) + (fun i : Fin (n + 1) ↦ b i.1)) ≤ _
+    change ν n ((fun i : Fin (n + 1) ↦ a i.val) + (fun i : Fin (n + 1) ↦ b i.val)) ≤ _
     exact hνtri n _ _
   have happrox_n : ∀ b : Fin m → ℝ,
       |ν₀ (∑ j : Fin m, b j • w j) - normN n (∑ j : Fin m, b j • w j)| ≤
@@ -979,7 +979,7 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
   have hnw_pos : ∀ j : Fin m, 0 < normN n (w j) := fun j ↦ by
     have h := hs_pos j; rwa [hwj_eq j] at h
   let S : Fin m → Finset (Fin (n + 1)) := fun j ↦
-    Finset.univ.filter fun i : Fin (n + 1) ↦ i.1 ∈ (w j).support
+    Finset.univ.filter fun i : Fin (n + 1) ↦ i.val ∈ (w j).support
   have hS_ne : ∀ j, (S j).Nonempty := fun j ↦ by
     obtain ⟨k, hk⟩ := hw_ne j
     have hk_lt : k < n + 1 := lt_of_lt_of_le (lt_of_lt_of_le (lt_suppBound_of_mem hk)
@@ -988,9 +988,9 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
   have hS_ord : ∀ ⦃j₁ j₂ : Fin m⦄, j₁ < j₂ → ∀ u ∈ S j₁, ∀ v ∈ S j₂, u < v :=
     fun _ _ hj _ hu _ hv ↦ hw_ord hj _ (Finset.mem_filter.1 hu).2 _ (Finset.mem_filter.1 hv).2
   let c : Fin (n + 1) → ℝ := fun i ↦
-    ∑ j : Fin m, if i ∈ S j then (normN n (w j))⁻¹ * w j i.1 else 0
+    ∑ j : Fin m, if i ∈ S j then (normN n (w j))⁻¹ * w j i.val else 0
   have hc_on : ∀ (j : Fin m) (i : Fin (n + 1)),
-      i ∈ S j → c i = (normN n (w j))⁻¹ * w j i.1 := fun j i hi ↦ by
+      i ∈ S j → c i = (normN n (w j))⁻¹ * w j i.val := fun j i hi ↦ by
     dsimp [c]
     rw [Finset.sum_eq_single j]
     · simp [hi]
@@ -1003,12 +1003,12 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
     · intro h; exact absurd (Finset.mem_univ j) h
   have hS_norm : ∀ j : Fin m, ν n (fun i ↦ if i ∈ S j then c i else 0) = 1 := fun j ↦ by
     have hfun : (fun i : Fin (n + 1) ↦ if i ∈ S j then c i else 0) =
-        (normN n (w j))⁻¹ • (fun i : Fin (n + 1) ↦ w j i.1) := by
+        (normN n (w j))⁻¹ • (fun i : Fin (n + 1) ↦ w j i.val) := by
       ext i
       simp only [Pi.smul_apply, smul_eq_mul]
       by_cases hi : i ∈ S j
       · simp [hi, hc_on j i hi]
-      · have hnot : i.1 ∉ (w j).support := fun h ↦ hi (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
+      · have hnot : i.val ∉ (w j).support := fun h ↦ hi (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
         simp [hi, Finsupp.notMem_support_iff.1 hnot]
     rw [hfun, hνsmul n, abs_of_pos (inv_pos.2 (hnw_pos j))]
     exact inv_mul_cancel₀ (hnw_pos j).ne'
@@ -1022,11 +1022,11 @@ theorem exists_lp_finite_block_equiv {p : ℝ} (hp : 1 < p)
     ext i
     rw [finsupp_finset_sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hwj_eq j, Finsupp.smul_apply, smul_eq_mul]
+    rw [hwj_eq j, smul_apply, smul_eq_mul]
     by_cases hi : i ∈ S j
     · simp only [hi, ↓reduceIte, hc_on j i hi]
       ring
-    · have hnot : i.1 ∉ (w j).support := fun h ↦ hi (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
+    · have hnot : i.val ∉ (w j).support := fun h ↦ hi (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
       simp [hi, Finsupp.notMem_support_iff.1 hnot]
   have ⟨hlo, hhi⟩ := hnorm_eq b
   rw [← hcomb_eq] at hlo hhi

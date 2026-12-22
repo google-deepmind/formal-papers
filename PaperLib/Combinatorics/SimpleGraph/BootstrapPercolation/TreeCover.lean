@@ -60,6 +60,11 @@ upper bound on tree vertex cover numbers, and diameter-midpoint root selection o
   `SimpleGraph.pathGraph_three_vertexCoverNum_eq_one`,
   `SimpleGraph.pathGraph_four_diam_midpoint_witness`,
   `SimpleGraph.not_exists_nonLeaf_child_cover_pathGraph_two_zero`
+
+## References
+
+* David Fabian, Patrick Morris, Tibor Szabó, *Slow graph bootstrap percolation II: Accelerating
+  properties*, arXiv:2311.18786 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ theorem IsTree.treeHeightAt_eq_zero_iff_children_eq_empty (hT : T.IsTree) (o u :
 theorem IsTree.one_le_treeHeightAt_iff_children_nonempty (hT : T.IsTree) (o u : V) :
     1 ≤ hT.treeHeightAt o u ↔ (hT.children o u).Nonempty := by
   rw [Nat.one_le_iff_ne_zero, ne_eq, hT.treeHeightAt_eq_zero_iff_children_eq_empty,
-    Set.nonempty_iff_ne_empty]
+    ← Set.ne_empty_iff_nonempty]
 
 /-- A non-root vertex `u ≠ o` has rooted height `0` if and only if it is a leaf
 (`(T.neighborSet u).ncard = 1`). -/
@@ -373,7 +378,7 @@ theorem IsTree.vertexCoverNum_le_card_div_two [Fintype V] (hT : T.IsTree) :
   let classFinset : Fin 2 → Finset V := fun i ↦ Finset.univ.filter fun v ↦ c v = i
   have hcov_class : ∀ i : Fin 2, T.IsVertexCover (classFinset i : Set V) := by
     intro i u v hadj
-    have hne : (c u).1 ≠ (c v).1 := Fin.val_ne_of_ne (c.valid hadj)
+    have hne : (c u).val ≠ (c v).val := Fin.val_ne_of_ne (c.valid hadj)
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff,
       classFinset]
     have hu := (c u).isLt; have hv := (c v).isLt; have hi := i.isLt
@@ -427,9 +432,9 @@ theorem IsVertexCover.div_two_le_card_filter_support [DecidableEq V] {a b : V} {
     (hp : p.IsPath) {U : Finset V} (hU : T.IsVertexCover (U : Set V)) :
     (p.length + 1) / 2 ≤ #{v ∈ U | v ∈ p.support} := by
   let m : ℕ := (p.length + 1) / 2
-  have hm : ∀ j : Fin m, 2 * j.1 + 1 ≤ p.length := fun j ↦ by
-    have hj : j.1 < (p.length + 1) / 2 := j.isLt; omega
-  let idx : Fin m → ℕ := fun j ↦ if p.getVert (2 * j.1) ∈ U then 2 * j.1 else 2 * j.1 + 1
+  have hm : ∀ j : Fin m, 2 * j.val + 1 ≤ p.length := fun j ↦ by
+    have hj : j.val < (p.length + 1) / 2 := j.isLt; omega
+  let idx : Fin m → ℕ := fun j ↦ if p.getVert (2 * j.val) ∈ U then 2 * j.val else 2 * j.val + 1
   have hidx_le : ∀ j : Fin m, idx j ≤ p.length := fun j ↦ by
     have hj := hm j; dsimp [idx]; split_ifs <;> omega
   let f : Fin m → V := fun j ↦ p.getVert (idx j)
@@ -440,11 +445,11 @@ theorem IsVertexCover.div_two_le_card_filter_support [DecidableEq V] {a b : V} {
     dsimp [f, idx]
     split_ifs with h0
     · exact h0
-    · exact (hU (p.adj_getVert_succ (by omega : 2 * j.1 < p.length))).resolve_left h0
+    · exact (hU (p.adj_getVert_succ (by omega : 2 * j.val < p.length))).resolve_left h0
   have hf_inj : Set.InjOn f (Finset.univ : Finset (Fin m)) := by
     intro j₁ _ j₂ _ hfeq
     have heq_idx := hp.getVert_injOn (hidx_le j₁) (hidx_le j₂) hfeq
-    have hdiv : ∀ j : Fin m, idx j / 2 = j.1 := fun j ↦ by dsimp [idx]; split_ifs <;> omega
+    have hdiv : ∀ j : Fin m, idx j / 2 = j.val := fun j ↦ by dsimp [idx]; split_ifs <;> omega
     exact Fin.ext (by rw [← hdiv j₁, ← hdiv j₂, heq_idx])
   calc (p.length + 1) / 2 = (Finset.univ : Finset (Fin m)).card := by simp [m]
     _ ≤ #{v ∈ U | v ∈ p.support} := Finset.card_le_card_of_injOn f hf_mem hf_inj

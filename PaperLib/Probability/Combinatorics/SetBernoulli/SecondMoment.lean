@@ -43,6 +43,11 @@ Harris–FKG correlation inequalities on Mathlib's set-Bernoulli measure `setBer
   `ProbabilityTheory.setBernoulli_inter_le_mul_of_isUpperSet_of_isLowerSet`,
   `ProbabilityTheory.prod_le_setBernoulli_real_biInter_of_isLowerSet`: Harris–FKG correlation
   inequalities on `setBer(u, p)`.
+
+## References
+
+* Mriganka Basu Roy Chowdhury, *Universality in Prelimiting Tail Behavior for Regular Subgraph
+  Counts in the Poisson Regime*, arXiv:2304.01162 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

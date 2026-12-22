@@ -86,10 +86,10 @@ $a_i \le a_{i+1}$ for every $i < k$ with $i + 1 < n$, and $a_{j+1} \le a_j$ for 
 with $j + 1 < n$. -/
 theorem isModeOfFin_iff_adjacent {a : Fin n → α} {k : Fin n} :
     IsModeOfFin a k ↔
-      (∀ (i : Fin n) (hi : i.1 + 1 < n), i < k → a i ≤ a ⟨i.1 + 1, hi⟩) ∧
-        (∀ (j : Fin n) (hj : j.1 + 1 < n), k ≤ j → a ⟨j.1 + 1, hj⟩ ≤ a j) := by
-  refine ⟨fun h ↦ ⟨fun i hi hik ↦ h.mono_left (Nat.le_succ i.1) hik,
-      fun j hj hkj ↦ h.anti_right hkj (Nat.le_succ j.1)⟩,
+      (∀ (i : Fin n) (hi : i.val + 1 < n), i < k → a i ≤ a ⟨i.val + 1, hi⟩) ∧
+        (∀ (j : Fin n) (hj : j.val + 1 < n), k ≤ j → a ⟨j.val + 1, hj⟩ ≤ a j) := by
+  refine ⟨fun h ↦ ⟨fun i hi hik ↦ h.mono_left (Nat.le_succ i.val) hik,
+      fun j hj hkj ↦ h.anti_right hkj (Nat.le_succ j.val)⟩,
     fun h ↦ ⟨fun ⟨i, hi⟩ ⟨j, hj⟩ hij hjk ↦ ?_, fun ⟨i, hi⟩ ⟨j, hj⟩ hki hij ↦ ?_⟩⟩
   · rw [Fin.mk_le_mk] at hij
     induction j, hij using Nat.le_induction with
@@ -107,8 +107,8 @@ theorem isModeOfFin_iff_adjacent {a : Fin n → α} {k : Fin n} :
 
 /-- Constructor for `IsModeOfFin` from adjacent step inequalities. -/
 lemma IsModeOfFin.of_adjacent {a : Fin n → α} {k : Fin n}
-    (hleft : ∀ (i : Fin n) (hi : i.1 + 1 < n), i < k → a i ≤ a ⟨i.1 + 1, hi⟩)
-    (hright : ∀ (j : Fin n) (hj : j.1 + 1 < n), k ≤ j → a ⟨j.1 + 1, hj⟩ ≤ a j) :
+    (hleft : ∀ (i : Fin n) (hi : i.val + 1 < n), i < k → a i ≤ a ⟨i.val + 1, hi⟩)
+    (hright : ∀ (j : Fin n) (hj : j.val + 1 < n), k ≤ j → a ⟨j.val + 1, hj⟩ ≤ a j) :
     IsModeOfFin a k :=
   isModeOfFin_iff_adjacent.mpr ⟨hleft, hright⟩
 

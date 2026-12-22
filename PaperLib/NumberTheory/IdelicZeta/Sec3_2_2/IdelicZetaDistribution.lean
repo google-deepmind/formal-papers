@@ -76,7 +76,7 @@ private def idelicZetaDistributionLinear (τ : IdeleNormSection K)
         AdelicBasisElem.eval_def, AdelicBasisElem.eval_def, AdelicBasisElem.eval_def]
       by_cases hm : ((g : AdeleRing (𝓞 K) K) * algebraMap K (AdeleRing (𝓞 K) K) (q : K)) ∈
           {y : AdeleRing (𝓞 K) K |
-            ((finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - finCenter)) ∈
+            ((finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - finCenter)) ∈
               FiniteAdeleRing.integralAdeles (𝓞 K) K}
       · rw [Set.indicator_of_mem hm, Set.indicator_of_mem hm, Set.indicator_of_mem hm,
           _root_.add_apply]; ring
@@ -105,7 +105,7 @@ private def idelicZetaDistributionLinear (τ : IdeleNormSection K)
         AdelicSchwartz.ofBasis_apply, AdelicBasisElem.eval_def, AdelicBasisElem.eval_def]
       by_cases hm : ((g : AdeleRing (𝓞 K) K) * algebraMap K (AdeleRing (𝓞 K) K) (q : K)) ∈
           {y : AdeleRing (𝓞 K) K |
-            ((finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).1 * (y.2 - finCenter)) ∈
+            ((finScale⁻¹ : (FiniteAdeleRing (𝓞 K) K)ˣ).val * (y.2 - finCenter)) ∈
               FiniteAdeleRing.integralAdeles (𝓞 K) K}
       · rw [Set.indicator_of_mem hm, Set.indicator_of_mem hm, _root_.smul_apply, smul_eq_mul]
         ring
@@ -243,7 +243,8 @@ private theorem continuous_idelicZetaDistributionLinear (τ : IdeleNormSection K
       have hnorm : ∀ u : IdeleClassGroup.normOne K,
           ideleClassNormReal K
             ((u : IdeleClassGroup (𝓞 K) K) * τ.toClassHom (realToNNRealUnits t)) = t := fun u ↦ by
-        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp u.2,
+        rw [ideleClassNormReal_mul, ideleClassNormReal_def, IdeleClassGroup.mem_normOne_iff.mp
+            u.property,
           Units.val_one, NNReal.coe_one, one_mul, ideleClassNormReal_def,
           IdeleNormSection.ideleClassNorm_toClassHom, coe_realToNNRealUnits ht]
       simp_rw [hnorm, integral_const, smul_eq_mul]
@@ -264,7 +265,7 @@ private theorem continuous_idelicZetaDistributionLinear (τ : IdeleNormSection K
       have h1null : TauCeti.multHaar ({(1 : ℝ)} : Set ℝ) = 0 := by
         rw [← Set.Icc_self, TauCeti.multHaar_Icc zero_lt_one le_rfl, sub_self, ENNReal.ofReal_zero]
       have hae : ∀ᵐ t : ℝ ∂TauCeti.multHaar, t ≠ 1 := by
-        rw [ae_iff]; simpa using h1null
+        rw [ae_iff]; simp
       refine Filter.Eventually.mono hae fun t ht ↦ ?_
       simp [Set.mem_Ioi, Set.mem_Ici, lt_iff_le_and_ne, ht.symm]
     have hg_split : (∫ t : ℝ, g_dom t ∂TauCeti.multHaar) =

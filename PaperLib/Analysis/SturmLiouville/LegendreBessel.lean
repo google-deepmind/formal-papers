@@ -49,6 +49,12 @@ integrals, horizontal-strip kernel bounds, and $L^2(-1, 1)$ Legendre–Bessel Pa
   `MeasureTheory.tendstoUniformlyOn_strip_legendre_cos`,
   `MeasureTheory.norm_integral_cos_le_of_im_ne_zero`,
   `MeasureTheory.norm_integral_sin_le_of_im_ne_zero`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1343,9 +1349,9 @@ private lemma integral_cosh_sq_le_of_pos {t : ℝ} (ht : 0 < t) :
       fun u ↦ (Real.exp (2 * t * u) + 2 + Real.exp ((-2 * t) * u)) / 4 := by
     ext u; rw [Real.cosh_eq]
     have h1 : Real.exp (t * u) ^ 2 = Real.exp (2 * t * u) := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
     have h2 : Real.exp (-(t * u)) ^ 2 = Real.exp ((-2 * t) * u) := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
     have h3 : Real.exp (t * u) * Real.exp (-(t * u)) = 1 := by
       rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
     linear_combination (h1 + h2 + 2 * h3) / 4
@@ -1421,7 +1427,7 @@ private lemma integral_proj_sq_le_aux (N p : ℕ) (hp : p ≤ 1) {g proj : ℝ �
 private lemma sqrt_inv_mul_exp_two_mul_of_nonneg {t : ℝ} (ht : 0 ≤ t) :
     Real.sqrt (t⁻¹ * Real.exp (2 * t)) = (Real.sqrt t)⁻¹ * Real.exp t := by
   rw [Real.sqrt_mul (inv_nonneg.mpr ht), Real.sqrt_inv,
-    show Real.exp (2 * t) = Real.exp t ^ 2 by rw [← Real.exp_nat_mul]; ring_nf,
+    show Real.exp (2 * t) = Real.exp t ^ 2 by rw [← Real.exp_natCast_mul]; ring_nf,
     Real.sqrt_sq (Real.exp_pos t).le]
 /-- High-imaginary-axis full-integral bound for the cosine transform when $\mathrm{Im}\,z \neq 0$:
 $\bigl\lvert \int_{-1}^1 g(u)\cos(z u)\,du \bigr\rvert \le \lVert g \rVert_{L^2(-1, 1)} \lvert

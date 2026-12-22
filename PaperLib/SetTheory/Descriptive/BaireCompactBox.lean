@@ -340,22 +340,22 @@ theorem exists_mem_not_mem_of_isOpen_isCompact_rat {V K : Set ℚ} (hV : IsOpen 
     have hd_pos : (0 : ℚ) < d := by exact_mod_cast hd0
     have hd_ε : (d : ℝ) < ε := lt_of_lt_of_le hd_lt (min_le_left _ _)
     have hd_r : (d : ℝ) < r := lt_of_lt_of_le hd_lt (min_le_right _ _)
-    have hxB : |(x.1 : ℝ) - (q₀ : ℝ)| ≤ r := by
-      simpa [Rat.dist_eq] using Metric.mem_closedBall.mp x.2
-    rcases le_or_gt x.1 q₀ with hle | hgt
-    · have hle' : (x.1 : ℝ) ≤ q₀ := by exact_mod_cast hle
-      have hyB : x.1 + d ∈ B := by
+    have hxB : |(x.val : ℝ) - (q₀ : ℝ)| ≤ r := by
+      simpa [Rat.dist_eq] using Metric.mem_closedBall.mp x.property
+    rcases le_or_gt x.val q₀ with hle | hgt
+    · have hle' : (x.val : ℝ) ≤ q₀ := by exact_mod_cast hle
+      have hyB : x.val + d ∈ B := by
         rw [Metric.mem_closedBall, Rat.dist_eq]; push_cast
         rw [abs_le] at hxB ⊢; constructor <;> linarith
-      refine ⟨⟨x.1 + d, hyB⟩, ?_, ?_⟩
+      refine ⟨⟨x.val + d, hyB⟩, ?_, ?_⟩
       · rw [Metric.mem_ball, Subtype.dist_eq, Rat.dist_eq]; push_cast
         rwa [add_sub_cancel_left, abs_of_pos hd0]
       · simp only [mem_compl_iff, mem_singleton_iff, Subtype.ext_iff]; linarith
-    · have hgt' : (q₀ : ℝ) < x.1 := by exact_mod_cast hgt
-      have hyB : x.1 - d ∈ B := by
+    · have hgt' : (q₀ : ℝ) < x.val := by exact_mod_cast hgt
+      have hyB : x.val - d ∈ B := by
         rw [Metric.mem_closedBall, Rat.dist_eq]; push_cast
         rw [abs_le] at hxB ⊢; constructor <;> linarith
-      refine ⟨⟨x.1 - d, hyB⟩, ?_, ?_⟩
+      refine ⟨⟨x.val - d, hyB⟩, ?_, ?_⟩
       · rw [Metric.mem_ball, Subtype.dist_eq, Rat.dist_eq]; push_cast
         rwa [sub_sub_cancel_left, abs_neg, abs_of_pos hd0]
       · simp only [mem_compl_iff, mem_singleton_iff, Subtype.ext_iff]; linarith
@@ -366,7 +366,7 @@ theorem isCompact_interior_eq_empty_rat {K : Set ℚ} (hK : IsCompact K) : inter
   by_contra hne
   obtain ⟨q, hq_int, hq_not_K⟩ :=
     exists_mem_not_mem_of_isOpen_isCompact_rat isOpen_interior
-      (Set.nonempty_iff_ne_empty.mpr hne) hK
+      (Set.ne_empty_iff_nonempty.mp hne) hK
   exact hq_not_K (interior_subset hq_int)
 
 end CompactSubsetsOfRat

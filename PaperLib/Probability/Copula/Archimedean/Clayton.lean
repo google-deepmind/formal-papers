@@ -49,6 +49,12 @@ composite generators yielding multivariate concordance ordering for the positive
   `ProbabilityTheory.deriv_claytonMultivariateGen_eq_zero_of_gt`,
   `ProbabilityTheory.MultivariateCopula.ofArchimedean_claytonMultivariateGen_eq_claytonGen`:
   full-range inverse and derivative identities and copula coincidence on `γ > 0`.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -592,8 +598,8 @@ theorem MultivariateCopula.ofArchimedean_claytonMultivariateGen_eq_claytonGen {n
     have hinv_eq : ∀ i : Fin n,
         archimedeanInv (claytonMultivariateGen γ) (u i : ℝ) =
           archimedeanInv (claytonGen γ) (u i : ℝ) := fun i ↦ by
-      rw [archimedeanInv_claytonMultivariateGen hγ.ne' hge1 ⟨hu_pos i, (u i).2.2⟩,
-        archimedeanInv_claytonGen hγ ⟨hu_pos i, (u i).2.2⟩]
+      rw [archimedeanInv_claytonMultivariateGen hγ.ne' hge1 ⟨hu_pos i, (u i).property.2⟩,
+        archimedeanInv_claytonGen hγ ⟨hu_pos i, (u i).property.2⟩]
     simp_rw [hinv_eq]
     exact claytonMultivariateGen_eq_claytonGen_of_pos hγ
       (Finset.sum_nonneg fun i _ ↦

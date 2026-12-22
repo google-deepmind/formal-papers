@@ -45,6 +45,11 @@ and gives a complete, axiom-free proof of both identities.
 * `DirichletCharacter.LFunction_deriv_one_sub_nat_eq_dukePoly`: the **Duke–Imamoglu formula**
   expressing $L'(1 - k, \chi) + \log(N)\,L(1 - k, \chi)$ for any nontrivial Dirichlet character
   $\chi$ modulo $N$ and integer $k \ge 1$.
+
+## References
+
+* Joshua W. E. Farrell, *Wallis-type products with polynomial exponents and the Dirichlet beta
+  function at negative integers*, arXiv:2608.29741 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -38,6 +38,11 @@ exact dimension formula counting square-free integers in `{1, …, N}`.
 - `Real.finrank_span_sqrt_Icc_eq_card_sqfreeCoresUpTo`,
   `Real.finrank_span_sqrt_Icc_eq_card_filter_squarefree`: exact `ℚ`-dimension of the span of
   `{√1, …, √N}` as the number of square-free integers in `{1, …, N}`.
+
+## References
+
+* Christian Aebi, Grant Cairns, *Equable Triangles on the Eisenstein Lattice*, arXiv:2309.04476
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,22 +64,22 @@ theorem linearIndependent_sqrt_of_squarefree {ι : Type*} {l : ι → ℕ}
     rcases Finset.mem_biUnion.mp hp with ⟨j, _, hpj⟩
     exact Nat.prime_of_mem_primeFactors hpj
   let f : s → S.powerset := fun j ↦
-    ⟨(l j.1).primeFactors, Finset.mem_powerset.mpr fun p hp ↦
-      Finset.mem_biUnion.mpr ⟨j.1, j.2, hp⟩⟩
+    ⟨(l j.val).primeFactors, Finset.mem_powerset.mpr fun p hp ↦
+      Finset.mem_biUnion.mpr ⟨j.val, j.property, hp⟩⟩
   have hf_inj : Function.Injective f := by
     intro j₁ j₂ h_eq
-    have h_pf : (l j₁.1).primeFactors = (l j₂.1).primeFactors := Subtype.ext_iff.mp h_eq
-    have h_prod : l j₁.1 = l j₂.1 := by
-      rw [← Nat.prod_primeFactors_of_squarefree (hl_sq j₁.1), h_pf,
-        Nat.prod_primeFactors_of_squarefree (hl_sq j₂.1)]
+    have h_pf : (l j₁.val).primeFactors = (l j₂.val).primeFactors := Subtype.ext_iff.mp h_eq
+    have h_prod : l j₁.val = l j₂.val := by
+      rw [← Nat.prod_primeFactors_of_squarefree (hl_sq j₁.val), h_pf,
+        Nat.prod_primeFactors_of_squarefree (hl_sq j₂.val)]
     exact Subtype.ext (hl_inj h_prod)
   have hli := (linearIndependent_sqrt_prod_powerset hS).comp f hf_inj
   rw [Fintype.linearIndependent_iff] at hli
-  have hg' : ∑ j : s, g j.1 • (fun T : S.powerset ↦ √(∏ q ∈ T.1, q : ℕ)) (f j) = 0 := by
+  have hg' : ∑ j : s, g j.val • (fun T : S.powerset ↦ √(∏ q ∈ T.val, q : ℕ)) (f j) = 0 := by
     rw [← hg, ← Finset.sum_attach s]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp [f, Nat.prod_primeFactors_of_squarefree (hl_sq j.1)]
-  exact hli (fun j ↦ g j.1) hg' ⟨i, hi⟩
+    simp [f, Nat.prod_primeFactors_of_squarefree (hl_sq j.val)]
+  exact hli (fun j ↦ g j.val) hg' ⟨i, hi⟩
 
 /-- For a family `l : ι → ℕ` of square-free natural numbers, `i ↦ √(l i : ℝ)` is linearly
 independent over `ℚ` if and only if `l` is injective. -/
@@ -166,15 +171,15 @@ theorem exists_not_linearIndependent_sqrt_pos_fin_two :
 /-- For every `N : ℕ`, the real square roots `l ↦ √(l.1 : ℝ)` indexed by
 `PaperLib.Nat.sqfreeCoresUpTo N` are linearly independent over `ℚ`. -/
 theorem linearIndependent_sqrt_sqfreeCoresUpTo (N : ℕ) :
-    LinearIndependent ℚ (fun l : PaperLib.Nat.sqfreeCoresUpTo N ↦ √(l.1 : ℝ)) :=
+    LinearIndependent ℚ (fun l : PaperLib.Nat.sqfreeCoresUpTo N ↦ √(l.val : ℝ)) :=
   linearIndependent_sqrt_of_squarefree Subtype.val_injective
-    fun l ↦ PaperLib.Nat.squarefree_of_mem_sqfreeCoresUpTo l.2
+    fun l ↦ PaperLib.Nat.squarefree_of_mem_sqfreeCoresUpTo l.property
 
 /-- The `ℚ`-span in `ℝ` of `{√1, …, √N}` coincides with the `ℚ`-span of `{√l | l ∈ C(N)}` over
 `l : PaperLib.Nat.sqfreeCoresUpTo N`. -/
 theorem span_sqrt_Icc_eq_span_sqrt_sqfreeCoresUpTo (N : ℕ) :
     Submodule.span ℚ ((fun n : ℕ ↦ √(n : ℝ)) '' (Finset.Icc 1 N : Set ℕ)) =
-      Submodule.span ℚ (Set.range (fun l : PaperLib.Nat.sqfreeCoresUpTo N ↦ √(l.1 : ℝ))) := by
+      Submodule.span ℚ (Set.range (fun l : PaperLib.Nat.sqfreeCoresUpTo N ↦ √(l.val : ℝ))) := by
   apply le_antisymm
   · rw [Submodule.span_le]
     rintro _ ⟨n, hn, rfl⟩
@@ -186,9 +191,9 @@ theorem span_sqrt_Icc_eq_span_sqrt_sqfreeCoresUpTo (N : ℕ) :
         PaperLib.Nat.sqfreeCore_mem_sqfreeCoresUpTo (Finset.mem_coe.mp hn)⟩, rfl⟩)
   · refine Submodule.span_mono ?_
     rintro _ ⟨l, rfl⟩
-    exact ⟨l.1, Finset.mem_coe.mpr (Finset.mem_Icc.mpr
-      ⟨PaperLib.Nat.pos_of_mem_sqfreeCoresUpTo l.2,
-        PaperLib.Nat.le_of_mem_sqfreeCoresUpTo l.2⟩), rfl⟩
+    exact ⟨l.val, Finset.mem_coe.mpr (Finset.mem_Icc.mpr
+      ⟨PaperLib.Nat.pos_of_mem_sqfreeCoresUpTo l.property,
+        PaperLib.Nat.le_of_mem_sqfreeCoresUpTo l.property⟩), rfl⟩
 
 /-- Canonical `ℚ`-basis of the span of `{√1, …, √N}` in `ℝ`, indexed by
 `PaperLib.Nat.sqfreeCoresUpTo N`. -/
@@ -204,7 +209,7 @@ noncomputable def basisSqrtSqfreeCoresUpTo (N : ℕ) :
 theorem basisSqrtSqfreeCoresUpTo_apply_coe (N : ℕ) (l : PaperLib.Nat.sqfreeCoresUpTo N) :
     ((basisSqrtSqfreeCoresUpTo N l :
       Submodule.span ℚ ((fun n : ℕ ↦ √(n : ℝ)) '' (Finset.Icc 1 N : Set ℕ))) : ℝ) =
-      √(l.1 : ℝ) := by
+      √(l.val : ℝ) := by
   simp [basisSqrtSqfreeCoresUpTo]
 
 /-- The `ℚ`-dimension (`Module.finrank`) of the span of `{√1, …, √N}` equals the cardinality of

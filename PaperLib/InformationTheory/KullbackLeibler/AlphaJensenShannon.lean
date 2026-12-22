@@ -59,6 +59,11 @@ Kullback–Leibler limit, conditional kernel counterpart, and composition-produc
   `InformationTheory.toReal_alphaJensenShannonDiv_compProd_eq`,
   `InformationTheory.alphaJensenShannonDiv_dirac_of_ne`,
   `InformationTheory.exists_alphaJensenShannonDiv_pos_lt_top`.
+
+## References
+
+* Ananya Omanwar, Fady Alajaji, Tamás Linder, *Bounds on the Excess Minimum Risk via Generalized
+  Information Divergence Measures*, arXiv:2505.24117 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ private lemma ofReal_eq_coe_nnreal (a : ℝ≥0) (x : ℝ) (h : (a : ℝ) = x) :
     ENNReal.ofReal x = (a : ℝ≥0∞) := by rw [← h, ENNReal.ofReal_coe_nnreal]
 
 private lemma nnreal_weights_add_eq_one {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
-    (⟨α, hα₀⟩ : ℝ≥0) + ⟨1 - α, sub_nonneg.2 hα₁⟩ = 1 := Subtype.ext (add_sub_cancel α 1)
+    (⟨α, hα₀⟩ : ℝ≥0) + ⟨1 - α, sub_nonneg.2 hα₁⟩ = 1 := Nonneg.val_injective (add_sub_cancel α 1)
 
 private lemma smul_add_smul_self_of_unit {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) (μ : Measure X) :
     ENNReal.ofReal α • μ + ENNReal.ofReal (1 - α) • μ = μ := by

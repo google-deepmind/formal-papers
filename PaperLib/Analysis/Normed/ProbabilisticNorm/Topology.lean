@@ -50,6 +50,11 @@ This module develops the topological theory of Šerstnev probabilistic normed sp
   `PaperLib.ProbabilisticNorm.pnsTopology_heavisideProbNorm_eq`,
   `PaperLib.ProbabilisticNorm.isClosed_pnsClosedBall_normProbNorm`,
   `PaperLib.ProbabilisticNorm.not_isClosed_pnsClosedBall_heavisideProbNorm`.
+
+## References
+
+* Rahul Mondal, Nesar Hossain, *Rough Statistical Convergence of Double Sequences in
+  Probabilistic Normed Spaces*, arXiv:2302.11142 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

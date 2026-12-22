@@ -56,6 +56,11 @@ anti-invariant (`deck^* η = -η`) under the deck involution:
 - `Manifold.TwistedForm.HasCompactSupport`, `Manifold.TwistedForm.integral`,
   `Manifold.TwistedForm.integral_extDeriv_eq_zero`,
   `Manifold.TwistedForm.eq_zero_of_forall_integral_smul_eq_zero`.
+
+## References
+
+* Yakov Itin, *Hilbert's energy-momentum tensor extended*, arXiv:2211.03092 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -566,8 +571,8 @@ def liftUntwisted : SmoothForm I M F₁ k →ₗ[ℝ] SmoothForm I (OrientationC
 @[simp]
 theorem liftUntwisted_apply (φ : SmoothForm I M F₁ k) (p : OrientationCover I M)
     (v : Fin k → TangentSpace I p) :
-    (liftUntwisted φ).1 p v =
-      φ.1 p.proj (fun i ↦ mfderiv I I VectorBundleOrientationCover.proj p (v i)) := by
+    (liftUntwisted φ).val p v =
+      φ.val p.proj (fun i ↦ mfderiv I I VectorBundleOrientationCover.proj p (v i)) := by
   simp [liftUntwisted]
 
 @[simp]
@@ -769,7 +774,7 @@ theorem wedgeLeft_comm (φ : SmoothForm I M ℝ k) (η : TwistedForm I M ℝ l) 
   funext p
   ext v
   rw [toCoverForm_wedgeLeft, toCoverForm_smul_real, toCoverForm_cast]
-  simp only [SetLike.val_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_apply,
     SmoothForm.cast_apply, toCoverForm_wedgeRight]
   exact SmoothForm.wedge_comm (liftUntwisted φ) η.toCoverForm p v
 
@@ -782,7 +787,7 @@ theorem wedgeRight_comm (η : TwistedForm I M ℝ k) (φ : SmoothForm I M ℝ l)
   funext p
   ext v
   rw [toCoverForm_wedgeRight, toCoverForm_smul_real, toCoverForm_cast]
-  simp only [SetLike.val_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_apply,
     SmoothForm.cast_apply, toCoverForm_wedgeLeft]
   exact SmoothForm.wedge_comm η.toCoverForm (liftUntwisted φ) p v
 
@@ -922,8 +927,8 @@ theorem interior_wedgeLeft_apply (X : Cₛ^∞⟮I; E, (TangentSpace I : M → T
   ext v
   rw [toCoverForm_interior, toCoverForm_wedgeLeft, SmoothForm.coe_interior, SmoothForm.coe_wedge,
     RoughForm.interior_wedge_apply, toCoverForm_add, toCoverForm_cast, toCoverForm_smul_real,
-    SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    SmoothForm.add_toRoughForm, Pi.add_apply, add_apply,
+    SmoothForm.smul_toRoughForm, Pi.smul_apply, smul_apply,
     SmoothForm.cast_apply, toCoverForm_wedgeLeft, toCoverForm_wedgeLeft, SmoothForm.coe_wedge,
     SmoothForm.coe_wedge, ← SmoothForm.coe_interior (liftUntwisted φ) (liftVectorField X),
     interior_liftUntwisted, ← SmoothForm.coe_interior η.toCoverForm (liftVectorField X),
@@ -942,8 +947,8 @@ theorem interior_wedgeRight_apply (X : Cₛ^∞⟮I; E, (TangentSpace I : M → 
   ext v
   rw [toCoverForm_interior, toCoverForm_wedgeRight, SmoothForm.coe_interior, SmoothForm.coe_wedge,
     RoughForm.interior_wedge_apply, toCoverForm_add, toCoverForm_cast, toCoverForm_smul_real,
-    SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    SmoothForm.add_toRoughForm, Pi.add_apply, add_apply,
+    SmoothForm.smul_toRoughForm, Pi.smul_apply, smul_apply,
     SmoothForm.cast_apply, toCoverForm_wedgeRight, toCoverForm_wedgeRight, SmoothForm.coe_wedge,
     SmoothForm.coe_wedge, ← SmoothForm.coe_interior η.toCoverForm (liftVectorField X),
     ← toCoverForm_interior, ← SmoothForm.coe_interior (liftUntwisted ψ) (liftVectorField X),
@@ -1008,11 +1013,11 @@ support (equivalently, its support projects into a compact subset of `M`, since 
 -/
 def HasCompactSupport {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
     (η : TwistedForm I M F k) : Prop :=
-  IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η.toCoverForm.1)
+  IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η.toCoverForm.val)
 
 theorem hasCompactSupport_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
     (η : TwistedForm I M F k) :
-    η.HasCompactSupport ↔ IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η.toCoverForm.1) :=
+    η.HasCompactSupport ↔ IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η.toCoverForm.val) :=
   Iff.rfl
 
 theorem hasCompactSupport_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} :
@@ -1025,19 +1030,19 @@ theorem hasCompactSupport_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace �
 theorem HasCompactSupport.add {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
     {η₁ η₂ : TwistedForm I M F k} (h₁ : η₁.HasCompactSupport) (h₂ : η₂.HasCompactSupport) :
     (η₁ + η₂).HasCompactSupport := by
-  have hadd : ((η₁ + η₂).toCoverForm.1 : OrientationCover I M → E [⋀^Fin k]→L[ℝ] F) =
-      (η₁.toCoverForm.1 : OrientationCover I M → E [⋀^Fin k]→L[ℝ] F) + η₂.toCoverForm.1 := rfl
+  have hadd : ((η₁ + η₂).toCoverForm.val : OrientationCover I M → E [⋀^Fin k]→L[ℝ] F) =
+      (η₁.toCoverForm.val : OrientationCover I M → E [⋀^Fin k]→L[ℝ] F) + η₂.toCoverForm.val := rfl
   rw [hasCompactSupport_iff, hadd]
   exact (h₁.union h₂).of_isClosed_subset (isClosed_tsupport _) (tsupport_add _ _)
 
 theorem HasCompactSupport.neg {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
     {η : TwistedForm I M F k} (h : η.HasCompactSupport) : (-η).HasCompactSupport := by
   rw [hasCompactSupport_iff]
-  have heq : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (-η).toCoverForm.1 =
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η.toCoverForm.1 := by
+  have heq : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (-η).toCoverForm.val =
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η.toCoverForm.val := by
     simp only [tsupport, Function.support]
     congr 1; ext p
-    change (-η).toCoverForm.1 p ≠ 0 ↔ η.toCoverForm.1 p ≠ 0
+    change (-η).toCoverForm.val p ≠ 0 ↔ η.toCoverForm.val p ≠ 0
     simp [toCoverForm_neg]
   rwa [heq]
 
@@ -1054,8 +1059,8 @@ theorem HasCompactSupport.smul_real {F : Type*} [NormedAddCommGroup F] [NormedSp
   refine h.of_isClosed_subset (isClosed_tsupport _) (closure_mono fun p hp ↦ ?_)
   intro h0
   apply hp
-  have h0' : (η.toCoverForm.1 p : E [⋀^Fin k]→L[ℝ] F) = 0 := h0
-  change c • (η.toCoverForm.1 p : E [⋀^Fin k]→L[ℝ] F) = 0
+  have h0' : (η.toCoverForm.val p : E [⋀^Fin k]→L[ℝ] F) = 0 := h0
+  change c • (η.toCoverForm.val p : E [⋀^Fin k]→L[ℝ] F) = 0
   rw [h0', smul_zero]
 
 /-- Multiplying any twisted form by a compactly supported smooth function on `M` yields a compactly
@@ -1073,15 +1078,16 @@ theorem hasCompactSupport_smul_of_hasCompactSupport {F : Type*} [NormedAddCommGr
   by_contra hnp
   apply hp
   have hf0 : f p.proj = 0 := image_eq_zero_of_notMem_tsupport hnp
-  change ((f • η).toCoverForm.1 p : TangentSpace I p [⋀^Fin k]→L[ℝ] F) = 0
+  change ((f • η).toCoverForm.val p : TangentSpace I p [⋀^Fin k]→L[ℝ] F) = 0
   simp only [toCoverForm_smul_contMDiffMap, SmoothForm.coe_smul_contMDiffMap, liftSmoothFun_apply,
     hf0, zero_smul]
 
+omit [FiniteDimensional ℝ E] in
 private theorem isCompact_tsupport_liftUntwisted {k : ℕ} {φ : SmoothForm I M ℝ k}
-    (hφ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.1)) :
-    IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (liftUntwisted φ).1) := by
+    (hφ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.val)) :
+    IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (liftUntwisted φ).val) := by
   have hpre : IsCompact ((VectorBundleOrientationCover.proj : OrientationCover I M → M) ⁻¹'
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.1) :=
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.val) :=
     (OrientationCover.isProperMap_proj I M).isCompact_preimage hφ
   refine hpre.of_isClosed_subset (isClosed_tsupport _) ?_
   refine closure_minimal ?_ ((isClosed_tsupport _).preimage
@@ -1089,14 +1095,14 @@ private theorem isCompact_tsupport_liftUntwisted {k : ℕ} {φ : SmoothForm I M 
   intro p hp
   by_contra hnp
   apply hp
-  have h0 : φ.1 p.proj = 0 := image_eq_zero_of_notMem_tsupport hnp
-  change ((liftUntwisted φ).1 p : TangentSpace I p [⋀^Fin k]→L[ℝ] ℝ) = 0
+  have h0 : φ.val p.proj = 0 := image_eq_zero_of_notMem_tsupport hnp
+  change ((liftUntwisted φ).val p : TangentSpace I p [⋀^Fin k]→L[ℝ] ℝ) = 0
   ext v
   simp [liftUntwisted, h0]
 
 /-- Wedge of a compactly supported untwisted form with any twisted form has compact support. -/
 theorem hasCompactSupport_wedgeLeft_of_left {k l : ℕ} {φ : SmoothForm I M ℝ k}
-    (hφ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.1))
+    (hφ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.val))
     (η : TwistedForm I M ℝ l) : (wedgeLeft φ η).HasCompactSupport := by
   refine (isCompact_tsupport_liftUntwisted hφ).of_isClosed_subset (isClosed_tsupport _) ?_
   rw [toCoverForm_wedgeLeft, SmoothForm.wedge_def, SmoothForm.coe_wedgeWith]
@@ -1118,7 +1124,7 @@ theorem hasCompactSupport_wedgeRight_of_left {k l : ℕ} {η : TwistedForm I M �
 
 /-- Wedge of any twisted form with a compactly supported untwisted form has compact support. -/
 theorem hasCompactSupport_wedgeRight_of_right {k l : ℕ} (η : TwistedForm I M ℝ k)
-    {ψ : SmoothForm I M ℝ l} (hψ : IsCompact (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) ψ.1)) :
+    {ψ : SmoothForm I M ℝ l} (hψ : IsCompact (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) ψ.val)) :
     (wedgeRight η ψ).HasCompactSupport := by
   refine (isCompact_tsupport_liftUntwisted hψ).of_isClosed_subset (isClosed_tsupport _) ?_
   rw [toCoverForm_wedgeRight, SmoothForm.wedge_def, SmoothForm.coe_wedgeWith]
@@ -1127,7 +1133,7 @@ theorem hasCompactSupport_wedgeRight_of_right {k l : ℕ} (η : TwistedForm I M 
 /-- Every compactly supported twisted top-form has an integrable cover representation. -/
 theorem HasCompactSupport.integrableTopForm {n : ℕ} (hn : Module.finrank ℝ E = n)
     {η : TwistedForm I M ℝ n} (hη : η.HasCompactSupport) :
-    TauCeti.IntegrableTopForm η.toCoverForm.1 :=
+    TauCeti.IntegrableTopForm η.toCoverForm.val :=
   (η.toCoverForm.isSmoothForm.of_le bot_le).integrableTopForm hη
     (Module.finBasisOfFinrankEq ℝ E hn)
 
@@ -1137,14 +1143,14 @@ def integral {n : ℕ} (hn : Module.finrank ℝ E = n) (η : TwistedForm I M ℝ
   (2 : ℝ)⁻¹ *
     TauCeti.integralTopForm
       ((OrientationCover.canonicalOrientation (I := I) (M := M)).reindex (finCongr hn))
-      η.toCoverForm.1
+      η.toCoverForm.val
 
 theorem integral_def {n : ℕ} (hn : Module.finrank ℝ E = n) (η : TwistedForm I M ℝ n) :
     integral hn η =
       (2 : ℝ)⁻¹ *
         TauCeti.integralTopForm
           ((OrientationCover.canonicalOrientation (I := I) (M := M)).reindex (finCongr hn))
-          η.toCoverForm.1 := by
+          η.toCoverForm.val := by
   rfl
 
 @[simp]
@@ -1195,18 +1201,18 @@ private theorem deck_pos_on_oriented_basis {n : ℕ} [NeZero n] (hn : Module.fin
       c.orientation =
         ((OrientationCover.canonicalOrientation (I := I) (M := M)).reindex
           (finCongr hn)).orientationAt p →
-      0 < η.toCoverForm.1 p c)
+      0 < η.toCoverForm.val p c)
     (c' : Module.Basis (Fin n) ℝ (TangentSpace I (VectorBundleOrientationCover.deck p)))
     (hc' : c'.orientation =
       ((OrientationCover.canonicalOrientation (I := I) (M := M)).reindex
         (finCongr hn)).orientationAt (VectorBundleOrientationCover.deck p)) :
-    0 < η.toCoverForm.1 (VectorBundleOrientationCover.deck p) c' := by
+    0 < η.toCoverForm.val (VectorBundleOrientationCover.deck p) c' := by
   let oCov := (OrientationCover.canonicalOrientation (I := I) (M := M)).reindex (finCongr hn)
   let c₀ : Module.Basis (Fin n) ℝ (TangentSpace I p) :=
     (Module.finBasisOfFinrankEq ℝ E hn).adjustToOrientation (oCov.orientationAt p)
   have hc₀ : c₀.orientation = oCov.orientationAt p :=
     (Module.finBasisOfFinrankEq ℝ E hn).orientation_adjustToOrientation _
-  have hpos_p : 0 < η.toCoverForm.1 p c₀ := hpos c₀ hc₀
+  have hpos_p : 0 < η.toCoverForm.val p c₀ := hpos c₀ hc₀
   have hrev := OrientationCover.isOrientationReversingAt_deck (I := I) (M := M) p
   rw [Manifold.Orientation.isOrientationReversingAt_iff] at hrev
   obtain ⟨A, hA, hAo⟩ := hrev
@@ -1218,12 +1224,12 @@ private theorem deck_pos_on_oriented_basis {n : ℕ} [NeZero n] (hn : Module.fin
   have hcm : (⇑c_img : Fin n → TangentSpace I (VectorBundleOrientationCover.deck p)) =
       fun i ↦ A (c₀ i) :=
     funext fun i ↦ c₀.map_apply A.toLinearEquiv i
-  have hpull : η.toCoverForm.1 (VectorBundleOrientationCover.deck p) c_img =
-      -η.toCoverForm.1 p c₀ := by
-    have hmq := congrArg (fun ξ : SmoothForm I (OrientationCover I M) ℝ n ↦ ξ.1 p c₀)
+  have hpull : η.toCoverForm.val (VectorBundleOrientationCover.deck p) c_img =
+      -η.toCoverForm.val p c₀ := by
+    have hmq := congrArg (fun ξ : SmoothForm I (OrientationCover I M) ℝ n ↦ ξ.val p c₀)
       η.mpullback_deck
     simp only [SmoothForm.mpullback_apply, SmoothForm.neg_toRoughForm, Pi.neg_apply,
-      ContinuousAlternatingMap.neg_apply, hA_apply] at hmq
+      neg_apply, hA_apply] at hmq
     rw [hcm]
     exact hmq
   have hc_img_orient : c_img.orientation = -c'.orientation := by
@@ -1233,13 +1239,13 @@ private theorem deck_pos_on_oriented_basis {n : ℕ} [NeZero n] (hn : Module.fin
   have hsign : Orientation.signBasis c'.orientation c_img = -1 := by
     rw [Orientation.signBasis_eq_neg_of_orientation_eq_neg c'.orientation c' c_img hc_img_orient,
       Orientation.signBasis_orientation]
-  have key := (η.toCoverForm.1 (VectorBundleOrientationCover.deck p)).toAlternatingMap
+  have key := (η.toCoverForm.val (VectorBundleOrientationCover.deck p)).toAlternatingMap
     |>.signBasis_mul_apply_eq_abs_det_mul c' c_img
   rw [hsign, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one] at key
-  change -1 * η.toCoverForm.1 (VectorBundleOrientationCover.deck p) c_img =
-    |c'.det c_img| * η.toCoverForm.1 (VectorBundleOrientationCover.deck p) c' at key
+  change -1 * η.toCoverForm.val (VectorBundleOrientationCover.deck p) c_img =
+    |c'.det c_img| * η.toCoverForm.val (VectorBundleOrientationCover.deck p) c' at key
   rw [hpull] at key
-  have hprod : 0 < |c'.det c_img| * η.toCoverForm.1 (VectorBundleOrientationCover.deck p) c' := by
+  have hprod : 0 < |c'.det c_img| * η.toCoverForm.val (VectorBundleOrientationCover.deck p) c' := by
     linarith
   exact pos_of_mul_pos_right hprod (abs_pos.mpr (c'.isUnit_det c_img).ne_zero).le
 
@@ -1251,7 +1257,7 @@ theorem eq_zero_of_forall_integral_smul_eq_zero [T2Space M] {n : ℕ} [NeZero n]
     (hint : ∀ f : C^∞⟮I, M; ℝ⟯, _root_.HasCompactSupport f → integral hn (f • η) = 0) :
     η = 0 := by
   by_contra hne
-  have hex : ∃ p₀ : OrientationCover I M, η.toCoverForm.1 p₀ ≠ 0 := by
+  have hex : ∃ p₀ : OrientationCover I M, η.toCoverForm.val p₀ ≠ 0 := by
     by_contra hall
     push Not at hall
     apply hne
@@ -1266,18 +1272,18 @@ theorem eq_zero_of_forall_integral_smul_eq_zero [T2Space M] {n : ℕ} [NeZero n]
   let c₀ : Module.Basis (Fin n) ℝ (TangentSpace I p₀) :=
     bE.adjustToOrientation (oCov.orientationAt p₀)
   have hc₀ : c₀.orientation = oCov.orientationAt p₀ := bE.orientation_adjustToOrientation _
-  have hval_ne : η.toCoverForm.1 p₀ c₀ ≠ 0 := by
+  have hval_ne : η.toCoverForm.val p₀ c₀ ≠ 0 := by
     intro h0
     apply hp₀
     apply ContinuousAlternatingMap.toAlternatingMap_injective
-    have heq := (η.toCoverForm.1 p₀).toAlternatingMap.eq_smul_basis_det c₀
-    change (η.toCoverForm.1 p₀).toAlternatingMap = (η.toCoverForm.1 p₀ c₀) • c₀.det at heq
+    have heq := (η.toCoverForm.val p₀).toAlternatingMap.eq_smul_basis_det c₀
+    change (η.toCoverForm.val p₀).toAlternatingMap = (η.toCoverForm.val p₀ c₀) • c₀.det at heq
     rw [h0, zero_smul] at heq
     exact heq
-  wlog hval_pos : 0 < η.toCoverForm.1 p₀ c₀ generalizing η with H
-  · have hneg_pos : 0 < (-η).toCoverForm.1 p₀ c₀ := by
+  wlog hval_pos : 0 < η.toCoverForm.val p₀ c₀ generalizing η with H
+  · have hneg_pos : 0 < (-η).toCoverForm.val p₀ c₀ := by
       simp only [toCoverForm_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply,
-        ContinuousAlternatingMap.neg_apply, Left.neg_pos_iff]
+        neg_apply, Left.neg_pos_iff]
       exact lt_of_le_of_ne (not_lt.mp hval_pos) hval_ne
     exact H (-η) (fun f hf ↦ by
       have hsmul : f • (-η) = -(f • η) := smul_neg f η
@@ -1287,7 +1293,7 @@ theorem eq_zero_of_forall_integral_smul_eq_zero [T2Space M] {n : ℕ} [NeZero n]
   let L := hcov.localInverseAt p₀
   have hx₀_mem_source : p₀.proj ∈ L.source := hcov.apply_self_mem_localInverseAt_source
   have hL_left : L p₀.proj = p₀ := hcov.localInverseAt_apply_self
-  let φCov : RoughForm I (OrientationCover I M) ℝ n := η.toCoverForm.1
+  let φCov : RoughForm I (OrientationCover I M) ℝ n := η.toCoverForm.val
   let gChart : E → ℝ := fun z ↦
     (Orientation.signBasis lCov.modelOrientation bE : ℝ) *
       φCov.signedInChartAt bE p₀ (fun q ↦ lCov.signAt p₀ q) z
@@ -1357,7 +1363,7 @@ theorem eq_zero_of_forall_integral_smul_eq_zero [T2Space M] {n : ℕ} [NeZero n]
   have hf_comp : _root_.HasCompactSupport f := χ.hasCompactSupport
   have hpoint_pos : ∀ q : OrientationCover I M, q.proj ∈ Function.support χ →
       ∀ c : Module.Basis (Fin n) ℝ (TangentSpace I q),
-        c.orientation = oCov.orientationAt q → 0 < η.toCoverForm.1 q c := by
+        c.orientation = oCov.orientationAt q → 0 < η.toCoverForm.val q c := by
     intro q hq_supp
     have hq_tsupp : q.proj ∈ tsupport χ := subset_tsupport _ hq_supp
     have hq_img := χ.tsupport_subset_symm_image_closedBall hq_tsupp
@@ -1368,7 +1374,7 @@ theorem eq_zero_of_forall_integral_smul_eq_zero [T2Space M] {n : ℕ} [NeZero n]
     have hp_proj : p.proj = q.proj :=
       (hcov.apply_localInverseAt_of_mem hxL).trans hqz
     have hp_pos : ∀ cp : Module.Basis (Fin n) ℝ (TangentSpace I p),
-        cp.orientation = oCov.orientationAt p → 0 < η.toCoverForm.1 p cp := by
+        cp.orientation = oCov.orientationAt p → 0 < η.toCoverForm.val p cp := by
       intro cp hcp
       have hcp' : cp.orientation = lCov.orientationAt p := by
         rwa [← hlCov, Manifold.Orientation.orientationAt_mk] at hcp
@@ -1427,16 +1433,16 @@ theorem eq_zero_of_forall_integral_smul_eq_zero [T2Space M] {n : ℕ} [NeZero n]
       exact hp_pos
     · subst hq_deck
       exact deck_pos_on_oriented_basis hn η hp_pos
-  have hint_pos : 0 < TauCeti.integralTopForm oCov (f • η).toCoverForm.1 := by
+  have hint_pos : 0 < TauCeti.integralTopForm oCov (f • η).toCoverForm.val := by
     refine TauCeti.integralTopForm_pos oCov
       ((f • η).toCoverForm.isSmoothForm.of_le bot_le)
       (hasCompactSupport_smul_of_hasCompactSupport hf_comp η) ?_ ?_
     · intro q c hc
       simp only [toCoverForm_smul_contMDiffMap, SmoothForm.coe_smul_contMDiffMap,
-        ContinuousAlternatingMap.smul_apply, liftSmoothFun_apply, smul_eq_mul]
+        smul_apply, liftSmoothFun_apply, smul_eq_mul]
       by_cases hq : q.proj ∈ Function.support χ
       · exact mul_nonneg χ.nonneg (hpoint_pos q hq c hc).le
-      · change 0 ≤ χ q.proj * (η.toCoverForm.1 q c)
+      · change 0 ≤ χ q.proj * (η.toCoverForm.val q c)
         rw [Function.notMem_support.mp hq, zero_mul]
     · refine ⟨p₀, c₀, hc₀, ?_⟩
       have hf1 : f p₀.proj = 1 := χ.eq_one

@@ -53,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 def dirichletForm (Ω : Opens E) (lam : ℝ) :
     W1p0 volume Ω 2 →L[ℝ] W1p0 volume Ω 2 →L[ℝ] ℝ :=
   let sub := (w1p0Submodule (volume : Measure E) Ω 2).toSubmodule.subtypeL
-  let gL := (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp sub
+  let gL := (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp sub
   let vL := W1p0.valueL (mu := volume) (Omega := Ω) (p := 2)
   (innerSL ℝ (E := Lp E 2 (volume.restrict (Ω : Set E)))).bilinearComp gL gL +
     lam • (innerSL ℝ (E := Lp ℝ 2 (volume.restrict (Ω : Set E)))).bilinearComp vL vL
@@ -62,9 +62,9 @@ def dirichletForm (Ω : Opens E) (lam : ℝ) :
 theorem dirichletForm_def (Ω : Opens E) (lam : ℝ) :
     dirichletForm Ω lam =
       (innerSL ℝ (E := Lp E 2 (volume.restrict (Ω : Set E)))).bilinearComp
-          ((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+          ((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
             (w1p0Submodule (volume : Measure E) Ω 2).toSubmodule.subtypeL)
-          ((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+          ((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
             (w1p0Submodule (volume : Measure E) Ω 2).toSubmodule.subtypeL) +
         lam • (innerSL ℝ (E := Lp ℝ 2 (volume.restrict (Ω : Set E)))).bilinearComp
           (W1p0.valueL (mu := volume) (Omega := Ω) (p := 2))
@@ -201,7 +201,7 @@ theorem dirichletResolventL2_injective (Ω : Opens E) {lam : ℝ} (hlam : 0 < la
     Function.Injective (dirichletResolventL2 Ω hlam) := by
   rw [injective_iff_map_eq_zero]; intro f hf
   have hu0 : dirichletResolventW1p0 Ω hlam f = 0 := Subtype.ext <| W1p.ext_value (by
-    rw [← W1p.valueL_apply, ← W1p.valueL_apply, Submodule.coe_zero, map_zero, W1p.valueL_apply]
+    rw [Submodule.coe_zero, map_zero]
     simpa [dirichletResolventL2_apply] using hf)
   refine eq_zero_of_inner_w1p0_eq_zero fun w ↦ ?_
   have h := dirichletForm_dirichletResolventW1p0 Ω hlam f w
@@ -244,7 +244,8 @@ theorem smul_dirichletResolventL2_le_const (Ω : Opens E) {lam : ℝ} (hlam : 0 
   let μ := volume.restrict (Ω : Set E); set u := dirichletResolventW1p0 Ω hlam f; set k := c / lam
   have hk : 0 ≤ k := div_nonneg hc hlam.le
   set vW : W1p volume Ω 2 := W1p.posPartAbove ENNReal.ofNat_ne_top hk (u : W1p volume Ω 2)
-  set v : W1p0 volume Ω 2 := ⟨vW, W1p.posPartAbove_mem_w1p0Submodule ENNReal.ofNat_ne_top hk u.2⟩
+  set v : W1p0 volume Ω 2 :=
+    ⟨vW, W1p.posPartAbove_mem_w1p0Submodule ENNReal.ofNat_ne_top hk u.property⟩
   have hint_u : Integrable (fun x ↦ ⟪W1p.gradient (u : W1p volume Ω 2) x, W1p.gradient vW x⟫_ℝ +
       lam * (W1p.value (u : W1p volume Ω 2) x * W1p.value vW x)) μ :=
     (L2.integrable_inner (𝕜 := ℝ) _ _).add (((Lp.memLp _).integrable_mul (Lp.memLp _)).const_mul _)
@@ -329,18 +330,20 @@ def dirichletLaplacianL2 (Ω : Opens E) :
     Lp ℝ 2 (volume.restrict (Ω : Set E)) →ₗ.[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set E)) where
   domain := LinearMap.range (dirichletResolventL2 Ω one_pos).toLinearMap
   toFun :=
-    { toFun := fun u ↦ (u : Lp ℝ 2 (volume.restrict (Ω : Set E))) - Classical.choose u.2
+    { toFun := fun u ↦ (u : Lp ℝ 2 (volume.restrict (Ω : Set E))) - Classical.choose u.property
       map_add' := fun u v ↦ by
-        have hch : Classical.choose (u + v).2 = Classical.choose u.2 + Classical.choose v.2 :=
+        have hch : Classical.choose (u + v).property =
+          Classical.choose u.property + Classical.choose v.property :=
           dirichletResolventL2_injective Ω one_pos <| by
-            rw [map_add]; exact (Classical.choose_spec (u + v).2).trans
-              (congrArg₂ (· + ·) (Classical.choose_spec u.2).symm (Classical.choose_spec v.2).symm)
+            rw [map_add]; exact (Classical.choose_spec (u + v).property).trans
+              (congrArg₂ (· +
+                ·) (Classical.choose_spec u.property).symm (Classical.choose_spec v.property).symm)
         rw [hch, Submodule.coe_add]; abel
       map_smul' := fun c u ↦ by
-        have hch : Classical.choose (c • u).2 = c • Classical.choose u.2 :=
+        have hch : Classical.choose (c • u).property = c • Classical.choose u.property :=
           dirichletResolventL2_injective Ω one_pos <| by
-            rw [map_smul]; exact (Classical.choose_spec (c • u).2).trans
-              (congrArg (c • ·) (Classical.choose_spec u.2).symm)
+            rw [map_smul]; exact (Classical.choose_spec (c • u).property).trans
+              (congrArg (c • ·) (Classical.choose_spec u.property).symm)
         rw [hch, Submodule.coe_smul, RingHom.id_apply, smul_sub] }
 
 /-- Definitional characterization of `(dirichletLaplacianL2 Ω).domain` as the range of `R₂(1)`. -/
@@ -502,7 +505,7 @@ theorem resolvent_eq_dirichletResolventL2 (Ω : Opens E) {lam : ℝ} (hlam : 0 <
     rw [inner_sub_left, inner_sub_left, inner_smul_left]; simp only [conj_trivial]
     have h1 := hact w; have h2 := dirichletForm_dirichletResolventW1p0 Ω hlam f w
     rw [dirichletForm_apply] at h2; linarith
-  have hinv := LinearPMap.resolvent_smul_sub_apply (hm.mem_resolventSet hlam)
+  have hinv := LinearPMap.resolvent_smul_sub_apply (hm.mem_continuousResolventSet hlam)
     ⟨W1p.value (u : W1p volume Ω 2), hu_mem⟩
   rw [hu_act, sub_sub_cancel] at hinv; simpa [dirichletResolventL2_apply] using hinv
 

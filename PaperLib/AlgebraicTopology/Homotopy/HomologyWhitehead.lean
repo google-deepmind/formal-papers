@@ -71,6 +71,11 @@ yields the **Homological Whitehead Theorem** in arbitrary universes
   `TauCeti.euclideanHopfMap_not_isWeakHomotopyEquivalence_and_not_bijective_H2_H3`,
   `TauCeti.classifyingSpaceAlternatingFive_not_isNConnected_two_of_homology`: `[Nontrivial]`
   positive witness and sharpness counterexamples (Hopf fibration and `B(A₅)`).
+
+## References
+
+* Grigori Avramidi, Thomas Delzant, *Group rings and hyperbolic geometry*, arXiv:2309.16791
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ private lemma isZero_mappingCylinder_relHomology_of_epi_of_mono {R : Type u} [Co
   let P : TopPair.{u} := TopPair.ofSubset (X := TopCat.of (MappingCylinder f))
     (range (MappingCylinder.incl f))
   let ψ := MappingCylinder.inclHomeomorph f
-  let ψHom : TopCat.of X ⟶ P.snd := TopCat.ofHom (ψ : C(X, range (MappingCylinder.incl f)))
+  let ψHom : TopCat.of X ⟶ P.snd := TopCat.ofHom ψ.toContinuousMap
   let projHom : P.fst ⟶ TopCat.of Y := TopCat.ofHom (MappingCylinder.proj f)
   have hψ_iso : ∀ k, IsIso ((H k).map ψHom) :=
     fun k ↦ (ψ.toHomotopyEquiv.isWeakHomotopyEquivalence).isIso_singularHomologyMap RR k
@@ -207,7 +212,7 @@ private lemma isNConnected_of_relHomotopyGroup_subsingleton {X Y : Type u}
     · cases k with
       | zero =>
         have : Subsingleton (π_ 0 P.snd a) :=
-          (@pathConnectedSpace_iff_subsingleton_homotopyGroup_zero P.snd _ a).1 hA_pc
+          (@pathConnectedSpace_iff_subsingleton_homotopyGroup_zero P.snd _ (Fin 0) _ a).1 hA_pc
         exact fun _ _ _ ↦ Subsingleton.elim _ _
       | succ m =>
         let BP : BasedTopPair.{u} := ⟨P, a⟩
@@ -231,7 +236,8 @@ private lemma isNConnected_of_relHomotopyGroup_subsingleton {X Y : Type u}
     · cases k with
       | zero =>
         have : Subsingleton (π_ 0 P.fst (P.map a)) :=
-          (@pathConnectedSpace_iff_subsingleton_homotopyGroup_zero P.fst _ (P.map a)).1 hM_pc
+          (@pathConnectedSpace_iff_subsingleton_homotopyGroup_zero
+            P.fst _ (Fin 0) _ (P.map a)).1 hM_pc
         exact fun _ ↦ ⟨⟦GenLoop.const⟧, Subsingleton.elim _ _⟩
       | succ m =>
         let BP : BasedTopPair.{u} := ⟨P, a⟩
@@ -250,19 +256,18 @@ private lemma isNConnected_of_relHomotopyGroup_subsingleton {X Y : Type u}
         rw [h1]
         change e.symm (HomotopyGroup.map P.map.hom rfl (eA (eA.symm w))) = z
         rw [Equiv.apply_symm_apply, hw, Equiv.symm_apply_apply]
-  have hψ_we : (ψ : C(X, P.snd)).IsWeakHomotopyEquivalence :=
+  have hψ_we : ψ.toContinuousMap.IsWeakHomotopyEquivalence :=
     ψ.toHomotopyEquiv.isWeakHomotopyEquivalence
   have hproj_we : (MappingCylinder.proj f).IsWeakHomotopyEquivalence :=
     MappingCylinder.homotopyEquiv_toFun (f := f) ▸
       (MappingCylinder.homotopyEquiv f).isWeakHomotopyEquivalence
   have hι' : (ContinuousMap.subtypeVal (range (MappingCylinder.incl f))).IsNConnected n := hι_conn
   have hcomp1 : ((ContinuousMap.subtypeVal (range (MappingCylinder.incl f))).comp
-      (MappingCylinder.inclHomeomorph f : C(X, range (MappingCylinder.incl f)))).IsNConnected n :=
+      (MappingCylinder.inclHomeomorph f).toContinuousMap).IsNConnected n :=
     (hψ_we.isNConnected_comp_iff').2 hι'
   have hcomp2 : ((MappingCylinder.proj f).comp
       ((ContinuousMap.subtypeVal (range (MappingCylinder.incl f))).comp
-        (MappingCylinder.inclHomeomorph f :
-          C(X, range (MappingCylinder.incl f))))).IsNConnected n :=
+        (MappingCylinder.inclHomeomorph f).toContinuousMap)).IsNConnected n :=
     (hproj_we.isNConnected_comp_iff).2 hcomp1
   rwa [MappingCylinder.proj_comp_subtypeVal_comp_inclHomeomorph] at hcomp2
 
@@ -640,21 +645,21 @@ theorem exists_homotopyEquiv_sphere_antipodal_of_homology (d : ℕ) :
     have hsub1 : Subsingleton (HomotopyGroup (Fin 1) S x) :=
       subsingleton_homotopyGroup_sphere_of_lt (n := d + 2) hfin (by simp) x
     exact (homotopyGroupEquivFundamentalGroupOfUnique (Fin 1)).subsingleton_congr.1 hsub1
-  have hneg (x : S) : -x.1 ∈ S := by
+  have hneg (x : S) : -x.val ∈ S := by
     rw [mem_sphere_zero_iff_norm, norm_neg]
-    exact mem_sphere_zero_iff_norm.1 x.2
+    exact mem_sphere_zero_iff_norm.1 x.property
   let antiHomeo : S ≃ₜ S :=
-    { toFun := fun x ↦ ⟨-x.1, hneg x⟩
-      invFun := fun x ↦ ⟨-x.1, hneg x⟩
-      left_inv := fun x ↦ Subtype.ext (neg_neg x.1)
-      right_inv := fun x ↦ Subtype.ext (neg_neg x.1)
-      continuous_toFun := (continuous_neg.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_neg.comp continuous_subtype_val).subtype_mk _ }
-  let f : C(S, S) := antiHomeo
+    { toFun := fun x ↦ ⟨-x.val, hneg x⟩
+      invFun := fun x ↦ ⟨-x.val, hneg x⟩
+      left_inv := fun x ↦ Subtype.ext (neg_neg x.val)
+      right_inv := fun x ↦ Subtype.ext (neg_neg x.val)
+      continuous_toFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _ }
+  let f : C(S, S) := antiHomeo.toContinuousMap
   have hfne : f ≠ ContinuousMap.id S := by
     intro hfid
     let pPos : S := ⟨EuclideanSpace.single 0 1, by simp [S]⟩
-    have hval : (f pPos).1 = pPos.1 := congrArg Subtype.val (DFunLike.congr_fun hfid pPos)
+    have hval : (f pPos).val = pPos.val := congrArg Subtype.val (DFunLike.congr_fun hfid pPos)
     have hx := congrArg (fun w : EuclideanSpace ℝ (Fin (d + 3)) ↦ w.ofLp 0) hval
     simp [f, antiHomeo, pPos] at hx
     norm_num at hx

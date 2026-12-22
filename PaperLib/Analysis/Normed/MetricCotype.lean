@@ -69,6 +69,11 @@ Foundational metric cotype theory in the sense of Mendel and Naor (2008):
   `PaperLib.Metric.hasMetricCotypeAt_one`, `PaperLib.Metric.metricCotypeScale_one_two_le`,
   `PaperLib.Metric.not_hasMetricCotype_lp_top`, `PaperLib.Metric.metricCotypeConst_lp_top_eq_top`,
   `PaperLib.Metric.not_hasSharpMetricCotype_lp_top`.
+
+## References
+
+* Yong Jiao, Sijie Luo, Lian Wu, *The Sharp Scale Inequality for the Schatten Trace Class*,
+  arXiv:2610.21445 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1026,7 +1031,7 @@ theorem hasSharpMetricCotype_of_subsingleton {ℳ : Type*} [PseudoMetricSpace �
 `q > 0`. -/
 theorem metricCotypeConst_eq_zero_of_subsingleton {ℳ : Type*} [PseudoMetricSpace ℳ]
     [Subsingleton ℳ] {q : ℝ} (hq : 0 < q) : metricCotypeConst ℳ q = 0 :=
-  le_zero_iff.1 (metricCotypeConst_le (Γ := 0) (hasMetricCotype_of_subsingleton hq))
+  nonpos_iff_eq_zero.1 (metricCotypeConst_le (Γ := 0) (hasMetricCotype_of_subsingleton hq))
 
 end SubsingletonWitness
 
@@ -1090,7 +1095,7 @@ theorem hasMetricCotypeAt_one (ℳ : Type*) [PseudoMetricSpace ℳ] {q : ℝ} (h
   let ε_pos : Fin 1 → ({-1, 0, 1} : Finset ℤ) := fun _ ↦ ⟨1, by simp⟩
   have hε_cases (ε : Fin 1 → ({-1, 0, 1} : Finset ℤ)) :
       ε = ε_neg ∨ ε = ε_zero ∨ ε = ε_pos := by
-    have h0 := (ε 0).2
+    have h0 := (ε 0).property
     simp only [Finset.mem_insert, Finset.mem_singleton] at h0
     rcases h0 with h | h | h
     · left; ext i; fin_cases i; exact h
@@ -1304,7 +1309,7 @@ theorem natCast_le_of_hasMetricCotypeAt_lp_top {q Γ : ℝ} {n m : ℕ}
       dist (f (metricCotypeTernaryShift x ε)) (f x) ^ q ≤ 1 := by
     have hnorm : ‖f (metricCotypeTernaryShift x ε) - f x‖ ≤ 1 := by
       refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
-      rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+      rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
       dsimp [f]
       rw [sawtoothLp_apply, sawtoothLp_apply]
       split_ifs with hk
@@ -1340,7 +1345,7 @@ theorem natCast_le_of_hasMetricCotypeAt_lp_top {q Γ : ℝ} {n m : ℕ}
             exact le_ciSup hmem (j : ℕ)
           rw [dist_eq_norm]
           refine le_trans ?_ hcomp
-          rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+          rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs]
           dsimp [f]
           rw [sawtoothLp_apply_fin, sawtoothLp_apply_fin, Pi.add_apply, Pi.single_eq_same]
           exact sawtooth_half_sub_ge h.two_le h.even hx

@@ -45,6 +45,11 @@ proved under standard Lean axioms.
   `Combinatorics.twoTermQuasiF`, `Combinatorics.twoTermQuasiRiordanArray`,
   `Combinatorics.quasiRiordanMatrix_twoTermQuasi_ltMul_productionMatrix`,
   `Combinatorics.leadPrincipal_quasiRiordanMatrix_twoTermQuasi_mul_productionMatrix`.
+
+## References
+
+* Tian-Xiao He, Roksana Słowik, *Total Positivity of Quasi-Riordan Arrays*, arXiv:2406.07120
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,7 +318,7 @@ theorem leadPrincipal_def (Q : QuasiRiordanArray R) (n : ℕ) :
 /-- Entry evaluation for `Combinatorics.QuasiRiordanArray.leadPrincipal`. -/
 @[simp, grind =]
 theorem leadPrincipal_apply (Q : QuasiRiordanArray R) (n : ℕ) (i j : Fin (n + 1)) :
-    Q.leadPrincipal n i j = quasiRiordanMatrix Q.g Q.f i.1 j.1 := by
+    Q.leadPrincipal n i j = quasiRiordanMatrix Q.g Q.f i.val j.val := by
   rfl
 
 /-- Every leading principal submatrix of a proper quasi-Riordan array is lower triangular. -/

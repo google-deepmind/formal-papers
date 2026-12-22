@@ -12,8 +12,6 @@ public import PaperLib.NumberTheory.Padics.VolkenbornIntegral
 public import TauCeti.NumberTheory.Padics.Measure.ExtendCoefficients.Basic
 public import TauCeti.NumberTheory.Padics.Measure.TowerCoordinates
 
-import TauCeti.NumberTheory.Padics.Measure.Residue
-
 /-!
 # Bernoulli Distributions, Regularized Measures, and Volkenborn--Mazur Relations
 
@@ -43,6 +41,11 @@ Integration by parts for $F \in C^1(\mathbb{Z}_p, \mathbb{Q}_p)$ evaluates
   `PadicInt.integral_padicDeriv_bernoulliRegMeasure_eq_volkenbornIntegral`.
 * `AbstractMeasure.kubotaLeopoldtNumerator_one_eq`,
   `AbstractMeasure.kubotaLeopoldtNumerator_one_eq_log`.
+
+## References
+
+* Heiko Knospe, *A note on regularized Bernoulli distributions and p-adic Dirichlet expansions*,
+  arXiv:2012.15271 (2020) (source licensed under CC BY 4.0).
 -/
 public noncomputable section
 open Filter Topology ContinuousMap TauCeti
@@ -53,10 +56,6 @@ namespace AbstractMeasure
 section CompatibleMeasures
 variable {p : ℕ} [hp : Fact p.Prime]
 
-private def multHomeomorph : Multiplicative ℤ_[p] ≃ₜ ℤ_[p] where
-  toFun := Multiplicative.toAdd; invFun := Multiplicative.ofAdd; left_inv _ := rfl
-  right_inv _ := rfl; continuous_toFun := continuous_toAdd; continuous_invFun := continuous_ofAdd
-
 private def toMultFinsupp {n : ℕ} (c : ZMod (p ^ n) → ℤ_[p]) :
     Multiplicative (ZMod (p ^ n)) →₀ ℤ_[p] :=
   Finsupp.equivFunOnFinite.symm (fun b : Multiplicative (ZMod (p ^ n)) ↦ c b.toAdd)
@@ -64,19 +63,20 @@ private def toMultFinsupp {n : ℕ} (c : ZMod (p ^ n) → ℤ_[p]) :
 private lemma toMultFinsupp_apply {n : ℕ} (c : ZMod (p ^ n) → ℤ_[p])
     (b : Multiplicative (ZMod (p ^ n))) : toMultFinsupp c b = c b.toAdd := rfl
 
-private lemma fiberIndicator_comp_multHomeomorph {R : Type*} [CommRing R] [TopologicalSpace R]
+private lemma fiberIndicator_comp_ofAdd_symm {R : Type*} [CommRing R] [TopologicalSpace R]
     (n : ℕ) (a : ZMod (p ^ n)) :
     (fiberIndicator (R := R) ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩ a).comp
-        (multHomeomorph (p := p)) =
-      fiberIndicator ((FiniteQuotientTower.padicTower p).q n :
-        C(Multiplicative ℤ_[p], Multiplicative (ZMod (p ^ n)))) (Multiplicative.ofAdd a) := by
+        (Homeomorph.ofAdd (X := ℤ_[p])).symm.toContinuousMap =
+      fiberIndicator ((FiniteQuotientTower.padicTower p).q n).toContinuousMap
+        (Multiplicative.ofAdd a) := by
   classical
-  ext x; simp only [comp_apply, fiberIndicator_apply, coe_mk]
-  have hiff : PadicInt.toZModPow n (multHomeomorph x) = a ↔
+  ext x; simp only [comp_apply, fiberIndicator_apply, coe_mk, Homeomorph.coe_toContinuousMap,
+    Homeomorph.ofAdd_symm_apply]
+  have hiff : PadicInt.toZModPow n x.toAdd = a ↔
       (FiniteQuotientTower.padicTower p).q n x = Multiplicative.ofAdd a := by
     simp only [← Multiplicative.toAdd.injective.eq_iff, FiniteQuotientTower.padicTower_q_apply,
-      toAdd_ofAdd]; rfl
-  by_cases h1 : PadicInt.toZModPow n (multHomeomorph x) = a
+      toAdd_ofAdd]
+  by_cases h1 : PadicInt.toZModPow n x.toAdd = a
   · simp [h1, hiff.mp h1]
   · simp [h1, mt hiff.mpr h1]
 
@@ -130,7 +130,7 @@ private lemma compatible_toMultFinsupp (c : ∀ n : ℕ, ZMod (p ^ n) → ℤ_[p
     (fun _ _ _ _ h12 ↦ Multiplicative.toAdd.injective h12)
     (fun b hb ↦ ⟨Multiplicative.ofAdd b, ?_, rfl⟩) (fun _ _ ↦ rfl)).trans (hc h a.toAdd)
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-    rw [← hx, FiniteQuotientTower.padicTower_t_apply, ZMod.castHom_apply]
+    rw [hx, FiniteQuotientTower.padicTower_t_apply, ZMod.castHom_apply]
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
     rw [← Multiplicative.toAdd.injective.eq_iff, FiniteQuotientTower.padicTower_t_apply,
       toAdd_ofAdd, ← ZMod.castHom_apply (h := pow_dvd_pow p h), hb]
@@ -140,7 +140,7 @@ def padicMeasureOfCompatible (c : ∀ n : ℕ, ZMod (p ^ n) → ℤ_[p])
     (hc : ∀ ⦃m n : ℕ⦄ (h : m ≤ n) (a : ZMod (p ^ m)), ∑ b ∈ Finset.univ.filter
       (fun b : ZMod (p ^ n) ↦ ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) b = a),
       c n b = c m a) : D(ℤ_[p], ℤ_[p]) :=
-  arrowCongrLeft (multHomeomorph (p := p))
+  arrowCongrLeft (Homeomorph.ofAdd (X := ℤ_[p])).symm
     ((towerCoordinatesEquiv (FiniteQuotientTower.padicTower p)).symm
       ⟨fun n ↦ toMultFinsupp (c n), compatible_toMultFinsupp c hc⟩)
 
@@ -152,7 +152,7 @@ theorem finiteProjection_padicMeasureOfCompatible (c : ∀ n : ℕ, ZMod (p ^ n)
     finiteProjection ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩
       (padicMeasureOfCompatible c hc) a = c n a := by
   rw [finiteProjection_apply, padicMeasureOfCompatible, arrowCongrLeft_apply,
-    fiberIndicator_comp_multHomeomorph, ← finiteProjection_apply,
+    fiberIndicator_comp_ofAdd_symm, ← finiteProjection_apply,
     finiteProjection_towerCoordinatesEquiv_symm]; rfl
 
 /-- Evaluating `padicMeasureOfCompatible` on the indicator of `a + p^n ℤ_p` returns `c n a`. -/
@@ -171,19 +171,18 @@ theorem padicMeasure_ext_fiberIndicator {R : Type*} [CommRing R] [TopologicalSpa
     (h : ∀ (n : ℕ) (a : ZMod (p ^ n)),
       μ (fiberIndicator ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩ a) =
       ν (fiberIndicator ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩ a)) : μ = ν := by
-  let e : Multiplicative ℤ_[p] ≃ₜ ℤ_[p] := multHomeomorph
-  apply (arrowCongrLeft e.symm).injective
+  apply (arrowCongrLeft (Homeomorph.ofAdd (X := ℤ_[p]))).injective
   refine towerCoordinates_injective (FiniteQuotientTower.padicTower p) ?_
   ext n a : 3; simp only [towerCoordinates_apply, finiteProjection_apply, arrowCongrLeft_apply]
-  have he := congrArg (ContinuousMap.comp · ⟨e.symm, e.symm.continuous⟩)
-    (fiberIndicator_comp_multHomeomorph (R := R) (p := p) n a.toAdd)
-  have hcomp : (fiberIndicator (R := R) ((FiniteQuotientTower.padicTower p).q n :
-      C(Multiplicative ℤ_[p], Multiplicative (ZMod (p ^ n)))) a).comp
-      ⟨e.symm, e.symm.continuous⟩ =
+  have he := congrArg (ContinuousMap.comp · (Homeomorph.ofAdd (X := ℤ_[p])).toContinuousMap)
+    (fiberIndicator_comp_ofAdd_symm (R := R) (p := p) n a.toAdd)
+  have hcomp : (fiberIndicator (R := R) ((FiniteQuotientTower.padicTower p).q n).toContinuousMap
+      a).comp (Homeomorph.ofAdd (X := ℤ_[p])).toContinuousMap =
       fiberIndicator ⟨PadicInt.toZModPow n, PadicInt.continuous_toZModPow n⟩ a.toAdd := by
-    simpa [ContinuousMap.comp_assoc, e, ContinuousMap.comp_id] using he.symm
-  change μ ((fiberIndicator _ a).comp ⟨e.symm, e.symm.continuous⟩) =
-    ν ((fiberIndicator _ a).comp ⟨e.symm, e.symm.continuous⟩)
+    have h1 : (Homeomorph.ofAdd (X := ℤ_[p])).symm.toContinuousMap.comp
+        (Homeomorph.ofAdd (X := ℤ_[p])).toContinuousMap = ContinuousMap.id ℤ_[p] := by
+      ext x; simp
+    simpa [ContinuousMap.comp_assoc, h1, ContinuousMap.comp_id] using he.symm
   rw [hcomp, h n a.toAdd]
 
 /-- Riemann sum approximation for a `K`-valued measure on `ℤ_[p]` of operator norm `≤ 1`. -/
@@ -204,7 +203,7 @@ theorem tendsto_sum_fiberIndicator_of_opNorm_le_one {K : Type*} [NontriviallyNor
     rw [sum_range_pow_eq_sum_zmod]; simp [g, smul_eq_mul]
   have hfg : ‖f - g‖ ≤ ε / 2 := by
     rw [ContinuousMap.norm_le _ (half_pos hε).le]; intro x
-    rw [ContinuousMap.sub_apply, show g x = f ((PadicInt.toZModPow n x).val : ℤ_[p]) by
+    rw [sub_apply, show g x = f ((PadicInt.toZModPow n x).val : ℤ_[p]) by
       simp [g, smul_eq_mul], ← dist_eq_norm]
     refine (huc (a := x) (b := ((PadicInt.toZModPow n x).val : ℤ_[p])) ?_).le
     rw [dist_eq_norm, PadicInt.val_toZModPow_eq_appr]
@@ -383,7 +382,7 @@ private def distOfCompatible {p : ℕ} [Fact p.Prime] (c : ∀ n : ℕ, ZMod (p 
     rw [← sum_compatible_eq_of_le c hc (q • φ) (le_max_left N₁ N₂) (exists_level_locallyConstant
         (q • φ)).choose_spec, ← sum_compatible_eq_of_le c hc φ (le_max_right N₁ N₂)
         (exists_level_locallyConstant φ).choose_spec]
-    simp only [RingHom.id_apply, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
+    simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
       Finset.mul_sum]
 
 private lemma distOfCompatible_residueIndicator {p : ℕ} [Fact p.Prime]
@@ -557,9 +556,8 @@ private lemma norm_p_mul_bernoulli_le_one {p : ℕ} [hp : Fact p.Prime] (hp2 : p
   rcases j with _ | _ | j
   · rw [_root_.bernoulli_zero, Rat.cast_one, mul_one, Padic.norm_p]
     exact inv_le_one_of_one_le₀ (mod_cast hp.out.one_le)
-  · rw [_root_.bernoulli_one, show (-1 / 2 : ℚ) = -(2 : ℚ)⁻¹ by norm_num, Rat.cast_neg,
-      Rat.cast_inv, Rat.cast_ofNat, mul_neg, norm_neg, norm_mul, norm_inv, norm_two_padic hp2,
-      inv_one, mul_one, Padic.norm_p]
+  · rw [_root_.bernoulli_one, Rat.cast_neg, Rat.cast_inv, Rat.cast_ofNat, mul_neg, norm_neg,
+      norm_mul, norm_inv, norm_two_padic hp2, inv_one, mul_one, Padic.norm_p]
     exact inv_le_one_of_one_le₀ (mod_cast hp.out.one_le)
   · rcases Nat.even_or_odd (j + 2) with ⟨r, hr⟩ | hodd
     · rw [hr, ← two_mul]; obtain ⟨z, hz⟩ := Bernoulli.vonStaudt_clausen r
@@ -934,7 +932,7 @@ theorem bernoulliRegMeasure_eq_weight {p : ℕ} [hp : Fact p.Prime] (hp2 : p ≠
             (ZMod (p ^ m)) b := by
           rw [map_natCast]; conv_rhs => rw [← ZMod.natCast_zmod_val b, map_natCast]
         simp only [gQ, g, ContinuousMap.coe_comp, Function.comp_apply, Coe.ringHom_apply,
-          ContinuousMap.mul_apply, ContinuousMap.smul_apply, ContinuousMap.pow_apply,
+          mul_apply, smul_apply, pow_apply,
           ContinuousMap.id_apply, smul_eq_mul, fiberIndicator_apply, coe_mk, qn, hcast]
         by_cases hb : ZMod.castHom (pow_dvd_pow p hmn) (ZMod (p ^ m)) b = a
         · simp only [hb, ↓reduceIte, mul_one]; push_cast; rfl
@@ -963,7 +961,7 @@ theorem bernoulliRegMeasure_one_ordinaryMoment {p : ℕ} [Fact p.Prime] (hp2 : p
   have h1 : (1 : C(ℤ_[p], ℤ_[p])) = fiberIndicator ⟨toZModPow 0, continuous_toZModPow 0⟩
       (0 : ZMod (p ^ 0)) := by
     ext x; have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
-    rw [ContinuousMap.one_apply, fiberIndicator_apply, coe_mk, ite_eq_left (Subsingleton.elim _ _)]
+    rw [one_apply, fiberIndicator_apply, coe_mk, ite_eq_left (Subsingleton.elim _ _)]
   have hw := congrArg (fun μ : D(ℤ_[p], ℤ_[p]) ↦ (μ 1 : ℚ_[p]))
     (bernoulliRegMeasure_eq_weight hp2 (Nat.succ_pos k) c hc)
   rw [h1, coe_bernoulliRegMeasure_fiberIndicator, bernoulliRegDist_zero_level] at hw
@@ -1369,9 +1367,9 @@ private lemma tendsto_pow_sub_one_div_pow_padicLogOneAdd {p : ℕ} [hp : Fact p.
 
 private lemma tendsto_measure_unitsPowCharacter_one {p : ℕ} [hp : Fact p.Prime]
     (μ : D(ℤ_[p]ˣ, ℤ_[p])) :
-    Tendsto (fun m : ℕ ↦ (μ (unitsPowCharacter p ((p - 1) * p ^ m)) : ℚ_[p]))
+    Tendsto (fun m : ℕ ↦ (μ (unitsPowCharacter p ((p - 1) * p ^ m)).toContinuousMap : ℚ_[p]))
       atTop (𝓝 (μ 1 : ℚ_[p])) := by
-  have hchar : Tendsto (fun m : ℕ ↦ (unitsPowCharacter p ((p - 1) * p ^ m) : C(ℤ_[p]ˣ, ℤ_[p])))
+  have hchar : Tendsto (fun m : ℕ ↦ (unitsPowCharacter p ((p - 1) * p ^ m)).toContinuousMap)
       atTop (𝓝 (1 : C(ℤ_[p]ˣ, ℤ_[p]))) := by
     rw [Metric.tendsto_atTop]; intro ε hε; obtain ⟨N, hN⟩ := exists_pow_neg_lt p hε
     refine ⟨N, fun m hm ↦ ?_⟩; rw [dist_eq_norm]
@@ -1385,7 +1383,7 @@ private lemma tendsto_measure_unitsPowCharacter_one {p : ℕ} [hp : Fact p.Prime
     have hum := pow_pow_mem_unitsPrincipal one_pos hu1 m
     rw [← pow_mul, mem_unitsPrincipal_iff_norm,
       show (-((1 + m : ℕ) : ℤ)) = -(m + 1 : ℤ) by push_cast; ring] at hum
-    simpa [ContinuousMap.sub_apply, unitsPowCharacter_apply, Units.val_pow_eq_pow_val] using hum
+    simpa [sub_apply, unitsPowCharacter_apply, Units.val_pow_eq_pow_val] using hum
   exact ((PadicInt.isEmbedding_coe_ringHom.continuous.comp (map_continuous μ)).tendsto 1).comp hchar
 end VolkenbornMazurIntegration
 end PadicInt
@@ -1411,9 +1409,10 @@ theorem kubotaLeopoldtNumerator_one_eq {p : ℕ} [hp : Fact p.Prime] (hp2 : p �
   have hnorm_pow_le (u : ℤ_[p]ˣ) : ‖((u : ℤ_[p]) : ℚ_[p]) ^ (p - 1) - 1‖ ≤ (p : ℝ)⁻¹ :=
     norm_pow_sub_one_le_inv_of_not_dvd (fun h ↦ not_isUnit_iff_dvd.mpr h u.isUnit)
   have hcross (m : ℕ) : ((((u₀ : ℤ_[p]) : ℚ_[p]) ^ (p - 1)) ^ (p ^ m) - 1) / (p : ℚ_[p]) ^ m *
-        (kubotaLeopoldtNumerator c (χ m) : ℚ_[p]) = ((((c : ℤ_[p]) : ℚ_[p]) ^ (p - 1)) ^
-        (p ^ m) - 1) / (p : ℚ_[p]) ^ m * (kubotaLeopoldtNumerator u₀ (χ m) : ℚ_[p]) := by
-    have hsym := congrArg (fun μ : D(ℤ_[p]ˣ, ℤ_[p]) ↦ (μ (χ m) : ℚ_[p]))
+        (kubotaLeopoldtNumerator c (χ m).toContinuousMap : ℚ_[p]) =
+      ((((c : ℤ_[p]) : ℚ_[p]) ^ (p - 1)) ^ (p ^ m) - 1) / (p : ℚ_[p]) ^ m *
+        (kubotaLeopoldtNumerator u₀ (χ m).toContinuousMap : ℚ_[p]) := by
+    have hsym := congrArg (fun μ : D(ℤ_[p]ˣ, ℤ_[p]) ↦ (μ (χ m).toContinuousMap : ℚ_[p]))
       (dirac_sub_one_mul_kubotaLeopoldtNumerator_comm u₀ c)
     rw [← ContinuousMonoidHom.characterIntegralAlgHom_apply,
       ← ContinuousMonoidHom.characterIntegralAlgHom_apply, map_mul, map_mul, map_sub, map_sub,

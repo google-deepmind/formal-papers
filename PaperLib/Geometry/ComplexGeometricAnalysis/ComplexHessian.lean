@@ -7,8 +7,12 @@ module
 
 public import PaperLib.Analysis.PDE.EllipticBootstrap
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerHolder
+import Mathlib.Analysis.Matrix.Hermitian
 import PaperLib.Geometry.ComplexGeometricAnalysis.AubinYauLaplacian
 import PaperLib.Geometry.ComplexGeometricAnalysis.HermitianFrame
+import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 
 /-!
 # Complex Hessian in Charts and Matrix `log det` Calculus
@@ -26,7 +30,6 @@ uniform quadratic bounds for positive definite Hermitian matrix fields.
 - `TauCeti.SmoothTwoForm.IsKahler.perturbedChartHerm_eq_chartHerm_perturbedForm`
 - `TauCeti.SmoothTwoForm.IsKahler.perturbedChartHerm_coordChange`
 - `TauCeti.SmoothTwoForm.IsKahler.isKahler_perturbedForm_of_chartPosDef`
-- `TauCeti.SmoothTwoForm.IsKahler.hasDerivAt_det`
 - `TauCeti.SmoothTwoForm.IsKahler.hasDerivAt_real_log_det_re`
 - `TauCeti.SmoothTwoForm.IsKahler.real_log_det_re_sub_eq_integral_trace_inv_mul_sub`
 - `TauCeti.SmoothTwoForm.IsKahler.exists_uniform_quad_bounds_of_continuousOn_posDef`
@@ -452,9 +455,9 @@ theorem perturbedChartHerm_eq_chartHerm_perturbedForm
   rw [hhess]
   simp only [chartHerm_apply, SmoothTwoForm.perturbedForm_def, RoughForm.inChartAt_apply]
   have hadd (v : Fin 2 → TangentSpace 𝓘(ℝ, E) ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z)) :
-      (σ + realIDelDelBar E φ).1 ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z) v =
-        σ.1 ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z) v +
-          (realIDelDelBar E φ).1 ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z) v := rfl
+      (σ + realIDelDelBar E φ).val ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z) v =
+        σ.val ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z) v +
+          (realIDelDelBar E φ).val ((extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z) v := rfl
   rw [hadd, hadd]
   push_cast
   ring
@@ -656,13 +659,13 @@ theorem isKahler_perturbedForm_of_chartPosDef [FiniteDimensional ℂ E]
     have h2 := SmoothTwoForm.invariant_iff.mp (invariant_realIDelDelBar φ) y u₁ u₂
     simp only [SmoothBundleForm.eval₂_apply] at h1 h2 ⊢
     have hadd (u : Fin 2 → TangentSpace 𝓘(ℝ, E) y) :
-        τ.1 y u = σ.1 y u + (realIDelDelBar E φ).1 y u := by
+        τ.val y u = σ.val y u + (realIDelDelBar E φ).val y u := by
       dsimp only [τ]; rw [SmoothTwoForm.perturbedForm_def]; rfl
     rw [hadd, hadd, h1, h2]
   have hη_inv := inChartAt_invariant hτ_inv (𝒜.pt k) hz_tgt
   have hev := hermForm_eval_eq_sum b hη_inv w w
-  have hdiag : RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.1 (𝒜.pt k) z ![w, w] = 0 :=
-    (RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.1 (𝒜.pt k) z).map_eq_zero_of_eq ![w, w] (by simp)
+  have hdiag : RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.val (𝒜.pt k) z ![w, w] = 0 :=
+    (RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.val (𝒜.pt k) z).map_eq_zero_of_eq ![w, w] (by simp)
       (by decide : (0 : Fin 2) ≠ 1)
   simp only [hdiag, Complex.ofReal_zero, mul_zero, sub_zero] at hev
   let c : Fin (m + 1) → ℂ := fun α ↦ star (b.repr w α)
@@ -674,14 +677,14 @@ theorem isKahler_perturbedForm_of_chartPosDef [FiniteDimensional ℂ E]
     have h := congrFun hc0 α
     simp only [c, Pi.zero_apply, star_eq_zero] at h
     simpa using h
-  have hdot : (RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.1 (𝒜.pt k) z ![w, Complex.I • w] : ℂ) =
+  have hdot : (RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.val (𝒜.pt k) z ![w, Complex.I • w] : ℂ) =
       star c ⬝ᵥ (chartHerm b τ (𝒜.pt k) z).mulVec c := by
     rw [hev]
     simp only [dotProduct, Matrix.mulVec, Pi.star_apply, c, star_star, Finset.mul_sum,
       chartHerm_def, hermMatrixOfForm_apply]
     refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ by ring
   have hpos_inChart :
-      0 < RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.1 (𝒜.pt k) z ![w, Complex.I • w] := by
+      0 < RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.val (𝒜.pt k) z ![w, Complex.I • w] := by
     have hq := (Matrix.posDef_iff_dotProduct_mulVec.mp hH_pos).2 hc_ne
     rw [← hdot] at hq
     exact_mod_cast hq
@@ -689,7 +692,7 @@ theorem isKahler_perturbedForm_of_chartPosDef [FiniteDimensional ℂ E]
   have hsymm_z : (extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z = x := by
     rw [← hz_eq]; exact (extChartAt 𝓘(ℝ, E) (𝒜.pt k)).left_inv hx_src
   have heval_eq :
-      RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.1 (𝒜.pt k) z ![w, Complex.I • w] =
+      RoughForm.inChartAt (I := 𝓘(ℝ, E)) τ.val (𝒜.pt k) z ![w, Complex.I • w] =
         τ.eval₂ x v (SmoothAlmostComplexStructure.ofComplexManifold E M x v) := by
     rw [RoughForm.inChartAt_apply]
     have hvec : (fun i : Fin 2 ↦
@@ -701,13 +704,13 @@ theorem isKahler_perturbedForm_of_chartPosDef [FiniteDimensional ℂ E]
             (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) (𝒜.pt k)).symm z w)] := by
       ext i; fin_cases i
       · simp [modelWithCornersSelf_coe, range_id, mfderivWithin_univ]
-      · simp only [modelWithCornersSelf_coe, range_id, mfderivWithin_univ]
-        exact holoChart_mfderiv_symm_smul_I (𝒜.pt k) hz_tgt w
+      · exact (SmoothAlmostComplexStructure.ofComplexManifold_apply_mfderivWithin_extChartAt_symm
+          hz_tgt).symm.trans (by simp [modelWithCornersSelf_coe, range_id, mfderivWithin_univ])
     rw [hvec]
     have hcast : ∀ (y : M) (_hy : y = x)
         (a : TangentSpace 𝓘(ℝ, E) y) (u : TangentSpace 𝓘(ℝ, E) x),
         (a : E) = (u : E) →
-        τ.1 y ![a, SmoothAlmostComplexStructure.ofComplexManifold E M y a] =
+        τ.val y ![a, SmoothAlmostComplexStructure.ofComplexManifold E M y a] =
           τ.eval₂ x u (SmoothAlmostComplexStructure.ofComplexManifold E M x u) := by
       intro y hy a u hau
       subst hy
@@ -728,118 +731,14 @@ section MatrixLogDetCalculus
 /-- The quadratic form `star v ⬝ᵥ H *ᵥ v` of a complex Hermitian matrix has zero imaginary part. -/
 theorem isHermitian_quad_im_eq_zero {ι : Type*} [Fintype ι]
     {H : Matrix ι ι ℂ} (hH : H.IsHermitian) (v : ι → ℂ) :
-    (star v ⬝ᵥ H *ᵥ v).im = 0 := by
-  have hconj : star (star v ⬝ᵥ H *ᵥ v) = star v ⬝ᵥ H *ᵥ v := by
-    simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Finset.mul_sum, Complex.star_def,
-      map_sum, map_mul, starRingEnd_self_apply]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hij : starRingEnd ℂ (H j i) = H i j := congrFun (congrFun hH.eq i) j
-    rw [hij]
-    ring
-  exact Complex.conj_eq_iff_im.1 (by simpa [Complex.star_def] using hconj)
-
-/-- The determinant of any complex Hermitian matrix is real. -/
-theorem isHermitian_det_im_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {H : Matrix ι ι ℂ} (hH : H.IsHermitian) :
-    H.det.im = 0 := by
-  have hconj : star H.det = H.det := by
-    have h1 : (H.map star).det = star H.det := by
-      simpa [Matrix.map_apply] using (RingHom.map_det (starRingEnd ℂ) H).symm
-    have h2 : Hᴴ = (H.map star)ᵀ := by ext i j; rfl
-    rw [← h1, ← Matrix.det_transpose, ← h2, hH.eq]
-  exact Complex.conj_eq_iff_im.1 (by simpa [Complex.star_def] using hconj)
+    (star v ⬝ᵥ H *ᵥ v).im = 0 :=
+  hH.im_star_dotProduct_mulVec_self v
 
 theorem posDef_det_re_pos_and_im_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H : Matrix ι ι ℂ} (hH : H.PosDef) :
     0 < H.det.re ∧ H.det.im = 0 := by
   have h := Complex.pos_iff.mp hH.det_pos
   exact ⟨h.1, h.2.symm⟩
-
-/-- Jacobi's formula for the derivative of the determinant of a `C¹` curve of complex matrices. -/
-theorem hasDerivAt_det {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {M : ℝ → Matrix ι ι ℂ} {M' : Matrix ι ι ℂ} {s₀ : ℝ}
-    (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) s₀) :
-    HasDerivAt (fun s ↦ (M s).det) (∑ α : ι, ∑ β : ι, (M s₀).adjugate β α * M' α β) s₀ := by
-  have hdet_eq : (fun s ↦ (M s).det) =
-      fun s ↦ ∑ σ : Equiv.Perm ι, (Equiv.Perm.sign σ : ℂ) * ∏ i, M s (σ i) i := by
-    funext s; rw [Matrix.det_apply]
-    refine Finset.sum_congr rfl fun σ _ ↦ by rw [Units.smul_def, zsmul_eq_mul]
-  have hprod (σ : Equiv.Perm ι) :
-      HasDerivAt (fun s ↦ ∏ i : ι, M s (σ i) i)
-        (∑ k : ι, M' (σ k) k * ∏ j ∈ Finset.univ.erase k, M s₀ (σ j) j) s₀ := by
-    have hgen : ∀ (S : Finset ι),
-        HasDerivAt (fun s ↦ ∏ i ∈ S, M s (σ i) i)
-          (∑ k ∈ S, M' (σ k) k * ∏ j ∈ S.erase k, M s₀ (σ j) j) s₀ := by
-      intro S
-      induction S using Finset.induction_on with
-      | empty => simpa using hasDerivAt_const s₀ (1 : ℂ)
-      | @insert a S ha ih =>
-        have hstep : (fun s ↦ ∏ i ∈ insert a S, M s (σ i) i) =
-            fun s ↦ M s (σ a) a * ∏ i ∈ S, M s (σ i) i :=
-          funext fun s ↦ Finset.prod_insert ha
-        rw [hstep]
-        have hm := (hM (σ a) a).mul ih
-        convert hm using 1
-        rw [Finset.sum_insert ha, Finset.erase_insert ha, Finset.mul_sum]
-        congr 1
-        refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hne : a ≠ k := fun h ↦ ha (h ▸ hk)
-        rw [Finset.erase_insert_of_ne hne, Finset.prod_insert (by simp [ha])]
-        ring
-    exact hgen Finset.univ
-  have hsum : HasDerivAt (fun s ↦ (M s).det)
-      (∑ σ : Equiv.Perm ι, (Equiv.Perm.sign σ : ℂ) *
-        ∑ k : ι, M' (σ k) k * ∏ j ∈ Finset.univ.erase k, M s₀ (σ j) j) s₀ := by
-    rw [hdet_eq]
-    exact HasDerivAt.fun_sum (u := Finset.univ) fun σ _ ↦
-      (hprod σ).const_mul (Equiv.Perm.sign σ : ℂ)
-  convert hsum using 1
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
-  have hadj (β α : ι) : (M s₀).adjugate β α =
-      ∑ σ ∈ Finset.univ.filter (fun σ : Equiv.Perm ι ↦ σ β = α),
-        (Equiv.Perm.sign σ : ℂ) * ∏ j ∈ Finset.univ.erase β, M s₀ (σ j) j := by
-    rw [Matrix.adjugate_apply, Matrix.det_apply]
-    have hupd (σ : Equiv.Perm ι) :
-        Equiv.Perm.sign σ • ∏ j : ι, (M s₀).updateRow α (Pi.single β (1 : ℂ)) (σ j) j =
-          if σ β = α then (Equiv.Perm.sign σ : ℂ) * ∏ j ∈ Finset.univ.erase β, M s₀ (σ j) j
-          else 0 := by
-      rw [Units.smul_def, zsmul_eq_mul,
-        ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ β)]
-      by_cases hσ : σ β = α
-      · simp only [hσ, ↓reduceIte, Matrix.updateRow_self, Pi.single_eq_same, one_mul]
-        congr 1
-        refine Finset.prod_congr rfl fun j hj ↦ ?_
-        have hne : σ j ≠ α :=
-          fun heq ↦ (Finset.ne_of_mem_erase hj) (σ.injective (heq.trans hσ.symm))
-        rw [Matrix.updateRow_ne hne]
-      · simp only [hσ, ↓reduceIte]
-        have hmem : σ.symm α ∈ Finset.univ.erase β :=
-          Finset.mem_erase.mpr
-            ⟨fun h ↦ hσ (by simpa [h] using σ.apply_symm_apply α), Finset.mem_univ _⟩
-        have hzero : ∏ j ∈ Finset.univ.erase β,
-            (M s₀).updateRow α (Pi.single β (1 : ℂ)) (σ j) j = 0 := by
-          refine Finset.prod_eq_zero hmem ?_
-          rw [σ.apply_symm_apply, Matrix.updateRow_self,
-            Pi.single_eq_of_ne (Finset.ne_of_mem_erase hmem)]
-        rw [hzero, mul_zero, mul_zero]
-    rw [Finset.sum_congr rfl fun σ _ ↦ hupd σ, Finset.sum_ite, Finset.sum_const_zero, add_zero]
-  refine Finset.sum_congr rfl fun β _ ↦ ?_
-  have hpart : ∑ σ : Equiv.Perm ι, (Equiv.Perm.sign σ : ℂ) *
-      (M' (σ β) β * ∏ j ∈ Finset.univ.erase β, M s₀ (σ j) j) =
-      ∑ α : ι, ∑ σ ∈ Finset.univ.filter (fun σ : Equiv.Perm ι ↦ σ β = α),
-        (Equiv.Perm.sign σ : ℂ) * (M' (σ β) β * ∏ j ∈ Finset.univ.erase β, M s₀ (σ j) j) :=
-    (Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ)
-      (g := fun σ : Equiv.Perm ι ↦ σ β) (fun _ _ ↦ Finset.mem_univ _) _).symm
-  rw [hpart]
-  refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [hadj β α, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun σ hσ ↦ ?_
-  rw [Finset.mem_filter] at hσ
-  rw [hσ.2]
-  ring
 
 /-- Derivative of `s ↦ Real.log (M s).det.re` for a differentiable curve of Hermitian matrices
 with positive determinant at `s₀`. -/
@@ -848,27 +747,17 @@ theorem hasDerivAt_real_log_det_re {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) s₀)
     (hH : (M s₀).IsHermitian) (hpos : 0 < (M s₀).det.re) :
     HasDerivAt (fun s ↦ Real.log (M s).det.re) ((((M s₀)⁻¹ * M').trace).re) s₀ := by
-  have hdet := hasDerivAt_det hM
+  have hdet_eq : (M s₀).det = ((M s₀).det.re : ℂ) := hH.ofReal_re_det.symm
+  have hdet_unit : IsUnit (M s₀).det :=
+    IsUnit.mk0 _ fun h0 ↦ hpos.ne' (by simp [h0])
+  have hdet := Matrix.hasDerivAt_det_of_entries hM hdet_unit
   have hre : HasDerivAt (fun s ↦ (M s).det.re)
-      ((∑ α : ι, ∑ β : ι, (M s₀).adjugate β α * M' α β).re) s₀ := by
+      ((M s₀).det.re * (((M s₀)⁻¹ * M').trace).re) s₀ := by
     have h := Complex.reCLM.hasFDerivAt.comp_hasDerivAt s₀ hdet
-    simpa only [Function.comp_def, Complex.reCLM_apply] using h
-  have hlog : HasDerivAt (fun s ↦ Real.log (M s).det.re)
-      (((M s₀).det.re)⁻¹ * (∑ α : ι, ∑ β : ι, (M s₀).adjugate β α * M' α β).re) s₀ := by
-    simpa only [Function.comp_def] using (Real.hasDerivAt_log hpos.ne').comp s₀ hre
-  convert hlog using 1
-  have him : (M s₀).det.im = 0 := isHermitian_det_im_eq_zero hH
-  have hdet_eq : (M s₀).det = ((M s₀).det.re : ℂ) := Complex.ext rfl (by simp [him])
-  have htr : ((M s₀)⁻¹ * M').trace =
-      ((M s₀).det.re : ℂ)⁻¹ * ∑ α : ι, ∑ β : ι, (M s₀).adjugate β α * M' α β := by
-    conv_lhs => rw [Matrix.inv_def, Ring.inverse_eq_inv', hdet_eq]
-    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun β _ ↦ by ring
-  rw [htr, show ((M s₀).det.re : ℂ)⁻¹ = (((M s₀).det.re)⁻¹ : ℝ) from by push_cast; rfl,
-    Complex.re_ofReal_mul]
+    rw [Complex.reCLM_apply, hdet_eq, Complex.re_ofReal_mul] at h
+    exact h
+  simpa only [Function.comp_def, inv_mul_cancel_left₀ hpos.ne'] using
+    (Real.hasDerivAt_log hpos.ne').comp s₀ hre
 
 /-- Convex-segment FTC formula for `log det`: for any two positive definite Hermitian matrices
 `H₀, H₁`, `log(det H₁) - log(det H₀) = ∫₀¹ Re tr(H_s⁻¹ (H₁ - H₀)) ds` where

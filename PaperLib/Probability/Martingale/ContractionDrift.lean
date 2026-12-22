@@ -196,7 +196,7 @@ theorem one_add_pow_le_exp_mul {u : ℝ} (hu : -1 ≤ u) (s : ℕ) :
     (1 + u) ^ s ≤ Real.exp ((s : ℝ) * u) := by
   have hbase : 1 + u ≤ Real.exp u := by linarith [Real.add_one_le_exp u]
   have hpow : (1 + u) ^ s ≤ Real.exp u ^ s := pow_le_pow_left₀ (by linarith) hbase s
-  rwa [← Real.exp_nat_mul] at hpow
+  rwa [← Real.exp_natCast_mul] at hpow
 
 /-- Convex secant upper bound for `Real.exp α - 1` on `[0, c]`: for `0 < c` and `0 ≤ α ≤ c`,
 `Real.exp α - 1 ≤ ((Real.exp c - 1) / c) * α`. -/

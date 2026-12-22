@@ -35,6 +35,12 @@ Sengupta--Deshpande (1994) relative aging preorder `AgingFasterLe` for real Bore
   ray-slope and aging-intensity criteria, `IFR → IFRA → NBU` and `DFR → DFRA → NWU` hierarchy,
   finite minima closure, and Weibull witnesses.
 - `ProbabilityTheory.AgingFasterLe`: relative aging preorder and Weibull shape ordering.
+
+## References
+
+* Subarna Bhattacharjee, Ananda Sen, Sabana Anwar, Aninda Kumar Nanda, *Geometric and Harmonic
+  Aging Intensity function and a Reliability Perspective*, arXiv:2407.00712 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

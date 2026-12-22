@@ -41,6 +41,12 @@ endpoint/orthogonality normalization of shifted Legendre polynomials.
   `natDegree_scaledShiftedLegendre_le`, `scaledShiftedLegendre_mem_degreeLE`,
   `integral_scaledShiftedLegendre_sq`, `integral_scaledShiftedLegendre_mul_eq_zero_of_ne`,
   `integral_scaledShiftedLegendre_mul_eq_zero_of_mem_degreeLE`.
+
+## References
+
+* Weijie Zhang, Yulong Xing, Eirik Endeve, *Energy conserving and well-balanced discontinuous
+  Galerkin methods for the Euler-Poisson equations in spherical symmetry*, arXiv:2205.04448
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -635,9 +641,9 @@ theorem existsUnique_degreeLE_integral_mul_weight_eq {a b : ℝ} (hab : a < b) (
     obtain ⟨c, hc⟩ := hT_surj (evalBasis L')
     exact ⟨bV.equivFun.symm c, evalBasis.injective hc⟩
   obtain ⟨pv, hpv_eq, hpv_uniq⟩ := hΦ_bij.existsUnique L
-  refine ⟨pv.1, ⟨pv.2, fun q hq ↦ ?_⟩, fun p' ⟨hp'_mem, hp'_eq⟩ ↦ ?_⟩
+  refine ⟨pv.val, ⟨pv.property, fun q hq ↦ ?_⟩, fun p' ⟨hp'_mem, hp'_eq⟩ ↦ ?_⟩
   · exact LinearMap.congr_fun hpv_eq ⟨q, hq⟩
-  · have hp' : Φ ⟨p', hp'_mem⟩ = L := LinearMap.ext fun q ↦ hp'_eq q.1 q.2
+  · have hp' : Φ ⟨p', hp'_mem⟩ = L := LinearMap.ext fun q ↦ hp'_eq q.val q.property
     exact congrArg Subtype.val (hpv_uniq ⟨p', hp'_mem⟩ hp')
 
 /-- Unweighted polynomial `L^2([a, b])` Gram positivity (`w(r) = 1`, `a < b`). -/

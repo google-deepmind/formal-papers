@@ -79,6 +79,8 @@ AntiCheeger-$k$-Cut, Cheeger, and Normalized cut values:
   Algorithms 21 (2002), no. 3–4, 414–430, DOI `10.1002/rsa.10062`.
 - G. Călinescu, H. Karloff, and Y. Rabani, *An Improved Approximation Algorithm for Multiway Cut*,
   J. Comput. System Sci. 60 (2000), no. 3, 564–574, DOI `10.1006/jcss.1999.1687`.
+* Sihong Shao, Chuan Yang, *A Parallel Evolutionary Algorithm Framework for Graph $k$-CUT
+  Problems*, arXiv:2607.17158 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -933,7 +935,7 @@ positive and both Max-$2$-Cut bounds hold with equality. -/
 theorem objectives_witness_complete_finFour :
     let G : SimpleGraph (Fin 4) := ⊤
     let w : Sym2 (Fin 4) → ℝ := fun _ ↦ 1
-    let l : Fin 4 → Fin 2 := fun v ↦ if v.1 < 2 then 0 else 1
+    let l : Fin 4 → Fin 2 := fun v ↦ if v.val < 2 then 0 else 1
     IsProperCut l ∧ cutValue G w l = 4 ∧ judiciousPartitionObj G w l (by decide) = 1 ∧
       antiCheegerCutObj G w l (by decide) = 2 / 3 ∧ normalizedCutObj G w l = 4 / 3 ∧
       cheegerCutObj G w l (by decide) = 2 / 3 ∧ sparsestCutObj G w l = 4 ∧
@@ -984,7 +986,7 @@ and `antiCheegerCutObj = 1`). -/
 theorem objectives_witness_complete_finThree :
     let G : SimpleGraph (Fin 3) := ⊤
     let w : Sym2 (Fin 3) → ℝ := fun _ ↦ 1
-    let l₂ : Fin 3 → Fin 2 := fun v ↦ if v.1 = 0 then 0 else 1
+    let l₂ : Fin 3 → Fin 2 := fun v ↦ if v.val = 0 then 0 else 1
     let l₃ : Fin 3 → Fin 3 := id
     (IsProperCut l₂ ∧ judiciousPartitionObj G w l₂ (by decide) = 1 ∧
       antiCheegerCutObj G w l₂ (by decide) = 1 / 2 ∧ normalizedCutObj G w l₂ = 3 / 2 ∧

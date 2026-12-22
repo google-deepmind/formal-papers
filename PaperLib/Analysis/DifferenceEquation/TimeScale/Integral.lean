@@ -60,6 +60,8 @@ time-scale monomial `h₂(t, s)` and global `C_rd^{Δ²}` extension from compact
   `doi:10.1016/S0022-247X(03)00361-5`.
 * M. Bohner and A. Peterson, *Dynamic Equations on Time Scales: An Introduction with Applications*,
   Birkhäuser, Boston, 2001, `doi:10.1007/978-1-4612-0201-1`.
+* Douglas R. Anderson, *Hyers-Ulam stability of second-order linear dynamic equations on time
+  scales*, arXiv:1008.3726 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

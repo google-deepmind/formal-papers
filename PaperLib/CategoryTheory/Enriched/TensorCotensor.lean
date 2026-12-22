@@ -41,6 +41,11 @@ together with categorical closure properties of `V`-monomorphisms and `V`-epimor
 - `CategoryTheory.Enriched.selfEnrichedTensor`, `CategoryTheory.Enriched.selfEnrichedCotensor`
 - `CategoryTheory.Enriched.closedUnderCotensors_enrichedMono`,
   `CategoryTheory.Enriched.closedUnderTensors_enrichedEpi`
+
+## References
+
+* Robert R. Bruner, Daniel C. Isaksen, *Jeff Smith's Theory of Ideals*, arXiv:2208.07941 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

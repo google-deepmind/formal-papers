@@ -274,28 +274,27 @@ def Splitting.restrictScalars {E : SquareZeroExtension.{w} B C M} (s : E.Splitti
   (rfl)
 
 private theorem mem_fiberProduct_of_restrictScalars {E₁ E₂ : SquareZeroExtension.{w} B C M}
-    (p : fiberProduct (restrictScalars A E₁) (restrictScalars A E₂)) :
-    p.1 ∈ fiberProduct E₁ E₂ :=
-  mem_fiberProduct.2 ((mem_fiberProduct (E := restrictScalars A E₁)
-    (F := restrictScalars A E₂)).1 p.2)
+    (p : AlgHom.pullback (restrictScalars A E₁).π (restrictScalars A E₂).π) :
+    p.val ∈ AlgHom.pullback E₁.π E₂.π :=
+  AlgHom.mem_pullback_iff.2 (AlgHom.mem_pullback_iff.1 p.property)
 
 private def baerSumRestrictScalarsHom (E₁ E₂ : SquareZeroExtension.{w} B C M) :
     baerSum (restrictScalars A E₁) (restrictScalars A E₂) ⟶
       restrictScalars A (baerSum E₁ E₂) :=
   baerSumLift
-    { toFun p := (baerSumMk E₁ E₂ ⟨p.1, mem_fiberProduct_of_restrictScalars A p⟩ :
+    { toFun p := (baerSumMk E₁ E₂ ⟨p.val, mem_fiberProduct_of_restrictScalars A p⟩ :
         (restrictScalars A (baerSum E₁ E₂)).Ring)
       map_one' := (congrArg (baerSumMk E₁ E₂) (Subtype.ext rfl)).trans (map_one _)
       map_mul' p q := (congrArg (baerSumMk E₁ E₂) (Subtype.ext rfl)).trans
-        (map_mul (baerSumMk E₁ E₂) ⟨p.1, mem_fiberProduct_of_restrictScalars A p⟩
-          ⟨q.1, mem_fiberProduct_of_restrictScalars A q⟩)
+        (map_mul (baerSumMk E₁ E₂) ⟨p.val, mem_fiberProduct_of_restrictScalars A p⟩
+          ⟨q.val, mem_fiberProduct_of_restrictScalars A q⟩)
       map_zero' := (congrArg (baerSumMk E₁ E₂) (Subtype.ext rfl)).trans (map_zero _)
       map_add' p q := (congrArg (baerSumMk E₁ E₂) (Subtype.ext rfl)).trans
-        (map_add (baerSumMk E₁ E₂) ⟨p.1, mem_fiberProduct_of_restrictScalars A p⟩
-          ⟨q.1, mem_fiberProduct_of_restrictScalars A q⟩)
+        (map_add (baerSumMk E₁ E₂) ⟨p.val, mem_fiberProduct_of_restrictScalars A p⟩
+          ⟨q.val, mem_fiberProduct_of_restrictScalars A q⟩)
       commutes' a := (congrArg (baerSumMk E₁ E₂) (Subtype.ext rfl)).trans
         ((baerSumMk E₁ E₂).commutes (algebraMap A B a)) }
-    (fun p ↦ π_baerSumMk (E := E₁) (F := E₂) ⟨p.1, mem_fiberProduct_of_restrictScalars A p⟩)
+    (fun p ↦ π_baerSumMk (E := E₁) (F := E₂) ⟨p.val, mem_fiberProduct_of_restrictScalars A p⟩)
     (fun m n ↦ (congrArg (baerSumMk E₁ E₂) (Subtype.ext rfl)).trans (baerSumMk_ι_ι E₁ E₂ m n))
 
 private def pushoutRestrictScalarsHom {N : Type t'} [AddCommGroup N] [Module C N]
@@ -631,13 +630,14 @@ private def ofDerivationTwistBaerSumHom (d₁ d₂ : _root_.Derivation A B M) :
     baerSum (ofDerivationTwist C d₁) (ofDerivationTwist C d₂) ⟶ ofDerivationTwist C (d₁ + d₂) :=
   baerSumLift
     { toFun q := (ofDerivationTwistRingEquiv C (d₁ + d₂)).symm
-        (inl ((ofDerivationTwist C d₁).π q.1.1) +
-          inr ((ofDerivationTwistRingEquiv C d₁ q.1.1).snd +
-            (ofDerivationTwistRingEquiv C d₂ q.1.2).snd))
+        (inl ((ofDerivationTwist C d₁).π q.val.1) +
+          inr ((ofDerivationTwistRingEquiv C d₁ q.val.1).snd +
+            (ofDerivationTwistRingEquiv C d₂ q.val.2).snd))
       map_one' := (ofDerivationTwistRingEquiv C (d₁ + d₂)).injective (by ext <;> simp [map_one])
       map_mul' q r := (ofDerivationTwistRingEquiv C (d₁ + d₂)).injective <|
         TrivSqZeroExt.ext (by simp [map_mul]) (by
-          have hq := (mem_fiberProduct.1 q.2).symm; have hr := (mem_fiberProduct.1 r.2).symm
+          have hq := (AlgHom.mem_pullback_iff.1 q.property).symm
+          have hr := (AlgHom.mem_pullback_iff.1 r.property).symm
           simp only [RingEquiv.apply_symm_apply, Subalgebra.coe_mul, Prod.fst_mul, Prod.snd_mul,
             map_mul, snd_add, snd_inl, snd_inr, zero_add, snd_mul, op_smul_eq_smul,
             fst_ofDerivationTwistRingEquiv, hq, hr, fst_add, fst_inl, fst_inr, add_zero, smul_add]
@@ -649,7 +649,7 @@ private def ofDerivationTwistBaerSumHom (d₁ d₂ : _root_.Derivation A B M) :
             map_add, snd_add, snd_inl, snd_inr, zero_add]; abel)
       commutes' b := (ofDerivationTwistRingEquiv C (d₁ + d₂)).injective <| by
         have hb : (algebraMap B
-            (fiberProduct (ofDerivationTwist C d₁) (ofDerivationTwist C d₂)) b).1 =
+            (AlgHom.pullback (ofDerivationTwist C d₁).π (ofDerivationTwist C d₂).π) b).val =
           (algebraMap B _ b, algebraMap B _ b) := rfl
         rw [hb]; ext <;> simp }
     (fun q ↦ by simp)
@@ -931,8 +931,7 @@ noncomputable def restrictScalarsLinearEquivOfFormallyEtale : Exal B C M ≃ₗ[
       have : Subsingleton (_root_.Derivation A B M) := inferInstance
       rw [Subsingleton.elim d 0, _root_.map_zero]; rfl,
      TauCeti.Exal.ind fun F ↦ by
-      have hnil : IsNilpotent (RingHom.ker (F.π : F.Ring →+* C)) :=
-        ⟨2, by rw [RingHom.ker_coe_toRingHom, F.sq_ker_π]; rfl⟩
+      have hnil : IsNilpotent (RingHom.ker (F.π : F.Ring →+* C)) := ⟨2, F.sq_ker_π⟩
       let l : Lift F B :=
         ⟨_root_.Algebra.FormallySmooth.liftOfSurjective (IsScalarTower.toAlgHom A B C) F.π
             F.π_surjective hnil,

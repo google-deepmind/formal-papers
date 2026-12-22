@@ -9,8 +9,25 @@ import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.ThreeFourOne
 
 /-!
@@ -198,7 +215,7 @@ private lemma re_inv_of_re_im (a b : ℝ) :
 private lemma log_twenty_le_three : Real.log 20 ≤ 3 := by
   have he := Real.exp_one_gt_d9
   have h3 : (2.718 : ℝ) ^ 3 ≤ Real.exp 3 := by
-    rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by norm_num) (by linarith) 3
   exact (Real.log_le_iff_le_exp (by norm_num)).mpr
     (by linarith [show (20 : ℝ) ≤ (2.718 : ℝ) ^ 3 by norm_num])
@@ -331,7 +348,7 @@ private lemma neg_re_logDeriv_riemannZeta_le_of_zero {η t : ℝ} (hη0 : 0 < η
       dsimp only [M]
       rw [show (2 : ℝ) * Real.log (6 * (|t| + 4) / η) =
           ((2 : ℕ) : ℝ) * Real.log (6 * (|t| + 4) / η) by norm_num,
-        Real.exp_nat_mul, Real.exp_log (by positivity)]
+        Real.exp_natCast_mul, Real.exp_log (by positivity)]
     rw [hM_exp]
     have hpos_s₀ : 0 < ‖riemannZeta₁ s₀‖ := norm_pos_iff.mpr hζ₁_s₀_ne
     rw [← div_le_iff₀ hpos_s₀, div_eq_mul_inv, ← norm_inv]
@@ -1108,7 +1125,7 @@ theorem exists_logDeriv_riemannZeta₁_bound_of_zeroFree :
         dsimp only [M]
         rw [show (2 : ℝ) * Real.log (20 * (T + 4) / r) =
             ((2 : ℕ) : ℝ) * Real.log (20 * (T + 4) / r) by norm_num,
-          Real.exp_nat_mul, Real.exp_log (by positivity)]
+          Real.exp_natCast_mul, Real.exp_log (by positivity)]
       rw [hM_exp]
       have hpos_s₀ : 0 < ‖riemannZeta₁ s₀‖ := norm_pos_iff.mpr hζ₁_s₀_ne
       rw [← div_le_iff₀ hpos_s₀, div_eq_mul_inv, ← norm_inv]

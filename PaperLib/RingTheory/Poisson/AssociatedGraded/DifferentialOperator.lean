@@ -169,7 +169,7 @@ private def liftGradedPieceEnd (n : ℕ) :
     Algebra.Filtration.GradedPiece (TauCeti.differentialOperators R B B B) n →ₗ[R]
       Algebra.Filtration.GradedPiece (A := endSubalgebra R B) (endFiltration R B) n :=
   Submodule.mapQ _ _
-    { toFun := fun P ↦ ⟨⟨P.1, (mem_endSubalgebra_iff R B).mpr ⟨n, P.2⟩⟩, P.2⟩
+    { toFun := fun P ↦ ⟨⟨P.val, (mem_endSubalgebra_iff R B).mpr ⟨n, P.property⟩⟩, P.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
     (fun P hP ↦ by
@@ -207,11 +207,11 @@ noncomputable def associatedGradedEndEquiv :
       rw [DirectSum.toModule_lof, LinearMap.comp_apply]
       exact Algebra.Filtration.mapAssociatedGraded_symbol (A := endSubalgebra R B)
         (B := Module.End R B) (isFilteredAlgHom_endSubalgebra_val R B)
-        ⟨⟨P.1, (mem_endSubalgebra_iff R B).mpr ⟨n, P.2⟩⟩, P.2⟩
+        ⟨⟨P.val, (mem_endSubalgebra_iff R B).mpr ⟨n, P.property⟩⟩, P.property⟩
   AlgEquiv.ofLinearEquiv
     { toLinearMap := fwd.toLinearMap, invFun := inv
       left_inv := LinearMap.congr_fun hlinv, right_inv := LinearMap.congr_fun hrinv }
-    (map_one fwd) (map_mul fwd)
+    (map_mul fwd)
 
 /-- Action of `associatedGradedEndEquiv R B` on homogeneous symbols of `endFiltration R B`. -/
 @[simp, grind =]
@@ -219,7 +219,7 @@ theorem associatedGradedEndEquiv_symbol {n : ℕ} (P : endFiltration R B n) :
     associatedGradedEndEquiv R B
         (Algebra.Filtration.symbol (A := endSubalgebra R B) (endFiltration R B) n P) =
       Algebra.Filtration.symbol (TauCeti.differentialOperators R B B B) n
-        ⟨P.1.1, (mem_endFiltration_iff R B).mp P.2⟩ :=
+        ⟨P.val.val, (mem_endFiltration_iff R B).mp P.property⟩ :=
   Algebra.Filtration.mapAssociatedGraded_symbol (A := endSubalgebra R B) (B := Module.End R B)
     (isFilteredAlgHom_endSubalgebra_val R B) P
 
@@ -231,12 +231,12 @@ theorem associatedGradedEndEquiv_symm_symbol {n : ℕ}
     (associatedGradedEndEquiv R B).symm
         (Algebra.Filtration.symbol (TauCeti.differentialOperators R B B B) n P) =
       Algebra.Filtration.symbol (A := endSubalgebra R B) (endFiltration R B) n
-        ⟨⟨P.1, (mem_endSubalgebra_iff R B).mpr ⟨n, P.2⟩⟩,
-          (mem_endFiltration_iff R B).mpr P.2⟩ :=
+        ⟨⟨P.val, (mem_endSubalgebra_iff R B).mpr ⟨n, P.property⟩⟩,
+          (mem_endFiltration_iff R B).mpr P.property⟩ :=
   (associatedGradedEndEquiv R B).symm_apply_eq.mpr
     (associatedGradedEndEquiv_symbol R B
-      ⟨⟨P.1, (mem_endSubalgebra_iff R B).mpr ⟨n, P.2⟩⟩,
-        (mem_endFiltration_iff R B).mpr P.2⟩).symm
+      ⟨⟨P.val, (mem_endSubalgebra_iff R B).mpr ⟨n, P.property⟩⟩,
+        (mem_endFiltration_iff R B).mpr P.property⟩).symm
 
 /-- Canonical degree-`-1` graded symbol Poisson bracket on
 `AssociatedGraded (TauCeti.differentialOperators R B B B)`. -/

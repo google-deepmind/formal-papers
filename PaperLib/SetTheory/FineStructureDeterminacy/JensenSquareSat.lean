@@ -31,11 +31,11 @@ namespace ZFSet
 /-- Canonical hereditarily finite `ZFSet` code for a `Delta0A n` formula. -/
 noncomputable def Delta0A.toZFCode : {n : ℕ} → Delta0A n → ZFSet.{u}
   | _, .falsum => pair (natZF 0) ∅
-  | _, .eq i j => pair (natZF 1) (pair (natZF i.1) (natZF j.1))
-  | _, .mem i j => pair (natZF 2) (pair (natZF i.1) (natZF j.1))
-  | _, .pred i => pair (natZF 3) (natZF i.1)
+  | _, .eq i j => pair (natZF 1) (pair (natZF i.val) (natZF j.val))
+  | _, .mem i j => pair (natZF 2) (pair (natZF i.val) (natZF j.val))
+  | _, .pred i => pair (natZF 3) (natZF i.val)
   | _, .imp φ₁ φ₂ => pair (natZF 4) (pair φ₁.toZFCode φ₂.toZFCode)
-  | _, .bdAll b ψ => pair (natZF 5) (pair (natZF b.1) ψ.toZFCode)
+  | _, .bdAll b ψ => pair (natZF 5) (pair (natZF b.val) ψ.toZFCode)
 
 theorem natZF_mem_jensen {ρ : Ordinal.{u}} (hρ : 0 < ρ) (n : ℕ) :
     natZF.{u} n ∈ jensen ρ :=
@@ -49,14 +49,14 @@ theorem Delta0A.toZFCode_mem_jensen {ρ : Ordinal.{u}} (hρ : 0 < ρ) :
   | falsum => exact hrc.pair_mem (natZF_mem_jensen hρ 0) hrc.empty_mem
   | eq i j =>
     exact hrc.pair_mem (natZF_mem_jensen hρ 1)
-      (hrc.pair_mem (natZF_mem_jensen hρ i.1) (natZF_mem_jensen hρ j.1))
+      (hrc.pair_mem (natZF_mem_jensen hρ i.val) (natZF_mem_jensen hρ j.val))
   | mem i j =>
     exact hrc.pair_mem (natZF_mem_jensen hρ 2)
-      (hrc.pair_mem (natZF_mem_jensen hρ i.1) (natZF_mem_jensen hρ j.1))
-  | pred i => exact hrc.pair_mem (natZF_mem_jensen hρ 3) (natZF_mem_jensen hρ i.1)
+      (hrc.pair_mem (natZF_mem_jensen hρ i.val) (natZF_mem_jensen hρ j.val))
+  | pred i => exact hrc.pair_mem (natZF_mem_jensen hρ 3) (natZF_mem_jensen hρ i.val)
   | imp _ _ ih₁ ih₂ => exact hrc.pair_mem (natZF_mem_jensen hρ 4) (hrc.pair_mem ih₁ ih₂)
   | bdAll b _ ih =>
-    exact hrc.pair_mem (natZF_mem_jensen hρ 5) (hrc.pair_mem (natZF_mem_jensen hρ b.1) ih)
+    exact hrc.pair_mem (natZF_mem_jensen hρ 5) (hrc.pair_mem (natZF_mem_jensen hρ b.val) ih)
 
 theorem Delta0A.toZFCode_injective :
     ∀ {n : ℕ} {φ₁ φ₂ : Delta0A n}, φ₁.toZFCode.{u} = φ₂.toZFCode.{u} → φ₁ = φ₂ := by
@@ -105,14 +105,14 @@ theorem Delta0A.toZFCode_injective :
 
 /-- Finite function encoding of a vector `xs : Fin n → ZFSet.{u}`. -/
 noncomputable def encodeVec {n : ℕ} (xs : Fin n → ZFSet.{u}) : ZFSet.{u} :=
-  ⋃ i : Fin n, ({pair (natZF.{u} i.1) (xs i)} : ZFSet.{u})
+  ⋃ i : Fin n, ({pair (natZF.{u} i.val) (xs i)} : ZFSet.{u})
 
 theorem mem_encodeVec_iff {n : ℕ} (xs : Fin n → ZFSet.{u}) (p : ZFSet.{u}) :
-    p ∈ encodeVec xs ↔ ∃ i : Fin n, p = pair (natZF.{u} i.1) (xs i) := by
+    p ∈ encodeVec xs ↔ ∃ i : Fin n, p = pair (natZF.{u} i.val) (xs i) := by
   simp [encodeVec]
 
 theorem pair_natZF_mem_encodeVec {n : ℕ} (xs : Fin n → ZFSet.{u}) (i : Fin n) (v : ZFSet.{u}) :
-    pair (natZF.{u} i.1) v ∈ encodeVec xs ↔ v = xs i := by
+    pair (natZF.{u} i.val) v ∈ encodeVec xs ↔ v = xs i := by
   rw [mem_encodeVec_iff]
   constructor
   · rintro ⟨j, hj⟩
@@ -253,19 +253,19 @@ theorem IsSigma1EmbA.map_toZFCode {ρ0 ρ : Ordinal.{u}} {A0 A : Set ZFSet.{u}}
   | eq i j =>
     simp only [Delta0A.toZFCode]
     rw [hπ.map_pair hρ0 (natZF_mem_jensen hρ0 1)
-        (hrc.pair_mem (natZF_mem_jensen hρ0 i.1) (natZF_mem_jensen hρ0 j.1)),
-      hπ.map_pair hρ0 (natZF_mem_jensen hρ0 i.1) (natZF_mem_jensen hρ0 j.1),
-      hπ.map_natZF hρ0 1, hπ.map_natZF hρ0 i.1, hπ.map_natZF hρ0 j.1]
+        (hrc.pair_mem (natZF_mem_jensen hρ0 i.val) (natZF_mem_jensen hρ0 j.val)),
+      hπ.map_pair hρ0 (natZF_mem_jensen hρ0 i.val) (natZF_mem_jensen hρ0 j.val),
+      hπ.map_natZF hρ0 1, hπ.map_natZF hρ0 i.val, hπ.map_natZF hρ0 j.val]
   | mem i j =>
     simp only [Delta0A.toZFCode]
     rw [hπ.map_pair hρ0 (natZF_mem_jensen hρ0 2)
-        (hrc.pair_mem (natZF_mem_jensen hρ0 i.1) (natZF_mem_jensen hρ0 j.1)),
-      hπ.map_pair hρ0 (natZF_mem_jensen hρ0 i.1) (natZF_mem_jensen hρ0 j.1),
-      hπ.map_natZF hρ0 2, hπ.map_natZF hρ0 i.1, hπ.map_natZF hρ0 j.1]
+        (hrc.pair_mem (natZF_mem_jensen hρ0 i.val) (natZF_mem_jensen hρ0 j.val)),
+      hπ.map_pair hρ0 (natZF_mem_jensen hρ0 i.val) (natZF_mem_jensen hρ0 j.val),
+      hπ.map_natZF hρ0 2, hπ.map_natZF hρ0 i.val, hπ.map_natZF hρ0 j.val]
   | pred i =>
     simp only [Delta0A.toZFCode]
-    rw [hπ.map_pair hρ0 (natZF_mem_jensen hρ0 3) (natZF_mem_jensen hρ0 i.1),
-      hπ.map_natZF hρ0 3, hπ.map_natZF hρ0 i.1]
+    rw [hπ.map_pair hρ0 (natZF_mem_jensen hρ0 3) (natZF_mem_jensen hρ0 i.val),
+      hπ.map_natZF hρ0 3, hπ.map_natZF hρ0 i.val]
   | imp φ₁ φ₂ ih₁ ih₂ =>
     simp only [Delta0A.toZFCode]
     rw [hπ.map_pair hρ0 (natZF_mem_jensen hρ0 4)
@@ -275,9 +275,9 @@ theorem IsSigma1EmbA.map_toZFCode {ρ0 ρ : Ordinal.{u}} {A0 A : Set ZFSet.{u}}
   | bdAll b ψ ih =>
     simp only [Delta0A.toZFCode]
     rw [hπ.map_pair hρ0 (natZF_mem_jensen hρ0 5)
-        (hrc.pair_mem (natZF_mem_jensen hρ0 b.1) (ψ.toZFCode_mem_jensen hρ0)),
-      hπ.map_pair hρ0 (natZF_mem_jensen hρ0 b.1) (ψ.toZFCode_mem_jensen hρ0),
-      hπ.map_natZF hρ0 5, hπ.map_natZF hρ0 b.1, ih]
+        (hrc.pair_mem (natZF_mem_jensen hρ0 b.val) (ψ.toZFCode_mem_jensen hρ0)),
+      hπ.map_pair hρ0 (natZF_mem_jensen hρ0 b.val) (ψ.toZFCode_mem_jensen hρ0),
+      hπ.map_natZF hρ0 5, hπ.map_natZF hρ0 b.val, ih]
 
 theorem IsSigma1EmbA.map_vecToTuple {ρ0 ρ : Ordinal.{u}} {A0 A : Set ZFSet.{u}}
     {π : ZFSet.{u} → ZFSet.{u}} (hρ0 : 0 < ρ0) (hπ : IsSigma1EmbA ρ0 A0 ρ A π) :
@@ -350,7 +350,8 @@ theorem IsSigma1EmbA.ord_le_map {ρ0 ρ : Ordinal.{u}} {A0 A : Set ZFSet.{u}}
 /-- Set of all encoded `k`-tuples with entries in `u`. -/
 noncomputable def finSeqsOfLen : ℕ → ZFSet.{u} → ZFSet.{u}
   | 0, _ => {∅}
-  | k + 1, u => ⋃ t : finSeqsOfLen k u, ⋃ y : u, ({insert (pair (natZF.{u} k) y.1) t.1} : ZFSet.{u})
+  | k + 1, u =>
+    ⋃ t : finSeqsOfLen k u, ⋃ y : u, ({insert (pair (natZF.{u} k) y.val) t.val} : ZFSet.{u})
 
 theorem mem_finSeqsOfLen_iff {u : ZFSet.{u}} :
     ∀ (k : ℕ) (s : ZFSet.{u}), s ∈ finSeqsOfLen k u ↔
@@ -391,10 +392,10 @@ theorem finSeqsOfLen_mem_jensen {ρ : Ordinal.{u}} (hρ : 0 < ρ) {u : ZFSet.{u}
       ((((isRudimentary_constNatOrdinal 2 k).pair (IsRudimentary.proj 0)).insert
         (IsRudimentary.proj 1)).singleton).congr fun _ ↦ rfl
     have hInner : IsRudimentary (fun ws : Fin 2 → ZFSet.{u} ↦
-        ⋃ y : ws 0, ({insert (pair (natZF.{u} k) y.1) (ws 1)} : ZFSet.{u})) :=
+        ⋃ y : ws 0, ({insert (pair (natZF.{u} k) y.val) (ws 1)} : ZFSet.{u})) :=
       hBody.biUnion.congr fun _ ↦ rfl
     have hOuter : IsRudimentary (fun vs : Fin 2 → ZFSet.{u} ↦
-        ⋃ t : vs 0, ⋃ y : vs 1, ({insert (pair (natZF.{u} k) y.1) t.1} : ZFSet.{u})) :=
+        ⋃ t : vs 0, ⋃ y : vs 1, ({insert (pair (natZF.{u} k) y.val) t.val} : ZFSet.{u})) :=
       (hInner.reindex ![1, 0]).biUnion.congr fun _ ↦ rfl
     exact hrc hOuter ![finSeqsOfLen k u, u]
       (fun i ↦ by match i with | 0 => exact ih | 1 => exact hu)
@@ -1035,7 +1036,7 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
       have hSepEq : (finSeqsOfLen m u).sep
           (fun s ↦ ∃ xs : Fin m → ZFSet.{u}, s = encodeVec xs ∧ (Delta0A.eq i j).Eval A xs) =
           (finSeqsOfLen m u).sep
-            (fun t ↦ ∃ v ∈ u, pair (natZF i.1) v ∈ t ∧ pair (natZF j.1) v ∈ t) := by
+            (fun t ↦ ∃ v ∈ u, pair (natZF i.val) v ∈ t ∧ pair (natZF j.val) v ∈ t) := by
         ext t; simp only [mem_sep]
         refine and_congr_right fun ht ↦ ?_
         obtain ⟨xs, hxsu, rfl⟩ := (mem_finSeqsOfLen_iff m t).mp ht
@@ -1056,20 +1057,20 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
           ∃ v ∈ zs 1, pair (zs 2) v ∈ zs 0 ∧ pair (zs 3) v ∈ zs 0) :=
         IsD0.bdEx 1 <| (isD0_pair_mem.relabel ![3, 0, 1]).and (isD0_pair_mem.relabel ![4, 0, 1])
       have hSepJ : (finSeqsOfLen m u).sep
-          (fun t ↦ ∃ v ∈ u, pair (natZF i.1) v ∈ t ∧ pair (natZF j.1) v ∈ t) ∈ jensen ρ :=
-        hrc hD0.isRudimentary_sep ![finSeqsOfLen m u, u, natZF i.1, natZF j.1]
+          (fun t ↦ ∃ v ∈ u, pair (natZF i.val) v ∈ t ∧ pair (natZF j.val) v ∈ t) ∈ jensen ρ :=
+        hrc hD0.isRudimentary_sep ![finSeqsOfLen m u, u, natZF i.val, natZF j.val]
           (fun k ↦ by match k with
             | 0 => exact finSeqsOfLen_mem_jensen hρ hu m
             | 1 => exact hu
-            | 2 => exact natZF_mem_jensen hρ i.1
-            | 3 => exact natZF_mem_jensen hρ j.1)
+            | 2 => exact natZF_mem_jensen hρ i.val
+            | 3 => exact natZF_mem_jensen hρ j.val)
       exact hrc.prod_mem (hrc.singleton_mem (hrc.pair_mem (Delta0A.toZFCode_mem_jensen hρ _)
         (natZF_mem_jensen hρ m))) hSepJ
     | @mem m i j =>
       have hSepEq : (finSeqsOfLen m u).sep
           (fun s ↦ ∃ xs : Fin m → ZFSet.{u}, s = encodeVec xs ∧ (Delta0A.mem i j).Eval A xs) =
           (finSeqsOfLen m u).sep (fun t ↦ ∃ v₁ ∈ u, ∃ v₂ ∈ u,
-            pair (natZF i.1) v₁ ∈ t ∧ pair (natZF j.1) v₂ ∈ t ∧ v₁ ∈ v₂) := by
+            pair (natZF i.val) v₁ ∈ t ∧ pair (natZF j.val) v₂ ∈ t ∧ v₁ ∈ v₂) := by
         ext t; simp only [mem_sep]
         refine and_congr_right fun ht ↦ ?_
         obtain ⟨xs, hxsu, rfl⟩ := (mem_finSeqsOfLen_iff m t).mp ht
@@ -1092,19 +1093,19 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
           (isD0_pair_mem.relabel ![4, 1, 2]).and <|
           (isD0_pair_mem.relabel ![5, 0, 2]).and (IsD0.of_mem 1 0)
       have hSepJ : (finSeqsOfLen m u).sep (fun t ↦ ∃ v₁ ∈ u, ∃ v₂ ∈ u,
-          pair (natZF i.1) v₁ ∈ t ∧ pair (natZF j.1) v₂ ∈ t ∧ v₁ ∈ v₂) ∈ jensen ρ :=
-        hrc hD0.isRudimentary_sep ![finSeqsOfLen m u, u, natZF i.1, natZF j.1]
+          pair (natZF i.val) v₁ ∈ t ∧ pair (natZF j.val) v₂ ∈ t ∧ v₁ ∈ v₂) ∈ jensen ρ :=
+        hrc hD0.isRudimentary_sep ![finSeqsOfLen m u, u, natZF i.val, natZF j.val]
           (fun k ↦ by match k with
             | 0 => exact finSeqsOfLen_mem_jensen hρ hu m
             | 1 => exact hu
-            | 2 => exact natZF_mem_jensen hρ i.1
-            | 3 => exact natZF_mem_jensen hρ j.1)
+            | 2 => exact natZF_mem_jensen hρ i.val
+            | 3 => exact natZF_mem_jensen hρ j.val)
       exact hrc.prod_mem (hrc.singleton_mem (hrc.pair_mem (Delta0A.toZFCode_mem_jensen hρ _)
         (natZF_mem_jensen hρ m))) hSepJ
     | @pred m i =>
       have hSepEq : (finSeqsOfLen m u).sep
           (fun s ↦ ∃ xs : Fin m → ZFSet.{u}, s = encodeVec xs ∧ (Delta0A.pred i).Eval A xs) =
-          (finSeqsOfLen m u).sep (fun t ↦ ∃ v ∈ u.sep (· ∈ A), pair (natZF i.1) v ∈ t) := by
+          (finSeqsOfLen m u).sep (fun t ↦ ∃ v ∈ u.sep (· ∈ A), pair (natZF i.val) v ∈ t) := by
         ext t; simp only [mem_sep]
         refine and_congr_right fun ht ↦ ?_
         obtain ⟨xs, hxsu, rfl⟩ := (mem_finSeqsOfLen_iff m t).mp ht
@@ -1123,12 +1124,12 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
       have hD0 : IsD0 3 (fun zs : Fin 3 → ZFSet.{u} ↦ ∃ v ∈ zs 1, pair (zs 2) v ∈ zs 0) :=
         IsD0.bdEx 1 <| isD0_pair_mem.relabel ![3, 0, 1]
       have hSepJ : (finSeqsOfLen m u).sep
-          (fun t ↦ ∃ v ∈ u.sep (· ∈ A), pair (natZF i.1) v ∈ t) ∈ jensen ρ :=
-        hrc hD0.isRudimentary_sep ![finSeqsOfLen m u, u.sep (· ∈ A), natZF i.1]
+          (fun t ↦ ∃ v ∈ u.sep (· ∈ A), pair (natZF i.val) v ∈ t) ∈ jensen ρ :=
+        hrc hD0.isRudimentary_sep ![finSeqsOfLen m u, u.sep (· ∈ A), natZF i.val]
           (fun k ↦ by match k with
             | 0 => exact finSeqsOfLen_mem_jensen hρ hu m
             | 1 => exact haJ
-            | 2 => exact natZF_mem_jensen hρ i.1)
+            | 2 => exact natZF_mem_jensen hρ i.val)
       exact hrc.prod_mem (hrc.singleton_mem (hrc.pair_mem (Delta0A.toZFCode_mem_jensen hρ _)
         (natZF_mem_jensen hρ m))) hSepJ
     | @imp m ψ₁ ψ₂ ih₁ ih₂ =>
@@ -1197,7 +1198,7 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
       have hSepEq : (finSeqsOfLen m u).sep
           (fun s ↦ ∃ xs : Fin m → ZFSet.{u}, s = encodeVec xs ∧ (Delta0A.bdAll b ψ₁).Eval A xs) =
           (finSeqsOfLen m u).sep (fun t ↦
-            ∀ vb ∈ u, pair (natZF b.1) vb ∈ t →
+            ∀ vb ∈ u, pair (natZF b.val) vb ∈ t →
               ∀ y ∈ vb, ∀ t' ∈ finSeqsOfLen (m + 1) u, IsExt t (natZF m) y t' →
                 pair (pair ψ₁.toZFCode (natZF (m + 1))) t' ∈ ψ₁.localSatTable A u) := by
         ext t; simp only [mem_sep]
@@ -1242,16 +1243,16 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
       have hp₁J : p₁ ∈ jensen ρ :=
         hrc.pair_mem (Delta0A.toZFCode_mem_jensen hρ ψ₁) (natZF_mem_jensen hρ (m + 1))
       have hSepJ : (finSeqsOfLen m u).sep (fun t ↦
-          ∀ vb ∈ u, pair (natZF b.1) vb ∈ t →
+          ∀ vb ∈ u, pair (natZF b.val) vb ∈ t →
             ∀ y ∈ vb, ∀ t' ∈ finSeqsOfLen (m + 1) u, IsExt t (natZF m) y t' →
               pair p₁ t' ∈ ψ₁.localSatTable A u) ∈ jensen ρ :=
         hrc hD0.isRudimentary_sep
-          ![finSeqsOfLen m u, u, natZF b.1, finSeqsOfLen (m + 1) u, natZF m, p₁,
+          ![finSeqsOfLen m u, u, natZF b.val, finSeqsOfLen (m + 1) u, natZF m, p₁,
             ψ₁.localSatTable A u]
           (fun k ↦ by match k with
             | 0 => exact finSeqsOfLen_mem_jensen hρ hu m
             | 1 => exact hu
-            | 2 => exact natZF_mem_jensen hρ b.1
+            | 2 => exact natZF_mem_jensen hρ b.val
             | 3 => exact finSeqsOfLen_mem_jensen hρ hu (m + 1)
             | 4 => exact natZF_mem_jensen hρ m
             | 5 => exact hp₁J
@@ -1281,8 +1282,8 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
       obtain ⟨_, _, hbot⟩ := (hT_iff m .falsum (hckθ ▸ hck) t ht).mp (hckθ ▸ hT)
       exact hbot
     | eq i j =>
-      refine Or.inr (Or.inl ⟨natZF 1, pair (natZF i.1) (natZF j.1), rfl, rfl,
-        natZF i.1, natZF j.1, rfl, fun t ht ↦ ?_⟩)
+      refine Or.inr (Or.inl ⟨natZF 1, pair (natZF i.val) (natZF j.val), rfl, rfl,
+        natZF i.val, natZF j.val, rfl, fun t ht ↦ ?_⟩)
       rw [hckθ, hT_iff m (.eq i j) (hckθ ▸ hck) t ht]
       obtain ⟨xs, hxsu, rfl⟩ := (mem_finSeqsOfLen_iff m t).mp ht
       constructor
@@ -1297,8 +1298,8 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
         rw [pair_natZF_mem_encodeVec] at hi hj
         exact ⟨xs, rfl, hi.symm.trans hj⟩
     | mem i j =>
-      refine Or.inr (Or.inr (Or.inl ⟨natZF 2, pair (natZF i.1) (natZF j.1), rfl, rfl,
-        natZF i.1, natZF j.1, rfl, fun t ht ↦ ?_⟩))
+      refine Or.inr (Or.inr (Or.inl ⟨natZF 2, pair (natZF i.val) (natZF j.val), rfl, rfl,
+        natZF i.val, natZF j.val, rfl, fun t ht ↦ ?_⟩))
       rw [hckθ, hT_iff m (.mem i j) (hckθ ▸ hck) t ht]
       obtain ⟨xs, hxsu, rfl⟩ := (mem_finSeqsOfLen_iff m t).mp ht
       constructor
@@ -1313,7 +1314,7 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
         rw [pair_natZF_mem_encodeVec] at hi hj
         exact ⟨xs, rfl, by change xs i ∈ xs j; rwa [← hi, ← hj]⟩
     | pred i =>
-      refine Or.inr (Or.inr (Or.inr (Or.inl ⟨natZF 3, natZF i.1, rfl, rfl, fun t ht ↦ ?_⟩)))
+      refine Or.inr (Or.inr (Or.inr (Or.inl ⟨natZF 3, natZF i.val, rfl, rfl, fun t ht ↦ ?_⟩)))
       rw [hckθ, hT_iff m (.pred i) (hckθ ▸ hck) t ht]
       obtain ⟨xs, hxsu, rfl⟩ := (mem_finSeqsOfLen_iff m t).mp ht
       constructor
@@ -1355,7 +1356,7 @@ theorem exists_isLocalSat {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
       have hm1M : m + 1 ≤ M := le_trans θ₁.le_maxArity hθM
       have hInsEq : natZF.{u} (m + 1) = insert (natZF.{u} m) (natZF.{u} m) := natZF_succ m
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨natZF 5, pair (natZF b.1) θ₁.toZFCode, rfl, rfl, natZF b.1, θ₁.toZFCode, rfl,
+        ⟨natZF 5, pair (natZF b.val) θ₁.toZFCode, rfl, rfl, natZF b.val, θ₁.toZFCode, rfl,
           pair (natZF (m + 1)) (finSeqsOfLen (m + 1) u),
           (mem_domTable_iff M _).mpr ⟨m + 1, hm1M, rfl⟩,
           natZF (m + 1), finSeqsOfLen (m + 1) u, rfl, hInsEq, hF₁, fun t ht ↦ ?_⟩))))

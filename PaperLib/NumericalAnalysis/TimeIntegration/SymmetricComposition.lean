@@ -54,6 +54,11 @@ arbitrary even order), and spatial Fréchet derivative order preservation.
   palindromic composition integrators and Yoshida–Suzuki order-raising from $2n$ to $2n + 2$.
 - `SymmetricComposition.isBigO_fderiv_of_isBigO_smooth`: preservation of $\mathcal{O}(h^{p + 1})$
   order under spatial Fréchet differentiation for jointly $C^\infty$ maps.
+
+## References
+
+* Robert I McLachlan, *Runge--Kutta methods determined from extended phase space methods for
+  Hamiltonian systems*, arXiv:2308.06516 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,7 +280,7 @@ theorem exists_norm_sub_increment_le {Φ : ℝ → E → E}
       (x := (0, y₀))).exists_lipschitzOnWith
   rw [Metric.nhds_basis_ball.mem_iff] at hs_mem
   obtain ⟨ε, hε_pos, hε_sub⟩ := hs_mem
-  refine ⟨ε / 2, ε / 2, (K : ℝ), half_pos hε_pos, half_pos hε_pos, K.2, ?_⟩
+  refine ⟨ε / 2, ε / 2, (K : ℝ), half_pos hε_pos, half_pos hε_pos, K.val_nonneg, ?_⟩
   intro h w₁ w₂ hh hw₁ hw₂
   have hball_sub : ∀ {τ : ℝ} {w : E}, |τ| < ε / 2 → w ∈ Metric.ball y₀ (ε / 2) → (τ, w) ∈ s := by
     intro τ w hτ hw

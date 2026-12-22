@@ -172,29 +172,29 @@ private theorem sum_analyticOrderNatAt_le_divisor_closedBall {f : ℂ → ℂ} (
     (MeromorphicOn.divisor_norm_sublevel_finite f R).subset fun ρ hρ ↦ hs ρ hρ
   let s' : Finset ℂ := s.filter (fun ρ ↦ analyticOrderNatAt f ρ ≠ 0)
   have hsum_eq : ∑ ρ ∈ s, (analyticOrderNatAt f ρ : ℝ) =
-      ∑' ρ : S₀, (MeromorphicOn.divisor f univ ρ.1 : ℝ) := by
+      ∑' ρ : S₀, (MeromorphicOn.divisor f univ ρ.val : ℝ) := by
     have h1 : ∑ ρ ∈ s, (analyticOrderNatAt f ρ : ℝ) = ∑ ρ ∈ s', (analyticOrderNatAt f ρ : ℝ) := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun ρ _ ↦ ?_
       by_cases h : analyticOrderNatAt f ρ = 0 <;> simp [h]
     rw [h1]
     let e : S₀ ≃ s' :=
-      { toFun := fun ρ ↦ ⟨ρ.1.1, Finset.mem_filter.mpr ⟨ρ.2, by
-          have hm := ρ.1.2
+      { toFun := fun ρ ↦ ⟨ρ.val.val, Finset.mem_filter.mpr ⟨ρ.property, by
+          have hm := ρ.val.property
           rw [Function.mem_support, MeromorphicOn.divisor_eq_analyticOrderNatAt han.meromorphicOn
-            (hf.analyticAt ρ.1.1) (mem_univ _)] at hm
+            (hf.analyticAt ρ.val.val) (mem_univ _)] at hm
           exact Nat.cast_ne_zero.mp hm⟩⟩
-        invFun := fun ρ ↦ ⟨⟨ρ.1, by
+        invFun := fun ρ ↦ ⟨⟨ρ.val, by
           rw [Function.mem_support, MeromorphicOn.divisor_eq_analyticOrderNatAt han.meromorphicOn
-            (hf.analyticAt ρ.1) (mem_univ _)]
-          exact Nat.cast_ne_zero.mpr (Finset.mem_filter.mp ρ.2).2⟩,
-          (Finset.mem_filter.mp ρ.2).1⟩
+            (hf.analyticAt ρ.val) (mem_univ _)]
+          exact Nat.cast_ne_zero.mpr (Finset.mem_filter.mp ρ.property).2⟩,
+          (Finset.mem_filter.mp ρ.property).1⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [← e.symm.tsum_eq, tsum_fintype, ← Finset.sum_coe_sort s']
     refine Finset.sum_congr rfl fun ρ _ ↦ ?_
     simp only [e, Equiv.coe_fn_symm_mk]
-    rw [MeromorphicOn.divisor_eq_analyticOrderNatAt han.meromorphicOn (hf.analyticAt ρ.1)
+    rw [MeromorphicOn.divisor_eq_analyticOrderNatAt han.meromorphicOn (hf.analyticAt ρ.val)
       (mem_univ _), Int.cast_natCast]
   linarith
 
@@ -394,75 +394,75 @@ private theorem canonicalProd_eq_mul_exp_tail {m : ℂ → ℕ}
     {R : ℝ} (hR : 0 < R) (S : Finset ℂ)
     (hS : ∀ ρ : ℂ, m ρ ≠ 0 → ‖ρ‖ ≤ 2 * R → ρ ∈ S) :
     let L : ℂ → ℂ := fun z ↦
-      ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ), (m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)
+      ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ), (m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) + z / ρ.val)
     DifferentiableOn ℂ L (ball 0 R) ∧
     (∀ z ∈ ball 0 R,
       canonicalProd m z = (∏ ρ ∈ S, Complex.weierstrassFactor 1 (z / ρ) ^ m ρ) *
         Complex.exp (L z)) ∧
     (∀ z ∈ ball 0 R,
-      HasSum (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦ (m ρ.1 : ℂ) * ((z - ρ.1)⁻¹ + ρ.1⁻¹))
+      HasSum (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦ (m ρ.val : ℂ) * ((z - ρ.val)⁻¹ + ρ.val⁻¹))
         (deriv L z)) := by
   intro L
-  have hnorm_gt : ∀ ρ : ((S : Set ℂ)ᶜ : Set ℂ), m ρ.1 ≠ 0 → 2 * R < ‖ρ.1‖ := by
+  have hnorm_gt : ∀ ρ : ((S : Set ℂ)ᶜ : Set ℂ), m ρ.val ≠ 0 → 2 * R < ‖ρ.val‖ := by
     intro ρ hm
     by_contra hle
     push Not at hle
-    exact ρ.2 (hS ρ.1 hm hle)
-  have hquot_le : ∀ (ρ : ((S : Set ℂ)ᶜ : Set ℂ)) (z : ℂ), m ρ.1 ≠ 0 → z ∈ ball 0 R →
-      ‖z / ρ.1‖ ≤ 1 / 2 := by
+    exact ρ.property (hS ρ.val hm hle)
+  have hquot_le : ∀ (ρ : ((S : Set ℂ)ᶜ : Set ℂ)) (z : ℂ), m ρ.val ≠ 0 → z ∈ ball 0 R →
+      ‖z / ρ.val‖ ≤ 1 / 2 := by
     intro ρ z hm hz
     have hzR : ‖z‖ < R := by simpa [mem_ball, dist_zero_right] using hz
-    have hρ : 2 * R < ‖ρ.1‖ := hnorm_gt ρ hm
+    have hρ : 2 * R < ‖ρ.val‖ := hnorm_gt ρ hm
     rw [norm_div, div_le_iff₀ (by linarith)]
     linarith
-  have hu : Summable (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦ R ^ 2 * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ 2)) :=
+  have hu : Summable (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦ R ^ 2 * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ 2)) :=
     (hsum2.comp_injective Subtype.val_injective).mul_left (R ^ 2)
   have hterm_le : ∀ (ρ : ((S : Set ℂ)ᶜ : Set ℂ)) (z : ℂ), z ∈ ball 0 R →
-      ‖(m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)‖ ≤
-        R ^ 2 * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ 2) := by
+      ‖(m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) + z / ρ.val)‖ ≤
+        R ^ 2 * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ 2) := by
     intro ρ z hz
-    by_cases hm : m ρ.1 = 0
+    by_cases hm : m ρ.val = 0
     · simp [hm]
     · have hzR : ‖z‖ < R := by simpa [mem_ball, dist_zero_right] using hz
       have hq := hquot_le ρ z hm hz
       have hle := norm_log_one_sub_add_le hq
       rw [norm_mul, Complex.norm_natCast]
-      calc (m ρ.1 : ℝ) * ‖Complex.log (1 - z / ρ.1) + z / ρ.1‖
-          ≤ (m ρ.1 : ℝ) * ‖z / ρ.1‖ ^ 2 := by gcongr
-        _ = (m ρ.1 : ℝ) * (‖z‖ ^ 2 / ‖ρ.1‖ ^ 2) := by rw [norm_div, div_pow]
-        _ ≤ (m ρ.1 : ℝ) * (R ^ 2 / ‖ρ.1‖ ^ 2) := by gcongr
-        _ = R ^ 2 * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ 2) := by ring
+      calc (m ρ.val : ℝ) * ‖Complex.log (1 - z / ρ.val) + z / ρ.val‖
+          ≤ (m ρ.val : ℝ) * ‖z / ρ.val‖ ^ 2 := by gcongr
+        _ = (m ρ.val : ℝ) * (‖z‖ ^ 2 / ‖ρ.val‖ ^ 2) := by rw [norm_div, div_pow]
+        _ ≤ (m ρ.val : ℝ) * (R ^ 2 / ‖ρ.val‖ ^ 2) := by gcongr
+        _ = R ^ 2 * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ 2) := by ring
   have hterm_hasDeriv : ∀ (ρ : ((S : Set ℂ)ᶜ : Set ℂ)) (z : ℂ), z ∈ ball 0 R →
-      HasDerivAt (fun w : ℂ ↦ (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1))
-        ((m ρ.1 : ℂ) * ((z - ρ.1)⁻¹ + ρ.1⁻¹)) z := by
+      HasDerivAt (fun w : ℂ ↦ (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val))
+        ((m ρ.val : ℂ) * ((z - ρ.val)⁻¹ + ρ.val⁻¹)) z := by
     intro ρ z hz
-    by_cases hm : m ρ.1 = 0
+    by_cases hm : m ρ.val = 0
     · simp only [hm, Nat.cast_zero, zero_mul]
       exact hasDerivAt_const z 0
     · have hq := hquot_le ρ z hm hz
-      have hρ0 : ρ.1 ≠ 0 := fun h0 ↦ hm (h0 ▸ hm0)
-      have hzρ : z - ρ.1 ≠ 0 := by
+      have hρ0 : ρ.val ≠ 0 := fun h0 ↦ hm (h0 ▸ hm0)
+      have hzρ : z - ρ.val ≠ 0 := by
         intro h0
-        have hzeq : z = ρ.1 := sub_eq_zero.mp h0
+        have hzeq : z = ρ.val := sub_eq_zero.mp h0
         have hzR : ‖z‖ < R := by simpa [mem_ball, dist_zero_right] using hz
         have hρ := hnorm_gt ρ hm
         rw [hzeq] at hzR; linarith
-      have hd1 : HasDerivAt (fun w : ℂ ↦ 1 - w / ρ.1) (-ρ.1⁻¹) z := by
-        simpa [one_div] using ((hasDerivAt_id z).div_const ρ.1).const_sub (1 : ℂ)
+      have hd1 : HasDerivAt (fun w : ℂ ↦ 1 - w / ρ.val) (-ρ.val⁻¹) z := by
+        simpa [one_div] using ((hasDerivAt_id z).div_const ρ.val).const_sub (1 : ℂ)
       have hdlog := (Complex.hasDerivAt_log (one_sub_mem_slitPlane hq)).comp z hd1
-      have hd2 : HasDerivAt (fun w : ℂ ↦ w / ρ.1) ρ.1⁻¹ z := by
-        simpa [one_div] using (hasDerivAt_id z).div_const ρ.1
-      have hd := (hdlog.add hd2).const_mul (m ρ.1 : ℂ)
+      have hd2 : HasDerivAt (fun w : ℂ ↦ w / ρ.val) ρ.val⁻¹ z := by
+        simpa [one_div] using (hasDerivAt_id z).div_const ρ.val
+      have hd := (hdlog.add hd2).const_mul (m ρ.val : ℂ)
       refine hd.congr_deriv ?_
-      have hne1 : 1 - z / ρ.1 ≠ 0 := by
+      have hne1 : 1 - z / ρ.val ≠ 0 := by
         intro h
-        have : z / ρ.1 = 1 := (sub_eq_zero.mp h).symm
+        have : z / ρ.val = 1 := (sub_eq_zero.mp h).symm
         exact hzρ (sub_eq_zero.mpr ((div_eq_one_iff_eq hρ0).mp this))
-      have hρz : ρ.1 - z ≠ 0 := fun h ↦ hzρ (by linear_combination -h)
+      have hρz : ρ.val - z ≠ 0 := fun h ↦ hzρ (by linear_combination -h)
       field_simp [hρ0, hzρ, hρz, hne1]
       ring
   have hterm_diff : ∀ ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-      DifferentiableOn ℂ (fun w ↦ (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1))
+      DifferentiableOn ℂ (fun w ↦ (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val))
         (ball 0 R) :=
     fun ρ z hz ↦ (hterm_hasDeriv ρ z hz).differentiableAt.differentiableWithinAt
   have hL_diff : DifferentiableOn ℂ L (ball 0 R) :=
@@ -471,15 +471,15 @@ private theorem canonicalProd_eq_mul_exp_tail {m : ℂ → ℕ}
   · -- Product formula via `HasProd.mul_compl` + `HasSum.cexp`.
     let g : ℂ → ℂ := fun ρ ↦ Complex.weierstrassFactor 1 (z / ρ) ^ m ρ
     have hsum_L : Summable (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦
-        (m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)) :=
+        (m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) + z / ρ.val)) :=
       Summable.of_norm_bounded hu (fun ρ ↦ hterm_le ρ z hz)
     have hp_compl : HasProd (g ∘ ((↑) : ((S : Set ℂ)ᶜ : Set ℂ) → ℂ)) (Complex.exp (L z)) := by
       convert hsum_L.hasSum.cexp using 1
       funext ρ
       simp only [Function.comp_apply, g]
-      by_cases hm : m ρ.1 = 0
+      by_cases hm : m ρ.val = 0
       · simp [hm]
-      · rw [weierstrassFactorOne_eq_exp_log (hquot_le ρ z hm hz), ← Complex.exp_nat_mul]
+      · rw [weierstrassFactorOne_eq_exp_log (hquot_le ρ z hm hz), ← exp_natCast_mul]
     have hp_fin : HasProd (g ∘ ((↑) : ↥S → ℂ)) (∏ ρ ∈ S, g ρ) := by
       rw [← Finset.prod_coe_sort S g]
       exact hasProd_fintype (g ∘ ((↑) : ↥S → ℂ))
@@ -502,15 +502,15 @@ private lemma canonicalProd_local_factor {m : ℂ → ℕ}
     (∀ ρ : ℂ, m ρ ≠ 0 → ‖ρ‖ ≤ 2 * R → ρ ∈ S) ∧
     z ∈ ball (0 : ℂ) R ∧
     DifferentiableOn ℂ (fun w ↦ ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-      (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1)) (ball 0 R) ∧
+      (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val)) (ball 0 R) ∧
     (∀ w ∈ ball (0 : ℂ) R, canonicalProd m w =
       (∏ ρ ∈ S, Complex.weierstrassFactor 1 (w / ρ) ^ m ρ) *
       Complex.exp (∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-        (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1))) ∧
+        (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val))) ∧
     (∀ w ∈ ball (0 : ℂ) R, HasSum (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦
-      (m ρ.1 : ℂ) * ((w - ρ.1)⁻¹ + ρ.1⁻¹))
+      (m ρ.val : ℂ) * ((w - ρ.val)⁻¹ + ρ.val⁻¹))
       (deriv (fun u ↦ ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-        (m ρ.1 : ℂ) * (Complex.log (1 - u / ρ.1) + u / ρ.1)) w)) := by
+        (m ρ.val : ℂ) * (Complex.log (1 - u / ρ.val) + u / ρ.val)) w)) := by
   intro R S
   have hR : 0 < R := by positivity
   have hS : ∀ ρ : ℂ, m ρ ≠ 0 → ‖ρ‖ ≤ 2 * R → ρ ∈ S := fun ρ hm hle ↦
@@ -532,7 +532,7 @@ private theorem differentiable_canonicalProd {m : ℂ → ℕ}
   have hprod_diff : DifferentiableAt ℂ
       (fun w ↦ (∏ ρ ∈ S, Complex.weierstrassFactor 1 (w / ρ) ^ m ρ) *
         Complex.exp (∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-          (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1))) z := by
+          (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val))) z := by
     refine DifferentiableAt.mul ?_ ((hL_diff.differentiableAt (isOpen_ball.mem_nhds hz)).cexp)
     exact (Finset.analyticAt_fun_prod S fun ρ _ ↦
       (((Complex.differentiable_weierstrassFactor 1).comp
@@ -578,7 +578,7 @@ private theorem divisor_canonicalProd_eq {m : ℂ → ℕ}
   obtain ⟨hS, hz, hL_diff, hEq, _⟩ := canonicalProd_local_factor hm0 hfin hsum2 z
   set P_in : ℂ → ℂ := fun w ↦ ∏ ρ ∈ S, Complex.weierstrassFactor 1 (w / ρ) ^ m ρ
   set E_out : ℂ → ℂ := fun w ↦ Complex.exp (∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-    (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1))
+    (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val))
   have hS_ne_zero : ∀ ρ ∈ S, ρ ≠ 0 := fun ρ hρ h0 ↦
     ((Set.Finite.mem_toFinset _).mp hρ).1 (h0 ▸ hm0)
   have hPin_an : AnalyticAt ℂ P_in z :=
@@ -659,7 +659,7 @@ private theorem hasSum_logDeriv_canonicalProd {m : ℂ → ℕ}
   let S := (hfin (2 * R)).toFinset
   obtain ⟨_, hz, hL_diff, hEq, hderiv_L⟩ := canonicalProd_local_factor hm0 hfin hsum2 z
   set L : ℂ → ℂ := fun w ↦ ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-    (m ρ.1 : ℂ) * (Complex.log (1 - w / ρ.1) + w / ρ.1)
+    (m ρ.val : ℂ) * (Complex.log (1 - w / ρ.val) + w / ρ.val)
   set P_in : ℂ → ℂ := fun w ↦ ∏ ρ ∈ S, Complex.weierstrassFactor 1 (w / ρ) ^ m ρ
   have hS_ne_zero : ∀ ρ ∈ S, ρ ≠ 0 := fun ρ hρ h0 ↦
     ((Set.Finite.mem_toFinset _).mp hρ).1 (h0 ▸ hm0)
@@ -785,7 +785,7 @@ private theorem exists_radius_avoiding_finset {R : ℝ} (hR : 0 < R) (T : Finset
     have : 0 ≤ (2 * (j : ℝ) + 1) * δ := by positivity
     linarith
   · dsimp [center]
-    have hjN : (j : ℝ) ≤ (N : ℝ) := by exact_mod_cast Nat.le_of_lt_succ j.2
+    have hjN : (j : ℝ) ≤ (N : ℝ) := by exact_mod_cast Nat.le_of_lt_succ j.isLt
     have h1 : (2 * (j : ℝ) + 1) * δ ≤ (2 * ((N : ℝ) + 1)) * δ := by
       exact mul_le_mul_of_nonneg_right (by linarith) hδ.le
     have h2 : (2 * ((N : ℝ) + 1)) * δ = R := by
@@ -868,28 +868,28 @@ private theorem exists_circle_lower_bound_canonicalProd {f : ℂ → ℂ} (hf : 
   -- Wait: for any `ρ ∈ S_big \ S`, `4 * R < ‖ρ‖`, so `‖z / ρ‖ ≤ R' / (4 * R) ≤ 1 / 2`, so `ρ`
   -- has `‖z - ρ‖ ≥ 2 * R` automatically! Let's split directly with `HasProd.mul_compl` at `S`!
   -- For `ρ ∉ S`, if `m ρ ≠ 0`, then `4 * R < ‖ρ‖`, so `‖z / ρ‖ = R' / ‖ρ‖ ≤ 2R / (4R) = 1/2`.
-  have htail_quot : ∀ ρ : ((S : Set ℂ)ᶜ : Set ℂ), m ρ.1 ≠ 0 → ‖z / ρ.1‖ ≤ 1 / 2 := by
+  have htail_quot : ∀ ρ : ((S : Set ℂ)ᶜ : Set ℂ), m ρ.val ≠ 0 → ‖z / ρ.val‖ ≤ 1 / 2 := by
     intro ρ hm
-    have hgt : 4 * R < ‖ρ.1‖ := by
+    have hgt : 4 * R < ‖ρ.val‖ := by
       by_contra hle; push Not at hle
-      exact ρ.2 ((hS_spec ρ.1).mpr ⟨hm, hle⟩)
+      exact ρ.property ((hS_spec ρ.val).mpr ⟨hm, hle⟩)
     rw [norm_div, hz_norm, div_le_iff₀ (by linarith)]
     linarith
   have hsum2_nat : Summable (fun ρ : ℂ ↦ (m ρ : ℝ) / ‖ρ‖ ^ (2 : ℕ)) := by
     simpa only [Real.rpow_two] using hsum2
   have hsum_L : Summable (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦
-      (m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)) := by
+      (m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) + z / ρ.val)) := by
     refine Summable.of_norm_bounded
       ((hsum2_nat.comp_injective Subtype.val_injective).mul_left (R' ^ 2)) fun ρ ↦ ?_
-    by_cases hm : m ρ.1 = 0
+    by_cases hm : m ρ.val = 0
     · simp [hm]
     · rw [norm_mul, Complex.norm_natCast]
-      calc (m ρ.1 : ℝ) * ‖Complex.log (1 - z / ρ.1) + z / ρ.1‖
-          ≤ (m ρ.1 : ℝ) * ‖z / ρ.1‖ ^ 2 := by
+      calc (m ρ.val : ℝ) * ‖Complex.log (1 - z / ρ.val) + z / ρ.val‖
+          ≤ (m ρ.val : ℝ) * ‖z / ρ.val‖ ^ 2 := by
             gcongr; exact norm_log_one_sub_add_le (htail_quot ρ hm)
-        _ = R' ^ 2 * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ (2 : ℕ)) := by rw [norm_div, hz_norm, div_pow]; ring
+        _ = R' ^ 2 * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ (2 : ℕ)) := by rw [norm_div, hz_norm, div_pow]; ring
   set Lz : ℂ := ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-    (m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)
+    (m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) + z / ρ.val)
   have hP_eq : canonicalProd m z =
       (∏ ρ ∈ S, Complex.weierstrassFactor 1 (z / ρ) ^ m ρ) * Complex.exp Lz := by
     let g : ℂ → ℂ := fun ρ ↦ Complex.weierstrassFactor 1 (z / ρ) ^ m ρ
@@ -897,9 +897,9 @@ private theorem exists_circle_lower_bound_canonicalProd {f : ℂ → ℂ} (hf : 
       convert hsum_L.hasSum.cexp using 1
       funext ρ
       simp only [Function.comp_apply, g]
-      by_cases hm : m ρ.1 = 0
+      by_cases hm : m ρ.val = 0
       · simp [hm]
-      · rw [weierstrassFactorOne_eq_exp_log (htail_quot ρ hm), ← Complex.exp_nat_mul]
+      · rw [weierstrassFactorOne_eq_exp_log (htail_quot ρ hm), ← exp_natCast_mul]
     have hp_fin : HasProd (g ∘ ((↑) : ↥S → ℂ)) (∏ ρ ∈ S, g ρ) := by
       rw [← Finset.prod_coe_sort S g]
       exact hasProd_fintype (g ∘ ((↑) : ↥S → ℂ))
@@ -907,30 +907,31 @@ private theorem exists_circle_lower_bound_canonicalProd {f : ℂ → ℂ} (hf : 
   -- Bound 1 (Tail): `‖Lz‖ ≤ 2 * S_q * R^(5/4)`.
   have hLz_le : ‖Lz‖ ≤ 2 * S_q * R ^ ((5 : ℝ) / 4) := by
     have hnorm_sum : ‖Lz‖ ≤
-        ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ), ‖(m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)‖ :=
+        ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ), ‖(m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) +
+          z / ρ.val)‖ :=
       norm_tsum_le_tsum_norm hsum_L.norm
     have hdom : Summable (fun ρ : ((S : Set ℂ)ᶜ : Set ℂ) ↦
-        (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4))) :=
+        (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4))) :=
       (hsum_q.comp_injective Subtype.val_injective).mul_left _
     have hpt : ∀ ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-        ‖(m ρ.1 : ℂ) * (Complex.log (1 - z / ρ.1) + z / ρ.1)‖ ≤
-          (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4)) := by
+        ‖(m ρ.val : ℂ) * (Complex.log (1 - z / ρ.val) + z / ρ.val)‖ ≤
+          (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4)) := by
       intro ρ
-      by_cases hm : m ρ.1 = 0
+      by_cases hm : m ρ.val = 0
       · simp [hm]
-      · have hgt : 4 * R < ‖ρ.1‖ := by
+      · have hgt : 4 * R < ‖ρ.val‖ := by
           by_contra hle; push Not at hle
-          exact ρ.2 ((hS_spec ρ.1).mpr ⟨hm, hle⟩)
-        have hρpos : 0 < ‖ρ.1‖ := by linarith
+          exact ρ.property ((hS_spec ρ.val).mpr ⟨hm, hle⟩)
+        have hρpos : 0 < ‖ρ.val‖ := by linarith
         have hle := norm_log_one_sub_add_le (htail_quot ρ hm)
         rw [norm_mul, Complex.norm_natCast]
-        have hsplit : ‖ρ.1‖ ^ (2 : ℕ) = ‖ρ.1‖ ^ ((5 : ℝ) / 4) * ‖ρ.1‖ ^ ((3 : ℝ) / 4) := by
+        have hsplit : ‖ρ.val‖ ^ (2 : ℕ) = ‖ρ.val‖ ^ ((5 : ℝ) / 4) * ‖ρ.val‖ ^ ((3 : ℝ) / 4) := by
           rw [← Real.rpow_add hρpos, show (5 : ℝ) / 4 + 3 / 4 = (2 : ℕ) by norm_num,
             Real.rpow_natCast]
-        have h34 : (4 * R) ^ ((3 : ℝ) / 4) ≤ ‖ρ.1‖ ^ ((3 : ℝ) / 4) :=
+        have h34 : (4 * R) ^ ((3 : ℝ) / 4) ≤ ‖ρ.val‖ ^ ((3 : ℝ) / 4) :=
           Real.rpow_le_rpow (by positivity) hgt.le (by norm_num)
-        have hR2_le : R' ^ 2 / ‖ρ.1‖ ^ ((3 : ℝ) / 4) ≤ 2 * R ^ ((5 : ℝ) / 4) := by
-          calc R' ^ 2 / ‖ρ.1‖ ^ ((3 : ℝ) / 4)
+        have hR2_le : R' ^ 2 / ‖ρ.val‖ ^ ((3 : ℝ) / 4) ≤ 2 * R ^ ((5 : ℝ) / 4) := by
+          calc R' ^ 2 / ‖ρ.val‖ ^ ((3 : ℝ) / 4)
               ≤ (2 * R) ^ 2 / (4 * R) ^ ((3 : ℝ) / 4) := by
                 gcongr
             _ = (4 / (4 : ℝ) ^ ((3 : ℝ) / 4)) * (R ^ (2 : ℝ) / R ^ ((3 : ℝ) / 4)) := by
@@ -947,20 +948,20 @@ private theorem exists_circle_lower_bound_canonicalProd {f : ℂ → ℂ} (hf : 
                 have hdiv : 4 / (4 : ℝ) ^ ((3 : ℝ) / 4) ≤ 2 := by
                   rw [div_le_iff₀ (by positivity)]; linarith
                 gcongr
-        calc (m ρ.1 : ℝ) * ‖Complex.log (1 - z / ρ.1) + z / ρ.1‖
-            ≤ (m ρ.1 : ℝ) * (R' ^ 2 / ‖ρ.1‖ ^ 2) := by
-              have : ‖z / ρ.1‖ ^ 2 = R' ^ 2 / ‖ρ.1‖ ^ 2 := by rw [norm_div, hz_norm, div_pow]
+        calc (m ρ.val : ℝ) * ‖Complex.log (1 - z / ρ.val) + z / ρ.val‖
+            ≤ (m ρ.val : ℝ) * (R' ^ 2 / ‖ρ.val‖ ^ 2) := by
+              have : ‖z / ρ.val‖ ^ 2 = R' ^ 2 / ‖ρ.val‖ ^ 2 := by rw [norm_div, hz_norm, div_pow]
               rw [← this]; gcongr
-          _ = ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4)) * (R' ^ 2 / ‖ρ.1‖ ^ ((3 : ℝ) / 4)) := by
+          _ = ((m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4)) * (R' ^ 2 / ‖ρ.val‖ ^ ((3 : ℝ) / 4)) := by
               rw [hsplit]; ring
-          _ ≤ ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4)) * (2 * R ^ ((5 : ℝ) / 4)) := by gcongr
-          _ = (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4)) := by ring
+          _ ≤ ((m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4)) * (2 * R ^ ((5 : ℝ) / 4)) := by gcongr
+          _ = (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4)) := by ring
     calc ‖Lz‖
         ≤ ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ),
-            (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4)) :=
+            (2 * R ^ ((5 : ℝ) / 4)) * ((m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4)) :=
           hnorm_sum.trans (hsum_L.norm.tsum_le_tsum hpt hdom)
       _ = (2 * R ^ ((5 : ℝ) / 4)) *
-            ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ), (m ρ.1 : ℝ) / ‖ρ.1‖ ^ ((5 : ℝ) / 4) := tsum_mul_left
+            ∑' ρ : ((S : Set ℂ)ᶜ : Set ℂ), (m ρ.val : ℝ) / ‖ρ.val‖ ^ ((5 : ℝ) / 4) := tsum_mul_left
       _ ≤ (2 * R ^ ((5 : ℝ) / 4)) * S_q := by
           gcongr
           have hsplit_S := hsum_q.sum_add_tsum_compl (s := S)
@@ -1004,7 +1005,7 @@ private theorem exists_circle_lower_bound_canonicalProd {f : ℂ → ℂ} (hf : 
       exact mul_le_mul h1sub (Real.exp_le_exp.mpr hre) (Real.exp_pos _).le (norm_nonneg _)
     calc Real.exp (-(m ρ : ℝ) * (Real.log (8 * ((T.card : ℝ) + 1)) + 2 * R / ‖ρ‖))
         = (Real.exp (-(Real.log (8 * ((T.card : ℝ) + 1)) + 2 * R / ‖ρ‖))) ^ (m ρ) := by
-          rw [← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ ‖Complex.weierstrassFactor 1 (z / ρ)‖ ^ (m ρ) :=
           pow_le_pow_left₀ (Real.exp_pos _).le hbase (m ρ)
       _ = ‖Complex.weierstrassFactor 1 (z / ρ) ^ (m ρ)‖ := (norm_pow _ _).symm

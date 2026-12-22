@@ -48,6 +48,12 @@ separating witness on $[0, 1]$.
   `dist_boydWongQuadMap_le_sub_sq`, `isBoydWongContraction_boydWongQuadMap`,
   `isFixedPt_boydWongQuadMap_iff`, `not_contractingWith_boydWongQuadMap`: Boyd–Wong's (1969)
   quadratic separating witness on $[0, 1]$.
+
+## References
+
+* Khaled Ben Amara, Maria Isabel Berenguer, Aref Jeribi, *Approximation of the fixed point of
+  the product of two operators in Banach algebras with applications to some functional
+  equations*, arXiv:2201.06852 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -226,13 +232,13 @@ lemma IsBoydWongContractionOn.dist_le (hT : IsBoydWongContractionOn φ T S) {x y
 contraction. -/
 theorem IsBoydWongContractionOn.restrict (hT : IsBoydWongContractionOn φ T S) :
     IsBoydWongContraction φ (hT.mapsTo.restrict T S S) :=
-  ⟨hT.1, fun x y ↦ hT.2.2 x.2 y.2⟩
+  ⟨hT.1, fun x y ↦ hT.2.2 x.property y.property⟩
 
 /-- Given $T(S) \subseteq S$, `IsBoydWongContractionOn φ T S` is equivalent to
 `IsBoydWongContraction` for the subtype restriction `hmaps.restrict T S S`. -/
 theorem isBoydWongContractionOn_iff_restrict (hmaps : MapsTo T S S) :
     IsBoydWongContractionOn φ T S ↔ IsBoydWongContraction φ (hmaps.restrict T S S) :=
-  ⟨fun h ↦ ⟨h.1, fun x y ↦ h.2.2 x.2 y.2⟩,
+  ⟨fun h ↦ ⟨h.1, fun x y ↦ h.2.2 x.property y.property⟩,
     fun h ↦ ⟨h.1, hmaps, fun x hx y hy ↦ h.2 ⟨x, hx⟩ ⟨y, hy⟩⟩⟩
 
 /-- `IsBoydWongContractionOn` on `Set.univ` is equivalent to `IsBoydWongContraction`. -/
@@ -385,7 +391,7 @@ theorem tendsto_iterate_of_isFixedPt (hT : IsBoydWongContractionOn φ T S) {p : 
     (hp : IsFixedPt T p) {x : X} (hx : x ∈ S) :
     Tendsto (fun n ↦ T^[n] x) atTop (𝓝 p) := by
   have hp_sub : IsFixedPt (hT.mapsTo.restrict T S S) ⟨p, hpS⟩ := Subtype.ext hp
-  have ht := (continuous_subtype_val.tendsto ⟨p, hpS⟩).comp
+  have ht := (continuous_subtypeVal.tendsto ⟨p, hpS⟩).comp
     (hT.restrict.tendsto_iterate_of_isFixedPt hp_sub ⟨x, hx⟩)
   refine ht.congr fun n ↦ ?_
   exact hT.mapsTo.coe_iterate_restrict ⟨x, hx⟩ n
@@ -400,7 +406,7 @@ theorem existsUnique_fixedPt_mem (hT : IsBoydWongContractionOn φ T S) (hSc : Is
   have : CompleteSpace S := hSc.completeSpace_coe
   have : Nonempty S := hSne.to_subtype
   obtain ⟨p, hp, hp_uniq⟩ := hT.restrict.existsUnique_fixedPt
-  refine ⟨p.1, ⟨p.2, congr_arg Subtype.val hp⟩, fun q ⟨hqS, hq⟩ ↦ ?_⟩
+  refine ⟨p.val, ⟨p.property, congr_arg Subtype.val hp⟩, fun q ⟨hqS, hq⟩ ↦ ?_⟩
   exact congr_arg Subtype.val (hp_uniq ⟨q, hqS⟩ (Subtype.ext hq))
 
 /-- Distinguished unique fixed point in $S$ of a Boyd–Wong contraction on a nonempty closed subset
@@ -636,14 +642,14 @@ theorem isDLipschitzOnWith_univ_iff : IsDLipschitzOnWith φ A univ ↔ IsDLipsch
 `S.domRestrict A`. -/
 theorem isDLipschitzOnWith_iff_restrict :
     IsDLipschitzOnWith φ A S ↔ IsDLipschitzWith φ (S.domRestrict A) :=
-  ⟨fun h ↦ ⟨h.1, fun x y ↦ h.2 x.2 y.2⟩,
+  ⟨fun h ↦ ⟨h.1, fun x y ↦ h.2 x.property y.property⟩,
     fun h ↦ ⟨h.1, fun x hx y hy ↦ h.2 ⟨x, hx⟩ ⟨y, hy⟩⟩⟩
 
 /-- Given `MapsTo A S T`, `IsDLipschitzOnWith φ A S` is equivalent to `IsDLipschitzWith φ` for the
 subtype restriction `hmaps.restrict A S T`. -/
 theorem _root_.Set.MapsTo.isDLipschitzOnWith_iff_restrict (hmaps : MapsTo A S T) :
     IsDLipschitzOnWith φ A S ↔ IsDLipschitzWith φ (hmaps.restrict A S T) :=
-  ⟨fun h ↦ ⟨h.1, fun x y ↦ h.2 x.2 y.2⟩,
+  ⟨fun h ↦ ⟨h.1, fun x y ↦ h.2 x.property y.property⟩,
     fun h ↦ ⟨h.1, fun x hx y hy ↦ h.2 ⟨x, hx⟩ ⟨y, hy⟩⟩⟩
 
 private lemma IsDFunction.exists_pos_lt (hφ : IsDFunction φ) {ε : ℝ} (hε : 0 < ε) :
@@ -998,17 +1004,19 @@ lemma boydWongQuadControl_apply (r : ℝ) : boydWongQuadControl r = max (r - r ^
 -/
 @[expose]
 def boydWongQuadMap (x : Set.Icc (0 : ℝ) 1) : Set.Icc (0 : ℝ) 1 :=
-  ⟨x.1 - x.1 ^ 2, by nlinarith [x.2.1, x.2.2], by nlinarith [x.2.1, x.2.2]⟩
+  ⟨x.val - x.val ^ 2, by nlinarith [x.property.1, x.property.2],
+    by nlinarith [x.property.1, x.property.2]⟩
 
 /-- Explicit unfolding identity for `boydWongQuadMap`. -/
 lemma boydWongQuadMap_def :
     boydWongQuadMap = fun x : Set.Icc (0 : ℝ) 1 ↦
-      ⟨x.1 - x.1 ^ 2, by nlinarith [x.2.1, x.2.2], by nlinarith [x.2.1, x.2.2]⟩ :=
+      ⟨x.val - x.val ^ 2, by nlinarith [x.property.1, x.property.2],
+        by nlinarith [x.property.1, x.property.2]⟩ :=
   rfl
 
 /-- Underlying real value of `boydWongQuadMap x`. -/
 @[simp, grind =]
-lemma coe_boydWongQuadMap (x : Set.Icc (0 : ℝ) 1) : (boydWongQuadMap x : ℝ) = x.1 - x.1 ^ 2 :=
+lemma coe_boydWongQuadMap (x : Set.Icc (0 : ℝ) 1) : (boydWongQuadMap x : ℝ) = x.val - x.val ^ 2 :=
   rfl
 
 /-- The quadratic control function `boydWongQuadControl` is a Boyd–Wong control function. -/
@@ -1041,23 +1049,25 @@ theorem not_isComparisonFunction_boydWongQuadControl :
 $d(T_{\mathrm{BW}}(x), T_{\mathrm{BW}}(y)) \le d(x, y) - d(x, y)^2$ on $[0, 1]$. -/
 theorem dist_boydWongQuadMap_le_sub_sq (x y : Set.Icc (0 : ℝ) 1) :
     dist (boydWongQuadMap x) (boydWongQuadMap y) ≤ dist x y - (dist x y) ^ 2 := by
-  have hx0 : 0 ≤ x.1 := x.2.1
-  have hx1 : x.1 ≤ 1 := x.2.2
-  have hy0 : 0 ≤ y.1 := y.2.1
-  have hy1 : y.1 ≤ 1 := y.2.2
-  have hfac : |1 - (x.1 + y.1)| ≤ 1 - |x.1 - y.1| := by
+  have hx0 : 0 ≤ x.val := x.property.1
+  have hx1 : x.val ≤ 1 := x.property.2
+  have hy0 : 0 ≤ y.val := y.property.1
+  have hy1 : y.val ≤ 1 := y.property.2
+  have hfac : |1 - (x.val + y.val)| ≤ 1 - |x.val - y.val| := by
     rw [abs_le]
     constructor
-    · suffices |x.1 - y.1| ≤ 2 - (x.1 + y.1) by linarith
+    · suffices |x.val - y.val| ≤ 2 - (x.val + y.val) by linarith
       exact abs_le.mpr ⟨by linarith, by linarith⟩
-    · suffices |x.1 - y.1| ≤ x.1 + y.1 by linarith
+    · suffices |x.val - y.val| ≤ x.val + y.val by linarith
       exact abs_le.mpr ⟨by linarith, by linarith⟩
   rw [Subtype.dist_eq, Subtype.dist_eq, coe_boydWongQuadMap, coe_boydWongQuadMap,
     Real.dist_eq, Real.dist_eq,
-    show (x.1 - x.1 ^ 2) - (y.1 - y.1 ^ 2) = (x.1 - y.1) * (1 - (x.1 + y.1)) by ring, abs_mul]
-  calc |x.1 - y.1| * |1 - (x.1 + y.1)|
-      ≤ |x.1 - y.1| * (1 - |x.1 - y.1|) := mul_le_mul_of_nonneg_left hfac (abs_nonneg _)
-    _ = |x.1 - y.1| - |x.1 - y.1| ^ 2 := by ring
+    show (x.val - x.val ^ 2) - (y.val - y.val ^ 2) = (x.val - y.val) * (1 - (x.val + y.val)) by
+      ring,
+    abs_mul]
+  calc |x.val - y.val| * |1 - (x.val + y.val)|
+      ≤ |x.val - y.val| * (1 - |x.val - y.val|) := mul_le_mul_of_nonneg_left hfac (abs_nonneg _)
+    _ = |x.val - y.val| - |x.val - y.val| ^ 2 := by ring
 
 /-- `boydWongQuadMap` is a Boyd–Wong contraction on $[0, 1]$ with non-monotone control
 `boydWongQuadControl`. -/
@@ -1071,8 +1081,8 @@ theorem isFixedPt_boydWongQuadMap_iff (x : Set.Icc (0 : ℝ) 1) :
     IsFixedPt boydWongQuadMap x ↔ x = ⟨0, le_rfl, zero_le_one⟩ := by
   constructor
   · intro hx
-    have hval : x.1 - x.1 ^ 2 = x.1 := congr_arg Subtype.val hx
-    have hx0 : x.1 = 0 := by nlinarith
+    have hval : x.val - x.val ^ 2 = x.val := congr_arg Subtype.val hx
+    have hx0 : x.val = 0 := by nlinarith
     exact Subtype.ext hx0
   · rintro rfl
     ext

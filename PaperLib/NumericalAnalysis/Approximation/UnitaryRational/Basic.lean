@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Lagrange
@@ -36,6 +37,11 @@ unitary along the imaginary axis $\mathrm{i}\mathbb{R}$, represented canonically
 * Non-degenerate positive and negative witnesses (`RatFunc.isImagUnitary_one`,
   `RatFunc.cayleyUnit_mem_unitaryRatSet`, `RatFunc.not_isDegenerateOfDeg_cayleyUnit`,
   `RatFunc.isImagSymmetric_cayleyUnit`, `RatFunc.not_isImagUnitary_X`).
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,7 +479,7 @@ theorem IsImagUnitary.exists_realPoly_pair {r : RatFunc ℂ} (hr : r.IsImagUnita
       (∑ b ∈ Finset.range (P₀.natDegree + 1), Polynomial.monomial b (f (P₀.coeff b))).coeff k =
         f (P₀.coeff k) := fun f hf k ↦ by
     rw [finsetSum_coeff]
-    simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range]
+    simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
     split_ifs with hk
     · rfl
     · rw [coeff_eq_zero_of_natDegree_lt (by omega), hf]

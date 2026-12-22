@@ -47,6 +47,8 @@ minimum formulation using `ZMod.val` on integer casts `((n : ℤ) : ZMod m).val`
   Springer-Verlag, New York, 1982. doi:10.1007/978-1-4757-1779-2
 - T. M. Apostol, *Introduction to Analytic Number Theory*,
   Springer-Verlag, New York, 1976. doi:10.1007/978-3-662-28579-4
+* Gennady Bachman, *An Unimaginative Proof of Fermat's Two Squares Theorem*, arXiv:2508.10234
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

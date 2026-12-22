@@ -39,6 +39,8 @@ algebraic element `α` of degree `d ≥ 2`:
   `doi:10.4064/aa-74-1-81-95`.
 * M. Laurent (1991), "Sur quelques résultats récents de transcendance",
   *Astérisque* **198–200** (1991), 209–230.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -458,7 +460,7 @@ private lemma voutier_cor2_d10
       have he1 : (27 / 10 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       calc (20000 : ℝ) ≤ (27 / 10 : ℝ) ^ 10 := by norm_num
         _ ≤ (Real.exp 1) ^ 10 := by gcongr
-        _ = Real.exp 10 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 10 := by rw [← Real.exp_natCast_mul]; norm_num
         _ ≤ Real.exp (2 * (99 * L₀)) := Real.exp_le_exp.mpr (by norm_num [L₀])
     have hinv : Real.exp (-(2 * (99 * L₀))) ≤ 1 / 20000 := by
       rw [Real.exp_neg, one_div]

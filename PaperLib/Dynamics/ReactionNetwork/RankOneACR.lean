@@ -36,6 +36,12 @@ Full necessity proof and separation witnesses completing the **Meshkat–Shiu–
 ## Main declarations
 
 - `Dynamics.ReactionNetwork.exists_hasStableACR_iff_of_rank_one`
+
+## References
+
+* Eduardo R. Mendoza, Dylan Antonio SJ. Talabis, Editha C. Jose, Lauro L. Fontanil, *Absolute
+  Concentration Robustness in Rank-One Kinetic Systems*, arXiv:2304.03611 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,11 +125,11 @@ private lemma mvPoly_eq_zero_on_box {ι : Type*} (s : Finset ι)
 
 private noncomputable def scalarRateOf {S : Type*} [Fintype S] (N : ReactionNetwork S)
     (α : ↥N.reactions → ℝ) (k : ↥N.reactions → ℝ) (x : S → ℝ) : ℝ :=
-  ∑ r : ↥N.reactions, α r * k r * ∏ s : S, (x s) ^ (r.1.1 s)
+  ∑ r : ↥N.reactions, α r * k r * ∏ s : S, (x s) ^ (r.val.1 s)
 
 private lemma speciesRate_eq_scalarRateOf {S : Type*} [Fintype S] (N : ReactionNetwork S)
     {v : S → ℝ} {α : ↥N.reactions → ℝ}
-    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.1 = α r • v)
+    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.val = α r • v)
     (K : MassActionKinetics N) (x : S → ℝ) :
     N.speciesRate K.toPowerLawKinetics.rate x = scalarRateOf N α K.rateConst x • v := by
   ext s
@@ -138,10 +144,10 @@ private lemma scalarRateOf_differentiable {S : Type*} [Fintype S] (N : ReactionN
     (α k : ↥N.reactions → ℝ) : Differentiable ℝ (scalarRateOf N α k) := fun x ↦ by
   classical
   have hterm : ∀ r : ↥N.reactions,
-      DifferentiableAt ℝ (fun y : S → ℝ ↦ α r * k r * ∏ s : S, (y s) ^ (r.1.1 s)) x := fun r ↦ by
+      DifferentiableAt ℝ (fun y : S → ℝ ↦ α r * k r * ∏ s : S, (y s) ^ (r.val.1 s)) x := fun r ↦ by
     refine (differentiableAt_const _).mul ?_
     have hgen : ∀ u : Finset S,
-        DifferentiableAt ℝ (fun y : S → ℝ ↦ ∏ s ∈ u, (y s) ^ (r.1.1 s)) x := fun u ↦ by
+        DifferentiableAt ℝ (fun y : S → ℝ ↦ ∏ s ∈ u, (y s) ^ (r.val.1 s)) x := fun u ↦ by
       induction u using Finset.induction_on with
       | empty => simp [differentiableAt_const]
       | insert a s ha ih =>
@@ -156,21 +162,21 @@ private lemma scalarRateOf_diff_bound {S : Type*} [Fintype S] (N : ReactionNetwo
     (α k k₀ : ↥N.reactions → ℝ) {η R : ℝ} (hη : 0 ≤ η)
     (hk : ∀ r, |k r - k₀ r| ≤ η) {x : S → ℝ} (hx : ∀ s, |x s| ≤ R) :
     |scalarRateOf N α k x - scalarRateOf N α k₀ x| ≤
-      η * ∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.1.1 s) := by
+      η * ∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.val.1 s) := by
   rw [scalarRateOf, scalarRateOf, ← Finset.sum_sub_distrib, Finset.mul_sum]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r _ ↦ ?_)
-  have hsub : α r * k r * (∏ s : S, (x s) ^ (r.1.1 s)) -
-      α r * k₀ r * (∏ s : S, (x s) ^ (r.1.1 s)) =
-      (k r - k₀ r) * (α r * ∏ s : S, (x s) ^ (r.1.1 s)) := by ring
+  have hsub : α r * k r * (∏ s : S, (x s) ^ (r.val.1 s)) -
+      α r * k₀ r * (∏ s : S, (x s) ^ (r.val.1 s)) =
+      (k r - k₀ r) * (α r * ∏ s : S, (x s) ^ (r.val.1 s)) := by ring
   rw [hsub, abs_mul, abs_mul, abs_prod]
-  have hprod : (∏ s : S, |(x s) ^ (r.1.1 s)|) ≤ ∏ s : S, R ^ (r.1.1 s) :=
+  have hprod : (∏ s : S, |(x s) ^ (r.val.1 s)|) ≤ ∏ s : S, R ^ (r.val.1 s) :=
     Finset.prod_le_prod₀ (fun s _ ↦ abs_nonneg _) fun s _ ↦ by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hx s) _
   exact mul_le_mul (hk r) (mul_le_mul_of_nonneg_left hprod (abs_nonneg _)) (by positivity) hη
 
 private lemma solve_shift_root {S : Type*} [Fintype S] (N : ReactionNetwork S)
     {v : S → ℝ} {α : ↥N.reactions → ℝ}
-    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.1 = α r • v)
+    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.val = α r • v)
     (K : MassActionKinetics N) {base : S → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hpos_all : ∀ t ∈ Set.Icc a b, ∀ s, 0 < (base + t • v) s)
     (hneg_prod : scalarRateOf N α K.rateConst (base + a • v) *
@@ -193,7 +199,7 @@ private lemma solve_shift_root {S : Type*} [Fintype S] (N : ReactionNetwork S)
 
 private lemma exists_nbhd_root_along_dir {S : Type*} [Fintype S] (N : ReactionNetwork S)
     {v : S → ℝ} {α : ↥N.reactions → ℝ}
-    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.1 = α r • v)
+    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.val = α r • v)
     (K₀ : MassActionKinetics N) {x₀ : S → ℝ} (hx₀ : ∀ s, 0 < x₀ s)
     (hx₀_rate : scalarRateOf N α K₀.rateConst x₀ = 0)
     (hd_neg : fderiv ℝ (scalarRateOf N α K₀.rateConst) x₀ v < 0)
@@ -263,7 +269,7 @@ private lemma exists_nbhd_root_along_dir {S : Type*} [Fintype S] (N : ReactionNe
   have hεw : 0 < εw := lt_min (half_pos hrpos) (lt_min (half_pos hρ₁) (half_pos hρ₂))
   let Rbound : ℝ := (∑ s : S, |x₀ s|) + rpos + 1
   have hRbound : 0 ≤ Rbound := by positivity
-  let C_R : ℝ := (∑ r : ↥N.reactions, |α r| * ∏ s : S, Rbound ^ (r.1.1 s)) + 1
+  let C_R : ℝ := (∑ r : ↥N.reactions, |α r| * ∏ s : S, Rbound ^ (r.val.1 s)) + 1
   have hCR_pos : 0 < C_R := by positivity
   let m₁ : ℝ := min (g₀ (x₀ - δ • v) / 2) (-g₀ (x₀ + δ • v) / 2)
   have hm₁ : 0 < m₁ := lt_min (half_pos hm_g0) (half_pos (neg_pos.mpr hp_g0))
@@ -302,9 +308,9 @@ private lemma exists_nbhd_root_along_dir {S : Type*} [Fintype S] (N : ReactionNe
       |scalarRateOf N α K.rateConst y - g₀ y| < m₁ := fun y hy ↦ by
     have hb := scalarRateOf_diff_bound N α K.rateConst K₀.rateConst
       (div_pos hm₁ (by positivity)).le hK hy
-    have hlt : ∑ r : ↥N.reactions, |α r| * ∏ s : S, Rbound ^ (r.1.1 s) < C_R := lt_add_one _
+    have hlt : ∑ r : ↥N.reactions, |α r| * ∏ s : S, Rbound ^ (r.val.1 s) < C_R := lt_add_one _
     calc |scalarRateOf N α K.rateConst y - g₀ y|
-        ≤ η * ∑ r : ↥N.reactions, |α r| * ∏ s : S, Rbound ^ (r.1.1 s) := hb
+        ≤ η * ∑ r : ↥N.reactions, |α r| * ∏ s : S, Rbound ^ (r.val.1 s) := hb
       _ ≤ η * C_R := mul_le_mul_of_nonneg_left hlt.le (div_pos hm₁ (by positivity)).le
       _ = m₁ / 2 := by dsimp [η]; field_simp [hCR_pos.ne']
       _ < m₁ := half_lt_self hm₁
@@ -328,7 +334,7 @@ private lemma exists_nbhd_root_along_dir {S : Type*} [Fintype S] (N : ReactionNe
 
 private lemma exists_k_ball_two_point_root {S : Type*} [Fintype S] (N : ReactionNetwork S)
     {v : S → ℝ} {α : ↥N.reactions → ℝ}
-    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.1 = α r • v)
+    (hα : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.val = α r • v)
     (K₀ : MassActionKinetics N) {base : S → ℝ} {lo hi : ℝ} (hlo_hi : lo ≤ hi)
     (hpos_all : ∀ t ∈ Set.Icc lo hi, ∀ s, 0 < (base + t • v) s)
     (hsign : scalarRateOf N α K₀.rateConst (base + lo • v) *
@@ -340,7 +346,7 @@ private lemma exists_k_ball_two_point_root {S : Type*} [Fintype S] (N : Reaction
   have hab : a ≠ 0 ∧ b ≠ 0 := ⟨fun h ↦ by simp [a, h] at hsign, fun h ↦ by simp [b, h] at hsign⟩
   let R : ℝ := (∑ s : S, |(base + lo • v) s|) + (∑ s : S, |(base + hi • v) s|) + 1
   have hR_pos : 0 ≤ R := by positivity
-  let C_R : ℝ := (∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.1.1 s)) + 1
+  let C_R : ℝ := (∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.val.1 s)) + 1
   have hCR_pos : 0 < C_R := by positivity
   let m : ℝ := min (|a| / 2) (|b| / 2)
   have hm : 0 < m := lt_min (half_pos (abs_pos.mpr hab.1)) (half_pos (abs_pos.mpr hab.2))
@@ -363,10 +369,10 @@ private lemma exists_k_ball_two_point_root {S : Type*} [Fintype S] (N : Reaction
         linarith
     have hb := scalarRateOf_diff_bound N α K.rateConst K₀.rateConst
       (div_pos hm (by positivity)).le hK hx
-    have hlt : ∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.1.1 s) < C_R := lt_add_one _
+    have hlt : ∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.val.1 s) < C_R := lt_add_one _
     calc |scalarRateOf N α K.rateConst (base + t • v) -
             scalarRateOf N α K₀.rateConst (base + t • v)|
-        ≤ η * ∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.1.1 s) := hb
+        ≤ η * ∑ r : ↥N.reactions, |α r| * ∏ s : S, R ^ (r.val.1 s) := hb
       _ ≤ η * C_R := mul_le_mul_of_nonneg_left hlt.le (div_pos hm (by positivity)).le
       _ = m / 2 := by dsimp [η]; field_simp [hCR_pos.ne']
       _ < m := half_lt_self hm
@@ -392,7 +398,7 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
     (N.projOneSpeciesReactions i₀).Nonempty ∧ N.ReactantsAgreeOutside i₀ := by
   classical
   obtain ⟨v, hv_mem, hv_ne, α, hα⟩ := N.rank_one_basis_vec hrank
-  have hα_vec : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.1 = α r • v :=
+  have hα_vec : ∀ r : ↥N.reactions, ReactionNetwork.reactionVector r.val = α r • v :=
     fun r ↦ (hα r).2
   let g₀ := scalarRateOf N α K₀.rateConst
   have hg₀_diff : Differentiable ℝ g₀ := scalarRateOf_differentiable N α K₀.rateConst
@@ -430,29 +436,29 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
     exact ⟨(r.1 i₀, r.2 i₀), (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r, hr, hne_i0, rfl, rfl⟩⟩
   refine ⟨hproj, ?_⟩
   let S' := {s : S // s ≠ i₀}
-  let B : Finset (S' → ℕ) := Finset.univ.image fun r : ↥N.reactions ↦ fun s : S' ↦ r.1.1 s.1
+  let B : Finset (S' → ℕ) := Finset.univ.image fun r : ↥N.reactions ↦ fun s : S' ↦ r.val.1 s.val
   let extPoly : (↥N.reactions → ℝ) → (S' → ℕ) → ℝ → ℝ := fun k β u ↦
-    ∑ r : ↥N.reactions, if (fun s : S' ↦ r.1.1 s.1) = β then α r * k r * u ^ (r.1.1 i₀) else 0
+    ∑ r : ↥N.reactions, if (fun s : S' ↦ r.val.1 s.val) = β then α r * k r * u ^ (r.val.1 i₀) else 0
   have hg_expand : ∀ k : ↥N.reactions → ℝ, ∀ x : S → ℝ,
-      scalarRateOf N α k x = ∑ β ∈ B, extPoly k β (x i₀) * ∏ s : S', (x s.1) ^ (β s) := by
+      scalarRateOf N α k x = ∑ β ∈ B, extPoly k β (x i₀) * ∏ s : S', (x s.val) ^ (β s) := by
     intro k x
     rw [scalarRateOf, ← Finset.sum_fiberwise_of_maps_to
-      (g := fun r : ↥N.reactions ↦ fun s : S' ↦ r.1.1 s.1)
+      (g := fun r : ↥N.reactions ↦ fun s : S' ↦ r.val.1 s.val)
       (fun r _ ↦ Finset.mem_image.mpr ⟨r, Finset.mem_univ r, rfl⟩)]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
     simp_rw [extPoly, Finset.sum_mul, ite_mul, zero_mul]
     rw [← Finset.sum_filter]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
-    have hrβ : (fun s : S' ↦ r.1.1 s.1) = β := (Finset.mem_filter.mp hr).2
-    have hprod : (∏ s : S, (x s) ^ (r.1.1 s)) =
-        (x i₀) ^ (r.1.1 i₀) * ∏ s : S', (x s.1) ^ (β s) := by
-      rw [← Finset.mul_prod_erase Finset.univ (fun s ↦ (x s) ^ (r.1.1 s)) (Finset.mem_univ i₀)]
+    have hrβ : (fun s : S' ↦ r.val.1 s.val) = β := (Finset.mem_filter.mp hr).2
+    have hprod : (∏ s : S, (x s) ^ (r.val.1 s)) =
+        (x i₀) ^ (r.val.1 i₀) * ∏ s : S', (x s.val) ^ (β s) := by
+      rw [← Finset.mul_prod_erase Finset.univ (fun s ↦ (x s) ^ (r.val.1 s)) (Finset.mem_univ i₀)]
       congr 1
       refine Finset.prod_bij (s := Finset.univ.erase i₀) (t := (Finset.univ : Finset S'))
         (fun s hs ↦ ⟨s, (Finset.mem_erase.mp hs).1⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun s _ ↦ ⟨s.1, Finset.mem_erase.mpr ⟨s.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun s _ ↦ ⟨s.val, Finset.mem_erase.mpr ⟨s.property, Finset.mem_univ _⟩, rfl⟩)
         (fun s hs ↦ by rw [← hrβ])
     rw [hprod]; ring
   have hvanish_box : ∀ (K : MassActionKinetics N)
@@ -464,7 +470,7 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
       ∀ β ∈ B, extPoly K.rateConst β u₀ = 0 := by
     intro K hacr u₀ base hb_eq hbu εw hεw hsolve
     refine mvPoly_eq_zero_on_box Finset.univ B (fun β ↦ extPoly K.rateConst β u₀)
-      (fun s : S' ↦ base s.1 - εw) (fun s : S' ↦ base s.1 + εw) (fun _ ↦ by linarith)
+      (fun s : S' ↦ base s.val - εw) (fun s : S' ↦ base s.val + εw) (fun _ ↦ by linarith)
       (fun β₁ _ β₂ _ h ↦ funext fun s ↦ h s (Finset.mem_univ s)) (fun z hz ↦ ?_)
     let w : S → ℝ := fun s ↦ if hs : s = i₀ then 0 else z ⟨s, hs⟩ - base s
     have hw_bound : ∀ s, |w s| < εw := fun s ↦ by
@@ -485,7 +491,7 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
       rw [speciesRate_eq_scalarRateOf N hα_vec K, smul_eq_zero] at h0
       simpa using h0.resolve_right hv_ne
     have hbw_i0 : (base + w) i₀ = u₀ := by simp [w, hbu]
-    have hbw_ne : ∀ s : S', (base + w) s.1 = z s := fun s ↦ by simp [w, s.2]
+    have hbw_ne : ∀ s : S', (base + w) s.val = z s := fun s ↦ by simp [w, s.property]
     rw [hg_expand] at hrate0
     simp only [hbw_i0, hbw_ne] at hrate0
     exact hrate0
@@ -529,9 +535,9 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
   have hderiv_poly : ∀ β : S' → ℕ, DifferentiableAt ℝ (extPoly K₀.rateConst β) (x₀ i₀) :=
     fun β ↦ by
       have hterm : ∀ r : ↥N.reactions, DifferentiableAt ℝ
-          (fun u : ℝ ↦ if (fun s : S' ↦ r.1.1 s.1) = β
-            then α r * K₀.rateConst r * u ^ (r.1.1 i₀) else 0) (x₀ i₀) := fun r ↦ by
-        by_cases hr : (fun s : S' ↦ r.1.1 s.1) = β
+          (fun u : ℝ ↦ if (fun s : S' ↦ r.val.1 s.val) = β
+            then α r * K₀.rateConst r * u ^ (r.val.1 i₀) else 0) (x₀ i₀) := fun r ↦ by
+        by_cases hr : (fun s : S' ↦ r.val.1 s.val) = β
         · simp only [hr, ite_true]
           exact (differentiableAt_id.pow _).const_mul _
         · simp only [hr, ite_false]
@@ -540,24 +546,24 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
       ext u; simp [extPoly]
   have hc1_expand : ∃ β₂ ∈ B, deriv (extPoly K₀.rateConst β₂) (x₀ i₀) ≠ 0 := by
     have hderiv2 : HasDerivAt (fun t : ℝ ↦ g₀ (x₀ + t • Pi.single (M := fun _ : S ↦ ℝ) i₀ 1))
-        (∑ β ∈ B, (∏ s : S', (x₀ s.1) ^ (β s)) * deriv (extPoly K₀.rateConst β) (x₀ i₀)) 0 := by
+        (∑ β ∈ B, (∏ s : S', (x₀ s.val) ^ (β s)) * deriv (extPoly K₀.rateConst β) (x₀ i₀)) 0 := by
       have hsum := HasDerivAt.sum (u := B) fun β _ ↦ by
         have hcomp : HasDerivAt (fun t : ℝ ↦ extPoly K₀.rateConst β (x₀ i₀ + t))
             (deriv (extPoly K₀.rateConst β) (x₀ i₀) * 1) 0 :=
           (hderiv_poly β).hasDerivAt.comp_of_eq 0 ((hasDerivAt_id (0 : ℝ)).const_add (x₀ i₀))
             (add_zero (x₀ i₀)).symm
         rw [mul_one] at hcomp
-        exact hcomp.const_mul (∏ s : S', (x₀ s.1) ^ (β s))
+        exact hcomp.const_mul (∏ s : S', (x₀ s.val) ^ (β s))
       have hfun : (fun t : ℝ ↦ g₀ (x₀ + t • Pi.single (M := fun _ : S ↦ ℝ) i₀ 1)) =
           ∑ β ∈ B, fun t : ℝ ↦
-            (∏ s : S', (x₀ s.1) ^ (β s)) * extPoly K₀.rateConst β (x₀ i₀ + t) := by
+            (∏ s : S', (x₀ s.val) ^ (β s)) * extPoly K₀.rateConst β (x₀ i₀ + t) := by
         ext t; dsimp [g₀]; rw [hg_expand, Finset.sum_apply]
         refine Finset.sum_congr rfl fun β _ ↦ ?_
         have hprod :
-            (∏ s : S', ((x₀ + t • Pi.single (M := fun _ : S ↦ ℝ) i₀ 1) s.1) ^ (β s)) =
-              ∏ s : S', (x₀ s.1) ^ (β s) :=
+            (∏ s : S', ((x₀ + t • Pi.single (M := fun _ : S ↦ ℝ) i₀ 1) s.val) ^ (β s)) =
+              ∏ s : S', (x₀ s.val) ^ (β s) :=
           Finset.prod_congr rfl fun s _ ↦ by
-            simp [Pi.add_apply, Pi.smul_apply, Pi.single_eq_of_ne s.2]
+            simp [Pi.add_apply, Pi.smul_apply, Pi.single_eq_of_ne s.property]
         have hi0 : (x₀ + t • Pi.single (M := fun _ : S ↦ ℝ) i₀ 1) i₀ = x₀ i₀ + t := by
           simp
         rw [hprod, hi0, mul_comm]
@@ -759,11 +765,11 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
     (N.mem_reactantComplexes_iff.mp hy₁).choose_spec⟩
   let r₂_sub : ↥N.reactions := ⟨(y₂, (N.mem_reactantComplexes_iff.mp hy₂).choose),
     (N.mem_reactantComplexes_iff.mp hy₂).choose_spec⟩
-  let β₁ : S' → ℕ := fun s ↦ r₁_sub.1.1 s.1
-  let β₂' : S' → ℕ := fun s ↦ r₂_sub.1.1 s.1
+  let β₁ : S' → ℕ := fun s ↦ r₁_sub.val.1 s.val
+  let β₂' : S' → ℕ := fun s ↦ r₂_sub.val.1 s.val
   have hβ₁_ne_β₂' : β₁ ≠ β₂' := fun heq ↦ hne (congrFun heq ⟨j, hj⟩)
   obtain ⟨β_diff, hβ_diff_ne, r_pick, hr_eq⟩ :
-      ∃ β' : S' → ℕ, β' ≠ β₂ ∧ ∃ r : ↥N.reactions, (fun s : S' ↦ r.1.1 s.1) = β' := by
+      ∃ β' : S' → ℕ, β' ≠ β₂ ∧ ∃ r : ↥N.reactions, (fun s : S' ↦ r.val.1 s.val) = β' := by
     by_cases h1 : β₁ = β₂
     · exact ⟨β₂', fun h2 ↦ hβ₁_ne_β₂' (h1.trans h2.symm), r₂_sub, rfl⟩
     · exact ⟨β₁, h1, r₁_sub, rfl⟩
@@ -775,7 +781,7 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
     by_cases h : r = r_pick <;> simp [K', h, abs_of_pos hη_pos, hη_pos.le]
   have hext_eq : extPoly K'.rateConst β₂ u' = extPoly K₀.rateConst β₂ u' := by
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    by_cases hr : (fun s : S' ↦ r.1.1 s.1) = β₂
+    by_cases hr : (fun s : S' ↦ r.val.1 s.val) = β₂
     · have hrne : r ≠ r_pick := fun heq ↦ by subst heq; exact hβ_diff_ne (hr_eq.symm.trans hr)
       simp [hr, K', hrne]
     · simp [hr]
@@ -784,7 +790,7 @@ private lemma mst_necessity_ext_agree {S : Type*} [Fintype S] (N : ReactionNetwo
   have h1 := hu'_zero β_diff hβ_mem
   rw [hu'_eq] at h1
   have hdiff : extPoly K'.rateConst β_diff (x₀ i₀) - extPoly K₀.rateConst β_diff (x₀ i₀) =
-      α r_pick * η * (x₀ i₀) ^ (r_pick.1.1 i₀) := by
+      α r_pick * η * (x₀ i₀) ^ (r_pick.val.1 i₀) := by
     simp only [extPoly, ← Finset.sum_sub_distrib]
     rw [Finset.sum_eq_single r_pick]
     · simp only [hr_eq, ite_true, K']; ring
@@ -870,9 +876,9 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
     let rs : ↥N.reactions := ⟨r_s, hr_s⟩
     let rt : ↥N.reactions := ⟨r_t, hr_t⟩
     have hrs_ne_rt : rs ≠ rt := fun h ↦
-      hst.ne (a.injective (by have h1 : rs.1.1 i₀ = rt.1.1 i₀ := by rw [h]
+      hst.ne (a.injective (by have h1 : rs.val.1 i₀ = rt.val.1 i₀ := by rw [h]
                               rwa [hr_s1, hp_s1, hr_t1, hp_t1] at h1))
-    let M : ℝ := ∑ r : ↥N.reactions, |(r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)|
+    let M : ℝ := ∑ r : ↥N.reactions, |(r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ)|
     let A : ℕ := a ⟨(oneSpeciesReactants R).card - 1, Nat.sub_lt hp_pos zero_lt_one⟩
     let ε : ℝ := 1 / (4 * ((oneSpeciesReactants R).card : ℝ) * (M + 1) * ((2 : ℝ) ^ A + 1))
     have hε : 0 < ε := by positivity
@@ -891,8 +897,8 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
       intro q
       have hsub : N.oneSpeciesCoeff i₀ K (a q) -
           (if q = s then -1 else if q = t then 1 else 0) =
-          ∑ r : ↥N.reactions, if r.1.1 i₀ = a q ∧ r ≠ rs ∧ r ≠ rt
-            then ε * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)) else 0 := by
+          ∑ r : ↥N.reactions, if r.val.1 i₀ = a q ∧ r ≠ rs ∧ r ≠ rt
+            then ε * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ)) else 0 := by
         rw [oneSpeciesCoeff_def]
         have hne_s : (r_s.1 i₀ : ℝ) - (r_s.2 i₀ : ℝ) ≠ 0 :=
           sub_ne_zero.mpr (ne_of_gt (by exact_mod_cast
@@ -901,16 +907,16 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
           sub_ne_zero.mpr (ne_of_gt (by exact_mod_cast
             (by rw [hr_t1, hr_t2, hp_t1]; exact hp_t_lt : r_t.1 i₀ < r_t.2 i₀)))
         have h1 : ∀ r : ↥N.reactions,
-            @ite _ (r.1.1 i₀ = a q) (Classical.dec _)
-              (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0 =
+            @ite _ (r.val.1 i₀ = a q) (Classical.dec _)
+              (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0 =
               (if r = rs ∧ q = s then -1 else 0) + (if r = rt ∧ q = t then 1 else 0) +
-                (if r.1.1 i₀ = a q ∧ r ≠ rs ∧ r ≠ rt
-                  then ε * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)) else 0) := by
+                (if r.val.1 i₀ = a q ∧ r ≠ rs ∧ r ≠ rt
+                  then ε * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ)) else 0) := by
           intro r
           by_cases hrrs : r = rs
           · subst hrrs
-            have hrs1 : rs.1.1 i₀ = a s := hr_s1.trans hp_s1
-            have hq_eq : (rs.1.1 i₀ = a q) ↔ q = s :=
+            have hrs1 : rs.val.1 i₀ = a s := hr_s1.trans hp_s1
+            have hq_eq : (rs.val.1 i₀ = a q) ↔ q = s :=
               ⟨fun h ↦ a.injective (hrs1 ▸ h.symm), fun h ↦ h ▸ hrs1⟩
             by_cases hqs : q = s
             · simp only [hq_eq.mpr hqs, hqs, ite_true, hrs_ne_rt, false_and, ite_false,
@@ -922,8 +928,8 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
             · simp [hqs, (not_congr hq_eq).mpr hqs, hrs_ne_rt]
           · by_cases hrrt : r = rt
             · subst hrrt
-              have hrt1 : rt.1.1 i₀ = a t := hr_t1.trans hp_t1
-              have hq_eq : (rt.1.1 i₀ = a q) ↔ q = t :=
+              have hrt1 : rt.val.1 i₀ = a t := hr_t1.trans hp_t1
+              have hq_eq : (rt.val.1 i₀ = a q) ↔ q = t :=
                 ⟨fun h ↦ a.injective (hrt1 ▸ h.symm), fun h ↦ h ▸ hrt1⟩
               by_cases hqt : q = t
               · simp only [hq_eq.mpr hqt, hqt, hrrs, ite_true, ite_false, false_and, zero_add,
@@ -933,7 +939,7 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
                   field_simp [hne_t]
                 simpa [rt, ← hrt1] using hval
               · simp [hqt, (not_congr hq_eq).mpr hqt, hrrs]
-            · by_cases hq : r.1.1 i₀ = a q <;> simp [hq, hrrs, hrrt, K]
+            · by_cases hq : r.val.1 i₀ = a q <;> simp [hq, hrrs, hrrt, K]
         simp_rw [h1, Finset.sum_add_distrib]
         have hs1 : (∑ r : ↥N.reactions, if r = rs ∧ q = s then (-1 : ℝ) else 0) =
             if q = s then -1 else 0 := by by_cases hqs : q = s <;> simp [hqs]
@@ -1204,7 +1210,7 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
       omega
     let k₀ : Fin (oneSpeciesReactants R).card := ⟨0, hp_pos⟩
     have hsub : ∀ j : Fin (oneSpeciesReactants R).card, j = k₀ := fun j ↦
-      Fin.ext (by change j.1 = 0; have hj := j.isLt; omega)
+      Fin.ext (by change j.val = 0; have hj := j.isLt; omega)
     have hboth : ρ k₀ = .both := by
       obtain ⟨j₁, hj₁⟩ := hnr; obtain ⟨j₂, hj₂⟩ := hnl
       rw [hsub j₁] at hj₁; rw [hsub j₂] at hj₂
@@ -1219,7 +1225,7 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
     let rp : ↥N.reactions := ⟨r_p, hr_p⟩
     let rn : ↥N.reactions := ⟨r_n, hr_n⟩
     have hrp_ne_rn : rp ≠ rn := fun h ↦ by
-      have h2 : rp.1.2 i₀ = rn.1.2 i₀ := by rw [h]
+      have h2 : rp.val.2 i₀ = rn.val.2 i₀ := by rw [h]
       rw [hrp2, hrn2] at h2; omega
     let dp : ℝ := (r_p.2 i₀ : ℝ) - (r_p.1 i₀ : ℝ)
     let dn : ℝ := (r_n.1 i₀ : ℝ) - (r_n.2 i₀ : ℝ)
@@ -1227,7 +1233,7 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
     have hdn_nat : r_n.2 i₀ < r_n.1 i₀ := by rw [hrn1, hrn2, hp_neg1]; exact hp_neg_lt
     have hdp : 0 < dp := sub_pos.mpr (by exact_mod_cast hdp_nat)
     have hdn : 0 < dn := sub_pos.mpr (by exact_mod_cast hdn_nat)
-    let rest : ℝ := ∑ r ∈ (Finset.univ.erase rp).erase rn, ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))
+    let rest : ℝ := ∑ r ∈ (Finset.univ.erase rp).erase rn, ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))
     let kn : ℝ := (1 + |rest|) / dn
     let kp : ℝ := (1 + |rest| - rest) / dp
     have hkn : 0 < kn := div_pos (by positivity) hdn
@@ -1237,28 +1243,29 @@ private lemma mst_necessity_hasMstPattern {S : Type*} [Fintype S] (N : ReactionN
         rateConst_pos := fun r ↦ by split_ifs <;> [exact hkp; exact hkn; exact one_pos] }
     have hcoeff0 : N.oneSpeciesCoeff i₀ K (a k₀) = 0 := by
       rw [oneSpeciesCoeff_def]
-      have hall_k0 : ∀ r : ↥N.reactions, r.1.1 i₀ = a k₀ := fun r ↦ by
-        have hmem : r.1.1 i₀ ∈ oneSpeciesReactants R :=
-          mem_oneSpeciesReactants_iff.mpr ⟨r.1.2 i₀,
-            (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.1, r.2, hrall r.1 r.2, rfl, rfl⟩⟩
+      have hall_k0 : ∀ r : ↥N.reactions, r.val.1 i₀ = a k₀ := fun r ↦ by
+        have hmem : r.val.1 i₀ ∈ oneSpeciesReactants R :=
+          mem_oneSpeciesReactants_iff.mpr ⟨r.val.2 i₀,
+            (N.mem_projOneSpeciesReactions_iff i₀).mpr ⟨r.val, r.property, hrall r.val r.property,
+                rfl, rfl⟩⟩
         obtain ⟨j, hj⟩ := (Finset.orderIsoOfFin (oneSpeciesReactants R) rfl).surjective ⟨_, hmem⟩
         rw [hsub j] at hj; exact (congrArg Subtype.val hj).symm
       have hrewrite :
-          (∑ r : ↥N.reactions, @ite _ (r.1.1 i₀ = a k₀) (Classical.dec _)
-            (K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) 0) =
-          ∑ r : ↥N.reactions, K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ)) :=
+          (∑ r : ↥N.reactions, @ite _ (r.val.1 i₀ = a k₀) (Classical.dec _)
+            (K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) 0) =
+          ∑ r : ↥N.reactions, K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ)) :=
         Finset.sum_congr rfl fun r _ ↦ by simp only [hall_k0 r, ite_true]
       rw [hrewrite, ← Finset.add_sum_erase _ _ (Finset.mem_univ rp),
         ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hrp_ne_rn.symm, Finset.mem_univ rn⟩)]
-      have h1 : K.rateConst rp * ((rp.1.2 i₀ : ℝ) - (rp.1.1 i₀ : ℝ)) = 1 + |rest| - rest := by
+      have h1 : K.rateConst rp * ((rp.val.2 i₀ : ℝ) - (rp.val.1 i₀ : ℝ)) = 1 + |rest| - rest := by
         simp only [K, ite_true, kp]; exact div_mul_cancel₀ _ hdp.ne'
-      have h2 : K.rateConst rn * ((rn.1.2 i₀ : ℝ) - (rn.1.1 i₀ : ℝ)) = -(1 + |rest|) := by
+      have h2 : K.rateConst rn * ((rn.val.2 i₀ : ℝ) - (rn.val.1 i₀ : ℝ)) = -(1 + |rest|) := by
         simp only [K, hrp_ne_rn.symm, ite_false, ite_true, kn]
         calc ((1 + |rest|) / dn) * ((r_n.2 i₀ : ℝ) - (r_n.1 i₀ : ℝ)) =
               -((1 + |rest|) / dn * dn) := by simp [dn]; ring
           _ = -(1 + |rest|) := by rw [div_mul_cancel₀ _ hdn.ne']
       have h3 : (∑ r ∈ (Finset.univ.erase rp).erase rn,
-          K.rateConst r * ((r.1.2 i₀ : ℝ) - (r.1.1 i₀ : ℝ))) = rest := by
+          K.rateConst r * ((r.val.2 i₀ : ℝ) - (r.val.1 i₀ : ℝ))) = rest := by
         refine Finset.sum_congr rfl fun r hr ↦ ?_
         have hr1 : r ≠ rn := (Finset.mem_erase.mp hr).1
         have hr2 : r ≠ rp := (Finset.mem_erase.mp (Finset.mem_erase.mp hr).2).1

@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.PimsnerHomotopy
 
+import Mathlib.Algebra.FiveLemma
+
 /-!
 # Pimsner–Voiculescu Six-Term Exact Sequence
 
@@ -27,7 +29,7 @@ naturality, and proves the Five Lemma invariance and free-abelian splitting coro
 * `CStarAlgebra.PVToeplitz.map`, `CStarAlgebra.CrossedProductZ.pvIndexHom_natural`,
   `CStarAlgebra.CrossedProductZ.pvExpHom_natural`:
   functorial Toeplitz lift and equivariant naturality of the connecting homomorphisms.
-* `CStarAlgebra.five_lemma_bij`, `CStarAlgebra.CrossedProductZ.k0_k1_bijective_of_equivariant`,
+* `CStarAlgebra.CrossedProductZ.k0_k1_bijective_of_equivariant`,
   `CStarAlgebra.short_exact_split_pi_int`,
   `CStarAlgebra.CrossedProductZ.k0_k1_equiv_prod_of_id_action`:
   Five Lemma invariance and free-abelian splitting corollaries.
@@ -731,54 +733,6 @@ end PimsnerVoiculescuSixTerm
 
 section FiveLemmaAndSplitting
 
-/-- **Five Lemma** for additive abelian groups. -/
-theorem five_lemma_bij
-    {A₁ A₂ A₃ A₄ A₅ B₁ B₂ B₃ B₄ B₅ : Type*}
-    [AddCommGroup A₁] [AddCommGroup A₂] [AddCommGroup A₃] [AddCommGroup A₄] [AddCommGroup A₅]
-    [AddCommGroup B₁] [AddCommGroup B₂] [AddCommGroup B₃] [AddCommGroup B₄] [AddCommGroup B₅]
-    {f₁ : A₁ →+ A₂} {f₂ : A₂ →+ A₃} {f₃ : A₃ →+ A₄} {f₄ : A₄ →+ A₅}
-    {g₁ : B₁ →+ B₂} {g₂ : B₂ →+ B₃} {g₃ : B₃ →+ B₄} {g₄ : B₄ →+ B₅}
-    {φ₁ : A₁ →+ B₁} {φ₂ : A₂ →+ B₂} {φ₃ : A₃ →+ B₃} {φ₄ : A₄ →+ B₄} {φ₅ : A₅ →+ B₅}
-    (hc₁ : g₁.comp φ₁ = φ₂.comp f₁) (hc₂ : g₂.comp φ₂ = φ₃.comp f₂)
-    (hc₃ : g₃.comp φ₃ = φ₄.comp f₃) (hc₄ : g₄.comp φ₄ = φ₅.comp f₄)
-    (hexA₂ : ∀ x, f₂ x = 0 ↔ ∃ y, f₁ y = x)
-    (hexA₃ : ∀ x, f₃ x = 0 ↔ ∃ y, f₂ y = x)
-    (hexA₄ : ∀ x, f₄ x = 0 ↔ ∃ y, f₃ y = x)
-    (hexB₂ : ∀ x, g₂ x = 0 ↔ ∃ y, g₁ y = x)
-    (hexB₃ : ∀ x, g₃ x = 0 ↔ ∃ y, g₂ y = x)
-    (hexB₄ : ∀ x, g₄ x = 0 ↔ ∃ y, g₃ y = x)
-    (hφ₁_surj : Function.Surjective φ₁) (hφ₂_bij : Function.Bijective φ₂)
-    (hφ₄_bij : Function.Bijective φ₄) (hφ₅_inj : Function.Injective φ₅) :
-    Function.Bijective φ₃ := by
-  have hc₁' : ∀ a, g₁ (φ₁ a) = φ₂ (f₁ a) := DFunLike.congr_fun hc₁
-  have hc₂' : ∀ a, g₂ (φ₂ a) = φ₃ (f₂ a) := DFunLike.congr_fun hc₂
-  have hc₃' : ∀ a, g₃ (φ₃ a) = φ₄ (f₃ a) := DFunLike.congr_fun hc₃
-  have hc₄' : ∀ a, g₄ (φ₄ a) = φ₅ (f₄ a) := DFunLike.congr_fun hc₄
-  constructor
-  · rw [injective_iff_map_eq_zero]
-    intro a₃ ha₃
-    have h4 : φ₄ (f₃ a₃) = 0 := by rw [← hc₃', ha₃, map_zero]
-    have hf3 : f₃ a₃ = 0 := hφ₄_bij.1 (by rw [h4, map_zero])
-    obtain ⟨a₂, rfl⟩ := (hexA₃ a₃).mp hf3
-    have hg2 : g₂ (φ₂ a₂) = 0 := by rw [hc₂', ha₃]
-    obtain ⟨b₁, hb₁⟩ := (hexB₂ (φ₂ a₂)).mp hg2
-    obtain ⟨a₁, rfl⟩ := hφ₁_surj b₁
-    have hf1 : f₁ a₁ = a₂ := hφ₂_bij.1 (by rw [← hc₁', hb₁])
-    rw [← hf1]
-    exact (hexA₂ (f₁ a₁)).mpr ⟨a₁, rfl⟩
-  · intro b₃
-    obtain ⟨a₄, ha₄⟩ := hφ₄_bij.2 (g₃ b₃)
-    have h5 : φ₅ (f₄ a₄) = 0 := by
-      rw [← hc₄', ha₄]
-      exact (hexB₄ (g₃ b₃)).mpr ⟨b₃, rfl⟩
-    have hf4 : f₄ a₄ = 0 := hφ₅_inj (by rw [h5, map_zero])
-    obtain ⟨a₃, rfl⟩ := (hexA₄ a₄).mp hf4
-    have hg3 : g₃ (b₃ - φ₃ a₃) = 0 := by rw [map_sub, hc₃', ha₄, sub_self]
-    obtain ⟨b₂, hb₂⟩ := (hexB₃ _).mp hg3
-    obtain ⟨a₂, rfl⟩ := hφ₂_bij.2 b₂
-    refine ⟨a₃ + f₂ a₂, ?_⟩
-    rw [map_add, ← hc₂', hb₂, add_sub_cancel]
-
 private lemma k0_map_comp_starAlgHom {A B C : Type*}
     [CStarAlgebra A] [CStarAlgebra B] [CStarAlgebra C]
     (ψ : B →⋆ₐ[ℂ] C) (φ : A →⋆ₐ[ℂ] B) :
@@ -855,7 +809,8 @@ theorem CrossedProductZ.k0_k1_bijective_of_equivariant {H₁ H₂ A₁ A₂ : Ty
     exact congrArg K1Group.map
       (StarAlgHom.ext fun a ↦ (CrossedProductZ.map_incl hπ₁ α₁ π₂ α₂ f hf a).symm)
   constructor
-  · exact five_lemma_bij hc_k0_sub hc_k0_incl
+  · exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      _ _ _ _ _ _ _ _ _ _ _ _ _ hc_k0_sub hc_k0_incl
       (CrossedProductZ.pvExpHom_natural hπ₁ α₁ hπ₂ α₂ f hf).symm hc_k1_sub
       (CrossedProductZ.pv_exact_k0_incl hπ₁ α₁)
       (CrossedProductZ.pv_exact_k0_crossed hπ₁ α₁)
@@ -864,7 +819,8 @@ theorem CrossedProductZ.k0_k1_bijective_of_equivariant {H₁ H₂ A₁ A₂ : Ty
       (CrossedProductZ.pv_exact_k0_crossed hπ₂ α₂)
       (CrossedProductZ.pv_exact_k1_after_exp hπ₂ α₂)
       hK0.2 hK0 hK1 hK1.1
-  · exact five_lemma_bij hc_k1_sub hc_k1_incl
+  · exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      _ _ _ _ _ _ _ _ _ _ _ _ _ hc_k1_sub hc_k1_incl
       (CrossedProductZ.pvIndexHom_natural hπ₁ α₁ hπ₂ α₂ f hf).symm hc_k0_sub
       (CrossedProductZ.pv_exact_k1_incl hπ₁ α₁)
       (CrossedProductZ.pv_exact_k1_crossed hπ₁ α₁)

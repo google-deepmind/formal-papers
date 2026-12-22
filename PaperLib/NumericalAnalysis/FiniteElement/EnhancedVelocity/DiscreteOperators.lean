@@ -29,6 +29,12 @@ non-matching hyperrectangular meshes in `EuclideanSpace ℝ (Fin (n + 1))`.
   \langle \mathbf{u}_h \cdot \nu, p \rangle_{\partial\Omega}$.
 * `PaperLib.FiniteElement.twoBlockUnitFlux`, `PaperLib.FiniteElement.twoBlockUnitFlux_conforming`,
   `PaperLib.FiniteElement.discrete_gauss_green_twoBlockUnitFlux`: concrete 2D non-matching witness.
+
+## References
+
+* Yerlan Amanbek, Mary F. Wheeler, *A priori error analysis for transient problems using
+  Enhanced Velocity approach in the discrete-time setting*, arXiv:1812.04809 (2018) (source
+  licensed under CC0 1.0).
 -/
 
 public section

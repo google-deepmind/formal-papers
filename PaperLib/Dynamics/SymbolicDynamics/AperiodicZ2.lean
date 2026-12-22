@@ -75,6 +75,8 @@ strongly aperiodic SFT.
   `doi:10.1007/978-3-642-14034-1`.
 * M. Baake and U. Grimm, *Aperiodic Order*, Vol. 1, Cambridge University Press, 2013,
   `doi:10.1017/cbo9781139025256`.
+* Sebastián Barbieri, *Aperiodic subshifts of finite type on groups which are not finitely
+  generated*, arXiv:2204.02447 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -1032,8 +1034,8 @@ private theorem not_period_pos_first {x : (ℤ × ℤ) → KariTile} (hx : IsKar
         Finset.sum_le_sum fun i _ ↦ (x ((i : ℤ), (m : ℤ))).top_le
       _ = 3 * (a : ℤ) := by simp [mul_comm]
   let f : Fin (3 * a + 2) → Fin (3 * a + 1) := fun m ↦
-    ⟨(rowSum x (m.1 : ℤ) a).toNat, by
-      have hr := hrange m.1
+    ⟨(rowSum x (m.val : ℤ) a).toNat, by
+      have hr := hrange m.val
       omega⟩
   have hnotinj : ¬ Function.Injective f := by
     intro hinj
@@ -1043,14 +1045,14 @@ private theorem not_period_pos_first {x : (ℤ × ℤ) → KariTile} (hx : IsKar
   rw [Function.Injective] at hnotinj
   push Not at hnotinj
   rcases hnotinj with ⟨m₁, m₂, hfeq, hne⟩
-  have hval_eq : rowSum x (m₁.1 : ℤ) a = rowSum x (m₂.1 : ℤ) a := by
+  have hval_eq : rowSum x (m₁.val : ℤ) a = rowSum x (m₂.val : ℤ) a := by
     have h1 := congrArg Fin.val hfeq
-    have hr1 := hrange m₁.1
-    have hr2 := hrange m₂.1
+    have hr1 := hrange m₁.val
+    have hr2 := hrange m₂.val
     dsimp only [f] at h1
     omega
-  have hne_nat : m₁.1 ≠ m₂.1 := fun h ↦ hne (Fin.ext h)
-  wlog hlt : m₁.1 < m₂.1 generalizing m₁ m₂
+  have hne_nat : m₁.val ≠ m₂.val := fun h ↦ hne (Fin.ext h)
+  wlog hlt : m₁.val < m₂.val generalizing m₁ m₂
   · exact this m₂ m₁ hfeq.symm hne.symm hval_eq.symm hne_nat.symm (by omega)
   have hcount_mono : ∀ p q : ℕ, p ≤ q → countTwoThirds x p ≤ countTwoThirds x q := by
     intro p q hpq
@@ -1059,34 +1061,36 @@ private theorem not_period_pos_first {x : (ℤ × ℤ) → KariTile} (hx : IsKar
     | @step q _ ih =>
       simp only [countTwoThirds]
       split_ifs <;> omega
-  have hk_le : countTwoThirds x m₁.1 ≤ countTwoThirds x m₂.1 := hcount_mono _ _ (Nat.le_of_lt hlt)
+  have hk_le : countTwoThirds x m₁.val ≤ countTwoThirds x m₂.val :=
+      hcount_mono _ _ (Nat.le_of_lt hlt)
   have hT0_pos : (0 : ℤ) < rowSum x 0 a := by
     have := rowSum_ge x 0 a
     omega
   have hcross :
-      (3 : ℤ) ^ countTwoThirds x m₂.1 * (2 : ℤ) ^ m₁.1 * rowSum x 0 a =
-        (3 : ℤ) ^ countTwoThirds x m₁.1 * (2 : ℤ) ^ m₂.1 * rowSum x 0 a := by
+      (3 : ℤ) ^ countTwoThirds x m₂.val * (2 : ℤ) ^ m₁.val * rowSum x 0 a =
+        (3 : ℤ) ^ countTwoThirds x m₁.val * (2 : ℤ) ^ m₂.val * rowSum x 0 a := by
     calc
-      (3 : ℤ) ^ countTwoThirds x m₂.1 * (2 : ℤ) ^ m₁.1 * rowSum x 0 a
-        = (3 : ℤ) ^ countTwoThirds x m₂.1 * ((2 : ℤ) ^ m₁.1 * rowSum x 0 a) := by ring
-      _ = (3 : ℤ) ^ countTwoThirds x m₂.1 *
-            ((3 : ℤ) ^ countTwoThirds x m₁.1 * rowSum x (m₁.1 : ℤ) a) := by rw [← hpow m₁.1]
-      _ = (3 : ℤ) ^ countTwoThirds x m₁.1 *
-            ((3 : ℤ) ^ countTwoThirds x m₂.1 * rowSum x (m₂.1 : ℤ) a) := by rw [hval_eq]; ring
-      _ = (3 : ℤ) ^ countTwoThirds x m₁.1 * ((2 : ℤ) ^ m₂.1 * rowSum x 0 a) := by rw [hpow m₂.1]
-      _ = (3 : ℤ) ^ countTwoThirds x m₁.1 * (2 : ℤ) ^ m₂.1 * rowSum x 0 a := by ring
+      (3 : ℤ) ^ countTwoThirds x m₂.val * (2 : ℤ) ^ m₁.val * rowSum x 0 a
+        = (3 : ℤ) ^ countTwoThirds x m₂.val * ((2 : ℤ) ^ m₁.val * rowSum x 0 a) := by ring
+      _ = (3 : ℤ) ^ countTwoThirds x m₂.val *
+            ((3 : ℤ) ^ countTwoThirds x m₁.val * rowSum x (m₁.val : ℤ) a) := by rw [← hpow m₁.val]
+      _ = (3 : ℤ) ^ countTwoThirds x m₁.val *
+            ((3 : ℤ) ^ countTwoThirds x m₂.val * rowSum x (m₂.val : ℤ) a) := by rw [hval_eq]; ring
+      _ = (3 : ℤ) ^ countTwoThirds x m₁.val * ((2 : ℤ) ^ m₂.val * rowSum x 0 a) := by
+          rw [hpow m₂.val]
+      _ = (3 : ℤ) ^ countTwoThirds x m₁.val * (2 : ℤ) ^ m₂.val * rowSum x 0 a := by ring
   have hcancel1 :
-      (3 : ℤ) ^ countTwoThirds x m₂.1 * (2 : ℤ) ^ m₁.1 =
-        (3 : ℤ) ^ countTwoThirds x m₁.1 * (2 : ℤ) ^ m₂.1 :=
+      (3 : ℤ) ^ countTwoThirds x m₂.val * (2 : ℤ) ^ m₁.val =
+        (3 : ℤ) ^ countTwoThirds x m₁.val * (2 : ℤ) ^ m₂.val :=
     mul_right_cancel₀ (ne_of_gt hT0_pos) hcross
   obtain ⟨dk, hdk⟩ := Nat.exists_eq_add_of_le hk_le
   obtain ⟨dm, hdm⟩ := Nat.exists_eq_add_of_le (Nat.le_of_lt hlt)
   rw [hdk, hdm, pow_add, pow_add] at hcancel1
   have hfactor :
-      ((3 : ℤ) ^ countTwoThirds x m₁.1 * (2 : ℤ) ^ m₁.1) * (3 : ℤ) ^ dk =
-        ((3 : ℤ) ^ countTwoThirds x m₁.1 * (2 : ℤ) ^ m₁.1) * (2 : ℤ) ^ dm := by
+      ((3 : ℤ) ^ countTwoThirds x m₁.val * (2 : ℤ) ^ m₁.val) * (3 : ℤ) ^ dk =
+        ((3 : ℤ) ^ countTwoThirds x m₁.val * (2 : ℤ) ^ m₁.val) * (2 : ℤ) ^ dm := by
     linarith
-  have hpref_ne : (3 : ℤ) ^ countTwoThirds x m₁.1 * (2 : ℤ) ^ m₁.1 ≠ 0 := by positivity
+  have hpref_ne : (3 : ℤ) ^ countTwoThirds x m₁.val * (2 : ℤ) ^ m₁.val ≠ 0 := by positivity
   have hfin : (3 : ℤ) ^ dk = (2 : ℤ) ^ dm := mul_left_cancel₀ hpref_ne hfactor
   exact three_pow_ne_two_pow (by omega : 0 < dm) hfin
 

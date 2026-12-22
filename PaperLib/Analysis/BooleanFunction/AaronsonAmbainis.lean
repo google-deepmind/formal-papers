@@ -43,6 +43,12 @@ bounded-query quantum algorithms under standard Lean axioms.
   `BooleanFunction.AaronsonAmbainisConjecture.imp_simulationConjecture`: the degree-$2T$ bound on
   quantum query acceptance probabilities, the classical decision-tree simulation conjecture for
   quantum query algorithms, and the deduction of simulation from the Aaronson–Ambainis conjecture.
+
+## References
+
+* Francisco Escudero Gutiérrez, Miquel Saucedo, Carlos Palazuelos, *Optimal inequalities for
+  completely bounded polynomials and the limitations of quantum query algorithms*,
+  arXiv:2609.05201 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -50,6 +50,11 @@ hypergraphs*, *Discrete Math.* 348(2), 2025).
   `Hypergraph.not_exists_isTransversalCoalitionPartition_witnessTwoEdgesFinThree`,
   `Hypergraph.witnessPairEdgesFinThree`,
   `Hypergraph.not_isTransversalCoalition_overlap_witness`.
+
+## References
+
+* Vrushali Shinde, Lata Kadam, *On the Transversal Coalition in r-Uniform Hypergraphs*,
+  arXiv:2603.00664 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ theorem Iso.isVertexCover_mapSet_iff {H₁ : Hypergraph V} {H₂ : Hypergraph W}
     let y : V(H₂) := φ.toEquiv ⟨w, hwV⟩
     refine ⟨y, hwf, ?_⟩
     rw [φ.mem_mapSet_iff]
-    exact ⟨y.2, by simpa [y] using hwT⟩
+    exact ⟨y.property, by simpa [y] using hwT⟩
 
 /-- A hypergraph isomorphism preserves transversal coalitions of vertex subsets of `V(H₁)`. -/
 theorem Iso.isTransversalCoalition_mapSet_iff {H₁ : Hypergraph V} {H₂ : Hypergraph W}
@@ -181,11 +186,11 @@ private lemma mem_mapIsoFinset_iff [DecidableEq W] {H₁ : Hypergraph V} {H₂ :
   simp only [mapIsoFinset, Finset.mem_image, Finset.mem_subtype, Subtype.exists]
   constructor
   · rintro ⟨v, hvV, hvA, rfl⟩
-    refine ⟨(φ.toEquiv ⟨v, hvV⟩).2, ?_⟩
+    refine ⟨(φ.toEquiv ⟨v, hvV⟩).property, ?_⟩
     simpa using hvA
   · rintro ⟨hw, hmem⟩
     let v := φ.toEquiv.symm ⟨w, hw⟩
-    exact ⟨v.1, v.2, hmem, congrArg Subtype.val (φ.toEquiv.apply_symm_apply ⟨w, hw⟩)⟩
+    exact ⟨v.val, v.property, hmem, congrArg Subtype.val (φ.toEquiv.apply_symm_apply ⟨w, hw⟩)⟩
 
 private lemma coe_mapIsoFinset_eq [DecidableEq W] {H₁ : Hypergraph V} {H₂ : Hypergraph W}
     (φ : H₁.Iso H₂) {A : Finset V} :
@@ -205,7 +210,7 @@ private lemma mapIsoFinset_symm_map [DecidableEq V] [DecidableEq W]
     obtain ⟨_, hmem'⟩ := hmem
     simpa using hmem'
   · rw [mem_mapIsoFinset_iff]
-    exact ⟨(φ.toEquiv ⟨v, hA hvA⟩).2, by simpa using hvA⟩
+    exact ⟨(φ.toEquiv ⟨v, hA hvA⟩).property, by simpa using hvA⟩
 
 private lemma card_mapIsoFinset [DecidableEq W] {H₁ : Hypergraph V} {H₂ : Hypergraph W}
     (φ : H₁.Iso H₂) {A : Finset V} (hA : (A : Set V) ⊆ V(H₁)) :
@@ -261,7 +266,7 @@ noncomputable def Iso.mapFinpartition [DecidableEq V] [DecidableEq W]
     · intro hw2
       have hwV : w ∈ V(H₂) := hs₂ ▸ Finset.mem_coe.mpr hw2
       let v : V(H₁) := φ.toEquiv.symm ⟨w, hwV⟩
-      have hv1 : v.1 ∈ s₁ := Finset.mem_coe.mp (hs₁.symm ▸ v.2)
+      have hv1 : v.val ∈ s₁ := Finset.mem_coe.mp (hs₁.symm ▸ v.property)
       obtain ⟨A, hA, hvA⟩ := π.exists_mem hv1
       exact ⟨A, hA, (mem_mapIsoFinset_iff φ).mpr ⟨hwV, hvA⟩⟩
   bot_notMem := by
@@ -528,7 +533,7 @@ theorem exists_isTransversalCoalitionPartition_iff {H : Hypergraph V} [Decidable
           exact hyx ▸ hyf
         have hne_V : e ≠ V(H) := by
           intro heV
-          obtain ⟨r, hrR⟩ := Finset.nonempty_iff_ne_empty.mpr hR
+          obtain ⟨r, hrR⟩ := Finset.ne_empty_iff_nonempty.mp hR
           have hrV : r ∈ V(H) := hs ▸ Finset.mem_coe.mpr (Finset.sdiff_subset hrR)
           have hrU := heU (heV.symm ▸ hrV)
           exact (Finset.mem_sdiff.mp hrR).2 (Finset.mem_coe.mp hrU)
@@ -676,7 +681,7 @@ theorem transversalCoalitionNumber_le_order {H : Hypergraph V} (hV : V(H).Finite
       have hs : s = hV.toFinset := Finset.coe_injective (by simp [hπ.1])
       subst hs
       exact hex ⟨π, hπ⟩
-    rw [transversalCoalitionNumber_def, hemp, csSup_empty]
+    rw [transversalCoalitionNumber_def, hemp, sSup_empty]
     exact Nat.zero_le _
 
 /-- Every nonempty finite hypergraph admitting a transversal coalition partition satisfies
@@ -739,7 +744,7 @@ theorem Iso.transversalCoalitionNumber_eq {H₁ : Hypergraph V} {H₂ : Hypergra
 parts of `π`, and two parts are adjacent iff they form a transversal coalition in `H`. -/
 def transversalCoalitionGraph (H : Hypergraph V) [DecidableEq V]
     {s : Finset V} (π : Finpartition s) : SimpleGraph π.parts where
-  Adj A B := H.IsTransversalCoalition (A.1 : Set V) (B.1 : Set V)
+  Adj A B := H.IsTransversalCoalition (A.val : Set V) (B.val : Set V)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.ne rfl⟩
 
@@ -748,7 +753,7 @@ def transversalCoalitionGraph (H : Hypergraph V) [DecidableEq V]
 theorem transversalCoalitionGraph_adj_iff (H : Hypergraph V) [DecidableEq V]
     {s : Finset V} (π : Finpartition s) (A B : π.parts) :
     (H.transversalCoalitionGraph π).Adj A B ↔
-      H.IsTransversalCoalition (A.1 : Set V) (B.1 : Set V) :=
+      H.IsTransversalCoalition (A.val : Set V) (B.val : Set V) :=
   Iff.rfl
 
 /-- Hypergraph isomorphism induces a graph isomorphism of transversal coalition graphs. -/
@@ -759,12 +764,12 @@ noncomputable def Iso.transversalCoalitionGraphIso [DecidableEq V] [DecidableEq 
     (π : Finpartition s₁) :
     H₁.transversalCoalitionGraph π ≃g
       H₂.transversalCoalitionGraph (φ.mapFinpartition hs₁ hs₂ π) where
-  toFun A := ⟨mapIsoFinset φ A.1, by
+  toFun A := ⟨mapIsoFinset φ A.val, by
     rw [Iso.parts_mapFinpartition]
-    exact Finset.mem_image_of_mem _ A.2⟩
-  invFun B := ⟨mapIsoFinset φ.symm B.1, by
-    let X : Finset W := B.1
-    have hB : X ∈ (φ.mapFinpartition hs₁ hs₂ π).parts := B.2
+    exact Finset.mem_image_of_mem _ A.property⟩
+  invFun B := ⟨mapIsoFinset φ.symm B.val, by
+    let X : Finset W := B.val
+    have hB : X ∈ (φ.mapFinpartition hs₁ hs₂ π).parts := B.property
     rw [Iso.parts_mapFinpartition] at hB
     obtain ⟨A, hA, hAB⟩ := Finset.mem_image.mp hB
     change mapIsoFinset φ.symm X ∈ π.parts
@@ -772,11 +777,11 @@ noncomputable def Iso.transversalCoalitionGraphIso [DecidableEq V] [DecidableEq 
     exact hA⟩
   left_inv A := Subtype.ext <| by
     dsimp only
-    exact mapIsoFinset_symm_map φ (hs₁ ▸ Finset.coe_subset.mpr (π.le A.2))
+    exact mapIsoFinset_symm_map φ (hs₁ ▸ Finset.coe_subset.mpr (π.le A.property))
   right_inv B := Subtype.ext <| by
     dsimp only
-    let X : Finset W := B.1
-    have hB : X ∈ (φ.mapFinpartition hs₁ hs₂ π).parts := B.2
+    let X : Finset W := B.val
+    have hB : X ∈ (φ.mapFinpartition hs₁ hs₂ π).parts := B.property
     rw [Iso.parts_mapFinpartition] at hB
     obtain ⟨A, hA, hAB⟩ := Finset.mem_image.mp hB
     change mapIsoFinset φ (mapIsoFinset φ.symm X) = X
@@ -785,7 +790,7 @@ noncomputable def Iso.transversalCoalitionGraphIso [DecidableEq V] [DecidableEq 
     simp only [transversalCoalitionGraph_adj_iff, Equiv.coe_fn_mk]
     rw [coe_mapIsoFinset_eq (φ := φ), coe_mapIsoFinset_eq (φ := φ)]
     exact φ.isTransversalCoalition_mapSet_iff
-      (hs₁ ▸ Finset.coe_subset.mpr (π.le A.2))
+      (hs₁ ▸ Finset.coe_subset.mpr (π.le A.property))
 
 end PartitionAndNumber
 

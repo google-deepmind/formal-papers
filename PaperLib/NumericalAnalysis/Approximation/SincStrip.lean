@@ -3,10 +3,12 @@ module
 public import PaperLib.NumericalAnalysis.Approximation.DeSinc
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
@@ -43,6 +45,12 @@ $\mathrm{Im}\,\zeta = \pm b$ for $0 < b < d$.
 Follows classical Sinc approximation theory (F. Stenger, *Numerical Methods Based on Sinc and
 Analytic Functions*, Springer, 1993, Ch. 3; J. Lund and K. L. Bowers, *Sinc Methods for
 Quadrature and Differential Equations*, SIAM, 1992, Ch. 2).
+
+## References
+
+* Tomoaki Okayama, Ryota Hara, Shun'ichi Goto, *Error analyses of Sinc-collocation methods for
+  exponential decay initial value problems*, arXiv:2306.15175 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -387,11 +395,6 @@ private lemma sincKer_rect_eq {F : ℂ → ℂ} {d h x b : ℝ}
       ((differentiableAt_id.sub (differentiableAt_const _)).mul
         (analyticAt_sin_pi_mul_div h hh ζ).differentiableAt)
       (mul_ne_zero hζ_ne_x hζ_sin_ne)).differentiableWithinAt
-  have hG_mero : ∀ s ∈ S, s ∈ U → MeromorphicAt (sincKer F h x) s := fun s hs _ ↦ by
-    rcases Finset.mem_insert.mp hs with rfl | hs_img
-    · exact (sincKer_residue_at_x hF_diff (hb.1.trans hb.2) hh hsin_x_ne).1
-    · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hs_img
-      exact (sincKer_residue_at_grid hF_diff (hb.1.trans hb.2) hh hx k).1
   have hS_interior : ∀ s ∈ S, s ∈ Set.Ioo zK.re wK.re ×ℂ Set.Ioo zK.im wK.im := fun s hs ↦ by
     have hzre : zK.re = -X := by simp [zK]
     have hwre : wK.re = X := by simp [wK]
@@ -418,8 +421,8 @@ private lemma sincKer_rect_eq {F : ℂ → ℂ} {d h x b : ℝ}
         (by simp [zK, wK]; linarith [hb.1])]
       exact hS_interior _ hmem
     exact disjoint_left.1 disjoint_interior_frontier hint (Complex.rectBoundary_mem_frontier t)
-  have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff hG_mero
-    (Complex.isPiecewiseC1On_rectBoundary zK wK)
+  have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff
+    (Complex.isPiecewiseC1On_rectBoundary zK wK).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp) hoff
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
   have hx_not_img : (x : ℂ) ∉
@@ -453,7 +456,9 @@ private lemma sincKer_rect_eq {F : ℂ → ℂ} {d h x b : ℝ}
   have hwre : wK.re = X := by simp [wK]
   have hzim : zK.im = -b := by simp [zK]
   have hwim : wK.im = b := by simp [wK]
-  rw [hres_thm, hsum_eval, hzre, hwre, hzim, hwim] at hrect_split
+  rw [hres_thm] at hrect_split
+  simp only [smul_eq_mul] at hrect_split
+  rw [hsum_eval, hzre, hwre, hzim, hwim] at hrect_split
   have hrect_clean :
       (2 * (Real.pi : ℂ) * Complex.I) *
           (F (x : ℂ) - ∑ k ∈ Finset.Icc (-(K : ℤ)) (K : ℤ),
@@ -463,7 +468,7 @@ private lemma sincKer_rect_eq {F : ℂ → ℂ} {d h x b : ℝ}
           Complex.I * (∫ y in (-b)..b, sincKer F h x ((X : ℂ) + (y : ℂ) * Complex.I)) -
           Complex.I * (∫ y in (-b)..b,
             sincKer F h x (((-X : ℝ) : ℂ) + (y : ℂ) * Complex.I)) := by
-    simpa [sub_eq_add_neg, neg_mul, smul_eq_mul, Complex.ofReal_mul] using hrect_split
+    simpa [sub_eq_add_neg, neg_mul, Complex.ofReal_mul] using hrect_split
   rw [← hrect_clean, inv_mul_cancel_left₀ Complex.two_pi_I_ne_zero]
 
 private lemma sincKer_vert_tendsto_zero {F : ℂ → ℂ} {h x b M : ℝ}
@@ -771,7 +776,7 @@ private lemma norm_exp_neg_sq_ofReal (r : ℝ) :
 private lemma summable_exp_neg_nat : Summable (fun n : ℕ ↦ Real.exp (-(n : ℝ))) :=
   (summable_geometric_of_lt_one (Real.exp_pos (-1)).le
     (Real.exp_lt_one_iff.mpr (by norm_num))).congr fun n ↦ by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma integrable_exp_neg_sq_horiz (y : ℝ) :
     Integrable (fun t : ℝ ↦ Complex.exp (-(((t : ℂ) + (y : ℂ) * Complex.I) ^ 2))) := by

@@ -10,7 +10,11 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!
 # Poisson Approximate Identity, Boundary Behavior, and Derivative Commutation
@@ -45,6 +49,11 @@ boundary continuity/uniqueness in `C_0`, and the exact `L^2(ℝ^3)` norm of `poi
 * `MeasureTheory.integral_sq_poissonKernel_fin_three`,
   `MeasureTheory.memLp_two_poissonKernel_fin_three`,
   `MeasureTheory.eLpNorm_two_poissonKernel_fin_three`.
+
+## References
+
+* Richard A. Zalik, *On the Hartree-Fock Eigenvalue Problem*, arXiv:2408.07708 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

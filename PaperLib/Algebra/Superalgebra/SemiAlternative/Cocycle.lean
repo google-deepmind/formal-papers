@@ -92,30 +92,30 @@ theorem IsEvenLinearEquiv.symm_map_mem_iff {ℳ : ZMod 2 → Submodule R M}
 /-- An even linear equivalence is degree-`0` homogeneous as an `R`-linear map. -/
 theorem IsEvenLinearEquiv.isHomogeneous {ℳ : ZMod 2 → Submodule R M} {𝒩 : ZMod 2 → Submodule R N}
     {e : M ≃ₗ[R] N} (he : IsEvenLinearEquiv ℳ 𝒩 e) :
-    TauCeti.LinearMap.IsHomogeneous (e : M →ₗ[R] N) ℳ 𝒩 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun i _ hx ↦ by
+    LinearMap.IsHomogeneous (e : M →ₗ[R] N) ℳ 𝒩 0 :=
+  LinearMap.isHomogeneous_def.mpr fun i _ hx ↦ by
     rw [add_zero]; exact (he (i := i)).mpr hx
 
 theorem isEvenLinearEquiv_iff_isHomogeneous {ℳ : ZMod 2 → Submodule R M}
     {𝒩 : ZMod 2 → Submodule R N} {e : M ≃ₗ[R] N} :
     IsEvenLinearEquiv ℳ 𝒩 e ↔
-      TauCeti.LinearMap.IsHomogeneous (e : M →ₗ[R] N) ℳ 𝒩 0 ∧
-        TauCeti.LinearMap.IsHomogeneous (e.symm : N →ₗ[R] M) 𝒩 ℳ 0 :=
+      LinearMap.IsHomogeneous (e : M →ₗ[R] N) ℳ 𝒩 0 ∧
+        LinearMap.IsHomogeneous (e.symm : N →ₗ[R] M) 𝒩 ℳ 0 :=
   ⟨fun he ↦ ⟨he.isHomogeneous, he.symm.isHomogeneous⟩,
    fun ⟨h1, h2⟩ i x ↦
     ⟨fun hx ↦ by
-      have hs := h2.map_mem hx; rw [add_zero, LinearEquiv.coe_coe, e.symm_apply_apply] at hs
+      have hs := h2.map_mem hx; rw [add_zero, LinearEquiv.coe_toLinearMap, e.symm_apply_apply] at hs
       exact hs,
-     fun hx ↦ by simpa only [add_zero, LinearEquiv.coe_coe] using h1.map_mem hx⟩⟩
+     fun hx ↦ by simpa only [add_zero, LinearEquiv.coe_toLinearMap] using h1.map_mem hx⟩⟩
 
 /-- Every degree-`0` homogeneous linear equivalence between direct-sum superspaces is even. -/
 theorem isEvenLinearEquiv_of_isHomogeneous {ℳ : ZMod 2 → Submodule R M}
     {𝒩 : ZMod 2 → Submodule R N} [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
-    {e : M ≃ₗ[R] N} (he : TauCeti.LinearMap.IsHomogeneous (e : M →ₗ[R] N) ℳ 𝒩 0) :
+    {e : M ≃ₗ[R] N} (he : LinearMap.IsHomogeneous (e : M →ₗ[R] N) ℳ 𝒩 0) :
     IsEvenLinearEquiv ℳ 𝒩 e := by
   rw [isEvenLinearEquiv_iff_isHomogeneous]
-  refine ⟨he, TauCeti.LinearMap.isHomogeneous_def.mpr fun i y hy ↦ ?_⟩
-  rw [add_zero, LinearEquiv.coe_coe]
+  refine ⟨he, LinearMap.isHomogeneous_def.mpr fun i y hy ↦ ?_⟩
+  rw [add_zero, LinearEquiv.coe_toLinearMap]
   have hdecomp : proj ℳ i (e.symm y) + proj ℳ (i + 1) (e.symm y) = e.symm y := by
     rcases eq_zero_or_eq_one i with rfl | rfl
     · exact proj_zero_add_proj_one ℳ (e.symm y)
@@ -126,9 +126,10 @@ theorem isEvenLinearEquiv_of_isHomogeneous {ℳ : ZMod 2 → Submodule R M}
       rw [← map_add, add_comm (proj ℳ (i + 1) (e.symm y)), hdecomp, e.apply_symm_apply])
   have hmem0 : y - e (proj ℳ i (e.symm y)) ∈ 𝒩 i :=
     sub_mem hy (by
-      simpa only [add_zero, LinearEquiv.coe_coe] using he.map_mem (proj_mem ℳ i (e.symm y)))
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap] using he.map_mem (proj_mem ℳ i (e.symm y)))
   have hmem1 : e (proj ℳ (i + 1) (e.symm y)) ∈ 𝒩 (i + 1) := by
-    simpa only [add_zero, LinearEquiv.coe_coe] using he.map_mem (proj_mem ℳ (i + 1) (e.symm y))
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
+      he.map_mem (proj_mem ℳ (i + 1) (e.symm y))
   have h0 : e (proj ℳ (i + 1) (e.symm y)) = 0 :=
     eq_zero_of_mem_of_mem_add_one 𝒩 (heq ▸ hmem0) hmem1
   have hproj0 : proj ℳ (i + 1) (e.symm y) = 0 := e.injective (h0.trans (map_zero e).symm)

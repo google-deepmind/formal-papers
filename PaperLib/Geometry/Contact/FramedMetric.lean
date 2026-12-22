@@ -4,10 +4,11 @@ public import PaperLib.Geometry.Contact.AlmostContactMetric
 public import PaperLib.Geometry.Contact.SasakianSphere
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-public import TauCeti.Geometry.Manifold.Riemannian.Coercive
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.Riemannian.Coercive
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -27,6 +28,7 @@ of `S`-manifolds and Kenmotsu `S`-manifolds (generalized Kenmotsu manifolds).
   `FramedPhiStructure`, `FramedPhiStructure.η_φ`, `FramedPhiStructure.φ_φ_φ`,
   `FramedPhiStructure.linearIndependent_ξ`, `FramedPhiStructure.ξ_ne_zero`,
   `FramedPhiStructure.ker_φ`, `FramedPhiStructure.range_φ`,
+  `FramedPhiStructure.isCompl_span_ξ_iInf_ker_η`,
   `FramedPhiStructure.ofAlmostContact`, `FramedPhiStructure.toAlmostContact`,
   `FramedPhiStructure.IsMetricCompatible` with `inner_ξ_right`, `inner_ξ_ξ`, `orthonormal_ξ`,
   and `inner_φ_left`.
@@ -47,6 +49,11 @@ of `S`-manifolds and Kenmotsu `S`-manifolds (generalized Kenmotsu manifolds).
     `not_isSManifold_kenmotsuS7FramedPhi`).
   - `stdCosymplecticR3FramedPhi`: flat cosymplectic `ℝ³` is neither `IsSManifold` nor
     `IsKenmotsuSManifold`.
+
+## References
+
+* Payel Karmakar, *CR-submanifolds of Some Lorentzian Manifolds and K-manifolds*,
+  arXiv:2106.04946 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,6 +166,22 @@ theorem range_φ (S : FramedPhiStructure s V) :
   refine ⟨?_, fun hw ↦ ⟨-S.φ w, ?_⟩⟩
   · rintro ⟨v, rfl⟩ α; exact LinearMap.mem_ker.mpr (S.η_φ α v)
   · simp only [LinearMap.mem_ker] at hw; simp [hw]
+
+/-- Direct-sum decomposition `V = span {ξ α} ⊕ ⋂ α, ker (η α)`. -/
+theorem isCompl_span_ξ_iInf_ker_η (S : FramedPhiStructure s V) :
+    IsCompl (Submodule.span ℝ (Set.range S.ξ)) (⨅ α : Fin s, LinearMap.ker (S.η α)) := by
+  rw [isCompl_iff, disjoint_iff, eq_bot_iff, codisjoint_iff, eq_top_iff]
+  refine ⟨fun v hv ↦ ?_, fun v _ ↦ ?_⟩
+  · rw [Submodule.mem_inf, Submodule.mem_span_range_iff_exists_fun, Submodule.mem_iInf] at hv
+    obtain ⟨⟨c, rfl⟩, hker⟩ := hv
+    have hc : ∀ α, c α = 0 := fun α ↦ by
+      simpa [map_sum, map_smul, S.η_ξ] using LinearMap.mem_ker.mp (hker α)
+    simp [hc]
+  · rw [show v = (∑ α, S.η α v • S.ξ α) + (v - ∑ α, S.η α v • S.ξ α) by abel]
+    refine Submodule.add_mem_sup (Submodule.sum_mem _ fun α _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨α, rfl⟩)) ?_
+    rw [Submodule.mem_iInf]; intro β
+    rw [LinearMap.mem_ker, map_sub, map_sum]; simp [S.η_ξ]
 
 /-- Negating `φ` preserves all axioms of a `FramedPhiStructure`. -/
 @[expose] def negPhi (S : FramedPhiStructure s V) : FramedPhiStructure s V where
@@ -469,13 +492,13 @@ theorem mdifferentiableAt_φ_apply [FiniteDimensional ℝ E] [T2Space M]
   let e := trivializationAt E (TangentSpace I) x
   let b := Module.finBasis ℝ E
   have hxe : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hxe
+  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl hxe
   let c : _ → M → ℝ := fun i ↦ LinearMap.piApply (e.localFrameCoeff I b i) X
   have hcoeff : ∀ i, MDiffAt (c i) x := fun i ↦ mdifferentiableAt_localFrameCoeff b hxe hX i
   let φXloc : Π z : M, TangentSpace I z := fun z ↦ ∑ i, c i z • S.φ z (F i z)
   have hlocal : ∀ᶠ y in 𝓝 x, S.φ y (X y) = φXloc y := by
     filter_upwards [e.eventually_eq_localFrame_sum_coeff_smul (I := I) b (s := X) hxe,
-      Filter.eventually_all.mpr hFeq] with y hy hFy
+      hFeq] with y hy hFy
     rw [hy, map_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [map_smul, hFy i]; rfl
   have hsum : MDiffAt (T% φXloc) x :=
     MDifferentiableAt.sum_section fun i _ ↦ (hcoeff i).smul_section
@@ -731,7 +754,7 @@ private theorem almostContact_covDerivPhi_eq_of_smooth
   let e := trivializationAt E (TangentSpace I) x
   let b := Module.finBasis ℝ E
   have hxe : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b hxe
+  obtain ⟨F, hF, hFeq⟩ := e.exists_contMDiff_eventuallyEq_localFrame (I := I) b le_rfl hxe
   obtain ⟨X, hX, hXu⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
   let c : _ → M → ℝ := fun i ↦ LinearMap.piApply (e.localFrameCoeff I b i) Y
   have hc : ∀ i, MDiffAt (c i) x := fun i ↦ mdifferentiableAt_localFrameCoeff b hxe hY i
@@ -742,7 +765,7 @@ private theorem almostContact_covDerivPhi_eq_of_smooth
   let φYloc : Π y : M, TangentSpace I y := fun y ↦ ∑ i, c i y • S.φ y (F i y)
   have hY_eq : Y =ᶠ[𝓝 x] Yloc := by
     filter_upwards [e.eventually_eq_localFrame_sum_coeff_smul (I := I) b (s := Y) hxe,
-      Filter.eventually_all.mpr hFeq] with y hy hFy
+      hFeq] with y hy hFy
     rw [hy]; refine Finset.sum_congr rfl fun i _ ↦ ?_; rw [hFy i]; rfl
   have hφY_eq : (fun y ↦ S.φ y (Y y)) =ᶠ[𝓝 x] φYloc := by
     filter_upwards [hY_eq] with y hy
@@ -763,16 +786,14 @@ private theorem almostContact_covDerivPhi_eq_of_smooth
   have hnablaY_u : leviCivitaConnection I M Y x u =
       ∑ i, (c i x • leviCivitaConnection I M (F i) x u + mvfderiv I (c i) x u • F i x) := by
     rw [congrArg (fun L ↦ L u) hnablaY, heqY,
-      TauCeti.Manifold.covariantDerivative_sum hcov (Set.mem_univ x)
-        (fun i _ ↦ (hc i).smul_section (hFd i)), sum_apply]
+      hcov.sum (fun i _ ↦ (hc i).smul_section (hFd i)) (Set.mem_univ x), sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [congrArg (fun L ↦ L u) (hcov.leibniz (hFd i) (hc i) (Set.mem_univ x))]; simp [add_comm]
   have hnablaφY_u : leviCivitaConnection I M (fun y ↦ S.φ y (Y y)) x u =
       ∑ i, (c i x • leviCivitaConnection I M (fun y ↦ S.φ y (F i y)) x u +
         mvfderiv I (c i) x u • S.φ x (F i x)) := by
     rw [congrArg (fun L ↦ L u) hnablaφY, heqφY,
-      TauCeti.Manifold.covariantDerivative_sum hcov (Set.mem_univ x)
-        (fun i _ ↦ (hc i).smul_section (hφFd i)), sum_apply]
+      hcov.sum (fun i _ ↦ (hc i).smul_section (hφFd i)) (Set.mem_univ x), sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [congrArg (fun L ↦ L u) (hcov.leibniz (hφFd i) (hc i) (Set.mem_univ x))]; simp [add_comm]
   rw [FramedMetricPhiStructure.covDerivPhi_def]
@@ -866,7 +887,7 @@ theorem exists_φ_ne_zero_stdSphere3FramedPhi :
   obtain ⟨u, hu⟩ := eqv.surjective ⟨v, hv_orth⟩
   have hdu : mvfderiv (𝓡 3) ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 →
       EuclideanSpace ℝ (Fin 4)) p u = v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← TauCeti.coe_sphereTangentEquiv_apply,
+    rw [TauCeti.mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
       show TauCeti.sphereTangentEquiv p u = eqv u from rfl, hu]
   refine ⟨p, u, fun h0 ↦ ?_⟩
   have hcomp := stdSphere3FramedPhi.inner_φ_φ p u u
@@ -1157,11 +1178,11 @@ private theorem kenmotsuS7PhiCLM_apply (v : KenmotsuS7Base) (i : Fin 7) :
   fin_cases i <;> simp
 
 private def kenmotsuS7XiVec (α : Fin 3) : KenmotsuS7Base :=
-  EuclideanSpace.single ⟨α.1 + 4, by omega⟩ 1
+  EuclideanSpace.single ⟨α.val + 4, by omega⟩ 1
 
 private theorem kenmotsuS7XiVec_apply (α : Fin 3) (i : Fin 7) :
-    kenmotsuS7XiVec α i = if i.1 = α.1 + 4 then 1 else 0 := by
-  rw [show kenmotsuS7XiVec α i = Pi.single (M := fun _ : Fin 7 ↦ ℝ) ⟨α.1 + 4, by omega⟩ 1 i
+    kenmotsuS7XiVec α i = if i.val = α.val + 4 then 1 else 0 := by
+  rw [show kenmotsuS7XiVec α i = Pi.single (M := fun _ : Fin 7 ↦ ℝ) ⟨α.val + 4, by omega⟩ 1 i
       from rfl, Pi.single_apply]
   simp only [Fin.ext_iff]
 
@@ -1171,7 +1192,7 @@ private theorem kenmotsuS7PhiCLM_xi (α : Fin 3) :
 
 private theorem kenmotsuS7PhiCLM_sq (v : KenmotsuS7Base) :
     kenmotsuS7PhiCLM (kenmotsuS7PhiCLM v) =
-      -v + ∑ α : Fin 3, kenmotsuS7CoordL ⟨α.1 + 4, by omega⟩ v • kenmotsuS7XiVec α := by
+      -v + ∑ α : Fin 3, kenmotsuS7CoordL ⟨α.val + 4, by omega⟩ v • kenmotsuS7XiVec α := by
   ext i; fin_cases i <;> simp [kenmotsuS7PhiCLM_apply, Fin.sum_univ_three, kenmotsuS7XiVec_apply]
 
 /-- Smooth `3`-framed metric `φ`-structure on `KenmotsuS7`. -/
@@ -1181,10 +1202,10 @@ def kenmotsuS7FramedPhi :
     { φ := (kenmotsuS7PhiCLM.toLinearMap :
         TangentSpace 𝓘(ℝ, KenmotsuS7Base) x →ₗ[ℝ] TangentSpace 𝓘(ℝ, KenmotsuS7Base) x)
       ξ := fun α ↦ (kenmotsuS7XiVec α : TangentSpace 𝓘(ℝ, KenmotsuS7Base) x)
-      η := fun α ↦ ((kenmotsuS7CoordL ⟨α.1 + 4, by omega⟩).toLinearMap :
+      η := fun α ↦ ((kenmotsuS7CoordL ⟨α.val + 4, by omega⟩).toLinearMap :
         Module.Dual ℝ (TangentSpace 𝓘(ℝ, KenmotsuS7Base) x))
       η_ξ α β := by
-        change kenmotsuS7XiVec β ⟨α.1 + 4, by omega⟩ = if α = β then 1 else 0
+        change kenmotsuS7XiVec β ⟨α.val + 4, by omega⟩ = if α = β then 1 else 0
         fin_cases α <;> fin_cases β <;> simp [kenmotsuS7XiVec_apply]
       φ_ξ := kenmotsuS7PhiCLM_xi
       φ_apply_φ := kenmotsuS7PhiCLM_sq }
@@ -1229,10 +1250,10 @@ def kenmotsuS7FramedPhi :
     let v0 : KenmotsuS7Base := tangentSpaceCastModel 𝓘(ℝ, KenmotsuS7Base) x v
     change kenmotsuS7Form x.ofWithMetric (kenmotsuS7PhiCLM u0) (kenmotsuS7PhiCLM v0) =
       kenmotsuS7Form x.ofWithMetric u0 v0 -
-        ∑ α : Fin 3, u0 ⟨α.1 + 4, by omega⟩ * v0 ⟨α.1 + 4, by omega⟩
-    have h0 : (⟨(0 : Fin 3).1 + 4, by omega⟩ : Fin 7) = 4 := rfl
-    have h1 : (⟨(1 : Fin 3).1 + 4, by omega⟩ : Fin 7) = 5 := rfl
-    have h2 : (⟨(2 : Fin 3).1 + 4, by omega⟩ : Fin 7) = 6 := rfl
+        ∑ α : Fin 3, u0 ⟨α.val + 4, by omega⟩ * v0 ⟨α.val + 4, by omega⟩
+    have h0 : (⟨(0 : Fin 3).val + 4, by omega⟩ : Fin 7) = 4 := rfl
+    have h1 : (⟨(1 : Fin 3).val + 4, by omega⟩ : Fin 7) = 5 := rfl
+    have h2 : (⟨(2 : Fin 3).val + 4, by omega⟩ : Fin 7) = 6 := rfl
     rw [kenmotsuS7Form_apply, kenmotsuS7Form_apply]
     simp only [kenmotsuS7PhiCLM_apply, Fin.sum_univ_three, Fin.isValue, h0, h1, h2]; ring
 
@@ -1252,15 +1273,15 @@ def kenmotsuS7FramedPhi :
 @[simp] theorem kenmotsuS7FramedPhi_ξ_apply
     (x : KenmotsuS7) (α : Fin 3) (i : Fin 7) :
     tangentSpaceCastModel 𝓘(ℝ, KenmotsuS7Base) x (kenmotsuS7FramedPhi.ξ x α) i =
-      if i.1 = α.1 + 4 then 1 else 0 :=
+      if i.val = α.val + 4 then 1 else 0 :=
   kenmotsuS7XiVec_apply α i
 
 /-- Coordinate formula for `kenmotsuS7FramedPhi.η` in `KenmotsuS7Base`. -/
 @[simp] theorem kenmotsuS7FramedPhi_η_apply
     (x : KenmotsuS7) (α : Fin 3) (u : TangentSpace 𝓘(ℝ, KenmotsuS7Base) x) :
     kenmotsuS7FramedPhi.η x α u =
-      tangentSpaceCastModel 𝓘(ℝ, KenmotsuS7Base) x u ⟨α.1 + 4, by omega⟩ := by
-  change kenmotsuS7CoordL ⟨α.1 + 4, by omega⟩ (tangentSpaceCastModel 𝓘(ℝ, KenmotsuS7Base) x u) = _
+      tangentSpaceCastModel 𝓘(ℝ, KenmotsuS7Base) x u ⟨α.val + 4, by omega⟩ := by
+  change kenmotsuS7CoordL ⟨α.val + 4, by omega⟩ (tangentSpaceCastModel 𝓘(ℝ, KenmotsuS7Base) x u) = _
   exact kenmotsuS7CoordL_apply _ _
 
 private theorem fderiv_kenmotsuS7Form_apply (p u a b : KenmotsuS7Base) :
@@ -1354,7 +1375,7 @@ theorem isKenmotsuSManifold_kenmotsuS7FramedPhi :
         kenmotsuS7Gamma x.ofWithMetric u0 y0) =
       ∑ α : Fin 3, ((kenmotsuS7Weight x.ofWithMetric *
         ((-u0 1) * y0 0 + u0 0 * y0 1 + (-u0 3) * y0 2 + u0 2 * y0 3)) • kenmotsuS7XiVec α -
-        (y0 ⟨α.1 + 4, by omega⟩) • kenmotsuS7PhiCLM u0)
+        (y0 ⟨α.val + 4, by omega⟩) • kenmotsuS7PhiCLM u0)
     rw [hfd, map_add, add_sub_add_left_eq_sub]; ext i
     fin_cases i <;>
       simp [kenmotsuS7Gamma, kenmotsuS7PhiCLM_apply, kenmotsuS7XiVec_apply,

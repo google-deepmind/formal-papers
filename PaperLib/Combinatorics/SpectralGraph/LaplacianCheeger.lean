@@ -5,12 +5,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.Digraph.Isoperimetry
-public import PaperLib.Combinatorics.SpectralGraph.BoxProduct
 public import PaperLib.LinearAlgebra.Matrix.ConsensusProjection
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 
 import PaperLib.LinearAlgebra.Matrix.SymmetricPerron
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Generalized Laplacians, Combinatorial Cheeger Bounds, and Laplacian Gram Spectra
@@ -19,7 +20,7 @@ This module develops three foundational pillars of Laplacian spectral graph theo
 graphs `SimpleGraph V`, reusing `Matrix.IsSymm.minEigenvalue`
 (`PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic`), `Matrix.perronVec`
 (`PaperLib.LinearAlgebra.Matrix.SymmetricPerron`), `SimpleGraph.algebraicConnectivity`
-(`PaperLib.Combinatorics.SpectralGraph.BoxProduct`), `SimpleGraph.edgeIsoperimetric`
+(`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues`), `SimpleGraph.edgeIsoperimetric`
 (`PaperLib.Combinatorics.Digraph.Isoperimetry`), and `Matrix.secondSmallestEigenvalue`
 (`PaperLib.LinearAlgebra.Matrix.ConsensusProjection`):
 
@@ -78,6 +79,11 @@ graphs `SimpleGraph V`, reusing `Matrix.IsSymm.minEigenvalue`
   `SimpleGraph.minEigenvalue_genLaplacianWitnessFinTwo`,
   `SimpleGraph.isGenLaplacian_bot_zero_and_finrank_eq_two`,
   `SimpleGraph.edgeIsoperimetric_and_cheeger_top_fin_two`.
+
+## References
+
+* Hsin-Lun Li, *Mixed Hegselmann-Krause Dynamics II*, arXiv:2112.13348 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,8 +253,8 @@ theorem Connected.finrank_eigenspace_minEigenvalue [Fintype V] [DecidableEq V]
   have hker : LinearMap.ker (Matrix.toLin' (M - hM.isSymm.minEigenvalue • 1)) =
       Submodule.span ℝ {u} := by
     ext w
-    simp only [LinearMap.mem_ker, Matrix.toLin'_apply, Matrix.sub_mulVec, Matrix.smul_mulVec,
-      Matrix.one_mulVec, sub_eq_zero, Submodule.mem_span_singleton]
+    simp only [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.sub_mulVec,
+      Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero, Submodule.mem_span_singleton]
     exact ⟨fun hw ↦ by obtain ⟨a, rfl⟩ := huniq w hw; exact ⟨a, rfl⟩,
       fun ⟨a, hw⟩ ↦ by subst hw; rw [Matrix.mulVec_smul, hMu, smul_comm]⟩
   rw [hker, finrank_span_singleton hu_ne]
@@ -261,6 +267,19 @@ section CombinatorialCheeger
 
 variable {V : Type*} [Fintype V]
 
+private lemma algebraicConnectivity_mul_dotProduct_self_le [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {u : V → ℝ} (hu : ∑ x : V, u x = 0) :
+    G.algebraicConnectivity * (u ⬝ᵥ u) ≤ u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) := by
+  by_cases hn : 2 ≤ Fintype.card V
+  · have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    rw [G.algebraicConnectivity_of_two_le hn, lapEigenvalues_def]
+    simpa [star_trivial, dotProduct_one] using
+      (posSemidef_lapMatrix ℝ G).eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hn
+        one_ne_zero (G.lapMatrix_mulVec_one_eq_zero (R := ℝ))
+        (by simpa only [star_trivial, dotProduct_one] using hu)
+  · rw [G.algebraicConnectivity_of_lt_two (by omega), zero_mul]
+    simpa using (posSemidef_lapMatrix ℝ G).dotProduct_mulVec_nonneg u
+
 private lemma edgeIsoperimetric_of_card_le_one (G : SimpleGraph V) (hcard : Fintype.card V ≤ 1) :
     G.edgeIsoperimetric = 0 := by
   have hempty : {r : ℝ | ∃ A : Finset V, 0 < A.card ∧ 2 * A.card ≤ Fintype.card V ∧
@@ -270,9 +289,9 @@ private lemma edgeIsoperimetric_of_card_le_one (G : SimpleGraph V) (hcard : Fint
 
 /-- **Upper combinatorial Cheeger inequality**: for every finite simple graph `G`,
 `G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric`. -/
-theorem algebraicConnectivity_le_two_mul_isoperimetric (G : SimpleGraph V) :
+theorem algebraicConnectivity_le_two_mul_isoperimetric [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
     G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric := by
-  classical
   by_cases hcard : 2 ≤ Fintype.card V
   · obtain ⟨A, hpos, hhalf, hA⟩ := G.exists_finset_edgeIsoperimetric_eq hcard
     have hn_eq_raw : (A.card : ℝ) + ((Finset.univ \ A).card : ℝ) = (Fintype.card V : ℝ) := by
@@ -314,6 +333,8 @@ theorem algebraicConnectivity_le_two_mul_isoperimetric (G : SimpleGraph V) :
         n ^ 2 * (G.toDigraph.outCutArcCount A : ℝ) := by
       have hsplit : ∑ x : V, ∑ y : V, (if G.Adj x y then (u x - u y) ^ 2 else 0) =
           2 * n ^ 2 * (G.toDigraph.outCutArcCount A : ℝ) := by
+        let : DecidableRel G.toDigraph.Adj :=
+          fun x y ↦ decidable_of_iff _ (G.toDigraph_adj x y).symm
         rw [Digraph.outCutArcCount_eq_card_filter,
           ← Fintype.sum_prod_type' fun x y : V ↦ if G.Adj x y then (u x - u y) ^ 2 else 0]
         set S₁ : Finset (V × V) := Finset.univ.filter fun p ↦ p.1 ∈ A ∧ p.2 ∉ A ∧ G.Adj p.1 p.2
@@ -354,7 +375,15 @@ theorem algebraicConnectivity_le_two_mul_isoperimetric (G : SimpleGraph V) :
         push_cast [S₁]
         ring
       linarith
-    have hray := algebraicConnectivity_mul_sum_sq_le G hu_sum
+    have hray : G.algebraicConnectivity * (∑ x : V, u x ^ 2) ≤
+        (1 / 2 : ℝ) * (∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0) := by
+      have h1 := algebraicConnectivity_mul_dotProduct_self_le G hu_sum
+      have h2 : u ⬝ᵥ u = ∑ x : V, u x ^ 2 := by simp [dotProduct, sq]
+      have h3 : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) =
+          (1 / 2 : ℝ) * (∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0) := by
+        rw [← Matrix.toLinearMap₂'_apply', G.lapMatrix_toLinearMap₂' ℝ u]
+        ring
+      rwa [h2, h3] at h1
     rw [hu_sq, hquad] at hray
     have hdiv : G.algebraicConnectivity ≤ n * (G.toDigraph.outCutArcCount A : ℝ) / (a * b) := by
       rw [le_div_iff₀ (mul_pos ha_pos hb_pos)]
@@ -367,25 +396,49 @@ theorem algebraicConnectivity_le_two_mul_isoperimetric (G : SimpleGraph V) :
           have ha_ne : a ≠ 0 := ha_pos.ne'
           field_simp
       _ = 2 * G.edgeIsoperimetric := by rw [hA]
-  · have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-    rw [algebraicConnectivity_of_subsingleton, edgeIsoperimetric_of_card_le_one G (by omega)]
+  · rw [G.algebraicConnectivity_of_lt_two (by omega), edgeIsoperimetric_of_card_le_one G (by omega)]
     norm_num
 
-private lemma exists_half_support_nonneg_rayleigh (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hcard : 2 ≤ Fintype.card V) :
+private lemma exists_half_support_nonneg_rayleigh [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (hcard : 2 ≤ Fintype.card V) :
     ∃ g : V → ℝ, (∀ x : V, 0 ≤ g x) ∧ 0 < ∑ x : V, g x ^ 2 ∧
       2 * (Finset.univ.filter fun x : V ↦ 0 < g x).card ≤ Fintype.card V ∧
       (1 / 2 : ℝ) * (∑ x : V, ∑ y : V, if G.Adj x y then (g x - g y) ^ 2 else 0) ≤
         G.algebraicConnectivity * ∑ x : V, g x ^ 2 := by
   classical
   have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
-  obtain ⟨u, hu_sq, hu_sum, hu_eig⟩ := exists_unit_eigenvector_algebraicConnectivity G
-  have hu_ray : (1 / 2 : ℝ) * (∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0) =
+  obtain ⟨x, hx_ne, hx_sum, hx_le⟩ :=
+    (G.isHermitian_lapMatrix ℝ).exists_dotProduct_mulVec_le_eigenvalues₀_mul hcard 1
+  simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx_sum hx_le
+  rw [← lapEigenvalues_def, ← G.algebraicConnectivity_of_two_le hcard] at hx_le
+  have hx_pos : 0 < x ⬝ᵥ x := by
+    obtain ⟨v₀, hv₀⟩ := Function.ne_iff.mp hx_ne
+    simpa [dotProduct, sq] using
+      Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨v₀, Finset.mem_univ v₀, sq_pos_of_ne_zero hv₀⟩
+  let c : ℝ := (Real.sqrt (x ⬝ᵥ x))⁻¹
+  let u : V → ℝ := c • x
+  have hc2 : c ^ 2 = (x ⬝ᵥ x)⁻¹ := by rw [inv_pow, Real.sq_sqrt hx_pos.le]
+  have hu_sq : ∑ v : V, u v ^ 2 = 1 := by
+    calc ∑ v : V, (c * x v) ^ 2
+        = c ^ 2 * ∑ v : V, x v ^ 2 := by simp_rw [mul_pow, ← Finset.mul_sum]
+      _ = (x ⬝ᵥ x)⁻¹ * (x ⬝ᵥ x) := by simp [hc2, dotProduct, sq]
+      _ = 1 := inv_mul_cancel₀ hx_pos.ne'
+  have hu_sum : ∑ v : V, u v = 0 := by
+    simp only [u, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, hx_sum, mul_zero]
+  have hu_ray : (1 / 2 : ℝ) * (∑ v : V, ∑ w : V, if G.Adj v w then (u v - u w) ^ 2 else 0) ≤
       G.algebraicConnectivity := by
     have hlin := G.lapMatrix_toLinearMap₂' ℝ u
-    rw [Matrix.toLinearMap₂'_apply', hu_eig, dotProduct_smul, smul_eq_mul] at hlin
-    have hdot : u ⬝ᵥ u = 1 := by simpa [dotProduct, sq] using hu_sq
-    rw [hdot, mul_one] at hlin
+    rw [Matrix.toLinearMap₂'_apply'] at hlin
+    have hu_quad : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) ≤ G.algebraicConnectivity := by
+      calc u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)
+          = c ^ 2 * (x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x)) := by
+            simp only [u, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+            ring
+        _ ≤ (x ⬝ᵥ x)⁻¹ * (G.algebraicConnectivity * (x ⬝ᵥ x)) := by
+            rw [hc2]
+            exact mul_le_mul_of_nonneg_left hx_le (inv_nonneg.mpr hx_pos.le)
+        _ = G.algebraicConnectivity := by
+            rw [mul_comm G.algebraicConnectivity, ← mul_assoc, inv_mul_cancel₀ hx_pos.ne', one_mul]
     linarith
   let T : Finset ℝ := (Finset.univ.image u).filter fun t : ℝ ↦
     Fintype.card V ≤ 2 * (Finset.univ.filter fun x : V ↦ u x ≤ t).card
@@ -482,8 +535,7 @@ private lemma exists_half_support_nonneg_rayleigh (G : SimpleGraph V) [Decidable
       · norm_num
     have hw_eq_u : ∀ x y : V, w x - w y = u x - u y := fun _ _ ↦ by simp [w]
     simp only [hw_eq_u] at hsum_le
-    rw [hu_ray] at hsum_le
-    exact hsum_le.trans (le_mul_of_one_le_right (algebraicConnectivity_nonneg G) hSpn)
+    exact hsum_le.trans (hu_ray.trans (le_mul_of_one_le_right G.algebraicConnectivity_nonneg hSpn))
   have hfp_supp : (Finset.univ.filter fun x : V ↦ 0 < fp x) =
       Finset.univ.filter fun x : V ↦ m < u x := by
     ext x; simp [fp, w, sub_pos]
@@ -511,25 +563,25 @@ private lemma exists_half_support_nonneg_rayleigh (G : SimpleGraph V) [Decidable
         rw [mul_add] at hQpn
         linarith
 
-private lemma sum_Ico_sub_fin {n : ℕ} (f : Fin n → ℝ) {a b : Fin n} (hab : a.1 ≤ b.1) :
-    (∑ r : Fin (n - 1), if a.1 ≤ r.1 ∧ r.1 < b.1 then
-      f ⟨r.1 + 1, by omega⟩ - f ⟨r.1, by omega⟩ else 0) = f b - f a := by
+private lemma sum_Ico_sub_fin {n : ℕ} (f : Fin n → ℝ) {a b : Fin n} (hab : a.val ≤ b.val) :
+    (∑ r : Fin (n - 1), if a.val ≤ r.val ∧ r.val < b.val then
+      f ⟨r.val + 1, by omega⟩ - f ⟨r.val, by omega⟩ else 0) = f b - f a := by
   rw [← Finset.sum_filter]
   let g : ℕ → ℝ := fun k ↦ if hk : k < n then f ⟨k, hk⟩ else 0
-  have heq : ∑ r ∈ Finset.univ.filter (fun r : Fin (n - 1) ↦ a.1 ≤ r.1 ∧ r.1 < b.1),
-      (f ⟨r.1 + 1, by omega⟩ - f ⟨r.1, by omega⟩) =
-      ∑ k ∈ Finset.Ico a.1 b.1, (g (k + 1) - g k) := by
-    refine Finset.sum_bij (fun r _ ↦ r.1)
+  have heq : ∑ r ∈ Finset.univ.filter (fun r : Fin (n - 1) ↦ a.val ≤ r.val ∧ r.val < b.val),
+      (f ⟨r.val + 1, by omega⟩ - f ⟨r.val, by omega⟩) =
+      ∑ k ∈ Finset.Ico a.val b.val, (g (k + 1) - g k) := by
+    refine Finset.sum_bij (fun r _ ↦ r.val)
       (fun r hr ↦ Finset.mem_Ico.mpr (Finset.mem_filter.mp hr).2)
       (fun r₁ _ r₂ _ h ↦ Fin.ext h)
-      (fun k hk ↦ ⟨⟨k, by have := (Finset.mem_Ico.mp hk).2; have := b.2; omega⟩,
+      (fun k hk ↦ ⟨⟨k, by have := (Finset.mem_Ico.mp hk).2; have := b.isLt; omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_Ico.mp hk⟩, rfl⟩)
       (fun r _ ↦ by
-        have hlt1 : r.1 + 1 < n := by omega
-        have hlt0 : r.1 < n := by omega
+        have hlt1 : r.val + 1 < n := by omega
+        have hlt0 : r.val < n := by omega
         simp [g, hlt1, hlt0])
   rw [heq, Finset.sum_Ico_sub g hab]
-  simp [g, a.2, b.2]
+  simp [g, a.isLt, b.isLt]
 
 private lemma sweep_cut_lower_bound (G : SimpleGraph V) [DecidableRel G.Adj]
     (hcard : 2 ≤ Fintype.card V) {g : V → ℝ} (hgnn : ∀ x : V, 0 ≤ g x)
@@ -555,12 +607,12 @@ private lemma sweep_cut_lower_bound (G : SimpleGraph V) [DecidableRel G.Adj]
       simpa only [π.apply_symm_apply, hx₀_eq, zero_pow two_ne_zero] using hle
     exact le_antisymm hle0 (sq_nonneg _)
   let d : Fin (n - 1) → ℝ := fun r ↦
-    g (π ⟨r.1 + 1, by omega⟩) ^ 2 - g (π ⟨r.1, by omega⟩) ^ 2
+    g (π ⟨r.val + 1, by omega⟩) ^ 2 - g (π ⟨r.val, by omega⟩) ^ 2
   have hd_nn : ∀ r : Fin (n - 1), 0 ≤ d r := fun r ↦
-    sub_nonneg.mpr (hmono (Fin.le_def.mpr (Nat.le_succ r.1)))
+    sub_nonneg.mpr (hmono (Fin.le_def.mpr (Nat.le_succ r.val)))
   let U : Fin (n - 1) → Finset V := fun r ↦
-    (Finset.univ.filter fun s : Fin n ↦ r.1 < s.1).map π.toEmbedding
-  have hmem_U : ∀ (r : Fin (n - 1)) (x : V), x ∈ U r ↔ r.1 < (π.symm x).1 := fun r x ↦ by
+    (Finset.univ.filter fun s : Fin n ↦ r.val < s.val).map π.toEmbedding
+  have hmem_U : ∀ (r : Fin (n - 1)) (x : V), x ∈ U r ↔ r.val < (π.symm x).val := fun r x ↦ by
     simp only [U, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
       Equiv.toEmbedding_apply]
     exact ⟨fun ⟨s, hs, hsx⟩ ↦ by subst hsx; simpa using hs,
@@ -568,27 +620,27 @@ private lemma sweep_cut_lower_bound (G : SimpleGraph V) [DecidableRel G.Adj]
   have htele_vertex : ∀ x : V,
       (∑ r : Fin (n - 1), d r * (if x ∈ U r then (1 : ℝ) else 0)) = g x ^ 2 := fun x ↦ by
     have hcongr : (∑ r : Fin (n - 1), d r * (if x ∈ U r then (1 : ℝ) else 0)) =
-        ∑ r : Fin (n - 1), if (⟨0, by omega⟩ : Fin n).1 ≤ r.1 ∧ r.1 < (π.symm x).1 then
-          g (π ⟨r.1 + 1, by omega⟩) ^ 2 - g (π ⟨r.1, by omega⟩) ^ 2 else 0 :=
+        ∑ r : Fin (n - 1), if (⟨0, by omega⟩ : Fin n).val ≤ r.val ∧ r.val < (π.symm x).val then
+          g (π ⟨r.val + 1, by omega⟩) ^ 2 - g (π ⟨r.val, by omega⟩) ^ 2 else 0 :=
       Finset.sum_congr rfl fun r _ ↦ by
         simp only [hmem_U]
-        by_cases hr : r.1 < (π.symm x).1 <;> simp [hr, d]
+        by_cases hr : r.val < (π.symm x).val <;> simp [hr, d]
     rw [hcongr, sum_Ico_sub_fin (fun i : Fin n ↦ g (π i) ^ 2) (Nat.zero_le _),
       π.apply_symm_apply, hg0, sub_zero]
   have htele_edge : ∀ x y : V,
       (∑ r : Fin (n - 1), d r * (if x ∈ U r ∧ y ∉ U r then (1 : ℝ) else 0)) =
         max (g x ^ 2 - g y ^ 2) 0 := fun x y ↦ by
-    by_cases hle : (π.symm y).1 ≤ (π.symm x).1
+    by_cases hle : (π.symm y).val ≤ (π.symm x).val
     · have hgyx : g y ^ 2 ≤ g x ^ 2 := by
         simpa only [π.apply_symm_apply] using hmono (Fin.le_def.mpr hle)
       have hcongr : (∑ r : Fin (n - 1), d r * (if x ∈ U r ∧ y ∉ U r then (1 : ℝ) else 0)) =
-          ∑ r : Fin (n - 1), if (π.symm y).1 ≤ r.1 ∧ r.1 < (π.symm x).1 then
-            g (π ⟨r.1 + 1, by omega⟩) ^ 2 - g (π ⟨r.1, by omega⟩) ^ 2 else 0 :=
+          ∑ r : Fin (n - 1), if (π.symm y).val ≤ r.val ∧ r.val < (π.symm x).val then
+            g (π ⟨r.val + 1, by omega⟩) ^ 2 - g (π ⟨r.val, by omega⟩) ^ 2 else 0 :=
         Finset.sum_congr rfl fun r _ ↦ by
           simp only [hmem_U, not_lt]
-          by_cases hr : (π.symm y).1 ≤ r.1 ∧ r.1 < (π.symm x).1
+          by_cases hr : (π.symm y).val ≤ r.val ∧ r.val < (π.symm x).val
           · simp [hr, d]
-          · have hnot : ¬ (r.1 < (π.symm x).1 ∧ (π.symm y).1 ≤ r.1) := by tauto
+          · have hnot : ¬ (r.val < (π.symm x).val ∧ (π.symm y).val ≤ r.val) := by tauto
             simp [hr, hnot]
       rw [hcongr, sum_Ico_sub_fin (fun i : Fin n ↦ g (π i) ^ 2) hle,
         π.apply_symm_apply, π.apply_symm_apply, max_eq_left (sub_nonneg.mpr hgyx)]
@@ -598,7 +650,7 @@ private lemma sweep_cut_lower_bound (G : SimpleGraph V) [DecidableRel G.Adj]
       rw [max_eq_right (sub_nonpos.mpr hgxy)]
       refine Finset.sum_eq_zero fun r _ ↦ ?_
       simp only [hmem_U]
-      have hnot : ¬ (r.1 < (π.symm x).1 ∧ ¬ r.1 < (π.symm y).1) := by omega
+      have hnot : ¬ (r.val < (π.symm x).val ∧ ¬ r.val < (π.symm y).val) := by omega
       simp only [hnot, ↓reduceIte, mul_zero]
   have hcut_r : ∀ r : Fin (n - 1),
       (∑ x : V, ∑ y : V, if G.Adj x y then
@@ -617,20 +669,20 @@ private lemma sweep_cut_lower_bound (G : SimpleGraph V) [DecidableRel G.Adj]
         d r * (G.toDigraph.outCutArcCount (U r) : ℝ) := fun r ↦ by
     rcases eq_or_lt_of_le (hd_nn r) with hdr0 | hdr_pos
     · rw [← hdr0]; simp
-    · have hr_pos_val : 0 < g (π ⟨r.1 + 1, by omega⟩) ^ 2 := by
-        have := sq_nonneg (g (π ⟨r.1, by omega⟩))
+    · have hr_pos_val : 0 < g (π ⟨r.val + 1, by omega⟩) ^ 2 := by
+        have := sq_nonneg (g (π ⟨r.val, by omega⟩))
         dsimp only [d] at hdr_pos; linarith
       have hU_sub : U r ⊆ Finset.univ.filter (fun x : V ↦ 0 < g x) := fun x hx ↦ by
         rw [hmem_U] at hx
-        have hge : g (π ⟨r.1 + 1, by omega⟩) ^ 2 ≤ g (π (π.symm x)) ^ 2 :=
+        have hge : g (π ⟨r.val + 1, by omega⟩) ^ 2 ≤ g (π (π.symm x)) ^ 2 :=
           hmono (Fin.le_def.mpr hx)
         have hgx_ne : g x ≠ 0 := fun h0 ↦ by
-          have hge0 : g (π ⟨r.1 + 1, by omega⟩) ^ 2 ≤ 0 := by
+          have hge0 : g (π ⟨r.val + 1, by omega⟩) ^ 2 ≤ 0 := by
             simpa only [π.apply_symm_apply, h0, zero_pow two_ne_zero] using hge
           linarith
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, lt_of_le_of_ne (hgnn x) hgx_ne.symm⟩
       have hU_pos : 0 < (U r).card := Finset.card_pos.mpr
-        ⟨π ⟨r.1 + 1, by omega⟩, (hmem_U r _).mpr (by simp)⟩
+        ⟨π ⟨r.val + 1, by omega⟩, (hmem_U r _).mpr (by simp)⟩
       have hU_half : 2 * (U r).card ≤ Fintype.card V := by
         have := Finset.card_le_card hU_sub; omega
       have hiso := G.edgeIsoperimetric_le_div hU_pos hU_half
@@ -702,7 +754,7 @@ private lemma sweep_cut_lower_bound (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- **Lower combinatorial Cheeger inequality** (product form): for every finite simple graph `G`,
 `G.edgeIsoperimetric ^ 2 ≤ 2 * (G.maxDegree : ℝ) * G.algebraicConnectivity`. -/
-theorem edgeIsoperimetric_sq_le_two_mul_maxDeg_mul_algConn
+theorem edgeIsoperimetric_sq_le_two_mul_maxDeg_mul_algConn [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.edgeIsoperimetric ^ 2 ≤ 2 * (G.maxDegree : ℝ) * G.algebraicConnectivity := by
   classical
@@ -812,7 +864,7 @@ theorem edgeIsoperimetric_sq_le_two_mul_maxDeg_mul_algConn
 
 /-- **Lower combinatorial Cheeger inequality** (quotient form): for every finite simple graph `G`,
 `G.edgeIsoperimetric ^ 2 / (2 * (G.maxDegree : ℝ)) ≤ G.algebraicConnectivity`. -/
-theorem edgeIsoperimetric_sq_div_two_mul_maxDegree_le_algebraicConnectivity
+theorem edgeIsoperimetric_sq_div_two_mul_maxDegree_le_algebraicConnectivity [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.edgeIsoperimetric ^ 2 / (2 * (G.maxDegree : ℝ)) ≤ G.algebraicConnectivity := by
   by_cases hdeg : G.maxDegree = 0
@@ -864,8 +916,8 @@ theorem Connected.two_div_card_verts_le_edgeIsoperimetric {G : SimpleGraph V} (h
 
 /-- **Universal connected algebraic connectivity lower bound**: for any connected simple graph on
 `n = Fintype.card V ≥ 2` vertices, `2 / n ^ 3 < G.algebraicConnectivity`. -/
-theorem Connected.two_div_card_pow_three_lt_algebraicConnectivity {G : SimpleGraph V}
-    (hG : G.Connected) (hcard : 2 ≤ Fintype.card V) :
+theorem Connected.two_div_card_pow_three_lt_algebraicConnectivity [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) (hcard : 2 ≤ Fintype.card V) :
     2 / (Fintype.card V : ℝ) ^ 3 < G.algebraicConnectivity := by
   classical
   have : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
@@ -970,7 +1022,7 @@ theorem Connected.finrank_ker_transpose_mul_self_of_mul_eq_lapMatrix {G : Simple
   have hone_ne : oneVec ≠ 0 := fun h ↦ one_ne_zero (congrFun h x₀)
   have hker : LinearMap.ker (Matrix.toLin' (Qᵀ * Q)) = Submodule.span ℝ {oneVec} := by
     ext u
-    simp only [LinearMap.mem_ker, Matrix.toLin'_apply,
+    simp only [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
       hG.transpose_mul_self_mulVec_eq_zero_iff_of_mul_eq_lapMatrix hW hWQ,
       Submodule.mem_span_singleton]
     refine ⟨fun hconst ↦ ⟨u x₀, funext fun x ↦ ?_⟩, fun ⟨a, hu⟩ x y ↦ ?_⟩
@@ -1092,10 +1144,8 @@ theorem mul_algebraicConnectivity_sq_le_diagonal_lapMatrix_gram (G : SimpleGraph
     c ^ 2 * G.algebraicConnectivity ^ 2 * (u ⬝ᵥ u) ≤ u ⬝ᵥ ((Qᵀ * Q) *ᵥ u) := by
   intro Q
   set z : V → ℝ := G.lapMatrix ℝ *ᵥ u
-  have hray : G.algebraicConnectivity * (u ⬝ᵥ u) ≤ u ⬝ᵥ z := by
-    have h1 := algebraicConnectivity_mul_sum_sq_le_lapMatrix G hu
-    have h2 : ∑ x : V, u x ^ 2 = u ⬝ᵥ u := by simp [dotProduct, sq]
-    rwa [h2] at h1
+  have hray : G.algebraicConnectivity * (u ⬝ᵥ u) ≤ u ⬝ᵥ z :=
+    algebraicConnectivity_mul_dotProduct_self_le G hu
   have hz_ge : G.algebraicConnectivity ^ 2 * (u ⬝ᵥ u) ≤ z ⬝ᵥ z := by
     have huu_nn : 0 ≤ u ⬝ᵥ u := Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _
     rcases eq_or_lt_of_le huu_nn with huu0 | huu_pos
@@ -1274,8 +1324,26 @@ theorem edgeIsoperimetric_and_cheeger_top_fin_two :
       fin_cases x <;> decide
     simp [hcut1]
   have hdeg : (⊤ : SimpleGraph (Fin 2)).maxDegree = 1 := by decide
+  have halg : (⊤ : SimpleGraph (Fin 2)).algebraicConnectivity = 2 := by
+    have hcard : 2 ≤ Fintype.card (Fin 2) := by simp
+    have hsum := (⊤ : SimpleGraph (Fin 2)).sum_lapEigenvalues
+    have hedges : ((⊤ : SimpleGraph (Fin 2)).edgeFinset).card = 1 := by decide
+    have hzero : (⊤ : SimpleGraph (Fin 2)).lapEigenvalues ⟨1, by simp⟩ = 0 :=
+      (⊤ : SimpleGraph (Fin 2)).lapEigenvalues_eq_zero_of_add_one_eq (by simp)
+    rw [hedges, Nat.cast_one, mul_one] at hsum
+    have hsum2 : (⊤ : SimpleGraph (Fin 2)).lapEigenvalues ⟨0, by simp⟩ +
+        (⊤ : SimpleGraph (Fin 2)).lapEigenvalues ⟨1, by simp⟩ = 2 := by
+      have huniv : (Finset.univ : Finset (Fin (Fintype.card (Fin 2)))) =
+          {⟨0, by simp⟩, ⟨1, by simp⟩} := by decide
+      rw [huniv, Finset.sum_pair (by decide)] at hsum
+      exact hsum
+    rw [(⊤ : SimpleGraph (Fin 2)).algebraicConnectivity_of_two_le hcard]
+    have hidx : (⟨Fintype.card (Fin 2) - 2, by omega⟩ : Fin (Fintype.card (Fin 2))) =
+        ⟨0, by simp⟩ := by ext; simp
+    rw [hidx]
+    linarith
   refine ⟨hiso, hdeg, ?_⟩
-  rw [algebraicConnectivity_top_fin_two, hiso]
+  rw [halg, hiso]
   norm_num
 
 end Witnesses

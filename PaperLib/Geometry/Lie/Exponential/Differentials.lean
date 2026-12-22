@@ -33,6 +33,12 @@ under standard Lean axioms.
 * `LeftInvariantDerivation.eventually_hasDerivAt_lieLog_lieExp_smul_mul_lieExp`,
   `LeftInvariantDerivation.eventually_hasDerivAt_lieLog_lieExp_mul_lieExp_smul`: derivatives of
   the local BCH product at `0`.
+
+## References
+
+* Minghang Du, François Gay-Balmaz, Tianzhi Li, Donghua Shi, *Stochastic Geometrically Exact
+  Beams: Continuous-Time Geometric Principles and Variational Discretizations*, arXiv:2610.14717
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,16 +183,17 @@ theorem isLocalDiffeomorphAt_lieExp_of_isUnit_leftDexp {X : LeftInvariantDerivat
     IsLocalDiffeomorphAt 𝓘(ℝ, LeftInvariantDerivation I G) I ∞ (lieExp (I := I) (G := G)) X := by
   let g := lieExp (I := I) X
   let eL : LeftInvariantDerivation I G ≃L[ℝ] LeftInvariantDerivation I G :=
-    ContinuousLinearEquiv.equivOfInverse (leftDexp X) (leftDexpInv X)
-      (fun Y ↦ leftDexpInv_leftDexp_apply h Y) (fun Y ↦ leftDexp_leftDexpInv_apply h Y)
+    ContinuousLinearEquiv.ofContinuousLinearMap (leftDexp X) (leftDexpInv X)
+      (ContinuousLinearMap.ext fun Y ↦ leftDexp_leftDexpInv_apply h Y)
+      (ContinuousLinearMap.ext fun Y ↦ leftDexpInv_leftDexp_apply h Y)
   let eAlg : LeftInvariantDerivation I G ≃L[ℝ] TangentSpace I (1 : G) :=
     (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).toContinuousLinearEquiv
   let eMul : TangentSpace I (1 : G) ≃L[ℝ] TangentSpace I g :=
-    ContinuousLinearEquiv.equivOfInverse (mfderiv I I (g * ·) (1 : G))
+    ContinuousLinearEquiv.ofContinuousLinearMap (mfderiv I I (g * ·) (1 : G))
       (mfderiv I I (g⁻¹ * ·) g)
-      (fun v ↦ TauCeti.mfderiv_inv_mul_mulInvariantVectorField v g)
-      (fun v ↦ TauCeti.mulInvariantVectorField_mfderiv_inv_mul v)
+      (ContinuousLinearMap.ext fun v ↦ TauCeti.mulInvariantVectorField_mfderiv_inv_mul v)
+      (ContinuousLinearMap.ext fun v ↦ TauCeti.mfderiv_inv_mul_mulInvariantVectorField v g)
   let eTotal : TangentSpace 𝓘(ℝ, LeftInvariantDerivation I G) X ≃L[ℝ] TangentSpace I g :=
     ((NormedSpace.fromTangentSpace (𝕜 := ℝ) X).trans eL).trans (eAlg.trans eMul)
   refine TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_lieExp (I := I) (G := G)).contMDiffOn

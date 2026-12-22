@@ -34,6 +34,11 @@ corollary from `PaperLib.Probability.LargeDeviations.Cramer`:
 * `ProbabilityTheory.tendsto_inv_mul_log_prob_empiricalMean_le_of_lt_integral`.
 * `ProbabilityTheory.tendsto_inv_mul_log_prob_empiricalMean_le_div_of_cramerRate_finite`.
 * `ProbabilityTheory.exists_nontrivial_cramerTail_witness`.
+
+## References
+
+* Patrick Forré, *Type-II Error Bounds for Test Supermartingales from Lower-Tail Hypotheses*,
+  arXiv:2609.27766 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,11 @@ and Tarsi, *J. Graph Theory* 86(2) (2017), 149–158).
   `SimpleGraph.not_hasKBisection_two_bot_boxProd_petersenGraph`: Petersen graph properties, the
   `IsBridgeless`/`HasKBisection 2` reformulation of `PaperLib.SimpleGraph.BanLinialConjecture`,
   $K_{3,3}$ witness, and $3$-copy Petersen connectedness sharpness.
+
+## References
+
+* Jean Paul Zerafa, *Ban–Linial's Conjecture and treelike snarks*, arXiv:2102.07667 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +246,7 @@ theorem hasComponentCardLe_two_iff {G : SimpleGraph V} {S : Set V} :
     have ⟨hfin, hcard⟩ := h C
     let f : Fin 3 → C := fun | 0 => ⟨⟨u, hu⟩, hau⟩ | 1 => ⟨⟨v, hv⟩, hav⟩ | 2 => ⟨⟨w, hw⟩, haw⟩
     have hfinj : Function.Injective f := fun i j hij ↦ by
-      have hval : (f i).1.1 = (f j).1.1 := congrArg (fun z : C ↦ z.1.1) hij
+      have hval : (f i).val.val = (f j).val.val := congrArg (fun z : C ↦ z.val.val) hij
       fin_cases i <;> fin_cases j <;> dsimp only [f] at hval
       all_goals first | rfl | exact (huv.ne hval).elim | exact (huw.ne hval).elim |
         exact (huv.ne hval.symm).elim | exact (huw.ne hval.symm).elim |
@@ -254,19 +259,22 @@ theorem hasComponentCardLe_two_iff {G : SimpleGraph V} {S : Set V} :
       by_cases hnb : ∃ y : S, (G.induce S).Adj x y
       · obtain ⟨y, hxy⟩ := hnb; refine ⟨y, fun a b ha hab ↦ ?_⟩
         rcases ha with rfl | rfl
-        · exact Or.inr (Subtype.ext (hdeg a.1 a.2 b.1 b.2 y.1 y.2 hab hxy))
-        · exact Or.inl (Subtype.ext (hdeg a.1 a.2 b.1 b.2 x.1 x.2 hab hxy.symm))
+        · exact Or.inr (Subtype.ext
+            (hdeg a.val a.property b.val b.property y.val y.property hab hxy))
+        · exact Or.inl (Subtype.ext
+            (hdeg a.val a.property b.val b.property x.val x.property hab hxy.symm))
       · refine ⟨x, fun a b ha hab ↦ ?_⟩
         rcases ha with rfl | rfl <;> exact (hnb ⟨b, hab⟩).elim
     obtain ⟨y, hclosed⟩ := hex
     let C₀ := (G.induce S).connectedComponentMk x
-    have hmem : ∀ z : C₀, z.1 = x ∨ z.1 = y := fun z ↦
-      let ⟨p⟩ := ConnectedComponent.eq.mp z.2.symm; mem_pair_of_walk_closed hclosed p (Or.inl rfl)
-    let g : C₀ → Bool := fun z ↦ decide (z.1 = x)
+    have hmem : ∀ z : C₀, z.val = x ∨ z.val = y := fun z ↦
+      let ⟨p⟩ := ConnectedComponent.eq.mp z.property.symm; mem_pair_of_walk_closed hclosed p
+          (Or.inl rfl)
+    let g : C₀ → Bool := fun z ↦ decide (z.val = x)
     have hginj : Function.Injective g := fun z₁ z₂ hgz ↦ Subtype.ext <| by
-      by_cases hz₁ : z₁.1 = x
-      · exact hz₁.trans (by simpa [g, hz₁] using hgz.symm : z₂.1 = x).symm
-      · have hz₂ : z₂.1 ≠ x := by simpa [g, hz₁] using hgz.symm
+      by_cases hz₁ : z₁.val = x
+      · exact hz₁.trans (by simpa [g, hz₁] using hgz.symm : z₂.val = x).symm
+      · have hz₂ : z₂.val ≠ x := by simpa [g, hz₁] using hgz.symm
         exact ((hmem z₁).resolve_left hz₁).trans ((hmem z₂).resolve_left hz₂).symm
     exact ⟨Finite.of_injective g hginj, by simpa using Nat.card_le_card_of_injective g hginj⟩
 
@@ -294,10 +302,10 @@ theorem IsKBisection.mono {G : SimpleGraph V} {k k' : ℕ} {B W : Finset V}
 
 private def induceImageIso {G : SimpleGraph V} {H : SimpleGraph V'} (e : G ≃g H) (S : Set V) :
     G.induce S ≃g H.induce (e '' S) where
-  toFun x := ⟨e x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨e.symm y.1, by obtain ⟨x, hx, hyx⟩ := y.2; rw [← hyx]; simpa using hx⟩
-  left_inv x := Subtype.ext (e.left_inv x.1)
-  right_inv y := Subtype.ext (e.right_inv y.1)
+  toFun x := ⟨e x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨e.symm y.val, by obtain ⟨x, hx, hyx⟩ := y.property; rw [← hyx]; simpa using hx⟩
+  left_inv x := Subtype.ext (e.left_inv x.val)
+  right_inv y := Subtype.ext (e.right_inv y.val)
   map_rel_iff' := e.map_rel_iff
 
 private lemma hasComponentCardLe_image_iff {G : SimpleGraph V} {H : SimpleGraph V'} (e : G ≃g H)

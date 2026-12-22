@@ -641,10 +641,12 @@ theorem mooreMatrix_galRingEndHom_eq_mul_of_sum_smul (K L : Type*) [CommSemiring
 $\mathrm{M}_{\mathrm{Gal}(L/K)}(\alpha)$ is at most the $L$-rank of
 $\mathrm{M}_{\mathrm{Gal}(L/K)}(\beta)$. -/
 theorem rank_mooreMatrix_galRingEndHom_le_of_forall_mem_span {K L : Type*} [Field K] [Field L]
-    [Algebra K L] {I J : Type*} [Fintype I] [Fintype J] (α : I → L) (β : J → L)
+    [Algebra K L] {I J : Type*} [Finite I] [Finite J] (α : I → L) (β : J → L)
     (h : ∀ i : I, α i ∈ Submodule.span K (Set.range β)) :
     (mooreMatrix (AlgEquiv.galRingEndHom K L) α).rank ≤
       (mooreMatrix (AlgEquiv.galRingEndHom K L) β).rank := by
+  let _ := Fintype.ofFinite I
+  let _ := Fintype.ofFinite J
   have hex : ∀ i : I, ∃ c : J → K, α i = ∑ j : J, c j • β j := fun i ↦ by
     rcases (Fintype.range_linearCombination K β).symm ▸ h i with ⟨c, hc⟩
     exact ⟨c, by simpa [Fintype.linearCombination_apply] using hc.symm⟩
@@ -711,7 +713,7 @@ type $I$, and tuple $\alpha : I \to L$, the $L$-rank of the Galois Moore matrix
 $\mathrm{M}_{\mathrm{Gal}(L/K)}(\alpha)$ equals the $K$-dimension of $\mathrm{span}_K(\alpha(I))$:
 $\mathrm{rank}_L(\mathrm{M}_{\mathrm{Gal}(L/K)}(\alpha)) =
 \dim_K(\mathrm{span}_K(\mathrm{range}(\alpha)))$. -/
-theorem rank_mooreMatrix_galRingEndHom_eq_finrank_span {I : Type*} [Fintype I] (α : I → L) :
+theorem rank_mooreMatrix_galRingEndHom_eq_finrank_span {I : Type*} [Finite I] (α : I → L) :
     (mooreMatrix (AlgEquiv.galRingEndHom K L) α).rank =
       Module.finrank K (Submodule.span K (Set.range α)) := by
   classical
@@ -730,7 +732,7 @@ theorem rank_mooreMatrix_galRingEndHom_eq_finrank_span {I : Type*} [Fintype I] (
     exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
   have hβα : (mooreMatrix (AlgEquiv.galRingEndHom K L) β).rank ≤
       (mooreMatrix (AlgEquiv.galRingEndHom K L) α).rank :=
-    rank_mooreMatrix_galRingEndHom_le_of_forall_mem_span β α fun j ↦ (bW j).2
+    rank_mooreMatrix_galRingEndHom_le_of_forall_mem_span β α fun j ↦ (bW j).property
   rw [le_antisymm hαβ hβα]
   have h_le : (mooreMatrix (AlgEquiv.galRingEndHom K L) β).rank ≤ r := by
     simpa [r] using Matrix.rank_le_card_width (mooreMatrix (AlgEquiv.galRingEndHom K L) β)
@@ -741,7 +743,7 @@ theorem rank_mooreMatrix_galRingEndHom_eq_finrank_span {I : Type*} [Fintype I] (
   have hQP : Q * P = 1 := by
     ext j₁ j₂
     simp only [Matrix.mul_apply, Q, P, Matrix.of_apply]
-    let f : L →ₗ[K] K := (Finsupp.lapply j₁).comp (bW.repr.toLinearMap.comp p)
+    let f : L →ₗ[K] K := (bW.coord j₁).comp p
     have hsum : ∑ m : Fin (Module.finrank K L), bW.repr (p (bL m)) j₁ * bL.repr (β j₂) m =
         f (∑ m : Fin (Module.finrank K L), bL.repr (β j₂) m • bL m) := by
       rw [map_sum]
@@ -750,7 +752,6 @@ theorem rank_mooreMatrix_galRingEndHom_eq_finrank_span {I : Type*} [Fintype I] (
     have hpβ : p (β j₂) = bW j₂ := by simpa [β] using LinearMap.congr_fun hp (bW j₂)
     change bW.repr (p (β j₂)) j₁ = _
     rw [hpβ, bW.repr_self, Finsupp.single_apply, Matrix.one_apply]
-    by_cases h : j₁ = j₂ <;> simp [h, eq_comm]
   have hMβ : mooreMatrix (AlgEquiv.galRingEndHom K L) β =
       mooreMatrix (AlgEquiv.galRingEndHom K L) bL * P.map (algebraMap K L) :=
     mooreMatrix_galRingEndHom_eq_mul_of_sum_smul K L β bL P fun j ↦ (bL.sum_repr (β j)).symm

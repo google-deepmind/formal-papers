@@ -43,6 +43,11 @@ Weinstein in 2001) over arbitrary commutative rings `R`:
 - `LieYamaguti.ThreeDimLeibniz`, `LieYamaguti.ThreeDimLeibniz.exists_lie_self_ne_zero`,
   `LieYamaguti.ThreeDimLeibniz.toLieYamaguti_bracket_ne_zero`,
   `LieYamaguti.ThreeDimLeibniz.toLieYamaguti_triple_ne_zero`.
+
+## References
+
+* A. Nourou Issa, *A note on representations of Lie-Yamaguti algebras induced by left Leibniz
+  algebras*, arXiv:2501.16163 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

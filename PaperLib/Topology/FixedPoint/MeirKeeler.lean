@@ -4,6 +4,7 @@ public import PaperLib.Topology.FixedPoint.ComparisonFunction
 public import PaperLib.Topology.FixedPoint.Edelstein
 
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # Meir–Keeler Contractions and Meir–Keeler's Fixed-Point Theorem
@@ -40,6 +41,11 @@ and sharpness witnesses.
   `exists_nontrivial_incomplete_isMeirKeelerContraction_fixedPt_free`: nonlinear non-Banach
   witness `absDivMap`, strict separation from `IsEdelsteinContractive`, negative identity witness,
   and incomplete-space fixed-point-free witness on `Set.Ioc (0 : ℝ) 1`.
+
+## References
+
+* Laurence Boxer, *Remarks on Fixed Point Assertions in Digital Topology, 6*, arXiv:2212.09960
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -489,16 +495,17 @@ theorem exists_not_isMeirKeelerContraction : ∃ T : ℝ → ℝ, ¬ IsMeirKeele
 
 /-- Half-scaling self-map $T(x) = x / 2$ on the incomplete metric space $(0, 1]$. -/
 noncomputable def halfIocMap (x : Set.Ioc (0 : ℝ) 1) : Set.Ioc (0 : ℝ) 1 :=
-  ⟨x.1 / 2, half_pos x.2.1, by linarith [x.2.2]⟩
+  ⟨x.val / 2, half_pos x.property.1, by linarith [x.property.2]⟩
 
 /-- Explicit unfolding identity for `halfIocMap`. -/
 lemma halfIocMap_def :
-    halfIocMap = fun x : Set.Ioc (0 : ℝ) 1 ↦ ⟨x.1 / 2, half_pos x.2.1, by linarith [x.2.2]⟩ :=
+    halfIocMap = fun x : Set.Ioc
+        (0 : ℝ) 1 ↦ ⟨x.val / 2, half_pos x.property.1, by linarith [x.property.2]⟩ :=
   rfl
 
 /-- Underlying real value of `halfIocMap x`. -/
 @[simp, grind =]
-lemma coe_halfIocMap (x : Set.Ioc (0 : ℝ) 1) : (halfIocMap x : ℝ) = x.1 / 2 :=
+lemma coe_halfIocMap (x : Set.Ioc (0 : ℝ) 1) : (halfIocMap x : ℝ) = x.val / 2 :=
   rfl
 
 /-- The half-open interval $(0, 1] \subseteq \mathbb{R}$ is not a complete metric space. -/
@@ -514,16 +521,16 @@ theorem not_completeSpace_Ioc_zero_one : ¬ CompleteSpace (Set.Ioc (0 : ℝ) 1) 
     exact ⟨N, fun m hm n hn ↦ hN m hm n hn⟩
   obtain ⟨p, hp⟩ := cauchySeq_tendsto_of_complete hcauchy
   have hp_tend : Tendsto (fun n ↦ (u n : ℝ)) atTop (𝓝 (p : ℝ)) :=
-    (continuous_subtype_val.tendsto p).comp hp
+    (continuous_subtypeVal.tendsto p).comp hp
   have hp0 : (p : ℝ) = 0 := tendsto_nhds_unique hp_tend hu_tend
-  exact p.2.1.ne' hp0
+  exact p.property.1.ne' hp0
 
 /-- `halfIocMap` is a Banach contraction with constant $1 / 2$ on $(0, 1]$. -/
 theorem contractingWith_halfIocMap : ContractingWith (1 / 2) halfIocMap := by
   refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   rw [Subtype.dist_eq, Subtype.dist_eq, coe_halfIocMap, coe_halfIocMap, Real.dist_eq, Real.dist_eq]
   simp only [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
-  rw [show x.1 / 2 - y.1 / 2 = (1 / 2 : ℝ) * (x.1 - y.1) by ring, abs_mul,
+  rw [show x.val / 2 - y.val / 2 = (1 / 2 : ℝ) * (x.val - y.val) by ring, abs_mul,
     abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
 
 /-- `halfIocMap` is a Meir–Keeler contraction on $(0, 1]$. -/
@@ -533,8 +540,8 @@ theorem isMeirKeelerContraction_halfIocMap : IsMeirKeelerContraction halfIocMap 
 /-- `halfIocMap` has no fixed point in $(0, 1]$. -/
 theorem not_isFixedPt_halfIocMap (x : Set.Ioc (0 : ℝ) 1) : ¬ IsFixedPt halfIocMap x := by
   intro hx
-  have hval : x.1 / 2 = x.1 := congr_arg Subtype.val hx
-  linarith [x.2.1]
+  have hval : x.val / 2 = x.val := congr_arg Subtype.val hx
+  linarith [x.property.1]
 
 /-- The fixed-point set of `halfIocMap` is empty. -/
 theorem fixedPoints_halfIocMap_eq_empty : fixedPoints halfIocMap = ∅ :=

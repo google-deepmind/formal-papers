@@ -80,7 +80,7 @@ private lemma certComplete_rad_bound
           2 + polyNormInfL (ofPoly (factors[i]).1)
     ∃ hrad_len : nonOmRadii.length = nonOmitted.length,
       ∀ j : Fin nonOmitted.length,
-        let Rj := nonOmRadii[j.1]'(hrad_len.symm ▸ j.2)
+        let Rj := nonOmRadii[j.val]'(hrad_len.symm ▸ j.isLt)
         1 ≤ Rj ∧ ‖nonOmitted[j]‖ ≤ (Rj : ℝ) - 1 ∧
         Polynomial.eval (nonOmitted[j]) (f.map (Int.castRingHom ℂ)) = 0 := by
   dsimp only
@@ -142,12 +142,13 @@ private lemma certComplete_rad_bound
           simpa [hblkR_len] using hR_eq
         · rw [List.getElem_append_right hge]
           exact hz_eq
-  obtain ⟨i, hR_eq, hz_pi⟩ := haux (List.finRange factors.length) j.1 j.2 (hrad_len.symm ▸ j.2)
-  have hR_eq' : nonOmRadii[j.1]'(hrad_len.symm ▸ j.2) =
+  obtain ⟨i, hR_eq, hz_pi⟩ :=
+    haux (List.finRange factors.length) j.val j.isLt (hrad_len.symm ▸ j.isLt)
+  have hR_eq' : nonOmRadii[j.val]'(hrad_len.symm ▸ j.isLt) =
       2 + polyNormInfL (ofPoly (factors[i]).1) := hR_eq
   have hz_pi' : Polynomial.eval (nonOmitted[j]) ((factors[i]).1.map (Int.castRingHom ℂ)) = 0 :=
     hz_pi
-  have hpm : (factors[i]).1.Monic := (hfac_props factors[i] (List.getElem_mem i.2)).1
+  have hpm : (factors[i]).1.Monic := (hfac_props factors[i] (List.getElem_mem i.isLt)).1
   have hcau := PaperLib.Polynomial.cauchy_root_bound hpm hz_pi'
   have hinf :
       polyNormInfL (ofPoly (factors[i]).1) = PaperLib.Polynomial.polyNormInf (factors[i]).1 := by
@@ -155,9 +156,9 @@ private lemma certComplete_rad_bound
   have hz_f : Polynomial.eval (nonOmitted[j]) (f.map (Int.castRingHom ℂ)) = 0 := by
     have hdvd : (factors[i]).1 ∣ f := by
       rw [hf_prod]
-      have he_pos : 1 ≤ (factors[i]).2 := (hfac_props factors[i] (List.getElem_mem i.2)).2.2.2
+      have he_pos : 1 ≤ (factors[i]).2 := (hfac_props factors[i] (List.getElem_mem i.isLt)).2.2.2
       exact dvd_trans (dvd_pow_self _ (by omega))
-        (List.dvd_prod (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.2, rfl⟩))
+        (List.dvd_prod (List.mem_map.mpr ⟨factors[i], List.getElem_mem i.isLt, rfl⟩))
     rcases hdvd with ⟨q, hq⟩
     rw [hq, Polynomial.map_mul, Polynomial.eval_mul, hz_pi', zero_mul]
   refine ⟨by rw [hR_eq']; omega, ?_, hz_f⟩
@@ -187,10 +188,10 @@ private lemma certComplete_place_data
     ∃ (_hplaces_len : (nonOmittedCenters fcList).length = nonOmitted.length)
       (hrad_len : nonOmRadii.length = nonOmitted.length),
       ∀ j : Fin nonOmitted.length,
-        let pl := (nonOmittedCenters fcList).getD j.1 (cqOfInt 0, (1, 1), 2)
+        let pl := (nonOmittedCenters fcList).getD j.val (cqOfInt 0, (1, 1), 2)
         cqValid pl.1 ∧ qValid pl.2.1 ∧ 0 < qVal pl.2.1 ∧ qVal pl.2.1 ≤ 1 ∧
         qVal pl.2.1 < δ_max ∧ ‖nonOmitted[j] - cqVal pl.1‖ < qVal pl.2.1 ∧
-        pl.2.2 = nonOmRadii[j.1]'(hrad_len.symm ▸ j.2) := by
+        pl.2.2 = nonOmRadii[j.val]'(hrad_len.symm ▸ j.isLt) := by
   dsimp only
   set nonOmitted : List ℂ :=
     (List.finRange factors.length).flatMap fun i ↦
@@ -347,13 +348,13 @@ private lemma certComplete_place_data
           List.getElem_append_right hge3]
         simpa [hbl12, hbl32] using hih
   intro j
-  have hj_pl : j.1 < (nonOmittedCenters fcList).length := hplaces_len.symm ▸ j.2
+  have hj_pl : j.val < (nonOmittedCenters fcList).length := hplaces_len.symm ▸ j.isLt
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj_pl, Option.getD_some]
-  have hj_flat : j.1 < ((List.finRange factors.length).flatMap fun i ↦
+  have hj_flat : j.val < ((List.finRange factors.length).flatMap fun i ↦
       (((fcF i).2.2.1.map cqOfReal ++ (fcF i).2.2.2).tail).map fun c ↦
         (c, (fcF i).2.1, 2 + polyNormInfL (fcF i).1.1)).length := by
     rwa [← hplaces_flat]
-  have hres := haux (List.finRange factors.length) j.1 hj_flat j.2 (hrad_len.symm ▸ j.2)
+  have hres := haux (List.finRange factors.length) j.val hj_flat j.isLt (hrad_len.symm ▸ j.isLt)
   simpa [hplaces_flat] using hres
 
 private lemma exists_nat_ceil_bound {r : ℕ} (f g : Fin r → Fin r → ℝ) :
@@ -409,7 +410,7 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
           |qVal le.2.1.1 - M_log i j| < η_inv ∧
           |qVal le.2.1.2 - M_log i j| < η_inv ∧
           ∀ L_entry : ℕ, |qVal le.2.1.1| ≤ (L_entry : ℝ) → |qVal le.2.1.2| ≤ (L_entry : ℝ) →
-            LogEntryValid (ofPoly (units i).1) c δ (nonOmRadii[j.1]'(hrad_len.symm ▸ j.2))
+            LogEntryValid (ofPoly (units i).1) c δ (nonOmRadii[j.val]'(hrad_len.symm ▸ j.isLt))
               L_entry le := by
     intro i j
     have ⟨hRj_ge, hzR, hz_f⟩ := hrad_bound j
@@ -453,7 +454,7 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
         (∀ k (hk : k < (rootsData i).2.length) (hk' : k < fc.2.2.2.length),
           ‖(rootsData i).2[k] - cqVal (fc.2.2.2[k]'hk')‖ < qVal fc.2.1) := by
     intro i
-    have hf_p := hfac_props factors[i] (List.getElem_mem i.2)
+    have hf_p := hfac_props factors[i] (List.getElem_mem i.isLt)
     have hr_p := hroots_props i
     exact exists_factorCert hf_p.1 hf_p.2.2.1 hf_p.2.2.2 hr_p.1 hr_p.2.1 hr_p.2.2.1
       hr_p.2.2.2.1 hr_p.2.2.2.2.1 hr_p.2.2.2.2.2 hδ_max_pos
@@ -468,7 +469,7 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
         |qVal le.2.1.1 - M_log i j| < η_inv ∧
         |qVal le.2.1.2 - M_log i j| < η_inv ∧
         ∀ L_entry : ℕ, |qVal le.2.1.1| ≤ (L_entry : ℝ) → |qVal le.2.1.2| ≤ (L_entry : ℝ) →
-          let pl := (nonOmittedCenters fcList).getD j.1 (cqOfInt 0, (1, 1), 2)
+          let pl := (nonOmittedCenters fcList).getD j.val (cqOfInt 0, (1, 1), 2)
           LogEntryValid (ofPoly (units i).1) pl.1 pl.2.1 pl.2.2 L_entry le := by
     intro i j
     obtain ⟨hc, hδv, hδpos, hδle1, hδlt, hdist, hReq⟩ := hplace_data j
@@ -534,7 +535,7 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
       rcases List.mem_map.mp hp with ⟨fc, hfc, rfl⟩
       rcases List.mem_ofFn.mp hfc with ⟨i, rfl⟩
       rw [toPoly_polyPowL, hfc_p i, toPoly_ofPoly]
-      exact (hfac_props factors[i] (List.getElem_mem i.2)).1.pow _
+      exact (hfac_props factors[i] (List.getElem_mem i.isLt)).1.pow _
     have hprod_monic : ∀ ps : List (Polynomial ℤ), (∀ p ∈ ps, p.Monic) → ps.prod.Monic := by
       intro ps
       induction ps with
@@ -558,7 +559,7 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
     refine List.map_congr_left fun fc hfc ↦ ?_
     rcases List.mem_ofFn.mp hfc with ⟨i, rfl⟩
     simp only [Function.comp_def]
-    have hpm : (factors[i]).1.Monic := (hfac_props factors[i] (List.getElem_mem i.2)).1
+    have hpm : (factors[i]).1.Monic := (hfac_props factors[i] (List.getElem_mem i.isLt)).1
     have hlen_p := ofPoly_monic_length hpm
     rw [toPoly_polyPowL, hfc_p i, toPoly_ofPoly, hpm.natDegree_pow, hlen_p.1,
       Nat.add_sub_cancel, mul_comm]
@@ -618,9 +619,9 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
   · -- InvCertValid
     rw [hplaces_len]
     refine hic_sound logBounds fun i j ↦ ?_
-    have hle_get : (logBounds.getD i.1 []).getD j.1
+    have hle_get : (logBounds.getD i.val []).getD j.val
         (((1, 1), (1, 1)), ((0, 1), (0, 1)), 1) = leMat i j := by
-      simp [logBounds, List.getD_eq_getElem?_getD, i.2, j.2]
+      simp [logBounds, List.getD_eq_getElem?_getD, i.isLt, j.isLt]
     dsimp only
     rw [hle_get]
     exact ⟨hle_lv i j, hle_hv i j, hle_lo i j, hle_hi i j⟩
@@ -629,7 +630,7 @@ theorem certValid_complete {n : ℕ} (hn : 1 ≤ n) (g : GL (Fin n) ℤ)
     have hv_len : v.length = n := by
       rw [hL_len] at hv
       exact (PaperLib.Matrix.mem_listBox_iff _ _ _ _).mp hv |>.1
-    let vf : Fin n → ℤ := fun i ↦ v.getD i.1 0
+    let vf : Fin n → ℤ := fun i ↦ v.getD i.val 0
     have hvf_ofFn : List.ofFn vf = v := by
       refine List.ext_getElem (by simp [hv_len]) fun k hk₁ hk₂ ↦ ?_
       simp [vf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk₂]
@@ -658,7 +659,7 @@ theorem rePred_rank_eq_two :
     obtain ⟨n, g, rfl⟩ := (PaperLib.Matrix.isUnimodularList_def L).mp hunim
     have hn : 0 < n := by rwa [PaperLib.Matrix.length_toListList] at hpos
     have hv_len' : v.length = n := by rwa [PaperLib.Matrix.length_toListList] at hv_len
-    let vf : Fin n → ℤ := fun i ↦ v.getD i.1 0
+    let vf : Fin n → ℤ := fun i ↦ v.getD i.val 0
     have hvf_ofFn : List.ofFn vf = v := by
       refine List.ext_getElem (by simp [hv_len']) fun k hk₁ hk₂ ↦ ?_
       simp [vf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk₂]
@@ -744,7 +745,7 @@ theorem rePred_not_rank_eq_two :
           obtain ⟨v_list, hv_mem, hv_ne⟩ := hgrid
           have hv_len : v_list.length = n :=
             ((PaperLib.Matrix.mem_listBox_iff _ _ _ _).mp hv_mem).1
-          let v₀ : Fin n → ℤ := fun i ↦ v_list.getD i.1 0
+          let v₀ : Fin n → ℤ := fun i ↦ v_list.getD i.val 0
           have hv₀_ofFn : List.ofFn v₀ = v_list := by
             refine List.ext_getElem (by simp [hv_len]) fun k hk₁ hk₂ ↦ ?_
             simp [v₀, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk₂]

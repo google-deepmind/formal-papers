@@ -91,7 +91,7 @@ theorem isStronglyProgressiveOn_of_continuousOn {ℱ : Filtration ℝ≥0 mΩ} {
   @stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable Ω E (Iic t)
     _ _ _ _ _ _ _ (ℱ t) (fun (s : Iic t) ω ↦ X s ω)
     (fun ω ↦ ((hcont ω).mono (Iic_subset_Iic.mpr ht)).domRestrict)
-    (fun s ↦ (hadapt s (s.2.trans ht)).mono (ℱ.mono s.2))
+    (fun s ↦ (hadapt s (s.property.trans ht)).mono (ℱ.mono s.property))
 
 /-- The `[0, t]`-time integral of a strongly progressive process on `[0, T]` is
 `ℱ t`-strongly measurable for every `t ≤ T`. -/

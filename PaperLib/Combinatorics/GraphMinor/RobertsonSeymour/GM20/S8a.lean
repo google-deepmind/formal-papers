@@ -48,10 +48,10 @@ theorem line_facts [T2Space S] {L : Set S} {a b : S} (h : IsLineWithEnds L a b) 
     obtain ⟨f, -, -⟩ := h
     exact isCompact_iff_compactSpace.mpr f.compactSpace
   obtain ⟨f, ha, hb⟩ := id h
-  let g : ℝ → S := fun x ↦ (f (projIcc 0 1 zero_le_one x)).1
+  let g : ℝ → S := fun x ↦ (f (projIcc 0 1 zero_le_one x)).val
   have hg : Continuous g :=
-    continuous_subtype_val.comp (f.continuous.comp continuous_projIcc)
-  have hgx : ∀ x (hx : x ∈ Icc (0 : ℝ) 1), g x = (f ⟨x, hx⟩).1 := fun x hx ↦ by
+    continuous_subtypeVal.comp (f.continuous.comp continuous_projIcc)
+  have hgx : ∀ x (hx : x ∈ Icc (0 : ℝ) 1), g x = (f ⟨x, hx⟩).val := fun x hx ↦ by
     simp only [g]
     rw [projIcc_of_mem zero_le_one hx]
   have hset : L \ {a, b} = g '' Ioo 0 1 := by
@@ -59,29 +59,29 @@ theorem line_facts [T2Space S] {L : Set S} {a b : S} (h : IsLineWithEnds L a b) 
     constructor
     · rintro ⟨hx, hxn⟩
       let t := f.symm ⟨x, hx⟩
-      have hft : (f t).1 = x := by simp [t]
-      have ht₀ : t.1 ≠ 0 := fun h₀ ↦ hxn (Or.inl (by
+      have hft : (f t).val = x := by simp [t]
+      have ht₀ : t.val ≠ 0 := fun h₀ ↦ hxn (Or.inl (by
         rw [← hft, ← ha]
         congr 2
         exact Subtype.ext h₀))
-      have ht₁ : t.1 ≠ 1 := fun h₁ ↦ hxn (Or.inr (by
+      have ht₁ : t.val ≠ 1 := fun h₁ ↦ hxn (Or.inr (by
         rw [← hft, ← hb]
         congr 2
         exact Subtype.ext h₁))
-      refine ⟨t.1, ⟨lt_of_le_of_ne t.2.1 ht₀.symm, lt_of_le_of_ne t.2.2 ht₁⟩, ?_⟩
-      rw [hgx _ t.2]
+      refine ⟨t.val, ⟨lt_of_le_of_ne t.property.1 ht₀.symm, lt_of_le_of_ne t.property.2 ht₁⟩, ?_⟩
+      rw [hgx _ t.property]
       exact hft
     · rintro ⟨x, hx, rfl⟩
       have hx' : x ∈ Icc (0 : ℝ) 1 := ⟨hx.1.le, hx.2.le⟩
       rw [hgx _ hx']
-      refine ⟨(f _).2, ?_⟩
+      refine ⟨(f _).property, ?_⟩
       rintro (h₁ | h₁)
       · rw [← ha] at h₁
         have := f.injective (Subtype.ext h₁)
         have h₂ := congrArg Subtype.val this
         simp only [Icc.coe_zero] at h₂
         linarith [hx.1]
-      · have h₁' : (f ⟨x, hx'⟩).1 = b := h₁
+      · have h₁' : (f ⟨x, hx'⟩).val = b := h₁
         rw [← hb] at h₁'
         have := f.injective (Subtype.ext h₁')
         have h₂ := congrArg Subtype.val this
@@ -92,12 +92,12 @@ theorem line_facts [T2Space S] {L : Set S} {a b : S} (h : IsLineWithEnds L a b) 
     constructor
     · intro hx
       let t := f.symm ⟨x, hx⟩
-      refine ⟨t.1, t.2, ?_⟩
-      rw [hgx _ t.2]
+      refine ⟨t.val, t.property, ?_⟩
+      rw [hgx _ t.property]
       simp [t]
     · rintro ⟨x, hx, rfl⟩
       rw [hgx _ hx]
-      exact (f _).2
+      exact (f _).property
   refine ⟨hab, ?_, ?_, ?_⟩
   · rw [hset]
     exact ((convex_Ioo 0 1).isPathConnected ⟨1 / 2, by norm_num, by norm_num⟩).image hg
@@ -111,21 +111,21 @@ theorem line_facts [T2Space S] {L : Set S} {a b : S} (h : IsLineWithEnds L a b) 
     constructor
     · rintro ⟨v, g', h₀, -⟩
       let φ : unitInterval ≃ₜ unitInterval := g'.trans f.symm
-      have hφ : Continuous fun s ↦ (φ s).1 := continuous_subtype_val.comp φ.continuous
-      have hinj : Function.Injective fun s ↦ (φ s).1 := fun s s' h ↦ φ.injective (Subtype.ext h)
-      have hu : u = (f (φ 0)).1 := by simp [φ, h₀]
+      have hφ : Continuous fun s ↦ (φ s).val := continuous_subtypeVal.comp φ.continuous
+      have hinj : Function.Injective fun s ↦ (φ s).val := fun s s' h ↦ φ.injective (Subtype.ext h)
+      have hu : u = (f (φ 0)).val := by simp [φ, h₀]
       rcases Continuous.strictMono_of_inj hφ hinj with hm | hm
       · have h₁ : φ 0 = 0 := by
           apply Subtype.ext
-          apply le_antisymm _ (φ 0).2.1
-          have h₂ := hm.monotone (show (0 : unitInterval) ≤ φ.symm 0 from (φ.symm 0).2.1)
+          apply le_antisymm _ (φ 0).property.1
+          have h₂ := hm.monotone (show (0 : unitInterval) ≤ φ.symm 0 from (φ.symm 0).property.1)
           simpa using h₂
         left
         rw [hu, h₁, ha]
       · have h₁ : φ 0 = 1 := by
           apply Subtype.ext
-          apply le_antisymm (φ 0).2.2
-          have h₂ := hm.antitone (show (0 : unitInterval) ≤ φ.symm 1 from (φ.symm 1).2.1)
+          apply le_antisymm (φ 0).property.2
+          have h₂ := hm.antitone (show (0 : unitInterval) ≤ φ.symm 1 from (φ.symm 1).property.1)
           simpa using h₂
         exact Or.inr (by rw [mem_singleton_iff, hu, h₁, hb])
     · rintro (rfl | rfl)
@@ -144,22 +144,24 @@ theorem exists_chord [T2Space S] {D : Set S} (hD : IsClosedDisc D) {a b : S} (ha
   rw [← hbd] at ha' hb'
   obtain ⟨p, hp, rfl⟩ := ha'
   obtain ⟨q, hq, rfl⟩ := hb'
-  have hpq : p.1 ≠ q.1 := fun h ↦ hab (by rw [Subtype.ext h])
+  have hpq : p.val ≠ q.val := fun h ↦ hab (by rw [Subtype.ext h])
   have hconv : Convex ℝ ClosedUnitDisc := convex_closedBall 0 1
   let sg : unitInterval → ClosedUnitDisc := fun t ↦
-    ⟨(1 - t.1) • p.1 + t.1 • q.1, hconv p.2 q.2 (by linarith [t.2.2]) t.2.1 (by ring)⟩
+    ⟨(1 - t.val) • p.val +
+        t.val • q.val, hconv p.property q.property (by linarith [t.property.2]) t.property.1
+            (by ring)⟩
   have hsc : Continuous sg := by
     refine Continuous.subtype_mk ?_ _
     fun_prop
-  let c : C(unitInterval, S) := ⟨fun t ↦ (φ (sg t)).1, continuous_subtype_val.comp
+  let c : C(unitInterval, S) := ⟨fun t ↦ (φ (sg t)).val, continuous_subtypeVal.comp
     (φ.continuous.comp hsc)⟩
   have hsi : Function.Injective sg := by
     intro s t h
     have h₁ := congrArg Subtype.val h
     simp only [sg] at h₁
-    have h₂ : (s.1 - t.1) • (q.1 - p.1) = 0 := by
-      have h₃ : (s.1 - t.1) • (q.1 - p.1) =
-          ((1 - s.1) • p.1 + s.1 • q.1) - ((1 - t.1) • p.1 + t.1 • q.1) := by
+    have h₂ : (s.val - t.val) • (q.val - p.val) = 0 := by
+      have h₃ : (s.val - t.val) • (q.val - p.val) =
+          ((1 - s.val) • p.val + s.val • q.val) - ((1 - t.val) • p.val + t.val • q.val) := by
         simp only [smul_sub, sub_smul, one_smul]
         abel
       rw [h₃, h₁, sub_self]
@@ -169,20 +171,20 @@ theorem exists_chord [T2Space S] {D : Set S} (hD : IsClosedDisc D) {a b : S} (ha
   have hci : Function.Injective c := fun s t h ↦
     hsi (φ.injective (Subtype.ext h))
   have hL := GM11.isLineWithEnds_range c hci
-  have h0 : c 0 = (φ p).1 := by
-    change (φ (sg 0)).1 = _
+  have h0 : c 0 = (φ p).val := by
+    change (φ (sg 0)).val = _
     congr 2
     exact Subtype.ext (by simp [sg])
-  have h1 : c 1 = (φ q).1 := by
-    change (φ (sg 1)).1 = _
+  have h1 : c 1 = (φ q).val := by
+    change (φ (sg 1)).val = _
     congr 2
     exact Subtype.ext (by simp [sg])
   rw [h0, h1] at hL
   refine ⟨_, hL, ?_, ?_⟩
   · rintro _ ⟨t, rfl⟩
-    exact (φ (sg t)).2
+    exact (φ (sg t)).property
   · rintro _ ⟨⟨t, rfl⟩, hne⟩
-    refine ⟨(φ (sg t)).2, ?_⟩
+    refine ⟨(φ (sg t)).property, ?_⟩
     rintro ⟨y, hy, hyeq⟩
     rw [← hbd] at hy
     obtain ⟨r, hr, rfl⟩ := hy
@@ -193,14 +195,14 @@ theorem exists_chord [T2Space S] {D : Set S} (hD : IsClosedDisc D) {a b : S} (ha
     have ht₁ : t ≠ 1 := by
       rintro rfl
       exact hne (Or.inr h1)
-    have ht₀' : 0 < t.1 := lt_of_le_of_ne t.2.1 (fun h ↦ ht₀ (Subtype.ext h.symm))
-    have ht₁' : t.1 < 1 := lt_of_le_of_ne t.2.2 (fun h ↦ ht₁ (Subtype.ext h))
-    have hs := (strictConvex_closedBall ℝ (0 : EuclideanPlane) 1) p.2 q.2 hpq
-      (show 0 < 1 - t.1 by linarith) ht₀' (by ring)
+    have ht₀' : 0 < t.val := lt_of_le_of_ne t.property.1 (fun h ↦ ht₀ (Subtype.ext h.symm))
+    have ht₁' : t.val < 1 := lt_of_le_of_ne t.property.2 (fun h ↦ ht₁ (Subtype.ext h))
+    have hs := (strictConvex_closedBall ℝ (0 : EuclideanPlane) 1) p.property q.property hpq
+      (show 0 < 1 - t.val by linarith) ht₀' (by ring)
     rw [interior_closedBall _ one_ne_zero] at hs
-    have hr' : ‖r.1‖ = 1 := mem_sphere_zero_iff_norm.mp hr
+    have hr' : ‖r.val‖ = 1 := mem_sphere_zero_iff_norm.mp hr
     rw [h₂] at hr'
-    have : ‖(sg t).1‖ < 1 := mem_ball_zero_iff.mp hs
+    have : ‖(sg t).val‖ < 1 := mem_ball_zero_iff.mp hs
     linarith
 
 /-- `L` gives for each cell of size 2 a line in its closure with the same two ends. For a border
@@ -225,10 +227,10 @@ theorem exists_chordData [T2Space S] (Γ : Painting S) : ∃ L, IsChordData Γ L
       by_cases hb : Painting.IsBorder c
       · obtain ⟨-, ⟨f⟩, h₄⟩ := Γ.border_cell c hc hb
         refine ⟨closure c ∩ bd S, fun _ _ ↦ ?_⟩
-        have hend : IsLineWithEnds (closure c ∩ bd S) (f 0).1 (f 1).1 := ⟨f, rfl, rfl⟩
+        have hend : IsLineWithEnds (closure c ∩ bd S) (f 0).val (f 1).val := ⟨f, rfl, rfl⟩
         have h₅ := (line_facts hend).2.2.2
         rw [h₄, hset] at h₅
-        exact ⟨(f 0).1, (f 1).1, hend, by rw [hset, h₅], inter_subset_left,
+        exact ⟨(f 0).val, (f 1).val, hend, by rw [hset, h₅], inter_subset_left,
           Or.inr ⟨hb, rfl⟩⟩
       · have ha' : a ∈ discBd (closure c) := Γ.tilde_subset c hc (by rw [hset]; exact Or.inl rfl)
         have hb' : b ∈ discBd (closure c) := Γ.tilde_subset c hc (by rw [hset]; exact Or.inr rfl)

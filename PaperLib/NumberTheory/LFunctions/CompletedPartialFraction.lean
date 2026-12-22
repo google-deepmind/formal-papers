@@ -47,6 +47,12 @@ order-at-most-one self-dual completed $L$-function records
   `logDeriv_entireCompletion_eq`.
 - `TauCeti.LFunctions.AnalyticLFunctionData.summable_completedZeroMult_mul_re_inv_sub`,
   `re_logDeriv_completed_eq_tsum`, `re_logDeriv_gammaFactor_eq`, `neg_re_logDeriv_LSeries_eq_tsum`.
+
+## References
+
+* Steven Creech, Alia Hamieh, Simran Khunger, Kaneenika Sinha, Jakob Streipel, et al., *Explicit
+  zero-free regions for automorphic $L$-functions*, arXiv:2509.20873 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -247,9 +253,9 @@ private noncomputable def shiftZeroEquiv (hM : d.HasMeromorphicContinuation) {c 
   toFun ρ := ⟨(ρ : ℂ) - z₀, by
     rw [Function.mem_support, divisor_shift_mul_eq hM.differentiable_entireCompletion hc z₀,
       sub_add_cancel]
-    exact mem_divisor_of_mem_completedZeroSupport ρ.2⟩
+    exact mem_divisor_of_mem_completedZeroSupport ρ.property⟩
   invFun w := ⟨(w : ℂ) + z₀, by
-    have hmem := Function.mem_support.mp w.2
+    have hmem := Function.mem_support.mp w.property
     rw [divisor_shift_mul_eq hM.differentiable_entireCompletion hc z₀] at hmem
     exact mem_completedZeroSupport_of_mem_divisor hmem⟩
   left_inv ρ := Subtype.ext (by ring)
@@ -682,7 +688,7 @@ private lemma blaschke_second_deriv_bound_at_zero {g : ℂ → ℂ} (hg : Differ
     exact hsum_d.add
       ((hL_diff.analyticOnNhd isOpen_ball 0 h0_ball).deriv.differentiableAt).hasDerivAt
   refine ⟨S, fun ρ hρ ↦ ⟨((hmemS ρ).mp hρ).2, ((hmemS ρ).mp hρ).1⟩,
-    fun ρ hρ ↦ (hmemS ρ).mpr ⟨hρ, ρ.2⟩, ?_⟩
+    fun ρ hρ ↦ (hmemS ρ).mpr ⟨hρ, ρ.property⟩, ?_⟩
   have hcancel : deriv (logDeriv g) 0 + ∑ ρ ∈ S, (mult ρ : ℂ) / (0 - ρ) ^ 2 =
       (∑ ρ ∈ S, (mult ρ : ℂ) * ((conj ρ) ^ 2 / (R : ℂ) ^ 4)) + deriv (deriv L) 0 := by
     rw [hlogDeriv_ev.deriv_eq, hderiv_rhs.deriv, add_right_comm, ← Finset.sum_add_distrib]
@@ -750,7 +756,7 @@ private lemma deriv_logDeriv_at_zero_eq_of_zero_eq_one {g : ℂ → ℂ} (hg : D
   obtain ⟨S, hS_sub, hS_sup, hbd⟩ := blaschke_second_deriv_bound_at_zero hg hg0 hR_gt hC1 hgood
     hgrowth
   set F : Finset (MeromorphicOn.divisor g Set.univ).support := S.attach.map
-    ⟨fun x ↦ ⟨x.1, (hS_sub x.1 x.2).1⟩, fun _ _ h ↦
+    ⟨fun x ↦ ⟨x.val, (hS_sub x.val x.property).1⟩, fun _ _ h ↦
       Subtype.ext (by simpa using congrArg Subtype.val h)⟩
   have hF_sup : F₀ ⊆ F := fun ρ hρ ↦ by
     have hρR : ‖(ρ : ℂ)‖ < R := by
@@ -775,18 +781,18 @@ private lemma deriv_logDeriv_at_zero_eq_of_zero_eq_one {g : ℂ → ℂ} (hg : D
       C_cnt * R ^ (3 / 2 : ℝ) := by
     let subS := {ρ : (MeromorphicOn.divisor g Set.univ).support | (ρ : ℂ) ∈ S}
     let emb : {x // x ∈ S} ↪ subS :=
-      ⟨fun x ↦ ⟨⟨x.1, (hS_sub x.1 x.2).1⟩, x.2⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (fun u : subS ↦ (u.1 : ℂ)) h)⟩
+      ⟨fun x ↦ ⟨⟨x.val, (hS_sub x.val x.property).1⟩, x.property⟩,
+        fun _ _ h ↦ Subtype.ext (congrArg (fun u : subS ↦ (u.val : ℂ)) h)⟩
     have hF_count : (∑ ρ ∈ S, ((MeromorphicOn.divisor g Set.univ ρ).toNat : ℝ)) =
         ∑' ρ : subS, (MeromorphicOn.divisor g Set.univ ρ.val : ℝ) := by
       rw [tsum_eq_sum (s := S.attach.map emb) (fun x hx ↦ absurd (Finset.mem_map.mpr
-        ⟨⟨(x.1 : ℂ), x.2⟩, Finset.mem_attach _ _, Subtype.ext (Subtype.ext rfl)⟩) hx),
+        ⟨⟨(x.val : ℂ), x.property⟩, Finset.mem_attach _ _, Subtype.ext (Subtype.ext rfl)⟩) hx),
         Finset.sum_map, ← Finset.sum_attach S fun ρ ↦
           ((MeromorphicOn.divisor g Set.univ ρ).toNat : ℝ)]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      change ((MeromorphicOn.divisor g Set.univ x.1).toNat : ℝ) =
-        (MeromorphicOn.divisor g Set.univ x.1 : ℝ)
-      rw [analyticOnNhd_divisor_apply_natCast hg x.1]; norm_cast
+      change ((MeromorphicOn.divisor g Set.univ x.val).toNat : ℝ) =
+        (MeromorphicOn.divisor g Set.univ x.val : ℝ)
+      rw [analyticOnNhd_divisor_apply_natCast hg x.val]; norm_cast
     rw [hF_count]
     exact (AnalyticOnNhd.tsum_divisor_subtype_le_sum_closedBall (fun z _ ↦ hg.analyticAt z)
       subS fun ρ hρ ↦ (hS_sub ρ hρ).2.le).trans
@@ -864,11 +870,13 @@ private noncomputable def reflEquivCompletedZeros (hsd : IsSelfDualOffZero d)
   toFun ρ := ⟨1 - (ρ : ℂ), by
     have h := hfe.divisor_entireCompletion_one_sub hM (ρ : ℂ)
     rw [EqOffZero.entireCompletion_eq ((isSelfDualOffZero_iff d).mp hsd)] at h
-    exact mem_completedZeroSupport_of_mem_divisor (h ▸ mem_divisor_of_mem_completedZeroSupport ρ.2)⟩
+    exact mem_completedZeroSupport_of_mem_divisor
+      (h ▸ mem_divisor_of_mem_completedZeroSupport ρ.property)⟩
   invFun ρ := ⟨1 - (ρ : ℂ), by
     have h := hfe.divisor_entireCompletion_one_sub hM (ρ : ℂ)
     rw [EqOffZero.entireCompletion_eq ((isSelfDualOffZero_iff d).mp hsd)] at h
-    exact mem_completedZeroSupport_of_mem_divisor (h ▸ mem_divisor_of_mem_completedZeroSupport ρ.2)⟩
+    exact mem_completedZeroSupport_of_mem_divisor
+      (h ▸ mem_divisor_of_mem_completedZeroSupport ρ.property)⟩
   left_inv ρ := Subtype.ext (by ring)
   right_inv ρ := Subtype.ext (by ring)
 
@@ -886,10 +894,10 @@ private lemma summable_paired_term (hsd : IsSelfDualOffZero d) (hM : d.HasMeromo
   have hgt : 2 * ‖s‖ + 2 < ‖(ρ : ℂ)‖ := lt_of_not_ge hρ
   have hρpos : 0 < ‖(ρ : ℂ)‖ := by linarith [norm_nonneg s]
   have hsρ : s - (ρ : ℂ) ≠ 0 := fun h0 ↦ hs <| by
-    rw [sub_eq_zero.mp h0]; exact (mem_completedZeroSupport_iff hM ⟨s, hs⟩).mp ρ.2
+    rw [sub_eq_zero.mp h0]; exact (mem_completedZeroSupport_iff hM ⟨s, hs⟩).mp ρ.property
   have hs1ρ : s - (1 - (ρ : ℂ)) ≠ 0 := fun h0 ↦ hs <| by
     rw [sub_eq_zero.mp h0, entireCompletion_one_sub hsd hM hfe,
-      (mem_completedZeroSupport_iff hM ⟨s, hs⟩).mp ρ.2, mul_zero]
+      (mem_completedZeroSupport_iff hM ⟨s, hs⟩).mp ρ.property, mul_zero]
   have hid : (s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹ =
       (2 * s - 1) / ((s - (ρ : ℂ)) * (s - (1 - (ρ : ℂ)))) := by field_simp [hsρ, hs1ρ]; ring
   have hd1 : ‖(ρ : ℂ)‖ / 2 ≤ ‖s - (ρ : ℂ)‖ := by
@@ -920,7 +928,7 @@ private lemma hasDerivAt_paired_sum (hsd : IsSelfDualOffZero d) (hM : d.HasMerom
     intro ρ y hy
     have hρ_out : r ≤ ‖(ρ : ℂ) - z₀‖ := by
       rw [← dist_eq_norm]; by_contra hlt
-      exact hr_sub (not_le.mp hlt) ((mem_completedZeroSupport_iff hM ⟨z₀, hz₀⟩).mp ρ.2)
+      exact hr_sub (not_le.mp hlt) ((mem_completedZeroSupport_iff hM ⟨z₀, hz₀⟩).mp ρ.property)
     have hdist : ‖y - z₀‖ < r' := by simpa [Metric.mem_ball, dist_eq_norm] using hy
     have htri := norm_add_le ((ρ : ℂ) - y) (y - z₀)
     rw [sub_add_sub_cancel, norm_sub_rev (ρ : ℂ) y] at htri; dsimp [r'] at *; linarith
@@ -1090,9 +1098,9 @@ theorem summable_completedZeroMult_mul_re_inv_sub (hp : d.polarOrder = 0)
       ((d.completedZeroMult ρ : ℂ) * ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re) :=
     Complex.reCLM.summable (summable_paired_term hsd hM hfe hord hs_ne)
   refine Summable.of_nonneg_of_le (fun ρ ↦ ?_) (fun ρ ↦ ?_) hre_pair
-  · have hρ := hz (ρ : ℂ) (hent ▸ (mem_completedZeroSupport_iff hM ⟨s, hs_ne⟩).mp ρ.2)
+  · have hρ := hz (ρ : ℂ) (hent ▸ (mem_completedZeroSupport_iff hM ⟨s, hs_ne⟩).mp ρ.property)
     exact mul_nonneg (Nat.cast_nonneg _) (re_inv_pos_of_re_pos (by simp; linarith)).le
-  · have hρ := hz (ρ : ℂ) (hent ▸ (mem_completedZeroSupport_iff hM ⟨s, hs_ne⟩).mp ρ.2)
+  · have hρ := hz (ρ : ℂ) (hent ▸ (mem_completedZeroSupport_iff hM ⟨s, hs_ne⟩).mp ρ.property)
     have hpos2 := re_inv_pos_of_re_pos (z := s - (1 - (ρ : ℂ))) (by simp; linarith)
     have hre_eq : ((d.completedZeroMult ρ : ℂ) * ((s - (ρ : ℂ))⁻¹ + (s - (1 - (ρ : ℂ)))⁻¹)).re =
         (d.completedZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re +

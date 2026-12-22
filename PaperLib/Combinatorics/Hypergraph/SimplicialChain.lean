@@ -23,6 +23,11 @@ subdivision:
 
 Legacy `ZMod`-namespaced specializations (`ZMod.SimpChain`, `ZMod.ChainA`, `ZMod.ChainB`,
 `ZMod.sdA`, etc.) are preserved for downstream compatibility.
+
+## References
+
+* Saeed Shaebani, *Concerning Two Conjectures of Frick and Jafari*, arXiv:2206.00836 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,13 +51,13 @@ abbrev SimpChain (R : Type*) [Zero R] {W : Type*}
 @[expose] def simpFace {W : Type*} {P : ∀ k : ℕ, (Fin (k + 1) → W) → Prop}
     (hP : ∀ {k : ℕ} (r : Fin (k + 2)) {u : Fin (k + 2) → W}, P (k + 1) u → P k (u ∘ r.succAbove))
     {k : ℕ} (r : Fin (k + 2)) (u : SimpTuple P (k + 1)) : SimpTuple P k :=
-  ⟨u.1 ∘ r.succAbove, hP r u.2⟩
+  ⟨u.val ∘ r.succAbove, hP r u.property⟩
 
 @[simp, grind =]
 lemma coe_simpFace {W : Type*} {P : ∀ k : ℕ, (Fin (k + 1) → W) → Prop}
     (hP : ∀ {k : ℕ} (r : Fin (k + 2)) {u : Fin (k + 2) → W}, P (k + 1) u → P k (u ∘ r.succAbove))
     {k : ℕ} (r : Fin (k + 2)) (u : SimpTuple P (k + 1)) :
-    (simpFace hP r u).1 = u.1 ∘ r.succAbove :=
+    (simpFace hP r u).val = u.val ∘ r.succAbove :=
   rfl
 
 /-- Simplicial boundary linear map `∂_k : SimpChain R P (k + 1) →ₗ[R] SimpChain R P k`. -/
@@ -108,10 +113,10 @@ lemma simpBdry_comp_simpBdry (R : Type*) [Ring R] {W : Type*}
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun q : Fin (k + 3) × Fin (k + 2) ↦
     q.1 ≤ q.2.castSucc)]
   let φ : Fin (k + 3) × Fin (k + 2) → Fin (k + 3) × Fin (k + 2) := fun q ↦
-    if h : q.1 ≤ q.2.castSucc then (q.2.succ, ⟨q.1.1, Nat.lt_of_le_of_lt h q.2.2⟩)
-    else (q.2.castSucc, ⟨q.1.1 - 1, by omega⟩)
+    if h : q.1 ≤ q.2.castSucc then (q.2.succ, ⟨q.1.val, Nat.lt_of_le_of_lt h q.2.isLt⟩)
+    else (q.2.castSucc, ⟨q.1.val - 1, by omega⟩)
   have hφ_pos : ∀ {q : Fin (k + 3) × Fin (k + 2)} (hq : q.1 ≤ q.2.castSucc),
-      φ q = (q.2.succ, ⟨q.1.1, Nat.lt_of_le_of_lt hq q.2.2⟩) := fun hq ↦ by
+      φ q = (q.2.succ, ⟨q.1.val, Nat.lt_of_le_of_lt hq q.2.isLt⟩) := fun hq ↦ by
     dsimp only [φ]; exact dite_eq_left hq
   have hbij : ∑ q ∈ Finset.univ.filter (fun q : Fin (k + 3) × Fin (k + 2) ↦
         ¬ q.1 ≤ q.2.castSucc), term q =
@@ -131,12 +136,12 @@ lemma simpBdry_comp_simpBdry (R : Type*) [Ring R] {W : Type*}
       exact Prod.ext (Fin.ext heq.2) heq.1
     · intro q hq
       have hgt : ¬ q.1 ≤ q.2.castSucc := (Finset.mem_filter.mp hq).2
-      have hlt : q.2.1 < q.1.1 := by simpa [Fin.le_iff_val_le_val] using hgt
+      have hlt : q.2.val < q.1.val := by simpa [Fin.le_iff_val_le_val] using hgt
       have hq1 := q.1.isLt; have hq2 := q.2.isLt
-      have hlt2 : q.1.1 - 1 < k + 2 := by omega
-      have hle' : q.2.castSucc ≤ (⟨q.1.1 - 1, hlt2⟩ : Fin (k + 2)).castSucc := by
+      have hlt2 : q.1.val - 1 < k + 2 := by omega
+      have hle' : q.2.castSucc ≤ (⟨q.1.val - 1, hlt2⟩ : Fin (k + 2)).castSucc := by
         simp only [Fin.le_iff_val_le_val, Fin.val_castSucc]; omega
-      refine ⟨(q.2.castSucc, ⟨q.1.1 - 1, hlt2⟩), ?_, ?_⟩
+      refine ⟨(q.2.castSucc, ⟨q.1.val - 1, hlt2⟩), ?_, ?_⟩
       · simpa only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] using hle'
       · rw [hφ_pos hle']; exact Prod.ext (Fin.ext (by simp; omega)) (Fin.ext rfl)
   rw [hbij, ← Finset.sum_add_distrib]
@@ -156,7 +161,7 @@ noncomputable def simpMap (R : Type*) [Ring R] {W₁ W₂ : Type*}
     {P₂ : ∀ k : ℕ, (Fin (k + 1) → W₂) → Prop}
     (f : W₁ → W₂) (hf : ∀ {k : ℕ} {u : Fin (k + 1) → W₁}, P₁ k u → P₂ k (f ∘ u))
     (k : ℕ) : SimpChain R P₁ k →ₗ[R] SimpChain R P₂ k :=
-  Finsupp.linearCombination R fun u ↦ Finsupp.single ⟨f ∘ u.1, hf u.2⟩ (1 : R)
+  Finsupp.linearCombination R fun u ↦ Finsupp.single ⟨f ∘ u.val, hf u.property⟩ (1 : R)
 
 /-- Action of `simpMap` on a single basis simplex. -/
 lemma simpMap_single {R : Type*} [Ring R] {W₁ W₂ : Type*}
@@ -164,7 +169,7 @@ lemma simpMap_single {R : Type*} [Ring R] {W₁ W₂ : Type*}
     {P₂ : ∀ k : ℕ, (Fin (k + 1) → W₂) → Prop}
     (f : W₁ → W₂) (hf : ∀ {k : ℕ} {u : Fin (k + 1) → W₁}, P₁ k u → P₂ k (f ∘ u))
     {k : ℕ} (u : SimpTuple P₁ k) (c : R) :
-    simpMap R f hf k (Finsupp.single u c) = Finsupp.single ⟨f ∘ u.1, hf u.2⟩ c := by
+    simpMap R f hf k (Finsupp.single u c) = Finsupp.single ⟨f ∘ u.val, hf u.property⟩ c := by
   simp [simpMap]
 
 /-- `simpMap` preserves augmentation: `ε₂ ∘ f_* = ε₁`. -/
@@ -214,13 +219,13 @@ abbrev SimpChain (p : ℕ) {W : Type}
 @[expose] def simpFace {W : Type} {P : ∀ k : ℕ, (Fin (k + 1) → W) → Prop}
     (hP : ∀ {k : ℕ} (r : Fin (k + 2)) {u : Fin (k + 2) → W}, P (k + 1) u → P k (u ∘ r.succAbove))
     {k : ℕ} (r : Fin (k + 2)) (u : SimpTuple P (k + 1)) : SimpTuple P k :=
-  ⟨u.1 ∘ r.succAbove, hP r u.2⟩
+  ⟨u.val ∘ r.succAbove, hP r u.property⟩
 
 @[simp, grind =]
 lemma coe_simpFace {W : Type} {P : ∀ k : ℕ, (Fin (k + 1) → W) → Prop}
     (hP : ∀ {k : ℕ} (r : Fin (k + 2)) {u : Fin (k + 2) → W}, P (k + 1) u → P k (u ∘ r.succAbove))
     {k : ℕ} (r : Fin (k + 2)) (u : SimpTuple P (k + 1)) :
-    (simpFace hP r u).1 = u.1 ∘ r.succAbove :=
+    (simpFace hP r u).val = u.val ∘ r.succAbove :=
   rfl
 
 /-- Simplicial boundary linear map `∂_k : SimpChain p P (k + 1) →ₗ[ZMod p] SimpChain p P k`. -/
@@ -276,7 +281,7 @@ lemma simpMap_single {p : ℕ} {W₁ W₂ : Type}
     {P₂ : ∀ k : ℕ, (Fin (k + 1) → W₂) → Prop}
     (f : W₁ → W₂) (hf : ∀ {k : ℕ} {u : Fin (k + 1) → W₁}, P₁ k u → P₂ k (f ∘ u))
     {k : ℕ} (u : SimpTuple P₁ k) (c : ZMod p) :
-    simpMap p f hf k (Finsupp.single u c) = Finsupp.single ⟨f ∘ u.1, hf u.2⟩ c :=
+    simpMap p f hf k (Finsupp.single u c) = Finsupp.single ⟨f ∘ u.val, hf u.property⟩ c :=
   PaperLib.Combinatorics.Hypergraph.SimplicialChain.simpMap_single f hf u c
 
 /-- `ZMod.simpMap` commutes with `ZMod.simpBdry`. -/
@@ -322,15 +327,15 @@ abbrev JoinPoset (p n : ℕ) : Type :=
 /-- `ZMod p`-shift action on `ZMod.JoinPoset p n`. -/
 @[expose] def shiftJoinPoset {p n : ℕ} (g : ZMod p) (S : JoinPoset p n) : JoinPoset p n := by
   classical
-  refine ⟨S.1.image (shiftJoinVert g), S.2.1.image _, fun x hx y hy hxy ↦ ?_⟩
+  refine ⟨S.val.image (shiftJoinVert g), S.property.1.image _, fun x hx y hy hxy ↦ ?_⟩
   rcases Finset.mem_image.mp hx with ⟨x₀, hx₀, rfl⟩
   rcases Finset.mem_image.mp hy with ⟨y₀, hy₀, rfl⟩
   simp only [shiftJoinVert] at hxy ⊢
-  rw [S.2.2 x₀ hx₀ y₀ hy₀ hxy]
+  rw [S.property.2 x₀ hx₀ y₀ hy₀ hxy]
 
 @[simp, grind =]
 lemma mem_shiftJoinPoset_iff {p n : ℕ} (g : ZMod p) (S : JoinPoset p n) (i : Fin n) (b : ZMod p) :
-    (i, b) ∈ (shiftJoinPoset g S).1 ↔ (i, b - g) ∈ S.1 := by
+    (i, b) ∈ (shiftJoinPoset g S).val ↔ (i, b - g) ∈ S.val := by
   classical
   simp only [shiftJoinPoset, Finset.mem_image]
   constructor
@@ -390,7 +395,7 @@ noncomputable def shiftA {p n : ℕ} (g : ZMod p) (k : ℕ) :
 /-- Action of `ZMod.shiftA` on a single basis simplex. -/
 lemma shiftA_single {p n k : ℕ} (g : ZMod p) (u : StrictJoinSimplex p n k) (c : ZMod p) :
     shiftA g k (Finsupp.single u c) =
-      Finsupp.single ⟨shiftJoinVert g ∘ u.1, strictJoinPred_shift g u.2⟩ c :=
+      Finsupp.single ⟨shiftJoinVert g ∘ u.val, strictJoinPred_shift g u.property⟩ c :=
   simpMap_single (shiftJoinVert g) (strictJoinPred_shift g) u c
 
 /-- `ZMod.augA` is invariant under `ZMod.shiftA`. -/
@@ -454,7 +459,8 @@ private noncomputable def inclA (p m k : ℕ) : ChainA p m k →ₗ[ZMod p] Chai
   simpMap p inclVJ strictJoinPred_incl k
 
 private lemma inclA_single {p m k : ℕ} (w : StrictJoinSimplex p m k) (c : ZMod p) :
-    inclA p m k (Finsupp.single w c) = Finsupp.single ⟨inclVJ ∘ w.1, strictJoinPred_incl w.2⟩ c :=
+    inclA p m k (Finsupp.single w c) =
+      Finsupp.single ⟨inclVJ ∘ w.val, strictJoinPred_incl w.property⟩ c :=
   simpMap_single inclVJ strictJoinPred_incl w c
 
 private lemma bdryA_inclA {p m k : ℕ} (x : ChainA p m (k + 1)) :
@@ -467,14 +473,14 @@ private def lastVert (p m : ℕ) (a : ZMod p) : StrictJoinSimplex p (m + 1) 0 :=
 
 private def coneJoinSimplex {p m k : ℕ} (a : ZMod p) (w : StrictJoinSimplex p m k) :
     StrictJoinSimplex p (m + 1) (k + 1) := by
-  refine ⟨Fin.snoc (inclVJ ∘ w.1) (Fin.last m, a), fun r s hrs ↦ ?_⟩
+  refine ⟨Fin.snoc (inclVJ ∘ w.val) (Fin.last m, a), fun r s hrs ↦ ?_⟩
   induction s using Fin.lastCases with
   | last =>
     rcases Fin.exists_castSucc_eq.mpr hrs.ne with ⟨r₀, rfl⟩
     simp [Fin.snoc_castSucc, Fin.snoc_last, inclVJ, Fin.castSucc_lt_last]
   | cast s₀ =>
     rcases Fin.exists_castSucc_eq.mpr (lt_trans hrs (Fin.castSucc_lt_last s₀)).ne with ⟨r₀, rfl⟩
-    simpa [Fin.snoc_castSucc, inclVJ] using w.2 (Fin.castSucc_lt_castSucc_iff.mp hrs)
+    simpa [Fin.snoc_castSucc, inclVJ] using w.property (Fin.castSucc_lt_castSucc_iff.mp hrs)
 
 private noncomputable def coneJoinLin (p m k : ℕ) (a : ZMod p) :
     ChainA p m k →ₗ[ZMod p] ChainA p (m + 1) (k + 1) :=
@@ -524,7 +530,7 @@ private lemma coneJoinSimplex_face_castSucc {p m e : ℕ} (a : ZMod p)
 private lemma coneJoinSimplex_face_last {p m e : ℕ} (a : ZMod p)
     (w : StrictJoinSimplex p m (e + 1)) :
     simpFace strictJoinPred_face (Fin.last (e + 2)) (coneJoinSimplex a w) =
-      ⟨inclVJ ∘ w.1, strictJoinPred_incl w.2⟩ :=
+      ⟨inclVJ ∘ w.val, strictJoinPred_incl w.property⟩ :=
   Subtype.ext (funext fun _ ↦ by simp [simpFace, coneJoinSimplex])
 
 private lemma bdryA_coneJoinLin_succ {p m e : ℕ} (a : ZMod p) (x : ChainA p m (e + 1)) :
@@ -549,21 +555,22 @@ private noncomputable def projIncl (p m k : ℕ) :
     ChainA p (m + 1) k →ₗ[ZMod p] ChainA p m k := by
   classical
   refine Finsupp.linearCombination (ZMod p) fun u ↦
-    if h : (u.1 (Fin.last k)).1 < Fin.last m then
-      Finsupp.single ⟨fun r ↦ (⟨(u.1 r).1.1,
-        Nat.lt_of_le_of_lt (u.2.monotone (Fin.le_last r)) h⟩, (u.1 r).2),
-        fun _ _ hrs ↦ u.2 hrs⟩ 1
+    if h : (u.val (Fin.last k)).1 < Fin.last m then
+      Finsupp.single ⟨fun r ↦ (⟨(u.val r).1.val,
+        Nat.lt_of_le_of_lt (u.property.monotone (Fin.le_last r)) h⟩, (u.val r).2),
+        fun _ _ hrs ↦ u.property hrs⟩ 1
     else 0
 
 private noncomputable def projCone (p m k : ℕ) (a : ZMod p) :
     ChainA p (m + 1) (k + 1) →ₗ[ZMod p] ChainA p m k := by
   classical
   refine Finsupp.linearCombination (ZMod p) fun u ↦
-    if h : u.1 (Fin.last (k + 1)) = (Fin.last m, a) then
-      Finsupp.single ⟨fun r ↦ (⟨(u.1 r.castSucc).1.1, by
-        have hlt : (u.1 r.castSucc).1 < (u.1 (Fin.last (k + 1))).1 := u.2 (Fin.castSucc_lt_last r)
+    if h : u.val (Fin.last (k + 1)) = (Fin.last m, a) then
+      Finsupp.single ⟨fun r ↦ (⟨(u.val r.castSucc).1.val, by
+        have hlt : (u.val r.castSucc).1 < (u.val (Fin.last (k + 1))).1 :=
+          u.property (Fin.castSucc_lt_last r)
         rw [h] at hlt; exact hlt⟩,
-        (u.1 r.castSucc).2), fun _ _ hrs ↦ u.2 (Fin.castSucc_lt_castSucc_iff.mpr hrs)⟩ 1
+        (u.val r.castSucc).2), fun _ _ hrs ↦ u.property (Fin.castSucc_lt_castSucc_iff.mpr hrs)⟩ 1
     else 0
 
 private lemma projIncl_inclA {p m k : ℕ} (x : ChainA p m k) :
@@ -572,7 +579,7 @@ private lemma projIncl_inclA {p m k : ℕ} (x : ChainA p m k) :
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
   | single w c =>
-    have hlt : ((inclVJ (p := p) ∘ w.1) (Fin.last k)).1 < Fin.last m := Fin.castSucc_lt_last _
+    have hlt : ((inclVJ (p := p) ∘ w.val) (Fin.last k)).1 < Fin.last m := Fin.castSucc_lt_last _
     rw [inclA_single]
     simp only [projIncl, Finsupp.linearCombination_single, hlt, ↓reduceDIte,
       Finsupp.smul_single', mul_one]; congr 1
@@ -583,8 +590,8 @@ private lemma projCone_inclA {p m k : ℕ} (a : ZMod p) (x : ChainA p m (k + 1))
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
   | single w c =>
-    have hne : inclVJ (p := p) (w.1 (Fin.last (k + 1))) ≠ (Fin.last m, a) := fun heq ↦
-      (Fin.castSucc_lt_last (w.1 (Fin.last (k + 1))).1).ne (congrArg Prod.fst heq)
+    have hne : inclVJ (p := p) (w.val (Fin.last (k + 1))) ≠ (Fin.last m, a) := fun heq ↦
+      (Fin.castSucc_lt_last (w.val (Fin.last (k + 1))).1).ne (congrArg Prod.fst heq)
     rw [inclA_single]; simp [projCone, hne]
 
 private lemma projCone_coneJoinLin {p m k : ℕ} [DecidableEq (ZMod p)] (a b : ZMod p)
@@ -596,7 +603,7 @@ private lemma projCone_coneJoinLin {p m k : ℕ} [DecidableEq (ZMod p)] (a b : Z
     | zero => simp
     | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
     | single w c =>
-      have heq : (coneJoinSimplex b w).1 (Fin.last (k + 1)) = (Fin.last m, b) := by
+      have heq : (coneJoinSimplex b w).val (Fin.last (k + 1)) = (Fin.last m, b) := by
         simp [coneJoinSimplex]
       rw [coneJoinLin_single]
       simp only [projCone, Finsupp.linearCombination_single, heq, ↓reduceDIte,
@@ -607,7 +614,7 @@ private lemma projCone_coneJoinLin {p m k : ℕ} [DecidableEq (ZMod p)] (a b : Z
     | zero => simp
     | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
     | single w c =>
-      have hne : (coneJoinSimplex b w).1 (Fin.last (k + 1)) ≠ (Fin.last m, a) := by
+      have hne : (coneJoinSimplex b w).val (Fin.last (k + 1)) ≠ (Fin.last m, a) := by
         simp [coneJoinSimplex, hba]
       rw [coneJoinLin_single]; simp [projCone, hne]
 
@@ -622,17 +629,17 @@ private lemma decomp_chainA_succ {p m k : ℕ} [NeZero p]
     conv_lhs => rw [ih₁, ih₂]
     simp only [map_add, Finset.sum_add_distrib]; abel_nf
   | single u c =>
-    rcases (Fin.le_last (u.1 (Fin.last (k + 1))).1).lt_or_eq with hlt | heq
+    rcases (Fin.le_last (u.val (Fin.last (k + 1))).1).lt_or_eq with hlt | heq
     · have hcone : ∀ a : ZMod p, projCone p m k a (Finsupp.single u c) = 0 := fun a ↦ by
-        have hne : u.1 (Fin.last (k + 1)) ≠ (Fin.last m, a) := fun h ↦
+        have hne : u.val (Fin.last (k + 1)) ≠ (Fin.last m, a) := fun h ↦
           hlt.ne (congrArg Prod.fst h)
         simp [projCone, hne]
       simp only [hcone, map_zero, Finset.sum_const_zero, add_zero, projIncl,
         Finsupp.linearCombination_single, hlt, ↓reduceDIte, Finsupp.smul_single', inclA_single,
         mul_one]; congr 1
-    · set a₀ : ZMod p := (u.1 (Fin.last (k + 1))).2
-      have hlast : u.1 (Fin.last (k + 1)) = (Fin.last m, a₀) := Prod.ext heq rfl
-      have hnlt : ¬ (u.1 (Fin.last (k + 1))).1 < Fin.last m := heq.not_lt
+    · set a₀ : ZMod p := (u.val (Fin.last (k + 1))).2
+      have hlast : u.val (Fin.last (k + 1)) = (Fin.last m, a₀) := Prod.ext heq rfl
+      have hnlt : ¬ (u.val (Fin.last (k + 1))).1 < Fin.last m := heq.not_lt
       simp only [projIncl, Finsupp.linearCombination_single, hnlt, ↓reduceDIte, smul_zero,
         map_zero, zero_add]
       rw [Fintype.sum_eq_single a₀]
@@ -643,19 +650,20 @@ private lemma decomp_chainA_succ {p m k : ℕ} [NeZero p]
         | last => simp [coneJoinSimplex, hlast]
         | cast r₀ => simp [coneJoinSimplex, inclVJ]
       · intro a ha
-        have hne : u.1 (Fin.last (k + 1)) ≠ (Fin.last m, a) := by
+        have hne : u.val (Fin.last (k + 1)) ≠ (Fin.last m, a) := by
           rw [hlast]; exact fun h ↦ ha (Prod.mk.inj h).2.symm
         simp [projCone, hne]
 
 private lemma lapply_lastVert_inclA {p m : ℕ} (a : ZMod p) (x : ChainA p m 0) :
-    Finsupp.lapply (R := ZMod p) (lastVert p m a) (inclA p m 0 x) = 0 := by
+    FunLike.evalLinearMap (ZMod p) (ChainA p (m + 1) 0) (lastVert p m a) (inclA p m 0 x) = 0 := by
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
   | single w c =>
-    have hne : (⟨inclVJ (p := p) ∘ w.1, strictJoinPred_incl w.2⟩ :
+    have hne : (⟨inclVJ (p := p) ∘ w.val, strictJoinPred_incl w.property⟩ :
         StrictJoinSimplex p (m + 1) 0) ≠ lastVert p m a := fun h ↦
-      (Fin.castSucc_lt_last (w.1 0).1).ne (congrArg Prod.fst (congrFun (congrArg Subtype.val h) 0))
+      (Fin.castSucc_lt_last (w.val 0).1).ne (congrArg Prod.fst (congrFun
+        (congrArg Subtype.val h) 0))
     rw [inclA_single]; simp [Finsupp.single_eq_of_ne hne.symm]
 
 /-- Reduced `0`-dimensional acyclicity of `(ZMod p)^{*n}` for `n ≥ 2`. -/
@@ -676,17 +684,17 @@ lemma acyclicA_zero {p n : ℕ} (hn : 2 ≤ n) (x : ChainA p n 0) (hx : augA p n
       | single u c => simp [F, hz u, smul_sub, augA_single]
     rw [hbdry x, hx, zero_smul, sub_zero]
   intro u
-  rcases (Fin.le_last (u.1 0).1).lt_or_eq with hlt | heq
-  · let w : StrictJoinSimplex p m 0 := mkStrictJoinZero (⟨(u.1 0).1.1, hlt⟩, (u.1 0).2)
+  rcases (Fin.le_last (u.val 0).1).lt_or_eq with hlt | heq
+  · let w : StrictJoinSimplex p m 0 := mkStrictJoinZero (⟨(u.val 0).1.val, hlt⟩, (u.val 0).2)
     have hu_eq : Finsupp.single u (1 : ZMod p) = inclA p m 0 (Finsupp.single w 1) := by
       rw [inclA_single]; congr 1; refine Subtype.ext (funext fun r ↦ ?_); fin_cases r
       simp [w, mkStrictJoinZero, inclVJ]
     refine ⟨coneJoinLin p m 0 0 (Finsupp.single v₀ 1 - Finsupp.single w 1), ?_⟩
     rw [bdryA_coneJoinLin_zero, map_sub, map_sub, augA_single, augA_single,
       sub_self, zero_smul, zero_sub, neg_sub, hu_eq]
-  · have hu_eq : u = lastVert p m (u.1 0).2 := Subtype.ext (funext fun r ↦ by
+  · have hu_eq : u = lastVert p m (u.val 0).2 := Subtype.ext (funext fun r ↦ by
       fin_cases r; exact Prod.ext heq rfl)
-    refine ⟨coneJoinLin p m 0 (u.1 0).2 (Finsupp.single v₀ 1), ?_⟩
+    refine ⟨coneJoinLin p m 0 (u.val 0).2 (Finsupp.single v₀ 1), ?_⟩
     rw [bdryA_coneJoinLin_zero, augA_single, one_smul, ← hu_eq]
 
 /-- Higher-dimensional acyclicity of `(ZMod p)^{*n}` in dimension `e + 1` whenever `e + 3 ≤ n`. -/
@@ -700,7 +708,9 @@ lemma acyclicA_succ {p : ℕ} [NeZero p] (e : ℕ) :
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     have hdec := decomp_chainA_succ (k := 0) x
     have haug : ∀ a : ZMod p, augA p m (projCone p m 0 a x) = 0 := fun a₀ ↦ by
-      have h0 : Finsupp.lapply (R := ZMod p) (lastVert p m a₀) (bdryA p (m + 1) 0 x) = 0 := by
+      have h0 :
+          FunLike.evalLinearMap (ZMod p) (ChainA p (m + 1) 0) (lastVert p m a₀)
+            (bdryA p (m + 1) 0 x) = 0 := by
         rw [hx, map_zero]
       rw [hdec, map_add, map_sum, bdryA_inclA, map_add, lapply_lastVert_inclA, zero_add,
         map_sum, Fintype.sum_eq_single a₀] at h0
@@ -773,7 +783,7 @@ section Subdivision
 
 /-- Weakly increasing chains of faces in `ZMod.JoinPoset p n`. -/
 @[expose] def JoinChainPred (p n k : ℕ) (u : Fin (k + 1) → JoinPoset p n) : Prop :=
-  ∀ r s : Fin (k + 1), r ≤ s → (u r).1 ⊆ (u s).1
+  ∀ r s : Fin (k + 1), r ≤ s → (u r).val ⊆ (u s).val
 
 /-- Face preservation for `ZMod.JoinChainPred`. -/
 lemma joinChainPred_face {p n k : ℕ} (r : Fin (k + 2))
@@ -822,49 +832,50 @@ noncomputable def shiftB {p n : ℕ} (g : ZMod p) (k : ℕ) :
 /-- Action of `ZMod.shiftB` on a single basis simplex. -/
 lemma shiftB_single {p n k : ℕ} (g : ZMod p) (u : JoinChainSimplex p n k) (c : ZMod p) :
     shiftB g k (Finsupp.single u c) =
-      Finsupp.single ⟨shiftJoinPoset g ∘ u.1, joinChainPred_shift g u.2⟩ c :=
+      Finsupp.single ⟨shiftJoinPoset g ∘ u.val, joinChainPred_shift g u.property⟩ c :=
   simpMap_single (shiftJoinPoset g) (joinChainPred_shift g) u c
 
 private def suppStrictJoin {p n k : ℕ} (u : StrictJoinSimplex p n k) : JoinPoset p n := by
   classical
-  refine ⟨Finset.univ.image u.1,
-    ⟨u.1 0, Finset.mem_image_of_mem _ (Finset.mem_univ 0)⟩, fun x hx y hy hxy ↦ ?_⟩
+  refine ⟨Finset.univ.image u.val,
+    ⟨u.val 0, Finset.mem_image_of_mem _ (Finset.mem_univ 0)⟩, fun x hx y hy hxy ↦ ?_⟩
   rcases Finset.mem_image.mp hx with ⟨a, _, rfl⟩
   rcases Finset.mem_image.mp hy with ⟨b, _, rfl⟩
-  rw [u.2.injective hxy]
+  rw [u.property.injective hxy]
 
 private lemma suppStrictJoin_shift {p n k : ℕ} (g : ZMod p) (u : StrictJoinSimplex p n k) :
-    suppStrictJoin ⟨shiftJoinVert g ∘ u.1, strictJoinPred_shift g u.2⟩ =
+    suppStrictJoin ⟨shiftJoinVert g ∘ u.val, strictJoinPred_shift g u.property⟩ =
       shiftJoinPoset g (suppStrictJoin u) := by
   refine Subtype.ext ?_; ext x; simp [suppStrictJoin, shiftJoinPoset, Finset.image_image]
 
 private lemma snocJoinChainPred {p n k : ℕ} {S : JoinPoset p n} {v : JoinChainSimplex p n k}
-    (h : (v.1 (Fin.last k)).1 ⊆ S.1) : JoinChainPred p n (k + 1) (Fin.snoc v.1 S) := by
+    (h : (v.val (Fin.last k)).val ⊆ S.val) : JoinChainPred p n (k + 1) (Fin.snoc v.val S) := by
   intro r s hrs; induction s using Fin.lastCases with
   | last =>
     rw [Fin.snoc_last]; induction r using Fin.lastCases with
     | last => rw [Fin.snoc_last]
-    | cast r₀ => rw [Fin.snoc_castSucc]; exact (v.2 r₀ (Fin.last k) (Fin.le_last r₀)).trans h
+    | cast r₀ => rw [Fin.snoc_castSucc]; exact (v.property r₀ (Fin.last k) (Fin.le_last r₀)).trans h
   | cast s₀ =>
     rcases Fin.exists_castSucc_eq.mpr (lt_of_le_of_lt hrs (Fin.castSucc_lt_last s₀)).ne with
       ⟨r₀, rfl⟩
-    rw [Fin.snoc_castSucc, Fin.snoc_castSucc]; exact v.2 r₀ s₀ (Fin.castSucc_le_castSucc_iff.mp hrs)
+    rw [Fin.snoc_castSucc,
+      Fin.snoc_castSucc]; exact v.property r₀ s₀ (Fin.castSucc_le_castSucc_iff.mp hrs)
 
 private noncomputable def coneB {p n k : ℕ} (S : JoinPoset p n) :
     ChainB p n k →ₗ[ZMod p] ChainB p n (k + 1) := by
   classical
   exact Finsupp.linearCombination (ZMod p) fun v ↦
-    if h : (v.1 (Fin.last k)).1 ⊆ S.1 then
-      Finsupp.single ⟨Fin.snoc v.1 S, snocJoinChainPred h⟩ 1
+    if h : (v.val (Fin.last k)).val ⊆ S.val then
+      Finsupp.single ⟨Fin.snoc v.val S, snocJoinChainPred h⟩ 1
     else 0
 
 private lemma coneB_single_of_le {p n k : ℕ} (S : JoinPoset p n) (v : JoinChainSimplex p n k)
-    (h : (v.1 (Fin.last k)).1 ⊆ S.1) (c : ZMod p) :
-    coneB S (Finsupp.single v c) = Finsupp.single ⟨Fin.snoc v.1 S, snocJoinChainPred h⟩ c := by
+    (h : (v.val (Fin.last k)).val ⊆ S.val) (c : ZMod p) :
+    coneB S (Finsupp.single v c) = Finsupp.single ⟨Fin.snoc v.val S, snocJoinChainPred h⟩ c := by
   simp only [coneB, Finsupp.linearCombination_single, h, ↓reduceDIte, Finsupp.smul_single', mul_one]
 
 private def allSubB {p n k : ℕ} (S : JoinPoset p n) (x : ChainB p n k) : Prop :=
-  ∀ v ∈ x.support, (v.1 (Fin.last k)).1 ⊆ S.1
+  ∀ v ∈ x.support, (v.val (Fin.last k)).val ⊆ S.val
 
 private lemma allSubB_zero {p n k : ℕ} (S : JoinPoset p n) : allSubB S (0 : ChainB p n k) :=
   fun _ hv ↦ absurd hv (by simp)
@@ -876,7 +887,7 @@ private lemma allSubB_add {p n k : ℕ} (S : JoinPoset p n) {x y : ChainB p n k}
 private lemma allSubB_smul {p n k : ℕ} (S : JoinPoset p n) (c : ZMod p) {x : ChainB p n k}
     (hx : allSubB S x) : allSubB S (c • x) := fun v hv ↦ hx v (Finsupp.support_smul hv)
 
-private lemma allSubB_mono {p n k : ℕ} {S₁ S₂ : JoinPoset p n} (hsub : S₁.1 ⊆ S₂.1)
+private lemma allSubB_mono {p n k : ℕ} {S₁ S₂ : JoinPoset p n} (hsub : S₁.val ⊆ S₂.val)
     {x : ChainB p n k} (hx : allSubB S₁ x) : allSubB S₂ x := fun v hv ↦ (hx v hv).trans hsub
 
 private lemma allSubB_sum {p n k ι : ℕ} (S : JoinPoset p n) {s : Finset (Fin ι)}
@@ -900,7 +911,7 @@ private lemma allSubB_coneB {p n k : ℕ} (S : JoinPoset p n) {x : ChainB p n k}
   have hex : ∃ w ∈ x.support, v ∈ (x w • coneB S (Finsupp.single w 1)).support := by
     by_contra hnone; push Not at hnone
     exact Finsupp.mem_support_iff.mp hv (by
-      rw [Finset.sum_apply']
+      rw [sum_apply]
       exact Finset.sum_eq_zero fun w hw ↦ Finsupp.notMem_support_iff.mp (hnone w hw))
   rcases hex with ⟨w, hw, hvw⟩
   rw [coneB_single_of_le S w (hx w hw)] at hvw
@@ -913,23 +924,23 @@ private lemma shiftB_coneB {p n k : ℕ} (g : ZMod p) (S : JoinPoset p n) (x : C
   | zero => simp
   | add x₁ x₂ hx₁ hx₂ => simp [map_add, hx₁, hx₂]
   | single v c =>
-    by_cases h : (v.1 (Fin.last k)).1 ⊆ S.1
-    · have h' : ((shiftJoinPoset g (v.1 (Fin.last k))).1) ⊆ (shiftJoinPoset g S).1 :=
+    by_cases h : (v.val (Fin.last k)).val ⊆ S.val
+    · have h' : ((shiftJoinPoset g (v.val (Fin.last k))).val) ⊆ (shiftJoinPoset g S).val :=
         Finset.image_subset_image h
       rw [coneB_single_of_le S v h]; simp only [shiftB, simpMap_single]
       rw [coneB_single_of_le (shiftJoinPoset g S) _ h']
       congr 1; refine Subtype.ext (funext fun r ↦ ?_); induction r using Fin.lastCases <;> simp
-    · have h' : ¬ ((shiftJoinPoset g (v.1 (Fin.last k))).1) ⊆ (shiftJoinPoset g S).1 := by
+    · have h' : ¬ ((shiftJoinPoset g (v.val (Fin.last k))).val) ⊆ (shiftJoinPoset g S).val := by
         intro himg; apply h; intro x hx
         rcases Finset.mem_image.mp (himg (Finset.mem_image_of_mem _ hx)) with ⟨y, hy, hyx⟩
         simp only [shiftJoinVert, Prod.mk.injEq] at hyx
         exact (Prod.ext hyx.1.symm (add_left_cancel hyx.2.symm)) ▸ hy
       have hc1 : coneB S (Finsupp.single v c) = 0 := by
         rw [coneB, Finsupp.linearCombination_single, dite_eq_right h, smul_zero]
-      have h'' : ¬ ((⟨shiftJoinPoset g ∘ v.1, joinChainPred_shift g v.2⟩ :
-          JoinChainSimplex p n k).1 (Fin.last k)).1 ⊆ (shiftJoinPoset g S).1 := h'
-      have hc2 : coneB (shiftJoinPoset g S) (Finsupp.single ⟨shiftJoinPoset g ∘ v.1,
-          joinChainPred_shift g v.2⟩ c) = 0 := by
+      have h'' : ¬ ((⟨shiftJoinPoset g ∘ v.val, joinChainPred_shift g v.property⟩ :
+          JoinChainSimplex p n k).val (Fin.last k)).val ⊆ (shiftJoinPoset g S).val := h'
+      have hc2 : coneB (shiftJoinPoset g S) (Finsupp.single ⟨shiftJoinPoset g ∘ v.val,
+          joinChainPred_shift g v.property⟩ c) = 0 := by
         rw [coneB, Finsupp.linearCombination_single, dite_eq_right h'', smul_zero]
       rw [hc1, map_zero, shiftB, simpMap_single, hc2]
 
@@ -962,14 +973,14 @@ private lemma bdryB_coneB_succ {p n e : ℕ} (S : JoinPoset p n) {x : ChainB p n
         coneB S (bdryB p n e (Finsupp.single v (x v))) +
           (-1 : ZMod p) ^ (e + 2) • Finsupp.single v (x v) := by
     intro v hv
-    have hsub : (v.1 (Fin.last (e + 1))).1 ⊆ S.1 := hx v hv
+    have hsub : (v.val (Fin.last (e + 1))).val ⊆ S.val := hx v hv
     rw [coneB_single_of_le S v hsub, bdryB_single, bdryB_single, map_smul, map_sum,
       Fin.sum_univ_castSucc, smul_add]
     congr 1
     · rw [Finset.smul_sum, Finset.smul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj : ((simpFace joinChainPred_face j v).1 (Fin.last e)).1 ⊆ S.1 :=
-        (v.2 (j.succAbove (Fin.last e)) (Fin.last (e + 1)) (Fin.le_last _)).trans hsub
+      have hj : ((simpFace joinChainPred_face j v).val (Fin.last e)).val ⊆ S.val :=
+        (v.property (j.succAbove (Fin.last e)) (Fin.last (e + 1)) (Fin.le_last _)).trans hsub
       rw [map_smul, coneB_single_of_le S _ hj, Fin.val_castSucc, smul_smul, smul_smul]
       congr 2; refine Subtype.ext (funext fun r ↦ ?_)
       induction r using Fin.lastCases with
@@ -1102,7 +1113,7 @@ lemma shiftB_sdA {p n : ℕ} (g : ZMod p) :
         shiftA g k (bdryA p n k (Finsupp.single u 1)) at hcomm
       have hs :
           (simpMap p (shiftJoinVert g) (strictJoinPred_shift g) (k + 1)) (Finsupp.single u c) =
-            Finsupp.single ⟨shiftJoinVert g ∘ u.1, strictJoinPred_shift g u.2⟩ c :=
+            Finsupp.single ⟨shiftJoinVert g ∘ u.val, strictJoinPred_shift g u.property⟩ c :=
         simpMap_single (shiftJoinVert g) (strictJoinPred_shift g) u c
       rw [sdA_single_succ, map_smul, map_smul, shiftB_coneB, shiftB_sdA g k, ← hcomm,
         shiftA, simpMap_single, hs, sdA_single_succ, suppStrictJoin_shift g u]

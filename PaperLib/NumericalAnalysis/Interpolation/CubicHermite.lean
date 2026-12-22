@@ -38,6 +38,11 @@ midpoint sharpness witness $u(x) = x^2 (x - \Delta x)^2$ attaining the constant 
   `iteratedDeriv_four_quarticHermiteWitness`,
   `cubicHermiteInterp_quarticHermiteWitness_midpoint`,
   `abs_sub_cubicHermiteInterp_quarticHermiteWitness_midpoint`.
+
+## References
+
+* Radoslaw Pytlak, Damian Suski, *Numerical procedure for optimal control of hybrid systems with
+  sliding modes, Part II*, arXiv:2101.07861 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

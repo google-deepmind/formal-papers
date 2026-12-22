@@ -26,6 +26,11 @@ This module establishes recursive first-element decomposition formulas for signe
   `PreLie.liftUnshuffleRight_castAdd`, `PreLie.liftUnshuffleRight_natAdd_zero`,
   `PreLie.liftUnshuffleRight_natAdd_succ`.
 - `PreLie.sum_unshuffle2_cons_split`, `PreLie.sum_unshuffle3_cons_split`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,12 +250,12 @@ theorem sum_unshuffle2_cons_split {M : Type*} [AddCommGroup M] :
       · rw [Finset.mem_coe, Finset.mem_filter, mem_unshuffle2Finset_iff, isUnshuffle2_def] at hσ
         let g' : Fin (u' + (v' + 1)) → Fin (u' + (v' + 1)) := fun x ↦
           ⟨(σ (finCongr (by omega : 1 + (u' + (v' + 1)) = (u' + 1) + (v' + 1))
-            (Fin.natAdd 1 x))).1 - 1, by omega⟩
+            (Fin.natAdd 1 x))).val - 1, by omega⟩
         have hg' : Function.Injective g' := by
           intro x y hxy
           have hne0 : ∀ w : Fin (u' + (v' + 1)),
               (σ (finCongr (by omega : 1 + (u' + (v' + 1)) = (u' + 1) + (v' + 1))
-                (Fin.natAdd 1 w))).1 ≠ 0 := by
+                (Fin.natAdd 1 w))).val ≠ 0 := by
             intro w hw
             have heq : σ (finCongr (by omega) (Fin.natAdd 1 w)) = σ 0 := by
               rw [hσ.2]; exact Fin.ext hw
@@ -279,7 +284,7 @@ theorem sum_unshuffle2_cons_split {M : Type*} [AddCommGroup M] :
                 finCongr (by omega : 1 + (u' + (v' + 1)) = (u' + 1) + (v' + 1))
                   (Fin.natAdd 1 w) := Fin.ext (by simp [w]; omega)
             have hne0 : (σ (finCongr (by omega : 1 + (u' + (v' + 1)) = (u' + 1) + (v' + 1))
-                (Fin.natAdd 1 w))).1 ≠ 0 := by
+                (Fin.natAdd 1 w))).val ≠ 0 := by
               intro h0; have heq : σ (finCongr (by omega) (Fin.natAdd 1 w)) = σ 0 := by
                 rw [hσ.2]; exact Fin.ext h0
               have := congrArg Fin.val (σ.injective heq); simp at this
@@ -388,9 +393,9 @@ theorem sum_unshuffle2_cons_split {M : Type*} [AddCommGroup M] :
       · rw [Finset.mem_coe, Finset.mem_filter, mem_unshuffle2Finset_iff, isUnshuffle2_def] at hσ
         have hnat0 : σ (Fin.natAdd (u' + 1) (0 : Fin (v' + 1))) = 0 := by
           obtain ⟨z, hz⟩ := σ.surjective 0
-          by_cases hz_lt : z.1 < u' + 1
+          by_cases hz_lt : z.val < u' + 1
           · exfalso
-            let i : Fin (u' + 1) := ⟨z.1, hz_lt⟩
+            let i : Fin (u' + 1) := ⟨z.val, hz_lt⟩
             have hz_eq : z = Fin.castAdd (v' + 1) i := Fin.ext rfl
             rw [hz_eq] at hz
             have hi0 : i = 0 := by
@@ -399,7 +404,7 @@ theorem sum_unshuffle2_cons_split {M : Type*} [AddCommGroup M] :
                 hσ.1.1 (Fin.pos_iff_ne_zero.mpr hne)
               rw [hz] at hlt; exact not_lt_zero hlt
             rw [hi0] at hz; exact hσ.2 hz
-          · let j : Fin (v' + 1) := ⟨z.1 - (u' + 1), by omega⟩
+          · let j : Fin (v' + 1) := ⟨z.val - (u' + 1), by omega⟩
             have hz_eq : z = Fin.natAdd (u' + 1) j := Fin.ext (by simp [j]; omega)
             rw [hz_eq] at hz
             have hj0 : j = 0 := by
@@ -416,12 +421,12 @@ theorem sum_unshuffle2_cons_split {M : Type*} [AddCommGroup M] :
           simp only [τ, idx, Equiv.Perm.coe_mul, Function.comp_apply, hcyc0, hnat0]
         let g' : Fin ((u' + 1) + v') → Fin ((u' + 1) + v') := fun x ↦
           ⟨(τ (finCongr (by omega : 1 + ((u' + 1) + v') = (u' + 1) + (v' + 1))
-            (Fin.natAdd 1 x))).1 - 1, by omega⟩
+            (Fin.natAdd 1 x))).val - 1, by omega⟩
         have hg' : Function.Injective g' := by
           intro x y hxy
           have hne0 : ∀ w : Fin ((u' + 1) + v'),
               (τ (finCongr (by omega : 1 + ((u' + 1) + v') = (u' + 1) + (v' + 1))
-                (Fin.natAdd 1 w))).1 ≠ 0 := by
+                (Fin.natAdd 1 w))).val ≠ 0 := by
             intro w hw
             have heq : τ (finCongr (by omega) (Fin.natAdd 1 w)) = τ 0 := by
               rw [hτ0]; exact Fin.ext hw
@@ -453,7 +458,7 @@ theorem sum_unshuffle2_cons_split {M : Type*} [AddCommGroup M] :
                     (Fin.natAdd 1 w) := Fin.ext (by simp)
               have hne0 : (τ (finCongr
                   ((Nat.add_left_comm 1 (u' + 1) v').trans (congrArg _ (Nat.add_comm 1 v')))
-                  (Fin.natAdd 1 w))).1 ≠ 0 := by
+                  (Fin.natAdd 1 w))).val ≠ 0 := by
                 intro h0
                 have heq : τ (finCongr
                     ((Nat.add_left_comm 1 (u' + 1) v').trans (congrArg _ (Nat.add_comm 1 v')))

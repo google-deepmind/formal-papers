@@ -7,7 +7,7 @@ public import Mathlib.Data.Matrix.Basic
 
 import PaperLib.Algebra.Polynomial.RealNonnegative
 import PaperLib.FieldTheory.IsRealClosed.Polynomial
-import PaperLib.Probability.Moments.Hamburger
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Matrix.Order
 
 /-!
@@ -19,7 +19,8 @@ polynomial quadratic pencils `A(t) + 2 B(t) u + C(t) u^2` that are globally nonn
 
 1. **Singular determinant case (`A * C = B ^ 2`)**: proved via `EuclideanDomain.gcd` in `ℝ[X]`,
    squarefree/square coprime factorization, real root multiplicity parity (`IsNonnegRealPoly`),
-   and the univariate sum-of-two-squares theorem (`Polynomial.exists_sq_add_sq_of_eval_nonneg`).
+   and the univariate sum-of-two-squares theorem
+   (`Polynomial.exists_eq_add_sq_of_forall_eval_nonneg`).
 2. **Nonsingular determinant case (`A * C - B ^ 2 ≠ 0`)**: proved by lifting to Hermitian
    `2 × 2` polynomial matrices over `ℂ[X]` and factoring `M = Fᴴᶜ * F` by strong induction on
    `(M.det).natDegree`, using `CFC.sqrt` + Euclidean reduction in the constant-determinant base
@@ -37,6 +38,11 @@ polynomial quadratic pencils `A(t) + 2 B(t) u + C(t) u^2` that are globally nonn
   `Optimization.SumOfSquares.exists_four_sq_eval_of_quad_nonneg`,
   `Optimization.SumOfSquares.four_sq_lawrence_prism_pos_witness`,
   `Optimization.SumOfSquares.four_sq_lawrence_prism_neg_witness`.
+
+## References
+
+* Amir Ali Ahmadi, Grigoriy Blekherman, Pablo A. Parrilo, *Convex Ternary Quartics Are
+  SOS-Convex*, arXiv:2404.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,14 +218,14 @@ private lemma lawrence_prism_det_zero {A B C : Polynomial ℝ}
   · subst hA_eq
     have hB0 : B = 0 := by simpa using hAC.symm
     subst hB0
-    obtain ⟨c₁, c₂, rfl⟩ := Polynomial.exists_sq_add_sq_of_eval_nonneg hC0
+    obtain ⟨c₁, c₂, rfl⟩ := Polynomial.exists_eq_add_sq_of_forall_eval_nonneg hC0
     refine ⟨fun _ ↦ 0, fun k ↦ if k = 0 then c₁ else if k = 1 then c₂ else 0,
       by simp, by simp, by simp [Fin.sum_univ_four]⟩
   · by_cases hC_eq : C = 0
     · subst hC_eq
       have hB0 : B = 0 := by simpa using hAC.symm
       subst hB0
-      obtain ⟨a₁, a₂, rfl⟩ := Polynomial.exists_sq_add_sq_of_eval_nonneg hA0
+      obtain ⟨a₁, a₂, rfl⟩ := Polynomial.exists_eq_add_sq_of_forall_eval_nonneg hA0
       refine ⟨fun k ↦ if k = 0 then a₁ else if k = 1 then a₂ else 0, fun _ ↦ 0,
         by simp [Fin.sum_univ_four], by simp, by simp⟩
     · let d₀ := EuclideanDomain.gcd A C
@@ -302,7 +308,7 @@ private lemma lawrence_prism_det_zero {A B C : Polynomial ℝ}
         Or.inr ⟨by rw [hf_mon.leadingCoeff]; exact zero_lt_one, hf_even_deg, hf_even_mult⟩
       have hf_nonneg : ∀ t : ℝ, 0 ≤ f.eval t :=
         ((Polynomial.forall_eval_nonneg_tfae f).out 1 4).mpr h4
-      obtain ⟨r₁, r₂, hfr⟩ := Polynomial.exists_sq_add_sq_of_eval_nonneg hf_nonneg
+      obtain ⟨r₁, r₂, hfr⟩ := Polynomial.exists_eq_add_sq_of_forall_eval_nonneg hf_nonneg
       have hb₀_sq : b₀ ^ 2 = (Polynomial.C (Real.sqrt u₁ * Real.sqrt u₂) * s₁ * s₂) ^ 2 := by
         have hu1 : Polynomial.C u₁ = Polynomial.C (Real.sqrt u₁) ^ 2 := by
           rw [← Polynomial.C_pow, Real.sq_sqrt hu₁_pos.le]
@@ -387,7 +393,7 @@ private lemma rePoly_coeff (p : Polynomial ℂ) (n : ℕ) : (rePoly p).coeff n =
   dsimp only [rePoly]
   rw [Polynomial.finsetSum_coeff]
   simp_rw [Polynomial.coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hn : n ∈ p.support
   · simp [hn]
   · simp [hn, Polynomial.notMem_support_iff.mp hn]
@@ -397,7 +403,7 @@ private lemma imPoly_coeff (p : Polynomial ℂ) (n : ℕ) : (imPoly p).coeff n =
   dsimp only [imPoly]
   rw [Polynomial.finsetSum_coeff]
   simp_rw [Polynomial.coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hn : n ∈ p.support
   · simp [hn]
   · simp [hn, Polynomial.notMem_support_iff.mp hn]

@@ -132,6 +132,12 @@ All declarations below live in `namespace PaperLib.SimpleGraph`:
   `PaperLib.SimpleGraph.totalMutualVisibilityNumber_lt_bypassNumber_k33`,
   `PaperLib.SimpleGraph.not_isBypassOverVisible_cycleGraph_four`,
   `PaperLib.SimpleGraph.exists_isBypassOverVisible_fin_six`.
+
+## References
+
+* Jing Tian, Sandi Klavžar, *Graphs with total mutual-visibility number zero and total
+  mutual-visibility in Cartesian products*, arXiv:2212.07193 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -238,14 +244,14 @@ yields a total mutual-visibility set in `G.induce S`. -/
 theorem IsConvexSet.isTotalMutualVisibilitySet_induce {S X : Set V} (hS : IsConvexSet G S)
     (hX : IsTotalMutualVisibilitySet G X) :
     IsTotalMutualVisibilitySet (G.induce S) (Subtype.val ⁻¹' X) :=
-  fun u v ↦ (hS.isMutualVisible_induce_iff u.2 v.2).mpr (hX (u := u.1) (v := v.1))
+  fun u v ↦ (hS.isMutualVisible_induce_iff u.property v.property).mpr (hX (u := u.val) (v := v.val))
 
 /-- Restricting a total mutual-visibility set `X` of `G` to a geodesically convex subgraph `K`
 yields a total mutual-visibility set in `K.coe`. -/
 theorem Subgraph.IsConvex.isTotalMutualVisibilitySet_coe {K : G.Subgraph} (hK : Subgraph.IsConvex K)
     {X : Set V} (hX : IsTotalMutualVisibilitySet G X) :
     IsTotalMutualVisibilitySet K.coe (Subtype.val ⁻¹' X) :=
-  fun u v ↦ (hK.isMutualVisible_coe_iff u.2 v.2).mpr (hX (u := u.1) (v := v.1))
+  fun u v ↦ (hK.isMutualVisible_coe_iff u.property v.property).mpr (hX (u := u.val) (v := v.val))
 
 end TotalMutualVisibilitySet
 

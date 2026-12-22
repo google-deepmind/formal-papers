@@ -23,6 +23,11 @@ continuity `ω`.
 * `Metric.exists_hasCompactSupport_contDiffOn_compl_extension_sub`: compactly supported anchored
   Stein--Whitney smooth extension into a bounded open neighborhood `U ⊇ K` with
   `(K, U)`-dependent constants `(C_lip, C_deriv)` independent of `ω`, `f`, and `x₀`.
+
+## References
+
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Metric

@@ -56,6 +56,8 @@ the strong $\alpha_4$ property and the sequential fan separation witness $S_\ome
 - P. Nyikos, *Subsets of $\omega^\omega$ and the Fréchet–Urysohn and $\alpha_i$-properties*,
   Topology and its Applications **48** (1992), 91–116,
   DOI `10.1016/0166-8641(92)90021-q`.
+* Meng Bao, Xiaoyuan Zhang, Xiaoquan Xu, *Topological gyrogroups with Frechet-Urysohn property
+  and omega^{omega}-base*, arXiv:2104.11875 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

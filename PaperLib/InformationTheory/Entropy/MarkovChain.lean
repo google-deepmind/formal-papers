@@ -39,6 +39,11 @@ entropy additivity for independent coordinate blocks.
   `InformationTheory.isDiscreteMarkovChain_of_iIndepFun`.
 - `InformationTheory.shannonEntropyRVReal_eq_sum_of_iIndepFun`,
   `InformationTheory.exists_fin_three_bool_isDiscreteMarkovChain_pos`.
+
+## References
+
+* Benjamin Rosen, Adnan M. Abu-Mahfouz, Ling Cheng, *A Note on Slepian-Wolf Bounds for Several
+  Node Grouping Configurations*, arXiv:2104.09925 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,30 +281,30 @@ section CoordBlock
 /-- Restriction of a coordinate family `X : ∀ i : I, Ω → α i` to a finite coordinate subset
 `S : Finset I`, mapping `ω ↦ (fun i : S ↦ X i.1 ω)`. -/
 def coordBlock {Ω I : Type*} {α : I → Type*} (X : ∀ i : I, Ω → α i) (S : Finset I)
-    (ω : Ω) : ∀ i : S, α i.1 :=
-  fun i ↦ X i.1 ω
+    (ω : Ω) : ∀ i : S, α i.val :=
+  fun i ↦ X i.val ω
 
 /-- Definitional unfolding of `coordBlock`. -/
 lemma coordBlock_def {Ω I : Type*} {α : I → Type*} (X : ∀ i : I, Ω → α i) (S : Finset I) :
-    coordBlock X S = fun ω (i : S) ↦ X i.1 ω := rfl
+    coordBlock X S = fun ω (i : S) ↦ X i.val ω := rfl
 
 /-- Coordinate evaluation of `coordBlock`. -/
 @[simp, grind =] lemma coordBlock_apply {Ω I : Type*} {α : I → Type*}
     (X : ∀ i : I, Ω → α i) (S : Finset I) (ω : Ω) (i : S) :
-    coordBlock X S ω i = X i.1 ω := rfl
+    coordBlock X S ω i = X i.val ω := rfl
 
 /-- Measurability of `coordBlock X S` when every coordinate `X i` is measurable. -/
 lemma measurable_coordBlock {Ω I : Type*} [MeasurableSpace Ω] {α : I → Type*}
     [∀ i, MeasurableSpace (α i)] {X : ∀ i : I, Ω → α i} (hX : ∀ i, Measurable (X i))
     (S : Finset I) : Measurable (coordBlock X S) :=
-  measurable_pi_iff.mpr fun i ↦ hX i.1
+  measurable_pi_iff.mpr fun i ↦ hX i.val
 
 /-- Almost-everywhere measurability of `coordBlock X S` when every coordinate `X i` is
 a.e.-measurable. -/
 lemma aemeasurable_coordBlock {Ω I : Type*} [MeasurableSpace Ω] {α : I → Type*}
     [∀ i, MeasurableSpace (α i)] {X : ∀ i : I, Ω → α i} {P : Measure Ω}
     (hX : ∀ i, AEMeasurable (X i) P) (S : Finset I) : AEMeasurable (coordBlock X S) P :=
-  AEMeasurable.of_eval fun i ↦ hX i.1
+  AEMeasurable.of_eval fun i ↦ hX i.val
 
 /-- Conditioning on the empty coordinate block `coordBlock X ∅` leaves conditional Shannon entropy
 equal to the unconditional Shannon entropy `shannonEntropyRVReal U P`. -/
@@ -309,11 +314,11 @@ equal to the unconditional Shannon entropy `shannonEntropyRVReal U P`. -/
     {U : Ω → Y} (X : ∀ i : I, Ω → α i) {P : Measure Ω} (hU : AEMeasurable U P)
     [IsProbabilityMeasure P] :
     condEntropyRVReal U (coordBlock X ∅) P = shannonEntropyRVReal U P := by
-  have hsing : MeasurableSingletonClass (∀ i : (∅ : Finset I), α i.1) :=
+  have hsing : MeasurableSingletonClass (∀ i : (∅ : Finset I), α i.val) :=
     { measurableSet_singleton := fun x ↦ by
         rw [Subsingleton.eq_univ_of_nonempty (Set.singleton_nonempty x)]
         exact MeasurableSet.univ }
-  let c : ∀ i : (∅ : Finset I), α i.1 := fun i ↦ False.elim (Finset.notMem_empty _ i.2)
+  let c : ∀ i : (∅ : Finset I), α i.val := fun i ↦ False.elim (Finset.notMem_empty _ i.property)
   rw [show coordBlock X ∅ = fun _ : Ω ↦ c by funext ω; exact Subsingleton.elim _ _]
   exact condEntropyRVReal_const_right c hU
 
@@ -326,10 +331,10 @@ the single coordinate `X j`. -/
     {U : Ω → Y} (X : ∀ i : I, Ω → α i) (j : I) {P : Measure Ω}
     (hU : AEMeasurable U P) (hXj : AEMeasurable (X j) P) :
     condEntropyRVReal U (coordBlock X {j}) P = condEntropyRVReal U (X j) P := by
-  let e : (∀ r : ({j} : Finset I), α r.1) ≃ᵐ α j :=
+  let e : (∀ r : ({j} : Finset I), α r.val) ≃ᵐ α j :=
     { toEquiv :=
         { toFun := fun f ↦ f ⟨j, Finset.mem_singleton_self j⟩
-          invFun := fun y r ↦ (Finset.mem_singleton.mp r.2).symm ▸ y
+          invFun := fun y r ↦ (Finset.mem_singleton.mp r.property).symm ▸ y
           left_inv := fun f ↦ by ext ⟨r, hr⟩; obtain rfl := Finset.mem_singleton.mp hr; rfl
           right_inv := fun _ ↦ rfl }
       measurable_toFun := Measurable.of_discrete
@@ -355,7 +360,7 @@ theorem condEntropyRVReal_coordBlock_mono {Ω I : Type*} [MeasurableSpace Ω] [D
   have hcomp :
       coordBlock X S₁ = Finset.restrict₂ (π := fun j : I ↦ α j) hS ∘ coordBlock X S₂ := rfl
   have hres : Measurable (Finset.restrict₂ (π := fun j : I ↦ α j) hS) :=
-    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply (⟨j.1, hS j.2⟩ : ↥S₂)
+    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply (⟨j.val, hS j.property⟩ : ↥S₂)
   rw [hcomp]
   exact condEntropyRVReal_le_comp_right (hX i).aemeasurable
     (measurable_coordBlock hX S₂).aemeasurable hres
@@ -371,13 +376,13 @@ private lemma blockSigma_singleton_eq_comap {Ω I : Type*} {α : I → Type*}
 private def coordBlockSdiffEquiv {I : Type*} [DecidableEq I] {α : I → Type*}
     [∀ j, Fintype (α j)] [∀ j, MeasurableSpace (α j)] [∀ j, MeasurableSingletonClass (α j)]
     {S₁ S₂ : Finset I} (hS : S₁ ⊆ S₂) :
-    (∀ j : S₂, α j.1) ≃ᵐ (∀ j : ↥(S₂ \ S₁), α j.1) × (∀ j : S₁, α j.1) where
+    (∀ j : S₂, α j.val) ≃ᵐ (∀ j : ↥(S₂ \ S₁), α j.val) × (∀ j : S₁, α j.val) where
   toEquiv :=
     { toFun := fun f ↦
-        (fun j ↦ f ⟨j.1, (Finset.mem_sdiff.mp j.2).1⟩, fun j ↦ f ⟨j.1, hS j.2⟩)
+        (fun j ↦ f ⟨j.val, (Finset.mem_sdiff.mp j.property).1⟩, fun j ↦ f ⟨j.val, hS j.property⟩)
       invFun := fun p j ↦
-        if hj : j.1 ∈ S₁ then p.2 ⟨j.1, hj⟩
-        else p.1 ⟨j.1, Finset.mem_sdiff.mpr ⟨j.2, hj⟩⟩
+        if hj : j.val ∈ S₁ then p.2 ⟨j.val, hj⟩
+        else p.1 ⟨j.val, Finset.mem_sdiff.mpr ⟨j.property, hj⟩⟩
       left_inv := fun f ↦ by ext ⟨j, hj⟩; by_cases hj1 : j ∈ S₁ <;> simp [hj1]
       right_inv := fun ⟨_, _⟩ ↦ by
         ext1
@@ -495,9 +500,9 @@ private lemma condEntropyRVReal_prefix_eq_Iio {Ω : Type*} [MeasurableSpace Ω] 
     condEntropyRVReal (X k) (fun ω (j : Fin k.val) ↦ X ⟨j.val, j.isLt.trans k.isLt⟩ ω) P =
       condEntropyRVReal (X k) (coordBlock X (Finset.Iio k)) P := by
   let e : (∀ j : Fin k.val, α ⟨j.val, j.isLt.trans k.isLt⟩) ≃ᵐ
-      (∀ j : ↥(Finset.Iio k), α j.1) :=
+      (∀ j : ↥(Finset.Iio k), α j.val) :=
     { toEquiv :=
-        { toFun := fun f j ↦ f ⟨j.1.val, Fin.lt_def.mp (Finset.mem_Iio.mp j.2)⟩
+        { toFun := fun f j ↦ f ⟨j.val.val, Fin.lt_def.mp (Finset.mem_Iio.mp j.property)⟩
           invFun := fun g j ↦ g ⟨⟨j.val, j.isLt.trans k.isLt⟩, Finset.mem_Iio.mpr j.isLt⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
@@ -579,9 +584,10 @@ theorem isDiscreteMarkovChain_of_iIndepFun
         shannonEntropyRVReal (X ⟨k + 1, hk⟩) P := fun S hiS ↦ by
     have hind_set := hind.indepFun_set {⟨k + 1, hk⟩} (S : Set (Fin n))
       (Set.disjoint_singleton_left.mpr hiS) hX
-    let φ : (∀ r : ({⟨k + 1, hk⟩} : Set (Fin n)), α r.1) → α ⟨k + 1, hk⟩ :=
+    let φ : (∀ r : ({⟨k + 1, hk⟩} : Set (Fin n)), α r.val) → α ⟨k + 1, hk⟩ :=
       fun z ↦ z ⟨⟨k + 1, hk⟩, Set.mem_singleton _⟩
-    let ψ : (∀ r : (S : Set (Fin n)), α r.1) → (∀ r : S, α r.1) := fun z r ↦ z ⟨r.1, r.2⟩
+    let ψ : (∀ r : (S : Set (Fin n)), α r.val) → (∀ r : S, α r.val) :=
+        fun z r ↦ z ⟨r.val, r.property⟩
     exact (condEntropyRVReal_eq_shannonEntropyRVReal_iff (hX ⟨k + 1, hk⟩).aemeasurable
       (measurable_coordBlock hX S).aemeasurable).mpr
       (hind_set.comp (φ := φ) (ψ := ψ) (measurable_pi_apply _)
@@ -598,11 +604,11 @@ section IndependentBlocks
 private def piPartitionEquiv {I : Type*} [DecidableEq I] [Fintype I] {α : I → Type*}
     {k : ℕ} (T : Fin k → Finset I) (hdisj : Pairwise (Disjoint on T))
     (hcov : Finset.univ.biUnion T = Finset.univ) :
-    (∀ i : I, α i) ≃ (∀ r : Fin k, ∀ j : T r, α j.1) :=
+    (∀ i : I, α i) ≃ (∀ r : Fin k, ∀ j : T r, α j.val) :=
   let rOf : I → Fin k := fun i ↦ (Finset.mem_biUnion.mp (hcov ▸ Finset.mem_univ i)).choose
   let hrOf : ∀ i : I, i ∈ T (rOf i) := fun i ↦
     (Finset.mem_biUnion.mp (hcov ▸ Finset.mem_univ i)).choose_spec.2
-  { toFun := fun f r j ↦ f j.1
+  { toFun := fun f r j ↦ f j.val
     invFun := fun g i ↦ g (rOf i) ⟨i, hrOf i⟩
     left_inv := fun _ ↦ rfl
     right_inv := fun g ↦ by
@@ -623,8 +629,8 @@ private lemma shannonEntropyRVReal_pi_of_iIndepFun {Ω : Type*} [MeasurableSpace
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hind_set := hind.indepFun_set {r} {j : Fin k | j.val < r.val}
     (Set.disjoint_singleton_left.mpr (Nat.lt_irrefl r.val)) hY
-  let φ : (∀ i : ({r} : Set (Fin k)), β i.1) → β r := fun z ↦ z ⟨r, Set.mem_singleton r⟩
-  let ψ : (∀ i : {j : Fin k | j.val < r.val}, β i.1) →
+  let φ : (∀ i : ({r} : Set (Fin k)), β i.val) → β r := fun z ↦ z ⟨r, Set.mem_singleton r⟩
+  let ψ : (∀ i : {j : Fin k | j.val < r.val}, β i.val) →
       (∀ j : Fin r.val, β ⟨j.val, j.isLt.trans r.isLt⟩) :=
     fun z j ↦ z ⟨⟨j.val, j.isLt.trans r.isLt⟩, j.isLt⟩
   exact (condEntropyRVReal_eq_shannonEntropyRVReal_iff (hY r).aemeasurable
@@ -646,7 +652,7 @@ theorem shannonEntropyRVReal_eq_sum_of_iIndepFun
     (hind : iIndepFun (fun r : Fin k ↦ coordBlock X (T r)) P) :
     shannonEntropyRVReal (fun ω i ↦ X i ω) P =
       ∑ r : Fin k, shannonEntropyRVReal (coordBlock X (T r)) P := by
-  let e : (∀ i : I, α i) ≃ᵐ (∀ r : Fin k, ∀ j : T r, α j.1) :=
+  let e : (∀ i : I, α i) ≃ᵐ (∀ r : Fin k, ∀ j : T r, α j.val) :=
     ⟨piPartitionEquiv T hdisj hcov, Measurable.of_discrete, Measurable.of_discrete⟩
   have hcomp : e ∘ (fun ω i ↦ X i ω) = fun ω (r : Fin k) ↦ coordBlock X (T r) ω := rfl
   rw [← shannonEntropyRVReal_comp_equiv e (AEMeasurable.of_eval fun i ↦ (hX i).aemeasurable),

@@ -9,7 +9,6 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.DyadicTower
 public import PaperLib.Analysis.OperatorAlgebraClassification.FactorProjection
 public import PaperLib.Analysis.VonNeumannAlgebra.FiniteDimensional
 
-import PaperLib.Analysis.OperatorAlgebraClassification.AbelianCorner
 import PaperLib.Analysis.OperatorAlgebraClassification.NormalTrace
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Spectrum
@@ -36,6 +35,11 @@ Neumann algebras `M : VonNeumannAlgebra H`:
   subequivalent to dyadic corner projections in projection-finite von Neumann algebras.
 * `VonNeumannAlgebra.exists_trunc_proj_of_norm_toGNS_lt`: spectral truncation of small-`‖·‖₂`
   matrix differences in matched dyadic towers.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,20 +62,20 @@ theorem norm_matrixUnitsMap_le_of_tower {M : VonNeumannAlgebra H} {k : ℕ}
     (X : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) ℂ) :
     ‖matrixUnitsMap E X‖ ≤ ‖Matrix.toEuclideanCLM (n := Fin (2 ^ k)) (𝕜 := ℂ) X‖ := by
   let z0 : Fin (2 ^ k) := ⟨0, by positivity⟩
-  let e0 : H →L[ℂ] H := (E z0 z0).1
-  let v : Fin (2 ^ k) → H →L[ℂ] H := fun i ↦ (E i z0).1
+  let e0 : H →L[ℂ] H := (E z0 z0).val
+  let v : Fin (2 ^ k) → H →L[ℂ] H := fun i ↦ (E i z0).val
   have he0 : IsStarProjection e0 := by
     refine ⟨?_, ?_⟩
-    · change (E z0 z0).1 * (E z0 z0).1 = (E z0 z0).1
+    · change (E z0 z0).val * (E z0 z0).val = (E z0 z0).val
       rw [← MulMemClass.coe_mul, hE_mul z0 z0 z0 z0]; simp only [↓reduceIte]
-    · change star (E z0 z0).1 = (E z0 z0).1
+    · change star (E z0 z0).val = (E z0 z0).val
       rw [← StarMemClass.coe_star, hE_star z0 z0]
   have hv_init : ∀ i, star (v i) * v i = e0 := fun i ↦ by
-    change star (E i z0).1 * (E i z0).1 = (E z0 z0).1
+    change star (E i z0).val * (E i z0).val = (E z0 z0).val
     rw [← StarMemClass.coe_star, ← MulMemClass.coe_mul, hE_star, hE_mul z0 i i z0]
     simp only [↓reduceIte]
   have hv_orth : ∀ i j, i ≠ j → star (v i) * v j = 0 := fun i j hij ↦ by
-    change star (E i z0).1 * (E j z0).1 = 0
+    change star (E i z0).val * (E j z0).val = 0
     rw [← StarMemClass.coe_star, ← MulMemClass.coe_mul, hE_star, hE_mul z0 i j z0]
     simp [hij]
   have hsum_eq : ((matrixUnitsMap E X : M) : H →L[ℂ] H) =
@@ -101,7 +105,7 @@ private lemma projLe_projJoin_left {M : VonNeumannAlgebra H} {p q : M}
     (hp : IsStarProjection p) : StarProjection.ProjLe p (projJoin p q) := by
   rw [StarProjection.projLe_iff]
   have hmul : projJoin p q * p = p := Subtype.ext <| ContinuousLinearMap.ext fun x ↦ by
-    change (projJoin p q).1 (p.1 x) = p.1 x
+    change (projJoin p q).val (p.val x) = p.val x
     rw [projJoin_def]
     exact Submodule.starProjection_eq_self_iff.mpr
       (Submodule.le_topologicalClosure _
@@ -113,7 +117,7 @@ private lemma projLe_projJoin_right {M : VonNeumannAlgebra H} {p q : M}
     (hq : IsStarProjection q) : StarProjection.ProjLe q (projJoin p q) := by
   rw [StarProjection.projLe_iff]
   have hmul : projJoin p q * q = q := Subtype.ext <| ContinuousLinearMap.ext fun x ↦ by
-    change (projJoin p q).1 (q.1 x) = q.1 x
+    change (projJoin p q).val (q.val x) = q.val x
     rw [projJoin_def]
     exact Submodule.starProjection_eq_self_iff.mpr
       (Submodule.le_topologicalClosure _
@@ -130,17 +134,17 @@ private lemma projLe_projMeet_left {M : VonNeumannAlgebra H} {p q : M}
     (hp : IsStarProjection p) : StarProjection.ProjLe (projMeet p q) p := by
   rw [StarProjection.projLe_iff]
   have hmul : p * projMeet p q = projMeet p q := Subtype.ext <| ContinuousLinearMap.ext fun x ↦ by
-    change p.1 ((projMeet p q).1 x) = (projMeet p q).1 x
+    change p.val ((projMeet p q).val x) = (projMeet p q).val x
     let _ := hasOrthogonalProjection_inf (p : H →L[ℂ] H).range.topologicalClosure
       (q : H →L[ℂ] H).range.topologicalClosure
-    have hy_mem : (projMeet p q).1 x ∈
+    have hy_mem : (projMeet p q).val x ∈
         (p : H →L[ℂ] H).range.topologicalClosure ⊓
           (q : H →L[ℂ] H).range.topologicalClosure := by
       rw [projMeet_def]
       exact Submodule.starProjection_apply_mem _ x
     have hcl := ContinuousLinearMap.IsIdempotentElem.isClosed_range
       (isStarProjection_coe hp).isIdempotentElem
-    have hy_rng : (projMeet p q).1 x ∈ (p : H →L[ℂ] H).range := by
+    have hy_rng : (projMeet p q).val x ∈ (p : H →L[ℂ] H).range := by
       rw [← hcl.submodule_topologicalClosure_eq]
       exact hy_mem.1
     obtain ⟨z, hz⟩ := hy_rng
@@ -165,7 +169,7 @@ theorem inf_sup_vanish_of_dyadic_subequiv {M : VonNeumannAlgebra H}
     (P : ℕ → M) (hP : ∀ k, IsStarProjection (P k))
     (hP_sub : ∀ k, StarProjection.MurrayVonNeumannSubequiv (P k)
       (E (k + 1) ⟨0, by positivity⟩ ⟨0, by positivity⟩)) :
-    projInfFamily (fun N : ℕ ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.1)) = 0 := by
+    projInfFamily (fun N : ℕ ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.val)) = 0 := by
   classical
   let z_step : ∀ k : ℕ, Fin (2 ^ (k + 1)) := fun _ ↦ ⟨0, by positivity⟩
   let o_step : ∀ k : ℕ, Fin (2 ^ (k + 1)) := fun k ↦ ⟨1, by
@@ -241,7 +245,7 @@ theorem inf_sup_vanish_of_dyadic_subequiv {M : VonNeumannAlgebra H}
   have hP_sub_r : ∀ k : ℕ, StarProjection.MurrayVonNeumannSubequiv (P k) (r k) := fun k ↦
     (hP_sub k).trans (hP k) (hE0_proj (k + 1))
       ((hE0_equiv_r k).murrayVonNeumannSubequiv (hr_proj k))
-  let S : ℕ → M := fun N ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.1)
+  let S : ℕ → M := fun N ↦ projSupFamily (fun j : {j : ℕ // N ≤ j} ↦ P j.val)
   have hS_proj : ∀ N, IsStarProjection (S N) := fun N ↦ isStarProjection_projSupFamily _
   have hS_sub : ∀ N, StarProjection.MurrayVonNeumannSubequiv (S N) (E0 N) := fun N ↦ by
     let p_seq : ℕ → M := fun m ↦ P (N + m)
@@ -292,7 +296,7 @@ theorem inf_sup_vanish_of_dyadic_subequiv {M : VonNeumannAlgebra H}
           Submodule.topologicalClosure_minimal _ ?_ (Submodule.isClosed_topologicalClosure _))
           (Submodule.isClosed_topologicalClosure _)
         let K₂ := (⨆ j : {j : ℕ // N ≤ j},
-          ((P j.1 : M) : H →L[ℂ] H).range.topologicalClosure).topologicalClosure
+          ((P j.val : M) : H →L[ℂ] H).range.topologicalClosure).topologicalClosure
         have hT_le_K₂ : ∀ k : ℕ, ((T k : M) : H →L[ℂ] H).range ≤ K₂ := fun k ↦ by
           induction k with
           | zero =>
@@ -313,30 +317,30 @@ theorem inf_sup_vanish_of_dyadic_subequiv {M : VonNeumannAlgebra H}
             · refine Submodule.topologicalClosure_mono ?_
               exact (Submodule.le_topologicalClosure _).trans
                 (le_iSup (fun j : {j : ℕ // N ≤ j} ↦
-                  ((P j.1 : M) : H →L[ℂ] H).range.topologicalClosure)
+                  ((P j.val : M) : H →L[ℂ] H).range.topologicalClosure)
                   ⟨N + k, Nat.le_add_right N k⟩)
         rintro _ ⟨x, rfl⟩
-        exact hT_le_K₂ (m + 1) ⟨(B m).1 x, DFunLike.congr_fun
+        exact hT_le_K₂ (m + 1) ⟨(B m).val x, DFunLike.congr_fun
           (congrArg Subtype.val ((hB_le_T m).mul_eq_right (hB_proj m) (hT_proj (m + 1)))) x⟩
       · refine Submodule.topologicalClosure_minimal _ (iSup_le fun j ↦
           Submodule.topologicalClosure_minimal _ ?_ (Submodule.isClosed_topologicalClosure _))
           (Submodule.isClosed_topologicalClosure _)
         rintro _ ⟨x, rfl⟩
-        let m : ℕ := j.1 - N
-        have hm_eq : N + m = j.1 := Nat.add_sub_of_le j.2
-        have hP_le : StarProjection.ProjLe (P j.1) (T (m + 1)) := by
+        let m : ℕ := j.val - N
+        have hm_eq : N + m = j.val := Nat.add_sub_of_le j.property
+        have hP_le : StarProjection.ProjLe (P j.val) (T (m + 1)) := by
           rw [← hm_eq]; exact hp_le_T m
-        have hP_rng : ((P j.1 : M) : H →L[ℂ] H) x =
-            (T (m + 1)).1 (((P j.1 : M) : H →L[ℂ] H) x) :=
+        have hP_rng : ((P j.val : M) : H →L[ℂ] H) x =
+            (T (m + 1)).val (((P j.val : M) : H →L[ℂ] H) x) :=
           (DFunLike.congr_fun (congrArg Subtype.val
-            (hP_le.mul_eq_right (hP j.1) (hT_proj (m + 1)))) x).symm
-        change ((P j.1 : M) : H →L[ℂ] H) x ∈ _
+            (hP_le.mul_eq_right (hP j.val) (hT_proj (m + 1)))) x).symm
+        change ((P j.val : M) : H →L[ℂ] H) x ∈ _
         rw [hP_rng, ← hB_sum (m + 1),
-          show (∑ i ∈ Finset.range (m + 1), B i : M).1 =
-            ∑ i ∈ Finset.range (m + 1), (B i).1 from map_sum M.toStarSubalgebra.subtype B _,
+          show (∑ i ∈ Finset.range (m + 1), B i : M).val =
+            ∑ i ∈ Finset.range (m + 1), (B i).val from map_sum M.toStarSubalgebra.subtype B _,
           FunLike.coe_sum, Finset.sum_apply]
         refine Submodule.sum_mem _ fun i _ ↦ Submodule.le_topologicalClosure _ ?_
-        exact Submodule.mem_iSup_of_mem i (Submodule.le_topologicalClosure _ ⟨(P j.1).1 x, rfl⟩)
+        exact Submodule.mem_iSup_of_mem i (Submodule.le_topologicalClosure _ ⟨(P j.val).val x, rfl⟩)
     have hB_sub : ∀ m, StarProjection.MurrayVonNeumannSubequiv (B m) (r (N + m)) := fun m ↦ by
       have h1 : StarProjection.MurrayVonNeumannEquiv (B m)
           (p_seq m - projMeet (p_seq m) (T m)) := by
@@ -352,7 +356,7 @@ theorem inf_sup_vanish_of_dyadic_subequiv {M : VonNeumannAlgebra H}
           (hP_sub_r (N + m)))
     choose t ht_proj ht_le hv_eq using hB_sub
     let v : ℕ → M := fun m ↦ (hv_eq m).normalizedWitness
-    have hv_pi : ∀ m, IsPartialIsometry (v m) := fun m ↦
+    have hv_pi : ∀ m, IsStarPartialIsometry (v m) := fun m ↦
       (hv_eq m).isPartialIsometry_normalizedWitness (hB_proj m) (ht_proj m)
     have hv_src : ∀ m, star (v m) * v m = B m := fun m ↦
       (hv_eq m).star_normalizedWitness_mul_self (hB_proj m) (ht_proj m)
@@ -422,8 +426,8 @@ theorem inf_sup_vanish_of_dyadic_subequiv {M : VonNeumannAlgebra H}
           rw [star_mul, star_star]; simp only [mul_assoc]
       _ = (u (k + 1) * Q_inf) * star (u (k + 1)) := by rw [hu_src k]
       _ = c (k + 1) := by rw [hu_right (k + 1), hu_rng (k + 1)]
-  have hv_pi : ∀ k, IsPartialIsometry (v k) := fun k ↦
-    isPartialIsometry_of_isStarProjection_star_mul_self (hv_src k ▸ hc_proj k)
+  have hv_pi : ∀ k, IsStarPartialIsometry (v k) := fun k ↦
+    isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (hv_src k ▸ hc_proj k)
   have hv_orth : ∀ i j : ℕ, i ≠ j →
       (star (v i) * v i) * (star (v j) * v j) = 0 ∧
         (v i * star (v i)) * (v j * star (v j)) = 0 := fun i j hij ↦ by
@@ -598,15 +602,15 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
     dsimp only [ε]; rw [← pow_mul]; ring_nf
   let S : Finset (Fin N) := Finset.univ.filter (fun i ↦ ε ^ 2 < μ i)
   let dP : Fin N → ℂ := fun i ↦ if i ∈ S then 1 else 0
-  let Pmat : Matrix (Fin N) (Fin N) ℂ := U.1 * Matrix.diagonal dP * U.1ᴴ
+  let Pmat : Matrix (Fin N) (Fin N) ℂ := U.val * Matrix.diagonal dP * U.valᴴ
   have hPmat_idem : Pmat * Pmat = Pmat := by
     have hd_sq : Matrix.diagonal dP * Matrix.diagonal dP = Matrix.diagonal dP := by
       rw [Matrix.diagonal_mul_diagonal]; congr 1; ext i; dsimp only [dP]; split_ifs <;> simp
     calc Pmat * Pmat
-        = U.1 * Matrix.diagonal dP * (U.1ᴴ * U.1) * Matrix.diagonal dP * U.1ᴴ := by
+        = U.val * Matrix.diagonal dP * (U.valᴴ * U.val) * Matrix.diagonal dP * U.valᴴ := by
           dsimp only [Pmat]; simp only [Matrix.mul_assoc]
-      _ = U.1 * (Matrix.diagonal dP * Matrix.diagonal dP) * U.1ᴴ := by
-          rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self]
+      _ = U.val * (Matrix.diagonal dP * Matrix.diagonal dP) * U.valᴴ := by
+          rw [show U.valᴴ = star U.val from rfl, Unitary.coe_star_mul_self]
           simp only [Matrix.mul_one, Matrix.mul_assoc]
       _ = Pmat := by rw [hd_sq]
   have hPmat_sa : Pmatᴴ = Pmat := by
@@ -621,7 +625,7 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
         rw [← matrixUnitsMap_mul (hEM_mul m), hPmat_idem],
       by change star (matrixUnitsMap (E_M m) Pmat) = P
          exact (matrixUnitsMap_star (hEM_star m) Pmat).symm.trans (by rw [hPmat_sa])⟩
-  have hH_diag : Hmat = U.1 * Matrix.diagonal (fun i ↦ (μ i : ℂ)) * U.1ᴴ := by
+  have hH_diag : Hmat = U.val * Matrix.diagonal (fun i ↦ (μ i : ℂ)) * U.valᴴ := by
     simpa [U, μ, Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose,
       Function.comp_def] using hH.spectral_theorem
   have htr_Hmat : (Hmat.trace).re = ∑ i : Fin N, μ i := by
@@ -689,20 +693,20 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
           Finset.card_univ, Fintype.card_fin]
       obtain ⟨T', hT'_sub, hT'_card⟩ := Finset.exists_subset_card_eq (hT₀_card.symm ▸ hS_le_pow)
       let eST : ↥S ≃ ↥T' := Fintype.equivOfCardEq (by simp [hT'_card])
-      let Vmat : Matrix (Fin N) (Fin N) ℂ := ∑ s : S, Matrix.single (eST s).1 s.1 1
+      let Vmat : Matrix (Fin N) (Fin N) ℂ := ∑ s : S, Matrix.single (eST s).val s.val 1
       have hV_star_V : Vmatᴴ * Vmat = Matrix.diagonal dP := by
         dsimp only [Vmat]
         rw [Matrix.conjTranspose_sum, Finset.sum_mul]
         ext a b
         rw [Matrix.sum_apply, Matrix.diagonal_apply]
         have hterm : ∀ s : S,
-            (Matrix.single (eST s).1 s.1 (1 : ℂ))ᴴ *
-              (∑ t : S, Matrix.single (eST t).1 t.1 (1 : ℂ)) =
-              Matrix.single s.1 s.1 1 := fun s ↦ by
+            (Matrix.single (eST s).val s.val (1 : ℂ))ᴴ *
+              (∑ t : S, Matrix.single (eST t).val t.val (1 : ℂ)) =
+              Matrix.single s.val s.val 1 := fun s ↦ by
           rw [Matrix.conjTranspose_single, star_one, Finset.mul_sum, Finset.sum_eq_single s]
           · rw [Matrix.single_mul_single_same, one_mul]
           · intro t _ hts
-            have hne : (eST s).1 ≠ (eST t).1 := fun h ↦ hts (eST.injective (Subtype.ext h)).symm
+            have hne : (eST s).val ≠ (eST t).val := fun h ↦ hts (eST.injective (Subtype.ext h)).symm
             simp [hne]
           · intro hs; exact absurd (Finset.mem_univ s) hs
         simp_rw [hterm, Matrix.single_apply]
@@ -711,16 +715,16 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
           by_cases ha : a ∈ S
           · rw [Finset.sum_eq_single ⟨a, ha⟩]
             · simp [dP, ha]
-            · intro s _ hs; have hne : s.1 ≠ a := fun h ↦ hs (Subtype.ext h)
+            · intro s _ hs; have hne : s.val ≠ a := fun h ↦ hs (Subtype.ext h)
               simp [hne]
             · simp
-          · have hzero : ∑ s : S, (if s.1 = a ∧ s.1 = a then (1 : ℂ) else 0) = 0 :=
+          · have hzero : ∑ s : S, (if s.val = a ∧ s.val = a then (1 : ℂ) else 0) = 0 :=
               Finset.sum_eq_zero fun s _ ↦ by
                 split_ifs with h
-                · exact absurd (h.1 ▸ s.2) ha
+                · exact absurd (h.1 ▸ s.property) ha
                 · rfl
             rw [hzero]; simp [dP, ha]
-        · have hzero : ∑ s : S, (if s.1 = a ∧ s.1 = b then (1 : ℂ) else 0) = 0 :=
+        · have hzero : ∑ s : S, (if s.val = a ∧ s.val = b then (1 : ℂ) else 0) = 0 :=
             Finset.sum_eq_zero fun s _ ↦ by
               split_ifs with h
               · exact absurd (h.1.symm.trans h.2) hab
@@ -733,14 +737,14 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
         ext a b
         rw [Matrix.sum_apply, Matrix.diagonal_apply]
         have hterm : ∀ s : S,
-            Matrix.single (eST s).1 s.1 (1 : ℂ) *
-              (∑ t : S, (Matrix.single (eST t).1 t.1 (1 : ℂ))ᴴ) =
-              Matrix.single (eST s).1 (eST s).1 1 := fun s ↦ by
+            Matrix.single (eST s).val s.val (1 : ℂ) *
+              (∑ t : S, (Matrix.single (eST t).val t.val (1 : ℂ))ᴴ) =
+              Matrix.single (eST s).val (eST s).val 1 := fun s ↦ by
           rw [Finset.mul_sum, Finset.sum_eq_single s]
           · rw [Matrix.conjTranspose_single, star_one, Matrix.single_mul_single_same, one_mul]
           · intro t _ hts
             rw [Matrix.conjTranspose_single, star_one]
-            have hne : s.1 ≠ t.1 := fun h ↦ hts (Subtype.ext h).symm
+            have hne : s.val ≠ t.val := fun h ↦ hts (Subtype.ext h).symm
             simp [hne]
           · intro hs; exact absurd (Finset.mem_univ s) hs
         simp_rw [hterm, Matrix.single_apply]
@@ -750,23 +754,23 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
           · rw [Finset.sum_eq_single (eST.symm ⟨a, ha⟩)]
             · simp [ha]
             · intro s _ hs
-              have hne : (eST s).1 ≠ a := fun h ↦ hs (by
+              have hne : (eST s).val ≠ a := fun h ↦ hs (by
                 apply eST.injective; exact Subtype.ext (by simp [h]))
               simp [hne]
             · simp
-          · have hzero : ∑ s : S, (if (eST s).1 = a ∧ (eST s).1 = a then (1 : ℂ) else 0) = 0 :=
+          · have hzero : ∑ s : S, (if (eST s).val = a ∧ (eST s).val = a then (1 : ℂ) else 0) = 0 :=
               Finset.sum_eq_zero fun s _ ↦ by
                 split_ifs with h
-                · exact absurd (h.1 ▸ (eST s).2) ha
+                · exact absurd (h.1 ▸ (eST s).property) ha
                 · rfl
             rw [hzero]; simp [ha]
-        · have hzero : ∑ s : S, (if (eST s).1 = a ∧ (eST s).1 = b then (1 : ℂ) else 0) = 0 :=
+        · have hzero : ∑ s : S, (if (eST s).val = a ∧ (eST s).val = b then (1 : ℂ) else 0) = 0 :=
             Finset.sum_eq_zero fun s _ ↦ by
               split_ifs with h
               · exact absurd (h.1.symm.trans h.2) hab
               · rfl
           rw [hzero]; simp [hab]
-      let Wmat : Matrix (Fin N) (Fin N) ℂ := Vmat * U.1ᴴ
+      let Wmat : Matrix (Fin N) (Fin N) ℂ := Vmat * U.valᴴ
       let W : M := matrixUnitsMap (E_M m) Wmat
       let Rmat : Matrix (Fin N) (Fin N) ℂ :=
         Matrix.diagonal (fun k ↦ if k ∈ T' then (1 : ℂ) else 0)
@@ -775,17 +779,17 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
         rw [← matrixUnitsMap_star (hEM_star m), ← matrixUnitsMap_mul (hEM_mul m)]
         congr 1; dsimp only [Wmat, Pmat]
         rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
-        calc U.1 * Vmatᴴ * (Vmat * U.1ᴴ)
-            = U.1 * (Vmatᴴ * Vmat) * U.1ᴴ := by simp only [Matrix.mul_assoc]
-          _ = U.1 * Matrix.diagonal dP * U.1ᴴ := by rw [hV_star_V]
+        calc U.val * Vmatᴴ * (Vmat * U.valᴴ)
+            = U.val * (Vmatᴴ * Vmat) * U.valᴴ := by simp only [Matrix.mul_assoc]
+          _ = U.val * Matrix.diagonal dP * U.valᴴ := by rw [hV_star_V]
       have hW_rng : W * star W = R := by
         rw [← matrixUnitsMap_star (hEM_star m), ← matrixUnitsMap_mul (hEM_mul m)]
         congr 1; dsimp only [Wmat, Rmat]
         rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
-        calc Vmat * U.1ᴴ * (U.1 * Vmatᴴ)
-            = Vmat * (U.1ᴴ * U.1) * Vmatᴴ := by simp only [Matrix.mul_assoc]
+        calc Vmat * U.valᴴ * (U.val * Vmatᴴ)
+            = Vmat * (U.valᴴ * U.val) * Vmatᴴ := by simp only [Matrix.mul_assoc]
           _ = Vmat * Vmatᴴ := by
-            rw [show U.1ᴴ = star U.1 from rfl, Unitary.coe_star_mul_self, Matrix.mul_one]
+            rw [show U.valᴴ = star U.val from rfl, Unitary.coe_star_mul_self, Matrix.mul_one]
           _ = _ := hV_V_star
       have hR_proj : IsStarProjection R := by
         refine ⟨?_, ?_⟩
@@ -846,42 +850,42 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
   have hw_sq : ‖w‖ ^ 2 ≤ (ε * ‖v‖) ^ 2 := by
     let d_rem : Fin N → ℂ := fun i ↦ if i ∈ S then 0 else (μ i : ℂ)
     have h1P_diag : 1 - Pmat =
-        U.1 * Matrix.diagonal (fun i ↦ 1 - dP i) * U.1ᴴ := by
+        U.val * Matrix.diagonal (fun i ↦ 1 - dP i) * U.valᴴ := by
       have hU1 : (1 : Matrix (Fin N) (Fin N) ℂ) =
-          U.1 * Matrix.diagonal (fun _ : Fin N ↦ (1 : ℂ)) * U.1ᴴ := by
-        rw [Matrix.diagonal_one, Matrix.mul_one, show U.1ᴴ = (star U).1 from rfl,
+          U.val * Matrix.diagonal (fun _ : Fin N ↦ (1 : ℂ)) * U.valᴴ := by
+        rw [Matrix.diagonal_one, Matrix.mul_one, show U.valᴴ = (star U).val from rfl,
           Unitary.coe_mul_star_self]
       conv_lhs => rw [hU1]; dsimp only [Pmat]
       rw [← Matrix.sub_mul, ← Matrix.mul_sub, ← Matrix.diagonal_sub]
-    have hquad_mat : (1 - Pmat)ᴴ * Hmat * (1 - Pmat) = U.1 * Matrix.diagonal d_rem * U.1ᴴ := by
+    have hquad_mat : (1 - Pmat)ᴴ * Hmat * (1 - Pmat) = U.val * Matrix.diagonal d_rem * U.valᴴ := by
       rw [Matrix.conjTranspose_sub, Matrix.conjTranspose_one, hPmat_sa, h1P_diag, hH_diag]
-      have hU1 : U.1ᴴ * U.1 = 1 := Unitary.coe_star_mul_self U
-      calc U.1 * Matrix.diagonal (fun i ↦ 1 - dP i) * U.1ᴴ *
-            (U.1 * Matrix.diagonal (fun i ↦ (μ i : ℂ)) * U.1ᴴ) *
-            (U.1 * Matrix.diagonal (fun i ↦ 1 - dP i) * U.1ᴴ)
-          = U.1 * Matrix.diagonal (fun i ↦ 1 - dP i) * (U.1ᴴ * U.1) *
-              Matrix.diagonal (fun i ↦ (μ i : ℂ)) * (U.1ᴴ * U.1) *
-              Matrix.diagonal (fun i ↦ 1 - dP i) * U.1ᴴ := by simp only [Matrix.mul_assoc]
-        _ = U.1 * (Matrix.diagonal (fun i ↦ 1 - dP i) *
+      have hU1 : U.valᴴ * U.val = 1 := Unitary.coe_star_mul_self U
+      calc U.val * Matrix.diagonal (fun i ↦ 1 - dP i) * U.valᴴ *
+            (U.val * Matrix.diagonal (fun i ↦ (μ i : ℂ)) * U.valᴴ) *
+            (U.val * Matrix.diagonal (fun i ↦ 1 - dP i) * U.valᴴ)
+          = U.val * Matrix.diagonal (fun i ↦ 1 - dP i) * (U.valᴴ * U.val) *
+              Matrix.diagonal (fun i ↦ (μ i : ℂ)) * (U.valᴴ * U.val) *
+              Matrix.diagonal (fun i ↦ 1 - dP i) * U.valᴴ := by simp only [Matrix.mul_assoc]
+        _ = U.val * (Matrix.diagonal (fun i ↦ 1 - dP i) *
               Matrix.diagonal (fun i ↦ (μ i : ℂ)) *
-              Matrix.diagonal (fun i ↦ 1 - dP i)) * U.1ᴴ := by
+              Matrix.diagonal (fun i ↦ 1 - dP i)) * U.valᴴ := by
             rw [hU1]; simp only [Matrix.mul_one, Matrix.mul_assoc]
-        _ = U.1 * Matrix.diagonal d_rem * U.1ᴴ := by
+        _ = U.val * Matrix.diagonal d_rem * U.valᴴ := by
             rw [Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
-            refine congrArg (· * U.1ᴴ) (congrArg (U.1 * ·) (congrArg Matrix.diagonal ?_))
+            refine congrArg (· * U.valᴴ) (congrArg (U.val * ·) (congrArg Matrix.diagonal ?_))
             funext i
             dsimp only [dP, d_rem]
             by_cases hi : i ∈ S <;> simp [hi]
-    let y : EuclideanSpace ℂ (Fin N) := WithLp.toLp 2 (U.1ᴴ *ᵥ v.ofLp)
+    let y : EuclideanSpace ℂ (Fin N) := WithLp.toLp 2 (U.valᴴ *ᵥ v.ofLp)
     have hy_norm : ‖y‖ ^ 2 = ‖v‖ ^ 2 := by
       have hC : ((‖y‖ ^ 2 : ℝ) : ℂ) = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
         rw [Complex.ofReal_pow, Complex.ofReal_pow, ← Complex.coe_algebraMap,
           ← inner_self_eq_norm_sq_to_K, ← inner_self_eq_norm_sq_to_K,
           EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct]
-        change (U.1ᴴ *ᵥ v.ofLp) ⬝ᵥ star (U.1ᴴ *ᵥ v.ofLp) = v.ofLp ⬝ᵥ star v.ofLp
+        change (U.valᴴ *ᵥ v.ofLp) ⬝ᵥ star (U.valᴴ *ᵥ v.ofLp) = v.ofLp ⬝ᵥ star v.ofLp
         rw [Matrix.star_mulVec, Matrix.conjTranspose_conjTranspose, dotProduct_comm,
           Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul,
-          show U.1 * U.1ᴴ = 1 from Unitary.coe_mul_star_self U, Matrix.vecMul_one,
+          show U.val * U.valᴴ = 1 from Unitary.coe_mul_star_self U, Matrix.vecMul_one,
           dotProduct_comm]
       exact_mod_cast hC
     have hw_inner : ((‖w‖ ^ 2 : ℝ) : ℂ) =
@@ -898,7 +902,7 @@ theorem exists_trunc_proj_of_norm_toGNS_lt
       rw [hdot1, hquad_mat]
       simp only [← Matrix.mulVec_mulVec]
       rw [Matrix.dotProduct_mulVec]
-      have hstar_vec : star v.ofLp ᵥ* U.1 = star (U.1ᴴ *ᵥ v.ofLp) := by
+      have hstar_vec : star v.ofLp ᵥ* U.val = star (U.valᴴ *ᵥ v.ofLp) := by
         rw [Matrix.star_mulVec, Matrix.conjTranspose_conjTranspose]
       rw [hstar_vec]
       change dotProduct (star y.ofLp) (Matrix.diagonal d_rem *ᵥ y.ofLp) = _

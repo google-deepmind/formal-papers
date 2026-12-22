@@ -495,13 +495,14 @@ variable {A B : Type*} [HeytingAlgebra A] [HeytingAlgebra B]
 /-- Restriction of `f : HeytingHom A B` to `regularClosure A → regularClosure B`. -/
 def HeytingHom.restrictRegularClosure (f : HeytingHom A B) :
     HeytingHom (HeytingSubalgebra.regularClosure A) (HeytingSubalgebra.regularClosure B) where
-  toFun x := ⟨f x.1, (HeytingSubalgebra.closure_le.mpr fun _ ha ↦
+  toFun x := ⟨f x.val, (HeytingSubalgebra.closure_le.mpr fun _ ha ↦
     HeytingSubalgebra.mem_closure_of_mem (ha.map f) :
-      HeytingSubalgebra.regularClosure A ≤ (HeytingSubalgebra.regularClosure B).comap f) x.2⟩
-  map_sup' a b := Subtype.ext (map_sup f a.1 b.1); map_inf' a b := Subtype.ext (map_inf f a.1 b.1)
-  map_bot' := Subtype.ext (map_bot f); map_himp' a b := Subtype.ext (map_himp f a.1 b.1)
+      HeytingSubalgebra.regularClosure A ≤ (HeytingSubalgebra.regularClosure B).comap f) x.property⟩
+  map_sup' a b := Subtype.ext (map_sup f a.val b.val); map_inf' a b :=
+      Subtype.ext (map_inf f a.val b.val)
+  map_bot' := Subtype.ext (map_bot f); map_himp' a b := Subtype.ext (map_himp f a.val b.val)
 @[simp, norm_cast] lemma HeytingHom.coe_restrictRegularClosure (f : HeytingHom A B)
-    (x : HeytingSubalgebra.regularClosure A) : (f.restrictRegularClosure x : B) = f x.1 := rfl
+    (x : HeytingSubalgebra.regularClosure A) : (f.restrictRegularClosure x : B) = f x.val := rfl
 theorem HeytingHom.restrictRegularClosure_injective {f : HeytingHom A B}
     (hf : Function.Injective f) : Function.Injective f.restrictRegularClosure :=
   fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
@@ -514,8 +515,8 @@ theorem HeytingHom.restrictRegularClosure_surjective {f : HeytingHom A B}
 /-- An order isomorphism `A ≃o B` restricts to `regularClosure A ≃o regularClosure B`. -/
 def OrderIso.regularClosureIso (e : A ≃o B) :
     HeytingSubalgebra.regularClosure A ≃o HeytingSubalgebra.regularClosure B :=
-  ⟨⟨(e : HeytingHom A B).restrictRegularClosure, (e.symm : HeytingHom B A).restrictRegularClosure,
-    fun x ↦ Subtype.ext (e.symm_apply_apply x.1), fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩,
+  ⟨⟨e.toHeytingHom.restrictRegularClosure, e.symm.toHeytingHom.restrictRegularClosure,
+    fun x ↦ Subtype.ext (e.symm_apply_apply x.val), fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩,
    e.map_rel_iff⟩
 end Restrict
 /-- `H` is a regular-core extension of `K` ($K \preceq H$ with $K_\neg = H_\neg$) via an injective
@@ -646,8 +647,9 @@ theorem HeytingVariety.mem_dnaUp_iff_regularClosure {V : HeytingVariety} {H : He
       have hb' : b ∈ e '' {a : K | Heyting.IsRegular a} := by rw [himg]; exact hb
       obtain ⟨a, _, rfl⟩ := hb'; exact HeytingHom.mem_range.mpr ⟨a, rfl⟩
   let inv (x : HeytingSubalgebra.regularClosure H) : K :=
-    Classical.choose (HeytingHom.mem_range.mp (hsub x.2))
-  have hinv (x) : e (inv x) = x.1 := Classical.choose_spec (HeytingHom.mem_range.mp (hsub x.2))
+    Classical.choose (HeytingHom.mem_range.mp (hsub x.property))
+  have hinv (x) : e (inv x) = x.val :=
+      Classical.choose_spec (HeytingHom.mem_range.mp (hsub x.property))
   let g : HeytingHom (HeytingSubalgebra.regularClosure H) K :=
     { toFun := inv
       map_sup' := fun _ _ ↦ he (by rw [map_sup, hinv, hinv, hinv]; rfl)
@@ -673,7 +675,7 @@ theorem HeytingVariety.isHeytingVariety_dnaUp (V : HeytingVariety) :
           (HeytingSubalgebra.regularClosure (F i)).comap (HeytingHom.eval (fun j ↦ F j) i)) hx
   let g : HeytingHom (HeytingSubalgebra.regularClosure (∀ i : ι, F i))
       (∀ i : ι, HeytingSubalgebra.regularClosure (F i)) :=
-    { toFun := fun x i ↦ ⟨x.1 i, hmem x.1 x.2 i⟩, map_sup' := fun _ _ ↦ rfl,
+    { toFun := fun x i ↦ ⟨x.val i, hmem x.val x.property i⟩, map_sup' := fun _ _ ↦ rfl,
       map_inf' := fun _ _ ↦ rfl, map_bot' := rfl, map_himp' := fun _ _ ↦ rfl }
   exact V.sub_mem g (fun _ _ h ↦ Subtype.ext (funext fun i ↦ congrArg Subtype.val (congrFun h i)))
     (V.pi_mem (fun i ↦ HeytAlg.of (HeytingSubalgebra.regularClosure (F i)))
@@ -900,7 +902,7 @@ def dnaVarietyOrderIsoRegGenVariety : DnaVariety ≃o {V : HeytingVariety // V.I
     ⟨HeytingVariety.closure {H : HeytAlg.{0} | H ∈ X ∧ Heyting.IsRegularlyGenerated H},
       HeytingVariety.isRegGen_iff_exists_closure.mpr
         ⟨{H : HeytAlg.{0} | H ∈ X ∧ Heyting.IsRegularlyGenerated H}, fun _ h ↦ h.2, rfl⟩⟩
-  invFun V := V.1.toDnaVariety
+  invFun V := V.val.toDnaVariety
   left_inv X := DnaVariety.ext fun H ↦ by
     rw [HeytingVariety.mem_toDnaVariety_iff]
     refine ⟨fun hR ↦ (X.mem_iff_regularClosure_mem H).mpr
@@ -908,14 +910,14 @@ def dnaVarietyOrderIsoRegGenVariety : DnaVariety ≃o {V : HeytingVariety // V.I
       fun hH ↦ HeytingVariety.mem_closure_of_mem
         ⟨(X.mem_iff_regularClosure_mem H).mp hH, Heyting.isRegularlyGenerated_regularClosure H⟩⟩
   right_inv V := Subtype.ext <| by
-    have hsub : {H : HeytAlg.{0} | H ∈ V.1.toDnaVariety ∧ Heyting.IsRegularlyGenerated H} =
-        {H : HeytAlg.{0} | H ∈ V.1 ∧ Heyting.IsRegularlyGenerated H} := Set.ext fun H ↦
+    have hsub : {H : HeytAlg.{0} | H ∈ V.val.toDnaVariety ∧ Heyting.IsRegularlyGenerated H} =
+        {H : HeytAlg.{0} | H ∈ V.val ∧ Heyting.IsRegularlyGenerated H} := Set.ext fun H ↦
       and_congr_left fun hreg ↦ by
         rw [HeytingVariety.mem_toDnaVariety_iff]
-        exact ⟨fun hR ↦ V.1.iso_mem hR ⟨⟨Subtype.val, fun a ↦
+        exact ⟨fun hR ↦ V.val.iso_mem hR ⟨⟨Subtype.val, fun a ↦
             ⟨a, (Heyting.isRegularlyGenerated_iff_forall_mem_closure.mp hreg) a⟩,
-          fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩, fun hH ↦ V.1.subalgebra_mem _ hH⟩
-    dsimp only; rw [hsub]; exact V.2.symm
+          fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩, fun hH ↦ V.val.subalgebra_mem _ hH⟩
+    dsimp only; rw [hsub]; exact V.property.symm
   map_rel_iff' {X₁ X₂} :=
     ⟨fun h H hH ↦ (X₂.mem_iff_regularClosure_mem H).mpr <|
         (HeytingVariety.closure_le.mpr (by rintro _ ⟨hK, _⟩; exact hK) : _ ≤ X₂.toHeytingVariety) <|

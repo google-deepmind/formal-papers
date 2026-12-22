@@ -53,6 +53,11 @@ log-concave weights `w : ℝ → ℝ≥0∞` (`TauCeti.LogConcave w`).
 * `MeasureTheory.exists_logConcave_Ioo_weighted_poincare_pos`,
   `MeasureTheory.not_forall_contDiff_Ioo_poincare_of_lt_half`: exponential positive witness and
   sharpness of the constant `1 / 2` on `C^1(ℝ)`.
+
+## References
+
+* William Ford, *Quantitative Stability, Coercivity and Uniqueness of Optimal Transport Plans*,
+  arXiv:2609.35574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

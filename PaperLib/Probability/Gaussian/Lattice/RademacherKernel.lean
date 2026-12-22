@@ -10,7 +10,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
-import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 /-!
 # Uniform Rademacher-to-Gaussian Quadratic-Kernel Lower Bound
@@ -85,6 +87,8 @@ quadratic form:
 * O. Regev and N. Stephens-Davidowitz, *A reverse Minkowski theorem*, Proc. 49th ACM STOC (2017),
   941–953, DOI `10.1145/3055399.3055434`; full version in Ann. of Math. **199** (2024), 1–49,
   DOI `10.4007/annals.2024.199.1.1`.
+* Zijie Gu, *Gaussian Lower Bounds for Distinct Subset Sums in Higher Dimensions*,
+  arXiv:2610.26970 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

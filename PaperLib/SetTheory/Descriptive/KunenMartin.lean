@@ -39,6 +39,11 @@ rank of the root of the tree, whose total tree rank is strictly below `ω₁` by
   specialization of the Kunen–Martin boundedness theorem on a Polish space.
 - `CompactSpace.polishSpace_Icc_zero_one`, `Sigma.polishSpace_nat_real`,
   `exists_wellFoundedRank_lt_omega_one_fin3`: concrete non-vacuity witnesses on nontrivial spaces.
+
+## References
+
+* Florent P. Baudier, Christian Rosendal, *Abstract embeddability ranks*, arXiv:2305.13505
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,11 +109,11 @@ witnesses `(α 0, …, α (k - 1))` satisfying `(f (α i)).1 = (f (α (i + 1))).
 private def kunenMartinTree {X : Type u} (f : (ℕ → ℕ) → X × X) :
     Descriptive.tree (ULift.{u} (List ℕ)) where
   val := {u | ∃ α : Fin u.length → (ℕ → ℕ),
-    u = List.ofFn (fun j : Fin u.length ↦ encodeStep.{u} j.1 fun i ↦ α ⟨i.1, by omega⟩) ∧
+    u = List.ofFn (fun j : Fin u.length ↦ encodeStep.{u} j.val fun i ↦ α ⟨i.val, by omega⟩) ∧
     IsKunenMartinChain f α}
   property := by
     intro u a ⟨α, hu, hchain⟩
-    refine ⟨fun i ↦ α ⟨i.1, by simp⟩, ?_, fun i hi ↦ hchain i (by simp; omega)⟩
+    refine ⟨fun i ↦ α ⟨i.val, by simp⟩, ?_, fun i hi ↦ hchain i (by simp; omega)⟩
     apply List.ext_getElem
     · simp
     · intro j hj₁ hj₂
@@ -133,16 +138,16 @@ private theorem isWellFounded_kunenMartinTree {X : Type u} [TopologicalSpace X] 
   by_contra hnot
   obtain ⟨b, hb⟩ := Descriptive.Tree.not_isWellFounded_iff.mp hnot
   have hwit : ∀ k : ℕ, ∃ α : Fin k → (ℕ → ℕ),
-      (∀ j : Fin k, b j.1 = encodeStep.{u} j.1 fun i ↦ α ⟨i.1, by omega⟩) ∧
+      (∀ j : Fin k, b j.val = encodeStep.{u} j.val fun i ↦ α ⟨i.val, by omega⟩) ∧
       IsKunenMartinChain f α := by
     intro k
     obtain ⟨α, hu, hchain⟩ := hb k
-    have hlen : (List.ofFn fun j : Fin k ↦ b j.1).length = k := List.length_ofFn
-    refine ⟨fun j ↦ α ⟨j.1, hlen.symm ▸ j.2⟩,
+    have hlen : (List.ofFn fun j : Fin k ↦ b j.val).length = k := List.length_ofFn
+    refine ⟨fun j ↦ α ⟨j.val, hlen.symm ▸ j.isLt⟩,
       fun j ↦ ?_, fun i hi ↦ hchain i (hlen.symm ▸ hi)⟩
-    have hj' : j.1 < (List.ofFn fun r : Fin k ↦ b r.1).length := hlen.symm ▸ j.2
-    have hget := congrArg (fun l : List (ULift.{u} (List ℕ)) ↦ l[j.1]?) hu
-    simp only [List.getElem?_ofFn, j.2, hj', dite_true, Option.some.injEq] at hget
+    have hj' : j.val < (List.ofFn fun r : Fin k ↦ b r.val).length := hlen.symm ▸ j.isLt
+    have hget := congrArg (fun l : List (ULift.{u} (List ℕ)) ↦ l[j.val]?) hu
+    simp only [List.getElem?_ofFn, j.isLt, hj', dite_true, Option.some.injEq] at hget
     exact hget
   choose αk hαk_enc hαk_chain using hwit
   let αStar : ℕ → ℕ → ℕ := fun i m ↦
@@ -189,9 +194,9 @@ private theorem isWellFounded_kunenMartinTree {X : Type u} [TopologicalSpace X] 
 
 private lemma list_ofFn_encodeStep_mem {X : Type u} (f : (ℕ → ℕ) → X × X) {k : ℕ}
     (α : Fin k → (ℕ → ℕ)) (hchain : IsKunenMartinChain f α) :
-    List.ofFn (fun j : Fin k ↦ encodeStep.{u} j.1 fun i ↦ α ⟨i.1, by omega⟩) ∈
+    List.ofFn (fun j : Fin k ↦ encodeStep.{u} j.val fun i ↦ α ⟨i.val, by omega⟩) ∈
       kunenMartinTree f :=
-  ⟨fun j ↦ α ⟨j.1, by simpa using j.2⟩,
+  ⟨fun j ↦ α ⟨j.val, by simpa using j.isLt⟩,
     List.ext_getElem (by simp) (fun _ _ _ ↦ by simp), fun i hi ↦ hchain i (by simpa using hi)⟩
 
 /-- Inductive rank comparison: every `x : X` reachable from a valid chain node `u` of
@@ -204,19 +209,19 @@ private theorem rank_le_nodeRank_kunenMartinTree {X : Type u} {R : X → X → P
       (k = 0 ∨ ∃ hk : 0 < k, (f (α ⟨k - 1, by omega⟩)).1 = x) →
       @WellFounded.rank X R hwf x ≤
         (hT.apply ⟨List.ofFn (fun j : Fin k ↦
-            encodeStep.{u} j.1 fun i ↦ α ⟨i.1, by omega⟩),
+            encodeStep.{u} j.val fun i ↦ α ⟨i.val, by omega⟩),
           list_ofFn_encodeStep_mem f α hchain⟩).rank := by
   induction x using hwf.induction with
   | h x ih =>
     intro k α hchain hend
     let u : List (ULift.{u} (List ℕ)) :=
-      List.ofFn (fun j : Fin k ↦ encodeStep.{u} j.1 fun i ↦ α ⟨i.1, by omega⟩)
+      List.ofFn (fun j : Fin k ↦ encodeStep.{u} j.val fun i ↦ α ⟨i.val, by omega⟩)
     have hu : u ∈ kunenMartinTree f := list_ofFn_encodeStep_mem f α hchain
     rw [@WellFounded.rank_eq X R hwf x]
     refine Ordinal.iSup_le fun ⟨y, hy⟩ ↦ ?_
     obtain ⟨β, hβ1, hβ2⟩ := hsurj y x hy
     let α' : Fin (k + 1) → (ℕ → ℕ) :=
-      fun j ↦ if hj : j.1 < k then α ⟨j.1, hj⟩ else β
+      fun j ↦ if hj : j.val < k then α ⟨j.val, hj⟩ else β
     have hsnoc_lt {m : ℕ} (hm : m < k) : α' ⟨m, Nat.lt_succ_of_lt hm⟩ = α ⟨m, hm⟩ := by
       simp [α', hm]
     have hsnoc_last : α' ⟨k, Nat.lt_succ_self k⟩ = β := by simp [α']
@@ -241,7 +246,7 @@ private theorem rank_le_nodeRank_kunenMartinTree {X : Type u} {R : X → X → P
       have hlast : α' ⟨k + 1 - 1, by omega⟩ = β := by simpa using hsnoc_last
       rw [hlast, hβ1]
     let u' : List (ULift.{u} (List ℕ)) :=
-      List.ofFn (fun j : Fin (k + 1) ↦ encodeStep.{u} j.1 fun i ↦ α' ⟨i.1, by omega⟩)
+      List.ofFn (fun j : Fin (k + 1) ↦ encodeStep.{u} j.val fun i ↦ α' ⟨i.val, by omega⟩)
     have hu' : u' ∈ kunenMartinTree f := list_ofFn_encodeStep_mem f α' hchain'
     have hstep : Descriptive.Tree.ChildRel (kunenMartinTree f) ⟨u', hu'⟩ ⟨u, hu⟩ := by
       rw [Descriptive.Tree.childRel_iff]
@@ -289,7 +294,7 @@ theorem AnalyticSet.exists_wellFoundedRank_lt_omega_one {X : Type u} [Topologica
         exact isEmptyElim y₀
       have hzero : @WellFounded.rank X R hwf x = 0 := by
         rw [@WellFounded.rank_eq X R hwf x]
-        exact le_antisymm (Ordinal.iSup_le fun y ↦ False.elim (hempty y.1 y.2)) zero_le
+        exact le_antisymm (Ordinal.iSup_le fun y ↦ False.elim (hempty y.val y.property)) zero_le
       rw [hzero]
       exact zero_lt_one
   · obtain ⟨h, hh, hsurj⟩ := PolishSpace.exists_nat_nat_continuous_surjective Y

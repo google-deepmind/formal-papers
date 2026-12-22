@@ -33,6 +33,11 @@ computations.
   `Computability.PSPACEHardnessInternal.computableInPolyTime_wordBits`,
   `Computability.PSPACEHardnessInternal.computableInPolyTime_decodeWord`
 - `Computability.PSPACEHardnessInternal.tm2OutputsInSpace_steps_le`
+
+## References
+
+* Kuize Zhang, *A remark on diagnosability verification*, arXiv:2606.07701 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -199,7 +204,7 @@ lemma sum_length_stepAux_le {K : Type*} [DecidableEq K] [Fintype K] {Γ : K → 
 
 /-- Fixed-width one-hot binary bit-list of length `Fintype.card αΓ` for a symbol `c : αΓ`. -/
 noncomputable def symBits {αΓ : Type} [Fintype αΓ] (c : αΓ) : List Bool :=
-  (List.range (Fintype.card αΓ)).map (fun k ↦ decide (k = (Fintype.equivFin αΓ c).1))
+  (List.range (Fintype.card αΓ)).map (fun k ↦ decide (k = (Fintype.equivFin αΓ c).val))
 
 /-- Fixed-width one-hot binary encoding of a finite-alphabet word `xs : List αΓ`. -/
 noncomputable def wordBits {αΓ : Type} [Fintype αΓ] (xs : List αΓ) : List Bool :=
@@ -244,7 +249,7 @@ private lemma computableInPolyTime_chunkAt {αΓ : Type} [Finite αΓ] (g : αΓ
 
 lemma computableInPolyTime_wordBits {α αΓ : Type} [Fintype αΓ] (ea : α → List αΓ) :
     ComputableInPolyTime ea (id : List Bool → List Bool) (fun x ↦ wordBits (ea x)) := by
-  let g : αΓ → ℕ → Bool := fun c k ↦ decide (k = (Fintype.equivFin αΓ c).1)
+  let g : αΓ → ℕ → Bool := fun c k ↦ decide (k = (Fintype.equivFin αΓ c).val)
   have hea : ComputableInPolyTime ea (id : List αΓ → List αΓ) ea :=
     (computableInPolyTime_id (id : List αΓ → List αΓ)).reencode fun _ ↦ rfl
   have harg := ((computableInPolyTime_fst ea unaryUnit).comp hea).prodMk
@@ -259,36 +264,36 @@ def oneHotLoop {αΓ : Type} (N : ℕ) (hN : 0 < N) (dec : Fin N → αΓ)
   | [] => acc
   | b :: bs =>
     let hit' := if b then k else hit
-    if hk : k.1 + 1 < N then oneHotLoop N hN dec acc hit' ⟨k.1 + 1, hk⟩ bs
+    if hk : k.val + 1 < N then oneHotLoop N hN dec acc hit' ⟨k.val + 1, hk⟩ bs
     else oneHotLoop N hN dec (dec hit' :: acc) ⟨0, hN⟩ ⟨0, hN⟩ bs
 
 private lemma oneHotLoop_range_aux {αΓ : Type} (N : ℕ) (hN : 0 < N) (dec : Fin N → αΓ)
     (m : Fin N) (acc : List αΓ) (rest : List Bool) :
     ∀ (d j : ℕ) (hj : j < N) (_hjd : j + d + 1 = N) (hit : Fin N),
-      (m.1 < j → hit = m) →
+      (m.val < j → hit = m) →
       oneHotLoop N hN dec acc hit ⟨j, hj⟩
-        ((List.range (d + 1)).map (fun r ↦ decide (j + r = m.1)) ++ rest) =
+        ((List.range (d + 1)).map (fun r ↦ decide (j + r = m.val)) ++ rest) =
       oneHotLoop N hN dec (dec m :: acc) ⟨0, hN⟩ ⟨0, hN⟩ rest := by
   intro d; induction d with
   | zero =>
     intro j hj _hjd hit hhit
     rw [List.range_one, List.map_singleton, Nat.add_zero, List.singleton_append, oneHotLoop,
       dite_eq_right_of_eq_false (eq_false (Nat.not_lt.mpr (by dsimp only; omega)))]
-    by_cases hjm : j = m.1
+    by_cases hjm : j = m.val
     · have : (⟨j, hj⟩ : Fin N) = m := Fin.ext hjm; rw [this]; simp [hjm]
-    · have hm := m.2; simp [hjm, hhit (by omega)]
+    · have hm := m.isLt; simp [hjm, hhit (by omega)]
   | succ d ih =>
     intro j hj _hjd hit hhit
     have hj1 : j + 1 < N := by omega
     rw [List.range_succ_eq_map, List.map_cons, List.cons_append, oneHotLoop,
       dite_eq_left_of_eq_true (eq_true hj1)]
-    have htail : ((List.range (d + 1)).map Nat.succ).map (fun r ↦ decide (j + r = m.1)) =
-        (List.range (d + 1)).map (fun r ↦ decide ((j + 1) + r = m.1)) := by
+    have htail : ((List.range (d + 1)).map Nat.succ).map (fun r ↦ decide (j + r = m.val)) =
+        (List.range (d + 1)).map (fun r ↦ decide ((j + 1) + r = m.val)) := by
       rw [List.map_map]; refine List.map_congr_left fun r _ ↦ ?_
       simp only [Function.comp_apply, decide_eq_decide]; omega
     rw [Nat.add_zero, htail]
-    refine ih (j + 1) hj1 (by omega) (if decide (j = m.1) then ⟨j, hj⟩ else hit) fun hlt ↦ ?_
-    by_cases hjm : j = m.1
+    refine ih (j + 1) hj1 (by omega) (if decide (j = m.val) then ⟨j, hj⟩ else hit) fun hlt ↦ ?_
+    by_cases hjm : j = m.val
     · have : (⟨j, hj⟩ : Fin N) = m := Fin.ext hjm; rw [this]; simp [hjm]
     · simp [hjm, hhit (by omega)]
 
@@ -311,7 +316,7 @@ lemma decodeWord_wordBits {αΓ : Type} [Fintype αΓ] (a₀ : αΓ) (u : List �
       have h1 := oneHotLoop_range_aux N hN dec (Fintype.equivFin αΓ c) acc (wordBits cs)
         (N - 1) 0 hN (by omega) ⟨0, hN⟩ (fun h ↦ by simp at h)
       have hrng : (List.range ((N - 1) + 1)).map
-          (fun r ↦ decide (0 + r = (Fintype.equivFin αΓ c).1)) = symBits c := by
+          (fun r ↦ decide (0 + r = (Fintype.equivFin αΓ c).val)) = symBits c := by
         rw [Nat.sub_add_cancel hN]; exact List.map_congr_left fun r _ ↦ by simp
       rw [hrng] at h1
       change oneHotLoop N hN dec acc ⟨0, hN⟩ ⟨0, hN⟩ (symBits c ++ wordBits cs) = _
@@ -328,11 +333,12 @@ private def decWordProg {αΓ : Type} (a₀ : αΓ) (N : ℕ) (hN : 0 < N) (dec 
   | false =>
     .pop 0 (fun s o ↦ (o.map Sum.inl, s.2.1, s.2.2))
       (.branch (fun s ↦ s.1.isSome)
-        (.branch (fun s ↦ decide (s.2.2.1 + 1 < N))
+        (.branch (fun s ↦ decide (s.2.2.val + 1 < N))
           (.load (fun s ↦
             let b := match s.1 with | some (.inl b) => b | _ => false
             (none, if b then s.2.2 else s.2.1,
-              if hk : s.2.2.1 + 1 < N then ⟨s.2.2.1 + 1, hk⟩ else ⟨0, hN⟩)) (.goto fun _ ↦ false))
+              if hk : s.2.2.val + 1 < N then ⟨s.2.2.val +
+                  1, hk⟩ else ⟨0, hN⟩)) (.goto fun _ ↦ false))
           (.push 1 (fun s ↦
             let b := match s.1 with | some (.inl b) => b | _ => false
             dec (if b then s.2.2 else s.2.1))
@@ -372,9 +378,9 @@ lemma computableInPolyTime_decodeWord {αΓ : Type} [Fintype αΓ] (a₀ : αΓ)
       exact congrArg some (cfg_ext rfl rfl fun i ↦ by fin_cases i <;> rfl)
     | cons b bs ih =>
       intro acc hit k; rw [List.length_cons, Nat.add_right_comm]; dsimp only [oneHotLoop]
-      by_cases hk : k.1 + 1 < N
+      by_cases hk : k.val + 1 < N
       · rw [dite_eq_left_of_eq_true (eq_true hk)]
-        refine exists_iterate_step ?_ (ih acc (if b then k else hit) ⟨k.1 + 1, hk⟩)
+        refine exists_iterate_step ?_ (ih acc (if b then k else hit) ⟨k.val + 1, hk⟩)
         change some (TM2.stepAux (prog false) _ _) = _
         simp only [prog, decWordProg, TM2.stepAux, cfg, List.head?_cons, Option.map_some,
           Option.isSome_some, decide_eq_true hk, Bool.cond_true, dite_eq_left_of_eq_true
@@ -411,7 +417,7 @@ lemma computableInPolyTime_decodeWord {αΓ : Type} [Fintype αΓ] (a₀ : αΓ)
     | nil => intro acc _ _; simp [oneHotLoop]
     | cons b bs ih =>
       intro acc hit k; dsimp only [oneHotLoop]
-      by_cases hk : k.1 + 1 < N
+      by_cases hk : k.val + 1 < N
       · rw [dite_eq_left_of_eq_true (eq_true hk)]
         exact (ih _ _ _).trans (by simp)
       · rw [dite_eq_right_of_eq_false (eq_false hk)]
@@ -517,8 +523,8 @@ noncomputable def encodeSym (tm : FinTM2) (k : tm.K) (x : tm.Γ k) :
     Fin (stepBoundBase tm + 1) := by
   by_cases hk : k = tm.k₀
   · subst hk
-    exact ⟨(Fintype.equivFin (tm.Γ tm.k₀) x).1,
-      (Fintype.equivFin (tm.Γ tm.k₀) x).2.trans_le ((le_max_left _ _).trans (Nat.le_succ _))⟩
+    exact ⟨(Fintype.equivFin (tm.Γ tm.k₀) x).val,
+      (Fintype.equivFin (tm.Γ tm.k₀) x).isLt.trans_le ((le_max_left _ _).trans (Nat.le_succ _))⟩
   · classical
     exact if hx : x ∈ pushedList tm k then
       ⟨(pushedList tm k).idxOf x, (List.idxOf_lt_length_iff.mpr hx).trans_le
@@ -545,7 +551,7 @@ private lemma encodeSym_injective (tm : FinTM2) (k : tm.K) {x₁ x₂ : tm.Γ k}
 noncomputable def encodeCfg (tm : FinTM2) (S : ℕ) (c : TM2.Cfg tm.Γ tm.Λ tm.σ) :
     Option tm.Λ × tm.σ × (tm.K → Fin S → Option (Fin (stepBoundBase tm + 1))) :=
   (c.l, c.var, fun k i ↦
-    if hi : i.1 < (c.stk k).length then some (encodeSym tm k ((c.stk k)[i.1]'hi)) else none)
+    if hi : i.val < (c.stk k).length then some (encodeSym tm k ((c.stk k)[i.val]'hi)) else none)
 
 private lemma encodeCfg_injective (tm : FinTM2) (S : ℕ) {c₁ c₂ : TM2.Cfg tm.Γ tm.Λ tm.σ}
     (hc₁ : c₁.totalSpace ≤ S) (hc₂ : c₂.totalSpace ≤ S)
@@ -629,13 +635,13 @@ lemma tm2OutputsInSpace_steps_le (tm : FinTM2)
         Fintype.card_fin, Fintype.card_fin, ← pow_mul, Nat.mul_comm S, ← mul_assoc]
       exact Nat.lt_succ_self N_cfg
     obtain ⟨i₁, i₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-      (fun i : Fin (N_cfg + 1) ↦ encodeCfg tm S (cfgAt i.1)) hcard
-    have hinj : ∀ a b : Fin (N_cfg + 1), a.1 < b.1 →
-        encodeCfg tm S (cfgAt a.1) = encodeCfg tm S (cfgAt b.1) →
+      (fun i : Fin (N_cfg + 1) ↦ encodeCfg tm S (cfgAt i.val)) hcard
+    have hinj : ∀ a b : Fin (N_cfg + 1), a.val < b.val →
+        encodeCfg tm S (cfgAt a.val) = encodeCfg tm S (cfgAt b.val) →
         ∃ t₁ t₂, t₁ < t₂ ∧ t₂ ≤ N_cfg ∧ cfgAt t₁ = cfgAt t₂ :=
-      fun a b hab h ↦ ⟨a.1, b.1, hab, by have := b.2; omega, encodeCfg_injective tm S
-        (hcfgAt a.1 (by have := a.2; omega)).2 (hcfgAt b.1 (by have := b.2; omega)).2
-        (hvalidAt a.1 (by have := a.2; omega)) (hvalidAt b.1 (by have := b.2; omega)) h⟩
+      fun a b hab h ↦ ⟨a.val, b.val, hab, by have := b.isLt; omega, encodeCfg_injective tm S
+        (hcfgAt a.val (by have := a.isLt; omega)).2 (hcfgAt b.val (by have := b.isLt; omega)).2
+        (hvalidAt a.val (by have := a.isLt; omega)) (hvalidAt b.val (by have := b.isLt; omega)) h⟩
     rcases (Nat.lt_or_gt_of_ne (fun h ↦ hne (Fin.ext h))).elim
       (fun h12 ↦ hinj i₁ i₂ h12 heq) (fun h21 ↦ hinj i₂ i₁ h21 heq.symm) with
       ⟨t₁, t₂, ht12, ht2_le, hcfg_eq⟩

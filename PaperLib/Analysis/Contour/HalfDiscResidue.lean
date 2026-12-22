@@ -4,6 +4,7 @@ public import TauCeti.Analysis.Contour.JordanLemma
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Basic
 
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.Winding
 
@@ -54,6 +55,12 @@ integrals, together with explicit `ML` norm estimates and arc-vanishing criteria
   `lowerSemicircular_witness_interior_pole`, `lowerSemicircular_witness_exterior_pole`,
   `upperSemicircleIntegral_exp_div_tendsto_zero`, `lowerSemicircleIntegral_exp_div_tendsto_zero`,
   `upperSemicircleIntegral_inv_sub_eq_pi_mul_I`: interior/exterior and Jordan separation witnesses.
+
+## References
+
+* Jared Weed, Lingyun Ding, Jingfang Huang, Min Hyung Cho, *Quadrature by Two Expansions for
+  Evaluating Helmholtz Layer Potentials*, arXiv:2207.13762 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -883,7 +890,7 @@ holomorphic on `U \ S` and meromorphic at each `s ∈ S`,
 theorem upperSemicircular_contour_residue_theorem {c R : ℝ} (hR : 0 < R) {U : Set ℂ}
     (hU : IsOpen U) (hsub : closedUpperHalfDisc c R ⊆ U) {S : Finset ℂ}
     (hS : ∀ s ∈ S, s ∈ openUpperHalfDisc c R) {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (hmero : ∀ s ∈ S, MeromorphicAt f s) :
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (_hmero : ∀ s ∈ S, MeromorphicAt f s) :
     horizSegmentIntegral c R f + upperSemicircleIntegral c R f =
       2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, residue f s := by
   have hpi := Real.pi_pos
@@ -900,11 +907,12 @@ theorem upperSemicircular_contour_residue_theorem {c R : ℝ} (hR : 0 < R) {U : 
     intervalIntegral.integral_congr (g := fun t ↦
       deriv (upperHalfDiscBoundary c R) t • f (upperHalfDiscBoundary c R t))
       (fun _ _ ↦ by dsimp only; rw [smul_eq_mul, mul_comm]),
-    classicalResidueTheorem_nullHomologous hU hf (fun s hs _ ↦ hmero s hs)
-      (isPwC1ImmersionOn_upperHalfDiscBoundary hR).isPiecewiseC1On hγU
-      (upperHalfDiscBoundary_closed hR.le) hoff (isNullHomologous_upperHalfDiscBoundary hR hsub)]
+    classicalResidueTheorem_nullHomologous hU hf
+      (isPwC1ImmersionOn_upperHalfDiscBoundary hR).isPiecewiseC1On.absolutelyContinuousOnInterval
+      hγU (upperHalfDiscBoundary_closed hR.le) hoff
+        (isNullHomologous_upperHalfDiscBoundary hR hsub)]
   exact congrArg _ (Finset.sum_congr rfl fun s hs ↦ by
-    rw [windingNumber_upperHalfDiscBoundary_eq_one (hS s hs), one_mul])
+    rw [windingNumber_upperHalfDiscBoundary_eq_one (hS s hs), one_smul])
 
 /-- **Normalized upper semicircular contour residue theorem.** Dividing both sides of
 `upperSemicircular_contour_residue_theorem` by `2 * π * i` recovers `∑ s ∈ S, residue f s`. -/
@@ -935,7 +943,7 @@ holomorphic on `U \ S` and meromorphic at each `s ∈ S`,
 theorem lowerSemicircular_contour_residue_theorem {c R : ℝ} (hR : 0 < R) {U : Set ℂ}
     (hU : IsOpen U) (hsub : closedLowerHalfDisc c R ⊆ U) {S : Finset ℂ}
     (hS : ∀ s ∈ S, s ∈ openLowerHalfDisc c R) {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (hmero : ∀ s ∈ S, MeromorphicAt f s) :
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ))) (_hmero : ∀ s ∈ S, MeromorphicAt f s) :
     horizSegmentIntegral c R f + lowerSemicircleIntegral c R f =
       -(2 * (Real.pi : ℂ) * Complex.I) * ∑ s ∈ S, residue f s := by
   have hpi := Real.pi_pos
@@ -952,15 +960,16 @@ theorem lowerSemicircular_contour_residue_theorem {c R : ℝ} (hR : 0 < R) {U : 
     intervalIntegral.integral_congr (g := fun t ↦
       deriv (lowerHalfDiscBoundary c R) t • f (lowerHalfDiscBoundary c R t))
       (fun _ _ ↦ by dsimp only; rw [smul_eq_mul, mul_comm]),
-    classicalResidueTheorem_nullHomologous hU hf (fun s hs _ ↦ hmero s hs)
-      (isPwC1ImmersionOn_lowerHalfDiscBoundary hR).isPiecewiseC1On hγU
-      (lowerHalfDiscBoundary_closed hR.le) hoff (isNullHomologous_lowerHalfDiscBoundary hR hsub)]
-  have hsum : (∑ s ∈ S, windingNumber (lowerHalfDiscBoundary c R) (-R) (R + Real.pi) s *
+    classicalResidueTheorem_nullHomologous hU hf
+      (isPwC1ImmersionOn_lowerHalfDiscBoundary hR).isPiecewiseC1On.absolutelyContinuousOnInterval
+      hγU (lowerHalfDiscBoundary_closed hR.le) hoff
+        (isNullHomologous_lowerHalfDiscBoundary hR hsub)]
+  have hsum : (∑ s ∈ S, windingNumber (lowerHalfDiscBoundary c R) (-R) (R + Real.pi) s •
       residue f s) = -∑ s ∈ S, residue f s := by
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun s hs ↦ by
-      rw [windingNumber_lowerHalfDiscBoundary_eq_neg_one (hS s hs), neg_one_mul]
-  rw [hsum, mul_neg, neg_mul]
+      rw [windingNumber_lowerHalfDiscBoundary_eq_neg_one (hS s hs), neg_one_smul]
+  rw [hsum, smul_eq_mul, mul_neg, neg_mul]
 
 /-- **Normalized lower semicircular contour residue theorem.** Dividing both sides of
 `lowerSemicircular_contour_residue_theorem` by `2 * π * i` recovers `-∑ s ∈ S, residue f s`. -/

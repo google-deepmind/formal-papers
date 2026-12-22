@@ -1085,7 +1085,7 @@ private lemma continuousOn_truncKernel_integrand (K R_n : ℕ) (x t : ℝ) :
       (integrableOn_const (by simp)) (.of_forall fun y₀ => continuous_finsetSum _ fun n _ => ?_)
     unfold spatialFactor
     have hden : Continuous (fun a : Set.Icc (1 : ℝ) 2 => (a : ℝ) * (2 : ℝ) ^ k) :=
-      continuous_subtype_val.mul continuous_const
+      continuous_subtypeVal.mul continuous_const
     have hne : ∀ a : Set.Icc (1 : ℝ) 2, (a : ℝ) * (2 : ℝ) ^ k ≠ 0 := fun ⟨a, ha⟩ =>
       mul_ne_zero (by linarith [ha.1]) (two_zpow_pos k).ne'
     exact (phi.continuous.comp ((((continuous_const.div hden hne).sub continuous_const).sub

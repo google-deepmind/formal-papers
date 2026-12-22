@@ -76,7 +76,7 @@ open scoped commutatorElement Pointwise
 
 universe u
 
-/-! ### 1. Free-Abelian Base Case ($r = 1$) (under standard Lean axioms)-/
+/-! ### 1. Free-Abelian Base Case ($r = 1$) (under standard Lean axioms) -/
 
 namespace Group
 

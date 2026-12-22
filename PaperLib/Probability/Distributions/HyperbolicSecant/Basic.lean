@@ -6,12 +6,14 @@ module
 
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Beta
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Beta.Basic
 
@@ -32,6 +34,11 @@ inverse hyperbolic secant pushforwards of `Beta(1 / 2, k + 1 / 2)` distributions
   of `betaMeasure (1 / 2) (k + 1 / 2)` under `halfArsech`.
 * `ProbabilityTheory.map_halfArsech_betaMeasure`: exact `withDensity` identification for the
   pushforward of `betaMeasure (1 / 2) (k + 1 / 2)` under `halfArsech`.
+
+## References
+
+* Ludwig Baringhaus, Rudolf Grübel, *Mixture representations of noncentral distributions*,
+  arXiv:2206.10236 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,8 +264,8 @@ instance isNegInvariant_hyperbolicSecantMeasure :
 theorem cdf_hyperbolicSecantMeasure (x : ℝ) :
     cdf hyperbolicSecantMeasure x = 2 / Real.pi * Real.arctan (Real.exp x) := by
   rw [cdf_eq_real, hyperbolicSecantMeasure_def, funext hyperbolicSecantPDF_eq_ofReal,
-    TauCeti.Probability.measureReal_withDensity_ofReal
-      (ae_of_all _ hyperbolicSecantPDFReal_nonneg) measurableSet_Iic
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ hyperbolicSecantPDFReal_nonneg) measurableSet_Iic.nullMeasurableSet
       integrable_hyperbolicSecantPDFReal.aemeasurable.restrict]
   have hint := integral_Iic_of_hasDerivAt_of_tendsto'
     (a := x) (fun y _ ↦ hasDerivAt_hyperbolicSecantAuxCDF y)
@@ -283,16 +290,16 @@ function. -/
 theorem hasPDF_of_hasLaw_hyperbolicSecantMeasure
     (hX : HasLaw X hyperbolicSecantMeasure P) :
     HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity measurable_hyperbolicSecantPDF.aemeasurable
-    (by rwa [hyperbolicSecantMeasure_eq_withDensity] at hX)
+  (by rwa [hyperbolicSecantMeasure_eq_withDensity] at hX : HasLaw X _ P).hasPDF
+    measurable_hyperbolicSecantPDF.aemeasurable
 
 /-- If `X` has law `hyperbolicSecantMeasure`, its Radon–Nikodym density `pdf X P volume` agrees
 almost everywhere with `hyperbolicSecantPDF`. -/
 theorem pdf_eq_hyperbolicSecantPDF_of_hasLaw_hyperbolicSecantMeasure
     (hX : HasLaw X hyperbolicSecantMeasure P) :
     pdf X P volume =ᵐ[volume] hyperbolicSecantPDF :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity measurable_hyperbolicSecantPDF.aemeasurable
-    (by rwa [hyperbolicSecantMeasure_eq_withDensity] at hX)
+  (by rwa [hyperbolicSecantMeasure_eq_withDensity] at hX : HasLaw X _ P).pdf_eq
+    measurable_hyperbolicSecantPDF.aemeasurable
 
 end DensityBridge
 
@@ -714,8 +721,8 @@ theorem integral_halfArsechBetaPDFReal (k : ℕ) :
   let μ := volume.withDensity (fun x ↦ ENNReal.ofReal (halfArsechBetaPDFReal k x))
   let _ : IsProbabilityMeasure μ := isProbabilityMeasure_withDensity_halfArsechBetaPDFReal k
   have hmass : μ.real Set.univ = ∫ x in Set.univ, halfArsechBetaPDFReal k x :=
-    TauCeti.Probability.measureReal_withDensity_ofReal
-      (ae_of_all _ (halfArsechBetaPDFReal_nonneg k)) MeasurableSet.univ
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ (halfArsechBetaPDFReal_nonneg k)) MeasurableSet.univ.nullMeasurableSet
       (measurable_halfArsechBetaPDFReal k).aemeasurable.restrict
   rw [probReal_univ, Measure.restrict_univ] at hmass
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero

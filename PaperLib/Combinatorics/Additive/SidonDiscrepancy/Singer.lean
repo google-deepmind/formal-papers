@@ -64,6 +64,8 @@ and the resulting unconditional asymptotic formula `|F₂(N) - N ^ (1 / 2)| ≤ 
 * K. O'Bryant, *A complete annotated bibliography of work related to Sidon sequences*,
   Electron. J. Combin., Dynamic Survey DS11 (2004).
 * T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge University Press, 2006.
+* Miquel Ortega, Sean Prendiville, *Extremal Sidon sets are Fourier uniform, with applications
+  to partition regularity*, arXiv:2110.13447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -661,7 +663,7 @@ theorem card_singerDiffSet {q : ℕ} [hq : Fact q.Prime] {L : Type*} [Field L] [
   let H := LinearMap.ker T
   have hHdim : Module.finrank (ZMod q) H = 2 := finrank_ker_eq_two hdim hT
   let f : singerDiffSet q ζ T → Projectivization (ZMod q) H := fun k ↦
-    Projectivization.mk (ZMod q) ⟨((ζ ^ k.1.val : Lˣ) : L), mem_singerDiffSet_iff.mp k.2⟩
+    Projectivization.mk (ZMod q) ⟨((ζ ^ k.val.val : Lˣ) : L), mem_singerDiffSet_iff.mp k.property⟩
       (by simp)
   have hf_bij : Function.Bijective f := by
     constructor
@@ -682,7 +684,7 @@ theorem card_singerDiffSet {q : ℕ} [hq : Fact q.Prime] {L : Type*} [Field L] [
           rw [mem_singerDiffSet_iff, ← map_zpow_eq_zero_iff_val hdim hζ T n]
           have hwn : ((ζ ^ n : Lˣ) : L) = (w : L) := congrArg Units.val hn
           rw [hwn]
-          exact w.2
+          exact w.property
         refine ⟨⟨k, hk_mem⟩, ?_⟩
         have hdvd : ((q ^ 2 + q + 1 : ℕ) : ℤ) ∣ n - (k.val : ℤ) := by
           rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
@@ -779,7 +781,7 @@ private lemma hyperplane_shift_ne_self {q : ℕ} [hq : Fact q.Prime] {L : Type*}
     induction P using Polynomial.induction_on with
     | C a =>
       rw [Polynomial.aeval_C, ← Algebra.smul_def]
-      exact H.smul_mem a x₀.2
+      exact H.smul_mem a x₀.property
     | add p₁ p₂ hp₁ hp₂ =>
       rw [map_add, add_mul]
       exact H.add_mem hp₁ hp₂
@@ -824,7 +826,7 @@ theorem isPlanarDiffSet_singerDiffSet {q : ℕ} [hq : Fact q.Prime] {L : Type*} 
   have hHd_eq_map : Hd = H.map φ.symm.toLinearMap := by
     ext x
     simp only [Hd, Submodule.mem_comap, LinearMap.mulLeft_apply, Submodule.mem_map,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     constructor
     · intro hx
       refine ⟨φ x, hx, ?_⟩
@@ -858,7 +860,7 @@ theorem isPlanarDiffSet_singerDiffSet {q : ℕ} [hq : Fact q.Prime] {L : Type*} 
     rw [mem_singerDiffSet_iff, ← map_zpow_eq_zero_iff_val hdim hζ T m]
     have hwm : ((ζ ^ m : Lˣ) : L) = (w : L) := congrArg Units.val hm
     rw [hwm]
-    exact w.2.1
+    exact w.property.1
   have ha₀_mem : a₀ ∈ singerDiffSet q ζ T := by
     rw [mem_singerDiffSet_iff]
     have ha_eq : (((b₀.val + d.val : ℕ) : ℤ) : ZMod (q ^ 2 + q + 1)) = a₀ := by
@@ -884,7 +886,7 @@ theorem isPlanarDiffSet_singerDiffSet {q : ℕ} [hq : Fact q.Prime] {L : Type*} 
           rw [hc, zpow_natCast]
         _ = (c : ZMod q) • ((ζ ^ b₀.val : Lˣ) : L) := (Algebra.smul_def _ _).symm
     have hb_in_Hd : ((ζ ^ b₀.val : Lˣ) : L) ∈ Hd := by
-      have hw_Hd : (w : L) ∈ Hd := w.2.2
+      have hw_Hd : (w : L) ∈ Hd := w.property.2
       rw [hmul] at hw_Hd
       have hsc : ((c⁻¹ : (ZMod q)ˣ) : ZMod q) • ((c : ZMod q) • ((ζ ^ b₀.val : Lˣ) : L)) ∈ Hd :=
         Hd.smul_mem (c⁻¹ : (ZMod q)ˣ) hw_Hd

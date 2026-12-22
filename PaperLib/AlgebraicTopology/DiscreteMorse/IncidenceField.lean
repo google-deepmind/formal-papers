@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.AlgebraicTopology.DiscreteMorse.Basic
 public import PaperLib.AlgebraicTopology.SimplicialComplex.EulerPoincare
 
 /-!
@@ -7,7 +8,9 @@ public import PaperLib.AlgebraicTopology.SimplicialComplex.EulerPoincare
 
 Simplicial incidence numbers on ordered realization cells over arbitrary unital rings, finitely
 supported transpose simplicial coboundaries and concrete simplicial cohomology on finite vertex
-sets, and Forman discrete vector fields and critical simplices on abstract simplicial complexes.
+sets, and Forman discrete vector fields (factored onto
+`PreAbstractSimplicialComplex.DiscreteVectorField`) and critical simplices on abstract simplicial
+complexes.
 
 ## Main declarations
 
@@ -20,7 +23,6 @@ sets, and Forman discrete vector fields and critical simplices on abstract simpl
   universal integral and ring-valued simplicial incidence numbers, centrality over arbitrary
   unital rings, and unit-square identities on codimension-one subfaces.
 - `AbstractSimplicialComplex.finite_face`,
-  `AbstractSimplicialComplex.finite_realizationCell`,
   `AbstractSimplicialComplex.transposeCoboundaryCell`,
   `AbstractSimplicialComplex.transposeCoboundary`,
   `AbstractSimplicialComplex.transposeInCoboundary`,
@@ -33,16 +35,26 @@ sets, and Forman discrete vector fields and critical simplices on abstract simpl
   cochain-complex cohomology isomorphism.
 - `AbstractSimplicialComplex.FacePair`,
   `AbstractSimplicialComplex.IsDiscreteVectorField`,
+  `AbstractSimplicialComplex.isDiscreteVectorField_iff_exists_discreteVectorField`,
+  `AbstractSimplicialComplex.IsDiscreteVectorField.toDiscreteVectorField`,
   `AbstractSimplicialComplex.IsFieldCritical`,
+  `AbstractSimplicialComplex.isFieldCritical_iff_discreteVectorField`,
   `AbstractSimplicialComplex.FieldCriticalCell`,
   `AbstractSimplicialComplex.criticalCellEmptyEquiv`,
   `AbstractSimplicialComplex.exists_nonempty_isDiscreteVectorField_fin_three`,
   `AbstractSimplicialComplex.exists_not_isDiscreteVectorField_fin_three`:
-  Forman discrete vector fields, hereditary and pairwise-disjointness properties, critical
-  simplices, empty-field cell equivalence, and positive and negative `Fin 3` witnesses.
+  Forman discrete vector fields (factored onto `PreAbstractSimplicialComplex.DiscreteVectorField`),
+  hereditary and pairwise-disjointness properties, critical simplices, empty-field cell equivalence,
+  and positive and negative `Fin 3` witnesses.
+
+## References
+
+* Anupam Mondal, Sajal Mukherjee, Pritam Chandra Pramanik, *Cancellation of a critical pair in
+  discrete Morse theory and its effect on (co)boundary operators*, arXiv:2502.06520 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -63,7 +75,7 @@ variable {ι : Type u} [LinearOrder ι] {K : AbstractSimplicialComplex ι}
 /-- The `R`-valued simplicial incidence number `⟨σ, τ⟩_R` between an ordered `(q + 1)`-simplex
 `σ` and an ordered `q`-simplex `τ` of `K`, defined as the coefficient of `τ` in the ordered
 simplicial cell boundary `∂_q(σ)`. -/
-def incidence (R : Type v) [Ring R] {q : ℕ} (σ : K.RealizationCell (q + 1))
+@[expose] def incidence (R : Type v) [Ring R] {q : ℕ} (σ : K.RealizationCell (q + 1))
     (τ : K.RealizationCell q) : R :=
   TauCeti.OrderedSimplicialChain.boundaryCell R σ τ
 
@@ -75,7 +87,7 @@ theorem incidence_def (R : Type v) [Ring R] {q : ℕ} (σ : K.RealizationCell (q
 
 /-- The universal integral simplicial incidence number `⟨σ, τ⟩_ℤ ∈ {-1, 0, 1}` between an ordered
 `(q + 1)`-simplex `σ` and an ordered `q`-simplex `τ` of `K`. -/
-def intIncidence {q : ℕ} (σ : K.RealizationCell (q + 1)) (τ : K.RealizationCell q) : ℤ :=
+@[expose] def intIncidence {q : ℕ} (σ : K.RealizationCell (q + 1)) (τ : K.RealizationCell q) : ℤ :=
   σ.incidence ℤ τ
 
 /-- Definitional equation for `AbstractSimplicialComplex.RealizationCell.intIncidence`. -/
@@ -100,13 +112,13 @@ theorem intIncidence_face {q : ℕ} (σ : K.RealizationCell (q + 1)) (j : Fin (q
 
 /-- If `τ` is not a subset of `σ`, then the `R`-valued incidence number `⟨σ, τ⟩_R` vanishes. -/
 theorem incidence_eq_zero_of_not_subset (R : Type v) [Ring R] {q : ℕ}
-    {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} (h : ¬ τ.1.1 ⊆ σ.1.1) :
+    {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} (h : ¬ τ.val.val ⊆ σ.val.val) :
     σ.incidence R τ = 0 :=
   TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset R σ τ h
 
 /-- If `τ` is not a subset of `σ`, then the integral incidence number `⟨σ, τ⟩_ℤ` vanishes. -/
 theorem intIncidence_eq_zero_of_not_subset {q : ℕ}
-    {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} (h : ¬ τ.1.1 ⊆ σ.1.1) :
+    {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} (h : ¬ τ.val.val ⊆ σ.val.val) :
     σ.intIncidence τ = 0 :=
   σ.incidence_eq_zero_of_not_subset ℤ h
 
@@ -114,14 +126,14 @@ theorem intIncidence_eq_zero_of_not_subset {q : ℕ}
 @[simp]
 theorem incidence_ne_zero_iff {R : Type v} [Ring R] [Nontrivial R] {q : ℕ}
     {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} :
-    σ.incidence R τ ≠ 0 ↔ τ.1.1 ⊆ σ.1.1 :=
+    σ.incidence R τ ≠ 0 ↔ τ.val.val ⊆ σ.val.val :=
   TauCeti.OrderedSimplicialChain.boundaryCell_apply_ne_zero_iff R σ τ
 
 /-- The integral incidence number `⟨σ, τ⟩_ℤ` is nonzero if and only if `τ` is a subface of `σ`. -/
 @[simp, grind =]
 theorem intIncidence_ne_zero_iff {q : ℕ} {σ : K.RealizationCell (q + 1)}
     {τ : K.RealizationCell q} :
-    σ.intIncidence τ ≠ 0 ↔ τ.1.1 ⊆ σ.1.1 :=
+    σ.intIncidence τ ≠ 0 ↔ τ.val.val ⊆ σ.val.val :=
   σ.incidence_ne_zero_iff (R := ℤ)
 
 /-- Every `R`-valued incidence number is the canonical integer cast of `σ.intIncidence τ`. -/
@@ -129,7 +141,7 @@ theorem intIncidence_ne_zero_iff {q : ℕ} {σ : K.RealizationCell (q + 1)}
 theorem intCast_intIncidence (R : Type v) [Ring R] {q : ℕ} (σ : K.RealizationCell (q + 1))
     (τ : K.RealizationCell q) :
     (σ.intIncidence τ : R) = σ.incidence R τ := by
-  by_cases h : τ.1.1 ⊆ σ.1.1
+  by_cases h : τ.val.val ⊆ σ.val.val
   · obtain ⟨j, rfl⟩ := (σ.exists_face_eq_iff_subset τ).mpr h
     simp
   · rw [σ.intIncidence_eq_zero_of_not_subset h, σ.incidence_eq_zero_of_not_subset R h,
@@ -145,7 +157,7 @@ theorem commute_incidence (R : Type v) [Ring R] {q : ℕ} (σ : K.RealizationCel
 
 /-- Whenever `τ ⊆ σ`, the integral incidence number `σ.intIncidence τ` equals `1` or `-1`. -/
 theorem intIncidence_eq_one_or_neg_one_of_subset {q : ℕ} {σ : K.RealizationCell (q + 1)}
-    {τ : K.RealizationCell q} (h : τ.1.1 ⊆ σ.1.1) :
+    {τ : K.RealizationCell q} (h : τ.val.val ⊆ σ.val.val) :
     σ.intIncidence τ = 1 ∨ σ.intIncidence τ = -1 := by
   obtain ⟨j, rfl⟩ := (σ.exists_face_eq_iff_subset τ).mpr h
   rw [intIncidence_face]
@@ -155,7 +167,7 @@ theorem intIncidence_eq_one_or_neg_one_of_subset {q : ℕ} {σ : K.RealizationCe
 `R`. -/
 @[simp, grind =]
 theorem incidence_mul_self_of_subset (R : Type v) [Ring R] {q : ℕ}
-    {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} (h : τ.1.1 ⊆ σ.1.1) :
+    {σ : K.RealizationCell (q + 1)} {τ : K.RealizationCell q} (h : τ.val.val ⊆ σ.val.val) :
     σ.incidence R τ * σ.incidence R τ = 1 := by
   rw [← σ.intCast_intIncidence R τ, ← Int.cast_mul]
   rcases σ.intIncidence_eq_one_or_neg_one_of_subset h with h1 | h1 <;> simp [h1]
@@ -172,7 +184,7 @@ theorem boundary_single_apply (R : Type v) [Ring R] {q : ℕ}
     TauCeti.OrderedSimplicialChain.boundary R q (Finsupp.single σ r) τ =
       r * σ.incidence R τ := by
   have hsingle : Finsupp.single σ r = r • Finsupp.single σ (1 : R) := by simp
-  rw [hsingle, LinearMap.map_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [hsingle, LinearMap.map_smul, smul_apply, smul_eq_mul,
     σ.boundary_single_one_apply R τ]
 
 /-- Right-multiplied form of `RealizationCell.boundary_single_apply` using centrality of
@@ -199,13 +211,6 @@ theorem finite_face (K : AbstractSimplicialComplex ι) : Finite (TauCeti.SetLike
   have : Finite (Finset ι) := inferInstance
   exact Subtype.finite
 
-/-- Every abstract simplicial complex on a `Finite` vertex type has finitely many `n`-cells in
-each dimension `n`. -/
-theorem finite_realizationCell (K : AbstractSimplicialComplex ι) (n : ℕ) :
-    Finite (K.RealizationCell n) := by
-  have := K.finite_face
-  exact Subtype.finite
-
 end FiniteTheorems
 
 section TransposeSimplicialCohomology
@@ -214,8 +219,9 @@ variable {ι : Type u} [LinearOrder ι]
 
 /-- Transpose coboundary `δ_q(τ) = ∑ σ, ⟨σ, τ⟩_R · σ` of a single ordered `q`-simplex `τ` on an
 abstract simplicial complex `K` over a finite vertex type. -/
-def transposeCoboundaryCell (K : AbstractSimplicialComplex ι) [Finite ι] (R : Type v) [Ring R]
-    {q : ℕ} (τ : K.RealizationCell q) : TauCeti.OrderedSimplicialChain K R (q + 1) := by
+@[expose] def transposeCoboundaryCell (K : AbstractSimplicialComplex ι) [Finite ι]
+    (R : Type v) [Ring R] {q : ℕ} (τ : K.RealizationCell q) :
+    TauCeti.OrderedSimplicialChain K R (q + 1) := by
   classical
   have := K.finite_realizationCell (q + 1)
   let := Fintype.ofFinite (K.RealizationCell (q + 1))
@@ -250,7 +256,7 @@ theorem transposeCoboundaryCell_apply (K : AbstractSimplicialComplex ι) [Finite
   classical
   have := K.finite_realizationCell (q + 1)
   let := Fintype.ofFinite (K.RealizationCell (q + 1))
-  rw [K.transposeCoboundaryCell_eq_sum R τ, Finsupp.finsetSum_apply, Finset.sum_eq_single σ]
+  rw [K.transposeCoboundaryCell_eq_sum R τ, sum_apply, Finset.sum_eq_single σ]
   · simp
   · intro σ' _ hne
     simp [hne]
@@ -258,7 +264,7 @@ theorem transposeCoboundaryCell_apply (K : AbstractSimplicialComplex ι) [Finite
 
 /-- Ordered simplicial coboundary `δ_q : C_q(K; R) →ₗ[R] C_{q + 1}(K; R)`, extended
 `R`-linearly from `K.transposeCoboundaryCell R`. -/
-def transposeCoboundary (K : AbstractSimplicialComplex ι) [Finite ι] (R : Type v) [Ring R]
+@[expose] def transposeCoboundary (K : AbstractSimplicialComplex ι) [Finite ι] (R : Type v) [Ring R]
     (q : ℕ) :
     TauCeti.OrderedSimplicialChain K R q →ₗ[R] TauCeti.OrderedSimplicialChain K R (q + 1) :=
   Finsupp.linearCombination R (K.transposeCoboundaryCell R)
@@ -283,7 +289,7 @@ theorem transposeCoboundary_single_apply (K : AbstractSimplicialComplex ι) [Fin
     (R : Type v) [Ring R] {q : ℕ} (τ : K.RealizationCell q) (r : R)
     (σ : K.RealizationCell (q + 1)) :
     K.transposeCoboundary R q (Finsupp.single τ r) σ = r * σ.incidence R τ := by
-  rw [transposeCoboundary_def, Finsupp.linearCombination_single, Finsupp.smul_apply, smul_eq_mul,
+  rw [transposeCoboundary_def, Finsupp.linearCombination_single, smul_apply, smul_eq_mul,
     transposeCoboundaryCell_apply]
 
 /-- Right-multiplied form of `transposeCoboundary_single_apply` using centrality of
@@ -305,10 +311,10 @@ theorem transposeCoboundary_apply (K : AbstractSimplicialComplex ι) [Finite ι]
   let := Fintype.ofFinite (K.RealizationCell q)
   rw [finsum_eq_sum_of_fintype]
   conv_lhs => rw [← c.sum_single]
-  rw [Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.sum, map_sum, sum_apply]
   refine (Finset.sum_subset (Finset.subset_univ c.support) ?_).trans ?_
   · intro τ _ hnot
-    rw [Finsupp.notMem_support_iff.mp hnot, Finsupp.single_zero, map_zero, Finsupp.coe_zero,
+    rw [Finsupp.notMem_support_iff.mp hnot, Finsupp.single_zero, map_zero, FunLike.coe_zero,
       Pi.zero_apply]
   · exact Finset.sum_congr rfl fun τ _ ↦ K.transposeCoboundary_single_apply R τ (c τ) σ
 
@@ -322,16 +328,17 @@ private theorem boundary_apply_eq_finsum (K : AbstractSimplicialComplex ι) [Fin
   let := Fintype.ofFinite (K.RealizationCell (q + 1))
   rw [finsum_eq_sum_of_fintype]
   conv_lhs => rw [← c.sum_single]
-  rw [Finsupp.sum, map_sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.sum, map_sum, sum_apply]
   refine (Finset.sum_subset (Finset.subset_univ c.support) ?_).trans ?_
   · intro σ _ hnot
-    rw [Finsupp.notMem_support_iff.mp hnot, Finsupp.single_zero, map_zero, Finsupp.coe_zero,
+    rw [Finsupp.notMem_support_iff.mp hnot, Finsupp.single_zero, map_zero, FunLike.coe_zero,
       Pi.zero_apply]
   · exact Finset.sum_congr rfl fun σ _ ↦ σ.boundary_single_apply R (c σ) τ
 
 /-- Incoming ordered coboundary `δ_{\mathrm{in}, q}` in degree `q`: `0` in degree `0` and
 `K.transposeCoboundary R m` in degree `m + 1`. -/
-def transposeInCoboundary (K : AbstractSimplicialComplex ι) [Finite ι] (R : Type v) [Ring R] :
+@[expose] def transposeInCoboundary (K : AbstractSimplicialComplex ι) [Finite ι]
+    (R : Type v) [Ring R] :
     (q : ℕ) → K.OrderedPrevChain R q →ₗ[R] TauCeti.OrderedSimplicialChain K R q
   | 0 => 0
   | m + 1 => K.transposeCoboundary R m
@@ -367,7 +374,7 @@ theorem transposeCoboundary_comp_transposeCoboundary (K : AbstractSimplicialComp
     (K.transposeCoboundary R (q + 1)).comp (K.transposeCoboundary R q) = 0 := by
   refine Finsupp.lhom_ext' fun α ↦ LinearMap.ext_ring <| Finsupp.ext fun γ ↦ ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply,
-    LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply, transposeCoboundary_single_one]
+    LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply, transposeCoboundary_single_one]
   rw [K.transposeCoboundary_apply R (q + 1) (K.transposeCoboundaryCell R α) γ]
   have hcomm : (∑ᶠ β : K.RealizationCell (q + 1),
         K.transposeCoboundaryCell R α β * γ.incidence R β) =
@@ -408,7 +415,7 @@ abbrev TransposeSimplicialCohomology (K : AbstractSimplicialComplex ι) [Finite 
 
 /-- Ordered simplicial cochain complex `(C^•(K; R), δ^•)` in `ModuleCat.{max u v} R` associated
 to an abstract simplicial complex `K` on a finite linearly ordered vertex type. -/
-def transposeSimplicialCochainComplex (K : AbstractSimplicialComplex ι) [Finite ι]
+@[expose] def transposeSimplicialCochainComplex (K : AbstractSimplicialComplex ι) [Finite ι]
     (R : Type v) [Ring R] : CochainComplex (ModuleCat.{max u v} R) ℕ :=
   CochainComplex.of
     (fun q ↦ ModuleCat.of R (TauCeti.OrderedSimplicialChain K R q))
@@ -437,8 +444,8 @@ theorem transposeSimplicialCochainComplex_d (K : AbstractSimplicialComplex ι) [
 /-- Canonical `R`-linear isomorphism between the `q`-th categorical cohomology of
 `K.transposeSimplicialCochainComplex R` and the concrete quotient
     `K.TransposeSimplicialCohomology R q`. -/
-def transposeSimplicialCochainComplexCohomologyEquiv (K : AbstractSimplicialComplex ι) [Finite ι]
-    (R : Type v) [Ring R] :
+@[expose] def transposeSimplicialCochainComplexCohomologyEquiv (K : AbstractSimplicialComplex ι)
+    [Finite ι] (R : Type v) [Ring R] :
     (q : ℕ) →
       ((K.transposeSimplicialCochainComplex R).homology q : Type (max u v)) ≃ₗ[R]
         K.TransposeSimplicialCohomology R q
@@ -517,70 +524,142 @@ abbrev FacePair (K : AbstractSimplicialComplex ι) : Type u :=
   TauCeti.SetLike.Face K × TauCeti.SetLike.Face K
 
 /-- Forman discrete vector field on an abstract simplicial complex `K`: a set `V` of face pairs
-`(α, β)` such that `α ⊆ β` with `|β| = |α| + 1` for every `(α, β) ∈ V` and every face `γ` of `K`
-appears in at most one pair of `V`. -/
+`(α, β)` whose image in `Finset ι × Finset ι` forms a `DiscreteVectorField` on
+`K.toPreAbstractSimplicialComplex` (equivalently, `α ⊆ β` with `|β| = |α| + 1` for every
+`(α, β) ∈ V` and every face `γ` of `K` appears in at most one pair of `V`). -/
 def IsDiscreteVectorField (K : AbstractSimplicialComplex ι) (V : Set K.FacePair) : Prop :=
-  (∀ p ∈ V, p.1.1 ⊆ p.2.1 ∧ p.2.1.card = p.1.1.card + 1) ∧
-    ∀ γ : TauCeti.SetLike.Face K, {p ∈ V | p.1 = γ ∨ p.2 = γ}.Subsingleton
+  ∃ W : K.toPreAbstractSimplicialComplex.DiscreteVectorField,
+    W.pairs = (fun p : K.FacePair ↦ (p.1.val, p.2.val)) '' V
 
-/-- Definitional characterization of `AbstractSimplicialComplex.IsDiscreteVectorField`. -/
-theorem isDiscreteVectorField_def (K : AbstractSimplicialComplex ι) (V : Set K.FacePair) :
+/-- Characterization of `K.IsDiscreteVectorField V` as existence of a `DiscreteVectorField` on
+`K.toPreAbstractSimplicialComplex` with matching pair set. -/
+theorem isDiscreteVectorField_iff_exists_discreteVectorField
+    (K : AbstractSimplicialComplex ι) (V : Set K.FacePair) :
     K.IsDiscreteVectorField V ↔
-      (∀ p ∈ V, p.1.1 ⊆ p.2.1 ∧ p.2.1.card = p.1.1.card + 1) ∧
-        ∀ γ : TauCeti.SetLike.Face K, {p ∈ V | p.1 = γ ∨ p.2 = γ}.Subsingleton :=
+      ∃ W : K.toPreAbstractSimplicialComplex.DiscreteVectorField,
+        W.pairs = (fun p : K.FacePair ↦ (p.1.val, p.2.val)) '' V :=
   Iff.rfl
+
+/-- Extract the underlying `PreAbstractSimplicialComplex.DiscreteVectorField` from a proof of
+`K.IsDiscreteVectorField V`. -/
+def IsDiscreteVectorField.toDiscreteVectorField {K : AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) :
+    K.toPreAbstractSimplicialComplex.DiscreteVectorField :=
+  hV.choose
+
+/-- The pair set of `hV.toDiscreteVectorField` is the image of `V` under coercion to
+`Finset ι × Finset ι`. -/
+@[simp, grind =]
+theorem IsDiscreteVectorField.toDiscreteVectorField_pairs {K : AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) :
+    hV.toDiscreteVectorField.pairs = (fun p : K.FacePair ↦ (p.1.val, p.2.val)) '' V :=
+  hV.choose_spec
+
+/-- Pair membership in `hV.toDiscreteVectorField` coincides with membership in `V`. -/
+theorem IsDiscreteVectorField.mem_toDiscreteVectorField_iff {K : AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β : TauCeti.SetLike.Face K} :
+    (α.val, β.val) ∈ hV.toDiscreteVectorField ↔ (α, β) ∈ V := by
+  rw [PreAbstractSimplicialComplex.DiscreteVectorField.mem_def, hV.toDiscreteVectorField_pairs]
+  refine ⟨?_, fun h ↦ ⟨(α, β), h, rfl⟩⟩
+  rintro ⟨⟨p1, p2⟩, hp, hpeq⟩
+  have h1 : p1 = α := Subtype.ext (congrArg Prod.fst hpeq)
+  have h2 : p2 = β := Subtype.ext (congrArg Prod.snd hpeq)
+  rw [← h1, ← h2]
+  exact hp
 
 /-- Characterization of `K.IsDiscreteVectorField V`: codimension-one face inclusion on every pair
 and at-most-one incident pair in `V` per face of `K`. -/
 @[simp, grind =]
 theorem isDiscreteVectorField_iff {K : AbstractSimplicialComplex ι} {V : Set K.FacePair} :
     K.IsDiscreteVectorField V ↔
-      (∀ p ∈ V, p.1.1 ⊆ p.2.1 ∧ p.2.1.card = p.1.1.card + 1) ∧
+      (∀ p ∈ V, p.1.val ⊆ p.2.val ∧ p.2.val.card = p.1.val.card + 1) ∧
+        ∀ γ : TauCeti.SetLike.Face K, {p ∈ V | p.1 = γ ∨ p.2 = γ}.Subsingleton := by
+  constructor
+  · rintro ⟨W, hW⟩
+    refine ⟨fun p hp ↦ ?_, fun γ p₁ hp₁ p₂ hp₂ ↦ ?_⟩
+    · have hmem : (p.1.val, p.2.val) ∈ W := by
+        rw [PreAbstractSimplicialComplex.DiscreteVectorField.mem_def, hW]
+        exact ⟨p, hp, rfl⟩
+      exact ⟨(W.ssubset_of_mem hmem).subset, W.card_eq_succ hmem⟩
+    · have hm₁ : (p₁.1.val, p₁.2.val) ∈ W := by
+        rw [PreAbstractSimplicialComplex.DiscreteVectorField.mem_def, hW]
+        exact ⟨p₁, hp₁.1, rfl⟩
+      have hm₂ : (p₂.1.val, p₂.2.val) ∈ W := by
+        rw [PreAbstractSimplicialComplex.DiscreteVectorField.mem_def, hW]
+        exact ⟨p₂, hp₂.1, rfl⟩
+      have hor : p₁.1.val = p₂.1.val ∨ p₁.1.val = p₂.2.val ∨ p₁.2.val = p₂.1.val ∨
+          p₁.2.val = p₂.2.val := by
+        rcases hp₁.2 with h₁ | h₁ <;> rcases hp₂.2 with h₂ | h₂
+        · exact Or.inl (congrArg Subtype.val (h₁.trans h₂.symm))
+        · exact Or.inr (Or.inl (congrArg Subtype.val (h₁.trans h₂.symm)))
+        · exact Or.inr (Or.inr (Or.inl (congrArg Subtype.val (h₁.trans h₂.symm))))
+        · exact Or.inr (Or.inr (Or.inr (congrArg Subtype.val (h₁.trans h₂.symm))))
+      obtain ⟨h1, h2⟩ := W.unique_mem hm₁ hm₂ hor
+      exact Prod.ext (Subtype.ext h1) (Subtype.ext h2)
+  · rintro ⟨hmem, huniq⟩
+    refine ⟨PreAbstractSimplicialComplex.DiscreteVectorField.ofPairs
+      ((fun p : K.FacePair ↦ (p.1.val, p.2.val)) '' V) ?_ ?_, rfl⟩
+    · rintro q ⟨p, hp, rfl⟩
+      exact ⟨p.2.property, hmem p hp⟩
+    · rintro q₁ ⟨p₁, hp₁, rfl⟩ q₂ ⟨p₂, hp₂, rfl⟩ hor
+      have heq : p₁ = p₂ := by
+        rcases hor with h | h | h | h
+        · exact huniq p₁.1 ⟨hp₁, Or.inl rfl⟩ ⟨hp₂, Or.inl (Subtype.ext h.symm)⟩
+        · exact huniq p₁.1 ⟨hp₁, Or.inl rfl⟩ ⟨hp₂, Or.inr (Subtype.ext h.symm)⟩
+        · exact huniq p₁.2 ⟨hp₁, Or.inr rfl⟩ ⟨hp₂, Or.inl (Subtype.ext h.symm)⟩
+        · exact huniq p₁.2 ⟨hp₁, Or.inr rfl⟩ ⟨hp₂, Or.inr (Subtype.ext h.symm)⟩
+      subst heq; rfl
+
+/-- Definitional characterization of `AbstractSimplicialComplex.IsDiscreteVectorField`. -/
+theorem isDiscreteVectorField_def (K : AbstractSimplicialComplex ι) (V : Set K.FacePair) :
+    K.IsDiscreteVectorField V ↔
+      (∀ p ∈ V, p.1.val ⊆ p.2.val ∧ p.2.val.card = p.1.val.card + 1) ∧
         ∀ γ : TauCeti.SetLike.Face K, {p ∈ V | p.1 = γ ∨ p.2 = γ}.Subsingleton :=
-  Iff.rfl
+  isDiscreteVectorField_iff
 
 /-- The empty set of face pairs is a discrete vector field on `K`. -/
 theorem isDiscreteVectorField_empty (K : AbstractSimplicialComplex ι) :
     K.IsDiscreteVectorField ∅ :=
-  ⟨fun _ hp ↦ False.elim hp, fun _ _ hp ↦ False.elim hp.1⟩
+  ⟨PreAbstractSimplicialComplex.DiscreteVectorField.empty K.toPreAbstractSimplicialComplex, by
+    simp [PreAbstractSimplicialComplex.DiscreteVectorField.empty]⟩
 
 /-- Every subset of a discrete vector field on `K` is a discrete vector field on `K`. -/
 theorem IsDiscreteVectorField.mono {K : AbstractSimplicialComplex ι} {V V' : Set K.FacePair}
     (hV : K.IsDiscreteVectorField V) (hsub : V' ⊆ V) :
-    K.IsDiscreteVectorField V' :=
-  ⟨fun p hp ↦ hV.1 p (hsub hp),
-    fun γ _ hx _ hy ↦ hV.2 γ ⟨hsub hx.1, hx.2⟩ ⟨hsub hy.1, hy.2⟩⟩
+    K.IsDiscreteVectorField V' := by
+  have h := isDiscreteVectorField_iff.mp hV
+  exact isDiscreteVectorField_iff.mpr
+    ⟨fun p hp ↦ h.1 p (hsub hp),
+     fun γ _ hx _ hy ↦ h.2 γ ⟨hsub hx.1, hx.2⟩ ⟨hsub hy.1, hy.2⟩⟩
 
 /-- For `(α, β) ∈ V` in a discrete vector field `V`, `α` is a subset of `β`. -/
 theorem IsDiscreteVectorField.subset_of_mem {K : AbstractSimplicialComplex ι}
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β : TauCeti.SetLike.Face K}
     (hp : (α, β) ∈ V) :
-    α.1 ⊆ β.1 :=
-  (hV.1 (α, β) hp).1
+    α.val ⊆ β.val :=
+  (hV.toDiscreteVectorField.ssubset_of_mem (hV.mem_toDiscreteVectorField_iff.mpr hp)).subset
 
 /-- For `(α, β) ∈ V` in a discrete vector field `V`, `|β| = |α| + 1`. -/
 theorem IsDiscreteVectorField.card_snd_of_mem {K : AbstractSimplicialComplex ι}
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β : TauCeti.SetLike.Face K}
     (hp : (α, β) ∈ V) :
-    β.1.card = α.1.card + 1 :=
-  (hV.1 (α, β) hp).2
+    β.val.card = α.val.card + 1 :=
+  hV.toDiscreteVectorField.card_eq_succ (hV.mem_toDiscreteVectorField_iff.mpr hp)
 
 /-- For `(α, β) ∈ V` in a discrete vector field `V`, `α` is a strict subset of `β`. -/
 theorem IsDiscreteVectorField.ssubset_of_mem {K : AbstractSimplicialComplex ι}
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β : TauCeti.SetLike.Face K}
     (hp : (α, β) ∈ V) :
-    α.1 ⊂ β.1 := by
-  refine Finset.ssubset_iff_subset_ne.mpr ⟨hV.subset_of_mem hp, fun h ↦ ?_⟩
-  have hcard := hV.card_snd_of_mem hp
-  rw [h] at hcard
-  omega
+    α.val ⊂ β.val :=
+  hV.toDiscreteVectorField.ssubset_of_mem (hV.mem_toDiscreteVectorField_iff.mpr hp)
 
 /-- No pair `(α, β)` in a discrete vector field `V` has equal endpoints. -/
 theorem IsDiscreteVectorField.fst_ne_snd_of_mem {K : AbstractSimplicialComplex ι}
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β : TauCeti.SetLike.Face K}
     (hp : (α, β) ∈ V) :
     α ≠ β :=
-  fun h ↦ (hV.ssubset_of_mem hp).ne (congrArg Subtype.val h)
+  fun h ↦ PreAbstractSimplicialComplex.DiscreteVectorField.ne_of_mem
+    (hV.mem_toDiscreteVectorField_iff.mpr hp) (congrArg Subtype.val h)
 
 /-- Lower-face uniqueness in a discrete vector field: `(α, β₁) ∈ V` and `(α, β₂) ∈ V` imply
 `β₁ = β₂`. -/
@@ -588,7 +667,8 @@ theorem IsDiscreteVectorField.eq_of_mem_left {K : AbstractSimplicialComplex ι}
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β₁ β₂ : TauCeti.SetLike.Face K}
     (h₁ : (α, β₁) ∈ V) (h₂ : (α, β₂) ∈ V) :
     β₁ = β₂ :=
-  (Prod.mk.inj (hV.2 α ⟨h₁, Or.inl rfl⟩ ⟨h₂, Or.inl rfl⟩)).2
+  Subtype.ext (PreAbstractSimplicialComplex.DiscreteVectorField.snd_unique
+    (hV.mem_toDiscreteVectorField_iff.mpr h₁) (hV.mem_toDiscreteVectorField_iff.mpr h₂))
 
 /-- Upper-face uniqueness in a discrete vector field: `(α₁, β) ∈ V` and `(α₂, β) ∈ V` imply
 `α₁ = α₂`. -/
@@ -596,7 +676,8 @@ theorem IsDiscreteVectorField.eq_of_mem_right {K : AbstractSimplicialComplex ι}
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α₁ α₂ β : TauCeti.SetLike.Face K}
     (h₁ : (α₁, β) ∈ V) (h₂ : (α₂, β) ∈ V) :
     α₁ = α₂ :=
-  (Prod.mk.inj (hV.2 β ⟨h₁, Or.inr rfl⟩ ⟨h₂, Or.inr rfl⟩)).1
+  Subtype.ext (PreAbstractSimplicialComplex.DiscreteVectorField.fst_unique
+    (hV.mem_toDiscreteVectorField_iff.mpr h₁) (hV.mem_toDiscreteVectorField_iff.mpr h₂))
 
 /-- In a discrete vector field `V`, a face `γ` appearing as an upper face `(α, γ) ∈ V` cannot
 appear as a lower face `(γ, β) ∈ V`. -/
@@ -604,7 +685,9 @@ theorem IsDiscreteVectorField.not_mem_left_of_mem_right {K : AbstractSimplicialC
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α γ β : TauCeti.SetLike.Face K}
     (hright : (α, γ) ∈ V) :
     (γ, β) ∉ V := fun hleft ↦
-  hV.fst_ne_snd_of_mem hright (Prod.mk.inj (hV.2 γ ⟨hright, Or.inr rfl⟩ ⟨hleft, Or.inl rfl⟩)).1
+  PreAbstractSimplicialComplex.DiscreteVectorField.fst_ne_snd_of_mem
+    (hV.mem_toDiscreteVectorField_iff.mpr hleft)
+    (hV.mem_toDiscreteVectorField_iff.mpr hright) rfl
 
 /-- In a discrete vector field `V`, a face `γ` appearing as a lower face `(γ, β) ∈ V` cannot
 appear as an upper face `(α, γ) ∈ V`. -/
@@ -620,14 +703,14 @@ theorem IsDiscreteVectorField.exists_realizationCell_of_mem {K : AbstractSimplic
     {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) {α β : TauCeti.SetLike.Face K}
     (hp : (α, β) ∈ V) :
     ∃ (k : ℕ) (α' : K.RealizationCell k) (β' : K.RealizationCell (k + 1)),
-      α'.1 = α ∧ β'.1 = β := by
-  have hpos : 0 < α.1.card := Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem α.2)
+      α'.val = α ∧ β'.val = β := by
+  have hpos : 0 < α.val.card := Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem α.property)
   have hcard := hV.card_snd_of_mem hp
-  refine ⟨α.1.card - 1, ⟨α, by omega⟩, ⟨β, by omega⟩, rfl, rfl⟩
+  refine ⟨α.val.card - 1, ⟨α, by omega⟩, ⟨β, by omega⟩, rfl, rfl⟩
 
 /-- A face `γ` of `K` is `V`-critical if `γ` appears neither as the lower face nor as the upper
 face of any pair in `V`. -/
-def IsFieldCritical (K : AbstractSimplicialComplex ι) (V : Set K.FacePair)
+@[expose] def IsFieldCritical (K : AbstractSimplicialComplex ι) (V : Set K.FacePair)
     (γ : TauCeti.SetLike.Face K) : Prop :=
   (∀ β, (γ, β) ∉ V) ∧ (∀ α, (α, γ) ∉ V)
 
@@ -644,6 +727,42 @@ theorem isFieldCritical_iff {K : AbstractSimplicialComplex ι} {V : Set K.FacePa
     {γ : TauCeti.SetLike.Face K} :
     K.IsFieldCritical V γ ↔ (∀ β, (γ, β) ∉ V) ∧ (∀ α, (α, γ) ∉ V) :=
   Iff.rfl
+
+/-- Compatibility bridge: `K.IsFieldCritical V γ` coincides with
+`PreAbstractSimplicialComplex.DiscreteVectorField.IsCritical` on `hV.toDiscreteVectorField`. -/
+theorem isFieldCritical_iff_discreteVectorField {K : AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} (hV : K.IsDiscreteVectorField V) (γ : TauCeti.SetLike.Face K) :
+    K.IsFieldCritical V γ ↔ hV.toDiscreteVectorField.IsCritical γ.val := by
+  rw [isFieldCritical_iff,
+    PreAbstractSimplicialComplex.DiscreteVectorField.isCritical_iff_forall_ne]
+  have hγK : γ.val ∈ K.toPreAbstractSimplicialComplex := γ.property
+  have hpair_iff : (∀ α β, (α, β) ∈ hV.toDiscreteVectorField → γ.val ≠ α ∧ γ.val ≠ β) ↔
+      (∀ β, (γ, β) ∉ V) ∧ ∀ α, (α, γ) ∉ V := by
+    constructor
+    · intro h
+      refine ⟨fun β hγβ ↦ ?_, fun α hαγ ↦ ?_⟩
+      · exact (h γ.val β.val (hV.mem_toDiscreteVectorField_iff.mpr hγβ)).1 rfl
+      · exact (h α.val γ.val (hV.mem_toDiscreteVectorField_iff.mpr hαγ)).2 rfl
+    · rintro ⟨h1, h2⟩ α β hab
+      rw [PreAbstractSimplicialComplex.DiscreteVectorField.mem_def,
+        hV.toDiscreteVectorField_pairs] at hab
+      obtain ⟨⟨p1, p2⟩, hp, hpeq⟩ := hab
+      have hfst : p1.val = α := congrArg Prod.fst hpeq
+      have hsnd : p2.val = β := congrArg Prod.snd hpeq
+      refine ⟨fun hγα ↦ h1 p2 ?_, fun hγβ ↦ h2 p1 ?_⟩
+      · have hp1 : p1 = γ := Subtype.ext (hfst.trans hγα.symm)
+        rw [← hp1]; exact hp
+      · have hp2 : p2 = γ := Subtype.ext (hsnd.trans hγβ.symm)
+        rw [← hp2]; exact hp
+  have hempty : (∅, γ.val) ∉ hV.toDiscreteVectorField := by
+    intro h0
+    rw [PreAbstractSimplicialComplex.DiscreteVectorField.mem_def,
+      hV.toDiscreteVectorField_pairs] at h0
+    obtain ⟨p, _, hpeq⟩ := h0
+    have hne : p.1.val.Nonempty := K.isRelLowerSet_faces.prop_of_mem p.1.property
+    exact hne.ne_empty (congrArg Prod.fst hpeq)
+  refine ⟨fun h ↦ ⟨hγK, Or.inl (hpair_iff.mpr h)⟩, fun ⟨_, h⟩ ↦ ?_⟩
+  exact hpair_iff.mp (h.resolve_right hempty)
 
 /-- Every face of `K` is critical with respect to the empty discrete vector field `∅`. -/
 theorem isFieldCritical_empty (K : AbstractSimplicialComplex ι) (γ : TauCeti.SetLike.Face K) :
@@ -671,14 +790,14 @@ theorem IsFieldCritical.not_mem_right {K : AbstractSimplicialComplex ι} {V : Se
 
 /-- The type `\mathrm{Crit}_q^V(K)` of `V`-critical `q`-dimensional realization cells of `K`. -/
 abbrev FieldCriticalCell (K : AbstractSimplicialComplex ι) (V : Set K.FacePair) (q : ℕ) : Type u :=
-  {c : K.RealizationCell q // K.IsFieldCritical V c.1}
+  {c : K.RealizationCell q // K.IsFieldCritical V c.val}
 
 /-- Canonical bijection `\mathrm{Crit}_q^\emptyset(K) ≃ \mathcal{C}_q(K)` forgetting vacuous
 `∅`-criticality. -/
-def criticalCellEmptyEquiv (K : AbstractSimplicialComplex ι) (q : ℕ) :
+@[expose] def criticalCellEmptyEquiv (K : AbstractSimplicialComplex ι) (q : ℕ) :
     K.FieldCriticalCell ∅ q ≃ K.RealizationCell q where
-  toFun c := c.1
-  invFun c := ⟨c, K.isFieldCritical_empty c.1⟩
+  toFun c := c.val
+  invFun c := ⟨c, K.isFieldCritical_empty c.val⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -687,14 +806,14 @@ cell. -/
 @[simp, grind =]
 theorem criticalCellEmptyEquiv_apply (K : AbstractSimplicialComplex ι) (q : ℕ)
     (c : K.FieldCriticalCell ∅ q) :
-    K.criticalCellEmptyEquiv q c = c.1 :=
+    K.criticalCellEmptyEquiv q c = c.val :=
   rfl
 
 /-- Applying `(K.criticalCellEmptyEquiv q).symm` equips a realization cell with `∅`-criticality. -/
 @[simp, grind =]
 theorem criticalCellEmptyEquiv_symm_apply (K : AbstractSimplicialComplex ι) (q : ℕ)
     (c : K.RealizationCell q) :
-    (K.criticalCellEmptyEquiv q).symm c = ⟨c, K.isFieldCritical_empty c.1⟩ :=
+    (K.criticalCellEmptyEquiv q).symm c = ⟨c, K.isFieldCritical_empty c.val⟩ :=
   rfl
 
 end DiscreteVectorFields
@@ -721,7 +840,7 @@ theorem exists_nonempty_isDiscreteVectorField_fin_three :
   let f012 : TauCeti.SetLike.Face K :=
     ⟨{0, 1, 2}, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (by decide)⟩
   let V : Set K.FacePair := {(f0, f01), (f1, f12), (f02, f012)}
-  refine ⟨V, ⟨(f0, f01), by simp [V]⟩, ?_, ?_⟩
+  refine ⟨V, ⟨(f0, f01), by simp [V]⟩, isDiscreteVectorField_iff.mpr ⟨?_, ?_⟩⟩
   · rintro p (rfl | rfl | rfl) <;> refine ⟨by decide, by decide⟩
   · intro γ p₁ hp₁ p₂ hp₂
     rcases hp₁ with ⟨rfl | rfl | rfl, h₁ | h₁⟩ <;>
@@ -738,7 +857,7 @@ theorem exists_nonempty_isDiscreteVectorField_fin_three :
 but fails `IsDiscreteVectorField` because `{0}` belongs to two distinct pairs. -/
 theorem exists_not_isDiscreteVectorField_fin_three :
     ∃ V : Set (⊤ : AbstractSimplicialComplex (Fin 3)).FacePair,
-      (∀ p ∈ V, p.1.1 ⊆ p.2.1 ∧ p.2.1.card = p.1.1.card + 1) ∧
+      (∀ p ∈ V, p.1.val ⊆ p.2.val ∧ p.2.val.card = p.1.val.card + 1) ∧
         ¬ (⊤ : AbstractSimplicialComplex (Fin 3)).IsDiscreteVectorField V := by
   let K : AbstractSimplicialComplex (Fin 3) := ⊤
   let f0 : TauCeti.SetLike.Face K :=

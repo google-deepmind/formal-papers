@@ -22,7 +22,7 @@ fields under standard Lean axioms:
 
 1. **Trace identities and additive character orthogonality**: Frobenius invariance of the relative
    trace (`FiniteField.trace_pow_natCard`, `FiniteField.trace_sq_eq`), the parity value of
-   $\mathrm{Tr}_{F/\mathbb{F}_2}(1)$ according to whether $[F : \mathbb{F}_2]$ is odd or even
+   $\mathrm{Tr}_{F/\mathbb{F}_2}(1)$ according to whether $[F: \mathbb{F}_2]$ is odd or even
    (`FiniteField.trace_one_eq_one_of_odd_finrank`,
    `FiniteField.trace_one_eq_zero_of_even_finrank`), and the additive character orthogonality sum
    $\sum_{\omega \in F} (-1)^{\mathrm{Tr}(\alpha \omega)}$
@@ -31,7 +31,7 @@ fields under standard Lean axioms:
    $x^2 + a x + b = 0$ has a root in a finite field $F$ of characteristic $2$ if and only if
    $\mathrm{Tr}_{F/\mathbb{F}_2}(a^{-2} b) = 0$ (`FiniteField.exists_quad_root_iff_trace_eq_zero`,
    `FiniteField.not_exists_quad_root_iff_trace_ne_zero`), and $x^2 + x + 1 = 0$ has no root when
-   $[F : \mathbb{F}_2]$ is odd (`FiniteField.not_exists_root_X_sq_add_X_add_one_of_odd_finrank`).
+   $[F: \mathbb{F}_2]$ is odd (`FiniteField.not_exists_root_X_sq_add_X_add_one_of_odd_finrank`).
 3. **Berlekamp–Rumsey–Solomon depressed cubic criterion**: for $b \neq 0$, the depressed cubic
    equation $x^3 + a x + b = 0$ over a finite field $F$ of characteristic $2$ admits a unique root
    in $F$ if and only if $\mathrm{Tr}_{F/\mathbb{F}_2}(a^3 / b^2 + 1) \neq 0$
@@ -39,7 +39,7 @@ fields under standard Lean axioms:
 4. **Cube monomial permutations in characteristic $2$**: arithmetic of $\gcd(3, 2^m - 1)$ for even
    and odd $m$ (`FiniteField.gcd_three_two_pow_sub_one_of_even`,
    `FiniteField.coprime_three_two_pow_sub_one_of_odd`) and permutability of $X^3$ when
-   $[F : \mathbb{F}_2]$ is odd (`FiniteField.isPermutation_X_cube_of_odd_finrank`).
+   $[F: \mathbb{F}_2]$ is odd (`FiniteField.isPermutation_X_cube_of_odd_finrank`).
 5. **Quasi-multiplicative equivalence of polynomials**: unreduced and modulo-$(X^{|K|} - X)$
    quasi-multiplicative equivalence (`Polynomial.IsQMEquivalent`, `Polynomial.IsQMEquivalentMod`),
    reflexivity, preservation of `Polynomial.IsPermutation`, and invariance of the number of nonzero
@@ -72,29 +72,29 @@ fields under standard Lean axioms:
   `Polynomial.not_isQMEquivalent_trinomial_binomial_zmod_two`
 
 *:
-  - `\label{sec:char-two-cubic-and-qm-equivalence}`: module overview (following R. Lidl and
+  - module overview (following R. Lidl and
     H. Niederreiter, *Finite Fields*, 2nd ed., Cambridge University Press, 1997; E. R. Berlekamp,
     H. Rumsey, and G. Solomon, *Inform. and Control* 10 (1967), 553–564; K. S. Williams,
     *J. Number Theory* 7 (1975), 361–365; B. Wu, P. Yuan, C. Ding, and G. Ma,
     *Finite Fields Appl.* 46 (2017), 38–56).
-  - `\label{prop:char-two-cubic-trace-identities}`: `FiniteField.trace_pow_natCard`,
+  - `FiniteField.trace_pow_natCard`,
     `FiniteField.trace_sq_eq`, `FiniteField.trace_one_eq_one_of_odd_finrank`,
     `FiniteField.trace_one_eq_zero_of_even_finrank`, `FiniteField.sum_neg_one_pow_trace_mul`
-  - `\label{thm:char-two-cubic-quad-root-criterion}`:
+  -
     `FiniteField.exists_quad_root_iff_trace_eq_zero`,
     `FiniteField.not_exists_quad_root_iff_trace_ne_zero`,
     `FiniteField.not_exists_root_X_sq_add_X_add_one_of_odd_finrank`
-  - `\label{thm:char-two-cubic-brs-criterion}`:
+  -
     `FiniteField.existsUnique_cubic_root_iff_trace_ne_zero`
-  - `\label{prop:char-two-cubic-cube-permutation}`:
+  -
     `FiniteField.gcd_three_two_pow_sub_one_of_even`,
     `FiniteField.coprime_three_two_pow_sub_one_of_odd`,
     `FiniteField.isPermutation_X_cube_of_odd_finrank`
-  - `\label{def:char-two-cubic-qm-equivalence}`: `Polynomial.IsQMEquivalent`,
+  - `Polynomial.IsQMEquivalent`,
     `Polynomial.isQMEquivalent_def`, `Polynomial.isQMEquivalent_iff`,
     `Polynomial.IsQMEquivalentMod`, `Polynomial.isQMEquivalentMod_def`,
     `Polynomial.isQMEquivalentMod_iff`
-  - `\label{thm:char-two-cubic-qm-properties}`: `Polynomial.IsQMEquivalent.refl`,
+  - `Polynomial.IsQMEquivalent.refl`,
     `Polynomial.IsQMEquivalent.isQMEquivalentMod`,
     `Polynomial.IsQMEquivalent.isPermutation_iff`,
     `Polynomial.IsQMEquivalent.card_support_eq`,
@@ -103,12 +103,18 @@ fields under standard Lean axioms:
     `Polynomial.IsQMEquivalentMod.isPermutation_iff`,
     `Polynomial.IsQMEquivalentMod.card_support_eq`,
     `Polynomial.not_isQMEquivalentMod_of_card_support_ne`
-  - `\label{prop:char-two-cubic-concrete-witnesses}`:
+  -
     `FiniteField.exists_quad_root_zmod_two`, `FiniteField.not_exists_quad_root_zmod_two`,
     `FiniteField.existsUnique_cubic_root_zmod_two`,
     `FiniteField.not_existsUnique_cubic_root_galoisField_two_two`,
     `Polynomial.isQMEquivalent_X_cube_add_one_galoisField_two_three`,
     `Polynomial.not_isQMEquivalent_trinomial_binomial_zmod_two`
+
+## References
+
+* Yunwen Chi, Kangquan Li, Longjiang Qu, *Constructing rotatable permutations of
+  $\mathbb{F}_{2^m}^3$ with $3$-homogeneous functions*, arXiv:2401.17094 (2024) (source licensed
+  under CC0 1.0).
 -/
 
 public section

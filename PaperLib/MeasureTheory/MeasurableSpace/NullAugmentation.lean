@@ -70,6 +70,11 @@ equipped with a measure $P$, bridging the generated ambient-null augmentation di
   `MeasureTheory.exists_incomplete_augmentSigma_lt_eventuallyMeasurableSpace_fin3`,
   `MeasureTheory.exists_incomplete_augmentSigma_lt_eventuallyMeasurableSpace`: explicit
   incomplete-measure separation witness on `Fin 3`.
+
+## References
+
+* S. S. Sangodele, M. E. Egwe, *Haar Measure on Fuzzy Lie Group*, arXiv:2607.11927 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -361,7 +366,7 @@ private lemma not_measurableSet_fin3SingletonZeroSigma_singleton_one :
     ¬ MeasurableSet {(1 : Fin 3)} := by
   intro h1_meas
   rcases measurableSet_generateFrom_singleton_iff.mp h1_meas with h | h | h | h
-  · exact singleton_ne_empty (1 : Fin 3) h
+  · exact (singleton_nonempty (1 : Fin 3)).ne_empty h
   · have : (1 : Fin 3) = 0 := by simpa using congrArg ((1 : Fin 3) ∈ ·) h
     omega
   · have h2 : (2 : Fin 3) ∈ ({(1 : Fin 3)} : Set (Fin 3)) := by

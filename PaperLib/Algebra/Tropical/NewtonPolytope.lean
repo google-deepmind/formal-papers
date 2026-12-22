@@ -69,6 +69,11 @@ polyhedral homotopy families:
   `MvPolynomial.exists_newtonPolytope_empty_int`,
   `Polynomial.exists_decoupledZeroLocus_ncard_eq_four_int`,
   `Polynomial.exists_decoupledZeroLocus_infinite_int`
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -188,7 +193,7 @@ theorem finite_exponentSupport (f : MvPolynomial ι R) :
 /-- The real exponent support of `f` is nonempty if and only if `f ≠ 0`. -/
 @[simp] theorem exponentSupport_nonempty_iff {f : MvPolynomial ι R} :
     f.exponentSupport.Nonempty ↔ f ≠ 0 := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, exponentSupport_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, exponentSupport_eq_empty_iff]
 
 /-- Monotonicity of `MvPolynomial.exponentSupport` with respect to `.support` inclusion. -/
 theorem exponentSupport_mono_of_support_subset {f : MvPolynomial ι R} {g : MvPolynomial ι S}
@@ -464,7 +469,7 @@ theorem extremePoints_add_newtonPolytope_subset_exponentSupport_mul (f g : MvPol
       have hi : u₁ i + v₁ i = u₀ i + v₀ i := congrFun (congrArg DFunLike.coe hsum) i
       have hiR : (u₁ i : ℝ) + (v₁ i : ℝ) = (u₀ i : ℝ) + (v₀ i : ℝ) := by exact_mod_cast hi
       simp only [a, b, Pi.add_apply, Pi.smul_apply, smul_eq_mul, exponentCast_apply,
-        Finsupp.coe_add, Nat.cast_add]
+        FunLike.coe_add, Nat.cast_add]
       linarith
     have haz : a = exponentCast u₀ + exponentCast v₀ := hz.2 haP hbP hmid
     rw [← exponentCast_add] at haz
@@ -694,21 +699,22 @@ def startRootSetEquivRootsOfUnity {R : Type*} [CommSemiring R] {n : ℕ} {d : Fi
     startRootSet R d ≃ ∀ i : Fin n, rootsOfUnity (d i) R where
   toFun x i :=
     let _ : NeZero (d i) := ⟨(hd i).ne'⟩
-    rootsOfUnity.mkOfPowEq (x.1 i) (x.2 i)
-  invFun ζ := ⟨fun i ↦ ((ζ i : Rˣ) : R), fun i ↦ (mem_rootsOfUnity' (d i) (ζ i).1).mp (ζ i).2⟩
+    rootsOfUnity.mkOfPowEq (x.val i) (x.property i)
+  invFun ζ := ⟨fun i ↦ ((ζ i : Rˣ) : R),
+    fun i ↦ (mem_rootsOfUnity' (d i) (ζ i).val).mp (ζ i).property⟩
   left_inv x := Subtype.ext (funext fun i ↦ by
     let _ : NeZero (d i) := ⟨(hd i).ne'⟩
-    exact rootsOfUnity.coe_mkOfPowEq (h := x.2 i))
+    exact rootsOfUnity.coe_mkOfPowEq (h := x.property i))
   right_inv ζ := funext fun i ↦ rootsOfUnity.coe_injective (by
     let _ : NeZero (d i) := ⟨(hd i).ne'⟩
-    exact rootsOfUnity.coe_mkOfPowEq (h := (mem_rootsOfUnity' (d i) (ζ i).1).mp (ζ i).2))
+    exact rootsOfUnity.coe_mkOfPowEq (h := (mem_rootsOfUnity' (d i) (ζ i).val).mp (ζ i).property))
 
 /-- Underlying coordinate value of `MvPolynomial.startRootSetEquivRootsOfUnity`. -/
 @[simp] theorem coe_startRootSetEquivRootsOfUnity_apply {R : Type*} [CommSemiring R] {n : ℕ}
     {d : Fin n → ℕ} (hd : ∀ i, 0 < d i) (x : startRootSet R d) (i : Fin n) :
-    (((startRootSetEquivRootsOfUnity hd x i : Rˣ) : R)) = x.1 i := by
+    (((startRootSetEquivRootsOfUnity hd x i : Rˣ) : R)) = x.val i := by
   let _ : NeZero (d i) := ⟨(hd i).ne'⟩
-  exact rootsOfUnity.coe_mkOfPowEq (h := x.2 i)
+  exact rootsOfUnity.coe_mkOfPowEq (h := x.property i)
 
 /-- Inverse coordinate evaluation of `MvPolynomial.startRootSetEquivRootsOfUnity`. -/
 @[simp] theorem startRootSetEquivRootsOfUnity_symm_apply {R : Type*} [CommSemiring R] {n : ℕ}
@@ -822,13 +828,13 @@ theorem polyhedralHomotopy_def (f : MvPolynomial ι R) (ω : (ι →₀ ℕ) →
   · rw [Finset.sum_eq_single u]
     · simp
     · intro v _ hvu
-      rw [coeff_monomial, ite_eq_right hvu]
+      rw [coeff_monomial, ite_eq_right hvu.symm]
     · intro hnot
       exact absurd hu hnot
   · rw [notMem_support_iff.mp hu, zero_mul]
     refine Finset.sum_eq_zero fun v hv ↦ ?_
     have hvu : v ≠ u := fun h ↦ hu (h ▸ hv)
-    rw [coeff_monomial, ite_eq_right hvu]
+    rw [coeff_monomial, ite_eq_right hvu.symm]
 
 /-- The polyhedral homotopy of the zero polynomial is identically zero. -/
 @[simp, grind =] theorem polyhedralHomotopy_zero_left (ω : (ι →₀ ℕ) → ℕ) (t : R) :
@@ -869,7 +875,7 @@ theorem polyhedralHomotopy_C_mul (c : R) (f : MvPolynomial ι R) (ω : (ι →�
     polyhedralHomotopy (monomial u c) ω t = monomial u (c * t ^ ω u) := by
   classical
   ext v
-  by_cases hvu : u = v
+  by_cases hvu : v = u
   · subst hvu; simp
   · simp [coeff_monomial, hvu]
 
@@ -956,13 +962,13 @@ theorem exists_newtonPolytope_nonempty_int :
     intro h0
     have hcoeff :=
       congrArg (fun q : MvPolynomial (Fin 2) ℤ ↦ q.coeff (Finsupp.single (0 : Fin 2) 1)) h0
-    simp [coeff_X, hne01.symm] at hcoeff
+    simp [coeff_X, hne01] at hcoeff
   · have h0_supp : Finsupp.single (0 : Fin 2) 1 ∈ (X 0 + X 1 : MvPolynomial (Fin 2) ℤ).support := by
       rw [mem_support_iff]
-      simp [coeff_X, hne01.symm]
+      simp [coeff_X, hne01]
     have h1_supp : Finsupp.single (1 : Fin 2) 1 ∈ (X 0 + X 1 : MvPolynomial (Fin 2) ℤ).support := by
       rw [mem_support_iff]
-      simp [coeff_X, hne01]
+      simp [coeff_X, hne01.symm]
     have h0 := exponentCast_mem_newtonPolytope h0_supp
     have h1 := exponentCast_mem_newtonPolytope h1_supp
     have hmid := (convex_newtonPolytope (X 0 + X 1 : MvPolynomial (Fin 2) ℤ)) h0 h1

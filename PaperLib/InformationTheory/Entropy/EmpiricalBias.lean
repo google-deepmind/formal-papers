@@ -44,6 +44,9 @@ on finite alphabets under i.i.d. sampling, together with the Miller–Madow bias
   variables*, Theory Probab. Appl. 4 (1959), 333–336.
 * B. Harris, *The statistical estimation of entropy in the non-parametric case*, in *Topics in
   Information Theory*, ed. I. Csiszár, North-Holland, 1975, pp. 323–355.
+* Amadou Diadié Bâ, *Bias-Corrected Estimators for Joint Entropy, Conditional Entropy, and
+  Mutual Information in the Discrete Bivariate Case: Theory and an Application to Motor
+  Insurance*, arXiv:2610.02558 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

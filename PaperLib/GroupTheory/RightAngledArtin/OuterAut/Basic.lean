@@ -47,6 +47,11 @@ semidirect product `InversionGraphAutSemidirect Γ`, and invariance under graph 
   `SimpleGraph.RightAngledArtinGroup.inversionGraphAutOutHom`,
   `SimpleGraph.RightAngledArtinGroup.pureSymmetricOuterCongr`: normalization, semidirect product
   embedding, trivial intersection with `PSA` / `PSO`, and graph-isomorphism functoriality.
+
+## References
+
+* Manuel Wiedmer, *Right-angled Artin groups as finite-index subgroups of their outer
+  automorphism groups*, arXiv:2209.02033 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ theorem deletedStar_def (Γ : SimpleGraph V) (v : V) :
 /-- Adjacency characterization for `SimpleGraph.RightAngledArtinGroup.deletedStar`. -/
 @[simp, grind =]
 theorem deletedStar_adj {Γ : SimpleGraph V} {v : V} {x y : ((closedStar Γ v)ᶜ : Set V)} :
-    (deletedStar Γ v).Adj x y ↔ Γ.Adj x.1 y.1 := Iff.rfl
+    (deletedStar Γ v).Adj x y ↔ Γ.Adj x.val y.val := Iff.rfl
 
 /-- The connected component `[w]_v` of `Γ - st_Γ(v)` containing `w ∉ closedStar Γ v`. -/
 def deletedStarComponent (Γ : SimpleGraph V) (v : V) {w : V} (hw : w ∉ closedStar Γ v) :
@@ -853,10 +858,11 @@ private lemma comp_abelianizationRepr_inversionGraphAutHom_injective (Γ : Simpl
     rw [abelianizationRepr_apply_ofAdd_single, inversionGraphAutHom_raagGen] at hv
     by_cases hε : ε.toAdd (σ v) = 0
     · simp only [hε, ↓reduceIte, toFinsuppInt_raagGen, toAdd_ofAdd, Finsupp.single_apply] at hv
-      by_contra hne
-      simp [hne] at hv
+      split_ifs at hv with h1
+      · exact h1.symm
+      · omega
     · simp only [hε, ↓reduceIte, map_inv, toFinsuppInt_raagGen, toAdd_inv, toAdd_ofAdd,
-        Finsupp.coe_neg, Pi.neg_apply, Finsupp.single_apply] at hv
+        FunLike.coe_neg, Pi.neg_apply, Finsupp.single_apply] at hv
       split_ifs at hv
       omega
   subst hσ
@@ -869,7 +875,7 @@ private lemma comp_abelianizationRepr_inversionGraphAutHom_injective (Γ : Simpl
     by_cases h0 : ε.toAdd v = 0
     · simpa using h0
     · simp only [h0, ↓reduceIte, map_inv, toFinsuppInt_raagGen, toAdd_inv, toAdd_ofAdd,
-        Finsupp.coe_neg, Pi.neg_apply, Finsupp.single_eq_same] at hv
+        FunLike.coe_neg, Pi.neg_apply, Finsupp.single_eq_same] at hv
       omega
   exact SemidirectProduct.ext hε rfl
 
@@ -930,36 +936,36 @@ private lemma mem_pureSymmetricAutSubgroup_congr_iff {W : Type*} {Γ : SimpleGra
 def pureSymmetricOuterCongr {W : Type*} {Γ : SimpleGraph V} {Δ : SimpleGraph W}
     (e : Γ ≃g Δ) :
     pureSymmetricOuterSubgroup Γ ≃* pureSymmetricOuterSubgroup Δ where
-  toFun x := ⟨MulAut.OutAut.congr (mapEquiv e) x.1, by
-    rcases MulAut.outAutMk_surjective _ x.1 with ⟨φ, hφ⟩
-    have hx := x.2
+  toFun x := ⟨MulAut.OutAut.congr (mapEquiv e) x.val, by
+    rcases MulAut.outAutMk_surjective _ x.val with ⟨φ, hφ⟩
+    have hx := x.property
     rw [← hφ, outAutMk_mem_pureSymmetricOuterSubgroup_iff] at hx
     rw [← hφ, MulAut.outAutMk_apply, MulAut.OutAut.congr_mk,
       mk_mem_pureSymmetricOuterSubgroup_iff]
     exact (mem_pureSymmetricAutSubgroup_congr_iff e φ).mpr hx⟩
-  invFun y := ⟨MulAut.OutAut.congr (mapEquiv e).symm y.1, by
-    rcases MulAut.outAutMk_surjective _ y.1 with ⟨ψ, hψ⟩
-    have hy := y.2
+  invFun y := ⟨MulAut.OutAut.congr (mapEquiv e).symm y.val, by
+    rcases MulAut.outAutMk_surjective _ y.val with ⟨ψ, hψ⟩
+    have hy := y.property
     rw [← hψ, outAutMk_mem_pureSymmetricOuterSubgroup_iff] at hy
     rw [← hψ, MulAut.outAutMk_apply, MulAut.OutAut.congr_mk,
       mk_mem_pureSymmetricOuterSubgroup_iff, mapEquiv_symm]
     exact (mem_pureSymmetricAutSubgroup_congr_iff e.symm ψ).mpr hy⟩
   left_inv x := Subtype.ext <| by
-    change MulAut.OutAut.congr (mapEquiv e).symm (MulAut.OutAut.congr (mapEquiv e) x.1) = x.1
+    change MulAut.OutAut.congr (mapEquiv e).symm (MulAut.OutAut.congr (mapEquiv e) x.val) = x.val
     rw [← MulAut.OutAut.congr_symm]
-    exact (MulAut.OutAut.congr (mapEquiv e)).symm_apply_apply x.1
+    exact (MulAut.OutAut.congr (mapEquiv e)).symm_apply_apply x.val
   right_inv y := Subtype.ext <| by
-    change MulAut.OutAut.congr (mapEquiv e) (MulAut.OutAut.congr (mapEquiv e).symm y.1) = y.1
+    change MulAut.OutAut.congr (mapEquiv e) (MulAut.OutAut.congr (mapEquiv e).symm y.val) = y.val
     rw [← MulAut.OutAut.congr_symm]
-    exact (MulAut.OutAut.congr (mapEquiv e)).apply_symm_apply y.1
-  map_mul' x₁ x₂ := Subtype.ext (map_mul (MulAut.OutAut.congr (mapEquiv e)) x₁.1 x₂.1)
+    exact (MulAut.OutAut.congr (mapEquiv e)).apply_symm_apply y.val
+  map_mul' x₁ x₂ := Subtype.ext (map_mul (MulAut.OutAut.congr (mapEquiv e)) x₁.val x₂.val)
 
 /-- Definitional coercion formula for `pureSymmetricOuterCongr`. -/
 @[simp, grind =]
 theorem coe_pureSymmetricOuterCongr_apply {W : Type*} {Γ : SimpleGraph V} {Δ : SimpleGraph W}
     (e : Γ ≃g Δ) (x : pureSymmetricOuterSubgroup Γ) :
     (pureSymmetricOuterCongr e x : MulAut.OutAut Δ.RightAngledArtinGroup) =
-      MulAut.OutAut.congr (mapEquiv e) x.1 := rfl
+      MulAut.OutAut.congr (mapEquiv e) x.val := rfl
 
 end AbelianizationAndSemidirect
 

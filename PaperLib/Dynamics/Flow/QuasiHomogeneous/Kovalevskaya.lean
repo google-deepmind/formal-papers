@@ -75,6 +75,8 @@ $-1$ Kovalevskaya exponent. All results are proved using standard Lean axioms.
 - H. Chiba, *The first, second and fourth Painlevé equations on weighted projective spaces*,
   J. Differential Equations 260 (2015), no. 2, 1263–1313,
   DOI: `10.1016/j.jde.2015.09.020`.
+* Changyu Zhou, *Kovalevskaya exponents of the Riccati hierarchy*, arXiv:2511.16994 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section

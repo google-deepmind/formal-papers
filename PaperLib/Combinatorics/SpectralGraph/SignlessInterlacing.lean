@@ -23,7 +23,8 @@ under standard Lean axioms.
 
 ## Main declarations
 
-- **Spectrum**: `SimpleGraph.signlessLapEigenvalues`, `SimpleGraph.Iso.signlessLapEigenvalues_eq`,
+- **Spectrum**: `SimpleGraph.signlessLapEigenvalues_apply`,
+  `SimpleGraph.Iso.signlessLapEigenvalues_eq`,
   `SimpleGraph.roots_charpoly_signlessLapMatrix`,
   `SimpleGraph.mem_spectrum_signlessLapMatrix_iff`.
 - **Counts & unions**: `SimpleGraph.signlessLapEigenvalueCount`,
@@ -39,6 +40,11 @@ under standard Lean axioms.
   `SimpleGraph.signlessLapEigenvalues_add_le_induce_add`,
   `SimpleGraph.signlessLapEigenvalues_succ_le_induce_compl_singleton_add_one`,
   `SimpleGraph.signlessLapEigenvalues_add_two_le_induce_compl_pair_add_two`.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Distribution of signless Laplacian eigenvalues and graph invariants*,
+  arXiv:2312.04797 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,44 +58,22 @@ namespace SimpleGraph
 section SignlessLapEigenvalues
 variable {V W : Type*} [Fintype V] [Fintype W]
 
-/-- Nonincreasing real eigenvalues $q_0(G) \ge \dots \ge q_{|V|-1}(G)$ of
-`G.signlessLapMatrix ℝ`. -/
-noncomputable def signlessLapEigenvalues (G : SimpleGraph V) : Fin (Fintype.card V) → ℝ :=
-  let _ := Classical.decEq V; let _ := Classical.decRel G.Adj
-  (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀
-
-/-- Identification of `SimpleGraph.signlessLapEigenvalues` with
+/-- Pointwise identification of `SimpleGraph.signlessLapEigenvalues` with
 `Matrix.IsHermitian.eigenvalues₀`. -/
-theorem signlessLapEigenvalues_def [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.signlessLapEigenvalues = (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ := by
-  unfold signlessLapEigenvalues; congr!
-
 @[simp, grind =]
 theorem signlessLapEigenvalues_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (i : Fin (Fintype.card V)) :
     G.signlessLapEigenvalues i = (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀ i :=
   congr_fun G.signlessLapEigenvalues_def i
 
-/-- `G.signlessLapEigenvalues` is antitone. -/
-theorem signlessLapEigenvalues_antitone (G : SimpleGraph V) :
-    Antitone G.signlessLapEigenvalues := by
-  classical
-  rw [signlessLapEigenvalues_def]; exact (G.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_antitone
-
-/-- Every signless Laplacian eigenvalue of a finite simple graph is nonnegative. -/
-theorem signlessLapEigenvalues_nonneg (G : SimpleGraph V) (i : Fin (Fintype.card V)) :
-    0 ≤ G.signlessLapEigenvalues i := by
-  classical
-  rw [signlessLapEigenvalues_apply]; exact G.posSemidef_signlessLapMatrix.eigenvalues₀_nonneg i
-
 /-- On a nonempty vertex type, `q_0(G)` equals `G.signlessLapSpectralRadius`. -/
-theorem signlessLapEigenvalues_zero_eq_signlessLapSpectralRadius [Nonempty V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
+theorem signlessLapEigenvalues_zero_eq_signlessLapSpectralRadius [Nonempty V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ = G.signlessLapSpectralRadius := by
-  classical rw [signlessLapEigenvalues_apply, G.signlessLapSpectralRadius_eq_eigenvalues₀_zero]
+  rw [signlessLapEigenvalues_apply, G.signlessLapSpectralRadius_eq_eigenvalues₀_zero]
 
 /-- Every signless Laplacian eigenvalue is at most `G.signlessLapSpectralRadius`. -/
-theorem signlessLapEigenvalues_le_signlessLapSpectralRadius (G : SimpleGraph V)
+theorem signlessLapEigenvalues_le_signlessLapSpectralRadius [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (i : Fin (Fintype.card V)) :
     G.signlessLapEigenvalues i ≤ G.signlessLapSpectralRadius := by
   have : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
@@ -98,17 +82,18 @@ theorem signlessLapEigenvalues_le_signlessLapSpectralRadius (G : SimpleGraph V)
 
 /-- Every signless Laplacian eigenvalue of `⊥` is `0`. -/
 @[simp]
-theorem signlessLapEigenvalues_bot (i : Fin (Fintype.card V)) :
+theorem signlessLapEigenvalues_bot [DecidableEq V] [DecidableRel (⊥ : SimpleGraph V).Adj]
+    (i : Fin (Fintype.card V)) :
     (⊥ : SimpleGraph V).signlessLapEigenvalues i = 0 := by
-  classical
   exact le_antisymm
     (((⊥ : SimpleGraph V).signlessLapEigenvalues_le_signlessLapSpectralRadius i).trans_eq
       signlessLapSpectralRadius_bot)
     ((⊥ : SimpleGraph V).signlessLapEigenvalues_nonneg i)
 
 /-- Every signless Laplacian eigenvalue on `V` is at most `2 * |V| - 2`. -/
-theorem signlessLapEigenvalues_le_two_mul_card_sub_two (G : SimpleGraph V)
-    (i : Fin (Fintype.card V)) : G.signlessLapEigenvalues i ≤ 2 * (Fintype.card V : ℝ) - 2 := by
+theorem signlessLapEigenvalues_le_two_mul_card_sub_two [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (i : Fin (Fintype.card V)) :
+    G.signlessLapEigenvalues i ≤ 2 * (Fintype.card V : ℝ) - 2 := by
   classical
   have : Nonempty V := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt i.isLt)
   have hle := (G.signlessLapEigenvalues_le_signlessLapSpectralRadius i).trans
@@ -116,26 +101,26 @@ theorem signlessLapEigenvalues_le_two_mul_card_sub_two (G : SimpleGraph V)
   rw [signlessLapSpectralRadius_top] at hle; linarith
 
 /-- The sum of all signless Laplacian eigenvalues of `G` equals `∑ v, G.degree v`. -/
-theorem sum_signlessLapEigenvalues_eq_sum_degree (G : SimpleGraph V) [DecidableRel G.Adj] :
+theorem sum_signlessLapEigenvalues_eq_sum_degree [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
     ∑ i : Fin (Fintype.card V), G.signlessLapEigenvalues i = ∑ v : V, (G.degree v : ℝ) := by
-  classical
   have hsum : ∑ i : Fin (Fintype.card V), G.signlessLapEigenvalues i =
       ∑ v : V, (G.isHermitian_signlessLapMatrix ℝ).eigenvalues v := by
     rw [signlessLapEigenvalues_def]
     exact (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin _)).symm _ _
       fun _ ↦ rfl).symm
   have htr := (G.isHermitian_signlessLapMatrix ℝ).trace_eq_sum_eigenvalues
-  simp only [Matrix.trace, Matrix.diag_apply, signlessLapMatrix_apply_eq,
+  simp only [Matrix.trace, Matrix.diag_apply, signlessLapMatrix_apply_self,
     RCLike.ofReal_real_eq_id, id_eq] at htr
   exact hsum.trans htr.symm
 
 /-- Graph isomorphisms preserve ordered signless Laplacian eigenvalues. -/
-theorem Iso.signlessLapEigenvalues_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+theorem Iso.signlessLapEigenvalues_eq [DecidableEq V] [DecidableEq W] {G : SimpleGraph V}
+    {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H)
     (i : Fin (Fintype.card V)) : G.signlessLapEigenvalues i =
       H.signlessLapEigenvalues (Fin.cast (Fintype.card_congr e.toEquiv) i) := by
-  classical
   have hchar : (G.signlessLapMatrix ℝ).charpoly = (H.signlessLapMatrix ℝ).charpoly := by
-    rw [← e.reindex_signlessLapMatrix ℝ, Matrix.charpoly_reindex]
+    rw [← e.reindex_signlessLapMatrix (R := ℝ), Matrix.charpoly_reindex]
   have hlist : List.ofFn G.signlessLapEigenvalues = List.ofFn H.signlessLapEigenvalues := by
     rw [signlessLapEigenvalues_def, signlessLapEigenvalues_def,
       ← (G.isHermitian_signlessLapMatrix ℝ).sort_roots_charpoly_eq_eigenvalues₀,
@@ -179,18 +164,21 @@ variable {V W : Type*} [Fintype V] [Fintype W]
 
 /-- Number $m_G(I)$ of signless Laplacian eigenvalues of `G` (with multiplicity) in `I`. -/
 noncomputable def signlessLapEigenvalueCount (G : SimpleGraph V) (I : Set ℝ) : ℕ :=
+  let _ := Classical.decEq V; let _ := Classical.decRel G.Adj
   let _ := Classical.decPred (fun i : Fin (Fintype.card V) ↦ G.signlessLapEigenvalues i ∈ I)
   #{i : Fin (Fintype.card V) | G.signlessLapEigenvalues i ∈ I}
 
 /-- Filter-cardinality formula for `SimpleGraph.signlessLapEigenvalueCount`. -/
-theorem signlessLapEigenvalueCount_def (G : SimpleGraph V) (I : Set ℝ) [DecidablePred (· ∈ I)] :
+theorem signlessLapEigenvalueCount_def [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (I : Set ℝ) [DecidablePred (· ∈ I)] :
     G.signlessLapEigenvalueCount I =
       #{i : Fin (Fintype.card V) | G.signlessLapEigenvalues i ∈ I} := by
   unfold signlessLapEigenvalueCount; congr!
 
 @[simp]
 theorem signlessLapEigenvalueCount_empty (G : SimpleGraph V) :
-    G.signlessLapEigenvalueCount ∅ = 0 := by rw [signlessLapEigenvalueCount_def]; simp
+    G.signlessLapEigenvalueCount ∅ = 0 := by
+  classical rw [signlessLapEigenvalueCount_def]; simp
 
 /-- `G.signlessLapEigenvalueCount I` equals `Multiset.countP (· ∈ I)` on `charpoly.roots`. -/
 theorem signlessLapEigenvalueCount_eq_countP [DecidableEq V] (G : SimpleGraph V)
@@ -214,7 +202,7 @@ private lemma signlessLapEigenvalueCount_le_card (G : SimpleGraph V) (I : Set �
 @[simp]
 theorem signlessLapEigenvalueCount_univ (G : SimpleGraph V) :
     G.signlessLapEigenvalueCount Set.univ = Fintype.card V := by
-  rw [signlessLapEigenvalueCount_def]; simp
+  classical rw [signlessLapEigenvalueCount_def]; simp
 
 /-- All `|V|` signless Laplacian eigenvalues of `G` lie in `[0, 2 * |V| - 2]`. -/
 theorem signlessLapEigenvalueCount_Icc_zero_two_mul_card_sub_two (G : SimpleGraph V) :
@@ -271,8 +259,9 @@ private lemma antitone_card_gt_ge_iff {n : ℕ} {f : Fin n → ℝ} (hf : Antito
       hgt.trans_le (hf (a := ⟨j.val, by omega⟩) (b := ⟨k - 1, by omega⟩) (by simp; omega))⟩
 
 /-- Lower-tail threshold for `m_G([0, c))` when `1 ≤ k`. -/
-theorem le_signlessLapEigenvalueCount_Ico_zero_iff (G : SimpleGraph V) {c : ℝ} {k : ℕ}
-    (hk : 1 ≤ k) : k ≤ G.signlessLapEigenvalueCount (Set.Ico 0 c) ↔
+theorem le_signlessLapEigenvalueCount_Ico_zero_iff [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {c : ℝ} {k : ℕ} (hk : 1 ≤ k) :
+    k ≤ G.signlessLapEigenvalueCount (Set.Ico 0 c) ↔
       ∃ hkn : k ≤ Fintype.card V,
         G.signlessLapEigenvalues ⟨Fintype.card V - k, by omega⟩ < c := by
   classical
@@ -294,41 +283,13 @@ theorem le_signlessLapEigenvalueCount_Ico_zero_iff (G : SimpleGraph V) {c : ℝ}
   simp [g, hidx]
 
 /-- Upper-tail threshold: for `1 ≤ k`, `k ≤ m_G((c, ∞))` iff `k ≤ |V|` and `c < q_{k - 1}(G)`. -/
-theorem le_signlessLapEigenvalueCount_Ioi_iff (G : SimpleGraph V) {c : ℝ} {k : ℕ} (hk : 1 ≤ k) :
+theorem le_signlessLapEigenvalueCount_Ioi_iff [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {c : ℝ} {k : ℕ} (hk : 1 ≤ k) :
     k ≤ G.signlessLapEigenvalueCount (Set.Ioi c) ↔
       ∃ hkn : k ≤ Fintype.card V, c < G.signlessLapEigenvalues ⟨k - 1, by omega⟩ := by
   classical
   rw [signlessLapEigenvalueCount_def]
   exact antitone_card_gt_ge_iff G.signlessLapEigenvalues_antitone hk
-
-private lemma degree_sum_inl (G : SimpleGraph V) (H : SimpleGraph W) [DecidableRel G.Adj]
-    [DecidableRel (G ⊕g H).Adj] (u : V) : (G ⊕g H).degree (.inl u) = G.degree u := by
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree, show
-    (G ⊕g H).neighborFinset (.inl u) = (G.neighborFinset u).map Function.Embedding.inl by
-      ext (_ | _) <;> simp, Finset.card_map]
-
-private lemma degree_sum_inr (G : SimpleGraph V) (H : SimpleGraph W) [DecidableRel H.Adj]
-    [DecidableRel (G ⊕g H).Adj] (w : W) : (G ⊕g H).degree (.inr w) = H.degree w := by
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree, show
-    (G ⊕g H).neighborFinset (.inr w) = (H.neighborFinset w).map Function.Embedding.inr by
-      ext (_ | _) <;> simp, Finset.card_map]
-
-/-- Block-diagonal decomposition of `(G ⊕g H).signlessLapMatrix R`. -/
-theorem signlessLapMatrix_sum {R : Type*} [AddMonoidWithOne R] [DecidableEq V] [DecidableEq W]
-    (G : SimpleGraph V) (H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj]
-    [DecidableRel (G ⊕g H).Adj] : (G ⊕g H).signlessLapMatrix R =
-      Matrix.fromBlocks (G.signlessLapMatrix R) 0 0 (H.signlessLapMatrix R) := by
-  ext (u₁ | w₁) (u₂ | w₂)
-  · by_cases h : u₁ = u₂
-    · subst h; simp [degree_sum_inl]
-    · simp [signlessLapMatrix_apply_ne _ R (fun heq ↦ h (Sum.inl.inj heq)),
-        signlessLapMatrix_apply_ne _ R h]
-  · simp
-  · simp
-  · by_cases h : w₁ = w₂
-    · subst h; simp [degree_sum_inr]
-    · simp [signlessLapMatrix_apply_ne _ R (fun heq ↦ h (Sum.inr.inj heq)),
-        signlessLapMatrix_apply_ne _ R h]
 
 /-- Root-multiset additivity of `signlessLapMatrix` across `G ⊕g H`. -/
 theorem roots_charpoly_signlessLapMatrix_sum [DecidableEq V] [DecidableEq W] (G : SimpleGraph V)
@@ -376,8 +337,8 @@ theorem signlessLapEigenvalueCount_sigmaGraph {ι : Type*} [Fintype ι] {U : ι 
     rw [(sigmaGraphOptionIso H).signlessLapEigenvalueCount_eq I, signlessLapEigenvalueCount_sum,
       ih (fun i ↦ W (some i)) (fun i ↦ H (some i)), Fintype.sum_option]
 
-private lemma count_Ioi_le_of_bound {U : Type*} [Fintype U] (G : SimpleGraph U) (c : ℝ) {i : ℕ}
-    (hi : i ≤ Fintype.card U)
+private lemma count_Ioi_le_of_bound {U : Type*} [Fintype U] [DecidableEq U] (G : SimpleGraph U)
+    [DecidableRel G.Adj] (c : ℝ) {i : ℕ} (hi : i ≤ Fintype.card U)
     (hc : ∀ h : i < Fintype.card U, G.signlessLapEigenvalues ⟨i, h⟩ ≤ c) :
     G.signlessLapEigenvalueCount (Set.Ioi c) ≤ i := by
   rcases hi.eq_or_lt with rfl | hlt
@@ -388,7 +349,8 @@ private lemma count_Ioi_le_of_bound {U : Type*} [Fintype U] (G : SimpleGraph U) 
     rw [heq] at hltG; linarith [hc hlt]
 
 /-- Upper bound on ordered signless Laplacian eigenvalues of `G ⊕g H`. -/
-theorem signlessLapEigenvalues_sum_le_max (G : SimpleGraph V) (H : SimpleGraph W) {i j k : ℕ}
+theorem signlessLapEigenvalues_sum_le_max [DecidableEq V] [DecidableEq W] (G : SimpleGraph V)
+    (H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj] {i j k : ℕ}
     (hi : i ≤ Fintype.card V) (hj : j ≤ Fintype.card W) (hk : i + j ≤ k)
     (hklt : k < Fintype.card (V ⊕ W)) :
     (G ⊕g H).signlessLapEigenvalues ⟨k, hklt⟩ ≤
@@ -426,19 +388,20 @@ theorem signlessLapMatrix_sub_of_le [DecidableEq V] {H G : SimpleGraph V} [Decid
       Finset.card_union_of_disjoint (Finset.disjoint_left.mpr (by simp +contextual))]
   ext u v; by_cases huv : u = v
   · subst huv; simp [hdeg u]
-  · simp only [Matrix.sub_apply, signlessLapMatrix_apply_ne _ ℝ huv, sdiff_adj]
+  · simp only [Matrix.sub_apply, signlessLapMatrix_apply_of_ne _ huv]
     by_cases hH : H.Adj u v
     · simp [hH, hHG hH]
     · by_cases hG : G.Adj u v <;> simp [hH, hG]
 
 /-- Spanning-subgraph monotonicity: if `H ≤ G`, then `q_i(H) ≤ q_i(G)`. -/
-theorem signlessLapEigenvalues_mono {H G : SimpleGraph V} (hHG : H ≤ G)
-    (i : Fin (Fintype.card V)) : H.signlessLapEigenvalues i ≤ G.signlessLapEigenvalues i := by
+theorem signlessLapEigenvalues_mono [DecidableEq V] {H G : SimpleGraph V} [DecidableRel H.Adj]
+    [DecidableRel G.Adj] (hHG : H ≤ G) (i : Fin (Fintype.card V)) :
+    H.signlessLapEigenvalues i ≤ G.signlessLapEigenvalues i := by
   classical
   rw [signlessLapEigenvalues_apply, signlessLapEigenvalues_apply]
   refine (H.isHermitian_signlessLapMatrix ℝ).eigenvalues₀_le_of_posSemidef_sub
     (G.isHermitian_signlessLapMatrix ℝ) ?_ i
-  rw [signlessLapMatrix_sub_of_le hHG]; exact (G \ H).posSemidef_signlessLapMatrix
+  rw [signlessLapMatrix_sub_of_le hHG]; exact (G \ H).posSemidef_signlessLapMatrix ℝ
 
 /-- If `H ≤ G`, then `m_G([0, c)) ≤ m_H([0, c))`. -/
 theorem signlessLapEigenvalueCount_Ico_zero_anti {H G : SimpleGraph V} (hHG : H ≤ G) (c : ℝ) :
@@ -459,8 +422,8 @@ theorem signlessLapEigenvalueCount_Ioi_mono {H G : SimpleGraph V} (hHG : H ≤ G
   exact hi.trans_le (signlessLapEigenvalues_mono hHG i)
 
 /-- Deleting a single edge `e` satisfies `q_i(G - e) ≤ q_i(G)`. -/
-theorem signlessLapEigenvalues_deleteEdges_singleton_le (G : SimpleGraph V) (e : Sym2 V)
-    (i : Fin (Fintype.card V)) :
+theorem signlessLapEigenvalues_deleteEdges_singleton_le [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (e : Sym2 V) (i : Fin (Fintype.card V)) :
     (G.deleteEdges {e}).signlessLapEigenvalues i ≤ G.signlessLapEigenvalues i :=
   signlessLapEigenvalues_mono (G.deleteEdges_le {e}) i
 
@@ -483,18 +446,19 @@ private lemma rank_signlessLapMatrix_sub_deleteEdges_adj_le [DecidableEq V]
     rw [h1]; ext x y
     simp only [Matrix.vecMulVec_apply, w, Pi.add_apply, Pi.single_apply]
     by_cases hxy : x = y
-    · subst hxy; rw [signlessLapMatrix_apply_eq, ← card_neighborFinset_eq_degree, show
+    · subst hxy; rw [signlessLapMatrix_apply_self, ← card_neighborFinset_eq_degree, show
         K.neighborFinset x = if x = u then {v} else if x = v then {u} else ∅ by
           ext z; simp only [mem_neighborFinset, hK_adj, Sym2.eq_iff]
           by_cases x = u <;> by_cases x = v <;> by_cases z = u <;> by_cases z = v <;> simp_all]
       by_cases x = u <;> by_cases x = v <;> simp_all
-    · rw [signlessLapMatrix_apply_ne K ℝ hxy]; simp only [hK_adj, Sym2.eq_iff]
+    · rw [signlessLapMatrix_apply_of_ne K hxy]; simp only [adjMatrix_apply, hK_adj, Sym2.eq_iff]
       by_cases x = u <;> by_cases x = v <;> by_cases y = u <;> by_cases y = v <;> simp_all
   rw [hsub]; exact Matrix.rank_vecMulVec_le w w
 
 /-- **Cvetković–Rowlinson–Simić edge-deletion interlacing**: `q_{i + 1}(G) ≤ q_i(G - e)`. -/
-theorem signlessLapEigenvalues_succ_le_deleteEdges_singleton (G : SimpleGraph V) (e : Sym2 V)
-    {i : ℕ} (hi : i + 1 < Fintype.card V) : G.signlessLapEigenvalues ⟨i + 1, hi⟩ ≤
+theorem signlessLapEigenvalues_succ_le_deleteEdges_singleton [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (e : Sym2 V) {i : ℕ} (hi : i + 1 < Fintype.card V) :
+    G.signlessLapEigenvalues ⟨i + 1, hi⟩ ≤
       (G.deleteEdges {e}).signlessLapEigenvalues ⟨i, Nat.lt_of_succ_lt hi⟩ := by
   classical
   refine Sym2.ind (fun u v ↦ ?_) e
@@ -506,11 +470,15 @@ theorem signlessLapEigenvalues_succ_le_deleteEdges_singleton (G : SimpleGraph V)
   · have hG : G.deleteEdges {s(u, v)} = G := by
       ext x y; simp only [deleteEdges_adj, Set.mem_singleton_iff, and_iff_left_iff_imp]
       exact fun hxy hsym ↦ hab (G.mem_edgeSet.mp (hsym ▸ G.mem_edgeSet.mpr hxy))
-    rw [hG]; exact G.signlessLapEigenvalues_antitone (Nat.le_succ i)
+    have hcongr : (G.deleteEdges {s(u, v)}).signlessLapEigenvalues ⟨i, Nat.lt_of_succ_lt hi⟩ =
+        G.signlessLapEigenvalues ⟨i, Nat.lt_of_succ_lt hi⟩ := by
+      congr!
+    rw [hcongr]; exact G.signlessLapEigenvalues_antitone (Nat.le_succ i)
 
 /-- **Multi-edge deletion interlacing**: `q_{i + |S|}(G) ≤ q_i(G - S)` for `i + |S| < |V|`. -/
-theorem signlessLapEigenvalues_add_le_deleteEdges (G : SimpleGraph V) (S : Finset (Sym2 V))
-    {i : ℕ} (hi : i + S.card < Fintype.card V) : G.signlessLapEigenvalues ⟨i + S.card, hi⟩ ≤
+theorem signlessLapEigenvalues_add_le_deleteEdges [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (S : Finset (Sym2 V)) {i : ℕ} (hi : i + S.card < Fintype.card V) :
+    G.signlessLapEigenvalues ⟨i + S.card, hi⟩ ≤
       (G.deleteEdges (S : Set (Sym2 V))).signlessLapEigenvalues ⟨i, by omega⟩ := by
   classical
   induction S using Finset.induction_on generalizing i with
@@ -527,7 +495,12 @@ theorem signlessLapEigenvalues_add_le_deleteEdges (G : SimpleGraph V) (S : Finse
     have hdel : (G.deleteEdges (T : Set (Sym2 V))).deleteEdges {e} =
         G.deleteEdges ((insert e T : Finset (Sym2 V)) : Set (Sym2 V)) := by
       rw [deleteEdges_deleteEdges, Finset.coe_insert, Set.union_comm, Set.singleton_union]
-    rw [hstep1]; exact (ih hiT).trans (hstep3.trans_eq (by rw [hdel]))
+    have hstep4 : ((G.deleteEdges (T : Set (Sym2 V))).deleteEdges {e}).signlessLapEigenvalues
+          ⟨i, by omega⟩ =
+        (G.deleteEdges ((insert e T : Finset (Sym2 V)) : Set (Sym2 V))).signlessLapEigenvalues
+          ⟨i, by omega⟩ := by
+      congr!
+    rw [hstep1]; exact (ih hiT).trans (hstep3.trans_eq hstep4)
 
 end EdgeDeletionInterlacing
 
@@ -536,38 +509,17 @@ end EdgeDeletionInterlacing
 section VertexDeletionInterlacing
 variable {V : Type*} [Fintype V]
 
-private lemma isHermitian_add_nat_smul_one {ι : Type*} [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.IsHermitian) (k : ℕ) :
-    (A + (k : ℝ) • (1 : Matrix ι ι ℝ)).IsHermitian :=
-  hA.add (Matrix.isHermitian_one.smul (by simp [IsSelfAdjoint]))
-
-private lemma eigenvalues₀_add_nat_smul_one {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.IsHermitian) (k : ℕ) (i : Fin (Fintype.card ι)) :
-    (isHermitian_add_nat_smul_one hA k).eigenvalues₀ i = hA.eigenvalues₀ i + (k : ℝ) := by
-  have hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hA
-  set b := hT.eigenvectorBasis finrank_euclideanSpace
-  have heig : ∀ j, (A + (k : ℝ) • (1 : Matrix ι ι ℝ)).toEuclideanLin (b j) =
-      (hA.eigenvalues₀ j + (k : ℝ)) • b j := fun j ↦ by
-    have hbj := hT.apply_eigenvectorBasis finrank_euclideanSpace j
-    have h1 : (1 : Matrix ι ι ℝ).toEuclideanLin (b j) = b j := by simp [Matrix.toEuclideanLin]
-    rw [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h1,
-      show A.toEuclideanLin (b j) = hA.eigenvalues₀ j • b j from hbj, ← add_smul]
-  exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
-    (Matrix.isSymmetric_toEuclideanLin_iff.mpr (isHermitian_add_nat_smul_one hA k))
-    finrank_euclideanSpace b (μ := fun j ↦ hA.eigenvalues₀ j + (k : ℝ))
-    (fun _ _ hrs ↦ by linarith [hA.eigenvalues₀_antitone hrs]) heig) i
-
 private lemma induce_degree_le_and_degree_le_add (G : SimpleGraph V) (S : Set V) [Fintype S]
     [DecidableRel G.Adj] [DecidableRel (G.induce S).Adj] (x : S) :
-    (G.induce S).degree x ≤ G.degree x.1 ∧
-      G.degree x.1 ≤ (G.induce S).degree x + (Fintype.card V - Fintype.card S) := by
+    (G.induce S).degree x ≤ G.degree x.val ∧
+      G.degree x.val ≤ (G.induce S).degree x + (Fintype.card V - Fintype.card S) := by
   classical
-  have hpart := Finset.card_filter_add_card_filter_not (s := G.neighborFinset x.1) (· ∈ S)
-  have hin : ((G.neighborFinset x.1).filter (· ∈ S)).card = (G.induce S).degree x := by
-    rw [← card_neighborFinset_eq_degree, show (G.neighborFinset x.1).filter (· ∈ S) =
+  have hpart := Finset.card_filter_add_card_filter_not (s := G.neighborFinset x.val) (· ∈ S)
+  have hin : ((G.neighborFinset x.val).filter (· ∈ S)).card = (G.induce S).degree x := by
+    rw [← card_neighborFinset_eq_degree, show (G.neighborFinset x.val).filter (· ∈ S) =
       ((G.induce S).neighborFinset x).map (Function.Embedding.subtype _) by ext u; simp,
       Finset.card_map]
-  have hout : ((G.neighborFinset x.1).filter fun u ↦ u ∉ S).card ≤
+  have hout : ((G.neighborFinset x.val).filter fun u ↦ u ∉ S).card ≤
       (Finset.univ.filter fun u : V ↦ u ∉ S).card :=
     Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ _))
   have huniv := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset V)) (· ∈ S)
@@ -576,19 +528,20 @@ private lemma induce_degree_le_and_degree_le_add (G : SimpleGraph V) (S : Set V)
   rw [card_neighborFinset_eq_degree, hin] at hpart; omega
 
 /-- **Upper induced-subgraph interlacing**: `q_i(G[S]) ≤ q_i(G)` for every `S : Set V`. -/
-theorem signlessLapEigenvalues_induce_le (G : SimpleGraph V) (S : Set V) [Fintype S]
-    (i : Fin (Fintype.card S)) : (G.induce S).signlessLapEigenvalues i ≤
+theorem signlessLapEigenvalues_induce_le [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (S : Set V) [Fintype S] (i : Fin (Fintype.card S)) :
+    (G.induce S).signlessLapEigenvalues i ≤
       G.signlessLapEigenvalues
         (Fin.castLE (Fintype.card_le_of_embedding (Function.Embedding.subtype _)) i) := by
   classical
   let f : S ↪ V := Function.Embedding.subtype _
   have hdiag : (G.signlessLapMatrix ℝ).submatrix f f - (G.induce S).signlessLapMatrix ℝ =
-      Matrix.diagonal (fun x : S ↦ (G.degree x.1 : ℝ) - ((G.induce S).degree x : ℝ)) := by
+      Matrix.diagonal (fun x : S ↦ (G.degree x.val : ℝ) - ((G.induce S).degree x : ℝ)) := by
     ext x y; by_cases hxy : x = y
     · subst hxy; simp [f]
     · simp [f, Matrix.diagonal_apply_ne _ hxy,
-        signlessLapMatrix_apply_ne G ℝ (fun h ↦ hxy (Subtype.ext h)),
-        signlessLapMatrix_apply_ne (G.induce S) ℝ hxy]
+        signlessLapMatrix_apply_of_ne G (fun h ↦ hxy (Subtype.ext h)),
+        signlessLapMatrix_apply_of_ne (G.induce S) hxy]
   have hpsd : ((G.signlessLapMatrix ℝ).submatrix f f -
       (G.induce S).signlessLapMatrix ℝ).PosSemidef := by
     rw [hdiag]; exact Matrix.PosSemidef.diagonal fun x ↦ sub_nonneg.mpr
@@ -600,8 +553,9 @@ theorem signlessLapEigenvalues_induce_le (G : SimpleGraph V) (S : Set V) [Fintyp
 
 /-- **Wang–Belardo `k`-vertex deletion interlacing**: if `|S| + k = |V|`, then
 `q_{i + k}(G) ≤ q_i(G[S]) + k` whenever `i + k < |V|`. -/
-theorem signlessLapEigenvalues_add_le_induce_add (G : SimpleGraph V) (S : Set V) [Fintype S]
-    {i k : ℕ} (hk : Fintype.card S + k = Fintype.card V) (hi : i + k < Fintype.card V) :
+theorem signlessLapEigenvalues_add_le_induce_add [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (S : Set V) [Fintype S] {i k : ℕ}
+    (hk : Fintype.card S + k = Fintype.card V) (hi : i + k < Fintype.card V) :
     G.signlessLapEigenvalues ⟨i + k, hi⟩ ≤
       (G.induce S).signlessLapEigenvalues ⟨i, by omega⟩ + (k : ℝ) := by
   classical
@@ -613,23 +567,27 @@ theorem signlessLapEigenvalues_add_le_induce_add (G : SimpleGraph V) (S : Set V)
       (idx.addNat (Fintype.card V - Fintype.card S)) = ⟨i + k, hi⟩ :=
     Fin.ext (by dsimp only [Fin.val_cast, Fin.val_addNat, idx]; omega)
   rw [hcast] at hcauchy
-  have hH_shift := isHermitian_add_nat_smul_one ((G.induce S).isHermitian_signlessLapMatrix ℝ) k
+  have hH_shift : ((G.induce S).signlessLapMatrix ℝ + (k : ℝ) • (1 : Matrix S S ℝ)).IsHermitian :=
+    ((G.induce S).isHermitian_signlessLapMatrix ℝ).add
+      (Matrix.isHermitian_one.smul (by simp [IsSelfAdjoint]))
   have hdiag : ((G.induce S).signlessLapMatrix ℝ + (k : ℝ) • (1 : Matrix S S ℝ)) -
       (G.signlessLapMatrix ℝ).submatrix f f = Matrix.diagonal
-        (fun x : S ↦ ((G.induce S).degree x : ℝ) + (k : ℝ) - (G.degree x.1 : ℝ)) := by
+        (fun x : S ↦ ((G.induce S).degree x : ℝ) + (k : ℝ) - (G.degree x.val : ℝ)) := by
     ext x y; by_cases hxy : x = y
     · subst hxy; simp [f]
     · simp [f, Matrix.diagonal_apply_ne _ hxy, Matrix.one_apply_ne hxy,
-        signlessLapMatrix_apply_ne G ℝ (fun h ↦ hxy (Subtype.ext h)),
-        signlessLapMatrix_apply_ne (G.induce S) ℝ hxy]
+        signlessLapMatrix_apply_of_ne G (fun h ↦ hxy (Subtype.ext h)),
+        signlessLapMatrix_apply_of_ne (G.induce S) hxy]
   have hpsd : (((G.induce S).signlessLapMatrix ℝ + (k : ℝ) • (1 : Matrix S S ℝ)) -
       (G.signlessLapMatrix ℝ).submatrix f f).PosSemidef := by
     rw [hdiag]; refine Matrix.PosSemidef.diagonal fun x ↦ sub_nonneg.mpr ?_
     have hdeg := (induce_degree_le_and_degree_le_add G S x).2
     rw [show Fintype.card V - Fintype.card S = k by omega] at hdeg; exact_mod_cast hdeg
   have hle_shift := hB.eigenvalues₀_le_of_posSemidef_sub hH_shift hpsd idx
-  rw [eigenvalues₀_add_nat_smul_one ((G.induce S).isHermitian_signlessLapMatrix ℝ) k idx]
-    at hle_shift
+  have hadd_eig := congrFun
+    (((G.induce S).isHermitian_signlessLapMatrix ℝ).eigenvalues₀_add_smul_one (k : ℝ) hH_shift) idx
+  simp only [Pi.add_apply] at hadd_eig
+  rw [hadd_eig] at hle_shift
   rw [signlessLapEigenvalues_apply, signlessLapEigenvalues_apply]; exact hcauchy.trans hle_shift
 
 private lemma card_compl_singleton_add_one (v : V) [Fintype ({v}ᶜ : Set V)] :
@@ -642,8 +600,9 @@ private lemma card_compl_singleton_add_one (v : V) [Fintype ({v}ᶜ : Set V)] :
     Finset.card_singleton] at hpart; exact hpart
 
 /-- **Wang–Belardo single-vertex deletion interlacing**: `q_{i + 1}(G) ≤ q_i(G - v) + 1`. -/
-theorem signlessLapEigenvalues_succ_le_induce_compl_singleton_add_one (G : SimpleGraph V) (v : V)
-    [Fintype ({v}ᶜ : Set V)] {i : ℕ} (hi : i + 1 < Fintype.card V) :
+theorem signlessLapEigenvalues_succ_le_induce_compl_singleton_add_one [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) [Fintype ({v}ᶜ : Set V)] {i : ℕ}
+    (hi : i + 1 < Fintype.card V) :
     G.signlessLapEigenvalues ⟨i + 1, hi⟩ ≤ (G.induce ({v}ᶜ : Set V)).signlessLapEigenvalues
       ⟨i, by have := card_compl_singleton_add_one v; omega⟩ + 1 := by
   simpa using G.signlessLapEigenvalues_add_le_induce_add ({v}ᶜ : Set V)
@@ -659,8 +618,9 @@ private lemma card_compl_pair_add_two {u v : V} (huv : u ≠ v) [Fintype ({u, v}
     Finset.card_pair huv] at hpart; exact hpart
 
 /-- **Two-vertex deletion interlacing**: for `u ≠ v`, `q_{i + 2}(G) ≤ q_i(G - {u, v}) + 2`. -/
-theorem signlessLapEigenvalues_add_two_le_induce_compl_pair_add_two (G : SimpleGraph V) {u v : V}
-    (huv : u ≠ v) [Fintype ({u, v}ᶜ : Set V)] {i : ℕ} (hi : i + 2 < Fintype.card V) :
+theorem signlessLapEigenvalues_add_two_le_induce_compl_pair_add_two [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u v : V} (huv : u ≠ v)
+    [Fintype ({u, v}ᶜ : Set V)] {i : ℕ} (hi : i + 2 < Fintype.card V) :
     G.signlessLapEigenvalues ⟨i + 2, hi⟩ ≤ (G.induce ({u, v}ᶜ : Set V)).signlessLapEigenvalues
       ⟨i, by have := card_compl_pair_add_two huv; omega⟩ + 2 := by
   simpa using G.signlessLapEigenvalues_add_le_induce_add ({u, v}ᶜ : Set V)

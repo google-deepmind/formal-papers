@@ -34,6 +34,10 @@ $\ell$-groups and Georgescu–Iorgulescu pseudo MV-algebras.
   and surjectivity reflections.
 - `UnitIntervalPseudoMV.liftUnitalEquiv`, `UnitIntervalPseudoMV.unitalEquivEquiv`: unique lifting
   and `Equiv` between unital $\ell$-group isomorphisms and pseudo MV-algebra isomorphisms.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,7 +243,8 @@ theorem exists_list_map_val_sum_eq {G : Type*} [AddGroup G] [Lattice G] [AddLeft
   refine ⟨xs.attach.map fun ⟨x, hx⟩ ↦ ⟨x, (hmem x hx).1, (hmem x hx).2⟩, ?_⟩
   rw [List.map_map]
   have hmap : List.map (val ∘ fun x : {x // x ∈ xs} ↦
-      (⟨x.1, (hmem x.1 x.2).1, (hmem x.1 x.2).2⟩ : UnitIntervalPseudoMV G u)) xs.attach = xs := by
+      (⟨x.val, (hmem x.val x.property).1,
+          (hmem x.val x.property).2⟩ : UnitIntervalPseudoMV G u)) xs.attach = xs := by
     simpa only [Function.comp_def] using xs.attach_map_subtype_val
   rw [hmap, hsum]
 

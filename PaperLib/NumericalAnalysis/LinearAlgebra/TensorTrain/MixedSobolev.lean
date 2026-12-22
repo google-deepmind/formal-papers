@@ -27,6 +27,12 @@ Lean axioms.
   `TensorTrain.sq_deriv_fttEval_sub_le_mixedH2NormSq`,
   `TensorTrain.sum_sq_deriv_fttEval_sub_le_mixedH2NormSq`.
 * `TensorTrain.exists_fttEval_mixedH2NormSq_and_deriv_le_fin_two`.
+
+## References
+
+* Mathias Oster, Leon Sallandt, Reinhold Schneider, *Approximating Optimal feedback Controllers
+  of Finite Horizon Control Problems Using Hierarchical Tensor Formats*, arXiv:2104.06108 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -7,6 +7,9 @@ module
 
 public import PaperLib.Geometry.Complex.KahlerRicci.Models
 
+import Mathlib.LinearAlgebra.Countable
+import TauCeti.RingTheory.Noetherian.Countable
+
 /-!
 # Complex Tori, Isogenies, Homological Lifting, and Constant-Cocycle Torus Bundles
 
@@ -41,8 +44,7 @@ Reusable complex-torus and principal-torus-bundle infrastructure built directly 
 - `TauCeti.IsTorusIsogeny`, `TauCeti.isTorusIsogeny_id`, `TauCeti.IsTorusIsogeny.comp`,
   `TauCeti.isTorusIsogeny_orbitRelQuotientMap_id_iff`, `TauCeti.isTorusIsogeny_nsmul`,
   `TauCeti.card_ker_nsmul_orbitRelQuotient`.
-- `TauCeti.countable_submodule_of_isNoetherian`, `TauCeti.countable_sublattices`,
-  `TauCeti.countable_finiteIndex_sublattices`,
+- `TauCeti.countable_sublattices`, `TauCeti.countable_finiteIndex_sublattices`,
   `TauCeti.countable_finiteIndex_sublattices_of_isZLattice`.
 - `TauCeti.exists_lift_of_isTorsion_chern`, `TauCeti.not_exists_lift_of_not_isTorsion_chern`,
   `TauCeti.exists_lift_of_chern_eq_zero`, `TauCeti.lift_add_mem_iff_of_chern_eq_zero`,
@@ -63,6 +65,11 @@ Reusable complex-torus and principal-torus-bundle infrastructure built directly 
   `TauCeti.not_isTorusIsogeny_zero_gaussianComplexTorus`,
   `TauCeti.exists_nontrivial_noncoboundary_isConstantCocycle`,
   `TauCeti.exists_not_isConstantCocycle`.
+
+## References
+
+* Shin-ichi Matsumura, Chenghao Qing, *On compact K\"ahler manifolds with pseudo-effective
+  tangent bundle*, arXiv:2502.00623 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,15 +202,15 @@ theorem IsTorusIsogeny.comp {A'' A' A : Type*} [AddGroup A''] [AddGroup A'] [Add
   refine ⟨hφ.1.comp hψ.1, ?_⟩
   have : Finite φ.ker := hφ.2
   have : Finite ψ.ker := hψ.2
-  let f : (φ.comp ψ).ker → φ.ker := fun x ↦ ⟨ψ x.1, x.2⟩
+  let f : (φ.comp ψ).ker → φ.ker := fun x ↦ ⟨ψ x.val, x.property⟩
   have hfiber : ∀ y : φ.ker, Finite {x : (φ.comp ψ).ker // f x = y} := fun y ↦ by
     by_cases hne : Nonempty {x : (φ.comp ψ).ker // f x = y}
     · obtain ⟨⟨x₀, hx₀⟩⟩ := hne
       refine Finite.of_injective
-        (fun z : {x : (φ.comp ψ).ker // f x = y} ↦ (⟨z.1.1 - x₀.1, by
+        (fun z : {x : (φ.comp ψ).ker // f x = y} ↦ (⟨z.val.val - x₀.val, by
           simp only [AddMonoidHom.mem_ker, map_sub]
-          have h1 : ψ z.1.1 = y.1 := congrArg Subtype.val z.2
-          have h2 : ψ x₀.1 = y.1 := congrArg Subtype.val hx₀
+          have h1 : ψ z.val.val = y.val := congrArg Subtype.val z.property
+          have h2 : ψ x₀.val = y.val := congrArg Subtype.val hx₀
           rw [h1, h2, sub_self]⟩ : ψ.ker)) ?_
       intro z₁ z₂ hz
       exact Subtype.ext (Subtype.ext (sub_left_inj.mp (congrArg Subtype.val hz)))
@@ -222,9 +229,10 @@ noncomputable def orbitRelQuotientMapIdKerEquiv {E : Type*} [AddCommGroup E]
     (L'.orbitRelQuotientMap L LinearMap.id (by simpa using hL)).ker ≃+
       (L ⧸ L'.comap L.subtype) := by
   let φ : L →+ (L'.orbitRelQuotientMap L LinearMap.id (by simpa using hL)).ker :=
-    { toFun v := ⟨Quotient.mk (AddAction.orbitRel L' E) v.1, by simp [AddMonoidHom.mem_ker, v.2]⟩
+    { toFun v := ⟨Quotient.mk
+        (AddAction.orbitRel L' E) v.val, by simp [AddMonoidHom.mem_ker, v.property]⟩
       map_zero' := Subtype.ext L'.orbitRelQuotient_mk_zero
-      map_add' x y := Subtype.ext (L'.orbitRelQuotient_mk_add x.1 y.1) }
+      map_add' x y := Subtype.ext (L'.orbitRelQuotient_mk_add x.val y.val) }
   have hsurj : Surjective φ := by
     rintro ⟨q, hq⟩
     induction q using Quotient.inductionOn with | h x =>
@@ -259,7 +267,7 @@ noncomputable def kerNsmulOrbitRelQuotientEquiv {E : Type*} [NormedAddCommGroup 
     { toFun v := ⟨Quotient.mk (AddAction.orbitRel L E) ((n : ℝ)⁻¹ • (v : E)), by
         simp only [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, hmk_nsmul]
         rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ hnR, one_smul]
-        exact L.orbitRelQuotient_mk_eq_zero_iff.mpr v.2⟩
+        exact L.orbitRelQuotient_mk_eq_zero_iff.mpr v.property⟩
       map_zero' := Subtype.ext (by simp [smul_zero])
       map_add' x y := Subtype.ext (by simp [smul_add]) }
   have hsurj : Surjective ψ := by
@@ -285,7 +293,7 @@ noncomputable def kerNsmulOrbitRelQuotientEquiv {E : Type*} [NormedAddCommGroup 
         mul_inv_cancel₀ hnR, one_smul]
     · rintro ⟨w, rfl⟩
       simpa only [Submodule.coe_smul_of_tower, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
-        inv_mul_cancel₀ hnR, one_smul] using w.2
+        inv_mul_cancel₀ hnR, one_smul] using w.property
   exact (QuotientAddGroup.quotientKerEquivOfSurjective ψ hsurj).symm.trans
     (QuotientAddGroup.quotientAddEquivOfEq hker)
 
@@ -331,33 +339,23 @@ end SublatticeAndNsmulIsogeny
 
 section SublatticeCountability
 
-/-- Over any countable Noetherian ring $R$, a finitely generated $R$-module $M$ has only countably
-many submodules. -/
-theorem countable_submodule_of_isNoetherian {R M : Type*} [Ring R] [Countable R]
-    [IsNoetherianRing R] [AddCommGroup M] [Module R M] [Module.Finite R M] :
-    Countable (Submodule R M) := by
-  have : Countable M := Countable.of_moduleFinite (R := R)
-  have : IsNoetherian R M := isNoetherian_of_isNoetherianRing_of_finite R M
-  have hsurj : Surjective (fun s : Finset M ↦ Submodule.span R (s : Set M)) := fun N ↦ by
-    obtain ⟨s, hs⟩ := IsNoetherian.noetherian N
-    exact ⟨s, hs⟩
-  exact hsurj.countable
-
 /-- Every finitely generated $\mathbb{Z}$-submodule $L$ of an abelian group $E$ contains only
 countably many $\mathbb{Z}$-submodules $L' \le L$. -/
 theorem countable_sublattices {E : Type*} [AddCommGroup E] (L : Submodule ℤ E)
     [Module.Finite ℤ L] : Countable {L' : Submodule ℤ E // L' ≤ L} := by
-  have : Countable (Submodule ℤ L) := countable_submodule_of_isNoetherian
+  have : Countable L := Countable.of_moduleFinite (R := ℤ)
+  have : IsNoetherian ℤ L := isNoetherian_of_isNoetherianRing_of_finite ℤ L
+  have : Countable (Submodule ℤ L) := Submodule.countable_of_isNoetherian
   refine Function.Injective.countable
-    (f := fun L' : {L' : Submodule ℤ E // L' ≤ L} ↦ L'.1.comap L.subtype) ?_
+    (f := fun L' : {L' : Submodule ℤ E // L' ≤ L} ↦ L'.val.comap L.subtype) ?_
   intro L₁ L₂ h
   dsimp only at h
   apply Subtype.ext; ext x
   exact ⟨fun hx ↦ by
-      have hmem : (⟨x, L₁.2 hx⟩ : L) ∈ L₁.1.comap L.subtype := hx
+      have hmem : (⟨x, L₁.property hx⟩ : L) ∈ L₁.val.comap L.subtype := hx
       rwa [h] at hmem,
     fun hx ↦ by
-      have hmem : (⟨x, L₂.2 hx⟩ : L) ∈ L₂.1.comap L.subtype := hx
+      have hmem : (⟨x, L₂.property hx⟩ : L) ∈ L₂.val.comap L.subtype := hx
       rwa [← h] at hmem⟩
 
 /-- Every finitely generated $\mathbb{Z}$-submodule $L$ of an abelian group $E$ contains only
@@ -368,7 +366,7 @@ theorem countable_finiteIndex_sublattices {E : Type*} [AddCommGroup E] (L : Subm
   have : Countable {L' : Submodule ℤ E // L' ≤ L} := countable_sublattices L
   refine Function.Injective.countable
     (f := fun L' : {L' : Submodule ℤ E // L' ≤ L ∧ Finite (L ⧸ L'.comap L.subtype)} ↦
-      (⟨L'.1, L'.2.1⟩ : {L' : Submodule ℤ E // L' ≤ L})) ?_
+      (⟨L'.val, L'.property.1⟩ : {L' : Submodule ℤ E // L' ≤ L})) ?_
   intro L₁ L₂ h
   exact Subtype.ext (Subtype.mk.inj h)
 
@@ -570,12 +568,12 @@ def twistedTorusSetoid (U : I → Set Y) (a : I → I → A) (hcoc : IsConstantC
     { refl := fun p ↦ ⟨rfl, by rw [hcoc.1 p.1, add_zero]⟩
       symm := fun {p q} ⟨hy, ht⟩ ↦
         ⟨hy.symm, by
-          have hij : (U p.1 ∩ U q.1).Nonempty := ⟨p.2.1.1, p.2.1.2, hy ▸ q.2.1.2⟩
+          have hij : (U p.1 ∩ U q.1).Nonempty := ⟨p.2.1.val, p.2.1.property, hy ▸ q.2.1.property⟩
           rw [ht, add_assoc, hcoc.add_symm hij, add_zero]⟩
       trans := fun {p q r} ⟨hy₁, ht₁⟩ ⟨hy₂, ht₂⟩ ↦
         ⟨hy₁.trans hy₂, by
           have hne : (U p.1 ∩ U q.1 ∩ U r.1).Nonempty :=
-            ⟨p.2.1.1, ⟨p.2.1.2, hy₁ ▸ q.2.1.2⟩, (hy₁.trans hy₂) ▸ r.2.1.2⟩
+            ⟨p.2.1.val, ⟨p.2.1.property, hy₁ ▸ q.2.1.property⟩, (hy₁.trans hy₂) ▸ r.2.1.property⟩
           rw [ht₂, ht₁, add_assoc, hcoc.2 p.1 q.1 r.1 hne]⟩ }
 
 @[simp] theorem twistedTorusSetoid_rel_iff {U : I → Set Y} {a : I → I → A}
@@ -663,38 +661,38 @@ theorem existsUnique_vadd_eq_of_proj_eq {p q : TwistedTorusBundle U a hcoc}
 with $U_i \times A$. -/
 def localTriv (i : I) : {p : TwistedTorusBundle U a hcoc // proj p ∈ U i} ≃ U i × A where
   toFun p :=
-    (⟨proj p.1, p.2⟩,
+    (⟨proj p.val, p.property⟩,
       Quotient.hrecOn (motive := fun q : TwistedTorusBundle U a hcoc ↦ proj q ∈ U i → A)
-        p.1 (fun q _ ↦ q.2.2 + a q.1 i)
+        p.val (fun q _ ↦ q.2.2 + a q.1 i)
         (fun q₁ q₂ ⟨hy, ht⟩ ↦
           Function.hfunext
             (by change ((q₁.2.1 : Y) ∈ U i) = ((q₂.2.1 : Y) ∈ U i); rw [hy])
             fun h₁ _ _ ↦ heq_of_eq <| by
               have hne : (U q₁.1 ∩ U q₂.1 ∩ U i).Nonempty :=
-                ⟨q₁.2.1.1, ⟨q₁.2.1.2, hy ▸ q₂.2.1.2⟩, h₁⟩
+                ⟨q₁.2.1.val, ⟨q₁.2.1.property, hy ▸ q₂.2.1.property⟩, h₁⟩
               rw [ht, add_assoc, hcoc.2 q₁.1 q₂.1 i hne])
-        p.2)
-  invFun q := ⟨mk i q.1 q.2, q.1.2⟩
+        p.property)
+  invFun q := ⟨mk i q.1 q.2, q.1.property⟩
   left_inv p := by
     rcases p with ⟨p, hp⟩
     induction p using inductionOn with | h j y t =>
     apply Subtype.ext
-    change mk i ⟨y.1, hp⟩ (t + a j i) = mk j y t
+    change mk i ⟨y.val, hp⟩ (t + a j i) = mk j y t
     rw [mk_eq_mk_iff]
-    exact ⟨rfl, by rw [add_assoc, hcoc.add_symm ⟨y.1, y.2, hp⟩, add_zero]⟩
+    exact ⟨rfl, by rw [add_assoc, hcoc.add_symm ⟨y.val, y.property, hp⟩, add_zero]⟩
   right_inv q := by
     rcases q with ⟨y, t⟩
     exact Prod.ext rfl (by change t + a i i = t; rw [hcoc.1 i, add_zero])
 
 @[simp, grind =] theorem localTriv_mk (i j : I) (y : U j) (t : A) (hp : (y : Y) ∈ U i) :
-    localTriv (hcoc := hcoc) i ⟨mk j y t, hp⟩ = (⟨y.1, hp⟩, t + a j i) := rfl
+    localTriv (hcoc := hcoc) i ⟨mk j y t, hp⟩ = (⟨y.val, hp⟩, t + a j i) := rfl
 
 @[simp, grind =] theorem localTriv_symm_apply (i : I) (y : U i) (t : A) :
-    (localTriv (hcoc := hcoc) i).symm (y, t) = ⟨mk i y t, y.2⟩ := rfl
+    (localTriv (hcoc := hcoc) i).symm (y, t) = ⟨mk i y t, y.property⟩ := rfl
 
 @[simp, grind =] theorem localTriv_fst (i : I)
     (p : {p : TwistedTorusBundle U a hcoc // proj p ∈ U i}) :
-    ((localTriv i p).1 : Y) = proj p.1 := rfl
+    ((localTriv i p).1 : Y) = proj p.val := rfl
 
 @[simp, grind =] theorem localTriv_vadd (i : I) (t₀ : A) (p : TwistedTorusBundle U a hcoc)
     (hp : proj p ∈ U i) :
@@ -706,7 +704,7 @@ def localTriv (i : I) : {p : TwistedTorusBundle U a hcoc // proj p ∈ U i} ≃ 
 /-- Transition law between local trivializations over $U_i \cap U_j$:
 $\phi_j \circ \phi_i^{-1}(y, t) = (y, t + a_{ij})$. -/
 theorem localTriv_transition (i j : I) (y : Y) (hi : y ∈ U i) (hj : y ∈ U j) (t : A) :
-    localTriv (hcoc := hcoc) j ⟨((localTriv (hcoc := hcoc) i).symm (⟨y, hi⟩, t)).1, hj⟩ =
+    localTriv (hcoc := hcoc) j ⟨((localTriv (hcoc := hcoc) i).symm (⟨y, hi⟩, t)).val, hj⟩ =
       (⟨y, hj⟩, t + a i j) := rfl
 
 /-- Change-of-chart formula for the fiber coordinate of `localTriv` on $U_i \cap U_j$. -/
@@ -715,7 +713,7 @@ theorem localTriv_snd_transition (i j : I) (p : TwistedTorusBundle U a hcoc)
     (localTriv j ⟨p, hj⟩).2 = (localTriv i ⟨p, hi⟩).2 + a i j := by
   induction p using inductionOn with | h k y t =>
   change t + a k j = (t + a k i) + a i j
-  rw [add_assoc, hcoc.2 k i j ⟨y.1, ⟨y.2, hi⟩, hj⟩]
+  rw [add_assoc, hcoc.2 k i j ⟨y.val, ⟨y.property, hi⟩, hj⟩]
 
 /-- Pullback equivalence identifying `TwistedTorusBundle (fun i ↦ u ⁻¹' U i) a (hcoc.pullback u)`
 with the fiber product $\{p : W \times (Y \times A)^\eta \mid u(p_1) = \mathrm{proj}(p_2)\}$. -/
@@ -723,20 +721,20 @@ def pullbackEquiv {W : Type*} (hcoc : IsConstantCocycle U a) (u : W → Y) :
     TwistedTorusBundle (fun i ↦ u ⁻¹' U i) a (hcoc.pullback u) ≃
       {p : W × TwistedTorusBundle U a hcoc // u p.1 = proj p.2} where
   toFun := Quotient.lift
-    (fun q ↦ ⟨(q.2.1.1, mk q.1 ⟨u q.2.1.1, q.2.1.2⟩ q.2.2), rfl⟩)
+    (fun q ↦ ⟨(q.2.1.val, mk q.1 ⟨u q.2.1.val, q.2.1.property⟩ q.2.2), rfl⟩)
     (fun q₁ q₂ ⟨hw, ht⟩ ↦ Subtype.ext <| Prod.ext hw <| by
       rw [mk_eq_mk_iff]; exact ⟨congrArg u hw, ht⟩)
   invFun p :=
     Quotient.hrecOn
-      (motive := fun b : TwistedTorusBundle U a hcoc ↦ u p.1.1 = proj b →
+      (motive := fun b : TwistedTorusBundle U a hcoc ↦ u p.val.1 = proj b →
         TwistedTorusBundle (fun i ↦ u ⁻¹' U i) a (hcoc.pullback u))
-      p.1.2
-      (fun q hq ↦ mk q.1 ⟨p.1.1, show u p.1.1 ∈ U q.1 from hq.symm ▸ q.2.1.2⟩ q.2.2)
+      p.val.2
+      (fun q hq ↦ mk q.1 ⟨p.val.1, show u p.val.1 ∈ U q.1 from hq.symm ▸ q.2.1.property⟩ q.2.2)
       (fun q₁ q₂ ⟨hy, ht⟩ ↦
         Function.hfunext
-          (by change (u p.1.1 = (q₁.2.1 : Y)) = (u p.1.1 = (q₂.2.1 : Y)); rw [hy])
+          (by change (u p.val.1 = (q₁.2.1 : Y)) = (u p.val.1 = (q₂.2.1 : Y)); rw [hy])
           fun _ _ _ ↦ heq_of_eq <| by rw [mk_eq_mk_iff]; exact ⟨rfl, ht⟩)
-      p.2
+      p.property
   left_inv q := by induction q using inductionOn with | h i w t => rfl
   right_inv p := by
     rcases p with ⟨⟨w, b⟩, hwb⟩
@@ -747,22 +745,22 @@ def pullbackEquiv {W : Type*} (hcoc : IsConstantCocycle U a) (u : W → Y) :
 
 @[simp, grind =] theorem pullbackEquiv_mk {W : Type*} (hcoc : IsConstantCocycle U a) (u : W → Y)
     (i : I) (w : u ⁻¹' U i) (t : A) :
-    pullbackEquiv hcoc u (mk i w t) = ⟨(w.1, mk i ⟨u w.1, w.2⟩ t), rfl⟩ := rfl
+    pullbackEquiv hcoc u (mk i w t) = ⟨(w.val, mk i ⟨u w.val, w.property⟩ t), rfl⟩ := rfl
 
 @[simp, grind =] theorem pullbackEquiv_symm_mk {W : Type*} (hcoc : IsConstantCocycle U a)
     (u : W → Y) (w : W) (i : I) (y : U i) (t : A) (h : u w = (y : Y)) :
     (pullbackEquiv hcoc u).symm ⟨(w, mk i y t), h⟩ =
-      mk i ⟨w, show u w ∈ U i from h.symm ▸ y.2⟩ t := rfl
+      mk i ⟨w, show u w ∈ U i from h.symm ▸ y.property⟩ t := rfl
 
 @[simp, grind =] theorem pullbackEquiv_fst {W : Type*} (hcoc : IsConstantCocycle U a) (u : W → Y)
     (q : TwistedTorusBundle (fun i ↦ u ⁻¹' U i) a (hcoc.pullback u)) :
-    (pullbackEquiv hcoc u q).1.1 = proj q := by
+    (pullbackEquiv hcoc u q).val.1 = proj q := by
   induction q using inductionOn with | h i w t => rfl
 
 @[simp, grind =] theorem pullbackEquiv_vadd {W : Type*} (hcoc : IsConstantCocycle U a) (u : W → Y)
     (t₀ : A) (q : TwistedTorusBundle (fun i ↦ u ⁻¹' U i) a (hcoc.pullback u)) :
-    (pullbackEquiv hcoc u (t₀ +ᵥ q)).1 =
-      ((pullbackEquiv hcoc u q).1.1, t₀ +ᵥ (pullbackEquiv hcoc u q).1.2) := by
+    (pullbackEquiv hcoc u (t₀ +ᵥ q)).val =
+      ((pullbackEquiv hcoc u q).val.1, t₀ +ᵥ (pullbackEquiv hcoc u q).val.2) := by
   induction q using inductionOn with | h i w t => rfl
 
 /-- For the identically zero cocycle on a cover of $Y$, `TwistedTorusBundle` is canonically
@@ -793,7 +791,7 @@ def map (φ : A' →+ A) (hφa : ∀ i j, (U i ∩ U j).Nonempty → φ (a' i j)
     TwistedTorusBundle U a' hcoc' → TwistedTorusBundle U a hcoc :=
   Quotient.lift (fun p ↦ mk p.1 p.2.1 (φ p.2.2)) fun p q ⟨hy, ht⟩ ↦ by
     rw [mk_eq_mk_iff]
-    exact ⟨hy, by rw [ht, map_add, hφa p.1 q.1 ⟨p.2.1.1, p.2.1.2, hy ▸ q.2.1.2⟩]⟩
+    exact ⟨hy, by rw [ht, map_add, hφa p.1 q.1 ⟨p.2.1.val, p.2.1.property, hy ▸ q.2.1.property⟩]⟩
 
 /-- Definitional equality for `TwistedTorusBundle.map`. -/
 theorem map_def (φ : A' →+ A) (hφa : ∀ i j, (U i ∩ U j).Nonempty → φ (a' i j) = a i j) :
@@ -801,7 +799,8 @@ theorem map_def (φ : A' →+ A) (hφa : ∀ i j, (U i ∩ U j).Nonempty → φ 
       Quotient.lift (s := twistedTorusSetoid U a' hcoc')
         (fun p ↦ mk p.1 p.2.1 (φ p.2.2)) fun p q ⟨hy, ht⟩ ↦ by
           rw [mk_eq_mk_iff]
-          exact ⟨hy, by rw [ht, map_add, hφa p.1 q.1 ⟨p.2.1.1, p.2.1.2, hy ▸ q.2.1.2⟩]⟩ := rfl
+          exact ⟨hy, by rw [ht, map_add, hφa p.1 q.1 ⟨p.2.1.val, p.2.1.property, hy ▸
+              q.2.1.property⟩]⟩ := rfl
 
 @[simp, grind =] theorem map_mk (φ : A' →+ A)
     (hφa : ∀ i j, (U i ∩ U j).Nonempty → φ (a' i j) = a i j)
@@ -825,9 +824,9 @@ theorem map_def (φ : A' →+ A) (hφa : ∀ i j, (U i ∩ U j).Nonempty → φ 
 theorem map_vadd_ker (φ : A' →+ A)
     (hφa : ∀ i j, (U i ∩ U j).Nonempty → φ (a' i j) = a i j)
     (g : φ.ker) (p : TwistedTorusBundle U a' hcoc') :
-    map (hcoc := hcoc) (hcoc' := hcoc') φ hφa (g.1 +ᵥ p) =
+    map (hcoc := hcoc) (hcoc' := hcoc') φ hφa (g.val +ᵥ p) =
       map (hcoc := hcoc) (hcoc' := hcoc') φ hφa p := by
-  rw [map_vadd, g.2, zero_vadd]
+  rw [map_vadd, g.property, zero_vadd]
 
 /-- Surjectivity of `TwistedTorusBundle.map` whenever $\varphi : A' \to+ A$ is surjective. -/
 theorem map_surjective {φ : A' →+ A} (hsurj : Surjective φ)
@@ -844,7 +843,7 @@ theorem existsUnique_ker_vadd_of_map_eq (φ : A' →+ A)
     {p q : TwistedTorusBundle U a' hcoc'}
     (hpq : map (hcoc := hcoc) (hcoc' := hcoc') φ hφa p =
       map (hcoc := hcoc) (hcoc' := hcoc') φ hφa q) :
-    ∃! g : φ.ker, g.1 +ᵥ p = q := by
+    ∃! g : φ.ker, g.val +ᵥ p = q := by
   have hproj : proj p = proj q := by
     rw [← proj_map (hcoc := hcoc) φ hφa p, ← proj_map (hcoc := hcoc) φ hφa q, hpq]
   obtain ⟨t', ht', huniq⟩ := existsUnique_vadd_eq_of_proj_eq hproj
@@ -854,7 +853,7 @@ theorem existsUnique_ker_vadd_of_map_eq (φ : A' →+ A)
         (0 : A) +ᵥ map (hcoc := hcoc) (hcoc' := hcoc') φ hφa p := by
       rw [← map_vadd, ht', zero_vadd, hpq]
     exact vadd_left_cancel_iff.mp h1
-  exact ⟨⟨t', hker⟩, ht', fun g hg ↦ Subtype.ext (huniq g.1 hg)⟩
+  exact ⟨⟨t', hker⟩, ht', fun g hg ↦ Subtype.ext (huniq g.val hg)⟩
 
 /-- Canonical bijection between any fiber of `TwistedTorusBundle.map` (when $\varphi$ is
 surjective) and the deck transformation group $\ker\varphi$. -/
@@ -867,11 +866,11 @@ noncomputable def mapFiberEquiv {φ : A' →+ A} (hsurj : Surjective φ)
   let hp₀ : map (hcoc := hcoc) (hcoc' := hcoc') φ hφa p₀ = q :=
     (map_surjective (hcoc := hcoc) (hcoc' := hcoc') hsurj hφa q).choose_spec
   { toFun := fun p ↦
-      (existsUnique_ker_vadd_of_map_eq (hcoc := hcoc) φ hφa (hp₀.trans p.2.symm)).choose
-    invFun := fun k ↦ ⟨k.1 +ᵥ p₀, (map_vadd_ker φ hφa k p₀).trans hp₀⟩
+      (existsUnique_ker_vadd_of_map_eq (hcoc := hcoc) φ hφa (hp₀.trans p.property.symm)).choose
+    invFun := fun k ↦ ⟨k.val +ᵥ p₀, (map_vadd_ker φ hφa k p₀).trans hp₀⟩
     left_inv := fun p ↦ Subtype.ext
       (existsUnique_ker_vadd_of_map_eq (hcoc := hcoc) φ hφa
-        (hp₀.trans p.2.symm)).choose_spec.1
+        (hp₀.trans p.property.symm)).choose_spec.1
     right_inv := fun k ↦
       ((existsUnique_ker_vadd_of_map_eq (hcoc := hcoc) φ hφa
         (hp₀.trans ((map_vadd_ker φ hφa k p₀).trans hp₀).symm)).choose_spec.2 k rfl).symm }
@@ -931,27 +930,30 @@ theorem neg_cocycle_vadd_mem_localSlice {i j : I} {x : X}
 /-- Gluing equivalence relation on $\bigsqcup_{i \in I} S_i$ defined by
 $(i, x) \sim (j, y) \iff y = (-a_{ij}) +ᵥ x$. -/
 def gluedSliceSetoid : Setoid (Σ i : I, localSlice h a₀ i) where
-  r p q := q.2.1 = (-a p.1 q.1) +ᵥ p.2.1
+  r p q := q.2.val = (-a p.1 q.1) +ᵥ p.2.val
   iseqv :=
     { refl := fun p ↦ by rw [hcoc.1 p.1, neg_zero, zero_vadd]
       symm := fun {p q} hpq ↦ by
-        have hproj : TwistedTorusBundle.proj (h q.2.1) = TwistedTorusBundle.proj (h p.2.1) := by
+        have hproj : TwistedTorusBundle.proj (h q.2.val) = TwistedTorusBundle.proj (h p.2.val) := by
           rw [hpq, heq, TwistedTorusBundle.proj_vadd]
         have hij : (U p.1 ∩ U q.1).Nonempty :=
-          ⟨TwistedTorusBundle.proj (h p.2.1), p.2.2.1, hproj ▸ q.2.2.1⟩
+          ⟨TwistedTorusBundle.proj (h p.2.val), p.2.property.1, hproj ▸ q.2.property.1⟩
         rw [hpq, vadd_vadd, hcoc.symm hij, neg_neg, add_neg_cancel, zero_vadd]
       trans := fun {p q r} hpq hqr ↦ by
-        have hproj₁ : TwistedTorusBundle.proj (h q.2.1) = TwistedTorusBundle.proj (h p.2.1) := by
+        have hproj₁ : TwistedTorusBundle.proj (h q.2.val) =
+            TwistedTorusBundle.proj (h p.2.val) := by
           rw [hpq, heq, TwistedTorusBundle.proj_vadd]
-        have hproj₂ : TwistedTorusBundle.proj (h r.2.1) = TwistedTorusBundle.proj (h p.2.1) := by
+        have hproj₂ : TwistedTorusBundle.proj (h r.2.val) =
+            TwistedTorusBundle.proj (h p.2.val) := by
           rw [hqr, heq, TwistedTorusBundle.proj_vadd, hproj₁]
         have hne : (U p.1 ∩ U q.1 ∩ U r.1).Nonempty :=
-          ⟨TwistedTorusBundle.proj (h p.2.1), ⟨p.2.2.1, hproj₁ ▸ q.2.2.1⟩, hproj₂ ▸ r.2.2.1⟩
+          ⟨TwistedTorusBundle.proj
+              (h p.2.val), ⟨p.2.property.1, hproj₁ ▸ q.2.property.1⟩, hproj₂ ▸ r.2.property.1⟩
         rw [hqr, hpq, vadd_vadd, ← neg_add_rev, add_comm (a p.1 q.1) (a q.1 r.1),
           add_comm (a q.1 r.1) (a p.1 q.1), hcoc.2 p.1 q.1 r.1 hne] }
 
 @[simp] theorem gluedSliceSetoid_rel_iff {p q : Σ i : I, localSlice h a₀ i} :
-    (gluedSliceSetoid h heq a₀).r p q ↔ q.2.1 = (-a p.1 q.1) +ᵥ p.2.1 := Iff.rfl
+    (gluedSliceSetoid h heq a₀).r p q ↔ q.2.val = (-a p.1 q.1) +ᵥ p.2.val := Iff.rfl
 
 /-- The glued slice quotient $W = \bigl(\bigsqcup_{i \in I} S_i\bigr) / \sim$ constructed from the
 local slices of an $A$-equivariant map $h : X \to (Y \times A)^\eta$. -/
@@ -969,7 +971,7 @@ theorem mk_def (i : I) (x : localSlice h a₀ i) :
     (mk i x : GluedSlice h heq a₀) = Quotient.mk (gluedSliceSetoid h heq a₀) ⟨i, x⟩ := rfl
 
 @[simp, grind =] theorem mk_eq_mk_iff {i j : I} {x : localSlice h a₀ i} {y : localSlice h a₀ j} :
-    (mk i x : GluedSlice h heq a₀) = mk j y ↔ y.1 = (-a i j) +ᵥ x.1 :=
+    (mk i x : GluedSlice h heq a₀) = mk j y ↔ y.val = (-a i j) +ᵥ x.val :=
   Quotient.eq (r := gluedSliceSetoid h heq a₀)
 
 /-- Induction principle on `TauCeti.GluedSlice` via local-slice representatives. -/
@@ -981,12 +983,12 @@ end GluedSlice
 
 /-- Canonical projection $u : W \to Y$ from the glued slice to the base $Y$. -/
 def gluedSliceProj : GluedSlice h heq a₀ → Y :=
-  Quotient.lift (fun p ↦ TwistedTorusBundle.proj (h p.2.1)) fun p q hpq ↦ by
-    have hq : q.2.1 = (-a p.1 q.1) +ᵥ p.2.1 := hpq
+  Quotient.lift (fun p ↦ TwistedTorusBundle.proj (h p.2.val)) fun p q hpq ↦ by
+    have hq : q.2.val = (-a p.1 q.1) +ᵥ p.2.val := hpq
     rw [hq, heq, TwistedTorusBundle.proj_vadd]
 
 @[simp, grind =] theorem gluedSliceProj_mk (i : I) (x : localSlice h a₀ i) :
-    gluedSliceProj h heq a₀ (GluedSlice.mk i x) = TwistedTorusBundle.proj (h x.1) := rfl
+    gluedSliceProj h heq a₀ (GluedSlice.mk i x) = TwistedTorusBundle.proj (h x.val) := rfl
 
 /-- Local retraction of $x \in X$ into the $i$-th local slice $S_i$ when
 $\mathrm{proj}(h(x)) \in U_i$. -/
@@ -1053,9 +1055,9 @@ theorem retractToSlice_eq_mk (x : X) {i : I} (hx : TwistedTorusBundle.proj (h x)
     TwistedTorusBundle.proj_vadd]
 
 @[simp, grind =] theorem retractToSlice_of_mem_localSlice {i : I} (x : localSlice h a₀ i) :
-    retractToSlice h heq a₀ hcover x.1 = GluedSlice.mk i x := by
-  rw [retractToSlice_eq_mk h heq a₀ hcover x.1 x.2.1, GluedSlice.mk_eq_mk_iff,
-    hcoc.1 i, neg_zero, zero_vadd, coe_localRetract, x.2.2, sub_self, zero_vadd]
+    retractToSlice h heq a₀ hcover x.val = GluedSlice.mk i x := by
+  rw [retractToSlice_eq_mk h heq a₀ hcover x.val x.property.1, GluedSlice.mk_eq_mk_iff,
+    hcoc.1 i, neg_zero, zero_vadd, coe_localRetract, x.property.2, sub_self, zero_vadd]
 
 /-- **Equivariant slice-gluing fiber-product equivalence**: any $A$-space $X$ equipped with an
 $A$-equivariant map $h : X \to (Y \times A)^\eta$ over a cover $\{U_i\}$ of $Y$ is canonically
@@ -1069,24 +1071,25 @@ noncomputable def equivFiberProduct :
       (motive := fun s : GluedSlice h heq a₀ ↦
         gluedSliceProj h heq a₀ s = TwistedTorusBundle.proj b → X)
       s
-      (fun q hq ↦ ((TwistedTorusBundle.localTriv q.1 ⟨b, hq ▸ q.2.2.1⟩).2 - a₀) +ᵥ q.2.1)
+      (fun q hq ↦ ((TwistedTorusBundle.localTriv q.1 ⟨b, hq ▸ q.2.property.1⟩).2 - a₀) +ᵥ q.2.val)
       (fun q₁ q₂ hpq ↦ by
-        have hq : q₂.2.1 = (-a q₁.1 q₂.1) +ᵥ q₁.2.1 := hpq
-        have hproj : TwistedTorusBundle.proj (h q₁.2.1) = TwistedTorusBundle.proj (h q₂.2.1) := by
+        have hq : q₂.2.val = (-a q₁.1 q₂.1) +ᵥ q₁.2.val := hpq
+        have hproj : TwistedTorusBundle.proj (h q₁.2.val) =
+            TwistedTorusBundle.proj (h q₂.2.val) := by
           rw [hq, heq, TwistedTorusBundle.proj_vadd]
         refine Function.hfunext
           (by
-            change (TwistedTorusBundle.proj (h q₁.2.1) = TwistedTorusBundle.proj b) =
-              (TwistedTorusBundle.proj (h q₂.2.1) = TwistedTorusBundle.proj b)
+            change (TwistedTorusBundle.proj (h q₁.2.val) = TwistedTorusBundle.proj b) =
+              (TwistedTorusBundle.proj (h q₂.2.val) = TwistedTorusBundle.proj b)
             rw [hproj])
           fun h₁ h₂ _ ↦ heq_of_eq ?_
         rw [hq, vadd_vadd, TwistedTorusBundle.localTriv_snd_transition q₁.1 q₂.1 b
-          (h₁ ▸ q₁.2.2.1) (h₂ ▸ q₂.2.2.1)]
+          (h₁ ▸ q₁.2.property.1) (h₂ ▸ q₂.2.property.1)]
         congr 1; abel)
       hs
   { toFun := fun x ↦ ⟨(retractToSlice h heq a₀ hcover x, h x),
       gluedSliceProj_retractToSlice h heq a₀ hcover x⟩
-    invFun := fun p ↦ inv p.1.2 p.1.1 p.2
+    invFun := fun p ↦ inv p.val.2 p.val.1 p.property
     left_inv := fun x ↦ by
       obtain ⟨i, hi⟩ := Set.mem_iUnion.mp
         (hcover.symm ▸ Set.mem_univ (TwistedTorusBundle.proj (h x)))
@@ -1104,39 +1107,39 @@ noncomputable def equivFiberProduct :
     right_inv := fun p ↦ by
       rcases p with ⟨⟨s, b⟩, hsb⟩
       induction s using GluedSlice.inductionOn with | H i x =>
-      have hb : TwistedTorusBundle.proj b ∈ U i := hsb ▸ x.2.1
+      have hb : TwistedTorusBundle.proj b ∈ U i := hsb ▸ x.property.1
       apply Subtype.ext
       refine Prod.ext ?_ ?_
       · change retractToSlice h heq a₀ hcover
-          (((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ x.1) = GluedSlice.mk i x
+          (((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ x.val) = GluedSlice.mk i x
         rw [retractToSlice_vadd, retractToSlice_of_mem_localSlice]
-      · change h (((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ x.1) = b
+      · change h (((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ x.val) = b
         rw [heq]
         have hbp : TwistedTorusBundle.proj
-            (((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ h x.1) ∈ U i := by
-          rw [TwistedTorusBundle.proj_vadd]; exact x.2.1
+            (((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ h x.val) ∈ U i := by
+          rw [TwistedTorusBundle.proj_vadd]; exact x.property.1
         have heq_triv : TwistedTorusBundle.localTriv i
-            ⟨((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ h x.1, hbp⟩ =
+            ⟨((TwistedTorusBundle.localTriv i ⟨b, hb⟩).2 - a₀) +ᵥ h x.val, hbp⟩ =
             TwistedTorusBundle.localTriv i ⟨b, hb⟩ := by
-          rw [TwistedTorusBundle.localTriv_vadd i _ (h x.1) x.2.1]
-          exact Prod.ext (Subtype.ext hsb) (by simp only [x.2.2, sub_add_cancel])
+          rw [TwistedTorusBundle.localTriv_vadd i _ (h x.val) x.property.1]
+          exact Prod.ext (Subtype.ext hsb) (by simp only [x.property.2, sub_add_cancel])
         exact congrArg Subtype.val ((TwistedTorusBundle.localTriv i).injective heq_triv) }
 
 @[simp, grind =] theorem equivFiberProduct_apply (x : X) :
-    (equivFiberProduct h heq a₀ hcover x).1 = (retractToSlice h heq a₀ hcover x, h x) := rfl
+    (equivFiberProduct h heq a₀ hcover x).val = (retractToSlice h heq a₀ hcover x, h x) := rfl
 
 @[simp, grind =] theorem equivFiberProduct_symm_mk (i : I) (x : localSlice h a₀ i)
     (b : TwistedTorusBundle U a hcoc)
     (hsb : gluedSliceProj h heq a₀ (GluedSlice.mk i x) = TwistedTorusBundle.proj b) :
     (equivFiberProduct h heq a₀ hcover).symm ⟨(GluedSlice.mk i x, b), hsb⟩ =
-      ((TwistedTorusBundle.localTriv i ⟨b, hsb ▸ x.2.1⟩).2 - a₀) +ᵥ x.1 := rfl
+      ((TwistedTorusBundle.localTriv i ⟨b, hsb ▸ x.property.1⟩).2 - a₀) +ᵥ x.val := rfl
 
 /-- `TauCeti.equivFiberProduct` is $A$-equivariant on the fiber component and $A$-invariant on the
 glued slice component. -/
 theorem equivFiberProduct_vadd (t : A) (x : X) :
-    (equivFiberProduct h heq a₀ hcover (t +ᵥ x)).1 =
-      ((equivFiberProduct h heq a₀ hcover x).1.1,
-        t +ᵥ (equivFiberProduct h heq a₀ hcover x).1.2) := by
+    (equivFiberProduct h heq a₀ hcover (t +ᵥ x)).val =
+      ((equivFiberProduct h heq a₀ hcover x).val.1,
+        t +ᵥ (equivFiberProduct h heq a₀ hcover x).val.2) := by
   simp [equivFiberProduct_apply, heq]
 
 /-- **Composite pullback-bundle equivalence**: any $A$-space $X$ with an $A$-equivariant map

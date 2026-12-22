@@ -62,6 +62,9 @@ characteristic function.
 * Alexander D. Kolesnik, *Random Motions at Finite Speed in Higher Dimensions*, Journal of
   Statistical Physics, 2008, DOI `10.1007/s10955-008-9532-0`.
 * Karl Pearson, *The Problem of the Random Walk*, Nature, 1905, DOI `10.1038/072294b0`.
+* Alexander D. Kolesnik, *Exact formula for the 2-marginal second moment function of the
+  multidimensional symmetric Markov random flight*, arXiv:2604.26432 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -272,7 +275,7 @@ private lemma integral_rpow_mul_one_sub_rpow_beta_one_nat (m j s : ℕ) :
     beta_one_add_div_beta_one (((m + 1 : ℕ) : ℝ) + (s : ℝ)) (by positivity) j
   have hbeta1 : beta 1 (((m + 1 : ℕ) : ℝ) + (s : ℝ)) =
       1 / (((m + 1 : ℕ) : ℝ) + (s : ℝ)) := beta_one_left (by positivity)
-  have hbeta2 : beta 1 ((m + 1 : ℕ) : ℝ) = 1 / ((m + 1 : ℕ) : ℝ) := beta_one_left hb
+  have hbeta2 : beta 1 ((m + 1 : ℕ) : ℝ) = 1 / ((m + 1 : ℕ) : ℝ) := beta_one_left hb.le
   have hsplit : beta (1 + (j : ℝ)) (((m + 1 : ℕ) : ℝ) + (s : ℝ)) /
       beta 1 ((m + 1 : ℕ) : ℝ) =
       (beta (1 + (j : ℝ)) (((m + 1 : ℕ) : ℝ) + (s : ℝ)) /
@@ -695,15 +698,15 @@ private def piAntidiagSuccEquiv (M n : ℕ) :
     ⟨Fin.cons (p.1 : ℕ) (p.2 : Fin (n + 1) → ℕ), by
       rw [Finset.mem_piAntidiag]
       refine ⟨?_, fun _ _ ↦ Finset.mem_univ _⟩
-      have ha : (p.1 : ℕ) ≤ M := Nat.lt_succ_iff.mp (Finset.mem_range.mp p.1.2)
+      have ha : (p.1 : ℕ) ≤ M := Nat.lt_succ_iff.mp (Finset.mem_range.mp p.1.property)
       have hk : ∑ j : Fin (n + 1), (p.2 : Fin (n + 1) → ℕ) j = M - (p.1 : ℕ) :=
-        (Finset.mem_piAntidiag.mp p.2.2).1
+        (Finset.mem_piAntidiag.mp p.2.property).1
       rw [Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ]
       omega⟩
   invFun k :=
     have hk_sum : ∑ j : Fin (n + 2), (k : Fin (n + 2) → ℕ) j = M :=
-      (Finset.mem_piAntidiag.mp k.2).1
+      (Finset.mem_piAntidiag.mp k.property).1
     have hk_split :
         (k : Fin (n + 2) → ℕ) 0 + ∑ j : Fin (n + 1), (k : Fin (n + 2) → ℕ) j.succ = M := by
       simpa [Fin.sum_univ_succ] using hk_sum

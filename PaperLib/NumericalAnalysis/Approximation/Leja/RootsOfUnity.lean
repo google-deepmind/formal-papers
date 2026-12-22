@@ -81,7 +81,7 @@ theorem odd_div_two_pow_binaryTrailingZeros {n : ℕ} (hn : n ≠ 0) :
 theorem binaryTrailingZeros_mul_two {n : ℕ} (hn : n ≠ 0) :
     binaryTrailingZeros (2 * n) = binaryTrailingZeros n + 1 := by
   rw [binaryTrailingZeros_def, binaryTrailingZeros_def, Nat.factorization_mul (by decide) hn,
-    Finsupp.add_apply, Nat.Prime.factorization_self Nat.prime_two, add_comm]
+    add_apply, Nat.Prime.factorization_self Nat.prime_two, add_comm]
 
 /-- Odd natural numbers have `0` trailing binary zeros. -/
 theorem binaryTrailingZeros_of_odd {n : ℕ} (hn : Odd n) : binaryTrailingZeros n = 0 := by
@@ -162,10 +162,10 @@ theorem rootOfUnity_ne_zero (j : ℕ) (h : Fin j) : rootOfUnity j h ≠ 0 := Com
 @[simp, grind =]
 theorem rootOfUnity_pow (j : ℕ) (h : Fin j) : rootOfUnity j h ^ j = 1 := by
   have hj0 : (j : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Fin.pos h).ne'
-  rw [rootOfUnity_def, ← Complex.exp_nat_mul,
+  rw [rootOfUnity_def, ← Complex.exp_natCast_mul,
     show (j : ℂ) * (2 * Real.pi * Complex.I * (h : ℂ) / (j : ℂ)) =
       (h : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hj0],
-    Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+    Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
 
 theorem rootOfUnity_injective (j : ℕ) : Function.Injective (rootOfUnity j) := by
   intro h k hhk
@@ -213,7 +213,7 @@ theorem exists_rootOfUnity_of_pow_eq_one {M : ℕ} (hM : 1 ≤ M) {w : ℂ} (hw 
     · linarith [(pow_le_pow_of_le_one (norm_nonneg w) hlt.le hM).trans_lt (by simpa using hlt)]
     · linarith [one_lt_pow₀ hgt (by omega : M ≠ 0)]
   obtain ⟨φ, hφ0, hφ2, hw_exp⟩ := exists_angle_unit_circle hnorm
-  obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp (by rw [Complex.exp_nat_mul, ← hw_exp, hw])
+  obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp (by rw [Complex.exp_natCast_mul, ← hw_exp, hw])
   have hm_real : (M : ℝ) * φ = (m : ℝ) * (2 * Real.pi) := by
     apply Complex.ofReal_injective; apply mul_right_cancel₀ Complex.I_ne_zero
     push_cast; linear_combination hm
@@ -575,7 +575,7 @@ private lemma rootOfUnity_mod_exp {M : ℕ} (hM : 0 < M) (n : ℕ) (m : ℤ) :
   rw [add_mul, Complex.exp_add,
     show (((q : ℂ) + (m : ℂ)) * (2 * Real.pi) * Complex.I) =
       (((q : ℤ) + m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
-    Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
+    Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
   congr 1; ring
 
 private lemma rootsOfUnityBasis_eval_norm_le_inv_of_angle {M m : ℕ} {h : Fin M} {z : ℂ}
@@ -619,27 +619,27 @@ private lemma sum_inv_image_le_Icc {S : Finset ℕ} {f : ℕ → ℕ} {N : ℕ}
   rcases Finset.mem_image.mp hh with ⟨d, hd, rfl⟩; exact hsub d hd
 
 private def finShiftEquiv {M : ℕ} (hM : 0 < M) {k₀ : ℕ} (hk₀ : k₀ < M) : Fin M ≃ Fin M where
-  toFun d := ⟨(k₀ + d.1) % M, Nat.mod_lt _ hM⟩
-  invFun h := ⟨(h.1 + M - k₀) % M, Nat.mod_lt _ hM⟩
+  toFun d := ⟨(k₀ + d.val) % M, Nat.mod_lt _ hM⟩
+  invFun h := ⟨(h.val + M - k₀) % M, Nat.mod_lt _ hM⟩
   left_inv d := by
-    ext; change ((k₀ + d.1) % M + M - k₀) % M = d.1; have hd := d.2
-    have h1 : (k₀ + d.1) % M = if k₀ + d.1 < M then k₀ + d.1 else k₀ + d.1 - M := by
+    ext; change ((k₀ + d.val) % M + M - k₀) % M = d.val; have hd := d.isLt
+    have h1 : (k₀ + d.val) % M = if k₀ + d.val < M then k₀ + d.val else k₀ + d.val - M := by
       split_ifs with hlt
       · exact Nat.mod_eq_of_lt hlt
       · rw [Nat.mod_eq_sub_mod (by omega)]; exact Nat.mod_eq_of_lt (by omega)
     rw [h1]; split_ifs
-    · rw [show k₀ + d.1 + M - k₀ = d.1 + M by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hd]
-    · rw [show k₀ + d.1 - M + M - k₀ = d.1 by omega, Nat.mod_eq_of_lt hd]
+    · rw [show k₀ + d.val + M - k₀ = d.val + M by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hd]
+    · rw [show k₀ + d.val - M + M - k₀ = d.val by omega, Nat.mod_eq_of_lt hd]
   right_inv h := by
-    ext; change (k₀ + (h.1 + M - k₀) % M) % M = h.1; have hh := h.2
-    have h1 : (h.1 + M - k₀) % M = if k₀ ≤ h.1 then h.1 - k₀ else h.1 + M - k₀ := by
+    ext; change (k₀ + (h.val + M - k₀) % M) % M = h.val; have hh := h.isLt
+    have h1 : (h.val + M - k₀) % M = if k₀ ≤ h.val then h.val - k₀ else h.val + M - k₀ := by
       split_ifs with hle
-      · rw [show h.1 + M - k₀ = (h.1 - k₀) + M by omega, Nat.add_mod_right]
+      · rw [show h.val + M - k₀ = (h.val - k₀) + M by omega, Nat.add_mod_right]
         exact Nat.mod_eq_of_lt (by omega)
       · exact Nat.mod_eq_of_lt (by omega)
     rw [h1]; split_ifs
-    · rw [show k₀ + (h.1 - k₀) = h.1 by omega, Nat.mod_eq_of_lt hh]
-    · rw [show k₀ + (h.1 + M - k₀) = h.1 + M by omega, Nat.add_mod_right,
+    · rw [show k₀ + (h.val - k₀) = h.val by omega, Nat.mod_eq_of_lt hh]
+    · rw [show k₀ + (h.val + M - k₀) = h.val + M by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt hh]
 
 /-- Logarithmic upper bound $U_{2^r} \le 4(r + 1)$ for the Lebesgue constant at the $2^r$-th
@@ -678,55 +678,56 @@ theorem rootsOfUnityLebesgueConstant_two_pow_le_log (r : ℕ) :
     if d = 0 ∨ d = 1 then 1
     else if d ≤ half then (1 : ℝ) / ((d - 1 : ℕ) : ℝ)
     else (1 : ℝ) / ((M - d : ℕ) : ℝ)
-  have hterm : ∀ d : Fin M, ‖(rootsOfUnityBasis M (e d)).eval z‖ ≤ g d.1 := fun d ↦ by
+  have hterm : ∀ d : Fin M, ‖(rootsOfUnityBasis M (e d)).eval z‖ ≤ g d.val := fun d ↦ by
     dsimp only [g]; split_ifs with h01 hle
     · exact norm_rootsOfUnityBasis_eval_le_one M (e d) hz.le
-    · set φ : ℝ := 2 * Real.pi * ((k₀ + d.1 : ℕ) : ℝ) / (M : ℝ)
-      have hcast : ((k₀ + d.1 : ℕ) : ℝ) = (k₀ : ℝ) + (d.1 : ℝ) := by push_cast; ring
-      have hδ_lo : Real.pi * ((d.1 - 1 : ℕ) : ℝ) / (M : ℝ) ≤ (φ - θ) / 2 := by
-        rw [Nat.cast_sub (by omega : 1 ≤ d.1), Nat.cast_one]; dsimp only [φ]; rw [hcast]
-        linarith [show (2 * Real.pi * ((k₀ : ℝ) + (d.1 : ℝ)) / (M : ℝ) -
-          2 * Real.pi * ((k₀ : ℝ) + 1) / (M : ℝ)) / 2 = Real.pi * ((d.1 : ℝ) - 1) / (M : ℝ) by ring]
+    · set φ : ℝ := 2 * Real.pi * ((k₀ + d.val : ℕ) : ℝ) / (M : ℝ)
+      have hcast : ((k₀ + d.val : ℕ) : ℝ) = (k₀ : ℝ) + (d.val : ℝ) := by push_cast; ring
+      have hδ_lo : Real.pi * ((d.val - 1 : ℕ) : ℝ) / (M : ℝ) ≤ (φ - θ) / 2 := by
+        rw [Nat.cast_sub (by omega : 1 ≤ d.val), Nat.cast_one]; dsimp only [φ]; rw [hcast]
+        linarith [show (2 * Real.pi * ((k₀ : ℝ) + (d.val : ℝ)) / (M : ℝ) -
+          2 * Real.pi * ((k₀ : ℝ) + 1) / (M : ℝ)) / 2 =
+            Real.pi * ((d.val : ℝ) - 1) / (M : ℝ) by ring]
       have hδ_hi : (φ - θ) / 2 ≤ Real.pi / 2 := by
         dsimp only [φ]; rw [hcast]
-        have : (2 : ℝ) * (d.1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast (by omega : 2 * d.1 ≤ M)
-        have : 2 * Real.pi * (d.1 : ℝ) / (M : ℝ) ≤ Real.pi := by
+        have : (2 : ℝ) * (d.val : ℝ) ≤ (M : ℝ) := by exact_mod_cast (by omega : 2 * d.val ≤ M)
+        have : 2 * Real.pi * (d.val : ℝ) / (M : ℝ) ≤ Real.pi := by
           rw [div_le_iff₀ hM_real]; nlinarith [Real.pi_pos]
-        linarith [show 2 * Real.pi * ((k₀ : ℝ) + (d.1 : ℝ)) / (M : ℝ) -
-          2 * Real.pi * (k₀ : ℝ) / (M : ℝ) = 2 * Real.pi * (d.1 : ℝ) / (M : ℝ) by ring]
+        linarith [show 2 * Real.pi * ((k₀ : ℝ) + (d.val : ℝ)) / (M : ℝ) -
+          2 * Real.pi * (k₀ : ℝ) / (M : ℝ) = 2 * Real.pi * (d.val : ℝ) / (M : ℝ) by ring]
       have habs : |(θ - φ) / 2| = (φ - θ) / 2 := by
         rw [show (θ - φ) / 2 = -((φ - θ) / 2) by ring, abs_neg,
           abs_of_nonneg (le_trans (by positivity) hδ_lo)]
       exact rootsOfUnityBasis_eval_norm_le_inv_of_angle (φ := φ) hM_pos (by omega) hz hz_exp
-        (by change rootOfUnity M ⟨(k₀ + d.1) % M, _⟩ = _
-            simpa [φ] using rootOfUnity_mod_exp hM_pos (k₀ + d.1) 0)
+        (by change rootOfUnity M ⟨(k₀ + d.val) % M, _⟩ = _
+            simpa [φ] using rootOfUnity_mod_exp hM_pos (k₀ + d.val) 0)
         (by rw [habs]; exact hδ_lo) (by rw [habs]; exact hδ_hi)
-    · set φ : ℝ := 2 * Real.pi * ((k₀ + d.1 : ℕ) : ℝ) / (M : ℝ) - 2 * Real.pi
-      have hcast : ((k₀ + d.1 : ℕ) : ℝ) = (k₀ : ℝ) + (d.1 : ℝ) := by push_cast; ring
-      have hδ_lo : Real.pi * ((M - d.1 : ℕ) : ℝ) / (M : ℝ) ≤ (θ - φ) / 2 := by
-        rw [Nat.cast_sub (by omega : d.1 ≤ M)]; dsimp only [φ]; rw [hcast]
+    · set φ : ℝ := 2 * Real.pi * ((k₀ + d.val : ℕ) : ℝ) / (M : ℝ) - 2 * Real.pi
+      have hcast : ((k₀ + d.val : ℕ) : ℝ) = (k₀ : ℝ) + (d.val : ℝ) := by push_cast; ring
+      have hδ_lo : Real.pi * ((M - d.val : ℕ) : ℝ) / (M : ℝ) ≤ (θ - φ) / 2 := by
+        rw [Nat.cast_sub (by omega : d.val ≤ M)]; dsimp only [φ]; rw [hcast]
         linarith [show (2 * Real.pi * (k₀ : ℝ) / (M : ℝ) -
-          (2 * Real.pi * ((k₀ : ℝ) + (d.1 : ℝ)) / (M : ℝ) - 2 * Real.pi)) / 2 =
-          Real.pi * ((M : ℝ) - (d.1 : ℝ)) / (M : ℝ) by field_simp [hM_real.ne']; ring]
+          (2 * Real.pi * ((k₀ : ℝ) + (d.val : ℝ)) / (M : ℝ) - 2 * Real.pi)) / 2 =
+          Real.pi * ((M : ℝ) - (d.val : ℝ)) / (M : ℝ) by field_simp [hM_real.ne']; ring]
       have hδ_hi : (θ - φ) / 2 ≤ Real.pi / 2 := by
         dsimp only [φ]; rw [hcast]
-        have hd_ge : (M : ℝ) / 2 + 1 ≤ (d.1 : ℝ) := by
-          have h1 : (2 : ℝ) * ((half + 1 : ℕ) : ℝ) ≤ 2 * (d.1 : ℝ) := by
-            exact_mod_cast (by omega : 2 * (half + 1) ≤ 2 * d.1)
+        have hd_ge : (M : ℝ) / 2 + 1 ≤ (d.val : ℝ) := by
+          have h1 : (2 : ℝ) * ((half + 1 : ℕ) : ℝ) ≤ 2 * (d.val : ℝ) := by
+            exact_mod_cast (by omega : 2 * (half + 1) ≤ 2 * d.val)
           have hMeqR : (M : ℝ) = 2 * (half : ℝ) := by exact_mod_cast hM_eq
           push_cast at h1; linarith
-        have : 2 * Real.pi * ((M : ℝ) + 1 - (d.1 : ℝ)) / (M : ℝ) ≤ Real.pi := by
+        have : 2 * Real.pi * ((M : ℝ) + 1 - (d.val : ℝ)) / (M : ℝ) ≤ Real.pi := by
           rw [div_le_iff₀ hM_real]; nlinarith [Real.pi_pos]
         linarith [show 2 * Real.pi * ((k₀ : ℝ) + 1) / (M : ℝ) -
-          (2 * Real.pi * ((k₀ : ℝ) + (d.1 : ℝ)) / (M : ℝ) - 2 * Real.pi) =
-          2 * Real.pi * ((M : ℝ) + 1 - (d.1 : ℝ)) / (M : ℝ) by field_simp [hM_real.ne']; ring]
+          (2 * Real.pi * ((k₀ : ℝ) + (d.val : ℝ)) / (M : ℝ) - 2 * Real.pi) =
+          2 * Real.pi * ((M : ℝ) + 1 - (d.val : ℝ)) / (M : ℝ) by field_simp [hM_real.ne']; ring]
       have habs : |(θ - φ) / 2| = (θ - φ) / 2 := abs_of_nonneg (le_trans (by positivity) hδ_lo)
       exact rootsOfUnityBasis_eval_norm_le_inv_of_angle (φ := φ) hM_pos (by omega) hz hz_exp
-        (by change rootOfUnity M ⟨(k₀ + d.1) % M, _⟩ = _
-            simpa [φ, sub_eq_add_neg] using rootOfUnity_mod_exp hM_pos (k₀ + d.1) (-1))
+        (by change rootOfUnity M ⟨(k₀ + d.val) % M, _⟩ = _
+            simpa [φ, sub_eq_add_neg] using rootOfUnity_mod_exp hM_pos (k₀ + d.val) (-1))
         (by rw [habs]; exact hδ_lo) (by rw [habs]; exact hδ_hi)
   calc ∑ d : Fin M, ‖(rootsOfUnityBasis M (e d)).eval z‖
-      ≤ ∑ d : Fin M, g d.1 := Finset.sum_le_sum fun d _ ↦ hterm d
+      ≤ ∑ d : Fin M, g d.val := Finset.sum_le_sum fun d _ ↦ hterm d
     _ = ∑ d ∈ Finset.range M, g d := Fin.sum_univ_eq_sum_range g M
     _ ≤ 2 + 2 * ∑ h ∈ Finset.Icc (1 : ℕ) half, (1 : ℝ) / (h : ℝ) := by
         have hpart : Finset.range M = {0, 1} ∪ (Finset.Icc 2 half ∪ Finset.Ioo half M) := by
@@ -781,7 +782,7 @@ private lemma preimage_pow_fiber {M : ℕ} (hM : 1 ≤ M) {W Z : Finset ℂ}
   set v₀ : ℂ := Complex.exp ((w.arg / (M : ℝ) : ℝ) * Complex.I)
   have hv₀_pow : v₀ ^ M = w := by
     have hM0 : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    rw [← Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul,
       show (M : ℂ) * (((w.arg / (M : ℝ) : ℝ) : ℂ) * Complex.I) = (w.arg : ℂ) * Complex.I by
         push_cast; field_simp [hM0],
       ← one_mul (Complex.exp _), ← Complex.ofReal_one, ← hw_norm,
@@ -924,11 +925,11 @@ theorem rootsOfUnityLebesgueConstant_mul_le {M N : ℕ} (hM : 1 ≤ M) (hN : 1 �
     (fun w hw ↦ by rcases Finset.mem_image.mp hw with ⟨k, _, rfl⟩; exact norm_rootOfUnity N k)
     fun z ↦ ?_
   simp only [Finset.mem_image, Finset.mem_univ, true_and]
-  refine ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.1 % N, Nat.mod_lt _ (by omega)⟩, ?_⟩, fun ⟨k, hk⟩ ↦ ?_⟩
+  refine ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.val % N, Nat.mod_lt _ (by omega)⟩, ?_⟩, fun ⟨k, hk⟩ ↦ ?_⟩
   · subst hj
     have hM0 : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    rw [rootOfUnity_mod_exp (by omega) j.1 0, rootOfUnity_def, ← Complex.exp_nat_mul]
+    rw [rootOfUnity_mod_exp (by omega) j.val 0, rootOfUnity_def, ← Complex.exp_natCast_mul]
     congr 1; push_cast; field_simp [hM0, hN0]; ring
   · obtain ⟨j, hj⟩ := exists_rootOfUnity_of_pow_eq_one (Nat.mul_pos hM hN)
       (by rw [pow_mul, ← hk, rootOfUnity_pow])

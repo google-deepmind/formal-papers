@@ -33,6 +33,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 
 - `Digraph.tillson_even_hamiltonian_directedCycleFactorization`
 - `Digraph.not_hasDirectedCycleFactorization_six_fin6`
+
+## References
+
+* Fatih Yetgin, Uğur Odabaşı, Sibel Özkan, *On the Directed Hamilton-Waterloo Problem with Two
+  Cycle Sizes*, arXiv:2209.14588 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

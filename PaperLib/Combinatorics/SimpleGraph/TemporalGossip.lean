@@ -58,6 +58,7 @@ gossiping schedules.
   Bull. 15 (1972), 447--450.
 * D. J. Kleitman and J. B. Shearer, *Further gossip problems*, Discrete Math. 30 (1980), 151--156.
 * K. K. Williams, *Greedy Gossiping*, 2025.
+* Kada Williams, *Greedy Gossiping*, arXiv:2506.17804 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +77,7 @@ variable [DecidableEq V]
 
 /-- Single two-person call update: upon call `e = s(u, v)`, both participants `u` and `v` update
 their known gossip set to `state u ∪ state v`, while all other vertices retain their prior set
-(`\label{def:temporal-gossip-basic}`). -/
+. -/
 def gossipStep (state : V → Finset V) (e : Sym2 V) (w : V) : Finset V :=
   Sym2.lift
     ⟨fun u v ↦ if w = u ∨ w = v then state u ∪ state v else state w,
@@ -111,7 +112,7 @@ lemma gossipStep_mk_right (state : V → Finset V) (u v : V) :
 
 lemma gossipStep_diag (state : V → Finset V) (u w : V) :
     gossipStep state s(u, u) w = state w := by
-  simp only [gossipStep_mk, or_self, union_idempotent]
+  simp only [gossipStep_mk, or_self, union_self]
   split_ifs with h
   · subst h; rfl
   · rfl
@@ -127,9 +128,9 @@ lemma subset_gossipStep (state : V → Finset V) (e : Sym2 V) (w : V) :
       · exact subset_union_right
     · exact Subset.rfl
 
-/-- Gossip knowledge state after a sequence of two-person calls `calls : List (Sym2 V)`, starting
+/-- Gossip knowledge state after a sequence of two-person calls `calls: List (Sym2 V)`, starting
 from the initial state `fun v ↦ {v}` in which each vertex knows only its own item of gossip
-(`\label{def:temporal-gossip-basic}`). -/
+. -/
 def gossipState (calls : List (Sym2 V)) : V → Finset V :=
   calls.foldl gossipStep fun v ↦ {v}
 
@@ -164,7 +165,7 @@ lemma gossipState_subset_append (calls₁ calls₂ : List (Sym2 V)) (v : V) :
     exact ih.trans (subset_gossipStep _ e v)
 
 /-- The number of items of gossip known by participant `v` after `calls` ($b_v$ in the gossiping
-literature; `\label{def:temporal-gossip-basic}`). -/
+literature; ). -/
 def knownCard (calls : List (Sym2 V)) (v : V) : ℕ :=
   (gossipState calls v).card
 
@@ -184,7 +185,7 @@ section Fintype
 variable [Fintype V]
 
 /-- The set of participants who know the gossip of `v` after `calls`
-(`\label{def:temporal-gossip-basic}`). -/
+. -/
 def hearersOf (calls : List (Sym2 V)) (v : V) : Finset V :=
   Finset.univ.filter fun u ↦ v ∈ gossipState calls u
 
@@ -206,7 +207,7 @@ lemma self_mem_hearersOf (calls : List (Sym2 V)) (v : V) :
   simp [self_mem_gossipState]
 
 /-- The number of participants who know the gossip of `v` after `calls` ($a_v$ in the gossiping
-literature; `\label{def:temporal-gossip-basic}`). -/
+literature; ). -/
 def hearersCard (calls : List (Sym2 V)) (v : V) : ℕ :=
   (hearersOf calls v).card
 
@@ -230,7 +231,7 @@ lemma knownCard_le_card (calls : List (Sym2 V)) (v : V) :
   card_le_univ _
 
 /-- Total number of items of gossip known across all participants after `calls`:
-$N = \sum_{v \in V} |K(v)|$ (`\label{def:temporal-gossip-basic}`). -/
+$N = \sum_{v \in V} |K(v)|$. -/
 def totalGossip (calls : List (Sym2 V)) : ℕ :=
   ∑ v : V, (gossipState calls v).card
 
@@ -268,10 +269,10 @@ end TwoPersonGossip
 
 section TemporalWalk
 
-/-- An increasing-time temporal walk from `u` to `v` in `calls : List (Sym2 V)`: a vertex sequence
-`w : Fin (k + 1) → V` from `u` to `v` and strictly increasing call indices
-`t : Fin k → Fin calls.length` such that `calls[t r] = s(w r.castSucc, w r.succ)` for all `r`
-(`\label{def:temporal-gossip-basic}`). -/
+/-- An increasing-time temporal walk from `u` to `v` in `calls: List (Sym2 V)`: a vertex sequence
+`w: Fin (k + 1) → V` from `u` to `v` and strictly increasing call indices
+`t: Fin k → Fin calls.length` such that `calls[t r] = s(w r.castSucc, w r.succ)` for all `r`
+. -/
 def HasTemporalWalk (calls : List (Sym2 V)) (u v : V) : Prop :=
   ∃ (k : ℕ) (w : Fin (k + 1) → V) (t : Fin k → Fin calls.length),
     w 0 = u ∧ w (Fin.last k) = v ∧ StrictMono t ∧
@@ -425,7 +426,7 @@ private lemma hasTemporalWalk_append_singleton_iff {calls : List (Sym2 V)} {x y 
 
 /-- Participant `v` knows the gossip of `u` after `calls` if and only if there is an
 increasing-time temporal walk from `u` to `v` in `calls`
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 theorem mem_gossipState_iff_hasTemporalWalk [DecidableEq V] (calls : List (Sym2 V)) (u v : V) :
     u ∈ gossipState calls v ↔ HasTemporalWalk calls u v := by
   induction calls using List.reverseRecOn generalizing v with
@@ -446,7 +447,7 @@ theorem mem_gossipState_iff_hasTemporalWalk [DecidableEq V] (calls : List (Sym2 
         simp [ih, h.1, h.2]
 
 /-- Reversing the call sequence reverses every temporal walk
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 theorem hasTemporalWalk_reverse_iff (calls : List (Sym2 V)) (u v : V) :
     HasTemporalWalk calls.reverse u v ↔ HasTemporalWalk calls v u := by
   suffices ∀ (L : List (Sym2 V)) (a b : V), HasTemporalWalk L a b → HasTemporalWalk L.reverse b a by
@@ -477,14 +478,14 @@ theorem hasTemporalWalk_reverse_iff (calls : List (Sym2 V)) (u v : V) :
     simp [w', Fin.rev_castSucc, Fin.rev_succ, Sym2.eq_swap]
 
 /-- Time-reversal duality for gossip knowledge: `u` is known by `v` after `calls.reverse` if and
-only if `v` is known by `u` after `calls` (`\label{thm:temporal-gossip-duality}`). -/
+only if `v` is known by `u` after `calls`. -/
 theorem mem_gossipState_reverse_iff [DecidableEq V] (calls : List (Sym2 V)) (u v : V) :
     u ∈ gossipState calls.reverse v ↔ v ∈ gossipState calls u := by
   rw [mem_gossipState_iff_hasTemporalWalk, hasTemporalWalk_reverse_iff,
     ← mem_gossipState_iff_hasTemporalWalk]
 
 /-- Time-reversal exchanges the hearer set of `v` with the known set of `v`
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 @[simp, grind =]
 theorem hearersOf_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) (v : V) :
     hearersOf calls.reverse v = gossipState calls v := by
@@ -492,7 +493,7 @@ theorem hearersOf_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) (v
   rw [mem_hearersOf_iff, mem_gossipState_reverse_iff]
 
 /-- Time-reversal exchanges the known set of `v` with the hearer set of `v`
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 @[simp, grind =]
 theorem gossipState_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) (v : V) :
     gossipState calls.reverse v = hearersOf calls v := by
@@ -500,21 +501,21 @@ theorem gossipState_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) 
   rw [mem_gossipState_reverse_iff, mem_hearersOf_iff]
 
 /-- Time-reversal exchanges `hearersCard` ($a_v$) and `knownCard` ($b_v$)
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 @[simp, grind =]
 theorem hearersCard_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) (v : V) :
     hearersCard calls.reverse v = knownCard calls v := by
   simp [hearersCard, knownCard]
 
 /-- Time-reversal exchanges `knownCard` ($b_v$) and `hearersCard` ($a_v$)
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 @[simp, grind =]
 theorem knownCard_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) (v : V) :
     knownCard calls.reverse v = hearersCard calls v := by
   simp [hearersCard, knownCard]
 
 /-- Time-reversal preserves total gossip knowledge $N$
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 @[simp, grind =]
 theorem totalGossip_reverse [Fintype V] [DecidableEq V] (calls : List (Sym2 V)) :
     totalGossip calls.reverse = totalGossip calls := by
@@ -555,14 +556,14 @@ theorem gossipStep_comm_of_disjoint [DecidableEq V] (state : V → Finset V) {e�
         · simp [hw₁, hw₂]
 
 /-- Single elementary swap of two consecutive vertex-disjoint calls in a call schedule
-(`\label{def:temporal-gossip-basic}`). -/
+. -/
 inductive DisjointSwapStep : List (Sym2 V) → List (Sym2 V) → Prop
   | swap (pre suf : List (Sym2 V)) (e₁ e₂ : Sym2 V)
       (hdisj : ∀ x : V, ¬ (x ∈ e₁ ∧ x ∈ e₂)) :
       DisjointSwapStep (pre ++ e₁ :: e₂ :: suf) (pre ++ e₂ :: e₁ :: suf)
 
 /-- Reflexive-transitive closure of elementary swaps of consecutive vertex-disjoint calls
-(`\label{def:temporal-gossip-basic}`). -/
+. -/
 def DisjointSwapEquiv (calls₁ calls₂ : List (Sym2 V)) : Prop :=
   Relation.ReflTransGen DisjointSwapStep calls₁ calls₂
 
@@ -609,7 +610,7 @@ lemma DisjointSwapEquiv.length_eq {c₁ c₂ : List (Sym2 V)} (h : DisjointSwapE
   h.perm.length_eq
 
 /-- Swapping consecutive vertex-disjoint calls preserves `gossipState`
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 theorem DisjointSwapEquiv.gossipState_eq [DecidableEq V] {c₁ c₂ : List (Sym2 V)}
     (h : DisjointSwapEquiv c₁ c₂) :
     gossipState c₁ = gossipState c₂ := by
@@ -622,7 +623,7 @@ theorem DisjointSwapEquiv.gossipState_eq [DecidableEq V] {c₁ c₂ : List (Sym2
     rw [gossipStep_comm_of_disjoint _ hdisj]
 
 /-- Swapping consecutive vertex-disjoint calls preserves total gossip knowledge $N$
-(`\label{thm:temporal-gossip-duality}`). -/
+. -/
 theorem DisjointSwapEquiv.totalGossip_eq [Fintype V] [DecidableEq V] {c₁ c₂ : List (Sym2 V)}
     (h : DisjointSwapEquiv c₁ c₂) :
     totalGossip c₁ = totalGossip c₂ := by
@@ -635,7 +636,7 @@ end DisjointSwaps
 section ConferenceGossip
 
 /-- A conference-call schedule is $k$-uniform if every call has cardinality $k$
-(`\label{def:temporal-gossip-conference}`). -/
+. -/
 def IsUniformCallSeq (k : ℕ) (calls : List (Finset V)) : Prop :=
   ∀ c ∈ calls, c.card = k
 
@@ -650,9 +651,9 @@ lemma isUniformCallSeq_nil (k : ℕ) : IsUniformCallSeq k ([] : List (Finset V))
 
 variable [DecidableEq V]
 
-/-- Single conference-call update: upon call `call : Finset V`, every participant `w ∈ call`
+/-- Single conference-call update: upon call `call: Finset V`, every participant `w ∈ call`
 learns the union of `state x` over all `x ∈ call`, while participants outside `call` retain
-`state w` (`\label{def:temporal-gossip-conference}`). -/
+`state w`. -/
 def confGossipStep (state : V → Finset V) (call : Finset V) (w : V) : Finset V :=
   if w ∈ call then call.biUnion state else state w
 
@@ -662,8 +663,8 @@ lemma confGossipStep_def (state : V → Finset V) (call : Finset V) (w : V) :
 lemma confGossipStep_apply (state : V → Finset V) (call : Finset V) (w : V) :
     confGossipStep state call w = if w ∈ call then call.biUnion state else state w := by rfl
 
-/-- Gossip knowledge state after a sequence of conference calls `calls : List (Finset V)`
-(`\label{def:temporal-gossip-conference}`). -/
+/-- Gossip knowledge state after a sequence of conference calls `calls: List (Finset V)`
+. -/
 def confGossipState (calls : List (Finset V)) : V → Finset V :=
   calls.foldl confGossipStep fun v ↦ {v}
 
@@ -682,7 +683,7 @@ lemma confGossipState_concat (calls : List (Finset V)) (c : Finset V) :
   simp [confGossipState]
 
 /-- Total number of items of gossip known across all participants after a conference-call schedule
-(`\label{def:temporal-gossip-conference}`). -/
+. -/
 def confTotalGossip [Fintype V] (calls : List (Finset V)) : ℕ :=
   ∑ v : V, (confGossipState calls v).card
 
@@ -694,8 +695,8 @@ lemma confTotalGossip_nil [Fintype V] :
     confTotalGossip ([] : List (Finset V)) = Fintype.card V := by
   simp [confTotalGossip]
 
-/-- Converting a two-person call `e : Sym2 V` to `e.toFinset` produces the exact same step update
-(`\label{thm:temporal-gossip-conference-base}`). -/
+/-- Converting a two-person call `e: Sym2 V` to `e.toFinset` produces the exact same step update
+. -/
 @[simp, grind =]
 lemma confGossipStep_toFinset (state : V → Finset V) (e : Sym2 V) :
     confGossipStep state e.toFinset = gossipStep state e := by
@@ -704,9 +705,9 @@ lemma confGossipStep_toFinset (state : V → Finset V) (e : Sym2 V) :
     ext w x
     simp [confGossipStep, Sym2.toFinset_mk_eq]
 
-/-- Converting a two-person call schedule `calls : List (Sym2 V)` to a conference-call schedule
+/-- Converting a two-person call schedule `calls: List (Sym2 V)` to a conference-call schedule
 via `Sym2.toFinset` preserves the gossip state of every vertex
-(`\label{thm:temporal-gossip-conference-base}`). -/
+. -/
 @[simp, grind =]
 theorem confGossipState_map_toFinset (calls : List (Sym2 V)) :
     confGossipState (calls.map Sym2.toFinset) = gossipState calls := by
@@ -715,9 +716,9 @@ theorem confGossipState_map_toFinset (calls : List (Sym2 V)) :
   | append_singleton calls e ih =>
     simp [confGossipState_concat, gossipState_concat, ih]
 
-/-- Converting a two-person call schedule `calls : List (Sym2 V)` to a conference-call schedule
+/-- Converting a two-person call schedule `calls: List (Sym2 V)` to a conference-call schedule
 via `Sym2.toFinset` preserves the total gossip knowledge
-(`\label{thm:temporal-gossip-conference-base}`). -/
+. -/
 @[simp, grind =]
 theorem confTotalGossip_map_toFinset [Fintype V] (calls : List (Sym2 V)) :
     confTotalGossip (calls.map Sym2.toFinset) = totalGossip calls := by
@@ -725,7 +726,7 @@ theorem confTotalGossip_map_toFinset [Fintype V] (calls : List (Sym2 V)) :
 
 /-- A $k$-person conference call `c` is greedy from `state` if `c.card = k` and `c` maximizes the
 resulting total gossip knowledge among all $k$-element subsets `c'`
-(`\label{def:temporal-gossip-conference}`). -/
+. -/
 def IsGreedyConfStep [Fintype V] (k : ℕ) (state : V → Finset V) (c : Finset V) : Prop :=
   c.card = k ∧
     ∀ c' : Finset V, c'.card = k →
@@ -747,7 +748,7 @@ lemma isGreedyConfStep_iff [Fintype V] (k : ℕ) (state : V → Finset V) (c : F
 
 /-- A conference-call schedule `calls` is a $k$-uniform greedy call sequence if each call `calls[t]`
 maximizes the new gossip overheard from the state `confGossipState (calls.take t)`
-(`\label{def:temporal-gossip-conference}`). -/
+. -/
 def IsGreedyConfCallSeq [Fintype V] (k : ℕ) (calls : List (Finset V)) : Prop :=
   ∀ t : Fin calls.length, IsGreedyConfStep k (confGossipState (calls.take t)) calls[t]
 
@@ -788,7 +789,7 @@ theorem exists_isGreedyConfStep [Fintype V] {k : ℕ} (hk : k ≤ Fintype.card V
 
 /-- For any finite vertex set `V` with `k ≤ Fintype.card V` and any length `m`, there exists a
 greedy $k$-uniform conference-call sequence of length `m`
-(`\label{thm:temporal-gossip-conference-base}`). -/
+. -/
 theorem exists_isGreedyConfCallSeq [Fintype V] {k : ℕ} (hk : k ≤ Fintype.card V) (m : ℕ) :
     ∃ greedy : List (Finset V), greedy.length = m ∧ IsGreedyConfCallSeq k greedy := by
   induction m with
@@ -817,7 +818,7 @@ theorem exists_isGreedyConfCallSeq [Fintype V] {k : ℕ} (hk : k ≤ Fintype.car
       exact hc
 
 /-- Whether all $n$ participants can learn all $n$ items of gossip (reaching total knowledge $n^2$)
-in $m$ conference calls of $k$ people (`\label{def:temporal-gossip-conference}`). -/
+in $m$ conference calls of $k$ people. -/
 def CanCompleteConfGossipIn (n k m : ℕ) : Prop :=
   ∃ calls : List (Finset (Fin n)),
     calls.length = m ∧ IsUniformCallSeq k calls ∧ confTotalGossip calls = n ^ 2
@@ -834,7 +835,7 @@ lemma canCompleteConfGossipIn_iff (n k m : ℕ) :
 
 /-- Parameterized $(n, k, m)$ instance of the **Conference-Call Greedy Gossiping Conjecture**
 (Kada Williams, *Greedy Gossiping*, 2025, Conjecture 8;
-`\label{def:temporal-gossip-conference}`): when $n$ dons gossip in conference calls of $k$ people
+ ): when $n$ dons gossip in conference calls of $k$ people
 ($2 \le k \le n$) and $m$ is a fixed number of calls strictly less than the minimal number of
 calls needed for all $n$ dons to know all the gossip
 ($\neg \text{CanCompleteConfGossipIn } n\;k\;m$),
@@ -867,7 +868,7 @@ lemma conferenceGreedyGossipConjectureAt_iff (n k m : ℕ) :
                 confTotalGossip calls ≤ confTotalGossip greedy) := by rfl
 
 /-- The **Conference-Call Greedy Gossiping Conjecture** (Kada Williams, *Greedy Gossiping*, 2025,
-Conjecture 8; `\label{def:temporal-gossip-conference}`): for all $n, k, m \in \mathbb{N}$ with
+Conjecture 8; ): for all $n, k, m \in \mathbb{N}$ with
 $2 \le k \le n$ and $m$ strictly less than the minimal number of $k$-person calls required for
 complete gossiping, every greedy conference-call sequence of length $m$ achieves the maximum total
 gossip knowledge after $m$ calls. -/
@@ -889,7 +890,7 @@ theorem ConferenceGreedyGossipConjecture.at_params
   h n k m
 
 /-- Unconditional base case $m = 0$ of the Conference-Call Greedy Gossiping Conjecture
-(`\label{thm:temporal-gossip-conference-base}`). -/
+. -/
 theorem conferenceGreedyGossipConjectureAt_zero (n k : ℕ) :
     ConferenceGreedyGossipConjectureAt n k 0 := by
   intro _ _ _ greedy hglen _ calls hclen _
@@ -927,7 +928,7 @@ private lemma sum_card_confGossipStep_init [Fintype V] (c : Finset V) :
 
 /-- Unconditional base case $m = 1$ of the Conference-Call Greedy Gossiping Conjecture: in the
 first call, every $k$-person conference call achieves the same total knowledge $k^2 + (n - k)$, so
-every greedy 1-call schedule is optimal (`\label{thm:temporal-gossip-conference-base}`). -/
+every greedy 1-call schedule is optimal. -/
 theorem conferenceGreedyGossipConjectureAt_one (n k : ℕ) :
     ConferenceGreedyGossipConjectureAt n k 1 := by
   intro _ _ _ greedy hglen hgreedy calls hclen hunif

@@ -4,6 +4,9 @@ public import PaperLib.Analysis.ODE.CompactExit
 public import PaperLib.Analysis.ODE.QuasiFejer
 public import PaperLib.Optimization.Control.Passivity.LocalLaSalle
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import PaperLib.Analysis.ODE.OmegaLimitCompact
 
 /-!
@@ -49,6 +52,12 @@ entirely under standard Lean axioms.
   `ODE.not_isDomainSetLyapunovStable_neg_id_pair`,
   `ODE.not_isDomainSetAsymptoticallyStable_neg_id_pair`,
   `ODE.not_isDomainGloballySetAsymptoticallyStable_neg_id_pair`.
+
+## References
+
+* Lampros Flokas, Emmanouil-Vasileios Vlatakis-Gkaragkounis, Georgios Piliouras, *Solving
+  Min-Max Optimization with Hidden Structure via Gradient Descent Ascent*, arXiv:2101.05248
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1043,7 +1052,7 @@ theorem lasalle_invariance_of_continuousOn {v : E → E} {D Ω : Set E} {V : E �
               rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hqt)]
               exact mul_lt_mul_of_pos_left (by linarith) hM'pos
           _ = ε / 3 := by field_simp [hM'pos.ne']
-      have hrat := continuous_subtype_val.continuousAt.tendsto.comp
+      have hrat := continuous_subtypeVal.continuousAt.tendsto.comp
         ((tendsto_pi_nhds.mp hφ_lim) q)
       obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hrat.cauchySeq (ε / 3) (by positivity)
       refine ⟨N, fun m hm n hn ↦ ?_⟩

@@ -517,14 +517,14 @@ instance instTernaryBracket (I : LeftLeibniz3Ideal R L) : TernaryBracket (L ⧸ 
             exact I.lie3_mem_left a b
               ((Submodule.Quotient.eq I.toSubmodule).mp (_root_.Quotient.sound' hc)))
         fun b₁ b₂ hb ↦ by
-          induction z using _root_.Quotient.inductionOn' with | _ c =>
+          induction z using Quotient.inductionOn with | _ c =>
           exact (Submodule.Quotient.eq I.toSubmodule).mpr <| by
             rw [← LeftLeibniz3Ring.lie3_sub_mid]
             exact I.lie3_mem_mid a c
               ((Submodule.Quotient.eq I.toSubmodule).mp (_root_.Quotient.sound' hb)))
       fun a₁ a₂ ha ↦ by
-        induction y using _root_.Quotient.inductionOn' with | _ b =>
-        induction z using _root_.Quotient.inductionOn' with | _ c =>
+        induction y using Quotient.inductionOn with | _ b =>
+        induction z using Quotient.inductionOn with | _ c =>
         exact (Submodule.Quotient.eq I.toSubmodule).mpr <| by
           rw [← LeftLeibniz3Ring.sub_lie3]
           exact I.lie3_mem_right b c

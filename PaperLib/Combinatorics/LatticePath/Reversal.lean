@@ -27,6 +27,12 @@ maximum-flaw paths, together with the `a = b = 1` Catalan specialization `catala
   `Combinatorics.card_primitiveSubdiagonal_eq_card_maxFlawCount`.
 - `Combinatorics.primitiveSubdiagonalDiagEquiv`, `Combinatorics.card_primitiveSubdiagonal_diag`,
   `Combinatorics.card_primitiveSubdiagonal_mul_one`, `Combinatorics.card_hasMaxFlaws_diag`.
+
+## References
+
+* Federico Firoozi, Jonathan Jedwab, Amarpreet Rattan, *Combinatorial enumeration of lattice
+  paths by flaws with respect to a linear boundary of rational slope*, arXiv:2406.09590 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,36 +173,38 @@ maximum-flaw paths whenever `pointElevation a b E = 0`. -/
 @[expose] def primitiveReverseEquiv (a b : ℤ) {E : ℤ × ℤ} (hE : pointElevation a b E = 0) :
     {P : PaperLib.CylindricPartition.LatticePath (0, 0) E // IsPrimitiveSubdiagonal a b P} ≃
       {P : PaperLib.CylindricPartition.LatticePath (0, 0) E // HasMaxFlaws a b P} where
-  toFun P := ⟨reversePath P.1, (isPrimitiveSubdiagonal_iff_hasMaxFlaws_reversePath hE P.1).mp P.2⟩
-  invFun Q := ⟨reversePath Q.1, by
+  toFun P := ⟨reversePath P.val,
+      (isPrimitiveSubdiagonal_iff_hasMaxFlaws_reversePath hE P.val).mp P.property⟩
+  invFun Q := ⟨reversePath Q.val, by
     rw [isPrimitiveSubdiagonal_iff_hasMaxFlaws_reversePath hE, reversePath_reversePath]
-    exact Q.2⟩
-  left_inv P := Subtype.ext (reversePath_reversePath P.1)
-  right_inv Q := Subtype.ext (reversePath_reversePath Q.1)
+    exact Q.property⟩
+  left_inv P := Subtype.ext (reversePath_reversePath P.val)
+  right_inv Q := Subtype.ext (reversePath_reversePath Q.val)
 
 /-- Definitional unfolding of `primitiveReverseEquiv`. -/
 theorem primitiveReverseEquiv_def (a b : ℤ) {E : ℤ × ℤ} (hE : pointElevation a b E = 0) :
     primitiveReverseEquiv a b hE =
       { toFun := fun P ↦
-          ⟨reversePath P.1, (isPrimitiveSubdiagonal_iff_hasMaxFlaws_reversePath hE P.1).mp P.2⟩
+          ⟨reversePath P.val, (isPrimitiveSubdiagonal_iff_hasMaxFlaws_reversePath hE P.val).mp
+              P.property⟩
         invFun := fun Q ↦
-          ⟨reversePath Q.1, by
+          ⟨reversePath Q.val, by
             rw [isPrimitiveSubdiagonal_iff_hasMaxFlaws_reversePath hE, reversePath_reversePath]
-            exact Q.2⟩
-        left_inv := fun P ↦ Subtype.ext (reversePath_reversePath P.1)
-        right_inv := fun Q ↦ Subtype.ext (reversePath_reversePath Q.1) } := rfl
+            exact Q.property⟩
+        left_inv := fun P ↦ Subtype.ext (reversePath_reversePath P.val)
+        right_inv := fun Q ↦ Subtype.ext (reversePath_reversePath Q.val) } := rfl
 
 /-- Underlying path formula for `primitiveReverseEquiv`. -/
 @[simp, grind =] theorem coe_primitiveReverseEquiv_apply (a b : ℤ) {E : ℤ × ℤ}
     (hE : pointElevation a b E = 0)
     (P : {P : PaperLib.CylindricPartition.LatticePath (0, 0) E // IsPrimitiveSubdiagonal a b P}) :
-    (primitiveReverseEquiv a b hE P).1 = reversePath P.1 := rfl
+    (primitiveReverseEquiv a b hE P).val = reversePath P.val := rfl
 
 /-- Underlying path formula for `(primitiveReverseEquiv a b hE).symm`. -/
 @[simp, grind =] theorem coe_primitiveReverseEquiv_symm_apply (a b : ℤ) {E : ℤ × ℤ}
     (hE : pointElevation a b E = 0)
     (Q : {P : PaperLib.CylindricPartition.LatticePath (0, 0) E // HasMaxFlaws a b P}) :
-    ((primitiveReverseEquiv a b hE).symm Q).1 = reversePath Q.1 := rfl
+    ((primitiveReverseEquiv a b hE).symm Q).val = reversePath Q.val := rfl
 
 /-- Equinumerosity of primitive subdiagonal paths and maximum-flaw paths from `(0, 0)` to
 `(g * a, g * b)`. -/
@@ -376,18 +384,18 @@ and terminal North step. -/
         IsPrimitiveSubdiagonal 1 1 P} ≃
       {Q : PaperLib.CylindricPartition.LatticePath (0, 0) (n, n) // IsStaircaseDyck Q} where
   toFun P :=
-    ⟨⟨(P.1.steps.drop 1).take (2 * n), by exact primitive_diag_mid_endPoint P.1 P.2⟩,
-      by exact primitive_diag_isStaircaseDyck P.1 P.2⟩
+    ⟨⟨(P.val.steps.drop 1).take (2 * n), by exact primitive_diag_mid_endPoint P.val P.property⟩,
+      by exact primitive_diag_isStaircaseDyck P.val P.property⟩
   invFun Q :=
-    ⟨⟨false :: Q.1.steps ++ [true], by exact primitive_diag_wrap_endPoint Q.1⟩,
-      by exact primitive_diag_wrap_isPrimitive Q.1 Q.2⟩
+    ⟨⟨false :: Q.val.steps ++ [true], by exact primitive_diag_wrap_endPoint Q.val⟩,
+      by exact primitive_diag_wrap_isPrimitive Q.val Q.property⟩
   left_inv P := by
     apply Subtype.ext; apply PaperLib.CylindricPartition.LatticePath.ext
-    exact primitive_diag_decomp P.1 P.2
+    exact primitive_diag_decomp P.val P.property
   right_inv Q := by
     apply Subtype.ext; apply PaperLib.CylindricPartition.LatticePath.ext
     dsimp only
-    have hqlen : Q.1.steps.length = 2 * n := by have := Q.1.length_eq; omega
+    have hqlen : Q.val.steps.length = 2 * n := by have := Q.val.length_eq; omega
     rw [List.cons_append, List.drop_succ_cons, List.drop_zero,
       List.take_append_of_le_length hqlen.ge, List.take_of_length_le hqlen.le]
 
@@ -395,12 +403,12 @@ and terminal North step. -/
 @[simp, grind =] theorem primitiveSubdiagonalDiagEquiv_apply_steps (n : ℕ)
     (P : {P : PaperLib.CylindricPartition.LatticePath (0, 0) (n + 1, n + 1) //
       IsPrimitiveSubdiagonal 1 1 P}) :
-    (primitiveSubdiagonalDiagEquiv n P).1.steps = (P.1.steps.drop 1).take (2 * n) := rfl
+    (primitiveSubdiagonalDiagEquiv n P).val.steps = (P.val.steps.drop 1).take (2 * n) := rfl
 
 /-- Step sequence formula for `(primitiveSubdiagonalDiagEquiv n).symm`. -/
 @[simp, grind =] theorem primitiveSubdiagonalDiagEquiv_symm_apply_steps (n : ℕ)
     (Q : {Q : PaperLib.CylindricPartition.LatticePath (0, 0) (n, n) // IsStaircaseDyck Q}) :
-    ((primitiveSubdiagonalDiagEquiv n).symm Q).1.steps = false :: Q.1.steps ++ [true] := rfl
+    ((primitiveSubdiagonalDiagEquiv n).symm Q).val.steps = false :: Q.val.steps ++ [true] := rfl
 
 /-- For `1 ≤ g`, the number of primitive subdiagonal paths from `(0, 0)` to `(g, g)` equals
 `catalan (g - 1)`. -/
@@ -421,8 +429,8 @@ theorem card_primitiveSubdiagonal_mul_one (g : ℕ) (hg : 1 ≤ g) :
           IsPrimitiveSubdiagonal 1 1 P} ≃
         {P : PaperLib.CylindricPartition.LatticePath (0, 0) (g, g) //
           IsPrimitiveSubdiagonal 1 1 P} :=
-    { toFun := fun P ↦ ⟨⟨P.1.steps, by rw [← hE]; exact P.1.endPoint_eq⟩, P.2⟩
-      invFun := fun P ↦ ⟨⟨P.1.steps, by rw [hE]; exact P.1.endPoint_eq⟩, P.2⟩
+    { toFun := fun P ↦ ⟨⟨P.val.steps, by rw [← hE]; exact P.val.endPoint_eq⟩, P.property⟩
+      invFun := fun P ↦ ⟨⟨P.val.steps, by rw [hE]; exact P.val.endPoint_eq⟩, P.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact (Fintype.card_congr e).trans (card_primitiveSubdiagonal_diag g hg)

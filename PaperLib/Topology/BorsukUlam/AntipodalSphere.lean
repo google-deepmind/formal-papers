@@ -28,6 +28,12 @@ sign map on $S^0 \subset \mathbb{R}^1$ (`AntipodalSphere.sphereToZMod2Fun`).
 * `AntipodalSphere.euclideanCons`, `AntipodalSphere.euclideanTail`, and
   `AntipodalSphere.sphereToZMod2Fun`: Euclidean head/tail coordinate operations and the
   $\mathbb{Z}/2\mathbb{Z}$-equivariant sign map on $S^0$.
+
+## References
+
+* Jingsi Hou, Guangyan Huang, Sammy Suliman, Haoran Yan, *Lovasz' Conjecture and Other
+  Applications of Topological Methods in Discrete Mathematics*, arXiv:2405.05273 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,17 +121,17 @@ instance instCompactSpaceSubtype : CompactSpace (AntipodalSphere n) :=
 
 /-- `AntipodalSphere n` coerces into the ambient space `EuclideanSpace ℝ (Fin n)`. -/
 instance instCoe : CoeOut (AntipodalSphere n) (EuclideanSpace ℝ (Fin n)) where
-  coe x := x.1
+  coe x := x.val
 
 /-- The canonical inclusion from `AntipodalSphere n` into `EuclideanSpace ℝ (Fin n)` is
 continuous. -/
-lemma continuous_val : Continuous (fun x : AntipodalSphere n ↦ x.1) :=
-  continuous_subtype_val
+lemma continuous_val : Continuous (fun x : AntipodalSphere n ↦ x.val) :=
+  continuous_subtypeVal
 
 /-- Two points of `AntipodalSphere n` are equal if their coordinates in
 `EuclideanSpace ℝ (Fin n)` are equal. -/
 @[ext]
-lemma ext {x y : AntipodalSphere n} (h : ∀ i : Fin n, x.1 i = y.1 i) : x = y :=
+lemma ext {x y : AntipodalSphere n} (h : ∀ i : Fin n, x.val i = y.val i) : x = y :=
   Subtype.ext (PiLp.ext h)
 
 /-- A vector `v : EuclideanSpace ℝ (Fin n)` belongs to the unit sphere if and only if
@@ -136,49 +142,49 @@ lemma mem_sphere_iff_sum_sq (v : EuclideanSpace ℝ (Fin n)) :
 
 /-- Every `x : AntipodalSphere n` has `‖x.1‖ = 1`. -/
 @[simp, grind =]
-lemma norm_val (x : AntipodalSphere n) : ‖x.1‖ = 1 :=
-  mem_sphere_zero_iff_norm.mp x.2
+lemma norm_val (x : AntipodalSphere n) : ‖x.val‖ = 1 :=
+  mem_sphere_zero_iff_norm.mp x.property
 
 /-- Every `x : AntipodalSphere n` satisfies `∑ i : Fin n, (x.1 i) ^ 2 = 1`. -/
-lemma sum_sq_val (x : AntipodalSphere n) : ∑ i : Fin n, (x.1 i) ^ 2 = 1 :=
-  (mem_sphere_iff_sum_sq x.1).mp x.2
+lemma sum_sq_val (x : AntipodalSphere n) : ∑ i : Fin n, (x.val i) ^ 2 = 1 :=
+  (mem_sphere_iff_sum_sq x.val).mp x.property
 
 /-- Each coordinate of `x : AntipodalSphere n` satisfies `(x.1 i) ^ 2 ≤ 1`. -/
-lemma sq_apply_le_one (x : AntipodalSphere n) (i : Fin n) : (x.1 i) ^ 2 ≤ 1 := by
+lemma sq_apply_le_one (x : AntipodalSphere n) (i : Fin n) : (x.val i) ^ 2 ≤ 1 := by
   calc
-    (x.1 i) ^ 2 ≤ ∑ j : Fin n, (x.1 j) ^ 2 :=
-      Finset.single_le_sum (fun j _ ↦ sq_nonneg (x.1 j)) (Finset.mem_univ i)
+    (x.val i) ^ 2 ≤ ∑ j : Fin n, (x.val j) ^ 2 :=
+      Finset.single_le_sum (fun j _ ↦ sq_nonneg (x.val j)) (Finset.mem_univ i)
     _ = 1 := sum_sq_val x
 
 /-- Each coordinate of `x : AntipodalSphere n` satisfies `|x.1 i| ≤ 1`. -/
-lemma abs_apply_le_one (x : AntipodalSphere n) (i : Fin n) : |x.1 i| ≤ 1 :=
-  (sq_le_one_iff_abs_le_one (x.1 i)).mp (sq_apply_le_one x i)
+lemma abs_apply_le_one (x : AntipodalSphere n) (i : Fin n) : |x.val i| ≤ 1 :=
+  (sq_le_one_iff_abs_le_one (x.val i)).mp (sq_apply_le_one x i)
 
 /-- `Multiplicative (ZMod 2)` acts on `AntipodalSphere n` via multiplication by `zmod2Sign g`. -/
 instance instSMul : SMul (Multiplicative (ZMod 2)) (AntipodalSphere n) where
   smul g x :=
-    ⟨zmod2Sign g • x.1, by
+    ⟨zmod2Sign g • x.val, by
       rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_zmod2Sign,
         norm_val, mul_one]⟩
 
 /-- The underlying vector of `g • x` in `EuclideanSpace ℝ (Fin n)` is `zmod2Sign g • x.1`. -/
 @[simp, grind =]
 lemma val_smul (g : Multiplicative (ZMod 2)) (x : AntipodalSphere n) :
-    (g • x).1 = zmod2Sign g • x.1 :=
+    (g • x).val = zmod2Sign g • x.val :=
   rfl
 
 /-- Coordinate `i` of `g • x` on `AntipodalSphere n` equals `zmod2Sign g * x.1 i`. -/
 @[simp, grind =]
 lemma val_smul_apply (g : Multiplicative (ZMod 2)) (x : AntipodalSphere n) (i : Fin n) :
-    (g • x).1 i = zmod2Sign g * x.1 i :=
+    (g • x).val i = zmod2Sign g * x.val i :=
   rfl
 
 /-- Compatibility between the `Multiplicative (ZMod 2)`-action on `AntipodalSphere n` and
 `TauCeti.Sphere`'s `ℤˣ`-action on `Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1`. -/
 lemma val_smul_eq_intUnits_smul (g : Multiplicative (ZMod 2)) (x : AntipodalSphere n) :
-    (g • x).1 =
+    (g • x).val =
       (((zmod2MulEquivIntUnits g •
-          (⟨x.1, x.2⟩ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) :
+          (⟨x.val, x.property⟩ : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)) :
             Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : EuclideanSpace ℝ (Fin n)) := by
   rw [TauCeti.Sphere.coe_intUnits_smul, val_zmod2MulEquivIntUnits, ← zmod2Sign_def, val_smul]
 
@@ -216,9 +222,9 @@ instance instContinuousSMulZMod2 :
 lemma isFreeAction_zmod2 : IsFreeAction (Multiplicative (ZMod 2)) (AntipodalSphere n) := by
   intro g x hgx
   by_contra hg
-  have hx : x.1 = 0 := by
+  have hx : x.val = 0 := by
     ext i
-    have hi := congrArg (fun y : AntipodalSphere n ↦ y.1 i) hgx
+    have hi := congrArg (fun y : AntipodalSphere n ↦ y.val i) hgx
     rw [val_smul_apply, zmod2Sign_of_ne_one hg] at hi
     simp only [PiLp.zero_apply]
     linarith
@@ -303,15 +309,15 @@ lemma sum_sq_eq_head_add_tail (y : EuclideanSpace ℝ (Fin (n + 1))) :
 
 /-- Every `y : AntipodalSphere (n + 1)` satisfies `(y.1 0) ^ 2 + ‖euclideanTail y.1‖ ^ 2 = 1`. -/
 lemma head_sq_add_norm_tail_sq (y : AntipodalSphere (n + 1)) :
-    (y.1 0) ^ 2 + ‖euclideanTail y.1‖ ^ 2 = 1 := by
+    (y.val 0) ^ 2 + ‖euclideanTail y.val‖ ^ 2 = 1 := by
   rw [EuclideanSpace.real_norm_sq_eq, ← sum_sq_eq_head_add_tail, sum_sq_val]
 
 /-- For `y : AntipodalSphere 1`, `(y.1 0) ^ 2 = 1`. -/
-lemma sq_head_sphere_one (y : AntipodalSphere 1) : (y.1 0) ^ 2 = 1 := by
+lemma sq_head_sphere_one (y : AntipodalSphere 1) : (y.val 0) ^ 2 = 1 := by
   simpa using sum_sq_val y
 
 /-- For `y : AntipodalSphere 1`, the sole coordinate `y.1 0` is nonzero. -/
-lemma head_sphere_one_ne_zero (y : AntipodalSphere 1) : y.1 0 ≠ 0 := by
+lemma head_sphere_one_ne_zero (y : AntipodalSphere 1) : y.val 0 ≠ 0 := by
   have h := sq_head_sphere_one y
   rintro h0
   simp [h0] at h
@@ -320,25 +326,25 @@ lemma head_sphere_one_ne_zero (y : AntipodalSphere 1) : y.1 0 ≠ 0 := by
 `AntipodalSphere 1 → Multiplicative (ZMod 2)` on $S^0 \subset \mathbb{R}^1$ sending `y` to
 `realSignToZMod2 (y.1 0)`. -/
 noncomputable def sphereToZMod2Fun (y : AntipodalSphere 1) : Multiplicative (ZMod 2) :=
-  realSignToZMod2 (y.1 0)
+  realSignToZMod2 (y.val 0)
 
 lemma sphereToZMod2Fun_def :
-    sphereToZMod2Fun = fun y : AntipodalSphere 1 ↦ realSignToZMod2 (y.1 0) :=
+    sphereToZMod2Fun = fun y : AntipodalSphere 1 ↦ realSignToZMod2 (y.val 0) :=
   rfl
 
 /-- Evaluating `sphereToZMod2Fun` at `y : AntipodalSphere 1` gives `realSignToZMod2 (y.1 0)`. -/
 @[simp, grind =]
 lemma sphereToZMod2Fun_apply (y : AntipodalSphere 1) :
-    sphereToZMod2Fun y = realSignToZMod2 (y.1 0) :=
+    sphereToZMod2Fun y = realSignToZMod2 (y.val 0) :=
   rfl
 
 /-- `sphereToZMod2Fun` is continuous on `AntipodalSphere 1`. -/
 lemma continuous_sphereToZMod2Fun : Continuous sphereToZMod2Fun := by
   rw [continuous_iff_continuousAt]
   intro y₀
-  have hproj : Continuous (fun y : AntipodalSphere 1 ↦ y.1 0) :=
+  have hproj : Continuous (fun y : AntipodalSphere 1 ↦ y.val 0) :=
     (EuclideanSpace.proj 0).continuous.comp continuous_val
-  exact ContinuousAt.comp (f := fun y : AntipodalSphere 1 ↦ y.1 0)
+  exact ContinuousAt.comp (f := fun y : AntipodalSphere 1 ↦ y.val 0)
     (continuousAt_realSignToZMod2 (head_sphere_one_ne_zero y₀)) hproj.continuousAt
 
 /-- `sphereToZMod2Fun` is `Multiplicative (ZMod 2)`-equivariant. -/

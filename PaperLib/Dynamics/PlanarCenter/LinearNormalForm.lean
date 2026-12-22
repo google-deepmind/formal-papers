@@ -40,6 +40,11 @@ skew-symmetric rotation generator `(u, v) ↦ (ω v, -ω u)` with `ω = √(det 
   with `X_lin (0, 0) = 0` and `fderiv ℝ X_lin (0, 0) q = (ω * q.2, -ω * q.1)` (`ω > 0`).
 - `Dynamics.not_isNonDegeneratePlanarCenter_trace_one`: sharpness witness showing
   `(x, y) ↦ (x + y, -x + y)` (`det = 2 > 0`, `tr = 2 ≠ 0`) is not a planar center.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,17 +293,17 @@ private lemma exists_uniform_lipschitz_along_curve {Z : ℝ × ℝ → ℝ × �
     ∃ r_tube > 0, ∃ K : ℝ≥0, ∀ t ∈ Icc 0 T_end,
       LipschitzOnWith K Z (ball (γ t) r_tube) := by
   have hloc : ∀ t : Icc 0 T_end,
-      ∃ (K : ℝ≥0) (r : ℝ), 0 < r ∧ LipschitzOnWith K Z (ball (γ t.1) r) := by
+      ∃ (K : ℝ≥0) (r : ℝ), 0 < r ∧ LipschitzOnWith K Z (ball (γ t.val) r) := by
     intro t
     obtain ⟨K, s, hs_nhds, hLip⟩ :=
-      (hZ_c1.contDiffAt (hΩ.mem_nhds (hγ_mem t.1))).exists_lipschitzOnWith
+      (hZ_c1.contDiffAt (hΩ.mem_nhds (hγ_mem t.val))).exists_lipschitzOnWith
     obtain ⟨r, hr, hball⟩ := Metric.nhds_basis_ball.mem_iff.mp hs_nhds
     exact ⟨K, r, hr, hLip.mono hball⟩
   choose K_loc r_loc hr_pos hLip_loc using hloc
   let U_cov : Icc 0 T_end → Set (Icc 0 T_end) :=
-    fun t ↦ {s : Icc 0 T_end | γ s.1 ∈ ball (γ t.1) (r_loc t / 2)}
+    fun t ↦ {s : Icc 0 T_end | γ s.val ∈ ball (γ t.val) (r_loc t / 2)}
   have hU_open : ∀ t : Icc 0 T_end, IsOpen (U_cov t) := fun t ↦
-    isOpen_ball.preimage (hγ_cont.comp continuous_subtype_val)
+    isOpen_ball.preimage (hγ_cont.comp continuous_subtypeVal)
   have hU_mem : ∀ t : Icc 0 T_end, t ∈ U_cov t := fun t ↦ mem_ball_self (half_pos (hr_pos t))
   obtain ⟨t_fin, ht_cov⟩ := isCompact_univ.elim_finite_subcover U_cov hU_open
     fun t _ ↦ mem_iUnion.mpr ⟨t, hU_mem t⟩
@@ -314,11 +319,11 @@ private lemma exists_uniform_lipschitz_along_curve {Z : ℝ × ℝ → ℝ × �
   have hmem_cov := ht_cov (mem_univ (⟨t, ht⟩ : Icc 0 T_end))
   simp only [mem_iUnion, exists_prop] at hmem_cov
   obtain ⟨tᵢ, htᵢ_fin, htᵢ_ball⟩ := hmem_cov
-  have hsub : ball (γ t) r_tube ⊆ ball (γ tᵢ.1) (r_loc tᵢ) := fun q hq ↦ by
+  have hsub : ball (γ t) r_tube ⊆ ball (γ tᵢ.val) (r_loc tᵢ) := fun q hq ↦ by
     have h1 := mem_ball.mp hq
-    have h2 : dist (γ t) (γ tᵢ.1) < r_loc tᵢ / 2 := htᵢ_ball
+    have h2 : dist (γ t) (γ tᵢ.val) < r_loc tᵢ / 2 := htᵢ_ball
     have h3 : r_tube ≤ r_loc tᵢ / 2 := Finset.inf'_le _ htᵢ_fin
-    rw [mem_ball]; linarith [dist_triangle q (γ t) (γ tᵢ.1)]
+    rw [mem_ball]; linarith [dist_triangle q (γ t) (γ tᵢ.val)]
   exact (hLip_loc tᵢ).mono hsub |>.weaken (Finset.le_sup htᵢ_fin)
 
 private lemma saddle_y_no_sign_flip {Z : ℝ × ℝ → ℝ × ℝ} {μ₁ μ₂ m ε σ t₀ : ℝ}
@@ -397,59 +402,61 @@ private lemma exit_sign_isOpen {Z : ℝ × ℝ → ℝ × ℝ} {Ω : Set (ℝ ×
       (∀ t ∈ Icc 0 (tExit v₀ hv₀), |(γ_fam v₀ hv₀ t).1| < ε) ∧
       |(γ_fam v₀ hv₀ (tExit v₀ hv₀)).2| = ε)
     (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) :
-    IsOpen {v : Icc (-ε) ε | (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = σ * ε} := by
+    IsOpen {v : Icc (-ε) ε | (γ_fam v.val v.property (tExit v.val v.property)).2 = σ * ε} := by
   rw [isOpen_iff_eventually]
   intro v hv
-  change (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = σ * ε at hv
-  set t₀ := tExit v.1 v.2
-  obtain ⟨ht₀_nn, hstay_le, hx_lt_Icc, _⟩ := htExit_props v.1 v.2
+  change (γ_fam v.val v.property (tExit v.val v.property)).2 = σ * ε at hv
+  set t₀ := tExit v.val v.property
+  obtain ⟨ht₀_nn, hstay_le, hx_lt_Icc, _⟩ := htExit_props v.val v.property
   have hσ_sq : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> ring
   have hσ_abs : |σ| = 1 := by rcases hσ with rfl | rfl <;> simp
-  have hy_deriv_pos : 0 < σ * (Z (γ_fam v.1 v.2 t₀)).2 := by
+  have hy_deriv_pos : 0 < σ * (Z (γ_fam v.val v.property t₀)).2 := by
     have hmax := hstay_le t₀ ⟨ht₀_nn, le_rfl⟩
-    obtain ⟨_, hr2⟩ := hrem_box (γ_fam v.1 v.2 t₀) ((le_max_left _ _).trans hmax)
+    obtain ⟨_, hr2⟩ := hrem_box (γ_fam v.val v.property t₀) ((le_max_left _ _).trans hmax)
       ((le_max_right _ _).trans hmax)
     rw [hv] at hr2
-    have hmax_val : max |(γ_fam v.1 v.2 t₀).1| |σ * ε| = ε := by
+    have hmax_val : max |(γ_fam v.val v.property t₀).1| |σ * ε| = ε := by
       rw [abs_mul, hσ_abs, one_mul, abs_of_pos hε]
       exact max_eq_right (hx_lt_Icc t₀ ⟨ht₀_nn, le_rfl⟩).le
     rw [hmax_val] at hr2
     have h2 := abs_le.mp hr2
     rcases hσ with rfl | rfl <;> simp only [one_mul, neg_one_mul] at h2 ⊢ <;> nlinarith
-  have hd_y : HasDerivAt (fun t ↦ σ * (γ_fam v.1 v.2 t).2)
-      (σ * (Z (γ_fam v.1 v.2 t₀)).2) t₀ :=
+  have hd_y : HasDerivAt (fun t ↦ σ * (γ_fam v.val v.property t).2)
+      (σ * (Z (γ_fam v.val v.property t₀)).2) t₀ :=
     ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t₀
-      ((hγ_curve v.1 v.2).2.2 t₀)).const_mul σ
+      ((hγ_curve v.val v.property).2.2 t₀)).const_mul σ
   have hslope_ev := (hasDerivAt_iff_tendsto_slope.mp hd_y).eventually
     (Ioi_mem_nhds (half_lt_self hy_deriv_pos))
   rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff_ball] at hslope_ev
   obtain ⟨δ_t, hδ_t, hgt_t_raw⟩ := hslope_ev
   have hgt_t : ∀ t ∈ ball t₀ δ_t \ {t₀},
-      σ * (Z (γ_fam v.1 v.2 t₀)).2 / 2 < slope (fun s ↦ σ * (γ_fam v.1 v.2 s).2) t₀ t :=
+      σ * (Z (γ_fam v.val v.property t₀)).2 / 2 <
+        slope (fun s ↦ σ * (γ_fam v.val v.property s).2) t₀ t :=
     fun t ht ↦ hgt_t_raw t ht.1 ht.2
   obtain ⟨t_mx, ht_mx, hmax_mx⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := t₀)).exists_isMaxOn
-    ⟨0, ⟨le_rfl, ht₀_nn⟩⟩ ((hγ_curve v.1 v.2).continuous.fst.abs.continuousOn)
-  set M_x : ℝ := |(γ_fam v.1 v.2 t_mx).1|
+    ⟨0, ⟨le_rfl, ht₀_nn⟩⟩ ((hγ_curve v.val v.property).continuous.fst.abs.continuousOn)
+  set M_x : ℝ := |(γ_fam v.val v.property t_mx).1|
   have hMx_lt : M_x < ε := hx_lt_Icc t_mx ht_mx
-  have hy_opp_Icc : ∀ t ∈ Icc 0 t₀, -ε < σ * (γ_fam v.1 v.2 t).2 :=
-    saddle_y_no_sign_flip hε hσ hm hm_le₂ hrem_box (hγ_curve v.1 v.2).continuous
-      (hγ_curve v.1 v.2).2.2 hstay_le (by rw [hv]; ring_nf; rw [hσ_sq, one_mul])
+  have hy_opp_Icc : ∀ t ∈ Icc 0 t₀, -ε < σ * (γ_fam v.val v.property t).2 :=
+    saddle_y_no_sign_flip hε hσ hm hm_le₂ hrem_box (hγ_curve v.val v.property).continuous
+      (hγ_curve v.val v.property).2.2 hstay_le (by rw [hv]; ring_nf; rw [hσ_sq, one_mul])
   obtain ⟨t_my, ht_my, hmin_my⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := t₀)).exists_isMinOn
     ⟨0, ⟨le_rfl, ht₀_nn⟩⟩
-    (((continuous_const (y := σ)).mul (hγ_curve v.1 v.2).continuous.snd).continuousOn)
-  set M_y : ℝ := -(σ * (γ_fam v.1 v.2 t_my).2)
+    (((continuous_const (y := σ)).mul (hγ_curve v.val v.property).continuous.snd).continuousOn)
+  set M_y : ℝ := -(σ * (γ_fam v.val v.property t_my).2)
   have hMy_lt : M_y < ε := by dsimp [M_y]; linarith [hy_opp_Icc t_my ht_my]
-  have hcont_x : ContinuousAt (fun t ↦ |(γ_fam v.1 v.2 t).1|) t₀ :=
-    (hγ_curve v.1 v.2).continuous.fst.abs.continuousAt
-  have hcont_y : ContinuousAt (fun t ↦ σ * (γ_fam v.1 v.2 t).2) t₀ :=
-    ((continuous_const (y := σ)).mul (hγ_curve v.1 v.2).continuous.snd).continuousAt
+  have hcont_x : ContinuousAt (fun t ↦ |(γ_fam v.val v.property t).1|) t₀ :=
+    (hγ_curve v.val v.property).continuous.fst.abs.continuousAt
+  have hcont_y : ContinuousAt (fun t ↦ σ * (γ_fam v.val v.property t).2) t₀ :=
+    ((continuous_const (y := σ)).mul (hγ_curve v.val v.property).continuous.snd).continuousAt
   obtain ⟨δ_x, hδ_x, hx_nhds⟩ := Metric.eventually_nhds_iff_ball.mp
-    (hcont_x.eventually (Iio_mem_nhds (show |(γ_fam v.1 v.2 t₀).1| < (M_x + ε) / 2 by
-      have hle : |(γ_fam v.1 v.2 t₀).1| ≤ M_x := hmax_mx ⟨ht₀_nn, le_rfl⟩
+    (hcont_x.eventually (Iio_mem_nhds (show |(γ_fam v.val v.property t₀).1| < (M_x + ε) / 2 by
+      have hle : |(γ_fam v.val v.property t₀).1| ≤ M_x := hmax_mx ⟨ht₀_nn, le_rfl⟩
       linarith [hMx_lt])))
   obtain ⟨δ_y, hδ_y, hy_nhds⟩ := Metric.eventually_nhds_iff_ball.mp
-    (hcont_y.eventually (Ioi_mem_nhds (show -(M_y + ε) / 2 < σ * (γ_fam v.1 v.2 t₀).2 by
-      have hvt₀ : σ * (γ_fam v.1 v.2 t₀).2 = ε := by rw [hv]; ring_nf; rw [hσ_sq, one_mul]
+    (hcont_y.eventually (Ioi_mem_nhds (show -(M_y + ε) / 2 < σ * (γ_fam v.val v.property t₀).2 by
+      have hvt₀ : σ * (γ_fam v.val v.property t₀).2 = ε := by
+        rw [hv]; ring_nf; rw [hσ_sq, one_mul]
       have hMy_ge : -ε ≤ M_y := by
         have h1 := abs_le.mp ((le_max_right _ _).trans (hstay_le t_my ht_my))
         dsimp [M_y]
@@ -469,27 +476,27 @@ private lemma exit_sign_isOpen {Z : ℝ × ℝ → ℝ × ℝ} {Ω : Set (ℝ ×
   have hslope := hgt_t t₁ ht₁_ball
   rw [slope_def_field] at hslope
   have hslope_mul := (lt_div_iff₀ (show 0 < t₁ - t₀ by dsimp [t₁]; linarith)).mp hslope
-  have hvt₀ : σ * (γ_fam v.1 v.2 t₀).2 = ε := by rw [hv]; ring_nf; rw [hσ_sq, one_mul]
-  set η₁ : ℝ := (σ * (Z (γ_fam v.1 v.2 t₀)).2 / 2) * δ_s
+  have hvt₀ : σ * (γ_fam v.val v.property t₀).2 = ε := by rw [hv]; ring_nf; rw [hσ_sq, one_mul]
+  set η₁ : ℝ := (σ * (Z (γ_fam v.val v.property t₀)).2 / 2) * δ_s
   have hη₁ : 0 < η₁ := by positivity
-  have hy_t₁_gt : ε + η₁ < σ * (γ_fam v.1 v.2 t₁).2 := by
+  have hy_t₁_gt : ε + η₁ < σ * (γ_fam v.val v.property t₁).2 := by
     have hsub : t₁ - t₀ = δ_s := by ring
     rw [hsub] at hslope_mul
     dsimp [η₁]; linarith
-  have hx_Icc_t₁ : ∀ t ∈ Icc 0 t₁, |(γ_fam v.1 v.2 t).1| ≤ (M_x + ε) / 2 := by
+  have hx_Icc_t₁ : ∀ t ∈ Icc 0 t₁, |(γ_fam v.val v.property t).1| ≤ (M_x + ε) / 2 := by
     intro t ht
     rcases le_or_gt t t₀ with hle | hgt
     · exact (hmax_mx ⟨ht.1, hle⟩).trans (by linarith)
     · exact (hx_nhds t (mem_ball.mpr (by
         rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hgt)]; linarith [ht.2]))).le
-  have hy_Icc_t₁ : ∀ t ∈ Icc 0 t₁, -(M_y + ε) / 2 ≤ σ * (γ_fam v.1 v.2 t).2 := by
+  have hy_Icc_t₁ : ∀ t ∈ Icc 0 t₁, -(M_y + ε) / 2 ≤ σ * (γ_fam v.val v.property t).2 := by
     intro t ht
     rcases le_or_gt t t₀ with hle | hgt
     · have := hmin_my ⟨ht.1, hle⟩; dsimp [M_y] at *; linarith
     · exact (hy_nhds t (mem_ball.mpr (by
         rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hgt)]; linarith [ht.2]))).le
   obtain ⟨r_tube, hr_tube, K_lip, hLip_tube⟩ := exists_uniform_lipschitz_along_curve
-    hΩ hZ_c1 (hγ_curve v.1 v.2).continuous (hγ_curve v.1 v.2).2.1 ht₁_pos.le
+    hΩ hZ_c1 (hγ_curve v.val v.property).continuous (hγ_curve v.val v.property).2.1 ht₁_pos.le
   set η : ℝ := min (r_tube / 2) (min ((ε - M_x) / 4) (min ((ε - M_y) / 4) (η₁ / 2)))
   have hη : 0 < η := lt_min (half_pos hr_tube)
     (lt_min (by linarith) (lt_min (by linarith) (half_pos hη₁)))
@@ -497,19 +504,22 @@ private lemma exit_sign_isOpen {Z : ℝ × ℝ → ℝ × ℝ} {Ω : Set (ℝ ×
   have hr_v : 0 < r_v := by positivity
   rw [Metric.eventually_nhds_iff_ball]
   refine ⟨r_v, hr_v, fun w hw_ball ↦ ?_⟩
-  change (γ_fam w.1 w.2 (tExit w.1 w.2)).2 = σ * ε
-  have hw_dist : dist (γ_fam w.1 w.2 0) (γ_fam v.1 v.2 0) ≤ r_v := by
-    rw [dist_eq_norm, (hγ_curve w.1 w.2).1, (hγ_curve v.1 v.2).1, Prod.mk_sub_mk, sub_self,
-      Prod.norm_def, Real.norm_eq_abs, abs_zero, Real.norm_eq_abs,
+  change (γ_fam w.val w.property (tExit w.val w.property)).2 = σ * ε
+  have hw_dist : dist (γ_fam w.val w.property 0) (γ_fam v.val v.property 0) ≤ r_v := by
+    rw [dist_eq_norm, (hγ_curve w.val w.property).1, (hγ_curve v.val v.property).1,
+      Prod.mk_sub_mk, sub_self, Prod.norm_def, Real.norm_eq_abs, abs_zero, Real.norm_eq_abs,
       max_eq_right (abs_nonneg _)]
     exact
-      (by simpa [Subtype.dist_eq, Real.dist_eq] using mem_ball.mp hw_ball : |w.1 - v.1| < r_v).le
-  have hgronwall_tube : ∀ t ∈ Icc 0 t₁, dist (γ_fam w.1 w.2 t) (γ_fam v.1 v.2 t) < r_tube := by
+      (by simpa [Subtype.dist_eq, Real.dist_eq] using mem_ball.mp hw_ball :
+        |w.val - v.val| < r_v).le
+  have hgronwall_tube :
+      ∀ t ∈ Icc 0 t₁, dist (γ_fam w.val w.property t) (γ_fam v.val v.property t) < r_tube := by
     intro t ht
     by_contra hge; push Not at hge
-    let S_g := {s ∈ Icc 0 t | r_tube ≤ dist (γ_fam w.1 w.2 s) (γ_fam v.1 v.2 s)}
-    have hdiff_cont : Continuous (fun s ↦ dist (γ_fam w.1 w.2 s) (γ_fam v.1 v.2 s)) :=
-      (hγ_curve w.1 w.2).continuous.dist (hγ_curve v.1 v.2).continuous
+    let S_g := {s ∈ Icc 0 t | r_tube ≤ dist (γ_fam w.val w.property s) (γ_fam v.val v.property s)}
+    have hdiff_cont :
+        Continuous (fun s ↦ dist (γ_fam w.val w.property s) (γ_fam v.val v.property s)) :=
+      (hγ_curve w.val w.property).continuous.dist (hγ_curve v.val v.property).continuous
     have hSg_closed : IsClosed S_g :=
       isClosed_Icc.inter (isClosed_le continuous_const hdiff_cont)
     have hSg_ne : S_g.Nonempty := ⟨t, ⟨ht.1, le_rfl⟩, hge⟩
@@ -517,15 +527,15 @@ private lemma exit_sign_isOpen {Z : ℝ × ℝ → ℝ × ℝ} {Ω : Set (ℝ ×
     have hs_g_in : sInf S_g ∈ S_g := hSg_closed.csInf_mem hSg_ne hSg_bdd
     set s_g := sInf S_g
     have hgr := dist_le_of_trajectories_ODE_of_mem
-      (v := fun _ ↦ Z) (s := fun s ↦ ball (γ_fam v.1 v.2 s) r_tube)
+      (v := fun _ ↦ Z) (s := fun s ↦ ball (γ_fam v.val v.property s) r_tube)
       (fun s hs ↦ hLip_tube s ⟨hs.1, hs.2.le.trans (hs_g_in.1.2.trans ht.2)⟩)
-      (hγ_curve w.1 w.2).continuous.continuousOn
-      (fun s _ ↦ ((hγ_curve w.1 w.2).2.2 s).hasDerivWithinAt)
+      (hγ_curve w.val w.property).continuous.continuousOn
+      (fun s _ ↦ ((hγ_curve w.val w.property).2.2 s).hasDerivWithinAt)
       (fun s hs ↦ mem_ball.mpr (by
         by_contra hlt; push Not at hlt
         exact (not_lt.mpr (csInf_le hSg_bdd ⟨⟨hs.1, hs.2.le.trans hs_g_in.1.2⟩, hlt⟩)) hs.2))
-      (hγ_curve v.1 v.2).continuous.continuousOn
-      (fun s _ ↦ ((hγ_curve v.1 v.2).2.2 s).hasDerivWithinAt)
+      (hγ_curve v.val v.property).continuous.continuousOn
+      (fun s _ ↦ ((hγ_curve v.val v.property).2.2 s).hasDerivWithinAt)
       (fun s _ ↦ mem_ball_self hr_tube) hw_dist s_g ⟨hs_g_in.1.1, le_rfl⟩
     rw [sub_zero] at hgr
     have hbound_η : r_v * Real.exp ((K_lip : ℝ) * s_g) ≤ η := by
@@ -538,19 +548,20 @@ private lemma exit_sign_isOpen {Z : ℝ × ℝ → ℝ × ℝ} {Ω : Set (ℝ ×
           = η * (Real.exp (-((K_lip : ℝ) * t₁)) * Real.exp ((K_lip : ℝ) * s_g)) := by ring
         _ ≤ η * 1 := mul_le_mul_of_nonneg_left hexp hη.le
         _ = η := mul_one η
-    have : dist (γ_fam w.1 w.2 s_g) (γ_fam v.1 v.2 s_g) < r_tube :=
+    have : dist (γ_fam w.val w.property s_g) (γ_fam v.val v.property s_g) < r_tube :=
       (hgr.trans hbound_η).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hr_tube))
     linarith [hs_g_in.2]
-  have hgronwall : ∀ t ∈ Icc 0 t₁, dist (γ_fam w.1 w.2 t) (γ_fam v.1 v.2 t) ≤ η := by
+  have hgronwall :
+      ∀ t ∈ Icc 0 t₁, dist (γ_fam w.val w.property t) (γ_fam v.val v.property t) ≤ η := by
     intro t ht
     have hgr := dist_le_of_trajectories_ODE_of_mem
-      (v := fun _ ↦ Z) (s := fun s ↦ ball (γ_fam v.1 v.2 s) r_tube)
+      (v := fun _ ↦ Z) (s := fun s ↦ ball (γ_fam v.val v.property s) r_tube)
       (fun s hs ↦ hLip_tube s ⟨hs.1, hs.2.le.trans ht.2⟩)
-      (hγ_curve w.1 w.2).continuous.continuousOn
-      (fun s _ ↦ ((hγ_curve w.1 w.2).2.2 s).hasDerivWithinAt)
+      (hγ_curve w.val w.property).continuous.continuousOn
+      (fun s _ ↦ ((hγ_curve w.val w.property).2.2 s).hasDerivWithinAt)
       (fun s hs ↦ mem_ball.mpr (hgronwall_tube s ⟨hs.1, hs.2.le.trans ht.2⟩))
-      (hγ_curve v.1 v.2).continuous.continuousOn
-      (fun s _ ↦ ((hγ_curve v.1 v.2).2.2 s).hasDerivWithinAt)
+      (hγ_curve v.val v.property).continuous.continuousOn
+      (fun s _ ↦ ((hγ_curve v.val v.property).2.2 s).hasDerivWithinAt)
       (fun s _ ↦ mem_ball_self hr_tube) hw_dist t ⟨ht.1, le_rfl⟩
     rw [sub_zero] at hgr
     have hexp : Real.exp (-((K_lip : ℝ) * t₁)) * Real.exp ((K_lip : ℝ) * t) ≤ 1 := by
@@ -566,32 +577,35 @@ private lemma exit_sign_isOpen {Z : ℝ × ℝ → ℝ × ℝ} {Ω : Set (ℝ ×
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
   have hη_le_η₁ : η ≤ η₁ / 2 :=
     (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
-  have htExit_w_lt : tExit w.1 w.2 < t₁ := by
-    have hy_w_t₁ : ε < σ * (γ_fam w.1 w.2 t₁).2 := by
-      have hdist_y : |(γ_fam w.1 w.2 t₁).2 - (γ_fam v.1 v.2 t₁).2| ≤ η := by
+  have htExit_w_lt : tExit w.val w.property < t₁ := by
+    have hy_w_t₁ : ε < σ * (γ_fam w.val w.property t₁).2 := by
+      have hdist_y : |(γ_fam w.val w.property t₁).2 - (γ_fam v.val v.property t₁).2| ≤ η := by
         have h := hgronwall t₁ ⟨ht₁_pos.le, le_rfl⟩
         rw [dist_eq_norm, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at h
         exact (le_max_right _ _).trans h
       obtain ⟨h1, h2⟩ := abs_sub_le_iff.mp hdist_y
       rcases hσ with rfl | rfl <;> simp only [one_mul, neg_one_mul] at hy_t₁_gt ⊢ <;> linarith
-    have hmax_w_t₁ : ε < max |(γ_fam w.1 w.2 t₁).1| |(γ_fam w.1 w.2 t₁).2| :=
+    have hmax_w_t₁ : ε < max |(γ_fam w.val w.property t₁).1| |(γ_fam w.val w.property t₁).2| :=
       lt_of_lt_of_le hy_w_t₁ <| by
         rcases hσ with rfl | rfl <;> simp only [one_mul, neg_one_mul]
         · exact (le_abs_self _).trans (le_max_right _ _)
         · exact (neg_le_abs _).trans (le_max_right _ _)
     by_contra hle; push Not at hle
-    have hstay_w := (htExit_props w.1 w.2).2.1 t₁ ⟨ht₁_pos.le, hle⟩
+    have hstay_w := (htExit_props w.val w.property).2.1 t₁ ⟨ht₁_pos.le, hle⟩
     linarith
-  have hw_y_gt_neg : -ε < σ * (γ_fam w.1 w.2 (tExit w.1 w.2)).2 := by
-    have hw_mem : tExit w.1 w.2 ∈ Icc 0 t₁ := ⟨(htExit_props w.1 w.2).1, htExit_w_lt.le⟩
-    have hdist_y : |(γ_fam w.1 w.2 (tExit w.1 w.2)).2 - (γ_fam v.1 v.2 (tExit w.1 w.2)).2| ≤ η := by
-      have h := hgronwall (tExit w.1 w.2) hw_mem
+  have hw_y_gt_neg : -ε < σ * (γ_fam w.val w.property (tExit w.val w.property)).2 := by
+    have hw_mem : tExit w.val w.property ∈ Icc 0 t₁ :=
+      ⟨(htExit_props w.val w.property).1, htExit_w_lt.le⟩
+    have hdist_y :
+        |(γ_fam w.val w.property (tExit w.val w.property)).2 -
+          (γ_fam v.val v.property (tExit w.val w.property)).2| ≤ η := by
+      have h := hgronwall (tExit w.val w.property) hw_mem
       rw [dist_eq_norm, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at h
       exact (le_max_right _ _).trans h
     obtain ⟨h1, h2⟩ := abs_sub_le_iff.mp hdist_y
-    have hy_v := hy_Icc_t₁ (tExit w.1 w.2) hw_mem
+    have hy_v := hy_Icc_t₁ (tExit w.val w.property) hw_mem
     rcases hσ with rfl | rfl <;> simp only [one_mul, neg_one_mul] at hy_v ⊢ <;> linarith
-  rcases eq_or_eq_neg_of_abs_eq (htExit_props w.1 w.2).2.2.2 with hpos_eq | hneg_eq
+  rcases eq_or_eq_neg_of_abs_eq (htExit_props w.val w.property).2.2.2 with hpos_eq | hneg_eq
   · rcases hσ with rfl | rfl
     · simpa using hpos_eq
     · exfalso; rw [hpos_eq] at hw_y_gt_neg; linarith
@@ -879,14 +893,14 @@ private lemma not_isPlanarCenter_diagonal_saddle {Z : ℝ × ℝ → ℝ × ℝ}
       · linarith
       · linarith
     exact ⟨ht₀_nn, hstay_le, hx_lt_Icc, hy_eq⟩
-  let E_pos : Set (Icc (-ε) ε) := {v | (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = ε}
-  let E_neg : Set (Icc (-ε) ε) := {v | (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = -ε}
+  let E_pos : Set (Icc (-ε) ε) := {v | (γ_fam v.val v.property (tExit v.val v.property)).2 = ε}
+  let E_neg : Set (Icc (-ε) ε) := {v | (γ_fam v.val v.property (tExit v.val v.property)).2 = -ε}
   have hE_union : E_pos ∪ E_neg = univ := by
     ext v; simp only [mem_union, mem_univ, iff_true, E_pos, E_neg, mem_ofPred_eq]
-    exact eq_or_eq_neg_of_abs_eq (htExit_props v.1 v.2).2.2.2
+    exact eq_or_eq_neg_of_abs_eq (htExit_props v.val v.property).2.2.2
   have hE_disj : Disjoint E_pos E_neg := Set.disjoint_left.mpr fun v hp hn ↦ by
-    change (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = ε at hp
-    change (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = -ε at hn
+    change (γ_fam v.val v.property (tExit v.val v.property)).2 = ε at hp
+    change (γ_fam v.val v.property (tExit v.val v.property)).2 = -ε at hn
     linarith
   have hE_pos_ne : E_pos.Nonempty := by
     refine ⟨⟨ε, ⟨by linarith [hε], le_rfl⟩⟩, ?_⟩
@@ -979,7 +993,7 @@ private lemma not_isPlanarCenter_diagonal_saddle {Z : ℝ × ℝ → ℝ × ℝ}
     change (γ_fam (-ε) hv_mem (tExit (-ε) hv_mem)).2 = -ε
     rw [ht0, hy0]
   have hopen_sign : ∀ (σ : ℝ), σ = 1 ∨ σ = -1 →
-      IsOpen {v : Icc (-ε) ε | (γ_fam v.1 v.2 (tExit v.1 v.2)).2 = σ * ε} :=
+      IsOpen {v : Icc (-ε) ε | (γ_fam v.val v.property (tExit v.val v.property)).2 = σ * ε} :=
     exit_sign_isOpen hΩ hZ_c1 hε hm hm_le₂ hrem_box hγ_curve htExit_props
   have hopen_pos : IsOpen E_pos := by simpa [E_pos] using hopen_sign 1 (Or.inl rfl)
   have hopen_neg : IsOpen E_neg := by simpa [E_neg] using hopen_sign (-1) (Or.inr rfl)
@@ -989,13 +1003,17 @@ private lemma not_isPlanarCenter_diagonal_saddle {Z : ℝ × ℝ → ℝ × ℝ}
   obtain ⟨v_neg, hv_neg_mem⟩ := hE_neg_ne
   rcases isPreconnected_univ.subset_or_subset hopen_pos hopen_neg hE_disj (by rw [hE_union]) with
     hsub_pos | hsub_neg
-  · have hv_in_pos : (γ_fam v_neg.1 v_neg.2 (tExit v_neg.1 v_neg.2)).2 = ε :=
+  · have hv_in_pos :
+        (γ_fam v_neg.val v_neg.property (tExit v_neg.val v_neg.property)).2 = ε :=
       hsub_pos (mem_univ _)
-    have hv_in_neg : (γ_fam v_neg.1 v_neg.2 (tExit v_neg.1 v_neg.2)).2 = -ε := hv_neg_mem
+    have hv_in_neg :
+        (γ_fam v_neg.val v_neg.property (tExit v_neg.val v_neg.property)).2 = -ε := hv_neg_mem
     linarith
-  · have hv_in_neg : (γ_fam v_pos.1 v_pos.2 (tExit v_pos.1 v_pos.2)).2 = -ε :=
+  · have hv_in_neg :
+        (γ_fam v_pos.val v_pos.property (tExit v_pos.val v_pos.property)).2 = -ε :=
       hsub_neg (mem_univ _)
-    have hv_in_pos : (γ_fam v_pos.1 v_pos.2 (tExit v_pos.1 v_pos.2)).2 = ε := hv_pos_mem
+    have hv_in_pos :
+        (γ_fam v_pos.val v_pos.property (tExit v_pos.val v_pos.property)).2 = ε := hv_pos_mem
     linarith
 
 end SaddleObstruction

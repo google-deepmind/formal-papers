@@ -40,6 +40,12 @@ polynomial hypergroup realization.
   `PolynomialHypergroup.convEval_chebyshevT`, `PolynomialHypergroup.chebyshevT_isSynthesizable`:
   concrete realization by Chebyshev polynomials of the first kind `Polynomial.Chebyshev.T ℝ` with
   `x₀ = 1` and positive/negative witnesses.
+
+## References
+
+* Żywilla Fechner, Eszter Gselmann, László Székelyhidi, *Moment functions and exponential
+  monomials on commutative hypergroups*, arXiv:2104.14295 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -111,8 +117,8 @@ private lemma realBasis_repr_linearization (H : PolynomialHypergroup P) (m n j :
       ∑ k ∈ Finset.Icc (Nat.dist m n) (m + n), H.linCoeff m n k • H.realBasis k := by
     rw [H.linearization m n]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [Polynomial.smul_eq_C_mul, H.realBasis_apply]
-  rw [hlin, map_sum, Finset.sum_apply']
-  simp [map_smul, smul_eq_mul, Finsupp.single_apply, Finset.sum_ite_eq']
+  rw [hlin, map_sum, sum_apply]
+  simp [map_smul, smul_eq_mul, Finsupp.single_apply]
 
 /-- Outside `Finset.Icc (Nat.dist m n) (m + n)`, `H.linCoeff m n k` vanishes. -/
 theorem linCoeff_eq_zero_of_not_mem {m n k : ℕ}
@@ -153,9 +159,9 @@ theorem linCoeff_assoc (m n p u : ℕ) :
       ∑ s ∈ Finset.Icc (Nat.dist n p) (n + p), H.linCoeff n p s * H.linCoeff m s u := by
   have hstep : ∀ (a b c d : ℕ), H.realBasis.repr ((P a * P b) * P c) d =
       ∑ t ∈ Finset.Icc (Nat.dist a b) (a + b), H.linCoeff a b t * H.linCoeff t c d := by
-    intro a b c d; rw [H.linearization a b, Finset.sum_mul, map_sum, Finset.sum_apply']
+    intro a b c d; rw [H.linearization a b, Finset.sum_mul, map_sum, sum_apply]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [mul_assoc, ← Polynomial.smul_eq_C_mul, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+    rw [mul_assoc, ← Polynomial.smul_eq_C_mul, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, H.realBasis_repr_linearization t c d]
     split_ifs with hd <;> [rfl; rw [H.linCoeff_eq_zero_of_not_mem hd, mul_zero]]
   have hR : H.realBasis.repr (P m * (P n * P p)) u =
@@ -542,7 +548,7 @@ theorem finrank_mSineSubmodule_le_one (H : PolynomialHypergroup P)
         have hsum : ∑ k ∈ Finset.Icc (Nat.dist 0 j) (0 + j), (H.linCoeff 0 j k : ℂ) * s k =
             s j := by simp [Nat.dist_zero_left, H.linCoeff_zero_left]
         rw [hsum, hm0] at hj
-        simpa [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc] using
+        simpa [smul_apply, smul_eq_mul, mul_assoc] using
           (show s j = 2 * s 0 * m j by linear_combination 2 * hj)
       rw [hs_eq]; exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
     refine (Submodule.finrank_mono hle).trans ?_
@@ -550,18 +556,19 @@ theorem finrank_mSineSubmodule_le_one (H : PolynomialHypergroup P)
     · rw [Submodule.finrank_eq_zero.mpr (by simp)]; exact Nat.zero_le _
     · exact (finrank_span_singleton hm_ne).le
   · let ev1 : Hypergroup.mSineSubmodule V m →ₗ[ℂ] ℂ :=
-      { toFun := fun s ↦ s.1 1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun s ↦ s.val 1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hinj : Function.Injective ev1 := by
       rw [injective_iff_map_eq_zero]
       intro s hs1
-      have hs_sine : Hypergroup.IsMSine m s.1 := (Hypergroup.mem_mSineSubmodule_iff.mp s.2).2
-      have hs0 : s.1 0 = 0 := by
-        have h00 := hs_sine 0 0; rw [H.convEval_eq s.1 0 0] at h00
+      have hs_sine : Hypergroup.IsMSine m s.val :=
+          (Hypergroup.mem_mSineSubmodule_iff.mp s.property).2
+      have hs0 : s.val 0 = 0 := by
+        have h00 := hs_sine 0 0; rw [H.convEval_eq s.val 0 0] at h00
         simp only [Nat.dist_self, add_zero, Finset.Icc_self, Finset.sum_singleton,
           H.linCoeff_zero_left 0 0, ↓reduceIte, Complex.ofReal_one, one_mul] at h00
-        exact (mul_eq_zero.mp (show (1 - 2 * m 0) * s.1 0 = 0 by linear_combination h00)
+        exact (mul_eq_zero.mp (show (1 - 2 * m 0) * s.val 0 = 0 by linear_combination h00)
           ).resolve_left fun hz ↦ hm0 (by linear_combination -hz / 2)
-      suffices hzero : ∀ n : ℕ, s.1 n = 0 from Subtype.ext (DFunLike.ext _ _ hzero)
+      suffices hzero : ∀ n : ℕ, s.val n = 0 from Subtype.ext (DFunLike.ext _ _ hzero)
       intro n
       induction n using Nat.strong_induction_on with | ind n ih =>
       match n with
@@ -569,7 +576,7 @@ theorem finrank_mSineSubmodule_le_one (H : PolynomialHypergroup P)
       | 1 => exact hs1
       | k + 2 =>
         have h1r := hs_sine 1 (k + 1)
-        rw [H.convEval_eq s.1 1 (k + 1), ih 1 (by omega), ih (k + 1) (by omega), zero_mul,
+        rw [H.convEval_eq s.val 1 (k + 1), ih 1 (by omega), ih (k + 1) (by omega), zero_mul,
           mul_zero, add_zero] at h1r
         exact H.eq_succ_of_Icc_one_eq (by simpa using h1r) (fun j hj ↦ ih j hj)
     exact (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq (Module.finrank_self ℂ)
@@ -674,8 +681,8 @@ theorem isSynthesizable_top (H : PolynomialHypergroup P) :
   have hagree : ∀ (g : C(ℕ, ℂ)) (N : ℕ), ∃ f ∈ (Submodule.span ℂ (Set.range mom) :
       Set C(ℕ, ℂ)), ∀ n ≤ N, f n = g n := fun g N ↦ by
     let res : C(ℕ, ℂ) →ₗ[ℂ] (Fin (N + 1) → ℂ) :=
-      { toFun := fun f i ↦ f i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-    let v : Fin (N + 1) → (Fin (N + 1) → ℂ) := fun k ↦ res (mom k.1)
+      { toFun := fun f i ↦ f i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    let v : Fin (N + 1) → (Fin (N + 1) → ℂ) := fun k ↦ res (mom k.val)
     have hv_indep : LinearIndependent ℂ v := Fintype.linearIndependent_iff.mpr fun c hc k ↦ by
       have hc_coord : ∀ n : ℕ, ∀ hn : n < N + 1, c ⟨n, hn⟩ = 0 := fun n ↦ by
         induction n using Nat.strong_induction_on with | ind n ih =>
@@ -683,23 +690,23 @@ theorem isSynthesizable_top (H : PolynomialHypergroup P) :
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hzero
         rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨n, hn⟩ : Fin (N + 1))),
           Finset.sum_eq_zero (fun j hj ↦ by
-            rcases lt_trichotomy j.1 n with hlt | heq | hgt
-            · rw [ih j.1 hlt j.2, zero_mul]
+            rcases lt_trichotomy j.val n with hlt | heq | hgt
+            · rw [ih j.val hlt j.isLt, zero_mul]
             · exact absurd (Fin.ext heq) (Finset.mem_erase.mp hj).1
-            · have hdeg : ((P n).map (algebraMap ℝ ℂ)).natDegree < j.1 :=
+            · have hdeg : ((P n).map (algebraMap ℝ ℂ)).natDegree < j.val :=
                 (H.complexPoly_natDegree n).symm ▸ hgt
-              change c j * (Polynomial.derivative^[j.1] ((P n).map (algebraMap ℝ ℂ))).eval 0 = 0
+              change c j * (Polynomial.derivative^[j.val] ((P n).map (algebraMap ℝ ℂ))).eval 0 = 0
               rw [Polynomial.iterate_derivative_eq_zero hdeg, Polynomial.eval_zero, mul_zero]),
           add_zero] at hzero
         exact (mul_eq_zero.mp hzero).resolve_right (H.eval_zero_iterate_deriv_self n)
-      exact hc_coord k.1 k.2
+      exact hc_coord k.val k.isLt
     have hres_mem : res g ∈ Submodule.span ℂ (Set.range v) := (Submodule.eq_top_of_finrank_eq
       (by rw [finrank_span_eq_card hv_indep, Fintype.card_fin, Module.finrank_fin_fun])
       ).symm ▸ Submodule.mem_top
-    rw [show Set.range v = res '' Set.range (fun k : Fin (N + 1) ↦ mom k.1) by ext; simp [v],
+    rw [show Set.range v = res '' Set.range (fun k : Fin (N + 1) ↦ mom k.val) by ext; simp [v],
       ← Submodule.map_span] at hres_mem
     obtain ⟨f, hf_mem, hfeq⟩ := Submodule.mem_map.mp hres_mem
-    refine ⟨f, Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.1, rfl⟩) hf_mem,
+    refine ⟨f, Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.val, rfl⟩) hf_mem,
       fun n hn ↦ congrFun hfeq ⟨n, Nat.lt_succ_of_le hn⟩⟩
   intro g _; exact closure_mono (SetLike.coe_subset_coe.mpr hspan_le)
     ((dense_of_forall_agree_le hagree).symm ▸ Set.mem_univ g)
@@ -810,7 +817,7 @@ private lemma variety_eq_top_of_annihilatorIdeal_eq_bot (H : PolynomialHypergrou
   let _ : CommHypergroup ℕ := H.toCommHypergroup
   have hagree : ∀ (g : C(ℕ, ℂ)) (N : ℕ), ∃ f ∈ (V : Set C(ℕ, ℂ)), ∀ n ≤ N, f n = g n := fun g N ↦ by
     let res : C(ℕ, ℂ) →ₗ[ℂ] (Fin (N + 1) → ℂ) :=
-      { toFun := fun f i ↦ f i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun f i ↦ f i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     let W : Submodule ℂ (Fin (N + 1) → ℂ) := V.toSubmodule.map res
     have hW_top : W = ⊤ := by
       by_contra hne
@@ -822,21 +829,21 @@ private lemma variety_eq_top_of_annihilatorIdeal_eq_bot (H : PolynomialHypergrou
       have hpi : ∀ u : Fin (N + 1) → ℂ, u = ∑ i : Fin (N + 1), u i • Pi.single i (1 : ℂ) :=
         fun u ↦ by ext j; simp [Finset.sum_apply, Pi.single_apply]
       let c : Fin (N + 1) → ℂ := fun i ↦ φ (Pi.single i 1)
-      let p : ℂ[X] := ∑ i : Fin (N + 1), c i • H.complexBasis i.1
+      let p : ℂ[X] := ∑ i : Fin (N + 1), c i • H.complexBasis i.val
       have hp_mem : p ∈ H.annihilatorIdeal V := fun f hf ↦ by
-        rw [show H.evalPairing p f = ∑ i : Fin (N + 1), c i * f i.1 from
-          H.evalPairing_finset_sum_smul Finset.univ c (fun i ↦ i.1) f]
+        rw [show H.evalPairing p f = ∑ i : Fin (N + 1), c i * f i.val from
+          H.evalPairing_finset_sum_smul Finset.univ c (fun i ↦ i.val) f]
         have hφ_res := (Submodule.mem_dualAnnihilator φ).mp hφ_ann _ ⟨f, hf, rfl⟩
         rw [hpi (res f), map_sum] at hφ_res
         simpa [res, c, smul_eq_mul, mul_comm] using hφ_res
       have hp0 : p = 0 := by rwa [hI_bot, Ideal.mem_bot] at hp_mem
       have hc0 : ∀ i : Fin (N + 1), c i = 0 := fun i ↦ by
-        have hi := congrArg (fun q ↦ H.complexBasis.repr q i.1) hp0
-        simp only [p, map_sum, map_smul, Module.Basis.repr_self, map_zero, Finset.sum_apply',
-          Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply, Finsupp.coe_zero,
+        have hi := congrArg (fun q ↦ H.complexBasis.repr q i.val) hp0
+        simp only [p, map_sum, map_smul, Module.Basis.repr_self, map_zero, sum_apply,
+          FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply, FunLike.coe_zero,
           Pi.zero_apply] at hi
-        rw [Finset.sum_eq_single i (fun j _ hji ↦ by simp [show (j : ℕ) ≠ i.1 from
-          fun h ↦ hji (Fin.ext h)]) (fun hi_not ↦ absurd (Finset.mem_univ i) hi_not)] at hi
+        rw [Finset.sum_eq_single i (fun j _ hji ↦ by simp [show i.val ≠ (j : ℕ) from
+          fun h ↦ hji (Fin.ext h.symm)]) (fun hi_not ↦ absurd (Finset.mem_univ i) hi_not)] at hi
         simpa using hi
       apply hφv; rw [hpi v, map_sum]
       exact Finset.sum_eq_zero fun i _ ↦ by
@@ -855,9 +862,9 @@ private lemma finiteDimensional_of_generator_ne_zero (H : PolynomialHypergroup P
   let _ : CommHypergroup ℕ := H.toCommHypergroup
   let d := Q.natDegree
   let resV : V.toSubmodule →ₗ[ℂ] (Fin d → ℂ) :=
-    { toFun := fun f i ↦ f.1 i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun f i ↦ f.val i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   refine FiniteDimensional.of_injective resV ((injective_iff_map_eq_zero _).mpr fun f hf ↦ ?_)
-  suffices hfn : ∀ n : ℕ, f.1 n = 0 from Subtype.ext (DFunLike.ext _ _ hfn)
+  suffices hfn : ∀ n : ℕ, f.val n = 0 from Subtype.ext (DFunLike.ext _ _ hfn)
   intro n; induction n using Nat.strong_induction_on with | ind n ih =>
   by_cases hnd : n < d
   · exact congrFun hf ⟨n, hnd⟩
@@ -866,10 +873,10 @@ private lemma finiteDimensional_of_generator_ne_zero (H : PolynomialHypergroup P
     have hR_deg : R.natDegree = n := by
       rw [Polynomial.natDegree_mul (pow_ne_zero k Polynomial.X_ne_zero) hQne,
         Polynomial.natDegree_X_pow]; change k + d = n; omega
-    have hpair : H.evalPairing R f.1 = 0 :=
-      (H.annihilatorIdeal V).mul_mem_left (Polynomial.X ^ k) hQ_mem f.1 f.2
-    have hpair_sum : H.evalPairing R f.1 =
-        ∑ m ∈ Finset.range (n + 1), H.complexBasis.repr R m * f.1 m := by
+    have hpair : H.evalPairing R f.val = 0 :=
+      (H.annihilatorIdeal V).mul_mem_left (Polynomial.X ^ k) hQ_mem f.val f.property
+    have hpair_sum : H.evalPairing R f.val =
+        ∑ m ∈ Finset.range (n + 1), H.complexBasis.repr R m * f.val m := by
       rw [evalPairing, Finsupp.sum]
       refine Finset.sum_subset (fun m hm ↦ Finset.mem_range.mpr ?_)
         (fun m _ hm_not ↦ by rw [Finsupp.notMem_support_iff.mp hm_not, zero_mul])

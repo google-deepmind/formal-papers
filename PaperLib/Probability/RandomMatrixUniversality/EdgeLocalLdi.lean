@@ -627,21 +627,21 @@ theorem prob_inter_le_of_fiber {ι : Type*} [Fintype ι] [DecidableEq ι] {ν : 
     {δ : ℝ} (hδ : 0 ≤ δ)
     (hfiber : ∀ g₂ : {p // p ∉ S} → ℝ,
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ∈ S)).symm (0, g₂) ∈ Φ) →
-      (Measure.pi (fun p : {p // p ∈ S} ↦ ν p.1)).real
+      (Measure.pi (fun p : {p // p ∈ S} ↦ ν p.val)).real
         {g₁ | (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ∈ S)).symm (g₁, g₂) ∈ Bad} ≤
         δ) :
     (Measure.pi ν).real (Φ ∩ Bad) ≤ δ := by
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ∈ S)
   have hmp := measurePreserving_piEquivPiSubtypeProd ν (· ∈ S)
-  set P₁ := Measure.pi (fun p : {p // p ∈ S} ↦ ν p.1)
-  set P₂ := Measure.pi (fun p : {p // p ∉ S} ↦ ν p.1)
+  set P₁ := Measure.pi (fun p : {p // p ∈ S} ↦ ν p.val)
+  set P₂ := Measure.pi (fun p : {p // p ∉ S} ↦ ν p.val)
   have hmeas_pre : MeasurableSet (e.symm ⁻¹' (Φ ∩ Bad)) :=
     e.symm.measurable (hΦ_meas.inter hBad_meas)
   have hrew : (Measure.pi ν) (Φ ∩ Bad) = (P₁.prod P₂) (e.symm ⁻¹' (Φ ∩ Bad)) := by
     have hmap := hmp.symm.map_eq
     rw [← hmap, Measure.map_apply e.symm.measurable (hΦ_meas.inter hBad_meas)]
     congr 2
-    exact (Measure.pi_eq fun s _ ↦ by convert Measure.pi_pi (fun p : ↥S ↦ ν p.1) s).symm
+    exact (Measure.pi_eq fun s _ ↦ by convert Measure.pi_pi (fun p : ↥S ↦ ν p.val) s).symm
   have hswap : (P₁.prod P₂) (e.symm ⁻¹' (Φ ∩ Bad)) =
       ∫⁻ g₂, P₁ {g₁ | e.symm (g₁, g₂) ∈ Φ ∩ Bad} ∂P₂ := by
     rw [Measure.prod_apply_symm hmeas_pre]; rfl
@@ -684,9 +684,9 @@ theorem mat_submatrix_compl_eq_of_eq_compl {N : ℕ} {c₁ c₂ c₃ ε C_B C_M 
         (Subtype.val : {k // k ∉ C} → Fin N) := by
   ext a b
   simp only [Matrix.submatrix_apply, E.mat_def, Matrix.add_apply]; congr 1
-  have h1 : (a.1, b.1) ∉ rowCutCoords C := by simp [a.2, b.2]
-  have h2 : (b.1, a.1) ∉ rowCutCoords C := by simp [a.2, b.2]
-  have h3 : (a.1, a.1) ∉ rowCutCoords C := by simp [a.2]
+  have h1 : (a.val, b.val) ∉ rowCutCoords C := by simp [a.property, b.property]
+  have h2 : (b.val, a.val) ∉ rowCutCoords C := by simp [a.property, b.property]
+  have h3 : (a.val, a.val) ∉ rowCutCoords C := by simp [a.property]
   rw [hermOfCoord_def, hermOfCoord_def, heq _ h1, heq _ h2, heq _ h3]
 
 private lemma continuous_hermOfCoord_apply {N : ℕ} (u v : Fin N) :
@@ -709,18 +709,18 @@ theorem iIndepFun_hermOfCoord_cut {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 :
     (g₂ : {p // p ∉ rowCutCoords C} → ℝ) :
     iIndepFun (fun (q : {a // a ∈ C} × {k // k ∉ C}) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) ↦
         hermOfCoord ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ)
-          (· ∈ rowCutCoords C)).symm (g₁, g₂)) q.1.1 q.2.1)
-      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)) := by
+          (· ∈ rowCutCoords C)).symm (g₁, g₂)) q.1.val q.2.val)
+      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)) := by
   let _ := E.hν_prob
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
-  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
+  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
   have hpi : iIndepFun (fun (p : {p // p ∈ rowCutCoords C}) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) ↦
       g₁ p) P₁ :=
     iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
   let mk1 (q : {a // a ∈ C} × {k // k ∉ C}) : {p // p ∈ rowCutCoords C} :=
-    ⟨(q.1.1, q.2.1), (mem_rowCutCoords_iff C _).mpr (Or.inl ⟨q.1.2, q.2.2⟩)⟩
+    ⟨(q.1.val, q.2.val), (mem_rowCutCoords_iff C _).mpr (Or.inl ⟨q.1.property, q.2.property⟩)⟩
   let mk2 (q : {a // a ∈ C} × {k // k ∉ C}) : {p // p ∈ rowCutCoords C} :=
-    ⟨(q.2.1, q.1.1), (mem_rowCutCoords_iff C _).mpr (Or.inr ⟨q.2.2, q.1.2⟩)⟩
+    ⟨(q.2.val, q.1.val), (mem_rowCutCoords_iff C _).mpr (Or.inr ⟨q.2.property, q.1.property⟩)⟩
   let S (q : {a // a ∈ C} × {k // k ∉ C}) : Finset {p // p ∈ rowCutCoords C} := {mk1 q, mk2 q}
   have hdisj : Pairwise (Function.onFun Disjoint S) := by
     intro q₁ q₂ hne; rw [Function.onFun, Finset.disjoint_left]; intro x hx1 hx2
@@ -728,12 +728,13 @@ theorem iIndepFun_hermOfCoord_cut {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 :
     rcases hx1 with rfl | rfl <;> rcases hx2 with h | h
     · exact Prod.ext (Subtype.ext (Prod.mk.inj (Subtype.mk.inj h)).1)
         (Subtype.ext (Prod.mk.inj (Subtype.mk.inj h)).2)
-    · exact absurd ((Prod.mk.inj (Subtype.mk.inj h)).1 ▸ q₁.1.2) q₂.2.2
-    · exact absurd ((Prod.mk.inj (Subtype.mk.inj h)).1 ▸ q₂.1.2) q₁.2.2
+    · exact absurd ((Prod.mk.inj (Subtype.mk.inj h)).1 ▸ q₁.1.property) q₂.2.property
+    · exact absurd ((Prod.mk.inj (Subtype.mk.inj h)).1 ▸ q₂.1.property) q₁.2.property
     · exact Prod.ext (Subtype.ext (Prod.mk.inj (Subtype.mk.inj h)).2)
         (Subtype.ext (Prod.mk.inj (Subtype.mk.inj h)).1)
   let φ (q : {a // a ∈ C} × {k // k ∉ C}) (u : S q → ℝ) : ℂ :=
-    if q.1.1 < q.2.1 then (u ⟨mk1 q, by simp [S]⟩ : ℂ) + Complex.I * (u ⟨mk2 q, by simp [S]⟩ : ℂ)
+    if q.1.val < q.2.val then (u ⟨mk1 q, by simp [S]⟩ : ℂ) +
+        Complex.I * (u ⟨mk2 q, by simp [S]⟩ : ℂ)
     else (u ⟨mk2 q, by simp [S]⟩ : ℂ) - Complex.I * (u ⟨mk1 q, by simp [S]⟩ : ℂ)
   refine ((hpi.finsets_comp (fun p ↦ (measurable_pi_apply p).aemeasurable) S hdisj).comp
     φ fun q ↦ by
@@ -745,20 +746,20 @@ theorem iIndepFun_hermOfCoord_cut {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 :
             (measurable_pi_apply _)))).congr
     fun q ↦ .of_forall fun g₁ ↦ ?_
   dsimp only [Function.comp_def, φ]
-  have hne : q.1.1 ≠ q.2.1 := fun heq ↦ q.2.2 (heq ▸ q.1.2)
-  have hm1 : e.symm (g₁, g₂) (q.1.1, q.2.1) = g₁ (mk1 q) := by
-    change (if h : (q.1.1, q.2.1) ∈ rowCutCoords C then g₁ ⟨(q.1.1, q.2.1), h⟩
-      else g₂ ⟨(q.1.1, q.2.1), h⟩) = g₁ (mk1 q)
-    rw [dite_eq_left (mk1 q).2]
-  have hm2 : e.symm (g₁, g₂) (q.2.1, q.1.1) = g₁ (mk2 q) := by
-    change (if h : (q.2.1, q.1.1) ∈ rowCutCoords C then g₁ ⟨(q.2.1, q.1.1), h⟩
-      else g₂ ⟨(q.2.1, q.1.1), h⟩) = g₁ (mk2 q)
-    rw [dite_eq_left (mk2 q).2]
-  change (if q.1.1 < q.2.1 then (g₁ (mk1 q) : ℂ) + Complex.I * (g₁ (mk2 q) : ℂ)
+  have hne : q.1.val ≠ q.2.val := fun heq ↦ q.2.property (heq ▸ q.1.property)
+  have hm1 : e.symm (g₁, g₂) (q.1.val, q.2.val) = g₁ (mk1 q) := by
+    change (if h : (q.1.val, q.2.val) ∈ rowCutCoords C then g₁ ⟨(q.1.val, q.2.val), h⟩
+      else g₂ ⟨(q.1.val, q.2.val), h⟩) = g₁ (mk1 q)
+    rw [dite_eq_left (mk1 q).property]
+  have hm2 : e.symm (g₁, g₂) (q.2.val, q.1.val) = g₁ (mk2 q) := by
+    change (if h : (q.2.val, q.1.val) ∈ rowCutCoords C then g₁ ⟨(q.2.val, q.1.val), h⟩
+      else g₂ ⟨(q.2.val, q.1.val), h⟩) = g₁ (mk2 q)
+    rw [dite_eq_left (mk2 q).property]
+  change (if q.1.val < q.2.val then (g₁ (mk1 q) : ℂ) + Complex.I * (g₁ (mk2 q) : ℂ)
     else (g₁ (mk2 q) : ℂ) - Complex.I * (g₁ (mk1 q) : ℂ)) =
-      hermOfCoord (e.symm (g₁, g₂)) q.1.1 q.2.1
+      hermOfCoord (e.symm (g₁, g₂)) q.1.val q.2.val
   rw [hermOfCoord_def]
-  by_cases hlt : q.1.1 < q.2.1
+  by_cases hlt : q.1.val < q.2.val
   · rw [ite_eq_left hlt, ite_eq_left hlt]; apply Complex.ext <;> simp [hm1, hm2]
   · rw [ite_eq_right hlt, ite_eq_right hlt, ite_eq_right hne]; apply Complex.ext <;> simp [hm1, hm2]
 
@@ -777,7 +778,7 @@ theorem hermOfCoord_cut_moments {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     {a k : Fin N} (ha : a ∈ comp E.T i) (hk : k ∉ comp E.T i) :
     let C := comp E.T i
     let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
-    let P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
+    let P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
     let X := fun g₁ ↦ hermOfCoord (e.symm (g₁, g₂)) a k
     Measurable X ∧ (∫ g₁, X g₁ ∂P₁ = 0) ∧
     (∀ᵐ g₁ ∂P₁, ‖X g₁‖ ≤ 3 * (N : ℝ) ^ (-stage2OffExp ε)) ∧
@@ -797,16 +798,16 @@ theorem hermOfCoord_cut_moments {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
     hnot_adj (heq_rel.symm (twoStepAdj_of_mem_blockCoords hbc))
   set p1 : {p // p ∈ rowCutCoords C} := ⟨(a, k), (mem_rowCutCoords_iff C _).mpr (Or.inl ⟨ha, hk⟩)⟩
   set p2 : {p // p ∈ rowCutCoords C} := ⟨(k, a), (mem_rowCutCoords_iff C _).mpr (Or.inr ⟨hk, ha⟩)⟩
-  have hmp1 := measurePreserving_eval (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1) p1
-  have hmp2 := measurePreserving_eval (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1) p2
+  have hmp1 := measurePreserving_eval (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val) p1
+  have hmp2 := measurePreserving_eval (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val) p2
   have hX_eq (g₁ : {p // p ∈ rowCutCoords C} → ℝ) :
       X g₁ = if a < k then ⟨g₁ p1, g₁ p2⟩ else ⟨g₁ p2, -g₁ p1⟩ := by
     have hm1 : e.symm (g₁, g₂) (a, k) = g₁ p1 := by
       change (if h : (a, k) ∈ rowCutCoords C then g₁ ⟨(a, k), h⟩ else g₂ ⟨(a, k), h⟩) = g₁ p1
-      rw [dite_eq_left p1.2]
+      rw [dite_eq_left p1.property]
     have hm2 : e.symm (g₁, g₂) (k, a) = g₁ p2 := by
       change (if h : (k, a) ∈ rowCutCoords C then g₁ ⟨(k, a), h⟩ else g₂ ⟨(k, a), h⟩) = g₁ p2
-      rw [dite_eq_left p2.2]
+      rw [dite_eq_left p2.property]
     dsimp only [X]; rw [hermOfCoord_def, ite_eq_right hne]; split_ifs <;> simp [hm1, hm2]
   have hX_meas : Measurable X := by
     have : X = fun g₁ ↦ if a < k then (g₁ p1 : ℂ) + Complex.I * (g₁ p2 : ℂ)
@@ -842,8 +843,8 @@ theorem hermOfCoord_cut_moments {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : �
   have hint_p4_1 := integrable_pow_of_ae_abs_le (measurable_pi_apply p1) hbdd1 4
   have hint_p4_2 := integrable_pow_of_ae_abs_le (measurable_pi_apply p2) hbdd2 4
   have hmap_pow (p : {p // p ∈ rowCutCoords C}) (n : ℕ) :
-      ∫ g₁, g₁ p ^ n ∂P₁ = ∫ x, x ^ n ∂(E.ν p.1) := by
-    have hmp := measurePreserving_eval (fun q : {q // q ∈ rowCutCoords C} ↦ E.ν q.1) p
+      ∫ g₁, g₁ p ^ n ∂P₁ = ∫ x, x ^ n ∂(E.ν p.val) := by
+    have hmp := measurePreserving_eval (fun q : {q // q ∈ rowCutCoords C} ↦ E.ν q.val) p
     exact (integral_map (measurable_pi_apply p).aemeasurable
       (continuous_pow n).aestronglyMeasurable).symm.trans (by rw [hmp.map_eq])
   have hzero1 : ∫ g₁, g₁ p1 ∂P₁ = 0 := by
@@ -925,7 +926,7 @@ theorem continuous_minorResolvent_apply {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v
     refine Continuous.sub ?_ continuous_const
     refine continuous_matrix fun a b ↦ ?_
     simp only [Matrix.submatrix_apply, E.mat_def, Matrix.add_apply]
-    exact (continuous_hermOfCoord_apply a.1 b.1).add continuous_const
+    exact (continuous_hermOfCoord_apply a.val b.val).add continuous_const
   have hdet : ∀ g, IsUnit (((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
       (Subtype.val : {k // k ∉ C} → Fin N) - z • 1).det) := fun g ↦
     (Matrix.isUnit_iff_isUnit_det _).mp
@@ -995,7 +996,7 @@ private lemma prob_minorBdd_cut_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       (∀ k, (R k k).im ≤ I_G) → (∀ k l, ‖R k l‖ ≤ M_G) →
       (∀ g₁ : {p // p ∈ rowCutCoords C} → ℝ, ((E.mat (e.symm (g₁, g₂))).submatrix
         (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ = R) →
-      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)).real
+      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)).real
         {g₁ | e.symm (g₁, g₂) ∈ Bad} ≤ δ) :
     (Measure.pi E.ν).real (MinorBdd E z C I_G M_G ∩ Bad) ≤ δ := by
   let _ := E.hν_prob
@@ -1011,8 +1012,8 @@ private lemma iIndepFun_hermOfCoord_cut_row {N : ℕ} {c₁ c₂ c₃ ε C_B C_M
     (g₂ : {p // p ∉ rowCutCoords C} → ℝ) {a : Fin N} (ha : a ∈ C) :
     iIndepFun (fun (k : {k // k ∉ C}) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) ↦
         hermOfCoord ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ)
-          (· ∈ rowCutCoords C)).symm (g₁, g₂)) a k.1)
-      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)) :=
+          (· ∈ rowCutCoords C)).symm (g₁, g₂)) a k.val)
+      (Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)) :=
   (iIndepFun_hermOfCoord_cut E C g₂).precomp
     (g := fun k : {k // k ∉ C} ↦ ((⟨a, ha⟩ : {u // u ∈ C}), k)) fun _ _ h ↦
       (Prod.mk.inj h).2
@@ -1025,7 +1026,7 @@ theorem prob_offdiag_linear_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     {I_G M_G t : ℝ} (hM : 0 ≤ M_G) (ht : 0 < t) {m : ℕ} (hm : 1 ≤ m) :
     let C := comp E.T i
     (Measure.pi E.ν).real (MinorBdd E z C I_G M_G ∩ {g |
-      t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.1 *
+      t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.val *
         ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
           (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k ⟨j, hj⟩‖}) ≤
       (8 * (m : ℝ) * (Real.sqrt (2 * C_v * I_G / (N * z.im)) +
@@ -1034,24 +1035,24 @@ theorem prob_offdiag_linear_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
   intro C
   refine prob_minorBdd_cut_le E hz.ne' C I_G M_G _ (by positivity)
     (measurableSet_lt measurable_const (continuous_norm.measurable.comp
-      (Finset.measurable_sum _ fun k _ ↦ (continuous_hermOfCoord_apply a k.1).measurable.mul
+      (Finset.measurable_sum _ fun k _ ↦ (continuous_hermOfCoord_apply a k.val).measurable.mul
         (continuous_minorResolvent_apply E hz.ne' C k ⟨j, hj⟩).measurable)))
     fun g₂ hR_im hR_bdd hR_eq ↦ ?_
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
   let R := ((E.mat (e.symm (0, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
     (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
-  have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.1 *
+  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
+  have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.val *
       ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k ⟨j, hj⟩‖}} =
-      {g₁ | t < ‖∑ k : {k // k ∉ C}, R k ⟨j, hj⟩ * hermOfCoord (e.symm (g₁, g₂)) a k.1‖} := by
-    ext g₁; change (t < ‖∑ k : {k // k ∉ C}, hermOfCoord (e.symm (g₁, g₂)) a k.1 *
+      {g₁ | t < ‖∑ k : {k // k ∉ C}, R k ⟨j, hj⟩ * hermOfCoord (e.symm (g₁, g₂)) a k.val‖} := by
+    ext g₁; change (t < ‖∑ k : {k // k ∉ C}, hermOfCoord (e.symm (g₁, g₂)) a k.val *
       ((E.mat (e.symm (g₁, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k ⟨j, hj⟩‖) ↔ _
     refine iff_of_eq (congrArg (t < ‖·‖) (Finset.sum_congr rfl fun k _ ↦ ?_))
     rw [congrFun (congrFun (hR_eq g₁) k) ⟨j, hj⟩, mul_comm]
   rw [hset]
-  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.2
+  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.property
   have hprob := prob_linear_gt_le (iIndepFun_hermOfCoord_cut_row E C g₂ ha)
     (fun k ↦ (hmom k).1) (fun k ↦ (hmom k).2.1)
     (mul_nonneg (by norm_num) (Real.rpow_nonneg (Nat.cast_nonneg N) _))
@@ -1081,9 +1082,9 @@ theorem prob_block_linear_M2_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
     {I_G M_G t : ℝ} (hI : 0 ≤ I_G) (ht : 0 < t) {m : ℕ} (hm : 1 ≤ m) :
     let C := comp E.T i
     (Measure.pi E.ν).real (MinorBdd E z C I_G M_G ∩ {g |
-      t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.1 *
+      t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.val *
         ∑ l : {l // l ∉ C}, ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
-          (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.1 b‖}) ≤
+          (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.val b‖}) ≤
       (8 * (m : ℝ) * (Real.sqrt (2 * C_v * C_M * I_G / ((N : ℝ) ^ 2 * z.im)) +
         3 * (N : ℝ) ^ (-stage2OffExp ε) * Real.sqrt (C_M * I_G / ((N : ℝ) ^ 2 * z.im))) / t) ^
         (2 * m) := by
@@ -1091,34 +1092,34 @@ theorem prob_block_linear_M2_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
   intro C
   refine prob_minorBdd_cut_le E hz.ne' C I_G M_G _ (by positivity)
     (measurableSet_lt measurable_const (continuous_norm.measurable.comp
-      (Finset.measurable_sum _ fun k _ ↦ (continuous_hermOfCoord_apply a k.1).measurable.mul
+      (Finset.measurable_sum _ fun k _ ↦ (continuous_hermOfCoord_apply a k.val).measurable.mul
         (Finset.measurable_sum _ fun l _ ↦
           (continuous_minorResolvent_apply E hz.ne' C k l).measurable.mul measurable_const))))
     fun g₂ hR_im _hR_bdd hR_eq ↦ ?_
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
   let R := ((E.mat (e.symm (0, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
     (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
-  let w (k : {k // k ∉ C}) : ℂ := ∑ l : {l // l ∉ C}, R k l * E.M₂ l.1 b
-  have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.1 *
+  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
+  let w (k : {k // k ∉ C}) : ℂ := ∑ l : {l // l ∉ C}, R k l * E.M₂ l.val b
+  have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, hermOfCoord g a k.val *
       ∑ l : {l // l ∉ C}, ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
-        (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.1 b‖}} =
-      {g₁ | t < ‖∑ k : {k // k ∉ C}, w k * hermOfCoord (e.symm (g₁, g₂)) a k.1‖} := by
-    ext g₁; change (t < ‖∑ k : {k // k ∉ C}, hermOfCoord (e.symm (g₁, g₂)) a k.1 *
+        (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.val b‖}} =
+      {g₁ | t < ‖∑ k : {k // k ∉ C}, w k * hermOfCoord (e.symm (g₁, g₂)) a k.val‖} := by
+    ext g₁; change (t < ‖∑ k : {k // k ∉ C}, hermOfCoord (e.symm (g₁, g₂)) a k.val *
       ∑ l : {l // l ∉ C}, ((E.mat (e.symm (g₁, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
-        (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.1 b‖) ↔ _
+        (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l * E.M₂ l.val b‖) ↔ _
     refine iff_of_eq (congrArg (t < ‖·‖) (Finset.sum_congr rfl fun k _ ↦ ?_))
     rw [mul_comm]; congr 1
     exact Finset.sum_congr rfl fun l _ ↦ by rw [congrFun (congrFun (hR_eq g₁) k) l]
   rw [hset]
-  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.2
-  have hM2_sq : ∑ l : {l // l ∉ C}, ‖E.M₂ l.1 b‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
-    have hsub : ∑ l : {l // l ∉ C}, ‖E.M₂ l.1 b‖ ^ 2 = ∑ l ∈ Cᶜ, ‖E.M₂ b l‖ ^ 2 := by
+  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.property
+  have hM2_sq : ∑ l : {l // l ∉ C}, ‖E.M₂ l.val b‖ ^ 2 ≤ C_M / (N : ℝ) ^ 2 := by
+    have hsub : ∑ l : {l // l ∉ C}, ‖E.M₂ l.val b‖ ^ 2 = ∑ l ∈ Cᶜ, ‖E.M₂ b l‖ ^ 2 := by
       rw [← Finset.sum_coe_sort Cᶜ]
-      refine Finset.sum_bij (fun l _ ↦ ⟨l.1, Finset.mem_compl.mpr l.2⟩)
+      refine Finset.sum_bij (fun l _ ↦ ⟨l.val, Finset.mem_compl.mpr l.property⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun y _ ↦ ⟨⟨y.1, Finset.mem_compl.mp y.2⟩, Finset.mem_univ _, rfl⟩) fun l _ ↦ ?_
-      have hsym := congrFun (congrFun E.hM₂_herm.eq b) l.1
+        (fun y _ ↦ ⟨⟨y.val, Finset.mem_compl.mp y.property⟩, Finset.mem_univ _, rfl⟩) fun l _ ↦ ?_
+      have hsym := congrFun (congrFun E.hM₂_herm.eq b) l.val
       rw [Matrix.conjTranspose_apply] at hsym; rw [← hsym, norm_star]
     rw [hsub]
     exact (Finset.sum_le_sum_of_subset_of_nonneg (fun l hl ↦ Finset.mem_erase.mpr
@@ -1170,7 +1171,7 @@ theorem prob_block_offdiag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
         (if a = b ∧ k = l then (0 : ℂ) else
           ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
             (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k l) *
-        hermOfCoord g a k.1 * star (hermOfCoord g b l.1)‖}) ≤
+        hermOfCoord g a k.val * star (hermOfCoord g b l.val)‖}) ≤
       (quadLdiConst r * quadLdiScale (Real.sqrt (2 * C_v / N)) (3 * (N : ℝ) ^ (-stage2OffExp ε))
         (Real.sqrt ((N : ℝ) * I_G / z.im)) (Real.sqrt (I_G / z.im))
         (Real.sqrt (I_G / z.im)) M_G / t) ^ (2 ^ r) := by
@@ -1197,13 +1198,13 @@ theorem prob_block_offdiag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
           split_ifs
           · exact measurable_const
           · exact (continuous_minorResolvent_apply E hz.ne' C k l).measurable
-        (hB_m.mul (continuous_hermOfCoord_apply a k.1).measurable).mul
-          (continuous_star.measurable.comp (continuous_hermOfCoord_apply b l.1).measurable))))
+        (hB_m.mul (continuous_hermOfCoord_apply a k.val).measurable).mul
+          (continuous_star.measurable.comp (continuous_hermOfCoord_apply b l.val).measurable))))
     fun g₂ hR_im hR_bdd hR_eq ↦ ?_
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
   let R := ((E.mat (e.symm (0, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
     (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
+  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
   have hAherm := (E.isHermitian_mat (e.symm (0, g₂))).submatrix
     (Subtype.val : {k // k ∉ C} → Fin N)
   have hrow_ward (k : {k // k ∉ C}) : ∑ l : {l // l ∉ C}, ‖R k l‖ ^ 2 ≤ I_G / z.im := by
@@ -1231,15 +1232,15 @@ theorem prob_block_offdiag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
     have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
         (if a = a ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
           (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-            k l) * hermOfCoord g a k.1 * star (hermOfCoord g a l.1)‖}} =
+            k l) * hermOfCoord g a k.val * star (hermOfCoord g a l.val)‖}} =
         {g₁ | t < ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
-          B k l * hermOfCoord (e.symm (g₁, g₂)) a k.1 *
-            star (hermOfCoord (e.symm (g₁, g₂)) a l.1)‖} := by
+          B k l * hermOfCoord (e.symm (g₁, g₂)) a k.val *
+            star (hermOfCoord (e.symm (g₁, g₂)) a l.val)‖} := by
       ext g₁; change (t < ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
         (if a = a ∧ k = l then (0 : ℂ) else ((E.mat (e.symm (g₁, g₂))).submatrix
           (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-            k l) * hermOfCoord (e.symm (g₁, g₂)) a k.1 *
-              star (hermOfCoord (e.symm (g₁, g₂)) a l.1)‖) ↔ _
+            k l) * hermOfCoord (e.symm (g₁, g₂)) a k.val *
+              star (hermOfCoord (e.symm (g₁, g₂)) a l.val)‖) ↔ _
       refine iff_of_eq (congrArg (t < ‖·‖) (Finset.sum_congr rfl fun k _ ↦
         Finset.sum_congr rfl fun l _ ↦ ?_))
       rw [congrFun (congrFun (hR_eq g₁) k) l]
@@ -1247,7 +1248,7 @@ theorem prob_block_offdiag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
       · simp [B, hkl]
       · dsimp only [B]; rw [ite_eq_right (fun h ↦ hkl h.2), ite_eq_right hkl]
     rw [hset]
-    have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.2
+    have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.property
     have hB_le (k l : {k // k ∉ C}) : ‖B k l‖ ^ 2 ≤ ‖R k l‖ ^ 2 := by
       dsimp only [B]; split_ifs <;> simp
     exact prob_quad_gt_le (iIndepFun_hermOfCoord_cut_row E C g₂ ha)
@@ -1266,21 +1267,21 @@ theorem prob_block_offdiag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
         · exact hR_bdd k l) hr ht
   · let ι := {k // k ∉ C} ⊕ {l // l ∉ C}
     let Z (u : ι) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) : ℂ := match u with
-      | Sum.inl k => hermOfCoord (e.symm (g₁, g₂)) a k.1
-      | Sum.inr l => hermOfCoord (e.symm (g₁, g₂)) b l.1
+      | Sum.inl k => hermOfCoord (e.symm (g₁, g₂)) a k.val
+      | Sum.inr l => hermOfCoord (e.symm (g₁, g₂)) b l.val
     let B (u v : ι) : ℂ := match u, v with
       | Sum.inl k, Sum.inr l => R k l
       | _, _ => 0
     have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
         (if a = b ∧ k = l then (0 : ℂ) else ((E.mat g).submatrix
           (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-            k l) * hermOfCoord g a k.1 * star (hermOfCoord g b l.1)‖}} =
+            k l) * hermOfCoord g a k.val * star (hermOfCoord g b l.val)‖}} =
         {g₁ | t < ‖∑ u : ι, ∑ v : ι, B u v * Z u g₁ * star (Z v g₁)‖} := by
       ext g₁; change (t < ‖∑ k : {k // k ∉ C}, ∑ l : {l // l ∉ C},
         (if a = b ∧ k = l then (0 : ℂ) else ((E.mat (e.symm (g₁, g₂))).submatrix
           (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-            k l) * hermOfCoord (e.symm (g₁, g₂)) a k.1 *
-              star (hermOfCoord (e.symm (g₁, g₂)) b l.1)‖) ↔ _
+            k l) * hermOfCoord (e.symm (g₁, g₂)) a k.val *
+              star (hermOfCoord (e.symm (g₁, g₂)) b l.val)‖) ↔ _
       refine iff_of_eq (congrArg (t < ‖·‖) ?_)
       simp only [ι, Fintype.sum_sum_type, B, Z, zero_mul, Finset.sum_const_zero, add_zero, zero_add]
       exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by
@@ -1298,8 +1299,8 @@ theorem prob_block_offdiag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v 
     have hindep : iIndepFun Z P₁ :=
       ((iIndepFun_hermOfCoord_cut E C g₂).precomp (g := φ) hφ_inj).congr fun u ↦
         .of_forall fun g₁ ↦ by cases u <;> rfl
-    have hmomA (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.2
-    have hmomB (l : {l // l ∉ C}) := hermOfCoord_cut_moments E g₂ hb l.2
+    have hmomA (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.property
+    have hmomB (l : {l // l ∉ C}) := hermOfCoord_cut_moments E g₂ hb l.property
     exact prob_quad_gt_le hindep
       (fun u ↦ by cases u with | inl k => exact (hmomA k).1 | inr l => exact (hmomB l).1)
       (fun u ↦ by cases u with | inl k => exact (hmomA k).2.1 | inr l => exact (hmomB l).2.1)
@@ -1347,8 +1348,8 @@ theorem prob_block_diag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
     (Measure.pi E.ν).real (MinorBdd E z C I_G M_G ∩ {g |
       t < ‖∑ k : {k // k ∉ C}, ((E.mat g).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
         (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k *
-        ((‖hermOfCoord g a k.1‖ ^ 2 -
-          ((∫ x, x ^ 2 ∂(E.ν (a, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a))) : ℝ) : ℂ)‖}) ≤
+        ((‖hermOfCoord g a k.val‖ ^ 2 -
+          ((∫ x, x ^ 2 ∂(E.ν (a, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a))) : ℝ) : ℂ)‖}) ≤
       (8 * (m : ℝ) * (2 * Real.sqrt C_4 * M_G / Real.sqrt N +
         18 * (N : ℝ) ^ (-2 * stage2OffExp ε) * M_G) / t) ^ (2 * m) := by
   let _ := E.hν_prob
@@ -1359,23 +1360,23 @@ theorem prob_block_diag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
       (Finset.measurable_sum _ fun k _ ↦
         (continuous_minorResolvent_apply E hz.ne' C k k).measurable.mul
           (Complex.continuous_ofReal.measurable.comp
-            ((((continuous_norm.comp (continuous_hermOfCoord_apply a k.1)).pow 2).measurable).sub
+            ((((continuous_norm.comp (continuous_hermOfCoord_apply a k.val)).pow 2).measurable).sub
               measurable_const)))))
     fun g₂ _hR_im hR_bdd hR_eq ↦ ?_
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin N × Fin N ↦ ℝ) (· ∈ rowCutCoords C)
   let R := ((E.mat (e.symm (0, g₂))).submatrix (Subtype.val : {k // k ∉ C} → Fin N)
     (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹
-  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.1)
-  let μk (k : {k // k ∉ C}) : ℝ := (∫ x, x ^ 2 ∂(E.ν (a, k.1))) + ∫ x, x ^ 2 ∂(E.ν (k.1, a))
+  set P₁ := Measure.pi (fun p : {p // p ∈ rowCutCoords C} ↦ E.ν p.val)
+  let μk (k : {k // k ∉ C}) : ℝ := (∫ x, x ^ 2 ∂(E.ν (a, k.val))) + ∫ x, x ^ 2 ∂(E.ν (k.val, a))
   let Y (k : {k // k ∉ C}) (g₁ : {p // p ∈ rowCutCoords C} → ℝ) : ℂ :=
-    ((‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 - μk k : ℝ) : ℂ)
+    ((‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 - μk k : ℝ) : ℂ)
   have hset : {g₁ | e.symm (g₁, g₂) ∈ {g | t < ‖∑ k : {k // k ∉ C}, ((E.mat g).submatrix
       (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k *
-      ((‖hermOfCoord g a k.1‖ ^ 2 - μk k : ℝ) : ℂ)‖}} =
+      ((‖hermOfCoord g a k.val‖ ^ 2 - μk k : ℝ) : ℂ)‖}} =
       {g₁ | t < ‖∑ k : {k // k ∉ C}, R k k * Y k g₁‖} := by
     ext g₁; change (t < ‖∑ k : {k // k ∉ C}, ((E.mat (e.symm (g₁, g₂))).submatrix
       (Subtype.val : {k // k ∉ C} → Fin N) (Subtype.val : {k // k ∉ C} → Fin N) - z • 1)⁻¹ k k *
-      ((‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 - μk k : ℝ) : ℂ)‖) ↔ _
+      ((‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 - μk k : ℝ) : ℂ)‖) ↔ _
     refine iff_of_eq (congrArg (t < ‖·‖) (Finset.sum_congr rfl fun k _ ↦ ?_))
     rw [congrFun (congrFun (hR_eq g₁) k) k]
   rw [hset]
@@ -1383,31 +1384,31 @@ theorem prob_block_diag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
     (iIndepFun_hermOfCoord_cut_row E C g₂ ha).comp (fun k w ↦ ((‖w‖ ^ 2 - μk k : ℝ) : ℂ)) fun _ ↦
       Complex.continuous_ofReal.measurable.comp ((continuous_norm.pow 2).measurable.sub
         measurable_const)
-  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.2
+  have hmom (k : {k // k ∉ C}) := hermOfCoord_cut_moments E g₂ ha k.property
   have hY_meas (k : {k // k ∉ C}) : Measurable (Y k) :=
     Complex.continuous_ofReal.measurable.comp (((hmom k).1.norm.pow_const 2).sub measurable_const)
   have hint_sq (k : {k // k ∉ C}) :
-      Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2) P₁ :=
+      Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2) P₁ :=
     integrable_pow_of_ae_abs_le (hmom k).1.norm
       ((hmom k).2.2.1.mono fun _ h ↦ by rwa [abs_of_nonneg (norm_nonneg _)]) 2
   have hint_4 (k : {k // k ∉ C}) :
-      Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 4) P₁ :=
+      Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 4) P₁ :=
     integrable_pow_of_ae_abs_le (hmom k).1.norm
       ((hmom k).2.2.1.mono fun _ h ↦ by rwa [abs_of_nonneg (norm_nonneg _)]) 4
   have hmu_eq (k : {k // k ∉ C}) :
-      ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 ∂P₁ = μk k := (hmom k).2.2.2.1
+      ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 ∂P₁ = μk k := (hmom k).2.2.2.1
   have hY_zero (k : {k // k ∉ C}) : ∫ g₁, Y k g₁ ∂P₁ = 0 := by
-    have hsub : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 - μk k) P₁ :=
+    have hsub : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 - μk k) P₁ :=
       (hint_sq k).sub (integrable_const (μk k))
     have hr := Complex.ofRealCLM.integral_comp_comm hsub
-    change ∫ g₁, Complex.ofRealCLM (‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 - μk k) ∂P₁ = 0
+    change ∫ g₁, Complex.ofRealCLM (‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 - μk k) ∂P₁ = 0
     rw [hr, integral_sub (hint_sq k) (integrable_const _), integral_const, probReal_univ, one_smul,
       hmu_eq k, sub_self, map_zero]
   have hμk_le (k : {k // k ∉ C}) : 0 ≤ μk k ∧ μk k ≤ 9 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
     refine ⟨add_nonneg (integral_nonneg fun _ ↦ sq_nonneg _)
       (integral_nonneg fun _ ↦ sq_nonneg _), ?_⟩
     rw [← hmu_eq k]
-    calc ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 ∂P₁
+    calc ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 ∂P₁
         ≤ ∫ _g₁, (3 * (N : ℝ) ^ (-stage2OffExp ε)) ^ 2 ∂P₁ :=
           integral_mono_ae (hint_sq k) (integrable_const _)
             ((hmom k).2.2.1.mono fun _ h ↦ pow_le_pow_left₀ (norm_nonneg _) h 2)
@@ -1417,23 +1418,24 @@ theorem prob_block_diag_quad_bad_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4
   have hY_bdd (k : {k // k ∉ C}) : ∀ᵐ g₁ ∂P₁, ‖Y k g₁‖ ≤ 18 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
     filter_upwards [(hmom k).2.2.1] with g₁ h1
     dsimp only [Y]; rw [Complex.norm_real, Real.norm_eq_abs]
-    have hsq : ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 ≤ 9 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
+    have hsq : ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 ≤
+        9 * (N : ℝ) ^ (-2 * stage2OffExp ε) := by
       refine (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans_eq ?_
       rw [mul_pow, ← Real.rpow_natCast ((N : ℝ) ^ _), ← Real.rpow_mul hNpos.le]; norm_num; ring_nf
     exact (abs_sub _ _).trans (by
       rw [abs_of_nonneg (sq_nonneg _), abs_of_nonneg (hμk_le k).1]; linarith [(hμk_le k).2])
   have hY_var (k : {k // k ∉ C}) : ∫ g₁, ‖Y k g₁‖ ^ 2 ∂P₁ ≤ (2 * Real.sqrt C_4 / N) ^ 2 := by
-    have hexp : ∀ g₁, ‖Y k g₁‖ ^ 2 = ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 4 -
-        2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2 + μk k ^ 2 := fun g₁ ↦ by
+    have hexp : ∀ g₁, ‖Y k g₁‖ ^ 2 = ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 4 -
+        2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2 + μk k ^ 2 := fun g₁ ↦ by
       dsimp only [Y]; rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]; ring
     simp_rw [hexp]
-    have hsub : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 4 -
-        2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 2) P₁ :=
+    have hsub : Integrable (fun g₁ ↦ ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 4 -
+        2 * μk k * ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 2) P₁ :=
       (hint_4 k).sub ((hint_sq k).const_mul _)
     rw [integral_add hsub (integrable_const _),
       integral_sub (hint_4 k) ((hint_sq k).const_mul _), integral_const_mul, hmu_eq k,
       integral_const, probReal_univ, one_smul]
-    have h4 : ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a k.1‖ ^ 4 ∂P₁ ≤ 4 * C_4 / (N : ℝ) ^ 2 :=
+    have h4 : ∫ g₁, ‖hermOfCoord (e.symm (g₁, g₂)) a k.val‖ ^ 4 ∂P₁ ≤ 4 * C_4 / (N : ℝ) ^ 2 :=
       (hmom k).2.2.2.2.2.2
     have hsq : (2 * Real.sqrt C_4 / N) ^ 2 = 4 * C_4 / (N : ℝ) ^ 2 := by
       rw [div_pow, mul_pow, Real.sq_sqrt E.hC_4.le]; ring

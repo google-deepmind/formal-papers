@@ -74,6 +74,11 @@ equivalently `1 + Δ(R) = U(R)` or `U(R) + U(R) = Δ(R)`.
   `ZMod.isDeltaURing_two`, `ZMod.isDeltaURing_four`, `ZMod.not_isDeltaURing_three`,
   `Int.not_isDeltaURing`: nontrivial positive and negative witnesses, including strict
   separation `J(ℚ⟦X⟧[Y]) < Δ(ℚ⟦X⟧[Y])`.
+
+## References
+
+* Arash Javan, Ahmad Moussavi, Peter Danchev, *Generalizing Semi-$n$-Potent Rings*,
+  arXiv:2501.14632 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -453,15 +458,15 @@ theorem mem_deltaSubring_quotient_jacobson_iff {x : R} :
 /-- If `e` is an idempotent of `R` and `x : he.Corner` satisfies `x.1 ∈ Ring.deltaSubring R`,
 then `x ∈ Ring.deltaSubring he.Corner`. -/
 theorem _root_.IsIdempotentElem.mem_deltaSubring_corner_of_coe_mem {e : R}
-    (he : IsIdempotentElem e) {x : he.Corner} (hx : x.1 ∈ deltaSubring R) :
+    (he : IsIdempotentElem e) {x : he.Corner} (hx : x.val ∈ deltaSubring R) :
     x ∈ deltaSubring he.Corner := by
   intro u hu
   rw [he.isUnit_corner_iff] at hu ⊢
-  have hval : 1 - e + (x + u).1 = x.1 + (1 - e + u.1) := by
+  have hval : 1 - e + (x + u).val = x.val + (1 - e + u.val) := by
     rw [IsIdempotentElem.Corner.val_add]
     abel
   rw [hval]
-  exact hx (1 - e + u.1) hu
+  exact hx (1 - e + u.val) hu
 
 /-- A ring `R` is local (`IsLocalRing R`) if and only if it is nontrivial and every element of `R`
 is either a unit or belongs to `Ring.deltaSubring R`. -/
@@ -650,7 +655,9 @@ theorem isDeltaURing_iff :
 
 /-- Over any associative unital ring `R`, `PowerSeries.X ∈ Ring.deltaSubring R⟦X⟧`. -/
 theorem X_mem_deltaSubring : (X : PowerSeries R) ∈ Ring.deltaSubring (PowerSeries R) :=
-  Ring.mem_deltaSubring_of_mem_jacobson (mem_jacobson_iff.mpr (by simp))
+  Ring.mem_deltaSubring_of_mem_jacobson
+    (MvPowerSeries.mem_jacobson_iff_constantCoeff.mpr
+      (constantCoeff_X (R := R) ▸ (Ring.jacobson R).zero_mem))
 
 /-- Over any local ring `R`, `Ring.deltaSubring R⟦X⟧` coincides with
 `(Ring.jacobson R⟦X⟧).toNonUnitalSubring`. -/

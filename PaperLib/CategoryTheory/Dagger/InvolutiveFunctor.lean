@@ -39,6 +39,11 @@ transformations, and achiral naturality of the involutor.
 - `CategoryTheory.InvolutiveCategory.involutorTrans`,
   `CategoryTheory.InvolutiveCategory.isIso_involutorTrans`: achiral naturality and invertibility
   of the involutor `𝟭 C ≅ dagger.rightOp ⋙ dagger`.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

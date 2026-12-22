@@ -34,6 +34,12 @@ real-analytic everywhere on Euclidean coordinate spaces (`Set.univ`).
   `NeuralNetwork.ANN.analyticOnNhd_realizeAt_tanh`,
   `NeuralNetwork.ANN.analyticOnNhd_realizeAt_sigmoid`: real-analyticity of bundled `ANN`
   realizations and their specializations to `Real.tanh` and `Real.sigmoid`.
+
+## References
+
+* Linara Adilova, Henning Petzka, Asja Fischer, Bernhard C. Geiger, *Geometric and Information
+  Compression of Representations in Deep Learning*, arXiv:2606.21593 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

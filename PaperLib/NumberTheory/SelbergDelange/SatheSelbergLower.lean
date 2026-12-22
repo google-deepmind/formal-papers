@@ -40,6 +40,11 @@ each remaining squarefree `j`-prime product `b ≤ y` by a prime `p ∈ (y, x / 
 - `ArithmeticFunction.exists_satheSelberg_cardDistinctFactorsCount_lower`: uniform Sathe–Selberg
   lower bound for all integers with `k` distinct prime factors in the range
   `1 ≤ k ≤ A * log (log x)`.
+
+## References
+
+* Cheuk Fung (Joshua) Lau, *On the number of prime factors of consecutive integers*,
+  arXiv:2604.15042 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,7 +418,7 @@ private lemma exp_rankin_factor_le_eighth {A' : ℝ} (hA' : 1 ≤ A') :
   have he_lt3 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
   have he_ge2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have hexp4 : (16 : ℝ) ≤ Real.exp 4 := by
-    rw [show Real.exp 4 = (Real.exp 1) ^ 4 by rw [← Real.exp_nat_mul]; norm_num]
+    rw [show Real.exp 4 = (Real.exp 1) ^ 4 by rw [← Real.exp_natCast_mul]; norm_num]
     exact le_trans (by norm_num) (pow_le_pow_left₀ zero_le_two he_ge2 4)
   calc Real.exp (-10 * A' + 2 * A' * Real.exp 1)
       ≤ Real.exp (-4) := Real.exp_le_exp.mpr (by nlinarith)
@@ -548,7 +553,8 @@ private lemma rankin_overflow_le {A' x : ℝ} {K₀ j : ℕ}
           mul_le_mul_of_nonneg_left
             (pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (Real.exp 1 / P₁)])
               j) (pow_nonneg hP₁_pos.le j)
-      _ = Real.exp ((j : ℝ) * (Real.exp 1 / P₁)) * P₁ ^ j := by rw [← Real.exp_nat_mul, mul_comm]
+      _ = Real.exp ((j : ℝ) * (Real.exp 1 / P₁)) * P₁ ^ j := by
+          rw [← Real.exp_natCast_mul, mul_comm]
       _ ≤ Real.exp (2 * A' * Real.exp 1) * P₁ ^ j := by
           refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (pow_nonneg hP₁_pos.le j)
           calc (j : ℝ) * (Real.exp 1 / P₁)
@@ -765,7 +771,7 @@ private lemma mertens_pow_lower_bound {A' x : ℝ} {K₀ j : ℕ}
     calc (Real.log (Real.log x) / P₁) ^ j
         ≤ (Real.exp (C₁ / P₁)) ^ j :=
           pow_le_pow_left₀ (div_nonneg hll_pos.le hP₁_pos.le) hrat j
-      _ = Real.exp ((j : ℝ) * (C₁ / P₁)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp ((j : ℝ) * (C₁ / P₁)) := (Real.exp_natCast_mul _ _).symm
       _ ≤ Real.exp (2 * A' * C₁) := by
           refine Real.exp_le_exp.mpr ?_
           calc (j : ℝ) * (C₁ / P₁)

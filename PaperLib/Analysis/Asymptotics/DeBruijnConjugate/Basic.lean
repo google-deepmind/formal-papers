@@ -43,6 +43,11 @@ building on `PaperLib.Analysis.Asymptotics.Karamata` and
   `Asymptotics.isDeBruijnConjugate_log`, `Asymptotics.not_isDeBruijnConjugate_exp`,
   `Asymptotics.not_isDeBruijnConjugate_exp_right`,
   `Asymptotics.exists_isDeBruijnConjugate`, `Asymptotics.exists_not_isDeBruijnConjugate`.
+
+## References
+
+* Natalia Markovich, *Extremes of Sums and Maxima with Application to Random Networks*,
+  arXiv:2110.04120 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   **218** (1999), no. 1, 135–141, `doi:10.1016/s0304-3975(98)00255-2`.
 - J.-P. Allouche and J. Shallit, *Automatic Sequences: Theory, Applications, Generalizations*,
   Cambridge University Press, 2003, `doi:10.1017/cbo9780511546563`.
+* Debra Boutin, Victoria Horan Goliber, Mikko Pelto, *Identifying Codes on Directed De Bruijn
+  Graphs*, arXiv:1412.5842 (2014) (source licensed under CC0 1.0).
 
 ## Tags
 

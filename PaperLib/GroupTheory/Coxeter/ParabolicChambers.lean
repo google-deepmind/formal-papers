@@ -18,7 +18,7 @@ invariance properties, and analyzes the fixed sets of projected chamber actions
 ## Main declarations
 
 * `PaperLib.Coxeter.parabolicFixedCount`: the fixed-chamber count `τ(P, q)` of a subgroup `P ≤ W`
-  and an element `q : W`.
+  and an element `q: W`.
 * `PaperLib.Coxeter.parabolicFixedSum`: the sum `f(P, Q) = ∑ q ∈ Q, τ(P, q)`.
 * `PaperLib.Coxeter.parabolicFixedCount_parabolicCore`: `τ(H(P, q), q) = τ(P, q)`.
 * `PaperLib.Coxeter.parabolicFixedCount_conj`, `PaperLib.Coxeter.parabolicFixedSum_conj`:
@@ -34,15 +34,15 @@ invariance properties, and analyzes the fixed sets of projected chamber actions
 * D. Blessenohl, C. Hohlweg, M. Schocker (2005), *A symmetry of the descent algebra of a finite
   Coxeter group*, Adv. Math. 193(2), 416--437, Section 3.
 *
-  (`\label{sec:coxeter-parabolic-chambers}`):
-  * `\label{def:coxeter-parabolic-fixed-count}`: `PaperLib.Coxeter.parabolicFixedCount`,
+:
+  * `PaperLib.Coxeter.parabolicFixedCount`,
     `PaperLib.Coxeter.parabolicFixedSum`.
-  * `\label{prop:coxeter-fixed-count-invariance}`:
+  *
     `PaperLib.Coxeter.parabolicFixedCount_parabolicCore`,
     `PaperLib.Coxeter.parabolicFixedCount_conj`, `PaperLib.Coxeter.parabolicFixedSum_conj`.
-  * `\label{def:coxeter-star-fixed-proj}`: `PaperLib.Coxeter.starChambers`,
+  * `PaperLib.Coxeter.starChambers`,
     `PaperLib.Coxeter.fixedProjChambers`.
-  * `\label{thm:coxeter-fixed-proj-structure}`: `PaperLib.Coxeter.starChambers_eq_orbit`,
+  * `PaperLib.Coxeter.starChambers_eq_orbit`,
     `PaperLib.Coxeter.fixedProjChambers_structure`, `PaperLib.Coxeter.card_fixedProjChambers`,
     `PaperLib.Coxeter.card_fixedChambers_eq_parabolicFixedCount`.
 -/
@@ -65,13 +65,13 @@ equals `|C_P(q)|` when `H(P, q) ⊓ P(q) = ⊥` and `0` otherwise. -/
 noncomputable def parabolicFixedCount (P : Subgroup W) (q : W) : ℕ := by
   classical
   exact if parabolicCore P q ⊓ parabolicClosure cs {q} = ⊥ then
-    Nat.card {a : P // a.1 * q = q * a.1}
+    Nat.card {a : P // a.val * q = q * a.val}
   else 0
 
 @[simp]
 theorem parabolicFixedCount_of_eq_bot {P : Subgroup W} {q : W}
     (h : parabolicCore P q ⊓ parabolicClosure cs {q} = ⊥) :
-    parabolicFixedCount cs P q = Nat.card {a : P // a.1 * q = q * a.1} := by
+    parabolicFixedCount cs P q = Nat.card {a : P // a.val * q = q * a.val} := by
   classical
   simp [parabolicFixedCount, h]
 
@@ -86,10 +86,10 @@ theorem parabolicFixedCount_of_ne_bot {P : Subgroup W} {q : W}
 noncomputable def parabolicFixedSum [Finite W] (P Q : Subgroup W) : ℕ := by
   classical
   let _ := Fintype.ofFinite Q
-  exact ∑ q : Q, parabolicFixedCount cs P q.1
+  exact ∑ q : Q, parabolicFixedCount cs P q.val
 
 theorem parabolicFixedSum_eq_sum [Finite W] (P Q : Subgroup W) [Fintype Q] :
-    parabolicFixedSum cs P Q = ∑ q : Q, parabolicFixedCount cs P q.1 := by
+    parabolicFixedSum cs P Q = ∑ q : Q, parabolicFixedCount cs P q.val := by
   classical
   dsimp only [parabolicFixedSum]
   refine Finset.sum_congr ?_ fun _ _ ↦ rfl
@@ -198,17 +198,17 @@ theorem parabolicFixedSum_conj [Finite W] (g : W) (P Q : Subgroup W) :
   let _ := Fintype.ofFinite (Subgroup.map (MulAut.conj g).toMonoidHom Q)
   dsimp only [parabolicFixedSum]
   let e : Q ≃ Subgroup.map (MulAut.conj g).toMonoidHom Q :=
-    { toFun := fun q ↦ ⟨g * q.1 * g⁻¹, ⟨q.1, q.2, rfl⟩⟩
-      invFun := fun q ↦ ⟨g⁻¹ * q.1 * g, by
-        rcases q.2 with ⟨x, hx, hxe⟩
-        have hxe' : g * x * g⁻¹ = q.1 := hxe
-        have : g⁻¹ * q.1 * g = x := by rw [← hxe']; group
+    { toFun := fun q ↦ ⟨g * q.val * g⁻¹, ⟨q.val, q.property, rfl⟩⟩
+      invFun := fun q ↦ ⟨g⁻¹ * q.val * g, by
+        rcases q.property with ⟨x, hx, hxe⟩
+        have hxe' : g * x * g⁻¹ = q.val := hxe
+        have : g⁻¹ * q.val * g = x := by rw [← hxe']; group
         rwa [this]⟩
       left_inv := fun q ↦ by ext; dsimp only; group
       right_inv := fun q ↦ by ext; dsimp only; group }
-  exact (Fintype.sum_equiv e (fun q ↦ parabolicFixedCount cs P q.1)
-    (fun q ↦ parabolicFixedCount cs (Subgroup.map (MulAut.conj g).toMonoidHom P) q.1)
-    (fun q ↦ (parabolicFixedCount_conj cs g P q.1).symm)).symm
+  exact (Fintype.sum_equiv e (fun q ↦ parabolicFixedCount cs P q.val)
+    (fun q ↦ parabolicFixedCount cs (Subgroup.map (MulAut.conj g).toMonoidHom P) q.val)
+    (fun q ↦ (parabolicFixedCount_conj cs g P q.val).symm)).symm
 
 /-- The star of `ψ` in `Ch(R)`: chambers fixed by `chamberProj cs R ψ`. -/
 def starChambers (R : Subgroup W) (ψ : Module.Dual ℝ (B →₀ ℝ)) :
@@ -387,9 +387,9 @@ private lemma exists_core_functional_eq_fixedProjChambers [Finite W] {R : Subgro
           simpa [zpow_neg] using hmem
     have hroots_eq : parabolicRoots cs (parabolicCore (cs.dualStabilizer φ ⊓ R) r) =
         parabolicRoots cs R ∩ ⋂ j : Fin m,
-          parabolicRoots cs (cs.dualStabilizer (cs.dualRepresentation (r ^ j.1) φ)) := by
+          parabolicRoots cs (cs.dualStabilizer (cs.dualRepresentation (r ^ j.val) φ)) := by
       have hsub : parabolicCore (cs.dualStabilizer φ ⊓ R) r =
-          R ⊓ ⨅ j : Fin m, cs.dualStabilizer (cs.dualRepresentation (r ^ j.1) φ) := by
+          R ⊓ ⨅ j : Fin m, cs.dualStabilizer (cs.dualRepresentation (r ^ j.val) φ) := by
         ext w
         simp only [hcore_eq, Subgroup.mem_inf, Subgroup.mem_iInf, Fin.forall_iff]
       rw [hsub, parabolicRoots_inf cs hR (isParabolic_iInf cs _ fun j ↦
@@ -405,28 +405,28 @@ private lemma exists_core_functional_eq_fixedProjChambers [Finite W] {R : Subgro
         have hγ0 : γ ∈ cs.geometricRoots := ((mem_parabolicRoots_iff cs).mp (hall ⟨0, hmpos⟩)).1
         obtain ⟨u, i, rfl⟩ := cs.mem_geometricRoots.mp hγ0
         have href : u * cs.simple i * u⁻¹ ∈
-            ⨅ j : Fin m, cs.dualStabilizer (cs.dualRepresentation (r ^ j.1) φ) := by
+            ⨅ j : Fin m, cs.dualStabilizer (cs.dualRepresentation (r ^ j.val) φ) := by
           rw [Subgroup.mem_iInf]
           intro j
           have hj := hall j
           rw [parabolicRoots_dualStabilizer] at hj
-          have h0 : cs.dualRepresentation (r ^ j.1) φ
+          have h0 : cs.dualRepresentation (r ^ j.val) φ
               (cs.geometricRepresentation u (Finsupp.single i 1)) = 0 := hj.2
           rw [cs.mem_dualStabilizer_iff]
           have hsi : cs.dualRepresentation (cs.simple i)
-              (cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.1) φ)) =
-              cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.1) φ) := by
+              (cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.val) φ)) =
+              cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.val) φ) := by
             rw [cs.dualRepresentation_simple_eq_self_iff, cs.mem_wallStabilizerSet,
               cs.dualRepresentation_apply, inv_inv]
             exact h0
           calc cs.dualRepresentation (u * cs.simple i * u⁻¹)
-                (cs.dualRepresentation (r ^ j.1) φ)
+                (cs.dualRepresentation (r ^ j.val) φ)
               = cs.dualRepresentation u (cs.dualRepresentation (cs.simple i)
-                  (cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.1) φ))) := by
+                  (cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.val) φ))) := by
                   rw [mul_assoc, dualRep_mul, dualRep_mul]
             _ = cs.dualRepresentation u
-                  (cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.1) φ)) := by rw [hsi]
-            _ = cs.dualRepresentation (r ^ j.1) φ :=
+                  (cs.dualRepresentation u⁻¹ (cs.dualRepresentation (r ^ j.val) φ)) := by rw [hsi]
+            _ = cs.dualRepresentation (r ^ j.val) φ :=
                   Representation.self_inv_apply cs.dualRepresentation u _
         obtain ⟨χ, hχ⟩ := (isParabolic_iff_exists_dualStabilizer cs).mp
           (isParabolic_iInf cs _ fun j : Fin m ↦
@@ -668,13 +668,13 @@ theorem starChambers_eq_orbit [Finite W] {R : Subgroup W} (hR : IsParabolic cs R
     (ψ : Module.Dual ℝ (B →₀ ℝ)) :
     ∃ C₀ ∈ starChambers cs R ψ,
       ∀ C, C ∈ starChambers cs R ψ ↔
-        ∃ h : (cs.dualStabilizer ψ ⊓ R : Subgroup W), actSignPattern cs h.1 C₀ = C := by
+        ∃ h : (cs.dualStabilizer ψ ⊓ R : Subgroup W), actSignPattern cs h.val C₀ = C := by
   -- Prove first for standard parabolics `cs.parabolic J`.
   have hstd : ∀ (J : Set B) (ψ' : Module.Dual ℝ (B →₀ ℝ)),
       ∃ C₀ ∈ starChambers cs (cs.parabolic J) ψ',
         ∀ C, C ∈ starChambers cs (cs.parabolic J) ψ' ↔
           ∃ h : (cs.dualStabilizer ψ' ⊓ cs.parabolic J : Subgroup W),
-            actSignPattern cs h.1 C₀ = C := by
+            actSignPattern cs h.val C₀ = C := by
     intro J ψ'
     obtain ⟨φ₀, hφ₀⟩ := cs.fundamentalFace_nonempty J
     obtain ⟨hφ₀c, hφ₀w⟩ := cs.mem_fundamentalFace.mp hφ₀
@@ -787,13 +787,13 @@ theorem starChambers_eq_orbit [Finite W] {R : Subgroup W} (hR : IsParabolic cs R
     refine ⟨C₀, hC₀_star, fun C ↦ ⟨fun hC ↦ ?_, ?_⟩⟩
     · obtain ⟨a, ha, -⟩ := parabolicChambers_simply_transitive cs (isParabolic_parabolic cs J)
         hC₀_star.1 hC.1
-      have hwJ : a.1 * b ∈ cs.parabolic J := mul_mem a.2 hbJ
-      let w := a.1 * b
+      have hwJ : a.val * b ∈ cs.parabolic J := mul_mem a.property hbJ
+      let w := a.val * b
       have hCw : C = signPattern cs (cs.parabolic J)
           (cs.dualRepresentation w (baseDualFunctional (B := B))) := by
         rw [← ha]
-        have ha_norm : a.1 ∈ Subgroup.normalizer (cs.parabolic J : Set W) :=
-          Subgroup.le_normalizer a.2
+        have ha_norm : a.val ∈ Subgroup.normalizer (cs.parabolic J : Set W) :=
+          Subgroup.le_normalizer a.property
         dsimp only [C₀, w]
         rw [actSignPattern_signPattern_normalizer cs ha_norm, dualRep_mul]
       have hηw : η ∈ cs.chamber w := by
@@ -876,23 +876,23 @@ theorem starChambers_eq_orbit [Finite W] {R : Subgroup W} (hR : IsParabolic cs R
         exact ⟨η, hηw, rfl⟩
       have hbwK : b⁻¹ * w ∈ cs.parabolic (cs.wallStabilizerSet χ) :=
         (cs.mem_chamber_iff_mem_parabolic_wallStabilizerSet hχc).mp hχw
-      have haη : a.1 ∈ cs.dualStabilizer η := by
+      have haη : a.val ∈ cs.dualStabilizer η := by
         rw [hη_eq_bχ, cs.dualStabilizer_dualRepresentation_eq_map_parabolic hχc b]
         refine ⟨b⁻¹ * w, hbwK, ?_⟩
         simp [w, mul_assoc]
       rw [hη_stab] at haη
-      exact ⟨⟨a.1, haη⟩, ha⟩
+      exact ⟨⟨a.val, haη⟩, ha⟩
     · rintro ⟨h, rfl⟩
-      have hnorm : h.1 ∈ Subgroup.normalizer (cs.parabolic J : Set W) :=
-        Subgroup.le_normalizer h.2.2
+      have hnorm : h.val ∈ Subgroup.normalizer (cs.parabolic J : Set W) :=
+        Subgroup.le_normalizer h.property.2
       refine ⟨actSignPattern_mem_parabolicChambers cs hnorm hC₀_star.1, ?_⟩
-      have hfix : cs.dualRepresentation h.1 ψ' = ψ' := cs.mem_dualStabilizer_iff.mp h.2.1
-      calc chamberProj cs (cs.parabolic J) ψ' (actSignPattern cs h.1 C₀)
-          = chamberProj cs (cs.parabolic J) (cs.dualRepresentation h.1 ψ')
-              (actSignPattern cs h.1 C₀) := by rw [hfix]
-        _ = actSignPattern cs h.1 (chamberProj cs (cs.parabolic J) ψ' C₀) :=
+      have hfix : cs.dualRepresentation h.val ψ' = ψ' := cs.mem_dualStabilizer_iff.mp h.property.1
+      calc chamberProj cs (cs.parabolic J) ψ' (actSignPattern cs h.val C₀)
+          = chamberProj cs (cs.parabolic J) (cs.dualRepresentation h.val ψ')
+              (actSignPattern cs h.val C₀) := by rw [hfix]
+        _ = actSignPattern cs h.val (chamberProj cs (cs.parabolic J) ψ' C₀) :=
               chamberProj_normalizer_equiv cs hnorm ψ' C₀
-        _ = actSignPattern cs h.1 C₀ := by rw [hC₀_star.2]
+        _ = actSignPattern cs h.val C₀ := by rw [hC₀_star.2]
   -- Conjugate from `cs.parabolic J` to `R = u W_J u⁻¹`.
   rcases (isParabolic_iff cs).mp hR with ⟨u, J, rfl⟩
   let ψ' := cs.dualRepresentation u⁻¹ ψ
@@ -950,44 +950,44 @@ theorem starChambers_eq_orbit [Finite W] {R : Subgroup W} (hR : IsParabolic cs R
   · rw [hstar_conj, hD₀_iff]
     constructor
     · rintro ⟨h, hh⟩
-      refine ⟨⟨u * h.1 * u⁻¹, ?_, ⟨h.1, h.2.2, rfl⟩⟩, ?_⟩
-      · change u * h.1 * u⁻¹ ∈ cs.dualStabilizer ψ
+      refine ⟨⟨u * h.val * u⁻¹, ?_, ⟨h.val, h.property.2, rfl⟩⟩, ?_⟩
+      · change u * h.val * u⁻¹ ∈ cs.dualStabilizer ψ
         rw [cs.mem_dualStabilizer_iff]
-        have hhfix : cs.dualRepresentation h.1 (cs.dualRepresentation u⁻¹ ψ) =
-            cs.dualRepresentation u⁻¹ ψ := cs.mem_dualStabilizer_iff.mp h.2.1
-        calc cs.dualRepresentation (u * h.1 * u⁻¹) ψ
+        have hhfix : cs.dualRepresentation h.val (cs.dualRepresentation u⁻¹ ψ) =
+            cs.dualRepresentation u⁻¹ ψ := cs.mem_dualStabilizer_iff.mp h.property.1
+        calc cs.dualRepresentation (u * h.val * u⁻¹) ψ
             = cs.dualRepresentation u
-                (cs.dualRepresentation h.1 (cs.dualRepresentation u⁻¹ ψ)) := by
+                (cs.dualRepresentation h.val (cs.dualRepresentation u⁻¹ ψ)) := by
                 rw [mul_assoc, dualRep_mul, dualRep_mul]
           _ = cs.dualRepresentation u (cs.dualRepresentation u⁻¹ ψ) := by rw [hhfix]
           _ = ψ := Representation.self_inv_apply cs.dualRepresentation u ψ
-      · calc actSignPattern cs (u * h.1 * u⁻¹) (actSignPattern cs u D₀)
-            = actSignPattern cs u (actSignPattern cs h.1
+      · calc actSignPattern cs (u * h.val * u⁻¹) (actSignPattern cs u D₀)
+            = actSignPattern cs u (actSignPattern cs h.val
                 (actSignPattern cs u⁻¹ (actSignPattern cs u D₀))) := by
                 rw [actSignPattern_mul, actSignPattern_mul]
-          _ = actSignPattern cs u (actSignPattern cs h.1 D₀) := by
+          _ = actSignPattern cs u (actSignPattern cs h.val D₀) := by
                 rw [← actSignPattern_mul cs u⁻¹, inv_mul_cancel, actSignPattern_one]
           _ = actSignPattern cs u (actSignPattern cs u⁻¹ C) := by rw [hh]
           _ = C := by rw [← actSignPattern_mul, mul_inv_cancel, actSignPattern_one]
     · rintro ⟨h, rfl⟩
-      have hhJ : u⁻¹ * h.1 * u ∈ cs.parabolic J := by
-        rcases h.2.2 with ⟨x, hx, hxe⟩
-        have hxe' : u * x * u⁻¹ = h.1 := hxe
-        have : u⁻¹ * h.1 * u = x := by rw [← hxe']; group
+      have hhJ : u⁻¹ * h.val * u ∈ cs.parabolic J := by
+        rcases h.property.2 with ⟨x, hx, hxe⟩
+        have hxe' : u * x * u⁻¹ = h.val := hxe
+        have : u⁻¹ * h.val * u = x := by rw [← hxe']; group
         rwa [this]
-      have hhψ' : u⁻¹ * h.1 * u ∈ cs.dualStabilizer ψ' := by
+      have hhψ' : u⁻¹ * h.val * u ∈ cs.dualStabilizer ψ' := by
         rw [cs.mem_dualStabilizer_iff]
-        have hhfix : cs.dualRepresentation h.1 ψ = ψ := cs.mem_dualStabilizer_iff.mp h.2.1
-        calc cs.dualRepresentation (u⁻¹ * h.1 * u) ψ'
+        have hhfix : cs.dualRepresentation h.val ψ = ψ := cs.mem_dualStabilizer_iff.mp h.property.1
+        calc cs.dualRepresentation (u⁻¹ * h.val * u) ψ'
             = cs.dualRepresentation u⁻¹
-                (cs.dualRepresentation h.1 (cs.dualRepresentation u ψ')) := by
+                (cs.dualRepresentation h.val (cs.dualRepresentation u ψ')) := by
                 rw [mul_assoc, dualRep_mul, dualRep_mul]
-          _ = cs.dualRepresentation u⁻¹ (cs.dualRepresentation h.1 ψ) := by simp [ψ']
+          _ = cs.dualRepresentation u⁻¹ (cs.dualRepresentation h.val ψ) := by simp [ψ']
           _ = cs.dualRepresentation u⁻¹ ψ := by rw [hhfix]
           _ = ψ' := rfl
-      refine ⟨⟨u⁻¹ * h.1 * u, hhψ', hhJ⟩, ?_⟩
-      calc actSignPattern cs (u⁻¹ * h.1 * u) D₀
-          = actSignPattern cs u⁻¹ (actSignPattern cs h.1 (actSignPattern cs u D₀)) := by
+      refine ⟨⟨u⁻¹ * h.val * u, hhψ', hhJ⟩, ?_⟩
+      calc actSignPattern cs (u⁻¹ * h.val * u) D₀
+          = actSignPattern cs u⁻¹ (actSignPattern cs h.val (actSignPattern cs u D₀)) := by
               rw [actSignPattern_mul, actSignPattern_mul]
 
 /-- Characterization of `fixedProjChambers cs R φ r`: empty if `H(Q₀, r) ⊓ P(r) ≠ ⊥`, and
@@ -999,7 +999,7 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
     (parabolicCore Q₀ r ⊓ parabolicClosure cs {r} = ⊥ →
       (fixedProjChambers cs R φ r).Nonempty ∧
       ∀ C₁ ∈ fixedProjChambers cs R φ r, ∀ C₂ ∈ fixedProjChambers cs R φ r,
-        ∃! a : {a : Q₀ // a.1 * r = r * a.1}, actSignPattern cs a.1.1 C₁ = C₂) := by
+        ∃! a : {a : Q₀ // a.val * r = r * a.val}, actSignPattern cs a.val.val C₁ = C₂) := by
   intro Q₀
   let H := parabolicCore Q₀ r
   obtain ⟨ψ, hψ_stab, hψ_zero, hfix_eq⟩ :=
@@ -1167,10 +1167,10 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
             change cs.dualRepresentation r (c • x) = c • x
             rw [map_smul, hx] }
       let kerSub (β : B →₀ ℝ) : Submodule ℝ E :=
-        { carrier := {χ : E | χ.1 β = 0}
-          add_mem' := fun {x y} hx hy ↦ by change x.1 β + y.1 β = 0; rw [hx, hy, add_zero]
+        { carrier := {χ : E | χ.val β = 0}
+          add_mem' := fun {x y} hx hy ↦ by change x.val β + y.val β = 0; rw [hx, hy, add_zero]
           zero_mem' := by change (0 : Module.Dual ℝ (B →₀ ℝ)) β = 0; simp
-          smul_mem' := fun c {x} hx ↦ by change c * x.1 β = 0; rw [hx, mul_zero] }
+          smul_mem' := fun c {x} hx ↦ by change c * x.val β = 0; rw [hx, mul_zero] }
       have hHfin : (parabolicRoots cs H).Finite :=
         (finite_geometricRoots cs).subset fun _ h ↦ ((mem_parabolicRoots_iff cs).mp h).1
       have hproper : ∀ β ∈ hHfin.toFinset, kerSub β ≠ ⊤ := by
@@ -1191,12 +1191,12 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
         intro S hS
         rcases Finset.mem_image.mp hS with ⟨β, hβ, rfl⟩
         exact hproper β hβ)
-      have hxne : ∀ β ∈ parabolicRoots cs H, x.1 β ≠ 0 := fun β hβ h0 ↦
+      have hxne : ∀ β ∈ parabolicRoots cs H, x.val β ≠ 0 := fun β hβ h0 ↦
         hx (kerSub β) (Finset.mem_image_of_mem kerSub (hHfin.mem_toFinset.mpr hβ)) h0
       obtain ⟨ε, -, hε⟩ :=
-        exists_small_pos_perturbation cs x.1 (baseDualFunctional (B := B))
+        exists_small_pos_perturbation cs x.val (baseDualFunctional (B := B))
       have hχne : ∀ β ∈ cs.geometricRoots,
-          (x.1 + ε • baseDualFunctional (B := B)) β ≠ 0 := by
+          (x.val + ε • baseDualFunctional (B := B)) β ≠ 0 := by
         intro β hβ
         have hs := hε β hβ
         intro h0
@@ -1227,14 +1227,14 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
       rw [chamberProj_of_mem_eq cs hβ'R hψ0', chamberProj_of_mem_eq cs hβR hψ0]
       change Cz (cs.geometricRepresentation r⁻¹ β) = Cz β
       dsimp only [Cz]
-      have hne1 : x.1 (cs.geometricRepresentation r⁻¹ β) ≠ 0 := hxne _ hβ'H
-      have hne2 : x.1 β ≠ 0 := hxne _ hβH
+      have hne1 : x.val (cs.geometricRepresentation r⁻¹ β) ≠ 0 := hxne _ hβ'H
+      have hne2 : x.val β ≠ 0 := hxne _ hβH
       rw [← hz, signPattern_of_mem cs hβ'R, signPattern_of_mem cs hβR,
         hε _ ((mem_parabolicRoots_iff cs).mp hβ'H).1,
         hε _ ((mem_parabolicRoots_iff cs).mp hβH).1]
       split_ifs
-      have hxinv : x.1 (cs.geometricRepresentation r⁻¹ β) = x.1 β := by
-        rw [← cs.dualRepresentation_apply, x.2]
+      have hxinv : x.val (cs.geometricRepresentation r⁻¹ β) = x.val β := by
+        rw [← cs.dualRepresentation_apply, x.property]
       rw [hxinv]
     refine ⟨hnonempty, fun C₁ hC₁ C₂ hC₂ ↦ ?_⟩
     obtain ⟨hC₁star, hC₁inv⟩ := (hfix_char C₁).mp hC₁
@@ -1243,21 +1243,21 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
     obtain ⟨h₁, hh₁⟩ := (hstar_iff C₁).mp hC₁star
     obtain ⟨h₂, hh₂⟩ := (hstar_iff C₂).mp hC₂star
     let h := h₂ * h₁⁻¹
-    have hhH : h.1 ∈ H := (SetLike.ext_iff.mp hψ_stab h.1).mp h.2
-    have hhQ₀ : h.1 ∈ Q₀ := parabolicCore_le Q₀ r hhH
-    have hh_act : actSignPattern cs h.1 C₁ = C₂ := by
+    have hhH : h.val ∈ H := (SetLike.ext_iff.mp hψ_stab h.val).mp h.property
+    have hhQ₀ : h.val ∈ Q₀ := parabolicCore_le Q₀ r hhH
+    have hh_act : actSignPattern cs h.val C₁ = C₂ := by
       rw [← hh₁, ← hh₂]
       dsimp only [h]
-      rw [Subgroup.coe_mul, Subgroup.coe_inv, actSignPattern_mul, ← actSignPattern_mul cs h₁.1⁻¹,
+      rw [Subgroup.coe_mul, Subgroup.coe_inv, actSignPattern_mul, ← actSignPattern_mul cs h₁.val⁻¹,
         inv_mul_cancel, actSignPattern_one]
     -- Show `r * h.1 * r⁻¹ = h.1` by comparing `actSignPattern cs (r * h.1 * r⁻¹) C₁` with `C₂`.
-    have hrh_act : actSignPattern cs (r * h.1 * r⁻¹) C₁ = C₂ := by
-      have hrh_mem : r * h.1 * r⁻¹ ∈ H := parabolicCore_conj_mem hhH
-      have hrh_stab : r * h.1 * r⁻¹ ∈ cs.dualStabilizer ψ ⊓ R :=
+    have hrh_act : actSignPattern cs (r * h.val * r⁻¹) C₁ = C₂ := by
+      have hrh_mem : r * h.val * r⁻¹ ∈ H := parabolicCore_conj_mem hhH
+      have hrh_stab : r * h.val * r⁻¹ ∈ cs.dualStabilizer ψ ⊓ R :=
         (SetLike.ext_iff.mp hψ_stab _).mpr hrh_mem
-      have hrh_star : actSignPattern cs (r * h.1 * r⁻¹) C₁ ∈ starChambers cs R ψ := by
+      have hrh_star : actSignPattern cs (r * h.val * r⁻¹) C₁ ∈ starChambers cs R ψ := by
         rw [← hh₁, ← actSignPattern_mul]
-        exact (hstar_iff _).mpr ⟨⟨r * h.1 * r⁻¹, hrh_stab⟩ * h₁, rfl⟩
+        exact (hstar_iff _).mpr ⟨⟨r * h.val * r⁻¹, hrh_stab⟩ * h₁, rfl⟩
       ext β
       by_cases hβR : β ∈ parabolicRoots cs R
       · by_cases hψ0 : ψ β = 0
@@ -1265,24 +1265,24 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
           have hβ'H : cs.geometricRepresentation r⁻¹ β ∈ parabolicRoots cs H :=
             (geometricRepresentation_mem_parabolicRoots_of_normalizer cs
               (inv_mem hHr_norm)).mpr hβH
-          have hβ''H : cs.geometricRepresentation h.1⁻¹ (cs.geometricRepresentation r⁻¹ β) ∈
+          have hβ''H : cs.geometricRepresentation h.val⁻¹ (cs.geometricRepresentation r⁻¹ β) ∈
               parabolicRoots cs H :=
             (geometricRepresentation_mem_parabolicRoots_of_normalizer cs
               (Subgroup.le_normalizer (inv_mem hhH))).mpr hβ'H
-          calc actSignPattern cs (r * h.1 * r⁻¹) C₁ β
+          calc actSignPattern cs (r * h.val * r⁻¹) C₁ β
               = C₁ (cs.geometricRepresentation r
-                  (cs.geometricRepresentation h.1⁻¹
+                  (cs.geometricRepresentation h.val⁻¹
                     (cs.geometricRepresentation r⁻¹ β))) := by
                   simp [actSignPattern_apply, mul_inv_rev, map_mul, mul_assoc]
-            _ = C₁ (cs.geometricRepresentation h.1⁻¹
+            _ = C₁ (cs.geometricRepresentation h.val⁻¹
                   (cs.geometricRepresentation r⁻¹ β)) := by
                   have h1 := hC₁inv
                     (cs.geometricRepresentation r
-                      (cs.geometricRepresentation h.1⁻¹ (cs.geometricRepresentation r⁻¹ β)))
+                      (cs.geometricRepresentation h.val⁻¹ (cs.geometricRepresentation r⁻¹ β)))
                     ((geometricRepresentation_mem_parabolicRoots_of_normalizer cs hHr_norm).mpr
                       hβ''H)
                   simpa using h1.symm
-            _ = actSignPattern cs h.1 C₁ (cs.geometricRepresentation r⁻¹ β) := by
+            _ = actSignPattern cs h.val C₁ (cs.geometricRepresentation r⁻¹ β) := by
                   rw [actSignPattern_apply]
             _ = C₂ (cs.geometricRepresentation r⁻¹ β) := by rw [hh_act]
             _ = C₂ β := hC₂inv β hβH
@@ -1295,18 +1295,18 @@ theorem fixedProjChambers_structure [Finite W] {R : Subgroup W} (hR : IsParaboli
         rw [chamberProj_of_notMem cs hβR] at hev1 hev2
         exact hev1.symm.trans hev2
     obtain ⟨_, _, huniq⟩ := parabolicChambers_simply_transitive cs hR hC₁.1 hC₂.1
-    have hrh_eq : r * h.1 * r⁻¹ = h.1 := by
-      have heq1 := huniq ⟨r * h.1 * r⁻¹, (parabolicCore_le Q₀ r (parabolicCore_conj_mem hhH)).2⟩
+    have hrh_eq : r * h.val * r⁻¹ = h.val := by
+      have heq1 := huniq ⟨r * h.val * r⁻¹, (parabolicCore_le Q₀ r (parabolicCore_conj_mem hhH)).2⟩
         hrh_act
-      have heq2 := huniq ⟨h.1, hhQ₀.2⟩ hh_act
+      have heq2 := huniq ⟨h.val, hhQ₀.2⟩ hh_act
       exact congrArg Subtype.val (heq1.trans heq2.symm)
-    have hcomm : h.1 * r = r * h.1 := by
-      calc h.1 * r = (r * h.1 * r⁻¹) * r := by rw [hrh_eq]
-        _ = r * h.1 := by group
-    refine ⟨⟨⟨h.1, hhQ₀⟩, hcomm⟩, hh_act, fun a ha ↦ ?_⟩
-    have heq1 := huniq ⟨a.1.1, a.1.2.2⟩ ha
-    have heq2 := huniq ⟨h.1, hhQ₀.2⟩ hh_act
-    have hval : a.1.1 = h.1 := congrArg Subtype.val (heq1.trans heq2.symm)
+    have hcomm : h.val * r = r * h.val := by
+      calc h.val * r = (r * h.val * r⁻¹) * r := by rw [hrh_eq]
+        _ = r * h.val := by group
+    refine ⟨⟨⟨h.val, hhQ₀⟩, hcomm⟩, hh_act, fun a ha ↦ ?_⟩
+    have heq1 := huniq ⟨a.val.val, a.val.property.2⟩ ha
+    have heq2 := huniq ⟨h.val, hhQ₀.2⟩ hh_act
+    have hval : a.val.val = h.val := congrArg Subtype.val (heq1.trans heq2.symm)
     exact Subtype.ext (Subtype.ext hval)
 
 /-- Cardinality of `fixedProjChambers cs R φ r` equals `parabolicFixedCount cs (stab φ ⊓ R) r`. -/
@@ -1321,40 +1321,41 @@ theorem card_fixedProjChambers [Finite W] {R : Subgroup W} (hR : IsParabolic cs 
   split_ifs with hbot
   · obtain ⟨⟨C₀, hC₀⟩, hst⟩ := hnonempty hbot
     refine Nat.card_congr ?_
-    let e : {a : Q₀ // a.1 * r = r * a.1} ≃ fixedProjChambers cs R φ r :=
-      Equiv.ofBijective (fun a ↦ ⟨actSignPattern cs a.1.1 C₀, by
-        have ha_norm : a.1.1 ∈ Subgroup.normalizer (R : Set W) :=
-          Subgroup.le_normalizer a.1.2.2
+    let e : {a : Q₀ // a.val * r = r * a.val} ≃ fixedProjChambers cs R φ r :=
+      Equiv.ofBijective (fun a ↦ ⟨actSignPattern cs a.val.val C₀, by
+        have ha_norm : a.val.val ∈ Subgroup.normalizer (R : Set W) :=
+          Subgroup.le_normalizer a.val.property.2
         refine ⟨actSignPattern_mem_parabolicChambers cs ha_norm hC₀.1, ?_⟩
-        have hafix : cs.dualRepresentation a.1.1 φ = φ :=
-          cs.mem_dualStabilizer_iff.mp a.1.2.1
-        calc chamberProj cs R φ (actSignPattern cs r (actSignPattern cs a.1.1 C₀))
-            = chamberProj cs R φ (actSignPattern cs (r * a.1.1) C₀) := by
+        have hafix : cs.dualRepresentation a.val.val φ = φ :=
+          cs.mem_dualStabilizer_iff.mp a.val.property.1
+        calc chamberProj cs R φ (actSignPattern cs r (actSignPattern cs a.val.val C₀))
+            = chamberProj cs R φ (actSignPattern cs (r * a.val.val) C₀) := by
                 rw [actSignPattern_mul]
-          _ = chamberProj cs R φ (actSignPattern cs (a.1.1 * r) C₀) := by rw [a.2]
-          _ = chamberProj cs R (cs.dualRepresentation a.1.1 φ)
-                (actSignPattern cs a.1.1 (actSignPattern cs r C₀)) := by
+          _ = chamberProj cs R φ (actSignPattern cs (a.val.val * r) C₀) := by rw [a.property]
+          _ = chamberProj cs R (cs.dualRepresentation a.val.val φ)
+                (actSignPattern cs a.val.val (actSignPattern cs r C₀)) := by
                 rw [hafix, actSignPattern_mul]
-          _ = actSignPattern cs a.1.1 (chamberProj cs R φ (actSignPattern cs r C₀)) :=
+          _ = actSignPattern cs a.val.val (chamberProj cs R φ (actSignPattern cs r C₀)) :=
                 chamberProj_normalizer_equiv cs ha_norm φ _
-          _ = actSignPattern cs a.1.1 C₀ := by rw [hC₀.2]⟩)
+          _ = actSignPattern cs a.val.val C₀ := by rw [hC₀.2]⟩)
         ⟨fun a₁ a₂ heq ↦ by
           have h1 := congrArg Subtype.val heq
           obtain ⟨_, _, huniq⟩ := hst C₀ hC₀ _ (by
-            have := (a₁.1.2.2)
+            have := (a₁.val.property.2)
             exact ⟨actSignPattern_mem_parabolicChambers cs (Subgroup.le_normalizer this) hC₀.1, by
-              have hafix : cs.dualRepresentation a₁.1.1 φ = φ :=
-                cs.mem_dualStabilizer_iff.mp a₁.1.2.1
-              calc chamberProj cs R φ (actSignPattern cs r (actSignPattern cs a₁.1.1 C₀))
-                  = chamberProj cs R φ (actSignPattern cs (r * a₁.1.1) C₀) := by
+              have hafix : cs.dualRepresentation a₁.val.val φ = φ :=
+                cs.mem_dualStabilizer_iff.mp a₁.val.property.1
+              calc chamberProj cs R φ (actSignPattern cs r (actSignPattern cs a₁.val.val C₀))
+                  = chamberProj cs R φ (actSignPattern cs (r * a₁.val.val) C₀) := by
                       rw [actSignPattern_mul]
-                _ = chamberProj cs R φ (actSignPattern cs (a₁.1.1 * r) C₀) := by rw [a₁.2]
-                _ = chamberProj cs R (cs.dualRepresentation a₁.1.1 φ)
-                      (actSignPattern cs a₁.1.1 (actSignPattern cs r C₀)) := by
+                _ = chamberProj cs R φ (actSignPattern cs (a₁.val.val * r) C₀) := by
+                    rw [a₁.property]
+                _ = chamberProj cs R (cs.dualRepresentation a₁.val.val φ)
+                      (actSignPattern cs a₁.val.val (actSignPattern cs r C₀)) := by
                       rw [hafix, actSignPattern_mul]
-                _ = actSignPattern cs a₁.1.1 (chamberProj cs R φ (actSignPattern cs r C₀)) :=
+                _ = actSignPattern cs a₁.val.val (chamberProj cs R φ (actSignPattern cs r C₀)) :=
                       chamberProj_normalizer_equiv cs (Subgroup.le_normalizer this) φ _
-                _ = actSignPattern cs a₁.1.1 C₀ := by rw [hC₀.2]⟩)
+                _ = actSignPattern cs a₁.val.val C₀ := by rw [hC₀.2]⟩)
           exact (huniq a₁ rfl).trans (huniq a₂ h1.symm).symm,
         fun ⟨C, hC⟩ ↦ by
           obtain ⟨a, ha, -⟩ := hst C₀ hC₀ C hC
@@ -1367,7 +1368,7 @@ theorem card_fixedProjChambers [Finite W] {R : Subgroup W} (hR : IsParabolic cs 
 `parabolicFixedCount cs R q`. -/
 theorem card_fixedChambers_eq_parabolicFixedCount [Finite W] {R : Subgroup W}
     (hR : IsParabolic cs R) {q : W} (hq : q ∈ Subgroup.normalizer (R : Set W)) :
-    Nat.card {C : parabolicChambers cs R // actSignPattern cs q C.1 = C.1} =
+    Nat.card {C : parabolicChambers cs R // actSignPattern cs q C.val = C.val} =
       parabolicFixedCount cs R q := by
   have h0 := card_fixedProjChambers cs hR 0 hq
   rw [cs.dualStabilizer_zero, top_inf_eq] at h0

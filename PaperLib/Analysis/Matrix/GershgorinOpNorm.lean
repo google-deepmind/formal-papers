@@ -37,6 +37,11 @@ bounds on the Euclidean spectral condition number:
   `A.l2CondNumber ≤ (1 + r) / (1 - r)` under the same hypotheses.
 - `Matrix.hermitian_l2_opNorm_gershgorin_fin_two_witness`: concrete `Fin 2` non-vacuity witness
   over `[RCLike 𝕜]`.
+
+## References
+
+* Hai Le, Alexei Novikov, *Thresholding Greedy Pursuit for Sparse Recovery Problems*,
+  arXiv:2103.11893 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

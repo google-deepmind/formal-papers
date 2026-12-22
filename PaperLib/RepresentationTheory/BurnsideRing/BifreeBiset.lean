@@ -457,15 +457,15 @@ variable {T S : Type*} [Group T] [Group S]
 
 /-- Equivalence relation on $T \times S$ defining $T \times_{(P, \varphi)} S$. -/
 def TransitiveBifreeRel (P : Subgroup S) (φ : P →* T) (x y : T × S) : Prop :=
-  ∃ u : P, y.1 = x.1 * φ u ∧ y.2 = u.1⁻¹ * x.2
+  ∃ u : P, y.1 = x.1 * φ u ∧ y.2 = u.val⁻¹ * x.2
 
 /-- Definitional equality for `MulAction.TransitiveBifreeRel`. -/
 lemma transitiveBifreeRel_def (P : Subgroup S) (φ : P →* T) (x y : T × S) :
-    TransitiveBifreeRel P φ x y = ∃ u : P, y.1 = x.1 * φ u ∧ y.2 = u.1⁻¹ * x.2 := rfl
+    TransitiveBifreeRel P φ x y = ∃ u : P, y.1 = x.1 * φ u ∧ y.2 = u.val⁻¹ * x.2 := rfl
 
 /-- Unfolding equivalence for `MulAction.TransitiveBifreeRel`. -/
 @[simp, grind =] lemma transitiveBifreeRel_iff (P : Subgroup S) (φ : P →* T) (x y : T × S) :
-    TransitiveBifreeRel P φ x y ↔ ∃ u : P, y.1 = x.1 * φ u ∧ y.2 = u.1⁻¹ * x.2 := Iff.rfl
+    TransitiveBifreeRel P φ x y ↔ ∃ u : P, y.1 = x.1 * φ u ∧ y.2 = u.val⁻¹ * x.2 := Iff.rfl
 
 /-- The `Setoid` on $T \times S$ associated to $(P, \varphi)$. -/
 def transitiveBifreeSetoid (P : Subgroup S) (φ : P →* T) : Setoid (T × S) where
@@ -502,7 +502,7 @@ lemma TransitiveBifreeBiset.mk_def (P : Subgroup S) (φ : P →* T) (a : T) (b :
 /-- Quotient equality characterization in `TransitiveBifreeBiset P φ`. -/
 @[simp, grind =] lemma TransitiveBifreeBiset.mk_eq_mk_iff (P : Subgroup S) (φ : P →* T)
     (a a' : T) (b b' : S) : TransitiveBifreeBiset.mk P φ a b = TransitiveBifreeBiset.mk P φ a' b' ↔
-      ∃ u : P, a' = a * φ u ∧ b' = u.1⁻¹ * b := Quotient.eq
+      ∃ u : P, a' = a * φ u ∧ b' = u.val⁻¹ * b := Quotient.eq
 
 /-- Left $T$-scalar multiplication on `TransitiveBifreeBiset P φ`. -/
 instance instSMulLeftTransitiveBifreeBiset (P : Subgroup S) (φ : P →* T) :
@@ -577,12 +577,12 @@ $\varphi : P \to^* T$ is injective. -/
 theorem isBifreeBiset_transitiveBifreeBiset_iff (P : Subgroup S) (φ : P →* T) :
     IsBifreeBiset T S (TransitiveBifreeBiset P φ) ↔ Function.Injective φ := by
   refine ⟨fun h u₁ u₂ hu ↦ ?_, fun hφ ↦ isBifreeBiset_transitiveBifreeBiset P hφ⟩
-  have hfix : MulOpposite.op (u₁.1⁻¹ * u₂.1) • TransitiveBifreeBiset.mk P φ 1 1 =
+  have hfix : MulOpposite.op (u₁.val⁻¹ * u₂.val) • TransitiveBifreeBiset.mk P φ 1 1 =
       TransitiveBifreeBiset.mk P φ 1 1 := by
     rw [TransitiveBifreeBiset.right_smul_mk, MulOpposite.unop_op, one_mul,
       TransitiveBifreeBiset.mk_eq_mk_iff]
     exact ⟨u₁⁻¹ * u₂, by simp [map_mul, map_inv, hu], by simp⟩
-  exact Subtype.ext (inv_mul_eq_one.mp (h.2 (u₁.1⁻¹ * u₂.1) _ hfix))
+  exact Subtype.ext (inv_mul_eq_one.mp (h.2 (u₁.val⁻¹ * u₂.val) _ hfix))
 
 /-- For any $P \le S$ and $\varphi : P \to^* T$, $T \times_{(P, \varphi)} S$ is transitive. -/
 lemma isTransitiveBiset_transitiveBifreeBiset (P : Subgroup S) (φ : P →* T) :
@@ -623,7 +623,7 @@ variable {T S}
 /-- The twisted diagonal subgroup $\Delta(P, \varphi) = \{(\varphi(u), u) \mid u \in P\} \le
 T \times S$ associated to $P \le S$ and $\varphi : P \to^* T$. -/
 def twistedDiagonalSubgroup (P : Subgroup S) (φ : P →* T) : Subgroup (T × S) where
-  carrier := {p : T × S | ∃ u : P, p.1 = φ u ∧ p.2 = u.1}
+  carrier := {p : T × S | ∃ u : P, p.1 = φ u ∧ p.2 = u.val}
   one_mem' := ⟨1, by simp, by simp⟩
   mul_mem' := fun ⟨u₁, h11, h12⟩ ⟨u₂, h21, h22⟩ ↦
     ⟨u₁ * u₂, by simp [h11, h21], by simp [h12, h22]⟩
@@ -632,34 +632,34 @@ def twistedDiagonalSubgroup (P : Subgroup S) (φ : P →* T) : Subgroup (T × S)
 /-- Carrier formula for `MulAction.twistedDiagonalSubgroup`. -/
 lemma twistedDiagonalSubgroup_def (P : Subgroup S) (φ : P →* T) :
     (twistedDiagonalSubgroup P φ : Set (T × S)) =
-      {p : T × S | ∃ u : P, p.1 = φ u ∧ p.2 = u.1} := rfl
+      {p : T × S | ∃ u : P, p.1 = φ u ∧ p.2 = u.val} := rfl
 
 /-- Membership characterization for `MulAction.twistedDiagonalSubgroup`. -/
 @[simp, grind =] lemma mem_twistedDiagonalSubgroup_iff (P : Subgroup S) (φ : P →* T) (p : T × S) :
-    p ∈ twistedDiagonalSubgroup P φ ↔ ∃ u : P, p.1 = φ u ∧ p.2 = u.1 := Iff.rfl
+    p ∈ twistedDiagonalSubgroup P φ ↔ ∃ u : P, p.1 = φ u ∧ p.2 = u.val := Iff.rfl
 
 /-- Canonical multiplicative isomorphism $P \simeq^* \Delta(P, \varphi)$. -/
 def twistedDiagonalEquiv (P : Subgroup S) (φ : P →* T) : P ≃* twistedDiagonalSubgroup P φ where
-  toFun u := ⟨(φ u, u.1), ⟨u, rfl, rfl⟩⟩
-  invFun p := ⟨p.1.2, by rcases p.2 with ⟨u, _, hu2⟩; rw [hu2]; exact u.2⟩
+  toFun u := ⟨(φ u, u.val), ⟨u, rfl, rfl⟩⟩
+  invFun p := ⟨p.val.2, by rcases p.property with ⟨u, _, hu2⟩; rw [hu2]; exact u.property⟩
   left_inv _ := by ext; rfl
   right_inv := fun ⟨⟨t, s⟩, ⟨u, ht, hs⟩⟩ ↦ by
-    dsimp only at ht hs; have hu : (⟨s, hs ▸ u.2⟩ : P) = u := Subtype.ext hs
+    dsimp only at ht hs; have hu : (⟨s, hs ▸ u.property⟩ : P) = u := Subtype.ext hs
     ext; · dsimp only; rw [hu, ht]
     · rfl
   map_mul' _ _ := by ext <;> simp
 
 /-- Definitional formula for `MulAction.twistedDiagonalEquiv`. -/
 lemma twistedDiagonalEquiv_def (P : Subgroup S) (φ : P →* T) (u : P) :
-    twistedDiagonalEquiv P φ u = ⟨(φ u, u.1), ⟨u, rfl, rfl⟩⟩ := rfl
+    twistedDiagonalEquiv P φ u = ⟨(φ u, u.val), ⟨u, rfl, rfl⟩⟩ := rfl
 
 /-- Coercing `twistedDiagonalEquiv P φ u` to $T \times S$ gives $(\varphi(u), u)$. -/
 @[simp, grind =] lemma coe_twistedDiagonalEquiv_apply (P : Subgroup S) (φ : P →* T) (u : P) :
-    (twistedDiagonalEquiv P φ u : T × S) = (φ u, u.1) := rfl
+    (twistedDiagonalEquiv P φ u : T × S) = (φ u, u.val) := rfl
 
 /-- Applying the inverse of `twistedDiagonalEquiv P φ` projects to the second coordinate in $S$. -/
 @[simp, grind =] lemma twistedDiagonalEquiv_symm_apply (P : Subgroup S) (φ : P →* T)
-    (p : twistedDiagonalSubgroup P φ) : ((twistedDiagonalEquiv P φ).symm p : S) = p.1.2 := rfl
+    (p : twistedDiagonalSubgroup P φ) : ((twistedDiagonalEquiv P φ).symm p : S) = p.val.2 := rfl
 
 /-- The cardinality of $\Delta(P, \varphi)$ equals $|P|$. -/
 theorem card_twistedDiagonalSubgroup (P : Subgroup S) (φ : P →* T) :
@@ -728,44 +728,44 @@ variable (S) in
 /-- When $U$ is left-free, the connecting homomorphism $\varphi_{u_0} : P_{u_0} \to^* T$ uniquely
 determined by $u_0 \cdot s = \varphi_{u_0}(s) \cdot u_0$ for all $s \in P_{u_0}$. -/
 noncomputable def boucHom (hL : IsLeftFreeBiset T U) (u₀ : U) : boucSubgroup T S u₀ →* T where
-  toFun s := Classical.choose ((mem_boucSubgroup_iff T S u₀ s.1).mp s.2)
+  toFun s := Classical.choose ((mem_boucSubgroup_iff T S u₀ s.val).mp s.property)
   map_one' := by
-    let t₁ := Classical.choose ((mem_boucSubgroup_iff T S u₀ (1 : boucSubgroup T S u₀).1).mp
-      (1 : boucSubgroup T S u₀).2)
-    have h : MulOpposite.op (1 : boucSubgroup T S u₀).1 • u₀ = t₁ • u₀ :=
-      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ (1 : boucSubgroup T S u₀).1).mp
-        (1 : boucSubgroup T S u₀).2)
+    let t₁ := Classical.choose ((mem_boucSubgroup_iff T S u₀ (1 : boucSubgroup T S u₀).val).mp
+      (1 : boucSubgroup T S u₀).property)
+    have h : MulOpposite.op (1 : boucSubgroup T S u₀).val • u₀ = t₁ • u₀ :=
+      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ (1 : boucSubgroup T S u₀).val).mp
+        (1 : boucSubgroup T S u₀).property)
     rw [Subgroup.coe_one, MulOpposite.op_one, one_smul] at h; exact hL t₁ u₀ h.symm
   map_mul' s₁ s₂ := by
-    let t₁ := Classical.choose ((mem_boucSubgroup_iff T S u₀ s₁.1).mp s₁.2)
-    let t₂ := Classical.choose ((mem_boucSubgroup_iff T S u₀ s₂.1).mp s₂.2)
-    let t₁₂ := Classical.choose ((mem_boucSubgroup_iff T S u₀ (s₁ * s₂).1).mp (s₁ * s₂).2)
-    have h₁ : MulOpposite.op s₁.1 • u₀ = t₁ • u₀ :=
-      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ s₁.1).mp s₁.2)
-    have h₂ : MulOpposite.op s₂.1 • u₀ = t₂ • u₀ :=
-      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ s₂.1).mp s₂.2)
-    have h₁₂ : MulOpposite.op (s₁ * s₂).1 • u₀ = t₁₂ • u₀ :=
-      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ (s₁ * s₂).1).mp (s₁ * s₂).2)
-    have hmul : MulOpposite.op (s₁ * s₂).1 • u₀ = (t₁ * t₂) • u₀ := by
+    let t₁ := Classical.choose ((mem_boucSubgroup_iff T S u₀ s₁.val).mp s₁.property)
+    let t₂ := Classical.choose ((mem_boucSubgroup_iff T S u₀ s₂.val).mp s₂.property)
+    let t₁₂ := Classical.choose ((mem_boucSubgroup_iff T S u₀ (s₁ * s₂).val).mp (s₁ * s₂).property)
+    have h₁ : MulOpposite.op s₁.val • u₀ = t₁ • u₀ :=
+      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ s₁.val).mp s₁.property)
+    have h₂ : MulOpposite.op s₂.val • u₀ = t₂ • u₀ :=
+      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ s₂.val).mp s₂.property)
+    have h₁₂ : MulOpposite.op (s₁ * s₂).val • u₀ = t₁₂ • u₀ :=
+      Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ (s₁ * s₂).val).mp (s₁ * s₂).property)
+    have hmul : MulOpposite.op (s₁ * s₂).val • u₀ = (t₁ * t₂) • u₀ := by
       rw [Subgroup.coe_mul, MulOpposite.op_mul, mul_smul, h₁, ← smul_comm, h₂, mul_smul]
     rw [h₁₂] at hmul; exact IsLeftFreeBiset.smul_left_cancel hL u₀ hmul
 
 variable (S) in
 /-- Definitional formula for `MulAction.boucHom` via `Classical.choose`. -/
 lemma boucHom_def (hL : IsLeftFreeBiset T U) (u₀ : U) (s : boucSubgroup T S u₀) :
-    boucHom S hL u₀ s = Classical.choose ((mem_boucSubgroup_iff T S u₀ s.1).mp s.2) := rfl
+    boucHom S hL u₀ s = Classical.choose ((mem_boucSubgroup_iff T S u₀ s.val).mp s.property) := rfl
 
 variable (S) in
 /-- Defining equivariance relation $u_0 \cdot s = \varphi_{u_0}(s) \cdot u_0$ for `boucHom`. -/
 @[simp, grind =] lemma boucHom_spec (hL : IsLeftFreeBiset T U) (u₀ : U) (s : boucSubgroup T S u₀) :
-    boucHom S hL u₀ s • u₀ = MulOpposite.op s.1 • u₀ :=
-  (Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ s.1).mp s.2)).symm
+    boucHom S hL u₀ s • u₀ = MulOpposite.op s.val • u₀ :=
+  (Classical.choose_spec ((mem_boucSubgroup_iff T S u₀ s.val).mp s.property)).symm
 
 variable (S) in
 /-- For a left-free $(T, S)$-biset $U$, $\varphi_{u_0}(s) = t$ if and only if
 $u_0 \cdot s = t \cdot u_0$. -/
 lemma boucHom_eq_iff (hL : IsLeftFreeBiset T U) (u₀ : U) (s : boucSubgroup T S u₀) (t : T) :
-    boucHom S hL u₀ s = t ↔ MulOpposite.op s.1 • u₀ = t • u₀ :=
+    boucHom S hL u₀ s = t ↔ MulOpposite.op s.val • u₀ = t • u₀ :=
   ⟨by rintro rfl; exact (boucHom_spec S hL u₀ s).symm,
    fun ht ↦ IsLeftFreeBiset.smul_left_cancel hL u₀ ((boucHom_spec S hL u₀ s).trans ht)⟩
 
@@ -782,8 +782,8 @@ noncomputable def boucEquiv (hB : IsBifreeBiset T S U) (hTr : IsTransitiveBiset 
     TransitiveBifreeBiset (boucSubgroup T S u₀) (boucHom S hB.1 u₀) ≃ U :=
   Equiv.ofBijective
     (Quotient.lift (fun p : T × S ↦ p.1 • (MulOpposite.op p.2 • u₀)) fun x y ⟨u, hy1, hy2⟩ ↦ by
-      have hu_inv : boucHom S hB.1 u₀ u • (MulOpposite.op u.1⁻¹ • u₀) = u₀ := by
-        rw [smul_comm (boucHom S hB.1 u₀ u) (MulOpposite.op u.1⁻¹) u₀, boucHom_spec,
+      have hu_inv : boucHom S hB.1 u₀ u • (MulOpposite.op u.val⁻¹ • u₀) = u₀ := by
+        rw [smul_comm (boucHom S hB.1 u₀ u) (MulOpposite.op u.val⁻¹) u₀, boucHom_spec,
           ← mul_smul, ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
       rw [hy1, hy2, MulOpposite.op_mul, mul_smul, mul_smul,
         smul_comm (boucHom S hB.1 u₀ u) (MulOpposite.op x.2), hu_inv])

@@ -50,6 +50,11 @@ govern global absolute continuity on arbitrary (possibly unbounded) intervals:
 - `MeasureTheory.memFiniteMeasureIntegrableOn_const`,
   `MeasureTheory.not_memSuperlevelFiniteOn_id_univ`,
   `MeasureTheory.not_memFiniteMeasureIntegrableOn_id_univ`: non-vacuity and separation benchmarks.
+
+## References
+
+* Gourav Banerjee, *Necessary And Sufficient Characterization Of Absolutely Continuous Functions
+  Defined Over Unbounded Intervals*, arXiv:2510.20843 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -45,6 +45,11 @@ computation:
   `Computability.bernoulliDivPMF_false_of_le`,
   `Computability.bind_bernoulliDivPMF_true_eq_tsum_div`,
   `Computability.toReal_bind_bernoulliDivPMF_true_eq_tsum_div`.
+
+## References
+
+* S. Venkitesh, *Partial Derandomization for Leakage-Resilient Shamir's Secret Sharing over
+  Composite Order Fields*, arXiv:2607.28757 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -59,6 +59,12 @@ compact metric spaces and proves the classical extreme-point theorems of Bauer, 
   `MeasureTheory.exists_mem_extremePoints_momentMeasureSet_fin_succ`.
 - `MeasureTheory.twoPoint_mem_extremePoints_momentMeasureSet_unitInterval`,
   `MeasureTheory.threePoint_notMem_extremePoints_momentMeasureSet_unitInterval`.
+
+## References
+
+* Dmitriy Bilyk, Alexey Glazyrin, Ryan Matzke, Josiah Park, Oleksandr Vlasiuk, *Energy on
+  spheres and discreteness of minimizing measures*, arXiv:1908.10354 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +181,7 @@ theorem isClosed_probMomentSet {Ω ι : Type*} [TopologicalSpace Ω] [CompactSpa
     simp [probMomentSet, integrable_continuousMap]
   rw [heq]
   exact isClosed_iInter fun i ↦ isClosed_singleton.preimage
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+    (ProbabilityMeasure.continuous_integral
       (BoundedContinuousFunction.mkOfCompact (f i)))
 
 /-- On a compact metric Borel space, `MeasureTheory.probMomentSet f c` is compact in the topology
@@ -233,7 +239,7 @@ theorem toWeakDualBCF_mem_extremePoints_image_probMomentSet_iff {Ω ι : Type*} 
     rintro _ ⟨p₁, hp₁, rfl⟩ _ ⟨p₂, hp₂, rfl⟩ ⟨a, b, ha, hb, hab, hcomb⟩
     let a' : ℝ≥0 := ⟨a, ha.le⟩
     let b' : ℝ≥0 := ⟨b, hb.le⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     have hpMix_eq : nnrealComboProb p₁ p₂ hab' = μ :=
       injective_toWeakDualBCF ((toWeakDualBCF_nnrealComboProb p₁ p₂ hab').trans hcomb)
     have hseg_meas : (μ : Measure Ω) ∈ openSegment ℝ≥0 (p₁ : Measure Ω) (p₂ : Measure Ω) :=
@@ -277,13 +283,13 @@ theorem exists_mem_extremePoints_momentMeasureSet_isMaxOn {Ω ι : Type*} [Metri
   have hΨ_cont : ContinuousOn Ψ K := by
     rw [continuousOn_iff_continuous_domRestrict]
     have : CompactSpace P := isCompact_iff_compactSpace.mp hP_comp
-    let J : P → K := fun q ↦ ⟨q.1.toWeakDualBCF, q.1, q.2, rfl⟩
+    let J : P → K := fun q ↦ ⟨q.val.toWeakDualBCF, q.val, q.property, rfl⟩
     have hJ_cont : Continuous J :=
-      (continuous_toWeakDualBCF.comp continuous_subtype_val).subtype_mk _
+      (continuous_toWeakDualBCF.comp continuous_subtypeVal).subtype_mk _
     have hJ_surj : Function.Surjective J := fun ⟨_, p, hp, rfl⟩ ↦ ⟨⟨p, hp⟩, rfl⟩
-    let φP : P → ℝ := fun q ↦ Φ (q.1 : Measure Ω)
+    let φP : P → ℝ := fun q ↦ Φ (q.val : Measure Ω)
     have hφP_cont : Continuous φP := continuousOn_iff_continuous_domRestrict.mp hΦ_cont
-    have hcomp : K.domRestrict Ψ ∘ J = φP := funext fun q ↦ hΨ_eval q.1 q.2
+    have hcomp : K.domRestrict Ψ ∘ J = φP := funext fun q ↦ hΨ_eval q.val q.property
     rw [continuous_iff_isClosed]
     intro F hF
     have himg : K.domRestrict Ψ ⁻¹' F = J '' (φP ⁻¹' F) := by
@@ -301,7 +307,7 @@ theorem exists_mem_extremePoints_momentMeasureSet_isMaxOn {Ω ι : Type*} [Metri
     rintro _ ⟨p₁, hp₁, rfl⟩ _ ⟨p₂, hp₂, rfl⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     let pMix := nnrealComboProb p₁ p₂ hab'
     have hpMix_mem : (pMix : Measure Ω) ∈ momentMeasureSet f c :=
       convex_momentMeasureSet f c (coe_mem_momentMeasureSet_iff.mpr hp₁)
@@ -333,7 +339,7 @@ theorem exists_mem_extremePoints_momentMeasureSet_integral_ge {Ω ι : Type*} [M
     ∃ ν ∈ (momentMeasureSet f c).extremePoints ℝ≥0,
       IsProbabilityMeasure ν ∧ ∀ η ∈ momentMeasureSet f c, ∫ x, g x ∂η ≤ ∫ x, g x ∂ν := by
   refine exists_mem_extremePoints_momentMeasureSet_isMaxOn h1 hμ (Φ := fun η ↦ ∫ x, g x ∂η) ?_ ?_
-  · exact (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
+  · exact (ProbabilityMeasure.continuous_integral
       (BoundedContinuousFunction.mkOfCompact g)).continuousOn
   · refine ⟨convex_momentMeasureSet f c, fun η₁ hη₁ η₂ hη₂ a b _ _ _ ↦ ?_⟩
     have : IsFiniteMeasure η₁ := hη₁.1
@@ -793,29 +799,33 @@ private lemma card_finset_le_finrank_Lp_of_subset_support {μ : Measure Ω} [IsF
     K.card ≤ Module.finrank ℝ (Lp ℝ 1 μ) := by
   classical
   let r : K → ℝ := fun x ↦
-    if h : (K.erase x.1).Nonempty then (Finset.inf' (K.erase x.1) h fun y ↦ dist x.1 y) / 2 else 1
+    if h : (K.erase x.val).Nonempty then (Finset.inf'
+        (K.erase x.val) h fun y ↦ dist x.val y) / 2 else 1
   have hr_pos : ∀ x : K, 0 < r x := fun x ↦ by
     dsimp [r]; split_ifs with h
     · exact half_pos ((Finset.lt_inf'_iff _).mpr fun y hy ↦
         dist_pos.mpr (Finset.ne_of_mem_erase hy).symm)
     · exact zero_lt_one
-  let U : K → Set Ω := fun x ↦ Metric.ball x.1 (r x)
+  let U : K → Set Ω := fun x ↦ Metric.ball x.val (r x)
   have hU_disj : Pairwise (Disjoint on U) := fun x y hxy ↦ Set.disjoint_left.mpr fun z hzx hzy ↦ by
     rw [Metric.mem_ball] at hzx hzy
-    have hy_mem : y.1 ∈ K.erase x.1 := Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hxy.symm, y.2⟩
-    have hx_mem : x.1 ∈ K.erase y.1 := Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hxy, x.2⟩
-    have hrx : r x ≤ dist x.1 y.1 / 2 := by
-      dsimp [r]; simp only [show (K.erase x.1).Nonempty from ⟨y.1, hy_mem⟩, ↓reduceDIte]
+    have hy_mem : y.val ∈ K.erase x.val :=
+        Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hxy.symm, y.property⟩
+    have hx_mem : x.val ∈ K.erase y.val :=
+        Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr hxy, x.property⟩
+    have hrx : r x ≤ dist x.val y.val / 2 := by
+      dsimp [r]; simp only [show (K.erase x.val).Nonempty from ⟨y.val, hy_mem⟩, ↓reduceDIte]
       exact div_le_div_of_nonneg_right (Finset.inf'_le _ hy_mem) zero_le_two
-    have hry : r y ≤ dist x.1 y.1 / 2 := by
-      dsimp [r]; simp only [show (K.erase y.1).Nonempty from ⟨x.1, hx_mem⟩, ↓reduceDIte]
-      have hle := Finset.inf'_le (fun w ↦ dist y.1 w) hx_mem
-      rw [dist_comm y.1 x.1] at hle
+    have hry : r y ≤ dist x.val y.val / 2 := by
+      dsimp [r]; simp only [show (K.erase y.val).Nonempty from ⟨x.val, hx_mem⟩, ↓reduceDIte]
+      have hle := Finset.inf'_le (fun w ↦ dist y.val w) hx_mem
+      rw [dist_comm y.val x.val] at hle
       exact div_le_div_of_nonneg_right hle zero_le_two
-    have htri : dist x.1 y.1 ≤ dist z x.1 + dist z y.1 := dist_triangle_left x.1 y.1 z
+    have htri : dist x.val y.val ≤ dist z x.val + dist z y.val := dist_triangle_left x.val y.val z
     linarith
   have hU_pos : ∀ x : K, 0 < μ (U x) := fun x ↦
-    (Measure.mem_support_iff_forall x.1).mp (hK x.2) (U x) (Metric.ball_mem_nhds x.1 (hr_pos x))
+    (Measure.mem_support_iff_forall x.val).mp (hK x.property) (U x) (Metric.ball_mem_nhds x.val
+        (hr_pos x))
   let v : K → Lp ℝ 1 μ := fun x ↦
     indicatorConstLp 1 Metric.isOpen_ball.measurableSet (measure_ne_top μ (U x)) (1 : ℝ)
   have hli : LinearIndependent ℝ v := Fintype.linearIndependent_iff.mpr fun a ha x₀ ↦ by
@@ -875,11 +885,12 @@ private lemma linearIndependent_eval_of_mem_extremePoints {f : ι → C(Ω, ℝ)
   have hF_compl : μ (F : Set Ω)ᶜ = 0 := by
     rw [hfin.coe_toFinset]; exact Measure.measure_compl_support
   let wF : Ω → ℝ := fun z ↦ if hz : z ∈ μ.support then w ⟨z, hz⟩ else 0
-  have hpos : ∀ x : μ.support, 0 < μ.real {x.1} := fun x ↦
-    ENNReal.toReal_pos (measure_singleton_pos_of_mem_support hfin x.2).ne' (measure_ne_top μ _)
+  have hpos : ∀ x : μ.support, 0 < μ.real {x.val} := fun x ↦
+    ENNReal.toReal_pos (measure_singleton_pos_of_mem_support hfin x.property).ne'
+        (measure_ne_top μ _)
   let S_pos : Finset μ.support := Finset.univ.filter fun x ↦ w x ≠ 0
   have hx₀_mem : x₀ ∈ S_pos := Finset.mem_filter.mpr ⟨Finset.mem_univ x₀, hx₀⟩
-  let ε : ℝ := Finset.inf' S_pos ⟨x₀, hx₀_mem⟩ fun x ↦ μ.real {x.1} / (2 * |w x|)
+  let ε : ℝ := Finset.inf' S_pos ⟨x₀, hx₀_mem⟩ fun x ↦ μ.real {x.val} / (2 * |w x|)
   have hε_pos : 0 < ε := (Finset.lt_inf'_iff _).mpr fun x hx ↦
     div_pos (hpos x) (mul_pos two_pos (abs_pos.mpr (Finset.mem_filter.mp hx).2))
   have hε_bound : ∀ z ∈ F, |ε * wF z| ≤ μ.real {z} / 2 := fun z hzF ↦ by
@@ -890,7 +901,7 @@ private lemma linearIndependent_eval_of_mem_extremePoints {f : ι → C(Ω, ℝ)
     · rw [hzw, abs_zero, mul_zero]; positivity
     · have hmem : (⟨z, hz⟩ : μ.support) ∈ S_pos :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzw⟩
-      have hle := Finset.inf'_le (fun x ↦ μ.real {x.1} / (2 * |w x|)) hmem
+      have hle := Finset.inf'_le (fun x ↦ μ.real {x.val} / (2 * |w x|)) hmem
       have hmul := (le_div_iff₀ (mul_pos two_pos (abs_pos.mpr hzw))).mp hle
       linarith
   let mPlus : Ω → ℝ≥0 := fun z ↦ (μ.real {z} + ε * wF z).toNNReal
@@ -910,10 +921,10 @@ private lemma linearIndependent_eval_of_mem_extremePoints {f : ι → C(Ω, ℝ)
     exact ENNReal.sum_lt_top.mpr fun z _ ↦
       ENNReal.mul_lt_top ENNReal.coe_lt_top (measure_lt_top _ _)⟩
   have hw_sum : ∀ i : ι, ∑ z ∈ F, wF z * f i z = 0 := fun i ↦ by
-    have hbij : ∑ z ∈ F, wF z * f i z = ∑ x : μ.support, w x * f i x.1 :=
+    have hbij : ∑ z ∈ F, wF z * f i z = ∑ x : μ.support, w x * f i x.val :=
       Finset.sum_bij (fun z hz ↦ ⟨z, hfin.mem_toFinset.mp hz⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun x _ ↦ ⟨x.1, hfin.mem_toFinset.mpr x.2, Subtype.ext rfl⟩)
+        (fun x _ ↦ ⟨x.val, hfin.mem_toFinset.mpr x.property, Subtype.ext rfl⟩)
         fun z hz ↦ by simp [wF, hfin.mem_toFinset.mp hz]
     rw [hbij]; simpa using congrFun hw i
   have hμPos_mem : μPos ∈ momentMeasureSet f c := by
@@ -953,17 +964,17 @@ private lemma linearIndependent_eval_of_mem_extremePoints {f : ι → C(Ω, ℝ)
     rw [hnn, ENNReal.coe_toNNReal (measure_ne_top μ {z})]
   have heq : μPos = μ := hext.2 hμPos_mem hμNeg_mem
     ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, hmid⟩
-  have hx₀F : x₀.1 ∈ F := hfin.mem_toFinset.mpr x₀.2
-  have hval_plus : μPos {x₀.1} = mPlus x₀.1 := by
+  have hx₀F : x₀.val ∈ F := hfin.mem_toFinset.mpr x₀.property
+  have hval_plus : μPos {x₀.val} = mPlus x₀.val := by
     dsimp [μPos]
-    rw [sum_apply, Finset.sum_eq_single x₀.1]
-    · simp [Measure.dirac_apply' _ (measurableSet_singleton x₀.1)]
-    · intro z _ hzx₀; simp [Measure.dirac_apply' _ (measurableSet_singleton x₀.1), hzx₀.symm]
+    rw [sum_apply, Finset.sum_eq_single x₀.val]
+    · simp [Measure.dirac_apply' _ (measurableSet_singleton x₀.val)]
+    · intro z _ hzx₀; simp [Measure.dirac_apply' _ (measurableSet_singleton x₀.val), hzx₀.symm]
     · exact fun hnot ↦ (hnot hx₀F).elim
-  have hreal_eq : μPos.real {x₀.1} = μ.real {x₀.1} :=
-    congrArg (fun ν : Measure Ω ↦ ν.real {x₀.1}) heq
-  rw [measureReal_def, hval_plus, ENNReal.coe_toReal, hmPlus_coe x₀.1 hx₀F] at hreal_eq
-  have hwx₀ : wF x₀.1 = w x₀ := by simp [wF, x₀.2]
+  have hreal_eq : μPos.real {x₀.val} = μ.real {x₀.val} :=
+    congrArg (fun ν : Measure Ω ↦ ν.real {x₀.val}) heq
+  rw [measureReal_def, hval_plus, ENNReal.coe_toReal, hmPlus_coe x₀.val hx₀F] at hreal_eq
+  have hwx₀ : wF x₀.val = w x₀ := by simp [wF, x₀.property]
   rw [hwx₀] at hreal_eq
   exact mul_ne_zero hε_pos.ne' hx₀ (by linarith)
 
@@ -1010,14 +1021,14 @@ theorem mem_extremePoints_momentMeasureSet_iff [Fintype ι] {f : ι → C(Ω, �
       exact hle.resolve_left (ENNReal.coe_ne_zero.mpr ha.ne')
     let _ : Fintype μ.support := hfin.fintype
     have hdiff_zero : ∑ x : μ.support,
-        (μ₁.real {x.1} - μ.real {x.1}) • (fun i : ι ↦ f i x.1) = 0 := by
+        (μ₁.real {x.val} - μ.real {x.val}) • (fun i : ι ↦ f i x.val) = 0 := by
       ext i
       rw [Finset.sum_apply, Pi.zero_apply]
       simp only [Pi.smul_apply, smul_eq_mul]
-      have hbij : ∑ x : μ.support, (μ₁.real {x.1} - μ.real {x.1}) * f i x.1 =
+      have hbij : ∑ x : μ.support, (μ₁.real {x.val} - μ.real {x.val}) * f i x.val =
           (∑ z ∈ F, μ₁.real {z} * f i z) - ∑ z ∈ F, μ.real {z} * f i z := by
         rw [← Finset.sum_sub_distrib]
-        exact Finset.sum_bij (fun x _ ↦ x.1) (fun x _ ↦ hfin.mem_toFinset.mpr x.2)
+        exact Finset.sum_bij (fun x _ ↦ x.val) (fun x _ ↦ hfin.mem_toFinset.mpr x.property)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun z hz ↦ ⟨⟨z, hfin.mem_toFinset.mp hz⟩, Finset.mem_univ _, rfl⟩) fun _ _ ↦ by ring
       rw [hbij, ← integral_eq_sum_of_measure_compl_eq_zero hμ₁_compl (f i),
@@ -1106,7 +1117,7 @@ finite support of cardinality `2`, and spans `Lp ℝ 1 μ` via `{f 0, f 1}`. -/
 theorem twoPoint_mem_extremePoints_momentMeasureSet_unitInterval :
     let x₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
     let x₁ : Set.Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
-    let f : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ) := ![1, ⟨Subtype.val, continuous_subtype_val⟩]
+    let f : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ) := ![1, ⟨Subtype.val, continuous_subtypeVal⟩]
     let c : Fin 2 → ℝ := ![1, 1 / 2]
     let μ : Measure (Set.Icc (0 : ℝ) 1) :=
       (1 / 2 : ℝ≥0) • Measure.dirac x₀ + (1 / 2 : ℝ≥0) • Measure.dirac x₁
@@ -1141,14 +1152,14 @@ theorem twoPoint_mem_extremePoints_momentMeasureSet_unitInterval :
     have huniv : (Finset.univ : Finset μ.support) = {p₀, p₁} := by
       ext q
       simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-      rcases (hsupp ▸ q.2 : q.1 ∈ ({x₀, x₁} : Set (Set.Icc (0 : ℝ) 1))) with hq₀ | hq₁
+      rcases (hsupp ▸ q.property : q.val ∈ ({x₀, x₁} : Set (Set.Icc (0 : ℝ) 1))) with hq₀ | hq₁
       · exact Or.inl (Subtype.ext hq₀)
       · exact Or.inr (Subtype.ext hq₁)
     rw [huniv, Finset.sum_pair hp_ne] at h0 h1
-    simp only [f, Matrix.cons_val_zero, ContinuousMap.one_apply, mul_one,
+    simp only [f, Matrix.cons_val_zero, one_apply, mul_one,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, ContinuousMap.coe_mk] at h0 h1
-    have hp₀_val : (p₀.1 : ℝ) = 0 := rfl
-    have hp₁_val : (p₁.1 : ℝ) = 1 := rfl
+    have hp₀_val : (p₀.val : ℝ) = 0 := rfl
+    have hp₁_val : (p₁.val : ℝ) = 1 := rfl
     rw [hp₀_val, hp₁_val] at h1
     have hq : z = p₀ ∨ z = p₁ := by
       have := Finset.mem_univ z; rwa [huniv, Finset.mem_insert, Finset.mem_singleton] at this
@@ -1167,7 +1178,7 @@ theorem threePoint_notMem_extremePoints_momentMeasureSet_unitInterval :
     let x₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
     let xHalf : Set.Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num⟩
     let x₁ : Set.Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
-    let f : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ) := ![1, ⟨Subtype.val, continuous_subtype_val⟩]
+    let f : Fin 2 → C(Set.Icc (0 : ℝ) 1, ℝ) := ![1, ⟨Subtype.val, continuous_subtypeVal⟩]
     let c : Fin 2 → ℝ := ![1, 1 / 2]
     let μ : Measure (Set.Icc (0 : ℝ) 1) :=
       (1 / 4 : ℝ≥0) • Measure.dirac x₀ + (1 / 2 : ℝ≥0) • Measure.dirac xHalf +

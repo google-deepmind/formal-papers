@@ -6,6 +6,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
+import PaperLib.Analysis.OrthogonalPolynomials.Zernike.Orthogonality
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -24,12 +25,12 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 # Zernike--Hankel Fourier Transform and Uniform Sup-Norm Bounds
 
 Establishes uniform sup-norm bounds for radial and Cartesian Zernike polynomials on the closed
-unit disk, defines the complex orthonormal Zernike modes `Polynomial.zernikeComplex` with their
-global Cartesian polynomial representation and unit-disk `L²` orthonormality, evaluates the
-exact radial Zernike--Hankel transform against `Real.besselJ`, derives the exact two-dimensional
-Fourier transforms on the unit disk and scaled apertures `Metric.ball 0 R` together with Bessel
-and super-exponential factorial/polynomial frequency decay bounds, and records concrete
-attainment and sharpness witnesses.
+unit disk, defines the complex orthonormal Zernike modes `Polynomial.zernikeComplex` factored onto
+`Complex.orthonormalZernike 0` from `PaperLib.Analysis.OrthogonalPolynomials.Zernike.Orthogonality`
+with their global Cartesian polynomial representation and unit-disk `L²` orthonormality, evaluates
+the exact radial Zernike--Hankel transform against `Real.besselJ`, and derives the exact
+two-dimensional Fourier transforms on the unit disk and scaled apertures `Metric.ball 0 R` together
+with Bessel and super-exponential factorial/polynomial frequency decay bounds.
 
 ## Main declarations
 
@@ -47,9 +48,12 @@ attainment and sharpness witnesses.
   `Polynomial.norm_integral_zernikeDisk_mul_cexp_le`,
   `Polynomial.norm_integral_zernikeDisk_mul_cexp_le_pow_div_factorial`,
   `Polynomial.exists_norm_integral_zernikeDisk_mul_cexp_le_rpow`.
-* **Witnesses**: `Polynomial.zernikeRadial_two_zero_sup_witness`,
-  `Polynomial.zernikeDisk_fourier_zero_zero_witness`.
--/
+
+## References
+
+* Netzer Moriya, *A Hybrid Zernike-Lyapunov Framework for Aberration-Based Statistical Wavefront
+  Reconstruction of Chaotic Optical Surfaces*, arXiv:2506.16847 (2025) (source licensed under CC
+  BY 4.0). -/
 
 public section
 
@@ -68,7 +72,8 @@ private def zernikeTrigU (θ : ℝ) : ℝ[X] := C (Real.cos θ) * X - C (Real.si
 
 private def zernikeTrigV (θ : ℝ) : ℝ[X] := C (Real.sin θ) * X + C (Real.cos θ)
 
-private def zernikeTrigP (k m : ℕ) (θ : ℝ) : ℝ[X] := zernikeTrigU θ ^ k * zernikeTrigV θ ^ (k + m)
+private def zernikeTrigP (k m : ℕ) (θ : ℝ) : ℝ[X] :=
+  zernikeTrigU θ ^ k * zernikeTrigV θ ^ (k + m)
 
 private def zernikeDiffOp (N : ℕ) (A : ℝ[X]) : ℝ[X] :=
   C (N : ℝ) * X * A - (1 + X ^ 2) * derivative A
@@ -77,10 +82,12 @@ private lemma zernikeDiffOp_add_index (j₁ j₂ : ℕ) (A B : ℝ[X]) :
     zernikeDiffOp (j₁ + j₂) (A * B) = zernikeDiffOp j₁ A * B + A * zernikeDiffOp j₂ B := by
   simp only [zernikeDiffOp, Nat.cast_add, map_add, derivative_mul]; ring
 
-private lemma zernikeDiffOp_one_u (θ : ℝ) : zernikeDiffOp 1 (zernikeTrigU θ) = -zernikeTrigV θ := by
+private lemma zernikeDiffOp_one_u (θ : ℝ) :
+    zernikeDiffOp 1 (zernikeTrigU θ) = -zernikeTrigV θ := by
   simp [zernikeDiffOp, zernikeTrigU, zernikeTrigV]; ring
 
-private lemma zernikeDiffOp_one_v (θ : ℝ) : zernikeDiffOp 1 (zernikeTrigV θ) = zernikeTrigU θ := by
+private lemma zernikeDiffOp_one_v (θ : ℝ) :
+    zernikeDiffOp 1 (zernikeTrigV θ) = zernikeTrigU θ := by
   simp [zernikeDiffOp, zernikeTrigU, zernikeTrigV]; ring
 
 private def PolyHasDerivAt (A A' : ℝ → ℝ[X]) (θ : ℝ) : Prop :=
@@ -122,7 +129,8 @@ private lemma polyHasDerivAt_p (k m : ℕ) (θ : ℝ) :
       (fun t ↦ zernikeDiffOp (2 * k + m) (zernikeTrigP k m t)) θ := fun p ↦ by
   refine ((polyHasDerivAt_mul
     (polyHasDerivAt_pow_of_diffOp polyHasDerivAt_u zernikeDiffOp_one_u k θ)
-    (polyHasDerivAt_pow_of_diffOp polyHasDerivAt_v zernikeDiffOp_one_v (k + m) θ)) p).congr_deriv ?_
+    (polyHasDerivAt_pow_of_diffOp polyHasDerivAt_v zernikeDiffOp_one_v (k + m) θ))
+      p).congr_deriv ?_
   dsimp only [zernikeTrigP]
   rw [← zernikeDiffOp_add_index k (k + m), show k + (k + m) = 2 * k + m by omega]
 
@@ -185,7 +193,8 @@ private lemma hasDerivAt_zernikeTrigEnergy (k m : ℕ) (θ : ℝ) :
           ((N - p : ℕ) : ℝ) * ((N - (p + 1)).factorial : ℝ) := by
         rw [hN_sub, Nat.factorial_succ, ← hN_sub]; push_cast; ring
       have hcast_N : ((N + 1 - (p + 1 : ℕ) : ℤ) : ℝ) = ((N - p : ℕ) : ℝ) := by
-        rw [show (N : ℤ) + 1 - ((p + 1 : ℕ) : ℤ) = ((N - p : ℕ) : ℤ) by omega, Int.cast_natCast]
+        rw [show (N : ℤ) + 1 - ((p + 1 : ℕ) : ℤ) = ((N - p : ℕ) : ℤ) by omega]
+        rw [Int.cast_natCast]
       simp only [T, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, Nat.add_sub_cancel,
         show N + 1 - (p + 1) = N - p by omega, show N + 1 - (p + 2) = N - (p + 1) by omega]
       rw [hcast_N]; push_cast [hfac_p, hfac_N]; ring
@@ -223,10 +232,13 @@ private lemma coeff_zernikeTrigP_eq_eval_cos (k m : ℕ) (θ : ℝ) :
           X ^ b)).coeff k) = (k.choose a : ℝ) * ((k + m).choose (k - a) : ℝ) *
       Real.cos θ ^ m * (Real.cos θ ^ 2) ^ a * (Real.cos θ ^ 2 - 1) ^ (k - a) := fun a ha ↦ by
     have hak : a ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-    have hmul : ∀ b, (C ((k.choose a : ℝ) * Real.cos θ ^ a * (-Real.sin θ) ^ (k - a)) * X ^ a *
-        (C (((k + m).choose b : ℝ) * Real.sin θ ^ b * Real.cos θ ^ (k + m - b)) * X ^ b)).coeff k =
-        if k = a + b then (k.choose a : ℝ) * Real.cos θ ^ a * (-Real.sin θ) ^ (k - a) *
-          (((k + m).choose b : ℝ) * Real.sin θ ^ b * Real.cos θ ^ (k + m - b)) else 0 := fun b ↦ by
+    have hmul : ∀ b,
+        (C ((k.choose a : ℝ) * Real.cos θ ^ a * (-Real.sin θ) ^ (k - a)) * X ^ a *
+          (C (((k + m).choose b : ℝ) * Real.sin θ ^ b *
+            Real.cos θ ^ (k + m - b)) * X ^ b)).coeff k =
+          if k = a + b then (k.choose a : ℝ) * Real.cos θ ^ a * (-Real.sin θ) ^ (k - a) *
+            (((k + m).choose b : ℝ) * Real.sin θ ^ b *
+              Real.cos θ ^ (k + m - b)) else 0 := fun b ↦ by
       have hterm : C ((k.choose a : ℝ) * Real.cos θ ^ a * (-Real.sin θ) ^ (k - a)) * X ^ a *
             (C (((k + m).choose b : ℝ) * Real.sin θ ^ b * Real.cos θ ^ (k + m - b)) * X ^ b) =
           C ((k.choose a : ℝ) * Real.cos θ ^ a * (-Real.sin θ) ^ (k - a) *
@@ -258,11 +270,13 @@ private lemma coeff_zernikeTrigP_eq_eval_cos (k m : ℕ) (θ : ℝ) :
     eval_finsetSum, eval_C, eval_add, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [show (0 : ℝ) + (k : ℝ) = ((k : ℕ) : ℝ) by ring, Ring.choose_natCast (R := ℝ),
-    show (m : ℝ) + (k : ℝ) = ((k + m : ℕ) : ℝ) by push_cast; ring, Ring.choose_natCast (R := ℝ),
+    show (m : ℝ) + (k : ℝ) = ((k + m : ℕ) : ℝ) by push_cast; ring,
+    Ring.choose_natCast (R := ℝ),
     show (2 : ℝ)⁻¹ * (2 * Real.cos θ ^ 2 - 1 - 1) = Real.cos θ ^ 2 - 1 by ring,
     show (2 : ℝ)⁻¹ * (2 * Real.cos θ ^ 2 - 1 + 1) = Real.cos θ ^ 2 by ring]; ring
 
-/-- **Uniform radial sup-norm bound**: for all `n, m : ℕ` and `r ∈ [0, 1]`, `|R_n^m(r)| ≤ 1`. -/
+/-- **Uniform radial sup-norm bound**: for all `n, m : ℕ` and `r ∈ [0, 1]`,
+`|R_n^m(r)| ≤ 1`. -/
 theorem abs_zernikeRadial_le_one (n m : ℕ) {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) :
     |(zernikeRadial n m).eval r| ≤ 1 := by
   by_cases h : m ≤ n ∧ (n - m) % 2 = 0
@@ -313,13 +327,15 @@ end SupNormBounds
 
 section ComplexModes
 
-/-- Complex Zernike mode $V_n^m(x)$ on `EuclideanSpace ℝ (Fin 2)`, defined by
+/-- Complex Zernike mode $V_n^m(x)$ on `EuclideanSpace ℝ (Fin 2)`, factored onto
+`Complex.orthonormalZernike 0` so that it equals
 $\sqrt{n + 1}\, R_n^m(\|x\|)\, \exp(\mathrm{i} m \arg(x_0 + \mathrm{i} x_1))$ when
 $m \le n$ and $2 \mid (n - m)$, and $0$ otherwise. -/
 noncomputable def zernikeComplex (n m : ℕ) (x : EuclideanSpace ℝ (Fin 2)) : ℂ :=
   if m ≤ n ∧ (n - m) % 2 = 0 then
-    Real.sqrt (n + 1) * (zernikeRadial n m).eval ‖x‖ *
-      Complex.exp (m * Complex.arg ⟨x 0, x 1⟩ * Complex.I)
+    (Real.sqrt Real.pi : ℂ) *
+      Complex.orthonormalZernike 0 ((n - m) / 2, (n + m) / 2)
+        (Complex.euclideanSpaceEquiv.symm x)
   else 0
 
 /-- Definitional formula for `Polynomial.zernikeComplex`. -/
@@ -328,7 +344,38 @@ theorem zernikeComplex_def (n m : ℕ) (x : EuclideanSpace ℝ (Fin 2)) :
       if m ≤ n ∧ (n - m) % 2 = 0 then
         Real.sqrt (n + 1) * (zernikeRadial n m).eval ‖x‖ *
           Complex.exp (m * Complex.arg ⟨x 0, x 1⟩ * Complex.I)
-      else 0 := by rfl
+      else 0 := by
+  dsimp only [zernikeComplex]
+  split_ifs with h
+  · set a := (n - m) / 2
+    set b := (n + m) / 2
+    have hab : a ≤ b := by omega
+    have hadd : a + b = n := by omega
+    have hsub : b - a = m := by omega
+    have hz := Complex.orthonormalZernike_zero_eq_radialZernikePoly hab
+      (Complex.euclideanSpaceEquiv.symm x)
+    have hnorm : ‖Complex.euclideanSpaceEquiv.symm x‖ = ‖x‖ :=
+      Complex.euclideanSpaceEquiv.symm.norm_map x
+    have hrad : Real.radialZernikePoly (a + b) (b - a) ‖x‖ =
+        (zernikeRadial n m).eval ‖x‖ := by
+      rw [Real.radialZernikePoly_eq_jacobiPoly hab, hsub, zernikeRadial_eq_jacobiPoly h.1 h.2]
+      simp only [eval_mul, eval_pow, eval_X, eval_comp, eval_sub, eval_ofNat, eval_one]
+      rw [show (1 - 2 * ‖x‖ ^ 2 : ℝ) = -(2 * ‖x‖ ^ 2 - 1) by ring,
+        jacobiPoly_eval_neg ℝ (m : ℝ) 0 a (2 * ‖x‖ ^ 2 - 1)]
+      have hsign : (-1 : ℝ) ^ a * (-1 : ℝ) ^ a = 1 := by
+        rw [← sq, ← pow_mul, mul_comm a 2, pow_mul, neg_one_sq, one_pow]
+      linear_combination
+        (‖x‖ ^ m * (jacobiPoly ℝ 0 (m : ℝ) a).eval (2 * ‖x‖ ^ 2 - 1)) * hsign
+    have hsqrt : Real.sqrt Real.pi * Real.sqrt (((a : ℝ) + (b : ℝ) + 1) / Real.pi) =
+        Real.sqrt ((n : ℝ) + 1) := by
+      have hab_r : (a : ℝ) + (b : ℝ) = (n : ℝ) := by exact_mod_cast hadd
+      rw [hab_r, ← Real.sqrt_mul Real.pi_pos.le, mul_div_cancel₀ _ Real.pi_ne_zero]
+    have hexp : (((b : ℤ) - (a : ℤ) : ℤ) : ℂ) = (m : ℂ) := by
+      exact_mod_cast (by omega : (b : ℤ) - a = m)
+    rw [hz, hnorm, hrad, Complex.euclideanSpaceEquiv_symm_apply, hexp, ← mul_assoc, ← mul_assoc,
+      ← Complex.ofReal_mul, hsqrt]
+    ring
+  · rfl
 
 /-- Vanishing of `zernikeComplex n m` when `¬(m ≤ n ∧ (n - m) % 2 = 0)`. -/
 @[simp, grind =] theorem zernikeComplex_of_not {n m : ℕ}
@@ -367,7 +414,7 @@ theorem zernikeComplex_eq_poly {n m : ℕ} (hm : m ≤ n) (heven : (n - m) % 2 =
       (⟨x 0, x 1⟩ : ℂ) ^ m := by
     rw [norm_finTwo_eq_complex, show (m : ℂ) * (Complex.arg ⟨x 0, x 1⟩ : ℂ) * Complex.I =
         (m : ℕ) * (Complex.arg ⟨x 0, x 1⟩ * Complex.I) by ring,
-      Complex.exp_nat_mul, ← mul_pow, Complex.norm_mul_exp_arg_mul_I]
+      Complex.exp_natCast_mul, ← mul_pow, Complex.norm_mul_exp_arg_mul_I]
   linear_combination (Real.sqrt ((n : ℝ) + 1) : ℂ) *
     (((jacobiPoly ℝ 0 (m : ℝ) ((n - m) / 2)).eval (2 * (x 0 ^ 2 + x 1 ^ 2) - 1) : ℝ) : ℂ) *
     hpow
@@ -446,121 +493,64 @@ private lemma zernikeComplex_of_pos_eq_disk (n : ℕ) {m : ℕ} (hm : 0 < m)
   · rw [zernikeComplex_of_not h, zernikeDisk_of_not (by simpa using h),
       zernikeDisk_of_not (by simpa using h)]; simp
 
-private lemma integral_complex_ofReal {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) :
+private lemma integral_complex_ofReal {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) (f : α → ℝ) :
     ∫ x, (f x : ℂ) ∂μ = ((∫ x, f x ∂μ : ℝ) : ℂ) := by
-  simpa only [RCLike.ofReal_eq_complex_ofReal] using integral_ofReal (𝕜 := ℂ) (μ := μ) (f := f)
+  simpa only [RCLike.ofReal_eq_complex_ofReal] using
+    integral_ofReal (𝕜 := ℂ) (μ := μ) (f := f)
 
-private lemma integrable_add_fun {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    {f g : α → E} {μ : Measure α} (hf : Integrable f μ) (hg : Integrable g μ) :
-    Integrable (fun x ↦ f x + g x) μ := hf.add hg
-
-private lemma integrableOn_zernikeDisk_mul_complex (n n' : ℕ) (m m' : ℤ) :
-    IntegrableOn (fun x : EuclideanSpace ℝ (Fin 2) ↦
-        (zernikeDisk n m x : ℂ) * (zernikeDisk n' m' x : ℂ)) (Metric.ball 0 1) volume := by
-  simp_rw [← Complex.ofReal_mul]
-  exact (integrableOn_zernikeDisk_mul n n' m m').ofReal (𝕜 := ℂ)
-
-private lemma integral_zernikeDisk_mul_complex_eq (n n' : ℕ) (m m' : ℤ) :
-    ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        (zernikeDisk n m x : ℂ) * (zernikeDisk n' m' x : ℂ) =
-      ((∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        zernikeDisk n m x * zernikeDisk n' m' x : ℝ) : ℂ) := by
-  simpa only [Complex.ofReal_mul] using
-    integral_complex_ofReal (volume.restrict (Metric.ball 0 1))
-      (fun x ↦ zernikeDisk n m x * zernikeDisk n' m' x)
-
-private lemma integral_zernikeDisk_mul_eq_zero_of_ne {n n' : ℕ} {m m' : ℤ}
-    (hne : (n, m) ≠ (n', m')) :
-    ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        zernikeDisk n m x * zernikeDisk n' m' x = 0 := by
-  simpa [Real.pi_ne_zero] using integral_zernikeDisk_mul_eq_zero hne
-
-private lemma integral_zernikeComplex_pos_mul (n n' m m' : ℕ) (hm : 0 < m) (hm' : 0 < m') :
+private lemma integral_zernikeComplex_mul_eq_zero_or_one (n n' m m' : ℕ) :
     (1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
         zernikeComplex n m x * starRingEnd ℂ (zernikeComplex n' m' x) =
-      (1 / 2 : ℂ) *
-        (((1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            (zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' (m' : ℤ) x : ℂ)) +
-          ((1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            (zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' (-(m' : ℤ)) x : ℂ)) +
-          Complex.I *
-            (((1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-              (zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' (m' : ℤ) x : ℂ)) -
-            ((1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-              (zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' (-(m' : ℤ)) x : ℂ)))) := by
-  simp_rw [zernikeComplex_of_pos_eq_disk n hm, zernikeComplex_of_pos_eq_disk n' hm']
-  let a : ℂ := ((1 / Real.sqrt 2 : ℝ) : ℂ)
-  have ha : starRingEnd ℂ a = a := Complex.conj_ofReal _
-  have hsq : a * a = (1 / 2 : ℂ) := by
-    rw [← Complex.ofReal_mul, one_div_mul_one_div, Real.mul_self_sqrt (by norm_num)]; push_cast; rfl
-  have hsplit : (fun x : EuclideanSpace ℝ (Fin 2) ↦ a *
-      ((zernikeDisk n (m : ℤ) x : ℂ) + (zernikeDisk n (-(m : ℤ)) x : ℂ) * Complex.I) *
-      starRingEnd ℂ (a * ((zernikeDisk n' (m' : ℤ) x : ℂ) +
-        (zernikeDisk n' (-(m' : ℤ)) x : ℂ) * Complex.I))) =
-      fun x ↦ ((1 / 2 : ℂ) * ((zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' (m' : ℤ) x : ℂ)) +
-        (1 / 2 : ℂ) * ((zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' (-(m' : ℤ)) x : ℂ)) +
-        ((1 / 2 : ℂ) * Complex.I) *
-          ((zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' (m' : ℤ) x : ℂ))) -
-        ((1 / 2 : ℂ) * Complex.I) *
-          ((zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' (-(m' : ℤ)) x : ℂ)) := by
-    ext x; simp only [map_mul, map_add, ha, Complex.conj_ofReal, Complex.conj_I]
-    linear_combination -((zernikeDisk n (-(m : ℤ)) x : ℂ) *
-      (zernikeDisk n' (-(m' : ℤ)) x : ℂ) * (a * a)) * Complex.I_sq +
-      ((zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' (m' : ℤ) x : ℂ) +
-        (zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' (-(m' : ℤ)) x : ℂ) +
-        Complex.I * ((zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' (m' : ℤ) x : ℂ) -
-          (zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' (-(m' : ℤ)) x : ℂ))) * hsq
-  have i1 := (integrableOn_zernikeDisk_mul_complex n n' m m').const_mul (1 / 2 : ℂ)
-  have i2 := (integrableOn_zernikeDisk_mul_complex n n' (-m) (-m')).const_mul (1 / 2 : ℂ)
-  have i3 := (integrableOn_zernikeDisk_mul_complex n n' (-m) m').const_mul ((1 / 2 : ℂ) * Complex.I)
-  have i4 := (integrableOn_zernikeDisk_mul_complex n n' m (-m')).const_mul ((1 / 2 : ℂ) * Complex.I)
-  rw [hsplit, integral_sub (integrable_add_fun (integrable_add_fun i1 i2) i3) i4,
-    integral_add (integrable_add_fun i1 i2) i3, integral_add i1 i2,
-    integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul]; ring
-
-private lemma integral_zernikeComplex_pos_zero_mul (n n' m : ℕ) (hm : 0 < m) :
-    (1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-        zernikeComplex n m x * starRingEnd ℂ (zernikeComplex n' 0 x) = 0 := by
-  simp_rw [zernikeComplex_of_pos_eq_disk n hm, zernikeComplex_zero_eq_disk, Complex.conj_ofReal]
-  set a : ℂ := ((1 / Real.sqrt 2 : ℝ) : ℂ)
-  rw [show (fun x : EuclideanSpace ℝ (Fin 2) ↦ a *
-      ((zernikeDisk n (m : ℤ) x : ℂ) + (zernikeDisk n (-(m : ℤ)) x : ℂ) * Complex.I) *
-      (zernikeDisk n' 0 x : ℂ)) =
-      fun x ↦ a * ((zernikeDisk n (m : ℤ) x : ℂ) * (zernikeDisk n' 0 x : ℂ)) +
-        (a * Complex.I) * ((zernikeDisk n (-(m : ℤ)) x : ℂ) * (zernikeDisk n' 0 x : ℂ)) from by
-      ext x; ring,
-    integral_add ((integrableOn_zernikeDisk_mul_complex n n' m 0).const_mul a)
-      ((integrableOn_zernikeDisk_mul_complex n n' (-m) 0).const_mul (a * Complex.I)),
-    integral_const_mul, integral_const_mul,
-    integral_zernikeDisk_mul_complex_eq, integral_zernikeDisk_mul_complex_eq,
-    integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ by have := (Prod.mk.inj h).2; omega),
-    integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ by have := (Prod.mk.inj h).2; omega)]; simp
+      if (m ≤ n ∧ (n - m) % 2 = 0) ∧ (n, m) = (n', m') then 1 else 0 := by
+  by_cases h1 : m ≤ n ∧ (n - m) % 2 = 0
+  · by_cases h2 : m' ≤ n' ∧ (n' - m') % 2 = 0
+    · have hcongr : ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
+          zernikeComplex n m x * starRingEnd ℂ (zernikeComplex n' m' x) =
+          (Real.pi : ℂ) * ∫ z,
+            Complex.orthonormalZernike 0 ((n - m) / 2, (n + m) / 2) z *
+              starRingEnd ℂ
+                (Complex.orthonormalZernike 0 ((n' - m') / 2, (n' + m') / 2) z)
+            ∂Complex.zernikeDiskMeasure 0 := by
+        rw [← Complex.measurePreserving_euclideanSpaceMeasurableEquiv_ball.integral_comp'
+          (g := fun x ↦ zernikeComplex n m x * starRingEnd ℂ (zernikeComplex n' m' x)),
+          ← Complex.zernikeDiskMeasure_zero, ← integral_const_mul]
+        refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
+        dsimp only [zernikeComplex]
+        rw [ite_eq_left_iff.mpr fun hc ↦ absurd h1 hc,
+          ite_eq_left_iff.mpr fun hc ↦ absurd h2 hc]
+        have heq : Complex.euclideanSpaceEquiv.symm (Complex.euclideanSpaceMeasurableEquiv z) =
+            z := by
+          rw [Complex.euclideanSpaceMeasurableEquiv_apply, Complex.euclideanSpaceEquiv_symm_apply]
+          rfl
+        rw [heq]
+        have hpi : (Real.sqrt Real.pi : ℂ) * starRingEnd ℂ (Real.sqrt Real.pi : ℂ) =
+            (Real.pi : ℂ) := by
+          rw [Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
+        rw [map_mul, mul_mul_mul_comm, hpi]
+      rw [hcongr, ← mul_assoc, one_div_mul_cancel (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero),
+        one_mul, Complex.integral_orthonormalZernike_mul_conj (by norm_num : (-1 : ℝ) < 0)]
+      have hidx : (((n - m) / 2, (n + m) / 2) = ((n' - m') / 2, (n' + m') / 2)) ↔
+          (n, m) = (n', m') := by
+        constructor <;> intro h <;> rcases Prod.mk.inj h with ⟨ha, hb⟩ <;> ext <;> omega
+      simp [h1, hidx]
+    · simp_rw [zernikeComplex_of_not h2]
+      simp only [map_zero, mul_zero, integral_zero]
+      rw [eq_comm, ite_eq_right_iff]
+      rintro ⟨⟨h1a, h1b⟩, heq⟩
+      rcases Prod.mk.inj heq with ⟨rfl, rfl⟩
+      exact absurd ⟨h1a, h1b⟩ h2
+  · simp_rw [zernikeComplex_of_not h1]
+    simp only [zero_mul, integral_zero, mul_zero]
+    rw [eq_comm, ite_eq_right_iff]
+    exact fun h ↦ absurd h.1 h1
 
 /-- **Complex unit-disk `L²` orthogonality** for distinct `(n, m) ≠ (n', m')` (unconditional). -/
 theorem integral_zernikeComplex_mul_eq_zero {n n' m m' : ℕ} (hne : (n, m) ≠ (n', m')) :
     (1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
         zernikeComplex n m x * starRingEnd ℂ (zernikeComplex n' m' x) = 0 := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm <;> rcases Nat.eq_zero_or_pos m' with rfl | hm'
-  · simp_rw [zernikeComplex_zero_eq_disk, Complex.conj_ofReal, integral_zernikeDisk_mul_complex_eq]
-    rw [integral_zernikeDisk_mul_eq_zero_of_ne fun h ↦ hne (Prod.ext (Prod.mk.inj h).1 rfl),
-      Complex.ofReal_zero, mul_zero]
-  · rw [show ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-          zernikeComplex n 0 x * starRingEnd ℂ (zernikeComplex n' m' x) =
-        starRingEnd ℂ (∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-          zernikeComplex n' m' x * starRingEnd ℂ (zernikeComplex n 0 x)) from by
-        rw [← integral_conj]
-        exact setIntegral_congr_fun measurableSet_ball fun x _ ↦ by simp [mul_comm],
-      ← Complex.conj_ofReal, ← map_one (starRingEnd ℂ), ← map_div₀, ← map_mul,
-      integral_zernikeComplex_pos_zero_mul n' n m' hm', map_zero]
-  · exact integral_zernikeComplex_pos_zero_mul n n' m hm
-  · rw [integral_zernikeComplex_pos_mul n n' m m' hm hm']
-    simp_rw [integral_zernikeDisk_mul_complex_eq]
-    rw [integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ hne (Prod.ext (Prod.mk.inj h).1
-        (by have := (Prod.mk.inj h).2; omega))),
-      integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ hne (Prod.ext (Prod.mk.inj h).1
-        (by have := (Prod.mk.inj h).2; omega))),
-      integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ by have := (Prod.mk.inj h).2; omega),
-      integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ by have := (Prod.mk.inj h).2; omega)]; simp
+  rw [integral_zernikeComplex_mul_eq_zero_or_one]
+  exact ite_eq_right_iff.mpr fun h ↦ absurd h.2 hne
 
 /-- **Complex unit-disk `L²` orthonormality** for valid Zernike indices `(n, m)` and `(n', m')`:
 `(1 / π) ∫_{B(0, 1)} V_n^m(x) conj(V_{n'}^{m'}(x)) dx = δ_{(n, m), (n', m')}`. -/
@@ -570,27 +560,9 @@ theorem integral_zernikeComplex_mul {n n' m m' : ℕ}
     (1 / (Real.pi : ℂ)) * ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
         zernikeComplex n m x * starRingEnd ℂ (zernikeComplex n' m' x) =
       if (n, m) = (n', m') then 1 else 0 := by
-  split_ifs with heq
-  · rcases Prod.ext_iff.mp heq with ⟨rfl, rfl⟩
-    have hnorm : ∀ m0 : ℤ, m0.natAbs ≤ n → (n - m0.natAbs) % 2 = 0 →
-        (1 / (Real.pi : ℂ)) * ((∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-          zernikeDisk n m0 x * zernikeDisk n m0 x : ℝ) : ℂ) = 1 := fun m0 hm0 hev0 ↦ by
-      have hr := integral_zernikeDisk_mul (n := n) (n' := n) (m := m0) (m' := m0)
-        hm0 hev0 hm0 hev0
-      simp only [↓reduceIte] at hr
-      rw [← Complex.ofReal_one, ← Complex.ofReal_div, ← Complex.ofReal_mul]; exact congrArg _ hr
-    rcases Nat.eq_zero_or_pos m with rfl | hm0
-    · simp_rw [zernikeComplex_zero_eq_disk, Complex.conj_ofReal,
-        integral_zernikeDisk_mul_complex_eq]
-      exact hnorm 0 (by simp) (by simpa using heven)
-    · rw [integral_zernikeComplex_pos_mul n n m m hm0 hm0]
-      simp_rw [integral_zernikeDisk_mul_complex_eq]
-      rw [hnorm m (by simpa using hm) (by simpa using heven),
-        hnorm (-m) (by simpa using hm) (by simpa using heven),
-        integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ by have := (Prod.mk.inj h).2; omega),
-        integral_zernikeDisk_mul_eq_zero_of_ne (fun h ↦ by have := (Prod.mk.inj h).2; omega)]
-      simp only [Complex.ofReal_zero, mul_zero, sub_self, add_zero]; ring
-  · exact integral_zernikeComplex_mul_eq_zero heq
+  have _ : m' ≤ n' ∧ (n' - m') % 2 = 0 := ⟨hm', heven'⟩
+  rw [integral_zernikeComplex_mul_eq_zero_or_one]
+  simp [hm, heven]
 
 end ComplexModes
 
@@ -632,23 +604,28 @@ private lemma sum_neg_one_pow_choose_mul_pow_eq_zero (k d : ℕ) (hdk : d < k) :
     rw [Finset.sum_range_succ']
     have hsplit : ∑ l ∈ range (k + 1), (-1 : ℝ) ^ (l + 1) * ((k + 1).choose (l + 1) : ℝ) *
         ((l + 1 : ℕ) : ℝ) ^ d =
-        -(∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose (l + 1) : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d) -
-          ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d := by
+        -(∑ l ∈ range (k + 1), (-1 : ℝ) ^ l *
+            (k.choose (l + 1) : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d) -
+          ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l *
+            (k.choose l : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d := by
       rw [← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun l _ ↦ by
         rw [Nat.choose_succ_succ, Nat.cast_add, pow_succ]; ring
     have hshift : (-1 : ℝ) ^ 0 * ((k + 1).choose 0 : ℝ) * ((0 : ℕ) : ℝ) ^ d -
-        ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose (l + 1) : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d =
+        ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l *
+          (k.choose (l + 1) : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d =
         ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * (l : ℝ) ^ d := by
       rw [show ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose (l + 1) : ℝ) *
           ((l + 1 : ℕ) : ℝ) ^ d =
-          ∑ l ∈ range k, (-1 : ℝ) ^ l * (k.choose (l + 1) : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d from by
+          ∑ l ∈ range k, (-1 : ℝ) ^ l *
+            (k.choose (l + 1) : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d from by
           rw [Finset.sum_range_succ, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self k)]; simp,
         sub_eq_add_neg, ← Finset.sum_neg_distrib]
       symm; rw [Finset.sum_range_succ']
       simp only [Nat.choose_zero_right, pow_zero, Nat.cast_zero, pow_succ]
       rw [add_comm]; congr 1; exact Finset.sum_congr rfl fun l _ ↦ by ring
-    have hbin : ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d =
+    have hbin : ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l *
+          (k.choose l : ℝ) * ((l + 1 : ℕ) : ℝ) ^ d =
         (∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * (l : ℝ) ^ d) +
           ∑ i ∈ range d, (d.choose i : ℝ) *
             ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * (l : ℝ) ^ i := by
@@ -681,13 +658,16 @@ private lemma sum_neg_one_pow_choose_mul_eval_eq_zero (k : ℕ) (R : ℝ[X])
     simp_rw [eval_eq_sum_range' hnd]
     refine (Finset.sum_congr rfl fun l _ ↦ Finset.mul_sum _ _ _).trans
       (Finset.sum_comm.trans (Finset.sum_eq_zero fun d hd ↦ ?_))
-    rw [show ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * (R.coeff d * (l : ℝ) ^ d) =
-        R.coeff d * ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * (l : ℝ) ^ d from by
+    rw [show ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l *
+          (k.choose l : ℝ) * (R.coeff d * (l : ℝ) ^ d) =
+        R.coeff d * ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l *
+          (k.choose l : ℝ) * (l : ℝ) ^ d from by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun l _ ↦ by ring,
       sum_neg_one_pow_choose_mul_pow_eq_zero k d (Finset.mem_range.mp hd), mul_zero]
 
 private lemma prod_range_add_eq_factorial_div (A l : ℕ) :
-    ∏ r ∈ range l, ((A + r + 1 : ℕ) : ℝ) = ((A + l).factorial : ℝ) / (A.factorial : ℝ) := by
+    ∏ r ∈ range l, ((A + r + 1 : ℕ) : ℝ) =
+      ((A + l).factorial : ℝ) / (A.factorial : ℝ) := by
   induction l with
   | zero => simp [Nat.cast_ne_zero.mpr A.factorial_ne_zero]
   | succ l ih =>
@@ -704,7 +684,8 @@ private lemma prod_Ico_add_eq_factorial_div (A a b : ℕ) (hab : a ≤ b) :
   rw [eq_div_iff hAa, mul_comm]; exact hmul
 
 private lemma prod_range_sub_eq_factorial_div (j k : ℕ) (hkj : k ≤ j) :
-    ∏ i ∈ range k, ((j : ℝ) - (i : ℝ)) = (j.factorial : ℝ) / ((j - k).factorial : ℝ) := by
+    ∏ i ∈ range k, ((j : ℝ) - (i : ℝ)) =
+      (j.factorial : ℝ) / ((j - k).factorial : ℝ) := by
   induction k with
   | zero => simp [Nat.cast_ne_zero.mpr j.factorial_ne_zero]
   | succ k ih =>
@@ -720,7 +701,8 @@ private lemma integral_jacobiPoly_sub_one_mul_pow (k m j : ℕ) :
         (((m + j).factorial * l.factorial : ℕ) : ℝ) /
           (((m + j + l + 1).factorial : ℕ) : ℝ) := by
   simp_rw [show ∀ u : ℝ, (jacobiPoly ℝ 0 (m : ℝ) k).eval (2 * u - 1) * u ^ (m + j) =
-      ∑ l ∈ range (k + 1), ((-1 : ℝ) ^ l * (k.choose l : ℝ) * ((k + m + l).choose l : ℝ)) *
+      ∑ l ∈ range (k + 1),
+        ((-1 : ℝ) ^ l * (k.choose l : ℝ) * ((k + m + l).choose l : ℝ)) *
         (u ^ (m + j) * (1 - u) ^ l) from fun u ↦ by
       rw [jacobiPoly_eq_sum_sub_one]
       simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_sub, eval_X, eval_one,
@@ -751,7 +733,8 @@ private lemma integral_zernikeRadial_mul_pow (k m j : ℕ) :
       (zernikeRadial (2 * k + m) m).eval r * r ^ (2 * j + m + 1) =
       (1 / 2 : ℝ) * ∫ r in (0 : ℝ)..1,
         ((jacobiPoly ℝ 0 (m : ℝ) k).eval (2 * r ^ 2 - 1) * (r ^ 2) ^ (m + j)) * (2 * r) := by
-    rw [← intervalIntegral.integral_const_mul]; refine intervalIntegral.integral_congr fun r _ ↦ ?_
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun r _ ↦ ?_
     rw [zernikeRadial_eq_jacobiPoly (n := 2 * k + m) (m := m) (by omega) (by omega),
       show (2 * k + m - m) / 2 = k by omega]
     simp only [eval_mul, eval_pow, eval_X, eval_comp, eval_sub, eval_ofNat, eval_one]
@@ -760,7 +743,8 @@ private lemma integral_zernikeRadial_mul_pow (k m j : ℕ) :
     linear_combination (jacobiPoly ℝ 0 (m : ℝ) k).eval (2 * r ^ 2 - 1) * hpow
   simp only [Function.comp_def, zero_pow (by decide : 2 ≠ 0), one_pow] at hsub
   rw [hcongr, hsub, integral_jacobiPoly_sub_one_mul_pow]
-  let L : ℕ → ℝ[X] := fun a ↦ ∏ r ∈ Finset.Ico a (k + 1), (X + C ((m + r + 1 : ℕ) : ℝ))
+  let L : ℕ → ℝ[X] := fun a ↦
+    ∏ r ∈ Finset.Ico a (k + 1), (X + C ((m + r + 1 : ℕ) : ℝ))
   have hL_monic : ∀ a, (L a).Monic := fun a ↦ monic_prod_of_monic (Finset.Ico a (k + 1))
     (fun r ↦ X + C ((m + r + 1 : ℕ) : ℝ)) fun r _ ↦ monic_X_add_C _
   have hL_deg : ∀ a, (L a).natDegree = k + 1 - a := fun a ↦ by
@@ -768,7 +752,8 @@ private lemma integral_zernikeRadial_mul_pow (k m j : ℕ) :
       fun r _ ↦ monic_X_add_C _]
     simp only [natDegree_X_add_C, Finset.sum_const, Nat.card_Ico, smul_eq_mul, mul_one]
   let Q : ℝ[X] := ∑ l ∈ range (k + 1),
-    C ((-1 : ℝ) ^ l * (k.choose l : ℝ) * (∏ r ∈ range l, ((k + m + r + 1 : ℕ) : ℝ))) * L (l + 1)
+    C ((-1 : ℝ) ^ l * (k.choose l : ℝ) *
+      (∏ r ∈ range l, ((k + m + r + 1 : ℕ) : ℝ))) * L (l + 1)
   have hQ_eval_nat : ∀ s : ℕ, Q.eval (s : ℝ) = ((s + m + k + 1).factorial : ℝ) *
       ∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) * ((k + m + l).factorial : ℝ) /
         ((k + m).factorial : ℝ) / ((s + m + l + 1).factorial : ℝ) := fun s ↦ by
@@ -859,7 +844,8 @@ private lemma integral_zernikeRadial_mul_pow (k m j : ℕ) :
   have hexp_eq : (∑ l ∈ range (k + 1), (-1 : ℝ) ^ l * (k.choose l : ℝ) *
         ((k + m + l).choose l : ℝ) * (((m + j).factorial * l.factorial : ℕ) : ℝ) /
           (((m + j + l + 1).factorial : ℕ) : ℝ)) =
-      (((m + j).factorial : ℝ) / (((j + m + k + 1).factorial : ℕ) : ℝ)) * Q.eval (j : ℝ) := by
+      (((m + j).factorial : ℝ) /
+        (((j + m + k + 1).factorial : ℕ) : ℝ)) * Q.eval (j : ℝ) := by
     rw [hQ_eval_nat j, Finset.mul_sum, Finset.mul_sum]; refine Finset.sum_congr rfl fun l _ ↦ ?_
     have hch : ((k + m + l).choose l : ℝ) * (l.factorial : ℝ) =
         ((k + m + l).factorial : ℝ) / ((k + m).factorial : ℝ) := by
@@ -900,7 +886,8 @@ theorem integral_zernikeRadial_mul_besselJ {n m : ℕ} (hm : m ≤ n)
     (a / 2) ^ (2 * j + m) / ((j.factorial * (j + m).factorial : ℕ) : ℝ)
   have hF_meas : ∀ j : ℕ, AEStronglyMeasurable (F j) (volume.restrict (Set.uIoc 0 1)) :=
     fun j ↦ (by fun_prop : Continuous (F j)).aestronglyMeasurable
-  have hF_le : ∀ j : ℕ, ∀ᵐ r ∂volume, r ∈ Set.uIoc 0 1 → ‖F j r‖ ≤ bound j r := fun j ↦
+  have hF_le : ∀ j : ℕ,
+      ∀ᵐ r ∂volume, r ∈ Set.uIoc 0 1 → ‖F j r‖ ≤ bound j r := fun j ↦
     ae_of_all _ fun r hr ↦ by
       rw [Set.uIoc_of_le zero_le_one] at hr
       have hrad := abs_zernikeRadial_le_one (2 * k + m) m ⟨hr.1.le, hr.2⟩
@@ -916,7 +903,8 @@ theorem integral_zernikeRadial_mul_besselJ {n m : ℕ} (hm : m ≤ n)
       exact (mul_le_mul (mul_le_mul hrad (div_le_div_of_nonneg_right har hden.le)
         (by positivity) zero_le_one) hr_abs (abs_nonneg r) (by positivity)).trans_eq
         (by dsimp [bound]; ring)
-  have hbound_sum : ∀ᵐ r ∂volume, r ∈ Set.uIoc (0 : ℝ) 1 → Summable fun j ↦ bound j r :=
+  have hbound_sum :
+      ∀ᵐ r ∂volume, r ∈ Set.uIoc (0 : ℝ) 1 → Summable fun j ↦ bound j r :=
     ae_of_all _ fun r _ ↦ Summable.of_nonneg_of_le (fun j ↦ by dsimp [bound]; positivity)
       (fun j ↦ by
         dsimp [bound]
@@ -925,7 +913,8 @@ theorem integral_zernikeRadial_mul_besselJ {n m : ℕ} (hm : m ≤ n)
           exact_mod_cast Nat.mul_le_mul_left j.factorial (Nat.factorial_le (Nat.le_add_left m j))
         rw [pow_add, pow_mul (a / 2) 2 j]
         exact (div_le_div_of_nonneg_left (by positivity) (by positivity) hfac).trans_eq (by ring))
-      ((Real.summable_pow_div_factorial ((a / 2) ^ 2)).mul_left ((a / 2) ^ m / (m.factorial : ℝ)))
+      ((Real.summable_pow_div_factorial ((a / 2) ^ 2)).mul_left
+        ((a / 2) ^ m / (m.factorial : ℝ)))
   have hdom := intervalIntegral.hasSum_integral_of_dominated_convergence bound hF_meas hF_le
     hbound_sum (intervalIntegrable_const (c :=
       ∑' j, (a / 2) ^ (2 * j + m) / ((j.factorial * (j + m).factorial : ℕ) : ℝ)))
@@ -1046,7 +1035,7 @@ private lemma inner_finTwo_polar (ξ : EuclideanSpace ℝ (Fin 2)) (r θ : ℝ) 
 
 private lemma cexp_add_nat_mul_two_pi_mul_I (z : ℂ) (m : ℕ) :
     Complex.exp (z + (m : ℕ) * (2 * Real.pi * Complex.I)) = Complex.exp z := by
-  rw [Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+  rw [Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
 
 private lemma integral_cexp_nat_mul_sub_cos (m : ℕ) (a φ : ℝ) :
     ∫ θ in (-Real.pi)..Real.pi,
@@ -1057,14 +1046,16 @@ private lemma integral_cexp_nat_mul_sub_cos (m : ℕ) (a φ : ℝ) :
   have hf₁_per : Function.Periodic f₁ (2 * Real.pi) := fun u ↦ by
     dsimp [f₁]
     rw [Real.cos_add_two_pi, show (((m : ℂ) * ((u + 2 * Real.pi : ℝ) : ℂ) -
-        (a : ℂ) * Real.cos u) * Complex.I) = ((m : ℂ) * u - (a : ℂ) * Real.cos u) * Complex.I +
-          ((m : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
+        (a : ℂ) * Real.cos u) * Complex.I) =
+          ((m : ℂ) * u - (a : ℂ) * Real.cos u) * Complex.I +
+            ((m : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring,
       cexp_add_nat_mul_two_pi_mul_I]
   let f₂ : ℝ → ℂ := fun v ↦ Complex.exp (((m : ℂ) * v - a * Real.sin v) * Complex.I)
   have hstep1 : ∫ θ in (-Real.pi)..Real.pi,
       Complex.exp (((m : ℂ) * θ - a * Real.cos (θ - φ)) * Complex.I) =
       Complex.exp ((m : ℂ) * φ * Complex.I) * ∫ u in (-Real.pi)..Real.pi, f₁ u := by
-    rw [show (fun θ : ℝ ↦ Complex.exp (((m : ℂ) * θ - a * Real.cos (θ - φ)) * Complex.I)) =
+    rw [show (fun θ : ℝ ↦
+          Complex.exp (((m : ℂ) * θ - a * Real.cos (θ - φ)) * Complex.I)) =
         fun θ ↦ Complex.exp ((m : ℂ) * φ * Complex.I) * f₁ (θ - φ) from by
         ext θ; dsimp [f₁]; rw [← Complex.exp_add]; congr 1; push_cast; ring,
       intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right f₁ φ]
@@ -1077,12 +1068,13 @@ private lemma integral_cexp_nat_mul_sub_cos (m : ℕ) (a φ : ℝ) :
     rw [show -Real.pi - Real.pi / 2 + 2 * Real.pi = Real.pi - Real.pi / 2 by ring,
       show -Real.pi + 2 * Real.pi = Real.pi by ring,
       ← intervalIntegral.integral_comp_sub_right f₁ (Real.pi / 2)] at hper
-    rw [← hper, show (fun v : ℝ ↦ f₁ (v - Real.pi / 2)) = fun v ↦ (-Complex.I) ^ m * f₂ v from by
+    rw [← hper, show (fun v : ℝ ↦ f₁ (v - Real.pi / 2)) =
+        fun v ↦ (-Complex.I) ^ m * f₂ v from by
       ext v; dsimp [f₁, f₂]
       rw [Real.cos_sub_pi_div_two, show (((m : ℂ) * ((v - Real.pi / 2 : ℝ) : ℂ) -
           (a : ℂ) * Real.sin v) * Complex.I) = (m : ℕ) * (-(Real.pi / 2 : ℂ) * Complex.I) +
             ((m : ℂ) * v - (a : ℂ) * Real.sin v) * Complex.I by push_cast; ring,
-        Complex.exp_add, Complex.exp_nat_mul, neg_mul, Complex.exp_neg,
+        Complex.exp_add, Complex.exp_natCast_mul, neg_mul, Complex.exp_neg,
         Complex.exp_pi_div_two_mul_I, Complex.inv_I],
       intervalIntegral.integral_const_mul]
   have hstep3 : ∫ v in (-Real.pi)..Real.pi, f₂ v =
@@ -1106,7 +1098,8 @@ private lemma integral_cexp_nat_mul_sub_cos (m : ℕ) (a φ : ℝ) :
 /-- **Exact 2D Zernike--Hankel Fourier transform on the unit disk**: for valid indices `m ≤ n`,
 `(n - m) % 2 = 0`, and nonzero frequency `ξ ≠ 0`,
 `∫_{B(0, 1)} V_n^m(x) exp(-2πi ⟨ξ, x⟩) dx` equals
-`(-i)^m (-1)^{(n - m)/2} √(n + 1) (J_{n + 1}(2π‖ξ‖) / ‖ξ‖) exp(i m arg(ξ₀ + iξ₁))`. -/
+`(-i)^m (-1)^{(n - m)/2} √(n + 1) (J_{n + 1}(2π‖ξ‖) / ‖ξ‖)` times
+`exp(i m arg(ξ₀ + iξ₁))`. -/
 theorem integral_zernikeComplex_mul_cexp {n m : ℕ} (hm : m ≤ n)
     (heven : (n - m) % 2 = 0) {ξ : EuclideanSpace ℝ (Fin 2)} (hξ : ξ ≠ 0) :
     ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
@@ -1137,7 +1130,8 @@ theorem integral_zernikeComplex_mul_cexp {n m : ℕ} (hm : m ≤ n)
   have hinner : ∀ r ∈ Set.Ioo (0 : ℝ) 1, (∫ θ in Set.Ioo (-Real.pi) Real.pi, g (r, θ)) =
       (Real.sqrt ((n : ℝ) + 1) * (-Complex.I) ^ m * (2 * Real.pi) *
         Complex.exp (m * Complex.arg ⟨ξ 0, ξ 1⟩ * Complex.I)) *
-        (((zernikeRadial n m).eval r * Real.besselJ m (2 * Real.pi * ‖ξ‖ * r) * r : ℝ) : ℂ) :=
+        (((zernikeRadial n m).eval r *
+          Real.besselJ m (2 * Real.pi * ‖ξ‖ * r) * r : ℝ) : ℂ) :=
     fun r hr ↦ by
       have hcongr : ∫ θ in Set.Ioo (-Real.pi) Real.pi, g (r, θ) =
           ∫ θ in Set.Ioo (-Real.pi) Real.pi,
@@ -1147,8 +1141,9 @@ theorem integral_zernikeComplex_mul_cexp {n m : ℕ} (hm : m ≤ n)
         refine setIntegral_congr_fun measurableSet_Ioo fun θ hθ ↦ ?_; dsimp [g]
         rw [zernikeComplex_eq hm heven, norm_polar_finTwo_of_nonneg hr.1.le θ,
           arg_polar_finTwo hr.1 hθ, inner_finTwo_polar]
-        have hexp : Complex.exp ((m : ℂ) * (θ : ℂ) * Complex.I) * Complex.exp (-2 * (Real.pi : ℂ) *
-            ((‖ξ‖ * r * Real.cos (θ - Complex.arg ⟨ξ 0, ξ 1⟩) : ℝ) : ℂ) * Complex.I) =
+        have hexp : Complex.exp ((m : ℂ) * (θ : ℂ) * Complex.I) *
+              Complex.exp (-2 * (Real.pi : ℂ) * ((‖ξ‖ * r *
+                Real.cos (θ - Complex.arg ⟨ξ 0, ξ 1⟩) : ℝ) : ℂ) * Complex.I) =
             Complex.exp (((m : ℂ) * θ - ((2 * Real.pi * ‖ξ‖ * r : ℝ) : ℂ) *
               Real.cos (θ - Complex.arg ⟨ξ 0, ξ 1⟩)) * Complex.I) := by
           rw [← Complex.exp_add]; congr 1; push_cast; ring
@@ -1171,7 +1166,8 @@ theorem integral_zernikeComplex_mul_cexp {n m : ℕ} (hm : m ≤ n)
 
 /-- **Exact 2D Fourier transform of axisymmetric (`m = 0`) Zernike modes** on the unit disk:
 for even `n : ℕ` (`n % 2 = 0`) and `ξ ≠ 0`,
-`∫_{B(0, 1)} Z_n^0(x) exp(-2πi ⟨ξ, x⟩) dx = (-1)^{n / 2} √(n + 1) (J_{n + 1}(2π‖ξ‖) / ‖ξ‖)`. -/
+`∫_{B(0, 1)} Z_n^0(x) exp(-2πi ⟨ξ, x⟩) dx` equals
+`(-1)^{n / 2} √(n + 1) (J_{n + 1}(2π‖ξ‖) / ‖ξ‖)`. -/
 theorem integral_zernikeDisk_zero_mul_cexp {n : ℕ} (hn : n % 2 = 0)
     {ξ : EuclideanSpace ℝ (Fin 2)} (hξ : ξ ≠ 0) :
     ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
@@ -1180,7 +1176,8 @@ theorem integral_zernikeDisk_zero_mul_cexp {n : ℕ} (hn : n % 2 = 0)
         (Real.besselJ (n + 1) (2 * Real.pi * ‖ξ‖) / ‖ξ‖) := by
   rw [show (fun x : EuclideanSpace ℝ (Fin 2) ↦ (zernikeDisk n 0 x : ℂ) *
         Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I)) =
-      fun x ↦ zernikeComplex n 0 x * Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I) from by
+      fun x ↦ zernikeComplex n 0 x *
+        Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I) from by
       ext x; rw [zernikeComplex_zero_eq_disk],
     integral_zernikeComplex_mul_cexp (Nat.zero_le n) (by simpa using hn) hξ]; simp
 
@@ -1191,7 +1188,8 @@ theorem integral_zernikeDisk_zero_mul_cexp {n : ℕ} (hn : n % 2 = 0)
 theorem integral_zernikeDisk_zero_scaled_mul_cexp {n : ℕ} (hn : n % 2 = 0)
     {R : ℝ} (hR : 0 < R) {ξ : EuclideanSpace ℝ (Fin 2)} (hξ : ξ ≠ 0) :
     ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) R,
-        (zernikeDisk n 0 (R⁻¹ • x) : ℂ) * Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I) =
+        (zernikeDisk n 0 (R⁻¹ • x) : ℂ) *
+          Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I) =
       (-1 : ℂ) ^ (n / 2) * Real.sqrt (n + 1) * R *
         (Real.besselJ (n + 1) (2 * Real.pi * R * ‖ξ‖) / ‖ξ‖) := by
   let f : EuclideanSpace ℝ (Fin 2) → ℂ := fun x ↦
@@ -1256,7 +1254,8 @@ private lemma norm_integral_zernikeDisk_of_decomp {n k : ℕ} {m : ℤ} {α ε :
         zernikeComplex n k x * Complex.exp (-2 * Real.pi * inner ℝ (-ξ) x * Complex.I)) := by
     rw [← integral_conj]; refine setIntegral_congr_fun measurableSet_ball fun x _ ↦ ?_
     rw [show Complex.exp (-2 * (Real.pi : ℂ) * (inner ℝ ξ x : ℂ) * Complex.I) =
-        starRingEnd ℂ (Complex.exp (-2 * (Real.pi : ℂ) * (inner ℝ (-ξ) x : ℂ) * Complex.I)) from by
+        starRingEnd ℂ
+          (Complex.exp (-2 * (Real.pi : ℂ) * (inner ℝ (-ξ) x : ℂ) * Complex.I)) from by
         rw [← Complex.exp_conj]; congr 1; rw [inner_neg_left]
         simp only [map_mul, map_neg, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
         push_cast; ring, ← map_mul]
@@ -1274,11 +1273,13 @@ private lemma norm_integral_zernikeDisk_of_decomp {n k : ℕ} {m : ℤ} {α ε :
       (isCompact_closedBall 0 1) |>.mono_set Metric.ball_subset_closedBall
   have hsplit : (fun x : EuclideanSpace ℝ (Fin 2) ↦
       (zernikeDisk n m x : ℂ) * Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I)) =
-      fun x ↦ α * (zernikeComplex n k x * Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I) +
+      fun x ↦ α * (zernikeComplex n k x *
+          Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I) +
         ε * (starRingEnd ℂ (zernikeComplex n k x) *
           Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I))) := by
     ext x; rw [hdecomp x]; ring
-  rw [hsplit, integral_const_mul, integral_add hi1 hi2, integral_const_mul, hconj_int, norm_mul, hα]
+  rw [hsplit, integral_const_mul, integral_add hi1 hi2, integral_const_mul,
+    hconj_int, norm_mul, hα]
   have hb1 := norm_integral_zernikeComplex_mul_cexp_le hkm.1 hkm.2 hξ
   have hb2 := (norm_integral_zernikeComplex_mul_cexp_le hkm.1 hkm.2
     (neg_ne_zero.mpr hξ)).trans_eq (by rw [norm_neg])
@@ -1290,7 +1291,8 @@ private lemma norm_integral_zernikeDisk_of_decomp {n k : ℕ} {m : ℤ} {α ε :
       ≤ Real.sqrt 2 / 2 * (‖∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
             zernikeComplex n k x * Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I)‖ +
           ‖∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
-            zernikeComplex n k x * Complex.exp (-2 * Real.pi * inner ℝ (-ξ) x * Complex.I)‖) := by
+            zernikeComplex n k x *
+              Complex.exp (-2 * Real.pi * inner ℝ (-ξ) x * Complex.I)‖) := by
         gcongr; refine (norm_add_le _ _).trans_eq ?_; rw [norm_mul, hε, one_mul, Complex.norm_conj]
     _ ≤ zernikeNormConst n m * (|Real.besselJ (n + 1) (2 * Real.pi * ‖ξ‖)| / ‖ξ‖) := by
         have hsum := add_le_add hb1 hb2
@@ -1300,14 +1302,16 @@ private lemma norm_integral_zernikeDisk_of_decomp {n k : ℕ} {m : ℤ} {α ε :
 
 /-- **Bessel frequency bound** for the 2D Fourier transform of any real Zernike mode `Z_n^m` on
 the unit disk: for all `n : ℕ`, `m : ℤ`, and `ξ ≠ 0`,
-`‖∫_{B(0, 1)} Z_n^m(x) exp(-2πi ⟨ξ, x⟩) dx‖ ≤ zernikeNormConst n m * (|J_{n + 1}(2π‖ξ‖)| / ‖ξ‖)`. -/
+`‖∫_{B(0, 1)} Z_n^m(x) exp(-2πi ⟨ξ, x⟩) dx‖` is at most
+`zernikeNormConst n m * (|J_{n + 1}(2π‖ξ‖)| / ‖ξ‖)`. -/
 theorem norm_integral_zernikeDisk_mul_cexp_le (n : ℕ) (m : ℤ)
     {ξ : EuclideanSpace ℝ (Fin 2)} (hξ : ξ ≠ 0) :
     ‖∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
         (zernikeDisk n m x : ℂ) * Complex.exp (-2 * Real.pi * inner ℝ ξ x * Complex.I)‖ ≤
       zernikeNormConst n m * (|Real.besselJ (n + 1) (2 * Real.pi * ‖ξ‖)| / ‖ξ‖) := by
   by_cases h : m.natAbs ≤ n ∧ (n - m.natAbs) % 2 = 0
-  · have hsq : ((Real.sqrt 2 / 2 : ℝ) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = (1 / 2 : ℂ) := by
+  · have hsq : ((Real.sqrt 2 / 2 : ℝ) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) =
+        (1 / 2 : ℂ) := by
       rw [← Complex.ofReal_mul, show (Real.sqrt 2 / 2) * (1 / Real.sqrt 2) = 1 / 2 by
         field_simp [Real.sqrt_ne_zero'.mpr two_pos]]; push_cast; rfl
     have hα : ‖((Real.sqrt 2 / 2 : ℝ) : ℂ)‖ = Real.sqrt 2 / 2 := by
@@ -1339,7 +1343,8 @@ theorem norm_integral_zernikeDisk_mul_cexp_le (n : ℕ) (m : ℤ)
             Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]; ring)
           (fun x ↦ by
             rw [zernikeComplex_of_pos_eq_disk n hk, hconj, show ((Real.sqrt 2 / 2 : ℝ) : ℂ) *
-                  (-Complex.I) * (((1 / Real.sqrt 2 : ℝ) : ℂ) * ((zernikeDisk n (k : ℤ) x : ℂ) +
+                  (-Complex.I) * (((1 / Real.sqrt 2 : ℝ) : ℂ) *
+                      ((zernikeDisk n (k : ℤ) x : ℂ) +
                       (zernikeDisk n (-(k : ℤ)) x : ℂ) * Complex.I) + (-1 : ℂ) *
                     (((1 / Real.sqrt 2 : ℝ) : ℂ) * ((zernikeDisk n (k : ℤ) x : ℂ) -
                       (zernikeDisk n (-(k : ℤ)) x : ℂ) * Complex.I))) =
@@ -1371,9 +1376,9 @@ theorem norm_integral_zernikeDisk_mul_cexp_le_pow_div_factorial (n : ℕ) (m : �
   exact (norm_integral_zernikeDisk_mul_cexp_le n m hξ).trans
     ((mul_le_mul_of_nonneg_left hdiv (zernikeNormConst_pos n m).le).trans_eq (by ring))
 
-/-- **Arbitrary-order polynomial decay** in radial degree `n` on bounded frequency balls `‖ξ‖ ≤ F`
-(`F > 0`): for any exponent `p : ℝ`, there exists `C > 0` such that for all `n : ℕ`, `m : ℤ`, and
-`0 < ‖ξ‖ ≤ F`,
+/-- **Arbitrary-order polynomial decay** in radial degree `n` on bounded frequency balls
+`‖ξ‖ ≤ F` (`F > 0`): for any exponent `p : ℝ`, there exists `C > 0` such that for all
+`n : ℕ`, `m : ℤ`, and `0 < ‖ξ‖ ≤ F`,
 `‖∫_{B(0, 1)} Z_n^m(x) exp(-2πi ⟨ξ, x⟩) dx‖ ≤ C * (n + 1) ^ (-p)`. -/
 theorem exists_norm_integral_zernikeDisk_mul_cexp_le_rpow {F : ℝ} (hF : 0 < F) (p : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (m : ℤ) {ξ : EuclideanSpace ℝ (Fin 2)},
@@ -1391,7 +1396,8 @@ theorem exists_norm_integral_zernikeDisk_mul_cexp_le_rpow {F : ℝ} (hF : 0 < F)
     | zero => decide
     | succ n ih =>
       linarith [Nat.one_le_two_pow (n := n + 1), show 2 ^ (n + 2) = 2 * 2 ^ (n + 1) by ring]
-  refine ⟨Real.sqrt 2 * Real.pi * (2 : ℝ) ^ k * Real.exp A, by positivity, fun n m ξ hξ hξF ↦ ?_⟩
+  refine ⟨Real.sqrt 2 * Real.pi * (2 : ℝ) ^ k * Real.exp A,
+    by positivity, fun n m ξ hξ hξF ↦ ?_⟩
   have h1n : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) n]
   have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hnc_le : zernikeNormConst n m ≤ Real.sqrt 2 * ((n : ℝ) + 1) := by
@@ -1433,7 +1439,8 @@ theorem exists_norm_integral_zernikeDisk_mul_cexp_le_rpow {F : ℝ} (hF : 0 < F)
         ((n : ℝ) + 1) ^ p
       ≤ Real.pi * (zernikeNormConst n m * ((n : ℝ) + 1) ^ p) *
           ((Real.pi * ‖ξ‖) ^ n / ((n + 1).factorial : ℝ)) :=
-        (mul_le_mul_of_nonneg_right (norm_integral_zernikeDisk_mul_cexp_le_pow_div_factorial n m hξ)
+        (mul_le_mul_of_nonneg_right
+          (norm_integral_zernikeDisk_mul_cexp_le_pow_div_factorial n m hξ)
           (by positivity)).trans_eq (by rw [pow_succ Real.pi n, mul_pow Real.pi ‖ξ‖ n]; ring)
     _ ≤ Real.sqrt 2 * Real.pi * (2 : ℝ) ^ k *
           (((2 : ℝ) ^ k * (Real.pi * ‖ξ‖)) ^ n / ((n + 1).factorial : ℝ)) :=
@@ -1451,15 +1458,15 @@ section Witnesses
 /-- **Concrete radial sup-norm attainment and domain sharpness witness**: for defocus
 `R_2^0(r) = 2 r^2 - 1`, `|R_2^0(0)| = 1` and `|R_2^0(1)| = 1` attain the uniform sup-norm bound,
 while at `r = 2 ∉ [0, 1]` one has `|R_2^0(2)| = 7 > 1`. -/
-theorem zernikeRadial_two_zero_sup_witness :
+example :
     |(zernikeRadial 2 0).eval 0| = 1 ∧ |(zernikeRadial 2 0).eval 1| = 1 ∧
       ¬(|(zernikeRadial 2 0).eval 2| ≤ 1) := by rw [zernikeRadial_two_zero]; norm_num
 
 /-- **Concrete 2D Zernike--Hankel Fourier transform and `ξ ≠ 0` sharpness witness**: for piston
-`Z_0^0 ≡ 1` on `Metric.ball 0 1`, at `ξ = ((2π)⁻¹, 0) ≠ 0` the Fourier integral equals `2π J_1(1)`,
-whereas at `ξ = 0` it equals `π` (while the right-hand side of `integral_zernikeDisk_zero_mul_cexp`
-totalizes to `0` at `ξ = 0`). -/
-theorem zernikeDisk_fourier_zero_zero_witness :
+`Z_0^0 ≡ 1` on `Metric.ball 0 1`, at `ξ = ((2π)⁻¹, 0) ≠ 0` the Fourier integral equals
+`2π J_1(1)`, whereas at `ξ = 0` it equals `π` (while the right-hand side of
+`integral_zernikeDisk_zero_mul_cexp` totalizes to `0` at `ξ = 0`). -/
+example :
     let ξ : EuclideanSpace ℝ (Fin 2) := !₂[(2 * Real.pi)⁻¹, 0]
     ξ ≠ 0 ∧
       ∫ x in Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1,
@@ -1473,7 +1480,8 @@ theorem zernikeDisk_fourier_zero_zero_witness :
   have hξ_ne : ξ ≠ 0 := fun h0 ↦ by
     have h00 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0; simp [ξ] at h00
   refine ⟨hξ_ne, ?_, ?_⟩
-  · rw [integral_zernikeDisk_zero_mul_cexp (by decide) hξ_ne, show ‖ξ‖ = (2 * Real.pi)⁻¹ by
+  · rw [integral_zernikeDisk_zero_mul_cexp (by decide) hξ_ne,
+      show ‖ξ‖ = (2 * Real.pi)⁻¹ by
         rw [EuclideanSpace.norm_eq, Fin.sum_univ_two]; simp [ξ, Real.pi_pos.le],
       mul_inv_cancel₀ (mul_ne_zero two_ne_zero Real.pi_ne_zero)]
     simp only [Nat.zero_div, pow_zero, one_mul, Nat.cast_zero, zero_add, Real.sqrt_one,

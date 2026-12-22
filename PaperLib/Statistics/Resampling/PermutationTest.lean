@@ -4,7 +4,11 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.Exchangeability.Basic
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Group-Invariant Randomization, Permutation $p$-Values, and Sign-Flip Symmetrization
@@ -30,6 +34,11 @@ and coordinatewise sign-flip symmetrization:
   `ProbabilityTheory.measureReal_prod_randomizedPValue_le`,
   `ProbabilityTheory.measureReal_prod_monteCarloPValue_le`,
   `ProbabilityTheory.measureReal_prod_unadjusted_monteCarlo_pos_iff`.
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Validity, consonant plausibility measures, and conformal
+  prediction*, arXiv:2001.09225 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

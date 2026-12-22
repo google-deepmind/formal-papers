@@ -74,7 +74,7 @@ def onePointCayleyEquiv : OnePoint ℝ ≃ₜ Metric.sphere (0 : ℂ) 1 := by
         · simp only [h, ↓reduceIte]; apply Subtype.ext
           have hu1 : 1 - (u : ℂ) ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
           have hns : (u : ℂ).re * (u : ℂ).re + (u : ℂ).im * (u : ℂ).im = 1 := by
-            have := congrArg (· ^ 2) (mem_sphere_zero_iff_norm.mp u.2)
+            have := congrArg (· ^ 2) (mem_sphere_zero_iff_norm.mp u.property)
             rw [Complex.sq_norm, Complex.normSq_apply, one_pow] at this; exact this
           have hreal : Complex.I * (1 + (u : ℂ)) / (1 - (u : ℂ)) =
               ((Complex.I * (1 + (u : ℂ)) / (1 - (u : ℂ))).re : ℂ) := by
@@ -315,14 +315,15 @@ private theorem cayleyDiskMapSL_apply_cayley (A : SL(2, ℝ)) (z : ℍ) :
     rw [← hAz]; exact TauCeti.add_I_ne_zero_of_im_nonneg (A • z).im_pos.le
   have hw : ‖((z : ℂ) - Complex.I) / ((z : ℂ) + Complex.I)‖ ≤ 1 := by
     rw [← coe_cayleyBallHomeomorph]
-    exact (mem_ball_zero_iff.mp (cayleyBallHomeomorph z).2).le
+    exact (mem_ball_zero_iff.mp (cayleyBallHomeomorph z).property).le
   rw [coe_cayleyBallHomeomorph, coe_cayleyBallHomeomorph, hAz]
   exact cayleyDiskMapSL_apply_frac A hzI hczd hw hAzI
 
 private theorem cayleyDiskMapSL_apply_onePoint (A : SL(2, ℝ)) (p : OnePoint ℝ) :
     cayleyDiskMapSL A (onePointCayleyEquiv p : ℂ) =
       (onePointCayleyEquiv ((A : PSL(2, ℝ)) • p) : ℂ) := by
-  have hden := cayleyDenomSL_ne_zero A (mem_sphere_zero_iff_norm.mp (onePointCayleyEquiv p).2).le
+  have hden := cayleyDenomSL_ne_zero A (mem_sphere_zero_iff_norm.mp
+      (onePointCayleyEquiv p).property).le
   cases p with
   | infty =>
     rw [coe_onePointCayleyEquiv_infty, OnePoint.pslMk_smul, OnePoint.smul_infty_eq_ite]
@@ -378,37 +379,37 @@ def cayleyClosedBallHomeo (g : PSL(2, ℝ)) :
   toFun w := ⟨cayleyDiskMap g (w : ℂ), by
     induction g using QuotientGroup.induction_on with | H A =>
       exact mem_closedBall_zero_iff.mpr
-        (cayleyDiskMapSL_norm_le_one A (mem_closedBall_zero_iff.mp w.2))⟩
+        (cayleyDiskMapSL_norm_le_one A (mem_closedBall_zero_iff.mp w.property))⟩
   invFun w := ⟨cayleyDiskMap g⁻¹ (w : ℂ), by
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv]
       exact mem_closedBall_zero_iff.mpr
-        (cayleyDiskMapSL_norm_le_one A⁻¹ (mem_closedBall_zero_iff.mp w.2))⟩
+        (cayleyDiskMapSL_norm_le_one A⁻¹ (mem_closedBall_zero_iff.mp w.property))⟩
   left_inv w := Subtype.ext <| by
     dsimp only
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv, cayleyDiskMap_mk, cayleyDiskMap_mk,
-        ← cayleyDiskMapSL_mul A⁻¹ A (mem_closedBall_zero_iff.mp w.2), inv_mul_cancel,
+        ← cayleyDiskMapSL_mul A⁻¹ A (mem_closedBall_zero_iff.mp w.property), inv_mul_cancel,
         cayleyDiskMapSL_one]
   right_inv w := Subtype.ext <| by
     dsimp only
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv, cayleyDiskMap_mk, cayleyDiskMap_mk,
-        ← cayleyDiskMapSL_mul A A⁻¹ (mem_closedBall_zero_iff.mp w.2), mul_inv_cancel,
+        ← cayleyDiskMapSL_mul A A⁻¹ (mem_closedBall_zero_iff.mp w.property), mul_inv_cancel,
         cayleyDiskMapSL_one]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     induction g using QuotientGroup.induction_on with | H A =>
-      exact ((continuous_const.mul continuous_subtype_val).add continuous_const).div
-        ((continuous_const.mul continuous_subtype_val).add continuous_const)
-        fun w ↦ cayleyDenomSL_ne_zero A (mem_closedBall_zero_iff.mp w.2)
+      exact ((continuous_const.mul continuous_subtypeVal).add continuous_const).div
+        ((continuous_const.mul continuous_subtypeVal).add continuous_const)
+        fun w ↦ cayleyDenomSL_ne_zero A (mem_closedBall_zero_iff.mp w.property)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv]
-      exact ((continuous_const.mul continuous_subtype_val).add continuous_const).div
-        ((continuous_const.mul continuous_subtype_val).add continuous_const)
-        fun w ↦ cayleyDenomSL_ne_zero A⁻¹ (mem_closedBall_zero_iff.mp w.2)
+      exact ((continuous_const.mul continuous_subtypeVal).add continuous_const).div
+        ((continuous_const.mul continuous_subtypeVal).add continuous_const)
+        fun w ↦ cayleyDenomSL_ne_zero A⁻¹ (mem_closedBall_zero_iff.mp w.property)
 
 @[simp] theorem coe_cayleyClosedBallHomeo (g : PSL(2, ℝ)) (w : Metric.closedBall (0 : ℂ) 1) :
     (cayleyClosedBallHomeo g w : ℂ) = cayleyDiskMap g (w : ℂ) := rfl
@@ -423,7 +424,7 @@ def cayleyClosedBallHomeo (g : PSL(2, ℝ)) :
   induction h using QuotientGroup.induction_on with | H B =>
     apply Subtype.ext
     rw [← QuotientGroup.mk_mul]
-    exact cayleyDiskMapSL_mul A B (mem_closedBall_zero_iff.mp w.2)
+    exact cayleyDiskMapSL_mul A B (mem_closedBall_zero_iff.mp w.property)
 
 @[simp] theorem cayleyClosedBallHomeo_symm (g : PSL(2, ℝ)) :
     (cayleyClosedBallHomeo g).symm = cayleyClosedBallHomeo g⁻¹ := by
@@ -431,14 +432,14 @@ def cayleyClosedBallHomeo (g : PSL(2, ℝ)) :
 
 theorem coe_cayleyClosedBallHomeo_ball (g : PSL(2, ℝ)) (z : ℍ) :
     (cayleyClosedBallHomeo g ⟨(cayleyBallHomeomorph z : ℂ),
-      ball_subset_closedBall (cayleyBallHomeomorph z).2⟩ : ℂ) =
+      ball_subset_closedBall (cayleyBallHomeomorph z).property⟩ : ℂ) =
       (cayleyBallHomeomorph (g • z) : ℂ) := by
   induction g using QuotientGroup.induction_on with | H A =>
     rw [UpperHalfPlane.pslMk_smul]; exact cayleyDiskMapSL_apply_cayley A z
 
 theorem coe_cayleyClosedBallHomeo_sphere (g : PSL(2, ℝ)) (p : OnePoint ℝ) :
     (cayleyClosedBallHomeo g ⟨(onePointCayleyEquiv p : ℂ),
-      sphere_subset_closedBall (onePointCayleyEquiv p).2⟩ : ℂ) =
+      sphere_subset_closedBall (onePointCayleyEquiv p).property⟩ : ℂ) =
       (onePointCayleyEquiv (g • p) : ℂ) := by
   induction g using QuotientGroup.induction_on with | H A =>
     exact cayleyDiskMapSL_apply_onePoint A p
@@ -449,30 +450,30 @@ def cayleySphereHomeo (g : PSL(2, ℝ)) :
   toFun u := ⟨cayleyDiskMap g (u : ℂ), by
     induction g using QuotientGroup.induction_on with | H A =>
       exact mem_sphere_zero_iff_norm.mpr
-        (cayleyDiskMapSL_norm_eq_one A (mem_sphere_zero_iff_norm.mp u.2))⟩
+        (cayleyDiskMapSL_norm_eq_one A (mem_sphere_zero_iff_norm.mp u.property))⟩
   invFun u := ⟨cayleyDiskMap g⁻¹ (u : ℂ), by
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv]
       exact mem_sphere_zero_iff_norm.mpr
-        (cayleyDiskMapSL_norm_eq_one A⁻¹ (mem_sphere_zero_iff_norm.mp u.2))⟩
+        (cayleyDiskMapSL_norm_eq_one A⁻¹ (mem_sphere_zero_iff_norm.mp u.property))⟩
   left_inv u := Subtype.ext <| by
     dsimp only
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv, cayleyDiskMap_mk, cayleyDiskMap_mk,
-        ← cayleyDiskMapSL_mul A⁻¹ A (mem_sphere_zero_iff_norm.mp u.2).le, inv_mul_cancel,
+        ← cayleyDiskMapSL_mul A⁻¹ A (mem_sphere_zero_iff_norm.mp u.property).le, inv_mul_cancel,
         cayleyDiskMapSL_one]
   right_inv u := Subtype.ext <| by
     dsimp only
     induction g using QuotientGroup.induction_on with | H A =>
       rw [← QuotientGroup.mk_inv, cayleyDiskMap_mk, cayleyDiskMap_mk,
-        ← cayleyDiskMapSL_mul A A⁻¹ (mem_sphere_zero_iff_norm.mp u.2).le, mul_inv_cancel,
+        ← cayleyDiskMapSL_mul A A⁻¹ (mem_sphere_zero_iff_norm.mp u.property).le, mul_inv_cancel,
         cayleyDiskMapSL_one]
   continuous_toFun := Continuous.subtype_mk
-    (continuous_subtype_val.comp ((cayleyClosedBallHomeo g).continuous.comp
-      (Continuous.subtype_mk continuous_subtype_val fun u ↦ sphere_subset_closedBall u.2))) _
+    (continuous_subtypeVal.comp ((cayleyClosedBallHomeo g).continuous.comp
+      (Continuous.subtype_mk continuous_subtypeVal fun u ↦ sphere_subset_closedBall u.property))) _
   continuous_invFun := Continuous.subtype_mk
-    (continuous_subtype_val.comp ((cayleyClosedBallHomeo g⁻¹).continuous.comp
-      (Continuous.subtype_mk continuous_subtype_val fun u ↦ sphere_subset_closedBall u.2))) _
+    (continuous_subtypeVal.comp ((cayleyClosedBallHomeo g⁻¹).continuous.comp
+      (Continuous.subtype_mk continuous_subtypeVal fun u ↦ sphere_subset_closedBall u.property))) _
 
 @[simp] theorem coe_cayleySphereHomeo (g : PSL(2, ℝ)) (u : Metric.sphere (0 : ℂ) 1) :
     (cayleySphereHomeo g u : ℂ) = cayleyDiskMap g (u : ℂ) := rfl
@@ -492,7 +493,7 @@ def cayleySphereHomeo (g : PSL(2, ℝ)) :
     apply Subtype.ext
     rw [coe_cayleySphereHomeo, coe_cayleySphereHomeo, coe_cayleySphereHomeo, ← QuotientGroup.mk_mul,
       cayleyDiskMap_mk, cayleyDiskMap_mk, cayleyDiskMap_mk]
-    exact cayleyDiskMapSL_mul A B (mem_sphere_zero_iff_norm.mp u.2).le
+    exact cayleyDiskMapSL_mul A B (mem_sphere_zero_iff_norm.mp u.property).le
 
 @[simp] theorem cayleySphereHomeo_symm (g : PSL(2, ℝ)) :
     (cayleySphereHomeo g).symm = cayleySphereHomeo g⁻¹ := by
@@ -886,10 +887,11 @@ theorem exists_primitive_generator_axisStabilizer {g : ℕ} (hg : 2 ≤ g) {γ :
   set ℓ := hyperbolicTranslationLength g hg γ hγ hne
   have hℓ : 0 < ℓ := hyperbolicTranslationLength_pos g hg γ hγ hne
   set S := axisStabilizer g hg γ hγ hne
-  let τ : S → ℝ := fun u ↦ (exists_eq_conj_dilation_of_mem_axisStabilizer hg hγ hne u.2).choose
+  let τ : S → ℝ :=
+      fun u ↦ (exists_eq_conj_dilation_of_mem_axisStabilizer hg hγ hne u.property).choose
   have hτ_eq : ∀ u : S, (u : PSL(2, ℝ)) =
       h * ((dilation (τ u) : SL(2, ℝ)) : PSL(2, ℝ)) * h⁻¹ := fun u ↦
-    (exists_eq_conj_dilation_of_mem_axisStabilizer hg hγ hne u.2).choose_spec
+    (exists_eq_conj_dilation_of_mem_axisStabilizer hg hγ hne u.property).choose_spec
   have hτ_inj : Function.Injective τ := fun u v huv ↦ Subtype.ext (by rw [hτ_eq u, hτ_eq v, huv])
   have hτ_mul : ∀ u v : S, τ (u * v) = τ u + τ v := fun u v ↦
     (conj_dilation_eq_iff h _ _).mp <| by
@@ -914,7 +916,7 @@ theorem exists_primitive_generator_axisStabilizer {g : ℕ} (hg : 2 ≤ g) {γ :
         (isCompact_closedBall _ _)
   let posSet : Set S := {u : S | 0 < τ u ∧ τ u ≤ ℓ}
   have hpos_fin : posSet.Finite := by
-    let incl : S → hyperbolicSurfaceGroup g hg := fun u ↦ ⟨u.1, u.2.1⟩
+    let incl : S → hyperbolicSurfaceGroup g hg := fun u ↦ ⟨u.val, u.property.1⟩
     have hinj : Function.Injective incl := fun u v huv ↦
       Subtype.ext (congrArg (Subtype.val : hyperbolicSurfaceGroup g hg → PSL(2, ℝ)) huv)
     refine Set.Finite.of_finite_image (f := incl) (hfin_G.subset ?_) hinj.injOn
@@ -954,20 +956,20 @@ theorem exists_primitive_generator_axisStabilizer {g : ℕ} (hg : 2 ≤ g) {γ :
   have hS_eq : S = Subgroup.zpowers (δS : PSL(2, ℝ)) := by
     ext x; rw [Subgroup.mem_zpowers_iff]
     exact ⟨fun hx ↦ let ⟨n, hn⟩ := hgen ⟨x, hx⟩; ⟨n, by simpa using (congrArg Subtype.val hn).symm⟩,
-      fun ⟨n, hn⟩ ↦ hn ▸ S.zpow_mem δS.2 n⟩
+      fun ⟨n, hn⟩ ↦ hn ▸ S.zpow_mem δS.property n⟩
   have hδ1 : (δS : PSL(2, ℝ)) ≠ 1 := fun h1 ↦ by
     have : τ δS = 0 := by rw [show δS = 1 from Subtype.ext h1, hτ_one]
     linarith
   have hprim : IsPrimitiveHyp g hg (δS : PSL(2, ℝ)) := by
-    refine ⟨δS.2.1, hδ1, fun u hu n hn hun ↦ ?_⟩
+    refine ⟨δS.property.1, hδ1, fun u hu n hn hun ↦ ?_⟩
     have hu_axis : u • hyperbolicAxis g hg γ hγ hne = hyperbolicAxis g hg γ hγ hne := by
       have hcomm : (δS : PSL(2, ℝ)) * u = u * (δS : PSL(2, ℝ)) := by
         rw [← hun]; exact (Commute.pow_self u n).eq
-      have hδ_axis : hyperbolicAxis g hg (δS : PSL(2, ℝ)) δS.2.1 hδ1 =
+      have hδ_axis : hyperbolicAxis g hg (δS : PSL(2, ℝ)) δS.property.1 hδ1 =
           hyperbolicAxis g hg γ hγ hne :=
-        (hyperbolicAxis_eq_of_smul_eq hg δS.2.1 hδ1 δS.2.2).symm
+        (hyperbolicAxis_eq_of_smul_eq hg δS.property.1 hδ1 δS.property.2).symm
       rw [← hδ_axis, hyperbolicAxis_def, smul_range_geodesicLine]
-      refine hyperbolicAxis_eq_of_smul_eq hg δS.2.1 hδ1 ?_
+      refine hyperbolicAxis_eq_of_smul_eq hg δS.property.1 hδ1 ?_
       rw [← smul_range_geodesicLine, ← mul_smul, hcomm, mul_smul, ← hyperbolicAxis_def,
         smul_hyperbolicAxis_self]
     obtain ⟨m, hm⟩ := hgen ⟨u, hu, hu_axis⟩

@@ -6,11 +6,15 @@ public import PaperLib.Dynamics.Complex.Multiplier.Invariance
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.Contour.Residue.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Polynomial.Basic
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Contour.Residue.Theorem
+import TauCeti.Analysis.Meromorphic.Basic
 
 /-!
 # The Holomorphic Fixed-Point Index and Global Residue Relations
@@ -59,6 +63,11 @@ the local and global theory of $\iota(f, z_0)$:
   `Polynomial.sum_inv_one_sub_derivative_fixedPointFinset_eq_zero`,
   `Polynomial.exists_isRepellingFixedPt_or_isFixedPt_and_derivative_eq_one`: global polynomial
   residue formula and fixed-point dichotomy.
+
+## References
+
+* Mohd Vaseem, *Real non-attractive fixed point conjecture for complex harmonic functions*,
+  arXiv:2507.18414 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -449,9 +458,11 @@ theorem holomorphicFixedPtIndex_of_parabolic_normalForm {f R : ℂ → ℂ} {z�
     conv_lhs => rw [hzf, mul_inv, hgeom]
     rw [hcalc, hu_div, hu2_div]; ring
   rw [holomorphicFixedPtIndex_def, TauCeti.Contour.residue_congr_nhdsNE hdecomp,
-    TauCeti.Contour.residue_add hS_an.meromorphicAt (hm₁_mero.add hm₂_mero),
+    TauCeti.Contour.residue_add hS_an.meromorphicAt.eventually_differentiableAt
+      (hm₁_mero.add hm₂_mero).eventually_differentiableAt,
     TauCeti.Contour.residue_eq_zero_of_analyticAt hS_an, zero_add,
-    TauCeti.Contour.residue_add hm₁_mero hm₂_mero]
+    TauCeti.Contour.residue_add hm₁_mero.eventually_differentiableAt
+      hm₂_mero.eventually_differentiableAt]
   have hres₁ : TauCeti.Contour.residue m₁ z₀ = 0 := by
     dsimp only [m₁]
     rw [TauCeti.Contour.residue_const_div_sub_pow 1 z₀ ν, ite_eq_right_iff]; omega

@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.FractionalSobolev.UniqueContinuation
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
+public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
@@ -32,16 +33,22 @@ mollification reduced to `UniqueContinuation.ae_eq_zero_of_memWeightedLs_of_isFr
 
 ## Main declarations
 
-* `TauCeti.RealFracSobolev.IsBesselZeroOn`, `TauCeti.RealFracSobolev.besselSchwartzTest`,
+* `TauCeti.RealFracSobolev.isVanishingOn_toDistr_iff_hasCompactSupport`,
   `TauCeti.RealFracSobolev.besselFracLaplacianPairing`,
   `TauCeti.RealFracSobolev.IsBesselFracLaplacianZeroOn`:
-  distributional vanishing and fractional Laplacian pairing on `H^{r, p}(E, ℂ)` (`r ∈ ℝ`,
-  `1 ≤ p ≤ ∞`), with compatibility at `r = 0`, on Schwartz embeddings, and on
-  `RealFracSobolev E s`, together with `[Nontrivial E]` positive and negative witnesses.
+  distributional vanishing (via `Distribution.IsVanishingOn`) and fractional Laplacian pairing on
+  `H^{r, p}(E, ℂ)` (`r ∈ ℝ`, `1 ≤ p ≤ ∞`, via `SchwartzMap.besselPotentialCLM`), with
+  compatibility at `r = 0`, on Schwartz embeddings, and on `RealFracSobolev E s`, together with
+  `[Nontrivial E]` positive and negative witnesses.
 * `TauCeti.RealFracSobolev.eq_zero_of_bessel_ucp`,
   `TauCeti.RealFracSobolev.eq_zero_of_energy_ucp`:
   unconditional Unique Continuation Principle across the Bessel potential scale `H^{r, p}(E, ℂ)`
   (`r ∈ ℝ`, `1 ≤ p ≤ ∞`) and fractional Sobolev energy spaces `H^r(E)`.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,68 +71,40 @@ section BesselDistributionalPairing
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Distributional vanishing `u = 0` in `𝒟'(V)` for `u ∈ H^{r, p}(E, ℂ)`: `u.toDistr` vanishes on
-all smooth compactly supported test functions `φ : E → ℂ` with `tsupport φ ⊆ V`. -/
-def IsBesselZeroOn {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : H^{r, p}(E, ℂ)) (V : Set E) : Prop :=
-  ∀ (φ : E → ℂ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hc : HasCompactSupport φ),
-    tsupport φ ⊆ V → u.toDistr (hc.toSchwartzMap hφ) = 0
-
-/-- Definitional expansion of `IsBesselZeroOn`. -/
-theorem isBesselZeroOn_def {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : H^{r, p}(E, ℂ)) (V : Set E) :
-    IsBesselZeroOn u V = (∀ (φ : E → ℂ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hc : HasCompactSupport φ),
-      tsupport φ ⊆ V → u.toDistr (hc.toSchwartzMap hφ) = 0) := by rfl
-
-/-- Characterization of `IsBesselZeroOn`. -/
-@[simp, grind =]
-theorem isBesselZeroOn_iff {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : H^{r, p}(E, ℂ)) (V : Set E) :
-    IsBesselZeroOn u V ↔ ∀ (φ : E → ℂ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hc : HasCompactSupport φ),
-      tsupport φ ⊆ V → u.toDistr (hc.toSchwartzMap hφ) = 0 := Iff.rfl
-
-/-- Monotonicity of `IsBesselZeroOn` under domain shrinking. -/
-theorem IsBesselZeroOn.mono {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : H^{r, p}(E, ℂ)}
-    {V₁ V₂ : Set E} (hV : V₁ ⊆ V₂) (hu : IsBesselZeroOn u V₂) : IsBesselZeroOn u V₁ :=
-  fun φ hφ hc hsupp ↦ hu φ hφ hc (hsupp.trans hV)
-
-/-- The zero element of `H^{r, p}(E, ℂ)` satisfies `IsBesselZeroOn 0 V` on every set `V`. -/
-theorem isBesselZeroOn_zero (r : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] (V : Set E) :
-    IsBesselZeroOn (0 : H^{r, p}(E, ℂ)) V := fun _ _ _ _ ↦ by simp
-
-/-- The Bessel Fourier multiplier `J^t φ = 𝓕⁻ ((1 + ‖·‖²)^{t/2} 𝓕 φ)` on `𝓢(E, ℂ)`. -/
-def besselSchwartzTest (t : ℝ) (φ : 𝓢(E, ℂ)) : 𝓢(E, ℂ) :=
-  SchwartzMap.fourierMultiplierCLM ℂ (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) φ
-
-/-- Definitional formula for `besselSchwartzTest`. -/
-theorem besselSchwartzTest_def (t : ℝ) (φ : 𝓢(E, ℂ)) : besselSchwartzTest t φ =
-    SchwartzMap.fourierMultiplierCLM ℂ (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) φ := by
+/-- Distributional vanishing `Distribution.IsVanishingOn u.toDistr V` on `H^{r, p}(E, ℂ)` is
+equivalent to vanishing on all smooth compactly supported complex test functions with support in
+`V`. -/
+theorem isVanishingOn_toDistr_iff_hasCompactSupport {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (u : H^{r, p}(E, ℂ)) (V : Set E) :
+    Distribution.IsVanishingOn u.toDistr V ↔
+      ∀ (φ : E → ℂ) (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hc : HasCompactSupport φ),
+        tsupport φ ⊆ V → u.toDistr (hc.toSchwartzMap hφ) = 0 := by
+  refine ⟨fun h φ hφ hc hsupp ↦ h (hc.toSchwartzMap hφ) hsupp, fun hc f hf ↦ ?_⟩
+  set b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  have ht := SchwartzMap.tendsto_smulLeftCLM_comp_smul (𝕜 := ℝ) f
+    (g := b.hasCompactSupport.toSchwartzMap b.contDiff)
+    (b.one_of_mem_closedBall (mem_closedBall_self b.rIn_pos.le))
+  have hT := (u.toDistr.continuous.tendsto f).comp
+    (ht.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ)))
+  refine tendsto_nhds_unique hT (tendsto_const_nhds.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hcs : HasCompactSupport (fun x ↦ b (ε • x)) := b.hasCompactSupport.comp_smul hε
+  have hg := hcs.hasTemperateGrowth (b.contDiff.comp (contDiff_const_smul _))
+  set g : 𝓢(E, ℂ) := SchwartzMap.smulLeftCLM ℂ (fun x ↦ b (ε • x)) f
+  have hg_cs : HasCompactSupport (g : E → ℂ) := by
+    rw [SchwartzMap.smulLeftCLM_apply hg]; exact hcs.smul_right
+  have hg_supp : tsupport (g : E → ℂ) ⊆ V := by
+    rw [SchwartzMap.smulLeftCLM_apply hg]; exact (tsupport_smul_subset_right _ _).trans hf
+  have h0 := hc g (g.smooth ⊤) hg_cs hg_supp
+  refine h0.symm.trans (congrArg u.toDistr ?_)
+  ext x
   rfl
-
-@[simp, grind =]
-theorem besselSchwartzTest_zero (φ : 𝓢(E, ℂ)) : besselSchwartzTest 0 φ = φ := by
-  simp [besselSchwartzTest_def]
-
-@[simp]
-theorem besselSchwartzTest_map_zero (t : ℝ) : besselSchwartzTest t (0 : 𝓢(E, ℂ)) = 0 := by
-  simp [besselSchwartzTest_def]
-
-@[simp]
-theorem besselSchwartzTest_map_add (t : ℝ) (φ ψ : 𝓢(E, ℂ)) :
-    besselSchwartzTest t (φ + ψ) = besselSchwartzTest t φ + besselSchwartzTest t ψ := map_add _ φ ψ
-
-@[simp]
-theorem besselSchwartzTest_map_smul (t : ℝ) (c : ℂ) (φ : 𝓢(E, ℂ)) :
-    besselSchwartzTest t (c • φ) = c • besselSchwartzTest t φ := map_smul _ c φ
-
-@[simp]
-theorem besselSchwartzTest_besselSchwartzTest_neg (t : ℝ) (φ : 𝓢(E, ℂ)) :
-    besselSchwartzTest t (besselSchwartzTest (-t) φ) = φ := by
-  simpa only [besselSchwartzTest_def, neg_div] using
-    SchwartzMap.fourierMultiplierCLM_one_add_norm_sq_rpow_fourierMultiplierCLM_neg t φ
 
 /-- Explicit integral representation `u.toDistr ψ = ∫ x, u.toLp x * (J^{-r} ψ) x` for any
 `u ∈ H^{r, p}(E, ℂ)` (`1 ≤ p ≤ ∞`) and `ψ ∈ 𝓢(E, ℂ)`. -/
-theorem toDistr_apply_eq_integral_besselSchwartzTest {r : ℝ} {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
+theorem toDistr_apply_eq_integral_besselPotentialCLM {r : ℝ} {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (u : H^{r, p}(E, ℂ)) (ψ : 𝓢(E, ℂ)) :
-    u.toDistr ψ = ∫ x : E, u.toLp x * besselSchwartzTest (-r) ψ x := by
+    u.toDistr ψ = ∫ x : E, u.toLp x * SchwartzMap.besselPotentialCLM (-(r : ℂ)) ψ x := by
   have hconj := ENNReal.HolderConjugate.conjExponent hp.out
   have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.symm.one_le p.conjExponent p⟩
   rw [BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing p.conjExponent u ψ,
@@ -134,7 +113,7 @@ theorem toDistr_apply_eq_integral_besselSchwartzTest {r : ℝ} {p : ℝ≥0∞} 
   filter_upwards [SchwartzMap.coeFn_toLp_toBesselPotentialSpaceCLM (s := -r)
     (p := p.conjExponent) ψ] with x hx
   rw [hx, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul, mul_comm,
-    besselSchwartzTest_def]
+    ← Complex.ofReal_neg, SchwartzMap.besselPotentialCLM_ofReal]
 
 private theorem aestronglyMeasurable_fracLaplacianPointwise_real (s : ℝ) {φ : E → ℝ}
     (hφ : Continuous φ) : AEStronglyMeasurable (fracLaplacianPointwise s φ) volume := by
@@ -158,12 +137,13 @@ private theorem aestronglyMeasurable_fracLaplacianPointwiseC' (s : ℝ) {φ : E 
 
 /-- For every `r ∈ ℝ`, `1 ≤ p ≤ ∞`, `0 < s < 1`, `u ∈ H^{r, p}(E, ℂ)`, and `φ ∈ 𝓢(E, ℂ)`,
 `x ↦ u.toLp x * (-Δ)^s (J^{-r} φ) x` is Bochner integrable on `E`. -/
-theorem integrable_toLp_mul_fracLaplacianPointwiseC_besselSchwartzTest [Nontrivial E]
+theorem integrable_toLp_mul_fracLaplacianPointwiseC_besselPotentialCLM [Nontrivial E]
     {s r : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (u : H^{r, p}(E, ℂ)) (φ : 𝓢(E, ℂ)) :
     Integrable (fun x : E ↦
-      u.toLp x * fracLaplacianPointwiseC s (besselSchwartzTest (-r) φ) x) volume := by
-  set ψ : 𝓢(E, ℂ) := besselSchwartzTest (-r) φ
+      u.toLp x * fracLaplacianPointwiseC s (SchwartzMap.besselPotentialCLM (-(r : ℂ)) φ) x)
+      volume := by
+  set ψ : 𝓢(E, ℂ) := SchwartzMap.besselPotentialCLM (-(r : ℂ)) φ
   obtain ⟨C, _, hbd⟩ := exists_bound_fracLaplacianPointwiseC_schwartz hs₀ hs₁ ψ
   have hu_Ls := memWeightedLs_of_memLp hs₀ hp.out (Lp.memLp u.toLp).norm
   refine (hu_Ls.integrable_weighted.norm.const_mul C).mono' ((Lp.aestronglyMeasurable u.toLp).mul
@@ -177,12 +157,13 @@ theorem integrable_toLp_mul_fracLaplacianPointwiseC_besselSchwartzTest [Nontrivi
 `φ ∈ 𝓢(E, ℂ)`, defined by `∫ x, (J^r u)(x) * (-Δ)^s (J^{-r} φ)(x)`. -/
 def besselFracLaplacianPairing (s : ℝ) {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u : H^{r, p}(E, ℂ)) (φ : 𝓢(E, ℂ)) : ℂ :=
-  ∫ x : E, u.toLp x * fracLaplacianPointwiseC s (besselSchwartzTest (-r) φ) x
+  ∫ x : E, u.toLp x * fracLaplacianPointwiseC s (SchwartzMap.besselPotentialCLM (-(r : ℂ)) φ) x
 
 /-- Definitional formula for `besselFracLaplacianPairing`. -/
 theorem besselFracLaplacianPairing_def (s : ℝ) {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (u : H^{r, p}(E, ℂ)) (φ : 𝓢(E, ℂ)) : besselFracLaplacianPairing s u φ =
-      ∫ x : E, u.toLp x * fracLaplacianPointwiseC s (besselSchwartzTest (-r) φ) x := by rfl
+      ∫ x : E, u.toLp x *
+        fracLaplacianPointwiseC s (SchwartzMap.besselPotentialCLM (-(r : ℂ)) φ) x := by rfl
 
 @[simp, grind =]
 theorem besselFracLaplacianPairing_zero_left (s : ℝ) {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -233,35 +214,19 @@ theorem besselFracLaplacianPairing_zero_ofReal (s : ℝ) {p : ℝ≥0∞} [Fact 
     (g : Lp ℝ p (volume : Measure E)) (φ : 𝓢(E, ℝ)) :
     besselFracLaplacianPairing s (BesselPotentialSpace.ofLp 0 (Complex.ofRealCLM.compLp g))
         (φ.postcompCLM Complex.ofRealCLM) = (fracLaplacianPairing s g φ : ℂ) := by
-  rw [besselFracLaplacianPairing_def, BesselPotentialSpace.toLp_ofLp, neg_zero,
-    besselSchwartzTest_zero, fracLaplacianPairing_def, ← integral_complex_ofReal]
+  rw [besselFracLaplacianPairing_def, BesselPotentialSpace.toLp_ofLp, Complex.ofReal_zero, neg_zero,
+    SchwartzMap.besselPotentialCLM_zero, ContinuousLinearMap.id_apply, fracLaplacianPairing_def,
+    ← integral_complex_ofReal]
   have hfn : ⇑(φ.postcompCLM Complex.ofRealCLM) = fun y : E ↦ (φ y : ℂ) := funext fun _ ↦ rfl
   rw [hfn]; refine integral_congr_ae ?_
   filter_upwards [Complex.ofRealCLM.coeFn_compLp g] with x hx
   rw [hx, Complex.ofRealCLM_apply, fracLaplacianPointwiseC_ofReal, Complex.ofReal_mul]
 
-private theorem besselSchwartzTest_compSubConstCLM (t : ℝ) (a : E) (φ : 𝓢(E, ℂ)) :
-    besselSchwartzTest t (φ.compSubConstCLM ℂ a) =
-      (besselSchwartzTest t φ).compSubConstCLM ℂ a := by
-  set w : E → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)
-  have hw : w.HasTemperateGrowth := by fun_prop
-  have hf_shift : ∀ ξ : E, 𝓕 (φ.compSubConstCLM ℂ a) ξ = 𝐞 (-⟪a, ξ⟫) • 𝓕 φ ξ := fun ξ ↦ by
-    rw [SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, Real.fourier_eq, Real.fourier_eq]
-    change ∫ y : E, 𝐞 (-⟪y, ξ⟫) • φ (y - a) = 𝐞 (-⟪a, ξ⟫) • ∫ y : E, 𝐞 (-⟪y, ξ⟫) • φ y
-    simp_rw [Circle.smul_def, smul_eq_mul]
-    rw [← integral_const_mul, ← integral_add_right_eq_self (μ := (volume : Measure E))
-      (fun y : E ↦ (𝐞 (-⟪y, ξ⟫) : ℂ) * φ (y - a)) a]
-    exact integral_congr_ae (.of_forall fun y ↦ by
-      dsimp only; rw [add_sub_cancel_right, inner_add_left, neg_add, AddChar.map_add_eq_mul,
-        Circle.coe_mul, mul_assoc, mul_left_comm])
-  ext x
-  rw [besselSchwartzTest_def, SchwartzMap.compSubConstCLM_apply, besselSchwartzTest_def,
-    SchwartzMap.fourierMultiplierCLM_apply, SchwartzMap.fourierMultiplierCLM_apply,
-    SchwartzMap.fourierInv_coe, SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Real.fourierInv_eq]
-  refine integral_congr_ae (.of_forall fun ξ ↦ ?_); dsimp only
-  rw [SchwartzMap.smulLeftCLM_apply_apply hw, SchwartzMap.smulLeftCLM_apply_apply hw,
-    hf_shift, inner_sub_right, sub_eq_add_neg, AddChar.map_add_eq_mul, real_inner_comm ξ a]
-  simp only [Circle.smul_def, Circle.coe_mul, smul_eq_mul]; ring
+private theorem besselPotentialCLM_compSubConstCLM (t : ℝ) (a : E) (φ : 𝓢(E, ℂ)) :
+    SchwartzMap.besselPotentialCLM (t : ℂ) (φ.compSubConstCLM ℂ a) =
+      (SchwartzMap.besselPotentialCLM (t : ℂ) φ).compSubConstCLM ℂ a := by
+  rw [SchwartzMap.besselPotentialCLM_ofReal]
+  exact SchwartzMap.fourierMultiplierCLM_compSubConstCLM (by fun_prop) φ a
 
 private theorem integrable_second_diff_schwartz_prod [Nontrivial E] {s : ℝ}
     (hs₀ : 0 < s) (hs₁ : s < 1) {f : E → ℂ} (hf : Integrable f volume) (ψ : 𝓢(E, ℂ)) :
@@ -379,9 +344,10 @@ private theorem integrable_second_diff_schwartz_prod [Nontrivial E] {s : ℝ}
 /-- **Bessel-multiplier invariance of the fractional Laplacian pairing on Schwartz functions**:
 for `0 < s < 1`, any `t : ℝ`, and `θ, ψ ∈ 𝓢(E, ℂ)`,
 `∫ x, (J^t θ)(x) * (-Δ)^s (J^{-t} ψ)(x) = ∫ x, θ(x) * (-Δ)^s ψ(x)`. -/
-theorem integral_besselSchwartzTest_mul_fracLaplacianPointwiseC [Nontrivial E]
+theorem integral_besselPotentialCLM_mul_fracLaplacianPointwiseC [Nontrivial E]
     {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) (t : ℝ) (θ ψ : 𝓢(E, ℂ)) :
-    ∫ x : E, besselSchwartzTest t θ x * fracLaplacianPointwiseC s (besselSchwartzTest (-t) ψ) x =
+    ∫ x : E, SchwartzMap.besselPotentialCLM (t : ℂ) θ x *
+        fracLaplacianPointwiseC s (SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ) x =
       ∫ x : E, θ x * fracLaplacianPointwiseC s ψ x := by
   set α : ℝ := (Module.finrank ℝ E : ℝ) + 2 * s
   set c : ℂ := -(((MeasureTheory.fractionalKernelConst (Module.finrank ℝ E) (2 * s) / 2 : ℝ) : ℂ))
@@ -398,27 +364,33 @@ theorem integral_besselSchwartzTest_mul_fracLaplacianPointwiseC [Nontrivial E]
     exact integral_congr_ae (.of_forall fun h ↦ by
       dsimp only; rw [← integral_const_mul]
       exact integral_congr_ae (.of_forall fun x ↦ by dsimp only; ring))
-  rw [hrewrite (besselSchwartzTest t θ) (besselSchwartzTest (-t) ψ), hrewrite θ ψ]
+  rw [hrewrite (SchwartzMap.besselPotentialCLM (t : ℂ) θ)
+      (SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ), hrewrite θ ψ]
   congr 1; refine integral_congr_ae (.of_forall fun h ↦ ?_); dsimp only; congr 1
   set Sψ : 𝓢(E, ℂ) := ψ.compSubConstCLM ℂ (-h) + ψ.compSubConstCLM ℂ h - (2 : ℂ) • ψ
-  have hS_comm : besselSchwartzTest (-t) Sψ = (besselSchwartzTest (-t) ψ).compSubConstCLM ℂ (-h) +
-      (besselSchwartzTest (-t) ψ).compSubConstCLM ℂ h - (2 : ℂ) • besselSchwartzTest (-t) ψ := by
-    simp only [Sψ, besselSchwartzTest_def, map_sub, map_add, map_smul]
-    simp only [← besselSchwartzTest_def, besselSchwartzTest_compSubConstCLM]
-  have hinner_lhs : ∀ x : E, besselSchwartzTest t θ x *
-        (besselSchwartzTest (-t) ψ (x + h) + besselSchwartzTest (-t) ψ (x - h) -
-          2 * besselSchwartzTest (-t) ψ x) =
-      ContinuousLinearMap.mul ℂ ℂ (besselSchwartzTest t θ x) (besselSchwartzTest (-t) Sψ x) :=
+  have hS_comm : SchwartzMap.besselPotentialCLM (-(t : ℂ)) Sψ =
+      (SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ).compSubConstCLM ℂ (-h) +
+      (SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ).compSubConstCLM ℂ h -
+      (2 : ℂ) • SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ := by
+    simp only [Sψ, map_sub, map_add, map_smul, ← Complex.ofReal_neg,
+      besselPotentialCLM_compSubConstCLM]
+  have hinner_lhs : ∀ x : E, SchwartzMap.besselPotentialCLM (t : ℂ) θ x *
+        (SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ (x + h) +
+          SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ (x - h) -
+          2 * SchwartzMap.besselPotentialCLM (-(t : ℂ)) ψ x) =
+      ContinuousLinearMap.mul ℂ ℂ (SchwartzMap.besselPotentialCLM (t : ℂ) θ x)
+        (SchwartzMap.besselPotentialCLM (-(t : ℂ)) Sψ x) :=
     fun x ↦ by rw [hS_comm]; simp [sub_neg_eq_add]
   have hinner_rhs : ∀ x : E, θ x * (ψ (x + h) + ψ (x - h) - 2 * ψ x) =
       ContinuousLinearMap.mul ℂ ℂ (θ x) (Sψ x) := fun x ↦ by simp [Sψ, sub_neg_eq_add]
-  simp_rw [hinner_lhs, hinner_rhs, besselSchwartzTest_def]
+  simp_rw [hinner_lhs, hinner_rhs, SchwartzMap.besselPotentialCLM_ofReal]
   rw [SchwartzMap.integral_bilin_fourierMultiplierCLM_eq (by fun_prop) θ _
     (ContinuousLinearMap.mul ℂ ℂ)]
   have heven : (fun ξ : E ↦ (((1 + ‖-ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)) =
       fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ) := funext fun ξ ↦ by simp
-  rw [heven, ← besselSchwartzTest_def, ← besselSchwartzTest_def,
-    besselSchwartzTest_besselSchwartzTest_neg]
+  rw [heven, ← SchwartzMap.besselPotentialCLM_ofReal,
+    SchwartzMap.besselPotentialCLM_besselPotentialCLM_apply, neg_add_cancel,
+    SchwartzMap.besselPotentialCLM_zero, ContinuousLinearMap.id_apply]
 
 /-- On Schwartz elements embedded in `H^{r, p}(E, ℂ)`, `besselFracLaplacianPairing` agrees with
 the standard Schwartz pairing `∫ x, θ x * (-Δ)^s ψ x`. -/
@@ -428,13 +400,13 @@ theorem besselFracLaplacianPairing_toBesselPotentialSpaceCLM [Nontrivial E]
       ∫ x : E, θ x * fracLaplacianPointwiseC s ψ x := by
   rw [besselFracLaplacianPairing_def]
   have hcongr : ∫ x : E, (SchwartzMap.toBesselPotentialSpaceCLM r p θ).toLp x *
-        fracLaplacianPointwiseC s (besselSchwartzTest (-r) ψ) x =
-      ∫ x : E, besselSchwartzTest r θ x *
-        fracLaplacianPointwiseC s (besselSchwartzTest (-r) ψ) x := by
+        fracLaplacianPointwiseC s (SchwartzMap.besselPotentialCLM (-(r : ℂ)) ψ) x =
+      ∫ x : E, SchwartzMap.besselPotentialCLM (r : ℂ) θ x *
+        fracLaplacianPointwiseC s (SchwartzMap.besselPotentialCLM (-(r : ℂ)) ψ) x := by
     refine integral_congr_ae ?_
     filter_upwards [SchwartzMap.coeFn_toLp_toBesselPotentialSpaceCLM (s := r) (p := p) θ] with x hx
-    rw [hx, ← besselSchwartzTest_def]
-  rw [hcongr, integral_besselSchwartzTest_mul_fracLaplacianPointwiseC hs₀ hs₁ r θ ψ]
+    rw [hx, ← SchwartzMap.besselPotentialCLM_ofReal]
+  rw [hcongr, integral_besselPotentialCLM_mul_fracLaplacianPointwiseC hs₀ hs₁ r θ ψ]
 
 private theorem memLp_fracLaplacianPointwiseC_schwartz [Nontrivial E]
     {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) (q : ℝ≥0∞) (hq : 1 ≤ q) (φ : 𝓢(E, ℂ)) :
@@ -464,7 +436,7 @@ private theorem memLp_fracLaplacianPointwiseC_schwartz [Nontrivial E]
         _ ≤ C ^ q.toReal * t ^ (1 : ℝ) := mul_le_mul_of_nonneg_left
             (Real.rpow_le_rpow_of_exponent_ge' ht0 ht1 zero_le_one hq_ge1) (by positivity)
         _ = C ^ q.toReal * t := by rw [Real.rpow_one]
-    refine memLp_iff.mpr ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hq_top hm).mpr ?_)
+    refine (memLp_iff_lintegral_rpow_eNorm_lt_top hq0 hq_top hm).mpr ?_
     exact (lintegral_mono hle).trans_lt <| (ofReal_integral_eq_lintegral_ofReal hdom_int
       (.of_forall fun _ ↦ by positivity)).symm.trans_lt ENNReal.ofReal_lt_top
 
@@ -475,7 +447,7 @@ theorem besselFracLaplacianPairing_toBessel [Nontrivial E]
     {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) (u : RealFracSobolev E s) (φ : 𝓢(E, ℂ)) :
     besselFracLaplacianPairing s u.toBessel φ =
       ∫ x : E, (u.toLp x : ℂ) * fracLaplacianPointwiseC s φ x := by
-  set ψ : 𝓢(E, ℂ) := besselSchwartzTest (-s) φ
+  set ψ : 𝓢(E, ℂ) := SchwartzMap.besselPotentialCLM (-(s : ℂ)) φ
   have hψ_L2 := memLp_fracLaplacianPointwiseC_schwartz hs₀ hs₁ 2 one_le_two ψ
   have hφ_L2 := memLp_fracLaplacianPointwiseC_schwartz hs₀ hs₁ 2 one_le_two φ
   let conjL : ℂ →L[ℝ] ℂ := Complex.conjCLE.toContinuousLinearMap
@@ -507,7 +479,8 @@ theorem besselFracLaplacianPairing_toBessel [Nontrivial E]
       refine integral_congr_ae ?_
       filter_upwards [SchwartzMap.coeFn_toLp_toBesselPotentialSpaceCLM (s := 0) (p := 2) θ]
         with x hx
-      rw [hx, ← besselSchwartzTest_def, besselSchwartzTest_zero]
+      rw [hx, ← SchwartzMap.besselPotentialCLM_ofReal, Complex.ofReal_zero,
+        SchwartzMap.besselPotentialCLM_zero, ContinuousLinearMap.id_apply]
   have hu_inc : (BesselPotentialSpace.inclusion hs₀.le u.toBessel).toLp =
       Complex.ofRealCLM.compLp u.toLp := by
     have h0 : BesselPotentialSpace.inclusion hs₀.le u.toBessel =
@@ -552,11 +525,12 @@ private theorem bump_sq_integral_pos {c : E} (b : ContDiffBump c) : 0 < ∫ x : 
   exact lt_of_lt_of_le (measure_ball_pos volume c b.rIn_pos)
     (measure_mono fun x hx ↦ by simp [b.one_of_mem_closedBall (ball_subset_closedBall hx)])
 
-/-- Positive non-vacuity witness for `IsBesselZeroOn`: for every `r ∈ ℝ` and `1 ≤ p ≤ ∞` on a
-nontrivial space `E`, there exists a nonzero `u ∈ H^{r, p}(E, ℂ)` satisfying
-`IsBesselZeroOn u (ball 0 1)`. -/
-theorem exists_nonzero_isBesselZeroOn_ball [Nontrivial E] (r : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ u : H^{r, p}(E, ℂ), u ≠ 0 ∧ IsBesselZeroOn u (ball (0 : E) 1) := by
+/-- Positive non-vacuity witness for `Distribution.IsVanishingOn u.toDistr`: for every `r ∈ ℝ` and
+`1 ≤ p ≤ ∞` on a nontrivial space `E`, there exists a nonzero `u ∈ H^{r, p}(E, ℂ)` satisfying
+`Distribution.IsVanishingOn u.toDistr (ball 0 1)`. -/
+theorem exists_nonzero_isVanishingOn_toDistr_ball [Nontrivial E] (r : ℝ) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] :
+    ∃ u : H^{r, p}(E, ℂ), u ≠ 0 ∧ Distribution.IsVanishingOn u.toDistr (ball (0 : E) 1) := by
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
   set c : E := (3 : ℝ) • (‖v₀‖⁻¹ • v₀)
   have hc_norm : ‖c‖ = 3 := by
@@ -567,7 +541,7 @@ theorem exists_nonzero_isBesselZeroOn_ball [Nontrivial E] (r : ℝ) (p : ℝ≥0
   set ψ : 𝓢(E, ℂ) :=
     (b.hasCompactSupport.toSchwartzMap b.contDiff).postcompCLM Complex.ofRealCLM
   set u : H^{r, p}(E, ℂ) := SchwartzMap.toBesselPotentialSpaceCLM r p ψ
-  refine ⟨u, fun h0 ↦ ?_, fun φ hφ hc hsupp ↦ ?_⟩
+  refine ⟨u, fun h0 ↦ ?_, fun φ hsupp ↦ ?_⟩
   · have hev : ∫ x : E, ψ x • ψ x = 0 := by
       have h := congrArg (fun T : 𝓢'(E, ℂ) ↦ T ψ) (congrArg BesselPotentialSpace.toDistr h0)
       simpa [u, SchwartzMap.toTemperedDistributionCLM_apply_apply (μ := (volume : Measure E))]
@@ -589,11 +563,11 @@ theorem exists_nonzero_isBesselZeroOn_ball [Nontrivial E] (r : ℝ) (p : ℝ≥0
       simp [ψ, Complex.ofRealCLM_apply, b.zero_of_le_dist hdist]
     · simp [image_eq_zero_of_notMem_tsupport fun hm ↦ hx (hsupp hm)]
 
-/-- Negative non-vacuity witness for `IsBesselZeroOn`: for every `r ∈ ℝ` and `1 ≤ p ≤ ∞` on any
-finite-dimensional real inner product space `E`, there exists `u ∈ H^{r, p}(E, ℂ)` violating
-`IsBesselZeroOn u univ`. -/
-theorem exists_not_isBesselZeroOn_univ (r : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ u : H^{r, p}(E, ℂ), ¬ IsBesselZeroOn u univ := by
+/-- Negative non-vacuity witness for `Distribution.IsVanishingOn u.toDistr`: for every `r ∈ ℝ` and
+`1 ≤ p ≤ ∞` on any finite-dimensional real inner product space `E`, there exists
+`u ∈ H^{r, p}(E, ℂ)` violating `Distribution.IsVanishingOn u.toDistr univ`. -/
+theorem exists_not_isVanishingOn_toDistr_univ (r : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ∃ u : H^{r, p}(E, ℂ), ¬ Distribution.IsVanishingOn u.toDistr univ := by
   let b : ContDiffBump (0 : E) :=
     { rIn := 1 / 2, rOut := 1, rIn_pos := by norm_num, rIn_lt_rOut := by norm_num }
   set φ : E → ℂ := fun x ↦ (b x : ℂ)
@@ -602,7 +576,7 @@ theorem exists_not_isBesselZeroOn_univ (r : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p
   set ψ : 𝓢(E, ℂ) := hc.toSchwartzMap hφ
   refine ⟨SchwartzMap.toBesselPotentialSpaceCLM r p ψ, fun hzero ↦ ?_⟩
   have hev : ∫ x : E, ψ x • ψ x = 0 := by
-    have h := hzero φ hφ hc (subset_univ _)
+    have h := hzero ψ (subset_univ _)
     rwa [SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
       SchwartzMap.toTemperedDistributionCLM_apply_apply (μ := (volume : Measure E))] at h
   have hre : (∫ x : E, ψ x • ψ x).re = 0 := by simpa using congrArg Complex.re hev
@@ -639,11 +613,13 @@ theorem exists_nonzero_isBesselFracLaplacianZeroOn [Nontrivial E]
       filter_upwards [Complex.ofRealCLM.coeFn_compLp g, h1.coeFn_toLp] with x hx1 hx2
       have hgx : g x = 1 := hx2; simp [u, hx1, hgx]
     have hcongr1 : besselFracLaplacianPairing s u ψ = ∫ x : E, fracLaplacianPointwiseC s ψ x := by
-      rw [besselFracLaplacianPairing_def, neg_zero, besselSchwartzTest_zero]
+      rw [besselFracLaplacianPairing_def, Complex.ofReal_zero, neg_zero,
+        SchwartzMap.besselPotentialCLM_zero, ContinuousLinearMap.id_apply]
       exact integral_congr_ae (hu_ae.mono fun x hx ↦ by dsimp only; rw [hx, one_mul])
     have hint_ψ : Integrable (fracLaplacianPointwiseC s ψ) volume := by
-      have := integrable_toLp_mul_fracLaplacianPointwiseC_besselSchwartzTest hs₀ hs₁ u ψ
-      rw [neg_zero, besselSchwartzTest_zero] at this
+      have := integrable_toLp_mul_fracLaplacianPointwiseC_besselPotentialCLM hs₀ hs₁ u ψ
+      rw [Complex.ofReal_zero, neg_zero, SchwartzMap.besselPotentialCLM_zero,
+        ContinuousLinearMap.id_apply] at this
       exact this.congr (hu_ae.mono fun x hx ↦ by dsimp only; rw [hx, one_mul])
     have hint_h := integrable_second_diff_div_rpow_schwartzC hs₀ hs₁ ψ
     have hproj : ∀ (L : ℂ →L[ℝ] ℝ), L 0 = 0 →
@@ -734,9 +710,11 @@ private theorem fourier_even_of_even {ψ : 𝓢(E, ℂ)} (heven : ∀ x : E, ψ 
     SchwartzMap.fourier_coe, Real.fourierInv_eq_fourier_comp_neg]
   exact congrFun (congrArg 𝓕 (funext heven)) ξ
 
-private theorem besselSchwartzTest_even_of_even (t : ℝ) {ψ : 𝓢(E, ℂ)}
+private theorem besselPotentialCLM_even_of_even (t : ℝ) {ψ : 𝓢(E, ℂ)}
     (heven : ∀ x : E, ψ (-x) = ψ x) (x : E) :
-    besselSchwartzTest t ψ (-x) = besselSchwartzTest t ψ x := by
+    SchwartzMap.besselPotentialCLM (t : ℂ) ψ (-x) =
+      SchwartzMap.besselPotentialCLM (t : ℂ) ψ x := by
+  rw [SchwartzMap.besselPotentialCLM_ofReal]
   set w : E → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)
   have hw : w.HasTemperateGrowth := by fun_prop
   set Φ : 𝓢(E, ℂ) := SchwartzMap.smulLeftCLM ℂ w (𝓕 ψ)
@@ -748,14 +726,17 @@ private theorem besselSchwartzTest_even_of_even (t : ℝ) {ψ : 𝓢(E, ℂ)}
     SchwartzMap.fourier_coe, Real.fourierInv_eq_fourier_comp_neg]
   exact (congrFun (congrArg 𝓕 (funext hΦ_even)) x).symm
 
-private theorem besselSchwartzTest_convolution_comm (t : ℝ) (ψ φ : 𝓢(E, ℂ)) :
-    SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) (besselSchwartzTest t ψ) φ =
-      besselSchwartzTest t (SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) ψ φ) := by
+private theorem besselPotentialCLM_convolution_comm (t : ℝ) (ψ φ : 𝓢(E, ℂ)) :
+    SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ)
+        (SchwartzMap.besselPotentialCLM (t : ℂ) ψ) φ =
+      SchwartzMap.besselPotentialCLM (t : ℂ)
+        (SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) ψ φ) := by
   set w : E → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (t / 2) : ℝ) : ℂ)
   have hw : w.HasTemperateGrowth := by fun_prop
   rw [← FourierPair.fourierInv_fourier_eq (F := 𝓢(E, ℂ))
-      (SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) (besselSchwartzTest t ψ) φ),
-    SchwartzMap.fourier_convolution, besselSchwartzTest_def, besselSchwartzTest_def,
+      (SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ)
+        (SchwartzMap.besselPotentialCLM (t : ℂ) ψ) φ),
+    SchwartzMap.fourier_convolution, SchwartzMap.besselPotentialCLM_ofReal,
     SchwartzMap.fourierMultiplierCLM_apply, SchwartzMap.fourierMultiplierCLM_apply,
     FourierTransform.fourier_fourierInv_eq, SchwartzMap.fourier_convolution]
   congr 1; ext ξ
@@ -878,7 +859,7 @@ private theorem integrable_kernel_toLp_fracLaplacianPointwiseC [Nontrivial E]
   refine (hl1.trans_le (hl2.trans (mul_le_mul_of_nonneg_left hl3 (by positivity)))).trans_lt ?_
   rw [eLpNorm_eNorm _ hFφ_meas, eLpNorm_eNorm _ hKneg_meas.aestronglyMeasurable, one_mul]
   exact ENNReal.mul_lt_top (Lp.eLpNorm_lt_top f)
-    (ENNReal.mul_lt_top (memLp_iff.mp hFφ_Lp) hKneg_eLp)
+    (ENNReal.mul_lt_top hFφ_Lp.eLpNorm_lt_top hKneg_eLp)
 
 private theorem fourierMultiplier_fourier_eq_besselPotential_toLp
     {r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (σ : 𝓢(E, ℂ)) (u : H^{r, p}(E, ℂ)) :
@@ -911,11 +892,13 @@ private theorem tsupport_convolution_subset_closedBall {x₀ : E} {r₀ ε : ℝ
 
 /-- **Unique Continuation Principle in Bessel potential spaces (`H^{r, p}(E, ℂ)`)**: for any
 `0 < s < 1`, `r ∈ ℝ`, `1 ≤ p ≤ ∞`, and nonempty open `V ⊆ E`, if `u ∈ H^{r, p}(E, ℂ)`
-satisfies `IsBesselZeroOn u V` and `IsBesselFracLaplacianZeroOn s u V`, then `u = 0`. -/
+satisfies `Distribution.IsVanishingOn u.toDistr V` and `IsBesselFracLaplacianZeroOn s u V`,
+then `u = 0`. -/
 theorem eq_zero_of_bessel_ucp [Nontrivial E]
     {s r : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     {V : Set E} (hV_open : IsOpen V) (hV_ne : V.Nonempty) {u : H^{r, p}(E, ℂ)}
-    (hu_V : IsBesselZeroOn u V) (hΔu_V : IsBesselFracLaplacianZeroOn s u V) : u = 0 := by
+    (hu_V : Distribution.IsVanishingOn u.toDistr V)
+    (hΔu_V : IsBesselFracLaplacianZeroOn s u V) : u = 0 := by
   obtain ⟨x₀, hx₀⟩ := hV_ne
   obtain ⟨rad, hrad_pos, hrad_sub⟩ := Metric.isOpen_iff.mp hV_open x₀ hx₀
   set r₀ : ℝ := rad / 3
@@ -963,8 +946,9 @@ theorem eq_zero_of_bessel_ucp [Nontrivial E]
     set σ_ε : 𝓢(E, ℂ) := 𝓕 ψ_ε
     set w : E → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (-r / 2) : ℝ) : ℂ)
     set τ_ε : 𝓢(E, ℂ) := SchwartzMap.smulLeftCLM ℂ w σ_ε
-    set K : 𝓢(E, ℂ) := besselSchwartzTest (-r) ψ_ε
-    have hK_even : ∀ x : E, K (-x) = K x := besselSchwartzTest_even_of_even (-r) hψ_even
+    set K : 𝓢(E, ℂ) := SchwartzMap.besselPotentialCLM (-(r : ℂ)) ψ_ε
+    have hK_even : ∀ x : E, K (-x) = K x := fun x ↦ by
+      simpa only [K, ← Complex.ofReal_neg] using besselPotentialCLM_even_of_even (-r) hψ_even x
     set p' : ℝ≥0∞ := (1 - p⁻¹)⁻¹
     have hp' : 1 ≤ p' := ENNReal.one_le_inv.2 tsub_le_self
     have hpqr : p⁻¹ + p'⁻¹ = 1 + (⊤ : ℝ≥0∞)⁻¹ := by
@@ -974,7 +958,12 @@ theorem eq_zero_of_bessel_ucp [Nontrivial E]
       TemperedDistribution.exists_fourierMultiplierCLM_toTemperedDistribution_eq τ_ε u.toLp hp' hpqr
     set G : E → ℂ := (K : E → ℂ) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, volume] (u.toLp : E → ℂ)
     have hg_G : (g : E → ℂ) =ᵐ[volume] G := by
-      have hcoe : 𝓕⁻ (τ_ε : E → ℂ) = (K : E → ℂ) := (SchwartzMap.fourierInv_coe τ_ε).symm
+      have hK_eq : K = 𝓕⁻ τ_ε := by
+        rw [show K = SchwartzMap.besselPotentialCLM ((-r : ℝ) : ℂ) ψ_ε by
+              simp only [K, Complex.ofReal_neg],
+          SchwartzMap.besselPotentialCLM_ofReal, SchwartzMap.fourierMultiplierCLM_apply]
+      have hcoe : 𝓕⁻ (τ_ε : E → ℂ) = (K : E → ℂ) := by
+        rw [hK_eq, SchwartzMap.fourierInv_coe]
       simpa only [G, hcoe] using hg_ae
     have hg_mem : MemLp (g : E → ℂ) ⊤ volume := Lp.memLp g
     have hconv_supp : ∀ (Φ : 𝓢(E, ℂ)) {φ_S : 𝓢(E, ℂ)},
@@ -998,9 +987,9 @@ theorem eq_zero_of_bessel_ucp [Nontrivial E]
       have hφ_cs : HasCompactSupport (fun x ↦ (φ_r x : ℂ)) := hφc_r.comp_left Complex.ofReal_zero
       set φ_S : 𝓢(E, ℂ) := hφ_cs.toSchwartzMap (Complex.ofRealCLM.contDiff.comp hφ_r)
       set Φ : 𝓢(E, ℂ) := SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) ψ_ε φ_S
-      obtain ⟨hΦ_cs, hΦ_tsupp, hΦ_sch⟩ := hconv_supp Φ hφ_cs
+      obtain ⟨_, hΦ_tsupp, _⟩ := hconv_supp Φ hφ_cs
         ((tsupport_comp_subset Complex.ofReal_zero φ_r).trans hsupp_r) rfl
-      have hpair0 : u.toDistr Φ = 0 := by rw [← hΦ_sch]; exact hu_V Φ (Φ.smooth ⊤) hΦ_cs hΦ_tsupp
+      have hpair0 : u.toDistr Φ = 0 := hu_V Φ hΦ_tsupp
       have hmult_eq : (g : 𝓢'(E, ℂ)) φ_S = u.toDistr Φ := by
         rw [← hg_dist, ← fourierMultiplier_fourier_eq_besselPotential_toLp σ_ε u,
           TemperedDistribution.fourierMultiplierCLM_apply_apply,
@@ -1048,8 +1037,11 @@ theorem eq_zero_of_bessel_ucp [Nontrivial E]
                 integral_congr_ae (.of_forall fun y ↦ by
                   dsimp only; rw [fracLaplacianPointwiseC_convolution_eq hs₀ hs₁ hK_even φ_S y])
           _ = besselFracLaplacianPairing s u Φ := by
-                rw [besselSchwartzTest_convolution_comm (-r) ψ_ε φ_S,
-                  ← besselFracLaplacianPairing_def]
+                have hconv : SchwartzMap.convolution (ContinuousLinearMap.lsmul ℂ ℂ) K φ_S =
+                    SchwartzMap.besselPotentialCLM (-(r : ℂ)) Φ := by
+                  simpa only [K, Φ, ← Complex.ofReal_neg] using
+                    besselPotentialCLM_convolution_comm (-r) ψ_ε φ_S
+                rw [hconv, ← besselFracLaplacianPairing_def]
       rw [hcongr_g, hfub, hΔ0]
     have hg_proj : ∀ (L : ℂ →L[ℝ] ℝ), (∀ z : ℂ, ∀ c : ℝ, L (z * (c : ℂ)) = L z * c) →
         (fun x : E ↦ L (g x)) =ᵐ[volume] 0 := fun L hL_mul ↦ by
@@ -1179,10 +1171,12 @@ theorem eq_zero_of_bessel_ucp [Nontrivial E]
 
 /-- **Unique Continuation Principle in fractional Sobolev energy spaces (`H^{r}(E)`)**: for any
 `0 < s < 1`, `r ∈ ℝ`, and nonempty open set `V ⊆ E`, if `u ∈ H^{r}(E)` satisfies
-`IsBesselZeroOn u V` and `IsBesselFracLaplacianZeroOn s u V`, then `u = 0`. -/
+`Distribution.IsVanishingOn u.toDistr V` and `IsBesselFracLaplacianZeroOn s u V`,
+then `u = 0`. -/
 theorem eq_zero_of_energy_ucp [Nontrivial E] {s r : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1)
     {V : Set E} (hV_open : IsOpen V) (hV_ne : V.Nonempty) {u : H^{r}(E)}
-    (hu_V : IsBesselZeroOn u V) (hΔu_V : IsBesselFracLaplacianZeroOn s u V) : u = 0 :=
+    (hu_V : Distribution.IsVanishingOn u.toDistr V)
+    (hΔu_V : IsBesselFracLaplacianZeroOn s u V) : u = 0 :=
   eq_zero_of_bessel_ucp hs₀ hs₁ hV_open hV_ne hu_V hΔu_V
 
 end BesselUCP

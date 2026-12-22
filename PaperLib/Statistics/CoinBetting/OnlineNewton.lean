@@ -65,6 +65,11 @@ on bounded outcomes `v t ∈ [-1, 1]` over the symmetric betting interval `[-1 /
   `ProbabilityTheory.onsWealth_ge_exp_quad_sub_twelve_log`.
 - `ProbabilityTheory.exists_ons_sign_flip_decay_and_const_one_growth`,
   `ProbabilityTheory.exists_ons_unit_step_lt_uncorrected_bounds`.
+
+## References
+
+* Chia-Yu Hsu, Shubhanshu Shekhar, *Active Nonparametric Two-Sample Testing by Betting on
+  Heterogeneous Data Sources*, arXiv:2512.22403 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

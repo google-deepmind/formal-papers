@@ -63,7 +63,7 @@ lemma isOpenEmbedding_incl_inter_left {U V : Set X} (hV : IsOpen V) :
       fun hxV ↦ ⟨⟨x, hxU, hxV⟩, rfl⟩⟩
   rw [show Set.range (TopCat.ofHom (ContinuousMap.inclusion
       (Set.inter_subset_left (s := U) (t := V)))) = Subtype.val ⁻¹' V from hrange]
-  exact hV.preimage continuous_subtype_val
+  exact hV.preimage continuous_subtypeVal
 
 /-- The inclusion `U ∩ V ↪ V` is an open embedding when `U` is open in `X`. -/
 lemma isOpenEmbedding_incl_inter_right {U V : Set X} (hU : IsOpen U) :
@@ -78,7 +78,7 @@ lemma isOpenEmbedding_incl_inter_right {U V : Set X} (hU : IsOpen U) :
       fun hxU ↦ ⟨⟨x, hxU, hxV⟩, rfl⟩⟩
   rw [show Set.range (TopCat.ofHom (ContinuousMap.inclusion
       (Set.inter_subset_right (s := U) (t := V)))) = Subtype.val ⁻¹' U from hrange]
-  exact hU.preimage continuous_subtype_val
+  exact hU.preimage continuous_subtypeVal
 
 /-- The image of a compact subset `K ⊆ U` in `X`. -/
 abbrev compactsImageSub {U : Set X} (K : Compacts (TopCat.of ↥U)) : Compacts X :=
@@ -162,7 +162,8 @@ lemma le_compactsInterUV_of_maps [T2Space X] {U V : Set X}
       (ContinuousMap.inclusion Set.inter_subset_right).continuous ≤ L) :
     N ≤ compactsInterUV K L := by
   intro x hxN
-  exact ⟨⟨⟨x.1, x.2.1⟩, hK ⟨x, hxN, rfl⟩, rfl⟩, ⟨⟨x.1, x.2.2⟩, hL ⟨x, hxN, rfl⟩, rfl⟩⟩
+  exact ⟨⟨⟨x.val, x.property.1⟩, hK ⟨x, hxN, rfl⟩, rfl⟩, ⟨⟨x.val, x.property.2⟩, hL ⟨x, hxN, rfl⟩,
+      rfl⟩⟩
 
 /-- The identity maps `(A ⊔ B)ᶜ` into `Aᶜ ∩ Bᶜ`. -/
 lemma mapsTo_compl_sup_to_inter (A B : Compacts X) :
@@ -413,8 +414,8 @@ private lemma isIso_smallPairToUnion_cochain {A B : Set X} (hA : IsOpen A) (hB :
       (SSetPair.cochainComplexMap (R := ratMod) (k := ℚ) (M := ratMod)
         (TopCat.smallSingularSubcomplexPairToUnion A B)) m) :=
   TopCat.isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion
-    ratMod ℚ ratMod A B (hA.preimage continuous_subtype_val)
-    (hB.preimage continuous_subtype_val) m
+    ratMod ℚ ratMod A B (hA.preimage continuous_subtypeVal)
+    (hB.preimage continuous_subtypeVal) m
 
 /-- The connecting morphism `H^p(X, A ∩ B; ℚ) ⟶ H^m(X, A ∪ B; ℚ)` (`p + 1 = m`) for open
 subsets `A, B ⊆ X`. -/
@@ -1340,6 +1341,120 @@ theorem csMV_exact₂ {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪
     rw [hv', Iso.inv_hom_id_apply,
       TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p hL₀L, hv₀]
 
+omit [LocallyCompactSpace X] in
+private lemma csMV_exact₃_hδα {U V : Set X} (hU : IsOpen U) (hV : IsOpen V)
+    {K₀ K : Compacts (TopCat.of ↥U)} {L₀ L : Compacts (TopCat.of ↥V)}
+    (hK₀K : K₀ ≤ K) (hL₀L : L₀ ≤ L) {N : Compacts (TopCat.of ↥(U ∩ V))}
+    (hNKL : N ≤ compactsInterUV K L) (hNle : compactsInterUV K₀ L₀ ≤ N) {p m : ℕ} (h : p + 1 = m)
+    (α₀ : (TopPair.ofSubset ((compactsImageSub K₀ ⊔ compactsImageSub L₀ : Compacts X) :
+      Set X)ᶜ).singularCohomology ratMod ℚ ratMod p)
+    (hNzero : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 _)
+        (TopCat.mapsTo_id_compl_compacts hNle)) m
+      (TopPair.singularCohomologyMap (interUVPairHom K₀ L₀) m
+        (relCochainMVδ (compactsImageSub K₀).isCompact.isClosed.isOpen_compl
+          (compactsImageSub L₀).isCompact.isClosed.isOpen_compl p m h
+          (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+            (mapsTo_inter_to_compl_sup (compactsImageSub K₀) (compactsImageSub L₀))) p α₀))) = 0) :
+    relCochainMVδ (compactsImageSub K).isCompact.isClosed.isOpen_compl
+      (compactsImageSub L).isCompact.isClosed.isOpen_compl p m h
+      (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+        (mapsTo_inter_to_compl_sup (compactsImageSub K) (compactsImageSub L))) p
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+          (TopCat.mapsTo_id_compl_compacts (sup_le_sup (Compacts.map_mono _ _ hK₀K)
+            (Compacts.map_mono _ _ hL₀L)))) p α₀)) = 0 := by
+  have : IsIso (TopPair.singularCohomologyMap (R := ratMod) (k := ℚ) (M := ratMod)
+      (interUVPairHom K L) m) := isIso_interUVPairHom hU hV K L m
+  apply (ModuleCat.mono_iff_injective (TopPair.singularCohomologyMap (interUVPairHom K L) m)).1
+    inferInstance
+  rw [map_zero]
+  have hA : ((compactsImageSub K : Set X)ᶜ) ⊆ (compactsImageSub K₀ : Set X)ᶜ :=
+    Set.compl_subset_compl.2 (Compacts.map_mono _ _ hK₀K)
+  have hB : ((compactsImageSub L : Set X)ᶜ) ⊆ (compactsImageSub L₀ : Set X)ᶜ :=
+    Set.compl_subset_compl.2 (Compacts.map_mono _ _ hL₀L)
+  have hα_eq :
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+          (mapsTo_inter_to_compl_sup (compactsImageSub K) (compactsImageSub L))) p
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+          (TopCat.mapsTo_id_compl_compacts (sup_le_sup (Compacts.map_mono _ _ hK₀K)
+            (Compacts.map_mono _ _ hL₀L)))) p α₀) =
+      TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (𝟙 X) (mapsTo_id_of_subset (Set.inter_subset_inter hA hB))) p
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+          (mapsTo_inter_to_compl_sup (compactsImageSub K₀) (compactsImageSub L₀))) p α₀) := by
+    simp only [← ConcreteCategory.comp_apply, ← TopPair.singularCohomologyMap_comp,
+      ofSubsetMap_id_comp]
+  rw [hα_eq, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    ← relCochainMVδ_naturality_assoc
+      (compactsImageSub K).isCompact.isClosed.isOpen_compl
+      (compactsImageSub L).isCompact.isClosed.isOpen_compl
+      (compactsImageSub K₀).isCompact.isClosed.isOpen_compl
+      (compactsImageSub L₀).isCompact.isClosed.isOpen_compl hA hB p m h,
+    ← TopPair.singularCohomologyMap_comp]
+  have h2 : interUVPairHom K L ≫
+        TopPair.ofSubsetMap (𝟙 X) (mapsTo_id_of_subset (Set.union_subset_union hA hB)) =
+      TopPair.ofSubsetMap (𝟙 _) (TopCat.mapsTo_id_compl_compacts hNKL) ≫
+        TopPair.ofSubsetMap (𝟙 _) (TopCat.mapsTo_id_compl_compacts hNle) ≫
+        interUVPairHom K₀ L₀ := by
+    rw [← Category.assoc, ofSubsetMap_id_comp]
+    exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (by simp)
+  rw [h2, TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    hNzero, map_zero]
+
+omit [LocallyCompactSpace X] in
+private lemma csMV_exact₃_lift_eq {U V : Set X} (hU : IsOpen U) (hV : IsOpen V)
+    {K : Compacts (TopCat.of ↥U)} {L : Compacts (TopCat.of ↥V)} (p : ℕ)
+    (α' : (TopPair.ofSubset ((compactsImageSub K ⊔ compactsImageSub L : Compacts X) :
+      Set X)ᶜ).singularCohomology ratMod ℚ ratMod p)
+    (uv' : ↥((TopPair.ofSubset (compactsImageSub K : Set X)ᶜ).singularCohomology ratMod ℚ ratMod p ⊞
+      (TopPair.ofSubset (compactsImageSub L : Set X)ᶜ).singularCohomology ratMod ℚ ratMod p))
+    (huv' : relCochainMVFromBiprod (compactsImageSub K : Set X)ᶜ
+        (compactsImageSub L : Set X)ᶜ p uv' =
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
+        (mapsTo_inter_to_compl_sup (compactsImageSub K) (compactsImageSub L))) p α') :
+    ∃ xy, csMVFromBiprod hU hV p xy =
+      TopCat.compactSupportCohomologyι p (compactsImageSub K ⊔ compactsImageSub L) α' := by
+  let HK := (TopPair.ofSubset (compactsImageSub K : Set X)ᶜ).singularCohomology ratMod ℚ ratMod p
+  let HL := (TopPair.ofSubset (compactsImageSub L : Set X)ᶜ).singularCohomology ratMod ℚ ratMod p
+  let u' : HK := (biprod.fst : HK ⊞ HL ⟶ HK) uv'
+  let v' : HL := (biprod.snd : HK ⊞ HL ⟶ HL) uv'
+  let u := (TopCat.singularCohomologyComplCompactsMapIso ratMod ℚ ratMod
+    (isOpenEmbedding_subtypeVal_hom hU) K p).hom u'
+  let v := (TopCat.singularCohomologyComplCompactsMapIso ratMod ℚ ratMod
+    (isOpenEmbedding_subtypeVal_hom hV) L p).hom v'
+  let MU := (TopCat.of ↥U).compactSupportCohomology ratMod ℚ ratMod p
+  let MV := (TopCat.of ↥V).compactSupportCohomology ratMod ℚ ratMod p
+  refine ⟨(biprod.inl : MU ⟶ MU ⊞ MV) (TopCat.compactSupportCohomologyι p K u) +
+    (biprod.inr : MV ⟶ MU ⊞ MV) (TopCat.compactSupportCohomologyι p L v), ?_⟩
+  rw [map_add, ← ConcreteCategory.comp_apply (biprod.inl : MU ⟶ MU ⊞ MV),
+    ← ConcreteCategory.comp_apply (biprod.inr : MV ⟶ MU ⊞ MV),
+    inl_csMVFromBiprod, inr_csMVFromBiprod,
+    ← ConcreteCategory.comp_apply (TopCat.compactSupportCohomologyι p K),
+    ← ConcreteCategory.comp_apply (TopCat.compactSupportCohomologyι p L),
+    TopCat.compactSupportCohomologyι_comp_extend, TopCat.compactSupportCohomologyι_comp_extend,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Iso.hom_inv_id_apply,
+    Iso.hom_inv_id_apply]
+  change TopCat.compactSupportCohomologyι p (compactsImageSub K) u' +
+    TopCat.compactSupportCohomologyι p (compactsImageSub L) v' = _
+  rw [← TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p
+      (le_sup_left : compactsImageSub K ≤ compactsImageSub K ⊔ compactsImageSub L),
+    ← TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p
+      (le_sup_right : compactsImageSub L ≤ compactsImageSub K ⊔ compactsImageSub L),
+    ← map_add]
+  congr 1
+  have huv'_eq := (congrArg (relCochainMVFromBiprod (compactsImageSub K : Set X)ᶜ
+    (compactsImageSub L : Set X)ᶜ p) (moduleCat_biprod_decomp uv')).trans huv'
+  rw [map_add, ← ConcreteCategory.comp_apply (biprod.inl : HK ⟶ HK ⊞ HL),
+    ← ConcreteCategory.comp_apply (biprod.inr : HL ⟶ HK ⊞ HL),
+    inl_relCochainMVFromBiprod, inr_relCochainMVFromBiprod] at huv'_eq
+  have hsum := congrArg (TopPair.singularCohomologyMap (R := ratMod) (k := ℚ) (M := ratMod)
+    (TopPair.ofSubsetMap (𝟙 X)
+      (mapsTo_compl_sup_to_inter (compactsImageSub K) (compactsImageSub L))) p) huv'_eq
+  simp only [map_add, ← ConcreteCategory.comp_apply (TopPair.singularCohomologyMap _ p),
+    ← TopPair.singularCohomologyMap_comp, ofSubsetMap_id_comp, TopPair.ofSubsetMap_id,
+    TopPair.singularCohomologyMap_id, ModuleCat.id_apply] at hsum
+  exact hsum
+
 /-- **Exactness of compactly supported Mayer–Vietoris at `H^p_c(X; ℚ)`.** -/
 theorem csMV_exact₃ {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
     (p m : ℕ) (h : p + 1 = m := by lia) :
@@ -1362,107 +1477,19 @@ theorem csMV_exact₃ {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪
     (ContinuousMap.inclusion Set.inter_subset_left).continuous
   let L := L₀ ⊔ N.map (TopCat.ofHom (ContinuousMap.inclusion Set.inter_subset_right))
     (ContinuousMap.inclusion Set.inter_subset_right).continuous
-  have hK₀K : K₀ ≤ K := le_sup_left
-  have hL₀L : L₀ ≤ L := le_sup_left
+  have hK₀K : K₀ ≤ K := le_sup_left; have hL₀L : L₀ ≤ L := le_sup_left
   have hNKL : N ≤ compactsInterUV K L := le_compactsInterUV_of_maps N le_sup_right le_sup_right
-  let α' := TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
-    (TopCat.mapsTo_id_compl_compacts (sup_le_sup (Compacts.map_mono _ _ hK₀K)
-      (Compacts.map_mono _ _ hL₀L)))) p α₀
-  let α := TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
-    (mapsTo_inter_to_compl_sup (compactsImageSub K) (compactsImageSub L))) p α'
-  have hδα : relCochainMVδ (compactsImageSub K).isCompact.isClosed.isOpen_compl
-      (compactsImageSub L).isCompact.isClosed.isOpen_compl p m h α = 0 := by
-    have : IsIso (TopPair.singularCohomologyMap (R := ratMod) (k := ℚ) (M := ratMod)
-        (interUVPairHom K L) m) := isIso_interUVPairHom hU hV K L m
-    apply (ModuleCat.mono_iff_injective (TopPair.singularCohomologyMap (interUVPairHom K L) m)).1
-      inferInstance
-    rw [map_zero]
-    have hA : ((compactsImageSub K : Set X)ᶜ) ⊆ (compactsImageSub K₀ : Set X)ᶜ :=
-      Set.compl_subset_compl.2 (Compacts.map_mono _ _ hK₀K)
-    have hB : ((compactsImageSub L : Set X)ᶜ) ⊆ (compactsImageSub L₀ : Set X)ᶜ :=
-      Set.compl_subset_compl.2 (Compacts.map_mono _ _ hL₀L)
-    have hα_eq : α = TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap (𝟙 X) (mapsTo_id_of_subset (Set.inter_subset_inter hA hB))) p
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
-          (mapsTo_inter_to_compl_sup (compactsImageSub K₀) (compactsImageSub L₀))) p α₀) := by
-      simp only [α, α', ← ConcreteCategory.comp_apply, ← TopPair.singularCohomologyMap_comp]
-      exact congrArg (fun φ ↦ TopPair.singularCohomologyMap φ p α₀)
-        (by simp only [ofSubsetMap_id_comp])
-    rw [hα_eq, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      ← relCochainMVδ_naturality_assoc
-        (compactsImageSub K).isCompact.isClosed.isOpen_compl
-        (compactsImageSub L).isCompact.isClosed.isOpen_compl
-        (compactsImageSub K₀).isCompact.isClosed.isOpen_compl
-        (compactsImageSub L₀).isCompact.isClosed.isOpen_compl hA hB p m h,
-      ← TopPair.singularCohomologyMap_comp]
-    have h2 : interUVPairHom K L ≫
-          TopPair.ofSubsetMap (𝟙 X) (mapsTo_id_of_subset (Set.union_subset_union hA hB)) =
-        TopPair.ofSubsetMap (𝟙 _) (TopCat.mapsTo_id_compl_compacts hNKL) ≫
-          TopPair.ofSubsetMap (𝟙 _) (TopCat.mapsTo_id_compl_compacts hNle) ≫
-          interUVPairHom K₀ L₀ := by
-      rw [← Category.assoc, ofSubsetMap_id_comp]
-      exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (by simp)
-    rw [h2, TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp,
-      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      hNzero, map_zero]
+  have hδα := csMV_exact₃_hδα hU hV hK₀K hL₀L hNKL hNle h α₀ hNzero
   obtain ⟨uv', huv'⟩ := (ShortComplex.moduleCat_exact_iff _).1
     (relCochainMV_exact₃ (compactsImageSub K).isCompact.isClosed.isOpen_compl
-      (compactsImageSub L).isCompact.isClosed.isOpen_compl p m h) α hδα
-  let HK := (TopPair.ofSubset (compactsImageSub K : Set X)ᶜ).singularCohomology ratMod ℚ ratMod p
-  let HL := (TopPair.ofSubset (compactsImageSub L : Set X)ᶜ).singularCohomology ratMod ℚ ratMod p
-  let u' : HK := (biprod.fst : HK ⊞ HL ⟶ HK) uv'
-  let v' : HL := (biprod.snd : HK ⊞ HL ⟶ HL) uv'
-  have huv'_decomp : (biprod.inl : HK ⟶ HK ⊞ HL) u' + (biprod.inr : HL ⟶ HK ⊞ HL) v' = uv' :=
-    moduleCat_biprod_decomp uv'
-  let u := (TopCat.singularCohomologyComplCompactsMapIso ratMod ℚ ratMod
-    (isOpenEmbedding_subtypeVal_hom hU) K p).hom u'
-  let v := (TopCat.singularCohomologyComplCompactsMapIso ratMod ℚ ratMod
-    (isOpenEmbedding_subtypeVal_hom hV) L p).hom v'
-  let MU := (TopCat.of ↥U).compactSupportCohomology ratMod ℚ ratMod p
-  let MV := (TopCat.of ↥V).compactSupportCohomology ratMod ℚ ratMod p
-  refine ⟨(biprod.inl : MU ⟶ MU ⊞ MV) (TopCat.compactSupportCohomologyι p K u) +
-    (biprod.inr : MV ⟶ MU ⊞ MV) (TopCat.compactSupportCohomologyι p L v), ?_⟩
-  change csMVFromBiprod hU hV p _ = _
-  rw [map_add, ← ConcreteCategory.comp_apply (biprod.inl : MU ⟶ MU ⊞ MV),
-    ← ConcreteCategory.comp_apply (biprod.inr : MV ⟶ MU ⊞ MV),
-    inl_csMVFromBiprod, inr_csMVFromBiprod,
-    ← ConcreteCategory.comp_apply (TopCat.compactSupportCohomologyι p K),
-    ← ConcreteCategory.comp_apply (TopCat.compactSupportCohomologyι p L),
-    TopCat.compactSupportCohomologyι_comp_extend,
-    TopCat.compactSupportCohomologyι_comp_extend, ConcreteCategory.comp_apply,
-    ConcreteCategory.comp_apply, Iso.hom_inv_id_apply, Iso.hom_inv_id_apply]
-  change TopCat.compactSupportCohomologyι p (compactsImageSub K) u' +
-    TopCat.compactSupportCohomologyι p (compactsImageSub L) v' = _
-  rw [← TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p
-      (le_sup_left : compactsImageSub K ≤ compactsImageSub K ⊔ compactsImageSub L),
-    ← TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p
-      (le_sup_right : compactsImageSub L ≤ compactsImageSub K ⊔ compactsImageSub L),
-    ← map_add, ← hx_eq, ← TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p
-      (sup_le_sup (Compacts.map_mono _ _ hK₀K) (Compacts.map_mono _ _ hL₀L))]
-  congr 1
-  have hback : α' = TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
-      (mapsTo_compl_sup_to_inter (compactsImageSub K) (compactsImageSub L))) p α := by
-    simp only [α, ← ConcreteCategory.comp_apply, ← TopPair.singularCohomologyMap_comp]
-    have hid : TopPair.ofSubsetMap (𝟙 X)
-          (mapsTo_compl_sup_to_inter (compactsImageSub K) (compactsImageSub L)) ≫
-        TopPair.ofSubsetMap (𝟙 X)
-          (mapsTo_inter_to_compl_sup (compactsImageSub K) (compactsImageSub L)) =
-        𝟙 (TopPair.ofSubset ((compactsImageSub K ⊔ compactsImageSub L : Compacts X) : Set X)ᶜ) :=
-      (ofSubsetMap_id_comp _ _).trans (TopPair.ofSubsetMap_id _)
-    rw [hid, TopPair.singularCohomologyMap_id, ModuleCat.id_apply]
-  change _ = α'
-  rw [hback, ← huv', ← huv'_decomp, map_add, map_add,
-    ← ConcreteCategory.comp_apply (biprod.inl : HK ⟶ HK ⊞ HL),
-    ← ConcreteCategory.comp_apply (biprod.inr : HL ⟶ HK ⊞ HL),
-    inl_relCochainMVFromBiprod, inr_relCochainMVFromBiprod,
-    ← ConcreteCategory.comp_apply (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
-      (mapsTo_id_of_subset Set.inter_subset_left)) p),
-    ← ConcreteCategory.comp_apply (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 X)
-      (mapsTo_id_of_subset Set.inter_subset_right)) p),
-    ← TopPair.singularCohomologyMap_comp, ← TopPair.singularCohomologyMap_comp]
-  congr 1
-  · exact congrArg (fun φ ↦ TopPair.singularCohomologyMap φ p u') (ofSubsetMap_id_comp _ _).symm
-  · exact congrArg (fun φ ↦ TopPair.singularCohomologyMap φ p v') (ofSubsetMap_id_comp _ _).symm
+      (compactsImageSub L).isCompact.isClosed.isOpen_compl p m h) _ hδα
+  have hKL : compactsImageSub K₀ ⊔ compactsImageSub L₀ ≤
+      compactsImageSub K ⊔ compactsImageSub L :=
+    sup_le_sup (Compacts.map_mono _ _ hK₀K) (Compacts.map_mono _ _ hL₀L)
+  obtain ⟨xy, hxy⟩ := csMV_exact₃_lift_eq hU hV p (TopPair.singularCohomologyMap
+    (TopPair.ofSubsetMap (𝟙 X) (TopCat.mapsTo_id_compl_compacts hKL)) p α₀) uv' huv'
+  refine ⟨xy, hxy.trans ?_⟩
+  rw [TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_apply p hKL, hx_eq]
 
 end CompactSupportMV
 

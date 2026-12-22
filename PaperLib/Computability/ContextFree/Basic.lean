@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.Computability.ContextFreeGrammar
 public import Mathlib.Computability.ContextFreeGrammar
 public import Mathlib.Data.Finset.Lattice.Fold
 
@@ -190,6 +189,10 @@ to `g.languageAt A`. -/
 theorem mem_languageAt_of_unit_rule {g : ContextFreeGrammar T} {A B : g.NT} {w : List T}
     (hr : ⟨A, [.nonterminal B]⟩ ∈ g.rules) (hw : w ∈ g.languageAt B) : w ∈ g.languageAt A :=
   (Derives.of_rule hr).trans hw
+
+private theorem Derives.append {g : ContextFreeGrammar T} {u₁ v₁ u₂ v₂ : List (Symbol T g.NT)}
+    (h₁ : g.Derives u₁ v₁) (h₂ : g.Derives u₂ v₂) : g.Derives (u₁ ++ u₂) (v₁ ++ v₂) :=
+  (h₁.append_right u₂).trans (h₂.append_left v₁)
 
 /-- A binary rule `⟨A, [.nonterminal B, .nonterminal C]⟩ ∈ g.rules` concatenates words. -/
 theorem mem_languageAt_of_binary_rule {g : ContextFreeGrammar T} {A B C : g.NT} {u v : List T}
@@ -701,7 +704,8 @@ private theorem exists_pumping_decomp {g : ContextFreeGrammar T} [DecidableEq g.
   let k₀ := t₀.height - (N + 1)
   obtain ⟨a, b', hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
     (fun idx : Fin (N + 1) =>
-      (⟨L[k₀ + idx.1].A, L[k₀ + idx.1].hA⟩ : ↥(g.rules.image ContextFreeRule.input))) (by simp [N])
+      (⟨L[k₀ + idx.val].A, L[k₀ + idx.val].hA⟩ :
+        ↥(g.rules.image ContextFreeRule.input))) (by simp [N])
   rcases a with ⟨a, ha⟩; rcases b' with ⟨b', hb'⟩
   have hne' : a ≠ b' := fun h => hne (Fin.ext h); clear hne; simp only [Subtype.mk.injEq] at heq
   wlog hab : a < b' generalizing a b' ha hb'

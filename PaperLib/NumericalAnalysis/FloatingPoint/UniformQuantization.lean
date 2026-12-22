@@ -51,6 +51,12 @@ complex, Euclidean vector, and matrix Frobenius settings inside `namespace Float
 - `FloatingPoint.bitQuantStep_one_eight`, `FloatingPoint.bitQuantStep_one_twelve`,
   `FloatingPoint.abs_uniformQuantize_eightBit_sub_le`,
   `FloatingPoint.abs_uniformQuantize_twelveBit_sub_le`.
+
+## References
+
+* Chelsea Drum, Lucas Onisk, Ariana N. Brown, James G. Nagy, *Optical Fourier Transform-Based
+  Preconditioning for Large-Scale Inverse Problems*, arXiv:2610.17275 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

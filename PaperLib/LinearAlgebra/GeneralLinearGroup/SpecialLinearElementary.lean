@@ -47,6 +47,11 @@ polynomial rings over fields, and develops `GL_n(R)`-conjugation on `SL_n(R)`.
   `Matrix.SpecialLinearGroup.diag2nUnit_inv_zpow_conj_transvection_symm`:
   conjugation of `SL_n(R)` by `GL_n(R)`, identification on `Fin 2` with `conjGL`, and explicit
   `2 × 2` diagonal conjugation formulas.
+
+## References
+
+* Vasiliy Ionin, Artem Semidetnov, *An explicit non-elementary matrix over a bivariate Laurent
+  polynomial ring*, arXiv:2609.04275 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -194,11 +199,11 @@ private def blockEmbedMatSL (C : Matrix (Fin m) (Fin m) A) :
 private def blockEmbedSL :
     SpecialLinearGroup (Fin m) A →* SpecialLinearGroup (Fin (m + 1)) A where
   toFun C :=
-    ⟨blockEmbedMatSL C.1, by
+    ⟨blockEmbedMatSL C.val, by
       rw [Matrix.det_succ_row_zero, Finset.sum_eq_single (0 : Fin (m + 1))]
-      · have hsub : (blockEmbedMatSL C.1).submatrix Fin.succ (Fin.succAbove 0) = C.1 := by
+      · have hsub : (blockEmbedMatSL C.val).submatrix Fin.succ (Fin.succAbove 0) = C.val := by
           ext i j; simp [blockEmbedMatSL, Fin.succAbove_zero]
-        rw [hsub, C.2]; simp [blockEmbedMatSL]
+        rw [hsub, C.property]; simp [blockEmbedMatSL]
       · intro j _ hj; obtain ⟨j', rfl⟩ := Fin.exists_succ_eq.mpr hj; simp [blockEmbedMatSL]
       · intro h; exact absurd (Finset.mem_univ _) h⟩
   map_one' := by
@@ -207,7 +212,8 @@ private def blockEmbedSL :
       simp [blockEmbedMatSL, Matrix.one_apply, Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
   map_mul' C₁ C₂ := by
     apply Subtype.ext; ext a b
-    change blockEmbedMatSL (C₁.1 * C₂.1) a b = (blockEmbedMatSL C₁.1 * blockEmbedMatSL C₂.1) a b
+    change blockEmbedMatSL (C₁.val * C₂.val) a b =
+        (blockEmbedMatSL C₁.val * blockEmbedMatSL C₂.val) a b
     rw [Matrix.mul_apply, Fin.sum_univ_succ]
     refine Fin.cases ?_ (fun i ↦ ?_) a <;> refine Fin.cases ?_ (fun j ↦ ?_) b <;>
       simp [blockEmbedMatSL, Matrix.mul_apply]
@@ -275,10 +281,10 @@ private lemma nzCountED_le_one_unique {m : ℕ} [DecidableEq R]
 private lemma sole_nonzero_col0_isUnit_ed {m : ℕ} (σ : SpecialLinearGroup (Fin (m + 1)) R)
     (i₀ : Fin (m + 1)) (h_others : ∀ k : Fin (m + 1), k ≠ i₀ → σ k 0 = 0) :
     IsUnit (σ i₀ 0) := by
-  let M : Matrix (Fin (m + 1)) (Fin (m + 1)) R := σ.1
+  let M : Matrix (Fin (m + 1)) (Fin (m + 1)) R := σ.val
   change IsUnit (M i₀ 0)
   apply isUnit_of_dvd_one
-  have hdet : M.det = 1 := σ.2
+  have hdet : M.det = 1 := σ.property
   rw [← hdet, Matrix.det_apply]
   refine Finset.dvd_sum fun π _ ↦ ?_
   change M i₀ 0 ∣ (Equiv.Perm.sign π : ℤ) • ∏ i : Fin (m + 1), M (π i) i
@@ -446,7 +452,7 @@ theorem elementaryGroup_eq_top_of_euclideanDomain (m : ℕ) :
     obtain ⟨Rprod, hR, hB00, hBcol, hBrow⟩ := clear_row0_ed (L₂ * (L₁ * σ)) h00 hcol m le_rfl
     set B := (L₂ * (L₁ * σ)) * Rprod
     have hC_det : (Matrix.of fun i j : Fin m ↦ B i.succ j.succ).det = 1 := by
-      change (B.1.submatrix Fin.succ Fin.succ).det = 1
+      change (B.val.submatrix Fin.succ Fin.succ).det = 1
       have hdet := B.det_coe
       rw [Matrix.det_succ_row_zero, Finset.sum_eq_single (0 : Fin (m + 1))] at hdet
       · simpa [Fin.succAbove_zero, hB00] using hdet
@@ -797,10 +803,10 @@ private lemma toGL_conjGL (P : GL (Fin 2) R) (M : SL(2, R)) :
   Units.ext (coe_conjGL P M)
 
 /-- Conjugating the upper `2 × 2` transvection `transvection zero_ne_one r` by
-`TauCeti.diagGL (Fin.cases u (fun _ ↦ 1))` rescales its parameter by `u`. -/
+`Matrix.GeneralLinearGroup.diagonal (Fin.cases u (fun _ ↦ 1))` rescales its parameter by `u`. -/
 @[simp, grind =]
 theorem conjGL_transvection_zero_one_diag (u : Rˣ) (r : R) :
-    conjGL (TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))
+    conjGL (GeneralLinearGroup.diagonal (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))
         (transvection (zero_ne_one : (0 : Fin 2) ≠ 1) r) =
       transvection (zero_ne_one : (0 : Fin 2) ≠ 1) ((u : R) * r) := by
   apply toGL_injective
@@ -810,10 +816,10 @@ theorem conjGL_transvection_zero_one_diag (u : Rˣ) (r : R) :
   simp [h1]
 
 /-- Conjugating the lower `2 × 2` transvection `transvection one_ne_zero r` by
-`TauCeti.diagGL (Fin.cases u (fun _ ↦ 1))` rescales its parameter by `u⁻¹`. -/
+`Matrix.GeneralLinearGroup.diagonal (Fin.cases u (fun _ ↦ 1))` rescales its parameter by `u⁻¹`. -/
 @[simp, grind =]
 theorem conjGL_transvection_one_zero_diag (u : Rˣ) (r : R) :
-    conjGL (TauCeti.diagGL (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))
+    conjGL (GeneralLinearGroup.diagonal (Fin.cases u (fun _ : Fin 1 ↦ (1 : Rˣ))))
         (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) r) =
       transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (r * ((u⁻¹ : Rˣ) : R)) := by
   apply toGL_injective

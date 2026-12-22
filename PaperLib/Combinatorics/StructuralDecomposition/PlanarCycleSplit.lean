@@ -48,7 +48,7 @@ private lemma list_getElem_eq {α : Type*} {L : List α} {i j : ℕ}
 private lemma mem_support_map_induce {G : SimpleGraph V} {s : Set V} {a b : s}
     (q : (G.induce s).Walk a b) {x : V}
     (hx : x ∈ (q.map (Embedding.induce s).toHom).support) :
-    ∃ u : s, u ∈ q.support ∧ u.1 = x := by
+    ∃ u : s, u ∈ q.support ∧ u.val = x := by
   rw [Walk.support_map, List.mem_map] at hx
   exact hx
 
@@ -238,7 +238,7 @@ lemma out_connected (s : OuterBlockDecomp G ν γ C u v) : (G.induce (s.Bᶜ : S
   have hto_u : ∀ x : (s.Bᶜ : Set V),
       (G.induce (s.Bᶜ : Set V)).Reachable ⟨u, s.u_notMem_B⟩ x := by
     intro x
-    obtain ⟨q, hq⟩ := s.hB_out_reach x.1 x.2
+    obtain ⟨q, hq⟩ := s.hB_out_reach x.val x.property
     exact ⟨q.induce (s.Bᶜ : Set V) hq⟩
   exact (hto_u a).symm.trans (hto_u b)
 
@@ -319,7 +319,7 @@ theorem exists_walk_to_cOut_avoiding (hG : IsCircuitGraph G ν γ C)
               fun w hw ↦ hp₂B w (p₂.support_takeUntil_subset_support hb hw),
               fun hm ↦ hp₂x (p₂.support_takeUntil_subset_support hb hm)⟩
         let qK : G.Walk k₁ k₂ := qK0.toPath
-        have hqK_path : qK.IsPath := qK0.toPath.2
+        have hqK_path : qK.IsPath := qK0.toPath.property
         have hqK_K : ∀ t ∈ qK.support, t ∈ K := fun t ht ↦
           hqK0_K t (Walk.support_toPath_subset_support qK0 ht)
         have hqK_B : ∀ t ∈ qK.support, t ∉ s.B := fun t ht ↦ (hqK_K t ht).1
@@ -420,7 +420,7 @@ theorem exists_outerBlockDecomp {G : SimpleGraph V} {ν : V → ℂ}
     (hA_sub : ∀ a ∈ A, a ∈ C_out) (hu_A : u ∈ A)
     {C_D : List D}
     (hD_circ : IsCircuitGraph (G.induce D) (ν ∘ Subtype.val) (fun _ _ huv ↦ γ huv) C_D)
-    (hD_edge : ∀ x y : D, s(x.1, y.1) ∈ cycleEdgeSet C → s(x, y) ∈ cycleEdgeSet C_D)
+    (hD_edge : ∀ x y : D, s(x.val, y.val) ∈ cycleEdgeSet C → s(x, y) ∈ cycleEdgeSet C_D)
     (hD_out :
       ∀ x : V, x ∉ D → ν x ∈ TauCeti.jordanOutside (cycleCurve ν γ (C_D.map Subtype.val)))
     (hB_out_reach : ∀ x : V, x ∉ D → ∃ q : G.Walk u x, ∀ z ∈ q.support, z ∉ D)
@@ -456,19 +456,19 @@ theorem exists_outerBlockDecomp {G : SimpleGraph V} {ν : V → ℂ}
     have hmod : (C_out.length + j + 1) % C.length = C_out.length + (j + 1) :=
       Nat.mod_eq_of_lt (by omega)
     have hget : ∀ m (hm : m < L_D.length),
-        C[C_out.length + m]'(by omega) = (L_D[m]'hm).1 := by
+        C[C_out.length + m]'(by omega) = (L_D[m]'hm).val := by
       intro m hm
       have hm' : m < C_in.length := by omega
       have h1 : (C_out ++ C_in)[C_out.length + m]'(by simp; omega) = C_in[m]'hm' := by
         rw [List.getElem_append_right (by omega)]; simp
       have h2 : C[C_out.length + m]'(by omega) =
           (C_out ++ C_in)[C_out.length + m]'(by simp; omega) := by simp only [hC_eq]
-      have h3 : (L_D[m]'hm).1 = C_in[m]'hm' := by simp [L_D]
+      have h3 : (L_D[m]'hm).val = C_in[m]'hm' := by simp [L_D]
       rw [h2, h1, h3]
     rw [hget j (by omega)]
     have hright :
         C[(C_out.length + j + 1) % C.length]'(Nat.mod_lt _ hG.outer.cycle.length_pos) =
-          (L_D[j + 1]'hj).1 := by
+          (L_D[j + 1]'hj).val := by
       have heq :
           C[(C_out.length + j + 1) % C.length]'(Nat.mod_lt _ hG.outer.cycle.length_pos) =
             C[C_out.length + (j + 1)]'(by omega) :=
@@ -502,12 +502,12 @@ theorem exists_outerBlockDecomp {G : SimpleGraph V} {ν : V → ℂ}
     · rw [List.map_rotate, List.map_reverse, List.mem_rotate, List.mem_reverse]
   have hLD_ne : L_D ≠ [] := fun h0 ↦ by simp [h0] at hLD_len
   have hLD_head : (Embedding.induce (G := G) D).toHom (L_D.head hLD_ne) = a_t := by
-    change (L_D.head hLD_ne).1 = a_t
+    change (L_D.head hLD_ne).val = a_t
     rw [List.head_eq_getElem_zero]
     simp only [L_D, List.getElem_map, List.getElem_attach]
     rw [← List.head_eq_getElem_zero hCin_ne, hCin_head]
   have hLD_last : (Embedding.induce (G := G) D).toHom (L_D.getLast hLD_ne) = v := by
-    change (L_D.getLast hLD_ne).1 = v
+    change (L_D.getLast hLD_ne).val = v
     rw [List.getLast_eq_getElem]
     simp only [L_D, List.getElem_map, List.getElem_attach, List.length_map, List.length_attach]
     rw [← List.getLast_eq_getElem hCin_ne, hCin_last]
@@ -545,7 +545,7 @@ theorem exists_outerBlockDecomp {G : SimpleGraph V} {ν : V → ℂ}
       dsimp only [pBot] at hz
       rw [Walk.support_copy] at hz
       obtain ⟨w, -, rfl⟩ := mem_support_map_induce pBotD hz
-      exact w.2
+      exact w.property
     hCB_inter := fun x hx1 hx2 ↦ by
       dsimp only [pTop] at hx1
       dsimp only [pBot] at hx2
@@ -581,9 +581,9 @@ theorem exists_outerBlockDecomp {G : SimpleGraph V} {ν : V → ℂ}
       constructor
       · intro he
         have hxD : x ∈ D := by
-          obtain ⟨w, -, rfl⟩ := List.mem_map.mp (mem_of_mem_cycleEdgeSet he).1; exact w.2
+          obtain ⟨w, -, rfl⟩ := List.mem_map.mp (mem_of_mem_cycleEdgeSet he).1; exact w.property
         have hyD : y ∈ D := by
-          obtain ⟨w, -, rfl⟩ := List.mem_map.mp (mem_of_mem_cycleEdgeSet he).2; exact w.2
+          obtain ⟨w, -, rfl⟩ := List.mem_map.mp (mem_of_mem_cycleEdgeSet he).2; exact w.property
         have heD : s((⟨x, hxD⟩ : D), ⟨y, hyD⟩) ∈ cycleEdgeSet C_D :=
           (cycleEdgeSet_map_val_iff (C := C_D)).mp he
         rcases (hedgesD _).mp heD with h1 | h2
@@ -664,8 +664,8 @@ example :
       classical
       rw [Nat.card_eq_fintype_card,
         show Fintype.card D = Fintype.card (Finset.univ.erase u : Finset (Fin 4)) from
-          Fintype.card_congr ⟨fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩,
-            fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩,
+          Fintype.card_congr ⟨fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩⟩,
+            fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩,
             fun x ↦ by cases x; rfl, fun x ↦ by cases x; rfl⟩,
         Fintype.card_coe, Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_fin]
     have : Nonempty D := ⟨⟨a_t, ha_t_ne_u⟩⟩

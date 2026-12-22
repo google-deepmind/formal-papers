@@ -140,7 +140,7 @@ theorem exists_integral_norm_fourierInv_le_rpow [Nontrivial E] {ι : Type*} [Fin
         have h1 : ∫ x : E, ‖σ x‖ ^ 2 = ‖σ.toLp 2‖ ^ 2 := by
           rw [← Lp.integral_norm_sq_eq_norm_sq]
           refine integral_congr_ae ?_
-          filter_upwards [σ.coeFn_toLp 2] with x hx
+          filter_upwards [σ.coeFn_toLp (p := 2) two_ne_zero] with x hx
           rw [hx]
         rw [h1, hLp0, norm_zero, zero_pow two_ne_zero]
       exact σ.integral_norm_sq_eq_zero_iff.mp hsq
@@ -195,7 +195,7 @@ theorem exists_norm_fourierInv_toLp_one_le_rpow [Nontrivial E] {ι : Type*} [Fin
   have hnorm_eq : ‖(𝓕⁻ σ).toLp 1‖ = ∫ x : E, ‖𝓕⁻ σ x‖ := by
     rw [L1.norm_eq_integral_norm]
     refine integral_congr_ae ?_
-    filter_upwards [(𝓕⁻ σ).coeFn_toLp 1] with x hx
+    filter_upwards [(𝓕⁻ σ).coeFn_toLp (p := 1) one_ne_zero] with x hx
     rw [hx]
   rw [hnorm_eq]
   exact hbound σ

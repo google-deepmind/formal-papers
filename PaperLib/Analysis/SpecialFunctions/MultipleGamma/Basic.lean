@@ -48,6 +48,11 @@ entire) functions on $\mathbb{C}$ and smooth positive functions on $(0, \infty)$
 * `Real.multGamma`, `Real.multGamma_pos`, `Real.multGamma_succ_add_one`,
   `Real.contDiffOn_multGamma_Ioi`, `Real.hasSum_iteratedDeriv_log_multGamma`: real restriction on
   $(0, \infty)$, positivity, recurrence, real analyticity, and higher-order log-derivative series.
+
+## References
+
+* Joshua W. E. Farrell, *Wallis-type products with polynomial exponents and the Dirichlet beta
+  function at negative integers*, arXiv:2608.29741 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,7 +249,7 @@ private lemma multGammaFactor_locally_summable (n : ℕ) :
     have hexp_eq : multGammaFactor n k z = Complex.exp E := by
       rw [multGammaFactor_of_pos hn1, show (1 + w) ^ c =
         Complex.exp ((c : ℂ) * Complex.log (1 + w)) by
-          rw [Complex.exp_nat_mul, Complex.exp_log h1w_ne], ← Complex.exp_add]
+          rw [exp_natCast_mul, Complex.exp_log h1w_ne], ← Complex.exp_add]
       congr 1; dsimp only [E]; ring
     rw [hexp_eq]; exact (Complex.norm_exp_sub_one_le (hE_le.trans
       ((div_le_one (by positivity)).mpr (hm2.trans (le_self_pow₀ (by linarith) (by norm_num)))))

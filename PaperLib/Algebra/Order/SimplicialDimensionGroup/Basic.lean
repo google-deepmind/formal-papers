@@ -513,7 +513,7 @@ noncomputable def dimensionStateSimplicialEquivWeightSeq (r : ℕ → ℕ)
     (u₀ : Fin (r 0) → ℤ) :
     DimensionState (simplicialOrderHom r M hM 0 u₀) ≃ SimplicialWeightSeq r M u₀ where
   toFun s :=
-    ⟨fun k i ↦ s.1 (simplicialOrderHom r M hM k (Pi.single i 1)),
+    ⟨fun k i ↦ s.val (simplicialOrderHom r M hM k (Pi.single i 1)),
       ⟨fun k i ↦ by
           have hnn : (0 : Fin (r k) → ℤ) ≤ Pi.single i 1 := fun j ↦ by
             by_cases hij : j = i <;> simp [hij]
@@ -526,13 +526,13 @@ noncomputable def dimensionStateSimplicialEquivWeightSeq (r : ℕ → ℕ)
             apply (WithCone.ofCone (simplicialLimitCone r M hM)).injective
             exact (simplicialOf_step r M k (Pi.single i 1)).symm
           have hval := addHom_apply_pi_sum
-            (s.1.toAddMonoidHom.comp (simplicialOrderHom r M hM (k + 1)).toAddMonoidHom)
+            (s.val.toAddMonoidHom.comp (simplicialOrderHom r M hM (k + 1)).toAddMonoidHom)
             ((M k).mulVec (Pi.single i 1))
-          change s.1 (simplicialOrderHom r M hM (k + 1) ((M k).mulVec (Pi.single i 1))) =
+          change s.val (simplicialOrderHom r M hM (k + 1) ((M k).mulVec (Pi.single i 1))) =
             ∑ j, (((M k).mulVec (Pi.single i 1)) j : ℝ) *
-              s.1 (simplicialOrderHom r M hM (k + 1) (Pi.single j 1)) at hval
-          change ∑ j, (M k j i : ℝ) * s.1 (simplicialOrderHom r M hM (k + 1) (Pi.single j 1)) =
-            s.1 (simplicialOrderHom r M hM k (Pi.single i 1))
+              s.val (simplicialOrderHom r M hM (k + 1) (Pi.single j 1)) at hval
+          change ∑ j, (M k j i : ℝ) * s.val (simplicialOrderHom r M hM (k + 1) (Pi.single j 1)) =
+            s.val (simplicialOrderHom r M hM k (Pi.single i 1))
           rw [hstep, hval]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           have hmv : ((M k).mulVec (Pi.single i 1)) j = M k j i := by
@@ -544,45 +544,45 @@ noncomputable def dimensionStateSimplicialEquivWeightSeq (r : ℕ → ℕ)
           rw [hmv],
         by
           have hval := addHom_apply_pi_sum
-            (s.1.toAddMonoidHom.comp (simplicialOrderHom r M hM 0).toAddMonoidHom) u₀
-          change s.1 (simplicialOrderHom r M hM 0 u₀) = _ at hval
+            (s.val.toAddMonoidHom.comp (simplicialOrderHom r M hM 0).toAddMonoidHom) u₀
+          change s.val (simplicialOrderHom r M hM 0 u₀) = _ at hval
           rw [s.apply_unit] at hval; simpa [mul_comm] using hval.symm⟩⟩
   invFun w :=
     let L := DirectLimit.Module.lift ℤ ℕ (fun k ↦ Fin (r k) → ℤ) (simplicialTransMap r M)
-      (weightStageLinearMap w.1) (weightStageLinearMap_compat w.2)
+      (weightStageLinearMap w.val) (weightStageLinearMap_compat w.property)
     ⟨⟨L.toAddMonoidHom.comp (WithCone.ofCone (simplicialLimitCone r M hM)).toAddMonoidHom,
        fun a b hab ↦ by
          obtain ⟨k, x, hx, heq⟩ := mem_simplicialLimitCone_iff.mp (WithCone.le_iff_sub_mem.mp hab)
          have hsub : L (WithCone.ofCone _ b) - L (WithCone.ofCone _ a) =
-             ∑ i, (x i : ℝ) * w.1 k i := by
+             ∑ i, (x i : ℝ) * w.val k i := by
            rw [← map_sub, ← heq]
-           exact lift_weightStage_simplicialOf w.2 k x
+           exact lift_weightStage_simplicialOf w.property k x
          have hnn := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦
-           mul_nonneg (Int.cast_nonneg_iff.mpr (hx i)) (w.2.1 k i)
+           mul_nonneg (Int.cast_nonneg_iff.mpr (hx i)) (w.property.1 k i)
          change L (WithCone.ofCone _ a) ≤ L (WithCone.ofCone _ b); linarith⟩,
      by
        have h0 : L (WithCone.ofCone (simplicialLimitCone r M hM)
-           (simplicialOrderHom r M hM 0 u₀)) = ∑ i, (u₀ i : ℝ) * w.1 0 i := by
+           (simplicialOrderHom r M hM 0 u₀)) = ∑ i, (u₀ i : ℝ) * w.val 0 i := by
          rw [ofCone_simplicialOrderHom_apply]
-         exact lift_weightStage_simplicialOf w.2 0 u₀
-       simpa [mul_comm] using h0.trans (by simpa [mul_comm] using w.2.2.2)⟩
+         exact lift_weightStage_simplicialOf w.property 0 u₀
+       simpa [mul_comm] using h0.trans (by simpa [mul_comm] using w.property.2.2)⟩
   left_inv s := DimensionState.ext fun g ↦ by
     have hinv : ∀ (w : SimplicialWeightSeq r M u₀) (k : ℕ) (x : Fin (r k) → ℤ),
         DirectLimit.Module.lift ℤ ℕ (fun m ↦ Fin (r m) → ℤ) (simplicialTransMap r M)
-          (weightStageLinearMap w.1) (weightStageLinearMap_compat w.2)
+          (weightStageLinearMap w.val) (weightStageLinearMap_compat w.property)
           (WithCone.ofCone (simplicialLimitCone r M hM) (simplicialOrderHom r M hM k x)) =
-        ∑ i, (x i : ℝ) * w.1 k i := fun w k x ↦ by
+        ∑ i, (x i : ℝ) * w.val k i := fun w k x ↦ by
       rw [ofCone_simplicialOrderHom_apply]
-      exact lift_weightStage_simplicialOf w.2 k x
+      exact lift_weightStage_simplicialOf w.property k x
     obtain ⟨k, x, hx⟩ := exists_simplicialOf r M (WithCone.ofCone (simplicialLimitCone r M hM) g)
     have hg : g = simplicialOrderHom r M hM k x :=
       (WithCone.ofCone (simplicialLimitCone r M hM)).injective (by simpa using hx)
     rw [hg]
     exact (hinv _ k x).trans
       (addHom_apply_pi_sum
-        (s.1.toAddMonoidHom.comp (simplicialOrderHom r M hM k).toAddMonoidHom) x).symm
+        (s.val.toAddMonoidHom.comp (simplicialOrderHom r M hM k).toAddMonoidHom) x).symm
   right_inv w := Subtype.ext (funext fun k ↦ funext fun i ↦ by
-    exact (lift_weightStage_simplicialOf w.2 k (Pi.single i 1)).trans (by
+    exact (lift_weightStage_simplicialOf w.property k (Pi.single i 1)).trans (by
       rw [Finset.sum_eq_single i]
       · simp
       · intro j _ hji; simp [Pi.single_eq_of_ne hji]
@@ -593,16 +593,16 @@ noncomputable def dimensionStateSimplicialEquivWeightSeq (r : ℕ → ℕ)
     (M : ∀ k, Matrix (Fin (r (k + 1))) (Fin (r k)) ℤ) (hM : ∀ k a b, 0 ≤ M k a b)
     (u₀ : Fin (r 0) → ℤ) (s : DimensionState (simplicialOrderHom r M hM 0 u₀))
     (k : ℕ) (i : Fin (r k)) :
-    (dimensionStateSimplicialEquivWeightSeq r M hM u₀ s).1 k i =
-      s.1 (simplicialOrderHom r M hM k (Pi.single i 1)) := rfl
+    (dimensionStateSimplicialEquivWeightSeq r M hM u₀ s).val k i =
+      s.val (simplicialOrderHom r M hM k (Pi.single i 1)) := rfl
 
 /-- Evaluation formula for the inverse of `Order.dimensionStateSimplicialEquivWeightSeq`. -/
 @[simp] theorem dimensionStateSimplicialEquivWeightSeq_symm_apply (r : ℕ → ℕ)
     (M : ∀ k, Matrix (Fin (r (k + 1))) (Fin (r k)) ℤ) (hM : ∀ k a b, 0 ≤ M k a b)
     (u₀ : Fin (r 0) → ℤ) (w : SimplicialWeightSeq r M u₀) (k : ℕ) (x : Fin (r k) → ℤ) :
-    ((dimensionStateSimplicialEquivWeightSeq r M hM u₀).symm w).1
-        (simplicialOrderHom r M hM k x) = ∑ i, (x i : ℝ) * w.1 k i :=
-  lift_weightStage_simplicialOf w.2 k x
+    ((dimensionStateSimplicialEquivWeightSeq r M hM u₀).symm w).val
+        (simplicialOrderHom r M hM k x) = ∑ i, (x i : ℝ) * w.val k i :=
+  lift_weightStage_simplicialOf w.property k x
 end SimplicialDirectLimit
 
 end Order

@@ -19,6 +19,11 @@ showing that the forgetful functor to `Cat` is faithful but not full.
 - `CategoryTheory.DaggerCat.forgetToCat`, `CategoryTheory.DaggerCat.forgetToCat_faithful`,
   `CategoryTheory.DaggerCat.opFunctor`, `CategoryTheory.DaggerCat.selfDualityIso`.
 - `CategoryTheory.DaggerCat.not_full_forgetToCat`.
+
+## References
+
+* Jean-Simon Pacaud Lemay, *Characterizing (Co)Free Dagger Categories*, arXiv:2609.14285 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,7 +172,7 @@ theorem homOfDaggerFunctor_comp {C D E : Type u} [DaggerCategory.{v} C]
 /-- Equivalence between dagger functors `C ⥤ D` and morphisms `of C ⟶ of D` in `DaggerCat`. -/
 def equivFunctor (C D : Type u) [DaggerCategory.{v} C] [DaggerCategory.{v} D] :
     { F : C ⥤ D // F.IsDagger } ≃ (of C ⟶ of D) where
-  toFun F := let _ := F.2; homOfFunctor F.1
+  toFun F := let _ := F.property; homOfFunctor F.val
   invFun F := ⟨F.toFunctor, F.isDagger⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -176,7 +181,7 @@ def equivFunctor (C D : Type u) [DaggerCategory.{v} C] [DaggerCategory.{v} D] :
 @[simp]
 theorem equivFunctor_apply {C D : Type u} [DaggerCategory.{v} C] [DaggerCategory.{v} D]
     (F : { F : C ⥤ D // F.IsDagger }) :
-    equivFunctor C D F = let _ := F.2; homOfFunctor F.1 := by rfl
+    equivFunctor C D F = let _ := F.property; homOfFunctor F.val := by rfl
 
 /-- Inverse evaluation of `DaggerCat.equivFunctor`. -/
 @[simp]

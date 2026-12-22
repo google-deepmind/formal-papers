@@ -73,6 +73,12 @@ to anytime-valid sequential inference:
 - `ProbabilityTheory.exists_nontrivial_ville_tight`,
   `ProbabilityTheory.exists_nontrivial_condRNProcess_strict_lt`: nontrivial witnesses on `Bool`
   exhibiting equality in Ville's inequality and strict singular defect when `¬ (ν ≪ μ)`.
+
+## References
+
+* Qi Cai, Zhuoran Yang, Zhaoran Wang, *Reinforcement Learning from Partial Observation: Linear
+  Function Approximation with Provable Sample Efficiency*, arXiv:2204.09787 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,11 +333,11 @@ supermartingale `f` on a σ-finite filtration and any `ε : ℝ≥0`,
 theorem Supermartingale.mul_measure_exists_ge_le
     (hf : Supermartingale f 𝒢 μ) (hnonneg : ∀ n, 0 ≤ᵐ[μ] f n) (ε : ℝ≥0) :
     ε * μ {ω | ∃ n : ℕ, (ε : ℝ) ≤ f n ω} ≤ ENNReal.ofReal (∫ ω, f 0 ω ∂μ) := by
-  let τ : Ω → WithTop ℕ := hittingAfter f (Set.Ici (ε : ℝ)) 0
+  let τ : Ω → WithTop ℕ := fun ω ↦ Function.hittingAfter (f · ω) (Set.Ici (ε : ℝ)) 0
   have hτ : IsStoppingTime 𝒢 τ :=
     hf.stronglyAdapted.adapted.isStoppingTime_hittingAfter measurableSet_Ici
   have hset : {ω | ∃ n : ℕ, (ε : ℝ) ≤ f n ω} = {ω | τ ω ≠ ⊤} := by
-    ext ω; simp [τ, hittingAfter_eq_top_iff]
+    ext ω; simp [τ, Function.hittingAfter_eq_top_iff]
   have hmeas : MeasurableSet {ω | τ ω ≠ ⊤} := hτ.measurableSet_eq_top.compl
   rw [hset]
   calc (ε : ℝ≥0∞) * μ {ω | τ ω ≠ ⊤}
@@ -343,7 +349,7 @@ theorem Supermartingale.mul_measure_exists_ge_le
         · simp [hω]
         · have hmem : ω ∈ {x | τ x ≠ ⊤} := hω
           rw [Set.indicator_of_mem hmem, Set.indicator_of_mem hmem, ← ENNReal.ofReal_coe_nnreal]
-          exact ENNReal.ofReal_le_ofReal (hittingAfter_mem_set_of_ne_top hω)
+          exact ENNReal.ofReal_le_ofReal (Function.hittingAfter_mem_of_ne_top hω)
     _ ≤ ENNReal.ofReal (∫ ω, f 0 ω ∂μ) :=
         hf.lintegral_ofReal_stoppedValue_indicator_le hnonneg hτ
 

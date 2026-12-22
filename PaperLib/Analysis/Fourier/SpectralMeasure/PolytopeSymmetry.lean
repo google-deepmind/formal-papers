@@ -13,7 +13,8 @@ public import TauCeti.Algebra.Module.ZLattice.Covolume
 
 import PaperLib.Analysis.Fourier.SpectralMeasure.SpectralPolytopeSymmetry
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 
 /-!
 # Lattice Tiling Duality and Central Symmetry of Spectral Convex Bodies and Polytopes
@@ -57,6 +58,8 @@ base cases and sharpness witnesses ($d \le 1$, $[0, 1)$, 3D octahedron, $2[0,1)^
   orthonormal basis of exponentials*, Illinois J. Math. **46** (2002), no. 4, 1227–1232.
 * R. Greenfeld and N. Lev, *Fuglede's spectral set conjecture for convex polytopes*, Anal. PDE
   **10** (2017), no. 6, 1497–1538, doi:10.2140/apde.2017.10.1497, Theorem 4.1.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,11 +79,11 @@ private lemma mem_submodule_vadd {E : Type*} [AddCommGroup E] {L : Submodule ℤ
   simp [Set.mem_vadd_set_iff_neg_vadd_mem, Submodule.vadd_def]
 private lemma countable_lattice {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] : Countable L :=
-  (Free.chooseBasis ℤ L).repr.toEquiv.countable_iff.mpr inferInstance
+  TopologicalSpace.separableSpace_iff_countable.mp inferInstance
 private lemma fourierChar_dual_periodic {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {L : Submodule ℤ E} {κ : E} (hκ : κ ∈ ZLattice.dual L) (l : L) (x : E) :
     (Real.fourierChar (-⟪κ, (l : E) + x⟫_ℝ) : ℂ) = (Real.fourierChar (-⟪κ, x⟫_ℝ) : ℂ) := by
-  obtain ⟨m, hm⟩ := ZLattice.mem_dual.mp hκ l l.2
+  obtain ⟨m, hm⟩ := ZLattice.mem_dual.mp hκ l l.property
   rw [inner_add_right, hm, neg_add, Real.fourierChar_apply, Real.fourierChar_apply]
   have harg : (↑(2 * Real.pi * (-(m : ℤ) + -⟪κ, x⟫_ℝ)) * Complex.I : ℂ) =
       ↑(2 * Real.pi * -⟪κ, x⟫_ℝ) * Complex.I + (-m : ℤ) * (2 * Real.pi * Complex.I) := by
@@ -118,7 +121,7 @@ private lemma locallyIntegrable_of_periodic_integrableOn {L : Submodule ℤ E} [
     have hsub : {l : L | ((l +ᵥ D) ∩ K).Nonempty} ⊆
         (Subtype.val : L → E) ⁻¹' ((L : Set E) ∩ closure (K - D)) := by
       rintro l ⟨x, hxD, hxK⟩; rw [mem_submodule_vadd] at hxD
-      exact ⟨l.2, subset_closure ⟨x, hxK, -(l : E) + x, hxD, by abel_nf⟩⟩
+      exact ⟨l.property, subset_closure ⟨x, hxK, -(l : E) + x, hxD, by abel_nf⟩⟩
     have hcpt : IsCompact ((L : Set E) ∩ closure (K - D)) :=
       (hK.isBounded.sub (ZSpan.fundamentalDomain_isBounded b)).isCompact_closure.inter_left
         L.toAddSubgroup.isClosed_of_discreteTopology
@@ -160,7 +163,7 @@ theorem ae_eq_zero_of_forall_integral_dual_eq_zero {L : Submodule ℤ E}
       ∫ x in D, (Real.fourierChar (-⟪(κ : E), x⟫_ℝ) : ℂ) * f x = 0 := fun κ ↦ by
     refine (hD.setIntegral_eq hΩ fun l x ↦ ?_).trans (hzero κ)
     change (Real.fourierChar (-⟪(κ : E), (l : E) + x⟫_ℝ) : ℂ) * f ((l : E) + x) = _
-    rw [fourierChar_dual_periodic κ.2 l x, add_comm (l : E) x, hper l x]
+    rw [fourierChar_dual_periodic κ.property l x, add_comm (l : E) x, hper l x]
   have hloc : LocallyIntegrable f volume := locallyIntegrable_of_periodic_integrableOn hΩ hper hf
   refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc fun g hg hg_supp ↦ ?_
   let φ : 𝓢(E, ℂ) :=
@@ -434,7 +437,7 @@ private lemma periodized_fourier_eq {L : Submodule ℤ (EuclideanSpace ℝ (Fin 
     rw [add_comm]
     by_cases hx : x + (l : EuclideanSpace ℝ (Fin d)) ∈ Ω
     · simp only [Set.indicator_of_mem hx, Complex.ofReal_one, mul_one]
-      simpa [add_comm] using expChar_dual_periodic κ.2 l x
+      simpa [add_comm] using expChar_dual_periodic κ.property l x
     · simp [Set.indicator_of_notMem hx]
   have hint_gl : ∀ l : L, IntegrableOn (fun x ↦ g (l +ᵥ x)) D volume := fun l ↦
     (((measurePreserving_add_left volume (l : EuclideanSpace ℝ (Fin d))).integrable_comp_emb
@@ -465,7 +468,7 @@ private lemma orthonormal_expCharLp_dual_iff_of_measurableSet
       isProbabilityMeasure_normalized_restrict hpos hfin
     Orthonormal ℂ
         (fun κ : (ZLattice.dual L : Set (EuclideanSpace ℝ (Fin d))) ↦
-          expCharLp ((volume Ω)⁻¹ • volume.restrict Ω) κ.1) ↔
+          expCharLp ((volume Ω)⁻¹ • volume.restrict Ω) κ.val) ↔
       (fun x ↦ ∑' l : L,
           Ω.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + (l : EuclideanSpace ℝ (Fin d)))) =ᵐ[volume]
         fun _ ↦ ENNReal.ofReal (volume.real Ω / ZLattice.covolume L volume) := by
@@ -554,12 +557,12 @@ private lemma orthonormal_expCharLp_dual_iff_of_measurableSet
           simp [expChar_zero_left, Complex.real_smul, hD_real]]
         dsimp only [c]; push_cast
         rw [div_mul_cancel₀ _ (Complex.ofReal_ne_zero.mpr hcov_pos.ne'), sub_self]
-      · have h0 := horth 0 (ZLattice.dual L).zero_mem κ.1 κ.2 (Ne.symm hκ0)
+      · have h0 := horth 0 (ZLattice.dual L).zero_mem κ.val κ.property (Ne.symm hκ0)
         rw [sub_zero, fourierMeasure_smul, ENNReal.toReal_inv, ← Measure.real_def,
           fourierMeasure_def] at h0
         have hintΩ0 : ∫ x in Ω, expChar (κ : EuclideanSpace ℝ (Fin d)) x = 0 :=
           (mul_eq_zero.mp h0).resolve_left (Complex.ofReal_ne_zero.mpr (inv_ne_zero hvr_pos.ne'))
-        rw [hintΩ0, integral_expChar_dual_eq_zero_of_ne_zero hD κ.2 hκ0, mul_zero, sub_zero]
+        rw [hintΩ0, integral_expChar_dual_eq_zero_of_ne_zero hD κ.property hκ0, mul_zero, sub_zero]
     have hae0 := ae_eq_zero_of_forall_integral_dual_eq_zero hD hf_per hf_int hf_zero
     filter_upwards [hae0, hwEnn_lt_top] with x hx0 hxt
     have hmx : mReal x = c := sub_eq_zero.mp (Complex.ofReal_eq_zero.mp hx0)
@@ -590,7 +593,7 @@ theorem orthonormal_expCharLp_dual_iff
       isProbabilityMeasure_normalized_restrict hpos hfin
     Orthonormal ℂ
         (fun κ : (ZLattice.dual L : Set (EuclideanSpace ℝ (Fin d))) ↦
-          expCharLp ((volume Ω)⁻¹ • volume.restrict Ω) κ.1) ↔
+          expCharLp ((volume Ω)⁻¹ • volume.restrict Ω) κ.val) ↔
       (fun x ↦ ∑' l : L,
           Ω.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x + (l : EuclideanSpace ℝ (Fin d)))) =ᵐ[volume]
         fun _ ↦ ENNReal.ofReal (volume.real Ω / ZLattice.covolume L volume) := by
@@ -645,7 +648,7 @@ theorem IsAddFundamentalDomain.isSpectralPair_dual
   have : IsFiniteMeasure (volume.restrict Ω) := ⟨by simpa using hfin⟩
   have : Countable (ZLattice.dual L) := countable_lattice (ZLattice.dual L)
   have horth : Orthonormal ℂ
-      (fun κ : (ZLattice.dual L : Set (EuclideanSpace ℝ (Fin d))) ↦ expCharLp μ κ.1) := by
+      (fun κ : (ZLattice.dual L : Set (EuclideanSpace ℝ (Fin d))) ↦ expCharLp μ κ.val) := by
     rw [orthonormal_expCharLp_iff μ]; intro l₁ hl₁ l₂ hl₂ hne
     rw [fourierMeasure_smul, fourierMeasure_def,
       integral_expChar_dual_eq_zero_of_ne_zero hΩ ((ZLattice.dual L).sub_mem hl₂ hl₁)
@@ -710,7 +713,7 @@ theorem IsAddFundamentalDomain.isSpectralPair_dual
     have hinner0 : ⟪expCharLp μ (-(κ : EuclideanSpace ℝ (Fin d))), g⟫_ℂ = 0 :=
       (Submodule.mem_orthogonal _ _).mp hg _
         (Submodule.subset_span
-          ⟨⟨-(κ : EuclideanSpace ℝ (Fin d)), (ZLattice.dual L).neg_mem κ.2⟩, rfl⟩)
+          ⟨⟨-(κ : EuclideanSpace ℝ (Fin d)), (ZLattice.dual L).neg_mem κ.property⟩, rfl⟩)
     rw [L2.inner_def] at hinner0
     have hcongr1 :
         ∫ x, ⟪(expCharLp μ (-(κ : EuclideanSpace ℝ (Fin d))) : _ → ℂ) x, (g : _ → ℂ) x⟫_ℂ ∂μ =
@@ -831,14 +834,14 @@ private lemma pairwise_aedisjoint_of_isSpectralPair_dual
   let hLp : Lp ℂ 2 μ := hh_memLp.toLp hfn
   have hh_orth : hLp ∈ (Submodule.span ℂ
       (Set.range fun κ : (ZLattice.dual L : Set (EuclideanSpace ℝ (Fin d))) ↦
-        expCharLp μ κ.1))ᗮ := by
+        expCharLp μ κ.val))ᗮ := by
     rw [Submodule.mem_orthogonal]; intro v hv
     refine Submodule.span_induction (p := fun v _ ↦ ⟪v, hLp⟫_ℂ = 0) ?_ (by simp)
       (fun a b _ _ ha hb ↦ by rw [inner_add_left, ha, hb, add_zero])
       (fun c a _ ha ↦ by rw [inner_smul_left, ha, mul_zero]) hv
     rintro _ ⟨κ, rfl⟩; rw [L2.inner_def]
-    have hcongr : ∫ x, ⟪(expCharLp μ κ.1 : _ → ℂ) x, (hLp : _ → ℂ) x⟫_ℂ ∂μ =
-        ((volume Ω)⁻¹).toReal • ∫ x in Ω, expChar (-κ.1) x * hfn x := by
+    have hcongr : ∫ x, ⟪(expCharLp μ κ.val : _ → ℂ) x, (hLp : _ → ℂ) x⟫_ℂ ∂μ =
+        ((volume Ω)⁻¹).toReal • ∫ x in Ω, expChar (-κ.val) x * hfn x := by
       dsimp only [μ]; rw [integral_smul_measure]; congr 1; refine integral_congr_ae ?_
       filter_upwards [ae_restrict_of_ae_normalized hpos hfin (expCharLp_ae_eq μ _),
         ae_restrict_of_ae_normalized hpos hfin hh_memLp.coeFn_toLp] with x hx1 hx2
@@ -846,28 +849,28 @@ private lemma pairwise_aedisjoint_of_isSpectralPair_dual
     rw [hcongr]
     have : IsFiniteMeasure (volume.restrict Ω) := ⟨by simpa using hfin⟩
     have hint_ind : ∀ (S : Set (EuclideanSpace ℝ (Fin d))), MeasurableSet S → S ⊆ Ω →
-        Integrable (fun x ↦ expChar (-κ.1) x * S.indicator (fun _ ↦ (1 : ℂ)) x)
+        Integrable (fun x ↦ expChar (-κ.val) x * S.indicator (fun _ ↦ (1 : ℂ)) x)
           (volume.restrict Ω) ∧
-        ∫ x in Ω, expChar (-κ.1) x * S.indicator (fun _ ↦ (1 : ℂ)) x =
-          ∫ x in S, expChar (-κ.1) x := fun S hSm hSsub ↦ by
-      have hfn_eq : (fun x ↦ expChar (-κ.1) x * S.indicator (fun _ ↦ (1 : ℂ)) x) =
-          S.indicator (expChar (-κ.1)) := by ext x; by_cases hx : x ∈ S <;> simp [hx]
+        ∫ x in Ω, expChar (-κ.val) x * S.indicator (fun _ ↦ (1 : ℂ)) x =
+          ∫ x in S, expChar (-κ.val) x := fun S hSm hSsub ↦ by
+      have hfn_eq : (fun x ↦ expChar (-κ.val) x * S.indicator (fun _ ↦ (1 : ℂ)) x) =
+          S.indicator (expChar (-κ.val)) := by ext x; by_cases hx : x ∈ S <;> simp [hx]
       rw [hfn_eq]
-      exact ⟨(integrable_indicator_iff hSm).mpr (integrable_expChar (-κ.1)).integrableOn, by
+      exact ⟨(integrable_indicator_iff hSm).mpr (integrable_expChar (-κ.val)).integrableOn, by
         rw [integral_indicator hSm, Measure.restrict_restrict hSm,
           Set.inter_eq_self_of_subset_left hSsub]⟩
-    have hsplit : ∫ x in Ω, expChar (-κ.1) x * hfn x =
-        (∫ x in B, expChar (-κ.1) x) - ∫ x in l₀ +ᵥ B, expChar (-κ.1) x := by
+    have hsplit : ∫ x in Ω, expChar (-κ.val) x * hfn x =
+        (∫ x in B, expChar (-κ.val) x) - ∫ x in l₀ +ᵥ B, expChar (-κ.val) x := by
       simp_rw [hfn, Pi.sub_apply, mul_sub]
       rw [integral_sub (hint_ind B hB_meas hB_sub).1 (hint_ind _ hlB_meas hlB_sub).1,
         (hint_ind B hB_meas hB_sub).2, (hint_ind _ hlB_meas hlB_sub).2]
-    have hshift_eq : ∫ x in l₀ +ᵥ B, expChar (-κ.1) x = ∫ x in B, expChar (-κ.1) x := by
+    have hshift_eq : ∫ x in l₀ +ᵥ B, expChar (-κ.val) x = ∫ x in B, expChar (-κ.val) x := by
       rw [show (l₀ +ᵥ B : Set _) = (l₀ : EuclideanSpace ℝ (Fin d)) +ᵥ B from rfl,
         vadd_eq_image_add (l₀ : EuclideanSpace ℝ (Fin d)) B,
         (measurePreserving_add_left volume (l₀ : EuclideanSpace ℝ (Fin d))).setIntegral_image_emb
-          (measurableEmbedding_addLeft _) (expChar (-κ.1)) B]
+          (measurableEmbedding_addLeft _) (expChar (-κ.val)) B]
       exact integral_congr_ae (ae_of_all _ fun x ↦
-        expChar_dual_periodic ((ZLattice.dual L).neg_mem κ.2) l₀ x)
+        expChar_dual_periodic ((ZLattice.dual L).neg_mem κ.property) l₀ x)
     rw [hsplit, hshift_eq, sub_self, smul_zero]
   have hh_zero : hLp = 0 := by
     have hbot := Submodule.topologicalClosure_eq_top_iff.mp hspec.dense_span
@@ -1377,7 +1380,7 @@ theorem orthonormal_expCharLp_two_smul_unitCubeIco_stdLattice (d : ℕ) :
     Orthonormal ℂ
       (fun κ : (stdLattice d : Set (EuclideanSpace ℝ (Fin d))) ↦
         expCharLp ((volume ((2 : ℝ) • unitCubeIco d))⁻¹ •
-          volume.restrict ((2 : ℝ) • unitCubeIco d)) κ.1) := by
+          volume.restrict ((2 : ℝ) • unitCubeIco d)) κ.val) := by
   have hset : (2 : ℝ) • unitCubeIco d =
       {x : EuclideanSpace ℝ (Fin d) | ∀ i, x i ∈ Set.Ico (0 : ℝ) 2} := by
     ext x; simp only [Set.mem_smul_set_iff_inv_smul_mem₀ (two_ne_zero' ℝ), mem_unitCubeIco_iff,

@@ -51,6 +51,8 @@ bounds, `GraphClass` boundedness predicates, and hereditary-class criteria.
   DOI:10.1016/j.jctb.2020.11.002.
 - D. G. Corneil, H. Lerchs, and L. Stewart Burlingham, *Complement reducible graphs*, Discrete
   Appl. Math. (1981), DOI:10.1016/0166-218x(81)90013-5.
+* Clément Dallard, Vadim Lozin, Martin Milanič, Kenny Štorgel, Viktor Zamaraev, *Functionality
+  of box intersection graphs*, arXiv:2301.09493 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,18 +256,18 @@ theorem isVertexFunctionOf_iff_isVertexFunctionOfSet_range {G : SimpleGraph V} {
 theorem isVertexFunctionOfSet_iff_exists_boolFun {G : SimpleGraph V} {y : V} {S : Set V} :
     IsVertexFunctionOfSet G y S ↔ y ∉ S ∧ ∃ g : (S → Bool) → Bool,
       ∀ (z : V) (b : S → Bool), z ≠ y → z ∉ S →
-        (∀ s : S, b s = true ↔ G.Adj z s.1) → (G.Adj y z ↔ g b = true) := by
+        (∀ s : S, b s = true ↔ G.Adj z s.val) → (G.Adj y z ↔ g b = true) := by
   classical
   rw [isVertexFunctionOfSet_iff]
   refine and_congr_right' ⟨fun hund ↦ ?_, fun ⟨g, hg⟩ z₁ z₂ hz₁y hz₁S hz₂y hz₂S hs ↦ ?_⟩
-  · refine ⟨fun b ↦ decide (∃ w : V, w ≠ y ∧ w ∉ S ∧ (∀ s : S, b s = true ↔ G.Adj w s.1) ∧
+  · refine ⟨fun b ↦ decide (∃ w : V, w ≠ y ∧ w ∉ S ∧ (∀ s : S, b s = true ↔ G.Adj w s.val) ∧
         G.Adj y w), fun z b hzy hzS hb ↦ ?_⟩
     rw [decide_eq_true_iff]
     exact ⟨fun hadj ↦ ⟨z, hzy, hzS, hb, hadj⟩, fun ⟨w, hwy, hwS, hwb, hadjw⟩ ↦
       (hund z w hzy hzS hwy hwS fun s hs ↦ (hb ⟨s, hs⟩).symm.trans (hwb ⟨s, hs⟩)).mpr hadjw⟩
-  · let b : S → Bool := fun s ↦ decide (G.Adj z₁ s.1)
+  · let b : S → Bool := fun s ↦ decide (G.Adj z₁ s.val)
     exact (hg z₁ b hz₁y hz₁S fun _ ↦ decide_eq_true_iff).trans
-      (hg z₂ b hz₂y hz₂S fun s ↦ decide_eq_true_iff.trans (hs s.1 s.2)).symm
+      (hg z₂ b hz₂y hz₂S fun s ↦ decide_eq_true_iff.trans (hs s.val s.property)).symm
 
 /-- Upward monotonicity of `PaperLib.SimpleGraph.IsVertexFunctionOfSet` in subsets avoiding `y`. -/
 theorem IsVertexFunctionOfSet.mono {G : SimpleGraph V} {y : V} {S T : Set V} (hST : S ⊆ T)
@@ -305,8 +307,8 @@ private lemma IsVertexFunctionOfSet.exists_isVertexFunctionOf_of_finite {G : Sim
   have : Finite S := hfin.to_subtype
   let e : Fin S.ncard ≃ S :=
     (Fin.castOrderIso (Set.ncard_def S)).toEquiv.trans (Finite.equivFin S).symm
-  refine ⟨fun i ↦ (e i).1, isVertexFunctionOf_iff_forall_undistinguished.mpr
-    ⟨fun i hxy ↦ h.1 (hxy ▸ (e i).2), fun z₁ z₂ hz₁y hz₁x hz₂y hz₂x hund ↦ ?_⟩⟩
+  refine ⟨fun i ↦ (e i).val, isVertexFunctionOf_iff_forall_undistinguished.mpr
+    ⟨fun i hxy ↦ h.1 (hxy ▸ (e i).property), fun z₁ z₂ hz₁y hz₁x hz₂y hz₂x hund ↦ ?_⟩⟩
   refine h.2 z₁ z₂ hz₁y (fun hz ↦ hz₁x (e.symm ⟨z₁, hz⟩) (by simp))
     hz₂y (fun hz ↦ hz₂x (e.symm ⟨z₂, hz⟩) (by simp)) fun s hs ↦ ?_
   simpa using hund (e.symm ⟨s, hs⟩)
@@ -466,7 +468,7 @@ private def induceUnivIso' (G : SimpleGraph V) : G.induce (Set.univ : Set V) ≃
 theorem exists_vertexFunctionality_le_functionality [Finite V] [Nonempty V] (G : SimpleGraph V) :
     ∃ y : V, vertexFunctionality G y ≤ functionality G :=
   let ⟨y, hy⟩ := (functionality_le_iff (G := G).mp le_rfl) Set.univ Set.univ_nonempty
-  ⟨y.1, (Iso.vertexFunctionality_eq (induceUnivIso' G) y).trans_le hy⟩
+  ⟨y.val, (Iso.vertexFunctionality_eq (induceUnivIso' G) y).trans_le hy⟩
 
 /-- Lower-bound criterion for `PaperLib.SimpleGraph.functionality` via a nonempty induced
 subgraph. -/
@@ -479,14 +481,14 @@ theorem le_functionality_of_forall_induce [Finite V] {G : SimpleGraph V} {s : Se
 theorem functionality_eq_sup_inf [Fintype V] [DecidableEq V] (G : SimpleGraph V) :
     functionality G =
       ((Finset.univ : Finset (Finset V)).erase ∅).attach.sup fun ⟨S, hS⟩ ↦
-        S.attach.inf' (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hS).1).attach
+        S.attach.inf' (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hS).1).attach
           fun y ↦ vertexFunctionality (G.induce (S : Set V)) y := by
   let f (p : {T : Finset V // T ∈ (Finset.univ : Finset (Finset V)).erase ∅}) : ℕ :=
-    p.1.attach.inf' (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp p.2).1).attach
-      fun z ↦ vertexFunctionality (G.induce (p.1 : Set V)) z
+    p.val.attach.inf' (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp p.property).1).attach
+      fun z ↦ vertexFunctionality (G.induce (p.val : Set V)) z
   refine le_antisymm (functionality_le_iff.mpr fun s hs ↦ ?_)
     (Finset.sup_le fun ⟨S, hS⟩ _ ↦ le_functionality_of_forall_induce (s := (S : Set V))
-      (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hS).1) fun y ↦
+      (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hS).1) fun y ↦
         Finset.inf'_le _ (Finset.mem_attach S y))
   let S : Finset V := s.toFinite.toFinset
   have hSne : S.Nonempty := (Set.Finite.toFinset_nonempty s.toFinite).mpr hs
@@ -494,7 +496,7 @@ theorem functionality_eq_sup_inf [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (fun y : {x // x ∈ S} ↦ vertexFunctionality (G.induce (S : Set V)) y)
   rw [← s.toFinite.coe_toFinset]
   exact ⟨y, hy_eq ▸ Finset.le_sup (f := f) (Finset.mem_attach _
-    ⟨S, Finset.mem_erase.mpr ⟨Finset.nonempty_iff_ne_empty.mp hSne, Finset.mem_univ S⟩⟩)⟩
+    ⟨S, Finset.mem_erase.mpr ⟨Finset.ne_empty_iff_nonempty.mpr hSne, Finset.mem_univ S⟩⟩)⟩
 
 end Functionality
 
@@ -571,10 +573,10 @@ theorem distinguishingSet_eq_symmDiff_closedNeighborSet_of_adj {G : SimpleGraph 
 
 /-- Induced-subgraph distinguishing sets restrict by intersection with `s`. -/
 theorem distinguishingSet_induce_image (G : SimpleGraph V) (s : Set V) (x y : s) :
-    Subtype.val '' (distinguishingSet (G.induce s) x y) = distinguishingSet G x.1 y.1 ∩ s := by
+    Subtype.val '' (distinguishingSet (G.induce s) x y) = distinguishingSet G x.val y.val ∩ s := by
   ext z
   exact ⟨fun ⟨w, ⟨hwx, hwy, hadj⟩, hwz⟩ ↦
-      hwz ▸ ⟨⟨Subtype.coe_injective.ne hwx, Subtype.coe_injective.ne hwy, hadj⟩, w.2⟩,
+      hwz ▸ ⟨⟨Subtype.coe_injective.ne hwx, Subtype.coe_injective.ne hwy, hadj⟩, w.property⟩,
     fun ⟨⟨hzx, hzy, hadj⟩, hzs⟩ ↦ ⟨⟨z, hzs⟩,
       ⟨fun h ↦ hzx (congrArg Subtype.val h), fun h ↦ hzy (congrArg Subtype.val h), hadj⟩, rfl⟩⟩
 
@@ -621,7 +623,7 @@ theorem vertexSymmDiff_eq_ncard_symmDiff_closedNeighborSet_of_adj {G : SimpleGra
 
 /-- Passing to an induced subgraph does not increase `PaperLib.SimpleGraph.vertexSymmDiff`. -/
 theorem vertexSymmDiff_induce_le [Finite V] (G : SimpleGraph V) (s : Set V) (x y : s) :
-    vertexSymmDiff (G.induce s) x y ≤ vertexSymmDiff G x.1 y.1 := by
+    vertexSymmDiff (G.induce s) x y ≤ vertexSymmDiff G x.val y.val := by
   rw [vertexSymmDiff_def, vertexSymmDiff_def,
     ← Set.ncard_image_of_injective _ Subtype.val_injective, distinguishingSet_induce_image]
   exact Set.ncard_le_ncard Set.inter_subset_left (Set.toFinite _)
@@ -673,7 +675,7 @@ theorem symmDiffParam_le_iff [Finite V] {G : SimpleGraph V} {k : ℕ} :
 @[simp] theorem symmDiffParam_of_subsingleton [Subsingleton V] (G : SimpleGraph V) :
     symmDiffParam G = 0 :=
   Nat.eq_zero_of_le_zero (symmDiffParam_le_iff.mpr fun _ ⟨x, y, hxy⟩ ↦
-    absurd (Subtype.ext (Subsingleton.elim x.1 y.1)) hxy)
+    absurd (Subtype.ext (Subsingleton.elim x.val y.val)) hxy)
 
 /-- Lower-bound criterion for `PaperLib.SimpleGraph.symmDiffParam` on a finite nontrivial vertex
 type. -/
@@ -681,7 +683,7 @@ theorem le_symmDiffParam_of_forall_ne [Finite V] [Nontrivial V] {G : SimpleGraph
     (h : ∀ x y : V, x ≠ y → m ≤ vertexSymmDiff G x y) : m ≤ symmDiffParam G :=
   le_csSup (bddAbove_symmDiffParamSet_of_finite G)
     (Or.inr ⟨Set.univ, Set.finite_univ, (Equiv.Set.univ V).nontrivial, fun x y hxy ↦
-      (h x.1 y.1 (Subtype.coe_injective.ne hxy)).trans_eq
+      (h x.val y.val (Subtype.coe_injective.ne hxy)).trans_eq
         (Iso.vertexSymmDiff_eq (induceUnivIso' G) x y)⟩)
 
 /-- Every finite nontrivial graph contains `x ≠ y` with
@@ -690,7 +692,7 @@ theorem exists_ne_vertexSymmDiff_le_symmDiffParam [Finite V] [Nontrivial V] (G :
     ∃ x y : V, x ≠ y ∧ vertexSymmDiff G x y ≤ symmDiffParam G := by
   have : Nontrivial (Set.univ : Set V) := (Equiv.Set.univ V).nontrivial
   obtain ⟨x, y, hxy, hle⟩ := (symmDiffParam_le_iff (G := G).mp le_rfl) Set.univ
-  exact ⟨x.1, y.1, Subtype.coe_injective.ne hxy,
+  exact ⟨x.val, y.val, Subtype.coe_injective.ne hxy,
     (Iso.vertexSymmDiff_eq (induceUnivIso' G) x y).trans_le hle⟩
 
 end SymmDiff

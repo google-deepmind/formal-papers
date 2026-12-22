@@ -50,6 +50,11 @@ binomial union bound, and $L^1$ and $L^{1 + \delta}$ moment bounds under heavy-t
 - `ProbabilityTheory.exists_medianOfMeans_outlier_resistance`,
   `ProbabilityTheory.exists_nontrivial_medianOfMeans_bernoulli_witness`: `[Nontrivial]`
   deterministic outlier-resistance and active Bernoulli product-space witnesses.
+
+## References
+
+* Li Tuobang, *Robust estimations from distribution structures: III. Invariant Moments*,
+  arXiv:2403.16039 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

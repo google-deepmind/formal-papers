@@ -445,7 +445,7 @@ theorem le_gaugeHausdorffMeasure_of_weightedBallBranching
     have hN₀_ex : ∃ N₀ : ℕ, K_level N₀ ⊆ W := by
       by_contra hnot; push Not at hnot
       have hne_diff : ∀ n, (K_level n \ W).Nonempty := fun n ↦
-        Set.nonempty_iff_ne_empty.mpr (fun h ↦ hnot n (Set.sdiff_eq_empty.mp h))
+        Set.ne_empty_iff_nonempty.mp (fun h ↦ hnot n (Set.sdiff_eq_empty.mp h))
       have hanti_diff : ∀ n, K_level (n + 1) \ W ⊆ K_level n \ W := fun n ↦
         sdiff_subset_sdiff_left (hK_level_anti n)
       have hcomp0 : IsCompact (K_level 0 \ W) := (hK_level_comp 0).diff hW_open

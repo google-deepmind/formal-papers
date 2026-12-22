@@ -33,6 +33,10 @@ $r$-matrix commutator compatibility for the $2 \times 2$ boundary matrix $\mathc
    `GaudinModel.boundaryMat_comm_rMatrix`: left/right leg embeddings, boundary matrix
    $\mathcal{J}(u)$, and linear compatibility
    $[\mathcal{J}_2(v), r_{12}(u,v)] - [\mathcal{J}_1(u), r_{21}(v,u)] = 0$.
+
+## References
+
+* Jon Links, *The Yang-Baxter paradox*, arXiv:2105.02437 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,14 +67,14 @@ section RMatrix
 
 /-- The Pauli matrix $\sigma^z = \mathrm{diag}(1, -1)$ on $\mathbb{C}^2$. -/
 def pauliZ : Matrix (Fin 2) (Fin 2) ℂ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 1
     | 1, 1 => -1
     | _, _ => 0
 
 /-- Definitional equality for `GaudinModel.pauliZ`. -/
 theorem pauliZ_def :
-    pauliZ = Matrix.of fun i j ↦ match i.1, j.1 with
+    pauliZ = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => 1
       | 1, 1 => -1
       | _, _ => 0 := by rfl
@@ -85,14 +89,14 @@ theorem pauliZ_def :
 
 /-- The Pauli matrix $\sigma^x = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ on $\mathbb{C}^2$. -/
 def pauliX : Matrix (Fin 2) (Fin 2) ℂ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 1 => 1
     | 1, 0 => 1
     | _, _ => 0
 
 /-- Definitional equality for `GaudinModel.pauliX`. -/
 theorem pauliX_def :
-    pauliX = Matrix.of fun i j ↦ match i.1, j.1 with
+    pauliX = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 1 => 1
       | 1, 0 => 1
       | _, _ => 0 := by rfl
@@ -375,7 +379,7 @@ theorem leg2_def {R : Type*} [Zero R] (B : Matrix (Fin 2) (Fin 2) R) :
 /-- The $2 \times 2$ boundary matrix $\mathcal{J}(u)$ with entries
 $(\alpha, u\beta; u\beta, -\alpha)$. -/
 def boundaryMat (α β u : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => α
     | 0, 1 => u * β
     | 1, 0 => u * β
@@ -383,7 +387,7 @@ def boundaryMat (α β u : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
 
 /-- Definitional equality for `GaudinModel.boundaryMat`. -/
 theorem boundaryMat_def (α β u : ℂ) :
-    boundaryMat α β u = Matrix.of fun i j ↦ match i.1, j.1 with
+    boundaryMat α β u = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => α
       | 0, 1 => u * β
       | 1, 0 => u * β

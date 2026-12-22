@@ -51,6 +51,11 @@ ingredients behind Bottcher's K-splitting lower bound:
   `PaperLib.BlockToeplitz.norm_blockFiniteProjection_inclusion_sinScaleOp_le`,
   `PaperLib.BlockToeplitz.norm_blockFiniteProjection_reflection_cosScaleOp_le`,
   `PaperLib.BlockToeplitz.inner_compact_bound_of_blockFiniteProjection`.
+
+## References
+
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,36 +130,42 @@ private lemma diagScaleOp_single (n m : ℕ) (f : Fin (m + 1) → ℝ) {B : ℝ}
 private def trigPolySymbol {n : ℕ} (coeff : Fin n → Fin n → ℤ →₀ ℂ) :
     C(UnitAddCircle, Matrix (Fin n) (Fin n) ℂ) :=
   ofMatrixContinuousMap
-    (Matrix.of fun i j ↦ ∑ k ∈ (coeff i j).support, coeff i j k • fourier (T := 1) k)
+    (Matrix.of fun i j ↦ ∑ k ∈ (coeff i j).support, coeff i j k • AddCircle.fourier (T := 1) k)
 
 private lemma continuous_fourier_term (c : ℤ → ℂ) (z k : ℤ) :
     Continuous (fun t : UnitAddCircle ↦
-      c k * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) k t : ℂ))) :=
-  continuous_const.mul ((fourier (T := 1) (-z)).continuous.mul (fourier (T := 1) k).continuous)
+      c k * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+        (AddCircle.fourier (T := 1) k t : ℂ))) :=
+  continuous_const.mul ((AddCircle.fourier (T := 1) (-z)).continuous.mul
+    (AddCircle.fourier (T := 1) k).continuous)
 
 private lemma continuous_fourier_sum (s : Finset ℤ) (c : ℤ → ℂ) (z : ℤ) :
     Continuous (fun t : UnitAddCircle ↦
-      ∑ j ∈ s, c j * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) j t : ℂ))) := by
+      ∑ j ∈ s, c j * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+        (AddCircle.fourier (T := 1) j t : ℂ))) := by
   have h : (fun t : UnitAddCircle ↦
-      ∑ j ∈ s, c j * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) j t : ℂ))) =
-      ⇑(∑ j ∈ s, c j • (fourier (T := 1) (-z) * fourier (T := 1) j) : C(UnitAddCircle, ℂ)) := by
+      ∑ j ∈ s, c j * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+        (AddCircle.fourier (T := 1) j t : ℂ))) =
+      ⇑(∑ j ∈ s, c j • (AddCircle.fourier (T := 1) (-z) *
+        AddCircle.fourier (T := 1) j) : C(UnitAddCircle, ℂ)) := by
     ext t; simp [smul_eq_mul]
   rw [h]
   exact ContinuousMap.continuous _
 
 private lemma fourierCoeff_sum_fourier (s : Finset ℤ) (c : ℤ → ℂ) (z : ℤ) :
-    fourierCoeff (⇑(∑ k ∈ s, c k • fourier (T := 1) k)) z =
+    AddCircle.fourierCoeff (⇑(∑ k ∈ s, c k • AddCircle.fourier (T := 1) k)) z =
       ∑ k ∈ s, if z = k then c k else 0 := by
   have heq : (fun t : UnitAddCircle ↦
-      fourier (T := 1) (-z) t • (∑ k ∈ s, c k • fourier (T := 1) k) t) =
+      AddCircle.fourier (T := 1) (-z) t • (∑ k ∈ s, c k • AddCircle.fourier (T := 1) k) t) =
       fun t : UnitAddCircle ↦
-        ∑ k ∈ s, c k * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) k t : ℂ)) := by
+        ∑ k ∈ s, c k * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+          (AddCircle.fourier (T := 1) k t : ℂ)) := by
     ext t
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ by ring
   change ∫ t : UnitAddCircle,
-      fourier (T := 1) (-z) t • (∑ k ∈ s, c k • fourier (T := 1) k) t
+      AddCircle.fourier (T := 1) (-z) t • (∑ k ∈ s, c k • AddCircle.fourier (T := 1) k) t
         ∂AddCircle.haarAddCircle = _
   rw [heq]
   clear heq
@@ -163,28 +174,35 @@ private lemma fourierCoeff_sum_fourier (s : Finset ℤ) (c : ℤ → ℂ) (z : �
   | empty => simp
   | @insert k s hk ih =>
     have hc1 : Continuous (fun t : UnitAddCircle ↦
-        c k * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) k t : ℂ))) :=
+        c k * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+          (AddCircle.fourier (T := 1) k t : ℂ))) :=
       continuous_fourier_term c z k
     have hc2 : Continuous (fun t : UnitAddCircle ↦
-        ∑ j ∈ s, c j * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) j t : ℂ))) :=
+        ∑ j ∈ s, c j * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+          (AddCircle.fourier (T := 1) j t : ℂ))) :=
       continuous_fourier_sum s c z
     have hi1 : Integrable (fun t : UnitAddCircle ↦
-        c k * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) k t : ℂ)))
+        c k * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+          (AddCircle.fourier (T := 1) k t : ℂ)))
         AddCircle.haarAddCircle :=
       hc1.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hi2 : Integrable (fun t : UnitAddCircle ↦
-        ∑ j ∈ s, c j * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) j t : ℂ)))
+        ∑ j ∈ s, c j * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+          (AddCircle.fourier (T := 1) j t : ℂ)))
         AddCircle.haarAddCircle :=
       hc2.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hsplit : (fun t : UnitAddCircle ↦
-        ∑ j ∈ insert k s, c j * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) j t : ℂ))) =
+        ∑ j ∈ insert k s, c j * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+          (AddCircle.fourier (T := 1) j t : ℂ))) =
         fun t : UnitAddCircle ↦
-          c k * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) k t : ℂ)) +
-          ∑ j ∈ s, c j * ((fourier (T := 1) (-z) t : ℂ) * (fourier (T := 1) j t : ℂ)) := by
+          c k * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+            (AddCircle.fourier (T := 1) k t : ℂ)) +
+          ∑ j ∈ s, c j * ((AddCircle.fourier (T := 1) (-z) t : ℂ) *
+            (AddCircle.fourier (T := 1) j t : ℂ)) := by
       ext t; exact Finset.sum_insert hk
     rw [hsplit, integral_add hi1 hi2, ih, Finset.sum_insert hk, integral_const_mul]
-    have hf := congrFun (fourierCoeff_fourier (T := 1) k) z
-    simp only [fourierCoeff, smul_eq_mul, Pi.single_apply] at hf
+    have hf := congrFun (AddCircle.fourierCoeff_fourier (T := 1) k) z
+    simp only [AddCircle.fourierCoeff, smul_eq_mul, Pi.single_apply] at hf
     rw [hf]
     split_ifs <;> ring
 
@@ -287,7 +305,7 @@ private lemma norm_commutator_trigPolySymbol_le {n m : ℕ} (hm : 0 < m)
           ∑ k ∈ (coeff a' b).support, if (r : ℤ) - c₀ = k then coeff a' b k else 0 := by
       rw [blockFiniteSection_single_inner]
       have hce : continuousMatrixEntry P a' b =
-          ∑ k ∈ (coeff a' b).support, coeff a' b k • fourier (T := 1) k := by
+          ∑ k ∈ (coeff a' b).support, coeff a' b k • AddCircle.fourier (T := 1) k := by
         simp [P, trigPolySymbol]
       rw [hce, fourierCoeff_sum_fourier]
     rw [hlhs]
@@ -384,10 +402,11 @@ private lemma norm_commutator_trigPolySymbol_le {n m : ℕ} (hm : 0 < m)
 
 private lemma exists_trigPoly_close_entry (φ : C(UnitAddCircle, ℂ)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (c : ℤ →₀ ℂ),
-      ‖(∑ k ∈ c.support, c k • fourier (T := 1) k) - φ‖ < δ := by
-  have hd : Dense (Submodule.span ℂ (Set.range (@fourier 1)) : Set C(UnitAddCircle, ℂ)) := by
+      ‖(∑ k ∈ c.support, c k • AddCircle.fourier (T := 1) k) - φ‖ < δ := by
+  have hd : Dense (Submodule.span ℂ
+      (Set.range (@AddCircle.fourier 1)) : Set C(UnitAddCircle, ℂ)) := by
     simpa [Submodule.dense_iff_topologicalClosure_eq_top] using
-      (span_fourier_closure_eq_top (T := 1))
+      (AddCircle.span_fourier_closure_eq_top (T := 1))
   obtain ⟨p, hp_mem, hp_dist⟩ := Metric.mem_closure_iff.mp (hd.closure_eq ▸ Set.mem_univ φ) δ hδ
   rw [SetLike.mem_coe, Finsupp.mem_span_range_iff_exists_finsupp] at hp_mem
   obtain ⟨c, rfl⟩ := hp_mem
@@ -453,7 +472,8 @@ theorem tendsto_commutator_cosScaleOp_sinScaleOp {n : ℕ}
   let δ : ℝ := ε / (4 * ((n : ℝ) * n + 1))
   have hδ_pos : 0 < δ := by positivity
   have hex : ∀ p : Fin n × Fin n, ∃ c : ℤ →₀ ℂ,
-      ‖(∑ k ∈ c.support, c k • fourier (T := 1) k) - continuousMatrixEntry A p.1 p.2‖ < δ :=
+      ‖(∑ k ∈ c.support, c k • AddCircle.fourier (T := 1) k) -
+          continuousMatrixEntry A p.1 p.2‖ < δ :=
     fun p ↦ exists_trigPoly_close_entry (continuousMatrixEntry A p.1 p.2) hδ_pos
   choose coeff hcoeff using hex
   let cfun : Fin n → Fin n → ℤ →₀ ℂ := fun i j ↦ coeff (i, j)
@@ -471,7 +491,7 @@ theorem tendsto_commutator_cosScaleOp_sinScaleOp {n : ℕ}
           refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
           rw [continuousMatrixEntry_sub, norm_sub_rev]
           have hP : continuousMatrixEntry P i j =
-              ∑ k ∈ (cfun i j).support, cfun i j k • fourier (T := 1) k := by
+              ∑ k ∈ (cfun i j).support, cfun i j k • AddCircle.fourier (T := 1) k := by
             simp [P, trigPolySymbol]
           rw [hP]
           exact (hcoeff (i, j)).le
@@ -793,12 +813,12 @@ theorem norm_reflected_continuousBlockToeplitz_reflection_sq {n m : ℕ}
 
 private lemma blockCoordinateCutoff_inclusion_apply {n k₀ m : ℕ} (hk : k₀ ≤ m)
     (y : EuclideanSpace ℂ (Fin (m + 1) × Fin n)) (p : Fin (k₀ + 1) × Fin n) :
-    blockCoordinateCutoff n k₀ (blockFiniteInclusion n m y) p = y (⟨p.1.1, by omega⟩, p.2) := by
+    blockCoordinateCutoff n k₀ (blockFiniteInclusion n m y) p = y (⟨p.1.val, by omega⟩, p.2) := by
   rw [blockCoordinateCutoff_apply, blockFiniteInclusion_apply, map_sum,
     ← lp.evalCLM_apply (𝕜 := ℂ) (E := fun _ : Fin n ↦ HardySpace) (p := 2) p.2, map_sum,
     map_sum, ← lp.evalCLM_apply (𝕜 := ℂ) (E := fun _ : ℕ ↦ ℂ) (p := 2) (p.1 : ℕ), map_sum]
   simp only [map_smul, lp.evalCLM_apply, (vecHardyFinEquiv n).apply_symm_apply]
-  rw [Fintype.sum_prod_type, Finset.sum_eq_single ⟨p.1.1, by omega⟩]
+  rw [Fintype.sum_prod_type, Finset.sum_eq_single ⟨p.1.val, by omega⟩]
   · rw [Finset.sum_eq_single p.2]
     · simp [lp.single_apply, hardyBasis.repr_self]
     · intro b _ hbp; simp [lp.single_apply, hbp]
@@ -815,16 +835,16 @@ private lemma blockCoordinateCutoff_inclusion_apply {n k₀ m : ℕ} (hk : k₀ 
 private lemma blockCoordinateCutoff_reflection_inclusion_apply {n k₀ m : ℕ} (hk : k₀ ≤ m)
     (y : EuclideanSpace ℂ (Fin (m + 1) × Fin n)) (p : Fin (k₀ + 1) × Fin n) :
     blockCoordinateCutoff n k₀ (blockFiniteReflection n m (blockFiniteInclusion n m y)) p =
-      y (⟨m - p.1.1, by omega⟩, p.2) := by
+      y (⟨m - p.1.val, by omega⟩, p.2) := by
   rw [blockCoordinateCutoff_apply, vecHardyFinEquiv_blockFiniteReflection,
     hardyBasis.repr_finiteReflection]
-  have hp_lt : (p.1 : ℕ) < m + 1 := Nat.lt_of_lt_of_le p.1.2 (Nat.succ_le_succ hk)
+  have hp_lt : (p.1 : ℕ) < m + 1 := Nat.lt_of_lt_of_le p.1.isLt (Nat.succ_le_succ hk)
   simp only [hp_lt, ↓reduceIte]
   rw [blockFiniteInclusion_apply, map_sum,
     ← lp.evalCLM_apply (𝕜 := ℂ) (E := fun _ : Fin n ↦ HardySpace) (p := 2) p.2, map_sum,
-    map_sum, ← lp.evalCLM_apply (𝕜 := ℂ) (E := fun _ : ℕ ↦ ℂ) (p := 2) (m - p.1.1), map_sum]
+    map_sum, ← lp.evalCLM_apply (𝕜 := ℂ) (E := fun _ : ℕ ↦ ℂ) (p := 2) (m - p.1.val), map_sum]
   simp only [map_smul, lp.evalCLM_apply, (vecHardyFinEquiv n).apply_symm_apply]
-  rw [Fintype.sum_prod_type, Finset.sum_eq_single ⟨m - p.1.1, by omega⟩]
+  rw [Fintype.sum_prod_type, Finset.sum_eq_single ⟨m - p.1.val, by omega⟩]
   · rw [Finset.sum_eq_single p.2]
     · simp [lp.single_apply, hardyBasis.repr_self]
     · intro b _ hbp; simp [lp.single_apply, hbp]
@@ -833,7 +853,7 @@ private lemma blockCoordinateCutoff_reflection_inclusion_apply {n k₀ m : ℕ} 
     refine Finset.sum_eq_zero fun b _ ↦ ?_
     by_cases hbp : b = p.2
     · subst hbp
-      have hrp : m - p.1.1 ≠ (r : ℕ) := fun h ↦ hr (Fin.ext h.symm)
+      have hrp : m - p.1.val ≠ (r : ℕ) := fun h ↦ hr (Fin.ext h.symm)
       simp [lp.single_apply, hardyBasis.repr_self, hrp.symm]
     · simp [lp.single_apply, hbp]
   · intro hm; exact absurd (Finset.mem_univ _) hm
@@ -859,27 +879,27 @@ theorem norm_blockFiniteProjection_inclusion_sinScaleOp_le {n k₀ m : ℕ}
             (blockFiniteInclusion n m (sinScaleOp n m x)) (r, a)‖ ^ 2)
         = ∑ r : Fin (k₀ + 1), ∑ a : Fin n,
             ‖(Real.sin (Real.pi * (r : ℝ) / (2 * (m : ℝ))) : ℂ) *
-              x (⟨r.1, by omega⟩, a)‖ ^ 2 := by
+              x (⟨r.val, by omega⟩, a)‖ ^ 2 := by
           refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
           rw [blockCoordinateCutoff_inclusion_apply hk, sinScaleOp_apply]
-      _ ≤ ∑ r : Fin (k₀ + 1), ∑ a : Fin n, C ^ 2 * ‖x (⟨r.1, by omega⟩, a)‖ ^ 2 := by
+      _ ≤ ∑ r : Fin (k₀ + 1), ∑ a : Fin n, C ^ 2 * ‖x (⟨r.val, by omega⟩, a)‖ ^ 2 := by
           refine Finset.sum_le_sum fun r _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
           refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
           have hsin : |Real.sin (Real.pi * (r : ℝ) / (2 * (m : ℝ)))| ≤ C := by
             refine Real.abs_sin_le_abs.trans ?_
             rw [abs_of_nonneg (by positivity)]
-            have hrk : (r : ℝ) ≤ (k₀ : ℝ) := by exact_mod_cast Nat.le_of_lt_succ r.2
+            have hrk : (r : ℝ) ≤ (k₀ : ℝ) := by exact_mod_cast Nat.le_of_lt_succ r.isLt
             exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hrk Real.pi_pos.le)
               (by positivity)
           simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hsin 2
-      _ = C ^ 2 * ∑ r : Fin (k₀ + 1), ∑ a : Fin n, ‖x (⟨r.1, by omega⟩, a)‖ ^ 2 := by
+      _ = C ^ 2 * ∑ r : Fin (k₀ + 1), ∑ a : Fin n, ‖x (⟨r.val, by omega⟩, a)‖ ^ 2 := by
           simp_rw [← Finset.mul_sum]
       _ ≤ C ^ 2 * ‖x‖ ^ 2 := by
           refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg C)
           rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type]
           let e : Fin (k₀ + 1) ↪ Fin (m + 1) :=
-            ⟨fun r ↦ ⟨r.1, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (Fin.mk.inj h)⟩
+            ⟨fun r ↦ ⟨r.val, by omega⟩, fun r₁ r₂ h ↦ Fin.ext (Fin.mk.inj h)⟩
           exact (Finset.sum_le_sum_of_subset_of_nonneg (s := Finset.univ.map e)
             (Finset.subset_univ _)
             (fun _ _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).trans'
@@ -911,40 +931,40 @@ theorem norm_blockFiniteProjection_reflection_cosScaleOp_le {n k₀ m : ℕ}
     calc (∑ r : Fin (k₀ + 1), ∑ a : Fin n, ‖blockCoordinateCutoff n k₀
             (blockFiniteReflection n m (blockFiniteInclusion n m (cosScaleOp n m x))) (r, a)‖ ^ 2)
         = ∑ r : Fin (k₀ + 1), ∑ a : Fin n,
-            ‖(Real.cos (Real.pi * ((m - r.1 : ℕ) : ℝ) / (2 * (m : ℝ))) : ℂ) *
-              x (⟨m - r.1, by omega⟩, a)‖ ^ 2 := by
+            ‖(Real.cos (Real.pi * ((m - r.val : ℕ) : ℝ) / (2 * (m : ℝ))) : ℂ) *
+              x (⟨m - r.val, by omega⟩, a)‖ ^ 2 := by
           refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
           rw [blockCoordinateCutoff_reflection_inclusion_apply hk, cosScaleOp_apply]
-      _ ≤ ∑ r : Fin (k₀ + 1), ∑ a : Fin n, C ^ 2 * ‖x (⟨m - r.1, by omega⟩, a)‖ ^ 2 := by
+      _ ≤ ∑ r : Fin (k₀ + 1), ∑ a : Fin n, C ^ 2 * ‖x (⟨m - r.val, by omega⟩, a)‖ ^ 2 := by
           refine Finset.sum_le_sum fun r _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
           rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
           refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-          have hrm : r.1 ≤ m := le_trans (Nat.le_of_lt_succ r.2) hk
-          have hcos_eq : Real.cos (Real.pi * ((m - r.1 : ℕ) : ℝ) / (2 * (m : ℝ))) =
+          have hrm : r.val ≤ m := le_trans (Nat.le_of_lt_succ r.isLt) hk
+          have hcos_eq : Real.cos (Real.pi * ((m - r.val : ℕ) : ℝ) / (2 * (m : ℝ))) =
               Real.sin (Real.pi * (r : ℝ) / (2 * (m : ℝ))) := by
             rw [Nat.cast_sub hrm]
             have harg : Real.pi * ((m : ℝ) - (r : ℝ)) / (2 * (m : ℝ)) =
                 Real.pi / 2 - Real.pi * (r : ℝ) / (2 * (m : ℝ)) := by
               field_simp
             rw [harg, Real.cos_pi_div_two_sub]
-          have hsin : |Real.cos (Real.pi * ((m - r.1 : ℕ) : ℝ) / (2 * (m : ℝ)))| ≤ C := by
+          have hsin : |Real.cos (Real.pi * ((m - r.val : ℕ) : ℝ) / (2 * (m : ℝ)))| ≤ C := by
             rw [hcos_eq]
             refine Real.abs_sin_le_abs.trans ?_
             rw [abs_of_nonneg (by positivity)]
-            have hrk : (r : ℝ) ≤ (k₀ : ℝ) := by exact_mod_cast Nat.le_of_lt_succ r.2
+            have hrk : (r : ℝ) ≤ (k₀ : ℝ) := by exact_mod_cast Nat.le_of_lt_succ r.isLt
             exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hrk Real.pi_pos.le)
               (by positivity)
           simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hsin 2
-      _ = C ^ 2 * ∑ r : Fin (k₀ + 1), ∑ a : Fin n, ‖x (⟨m - r.1, by omega⟩, a)‖ ^ 2 := by
+      _ = C ^ 2 * ∑ r : Fin (k₀ + 1), ∑ a : Fin n, ‖x (⟨m - r.val, by omega⟩, a)‖ ^ 2 := by
           simp_rw [← Finset.mul_sum]
       _ ≤ C ^ 2 * ‖x‖ ^ 2 := by
           refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg C)
           rw [PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type]
           let e : Fin (k₀ + 1) ↪ Fin (m + 1) :=
-            ⟨fun r ↦ ⟨m - r.1, by omega⟩, fun r₁ r₂ h ↦ by
+            ⟨fun r ↦ ⟨m - r.val, by omega⟩, fun r₁ r₂ h ↦ by
               have hv := Fin.mk.inj h
-              have h1 : r₁.1 ≤ m := le_trans (Nat.le_of_lt_succ r₁.2) hk
-              have h2 : r₂.1 ≤ m := le_trans (Nat.le_of_lt_succ r₂.2) hk
+              have h1 : r₁.val ≤ m := le_trans (Nat.le_of_lt_succ r₁.isLt) hk
+              have h2 : r₂.val ≤ m := le_trans (Nat.le_of_lt_succ r₂.isLt) hk
               exact Fin.ext (by omega)⟩
           exact (Finset.sum_le_sum_of_subset_of_nonneg (s := Finset.univ.map e)
             (Finset.subset_univ _)

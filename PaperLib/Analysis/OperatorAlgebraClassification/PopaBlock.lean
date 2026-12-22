@@ -211,44 +211,44 @@ lemma exists_mem_chain_of_finset_subset_sUnion {α : Type*} {c : Set (Set α)}
 with identical real-valued sums. -/
 lemma exists_finset_mem_chain_of_sUnion {α : Type*} {c : Set (Set α)}
     (hc_ne : c.Nonempty) (hch : IsChain (· ⊆ ·) c) (F : Finset (⋃₀ c : Set α)) :
-    ∃ T ∈ c, ∃ FT : Finset T, ∀ (g : α → ℝ), ∑ x ∈ F, g x.1 = ∑ x ∈ FT, g x.1 := by
+    ∃ T ∈ c, ∃ FT : Finset T, ∀ (g : α → ℝ), ∑ x ∈ F, g x.val = ∑ x ∈ FT, g x.val := by
   classical
   let F_val : Finset α := F.image Subtype.val
   have hF_sub : (F_val : Set α) ⊆ ⋃₀ c := by
     intro x hx
     obtain ⟨β, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
-    exact β.2
+    exact β.property
   obtain ⟨T, hTc, hFT_sub⟩ := exists_mem_chain_of_finset_subset_sUnion hc_ne hch F_val hF_sub
-  let emb : F → T := fun β ↦ ⟨β.1.1, hFT_sub (Finset.mem_coe.mpr
-    (Finset.mem_image.mpr ⟨β.1, β.2, rfl⟩))⟩
+  let emb : F → T := fun β ↦ ⟨β.val.val, hFT_sub (Finset.mem_coe.mpr
+    (Finset.mem_image.mpr ⟨β.val, β.property, rfl⟩))⟩
   have hemb_inj : Function.Injective emb := fun a b h ↦
     Subtype.ext (Subtype.ext (Subtype.mk.inj h))
   refine ⟨T, hTc, F.attach.map ⟨emb, hemb_inj⟩, fun g ↦ ?_⟩
   rw [Finset.sum_map]
-  exact (Finset.sum_attach F (fun β : (⋃₀ c : Set α) ↦ g β.1)).symm
+  exact (Finset.sum_attach F (fun β : (⋃₀ c : Set α) ↦ g β.val)).symm
 
 /-- Splitting a finite sum over `insert a₀ S` into a finite sum over `S` plus at most `g a₀`. -/
 lemma finset_insert_split_sum {α : Type*} (S : Set α) (a₀ : α)
     (F' : Finset (insert a₀ S : Set α)) :
     ∃ F : Finset S, ∀ (g : α → ℝ), 0 ≤ g a₀ →
-      ∑ x ∈ F', g x.1 ≤ (∑ x ∈ F, g x.1) + g a₀ := by
+      ∑ x ∈ F', g x.val ≤ (∑ x ∈ F, g x.val) + g a₀ := by
   classical
   let S' : Set α := insert a₀ S
   let a₀' : S' := ⟨a₀, Set.mem_insert a₀ S⟩
   let F'_rest : Finset S' := F'.erase a₀'
-  have hmem_S : ∀ x ∈ F'_rest, x.1 ∈ S := fun x hx ↦ by
-    rcases x.2 with h | h
+  have hmem_S : ∀ x ∈ F'_rest, x.val ∈ S := fun x hx ↦ by
+    rcases x.property with h | h
     · exact absurd (Subtype.ext h) (Finset.mem_erase.mp hx).1
     · exact h
   let f_emb : F'_rest ↪ S :=
-    ⟨fun x ↦ ⟨x.1.1, hmem_S x.1 x.2⟩,
+    ⟨fun x ↦ ⟨x.val.val, hmem_S x.val x.property⟩,
       fun a b h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))⟩
   refine ⟨F'_rest.attach.map f_emb, fun g hg₀ ↦ ?_⟩
-  have hsum : ∑ x ∈ F'_rest, g x.1 = ∑ x ∈ F'_rest.attach.map f_emb, g x.1 := by
+  have hsum : ∑ x ∈ F'_rest, g x.val = ∑ x ∈ F'_rest.attach.map f_emb, g x.val := by
     rw [Finset.sum_map]
-    exact (Finset.sum_attach F'_rest (fun x : S' ↦ g x.1)).symm
+    exact (Finset.sum_attach F'_rest (fun x : S' ↦ g x.val)).symm
   by_cases hm : a₀' ∈ F'
-  · rw [← Finset.add_sum_erase F' (fun x : S' ↦ g x.1) hm, hsum, add_comm]
+  · rw [← Finset.add_sum_erase F' (fun x : S' ↦ g x.val) hm, hsum, add_comm]
   · have h1 : F'_rest = F' := Finset.erase_eq_of_notMem hm
     rw [← h1, hsum]; linarith
 
@@ -369,25 +369,25 @@ lemma popaBlock_offDiag_QuPF_le {τ : C →ₚ[ℂ] ℂ} (hτ : τ.IsTracialStat
     {m : ℕ} (u : Fin m → C) {Q : C} (hQp : IsStarProjection Q)
     {S : Set (PopaBlock C m)} (F : Finset S)
     (hS_orth : S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0)
-    (hQp0 : ∀ β ∈ F, Q * β.1.p = 0) :
-    ∑ j : Fin m, ‖τ.toGNS (Q * u j * ∑ β ∈ F, β.1.p)‖ ^ 2 ≤
-      ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 := by
+    (hQp0 : ∀ β ∈ F, Q * β.val.p = 0) :
+    ∑ j : Fin m, ‖τ.toGNS (Q * u j * ∑ β ∈ F, β.val.p)‖ ^ 2 ≤
+      ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 := by
   have hterm : ∀ j : Fin m,
-      ‖τ.toGNS (Q * u j * ∑ β ∈ F, β.1.p)‖ ^ 2 ≤
-        ∑ β ∈ F, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 := fun j ↦ by
-    rw [norm_toGNS_sum_sq_right hτ F (fun β : S ↦ β.1.p) (fun β _ ↦ β.1.hp)
-      (fun β₁ _ β₂ _ hne ↦ hS_orth β₁.2 β₂.2 (Subtype.coe_ne_coe.mpr hne)) (Q * u j)]
+      ‖τ.toGNS (Q * u j * ∑ β ∈ F, β.val.p)‖ ^ 2 ≤
+        ∑ β ∈ F, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 := fun j ↦ by
+    rw [norm_toGNS_sum_sq_right hτ F (fun β : S ↦ β.val.p) (fun β _ ↦ β.val.hp)
+      (fun β₁ _ β₂ _ hne ↦ hS_orth β₁.property β₂.property (Subtype.coe_ne_coe.mpr hne)) (Q * u j)]
     refine Finset.sum_le_sum fun β hβ ↦ ?_
-    have hQb : Q * β.1.b j = 0 := by
-      rw [← β.1.p_mul_b j, ← mul_assoc, hQp0 β hβ, zero_mul]
-    have heq : Q * u j * β.1.p = Q * (u j * β.1.p - β.1.b j) := by
+    have hQb : Q * β.val.b j = 0 := by
+      rw [← β.val.p_mul_b j, ← mul_assoc, hQp0 β hβ, zero_mul]
+    have heq : Q * u j * β.val.p = Q * (u j * β.val.p - β.val.b j) := by
       rw [mul_sub, hQb, sub_zero, mul_assoc]
     rw [heq]
     exact norm_toGNS_proj_mul_le τ hQp _
-  calc ∑ j : Fin m, ‖τ.toGNS (Q * u j * ∑ β ∈ F, β.1.p)‖ ^ 2
-      ≤ ∑ j : Fin m, ∑ β ∈ F, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 :=
+  calc ∑ j : Fin m, ‖τ.toGNS (Q * u j * ∑ β ∈ F, β.val.p)‖ ^ 2
+      ≤ ∑ j : Fin m, ∑ β ∈ F, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 :=
         Finset.sum_le_sum fun j _ ↦ hterm j
-    _ = ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 := Finset.sum_comm
+    _ = ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 := Finset.sum_comm
 
 /-- Perturbation bound replacing `P_F` by `P` in `‖Q u_j P‖₂²`. -/
 lemma popaBlock_offDiag_step_le {τ : C →ₚ[ℂ] ℂ}
@@ -423,11 +423,11 @@ lemma popaBlock_offDiag_delta_le {τ : C →ₚ[ℂ] ℂ} (hτ : τ.IsTracialSta
     {P Q : C} (hQp : IsStarProjection Q)
     {S : Set (PopaBlock C m)} (F : Finset S)
     (hS_orth : S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0)
-    (hQp0 : ∀ β ∈ F, Q * β.1.p = 0)
-    {P_F : C} (hPF_def : P_F = ∑ β ∈ F, β.1.p)
+    (hQp0 : ∀ β ∈ F, Q * β.val.p = 0)
+    {P_F : C} (hPF_def : P_F = ∑ β ∈ F, β.val.p)
     (hPFp : IsStarProjection P_F) (hPF_le1 : (τ P_F).re ≤ 1)
     {B δ δ₀ : ℝ}
-    (hS_err : ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤ B)
+    (hS_err : ∑ β ∈ F, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤ B)
     (hδ₀_le : δ₀ ≤ 1) (hδ₀_mul : (m : ℝ) * (3 * δ₀) ≤ δ)
     (hdiff_norm : ‖τ.toGNS (P - P_F)‖ ≤ δ₀) :
     ∑ j : Fin m, ‖τ.toGNS (Q * u j * P)‖ ^ 2 ≤ B + δ := by
@@ -466,7 +466,7 @@ lemma popaBlock_corner_err_le {D : Type*} [CStarAlgebra D] [PartialOrder D] [Sta
   have h1t_ne : (1 - t) ≠ 0 := by linarith
   have hpyth : ‖τ.toGNS (u * p - ι b_N)‖ ^ 2 =
       ‖τ.toGNS (P * (u * p - ι b_N))‖ ^ 2 + ‖τ.toGNS (Q * (u * p - ι b_N))‖ ^ 2 := by
-    let pq : Fin 2 → C := fun i ↦ if i.1 = 0 then P else Q
+    let pq : Fin 2 → C := fun i ↦ if i.val = 0 then P else Q
     have hsum2 := norm_toGNS_sum_sq_left τ (Finset.univ : Finset (Fin 2)) pq
       (fun i _ ↦ by fin_cases i <;> simp [pq, hPp, hQp])
       (fun i _ k _ hik ↦ by fin_cases i <;> fin_cases k <;> simp [pq, hPQ, hQP] at hik ⊢)
@@ -621,76 +621,77 @@ lemma popaBlock_finset_approx_err_lt {τ : C →ₚ[ℂ] ℂ} (hτ : τ.IsTracia
     (hS_orth : S.Pairwise fun β₁ β₂ ↦ β₁.p * β₂.p = 0)
     {α γ ε : ℝ} (hγ_pos : 0 < γ) (hα_def : α = (ε / 2) * γ ^ 4)
     (hγ_eps : 2 * (m : ℝ) * γ ≤ ε / 2) (hε : 0 < ε)
-    (hF₀_gt : 1 - 2 * γ < ∑ β ∈ F₀, (τ β.1.p).re)
-    (hF₀_err : ∑ β ∈ F₀, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 ≤
+    (hF₀_gt : 1 - 2 * γ < ∑ β ∈ F₀, (τ β.val.p).re)
+    (hF₀_err : ∑ β ∈ F₀, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 ≤
       popaBarrier α (1 - γ)) :
-    ∑ j : Fin m, ‖τ.toGNS (u j - ∑ β ∈ F₀, β.1.b j)‖ ^ 2 < ε := by
-  let P₀ : C := ∑ β ∈ F₀, β.1.p
+    ∑ j : Fin m, ‖τ.toGNS (u j - ∑ β ∈ F₀, β.val.b j)‖ ^ 2 < ε := by
+  let P₀ : C := ∑ β ∈ F₀, β.val.p
   have hP₀p : IsStarProjection P₀ := by
     refine ⟨?_, ?_⟩
-    · change (∑ β ∈ F₀, β.1.p) * (∑ β ∈ F₀, β.1.p) = ∑ β ∈ F₀, β.1.p
+    · change (∑ β ∈ F₀, β.val.p) * (∑ β ∈ F₀, β.val.p) = ∑ β ∈ F₀, β.val.p
       rw [Finset.sum_mul_sum]
       refine Finset.sum_congr rfl fun β₁ h₁ ↦ ?_
       rw [Finset.sum_eq_single β₁
-        (fun β₂ _ hne ↦ hS_orth β₁.2 β₂.2 (Subtype.coe_ne_coe.mpr hne.symm))
-        (fun h ↦ (h h₁).elim), β₁.1.hp.isIdempotentElem.eq]
-    · change star (∑ β ∈ F₀, β.1.p) = ∑ β ∈ F₀, β.1.p
+        (fun β₂ _ hne ↦ hS_orth β₁.property β₂.property (Subtype.coe_ne_coe.mpr hne.symm))
+        (fun h ↦ (h h₁).elim), β₁.val.hp.isIdempotentElem.eq]
+    · change star (∑ β ∈ F₀, β.val.p) = ∑ β ∈ F₀, β.val.p
       rw [star_sum]
-      exact Finset.sum_congr rfl fun β _ ↦ β.1.hp.isSelfAdjoint.star_eq
+      exact Finset.sum_congr rfl fun β _ ↦ β.val.hp.isSelfAdjoint.star_eq
   let q₀ : C := 1 - P₀
   have hq₀p : IsStarProjection q₀ := hP₀p.one_sub
   have hq₀_τ : (τ q₀).re < 2 * γ := by
     dsimp only [q₀, P₀]
     rw [map_sub, hτ.map_one, map_sum, Complex.sub_re, Complex.one_re, Complex.re_sum]
     linarith
-  have hβq : ∀ β ∈ F₀, β.1.p * q₀ = 0 := fun β hβ ↦ by
-    have hmul : β.1.p * P₀ = β.1.p := by
+  have hβq : ∀ β ∈ F₀, β.val.p * q₀ = 0 := fun β hβ ↦ by
+    have hmul : β.val.p * P₀ = β.val.p := by
       dsimp only [P₀]
       rw [Finset.mul_sum, Finset.sum_eq_single β
-        (fun b _ hne ↦ hS_orth β.2 b.2 (Subtype.coe_ne_coe.mpr hne.symm))
-        (fun h ↦ (h hβ).elim), β.1.hp.isIdempotentElem.eq]
+        (fun b _ hne ↦ hS_orth β.property b.property (Subtype.coe_ne_coe.mpr hne.symm))
+        (fun h ↦ (h hβ).elim), β.val.hp.isIdempotentElem.eq]
     dsimp only [q₀]; rw [mul_sub, mul_one, hmul, sub_self]
   have hterm_j : ∀ j : Fin m,
-      ‖τ.toGNS (u j - ∑ β ∈ F₀, β.1.b j)‖ ^ 2 =
-        (∑ β ∈ F₀, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2) + (τ q₀).re := fun j ↦ by
+      ‖τ.toGNS (u j - ∑ β ∈ F₀, β.val.b j)‖ ^ 2 =
+        (∑ β ∈ F₀, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2) + (τ q₀).re := fun j ↦ by
     let idx := Option F₀
-    let q_opt : idx → C := Option.elim' q₀ (fun β : F₀ ↦ β.1.1.p)
+    let q_opt : idx → C := Option.elim' q₀ (fun β : F₀ ↦ β.val.val.p)
     have hq_opt_p : ∀ x : idx, IsStarProjection (q_opt x) := fun x ↦ by
-      cases x with | none => exact hq₀p | some β => exact β.1.1.hp
+      cases x with | none => exact hq₀p | some β => exact β.val.val.hp
     have hq_opt_o : ∀ x y : idx, x ≠ y → q_opt x * q_opt y = 0 := by
       rintro (_ | ⟨β₁, h1⟩) (_ | ⟨β₂, h2⟩) hne
       · exact absurd rfl hne
-      · exact StarProjection.mul_eq_zero_symm_of_isStarProjection β₂.1.hp hq₀p (hβq β₂ h2)
+      · exact StarProjection.mul_eq_zero_symm_of_isStarProjection β₂.val.hp hq₀p (hβq β₂ h2)
       · exact hβq β₁ h1
-      · exact hS_orth β₁.2 β₂.2 (fun h ↦ hne (congrArg some (Subtype.ext (Subtype.ext h))))
+      · exact hS_orth β₁.property β₂.property (fun h ↦ hne (congrArg some (Subtype.ext
+          (Subtype.ext h))))
     have hq_opt_sum : ∑ x : idx, q_opt x = 1 := by
       rw [Fintype.sum_option]
       dsimp only [q_opt, Option.elim']
-      rw [Finset.sum_coe_sort F₀ (fun β : S ↦ β.1.p)]
+      rw [Finset.sum_coe_sort F₀ (fun β : S ↦ β.val.p)]
       dsimp only [q₀, P₀]; abel
     have hsum_sq := norm_toGNS_sum_sq_right hτ Finset.univ q_opt (fun x _ ↦ hq_opt_p x)
-      (fun x _ y _ hxy ↦ hq_opt_o x y hxy) (u j - ∑ β ∈ F₀, β.1.b j)
+      (fun x _ y _ hxy ↦ hq_opt_o x y hxy) (u j - ∑ β ∈ F₀, β.val.b j)
     rw [hq_opt_sum, mul_one, Fintype.sum_option] at hsum_sq
     rw [hsum_sq]
     dsimp only [q_opt, Option.elim']
     rw [add_comm]
-    have hnone : ‖τ.toGNS ((u j - ∑ β ∈ F₀, β.1.b j) * q₀)‖ ^ 2 = (τ q₀).re := by
-      have hBq0 : (∑ β ∈ F₀, β.1.b j) * q₀ = 0 := by
+    have hnone : ‖τ.toGNS ((u j - ∑ β ∈ F₀, β.val.b j) * q₀)‖ ^ 2 = (τ q₀).re := by
+      have hBq0 : (∑ β ∈ F₀, β.val.b j) * q₀ = 0 := by
         rw [Finset.sum_mul]
         refine Finset.sum_eq_zero fun β hβ ↦ ?_
-        rw [← β.1.b_mul_p j, mul_assoc, hβq β hβ, mul_zero]
+        rw [← β.val.b_mul_p j, mul_assoc, hβq β hβ, mul_zero]
       rw [sub_mul, hBq0, sub_zero, norm_toGNS_sq_eq_re, star_mul, hq₀p.isSelfAdjoint.star_eq,
         mul_assoc, ← mul_assoc (star (u j)), (hu j).1, one_mul, hq₀p.isIdempotentElem.eq]
-    have hsome : ∑ β : F₀, ‖τ.toGNS ((u j - ∑ β' ∈ F₀, β'.1.b j) * β.1.1.p)‖ ^ 2 =
-        ∑ β ∈ F₀, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2 := by
-      rw [← Finset.sum_coe_sort F₀ (fun β : S ↦ ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2)]
+    have hsome : ∑ β : F₀, ‖τ.toGNS ((u j - ∑ β' ∈ F₀, β'.val.b j) * β.val.val.p)‖ ^ 2 =
+        ∑ β ∈ F₀, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2 := by
+      rw [← Finset.sum_coe_sort F₀ (fun β : S ↦ ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2)]
       refine Finset.sum_congr rfl fun ⟨β, hβ⟩ _ ↦ ?_
-      have hsum_b : (∑ β' ∈ F₀, β'.1.b j) * β.1.p = β.1.b j := by
+      have hsum_b : (∑ β' ∈ F₀, β'.val.b j) * β.val.p = β.val.b j := by
         rw [Finset.sum_mul, Finset.sum_eq_single β]
-        · exact β.1.b_mul_p j
+        · exact β.val.b_mul_p j
         · intro β' _ hne
-          rw [← β'.1.b_mul_p j, mul_assoc,
-            hS_orth β'.2 β.2 (Subtype.coe_ne_coe.mpr hne), mul_zero]
+          rw [← β'.val.b_mul_p j, mul_assoc,
+            hS_orth β'.property β.property (Subtype.coe_ne_coe.mpr hne), mul_zero]
         · intro h; exact absurd hβ h
       rw [sub_mul, hsum_b]
     rw [hnone, hsome]
@@ -702,10 +703,10 @@ lemma popaBlock_finset_approx_err_lt {τ : C →ₚ[ℂ] ℂ} (hτ : τ.IsTracia
     have h3 : (ε / 2) * γ ^ 4 * (γ⁻¹ ^ 4 - 1) = ε / 2 - (ε / 2) * γ ^ 4 := by
       linear_combination (ε / 2) * h2
     nlinarith [pow_pos hγ_pos 4]
-  calc ∑ j : Fin m, ‖τ.toGNS (u j - ∑ β ∈ F₀, β.1.b j)‖ ^ 2
-      = ∑ j : Fin m, ((∑ β ∈ F₀, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2) + (τ q₀).re) :=
+  calc ∑ j : Fin m, ‖τ.toGNS (u j - ∑ β ∈ F₀, β.val.b j)‖ ^ 2
+      = ∑ j : Fin m, ((∑ β ∈ F₀, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2) + (τ q₀).re) :=
         Finset.sum_congr rfl fun j _ ↦ hterm_j j
-    _ = (∑ β ∈ F₀, ∑ j : Fin m, ‖τ.toGNS (u j * β.1.p - β.1.b j)‖ ^ 2) +
+    _ = (∑ β ∈ F₀, ∑ j : Fin m, ‖τ.toGNS (u j * β.val.p - β.val.b j)‖ ^ 2) +
           (m : ℝ) * (τ q₀).re := by
         rw [Finset.sum_add_distrib, Finset.sum_comm, Finset.sum_const, Finset.card_univ,
           Fintype.card_fin, nsmul_eq_mul]

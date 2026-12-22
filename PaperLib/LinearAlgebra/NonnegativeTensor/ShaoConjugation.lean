@@ -2,8 +2,9 @@ module
 
 public import PaperLib.LinearAlgebra.NonnegativeTensor.Primitivity
 public import PaperLib.LinearAlgebra.TensorProduct.ModeProduct
-public import PaperLib.RingTheory.MvPolynomial.MacaulayResultant.LinearInvariance
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 import Mathlib.Tactic.NormNum
 
@@ -42,6 +43,11 @@ semirings and rings under standard Lean axioms.
   `Hypermatrix.shaoConj_permMatrix_unitTensor`: orthogonal Givens counterexample showing `Q * Qᵀ`
   orthogonality does not preserve `unitTensor 3 (Fin 2)`, contrasted with permutation-matrix
   invariance of `unitTensor r V`.
+
+## References
+
+* Aida Abiad, Antonina P. Khramova, *Constructing cospectral hypergraphs*, arXiv:2211.06087
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,15 +175,15 @@ theorem contractPoly_unitTensor {r n : ℕ} (hr : 1 ≤ r) {V R : Type*} [Fintyp
       map_zero, zero_mul]
   · intro hm; exact absurd (Finset.mem_univ _) hm
 
-/-- At order `r = 2`, `contractPoly e (ofMatrix M)` coincides with `linearForms` of
+/-- At order `r = 2`, `contractPoly e (ofMatrix M)` coincides with `Matrix.toMvPolynomial` of
 `Matrix.reindex e e M`. -/
 theorem contractPoly_ofMatrix {n : ℕ} {V R : Type*} [Fintype V] [CommSemiring R] (e : V ≃ Fin n)
     (M : Matrix V V R) (i : Fin n) :
-    contractPoly e (ofMatrix M) i = PaperLib.MvPolynomial.linearForms (Matrix.reindex e e M) i := by
-  rw [contractPoly_apply_succ, PaperLib.MvPolynomial.linearForms_apply,
+    contractPoly e (ofMatrix M) i = (Matrix.reindex e e M).toMvPolynomial i := by
+  rw [contractPoly_apply_succ, Matrix.toMvPolynomial_eq_sum_smul_X,
     ← Equiv.sum_comp (Equiv.funUnique (Fin 1) V).symm, ← Equiv.sum_comp e.symm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [ofMatrix_apply]
+  simp [ofMatrix_apply, MvPolynomial.smul_eq_C_mul]
 
 /-- Compatibility of `contractPoly` with changing the vertex numbering from `e₁` to `e₂` along the
 coordinate permutation `e₁.symm.trans e₂ : Fin n ≃ Fin n`. -/
@@ -386,7 +392,7 @@ theorem shaoConj_eq_generalMulTensor {k : ℕ} {V R : Type*} [Fintype V] [CommSe
     intro t
     simp only [Function.comp_apply]
     congr 1; apply Fin.ext
-    change (finProdFinEquiv (t, (0 : Fin 1))).1 + 1 = t.1 + 1
+    change (finProdFinEquiv (t, (0 : Fin 1))).val + 1 = t.val + 1
     simp [finProdFinEquiv]
   have hL : ∀ m : Fin k → V,
       castOrder (by ring : 1 * k + 1 = k + 1) (generalMulTensor (ofMatrix Q) A)
@@ -463,12 +469,11 @@ theorem contract_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [CommSemiring R]
 
 /-- Polynomial contraction of `shaoConj Q A` transforms via left matrix multiplication by
 `Q_e := Matrix.reindex e e Q` and right variable substitution by `Q_eᵀ`. -/
-theorem contractPoly_shaoConj {r n : ℕ} (hr : 1 ≤ r) {V R : Type*} [Fintype V] [CommRing R]
+theorem contractPoly_shaoConj {r n : ℕ} (hr : 1 ≤ r) {V R : Type*} [Fintype V] [CommSemiring R]
     (e : V ≃ Fin n) (Q : Matrix V V R) (A : Hypermatrix r V R) (i : Fin n) :
     contractPoly e (shaoConj Q A) i =
       ∑ a : Fin n, MvPolynomial.C ((Matrix.reindex e e Q) i a) *
-        MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms (Matrix.reindex e e Q)ᵀ)
-          (contractPoly e A a) := by
+        MvPolynomial.linearSubst (Matrix.reindex e e Q)ᵀ (contractPoly e A a) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
   rw [contractPoly_apply_succ]
   simp_rw [shaoConj_apply, map_sum, Finset.sum_mul]
@@ -476,10 +481,9 @@ theorem contractPoly_shaoConj {r n : ℕ} (hr : 1 ≤ r) {V R : Type*} [Fintype 
   symm
   rw [← Equiv.sum_comp e.symm]
   refine Finset.sum_congr rfl fun j₀ _ ↦ ?_
-  simp only [contractPoly_apply_succ, map_sum, map_mul, map_prod, MvPolynomial.aeval_C,
-    MvPolynomial.algebraMap_eq, MvPolynomial.aeval_X, PaperLib.MvPolynomial.linearForms_apply,
-    Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.transpose_apply, Equiv.symm_apply_apply,
-    Finset.mul_sum]
+  simp only [contractPoly_apply_succ, map_sum, map_mul, map_prod, MvPolynomial.linearSubst_eq_aeval,
+    MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, MvPolynomial.aeval_X, Matrix.reindex_apply,
+    Matrix.submatrix_apply, Matrix.transpose_apply, Equiv.symm_apply_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
   have hprod_sum :
       (∏ t : Fin k, ∑ b : Fin n,

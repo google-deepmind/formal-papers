@@ -158,54 +158,54 @@ private theorem exists_pow_succ_mem {α : Type*} {π : Perm α} {P : α → Prop
 
 private def firstReturnTime {α : Type*} (π : Perm α) (P : α → Prop) [DecidablePred P]
     (hmeet : ∀ x : α, ∃ m : ℕ, P ((π ^ m) x)) (x : {a // P a}) : ℕ :=
-  Nat.find (exists_pow_succ_mem hmeet x.1) + 1
+  Nat.find (exists_pow_succ_mem hmeet x.val) + 1
 
 private theorem firstReturnTime_min {α : Type*} (π : Perm α) (P : α → Prop) [DecidablePred P]
     (hmeet : ∀ x : α, ∃ m : ℕ, P ((π ^ m) x)) (x : {a // P a}) {j : ℕ}
-    (hj1 : 0 < j) (hj2 : j < firstReturnTime π P hmeet x) : ¬ P ((π ^ j) x.1) := by
+    (hj1 : 0 < j) (hj2 : j < firstReturnTime π P hmeet x) : ¬ P ((π ^ j) x.val) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hj1)
-  exact Nat.find_min (exists_pow_succ_mem hmeet x.1) (Nat.lt_of_succ_lt_succ hj2)
+  exact Nat.find_min (exists_pow_succ_mem hmeet x.val) (Nat.lt_of_succ_lt_succ hj2)
 
 private noncomputable def firstReturn {α : Type*} [Finite α] (π : Perm α) (P : α → Prop)
     [DecidablePred P] (hmeet : ∀ x : α, ∃ m : ℕ, P ((π ^ m) x)) : Perm {a // P a} :=
   Equiv.ofBijective
-    (fun x ↦ ⟨(π ^ firstReturnTime π P hmeet x) x.1,
-      Nat.find_spec (exists_pow_succ_mem hmeet x.1)⟩)
+    (fun x ↦ ⟨(π ^ firstReturnTime π P hmeet x) x.val,
+      Nat.find_spec (exists_pow_succ_mem hmeet x.val)⟩)
     (Finite.injective_iff_bijective.mp fun x y hxy ↦ by
-      have hval : (π ^ firstReturnTime π P hmeet x) x.1 =
-          (π ^ firstReturnTime π P hmeet y) y.1 := congrArg Subtype.val hxy
+      have hval : (π ^ firstReturnTime π P hmeet x) x.val =
+          (π ^ firstReturnTime π P hmeet y) y.val := congrArg Subtype.val hxy
       by_cases heq : firstReturnTime π P hmeet x = firstReturnTime π P hmeet y
       · rw [heq] at hval; exact Subtype.ext ((π ^ firstReturnTime π P hmeet y).injective hval)
       · wlog hlt : firstReturnTime π P hmeet x < firstReturnTime π P hmeet y generalizing x y
         · exact (this y x hxy.symm hval.symm (Ne.symm heq) (by omega)).symm
-        · have hsub : (π ^ (firstReturnTime π P hmeet y - firstReturnTime π P hmeet x)) y.1 =
-              x.1 := (π ^ firstReturnTime π P hmeet x).injective
+        · have hsub : (π ^ (firstReturnTime π P hmeet y - firstReturnTime π P hmeet x)) y.val =
+              x.val := (π ^ firstReturnTime π P hmeet x).injective
             (by rw [← Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' (le_of_lt hlt), hval])
           exact (firstReturnTime_min π P hmeet y (Nat.sub_pos_of_lt hlt)
-            (Nat.sub_lt (Nat.succ_pos _) (Nat.succ_pos _)) (hsub.symm ▸ x.2)).elim)
+            (Nat.sub_lt (Nat.succ_pos _) (Nat.succ_pos _)) (hsub.symm ▸ x.property)).elim)
 
 private theorem firstReturn_apply_eq_of_min {α : Type*} [Finite α] {π : Perm α} {P : α → Prop}
     [DecidablePred P] {hmeet : ∀ x : α, ∃ m : ℕ, P ((π ^ m) x)} {x : {a // P a}} {m : ℕ}
-    (hm_pos : 0 < m) (hm_mem : P ((π ^ m) x.1))
-    (hm_min : ∀ j, 0 < j → j < m → ¬ P ((π ^ j) x.1)) :
-    (firstReturn π P hmeet x).1 = (π ^ m) x.1 := by
+    (hm_pos : 0 < m) (hm_mem : P ((π ^ m) x.val))
+    (hm_min : ∀ j, 0 < j → j < m → ¬ P ((π ^ j) x.val)) :
+    (firstReturn π P hmeet x).val = (π ^ m) x.val := by
   have heq : firstReturnTime π P hmeet x = m := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm_pos)
     have hle : firstReturnTime π P hmeet x ≤ k + 1 := Nat.succ_le_succ (Nat.find_min' _ hm_mem)
     by_contra hne
     exact hm_min _ (Nat.succ_pos _) (Nat.lt_of_le_of_ne hle hne)
-      (Nat.find_spec (exists_pow_succ_mem hmeet x.1))
-  exact congrArg (fun t ↦ (π ^ t) x.1) heq
+      (Nat.find_spec (exists_pow_succ_mem hmeet x.val))
+  exact congrArg (fun t ↦ (π ^ t) x.val) heq
 
 private theorem sameCycle_firstReturn_iff {α : Type*} [Finite α] (π : Perm α) (P : α → Prop)
     [DecidablePred P] (hmeet : ∀ x : α, ∃ m : ℕ, P ((π ^ m) x)) (x y : {a // P a}) :
-    (firstReturn π P hmeet).SameCycle x y ↔ π.SameCycle x.1 y.1 := by
+    (firstReturn π P hmeet).SameCycle x y ↔ π.SameCycle x.val y.val := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨k, hk⟩ := h.exists_nat_pow_eq
-    have hpow : ∀ t (z : {a // P a}), π.SameCycle z.1 (((firstReturn π P hmeet) ^ t) z).1 :=
+    have hpow : ∀ t (z : {a // P a}), π.SameCycle z.val (((firstReturn π P hmeet) ^ t) z).val :=
       fun t ↦ by
         induction t with
-        | zero => intro z; exact SameCycle.refl π z.1
+        | zero => intro z; exact SameCycle.refl π z.val
         | succ t ih =>
           intro z; rw [pow_succ', Perm.mul_apply]
           exact (ih z).trans ⟨firstReturnTime π P hmeet _, by rw [zpow_natCast]; rfl⟩
@@ -219,11 +219,11 @@ private theorem sameCycle_firstReturn_iff {α : Type*} [Finite α] (π : Perm α
       | succ t =>
         have hle : firstReturnTime π P hmeet x ≤ t + 1 := by
           by_contra hgt; push Not at hgt
-          exact (firstReturnTime_min π P hmeet x (Nat.succ_pos t) hgt) (ht.symm ▸ y.2)
+          exact (firstReturnTime_min π P hmeet x (Nat.succ_pos t) hgt) (ht.symm ▸ y.property)
         let x' := firstReturn π P hmeet x
-        have hrem : (π ^ (t + 1 - firstReturnTime π P hmeet x)) x'.1 = y.1 := by
+        have hrem : (π ^ (t + 1 - firstReturnTime π P hmeet x)) x'.val = y.val := by
           change (π ^ (t + 1 - firstReturnTime π P hmeet x))
-            ((π ^ firstReturnTime π P hmeet x) x.1) = y.1
+            ((π ^ firstReturnTime π P hmeet x) x.val) = y.val
           rw [← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hle, ht]
         exact SameCycle.trans ⟨1, by simp [x']⟩
           (ih _ (Nat.sub_lt (Nat.succ_pos t) (Nat.succ_pos _)) x' hrem)
@@ -233,7 +233,7 @@ private theorem orbitCount_firstReturn {α : Type*} [Finite α] (π : Perm α) (
     orbitCount (firstReturn π P hmeet) = orbitCount π := by
   rw [orbitCount_def, orbitCount_def]
   exact Nat.card_congr (Equiv.ofBijective
-    (Quotient.lift (fun x : {a // P a} ↦ (Quotient.mk (SameCycle.setoid π) x.1))
+    (Quotient.lift (fun x : {a // P a} ↦ (Quotient.mk (SameCycle.setoid π) x.val))
       (fun x y h ↦ Quotient.sound ((sameCycle_firstReturn_iff π P hmeet x y).mp h)))
     ⟨fun q₁ q₂ hq ↦ Quotient.inductionOn₂ q₁ q₂ (fun x y h ↦
       Quotient.sound ((sameCycle_firstReturn_iff π P hmeet x y).mpr (Quotient.exact h))) hq,
@@ -271,7 +271,7 @@ private theorem orbitCount_involution_eq_sub {β : Type*} [Fintype β]
       | zero => rfl
       | succ k ih => rw [pow_succ', Perm.mul_apply, hft, ih],
     fun h ↦ by
-      have hrel : ∀ z : β, τ.SameCycle z (f z).1 := fun z ↦ by
+      have hrel : ∀ z : β, τ.SameCycle z (f z).val := fun z ↦ by
         by_cases hz : z ∈ S
         · simp only [f, hz, ↓reduceDIte]; exact ⟨1, by simp⟩
         · simp only [f, hz, ↓reduceDIte]; exact SameCycle.refl τ z
@@ -286,12 +286,12 @@ private theorem orbitCount_involution_eq_sub {β : Type*} [Fintype β]
 private theorem exists_pow_pos_eq_self {α : Type*} [Finite α] (π : Perm α) (x₀ : α) :
     ∃ m : ℕ, 0 < m ∧ (π ^ m) x₀ = x₀ := by
   let _ : Fintype α := Fintype.ofFinite α
-  have hnotinj : ¬ Function.Injective (fun j : Fin (Fintype.card α + 1) ↦ (π ^ j.1) x₀) :=
+  have hnotinj : ¬ Function.Injective (fun j : Fin (Fintype.card α + 1) ↦ (π ^ j.val) x₀) :=
     fun hinj ↦ by have hle := Fintype.card_le_of_injective _ hinj; simp at hle
   obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp hnotinj
-  wlog hlt : i.1 < j.1 generalizing i j
+  wlog hlt : i.val < j.val generalizing i j
   · exact this j i hij.symm (Ne.symm hne) (by have := Fin.val_ne_of_ne hne; omega)
-  · refine ⟨j.1 - i.1, Nat.sub_pos_of_lt hlt, (π ^ i.1).injective ?_⟩
+  · refine ⟨j.val - i.val, Nat.sub_pos_of_lt hlt, (π ^ i.val).injective ?_⟩
     rw [← Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' (le_of_lt hlt), hij]
 
 private noncomputable def cycleRank {α : Type*} [Finite α] (π : Perm α)
@@ -324,13 +324,13 @@ private theorem pow_card_eq_self_of_singleCycle {α : Type*} [Fintype α] (π : 
     induction q with
     | zero => simp
     | succ q ih => rw [Nat.succ_mul, pow_add, Perm.mul_apply, hd_spec.2, ih]
-  have hbij : Function.Bijective (fun j : Fin d ↦ (π ^ j.1) x₀) := by
+  have hbij : Function.Bijective (fun j : Fin d ↦ (π ^ j.val) x₀) := by
     refine ⟨fun i j hij ↦ ?_, fun y ↦ ?_⟩
     · dsimp only at hij; by_contra hne
-      wlog hlt : i.1 < j.1 generalizing i j
+      wlog hlt : i.val < j.val generalizing i j
       · exact this j i hij.symm (Ne.symm hne) (by have := Fin.val_ne_of_ne hne; omega)
-      · refine Nat.find_min (exists_pow_pos_eq_self π x₀) (m := j.1 - i.1) (by omega)
-          ⟨Nat.sub_pos_of_lt hlt, (π ^ i.1).injective ?_⟩
+      · refine Nat.find_min (exists_pow_pos_eq_self π x₀) (m := j.val - i.val) (by omega)
+          ⟨Nat.sub_pos_of_lt hlt, (π ^ i.val).injective ?_⟩
         rw [← Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' (le_of_lt hlt), hij]
     · obtain ⟨m, rfl⟩ := (hcyc x₀ y).exists_nat_pow_eq
       refine ⟨⟨m % d, Nat.mod_lt m hd_spec.1⟩, ?_⟩; dsimp only
@@ -344,20 +344,20 @@ private theorem pow_card_eq_self_of_singleCycle {α : Type*} [Fintype α] (π : 
     exact congrArg Fin.val (hbij.1 (a₁ := ⟨cycleRank π hcyc x₀ ((π ^ t) x₀), by omega⟩)
       (a₂ := ⟨t, by omega⟩) (pow_cycleRank π hcyc x₀ _))
   · obtain ⟨j, hj⟩ := hbij.2 x; dsimp only at hj; subst hj
-    have hle : cycleRank π hcyc x₀ ((π ^ j.1) x₀) ≤ j.1 :=
-      @Nat.find_min' _ (Classical.decPred _) _ j.1 rfl
+    have hle : cycleRank π hcyc x₀ ((π ^ j.val) x₀) ≤ j.val :=
+      @Nat.find_min' _ (Classical.decPred _) _ j.val rfl
     omega
 
 private theorem cycleRank_lt_iff_of_firstReturn {α : Type*} [Finite α] {π : Perm α}
     (hcyc : ∀ x y : α, π.SameCycle x y) (x₀ : α)
     (P : α → Prop) [DecidablePred P] (hmeet : ∀ x : α, ∃ m : ℕ, P ((π ^ m) x))
     (s₀ : {a // P a})
-    (hmin : ∀ x : {a // P a}, cycleRank π hcyc x₀ s₀.1 ≤ cycleRank π hcyc x₀ x.1) :
+    (hmin : ∀ x : {a // P a}, cycleRank π hcyc x₀ s₀.val ≤ cycleRank π hcyc x₀ x.val) :
     let τ := firstReturn π P hmeet
     have hcycτ : ∀ x y : {a // P a}, τ.SameCycle x y :=
-      fun x y ↦ (sameCycle_firstReturn_iff π P hmeet x y).mpr (hcyc x.1 y.1)
+      fun x y ↦ (sameCycle_firstReturn_iff π P hmeet x y).mpr (hcyc x.val y.val)
     ∀ x y : {a // P a},
-      cycleRank π hcyc x₀ x.1 < cycleRank π hcyc x₀ y.1 ↔
+      cycleRank π hcyc x₀ x.val < cycleRank π hcyc x₀ y.val ↔
         cycleRank τ hcycτ s₀ x < cycleRank τ hcycτ s₀ y := by
   intro τ hcycτ
   let _ : Fintype α := Fintype.ofFinite α; let _ : Fintype {a // P a} := Fintype.ofFinite _
@@ -365,40 +365,42 @@ private theorem cycleRank_lt_iff_of_firstReturn {α : Type*} [Finite α] {π : P
   obtain ⟨_, hrankτ_pow, hrankτ_lt⟩ := pow_card_eq_self_of_singleCycle τ hcycτ s₀
   let N := Fintype.card α; let M := Fintype.card {a // P a}
   have hstep : ∀ j, j + 1 < M →
-      cycleRank π hcyc x₀ ((τ ^ j) s₀).1 < cycleRank π hcyc x₀ ((τ ^ (j + 1)) s₀).1 := by
+      cycleRank π hcyc x₀ ((τ ^ j) s₀).val < cycleRank π hcyc x₀ ((τ ^ (j + 1)) s₀).val := by
     intro j hj
-    let u := (τ ^ j) s₀; let v := τ u; let ru := cycleRank π hcyc x₀ u.1
+    let u := (τ ^ j) s₀; let v := τ u; let ru := cycleRank π hcyc x₀ u.val
     let m := firstReturnTime π P hmeet u
     have hv_eq : (τ ^ (j + 1)) s₀ = v := by rw [pow_succ', Perm.mul_apply]
     rw [hv_eq]
     have hv_ne : v ≠ s₀ := fun heq ↦ by
       have h1 := hrankτ_pow (j + 1) hj; rw [hv_eq, heq, cycleRank_self] at h1; omega
-    have hru_lt : ru < N := hrank_lt u.1
-    have hv_val : v.1 = (π ^ (ru + m)) x₀ := by
-      change (π ^ m) u.1 = _
-      rw [← pow_cycleRank π hcyc x₀ u.1, ← Perm.mul_apply, ← pow_add, Nat.add_comm]
+    have hru_lt : ru < N := hrank_lt u.val
+    have hv_val : v.val = (π ^ (ru + m)) x₀ := by
+      change (π ^ m) u.val = _
+      rw [← pow_cycleRank π hcyc x₀ u.val, ← Perm.mul_apply, ← pow_add, Nat.add_comm]
     have hsum_lt : ru + m < N := by
       by_contra hge; push Not at hge
-      let r0 := cycleRank π hcyc x₀ s₀.1; have hr0_le : r0 ≤ ru := hmin u
+      let r0 := cycleRank π hcyc x₀ s₀.val; have hr0_le : r0 ≤ ru := hmin u
       let t := N - ru + r0
-      have hpt : (π ^ t) u.1 = s₀.1 := by
-        rw [← pow_cycleRank π hcyc x₀ u.1, ← Perm.mul_apply, ← pow_add,
+      have hpt : (π ^ t) u.val = s₀.val := by
+        rw [← pow_cycleRank π hcyc x₀ u.val, ← Perm.mul_apply, ← pow_add,
           show t + ru = r0 + N by omega, pow_add, Perm.mul_apply, hpowN, pow_cycleRank]
       have hm_le_t : m ≤ t := by
         by_contra hgt; push Not at hgt
-        exact firstReturnTime_min π P hmeet u (by omega) hgt (hpt.symm ▸ s₀.2)
+        exact firstReturnTime_min π P hmeet u (by omega) hgt (hpt.symm ▸ s₀.property)
       rcases lt_or_eq_of_le hm_le_t with hmt | hmt
-      · have hmod : (π ^ (ru + m - N)) x₀ = v.1 := by
+      · have hmod : (π ^ (ru + m - N)) x₀ = v.val := by
           have heq : ru + m = (ru + m - N) + N := by omega
           conv_rhs => rw [hv_val, heq, pow_add, Perm.mul_apply, hpowN]
-        have hrv : cycleRank π hcyc x₀ v.1 = ru + m - N := by
+        have hrv : cycleRank π hcyc x₀ v.val = ru + m - N := by
           rw [← hmod]; exact hrank_pow (ru + m - N) (by omega)
         have := hmin v; omega
-      · exact hv_ne (Subtype.ext (by change (π ^ m) u.1 = s₀.1; rw [hmt]; exact hpt))
-    have hrv : cycleRank π hcyc x₀ v.1 = ru + m := by rw [hv_val]; exact hrank_pow (ru + m) hsum_lt
+      · exact hv_ne (Subtype.ext (by change (π ^ m) u.val = s₀.val; rw [hmt]; exact hpt))
+    have hrv : cycleRank π hcyc x₀ v.val = ru + m := by
+      rw [hv_val]; exact hrank_pow (ru + m) hsum_lt
     have hm_pos : 0 < m := Nat.succ_pos _; dsimp only [u, ru] at hrv hm_pos ⊢; omega
   have hmono : ∀ a b, a < b → b < M →
-      cycleRank π hcyc x₀ ((τ ^ a) s₀).1 < cycleRank π hcyc x₀ ((τ ^ b) s₀).1 := fun a b hab hb ↦ by
+      cycleRank π hcyc x₀ ((τ ^ a) s₀).val < cycleRank π hcyc x₀ ((τ ^ b) s₀).val :=
+        fun a b hab hb ↦ by
     induction b with
     | zero => omega
     | succ b ih =>
@@ -541,9 +543,9 @@ section DirectedPath
 
 private theorem orbitCount_restrictToOrbit_eq {m : ℕ} (t : PermutationTriple m)
     (O : t.MonodromyOrbit) (g : t.monodromyGroup)
-    (hg : ∀ x : Fin m, (Quotient.mk (MulAction.orbitRel t.monodromyGroup (Fin m)) (g.1 x) :
+    (hg : ∀ x : Fin m, (Quotient.mk (MulAction.orbitRel t.monodromyGroup (Fin m)) (g.val x) :
       t.MonodromyOrbit) = O ↔ (Quotient.mk _ x : t.MonodromyOrbit) = O) :
-    orbitCount (t.orbitActionHom O g) = orbitCount (g.1.subtypePerm
+    orbitCount (t.orbitActionHom O g) = orbitCount (g.val.subtypePerm
       (p := fun x : Fin m ↦
         (Quotient.mk (MulAction.orbitRel t.monodromyGroup (Fin m)) x : t.MonodromyOrbit) = O)
       hg) := by
@@ -592,8 +594,8 @@ private theorem seifertRegion_equiv_of_directedPath {n k : ℕ} (D : OrientedPDC
       have : g b = a := hga; rw [← this]; exact hmono g hg b
   have hsurj : Function.Surjective φ := fun R ↦ by
     obtain ⟨j, rfl⟩ := vEquiv.surjective R
-    by_cases hj : j.1 < k + 1
-    · let i : Fin (k + 1) := ⟨j.1, hj⟩
+    by_cases hj : j.val < k + 1
+    · let i : Fin (k + 1) := ⟨j.val, hj⟩
       obtain ⟨h, ho, hc⟩ := exists_rep_orientation D true (eEquiv i)
       refine ⟨Quotient.mk _ h, ?_⟩; change (seifertRegion D) h = vEquiv j
       rw [← (seifertLeftRegion_mk_of_true D) h ho, hc, (hpath i).1]
@@ -622,7 +624,7 @@ private structure PathFrame (n k : ℕ) where
   level : Fin n → Fin k
   hlo_eq : ∀ c, lo c = (level c).castSucc
   hhi_eq : ∀ c, hi c = (level c).succ
-  hhi_val : ∀ c, (hi c).1 = (lo c).1 + 1
+  hhi_val : ∀ c, (hi c).val = (lo c).val + 1
   outHalf : ∀ p : Fin (k + 1), {c : Fin n // lo c = p ∨ hi c = p} → Fin (4 * n)
   inHalf : ∀ p : Fin (k + 1), {c : Fin n // lo c = p ∨ hi c = p} → Fin (4 * n)
   hout_or : ∀ p c, D.orientation (outHalf p c) = true
@@ -639,11 +641,11 @@ private structure PathFrame (n k : ℕ) where
   hsame : ∀ p x y, (nextCross p).SameCycle x y
   hsw_outA : ∀ (r : Fin k) (c : {c : Fin n // lo c = r.succ ∨ hi c = r.succ}),
     (seifertCornerSwap D) (outHalf r.succ c) =
-      if hlr : level c.1 = r then inHalf r.castSucc ⟨c.1, Or.inl (by rw [hlo_eq, hlr])⟩
+      if hlr : level c.val = r then inHalf r.castSucc ⟨c.val, Or.inl (by rw [hlo_eq, hlr])⟩
       else outHalf r.succ c
   hsw_inB : ∀ (r : Fin k) (c : {c : Fin n // lo c = r.castSucc ∨ hi c = r.castSucc}),
     (seifertCornerSwap D) (inHalf r.castSucc c) =
-      if hlr : level c.1 = r then outHalf r.succ ⟨c.1, Or.inr (by rw [hhi_eq, hlr])⟩
+      if hlr : level c.val = r then outHalf r.succ ⟨c.val, Or.inr (by rw [hhi_eq, hlr])⟩
       else inHalf r.castSucc c
 
 private abbrev PathFrame.Inc {n k : ℕ} (F : PathFrame n k) (p : Fin (k + 1)) :=
@@ -653,20 +655,20 @@ private abbrev PathFrame.Lvl {n k : ℕ} (F : PathFrame n k) (r : Fin k) :=
   {c : Fin n // F.level c = r}
 
 private abbrev PathFrame.toLo {n k : ℕ} (F : PathFrame n k) (r : Fin k) (c : F.Lvl r) :
-    F.Inc r.castSucc := ⟨c.1, Or.inl (by rw [F.hlo_eq, c.2])⟩
+    F.Inc r.castSucc := ⟨c.val, Or.inl (by rw [F.hlo_eq, c.property])⟩
 
 private abbrev PathFrame.toHi {n k : ℕ} (F : PathFrame n k) (r : Fin k) (c : F.Lvl r) :
-    F.Inc r.succ := ⟨c.1, Or.inr (by rw [F.hhi_eq, c.2])⟩
+    F.Inc r.succ := ⟨c.val, Or.inr (by rw [F.hhi_eq, c.property])⟩
 
 private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
     Nonempty (F.Lvl r) ∧
-    ∃ (hmlo : ∀ c : F.Inc r.castSucc, ∃ m : ℕ, F.level ((F.nextCross r.castSucc ^ m) c).1 = r)
-      (hmhi : ∀ c : F.Inc r.succ, ∃ m : ℕ, F.level ((F.nextCross r.succ ^ m) c).1 = r),
+    ∃ (hmlo : ∀ c : F.Inc r.castSucc, ∃ m : ℕ, F.level ((F.nextCross r.castSucc ^ m) c).val = r)
+      (hmhi : ∀ c : F.Inc r.succ, ∃ m : ℕ, F.level ((F.nextCross r.succ ^ m) c).val = r),
       ∀ c : F.Lvl r,
-        (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.1 = r) hmlo
-          ⟨F.toLo r c, c.2⟩).1.1 =
-        (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.1 = r) hmhi
-          ⟨F.toHi r c, c.2⟩).1.1 := by
+        (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.val = r) hmlo
+          ⟨F.toLo r c, c.property⟩).val.val =
+        (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.val = r) hmhi
+          ⟨F.toHi r c, c.property⟩).val.val := by
   classical
   let R : (SeifertRegion F.D) := F.vEquiv r.castSucc.succ; let O := F.eφ.symm R
   have hreg_iff : ∀ h : Fin (4 * n), (seifertRegion F.D) h = R ↔
@@ -698,48 +700,48 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
   let πinf : Perm Orb :=
     (seifertCornerSwap F.D).subtypePerm fun h ↦ by simp only [(seifertRegion_seifertCornerSwap F.D)]
   have hπ0_val : ∀ x : Orb,
-      (π0 x).1 = (F.D.statePerm F.D.seifertState)⁻¹ ((seifertCornerSwap F.D) x.1) := fun x ↦ by
+      (π0 x).val = (F.D.statePerm F.D.seifertState)⁻¹ ((seifertCornerSwap F.D) x.val) := fun x ↦ by
     have h1 := (seifertPermTriple F.D).product_eq_one
     rw [seifertPermTriple_σ0, seifertPermTriple_σ1, seifertPermTriple_σinf] at h1
     have h2 : F.D.facePerm = (F.D.statePerm F.D.seifertState)⁻¹ * (seifertCornerSwap F.D) := by
       rw [← (seifertCornerSwap_inv F.D), ← mul_inv_rev]; exact eq_inv_of_mul_eq_one_right h1
-    change F.D.facePerm x.1 = _; rw [h2]; rfl
+    change F.D.facePerm x.val = _; rw [h2]; rfl
   let embA (c : F.Inc r.succ) : Orb :=
     ⟨F.outHalf r.succ c, (hreg_iff _).mpr (Or.inl ⟨F.hout_or _ c, F.hout_ci _ c⟩)⟩
   let embB (c : F.Inc r.castSucc) : Orb :=
     ⟨F.inHalf r.castSucc c, (hreg_iff _).mpr (Or.inr ⟨F.hin_or _ c, F.hin_ci _ c⟩)⟩
-  have hA_surj : ∀ x : Orb, F.D.orientation x.1 = true → ∃ c : F.Inc r.succ, embA c = x :=
+  have hA_surj : ∀ x : Orb, F.D.orientation x.val = true → ∃ c : F.Inc r.succ, embA c = x :=
     fun x ho ↦
-      let ⟨c, hc⟩ := F.hout_surj r.succ x.1 ho (by
-        rcases (hreg_iff x.1).mp x.2 with ⟨_, hc⟩ | ⟨hf, _⟩
+      let ⟨c, hc⟩ := F.hout_surj r.succ x.val ho (by
+        rcases (hreg_iff x.val).mp x.property with ⟨_, hc⟩ | ⟨hf, _⟩
         · exact hc
         · rw [ho] at hf; cases hf)
       ⟨c, Subtype.ext hc⟩
-  have hB_surj : ∀ x : Orb, F.D.orientation x.1 = false → ∃ c : F.Inc r.castSucc, embB c = x :=
+  have hB_surj : ∀ x : Orb, F.D.orientation x.val = false → ∃ c : F.Inc r.castSucc, embB c = x :=
     fun x ho ↦ by
-      have hci : F.eEquiv.symm ⟦x.1⟧ = r.castSucc := by
-        rcases (hreg_iff x.1).mp x.2 with ⟨ht, _⟩ | ⟨_, hc⟩
+      have hci : F.eEquiv.symm ⟦x.val⟧ = r.castSucc := by
+        rcases (hreg_iff x.val).mp x.property with ⟨ht, _⟩ | ⟨_, hc⟩
         · rw [ho] at ht; cases ht
         · exact hc
       obtain ⟨c, hc⟩ := F.hout_surj r.castSucc
-        (F.D.smoothingTurn (F.D.smoothingChoice F.D.seifertState) x.1)
+        (F.D.smoothingTurn (F.D.smoothingChoice F.D.seifertState) x.val)
         (by rw [F.D.orientation_smoothingTurn_seifertState, ho]; rfl)
         (by rw [CrossingCircle.mk_smoothingTurn]; exact hci)
       exact ⟨c, Subtype.ext (by dsimp only [embB]; rw [← F.hsm_out, hc,
         PDCode.smoothingTurn_apply_apply])⟩
   have horb_π1 : orbitCount π1 = 2 := by
     rw [orbitCount_def]
-    have hsc : ∀ x y : Orb, π1.SameCycle x y ↔ F.D.orientation x.1 = F.D.orientation y.1 :=
+    have hsc : ∀ x y : Orb, π1.SameCycle x y ↔ F.D.orientation x.val = F.D.orientation y.val :=
       fun x y ↦ by
         rw [sameCycle_subtypePerm]
         refine ⟨F.D.orientation_eq_of_sameCycle_statePerm_seifertState, fun ho ↦
           (F.D.seifertCircle_mk_eq_mk_iff_sameCycle ho).mp ?_⟩
-        rw [← F.eEquiv.apply_symm_apply ⟦x.1⟧, ← F.eEquiv.apply_symm_apply ⟦y.1⟧]; congr 1
-        rcases (hreg_iff x.1).mp x.2 with ⟨_, _⟩ | ⟨_, _⟩ <;>
-          rcases (hreg_iff y.1).mp y.2 with ⟨_, _⟩ | ⟨_, _⟩ <;> simp_all
+        rw [← F.eEquiv.apply_symm_apply ⟦x.val⟧, ← F.eEquiv.apply_symm_apply ⟦y.val⟧]; congr 1
+        rcases (hreg_iff x.val).mp x.property with ⟨_, _⟩ | ⟨_, _⟩ <;>
+          rcases (hreg_iff y.val).mp y.property with ⟨_, _⟩ | ⟨_, _⟩ <;> simp_all
     obtain ⟨cA⟩ := F.hinc_ne r.succ; obtain ⟨cB⟩ := F.hinc_ne r.castSucc
     have hbij : Function.Bijective
-        (Quotient.lift (fun x : Orb ↦ F.D.orientation x.1) fun x y h ↦ (hsc x y).mp h) :=
+        (Quotient.lift (fun x : Orb ↦ F.D.orientation x.val) fun x y h ↦ (hsc x y).mp h) :=
       ⟨fun q₁ q₂ hq ↦ Quotient.inductionOn₂ q₁ q₂
           (fun x y h ↦ Quotient.sound (s := SameCycle.setoid π1) ((hsc x y).mpr h)) hq,
         fun b ↦ by
@@ -750,7 +752,8 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
   let toA : F.Lvl r → Orb := fun c ↦ embA (F.toHi r c)
   let toB : F.Lvl r → Orb := fun c ↦ embB (F.toLo r c)
   have htoA_inj : Function.Injective toA := fun _ _ h ↦
-    Subtype.ext (congrArg (fun u : F.Inc r.succ ↦ u.1) (F.hout_inj r.succ (congrArg Subtype.val h)))
+    Subtype.ext (congrArg (fun u : F.Inc r.succ ↦
+      u.val) (F.hout_inj r.succ (congrArg Subtype.val h)))
   have htoB_inj : Function.Injective toB := fun a b h ↦ by
     have h1 : F.D.smoothingTurn (F.D.smoothingChoice F.D.seifertState)
       (F.inHalf r.castSucc (F.toLo r a)) =
@@ -759,42 +762,42 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
       congrArg (F.D.smoothingTurn (F.D.smoothingChoice F.D.seifertState)) (congrArg Subtype.val h)
     rw [← F.hsm_out, ← F.hsm_out, PDCode.smoothingTurn_apply_apply,
       PDCode.smoothingTurn_apply_apply] at h1
-    exact Subtype.ext (congrArg (fun u : F.Inc r.castSucc ↦ u.1) (F.hout_inj r.castSucc h1))
+    exact Subtype.ext (congrArg (fun u : F.Inc r.castSucc ↦ u.val) (F.hout_inj r.castSucc h1))
   have hπinf_toA : ∀ c : F.Lvl r, πinf (toA c) = toB c := fun c ↦ Subtype.ext (by
     change (seifertCornerSwap F.D) (F.outHalf r.succ (F.toHi r c)) = _; rw [F.hsw_outA]
     split_ifs with h
     · rfl
-    · exact (h c.2).elim)
+    · exact (h c.property).elim)
   have hπinf_toB : ∀ c : F.Lvl r, πinf (toB c) = toA c := fun c ↦ Subtype.ext (by
     change (seifertCornerSwap F.D) (F.inHalf r.castSucc (F.toLo r c)) = _; rw [F.hsw_inB]
     split_ifs with h
     · rfl
-    · exact (h c.2).elim)
+    · exact (h c.property).elim)
   let SB : Finset Orb := Finset.univ.image toB
   have horb_πinf : orbitCount πinf = Fintype.card Orb - Fintype.card (F.Lvl r) := by
     rw [← show SB.card = Fintype.card (F.Lvl r) by
       simpa [SB] using Finset.card_image_of_injective (Finset.univ : Finset (F.Lvl r)) htoB_inj]
     refine orbitCount_involution_eq_sub
-      (fun x ↦ Subtype.ext ((seifertCornerSwap_apply_apply F.D) x.1)) SB (fun x hx htx ↦ ?_)
+      (fun x ↦ Subtype.ext ((seifertCornerSwap_apply_apply F.D) x.val)) SB (fun x hx htx ↦ ?_)
       (fun x hne ↦ ?_)
     · obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp hx
       obtain ⟨c', _, hc'⟩ := Finset.mem_image.mp htx; rw [hπinf_toB c] at hc'
       have h1 := F.hout_or r.succ (F.toHi r c); have h2 := F.hin_or r.castSucc (F.toLo r c')
       rw [show F.inHalf r.castSucc (F.toLo r c') = F.outHalf r.succ (F.toHi r c) from
         congrArg Subtype.val hc', h1] at h2; cases h2
-    · cases ho : F.D.orientation x.1
+    · cases ho : F.D.orientation x.val
       · obtain ⟨c, rfl⟩ := hB_surj x ho
-        have hlr : F.level c.1 = r := by
+        have hlr : F.level c.val = r := by
           by_contra hne'; apply hne; apply Subtype.ext
           change (seifertCornerSwap F.D) (F.inHalf r.castSucc c) = F.inHalf r.castSucc c
           rw [F.hsw_inB]; exact dite_eq_right_iff.mpr fun h ↦ (hne' h).elim
-        exact Or.inl (Finset.mem_image.mpr ⟨⟨c.1, hlr⟩, Finset.mem_univ _, rfl⟩)
+        exact Or.inl (Finset.mem_image.mpr ⟨⟨c.val, hlr⟩, Finset.mem_univ _, rfl⟩)
       · obtain ⟨c, rfl⟩ := hA_surj x ho
-        have hlr : F.level c.1 = r := by
+        have hlr : F.level c.val = r := by
           by_contra hne'; apply hne; apply Subtype.ext
           change (seifertCornerSwap F.D) (F.outHalf r.succ c) = F.outHalf r.succ c
           rw [F.hsw_outA]; exact dite_eq_right_iff.mpr fun h ↦ (hne' h).elim
-        exact Or.inr (Finset.mem_image.mpr ⟨⟨c.1, hlr⟩, Finset.mem_univ _, (hπinf_toA ⟨c.1,
+        exact Or.inr (Finset.mem_image.mpr ⟨⟨c.val, hlr⟩, Finset.mem_univ _, (hπinf_toA ⟨c.val,
           hlr⟩).symm⟩)
   have horb_π0 : orbitCount π0 = Fintype.card (F.Lvl r) := by
     have heul := (eulerChar_restrictToOrbit_seifertPermTriple_eq_two F.D) F.hconn F.hplanar O
@@ -812,8 +815,8 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
       simpa using Fintype.card_congr ((e₁.trans e₂).trans eOrb)
     have horb_act : ∀ (g : (seifertPermTriple F.D).monodromyGroup) (π : Perm Orb),
         (∀ h, (Quotient.mk (MulAction.orbitRel (seifertPermTriple F.D).monodromyGroup (Fin (4 * n)))
-          (g.1 h) : (SeifertRegion F.D)) = Quotient.mk _ h) →
-        (∀ x : Orb, (π x).1 = g.1 x.1) →
+          (g.val h) : (SeifertRegion F.D)) = Quotient.mk _ h) →
+        (∀ x : Orb, (π x).val = g.val x.val) →
         orbitCount ((seifertPermTriple F.D).orbitActionHom O g) = orbitCount π :=
       fun g π hq hval ↦ by
         rw [orbitCount_restrictToOrbit_eq (seifertPermTriple F.D) O g (fun h ↦ by rw [hq h]),
@@ -822,17 +825,17 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
     have h0 := horb_act
       ⟨(seifertPermTriple F.D).σ0, (seifertPermTriple F.D).σ0_mem_monodromyGroup⟩ π0
       (seifertPermTriple F.D).mk_σ0_apply fun x ↦ by
-        change F.D.facePerm x.1 = (seifertPermTriple F.D).σ0 x.1; rw [seifertPermTriple_σ0]
+        change F.D.facePerm x.val = (seifertPermTriple F.D).σ0 x.val; rw [seifertPermTriple_σ0]
     have h1 := horb_act
       ⟨(seifertPermTriple F.D).σ1, (seifertPermTriple F.D).σ1_mem_monodromyGroup⟩ π1
       (seifertPermTriple F.D).mk_σ1_apply fun x ↦ by
-        change F.D.statePerm F.D.seifertState x.1 = (seifertPermTriple F.D).σ1 x.1
+        change F.D.statePerm F.D.seifertState x.val = (seifertPermTriple F.D).σ1 x.val
         rw [seifertPermTriple_σ1]
     have hinf := horb_act
       ⟨(seifertPermTriple F.D).σinf, (seifertPermTriple F.D).σinf_mem_monodromyGroup⟩ πinf
       (fun _ ↦ Quotient.sound ⟨⟨_, (seifertPermTriple F.D).σinf_mem_monodromyGroup⟩, rfl⟩)
       fun x ↦ by
-        change (seifertCornerSwap F.D) x.1 = (seifertPermTriple F.D).σinf x.1
+        change (seifertCornerSwap F.D) x.val = (seifertPermTriple F.D).σinf x.val
         rw [seifertPermTriple_σinf]
     have hle : Fintype.card (F.Lvl r) ≤ Fintype.card Orb :=
       Fintype.card_le_of_injective toB htoB_inj
@@ -841,79 +844,79 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
     obtain ⟨cA⟩ := F.hinc_ne r.succ; let _ : Nonempty Orb := ⟨embA cA⟩
     exact Fintype.card_pos_iff.mp (horb_π0 ▸ π0.orbitCount_pos)
   obtain ⟨c₀⟩ := hX_ne
-  have hmlo : ∀ c : F.Inc r.castSucc, ∃ m, F.level ((F.nextCross r.castSucc ^ m) c).1 = r :=
+  have hmlo : ∀ c : F.Inc r.castSucc, ∃ m, F.level ((F.nextCross r.castSucc ^ m) c).val = r :=
     fun c ↦ let ⟨m, hm⟩ := (F.hsame r.castSucc c (F.toLo r c₀)).exists_nat_pow_eq
-      ⟨m, by rw [hm]; exact c₀.2⟩
-  have hmhi : ∀ c : F.Inc r.succ, ∃ m, F.level ((F.nextCross r.succ ^ m) c).1 = r :=
+      ⟨m, by rw [hm]; exact c₀.property⟩
+  have hmhi : ∀ c : F.Inc r.succ, ∃ m, F.level ((F.nextCross r.succ ^ m) c).val = r :=
     fun c ↦ let ⟨m, hm⟩ := (F.hsame r.succ c (F.toHi r c₀)).exists_nat_pow_eq
-      ⟨m, by rw [hm]; exact c₀.2⟩
+      ⟨m, by rw [hm]; exact c₀.property⟩
   let SA : Orb → Prop := fun x ↦ ∃ c : F.Lvl r, toA c = x
-  have hπ0_A : ∀ c : F.Inc r.succ, F.level c.1 ≠ r →
+  have hπ0_A : ∀ c : F.Inc r.succ, F.level c.val ≠ r →
       π0 (embA c) = embA ((F.nextCross r.succ)⁻¹ c) := fun c hne ↦ Subtype.ext (by
     rw [hπ0_val, F.hsw_outA, dite_eq_right_iff.mpr fun h ↦ (hne h).elim, Perm.inv_eq_iff_eq,
       ← F.hout_next]; simp)
-  have hπ0_B : ∀ c : F.Inc r.castSucc, F.level c.1 ≠ r →
+  have hπ0_B : ∀ c : F.Inc r.castSucc, F.level c.val ≠ r →
       π0 (embB c) = embB (F.nextCross r.castSucc c) := fun c hne ↦ Subtype.ext (by
     rw [hπ0_val, F.hsw_inB, dite_eq_right_iff.mpr fun h ↦ (hne h).elim, ← F.hin_next])
   have hπ0_toA : ∀ c : F.Lvl r, π0 (toA c) = embB (F.nextCross r.castSucc (F.toLo r c)) := fun c ↦
     Subtype.ext (by
-      rw [hπ0_val, show (seifertCornerSwap F.D) (toA c).1 = (toB c).1 from congrArg Subtype.val
+      rw [hπ0_val, show (seifertCornerSwap F.D) (toA c).val = (toB c).val from congrArg Subtype.val
         (hπinf_toA c), ← F.hin_next])
   have hπ0_toB : ∀ c : F.Lvl r, π0 (toB c) = embA ((F.nextCross r.succ)⁻¹ (F.toHi r c)) := fun c ↦
     Subtype.ext (by
-      rw [hπ0_val, show (seifertCornerSwap F.D) (toB c).1 = (toA c).1 from congrArg Subtype.val
+      rw [hπ0_val, show (seifertCornerSwap F.D) (toB c).val = (toA c).val from congrArg Subtype.val
         (hπinf_toB c), Perm.inv_eq_iff_eq, ← F.hout_next]
       change F.outHalf r.succ (F.toHi r c) =
         F.outHalf r.succ ((F.nextCross r.succ) ((F.nextCross r.succ)⁻¹ (F.toHi r c)))
       simp)
   have hmeet_A : ∀ c : F.Inc r.succ, ∃ m, SA ((π0 ^ m) (embA c)) := fun c ↦ by
-    have hex : ∃ m, F.level (((F.nextCross r.succ)⁻¹ ^ m) c).1 = r :=
+    have hex : ∃ m, F.level (((F.nextCross r.succ)⁻¹ ^ m) c).val = r :=
       let ⟨m, hm⟩ := ((F.hsame r.succ c (F.toHi r c₀)).inv).exists_nat_pow_eq
-      ⟨m, by rw [hm]; exact c₀.2⟩
+      ⟨m, by rw [hm]; exact c₀.property⟩
     let m := Nat.find hex
     have hstep := pow_apply_of_step π0 (F.nextCross r.succ)⁻¹ embA c m fun j hj ↦ by
       rw [hπ0_A _ (Nat.find_min hex hj), pow_succ', Perm.mul_apply]
-    exact ⟨m, ⟨(((F.nextCross r.succ)⁻¹ ^ m) c).1, Nat.find_spec hex⟩, by rw [hstep m le_rfl]⟩
+    exact ⟨m, ⟨(((F.nextCross r.succ)⁻¹ ^ m) c).val, Nat.find_spec hex⟩, by rw [hstep m le_rfl]⟩
   have hmeet_SA : ∀ x : Orb, ∃ m, SA ((π0 ^ m) x) := fun x ↦ by
-    cases ho : F.D.orientation x.1
+    cases ho : F.D.orientation x.val
     · obtain ⟨c, rfl⟩ := hB_surj x ho
       let m := Nat.find (hmlo c)
       have hstep := pow_apply_of_step π0 (F.nextCross r.castSucc) embB c m fun j hj ↦ by
         rw [hπ0_B _ (Nat.find_min (hmlo c) hj), pow_succ', Perm.mul_apply]
-      let c1 : F.Lvl r := ⟨((F.nextCross r.castSucc ^ m) c).1, Nat.find_spec (hmlo c)⟩
+      let c1 : F.Lvl r := ⟨((F.nextCross r.castSucc ^ m) c).val, Nat.find_spec (hmlo c)⟩
       obtain ⟨m₂, hm₂⟩ := hmeet_A ((F.nextCross r.succ)⁻¹ (F.toHi r c1))
       refine ⟨m₂ + 1 + m, ?_⟩
       rw [pow_add, Perm.mul_apply, hstep m le_rfl, pow_add, Perm.mul_apply, pow_one]
       exact (show π0 (embB ((F.nextCross r.castSucc ^ m) c)) =
         embA ((F.nextCross r.succ)⁻¹ (F.toHi r c1)) from hπ0_toB c1) ▸ hm₂
     · obtain ⟨c, rfl⟩ := hA_surj x ho; exact hmeet_A c
-  let eLo : F.Lvl r ≃ {z : F.Inc r.castSucc // F.level z.1 = r} :=
-    Equiv.ofBijective (fun c ↦ ⟨F.toLo r c, c.2⟩)
-      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun u ↦ u.1.1) h), fun ⟨⟨c, _⟩, hc⟩ ↦ ⟨⟨c, hc⟩, rfl⟩⟩
-  let eHi : F.Lvl r ≃ {z : F.Inc r.succ // F.level z.1 = r} :=
-    Equiv.ofBijective (fun c ↦ ⟨F.toHi r c, c.2⟩)
-      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun u ↦ u.1.1) h), fun ⟨⟨c, _⟩, hc⟩ ↦ ⟨⟨c, hc⟩, rfl⟩⟩
+  let eLo : F.Lvl r ≃ {z : F.Inc r.castSucc // F.level z.val = r} :=
+    Equiv.ofBijective (fun c ↦ ⟨F.toLo r c, c.property⟩)
+      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun u ↦ u.val.val) h), fun ⟨⟨c, _⟩, hc⟩ ↦ ⟨⟨c, hc⟩, rfl⟩⟩
+  let eHi : F.Lvl r ≃ {z : F.Inc r.succ // F.level z.val = r} :=
+    Equiv.ofBijective (fun c ↦ ⟨F.toHi r c, c.property⟩)
+      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun u ↦ u.val.val) h), fun ⟨⟨c, _⟩, hc⟩ ↦ ⟨⟨c, hc⟩, rfl⟩⟩
   let eA : F.Lvl r ≃ {x : Orb // SA x} :=
     Equiv.ofBijective (fun c ↦ ⟨toA c, ⟨c, rfl⟩⟩)
       ⟨fun _ _ h ↦ htoA_inj (congrArg Subtype.val h), fun ⟨_, c, hc⟩ ↦ ⟨c, Subtype.ext hc⟩⟩
   let τ_lo : Perm (F.Lvl r) :=
-    eLo.symm.permCongr (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.1 = r) hmlo)
+    eLo.symm.permCongr (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.val = r) hmlo)
   let τ_hi : Perm (F.Lvl r) :=
-    eHi.symm.permCongr (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.1 = r) hmhi)
+    eHi.symm.permCongr (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.val = r) hmhi)
   let ψ : Perm (F.Lvl r) := eA.symm.permCongr (firstReturn π0 SA hmeet_SA)
   have hψ_eq : ψ = τ_hi⁻¹ * τ_lo := by
     apply Equiv.ext; intro c
     let c' := τ_lo c; let c'' := τ_hi⁻¹ c'
-    let m₁ := firstReturnTime (F.nextCross r.castSucc) (fun z ↦ F.level z.1 = r) hmlo (eLo c)
-    let m₂ := firstReturnTime (F.nextCross r.succ) (fun z ↦ F.level z.1 = r) hmhi (eHi c'')
+    let m₁ := firstReturnTime (F.nextCross r.castSucc) (fun z ↦ F.level z.val = r) hmlo (eLo c)
+    let m₂ := firstReturnTime (F.nextCross r.succ) (fun z ↦ F.level z.val = r) hmhi (eHi c'')
     have hm₁_eq : (F.nextCross r.castSucc ^ m₁) (F.toLo r c) = F.toLo r c' :=
-      (congrArg (fun u : {z : F.Inc r.castSucc // F.level z.1 = r} ↦ u.1)
+      (congrArg (fun u : {z : F.Inc r.castSucc // F.level z.val = r} ↦ u.val)
         (eLo.apply_symm_apply
-          (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.1 = r) hmlo (eLo c)))).symm
+          (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.val = r) hmlo (eLo c)))).symm
     have hm₂_eq : (F.nextCross r.succ ^ m₂) (F.toHi r c'') = F.toHi r c' := by
-      have h2 := congrArg (fun u : {z : F.Inc r.succ // F.level z.1 = r} ↦ u.1)
+      have h2 := congrArg (fun u : {z : F.Inc r.succ // F.level z.val = r} ↦ u.val)
         (eHi.apply_symm_apply
-          (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.1 = r) hmhi (eHi c'')))
+          (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.val = r) hmhi (eHi c'')))
       change F.toHi r (τ_hi c'') = (F.nextCross r.succ ^ m₂) (F.toHi r c'') at h2
       rw [show τ_hi c'' = c' by simp [c'']] at h2; exact h2.symm
     have hinv_pow : ∀ j ≤ m₂, ((F.nextCross r.succ)⁻¹ ^ j) (F.toHi r c') =
@@ -925,7 +928,7 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
       obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hj1)
       have hst := pow_apply_of_step π0 (F.nextCross r.castSucc) embB
         (F.nextCross r.castSucc (F.toLo r c)) (m₁ - 1) fun t ht ↦ by
-          have hne : F.level ((F.nextCross r.castSucc ^ (t + 1)) (F.toLo r c)).1 ≠ r :=
+          have hne : F.level ((F.nextCross r.castSucc ^ (t + 1)) (F.toLo r c)).val ≠ r :=
             firstReturnTime_min _ _ hmlo (eLo c) (by omega) (show t + 1 < m₁ by omega)
           rw [← Perm.mul_apply, ← pow_succ, hπ0_B _ hne,
             ← Perm.mul_apply, ← pow_succ', pow_succ, Perm.mul_apply]
@@ -936,7 +939,7 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
         obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hj1)
         have hst := pow_apply_of_step π0 (F.nextCross r.succ)⁻¹ embA
           ((F.nextCross r.succ)⁻¹ (F.toHi r c')) (m₂ - 1) fun t ht ↦ by
-            have hne : F.level (((F.nextCross r.succ)⁻¹ ^ (t + 1)) (F.toHi r c')).1 ≠ r := by
+            have hne : F.level (((F.nextCross r.succ)⁻¹ ^ (t + 1)) (F.toHi r c')).val ≠ r := by
               rw [hinv_pow (t + 1) (by omega)]
               exact firstReturnTime_min _ _ hmhi (eHi c'') (by omega)
                 (show m₂ - (t + 1) < m₂ by omega)
@@ -958,11 +961,11 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
           congrArg Subtype.val hd, h2] at h1; cases h1
       · let j := t - m₁
         rw [show t = m₁ + j by omega, hpath2 j (by omega) (by omega)] at hd
-        have hlev : F.level (((F.nextCross r.succ)⁻¹ ^ j) (F.toHi r c')).1 = r := by
-          rw [← F.hout_inj r.succ (congrArg Subtype.val hd)]; exact d.2
+        have hlev : F.level (((F.nextCross r.succ)⁻¹ ^ j) (F.toHi r c')).val = r := by
+          rw [← F.hout_inj r.succ (congrArg Subtype.val hd)]; exact d.property
         rw [hinv_pow j (by omega)] at hlev
         exact firstReturnTime_min _ _ hmhi (eHi c'') (by omega) (show m₂ - j < m₂ by omega) hlev
-    have hfr : (firstReturn π0 SA hmeet_SA (eA c)).1 = toA c'' :=
+    have hfr : (firstReturn π0 SA hmeet_SA (eA c)).val = toA c'' :=
       (firstReturn_apply_eq_of_min (hmeet := hmeet_SA) (x := eA c) (m := m₁ + m₂)
         (Nat.add_pos_left (Nat.succ_pos _) _)
         (show SA ((π0 ^ (m₁ + m₂)) (toA c)) from hret_end.symm ▸ ⟨c'', rfl⟩) hret_min).trans
@@ -971,18 +974,18 @@ private theorem annular_sync {n k : ℕ} (F : PathFrame n k) (r : Fin k) :
   have hτ_eq : τ_lo = τ_hi := (inv_mul_eq_one.mp (hψ_eq.symm.trans (eq_one_of_orbitCount_eq_card
     (by dsimp only [ψ]; rw [orbitCount_permCongr, orbitCount_firstReturn, horb_π0])))).symm
   refine ⟨⟨c₀⟩, hmlo, hmhi, fun c ↦ ?_⟩
-  have hL := congrArg (fun u : {z : F.Inc r.castSucc // F.level z.1 = r} ↦ u.1.1)
+  have hL := congrArg (fun u : {z : F.Inc r.castSucc // F.level z.val = r} ↦ u.val.val)
     (eLo.apply_symm_apply
-      (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.1 = r) hmlo (eLo c)))
-  have hR := congrArg (fun u : {z : F.Inc r.succ // F.level z.1 = r} ↦ u.1.1)
+      (firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.val = r) hmlo (eLo c)))
+  have hR := congrArg (fun u : {z : F.Inc r.succ // F.level z.val = r} ↦ u.val.val)
     (eHi.apply_symm_apply
-      (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.1 = r) hmhi (eHi c)))
+      (firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.val = r) hmhi (eHi c)))
   exact hL.symm.trans ((congrArg Subtype.val (Equiv.congr_fun hτ_eq c)).trans hR)
 
 private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
     ∃ (start : ∀ p : Fin (k + 1), F.Inc p) (e : Fin n ≃ Fin n),
       ∀ (p : Fin (k + 1)) (x y : F.Inc p),
-        e.symm x.1 < e.symm y.1 ↔
+        e.symm x.val < e.symm y.val ↔
           cycleRank (F.nextCross p) (F.hsame p) (start p) x <
           cycleRank (F.nextCross p) (F.hsame p) (start p) y := by
   classical
@@ -994,7 +997,7 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
           cycleRank (F.nextCross r.castSucc) (F.hsame r.castSucc) (ih (by omega)) (F.toLo r c)
         F.toHi r (Classical.choose (Finset.exists_min_image Finset.univ f
           (Finset.univ_nonempty_iff.mpr (annular_sync F r).1)))) m
-  let start : ∀ p : Fin (k + 1), F.Inc p := fun p ↦ startAux p.1 p.2
+  let start : ∀ p : Fin (k + 1), F.Inc p := fun p ↦ startAux p.val p.isLt
   let rank : ∀ p : Fin (k + 1), F.Inc p → ℕ :=
     fun p c ↦ cycleRank (F.nextCross p) (F.hsame p) (start p) c
   have hrank_sync : ∀ (r : Fin k) (x y : F.Lvl r),
@@ -1005,23 +1008,25 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
       cycleRank (F.nextCross r.castSucc) (F.hsame r.castSucc) (start r.castSucc) (F.toLo r c)
     let hne := Finset.univ_nonempty_iff.mpr hXne
     let c_min : F.Lvl r := Classical.choose (Finset.exists_min_image Finset.univ f hne)
-    let τ_lo := firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.1 = r) hmlo
-    let τ_hi := firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.1 = r) hmhi
+    let τ_lo := firstReturn (F.nextCross r.castSucc) (fun z ↦ F.level z.val = r) hmlo
+    let τ_hi := firstReturn (F.nextCross r.succ) (fun z ↦ F.level z.val = r) hmhi
     have hcyc_lo : ∀ a b, τ_lo.SameCycle a b := fun a b ↦
-      (sameCycle_firstReturn_iff _ _ hmlo a b).mpr (F.hsame r.castSucc a.1 b.1)
+      (sameCycle_firstReturn_iff _ _ hmlo a b).mpr (F.hsame r.castSucc a.val b.val)
     have hcyc_hi : ∀ a b, τ_hi.SameCycle a b := fun a b ↦
-      (sameCycle_firstReturn_iff _ _ hmhi a b).mpr (F.hsame r.succ a.1 b.1)
+      (sameCycle_firstReturn_iff _ _ hmhi a b).mpr (F.hsame r.succ a.val b.val)
     have hlo_iff := cycleRank_lt_iff_of_firstReturn (F.hsame r.castSucc) (start r.castSucc)
-      (fun z ↦ F.level z.1 = r) hmlo ⟨F.toLo r c_min, c_min.2⟩ fun z ↦
-        (Classical.choose_spec (Finset.exists_min_image Finset.univ f hne)).2 ⟨z.1.1, z.2⟩
+      (fun z ↦ F.level z.val = r) hmlo ⟨F.toLo r c_min, c_min.property⟩ fun z ↦
+        (Classical.choose_spec (Finset.exists_min_image Finset.univ f hne)).2 ⟨z.val.val,
+          z.property⟩
           (Finset.mem_univ _)
     have hhi_iff := cycleRank_lt_iff_of_firstReturn (F.hsame r.succ) (start r.succ)
-      (fun z ↦ F.level z.1 = r) hmhi ⟨F.toHi r c_min, c_min.2⟩
+      (fun z ↦ F.level z.val = r) hmhi ⟨F.toHi r c_min, c_min.property⟩
       (fun _ ↦ by rw [show start r.succ =
         F.toHi r c_min from rfl, cycleRank_self]; exact Nat.zero_le _)
-    let eLH : {z : F.Inc r.castSucc // F.level z.1 = r} ≃ {z : F.Inc r.succ // F.level z.1 = r} :=
-      Equiv.ofBijective (fun z ↦ ⟨F.toHi r ⟨z.1.1, z.2⟩, z.2⟩)
-        ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun u ↦ u.1.1) h)),
+    let eLH : {z : F.Inc r.castSucc // F.level z.val = r} ≃ {z : F.Inc r.succ // F.level z.val =
+      r} :=
+      Equiv.ofBijective (fun z ↦ ⟨F.toHi r ⟨z.val.val, z.property⟩, z.property⟩)
+        ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun u ↦ u.val.val) h)),
           fun ⟨⟨c, _⟩, hc⟩ ↦ ⟨⟨F.toLo r ⟨c, hc⟩, hc⟩, rfl⟩⟩
     have hpow_conj : ∀ t z, eLH ((τ_lo ^ t) z) = (τ_hi ^ t) (eLH z) := fun t z ↦ by
       induction t with
@@ -1030,20 +1035,22 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
         rw [pow_succ', Perm.mul_apply,
           show ∀ u, eLH (τ_lo u) = τ_hi (eLH u) from fun ⟨⟨c, _⟩, hc⟩ ↦
             Subtype.ext (Subtype.ext (hsync ⟨c, hc⟩)), ih, pow_succ', Perm.mul_apply]
-    have hrank_eq : ∀ z, cycleRank τ_lo hcyc_lo ⟨F.toLo r c_min, c_min.2⟩ z =
-        cycleRank τ_hi hcyc_hi ⟨F.toHi r c_min, c_min.2⟩ (eLH z) := fun z ↦ by
+    have hrank_eq : ∀ z, cycleRank τ_lo hcyc_lo ⟨F.toLo r c_min, c_min.property⟩ z =
+        cycleRank τ_hi hcyc_hi ⟨F.toHi r c_min, c_min.property⟩ (eLH z) := fun z ↦ by
       dsimp only [cycleRank]; congr 1; funext t
       exact propext (by rw [← eLH.apply_eq_iff_eq, hpow_conj]; rfl)
     intro x y
-    rw [hlo_iff ⟨F.toLo r x, x.2⟩ ⟨F.toLo r y, y.2⟩, hhi_iff ⟨F.toHi r x, x.2⟩ ⟨F.toHi r y, y.2⟩,
-      hrank_eq ⟨F.toLo r x, x.2⟩, hrank_eq ⟨F.toLo r y, y.2⟩]; rfl
+    rw [hlo_iff ⟨F.toLo r x, x.property⟩ ⟨F.toLo r y, y.property⟩, hhi_iff ⟨F.toHi r x,
+      x.property⟩ ⟨F.toHi r y, y.property⟩,
+      hrank_eq ⟨F.toLo r x, x.property⟩, hrank_eq ⟨F.toLo r y, y.property⟩]; rfl
   let incSet (p : Fin (k + 1)) : Finset (Fin n) :=
     Finset.univ.filter fun c ↦ F.lo c = p ∨ F.hi c = p
-  let prefSet (m : ℕ) : Finset (Fin n) := Finset.univ.filter fun c ↦ (F.lo c).1 ≤ m
+  let prefSet (m : ℕ) : Finset (Fin n) := Finset.univ.filter fun c ↦ (F.lo c).val ≤ m
   let rankExt (p : Fin (k + 1)) (c : Fin n) : ℕ :=
     if hc : F.lo c = p ∨ F.hi c = p then rank p ⟨c, hc⟩ else 0
   have hglobal_ind : ∀ m ≤ k, ∃ g : Fin n → ℕ, Set.InjOn g (prefSet m) ∧
-      ∀ (p : Fin (k + 1)), p.1 ≤ m → ∀ (x y : F.Inc p), g x.1 < g y.1 ↔ rank p x < rank p y := by
+      ∀ (p : Fin (k + 1)), p.val ≤ m →
+        ∀ (x y : F.Inc p), g x.val < g y.val ↔ rank p x < rank p y := by
     intro m hm
     induction m with
     | zero =>
@@ -1052,7 +1059,8 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
         have hb' : F.lo b = 0 := Fin.ext (Nat.eq_zero_of_le_zero (Finset.mem_filter.mp hb).2)
         simp only [rankExt, Or.inl ha', Or.inl hb', ↓reduceDIte] at heq
         exact congrArg Subtype.val (cycleRank_injective _ _ _ heq)
-      · have hp0 : p = 0 := Fin.ext (Nat.eq_zero_of_le_zero hp); subst hp0; simp [rankExt, x.2, y.2]
+      · have hp0 : p = 0 :=
+        Fin.ext (Nat.eq_zero_of_le_zero hp); subst hp0; simp [rankExt, x.property, y.property]
     | succ m ih =>
       obtain ⟨g₁, hinj₁, hord₁⟩ := ih (by omega)
       let r : Fin k := ⟨m, by omega⟩
@@ -1061,7 +1069,7 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
           true_and]
         have hh := F.hhi_val c
         refine ⟨fun h ↦ ?_, fun h ↦ by
-          by_cases hle : (F.lo c).1 ≤ m
+          by_cases hle : (F.lo c).val ≤ m
           · exact Or.inl hle
           · exact Or.inr (Or.inl (Fin.ext (by simp [r]; omega)))⟩
         rcases h with h | h | h
@@ -1070,14 +1078,14 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
         · have := congrArg Fin.val h; simp [r] at this; omega
       have hinter : ∀ c, c ∈ prefSet m ∩ incSet r.succ ↔ F.level c = r := fun c ↦ by
         simp only [prefSet, incSet, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and]
-        have hh := F.hhi_val c; have hr : r.1 = m := rfl
+        have hh := F.hhi_val c; have hr : r.val = m := rfl
         refine ⟨fun ⟨hle, h⟩ ↦ ?_, fun h ↦ ?_⟩
         · rcases h with h | h
           · have h1 := congrArg Fin.val h; simp [r] at h1; omega
           · exact Fin.ext (by
               have h1 := congrArg Fin.val h; have h2 := congrArg Fin.val (F.hlo_eq c)
               simp only [Fin.val_succ, Fin.val_castSucc] at h1 h2; omega)
-        · have hval : (F.lo c).1 = m := by
+        · have hval : (F.lo c).val = m := by
             have h1 := congrArg Fin.val h; have h2 := congrArg Fin.val (F.hlo_eq c)
             simp only [Fin.val_castSucc] at h2; omega
           exact ⟨by omega, Or.inr (Fin.ext (by simp [r]; omega))⟩
@@ -1092,7 +1100,7 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
           fun u hu ↦ by
             dsimp only [rankExt]; split_ifs with h
             · rfl
-            · exact (h (F.toHi r ⟨u, hu⟩).2).elim
+            · exact (h (F.toHi r ⟨u, hu⟩).property).elim
         rw [hre a ha', hre b hb']
         exact (hord₁ r.castSucc (by simp [r]) (F.toLo r ⟨a, ha'⟩) (F.toLo r ⟨b, hb'⟩)).trans
           (hrank_sync r ⟨a, ha'⟩ ⟨b, hb'⟩)
@@ -1100,20 +1108,21 @@ private theorem exists_global_order_of_frame {n k : ℕ} (F : PathFrame n k) :
         amalgamate_ranks (prefSet m) (incSet r.succ) g₁ (rankExt r.succ) hinj₁ hinj₂ hagree
       rw [hunion] at hinj₂'
       refine ⟨g₂, hinj₂', fun p hp x y ↦ ?_⟩
-      by_cases hpm : p.1 ≤ m
-      · have hmem : ∀ z : F.Inc p, z.1 ∈ prefSet m := fun z ↦ Finset.mem_filter.mpr
+      by_cases hpm : p.val ≤ m
+      · have hmem : ∀ z : F.Inc p, z.val ∈ prefSet m := fun z ↦ Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, by
-            have hh := F.hhi_val z.1; rcases z.2 with h | h <;> (have := congrArg Fin.val h; omega)⟩
-        exact (hord_pref x.1 (hmem x) y.1 (hmem y)).trans (hord₁ p hpm x y)
+            have hh := F.hhi_val z.val
+            rcases z.property with h | h <;> (have := congrArg Fin.val h; omega)⟩
+        exact (hord_pref x.val (hmem x) y.val (hmem y)).trans (hord₁ p hpm x y)
       · have hpeq : p = r.succ := Fin.ext (by simp [r]; omega); subst hpeq
-        rw [hord_inc x.1 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
-          y.1 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩)]
-        simp [rankExt, x.2, y.2]
+        rw [hord_inc x.val (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
+          y.val (Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩)]
+        simp [rankExt, x.property, y.property]
   obtain ⟨g, hinj_pref, hord_all⟩ := hglobal_ind k le_rfl
   obtain ⟨e, he_ord⟩ := exists_equiv_of_injective_rank g fun a b hab ↦
     hinj_pref (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩)
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩) hab
-  exact ⟨start, e, fun p x y ↦ (he_ord x.1 y.1).trans (hord_all p (by omega) x y)⟩
+  exact ⟨start, e, fun p x y ↦ (he_ord x.val y.val).trans (hord_all p (by omega) x y)⟩
 
 /-- Every connected planar oriented PD-code with no crossing-free circle components whose Seifert
 region tree is a directed path is Reidemeister equivalent to the closure of a braid word. -/
@@ -1172,7 +1181,7 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
     rw [← CrossingCircle.mk_smoothingTurn (D'.crossing c 2), hsm_cross c 2,
       PDCode.slotSmoothing_true]
     congr 2
-  have hhi_val : ∀ c, (hi c).1 = (lo c).1 + 1 := fun c ↦ by
+  have hhi_val : ∀ c, (hi c).val = (lo c).val + 1 := fun c ↦ by
     have hreg : (seifertRegion D) (D'.crossing c 1) = (seifertRegion D) (D'.crossing c 3) := by
       have := (seifertRegion_seifertCornerSwap D) (D'.crossing c 1)
       rw [hsw_cross c 1] at this; simpa using this.symm
@@ -1183,16 +1192,17 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
       rw [← (seifertRightRegion_mk_of_false D) (D'.crossing c 3) (by rw [← hor, hstd c 3]; decide),
         ← eEquiv.apply_symm_apply ⟦D'.crossing c 3⟧, (hpath (lo c)).2]
     exact congrArg Fin.val (vEquiv.injective (h1.symm.trans (hreg.trans h3)))
-  let level : Fin n → Fin k := fun c ↦ ⟨(lo c).1, by have := (hi c).isLt; have := hhi_val c; omega⟩
+  let level : Fin n → Fin k := fun c ↦ ⟨(lo c).val, by
+    have := (hi c).isLt; have := hhi_val c; omega⟩
   have hlo_eq : ∀ c, lo c = (level c).castSucc := fun _ ↦ Fin.ext rfl
   have hhi_eq : ∀ c, hi c = (level c).succ := fun c ↦ Fin.ext (hhi_val c)
   have hlo_ne_hi : ∀ c, lo c ≠ hi c := fun c h ↦ by
     have := hhi_val c; have := congrArg Fin.val h; omega
   let Inc (p : Fin (k + 1)) := {c : Fin n // lo c = p ∨ hi c = p}
   let outHalf (p : Fin (k + 1)) (c : Inc p) : Fin (4 * n) :=
-    D'.crossing c.1 (if lo c.1 = p then 2 else 1)
+    D'.crossing c.val (if lo c.val = p then 2 else 1)
   let inHalf (p : Fin (k + 1)) (c : Inc p) : Fin (4 * n) :=
-    D'.crossing c.1 (if lo c.1 = p then 3 else 0)
+    D'.crossing c.val (if lo c.val = p then 3 else 0)
   have hout_or : ∀ p c, D.orientation (outHalf p c) = true := fun p c ↦ by
     dsimp only [outHalf]; rw [← hor, hstd]; split_ifs <;> decide
   have hin_or : ∀ p c, D.orientation (inHalf p c) = false := fun p c ↦ by
@@ -1200,11 +1210,11 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
   have hout_ci : ∀ p c, eEquiv.symm ⟦outHalf p c⟧ = p := fun p c ↦ by
     dsimp only [outHalf]; split_ifs with h
     · rw [hci_2, h]
-    · exact c.2.resolve_left h
+    · exact c.property.resolve_left h
   have hin_ci : ∀ p c, eEquiv.symm ⟦inHalf p c⟧ = p := fun p c ↦ by
     dsimp only [inHalf]; split_ifs with h
     · exact h
-    · rw [hci_0]; exact c.2.resolve_left h
+    · rw [hci_0]; exact c.property.resolve_left h
   have hsm_out : ∀ p c,
       D.smoothingTurn (D.smoothingChoice D.seifertState) (outHalf p c) = inHalf p c := fun p c ↦ by
     dsimp only [outHalf, inHalf]
@@ -1265,27 +1275,27 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
       nextCross, hout_next, hin_next, hsame,
       hsw_outA := fun r c ↦ by
         split_ifs with hlr
-        · have hlo_c : lo c.1 = r.castSucc := by rw [hlo_eq, hlr]
-          have hne : lo c.1 ≠ r.succ := by
+        · have hlo_c : lo c.val = r.castSucc := by rw [hlo_eq, hlr]
+          have hne : lo c.val ≠ r.succ := by
             rw [hlo_c]; intro h; have := congrArg Fin.val h; simp at this
           dsimp only [outHalf, inHalf]
           rw [ite_eq_right_iff.mpr fun h ↦ (hne h).elim]; simp only [hlo_c, ↓reduceIte, hsw_cross]
           congr 1
-        · have hlo_c : lo c.1 = r.succ := c.2.resolve_right fun h ↦ hlr (Fin.ext (by
-            have h1 := hhi_val c.1; have h2 := congrArg Fin.val h
-            have h3 := congrArg Fin.val (hlo_eq c.1)
+        · have hlo_c : lo c.val = r.succ := c.property.resolve_right fun h ↦ hlr (Fin.ext (by
+            have h1 := hhi_val c.val; have h2 := congrArg Fin.val h
+            have h3 := congrArg Fin.val (hlo_eq c.val)
             simp only [Fin.val_succ, Fin.val_castSucc] at h2 h3; omega))
           dsimp only [outHalf]; simp only [hlo_c, ↓reduceIte, hsw_cross]; congr 1
       hsw_inB := fun r c ↦ by
         split_ifs with hlr
-        · have hlo_c : lo c.1 = r.castSucc := by rw [hlo_eq, hlr]
-          have hne : lo c.1 ≠ r.succ := by
+        · have hlo_c : lo c.val = r.castSucc := by rw [hlo_eq, hlr]
+          have hne : lo c.val ≠ r.succ := by
             rw [hlo_c]; intro h; have := congrArg Fin.val h; simp at this
           dsimp only [outHalf, inHalf]
           rw [ite_eq_right_iff.mpr fun h ↦ (hne h).elim]; simp only [hlo_c, ↓reduceIte, hsw_cross]
           congr 1
-        · have hne : lo c.1 ≠ r.castSucc := fun h ↦ hlr (Fin.ext (by
-            have h1 := congrArg Fin.val h; have h2 := congrArg Fin.val (hlo_eq c.1)
+        · have hne : lo c.val ≠ r.castSucc := fun h ↦ hlr (Fin.ext (by
+            have h1 := congrArg Fin.val h; have h2 := congrArg Fin.val (hlo_eq c.val)
             simp only [Fin.val_castSucc] at h1 h2; omega))
           dsimp only [inHalf]; simp only [hne, ↓reduceIte, hsw_cross]; congr 1 }
   obtain ⟨start, e, he_ord⟩ := exists_global_order_of_frame F
@@ -1296,28 +1306,28 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
   let cross : Fin n ≃ Fin w.length := e.symm.trans (finCongr hwlen.symm)
   let half : Fin (4 * n) ≃ Fin (4 * w.length) := D'.halfEdge.symm.trans (crossingBlockEquiv cross)
   have hw_get : ∀ j : Fin w.length,
-      w[j.1] = (level (cross.symm j), if D'.overPair (cross.symm j) then (1 : ℤˣ) else -1) :=
+      w[j.val] = (level (cross.symm j), if D'.overPair (cross.symm j) then (1 : ℤˣ) else -1) :=
     fun j ↦ by simp only [w, List.getElem_ofFn]; rfl
-  have hstrand_get : ∀ j : Fin w.length, strand w[j.1].1 = lo (cross.symm j) := fun j ↦ by
+  have hstrand_get : ∀ j : Fin w.length, strand w[j.val].1 = lo (cross.symm j) := fun j ↦ by
     rw [hw_get]; exact Fin.ext (by rw [val_strand, hlo_eq, Fin.val_castSucc])
-  have hstrandSucc_get : ∀ j : Fin w.length, strandSucc w[j.1].1 = hi (cross.symm j) := fun j ↦ by
+  have hstrandSucc_get : ∀ j : Fin w.length, strandSucc w[j.val].1 = hi (cross.symm j) := fun j ↦ by
     rw [hw_get]; exact Fin.ext (by rw [val_strandSucc, hhi_eq, Fin.val_succ])
   have hmem_at : ∀ (p : Fin (k + 1)) (j : Fin w.length),
       j ∈ w.crossingsAt p ↔ lo (cross.symm j) = p ∨ hi (cross.symm j) = p := fun p j ↦ by
     rw [BraidWord.mem_crossingsAt, hstrand_get, hstrandSucc_get, eq_comm (a := p), eq_comm (a := p)]
   have hnext_eq : ∀ (p : Fin (k + 1)) (j : Fin w.length) (hj : j ∈ w.crossingsAt p),
-      cross.symm (w.nextCrossing p j) = (nextCross p ⟨cross.symm j, (hmem_at p j).mp hj⟩).1 := by
+      cross.symm (w.nextCrossing p j) = (nextCross p ⟨cross.symm j, (hmem_at p j).mp hj⟩).val := by
     intro p j hj; let M := Fintype.card (Inc p)
     obtain ⟨hpowM, hrank_pow, hrank_lt⟩ :=
       pow_card_eq_self_of_singleCycle (nextCross p) (hsame p) (start p)
     change (nextCross p ^ M) (start p) = start p at hpowM
     let L : List (Fin w.length) :=
-      List.ofFn fun t : Fin M ↦ cross ((nextCross p ^ t.1) (start p)).1
+      List.ofFn fun t : Fin M ↦ cross ((nextCross p ^ t.val) (start p)).val
     have hL_sorted : L.SortedLT := by
       rw [List.sortedLT_iff_pairwise, List.pairwise_iff_getElem]
       intro a b ha hb hab
       simp only [L, List.length_ofFn] at ha hb; simp only [L, List.getElem_ofFn]
-      change e.symm ((nextCross p ^ a) (start p)).1 < e.symm ((nextCross p ^ b) (start p)).1
+      change e.symm ((nextCross p ^ a) (start p)).val < e.symm ((nextCross p ^ b) (start p)).val
       rw [he_ord p, hrank_pow a ha, hrank_pow b hb]; exact hab
     have hL_eq : w.crossingsAt p = L := by
       refine List.SortedLT.eq_of_mem_iff (w.sortedLT_crossingsAt p) hL_sorted fun i ↦ ?_
@@ -1326,7 +1336,7 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
           ⟨cross.symm i, hi⟩, hrank_lt _⟩, by rw [pow_cycleRank]; exact cross.apply_symm_apply i⟩,
         fun hi ↦ by
           obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hi
-          simpa using ((nextCross p ^ t.1) (start p)).2⟩
+          simpa using ((nextCross p ^ t.val) (start p)).property⟩
     let c : Inc p := ⟨cross.symm j, (hmem_at p j).mp hj⟩
     let t := cycleRank (nextCross p) (hsame p) (start p) c
     have hlen : (w.crossingsAt p).length = M := by rw [hL_eq]; simp [L]
@@ -1338,7 +1348,7 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
     have hmod_lt : (t + 1) % (w.crossingsAt p).length < (w.crossingsAt p).length :=
       Nat.mod_lt _ (by rw [hlen]; exact Nat.zero_lt_of_lt (hrank_lt c))
     have hget_next : (w.crossingsAt p)[(t + 1) % (w.crossingsAt p).length]'hmod_lt =
-        cross ((nextCross p ^ ((t + 1) % M)) (start p)).1 := by
+        cross ((nextCross p ^ ((t + 1) % M)) (start p)).val := by
       simp only [hL_eq, L, List.getElem_ofFn, List.length_ofFn]
     rw [hget_next, cross.symm_apply_apply]; congr 1
     by_cases hlt : t + 1 < M
@@ -1349,7 +1359,7 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
   have hfilter_empty : (Finset.univ.filter fun p : Fin (k + 1) ↦ w.crossingsAt p = []) = ∅ :=
     Finset.filter_eq_empty_iff.mpr fun p _ hnil ↦ by
       obtain ⟨c⟩ := hinc_ne p
-      have hmem : cross c.1 ∈ w.crossingsAt p := by rw [hmem_at]; simpa using c.2
+      have hmem : cross c.val ∈ w.crossingsAt p := by rw [hmem_at]; simpa using c.property
       rw [hnil] at hmem; cases hmem
   have hhalf_cross : ∀ (j : Fin w.length) (slot : Fin 4),
       half (D'.crossing (cross.symm j) slot) = crossingSlotEquiv w.length (j, slot) :=
@@ -1374,11 +1384,11 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
         have hout_eq : D'.crossing (cross.symm j) (w.outgoingSlot j p) = outHalf p c := by
           dsimp only [outHalf, c]; congr 1
           rcases (hmem_at p j).mp hj with hlo | hhi
-          · have hp : p = strand w[j.1].1 := hlo.symm.trans (hstrand_get j).symm
+          · have hp : p = strand w[j.val].1 := hlo.symm.trans (hstrand_get j).symm
             conv_lhs => rw [hp, BraidWord.outgoingSlot_strand]
             exact (ite_eq_left_iff.mpr fun h ↦ (h hlo).elim).symm
           · have hne : lo (cross.symm j) ≠ p := fun h ↦ hlo_ne_hi _ (h.trans hhi.symm)
-            have hp : p = strandSucc w[j.1].1 := hhi.symm.trans (hstrandSucc_get j).symm
+            have hp : p = strandSucc w[j.val].1 := hhi.symm.trans (hstrandSucc_get j).symm
             conv_lhs => rw [hp, BraidWord.outgoingSlot_strandSucc]
             exact (ite_eq_right_iff.mpr fun h ↦ (hne h).elim).symm
         rw [hout_eq, hep, hedge_outHalf p c]
@@ -1388,11 +1398,11 @@ theorem exists_braidWord_reidemeisterEquiv_closure_of_directedPath
             D'.crossing (cross.symm j') (w.incomingSlot j' p) := by
           dsimp only [inHalf]; rw [← hnc]; congr 1
           rcases (hmem_at p j').mp hmem_next with hlo | hhi
-          · have hp : p = strand w[j'.1].1 := hlo.symm.trans (hstrand_get j').symm
+          · have hp : p = strand w[j'.val].1 := hlo.symm.trans (hstrand_get j').symm
             conv_rhs => rw [hp, BraidWord.incomingSlot_strand]
             exact ite_eq_left_iff.mpr fun h ↦ (h hlo).elim
           · have hne : lo (cross.symm j') ≠ p := fun h ↦ hlo_ne_hi _ (h.trans hhi.symm)
-            have hp : p = strandSucc w[j'.1].1 := hhi.symm.trans (hstrandSucc_get j').symm
+            have hp : p = strandSucc w[j'.val].1 := hhi.symm.trans (hstrandSucc_get j').symm
             conv_rhs => rw [hp, BraidWord.incomingSlot_strandSucc]
             exact ite_eq_right_iff.mpr fun h ↦ (hne h).elim
         rw [hin_eq, hhalf_cross]

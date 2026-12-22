@@ -395,7 +395,7 @@ private lemma openSimplexFace_mem_interior_preimage [NeZero d] (T : MeshSimplex[
   have hymap : facetHyperplaneMap T i y = x := by simp [facetHyperplaneMap, y]
   let U : Set (ℝ ∙ simplexOutwardNormal T i)ᗮ :=
     ⋂ j : {j : Fin (d + 1) // j ≠ i},
-      {z | ⟪facetHyperplaneMap T i z, simplexOutwardNormal T j.1⟫ < simplexFacetThreshold T j.1}
+      {z | ⟪facetHyperplaneMap T i z, simplexOutwardNormal T j.val⟫ < simplexFacetThreshold T j.val}
   have hU_open : IsOpen U := isOpen_iInter_of_finite fun j ↦ isOpen_lt
     (continuous_inner.comp ((facetHyperplaneMap_isometry T i).continuous.prodMk continuous_const))
     continuous_const
@@ -408,7 +408,7 @@ private lemma openSimplexFace_mem_interior_preimage [NeZero d] (T : MeshSimplex[
   have hU_sub : U ⊆ (facetHyperplaneMap T i) ⁻¹' simplexFace T i := fun z hz ↦ by
     rw [mem_preimage, simplexFace_eq_polyhedronFacet]
     have hz_orth : ⟪(z : Euc[d]), simplexOutwardNormal T i⟫ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
     have hzeq : ⟪facetHyperplaneMap T i z, simplexOutwardNormal T i⟫ =
         simplexFacetThreshold T i := by
       change ⟪simplexFacetThreshold T i • simplexOutwardNormal T i + (z : Euc[d]),
@@ -614,45 +614,48 @@ theorem setIntegral_simplexFace_simplexChart [NeZero d] (T : MeshSimplex[d]) (i 
       real_inner_self_eq_norm_sq, norm_simplexOutwardNormal T i, (hhyp u).mpr hu]; ring
   let v₀ : H2 := ⟨simplexChart T (cHat • νHat) - c • ν, hmem_hyp (cHat • νHat)
     (by rw [real_inner_smul_left, real_inner_self_eq_norm_sq, norm_simplexOutwardNormal]; ring)⟩
-  have hlin_mem : ∀ y : H1, (simplexChart T).linear y.1 ∈ H2 := fun y ↦ by
-    have hy_o : ⟪(y : Euc[d]), νHat⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
-    have h1 := hmem_hyp (cHat • νHat + y.1) (by
+  have hlin_mem : ∀ y : H1, (simplexChart T).linear y.val ∈ H2 := fun y ↦ by
+    have hy_o : ⟪(y : Euc[d]), νHat⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
+    have h1 := hmem_hyp (cHat • νHat + y.val) (by
       rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
         show ‖νHat‖ = 1 from norm_simplexOutwardNormal _ _, hy_o]; ring)
-    have hdiff := (simplexChart T).map_vadd (cHat • νHat) y.1
+    have hdiff := (simplexChart T).map_vadd (cHat • νHat) y.val
     simp only [vadd_eq_add, add_comm] at hdiff
-    have h2 : simplexChart T (cHat • νHat + y.1) - c • ν = v₀.1 + (simplexChart T).linear y.1 := by
-      have : simplexChart T (cHat • νHat + y.1) =
-          (simplexChart T).linear y.1 + simplexChart T (cHat • νHat) := by
+    have h2 : simplexChart T (cHat • νHat + y.val) - c • ν =
+        v₀.val + (simplexChart T).linear y.val := by
+      have : simplexChart T (cHat • νHat + y.val) =
+          (simplexChart T).linear y.val + simplexChart T (cHat • νHat) := by
         simpa [add_comm] using hdiff
       rw [this]; dsimp only [v₀]; abel
-    rw [h2] at h1; exact (Submodule.add_mem_iff_right H2 v₀.2).mp h1
-  have hlin_inv_mem : ∀ z : H2, (simplexChart T).linear.symm z.1 ∈ H1 := fun z ↦ by
-    have hz_o : ⟪(z : Euc[d]), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2
+    rw [h2] at h1; exact (Submodule.add_mem_iff_right H2 v₀.property).mp h1
+  have hlin_inv_mem : ∀ z : H2, (simplexChart T).linear.symm z.val ∈ H1 := fun z ↦ by
+    have hz_o : ⟪(z : Euc[d]), ν⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
     let u₀ := (simplexChart T).symm (c • ν)
     have hu₀ : ⟪u₀, νHat⟫ = cHat := (hhyp u₀).mp (by
       change ⟪simplexChart T ((simplexChart T).symm (c • ν)), ν⟫ = c
       rw [AffineEquiv.apply_symm_apply, real_inner_smul_left, real_inner_self_eq_norm_sq,
         norm_simplexOutwardNormal]; ring)
-    have hdiff := (simplexChart T).symm.map_vadd (c • ν) z.1
+    have hdiff := (simplexChart T).symm.map_vadd (c • ν) z.val
     simp only [vadd_eq_add, add_comm] at hdiff
-    have hu : ⟪(simplexChart T).symm (c • ν + z.1), νHat⟫ = cHat := (hhyp _).mp (by
+    have hu : ⟪(simplexChart T).symm (c • ν + z.val), νHat⟫ = cHat := (hhyp _).mp (by
       rw [AffineEquiv.apply_symm_apply, inner_add_left, real_inner_smul_left,
         real_inner_self_eq_norm_sq, norm_simplexOutwardNormal, hz_o]; ring)
-    have heq : (simplexChart T).symm (c • ν + z.1) = u₀ + (simplexChart T).linear.symm z.1 := by
-      have : (simplexChart T).symm (c • ν + z.1) =
-          (simplexChart T).linear.symm z.1 + (simplexChart T).symm (c • ν) := by
+    have heq : (simplexChart T).symm (c • ν + z.val) = u₀ + (simplexChart T).linear.symm z.val := by
+      have : (simplexChart T).symm (c • ν + z.val) =
+          (simplexChart T).linear.symm z.val + (simplexChart T).symm (c • ν) := by
         simpa [add_comm] using hdiff
       rw [this]; dsimp only [u₀]; abel
     rw [heq, inner_add_left, hu₀] at hu
     exact Submodule.mem_orthogonal_singleton_iff_inner_left.mpr (by linarith)
   let Lface : H1 ≃ₗ[ℝ] H2 :=
-    { toFun := fun y ↦ ⟨(simplexChart T).linear y.1, hlin_mem y⟩
-      invFun := fun z ↦ ⟨(simplexChart T).linear.symm z.1, hlin_inv_mem z⟩
+    { toFun := fun y ↦ ⟨(simplexChart T).linear y.val, hlin_mem y⟩
+      invFun := fun z ↦ ⟨(simplexChart T).linear.symm z.val, hlin_inv_mem z⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _)
-      left_inv := fun y ↦ Subtype.ext ((simplexChart T).linear.symm_apply_apply y.1)
-      right_inv := fun z ↦ Subtype.ext ((simplexChart T).linear.apply_symm_apply z.1) }
+      left_inv := fun y ↦ Subtype.ext ((simplexChart T).linear.symm_apply_apply y.val)
+      right_inv := fun z ↦ Subtype.ext ((simplexChart T).linear.apply_symm_apply z.val) }
   let Aface : H1 ≃ᵃ[ℝ] H2 :=
     { toFun := fun y ↦ v₀ + Lface y, invFun := fun z ↦ Lface.symm (z - v₀),
       left_inv := fun y ↦ by simp, right_inv := fun z ↦ by simp, linear := Lface,
@@ -661,14 +664,14 @@ theorem setIntegral_simplexFace_simplexChart [NeZero d] (T : MeshSimplex[d]) (i 
         rw [map_add]; abel }
   have hcomp_face : ∀ y : H1, facetHyperplaneMap T i (Aface y) =
       simplexChart T (facetHyperplaneMap (refSimplex d) i y) := fun y ↦ by
-    have hdiff := (simplexChart T).map_vadd (cHat • νHat) y.1
+    have hdiff := (simplexChart T).map_vadd (cHat • νHat) y.val
     simp only [vadd_eq_add, add_comm] at hdiff
-    have hL : (Lface y : Euc[d]) = (simplexChart T).linear y.1 := rfl
-    have hA : (Aface y : Euc[d]) = v₀.1 + (Lface y : Euc[d]) := rfl
-    change c • ν + (Aface y : Euc[d]) = simplexChart T (cHat • νHat + y.1)
-    rw [hA, hL, show v₀.1 = simplexChart T (cHat • νHat) - c • ν from rfl,
-      show simplexChart T (cHat • νHat + y.1) =
-        (simplexChart T).linear y.1 + simplexChart T (cHat • νHat) by
+    have hL : (Lface y : Euc[d]) = (simplexChart T).linear y.val := rfl
+    have hA : (Aface y : Euc[d]) = v₀.val + (Lface y : Euc[d]) := rfl
+    change c • ν + (Aface y : Euc[d]) = simplexChart T (cHat • νHat + y.val)
+    rw [hA, hL, show v₀.val = simplexChart T (cHat • νHat) - c • ν from rfl,
+      show simplexChart T (cHat • νHat + y.val) =
+        (simplexChart T).linear y.val + simplexChart T (cHat • νHat) by
         simpa [add_comm] using hdiff]
     abel
   have hpre_eq : (facetHyperplaneMap (refSimplex d) i) ⁻¹' simplexFace (refSimplex d) i =
@@ -802,7 +805,7 @@ theorem exists_faceBubble_l2_coercive (d k : ℕ) [NeZero d] :
           (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule hp).1.continuous.comp
             (H.orthogonalProjectionOnto.continuous.comp (continuous_id.sub continuous_const))
         have hr_ext_map : ∀ y : H, r_ext (facetHyperplaneMap (refSimplex d) i y) = p y := fun y ↦ by
-          change p (H.orthogonalProjectionOnto ((cHat • νHat + y.1) - cHat • νHat)) = p y
+          change p (H.orthogonalProjectionOnto ((cHat • νHat + y.val) - cHat • νHat)) = p y
           rw [add_sub_cancel_left, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
         have hpos_face : 0 < ∫ u in FHat, simplexFaceBubble (refSimplex d) i u * (r_ext u) ^ 2
             ∂μHE[d - 1] := by
@@ -952,7 +955,8 @@ theorem exists_face_eval_sq_le_l2_ref (d k : ℕ) [NeZero d] (σ : ℝ) :
     have _ : CompactSpace F_pre := isCompact_iff_compactSpace.mp hF_comp
     have _ : CompactSpace Kbig := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 _)
     have hιF_inj : Function.Injective ιF := fun v₁ v₂ hv ↦ e.injective <| Subtype.ext <|
-      sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero hF_int (e v₁ - e v₂).2 fun y hy ↦
+      sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero hF_int (e v₁ -
+          e v₂).property fun y hy ↦
         sub_eq_zero.mpr (DFunLike.congr_fun hv ⟨y, hy⟩)
     obtain ⟨c_anti, _, hc_anti⟩ := ιF.exists_antilipschitzWith (LinearMap.ker_eq_bot.mpr hιF_inj)
     obtain ⟨M_big, hMbig_pos, hMbig⟩ := ιBig.toContinuousLinearMap.bound
@@ -1035,7 +1039,7 @@ theorem exists_face_eval_sq_le_l2_ref (d k : ℕ) [NeZero d] (σ : ℝ) :
     have hgH : gH ∈ P_H :=
       comp_affineMap_mem_polyFunSubmodule (facetHyperplaneMap (refSimplex d) i) hg
     let v := e.symm ⟨gH, hgH⟩
-    have hev : (e v).1 = gH := congrArg Subtype.val (e.apply_symm_apply ⟨gH, hgH⟩)
+    have hev : (e v).val = gH := congrArg Subtype.val (e.apply_symm_apply ⟨gH, hgH⟩)
     have hval_big : |g uHat| ≤ M_big * ‖v‖ :=
       (by simp [ιBig, hev, gH, hyHat_map, Real.norm_eq_abs] :
         |g uHat| = ‖ιBig v ⟨yHat, hyHat_mem⟩‖) ▸

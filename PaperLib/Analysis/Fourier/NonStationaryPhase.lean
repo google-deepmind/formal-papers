@@ -73,6 +73,11 @@ and maximal functions:
 * `Fourier.exists_sobolev_halfLine_witness`, `Fourier.exists_cotlarStein_orthogonal_witness`,
   `Fourier.exists_nonStationaryPhase_linear_witness`, `Fourier.exists_stationaryPhase_no_decay`:
   nontrivial positive witnesses and stationary-phase non-decay sharpness witness.
+
+## References
+
+* Hyunwoo Jeon, Joonil Kim, *Restricted weak type endpoint estimate for the spherical maximal
+  operators on the Heisenberg group*, arXiv:2502.20932 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

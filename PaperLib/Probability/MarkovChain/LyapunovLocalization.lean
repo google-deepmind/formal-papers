@@ -64,6 +64,12 @@ strongly adapted processes:
   `ProbabilityTheory.measure_pos_of_integral_eq_zero_of_sq_pos`,
   `ProbabilityTheory.exists_lampertiStep_anticoncentration`.
 * `ProbabilityTheory.exists_lyapunov_recurrent_and_transient_process`.
+
+## References
+
+* Kyriakos Lotidis, Panayotis Mertikopoulos, Nicholas Bambos, Jose Blanchet, *Robust equilibria
+  in continuous games: From strategic to dynamic robustness*, arXiv:2512.08138 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

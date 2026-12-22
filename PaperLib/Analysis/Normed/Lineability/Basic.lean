@@ -267,7 +267,7 @@ private theorem exists_submodule_ge_rank_eq (W : Submodule 𝕜 V) {β : Cardina
   let U' : Submodule 𝕜 V := (Submodule.span 𝕜 (b '' s)).map U.subtype
   have hU'le : U' ≤ U := by
     rintro _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hU'rank : Module.rank 𝕜 U' = γ := by
     have hinj : Function.Injective (U.subtype : U → V) := Subtype.val_injective
     have hdom_range :
@@ -279,9 +279,9 @@ private theorem exists_submodule_ge_rank_eq (W : Submodule 𝕜 V) {β : Cardina
       exact (LinearEquiv.ofInjective (U.subtype.domRestrict (Submodule.span 𝕜 (b '' s)))
         (fun x y h ↦ Subtype.ext (hinj h))).rank_eq.symm
     rw [hmap]
-    have hli : LinearIndependent 𝕜 (fun x : s ↦ b x.1) :=
+    have hli : LinearIndependent 𝕜 (fun x : s ↦ b x.val) :=
       b.linearIndependent.comp (Subtype.val : s → _) Subtype.val_injective
-    have hrange : _root_.Set.range (fun x : s ↦ b x.1) = b '' s := by
+    have hrange : _root_.Set.range (fun x : s ↦ b x.val) = b '' s := by
       ext x
       simp
     rw [← hrange, rank_span hli, Cardinal.mk_range_eq _ hli.injective, hs]
@@ -545,8 +545,8 @@ theorem le_or_le_of_subset_union {R M : Type*} [Ring R] [AddCommGroup M] [Module
   by_contra hnot
   push Not at hnot
   rcases hnot with ⟨h1, h2⟩
-  rcases IsConcreteLE.not_le_iff_exists.mp h1 with ⟨x, hxW, hx1⟩
-  rcases IsConcreteLE.not_le_iff_exists.mp h2 with ⟨y, hyW, hy2⟩
+  rcases not_le_iff_exists_mem_notMem.mp h1 with ⟨x, hxW, hx1⟩
+  rcases not_le_iff_exists_mem_notMem.mp h2 with ⟨y, hyW, hy2⟩
   have hx2 : x ∈ U₂ := (h hxW).resolve_left hx1
   have hy1 : y ∈ U₁ := (h hyW).resolve_right hy2
   rcases h (W.add_mem hxW hyW) with hxy1 | hxy2
@@ -647,7 +647,7 @@ theorem exists_fin_restrict {𝕜 ι : Type*} [DivisionRing 𝕜] [Finite ι]
     intro n m hnm c hc
     rw [LinearMap.mem_ker] at hc ⊢
     ext j
-    have hj := congrFun hc ⟨j.1, lt_of_lt_of_le j.2 hnm⟩
+    have hj := congrFun hc ⟨j.val, lt_of_lt_of_le j.isLt hnm⟩
     simpa [φ] using hj
   have hdesc : ∀ d : ℕ, ∀ n : ℕ, Module.finrank 𝕜 (K n) = d → ∃ n₀ : ℕ, K n₀ = ⊥ := by
     intro d

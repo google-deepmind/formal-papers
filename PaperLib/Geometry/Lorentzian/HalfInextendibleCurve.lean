@@ -36,6 +36,11 @@ Lean axioms.
 * `Manifold.not_mapsTo_isCompact_of_isFutureInextendibleLipCausalFrom`,
   `Manifold.not_mapsTo_isCompact_of_isPastInextendibleLipCausalFrom`: impossibility of compact
   imprisonment under any time function.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,11 +188,12 @@ theorem IsTimeFunction.strictMonoOn_of_isFutureInextendibleLipCausalFrom {τ_or 
     (hγ.isLipFutureCausalCurveOn hs₁ hlt) (left_mem_Icc.mpr hlt.le) (right_mem_Icc.mpr hlt.le) hlt
 
 /-- Time-orientation reversal identifies past-inextendible locally Lipschitz causal curves with
-future-inextendible locally Lipschitz causal curves for `reverseTimeOrientation τ_or`. -/
+future-inextendible locally Lipschitz causal curves for `Lorentzian.reverseTimeOrientation τ_or`.
+-/
 theorem isPastInextendibleLipCausalFrom_iff_reverseTimeOrientation (τ_or : TimeOrientation g)
     (q : X) (η : ℝ → X) :
     IsPastInextendibleLipCausalFrom τ_or q η ↔
-      IsFutureInextendibleLipCausalFrom (reverseTimeOrientation τ_or) q η := by
+      IsFutureInextendibleLipCausalFrom (Lorentzian.reverseTimeOrientation τ_or) q η := by
   simp only [isPastInextendibleLipCausalFrom_iff, isFutureInextendibleLipCausalFrom_iff,
     isLipPastCausalCurveOn_iff_reverseTimeOrientation]
 
@@ -303,7 +309,7 @@ private theorem aestronglyMeasurable_norm_curveVelocity_Icc [I.Boundaryless]
     (fun t₀ ht₀ ↦ Icc a b ∩ Metric.ball t₀ (r t₀ ht₀))
     (fun t₀ ht₀ ↦ inter_mem_nhdsWithin _ (Metric.ball_mem_nhds t₀ (hr t₀ ht₀)))
   rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
-  have hcov : Ioo a b = ⋃ p : F, Ioo a b ∩ Metric.ball p.1.1 (r p.1.1 p.1.2) := by
+  have hcov : Ioo a b = ⋃ p : F, Ioo a b ∩ Metric.ball p.val.val (r p.val.val p.val.property) := by
     ext t; exact ⟨fun ht ↦ let ⟨p, hpF, htp⟩ := mem_iUnion₂.mp (hF (Ioo_subset_Icc_self ht))
       mem_iUnion.mpr ⟨⟨p, hpF⟩, ht, htp.2⟩, fun ht ↦ (mem_iUnion.mp ht).choose_spec.1⟩
   rw [hcov, aestronglyMeasurable_iUnion_iff]
@@ -681,7 +687,8 @@ theorem exists_unitSpeed_reparam_isPastInextendibleLipCausalFrom [T2Space X]
         1 ≤ ‖curveVelocity I (WithMetric.toWithMetric g_R ∘ β) t‖) ∧
       (∀ s ≥ 0, ∃ t ≥ 0, β t = η s) ∧ (∀ t ≥ 0, ∃ s ≥ 0, η s = β t) := by
   obtain ⟨β, hβ, hlip, hspeed, himg1, himg2⟩ :=
-    exists_unitSpeed_reparam_isFutureInextendibleLipCausalFrom (reverseTimeOrientation τ_or)
+    exists_unitSpeed_reparam_isFutureInextendibleLipCausalFrom
+      (Lorentzian.reverseTimeOrientation τ_or)
       g_R hcomp ((isPastInextendibleLipCausalFrom_iff_reverseTimeOrientation τ_or q η).mp hη)
   exact ⟨β, (isPastInextendibleLipCausalFrom_iff_reverseTimeOrientation τ_or q β).mpr hβ,
     hlip, hspeed, himg1, himg2⟩

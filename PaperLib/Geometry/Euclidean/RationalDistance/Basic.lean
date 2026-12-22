@@ -57,6 +57,8 @@ hyperbola loci, and the Anning--Erdős theorem under standard Lean axioms.
   DOI `10.1007/978-0-387-26677-0`.
 * J. Matoušek, *Lectures on Discrete Geometry*, Springer, 2002,
   DOI `10.1007/978-1-4613-0039-7`.
+* Jozsef Solymosi, *Integral and rational graphs in the plane*, arXiv:2402.08215 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -700,7 +702,7 @@ theorem finite_and_ncard_le_of_int_dist_three {A B C : EuclideanSpace ℝ (Fin 2
     exact finite_and_ncard_le_four_of_abs_dist_sub_eq hABC
       (Nat.cast_nonneg m) ((Nat.cast_le.mpr hp.1).trans (Nat.floor_le dist_nonneg))
       (Nat.cast_nonneg n) ((Nat.cast_le.mpr hp.2).trans (Nat.floor_le dist_nonneg))
-  let U : Finset R2 := idx.attach.biUnion fun q ↦ (hpiece q.1 q.2).1.toFinset
+  let U : Finset R2 := idx.attach.biUnion fun q ↦ (hpiece q.val q.property).1.toFinset
   have hsub : {X : R2 |
       (∃ d : ℤ, dist A X = d) ∧ (∃ d : ℤ, dist B X = d) ∧ (∃ d : ℤ, dist C X = d)} ⊆
         (U : Set R2) := by
@@ -721,9 +723,10 @@ theorem finite_and_ncard_le_of_int_dist_three {A B C : EuclideanSpace ℝ (Fin 2
           (∃ d : ℤ, dist A X = d) ∧ (∃ d : ℤ, dist B X = d) ∧ (∃ d : ℤ, dist C X = d)}.ncard
       ≤ (U : Set R2).ncard := Set.ncard_le_ncard hsub U.finite_toSet
     _ = U.card := Set.ncard_coe_finset U
-    _ ≤ ∑ q ∈ idx.attach, ((hpiece q.1 q.2).1.toFinset).card := Finset.card_biUnion_le
+    _ ≤ ∑ q ∈ idx.attach, ((hpiece q.val q.property).1.toFinset).card := Finset.card_biUnion_le
     _ ≤ ∑ _q ∈ idx.attach, 4 := Finset.sum_le_sum fun q _ ↦ by
-        rw [← Set.ncard_eq_toFinset_card _ (hpiece q.1 q.2).1]; exact (hpiece q.1 q.2).2
+        rw [← Set.ncard_eq_toFinset_card _ (hpiece q.val q.property).1]; exact
+          (hpiece q.val q.property).2
     _ = 4 * (⌊dist A B⌋₊ + 1) * (⌊dist A C⌋₊ + 1) := by
         simp only [Finset.sum_const, Finset.card_attach, idx, Finset.card_product,
           Finset.card_range, smul_eq_mul]; ring

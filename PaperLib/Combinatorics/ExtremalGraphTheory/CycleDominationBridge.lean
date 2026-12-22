@@ -45,7 +45,7 @@ variable {V : Type*} {G : SimpleGraph V}
 private lemma mem_support_map_induce_bridge {s : Set V}
     {u v : s} {p : (G.induce s).Walk u v} {z : V}
     (hz : z ∈ (p.map (Embedding.induce s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
+    ∃ w : s, w ∈ p.support ∧ w.val = z := by
   have h : (p.map (Embedding.induce s).toHom).support =
       p.support.map (Embedding.induce s).toHom := Walk.support_map _ p
   rw [h, List.mem_map] at hz
@@ -296,11 +296,11 @@ theorem exists_maximal_block_branch_or_heavy_block
     (∃ (S : Finset V) (c₀ : ↥(S : Set V)),
       lam ≤ S.card ∧ (G.induce (S : Set V)).IsVertexConnected 2 ∧
       ∀ v : ↥(S : Set V), v ≠ c₀ → q ≤ (G.induce (S : Set V)).degree v) ∨
-    (∃ (VB : Finset V) (τ : VB → V) (T : ∀ v : VB, G.Walk v.1 (τ v)),
+    (∃ (VB : Finset V) (τ : VB → V) (T : ∀ v : VB, G.Walk v.val (τ v)),
       (∀ z ∈ D.support, z ∈ VB) ∧
       (G.induce (VB : Set V)).IsVertexConnected 2 ∧
       Function.Injective τ ∧
-      (∀ v : VB, (T v).IsPath ∧ ∀ z ∈ (T v).support, z ∈ VB → z = v.1) ∧
+      (∀ v : VB, (T v).IsPath ∧ ∀ z ∈ (T v).support, z ∈ VB → z = v.val) ∧
       (∀ u v : VB, u ≠ v → (T u).support.Disjoint (T v).support) ∧
       (∀ v : VB, (G.induce (VB : Set V)).degree v ≤ q → G.degree (τ v) ≤ q)) := by
   classical
@@ -318,12 +318,12 @@ theorem exists_maximal_block_branch_or_heavy_block
     by_contra huv
     obtain ⟨p⟩ := hreach
     let pP := p.toPath
-    let P0 : G.Walk x y := pP.1.map (Embedding.induce (G := G) (VB : Set V)ᶜ).toHom
-    have hP0_path : P0.IsPath := pP.2.map Subtype.val_injective
+    let P0 : G.Walk x y := pP.val.map (Embedding.induce (G := G) (VB : Set V)ᶜ).toHom
+    have hP0_path : P0.IsPath := pP.property.map Subtype.val_injective
     have hP0_out : ∀ z ∈ P0.support, z ∉ VB := by
       intro z hz
       obtain ⟨w, _, rfl⟩ := mem_support_map_induce_bridge hz
-      exact w.2
+      exact w.property
     let P : G.Walk u v := Walk.cons hux (P0.concat hyv)
     have hP_path : P.IsPath := by
       have hP0c : (P0.concat hyv).IsPath := by
@@ -360,11 +360,11 @@ theorem exists_maximal_block_branch_or_heavy_block
     have hle := hVB_max VB' hVB'_mem
     omega
   let branch (v : VB) : Finset V :=
-    insert v.1 (Finset.univ.filter fun x : V ↦
+    insert v.val (Finset.univ.filter fun x : V ↦
       ∃ (hx : x ∉ VB) (w : V) (hw : w ∉ VB),
-        G.Adj v.1 w ∧ (G.induce (VB : Set V)ᶜ).Reachable ⟨w, hw⟩ ⟨x, hx⟩)
-  have hv_mem_branch : ∀ v : VB, v.1 ∈ branch v := fun v ↦ Finset.mem_insert_self _ _
-  have hbranch_meet_VB : ∀ (v : VB) (z : V), z ∈ branch v → z ∈ VB → z = v.1 := by
+        G.Adj v.val w ∧ (G.induce (VB : Set V)ᶜ).Reachable ⟨w, hw⟩ ⟨x, hx⟩)
+  have hv_mem_branch : ∀ v : VB, v.val ∈ branch v := fun v ↦ Finset.mem_insert_self _ _
+  have hbranch_meet_VB : ∀ (v : VB) (z : V), z ∈ branch v → z ∈ VB → z = v.val := by
     intro v z hz hzVB
     rcases Finset.mem_insert.mp hz with rfl | hz'
     · rfl
@@ -377,30 +377,31 @@ theorem exists_maximal_block_branch_or_heavy_block
     by_cases hxVB : x ∈ VB
     · exact huv (Subtype.ext
         ((hbranch_meet_VB u x hxu hxVB).symm.trans (hbranch_meet_VB v x hxv hxVB)))
-    · have hxu' := (Finset.mem_insert.mp hxu).resolve_left (fun h ↦ hxVB (h ▸ u.2))
-      have hxv' := (Finset.mem_insert.mp hxv).resolve_left (fun h ↦ hxVB (h ▸ v.2))
+    · have hxu' := (Finset.mem_insert.mp hxu).resolve_left (fun h ↦ hxVB (h ▸ u.property))
+      have hxv' := (Finset.mem_insert.mp hxv).resolve_left (fun h ↦ hxVB (h ▸ v.property))
       obtain ⟨hx1, w1, hw1, huw1, hr1⟩ := (Finset.mem_filter.mp hxu').2
       obtain ⟨hx2, w2, hw2, hvw2, hr2⟩ := (Finset.mem_filter.mp hxv').2
-      exact huv (Subtype.ext (huniq_attach u.2 v.2 hw1 hw2 huw1 hvw2.symm (hr1.trans hr2.symm)))
-  have hbranch_closed : ∀ (v : VB) (x : V), x ∈ branch v → x ≠ v.1 →
+      exact huv (Subtype.ext (huniq_attach u.property v.property hw1 hw2 huw1 hvw2.symm
+          (hr1.trans hr2.symm)))
+  have hbranch_closed : ∀ (v : VB) (x : V), x ∈ branch v → x ≠ v.val →
       ∀ y : V, G.Adj x y → y ∈ branch v := by
     intro v x hx hxv y hxy
     have hx' := (Finset.mem_insert.mp hx).resolve_left hxv
     obtain ⟨hx_out, w, hw_out, hvw, hreach⟩ := (Finset.mem_filter.mp hx').2
     by_cases hyVB : y ∈ VB
-    · exact (huniq_attach v.2 hyVB hw_out hx_out hvw hxy hreach) ▸ hv_mem_branch v
+    · exact (huniq_attach v.property hyVB hw_out hx_out hvw hxy hreach) ▸ hv_mem_branch v
     · exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hyVB, w, hw_out,
         hvw, hreach.trans ⟨Walk.cons (show (G.induce (VB : Set V)ᶜ).Adj
           ⟨x, hx_out⟩ ⟨y, hyVB⟩ from hxy) .nil⟩⟩)
   -- Either some `v : VB` has an exterior branch whose vertices all have degree `≥ q + 1`,
   -- yielding a heavy `2`-connected block on `≥ lam` vertices; or every `v : VB` has a branch path
   -- to a vertex of degree `≤ q` whenever `deg_{VB}(v) ≤ q`.
-  by_cases hheavy : ∃ (v : VB), (branch v).erase v.1 ≠ ∅ ∧
-      ∀ x ∈ (branch v).erase v.1, q + 1 ≤ G.degree x
+  by_cases hheavy : ∃ (v : VB), (branch v).erase v.val ≠ ∅ ∧
+      ∀ x ∈ (branch v).erase v.val, q + 1 ≤ G.degree x
   · left
     obtain ⟨v, hne, hall⟩ := hheavy
-    obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-    let Bext : Finset V := (branch v).erase v.1
+    obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hne
+    let Bext : Finset V := (branch v).erase v.val
     let Gext := G.induce (Bext : Set V)
     let K : Finset V := Bext.filter fun x ↦ ∃ hx : x ∈ Bext, Gext.Reachable ⟨x₀, hx₀⟩ ⟨x, hx⟩
     have hK_sub : K ⊆ Bext := Finset.filter_subset _ Bext
@@ -418,27 +419,27 @@ theorem exists_maximal_block_branch_or_heavy_block
       obtain ⟨p⟩ := hrx.symm.trans hry
       refine ⟨(p.map (Embedding.induce _).toHom).induce (K : Set V) fun z hz ↦ ?_⟩
       obtain ⟨w, hw, rfl⟩ := mem_support_map_induce_bridge hz
-      exact Finset.mem_filter.mpr ⟨w.2, w.2, hrx.trans ⟨p.takeUntil w hw⟩⟩
+      exact Finset.mem_filter.mpr ⟨w.property, w.property, hrx.trans ⟨p.takeUntil w hw⟩⟩
     have hK_deg : ∀ x : ↥(K : Set V), q ≤ (G.induce (K : Set V)).degree x := by
       intro x
-      have hxB : x.1 ∈ Bext := hK_sub x.2
-      have hx_br : x.1 ∈ branch v := Finset.mem_of_mem_erase hxB
-      have hx_ne : x.1 ≠ v.1 := Finset.ne_of_mem_erase hxB
-      have hsub : G.neighborFinset x.1 ⊆
-          insert v.1 (((G.induce (K : Set V)).neighborFinset x).map
+      have hxB : x.val ∈ Bext := hK_sub x.property
+      have hx_br : x.val ∈ branch v := Finset.mem_of_mem_erase hxB
+      have hx_ne : x.val ≠ v.val := Finset.ne_of_mem_erase hxB
+      have hsub : G.neighborFinset x.val ⊆
+          insert v.val (((G.induce (K : Set V)).neighborFinset x).map
             (Function.Embedding.subtype _)) := by
         intro y hy
-        have hxy : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-        by_cases hyv : y = v.1
+        have hxy : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+        by_cases hyv : y = v.val
         · exact Finset.mem_insert.mpr (Or.inl hyv)
-        · have hy_br : y ∈ branch v := hbranch_closed v x.1 hx_br hx_ne y hxy
+        · have hy_br : y ∈ branch v := hbranch_closed v x.val hx_br hx_ne y hxy
           have hyB : y ∈ Bext := Finset.mem_erase.mpr ⟨hyv, hy_br⟩
-          have hyK : y ∈ K := hK_closed x.1 x.2 y hyB hxy
+          have hyK : y ∈ K := hK_closed x.val x.property y hyB hxy
           exact Finset.mem_insert_of_mem (Finset.mem_map.mpr
             ⟨⟨y, hyK⟩, ((G.induce (K : Set V)).mem_neighborFinset x ⟨y, hyK⟩).mpr hxy, rfl⟩)
       have hcard := (Finset.card_le_card hsub).trans (Finset.card_insert_le _ _)
       rw [Finset.card_map, card_neighborFinset_eq_degree, card_neighborFinset_eq_degree] at hcard
-      have hdx := hall x.1 hxB
+      have hdx := hall x.val hxB
       omega
     have hK_card2 : 2 ≤ Fintype.card ↥(K : Set V) := by
       have hx₀K : x₀ ∈ K := Finset.mem_filter.mpr ⟨hx₀, hx₀, Reachable.refl _⟩
@@ -452,41 +453,41 @@ theorem exists_maximal_block_branch_or_heavy_block
     have hS_sub_K : S ⊆ K := by
       intro z hz
       rcases Finset.mem_image.mp hz with ⟨w, _, rfl⟩
-      exact w.2
-    have hc₀_in_S : c₀'.1 ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
+      exact w.property
+    have hc₀_in_S : c₀'.val ∈ S := Finset.mem_image.mpr ⟨c₀', hc₀'_S', rfl⟩
     -- Every `x ∈ S \ {c₀'.1}` has `deg_{G[S]}(x) = deg_{G[K]}(x) ≥ q`.
-    have hS_deg : ∀ x : ↥(S : Set V), x ≠ ⟨c₀'.1, hc₀_in_S⟩ →
+    have hS_deg : ∀ x : ↥(S : Set V), x ≠ ⟨c₀'.val, hc₀_in_S⟩ →
         q ≤ (G.induce (S : Set V)).degree x := by
       intro x hx_ne
-      have hxK : x.1 ∈ K := hS_sub_K x.2
-      have hxS' : (⟨x.1, hxK⟩ : ↥(K : Set V)) ∈ S' := by
-        rcases Finset.mem_image.mp x.2 with ⟨w, hw, hwx⟩
-        have hw_eq : w = ⟨x.1, hxK⟩ := Subtype.ext hwx
+      have hxK : x.val ∈ K := hS_sub_K x.property
+      have hxS' : (⟨x.val, hxK⟩ : ↥(K : Set V)) ∈ S' := by
+        rcases Finset.mem_image.mp x.property with ⟨w, hw, hwx⟩
+        have hw_eq : w = ⟨x.val, hxK⟩ := Subtype.ext hwx
         exact hw_eq ▸ hw
-      have hx_ne' : (⟨x.1, hxK⟩ : ↥(K : Set V)) ≠ c₀' := fun h ↦
-        hx_ne (Subtype.ext (congrArg (fun z : ↥(K : Set V) ↦ z.1) h))
-      have hsub : ((G.induce (K : Set V)).neighborFinset ⟨x.1, hxK⟩).map
+      have hx_ne' : (⟨x.val, hxK⟩ : ↥(K : Set V)) ≠ c₀' := fun h ↦
+        hx_ne (Subtype.ext (congrArg (fun z : ↥(K : Set V) ↦ z.val) h))
+      have hsub : ((G.induce (K : Set V)).neighborFinset ⟨x.val, hxK⟩).map
             (Function.Embedding.subtype _) ⊆
           ((G.induce (S : Set V)).neighborFinset x).map (Function.Embedding.subtype _) := by
         intro y hy
         rcases Finset.mem_map.mp hy with ⟨w, hw, rfl⟩
-        have hxw : (G.induce (K : Set V)).Adj ⟨x.1, hxK⟩ w :=
+        have hxw : (G.induce (K : Set V)).Adj ⟨x.val, hxK⟩ w :=
           ((G.induce (K : Set V)).mem_neighborFinset _ _).mp hw
-        have hwS' : w ∈ S' := hS'_closed ⟨x.1, hxK⟩ hxS' hx_ne' w hxw
-        have hwS : w.1 ∈ S := Finset.mem_image.mpr ⟨w, hwS', rfl⟩
+        have hwS' : w ∈ S' := hS'_closed ⟨x.val, hxK⟩ hxS' hx_ne' w hxw
+        have hwS : w.val ∈ S := Finset.mem_image.mpr ⟨w, hwS', rfl⟩
         exact Finset.mem_map.mpr
-          ⟨⟨w.1, hwS⟩, ((G.induce (S : Set V)).mem_neighborFinset x ⟨w.1, hwS⟩).mpr hxw, rfl⟩
+          ⟨⟨w.val, hwS⟩, ((G.induce (S : Set V)).mem_neighborFinset x ⟨w.val, hwS⟩).mpr hxw, rfl⟩
       have hcard := Finset.card_le_card hsub
       rw [Finset.card_map, Finset.card_map, card_neighborFinset_eq_degree,
         card_neighborFinset_eq_degree] at hcard
-      exact (hK_deg ⟨x.1, hxK⟩).trans hcard
+      exact (hK_deg ⟨x.val, hxK⟩).trans hcard
     have hcardS : Fintype.card ↥(S : Set V) = S.card := by simp [Fintype.card_coe]
     have hS_gt2 : 3 ≤ S.card := by
-      have hex : ∃ x : ↥(S : Set V), x ≠ ⟨c₀'.1, hc₀_in_S⟩ := by
+      have hex : ∃ x : ↥(S : Set V), x ≠ ⟨c₀'.val, hc₀_in_S⟩ := by
         by_contra hnone; push Not at hnone
         have : S.card ≤ 1 := Finset.card_le_one.mpr fun a ha b hb ↦ by
-          have ha' := congrArg (fun z : ↥(S : Set V) ↦ z.1) (hnone ⟨a, ha⟩)
-          have hb' := congrArg (fun z : ↥(S : Set V) ↦ z.1) (hnone ⟨b, hb⟩)
+          have ha' := congrArg (fun z : ↥(S : Set V) ↦ z.val) (hnone ⟨a, ha⟩)
+          have hb' := congrArg (fun z : ↥(S : Set V) ↦ z.val) (hnone ⟨b, hb⟩)
           exact ha'.trans hb'.symm
         omega
       obtain ⟨x, hx⟩ := hex
@@ -497,35 +498,35 @@ theorem exists_maximal_block_branch_or_heavy_block
       rcases hS'_type with ⟨h2c, _⟩ | h2S'
       · omega
       · let e : (G.induce (K : Set V)).induce (S' : Set ↥(K : Set V)) ≃g G.induce (S : Set V) :=
-          { toFun := fun x ↦ ⟨x.1.1, Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩⟩
-            invFun := fun x ↦ ⟨⟨x.1, hS_sub_K x.2⟩, by
-              rcases Finset.mem_image.mp x.2 with ⟨w, hw, hwx⟩
-              have hw_eq : w = ⟨x.1, hS_sub_K x.2⟩ := Subtype.ext hwx
+          { toFun := fun x ↦ ⟨x.val.val, Finset.mem_image.mpr ⟨x.val, x.property, rfl⟩⟩
+            invFun := fun x ↦ ⟨⟨x.val, hS_sub_K x.property⟩, by
+              rcases Finset.mem_image.mp x.property with ⟨w, hw, hwx⟩
+              have hw_eq : w = ⟨x.val, hS_sub_K x.property⟩ := Subtype.ext hwx
               exact hw_eq ▸ hw⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_rel_iff' := Iff.rfl }
         exact e.symm.isVertexConnected_iff.mp h2S'
     have hS_ge_q1 : q + 1 ≤ S.card := by
-      have hex : ∃ x : ↥(S : Set V), x ≠ ⟨c₀'.1, hc₀_in_S⟩ := by
+      have hex : ∃ x : ↥(S : Set V), x ≠ ⟨c₀'.val, hc₀_in_S⟩ := by
         by_contra hnone; push Not at hnone
         have : S.card ≤ 1 := Finset.card_le_one.mpr fun a ha b hb ↦
-          (congrArg (fun z : ↥(S : Set V) ↦ z.1) (hnone ⟨a, ha⟩)).trans
-            (congrArg (fun z : ↥(S : Set V) ↦ z.1) (hnone ⟨b, hb⟩)).symm
+          (congrArg (fun z : ↥(S : Set V) ↦ z.val) (hnone ⟨a, ha⟩)).trans
+            (congrArg (fun z : ↥(S : Set V) ↦ z.val) (hnone ⟨b, hb⟩)).symm
         omega
       obtain ⟨x, hx⟩ := hex
       have hd := hS_deg x hx
       have hlt := (G.induce (S : Set V)).degree_lt_card_verts x
       omega
     by_cases hS_lam : lam ≤ S.card
-    · exact ⟨S, ⟨c₀'.1, hc₀_in_S⟩, hS_lam, hS_2conn, hS_deg⟩
+    · exact ⟨S, ⟨c₀'.val, hc₀_in_S⟩, hS_lam, hS_2conn, hS_deg⟩
     · have hS_eq : S.card = q + 1 := by omega
-      have hv_not_S : v.1 ∉ S := fun hvS ↦ (Finset.ne_of_mem_erase (hK_sub (hS_sub_K hvS))) rfl
-      have hv_adj_all : ∀ x ∈ S.erase c₀'.1, G.Adj x v.1 := by
+      have hv_not_S : v.val ∉ S := fun hvS ↦ (Finset.ne_of_mem_erase (hK_sub (hS_sub_K hvS))) rfl
+      have hv_adj_all : ∀ x ∈ S.erase c₀'.val, G.Adj x v.val := by
         intro x hx
         have hxS : x ∈ S := Finset.mem_of_mem_erase hx
-        have hx_ne : (⟨x, hxS⟩ : ↥(S : Set V)) ≠ ⟨c₀'.1, hc₀_in_S⟩ := fun h ↦
-          Finset.ne_of_mem_erase hx (congrArg (fun z : ↥(S : Set V) ↦ z.1) h)
+        have hx_ne : (⟨x, hxS⟩ : ↥(S : Set V)) ≠ ⟨c₀'.val, hc₀_in_S⟩ := fun h ↦
+          Finset.ne_of_mem_erase hx (congrArg (fun z : ↥(S : Set V) ↦ z.val) h)
         have hxK : x ∈ K := hS_sub_K hxS
         have hxB : x ∈ Bext := hK_sub hxK
         have hxS' : (⟨x, hxK⟩ : ↥(K : Set V)) ∈ S' := by
@@ -533,14 +534,14 @@ theorem exists_maximal_block_branch_or_heavy_block
           have hw_eq : w = ⟨x, hxK⟩ := Subtype.ext hwx
           exact hw_eq ▸ hw
         have hx_ne' : (⟨x, hxK⟩ : ↥(K : Set V)) ≠ c₀' := fun h ↦
-          hx_ne (Subtype.ext (congrArg (fun z : ↥(K : Set V) ↦ z.1) h))
+          hx_ne (Subtype.ext (congrArg (fun z : ↥(K : Set V) ↦ z.val) h))
         by_contra hnot
         have hsub : G.neighborFinset x ⊆
             ((G.induce (S : Set V)).neighborFinset ⟨x, hxS⟩).map
               (Function.Embedding.subtype _) := by
           intro y hy
           have hxy : G.Adj x y := (G.mem_neighborFinset x y).mp hy
-          have hyv : y ≠ v.1 := fun h ↦ hnot (h ▸ hxy)
+          have hyv : y ≠ v.val := fun h ↦ hnot (h ▸ hxy)
           have hy_br : y ∈ branch v :=
             hbranch_closed v x (Finset.mem_of_mem_erase hxB) (Finset.ne_of_mem_erase hxB) y hxy
           have hyB : y ∈ Bext := Finset.mem_erase.mpr ⟨hyv, hy_br⟩
@@ -554,66 +555,67 @@ theorem exists_maximal_block_branch_or_heavy_block
         have hlt := (G.induce (S : Set V)).degree_lt_card_verts ⟨x, hxS⟩
         have hdx := hall x hxB
         omega
-      have herase_card : (S.erase c₀'.1).card = q := by
+      have herase_card : (S.erase c₀'.val).card = q := by
         rw [Finset.card_erase_of_mem hc₀_in_S]; omega
-      have htwo : 1 < (S.erase c₀'.1).card := by omega
+      have htwo : 1 < (S.erase c₀'.val).card := by omega
       obtain ⟨u1, hu1, u2, hu2, hu12⟩ := Finset.one_lt_card.mp htwo
-      let Sv : Finset V := insert v.1 S
+      let Sv : Finset V := insert v.val S
       have hSv_card : lam ≤ Sv.card := by
         rw [Finset.card_insert_of_notMem hv_not_S]; omega
       have hSv_2conn : (G.induce (Sv : Set V)).IsVertexConnected 2 :=
         isVertexConnected_two_insert_of_two_neighbors hS_2conn hv_not_S
           (Finset.mem_of_mem_erase hu1) (Finset.mem_of_mem_erase hu2) hu12
           (hv_adj_all u1 hu1) (hv_adj_all u2 hu2).symm
-      have hc₀_in_Sv : c₀'.1 ∈ Sv := Finset.mem_insert_of_mem hc₀_in_S
-      refine ⟨Sv, ⟨c₀'.1, hc₀_in_Sv⟩, hSv_card, hSv_2conn, fun x hx_ne ↦ ?_⟩
-      by_cases hxv : x.1 = v.1
-      · have hsub : S.erase c₀'.1 ⊆
+      have hc₀_in_Sv : c₀'.val ∈ Sv := Finset.mem_insert_of_mem hc₀_in_S
+      refine ⟨Sv, ⟨c₀'.val, hc₀_in_Sv⟩, hSv_card, hSv_2conn, fun x hx_ne ↦ ?_⟩
+      by_cases hxv : x.val = v.val
+      · have hsub : S.erase c₀'.val ⊆
             ((G.induce (Sv : Set V)).neighborFinset x).map (Function.Embedding.subtype _) := by
           intro u hu
           have huS : u ∈ S := Finset.mem_of_mem_erase hu
           have huSv : u ∈ Sv := Finset.mem_insert_of_mem huS
-          have hxu : G.Adj x.1 u := by rw [hxv]; exact (hv_adj_all u hu).symm
+          have hxu : G.Adj x.val u := by rw [hxv]; exact (hv_adj_all u hu).symm
           exact Finset.mem_map.mpr
             ⟨⟨u, huSv⟩, ((G.induce (Sv : Set V)).mem_neighborFinset x ⟨u, huSv⟩).mpr hxu, rfl⟩
         have hcard := Finset.card_le_card hsub
         rw [Finset.card_map, card_neighborFinset_eq_degree, herase_card] at hcard
         exact hcard
-      · have hxS : x.1 ∈ S := (Finset.mem_insert.mp x.2).resolve_left hxv
-        have hx_neS : (⟨x.1, hxS⟩ : ↥(S : Set V)) ≠ ⟨c₀'.1, hc₀_in_S⟩ := fun h ↦
-          hx_ne (Subtype.ext (congrArg (fun z : ↥(S : Set V) ↦ z.1) h))
-        have hsub : ((G.induce (S : Set V)).neighborFinset ⟨x.1, hxS⟩).map
+      · have hxS : x.val ∈ S := (Finset.mem_insert.mp x.property).resolve_left hxv
+        have hx_neS : (⟨x.val, hxS⟩ : ↥(S : Set V)) ≠ ⟨c₀'.val, hc₀_in_S⟩ := fun h ↦
+          hx_ne (Subtype.ext (congrArg (fun z : ↥(S : Set V) ↦ z.val) h))
+        have hsub : ((G.induce (S : Set V)).neighborFinset ⟨x.val, hxS⟩).map
               (Function.Embedding.subtype _) ⊆
             ((G.induce (Sv : Set V)).neighborFinset x).map (Function.Embedding.subtype _) := by
           intro u hu
           rcases Finset.mem_map.mp hu with ⟨w, hw, rfl⟩
-          have hxw : G.Adj x.1 w.1 := ((G.induce (S : Set V)).mem_neighborFinset _ _).mp hw
-          have hwSv : w.1 ∈ Sv := Finset.mem_insert_of_mem w.2
+          have hxw : G.Adj x.val w.val := ((G.induce (S : Set V)).mem_neighborFinset _ _).mp hw
+          have hwSv : w.val ∈ Sv := Finset.mem_insert_of_mem w.property
           exact Finset.mem_map.mpr
-            ⟨⟨w.1, hwSv⟩, ((G.induce (Sv : Set V)).mem_neighborFinset x ⟨w.1, hwSv⟩).mpr hxw, rfl⟩
+            ⟨⟨w.val, hwSv⟩, ((G.induce
+                (Sv : Set V)).mem_neighborFinset x ⟨w.val, hwSv⟩).mpr hxw, rfl⟩
         have hcard := Finset.card_le_card hsub
         rw [Finset.card_map, Finset.card_map, card_neighborFinset_eq_degree,
           card_neighborFinset_eq_degree] at hcard
-        exact (hS_deg ⟨x.1, hxS⟩ hx_neS).trans hcard
+        exact (hS_deg ⟨x.val, hxS⟩ hx_neS).trans hcard
   · right
     push Not at hheavy
     have hex_path : ∀ v : VB,
-        ∃ (t : V) (P : G.Walk v.1 t), P.IsPath ∧ (∀ z ∈ P.support, z ∈ branch v) ∧
+        ∃ (t : V) (P : G.Walk v.val t), P.IsPath ∧ (∀ z ∈ P.support, z ∈ branch v) ∧
           ((G.induce (VB : Set V)).degree v ≤ q → G.degree t ≤ q) := by
       intro v
-      by_cases hemp : (branch v).erase v.1 = ∅
-      · refine ⟨v.1, .nil, Walk.IsPath.nil, fun z hz ↦ ?_, fun hdegB ↦ ?_⟩
+      by_cases hemp : (branch v).erase v.val = ∅
+      · refine ⟨v.val, .nil, Walk.IsPath.nil, fun z hz ↦ ?_, fun hdegB ↦ ?_⟩
         · simp only [Walk.support_nil, List.mem_singleton] at hz; exact hz ▸ hv_mem_branch v
-        · have hsub : G.neighborFinset v.1 ⊆
+        · have hsub : G.neighborFinset v.val ⊆
               ((G.induce (VB : Set V)).neighborFinset v).map (Function.Embedding.subtype _) := by
             intro w hw
-            have hadj : G.Adj v.1 w := (G.mem_neighborFinset v.1 w).mp hw
+            have hadj : G.Adj v.val w := (G.mem_neighborFinset v.val w).mp hw
             have hwVB : w ∈ VB := by
               by_contra hw_out
               have hw_br : w ∈ branch v := Finset.mem_insert_of_mem
                 (Finset.mem_filter.mpr
                   ⟨Finset.mem_univ _, hw_out, w, hw_out, hadj, Reachable.refl _⟩)
-              have hw_er : w ∈ (branch v).erase v.1 :=
+              have hw_er : w ∈ (branch v).erase v.val :=
                 Finset.mem_erase.mpr ⟨hadj.ne.symm, hw_br⟩
               rw [hemp] at hw_er; exact Finset.notMem_empty _ hw_er
             exact Finset.mem_map.mpr
@@ -622,32 +624,33 @@ theorem exists_maximal_block_branch_or_heavy_block
           rw [Finset.card_map, card_neighborFinset_eq_degree,
             card_neighborFinset_eq_degree] at hcard
           omega
-      · obtain ⟨x, hx_er, hx_deg⟩ := hheavy v (Finset.nonempty_iff_ne_empty.mpr hemp)
+      · obtain ⟨x, hx_er, hx_deg⟩ := hheavy v (Finset.ne_empty_iff_nonempty.mp hemp)
         have hx_br : x ∈ branch v := Finset.mem_of_mem_erase hx_er
-        have hx_ne : x ≠ v.1 := Finset.ne_of_mem_erase hx_er
+        have hx_ne : x ≠ v.val := Finset.ne_of_mem_erase hx_er
         have hx_filt := (Finset.mem_insert.mp hx_br).resolve_left hx_ne
         obtain ⟨hx_out, w, hw_out, hvw, hreach⟩ := (Finset.mem_filter.mp hx_filt).2
         obtain ⟨p⟩ := hreach
         let pP := p.toPath
-        let P0 : G.Walk w x := pP.1.map (Embedding.induce (G := G) (VB : Set V)ᶜ).toHom
-        have hP0_path : P0.IsPath := pP.2.map Subtype.val_injective
+        let P0 : G.Walk w x := pP.val.map (Embedding.induce (G := G) (VB : Set V)ᶜ).toHom
+        have hP0_path : P0.IsPath := pP.property.map Subtype.val_injective
         have hP0_in : ∀ z ∈ P0.support, z ∈ branch v ∧ z ∉ VB := by
           intro z hz
           obtain ⟨y, hy, rfl⟩ := mem_support_map_induce_bridge hz
           have hy_reach : (G.induce (VB : Set V)ᶜ).Reachable ⟨w, hw_out⟩ y :=
-            ⟨pP.1.takeUntil y hy⟩
+            ⟨pP.val.takeUntil y hy⟩
           exact ⟨Finset.mem_insert_of_mem
-            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2, w, hw_out, hvw, hy_reach⟩), y.2⟩
-        let P : G.Walk v.1 x := Walk.cons hvw P0
+            (Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property, w, hw_out, hvw, hy_reach⟩),
+                y.property⟩
+        let P : G.Walk v.val x := Walk.cons hvw P0
         have hP_path : P.IsPath :=
-          Walk.IsPath.cons hP0_path fun hmem ↦ (hP0_in v.1 hmem).2 v.2
+          Walk.IsPath.cons hP0_path fun hmem ↦ (hP0_in v.val hmem).2 v.property
         refine ⟨x, P, hP_path, fun z hz ↦ ?_, fun _ ↦ by omega⟩
         simp only [P, Walk.support_cons, List.mem_cons] at hz
         rcases hz with rfl | hz0
         · exact hv_mem_branch v
         · exact (hP0_in z hz0).1
     let τ : VB → V := fun v ↦ (hex_path v).choose
-    let T : ∀ v : VB, G.Walk v.1 (τ v) := fun v ↦ (hex_path v).choose_spec.choose
+    let T : ∀ v : VB, G.Walk v.val (τ v) := fun v ↦ (hex_path v).choose_spec.choose
     have hT_spec : ∀ v : VB, (T v).IsPath ∧ (∀ z ∈ (T v).support, z ∈ branch v) ∧
         ((G.induce (VB : Set V)).degree v ≤ q → G.degree (τ v) ≤ q) :=
       fun v ↦ (hex_path v).choose_spec.choose_spec

@@ -997,41 +997,41 @@ private lemma path_component_iso_start_zero [Finite V] {T : SimpleGraph V} (hT :
     (w : V) (u : ↥(T.neighborSet w))
     (hnb : ∀ z : ↥(ConnectedComponent.supp
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u)),
-      ¬ T.IsBranchVertex z.1.1) :
+      ¬ T.IsBranchVertex z.val.val) :
     ∃ φ : (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).toSimpleGraph ≃g
       pathGraph (Nat.card ↥(ConnectedComponent.supp
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u))),
-      (φ ⟨⟨u.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.2).symm⟩,
+      (φ ⟨⟨u.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.property).symm⟩,
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u).symm⟩).val = 0 := by
   classical
   let H := T.induce ({w}ᶜ : Set V)
   let Cu := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u
-  let u' : ↥({w}ᶜ : Set V) := ⟨u.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.2).symm⟩
+  let u' : ↥({w}ᶜ : Set V) := ⟨u.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.property).symm⟩
   have hu' : u' ∈ Cu.supp :=
     (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u).symm
   have : Fintype ↥(Cu.supp) := Fintype.ofFinite _
   have : Fintype V := Fintype.ofFinite V
   have hdegC : ∀ z : ↥(Cu.supp), Cu.toSimpleGraph.degree z ≤ 2 := fun z ↦ by
-    have hG2 : T.degree z.1.1 ≤ 2 := by
+    have hG2 : T.degree z.val.val ≤ 2 := by
       have := hnb z; rw [isBranchVertex_iff_three_le_degree] at this; omega
     exact ((Cu.toSimpleGraph_hom.toCopy Subtype.val_injective).degree_le z).trans
-      (((Embedding.induce ({w}ᶜ : Set V)).toCopy).degree_le z.1 |>.trans hG2)
+      (((Embedding.induce ({w}ᶜ : Set V)).toCopy).degree_le z.val |>.trans hG2)
   have hdeg_u_le1 : Cu.toSimpleGraph.degree ⟨u', hu'⟩ ≤ 1 := by
-    have hnbu : ¬ T.IsBranchVertex u.1 := hnb ⟨u', hu'⟩
+    have hnbu : ¬ T.IsBranchVertex u.val := hnb ⟨u', hu'⟩
     rw [isBranchVertex_iff_three_le_degree] at hnbu
     have hle_H : Cu.toSimpleGraph.degree ⟨u', hu'⟩ ≤ H.degree u' :=
       (Cu.toSimpleGraph_hom.toCopy Subtype.val_injective).degree_le ⟨u', hu'⟩
-    have hH_lt : H.degree u' + 1 ≤ T.degree u.1 := by
+    have hH_lt : H.degree u' + 1 ≤ T.degree u.val := by
       rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-      have himg : (H.neighborFinset u').image Subtype.val ⊆ (T.neighborFinset u.1).erase w := by
+      have himg : (H.neighborFinset u').image Subtype.val ⊆ (T.neighborFinset u.val).erase w := by
         intro x hx; obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-        exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp y.2,
+        exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp y.property,
           (T.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset _ _).mp hy)⟩
-      have hw_mem : w ∈ T.neighborFinset u.1 := (T.mem_neighborFinset _ _).mpr u.2.symm
+      have hw_mem : w ∈ T.neighborFinset u.val := (T.mem_neighborFinset _ _).mpr u.property.symm
       have hcard1 := Finset.card_le_card himg
       rw [Finset.card_image_of_injective _ Subtype.val_injective,
         Finset.card_erase_of_mem hw_mem] at hcard1
-      have hpos_deg : 1 ≤ (T.neighborFinset u.1).card := Finset.card_pos.mpr ⟨w, hw_mem⟩
+      have hpos_deg : 1 ≤ (T.neighborFinset u.val).card := Finset.card_pos.mpr ⟨w, hw_mem⟩
       omega
     omega
   rw [Nat.card_eq_fintype_card]
@@ -1043,26 +1043,26 @@ private lemma adj_root_component_iff_val_zero {T : SimpleGraph V} (hT : T.IsTree
     (φ : (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).toSimpleGraph ≃g
       pathGraph (Nat.card ↥(ConnectedComponent.supp
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u))))
-    (hφ0 : (φ ⟨⟨u.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.2).symm⟩,
+    (hφ0 : (φ ⟨⟨u.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.property).symm⟩,
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u).symm⟩).val = 0)
     (z : ↥(ConnectedComponent.supp
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u))) :
-    T.Adj w z.1.1 ↔ (φ z).val = 0 := by
-  let u' : ↥({w}ᶜ : Set V) := ⟨u.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.2).symm⟩
+    T.Adj w z.val.val ↔ (φ z).val = 0 := by
+  let u' : ↥({w}ᶜ : Set V) := ⟨u.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.property).symm⟩
   have hu' : u' ∈ (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).supp :=
     (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u).symm
   refine ⟨fun hwz ↦ ?_, fun h0 ↦ ?_⟩
-  · have huz : (⟨z.1.1, hwz⟩ : ↥(T.neighborSet w)) = u :=
+  · have huz : (⟨z.val.val, hwz⟩ : ↥(T.neighborSet w)) = u :=
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).injective
-        ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w ⟨z.1.1, hwz⟩).trans
-          z.2)
+        ((TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w ⟨z.val.val, hwz⟩).trans
+          z.property)
     have hzeq : z = ⟨u', hu'⟩ := by
       refine Subtype.ext (Subtype.ext ?_)
       dsimp only [u']
-      exact congrArg (fun a : ↥(T.neighborSet w) ↦ a.1) huz
+      exact congrArg (fun a : ↥(T.neighborSet w) ↦ a.val) huz
     rw [hzeq]; exact hφ0
   · have hzeq : z = ⟨u', hu'⟩ := φ.injective (Fin.ext (h0.trans hφ0.symm))
-    rw [hzeq]; exact u.2
+    rw [hzeq]; exact u.property
 
 private lemma isTree_induce_compl_two_components {T : SimpleGraph V} (hT : T.IsTree) (w : V)
     (C₁ C₂ : (T.induce ({w}ᶜ : Set V)).ConnectedComponent) :
@@ -1082,20 +1082,21 @@ private lemma isTree_induce_compl_two_components {T : SimpleGraph V} (hT : T.IsT
       let Cx := (T.induce ({w}ᶜ : Set V)).connectedComponentMk x'
       obtain ⟨ux, hux⟩ :=
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w).surjective Cx
-      have hux_mem : (⟨ux.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj ux.2).symm⟩ :
+      have hux_mem : (⟨ux.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj ux.property).symm⟩ :
           ↥({w}ᶜ : Set V)) ∈ Cx.supp := by
         rw [← hux]
         exact (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w ux).symm
-      have hCx_sub : ∀ y : ↥({w}ᶜ : Set V), y ∈ Cx.supp → y.1 ∈ B := fun y hy hyw ↦ by
-        have hy' : (⟨y.1, Set.mem_compl_singleton_iff.mpr hyw⟩ : ↥({w}ᶜ : Set V)) = y :=
+      have hCx_sub : ∀ y : ↥({w}ᶜ : Set V), y ∈ Cx.supp → y.val ∈ B := fun y hy hyw ↦ by
+        have hy' : (⟨y.val, Set.mem_compl_singleton_iff.mpr hyw⟩ : ↥({w}ᶜ : Set V)) = y :=
           Subtype.ext rfl
         rw [hy']
         exact ⟨fun h1 ↦ (hx hxw).1 (hy.symm.trans h1), fun h2 ↦ (hx hxw).2 (hy.symm.trans h2)⟩
       obtain ⟨q⟩ := (hT.isTree_connectedComponent_induce_compl_singleton w Cx).connected
         ⟨x', rfl⟩ ⟨_, hux_mem⟩
       let f : Cx.toSimpleGraph →g T.induce B :=
-        ⟨fun z ↦ ⟨z.1.1, hCx_sub z.1 z.2⟩, fun h ↦ h⟩
-      exact (q.map f).reachable.trans (Adj.reachable (show (T.induce B).Adj _ wB from ux.2.symm))
+        ⟨fun z ↦ ⟨z.val.val, hCx_sub z.val z.property⟩, fun h ↦ h⟩
+      exact (q.map f).reachable.trans (Adj.reachable (show
+          (T.induce B).Adj _ wB from ux.property.symm))
   exact (hreach_w a).trans (hreach_w b).symm
 
 private lemma adj_base_path_component_iff {T : SimpleGraph V} (hT : T.IsTree) (w : V)
@@ -1103,20 +1104,20 @@ private lemma adj_base_path_component_iff {T : SimpleGraph V} (hT : T.IsTree) (w
     (φ : (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).toSimpleGraph ≃g
       pathGraph (Nat.card ↥(ConnectedComponent.supp
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u))))
-    (hφ0 : (φ ⟨⟨u.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.2).symm⟩,
+    (hφ0 : (φ ⟨⟨u.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u.property).symm⟩,
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u).symm⟩).val = 0)
     {b : V} (hbn : ∀ hbw : b ≠ w,
       (⟨b, Set.mem_compl_singleton_iff.mpr hbw⟩ : ↥({w}ᶜ : Set V)) ∉
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).supp)
     (k : Fin (Nat.card ↥(ConnectedComponent.supp
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u)))) :
-    T.Adj b (φ.symm k).1.1 ↔ b = w ∧ k.val = 0 := by
+    T.Adj b (φ.symm k).val.val ↔ b = w ∧ k.val = 0 := by
   by_cases hbw : b = w
   · rw [hbw, adj_root_component_iff_val_zero hT w u φ hφ0 (φ.symm k), φ.apply_symm_apply]
     simp
-  · have hnot : ¬ T.Adj b (φ.symm k).1.1 := fun h ↦
-      comp_supp_not_adj_outside w _ ⟨Set.mem_compl_singleton_iff.mp (φ.symm k).1.2,
-        (φ.symm k).2⟩ hbw (hbn hbw) h.symm
+  · have hnot : ¬ T.Adj b (φ.symm k).val.val := fun h ↦
+      comp_supp_not_adj_outside w _ ⟨Set.mem_compl_singleton_iff.mp (φ.symm k).val.property,
+        (φ.symm k).property⟩ hbw (hbn hbw) h.symm
     simp [hnot, hbw]
 
 /-- Extract two pendant-path components of `T - w` (neither containing a branch vertex of `T`)
@@ -1126,10 +1127,10 @@ theorem exists_iso_attachPendantPaths_of_two_path_components [Finite V]
     {u₁ u₂ : ↥(T.neighborSet w)} (hu_ne : u₁ ≠ u₂)
     (hnb₁ : ∀ z : ↥(ConnectedComponent.supp
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u₁)),
-      ¬ T.IsBranchVertex z.1.1)
+      ¬ T.IsBranchVertex z.val.val)
     (hnb₂ : ∀ z : ↥(ConnectedComponent.supp
       (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u₂)),
-      ¬ T.IsBranchVertex z.1.1) :
+      ¬ T.IsBranchVertex z.val.val) :
     let C₁ := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u₁
     let C₂ := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u₂
     let p := Nat.card ↥(ConnectedComponent.supp C₁)
@@ -1139,13 +1140,13 @@ theorem exists_iso_attachPendantPaths_of_two_path_components [Finite V]
       (⟨v, Set.mem_compl_singleton_iff.mpr hv⟩ : ↥({w}ᶜ : Set V)) ∉ C₂.supp}
     1 ≤ p ∧ 1 ≤ q ∧ (T.induce B).IsTree ∧
       ∃ e : T ≃g (T.induce B).attachPendantPaths ⟨w, fun h ↦ absurd rfl h⟩ p q,
-        ∀ b : ↥B, e.symm (.inl b) = b.1 := by
+        ∀ b : ↥B, e.symm (.inl b) = b.val := by
   classical
   intro C₁ C₂ p q B
-  have hu₁_mem : (⟨u₁.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u₁.2).symm⟩ :
+  have hu₁_mem : (⟨u₁.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u₁.property).symm⟩ :
       ↥({w}ᶜ : Set V)) ∈ C₁.supp :=
     (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u₁).symm
-  have hu₂_mem : (⟨u₂.1, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u₂.2).symm⟩ :
+  have hu₂_mem : (⟨u₂.val, Set.mem_compl_singleton_iff.mpr (T.ne_of_adj u₂.property).symm⟩ :
       ↥({w}ᶜ : Set V)) ∈ C₂.supp :=
     (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT w u₂).symm
   have hC_ne : C₁ ≠ C₂ :=
@@ -1168,17 +1169,17 @@ theorem exists_iso_attachPendantPaths_of_two_path_components [Finite V]
           Subtype.ext rfl
         rw [hv_eq]; exact ⟨h1, h2⟩⟩
   let invF : ↥B ⊕ Fin p ⊕ Fin q → V
-    | .inl b => b.1 | .inr (.inl i) => (φ₁.symm i).1.1 | .inr (.inr j) => (φ₂.symm j).1.1
+    | .inl b => b.val | .inr (.inl i) => (φ₁.symm i).val.val | .inr (.inr j) => (φ₂.symm j).val.val
   have hcomp_adj : ∀ (u : ↥(T.neighborSet w))
       (φ : (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).toSimpleGraph ≃g
         pathGraph (Nat.card ↥(ConnectedComponent.supp
           (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u))))
       (k₁ k₂ : Fin (Nat.card ↥(ConnectedComponent.supp
         (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u)))),
-      T.Adj (φ.symm k₁).1.1 (φ.symm k₂).1.1 ↔ k₁.val + 1 = k₂.val ∨ k₂.val + 1 = k₁.val :=
+      T.Adj (φ.symm k₁).val.val (φ.symm k₂).val.val ↔ k₁.val + 1 = k₂.val ∨ k₂.val + 1 = k₁.val :=
     fun u φ k₁ k₂ ↦ by
       have h1 : (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT w u).toSimpleGraph.Adj
-          (φ.symm k₁) (φ.symm k₂) ↔ T.Adj (φ.symm k₁).1.1 (φ.symm k₂).1.1 := Iff.rfl
+          (φ.symm k₁) (φ.symm k₂) ↔ T.Adj (φ.symm k₁).val.val (φ.symm k₂).val.val := Iff.rfl
       rw [← h1, φ.symm.map_rel_iff, pathGraph_adj]
   refine ⟨hp_pos, hq_pos, isTree_induce_compl_two_components hT w C₁ C₂, RelIso.symm
     { toFun := invF
@@ -1189,15 +1190,17 @@ theorem exists_iso_attachPendantPaths_of_two_path_components [Finite V]
           · subst hbw; simp [wB]
           · simp [hbw, (hb hbw).1, (hb hbw).2]
         · dsimp only [invF, toF]
-          have hne : (φ₁.symm i).1.1 ≠ w := Set.mem_compl_singleton_iff.mp (φ₁.symm i).1.2
-          have hmem : (⟨(φ₁.symm i).1.1, Set.mem_compl_singleton_iff.mpr hne⟩ :
-              ↥({w}ᶜ : Set V)) ∈ C₁.supp := (φ₁.symm i).2
+          have hne : (φ₁.symm i).val.val ≠ w :=
+              Set.mem_compl_singleton_iff.mp (φ₁.symm i).val.property
+          have hmem : (⟨(φ₁.symm i).val.val, Set.mem_compl_singleton_iff.mpr hne⟩ :
+              ↥({w}ᶜ : Set V)) ∈ C₁.supp := (φ₁.symm i).property
           simp only [hne, ↓reduceDIte, hmem]; congr 2; exact φ₁.apply_symm_apply i
         · dsimp only [invF, toF]
-          have hne : (φ₂.symm j).1.1 ≠ w := Set.mem_compl_singleton_iff.mp (φ₂.symm j).1.2
-          have hmem₂ : (⟨(φ₂.symm j).1.1, Set.mem_compl_singleton_iff.mpr hne⟩ :
-              ↥({w}ᶜ : Set V)) ∈ C₂.supp := (φ₂.symm j).2
-          have hnot₁ : (⟨(φ₂.symm j).1.1, Set.mem_compl_singleton_iff.mpr hne⟩ :
+          have hne : (φ₂.symm j).val.val ≠ w :=
+              Set.mem_compl_singleton_iff.mp (φ₂.symm j).val.property
+          have hmem₂ : (⟨(φ₂.symm j).val.val, Set.mem_compl_singleton_iff.mpr hne⟩ :
+              ↥({w}ᶜ : Set V)) ∈ C₂.supp := (φ₂.symm j).property
+          have hnot₁ : (⟨(φ₂.symm j).val.val, Set.mem_compl_singleton_iff.mpr hne⟩ :
               ↥({w}ᶜ : Set V)) ∉ C₁.supp := fun h1 ↦ hdisj _ ⟨h1, hmem₂⟩
           simp only [hne, ↓reduceDIte, hnot₁, hmem₂]; congr 2; exact φ₂.apply_symm_apply j
       right_inv := fun v ↦ by
@@ -1209,29 +1212,29 @@ theorem exists_iso_attachPendantPaths_of_two_path_components [Finite V]
       map_rel_iff' := by
         rintro (⟨b₁, hb₁⟩ | i₁ | j₁) (⟨b₂, hb₂⟩ | i₂ | j₂)
         · rfl
-        · change T.Adj b₁ (φ₁.symm i₂).1.1 ↔ (⟨b₁, hb₁⟩ : ↥B) = wB ∧ i₂.val = 0
+        · change T.Adj b₁ (φ₁.symm i₂).val.val ↔ (⟨b₁, hb₁⟩ : ↥B) = wB ∧ i₂.val = 0
           rw [show ((⟨b₁, hb₁⟩ : ↥B) = wB) ↔ b₁ = w from Subtype.ext_iff]
           exact adj_base_path_component_iff hT w u₁ φ₁ hφ₁0 (fun h ↦ (hb₁ h).1) i₂
-        · change T.Adj b₁ (φ₂.symm j₂).1.1 ↔ (⟨b₁, hb₁⟩ : ↥B) = wB ∧ j₂.val = 0
+        · change T.Adj b₁ (φ₂.symm j₂).val.val ↔ (⟨b₁, hb₁⟩ : ↥B) = wB ∧ j₂.val = 0
           rw [show ((⟨b₁, hb₁⟩ : ↥B) = wB) ↔ b₁ = w from Subtype.ext_iff]
           exact adj_base_path_component_iff hT w u₂ φ₂ hφ₂0 (fun h ↦ (hb₁ h).2) j₂
-        · change T.Adj (φ₁.symm i₁).1.1 b₂ ↔ (⟨b₂, hb₂⟩ : ↥B) = wB ∧ i₁.val = 0
+        · change T.Adj (φ₁.symm i₁).val.val b₂ ↔ (⟨b₂, hb₂⟩ : ↥B) = wB ∧ i₁.val = 0
           rw [adj_comm, show ((⟨b₂, hb₂⟩ : ↥B) = wB) ↔ b₂ = w from Subtype.ext_iff]
           exact adj_base_path_component_iff hT w u₁ φ₁ hφ₁0 (fun h ↦ (hb₂ h).1) i₁
         · exact hcomp_adj u₁ φ₁ i₁ i₂
         · simp only [invF, attachPendantPaths_adj_inr_inl_inr_inr, iff_false]
           exact comp_supp_not_adj_outside w C₁
-            ⟨Set.mem_compl_singleton_iff.mp (φ₁.symm i₁).1.2, (φ₁.symm i₁).2⟩
-            (Set.mem_compl_singleton_iff.mp (φ₂.symm j₂).1.2)
-            (fun h1 ↦ hdisj _ ⟨h1, (φ₂.symm j₂).2⟩)
-        · change T.Adj (φ₂.symm j₁).1.1 b₂ ↔ (⟨b₂, hb₂⟩ : ↥B) = wB ∧ j₁.val = 0
+            ⟨Set.mem_compl_singleton_iff.mp (φ₁.symm i₁).val.property, (φ₁.symm i₁).property⟩
+            (Set.mem_compl_singleton_iff.mp (φ₂.symm j₂).val.property)
+            (fun h1 ↦ hdisj _ ⟨h1, (φ₂.symm j₂).property⟩)
+        · change T.Adj (φ₂.symm j₁).val.val b₂ ↔ (⟨b₂, hb₂⟩ : ↥B) = wB ∧ j₁.val = 0
           rw [adj_comm, show ((⟨b₂, hb₂⟩ : ↥B) = wB) ↔ b₂ = w from Subtype.ext_iff]
           exact adj_base_path_component_iff hT w u₂ φ₂ hφ₂0 (fun h ↦ (hb₂ h).2) j₁
         · simp only [invF, attachPendantPaths_adj_inr_inr_inr_inl, iff_false]
           exact comp_supp_not_adj_outside w C₂
-            ⟨Set.mem_compl_singleton_iff.mp (φ₂.symm j₁).1.2, (φ₂.symm j₁).2⟩
-            (Set.mem_compl_singleton_iff.mp (φ₁.symm i₂).1.2)
-            (fun h2 ↦ hdisj _ ⟨(φ₁.symm i₂).2, h2⟩)
+            ⟨Set.mem_compl_singleton_iff.mp (φ₂.symm j₁).val.property, (φ₂.symm j₁).property⟩
+            (Set.mem_compl_singleton_iff.mp (φ₁.symm i₂).val.property)
+            (fun h2 ↦ hdisj _ ⟨(φ₁.symm i₂).property, h2⟩)
         · exact hcomp_adj u₂ φ₂ j₁ j₂ }, fun _ ↦ rfl⟩
 
 end TreePendantExtraction

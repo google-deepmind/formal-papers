@@ -38,6 +38,11 @@ estimates on finite stencils in Euclidean space.
 * **Witnesses (`Shepard`)**: `Shepard.isStencilUnisolvent_triangle_fin_two`,
   `Shepard.not_isStencilUnisolvent_collinear_fin_two`,
   `Shepard.separationRadius_le_fillDistance_witness`.
+
+## References
+
+* Hengjun Xu, Takashi Goda, *Constructive quasi-uniform sequences over triangles*,
+  arXiv:2511.07909 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,10 +66,10 @@ theorem separationRadius_le_fillDistance {X Ω : Set E} (hΩ : IsPreconnected Ω
   rcases (separationRadius_nonneg X).eq_or_lt with hq0 | hq_pos
   · rw [← hq0]; exact fillDistance_nonneg X Ω
   obtain ⟨xa, hxa, xb, hxb, hne⟩ := hX_nt
-  have hbdd : BddBelow ((fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2}) :=
+  have hbdd : BddBelow ((fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2}) :=
     ⟨0, by rintro _ ⟨p, -, rfl⟩; exact dist_nonneg⟩
   have h2q : ∀ xc ∈ X, xc ≠ xa → 2 * separationRadius X ≤ dist xa xc := fun xc hxc hca ↦ by
-    have hm : dist xa xc ∈ (fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2} :=
+    have hm : dist xa xc ∈ (fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2} :=
       ⟨(⟨xa, hxa⟩, ⟨xc, hxc⟩), fun h ↦ hca (congrArg Subtype.val h).symm, rfl⟩
     rw [separationRadius_def, ← mul_assoc]; norm_num; exact csInf_le hbdd hm
   set q := separationRadius X
@@ -284,20 +289,20 @@ theorem pointEvalLM_apply {E : Type*} (y : E) (f : E → ℝ) : pointEvalLM y f 
 /-- A finite stencil $\tau \subset \mathbb{R}^s$ is unisolvent for polynomials of total degree at
 most $d$ if point evaluation on $\tau$ is bijective on `RadialBasis.euclideanPolySubspace s d`. -/
 def IsStencilUnisolvent (s d : ℕ) (τ : Finset (EuclideanSpace ℝ (Fin s))) : Prop :=
-  Submodule.IsUnisolvent (RadialBasis.euclideanPolySubspace s d) (fun y : τ ↦ pointEvalLM y.1)
+  Submodule.IsUnisolvent (RadialBasis.euclideanPolySubspace s d) (fun y : τ ↦ pointEvalLM y.val)
 
 /-- Definitional unfolding of `Shepard.IsStencilUnisolvent`. -/
 theorem isStencilUnisolvent_def (s d : ℕ) (τ : Finset (EuclideanSpace ℝ (Fin s))) :
     IsStencilUnisolvent s d τ =
       Submodule.IsUnisolvent (RadialBasis.euclideanPolySubspace s d)
-        (fun y : τ ↦ pointEvalLM y.1) := rfl
+        (fun y : τ ↦ pointEvalLM y.val) := rfl
 
 /-- Equivalence characterization of `Shepard.IsStencilUnisolvent`. -/
 @[grind =]
 theorem isStencilUnisolvent_iff {s d : ℕ} {τ : Finset (EuclideanSpace ℝ (Fin s))} :
     IsStencilUnisolvent s d τ ↔
       Submodule.IsUnisolvent (RadialBasis.euclideanPolySubspace s d)
-        (fun y : τ ↦ pointEvalLM y.1) := Iff.rfl
+        (fun y : τ ↦ pointEvalLM y.val) := Iff.rfl
 
 /-- Any unisolvent stencil for degree-$d$ polynomials in $\mathbb{R}^s$ has cardinality
 $\binom{s + d}{d}$. -/
@@ -309,7 +314,7 @@ theorem IsStencilUnisolvent.card_eq {s d : ℕ} {τ : Finset (EuclideanSpace ℝ
 /-- A unisolvent stencil is polynomially unisolvent in the sense of
 `RadialBasis.IsPolyUnisolventOn`. -/
 theorem IsStencilUnisolvent.isPolyUnisolventOn {s d : ℕ} {τ : Finset (EuclideanSpace ℝ (Fin s))}
-    (h : IsStencilUnisolvent s d τ) : RadialBasis.IsPolyUnisolventOn s d (fun y : τ ↦ y.1) :=
+    (h : IsStencilUnisolvent s d τ) : RadialBasis.IsPolyUnisolventOn s d (fun y : τ ↦ y.val) :=
   fun _ hp hvan ↦ h.eq_of_forall_apply_eq hp (zero_mem _) fun y ↦ hvan y
 
 /-- Equivalence between `Shepard.IsStencilUnisolvent` and `RadialBasis.IsPolyUnisolventOn` paired
@@ -317,7 +322,7 @@ with the dimension-matching cardinality $\binom{s + d}{d}$. -/
 theorem isStencilUnisolvent_iff_isPolyUnisolventOn {s d : ℕ}
     {τ : Finset (EuclideanSpace ℝ (Fin s))} :
     IsStencilUnisolvent s d τ ↔
-      RadialBasis.IsPolyUnisolventOn s d (fun y : τ ↦ y.1) ∧ τ.card = (s + d).choose d := by
+      RadialBasis.IsPolyUnisolventOn s d (fun y : τ ↦ y.val) ∧ τ.card = (s + d).choose d := by
   refine ⟨fun h ↦ ⟨h.isPolyUnisolventOn, h.card_eq⟩, fun ⟨huni, hcard⟩ ↦ ?_⟩
   have hfin : Module.Finite ℝ (RadialBasis.euclideanPolySubspace s d) :=
     Module.Finite.of_basis (RadialBasis.euclideanPolyBasis s d)
@@ -376,8 +381,8 @@ theorem polyInterp_congr {s d : ℕ} {τ : Finset (EuclideanSpace ℝ (Fin s))}
   by_cases h : IsStencilUnisolvent s d τ
   · rw [polyInterp_of_isStencilUnisolvent h, polyInterp_of_isStencilUnisolvent h]
     refine h.eq_of_forall_apply_eq (h.nodalInterpolant_mem f) (h.nodalInterpolant_mem g) fun y ↦ ?_
-    change pointEvalLM y.1 (h.nodalInterpolant f) = pointEvalLM y.1 (h.nodalInterpolant g)
-    rw [h.apply_nodalInterpolant f y, h.apply_nodalInterpolant g y]; exact hfg y.1 y.2
+    change pointEvalLM y.val (h.nodalInterpolant f) = pointEvalLM y.val (h.nodalInterpolant g)
+    rw [h.apply_nodalInterpolant f y, h.apply_nodalInterpolant g y]; exact hfg y.val y.property
   · rw [polyInterp_of_not_isStencilUnisolvent h, polyInterp_of_not_isStencilUnisolvent h]
 
 /-- Additivity of `Shepard.polyInterp`. -/
@@ -428,14 +433,14 @@ noncomputable def scaledVandermonde {s d : ℕ} {ιB : Type*}
     (B : Module.Basis ιB ℝ (RadialBasis.euclideanPolySubspace s d))
     (a : EuclideanSpace ℝ (Fin s)) (h : ℝ) (τ : Finset (EuclideanSpace ℝ (Fin s))) :
     Matrix τ ιB ℝ :=
-  Matrix.of fun y k ↦ (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.1 - a))
+  Matrix.of fun y k ↦ (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.val - a))
 
 /-- Definitional unfolding of `Shepard.scaledVandermonde`. -/
 theorem scaledVandermonde_def {s d : ℕ} {ιB : Type*}
     (B : Module.Basis ιB ℝ (RadialBasis.euclideanPolySubspace s d))
     (a : EuclideanSpace ℝ (Fin s)) (h : ℝ) (τ : Finset (EuclideanSpace ℝ (Fin s))) :
     scaledVandermonde B a h τ =
-      Matrix.of fun y k ↦ (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.1 - a)) := rfl
+      Matrix.of fun y k ↦ (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.val - a)) := rfl
 
 /-- Entry formula for `Shepard.scaledVandermonde`. -/
 @[simp, grind =]
@@ -443,7 +448,7 @@ theorem scaledVandermonde_apply {s d : ℕ} {ιB : Type*}
     (B : Module.Basis ιB ℝ (RadialBasis.euclideanPolySubspace s d))
     (a : EuclideanSpace ℝ (Fin s)) (h : ℝ) (τ : Finset (EuclideanSpace ℝ (Fin s)))
     (y : τ) (k : ιB) :
-    scaledVandermonde B a h τ y k = (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.1 - a)) := rfl
+    scaledVandermonde B a h τ y k = (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.val - a)) := rfl
 
 private lemma card_basis_eq_choose {s d : ℕ} {ιB : Type*} [Fintype ιB]
     (B : Module.Basis ιB ℝ (RadialBasis.euclideanPolySubspace s d)) :
@@ -520,7 +525,7 @@ private lemma scaledPoly_coords_vandermonde {s d : ℕ} {ιB : Type*} [Fintype �
     {p : EuclideanSpace ℝ (Fin s) → ℝ} (hp : p ∈ RadialBasis.euclideanPolySubspace s d) :
     ∃ c : EuclideanSpace ℝ ιB,
       (∀ u, p (h • u + a) = ∑ k : ιB, c k * (B k : EuclideanSpace ℝ (Fin s) → ℝ) u) ∧
-      (∀ y : τ, (scaledVandermonde B a h τ).toEuclideanLin c y = p y.1) := by
+      (∀ y : τ, (scaledVandermonde B a h τ).toEuclideanLin c y = p y.val) := by
   let q : EuclideanSpace ℝ (Fin s) → ℝ := fun u ↦ p (h • u + a)
   have hq_mem : q ∈ RadialBasis.euclideanPolySubspace s d :=
     RadialBasis.comp_linearMap_add_mem_euclideanPolySubspace hp (h • LinearMap.id) a
@@ -533,10 +538,10 @@ private lemma scaledPoly_coords_vandermonde {s d : ℕ} {ιB : Type*} [Fintype �
     simpa [c, mul_comm] using hu.symm
   refine ⟨c, hq_repr, fun y ↦ ?_⟩
   simp only [toLpLin_apply, mulVec, dotProduct, scaledVandermonde_apply]
-  have hmul : ∑ k : ιB, (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.1 - a)) * c k =
-      q (h⁻¹ • (y.1 - a)) := by
+  have hmul : ∑ k : ιB, (B k : EuclideanSpace ℝ (Fin s) → ℝ) (h⁻¹ • (y.val - a)) * c k =
+      q (h⁻¹ • (y.val - a)) := by
     rw [hq_repr]; exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-  rw [hmul]; change p (h • (h⁻¹ • (y.1 - a)) + a) = p y.1
+  rw [hmul]; change p (h • (h⁻¹ • (y.val - a)) + a) = p y.val
   rw [smul_smul, mul_inv_cancel₀ hh.ne', one_smul, sub_add_cancel]
 
 /-- **Unisolvence from smallest singular value**: if `τ.card = (s + d).choose d`, `0 < h`, and
@@ -591,7 +596,7 @@ private lemma bddAbove_basisBallBound {s d : ℕ} {ιB : Type*} [Fintype ιB]
       Real.sqrt (∑ k : ιB, ((B k : EuclideanSpace ℝ (Fin s) → ℝ) z) ^ 2)) ''
       Metric.closedBall 0 c₂) := by
   have hB : ∀ k : ιB, Continuous (B k : EuclideanSpace ℝ (Fin s) → ℝ) := fun k ↦
-    RadialBasis.continuous_of_mem_euclideanPolySubspace (B k).2
+    RadialBasis.continuous_of_mem_euclideanPolySubspace (B k).property
   have hcont : Continuous (fun z : EuclideanSpace ℝ (Fin s) ↦
       Real.sqrt (∑ k : ιB, ((B k : EuclideanSpace ℝ (Fin s) → ℝ) z) ^ 2)) := by fun_prop
   exact ((isCompact_closedBall (0 : EuclideanSpace ℝ (Fin s)) c₂).image hcont).bddAbove
@@ -659,10 +664,10 @@ theorem abs_polyInterp_le_lebesgueBound {s d : ℕ} {ιB : Type*} [Fintype ιB] 
     have hsum_le : ∑ y : τ, ‖(scaledVandermonde B a h τ).toEuclideanLin c y‖ ^ 2 ≤
         ((s + d).choose d : ℝ) * M ^ 2 := by
       calc ∑ y : τ, ‖(scaledVandermonde B a h τ).toEuclideanLin c y‖ ^ 2
-          = ∑ y : τ, (f y.1) ^ 2 := Finset.sum_congr rfl fun y _ ↦ by
-              rw [hVc_apply y, polyInterp_apply_of_mem huni f y.2, Real.norm_eq_abs, sq_abs]
+          = ∑ y : τ, (f y.val) ^ 2 := Finset.sum_congr rfl fun y _ ↦ by
+              rw [hVc_apply y, polyInterp_apply_of_mem huni f y.property, Real.norm_eq_abs, sq_abs]
         _ ≤ ∑ _y : τ, M ^ 2 := Finset.sum_le_sum fun y _ ↦ by
-              rw [← sq_abs (f y.1)]; exact pow_le_pow_left₀ (abs_nonneg _) (hf y.1 y.2) 2
+              rw [← sq_abs (f y.val)]; exact pow_le_pow_left₀ (abs_nonneg _) (hf y.val y.property) 2
         _ = ((s + d).choose d : ℝ) * M ^ 2 := by
               rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, hcard, nsmul_eq_mul]
     calc Real.sqrt (∑ y : τ, ‖(scaledVandermonde B a h τ).toEuclideanLin c y‖ ^ 2)
@@ -1183,9 +1188,9 @@ private lemma mem_euclideanPolySubspace_fin_two_one_iff (p : EuclideanSpace ℝ 
   induction hp using Submodule.span_induction with
   | mem u hu =>
     obtain ⟨α, rfl⟩ := hu
-    have h01 : α.1 0 + α.1 1 ≤ 1 := by simpa [Fin.sum_univ_two] using α.2
-    have hcases : (α.1 0 = 0 ∧ α.1 1 = 0) ∨ (α.1 0 = 1 ∧ α.1 1 = 0) ∨
-        (α.1 0 = 0 ∧ α.1 1 = 1) := by omega
+    have h01 : α.val 0 + α.val 1 ≤ 1 := by simpa [Fin.sum_univ_two] using α.property
+    have hcases : (α.val 0 = 0 ∧ α.val 1 = 0) ∨ (α.val 0 = 1 ∧ α.val 1 = 0) ∨
+        (α.val 0 = 0 ∧ α.val 1 = 1) := by omega
     rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩
     · exact ⟨1, 0, 0, fun x ↦ by
         simp [RadialBasis.euclideanMonomial_def, Fin.prod_univ_two, h0, h1]⟩
@@ -1247,7 +1252,7 @@ theorem not_isStencilUnisolvent_collinear_fin_two :
     have hmon : p = RadialBasis.euclideanMonomial 2 (Pi.single 1 1) :=
       funext fun x ↦ (RadialBasis.euclideanMonomial_single_one 2 1 x).symm
     rw [hmon]; exact RadialBasis.euclideanMonomial_mem_euclideanPolySubspace (by classical simp)
-  have hp_van : ∀ y : ({0, x₁, x₂} : Finset (EuclideanSpace ℝ (Fin 2))), p y.1 = 0 := by
+  have hp_van : ∀ y : ({0, x₁, x₂} : Finset (EuclideanSpace ℝ (Fin 2))), p y.val = 0 := by
     rintro ⟨y, hy⟩; simp only [Finset.mem_insert, Finset.mem_singleton] at hy
     rcases hy with rfl | rfl | rfl <;> simp [p, x₁, x₂]
   have h1 : p (EuclideanSpace.single 1 1) = 0 :=
@@ -1281,7 +1286,7 @@ theorem separationRadius_le_fillDistance_witness :
     have h0 : dist (x₁ 0) (x₂ 0) = 2 := by simp [x₁, x₂, Real.dist_eq]; norm_num
     rw [h0]; norm_num; rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
   have hsep : Metric.separationRadius X = 1 := by
-    have hset : (fun p : X × X ↦ dist p.1.1 p.2.1) '' {p : X × X | p.1 ≠ p.2} = {2} := by
+    have hset : (fun p : X × X ↦ dist p.1.val p.2.val) '' {p : X × X | p.1 ≠ p.2} = {2} := by
       ext r; constructor
       · rintro ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, hab, rfl⟩
         have hab' : a ≠ b := fun h ↦ hab (Subtype.ext h)

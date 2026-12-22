@@ -67,6 +67,11 @@ clause equivalences for row composition, and single-border / upper-left subsquar
   `LatinSquare.exists_isLatinSquare_rowComp_rowInv_and_not_zmodThree`,
   `LatinSquare.exists_ne_eqOn_upperLeft_erase_corner_finFour`: positive, negative, and sharpness
   witnesses.
+
+## References
+
+* Curtis Bright, Amadou Keita, Brett Stevens, *Orthogonal Latin Squares of Order Ten with Two
+  Relations: A SAT Investigation*, arXiv:2509.09633 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

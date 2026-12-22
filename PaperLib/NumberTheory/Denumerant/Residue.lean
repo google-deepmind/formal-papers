@@ -54,6 +54,11 @@ This module extends the canonical Sylvester denumerant `Nat.denumerant` and gene
   `Nat.residue_zpow_sub_one_div_prod_one_sub_zero`,
   `Nat.residue_natCast_sub_one_zpow_div_prod_one_sub_zero`: complex analytic Taylor bridge and
   residue extraction at `0`.
+
+## References
+
+* Feihu Liu, Guoce Xin, Chen Zhang, *Three Simple Reduction Formulas for the Denumerant
+  Functions*, arXiv:2404.13989 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,22 +74,21 @@ section BridgesAndBasic
 
 /-- On `Fin k`, `Nat.denumerant` coincides definitionally with `Nat.linearDenumerant`. -/
 theorem denumerant_eq_linearDenumerant {k : ℕ} (a : Fin k → ℕ) (n : ℤ) :
-    Nat.denumerant a n = Nat.linearDenumerant a n := by
-  rw [Nat.denumerant_def, Nat.linearDenumerant_def]
-  congr 1
+    Nat.denumerant a n = Nat.linearDenumerant a n :=
+  rfl
 
 /-- Equivalence between `Finset.univ.weightedFinsuppAntidiag a n` and the solution set
 `Nat.coinRepSet (fun i ↦ (a i : ℕ)) (n : ℤ)` for positive weights `a : ι → ℕ+`. -/
 noncomputable def denumerantWeightedEquiv {ι : Type*} [Fintype ι] (a : ι → ℕ+) (n : ℕ) :
     (Finset.univ.weightedFinsuppAntidiag a n) ≃
       Nat.coinRepSet (fun i ↦ (a i : ℕ)) (n : ℤ) where
-  toFun l := ⟨fun i ↦ l.1 i, by
+  toFun l := ⟨fun i ↦ l.val i, by
     rw [Nat.mem_coinRepSet_iff]
-    exact_mod_cast (Finset.mem_weightedFinsuppAntidiag.1 l.2).2⟩
-  invFun x := ⟨Finsupp.equivFunOnFinite.symm x.1,
+    exact_mod_cast (Finset.mem_weightedFinsuppAntidiag.1 l.property).2⟩
+  invFun x := ⟨Finsupp.equivFunOnFinite.symm x.val,
     Finset.mem_weightedFinsuppAntidiag.2 ⟨Finset.subset_univ _, by
-      have hx := (Nat.mem_coinRepSet_iff).1 x.2
-      have hcast : ((∑ i : ι, (a i : ℕ) * x.1 i : ℕ) : ℤ) = (n : ℤ) := by
+      have hx := (Nat.mem_coinRepSet_iff).1 x.property
+      have hcast : ((∑ i : ι, (a i : ℕ) * x.val i : ℕ) : ℤ) = (n : ℤ) := by
         simpa using hx
       exact_mod_cast hcast⟩⟩
   left_inv l := by
@@ -98,7 +102,7 @@ noncomputable def denumerantWeightedEquiv {ι : Type*} [Fintype ι] (a : ι → 
 @[simp]
 theorem denumerantWeightedEquiv_apply {ι : Type*} [Fintype ι] (a : ι → ℕ+) (n : ℕ)
     (l : Finset.univ.weightedFinsuppAntidiag a n) (i : ι) :
-    (denumerantWeightedEquiv a n l).1 i = l.1 i := by
+    (denumerantWeightedEquiv a n l).val i = l.val i := by
   rw [denumerantWeightedEquiv]
   rfl
 
@@ -106,9 +110,9 @@ theorem denumerantWeightedEquiv_apply {ι : Type*} [Fintype ι] (a : ι → ℕ+
 @[simp]
 theorem denumerantWeightedEquiv_symm_apply {ι : Type*} [Fintype ι] (a : ι → ℕ+) (n : ℕ)
     (x : Nat.coinRepSet (fun i ↦ (a i : ℕ)) (n : ℤ)) (i : ι) :
-    ((denumerantWeightedEquiv a n).symm x).1 i = x.1 i := by
+    ((denumerantWeightedEquiv a n).symm x).val i = x.val i := by
   rw [denumerantWeightedEquiv]
-  change (Finsupp.equivFunOnFinite.symm x.1) i = x.1 i
+  change (Finsupp.equivFunOnFinite.symm x.val) i = x.val i
   simp
 
 /-- For positive weights `a : ι → ℕ+`, `Nat.denumerant (fun i ↦ (a i : ℕ)) n` equals the
@@ -352,8 +356,21 @@ private def equivOptionFinOne : Option (Fin 1) ≃ Fin 2 where
 /-- Example evaluation: `Nat.denumerant ![2, 3] 6 = 2`. -/
 theorem denumerant_two_three_six :
     Nat.denumerant ![2, 3] 6 = 2 := by
-  rw [denumerant_eq_linearDenumerant]
-  exact Nat.linearDenumerant_witness_fin_two.1
+  have h1 : Nat.coinRepSet ![2, 3] 6 = {![3, 0], ![0, 2]} := by
+    ext x
+    simp only [Nat.mem_coinRepSet_iff, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Set.mem_insert_iff, Set.mem_singleton_iff]
+    constructor
+    · intro hx
+      have hcases : x 0 = 3 ∧ x 1 = 0 ∨ x 0 = 0 ∧ x 1 = 2 := by omega
+      rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩
+      · left; ext i; fin_cases i <;> simp [h0, h1]
+      · right; ext i; fin_cases i <;> simp [h0, h1]
+    · rintro (rfl | rfl) <;> decide
+  have hne : (![3, 0] : Fin 2 → ℕ) ≠ ![0, 2] := fun h ↦ by
+    have h0 := congrFun h 0
+    simp at h0
+  rw [Nat.denumerant_def, h1, Set.ncard_pair hne]
 
 /-- Example evaluation: `Nat.denumerant ![2, 3] 1 = 0`. -/
 theorem denumerant_two_three_one :
@@ -480,7 +497,7 @@ private lemma taylorSeries_one_sub_pow_zero (m : ℕ) :
     simp only [Pi.add_apply, Pi.mul_apply]
     ring
   have hid : TauCeti.taylorSeries (fun z : ℂ ↦ z) 0 = PowerSeries.X := by
-    simpa using (TauCeti.taylorSeries_sub_const (𝕜 := ℂ) (a := (0 : ℂ)))
+    simp
   have hpow : TauCeti.taylorSeries (fun z : ℂ ↦ z ^ m) 0 = PowerSeries.X ^ m := by
     have h := TauCeti.taylorSeries_pow (f := fun z : ℂ ↦ z) (a := (0 : ℂ))
       (analyticAt_id (𝕜 := ℂ)) m

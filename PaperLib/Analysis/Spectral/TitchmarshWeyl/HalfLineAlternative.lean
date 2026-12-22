@@ -38,6 +38,11 @@ Weyl's limit-point / limit-circle alternative at both $0^+$ and $+\infty$.
   `TitchmarshWeyl.isLimitPointInfty_iff_not_both_memLp_Ioi`,
   `TitchmarshWeyl.isLimitPointZero_iff_not_both_memLp_Ioo`: cutoff equivalence and Weyl's
   alternative at $+\infty$ and $0^+$.
+
+## References
+
+* Eugenio Pozzoli, *Quantum confinement in $\alpha$-Grushin planes*, arXiv:2101.04412 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

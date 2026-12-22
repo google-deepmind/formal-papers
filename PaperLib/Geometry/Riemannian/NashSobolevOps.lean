@@ -1099,7 +1099,7 @@ private theorem toDistr_mulLinfL2H_schwartz {r : ℝ} (hr : Module.finrank ℝ E
       (φ : E → ℂ) := by
     rw [toLpZeroH, BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM,
       SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-    exact SchwartzMap.coeFn_toLp φ 2 volume
+    exact SchwartzMap.coeFn_toLp φ (by norm_num) volume
   rw [← toLp_toTemperedDistribution_zero, ← toLp_toTemperedDistribution_zero v]
   ext ψ
   rw [Lp.toTemperedDistribution_apply, Lp.smulLeftCLM_toTemperedDistribution_apply
@@ -1202,172 +1202,18 @@ theorem lineDeriv_mulH {s : ℝ} (hs : Module.finrank ℝ E + 2 < 2 * s) (m : E)
   rw [h1, h2, h3] at hL
   simpa only [BesselPotentialSpace.toDistr_inclusion, BesselPotentialSpace.toDistr_add] using hL
 
-/-- Helper: existence of a uniform `H^k` norm bound for smooth bounded-derivative multipliers. -/
-private theorem exists_norm_smulLeftCLM_H_le (k : ℕ) {g : E → ℂ} (hg : g.HasTemperateGrowth)
-    (hbd : ∀ j ≤ k, ∃ C, ∀ x, ‖iteratedFDeriv ℝ j g x‖ ≤ C) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : H^{(k : ℝ)}(E, ℂ),
-      ‖(u.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-        (by norm_num) hg hbd).toBesselPotentialSpace‖ ≤ C * ‖u‖ := by
-  let b := stdOrthonormalBasis ℝ E
-  let d := Module.finrank ℝ E
-  induction k generalizing g with
-  | zero =>
-    obtain ⟨C₀, hC₀⟩ := hbd 0 le_rfl
-    let C := max C₀ 0
-    have hC0 : 0 ≤ C := le_max_right _ _
-    have hCg : ∀ x, ‖g x‖ ≤ C := fun x ↦
-      (by simpa using hC₀ x : ‖g x‖ ≤ C₀).trans (le_max_left _ _)
-    refine ⟨C, hC0, fun u ↦ ?_⟩
-    have hg' : MemLp g ⊤ (volume : Measure E) :=
-      memLp_top_of_bound hg.1.continuous.aestronglyMeasurable C (ae_of_all _ hCg)
-    have hEq : (u.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-        (by norm_num) hg hbd).toBesselPotentialSpace =
-        ((BesselPotentialSpace.toLpₗᵢ E ℂ 0 2).symm
-          (hg'.toLp g • (u.copy 0 (by simp)).toLp)).copy (0 : ℕ) (by simp) := by
-      refine BesselPotentialSpace.ext ?_
-      rw [MemSobolev.toBesselPotentialSpace_toDistr,
-        BesselPotentialSpace.toDistr_copy _ (by simp),
-        BesselPotentialSpace.toDistr_toLpₗᵢ_zero_symm_apply,
-        Lp.toTemperedDistribution_smul_eq hg hg', toLp_toTemperedDistribution_zero,
-        BesselPotentialSpace.toDistr_copy _ (by simp)]
-    rw [hEq, ← BesselPotentialSpace.norm_toLp_eq, BesselPotentialSpace.toLp_copy _ (by simp)]
-    have htoLp : ((BesselPotentialSpace.toLpₗᵢ E ℂ 0 2).symm
-        (hg'.toLp g • (u.copy 0 (by simp)).toLp)).toLp =
-        hg'.toLp g • (u.copy 0 (by simp)).toLp := by
-      rw [← BesselPotentialSpace.toLpₗᵢ_apply]
-      exact (BesselPotentialSpace.toLpₗᵢ E ℂ 0 2).apply_symm_apply _
-    rw [htoLp]
-    have hle : ‖hg'.toLp g • (u.copy 0 (by simp)).toLp‖ ≤
-        ‖(C : ℂ) • (u.copy 0 (by simp)).toLp‖ := by
-      refine Lp.norm_le_norm_of_ae_le ?_
-      filter_upwards [Lp.coeFn_lpSMul (r := 2) (hg'.toLp g) (u.copy 0 (by simp)).toLp,
-        hg'.coeFn_toLp, Lp.coeFn_smul (C : ℂ) (u.copy 0 (by simp)).toLp] with x h1 h2 h3
-      rw [h1, h3, Pi.smul_apply', Pi.smul_apply, smul_eq_mul, smul_eq_mul, h2, norm_mul,
-        norm_mul, Complex.norm_real, Real.norm_of_nonneg hC0]
-      exact mul_le_mul_of_nonneg_right (hCg x) (norm_nonneg _)
-    refine hle.trans_eq ?_
-    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg hC0,
-      BesselPotentialSpace.toLp_copy _ (by simp), BesselPotentialSpace.norm_toLp_eq]
-  | succ k ih =>
-    have hbd_k : ∀ j ≤ k, ∃ C, ∀ x, ‖iteratedFDeriv ℝ j g x‖ ≤ C :=
-      fun j hj ↦ hbd j (Nat.le_succ_of_le hj)
-    obtain ⟨C₀, hC₀, h0⟩ := ih hg hbd_k
-    have hbd_d : ∀ i : Fin d, ∀ j ≤ k, ∃ C, ∀ x,
-        ‖iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ g y (b i)) x‖ ≤ C := fun i j hj ↦ by
-      obtain ⟨C, hC⟩ := hbd (j + 1) (Nat.succ_le_succ hj)
-      exact ⟨C * ‖b i‖, fun x ↦
-        (hg.1.norm_iteratedFDeriv_fderiv_apply_le (i := j) (by simp) (b i) x).trans
-          (mul_le_mul_of_nonneg_right (hC x) (norm_nonneg _))⟩
-    have hex_d : ∀ i : Fin d, ∃ Ci : ℝ, 0 ≤ Ci ∧ ∀ u : H^{(k : ℝ)}(E, ℂ),
-        ‖(u.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-          (by norm_num) (hg.fderiv_apply (b i)) (hbd_d i)).toBesselPotentialSpace‖ ≤ Ci * ‖u‖ :=
-      fun i ↦ ih (hg.fderiv_apply (b i)) (hbd_d i)
-    choose Cd hCd hd using hex_d
-    let K : ℝ := Real.sqrt (C₀ ^ 2 +
-      ((2 * π) ^ 2)⁻¹ * ∑ i : Fin d, (Cd i + 2 * π * C₀) ^ 2)
-    refine ⟨K, Real.sqrt_nonneg _, fun u ↦ ?_⟩
-    let w : H^{((k + 1 : ℕ) : ℝ)}(E, ℂ) :=
-      (u.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-        (by norm_num) hg hbd).toBesselPotentialSpace
-    let w' : H^{((k : ℝ) + 1)}(E, ℂ) := w.copy ((k : ℝ) + 1) (by push_cast; ring)
-    have hw'_norm : ‖w'‖ = ‖w‖ := by
-      rw [← BesselPotentialSpace.norm_toLp_eq,
-        BesselPotentialSpace.toLp_copy w (by push_cast; ring),
-        BesselPotentialSpace.norm_toLp_eq]
-    have hpyth := norm_sq_add_one_eq b (k : ℝ) w'
-    let uk : H^{(k : ℝ)}(E, ℂ) :=
-      BesselPotentialSpace.inclusion (by push_cast; linarith) u
-    have huk_le : ‖uk‖ ≤ ‖u‖ := BesselPotentialSpace.norm_inclusion_apply_le _ u
-    have hinc_w' : BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1) w' =
-        (uk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-          (by norm_num) hg hbd_k).toBesselPotentialSpace :=
-      BesselPotentialSpace.ext (by simp [w', w, uk])
-    have hw0_le : ‖BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1) w'‖ ≤
-        C₀ * ‖u‖ := by
-      rw [hinc_w']
-      exact (h0 uk).trans (mul_le_mul_of_nonneg_left huk_le hC₀)
-    have hwd_le : ∀ i : Fin d,
-        ‖BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1 - 1)
-          (lineDerivH ((k : ℝ) + 1) (b i) w')‖ ≤ (Cd i + 2 * π * C₀) * ‖u‖ := by
-      intro i
-      let duk : H^{(k : ℝ)}(E, ℂ) :=
-        BesselPotentialSpace.inclusion (by push_cast; linarith)
-          (lineDerivH ((k + 1 : ℕ) : ℝ) (b i) u)
-      have hduk_le : ‖duk‖ ≤ 2 * π * ‖u‖ := by
-        refine (BesselPotentialSpace.norm_inclusion_apply_le _ _).trans ?_
-        have h1 := norm_lineDerivH_le ((k + 1 : ℕ) : ℝ) (b i) u
-        rwa [b.orthonormal.1 i, mul_one] at h1
-      have hEq : BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1 - 1)
-          (lineDerivH ((k : ℝ) + 1) (b i) w') =
-          (uk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-            (by norm_num) (hg.fderiv_apply (b i)) (hbd_d i)).toBesselPotentialSpace +
-          (duk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-            (by norm_num) hg hbd_k).toBesselPotentialSpace := by
-        refine BesselPotentialSpace.ext ?_
-        simp only [BesselPotentialSpace.toDistr_inclusion, toDistr_lineDerivH,
-          BesselPotentialSpace.toDistr_add]
-        rw [BesselPotentialSpace.toDistr_copy w (by push_cast; ring)]
-        simp only [w, uk, duk, MemSobolev.toBesselPotentialSpace_toDistr,
-          BesselPotentialSpace.toDistr_inclusion, toDistr_lineDerivH]
-        exact lineDerivOp_smulLeftCLM hg u.toDistr (b i)
-      rw [hEq]
-      calc ‖(uk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le
-            ENNReal.one_lt_two (by norm_num) (hg.fderiv_apply (b i)) (hbd_d i)
-            ).toBesselPotentialSpace +
-            (duk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le
-            ENNReal.one_lt_two (by norm_num) hg hbd_k).toBesselPotentialSpace‖
-          ≤ ‖(uk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le
-            ENNReal.one_lt_two (by norm_num) (hg.fderiv_apply (b i)) (hbd_d i)
-            ).toBesselPotentialSpace‖ +
-            ‖(duk.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le
-            ENNReal.one_lt_two (by norm_num) hg hbd_k).toBesselPotentialSpace‖ := norm_add_le _ _
-        _ ≤ Cd i * ‖uk‖ + C₀ * ‖duk‖ := add_le_add (hd i uk) (h0 duk)
-        _ ≤ Cd i * ‖u‖ + C₀ * (2 * π * ‖u‖) :=
-            add_le_add (mul_le_mul_of_nonneg_left huk_le (hCd i))
-              (mul_le_mul_of_nonneg_left hduk_le hC₀)
-        _ = (Cd i + 2 * π * C₀) * ‖u‖ := by ring
-    have hsq : ‖w‖ ^ 2 ≤ (K * ‖u‖) ^ 2 := by
-      rw [← hw'_norm, hpyth]
-      have hKsq : K ^ 2 = C₀ ^ 2 + ((2 * π) ^ 2)⁻¹ * ∑ i : Fin d, (Cd i + 2 * π * C₀) ^ 2 :=
-        Real.sq_sqrt (by positivity)
-      rw [mul_pow K ‖u‖, hKsq]
-      have h1 : ‖BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1) w'‖ ^ 2 ≤
-          (C₀ * ‖u‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hw0_le 2
-      have h2 : ∑ i : Fin d,
-          ‖BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1 - 1)
-            (lineDerivH ((k : ℝ) + 1) (b i) w')‖ ^ 2 ≤
-          ∑ i : Fin d, ((Cd i + 2 * π * C₀) * ‖u‖) ^ 2 :=
-        Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hwd_le i) 2
-      have hsum_eq : ∑ i : Fin d, ((Cd i + 2 * π * C₀) * ‖u‖) ^ 2 =
-          (∑ i : Fin d, (Cd i + 2 * π * C₀) ^ 2) * ‖u‖ ^ 2 := by
-        simp_rw [mul_pow, ← Finset.sum_mul]
-      calc ‖BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1) w'‖ ^ 2 +
-            ((2 * π) ^ 2)⁻¹ * ∑ i : Fin d,
-              ‖BesselPotentialSpace.inclusion (by linarith : (k : ℝ) ≤ (k : ℝ) + 1 - 1)
-                (lineDerivH ((k : ℝ) + 1) (b i) w')‖ ^ 2
-          ≤ (C₀ * ‖u‖) ^ 2 + ((2 * π) ^ 2)⁻¹ *
-            ∑ i : Fin d, ((Cd i + 2 * π * C₀) * ‖u‖) ^ 2 := by gcongr
-        _ = (C₀ ^ 2 + ((2 * π) ^ 2)⁻¹ * ∑ i : Fin d, (Cd i + 2 * π * C₀) ^ 2) * ‖u‖ ^ 2 := by
-            rw [hsum_eq]; ring
-    exact le_of_sq_le_sq hsq (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
-
 /-- Smooth bounded-derivative multiplier on `H^k(E, ℂ)` (`k : ℕ`). -/
-def smulSmoothH (k : ℕ) {g : E → ℂ} (hg : g.HasTemperateGrowth)
+def smulSmoothH (k : ℕ) {g : E → ℂ} (_hg : g.HasTemperateGrowth)
     (hbd : ∀ j ≤ k, ∃ C, ∀ x, ‖iteratedFDeriv ℝ j g x‖ ≤ C) :
     H^{(k : ℝ)}(E, ℂ) →L[ℂ] H^{(k : ℝ)}(E, ℂ) :=
-  let hC := exists_norm_smulLeftCLM_H_le k hg hbd
-  LinearMap.mkContinuous
-    { toFun u := (u.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le ENNReal.one_lt_two
-        (by norm_num) hg hbd).toBesselPotentialSpace
-      map_add' u v := BesselPotentialSpace.ext (by simp)
-      map_smul' c u := BesselPotentialSpace.ext (by simp) }
-    hC.choose hC.choose_spec.2
+  BesselPotentialSpace.smulLeftCLMOfNormIteratedFDerivLe ENNReal.one_lt_two (by norm_num) hbd
 
 @[simp]
 theorem toDistr_smulSmoothH (k : ℕ) {g : E → ℂ} (hg : g.HasTemperateGrowth)
     (hbd : ∀ j ≤ k, ∃ C, ∀ x, ‖iteratedFDeriv ℝ j g x‖ ≤ C) (u : H^{(k : ℝ)}(E, ℂ)) :
     (smulSmoothH k hg hbd u).toDistr = smulLeftCLM ℂ g u.toDistr :=
-  MemSobolev.toBesselPotentialSpace_toDistr _
+  BesselPotentialSpace.toDistr_smulLeftCLMOfNormIteratedFDerivLe ENNReal.one_lt_two (by norm_num)
+    hbd u
 
 /-- Sharp `H^0 = L²` norm bound for multiplication by a bounded smooth function `g`. -/
 theorem norm_smulSmoothH_zero_le {g : E → ℂ} (hg : g.HasTemperateGrowth)

@@ -62,6 +62,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * V. Kac and P. Cheung, *Quantum Calculus*, Springer, 2002, `doi:10.1007/978-1-4613-0071-7`.
 * G. Gasper and M. Rahman, *Basic Hypergeometric Series*, Cambridge University Press, 2004,
   `doi:10.1017/cbo9780511526251`.
+* Takao Komatsu, Rusen Li, *Summation formulas of $q$-hyperharmonic numbers*, arXiv:2102.12688
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -33,6 +33,11 @@ positive scalar dilation equalities under standard Lean axioms.
   `LatticePolytope.makhlinPolytope_add_mem`, `LatticePolytope.smul_makhlinPolytope_subset`,
   `LatticePolytope.makhlinPolytope_smul`, `LatticePolytope.makhlinPolytope_two_mul`,
   `LatticePolytope.smul_fflvPolytope_subset`, `LatticePolytope.fflvPolytope_smul`.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

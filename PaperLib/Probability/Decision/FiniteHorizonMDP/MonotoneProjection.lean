@@ -69,6 +69,10 @@ explicitly restrict to positive parameters and indices `n ≥ 1` (or shifted `k 
   305–321, doi:10.1287/opre.26.2.305.
 - R. E. Bellman and S. E. Dreyfus, *Applied Dynamic Programming*, Princeton University Press, 1962,
   doi:10.1515/9781400874651.
+* Amin Asadi, Sarah Nurre Pinkley, *A Monotone Approximate Dynamic Programming Approach for the
+  Stochastic Scheduling, Allocation, and Inventory Replenishment Problem: Applications to Drone
+  and Electric Vehicle Battery Swap Stations*, arXiv:2105.07026 (2021) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

@@ -314,8 +314,9 @@ lemma weightCodegree_pullbackWeight_le (w : Finset V → ℕ) (U : Finset V)
       weightCodegree w (T.map ⟨Subtype.val, Subtype.val_injective⟩) := by
   rw [weightCodegree, weightCodegree]
   simp_rw [pullbackWeight]
-  rw [← sum_image (g := map ⟨Subtype.val, Subtype.val_injective⟩)
-    fun _ _ _ _ h ↦ Finset.map_injective _ h]
+  rw [← sum_image (f := w) (g := fun e : Finset {v : V // v ∈ U} ↦
+      e.map ⟨Subtype.val, Subtype.val_injective⟩)
+    fun _ _ _ _ h ↦ Finset.map_injective ⟨Subtype.val, Subtype.val_injective⟩ h]
   refine sum_le_sum_of_subset fun e he ↦ ?_
   obtain ⟨e', he', rfl⟩ := mem_image.mp he
   exact mem_filter.mpr ⟨mem_univ _, map_subset_map.mpr (mem_filter.mp he').2⟩

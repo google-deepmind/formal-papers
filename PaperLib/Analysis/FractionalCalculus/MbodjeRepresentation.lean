@@ -6,6 +6,7 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Mbodje Diffusive Representation of Fractional Integrals and Power Weights
@@ -53,6 +54,12 @@ integrators on $\mathbb{R}$, including the Mbodje normalization constant $\mu(\a
   `MeasureTheory.integral_mbodjeWeight_sq_div_sq_add_complex`,
   `MeasureTheory.integral_mbodjeWeight_sq_mul_div_sq_add_complex`: complex slit-plane resolvent
   continuation and witness off the slit plane.
+
+## References
+
+* Kaïs Ammari, Vilmos Komornik, Mauricio Sepúlveda, Octavio Vera, *Stability of the Rao-Nakra
+  sandwich beam with a dissipation of fractional derivative type: theoretical and numerical
+  study*, arXiv:2405.18619 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -521,8 +528,7 @@ theorem integral_mbodjeWeight_sq_div_sq_add {α a : ℝ}
     ext ξ
     rw [mbodjeWeight_sq, sq_abs]
   rw [heven, integral_comp_abs (f := fun ξ : ℝ ↦ ξ ^ (2 * α - 1) / (ξ ^ 2 + a))]
-  have hIoi := TauCeti.integral_rpow_div_sq_add_sq (s := 2 * α) (t := √a)
-    (by linarith) (by linarith) (Real.sqrt_pos.mpr ha).ne'
+  have hIoi := TauCeti.integral_rpow_div_sq_add_sq (s := 2 * α) (by linarith) (by linarith) (√a)
   simp only [Real.sq_sqrt ha.le] at hIoi
   have habs_sqrt : |√a| ^ (2 * α - 2) = a ^ (α - 1) := by
     rw [abs_of_nonneg (Real.sqrt_nonneg a), Real.sqrt_eq_rpow, ← Real.rpow_mul ha.le]

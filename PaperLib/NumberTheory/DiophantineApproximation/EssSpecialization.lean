@@ -38,68 +38,10 @@ namespace TauCeti
 
 section Specialization
 
-/-- Given a finite set `T` of nondegenerate solutions to `∑ i, a i * x i = 1` inside a
-division-group of rank at most `r` over a characteristic-zero field `F`, there exists a number
-field `K` (in the same universe as `F`) carrying an equinumerous finite set `T'` of nondegenerate
-solutions inside a division-group of rank at most `r`. -/
-theorem exists_numberField_specialization.{u} {F : Type u} [Field F] [CharZero F] {n r : ℕ}
-    {S : Finset (Fin n → Fˣ)} (hS : S.card ≤ r) (a : Fin n → F)
-    {T : Finset (Fin n → Fˣ)}
-    (hTrank : ∀ x ∈ T, ∃ k : ℕ, 0 < k ∧ x ^ k ∈ Subgroup.closure (S : Set (Fin n → Fˣ)))
-    (hTsol : ∀ x ∈ T, IsNondegenerateSolution a (fun i ↦ (x i : F))) :
-    ∃ (K : Type u) (_ : Field K) (_ : NumberField K)
-      (S' : Finset (Fin n → Kˣ)) (a' : Fin n → K) (T' : Finset (Fin n → Kˣ)),
-      S'.card ≤ r ∧ T'.card = T.card ∧
-      (∀ x ∈ T', ∃ k : ℕ, 0 < k ∧ x ^ k ∈ Subgroup.closure (S' : Set (Fin n → Kˣ))) ∧
-      (∀ x ∈ T', IsNondegenerateSolution a' (fun i ↦ (x i : K))) := by
+private lemma exists_numberField_quotient.{u} {F : Type u} [Field F] [CharZero F]
+    (R : Subalgebra ℚ F) (hftR : Algebra.FiniteType ℚ R) :
+    ∃ (K : Type u) (_ : Field K) (_ : NumberField K), Nonempty (R →+* K) := by
   classical
-  let Ua : Finset F := Finset.univ.image a
-  let US : Finset F :=
-    S.biUnion fun s ↦ Finset.univ.image (fun i ↦ (s i : F)) ∪
-      Finset.univ.image (fun i ↦ ((s i)⁻¹ : F))
-  let UT : Finset F :=
-    T.biUnion fun x ↦ Finset.univ.image (fun i ↦ (x i : F)) ∪
-      Finset.univ.image (fun i ↦ ((x i)⁻¹ : F))
-  let Usub : Finset F :=
-    T.biUnion fun x ↦ Finset.univ.image fun I : Finset (Fin n) ↦ (∑ i ∈ I, a i * (x i : F))⁻¹
-  let Udiff : Finset F :=
-    T.biUnion fun x ↦ T.biUnion fun y ↦
-      Finset.univ.image fun i : Fin n ↦ ((x i : F) - (y i : F))⁻¹
-  let U : Finset F := Ua ∪ US ∪ UT ∪ Usub ∪ Udiff
-  let R : Subalgebra ℚ F := Algebra.adjoin ℚ (U : Set F)
-  have hmemU : ∀ z ∈ U, z ∈ R := fun z hz ↦ Algebra.subset_adjoin hz
-  have haR : ∀ i : Fin n, a i ∈ R := fun i ↦ hmemU _ <| by
-    simp only [U, Ua, mem_union, mem_image, mem_univ, true_and]
-    exact Or.inl (Or.inl (Or.inl (Or.inl ⟨i, rfl⟩)))
-  have hSR : ∀ s ∈ S, ∀ i : Fin n, (s i : F) ∈ R ∧ ((s i)⁻¹ : F) ∈ R := by
-    intro s hs i
-    constructor
-    · exact hmemU _ (by
-        simp only [U, US, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
-        exact Or.inl (Or.inl (Or.inl (Or.inr ⟨s, hs, Or.inl ⟨i, rfl⟩⟩))))
-    · exact hmemU _ (by
-        simp only [U, US, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
-        exact Or.inl (Or.inl (Or.inl (Or.inr ⟨s, hs, Or.inr ⟨i, rfl⟩⟩))))
-  have hTR : ∀ x ∈ T, ∀ i : Fin n, (x i : F) ∈ R ∧ ((x i)⁻¹ : F) ∈ R := by
-    intro x hx i
-    constructor
-    · exact hmemU _ (by
-        simp only [U, UT, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
-        exact Or.inl (Or.inl (Or.inr ⟨x, hx, Or.inl ⟨i, rfl⟩⟩)))
-    · exact hmemU _ (by
-        simp only [U, UT, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
-        exact Or.inl (Or.inl (Or.inr ⟨x, hx, Or.inr ⟨i, rfl⟩⟩)))
-  have hsubR : ∀ x ∈ T, ∀ I : Finset (Fin n), (∑ i ∈ I, a i * (x i : F))⁻¹ ∈ R := by
-    intro x hx I
-    exact hmemU _ (by
-      simp only [U, Usub, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
-      exact Or.inl (Or.inr ⟨x, hx, I, rfl⟩))
-  have hdiffR : ∀ x ∈ T, ∀ y ∈ T, ∀ i : Fin n, ((x i : F) - (y i : F))⁻¹ ∈ R := by
-    intro x hx y hy i
-    exact hmemU _ (by
-      simp only [U, Udiff, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
-      exact Or.inr ⟨x, hx, y, hy, i, rfl⟩)
-  have hftR : Algebra.FiniteType ℚ R := Algebra.FiniteType.adjoin_of_finite U.finite_toSet
   obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal R
   have hftK : Algebra.FiniteType ℚ (R ⧸ 𝔪) :=
     Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ ℚ 𝔪) Ideal.Quotient.mk_surjective
@@ -121,10 +63,27 @@ theorem exists_numberField_specialization.{u} {F : Type u} [Field F] [CharZero F
       (@DivisionRing.toRatAlgebra (R ⧸ 𝔪) instFieldK.toDivisionRing hcharK).toModule := by
     rw [← halg_eq]
     exact hfinK_quot
-  let K := R ⧸ 𝔪
-  let _ : Field K := instFieldK
-  let _ : NumberField K := @NumberField.mk K instFieldK hcharK hfinK
-  let φ : R →+* K := Ideal.Quotient.mk 𝔪
+  exact ⟨R ⧸ 𝔪, instFieldK, @NumberField.mk (R ⧸ 𝔪) instFieldK hcharK hfinK,
+    ⟨Ideal.Quotient.mk 𝔪⟩⟩
+
+private lemma exists_numberField_specialization_of_subalgebra.{u} {F : Type u} [Field F]
+    [CharZero F] {n r : ℕ} {S : Finset (Fin n → Fˣ)} (hS : S.card ≤ r) (a : Fin n → F)
+    {T : Finset (Fin n → Fˣ)}
+    (hTrank : ∀ x ∈ T, ∃ k : ℕ, 0 < k ∧ x ^ k ∈ Subgroup.closure (S : Set (Fin n → Fˣ)))
+    (hTsol : ∀ x ∈ T, IsNondegenerateSolution a (fun i ↦ (x i : F)))
+    (R : Subalgebra ℚ F) (hftR : Algebra.FiniteType ℚ R)
+    (haR : ∀ i : Fin n, a i ∈ R)
+    (hSR : ∀ s ∈ S, ∀ i : Fin n, (s i : F) ∈ R ∧ ((s i)⁻¹ : F) ∈ R)
+    (hTR : ∀ x ∈ T, ∀ i : Fin n, (x i : F) ∈ R ∧ ((x i)⁻¹ : F) ∈ R)
+    (hsubR : ∀ x ∈ T, ∀ I : Finset (Fin n), (∑ i ∈ I, a i * (x i : F))⁻¹ ∈ R)
+    (hdiffR : ∀ x ∈ T, ∀ y ∈ T, ∀ i : Fin n, ((x i : F) - (y i : F))⁻¹ ∈ R) :
+    ∃ (K : Type u) (_ : Field K) (_ : NumberField K)
+      (S' : Finset (Fin n → Kˣ)) (a' : Fin n → K) (T' : Finset (Fin n → Kˣ)),
+      S'.card ≤ r ∧ T'.card = T.card ∧
+      (∀ x ∈ T', ∃ k : ℕ, 0 < k ∧ x ^ k ∈ Subgroup.closure (S' : Set (Fin n → Kˣ))) ∧
+      (∀ x ∈ T', IsNondegenerateSolution a' (fun i ↦ (x i : K))) := by
+  classical
+  obtain ⟨K, _, _, ⟨φ⟩⟩ := exists_numberField_quotient R hftR
   let liftUnit : ∀ (u : Fˣ), (u : F) ∈ R → (u : F)⁻¹ ∈ R → Rˣ := fun u hu hinv ↦
     { val := ⟨(u : F), hu⟩
       inv := ⟨(u : F)⁻¹, hinv⟩
@@ -270,6 +229,71 @@ theorem exists_numberField_specialization.{u} {F : Type u} [Field F] [CharZero F
           _ = 0 := by rw [hφc, zero_mul]
       exact one_ne_zero h1
   exact ⟨K, inferInstance, inferInstance, S', a', T', hcardS', hcardT', hT'rank, hT'sol⟩
+
+/-- Given a finite set `T` of nondegenerate solutions to `∑ i, a i * x i = 1` inside a
+division-group of rank at most `r` over a characteristic-zero field `F`, there exists a number
+field `K` (in the same universe as `F`) carrying an equinumerous finite set `T'` of nondegenerate
+solutions inside a division-group of rank at most `r`. -/
+theorem exists_numberField_specialization.{u} {F : Type u} [Field F] [CharZero F] {n r : ℕ}
+    {S : Finset (Fin n → Fˣ)} (hS : S.card ≤ r) (a : Fin n → F)
+    {T : Finset (Fin n → Fˣ)}
+    (hTrank : ∀ x ∈ T, ∃ k : ℕ, 0 < k ∧ x ^ k ∈ Subgroup.closure (S : Set (Fin n → Fˣ)))
+    (hTsol : ∀ x ∈ T, IsNondegenerateSolution a (fun i ↦ (x i : F))) :
+    ∃ (K : Type u) (_ : Field K) (_ : NumberField K)
+      (S' : Finset (Fin n → Kˣ)) (a' : Fin n → K) (T' : Finset (Fin n → Kˣ)),
+      S'.card ≤ r ∧ T'.card = T.card ∧
+      (∀ x ∈ T', ∃ k : ℕ, 0 < k ∧ x ^ k ∈ Subgroup.closure (S' : Set (Fin n → Kˣ))) ∧
+      (∀ x ∈ T', IsNondegenerateSolution a' (fun i ↦ (x i : K))) := by
+  classical
+  let Ua : Finset F := Finset.univ.image a
+  let US : Finset F :=
+    S.biUnion fun s ↦ Finset.univ.image (fun i ↦ (s i : F)) ∪
+      Finset.univ.image (fun i ↦ ((s i)⁻¹ : F))
+  let UT : Finset F :=
+    T.biUnion fun x ↦ Finset.univ.image (fun i ↦ (x i : F)) ∪
+      Finset.univ.image (fun i ↦ ((x i)⁻¹ : F))
+  let Usub : Finset F :=
+    T.biUnion fun x ↦ Finset.univ.image fun I : Finset (Fin n) ↦ (∑ i ∈ I, a i * (x i : F))⁻¹
+  let Udiff : Finset F :=
+    T.biUnion fun x ↦ T.biUnion fun y ↦
+      Finset.univ.image fun i : Fin n ↦ ((x i : F) - (y i : F))⁻¹
+  let U : Finset F := Ua ∪ US ∪ UT ∪ Usub ∪ Udiff
+  let R : Subalgebra ℚ F := Algebra.adjoin ℚ (U : Set F)
+  have hmemU : ∀ z ∈ U, z ∈ R := fun z hz ↦ Algebra.subset_adjoin hz
+  have haR : ∀ i : Fin n, a i ∈ R := fun i ↦ hmemU _ <| by
+    simp only [U, Ua, mem_union, mem_image, mem_univ, true_and]
+    exact Or.inl (Or.inl (Or.inl (Or.inl ⟨i, rfl⟩)))
+  have hSR : ∀ s ∈ S, ∀ i : Fin n, (s i : F) ∈ R ∧ ((s i)⁻¹ : F) ∈ R := by
+    intro s hs i
+    constructor
+    · exact hmemU _ (by
+        simp only [U, US, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
+        exact Or.inl (Or.inl (Or.inl (Or.inr ⟨s, hs, Or.inl ⟨i, rfl⟩⟩))))
+    · exact hmemU _ (by
+        simp only [U, US, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
+        exact Or.inl (Or.inl (Or.inl (Or.inr ⟨s, hs, Or.inr ⟨i, rfl⟩⟩))))
+  have hTR : ∀ x ∈ T, ∀ i : Fin n, (x i : F) ∈ R ∧ ((x i)⁻¹ : F) ∈ R := by
+    intro x hx i
+    constructor
+    · exact hmemU _ (by
+        simp only [U, UT, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
+        exact Or.inl (Or.inl (Or.inr ⟨x, hx, Or.inl ⟨i, rfl⟩⟩)))
+    · exact hmemU _ (by
+        simp only [U, UT, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
+        exact Or.inl (Or.inl (Or.inr ⟨x, hx, Or.inr ⟨i, rfl⟩⟩)))
+  have hsubR : ∀ x ∈ T, ∀ I : Finset (Fin n), (∑ i ∈ I, a i * (x i : F))⁻¹ ∈ R := by
+    intro x hx I
+    exact hmemU _ (by
+      simp only [U, Usub, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
+      exact Or.inl (Or.inr ⟨x, hx, I, rfl⟩))
+  have hdiffR : ∀ x ∈ T, ∀ y ∈ T, ∀ i : Fin n, ((x i : F) - (y i : F))⁻¹ ∈ R := by
+    intro x hx y hy i
+    exact hmemU _ (by
+      simp only [U, Udiff, mem_union, mem_biUnion, mem_image, mem_univ, true_and]
+      exact Or.inr ⟨x, hx, y, hy, i, rfl⟩)
+  have hftR : Algebra.FiniteType ℚ R := Algebra.FiniteType.adjoin_of_finite U.finite_toSet
+  exact exists_numberField_specialization_of_subalgebra hS a hTrank hTsol R hftR haR hSR hTR hsubR
+    hdiffR
 
 end Specialization
 
@@ -711,10 +735,10 @@ theorem affLogH_le_symLogH {n : ℕ} (y : Fin n → Kˣ) :
 /-- Log-place coordinate vector supported on a finite place set `P`. -/
 noncomputable def logPlaceVec {n : ℕ} (P : Finset (Place K)) (x : Fin n → Kˣ) :
     Fin n × P → ℝ :=
-  fun p ↦ Real.log (normAbs p.2.1 (x p.1 : K))
+  fun p ↦ Real.log (normAbs p.2.val (x p.1 : K))
 
 theorem logPlaceVec_def {n : ℕ} (P : Finset (Place K)) (x : Fin n → Kˣ) (p : Fin n × P) :
-    logPlaceVec P x p = Real.log (normAbs p.2.1 (x p.1 : K)) := rfl
+    logPlaceVec P x p = Real.log (normAbs p.2.val (x p.1 : K)) := rfl
 
 theorem logPlaceVec_mul {n : ℕ} (P : Finset (Place K)) (x y : Fin n → Kˣ) :
     logPlaceVec P (x * y) = logPlaceVec P x + logPlaceVec P y := by

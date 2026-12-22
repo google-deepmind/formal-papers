@@ -59,6 +59,11 @@ ordinary differential equations on the circle and establishes compactness criter
   `PaperLib.ODE.isCompact_closure_of_uniform_bound_and_deriv`,
   `PaperLib.ODE.isCompact_closure_of_uniform_bound_and_hasDerivAt`
 * `PaperLib.ODE.periodicDampedInv_const_one`, `PaperLib.ODE.periodicShiftedHarmonicInv_const_one`
+
+## References
+
+* Philip Korman, Yi Li, *Nonlinear oscillators at resonance with periodic forcing*,
+  arXiv:2512.14940 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -696,8 +701,8 @@ theorem isCompact_closure_of_uniform_bound_and_deriv
     rw [dist_comm] at hy
     have hM1_le : M₁ ≤ max M₁ 0 := le_max_left M₁ 0
     have hdenom_pos : 0 < max M₁ 0 + 1 := by positivity
-    calc dist (u.1 x) (u.1 y)
-      _ ≤ M₁ * dist x y := hdist_le u.1 u.2 x y
+    calc dist (u.val x) (u.val y)
+      _ ≤ M₁ * dist x y := hdist_le u.val u.property x y
       _ ≤ max M₁ 0 * dist x y := mul_le_mul_of_nonneg_right hM1_le dist_nonneg
       _ ≤ (max M₁ 0 + 1) * dist x y := by nlinarith [dist_nonneg (x := x) (y := y)]
       _ < (max M₁ 0 + 1) * (ε / (max M₁ 0 + 1)) := mul_lt_mul_of_pos_left hy hdenom_pos
@@ -706,7 +711,7 @@ theorem isCompact_closure_of_uniform_bound_and_deriv
       ∃ Q : Set ℝ, IsCompact Q ∧ ∀ u : S, (u : C(AddCircle (2 * Real.pi), ℝ)) x ∈ Q := by
     intro x
     obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
-    exact ⟨Icc (-M₀) M₀, isCompact_Icc, fun u ↦ abs_le.mp (hbound u.1 u.2 t)⟩
+    exact ⟨Icc (-M₀) M₀, isCompact_Icc, fun u ↦ abs_le.mp (hbound u.val u.property t)⟩
   simpa only [Subtype.range_coe] using
     ArzelaAscoli.isCompact_closure_range_of_equicontinuous hequi hpt
 

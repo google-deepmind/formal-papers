@@ -2,7 +2,6 @@ module
 
 public import PaperLib.RingTheory.GradedResolution.PolynomialBetti
 public import PaperLib.RingTheory.StanleyReisner.EdgeRingDim
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.SimpleGraph.Kneser
@@ -93,6 +92,11 @@ Cohen–Macaulay edge rings), and concrete evaluations and sharpness witnesses.
   `SimpleGraph.edgeRingDim_bot_fin_one`,
   `SimpleGraph.isolated_vertex_sharpness_bot_fin_one`,
   `SimpleGraph.two_matching_fin_two_attain_cm_bound`.
+
+## References
+
+* Akihiro Higashitani, Akane Kanno, Ryota Ueji, *Behaviors of pairs of dimensions and depths of
+  edge ideals*, arXiv:2301.04763 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -512,8 +516,8 @@ theorem edgeRingProjDim_le_card (k : Type v) [Field k] [Fintype V] (G : SimpleGr
 /-- `G.edgeRingDim k` is at most `Nat.card V`. -/
 theorem edgeRingDim_le_natCard (k : Type v) [Field k] [Finite V] (G : SimpleGraph V) :
     G.edgeRingDim k ≤ Nat.card V := by
-  rw [edgeRingDim_eq_indepNum]
-  exact G.indepNum_le_natCard
+  rw [edgeRingDim_eq_indepNum, ← cliqueNum_compl]
+  exact Gᶜ.cliqueNum_le_natCard
 
 /-- **Positive depth of nonempty edge rings**: over any field `k` and nonempty finite vertex type
 `V`, the homogeneous maximal ideal `MvPolynomial.idealOfVars V k` is never an associated prime of
@@ -579,7 +583,7 @@ theorem one_le_edgeRingDepth (k : Type v) [Field k] [Finite V] [Nonempty V] (G :
         MvPolynomial.mem_support_iff.mpr hcoeff
       have hsupp_eq : (Finsupp.single v 1 + d).support = d.support := by
         ext u
-        simp only [Finsupp.mem_support_iff, Finsupp.add_apply]
+        simp only [Finsupp.mem_support_iff, add_apply]
         by_cases huv : u = v
         · subst huv
           have hdv : d u ≠ 0 := Finsupp.mem_support_iff.mp hv
@@ -1005,14 +1009,14 @@ private lemma maximal_insert_closedNbhd_compl {W : Type u} (G : SimpleGraph W) (
     intro x hx y hy hxy hadj
     rcases hx with rfl | ⟨a, ha, rfl⟩ <;> rcases hy with rfl | ⟨b, hb, rfl⟩
     · exact hxy rfl
-    · exact b.2.2 hadj
-    · exact a.2.2 hadj.symm
+    · exact b.property.2 hadj
+    · exact a.property.2 hadj.symm
     · exact hJ.1 ha hb (fun h ↦ hxy (congrArg Subtype.val h)) hadj
   refine ⟨hJ'_ind, fun K hK hJK z hzK ↦ ?_⟩
   by_cases hzu : z = u
   · exact Or.inl hzu
   · have hzU : z ∈ U := ⟨hzu, fun hadj ↦ hK (hJK (Set.mem_insert u _)) hzK (Ne.symm hzu) hadj⟩
-    let K_U : Set ↥U := {x : ↥U | x.1 ∈ K}
+    let K_U : Set ↥U := {x : ↥U | x.val ∈ K}
     have hKU_ind : (G.induce U).IsIndepSet K_U := fun a ha b hb hab hadj ↦
       hK ha hb (fun h ↦ hab (Subtype.ext h)) hadj
     have hJKU : J ⊆ K_U := fun a ha ↦ hJK (Or.inr ⟨a, ha, rfl⟩)
@@ -1025,25 +1029,25 @@ private lemma maximal_union_isolated_induce {W : Type u} [Finite W] (G : SimpleG
     ∀ ⦃K : Set ↥U₁⦄, Maximal (G.induce U₁).IsIndepSet K →
       ∃ J : Set ↥U, Maximal (G.induce U).IsIndepSet J ∧ J.ncard = W₀.ncard + K.ncard := by
   intro W₀ U₁ K hK
-  let J : Set ↥U := {x : ↥U | x.1 ∈ W₀ ∨ ∃ a ∈ K, a.1 = x.1}
+  let J : Set ↥U := {x : ↥U | x.val ∈ W₀ ∨ ∃ a ∈ K, a.val = x.val}
   have hJ_ind : (G.induce U).IsIndepSet J := by
     intro x hx y hy hxy hadj
     rcases hx with hx0 | ⟨a, ha, hax⟩
-    · exact hx0.2 y.1 y.2 hadj
+    · exact hx0.2 y.val y.property hadj
     · rcases hy with hy0 | ⟨b, hb, hby⟩
-      · exact hy0.2 x.1 x.2 hadj.symm
+      · exact hy0.2 x.val x.property hadj.symm
       · have hab : a ≠ b := fun h ↦ hxy (Subtype.ext (hax.symm.trans (h ▸ hby)))
-        exact hK.1 ha hb hab (by change G.Adj a.1 b.1; rwa [hax, hby])
+        exact hK.1 ha hb hab (by change G.Adj a.val b.val; rwa [hax, hby])
   have hJ_max : Maximal (G.induce U).IsIndepSet J := by
     refine ⟨hJ_ind, fun L hL hJL x hxL ↦ ?_⟩
-    by_cases hx0 : x.1 ∈ W₀
+    by_cases hx0 : x.val ∈ W₀
     · exact Or.inl hx0
-    · have hx1 : x.1 ∈ U₁ := ⟨x.2, hx0⟩
-      let L₁ : Set ↥U₁ := {b : ↥U₁ | (⟨b.1, b.2.1⟩ : ↥U) ∈ L}
+    · have hx1 : x.val ∈ U₁ := ⟨x.property, hx0⟩
+      let L₁ : Set ↥U₁ := {b : ↥U₁ | (⟨b.val, b.property.1⟩ : ↥U) ∈ L}
       have hL₁_ind : (G.induce U₁).IsIndepSet L₁ := fun a ha b hb hab hadj ↦
         hL ha hb (fun h ↦ hab (Subtype.ext (congrArg (Subtype.val : ↥U → W) h))) hadj
       have hKL₁ : K ⊆ L₁ := fun b hb ↦ hJL (Or.inr ⟨b, hb, rfl⟩)
-      exact Or.inr ⟨⟨x.1, hx1⟩, hK.2 hL₁_ind hKL₁ hxL, rfl⟩
+      exact Or.inr ⟨⟨x.val, hx1⟩, hK.2 hL₁_ind hKL₁ hxL, rfl⟩
   have himg : Subtype.val '' J = W₀ ∪ Subtype.val '' K := by
     ext z; constructor
     · rintro ⟨x, hx0 | ⟨a, ha, hax⟩, rfl⟩
@@ -1051,9 +1055,9 @@ private lemma maximal_union_isolated_induce {W : Type u} [Finite W] (G : SimpleG
       · exact Or.inr ⟨a, ha, hax⟩
     · rintro (hz0 | ⟨a, ha, rfl⟩)
       · exact ⟨⟨z, hz0.1⟩, Or.inl hz0, rfl⟩
-      · exact ⟨⟨a.1, a.2.1⟩, Or.inr ⟨a, ha, rfl⟩, rfl⟩
+      · exact ⟨⟨a.val, a.property.1⟩, Or.inr ⟨a, ha, rfl⟩, rfl⟩
   have hdisj : Disjoint W₀ (Subtype.val '' K) :=
-    Set.disjoint_left.mpr fun z hz0 ⟨a, _, haz⟩ ↦ a.2.2 (haz ▸ hz0)
+    Set.disjoint_left.mpr fun z hz0 ⟨a, _, haz⟩ ↦ a.property.2 (haz ▸ hz0)
   refine ⟨J, hJ_max, ?_⟩
   rw [← Set.ncard_image_of_injective J Subtype.val_injective, himg,
     Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _),
@@ -1083,7 +1087,7 @@ private lemma ravindra_strong_ind (n : ℕ) :
       let H : SimpleGraph ↥U := G.induce U
       have hH_max : ∀ ⦃J : Set ↥U⦄, Maximal H.IsIndepSet J → J.ncard + 1 = G.indepNum := by
         intro J hJ
-        have hu_notMem : u ∉ Subtype.val '' J := by rintro ⟨a, -, hau⟩; exact a.2.1 hau
+        have hu_notMem : u ∉ Subtype.val '' J := by rintro ⟨a, -, hau⟩; exact a.property.1 hau
         have hncard : (insert u (Subtype.val '' J)).ncard = J.ncard + 1 := by
           rw [Set.ncard_insert_of_notMem hu_notMem (Set.toFinite _),
             Set.ncard_image_of_injective J Subtype.val_injective]
@@ -1160,7 +1164,7 @@ private lemma ravindra_strong_ind (n : ℕ) :
         obtain ⟨J₀, -, hJ₀⟩ := exists_subset_maximal_isIndepSet
           (mem_indepLowerSet_iff.mp (G.induce Nu).empty_mem_indepLowerSet)
         let J : Set W := Subtype.val '' J₀
-        have hJ_sub : J ⊆ Nu := by rintro _ ⟨a, -, rfl⟩; exact a.2
+        have hJ_sub : J ⊆ Nu := by rintro _ ⟨a, -, rfl⟩; exact a.property
         have hJ_le_δ : J.ncard ≤ δ := Set.ncard_le_ncard hJ_sub (Set.toFinite _)
         have hJ_ind : G.IsIndepSet J := by
           rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne hadj
@@ -1171,7 +1175,7 @@ private lemma ravindra_strong_ind (n : ℕ) :
           rw [Set.not_nonempty_iff_eq_empty] at hempty
           have hwJ₀ : (⟨w, hw⟩ : ↥Nu) ∈ J₀ :=
             hJ₀.2 (mem_indepLowerSet_iff.mp ((G.induce Nu).singleton_mem_indepLowerSet ⟨w, hw⟩))
-              (fun a ha ↦ (Set.eq_empty_iff_forall_notMem.mp hempty a.1 ⟨a, ha, rfl⟩).elim)
+              (fun a ha ↦ (Set.eq_empty_iff_forall_notMem.mp hempty a.val ⟨a, ha, rfl⟩).elim)
               (Set.mem_singleton _)
           exact Set.eq_empty_iff_forall_notMem.mp hempty w ⟨⟨w, hw⟩, hwJ₀, rfl⟩
         obtain ⟨Istar, hJI, hIstar⟩ := exists_subset_maximal_isIndepSet hJ_ind
@@ -1189,7 +1193,7 @@ private lemma ravindra_strong_ind (n : ℕ) :
           exact hIstar.1 hzI hw₀I hzw₀.ne hzw₀
         have hINu_eq : Istar ∩ Nu = J := by
           refine Set.Subset.antisymm (fun x ⟨hxI, hxNu⟩ ↦ ?_) (Set.subset_inter hJI hJ_sub)
-          let L : Set ↥Nu := {a : ↥Nu | a.1 ∈ Istar}
+          let L : Set ↥Nu := {a : ↥Nu | a.val ∈ Istar}
           have hL_ind : (G.induce Nu).IsIndepSet L := fun a ha b hb hab hadj ↦
             hIstar.1 ha hb (fun h ↦ hab (Subtype.ext h)) hadj
           have hJ₀L : J₀ ⊆ L := fun a ha ↦ hJI ⟨a, ha, rfl⟩
@@ -1199,7 +1203,7 @@ private lemma ravindra_strong_ind (n : ℕ) :
           have hxNu : x ∉ Nu := fun h ↦ hxJ (hINu_eq ▸ ⟨hxI, h⟩)
           have hxu : x ≠ u := fun h ↦ hu_not_I (h ▸ hxI)
           exact ⟨⟨hxu, hxNu⟩, fun hx0 ↦ Set.disjoint_left.mp hW₀_disj hxI hx0⟩
-        let Kstar : Set ↥U₁ := {a : ↥U₁ | a.1 ∈ Istar \ J}
+        let Kstar : Set ↥U₁ := {a : ↥U₁ | a.val ∈ Istar \ J}
         have hKstar_ind : H'.IsIndepSet Kstar := fun a ha b hb hab hadj ↦
           hIstar.1 ha.1 hb.1 (fun h ↦ hab (Subtype.ext h)) hadj
         have hKstar_img : Subtype.val '' Kstar = Istar \ J := by

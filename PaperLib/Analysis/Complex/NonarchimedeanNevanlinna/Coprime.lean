@@ -24,6 +24,11 @@ multiplication by a nonzero scalar in `Kˣ`.
   entire representations.
 * `PaperLib.NonarchimedeanNevanlinna.coprime_entire_rep_unique`: uniqueness up to a nonzero scalar
   in `Kˣ`.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *Non-Archimedean second main theorem sharing small
+  functions*, arXiv:2111.08917 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +366,7 @@ private theorem annulusPartialProd_succ [DecidableEq K] (h g : K⟦X⟧) {M N : 
   congr 1
   exact Finset.prod_Ico_succ_top hMN (annulusCommonPoly h g)
 
-private instance instFactPosIoi (r : Set.Ioi (0 : ℝ)) : Fact (0 < (r : ℝ)) := ⟨r.2⟩
+private instance instFactPosIoi (r : Set.Ioi (0 : ℝ)) : Fact (0 < (r : ℝ)) := ⟨r.property⟩
 
 private theorem tendsto_annulusPartialProd [DecidableEq K] (h g : K⟦X⟧) (M : ℕ) :
     ∃ V : PowerSeries.IsEntire.subring K,
@@ -388,13 +393,13 @@ private theorem tendsto_annulusPartialProd [DecidableEq K] (h g : K⟦X⟧) (M :
             rw [TauCeti.PowerSeries.norm_eq_gaussNorm, AddSubgroupClass.coe_sub,
               OneMemClass.coe_one, TauCeti.PowerSeries.IsEntire.coe_restrict,
               PowerSeries.IsEntire.coe_polynomialHom]
-            have hle := gaussNorm_annulusCommonPoly_sub_one_le h g r.2 (N := N) (by
+            have hle := gaussNorm_annulusCommonPoly_sub_one_le h g r.property (N := N) (by
               have : (N₀ : ℝ) ≤ N := Nat.cast_le.mpr hN
-              linarith [r.2, le_max_left (2 * (r : ℝ)) M])
+              linarith [r.property, le_max_left (2 * (r : ℝ)) M])
             have hlt : (r : ℝ) / (N + 1) < 1 := by
               rw [div_lt_one (by positivity)]
               have : (N₀ : ℝ) ≤ N := Nat.cast_le.mpr hN
-              linarith [r.2, le_max_left (2 * (r : ℝ)) M]
+              linarith [r.property, le_max_left (2 * (r : ℝ)) M]
             exact hle.trans_lt hlt
           exact TauCeti.norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])
         rw [hq, mul_one]
@@ -413,9 +418,9 @@ private theorem tendsto_annulusPartialProd [DecidableEq K] (h g : K⟦X⟧) (M :
     refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
     rw [TauCeti.PowerSeries.norm_eq_gaussNorm, AddSubgroupClass.coe_sub, OneMemClass.coe_one,
       TauCeti.PowerSeries.IsEntire.coe_restrict, PowerSeries.IsEntire.coe_polynomialHom]
-    exact gaussNorm_annulusCommonPoly_sub_one_le h g r.2 (by
+    exact gaussNorm_annulusCommonPoly_sub_one_le h g r.property (by
       have : (N₀ : ℝ) ≤ N := Nat.cast_le.mpr hN
-      linarith [r.2, le_max_left (2 * (r : ℝ)) M])
+      linarith [r.property, le_max_left (2 * (r : ℝ)) M])
   exact cauchySeq_tendsto_of_complete hcauchy
 
 omit [IsUltrametricDist K] [CompleteSpace K] in
@@ -537,7 +542,7 @@ theorem exists_coprime_entire_rep [IsAlgClosed K] (f : MeromorphicFun K) :
       have hDV : D = PowerSeries.IsEntire.polynomialHom (discCommonPoly h₂ g₂ M) * V :=
         tendsto_nhds_unique hD (hV_lim.congr' hev)
       let r : Set.Ioi (0 : ℝ) := ⟨(M : ℝ) + 1, Nat.cast_add_one_pos M⟩
-      have hfact : Fact (0 < (r : ℝ)) := ⟨r.2⟩
+      have hfact : Fact (0 < (r : ℝ)) := ⟨r.property⟩
       have hM2 : (0 : ℝ) < (M : ℝ) + 2 := by
         linarith [show (0 : ℝ) ≤ M from Nat.cast_nonneg M]
       let θ : ℝ := max (((M : ℝ) + 1) / ((M : ℝ) + 2))
@@ -548,7 +553,7 @@ theorem exists_coprime_entire_rep [IsAlgClosed K] (f : MeromorphicFun K) :
         refine max_lt ((div_lt_one hM2).mpr (by linarith)) ?_
         rw [TauCeti.PowerSeries.norm_eq_gaussNorm, TauCeti.PowerSeries.IsEntire.coe_restrict,
           ← entireGaussNorm_def]
-        exact entireGaussNorm_prod_one_sub_inv_mul_X_sub_one_lt _ r.2
+        exact entireGaussNorm_prod_one_sub_inv_mul_X_sub_one_lt _ r.property
           fun _ hmem ↦ (Multiset.mem_filter.mp hmem).2
       have hV_sub_le : ‖TauCeti.PowerSeries.IsEntire.restrict r (V - 1)‖ ≤ θ := by
         have hcont : Continuous fun x : PowerSeries.IsEntire.subring K ↦
@@ -581,7 +586,7 @@ theorem exists_coprime_entire_rep [IsAlgClosed K] (f : MeromorphicFun K) :
               rw [TauCeti.PowerSeries.norm_eq_gaussNorm, TauCeti.PowerSeries.IsEntire.coe_restrict,
                 AddSubgroupClass.coe_sub, OneMemClass.coe_one,
                 PowerSeries.IsEntire.coe_polynomialHom]
-              have h1 := gaussNorm_annulusCommonPoly_sub_one_le h₂ g₂ r.2 (N := N)
+              have h1 := gaussNorm_annulusCommonPoly_sub_one_le h₂ g₂ r.property (N := N)
                 (by have : (M : ℝ) ≤ N := Nat.cast_le.mpr hMN; simp [r]; linarith)
               have hr_eq : (r : ℝ) = (M : ℝ) + 1 := rfl
               rw [hr_eq] at h1
@@ -737,7 +742,8 @@ theorem exists_coprime_entire_rep [IsAlgClosed K] (f : MeromorphicFun K) :
         have hq_res :
             (X ^ mu * PowerSeries.C cu * (S : K⟦X⟧) * Uu * (Vinv : K⟦X⟧)).IsRestricted r :=
           (((hXr.pow mu).mul (PowerSeries.isRestricted_C r cu)).mul
-            (TauCeti.PowerSeries.isRestricted_polynomial S)).mul hprep.isRestricted |>.mul Vinv.2
+            (TauCeti.PowerSeries.isRestricted_polynomial S)).mul hprep.isRestricted |>.mul
+                Vinv.property
         refine ⟨⟨_, hq_res⟩, ?_⟩
         have hu₂_eq : u₂ = (discCommonPoly h₂ g₂ M : K⟦X⟧) * (S : K⟦X⟧) * Uu := by
           have hmul_eq := hprep.eq_mul
@@ -762,7 +768,7 @@ theorem exists_coprime_entire_rep [IsAlgClosed K] (f : MeromorphicFun K) :
           (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)]
         intro M
         rw [← hq_eq M]
-        exact (qM M).2
+        exact (qM M).property
       exact ⟨⟨(qM 0 : K⟦X⟧), PowerSeries.IsEntire.mem_subring.mpr hqE⟩, Subtype.ext (hqM 0)⟩
     obtain ⟨qh, hqh⟩ := hdvd_of_sub ⟨h₂, PowerSeries.IsEntire.mem_subring.mpr hh₂E⟩
       (by simp [hh₂0]) fun _ ↦ Multiset.inter_le_left

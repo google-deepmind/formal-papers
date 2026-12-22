@@ -53,9 +53,14 @@ bound between nested multi-width Bohr sets, all proved in Lean with standard axi
 - `AddChar.card_bohrVecFinset_le_prod_mul_card_bohrVecFinset`,
   `AddChar.card_bohrVecFinset_le_pow_mul_card_bohrVecFinset`
 - `AddChar.exists_regular_multiBohr_rank_two_zmod_four_prod`
+
+## References
+
+* Thomas F. Bloom, Olof Sisask, *An improvement to the Kelley-Meka bounds on three-term
+  arithmetic progressions*, arXiv:2309.02353 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped BigOperators Pointwise
@@ -72,6 +77,7 @@ variable {G : Type*} [AddCommGroup G] [Fintype G]
 
 /-- The per-frequency chordal Bohr set `{x : G | ∀ ψ ∈ Γ, ‖ψ x - 1‖ ≤ w ψ}` packaged as a
 `Finset G`. -/
+@[expose]
 noncomputable def bohrVecFinset (Γ : Finset (AddChar G ℂ)) (w : AddChar G ℂ → ℝ) : Finset G :=
   Finset.univ.filter fun x ↦ ∀ ψ ∈ Γ, ‖ψ x - 1‖ ≤ w ψ
 
@@ -153,6 +159,7 @@ structure MultiBohr (G : Type*) [AddCommGroup G] where
 variable {G : Type*} [AddCommGroup G]
 
 /-- Embedding a uniform-radius formal Bohr set `Bohr G` into `MultiBohr G`. -/
+@[expose]
 def MultiBohr.ofBohr (B : Bohr G) : MultiBohr G :=
   ⟨B.freq, fun _ ↦ B.radius⟩
 
@@ -170,6 +177,7 @@ theorem MultiBohr.ofBohr_width (B : Bohr G) :
     (MultiBohr.ofBohr B).width = fun _ ↦ B.radius := rfl
 
 /-- The rank (number of frequencies) of a formal multi-width Bohr set `B`. -/
+@[expose]
 def MultiBohr.rank (B : MultiBohr G) : ℕ :=
   B.freq.card
 
@@ -181,6 +189,7 @@ theorem MultiBohr.rank_def (B : MultiBohr G) : B.rank = B.freq.card := rfl
 theorem MultiBohr.ofBohr_rank (B : Bohr G) : (MultiBohr.ofBohr B).rank = B.rank := rfl
 
 /-- Dilating every width of a formal multi-width Bohr set `B` by a real scalar `c`. -/
+@[expose]
 def MultiBohr.dilate (c : ℝ) (B : MultiBohr G) : MultiBohr G :=
   ⟨B.freq, fun ψ ↦ c * B.width ψ⟩
 
@@ -215,6 +224,7 @@ theorem MultiBohr.dilate_dilate (c₁ c₂ : ℝ) (B : MultiBohr G) :
   · simp [mul_assoc]
 
 /-- Strict positivity of `B.width` on all active frequencies `ψ ∈ B.freq`. -/
+@[expose]
 def MultiBohr.PosWidth (B : MultiBohr G) : Prop :=
   ∀ ψ ∈ B.freq, 0 < B.width ψ
 
@@ -223,6 +233,7 @@ theorem MultiBohr.posWidth_def (B : MultiBohr G) :
     B.PosWidth ↔ ∀ ψ ∈ B.freq, 0 < B.width ψ := Iff.rfl
 
 /-- Nonnegativity of `B.width` on all active frequencies `ψ ∈ B.freq`. -/
+@[expose]
 def MultiBohr.NonnegWidth (B : MultiBohr G) : Prop :=
   ∀ ψ ∈ B.freq, 0 ≤ B.width ψ
 
@@ -249,6 +260,7 @@ section FinsetAPI
 variable [Fintype G]
 
 /-- The finite subset of `G` cut out by a formal multi-width Bohr set `B`. -/
+@[expose]
 noncomputable def MultiBohr.toFinset (B : MultiBohr G) : Finset G :=
   bohrVecFinset B.freq B.width
 
@@ -318,6 +330,7 @@ variable {G : Type*} [AddCommGroup G] [Fintype G]
 /-- A formal multi-width Bohr set `B` is regular if `B.PosWidth` holds and for every
 `|κ| ≤ 1 / (100 * max d 1)` (where `d = B.rank`), the cardinality of `(B.dilate (1 + κ)).toFinset`
 lies within a factor `1 ± 100 * max d 1 * |κ|` of `#B.toFinset`. -/
+@[expose]
 def MultiBohr.IsRegular (B : MultiBohr G) : Prop :=
   B.PosWidth ∧
     ∀ κ : ℝ, |κ| ≤ 1 / (100 * (max B.rank 1 : ℝ)) →
@@ -496,8 +509,8 @@ private lemma abs_sub_le_of_gridBin_eq {K : ℕ} (hK : 0 < K) {t₁ t₂ : ℝ}
     (heq : gridBin K hK t₁ = gridBin K hK t₂) :
     |t₁ - t₂| ≤ 2 / (K : ℝ) := by
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
-  set i := (gridBin K hK t₁).1
-  have hbin : ∀ t ∈ Set.Icc (-1 : ℝ) 1, (gridBin K hK t).1 = i →
+  set i := (gridBin K hK t₁).val
+  have hbin : ∀ t ∈ Set.Icc (-1 : ℝ) 1, (gridBin K hK t).val = i →
       (i : ℝ) ≤ (t + 1) * K / 2 ∧ (t + 1) * K / 2 ≤ (i : ℝ) + 1 := by
     intro t ht hti
     have hnn : 0 ≤ (t + 1) * K / 2 := by
@@ -524,26 +537,6 @@ private lemma abs_sub_le_of_gridBin_eq {K : ℕ} (hK : 0 < K) {t₁ t₂ : ℝ}
   have hdiff : |(t₁ - t₂) * K| ≤ 2 := abs_le.mpr ⟨by linarith, by linarith⟩
   rw [abs_mul, abs_of_pos hKpos] at hdiff
   rwa [le_div_iff₀ hKpos]
-
-private lemma card_le_card_mul_of_sig {G α : Type*} [AddCommGroup G] [Fintype α]
-    (S T : Finset G) (f : G → α) (hf : ∀ x ∈ S, ∀ y ∈ S, f x = f y → x - y ∈ T) :
-    #S ≤ Fintype.card α * #T := by
-  classical
-  have hpart : #S = ∑ a : α, #{x ∈ S | f x = a} := by
-    simp [card_eq_sum_card_fiberwise (f := f) (s := S) (t := univ)]
-  rw [hpart]
-  calc
-    ∑ a : α, #{x ∈ S | f x = a}
-      ≤ ∑ _a : α, #T := by
-        refine sum_le_sum fun a _ ↦ ?_
-        rcases ({x ∈ S | f x = a} : Finset G).eq_empty_or_nonempty with hemp | ⟨x₀, hx₀⟩
-        · simp [hemp]
-        · obtain ⟨hx₀S, hx₀f⟩ := mem_filter.mp hx₀
-          refine card_le_card_of_injOn (fun x ↦ x - x₀) (fun x hx ↦ ?_)
-            (fun x₁ _ x₂ _ hsub ↦ sub_left_injective hsub)
-          obtain ⟨hxS, hxf⟩ := mem_filter.mp hx
-          exact hf x hxS x₀ hx₀S (hxf.trans hx₀f.symm)
-    _ = Fintype.card α * #T := by simp
 
 private lemma norm_sub_one_eq_norm_sub {G : Type*} [AddCommGroup G] [Finite G]
     (ψ : AddChar G ℂ) (x y : G) :
@@ -618,7 +611,7 @@ theorem card_bohrVecFinset_le_thirtySix_pow_mul_half (Γ : Finset (AddChar G ℂ
   let bin6 := gridBin 6 (by decide)
   let cell : ℂ → ℝ → Fin 6 × Fin 6 := fun z r ↦
     if 0 < r then (bin6 (z.re / r), bin6 (z.im / r)) else (0, 0)
-  let C : G → (Γ → Fin 6 × Fin 6) := fun x ψ ↦ cell (ψ.1 x - 1) (w ψ.1)
+  let C : G → (Γ → Fin 6 × Fin 6) := fun x ψ ↦ cell (ψ.val x - 1) (w ψ.val)
   have hcard : Fintype.card (Γ → Fin 6 × Fin 6) = 36 ^ #Γ := by
     simp [show (6 : ℕ) * 6 = 36 by decide]
   rw [← hcard]
@@ -674,388 +667,6 @@ private lemma exp_le_one_add_two_mul {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1 / 
     exact (inv_anti₀ hpos hneg).trans_eq (by simp)
   have hrat : (1 - u)⁻¹ ≤ 1 + 2 * u := by rw [inv_le_iff_one_le_mul₀' hpos]; nlinarith
   exact hinv.trans hrat
-
-private lemma sum_fin_list_map {α : Type*} (L : List α) (f : α → ℝ) :
-    ∑ i : Fin L.length, f L[i] = (L.map f).sum := by
-  induction L with
-  | nil => simp
-  | cons x xs => simp [Fin.sum_univ_succ]
-
-private lemma rising_sun_right (g : ℝ → ℝ) {K : ℝ} (hK : 0 < K) {a b : ℝ} (hab : a ≤ b)
-    (hmono : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b → g s ≤ g t)
-    (P : Finset ℝ) (hP : ∀ p ∈ P, a < p ∧ p ≤ b)
-    (hconst : ∀ ⦃s t : ℝ⦄, a ≤ s → s ≤ t → t ≤ b →
-      (∀ p ∈ P, ¬(s < p ∧ p ≤ t)) → g s = g t) :
-    ∃ L : List (ℝ × ℝ),
-      (∀ t ∈ Set.Ico a b, (∃ y ∈ Set.Ioc t b, K * (y - t) < g y - g t) →
-        ∃ lr ∈ L, t ∈ Set.Ico lr.1 lr.2) ∧
-      (L.map fun lr ↦ max 0 (lr.2 - lr.1)).sum ≤ (g b - g a) / K := by
-  classical
-  induction hn : P.card using Nat.strong_induction_on generalizing a P with
-  | ind n ih =>
-    rcases P.eq_empty_or_nonempty with rfl | hPne
-    · refine ⟨[], fun t ht ⟨y, hy, hbad⟩ ↦ ?_,
-        by simp [div_nonneg (sub_nonneg.mpr (hmono le_rfl hab le_rfl)) hK.le]⟩
-      have hgy : g t = g y := hconst ht.1 hy.1.le hy.2 (by simp)
-      have hpos : 0 < K * (y - t) := mul_pos hK (sub_pos.mpr hy.1)
-      linarith
-    · let F : ℝ → ℝ := fun x ↦ g x - K * x
-      obtain ⟨pstar, hpstar_mem, hpstar_max⟩ := P.exists_max_image F hPne
-      obtain ⟨hpstar_a, hpstar_b⟩ := hP pstar hpstar_mem
-      have hnot_bad_of_le : ∀ t ∈ Set.Ico a pstar, F pstar ≤ F t →
-          ¬∃ y ∈ Set.Ioc t b, K * (y - t) < g y - g t := by
-        intro t ht hFt ⟨y, hy, hbad⟩
-        have hFy : F t < F y := by dsimp [F]; linarith
-        have hg_lt : g t < g y := by
-          dsimp [F] at hFy; linarith [mul_lt_mul_of_pos_left hy.1 hK]
-        have hex_jump : ∃ u ∈ P, t < u ∧ u ≤ y := by
-          by_contra hno; push Not at hno
-          linarith [hconst ht.1 hy.1.le hy.2 fun u hu ⟨htu, huy⟩ ↦ (hno u hu htu).not_ge huy]
-        let U : Finset ℝ := P.filter fun u ↦ u ≤ y
-        have hUne : U.Nonempty := by
-          obtain ⟨w, hwP, _, hwy⟩ := hex_jump; exact ⟨w, mem_filter.mpr ⟨hwP, hwy⟩⟩
-        let u := U.max' hUne
-        have huP : u ∈ P := (mem_filter.mp (U.max'_mem hUne)).1
-        have huy : u ≤ y := (mem_filter.mp (U.max'_mem hUne)).2
-        have htu : t < u := by
-          obtain ⟨w, hwP, htw, hwy⟩ := hex_jump
-          exact htw.trans_le (U.le_max' w (mem_filter.mpr ⟨hwP, hwy⟩))
-        have hguy : g u = g y :=
-          hconst (ht.1.trans htu.le) huy hy.2 fun z hz ⟨_, hzy⟩ ↦ by
-            linarith [U.le_max' z (mem_filter.mpr ⟨hz, hzy⟩)]
-        have hFyFu : F y ≤ F u := by
-          dsimp [F]; rw [hguy]; linarith [mul_le_mul_of_nonneg_left huy hK.le]
-        linarith [hpstar_max u huP]
-      let P' : Finset ℝ := P.filter fun q ↦ pstar < q
-      have hP'card : P'.card < n := by
-        rw [← hn]
-        exact Finset.card_lt_card ⟨Finset.filter_subset _ _, fun hsub ↦
-          lt_irrefl pstar (mem_filter.mp (hsub hpstar_mem)).2⟩
-      have hP' : ∀ q ∈ P', pstar < q ∧ q ≤ b := fun q hq ↦
-        ⟨(mem_filter.mp hq).2, (hP q (mem_filter.mp hq).1).2⟩
-      have hmono' : ∀ ⦃s t : ℝ⦄, pstar ≤ s → s ≤ t → t ≤ b → g s ≤ g t :=
-        fun s t hs hst htb ↦ hmono (hpstar_a.le.trans hs) hst htb
-      have hconst' : ∀ ⦃s t : ℝ⦄, pstar ≤ s → s ≤ t → t ≤ b →
-          (∀ q ∈ P', ¬(s < q ∧ q ≤ t)) → g s = g t := fun s t hs hst htb hno ↦
-        hconst (hpstar_a.le.trans hs) hst htb fun q hq ⟨hsq, hqt⟩ ↦
-          hno q (mem_filter.mpr ⟨hq, hs.trans_lt hsq⟩) ⟨hsq, hqt⟩
-      obtain ⟨L', hL'cov, hL'sum⟩ := ih P'.card hP'card hpstar_b hmono' P' hP' hconst' rfl
-      let P_before : Finset ℝ := insert a (P.filter fun q ↦ q < pstar)
-      have hP_before_bounds : ∀ q ∈ P_before, a ≤ q ∧ q < pstar := by
-        intro q hq; rcases mem_insert.mp hq with rfl | hq'
-        · exact ⟨le_rfl, hpstar_a⟩
-        · exact ⟨(hP q (mem_filter.mp hq').1).1.le, (mem_filter.mp hq').2⟩
-      let T : Finset ℝ := P_before.filter fun q ↦
-        ∃ t ∈ Set.Ico a pstar, q ≤ t ∧ (∀ u ∈ P, ¬(q < u ∧ u ≤ t)) ∧ F t < F pstar
-      have hstep_q : ∀ t ∈ Set.Ico a pstar, ∃ q ∈ P_before, q ≤ t ∧
-          (∀ u ∈ P, ¬(q < u ∧ u ≤ t)) := by
-        intro t ht
-        let S_t : Finset ℝ := P_before.filter fun q ↦ q ≤ t
-        have hSt_ne : S_t.Nonempty := ⟨a, mem_filter.mpr ⟨mem_insert_self a _, ht.1⟩⟩
-        refine ⟨S_t.max' hSt_ne, (mem_filter.mp (S_t.max'_mem hSt_ne)).1,
-          (mem_filter.mp (S_t.max'_mem hSt_ne)).2, fun u hu ⟨_, hut⟩ ↦ ?_⟩
-        linarith [S_t.le_max' u (mem_filter.mpr
-          ⟨mem_insert_of_mem (mem_filter.mpr ⟨hu, hut.trans_lt ht.2⟩), hut⟩)]
-      rcases T.eq_empty_or_nonempty with hTempty | hTne
-      · refine ⟨L', fun t ht hbad ↦ ?_, ?_⟩
-        · rcases lt_or_ge t pstar with htp | hpt
-          · obtain ⟨q, hq_Pb, hqt, hq_no⟩ := hstep_q t ⟨ht.1, htp⟩
-            have hFt_ge : F pstar ≤ F t := by
-              by_contra hFt_lt; push Not at hFt_lt
-              have hqT : q ∈ T := mem_filter.mpr ⟨hq_Pb, t, ⟨ht.1, htp⟩, hqt, hq_no, hFt_lt⟩
-              simp [hTempty] at hqT
-            exact False.elim (hnot_bad_of_le t ⟨ht.1, htp⟩ hFt_ge hbad)
-          · exact hL'cov t ⟨hpt, ht.2⟩ hbad
-        · exact hL'sum.trans (div_le_div_of_nonneg_right
-            (by linarith [hmono le_rfl hpstar_a.le hpstar_b]) hK.le)
-      · let qstar := T.min' hTne
-        have hqstar_T : qstar ∈ T := T.min'_mem hTne
-        obtain ⟨hqstar_a, hqstar_p⟩ := hP_before_bounds qstar (mem_filter.mp hqstar_T).1
-        obtain ⟨t₀, ht₀, hqstar_t₀, ht₀_no, hFt₀⟩ := (mem_filter.mp hqstar_T).2
-        have hg_qt₀ : g qstar = g t₀ := hconst hqstar_a hqstar_t₀ (ht₀.2.le.trans hpstar_b) ht₀_no
-        have hrat_lt : (g qstar - F pstar) / K < t₀ := by
-          rw [div_lt_iff₀ hK]; dsimp [F] at hFt₀; rw [← hg_qt₀] at hFt₀; linarith
-        let l : ℝ := max qstar ((g qstar - F pstar) / K)
-        have hlp : l < pstar := max_lt hqstar_p (hrat_lt.trans ht₀.2)
-        refine ⟨(l, pstar) :: L', fun t ht hbad ↦ ?_, ?_⟩
-        · rcases lt_or_ge t pstar with htp | hpt
-          · rcases le_or_gt l t with hlt | htl
-            · exact ⟨(l, pstar), by simp, hlt, htp⟩
-            · obtain ⟨q, hq_Pb, hqt, hq_no⟩ := hstep_q t ⟨ht.1, htp⟩
-              have hFt_ge : F pstar ≤ F t := by
-                by_contra hFt_lt; push Not at hFt_lt
-                have hqT : q ∈ T := mem_filter.mpr ⟨hq_Pb, t, ⟨ht.1, htp⟩, hqt, hq_no, hFt_lt⟩
-                have ht_lt_rat : t < (g qstar - F pstar) / K := by
-                  rcases lt_max_iff.mp htl with h1 | h2
-                  · linarith [(T.min'_le q hqT).trans hqt]
-                  · exact h2
-                have hKt_lt : K * t < g qstar - F pstar := by
-                  rw [mul_comm]; exact (lt_div_iff₀ hK).mp ht_lt_rat
-                have hg_qt := hmono hqstar_a ((T.min'_le q hqT).trans hqt) (htp.le.trans hpstar_b)
-                dsimp [F] at hFt_lt; linarith
-              exact False.elim (hnot_bad_of_le t ⟨ht.1, htp⟩ hFt_ge hbad)
-          · obtain ⟨lr, hlr_mem, hlr_t⟩ := hL'cov t ⟨hpt, ht.2⟩ hbad
-            exact ⟨lr, by simp [hlr_mem], hlr_t⟩
-        · simp only [List.map_cons, List.sum_cons, max_eq_right (sub_nonneg.mpr hlp.le)]
-          have hpl_le : pstar - l ≤ (g pstar - g a) / K := by
-            have hl_ge : (g qstar - F pstar) / K ≤ l := le_max_right _ _
-            have hga_gq := hmono le_rfl hqstar_a (hqstar_p.le.trans hpstar_b)
-            have hdiff : pstar - (g qstar - F pstar) / K = (g pstar - g qstar) / K := by
-              dsimp [F]; field_simp [hK.ne']; ring
-            calc pstar - l ≤ pstar - (g qstar - F pstar) / K := by linarith
-              _ = (g pstar - g qstar) / K := hdiff
-              _ ≤ (g pstar - g a) / K := div_le_div_of_nonneg_right (by linarith) hK.le
-          calc (pstar - l) + (L'.map fun lr ↦ max 0 (lr.2 - lr.1)).sum
-              ≤ (g pstar - g a) / K + (g b - g pstar) / K := add_le_add hpl_le hL'sum
-            _ = (g b - g a) / K := by ring
-
-private noncomputable def leftLimitStep (g : ℝ → ℝ) (P : Finset ℝ) (t : ℝ) : ℝ :=
-  if t ∈ P then g ((insert (1 / 2) (P.filter fun q ↦ q < t)).max' ⟨1 / 2, mem_insert_self _ _⟩)
-  else g t
-
-private lemma leftLimitStep_eq (g : ℝ → ℝ) (P : Finset ℝ)
-    (hP_bounds : ∀ p ∈ P, 1 / 2 < p ∧ p ≤ 1) {t : ℝ} (ht : t ∈ P) :
-    ∃ p' ∈ insert (1 / 2) (P.filter fun q ↦ q < t),
-      1 / 2 ≤ p' ∧ p' < t ∧ (∀ q ∈ P, ¬(p' < q ∧ q < t)) ∧ leftLimitStep g P t = g p' := by
-  classical
-  let S := insert (1 / 2) (P.filter fun q ↦ q < t)
-  have hne : S.Nonempty := ⟨1 / 2, mem_insert_self _ _⟩
-  let p' := S.max' hne
-  have hp'mem : p' ∈ S := Finset.max'_mem _ hne
-  have hp'ge : 1 / 2 ≤ p' := by
-    rcases mem_insert.mp hp'mem with hp'eq | hq'
-    · rw [hp'eq]
-    · exact (hP_bounds p' (mem_filter.mp hq').1).1.le
-  have hp'lt : p' < t := by
-    rcases mem_insert.mp hp'mem with hp'eq | hq'
-    · rw [hp'eq]; exact (hP_bounds t ht).1
-    · exact (mem_filter.mp hq').2
-  have hp'no : ∀ q ∈ P, ¬(p' < q ∧ q < t) := fun q hq ⟨_, hqt⟩ ↦ by
-    have hle := Finset.le_max' S q (mem_insert_of_mem (mem_filter.mpr ⟨hq, hqt⟩))
-    linarith
-  exact ⟨p', hp'mem, hp'ge, hp'lt, hp'no, by simp [leftLimitStep, ht, S, p']⟩
-
-private lemma leftLimitStep_mono (g : ℝ → ℝ) (P : Finset ℝ)
-    (hg_mono : ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 → g s ≤ g t)
-    (hP_bounds : ∀ p ∈ P, 1 / 2 < p ∧ p ≤ 1)
-    (hg_const : ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 →
-      (∀ p ∈ P, ¬(s < p ∧ p ≤ t)) → g s = g t) :
-    ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 → leftLimitStep g P s ≤ leftLimitStep g P t := by
-  classical
-  intro s t hs hst ht
-  rcases eq_or_lt_of_le hst with rfl | hst_lt
-  · rfl
-  have hgs_le : leftLimitStep g P s ≤ g s := by
-    by_cases hsP : s ∈ P
-    · obtain ⟨p', _, hp'ge, hp'lt, _, heq⟩ := leftLimitStep_eq g P hP_bounds hsP
-      rw [heq]; exact hg_mono hp'ge hp'lt.le (hst.trans ht)
-    · simp [leftLimitStep, hsP]
-  by_cases htP : t ∈ P
-  · obtain ⟨p', _, hp'ge, hp'lt, hp'no, heq⟩ := leftLimitStep_eq g P hP_bounds htP
-    rw [heq]
-    rcases le_or_gt s p' with hsp' | hp's
-    · exact hgs_le.trans (hg_mono hs hsp' (hp'lt.le.trans ht))
-    · have hgs_eq : g p' = g s :=
-        hg_const hp'ge hp's.le (hst.trans ht) fun q hq ⟨hp'q, hqs⟩ ↦
-          hp'no q hq ⟨hp'q, hqs.trans_lt hst_lt⟩
-      rw [hgs_eq]; exact hgs_le
-  · rw [show leftLimitStep g P t = g t by simp [leftLimitStep, htP]]
-    exact hgs_le.trans (hg_mono hs hst ht)
-
-private lemma reflectedStep_const (g : ℝ → ℝ) (P : Finset ℝ)
-    (hP_bounds : ∀ p ∈ P, 1 / 2 < p ∧ p ≤ 1)
-    (hg_const : ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 →
-      (∀ p ∈ P, ¬(s < p ∧ p ≤ t)) → g s = g t) :
-    let g_hat := fun u ↦ -leftLimitStep g P (3 / 2 - u)
-    let Q := (P.filter fun p ↦ p < 1).image fun p ↦ 3 / 2 - p
-    ∀ ⦃u v : ℝ⦄, 1 / 2 ≤ u → u ≤ v → v ≤ 1 →
-      (∀ q ∈ Q, ¬(u < q ∧ q ≤ v)) → g_hat u = g_hat v := by
-  classical
-  intro g_hat Q u v hu huv hv hno
-  dsimp [g_hat]; congr 1
-  let s := 3 / 2 - v
-  let t := 3 / 2 - u
-  have hs : 1 / 2 ≤ s := by dsimp [s]; linarith
-  have ht : t ≤ 1 := by dsimp [t]; linarith
-  have hst : s ≤ t := by dsimp [s, t]; linarith
-  have hnoP : ∀ p ∈ P, p < 1 → ¬(s ≤ p ∧ p < t) := fun p hp hp1 ⟨hsp, hpt⟩ ↦
-    hno (3 / 2 - p) (mem_image.mpr ⟨p, mem_filter.mpr ⟨hp, hp1⟩, rfl⟩)
-      ⟨by dsimp [t] at hpt; linarith, by dsimp [s] at hsp; linarith⟩
-  rcases eq_or_lt_of_le hst with heq | hst_lt
-  · exact congrArg (leftLimitStep g P) heq.symm
-  · have hs_notP : s ∉ P := fun hsP ↦ hnoP s hsP (hst_lt.trans_le ht) ⟨le_rfl, hst_lt⟩
-    rw [show leftLimitStep g P s = g s by simp [leftLimitStep, hs_notP]]
-    by_cases htP : t ∈ P
-    · obtain ⟨p', hp'mem, hp'ge, hp'lt, hp'no, heq⟩ := leftLimitStep_eq g P hP_bounds htP
-      rw [heq]
-      have hp'le_s : p' ≤ s := by
-        by_contra hsp'; push Not at hsp'
-        rcases eq_or_lt_of_le hp'ge with hp'half | hp'gt
-        · linarith
-        · have hp'P : p' ∈ P := by
-            rcases mem_insert.mp hp'mem with h12 | hp'f
-            · linarith
-            · exact (mem_filter.mp hp'f).1
-          exact hnoP p' hp'P (hp'lt.trans_le ht) ⟨hsp'.le, hp'lt⟩
-      exact hg_const hp'ge hp'le_s (hst.trans ht) fun q hq ⟨hp'q, hqs⟩ ↦
-        hp'no q hq ⟨hp'q, hqs.trans_lt hst_lt⟩
-    · rw [show leftLimitStep g P t = g t by simp [leftLimitStep, htP]]
-      symm
-      refine hg_const hs hst ht fun q hq ⟨hsq, hqt⟩ ↦ ?_
-      rcases eq_or_lt_of_le hqt with hq_eq | hqt_lt
-      · exact htP (hq_eq ▸ hq)
-      · exact hnoP q hq (hqt_lt.trans_le ht) ⟨hsq.le, hqt_lt⟩
-
-private lemma exists_good_scale_of_jump_set (g : ℝ → ℝ) (P : Finset ℝ) {D : ℝ} (hD_pos : 0 < D)
-    (hg_mono : ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 → g s ≤ g t)
-    (hg_total : g 1 - g (1 / 2) ≤ 4 * D)
-    (hP_bounds : ∀ p ∈ P, 1 / 2 < p ∧ p ≤ 1)
-    (hg_const : ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 →
-      (∀ p ∈ P, ¬(s < p ∧ p ≤ t)) → g s = g t) :
-    ∃ t₀ ∈ Set.Ico (5 / 8 : ℝ) (7 / 8),
-      (¬∃ y ∈ Set.Ioc t₀ 1, (50 * D) * (y - t₀) < g y - g t₀) ∧
-      (¬∃ x ∈ Set.Ico (1 / 2) t₀, (50 * D) * (t₀ - x) < g t₀ - g x) := by
-  classical
-  let K : ℝ := 50 * D
-  have hK_pos : 0 < K := by positivity
-  obtain ⟨L₁, hL₁cov, hL₁sum⟩ := rising_sun_right g hK_pos (by norm_num : (1 / 2 : ℝ) ≤ 1)
-    hg_mono P hP_bounds hg_const
-  have hdiv_eq : (4 * D) / K = 2 / 25 := by dsimp [K]; field_simp [hD_pos.ne']; norm_num
-  have hL₁_bound : (L₁.map fun lr ↦ max 0 (lr.2 - lr.1)).sum ≤ 2 / 25 := by
-    linarith [div_le_div_of_nonneg_right hg_total hK_pos.le, hdiv_eq]
-  let g_hat : ℝ → ℝ := fun u ↦ -leftLimitStep g P (3 / 2 - u)
-  let Q : Finset ℝ := (P.filter fun p ↦ p < 1).image fun p ↦ 3 / 2 - p
-  have hQ_bounds : ∀ q ∈ Q, 1 / 2 < q ∧ q ≤ 1 := by
-    intro q hq; obtain ⟨p, hp, rfl⟩ := mem_image.mp hq
-    obtain ⟨hp_mem, hp_lt1⟩ := mem_filter.mp hp
-    exact ⟨by linarith, by linarith [(hP_bounds p hp_mem).1]⟩
-  have hgh_mono : ∀ ⦃u v : ℝ⦄, 1 / 2 ≤ u → u ≤ v → v ≤ 1 → g_hat u ≤ g_hat v :=
-    fun u v hu huv hv ↦ neg_le_neg
-      (leftLimitStep_mono g P hg_mono hP_bounds hg_const (by linarith) (by linarith) (by linarith))
-  obtain ⟨L₂, hL₂cov, hL₂sum⟩ := rising_sun_right g_hat hK_pos (by norm_num : (1 / 2 : ℝ) ≤ 1)
-    hgh_mono Q hQ_bounds (reflectedStep_const g P hP_bounds hg_const)
-  have hgh_total : g_hat 1 - g_hat (1 / 2) ≤ 4 * D := by
-    have h12notP : (1 / 2 : ℝ) ∉ P := fun h ↦ lt_irrefl _ (hP_bounds (1 / 2) h).1
-    have hhat1 : g_hat 1 = -g (1 / 2) := by
-      dsimp [g_hat]
-      rw [show (3 / 2 : ℝ) - 1 = 1 / 2 by ring, leftLimitStep,
-        ite_eq_right_iff.mpr fun h ↦ False.elim (h12notP h)]
-    have hhat12 : -g 1 ≤ g_hat (1 / 2) := by
-      dsimp [g_hat]; rw [show (3 / 2 : ℝ) - 1 / 2 = 1 by ring]
-      by_cases h1P : (1 : ℝ) ∈ P
-      · obtain ⟨p', _, hp'ge, hp'lt, _, heq⟩ := leftLimitStep_eq g P hP_bounds h1P
-        rw [heq]; linarith [hg_mono hp'ge hp'lt.le le_rfl]
-      · simp [leftLimitStep, h1P]
-    linarith
-  have hL₂_bound : (L₂.map fun lr ↦ max 0 (lr.2 - lr.1)).sum ≤ 2 / 25 := by
-    linarith [div_le_div_of_nonneg_right hgh_total hK_pos.le, hdiv_eq]
-  have hden_pos : (0 : ℝ) < (L₂.length : ℝ) + P.card + 1 := by
-    have h1 : (0 : ℝ) ≤ L₂.length := Nat.cast_nonneg _
-    have h2 : (0 : ℝ) ≤ P.card := Nat.cast_nonneg _
-    linarith
-  let ε : ℝ := 1 / (200 * ((L₂.length : ℝ) + P.card + 1))
-  have hε_pos : 0 < ε := one_div_pos.mpr (mul_pos (by norm_num) hden_pos)
-  let L₂_shift : List (ℝ × ℝ) := L₂.map fun lr ↦ (3 / 2 - lr.2, 3 / 2 - lr.1 + ε)
-  let L_jump : List (ℝ × ℝ) := P.toList.map fun p ↦ (p, p + ε)
-  let L : List (ℝ × ℝ) := L₁ ++ (L₂_shift ++ L_jump)
-  have hL_sum_lt : (L.map fun lr ↦ max 0 (lr.2 - lr.1)).sum < 1 / 4 := by
-    have hshift_sum : ∀ M : List (ℝ × ℝ),
-        ((M.map fun lr ↦ (3 / 2 - lr.2, 3 / 2 - lr.1 + ε)).map
-          fun lr ↦ max 0 (lr.2 - lr.1)).sum ≤
-          (M.map fun lr ↦ max 0 (lr.2 - lr.1)).sum + (M.length : ℝ) * ε := by
-      intro M
-      induction M with
-      | nil => simp
-      | cons x xs ih =>
-        rw [List.map_cons, List.map_cons, List.sum_cons, List.map_cons, List.sum_cons,
-          List.length_cons, Nat.cast_add, Nat.cast_one]
-        have hterm : max 0 ((3 / 2 - x.1 + ε) - (3 / 2 - x.2)) ≤ max 0 (x.2 - x.1) + ε := by
-          rw [show (3 / 2 - x.1 + ε) - (3 / 2 - x.2) = (x.2 - x.1) + ε by ring]
-          exact max_le (by linarith [le_max_left 0 (x.2 - x.1), hε_pos])
-            (by linarith [le_max_right 0 (x.2 - x.1)])
-        linarith
-    have hL_jump_sum : (L_jump.map fun lr ↦ max 0 (lr.2 - lr.1)).sum = (P.card : ℝ) * ε := by
-      have hsum_map : (L_jump.map fun lr ↦ max 0 (lr.2 - lr.1)).sum =
-          (P.toList.map fun _ ↦ ε).sum := by
-        dsimp [L_jump]; rw [List.map_map]; congr 1
-        refine List.map_congr_left fun p _ ↦ ?_
-        dsimp only [Function.comp_def]; rw [show p + ε - p = ε by ring, max_eq_right hε_pos.le]
-      rw [hsum_map, List.map_const', List.sum_replicate, nsmul_eq_mul, Finset.length_toList]
-    have hε_total : ((L₂.length : ℝ) + P.card) * ε < 1 / 100 := by
-      have hlt1 : ((L₂.length : ℝ) + P.card) / ((L₂.length : ℝ) + P.card + 1) < 1 := by
-        rw [div_lt_one hden_pos]; linarith
-      have hmul : ((L₂.length : ℝ) + P.card) * ε =
-          (((L₂.length : ℝ) + P.card) / ((L₂.length : ℝ) + P.card + 1)) / 200 := by
-        dsimp [ε]; rw [one_div, div_eq_mul_inv, div_eq_mul_inv, mul_inv]; ring
-      rw [hmul]; linarith
-    dsimp [L]; rw [List.map_append, List.sum_append, List.map_append, List.sum_append]
-    linarith [hshift_sum L₂]
-  by_contra hnone; push Not at hnone
-  have hcov : Set.Ico (5 / 8 : ℝ) (7 / 8) ⊆ ⋃ i : Fin L.length, Set.Ico L[i].1 L[i].2 := by
-    intro t ht
-    have ht_in : ∃ lr ∈ L, t ∈ Set.Ico lr.1 lr.2 := by
-      by_cases hright : ∃ y ∈ Set.Ioc t 1, K * (y - t) < g y - g t
-      · obtain ⟨lr, hlr, htlr⟩ := hL₁cov t ⟨by linarith [ht.1], by linarith [ht.2]⟩ hright
-        exact ⟨lr, by simp [L, hlr], htlr⟩
-      · obtain ⟨x, hx, hleft⟩ := hnone t ht (fun y hy ↦ not_lt.mp fun hlt ↦ hright ⟨y, hy, hlt⟩)
-        by_cases htP : t ∈ P
-        · refine ⟨(t, t + ε), ?_, ⟨le_rfl, by linarith⟩⟩
-          simp only [L, List.mem_append, L_jump, List.mem_map, Finset.mem_toList]
-          exact Or.inr (Or.inr ⟨t, htP, rfl⟩)
-        · have hgx_lt : g x < g t := by
-            linarith [mul_pos hK_pos (sub_pos.mpr hx.2)]
-          have hex_p : ∃ p ∈ P, x < p ∧ p < t := by
-            by_contra hno; push Not at hno
-            have heq : g x = g t := by
-              refine hg_const hx.1 hx.2.le (by linarith [ht.2]) fun p hp ⟨hxp, hpt⟩ ↦ ?_
-              rcases eq_or_lt_of_le hpt with rfl | hpt_lt
-              · exact htP hp
-              · exact (hno p hp hxp).not_gt hpt_lt
-            linarith
-          let S_p : Finset ℝ := P.filter fun p ↦ x < p
-          have hSp_ne : S_p.Nonempty := by
-            obtain ⟨w, hwP, hxw, _⟩ := hex_p; exact ⟨w, mem_filter.mpr ⟨hwP, hxw⟩⟩
-          let p_next := S_p.min' hSp_ne
-          have hpP : p_next ∈ P := (mem_filter.mp (S_p.min'_mem hSp_ne)).1
-          have hxp : x < p_next := (mem_filter.mp (S_p.min'_mem hSp_ne)).2
-          have hpt : p_next < t := by
-            obtain ⟨w, hwP, hxw, hwt⟩ := hex_p
-            exact (S_p.min'_le w (mem_filter.mpr ⟨hwP, hxw⟩)).trans_lt hwt
-          obtain ⟨p', hp'mem, hp'ge, hp'lt, hp'no, hgm_pnext⟩ :=
-            leftLimitStep_eq g P hP_bounds hpP
-          have hp'le_x : p' ≤ x := by
-            by_contra hxp'; push Not at hxp'
-            have hp'P : p' ∈ P := by
-              rcases mem_insert.mp hp'mem with rfl | hp'f
-              · linarith [hx.1]
-              · exact (mem_filter.mp hp'f).1
-            linarith [S_p.min'_le p' (mem_filter.mpr ⟨hp'P, hxp'⟩)]
-          have hgp'_x : g p' = g x :=
-            hg_const hp'ge hp'le_x (hx.2.le.trans (by linarith [ht.2])) fun q hq ⟨hp'q, hqx⟩ ↦
-              hp'no q hq ⟨hp'q, hqx.trans_lt hxp⟩
-          have hbad_hat : K * ((3 / 2 - p_next) - (3 / 2 - t)) <
-              g_hat (3 / 2 - p_next) - g_hat (3 / 2 - t) := by
-            have hgt_hat : g_hat (3 / 2 - t) = -g t := by
-              dsimp [g_hat]; rw [show 3 / 2 - (3 / 2 - t) = t by ring]; simp [leftLimitStep, htP]
-            have hgp_hat : g_hat (3 / 2 - p_next) = -g x := by
-              dsimp [g_hat]
-              rw [show 3 / 2 - (3 / 2 - p_next) = p_next by ring, hgm_pnext, hgp'_x]
-            rw [hgt_hat, hgp_hat]
-            linarith [mul_lt_mul_of_pos_left (by linarith : t - p_next < t - x) hK_pos]
-          obtain ⟨lr, hlr_mem, hlr_u⟩ :=
-            hL₂cov (3 / 2 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
-              ⟨3 / 2 - p_next, ⟨by linarith, by linarith [(hP_bounds p_next hpP).1]⟩, hbad_hat⟩
-          refine ⟨(3 / 2 - lr.2, 3 / 2 - lr.1 + ε), ?_,
-            ⟨by linarith [hlr_u.2], by linarith [hlr_u.1]⟩⟩
-          simp only [L, List.mem_append, L₂_shift, List.mem_map]
-          exact Or.inr (Or.inl ⟨lr, hlr_mem, rfl⟩)
-    obtain ⟨lr, hlr_mem, htlr⟩ := ht_in
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hlr_mem
-    exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, htlr⟩
-  have hlen := le_sum_length_of_Ico_subset_biUnion univ (fun i : Fin L.length ↦ L[i].1)
-    (fun i : Fin L.length ↦ L[i].2) (by simpa using hcov)
-  rw [sum_fin_list_map L (fun lr ↦ max 0 (lr.2 - lr.1))] at hlen
-  linarith
 
 /-- **Bourgain's regularity existence theorem for multi-width Bohr sets (tighter `[5/8, 7/8)`
 form)**: for every finite frequency set `Γ` on a finite abelian group `G` and every width
@@ -1237,8 +848,8 @@ theorem card_bohrVecFinset_le_prod_mul_card_bohrVecFinset
         gridBin (K ψ) (hK ψ) ((ψ x - 1).im / w₁ ψ))
     else
       (gridBin (K ψ) (hK ψ) (ψ x).re, gridBin (K ψ) (hK ψ) (ψ x).im)
-  let C : G → (∀ ψ : Γ₂, Fin (K ψ.1) × Fin (K ψ.1)) := fun x ψ ↦ coord ψ.1 x
-  have hcard : Fintype.card (∀ ψ : Γ₂, Fin (K ψ.1) × Fin (K ψ.1)) =
+  let C : G → (∀ ψ : Γ₂, Fin (K ψ.val) × Fin (K ψ.val)) := fun x ψ ↦ coord ψ.val x
+  have hcard : Fintype.card (∀ ψ : Γ₂, Fin (K ψ.val) × Fin (K ψ.val)) =
       (∏ ψ ∈ Γ₁, (max 1 ⌈2 * Real.sqrt 2 * w₁ ψ / w₂ ψ⌉₊) ^ 2) *
         (∏ ψ ∈ Γ₂ \ Γ₁, (max 1 ⌈4 * Real.sqrt 2 / w₂ ψ⌉₊) ^ 2) := by
     rw [Fintype.card_pi]

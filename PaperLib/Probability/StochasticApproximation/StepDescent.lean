@@ -30,6 +30,11 @@ whose cluster sets have empty interior.
   finite-interval step-descent localization.
 * `ProbabilityTheory.tendsto_of_bdd_of_step_tendsto_zero_of_interior_empty`: convergence of bounded
   small-step real sequences whose cluster sets have empty interior.
+
+## References
+
+* Ashwin Verma, Soheil Mohajer, Behrouz Touri, *Multi-Agent Fact Checking*, arXiv:2503.02116
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

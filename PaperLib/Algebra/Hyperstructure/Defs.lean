@@ -33,6 +33,11 @@ and hyperfields:
   operations for additive hyperstructures.
 - `AddMartyHypergroup`, `Polygroup`, `AddCanonicalHypergroup`: Marty hypergroups, polygroups, and
   commutative polygroups (canonical hypergroups).
+
+## References
+
+* Bijan Davvaz, Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups*, arXiv:1008.2438 (2010)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

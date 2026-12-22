@@ -88,39 +88,39 @@ private theorem holderWith_expLift (hα : 0 < α) (hα1 : α < 1)
     (h : HolderSpace α (EuclideanSpace ℝ (Fin m)) ℝ) :
     HolderWith ((2 * Real.exp 1).toNNReal * ‖h‖₊) α
       (fun p : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ) ↦
-        Real.exp p.1.time * h p.1.space) := by
+        Real.exp p.val.time * h p.val.space) := by
   rw [← holderOnWith_univ]
   refine HolderOnWith.of_dist_le fun p _ q _ ↦ ?_
-  have hp : p.1.time ∈ Icc (0 : ℝ) 1 := by simpa using mem_slab.mp p.2
-  have hq : q.1.time ∈ Icc (0 : ℝ) 1 := by simpa using mem_slab.mp q.2
-  have hd_space : dist p.1.space q.1.space ≤ dist p q := dist_space_le_parabolic p.1 q.1
-  have hd_time : √|p.1.time - q.1.time| ≤ dist p q := sqrt_abs_time_sub_le_parabolic p.1 q.1
-  have h1 : |h p.1.space - h q.1.space| ≤ ‖h‖ * dist p.1.space q.1.space ^ (α : ℝ) := by
+  have hp : p.val.time ∈ Icc (0 : ℝ) 1 := by simpa using mem_slab.mp p.property
+  have hq : q.val.time ∈ Icc (0 : ℝ) 1 := by simpa using mem_slab.mp q.property
+  have hd_space : dist p.val.space q.val.space ≤ dist p q := dist_space_le_parabolic p.val q.val
+  have hd_time : √|p.val.time - q.val.time| ≤ dist p q := sqrt_abs_time_sub_le_parabolic p.val q.val
+  have h1 : |h p.val.space - h q.val.space| ≤ ‖h‖ * dist p.val.space q.val.space ^ (α : ℝ) := by
     have hmono : nnHolderNorm α (h.toBoundedContinuousFunction : EuclideanSpace ℝ (Fin m) → ℝ) ≤
         ‖h‖₊ := by
       exact_mod_cast h.nnHolderNorm_le
-    have hH := (h.memHolder.holderWith.mono hmono).dist_le p.1.space q.1.space
+    have hH := (h.memHolder.holderWith.mono hmono).dist_le p.val.space q.val.space
     simpa only [Real.dist_eq, HolderSpace.coe_toBoundedContinuousFunction, coe_nnNorm] using hH
-  have h2 : |h q.1.space| ≤ ‖h‖ := by
-    have hb := (h.toBoundedContinuousFunction.norm_coe_le_norm q.1.space).trans
+  have h2 : |h q.val.space| ≤ ‖h‖ := by
+    have hb := (h.toBoundedContinuousFunction.norm_coe_le_norm q.val.space).trans
       h.norm_toBoundedContinuousFunction_le
     simpa only [HolderSpace.toBoundedContinuousFunction_apply, Real.norm_eq_abs] using hb
-  have hexp_p : Real.exp p.1.time ≤ Real.exp 1 := Real.exp_le_exp.mpr hp.2
-  have hts : |p.1.time - q.1.time| ≤ dist p q ^ (α : ℝ) :=
+  have hexp_p : Real.exp p.val.time ≤ Real.exp 1 := Real.exp_le_exp.mpr hp.2
+  have hts : |p.val.time - q.val.time| ≤ dist p q ^ (α : ℝ) :=
     (abs_sub_le_sqrt_rpow_of_mem_Icc hα hα1 hp hq).trans
       (Real.rpow_le_rpow (Real.sqrt_nonneg _) hd_time α.coe_nonneg)
-  have hsp : dist p.1.space q.1.space ^ (α : ℝ) ≤ dist p q ^ (α : ℝ) :=
+  have hsp : dist p.val.space q.val.space ^ (α : ℝ) ≤ dist p q ^ (α : ℝ) :=
     Real.rpow_le_rpow dist_nonneg hd_space α.coe_nonneg
-  have hdiff : Real.exp p.1.time * h p.1.space - Real.exp q.1.time * h q.1.space =
-      Real.exp p.1.time * (h p.1.space - h q.1.space) +
-        (Real.exp p.1.time - Real.exp q.1.time) * h q.1.space := by ring
+  have hdiff : Real.exp p.val.time * h p.val.space - Real.exp q.val.time * h q.val.space =
+      Real.exp p.val.time * (h p.val.space - h q.val.space) +
+        (Real.exp p.val.time - Real.exp q.val.time) * h q.val.space := by ring
   rw [Real.dist_eq, hdiff]
-  calc |Real.exp p.1.time * (h p.1.space - h q.1.space) +
-          (Real.exp p.1.time - Real.exp q.1.time) * h q.1.space|
-      ≤ |Real.exp p.1.time * (h p.1.space - h q.1.space)| +
-          |(Real.exp p.1.time - Real.exp q.1.time) * h q.1.space| := abs_add_le _ _
-    _ = Real.exp p.1.time * |h p.1.space - h q.1.space| +
-          |Real.exp p.1.time - Real.exp q.1.time| * |h q.1.space| := by
+  calc |Real.exp p.val.time * (h p.val.space - h q.val.space) +
+          (Real.exp p.val.time - Real.exp q.val.time) * h q.val.space|
+      ≤ |Real.exp p.val.time * (h p.val.space - h q.val.space)| +
+          |(Real.exp p.val.time - Real.exp q.val.time) * h q.val.space| := abs_add_le _ _
+    _ = Real.exp p.val.time * |h p.val.space - h q.val.space| +
+          |Real.exp p.val.time - Real.exp q.val.time| * |h q.val.space| := by
         rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
     _ ≤ Real.exp 1 * (‖h‖ * dist p q ^ (α : ℝ)) +
           (Real.exp 1 * dist p q ^ (α : ℝ)) * ‖h‖ := by
@@ -138,16 +138,16 @@ private def expLift (hα : 0 < α) (hα1 : α < 1)
   HolderSpace.ofBoundedContinuousFunction
     (BoundedContinuousFunction.ofNormedAddCommGroup
       (fun p : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ) ↦
-        Real.exp p.1.time * h p.1.space)
+        Real.exp p.val.time * h p.val.space)
       ((holderWith_expLift hα hα1 h).continuous hα)
       (Real.exp 1 * ‖h‖)
       (fun p ↦ by
         rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-        have hb : |h p.1.space| ≤ ‖h‖ := by
+        have hb : |h p.val.space| ≤ ‖h‖ := by
           simpa [HolderSpace.toBoundedContinuousFunction_apply, Real.norm_eq_abs] using
-            (h.toBoundedContinuousFunction.norm_coe_le_norm p.1.space).trans
+            (h.toBoundedContinuousFunction.norm_coe_le_norm p.val.space).trans
               h.norm_toBoundedContinuousFunction_le
-        have hp2 : p.1.time ≤ 1 := by simpa using (mem_slab.mp p.2).2
+        have hp2 : p.val.time ≤ 1 := by simpa using (mem_slab.mp p.property).2
         exact mul_le_mul (Real.exp_le_exp.mpr hp2) hb
           (abs_nonneg _) (Real.exp_pos 1).le))
     (by
@@ -157,7 +157,7 @@ private def expLift (hα : 0 < α) (hα1 : α < 1)
 private theorem expLift_apply (hα : 0 < α) (hα1 : α < 1)
     (h : HolderSpace α (EuclideanSpace ℝ (Fin m)) ℝ)
     (p : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ)) :
-    expLift hα hα1 h p = Real.exp p.1.time * h p.1.space := by
+    expLift hα hα1 h p = Real.exp p.val.time * h p.val.space := by
   rw [expLift, HolderSpace.ofBoundedContinuousFunction_apply,
     BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
@@ -169,24 +169,24 @@ private theorem norm_expLift_le (hα : 0 < α) (hα1 : α < 1)
     refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun p ↦ ?_
     rw [HolderSpace.toBoundedContinuousFunction_apply, expLift_apply, Real.norm_eq_abs,
       abs_mul, abs_of_pos (Real.exp_pos _)]
-    have hb : |h p.1.space| ≤ ‖h‖ := by
+    have hb : |h p.val.space| ≤ ‖h‖ := by
       simpa [HolderSpace.toBoundedContinuousFunction_apply, Real.norm_eq_abs] using
-        (h.toBoundedContinuousFunction.norm_coe_le_norm p.1.space).trans
+        (h.toBoundedContinuousFunction.norm_coe_le_norm p.val.space).trans
           h.norm_toBoundedContinuousFunction_le
-    have hp2 : p.1.time ≤ 1 := by simpa using (mem_slab.mp p.2).2
+    have hp2 : p.val.time ≤ 1 := by simpa using (mem_slab.mp p.property).2
     exact mul_le_mul (Real.exp_le_exp.mpr hp2) hb (abs_nonneg _) (Real.exp_pos 1).le
   have hH : (nnHolderNorm α ((expLift hα hα1 h).toBoundedContinuousFunction : _ → _) : ℝ) ≤
       2 * Real.exp 1 * ‖h‖ := by
     have hfun : ((expLift hα hα1 h).toBoundedContinuousFunction :
         slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ) → ℝ) =
-        fun p ↦ Real.exp p.1.time * h p.1.space := by
+        fun p ↦ Real.exp p.val.time * h p.val.space := by
       funext p
       rw [HolderSpace.toBoundedContinuousFunction_apply, expLift_apply]
     rw [hfun]
     have hle := (holderWith_expLift hα hα1 h).nnholderNorm_le
     have hle' : (nnHolderNorm α
         (fun p : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ) ↦
-          Real.exp p.1.time * h p.1.space) : ℝ) ≤ ↑((2 * Real.exp 1).toNNReal * ‖h‖₊) := by
+          Real.exp p.val.time * h p.val.space) : ℝ) ≤ ↑((2 * Real.exp 1).toNNReal * ‖h‖₊) := by
       exact_mod_cast hle
     simpa [NNReal.coe_mul, Real.coe_toNNReal _ (by positivity : 0 ≤ 2 * Real.exp 1),
       coe_nnNorm] using hle'
@@ -210,7 +210,7 @@ private def expLiftL (hα : 0 < α) (hα1 : α < 1) :
 private theorem expLiftL_apply (hα : 0 < α) (hα1 : α < 1)
     (h : HolderSpace α (EuclideanSpace ℝ (Fin m)) ℝ)
     (p : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ)) :
-    expLiftL hα hα1 h p = Real.exp p.1.time * h p.1.space :=
+    expLiftL hα hα1 h p = Real.exp p.val.time * h p.val.space :=
   expLift_apply hα hα1 h p
 
 /-! ### Approximate resolvent via the unit-slab Duhamel potential -/
@@ -320,7 +320,7 @@ private theorem laplacian_sub_approxResolventL (hα : 0 < α) (hα1 : α < 1)
       (hcont_int.intervalIntegrable 0 1)
       (hcont_int.stronglyMeasurableAtFilter volume (𝓝 1))
       hcont_int.continuousAt).hasDerivWithinAt
-  have h1_mem : (1 : ℝ) ∈ Icc (0 : ℝ) ((1 : ℝ≥0) : ℝ) := unitEndTime.2
+  have h1_mem : (1 : ℝ) ∈ Icc (0 : ℝ) ((1 : ℝ≥0) : ℝ) := unitEndTime.property
   have hφ_eq_ψ : HasDerivWithinAt φ
       (Real.exp (-1) * heatCauchyPotential (h : EuclideanSpace ℝ (Fin m) → ℝ) 1 x)
       (Icc (0 : ℝ) ((1 : ℝ≥0) : ℝ)) 1 :=
@@ -332,29 +332,29 @@ private theorem laplacian_sub_approxResolventL (hα : 0 < α) (hα1 : α < 1)
     (hφ_deriv.derivWithin (uniqueDiffOn_Icc unit_pos 1 h1_mem)).symm.trans
       (hφ_eq_ψ.derivWithin (uniqueDiffOn_Icc unit_pos 1 h1_mem))
   have htime : timeDerivL w (slabMk x unitEndTime) =
-      Δ (w.spatialTrace unitEndTime : EuclideanSpace ℝ (Fin m) → ℝ) x + Real.exp 1 * h x := by
+      Δ (spatialTraceL unitEndTime w : EuclideanSpace ℝ (Fin m) → ℝ) x + Real.exp 1 * h x := by
     rw [timeDerivL_heatDuhamelPotentialL_eq_laplacian_add]
-    simp only [space_slabMk, slabTime_slabMk, ParabolicC2HolderSpace.coe_spatialTrace]
+    simp only [space_slabMk, slabTime_slabMk, ParabolicC2HolderSpace.coe_spatialTraceL]
     congr 1
     rw [expLiftL_apply]
     simp [unitEndTime]
   have hw1 : timeExtension unit_pos.le
       (w : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ) → ℝ) x 1 =
-      (w.spatialTrace unitEndTime : EuclideanSpace ℝ (Fin m) → ℝ) x := by
+      (spatialTraceL unitEndTime w : EuclideanSpace ℝ (Fin m) → ℝ) x := by
     have hte := timeExtension_of_mem unit_pos.le
       (w : slab (E := EuclideanSpace ℝ (Fin m)) 0 ((1 : ℝ≥0) : ℝ) → ℝ) x unitEndTime
-    exact hte.trans (w.spatialTrace_apply unitEndTime x).symm
+    exact hte.trans (spatialTraceL_apply w unitEndTime x).symm
   have hu_fun : (approxResolventL hα hα1 h : EuclideanSpace ℝ (Fin m) → ℝ) =
-      (-(Real.exp 1)⁻¹) • (w.spatialTrace unitEndTime : EuclideanSpace ℝ (Fin m) → ℝ) := by
+      (-(Real.exp 1)⁻¹) • (spatialTraceL unitEndTime w : EuclideanSpace ℝ (Fin m) → ℝ) := by
     funext y
     simp only [approxResolventL, _root_.smul_apply, ContinuousLinearMap.comp_apply,
       ParabolicC2HolderSpace.spatialTraceL_apply, CkHolderSpace.coe_smul, Pi.smul_apply]
     rfl
   have hΔu : Δ (approxResolventL hα hα1 h : EuclideanSpace ℝ (Fin m) → ℝ) x =
-      (-(Real.exp 1)⁻¹) * Δ (w.spatialTrace unitEndTime : EuclideanSpace ℝ (Fin m) → ℝ) x := by
-    rw [hu_fun, laplacian_smul _ (w.spatialTrace unitEndTime).contDiff.contDiffAt, smul_eq_mul]
+      (-(Real.exp 1)⁻¹) * Δ (spatialTraceL unitEndTime w : EuclideanSpace ℝ (Fin m) → ℝ) x := by
+    rw [hu_fun, laplacian_smul _ (spatialTraceL unitEndTime w).contDiff.contDiffAt, smul_eq_mul]
   have hu_val : approxResolventL hα hα1 h x =
-      (-(Real.exp 1)⁻¹) * (w.spatialTrace unitEndTime : EuclideanSpace ℝ (Fin m) → ℝ) x := by
+      (-(Real.exp 1)⁻¹) * (spatialTraceL unitEndTime w : EuclideanSpace ℝ (Fin m) → ℝ) x := by
     have := congrFun hu_fun x
     simpa only [Pi.smul_apply, smul_eq_mul] using this
   rw [htime, hw1, Real.exp_neg] at hderiv_eq

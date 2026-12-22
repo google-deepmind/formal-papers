@@ -16,7 +16,10 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Order.Northcott.Enumeration
 
@@ -31,6 +34,11 @@ connected closed manifolds (`exists_poincare_of_measure_compl_pos`,
 `exists_poincare_of_closure_ne_univ`), and orthonormal Dirichlet eigenbases
 (`exists_hilbertBasis_dirichlet_of_isCompactOperator`, `exists_hilbertBasis_dirichlet`,
 `dirichletEigenvalue_eq_of_hilbertBasis`) under standard Lean axioms.
+
+## References
+
+* Yuval Zelig, Shai Dekel, *Numerical Methods For PDEs Over Manifolds Using Spectral Physics
+  Informed Neural Networks*, arXiv:2302.05322 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +146,7 @@ theorem denseRange_toLpRestrict [T2Space M] [SigmaCompactSpace M] [IsManifold I 
     refine Lp.simpleFunc.induction (P := fun g : Lp.simpleFunc ℝ 2 μΩ ↦ ∀ δ > 0,
       ∃ u : SmoothCompactSupport I Ω,
         ‖toLpRestrict I Ω (ofSmoothCompact u) - (g : Lp ℝ 2 μΩ)‖ < δ)
-      two_ne_zero ENNReal.ofNat_ne_top ?_ ?_
+      ENNReal.ofNat_ne_top ?_ ?_
     · intro c t ht hμt δ hδ
       let t' : Set M := t ∩ (Ω : Set M)
       have ht'_meas : MeasurableSet t' := ht.inter Ω.isOpen.measurableSet
@@ -319,23 +327,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 private def smoothCompactToZeroForm (Ω : Opens M) :
     SmoothCompactSupport I Ω →ₗ[ℝ] SmoothForm I M ℝ 0 where
-  toFun u := SmoothForm.ofFunction u.1
+  toFun u := SmoothForm.ofFunction u.val
   map_add' u v := by
     refine SmoothBundleForm.ext fun x w ↦ ?_
     rw [Subsingleton.elim w 0]
-    have h1 := congrFun (SmoothForm.ofFunction_apply_zero (u + v).1) x
-    have h2 := congrFun (SmoothForm.ofFunction_apply_zero u.1) x
-    have h3 := congrFun (SmoothForm.ofFunction_apply_zero v.1) x
-    change (SmoothForm.ofFunction (u + v).1).1 x 0 =
-      (SmoothForm.ofFunction u.1).1 x 0 + (SmoothForm.ofFunction v.1).1 x 0
+    have h1 := congrFun (SmoothForm.ofFunction_apply_zero (u + v).val) x
+    have h2 := congrFun (SmoothForm.ofFunction_apply_zero u.val) x
+    have h3 := congrFun (SmoothForm.ofFunction_apply_zero v.val) x
+    change (SmoothForm.ofFunction (u + v).val).val x 0 =
+      (SmoothForm.ofFunction u.val).val x 0 + (SmoothForm.ofFunction v.val).val x 0
     rw [h1, h2, h3]
     rfl
   map_smul' r u := by
     refine SmoothBundleForm.ext fun x w ↦ ?_
     rw [Subsingleton.elim w 0]
-    have h1 := congrFun (SmoothForm.ofFunction_apply_zero (r • u).1) x
-    have h2 := congrFun (SmoothForm.ofFunction_apply_zero u.1) x
-    change (SmoothForm.ofFunction (r • u).1).1 x 0 = r * (SmoothForm.ofFunction u.1).1 x 0
+    have h1 := congrFun (SmoothForm.ofFunction_apply_zero (r • u).val) x
+    have h2 := congrFun (SmoothForm.ofFunction_apply_zero u.val) x
+    change (SmoothForm.ofFunction (r • u).val).val x 0 = r * (SmoothForm.ofFunction u.val).val x 0
     rw [h1, h2]
     rfl
 
@@ -346,9 +354,9 @@ private lemma norm_toV_smoothCompactToZeroForm [I.Boundaryless]
   let _ : LindelofSpace M := isLindelof_univ_iff.mp isCompact_univ.isLindelof
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_toV_sq, SobolevH10.norm_ofSmoothCompact_sq,
     hodgeInner_zero_eq_integral, hodgeInner_zero_eq_integral]
-  have hval : ∀ x, (smoothCompactToZeroForm Ω u).1 x 0 = u x := fun x ↦
-    congrFun (SmoothForm.ofFunction_apply_zero u.1) x
-  have hlap : ∀ x, (SmoothForm.hodgeLaplacian o h0m (smoothCompactToZeroForm Ω u)).1 x 0 =
+  have hval : ∀ x, (smoothCompactToZeroForm Ω u).val x 0 = u x := fun x ↦
+    congrFun (SmoothForm.ofFunction_apply_zero u.val) x
+  have hlap : ∀ x, (SmoothForm.hodgeLaplacian o h0m (smoothCompactToZeroForm Ω u)).val x 0 =
       -laplaceBeltrami I (u : M → ℝ) x := fun x ↦ by
     have h := congrFun (SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami o h0m
       (smoothCompactToZeroForm Ω u)) x
@@ -390,8 +398,8 @@ theorem SobolevH10.isCompactOperator_toLp_of_orientation [I.Boundaryless]
     apply Lp.ext
     filter_upwards [hodgeL2ZeroEquivLp_ae_eq o h0m (smoothCompactToZeroForm Ω u),
       SobolevH10.toLp_ofSmoothCompact_ae_eq u] with x hx1 hx2
-    have hval : (smoothCompactToZeroForm Ω u).1 x 0 = u x :=
-      congrFun (SmoothForm.ofFunction_apply_zero u.1) x
+    have hval : (smoothCompactToZeroForm Ω u).val x 0 = u x :=
+      congrFun (SmoothForm.ofFunction_apply_zero u.val) x
     exact (hx1.trans hval).trans hx2.symm
   rw [← hfac]
   exact ((isCompactOperator_hodgeInc o h0m).comp_clm extH1).clm_comp
@@ -456,7 +464,7 @@ theorem SobolevH10.isCompactOperator_toLp [I.Boundaryless] (Ω : Opens M) :
             have hopen : IsOpen {y : M | f y ≠ g y} := isOpen_discrete _
             have hpos : 0 < riemannianVolume I M {y : M | f y ≠ g y} :=
               hopen.measure_pos (riemannianVolume I M) ⟨x, hne⟩
-            exact hpos.ne' (ae_iff.mp hfg)
+            exact hpos.ne' (MeasureTheory.ae_iff.mp hfg)
         let eval : Lp ℝ 2 (riemannianVolume I M) →ₗ[ℝ] (M → ℝ) :=
           { toFun := fun u x ↦ u x
             map_add' := fun u v ↦ hae_eq (Lp.coeFn_add u v)
@@ -475,7 +483,7 @@ theorem SobolevH10.isCompactOperator_toLp [I.Boundaryless] (Ω : Opens M) :
     let _ : LindelofSpace W := isLindelof_univ_iff.mp isCompact_univ.isLindelof
     let pullSCSFun : SmoothCompactSupport I Ω → SmoothCompactSupport I ΩW := fun u ↦
       SmoothCompactSupport.mk
-        ⟨u.1 ∘ pMap, u.1.contMDiff.comp (contMDiff_orientationCoverProj I M)⟩
+        ⟨u.val ∘ pMap, u.val.contMDiff.comp (contMDiff_orientationCoverProj I M)⟩
         (HasCompactSupport.of_compactSpace _)
         (by
           have hsub : Function.support (fun y : W ↦ u (pMap y)) ⊆

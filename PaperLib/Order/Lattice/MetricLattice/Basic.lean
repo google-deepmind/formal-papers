@@ -62,6 +62,8 @@ pseudometrics:
   `doi:10.1007/978-3-0348-0018-1`, ISBN `978-3-0348-0018-1`.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, `doi:10.1017/cbo9780511809088`, ISBN `0-521-78451-4`.
+* Andreas Lochmann, *Irreducible Elements in Metric Lattices*, arXiv:1005.5155 (2010) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -389,7 +391,7 @@ theorem isCompleteDistIrredOn_iff_iSup.{u} {α : Type u} [CompleteLattice α]
   refine ⟨fun hp J _ f ↦ hp.iInf_le_dist_iSup f, fun h S hS ↦ ?_⟩
   have : Nonempty S := hS.to_subtype
   have h' := h (fun y : S ↦ (y : α))
-  have hrange : Set.range (fun y : S ↦ d p y.1) = (fun f ↦ d p f) '' S := by
+  have hrange : Set.range (fun y : S ↦ d p y.val) = (fun f ↦ d p f) '' S := by
     ext r; simp
   simpa [iInf, hrange, sSup_eq_iSup'] using h'
 
@@ -427,7 +429,7 @@ theorem IsCompleteDistIrredOn.isDistIrredOn {d : α → α → ℝ} {p : α}
   have hS := hp {f, g} (Set.insert_nonempty f {g})
   have him : (fun x ↦ d p x) '' ({f, g} : Set α) = {d p f, d p g} := by
     ext r; simp
-  rw [sSup_pair, him, csInf_pair] at hS
+  rw [sSup_pair, him, sInf_pair] at hS
   exact hS
 
 /-- Every completely `d`-irreducible element is `d`-irreducible. -/
@@ -545,12 +547,12 @@ private theorem isCompleteDistIrred_one_Icc_zero_one :
     exists_lt_of_lt_csSup hS_im_ne (sub_lt_self (sSup ((↑) '' S : Set ℝ)) hε)
   have hdist_f :
       dist (⟨1, zero_le_one, le_rfl⟩ : Set.Icc (0 : ℝ) 1) f = 1 - (f : ℝ) := by
-    rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr f.2.2)]
+    rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr f.property.2)]
   have hdist_sup :
       dist (⟨1, zero_le_one, le_rfl⟩ : Set.Icc (0 : ℝ) 1) (sSup S) =
         1 - sSup ((↑) '' S : Set ℝ) := by
     rw [Subtype.dist_eq, Real.dist_eq, hcoe_sup,
-      abs_of_nonneg (sub_nonneg.mpr (csSup_le hS_im_ne (by rintro _ ⟨x, _, rfl⟩; exact x.2.2)))]
+      abs_of_nonneg (sub_nonneg.mpr (csSup_le hS_im_ne fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property.2))]
   calc sInf ((fun g ↦ dist (⟨1, zero_le_one, le_rfl⟩ : Set.Icc (0 : ℝ) 1) g) '' S)
     _ ≤ dist (⟨1, zero_le_one, le_rfl⟩ : Set.Icc (0 : ℝ) 1) f :=
       csInf_le him_bdd ⟨f, hfS, rfl⟩
@@ -584,14 +586,14 @@ private theorem not_isWeakCompleteSupIrred_one_Icc_zero_one :
     apply Subtype.ext
     rw [Set.Icc.coe_iSup zero_le_one]
     apply le_antisymm
-    · refine ciSup_le fun n ↦ (f n).2.2
+    · refine ciSup_le fun n ↦ (f n).property.2
     · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
       obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
       have hfn : (1 : ℝ) ≤ (f n : ℝ) + ε := by
         dsimp [f]
         linarith
       have hbdd : BddAbove (Set.range fun k : ℕ ↦ (f k : ℝ)) :=
-        ⟨1, by rintro _ ⟨k, rfl⟩; exact (f k).2.2⟩
+        ⟨1, by rintro _ ⟨k, rfl⟩; exact (f k).property.2⟩
       linarith [hfn, le_ciSup hbdd n]
   obtain ⟨n, hn⟩ := h.iSup f hsup
   have hlt : (f n : ℝ) < 1 := by

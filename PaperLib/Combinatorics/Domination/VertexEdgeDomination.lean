@@ -51,6 +51,11 @@ components, invariance under isolated-vertex deletion, and exact evaluation on s
   `SimpleGraph.vertexEdgeDominationNumber_eq_sum_connectedComponents`,
   `SimpleGraph.vertexEdgeDominationNumber_deleteVertex_of_isIsolated`,
   `SimpleGraph.vertexEdgeDominationNumber_starGraph`.
+
+## References
+
+* Minhui Li, Shumin Zhang, Fengming Dong, *Vertex Removal and Vertex-Edge Domination*,
+  arXiv:2610.26912 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,10 +143,10 @@ theorem isVertexEdgeDominatingSet_iff_deleteClosedNeighborhood_eq_bot
   refine ⟨fun h x y hadj ↦ ?_, fun h x y hadj ↦ ?_⟩
   · obtain ⟨v, hv, hdom⟩ := h hadj
     rcases hdom with hx | hy
-    · exact x.2 ((G.mem_setClosedNeighborSet S x.1).mpr
-        (hx.imp (fun (hxv : x.1 = v) ↦ hxv ▸ hv) fun hadjv ↦ ⟨v, hv, hadjv⟩))
-    · exact y.2 ((G.mem_setClosedNeighborSet S y.1).mpr
-        (hy.imp (fun (hyv : y.1 = v) ↦ hyv ▸ hv) fun hadjv ↦ ⟨v, hv, hadjv⟩))
+    · exact x.property ((G.mem_setClosedNeighborSet S x.val).mpr
+        (hx.imp (fun (hxv : x.val = v) ↦ hxv ▸ hv) fun hadjv ↦ ⟨v, hv, hadjv⟩))
+    · exact y.property ((G.mem_setClosedNeighborSet S y.val).mpr
+        (hy.imp (fun (hyv : y.val = v) ↦ hyv ▸ hv) fun hadjv ↦ ⟨v, hv, hadjv⟩))
   · by_contra! hno
     have hx : x ∈ (G.setClosedNeighborSet S)ᶜ := by
       rw [Set.mem_compl_iff, G.setClosedNeighborSet_eq_biUnion_closedNeighborSet, Set.mem_iUnion₂]
@@ -327,15 +332,15 @@ sets. -/
 noncomputable def Iso.minVertexEdgeDominatingSetsEquiv [Fintype V] [Fintype W]
     {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.minVertexEdgeDominatingSets ≃ H.minVertexEdgeDominatingSets where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    obtain ⟨hS, hcard⟩ := (G.mem_minVertexEdgeDominatingSets S.1).mp S.2
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    obtain ⟨hS, hcard⟩ := (G.mem_minVertexEdgeDominatingSets S.val).mp S.property
     rw [H.mem_minVertexEdgeDominatingSets, Finset.coe_map, Finset.card_map]
-    exact ⟨(e.isVertexEdgeDominatingSet_image_iff (S.1 : Set V)).mpr hS,
+    exact ⟨(e.isVertexEdgeDominatingSet_image_iff (S.val : Set V)).mpr hS,
       hcard.trans e.vertexEdgeDominationNumber_eq⟩⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    obtain ⟨hT, hcard⟩ := (H.mem_minVertexEdgeDominatingSets T.1).mp T.2
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    obtain ⟨hT, hcard⟩ := (H.mem_minVertexEdgeDominatingSets T.val).mp T.property
     rw [G.mem_minVertexEdgeDominatingSets, Finset.coe_map, Finset.card_map]
-    exact ⟨(e.symm.isVertexEdgeDominatingSet_image_iff (T.1 : Set W)).mpr hT,
+    exact ⟨(e.symm.isVertexEdgeDominatingSet_image_iff (T.val : Set W)).mpr hT,
       hcard.trans e.vertexEdgeDominationNumber_eq.symm⟩⟩
   left_inv S := Subtype.ext <| by
     ext x
@@ -492,7 +497,7 @@ def isoSigmaConnectedComponents (G : SimpleGraph V) :
   let toComp (v : V) : Σ C : ConnectedComponent G, C :=
     ⟨G.connectedComponentMk v, ⟨v, ConnectedComponent.connectedComponentMk_mem⟩⟩
   { toFun := toComp
-    invFun := fun p ↦ p.2.1
+    invFun := fun p ↦ p.2.val
     left_inv := fun _ ↦ rfl
     right_inv := by
       rintro ⟨C, ⟨v, hv⟩⟩
@@ -501,14 +506,14 @@ def isoSigmaConnectedComponents (G : SimpleGraph V) :
       rfl
     map_rel_iff' := by
       intro u v
-      have hval : ∀ {C₁ C₂ : ConnectedComponent G} (h : C₁ = C₂) (a : C₁), (h ▸ a).1 = a.1 := by
+      have hval : ∀ {C₁ C₂ : ConnectedComponent G} (h : C₁ = C₂) (a : C₁), (h ▸ a).val = a.val := by
         rintro _ _ rfl _; rfl
       refine ⟨fun ⟨hC, hadj⟩ ↦ ?_, fun hadj ↦ ?_⟩
-      · change G.Adj u (hC ▸ (toComp v).2).1 at hadj
+      · change G.Adj u (hC ▸ (toComp v).2).val at hadj
         rwa [hval] at hadj
       · have hC : (toComp u).1 = (toComp v).1 := ConnectedComponent.eq.mpr hadj.reachable
         refine ⟨hC, ?_⟩
-        change G.Adj u (hC ▸ (toComp v).2).1
+        change G.Adj u (hC ▸ (toComp v).2).val
         rw [hval]
         exact hadj }
 

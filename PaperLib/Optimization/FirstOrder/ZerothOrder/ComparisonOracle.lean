@@ -70,6 +70,11 @@ All public declarations below live in `namespace PaperLib.Optimization`:
   `inner_comparisonGradEst_eq`, `inner_comparisonGradEst_ge`,
   `integral_inner_comparisonGradEst_ge`.
 * `exists_norm_fderiv_fderiv_half_norm_sq_gt_of_lt_one`.
+
+## References
+
+* Siyi Wang, Zifan Wang, Karl Henrik Johanssson, *Preference-based optimization from noisy
+  pairwise comparisons*, arXiv:2512.18511 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -642,7 +647,7 @@ theorem integral_inner_comparisonGradEst_ge [Nontrivial E] {L δ : ℝ} (hδ : 0
       Real.signOne (f₁ (x + δ • (u : E)) - f₂ x) := by
     have hdiff_m : Measurable fun u : sphere (0 : E) 1 ↦ f₁ (x + δ • (u : E)) - f₂ x :=
       (hf₁.continuous.comp
-        (continuous_const.add (continuous_const.smul continuous_subtype_val))).measurable.sub
+        (continuous_const.add (continuous_const.smul continuous_subtypeVal))).measurable.sub
         measurable_const
     have hsign_m : Measurable Real.signOne := by
       have heq : Real.signOne = fun r : ℝ ↦ if r < 0 then (-1 : ℝ) else 1 :=
@@ -658,7 +663,7 @@ theorem integral_inner_comparisonGradEst_ge [Nontrivial E] {L δ : ℝ} (hδ : 0
       funext fun u ↦ inner_comparisonGradEst_eq δ f₁ f₂ x (u : E) gF
     rw [heq]
     exact (measurable_const.mul hmeas_sign).mul
-      (continuous_const.inner continuous_subtype_val).measurable
+      (continuous_const.inner continuous_subtypeVal).measurable
   have hint_rhs : Integrable (fun u : sphere (0 : E) 1 ↦
       ⟪gF, comparisonGradEst δ f₁ f₂ x (u : E)⟫_ℝ) m := by
     refine Integrable.of_bound hmeas_rhs.aestronglyMeasurable (((d : ℝ) / δ) * ‖gF‖)

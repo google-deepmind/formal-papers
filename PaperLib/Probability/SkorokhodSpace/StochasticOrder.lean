@@ -2,7 +2,18 @@ module
 
 public import PaperLib.Probability.SkorokhodSpace.HalfLine
 public import TauCeti.MeasureTheory.Measure.NNReal
-public import TauCeti.Probability.StochasticOrder
+public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.Conditional
+public import TauCeti.Probability.StochasticOrder.Coupling
+public import TauCeti.Probability.StochasticOrder.Density
+public import TauCeti.Probability.StochasticOrder.Dispersive
+public import TauCeti.Probability.StochasticOrder.HazardRate
+public import TauCeti.Probability.StochasticOrder.Integral
+public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+public import TauCeti.Probability.StochasticOrder.Mixture
+public import TauCeti.Probability.StochasticOrder.Sequential
+public import TauCeti.Probability.StochasticOrder.UpperSets
+public import TauCeti.Probability.StochasticOrder.WeakLimit
 
 import PaperLib.Probability.SkorokhodSpace.Cylindrical
 import Mathlib.MeasureTheory.Function.Floor
@@ -46,6 +57,11 @@ functionals on `ProbabilityTheory.SkorokhodSpace ℝ`.
   `ProbabilityTheory.StochasticLe.lintegral_posOccupationTime_le`,
   `ProbabilityTheory.SkorokhodSpace.stochasticLe_dirac_const_iff`,
   `ProbabilityTheory.SkorokhodSpace.exists_cdf_eval_eq_not_stochasticLe`.
+
+## References
+
+* Royi Jacobovic, Daniel Stiebel, *When does admission control reduce congestion? A stochastic
+  ordering approach*, arXiv:2607.29439 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

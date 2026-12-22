@@ -3,12 +3,17 @@ module
 public import PaperLib.Optimization.Control.UnknownInputObserver.GillijnsDeMoor
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
-import PaperLib.Optimization.Control.Controllability.Hautus
+import PaperLib.LinearAlgebra.KalmanObservability.Decomposition
 import PaperLib.Optimization.Control.Riccati.InfiniteHorizon
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Chain
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
+import TauCeti.LinearAlgebra.Matrix.MulVec.IntegralRecovery
+import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -50,6 +55,9 @@ under standard Lean axioms.
 - M. L. J. Hautus and L. M. Silverman, *System structure and singular control*, Linear Algebra and
   its Applications 50:369–402 (1983), DOI `10.1016/0024-3795(83)90062-9`.
 - T. Kailath, *Linear Systems*, Prentice-Hall (1980).
+* He Kong, Salah Sukkarieh, Travis J. Arnold, Tianshi Chen, Wei Xing Zheng, *The Noise
+  Covariances of Linear Gaussian Systems with Unknown Inputs Are Not Uniquely Identifiable Using
+  Autocovariance Least-squares*, arXiv:2202.04963 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -648,23 +656,24 @@ private lemma ker_le_ker_iff_exists_mul {K α β γ : Type*} [Field K]
   · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢; rw [← hX, ← mulVec_mulVec, hv, mulVec_zero]
 
 section RankMatching
-variable {n p q : Type*} [Fintype n] [Fintype q]
+variable {n p q : Type*} [Fintype n]
 
-private def rankMatchingKerEmb (B : Matrix n q ℝ) (C : Matrix p n ℝ) (D : Matrix p q ℝ) :
+private def rankMatchingKerEmb [Fintype q] (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+    (D : Matrix p q ℝ) :
     LinearMap.ker (Matrix.fromRows B D).mulVecLin × LinearMap.ker D.mulVecLin →ₗ[ℝ]
       LinearMap.ker (rankMatchingMatrix B C D).mulVecLin where
-  toFun u := ⟨Sum.elim u.1.1 u.2.1, by
-    have h1 := u.1.2; have h2 := u.2.2
+  toFun u := ⟨Sum.elim u.1.val u.2.val, by
+    have h1 := u.1.property; have h2 := u.2.property
     rw [LinearMap.mem_ker, mulVecLin_apply, fromRows_mulVec] at h1
-    have hBu : B *ᵥ u.1.1 = 0 := funext fun i ↦ by simpa using congr_fun h1 (Sum.inl i)
-    have hDu1 : D *ᵥ u.1.1 = 0 := funext fun i ↦ by simpa using congr_fun h1 (Sum.inr i)
-    have hDu2 : D *ᵥ u.2.1 = 0 := h2
+    have hBu : B *ᵥ u.1.val = 0 := funext fun i ↦ by simpa using congr_fun h1 (Sum.inl i)
+    have hDu1 : D *ᵥ u.1.val = 0 := funext fun i ↦ by simpa using congr_fun h1 (Sum.inr i)
+    have hDu2 : D *ᵥ u.2.val = 0 := h2
     rw [LinearMap.mem_ker, mulVecLin_apply, rankMatchingMatrix_def, fromBlocks_mulVec]
     simp [← mulVec_mulVec, hBu, hDu1, hDu2]⟩
   map_add' _ _ := by ext (j | j) <;> rfl
   map_smul' _ _ := by ext (j | j) <;> rfl
 
-private lemma rankMatchingKerEmb_injective (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+private lemma rankMatchingKerEmb_injective [Fintype q] (B : Matrix n q ℝ) (C : Matrix p n ℝ)
     (D : Matrix p q ℝ) : Function.Injective (rankMatchingKerEmb B C D) := fun _ _ huv ↦
   have hval := congr_arg Subtype.val huv
   Prod.ext
@@ -673,8 +682,10 @@ private lemma rankMatchingKerEmb_injective (B : Matrix n q ℝ) (C : Matrix p n 
 
 /-- **Upper bound on the rank-matching block matrix**:
 `rank [[C * B, D], [D, 0]] ≤ rank D + rank [B; D]`. -/
-theorem rank_rankMatchingMatrix_le (B : Matrix n q ℝ) (C : Matrix p n ℝ) (D : Matrix p q ℝ) :
+theorem rank_rankMatchingMatrix_le [Finite q] (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+    (D : Matrix p q ℝ) :
     (rankMatchingMatrix B C D).rank ≤ D.rank + (Matrix.fromRows B D).rank := by
+  have : Fintype q := Fintype.ofFinite q
   have hker_le : Module.finrank ℝ (LinearMap.ker (Matrix.fromRows B D).mulVecLin) +
       Module.finrank ℝ (LinearMap.ker D.mulVecLin) ≤
       Module.finrank ℝ (LinearMap.ker (rankMatchingMatrix B C D).mulVecLin) := by
@@ -683,12 +694,12 @@ theorem rank_rankMatchingMatrix_le (B : Matrix n q ℝ) (C : Matrix p n ℝ) (D 
   have hrn1 := (rankMatchingMatrix B C D).mulVecLin.finrank_range_add_finrank_ker
   have hrn2 := (Matrix.fromRows B D).mulVecLin.finrank_range_add_finrank_ker
   have hrn3 := D.mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card] at hrn2 hrn3; omega
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at hrn2 hrn3; omega
 
 /-- **Kernel characterization of rank matching**: `(rankMatchingMatrix B C D).rank =
 D.rank + (fromRows B D).rank` if and only if `∀ d₀ d₁, D d₀ = 0 → C B d₀ + D d₁ = 0 → B d₀ = 0`. -/
-theorem rank_rankMatchingMatrix_eq_iff_ker (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+theorem rank_rankMatchingMatrix_eq_iff_ker [Fintype q] (B : Matrix n q ℝ) (C : Matrix p n ℝ)
     (D : Matrix p q ℝ) :
     (rankMatchingMatrix B C D).rank = D.rank + (Matrix.fromRows B D).rank ↔
       ∀ d₀ d₁ : q → ℝ, D *ᵥ d₀ = 0 → (C * B) *ᵥ d₀ + D *ᵥ d₁ = 0 → B *ᵥ d₀ = 0 := by
@@ -696,8 +707,8 @@ theorem rank_rankMatchingMatrix_eq_iff_ker (B : Matrix n q ℝ) (C : Matrix p n 
   have hrn1 := (rankMatchingMatrix B C D).mulVecLin.finrank_range_add_finrank_ker
   have hrn2 := (Matrix.fromRows B D).mulVecLin.finrank_range_add_finrank_ker
   have hrn3 := D.mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card] at hrn2 hrn3
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at hrn2 hrn3
   have hdim_dom : Module.finrank ℝ
       (LinearMap.ker (Matrix.fromRows B D).mulVecLin × LinearMap.ker D.mulVecLin) =
       Module.finrank ℝ (LinearMap.ker (Matrix.fromRows B D).mulVecLin) +
@@ -712,9 +723,9 @@ theorem rank_rankMatchingMatrix_eq_iff_ker (B : Matrix n q ℝ) (C : Matrix p n 
       ext (i | i); · simpa using congr_fun hCB i
       · simpa using congr_fun hDd₀ i
     obtain ⟨wPair, heq⟩ := hsurj ⟨Sum.elim d₀ d₁, hmem⟩
-    have hd₀ : wPair.1.1 = d₀ := funext fun j ↦ by
+    have hd₀ : wPair.1.val = d₀ := funext fun j ↦ by
       simpa [emb, rankMatchingKerEmb] using congr_fun (congr_arg Subtype.val heq) (Sum.inl j)
-    have hu₀ := wPair.1.2; rw [← hd₀]
+    have hu₀ := wPair.1.property; rw [← hd₀]
     rw [LinearMap.mem_ker, mulVecLin_apply, fromRows_mulVec] at hu₀
     exact funext fun i ↦ by simpa using congr_fun hu₀ (Sum.inl i)
   · have hsurj : Function.Surjective emb := by
@@ -734,8 +745,8 @@ theorem rank_rankMatchingMatrix_eq_iff_ker (B : Matrix n q ℝ) (C : Matrix p n 
 /-- **Rouché–Capelli solvability equivalence for the Darouach algebraic decoupling equations**:
 `∀ d₀ d₁, D d₀ = 0 → C B d₀ + D d₁ = 0 → B d₀ = 0` holds if and only if there exist `E, K₁`
 solving `E * D = 0` and `(1 - E * C) * B = K₁ * D`. -/
-theorem ker_rankMatching_iff_exists_decoupling [DecidableEq n] [Fintype p] (B : Matrix n q ℝ)
-    (C : Matrix p n ℝ) (D : Matrix p q ℝ) :
+theorem ker_rankMatching_iff_exists_decoupling [DecidableEq n] [Fintype p] [Fintype q]
+    (B : Matrix n q ℝ) (C : Matrix p n ℝ) (D : Matrix p q ℝ) :
     (∀ d₀ d₁ : q → ℝ, D *ᵥ d₀ = 0 → (C * B) *ᵥ d₀ + D *ᵥ d₁ = 0 → B *ᵥ d₀ = 0) ↔
       ∃ E K₁ : Matrix n p ℝ, E * D = 0 ∧ (1 - E * C) * B = K₁ * D := by
   have hker_iff :
@@ -779,21 +790,23 @@ theorem ker_rankMatching_iff_exists_decoupling [DecidableEq n] [Fintype p] (B : 
     rw [h1]
 
 /-- **Rank-matching Rouché–Capelli solvability equivalence**. -/
-theorem rank_rankMatchingMatrix_eq_iff_exists_decoupling [DecidableEq n] [Fintype p]
+theorem rank_rankMatchingMatrix_eq_iff_exists_decoupling [DecidableEq n] [Fintype p] [Finite q]
     (B : Matrix n q ℝ) (C : Matrix p n ℝ) (D : Matrix p q ℝ) :
     (rankMatchingMatrix B C D).rank = D.rank + (Matrix.fromRows B D).rank ↔
-      ∃ E K₁ : Matrix n p ℝ, E * D = 0 ∧ (1 - E * C) * B = K₁ * D :=
-  (rank_rankMatchingMatrix_eq_iff_ker B C D).trans (ker_rankMatching_iff_exists_decoupling B C D)
+      ∃ E K₁ : Matrix n p ℝ, E * D = 0 ∧ (1 - E * C) * B = K₁ * D := by
+  have : Fintype q := Fintype.ofFinite q
+  exact (rank_rankMatchingMatrix_eq_iff_ker B C D).trans
+    (ker_rankMatching_iff_exists_decoupling B C D)
 
 omit [Fintype n] in
 /-- If `D` has full column rank `Fintype.card q`, then `fromRows B D` has rank `Fintype.card q`. -/
-theorem rank_fromRows_eq_card_of_rank_eq_card {B : Matrix n q ℝ} {D : Matrix p q ℝ}
+theorem rank_fromRows_eq_card_of_rank_eq_card [Fintype q] {B : Matrix n q ℝ} {D : Matrix p q ℝ}
     (hD : D.rank = Fintype.card q) : (Matrix.fromRows B D).rank = Fintype.card q := by
   rw [Matrix.rank_eq_card_iff_mulVec_injective] at hD ⊢
   exact fun u v huv ↦ hD (funext fun i ↦ by simpa [fromRows_mulVec] using congr_fun huv (Sum.inr i))
 
 /-- When `D` has full column rank `Fintype.card q`, rank matching holds automatically. -/
-theorem rank_rankMatchingMatrix_of_rank_eq_card (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+theorem rank_rankMatchingMatrix_of_rank_eq_card [Fintype q] (B : Matrix n q ℝ) (C : Matrix p n ℝ)
     {D : Matrix p q ℝ} (hD : D.rank = Fintype.card q) :
     (rankMatchingMatrix B C D).rank = D.rank + (Matrix.fromRows B D).rank := by
   rw [rank_rankMatchingMatrix_eq_iff_ker]
@@ -803,13 +816,13 @@ theorem rank_rankMatchingMatrix_of_rank_eq_card (B : Matrix n q ℝ) (C : Matrix
 end RankMatching
 
 section RosenbrockPencil
-variable {n p q : Type*} [Fintype n] [DecidableEq n] [Fintype q]
+variable {n p q : Type*} [Fintype n] [DecidableEq n]
 
-private def rosenbrockKerEmb (A : Matrix n n ℝ) (B : Matrix n q ℝ) (C : Matrix p n ℝ)
+private def rosenbrockKerEmb [Fintype q] (A : Matrix n n ℝ) (B : Matrix n q ℝ) (C : Matrix p n ℝ)
     (D : Matrix p q ℝ) (z : ℂ) :
     LinearMap.ker ((Matrix.fromRows B D).map Complex.ofRealHom).mulVecLin →ₗ[ℂ]
       LinearMap.ker (rosenbrockPencil A B C D z).mulVecLin where
-  toFun u := ⟨Sum.elim 0 u.1, by
+  toFun u := ⟨Sum.elim 0 u.val, by
     rcases u with ⟨u, hu⟩; have hu0 : (Matrix.fromRows B D).map Complex.ofRealHom *ᵥ u = 0 := hu
     have hmap : (Matrix.fromRows B D).map Complex.ofRealHom =
         Matrix.fromRows (B.map Complex.ofRealHom) (D.map Complex.ofRealHom) := by
@@ -824,24 +837,26 @@ private def rosenbrockKerEmb (A : Matrix n n ℝ) (B : Matrix n q ℝ) (C : Matr
   map_add' _ _ := by ext (j | j) <;> simp
   map_smul' _ _ := by ext (j | j) <;> simp
 
-private lemma rosenbrockKerEmb_injective (A : Matrix n n ℝ) (B : Matrix n q ℝ)
+private lemma rosenbrockKerEmb_injective [Fintype q] (A : Matrix n n ℝ) (B : Matrix n q ℝ)
     (C : Matrix p n ℝ) (D : Matrix p q ℝ) (z : ℂ) :
     Function.Injective (rosenbrockKerEmb A B C D z) := fun _ _ huv ↦
   Subtype.ext (funext fun j ↦ by
     simpa [rosenbrockKerEmb] using congr_fun (congr_arg Subtype.val huv) (Sum.inr j))
 
 /-- **Upper bound on the rank of the Rosenbrock system pencil**. -/
-theorem rank_rosenbrockPencil_le [Finite p] (A : Matrix n n ℝ) (B : Matrix n q ℝ)
+theorem rank_rosenbrockPencil_le [Finite p] [Finite q] (A : Matrix n n ℝ) (B : Matrix n q ℝ)
     (C : Matrix p n ℝ) (D : Matrix p q ℝ) (z : ℂ) :
     (rosenbrockPencil A B C D z).rank ≤ Fintype.card n + (Matrix.fromRows B D).rank := by
+  have : Fintype q := Fintype.ofFinite q
   have hker_le := LinearMap.finrank_le_finrank_of_injective (rosenbrockKerEmb_injective A B C D z)
   have hrn1 := (rosenbrockPencil A B C D z).mulVecLin.finrank_range_add_finrank_ker
   have hrn2 := ((Matrix.fromRows B D).map Complex.ofRealHom).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
-  rw [← Matrix.rank, Matrix.rank_map, Module.finrank_fintype_fun_eq_card] at hrn2; omega
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
+  rw [Matrix.finrank_range_mulVecLin, Matrix.rank_map, Module.finrank_fintype_fun_eq_card] at hrn2
+  omega
 
 /-- **Kernel characterization of full Rosenbrock pencil rank**. -/
-theorem rank_rosenbrockPencil_eq_iff [Finite p] (A : Matrix n n ℝ) (B : Matrix n q ℝ)
+theorem rank_rosenbrockPencil_eq_iff [Finite p] [Fintype q] (A : Matrix n n ℝ) (B : Matrix n q ℝ)
     (C : Matrix p n ℝ) (D : Matrix p q ℝ) (z : ℂ) :
     (rosenbrockPencil A B C D z).rank = Fintype.card n + (Matrix.fromRows B D).rank ↔
       ∀ (v : n → ℂ) (w : q → ℂ),
@@ -851,8 +866,8 @@ theorem rank_rosenbrockPencil_eq_iff [Finite p] (A : Matrix n n ℝ) (B : Matrix
   let emb := rosenbrockKerEmb A B C D z; have hinj := rosenbrockKerEmb_injective A B C D z
   have hrn1 := (rosenbrockPencil A B C D z).mulVecLin.finrank_range_add_finrank_ker
   have hrn2 := ((Matrix.fromRows B D).map Complex.ofRealHom).mulVecLin.finrank_range_add_finrank_ker
-  rw [← Matrix.rank, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
-  rw [← Matrix.rank, Matrix.rank_map, Module.finrank_fintype_fun_eq_card] at hrn2
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hrn1
+  rw [Matrix.finrank_range_mulVecLin, Matrix.rank_map, Module.finrank_fintype_fun_eq_card] at hrn2
   refine ⟨fun hrank v w hv hw ↦ ?_, fun hker ↦ ?_⟩
   · have hdim_eq :
         Module.finrank ℂ (LinearMap.ker ((Matrix.fromRows B D).map Complex.ofRealHom).mulVecLin) =
@@ -890,11 +905,12 @@ theorem rank_rosenbrockPencil_eq_iff [Finite p] (A : Matrix n n ℝ) (B : Matrix
     have hdim_eq := (LinearEquiv.ofBijective emb ⟨hinj, hsurj⟩).finrank_eq; omega
 
 /-- Full Rosenbrock pencil rank for all `1 ≤ ‖z‖` implies `IsDetectable A C`. -/
-theorem isDetectable_of_forall_norm_ge_one_rosenbrockPencil_rank [Fintype p]
+theorem isDetectable_of_forall_norm_ge_one_rosenbrockPencil_rank [Fintype p] [Finite q]
     {A : Matrix n n ℝ} {B : Matrix n q ℝ} {C : Matrix p n ℝ} {D : Matrix p q ℝ}
     (hros : ∀ z : ℂ, 1 ≤ ‖z‖ →
       (rosenbrockPencil A B C D z).rank = Fintype.card n + (Matrix.fromRows B D).rank) :
     IsDetectable A C := by
+  have : Fintype q := Fintype.ofFinite q
   rw [isDetectable_real_iff_pbh]; intro z v hz hv hAv hCv
   refine hv ((rank_rosenbrockPencil_eq_iff A B C D z).mp (hros z hz) v 0 ?_ ?_)
   · rw [sub_mulVec, smul_mulVec, one_mulVec, hAv, sub_self, mulVec_zero]

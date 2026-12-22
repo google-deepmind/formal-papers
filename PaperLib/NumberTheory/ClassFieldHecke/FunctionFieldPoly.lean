@@ -46,36 +46,37 @@ $D$ disjoint from $S$. -/
 private noncomputable def ramifiedEvalMap (hK : IsFunctionField Fq K)
     (ξ : FunctionFieldIdeleGroup Fq K →* Circle)
     (S : Finset (Place Fq K)) (D : divAway S) :
-    riemannRochSpace D.1 →ₗ[Fq]
-      (∀ P : S, P.1.integers ⧸
-        (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1)) where
+    riemannRochSpace D.val →ₗ[Fq]
+      (∀ P : S, P.val.integers ⧸
+        (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val)) where
   toFun f P := Ideal.Quotient.mk _ ⟨(f : K), by
-    have hf := (mem_riemannRochSpace_iff (D := D.1)).mp f.2 P.1
-    rw [D.2 P.1 P.2] at hf
-    exact P.1.mem_filtration_zero_iff.mp (by simpa [Place.mem_filtration_iff] using hf)⟩
+    have hf := (mem_riemannRochSpace_iff (D := D.val)).mp f.property P.val
+    rw [D.property P.val P.property] at hf
+    exact P.val.mem_filtration_zero_iff.mp (by simpa [Place.mem_filtration_iff] using hf)⟩
   map_add' _ _ := funext fun _ ↦ rfl
   map_smul' c f := funext fun P ↦ by
-    have hmem : (f : K) ∈ P.1.integers := by
-      have hf := (mem_riemannRochSpace_iff (D := D.1)).mp f.2 P.1
-      rw [D.2 P.1 P.2] at hf
-      exact P.1.mem_filtration_zero_iff.mp (by simpa [Place.mem_filtration_iff] using hf)
-    have hmemc : ((c • f : riemannRochSpace D.1) : K) ∈ P.1.integers := by
-      have hf := (mem_riemannRochSpace_iff (D := D.1)).mp (c • f).2 P.1
-      rw [D.2 P.1 P.2] at hf
-      exact P.1.mem_filtration_zero_iff.mp (by simpa [Place.mem_filtration_iff] using hf)
+    have hmem : (f : K) ∈ P.val.integers := by
+      have hf := (mem_riemannRochSpace_iff (D := D.val)).mp f.property P.val
+      rw [D.property P.val P.property] at hf
+      exact P.val.mem_filtration_zero_iff.mp (by simpa [Place.mem_filtration_iff] using hf)
+    have hmemc : ((c • f : riemannRochSpace D.val) : K) ∈ P.val.integers := by
+      have hf := (mem_riemannRochSpace_iff (D := D.val)).mp (c • f).property P.val
+      rw [D.property P.val P.property] at hf
+      exact P.val.mem_filtration_zero_iff.mp (by simpa [Place.mem_filtration_iff] using hf)
     change Ideal.Quotient.mk
-        (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1)
-        (⟨((c • f : riemannRochSpace D.1) : K), hmemc⟩ : P.1.integers) =
+        (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val)
+        (⟨((c • f : riemannRochSpace D.val) : K), hmemc⟩ : P.val.integers) =
       c • Ideal.Quotient.mk
-        (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1)
-        (⟨(f : K), hmem⟩ : P.1.integers)
-    have hsm : (⟨((c • f : riemannRochSpace D.1) : K), hmemc⟩ : P.1.integers) =
-        c • (⟨(f : K), hmem⟩ : P.1.integers) := Subtype.ext (by
+        (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val)
+        (⟨(f : K), hmem⟩ : P.val.integers)
+    have hsm : (⟨((c • f : riemannRochSpace D.val) : K), hmemc⟩ : P.val.integers) =
+        c • (⟨(f : K), hmem⟩ : P.val.integers) := Subtype.ext (by
       change c • (f : K) = algebraMap Fq K c * (f : K)
       rw [Algebra.smul_def])
     rw [hsm]
     exact map_smul
-      (Ideal.Quotient.mkₐ Fq (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1))
+      (Ideal.Quotient.mkₐ Fq
+          (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val))
       c _
 
 private lemma finrank_ker_ramifiedEvalMap (hK : IsFunctionField Fq K)
@@ -83,12 +84,13 @@ private lemma finrank_ker_ramifiedEvalMap (hK : IsFunctionField Fq K)
     (hξ : IsIdelicHeckeChar hK ξ) (S : Finset (Place Fq K))
     (hS_iff : ∀ P : Place Fq K, P ∈ S ↔ localConductorExp hK ξ P ≠ 0) (D : divAway S) :
     Module.finrank Fq (LinearMap.ker (ramifiedEvalMap hK ξ S D)) =
-      Divisor.dim (D.1 - conductorDivisor hK ξ) := by
-  have _ : FiniteDimensional Fq (riemannRochSpace D.1) := finiteDimensional_riemannRochSpace hK D.1
-  have _ : FiniteDimensional Fq (riemannRochSpace (D.1 - conductorDivisor hK ξ)) :=
+      Divisor.dim (D.val - conductorDivisor hK ξ) := by
+  have _ : FiniteDimensional Fq (riemannRochSpace D.val) :=
+      finiteDimensional_riemannRochSpace hK D.val
+  have _ : FiniteDimensional Fq (riemannRochSpace (D.val - conductorDivisor hK ξ)) :=
     finiteDimensional_riemannRochSpace hK _
   have hker : LinearMap.ker (ramifiedEvalMap hK ξ S D) =
-      (riemannRochSpace (D.1 - conductorDivisor hK ξ)).submoduleOf (riemannRochSpace D.1) := by
+      (riemannRochSpace (D.val - conductorDivisor hK ξ)).submoduleOf (riemannRochSpace D.val) := by
     ext f
     rw [LinearMap.mem_ker, Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype,
       mem_riemannRochSpace_iff]
@@ -98,19 +100,21 @@ private lemma finrank_ker_ramifiedEvalMap (hK : IsFunctionField Fq K)
       · have hq := congrFun hfev ⟨P, hPS⟩
         rw [Pi.zero_apply] at hq; change Ideal.Quotient.mk _ _ = 0 at hq
         rw [Ideal.Quotient.eq_zero_iff_mem, P.mem_maximalIdeal_pow_iff_coe_mem_filtration] at hq
-        rw [WeilDivisor.coeff_sub, D.2 P hPS, coeff_conductorDivisor hK hξ.continuous P, zero_sub]
+        rw [WeilDivisor.coeff_sub, D.property P hPS, coeff_conductorDivisor hK hξ.continuous P,
+            zero_sub]
         exact P.mem_filtration_iff.mp hq
       · rw [WeilDivisor.coeff_sub, coeff_conductorDivisor hK hξ.continuous P,
           show localConductorExp hK ξ P = 0 from by by_contra hne; exact hPS ((hS_iff P).mpr hne),
           Nat.cast_zero, sub_zero]
-        exact mem_riemannRochSpace_iff.mp f.2 P
+        exact mem_riemannRochSpace_iff.mp f.property P
     · intro hf; funext P
       change Ideal.Quotient.mk _ _ = 0
-      rw [Ideal.Quotient.eq_zero_iff_mem, P.1.mem_maximalIdeal_pow_iff_coe_mem_filtration]
-      have hP := hf P.1
-      rw [WeilDivisor.coeff_sub, D.2 P.1 P.2, coeff_conductorDivisor hK hξ.continuous P.1,
+      rw [Ideal.Quotient.eq_zero_iff_mem, P.val.mem_maximalIdeal_pow_iff_coe_mem_filtration]
+      have hP := hf P.val
+      rw [WeilDivisor.coeff_sub, D.property P.val P.property, coeff_conductorDivisor hK
+          hξ.continuous P.val,
         zero_sub] at hP
-      exact P.1.mem_filtration_iff.mpr hP
+      exact P.val.mem_filtration_iff.mpr hP
   rw [hker, Divisor.dim_def]
   exact (Submodule.submoduleOfEquivOfLe
     (riemannRochSpace_mono (sub_le_self _ (conductorDivisor_nonneg hK hξ.continuous)))).finrank_eq
@@ -119,16 +123,16 @@ private lemma heckeDivisorValue_principal_add (hK : IsFunctionField Fq K)
     {ξ : FunctionFieldIdeleGroup Fq K →* Circle}
     (hξ : IsIdelicHeckeChar hK ξ) (S : Finset (Place Fq K))
     (hS_iff : ∀ P : Place Fq K, P ∈ S ↔ localConductorExp hK ξ P ≠ 0)
-    (D : divAway S) (f : Kˣ) (hE0 : 0 ≤ Divisor.principal hK f + D.1)
-    (hfS : ∀ P : S, P.1.valuation (f : K) = 1) :
-    heckeDivisorValue hK ξ (Divisor.principal hK f + D.1) =
-      ((∏ P ∈ D.1.support,
+    (D : divAway S) (f : Kˣ) (hE0 : 0 ≤ Divisor.principal hK f + D.val)
+    (hfS : ∀ P : S, P.val.valuation (f : K) = 1) :
+    heckeDivisorValue hK ξ (Divisor.principal hK f + D.val) =
+      ((∏ P ∈ D.val.support,
         (let _ := isNonarchimedeanLocalField_completion hK P
          localComponent ξ P (exists_isUniformizer P.Completion).choose) ^
-          D.1.coeff P : Circle) : ℂ) *
-      ∏ P : S, ((localModChar hK hξ P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
-        (((isUnit_mk_integers_quot_iff P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
-          ⟨(f : K), P.1.mem_integers_iff.mpr (hfS P).le⟩).mpr (hfS P)).unit) : Circle) : ℂ) := by
+          D.val.coeff P : Circle) : ℂ) *
+      ∏ P : S, ((localModChar hK hξ P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
+        (((isUnit_mk_integers_quot_iff P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
+          ⟨(f : K), P.val.mem_integers_iff.mpr (hfS P).le⟩).mpr (hfS P)).unit) : Circle) : ℂ) := by
   classical
   let raw : Place Fq K → Circle := fun P ↦
     let _ := isNonarchimedeanLocalField_completion hK P
@@ -137,14 +141,14 @@ private lemma heckeDivisorValue_principal_add (hK : IsFunctionField Fq K)
     have hx0 : x ≠ 0 := fun h0 ↦ by rw [h0, map_zero] at hv; exact zero_ne_one hv
     have he := P.valuation_eq_exp_neg_ord hx0
     rw [hv, ← WithZero.exp_zero] at he; have := WithZero.exp_injective he; omega
-  let E := Divisor.principal hK f + D.1
+  let E := Divisor.principal hK f + D.val
   have hE_away (P : Place Fq K) (hPS : P ∈ S) : E.coeff P = 0 := by
-    rw [WeilDivisor.coeff_add, Divisor.coeff_principal, D.2 P hPS, add_zero]
+    rw [WeilDivisor.coeff_add, Divisor.coeff_principal, D.property P hPS, add_zero]
     exact hval_ord P (hfS ⟨P, hPS⟩)
   obtain ⟨S', hS'out, hprod_f⟩ := idelic_eq_prod_localComponent hK hξ.continuous
     (functionFieldPrincipalIdeleHom hK f)
   rw [hξ.map_principal f] at hprod_f
-  let T : Finset (Place Fq K) := S ∪ S' ∪ D.1.support ∪ E.support
+  let T : Finset (Place Fq K) := S ∪ S' ∪ D.val.support ∪ E.support
   have hprod_T : ∏ P ∈ T, localComponent ξ P
       (ideleCoordUnit P (functionFieldPrincipalIdeleHom hK f)) = 1 := by
     rw [← Finset.prod_subset (Finset.subset_union_right.trans
@@ -170,10 +174,10 @@ private lemma heckeDivisorValue_principal_add (hK : IsFunctionField Fq K)
     rw [localComponent_eq_uniformizer_zpow_of_unramified hK hξ.continuous hc0 hϖ]
     congr 1; exact P.ord_completionEmbedding (f : K)
   have hE_raw : (∏ P ∈ T \ S, raw P ^ E.coeff P) =
-      (∏ P ∈ D.1.support, raw P ^ D.1.coeff P) *
+      (∏ P ∈ D.val.support, raw P ^ D.val.coeff P) *
       (∏ P ∈ S, localComponent ξ P (ideleCoordUnit P (functionFieldPrincipalIdeleHom hK f)))⁻¹ := by
     have hsplit : ∏ P ∈ T \ S, raw P ^ E.coeff P =
-        (∏ P ∈ T \ S, raw P ^ P.ord (f : K)) * (∏ P ∈ T \ S, raw P ^ D.1.coeff P) := by
+        (∏ P ∈ T \ S, raw P ^ P.ord (f : K)) * (∏ P ∈ T \ S, raw P ^ D.val.coeff P) := by
       rw [← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun P _ ↦ by
         rw [← zpow_add]; congr 1
@@ -184,12 +188,13 @@ private lemma heckeDivisorValue_principal_add (hK : IsFunctionField Fq K)
       eq_inv_of_mul_eq_one_left <| by
         rw [← hprod_T]; congr 1
         exact Finset.prod_congr rfl fun P hP ↦ (hraw P (Finset.mem_sdiff.mp hP).2).symm
-    have h2 : (∏ P ∈ T \ S, raw P ^ D.1.coeff P) = ∏ P ∈ D.1.support, raw P ^ D.1.coeff P := by
-      have hDsub : D.1.support ⊆ T \ S := fun P hP ↦
+    have h2 : (∏ P ∈ T \ S, raw P ^ D.val.coeff P) =
+        ∏ P ∈ D.val.support, raw P ^ D.val.coeff P := by
+      have hDsub : D.val.support ⊆ T \ S := fun P hP ↦
         Finset.mem_sdiff.mpr ⟨Finset.mem_union_left _ (Finset.mem_union_right _ hP),
-          fun hPS ↦ (Finsupp.mem_support_iff.mp hP) (D.2 P hPS)⟩
+          fun hPS ↦ (Finsupp.mem_support_iff.mp hP) (D.property P hPS)⟩
       exact (Finset.prod_subset hDsub fun P _ hPn ↦ by
-        rw [show D.1.coeff P = 0 from Finsupp.notMem_support_iff.mp hPn, zpow_zero]).symm
+        rw [show D.val.coeff P = 0 from Finsupp.notMem_support_iff.mp hPn, zpow_zero]).symm
     rw [h1, h2, mul_comm]
   have hE_lhs : heckeDivisorValue hK ξ E = ((∏ P ∈ T \ S, raw P ^ E.coeff P : Circle) : ℂ) := by
     have hEsub : E.support ⊆ T \ S := fun P hP ↦
@@ -211,14 +216,14 @@ private lemma heckeDivisorValue_principal_add (hK : IsFunctionField Fq K)
     rfl
   rw [hE_lhs, hE_raw, Circle.coe_mul]; congr 1
   rw [← Finset.prod_coe_sort S, ← Finset.prod_inv_distrib]
-  have hcoe2 : ((∏ P : S, (localComponent ξ P.1
-        (ideleCoordUnit P.1 (functionFieldPrincipalIdeleHom hK f)))⁻¹ : Circle) : ℂ) =
-      ∏ P : S, (((localComponent ξ P.1
-        (ideleCoordUnit P.1 (functionFieldPrincipalIdeleHom hK f)))⁻¹ : Circle) : ℂ) :=
+  have hcoe2 : ((∏ P : S, (localComponent ξ P.val
+        (ideleCoordUnit P.val (functionFieldPrincipalIdeleHom hK f)))⁻¹ : Circle) : ℂ) =
+      ∏ P : S, (((localComponent ξ P.val
+        (ideleCoordUnit P.val (functionFieldPrincipalIdeleHom hK f)))⁻¹ : Circle) : ℂ) :=
     map_prod (Submonoid.subtype _) _ _
   rw [hcoe2]
   refine Finset.prod_congr rfl fun P _ ↦ ?_
-  congr 1; rw [localModChar_eval hK hξ P.1 _ _ (hfS P) _ rfl]; congr 2; exact Units.ext rfl
+  congr 1; rw [localModChar_eval hK hξ P.val _ _ (hfS P) _ rfl]; congr 2; exact Units.ext rfl
 
 /-- Class-by-class character-sum expansion for `(q - 1) * a_n(ξ)` when `S = supp(m) ≠ ∅`. -/
 private lemma heckeLSeriesCoeff_ramified_class_sum (hK : IsFunctionField Fq K)
@@ -227,27 +232,28 @@ private lemma heckeLSeriesCoeff_ramified_class_sum (hK : IsFunctionField Fq K)
     (S : Finset (Place Fq K)) (hS_iff : ∀ P : Place Fq K, P ∈ S ↔ localConductorExp hK ξ P ≠ 0)
     (hS_ne : S.Nonempty) (n : ℕ)
     [Fintype {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}]
-    [Fintype (∀ P : S, (P.1.integers ⧸
-      (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1))ˣ)]
-    (hdec : DecidablePred fun (p : divAway S × (∀ P : S, P.1.integers ⧸
-      (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1))) ↦
+    [Fintype (∀ P : S, (P.val.integers ⧸
+      (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val))ˣ)]
+    (hdec : DecidablePred fun (p : divAway S × (∀ P : S, P.val.integers ⧸
+      (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val))) ↦
         p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)) :
     let _ := hdec
     ∃ rep : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)} →
         divAway S,
-      (∀ c, (Place.orderSystem hK).divisorClass (rep c).1 = c.1) ∧
+      (∀ c, (Place.orderSystem hK).divisorClass (rep c).val = c.val) ∧
       ((Nat.card Fq : ℂ) - 1) * heckeLSeriesCoeff hK ξ n =
         ∑ c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)},
-          ((∏ P ∈ (rep c).1.support,
+          ((∏ P ∈ (rep c).val.support,
             (let _ := isNonarchimedeanLocalField_completion hK P
              localComponent ξ P (exists_isUniformizer P.Completion).choose) ^
-              (rep c).1.coeff P : Circle) : ℂ) *
-            (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c).1 - conductorDivisor hK ξ) *
-            ∑ u : ∀ P : S, (P.1.integers ⧸
-              (IsLocalRing.maximalIdeal P.1.integers ^ localConductorExp hK ξ P.1))ˣ,
-              if ((rep c), (fun P : S ↦ (u P : P.1.integers ⧸ _))) ∈
+              (rep c).val.coeff P : Circle) : ℂ) *
+            (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c).val - conductorDivisor hK ξ) *
+            ∑ u : ∀ P : S, (P.val.integers ⧸
+              (IsLocalRing.maximalIdeal P.val.integers ^ localConductorExp hK ξ P.val))ˣ,
+              if ((rep c), (fun P : S ↦ (u P : P.val.integers ⧸ _))) ∈
                   {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
-                ∏ P : S, ((localModChar hK hξ P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
+                ∏ P : S, ((localModChar hK hξ P.val (Nat.pos_of_ne_zero
+                    ((hS_iff P.val).mp P.property))
                   (u P) : Circle) : ℂ)
               else 0 := by
   classical
@@ -255,8 +261,9 @@ private lemma heckeLSeriesCoeff_ramified_class_sum (hK : IsFunctionField Fq K)
   dsimp only
   let R (P : Place Fq K) : Type _ :=
     P.integers ⧸ (IsLocalRing.maximalIdeal P.integers ^ localConductorExp hK ξ P)
-  let χ (P : S) := localModChar hK hξ P.1 (Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2))
-  have hm (P : S) : 1 ≤ localConductorExp hK ξ P.1 := Nat.pos_of_ne_zero ((hS_iff P.1).mp P.2)
+  let χ (P : S) := localModChar hK hξ P.val (Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property))
+  have hm (P : S) : 1 ≤ localConductorExp hK ξ P.val :=
+      Nat.pos_of_ne_zero ((hS_iff P.val).mp P.property)
   have hval_ne (P : Place Fq K) {x : K} (hv : P.valuation x = 1) : x ≠ 0 :=
     fun h0 ↦ by rw [h0, map_zero] at hv; exact zero_ne_one hv
   have hval_ord (P : Place Fq K) {x : K} (hv : P.valuation x = 1) : P.ord x = 0 := by
@@ -264,8 +271,8 @@ private lemma heckeLSeriesCoeff_ramified_class_sum (hK : IsFunctionField Fq K)
     rw [hv, ← WithZero.exp_zero] at he; have := WithZero.exp_injective he; omega
   have hrep_ex (c : {c : (Place.orderSystem hK).ClassGroup //
       Divisor.degreeClass hK c = (n : ℤ)}) :
-      ∃ D : divAway S, (Place.orderSystem hK).divisorClass D.1 = c.1 := by
-    obtain ⟨D₀, hD₀⟩ := (Place.orderSystem hK).divisorClass_surjective c.1
+      ∃ D : divAway S, (Place.orderSystem hK).divisorClass D.val = c.val := by
+    obtain ⟨D₀, hD₀⟩ := (Place.orderSystem hK).divisorClass_surjective c.val
     obtain ⟨D', hlin, hdisj⟩ := Divisor.exists_linearlyEquivalent_disjoint_support hK D₀ S
     exact ⟨⟨D', fun P hPS ↦ by
       by_contra hne
@@ -280,99 +287,103 @@ private lemma heckeLSeriesCoeff_ramified_class_sum (hK : IsFunctionField Fq K)
   let _ : Fintype Fqˣ := Fintype.ofFinite Fqˣ
   let effS (c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}) :=
     {E : Divisor Fq K //
-      0 ≤ E ∧ (Place.orderSystem hK).divisorClass E = c.1 ∧ ∀ P ∈ S, E.coeff P = 0}
+      0 ≤ E ∧ (Place.orderSystem hK).divisorClass E = c.val ∧ ∀ P ∈ S, E.coeff P = 0}
   have _ (c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}) :
       Finite (effS c) :=
-    Finite.of_injective (fun E : effS c ↦ (⟨E.1, E.2.1, by
-      rw [← Divisor.degreeClass_divisorClass hK E.1, E.2.2.1, c.2]⟩ :
+    Finite.of_injective (fun E : effS c ↦ (⟨E.val, E.property.1, by
+      rw [← Divisor.degreeClass_divisorClass hK E.val, E.property.2.1, c.property]⟩ :
       Divisor.effectiveDivisorsOfDegree Fq K n)) fun _ _ h ↦
-      Subtype.ext (congrArg (fun x : Divisor.effectiveDivisorsOfDegree Fq K n ↦ x.1) h)
+      Subtype.ext (congrArg (fun x : Divisor.effectiveDivisorsOfDegree Fq K n ↦ x.val) h)
   let _ (c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)}) :
       Fintype (effS c) := Fintype.ofFinite _
   have hsplit_eff : heckeLSeriesCoeff hK ξ n =
       ∑ c : {c : (Place.orderSystem hK).ClassGroup // Divisor.degreeClass hK c = (n : ℤ)},
-        ∑ E : effS c, heckeDivisorValue hK ξ E.1 := by
+        ∑ E : effS c, heckeDivisorValue hK ξ E.val := by
     rw [heckeLSeriesCoeff_def]
     dsimp only
-    rw [← Fintype.sum_sigma (f := fun p : Σ c, effS c ↦ heckeDivisorValue hK ξ p.2.1)]
-    let good := {D : Divisor.effectiveDivisorsOfDegree Fq K n // ∀ P ∈ S, D.1.coeff P = 0}
+    rw [← Fintype.sum_sigma (f := fun p : Σ c, effS c ↦ heckeDivisorValue hK ξ p.2.val)]
+    let good := {D : Divisor.effectiveDivisorsOfDegree Fq K n // ∀ P ∈ S, D.val.coeff P = 0}
     let _ : Fintype good := Fintype.ofFinite _
-    have hfilt : ∑ D : Divisor.effectiveDivisorsOfDegree Fq K n, heckeDivisorValue hK ξ D.1 =
-        ∑ D : good, heckeDivisorValue hK ξ D.1.1 := by
-      have hsub : ∑ D : good, heckeDivisorValue hK ξ D.1.1 =
+    have hfilt : ∑ D : Divisor.effectiveDivisorsOfDegree Fq K n, heckeDivisorValue hK ξ D.val =
+        ∑ D : good, heckeDivisorValue hK ξ D.val.val := by
+      have hsub : ∑ D : good, heckeDivisorValue hK ξ D.val.val =
           ∑ D ∈ Finset.univ.filter (fun D : Divisor.effectiveDivisorsOfDegree Fq K n ↦
-            ∀ P ∈ S, D.1.coeff P = 0), heckeDivisorValue hK ξ D.1 :=
+            ∀ P ∈ S, D.val.coeff P = 0), heckeDivisorValue hK ξ D.val :=
         (Finset.sum_subtype (p := fun D : Divisor.effectiveDivisorsOfDegree Fq K n ↦
-            ∀ P ∈ S, D.1.coeff P = 0)
+            ∀ P ∈ S, D.val.coeff P = 0)
           (Finset.univ.filter fun D : Divisor.effectiveDivisorsOfDegree Fq K n ↦
-            ∀ P ∈ S, D.1.coeff P = 0) (by simp) (fun D ↦ heckeDivisorValue hK ξ D.1)).symm
+            ∀ P ∈ S, D.val.coeff P = 0) (by simp) (fun D ↦ heckeDivisorValue hK ξ D.val)).symm
       rw [hsub, Finset.sum_filter]
       refine Finset.sum_congr rfl fun D _ ↦ ?_
       split_ifs with h
       · rfl
       · push Not at h; obtain ⟨P, hPS, hDP⟩ := h
-        exact heckeDivisorValue_eq_zero_of_ramified hK ξ D.2.1 hDP ((hS_iff P).mp hPS)
+        exact heckeDivisorValue_eq_zero_of_ramified hK ξ D.property.1 hDP ((hS_iff P).mp hPS)
     rw [hfilt]
     exact Fintype.sum_equiv
-      { toFun := fun D ↦ ⟨⟨(Place.orderSystem hK).divisorClass D.1.1, by
-          rw [Divisor.degreeClass_divisorClass, D.1.2.2]⟩, ⟨D.1.1, D.1.2.1, rfl, D.2⟩⟩
-        invFun := fun p ↦ ⟨⟨p.2.1, p.2.2.1, by
-          rw [← Divisor.degreeClass_divisorClass hK p.2.1, p.2.2.2.1, p.1.2]⟩, p.2.2.2.2⟩
+      { toFun := fun D ↦ ⟨⟨(Place.orderSystem hK).divisorClass D.val.val, by
+          rw [Divisor.degreeClass_divisorClass, D.val.property.2]⟩, ⟨D.val.val, D.val.property.1,
+              rfl, D.property⟩⟩
+        invFun := fun p ↦ ⟨⟨p.2.val, p.2.property.1, by
+          rw [← Divisor.degreeClass_divisorClass hK p.2.val, p.2.property.2.1, p.1.property]⟩,
+              p.2.property.2.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨⟨_, _⟩, ⟨_, _, hEc, _⟩⟩ ↦ by cases hEc; rfl } _ _ fun _ ↦ rfl
   rw [hsplit_eff, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  have _ : FiniteDimensional Fq (riemannRochSpace (rep c).1) :=
-    finiteDimensional_riemannRochSpace hK (rep c).1
-  have _ : Finite (riemannRochSpace (rep c).1) := Module.finite_of_finite Fq
-  let _ : Fintype (riemannRochSpace (rep c).1) := Fintype.ofFinite _
+  have _ : FiniteDimensional Fq (riemannRochSpace (rep c).val) :=
+    finiteDimensional_riemannRochSpace hK (rep c).val
+  have _ : Finite (riemannRochSpace (rep c).val) := Module.finite_of_finite Fq
+  let _ : Fintype (riemannRochSpace (rep c).val) := Fintype.ofFinite _
   let goodF :=
-    {f : riemannRochSpace (rep c).1 // ∀ P : S, IsUnit (ramifiedEvalMap hK ξ S (rep c) f P)}
+    {f : riemannRochSpace (rep c).val // ∀ P : S, IsUnit (ramifiedEvalMap hK ξ S (rep c) f P)}
   let _ : Fintype goodF := Fintype.ofFinite _
-  have hgoodF_val (f : goodF) (P : S) : P.1.valuation (f.1 : K) = 1 :=
-    (isUnit_mk_integers_quot_iff P.1 (hm P) _).mp (f.2 P)
-  have hgoodF_ne (f : goodF) : (f.1 : K) ≠ 0 := by
+  have hgoodF_val (f : goodF) (P : S) : P.val.valuation (f.val : K) = 1 :=
+    (isUnit_mk_integers_quot_iff P.val (hm P) _).mp (f.property P)
+  have hgoodF_ne (f : goodF) : (f.val : K) ≠ 0 := by
     obtain ⟨P₀, hP₀⟩ := hS_ne; exact hval_ne P₀ (hgoodF_val f ⟨P₀, hP₀⟩)
   let Φ : goodF → effS c := fun f ↦
-    ⟨Divisor.principal hK (Units.mk0 (f.1 : K) (hgoodF_ne f)) + (rep c).1,
+    ⟨Divisor.principal hK (Units.mk0 (f.val : K) (hgoodF_ne f)) + (rep c).val,
       fun P ↦ by
-        change 0 ≤ (Divisor.principal hK (Units.mk0 (f.1 : K) (hgoodF_ne f)) + (rep c).1).coeff P
+        change 0 ≤ (Divisor.principal hK (Units.mk0 (f.val : K) (hgoodF_ne f)) +
+            (rep c).val).coeff P
         rw [WeilDivisor.coeff_add, Divisor.coeff_principal, Units.val_mk0]
-        have hord := (mem_riemannRochSpace_iff_neg_le_ord (hgoodF_ne f)).mp f.1.2 P; omega,
+        have hord := (mem_riemannRochSpace_iff_neg_le_ord (hgoodF_ne f)).mp f.val.property P; omega,
       by rw [map_add, (Divisor.divisorClass_eq_zero_iff hK).mpr ⟨_, rfl⟩, zero_add, hrep c],
       fun P hPS ↦ by
-        rw [WeilDivisor.coeff_add, Divisor.coeff_principal, Units.val_mk0, (rep c).2 P hPS,
+        rw [WeilDivisor.coeff_add, Divisor.coeff_principal, Units.val_mk0, (rep c).property P hPS,
           add_zero]
         exact hval_ord P (hgoodF_val f ⟨P, hPS⟩)⟩
   have hΦ_fiber (E : effS c) : ∃ f₀ : goodF, Φ f₀ = E ∧
-      ∀ f : goodF, Φ f = E ↔ ∃ a : Fqˣ, (f.1 : K) = algebraMap Fq K a * (f₀.1 : K) := by
-    obtain ⟨u, hu⟩ := (Divisor.divisorClass_eq_zero_iff hK (D := E.1 - (rep c).1)).mp
-      (by rw [map_sub, E.2.2.1, hrep c, sub_self])
-    have hEeq : E.1 = Divisor.principal hK u + (rep c).1 := eq_add_of_sub_eq hu.symm
-    have hu_mem : (u : K) ∈ riemannRochSpace (rep c).1 := by
+      ∀ f : goodF, Φ f = E ↔ ∃ a : Fqˣ, (f.val : K) = algebraMap Fq K a * (f₀.val : K) := by
+    obtain ⟨u, hu⟩ := (Divisor.divisorClass_eq_zero_iff hK (D := E.val - (rep c).val)).mp
+      (by rw [map_sub, E.property.2.1, hrep c, sub_self])
+    have hEeq : E.val = Divisor.principal hK u + (rep c).val := eq_add_of_sub_eq hu.symm
+    have hu_mem : (u : K) ∈ riemannRochSpace (rep c).val := by
       rw [mem_riemannRochSpace_iff_neg_le_ord u.ne_zero]; intro P
-      have h0 := WeilDivisor.coeff_nonneg E.2.1 P
+      have h0 := WeilDivisor.coeff_nonneg E.property.1 P
       rw [hEeq, WeilDivisor.coeff_add, Divisor.coeff_principal] at h0; omega
-    have hu_val (P : S) : P.1.valuation (u : K) = 1 := by
-      have hord : P.1.ord (u : K) = 0 := by
-        have h0 := E.2.2.2 P.1 P.2
-        rw [hEeq, WeilDivisor.coeff_add, Divisor.coeff_principal, (rep c).2 P.1 P.2, add_zero] at h0
+    have hu_val (P : S) : P.val.valuation (u : K) = 1 := by
+      have hord : P.val.ord (u : K) = 0 := by
+        have h0 := E.property.2.2 P.val P.property
+        rw [hEeq, WeilDivisor.coeff_add, Divisor.coeff_principal,
+            (rep c).property P.val P.property, add_zero] at h0
         exact h0
-      rw [P.1.valuation_eq_exp_neg_ord u.ne_zero, hord, neg_zero, WithZero.exp_zero]
+      rw [P.val.valuation_eq_exp_neg_ord u.ne_zero, hord, neg_zero, WithZero.exp_zero]
     let f₀ : goodF :=
-      ⟨⟨(u : K), hu_mem⟩, fun P ↦ (isUnit_mk_integers_quot_iff P.1 (hm P) _).mpr (hu_val P)⟩
+      ⟨⟨(u : K), hu_mem⟩, fun P ↦ (isUnit_mk_integers_quot_iff P.val (hm P) _).mpr (hu_val P)⟩
     have hf₀_eq : Φ f₀ = E := Subtype.ext (by
-      change Divisor.principal hK (Units.mk0 (u : K) _) + (rep c).1 = E.1
+      change Divisor.principal hK (Units.mk0 (u : K) _) + (rep c).val = E.val
       rw [hEeq]; congr 1; exact congrArg (Divisor.principal hK) (Units.ext rfl))
     refine ⟨f₀, hf₀_eq, fun f ↦ ⟨fun hΦ ↦ ?_, fun ⟨a, ha⟩ ↦ ?_⟩⟩
-    · have hΦ' : (Φ f).1 = (Φ f₀).1 := congrArg Subtype.val (hΦ.trans hf₀_eq.symm)
-      have hprin : Divisor.principal hK (Units.mk0 (f.1 : K) (hgoodF_ne f)) =
-          Divisor.principal hK (Units.mk0 (f₀.1 : K) (hgoodF_ne f₀)) :=
+    · have hΦ' : (Φ f).val = (Φ f₀).val := congrArg Subtype.val (hΦ.trans hf₀_eq.symm)
+      have hprin : Divisor.principal hK (Units.mk0 (f.val : K) (hgoodF_ne f)) =
+          Divisor.principal hK (Units.mk0 (f₀.val : K) (hgoodF_ne f₀)) :=
         add_right_cancel hΦ'
-      have hrat : (f.1 : K) / (f₀.1 : K) ∈ riemannRochSpace (0 : Divisor Fq K) := by
+      have hrat : (f.val : K) / (f₀.val : K) ∈ riemannRochSpace (0 : Divisor Fq K) := by
         rw [mem_riemannRochSpace_iff_neg_le_ord (div_ne_zero (hgoodF_ne f) (hgoodF_ne f₀))]
         intro P
-        have hord_eq : P.ord (f.1 : K) = P.ord (f₀.1 : K) := by
+        have hord_eq : P.ord (f.val : K) = P.ord (f₀.val : K) := by
           simpa [Divisor.coeff_principal] using congrArg (fun D : Divisor Fq K ↦ D.coeff P) hprin
         rw [P.ord_div (hgoodF_ne f) (hgoodF_ne f₀), hord_eq, sub_self]; simp
       rw [riemannRochSpace_zero_of_isIntegrallyClosedIn hK hex] at hrat
@@ -381,97 +392,98 @@ private lemma heckeLSeriesCoeff_ramified_class_sum (hK : IsFunctionField Fq K)
         rw [h0, map_zero] at ha; exact div_ne_zero (hgoodF_ne f) (hgoodF_ne f₀) ha.symm
       exact ⟨Units.mk0 a ha0, ((eq_div_iff (hgoodF_ne f₀)).mp ha).symm⟩
     · rw [← hf₀_eq]
-      refine Subtype.ext (congrArg (· + (rep c).1) (WeilDivisor.ext fun P ↦ ?_))
+      refine Subtype.ext (congrArg (· + (rep c).val) (WeilDivisor.ext fun P ↦ ?_))
       rw [Divisor.coeff_principal, Divisor.coeff_principal, Units.val_mk0, Units.val_mk0, ha,
         P.ord_mul (by simp [a.ne_zero]) (hgoodF_ne f₀),
         hval_ord P (place_valuation_algebraMap P a.ne_zero), zero_add]
-  have hq_sub_eq : ((Nat.card Fq : ℂ) - 1) * ∑ E : effS c, heckeDivisorValue hK ξ E.1 =
-      ∑ f : goodF, heckeDivisorValue hK ξ (Φ f).1 := by
+  have hq_sub_eq : ((Nat.card Fq : ℂ) - 1) * ∑ E : effS c, heckeDivisorValue hK ξ E.val =
+      ∑ f : goodF, heckeDivisorValue hK ξ (Φ f).val := by
     have hcard_Fqx : (Fintype.card Fqˣ : ℂ) = (Nat.card Fq : ℂ) - 1 := by
       have hnat : Fintype.card Fqˣ = Fintype.card Fq - 1 := by
         convert Fintype.card_units (α := Fq)
       rw [hnat, Nat.cast_sub (Fintype.card_pos (α := Fq)), Nat.cast_one, Nat.card_eq_fintype_card]
     rw [← hcard_Fqx, Finset.mul_sum]; symm
     rw [← Fintype.sum_equiv (Equiv.sigmaFiberEquiv Φ)
-        (fun p ↦ heckeDivisorValue hK ξ (Φ p.2.1).1)
-        (fun f ↦ heckeDivisorValue hK ξ (Φ f).1) (fun _ ↦ rfl),
+        (fun p ↦ heckeDivisorValue hK ξ (Φ p.2.val).val)
+        (fun f ↦ heckeDivisorValue hK ξ (Φ f).val) (fun _ ↦ rfl),
       Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun E _ ↦ ?_
-    have hconst : ∑ f : {f : goodF // Φ f = E}, heckeDivisorValue hK ξ (Φ f.1).1 =
-        ∑ _f : {f : goodF // Φ f = E}, heckeDivisorValue hK ξ E.1 :=
-      Finset.sum_congr rfl fun f _ ↦ by rw [f.2]
+    have hconst : ∑ f : {f : goodF // Φ f = E}, heckeDivisorValue hK ξ (Φ f.val).val =
+        ∑ _f : {f : goodF // Φ f = E}, heckeDivisorValue hK ξ E.val :=
+      Finset.sum_congr rfl fun f _ ↦ by rw [f.property]
     rw [hconst, Finset.sum_const, nsmul_eq_mul]; congr 1
     obtain ⟨f₀, _, hfib⟩ := hΦ_fiber E
-    let constUnit (P : S) (a : Fqˣ) : (R P.1)ˣ :=
-      ((isUnit_mk_integers_quot_iff P.1 (hm P) ⟨algebraMap Fq K a,
-        P.1.mem_integers_iff.mpr (place_valuation_algebraMap P.1 a.ne_zero).le⟩).mpr
-        (place_valuation_algebraMap P.1 a.ne_zero)).unit
-    have hsmul_good (a : Fqˣ) (P : S) : IsUnit (ramifiedEvalMap hK ξ S (rep c) (a.1 • f₀.1) P) := by
+    let constUnit (P : S) (a : Fqˣ) : (R P.val)ˣ :=
+      ((isUnit_mk_integers_quot_iff P.val (hm P) ⟨algebraMap Fq K a,
+        P.val.mem_integers_iff.mpr (place_valuation_algebraMap P.val a.ne_zero).le⟩).mpr
+        (place_valuation_algebraMap P.val a.ne_zero)).unit
+    have hsmul_good (a : Fqˣ) (P : S) : IsUnit (ramifiedEvalMap hK ξ S (rep c)
+        (a.val • f₀.val) P) := by
       rw [map_smul, Pi.smul_apply]
-      have hsm : a.1 • ramifiedEvalMap hK ξ S (rep c) f₀.1 P =
-          (constUnit P a : R P.1) * ramifiedEvalMap hK ξ S (rep c) f₀.1 P := by
+      have hsm : a.val • ramifiedEvalMap hK ξ S (rep c) f₀.val P =
+          (constUnit P a : R P.val) * ramifiedEvalMap hK ξ S (rep c) f₀.val P := by
         rw [Algebra.smul_def]; rfl
-      rw [hsm]; exact (constUnit P a).isUnit.mul (f₀.2 P)
-    have hsmul_val (a : Fqˣ) : ((a.1 • f₀.1 : riemannRochSpace (rep c).1) : K) =
-        algebraMap Fq K a * (f₀.1 : K) := Algebra.smul_def a.1 (f₀.1 : K)
+      rw [hsm]; exact (constUnit P a).isUnit.mul (f₀.property P)
+    have hsmul_val (a : Fqˣ) : ((a.val • f₀.val : riemannRochSpace (rep c).val) : K) =
+        algebraMap Fq K a * (f₀.val : K) := Algebra.smul_def a.val (f₀.val : K)
     let eA : Fqˣ ≃ {f : goodF // Φ f = E} :=
-      { toFun := fun a ↦ ⟨⟨a.1 • f₀.1, hsmul_good a⟩, (hfib _).mpr ⟨a, hsmul_val a⟩⟩
-        invFun := fun f ↦ ((hfib f.1).mp f.2).choose
+      { toFun := fun a ↦ ⟨⟨a.val • f₀.val, hsmul_good a⟩, (hfib _).mpr ⟨a, hsmul_val a⟩⟩
+        invFun := fun f ↦ ((hfib f.val).mp f.property).choose
         left_inv := fun a ↦ Units.ext <| by
           have h :=
-            ((hfib ⟨a.1 • f₀.1, hsmul_good a⟩).mp ((hfib _).mpr ⟨a, hsmul_val a⟩)).choose_spec
-          have h' : algebraMap Fq K a * (f₀.1 : K) =
-              algebraMap Fq K (((hfib ⟨a.1 • f₀.1, hsmul_good a⟩).mp
-                ((hfib _).mpr ⟨a, hsmul_val a⟩)).choose) * (f₀.1 : K) :=
+            ((hfib ⟨a.val • f₀.val, hsmul_good a⟩).mp ((hfib _).mpr ⟨a, hsmul_val a⟩)).choose_spec
+          have h' : algebraMap Fq K a * (f₀.val : K) =
+              algebraMap Fq K (((hfib ⟨a.val • f₀.val, hsmul_good a⟩).mp
+                ((hfib _).mpr ⟨a, hsmul_val a⟩)).choose) * (f₀.val : K) :=
             (hsmul_val a).symm.trans h
           exact (algebraMap Fq K).injective (mul_right_cancel₀ (hgoodF_ne f₀) h'.symm)
         right_inv := fun f ↦ Subtype.ext (Subtype.ext (Subtype.ext <| by
-          rw [hsmul_val]; exact ((hfib f.1).mp f.2).choose_spec.symm)) }
+          rw [hsmul_val]; exact ((hfib f.val).mp f.property).choose_spec.symm)) }
     exact_mod_cast (Fintype.card_congr eA).symm
   rw [hq_sub_eq]
-  have hval_good (f : goodF) : heckeDivisorValue hK ξ (Φ f).1 =
-      ((∏ P ∈ (rep c).1.support,
+  have hval_good (f : goodF) : heckeDivisorValue hK ξ (Φ f).val =
+      ((∏ P ∈ (rep c).val.support,
         (let _ := isNonarchimedeanLocalField_completion hK P
          localComponent ξ P (exists_isUniformizer P.Completion).choose) ^
-          (rep c).1.coeff P : Circle) : ℂ) *
-      ∏ P : S, ((χ P (f.2 P).unit : Circle) : ℂ) := by
-    rw [heckeDivisorValue_principal_add hK hξ S hS_iff (rep c) (Units.mk0 (f.1 : K) (hgoodF_ne f))
-      (Φ f).2.1 (hgoodF_val f)]
+          (rep c).val.coeff P : Circle) : ℂ) *
+      ∏ P : S, ((χ P (f.property P).unit : Circle) : ℂ) := by
+    rw [heckeDivisorValue_principal_add hK hξ S hS_iff (rep c) (Units.mk0 (f.val : K) (hgoodF_ne f))
+      (Φ f).property.1 (hgoodF_val f)]
     rfl
   simp_rw [hval_good, ← Finset.mul_sum, mul_assoc]; congr 1
   have hker_card : (Fintype.card (LinearMap.ker (ramifiedEvalMap hK ξ S (rep c))) : ℂ) =
-      (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c).1 - conductorDivisor hK ξ) := by
+      (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c).val - conductorDivisor hK ξ) := by
     rw [Module.card_eq_pow_finrank (K := Fq), finrank_ker_ramifiedEvalMap hK hξ S hS_iff (rep c),
       Nat.card_eq_fintype_card]
     push_cast; rfl
-  let toU : goodF → ∀ P : S, (R P.1)ˣ := fun f P ↦ (f.2 P).unit
+  let toU : goodF → ∀ P : S, (R P.val)ˣ := fun f P ↦ (f.property P).unit
   rw [← Fintype.sum_equiv (Equiv.sigmaFiberEquiv toU)
-      (fun p ↦ ∏ P : S, ((χ P (toU p.2.1 P) : Circle) : ℂ))
-      (fun f ↦ ∏ P : S, ((χ P (f.2 P).unit : Circle) : ℂ)) (fun _ ↦ rfl),
+      (fun p ↦ ∏ P : S, ((χ P (toU p.2.val P) : Circle) : ℂ))
+      (fun f ↦ ∏ P : S, ((χ P (f.property P).unit : Circle) : ℂ)) (fun _ ↦ rfl),
     Fintype.sum_sigma, Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have hconst : ∑ f : {f : goodF // toU f = u}, ∏ P : S, ((χ P (toU f.1 P) : Circle) : ℂ) =
+  have hconst : ∑ f : {f : goodF // toU f = u}, ∏ P : S, ((χ P (toU f.val P) : Circle) : ℂ) =
       ∑ _f : {f : goodF // toU f = u}, ∏ P : S, ((χ P (u P) : Circle) : ℂ) :=
-    Finset.sum_congr rfl fun f _ ↦ by rw [f.2]
+    Finset.sum_congr rfl fun f _ ↦ by rw [f.property]
   rw [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   split_ifs with hmem
   · obtain ⟨f₀, hf₀⟩ := hmem
     let eK : LinearMap.ker (ramifiedEvalMap hK ξ S (rep c)) ≃ {f : goodF // toU f = u} :=
       { toFun := fun v ↦
-          ⟨⟨f₀ + v.1, fun P ↦ by
-              rw [map_add, LinearMap.mem_ker.mp v.2, add_zero, hf₀]; exact (u P).isUnit⟩,
+          ⟨⟨f₀ + v.val, fun P ↦ by
+              rw [map_add, LinearMap.mem_ker.mp v.property, add_zero, hf₀]; exact (u P).isUnit⟩,
             funext fun P ↦ Units.ext <| by
-              change ramifiedEvalMap hK ξ S (rep c) (f₀ + v.1) P = (u P : R P.1)
-              rw [map_add, LinearMap.mem_ker.mp v.2, add_zero, hf₀]⟩
+              change ramifiedEvalMap hK ξ S (rep c) (f₀ + v.val) P = (u P : R P.val)
+              rw [map_add, LinearMap.mem_ker.mp v.property, add_zero, hf₀]⟩
         invFun := fun f ↦
-          ⟨f.1.1 - f₀, by
+          ⟨f.val.val - f₀, by
             rw [LinearMap.mem_ker, map_sub, hf₀, sub_eq_zero]
-            funext P; exact congrArg (fun g : ∀ P : S, (R P.1)ˣ ↦ (g P : R P.1)) f.2⟩
-        left_inv := fun v ↦ Subtype.ext (add_sub_cancel_left f₀ v.1)
-        right_inv := fun f ↦ Subtype.ext (Subtype.ext (add_sub_cancel f₀ f.1.1)) }
+            funext P; exact congrArg (fun g : ∀ P : S, (R P.val)ˣ ↦ (g P : R P.val)) f.property⟩
+        left_inv := fun v ↦ Subtype.ext (add_sub_cancel_left f₀ v.val)
+        right_inv := fun f ↦ Subtype.ext (Subtype.ext (add_sub_cancel f₀ f.val.val)) }
     rw [← Fintype.card_congr eK, hker_card]
-  · have _ : IsEmpty {f : goodF // toU f = u} := ⟨fun f ↦ hmem ⟨f.1.1, funext fun P ↦
-      congrArg (fun g : ∀ P : S, (R P.1)ˣ ↦ (g P : R P.1)) f.2⟩⟩
+  · have _ : IsEmpty {f : goodF // toU f = u} := ⟨fun f ↦ hmem ⟨f.val.val, funext fun P ↦
+      congrArg (fun g : ∀ P : S, (R P.val)ˣ ↦ (g P : R P.val)) f.property⟩⟩
     rw [Fintype.card_eq_zero]; simp
 
 /-- Ramified polynomiality and top-degree leading coefficient norm: if
@@ -508,15 +520,15 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
     exact h1.trans (Finset.single_le_sum (f := fun P : Place Fq K ↦ (m P : ℤ) * (P.degree : ℤ))
       (fun P _ ↦ by positivity) hP₀)
   let R (P : Place Fq K) : Type _ := P.integers ⧸ (IsLocalRing.maximalIdeal P.integers ^ m P)
-  let Q : Type _ := ∀ P : S, R P.1
-  have hR_fin (P : S) : Finite (R P.1) := (card_integers_quot_pow hK P.1 (m P.1)).1
-  have hR_card (P : S) : Nat.card (R P.1) = Nat.card Fq ^ (m P.1 * P.1.degree) :=
-    (card_integers_quot_pow hK P.1 (m P.1)).2
-  let χ (P : S) : (R P.1)ˣ →* Circle := localModChar hK hξ P.1 (hm P.1 P.2)
-  let constUnit (P : S) (c : Fqˣ) : (R P.1)ˣ :=
-    ((isUnit_mk_integers_quot_iff P.1 (hm P.1 P.2) ⟨algebraMap Fq K c,
-      P.1.mem_integers_iff.mpr (place_valuation_algebraMap P.1 c.ne_zero).le⟩).mpr
-      (place_valuation_algebraMap P.1 c.ne_zero)).unit
+  let Q : Type _ := ∀ P : S, R P.val
+  have hR_fin (P : S) : Finite (R P.val) := (card_integers_quot_pow hK P.val (m P.val)).1
+  have hR_card (P : S) : Nat.card (R P.val) = Nat.card Fq ^ (m P.val * P.val.degree) :=
+    (card_integers_quot_pow hK P.val (m P.val)).2
+  let χ (P : S) : (R P.val)ˣ →* Circle := localModChar hK hξ P.val (hm P.val P.property)
+  let constUnit (P : S) (c : Fqˣ) : (R P.val)ˣ :=
+    ((isUnit_mk_integers_quot_iff P.val (hm P.val P.property) ⟨algebraMap Fq K c,
+      P.val.mem_integers_iff.mpr (place_valuation_algebraMap P.val c.ne_zero).le⟩).mpr
+      (place_valuation_algebraMap P.val c.ne_zero)).unit
   have hχ_prod_const (c : Fqˣ) : ∏ P : S, χ P (constUnit P c) = 1 :=
     prod_localModChar_const hK hξ S hS_iff c
   have hN_nonneg : 0 ≤ 2 * (genus Fq K : ℤ) - 2 + Divisor.degree M := by
@@ -559,26 +571,26 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
       ((Fintype.bijective_iff_injective_and_card ι).mpr
         ⟨ι.injective, by rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hcardR]⟩).2
     obtain ⟨w, _, hw_ne⟩ := localModChar_primitive hK hξ P₀ (hm P₀ hP₀) 0 (by simp)
-    obtain ⟨c, hc⟩ := hι_surj w.1
+    obtain ⟨c, hc⟩ := hι_surj w.val
     have hc0 : c ≠ 0 := fun h0 ↦ by rw [h0, map_zero] at hc; exact w.ne_zero hc.symm
     have hprod1 := hχ_prod_const (Units.mk0 c hc0)
     have hsing : ∏ P : S, χ P (constUnit P (Units.mk0 c hc0)) = χ ⟨P₀, hP₀⟩ w := by
       rw [Finset.prod_eq_single (⟨P₀, hP₀⟩ : S)
-        (fun P _ hne ↦ absurd (Subtype.ext (Finset.mem_singleton.mp (hS_sing ▸ P.2))) hne)
+        (fun P _ hne ↦ absurd (Subtype.ext (Finset.mem_singleton.mp (hS_sing ▸ P.property))) hne)
         (fun h ↦ absurd (Finset.mem_univ _) h)]
       congr 1; exact Units.ext hc
     exact hw_ne (hsing.symm.trans hprod1)
-  have _ (P : S) : Finite (R P.1) := hR_fin P
-  let _ (P : S) : Fintype (R P.1) := Fintype.ofFinite _
-  let _ : Fintype (∀ P : S, (R P.1)ˣ) := Pi.instFintype
+  have _ (P : S) : Finite (R P.val) := hR_fin P
+  let _ (P : S) : Fintype (R P.val) := Fintype.ofFinite _
+  let _ : Fintype (∀ P : S, (R P.val)ˣ) := Pi.instFintype
   let _ : Fintype Fq := Fintype.ofFinite Fq
   let _ : Fintype Fqˣ := Fintype.ofFinite Fqˣ
   have hsum_Q_zero :
-      ∑ u : ∀ P : S, (R P.1)ˣ, ∏ P : S, ((χ P (u P) : Circle) : ℂ) = 0 := by
-    rw [← Fintype.prod_sum (fun (P : S) (u : (R P.1)ˣ) ↦ ((χ P u : Circle) : ℂ))]
+      ∑ u : ∀ P : S, (R P.val)ˣ, ∏ P : S, ((χ P (u P) : Circle) : ℂ) = 0 := by
+    rw [← Fintype.prod_sum (fun (P : S) (u : (R P.val)ˣ) ↦ ((χ P u : Circle) : ℂ))]
     obtain ⟨P₀, hP₀⟩ := hS_ne'
     refine Finset.prod_eq_zero (Finset.mem_univ (⟨P₀, hP₀⟩ : S)) ?_
-    let _ : Fintype (R P₀) := inferInstanceAs (Fintype (R (⟨P₀, hP₀⟩ : S).1))
+    let _ : Fintype (R P₀) := inferInstanceAs (Fintype (R (⟨P₀, hP₀⟩ : S).val))
     have _ : Nontrivial (R P₀) := Finite.one_lt_card_iff_nontrivial.mp <| by
       rw [hR_card ⟨P₀, hP₀⟩]
       exact one_lt_pow₀ (Finite.one_lt_card (α := Fq))
@@ -596,12 +608,12 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
       rw [sub_mul, one_mul, hmul, sub_self]
     exact (mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr fun h ↦ hw_ne (Subtype.ext h))
   have hQ_finrank : (Module.finrank Fq Q : ℤ) = Divisor.degree M := by
-    have _ (P : S) : FiniteDimensional Fq (R P.1) := Module.Finite.of_finite
+    have _ (P : S) : FiniteDimensional Fq (R P.val) := Module.Finite.of_finite
     rw [Module.finrank_pi_fintype, Nat.cast_sum, hdegM_eq, ← Finset.sum_coe_sort S]
     refine Finset.sum_congr rfl fun P _ ↦ ?_
     have hcard := hR_card P
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-      Module.card_eq_pow_finrank (K := Fq) (V := R P.1)] at hcard
+      Module.card_eq_pow_finrank (K := Fq) (V := R P.val)] at hcard
     rw [Nat.pow_right_injective (Fintype.one_lt_card (α := Fq)) hcard, Nat.cast_mul]
   have hq1_ne : (Nat.card Fq : ℂ) - 1 ≠ 0 := by
     have hlt : (1 : ℝ) < (Nat.card Fq : ℝ) := by exact_mod_cast Finite.one_lt_card (α := Fq)
@@ -610,7 +622,7 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
     simp only [Complex.sub_re, Complex.natCast_re, Complex.one_re, Complex.zero_re] at hre
     linarith
   have hM_deg : Divisor.degree (conductorDivisor hK ξ) = Divisor.degree M := rfl
-  let hdec : DecidablePred fun (p : divAway S × (∀ P : S, R P.1)) ↦
+  let hdec : DecidablePred fun (p : divAway S × (∀ P : S, R P.val)) ↦
       p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1) := Classical.decPred _
   let _ := hdec
   refine ⟨hN_nonneg, fun n hn ↦ ?_, ?_⟩
@@ -622,28 +634,28 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
     obtain ⟨rep, hrep, hmul⟩ := hcs
     have h_zero (c : {c : (Place.orderSystem hK).ClassGroup //
         Divisor.degreeClass hK c = (n : ℤ)}) :
-        ((∏ P ∈ (rep c).1.support,
+        ((∏ P ∈ (rep c).val.support,
           (let _ := isNonarchimedeanLocalField_completion hK P
            localComponent ξ P (exists_isUniformizer P.Completion).choose) ^
-            (rep c).1.coeff P : Circle) : ℂ) *
-          (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c).1 - conductorDivisor hK ξ) *
-          (∑ u : ∀ P : S, (R P.1)ˣ,
-            if ((rep c), (fun P : S ↦ (u P : R P.1))) ∈
+            (rep c).val.coeff P : Circle) : ℂ) *
+          (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c).val - conductorDivisor hK ξ) *
+          (∑ u : ∀ P : S, (R P.val)ˣ,
+            if ((rep c), (fun P : S ↦ (u P : R P.val))) ∈
                 {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
               ∏ P : S, ((χ P (u P) : Circle) : ℂ)
             else 0) = 0 := by
       have _ : FiniteDimensional Fq Q := by
         have _ : Finite Q := inferInstance; exact Module.Finite.of_finite
-      have _ : FiniteDimensional Fq (riemannRochSpace (rep c).1) :=
+      have _ : FiniteDimensional Fq (riemannRochSpace (rep c).val) :=
         finiteDimensional_riemannRochSpace hK _
-      have hdegD : Divisor.degree (rep c).1 = (n : ℤ) := by
-        rw [← Divisor.degreeClass_divisorClass hK (rep c).1, hrep c, c.2]
+      have hdegD : Divisor.degree (rep c).val = (n : ℤ) := by
+        rw [← Divisor.degreeClass_divisorClass hK (rep c).val, hrep c, c.property]
       have hdim1 :=
         Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hK hex
-          (D := (rep c).1) (by rw [hdegD]; omega)
+          (D := (rep c).val) (by rw [hdegD]; omega)
       have hdim2 :=
         Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hK hex
-          (D := (rep c).1 - conductorDivisor hK ξ) (by rw [Divisor.degree_sub, hdegD]; omega)
+          (D := (rep c).val - conductorDivisor hK ξ) (by rw [Divisor.degree_sub, hdegD]; omega)
       have hrng_top : LinearMap.range (ramifiedEvalMap hK ξ S (rep c)) = ⊤ :=
         Submodule.eq_top_of_finrank_eq <| by
           have hrn := LinearMap.finrank_range_add_finrank_ker (ramifiedEvalMap hK ξ S (rep c))
@@ -651,8 +663,8 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
           rw [Divisor.degree_sub, hdegD] at hdim2; rw [hdegD] at hdim1
           change _ = Module.finrank Fq Q
           omega
-      have hite_top : ∀ u : ∀ P : S, (R P.1)ˣ,
-          (if ((rep c), (fun P : S ↦ (u P : R P.1))) ∈
+      have hite_top : ∀ u : ∀ P : S, (R P.val)ˣ,
+          (if ((rep c), (fun P : S ↦ (u P : R P.val))) ∈
               {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
             ∏ P : S, ((χ P (u P) : Circle) : ℂ)
           else 0) = ∏ P : S, ((χ P (u P) : Circle) : ℂ) := fun u ↦
@@ -676,25 +688,25 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
         rw [map_add, degreeClass_canonicalClass hK hex, Divisor.degreeClass_divisorClass, hNz]⟩
     have hvanish_ne (c : {c : (Place.orderSystem hK).ClassGroup //
         Divisor.degreeClass hK c = (N : ℤ)}) (hcne : c ≠ c₀) :
-        (∑ u : ∀ P : S, (R P.1)ˣ,
-          if ((rep c), (fun P : S ↦ (u P : R P.1))) ∈
+        (∑ u : ∀ P : S, (R P.val)ˣ,
+          if ((rep c), (fun P : S ↦ (u P : R P.val))) ∈
               {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
             ∏ P : S, ((χ P (u P) : Circle) : ℂ)
           else 0) = 0 := by
-      have _ : FiniteDimensional Fq (riemannRochSpace (rep c).1) :=
+      have _ : FiniteDimensional Fq (riemannRochSpace (rep c).val) :=
         finiteDimensional_riemannRochSpace hK _
-      have hdegD : Divisor.degree (rep c).1 = (N : ℤ) := by
-        rw [← Divisor.degreeClass_divisorClass hK (rep c).1, hrep c, c.2]
+      have hdegD : Divisor.degree (rep c).val = (N : ℤ) := by
+        rw [← Divisor.degreeClass_divisorClass hK (rep c).val, hrep c, c.property]
       have hdim1 :=
         Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hK hex
-          (D := (rep c).1) (by rw [hdegD, hNz]; omega)
+          (D := (rep c).val) (by rw [hdegD, hNz]; omega)
       obtain ⟨W, hWclass⟩ := (Place.orderSystem hK).divisorClass_surjective (canonicalClass hK hex)
       have hW := isRiemannRochDivisor_of_divisorClass_eq_canonicalClass hK hex hWclass
-      have hRR := Divisor.isRiemannRochDivisor_iff.mp hW ((rep c).1 - conductorDivisor hK ξ)
-      have hdim_W : Divisor.dim (W - ((rep c).1 - conductorDivisor hK ξ)) = 0 := by
+      have hRR := Divisor.isRiemannRochDivisor_iff.mp hW ((rep c).val - conductorDivisor hK ξ)
+      have hdim_W : Divisor.dim (W - ((rep c).val - conductorDivisor hK ξ)) = 0 := by
         by_contra hne
         have hcl := divisorClass_eq_zero_of_deg_zero_dim_pos hK
-          (D := W - ((rep c).1 - conductorDivisor hK ξ))
+          (D := W - ((rep c).val - conductorDivisor hK ξ))
           (by rw [Divisor.degree_sub, Divisor.degree_sub, hW.degree_eq hK hex, hdegD, hNz]; omega)
           (by omega)
         rw [map_sub, map_sub, sub_eq_zero, hWclass, hrep c] at hcl
@@ -707,8 +719,8 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
           rw [hdegD, hNz] at hdim1
           change _ = Module.finrank Fq Q
           omega
-      have hite_top : ∀ u : ∀ P : S, (R P.1)ˣ,
-          (if ((rep c), (fun P : S ↦ (u P : R P.1))) ∈
+      have hite_top : ∀ u : ∀ P : S, (R P.val)ˣ,
+          (if ((rep c), (fun P : S ↦ (u P : R P.val))) ∈
               {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
             ∏ P : S, ((χ P (u P) : Circle) : ℂ)
           else 0) = ∏ P : S, ((χ P (u P) : Circle) : ℂ) := fun u ↦
@@ -716,18 +728,18 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
       simp_rw [hite_top]; exact hsum_Q_zero
     rw [Finset.sum_eq_single c₀ (fun c _ hcne ↦ by rw [hvanish_ne c hcne, mul_zero])
       (fun h ↦ absurd (Finset.mem_univ c₀) h)] at hmul
-    have _ : FiniteDimensional Fq (riemannRochSpace (rep c₀).1) :=
+    have _ : FiniteDimensional Fq (riemannRochSpace (rep c₀).val) :=
       finiteDimensional_riemannRochSpace hK _
-    have hD₀_M_class : (Place.orderSystem hK).divisorClass ((rep c₀).1 - conductorDivisor hK ξ) =
+    have hD₀_M_class : (Place.orderSystem hK).divisorClass ((rep c₀).val - conductorDivisor hK ξ) =
         canonicalClass hK hex := by
       rw [map_sub, hrep c₀]; change canonicalClass hK hex + _ - _ = _; abel
-    have hD₀_M_dim : Divisor.dim ((rep c₀).1 - conductorDivisor hK ξ) = genus Fq K :=
+    have hD₀_M_dim : Divisor.dim ((rep c₀).val - conductorDivisor hK ξ) = genus Fq K :=
       (isRiemannRochDivisor_of_divisorClass_eq_canonicalClass hK hex hD₀_M_class).dim_eq hK hex
-    have hdegD₀ : Divisor.degree (rep c₀).1 = (N : ℤ) := by
-      rw [← Divisor.degreeClass_divisorClass hK (rep c₀).1, hrep c₀, c₀.2]
+    have hdegD₀ : Divisor.degree (rep c₀).val = (N : ℤ) := by
+      rw [← Divisor.degreeClass_divisorClass hK (rep c₀).val, hrep c₀, c₀.property]
     have hD₀_dim :=
       Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hK hex
-        (D := (rep c₀).1) (by rw [hdegD₀, hNz]; omega)
+        (D := (rep c₀).val) (by rw [hdegD₀, hNz]; omega)
     have hcodim1 :
         Module.finrank Fq (Q ⧸ LinearMap.range (ramifiedEvalMap hK ξ S (rep c₀))) = 1 := by
       have hrn := LinearMap.finrank_range_add_finrank_ker (ramifiedEvalMap hK ξ S (rep c₀))
@@ -748,9 +760,9 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
       rw [LinearMap.mem_ker]
       change e1 (Submodule.Quotient.mk x) = 0 ↔ _
       rw [LinearEquiv.map_eq_zero_iff, Submodule.Quotient.mk_eq_zero]
-    let lamP (P : S) : R P.1 →ₗ[Fq] Fq := lam.comp (LinearMap.single Fq (fun Q : S ↦ R Q.1) P)
+    let lamP (P : S) : R P.val →ₗ[Fq] Fq := lam.comp (LinearMap.single Fq (fun Q : S ↦ R Q.val) P)
     have hlam_sum (x : Q) : lam x = ∑ P : S, lamP P (x P) := by
-      have hx : x = ∑ P : S, LinearMap.single Fq (fun Q : S ↦ R Q.1) P (x P) := by
+      have hx : x = ∑ P : S, LinearMap.single Fq (fun Q : S ↦ R Q.val) P (x P) := by
         ext P; rw [Finset.sum_apply, Finset.sum_eq_single P
           (fun Q _ hQP ↦ by simp [LinearMap.single_apply, Pi.single_eq_of_ne (Ne.symm hQP)])
           (fun h ↦ absurd (Finset.mem_univ P) h)]
@@ -758,128 +770,133 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
       conv_lhs => rw [hx]
       rw [map_sum]; rfl
     have hlamP_nontriv (P₀ : S) :
-        ∃ y : P₀.1.integers, (y : K) ∈ P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ) ∧
+        ∃ y : P₀.val.integers, (y : K) ∈ P₀.val.filtration ((m P₀.val - 1 : ℕ) : ℤ) ∧
           lamP P₀ (Ideal.Quotient.mk _ y) ≠ 0 := by
       by_contra hvan; push Not at hvan
-      let D₁ : Divisor Fq K := (rep c₀).1 - M + WeilDivisor.ofPoint P₀.1
-      have hD₀_le_D₁ : (rep c₀).1 - M ≤ D₁ := fun P ↦ by
-        change ((rep c₀).1 - M).coeff P ≤ D₁.coeff P; rw [WeilDivisor.coeff_add]
-        have h0 : 0 ≤ (WeilDivisor.ofPoint P₀.1).coeff P := by
-          by_cases hPP₀ : P = P₀.1
+      let D₁ : Divisor Fq K := (rep c₀).val - M + WeilDivisor.ofPoint P₀.val
+      have hD₀_le_D₁ : (rep c₀).val - M ≤ D₁ := fun P ↦ by
+        change ((rep c₀).val - M).coeff P ≤ D₁.coeff P; rw [WeilDivisor.coeff_add]
+        have h0 : 0 ≤ (WeilDivisor.ofPoint P₀.val).coeff P := by
+          by_cases hPP₀ : P = P₀.val
           · subst hPP₀; rw [WeilDivisor.coeff_ofPoint_self]; omega
           · rw [WeilDivisor.coeff_ofPoint_of_ne hPP₀]
         omega
       let ev₁ : riemannRochSpace D₁ →ₗ[Fq]
-          (↥(P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ)) ⧸
-            (P₀.1.filtration (m P₀.1)).submoduleOf (P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ))) :=
+          (↥(P₀.val.filtration ((m P₀.val - 1 : ℕ) : ℤ)) ⧸
+            (P₀.val.filtration (m P₀.val)).submoduleOf (P₀.val.filtration ((m P₀.val -
+                1 : ℕ) : ℤ))) :=
         { toFun := fun f ↦ Submodule.Quotient.mk ⟨(f : K), by
-            have hf := (mem_riemannRochSpace_iff (D := D₁)).mp f.2 P₀.1
-            rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, (rep c₀).2 P₀.1 P₀.2,
-              coeff_conductorDivisor hK hξ.continuous P₀.1, WeilDivisor.coeff_ofPoint_self] at hf
-            have h1 := hm P₀.1 P₀.2
-            have hdeg_eq : (0 : ℤ) - (m P₀.1 : ℤ) + 1 = -((m P₀.1 - 1 : ℕ) : ℤ) := by omega
-            change P₀.1.valuation (f : K) ≤ WithZero.exp ((0 : ℤ) - (m P₀.1 : ℤ) + 1) at hf
+            have hf := (mem_riemannRochSpace_iff (D := D₁)).mp f.property P₀.val
+            rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, (rep c₀).property P₀.val P₀.property,
+              coeff_conductorDivisor hK hξ.continuous P₀.val, WeilDivisor.coeff_ofPoint_self] at hf
+            have h1 := hm P₀.val P₀.property
+            have hdeg_eq : (0 : ℤ) - (m P₀.val : ℤ) + 1 = -((m P₀.val - 1 : ℕ) : ℤ) := by omega
+            change P₀.val.valuation (f : K) ≤ WithZero.exp ((0 : ℤ) - (m P₀.val : ℤ) + 1) at hf
             rw [hdeg_eq] at hf
-            exact P₀.1.mem_filtration_iff.mpr hf⟩
+            exact P₀.val.mem_filtration_iff.mpr hf⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hev₁_surj : Function.Surjective ev₁ := fun z ↦ by
         obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-        have hy_int : (y : K) ∈ P₀.1.integers :=
-          P₀.1.mem_filtration_zero_iff.mp (P₀.1.filtration_antitone (Nat.cast_nonneg _) y.2)
-        have hmem_ker : LinearMap.single Fq (fun Q : S ↦ R Q.1) P₀
+        have hy_int : (y : K) ∈ P₀.val.integers :=
+          P₀.val.mem_filtration_zero_iff.mp (P₀.val.filtration_antitone
+              (Nat.cast_nonneg _) y.property)
+        have hmem_ker : LinearMap.single Fq (fun Q : S ↦ R Q.val) P₀
             (Ideal.Quotient.mk _ ⟨(y : K), hy_int⟩) ∈ LinearMap.ker lam :=
-          hvan ⟨(y : K), hy_int⟩ y.2
+          hvan ⟨(y : K), hy_int⟩ y.property
         rw [hker_lam] at hmem_ker; obtain ⟨f, hf⟩ := hmem_ker
         have hf_D₁ : (f : K) ∈ riemannRochSpace D₁ := by
           rw [mem_riemannRochSpace_iff]; intro P
           by_cases hPS : P ∈ S
           · have hq := congrFun hf ⟨P, hPS⟩
-            by_cases hPP₀ : P = P₀.1
+            by_cases hPP₀ : P = P₀.val
             · subst hPP₀
               rw [LinearMap.single_apply, Pi.single_eq_same] at hq
               change Ideal.Quotient.mk _ _ = Ideal.Quotient.mk _ _ at hq
-              have hdiff := (P₀.1.mem_maximalIdeal_pow_iff_coe_mem_filtration _ _).mp
+              have hdiff := (P₀.val.mem_maximalIdeal_pow_iff_coe_mem_filtration _ _).mp
                 (Ideal.Quotient.eq.mp hq)
-              have hdiff' : (f : K) - (y : K) ∈ P₀.1.filtration (m P₀.1) := hdiff
-              have hf_filt : (f : K) ∈ P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ) := by
+              have hdiff' : (f : K) - (y : K) ∈ P₀.val.filtration (m P₀.val) := hdiff
+              have hf_filt : (f : K) ∈ P₀.val.filtration ((m P₀.val - 1 : ℕ) : ℤ) := by
                 rw [show (f : K) = ((f : K) - (y : K)) + (y : K) by ring]
-                exact (P₀.1.filtration _).add_mem (P₀.1.filtration_antitone (by omega) hdiff') y.2
-              rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, (rep c₀).2 P₀.1 hPS,
-                coeff_conductorDivisor hK hξ.continuous P₀.1, WeilDivisor.coeff_ofPoint_self]
-              have h1 := hm P₀.1 hPS
-              have hdeg_eq : (0 : ℤ) - (m P₀.1 : ℤ) + 1 = -((m P₀.1 - 1 : ℕ) : ℤ) := by omega
-              change P₀.1.valuation (f : K) ≤ WithZero.exp ((0 : ℤ) - (m P₀.1 : ℤ) + 1)
-              rw [hdeg_eq]; exact P₀.1.mem_filtration_iff.mp hf_filt
+                exact (P₀.val.filtration _).add_mem (P₀.val.filtration_antitone
+                    (by omega) hdiff') y.property
+              rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, (rep c₀).property P₀.val hPS,
+                coeff_conductorDivisor hK hξ.continuous P₀.val, WeilDivisor.coeff_ofPoint_self]
+              have h1 := hm P₀.val hPS
+              have hdeg_eq : (0 : ℤ) - (m P₀.val : ℤ) + 1 = -((m P₀.val - 1 : ℕ) : ℤ) := by omega
+              change P₀.val.valuation (f : K) ≤ WithZero.exp ((0 : ℤ) - (m P₀.val : ℤ) + 1)
+              rw [hdeg_eq]; exact P₀.val.mem_filtration_iff.mp hf_filt
             · rw [LinearMap.single_apply,
                 Pi.single_eq_of_ne (fun h ↦ hPP₀ (congrArg Subtype.val h))] at hq
               change Ideal.Quotient.mk _ _ = 0 at hq
               rw [Ideal.Quotient.eq_zero_iff_mem,
                 P.mem_maximalIdeal_pow_iff_coe_mem_filtration] at hq
-              rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, (rep c₀).2 P hPS,
+              rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub, (rep c₀).property P hPS,
                 coeff_conductorDivisor hK hξ.continuous P, WeilDivisor.coeff_ofPoint_of_ne hPP₀,
                 add_zero, zero_sub]
               exact P.mem_filtration_iff.mp hq
-          · have hneP₀ : P ≠ P₀.1 := fun h ↦ hPS (h.symm ▸ P₀.2)
+          · have hneP₀ : P ≠ P₀.val := fun h ↦ hPS (h.symm ▸ P₀.property)
             rw [WeilDivisor.coeff_add, WeilDivisor.coeff_sub,
               coeff_conductorDivisor hK hξ.continuous P,
               show localConductorExp hK ξ P = 0 from
                 by_contra fun hne ↦ hPS ((hS_iff P).mpr hne),
               Nat.cast_zero, sub_zero, WeilDivisor.coeff_ofPoint_of_ne hneP₀, add_zero]
-            exact mem_riemannRochSpace_iff.mp f.2 P
+            exact mem_riemannRochSpace_iff.mp f.property P
         refine ⟨⟨(f : K), hf_D₁⟩, ?_⟩
         change Submodule.Quotient.mk _ = Submodule.Quotient.mk _; rw [Submodule.Quotient.eq]
         have hq := congrFun hf P₀; rw [LinearMap.single_apply, Pi.single_eq_same] at hq
-        exact (P₀.1.mem_maximalIdeal_pow_iff_coe_mem_filtration _ _).mp (Ideal.Quotient.eq.mp hq)
+        exact (P₀.val.mem_maximalIdeal_pow_iff_coe_mem_filtration _ _).mp (Ideal.Quotient.eq.mp hq)
       have hker_ev₁ : LinearMap.ker ev₁ =
-          (riemannRochSpace ((rep c₀).1 - M)).submoduleOf (riemannRochSpace D₁) := by
+          (riemannRochSpace ((rep c₀).val - M)).submoduleOf (riemannRochSpace D₁) := by
         ext f
         rw [LinearMap.mem_ker]
-        change ev₁ f = 0 ↔ (f : K) ∈ riemannRochSpace ((rep c₀).1 - M)
+        change ev₁ f = 0 ↔ (f : K) ∈ riemannRochSpace ((rep c₀).val - M)
         rw [mem_riemannRochSpace_iff]
         constructor
         · intro hfev P
-          by_cases hPP₀ : P = P₀.1
+          by_cases hPP₀ : P = P₀.val
           · subst hPP₀
             change Submodule.Quotient.mk _ = 0 at hfev; rw [Submodule.Quotient.mk_eq_zero] at hfev
-            rw [WeilDivisor.coeff_sub, (rep c₀).2 P₀.1 P₀.2,
-              coeff_conductorDivisor hK hξ.continuous P₀.1, zero_sub]
-            exact P₀.1.mem_filtration_iff.mp hfev
-          · have hP := mem_riemannRochSpace_iff.mp f.2 P
+            rw [WeilDivisor.coeff_sub, (rep c₀).property P₀.val P₀.property,
+              coeff_conductorDivisor hK hξ.continuous P₀.val, zero_sub]
+            exact P₀.val.mem_filtration_iff.mp hfev
+          · have hP := mem_riemannRochSpace_iff.mp f.property P
             rw [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_of_ne hPP₀, add_zero] at hP
             exact hP
         · intro hf; change Submodule.Quotient.mk _ = 0; rw [Submodule.Quotient.mk_eq_zero]
-          have hP := hf P₀.1
-          rw [WeilDivisor.coeff_sub, (rep c₀).2 P₀.1 P₀.2,
-            coeff_conductorDivisor hK hξ.continuous P₀.1, zero_sub] at hP
-          exact P₀.1.mem_filtration_iff.mpr hP
+          have hP := hf P₀.val
+          rw [WeilDivisor.coeff_sub, (rep c₀).property P₀.val P₀.property,
+            coeff_conductorDivisor hK hξ.continuous P₀.val, zero_sub] at hP
+          exact P₀.val.mem_filtration_iff.mpr hP
       have _ : FiniteDimensional Fq (riemannRochSpace D₁) :=
         finiteDimensional_riemannRochSpace hK D₁
-      have _ : FiniteDimensional Fq (riemannRochSpace ((rep c₀).1 - M)) :=
+      have _ : FiniteDimensional Fq (riemannRochSpace ((rep c₀).val - M)) :=
         finiteDimensional_riemannRochSpace hK _
-      have _ : Module.Finite Fq P₀.1.ResidueField := P₀.1.finiteDimensional_residueField hK
+      have _ : Module.Finite Fq P₀.val.ResidueField := P₀.val.finiteDimensional_residueField hK
       have _ : FiniteDimensional Fq
-          (↥(P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ)) ⧸
-            (P₀.1.filtration (m P₀.1)).submoduleOf (P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ))) :=
-        Place.finiteDimensional_quotient_filtration P₀.1 _ _
+          (↥(P₀.val.filtration ((m P₀.val - 1 : ℕ) : ℤ)) ⧸
+            (P₀.val.filtration (m P₀.val)).submoduleOf (P₀.val.filtration ((m P₀.val -
+                1 : ℕ) : ℤ))) :=
+        Place.finiteDimensional_quotient_filtration P₀.val _ _
       have hrn := LinearMap.finrank_range_add_finrank_ker ev₁
       rw [LinearMap.range_eq_top.mpr hev₁_surj, finrank_top, hker_ev₁,
         (Submodule.submoduleOfEquivOfLe (riemannRochSpace_mono hD₀_le_D₁)).finrank_eq,
         ← Divisor.dim_def, ← Divisor.dim_def, hD₀_M_dim] at hrn
       have hquot_fr : Module.finrank Fq
-          (↥(P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ)) ⧸
-            (P₀.1.filtration (m P₀.1)).submoduleOf (P₀.1.filtration ((m P₀.1 - 1 : ℕ) : ℤ))) =
-          P₀.1.degree := by
-        have h := Place.finrank_quotient_filtration_add P₀.1 ((m P₀.1 - 1 : ℕ) : ℤ) 1
-        have h1eq : ((m P₀.1 - 1 : ℕ) : ℤ) + ((1 : ℕ) : ℤ) = (m P₀.1 : ℤ) := by
-          have := hm P₀.1 P₀.2; omega
+          (↥(P₀.val.filtration ((m P₀.val - 1 : ℕ) : ℤ)) ⧸
+            (P₀.val.filtration (m P₀.val)).submoduleOf (P₀.val.filtration ((m P₀.val -
+                1 : ℕ) : ℤ))) =
+          P₀.val.degree := by
+        have h := Place.finrank_quotient_filtration_add P₀.val ((m P₀.val - 1 : ℕ) : ℤ) 1
+        have h1eq : ((m P₀.val - 1 : ℕ) : ℤ) + ((1 : ℕ) : ℤ) = (m P₀.val : ℤ) := by
+          have := hm P₀.val P₀.property; omega
         rw [one_mul, h1eq] at h
         exact h
-      have hdegD₁ : Divisor.degree D₁ = 2 * (genus Fq K : ℤ) - 2 + (P₀.1.degree : ℤ) := by
+      have hdegD₁ : Divisor.degree D₁ = 2 * (genus Fq K : ℤ) - 2 + (P₀.val.degree : ℤ) := by
         rw [map_add, Divisor.degree_sub, hdegD₀, hNz, Divisor.degree_ofPoint]; omega
       have hdimD₁ :=
         Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hK hex
-          (D := D₁) (by rw [hdegD₁]; have := P₀.1.one_le_degree_of_isFunctionField hK; omega)
+          (D := D₁) (by rw [hdegD₁]; have := P₀.val.one_le_degree_of_isFunctionField hK; omega)
       rw [hquot_fr] at hrn; rw [hdegD₁] at hdimD₁; omega
     let ψ₀ : AddChar Fq ℂ := AddChar.FiniteField.primitiveChar_to_Complex Fq
     have hψ₀_prim : ψ₀.IsPrimitive := AddChar.FiniteField.primitiveChar_to_Complex_isPrimitive Fq
@@ -907,102 +924,104 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
         have hz0 : (ψ₀ ((z * x⁻¹) * x) - 1) * ∑ t : Fq, ψ₀ (t * x) = 0 := by
           rw [sub_mul, one_mul, hsh, sub_self]
         exact (mul_eq_zero.mp hz0).resolve_left (sub_ne_zero.mpr ht₀)
-    let ψP (P : S) : AddChar (R P.1) ℂ := ψ₀.compAddMonoidHom (lamP P).toAddMonoidHom
-    have hψP_prim (P : S) : ∀ a : R P.1, a ≠ 0 → ∃ y : R P.1, ψP P (a * y) ≠ 1 := fun a ha ↦ by
+    let ψP (P : S) : AddChar (R P.val) ℂ := ψ₀.compAddMonoidHom (lamP P).toAddMonoidHom
+    have hψP_prim (P : S) : ∀ a : R P.val, a ≠ 0 → ∃ y : R P.val, ψP P (a * y) ≠ 1 := fun a ha ↦ by
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-      have hx_not : x ∉ IsLocalRing.maximalIdeal P.1.integers ^ m P.1 :=
+      have hx_not : x ∉ IsLocalRing.maximalIdeal P.val.integers ^ m P.val :=
         fun h ↦ ha (Ideal.Quotient.eq_zero_iff_mem.mpr h)
       have hx0 : (x : K) ≠ 0 := fun h0 ↦ hx_not (by
-        rw [P.1.mem_maximalIdeal_pow_iff_coe_mem_filtration, h0]; exact Submodule.zero_mem _)
-      have hord_lt : P.1.ord (x : K) < (m P.1 : ℤ) := by
+        rw [P.val.mem_maximalIdeal_pow_iff_coe_mem_filtration, h0]; exact Submodule.zero_mem _)
+      have hord_lt : P.val.ord (x : K) < (m P.val : ℤ) := by
         by_contra hge
-        exact hx_not ((P.1.mem_maximalIdeal_pow_iff_coe_mem_filtration _ _).mpr
-          ((P.1.mem_filtration_iff_le_ord hx0).mpr (by omega)))
+        exact hx_not ((P.val.mem_maximalIdeal_pow_iff_coe_mem_filtration _ _).mpr
+          ((P.val.mem_filtration_iff_le_ord hx0).mpr (by omega)))
       obtain ⟨y₀, hy₀_filt, hy₀_lam⟩ := hlamP_nontriv P
       have hy₀0 : (y₀ : K) ≠ 0 := fun h0 ↦ hy₀_lam (by
         have hyz : y₀ = 0 := Subtype.ext h0; rw [hyz, map_zero, map_zero])
-      have hy₀_ord : ((m P.1 - 1 : ℕ) : ℤ) ≤ P.1.ord (y₀ : K) :=
-        (P.1.mem_filtration_iff_le_ord hy₀0).mp hy₀_filt
-      have hz_int : (y₀ : K) / (x : K) ∈ P.1.integers := by
-        rw [P.1.mem_integers_iff_ord_nonneg, P.1.ord_div hy₀0 hx0]; omega
+      have hy₀_ord : ((m P.val - 1 : ℕ) : ℤ) ≤ P.val.ord (y₀ : K) :=
+        (P.val.mem_filtration_iff_le_ord hy₀0).mp hy₀_filt
+      have hz_int : (y₀ : K) / (x : K) ∈ P.val.integers := by
+        rw [P.val.mem_integers_iff_ord_nonneg, P.val.ord_div hy₀0 hx0]; omega
       obtain ⟨z, hz⟩ := hψ₀_ex_ne
       let c : Fq := z * (lamP P (Ideal.Quotient.mk _ y₀))⁻¹
       refine ⟨c • Ideal.Quotient.mk _ ⟨(y₀ : K) / (x : K), hz_int⟩, ?_⟩
       change ψ₀ (lamP P (Ideal.Quotient.mk _ x *
         (c • Ideal.Quotient.mk _ ⟨(y₀ : K) / (x : K), hz_int⟩))) ≠ 1
-      have hprod_eq : Ideal.Quotient.mk (IsLocalRing.maximalIdeal P.1.integers ^ m P.1) x *
+      have hprod_eq : Ideal.Quotient.mk (IsLocalRing.maximalIdeal P.val.integers ^ m P.val) x *
           Ideal.Quotient.mk _ ⟨(y₀ : K) / (x : K), hz_int⟩ = Ideal.Quotient.mk _ y₀ := by
         rw [← map_mul]; congr 1; exact Subtype.ext (mul_div_cancel₀ _ hx0)
       rw [mul_smul_comm, hprod_eq, map_smul, smul_eq_mul]
       dsimp only [c]; rwa [mul_assoc, inv_mul_cancel₀ hy₀_lam, mul_one]
     have hker_sum_eq :
-        (Nat.card Fq : ℂ) * ∑ u : ∀ P : S, (R P.1)ˣ,
-          (if ((rep c₀), (fun P : S ↦ (u P : R P.1))) ∈
+        (Nat.card Fq : ℂ) * ∑ u : ∀ P : S, (R P.val)ˣ,
+          (if ((rep c₀), (fun P : S ↦ (u P : R P.val))) ∈
               {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
             ∏ P : S, ((χ P (u P) : Circle) : ℂ)
           else 0) =
         ((Nat.card Fq : ℂ) - 1) *
-          ∏ P : S, ∑ u : (R P.1)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.1) := by
-      have hstep1 : (Nat.card Fq : ℂ) * ∑ u : ∀ P : S, (R P.1)ˣ,
-            (if ((rep c₀), (fun P : S ↦ (u P : R P.1))) ∈
+          ∏ P : S, ∑ u : (R P.val)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.val) := by
+      have hstep1 : (Nat.card Fq : ℂ) * ∑ u : ∀ P : S, (R P.val)ˣ,
+            (if ((rep c₀), (fun P : S ↦ (u P : R P.val))) ∈
                 {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
               ∏ P : S, ((χ P (u P) : Circle) : ℂ)
             else 0) =
-          ∑ t : Fq, ∑ u : ∀ P : S, (R P.1)ˣ,
-            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (t * lam (fun P : S ↦ (u P : R P.1))) := by
+          ∑ t : Fq, ∑ u : ∀ P : S, (R P.val)ˣ,
+            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (t * lam (fun P : S ↦ (u P : R P.val))) := by
         rw [Finset.mul_sum, Finset.sum_comm]
         refine Finset.sum_congr rfl fun u _ ↦ ?_
         rw [← Finset.mul_sum, hψ₀_ind]
-        have hiff : ((rep c₀), (fun P : S ↦ (u P : R P.1))) ∈
+        have hiff : ((rep c₀), (fun P : S ↦ (u P : R P.val))) ∈
               {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} ↔
-            lam (fun P : S ↦ (u P : R P.1)) = 0 := by
+            lam (fun P : S ↦ (u P : R P.val)) = 0 := by
           rw [Set.mem_ofPred_eq, ← hker_lam, LinearMap.mem_ker]
-        by_cases hmem : lam (fun P : S ↦ (u P : R P.1)) = 0
+        by_cases hmem : lam (fun P : S ↦ (u P : R P.val)) = 0
         · rw [ite_eq_left (hiff.mpr hmem), ite_eq_left hmem]; ring
         · rw [ite_eq_right (fun h ↦ hmem (hiff.mp h)), ite_eq_right hmem]; ring
       rw [hstep1, ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : Fq))]
-      have h0 : ∑ u : ∀ P : S, (R P.1)ˣ,
-          (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (0 * lam (fun P : S ↦ (u P : R P.1))) = 0 := by
-        have h1 : ∀ u : ∀ P : S, (R P.1)ˣ,
-            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (0 * lam (fun P : S ↦ (u P : R P.1))) =
+      have h0 : ∑ u : ∀ P : S, (R P.val)ˣ,
+          (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (0 * lam (fun P : S ↦ (u P : R P.val))) =
+              0 := by
+        have h1 : ∀ u : ∀ P : S, (R P.val)ˣ,
+            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (0 * lam (fun P : S ↦ (u P : R P.val))) =
               ∏ P : S, ((χ P (u P) : Circle) : ℂ) := fun u ↦ by
           rw [zero_mul, AddChar.map_zero_eq_one, mul_one]
         simp_rw [h1]; exact hsum_Q_zero
       rw [h0, zero_add]
       let eNZ : Fqˣ ≃ {t : Fq // t ≠ 0} :=
-        { toFun := fun t ↦ ⟨t.1, t.ne_zero⟩
-          invFun := fun t ↦ Units.mk0 t.1 t.2
+        { toFun := fun t ↦ ⟨t.val, t.ne_zero⟩
+          invFun := fun t ↦ Units.mk0 t.val t.property
           left_inv := fun _ ↦ Units.ext rfl
           right_inv := fun _ ↦ Subtype.ext rfl }
       have hsub_t :
-          ∑ x ∈ Finset.univ.erase (0 : Fq), ∑ u : ∀ P : S, (R P.1)ˣ,
-            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (x * lam (fun P : S ↦ (u P : R P.1))) =
-          ∑ t : {t : Fq // t ≠ 0}, ∑ u : ∀ P : S, (R P.1)ˣ,
-            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (t.1 * lam (fun P : S ↦ (u P : R P.1))) :=
+          ∑ x ∈ Finset.univ.erase (0 : Fq), ∑ u : ∀ P : S, (R P.val)ˣ,
+            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (x * lam (fun P : S ↦ (u P : R P.val))) =
+          ∑ t : {t : Fq // t ≠ 0}, ∑ u : ∀ P : S, (R P.val)ˣ,
+            (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (t.val * lam (fun P : S ↦
+                (u P : R P.val))) :=
         Finset.sum_subtype (p := fun t : Fq ↦ t ≠ 0) (Finset.univ.erase (0 : Fq)) (by simp)
-          (fun x ↦ ∑ u : ∀ P : S, (R P.1)ˣ,
+          (fun x ↦ ∑ u : ∀ P : S, (R P.val)ˣ,
             (∏ P : S, ((χ P (u P) : Circle) : ℂ)) *
-              ψ₀ (x * lam (fun P : S ↦ (u P : R P.1))))
+              ψ₀ (x * lam (fun P : S ↦ (u P : R P.val))))
       rw [hsub_t, ← Fintype.sum_equiv eNZ
-        (fun t : Fqˣ ↦ ∑ u : ∀ P : S, (R P.1)ˣ,
-          (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.1))))
-        (fun t : {t : Fq // t ≠ 0} ↦ ∑ u : ∀ P : S, (R P.1)ˣ,
-          (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (t.1 * lam (fun P : S ↦ (u P : R P.1))))
+        (fun t : Fqˣ ↦ ∑ u : ∀ P : S, (R P.val)ˣ,
+          (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.val))))
+        (fun t : {t : Fq // t ≠ 0} ↦ ∑ u : ∀ P : S, (R P.val)ˣ,
+          (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (t.val * lam (fun P : S ↦ (u P : R P.val))))
         (fun _ ↦ rfl)]
       have hconst_t (t : Fqˣ) :
-          ∑ u : ∀ P : S, (R P.1)ˣ,
+          ∑ u : ∀ P : S, (R P.val)ˣ,
             (∏ P : S, ((χ P (u P) : Circle) : ℂ)) *
-              ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.1))) =
-          ∏ P : S, ∑ u : (R P.1)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.1) := by
-        let tU : ∀ P : S, (R P.1)ˣ := fun P ↦ constUnit P t
-        have ht_shift : ∑ u : ∀ P : S, (R P.1)ˣ,
+              ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.val))) =
+          ∏ P : S, ∑ u : (R P.val)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.val) := by
+        let tU : ∀ P : S, (R P.val)ˣ := fun P ↦ constUnit P t
+        have ht_shift : ∑ u : ∀ P : S, (R P.val)ˣ,
               (∏ P : S, ((χ P (u P) : Circle) : ℂ)) *
-                ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.1))) =
-            ∑ u : ∀ P : S, (R P.1)ˣ,
-              (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (lam (fun P : S ↦ (u P : R P.1))) := by
+                ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.val))) =
+            ∑ u : ∀ P : S, (R P.val)ˣ,
+              (∏ P : S, ((χ P (u P) : Circle) : ℂ)) * ψ₀ (lam (fun P : S ↦ (u P : R P.val))) := by
           refine Fintype.sum_equiv (Equiv.mulLeft tU) _ _ fun u ↦ ?_
-          have hlam_t : (t : Fq) * lam (fun P : S ↦ (u P : R P.1)) =
-              lam (fun P : S ↦ (((tU * u) P : (R P.1)ˣ) : R P.1)) := by
+          have hlam_t : (t : Fq) * lam (fun P : S ↦ (u P : R P.val)) =
+              lam (fun P : S ↦ (((tU * u) P : (R P.val)ˣ) : R P.val)) := by
             rw [← smul_eq_mul, ← map_smul]; congr 1
           have hχ_t : ∏ P : S, ((χ P ((tU * u) P) : Circle) : ℂ) =
               ∏ P : S, ((χ P (u P) : Circle) : ℂ) := by
@@ -1016,21 +1035,21 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
               map_prod (Submonoid.subtype _) _ _
             rw [h1, ← hcoe_t, hχ_prod_const t, Circle.coe_one, one_mul]
           change (∏ P : S, ((χ P (u P) : Circle) : ℂ)) *
-              ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.1))) =
+              ψ₀ ((t : Fq) * lam (fun P : S ↦ (u P : R P.val))) =
             (∏ P : S, ((χ P ((tU * u) P) : Circle) : ℂ)) *
-              ψ₀ (lam (fun P : S ↦ (((tU * u) P : (R P.1)ˣ) : R P.1)))
+              ψ₀ (lam (fun P : S ↦ (((tU * u) P : (R P.val)ˣ) : R P.val)))
           rw [hlam_t, hχ_t]
         rw [ht_shift]
         have hprod_sum :
-            ∑ u : ∀ P : S, (R P.1)ˣ, ∏ P : S, ((χ P (u P) : Circle) : ℂ) * ψP P (u P : R P.1) =
-              ∏ P : S, ∑ u : (R P.1)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.1) :=
+            ∑ u : ∀ P : S, (R P.val)ˣ, ∏ P : S, ((χ P (u P) : Circle) : ℂ) * ψP P (u P : R P.val) =
+              ∏ P : S, ∑ u : (R P.val)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.val) :=
           (Fintype.prod_sum
-            (fun (P : S) (u : (R P.1)ˣ) ↦ ((χ P u : Circle) : ℂ) * ψP P (u : R P.1))).symm
+            (fun (P : S) (u : (R P.val)ˣ) ↦ ((χ P u : Circle) : ℂ) * ψP P (u : R P.val))).symm
         rw [← hprod_sum]
         refine Finset.sum_congr rfl fun u _ ↦ ?_
-        have hψ_sum : ψ₀ (∑ P : S, lamP P (u P : R P.1)) = ∏ P : S, ψP P (u P : R P.1) := by
+        have hψ_sum : ψ₀ (∑ P : S, lamP P (u P : R P.val)) = ∏ P : S, ψP P (u P : R P.val) := by
           have hgen (T : Finset S) :
-              ψ₀ (∑ P ∈ T, lamP P (u P : R P.1)) = ∏ P ∈ T, ψP P (u P : R P.1) := by
+              ψ₀ (∑ P ∈ T, lamP P (u P : R P.val)) = ∏ P ∈ T, ψP P (u P : R P.val) := by
             induction T using Finset.induction_on with
             | empty => simp [AddChar.map_zero_eq_one]
             | insert a s has ih =>
@@ -1044,20 +1063,20 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
       rw [hnat, Nat.cast_sub (Fintype.card_pos (α := Fq)), Nat.cast_one, Nat.card_eq_fintype_card]
     have hmul_q' : ((Nat.card Fq : ℂ) - 1) * ((Nat.card Fq : ℂ) * heckeLSeriesCoeff hK ξ N) =
         ((Nat.card Fq : ℂ) - 1) *
-          (((∏ P ∈ (rep c₀).1.support,
+          (((∏ P ∈ (rep c₀).val.support,
             (let _ := isNonarchimedeanLocalField_completion hK P
              localComponent ξ P (exists_isUniformizer P.Completion).choose) ^
-              (rep c₀).1.coeff P : Circle) : ℂ) *
+              (rep c₀).val.coeff P : Circle) : ℂ) *
             (Nat.card Fq : ℂ) ^ genus Fq K *
-            ∏ P : S, ∑ u : (R P.1)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.1)) := by
+            ∏ P : S, ∑ u : (R P.val)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.val)) := by
       have hmul_rw : (Nat.card Fq : ℂ) * (((Nat.card Fq : ℂ) - 1) * heckeLSeriesCoeff hK ξ N) =
-          ((∏ P ∈ (rep c₀).1.support,
+          ((∏ P ∈ (rep c₀).val.support,
             (let _ := isNonarchimedeanLocalField_completion hK P
              localComponent ξ P (exists_isUniformizer P.Completion).choose) ^
-              (rep c₀).1.coeff P : Circle) : ℂ) *
-          (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c₀).1 - conductorDivisor hK ξ) *
-          ((Nat.card Fq : ℂ) * ∑ u : ∀ P : S, (R P.1)ˣ,
-            if ((rep c₀), (fun P : S ↦ (u P : R P.1))) ∈
+              (rep c₀).val.coeff P : Circle) : ℂ) *
+          (Nat.card Fq : ℂ) ^ Divisor.dim ((rep c₀).val - conductorDivisor hK ξ) *
+          ((Nat.card Fq : ℂ) * ∑ u : ∀ P : S, (R P.val)ˣ,
+            if ((rep c₀), (fun P : S ↦ (u P : R P.val))) ∈
                 {p : divAway S × _ | p.2 ∈ LinearMap.range (ramifiedEvalMap hK ξ S p.1)} then
               ∏ P : S, ((χ P (u P) : Circle) : ℂ)
             else 0) := by
@@ -1070,14 +1089,15 @@ private lemma heckeLSeriesCoeff_ramified (hK : IsFunctionField Fq K)
     simp only [norm_mul, norm_pow, Complex.norm_natCast, Circle.norm_coe, one_mul,
       norm_prod, mul_pow] at hnorm_q
     rw [← Finset.prod_pow] at hnorm_q
-    have hgauss_prod : ∏ P : S, ‖∑ u : (R P.1)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.1)‖ ^ 2 =
+    have hgauss_prod : ∏ P : S, ‖∑ u : (R P.val)ˣ, ((χ P u : Circle) : ℂ) * ψP P
+        (u : R P.val)‖ ^ 2 =
         (Nat.card Fq : ℝ) ^ (Divisor.degree M).toNat := by
-      have hterm (P : S) : ‖∑ u : (R P.1)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.1)‖ ^ 2 =
-          (Nat.card Fq : ℝ) ^ (m P.1 * P.1.degree) := by
-        rw [norm_sq_localGaussSum (χ P) (localModChar_primitive hK hξ P.1 (hm P.1 P.2))
+      have hterm (P : S) : ‖∑ u : (R P.val)ˣ, ((χ P u : Circle) : ℂ) * ψP P (u : R P.val)‖ ^ 2 =
+          (Nat.card Fq : ℝ) ^ (m P.val * P.val.degree) := by
+        rw [norm_sq_localGaussSum (χ P) (localModChar_primitive hK hξ P.val (hm P.val P.property))
           (ψP P) (fun _ ↦ hψ₀_norm _) (hψP_prim P), hR_card P, Nat.cast_pow]
       simp_rw [hterm, Finset.prod_pow_eq_pow_sum]; congr 1
-      have hd : Divisor.degree M = ((∑ P : S, m P.1 * P.1.degree : ℕ) : ℤ) := by
+      have hd : Divisor.degree M = ((∑ P : S, m P.val * P.val.degree : ℕ) : ℤ) := by
         rw [hdegM_eq, ← Finset.sum_coe_sort S, Nat.cast_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by push_cast; rfl
       rw [hd, Int.toNat_natCast]

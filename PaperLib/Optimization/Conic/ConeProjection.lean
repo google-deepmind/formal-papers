@@ -45,6 +45,11 @@ witnesses), sparsity subspaces on `Matrix.SymmFrobenius n`, and doubly nonnegati
   `ProperCone.nonnegMatrixCone`, `ProperCone.dnnCone`, `ProperCone.dualDnnCone`,
   `ProperCone.innerDual_dnnCone_eq`, `ProperCone.psdCone_proj_sparsitySubspace_eq`,
   `ProperCone.dnnCone_proj_sparsitySubspace_eq`.
+
+## References
+
+* Oktay Günlük, Paul Jünger, Jeff Linderoth, Andrea Lodi, James Luedtke, *Sparse Cuts for the
+  Positive Semidefinite Cone*, arXiv:2603.09864 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,24 +73,26 @@ private lemma exists_strict_pos_relation_of_not_linearIndependent
   obtain ⟨f, hf_sum, x₀, hx₀_ne⟩ := h
   by_cases hx₀_pos : 0 < f x₀
   · let g : E → ℝ := fun x ↦ if hx : x ∈ t then f ⟨x, hx⟩ else 0
-    refine ⟨g, fun x hx ↦ dite_eq_right_iff.mpr fun hmem ↦ (hx hmem).elim, ?_, x₀.1, x₀.2, ?_⟩
+    refine ⟨g, fun x hx ↦ dite_eq_right_iff.mpr fun hmem ↦
+        (hx hmem).elim, ?_, x₀.val, x₀.property, ?_⟩
     · calc ∑ x ∈ t, g x • x
         _ = ∑ x : t, g (x : E) • (x : E) := (Finset.sum_coe_sort t (fun x ↦ g x • x)).symm
         _ = ∑ x : t, f x • (x : E) :=
-            Finset.sum_congr rfl fun x _ ↦ by simp [g, x.2]
+            Finset.sum_congr rfl fun x _ ↦ by simp [g, x.property]
         _ = 0 := hf_sum
-    · simpa [g, x₀.2] using hx₀_pos
+    · simpa [g, x₀.property] using hx₀_pos
   · have hx₀_neg : f x₀ < 0 := lt_of_le_of_ne (le_of_not_gt hx₀_pos) hx₀_ne
     let g : E → ℝ := fun x ↦ if hx : x ∈ t then -f ⟨x, hx⟩ else 0
-    refine ⟨g, fun x hx ↦ dite_eq_right_iff.mpr fun hmem ↦ (hx hmem).elim, ?_, x₀.1, x₀.2, ?_⟩
+    refine ⟨g, fun x hx ↦ dite_eq_right_iff.mpr fun hmem ↦
+        (hx hmem).elim, ?_, x₀.val, x₀.property, ?_⟩
     · calc ∑ x ∈ t, g x • x
         _ = ∑ x : t, g (x : E) • (x : E) := (Finset.sum_coe_sort t (fun x ↦ g x • x)).symm
         _ = -(∑ x : t, f x • (x : E)) := by
             rw [← Finset.sum_neg_distrib]
             refine Finset.sum_congr rfl fun x _ ↦ ?_
-            simp [g, x.2]
+            simp [g, x.property]
         _ = 0 := by rw [hf_sum, neg_zero]
-    · simpa [g, x₀.2] using neg_pos.mpr hx₀_neg
+    · simpa [g, x₀.property] using neg_pos.mpr hx₀_neg
 
 private lemma mem_hull_erase_of_not_linearIndependent [DecidableEq E]
     {t : Finset E} (h : ¬ LinearIndependent ℝ ((↑) : t → E)) {z : E}
@@ -166,7 +173,7 @@ theorem exists_linearIndependent_mem_hull {S : Set E} {z : E}
   have htS : (t : Set E) ⊆ S := fun x hx ↦ hcS (Finset.mem_coe.mpr hx)
   have hc_sum : ∑ x ∈ t, (c x : ℝ) • x = z := by
     simpa [t, Finsupp.linearCombination_apply, Finsupp.sum] using hcsum
-  exact reduce_finset_linearIndependent t htS (fun x _ ↦ (c x).2) hc_sum
+  exact reduce_finset_linearIndependent t htS (fun x _ ↦ (c x).val_nonneg) hc_sum
 
 /-- Finite-dimensional **Conic Carathéodory theorem**: every `z ∈ PointedCone.hull ℝ S` in a
 finite-dimensional real vector space is a strictly positive linear combination of at most
@@ -201,7 +208,7 @@ theorem fgSpan_caratheodory [Fintype ι] {g : ι → E} {z : E} (hz : z ∈ fgSp
   obtain ⟨s, hs_range, hcard, w, hw_pos, hsum⟩ :=
     PointedCone.exists_finset_card_le_finrank_of_mem_hull hz_hull
   have hpick : ∀ x ∈ s, ∃ j : ι, g j = x := fun x hx ↦ hs_range hx
-  choose pick hpick_eq using fun x : s ↦ hpick x.1 x.2
+  choose pick hpick_eq using fun x : s ↦ hpick x.val x.property
   let t : Finset ι := s.attach.image pick
   have ht_card : t.card ≤ Module.finrank ℝ E :=
     (Finset.card_image_le.trans (by simp)).trans hcard
@@ -213,7 +220,7 @@ theorem fgSpan_caratheodory [Fintype ι] {g : ι → E} {z : E} (hz : z ∈ fgSp
     split_ifs with h
     · obtain ⟨a, ha⟩ := h
       rw [← ha, hpick_eq a]
-      exact (hw_pos a.1 a.2).le
+      exact (hw_pos a.val a.property).le
     · exact le_rfl
   · dsimp [lam]
     split_ifs with h
@@ -225,7 +232,7 @@ theorem fgSpan_caratheodory [Fintype ι] {g : ι → E} {z : E} (hz : z ∈ fgSp
     calc ∑ j ∈ t, lam j • g j
       _ = ∑ a ∈ s.attach, lam (pick a) • g (pick a) :=
           Finset.sum_image fun a _ b _ hab ↦ hinj a b hab
-      _ = ∑ a ∈ s.attach, w a.1 • a.1 := by
+      _ = ∑ a ∈ s.attach, w a.val • a.val := by
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           have hex : ∃ b : s, pick b = pick a := ⟨a, rfl⟩
           dsimp [lam]
@@ -262,7 +269,8 @@ theorem suppDual_eq_orthogonalProjectionOnto_image_inter (K : ProperCone ℝ E)
       H.orthogonalProjectionOnto '' ((ProperCone.innerDual (K : Set E) : Set E) ∩ H) := by
   ext c
   simp only [SetLike.mem_coe, mem_suppDual_iff, Set.mem_image, Set.mem_inter_iff]
-  refine ⟨fun hc ↦ ⟨(c : E), ⟨hc, c.2⟩, H.orthogonalProjectionOnto_mem_subspace_eq_self c⟩, ?_⟩
+  refine ⟨fun hc ↦ ⟨(c : E), ⟨hc, c.property⟩, H.orthogonalProjectionOnto_mem_subspace_eq_self c⟩,
+      ?_⟩
   rintro ⟨x, ⟨hxK, hxH⟩, rfl⟩
   simpa [Submodule.coe_orthogonalProjectionOnto_apply, H.starProjection_eq_self_iff.mpr hxH]
     using hxK
@@ -442,7 +450,7 @@ theorem toMatrix_orthogonalProjectionOnto_sparsitySubspace_of_mem {E : Set (n ×
 theorem toMatrix_orthogonalProjectionOnto_sparsitySubspace_of_notMem {E : Set (n × n)}
     (Y : SymmFrobenius n) {i j : n} (hij : (i, j) ∉ E) :
     (((sparsitySubspace E).orthogonalProjectionOnto Y : SymmFrobenius n)).toMatrix i j = 0 :=
-  ((sparsitySubspace E).orthogonalProjectionOnto Y).2 i j hij
+  ((sparsitySubspace E).orthogonalProjectionOnto Y).property i j hij
 
 /-- Two symmetric matrices have the same entries on a symmetric index set `E` if and only if
 their orthogonal projections onto `sparsitySubspace E` coincide. -/
@@ -473,7 +481,7 @@ theorem inner_sparsitySubspace_eq_sum {E : Finset (n × n)}
   rw [← Finset.sum_subset (Finset.subset_univ E)]
   intro p _ hp
   have hp' : (p.1, p.2) ∉ (E : Set (n × n)) := by simpa using hp
-  rw [C.2 p.1 p.2 hp', zero_mul]
+  rw [C.property p.1 p.2 hp', zero_mul]
 
 end ProjectionFormula
 
@@ -492,7 +500,7 @@ def nonnegMatrixCone (n : Type*) [Fintype n] : ProperCone ℝ (Matrix.SymmFroben
   carrier := {X | ∀ i j, 0 ≤ X.toMatrix i j}
   add_mem' ha hb i j := add_nonneg (ha i j) (hb i j)
   zero_mem' _ _ := le_rfl
-  smul_mem' c _ ha i j := mul_nonneg c.2 (ha i j)
+  smul_mem' c _ ha i j := mul_nonneg c.val_nonneg (ha i j)
   isClosed' := by
     rw [show {X : Matrix.SymmFrobenius n | ∀ i j, 0 ≤ X.toMatrix i j} =
       ⋂ i : n, ⋂ j : n, {X | 0 ≤ X.toMatrix i j} by ext X; simp]
@@ -658,8 +666,8 @@ noncomputable def dualDnnCone (n : Type*) [Fintype n] : ProperCone ℝ (Matrix.S
   zero_mem' := ⟨0, (psdCone n).zero_mem, 0, (nonnegMatrixCone n).zero_mem, by simp⟩
   smul_mem' c := by
     rintro _ ⟨A, hA, B, hB, rfl⟩
-    refine ⟨(c : ℝ) • A, (psdCone n).smul_mem hA c.2, (c : ℝ) • B,
-      (nonnegMatrixCone n).smul_mem hB c.2, ?_⟩
+    refine ⟨(c : ℝ) • A, (psdCone n).smul_mem hA c.val_nonneg, (c : ℝ) • B,
+      (nonnegMatrixCone n).smul_mem hB c.val_nonneg, ?_⟩
     change c • (A + B) = (c : ℝ) • A + (c : ℝ) • B
     rw [smul_add]; rfl
   isClosed' := isClosed_psdCone_add_nonnegMatrixCone n
@@ -780,7 +788,7 @@ theorem exists_not_isClosed_orthogonalProjectionOnto_psdCone_fin_two :
     intro C hC
     simp only [SetLike.mem_coe, mem_suppDual_iff, innerDual_psdCone, mem_psdCone_iff] at hC
     have hC11 : (C : Matrix.SymmFrobenius (Fin 2)).toMatrix 1 1 = 0 :=
-      C.2 1 1 (by simp [E])
+      C.property 1 1 (by simp [E])
     have hC01 : (C : Matrix.SymmFrobenius (Fin 2)).toMatrix 0 1 = 0 := by
       by_contra hne
       let t : ℝ := -(((C : Matrix.SymmFrobenius (Fin 2)).toMatrix 0 0 + 1) /

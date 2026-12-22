@@ -26,6 +26,11 @@ Specializations of the general `C^5` quantitative stationary-phase theorem
 - `CircleMethod.stationaryPhaseMonomialConst_pos`
 - `CircleMethod.norm_integral_stdExp_sub_stationaryPhase_of_hasMonomial`
 - `CircleMethod.norm_integral_stdExp_quadratic_sub_stationaryPhase_le`
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

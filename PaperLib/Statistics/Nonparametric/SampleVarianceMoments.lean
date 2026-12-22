@@ -52,6 +52,11 @@ general $L^2(P)$ linear control-variate variance minimization, and $L^1$-optimal
 - `ProbabilityTheory.exists_nontrivial_sampleVarianceMoments_witness`,
   `ProbabilityTheory.exists_nontrivial_centralSampleMedian_l1_witness`: concrete nontrivial
   witnesses for finite-sample variance moments and $L^1$ median optimality.
+
+## References
+
+* Albert Vexler, Alan D. Hutson, *A Characterization of Most(More) Powerful Test Statistics with
+  Simple Nonparametric Applications*, arXiv:2303.07986 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

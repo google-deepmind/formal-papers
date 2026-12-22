@@ -60,7 +60,7 @@ private lemma bernstein_expNegUnitInterval_eq_sum (m : ℕ) (j : Fin (m + 1)) (u
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hexp : Real.exp (-(u : ℝ)) ^ (j : ℕ) * Real.exp (-(u : ℝ)) ^ r =
       Real.exp (-((((j : ℕ) + r : ℕ) : ℝ) * (u : ℝ))) := by
-    rw [← pow_add, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← pow_add, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
   rw [one_pow, mul_one, neg_eq_neg_one_mul (Real.exp _), mul_pow, ← hexp, bernsteinExpCoeff]; ring
 
 private lemma integral_bernsteinApproximation_expNegUnitInterval {Y : Type*}
@@ -176,7 +176,7 @@ private noncomputable def truncUnitIntervalMap {Y : Type*} [TopologicalSpace Y] 
     (hG : Continuous G) {δ : ℝ} (hδ : 0 < δ) : C(I, Y) where
   toFun y := G (Real.toNNReal (-Real.log (max (y : ℝ) δ)))
   continuous_toFun := hG.comp <| continuous_real_toNNReal.comp <| Continuous.neg <|
-    Continuous.log (continuous_subtype_val.max continuous_const) fun _ ↦
+    Continuous.log (continuous_subtypeVal.max continuous_const) fun _ ↦
       ne_of_gt (lt_of_lt_of_le hδ (le_max_right _ _))
 
 private lemma dist_integral_truncUnitIntervalMap_le {Y : Type*} [NormedAddCommGroup Y]
@@ -353,7 +353,7 @@ theorem continuous_integral_subordinatorMeasure {X : Type*} [NormedAddCommGroup 
   refine continuous_iff_continuousAt.mpr fun _ ↦
     tendsto_integral_of_tendsto_laplaceTransform_natCast (fun k ↦ ?_) hG_cont hG_bdd
   simp_rw [hf.laplaceTransform_subordinatorMeasure _ (Nat.cast_nonneg k)]
-  exact (Real.continuous_exp.comp ((continuous_subtype_val.mul continuous_const).neg)).continuousAt
+  exact (Real.continuous_exp.comp ((NNReal.continuous_coe.mul continuous_const).neg)).continuousAt
 
 /-- **Iterated Laplace transform (`(ℒ η_t^{g ∘ f})(s) = ∫ (ℒ η_u^f)(s) dη_t^g`).** -/
 theorem laplaceTransform_subordinatorMeasure_comp (hf : IsBernsteinFunction f)
@@ -476,7 +476,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 /-- Every orbit `u ↦ S u x` of a contraction semigroup on a Banach space is continuous on `ℝ≥0`. -/
 theorem continuous_orbit (x : X) : Continuous fun u : ℝ≥0 ↦ S u x := by
   have hc : Continuous fun u : ℝ≥0 ↦ S.toStronglyContinuousSemigroup.realOperator (u : ℝ) x :=
-    (S.toStronglyContinuousSemigroup.continuous_realOperator_apply x).comp continuous_subtype_val
+    (S.toStronglyContinuousSemigroup.continuous_realOperator_apply x).comp NNReal.continuous_coe
   simpa only [StronglyContinuousSemigroup.realOperator_coe, toStronglyContinuousSemigroup_apply]
     using hc
 
@@ -905,12 +905,12 @@ private lemma continuous_phillipsKernel {x : X} (hx : x ∈ S.toStronglyContinuo
   by_cases hu₀ : u₀ = 0
   · subst u₀; rw [continuousAt_iff_punctured_nhds]
     have hcoe_lim : Tendsto ((↑) : ℝ≥0 → ℝ) (𝓝[≠] (0 : ℝ≥0)) (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr
-      ⟨((continuous_subtype_val : Continuous ((↑) : ℝ≥0 → ℝ)).tendsto 0).mono_left
+      ⟨(NNReal.continuous_coe.tendsto 0).mono_left
         nhdsWithin_le_nhds, Filter.Eventually.mono self_mem_nhdsWithin fun _ hu ↦
           mem_Ioi.mpr (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hu))⟩
     have hgen := (S.toStronglyContinuousSemigroup.generator_tendsto ⟨x, hx⟩).comp hcoe_lim
     have h1 : Tendsto (fun u : ℝ≥0 ↦ 1 + (u : ℝ)) (𝓝[≠] 0) (𝓝 1) := by
-      have hc : Continuous fun u : ℝ≥0 ↦ 1 + (u : ℝ) := continuous_const.add continuous_subtype_val
+      have hc : Continuous fun u : ℝ≥0 ↦ 1 + (u : ℝ) := continuous_const.add NNReal.continuous_coe
       simpa only [NNReal.coe_zero, add_zero] using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
     have hprod := h1.smul hgen; simp only [one_smul] at hprod
     rw [show S.phillipsKernel hx 0 = genApply S.toStronglyContinuousSemigroup hx by

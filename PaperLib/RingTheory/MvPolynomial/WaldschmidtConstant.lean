@@ -67,6 +67,11 @@ concrete `Fin 3` triangle-edge witness:
   `MvPolynomial.le_waldschmidtConstant_of_dual`.
 - `MvPolynomial.edgeTriangleIdeal`, `MvPolynomial.waldschmidtConstant_edgeTriangleIdeal`,
   `MvPolynomial.exists_waldschmidtConstant_fin3_witness`.
+
+## References
+
+* Ajay Kumar, Rajiv Kumar, Paramhans Kushwaha, *The Waldschmidt constant of square-free
+  principal Borel ideals*, arXiv:2609.32524 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,7 +262,7 @@ private lemma coeff_zero_mem_symbolicPow_of_mem_map_C_symbolicPow [CommRing R]
     mem_nonZeroDivisors_of_coeff_mem_nonZeroDivisors hs_unit.mem_nonZeroDivisors
   have hsf_zero : (s * f).map φ = 0 := by
     ext γ
-    rw [coeff_map, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [coeff_map, AddMonoidAlgebra.coeff_zero, zero_apply]
     have hγ_mem : (s * f).coeff γ ∈ p ^ m := Ideal.mem_map_mvPolynomial_C_iff.mp hsf γ
     have hmap_mem : algebraMap R S ((s * f).coeff γ) ∈ maxS ^ m := by
       change algebraMap R S ((s * f).coeff γ) ∈ IsLocalRing.maximalIdeal S ^ m
@@ -461,19 +466,19 @@ theorem IsSquarefreeMonomialIdeal.minimalSymbolicPow_eq_iInf
   rw [Ideal.minimalSymbolicPow_def]
   refine le_antisymm (le_iInf₂ fun C hC ↦ ?_) (le_iInf fun p ↦ ?_)
   · have hP : coordVarIdeal K (C : Set V) ∈ I.minimalPrimes := mem_minimalPrimeFinsets_iff.mp hC
-    calc ⨅ p : I.minimalPrimes, p.1.symbolicPow m
+    calc ⨅ p : I.minimalPrimes, p.val.symbolicPow m
         ≤ (coordVarIdeal K (C : Set V)).symbolicPow m :=
-          iInf_le (fun p : I.minimalPrimes ↦ p.1.symbolicPow m) ⟨coordVarIdeal K (C : Set V), hP⟩
+          iInf_le (fun p : I.minimalPrimes ↦ p.val.symbolicPow m) ⟨coordVarIdeal K (C : Set V), hP⟩
       _ = (coordVarIdeal K (C : Set V)) ^ m :=
           coordVarIdeal_symbolicPow_eq_pow (R := K) (C : Set V) m
-  · obtain ⟨C, hC_eq, -⟩ := hI.existsUnique_coordVarIdeal_of_mem_minimalPrimes p.2
+  · obtain ⟨C, hC_eq, -⟩ := hI.existsUnique_coordVarIdeal_of_mem_minimalPrimes p.property
     calc ⨅ C' ∈ minimalPrimeFinsets I, (coordVarIdeal K (C' : Set V)) ^ m
         ≤ (coordVarIdeal K (C : Set V)) ^ m := iInf_le_of_le C
           (iInf_le (fun _ ↦ (coordVarIdeal K (C : Set V)) ^ m)
-            (mem_minimalPrimeFinsets_iff.mpr (hC_eq ▸ p.2)))
+            (mem_minimalPrimeFinsets_iff.mpr (hC_eq ▸ p.property)))
       _ = (coordVarIdeal K (C : Set V)).symbolicPow m :=
           (coordVarIdeal_symbolicPow_eq_pow (R := K) (C : Set V) m).symm
-      _ = p.1.symbolicPow m := symbolicPow_eq_of_eq hC_eq.symm m
+      _ = p.val.symbolicPow m := symbolicPow_eq_of_eq hC_eq.symm m
 
 omit [Finite V] in
 private lemma IsSquarefreeMonomialIdeal.minimalSymbolicPow_ne_bot
@@ -675,7 +680,7 @@ private lemma exists_waldschmidt_lp_rat_witness
       ((∑ C ∈ minimalPrimeFinsets I, z C : ℚ) : ℝ) = waldschmidtConstant I := by
   let t : ℕ := (minimalPrimeFinsets I).card
   let eFin : minimalPrimeFinsets I ≃ Fin t := (minimalPrimeFinsets I).equivFin
-  let C_enum : Fin t → Finset V := fun i ↦ (eFin.symm i).1
+  let C_enum : Fin t → Finset V := fun i ↦ (eFin.symm i).val
   let A : Matrix (Fin t) V ℚ := assocPrimeIncidenceMatrixRat C_enum
   have hmulVec_primal : ∀ (y : V → ℚ) (i : Fin t), (A *ᵥ y) i = ∑ v ∈ C_enum i, y v :=
     fun y i ↦ by simp [A, Matrix.mulVec, dotProduct, assocPrimeIncidenceMatrixRat_apply]
@@ -688,7 +693,7 @@ private lemma exists_waldschmidt_lp_rat_witness
     rw [hmulVec_primal]
     simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
     exact Nat.one_le_cast.mpr (Finset.card_pos.mpr
-      (IsSquarefreeMonomialIdeal.nonempty_of_mem_minimalPrimeFinsets hbot (eFin.symm i).2))
+      (IsSquarefreeMonomialIdeal.nonempty_of_mem_minimalPrimeFinsets hbot (eFin.symm i).property))
   have hbdd : BddBelow (((fun _ : V ↦ (1 : ℚ)) ⬝ᵥ ·) ''
       {y : V → ℚ | LinearProgramming.IsIneqPrimalFeasible A (fun _ ↦ 1) y}) :=
     ⟨0, by
@@ -716,7 +721,7 @@ private lemma exists_waldschmidt_lp_rat_witness
           ⟨Finset.mem_univ _, by simpa [C_enum] using (Finset.mem_filter.mp hC).2⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val (eFin.injective h))
         (fun i hi ↦ ⟨C_enum i, Finset.mem_filter.mpr
-          ⟨(eFin.symm i).2, (Finset.mem_filter.mp hi).2⟩, by simp [C_enum]⟩)
+          ⟨(eFin.symm i).property, (Finset.mem_filter.mp hi).2⟩, by simp [C_enum]⟩)
         (fun C hC ↦ dite_eq_left (Finset.mem_filter.mp hC).1)
     rw [hsum_eq, ← hmulVec_dual]
     exact hz_opt.isIneqDualFeasible.le v
@@ -724,7 +729,8 @@ private lemma exists_waldschmidt_lp_rat_witness
     have hsum_z : ∑ C ∈ minimalPrimeFinsets I, zℚ C = ∑ i : Fin t, z_opt i := by
       refine Finset.sum_bij (fun C hC ↦ eFin ⟨C, hC⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val (eFin.injective h))
-        (fun i _ ↦ ⟨(eFin.symm i).1, (eFin.symm i).2, by simp⟩) (fun C hC ↦ dite_eq_left hC)
+        (fun i _ ↦ ⟨(eFin.symm i).val, (eFin.symm i).property, by simp⟩)
+            (fun C hC ↦ dite_eq_left hC)
     have hEq_sum : (∑ i : Fin t, z_opt i) = ∑ v : V, y_opt v := by
       simpa [dotProduct] using hEq_opt.symm
     exact hsum_z.trans hEq_sum
@@ -857,31 +863,31 @@ theorem exists_rat_matrix_primal_dual_optimal_waldschmidtConstant [Fintype V]
     (hbot : I ≠ ⊥) (htop : I ≠ ⊤) {t : ℕ} (C : Fin t ≃ minimalPrimeFinsets I) :
     ∃ (y : V → ℚ) (z : Fin t → ℚ),
       LinearProgramming.IsIneqPrimalOptimal
-        (assocPrimeIncidenceMatrixRat fun i ↦ (C i).1) (fun _ ↦ 1) (fun _ ↦ 1) y ∧
+        (assocPrimeIncidenceMatrixRat fun i ↦ (C i).val) (fun _ ↦ 1) (fun _ ↦ 1) y ∧
       LinearProgramming.IsIneqDualOptimal
-        (assocPrimeIncidenceMatrixRat fun i ↦ (C i).1) (fun _ ↦ 1) (fun _ ↦ 1) z ∧
+        (assocPrimeIncidenceMatrixRat fun i ↦ (C i).val) (fun _ ↦ 1) (fun _ ↦ 1) z ∧
       (((fun _ : V ↦ (1 : ℚ)) ⬝ᵥ y : ℚ) : ℝ) = waldschmidtConstant I ∧
       (((fun _ : Fin t ↦ (1 : ℚ)) ⬝ᵥ z : ℚ) : ℝ) = waldschmidtConstant I := by
   classical
   obtain ⟨y, z, hy0, hy1, hz0, hz1, hyW, hzW⟩ :=
     exists_rat_primal_dual_optimal_waldschmidtConstant hI hbot htop
-  let A : Matrix (Fin t) V ℚ := assocPrimeIncidenceMatrixRat fun i ↦ (C i).1
-  let z' : Fin t → ℚ := fun i ↦ z (C i).1
+  let A : Matrix (Fin t) V ℚ := assocPrimeIncidenceMatrixRat fun i ↦ (C i).val
+  let z' : Fin t → ℚ := fun i ↦ z (C i).val
   have hy_feas : LinearProgramming.IsIneqPrimalFeasible A (fun _ ↦ 1) y := by
     refine ⟨fun i ↦ ?_, hy0⟩
-    have hmul : (A *ᵥ y) i = ∑ v ∈ (C i).1, y v := by
+    have hmul : (A *ᵥ y) i = ∑ v ∈ (C i).val, y v := by
       simp [A, Matrix.mulVec, dotProduct, assocPrimeIncidenceMatrixRat_apply]
     rw [hmul]
-    exact hy1 (C i).1 (C i).2
+    exact hy1 (C i).val (C i).property
   have hz_feas : LinearProgramming.IsIneqDualFeasible A (fun _ ↦ 1) z' := by
-    refine ⟨fun v ↦ ?_, fun i ↦ hz0 (C i).1⟩
-    have hmul : (Aᵀ *ᵥ z') v = ∑ i : Fin t with v ∈ (C i).1, z' i := by
+    refine ⟨fun v ↦ ?_, fun i ↦ hz0 (C i).val⟩
+    have hmul : (Aᵀ *ᵥ z') v = ∑ i : Fin t with v ∈ (C i).val, z' i := by
       simp [A, Matrix.mulVec, dotProduct, assocPrimeIncidenceMatrixRat_apply, Finset.sum_filter,
         mul_comm]
-    have hsum : (∑ i : Fin t with v ∈ (C i).1, z' i) =
+    have hsum : (∑ i : Fin t with v ∈ (C i).val, z' i) =
         ∑ S ∈ minimalPrimeFinsets I with v ∈ S, z S := by
-      refine Finset.sum_bij (fun i _ ↦ (C i).1)
-        (fun i hi ↦ Finset.mem_filter.mpr ⟨(C i).2, (Finset.mem_filter.mp hi).2⟩)
+      refine Finset.sum_bij (fun i _ ↦ (C i).val)
+        (fun i hi ↦ Finset.mem_filter.mpr ⟨(C i).property, (Finset.mem_filter.mp hi).2⟩)
         (fun i₁ _ i₂ _ h ↦ C.injective (Subtype.ext h))
         (fun S hS ↦ ⟨C.symm ⟨S, (Finset.mem_filter.mp hS).1⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using (Finset.mem_filter.mp hS).2⟩,
@@ -892,7 +898,7 @@ theorem exists_rat_matrix_primal_dual_optimal_waldschmidtConstant [Fintype V]
   have hdot_y : (fun _ : V ↦ (1 : ℚ)) ⬝ᵥ y = ∑ v : V, y v := by simp [dotProduct]
   have hdot_z : (fun _ : Fin t ↦ (1 : ℚ)) ⬝ᵥ z' = ∑ S ∈ minimalPrimeFinsets I, z S := by
     simp only [dotProduct, one_mul]
-    refine Finset.sum_bij (fun i _ ↦ (C i).1) (fun i _ ↦ (C i).2)
+    refine Finset.sum_bij (fun i _ ↦ (C i).val) (fun i _ ↦ (C i).property)
       (fun i₁ _ i₂ _ h ↦ C.injective (Subtype.ext h))
       (fun S hS ↦ ⟨C.symm ⟨S, hS⟩, Finset.mem_univ _, by simp⟩) (fun _ _ ↦ rfl)
   have heq : (fun _ : V ↦ (1 : ℚ)) ⬝ᵥ y = (fun _ : Fin t ↦ (1 : ℚ)) ⬝ᵥ z' := by
@@ -981,10 +987,10 @@ theorem waldschmidtConstant_eq_sInf_matrixPrimal [Fintype V]
     waldschmidtConstant I =
       sInf { (fun _ : V ↦ (1 : ℝ)) ⬝ᵥ y | (y : V → ℝ)
         (_ : LinearProgramming.IsIneqPrimalFeasible
-          (assocPrimeIncidenceMatrix fun i ↦ (C i).1) (fun _ ↦ 1) y) } := by
-  refine waldschmidtConstant_eq_sInf_matrixPrimal_of_range hI hbot htop (fun i ↦ (C i).1) ?_
+          (assocPrimeIncidenceMatrix fun i ↦ (C i).val) (fun _ ↦ 1) y) } := by
+  refine waldschmidtConstant_eq_sInf_matrixPrimal_of_range hI hbot htop (fun i ↦ (C i).val) ?_
   ext S; simp only [Set.mem_range, Finset.mem_coe]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (C i).2, fun hS ↦ ⟨C.symm ⟨S, hS⟩, by simp⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (C i).property, fun hS ↦ ⟨C.symm ⟨S, hS⟩, by simp⟩⟩
 
 /-- **Primal upper bound for the Waldschmidt constant.** If `y : V → ℝ` satisfies `∀ v, 0 ≤ y v`
 and `∀ C ∈ minimalPrimeFinsets I, 1 ≤ ∑ v ∈ C, y v`, then `waldschmidtConstant I ≤ ∑ v : V, y v`.

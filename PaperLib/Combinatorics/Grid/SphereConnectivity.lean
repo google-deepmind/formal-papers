@@ -109,30 +109,30 @@ $x \mapsto c + x$. -/
 def intLInfSphereTranslateEquiv {d : ℕ} (c : Fin d → ℤ) (r : ℕ) :
     {x : Fin d → ℤ // x ∈ intLInfSphere (0 : Fin d → ℤ) r} ≃
       {x : Fin d → ℤ // x ∈ intLInfSphere c r} where
-  toFun x := ⟨c + x.1, by
-    have hx := mem_intLInfSphere.mp x.2
+  toFun x := ⟨c + x.val, by
+    have hx := mem_intLInfSphere.mp x.property
     rw [mem_intLInfSphere]
     simpa [intLInfDist_def] using hx⟩
-  invFun y := ⟨y.1 - c, by
-    have hy := mem_intLInfSphere.mp y.2
+  invFun y := ⟨y.val - c, by
+    have hy := mem_intLInfSphere.mp y.property
     rw [mem_intLInfSphere, intLInfDist_zero_left, ← intLInfNorm_neg, neg_sub]
     exact hy⟩
-  left_inv x := Subtype.ext (add_sub_cancel_left c x.1)
-  right_inv y := Subtype.ext (add_sub_cancel c y.1)
+  left_inv x := Subtype.ext (add_sub_cancel_left c x.val)
+  right_inv y := Subtype.ext (add_sub_cancel c y.val)
 
 /-- Forward action of `Combinatorics.Grid.intLInfSphereTranslateEquiv` on lattice coordinates:
 $x \mapsto c + x$. -/
 @[simp, grind =]
 lemma intLInfSphereTranslateEquiv_apply_coe {d : ℕ} (c : Fin d → ℤ) (r : ℕ)
     (x : {x : Fin d → ℤ // x ∈ intLInfSphere (0 : Fin d → ℤ) r}) :
-    (intLInfSphereTranslateEquiv c r x).1 = c + x.1 := rfl
+    (intLInfSphereTranslateEquiv c r x).val = c + x.val := rfl
 
 /-- Inverse action of `Combinatorics.Grid.intLInfSphereTranslateEquiv` on lattice coordinates:
 $y \mapsto y - c$. -/
 @[simp, grind =]
 lemma intLInfSphereTranslateEquiv_symm_apply_coe {d : ℕ} (c : Fin d → ℤ) (r : ℕ)
     (y : {x : Fin d → ℤ // x ∈ intLInfSphere c r}) :
-    ((intLInfSphereTranslateEquiv c r).symm y).1 = y.1 - c := rfl
+    ((intLInfSphereTranslateEquiv c r).symm y).val = y.val - c := rfl
 
 /-- Translating $S^\infty_r(0)$ by $0$ yields the identity equivalence. -/
 @[simp]
@@ -489,11 +489,11 @@ private lemma exists_reachable_clean_facet {d r : ℕ} (hd : 2 ≤ d) (hr : 1 �
   by_cases hzi : z ∉ intLInfFacet 0 r i pos
   · exact ⟨i, pos, x, hxU, hzi, hxi, Reachable.rfl⟩
   · push Not at hzi
-    let j : Fin d := if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+    let j : Fin d := if i.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
     have hij : j ≠ i := by
       dsimp only [j]
       split_ifs with hi0
-      · intro hEq; have hval : (1 : ℕ) = i.1 := congrArg Fin.val hEq; omega
+      · intro hEq; have hval : (1 : ℕ) = i.val := congrArg Fin.val hEq; omega
       · intro hEq; exact hi0 (congrArg Fin.val hEq).symm
     obtain ⟨s, c, hcU, hci, hcj, hxc⟩ := exists_reachable_mem_other_facet hij hxi hxU
     by_cases hzj : z ∉ intLInfFacet 0 r j s
@@ -552,11 +552,11 @@ private lemma connected_induce_intLInfSphere_zero_sdiff_singleton {d r : ℕ}
       obtain ⟨_, hwx_ax⟩ := reachable_facet_axis_of_notMem_facet hzx hwx hwxU
       obtain ⟨_, hwy_ax⟩ := reachable_facet_axis_of_notMem_facet hzx hwy hwyU
       exact hrx.trans (hwx_ax.trans (hwy_ax.symm.trans hry.symm))
-    · let j : Fin d := if kx.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+    · let j : Fin d := if kx.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
       have hj : j ≠ kx := by
         dsimp only [j]
         split_ifs with hk0
-        · intro hEq; have hval : (1 : ℕ) = kx.1 := congrArg Fin.val hEq; omega
+        · intro hEq; have hval : (1 : ℕ) = kx.val := congrArg Fin.val hEq; omega
         · intro hEq; exact hk0 (congrArg Fin.val hEq).symm
       have hex_clean_j : ∃ sj : Bool, z ∉ intLInfFacet 0 r j sj := by
         by_cases hzt : z ∉ intLInfFacet 0 r j true
@@ -646,15 +646,16 @@ theorem isVertexConnected_two_induce_intLInfSphere_zero {d r : ℕ} (hd : 2 ≤ 
         omega
       let φ : (intLatticeGraph d).induce (S0 \ {0}) →g
           ((intLatticeGraph d).induce S0).induce (∅ᶜ : Set S0) :=
-        { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, Set.notMem_empty _⟩
+        { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, Set.notMem_empty _⟩
           map_rel' := fun hadj ↦ hadj }
       exact (hconn0.map φ fun ⟨⟨x, hxS0⟩, _⟩ ↦
         ⟨⟨x, hxS0, fun hEq ↦ h0not (hEq ▸ hxS0)⟩, rfl⟩).preconnected
     · obtain ⟨z, rfl⟩ := Set.encard_eq_one.mp h1
-      have hconn1 := connected_induce_intLInfSphere_zero_sdiff_singleton hd hr z.1
-      let φ : (intLatticeGraph d).induce (S0 \ {z.1}) →g
+      have hconn1 := connected_induce_intLInfSphere_zero_sdiff_singleton hd hr z.val
+      let φ : (intLatticeGraph d).induce (S0 \ {z.val}) →g
           ((intLatticeGraph d).induce S0).induce ({z}ᶜ : Set S0) :=
-        { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, fun hEq ↦ x.2.2 (congrArg Subtype.val hEq)⟩
+        { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, fun hEq ↦ x.property.2
+            (congrArg Subtype.val hEq)⟩
           map_rel' := fun hadj ↦ hadj }
       exact (hconn1.map φ fun ⟨⟨x, hxS0⟩, hxz⟩ ↦
         ⟨⟨x, hxS0, fun hEq ↦ hxz (Subtype.ext hEq)⟩, rfl⟩).preconnected
@@ -733,27 +734,27 @@ theorem exists_two_vertexDisjoint_paths_intLInfSphere {d r : ℕ} (hd : 2 ≤ d)
       Disjoint {x : Fin d → ℤ | x ∈ p₁.support} {x : Fin d → ℤ | x ∈ p₂.support} := by
   let S : Set (Fin d → ℤ) := (intLInfSphere c r : Set (Fin d → ℤ))
   let A' : Finset S := A.attach.map
-    ⟨fun x ↦ ⟨x.1, hAS x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, hAS x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let B' : Finset S := B.attach.map
-    ⟨fun x ↦ ⟨x.1, hBS x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, hBS x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   have hA' : 2 ≤ A'.card := by simpa [A'] using hA
   have hB' : 2 ≤ B'.card := by simpa [B'] using hB
   obtain ⟨a, b, P, ha, hb, hPpath, -, hdisj⟩ :=
     exists_paths_induce_intLInfSphere hd hr c A' B' hA' hB'
   have hdisj01 : (P 0).support.Disjoint (P 1).support := hdisj (by decide : (0 : Fin 2) ≠ 1)
   let emb : (intLatticeGraph d).induce S ↪g intLatticeGraph d := Embedding.induce S
-  let p₁ : (intLatticeGraph d).Walk (a 0).1 (b 0).1 := (P 0).map emb.toHom
-  let p₂ : (intLatticeGraph d).Walk (a 1).1 (b 1).1 := (P 1).map emb.toHom
-  have ha₁ : (a 0).1 ∈ A := by
+  let p₁ : (intLatticeGraph d).Walk (a 0).val (b 0).val := (P 0).map emb.toHom
+  let p₂ : (intLatticeGraph d).Walk (a 1).val (b 1).val := (P 1).map emb.toHom
+  have ha₁ : (a 0).val ∈ A := by
     rcases Finset.mem_map.mp (ha 0) with ⟨⟨x, hx⟩, _, hEq⟩
     exact congrArg Subtype.val hEq ▸ hx
-  have hb₁ : (b 0).1 ∈ B := by
+  have hb₁ : (b 0).val ∈ B := by
     rcases Finset.mem_map.mp (hb 0) with ⟨⟨x, hx⟩, _, hEq⟩
     exact congrArg Subtype.val hEq ▸ hx
-  have ha₂ : (a 1).1 ∈ A := by
+  have ha₂ : (a 1).val ∈ A := by
     rcases Finset.mem_map.mp (ha 1) with ⟨⟨x, hx⟩, _, hEq⟩
     exact congrArg Subtype.val hEq ▸ hx
-  have hb₂ : (b 1).1 ∈ B := by
+  have hb₂ : (b 1).val ∈ B := by
     rcases Finset.mem_map.mp (hb 1) with ⟨⟨x, hx⟩, _, hEq⟩
     exact congrArg Subtype.val hEq ▸ hx
   have hsupp_disj :
@@ -769,17 +770,17 @@ theorem exists_two_vertexDisjoint_paths_intLInfSphere {d r : ℕ} (hd : 2 ≤ d)
     have hu : u₁ = u₂ := Subtype.ext hEq.symm
     subst hu
     exact hdisj01 hu₁ hu₂
-  have ha_ne : (a 0).1 ≠ (a 1).1 := by
+  have ha_ne : (a 0).val ≠ (a 1).val := by
     intro hEq
-    have h1 : (a 0).1 ∈ p₁.support := p₁.start_mem_support
-    have h2 : (a 0).1 ∈ p₂.support := hEq.symm ▸ p₂.start_mem_support
+    have h1 : (a 0).val ∈ p₁.support := p₁.start_mem_support
+    have h2 : (a 0).val ∈ p₂.support := hEq.symm ▸ p₂.start_mem_support
     exact Set.disjoint_left.mp hsupp_disj h1 h2
-  have hb_ne : (b 0).1 ≠ (b 1).1 := by
+  have hb_ne : (b 0).val ≠ (b 1).val := by
     intro hEq
-    have h1 : (b 0).1 ∈ p₁.support := p₁.end_mem_support
-    have h2 : (b 0).1 ∈ p₂.support := hEq.symm ▸ p₂.end_mem_support
+    have h1 : (b 0).val ∈ p₁.support := p₁.end_mem_support
+    have h2 : (b 0).val ∈ p₂.support := hEq.symm ▸ p₂.end_mem_support
     exact Set.disjoint_left.mp hsupp_disj h1 h2
-  refine ⟨(a 0).1, (b 0).1, (a 1).1, (b 1).1, p₁, p₂,
+  refine ⟨(a 0).val, (b 0).val, (a 1).val, (b 1).val, p₁, p₂,
     ha₁, hb₁, ha₂, hb₂, ha_ne, hb_ne,
     Walk.IsPath.mk' (by
       rw [show p₁.support = ((P 0).map emb.toHom).support from rfl, Walk.support_map]
@@ -792,12 +793,12 @@ theorem exists_two_vertexDisjoint_paths_intLInfSphere {d r : ℕ} (hd : 2 ≤ d)
     rw [show p₁.support = ((P 0).map emb.toHom).support from rfl, Walk.support_map,
       List.mem_map] at hx
     obtain ⟨u, _, rfl⟩ := hx
-    exact u.2
+    exact u.property
   · intro x hx
     rw [show p₂.support = ((P 1).map emb.toHom).support from rfl, Walk.support_map,
       List.mem_map] at hx
     obtain ⟨u, _, rfl⟩ := hx
-    exact u.2
+    exact u.property
 
 end Combinatorics.Grid
 

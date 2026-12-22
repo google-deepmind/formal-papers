@@ -36,11 +36,11 @@ This module develops vertex subalgebras and the vertex center of formal vertex a
   `PaperLib.Algebra.Vertex.FormalVertexEquiv.map_mem_center_iff`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.center_derivation_formalVertexAxioms`.
 
-- `\label{alg:vtx:morph_subalg:sec}`: section overview of vertex subalgebras and the vertex center
+- section overview of vertex subalgebras and the vertex center
   of formal vertex algebras.
-- `\label{alg:vtx:morph_subalg:def:subalgebra}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra`.
-- `\label{alg:vtx:morph_subalg:prop:subalgebra_lattice}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.isVertexSubalgebra_def`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.isVertexSubalgebra_iff`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.isVertexSubalgebra_top`,
@@ -51,7 +51,7 @@ This module develops vertex subalgebras and the vertex center of formal vertex a
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.ncoeff_mem`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.translation_mem`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.inf`.
-- `\label{alg:vtx:morph_subalg:prop:induced_subtype}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.formalVertexAxioms`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.formalVertexAxioms_vacuum`,
   `IsVertexSubalgebra.coe_formalVertexAxioms_translation`,
@@ -62,7 +62,7 @@ This module develops vertex subalgebras and the vertex center of formal vertex a
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.subtypeHom_apply`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.subtypeHom_injective`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.IsVertexSubalgebra.range_subtypeHom`.
-- `\label{alg:vtx:morph_subalg:prop:hom_equiv}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexHom.isVertexSubalgebra_range`,
   `PaperLib.Algebra.Vertex.FormalVertexHom.isVertexSubalgebra_comap`,
   `PaperLib.Algebra.Vertex.FormalVertexHom.isVertexSubalgebra_map`,
@@ -73,15 +73,15 @@ This module develops vertex subalgebras and the vertex center of formal vertex a
   `PaperLib.Algebra.Vertex.FormalVertexHom.subtypeHom_comp_rangeRestrict`,
   `PaperLib.Algebra.Vertex.FormalVertexHom.ker_rangeRestrict`,
   `PaperLib.Algebra.Vertex.FormalVertexEquiv.isVertexSubalgebra_map_iff`.
-- `\label{alg:vtx:morph_subalg:def:center}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.center`.
-- `\label{alg:vtx:morph_subalg:prop:center_basic}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.center_def`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.mem_center_iff`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.vacuum_mem_center`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.translation_mem_center`,
   `PaperLib.Algebra.Vertex.FormalVertexEquiv.map_mem_center_iff`.
-- `\label{alg:vtx:morph_subalg:thm:center_commutativity}`:
+-
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.mem_center_of_commute_ncoeff`,
   `PaperLib.Algebra.Vertex.FormalVertexAxioms.center_derivation_formalVertexAxioms`.
 
@@ -193,13 +193,13 @@ theorem inf (h₁ : IsVertexSubalgebra A S₁) (h₂ : IsVertexSubalgebra A S₂
     fun _ ha _ hb n ↦ ⟨h₁.ncoeff_mem ha.1 hb.1 n, h₂.ncoeff_mem ha.2 hb.2 n⟩⟩
 
 private def subalgebraMode (hS : IsVertexSubalgebra A S) (a : S) (n : ℤ) : Module.End R S where
-  toFun b := ⟨((A.field a.1)[[n]]) b.1, hS.ncoeff_mem a.2 b.2 n⟩
+  toFun b := ⟨((A.field a.val)[[n]]) b.val, hS.ncoeff_mem a.property b.property n⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
 
 private def subalgebraFieldAux (hS : IsVertexSubalgebra A S) (a : S) : VertexOperator R S :=
   PaperLib.Algebra.Vertex.VertexOperator.ofNcoeff (subalgebraMode hS a) fun b ↦ by
-    obtain ⟨N, hN⟩ := (A.field a.1).exists_forall_ncoeff_apply_eq_zero b.1
+    obtain ⟨N, hN⟩ := (A.field a.val).exists_forall_ncoeff_apply_eq_zero b.val
     exact ⟨N, fun n hn ↦ Subtype.ext (hN n hn)⟩
 
 private def subalgebraFieldLinear (hS : IsVertexSubalgebra A S) : S →ₗ[R] VertexOperator R S where
@@ -214,7 +214,7 @@ def formalVertexAxioms (hS : IsVertexSubalgebra A S) : FormalVertexAxioms R S :=
   PaperLib.Algebra.Vertex.FormalVertexAxioms.ofInjectiveLinearMap A
     S.subtype S.injective_subtype (subalgebraFieldLinear hS)
     ⟨A.vacuum, hS.vacuum_mem⟩
-    { toFun := fun a ↦ ⟨A.translation a.1, hS.translation_mem a.2⟩
+    { toFun := fun a ↦ ⟨A.translation a.val, hS.translation_mem a.property⟩
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
     (S.subtype_apply _)
@@ -231,13 +231,13 @@ def formalVertexAxioms (hS : IsVertexSubalgebra A S) : FormalVertexAxioms R S :=
 
 /-- The translation operator of a vertex subalgebra agrees with `A.translation` after coercion. -/
 @[simp, grind =] theorem coe_formalVertexAxioms_translation (hS : IsVertexSubalgebra A S) (a : S) :
-    (hS.formalVertexAxioms.translation a : V) = A.translation a.1 := by
+    (hS.formalVertexAxioms.translation a : V) = A.translation a.val := by
   simp [formalVertexAxioms]
 
 /-- Normalized field modes of a vertex subalgebra agree with those of $A$ after coercion. -/
 @[simp, grind =] theorem coe_ncoeff_formalVertexAxioms_field_apply (hS : IsVertexSubalgebra A S)
     (a b : S) (n : ℤ) :
-    (((hS.formalVertexAxioms.field a)[[n]]) b : V) = ((A.field a.1)[[n]]) b.1 := by
+    (((hS.formalVertexAxioms.field a)[[n]]) b : V) = ((A.field a.val)[[n]]) b.val := by
   simp [formalVertexAxioms, subalgebraFieldLinear, subalgebraFieldAux, subalgebraMode]
 
 /-- The canonical injective formal vertex algebra homomorphism from a vertex subalgebra $S$ into
@@ -252,7 +252,7 @@ lemma subtypeHom_def (hS : IsVertexSubalgebra A S) : hS.subtypeHom.toLinearMap =
 
 /-- Applying `hS.subtypeHom` to an element of $S$ returns its coercion to $V$. -/
 @[simp, grind =] theorem subtypeHom_apply (hS : IsVertexSubalgebra A S) (a : S) :
-    hS.subtypeHom a = a.1 := by rfl
+    hS.subtypeHom a = a.val := by rfl
 
 /-- The inclusion homomorphism `subtypeHom` of a vertex subalgebra is injective. -/
 theorem subtypeHom_injective (hS : IsVertexSubalgebra A S) :

@@ -54,6 +54,11 @@ $\mathrm{P\Gamma L}_d(K)$ (`Matrix.ProjectiveGammaLinearGroup d K`) on $\mathbb{
   `Matrix.ProjectiveGammaLinearGroup.projective_fpr_ne_one_third_of_gt_276`.
 - `Matrix.ProjectiveSpecialLinearGroup.instNormalRangeToProjectiveGammaLinear`,
   `Matrix.ProjectiveGammaLinearGroup.socle_of_psl_le_projectiveGamma_finTwo`.
+
+## References
+
+* Benjamin Marsh, *Cyclic Shuffle Groups: Universal Two-Transitivity and Complete
+  Classification*, arXiv:2608.12526 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,9 +131,9 @@ private lemma linear_smul_mk_eq_self_iff {d : ℕ} {K : Type*} [Field K] (A : GL
       ∃ μ : Kˣ, v ∈ Module.End.eigenspace (Matrix.toLin' A.val) (μ : K) := by
   rw [linearToProjectiveGamma_smul_mk, Projectivization.mk_eq_mk_iff]
   refine ⟨fun ⟨a, ha⟩ ↦ ⟨a, ?_⟩, fun ⟨μ, hμ⟩ ↦ ⟨μ, ?_⟩⟩
-  · rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+  · rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
     exact ha.symm
-  · rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] at hμ
+  · rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply] at hμ
     exact hμ.symm
 
 private lemma eigenspace_units_unique {d : ℕ} {K : Type*} [Field K] (A : GL (Fin d) K)
@@ -153,37 +158,37 @@ private lemma nonempty_fixedByLinearEquivSigmaEigenspace {d : ℕ} {K : Type*} [
       ⟨Projectivization.map (E μ).subtype (Submodule.injective_subtype (E μ)) y, by
         induction y using Projectivization.ind with | h w hw =>
         rw [MulAction.mem_fixedBy, Projectivization.map_mk]
-        exact (linear_smul_mk_eq_self_iff A (fun h0 ↦ hw (Subtype.ext h0))).mpr ⟨μ, w.2⟩⟩
+        exact (linear_smul_mk_eq_self_iff A (fun h0 ↦ hw (Subtype.ext h0))).mpr ⟨μ, w.property⟩⟩
   have hfrom_inj : Function.Injective fromSigma := by
     rintro ⟨μ₁, y₁⟩ ⟨μ₂, y₂⟩ hy
     induction y₁ using Projectivization.ind with | h w₁ hw₁ =>
     induction y₂ using Projectivization.ind with | h w₂ hw₂ =>
     have hw₁_val : (w₁ : Fin d → K) ≠ 0 := fun h0 ↦ hw₁ (Subtype.ext h0)
     have hw₂_val : (w₂ : Fin d → K) ≠ 0 := fun h0 ↦ hw₂ (Subtype.ext h0)
-    have hmk : Projectivization.mk K w₁.1 hw₁_val = Projectivization.mk K w₂.1 hw₂_val := by
+    have hmk : Projectivization.mk K w₁.val hw₁_val = Projectivization.mk K w₂.val hw₂_val := by
       have hy1 := congrArg Subtype.val hy
       dsimp only [fromSigma] at hy1
       rwa [Projectivization.map_mk, Projectivization.map_mk] at hy1
-    obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff K w₁.1 w₂.1 hw₁_val hw₂_val).mp hmk
-    have hmem2 : w₁.1 ∈ E μ₂ := by
-      rw [← ha, Units.smul_def]; exact (E μ₂).smul_mem (a : K) w₂.2
-    have hμ : μ₁ = μ₂ := eigenspace_units_unique A hw₁_val w₁.2 hmem2
+    obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff K w₁.val w₂.val hw₁_val hw₂_val).mp hmk
+    have hmem2 : w₁.val ∈ E μ₂ := by
+      rw [← ha, Units.smul_def]; exact (E μ₂).smul_mem (a : K) w₂.property
+    have hμ : μ₁ = μ₂ := eigenspace_units_unique A hw₁_val w₁.property hmem2
     subst hμ
     congr 1
     exact (Projectivization.mk_eq_mk_iff K w₁ w₂ hw₁ hw₂).mpr ⟨a, Subtype.ext ha⟩
   have hfrom_surj : Function.Surjective fromSigma := fun x ↦ by
-    let v := x.1.rep
-    have hv : v ≠ 0 := x.1.rep_ne_zero
+    let v := x.val.rep
+    have hv : v ≠ 0 := x.val.rep_ne_zero
     have hfix : linearToProjectiveGamma d K A • Projectivization.mk K v hv =
         Projectivization.mk K v hv := by
-      have hrep : Projectivization.mk K v hv = x.1 := Projectivization.mk_rep x.1
-      rw [hrep]; exact x.2
+      have hrep : Projectivization.mk K v hv = x.val := Projectivization.mk_rep x.val
+      rw [hrep]; exact x.property
     obtain ⟨μ, hμ⟩ := (linear_smul_mk_eq_self_iff A hv).mp hfix
     refine ⟨⟨μ, Projectivization.mk K (⟨v, hμ⟩ : E μ) (fun h0 ↦ hv (congrArg Subtype.val h0))⟩,
       Subtype.ext ?_⟩
     dsimp only [fromSigma]
     rw [Projectivization.map_mk]
-    exact Projectivization.mk_rep x.1
+    exact Projectivization.mk_rep x.val
   exact ⟨(Equiv.ofBijective fromSigma ⟨hfrom_inj, hfrom_surj⟩).symm⟩
 
 /-- **Linear fixed-point formula**: for $A \in \mathrm{GL}_d(K)$ over a finite field $K$,
@@ -296,7 +301,7 @@ theorem natCard_fixedBy_linear_mul_sub_one_le {d : ℕ} {K : Type*} [Field K] [F
       refine ⟨μ, SemidirectProduct.ext ?_ rfl⟩
       ext i j
       have hej : Pi.single j (1 : K) ∈ E μ := htop ▸ Submodule.mem_top
-      rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] at hej
+      rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply] at hej
       have hcol := congrFun hej i
       rw [Matrix.mulVec_single_one, Matrix.col_apply] at hcol
       change Matrix.scalar (Fin d) (μ : K) i j = A.val i j
@@ -477,7 +482,7 @@ private lemma exists_unit_prod_ringAut_eq_of_fixed {K : Type*} [Field K] [Finite
   have huF : u ∈ F := Units.ext hu
   obtain ⟨μ, hμ⟩ := MonoidHom.mem_range.mp (htop ▸ Subgroup.mem_top (⟨u, huF⟩ : F))
   refine ⟨μ, ?_⟩
-  have hval := congrArg (fun z : F ↦ (z.1 : K)) hμ
+  have hval := congrArg (fun z : F ↦ (z.val : K)) hμ
   simpa only [N_hom, MonoidHom.codRestrict_apply, N_raw, MonoidHom.coe_mk, OneHom.coe_mk,
     Units.coe_prod, hσ_pow_apply] using hval
 
@@ -542,7 +547,7 @@ private def semilinearFixedSubmodule {d : ℕ} {K : Type*} [Field K] (h : GammaL
   add_mem' {u v} hu hv := by rw [Set.mem_ofPred_eq, gammaLinearGroup_smul_add, hu, hv]
   smul_mem' c w hw := by
     change h • ((c : K) • w) = (c : K) • w
-    rw [gammaLinearGroup_smul_scalar, (mem_fixedPoints_zpowers_iff h.right c.1).mp c.2, hw]
+    rw [gammaLinearGroup_smul_scalar, (mem_fixedPoints_zpowers_iff h.right c.val).mp c.property, hw]
 
 private lemma linearIndependent_coe_of_semilinearFixed {d : ℕ} {K : Type*} [Field K]
     (h : GammaLinearGroup d K) :
@@ -578,7 +583,7 @@ private lemma linearIndependent_coe_of_semilinearFixed {d : ℕ} {K : Type*} [Fi
         | insert a s ha ihs => rw [Finset.sum_insert ha, Finset.sum_insert ha,
             gammaLinearGroup_smul_add, ihs]
       have hb_fix : ∀ x : Fin (m + 1), h • (b x : Fin d → K) = (b x : Fin d → K) :=
-        fun x ↦ (b x).2
+        fun x ↦ (b x).property
       have hsum_h : ∑ i : Fin (m + 1), h.right (g i) • (b i : Fin d → K) = 0 := by
         have h0 : h • (∑ i : Fin (m + 1), g i • (b i : Fin d → K)) = 0 := by
           rw [hsum_g, gammaLinearGroup_smul_zero]
@@ -705,12 +710,12 @@ private noncomputable def fixedBySemilinearEquivProjectivization {d : ℕ} {K : 
   have hex_fixed_rep : ∀ x : MulAction.fixedBy (Projectivization K (Fin d → K))
       (mkProjectiveGammaLinear d K h),
       ∃ (w : V₀) (hw : w ≠ 0),
-        Projectivization.mk K w.1 (fun h0 ↦ hw (Subtype.ext h0)) = x.1 := fun x ↦ by
-    let v := x.1.rep
-    have hv : v ≠ 0 := x.1.rep_ne_zero
+        Projectivization.mk K w.val (fun h0 ↦ hw (Subtype.ext h0)) = x.val := fun x ↦ by
+    let v := x.val.rep
+    have hv : v ≠ 0 := x.val.rep_ne_zero
     have hfix : mkProjectiveGammaLinear d K h • Projectivization.mk K v hv =
         Projectivization.mk K v hv := by
-      dsimp only [v]; rw [Projectivization.mk_rep]; exact x.2
+      dsimp only [v]; rw [Projectivization.mk_rep]; exact x.property
     rw [mk_smul_mk, Projectivization.mk_eq_mk_iff] at hfix
     obtain ⟨c, hc⟩ := hfix
     have hgv : h • v = (c : K) • v := hc.symm
@@ -729,18 +734,18 @@ private noncomputable def fixedBySemilinearEquivProjectivization {d : ℕ} {K : 
       rw [gammaLinearGroup_smul_scalar, hgv, smul_smul, mul_comm (h.right (b : K)), hb]
     refine ⟨⟨wval, hw_mem⟩, fun h0 ↦ hw_ne (congrArg Subtype.val h0), ?_⟩
     exact ((Projectivization.mk_eq_mk_iff K wval v hw_ne hv).mpr ⟨b, rfl⟩).trans
-      (Projectivization.mk_rep x.1)
+      (Projectivization.mk_rep x.val)
   let fromSub : Projectivization K₀ V₀ →
       MulAction.fixedBy (Projectivization K (Fin d → K)) (mkProjectiveGammaLinear d K h) :=
     Projectivization.lift
       (fun w ↦
-        ⟨Projectivization.mk K w.1.1 (fun h0 ↦ w.2 (Subtype.ext h0)),
+        ⟨Projectivization.mk K w.val.val (fun h0 ↦ w.property (Subtype.ext h0)),
           by
             rw [MulAction.mem_fixedBy, mk_smul_mk, Projectivization.mk_eq_mk_iff]
-            exact ⟨1, by rw [one_smul]; exact w.1.2.symm⟩⟩)
+            exact ⟨1, by rw [one_smul]; exact w.val.property.symm⟩⟩)
       fun a b t hab ↦ Subtype.ext <| (Projectivization.mk_eq_mk_iff' K _ _ _ _).mpr
         ⟨Units.map K₀.subtype.toMonoidHom
-          (Units.mk0 t fun h0 ↦ a.2 (Subtype.ext (by
+          (Units.mk0 t fun h0 ↦ a.property (Subtype.ext (by
             simpa only [Submodule.coe_smul_of_tower, h0, zero_smul] using
               congrArg Subtype.val hab))),
           (congrArg Subtype.val hab).symm⟩
@@ -748,14 +753,14 @@ private noncomputable def fixedBySemilinearEquivProjectivization {d : ℕ} {K : 
     intro y₁ y₂ hy
     induction y₁ using Projectivization.ind with | h w₁ hw₁ =>
     induction y₂ using Projectivization.ind with | h w₂ hw₂ =>
-    have hmk_eq : Projectivization.mk K w₁.1 (fun h0 ↦ hw₁ (Subtype.ext h0)) =
-        Projectivization.mk K w₂.1 (fun h0 ↦ hw₂ (Subtype.ext h0)) := congrArg Subtype.val hy
+    have hmk_eq : Projectivization.mk K w₁.val (fun h0 ↦ hw₁ (Subtype.ext h0)) =
+        Projectivization.mk K w₂.val (fun h0 ↦ hw₂ (Subtype.ext h0)) := congrArg Subtype.val hy
     obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff K _ _ _ _).mp hmk_eq
-    have ha_val : (a : K) • w₂.1 = w₁.1 := ha
+    have ha_val : (a : K) • w₂.val = w₁.val := ha
     have hσa : h.right (a : K) = (a : K) := by
-      have h1 : h • ((a : K) • w₂.1) = w₁.1 := by rw [ha_val]; exact w₁.2
-      rw [gammaLinearGroup_smul_scalar, w₂.2] at h1
-      have hw₂_ne : w₂.1 ≠ 0 := fun h0 ↦ hw₂ (Subtype.ext h0)
+      have h1 : h • ((a : K) • w₂.val) = w₁.val := by rw [ha_val]; exact w₁.property
+      rw [gammaLinearGroup_smul_scalar, w₂.property] at h1
+      have hw₂_ne : w₂.val ≠ 0 := fun h0 ↦ hw₂ (Subtype.ext h0)
       obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hw₂_ne
       exact mul_right_cancel₀ hi₀
         (by simpa only [Pi.smul_apply, smul_eq_mul] using congrFun (h1.trans ha_val.symm) i₀)
@@ -953,7 +958,7 @@ private lemma subsingleton_ringAut_of_prime_natCard {K : Type*} [Field K] [Finit
   have := Fintype.ofFinite K
   have hchar : ringChar K = Nat.card K := by
     have hdvd : ringChar K ∣ Nat.card K := ringChar.dvd <| by
-      rw [Nat.card_eq_fintype_card]; exact FiniteField.cast_card_eq_zero K
+      rw [Nat.card_eq_fintype_card]; exact Nat.cast_card_eq_zero K
     exact (hp.eq_one_or_self_of_dvd _ hdvd).resolve_left (CharP.char_ne_one K (ringChar K))
   have : NeZero (ringChar K) := ⟨hchar ▸ hp.ne_zero⟩
   refine ⟨fun σ₁ σ₂ ↦ RingEquiv.ext fun x ↦ ?_⟩
@@ -1226,8 +1231,8 @@ instance instNormalRangeToProjectiveGammaLinear (d : ℕ) (K : Type*) [CommRing 
     have hc_det : Matrix.det c.left.val = 1 := by
       rw [hc_left, Units.val_mul, Units.val_mul, Matrix.det_mul, Matrix.det_mul]
       have hdet_σA : Matrix.det (gammaLinearMulAut d K ĝ.right A.toGL).val = 1 := by
-        change Matrix.det ((RingHom.mapMatrix ĝ.right.toRingHom) A.1) = 1
-        rw [← RingHom.map_det, A.2, map_one]
+        change Matrix.det ((RingHom.mapMatrix ĝ.right.toRingHom) A.val) = 1
+        rw [← RingHom.map_det, A.property, map_one]
       rw [hdet_σA, mul_one, ← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
         Matrix.det_one]
     let B : SpecialLinearGroup (Fin d) K := ⟨c.left.val, hc_det⟩
@@ -1248,29 +1253,29 @@ private lemma not_isMulCommutative_psl_finTwo (K : Type*) [Field K] :
   have hmem : (U * L)⁻¹ * (L * U) ∈ Subgroup.center (SpecialLinearGroup (Fin 2) K) := hUL
   rw [SpecialLinearGroup.mem_center_iff] at hmem
   obtain ⟨z, _, hz⟩ := hmem
-  have heq : (L * U).1 = z • (U * L).1 := by
-    have h1 : (U * L).1 * ((U * L)⁻¹ * (L * U)).1 =
-        (U * L).1 * Matrix.scalar (Fin 2) z := congrArg (fun M ↦ (U * L).1 * M) hz.symm
-    have hmul_cancel : (U * L).1 * ((U * L)⁻¹ * (L * U)).1 = (L * U).1 := by
+  have heq : (L * U).val = z • (U * L).val := by
+    have h1 : (U * L).val * ((U * L)⁻¹ * (L * U)).val =
+        (U * L).val * Matrix.scalar (Fin 2) z := congrArg (fun M ↦ (U * L).val * M) hz.symm
+    have hmul_cancel : (U * L).val * ((U * L)⁻¹ * (L * U)).val = (L * U).val := by
       rw [← SpecialLinearGroup.coe_mul, mul_inv_cancel_left]
     rw [hmul_cancel] at h1
     refine h1.trans ?_
     ext i j
     simp only [Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul, mul_comm]
-  have h01 : ((L * U).1 0 1 : K) = 1 := by
-    change (L.1 * U.1) 0 1 = 1
+  have h01 : ((L * U).val 0 1 : K) = 1 := by
+    change (L.val * U.val) 0 1 = 1
     simp [U, L, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_two, Matrix.single]
-  have h01' : ((U * L).1 0 1 : K) = 1 := by
-    change (U.1 * L.1) 0 1 = 1
+  have h01' : ((U * L).val 0 1 : K) = 1 := by
+    change (U.val * L.val) 0 1 = 1
     simp [U, L, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_two, Matrix.single]
-  have h00 : ((L * U).1 0 0 : K) = 1 := by
-    change (L.1 * U.1) 0 0 = 1
+  have h00 : ((L * U).val 0 0 : K) = 1 := by
+    change (L.val * U.val) 0 0 = 1
     simp [U, L, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_two, Matrix.single]
-  have h00' : ((U * L).1 0 0 : K) = 1 + 1 := by
-    change (U.1 * L.1) 0 0 = 1 + 1
+  have h00' : ((U * L).val 0 0 : K) = 1 + 1 := by
+    change (U.val * L.val) 0 0 = 1 + 1
     simp [U, L, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mul_apply,
       Fin.sum_univ_two, Matrix.single]
   have hz1 : z = 1 := by
@@ -1314,7 +1319,7 @@ private lemma centralizer_psl_finTwo_eq_bot (K : Type*) [Field K] :
     rw [ProjectiveSpecialLinearGroup.toProjectiveGammaLinear_mk, mk_smul_mk,
       Projectivization.mk_eq_mk_iff, Projectivization.mk_eq_mk_iff]
     have hUv : linearToGammaLinear 2 K U.toGL • v = ![v 0 + v 1, v 1] := by
-      ext i; change U.1.mulVec v i = _
+      ext i; change U.val.mulVec v i = _
       fin_cases i <;>
         simp [U, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mulVec,
           dotProduct, Fin.sum_univ_two, Matrix.single]
@@ -1348,7 +1353,7 @@ private lemma centralizer_psl_finTwo_eq_bot (K : Type*) [Field K] :
     rw [ProjectiveSpecialLinearGroup.toProjectiveGammaLinear_mk, mk_smul_mk,
       Projectivization.mk_eq_mk_iff, Projectivization.mk_eq_mk_iff]
     have hLv : linearToGammaLinear 2 K (L 1).toGL • v = ![v 0, v 0 + v 1] := by
-      ext i; change (L 1).1.mulVec v i = _
+      ext i; change (L 1).val.mulVec v i = _
       fin_cases i <;>
         simp [L, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mulVec,
           dotProduct, Fin.sum_univ_two, Matrix.single]
@@ -1386,7 +1391,7 @@ private lemma centralizer_psl_finTwo_eq_bot (K : Type*) [Field K] :
         Projectivization.mk_eq_mk_iff]
       refine ⟨(Units.mk0 (v 0) hv0)⁻¹, ?_⟩
       ext i
-      change ((Units.mk0 (v 0) hv0)⁻¹) • v i = (L c).1.mulVec e₀ i
+      change ((Units.mk0 (v 0) hv0)⁻¹) • v i = (L c).val.mulVec e₀ i
       rw [Units.smul_def, smul_eq_mul, Units.val_inv_eq_inv_val, Units.val_mk0]
       fin_cases i
       · simp [L, SpecialLinearGroup.transvection, Matrix.transvection, Matrix.mulVec,
@@ -1425,7 +1430,8 @@ theorem socle_of_psl_le_projectiveGamma_finTwo {K : Type*} [Field K]
     rw [eq_bot_iff]
     intro h hh
     rw [Subgroup.mem_bot]
-    have hcent_global : h.1 ∈ Subgroup.centralizer (S : Set (ProjectiveGammaLinearGroup 2 K)) := by
+    have hcent_global : h.val ∈ Subgroup.centralizer (S : Set
+        (ProjectiveGammaLinearGroup 2 K)) := by
       rw [Subgroup.mem_centralizer_iff]
       intro s hs
       exact congrArg Subtype.val (Subgroup.mem_centralizer_iff.mp hh ⟨s, hPSL hs⟩ hs)

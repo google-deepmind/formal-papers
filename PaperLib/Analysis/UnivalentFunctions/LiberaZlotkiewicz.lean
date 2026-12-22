@@ -37,6 +37,12 @@ $q_\tau(z) = (1 - \tau z + z^2) / (1 - z^2)$ for $\tau \in [-2, 2]$.
   `(1 - τ z + z²) / (1 - z²)` on `τ ∈ [-2, 2]` and its Taylor coefficients up to order three.
 - `Complex.IsNormalizedCaratheodory.exists_liberaZlotkiewicz_of_real_nonneg`: closed-disc
   third-order Libera–Złotkiewicz parameterization of `taylorCoeffZero p` for nonnegative real `c₁`.
+
+## References
+
+* Vasudevarao Allu, Amal Shaji, *Second Hankel determinant for logarithmic inverse coefficients
+  of strongly convex and strongly starlike functions*, arXiv:2309.11760 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

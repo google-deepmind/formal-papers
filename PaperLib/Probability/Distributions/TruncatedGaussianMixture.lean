@@ -27,6 +27,12 @@ Develops the univariate marginal distribution `truncNormCoordLaw K a` (`L_{K, a}
 `K`-dimensional Gaussian conditioned on `truncNormBall K a = {z | ‖z‖ ^ 2 ≤ a}`, the convex-variance
 mixture `truncGaussianMixLaw K a ρ` (`√(1 - ρ) ε₀ + √ρ L_{K, a}`), and its conditional Gaussian
 decomposition.
+
+## References
+
+* Zhen Zhong, Per Johansson, Junni L. Zhang, *A Two-stage Inference Procedure for Sample Local
+  Average Treatment Effects in Randomized Experiments*, arXiv:2409.13300 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

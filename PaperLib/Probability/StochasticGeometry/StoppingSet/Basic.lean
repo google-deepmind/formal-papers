@@ -29,6 +29,12 @@ and B. Błaszczyszyn 2009, §1.5) under standard Lean axioms:
   takes values in `ProbabilityTheory.dyadicFamilyStar`, decreases monotonically to `W`, stays a
   countable stopping set, coarsens `stoppedCompactMeasureAlgebra W`, and yields
   `stoppedCompactLFMeasureAlgebra`-measurability of `ν ↦ ν.1.restrict (W ν.1)`.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,10 +308,10 @@ theorem IsPoissonRandomMeasure.lintegral_expNeg_restrict_compl_of_countableStopp
         (ENNReal.expNeg (∫⁻ x in (W (N ω))ᶜ,
           (1 - (ENNReal.expNeg (f x) : ℝ≥0∞)) ∂Λ) : ℝ≥0∞) ∂P := by
   have : Countable C := hW.countable.to_subtype
-  let E (K : C) : Set Ω := N ⁻¹' (A ∩ {ν | W ν = K.1})
+  let E (K : C) : Set Ω := N ⁻¹' (A ∩ {ν | W ν = K.val})
   have hAK := hW.measurableSet_stoppedMeasureAlgebra_iff.mp hA
   have hE_meas (K : C) : MeasurableSet (E K) :=
-    h.measurable (restrictMeasureAlgebra_le (hW.measurableSet K.2) _ (hAK K.1 K.2))
+    h.measurable (restrictMeasureAlgebra_le (hW.measurableSet K.property) _ (hAK K.val K.property))
   have hE_disj : Pairwise (Disjoint on E) := fun K₁ K₂ hne ↦ by
     rw [Function.onFun, Set.disjoint_left]
     intro ω hω₁ hω₂; exact hne (Subtype.ext (hω₁.2.symm.trans hω₂.2))
@@ -314,23 +320,23 @@ theorem IsPoissonRandomMeasure.lintegral_expNeg_restrict_compl_of_countableStopp
     exact ⟨fun ⟨_, hω, _⟩ ↦ hω, fun hω ↦ ⟨⟨W (N ω), hW.mem_range (N ω)⟩, hω, rfl⟩⟩
   rw [← hE_union, lintegral_iUnion hE_meas hE_disj, lintegral_iUnion hE_meas hE_disj]
   refine tsum_congr fun K ↦ ?_
-  have hK_meas : MeasurableSet K.1 := hW.measurableSet K.2
+  have hK_meas : MeasurableSet K.val := hW.measurableSet K.property
   have hLHS :
       ∫⁻ ω in E K, (ENNReal.expNeg (∫⁻ x in (W (N ω))ᶜ, f x ∂(N ω)) : ℝ≥0∞) ∂P =
-        ∫⁻ ω in N ⁻¹' (A ∩ {ν | W ν = K.1}),
-          (ENNReal.expNeg (∫⁻ x, f x ∂((N ω).restrict K.1ᶜ)) : ℝ≥0∞) ∂P :=
-    setLIntegral_congr_fun (hE_meas K) fun ω hω ↦ by rw [show W (N ω) = K.1 from hω.2]
+        ∫⁻ ω in N ⁻¹' (A ∩ {ν | W ν = K.val}),
+          (ENNReal.expNeg (∫⁻ x, f x ∂((N ω).restrict K.valᶜ)) : ℝ≥0∞) ∂P :=
+    setLIntegral_congr_fun (hE_meas K) fun ω hω ↦ by rw [show W (N ω) = K.val from hω.2]
   have hRHS :
       ∫⁻ ω in E K, (ENNReal.expNeg (∫⁻ x in (W (N ω))ᶜ,
             (1 - (ENNReal.expNeg (f x) : ℝ≥0∞)) ∂Λ) : ℝ≥0∞) ∂P =
-        ∫⁻ ω in N ⁻¹' (A ∩ {ν | W ν = K.1}), (ENNReal.expNeg (∫⁻ x in K.1ᶜ,
+        ∫⁻ ω in N ⁻¹' (A ∩ {ν | W ν = K.val}), (ENNReal.expNeg (∫⁻ x in K.valᶜ,
             (1 - (ENNReal.expNeg (f x) : ℝ≥0∞)) ∂Λ) : ℝ≥0∞) ∂P :=
-    setLIntegral_congr_fun (hE_meas K) fun ω hω ↦ by rw [show W (N ω) = K.1 from hω.2]
+    setLIntegral_congr_fun (hE_meas K) fun ω hω ↦ by rw [show W (N ω) = K.val from hω.2]
   rw [hLHS, hRHS]
   have hg : Measurable fun μ : Measure X ↦ (ENNReal.expNeg (∫⁻ x, f x ∂μ) : ℝ≥0∞) :=
     measurable_coe_nnreal_ennreal.comp
       (ENNReal.measurable_expNeg.comp (Measure.measurable_lintegral hf))
-  rw [h.setLIntegral_preimage_restrict_compl hK_meas (hAK K.1 K.2) hg]
+  rw [h.setLIntegral_preimage_restrict_compl hK_meas (hAK K.val K.property) hg]
   have hLap := (h.restrict hK_meas.compl).laplaceFunctional_eq_expNeg hf
   rw [Measure.laplaceFunctional_def] at hLap; rw [hLap]; simp [mul_comm]
 
@@ -439,15 +445,15 @@ def stoppedCompactLFMeasureAlgebra (W : Measure X → Set X) :
     MeasurableSpace {ν : Measure X // IsFiniteMeasureOnCompacts ν} :=
   MeasurableSpace.generateFrom
     {A | ∀ K : Set X, IsCompact K → MeasurableSet[MeasurableSpace.comap
-      (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.1.restrict K)
-      inferInstance] (A ∩ {ν | W ν.1 ⊆ K})}
+      (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.val.restrict K)
+      inferInstance] (A ∩ {ν | W ν.val ⊆ K})}
 
 /-- Defining equation for `ProbabilityTheory.stoppedCompactLFMeasureAlgebra`. -/
 theorem stoppedCompactLFMeasureAlgebra_def (W : Measure X → Set X) :
     stoppedCompactLFMeasureAlgebra W = MeasurableSpace.generateFrom
       {A | ∀ K : Set X, IsCompact K → MeasurableSet[MeasurableSpace.comap
-        (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.1.restrict K)
-        inferInstance] (A ∩ {ν | W ν.1 ⊆ K})} := by rfl
+        (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.val.restrict K)
+        inferInstance] (A ∩ {ν | W ν.val ⊆ K})} := by rfl
 
 /-- Measurability characterization in `stoppedCompactLFMeasureAlgebra W`. -/
 @[simp]
@@ -456,25 +462,25 @@ theorem IsCompactStoppingSet.measurableSet_stoppedCompactLFMeasureAlgebra_iff
     {A : Set {ν : Measure X // IsFiniteMeasureOnCompacts ν}} :
     MeasurableSet[stoppedCompactLFMeasureAlgebra W] A ↔
       ∀ K : Set X, IsCompact K → MeasurableSet[MeasurableSpace.comap
-        (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.1.restrict K)
-        inferInstance] (A ∩ {ν | W ν.1 ⊆ K}) := by
+        (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.val.restrict K)
+        inferInstance] (A ∩ {ν | W ν.val ⊆ K}) := by
   rw [stoppedCompactLFMeasureAlgebra_def]
   constructor
   · intro hA
     refine MeasurableSpace.generateFrom_induction _
       (fun s _ ↦ ∀ K : Set X, IsCompact K → MeasurableSet[MeasurableSpace.comap
-        (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.1.restrict K)
-        inferInstance] (s ∩ {ν | W ν.1 ⊆ K}))
+        (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.val.restrict K)
+        inferInstance] (s ∩ {ν | W ν.val ⊆ K}))
       (fun t ht _ ↦ ht) (fun K _ ↦ by simp) (fun s _ ih K hK ↦ ?_)
       (fun f _ ih K hK ↦ ?_) A hA
     · have hsub : MeasurableSet[MeasurableSpace.comap
-          (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.1.restrict K)
-          inferInstance] {ν | W ν.1 ⊆ K} := by
+          (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.val.restrict K)
+          inferInstance] {ν | W ν.val ⊆ K} := by
         obtain ⟨B, hB, hBeq⟩ :=
           measurableSet_restrictMeasureAlgebra_iff.mp (hW.measurableSet_subset hK)
         refine ⟨B, hB, ?_⟩
-        ext ν; simpa [Set.mem_preimage] using congr_arg (fun S : Set (Measure X) ↦ ν.1 ∈ S) hBeq
-      have hdiff : sᶜ ∩ {ν | W ν.1 ⊆ K} = {ν | W ν.1 ⊆ K} \ (s ∩ {ν | W ν.1 ⊆ K}) := by
+        ext ν; simpa [Set.mem_preimage] using congr_arg (fun S : Set (Measure X) ↦ ν.val ∈ S) hBeq
+      have hdiff : sᶜ ∩ {ν | W ν.val ⊆ K} = {ν | W ν.val ⊆ K} \ (s ∩ {ν | W ν.val ⊆ K}) := by
         ext ν; simp [and_comm]
       rw [hdiff]; exact hsub.diff (ih K hK)
     · rw [Set.iUnion_inter]; exact MeasurableSet.iUnion fun i ↦ ih i K hK
@@ -492,7 +498,7 @@ theorem IsCompactStoppingSet.comap_val_le_stoppedCompactLFMeasureAlgebra
   obtain ⟨B, hB, hBeq⟩ := measurableSet_restrictMeasureAlgebra_iff.mp
     (hW.measurableSet_stoppedCompactMeasureAlgebra_iff.mp hA K hK)
   refine ⟨B, hB, ?_⟩
-  ext ν; simpa [Set.mem_preimage] using congr_arg (fun T : Set (Measure X) ↦ ν.1 ∈ T) hBeq
+  ext ν; simpa [Set.mem_preimage] using congr_arg (fun T : Set (Measure X) ↦ ν.val ∈ T) hBeq
 
 /-- On a locally compact, σ-compact Hausdorff space with measurable open sets,
 `stoppedCompactLFMeasureAlgebra W` is coarser than the subspace Giry σ-algebra. -/
@@ -504,19 +510,19 @@ theorem IsCompactStoppingSet.stoppedCompactLFMeasureAlgebra_le
   intro A hA
   have hAK := hW.measurableSet_stoppedCompactLFMeasureAlgebra_iff.mp hA
   let E : CompactExhaustion X := CompactExhaustion.choice X
-  have hEq : A = ⋃ n : ℕ, A ∩ {ν | W ν.1 ⊆ E n} := by
+  have hEq : A = ⋃ n : ℕ, A ∩ {ν | W ν.val ⊆ E n} := by
     ext ν; simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq]
     refine ⟨fun hν ↦ ?_, fun ⟨_, hν, _⟩ ↦ hν⟩
-    obtain ⟨n, hn⟩ := E.exists_superset_of_isCompact (hW.isCompact ν.1)
+    obtain ⟨n, hn⟩ := E.exists_superset_of_isCompact (hW.isCompact ν.val)
     exact ⟨n, hν, hn⟩
   rw [hEq]
   refine MeasurableSet.iUnion fun n ↦ ?_
   have hsub : MeasurableSpace.comap
-      (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.1.restrict (E n))
+      (fun ν : {ν : Measure X // IsFiniteMeasureOnCompacts ν} ↦ ν.val.restrict (E n))
       inferInstance ≤
       (inferInstance : MeasurableSpace {ν : Measure X // IsFiniteMeasureOnCompacts ν}) :=
     ((measurable_restrict_of_measurableSet (E.isClosed n).measurableSet).comp
-      measurable_subtype_coe).comap_le
+      measurable_subtypeVal).comap_le
   exact hsub _ (hAK (E n) (E.isCompact n))
 
 /-- Totalized projection sending locally finite measures to
@@ -528,7 +534,7 @@ def toLocallyFiniteMeasure (ν : Measure X) : {μ : Measure X // IsFiniteMeasure
 /-- When `ν` is locally finite, `(toLocallyFiniteMeasure ν).1 = ν`. -/
 @[simp]
 theorem toLocallyFiniteMeasure_coe_of_isFiniteMeasureOnCompacts {ν : Measure X}
-    (h : IsFiniteMeasureOnCompacts ν) : (toLocallyFiniteMeasure ν).1 = ν := by
+    (h : IsFiniteMeasureOnCompacts ν) : (toLocallyFiniteMeasure ν).val = ν := by
   classical
   simp [toLocallyFiniteMeasure, h]
 
@@ -555,8 +561,8 @@ theorem measurable_toLocallyFiniteMeasure
     Measurable (toLocallyFiniteMeasure (X := X)) := by
   classical
   refine Measurable.subtype_mk ?_
-  change Measurable fun ν : Measure X ↦ (toLocallyFiniteMeasure ν).1
-  have heq : (fun ν : Measure X ↦ (toLocallyFiniteMeasure ν).1) =
+  change Measurable fun ν : Measure X ↦ (toLocallyFiniteMeasure ν).val
+  have heq : (fun ν : Measure X ↦ (toLocallyFiniteMeasure ν).val) =
       {ν : Measure X | IsFiniteMeasureOnCompacts ν}.piecewise id (fun _ ↦ 0) := by
     ext1 ν
     by_cases h : IsFiniteMeasureOnCompacts ν
@@ -1019,16 +1025,16 @@ private lemma measurable_tsum_dyadicApprox {d : ℕ} {β : Type*} [m : Measurabl
   have : Countable (dyadicFamilyStar d n) := (countable_dyadicFamilyStar d n).to_subtype
   have heq : (fun b ↦ F (dyadicApprox d n W (proj b)) b) = fun b ↦
       ∑' M : dyadicFamilyStar d n,
-        {b | dyadicApprox d n W (proj b) = M.1}.indicator (F M.1) b := by
+        {b | dyadicApprox d n W (proj b) = M.val}.indicator (F M.val) b := by
     ext b; let M₀ : dyadicFamilyStar d n :=
       ⟨dyadicApprox d n W (proj b), dyadicApprox_mem_dyadicFamilyStar hcomp (proj b)⟩
     rw [tsum_eq_single M₀]
     · simp [M₀]
     · intro M hne
-      simp [show dyadicApprox d n W (proj b) ≠ M.1 from fun h ↦ hne (Subtype.ext h.symm)]
+      simp [show dyadicApprox d n W (proj b) ≠ M.val from fun h ↦ hne (Subtype.ext h.symm)]
   rw [heq]; simp_rw [tsum_eq_iSup_sum]
   exact Measurable.iSup fun s ↦ Finset.measurable_fun_sum s fun M _ ↦
-    (hF M.1 M.2).indicator (hlevel M.1 M.2)
+    (hF M.val M.property).indicator (hlevel M.val M.property)
 
 /-- The deterministic Poisson integrand `ν ↦ ENNReal.expNeg (∫⁻ x in (W ν)ᶜ, (1 - expNeg (f x))
 ∂Λ)` is measurable with respect to `stoppedCompactMeasureAlgebra W`. -/
@@ -1066,53 +1072,53 @@ theorem IsCompactStoppingSet.measurable_restrict_stoppedCompactLF
     (hW : IsCompactStoppingSet W) :
     Measurable[stoppedCompactLFMeasureAlgebra W]
       (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-        ν.1.restrict (W ν.1)) := by
+        ν.val.restrict (W ν.val)) := by
   refine Measure.measurable_measure.mpr fun B hB ↦ measurable_of_Iio fun r ↦ ?_
   refine hW.measurableSet_stoppedCompactLFMeasureAlgebra_iff.mpr fun K₀ hK₀ ↦ ?_
   have hK₀_meas := hK₀.isClosed.measurableSet
   have heq_lt (ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν})
-      (hνK₀ : W ν.1 ⊆ K₀) :
-      (ν.1.restrict (W ν.1)) B < r ↔
-        ∃ n : ℕ, (ν.1.restrict K₀) (B ∩ dyadicApprox d n W ν.1) < r := by
-    have : IsFiniteMeasureOnCompacts ν.1 := ν.2
-    have hW_meas := (hW.isCompact ν.1).isClosed.measurableSet
-    have hInter : B ∩ W ν.1 = ⋂ n : ℕ, B ∩ (dyadicApprox d n W ν.1 ∩ K₀) := by
+      (hνK₀ : W ν.val ⊆ K₀) :
+      (ν.val.restrict (W ν.val)) B < r ↔
+        ∃ n : ℕ, (ν.val.restrict K₀) (B ∩ dyadicApprox d n W ν.val) < r := by
+    have : IsFiniteMeasureOnCompacts ν.val := ν.property
+    have hW_meas := (hW.isCompact ν.val).isClosed.measurableSet
+    have hInter : B ∩ W ν.val = ⋂ n : ℕ, B ∩ (dyadicApprox d n W ν.val ∩ K₀) := by
       ext x; simp only [Set.mem_inter_iff, Set.mem_iInter,
-        ← iInter_dyadicApprox_eq d hW.isCompact ν.1]
+        ← iInter_dyadicApprox_eq d hW.isCompact ν.val]
       exact ⟨fun ⟨hxB, hxW⟩ n ↦ ⟨hxB, hxW n,
-          hνK₀ ((iInter_dyadicApprox_eq d hW.isCompact ν.1) ▸ Set.mem_iInter.mpr hxW)⟩,
+          hνK₀ ((iInter_dyadicApprox_eq d hW.isCompact ν.val) ▸ Set.mem_iInter.mpr hxW)⟩,
         fun h ↦ ⟨(h 0).1, fun n ↦ (h n).2.1⟩⟩
-    have hanti : Antitone (fun n ↦ B ∩ (dyadicApprox d n W ν.1 ∩ K₀)) := fun _ _ hmn ↦
+    have hanti : Antitone (fun n ↦ B ∩ (dyadicApprox d n W ν.val ∩ K₀)) := fun _ _ hmn ↦
       Set.inter_subset_inter_right B
-        (Set.inter_subset_inter_left K₀ (dyadicApprox_antitone d W hmn ν.1))
-    have hm_set (n : ℕ) : NullMeasurableSet (B ∩ (dyadicApprox d n W ν.1 ∩ K₀)) ν.1 :=
+        (Set.inter_subset_inter_left K₀ (dyadicApprox_antitone d W hmn ν.val))
+    have hm_set (n : ℕ) : NullMeasurableSet (B ∩ (dyadicApprox d n W ν.val ∩ K₀)) ν.val :=
       (hB.inter ((isCompact_of_mem_dyadicFamilyStar
-        (dyadicApprox_mem_dyadicFamilyStar hW.isCompact ν.1)).isClosed.measurableSet.inter
+        (dyadicApprox_mem_dyadicFamilyStar hW.isCompact ν.val)).isClosed.measurableSet.inter
         hK₀_meas)).nullMeasurableSet
-    have hfin : ∃ n, ν.1 (B ∩ (dyadicApprox d n W ν.1 ∩ K₀)) ≠ ∞ :=
+    have hfin : ∃ n, ν.val (B ∩ (dyadicApprox d n W ν.val ∩ K₀)) ≠ ∞ :=
       ⟨0, ((measure_mono (Set.inter_subset_right.trans Set.inter_subset_right)).trans_lt
         hK₀.measure_lt_top).ne⟩
-    have hiInf : ν.1 (B ∩ W ν.1) = ⨅ n : ℕ, ν.1 (B ∩ (dyadicApprox d n W ν.1 ∩ K₀)) := by
+    have hiInf : ν.val (B ∩ W ν.val) = ⨅ n : ℕ, ν.val (B ∩ (dyadicApprox d n W ν.val ∩ K₀)) := by
       rw [hInter, hanti.measure_iInter hm_set hfin]
     have hres_eq (n : ℕ) :
-        ν.1 (B ∩ (dyadicApprox d n W ν.1 ∩ K₀)) =
-          (ν.1.restrict K₀) (B ∩ dyadicApprox d n W ν.1) := by
+        ν.val (B ∩ (dyadicApprox d n W ν.val ∩ K₀)) =
+          (ν.val.restrict K₀) (B ∩ dyadicApprox d n W ν.val) := by
       rw [Measure.restrict_apply (hB.inter (isCompact_of_mem_dyadicFamilyStar
-        (dyadicApprox_mem_dyadicFamilyStar hW.isCompact ν.1)).isClosed.measurableSet),
+        (dyadicApprox_mem_dyadicFamilyStar hW.isCompact ν.val)).isClosed.measurableSet),
         Set.inter_assoc]
     rw [Measure.restrict_apply' hW_meas, hiInf, iInf_lt_iff]; simp_rw [hres_eq]
   have hset_eq :
       ((fun b : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-        (b.1.restrict (W b.1)) B) ⁻¹' Set.Iio r) ∩ {ν | W ν.1 ⊆ K₀} =
+        (b.val.restrict (W b.val)) B) ⁻¹' Set.Iio r) ∩ {ν | W ν.val ⊆ K₀} =
       ⋃ n : ℕ, ⋃ M : dyadicFamilyStar d n,
         {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-          dyadicApprox d n W ν.1 = M.1} ∩ {ν | W ν.1 ⊆ K₀} ∩
-          {ν | (ν.1.restrict K₀) (B ∩ M.1) < r} := by
+          dyadicApprox d n W ν.val = M.val} ∩ {ν | W ν.val ⊆ K₀} ∩
+          {ν | (ν.val.restrict K₀) (B ∩ M.val) < r} := by
     ext ν; simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_Iio, Set.mem_ofPred_eq,
       Set.mem_iUnion]
     constructor
     · rintro ⟨hlt, hK⟩; obtain ⟨n, hn⟩ := (heq_lt ν hK).mp hlt
-      exact ⟨n, ⟨dyadicApprox d n W ν.1, dyadicApprox_mem_dyadicFamilyStar hW.isCompact ν.1⟩,
+      exact ⟨n, ⟨dyadicApprox d n W ν.val, dyadicApprox_mem_dyadicFamilyStar hW.isCompact ν.val⟩,
         ⟨rfl, hK⟩, hn⟩
     · rintro ⟨n, M, ⟨hM, hK⟩, hlt⟩; exact ⟨(heq_lt ν hK).mpr ⟨n, hM ▸ hlt⟩, hK⟩
   rw [hset_eq]; refine MeasurableSet.iUnion fun n ↦ ?_
@@ -1120,22 +1126,22 @@ theorem IsCompactStoppingSet.measurable_restrict_stoppedCompactLF
   refine MeasurableSet.iUnion fun M ↦ ?_
   have h1 : MeasurableSet[MeasurableSpace.comap
       (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-        ν.1.restrict K₀) inferInstance]
-      ({ν | dyadicApprox d n W ν.1 = M.1} ∩ {ν | W ν.1 ⊆ K₀}) := by
+        ν.val.restrict K₀) inferInstance]
+      ({ν | dyadicApprox d n W ν.val = M.val} ∩ {ν | W ν.val ⊆ K₀}) := by
     obtain ⟨B₀, hB₀, hBeq⟩ := measurableSet_restrictMeasureAlgebra_iff.mp
       (hW.measurableSet_stoppedCompactMeasureAlgebra_iff.mp
-        (hW.measurableSet_dyadicApprox_eq_stoppedCompact n M.2) K₀ hK₀)
+        (hW.measurableSet_dyadicApprox_eq_stoppedCompact n M.property) K₀ hK₀)
     refine ⟨B₀, hB₀, ?_⟩
     ext ν; simpa [Set.mem_preimage] using
-      congr_arg (fun T : Set (Measure (EuclideanSpace ℝ (Fin d))) ↦ ν.1 ∈ T) hBeq
+      congr_arg (fun T : Set (Measure (EuclideanSpace ℝ (Fin d))) ↦ ν.val ∈ T) hBeq
   have h2 : MeasurableSet[MeasurableSpace.comap
       (fun ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} ↦
-        ν.1.restrict K₀) inferInstance]
+        ν.val.restrict K₀) inferInstance]
       {ν : {ν : Measure (EuclideanSpace ℝ (Fin d)) // IsFiniteMeasureOnCompacts ν} |
-        (ν.1.restrict K₀) (B ∩ M.1) < r} :=
-    ⟨{μ : Measure (EuclideanSpace ℝ (Fin d)) | μ (B ∩ M.1) < r},
+        (ν.val.restrict K₀) (B ∩ M.val) < r} :=
+    ⟨{μ : Measure (EuclideanSpace ℝ (Fin d)) | μ (B ∩ M.val) < r},
       measurableSet_lt (Measure.measurable_coe
-        (hB.inter (isCompact_of_mem_dyadicFamilyStar M.2).isClosed.measurableSet))
+        (hB.inter (isCompact_of_mem_dyadicFamilyStar M.property).isClosed.measurableSet))
         measurable_const, rfl⟩
   exact h1.inter h2
 

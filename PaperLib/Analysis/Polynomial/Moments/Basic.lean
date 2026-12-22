@@ -57,6 +57,8 @@ and the exact degree-at-most-one growth formula.
   DOI: 10.1137/1.9780898719260.
 - K. Schmüdgen, *The Moment Problem*, Grad. Texts in Math. 277, Springer, 2017,
   DOI: 10.1007/978-3-319-64546-9.
+* Greg Markowsky, Dylan Phung, *Remarks on results by Müger and Tuset on the moments of
+  polynomials*, arXiv:2011.06344 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1190,6 +1192,6 @@ theorem asympMomentGrowth_eq_sSup_criticalEndpointValues_of_natDegree_le_one {P 
     {a b : ℝ} (hab : a < b) (hP : P.natDegree ≤ 1) :
     asympMomentGrowth P a b = sSup (norm '' criticalEndpointValues P a b) := by
   rw [asympMomentGrowth_eq_max_of_natDegree_le_one hab hP,
-    criticalEndpointValues_of_natDegree_le_one hP, Set.image_pair, csSup_pair]
+    criticalEndpointValues_of_natDegree_le_one hP, Set.image_pair, sSup_pair]
 
 end PaperLib.Polynomial

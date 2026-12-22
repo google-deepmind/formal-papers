@@ -5,12 +5,10 @@ public import PaperLib.Dynamics.TopologicalEntropy.OpenCover
 public import Mathlib.MeasureTheory.Measure.Regular
 
 import PaperLib.Analysis.ErgodicDualityPrinciple.MeasureDuality
-import PaperLib.Dynamics.HyperbolicMarkovCoding.DiscreteUpperBound
-import PaperLib.Dynamics.TopologicalEntropy.IterateProduct
-import PaperLib.Dynamics.TopologicalEntropy.Metric
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
+import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import Mathlib.Dynamics.TopologicalEntropy.Subset
 import Mathlib.MeasureTheory.Measure.Portmanteau
@@ -59,6 +57,128 @@ namespace Dynamics
 
 section GoodwynUpperBound
 
+private abbrev metricEntourage {X : Type*} [PseudoMetricSpace X] (ε : ℝ) : SetRel X X :=
+  {p : X × X | dist p.1 p.2 < ε}
+
+private lemma mem_metricEntourage_iff {X : Type*} [PseudoMetricSpace X] {ε : ℝ} {x y : X} :
+    (x, y) ∈ metricEntourage ε ↔ dist x y < ε := Iff.rfl
+
+private lemma exists_subset_preimage_of_mem_dynamicalRefinement {X : Type*}
+    {Q : Finpartition (Set.univ : Set X)} {f : X → X} {n k : ℕ} (hk : k < n)
+    {D : Set X} (hD : D ∈ (Q.dynamicalRefinement f n).parts) :
+    ∃ B ∈ Q.parts, D ⊆ (f^[k]) ⁻¹' B := by
+  have hle1 : Q.dynamicalRefinement f n ≤ (Q.dynamicalRefinement f (n - k)).preimage (f^[k]) := by
+    have hadd := Q.dynamicalRefinement_add f k (n - k); rw [Nat.add_sub_of_le hk.le] at hadd
+    exact hadd ▸ inf_le_right
+  have hle2 : Q.dynamicalRefinement f (n - k) ≤ Q := by
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Nat.sub_pos_of_lt hk)
+    rw [hm, Finpartition.dynamicalRefinement_succ]; exact inf_le_left
+  obtain ⟨E, hE, hDE⟩ := (hle1.trans (Finpartition.preimage_mono hle2 (f^[k]))) hD
+  exact let ⟨B, hB, hEB⟩ := (Finpartition.mem_parts_preimage_iff.mp hE).2; ⟨B, hB, hEB ▸ hDE⟩
+
+private lemma partitionEntropy_dynamicalRefinement_le {X : Type*} [MeasurableSpace X]
+    {f : X → X} (hf : Measurable f) {P : Finpartition (Set.univ : Set X)}
+    (hP : ∀ A ∈ P.parts, MeasurableSet A) : ∀ (n : ℕ) (μ : Measure X) [IsProbabilityMeasure μ],
+      partitionEntropy μ (P.dynamicalRefinement f n) ≤ (n : ℝ) * Real.log P.parts.card
+  | 0, _, _ => by simp
+  | n + 1, μ, _ => by
+      rw [Finpartition.dynamicalRefinement_succ, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+        add_comm]
+      have hPn : ∀ B ∈ (P.dynamicalRefinement f n).parts, MeasurableSet B :=
+        fun _ ↦ P.measurableSet_of_mem_dynamicalRefinement hP hf n
+      have hprob_map : IsProbabilityMeasure (μ.map f) :=
+        ⟨by rw [Measure.map_apply hf MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+      calc partitionEntropy μ (P ⊓ (P.dynamicalRefinement f n).preimage f)
+          ≤ partitionEntropy μ P + partitionEntropy μ ((P.dynamicalRefinement f n).preimage f) :=
+            partitionEntropy_inf_le_add hP
+              (fun _ ↦ Finpartition.measurableSet_of_mem_preimage hPn hf)
+        _ = partitionEntropy μ P + partitionEntropy (μ.map f) (P.dynamicalRefinement f n) := by
+            rw [(MeasurePreserving.mk hf rfl).partitionEntropy_preimage hPn]
+        _ ≤ Real.log P.parts.card + (n : ℝ) * Real.log P.parts.card := add_le_add
+            (partitionEntropy_le_log_card hP)
+            (@partitionEntropy_dynamicalRefinement_le X _ f hf P hP n (μ.map f) hprob_map)
+
+private lemma condPartitionEntropy_le_of_subset_or_eq {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} [IsFiniteMeasure μ] {P Q : Finpartition (Set.univ : Set X)}
+    (hP : ∀ A ∈ P.parts, MeasurableSet A) (hQ : ∀ B ∈ Q.parts, MeasurableSet B) {B₀ : Set X}
+    (hcov : ∀ B ∈ Q.parts, (∃ A ∈ P.parts, B ⊆ A) ∨ B = B₀) :
+    condPartitionEntropy μ P Q ≤ μ.real B₀ * Real.log P.parts.card := by
+  classical
+  have hsum_inf : partitionEntropy μ (P ⊓ Q) =
+      ∑ B ∈ Q.parts, ∑ A ∈ P.parts, Real.negMulLog (μ.real (A ∩ B)) := by
+    have himg : ((P.parts ×ˢ Q.parts).image fun p ↦ p.1 ∩ p.2).erase ∅ =
+        ((P.parts ×ˢ Q.parts).filter fun p ↦ p.1 ∩ p.2 ≠ ∅).image fun p ↦ p.1 ∩ p.2 := by
+      ext C; simp only [Finset.mem_erase, Finset.mem_image, Finset.mem_filter]
+      exact ⟨fun ⟨hC, p, hp, h⟩ ↦ ⟨p, ⟨hp, h ▸ hC⟩, h⟩,
+        fun ⟨p, ⟨hp, h⟩, heq⟩ ↦ ⟨heq ▸ h, p, hp, heq⟩⟩
+    have hinj : Set.InjOn (fun p : Set X × Set X ↦ p.1 ∩ p.2)
+        ↑((P.parts ×ˢ Q.parts).filter fun p ↦ p.1 ∩ p.2 ≠ ∅) := by
+      rintro ⟨A₁, B₁⟩ h₁ ⟨A₂, B₂⟩ h₂ heq
+      dsimp only at heq
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at h₁ h₂
+      obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.mp h₁.2
+      have hx' : x ∈ A₂ ∩ B₂ := heq ▸ ⟨hx₁, hx₂⟩
+      exact Prod.ext
+        (by_contra fun h ↦ Set.disjoint_left.mp (P.disjoint h₁.1.1 h₂.1.1 h) hx₁ hx'.1)
+        (by_contra fun h ↦ Set.disjoint_left.mp (Q.disjoint h₁.1.2 h₂.1.2 h) hx₂ hx'.2)
+    rw [partitionEntropy_def, Finpartition.parts_inf, Set.bot_eq_empty, himg, Finset.sum_image hinj,
+      Finset.sum_subset (Finset.filter_subset _ _) (fun p hp hnot ↦ by
+        have h0 : p.1 ∩ p.2 = ∅ := by_contra fun hne ↦ hnot (Finset.mem_filter.mpr ⟨hp, hne⟩)
+        simp [h0]),
+      Finset.sum_product_right]
+  rw [condPartitionEntropy_def, hsum_inf, partitionEntropy_def, ← Finset.sum_sub_distrib]
+  have hzero : ∀ B ∈ Q.parts, B ≠ B₀ →
+      (∑ A ∈ P.parts, Real.negMulLog (μ.real (A ∩ B))) - Real.negMulLog (μ.real B) = 0 := by
+    intro B hB hne; obtain ⟨A₀, hA₀, hBA₀⟩ := (hcov B hB).resolve_right hne
+    rw [Finset.sum_eq_single A₀ (fun A hA hAA₀ ↦ by
+      have hdisj : A ∩ B = ∅ :=
+        Set.disjoint_iff_inter_eq_empty.mp ((P.disjoint hA hA₀ hAA₀).mono_right hBA₀)
+      rw [hdisj, measureReal_empty, Real.negMulLog_zero]) (fun h ↦ absurd hA₀ h),
+      Set.inter_eq_right.mpr hBA₀, sub_self]
+  by_cases hB₀ : B₀ ∈ Q.parts
+  · rw [Finset.sum_eq_single B₀ hzero (fun h ↦ absurd hB₀ h)]
+    rcases eq_or_lt_of_le (measureReal_nonneg (μ := μ) (s := B₀)) with h0 | hpos
+    · have hAB0 (A : Set X) : μ.real (A ∩ B₀) = 0 :=
+        le_antisymm ((measureReal_mono Set.inter_subset_right).trans_eq h0.symm) measureReal_nonneg
+      simp [← h0, hAB0]
+    · have hμ0 : μ B₀ ≠ 0 := fun h ↦ hpos.ne' (by simp [measureReal_def, h])
+      let ν : Measure X := (μ B₀)⁻¹ • μ.restrict B₀
+      have : IsProbabilityMeasure ν :=
+        ⟨by simp [ν, ENNReal.inv_mul_cancel hμ0 (measure_ne_top μ B₀)]⟩
+      have hνA (A : Set X) : μ.real (A ∩ B₀) = μ.real B₀ * ν.real A := by
+        have hne : (μ B₀).toReal ≠ 0 := hpos.ne'
+        simp [ν, measureReal_def, Measure.restrict_apply' (hQ B₀ hB₀), ENNReal.toReal_mul,
+          ← mul_assoc, mul_inv_cancel₀ hne]
+      have hν_sum : ∑ A ∈ P.parts, ν.real A = 1 := by
+        have hsup : (⋃ A ∈ P.parts, A) = Set.univ := by
+          simpa [sup_id_set_eq_sUnion] using P.sup_parts
+        have hbi := measureReal_biUnion_finset (μ := ν) P.disjoint hP
+        dsimp only [id_eq] at hbi; rw [← hbi, hsup, probReal_univ]
+      have hexp (A : Set X) (_ : A ∈ P.parts) : Real.negMulLog (μ.real (A ∩ B₀)) =
+          ν.real A * Real.negMulLog (μ.real B₀) + μ.real B₀ * Real.negMulLog (ν.real A) := by
+        rw [hνA A, Real.negMulLog_mul]
+      rw [Finset.sum_congr rfl hexp, Finset.sum_add_distrib, ← Finset.sum_mul, hν_sum, one_mul,
+        add_sub_cancel_left, ← Finset.mul_sum]
+      exact mul_le_mul_of_nonneg_left (partitionEntropy_le_log_card (μ := ν) hP) hpos.le
+  · rw [Finset.sum_eq_zero fun B hB ↦ hzero B hB (fun h ↦ hB₀ (h ▸ hB))]
+    exact mul_nonneg measureReal_nonneg (Real.log_natCast_nonneg P.parts.card)
+
+private lemma coverEntropy_iterate_le {X : Type*} [UniformSpace X] (T : X → X) (F : Set X)
+    {k : ℕ} (hk : 1 ≤ k) : coverEntropy (T^[k]) F ≤ (k : EReal) * coverEntropy T F := by
+  refine iSup₂_le fun (U : SetRel X X) (hU : U ∈ 𝓤 X) ↦ ?_
+  have hmono : Monotone fun n ↦ (coverMincard T F U n).toENNReal :=
+    fun _ _ hmn ↦ ENat.toENNReal_mono (coverMincard_monotone_time T F U hmn)
+  have h1 : coverEntropyEntourage (T^[k]) F U ≤
+      expGrowthSup fun m ↦ (coverMincard T F U (k * m)).toENNReal :=
+    expGrowthSup_monotone fun m ↦ ENat.toENNReal_mono <| le_iInf₂ fun s hs ↦
+      IsDynCoverOf.coverMincard_le_card fun x hx ↦ by
+        obtain ⟨y, hys, hxy⟩ := hs hx
+        refine ⟨y, hys, mem_dynEntourage.mpr fun j hj ↦ ?_⟩
+        rw [← Function.iterate_mul]
+        exact mem_dynEntourage.mp hxy (k * j) (by nlinarith)
+  exact (h1.trans_eq (hmono.expGrowthSup_comp_mul (Nat.one_le_iff_ne_zero.mp hk))).trans
+    (mul_le_mul_of_nonneg_left (coverEntropyEntourage_le_coverEntropy T F hU) (Nat.cast_nonneg' k))
+
 private lemma eq_of_forall_subset_preimage_dynRef {X : Type*}
     {Q : Finpartition (Set.univ : Set X)} {g : X → X} :
     ∀ (n : ℕ) {D₁ D₂ : Set X},
@@ -73,8 +193,8 @@ private lemma eq_of_forall_subset_preimage_dynRef {X : Type*}
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using hD₁
       obtain ⟨h2ne, A₂, C₂, ⟨hA₂, _, hC₂⟩, rfl⟩ := by
         simpa [Finpartition.parts_inf, Set.bot_eq_empty] using hD₂
-      obtain ⟨x₁, hx₁A, hx₁C⟩ := Set.nonempty_iff_ne_empty.mpr h1ne
-      obtain ⟨x₂, hx₂A, hx₂C⟩ := Set.nonempty_iff_ne_empty.mpr h2ne
+      obtain ⟨x₁, hx₁A, hx₁C⟩ := h1ne
+      obtain ⟨x₂, hx₂A, hx₂C⟩ := h2ne
       have hA_eq : A₁ = A₂ := by
         obtain ⟨B, hB, h1B, h2B⟩ := hall 0 (Nat.zero_lt_succ n)
         exact (by_contra fun h ↦ Set.disjoint_left.mp (Q.disjoint hA₁ hB h) hx₁A
@@ -143,7 +263,7 @@ private lemma card_dynRef_le_subcover_mul_two_pow {X : Type*} {g : X → X}
       hinj).trans_eq (by simp)
   have hsub : Pparts ⊆ G.biUnion fun E ↦ Pparts.filter fun D ↦ (D ∩ E).Nonempty := by
     intro D hD
-    obtain ⟨x, hxD⟩ := Set.nonempty_iff_ne_empty.mpr ((Q.dynamicalRefinement g (m + 1)).ne_bot hD)
+    obtain ⟨x, hxD⟩ := Set.ne_empty_iff_nonempty.mp ((Q.dynamicalRefinement g (m + 1)).ne_bot hD)
     obtain ⟨E, hEG, hxE⟩ := Set.mem_iUnion₂.mp (hG_cov (Set.mem_univ x))
     exact Finset.mem_biUnion.mpr ⟨E, hEG, Finset.mem_filter.mpr ⟨hD, ⟨x, hxD, hxE⟩⟩⟩
   calc Pparts.card ≤ ∑ E ∈ G, (Pparts.filter fun D ↦ (D ∩ E).Nonempty).card :=
@@ -246,14 +366,12 @@ private lemma exists_compact_inner_partition
       exact Set.mem_sUnion.mpr ⟨K A ∪ B₀, ⟨A, hA, rfl⟩, Or.inl hxK⟩
     · obtain ⟨A₀, hA₀⟩ := P.parts_nonempty Set.univ_nonempty.ne_empty
       exact Set.mem_sUnion.mpr ⟨K A₀ ∪ B₀, ⟨A₀, hA₀, rfl⟩, Or.inr hx⟩
-  · have hcov : ∀ B ∈ Q.parts, (∃ A ∈ P.parts, B ⊆ A) ∨ B ⊆ B₀ := fun B hB ↦ by
-      rcases hQ_sub B hB with rfl | ⟨A, hA, rfl⟩
-      · exact Or.inr Subset.rfl
-      · exact Or.inl ⟨A, hA, hK_sub A hA⟩
+  · have hcov : ∀ B ∈ Q.parts, (∃ A ∈ P.parts, B ⊆ A) ∨ B = B₀ := fun B hB ↦
+      (hQ_sub B hB).elim (fun h ↦ Or.inr h) fun ⟨A, hA, h⟩ ↦ Or.inl ⟨A, hA, h ▸ hK_sub A hA⟩
     have hlog_nn : 0 ≤ Real.log (p : ℝ) := Real.log_natCast_nonneg p
     have hden_pos : 0 < (p : ℝ) * (Real.log p + 1) + 1 := by positivity
     calc condPartitionEntropy ν P Q ≤ ν.real B₀ * Real.log p :=
-          condPartitionEntropy_le_measureReal_mul_log_card hP hQ_meas hcov
+          condPartitionEntropy_le_of_subset_or_eq hP hQ_meas hcov
       _ ≤ ((p : ℝ) * δ) * Real.log p := mul_le_mul_of_nonneg_right hB₀_real hlog_nn
       _ = ε * ((p : ℝ) * Real.log p / ((p : ℝ) * (Real.log p + 1) + 1)) := by dsimp [δ]; ring
       _ ≤ ε := mul_le_of_le_one_right hε.le ((div_le_one hden_pos).mpr (by nlinarith))
@@ -356,21 +474,24 @@ theorem kolmogorovSinaiEntropy_le_akmEntropy
       tendsto_natCast_atTop_atTop).add_const (akmEntropy f (Set.univ : Set X)).toReal)
       ((eventually_ge_atTop 1).mono fun m hm ↦ ?_)
     have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-    have hmeq : akmEntropy (f^[m]) (Set.univ : Set X) =
+    have hmle : akmEntropy (f^[m]) (Set.univ : Set X) ≤
         (m : EReal) * akmEntropy f (Set.univ : Set X) := by
-      rw [hakm_eq, hakm_eq, coverEntropy_iterate_of_compactSpace hf Set.univ hm]
-    have hmlt : akmEntropy (f^[m]) (Set.univ : Set X) < ⊤ := by
-      rw [hmeq, ← htop_coe, ← EReal.coe_natCast, ← EReal.coe_mul]; exact EReal.coe_lt_top _
+      rw [hakm_eq, hakm_eq]; exact coverEntropy_iterate_le f Set.univ hm
+    have hmlt : akmEntropy (f^[m]) (Set.univ : Set X) < ⊤ := hmle.trans_lt <| by
+      rw [← htop_coe, ← EReal.coe_natCast, ← EReal.coe_mul]; exact EReal.coe_lt_top _
     have hbm := (hstep (hf.iterate m) (hν.iterate m) hmlt).2
     have hks : (kolmogorovSinaiEntropy (f^[m]) ν).toReal =
         (m : ℝ) * (kolmogorovSinaiEntropy f ν).toReal := by
       rw [hν.kolmogorovSinaiEntropy_iterate m, nsmul_eq_mul, ENNReal.toReal_mul,
         ENNReal.toReal_natCast]
-    have htopm : (akmEntropy (f^[m]) (Set.univ : Set X)).toReal =
+    have htopm : (akmEntropy (f^[m]) (Set.univ : Set X)).toReal ≤
         (m : ℝ) * (akmEntropy f (Set.univ : Set X)).toReal := by
-      conv_lhs => rw [hmeq, ← htop_coe, ← EReal.coe_natCast, ← EReal.coe_mul, EReal.toReal_coe]
-    rw [hks, htopm] at hbm
-    have hdiv := div_le_div_of_nonneg_right hbm hm_pos.le
+      have hcoe : ((akmEntropy (f^[m]) (Set.univ : Set X)).toReal : EReal) =
+          akmEntropy (f^[m]) (Set.univ : Set X) := EReal.coe_toReal hmlt.ne
+        (lt_of_lt_of_le EReal.bot_lt_zero (hakm_eq ▸ coverEntropy_nonneg _ Set.univ_nonempty)).ne'
+      rw [← EReal.coe_le_coe_iff, hcoe, EReal.coe_mul, EReal.coe_natCast, htop_coe]; exact hmle
+    have hdiv := div_le_div_of_nonneg_right (show (m : ℝ) * (kolmogorovSinaiEntropy f ν).toReal ≤
+      Real.log 2 + (m : ℝ) * (akmEntropy f (Set.univ : Set X)).toReal by linarith) hm_pos.le
     rwa [mul_div_cancel_left₀ _ hm_pos.ne', add_div, mul_div_cancel_left₀ _ hm_pos.ne'] at hdiv
   rw [← htop_coe, ← ENNReal.ofReal_toReal hbase.1.ne, EReal.coe_ennreal_ofReal,
     max_eq_left ENNReal.toReal_nonneg]
@@ -420,7 +541,7 @@ private lemma exists_null_frontier_partition_metric {X : Type*} [MetricSpace X] 
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (hex_r x).choose_spec.1.1⟩)
   let m : ℕ := F.card
   let enum : Fin m ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
-  let V : Fin m → Set X := fun i ↦ Metric.ball (enum i).1 (rad (enum i).1)
+  let V : Fin m → Set X := fun i ↦ Metric.ball (enum i).val (rad (enum i).val)
   let A : Fin m → Set X := fun i ↦ V i \ ⋃ j ∈ Finset.univ.filter (· < i), V j
   have hA_disj : ∀ i j : Fin m, i ≠ j → Disjoint (A i) (A j) := fun i j hij ↦ by
     rcases lt_or_gt_of_ne hij with hlt | hgt
@@ -453,7 +574,7 @@ private lemma exists_null_frontier_partition_metric {X : Type*} [MetricSpace X] 
       (Finset.measurableSet_biUnion _ fun _ _ ↦ Metric.isOpen_ball.measurableSet)
   · intro B hB; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hB)
     have hV_fr : ∀ j : Fin m, ν (frontier (V j)) = 0 :=
-      fun j ↦ (hex_r (enum j).1).choose_spec.2
+      fun j ↦ (hex_r (enum j).val).choose_spec.2
     have hsub : frontier (A i) ⊆
         frontier (V i) ∪ ⋃ j ∈ Finset.univ.filter (· < i), frontier (V j) := by
       dsimp [A]; rw [Set.sdiff_eq]
@@ -465,9 +586,9 @@ private lemma exists_null_frontier_partition_metric {X : Type*} [MetricSpace X] 
       (by positivity)
   · intro B hB x hx y hy
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hB)
-    have hxV : dist x (enum i).1 < rad (enum i).1 := Metric.mem_ball.mp hx.1
-    have hyV : dist (enum i).1 y < rad (enum i).1 := dist_comm y _ ▸ Metric.mem_ball.mp hy.1
-    linarith [dist_triangle x (enum i).1 y, (hex_r (enum i).1).choose_spec.1.2]
+    have hxV : dist x (enum i).val < rad (enum i).val := Metric.mem_ball.mp hx.1
+    have hyV : dist (enum i).val y < rad (enum i).val := dist_comm y _ ▸ Metric.mem_ball.mp hy.1
+    linarith [dist_triangle x (enum i).val y, (hex_r (enum i).val).choose_spec.1.2]
 
 private lemma null_frontier_dynRef {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     [BorelSpace X] {f : X → X} (hf : Continuous f) {ν : Measure X}
@@ -854,17 +975,17 @@ theorem exists_measurePreserving_kolmogorovSinaiEntropy_ge_of_lt_coverEntropy_me
     exact Real.log_le_log (Real.exp_pos _) ((ENNReal.ofReal_le_ofReal_iff (hE_pos n).le).mp hn_exp)
   let nsAux : ℕ → {n : ℕ // 1 ≤ n} := fun i ↦
     Nat.rec ⟨(hfreq_step 1 0).choose, (hfreq_step 1 0).choose_spec.2.1⟩
-      (fun k prev ↦ ⟨(hfreq_step (prev.1 + 1) (k + 1)).choose,
-        (hfreq_step (prev.1 + 1) (k + 1)).choose_spec.2.1⟩) i
-  let ns : ℕ → ℕ := fun i ↦ (nsAux i).1
-  have hns_ge1 : ∀ i : ℕ, 1 ≤ ns i := fun i ↦ (nsAux i).2
+      (fun k prev ↦ ⟨(hfreq_step (prev.val + 1) (k + 1)).choose,
+        (hfreq_step (prev.val + 1) (k + 1)).choose_spec.2.1⟩) i
+  let ns : ℕ → ℕ := fun i ↦ (nsAux i).val
+  have hns_ge1 : ∀ i : ℕ, 1 ≤ ns i := fun i ↦ (nsAux i).property
   have hns_tendsto : Tendsto ns atTop atTop := (strictMono_nat_of_lt_succ fun k ↦
-    Nat.lt_of_succ_le (hfreq_step ((nsAux k).1 + 1) (k + 1)).choose_spec.1).tendsto_atTop
+    Nat.lt_of_succ_le (hfreq_step ((nsAux k).val + 1) (k + 1)).choose_spec.1).tendsto_atTop
   have hns_lb : ∀ i : ℕ,
       β - 1 / ((i : ℝ) + 1) ≤ Real.log ((E (ns i)).card : ℝ) / (ns i : ℝ) := by
     intro i; cases i with
     | zero => exact (hfreq_step 1 0).choose_spec.2.2
-    | succ k => exact (hfreq_step ((nsAux k).1 + 1) (k + 1)).choose_spec.2.2
+    | succ k => exact (hfreq_step ((nsAux k).val + 1) (k + 1)).choose_spec.2.2
   obtain ⟨νP, _, hcluster⟩ := isCompact_univ.exists_mapClusterPt
     (u := fun i ↦ νProb (ns i)) (f := atTop) (by simp)
   obtain ⟨𝒰, h𝒰_le, h𝒰_lim⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
@@ -957,8 +1078,8 @@ private lemma exists_continuous_fin_separating_entourage
   let m : ℕ := F.card
   let enum : Fin m ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
   let g : X → Fin m → Set.Icc (0 : ℝ) 1 :=
-    fun y i ↦ ⟨φ (enum i).1 y, (hury (enum i).1).choose_spec.2.2 y⟩
-  refine ⟨m, g, continuous_pi fun i ↦ (φ (enum i).1).continuous.subtype_mk _, fun y z hyz ↦ ?_⟩
+    fun y i ↦ ⟨φ (enum i).val y, (hury (enum i).val).choose_spec.2.2 y⟩
+  refine ⟨m, g, continuous_pi fun i ↦ (φ (enum i).val).continuous.subtype_mk _, fun y z hyz ↦ ?_⟩
   obtain ⟨c, hcF, hyc⟩ := Set.mem_iUnion₂.mp (hFcov (Set.mem_univ y))
   let i : Fin m := enum.symm ⟨c, hcF⟩
   have hdist_i : |φ c y - φ c z| < 1 / 2 := by
@@ -989,8 +1110,8 @@ private lemma exists_positive_norm_le_one_extension
   have hpull_inj : Injective pull := fun _ _ h ↦ by
     ext y; obtain ⟨x, rfl⟩ := hq_surj y; exact DFunLike.congr_fun h x
   let E : Submodule ℝ C(X, ℝ) := LinearMap.range pull
-  let pre : E → C(Y, ℝ) := fun φ ↦ φ.2.choose
-  have hpre_eq : ∀ φ : E, pull (pre φ) = φ.1 := fun φ ↦ φ.2.choose_spec
+  let pre : E → C(Y, ℝ) := fun φ ↦ φ.property.choose
+  have hpre_eq : ∀ φ : E, pull (pre φ) = φ.val := fun φ ↦ φ.property.choose_spec
   have hpre_pull : ∀ ψ : C(Y, ℝ), pre ⟨pull ψ, ⟨ψ, rfl⟩⟩ = ψ := fun ψ ↦
     hpull_inj (hpre_eq ⟨pull ψ, ⟨ψ, rfl⟩⟩)
   let Λ₀_lin : E →ₗ[ℝ] ℝ :=
@@ -1019,8 +1140,8 @@ private lemma exists_positive_norm_le_one_extension
   refine ⟨L₀, hL₀_norm_le, hL₀_one, fun φ hφ ↦ ?_, hL₀_pull⟩
   have hsub : ‖‖φ‖ • (1 : C(X, ℝ)) - φ‖ ≤ ‖φ‖ :=
     (ContinuousMap.norm_le _ (norm_nonneg φ)).mpr fun x ↦ by
-      rw [Real.norm_eq_abs, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        ContinuousMap.one_apply, smul_eq_mul, mul_one, abs_le]
+      rw [Real.norm_eq_abs, sub_apply, smul_apply,
+        one_apply, smul_eq_mul, mul_one, abs_le]
       have hx0 : 0 ≤ φ x := hφ x
       have hxM : φ x ≤ ‖φ‖ :=
         (le_abs_self _).trans ((Real.norm_eq_abs _).symm ▸ φ.norm_coe_le_norm x)
@@ -1086,7 +1207,7 @@ private lemma exists_regular_measurePreserving_map_eq
         rw [Metric.mem_closedBall, dist_zero_right]; exact hLS_norm n)
   obtain ⟨𝒰, h𝒰_le, h𝒰_lim⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
   have heval_lim : ∀ φ : C(X, ℝ), Tendsto (fun n ↦ LStrong n φ) 𝒰 (𝓝 (L φ)) :=
-    fun φ ↦ ((WeakDual.eval_continuous φ).tendsto L).comp h𝒰_lim
+    fun φ ↦ ((WeakDual.continuous_eval continuous_id φ).tendsto L).comp h𝒰_lim
   have hL_one : L 1 = 1 := tendsto_nhds_unique (heval_lim 1) <| by
     have hconst : ∀ n, LStrong n 1 = 1 := fun n ↦ by
       have hn_pos : (0 : ℝ) < (n + 1 : ℕ) := Nat.cast_pos.mpr (Nat.succ_pos n)
@@ -1179,19 +1300,19 @@ theorem exists_regular_measurePreserving_kolmogorovSinaiEntropy_ge_of_lt_coverEn
   have hq_surj : Surjective q := fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩
   let shiftZ : Z → Z := fun z k ↦ z (k + 1)
   have hshiftZ_cont : Continuous shiftZ := continuous_pi fun k ↦ continuous_apply (k + 1)
-  let σ : Y → Y := fun y ↦ ⟨shiftZ y.1, by
-    obtain ⟨x, hx⟩ := y.2; refine ⟨f x, ?_⟩
+  let σ : Y → Y := fun y ↦ ⟨shiftZ y.val, by
+    obtain ⟨x, hx⟩ := y.property; refine ⟨f x, ?_⟩
     ext k i; simp [shiftZ, q₀, ← hx, Function.iterate_succ_apply]⟩
-  have hσ_cont : Continuous σ := (hshiftZ_cont.comp continuous_subtype_val).subtype_mk _
+  have hσ_cont : Continuous σ := (hshiftZ_cont.comp continuous_subtypeVal).subtype_mk _
   have hconj : Semiconj q f σ := fun x ↦
     Subtype.ext (funext fun k ↦ by simp [q, σ, shiftZ, q₀, Function.iterate_succ_apply])
   let _ : MetricSpace Y := UniformSpace.metricSpace Y
   let _ : MeasurableSpace Y := borel Y
   have _ : BorelSpace Y := ⟨rfl⟩
   have hα_lt_σ : (α : EReal) < coverEntropy σ (Set.univ : Set Y) := by
-    let proj0 : Y → Fin m → Set.Icc (0 : ℝ) 1 := fun y ↦ y.1 0
+    let proj0 : Y → Fin m → Set.Icc (0 : ℝ) 1 := fun y ↦ y.val 0
     have hproj0_uc : UniformContinuous proj0 := CompactSpace.uniformContinuous_of_continuous
-      ((continuous_apply 0).comp continuous_subtype_val)
+      ((continuous_apply 0).comp continuous_subtypeVal)
     let VY : SetRel Y Y := Prod.map proj0 proj0 ⁻¹' metricEntourage (1 / 4)
     have _ : VY.IsSymm := ⟨fun _ _ h ↦ by simpa [VY, dist_comm] using h⟩
     have hVY_mem : VY ∈ 𝓤 Y :=

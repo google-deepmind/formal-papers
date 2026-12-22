@@ -8,7 +8,10 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.BumpFunction
@@ -59,6 +62,11 @@ sharpness witness on `ℝ²` are developed in `PaperLib.Geometry.Manifold.Haantj
   **17**, 158–162: `def:haantjes-torsion-haantjes`, `thm:haantjes-torsion-shifted`,
   `thm:haantjes-torsion-pow-nijenhuis`, `thm:haantjes-torsion-pow-bracket`.
 * Frölicher, A. and Nijenhuis, A. (1956), *Indagationes Mathematicae* **18**, 338–359.
+
+## References
+
+* Ondřej Kubů, Piergiulio Tempesta, *Stäckel and Eisenhart lifts, Haantjes geometry and
+  Gravitation*, arXiv:2509.19950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +358,7 @@ private theorem vectorFieldDerivation_smul (f g : C^∞⟮I, M; ℝ⟯) (X : Vec
     TauCeti.vectorFieldDerivation (f • X) g = f * TauCeti.vectorFieldDerivation X g := by
   ext x
   simp only [ContMDiffSection.vectorFieldDerivation_apply_apply, ContMDiffSection.smul_apply,
-    map_smul, mvfderiv_apply_eq_mfderiv_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+    map_smul, ContMDiffMap.coe_mul, Pi.mul_apply]
   exact smul_eq_mul (f x) _
 
 end OperatorAlgebra
@@ -1046,7 +1054,7 @@ private theorem tensorial_eq_zero_of_apply_eq_zero [FiniteDimensional ℝ E] [T2
       classical
       induction t using Finset.induction_on with
       | empty => simp
-      | insert a t ha iht => simp [Finset.sum_insert ha, iht]
+      | insert a t ha iht => simp [Finset.sum_insert ha]
     rw [hsum_apply]
     refine hVy.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
     rw [ContMDiffSection.smul_apply]

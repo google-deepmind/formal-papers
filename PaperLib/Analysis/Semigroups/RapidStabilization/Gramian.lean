@@ -24,6 +24,12 @@ decay rate `λ > 0`, building on `PaperLib.Analysis.Semigroups.RapidStabilizatio
   Lyapunov commutator identities.
 * `Semigroups.rapid_exponential_stabilization`: rapid exponential stabilization theorem at
   arbitrary decay rate `λ > 0`.
+
+## References
+
+* Francisco J. Vielma-Leal, Ademir Pastor, *Exact Controllability and Stabilization for Linear
+  Dispersive PDE’s on the Two-Dimensional Torus*, arXiv:2210.09130 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -953,7 +959,7 @@ theorem rapid_exponential_stabilization (U : StronglyContinuousGroup H) (hU : U.
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hV0_le (Real.exp_nonneg _))
               (norm_nonneg D)
         _ = (‖D‖ * c⁻¹) * (Real.exp (-lam * t) ^ 2 * ‖v₀‖ ^ 2) := by
-            rw [← Real.exp_nat_mul]; ring_nf
+            rw [← Real.exp_natCast_mul]; ring_nf
         _ ≤ M ^ 2 * (Real.exp (-lam * t) ^ 2 * ‖v₀‖ ^ 2) :=
             mul_le_mul_of_nonneg_right hM_sq (mul_nonneg (sq_nonneg _) (sq_nonneg _))
         _ = (M * Real.exp (-lam * t) * ‖v₀‖) ^ 2 := by ring

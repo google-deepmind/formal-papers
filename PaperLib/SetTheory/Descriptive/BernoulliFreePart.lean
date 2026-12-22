@@ -53,6 +53,11 @@ Schreier graphs, and non-vacuity and sharpness witnesses.
   `Descriptive.const_notMem_addFreePart`,
   `Descriptive.not_isOpen_stdSchreierGraph_adj_bool_intVec`:
   non-vacuity, multi-orbit, non-tautology, and non-openness sharpness witnesses.
+
+## References
+
+* Su Gao, Tianhao Wang, *Strong marker sets and applications*, arXiv:2502.00598 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,15 +114,15 @@ lemma addFreePart_shift_mem_iff (g : G) {x : G → A} :
 
 /-- The Bernoulli shift restricted to the free part `Descriptive.addFreePart A G`. -/
 def freeShift (g : G) (x : addFreePart A G) : addFreePart A G :=
-  ⟨shift g x.1, addFreePart_shift_mem g x.2⟩
+  ⟨shift g x.val, addFreePart_shift_mem g x.property⟩
 
 /-- Definitional expansion of `Descriptive.freeShift`. -/
 lemma freeShift_def (g : G) (x : addFreePart A G) :
-    freeShift g x = ⟨shift g x.1, addFreePart_shift_mem g x.2⟩ := rfl
+    freeShift g x = ⟨shift g x.val, addFreePart_shift_mem g x.property⟩ := rfl
 
 /-- Underlying configuration of `Descriptive.freeShift`. -/
 @[simp, grind =] lemma val_freeShift (g : G) (x : addFreePart A G) :
-    (freeShift g x).1 = shift g x.1 := rfl
+    (freeShift g x).val = shift g x.val := rfl
 
 /-- Shifting by $0$ acts as the identity on `Descriptive.addFreePart A G`. -/
 @[simp, grind =] lemma freeShift_zero (x : addFreePart A G) :
@@ -166,7 +171,7 @@ lemma freeShift_bijective (g : G) :
 /-- Freeness of `Descriptive.freeShift`: any $g \in G$ fixing $x \in F(A^G)$ is $0$. -/
 lemma eq_zero_of_freeShift_eq {g : G} {x : addFreePart A G}
     (hg : freeShift g x = x) : g = 0 :=
-  eq_zero_of_shift_eq x.2 (congr_arg Subtype.val hg)
+  eq_zero_of_shift_eq x.property (congr_arg Subtype.val hg)
 
 /-- Two shifts of a point in `Descriptive.addFreePart A G` coincide iff the group elements are
 equal. -/
@@ -220,7 +225,7 @@ theorem polishSpace_addFreePart [Countable G] [TopologicalSpace A] [PolishSpace 
 /-- Each shift map `Descriptive.freeShift g` is continuous. -/
 @[fun_prop] lemma continuous_freeShift [TopologicalSpace A] (g : G) :
     Continuous (freeShift (A := A) g) :=
-  ((continuous_shift g).comp continuous_subtype_val).subtype_mk _
+  ((continuous_shift g).comp continuous_subtypeVal).subtype_mk _
 
 /-- The shift map `Descriptive.freeShift g` bundled as a self-homeomorphism of
 `Descriptive.addFreePart A G`. -/
@@ -270,11 +275,11 @@ lemma freeCylinder_def (U : Finset G) (x : G → A) :
 
 /-- Membership characterization for `Descriptive.freeCylinder`. -/
 @[simp, grind =] lemma mem_freeCylinder_iff {U : Finset G} {x : G → A} {y : addFreePart A G} :
-    y ∈ freeCylinder U x ↔ ∀ i ∈ U, y.1 i = x i := Iff.rfl
+    y ∈ freeCylinder U x ↔ ∀ i ∈ U, y.val i = x i := Iff.rfl
 
 /-- Every point of `Descriptive.addFreePart A G` belongs to every cylinder centered at itself. -/
 lemma self_mem_freeCylinder (U : Finset G) (x : addFreePart A G) :
-    x ∈ freeCylinder U x.1 :=
+    x ∈ freeCylinder U x.val :=
   fun _ _ ↦ rfl
 
 /-- Larger finite supports define smaller cylinder sets. -/
@@ -285,12 +290,12 @@ lemma freeCylinder_anti {U₁ U₂ : Finset G} (hU : U₁ ⊆ U₂) (x : G → A
 /-- Cylinders in `Descriptive.addFreePart A G` are open when $A$ is discrete. -/
 lemma isOpen_freeCylinder [TopologicalSpace A] [DiscreteTopology A] (U : Finset G) (x : G → A) :
     IsOpen (freeCylinder U x) :=
-  (isOpen_cylinder U x).preimage continuous_subtype_val
+  (isOpen_cylinder U x).preimage continuous_subtypeVal
 
 /-- Cylinders in `Descriptive.addFreePart A G` are closed when $A$ is $T_1$. -/
 lemma isClosed_freeCylinder [TopologicalSpace A] [T1Space A] (U : Finset G) (x : G → A) :
     IsClosed (freeCylinder U x) :=
-  (isClosed_cylinder U x).preimage continuous_subtype_val
+  (isClosed_cylinder U x).preimage continuous_subtypeVal
 
 /-- Cylinders in `Descriptive.addFreePart A G` are clopen when $A$ is discrete. -/
 lemma isClopen_freeCylinder [TopologicalSpace A] [DiscreteTopology A] (U : Finset G) (x : G → A) :
@@ -325,14 +330,14 @@ lemma image_freeShift_freeCylinder (g : G) (U : Finset G) (x : G → A) :
 /-- Every open neighborhood of $x \in F(A^G)$ contains a cylinder around $x$. -/
 theorem exists_freeCylinder_subset_of_isOpen [TopologicalSpace A]
     {U : Set (addFreePart A G)} (hU : IsOpen U) {x : addFreePart A G} (hx : x ∈ U) :
-    ∃ F : Finset G, freeCylinder F x.1 ⊆ U := by
+    ∃ F : Finset G, freeCylinder F x.val ⊆ U := by
   rw [isOpen_induced_iff] at hU
   rcases hU with ⟨V, hVopen, rfl⟩
-  have hVnhds : V ∈ nhds x.1 := hVopen.mem_nhds hx
+  have hVnhds : V ∈ nhds x.val := hVopen.mem_nhds hx
   rw [nhds_pi, Filter.mem_pi'] at hVnhds
   rcases hVnhds with ⟨I, t, ht, hsub⟩
   refine ⟨I, fun y hy ↦ hsub fun i hi ↦ ?_⟩
-  have hyi : y.1 i = x.1 i := hy i hi
+  have hyi : y.val i = x.val i := hy i hi
   rw [hyi]
   exact mem_of_mem_nhds (ht i)
 
@@ -340,12 +345,12 @@ theorem exists_freeCylinder_subset_of_isOpen [TopologicalSpace A]
 point has a cylinder neighborhood contained in the subset. -/
 theorem isOpen_iff_forall_exists_freeCylinder [TopologicalSpace A] [DiscreteTopology A]
     {U : Set (addFreePart A G)} :
-    IsOpen U ↔ ∀ x ∈ U, ∃ F : Finset G, freeCylinder F x.1 ⊆ U := by
+    IsOpen U ↔ ∀ x ∈ U, ∃ F : Finset G, freeCylinder F x.val ⊆ U := by
   refine ⟨fun hU x hx ↦ exists_freeCylinder_subset_of_isOpen hU hx, fun h ↦ ?_⟩
   rw [isOpen_iff_forall_mem_open]
   intro x hx
   rcases h x hx with ⟨F, hF⟩
-  exact ⟨freeCylinder F x.1, hF, isOpen_freeCylinder F x.1, self_mem_freeCylinder F x⟩
+  exact ⟨freeCylinder F x.val, hF, isOpen_freeCylinder F x.val, self_mem_freeCylinder F x⟩
 
 end FreePartTopology
 
@@ -379,9 +384,9 @@ $\ell^\infty$ box `Descriptive.supBallFinset n N`. -/
 theorem exists_freeCylinder_supBall_subset_of_isOpen [TopologicalSpace A] {n : ℕ}
     {U : Set (addFreePart A (Fin n → ℤ))} (hU : IsOpen U) {x : addFreePart A (Fin n → ℤ)}
     (hx : x ∈ U) :
-    ∃ N : ℕ, freeCylinder (supBallFinset n N) x.1 ⊆ U := by
+    ∃ N : ℕ, freeCylinder (supBallFinset n N) x.val ⊆ U := by
   rcases exists_freeCylinder_subset_of_isOpen hU hx with ⟨F, hF⟩
-  refine ⟨F.sup intVecSupNorm, (freeCylinder_anti ?_ x.1).trans hF⟩
+  refine ⟨F.sup intVecSupNorm, (freeCylinder_anti ?_ x.val).trans hF⟩
   intro v hv
   exact mem_supBallFinset_iff.mpr (Finset.le_sup (f := intVecSupNorm) hv)
 
@@ -389,7 +394,7 @@ theorem exists_freeCylinder_supBall_subset_of_isOpen [TopologicalSpace A] {n : �
 has a cylinder neighborhood supported on an $\ell^\infty$ box `Descriptive.supBallFinset n N`. -/
 theorem isOpen_iff_forall_exists_freeCylinder_supBall [TopologicalSpace A] [DiscreteTopology A]
     {n : ℕ} {U : Set (addFreePart A (Fin n → ℤ))} :
-    IsOpen U ↔ ∀ x ∈ U, ∃ N : ℕ, freeCylinder (supBallFinset n N) x.1 ⊆ U := by
+    IsOpen U ↔ ∀ x ∈ U, ∃ N : ℕ, freeCylinder (supBallFinset n N) x.val ⊆ U := by
   refine ⟨fun hU x hx ↦ exists_freeCylinder_supBall_subset_of_isOpen hU hx, fun h ↦ ?_⟩
   rw [isOpen_iff_forall_exists_freeCylinder]
   intro x hx
@@ -874,7 +879,7 @@ theorem not_isOpen_stdSchreierGraph_adj_bool_intVec {n : ℕ} (hn : 1 ≤ n) :
   have hz_mem : (fun h : Fin n → ℤ ↦ decide (h = -e₀ ∨ h = w)) ∈ addFreePart Bool (Fin n → ℤ) :=
     mem_addFreePart_two_point k₀ (by omega)
   let z : addFreePart Bool (Fin n → ℤ) := ⟨fun h ↦ decide (h = -e₀ ∨ h = w), hz_mem⟩
-  have hz_cyl : z ∈ freeCylinder (supBallFinset n N) y₀.1 := by
+  have hz_cyl : z ∈ freeCylinder (supBallFinset n N) y₀.val := by
     intro h hh
     have hhk₀ : (h k₀).natAbs ≤ N :=
       (natAbs_le_intVecSupNorm h k₀).trans (mem_supBallFinset_iff.mp hh)

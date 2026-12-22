@@ -49,6 +49,11 @@ assumptions (with private concrete sharpness and non-basis Parseval frame witnes
   `PaperLib.InformationTheory.deutsch_lt_maassen_uffink_hadamard`,
   `PaperLib.InformationTheory.mercedesBenzParsevalFrame`,
   `PaperLib.InformationTheory.isParseval_mercedesBenzParsevalFrame`.
+
+## References
+
+* K. Mahesh Krishna, *Product Entropic Uncertainty Principle*, arXiv:2411.00790 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

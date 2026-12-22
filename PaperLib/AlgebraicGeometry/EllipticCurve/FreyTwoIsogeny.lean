@@ -60,6 +60,11 @@ exponents directly:
   `WeierstrassCurve.absNorm_minimalDiscriminantIdeal_freyTwoIsogenyModel_zero_one`,
   `WeierstrassCurve.absNorm_algorithmicConductor_freyTwoIsogenyModel_zero_one`: concrete
   non-vacuity witness at $(\alpha, \beta) = (0, 1)$ with $|\Delta_{\min}| = 83521$ and $N_E = 17$.
+
+## References
+
+* R. Laniewski, K. Müller, *Weak Hall's conjecture, approximation gains, and continued
+  fractions*, arXiv:2609.35252 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

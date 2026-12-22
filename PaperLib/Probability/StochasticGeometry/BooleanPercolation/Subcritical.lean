@@ -102,7 +102,7 @@ theorem gilbertConfigGraph_def (r : ℝ) (ω : PointConfig S) :
     gilbertConfigGraph r ω = SimpleGraph.geometricGraph (Subtype.val : ω.pts → S) r := (rfl)
 
 @[simp, grind =] theorem gilbertConfigGraph_adj_iff (r : ℝ) (ω : PointConfig S) (x y : ω.pts) :
-    (gilbertConfigGraph r ω).Adj x y ↔ x ≠ y ∧ dist x.1 y.1 ≤ r :=
+    (gilbertConfigGraph r ω).Adj x y ↔ x ≠ y ∧ dist x.val y.val ≤ r :=
   SimpleGraph.geometricGraph_adj Subtype.val r x y
 
 theorem gilbertConfigGraph_mono (ω : PointConfig S) {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂) :
@@ -116,7 +116,7 @@ theorem gilbertConfigGraph_reachable_mono_pts {r : ℝ} {ω₁ ω₂ : PointConf
     (hsub : ω₁.pts ⊆ ω₂.pts) {x y : S} (hx : x ∈ ω₁.pts) (hy : y ∈ ω₁.pts)
     (h : (gilbertConfigGraph r ω₁).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
     (gilbertConfigGraph r ω₂).Reachable ⟨x, hsub hx⟩ ⟨y, hsub hy⟩ :=
-  h.map (⟨fun u ↦ ⟨u.1, hsub u.2⟩, fun {u v} huv ↦ by
+  h.map (⟨fun u ↦ ⟨u.val, hsub u.property⟩, fun {u v} huv ↦ by
     rw [gilbertConfigGraph_adj_iff] at huv ⊢
     exact ⟨fun h ↦ huv.1 (Subtype.ext (congrArg (Subtype.val : ω₂.pts → S) h)), huv.2⟩⟩ :
     gilbertConfigGraph r ω₁ →g gilbertConfigGraph r ω₂)
@@ -199,22 +199,24 @@ private lemma reachable_of_chain {r : ℝ} {ω : PointConfig S} :
 between a point in `ω.pts ∩ A` and a point in `ω.pts ∩ B`. -/
 theorem hasGilbertPath_iff_reachable {r : ℝ} {A B : Set S} {ω : PointConfig S} :
     HasGilbertPath r A B ω ↔
-      ∃ (x y : ω.pts), x.1 ∈ A ∧ y.1 ∈ B ∧ (gilbertConfigGraph r ω).Reachable x y := by
+      ∃ (x y : ω.pts), x.val ∈ A ∧ y.val ∈ B ∧ (gilbertConfigGraph r ω).Reachable x y := by
   constructor
   · rintro ⟨n, t, ht, htA, htB, hstep⟩
     exact ⟨⟨t 0, (mem_distinctTuples_iff.mp ht).2 ⟨0, rfl⟩⟩,
       ⟨t (Fin.last n), (mem_distinctTuples_iff.mp ht).2 ⟨Fin.last n, rfl⟩⟩,
       htA, htB, reachable_of_chain ht hstep⟩
   · rintro ⟨x, y, hxA, hyB, ⟨w⟩⟩; classical
-    let p := w.toPath; let n := p.1.length
-    refine ⟨n, fun i ↦ (p.1.getVert i.1).1, mem_distinctTuples_iff.mpr ⟨fun i j hij ↦ ?_,
-      fun _ ⟨i, hi⟩ ↦ hi ▸ (p.1.getVert i.1).2⟩, by simpa using hxA, by simpa [n] using hyB,
-      fun i ↦ ((gilbertConfigGraph_adj_iff r ω _ _).mp (p.1.adj_getVert_succ i.2)).2⟩
-    have hlen : p.1.support.length = n + 1 := p.1.length_support
-    have hget : p.1.support[i.1]'(by omega) = p.1.support[j.1]'(by omega) := by
-      rw [← p.1.getVert_eq_support_getElem (by omega), ← p.1.getVert_eq_support_getElem (by omega)]
+    let p := w.toPath; let n := p.val.length
+    refine ⟨n, fun i ↦ (p.val.getVert i.val).val, mem_distinctTuples_iff.mpr ⟨fun i j hij ↦ ?_,
+      fun _ ⟨i, hi⟩ ↦ hi ▸
+          (p.val.getVert i.val).property⟩, by simpa using hxA, by simpa [n] using hyB,
+      fun i ↦ ((gilbertConfigGraph_adj_iff r ω _ _).mp (p.val.adj_getVert_succ i.isLt)).2⟩
+    have hlen : p.val.support.length = n + 1 := p.val.length_support
+    have hget : p.val.support[i.val]'(by omega) = p.val.support[j.val]'(by omega) := by
+      rw [← p.val.getVert_eq_support_getElem (by omega), ← p.val.getVert_eq_support_getElem
+          (by omega)]
       exact Subtype.ext hij
-    exact Fin.ext ((List.Nodup.getElem_inj_iff p.2.support_nodup).mp hget)
+    exact Fin.ext ((List.Nodup.getElem_inj_iff p.property.support_nodup).mp hget)
 
 theorem HasGilbertPath.symm {r : ℝ} {A B : Set S} {ω : PointConfig S}
     (h : HasGilbertPath r A B ω) : HasGilbertPath r B A ω :=
@@ -265,13 +267,13 @@ private lemma path_cons_of_ne {V : Type*} {G : SimpleGraph V} {u v : V} (hne : v
   | @cons _ w _ hadj rest => exact ⟨w, hadj, rest, (List.nodup_cons.mp hpath.support_nodup).1⟩
 
 private lemma walk_reachable_sub {x : S} {r : ℝ} {ω : PointConfig S} {a b : (ω.insertPt x).pts}
-    (q : (gilbertConfigGraph r (ω.insertPt x)).Walk a b) (hsup : ∀ c ∈ q.support, c.1 ∈ ω.pts)
-    (ha : a.1 ∈ ω.pts) (hb : b.1 ∈ ω.pts) :
-    (gilbertConfigGraph r ω).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+    (q : (gilbertConfigGraph r (ω.insertPt x)).Walk a b) (hsup : ∀ c ∈ q.support, c.val ∈ ω.pts)
+    (ha : a.val ∈ ω.pts) (hb : b.val ∈ ω.pts) :
+    (gilbertConfigGraph r ω).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
   induction q with
   | nil => exact SimpleGraph.Reachable.refl _
   | @cons _ a₂ _ h₁₂ _ ih =>
-    have ha₂ : a₂.1 ∈ ω.pts := hsup a₂ (by simp)
+    have ha₂ : a₂.val ∈ ω.pts := hsup a₂ (by simp)
     have h₁₂' := (gilbertConfigGraph_adj_iff _ _ _ _).mp h₁₂
     exact (SimpleGraph.Adj.reachable <| (gilbertConfigGraph_adj_iff _ _ _ _).mpr
       ⟨fun h ↦ h₁₂'.1 (Subtype.ext (congrArg (Subtype.val : ω.pts → S) h)), h₁₂'.2⟩).trans
@@ -288,21 +290,25 @@ theorem mem_gilbertClusterFrom_iff_hasGilbertPath_of_ne {x y : S} (hxy : y ≠ x
     have hadj' := (gilbertConfigGraph_adj_iff r (ω.insertPt x) ⟨x, by simp⟩ v).mp hadj
     have mem_of_ne : ∀ {z : S}, z ∈ (ω.insertPt x).pts → z ≠ x → z ∈ ω.pts := fun hz hzx ↦
       (mem_insert_iff.mp (by simpa [PointConfig.pts_insertPt] using hz)).resolve_left hzx
-    have hv_ω := mem_of_ne v.2 fun h ↦ hadj'.1 (Subtype.ext h.symm)
+    have hv_ω := mem_of_ne v.property fun h ↦ hadj'.1 (Subtype.ext h.symm)
     have hy_ω := mem_of_ne hy hxy
-    exact hasGilbertPath_iff_reachable.mpr ⟨⟨v.1, hv_ω⟩, ⟨y, hy_ω⟩,
+    exact hasGilbertPath_iff_reachable.mpr ⟨⟨v.val, hv_ω⟩, ⟨y, hy_ω⟩,
       by rw [mem_closedBall, dist_comm]; exact hadj'.2, mem_singleton y,
-      walk_reachable_sub rest (fun a ha ↦ mem_of_ne a.2 fun hax ↦
+      walk_reachable_sub rest (fun a ha ↦ mem_of_ne a.property fun hax ↦
         hx_not (by convert ha using 1; exact Subtype.ext hax.symm)) hv_ω hy_ω⟩
   · intro hpath; rcases hasGilbertPath_iff_reachable.mp hpath with ⟨u, v, huB, hvY, hreach⟩
-    have hvy : v.1 = y := mem_singleton_iff.mp hvY
+    have hvy : v.val = y := mem_singleton_iff.mp hvY
     have hsub : ω.pts ⊆ (ω.insertPt x).pts := by
       rw [PointConfig.pts_insertPt]; exact subset_insert x ω.pts
-    refine ⟨hvy ▸ hsub v.2, (?_ : (gilbertConfigGraph r (ω.insertPt x)).Reachable ⟨x, by simp⟩
-      ⟨u.1, hsub u.2⟩).trans ((Subtype.ext hvy : (⟨v.1, hsub v.2⟩ : (ω.insertPt x).pts) =
-      ⟨y, hvy ▸ hsub v.2⟩) ▸ gilbertConfigGraph_reachable_mono_pts hsub u.2 v.2 hreach)⟩
-    by_cases hux : u.1 = x
-    · exact (Subtype.ext hux.symm : (⟨x, by simp⟩ : (ω.insertPt x).pts) = ⟨u.1, hsub u.2⟩) ▸
+    refine ⟨hvy ▸ hsub v.property, (?_ : (gilbertConfigGraph r
+        (ω.insertPt x)).Reachable ⟨x, by simp⟩
+      ⟨u.val, hsub u.property⟩).trans ((Subtype.ext hvy : (⟨v.val, hsub v.property⟩ :
+          (ω.insertPt x).pts) =
+      ⟨y, hvy ▸ hsub v.property⟩) ▸ gilbertConfigGraph_reachable_mono_pts hsub u.property
+          v.property hreach)⟩
+    by_cases hux : u.val = x
+    · exact (Subtype.ext hux.symm : (⟨x, by simp⟩ : (ω.insertPt x).pts) =
+        ⟨u.val, hsub u.property⟩) ▸
         SimpleGraph.Reachable.refl _
     · exact SimpleGraph.Adj.reachable ((gilbertConfigGraph_adj_iff _ _ _ _).mpr
         ⟨fun h ↦ hux (congrArg Subtype.val h).symm, by rw [dist_comm]; exact mem_closedBall.mp huB⟩)
@@ -362,14 +368,14 @@ private lemma gilbertClusterFrom_map_equiv (e : S ≃ S) {c : ℝ} (hc : 0 < c)
     rw [hins] at hz; rcases hz with ⟨u, hu, rfl⟩; simpa using hu
   ext y; simp only [mem_gilbertClusterFrom_iff, mem_image]; constructor
   · rintro ⟨hy, hreach⟩; refine ⟨e.symm y, ⟨hmem hy, ?_⟩, e.apply_symm_apply y⟩
-    simpa using hreach.map (⟨fun u ↦ ⟨e.symm u.1, hmem u.2⟩, fun {a b} hab ↦ by
+    simpa using hreach.map (⟨fun u ↦ ⟨e.symm u.val, hmem u.property⟩, fun {a b} hab ↦ by
       rw [gilbertConfigGraph_adj_iff] at hab ⊢
-      have hd := hdist (e.symm a.1) (e.symm b.1); simp only [Equiv.apply_symm_apply] at hd
+      have hd := hdist (e.symm a.val) (e.symm b.val); simp only [Equiv.apply_symm_apply] at hd
       exact ⟨fun h ↦ hab.1 (Subtype.ext (e.symm.injective (congrArg Subtype.val h))),
         le_of_mul_le_mul_left (hd ▸ hab.2) hc⟩⟩ :
       gilbertConfigGraph (c * r) (η.insertPt (e x)) →g gilbertConfigGraph r (ω.insertPt x))
   · rintro ⟨u, ⟨hu, hreach⟩, rfl⟩; refine ⟨by rw [hins]; exact ⟨u, hu, rfl⟩, ?_⟩
-    simpa using hreach.map (⟨fun a ↦ ⟨e a.1, by rw [hins]; exact ⟨a.1, a.2, rfl⟩⟩,
+    simpa using hreach.map (⟨fun a ↦ ⟨e a.val, by rw [hins]; exact ⟨a.val, a.property, rfl⟩⟩,
       fun {a b} hab ↦ by
         rw [gilbertConfigGraph_adj_iff] at hab ⊢
         exact ⟨fun h ↦ hab.1 (Subtype.ext (e.injective (congrArg Subtype.val h))),
@@ -393,25 +399,25 @@ private lemma measurable_sumToMeasure {S : Type*} [MetricSpace S] [MeasurableSpa
 
 private lemma measurable_tsum_pts_prod {S X : Type*} [MetricSpace S] [MeasurableSpace S]
     [BorelSpace S] [MeasurableSpace X] {g : X × S → ℝ≥0∞} (hg : Measurable g) :
-    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1) := by
+    Measurable fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val) := by
   by_cases hne : Nonempty S
   · obtain ⟨x₀⟩ := hne
-    rw [show (fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.1)) =
-        fun p ↦ ⨆ k : ℕ, ∑' y : ↑(p.2.pts ∩ closedBall x₀ k), g (p.1, y.1) by
+    rw [show (fun p : X × PointConfig S ↦ ∑' y : p.2.pts, g (p.1, y.val)) =
+        fun p ↦ ⨆ k : ℕ, ∑' y : ↑(p.2.pts ∩ closedBall x₀ k), g (p.1, y.val) by
       ext ⟨a, ω⟩; refine le_antisymm ?_ (iSup_le fun k ↦ tsum_comp_le_tsum_of_injective
-        (f := fun y : ↑(ω.pts ∩ closedBall x₀ k) ↦ (⟨y.1, y.2.1⟩ : ω.pts))
-        (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ω.pts → S) h)) (fun y ↦ g (a, y.1)))
+        (f := fun y : ↑(ω.pts ∩ closedBall x₀ k) ↦ (⟨y.val, y.property.1⟩ : ω.pts))
+        (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ω.pts → S) h)) (fun y ↦ g (a, y.val)))
       rw [tsum_eq_iSup_sum]; refine iSup_le fun F ↦ ?_
       obtain ⟨R, hR⟩ := ((F.finite_toSet.image Subtype.val).isBounded).subset_closedBall x₀
       obtain ⟨k, hk⟩ := exists_nat_ge R
       let emb : {u : ω.pts // u ∈ F} → ↑(ω.pts ∩ closedBall x₀ k) := fun u ↦
-        ⟨u.1.1, u.1.2, closedBall_subset_closedBall hk (hR ⟨u.1, u.2, rfl⟩)⟩
-      calc ∑ u ∈ F, g (a, u.1) = ∑' u : {u : ω.pts // u ∈ F}, g (a, (emb u).1) := by
-              rw [tsum_fintype, ← Finset.sum_coe_sort F (fun u ↦ g (a, u.1))]
-        _ ≤ ∑' y : ↑(ω.pts ∩ closedBall x₀ k), g (a, y.1) := tsum_comp_le_tsum_of_injective
+        ⟨u.val.val, u.val.property, closedBall_subset_closedBall hk (hR ⟨u.val, u.property, rfl⟩)⟩
+      calc ∑ u ∈ F, g (a, u.val) = ∑' u : {u : ω.pts // u ∈ F}, g (a, (emb u).val) := by
+              rw [tsum_fintype, ← Finset.sum_coe_sort F (fun u ↦ g (a, u.val))]
+        _ ≤ ∑' y : ↑(ω.pts ∩ closedBall x₀ k), g (a, y.val) := tsum_comp_le_tsum_of_injective
               (f := emb) (fun _ _ h ↦ Subtype.ext (Subtype.ext
-                (congrArg (Subtype.val : ↑(ω.pts ∩ _) → S) h))) (fun y ↦ g (a, y.1))
-        _ ≤ _ := le_iSup (fun m : ℕ ↦ ∑' y : ↑(ω.pts ∩ closedBall x₀ m), g (a, y.1)) k]
+                (congrArg (Subtype.val : ↑(ω.pts ∩ _) → S) h))) (fun y ↦ g (a, y.val))
+        _ ≤ _ := le_iSup (fun m : ℕ ↦ ∑' y : ↑(ω.pts ∩ closedBall x₀ m), g (a, y.val)) k]
     exact Measurable.iSup fun _ ↦
       measurable_tsum_window_prod isBounded_closedBall measurableSet_closedBall hg
   · have : IsEmpty S := not_nonempty_iff.mp hne
@@ -425,7 +431,7 @@ variable {S : Type*} [MetricSpace S] [ProperSpace S] [MeasurableSpace S] [BorelS
 private lemma measurable_tsum_distinctTuples_param (m : ℕ) :
     ∀ {k : ℕ} {F : (Fin k → S) × (Fin m → S) → ℝ≥0∞}, Measurable F →
       Measurable fun p : (Fin k → S) × PointConfig S ↦
-        ∑' x : distinctTuples m p.2.pts, F (p.1, x.1) := by
+        ∑' x : distinctTuples m p.2.pts, F (p.1, x.val) := by
   induction m with
   | zero =>
     intro _ F hF
@@ -448,9 +454,9 @@ private lemma measurable_tsum_distinctTuples_param (m : ℕ) :
         (measurable_erasePt_pair.comp (measurable_snd.prodMk (measurable_snd.comp measurable_fst)))
     have hG_eq : (fun q : ((Fin k → S) × PointConfig S) × S ↦
         ∑' x : distinctTuples m (q.1.2.erasePt q.2).pts,
-          F (q.1.1, Fin.snoc (α := fun _ ↦ S) x.1 q.2)) =
+          F (q.1.1, Fin.snoc (α := fun _ ↦ S) x.val q.2)) =
         (fun r : (Fin (k + 1) → S) × PointConfig S ↦
-          ∑' x : distinctTuples m r.2.pts, F' (r.1, x.1)) ∘ mapG := by
+          ∑' x : distinctTuples m r.2.pts, F' (r.1, x.val)) ∘ mapG := by
       ext ⟨⟨a, ω⟩, y⟩; refine tsum_congr fun x ↦ ?_; dsimp only [F', mapG, comp_apply]
       rw [show Fin.init (Fin.snoc (α := fun _ ↦ S) a y) = a by ext i; simp [Fin.init],
         Fin.snoc_last]
@@ -461,7 +467,7 @@ private lemma measurable_tsum_distinctTuples_param (m : ℕ) :
 /-- For any measurable `F : (Fin m → S) → ℝ≥0∞` on a proper metric Borel space `S`, the sum over
 ordered distinct `m`-tuples `ω ↦ ∑' x : distinctTuples m ω.pts, F x.1` is measurable. -/
 theorem measurable_tsum_distinctTuples (m : ℕ) {F : (Fin m → S) → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun ω : PointConfig S ↦ ∑' x : distinctTuples m ω.pts, F x.1 :=
+    Measurable fun ω : PointConfig S ↦ ∑' x : distinctTuples m ω.pts, F x.val :=
   (measurable_tsum_distinctTuples_param (S := S) m (k := 0)
     (F := fun p : (Fin 0 → S) × (Fin m → S) ↦ F p.2) (hF.comp measurable_snd)).comp
     ((measurable_const (a := (Fin.elim0 : Fin 0 → S))).prodMk measurable_id)
@@ -484,7 +490,7 @@ theorem measurableSet_hasGilbertChainLen (r : ℝ) (n : ℕ) {A B : Set S}
     MeasurableSet {ω : PointConfig S | HasGilbertChainLen r n A B ω} := by
   let g : (Fin (n + 1) → S) → ℝ≥0∞ := (chainTupleSet r n A B).indicator 1
   rw [show {ω : PointConfig S | HasGilbertChainLen r n A B ω} =
-      {ω : PointConfig S | (0 : ℝ≥0∞) < ∑' t : distinctTuples (n + 1) ω.pts, g t.1} by
+      {ω : PointConfig S | (0 : ℝ≥0∞) < ∑' t : distinctTuples (n + 1) ω.pts, g t.val} by
     ext ω; simp only [mem_ofPred_eq, HasGilbertChainLen, pos_iff_ne_zero, ne_eq, tsum_eq_zero_iff,
       not_forall]
     exact ⟨fun ⟨t, ht, h0, hL, hst⟩ ↦ ⟨⟨t, ht⟩, by simp [g, chainTupleSet, h0, hL, hst]⟩,
@@ -747,7 +753,7 @@ theorem measurable_translate_neg_pair :
   have hg : Measurable g :=
     measurable_one.indicator (hΛm.preimage (measurable_snd.add measurable_fst.neg))
   have hcast : ∀ p : E × PointConfig E,
-      (((p.2.translate (-p.1)).pts ∩ Λ).ncard : ℝ≥0∞) = ∑' y : p.2.pts, g (p.1, y.1) := by
+      (((p.2.translate (-p.1)).pts ∩ Λ).ncard : ℝ≥0∞) = ∑' y : p.2.pts, g (p.1, y.val) := by
     rintro ⟨v, ω⟩; have hpre := hΛm.preimage (measurable_add_const (-v))
     have hpts : (ω.translate (-v)).pts ∩ Λ = (· + (-v)) '' (ω.pts ∩ (· + (-v)) ⁻¹' Λ) := by
       rw [PointConfig.pts_translate, ← image_inter_preimage]
@@ -759,7 +765,7 @@ theorem measurable_translate_neg_pair :
         ((· + (-v)) ⁻¹' Λ).indicator 1 by ext y; by_cases h : y + (-v) ∈ Λ <;> simp [g, h]]
     exact ω.lintegral_toMeasure (hg.comp (measurable_const.prodMk measurable_id))
   intro s _; rw [show (fun p : E × PointConfig E ↦ ((p.2.translate (-p.1)).pts ∩ Λ).ncard) ⁻¹' s =
-      ⋃ k ∈ s, (fun p : E × PointConfig E ↦ ∑' y : p.2.pts, g (p.1, y.1)) ⁻¹' {(k : ℝ≥0∞)} by
+      ⋃ k ∈ s, (fun p : E × PointConfig E ↦ ∑' y : p.2.pts, g (p.1, y.val)) ⁻¹' {(k : ℝ≥0∞)} by
     ext p; simp [← hcast p]]
   exact MeasurableSet.biUnion (to_countable s) fun _ _ ↦
     measurable_tsum_pts_prod (X := E) hg (measurableSet_singleton _)
@@ -1023,14 +1029,14 @@ theorem poissonConfigMeasure_hasGilbertChainLen_closedBall_le {d : ℕ} (z : ℝ
     calc P ev = ∫⁻ ω, ev.indicator 1 ω ∂P := (lintegral_indicator_one
             (measurableSet_hasGilbertChainLen (S := E) r n (A := closedBall 0 r) (B := univ)
               measurableSet_closedBall MeasurableSet.univ)).symm
-      _ ≤ ∫⁻ ω, (∑' t : distinctTuples (n + 1) ω.pts, F (t.1, ω.eraseSet (range t.1))) ∂P :=
+      _ ≤ ∫⁻ ω, (∑' t : distinctTuples (n + 1) ω.pts, F (t.val, ω.eraseSet (range t.val))) ∂P :=
             lintegral_mono fun ω ↦ by
               by_cases h : ω ∈ ev
               · rw [indicator_of_mem h, Pi.one_apply]; rcases h with ⟨t, ht, h0, hL, hstep⟩
                 have hm : t ∈ S_c := ⟨h0, hL, hstep⟩
                 exact (show (1 : ℝ≥0∞) = F (t, ω.eraseSet (range t)) by simp [F, hm]).trans_le
                   (le_tsum (f := fun u : distinctTuples (n + 1) ω.pts ↦
-                    F (u.1, ω.eraseSet (range u.1))) ⟨t, ht⟩)
+                    F (u.val, ω.eraseSet (range u.val))) ⟨t, ht⟩)
               · rw [indicator_of_notMem h]; exact bot_le
       _ = (z : ℝ≥0∞) ^ (n + 1) * ∫⁻ t : Fin (n + 1) → E, ∫⁻ _ω, S_c.indicator 1 t ∂P
             ∂Measure.pi (fun _ ↦ volume) :=
@@ -1115,7 +1121,7 @@ theorem poissonConfigMeasure_iInter_hasGilbertPath_le {d : ℕ} (z : ℝ≥0) (r
         HasGilbertPath r Δ (closedBall 0 R)ᶜ ω}) = ∅ by
       ext ω; simp only [mem_iInter, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_forall]
       exact ⟨0, fun h ↦ let ⟨_, y, _, hy, _⟩ := hasGilbertPath_iff_reachable.mp h
-        hy (by simp [Subsingleton.elim y.1 0])⟩, measure_empty]; exact bot_le
+        hy (by simp [Subsingleton.elim y.val 0])⟩, measure_empty]; exact bot_le
   · have : NeZero d := ⟨hd.ne'⟩
     let E := EuclideanSpace ℝ (Fin d); let P := poissonConfigMeasure z (volume : Measure E)
     let C : Set (PointConfig E) := ⋂ R : ℕ, {ω | HasGilbertPath r Δ (closedBall 0 R)ᶜ ω}
@@ -1129,19 +1135,20 @@ theorem poissonConfigMeasure_iInter_hasGilbertPath_le {d : ℕ} (z : ℝ≥0) (r
         Set.not_infinite.mp (hnone x hx)).isBounded.subset_closedBall (0 : E)
       obtain ⟨R, hR⟩ := exists_nat_ge B
       obtain ⟨x, y, hxΔ, hyCompl, hreach⟩ := hasGilbertPath_iff_reachable.mp (mem_iInter.mp hω R)
-      have hins : ω.pts ⊆ (ω.insertPt x.1).pts := by
+      have hins : ω.pts ⊆ (ω.insertPt x.val).pts := by
         rw [PointConfig.pts_insertPt]; exact subset_insert _ _
-      exact hyCompl (closedBall_subset_closedBall hR (hB (mem_biUnion ⟨x.2, hxΔ⟩
-        ⟨hins y.2, gilbertConfigGraph_reachable_mono_pts hins x.2 y.2 hreach⟩)))
+      exact hyCompl (closedBall_subset_closedBall hR (hB (mem_biUnion ⟨x.property, hxΔ⟩
+        ⟨hins y.property, gilbertConfigGraph_reachable_mono_pts hins x.property y.property
+            hreach⟩)))
     calc P C = ∫⁻ ω, C.indicator 1 ω ∂P := (lintegral_indicator_one (MeasurableSet.iInter fun _ ↦
             measurableSet_hasGilbertPath r hΔm measurableSet_closedBall.compl)).symm
-      _ ≤ ∫⁻ ω, (∑' x : ω.pts, Φ (x.1, ω)) ∂P := lintegral_mono fun ω ↦ by
+      _ ≤ ∫⁻ ω, (∑' x : ω.pts, Φ (x.val, ω)) ∂P := lintegral_mono fun ω ↦ by
             by_cases hω : ω ∈ C
             · rw [indicator_of_mem hω, Pi.one_apply]
               obtain ⟨x, ⟨hxω, hxΔ⟩, hinf⟩ := hincl ω hω; have hmemA : (x, ω) ∈ Ainf := hinf
               exact (show (1 : ℝ≥0∞) = Φ (x, ω) by
                 dsimp only [Φ]; rw [indicator_of_mem hxΔ, indicator_of_mem hmemA]; simp).trans_le
-                (le_tsum (f := fun u : ω.pts ↦ Φ (u.1, ω)) ⟨x, hxω⟩)
+                (le_tsum (f := fun u : ω.pts ↦ Φ (u.val, ω)) ⟨x, hxω⟩)
             · rw [indicator_of_notMem hω]; exact bot_le
       _ = (z : ℝ≥0∞) * ∫⁻ x, ∫⁻ ω, Φ (x, ω.insertPt x) ∂P ∂volume :=
             lintegral_tsum_poissonConfigMeasure z volume hΦ

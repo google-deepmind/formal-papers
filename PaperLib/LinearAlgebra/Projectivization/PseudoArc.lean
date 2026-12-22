@@ -113,32 +113,32 @@ taking images in `V ⧸ (⨆ i ∈ A, π i)`. -/
 @[expose]
 def projSystemProjSet (π : ι → Submodule F V) (A : Set ι) :
     {j : ι // j ∉ A} → Submodule F (V ⧸ (⨆ i ∈ A, π i)) :=
-  fun j ↦ (π j.1).map (⨆ i ∈ A, π i).mkQ
+  fun j ↦ (π j.val).map (⨆ i ∈ A, π i).mkQ
 
 /-- Definitional unfolding of `Projectivization.projSystemProjSet`. -/
 theorem projSystemProjSet_def (π : ι → Submodule F V) (A : Set ι) :
-    projSystemProjSet π A = fun j : {j : ι // j ∉ A} ↦ (π j.1).map (⨆ i ∈ A, π i).mkQ := rfl
+    projSystemProjSet π A = fun j : {j : ι // j ∉ A} ↦ (π j.val).map (⨆ i ∈ A, π i).mkQ := rfl
 
 /-- Evaluation of `Projectivization.projSystemProjSet` at an index `j`. -/
 @[simp, grind =]
 theorem projSystemProjSet_apply (π : ι → Submodule F V) (A : Set ι) (j : {j : ι // j ∉ A}) :
-    projSystemProjSet π A j = (π j.1).map (⨆ i ∈ A, π i).mkQ := rfl
+    projSystemProjSet π A j = (π j.val).map (⨆ i ∈ A, π i).mkQ := rfl
 
 /-- Projection of a subspace family `π : ι → Submodule F V` from `π i`, taking images in
 `V ⧸ π i`. -/
 @[expose]
 def projSystemProj (π : ι → Submodule F V) (i : ι) :
     {j : ι // j ≠ i} → Submodule F (V ⧸ π i) :=
-  fun j ↦ (π j.1).map (π i).mkQ
+  fun j ↦ (π j.val).map (π i).mkQ
 
 /-- Definitional unfolding of `Projectivization.projSystemProj`. -/
 theorem projSystemProj_def (π : ι → Submodule F V) (i : ι) :
-    projSystemProj π i = fun j : {j : ι // j ≠ i} ↦ (π j.1).map (π i).mkQ := rfl
+    projSystemProj π i = fun j : {j : ι // j ≠ i} ↦ (π j.val).map (π i).mkQ := rfl
 
 /-- Evaluation of `Projectivization.projSystemProj` at an index `j`. -/
 @[simp, grind =]
 theorem projSystemProj_apply (π : ι → Submodule F V) (i : ι) (j : {j : ι // j ≠ i}) :
-    projSystemProj π i j = (π j.1).map (π i).mkQ := rfl
+    projSystemProj π i j = (π j.val).map (π i).mkQ := rfl
 
 /-- A *pseudo-oval* of `(h - 1)`-spaces in a `3 * h`-dimensional space over a finite field `F` is
 a pseudo-arc of parameter `3` and cardinality `Nat.card F ^ h + 1`. -/
@@ -383,26 +383,26 @@ theorem IsPseudoArc.proj {F V ι : Type*} [Field F] [AddCommGroup V] [Module F V
       conv_rhs => rw [show k = k - 1 + 1 by omega, Nat.add_mul, one_mul]
     omega
   · intro j
-    have hker : LinearMap.ker ((π i).mkQ.comp (π j.1).subtype) = ⊥ :=
+    have hker : LinearMap.ker ((π i).mkQ.comp (π j.val).subtype) = ⊥ :=
       LinearMap.ker_eq_bot'.mpr fun ⟨v, hv⟩ hv0 ↦ Subtype.ext
-        (Submodule.disjoint_def.mp (isPseudoArc_disjoint hπ (by omega) hkn j.2.symm) v
+        (Submodule.disjoint_def.mp (isPseudoArc_disjoint hπ (by omega) hkn j.property.symm) v
           ((Submodule.Quotient.mk_eq_zero (π i)).mp hv0) hv)
-    have hrange : LinearMap.range ((π i).mkQ.comp (π j.1).subtype) = (π j.1).map (π i).mkQ := by
+    have hrange : LinearMap.range ((π i).mkQ.comp (π j.val).subtype) = (π j.val).map (π i).mkQ := by
       ext q; simp [Submodule.mem_map]
     rw [projSystemProj_apply, ← hrange,
-      LinearMap.finrank_range_of_inj (LinearMap.ker_eq_bot.mp hker), hdim j.1]
+      LinearMap.finrank_range_of_inj (LinearMap.ker_eq_bot.mp hker), hdim j.val]
   · intro j₁ j₂ hj
     by_contra hne
-    have hval_ne : j₁.1 ≠ j₂.1 := fun h ↦ hne (Subtype.ext h)
-    have htri : ({i, j₁.1, j₂.1} : Finset ι).card ≤ k :=
+    have hval_ne : j₁.val ≠ j₂.val := fun h ↦ hne (Subtype.ext h)
+    have htri : ({i, j₁.val, j₂.val} : Finset ι).card ≤ k :=
       ((Finset.card_insert_le _ _).trans
         (Nat.succ_le_succ (Finset.card_pair hval_ne).le)).trans hk
     obtain ⟨s, hs_sub, hsc⟩ := Finset.exists_superset_card_eq htri hkn
     have hi : i ∈ s := hs_sub (by simp)
-    have hj₁ : j₁.1 ∈ s := hs_sub (by simp)
-    have hj₂ : j₂.1 ∈ s := hs_sub (by simp)
-    have hle_sup : π j₂.1 ≤ π i ⊔ π j₁.1 := fun v hv ↦ by
-      have hmem : (π i).mkQ v ∈ (π j₁.1).map (π i).mkQ := by
+    have hj₁ : j₁.val ∈ s := hs_sub (by simp)
+    have hj₂ : j₂.val ∈ s := hs_sub (by simp)
+    have hle_sup : π j₂.val ≤ π i ⊔ π j₁.val := fun v hv ↦ by
+      have hmem : (π i).mkQ v ∈ (π j₁.val).map (π i).mkQ := by
         rw [← projSystemProj_apply π i j₁, hj, projSystemProj_apply]
         exact Submodule.mem_map_of_mem hv
       obtain ⟨w, hw, hvw⟩ := Submodule.mem_map.mp hmem
@@ -412,18 +412,18 @@ theorem IsPseudoArc.proj {F V ι : Type*} [Field F] [AddCommGroup V] [Module F V
           rw [map_sub, hvw, sub_self])
       rw [show v = (v - w) + w by abel]
       exact Submodule.add_mem_sup hsub hw
-    have hsup_eq : (⨆ l ∈ s, π l) = (⨆ l ∈ s.erase j₂.1, π l) :=
+    have hsup_eq : (⨆ l ∈ s, π l) = (⨆ l ∈ s.erase j₂.val, π l) :=
       le_antisymm (iSup₂_le fun l hl ↦ by
-        by_cases hlj : l = j₂.1
+        by_cases hlj : l = j₂.val
         · rw [hlj]
-          exact hle_sup.trans (sup_le (le_biSup π (Finset.mem_erase.mpr ⟨j₂.2.symm, hi⟩))
+          exact hle_sup.trans (sup_le (le_biSup π (Finset.mem_erase.mpr ⟨j₂.property.symm, hi⟩))
             (le_biSup π (Finset.mem_erase.mpr ⟨hval_ne, hj₁⟩)))
         · exact le_biSup π (Finset.mem_erase.mpr ⟨hlj, hl⟩))
         (iSup₂_le fun l hl ↦ le_biSup π (Finset.mem_of_mem_erase hl))
-    have h1 : k * h = Module.finrank F (⨆ l ∈ s.erase j₂.1, π l : Submodule F V) := by
+    have h1 : k * h = Module.finrank F (⨆ l ∈ s.erase j₂.val, π l : Submodule F V) := by
       rw [← hsup_eq, hspan s hsc, finrank_top, hV]
-    have h2 : Module.finrank F (⨆ l ∈ s.erase j₂.1, π l : Submodule F V) ≤ (k - 1) * h :=
-      (finrank_iSup_le_sum (s.erase j₂.1) π).trans
+    have h2 : Module.finrank F (⨆ l ∈ s.erase j₂.val, π l : Submodule F V) ≤ (k - 1) * h :=
+      (finrank_iSup_le_sum (s.erase j₂.val) π).trans
         (by simp [hdim, Finset.card_erase_of_mem hj₂, hsc])
     have : (k - 1) * h < k * h := Nat.mul_lt_mul_of_pos_right (by omega) hh_pos
     omega
@@ -436,18 +436,18 @@ theorem IsPseudoArc.proj {F V ι : Type*} [Field F] [AddCommGroup V] [Module F V
     intro q _
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective (π i) q
     have hv : v ∈ ⨆ l ∈ s, π l := by rw [hspan s hsc]; trivial
-    have hsup : (⨆ l ∈ s, π l) = π i ⊔ (⨆ j ∈ t, π j.1) := by
+    have hsup : (⨆ l ∈ s, π l) = π i ⊔ (⨆ j ∈ t, π j.val) := by
       simp only [s, Finset.iSup_insert]
       congr 1
       exact le_antisymm
         (iSup₂_le fun _ hl ↦ by
           obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hl
-          exact le_biSup (fun j : {j : ι // j ≠ i} ↦ π j.1) hj)
+          exact le_biSup (fun j : {j : ι // j ≠ i} ↦ π j.val) hj)
         (iSup₂_le fun j hj ↦ le_biSup π (Finset.mem_map.mpr ⟨j, hj, rfl⟩))
     rw [hsup] at hv
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := Submodule.mem_sup.mp hv
     rw [Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero (π i)).mpr hv₁, zero_add]
-    have hmap : ((⨆ j ∈ t, π j.1).map (π i).mkQ) = ⨆ j ∈ t, projSystemProj π i j := by
+    have hmap : ((⨆ j ∈ t, π j.val).map (π i).mkQ) = ⨆ j ∈ t, projSystemProj π i j := by
       simp only [Submodule.map_iSup, projSystemProj_apply]
     rw [← hmap]
     exact Submodule.mem_map_of_mem hv₂

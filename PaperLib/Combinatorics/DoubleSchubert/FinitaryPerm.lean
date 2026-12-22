@@ -28,6 +28,11 @@ and the Lehmer code bijection $S_\infty \simeq (\mathbb{N}_0 \to_0 \mathbb{N}_0)
 - `lehmerCode`, `lehmerCodeEquiv`, `lehmerCode_mul_simpleReflection_of_lt`,
   `coxeterLength_mul_simpleReflection_eq_add_one_iff_lehmerCode_le`,
   `lehmerCode_longestPerm_of_le`, `lehmerCode_longestPerm_of_gt`.
+
+## References
+
+* Matthew J. Samuel, *A Molev-Sagan type formula for double Schubert polynomials*,
+  arXiv:2401.11060 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,7 +52,7 @@ def swapPerm (a b : ℕ) : SymmInf :=
     TauCeti.finite_compl_fixedBy_of_eventually_eq_self
       ⟨max a b + 1, fun _ hi ↦ Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)⟩⟩
 
-theorem swapPerm_def (a b : ℕ) : swapPerm a b = ⟨Equiv.swap a b, (swapPerm a b).2⟩ := rfl
+theorem swapPerm_def (a b : ℕ) : swapPerm a b = ⟨Equiv.swap a b, (swapPerm a b).property⟩ := rfl
 
 @[simp, grind =] theorem coe_swapPerm (a b : ℕ) : (swapPerm a b : Equiv.Perm ℕ) = Equiv.swap a b :=
   rfl
@@ -177,7 +182,7 @@ theorem apply_lt_of_mem_symmSubgroup {n : ℕ} {w : SymmInf} (hw : w ∈ symmSub
 
 /-- Every finitary permutation belongs to $S_n$ for some $n$. -/
 theorem exists_mem_symmSubgroup (w : SymmInf) : ∃ n, w ∈ symmSubgroup n :=
-  TauCeti.eventually_eq_self_of_finite_compl_fixedBy (Equiv.Perm.mem_finitary.mp w.2)
+  TauCeti.eventually_eq_self_of_finite_compl_fixedBy (Equiv.Perm.mem_finitary.mp w.property)
 
 /-- Every finite subset of $S_\infty$ lies in $S_n$ for some $n \in \mathbb{N}_0$. -/
 theorem exists_finset_subset_symmSubgroup (S : Finset SymmInf) :
@@ -261,27 +266,28 @@ theorem ofPermFin_wordProd (n : ℕ) (ω : List (Fin (n - 1))) :
 /-- The canonical group isomorphism $S_n \simeq^* \mathrm{Perm}(\mathrm{Fin}\,n)$ by restriction. -/
 def symmSubgroupEquivPermFin (n : ℕ) : symmSubgroup n ≃* Equiv.Perm (Fin n) where
   toFun w :=
-    { toFun := fun i ↦ ⟨(w.1 : Equiv.Perm ℕ) i.val, apply_lt_of_mem_symmSubgroup w.2 i.isLt⟩
-      invFun := fun i ↦ ⟨((w.1⁻¹ : SymmInf) : Equiv.Perm ℕ) i.val,
-        apply_lt_of_mem_symmSubgroup (inv_mem w.2) i.isLt⟩
+    { toFun := fun i ↦ ⟨(w.val : Equiv.Perm ℕ) i.val, apply_lt_of_mem_symmSubgroup w.property
+        i.isLt⟩
+      invFun := fun i ↦ ⟨((w.val⁻¹ : SymmInf) : Equiv.Perm ℕ) i.val,
+        apply_lt_of_mem_symmSubgroup (inv_mem w.property) i.isLt⟩
       left_inv := fun _ ↦ Fin.ext (by simp)
       right_inv := fun _ ↦ Fin.ext (by simp) }
   invFun σ := ⟨ofPermFin n σ, ofPermFin_mem_symmSubgroup n σ⟩
   left_inv w := Subtype.ext <| Subtype.ext <| Equiv.ext fun i ↦ by
     by_cases hi : i < n
     · simp [hi]
-    · simp [hi, w.2 i (Nat.le_of_not_lt hi)]
+    · simp [hi, w.property i (Nat.le_of_not_lt hi)]
   right_inv _ := by ext ⟨_, _⟩; simp
   map_mul' _ _ := by ext ⟨_, _⟩; simp
 
 @[simp, grind =] theorem symmSubgroupEquivPermFin_apply_val (n : ℕ) (w : symmSubgroup n)
-    (i : Fin n) : (symmSubgroupEquivPermFin n w i).val = (w.1 : Equiv.Perm ℕ) i.val := rfl
+    (i : Fin n) : (symmSubgroupEquivPermFin n w i).val = (w.val : Equiv.Perm ℕ) i.val := rfl
 
 @[simp, grind =] theorem symmSubgroupEquivPermFin_symm_apply_coe (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     ((symmSubgroupEquivPermFin n).symm σ : SymmInf) = ofPermFin n σ := rfl
 
 @[simp] theorem ofPermFin_symmSubgroupEquivPermFin (n : ℕ) (w : symmSubgroup n) :
-    ofPermFin n (symmSubgroupEquivPermFin n w) = w.1 :=
+    ofPermFin n (symmSubgroupEquivPermFin n w) = w.val :=
   congrArg Subtype.val ((symmSubgroupEquivPermFin n).left_inv w)
 
 @[simp] theorem symmSubgroupEquivPermFin_ofPermFin (n : ℕ) (σ : Equiv.Perm (Fin n)) :

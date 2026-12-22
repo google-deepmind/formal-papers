@@ -22,6 +22,11 @@ together with first-player advantage, local-degree upper bounds, and separating 
   `Combinatorics.turnBreakerThresholdENat_eq_natCast_of_exists`
 - `Combinatorics.turnBreakerThreshold_sperner_pair_fin_three_false`,
   `Combinatorics.turnBreakerThreshold_sperner_pair_fin_three_true`
+
+## References
+
+* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klav zar, *Thresholds for the monochromatic clique
+  transversal game*, arXiv:2207.03203 (2022) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section

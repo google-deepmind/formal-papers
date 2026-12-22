@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaSmoothedShift
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaStirlingKernel
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Stirling and Gamma-Ratio Kernel Bounds on Horizontal Lines
@@ -114,7 +115,7 @@ private lemma log_ofReal_mul_I {r : ℝ} (hr : 0 < r) :
     Complex.log ((r : ℂ) * I) = (Real.log r : ℂ) + ((π / 2 : ℝ) : ℂ) * I := by
   apply Complex.ext
   · simp [Complex.log_re, abs_of_pos hr]
-  · rw [Complex.log_im, Complex.arg_real_mul I hr, Complex.arg_I]; simp
+  · rw [Complex.log_im, Complex.arg_ofReal_mul hr I, Complex.arg_I]; simp
 
 /-- Exponential identity `horizGammaRatio t z w = exp (horizGammaLogRem t z w)` for `0 < t`
 when `(z + w) / 2` and `z / 2` lie in `Complex.slitPlane`. -/
@@ -153,29 +154,6 @@ theorem horizGammaRatio_eq_exp {t : ℝ} (ht : 0 < t) {z w : ℂ}
 
 /-! ### 2. Rational Mellin kernel and horizontal Gammaℝ lower bound -/
 
-private lemma sin_ge_sub_cube {u : ℝ} (hu : 0 ≤ u) : u - u ^ 3 / 6 ≤ Real.sin u := by
-  have hcos : ∀ x : ℝ, 0 ≤ x → 1 - x ^ 2 / 2 ≤ Real.cos x := fun x hx ↦ by
-    let f : ℝ → ℝ := fun y ↦ Real.cos y - (1 - y ^ 2 / 2)
-    have hf : MonotoneOn f (Ici 0) := monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (Real.continuous_cos.sub (continuous_const.sub ((continuous_pow 2).div_const 2))).continuousOn
-      (fun y _ ↦ ((Real.hasDerivAt_cos y).sub ((hasDerivAt_const y 1).sub
-        ((hasDerivAt_pow 2 y).div_const 2))).differentiableAt.differentiableWithinAt)
-      (fun y hy ↦ by
-        have hd : HasDerivAt f (-Real.sin y + y) y := ((Real.hasDerivAt_cos y).sub
-          ((hasDerivAt_const y 1).sub ((hasDerivAt_pow 2 y).div_const 2))).congr_deriv (by norm_num)
-        rw [hd.deriv]; linarith [Real.sin_le (interior_subset hy).out])
-    have h0 := hf (by simp) hx hx; simp only [f, Real.cos_zero] at h0; linarith
-  let g : ℝ → ℝ := fun y ↦ Real.sin y - (y - y ^ 3 / 6)
-  have hg : MonotoneOn g (Ici 0) := monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    (Real.continuous_sin.sub (continuous_id.sub ((continuous_pow 3).div_const 6))).continuousOn
-    (fun y _ ↦ ((Real.hasDerivAt_sin y).sub ((hasDerivAt_id y).sub
-      ((hasDerivAt_pow 3 y).div_const 6))).differentiableAt.differentiableWithinAt)
-    (fun y hy ↦ by
-      have hd : HasDerivAt g (Real.cos y - (1 - y ^ 2 / 2)) y := ((Real.hasDerivAt_sin y).sub
-        ((hasDerivAt_id y).sub ((hasDerivAt_pow 3 y).div_const 6))).congr_deriv (by norm_num; ring)
-      rw [hd.deriv]; linarith [hcos y (interior_subset hy).out])
-  have h0 := hg (by simp) hu hu; simp only [g, Real.sin_zero] at h0; linarith
-
 /-- Uniform strip bound `‖ratKernel A (a + i * v)‖ ≤ 12 / 5` for `6 ≤ A`, `1 / 2 ≤ a ≤ A - 1 / 2`,
 and exponential tail decay `‖ratKernel A (a + i * v)‖ ≤ 3 * (π / A) * exp (-(π / A) * |v|)` when
 `A / π ≤ |v|`. -/
@@ -199,7 +177,7 @@ theorem norm_ratKernel_strip_le {A a v : ℝ} (hA : 6 ≤ A) (ha_lo : 1 / 2 ≤ 
       nlinarith [Real.pi_lt_four]
     have hu_pi2 : u ≤ π / 2 := div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num) (by linarith)
     have hsin_u : (5 / 12 : ℝ) * c ≤ Real.sin u := by
-      have h1 := sin_ge_sub_cube hu_pos.le; have hu2 : u ^ 2 ≤ 1 := by nlinarith
+      have h1 := Real.sin_gt_sub_cube hu_pos; have hu2 : u ^ 2 ≤ 1 := by nlinarith
       have h2 : u ^ 3 / 6 ≤ u / 6 := by nlinarith [hu_pos]
       have h3 : (5 / 6 : ℝ) * u = (5 / 12 : ℝ) * c := by simp only [u, c]; ring
       linarith
@@ -279,8 +257,17 @@ private lemma sector_arg_le_two_pi_div_three {x t B : ℝ}
           mul_le_mul_of_nonneg_left (by simp only [θ] at hθ_bd; linarith) (by positivity)
       _ = (π / 4) * t + (π / 4) * (-x) := by field_simp [ht_pos.ne']; ring
 
-private lemma stirling_pi_div_three_err (r : ℝ) :
-    (2 : ℝ) / ((1 - Real.cos (π / 3)) ^ 3 * r) = 16 / r := by rw [Real.cos_pi_div_three]; ring
+private lemma stirling_pi_div_three_err {r : ℝ} (hr : 0 < r) :
+    (1 : ℝ) / (12 * Real.sin ((π / 3) / 2) ^ 2 * r) ≤ 16 / r := by
+  rw [show (π / 3) / 2 = π / 6 by ring, Real.sin_pi_div_six,
+    div_le_div_iff₀ (by positivity) hr]
+  linarith
+
+private lemma stirling_pi_div_two_err {r : ℝ} (hr : 0 < r) :
+    (1 : ℝ) / (12 * Real.sin ((π / 2) / 2) ^ 2 * r) ≤ 2 / r := by
+  rw [show (π / 2) / 2 = π / 4 by ring, Real.sin_pi_div_four, div_pow, Real.sq_sqrt zero_le_two,
+    div_le_div_iff₀ (by positivity) hr]
+  linarith
 
 /-- Uniform lower bound on `‖Gammaℝ (x + i * t)‖` along horizontal lines `t ≥ max (4 * B) 32`
 for `B ≥ 1` and `-B ≤ x ≤ B`. -/
@@ -296,9 +283,8 @@ theorem norm_Gammaℝ_horiz_ge {B x t : ℝ} (hB : 1 ≤ B) (hx_lo : -B ≤ x) (
   have hu_ne : u ≠ 0 := fun h ↦ by have := congrArg Complex.im h; simp [hu_im, ht_pos.ne'] at this
   have ⟨harg, harg_mul⟩ := sector_arg_le_two_pi_div_three hx_lo htB ht_pos
   rw [← hu_eq] at harg harg_mul
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := u) (δ := π / 3)
-    (by positivity) (by linarith [Real.pi_pos]) harg hu_ne
-  rw [stirling_pi_div_three_err] at hst
+  have hst := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := u) (δ := π / 3)
+    (by positivity) harg hu_ne).le.trans (stirling_pi_div_three_err (norm_pos_iff.mpr hu_ne))
   have hu_lo : t / 2 ≤ ‖u‖ := by
     have h := Complex.abs_im_le_norm u; rwa [hu_im, abs_of_pos (half_pos ht_pos)] at h
   have hu_hi : ‖u‖ ≤ t := by
@@ -378,16 +364,15 @@ theorem norm_horizGammaRatio_global_le {t A B x a v : ℝ}
     rw [horizGammaRatio_eq_exp ht_pos hu₁_mem hu₂_mem, Complex.norm_exp]; congr 1
     rw [horizGammaLogRem, sub_re, sub_re, TauCeti.logGamma_re hu₁_mem,
       TauCeti.logGamma_re hu₂_mem, log_ofReal_mul_I (half_pos ht_pos)]; simp [w]; ring
-  have hst₁ := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := u₁) (δ := π / 2) (by positivity)
-    (by linarith [Real.pi_pos])
+  have hst₁ := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := u₁) (δ := π / 2) (by positivity)
     (by linarith [(Complex.abs_arg_le_pi_div_two_iff.mpr (by rw [hu₁_re]; linarith) :
-      |u₁.arg| ≤ π / 2)]) (Complex.slitPlane_ne_zero hu₁_mem)
-  simp only [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst₁
+      |u₁.arg| ≤ π / 2)]) (Complex.slitPlane_ne_zero hu₁_mem)).le.trans
+    (stirling_pi_div_two_err (norm_pos_iff.mpr (Complex.slitPlane_ne_zero hu₁_mem)))
   have ⟨harg₂, harg₂_mul⟩ := sector_arg_le_two_pi_div_three (by linarith : -B ≤ x) htB ht_pos
   rw [← hu₂_eq] at harg₂ harg₂_mul
-  have hst₂ := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := u₂) (δ := π / 3)
-    (by positivity) (by linarith [Real.pi_pos]) harg₂ (Complex.slitPlane_ne_zero hu₂_mem)
-  rw [stirling_pi_div_three_err] at hst₂
+  have hst₂ := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := u₂) (δ := π / 3) (by positivity)
+    harg₂ (Complex.slitPlane_ne_zero hu₂_mem)).le.trans
+    (stirling_pi_div_three_err (norm_pos_iff.mpr (Complex.slitPlane_ne_zero hu₂_mem)))
   have h_ang1 : -u₁.im * u₁.arg - u₁.re ≤ -(π / 4) * |t + v| := by
     have h1 := ExplicitPrimeAbundancy.neg_im_mul_arg_sub_re_le (by rw [hu₁_re]; linarith)
     rw [hu₁_im] at h1 ⊢; rw [abs_div, show |(2 : ℝ)| = 2 by norm_num] at h1; linarith only [h1]
@@ -560,16 +545,17 @@ private noncomputable def stirlingMain (u : ℂ) : ℂ :=
 
 private lemma norm_stirling_half_plane_le {u : ℂ} (hre : 0 ≤ u.re) (hne : u ≠ 0) :
     ‖TauCeti.logGamma u - stirlingMain u‖ ≤ 2 / ‖u‖ := by
-  have h1 := TauCeti.norm_logGamma_sub_stirling_le (s := u) (δ := π / 2) (by positivity)
-    (by linarith [Real.pi_pos])
-    (by linarith [(Complex.abs_arg_le_pi_div_two_iff.mpr hre : |u.arg| ≤ π / 2)]) hne
-  simp only [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h1; exact h1
+  have h1 := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre hne).le
+  rw [TauCeti.stirlingRemainder_def] at h1
+  refine h1.trans ?_
+  rw [div_le_div_iff₀ (by positivity) (norm_pos_iff.mpr hne)]
+  linarith [norm_pos_iff.mpr hne]
 
 private lemma norm_stirling_sector_le {u : ℂ} (harg : |u.arg| ≤ π - π / 3) (hne : u ≠ 0) :
     ‖TauCeti.logGamma u - stirlingMain u‖ ≤ 16 / ‖u‖ := by
-  have h1 := TauCeti.norm_logGamma_sub_stirling_le (s := u) (δ := π / 3) (by positivity)
-    (by linarith [Real.pi_pos]) harg hne
-  rwa [stirling_pi_div_three_err] at h1
+  have h1 := (TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le (δ := π / 3)
+    (by positivity) harg hne).le.trans (stirling_pi_div_three_err (norm_pos_iff.mpr hne))
+  rwa [TauCeti.stirlingRemainder_def] at h1
 
 private lemma norm_stirlingMain_shift_diff_le {t : ℝ} (ht : 0 < t) {ζ : ℂ}
     (hζ : ‖ζ‖ ≤ (1 / 4 : ℝ) * (t / 2)) :
@@ -587,7 +573,7 @@ private lemma norm_stirlingMain_shift_diff_le {t : ℝ} (ht : 0 < t) {ζ : ℂ}
     have h0 := congrArg Complex.re h; rw [Complex.zero_re] at h0; linarith
   have hlog_add : Complex.log (u₀ + ζ) = Complex.log u₀ + Complex.log (1 + r) := by
     have harg_u₀ : u₀.arg = π / 2 := by
-      simp only [u₀, Complex.arg_real_mul I (half_pos ht), Complex.arg_I]
+      simp only [u₀, Complex.arg_ofReal_mul (half_pos ht), Complex.arg_I]
     have harg_1r := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl h1r_re)
     have hmem : u₀.arg + (1 + r).arg ∈ Ioc (-π) π := by
       rw [harg_u₀]; exact ⟨by linarith [(abs_lt.mp harg_1r).1, Real.pi_pos],

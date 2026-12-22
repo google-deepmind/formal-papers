@@ -35,6 +35,12 @@ over `ℚ`.
 * `TauCeti.QuiverRep.isBrick_kroneckerOneOneRep_rat`,
   `TauCeti.QuiverRep.not_isBrick_biprod_kroneckerOneOneRep_rat`: positive and negative
   `[Nontrivial]` witnesses over `ℚ` on `Quiver.Kronecker (Fin 2)`.
+
+## References
+
+* Alessio Cipriani, Martina Lanini, *Wall And Chamber Structure For A Special Biserial Algebra
+  Coming From Perverse Sheaves on $\mathbb{P}^n$*, arXiv:2308.00991 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

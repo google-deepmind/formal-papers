@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Geometry.DifferentialGeometry.FrenetSerretMatrix
+public import PaperLib.Geometry.DifferentialGeometry.BonnetTheorem
 public import PaperLib.Geometry.DifferentialGeometry.Lancret
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 
@@ -16,20 +16,23 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 /-!
 # Fundamental Theorem of Space Curves (Uniqueness) and Circular Helix Congruence
 
-Building on `PaperLib.Geometry.DifferentialGeometry.FrenetSerret`,
-`PaperLib.Geometry.DifferentialGeometry.FrenetSerretMatrix`, and
-`PaperLib.Geometry.DifferentialGeometry.Lancret`, this module establishes the uniqueness part of
-the Fundamental Theorem of Space Curves in `EuclideanSpace ℝ (Fin 3)` ($\mathbb{R}^3$) and
-congruence of constant-curvature, constant-torsion unit-speed curves to canonical circular helices:
+Building on `PaperLib.Geometry.DifferentialGeometry.BonnetTheorem` and
+`PaperLib.Geometry.DifferentialGeometry.Lancret`, this module provides `OrthonormalBasis` /
+$\mathrm{SO}(3)$ wrappers for right-handed frame alignment, uniqueness of Frenet–Serret ODE
+solutions and proper rigid-motion rigidity, and congruence of constant-curvature, constant-torsion
+unit-speed curves to canonical circular helices in `EuclideanSpace ℝ (Fin 3)` ($\mathbb{R}^3$):
 
-1. **Right-handed frame alignment in $\mathrm{SO}(3)$**: any two right-handed orthonormal frames
-   $(t_1, n_1, b_1)$ and $(t_2, n_2, b_2)$ (`InnerProductGeometry.IsRightHandedFrame3`) are
-   related by a unique orientation-preserving linear isometry `ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³` with `det = 1`
-   (equivalently lying in `TauCeti.specialOrthogonalGroup ℝ³`). Proper orthogonal maps preserve
-   `cross3`, `curveBinormal`, and `frenetTorsion`.
-2. **Fundamental Theorem of Space Curves (Uniqueness)**: any two $C^3$ unit-speed space curves on
-   an open interval $(a, b)$ (or on $\mathbb{R}$) with the same strictly positive curvature and the
-   same torsion differ by a proper Euclidean rigid motion $x \mapsto \rho(x) + c$ ($\det \rho = 1$).
+1. **Right-handed frame alignment in $\mathrm{SO}(3)$**: `IsRightHandedFrame3.toOrthonormalBasis`
+   and `IsRightHandedFrame3.equiv` package any two right-handed orthonormal frames into a unique
+   `ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³` with `det = 1` (lying in `TauCeti.specialOrthogonalGroup ℝ³`), factoring
+   proper rigid-motion invariance of `cross3`, `curveBinormal`, and `frenetTorsion` through
+   `InnerProductGeometry.isDirectIsometry3_iff_det_eq_one`.
+2. **Fundamental Theorem of Space Curves (Uniqueness)**: `frenet_frame_ode_eqOn_Ioo` proves
+   uniqueness of solutions to the Frenet–Serret ODEs on $(a, b)$;
+   `existsUnique_rigidMotion_of_frenet_eqOn_Ioo` and `existsUnique_rigidMotion_of_frenet_eq` factor
+   existence of the proper rigid motion through
+   `InnerProductGeometry.areDirectCongruentOn_Ioo_of_frenetCurvature_eq_of_frenetTorsion_eq` and
+   pair it with frame uniqueness at a base point.
 3. **Canonical unit-speed circular helix and congruence**: `InnerProductGeometry.unitSpeedHelix`
    reparametrizes `InnerProductGeometry.circularHelix` by arc length for given $(\kappa, \tau)$;
    `InnerProductGeometry.IsUnitSpeedHelix` characterizes $C^3$ unit-speed helices with curvature
@@ -57,6 +60,11 @@ congruence of constant-curvature, constant-torsion unit-speed curves to canonica
   `InnerProductGeometry.IsUnitSpeedHelix.injective`,
   `InnerProductGeometry.IsUnitSpeedHelix.isClosed_range`:
   canonical unit-speed circular helix and rigid-motion congruence.
+
+## References
+
+* Jack Dalton, Ognian Trifonov, *Lattice points close to a helix*, arXiv:2303.00545 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,20 +77,6 @@ namespace InnerProductGeometry
 section FundamentalTheoremCurves
 
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
-
-private lemma eq_of_hasDerivAt_zero_on_Ioo_ft {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {f : ℝ → G} {a b : ℝ} (hf : ∀ s ∈ Ioo a b, HasDerivAt f 0 s) {t₁ t₂ : ℝ}
-    (ht₁ : t₁ ∈ Ioo a b) (ht₂ : t₂ ∈ Ioo a b) : f t₁ = f t₂ := by
-  refine (convex_Ioo a b).is_const_of_fderivWithin_eq_zero
-    (fun s hs ↦ (hf s hs).differentiableAt.differentiableWithinAt) (fun s hs ↦ ?_) ht₁ ht₂
-  rw [fderivWithin_of_isOpen isOpen_Ioo hs]
-  ext
-  simp [(hf s hs).deriv]
-
-private lemma det_stdBasis_eq_tripleProduct3 (u v w : ℝ³) :
-    (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.det ![u, v, w] = tripleProduct3 u v w := by
-  rw [← Orientation.volumeForm_robust _ (EuclideanSpace.basisFun (Fin 3) ℝ) rfl,
-    ← tripleProduct3_eq_volumeForm]
 
 namespace IsRightHandedFrame3
 
@@ -147,39 +141,18 @@ theorem equiv_apply_b {t₁ n₁ b₁ t₂ n₂ b₂ : ℝ³}
   simpa [equiv] using hf₁.toOrthonormalBasis.equiv_apply_basis hf₂.toOrthonormalBasis
     (Equiv.refl (Fin 3)) 2
 
-private lemma stdBasis_det_toOrthonormalBasis {t n b : ℝ³} (hf : IsRightHandedFrame3 t n b) :
-    (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.det (fun i : Fin 3 ↦ hf.toOrthonormalBasis i) =
-      1 := by
-  have hfun : (fun i : Fin 3 ↦ hf.toOrthonormalBasis i) = ![t, n, b] :=
-    funext hf.toOrthonormalBasis_apply
-  rw [hfun, det_stdBasis_eq_tripleProduct3, hf.tripleProduct3_eq_one]
-
 /-- The frame-aligning linear isometry `IsRightHandedFrame3.equiv hf₁ hf₂` has determinant `1`. -/
 @[simp, grind =]
 theorem det_equiv_eq_one {t₁ n₁ b₁ t₂ n₂ b₂ : ℝ³}
     (hf₁ : IsRightHandedFrame3 t₁ n₁ b₁) (hf₂ : IsRightHandedFrame3 t₂ n₂ b₂) :
     (hf₁.equiv hf₂).toLinearMap.det = 1 := by
-  let e₀ := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis
-  have h1 := stdBasis_det_toOrthonormalBasis hf₁
-  have h2 := stdBasis_det_toOrthonormalBasis hf₂
-  have hcomp :
-      e₀.det ((hf₁.equiv hf₂).toLinearMap ∘ fun i : Fin 3 ↦ hf₁.toOrthonormalBasis i) =
-        (hf₁.equiv hf₂).toLinearMap.det *
-          e₀.det (fun i : Fin 3 ↦ hf₁.toOrthonormalBasis i) :=
-    e₀.det_comp (hf₁.equiv hf₂).toLinearMap (fun i ↦ hf₁.toOrthonormalBasis i)
-  have heq :
-      ((hf₁.equiv hf₂).toLinearMap ∘ fun i : Fin 3 ↦ hf₁.toOrthonormalBasis i) =
-        (fun i : Fin 3 ↦ hf₂.toOrthonormalBasis i) := by
-    ext i
-    fin_cases i
-    · change ((hf₁.equiv hf₂) (hf₁.toOrthonormalBasis 0)).ofLp _ = _
-      simp
-    · change ((hf₁.equiv hf₂) (hf₁.toOrthonormalBasis 1)).ofLp _ = _
-      simp
-    · change ((hf₁.equiv hf₂) (hf₁.toOrthonormalBasis 2)).ofLp _ = _
-      simp
-  rw [heq, h2, h1, mul_one] at hcomp
-  exact hcomp.symm
+  obtain ⟨Q, ⟨hQ_dir, hQt, hQn, hQb⟩, _⟩ := existsUnique_directIsometry_map_frame hf₁ hf₂
+  have hlin : (hf₁.equiv hf₂).toLinearMap = Q.toLinearMap :=
+    hf₁.toOrthonormalBasis.toBasis.ext fun i ↦ by
+      fin_cases i <;> simp [hQt, hQn, hQb]
+  have hli : (hf₁.equiv hf₂).toLinearIsometry = Q :=
+    LinearIsometry.ext fun x ↦ LinearMap.congr_fun hlin x
+  exact (isDirectIsometry3_iff_det_eq_one (hf₁.equiv hf₂)).mp (hli ▸ hQ_dir)
 
 /-- Viewed as a unitary operator, `IsRightHandedFrame3.equiv hf₁ hf₂` belongs to
 `TauCeti.specialOrthogonalGroup ℝ³`. -/
@@ -210,61 +183,24 @@ end IsRightHandedFrame3
 $\rho(u) \times \rho(v) = \rho(u \times v)$. -/
 theorem cross3_linearIsometryEquiv_of_det_one {ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³}
     (hdet : ρ.toLinearMap.det = 1) (u v : ℝ³) :
-    cross3 (ρ u) (ρ v) = ρ (cross3 u v) := by
-  let e₀ : Module.Basis (Fin 3) ℝ ℝ³ := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis
-  have hinner : ∀ y : ℝ³, ⟪y, cross3 (ρ u) (ρ v) - ρ (cross3 u v)⟫ = 0 := fun y ↦ by
-    obtain ⟨x, rfl⟩ := ρ.surjective y
-    have htri : tripleProduct3 (ρ x) (ρ u) (ρ v) = tripleProduct3 x u v := by
-      rw [← det_stdBasis_eq_tripleProduct3, ← det_stdBasis_eq_tripleProduct3]
-      have hmap : e₀.det (ρ.toLinearMap ∘ ![x, u, v]) = ρ.toLinearMap.det * e₀.det ![x, u, v] :=
-        e₀.det_comp ρ.toLinearMap ![x, u, v]
-      have hvec : (ρ.toLinearMap ∘ ![x, u, v]) = ![ρ x, ρ u, ρ v] := by
-        ext i; fin_cases i <;> rfl
-      change e₀.det ![ρ x, ρ u, ρ v] = e₀.det ![x, u, v]
-      rw [← hvec, hmap, hdet, one_mul]
-    rw [inner_sub_right, ← tripleProduct3_def, htri, tripleProduct3_def,
-      ← ρ.inner_map_map x (cross3 u v), sub_self]
-  have hzero := hinner (cross3 (ρ u) (ρ v) - ρ (cross3 u v))
-  rw [real_inner_self_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero, sub_eq_zero] at hzero
-  exact hzero
-
-private lemma deriv_rigidMotion_ft {f : ℝ → ℝ³} {s : ℝ} (ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³) (c : ℝ³)
-    (hf : DifferentiableAt ℝ f s) :
-    deriv (fun r ↦ ρ (f r) + c) s = ρ (deriv f s) :=
-  ((ρ.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt s hf.hasDerivAt).add_const c).deriv
+    cross3 (ρ u) (ρ v) = ρ (cross3 u v) :=
+  (isDirectIsometry3_iff.mp ((isDirectIsometry3_iff_det_eq_one ρ).mpr hdet) u v).symm
 
 /-- Proper Euclidean rigid motions $x \mapsto \rho(x) + c$ ($\det \rho = 1$) map the binormal
 $B_\gamma(t)$ to $\rho(B_\gamma(t))$ whenever $\gamma$ is $C^2$ at $t$. -/
 theorem curveBinormal_rigidMotion_of_det_one {γ : ℝ → ℝ³} {t : ℝ} {ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³}
-    (hdet : ρ.toLinearMap.det = 1) (c : ℝ³) (hγ : ContDiffAt ℝ 2 γ t) :
-    curveBinormal (fun s ↦ ρ (γ s) + c) t = ρ (curveBinormal γ t) := by
-  have hT := curveTangent_rigidMotion ρ.toLinearIsometry c (hγ.differentiableAt (by norm_num))
-  have hN := principalNormal_rigidMotion ρ.toLinearIsometry c hγ
-  change curveTangent (fun s ↦ ρ (γ s) + c) t = ρ (curveTangent γ t) at hT
-  change principalNormal (fun s ↦ ρ (γ s) + c) t = ρ (principalNormal γ t) at hN
-  rw [curveBinormal_eq_cross3, curveBinormal_eq_cross3, hT, hN,
-    cross3_linearIsometryEquiv_of_det_one hdet]
+    (hdet : ρ.toLinearMap.det = 1) (c : ℝ³) (_hγ : ContDiffAt ℝ 2 γ t) :
+    curveBinormal (fun s ↦ ρ (γ s) + c) t = ρ (curveBinormal γ t) :=
+  ((isDirectIsometry3_iff_det_eq_one ρ).mpr hdet).curveBinormal_rigidMotion c γ t
 
 /-- Proper Euclidean rigid motions $x \mapsto \rho(x) + c$ ($\det \rho = 1$) preserve the Frenet
 torsion $\tau_\gamma(t)$ whenever $\gamma$ is $C^3$ at $t$ with $\gamma'(t) \neq 0$ and
 $(\gamma''(t))^\perp \neq 0$. -/
 theorem frenetTorsion_rigidMotion_of_det_one {γ : ℝ → ℝ³} {t : ℝ} {ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³}
-    (hdet : ρ.toLinearMap.det = 1) (c : ℝ³) (hγ : ContDiffAt ℝ 3 γ t)
-    (hreg : deriv γ t ≠ 0) (hacc : curveNormalAccel γ t ≠ 0) :
-    frenetTorsion (fun s ↦ ρ (γ s) + c) t = frenetTorsion γ t := by
-  have hBdiff : DifferentiableAt ℝ (curveBinormal γ) t :=
-    (hasDerivAt_curveBinormal hγ hreg hacc).differentiableAt
-  have hev : curveBinormal (fun s ↦ ρ (γ s) + c) =ᶠ[nhds t] fun s ↦ ρ (curveBinormal γ s) := by
-    filter_upwards [hγ.eventually (by simp)] with s hs
-    exact curveBinormal_rigidMotion_of_det_one hdet c (hs.of_le (by norm_num))
-  have hBderiv : deriv (curveBinormal (fun s ↦ ρ (γ s) + c)) t = ρ (deriv (curveBinormal γ) t) := by
-    rw [hev.deriv_eq]
-    exact (ρ.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t hBdiff.hasDerivAt).deriv
-  have hN := principalNormal_rigidMotion ρ.toLinearIsometry c (hγ.of_le (by norm_num))
-  change principalNormal (fun s ↦ ρ (γ s) + c) t = ρ (principalNormal γ t) at hN
-  rw [frenetTorsion_def, frenetTorsion_def,
-    deriv_rigidMotion_ft ρ c (hγ.differentiableAt (by norm_num)),
-    hBderiv, hN, ρ.norm_map, ρ.inner_map_map]
+    (hdet : ρ.toLinearMap.det = 1) (c : ℝ³) (_hγ : ContDiffAt ℝ 3 γ t)
+    (_hreg : deriv γ t ≠ 0) (_hacc : curveNormalAccel γ t ≠ 0) :
+    frenetTorsion (fun s ↦ ρ (γ s) + c) t = frenetTorsion γ t :=
+  ((isDirectIsometry3_iff_det_eq_one ρ).mpr hdet).frenetTorsion_rigidMotion c γ t
 
 /-- **Uniqueness of Frenet–Serret frame solutions on an open interval**: if two moving triples
 $(T_1, N_1, B_1)$ and $(T_2, N_2, B_2)$ satisfy the same Frenet–Serret differential system on
@@ -285,10 +221,8 @@ theorem frenet_frame_ode_eqOn_Ioo {a b s₀ : ℝ} (hs₀ : s₀ ∈ Ioo a b)
     have hdT_sub := (hT₁ s hs).sub (hT₂ s hs)
     have hdN_sub := (hN₁ s hs).sub (hN₂ s hs)
     have hdB_sub := (hB₁ s hs).sub (hB₂ s hs)
-    have hdT := hdT_sub.inner ℝ hdT_sub
-    have hdN := hdN_sub.inner ℝ hdN_sub
-    have hdB := hdB_sub.inner ℝ hdB_sub
-    refine ((hdT.add hdN).add hdB).congr_deriv ?_
+    refine (((hdT_sub.inner ℝ hdT_sub).add (hdN_sub.inner ℝ hdN_sub)).add
+      (hdB_sub.inner ℝ hdB_sub)).congr_deriv ?_
     dsimp only [Pi.sub_apply]
     simp only [← smul_sub, ← sub_add_sub_comm]
     rw [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
@@ -298,66 +232,23 @@ theorem frenet_frame_ode_eqOn_Ioo {a b s₀ : ℝ} (hs₀ : s₀ ∈ Ioo a b)
       real_inner_comm (B₁ s - B₂ s) (N₁ s - N₂ s)]
     ring
   intro s hs
-  have hEs : E s = E s₀ := eq_of_hasDerivAt_zero_on_Ioo_ft hE_deriv hs hs₀
+  have hEs : E s = E s₀ := by
+    refine (convex_Ioo a b).is_const_of_fderivWithin_eq_zero
+      (fun u hu ↦ (hE_deriv u hu).differentiableAt.differentiableWithinAt) (fun u hu ↦ ?_) hs hs₀
+    rw [fderivWithin_of_isOpen isOpen_Ioo hu]; ext; simp [(hE_deriv u hu).deriv]
   have hE0 : E s₀ = 0 := by simp [E, hT0, hN0, hB0]
   rw [hE0] at hEs
   have hE_sq : ‖T₁ s - T₂ s‖ ^ 2 + ‖N₁ s - N₂ s‖ ^ 2 + ‖B₁ s - B₂ s‖ ^ 2 = 0 := by
     simpa [E, real_inner_self_eq_norm_sq] using hEs
   have hTsq : ‖T₁ s - T₂ s‖ ^ 2 = 0 := by
-    linarith [sq_nonneg ‖T₁ s - T₂ s‖, sq_nonneg ‖N₁ s - N₂ s‖,
-      sq_nonneg ‖B₁ s - B₂ s‖]
+    linarith [sq_nonneg ‖T₁ s - T₂ s‖, sq_nonneg ‖N₁ s - N₂ s‖, sq_nonneg ‖B₁ s - B₂ s‖]
   have hNsq : ‖N₁ s - N₂ s‖ ^ 2 = 0 := by
-    linarith [sq_nonneg ‖T₁ s - T₂ s‖, sq_nonneg ‖N₁ s - N₂ s‖,
-      sq_nonneg ‖B₁ s - B₂ s‖]
+    linarith [sq_nonneg ‖T₁ s - T₂ s‖, sq_nonneg ‖N₁ s - N₂ s‖, sq_nonneg ‖B₁ s - B₂ s‖]
   have hBsq : ‖B₁ s - B₂ s‖ ^ 2 = 0 := by
-    linarith [sq_nonneg ‖T₁ s - T₂ s‖, sq_nonneg ‖N₁ s - N₂ s‖,
-      sq_nonneg ‖B₁ s - B₂ s‖]
+    linarith [sq_nonneg ‖T₁ s - T₂ s‖, sq_nonneg ‖N₁ s - N₂ s‖, sq_nonneg ‖B₁ s - B₂ s‖]
   exact ⟨sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hTsq)),
     sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hNsq)),
     sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hBsq))⟩
-
-private lemma unitSpeed_frenet_ode_on_Ioo {a b : ℝ} {α : ℝ → ℝ³}
-    (hα : ContDiffOn ℝ 3 α (Ioo a b)) (hs : ∀ s ∈ Ioo a b, ‖deriv α s‖ = 1)
-    (hκpos : ∀ s ∈ Ioo a b, 0 < frenetCurvature α s) :
-    (∀ s ∈ Ioo a b,
-      HasDerivAt (curveTangent α) (frenetCurvature α s • principalNormal α s) s) ∧
-    (∀ s ∈ Ioo a b, HasDerivAt (principalNormal α)
-      (-frenetCurvature α s • curveTangent α s + frenetTorsion α s • curveBinormal α s) s) ∧
-    (∀ s ∈ Ioo a b, HasDerivAt (curveBinormal α)
-      (-frenetTorsion α s • principalNormal α s) s) := by
-  have hopen : IsOpen (Ioo a b) := isOpen_Ioo
-  refine ⟨fun s hu ↦ ?_, fun s hu ↦ ?_, fun s hu ↦ ?_⟩
-  · have hcd : ContDiffAt ℝ 2 α s := (hα.contDiffAt (hopen.mem_nhds hu)).of_le (by norm_num)
-    have hreg := (frenetCurvature_pos_iff.mp (hκpos s hu)).1
-    simpa [hs s hu] using hasDerivAt_curveTangent hcd hreg
-  · have hcd := hα.contDiffAt (hopen.mem_nhds hu)
-    obtain ⟨hreg, hacc⟩ := frenetCurvature_pos_iff.mp (hκpos s hu)
-    simpa [hs s hu] using hasDerivAt_principalNormal hcd hreg hacc
-  · have hcd := hα.contDiffAt (hopen.mem_nhds hu)
-    obtain ⟨hreg, hacc⟩ := frenetCurvature_pos_iff.mp (hκpos s hu)
-    simpa [hs s hu] using hasDerivAt_curveBinormal hcd hreg hacc
-
-private lemma rigidMotion_frenet_invariants_on_Ioo {a b : ℝ} {α : ℝ → ℝ³}
-    (hα : ContDiffOn ℝ 3 α (Ioo a b)) (hs : ∀ s ∈ Ioo a b, ‖deriv α s‖ = 1)
-    (hκpos : ∀ s ∈ Ioo a b, 0 < frenetCurvature α s) {ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³}
-    (hdet : ρ.toLinearMap.det = 1) (c : ℝ³) :
-    let α' : ℝ → ℝ³ := fun s ↦ ρ (α s) + c
-    ContDiffOn ℝ 3 α' (Ioo a b) ∧
-    (∀ s ∈ Ioo a b, ‖deriv α' s‖ = 1) ∧
-    (∀ s ∈ Ioo a b, frenetCurvature α' s = frenetCurvature α s) ∧
-    (∀ s ∈ Ioo a b, frenetTorsion α' s = frenetTorsion α s) := by
-  have hopen : IsOpen (Ioo a b) := isOpen_Ioo
-  refine ⟨(ρ.toContinuousLinearMap.contDiff.comp_contDiffOn hα).add contDiffOn_const, ?_, ?_, ?_⟩
-  · intro s hu
-    have hcd := hα.contDiffAt (hopen.mem_nhds hu)
-    rw [deriv_rigidMotion_ft ρ c (hcd.differentiableAt (by norm_num)), ρ.norm_map, hs s hu]
-  · intro s hu
-    have hcd : ContDiffAt ℝ 2 α s := (hα.contDiffAt (hopen.mem_nhds hu)).of_le (by norm_num)
-    exact frenetCurvature_rigidMotion ρ.toLinearIsometry c hcd
-  · intro s hu
-    have hcd := hα.contDiffAt (hopen.mem_nhds hu)
-    obtain ⟨hreg, hacc⟩ := frenetCurvature_pos_iff.mp (hκpos s hu)
-    exact frenetTorsion_rigidMotion_of_det_one hdet c hcd hreg hacc
 
 /-- **Fundamental Theorem of Space Curves (Uniqueness on an open interval)**:
 let $\alpha_1, \alpha_2 : \mathbb{R} \to \mathbb{R}^3$ be $C^3$ unit-speed curves on an open
@@ -374,109 +265,53 @@ theorem existsUnique_rigidMotion_of_frenet_eqOn_Ioo {a b s₀ : ℝ} (hs₀ : s�
     (hτeq : ∀ s ∈ Ioo a b, frenetTorsion α₁ s = frenetTorsion α₂ s) :
     ∃! p : (ℝ³ ≃ₗᵢ[ℝ] ℝ³) × ℝ³,
       p.1.toLinearMap.det = 1 ∧ ∀ s ∈ Ioo a b, α₂ s = p.1 (α₁ s) + p.2 := by
-  have hopen : IsOpen (Ioo a b) := isOpen_Ioo
-  have hf_frame₁ : ∀ s ∈ Ioo a b,
-      IsRightHandedFrame3 (curveTangent α₁ s) (principalNormal α₁ s) (curveBinormal α₁ s) :=
-    fun s hs ↦ by
-      obtain ⟨hreg, hacc⟩ := frenetCurvature_pos_iff.mp (hκpos s hs)
-      exact isRightHandedFrame3_frenetFrame hreg hacc
-  have hf_frame₂ : ∀ s ∈ Ioo a b,
-      IsRightHandedFrame3 (curveTangent α₂ s) (principalNormal α₂ s) (curveBinormal α₂ s) :=
-    fun s hs ↦ by
-      obtain ⟨hreg, hacc⟩ := frenetCurvature_pos_iff.mp ((hκeq s hs) ▸ hκpos s hs)
-      exact isRightHandedFrame3_frenetFrame hreg hacc
-  let ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³ := (hf_frame₁ s₀ hs₀).equiv (hf_frame₂ s₀ hs₀)
-  let c : ℝ³ := α₂ s₀ - ρ (α₁ s₀)
-  have hdet : ρ.toLinearMap.det = 1 := (hf_frame₁ s₀ hs₀).det_equiv_eq_one (hf_frame₂ s₀ hs₀)
-  let α₁' : ℝ → ℝ³ := fun s ↦ ρ (α₁ s) + c
-  obtain ⟨hα₁', hspd₁', hκ₁', hτ₁'⟩ :=
-    rigidMotion_frenet_invariants_on_Ioo hα₁ hs₁ hκpos hdet c
-  have hκpos₁' : ∀ s ∈ Ioo a b, 0 < frenetCurvature α₁' s := fun s hs ↦
-    (hκ₁' s hs).symm ▸ hκpos s hs
-  have hκpos₂ : ∀ s ∈ Ioo a b, 0 < frenetCurvature α₂ s := fun s hs ↦
-    (hκeq s hs) ▸ hκpos s hs
-  obtain ⟨hT₁', hN₁', hB₁'⟩ := unitSpeed_frenet_ode_on_Ioo hα₁' hspd₁' hκpos₁'
-  obtain ⟨hT₂, hN₂, hB₂⟩ := unitSpeed_frenet_ode_on_Ioo hα₂ hs₂ hκpos₂
-  have hT_eq : ∀ s ∈ Ioo a b, curveTangent α₁' s = curveTangent α₂ s := fun s hs ↦ by
-    have hode := frenet_frame_ode_eqOn_Ioo hs₀
-      (T₁ := curveTangent α₁') (N₁ := principalNormal α₁') (B₁ := curveBinormal α₁')
-      (T₂ := curveTangent α₂) (N₂ := principalNormal α₂) (B₂ := curveBinormal α₂)
-      (v := fun _ ↦ 1) (κ := frenetCurvature α₂) (τ := frenetTorsion α₂)
-      (fun u hu ↦ by simpa [hκ₁' u hu, hκeq u hu] using hT₁' u hu)
-      (fun u hu ↦ by simpa [hκ₁' u hu, hτ₁' u hu, hκeq u hu, hτeq u hu] using hN₁' u hu)
-      (fun u hu ↦ by simpa [hτ₁' u hu, hτeq u hu] using hB₁' u hu)
-      (fun u hu ↦ by simpa using hT₂ u hu)
-      (fun u hu ↦ by simpa using hN₂ u hu)
-      (fun u hu ↦ by simpa using hB₂ u hu)
-      (by
-        have hT := curveTangent_rigidMotion ρ.toLinearIsometry c
-          ((hα₁.contDiffAt (hopen.mem_nhds hs₀)).differentiableAt (by norm_num))
-        change curveTangent α₁' s₀ = ρ (curveTangent α₁ s₀) at hT
-        rw [hT]
-        exact (hf_frame₁ s₀ hs₀).equiv_apply_t (hf_frame₂ s₀ hs₀))
-      (by
-        have hN := principalNormal_rigidMotion ρ.toLinearIsometry c
-          ((hα₁.contDiffAt (hopen.mem_nhds hs₀)).of_le (by norm_num))
-        change principalNormal α₁' s₀ = ρ (principalNormal α₁ s₀) at hN
-        rw [hN]
-        exact (hf_frame₁ s₀ hs₀).equiv_apply_n (hf_frame₂ s₀ hs₀))
-      (by
-        rw [curveBinormal_rigidMotion_of_det_one hdet c
-          ((hα₁.contDiffAt (hopen.mem_nhds hs₀)).of_le (by norm_num))]
-        exact (hf_frame₁ s₀ hs₀).equiv_apply_b (hf_frame₂ s₀ hs₀))
-    exact (hode s hs).1
-  have hd_eq : ∀ s ∈ Ioo a b, deriv α₁' s = deriv α₂ s := fun s hs ↦ by
-    have hcd₁ := hα₁.contDiffAt (hopen.mem_nhds hs)
-    have hspd₁' : ‖deriv α₁' s‖ = 1 := by
-      rw [deriv_rigidMotion_ft ρ c (hcd₁.differentiableAt (by norm_num)), ρ.norm_map, hs₁ s hs]
-    have hTs := hT_eq s hs
-    rw [curveTangent_def, curveTangent_def, hspd₁', hs₂ s hs, inv_one, one_smul, one_smul] at hTs
-    exact hTs
-  have hdiff_has : ∀ s ∈ Ioo a b, HasDerivAt (fun u ↦ α₂ u - α₁' u) 0 s := fun s hs ↦ by
-    have h2 := ((hα₂.contDiffAt (hopen.mem_nhds hs)).differentiableAt (by norm_num)).hasDerivAt
-    have h1 := ((hα₁'.contDiffAt (hopen.mem_nhds hs)).differentiableAt (by norm_num)).hasDerivAt
-    have hsub := h2.sub h1
-    change HasDerivAt (fun u ↦ α₂ u - α₁' u) (deriv α₂ s - deriv α₁' s) s at hsub
-    simpa [hd_eq s hs] using hsub
-  have hcongr : ∀ s ∈ Ioo a b, α₂ s = ρ (α₁ s) + c := fun s hs ↦ by
-    have h0 := eq_of_hasDerivAt_zero_on_Ioo_ft hdiff_has hs hs₀
-    have hs₀_val : α₂ s₀ - α₁' s₀ = 0 := by simp [α₁', c]
-    rw [hs₀_val, sub_eq_zero] at h0
-    exact h0
+  obtain ⟨Q, hQ, c, hcongr⟩ := areDirectCongruentOn_iff.mp
+    (areDirectCongruentOn_Ioo_of_frenetCurvature_eq_of_frenetTorsion_eq hs₀ hα₁ hα₂ hs₁ hs₂ hκpos
+      hκeq hτeq)
+  let ρ : ℝ³ ≃ₗᵢ[ℝ] ℝ³ := Q.toLinearIsometryEquiv rfl
+  have hdet : ρ.toLinearMap.det = 1 := (isDirectIsometry3_iff_det_eq_one ρ).mp hQ
   refine ⟨(ρ, c), ⟨hdet, hcongr⟩, ?_⟩
   rintro ⟨ρ', c'⟩ ⟨hdet', heq'⟩
-  have hev : (fun s ↦ ρ' (α₁ s) + c') =ᶠ[nhds s₀] α₂ :=
-    Filter.eventually_of_mem (hopen.mem_nhds hs₀) fun s hs ↦ (heq' s hs).symm
+  have hopen : IsOpen (Ioo a b) := isOpen_Ioo
   have hα₁_at : ContDiffAt ℝ 3 α₁ s₀ := hα₁.contDiffAt (hopen.mem_nhds hs₀)
-  have hTρ' : ρ' (curveTangent α₁ s₀) = curveTangent α₂ s₀ := by
-    have h1 : curveTangent (fun s ↦ ρ' (α₁ s) + c') s₀ = ρ' (curveTangent α₁ s₀) := by
-      simpa using curveTangent_rigidMotion ρ'.toLinearIsometry c'
-        (hα₁_at.differentiableAt (by norm_num))
-    have h2 : curveTangent (fun s ↦ ρ' (α₁ s) + c') s₀ = curveTangent α₂ s₀ := by
-      simp only [curveTangent_def, hev.deriv_eq]
-    exact h1.symm.trans h2
-  have hNρ' : ρ' (principalNormal α₁ s₀) = principalNormal α₂ s₀ := by
-    have h1 : principalNormal (fun s ↦ ρ' (α₁ s) + c') s₀ = ρ' (principalNormal α₁ s₀) := by
-      simpa using principalNormal_rigidMotion ρ'.toLinearIsometry c'
-        (hα₁_at.of_le (by norm_num))
-    have h2 : principalNormal (fun s ↦ ρ' (α₁ s) + c') s₀ = principalNormal α₂ s₀ := by
-      have hev_d : deriv (fun s ↦ ρ' (α₁ s) + c') =ᶠ[nhds s₀] deriv α₂ := hev.deriv
-      simp only [principalNormal_def, curveNormalAccel_def, hev.deriv_eq, hev_d.deriv_eq]
-    exact h1.symm.trans h2
-  have hBρ' : ρ' (curveBinormal α₁ s₀) = curveBinormal α₂ s₀ := by
-    rw [curveBinormal_eq_cross3, ← cross3_linearIsometryEquiv_of_det_one hdet',
-      hTρ', hNρ', ← curveBinormal_eq_cross3]
-  have hρ_uniq := (hf_frame₁ s₀ hs₀).existsUnique_linearIsometryEquiv_det_one (hf_frame₂ s₀ hs₀)
+  obtain ⟨hreg₁, hacc₁⟩ := frenetCurvature_pos_iff.mp (hκpos s₀ hs₀)
+  obtain ⟨hreg₂, hacc₂⟩ := frenetCurvature_pos_iff.mp (hκeq s₀ hs₀ ▸ hκpos s₀ hs₀)
+  have frame_eq_at :
+      ∀ {σ : ℝ³ ≃ₗᵢ[ℝ] ℝ³} {d : ℝ³}, σ.toLinearMap.det = 1 →
+        (∀ s ∈ Ioo a b, α₂ s = σ (α₁ s) + d) →
+        σ (curveTangent α₁ s₀) = curveTangent α₂ s₀ ∧
+          σ (principalNormal α₁ s₀) = principalNormal α₂ s₀ ∧
+          σ (curveBinormal α₁ s₀) = curveBinormal α₂ s₀ := by
+    intro σ d hσdet hσeq
+    have hev : (fun s ↦ σ (α₁ s) + d) =ᶠ[nhds s₀] α₂ :=
+      Filter.eventually_of_mem (hopen.mem_nhds hs₀) fun s hs ↦ (hσeq s hs).symm
+    have hTσ : σ (curveTangent α₁ s₀) = curveTangent α₂ s₀ := by
+      have h1 : curveTangent (fun s ↦ σ (α₁ s) + d) s₀ = σ (curveTangent α₁ s₀) := by
+        simpa using curveTangent_rigidMotion σ.toLinearIsometry d
+          (hα₁_at.differentiableAt (by norm_num))
+      exact h1.symm.trans (by simp only [curveTangent_def, hev.deriv_eq])
+    have hNσ : σ (principalNormal α₁ s₀) = principalNormal α₂ s₀ := by
+      have h1 : principalNormal (fun s ↦ σ (α₁ s) + d) s₀ = σ (principalNormal α₁ s₀) := by
+        simpa using principalNormal_rigidMotion σ.toLinearIsometry d (hα₁_at.of_le (by norm_num))
+      have hev_d : deriv (fun s ↦ σ (α₁ s) + d) =ᶠ[nhds s₀] deriv α₂ := hev.deriv
+      exact h1.symm.trans (by
+        simp only [principalNormal_def, curveNormalAccel_def, hev.deriv_eq, hev_d.deriv_eq])
+    have hBσ : σ (curveBinormal α₁ s₀) = curveBinormal α₂ s₀ := by
+      rw [curveBinormal_eq_cross3, ← cross3_linearIsometryEquiv_of_det_one hσdet, hTσ, hNσ,
+        ← curveBinormal_eq_cross3]
+    exact ⟨hTσ, hNσ, hBσ⟩
+  obtain ⟨hTρ, hNρ, hBρ⟩ := frame_eq_at hdet hcongr
+  obtain ⟨hTρ', hNρ', hBρ'⟩ := frame_eq_at hdet' heq'
+  have hρ_uniq :=
+    (isRightHandedFrame3_frenetFrame hreg₁ hacc₁).existsUnique_linearIsometryEquiv_det_one
+      (isRightHandedFrame3_frenetFrame hreg₂ hacc₂)
   have hρ_eq : ρ' = ρ :=
-    hρ_uniq.unique ⟨hdet', hTρ', hNρ', hBρ'⟩
-      ⟨hdet, (hf_frame₁ s₀ hs₀).equiv_apply_t (hf_frame₂ s₀ hs₀),
-        (hf_frame₁ s₀ hs₀).equiv_apply_n (hf_frame₂ s₀ hs₀),
-        (hf_frame₁ s₀ hs₀).equiv_apply_b (hf_frame₂ s₀ hs₀)⟩
+    hρ_uniq.unique ⟨hdet', hTρ', hNρ', hBρ'⟩ ⟨hdet, hTρ, hNρ, hBρ⟩
   have hc_eq : c' = c := by
-    have hpt := heq' s₀ hs₀
-    rw [hρ_eq] at hpt
-    dsimp only [c]
-    rw [hpt, add_sub_cancel_left]
+    have h1 := heq' s₀ hs₀
+    have h2 := hcongr s₀ hs₀
+    rw [hρ_eq] at h1
+    exact add_left_cancel (h1.symm.trans h2)
   exact Prod.ext hρ_eq hc_eq
 
 /-- **Fundamental Theorem of Space Curves (Uniqueness on $\mathbb{R}$)**:

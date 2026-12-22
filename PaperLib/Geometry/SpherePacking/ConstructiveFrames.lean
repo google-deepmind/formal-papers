@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.FieldTheory.Finite.GaloisField
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 
 import PaperLib.GroupTheory.SpecificGroups.WeylHeisenbergTorsion.Defs
 import Mathlib.Algebra.Polynomial.Roots
@@ -18,8 +19,8 @@ and their flattened unit-vector dictionaries (`InnerProductGeometry.mubFlatten`)
 construction of complete families of `s + 1` mutually unbiased bases in `ℂˢ` for every prime power
 `s` (`InnerProductGeometry.exists_complete_mub_of_isPrimePow`) via quadratic trace characters in odd
 characteristic and `ZMod 4`-lifted quadratic trace forms in characteristic `2` (Wootters & Fields,
-1989; Bandyopadhyay, Boykin, Roychowdhury & Vatan, 2002); the real-linear Euclidean realification
-isometry `ℂˢ ≃ₗᵢ[ℝ] ℝ^{2s}` (`InnerProductGeometry.complexToRealEuclidean`) and induced real
+1989; Bandyopadhyay, Boykin, Roychowdhury & Vatan, 2002); the real inner-product identity for
+`TauCeti.complexEuclideanRealLinearIsometryEquiv` (`ℂˢ ≃ₗᵢ[ℝ] ℝ^{2s}`) and induced real
 `s(s + 1)`-vector low-coherence dictionaries
 (`InnerProductGeometry.exists_mub_real_dictionary_of_isPrimePow`); and DeVore's deterministic
 nonnegative `s`-sparse polynomial dictionaries of size `s^{r + 1}` in `ℝ^{s²}` with coherence at
@@ -34,6 +35,8 @@ most `r / s` (`InnerProductGeometry.devoreDictionary`,
   mutually unbiased bases*, Algorithmica 34 (2002), no. 4, 512–528.
 - R. A. DeVore, *Deterministic constructions of compressed sensing matrices*, Journal of Complexity
   23 (2007), no. 4–6, 918–925.
+* Ayoub Ghriss, Sourav Chakraborty, *Kernelized Linear Attention: Breaking the Capacity Wall
+  with Symmetric Cones*, arXiv:2607.17419 (2026) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -46,10 +49,13 @@ most `r / s` (`InnerProductGeometry.devoreDictionary`,
   - `InnerProductGeometry.exists_complete_mub_of_isPrimePow`: existence of `s + 1` mutually
     unbiased bases in `EuclideanSpace ℂ (Fin s)` for every prime power `s`.
 - **Realification & real MUB dictionaries (`InnerProductGeometry`)**:
-  - `InnerProductGeometry.complexToRealEuclidean`, `InnerProductGeometry.mubRealDictionary`,
-    `InnerProductGeometry.exists_mub_real_dictionary_of_isPrimePow`: realification linear isometry
-    equivalence `ℂˢ ≃ₗᵢ[ℝ] ℝ^{2s}` and `s(s + 1)`-element unit dictionaries in `ℝ^{2s}` with
-    pairwise coherence `≤ 1 / √s = √(2 / (2s))`.
+  - `InnerProductGeometry.inner_complexEuclideanRealLinearIsometryEquiv`,
+    `InnerProductGeometry.abs_inner_complexEuclideanRealLinearIsometryEquiv_le`,
+    `InnerProductGeometry.mubRealDictionary`,
+    `InnerProductGeometry.exists_mub_real_dictionary_of_isPrimePow`: inner-product bounds for the
+    realification linear isometry equivalence `TauCeti.complexEuclideanRealLinearIsometryEquiv`
+    (`ℂˢ ≃ₗᵢ[ℝ] ℝ^{2s}`) and `s(s + 1)`-element unit dictionaries in `ℝ^{2s}` with pairwise
+    coherence `≤ 1 / √s = √(2 / (2s))`.
 - **DeVore sparse polynomial dictionaries (`InnerProductGeometry`)**:
   - `InnerProductGeometry.devorePoly`, `InnerProductGeometry.devoreFieldDictionary`,
     `InnerProductGeometry.devoreDictionary`,
@@ -569,7 +575,7 @@ private lemma quadTraceLift_add_sub {n : ℕ} {K : Type*} [Field K] [Algebra (ZM
             else 0) -
           (∑ r : Fin n, ∑ r' : Fin n,
             if r < r' then 2 * zmodTwoLift (M r r' * b.repr y r * b.repr y r') else 0)) := by
-          simp only [quadTraceLift, map_add, Finsupp.add_apply, M]
+          simp only [quadTraceLift, map_add, add_apply, M]
           ring
     _ = quadTraceLift b a h +
           ((∑ r : Fin n, 2 * zmodTwoLift (M r r * b.repr y r * b.repr h r)) +
@@ -726,142 +732,54 @@ end PrimePowerMUB
 
 section Realification
 
-private lemma complexToReal_inner_aux (s : ℕ) (u v : EuclideanSpace ℂ (Fin s)) :
-    inner ℝ
-        (WithLp.toLp 2 fun p : Fin (2 * s) ↦
-          if (finProdFinEquiv.symm p).1 = 0 then (u (finProdFinEquiv.symm p).2).re
-          else (u (finProdFinEquiv.symm p).2).im)
-        (WithLp.toLp 2 fun p : Fin (2 * s) ↦
-          if (finProdFinEquiv.symm p).1 = 0 then (v (finProdFinEquiv.symm p).2).re
-          else (v (finProdFinEquiv.symm p).2).im) =
-      (inner ℂ u v).re := by
-  set fu : EuclideanSpace ℝ (Fin (2 * s)) := WithLp.toLp 2 fun p : Fin (2 * s) ↦
-    if (finProdFinEquiv.symm p).1 = 0 then (u (finProdFinEquiv.symm p).2).re
-    else (u (finProdFinEquiv.symm p).2).im
-  set fv : EuclideanSpace ℝ (Fin (2 * s)) := WithLp.toLp 2 fun p : Fin (2 * s) ↦
-    if (finProdFinEquiv.symm p).1 = 0 then (v (finProdFinEquiv.symm p).2).re
-    else (v (finProdFinEquiv.symm p).2).im
-  rw [PiLp.inner_apply, PiLp.inner_apply, Complex.re_sum]
-  have hprod :
-      (∑ p : Fin (2 * s), inner ℝ (fu p) (fv p)) =
-        ∑ q : Fin 2 × Fin s, inner ℝ (fu (finProdFinEquiv q)) (fv (finProdFinEquiv q)) :=
-    (Fintype.sum_equiv finProdFinEquiv _ _ fun _ ↦ rfl).symm
-  rw [hprod, Fintype.sum_prod_type_right]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Fin.sum_univ_two]
-  have h10 : (1 : Fin 2) ≠ 0 := by decide
-  simp only [fu, fv, finProdFinEquiv.symm_apply_apply, ↓reduceIte, h10,
-    RCLike.inner_apply, RCLike.conj_to_real, Complex.mul_re, Complex.conj_re, Complex.conj_im]
-  ring
-
-/-- Real-linear Euclidean isometry equivalence `ℂˢ ≃ₗᵢ[ℝ] ℝ^{2s}` separating real and imaginary
-parts via `finProdFinEquiv : Fin 2 × Fin s ≃ Fin (2 * s)`. -/
-noncomputable def complexToRealEuclidean (s : ℕ) :
-    EuclideanSpace ℂ (Fin s) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (2 * s)) where
-  toFun z := WithLp.toLp 2 fun p : Fin (2 * s) ↦
-    if (finProdFinEquiv.symm p).1 = 0 then (z (finProdFinEquiv.symm p).2).re
-    else (z (finProdFinEquiv.symm p).2).im
-  map_add' x y := by
-    ext p
-    simp only [WithLp.ofLp_add, Pi.add_apply]
-    split_ifs <;> simp
-  map_smul' c x := by
-    ext p
-    simp only [WithLp.ofLp_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
-    split_ifs <;> simp [Complex.real_smul]
-  invFun w := WithLp.toLp 2 fun j : Fin s ↦
-    (⟨w (finProdFinEquiv (0, j)), w (finProdFinEquiv (1, j))⟩ : ℂ)
-  left_inv z := by
-    ext j
-    simp
-  right_inv w := by
-    ext p
-    set q := finProdFinEquiv.symm p with hq
-    have hp : p = finProdFinEquiv q := by
-      rw [hq, finProdFinEquiv.apply_symm_apply]
-    rcases q with ⟨b, j⟩
-    subst hp
-    fin_cases b
-    · simp
-    · have h10 : (1 : Fin 2) ≠ 0 := by decide
-      simp [h10]
-  norm_map' z := by
-    have hre : (inner ℂ z z).re = ‖z‖ ^ 2 := by
-      rw [inner_self_eq_norm_sq_to_K]
-      simp [sq, Complex.mul_re]
-    have hsq :
-        ‖(WithLp.toLp 2 fun p : Fin (2 * s) ↦
-            if (finProdFinEquiv.symm p).1 = 0 then (z (finProdFinEquiv.symm p).2).re
-            else (z (finProdFinEquiv.symm p).2).im)‖ ^ 2 = ‖z‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, complexToReal_inner_aux, hre]
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-
-/-- Coordinate evaluation of `InnerProductGeometry.complexToRealEuclidean`. -/
-theorem complexToRealEuclidean_apply (s : ℕ) (z : EuclideanSpace ℂ (Fin s)) (p : Fin (2 * s)) :
-    complexToRealEuclidean s z p =
-      if (finProdFinEquiv.symm p).1 = 0 then (z (finProdFinEquiv.symm p).2).re
-      else (z (finProdFinEquiv.symm p).2).im := rfl
-
-/-- Real-part coordinate `(0, j)` of `InnerProductGeometry.complexToRealEuclidean`. -/
-@[simp, grind =]
-theorem complexToRealEuclidean_finProdFinEquiv_zero (s : ℕ) (z : EuclideanSpace ℂ (Fin s))
-    (j : Fin s) :
-    complexToRealEuclidean s z (finProdFinEquiv (0, j)) = (z j).re := by
-  simp [complexToRealEuclidean_apply]
-
-/-- Imaginary-part coordinate `(1, j)` of `InnerProductGeometry.complexToRealEuclidean`. -/
-@[simp, grind =]
-theorem complexToRealEuclidean_finProdFinEquiv_one (s : ℕ) (z : EuclideanSpace ℂ (Fin s))
-    (j : Fin s) :
-    complexToRealEuclidean s z (finProdFinEquiv (1, j)) = (z j).im := by
-  have h10 : (1 : Fin 2) ≠ 0 := by decide
-  simp [complexToRealEuclidean_apply, h10]
-
-/-- Coordinate evaluation of `(complexToRealEuclidean s).symm`. -/
-@[simp, grind =]
-theorem complexToRealEuclidean_symm_apply (s : ℕ) (w : EuclideanSpace ℝ (Fin (2 * s)))
-    (j : Fin s) :
-    (complexToRealEuclidean s).symm w j =
-      (⟨w (finProdFinEquiv (0, j)), w (finProdFinEquiv (1, j))⟩ : ℂ) := rfl
-
-/-- `complexToRealEuclidean s` preserves Euclidean norms. -/
-theorem norm_complexToRealEuclidean (s : ℕ) (z : EuclideanSpace ℂ (Fin s)) :
-    ‖complexToRealEuclidean s z‖ = ‖z‖ :=
-  (complexToRealEuclidean s).norm_map z
-
-/-- The real inner product under `complexToRealEuclidean s` equals the real part of the complex
-inner product. -/
+/-- The real inner product under `TauCeti.complexEuclideanRealLinearIsometryEquiv s` equals the
+real part of the complex inner product. -/
 @[grind =]
-theorem inner_complexToRealEuclidean (s : ℕ) (u v : EuclideanSpace ℂ (Fin s)) :
-    inner ℝ (complexToRealEuclidean s u) (complexToRealEuclidean s v) =
-      (inner ℂ u v).re :=
-  complexToReal_inner_aux s u v
+theorem inner_complexEuclideanRealLinearIsometryEquiv (s : ℕ)
+    (u v : EuclideanSpace ℂ (Fin s)) :
+    inner ℝ (TauCeti.complexEuclideanRealLinearIsometryEquiv s u)
+        (TauCeti.complexEuclideanRealLinearIsometryEquiv s v) =
+      (inner ℂ u v).re := by
+  have h1 := norm_add_sq_real (TauCeti.complexEuclideanRealLinearIsometryEquiv s u)
+    (TauCeti.complexEuclideanRealLinearIsometryEquiv s v)
+  have h2 := norm_add_sq (𝕜 := ℂ) u v
+  rw [← map_add, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map,
+    LinearIsometryEquiv.norm_map] at h1
+  simp only [RCLike.re_to_complex] at h2
+  linarith
 
-/-- The real inner product magnitude under `complexToRealEuclidean s` is bounded above by the
-complex inner product modulus. -/
-theorem abs_inner_complexToRealEuclidean_le (s : ℕ) (u v : EuclideanSpace ℂ (Fin s)) :
-    |inner ℝ (complexToRealEuclidean s u) (complexToRealEuclidean s v)| ≤ ‖inner ℂ u v‖ := by
-  rw [inner_complexToRealEuclidean]
+/-- The real inner product magnitude under `TauCeti.complexEuclideanRealLinearIsometryEquiv s` is
+bounded above by the complex inner product modulus. -/
+theorem abs_inner_complexEuclideanRealLinearIsometryEquiv_le (s : ℕ)
+    (u v : EuclideanSpace ℂ (Fin s)) :
+    |inner ℝ (TauCeti.complexEuclideanRealLinearIsometryEquiv s u)
+        (TauCeti.complexEuclideanRealLinearIsometryEquiv s v)| ≤
+      ‖inner ℂ u v‖ := by
+  rw [inner_complexEuclideanRealLinearIsometryEquiv]
   exact Complex.abs_re_le_norm _
 
-/-- Real dictionary of `s * m` vectors in `ℝ^{2s}` obtained by applying `complexToRealEuclidean s`
-to a family `B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)` indexed via
+/-- Real dictionary of `s * m` vectors in `ℝ^{2s}` obtained by applying
+`TauCeti.complexEuclideanRealLinearIsometryEquiv s` to a family
+`B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)` indexed via
 `finProdFinEquiv : Fin s × Fin m ≃ Fin (s * m)`. -/
 noncomputable def mubRealDictionary {m s : ℕ}
     (B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)) (p : Fin (s * m)) :
     EuclideanSpace ℝ (Fin (2 * s)) :=
-  complexToRealEuclidean s (B (finProdFinEquiv.symm p).2 (finProdFinEquiv.symm p).1)
+  TauCeti.complexEuclideanRealLinearIsometryEquiv s
+    (B (finProdFinEquiv.symm p).2 (finProdFinEquiv.symm p).1)
 
 /-- Definitional expansion of `InnerProductGeometry.mubRealDictionary`. -/
 theorem mubRealDictionary_def {m s : ℕ} (B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)) :
     mubRealDictionary B = fun p ↦
-      complexToRealEuclidean s (B (finProdFinEquiv.symm p).2 (finProdFinEquiv.symm p).1) := rfl
+      TauCeti.complexEuclideanRealLinearIsometryEquiv s
+        (B (finProdFinEquiv.symm p).2 (finProdFinEquiv.symm p).1) := rfl
 
 /-- Evaluation of `InnerProductGeometry.mubRealDictionary` at `finProdFinEquiv (i, a)`. -/
 @[simp, grind =]
 theorem mubRealDictionary_finProdFinEquiv {m s : ℕ}
     (B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)) (i : Fin s) (a : Fin m) :
-    mubRealDictionary B (finProdFinEquiv (i, a)) = complexToRealEuclidean s (B a i) := by
+    mubRealDictionary B (finProdFinEquiv (i, a)) =
+      TauCeti.complexEuclideanRealLinearIsometryEquiv s (B a i) := by
   simp [mubRealDictionary]
 
 /-- Every vector in `mubRealDictionary B` has unit norm when `IsMutuallyUnbiased B`. -/
@@ -869,14 +787,14 @@ theorem IsMutuallyUnbiased.norm_mubRealDictionary {m s : ℕ}
     {B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)} (hB : IsMutuallyUnbiased B)
     (p : Fin (s * m)) :
     ‖mubRealDictionary B p‖ = 1 := by
-  rw [mubRealDictionary, norm_complexToRealEuclidean, hB.norm_eq_one]
+  rw [mubRealDictionary, LinearIsometryEquiv.norm_map, hB.norm_eq_one]
 
 /-- Distinct vectors in `mubRealDictionary B` have real inner product magnitude at most `1 / √s`. -/
 theorem IsMutuallyUnbiased.abs_inner_mubRealDictionary_le {m s : ℕ}
     {B : Fin m → Fin s → EuclideanSpace ℂ (Fin s)} (hB : IsMutuallyUnbiased B)
     {p q : Fin (s * m)} (hpq : p ≠ q) :
     |inner ℝ (mubRealDictionary B p) (mubRealDictionary B q)| ≤ 1 / √(s : ℝ) := by
-  refine (abs_inner_complexToRealEuclidean_le s _ _).trans ?_
+  refine (abs_inner_complexEuclideanRealLinearIsometryEquiv_le s _ _).trans ?_
   set u := finProdFinEquiv.symm p
   set v := finProdFinEquiv.symm q
   have huv : u ≠ v := finProdFinEquiv.symm.injective.ne hpq
@@ -952,8 +870,7 @@ theorem coeff_devorePoly {R : Type*} [Semiring R] {r : ℕ} (a : Fin (r + 1) →
   rw [devorePoly_def, Polynomial.finsetSum_coeff, Finset.sum_eq_single m]
   · simp
   · intro j _ hjm
-    rw [Polynomial.coeff_monomial, Finsupp.single_apply,
-      ite_eq_right_iff.mpr fun h ↦ (Fin.val_ne_of_ne hjm h).elim]
+    rw [Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right (Fin.val_ne_of_ne hjm.symm)]
   · intro hm
     exact (hm (Finset.mem_univ m)).elim
 

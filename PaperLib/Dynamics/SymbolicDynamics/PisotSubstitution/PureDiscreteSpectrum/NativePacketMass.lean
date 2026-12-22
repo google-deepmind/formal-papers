@@ -101,7 +101,7 @@ theorem tileMass_sub_le (ℓ : Letter → ℝ) (C D : Chain) (t : ℝ) :
     ← Finset.sum_add_distrib]
   apply Finset.sum_le_sum
   intro u _
-  simpa only [Pi.sub_apply, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  simpa only [Pi.sub_apply, AddMonoidAlgebra.coeff_sub, sub_apply,
       Rat.cast_sub, add_mul] using
     mul_le_mul_of_nonneg_right (abs_sub (((C i).coeff u : ℚ) : ℝ) (((D i).coeff u : ℚ) : ℝ))
       (tileCover_nonneg ℓ t (u,i))

@@ -96,6 +96,8 @@ and Luenberger–Ye. All results are proved under standard Lean axioms (`propext
   `doi:10.1007/978-0-387-40065-5`.
 * D. G. Luenberger and Y. Ye, *Linear and Nonlinear Programming*, 3rd ed., Springer, 2008,
   `doi:10.1007/978-0-387-74503-9`.
+* Hong Sheng Tan, *Optimal Cosine Polynomials for Riemann Zeta Zero-Free Region*,
+  arXiv:2411.01385 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,8 +189,8 @@ theorem isCompact_feasibleSetOn [TopologicalSpace E] (P : NonlinearProgram E ιE
     (hIneq : ∀ j, ContinuousOn (P.ineqCon j) X) :
     IsCompact (feasibleSetOn P X) := by
   have : CompactSpace X := isCompact_iff_compactSpace.1 hX
-  let S : Set X := (⋂ i, (fun z : X ↦ P.eqCon i z.1) ⁻¹' {(0 : ℝ)}) ∩
-    (⋂ j, (fun z : X ↦ P.ineqCon j z.1) ⁻¹' Set.Ici (0 : ℝ))
+  let S : Set X := (⋂ i, (fun z : X ↦ P.eqCon i z.val) ⁻¹' {(0 : ℝ)}) ∩
+    (⋂ j, (fun z : X ↦ P.ineqCon j z.val) ⁻¹' Set.Ici (0 : ℝ))
   have hS_closed : IsClosed S :=
     (isClosed_iInter fun i ↦ isClosed_singleton.preimage (continuousOn_iff_continuous_domRestrict.1
       (hEq i))).inter
@@ -202,7 +204,7 @@ theorem isCompact_feasibleSetOn [TopologicalSpace E] (P : NonlinearProgram E ιE
     exact ⟨fun ⟨⟨hxX, heq⟩, hineq⟩ ↦ ⟨⟨heq, hineq⟩, hxX⟩,
       fun ⟨⟨heq, hineq⟩, hxX⟩ ↦ ⟨⟨hxX, heq⟩, hineq⟩⟩
   rw [← himg]
-  exact hS_closed.isCompact.image continuous_subtype_val
+  exact hS_closed.isCompact.image continuous_subtypeVal
 
 end FeasibleSetOn
 

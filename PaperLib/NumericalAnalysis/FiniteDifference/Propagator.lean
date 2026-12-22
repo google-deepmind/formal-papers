@@ -60,6 +60,11 @@ and closed-form nilpotent propagators on canonical uniform three-node and five-n
   `NumericalAnalysis.fornbergDiffMatrix_uniform5_two`, and
   `NumericalAnalysis.exp_diffusion_uniform5_row2`: closed-form 5-node second-derivative Fornberg
   matrix and its nilpotent diffusive propagator weights on the centered row.
+
+## References
+
+* Víctor Bayona, *Unifying Finite Differences and Semi-Lagrangian Schemes via Localized Matrix
+  Exponentials*, arXiv:2603.15964 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,10 +115,10 @@ theorem exp_smul_fornbergDiffMatrix_one_apply {x : ι → 𝕜} (hx : Function.I
     NormedSpace.exp (Δ • fornbergDiffMatrix x 1) i j =
       (Lagrange.basis Finset.univ x j).eval (x i + Δ) := by
   let q := lagrangeInterpLinearMap x (Pi.single j (1 : 𝕜))
-  have hq_val : q.1 = Lagrange.basis Finset.univ x j := lagrangeInterpLinearMap_single x j
+  have hq_val : q.val = Lagrange.basis Finset.univ x j := lagrangeInterpLinearMap_single x j
   have hdeg : (Lagrange.basis Finset.univ x j).degree < Fintype.card ι := by
     rw [← hq_val]
-    exact Polynomial.mem_degreeLT.mp q.2
+    exact Polynomial.mem_degreeLT.mp q.property
   have hvec : (fun l ↦ (Lagrange.basis Finset.univ x j).eval (x l)) = Pi.single j (1 : 𝕜) := by
     ext l
     rw [← hq_val]
@@ -129,13 +134,13 @@ unique Lagrange interpolant `lagrangeInterpLinearMap x u` at the shifted nodes `
 theorem exp_smul_fornbergDiffMatrix_one_mulVec {x : ι → 𝕜} (hx : Function.Injective x)
     (Δ : 𝕜) (u : ι → 𝕜) (i : ι) :
     (NormedSpace.exp (Δ • fornbergDiffMatrix x 1) *ᵥ u) i =
-      (lagrangeInterpLinearMap x u).1.eval (x i + Δ) := by
-  have hu : u = fun j ↦ (lagrangeInterpLinearMap x u).1.eval (x j) := by
+      (lagrangeInterpLinearMap x u).val.eval (x i + Δ) := by
+  have hu : u = fun j ↦ (lagrangeInterpLinearMap x u).val.eval (x j) := by
     ext j
     exact (lagrangeInterpLinearMap_eval_node hx u j).symm
   conv_lhs => rw [hu]
-  exact exp_smul_fornbergDiffMatrix_one_mulVec_eval hx Δ (lagrangeInterpLinearMap x u).1
-    (Polynomial.mem_degreeLT.mp (lagrangeInterpLinearMap x u).2) i
+  exact exp_smul_fornbergDiffMatrix_one_mulVec_eval hx Δ (lagrangeInterpLinearMap x u).val
+    (Polynomial.mem_degreeLT.mp (lagrangeInterpLinearMap x u).property) i
 
 /-- **Partition of unity**: every row of `NormedSpace.exp (Δ • fornbergDiffMatrix x 1)` sums to
 `1`. -/
@@ -228,11 +233,11 @@ theorem pureConstCoeffDiffOp_smul (α : K) (m : ℕ) (c : K) (p : Polynomial K) 
 `L p = ∑ m : Fin s, coeffs m • (derivative^[m.1] p)` acting on polynomials over `K`. -/
 noncomputable def constCoeffDiffOp {s : ℕ} (coeffs : Fin s → K) (p : Polynomial K) :
     Polynomial K :=
-  ∑ m : Fin s, coeffs m • (Polynomial.derivative^[m.1] p)
+  ∑ m : Fin s, coeffs m • (Polynomial.derivative^[m.val] p)
 
 /-- Definitional characterization of `NumericalAnalysis.constCoeffDiffOp`. -/
 theorem constCoeffDiffOp_def {s : ℕ} (coeffs : Fin s → K) (p : Polynomial K) :
-    constCoeffDiffOp coeffs p = ∑ m : Fin s, coeffs m • (Polynomial.derivative^[m.1] p) :=
+    constCoeffDiffOp coeffs p = ∑ m : Fin s, coeffs m • (Polynomial.derivative^[m.val] p) :=
   rfl
 
 @[simp, grind =]
@@ -264,42 +269,42 @@ theorem constCoeffDiffOp_degree_lt {s n : ℕ} (coeffs : Fin s → K) {p : Polyn
   rw [Nat.cast_withBot, Finset.sup_lt_iff (WithBot.bot_lt_coe n)]
   intro m _
   exact lt_of_le_of_lt
-    ((Polynomial.degree_smul_le _ _).trans (degree_derivative_iterate_le m.1 p)) hp
+    ((Polynomial.degree_smul_le _ _).trans (degree_derivative_iterate_le m.val p)) hp
 
 /-- The `K`-linear endomorphism induced by `constCoeffDiffOp coeffs` on the bounded-degree
 polynomial subspace `Polynomial.degreeLT K n`. -/
 noncomputable def constCoeffDiffLinearMap {s : ℕ} (coeffs : Fin s → K) (n : ℕ) :
     Polynomial.degreeLT K n →ₗ[K] Polynomial.degreeLT K n where
   toFun p :=
-    ⟨constCoeffDiffOp coeffs p.1,
+    ⟨constCoeffDiffOp coeffs p.val,
       Polynomial.mem_degreeLT.mpr
-        (constCoeffDiffOp_degree_lt coeffs (Polynomial.mem_degreeLT.mp p.2))⟩
+        (constCoeffDiffOp_degree_lt coeffs (Polynomial.mem_degreeLT.mp p.property))⟩
   map_add' p q := by
     ext : 1
-    exact constCoeffDiffOp_add coeffs p.1 q.1
+    exact constCoeffDiffOp_add coeffs p.val q.val
   map_smul' c p := by
     ext : 1
-    exact constCoeffDiffOp_smul coeffs c p.1
+    exact constCoeffDiffOp_smul coeffs c p.val
 
 /-- Definitional characterization of `NumericalAnalysis.constCoeffDiffLinearMap`. -/
 theorem constCoeffDiffLinearMap_def {s : ℕ} (coeffs : Fin s → K) (n : ℕ)
     (p : Polynomial.degreeLT K n) :
     constCoeffDiffLinearMap coeffs n p =
-      ⟨constCoeffDiffOp coeffs p.1,
+      ⟨constCoeffDiffOp coeffs p.val,
         Polynomial.mem_degreeLT.mpr
-          (constCoeffDiffOp_degree_lt coeffs (Polynomial.mem_degreeLT.mp p.2))⟩ :=
+          (constCoeffDiffOp_degree_lt coeffs (Polynomial.mem_degreeLT.mp p.property))⟩ :=
   rfl
 
 @[simp, grind =]
 theorem constCoeffDiffLinearMap_apply {s : ℕ} (coeffs : Fin s → K) (n : ℕ)
     (p : Polynomial.degreeLT K n) :
-    (constCoeffDiffLinearMap coeffs n p).1 = constCoeffDiffOp coeffs p.1 :=
+    (constCoeffDiffLinearMap coeffs n p).val = constCoeffDiffOp coeffs p.val :=
   rfl
 
 /-- Expansion of `constCoeffDiffLinearMap coeffs n` as a polynomial in `polyDerivLinearMap K n`. -/
 theorem constCoeffDiffLinearMap_eq_sum {s : ℕ} (coeffs : Fin s → K) (n : ℕ) :
     constCoeffDiffLinearMap coeffs n =
-      ∑ m : Fin s, coeffs m • (polyDerivLinearMap K n ^ m.1) := by
+      ∑ m : Fin s, coeffs m • (polyDerivLinearMap K n ^ m.val) := by
   ext p : 2
   rw [constCoeffDiffLinearMap_apply, constCoeffDiffOp_def, LinearMap.sum_apply,
     Submodule.coe_sum]
@@ -316,17 +321,17 @@ variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 approximating `constCoeffDiffOp coeffs` on the stencil `x : ι → K`. -/
 noncomputable def discreteConstCoeffMatrix {s : ℕ} (x : ι → K) (coeffs : Fin s → K) :
     Matrix ι ι K :=
-  ∑ m : Fin s, coeffs m • fornbergDiffMatrix x m.1
+  ∑ m : Fin s, coeffs m • fornbergDiffMatrix x m.val
 
 /-- Definitional characterization of `NumericalAnalysis.discreteConstCoeffMatrix`. -/
 theorem discreteConstCoeffMatrix_def {s : ℕ} (x : ι → K) (coeffs : Fin s → K) :
-    discreteConstCoeffMatrix x coeffs = ∑ m : Fin s, coeffs m • fornbergDiffMatrix x m.1 :=
+    discreteConstCoeffMatrix x coeffs = ∑ m : Fin s, coeffs m • fornbergDiffMatrix x m.val :=
   rfl
 
 @[simp, grind =]
 theorem discreteConstCoeffMatrix_apply {s : ℕ} (x : ι → K) (coeffs : Fin s → K) (i j : ι) :
     discreteConstCoeffMatrix x coeffs i j =
-      ∑ m : Fin s, coeffs m * fornbergDiffMatrix x m.1 i j := by
+      ∑ m : Fin s, coeffs m * fornbergDiffMatrix x m.val i j := by
   rw [discreteConstCoeffMatrix_def, Matrix.sum_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [Matrix.smul_apply, smul_eq_mul]
@@ -347,7 +352,8 @@ theorem discreteConstCoeffMatrix_mulVec_eval {x : ι → K} (hx : Function.Injec
   rw [discreteConstCoeffMatrix_def, Matrix.sum_mulVec, Finset.sum_apply, constCoeffDiffOp_def,
     Polynomial.eval_finsetSum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, fornbergDiffMatrix_mulVec_eval hx m.1 p hp i,
+  rw [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, fornbergDiffMatrix_mulVec_eval hx m.val p hp
+      i,
     Polynomial.eval_smul, smul_eq_mul]
 
 /-- Intertwining of `discreteConstCoeffMatrix x coeffs` with `constCoeffDiffLinearMap` through
@@ -358,7 +364,8 @@ theorem discreteConstCoeffMatrix_mulVec_polyEval {x : ι → K} (hx : Function.I
       polyEvalLinearMap x (constCoeffDiffLinearMap coeffs (Fintype.card ι) p) := by
   ext i
   rw [polyEvalLinearMap_apply, constCoeffDiffLinearMap_apply]
-  exact discreteConstCoeffMatrix_mulVec_eval hx coeffs p.1 (Polynomial.mem_degreeLT.mp p.2) i
+  exact discreteConstCoeffMatrix_mulVec_eval hx coeffs p.val
+      (Polynomial.mem_degreeLT.mp p.property) i
 
 /-- **Commutativity of discrete constant-coefficient operators**: any two
 `discreteConstCoeffMatrix` operators on the same injective stencil `x` commute, even with
@@ -368,26 +375,26 @@ theorem discreteConstCoeffMatrix_commute {x : ι → K} (hx : Function.Injective
     Commute (discreteConstCoeffMatrix x c₁) (discreteConstCoeffMatrix x c₂) := by
   rw [discreteConstCoeffMatrix_def, discreteConstCoeffMatrix_def]
   refine Commute.sum_left _ _ _ fun m₁ _ ↦ Commute.sum_right _ _ _ fun m₂ _ ↦ ?_
-  exact ((fornbergDiffMatrix_commute hx m₁.1 m₂.1).smul_left (c₁ m₁)).smul_right (c₂ m₂)
+  exact ((fornbergDiffMatrix_commute hx m₁.val m₂.val).smul_left (c₁ m₁)).smul_right (c₂ m₂)
 
 /-- **Nilpotency without zeroth-order reaction**: if `coeffs 0 = 0` (when `0 < s`), then
 `discreteConstCoeffMatrix x coeffs` is nilpotent on any injective stencil `x`. -/
 theorem isNilpotent_discreteConstCoeffMatrix_of_zero {x : ι → K} (hx : Function.Injective x)
     {s : ℕ} {coeffs : Fin s → K} (h0 : ∀ h : 0 < s, coeffs ⟨0, h⟩ = 0) :
     IsNilpotent (discreteConstCoeffMatrix x coeffs) := by
-  let B : Matrix ι ι K := ∑ m : Fin s, coeffs m • fornbergDiffMatrix x (m.1 - 1)
+  let B : Matrix ι ι K := ∑ m : Fin s, coeffs m • fornbergDiffMatrix x (m.val - 1)
   have hfac : discreteConstCoeffMatrix x coeffs = fornbergDiffMatrix x 1 * B := by
     rw [discreteConstCoeffMatrix_def, Matrix.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    cases hm : m.1 with
+    cases hm : m.val with
     | zero =>
-        have hpos : 0 < s := hm ▸ m.2
+        have hpos : 0 < s := hm ▸ m.isLt
         have hmeq : m = ⟨0, hpos⟩ := Fin.ext hm
         rw [hmeq, h0 hpos, zero_smul, Matrix.mul_zero]
     | succ k =>
         rw [Nat.succ_sub_one, Matrix.mul_smul, fornbergDiffMatrix_mul hx 1 k, add_comm]
   have hcomm : Commute (fornbergDiffMatrix x 1) B :=
-    Commute.sum_right _ _ _ fun m _ ↦ (fornbergDiffMatrix_commute hx 1 (m.1 - 1)).smul_right _
+    Commute.sum_right _ _ _ fun m _ ↦ (fornbergDiffMatrix_commute hx 1 (m.val - 1)).smul_right _
   refine ⟨Fintype.card ι, ?_⟩
   rw [hfac, hcomm.mul_pow, fornbergDiffMatrix_one_pow hx,
     fornbergDiffMatrix_eq_zero_of_card_le hx le_rfl, zero_mul]
@@ -403,17 +410,17 @@ variable (K : Type*) [Semiring K]
 /-- The superdiagonal differentiation matrix of `Polynomial.derivative` on the monomial basis
 `1, X, ..., X ^ (n - 1)` of `Polynomial.degreeLT K n`. -/
 def monomialDerivMatrix (n : ℕ) : Matrix (Fin n) (Fin n) K :=
-  Matrix.of fun (i j : Fin n) ↦ if (i : ℕ) + 1 = j then (j.1 : K) else 0
+  Matrix.of fun (i j : Fin n) ↦ if (i : ℕ) + 1 = j then (j.val : K) else 0
 
 /-- Definitional characterization of `NumericalAnalysis.monomialDerivMatrix`. -/
 theorem monomialDerivMatrix_def (n : ℕ) :
     monomialDerivMatrix K n =
-      Matrix.of fun (i j : Fin n) ↦ if (i : ℕ) + 1 = j then (j.1 : K) else 0 :=
+      Matrix.of fun (i j : Fin n) ↦ if (i : ℕ) + 1 = j then (j.val : K) else 0 :=
   rfl
 
 @[simp, grind =]
 theorem monomialDerivMatrix_apply (n : ℕ) (i j : Fin n) :
-    monomialDerivMatrix K n i j = if (i : ℕ) + 1 = j then (j.1 : K) else 0 :=
+    monomialDerivMatrix K n i j = if (i : ℕ) + 1 = j then (j.val : K) else 0 :=
   rfl
 
 variable {K}
@@ -436,13 +443,13 @@ theorem polyOfCoeffVec_coeff (n : ℕ) (v : Fin n → K) (k : ℕ) :
   · rw [dite_eq_left hk, Finset.sum_eq_single ⟨k, hk⟩]
     · simp
     · intro i _ hik
-      have hne : k ≠ i.1 := fun h ↦ hik (Fin.ext h.symm)
+      have hne : k ≠ i.val := fun h ↦ hik (Fin.ext h.symm)
       simp [hne]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   · rw [dite_eq_right hk]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hne : k ≠ i.1 := fun h ↦ hk (h ▸ i.2)
+    have hne : k ≠ i.val := fun h ↦ hk (h ▸ i.isLt)
     simp [hne]
 
 @[simp, grind =]
@@ -459,13 +466,13 @@ theorem polyOfCoeffVec_degree_lt (n : ℕ) (v : Fin n → K) :
   refine lt_of_le_of_lt (Polynomial.degree_sum_le _ _) ?_
   rw [Nat.cast_withBot, Finset.sup_lt_iff (WithBot.bot_lt_coe n)]
   intro i _
-  have hdeg : (Polynomial.C (v i) * Polynomial.X ^ (i : ℕ)).degree ≤ (i.1 : WithBot ℕ) := by
+  have hdeg : (Polynomial.C (v i) * Polynomial.X ^ (i : ℕ)).degree ≤ (i.val : WithBot ℕ) := by
     have h1 : (Polynomial.C (v i)).degree + (Polynomial.X ^ (i : ℕ) : K[X]).degree ≤
-        (0 : WithBot ℕ) + (i.1 : WithBot ℕ) :=
+        (0 : WithBot ℕ) + (i.val : WithBot ℕ) :=
       add_le_add Polynomial.degree_C_le (Polynomial.degree_X_pow_le _)
     rw [zero_add] at h1
     exact (Polynomial.degree_mul_le _ _).trans h1
-  exact lt_of_le_of_lt hdeg (WithBot.coe_lt_coe.mpr i.2)
+  exact lt_of_le_of_lt hdeg (WithBot.coe_lt_coe.mpr i.isLt)
 
 /-- Extract the monomial coefficient vector `i ↦ p.coeff i` of length `n` from a polynomial `p`. -/
 def coeffVecOfPoly (n : ℕ) (p : Polynomial K) : Fin n → K :=
@@ -485,7 +492,7 @@ theorem coeffVecOfPoly_apply (n : ℕ) (p : Polynomial K) (i : Fin n) :
 theorem coeffVecOfPoly_polyOfCoeffVec (n : ℕ) (v : Fin n → K) :
     coeffVecOfPoly n (polyOfCoeffVec n v) = v := by
   ext i
-  simp [i.2]
+  simp [i.isLt]
 
 /-- On polynomials of degree `< n`, `polyOfCoeffVec n` is a left inverse to `coeffVecOfPoly n`. -/
 theorem polyOfCoeffVec_coeffVecOfPoly (n : ℕ) {p : Polynomial K} (hp : p.degree < n) :
@@ -504,21 +511,21 @@ theorem monomialDerivMatrix_mulVec_coeffVecOfPoly (n : ℕ) {p : Polynomial K} (
     monomialDerivMatrix K n *ᵥ coeffVecOfPoly n p = coeffVecOfPoly n (Polynomial.derivative p) := by
   ext i
   rw [Matrix.mulVec, dotProduct, coeffVecOfPoly_apply, Polynomial.coeff_derivative]
-  by_cases hi : i.1 + 1 < n
-  · rw [Finset.sum_eq_single ⟨i.1 + 1, hi⟩]
+  by_cases hi : i.val + 1 < n
+  · rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩]
     · simp only [monomialDerivMatrix_apply, coeffVecOfPoly_apply, ite_true]
-      simpa [Nat.cast_add, Nat.cast_one] using Nat.cast_comm (i.1 + 1) (p.coeff (i.1 + 1))
+      simpa [Nat.cast_add, Nat.cast_one] using Nat.cast_comm (i.val + 1) (p.coeff (i.val + 1))
     · intro j _ hji
-      have hne : i.1 + 1 ≠ j.1 := fun h ↦ hji (Fin.ext h.symm)
+      have hne : i.val + 1 ≠ j.val := fun h ↦ hji (Fin.ext h.symm)
       simp [hne]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   · have hsum :
         ∑ j : Fin n, monomialDerivMatrix K n i j * coeffVecOfPoly n p j = 0 := by
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hne : i.1 + 1 ≠ j.1 := fun h ↦ hi (h ▸ j.2)
+      have hne : i.val + 1 ≠ j.val := fun h ↦ hi (h ▸ j.isLt)
       simp [hne]
-    have hcoeff : p.coeff (i.1 + 1) = 0 :=
+    have hcoeff : p.coeff (i.val + 1) = 0 :=
       Polynomial.coeff_eq_zero_of_degree_lt
         (lt_of_lt_of_le hp (WithBot.coe_le_coe.mpr (Nat.le_of_not_lt hi)))
     rw [hsum, hcoeff, zero_mul]
@@ -532,18 +539,18 @@ variable {K : Type*} [CommSemiring K]
 /-- The matrix representation `∑ m : Fin s, coeffs m • (monomialDerivMatrix K n) ^ m.1` of
 `constCoeffDiffOp coeffs` in the monomial basis of `Polynomial.degreeLT K n`. -/
 def constCoeffPolyMatrix {s : ℕ} (coeffs : Fin s → K) (n : ℕ) : Matrix (Fin n) (Fin n) K :=
-  ∑ m : Fin s, coeffs m • (monomialDerivMatrix K n) ^ m.1
+  ∑ m : Fin s, coeffs m • (monomialDerivMatrix K n) ^ m.val
 
 /-- Definitional characterization of `NumericalAnalysis.constCoeffPolyMatrix`. -/
 theorem constCoeffPolyMatrix_def {s : ℕ} (coeffs : Fin s → K) (n : ℕ) :
     constCoeffPolyMatrix coeffs n =
-      ∑ m : Fin s, coeffs m • (monomialDerivMatrix K n) ^ m.1 :=
+      ∑ m : Fin s, coeffs m • (monomialDerivMatrix K n) ^ m.val :=
   rfl
 
 @[simp, grind =]
 theorem constCoeffPolyMatrix_apply {s : ℕ} (coeffs : Fin s → K) (n : ℕ) (i j : Fin n) :
     constCoeffPolyMatrix coeffs n i j =
-      ∑ m : Fin s, coeffs m * ((monomialDerivMatrix K n) ^ m.1) i j := by
+      ∑ m : Fin s, coeffs m * ((monomialDerivMatrix K n) ^ m.val) i j := by
   rw [constCoeffPolyMatrix_def, Matrix.sum_apply]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [Matrix.smul_apply, smul_eq_mul]
@@ -570,7 +577,7 @@ theorem constCoeffPolyMatrix_mulVec_coeffVecOfPoly {s : ℕ} (coeffs : Fin s →
     constCoeffDiffOp_def, Polynomial.finsetSum_coeff]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul,
-    monomialDerivMatrix_pow_mulVec_coeffVecOfPoly n m.1 hp, coeffVecOfPoly_apply,
+    monomialDerivMatrix_pow_mulVec_coeffVecOfPoly n m.val hp, coeffVecOfPoly_apply,
     AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
 
 /-- Action of `constCoeffPolyMatrix coeffs n` on any coefficient vector `v : Fin n → K` matches
@@ -607,7 +614,7 @@ theorem polyCauchyEvolution_coeff {s : ℕ} (coeffs : Fin s → ℝ) (n : ℕ) (
     (i : Fin n) :
     (polyCauchyEvolution coeffs n t p).coeff i =
       (NormedSpace.exp (t • constCoeffPolyMatrix coeffs n) *ᵥ coeffVecOfPoly n p) i := by
-  rw [polyCauchyEvolution_def, polyOfCoeffVec_coeff, dite_eq_left i.2]
+  rw [polyCauchyEvolution_def, polyOfCoeffVec_coeff, dite_eq_left i.isLt]
 
 /-- The polynomial Cauchy evolution preserves the degree bound `< n`. -/
 theorem polyCauchyEvolution_degree_lt {s : ℕ} (coeffs : Fin s → ℝ) (n : ℕ) (t : ℝ)
@@ -716,7 +723,7 @@ private theorem coeff_eq_sum_eval_natCast (n : ℕ) {p : Polynomial ℝ} (hp : p
   have hx : Function.Injective x := fun i j hij ↦ Fin.ext (Nat.cast_injective hij)
   have hp' : p.degree < Fintype.card (Fin n) := by simpa using hp
   let q : Polynomial.degreeLT ℝ (Fintype.card (Fin n)) := ⟨p, Polynomial.mem_degreeLT.mpr hp'⟩
-  have hinterp : (lagrangeInterpLinearMap x (polyEvalLinearMap x q)).1 = p :=
+  have hinterp : (lagrangeInterpLinearMap x (polyEvalLinearMap x q)).val = p :=
     congrArg Subtype.val (lagrangeInterpLinearMap_polyEval hx q)
   conv_lhs => rw [← hinterp]
   rw [lagrangeInterpLinearMap_eq_sum_basis, Polynomial.finsetSum_coeff]
@@ -741,25 +748,25 @@ theorem eq_polyCauchyEvolution_of_hasDerivAt {s : ℕ} (coeffs : Fin s → ℝ) 
         (fun u ↦ coeffVecOfPoly n (q u) j) =
           fun u ↦ ∑ l : Fin n,
             (q u).eval (l : ℝ) *
-              (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.1 := by
+              (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.val := by
       ext u
-      exact coeff_eq_sum_eval_natCast n (hdeg u) j.1
+      exact coeff_eq_sum_eval_natCast n (hdeg u) j.val
     rw [heq_fn]
     have hsum :
         HasDerivAt
           (fun u ↦ ∑ l : Fin n,
             (q u).eval (l : ℝ) *
-              (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.1)
+              (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.val)
           (∑ l : Fin n,
             (constCoeffDiffOp coeffs (q τ)).eval (l : ℝ) *
-              (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.1) τ :=
+              (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.val) τ :=
       HasDerivAt.fun_sum fun l _ ↦ (hderiv τ (l : ℝ)).mul_const _
     have hrhs :
         (∑ l : Fin n,
           (constCoeffDiffOp coeffs (q τ)).eval (l : ℝ) *
-            (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.1) =
+            (Lagrange.basis Finset.univ (fun i : Fin n ↦ (i : ℝ)) l).coeff j.val) =
           (M *ᵥ coeffVecOfPoly n (q τ)) j := by
-      rw [← coeff_eq_sum_eval_natCast n (constCoeffDiffOp_degree_lt coeffs (hdeg τ)) j.1,
+      rw [← coeff_eq_sum_eval_natCast n (constCoeffDiffOp_degree_lt coeffs (hdeg τ)) j.val,
         constCoeffPolyMatrix_mulVec_coeffVecOfPoly coeffs n (hdeg τ), coeffVecOfPoly_apply]
     rwa [hrhs] at hsum
   let w : ℝ → Fin n → ℝ := fun τ ↦ NormedSpace.exp ((-τ) • M) *ᵥ coeffVecOfPoly n (q τ)
@@ -824,9 +831,9 @@ theorem exp_discreteConstCoeffMatrix_mulVec_eval {ι : Type*} [Fintype ι] [Deci
   let L : Matrix ι ι ℝ := discreteConstCoeffMatrix x coeffs
   let u₀ : ι → ℝ := fun j ↦ p.eval (x j)
   let u : ℝ → ι → ℝ := fun τ ↦ NormedSpace.exp (τ • L) *ᵥ u₀
-  let q : ℝ → Polynomial ℝ := fun τ ↦ (lagrangeInterpLinearMap x (u τ)).1
+  let q : ℝ → Polynomial ℝ := fun τ ↦ (lagrangeInterpLinearMap x (u τ)).val
   have hdeg : ∀ τ, (q τ).degree < Fintype.card ι := fun τ ↦
-    Polynomial.mem_degreeLT.mp (lagrangeInterpLinearMap x (u τ)).2
+    Polynomial.mem_degreeLT.mp (lagrangeInterpLinearMap x (u τ)).property
   have hinit : q 0 = p := by
     have hu0 : u 0 = polyEvalLinearMap x ⟨p, Polynomial.mem_degreeLT.mpr hp⟩ := by
       ext j
@@ -862,7 +869,7 @@ theorem exp_discreteConstCoeffMatrix_mulVec_eval {ι : Type*} [Fintype ι] [Deci
         ⟨constCoeffDiffOp coeffs (q τ),
           Polynomial.mem_degreeLT.mpr (constCoeffDiffOp_degree_lt coeffs (hdeg τ))⟩
       have hre : L *ᵥ u τ = polyEvalLinearMap x r := hLu
-      have hinterp := congrArg (fun f : Polynomial.degreeLT ℝ (Fintype.card ι) ↦ f.1.eval x₀)
+      have hinterp := congrArg (fun f : Polynomial.degreeLT ℝ (Fintype.card ι) ↦ f.val.eval x₀)
         (lagrangeInterpLinearMap_polyEval hx r)
       rw [← hre, lagrangeInterpLinearMap_eq_sum_basis, Polynomial.eval_finsetSum] at hinterp
       simpa [r] using hinterp
@@ -908,16 +915,16 @@ section UniformStencils
 
 /-- The canonical uniform three-node stencil `x₀ - h, x₀, x₀ + h` indexed by `Fin 3`. -/
 def uniform3Nodes {K : Type*} [Ring K] (x₀ h : K) : Fin 3 → K :=
-  fun (i : Fin 3) ↦ x₀ + ((i.1 : K) - 1) * h
+  fun (i : Fin 3) ↦ x₀ + ((i.val : K) - 1) * h
 
 /-- Definitional characterization of `NumericalAnalysis.uniform3Nodes`. -/
 theorem uniform3Nodes_def {K : Type*} [Ring K] (x₀ h : K) :
-    uniform3Nodes x₀ h = fun (i : Fin 3) ↦ x₀ + ((i.1 : K) - 1) * h :=
+    uniform3Nodes x₀ h = fun (i : Fin 3) ↦ x₀ + ((i.val : K) - 1) * h :=
   rfl
 
 @[simp, grind =]
 theorem uniform3Nodes_apply {K : Type*} [Ring K] (x₀ h : K) (i : Fin 3) :
-    uniform3Nodes x₀ h i = x₀ + ((i.1 : K) - 1) * h :=
+    uniform3Nodes x₀ h i = x₀ + ((i.val : K) - 1) * h :=
   rfl
 
 /-- For nonzero grid spacing `h ≠ 0` in a characteristic-zero field `K`, the uniform three-node
@@ -925,8 +932,8 @@ stencil `uniform3Nodes x₀ h` is injective. -/
 theorem injective_uniform3Nodes {K : Type*} [Field K] [CharZero K] (x₀ : K) {h : K} (hh : h ≠ 0) :
     Function.Injective (uniform3Nodes x₀ h) := by
   intro i j hij
-  have h1 : ((i.1 : K) - 1) * h = ((j.1 : K) - 1) * h := add_left_cancel hij
-  have h2 : (i.1 : K) - 1 = (j.1 : K) - 1 := mul_right_cancel₀ hh h1
+  have h1 : ((i.val : K) - 1) * h = ((j.val : K) - 1) * h := add_left_cancel hij
+  have h2 : (i.val : K) - 1 = (j.val : K) - 1 := mul_right_cancel₀ hh h1
   exact Fin.ext (Nat.cast_injective (sub_left_inj.mp h2))
 
 /-- Closed-form first-order Fornberg differentiation matrix on the uniform three-node stencil of
@@ -1158,16 +1165,16 @@ theorem exp_diffusion_uniform3_row2 {𝕜 : Type*} [RCLike 𝕜] (x₀ : 𝕜) {
 /-- The canonical uniform five-node stencil `x₀ - 2h, x₀ - h, x₀, x₀ + h, x₀ + 2h` indexed by
 `Fin 5`. -/
 def uniform5Nodes {K : Type*} [Ring K] (x₀ h : K) : Fin 5 → K :=
-  fun (i : Fin 5) ↦ x₀ + ((i.1 : K) - 2) * h
+  fun (i : Fin 5) ↦ x₀ + ((i.val : K) - 2) * h
 
 /-- Definitional characterization of `NumericalAnalysis.uniform5Nodes`. -/
 theorem uniform5Nodes_def {K : Type*} [Ring K] (x₀ h : K) :
-    uniform5Nodes x₀ h = fun (i : Fin 5) ↦ x₀ + ((i.1 : K) - 2) * h :=
+    uniform5Nodes x₀ h = fun (i : Fin 5) ↦ x₀ + ((i.val : K) - 2) * h :=
   rfl
 
 @[simp, grind =]
 theorem uniform5Nodes_apply {K : Type*} [Ring K] (x₀ h : K) (i : Fin 5) :
-    uniform5Nodes x₀ h i = x₀ + ((i.1 : K) - 2) * h :=
+    uniform5Nodes x₀ h i = x₀ + ((i.val : K) - 2) * h :=
   rfl
 
 /-- For nonzero grid spacing `h ≠ 0` in a characteristic-zero field `K`, the uniform five-node
@@ -1175,8 +1182,8 @@ stencil `uniform5Nodes x₀ h` is injective. -/
 theorem injective_uniform5Nodes {K : Type*} [Field K] [CharZero K] (x₀ : K) {h : K} (hh : h ≠ 0) :
     Function.Injective (uniform5Nodes x₀ h) := by
   intro i j hij
-  have h1 : ((i.1 : K) - 2) * h = ((j.1 : K) - 2) * h := add_left_cancel hij
-  have h2 : (i.1 : K) - 2 = (j.1 : K) - 2 := mul_right_cancel₀ hh h1
+  have h1 : ((i.val : K) - 2) * h = ((j.val : K) - 2) * h := add_left_cancel hij
+  have h2 : (i.val : K) - 2 = (j.val : K) - 2 := mul_right_cancel₀ hh h1
   exact Fin.ext (Nat.cast_injective (sub_left_inj.mp h2))
 
 /-- Closed-form second-order Fornberg differentiation matrix on the uniform five-node stencil of

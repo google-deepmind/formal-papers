@@ -1,14 +1,23 @@
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 
 /-!
 # Strongly Convex Extended-Real Functionals on Banach Spaces
@@ -846,7 +855,7 @@ theorem tendsto_apply_of_isCompact_toWeakSpace_sublevel
         obtain ⟨ψ, hψ_ne⟩ := SeparatingDual.exists_separating_of_ne (R := ℝ) hne_y
         set φ : StrongDual ℝ X := ψ.comp A
         have hcont_φ : Continuous (fun w : WeakSpace ℝ X ↦ φ ((toWeakSpace ℝ X).symm w)) :=
-          WeakBilin.eval_continuous (topDualPairing ℝ X).flip φ
+          LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) φ
         have hlim_weak : Tendsto (fun i ↦ ψ (A (u i))) (U : Filter ι) (𝓝 (ψ (A xHat))) := by
           have h := (hcont_φ.tendsto wHat).comp hwHat_lim
           simpa [φ, xHat, Function.comp_def] using h

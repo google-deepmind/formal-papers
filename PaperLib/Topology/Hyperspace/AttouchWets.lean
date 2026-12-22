@@ -56,6 +56,11 @@ localized distance invariance under open-ball truncation $C \cap B(x_0, L)$.
   `Metric.attouchWetsDist_singleton_zero_pair_five_real`,
   `TopologicalSpace.NonemptyCloseds.attouchWetsDist_singleton_pair_real`: concrete evaluations on
   `ℝ`.
+
+## References
+
+* Victor Donjuán, Natalia Jonard-Pérez, Ananda López-Poo, *Some notes on induced functions and
+  group actions on hyperspaces*, arXiv:2104.12904 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

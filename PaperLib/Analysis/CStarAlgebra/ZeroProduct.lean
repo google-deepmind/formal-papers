@@ -68,6 +68,11 @@ demonstrating the sharpness of both hypotheses:
   `CStarAlgebra.not_mul_eq_zero_matrixTransposeCLM_fin2`,
   `CStarAlgebra.not_map_mul_matrixTransposeCLM_fin2`:
   concrete $2 \times 2$ matrix sharpness witnesses for the Jordan and zero-product hypotheses.
+
+## References
+
+* Antonio M. Peralta, *A note on 2-local representations of C$^*$-algebras*, arXiv:1312.6850
+  (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

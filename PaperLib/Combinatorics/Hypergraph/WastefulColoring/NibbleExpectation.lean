@@ -27,6 +27,11 @@ for surviving list sizes and punctured surviving color-vertex degrees under
   `TauCeti.UniformHypergraph.integral_card_survivingList_ge`,
   `TauCeti.UniformHypergraph.integral_puncturedSurvivingDegree_le`,
   `TauCeti.UniformHypergraph.integral_card_survivingList_fanoHypergraph_ge`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -320,7 +325,7 @@ lemma abs_measureReal_forall_puncturedVertexRetains_sub_le [Fintype V]
   have hθ1 : θ ≤ 1 := by linarith
   have hSk : #S ≤ k := (card_le_card hSe).trans_eq (H.edge_card e he)
   let P := nibbleMeasure H L ℓ D θ
-  let F' : ↥S → Finset (Finset V) := fun u ↦ (H.colorIncEdges L u.1 γ).erase e
+  let F' : ↥S → Finset (Finset V) := fun u ↦ (H.colorIncEdges L u.val γ).erase e
   let PiS := Fintype.piFinset F'
   let ev : (∀ u : ↥S, Finset V) → Set (NibbleConfig H L) :=
     fun g ↦ {ω | ∀ u : ↥S, edgeRetains H L ω (g u) γ}
@@ -331,7 +336,7 @@ lemma abs_measureReal_forall_puncturedVertexRetains_sub_le [Fintype V]
       puncturedVertexRetains_def, ev]
     constructor
     · intro hall
-      choose g hg_mem hg_ret using fun u : ↥S ↦ hall u.1 u.2
+      choose g hg_mem hg_ret using fun u : ↥S ↦ hall u.val u.property
       exact ⟨g, hg_mem, hg_ret⟩
     · rintro ⟨g, hg_mem, hg_ret⟩ u hu
       exact ⟨g ⟨u, hu⟩, hg_mem ⟨u, hu⟩, hg_ret ⟨u, hu⟩⟩
@@ -345,22 +350,23 @@ lemma abs_measureReal_forall_puncturedVertexRetains_sub_le [Fintype V]
       push Not at hall_eq
       exact hne (funext hall_eq)
     rcases hex with ⟨u, hne_u⟩
-    have hu₁ : u.1 ∈ g₁ u :=
+    have hu₁ : u.val ∈ g₁ u :=
       (mem_colorIncEdges_iff.mp (mem_erase.mp (Fintype.mem_piFinset.mp (mem_coe.mp hg₁) u)).2).2.1
-    have hu₂ : u.1 ∈ g₂ u :=
+    have hu₂ : u.val ∈ g₂ u :=
       (mem_colorIncEdges_iff.mp (mem_erase.mp (Fintype.mem_piFinset.mp (mem_coe.mp hg₂) u)).2).2.1
-    exact not_edgeRetains_of_not_disjoint hne_u (not_disjoint_iff.mpr ⟨u.1, hu₁, hu₂⟩)
+    exact not_edgeRetains_of_not_disjoint hne_u (not_disjoint_iff.mpr ⟨u.val, hu₁, hu₂⟩)
       (h₁ u) (h₂ u)
   have hP_joint : P.real {ω | ∀ u ∈ S, puncturedVertexRetains H L ω e u γ} =
       ∑ g ∈ PiS, P.real (ev g) := by
     rw [hunion, measureReal_biUnion_finset hpd (fun _ _ ↦ (Set.to_countable _).measurableSet)]
   have hP_marg : ∏ u ∈ S, P.real {ω | puncturedVertexRetains H L ω e u γ} =
       ∑ _g ∈ PiS, (nibbleRetentionProb k ℓ D θ) ^ #S := by
-    have heach : ∀ u : ↥S, P.real {ω | puncturedVertexRetains H L ω e u.1 γ} =
+    have heach : ∀ u : ↥S, P.real {ω | puncturedVertexRetains H L ω e u.val γ} =
         (#(F' u) : ℝ) * nibbleRetentionProb k ℓ D θ := by
       intro u
-      rw [measureReal_puncturedVertexRetains hℓ hL hD hθ0 hθ1 he (hSe u.2) hγ]
-      have he_mem : e ∈ H.colorIncEdges L u.1 γ := mem_colorIncEdges_iff.mpr ⟨he, hSe u.2, hγ⟩
+      rw [measureReal_puncturedVertexRetains hℓ hL hD hθ0 hθ1 he (hSe u.property) hγ]
+      have he_mem : e ∈ H.colorIncEdges L u.val γ :=
+          mem_colorIncEdges_iff.mpr ⟨he, hSe u.property, hγ⟩
       dsimp only [F']
       rw [card_erase_of_mem he_mem, ← colorDegree_def]
     rw [Finset.sum_const, nsmul_eq_mul, Fintype.card_piFinset, Nat.cast_prod,
@@ -384,7 +390,7 @@ lemma abs_measureReal_forall_puncturedVertexRetains_sub_le [Fintype V]
   have hGood_card : #Good ≤ D ^ #S := by
     calc #Good ≤ #PiS := card_filter_le _ _
       _ = ∏ u : ↥S, #(F' u) := Fintype.card_piFinset _
-      _ ≤ ∏ _u : ↥S, D := prod_le_prod fun u _ ↦ (card_erase_le).trans (hD u.1 γ)
+      _ ≤ ∏ _u : ↥S, D := prod_le_prod fun u _ ↦ (card_erase_le).trans (hD u.val γ)
       _ = D ^ #S := by rw [prod_const, card_univ, Fintype.card_coe]
   have hgood_sum : ∑ g ∈ Good, |P.real (ev g) - (nibbleRetentionProb k ℓ D θ) ^ #S| ≤
       2 * ((k + 1 : ℝ) ^ 4) / (ℓ : ℝ) := by
@@ -460,7 +466,7 @@ lemma abs_measureReal_forall_puncturedVertexRetains_sub_le [Fintype V]
       rcases mem_filter.mp hg with ⟨hg_pi, hnot⟩
       push Not at hnot
       rcases hnot with ⟨u₁, u₂, hne, hnd⟩
-      have hne_val : u₁.1 ≠ u₂.1 := fun hEq ↦ hne (Subtype.ext hEq)
+      have hne_val : u₁.val ≠ u₂.val := fun hEq ↦ hne (Subtype.ext hEq)
       have hemp : ev g = ∅ := by
         ext ω
         simp only [ev, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
@@ -470,14 +476,14 @@ lemma abs_measureReal_forall_puncturedVertexRetains_sub_le [Fintype V]
           have hg₁_er := Fintype.mem_piFinset.mp hg_pi u₁
           have hg₂_er := Fintype.mem_piFinset.mp hg_pi u₂
           have hpd_slice := hlin.pairwiseDisjoint_incEdges_erase_of_mem he
-            (mem_coe.mpr (hSe u₁.2)) (mem_coe.mpr (hSe u₂.2)) hne_val
-          have hm₁ : g u₁ ∈ (H.incEdges u₁.1).erase e :=
+            (mem_coe.mpr (hSe u₁.property)) (mem_coe.mpr (hSe u₂.property)) hne_val
+          have hm₁ : g u₁ ∈ (H.incEdges u₁.val).erase e :=
             mem_erase.mpr ⟨(mem_erase.mp hg₁_er).1,
-              colorIncEdges_subset_incEdges H L u₁.1 γ (mem_erase.mp hg₁_er).2⟩
-          have hm₂ : g u₁ ∈ (H.incEdges u₂.1).erase e := by
+              colorIncEdges_subset_incEdges H L u₁.val γ (mem_erase.mp hg₁_er).2⟩
+          have hm₂ : g u₁ ∈ (H.incEdges u₂.val).erase e := by
             rw [hEq]
             exact mem_erase.mpr ⟨(mem_erase.mp hg₂_er).1,
-              colorIncEdges_subset_incEdges H L u₂.1 γ (mem_erase.mp hg₂_er).2⟩
+              colorIncEdges_subset_incEdges H L u₂.val γ (mem_erase.mp hg₂_er).2⟩
           exact Finset.disjoint_left.mp hpd_slice hm₁ hm₂
         exact not_edgeRetains_of_not_disjoint hg_ne hnd (hall u₁) (hall u₂)
       rw [hemp, measureReal_empty]
@@ -541,7 +547,7 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
   have hSe : S ⊆ f := hSf.trans (erase_subset v f)
   have hSk : #S ≤ k := (card_le_card hSe).trans_eq (H.edge_card f hf)
   let P := nibbleMeasure H L ℓ D θ
-  let F' : ↥S → Finset (Finset V) := fun w ↦ (H.colorIncEdges L w.1 γ).erase f
+  let F' : ↥S → Finset (Finset V) := fun w ↦ (H.colorIncEdges L w.val γ).erase f
   let PiS := Fintype.piFinset F'
   let ev : ℕ × (∀ w : ↥S, Finset V) → Set (NibbleConfig H L) :=
     fun p ↦ {ω | edgeRetains H L ω f p.1 ∧ ∀ w : ↥S, edgeRetains H L ω (p.2 w) γ}
@@ -553,7 +559,7 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
       edgeOfficiallyColored_def, puncturedVertexRetains_def, ev]
     constructor
     · rintro ⟨⟨δ, hδ, hret_f⟩, hall⟩
-      choose g hg_mem hg_ret using fun w : ↥S ↦ hall w.1 w.2
+      choose g hg_mem hg_ret using fun w : ↥S ↦ hall w.val w.property
       exact ⟨(δ, g), ⟨hδ, hg_mem⟩, hret_f, hg_ret⟩
     · rintro ⟨⟨δ, g⟩, ⟨hδ, hg_mem⟩, hret_f, hg_ret⟩
       exact ⟨⟨δ, hδ, hret_f⟩, fun w hw ↦ ⟨g ⟨w, hw⟩, hg_mem ⟨w, hw⟩, hg_ret ⟨w, hw⟩⟩⟩
@@ -568,13 +574,13 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
         push Not at hall_eq
         exact hne (Prod.ext hcol (funext hall_eq))
       rcases hex with ⟨w, hne_w⟩
-      have hw₁ : w.1 ∈ p₁.2 w :=
+      have hw₁ : w.val ∈ p₁.2 w :=
         (mem_colorIncEdges_iff.mp (mem_erase.mp
           (Fintype.mem_piFinset.mp (mem_product.mp (mem_coe.mp hp₁)).2 w)).2).2.1
-      have hw₂ : w.1 ∈ p₂.2 w :=
+      have hw₂ : w.val ∈ p₂.2 w :=
         (mem_colorIncEdges_iff.mp (mem_erase.mp
           (Fintype.mem_piFinset.mp (mem_product.mp (mem_coe.mp hp₂)).2 w)).2).2.1
-      exact not_edgeRetains_of_not_disjoint hne_w (not_disjoint_iff.mpr ⟨w.1, hw₁, hw₂⟩)
+      exact not_edgeRetains_of_not_disjoint hne_w (not_disjoint_iff.mpr ⟨w.val, hw₁, hw₂⟩)
         (h₁.2 w) (h₂.2 w)
     · exact hcol (edgeRetains_unique_color h₁.1 h₂.1)
   have hP_joint : P.real {ω |
@@ -584,11 +590,12 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
   have hP_marg : nibbleColoredProb k ℓ D θ *
       ∏ w ∈ S, P.real {ω | puncturedVertexRetains H L ω f w γ} =
       ∑ _p ∈ L f ×ˢ PiS, (nibbleRetentionProb k ℓ D θ) ^ (#S + 1) := by
-    have heach : ∀ w : ↥S, P.real {ω | puncturedVertexRetains H L ω f w.1 γ} =
+    have heach : ∀ w : ↥S, P.real {ω | puncturedVertexRetains H L ω f w.val γ} =
         (#(F' w) : ℝ) * nibbleRetentionProb k ℓ D θ := by
       intro w
-      rw [measureReal_puncturedVertexRetains hℓ hL hD hθ0 hθ1 hf (hSe w.2) hγ_f]
-      have hf_mem : f ∈ H.colorIncEdges L w.1 γ := mem_colorIncEdges_iff.mpr ⟨hf, hSe w.2, hγ_f⟩
+      rw [measureReal_puncturedVertexRetains hℓ hL hD hθ0 hθ1 hf (hSe w.property) hγ_f]
+      have hf_mem : f ∈ H.colorIncEdges L w.val γ :=
+          mem_colorIncEdges_iff.mpr ⟨hf, hSe w.property, hγ_f⟩
       dsimp only [F']
       rw [card_erase_of_mem hf_mem, ← colorDegree_def]
     rw [Finset.sum_const, nsmul_eq_mul, card_product, hL f hf, Fintype.card_piFinset,
@@ -611,7 +618,7 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
   have hPi_card : #PiS ≤ D ^ #S := by
     rw [Fintype.card_piFinset]
     calc ∏ w : ↥S, #(F' w) ≤ ∏ _w : ↥S, D :=
-          prod_le_prod fun w _ ↦ (card_erase_le).trans (hD w.1 γ)
+          prod_le_prod fun w _ ↦ (card_erase_le).trans (hD w.val γ)
       _ = D ^ #S := by rw [prod_const, card_univ, Fintype.card_coe]
   obtain ⟨w₀, hw₀S⟩ := card_pos.mp hS1
   have hsame_col : |∑ g ∈ PiS, (P.real (ev (γ, g)) - (nibbleRetentionProb k ℓ D θ) ^ (#S + 1))| ≤
@@ -728,7 +735,8 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
           push Not at hnot
           rcases hnot with ⟨w₁, w₂, hne, _⟩
           have hcard1 : #S ≤ 1 := by omega
-          exact hne (Subtype.ext (Finset.card_le_one.mp hcard1 w₁.1 w₁.2 w₂.1 w₂.2))
+          exact hne (Subtype.ext
+              (Finset.card_le_one.mp hcard1 w₁.val w₁.property w₂.val w₂.property))
         rw [hBad_emp, sum_empty]
         positivity
       · have hzero : ∀ g ∈ Bad, P.real (ev (δ, g)) = 0 := by
@@ -736,7 +744,7 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
           rcases mem_filter.mp hg with ⟨hg_pi, hnot⟩
           push Not at hnot
           rcases hnot with ⟨w₁, w₂, hne, hnd⟩
-          have hne_val : w₁.1 ≠ w₂.1 := fun hEq ↦ hne (Subtype.ext hEq)
+          have hne_val : w₁.val ≠ w₂.val := fun hEq ↦ hne (Subtype.ext hEq)
           have hemp : ev (δ, g) = ∅ := by
             ext ω
             simp only [ev, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
@@ -746,14 +754,14 @@ lemma abs_measureReal_colored_and_punctured_sub_le [Fintype V]
               have hg₁_er := Fintype.mem_piFinset.mp hg_pi w₁
               have hg₂_er := Fintype.mem_piFinset.mp hg_pi w₂
               have hpd_slice := hlin.pairwiseDisjoint_incEdges_erase_of_mem hf
-                (mem_coe.mpr (hSe w₁.2)) (mem_coe.mpr (hSe w₂.2)) hne_val
-              have hm₁ : g w₁ ∈ (H.incEdges w₁.1).erase f :=
+                (mem_coe.mpr (hSe w₁.property)) (mem_coe.mpr (hSe w₂.property)) hne_val
+              have hm₁ : g w₁ ∈ (H.incEdges w₁.val).erase f :=
                 mem_erase.mpr ⟨(mem_erase.mp hg₁_er).1,
-                  colorIncEdges_subset_incEdges H L w₁.1 γ (mem_erase.mp hg₁_er).2⟩
-              have hm₂ : g w₁ ∈ (H.incEdges w₂.1).erase f := by
+                  colorIncEdges_subset_incEdges H L w₁.val γ (mem_erase.mp hg₁_er).2⟩
+              have hm₂ : g w₁ ∈ (H.incEdges w₂.val).erase f := by
                 rw [hEq]
                 exact mem_erase.mpr ⟨(mem_erase.mp hg₂_er).1,
-                  colorIncEdges_subset_incEdges H L w₂.1 γ (mem_erase.mp hg₂_er).2⟩
+                  colorIncEdges_subset_incEdges H L w₂.val γ (mem_erase.mp hg₂_er).2⟩
               exact Finset.disjoint_left.mp hpd_slice hm₁ hm₂
             exact not_edgeRetains_of_not_disjoint hg_ne hnd (hall w₁) (hall w₂)
           rw [hemp, measureReal_empty]

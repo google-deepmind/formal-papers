@@ -58,13 +58,18 @@ $$U_{\mathrm{p}}(a, z) = \sqrt{\pi}\,\mathrm{e}^{-z^2/4}\left(
   `Complex.parabolicCylinderU_ne_zero_or_deriv_ne_zero`,
   `Complex.parabolicCylinderU_add_one_ne_zero_of_eq_zero`,
   `Complex.analyticOrderAt_parabolicCylinderU_eq_one_of_eq_zero`,
-  `Complex.isRiccatiSolOn_parabolicCylinderU_ratio`,
-  `Complex.parabolicCylinderU_riccati_witness_neg_three_halves`.
+  `Complex.isRiccatiSolOn_parabolicCylinderU_ratio`.
 * `Complex.parabolicCylinderU_eq_neg_add_neg_mul_I`,
   `Complex.parabolicCylinderU_eq_neg_add_pos_mul_I`.
+
+## References
+
+* Christopher J. Lustri, Ines Aniceto, Daniel J. VandenHeuvel, Scott W. McCue, *Locating complex
+  singularities of Burgers' equation using exponential asymptotics and transseries*,
+  arXiv:2307.10508 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -301,7 +306,7 @@ section DefinitionAndClosedForms
 Kummer's confluent hypergeometric functions `Complex.kummerM`:
 `U_p(a, z) = √π * exp (-z^2 / 4) * (2^(-(a/2 + 1/4)) / Γ(3/4 + a/2) * ₁F₁(a/2 + 1/4; 1/2; z^2/2)`
 `- 2^(-(a/2 - 1/4)) * z / Γ(1/4 + a/2) * ₁F₁(a/2 + 3/4; 3/2; z^2/2))`. -/
-def parabolicCylinderU (a z : ℂ) : ℂ :=
+@[expose] def parabolicCylinderU (a z : ℂ) : ℂ :=
   (Real.sqrt π : ℂ) * exp (-z ^ 2 / 4) *
     ((2 : ℂ) ^ (-(a / 2 + 1 / 4)) / Gamma (3 / 4 + a / 2) *
         kummerM (a / 2 + 1 / 4) (1 / 2) (z ^ 2 / 2) -
@@ -1049,9 +1054,9 @@ theorem isRiccatiSolOn_parabolicCylinderU_ratio (a : ℂ) {S : Set ℂ}
   field_simp [hne]
   ring
 
-/-- Non-vacuity witness for `Complex.isRiccatiSolOn_parabolicCylinderU_ratio` at `a = -3 / 2`:
+/- Non-vacuity witness for `Complex.isRiccatiSolOn_parabolicCylinderU_ratio` at `a = -3 / 2`:
 `w(z) = z⁻¹` solves `w' = -1 + z * w - w ^ 2` on `{z : ℂ | z ≠ 0}`. -/
-theorem parabolicCylinderU_riccati_witness_neg_three_halves :
+example :
     ODE.IsRiccatiSolOn (fun _ : ℂ ↦ (-1 : ℂ)) (fun z ↦ z) (fun _ ↦ -1)
       (fun z ↦ z⁻¹) {z : ℂ | z ≠ 0} := by
   have hS : ∀ z ∈ ({z : ℂ | z ≠ 0} : Set ℂ), parabolicCylinderU (-3 / 2) z ≠ 0 := by

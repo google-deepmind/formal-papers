@@ -42,6 +42,21 @@ variable carrier `P : Type u`.
   `Order.isUpwardDirectedAbove_iff_forall_kripkeValidOn_weakEM`,
   `IntFormula.symm_kripkeValidOn_tfae`, `Order.ForkPoset`: superintuitionistic frame
   correspondences and finite poset separation witnesses.
+
+## References
+
+* Kripke (1965), Semantical analysis of intuitionistic logic I, in Formal Systems and Recursive
+  Functions (North-Holland), pp. 92-130 — canonical relational Kripke semantics and completeness
+  for IPL.
+* Diego (1966), Sur les algèbres de Hilbert, Collection de Logique Mathématique, Série A, 21 —
+  local finiteness of implicative/Heyting reducts underlying the Diego-McKay FMP.
+* McKay (1968), The decidability of certain intermediate propositional logics, J. Symbolic Logic
+  33(2), 258-264 — finite Heyting and finite Kripke model property.
+* Chagrov & Zakharyaschev (1997), Modal Logic, Oxford Logic Guides 35 — standard textbook
+  reference for p-morphisms, prime-filter canonical models, Dummett's LC, and Jankov's KC frame
+  correspondences.
+* David Pym, Eike Ritter, Edmund Robinson, *Categorical Proof-Theoretic Semantics*,
+  arXiv:2302.09031 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,8 +72,8 @@ namespace PseudoEpimorphism
 
 /-- Subtype inclusion `Subtype.val : U → W` of an upper set `U` as a `PseudoEpimorphism`. -/
 def subtypeOfIsUpperSet {U : Set W} (hU : IsUpperSet U) : PseudoEpimorphism U W where
-  toOrderHom := ⟨Subtype.val, Subtype.mono_coe _⟩
-  exists_map_eq_of_map_le' u u' hle := ⟨⟨u', hU hle u.2⟩, hle, rfl⟩
+  toOrderHom := ⟨Subtype.val, Subtype.val_monotone _⟩
+  exists_map_eq_of_map_le' u u' hle := ⟨⟨u', hU hle u.property⟩, hle, rfl⟩
 
 /-- Underlying coercion of `PseudoEpimorphism.subtypeOfIsUpperSet hU` is `Subtype.val`. -/
 @[simp, grind =] lemma coe_subtypeOfIsUpperSet {U : Set W} (hU : IsUpperSet U) :
@@ -307,7 +322,7 @@ lemma kripkeEntails_def (Γ : Set (IntFormula P)) (φ : IntFormula P) : KripkeEn
 pulling `V` back along `f` preserves and reflects forcing at every world `w : W`. -/
 theorem forces_comap_iff {F : Type*} [FunLike F W W'] [PseudoEpimorphismClass F W W'] (f : F)
     (V : P → UpperSet W') (w : W) (φ : IntFormula P) :
-    Forces (fun p ↦ UpperSet.comap (f : W →o W') (V p)) w φ ↔ Forces V (f w) φ := by
+    Forces (fun p ↦ UpperSet.comap (OrderHom.ofClass f) (V p)) w φ ↔ Forces V (f w) φ := by
   induction φ generalizing w with
   | var _ => exact UpperSet.mem_comap
   | bot => rfl
@@ -322,14 +337,14 @@ theorem forces_comap_iff {F : Type*} [FunLike F W W'] [PseudoEpimorphismClass F 
 /-- Equality of bundled truth upper sets under pullback along a pseudo-epimorphism. -/
 theorem forcingUpperSet_comap {F : Type*} [FunLike F W W'] [PseudoEpimorphismClass F W W'] (f : F)
     (V : P → UpperSet W') (φ : IntFormula P) :
-    forcingUpperSet (fun p ↦ UpperSet.comap (f : W →o W') (V p)) φ =
-      UpperSet.comap (f : W →o W') (forcingUpperSet V φ) := by
+    forcingUpperSet (fun p ↦ UpperSet.comap (OrderHom.ofClass f) (V p)) φ =
+      UpperSet.comap (OrderHom.ofClass f) (forcingUpperSet V φ) := by
   ext w; exact forces_comap_iff f V w φ
 
 /-- Forcing on `Set.Ici w₀` under the restricted valuation coincides with forcing in `W`. -/
 theorem forces_subtype_Ici_iff (V : P → UpperSet W) (w₀ : W) (u : Set.Ici w₀) (φ : IntFormula P) :
-    Forces (fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)) u φ ↔
-      Forces V u.1 φ :=
+    Forces (fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)) u φ ↔
+      Forces V u.val φ :=
   forces_comap_iff (PseudoEpimorphism.subtypeIci w₀) V u φ
 
 /-- Surjective pseudo-epimorphisms preserve frame validity `IntFormula.KripkeValidOn`. -/
@@ -337,7 +352,8 @@ theorem KripkeValidOn.of_surjective_pseudoEpimorphism {F : Type*} [FunLike F W W
     [PseudoEpimorphismClass F W W'] (f : F) (hsurj : Function.Surjective f) {φ : IntFormula P}
     (hvalid : KripkeValidOn W φ) : KripkeValidOn W' φ := fun V' w' ↦ by
   obtain ⟨w, rfl⟩ := hsurj w'
-  exact (forces_comap_iff f V' w φ).mp (hvalid (fun p ↦ UpperSet.comap (f : W →o W') (V' p)) w)
+  exact (forces_comap_iff f V' w φ).mp
+    (hvalid (fun p ↦ UpperSet.comap (OrderHom.ofClass f) (V' p)) w)
 
 /-- Substitution invariance of frame validity `IntFormula.KripkeValidOn`. -/
 theorem KripkeValidOn.bind {φ : IntFormula P} (hvalid : KripkeValidOn W φ)
@@ -432,10 +448,10 @@ theorem forces_of_forall_forces {W : Type*} [Preorder W] {V : P → UpperSet W} 
     (hprov : IntProvable Γ φ) (hΓ : ∀ ψ ∈ Γ, IntFormula.Forces V w₀ ψ) :
     IntFormula.Forces V w₀ φ := by
   let V₀ : P → UpperSet (Set.Ici w₀) :=
-    fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)
+    fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)
   have hmod : IntFormula.ModelsTheory (fun p ↦ OrderDual.toDual (V₀ p)) Γ := fun ψ hψ ↦ by
     rw [← IntFormula.validInKripke_iff_eval_eq_top]
-    exact fun u ↦ (IntFormula.forces_subtype_Ici_iff V w₀ u ψ).mpr ((hΓ ψ hψ).mono u.2)
+    exact fun u ↦ (IntFormula.forces_subtype_Ici_iff V w₀ u ψ).mpr ((hΓ ψ hψ).mono u.property)
   have hvalid : IntFormula.ValidInKripke V₀ φ :=
     (IntFormula.validInKripke_iff_eval_eq_top V₀ φ).mpr (hprov.eval_eq_top hmod)
   exact (IntFormula.forces_subtype_Ici_iff V w₀ ⟨w₀, le_rfl⟩ φ).mp (hvalid ⟨w₀, le_rfl⟩)
@@ -560,14 +576,14 @@ theorem exists_finite_heyting_countermodel_of_not_intProvable
   let l := φ.varList; let S := Finset.range l.length
   let u : ℕ → H₀ := fun i ↦ if h : i < l.length then v₀ l[i] else ⊥
   let D := {x : H₀ // x ∈ HeytingAlgebra.heytingBoundedSpan φ.impDepth u S}
-  let : Max D := ⟨fun a b ↦ ⟨a.1 ⊔ b.1, by
-    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp a.2 with ⟨t₁, hv₁, hd₁, he₁⟩
-    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp b.2 with ⟨t₂, hv₂, hd₂, he₂⟩
+  let : Max D := ⟨fun a b ↦ ⟨a.val ⊔ b.val, by
+    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp a.property with ⟨t₁, hv₁, hd₁, he₁⟩
+    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp b.property with ⟨t₂, hv₂, hd₂, he₂⟩
     exact HeytingAlgebra.mem_heytingBoundedSpan_iff.mpr
       ⟨.sup t₁ t₂, Finset.union_subset hv₁ hv₂, max_le hd₁ hd₂, by simp [he₁, he₂]⟩⟩⟩
-  let : Min D := ⟨fun a b ↦ ⟨a.1 ⊓ b.1, by
-    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp a.2 with ⟨t₁, hv₁, hd₁, he₁⟩
-    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp b.2 with ⟨t₂, hv₂, hd₂, he₂⟩
+  let : Min D := ⟨fun a b ↦ ⟨a.val ⊓ b.val, by
+    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp a.property with ⟨t₁, hv₁, hd₁, he₁⟩
+    rcases HeytingAlgebra.mem_heytingBoundedSpan_iff.mp b.property with ⟨t₂, hv₂, hd₂, he₂⟩
     exact HeytingAlgebra.mem_heytingBoundedSpan_iff.mpr
       ⟨.inf t₁ t₂, Finset.union_subset hv₁ hv₂, max_le hd₁ hd₂, by simp [he₁, he₂]⟩⟩⟩
   let : Top D := ⟨⟨⊤, HeytingAlgebra.mem_heytingBoundedSpan_iff.mpr
@@ -577,14 +593,14 @@ theorem exists_finite_heyting_countermodel_of_not_intProvable
   let : DistribLattice D :=
     Subtype.val_injective.distribLattice Subtype.val .rfl .rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
   let : BoundedOrder D :=
-    { le_top := fun x ↦ (le_top : x.1 ≤ ⊤), bot_le := fun x ↦ (bot_le : ⊥ ≤ x.1) }
+    { le_top := fun x ↦ (le_top : x.val ≤ ⊤), bot_le := fun x ↦ (bot_le : ⊥ ≤ x.val) }
   let : Fintype D := (HeytingAlgebra.heytingBoundedSpan_finite φ.impDepth u S).fintype
   let : HeytingAlgebra D := (Fintype.toCompleteDistribLattice D).toHeytingAlgebra
-  have hval_himp : ∀ (a b : D), a.1 ⇨ b.1 ∈ HeytingAlgebra.heytingBoundedSpan φ.impDepth u S →
-      (a ⇨ b).1 = a.1 ⇨ b.1 := fun a b hab ↦
+  have hval_himp : ∀ (a b : D), a.val ⇨ b.val ∈ HeytingAlgebra.heytingBoundedSpan φ.impDepth u S →
+      (a ⇨ b).val = a.val ⇨ b.val := fun a b hab ↦
     le_antisymm (le_himp_iff.mpr (show (a ⇨ b) ⊓ a ≤ b from himp_inf_le))
-      (le_himp_iff.mpr (show (a.1 ⇨ b.1) ⊓ a.1 ≤ b.1 from himp_inf_le) :
-        (⟨a.1 ⇨ b.1, hab⟩ : D) ≤ a ⇨ b)
+      (le_himp_iff.mpr (show (a.val ⇨ b.val) ⊓ a.val ≤ b.val from himp_inf_le) :
+        (⟨a.val ⇨ b.val, hab⟩ : D) ≤ a ⇨ b)
   have hmem : ∀ {χ : IntFormula P}, IntFormula.IsSubformula χ φ →
       χ.eval v₀ ∈ HeytingAlgebra.heytingBoundedSpan φ.impDepth u S := fun {χ} hsub ↦ by
     have hvars : ∀ p ∈ χ.varSet, p ∈ l := fun p hp ↦
@@ -599,15 +615,15 @@ theorem exists_finite_heyting_countermodel_of_not_intProvable
     HeytingAlgebra.mem_heytingBoundedSpan_iff.mpr ⟨intFormulaToHeytingTerm l (.var p),
       intFormulaToHeytingTerm_vars_subset l hl, Nat.zero_le _, intFormulaToHeytingTerm_eval l v₀ hl⟩
   let vD : P → D := fun p ↦ if hp : p ∈ φ.varSet then ⟨v₀ p, hvar hp⟩ else ⊥
-  have heval : ∀ {χ : IntFormula P}, IntFormula.IsSubformula χ φ → (χ.eval vD).1 = χ.eval v₀ := by
+  have heval : ∀ {χ : IntFormula P}, IntFormula.IsSubformula χ φ → (χ.eval vD).val = χ.eval v₀ := by
     intro χ; induction χ with
     | var p => intro hsub; simp [vD, hsub.varSet_subset (Set.mem_singleton p)]
     | bot => intro _; rfl
     | and a b iha ihb =>
-      intro hsub; change (a.eval vD).1 ⊓ (b.eval vD).1 = a.eval v₀ ⊓ b.eval v₀
+      intro hsub; change (a.eval vD).val ⊓ (b.eval vD).val = a.eval v₀ ⊓ b.eval v₀
       rw [iha (.trans (.and_left b (.refl a)) hsub), ihb (.trans (.and_right a (.refl b)) hsub)]
     | or a b iha ihb =>
-      intro hsub; change (a.eval vD).1 ⊔ (b.eval vD).1 = a.eval v₀ ⊔ b.eval v₀
+      intro hsub; change (a.eval vD).val ⊔ (b.eval vD).val = a.eval v₀ ⊔ b.eval v₀
       rw [iha (.trans (.or_left b (.refl a)) hsub), ihb (.trans (.or_right a (.refl b)) hsub)]
     | imp a b iha ihb =>
       intro hsub
@@ -616,7 +632,7 @@ theorem exists_finite_heyting_countermodel_of_not_intProvable
       rw [IntFormula.eval_imp, hval_himp _ _ (by rw [ha, hb]; exact hmem hsub),
         ha, hb, IntFormula.eval_imp]
   have hneD : φ.eval vD ≠ ⊤ := fun htop ↦ by
-    have hval : (φ.eval vD).1 = ⊤ := congrArg Subtype.val htop
+    have hval : (φ.eval vD).val = ⊤ := congrArg Subtype.val htop
     rw [heval (.refl φ), IntLindenbaum.eval_mk_var, IntLindenbaum.mk_eq_top_iff] at hval
     exact hnot hval
   let e : Fin (Fintype.card D) ≃ D := (Fintype.equivFin D).symm

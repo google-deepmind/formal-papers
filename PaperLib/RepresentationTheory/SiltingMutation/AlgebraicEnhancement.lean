@@ -72,6 +72,11 @@ object and binary biproducts.
 * `CategoryTheory.Triangulated.exists_nontrivial_algebraic_bounded_finiteProjectiveModules`:
   concrete example on `K^b(proj-ℤ)` combining `IsAlgebraicTriangulated`,
   `IsIdempotentComplete`, and a nonzero classical tilting generator.
+
+## References
+
+* Jing He, Panyue Zhou, *A negative answer to a question on tilting objects and two-term
+  complexes*, arXiv:2609.02023 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -6,6 +6,7 @@ public import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
 import PaperLib.Optimization.Conic.SProcedure
+import TauCeti.Analysis.Matrix.Order
 
 /-!
 # Block Traces, Kronecker Block-Sandwiching, and Gram–Cogram Loewner Duality
@@ -46,13 +47,17 @@ commutative rings, star-ordered rings, and `ℝ`:
   `Matrix.blockTrace_reindex_one_kronecker_of_mul_mul_transpose`,
   `Matrix.blockTrace_mul_transpose_self`.
 - `Matrix.inv_one_kronecker`, `Matrix.PosSemidef.cfcSqrt_one_kronecker`,
-  `Matrix.PosDef.invSqrt_one_kronecker`, `Matrix.transpose_mul_mul_le_transpose_mul_mul`,
-  `Matrix.mul_mul_transpose_le_mul_mul_transpose`, `Matrix.transpose_mul_mul_le_iff_of_isUnit`,
-  `Matrix.mul_mul_transpose_le_iff_of_isUnit`.
+  `Matrix.PosDef.invSqrt_one_kronecker`, `Matrix.mul_mul_transpose_le_mul_mul_transpose`,
+  `Matrix.transpose_mul_mul_le_iff_of_isUnit`, `Matrix.mul_mul_transpose_le_iff_of_isUnit`.
 - `Matrix.transpose_mul_mul_le_smul_iff`, `Matrix.transpose_mul_self_le_smul_one_iff`.
 - `Matrix.exists_blockTrace_mul_ne_comm`,
   `Matrix.exists_blockTrace_mul_transpose_self_loewner_gap`,
   `Matrix.exists_transpose_mul_mul_le_smul_witness_fin_two`.
+
+## References
+
+* Tianliang Zhang, Feiqi Deng, Peng Shi, *Non-fragile Finite-time Stabilization for Discrete
+  Mean-field Stochastic Systems*, arXiv:2208.01414 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,11 +161,8 @@ theorem PosSemidef.blockTrace [Ring R] [PartialOrder R] [StarRing R] [AddLeftMon
 /-- Block trace over a nonempty block index preserves positive definiteness. -/
 theorem PosDef.blockTrace [Nonempty r] [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R]
     {A : Matrix (r × n) (r × n) R} (hA : A.PosDef) : (blockTrace A).PosDef := by
-  have hsum : Matrix.blockTrace A = ∑ a : r, A.submatrix (a, ·) (a, ·) := by
-    ext i j; simp [Matrix.sum_apply]
-  rw [hsum]
-  exact posDef_sum Finset.univ_nonempty fun a _ ↦
-    hA.submatrix fun i j h ↦ (Prod.ext_iff.mp h).2
+  rw [blockTrace_eq_partialTraceLeft]
+  exact hA.partialTraceLeft
 
 end BlockTraceDefs
 
@@ -302,10 +304,8 @@ theorem inv_one_kronecker {r n R : Type*} [Fintype r] [DecidableEq r] [Fintype n
 matrix `R` equals `1 ⊗ₖ CFC.sqrt R`. -/
 theorem PosSemidef.cfcSqrt_one_kronecker {r n : Type*} [Fintype r] [DecidableEq r]
     [Fintype n] {R : Matrix n n ℝ} (hR : R.PosSemidef) :
-    @CFC.sqrt (Matrix (r × n) (r × n) ℝ) _ _ _ _ _ _ _ _
-        (by classical infer_instance) _ ((1 : Matrix r r ℝ) ⊗ₖ R) =
-      (1 : Matrix r r ℝ) ⊗ₖ
-        @CFC.sqrt (Matrix n n ℝ) _ _ _ _ _ _ _ _ (by classical infer_instance) _ R := by
+    open scoped Classical in
+    CFC.sqrt ((1 : Matrix r r ℝ) ⊗ₖ R) = (1 : Matrix r r ℝ) ⊗ₖ CFC.sqrt R := by
   classical
   have hsqrt_psd : ((1 : Matrix r r ℝ) ⊗ₖ CFC.sqrt R).PosSemidef :=
     PosSemidef.one.kronecker (Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg R))
@@ -317,48 +317,37 @@ theorem PosSemidef.cfcSqrt_one_kronecker {r n : Type*} [Fintype r] [DecidableEq 
 theorem PosDef.invSqrt_one_kronecker {r n : Type*} [Fintype r] [DecidableEq r]
     [Fintype n] [DecidableEq n] {R : Matrix n n ℝ} (hR : R.PosDef) :
     (hR.one_kronecker (m := r)).invSqrt = (1 : Matrix r r ℝ) ⊗ₖ hR.invSqrt := by
-  have hsq : ((1 : Matrix r r ℝ) ⊗ₖ CFC.sqrt R) * ((1 : Matrix r r ℝ) ⊗ₖ CFC.sqrt R) =
-      (1 : Matrix r r ℝ) ⊗ₖ R := by
-    rw [← mul_kronecker_mul, Matrix.one_mul, CFC.sqrt_mul_sqrt_self R hR.posSemidef.nonneg]
-  have hpsd : ((1 : Matrix r r ℝ) ⊗ₖ CFC.sqrt R).PosSemidef :=
-    PosSemidef.one.kronecker (Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg R))
   have hmul : CFC.sqrt ((1 : Matrix r r ℝ) ⊗ₖ R) * ((1 : Matrix r r ℝ) ⊗ₖ hR.invSqrt) = 1 := by
-    rw [CFC.sqrt_unique hsq hpsd.nonneg, ← mul_kronecker_mul, Matrix.one_mul,
+    rw [hR.posSemidef.cfcSqrt_one_kronecker, ← mul_kronecker_mul, Matrix.one_mul,
       hR.sqrt_mul_invSqrt, one_kronecker_one]
   rw [PosDef.invSqrt_def, Matrix.inv_eq_right_inv hmul]
 
-/-- Congruence monotonicity in the Loewner order (`≤`) on the right: if `A ≤ B`, then
-`Tᵀ * A * T ≤ Tᵀ * B * T`. -/
-theorem transpose_mul_mul_le_transpose_mul_mul {m n : Type*} [Fintype m] [Finite n]
-    {A B : Matrix m m ℝ} (h : A ≤ B) (T : Matrix m n ℝ) :
-    Tᵀ * A * T ≤ Tᵀ * B * T := by
-  rw [Matrix.le_iff] at h ⊢
-  have hdiff : Tᵀ * B * T - Tᵀ * A * T = Tᴴ * (B - A) * T := by
-    simp only [conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, Matrix.sub_mul]
-  rw [hdiff]
-  exact h.conjTranspose_mul_mul_same T
-
 /-- Congruence monotonicity in the Loewner order (`≤`) on the left: if `A ≤ B`, then
 `T * A * Tᵀ ≤ T * B * Tᵀ`. -/
-theorem mul_mul_transpose_le_mul_mul_transpose {m n : Type*} [Finite m] [Fintype n]
+theorem mul_mul_transpose_le_mul_mul_transpose {m n : Type*} [Fintype n]
     {A B : Matrix n n ℝ} (h : A ≤ B) (T : Matrix m n ℝ) :
     T * A * Tᵀ ≤ T * B * Tᵀ := by
-  simpa only [transpose_transpose] using transpose_mul_mul_le_transpose_mul_mul h Tᵀ
+  simpa only [conjTranspose_eq_transpose_of_trivial, transpose_transpose] using
+    conjTranspose_mul_mul_le_conjTranspose_mul_mul Tᵀ h
 
 /-- Congruence invariance in the Loewner order (`≤`) for invertible `T`:
 `Tᵀ * A * T ≤ Tᵀ * B * T ↔ A ≤ B`. -/
 theorem transpose_mul_mul_le_iff_of_isUnit {n : Type*} [Fintype n] [DecidableEq n]
     {T A B : Matrix n n ℝ} (hT : IsUnit T) :
     Tᵀ * A * T ≤ Tᵀ * B * T ↔ A ≤ B := by
-  refine ⟨fun h ↦ ?_, fun h ↦ transpose_mul_mul_le_transpose_mul_mul h T⟩
-  let : Invertible T := hT.invertible
-  have hinv := transpose_mul_mul_le_transpose_mul_mul h T⁻¹
-  have hsimpl : ∀ M : Matrix n n ℝ, (T⁻¹)ᵀ * (Tᵀ * M * T) * T⁻¹ = M := fun M ↦ by
-    calc (T⁻¹)ᵀ * (Tᵀ * M * T) * T⁻¹
-        = ((T⁻¹)ᵀ * Tᵀ) * M * (T * T⁻¹) := by simp only [Matrix.mul_assoc]
-      _ = (T * T⁻¹)ᵀ * M * (T * T⁻¹) := by rw [← Matrix.transpose_mul]
-      _ = M := by simp
-  rwa [hsimpl A, hsimpl B] at hinv
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · let : Invertible T := hT.invertible
+    have hinv : (T⁻¹)ᵀ * (Tᵀ * A * T) * T⁻¹ ≤ (T⁻¹)ᵀ * (Tᵀ * B * T) * T⁻¹ := by
+      simpa only [conjTranspose_eq_transpose_of_trivial] using
+        conjTranspose_mul_mul_le_conjTranspose_mul_mul T⁻¹ h
+    have hsimpl : ∀ M : Matrix n n ℝ, (T⁻¹)ᵀ * (Tᵀ * M * T) * T⁻¹ = M := fun M ↦ by
+      calc (T⁻¹)ᵀ * (Tᵀ * M * T) * T⁻¹
+          = ((T⁻¹)ᵀ * Tᵀ) * M * (T * T⁻¹) := by simp only [Matrix.mul_assoc]
+        _ = (T * T⁻¹)ᵀ * M * (T * T⁻¹) := by rw [← Matrix.transpose_mul]
+        _ = M := by simp
+    rwa [hsimpl A, hsimpl B] at hinv
+  · simpa only [conjTranspose_eq_transpose_of_trivial] using
+      conjTranspose_mul_mul_le_conjTranspose_mul_mul T h
 
 /-- Left congruence invariance in the Loewner order (`≤`) for invertible `T`:
 `T * A * Tᵀ ≤ T * B * Tᵀ ↔ A ≤ B`. -/

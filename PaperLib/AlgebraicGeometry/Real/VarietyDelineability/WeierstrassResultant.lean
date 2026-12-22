@@ -3,7 +3,10 @@ module
 public import PaperLib.AlgebraicGeometry.Real.VarietyDelineability.Basic
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
-public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 import PaperLib.AlgebraicGeometry.Real.VarietyDelineability.ResultantLength
 import Mathlib.Analysis.Analytic.IteratedFDeriv
@@ -32,6 +35,12 @@ remainder decomposition of Artinian quotients.
   order of the Sylvester resultant of two monic Weierstrass factors by the sum of local complex
   intersection multiplicities along the fiber, with equality when the first factor has a single
   root at `0`.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +110,7 @@ private theorem length_complex_eq_of_localRing {R M : Type*} [CommRing R] [IsLoc
         have h1 : (1 : R) ∈ LinearMap.ker f := htop ▸ Submodule.mem_top
         simpa [f] using h1), fun J hJ ↦ ?_⟩⟩
       have hne_bot : Submodule.map f J ≠ ⊥ := fun hbot ↦ by
-        obtain ⟨r, hrJ, hrker⟩ := IsConcreteLE.exists_of_lt hJ
+        obtain ⟨r, hrJ, hrker⟩ := exists_mem_notMem_of_lt hJ
         have h0 : f r = 0 := (Submodule.mem_bot R).1 (hbot ▸ Submodule.mem_map_of_mem hrJ)
         exact hrker (LinearMap.mem_ker.2 h0)
       have htop_map : Submodule.map f J = ⊤ :=
@@ -148,9 +157,9 @@ private theorem length_complex_eq_length_localization {t : ℕ} (w : Fin t → �
     Module.length ℂ M = (r : ℕ∞) := by
   refine length_complex_eq_of_localRing ?_ h
   let Rloc := Localization.AtPrime (maximalIdealAt w)
-  have hunit : ∀ s : (maximalIdealAt w).primeCompl, IsUnit (MvPolynomial.eval w s.1) := fun s ↦
-    isUnit_iff_ne_zero.2 (by have hs := s.2; rwa [Ideal.mem_primeCompl_iff, mem_maximalIdealAt_iff]
-      at hs)
+  have hunit : ∀ s : (maximalIdealAt w).primeCompl, IsUnit (MvPolynomial.eval w s.val) := fun s ↦
+    isUnit_iff_ne_zero.2 (by
+      have hs := s.property; rwa [Ideal.mem_primeCompl_iff, mem_maximalIdealAt_iff] at hs)
   let ev_loc : Rloc →+* ℂ := IsLocalization.lift hunit
   have hev_alg : ∀ c : ℂ, ev_loc (algebraMap ℂ Rloc c) = c := fun c ↦ by
     rw [IsScalarTower.algebraMap_apply ℂ (MvPolynomial (Fin t) ℂ) Rloc,
@@ -587,7 +596,7 @@ private theorem iInf_sup_span_eq_of_prod_mem {R ι : Type*} [CommRing R]
     (I : Ideal R) (S : Finset ι) (f : ι → R)
     (hcop : ∀ i ∈ S, ∀ j ∈ S, i ≠ j → IsCoprime (f i) (f j))
     (hprod : (∏ i ∈ S, f i) ∈ I) :
-    (⨅ i : S, (I ⊔ Ideal.span ({f i.1} : Set R))) = I := by
+    (⨅ i : S, (I ⊔ Ideal.span ({f i.val} : Set R))) = I := by
   classical
   have hinf : S.inf (fun i ↦ I ⊔ Ideal.span ({f i} : Set R)) = I := by
     induction S using Finset.induction_on generalizing I with
@@ -623,26 +632,26 @@ private theorem iInf_sup_span_eq_of_prod_mem {R ι : Type*} [CommRing R]
         rw [sup_assoc, sup_eq_right.2
           (Ideal.span_singleton_le_span_singleton.2 (Finset.dvd_prod_of_mem f hj))]
       rw [Finset.inf_insert, hsub, hpair]
-  have hle1 : (⨅ i : S, (I ⊔ Ideal.span ({f i.1} : Set R))) ≤
+  have hle1 : (⨅ i : S, (I ⊔ Ideal.span ({f i.val} : Set R))) ≤
       S.inf (fun i ↦ I ⊔ Ideal.span ({f i} : Set R)) :=
-    Finset.le_inf fun i hi ↦ iInf_le (fun j : S ↦ I ⊔ Ideal.span ({f j.1} : Set R)) ⟨i, hi⟩
+    Finset.le_inf fun i hi ↦ iInf_le (fun j : S ↦ I ⊔ Ideal.span ({f j.val} : Set R)) ⟨i, hi⟩
   have hle2 : S.inf (fun i ↦ I ⊔ Ideal.span ({f i} : Set R)) ≤
-      ⨅ i : S, (I ⊔ Ideal.span ({f i.1} : Set R)) :=
-    le_iInf fun i ↦ Finset.inf_le (f := fun j ↦ I ⊔ Ideal.span ({f j} : Set R)) i.2
+      ⨅ i : S, (I ⊔ Ideal.span ({f i.val} : Set R)) :=
+    le_iInf fun i ↦ Finset.inf_le (f := fun j ↦ I ⊔ Ideal.span ({f j} : Set R)) i.property
   exact le_antisymm (hle1.trans hinf.le) (hinf.ge.trans hle2)
 
 private theorem length_pi_finset {ι : Type*} (S : Finset ι)
     (M : ι → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module ℂ (M i)] :
-    Module.length ℂ (∀ i : S, M i.1) = ∑ i ∈ S, Module.length ℂ (M i) := by
+    Module.length ℂ (∀ i : S, M i.val) = ∑ i ∈ S, Module.length ℂ (M i) := by
   classical
   induction S using Finset.induction_on with
   | empty => simp [Module.length_eq_zero]
   | @insert a s ha ih =>
-    let e : (∀ i : (insert a s : Finset ι), M i.1) ≃ₗ[ℂ] (M a × ∀ j : s, M j.1) :=
+    let e : (∀ i : (insert a s : Finset ι), M i.val) ≃ₗ[ℂ] (M a × ∀ j : s, M j.val) :=
       { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a s⟩,
-          fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩),
-        invFun := fun p i ↦ if h : i.1 = a then cast (congrArg M h.symm) p.1 else
-          p.2 ⟨i.1, (Finset.mem_insert.1 i.2).resolve_left h⟩,
+          fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem j.property⟩),
+        invFun := fun p i ↦ if h : i.val = a then cast (congrArg M h.symm) p.1 else
+          p.2 ⟨i.val, (Finset.mem_insert.1 i.property).resolve_left h⟩,
         left_inv := fun f ↦ _root_.funext fun ⟨i, hi⟩ ↦ by
           by_cases h : i = a
           · subst h; simp
@@ -859,18 +868,18 @@ private theorem length_bivar_quotient_le_and_eq {F' G' : MvPolynomial (Fin 2) �
   have hbiv_le : bivarIdeal K M c ≤ I_c := Ideal.span_le.2 (by
     rintro x (rfl | rfl) <;> exact Ideal.subset_span (by simp))
   have hunit_s : ∀ s : (maximalIdealAt (![0, c] : Fin 2 → ℂ)).primeCompl,
-      IsUnit (Ideal.Quotient.mk I_c s.1) := fun s ↦ by
-    have hs0 : MvPolynomial.eval ![0, c] s.1 ≠ 0 := by
-      have hs := s.2; rwa [Ideal.mem_primeCompl_iff, mem_maximalIdealAt_iff] at hs
-    have hsan : AnalyticAt ℂ (fun p : ℂ × ℂ ↦ MvPolynomial.eval ![p.1, p.2] s.1) (0, c) := by
+      IsUnit (Ideal.Quotient.mk I_c s.val) := fun s ↦ by
+    have hs0 : MvPolynomial.eval ![0, c] s.val ≠ 0 := by
+      have hs := s.property; rwa [Ideal.mem_primeCompl_iff, mem_maximalIdealAt_iff] at hs
+    have hsan : AnalyticAt ℂ (fun p : ℂ × ℂ ↦ MvPolynomial.eval ![p.1, p.2] s.val) (0, c) := by
       have hcoord : ∀ i : Fin 2, AnalyticAt ℂ (fun p : ℂ × ℂ ↦ (![p.1, p.2] : Fin 2 →
         ℂ) i) (0, c) :=
         fun i ↦ by fin_cases i; exacts [analyticAt_fst, analyticAt_snd]
-      exact (show (fun p : ℂ × ℂ ↦ MvPolynomial.eval ![p.1, p.2] s.1) =
+      exact (show (fun p : ℂ × ℂ ↦ MvPolynomial.eval ![p.1, p.2] s.val) =
         fun p ↦ MvPolynomial.aeval ![p.1,
-          p.2] s.1 from rfl) ▸ AnalyticAt.aeval_mvPolynomial hcoord s.1
-    have hu_biv : IsUnit (Ideal.Quotient.mk (bivarIdeal K M c) s.1) := by
-      rw [← bivarEvalHom_bivarSeries_mvPolynomial K M c s.1]
+          p.2] s.val from rfl) ▸ AnalyticAt.aeval_mvPolynomial hcoord s.val
+    have hu_biv : IsUnit (Ideal.Quotient.mk (bivarIdeal K M c) s.val) := by
+      rw [← bivarEvalHom_bivarSeries_mvPolynomial K M c s.val]
       exact bivarEvalHom_bivarSeries_isUnit K M hsan hs0
     simpa [Ideal.Quotient.factor_mk] using hu_biv.map (Ideal.Quotient.factor hbiv_le)
   let α_loc : Rloc →+* (MvPolynomial (Fin 2) ℂ ⧸ I_c) := IsLocalization.lift hunit_s
@@ -938,10 +947,10 @@ private theorem length_bivar_quotient_le_and_eq {F' G' : MvPolynomial (Fin 2) �
       obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
       refine Localization.induction_on r fun ⟨p, s⟩ ↦ ?_
       apply ((IsLocalization.map_units Rloc s).map (Ideal.Quotient.mk I_loc)).mul_left_cancel
-      have hmk : φ s.1 * Localization.mk p s = φ p := by
+      have hmk : φ s.val * Localization.mk p s = φ p := by
         rw [Localization.mk_eq_mk']; exact IsLocalization.mk'_spec' Rloc p s
       conv_lhs =>
-        rw [← hβα_phi s.1, ← map_mul β_bar, ← map_mul α_bar,
+        rw [← hβα_phi s.val, ← map_mul β_bar, ← map_mul α_bar,
           ← map_mul (Ideal.Quotient.mk I_loc), hmk]
       rw [← map_mul (Ideal.Quotient.mk I_loc), hmk]; exact hβα_phi p
     let e : (Rloc ⧸ I_loc) ≃ₗ[ℂ] (MvPolynomial (Fin 2) ℂ ⧸ I_c) :=
@@ -1202,15 +1211,15 @@ theorem analyticOrderAt_resultant_bridge {F G : MvPolynomial (Fin 2) ℂ} {t₀ 
     have hiInf := iInf_sup_span_eq_of_prod_mem I_mv S
       (fun c ↦ (MvPolynomial.X 1 - MvPolynomial.C c) ^ M) (fun c₁ _ c₂ _ hne ↦ hcop_lin c₁ c₂ hne)
       hprod_mem
-    have hpair_id : Pairwise (IsCoprime on fun c : S ↦ f_id c.1) := fun ⟨c₁, _⟩ ⟨c₂, _⟩ hne ↦ by
+    have hpair_id : Pairwise (IsCoprime on fun c : S ↦ f_id c.val) := fun ⟨c₁, _⟩ ⟨c₂, _⟩ hne ↦ by
       obtain ⟨u, v, huv⟩ := hcop_lin c₁ c₂ fun h ↦ hne (Subtype.ext h)
       rw [Function.onFun, Ideal.isCoprime_iff_exists]
       exact ⟨_, Ideal.mem_sup_right (Ideal.mul_mem_left _ u (Ideal.subset_span rfl)),
         _, Ideal.mem_sup_right (Ideal.mul_mem_left _ v (Ideal.subset_span rfl)), huv⟩
     let e_crt := (Ideal.quotEquivOfEq hiInf.symm).trans
-      (Ideal.quotientInfRingEquivPiQuotient (fun c : S ↦ f_id c.1) hpair_id)
+      (Ideal.quotientInfRingEquivPiQuotient (fun c : S ↦ f_id c.val) hpair_id)
     let e_lin : (MvPolynomial (Fin 2) ℂ ⧸ I_mv) ≃ₗ[ℂ] (∀ c : S,
-      MvPolynomial (Fin 2) ℂ ⧸ f_id c.1) :=
+      MvPolynomial (Fin 2) ℂ ⧸ f_id c.val) :=
       { toFun := e_crt, invFun := e_crt.symm, left_inv := e_crt.left_inv,
         right_inv := e_crt.right_inv, map_add' := map_add e_crt,
         map_smul' := fun z x ↦ by
@@ -1219,8 +1228,8 @@ theorem analyticOrderAt_resultant_bridge {F G : MvPolynomial (Fin 2) ℂ} {t₀ 
             Ideal.Quotient.mk I_mv (MvPolynomial.C z * p) := by
             change Ideal.Quotient.mk I_mv (z • p) = _; rw [MvPolynomial.smul_eq_C_mul]
           rw [hL]; ext c
-          change Ideal.Quotient.mk (f_id c.1) (MvPolynomial.C z * p) =
-            z • Ideal.Quotient.mk (f_id c.1) p
+          change Ideal.Quotient.mk (f_id c.val) (MvPolynomial.C z * p) =
+            z • Ideal.Quotient.mk (f_id c.val) p
           rw [← MvPolynomial.smul_eq_C_mul]; rfl }
     rw [← hlen_mv, LinearEquiv.length_eq e_lin,
       length_pi_finset S (fun c ↦ MvPolynomial (Fin 2) ℂ ⧸ f_id c)]

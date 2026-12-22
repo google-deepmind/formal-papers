@@ -50,6 +50,11 @@ hierarchy relative to quasi-transitive, transitive oriented, semicomplete, and s
   `Digraph.IsSemicomplete.isWeaklyQuasiTransitive`,
   `Digraph.IsSymmetric.isWeaklyQuasiTransitive`,
   `Digraph.IsExtendedSemicomplete.isWeaklyQuasiTransitive`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ theorem Iso.areAsyncNeighbors_iff (φ : D.Iso E) {v u w : V} :
 
 /-- Induced subdigraphs preserve and reflect `AreAsyncNeighbors`. -/
 @[simp] theorem areAsyncNeighbors_induce_iff {D : Digraph V} {S : Set V} {v u w : S} :
-    (D.induce S).AreAsyncNeighbors v u w ↔ D.AreAsyncNeighbors v.1 u.1 w.1 := by
+    (D.induce S).AreAsyncNeighbors v u w ↔ D.AreAsyncNeighbors v.val u.val w.val := by
   simp only [areAsyncNeighbors_iff, toSimpleGraphInclusive_induce, SimpleGraph.induce_adj,
     areSyncNeighbors_induce_iff]
 
@@ -376,7 +381,7 @@ theorem isExtendedSemicomplete_of_iso_subst {I : Type*} {W : I → Type*} {S : D
     exact hS.adj_or_adj hne'
   let φ' : D.Iso (S'.subst fun i ↦ (⊥ : Digraph (W' i))) :=
     { toFun := fun v ↦ ⟨Quotient.mk s v, ⟨v, rfl⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨q, ⟨v, hv⟩⟩ ↦ by subst hv; rfl
       map_rel_iff' := fun {a b} ↦ by
@@ -463,7 +468,7 @@ theorem isExtendedSemicomplete_iff_isLoopless_and_nonAdj {D : Digraph V} :
       exact ((toSimpleGraphInclusive_adj D u v).mp hadj).2
     let φ : D.Iso (S.subst fun i ↦ (⊥ : Digraph (W i))) :=
       { toFun := fun v ↦ ⟨Quotient.mk s v, ⟨v, rfl⟩⟩
-        invFun := fun p ↦ p.2.1
+        invFun := fun p ↦ p.2.val
         left_inv := fun _ ↦ rfl
         right_inv := fun ⟨q, ⟨v, hv⟩⟩ ↦ by subst hv; rfl
         map_rel_iff' := fun {a b} ↦ by

@@ -392,19 +392,19 @@ theorem IsSeparation.componentCompl_subset_left_or_right {G : SimpleGraph V} {A 
     · exact .inl ⟨hA, fun hB ↦ hv_not ⟨hA, hB⟩⟩
     · exact .inr ⟨hB, fun hA ↦ hv_not ⟨hA, hB⟩⟩
   have hwalk_side : ∀ {a b : ((A ∩ B)ᶜ : Set V)},
-      (G.induce (A ∩ B)ᶜ).Walk a b → (a.1 ∈ A \ B → b.1 ∈ A \ B) ∧
-        (a.1 ∈ B \ A → b.1 ∈ B \ A) := by
+      (G.induce (A ∩ B)ᶜ).Walk a b → (a.val ∈ A \ B → b.val ∈ A \ B) ∧
+        (a.val ∈ B \ A → b.val ∈ B \ A) := by
     intro a b p
     induction p with
     | nil => exact ⟨id, id⟩
     | @cons a b c hab q ih =>
       refine ⟨fun ha ↦ ih.1 ?_, fun ha ↦ ih.2 ?_⟩
-      · rcases hsep.mem_left_or_right b.1 with hA | hB
-        · exact ⟨hA, fun hB ↦ b.2 ⟨hA, hB⟩⟩
-        · exact (hsep.2 ha ⟨hB, fun hA ↦ b.2 ⟨hA, hB⟩⟩ hab).elim
-      · rcases hsep.mem_left_or_right b.1 with hA | hB
-        · exact (hsep.2 ⟨hA, fun hB ↦ b.2 ⟨hA, hB⟩⟩ ha hab.symm).elim
-        · exact ⟨hB, fun hA ↦ b.2 ⟨hA, hB⟩⟩
+      · rcases hsep.mem_left_or_right b.val with hA | hB
+        · exact ⟨hA, fun hB ↦ b.property ⟨hA, hB⟩⟩
+        · exact (hsep.2 ha ⟨hB, fun hA ↦ b.property ⟨hA, hB⟩⟩ hab).elim
+      · rcases hsep.mem_left_or_right b.val with hA | hB
+        · exact (hsep.2 ⟨hA, fun hB ↦ b.property ⟨hA, hB⟩⟩ ha hab.symm).elim
+        · exact ⟨hB, fun hA ↦ b.property ⟨hA, hB⟩⟩
   rcases hv_side with hvL | hvR
   · refine .inl fun w hw ↦ ?_
     obtain ⟨w_not, hw_eq⟩ := hw
@@ -423,7 +423,7 @@ private lemma finite_seps_with_fixed_inter {G : SimpleGraph V} [G.LocallyFinite]
   classical
   have _ : Finite (G.ComponentCompl S) := finite_componentCompl_of_finite hconn hS
   let φ : {s : Set V × Set V | G.IsSeparation s.1 s.2 ∧ s.1 ∩ s.2 = S} →
-      Set (G.ComponentCompl S) := fun s ↦ {C | (C : Set V) ⊆ s.1.1 \ s.1.2}
+      Set (G.ComponentCompl S) := fun s ↦ {C | (C : Set V) ⊆ s.val.1 \ s.val.2}
   have hinj : Function.Injective φ := by
     rintro ⟨⟨A₁, B₁⟩, hsep₁, hS₁⟩ ⟨⟨A₂, B₂⟩, hsep₂, hS₂⟩ hφ
     have hside : ∀ {A B : Set V}, G.IsSeparation A B → A ∩ B = S →
@@ -459,7 +459,7 @@ private lemma tight_induce_componentCompl {G : SimpleGraph V} {A B : Set V}
       G.componentComplMk (Set.mem_singleton_iff.not.mpr hne)
     (A ∩ B) \ {y} ⊆ (H₀ : Set V) ∧
       (G.induce (H₀ : Set V)).IsTightSeparation
-        {v : (H₀ : Set V) | v.1 ∈ A} {v : (H₀ : Set V) | v.1 ∈ B} := by
+        {v : (H₀ : Set V) | v.val ∈ A} {v : (H₀ : Set V) | v.val ∈ B} := by
   classical
   obtain ⟨hsep, C₁, C₂, hC₁, hC₂, hn₁, hn₂⟩ := ht
   have hxnot : x ∉ ({y} : Set V) := Set.mem_singleton_iff.not.mpr hne
@@ -483,12 +483,12 @@ private lemma tight_induce_componentCompl {G : SimpleGraph V} {A B : Set V}
     exact H₀.mem_of_adj u s (hC₁_sub hu) hsny hsu.symm
   refine ⟨hS_sub, ⟨⟨?_, fun u hu v hv hadj ↦ hsep.2 hu hv hadj⟩, ?_⟩⟩
   · ext v; simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    exact hsep.mem_left_or_right v.1
-  · let AH : Set (H₀ : Set V) := {v | v.1 ∈ A}
-    let BH : Set (H₀ : Set V) := {v | v.1 ∈ B}
+    exact hsep.mem_left_or_right v.val
+  · let AH : Set (H₀ : Set V) := {v | v.val ∈ A}
+    let BH : Set (H₀ : Set V) := {v | v.val ∈ B}
     have hcomp_lift : ∀ (C : G.ComponentCompl (A ∩ B)), (C : Set V) ⊆ (H₀ : Set V) →
         ∃ (CH : (G.induce (H₀ : Set V)).ComponentCompl (AH ∩ BH)),
-          ∀ v : (H₀ : Set V), v ∈ CH ↔ v.1 ∈ C := by
+          ∀ v : (H₀ : Set V), v ∈ CH ↔ v.val ∈ C := by
       intro C hCsub
       obtain ⟨w, hw⟩ := C.nonempty
       have hwH : w ∈ (H₀ : Set V) := hCsub hw
@@ -496,41 +496,41 @@ private lemma tight_induce_componentCompl {G : SimpleGraph V} {A B : Set V}
       refine ⟨(G.induce (H₀ : Set V)).componentComplMk hwNot, fun v ↦ ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩⟩
       · obtain ⟨hvNot, hveq⟩ := hv
         obtain ⟨p⟩ := ConnectedComponent.exact hveq
-        have hv_not_AB : v.1 ∉ A ∩ B := hvNot
+        have hv_not_AB : v.val ∉ A ∩ B := hvNot
         let ι : (G.induce (H₀ : Set V)).induce (AH ∩ BH)ᶜ →g G.induce (A ∩ B)ᶜ :=
-          { toFun := fun z ↦ ⟨z.1.1, z.2⟩, map_rel' := id }
-        have hr : (G.induce (A ∩ B)ᶜ).Reachable ⟨v.1, hv_not_AB⟩ ⟨w, C.notMem_of_mem hw⟩ :=
+          { toFun := fun z ↦ ⟨z.val.val, z.property⟩, map_rel' := id }
+        have hr : (G.induce (A ∩ B)ᶜ).Reachable ⟨v.val, hv_not_AB⟩ ⟨w, C.notMem_of_mem hw⟩ :=
           ⟨p.map ι⟩
         exact ⟨hv_not_AB, (ConnectedComponent.eq.mpr hr).trans hw.choose_spec⟩
       · have hvNot : v ∉ AH ∩ BH := fun h ↦ C.notMem_of_mem hv h
         refine ⟨hvNot, ConnectedComponent.eq.mpr ?_⟩
         obtain ⟨p⟩ := ConnectedComponent.exact (hv.choose_spec.trans hw.choose_spec.symm)
-        have hp_in_C : ∀ z ∈ p.support, z.1 ∈ C := fun z hz ↦ by
+        have hp_in_C : ∀ z ∈ p.support, z.val ∈ C := fun z hz ↦ by
           have hr : (G.induce (A ∩ B)ᶜ).Reachable z ⟨w, C.notMem_of_mem hw⟩ := ⟨p.dropUntil z hz⟩
-          exact ⟨z.2, (ConnectedComponent.eq.mpr hr).trans hw.choose_spec⟩
+          exact ⟨z.property, (ConnectedComponent.eq.mpr hr).trans hw.choose_spec⟩
         have hgen : ∀ {a b : ((A ∩ B)ᶜ : Set V)} (q : (G.induce (A ∩ B)ᶜ).Walk a b)
-            (ha : a.1 ∈ (H₀ : Set V)) (hb : b.1 ∈ (H₀ : Set V))
-            (hall : ∀ z ∈ q.support, z.1 ∈ (H₀ : Set V)),
+            (ha : a.val ∈ (H₀ : Set V)) (hb : b.val ∈ (H₀ : Set V))
+            (hall : ∀ z ∈ q.support, z.val ∈ (H₀ : Set V)),
             ((G.induce (H₀ : Set V)).induce (AH ∩ BH)ᶜ).Reachable
-              ⟨⟨a.1, ha⟩, a.2⟩ ⟨⟨b.1, hb⟩, b.2⟩ := by
+              ⟨⟨a.val, ha⟩, a.property⟩ ⟨⟨b.val, hb⟩, b.property⟩ := by
           intro a b q
           induction q with
           | nil => intro ha _ _; exact .refl _
           | @cons a₁ a₂ a₃ hadj r ih =>
             intro ha₁ ha₃ hall
-            have ha₂ : a₂.1 ∈ (H₀ : Set V) :=
+            have ha₂ : a₂.val ∈ (H₀ : Set V) :=
               hall a₂ (List.mem_cons_of_mem _ (Walk.start_mem_support r))
             exact (Adj.reachable (show ((G.induce (H₀ : Set V)).induce (AH ∩ BH)ᶜ).Adj
-              ⟨⟨a₁.1, ha₁⟩, a₁.2⟩ ⟨⟨a₂.1, ha₂⟩, a₂.2⟩ from hadj)).trans
+              ⟨⟨a₁.val, ha₁⟩, a₁.property⟩ ⟨⟨a₂.val, ha₂⟩, a₂.property⟩ from hadj)).trans
               (ih ha₂ ha₃ fun z hz ↦ hall z (List.mem_cons_of_mem _ hz))
-        exact hgen p v.2 hwH fun z hz ↦ hCsub (hp_in_C z hz)
+        exact hgen p v.property hwH fun z hz ↦ hCsub (hp_in_C z hz)
     obtain ⟨CH₁, hCH₁⟩ := hcomp_lift C₁ hC₁_sub
     obtain ⟨CH₂, hCH₂⟩ := hcomp_lift C₂ hC₂_sub
     refine ⟨CH₁, CH₂, fun v hv ↦ hC₁ ((hCH₁ v).mp hv), fun v hv ↦ hC₂ ((hCH₂ v).mp hv),
       fun s hs ↦ ?_, fun s hs ↦ ?_⟩
-    · obtain ⟨u, hu, hsu⟩ := hn₁ s.1 hs
+    · obtain ⟨u, hu, hsu⟩ := hn₁ s.val hs
       exact ⟨⟨u, hC₁_sub hu⟩, (hCH₁ _).mpr hu, hsu⟩
-    · obtain ⟨u, hu, hsu⟩ := hn₂ s.1 hs
+    · obtain ⟨u, hu, hsu⟩ := hn₂ s.val hs
       exact ⟨⟨u, hC₂_sub hu⟩, (hCH₂ _).mpr hu, hsu⟩
 
 private lemma component_subset_side_of_disjoint {G : SimpleGraph V} {A B S : Set V}
@@ -540,21 +540,21 @@ private lemma component_subset_side_of_disjoint {G : SimpleGraph V} {A B S : Set
   obtain ⟨v, hvC⟩ := C.nonempty
   have hv_not : v ∉ A ∩ B := Set.disjoint_left.mp hdisj hvC
   have hwalk : ∀ {a b : (Sᶜ : Set V)} (q : (G.induce Sᶜ).Walk a b),
-      (∀ z ∈ q.support, z.1 ∈ C) →
-      (a.1 ∈ A \ B → b.1 ∈ A \ B) ∧ (a.1 ∈ B \ A → b.1 ∈ B \ A) := by
+      (∀ z ∈ q.support, z.val ∈ C) →
+      (a.val ∈ A \ B → b.val ∈ A \ B) ∧ (a.val ∈ B \ A → b.val ∈ B \ A) := by
     intro a b q
     induction q with
     | nil => intro _; exact ⟨id, id⟩
     | @cons a₁ a₂ a₃ hadj r ih =>
       intro hall
-      have ha₂C : a₂.1 ∈ C := hall a₂ (List.mem_cons_of_mem _ (Walk.start_mem_support r))
-      have ha₂not : a₂.1 ∉ A ∩ B := Set.disjoint_left.mp hdisj ha₂C
+      have ha₂C : a₂.val ∈ C := hall a₂ (List.mem_cons_of_mem _ (Walk.start_mem_support r))
+      have ha₂not : a₂.val ∉ A ∩ B := Set.disjoint_left.mp hdisj ha₂C
       have ihr := ih fun z hz ↦ hall z (List.mem_cons_of_mem _ hz)
       refine ⟨fun h1 ↦ ihr.1 ?_, fun h1 ↦ ihr.2 ?_⟩
-      · rcases hsep.mem_left_or_right a₂.1 with hA | hB
+      · rcases hsep.mem_left_or_right a₂.val with hA | hB
         · exact ⟨hA, fun hB ↦ ha₂not ⟨hA, hB⟩⟩
         · exact (hsep.2 h1 ⟨hB, fun hA ↦ ha₂not ⟨hA, hB⟩⟩ hadj).elim
-      · rcases hsep.mem_left_or_right a₂.1 with hA | hB
+      · rcases hsep.mem_left_or_right a₂.val with hA | hB
         · exact (hsep.2 ⟨hA, fun hB ↦ ha₂not ⟨hA, hB⟩⟩ h1 hadj.symm).elim
         · exact ⟨hB, fun hA ↦ ha₂not ⟨hA, hB⟩⟩
   have hreach_in_C : ∀ {w : V} (_ : w ∈ C),
@@ -562,7 +562,7 @@ private lemma component_subset_side_of_disjoint {G : SimpleGraph V} {A B S : Set
     obtain ⟨p⟩ := ConnectedComponent.exact (hvC.choose_spec.trans hw.choose_spec.symm)
     refine hwalk p fun z hz ↦ ?_
     have hr : (G.induce Sᶜ).Reachable z ⟨w, hw.choose⟩ := ⟨p.dropUntil z hz⟩
-    exact ⟨z.2, (ConnectedComponent.eq.mpr hr).trans hw.choose_spec⟩
+    exact ⟨z.property, (ConnectedComponent.eq.mpr hr).trans hw.choose_spec⟩
   rcases hsep.mem_left_or_right v with hA | hB
   · exact .inl fun w hw ↦ (hreach_in_C hw).1 ⟨hA, fun hB ↦ hv_not ⟨hA, hB⟩⟩
   · exact .inr fun w hw ↦ (hreach_in_C hw).2 ⟨hB, fun hA ↦ hv_not ⟨hA, hB⟩⟩
@@ -598,11 +598,12 @@ theorem finite_isTightSeparation_of_mem_inter :
     have _ : Finite ↥N := hNfin.to_subtype
     let pairs : Set (↥N × ↥N) :=
       {p | (G.induce ({x} : Set V)ᶜ).Reachable
-        ⟨p.1.1, fun h ↦ G.ne_of_adj p.1.2 (Set.mem_singleton_iff.mp h).symm⟩
-        ⟨p.2.1, fun h ↦ G.ne_of_adj p.2.2 (Set.mem_singleton_iff.mp h).symm⟩}
+        ⟨p.1.val, fun h ↦ G.ne_of_adj p.1.property (Set.mem_singleton_iff.mp h).symm⟩
+        ⟨p.2.val, fun h ↦ G.ne_of_adj p.2.property (Set.mem_singleton_iff.mp h).symm⟩}
     let pathOf (p : pairs) : (G.induce ({x} : Set V)ᶜ).Walk
-        ⟨p.1.1.1, fun h ↦ G.ne_of_adj p.1.1.2 (Set.mem_singleton_iff.mp h).symm⟩
-        ⟨p.1.2.1, fun h ↦ G.ne_of_adj p.1.2.2 (Set.mem_singleton_iff.mp h).symm⟩ := p.2.some
+        ⟨p.val.1.val, fun h ↦ G.ne_of_adj p.val.1.property (Set.mem_singleton_iff.mp h).symm⟩
+        ⟨p.val.2.val, fun h ↦ G.ne_of_adj p.val.2.property (Set.mem_singleton_iff.mp h).symm⟩ :=
+            p.property.some
     let Y : Set V := ⋃ p : pairs, {y : V | ∃ hy : y ∉ ({x} : Set V), ⟨y, hy⟩ ∈ (pathOf p).support}
     have hYfin : Y.Finite := by
       refine Set.finite_iUnion fun p ↦ ?_
@@ -632,7 +633,7 @@ theorem finite_isTightSeparation_of_mem_inter :
             ⟨b, fun h ↦ C.notMem_of_mem hb (h ▸ hx)⟩ := fun {C a b} ha hb ↦ by
         obtain ⟨q⟩ := ConnectedComponent.exact (ha.choose_spec.trans hb.choose_spec.symm)
         let ι : G.induce (A ∩ B)ᶜ →g G.induce ({x} : Set V)ᶜ :=
-          { toFun := fun v ↦ ⟨v.1, fun h ↦ v.2 (h ▸ hx)⟩, map_rel' := id }
+          { toFun := fun v ↦ ⟨v.val, fun h ↦ v.property (h ▸ hx)⟩, map_rel' := id }
         exact ⟨q.map ι⟩
       have hreach : (G.induce ({x} : Set V)ᶜ).Reachable
           ⟨u₁, fun h ↦ G.loopless.irrefl x (h ▸ hxu₁)⟩
@@ -660,27 +661,28 @@ theorem finite_isTightSeparation_of_mem_inter :
       G.componentComplMk (Set.mem_singleton_iff.not.mpr hxy)
     have hH₀_conn : (G.induce (H₀ : Set V)).Connected := by
       refine (connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨x, G.componentComplMk_mem _⟩⟩⟩
-      obtain ⟨p⟩ := ConnectedComponent.exact (a.2.choose_spec.trans b.2.choose_spec.symm)
+      obtain ⟨p⟩ := ConnectedComponent.exact
+          (a.property.choose_spec.trans b.property.choose_spec.symm)
       have hgen : ∀ {u v : (({y} : Set V)ᶜ : Set V)} (q : (G.induce ({y} : Set V)ᶜ).Walk u v)
-          (hu : u.1 ∈ (H₀ : Set V)) (hv : v.1 ∈ (H₀ : Set V)),
-          (G.induce (H₀ : Set V)).Reachable ⟨u.1, hu⟩ ⟨v.1, hv⟩ := fun q ↦ by
+          (hu : u.val ∈ (H₀ : Set V)) (hv : v.val ∈ (H₀ : Set V)),
+          (G.induce (H₀ : Set V)).Reachable ⟨u.val, hu⟩ ⟨v.val, hv⟩ := fun q ↦ by
         induction q with
         | nil => intro hu _; exact .refl _
         | @cons u₁ u₂ u₃ hadj r ih =>
           intro hu₁ hu₃
-          have hu₂ : u₂.1 ∈ (H₀ : Set V) := H₀.mem_of_adj u₁.1 u₂.1 hu₁ u₂.2 hadj
-          exact (Adj.reachable (show (G.induce (H₀ : Set V)).Adj ⟨u₁.1, hu₁⟩ ⟨u₂.1, hu₂⟩
+          have hu₂ : u₂.val ∈ (H₀ : Set V) := H₀.mem_of_adj u₁.val u₂.val hu₁ u₂.property hadj
+          exact (Adj.reachable (show (G.induce (H₀ : Set V)).Adj ⟨u₁.val, hu₁⟩ ⟨u₂.val, hu₂⟩
             from hadj)).trans (ih hu₂ hu₃)
-      exact hgen p a.2 b.2
+      exact hgen p a.property b.property
     let _ : (G.induce (H₀ : Set V)).LocallyFinite := fun v ↦
-      ((Set.toFinite (G.neighborSet v.1)).preimage Subtype.val_injective.injOn).subset
+      ((Set.toFinite (G.neighborSet v.val)).preimage Subtype.val_injective.injOn).subset
         (fun w hw ↦ hw) |>.fintype
     have hIH := finite_isTightSeparation_of_mem_inter (ℓ + 1) (G.induce (H₀ : Set V)) hH₀_conn
       ⟨x, G.componentComplMk_mem _⟩
     have _ : Finite (G.ComponentCompl ({y} : Set V)) :=
       finite_componentCompl_of_finite hconn (Set.finite_singleton y)
     let restrict (s : Set V × Set V) : Set (H₀ : Set V) × Set (H₀ : Set V) :=
-      ({v | v.1 ∈ s.1}, {v | v.1 ∈ s.2})
+      ({v | v.val ∈ s.1}, {v | v.val ∈ s.2})
     let otherA (s : Set V × Set V) : Set (G.ComponentCompl ({y} : Set V)) :=
       {C | (C : Set V) ⊆ s.1 \ s.2}
     let φ : Fy y →
@@ -689,27 +691,29 @@ theorem finite_isTightSeparation_of_mem_inter :
           (t.1 ∩ t.2).encard = ((ℓ + 1 : ℕ) : ℕ∞) ∧
           (⟨x, G.componentComplMk_mem _⟩ : (H₀ : Set V)) ∈ t.1 ∩ t.2} ×
         Set (G.ComponentCompl ({y} : Set V)) := fun s ↦ by
-      have hres := tight_induce_componentCompl s.2.1 s.2.2.2.1 s.2.2.2.2 hxy
-      refine ⟨⟨restrict s.1, hres.2, ?_, s.2.2.2.1⟩, otherA s.1⟩
-      have himg : Subtype.val '' ((restrict s.1).1 ∩ (restrict s.1).2) = (s.1.1 ∩ s.1.2) \ {y} := by
+      have hres := tight_induce_componentCompl s.property.1 s.property.2.2.1 s.property.2.2.2 hxy
+      refine ⟨⟨restrict s.val, hres.2, ?_, s.property.2.2.1⟩, otherA s.val⟩
+      have himg : Subtype.val '' ((restrict s.val).1 ∩ (restrict s.val).2) =
+          (s.val.1 ∩ s.val.2) \ {y} := by
         ext v; constructor
         · rintro ⟨⟨w, hwH⟩, ⟨hw1, hw2⟩, rfl⟩
           exact ⟨⟨hw1, hw2⟩, fun h ↦ H₀.notMem_of_mem hwH h⟩
         · rintro ⟨⟨hv1, hv2⟩, hvy⟩
           exact ⟨⟨v, hres.1 ⟨⟨hv1, hv2⟩, hvy⟩⟩, ⟨hv1, hv2⟩, rfl⟩
       rw [← Subtype.val_injective.encard_image, himg]
-      have hfin : (s.1.1 ∩ s.1.2).Finite :=
-        Set.encard_ne_top_iff.mp (by rw [s.2.2.1]; exact ENat.natCast_ne_top _)
-      have hadd := Set.encard_sdiff_add_encard_of_subset (Set.singleton_subset_iff.mpr s.2.2.2.2)
-      rw [s.2.2.1, Set.encard_singleton] at hadd
-      have hfin' : ((s.1.1 ∩ s.1.2) \ {y}).Finite := hfin.subset Set.sdiff_subset
+      have hfin : (s.val.1 ∩ s.val.2).Finite :=
+        Set.encard_ne_top_iff.mp (by rw [s.property.2.1]; exact ENat.natCast_ne_top _)
+      have hadd := Set.encard_sdiff_add_encard_of_subset
+          (Set.singleton_subset_iff.mpr s.property.2.2.2)
+      rw [s.property.2.1, Set.encard_singleton] at hadd
+      have hfin' : ((s.val.1 ∩ s.val.2) \ {y}).Finite := hfin.subset Set.sdiff_subset
       rw [← hfin'.cast_ncard_eq] at hadd ⊢
       norm_cast at hadd ⊢; omega
     have hinj : Function.Injective φ := by
       rintro ⟨⟨A₁, B₁⟩, ht₁, hc₁, hx₁, hy₁⟩ ⟨⟨A₂, B₂⟩, ht₂, hc₂, hx₂, hy₂⟩ hφ
       have hres₁ := (tight_induce_componentCompl ht₁ hx₁ hy₁ hxy).1
       have hres₂ := (tight_induce_componentCompl ht₂ hx₂ hy₂ hxy).1
-      have h1 : restrict (A₁, B₁) = restrict (A₂, B₂) := congrArg (fun p ↦ p.1.1) hφ
+      have h1 : restrict (A₁, B₁) = restrict (A₂, B₂) := congrArg (fun p ↦ p.1.val) hφ
       have h2 : otherA (A₁, B₁) = otherA (A₂, B₂) := congrArg Prod.snd hφ
       have hmem_outside : ∀ {A B : Set V} (hsep : G.IsSeparation A B)
           (hsubH : (A ∩ B) \ {y} ⊆ (H₀ : Set V)) {v : V} (hvy : v ≠ y) (hvH : v ∉ (H₀ : Set V)),
@@ -764,7 +768,7 @@ theorem finite_isTightSeparation_lt_of_mem_inter {G : SimpleGraph V} [G.LocallyF
   have hsub : {s : Set V × Set V | G.IsTightSeparation s.1 s.2 ∧
       (s.1 ∩ s.2).encard < k ∧ x ∈ s.1 ∩ s.2} ⊆
       ⋃ ℓ : Fin k, {s | G.IsTightSeparation s.1 s.2 ∧
-        (s.1 ∩ s.2).encard = (ℓ.1 : ℕ∞) ∧ x ∈ s.1 ∩ s.2} := by
+        (s.1 ∩ s.2).encard = (ℓ.val : ℕ∞) ∧ x ∈ s.1 ∩ s.2} := by
     rintro s ⟨ht, hlt, hx⟩
     cases hcard : (s.1 ∩ s.2).encard with
     | top => simp [hcard] at hlt
@@ -772,7 +776,7 @@ theorem finite_isTightSeparation_lt_of_mem_inter {G : SimpleGraph V} [G.LocallyF
       rw [hcard] at hlt
       exact Set.mem_iUnion.mpr ⟨⟨n, Nat.cast_lt.mp hlt⟩, ht, hcard, hx⟩
   exact (Set.finite_iUnion fun ℓ : Fin k ↦
-    finite_isTightSeparation_of_mem_inter ℓ.1 G hconn x).subset hsub
+    finite_isTightSeparation_of_mem_inter ℓ.val G hconn x).subset hsub
 
 /-- In a connected locally finite graph, only finitely many tight separations of order `< k`
 separate two fixed vertices `u` and `v` (`u ∈ s.1 ∧ v ∈ s.2`). -/
@@ -816,16 +820,16 @@ theorem finite_isTightSeparation_crossing {G : SimpleGraph V} [G.LocallyFinite]
       intro w hw
       obtain ⟨p⟩ := ConnectedComponent.exact (hw.choose_spec.trans hw₀.choose_spec.symm)
       have hgen : ∀ {a b : ((C ∩ D)ᶜ : Set V)} (q : (G.induce (C ∩ D)ᶜ).Walk a b),
-          (∀ z ∈ q.support, z.1 ∈ K₂) → b.1 ∈ M₀ → a.1 ∈ M₀ := fun q ↦ by
+          (∀ z ∈ q.support, z.val ∈ K₂) → b.val ∈ M₀ → a.val ∈ M₀ := fun q ↦ by
         induction q with
         | nil => intro _ hb; exact hb
         | @cons a₁ a₂ a₃ hadj r ih =>
           intro hall hb
-          have ha₂M : a₂.1 ∈ M₀ := ih (fun z hz ↦ hall z (List.mem_cons_of_mem _ hz)) hb
-          have ha₁K : a₁.1 ∈ K₂ := hall a₁ (Walk.start_mem_support _)
-          have ha₁not : a₁.1 ∉ A ∩ B := fun h ↦ Set.disjoint_left.mp hAB_disj_D h (hK₂ ha₁K).1
-          exact M₀.mem_of_adj a₂.1 a₁.1 ha₂M ha₁not hadj.symm
-      exact hgen p (fun z hz ↦ ⟨z.2, (ConnectedComponent.eq.mpr ⟨p.dropUntil z hz⟩).trans
+          have ha₂M : a₂.val ∈ M₀ := ih (fun z hz ↦ hall z (List.mem_cons_of_mem _ hz)) hb
+          have ha₁K : a₁.val ∈ K₂ := hall a₁ (Walk.start_mem_support _)
+          have ha₁not : a₁.val ∉ A ∩ B := fun h ↦ Set.disjoint_left.mp hAB_disj_D h (hK₂ ha₁K).1
+          exact M₀.mem_of_adj a₂.val a₁.val ha₂M ha₁not hadj.symm
+      exact hgen p (fun z hz ↦ ⟨z.property, (ConnectedComponent.eq.mpr ⟨p.dropUntil z hz⟩).trans
         hw₀.choose_spec⟩) (G.componentComplMk_mem hw₀_not)
     have hCD_sub : C ∩ D ⊆ (M₀ : Set V) := by
       intro s hs

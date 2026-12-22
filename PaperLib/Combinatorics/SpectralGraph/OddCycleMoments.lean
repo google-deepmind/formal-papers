@@ -65,6 +65,12 @@ and adjacency spectral moments `tr(A(G)^k) = ∑ i, λ_i(G)^k` on finite simple 
   `SimpleGraph.triangleCount_cycleGraph_four`,
   `SimpleGraph.trace_adjMatrix_cube_cycleGraph_four`,
   `SimpleGraph.trace_adjMatrix_pow_odd_cycleGraph_four`.
+
+## References
+
+* Sona Pavlikova, Daniel Sevcovic, *On the Moore-Penrose pseudo-inversion of block symmetric
+  matrices and its application in the graph theory*, arXiv:2207.11563 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -565,30 +571,31 @@ private lemma isCycle_ne_reverse {V : Type*} {G : SimpleGraph V} {u : V} {c : G.
 private lemma card_cycleWalkFiber_of_length_eq {V : Type*} {G : SimpleGraph V}
     (γ : SimpleCycle G) {k : ℕ} (hk : γ.length = k) :
     Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = k} //
-      ∃ hc : x.2.1.IsCycle, SimpleCycle.ofWalk x.2.1 hc = γ} = 2 * k := by
+      ∃ hc : x.2.val.IsCycle, SimpleCycle.ofWalk x.2.val hc = γ} = 2 * k := by
   classical
   obtain ⟨u₀, c₀, hc₀, hγ⟩ := γ.exists_ofWalk_eq
   have hc₀_len : c₀.length = k := by
     rw [← SimpleCycle.length_ofWalk c₀ hc₀, hγ, hk]
   let T := {x : Σ u : V, {w : G.Walk u u // w.length = k} //
-    ∃ hc : x.2.1.IsCycle, SimpleCycle.ofWalk x.2.1 hc = γ}
+    ∃ hc : x.2.val.IsCycle, SimpleCycle.ofWalk x.2.val hc = γ}
   let ψ : {u : V // u ∈ c₀.support} × Bool → T := fun p ↦
     match p.2 with
     | false =>
-      ⟨⟨p.1.1, ⟨c₀.rotate p.1.1 p.1.2, (c₀.length_rotate p.1.1 p.1.2).trans hc₀_len⟩⟩,
-        ⟨hc₀.rotate p.1.2, by rw [SimpleCycle.ofWalk_rotate c₀ hc₀ p.1.2, hγ]⟩⟩
+      ⟨⟨p.1.val, ⟨c₀.rotate p.1.val p.1.property,
+          (c₀.length_rotate p.1.val p.1.property).trans hc₀_len⟩⟩,
+        ⟨hc₀.rotate p.1.property, by rw [SimpleCycle.ofWalk_rotate c₀ hc₀ p.1.property, hγ]⟩⟩
     | true =>
-      ⟨⟨p.1.1, ⟨(c₀.rotate p.1.1 p.1.2).reverse,
+      ⟨⟨p.1.val, ⟨(c₀.rotate p.1.val p.1.property).reverse,
           by rw [Walk.length_reverse, c₀.length_rotate, hc₀_len]⟩⟩,
-        ⟨(hc₀.rotate p.1.2).reverse, by
-          rw [SimpleCycle.ofWalk_reverse (c₀.rotate p.1.1 p.1.2) (hc₀.rotate p.1.2),
-            SimpleCycle.ofWalk_rotate c₀ hc₀ p.1.2, hγ]⟩⟩
+        ⟨(hc₀.rotate p.1.property).reverse, by
+          rw [SimpleCycle.ofWalk_reverse (c₀.rotate p.1.val p.1.property) (hc₀.rotate p.1.property),
+            SimpleCycle.ofWalk_rotate c₀ hc₀ p.1.property, hγ]⟩⟩
   have hbij : Function.Bijective ψ := by
     refine ⟨?_, ?_⟩
     · rintro ⟨⟨u₁, hu₁⟩, b₁⟩ ⟨⟨u₂, hu₂⟩, b₂⟩ heq
       have hu : u₁ = u₂ := by
-        have h1 : (ψ (⟨u₁, hu₁⟩, b₁)).1.1 = (ψ (⟨u₂, hu₂⟩, b₂)).1.1 :=
-          congrArg (fun z : T ↦ z.1.1) heq
+        have h1 : (ψ (⟨u₁, hu₁⟩, b₁)).val.1 = (ψ (⟨u₂, hu₂⟩, b₂)).val.1 :=
+          congrArg (fun z : T ↦ z.val.1) heq
         cases b₁ <;> cases b₂ <;> exact h1
       subst hu
       cases b₁ <;> cases b₂
@@ -640,21 +647,21 @@ private lemma card_cycleWalkFiber_of_length_eq {V : Type*} {G : SimpleGraph V}
 oriented simple cycle walks representing `γ`. -/
 theorem card_cycleWalkFiber {V : Type*} {G : SimpleGraph V} (γ : SimpleCycle G) :
     Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = γ.length} //
-      ∃ hc : x.2.1.IsCycle, SimpleCycle.ofWalk x.2.1 hc = γ} = 2 * γ.length :=
+      ∃ hc : x.2.val.IsCycle, SimpleCycle.ofWalk x.2.val hc = γ} = 2 * γ.length :=
   card_cycleWalkFiber_of_length_eq γ rfl
 
 /-- For every `k : ℕ`, the number of rooted oriented simple cycle walks of length `k` in a finite
 simple graph `G` equals `2 * k * G.cycleCount k`. -/
 theorem card_isCycle_closedWalks_eq_two_mul {V : Type*} [Fintype V] (G : SimpleGraph V) (k : ℕ) :
-    Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = k} // x.2.1.IsCycle} =
+    Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = k} // x.2.val.IsCycle} =
       2 * k * G.cycleCount k := by
   classical
   let _ : DecidableRel G.Adj := Classical.decRel G.Adj
-  let S := {x : Σ u : V, {w : G.Walk u u // w.length = k} // x.2.1.IsCycle}
+  let S := {x : Σ u : V, {w : G.Walk u u // w.length = k} // x.2.val.IsCycle}
   let f : S → {γ : SimpleCycle G // γ ∈ G.cyclesOfLength k} :=
-    fun x ↦ ⟨SimpleCycle.ofWalk x.1.2.1 x.2,
-      (mem_cyclesOfLength G k _).mpr (by rw [SimpleCycle.length_ofWalk, x.1.2.2])⟩
-  have : Finite S := Finite.of_injective (fun x : S ↦ x.1) Subtype.coe_injective
+    fun x ↦ ⟨SimpleCycle.ofWalk x.val.2.val x.property,
+      (mem_cyclesOfLength G k _).mpr (by rw [SimpleCycle.length_ofWalk, x.val.2.property])⟩
+  have : Finite S := Finite.of_injective (fun x : S ↦ x.val) Subtype.coe_injective
   have : ∀ γ : {γ : SimpleCycle G // γ ∈ G.cyclesOfLength k}, Finite {x : S // f x = γ} :=
     fun _ ↦ Subtype.finite
   rw [Nat.card_congr (Equiv.sigmaFiberEquiv f).symm, Nat.card_sigma]
@@ -662,7 +669,7 @@ theorem card_isCycle_closedWalks_eq_two_mul {V : Type*} [Fintype V] (G : SimpleG
       Nat.card {x : S // f x = γ} = 2 * k := fun ⟨γ, hγ⟩ ↦ by
     have heq : Nat.card {x : S // f x = ⟨γ, hγ⟩} =
         Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = k} //
-          ∃ hc : x.2.1.IsCycle, SimpleCycle.ofWalk x.2.1 hc = γ} := by
+          ∃ hc : x.2.val.IsCycle, SimpleCycle.ofWalk x.2.val hc = γ} := by
       refine Nat.card_congr ?_
       exact
         { toFun := fun ⟨⟨x, hx⟩, hfx⟩ ↦ ⟨x, hx, congrArg Subtype.val hfx⟩
@@ -682,10 +689,10 @@ theorem sum_card_closedWalks_eq_two_mul_cycleCount_of_forall_isCycle {V : Type*}
     ∑ u : V, Fintype.card {w : G.Walk u u // w.length = k} = 2 * k * G.cycleCount k := by
   rw [← Fintype.card_sigma, ← Nat.card_eq_fintype_card]
   have heq : Nat.card (Σ u : V, {w : G.Walk u u // w.length = k}) =
-      Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = k} // x.2.1.IsCycle} :=
+      Nat.card {x : Σ u : V, {w : G.Walk u u // w.length = k} // x.2.val.IsCycle} :=
     Nat.card_congr
       (Equiv.subtypeUnivEquiv fun x : Σ u : V, {w : G.Walk u u // w.length = k} ↦
-        hk x.1 x.2.1 x.2.2).symm
+        hk x.1 x.2.val x.2.property).symm
   rw [heq, card_isCycle_closedWalks_eq_two_mul]
 
 /-- For a nonbipartite finite simple graph `G`, the number of closed walks of length `G.oddGirth`

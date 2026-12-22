@@ -85,6 +85,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   doi:10.1007/978-3-662-21717-7.
 - K. Weihrauch, *Computable Analysis: An Introduction*, Springer-Verlag, Berlin, 2000, Section 6.2,
   ISBN 978-3-540-66817-6.
+* Antonio Joaquim Fernandes, *Equivalence of Halting Problem to Convergence of Power Series*,
+  arXiv:2509.16270 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

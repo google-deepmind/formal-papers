@@ -371,7 +371,7 @@ private lemma rat_fractionalIdeal_exists_pos_generator (𝔞 : FractionalIdeal (
     rfl
   let d : ℚ := ((𝔞.den : 𝓞 ℚ) : ℚ)
   have hd_ne : d ≠ 0 := by
-    have hden0 : (𝔞.den : 𝓞 ℚ) ≠ 0 := nonZeroDivisors.ne_zero 𝔞.den.2
+    have hden0 : (𝔞.den : 𝓞 ℚ) ≠ 0 := nonZeroDivisors.ne_zero 𝔞.den.property
     change ((𝔞.den : 𝓞 ℚ) : ℚ) ≠ 0
     exact_mod_cast hden0
   have hspan_den : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ d * 𝔞 =
@@ -416,20 +416,20 @@ private lemma rat_fractionalIdeal_pos_generator_unique {q₁ q₂ : ℚ} (hq₁ 
 
 private lemma map_ratCast_det (g : GL (Fin 2) ℚ) :
     (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g).det.val =
-      (Rat.castHom ℝ) (Matrix.det g.1) := by
-  change ((Rat.castHom ℝ).mapMatrix g.1).det = (Rat.castHom ℝ) g.1.det
+      (Rat.castHom ℝ) (Matrix.det g.val) := by
+  change ((Rat.castHom ℝ).mapMatrix g.val).det = (Rat.castHom ℝ) g.val.det
   rw [← RingHom.map_det]
 
 /-- Over `ℚ`, the parallel weight-two Hilbert slash action coincides with Mathlib's classical
 weight-two modular slash action. -/
 theorem hilbertWeightTwoSlash_rat_eq_modularSlash
-    (g : GL (Fin 2) ℚ) (hg : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det g.1))
+    (g : GL (Fin 2) ℚ) (hg : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det g.val))
     (F : UpperHalfPlane → ℂ) (τ : UpperHalfPlane) :
     _root_.HilbertModular.hilbertWeightTwoSlash g hg (fun z ↦ F (z (Rat.castHom ℝ)))
         (fun _ ↦ τ) =
       (F ∣[(2 : ℤ)] Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g) τ := by
   have hdet_eq : (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g).det.val =
-      (Rat.castHom ℝ) (Matrix.det g.1) := map_ratCast_det g
+      (Rat.castHom ℝ) (Matrix.det g.val) := map_ratCast_det g
   have hdet_pos : 0 < (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g).det.val := by
     rw [hdet_eq]; exact hg (Rat.castHom ℝ)
   have hσ_id : UpperHalfPlane.σ (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g) =
@@ -441,7 +441,7 @@ theorem hilbertWeightTwoSlash_rat_eq_modularSlash
     Fintype.prod_unique, rat_realEmbedding_unique default, hσ_id, ContinuousAlgEquiv.refl_apply,
     abs_of_pos hdet_pos]
   have hdenom :
-      (((Rat.castHom ℝ) (g.1 1 0) : ℂ) * (τ : ℂ) + ((Rat.castHom ℝ) (g.1 1 1) : ℂ))⁻¹ ^ 2 =
+      (((Rat.castHom ℝ) (g.val 1 0) : ℂ) * (τ : ℂ) + ((Rat.castHom ℝ) (g.val 1 1) : ℂ))⁻¹ ^ 2 =
         (UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g) τ : ℂ) ^
           (-2 : ℤ) := by
     simp [UpperHalfPlane.denom, _root_.zpow_neg, inv_pow]
@@ -456,21 +456,21 @@ private lemma rat_slash_invariant_gamma0 {n : Ideal (𝓞 ℚ)}
         Matrix.SpecialLinearGroup.mapGL ℝ γ =
       fun τ : UpperHalfPlane ↦ f.toFun ⟨1, one_ne_zero⟩ (fun _ ↦ τ) := by
   let γℚ : GL (Fin 2) ℚ := Matrix.SpecialLinearGroup.mapGL ℚ γ
-  have hγℚ_det : Matrix.det γℚ.1 = 1 := by
+  have hγℚ_det : Matrix.det γℚ.val = 1 := by
     rw [show γℚ = Matrix.SpecialLinearGroup.mapGL ℚ γ from rfl,
       Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    change ((Int.castRingHom ℚ).mapMatrix γ.1).det = 1
+    change ((Int.castRingHom ℚ).mapMatrix γ.val).det = 1
     rw [← RingHom.map_det, γ.det_coe, map_one]
-  have hγℚ_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det γℚ.1) := fun σ ↦ by
+  have hγℚ_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det γℚ.val) := fun σ ↦ by
     rw [hγℚ_det, map_one]; exact zero_lt_one
   have hmem_int : ∀ z : ℤ, (z : ℚ) ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := fun z ↦
     (rat_mem_one_iff (z : ℚ)).mpr ⟨z, rfl⟩
-  have h00 : γℚ.1 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).1⁻¹ := by
+  have h00 : γℚ.val 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).val⁻¹ := by
     rw [inv_one]; simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 0 0)
-  have h01 : γℚ.1 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 1)⁻¹ := by
+  have h01 : γℚ.val 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 1)⁻¹ := by
     rw [mul_one, inv_one]
     simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 0 1)
-  have h10 : γℚ.1 1 0 ∈ (n : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
+  have h10 : γℚ.val 1 0 ∈ (n : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
       (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 := by
     rw [inv_one, mul_one, mul_one, rat_mem_coeIdeal_iff]
     have hdvd : ((Ideal.absNorm n : ℕ) : ℤ) ∣ γ 1 0 := by
@@ -478,14 +478,14 @@ private lemma rat_slash_invariant_gamma0 {n : Ideal (𝓞 ℚ)}
       exact (ZMod.intCast_zmod_eq_zero_iff_dvd (γ 1 0) (Ideal.absNorm n)).mp h0
     rcases hdvd with ⟨k, hk⟩
     refine ⟨k, ?_⟩
-    have : γℚ.1 1 0 = (γ 1 0 : ℚ) := by simp [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
+    have : γℚ.val 1 0 = (γ 1 0 : ℚ) := by simp [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix]
     rw [this, hk]
     push_cast
     rfl
-  have h11 : γℚ.1 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * 1⁻¹ := by
+  have h11 : γℚ.val 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * 1⁻¹ := by
     rw [inv_one, mul_one, mul_one]
     simpa [γℚ, Matrix.SpecialLinearGroup.mapGL_coe_matrix] using hmem_int (γ 1 1)
-  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det γℚ.1) =
+  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det γℚ.val) =
       (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * 1⁻¹ := by
     rw [hγℚ_det, map_one, inv_one, mul_one, mul_one, mul_one]
   ext τ
@@ -534,12 +534,12 @@ noncomputable def ratToCuspForm {n : Ideal (𝓞 ℚ)} (hn : n ≠ ⊥)
       UpperHalfPlane.isZeroAtImInfty_iff]
     intro ε hε
     let γℚ : GL (Fin 2) ℚ := Matrix.SpecialLinearGroup.mapGL ℚ γ
-    have hγℚ_det : Matrix.det γℚ.1 = 1 := by
+    have hγℚ_det : Matrix.det γℚ.val = 1 := by
       rw [show γℚ = Matrix.SpecialLinearGroup.mapGL ℚ γ from rfl,
         Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-      change ((Int.castRingHom ℚ).mapMatrix γ.1).det = 1
+      change ((Int.castRingHom ℚ).mapMatrix γ.val).det = 1
       rw [← RingHom.map_det, γ.det_coe, map_one]
-    have hγℚ_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det γℚ.1) := fun σ ↦ by
+    have hγℚ_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det γℚ.val) := fun σ ↦ by
       rw [hγℚ_det, map_one]; exact zero_lt_one
     obtain ⟨A, hA⟩ := f.cuspidal' ⟨1, one_ne_zero⟩ γℚ hγℚ_pos ε hε
     refine ⟨A, fun z hz ↦ ?_⟩
@@ -575,13 +575,13 @@ private noncomputable def diagBottom (q : ℚ) (hq : q ≠ 0) : GL (Fin 2) ℚ :
     rw [Matrix.det_fin_two]; simp [hq])
 
 private lemma diagBottom_det (q : ℚ) (hq : q ≠ 0) :
-    Matrix.det (diagBottom q hq).1 = q := by
+    Matrix.det (diagBottom q hq).val = q := by
   change Matrix.det !![(1 : ℚ), 0; 0, q] = q
   rw [Matrix.det_fin_two]
   simp
 
 private lemma diagBottom_pos {q : ℚ} (hq : 0 < q) :
-    ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det (diagBottom q hq.ne').1) := fun σ ↦ by
+    ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det (diagBottom q hq.ne').val) := fun σ ↦ by
   rw [rat_realEmbedding_unique σ, diagBottom_det]
   simpa using hq
 
@@ -590,7 +590,7 @@ to its unit component via the unique positive generator of the fractional ideal.
 theorem rat_toFun_eq_pos_gen_mul {n : Ideal (𝓞 ℚ)}
     (f : _root_.HilbertModular.WeightTwoCuspForm ℚ n)
     (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) {q : ℚ} (hq : 0 < q)
-    (hq_span : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q = 𝔞.1)
+    (hq_span : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q = 𝔞.val)
     (z : (ℚ →+* ℝ) → UpperHalfPlane) :
     f.toFun 𝔞 z = (q : ℂ) *
       f.toFun ⟨1, one_ne_zero⟩
@@ -600,22 +600,22 @@ theorem rat_toFun_eq_pos_gen_mul {n : Ideal (𝓞 ℚ)}
           exact mul_pos (by exact_mod_cast hq) (z (Rat.castHom ℝ)).im_pos)) := by
   have hq_ne : q ≠ 0 := hq.ne'
   let g := diagBottom q⁻¹ (inv_ne_zero hq_ne)
-  have hg_det : Matrix.det g.1 = q⁻¹ := diagBottom_det q⁻¹ (inv_ne_zero hq_ne)
-  have hg_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det g.1) := diagBottom_pos (inv_pos.mpr hq)
-  have h00 : g.1 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).1⁻¹ := by
+  have hg_det : Matrix.det g.val = q⁻¹ := diagBottom_det q⁻¹ (inv_ne_zero hq_ne)
+  have hg_pos : ∀ σ : ℚ →+* ℝ, 0 < σ (Matrix.det g.val) := diagBottom_pos (inv_pos.mpr hq)
+  have h00 : g.val 0 0 ∈ (⟨1, one_ne_zero⟩ : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}).val⁻¹ := by
     change (1 : ℚ) ∈ _; rw [inv_one]; exact FractionalIdeal.one_mem_one _
-  have h01 : g.1 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 𝔞.1)⁻¹ :=
+  have h01 : g.val 0 1 ∈ ((1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) * 𝔞.val)⁻¹ :=
     FractionalIdeal.zero_mem _
-  have h10 : g.1 1 0 ∈ (n : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
+  have h10 : g.val 1 0 ∈ (n : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
       (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 :=
     FractionalIdeal.zero_mem _
-  have ha_inv : (𝔞.1)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q⁻¹ := by
+  have ha_inv : (𝔞.val)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q⁻¹ := by
     rw [← hq_span, map_inv₀]
-  have h11 : g.1 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.1)⁻¹ := by
+  have h11 : g.val 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.val)⁻¹ := by
     change q⁻¹ ∈ _; rw [inv_one, one_mul, one_mul, ha_inv]
     exact FractionalIdeal.mem_spanSingleton_self (𝓞 ℚ)⁰ q⁻¹
-  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det g.1) =
-      (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.1)⁻¹ := by
+  have hdet : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det g.val) =
+      (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ)⁻¹ * 1 * (𝔞.val)⁻¹ := by
     rw [inv_one, one_mul, one_mul, one_mul, hg_det, ha_inv]
   have hinv := f.slash_invariant' ⟨1, one_ne_zero⟩ 𝔞 ⟨1, one_ne_zero⟩
     g hg_pos h00 h01 h10 h11 hdet z
@@ -623,10 +623,10 @@ theorem rat_toFun_eq_pos_gen_mul {n : Ideal (𝓞 ℚ)}
   rw [hinv, _root_.HilbertModular.hilbertWeightTwoSlash_apply, Fintype.prod_unique,
     rat_realEmbedding_unique default, hg_det]
   have hcoeff : ((Rat.castHom ℝ q⁻¹ : ℂ) *
-      (((Rat.castHom ℝ (g.1 1 0) : ℂ) * (z (Rat.castHom ℝ) : ℂ) +
-        (Rat.castHom ℝ (g.1 1 1) : ℂ))⁻¹) ^ 2) = (q : ℂ) := by
-    have h10' : g.1 1 0 = 0 := rfl
-    have h11' : g.1 1 1 = q⁻¹ := rfl
+      (((Rat.castHom ℝ (g.val 1 0) : ℂ) * (z (Rat.castHom ℝ) : ℂ) +
+        (Rat.castHom ℝ (g.val 1 1) : ℂ))⁻¹) ^ 2) = (q : ℂ) := by
+    have h10' : g.val 1 0 = 0 := rfl
+    have h11' : g.val 1 1 = q⁻¹ := rfl
     rw [h10', h11']
     simp only [map_zero, Complex.ofReal_zero, zero_mul, zero_add, map_inv₀, eq_ratCast,
       Complex.ofReal_inv, Complex.ofReal_ratCast, inv_inv]
@@ -641,10 +641,10 @@ theorem rat_toFun_eq_pos_gen_mul {n : Ideal (𝓞 ℚ)}
   have hdet_g : 0 < (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g).det.val := by
     rw [map_ratCast_det]; exact hg_pos (Rat.castHom ℝ)
   rw [UpperHalfPlane.coe_smul_of_det_pos hdet_g]
-  have h00' : g.1 0 0 = 1 := rfl
-  have h01' : g.1 0 1 = 0 := rfl
-  have h10' : g.1 1 0 = 0 := rfl
-  have h11' : g.1 1 1 = q⁻¹ := rfl
+  have h00' : g.val 0 0 = 1 := rfl
+  have h01' : g.val 0 1 = 0 := rfl
+  have h10' : g.val 1 0 = 0 := rfl
+  have h11' : g.val 1 1 = q⁻¹ := rfl
   have hnum : (UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) g)
       (z (Rat.castHom ℝ)) : ℂ) = (z (Rat.castHom ℝ) : ℂ) := by
     simp [UpperHalfPlane.num, h00', h01']
@@ -660,7 +660,7 @@ theorem ratToCuspForm_ne_zero {n : Ideal (𝓞 ℚ)} (hn : n ≠ ⊥)
   intro h0
   apply hf
   ext 𝔞 z
-  obtain ⟨q, hq_pos, hq_span⟩ := rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2
+  obtain ⟨q, hq_pos, hq_span⟩ := rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property
   rw [rat_toFun_eq_pos_gen_mul f 𝔞 hq_pos hq_span z]
   have hval := congrArg (fun F : CuspForm ((Gamma1 (Ideal.absNorm n)).map (mapGL ℝ)) 2 ↦
     F (UpperHalfPlane.mk ((q : ℂ) * (z (Rat.castHom ℝ) : ℂ)) (by
@@ -671,17 +671,17 @@ theorem ratToCuspForm_ne_zero {n : Ideal (𝓞 ℚ)} (hn : n ≠ ⊥)
   rw [show ratToCuspForm hn f _ = 0 from hval, mul_zero]
 
 private noncomputable def posGen (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) : ℚ :=
-  (rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2).choose
+  (rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property).choose
 
 private lemma posGen_pos (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) : 0 < posGen 𝔞 :=
-  (rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2).choose_spec.1
+  (rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property).choose_spec.1
 
 private lemma posGen_span (𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}) :
-    FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (posGen 𝔞) = 𝔞.1 :=
-  (rat_fractionalIdeal_exists_pos_generator 𝔞.1 𝔞.2).choose_spec.2
+    FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (posGen 𝔞) = 𝔞.val :=
+  (rat_fractionalIdeal_exists_pos_generator 𝔞.val 𝔞.property).choose_spec.2
 
 private lemma posGen_eq_of_span {𝔞 : {I : FractionalIdeal (𝓞 ℚ)⁰ ℚ // I ≠ 0}} {q : ℚ}
-    (hq : 0 < q) (h : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q = 𝔞.1) :
+    (hq : 0 < q) (h : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q = 𝔞.val) :
     posGen 𝔞 = q :=
   rat_fractionalIdeal_pos_generator_unique (posGen_pos 𝔞) hq ((posGen_span 𝔞).trans h.symm)
 
@@ -699,10 +699,10 @@ private lemma diagBottom_inv_smul (q : ℚ) (hq : 0 < q) (τ : UpperHalfPlane) :
       (diagBottom q⁻¹ (inv_ne_zero hq.ne'))).det.val := by
     rw [map_ratCast_det]; exact diagBottom_pos (inv_pos.mpr hq) (Rat.castHom ℝ)
   rw [UpperHalfPlane.coe_smul_of_det_pos hdet]
-  have h00 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).1 0 0 = 1 := rfl
-  have h01 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).1 0 1 = 0 := rfl
-  have h10 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).1 1 0 = 0 := rfl
-  have h11 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).1 1 1 = q⁻¹ := rfl
+  have h00 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).val 0 0 = 1 := rfl
+  have h01 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).val 0 1 = 0 := rfl
+  have h10 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).val 1 0 = 0 := rfl
+  have h11 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).val 1 1 = q⁻¹ := rfl
   have hnum : (UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ)
       (diagBottom q⁻¹ (inv_ne_zero hq.ne'))) τ : ℂ) = (τ : ℂ) := by
     simp [UpperHalfPlane.num, h00, h01]
@@ -729,8 +729,8 @@ private lemma modularSlash_diagBottom_inv (q : ℚ) (hq : 0 < q) (F : UpperHalfP
     exact fun hnot ↦ absurd hdet_pos hnot
   rw [ModularForm.slash_apply, hσ_id, ContinuousAlgEquiv.refl_apply, abs_of_pos hdet_pos,
     diagBottom_inv_smul q hq τ]
-  have h10 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).1 1 0 = 0 := rfl
-  have h11 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).1 1 1 = q⁻¹ := rfl
+  have h10 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).val 1 0 = 0 := rfl
+  have h11 : (diagBottom q⁻¹ (inv_ne_zero hq.ne')).val 1 1 = q⁻¹ := rfl
   have hdenom : (UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ)
       (diagBottom q⁻¹ (inv_ne_zero hq.ne'))) τ : ℂ) = ((q : ℂ))⁻¹ := by
     simp [UpperHalfPlane.denom, h10, h11]
@@ -786,40 +786,40 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
     have hq : 0 < q := posGen_pos 𝔞
     have hq' : 0 < q' := posGen_pos 𝔞'
     have hc : 0 < c := posGen_pos 𝔠
-    have hinv_a : (𝔞.1)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q⁻¹ := by
+    have hinv_a : (𝔞.val)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ q⁻¹ := by
       rw [← posGen_span 𝔞, map_inv₀]
-    have hinv_a' : (𝔞'.1)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (q')⁻¹ := by
+    have hinv_a' : (𝔞'.val)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (q')⁻¹ := by
       rw [← posGen_span 𝔞', map_inv₀]
-    have hinv_c : (𝔠.1)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ c⁻¹ := by
+    have hinv_c : (𝔠.val)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ c⁻¹ := by
       rw [← posGen_span 𝔠, map_inv₀]
-    have hdet_span : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det h.1) =
+    have hdet_span : FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (Matrix.det h.val) =
         FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (c⁻¹ * c⁻¹ * q * (q')⁻¹) := by
       rw [hdet, hinv_c, ← posGen_span 𝔞, hinv_a', map_mul, map_mul, map_mul]
-    have hdet_pos : 0 < Matrix.det h.1 := by
-      have hpos : (0 : ℝ) < ((Matrix.det h.1 : ℚ) : ℝ) := hh (Rat.castHom ℝ)
+    have hdet_pos : 0 < Matrix.det h.val := by
+      have hpos : (0 : ℝ) < ((Matrix.det h.val : ℚ) : ℝ) := hh (Rat.castHom ℝ)
       exact Rat.cast_pos.mp hpos
-    have hdet_eq : Matrix.det h.1 = c⁻¹ * c⁻¹ * q * (q')⁻¹ :=
+    have hdet_eq : Matrix.det h.val = c⁻¹ * c⁻¹ * q * (q')⁻¹ :=
       rat_fractionalIdeal_pos_generator_unique hdet_pos
         (mul_pos (mul_pos (mul_pos (inv_pos.mpr hc) (inv_pos.mpr hc)) hq) (inv_pos.mpr hq'))
         hdet_span
-    have h00_mem : c * h.1 0 0 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
+    have h00_mem : c * h.val 0 0 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
       rw [hinv_c, FractionalIdeal.mem_spanSingleton] at h00
       rcases h00 with ⟨a, ha⟩
       refine (rat_mem_one_iff _).mpr ⟨Rat.ringOfIntegersEquiv a, ?_⟩
       rw [Algebra.smul_def, rat_algebraMap_ringOfIntegers] at ha
       rw [← ha]; field_simp [hc.ne']
-    have h01_mem : c * q' * h.1 0 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
-      have hca' : (𝔠.1 * 𝔞'.1)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (c * q')⁻¹ := by
+    have h01_mem : c * q' * h.val 0 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
+      have hca' : (𝔠.val * 𝔞'.val)⁻¹ = FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (c * q')⁻¹ := by
         rw [← posGen_span 𝔠, ← posGen_span 𝔞', ← map_mul, map_inv₀]
       rw [hca', FractionalIdeal.mem_spanSingleton] at h01
       rcases h01 with ⟨a, ha⟩
       refine (rat_mem_one_iff _).mpr ⟨Rat.ringOfIntegersEquiv a, ?_⟩
       rw [Algebra.smul_def, rat_algebraMap_ringOfIntegers] at ha
       rw [← ha]; field_simp [hc.ne', hq'.ne']
-    have h10_mem : c * q⁻¹ * h.1 1 0 ∈
+    have h10_mem : c * q⁻¹ * h.val 1 0 ∈
         ((Ideal.span {(M : 𝓞 ℚ)} : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
       have hspan : ((Ideal.span {(M : 𝓞 ℚ)} : Ideal (𝓞 ℚ)) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) *
-          (𝔠.1)⁻¹ * 𝔞.1 =
+          (𝔠.val)⁻¹ * 𝔞.val =
           FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ ((M : ℚ) * c⁻¹ * q) := by
         rw [rat_coeIdeal_eq_spanSingleton, rat_absNorm_span_nat, hinv_c, ← posGen_span 𝔞,
           ← map_mul, ← map_mul]
@@ -829,8 +829,8 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
       refine ⟨Rat.ringOfIntegersEquiv a, ?_⟩
       rw [Algebra.smul_def, rat_algebraMap_ringOfIntegers] at ha
       rw [← ha]; field_simp [hc.ne', hq.ne']
-    have h11_mem : c * q⁻¹ * q' * h.1 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
-      have hspan : (𝔠.1)⁻¹ * 𝔞.1 * (𝔞'.1)⁻¹ =
+    have h11_mem : c * q⁻¹ * q' * h.val 1 1 ∈ (1 : FractionalIdeal (𝓞 ℚ)⁰ ℚ) := by
+      have hspan : (𝔠.val)⁻¹ * 𝔞.val * (𝔞'.val)⁻¹ =
           FractionalIdeal.spanSingleton (𝓞 ℚ)⁰ (c⁻¹ * q * (q')⁻¹) := by
         rw [hinv_c, ← posGen_span 𝔞, hinv_a', ← map_mul, ← map_mul]
       rw [hspan, FractionalIdeal.mem_spanSingleton] at h11
@@ -844,17 +844,17 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
     rw [rat_absNorm_span_nat] at hk10
     obtain ⟨a11, ha11⟩ := (rat_mem_one_iff _).mp h11_mem
     let a10 : ℤ := (M : ℤ) * k10
-    have ha10 : c * q⁻¹ * h.1 1 0 = (a10 : ℚ) := by
+    have ha10 : c * q⁻¹ * h.val 1 0 = (a10 : ℚ) := by
       rw [hk10]; push_cast [a10]; rfl
     have hdet_int : a00 * a11 - a01 * a10 = 1 := by
       have hq_eq : ((a00 * a11 - a01 * a10 : ℤ) : ℚ) = 1 := by
         push_cast
         rw [← ha00, ← ha01, ← ha10, ← ha11]
-        have hd : h.1 0 0 * h.1 1 1 - h.1 0 1 * h.1 1 0 = Matrix.det h.1 :=
-          (Matrix.det_fin_two h.1).symm
+        have hd : h.val 0 0 * h.val 1 1 - h.val 0 1 * h.val 1 0 = Matrix.det h.val :=
+          (Matrix.det_fin_two h.val).symm
         calc
-          c * h.1 0 0 * (c * q⁻¹ * q' * h.1 1 1) - c * q' * h.1 0 1 * (c * q⁻¹ * h.1 1 0)
-            = c * c * q⁻¹ * q' * (h.1 0 0 * h.1 1 1 - h.1 0 1 * h.1 1 0) := by ring
+          c * h.val 0 0 * (c * q⁻¹ * q' * h.val 1 1) - c * q' * h.val 0 1 * (c * q⁻¹ * h.val 1 0)
+            = c * c * q⁻¹ * q' * (h.val 0 0 * h.val 1 1 - h.val 0 1 * h.val 1 0) := by ring
           _ = c * c * q⁻¹ * q' * (c⁻¹ * c⁻¹ * q * (q')⁻¹) := by rw [hd, hdet_eq]
           _ = 1 := by field_simp [hc.ne', hq.ne', hq'.ne']
       exact_mod_cast hq_eq
@@ -881,22 +881,24 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
       ext i j
       fin_cases i <;> fin_cases j
       · trans c⁻¹ * (a00 : ℚ)
-        · have hL : (!![1, 0; 0, q⁻¹] * h.1 : Matrix (Fin 2) (Fin 2) ℚ) 0 0 = h.1 0 0 := by
+        · have hL : (!![1, 0; 0, q⁻¹] * h.val : Matrix (Fin 2) (Fin 2) ℚ) 0 0 = h.val 0 0 := by
             simp [Matrix.mul_apply, Fin.sum_univ_two]
           exact hL.trans (by rw [← ha00]; field_simp [hc.ne'])
         · simp [Matrix.mul_apply, Fin.sum_univ_two]
       · trans c⁻¹ * (a01 : ℚ) * (q')⁻¹
-        · have hL : (!![1, 0; 0, q⁻¹] * h.1 : Matrix (Fin 2) (Fin 2) ℚ) 0 1 = h.1 0 1 := by
+        · have hL : (!![1, 0; 0, q⁻¹] * h.val : Matrix (Fin 2) (Fin 2) ℚ) 0 1 = h.val 0 1 := by
             simp [Matrix.mul_apply, Fin.sum_univ_two]
           exact hL.trans (by rw [← ha01]; field_simp [hc.ne', hq'.ne'])
         · simp [Matrix.mul_apply, Fin.sum_univ_two]
       · trans c⁻¹ * (a10 : ℚ)
-        · have hL : (!![1, 0; 0, q⁻¹] * h.1 : Matrix (Fin 2) (Fin 2) ℚ) 1 0 = q⁻¹ * h.1 1 0 := by
+        · have hL : (!![1, 0; 0, q⁻¹] * h.val : Matrix (Fin 2) (Fin 2) ℚ) 1 0 =
+            q⁻¹ * h.val 1 0 := by
             simp [Matrix.mul_apply, Fin.sum_univ_two]
           exact hL.trans (by rw [← ha10]; field_simp [hc.ne', hq.ne'])
         · simp [Matrix.mul_apply, Fin.sum_univ_two]
       · trans c⁻¹ * (a11 : ℚ) * (q')⁻¹
-        · have hL : (!![1, 0; 0, q⁻¹] * h.1 : Matrix (Fin 2) (Fin 2) ℚ) 1 1 = q⁻¹ * h.1 1 1 := by
+        · have hL : (!![1, 0; 0, q⁻¹] * h.val : Matrix (Fin 2) (Fin 2) ℚ) 1 1 =
+            q⁻¹ * h.val 1 1 := by
             simp [Matrix.mul_apply, Fin.sum_univ_two]
           exact hL.trans (by rw [← ha11]; field_simp [hc.ne', hq.ne', hq'.ne'])
         · simp [Matrix.mul_apply, Fin.sum_univ_two]
@@ -907,7 +909,7 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
       have hdetSc : (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) Sc).det.val =
           (c⁻¹ * c⁻¹ : ℝ) := by
         rw [map_ratCast_det]
-        have hd : Matrix.det Sc.1 = c⁻¹ * c⁻¹ := by
+        have hd : Matrix.det Sc.val = c⁻¹ * c⁻¹ := by
           change Matrix.det !![c⁻¹, 0; 0, c⁻¹] = c⁻¹ * c⁻¹
           rw [Matrix.det_fin_two]; simp
         rw [hd]; simp
@@ -923,10 +925,10 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
         apply UpperHalfPlane.ext
         rw [UpperHalfPlane.coe_smul_of_det_pos hdetSc_pos]
         have hcc : ((c : ℂ)⁻¹) ≠ 0 := inv_ne_zero (by exact_mod_cast hc.ne')
-        have h00 : Sc.1 0 0 = c⁻¹ := rfl
-        have h01 : Sc.1 0 1 = 0 := rfl
-        have h10 : Sc.1 1 0 = 0 := rfl
-        have h11 : Sc.1 1 1 = c⁻¹ := rfl
+        have h00 : Sc.val 0 0 = c⁻¹ := rfl
+        have h01 : Sc.val 0 1 = 0 := rfl
+        have h10 : Sc.val 1 0 = 0 := rfl
+        have h11 : Sc.val 1 1 = c⁻¹ := rfl
         have hnum : (UpperHalfPlane.num (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) Sc)
             τ : ℂ) = (c : ℂ)⁻¹ * (τ : ℂ) := by
           simp [UpperHalfPlane.num, h00, h01]
@@ -935,8 +937,8 @@ noncomputable def cuspFormToRat {M : ℕ} [NeZero M]
           simp [UpperHalfPlane.denom, h10, h11]
         rw [hnum, hden, mul_div_cancel_left₀ _ hcc]
       rw [hsmul_τ]
-      have h10 : Sc.1 1 0 = 0 := rfl
-      have h11 : Sc.1 1 1 = c⁻¹ := rfl
+      have h10 : Sc.val 1 0 = 0 := rfl
+      have h11 : Sc.val 1 1 = c⁻¹ := rfl
       have hdenomSc : (UpperHalfPlane.denom (Matrix.GeneralLinearGroup.map (Rat.castHom ℝ) Sc)
           τ : ℂ) = ((c : ℂ)⁻¹) := by
         simp [UpperHalfPlane.denom, h10, h11]

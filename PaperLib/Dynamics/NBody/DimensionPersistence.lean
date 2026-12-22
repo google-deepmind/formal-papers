@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Dynamics.NBody.WintnerConley
 
+import TauCeti.LinearAlgebra.Matrix.Rank
+
 /-!
 # Dimension Persistence and Flat Dziobek Obstructions
 
@@ -37,6 +39,11 @@ codimension-one obstruction.
 - `Dynamics.exists_tendsto_centralConfig_le_four_witness`,
   `Dynamics.exists_tendsto_nonCentralConfig_configDim_drop`,
   `Dynamics.exists_rank_one_square_fin_four`: non-vacuity and hypothesis-sharpness witnesses.
+
+## References
+
+* Alain Albouy, Antonio Carlos Fernandes, *A limit of nonplanar 5-body central configurations is
+  nonplanar*, arXiv:2308.12901 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,13 +51,6 @@ public section
 namespace Dynamics
 
 open scoped InnerProductSpace Matrix
-
-private lemma matrix_eq_zero_of_rank_eq_zero {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
-    (hr : A.rank = 0) : A = 0 := by
-  rw [Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hr
-  ext i j
-  simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single] using
-    congr_fun (LinearMap.congr_fun hr (Pi.single j 1)) i
 
 section HigherDimLimit
 
@@ -179,7 +179,7 @@ theorem configDim_eq_of_tendsto_simplex
       have hrank_le := rank_shiftedWintnerConley_add_configDim_le hmκ (by omega) hccκ'
       have hrank0 : (shiftedWintnerConley (m κ) (q κ) lamκ).rank = 0 := by omega
       exact (shiftedWintnerConley_eq_zero_iff_equilateral hmκ hccκ').mp
-        (matrix_eq_zero_of_rank_eq_zero hrank0)
+        (Matrix.rank_eq_zero_iff.mp hrank0)
     have heqLim : ∀ i j k r : Fin N, i ≠ j → k ≠ r →
         ‖qLim i - qLim j‖ = ‖qLim k - qLim r‖ := fun i j k r hij hkr ↦ by
       have hq_t : ∀ a : Fin N, Filter.Tendsto (fun κ ↦ q κ a) l (nhds (qLim a)) :=
@@ -342,7 +342,7 @@ theorem dimensionPersistence_codim_one_of_noFlatDziobek {N p : ℕ} (hN : 3 ≤ 
   have hrank_le : (shiftedWintnerConley mLim qLim lamLim).rank ≤ 1 := by omega
   rcases Nat.eq_zero_or_pos (shiftedWintnerConley mLim qLim lamLim).rank with hrank0 | hpos
   · have heq := (shiftedWintnerConley_eq_zero_iff_equilateral hmLim_pos hccLim').mp
-      (matrix_eq_zero_of_rank_eq_zero hrank0)
+      (Matrix.rank_eq_zero_iff.mp hrank0)
     have hdim_full := configDim_eq_of_equilateral hccLim'.isCollisionFree heq
     omega
   · have hrank1 : (shiftedWintnerConley mLim qLim lamLim).rank = 1 := by omega
@@ -529,7 +529,7 @@ theorem exists_rank_one_square_fin_four :
   have h01 : ⟪e₀, e₁⟫_ℝ = 0 := b.orthonormal.2 (by decide)
   have h10 : ⟪e₁, e₀⟫_ℝ = 0 := by rw [real_inner_comm, h01]
   have hnorm_sq : ∀ i j : Fin 4, i ≠ j →
-      ‖q i - q j‖ ^ 2 = if (i.1 + j.1) % 2 = 0 then 4 else 2 := fun i j hij ↦ by
+      ‖q i - q j‖ ^ 2 = if (i.val + j.val) % 2 = 0 then 4 else 2 := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> dsimp at hij ⊢ <;> try exact absurd rfl hij
     all_goals
       rw [← real_inner_self_eq_norm_sq]
@@ -544,7 +544,7 @@ theorem exists_rank_one_square_fin_four :
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     rw [show e₀ + e₁ + -e₀ + -e₁ = 0 by abel, smul_zero]
   have hd : ∀ i j : Fin 4, ‖q i - q j‖ =
-      if i = j then 0 else if (i.1 + j.1) % 2 = 0 then 2 else Real.sqrt 2 := fun i j ↦ by
+      if i = j then 0 else if (i.val + j.val) % 2 = 0 then 2 else Real.sqrt 2 := fun i j ↦ by
     by_cases hij : i = j
     · subst hij; simp
     · simp only [hij, ↓reduceIte]; rw [← Real.sqrt_sq (norm_nonneg _), hnorm_sq i j hij]
@@ -658,7 +658,7 @@ theorem exists_rank_one_square_fin_four :
         have hcoef : s * (1 / (4 * s) * 4) = 1 := by field_simp [hs_pos.ne']
         rw [hcoef, one_smul]
     have hu_ne : u ≠ 0 := fun h0 ↦ by have := congr_fun h0 0; norm_num [u] at this
-    rw [Matrix.rank, hrange, finrank_span_singleton hu_ne]
+    rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_span_singleton hu_ne]
   exact ⟨m, q, lam, fun _ ↦ zero_lt_one, hcc, hdim, hrank⟩
 
 end Witnesses

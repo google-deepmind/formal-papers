@@ -116,7 +116,7 @@ theorem isTutteSeparation_one_iff [M.Finite] :
   refine ⟨fun ⟨_, hXE, h1, h2, hc⟩ ↦ ⟨⟨hXE, by omega⟩, by rintro rfl; simp at h1,
     by rintro rfl; simp at h2⟩, fun ⟨⟨hXE, hc⟩, hne, hneE⟩ ↦ ⟨le_rfl, hXE, ?_, ?_, by omega⟩⟩
   · exact Nat.one_le_iff_ne_zero.mpr
-      ((ncard_pos (M.ground_finite.subset hXE)).mpr (nonempty_iff_ne_empty.mpr hne)).ne'
+      ((ncard_pos (M.ground_finite.subset hXE)).mpr (ne_empty_iff_nonempty.mp hne)).ne'
   · exact Nat.one_le_iff_ne_zero.mpr ((ncard_pos M.ground_finite.sdiff).mpr
       (sdiff_nonempty.mpr fun hsub ↦ hneE (Subset.antisymm hXE hsub))).ne'
 
@@ -264,7 +264,7 @@ theorem exists_isTutteSeparation_and_not_internallyFourConnected (α : Type*) [N
   have hcol : M.IsColoop a := (isColoop_iff_forall_notMem_isCircuit (mem_insert a {b})).mpr
     fun _ hC _ ↦ hC.not_indep (freeOn_indep_iff.mpr hC.subset_ground)
   have hsep : M.IsTutteSeparation 1 {a} := isTutteSeparation_one_iff.mpr
-    ⟨hcol.isSeparator_singleton, singleton_ne_empty a, fun h ↦
+    ⟨hcol.isSeparator_singleton, (singleton_nonempty a).ne_empty, fun h ↦
       hab (mem_singleton_iff.mp (h ▸ mem_insert_of_mem a (mem_singleton b))).symm⟩
   exact ⟨M, {a}, hfin, hsep, fun h3 ↦ (h3 {a}).1 hsep, fun h4 ↦ (h4.1 {a}).1 hsep⟩
 
@@ -437,39 +437,42 @@ theorem IsBinaryThreeSum.isTutteSeparation_three {M₁ M₂ : Matroid α} {T : S
   have hdiff_eq : ∀ {x₁ x₁' : M₁.E → ZMod 2} {x₂ x₂' : M₂.E → ZMod 2} {z : E → ZMod 2},
       x₁ ∈ M₁.binaryCycleSpace → x₁' ∈ M₁.binaryCycleSpace →
       zeroExt x₁ + zeroExt x₂ = zeroExt z → zeroExt x₁' + zeroExt x₂' = zeroExt z →
-      ∀ e : T', x₁ ⟨e.1, hT1 e.2.1⟩ + x₁ ⟨e₀, hT1 he₀T⟩ =
-        x₁' ⟨e.1, hT1 e.2.1⟩ + x₁' ⟨e₀, hT1 he₀T⟩ := fun {x₁ x₁' x₂ x₂' z} hx₁ hx₁' h1 h2 e ↦ by
+      ∀ e : T', x₁ ⟨e.val, hT1 e.property.1⟩ + x₁ ⟨e₀, hT1 he₀T⟩ =
+        x₁' ⟨e.val, hT1 e.property.1⟩ + x₁' ⟨e₀, hT1 he₀T⟩ :=
+            fun {x₁ x₁' x₂ x₂' z} hx₁ hx₁' h1 h2 e ↦ by
     have hsupp : ∀ u : M₁.E, (x₁ - x₁') u ≠ 0 → (u : α) ∈ T := fun u hu ↦
       by_contra fun huT ↦ hu <| by
-      have hu2 : (u : α) ∉ M₂.E := fun h2' ↦ huT (hTinter ▸ ⟨u.2, h2'⟩)
-      have hv1 := congr_fun h1 u.1; have hv2 := congr_fun h2 u.1
-      simp only [Pi.add_apply, zeroExt_of_mem _ u.2, zeroExt_of_notMem _ hu2, add_zero] at hv1 hv2
+      have hu2 : (u : α) ∉ M₂.E := fun h2' ↦ huT (hTinter ▸ ⟨u.property, h2'⟩)
+      have hv1 := congr_fun h1 u.val; have hv2 := congr_fun h2 u.val
+      simp only [Pi.add_apply, zeroExt_of_mem _ u.property, zeroExt_of_notMem _ hu2, add_zero]
+        at hv1 hv2
       exact sub_eq_zero.mpr (hv1.trans hv2.symm)
     have hve := congr_fun (binaryCycleSpace_eq_smul_of_supp_subset_isCircuit hbin₁ hC₁
       (e₀ := ⟨e₀, hT1 he₀T⟩) he₀T (M₁.binaryCycleSpace.sub_mem hx₁ hx₁') ht₁_mem ht₁_1 ht₁_0 hsupp)
-      ⟨e.1, hT1 e.2.1⟩
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ht₁_1 ⟨e.1, hT1 e.2.1⟩ e.2.1,
+      ⟨e.val, hT1 e.property.1⟩
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ht₁_1 ⟨e.val, hT1 e.property.1⟩
+        e.property.1,
       mul_one] at hve
     exact (by decide : ∀ a b c d : ZMod 2, a - b = c - d → a + c = b + d) _ _ _ _ hve
-  let x₁Of (z : Z) : M₁.E → ZMod 2 := Classical.choose z.2
-  have hx₁Of_mem (z : Z) : x₁Of z ∈ M₁.binaryCycleSpace := (Classical.choose_spec z.2).1
+  let x₁Of (z : Z) : M₁.E → ZMod 2 := Classical.choose z.property
+  have hx₁Of_mem (z : Z) : x₁Of z ∈ M₁.binaryCycleSpace := (Classical.choose_spec z.property).1
   have hx₁Of_spec (z : Z) :
-      ∃ x₂ ∈ M₂.binaryCycleSpace, zeroExt (x₁Of z) + zeroExt x₂ = zeroExt z.1 :=
-    (Classical.choose_spec z.2).2
+      ∃ x₂ ∈ M₂.binaryCycleSpace, zeroExt (x₁Of z) + zeroExt x₂ = zeroExt z.val :=
+    (Classical.choose_spec z.property).2
   let ψ : Z →ₗ[ZMod 2] (T' → ZMod 2) :=
-    { toFun := fun z e ↦ x₁Of z ⟨e.1, hT1 e.2.1⟩ + x₁Of z ⟨e₀, hT1 he₀T⟩
+    { toFun := fun z e ↦ x₁Of z ⟨e.val, hT1 e.property.1⟩ + x₁Of z ⟨e₀, hT1 he₀T⟩
       map_add' := fun z w ↦ funext fun e ↦ by
         obtain ⟨x₂, _, hxz⟩ := hx₁Of_spec z; obtain ⟨y₂, _, hyw⟩ := hx₁Of_spec w
         obtain ⟨_, _, hzw⟩ := hx₁Of_spec (z + w)
-        have hsum : zeroExt (x₁Of z + x₁Of w) + zeroExt (x₂ + y₂) = zeroExt (z + w).1 := by
-          change zeroExt (x₁Of z + x₁Of w) + zeroExt (x₂ + y₂) = zeroExt (z.1 + w.1)
+        have hsum : zeroExt (x₁Of z + x₁Of w) + zeroExt (x₂ + y₂) = zeroExt (z + w).val := by
+          change zeroExt (x₁Of z + x₁Of w) + zeroExt (x₂ + y₂) = zeroExt (z.val + w.val)
           rw [zeroExt_add, zeroExt_add, zeroExt_add, ← hxz, ← hyw]; abel
         have hEq := hdiff_eq (hx₁Of_mem (z + w))
           (M₁.binaryCycleSpace.add_mem (hx₁Of_mem z) (hx₁Of_mem w)) hzw hsum e
         simp only [Pi.add_apply] at hEq ⊢; rw [hEq]; abel
       map_smul' := fun c z ↦ funext fun e ↦ by
         obtain ⟨x₂, _, hxz⟩ := hx₁Of_spec z; obtain ⟨_, _, hcz⟩ := hx₁Of_spec (c • z)
-        have hsm : zeroExt (c • x₁Of z) + zeroExt (c • x₂) = zeroExt (c • z).1 := by
+        have hsm : zeroExt (c • x₁Of z) + zeroExt (c • x₂) = zeroExt (c • z).val := by
           simp only [zeroExt_smul, SetLike.val_smul, ← smul_add, hxz]
         have hEq := hdiff_eq (hx₁Of_mem (c • z)) (M₁.binaryCycleSpace.smul_mem c (hx₁Of_mem z))
           hcz hsm e
@@ -482,7 +485,7 @@ theorem IsBinaryThreeSum.isTutteSeparation_three {M₁ M₂ : Matroid α} {T : S
       M₁.binaryCycleSpace.add_mem (hx₁Of_mem z) (M₁.binaryCycleSpace.smul_mem c ht₁_mem)
     have hx₂'_mem : x₂' ∈ M₂.binaryCycleSpace :=
       M₂.binaryCycleSpace.add_mem hx₂ (M₂.binaryCycleSpace.smul_mem c ht₂_mem)
-    have hxz' : zeroExt x₁' + zeroExt x₂' = zeroExt z.1 := by
+    have hxz' : zeroExt x₁' + zeroExt x₂' = zeroExt z.val := by
       have hself : ∀ u : ZMod 2, u + u = 0 := by decide
       simp only [x₁', x₂', zeroExt_add, zeroExt_smul, ht_ext]
       ext a; simp only [Pi.add_apply, Pi.smul_apply]
@@ -494,14 +497,14 @@ theorem IsBinaryThreeSum.isTutteSeparation_three {M₁ M₂ : Matroid α} {T : S
         simp only [x₁', Pi.add_apply, Pi.smul_apply, smul_eq_mul, ht₁_1 ⟨e₀, hT1 he₀T⟩ he₀T,
           mul_one, c]
         exact (by decide : ∀ v : ZMod 2, v + v = 0) _
-      · have h0 := congr_fun hzker ⟨u.1, huT, hu0⟩
-        change x₁Of z ⟨u.1, hT1 huT⟩ + c = 0 at h0; simpa [x₁', ht₁_1 u huT] using h0
+      · have h0 := congr_fun hzker ⟨u.val, huT, hu0⟩
+        change x₁Of z ⟨u.val, hT1 huT⟩ + c = 0 at h0; simpa [x₁', ht₁_1 u huT] using h0
     have hx₂'_T : ∀ u : M₂.E, (u : α) ∈ T → x₂' u = 0 := fun u huT ↦ by
-      simpa only [Pi.add_apply, zeroExt_of_mem _ (hT1 huT), zeroExt_of_mem _ u.2,
-        hx₁'_T ⟨u.1, hT1 huT⟩ huT, zero_add, zeroExt_of_notMem _ (disjoint_left.mp hTE huT)]
-        using congr_fun hxz' u.1
-    let z₁ : E → ZMod 2 := fun e ↦ if (e : α) ∈ A then z.1 e else 0
-    let z₂ : E → ZMod 2 := fun e ↦ if (e : α) ∈ B then z.1 e else 0
+      simpa only [Pi.add_apply, zeroExt_of_mem _ (hT1 huT), zeroExt_of_mem _ u.property,
+        hx₁'_T ⟨u.val, hT1 huT⟩ huT, zero_add, zeroExt_of_notMem _ (disjoint_left.mp hTE huT)]
+        using congr_fun hxz' u.val
+    let z₁ : E → ZMod 2 := fun e ↦ if (e : α) ∈ A then z.val e else 0
+    let z₂ : E → ZMod 2 := fun e ↦ if (e : α) ∈ B then z.val e else 0
     have hz₁_mem : z₁ ∈ ZA := ⟨⟨x₁', hx₁'_mem, 0, M₂.binaryCycleSpace.zero_mem, by
       rw [zeroExt_zero, add_zero]; exact zeroExt_eq_restrict_of_vanish_set hTE hAE
         (fun _ ha h2 ↦ ha.2 (hTinter ▸ ⟨ha.1, h2⟩)) hxz' hx₁'_T⟩,
@@ -510,11 +513,12 @@ theorem IsBinaryThreeSum.isTutteSeparation_three {M₁ M₂ : Matroid α} {T : S
       rw [zeroExt_zero, zero_add]; exact zeroExt_eq_restrict_of_vanish_set hTE hBE
         (fun _ ha h1 ↦ ha.2 (hTinter ▸ ⟨h1, ha.1⟩)) (by rwa [add_comm]) hx₂'_T⟩,
       fun e he ↦ by by_contra hnot; exact he (by simp [z₂, hnot])⟩
-    have hsum_z : z₁ + z₂ = z.1 := funext fun e ↦ by
-      rcases (show (e : α) ∈ A ∨ (e : α) ∈ B by rw [← mem_union, ← hE_eq]; exact e.2) with hA | hB
+    have hsum_z : z₁ + z₂ = z.val := funext fun e ↦ by
+      rcases (show (e : α) ∈ A ∨
+          (e : α) ∈ B by rw [← mem_union, ← hE_eq]; exact e.property) with hA | hB
       · simp [z₁, z₂, hA, disjoint_left.mp hdisj hA]
       · simp [z₁, z₂, hB, disjoint_right.mp hdisj hB]
-    change z.1 ∈ ZA ⊔ ZB; rw [← hsum_z]; exact Submodule.add_mem_sup hz₁_mem hz₂_mem
+    change z.val ∈ ZA ⊔ ZB; rw [← hsum_z]; exact Submodule.add_mem_sup hz₁_mem hz₂_mem
   have hdisjZ : ZA ⊓ ZB = ⊥ := eq_bot_iff.mpr fun z hz ↦ funext fun e ↦
     by_contra fun hne ↦ disjoint_left.mp hdisj (hz.1.2 e hne) (hz.2.2 e hne)
   have hsup_dim := Submodule.finrank_sup_add_finrank_inf_eq ZA ZB

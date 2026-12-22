@@ -80,6 +80,8 @@ automatic smoothness of `ρ` when `ω(V) = e^{2ρ}`, the generating-form identit
   Bull. Korean Math. Soc. **52** (2015), 1535--1547; *Rectifying submanifolds of Riemannian
   manifolds and torqued vector fields* and *Classification of torqued vector fields and its
   applications to Ricci solitons*, Kragujevac J. Math. **41** (2017), 93--103 and 239--250.
+* Beldjilali Gherici, Benaoumeur Bayour, Habib Bouzir, *Torse-forming vector field with certain
+  deformations*, arXiv:2602.00112 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,16 +116,6 @@ theorem inner_self_nonneg (x : M) (v : TangentSpace I x) : 0 ≤ g.inner x v v :
 /-- One plus any diagonal inner product of a bundled Riemannian metric is strictly positive. -/
 theorem one_add_inner_self_pos (x : M) (v : TangentSpace I x) : 0 < 1 + g.inner x v v :=
   add_pos_of_pos_of_nonneg one_pos (g.inner_self_nonneg x v)
-
-/-- Pointwise inner product of two smooth vector fields under `g` is smooth. -/
-theorem contMDiff_inner {X Y : Π x : M, TangentSpace I x}
-    (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) :
-    ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ g.inner x (X x) (Y x)) := by
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let _ : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  exact ContMDiff.inner_bundle (IB := I) (F := E) (E := fun x : M ↦ TangentSpace I x) (b := id)
-    hX hY
 
 /-- Pointwise inner product of two vector fields differentiable at `x` is differentiable at `x`. -/
 theorem mdifferentiableAt_inner {X Y : Π x : M, TangentSpace I x} {x : M}
@@ -213,7 +205,7 @@ def addFlatSq (V : Π x : M, TangentSpace I x) (hV : CMDiff ∞ (T% V)) :
     refine g.contMDiff.add_section fun x ↦ ?_
     have hx := hω x
     rw [contMDiffAt_section_iff] at hx ⊢
-    have hp := ((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).contDiff.comp_contMDiffAt
+    have hp := ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ)).contDiff.comp_contMDiffAt
       hx).clm_apply hx
     refine hp.congr_of_eventuallyEq ?_
     filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds
@@ -414,7 +406,7 @@ theorem leviCivitaConnection_smul {f : M → ℝ} {Y : Π x : M, TangentSpace I 
     (hf : MDiffAt f x) (hY : MDiffAt (T% Y) x) (u : TangentSpace I x) :
     g.leviCivitaConnection (f • Y) x u =
       mvfderiv I f x u • Y x + f x • g.leviCivitaConnection Y x u := by
-  rw [g.leviCivitaConnection.covariantDerivative_smul_section_apply hf hY u, add_comm]
+  rw [g.leviCivitaConnection.isCovariantDerivativeOnUniv.leibniz_apply hY hf u, add_comm]
 
 /-- Constant-scalar linearity of `g.leviCivitaConnection` on a field differentiable at `x`. -/
 theorem leviCivitaConnection_const_smul (c : ℝ) {Y : Π x : M, TangentSpace I x} {x : M}
@@ -427,8 +419,7 @@ theorem leviCivitaConnection_sum {κ : Type*} {s : Finset κ}
     {Y : κ → Π x : M, TangentSpace I x} {x : M}
     (hY : ∀ i ∈ s, MDiffAt (T% (Y i)) x) (u : TangentSpace I x) :
     g.leviCivitaConnection (∑ i ∈ s, Y i) x u = ∑ i ∈ s, g.leviCivitaConnection (Y i) x u := by
-  rw [TauCeti.Manifold.covariantDerivative_sum
-    g.leviCivitaConnection.isCovariantDerivativeOnUniv (mem_univ x) hY,
+  rw [g.leviCivitaConnection.isCovariantDerivativeOnUniv.sum hY,
     FunLike.coe_sum, Finset.sum_apply]
 
 /-- Metric product rule for `g.leviCivitaConnection`: differentiating `g(Y, Z)` along `X`. -/
@@ -655,7 +646,7 @@ theorem exists_mem_orthogonalDistribution_ne_zero (V : Π x : M, TangentSpace I 
   · have hpos : 0 < Module.finrank ℝ (g.orthogonalDistribution V x) := by
       have h := g.finrank_orthogonalDistribution_add_one hVx; omega
     obtain ⟨u, hu⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hpos
-    exact ⟨u.1, u.2, fun h0 ↦ hu (Subtype.ext h0)⟩
+    exact ⟨u.val, u.property, fun h0 ↦ hu (Subtype.ext h0)⟩
 
 /-- Gradient shift under the rank-one covector deformation $\bar{g} = g + \omega \otimes \omega$:
 $\mathrm{grad}_{\bar{g}} \varphi = \mathrm{grad}_g \varphi - \frac{V(\varphi)}{1 + g(V, V)} V$. -/

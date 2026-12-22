@@ -67,6 +67,11 @@ The proof proceeds in two stages:
   `Quiver.SymTriangleQuiver.exists_int_rounding_nonzero_div`, `Quiver.SymTwoVertexQuiver`,
   `Quiver.SymTwoVertexQuiver.not_exists_int_skewFlow_half_div`: nontrivial positive rounding
   witnesses and integrality-sharpness counterexample.
+
+## References
+
+* A. Dudko, S. Favorov, *A new description of uniformly spread discrete sets*, arXiv:2510.11061
+  (2025) (source licensed under CC0 1.0).
 -/
 
 universe u v w w'
@@ -349,18 +354,18 @@ private lemma exists_simple_nonInt_cycle [Finite V] [∀ a : V, Fintype (Star a)
   classical
   have hstep : ∀ x : {e : Total V // Int.fract (p e.hom) ≠ 0},
       ∃ y : {e : Total V // Int.fract (p e.hom) ≠ 0},
-        y.1.left = x.1.right ∧ y.1 ≠ totalReverse V x.1 := fun x ↦ by
-    have hrev : Int.fract (p (totalReverse V x.1).hom) ≠ 0 := by
-      rw [totalReverse_apply, hp x.1.hom]
-      exact (fract_neg_eq_zero_iff _).not.mpr x.2
-    obtain ⟨y, hyl, hyne, hyf⟩ := exists_other_nonInt_out hdiv (totalReverse V x.1) hrev
+        y.val.left = x.val.right ∧ y.val ≠ totalReverse V x.val := fun x ↦ by
+    have hrev : Int.fract (p (totalReverse V x.val).hom) ≠ 0 := by
+      rw [totalReverse_apply, hp x.val.hom]
+      exact (fract_neg_eq_zero_iff _).not.mpr x.property
+    obtain ⟨y, hyl, hyne, hyf⟩ := exists_other_nonInt_out hdiv (totalReverse V x.val) hrev
     exact ⟨⟨y, hyf⟩, hyl, hyne⟩
   choose next hnext_left hnext_ne using hstep
   let seqSub : ℕ → {e : Total V // Int.fract (p e.hom) ≠ 0} :=
     Nat.rec ⟨e₀, he₀⟩ fun _ cur ↦ next cur
-  let seq : ℕ → Total V := fun k ↦ (seqSub k).1
+  let seq : ℕ → Total V := fun k ↦ (seqSub k).val
   let v : ℕ → V := fun k ↦ (seq k).left
-  have hseq_fract : ∀ k, Int.fract (p (seq k).hom) ≠ 0 := fun k ↦ (seqSub k).2
+  have hseq_fract : ∀ k, Int.fract (p (seq k).hom) ≠ 0 := fun k ↦ (seqSub k).property
   have hseq_right : ∀ k, (seq k).right = v (k + 1) := fun k ↦ (hnext_left (seqSub k)).symm
   have hseq_ne_rev : ∀ k, seq (k + 1) ≠ totalReverse V (seq k) := fun k ↦ hnext_ne (seqSub k)
   have hv_ne_succ : ∀ k, v k ≠ v (k + 1) := fun k ↦ by
@@ -776,7 +781,7 @@ public theorem exists_int_isSkewFlow_of_finite [Finite V] [∀ a : V, Fintype (S
     intro p hp_skew hp_div hcard
     by_cases hempty : (Finset.univ.filter fun e : Total V ↦ Int.fract (p e.hom) ≠ 0) = ∅
     · exact ih p hp_skew hp_div (by simp [hempty])
-    · obtain ⟨e₀, he₀_mem⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨e₀, he₀_mem⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       have he₀ : Int.fract (p e₀.hom) ≠ 0 := (Finset.mem_filter.mp he₀_mem).2
       have href : ∃ p' : ∀ ⦃a b : V⦄, (a ⟶ b) → ℝ,
           IsSkewFlow p' ∧
@@ -832,17 +837,17 @@ private instance instQuiverQuotVertex (S : Finset V) [DecidableEq V] : Quiver (Q
 
 private instance instHasInvolutiveReverseQuotVertex (S : Finset V) [DecidableEq V] :
     HasInvolutiveReverse (QuotVertex S) where
-  reverse' f := ⟨totalReverse V f.1, f.2.2.1, f.2.1, f.2.2.2.symm⟩
-  inv' f := Subtype.ext (totalReverse_totalReverse V f.1)
+  reverse' f := ⟨totalReverse V f.val, f.property.2.1, f.property.1, f.property.2.2.symm⟩
+  inv' f := Subtype.ext (totalReverse_totalReverse V f.val)
 
 omit [Quiver V] [HasInvolutiveReverse V] in
 private lemma quotProj_eq_some_iff (S : Finset V) [DecidableEq V] (a : V) (b : ↥S) :
-    quotProj S a = ⟨some b⟩ ↔ a = b.1 := by
+    quotProj S a = ⟨some b⟩ ↔ a = b.val := by
   unfold quotProj
   split_ifs with ha
   · exact ⟨fun h ↦ congrArg Subtype.val (Option.some.inj (QuotVertex.mk.inj h)),
       fun h ↦ by subst h; rfl⟩
-  · exact ⟨fun h ↦ absurd (QuotVertex.mk.inj h) (by simp), fun h ↦ absurd (h ▸ b.2) ha⟩
+  · exact ⟨fun h ↦ absurd (QuotVertex.mk.inj h) (by simp), fun h ↦ absurd (h ▸ b.property) ha⟩
 
 omit [Quiver V] [HasInvolutiveReverse V] in
 private lemma quotProj_eq_none_iff (S : Finset V) [DecidableEq V] (a : V) :
@@ -853,28 +858,29 @@ private lemma quotProj_eq_none_iff (S : Finset V) [DecidableEq V] (a : V) :
   · simp [ha]
 
 private noncomputable def quotStarSomeEquiv (S : Finset V) [DecidableEq V] (a : ↥S) :
-    Star (⟨some a⟩ : QuotVertex S) ≃ Star a.1 where
-  toFun s := ⟨s.2.1.right, ((quotProj_eq_some_iff S s.2.1.left a).mp s.2.2.1) ▸ s.2.1.hom⟩
+    Star (⟨some a⟩ : QuotVertex S) ≃ Star a.val where
+  toFun s := ⟨s.2.val.right,
+    ((quotProj_eq_some_iff S s.2.val.left a).mp s.2.property.1) ▸ s.2.val.hom⟩
   invFun s := ⟨quotProj S s.1,
-    ⟨⟨a.1, s.1, s.2⟩, (quotProj_eq_some_iff S a.1 a).mpr rfl, rfl, Or.inl a.2⟩⟩
+    ⟨⟨a.val, s.1, s.2⟩, (quotProj_eq_some_iff S a.val a).mpr rfl, rfl, Or.inl a.property⟩⟩
   left_inv s := by
     rcases s with ⟨y, ⟨⟨u, w, f⟩, hu, hw, hor⟩⟩
-    have hua : u = a.1 := (quotProj_eq_some_iff S u a).mp hu
+    have hua : u = a.val := (quotProj_eq_some_iff S u a).mp hu
     subst hua; subst hw; rfl
   right_inv _ := rfl
 
 private noncomputable def quotStarNoneEquiv (S : Finset V) [DecidableEq V] :
-    Star (⟨none⟩ : QuotVertex S) ≃ { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S } where
+    Star (⟨none⟩ : QuotVertex S) ≃ { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S } where
   toFun s :=
-    have hleft : s.2.1.left ∉ S := (quotProj_eq_none_iff S s.2.1.left).mp s.2.2.1
-    have hright : s.2.1.right ∈ S := s.2.2.2.2.resolve_left hleft
-    ⟨⟨⟨s.2.1.right, hright⟩, ⟨s.2.1.left, reverse s.2.1.hom⟩⟩, hleft⟩
+    have hleft : s.2.val.left ∉ S := (quotProj_eq_none_iff S s.2.val.left).mp s.2.property.1
+    have hright : s.2.val.right ∈ S := s.2.property.2.2.resolve_left hleft
+    ⟨⟨⟨s.2.val.right, hright⟩, ⟨s.2.val.left, reverse s.2.val.hom⟩⟩, hleft⟩
   invFun x :=
-    ⟨⟨some x.1.1⟩,
-      ⟨⟨x.1.2.1, x.1.1.1, reverse x.1.2.2⟩,
-        (quotProj_eq_none_iff S x.1.2.1).mpr x.2,
-        (quotProj_eq_some_iff S x.1.1.1 x.1.1).mpr rfl,
-        Or.inr x.1.1.2⟩⟩
+    ⟨⟨some x.val.1⟩,
+      ⟨⟨x.val.2.1, x.val.1.val, reverse x.val.2.2⟩,
+        (quotProj_eq_none_iff S x.val.2.1).mpr x.property,
+        (quotProj_eq_some_iff S x.val.1.val x.val.1).mpr rfl,
+        Or.inr x.val.1.property⟩⟩
   left_inv s := by
     rcases s with ⟨y, ⟨⟨u, w, f⟩, hu, hw, hor⟩⟩
     have hleft : u ∉ S := (quotProj_eq_none_iff S u).mp hu
@@ -899,7 +905,7 @@ omit [HasInvolutiveReverse V] in
 private lemma tq_eq_of_proj_eq {S : Finset V} [DecidableEq V]
     (tq : ∀ ⦃x y : QuotVertex S⦄, (x ⟶ y) → ℤ)
     {x₁ x₂ y : QuotVertex S} (hx : x₁ = x₂)
-    (e₁ : x₁ ⟶ y) (e₂ : x₂ ⟶ y) (he : e₁.1 = e₂.1) : tq e₁ = tq e₂ := by
+    (e₁ : x₁ ⟶ y) (e₂ : x₂ ⟶ y) (he : e₁.val = e₂.val) : tq e₁ = tq e₂ := by
   subst hx; congr 1; exact Subtype.ext he
 
 /-- Global skew-symmetric integer rounding ignoring vertex divergences, used to extend a
@@ -983,59 +989,61 @@ private lemma exists_finset_approx_int_skewFlow [∀ a : V, Fintype (Star a)]
       (∀ a ∈ S, ∑ s : Star a, t ⟨a, s.1, s.2⟩ = R a) := by
   classical
   let Rq : QuotVertex S → ℤ := fun x ↦
-    match x.val with | some a => R a.1 | none => -∑ a ∈ S, R a
-  let pq : ∀ ⦃x y : QuotVertex S⦄, (x ⟶ y) → ℝ := fun ⦃_ _⦄ e ↦ p e.1.hom
-  have hpq_skew : IsSkewFlow pq := fun _ _ e ↦ hp_skew e.1.hom
+    match x.val with | some a => R a.val | none => -∑ a ∈ S, R a
+  let pq : ∀ ⦃x y : QuotVertex S⦄, (x ⟶ y) → ℝ := fun ⦃_ _⦄ e ↦ p e.val.hom
+  have hpq_skew : IsSkewFlow pq := fun _ _ e ↦ hp_skew e.val.hom
   have hpq_div : HasVertexDivergence pq (fun x ↦ (Rq x : ℝ)) := by
     intro x; rcases x with ⟨_ | a⟩
     · have hnone_sum : ∑ s : Star (⟨none⟩ : QuotVertex S), pq s.2 =
-          -∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S }, p x.1.2.2 := by
+          -∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S }, p x.val.2.2 := by
         calc ∑ s : Star (⟨none⟩ : QuotVertex S), pq s.2
-            = ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S },
+            = ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S },
                 pq ((quotStarNoneEquiv S).symm x).2 :=
               Fintype.sum_equiv (quotStarNoneEquiv S) _ _ fun s ↦ by rw [Equiv.symm_apply_apply]
-          _ = ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S }, -p x.1.2.2 :=
-              Finset.sum_congr rfl fun x _ ↦ hp_skew x.1.2.2
-          _ = -∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S }, p x.1.2.2 :=
-              Finset.sum_neg_distrib (f := fun x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S } ↦
-                p x.1.2.2)
-      have htotal_S : ∑ x : (Σ a : ↥S, Star a.1), p x.2.2 = ((∑ a ∈ S, R a : ℤ) : ℝ) := by
+          _ = ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S }, -p x.val.2.2 :=
+              Finset.sum_congr rfl fun x _ ↦ hp_skew x.val.2.2
+          _ = -∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S }, p x.val.2.2 :=
+              Finset.sum_neg_distrib (f := fun x : { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S } ↦
+                p x.val.2.2)
+      have htotal_S : ∑ x : (Σ a : ↥S, Star a.val), p x.2.2 = ((∑ a ∈ S, R a : ℤ) : ℝ) := by
         rw [Fintype.sum_sigma, int_cast_sum, ← Finset.sum_coe_sort S (fun a ↦ (R a : ℝ))]
-        exact Finset.sum_congr rfl fun a _ ↦ hp_div a.1
-      have hsplit : ∑ x : (Σ a : ↥S, Star a.1), p x.2.2 =
-          (∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p x.1.2.2) +
-          (∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∉ S }, p x.1.2.2) :=
-        (Fintype.sum_subtype_add_sum_subtype (fun x : Σ a : ↥S, Star a.1 ↦ x.2.1 ∈ S)
+        exact Finset.sum_congr rfl fun a _ ↦ hp_div a.val
+      have hsplit : ∑ x : (Σ a : ↥S, Star a.val), p x.2.2 =
+          (∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p x.val.2.2) +
+          (∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∉ S }, p x.val.2.2) :=
+        (Fintype.sum_subtype_add_sum_subtype (fun x : Σ a : ↥S, Star a.val ↦ x.2.1 ∈ S)
           (fun x ↦ p x.2.2)).symm
-      let revIn : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S } ≃
-          { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S } :=
-        { toFun := fun x ↦ ⟨⟨⟨x.1.2.1, x.2⟩, ⟨x.1.1.1, reverse x.1.2.2⟩⟩, x.1.1.2⟩
-          invFun := fun x ↦ ⟨⟨⟨x.1.2.1, x.2⟩, ⟨x.1.1.1, reverse x.1.2.2⟩⟩, x.1.1.2⟩
+      let revIn : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S } ≃
+          { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S } :=
+        { toFun := fun x ↦ ⟨⟨⟨x.val.2.1, x.property⟩, ⟨x.val.1.val, reverse x.val.2.2⟩⟩,
+          x.val.1.property⟩
+          invFun := fun x ↦ ⟨⟨⟨x.val.2.1, x.property⟩, ⟨x.val.1.val, reverse x.val.2.2⟩⟩,
+            x.val.1.property⟩
           left_inv := fun x ↦ by
             rcases x with ⟨⟨⟨a, ha⟩, ⟨b, f⟩⟩, hb⟩
             exact Subtype.ext (Sigma.ext rfl (heq_of_eq (by simp [reverse_reverse])))
           right_inv := fun x ↦ by
             rcases x with ⟨⟨⟨a, ha⟩, ⟨b, f⟩⟩, hb⟩
             exact Subtype.ext (Sigma.ext rfl (heq_of_eq (by simp [reverse_reverse]))) }
-      have hint_zero : ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p x.1.2.2 = 0 := by
-        have hneg : ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p x.1.2.2 =
-            -(∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p x.1.2.2) := by
-          calc ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p x.1.2.2
-              = ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p (revIn x).1.2.2 :=
+      have hint_zero : ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p x.val.2.2 = 0 := by
+        have hneg : ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p x.val.2.2 =
+            -(∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p x.val.2.2) := by
+          calc ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p x.val.2.2
+              = ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p (revIn x).val.2.2 :=
                 (Fintype.sum_equiv revIn _ _ fun _ ↦ rfl).symm
-            _ = ∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, -p x.1.2.2 :=
-                Finset.sum_congr rfl fun x _ ↦ hp_skew x.1.2.2
-            _ = -(∑ x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S }, p x.1.2.2) :=
-                Finset.sum_neg_distrib (f := fun x : { x : Σ a : ↥S, Star a.1 // x.2.1 ∈ S } ↦
-                  p x.1.2.2)
+            _ = ∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, -p x.val.2.2 :=
+                Finset.sum_congr rfl fun x _ ↦ hp_skew x.val.2.2
+            _ = -(∑ x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S }, p x.val.2.2) :=
+                Finset.sum_neg_distrib (f := fun x : { x : Σ a : ↥S, Star a.val // x.2.1 ∈ S } ↦
+                  p x.val.2.2)
         linarith
       change ∑ s : Star (⟨none⟩ : QuotVertex S), pq s.2 = ((-∑ a ∈ S, R a : ℤ) : ℝ)
       rw [hnone_sum, Int.cast_neg]; linarith
     · calc ∑ s : Star (⟨some a⟩ : QuotVertex S), pq s.2
-          = ∑ s : Star a.1, pq ((quotStarSomeEquiv S a).symm s).2 :=
+          = ∑ s : Star a.val, pq ((quotStarSomeEquiv S a).symm s).2 :=
             Fintype.sum_equiv (quotStarSomeEquiv S a) _ _ fun s ↦ by rw [Equiv.symm_apply_apply]
-        _ = ∑ s : Star a.1, p s.2 := Finset.sum_congr rfl fun _ _ ↦ rfl
-        _ = (R a.1 : ℝ) := hp_div a.1
+        _ = ∑ s : Star a.val, p s.2 := Finset.sum_congr rfl fun _ _ ↦ rfl
+        _ = (R a.val : ℝ) := hp_div a.val
   obtain ⟨tq, htq_skew, htq_div, htq_bounds⟩ :=
     exists_int_isSkewFlow_of_finite Rq pq hpq_skew hpq_div
   obtain ⟨text, htext_skew, htext_bounds⟩ := exists_global_skew_bounds p hp_skew
@@ -1086,12 +1094,12 @@ theorem exists_int_isSkewFlow_bounds [∀ a : V, Fintype (Star a)]
     rintro (a | e)
     · have hcont : Continuous (fun x : X ↦ ∑ s : Star a, (x ⟨a, s.1, s.2⟩ : ℤ)) :=
         continuous_finsetSum Finset.univ fun s _ ↦
-          continuous_subtype_val.comp (continuous_apply (⟨a, s.1, s.2⟩ : Total V))
+          continuous_subtypeVal.comp (continuous_apply (⟨a, s.1, s.2⟩ : Total V))
       exact isClosed_eq hcont continuous_const
     · have h1 : Continuous (fun x : X ↦ (x (totalReverse V e) : ℤ)) :=
-        continuous_subtype_val.comp (continuous_apply (totalReverse V e))
+        continuous_subtypeVal.comp (continuous_apply (totalReverse V e))
       have h2 : Continuous (fun x : X ↦ -(x e : ℤ)) :=
-        (continuous_subtype_val.comp (continuous_apply e)).neg
+        (continuous_subtypeVal.comp (continuous_apply e)).neg
       exact isClosed_eq h1 h2
   have hfip : ∀ F : Finset (V ⊕ Total V), (⋂ i ∈ F, C i).Nonempty := by
     intro F
@@ -1108,7 +1116,7 @@ theorem exists_int_isSkewFlow_bounds [∀ a : V, Fintype (Star a)]
   exact ⟨fun ⦃a b⦄ e ↦ (x ⟨a, b, e⟩ : ℤ),
     fun a b e ↦ hx (Sum.inr ⟨a, b, e⟩),
     fun a ↦ hx (Sum.inl a),
-    fun a b e ↦ (x ⟨a, b, e⟩).2⟩
+    fun a b e ↦ (x ⟨a, b, e⟩).property⟩
 
 /-- Floor-or-floor-plus-one rounding corollary on locally finite quivers: every real skew-symmetric
 flow `p` with integer vertex divergences `R` admits an integer skew-symmetric flow `t` with
@@ -1157,7 +1165,7 @@ private instance instHasInvolutiveReverseAdjQuiverVertex (G : SimpleGraph V) :
 private def adjQuiverStarEquiv (G : SimpleGraph V) (a : AdjQuiverVertex G) :
     Quiver.Star a ≃ G.neighborSet a.val where
   toFun s := ⟨s.1.val, s.2.down⟩
-  invFun v := ⟨⟨v.1⟩, ⟨v.2⟩⟩
+  invFun v := ⟨⟨v.val⟩, ⟨v.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1202,7 +1210,7 @@ theorem exists_int_skewFlow_bounds (G : SimpleGraph V) [∀ u : V, Fintype (G.ne
   · calc ∑ v : G.neighborSet u, t u v
         = ∑ v : G.neighborSet u, tq ((adjQuiverStarEquiv G ⟨u⟩).symm v).2 :=
           Finset.sum_congr rfl fun v _ ↦ by
-            have hv : G.Adj u v.1 := (G.mem_neighborSet u v.1).mp v.2
+            have hv : G.Adj u v.val := (G.mem_neighborSet u v.val).mp v.property
             dsimp only [t, adjQuiverStarEquiv]; rw [dite_eq_left hv]; rfl
       _ = ∑ s : Quiver.Star (⟨u⟩ : AdjQuiverVertex G), tq s.2 :=
           (Fintype.sum_equiv (adjQuiverStarEquiv G ⟨u⟩) _ _ fun s ↦ by
@@ -1221,7 +1229,7 @@ theorem exists_int_skewFlow_bounds (G : SimpleGraph V) [∀ u : V, Fintype (G.ne
 
 private lemma sum_neighborFinset_eq_sum_neighborSet {M : Type w} [AddCommMonoid M]
     (G : SimpleGraph V) (u : V) [Fintype (G.neighborSet u)] (f : V → M) :
-    ∑ v ∈ G.neighborFinset u, f v = ∑ v : G.neighborSet u, f v.1 := by
+    ∑ v ∈ G.neighborFinset u, f v = ∑ v : G.neighborSet u, f v.val := by
   rw [← Finset.sum_coe_sort (G.neighborFinset u) f]
   exact Fintype.sum_equiv
     (Equiv.subtypeEquivRight fun w ↦ by rw [mem_neighborFinset, mem_neighborSet])
@@ -1293,7 +1301,7 @@ instance instHasInvolutiveReverseSymTriangleQuiver : HasInvolutiveReverse SymTri
 /-- Every vertex of `SymTriangleQuiver` has finite outgoing star. -/
 instance instFintypeStarSymTriangleQuiver (a : SymTriangleQuiver) : Fintype (Star a) :=
   Fintype.ofEquiv {b : SymTriangleQuiver // a ≠ b}
-    { toFun := fun b ↦ ⟨b.1, ⟨b.2⟩⟩, invFun := fun s ↦ ⟨s.1, s.2.down⟩,
+    { toFun := fun b ↦ ⟨b.val, ⟨b.property⟩⟩, invFun := fun s ↦ ⟨s.1, s.2.down⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 namespace SymTriangleQuiver
@@ -1441,7 +1449,7 @@ instance instHasInvolutiveReverseSymTwoVertexQuiver : HasInvolutiveReverse SymTw
 /-- Every vertex of `SymTwoVertexQuiver` has finite outgoing star. -/
 instance instFintypeStarSymTwoVertexQuiver (a : SymTwoVertexQuiver) : Fintype (Star a) :=
   Fintype.ofEquiv {b : SymTwoVertexQuiver // a ≠ b}
-    { toFun := fun b ↦ ⟨b.1, ⟨b.2⟩⟩, invFun := fun s ↦ ⟨s.1, s.2.down⟩,
+    { toFun := fun b ↦ ⟨b.val, ⟨b.property⟩⟩, invFun := fun s ↦ ⟨s.1, s.2.down⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 @[simp]

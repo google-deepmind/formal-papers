@@ -115,7 +115,7 @@ theorem ofReal_cyclotomicCos {n : ℕ} (hn : n ≠ 0) (j : ℤ) :
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   rw [cyclotomicCos_def, Complex.ofReal_cos, Complex.cos]
   push_cast
-  rw [← Complex.exp_int_mul, ← Complex.exp_int_mul]
+  rw [← exp_intCast_mul, ← exp_intCast_mul]
   congr 2 <;> [ (congr 1; field_simp [hnC]); (congr 1; push_cast; field_simp [hnC]) ]
 
 /-- For $n \ne 0$, $e^{2\pi i / n}$ belongs to `Complex.cyclotomicIntermediateField n`. -/
@@ -200,7 +200,7 @@ theorem mem_cyclotomicGalOrbit_iff_of_mem {n : ℕ} (hn : n ≠ 0) {x : ℂ}
 `Complex.cyclotomicIntermediateField n`. -/
 theorem mem_cyclotomicIntermediateField_of_mem_cyclotomicGalOrbit {n : ℕ} {x y : ℂ}
     (hy : y ∈ cyclotomicGalOrbit n x) : y ∈ cyclotomicIntermediateField n := by
-  rcases mem_cyclotomicGalOrbit_iff.mp hy with ⟨_, hx, σ, rfl⟩; exact (σ ⟨x, hx⟩).2
+  rcases mem_cyclotomicGalOrbit_iff.mp hy with ⟨_, hx, σ, rfl⟩; exact (σ ⟨x, hx⟩).property
 
 /-- If `Complex.cyclotomicGalOrbit n x` is inhabited, then $n \ne 0$. -/
 theorem ne_zero_of_mem_cyclotomicGalOrbit {n : ℕ} {x y : ℂ}
@@ -247,7 +247,7 @@ theorem mem_cyclotomicGalOrbit_iff_minpoly_eq {n : ℕ} (hn : n ≠ 0) {x : ℂ}
   rw [mem_cyclotomicGalOrbit_iff_of_mem hn hx]
   refine ⟨?_, ?_⟩
   · rintro ⟨σ, rfl⟩
-    refine ⟨(σ ⟨x, hx⟩).2, ?_⟩
+    refine ⟨(σ ⟨x, hx⟩).property, ?_⟩
     rw [← IntermediateField.minpoly_eq (σ ⟨x, hx⟩), ← IntermediateField.minpoly_eq ⟨x, hx⟩]
     exact minpoly.algEquiv_eq σ ⟨x, hx⟩
   · rintro ⟨hy, hmp⟩
@@ -281,7 +281,7 @@ theorem cyclotomicGalOrbit_eq_of_mem {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) {
 theorem eq_of_mem_cyclotomicGalOrbit {n : ℕ} {x y : ℂ} (hy : y ∈ cyclotomicGalOrbit n x) :
     cyclotomicGalOrbit n y = cyclotomicGalOrbit n x := by
   rcases mem_cyclotomicGalOrbit_iff.mp hy with ⟨hn, hx, σ, rfl⟩
-  have hy_mem : (σ ⟨x, hx⟩ : ℂ) ∈ cyclotomicIntermediateField n := (σ ⟨x, hx⟩).2
+  have hy_mem : (σ ⟨x, hx⟩ : ℂ) ∈ cyclotomicIntermediateField n := (σ ⟨x, hx⟩).property
   have hmp := ((mem_cyclotomicGalOrbit_iff_minpoly_eq hn hx).mp hy).2
   ext z
   rw [mem_cyclotomicGalOrbit_iff_minpoly_eq hn hy_mem, mem_cyclotomicGalOrbit_iff_minpoly_eq hn hx,
@@ -356,7 +356,7 @@ theorem exp_two_pi_I_div_pow_dvd {n m : ℕ} (hn : n ≠ 0) (hd : m ∣ n) (hm :
     exp (2 * π * I / n) ^ m = exp (2 * π * I / ↑(n / m)) := by
   obtain ⟨k, rfl⟩ := hd
   have hk : k ≠ 0 := fun h ↦ hn (by simp [h])
-  rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero hm), ← exp_nat_mul]
+  rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero hm), ← exp_natCast_mul]
   have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm
   have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk
   congr 1; push_cast; field_simp [hmC, hkC]
@@ -958,7 +958,7 @@ theorem sum_sq_cyclotomicGalOrbit_cos_four_witness :
         ((4 : ℕ).totient : ℂ)) = 1 / 4 := by
   have htwo_sum : ∑ z ∈ cyclotomicGalOrbit 4 (exp (2 * π * I / (4 : ℕ)) ^ 2), z = -1 := by
     have hpow : exp (2 * π * I / (4 : ℕ)) ^ 2 = ((-1 : ℚ) : ℂ) := by
-      rw [← exp_nat_mul, show (2 : ℕ) * (2 * π * I / (4 : ℕ)) = π * I by push_cast; ring,
+      rw [← exp_natCast_mul, show (2 : ℕ) * (2 * π * I / (4 : ℕ)) = π * I by push_cast; ring,
         exp_pi_mul_I]
       norm_num
     rw [hpow, cyclotomicGalOrbit_ratCast (by decide) (-1), Finset.sum_singleton]; norm_num

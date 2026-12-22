@@ -20,6 +20,11 @@ Wagner–Preston representation into `InverseSemigroup.PartialPerm S`.
   `Semigroup.hasUniqueInverses_iff_isRegular_and_comm`, `InverseSemigroup.NaturalLE`,
   `InverseSemigroup.naturalLE_tfae`, `InverseSemigroup.wagnerPrestonPEquiv`,
   `InverseSemigroup.wagnerPrestonHom`, `InverseSemigroup.wagnerPrestonHom_injective`.
+
+## References
+
+* Jorge Almeida, Ondřej Klíma, *Binary patterns in the Prouhet-Thue-Morse sequence*,
+  arXiv:1904.07137 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

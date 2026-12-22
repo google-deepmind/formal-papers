@@ -38,6 +38,11 @@ axioms.
   `KnotTheory.TaitGraph.Oriented.cwrPair_reverse`,
   `KnotTheory.TaitGraph.Oriented.cwrPair_relabel`,
   `KnotTheory.TaitGraph.Oriented.cwrPair_rotateCrossing`.
+
+## References
+
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +279,7 @@ theorem cbPoly_of_zero (D : OrientedPDCode 0) (hAlt : D.toPDCode.IsAlternating) 
   · exact cbPoly_of_lt_two D hAlt hk
   · refine cbPoly_eq_zero_of_card_lt D hAlt ?_
     have : IsEmpty (BlackFace D.toPDCode hAlt) :=
-      ⟨fun u ↦ by obtain ⟨h, _⟩ := D.toPDCode.face_surjective u.1; exact h.elim0⟩
+      ⟨fun u ↦ by obtain ⟨h, _⟩ := D.toPDCode.face_surjective u.val; exact h.elim0⟩
     rw [Fintype.card_eq_zero]
     omega
 
@@ -285,7 +290,7 @@ theorem cwPoly_of_zero (D : OrientedPDCode 0) (hAlt : D.toPDCode.IsAlternating) 
   · exact cwPoly_of_lt_two D hAlt hk
   · refine cwPoly_eq_zero_of_card_lt D hAlt ?_
     have : IsEmpty (WhiteFace D.toPDCode hAlt) :=
-      ⟨fun u ↦ by obtain ⟨h, _⟩ := D.toPDCode.face_surjective u.1; exact h.elim0⟩
+      ⟨fun u ↦ by obtain ⟨h, _⟩ := D.toPDCode.face_surjective u.val; exact h.elim0⟩
     rw [Fintype.card_eq_zero]
     omega
 

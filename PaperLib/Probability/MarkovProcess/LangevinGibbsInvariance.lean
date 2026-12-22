@@ -150,7 +150,7 @@ private lemma exp_neg_mul_le_one_add_rpow {d : ℕ} {β : ℝ} (hβ : 0 < β) {r
     h1.trans (by linarith [Real.add_one_le_exp ((β / (m : ℝ)) * r)])
   have h3 : (δ * (1 + r)) ^ m ≤ Real.exp (β * r) := by
     have hpow := pow_le_pow_left₀ (by positivity) h2 m
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     have harg : (m : ℝ) * ((β / (m : ℝ)) * r) = β * r := by field_simp [hm_pos.ne']
     rwa [harg] at hpow
   rw [mul_pow] at h3
@@ -248,7 +248,7 @@ private lemma integrable_norm_pow_exp_neg_of_linear_lower_bound {d : ℕ} {U : E
     linarith [Real.add_one_le_exp (η * ‖x - xStar‖)]
   have hexp_k : (1 + η * ‖x - xStar‖) ^ k ≤ Real.exp ((c / 2) * ‖x - xStar‖) := by
     have hpk := pow_le_pow_left₀ (by positivity) hexp1 k
-    rw [← Real.exp_nat_mul] at hpk
+    rw [← Real.exp_natCast_mul] at hpk
     refine hpk.trans (Real.exp_le_exp.mpr ?_)
     have hkm : (k : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.le_succ k
     have hle : (k : ℝ) * η ≤ c / 2 := by
@@ -1240,7 +1240,7 @@ private lemma solvesOverdampedLangevin_rescaledPath {d : ℕ} {g : Euc(d) → Eu
       ⟨fun u : unitInterval ↦
           s⁻¹ • pathwiseFlow (-g) (fun r ↦ √2 • w r) y₀ (t * (u : ℝ)),
         ((continuous_pathwiseFlow (-g) (hw_cont.const_smul √2) y₀).comp
-          (continuous_subtype_val.const_mul t)).const_smul s⁻¹⟩
+          (continuous_subtypeVal.const_mul t)).const_smul s⁻¹⟩
     SolvesOverdampedLangevin (-g_s) (√2) (s⁻¹ • y₀) W_path Z_path := by
   intro s g_s Z_path u
   have hs_pos : 0 < s := Real.sqrt_pos.mpr ht
@@ -1351,7 +1351,7 @@ theorem invariant_langevinFlow_gibbsMeasure_of_linear_coercive {d : ℕ}
       fun i ↦ isPreBrownianReal_rescaledCoord hB ht_pos i
     have hcont : ∀ i : Fin d, ∀ a, Continuous (fun u : ℝ≥0 ↦ B_scaled i u a) := fun i a ↦
       continuous_const.mul ((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).comp
-        ((hB.continuous_path a).comp (continuous_const.mul continuous_subtype_val)))
+        ((hB.continuous_path a).comp (continuous_const.mul NNReal.continuous_coe)))
     let W : canonicalBrownianSpace d → (Fin d → C(unitInterval, ℝ)) :=
       fun a i ↦ unitIntervalRestrict (B_scaled i) (hcont i) a
     have hW_coord : ∀ i : Fin d,

@@ -8,7 +8,8 @@ public import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Polynomial
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 
 import TauCeti.Combinatorics.Graph.Connectivity.Walk.Isomorphism
 
@@ -36,6 +37,11 @@ multigraphs `Graph α β`, together with their evaluations (`Graph.reliability`,
   continuity, and analyticity API.
 * `Graph.Iso.reliabilityPoly_eq`, `Graph.Iso.reliability_eq`, `Graph.Iso.splitReliabilityPoly_eq`,
   `Graph.Iso.splitReliability_eq`: multigraph isomorphism invariance.
+
+## References
+
+* Pjotr Buys, *Density of reliability roots of simple graphs in the unit disk*, arXiv:2604.07541
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -409,19 +415,19 @@ private def Iso.restrictIso (f : Iso G H) {F : Set β} (_ : F ⊆ E(G)) :
     Iso (G.restrict F) (H.restrict (f.mapEdgeSet F)) where
   vertexEquiv := f.vertexEquiv
   edgeEquiv :=
-    { toFun := fun e ↦ ⟨f.edgeEquiv ⟨e.1, e.2.1⟩,
-        ⟨(f.edgeEquiv ⟨e.1, e.2.1⟩).2,
-          (f.mem_mapEdgeSet_iff F (f.edgeEquiv ⟨e.1, e.2.1⟩)).mpr
-            (by simpa using e.2.2)⟩⟩
-      invFun := fun e' ↦ ⟨f.edgeEquiv.symm ⟨e'.1, e'.2.1⟩,
-        ⟨(f.edgeEquiv.symm ⟨e'.1, e'.2.1⟩).2,
-          (f.mem_mapEdgeSet_iff F ⟨e'.1, e'.2.1⟩).mp e'.2.2⟩⟩
+    { toFun := fun e ↦ ⟨f.edgeEquiv ⟨e.val, e.property.1⟩,
+        ⟨(f.edgeEquiv ⟨e.val, e.property.1⟩).property,
+          (f.mem_mapEdgeSet_iff F (f.edgeEquiv ⟨e.val, e.property.1⟩)).mpr
+            (by simpa using e.property.2)⟩⟩
+      invFun := fun e' ↦ ⟨f.edgeEquiv.symm ⟨e'.val, e'.property.1⟩,
+        ⟨(f.edgeEquiv.symm ⟨e'.val, e'.property.1⟩).property,
+          (f.mem_mapEdgeSet_iff F ⟨e'.val, e'.property.1⟩).mp e'.property.2⟩⟩
       left_inv := fun e ↦ Subtype.ext (by simp)
       right_inv := fun e' ↦ Subtype.ext (by simp) }
   map_isLink_iff e x y := by
-    have heF : (e : β) ∈ F := e.2.2
-    have hmap : H.IsLink (f.edgeEquiv ⟨e.1, e.2.1⟩) (f.vertexEquiv x) (f.vertexEquiv y) ↔
-        G.IsLink e.1 x.1 y.1 := f.map_isLink_iff ⟨e.1, e.2.1⟩ x y
+    have heF : (e : β) ∈ F := e.property.2
+    have hmap : H.IsLink (f.edgeEquiv ⟨e.val, e.property.1⟩) (f.vertexEquiv x) (f.vertexEquiv y) ↔
+        G.IsLink e.val x.val y.val := f.map_isLink_iff ⟨e.val, e.property.1⟩ x y
     simp only [Equiv.coe_fn_mk, restrict_isLink, f.mem_mapEdgeSet_iff, Equiv.symm_apply_apply,
       heF, true_and]
     exact hmap
@@ -436,7 +442,7 @@ private theorem Iso.isSplitEdgeSet_mapEdgeSet_iff (f : Iso G H) (u v : V(G)) {F 
     H.IsSplitEdgeSet (f.vertexEquiv u) (f.vertexEquiv v) (f.mapEdgeSet F) ↔
       G.IsSplitEdgeSet u v F := by
   have hcomp := (f.restrictIso hF).componentCount_eq
-  have hreach := (f.restrictIso hF).reachable_iff ⟨u.1, by simp⟩ ⟨v.1, by simp⟩
+  have hreach := (f.restrictIso hF).reachable_iff ⟨u.val, by simp⟩ ⟨v.val, by simp⟩
   have hre : (H.restrict (f.mapEdgeSet F)).Reachable (f.vertexEquiv u) (f.vertexEquiv v) ↔
       (G.restrict F).Reachable u v := by exact hreach
   simp [IsSplitEdgeSet, f.mapEdgeSet_subset_edgeSet, hF, ← hcomp, hre]

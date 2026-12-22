@@ -50,6 +50,12 @@ roots of unity.
   $\sum_{k=1}^{n-1} \cot^4(\pi k / n)$, and $\sum_{k=1}^{n-1} \sin^{-4}(\pi k / n)$.
 * `Real.sum_Ico_sin_pow_zero_ne`, `Real.sum_Ico_inv_sin_sq_three`,
   `Real.sum_Ico_inv_sin_pow_four_three`: hypothesis-sharpness and non-tautological benchmarks.
+
+## References
+
+* Anders Karlsson, Massimiliano Pallich, *Volumes of spheres and special values of zeta
+  functions of $\mathbb{Z}$ and $\mathbb{Z}/n\mathbb{Z}$*, arXiv:2209.03590 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,7 +498,7 @@ private lemma sum_Ico_cexp_odd_angle {n : ℕ} (hn : 1 ≤ n) {r : ℤ} (hr : Od
       Complex.I * Complex.cot ((Real.pi : ℂ) * r / (2 * n)) := by
   set u : ℂ := Complex.exp (Complex.I * ((Real.pi : ℂ) * r / n)) with hu_def
   have hpow_n : u ^ n = -1 := by
-    rw [hu_def, ← Complex.exp_nat_mul]
+    rw [hu_def, ← Complex.exp_natCast_mul]
     have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have harg : (n : ℂ) * (Complex.I * ((Real.pi : ℂ) * r / n)) =
         (r : ℂ) * (Real.pi : ℂ) * Complex.I := by
@@ -508,7 +514,7 @@ private lemma sum_Ico_cexp_odd_angle {n : ℕ} (hn : 1 ≤ n) {r : ℤ} (hr : Od
       Complex.exp (Complex.I * ((k : ℂ) * ((Real.pi : ℂ) * r / n))) =
       ∑ k ∈ Finset.Ico 1 n, u ^ k := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hu_def, ← Complex.exp_nat_mul]
+    rw [hu_def, ← Complex.exp_natCast_mul]
     ring_nf
   rw [hsum_pow]
   have hgeom : (∑ k ∈ Finset.Ico 1 n, u ^ k) * (u - 1) = -1 - u := by
@@ -563,11 +569,11 @@ theorem sum_Ico_sin_pow_two_mul_add_one {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     have hj_le : j ≤ 2 * m + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     have hpow1 : (Complex.exp (θ * Complex.I)) ^ j =
         Complex.exp ((j : ℂ) * (θ * Complex.I)) := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
     have hpow2 : (-Complex.exp (-(θ * Complex.I))) ^ (2 * m + 1 - j) =
         (-1 : ℂ) ^ (2 * m + 1 - j) *
           Complex.exp (-(((2 * m + 1 - j : ℕ) : ℂ) * (θ * Complex.I))) := by
-      rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_nat_mul, mul_neg]
+      rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_natCast_mul, mul_neg]
     have hexp : Complex.exp ((j : ℂ) * (θ * Complex.I)) *
         Complex.exp (-(((2 * m + 1 - j : ℕ) : ℂ) * (θ * Complex.I))) =
         Complex.exp (Complex.I * ((k : ℂ) *
@@ -742,11 +748,11 @@ theorem sum_Ico_sin_pow_two_mul {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
     have hj_le : j ≤ 2 * m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     have hpow1 : (Complex.exp ((Real.pi : ℂ) * k / n * Complex.I)) ^ j =
         Complex.exp ((j : ℂ) * ((Real.pi : ℂ) * k / n * Complex.I)) := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
     have hpow2 : (-Complex.exp (-((Real.pi : ℂ) * k / n * Complex.I))) ^ (2 * m - j) =
         (-1 : ℂ) ^ (2 * m - j) *
           Complex.exp (-(((2 * m - j : ℕ) : ℂ) * ((Real.pi : ℂ) * k / n * Complex.I))) := by
-      rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_nat_mul, mul_neg]
+      rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_natCast_mul, mul_neg]
     have hexp : Complex.exp ((j : ℂ) * ((Real.pi : ℂ) * k / n * Complex.I)) *
         Complex.exp (-(((2 * m - j : ℕ) : ℂ) * ((Real.pi : ℂ) * k / n * Complex.I))) =
         Complex.exp (2 * (Real.pi : ℂ) * Complex.I *
@@ -777,7 +783,7 @@ theorem sum_Ico_sin_pow_two_mul {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
         Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((j : ℤ) - (m : ℤ) : ℤ) *
           (k : ℂ) / (n : ℂ)) = ∑ k ∈ Finset.range n, u ^ k := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       ring
     have hu_iff : u = 1 ↔ (n : ℤ) ∣ ((j : ℤ) - (m : ℤ)) := by
@@ -801,7 +807,7 @@ theorem sum_Ico_sin_pow_two_mul {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
       ring
     · have hu_ne : u ≠ 1 := mt hu_iff.mp hdvd
       have hpow_n : u ^ n = 1 := by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         have harg : (n : ℂ) * (2 * (Real.pi : ℂ) * Complex.I *
             (((j : ℤ) - (m : ℤ) : ℤ) : ℂ) / n) =
@@ -994,7 +1000,7 @@ private lemma cot_isRoot_complex_poly {n k : ℕ} (hk : k ∈ Finset.Ico 1 n) :
       ring
     rw [hexp, Complex.ofReal_div]
     field_simp [hsinC]
-  rw [hadd, hsub, div_pow, div_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [hadd, hsub, div_pow, div_pow, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hpos_exp : (n : ℂ) * (π * (k : ℂ) / n * Complex.I) = (k : ℂ) * (π * Complex.I) := by
     field_simp [hnC]
@@ -1007,8 +1013,8 @@ private lemma cot_isRoot_complex_poly {n k : ℕ} (hk : k ∈ Finset.Ico 1 n) :
     symm
     rw [inv_eq_one_div, div_eq_iff (pow_ne_zero _ (by norm_num)), ← mul_pow]
     norm_num
-  rw [hpos_exp, hneg_exp, Complex.exp_nat_mul, Complex.exp_pi_mul_I,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I, zpow_neg, zpow_natCast, hinv, sub_self]
+  rw [hpos_exp, hneg_exp, Complex.exp_natCast_mul, Complex.exp_pi_mul_I,
+    Complex.exp_intCast_mul, Complex.exp_pi_mul_I, zpow_neg, zpow_natCast, hinv, sub_self]
 
 private lemma cot_poly_coeff (n d : ℕ) :
     ((Polynomial.X + Polynomial.C Complex.I) ^ n -

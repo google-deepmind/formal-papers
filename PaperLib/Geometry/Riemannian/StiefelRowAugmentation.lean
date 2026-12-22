@@ -26,6 +26,12 @@ component sharpness witness.
   `Stiefel.RowAugmentationConjecture.betaDist_zeroPadRows_eq_of_lt`,
   `Stiefel.RowAugmentationConjecture.betaEDist_zeroPadRows_eq_of_joined`,
   `Stiefel.betaDist_zeroPadRows_ne_fin11`.
+
+## References
+
+* Simon Mataigne, P.-A. Absil, Nina Miolane, *Bounds on geodesic distances on the Stiefel
+  manifold for a family of Riemannian metrics*, arXiv:2408.07072 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

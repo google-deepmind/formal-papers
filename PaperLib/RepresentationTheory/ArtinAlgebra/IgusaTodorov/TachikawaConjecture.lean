@@ -60,6 +60,8 @@ semisimple base case, and quasi-Frobenius dual number properties.
   (2008), 1941–1944, `doi:10.1090/s0002-9939-08-09757-8`.
 * O. Celikbas and R. Takahashi, *Auslander–Reiten conjecture and Auslander–Reiten duality*,
   J. Algebra **382** (2013), 100–114, `doi:10.1016/j.jalgebra.2013.02.007`.
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

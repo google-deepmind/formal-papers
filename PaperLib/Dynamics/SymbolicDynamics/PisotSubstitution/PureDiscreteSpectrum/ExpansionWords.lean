@@ -226,11 +226,11 @@ theorem continuous_inflatedRow (σ : Substitution) (hσ : Nonerasing σ) :
   let j := imageParent σ hσ x.val c
   have hcut (k : ℤ) : ∀ᶠ y : Subshift σ in 𝓝 x, imageCut σ y.val k = imageCut σ x.val k := by
     have h : Tendsto (fun y : Subshift σ => imageCut σ y.val k) (𝓝 x) (𝓝 (imageCut σ x.val k)) :=
-      ((continuous_imageCut σ k).comp continuous_subtype_val).continuousAt
+      ((continuous_imageCut σ k).comp continuous_subtypeVal).continuousAt
     rwa [nhds_discrete ℤ, tendsto_pure] at h
   have hletter : ∀ᶠ y : Subshift σ in 𝓝 x, y.val j = x.val j := by
     have h : Tendsto (fun y : Subshift σ => y.val j) (𝓝 x) (𝓝 (x.val j)) :=
-      ((continuous_apply j).comp continuous_subtype_val).continuousAt
+      ((continuous_apply j).comp continuous_subtypeVal).continuousAt
     rwa [nhds_discrete Letter, tendsto_pure] at h
   apply tendsto_nhds_of_eventually_eq
   filter_upwards [hcut j, hcut (j + 1), hletter] with y hl hr ha

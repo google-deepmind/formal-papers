@@ -31,6 +31,11 @@ of `TauCeti.qPochhammerInf` for `partitionSeries`, `regularPartitionSeries`, `po
   `Nat.Partition.hasSum_restricted_eval_norm_lt_one`, `Nat.Partition.hasSum_partitionSeries_eval`,
   `Nat.Partition.hasSum_regularPartitionSeries_eval`, `Nat.Partition.hasSum_podSeries_eval`,
   `Nat.Partition.hasSum_distinctsSeries_eval`, `Nat.Partition.hasSum_overpartitionSeries_eval`.
+
+## References
+
+* Xiangyu Ding, Lisa Hui Sun, *Truncated theta series from the Bailey lattice*, arXiv:2403.11608
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

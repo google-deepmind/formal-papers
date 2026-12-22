@@ -407,8 +407,9 @@ theorem IsPolyMatrixMap.comp {M N K : ℕ}
     {f : Matrix (Fin M) (Fin M) ℝ → Matrix (Fin N) (Fin N) ℝ}
     (hg : IsPolyMatrixMap g) (hf : IsPolyMatrixMap f) : IsPolyMatrixMap (g ∘ f) := by
   obtain ⟨P, hP⟩ := hf; obtain ⟨Q, hQ⟩ := hg
-  refine ⟨fun i j ↦ MvPolynomial.bind₁ (fun kl ↦ P kl.1 kl.2) (Q i j), fun A i j ↦ ?_⟩
-  rw [Function.comp_apply, hQ (f A) i j, matrixEval_def, matrixEval_def, MvPolynomial.aeval_bind₁]
+  refine ⟨fun i j ↦ MvPolynomial.aeval (fun kl ↦ P kl.1 kl.2) (Q i j), fun A i j ↦ ?_⟩
+  rw [Function.comp_apply, hQ (f A) i j, matrixEval_def, matrixEval_def,
+    MvPolynomial.comp_aeval_apply]
   congr 1; ext ⟨k, l⟩; simp [hP A k l, matrixEval_def]
 
 /-- Every `ℝ`-linear map between matrix spaces is a polynomial matrix map. -/
@@ -443,12 +444,14 @@ theorem IsPolyMatrixMap.preimage_isClosed {M N : ℕ}
     IsMatrixZariskiClosed (f ⁻¹' T) := by
   obtain ⟨P, hP⟩ := hf; obtain ⟨I, rfl⟩ := isMatrixZariskiClosed_iff_exists_ideal.1 hT
   let bindP : MvPolynomial (Fin N × Fin N) ℝ →ₐ[ℝ] MvPolynomial (Fin M × Fin M) ℝ :=
-    MvPolynomial.bind₁ fun kl : Fin N × Fin N ↦ P kl.1 kl.2
+    MvPolynomial.aeval fun kl : Fin N × Fin N ↦ P kl.1 kl.2
   have hpre : f ⁻¹' {B | ∀ q ∈ I, matrixEval B q = 0} =
       {A | ∀ r ∈ bindP '' (I : Set (MvPolynomial (Fin N × Fin N) ℝ)), matrixEval A r = 0} := by
     ext A; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_image, SetLike.mem_coe]
     have heq : ∀ q, matrixEval (f A) q = matrixEval A (bindP q) := fun q ↦ by
-      rw [matrixEval_def, matrixEval_def, MvPolynomial.aeval_bind₁]
+      rw [matrixEval_def, matrixEval_def]
+      dsimp only [bindP]
+      rw [MvPolynomial.comp_aeval_apply]
       congr 1; ext ⟨k, l⟩; simp [hP A k l, matrixEval_def]
     exact ⟨fun h _ ⟨q, hq, hr⟩ ↦ hr ▸ (heq q).symm.trans (h q hq),
       fun h q hq ↦ (heq q).trans (h _ ⟨q, hq, rfl⟩)⟩
@@ -604,12 +607,12 @@ theorem zariskiClosureGL_eq_self_of_isClosed {H : Subgroup (GL (Fin N) ℝ)}
 matrices by a polynomial matrix map. -/
 def IsPolyGroupHom {r : ℕ} {G : Subgroup (GL (Fin N) ℝ)} (ρ : G →* GL (Fin r) ℝ) : Prop :=
   ∃ f : Matrix (Fin N) (Fin N) ℝ → Matrix (Fin r) (Fin r) ℝ, IsPolyMatrixMap f ∧
-    ∀ g : G, (ρ g : Matrix (Fin r) (Fin r) ℝ) = f (g.1 : Matrix (Fin N) (Fin N) ℝ)
+    ∀ g : G, (ρ g : Matrix (Fin r) (Fin r) ℝ) = f (g.val : Matrix (Fin N) (Fin N) ℝ)
 
 lemma isPolyGroupHom_def {r : ℕ} {G : Subgroup (GL (Fin N) ℝ)} (ρ : G →* GL (Fin r) ℝ) :
     IsPolyGroupHom ρ =
       (∃ f : Matrix (Fin N) (Fin N) ℝ → Matrix (Fin r) (Fin r) ℝ, IsPolyMatrixMap f ∧
-        ∀ g : G, (ρ g : Matrix (Fin r) (Fin r) ℝ) = f (g.1 : Matrix (Fin N) (Fin N) ℝ)) := rfl
+        ∀ g : G, (ρ g : Matrix (Fin r) (Fin r) ℝ) = f (g.val : Matrix (Fin N) (Fin N) ℝ)) := rfl
 
 /-- The canonical inclusion `G →* GL (Fin N) ℝ` is polynomial. -/
 theorem isPolyGroupHom_subtype (G : Subgroup (GL (Fin N) ℝ)) :
@@ -627,14 +630,14 @@ theorem IsPolyGroupHom.comp {r D : ℕ} {G : Subgroup (GL (Fin N) ℝ)}
     IsPolyGroupHom (κ.comp (ρ.codRestrict H hρH)) := by
   obtain ⟨f₁, hf₁, h₁⟩ := hρ; obtain ⟨f₂, hf₂, h₂⟩ := hκ
   exact ⟨f₂ ∘ f₁, hf₂.comp hf₁, fun g ↦ by
-    change (κ ⟨ρ g, hρH g⟩ : Matrix (Fin D) (Fin D) ℝ) = f₂ (f₁ (g.1 : Matrix (Fin N) (Fin N) ℝ))
+    change (κ ⟨ρ g, hρH g⟩ : Matrix (Fin D) (Fin D) ℝ) = f₂ (f₁ (g.val : Matrix (Fin N) (Fin N) ℝ))
     rw [h₂ ⟨ρ g, hρH g⟩, h₁ g]⟩
 
 /-- Restricting a polynomial group homomorphism to a subgroup preserves polynomiality. -/
 theorem IsPolyGroupHom.restrict {r : ℕ} {H G : Subgroup (GL (Fin N) ℝ)} (hHG : H ≤ G)
     {ρ : G →* GL (Fin r) ℝ} (hρ : IsPolyGroupHom ρ) :
     IsPolyGroupHom (ρ.comp (Subgroup.inclusion hHG)) := by
-  obtain ⟨f, hf, h⟩ := hρ; exact ⟨f, hf, fun g ↦ h ⟨g.1, hHG g.2⟩⟩
+  obtain ⟨f, hf, h⟩ := hρ; exact ⟨f, hf, fun g ↦ h ⟨g.val, hHG g.property⟩⟩
 
 /-- Conjugation by a fixed element of `GL (Fin N) ℝ` is polynomial. -/
 theorem IsPolyGroupHom.conj (h : GL (Fin N) ℝ) (G : Subgroup (GL (Fin N) ℝ)) :
@@ -649,7 +652,7 @@ theorem IsPolyGroupHom.preimage_isClosed {r : ℕ} {G : Subgroup (GL (Fin N) ℝ
     {ρ : G →* GL (Fin r) ℝ} (hρ : IsPolyGroupHom ρ)
     {T : Set (Matrix (Fin r) (Fin r) ℝ)} (hT : IsMatrixZariskiClosed T) :
     ∃ U : Set (Matrix (Fin N) (Fin N) ℝ), IsMatrixZariskiClosed U ∧
-      ∀ g : G, ((ρ g : Matrix (Fin r) (Fin r) ℝ) ∈ T ↔ (g.1 : Matrix (Fin N) (Fin N) ℝ) ∈ U) := by
+      ∀ g : G, ((ρ g : Matrix (Fin r) (Fin r) ℝ) ∈ T ↔ (g.val : Matrix (Fin N) (Fin N) ℝ) ∈ U) := by
   obtain ⟨f, hf, heq⟩ := hρ
   exact ⟨f ⁻¹' T, hf.preimage_isClosed hT, fun g ↦ by rw [heq g, Set.mem_preimage]⟩
 
@@ -660,7 +663,7 @@ theorem IsPolyGroupHom.image_matrixZariskiClosure_subset {r : ℕ} {G : Subgroup
     (hΓG : Γ ≤ G) (hGΓ : G ≤ zariskiClosureGL Γ) :
     glMatrixSet ρ.range ⊆ matrixZariskiClosure (glMatrixSet ((Γ.subgroupOf G).map ρ)) := by
   obtain ⟨f, hf, heq⟩ := hρ; rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-  have him := hf.image_matrixZariskiClosure_subset (glMatrixSet Γ) ⟨g.1, hGΓ g.2, rfl⟩
+  have him := hf.image_matrixZariskiClosure_subset (glMatrixSet Γ) ⟨g.val, hGΓ g.property, rfl⟩
   rw [← heq g] at him; refine matrixZariskiClosure_mono ?_ him
   rintro _ ⟨_, ⟨γ, hγ, rfl⟩, rfl⟩
   exact ⟨ρ ⟨γ, hΓG hγ⟩, ⟨⟨γ, hΓG hγ⟩, hγ, rfl⟩, heq ⟨γ, hΓG hγ⟩⟩
@@ -720,7 +723,7 @@ theorem isZariskiConnected_zariskiClosure_image_of_isPolyGroupHom {r : ℕ}
   obtain ⟨f, hf, heq⟩ := hρ
   have him : glMatrixSet ρ.range = f '' glMatrixSet G := by
     ext A; simp only [mem_glMatrixSet_iff, MonoidHom.mem_range, Set.mem_image]
-    exact ⟨fun ⟨_, ⟨g, rfl⟩, hA⟩ ↦ ⟨g.1, ⟨g.1, g.2, rfl⟩, hA ▸ (heq g).symm⟩,
+    exact ⟨fun ⟨_, ⟨g, rfl⟩, hA⟩ ↦ ⟨g.val, ⟨g.val, g.property, rfl⟩, hA ▸ (heq g).symm⟩,
       fun ⟨_, ⟨g, hg, rfl⟩, hA⟩ ↦ ⟨ρ ⟨g, hg⟩, ⟨⟨g, hg⟩, rfl⟩, hA ▸ heq ⟨g, hg⟩⟩⟩
   refine (him ▸ hf.isZariskiConnected_image hGc).of_subset_closure ?_ ?_
   · rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩; exact ⟨ρ g, him_sub ⟨ρ g, ⟨g, rfl⟩, rfl⟩, rfl⟩
@@ -730,7 +733,7 @@ theorem isZariskiConnected_zariskiClosure_image_of_isPolyGroupHom {r : ℕ}
 
 private lemma glMatrixSet_subset_iUnion_coset {H G : Subgroup (GL (Fin N) ℝ)} :
     glMatrixSet G ⊆ ⋃ c : G ⧸ H.subgroupOf G,
-      (((Quotient.out c : G).1 : Matrix (Fin N) (Fin N) ℝ) * ·) ''
+      (((Quotient.out c : G).val : Matrix (Fin N) (Fin N) ℝ) * ·) ''
         matrixZariskiClosure (glMatrixSet H) := by
   classical
   rintro _ ⟨g, hgG, rfl⟩
@@ -739,7 +742,7 @@ private lemma glMatrixSet_subset_iUnion_coset {H G : Subgroup (GL (Fin N) ℝ)} 
   have hq : QuotientGroup.mk (s := H.subgroupOf G) (Quotient.out c) =
       QuotientGroup.mk ⟨g, hgG⟩ := QuotientGroup.out_eq' c
   rw [QuotientGroup.eq] at hq
-  exact ⟨((((Quotient.out c : G)⁻¹ * ⟨g, hgG⟩ : G).1 : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ),
+  exact ⟨((((Quotient.out c : G)⁻¹ * ⟨g, hgG⟩ : G).val : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ),
     subset_matrixZariskiClosure _ ⟨_, hq, rfl⟩, by simp [← Matrix.mul_assoc]⟩
 
 /-- Any Zariski closed finite-index subgroup of a Zariski connected subgroup of `GL (Fin N) ℝ`
@@ -755,21 +758,21 @@ theorem eq_of_isZariskiConnected_of_relIndex_ne_zero {H G : Subgroup (GL (Fin N)
   let C := matrixZariskiClosure (glMatrixSet H)
   let rep : (G ⧸ H.subgroupOf G) → G := Quotient.out
   let cosetSet (c : G ⧸ H.subgroupOf G) : Set (Matrix (Fin N) (Fin N) ℝ) :=
-    (((rep c).1 : Matrix (Fin N) (Fin N) ℝ) * ·) '' C
+    (((rep c).val : Matrix (Fin N) (Fin N) ℝ) * ·) '' C
   let V := ⋃ c ∈ Finset.univ.filter (· ≠ q1), cosetSet c
   have hC : IsMatrixZariskiClosed C := isMatrixZariskiClosed_matrixZariskiClosure _
   have hV : IsMatrixZariskiClosed V :=
     isMatrixZariskiClosed_biUnion_finset _ fun c _ ↦ isMatrixZariskiClosed_mul_left_image _ hC
   have hcoset_mem : ∀ (c : G ⧸ H.subgroupOf G) (g : GL (Fin N) ℝ),
-      (g : Matrix (Fin N) (Fin N) ℝ) ∈ cosetSet c → ((rep c).1⁻¹ * g) ∈ H := by
+      (g : Matrix (Fin N) (Fin N) ℝ) ∈ cosetSet c → ((rep c).val⁻¹ * g) ∈ H := by
     intro c g ⟨B, hB, hEq⟩
-    have hmul : (((rep c).1⁻¹ : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) *
+    have hmul : (((rep c).val⁻¹ : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) *
         (g : Matrix (Fin N) (Fin N) ℝ) = B := by
       rw [← hEq, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
     rw [← hHc, mem_zariskiClosureGL_iff, Units.val_mul]; exact hmul ▸ hB
-  have hrep_eq_q1 : ∀ c : G ⧸ H.subgroupOf G, (rep c).1 ∈ H → c = q1 := fun c hrepH ↦ by
+  have hrep_eq_q1 : ∀ c : G ⧸ H.subgroupOf G, (rep c).val ∈ H → c = q1 := fun c hrepH ↦ by
     refine (QuotientGroup.out_eq' c).symm.trans (QuotientGroup.eq.2 ?_)
-    change ((rep c)⁻¹ * 1).1 ∈ H; simpa using H.inv_mem hrepH
+    change ((rep c)⁻¹ * 1).val ∈ H; simpa using H.inv_mem hrepH
   have hcover : glMatrixSet G ⊆ C ∪ V := by
     rintro _ ⟨g, hgG, rfl⟩
     let c : G ⧸ H.subgroupOf G := QuotientGroup.mk ⟨g, hgG⟩
@@ -785,19 +788,19 @@ theorem eq_of_isZariskiConnected_of_relIndex_ne_zero {H G : Subgroup (GL (Fin N)
       have hq : QuotientGroup.mk (s := H.subgroupOf G) (rep c) = QuotientGroup.mk ⟨g, hgG⟩ :=
         QuotientGroup.out_eq' c
       rw [QuotientGroup.eq] at hq
-      exact ⟨((((rep c)⁻¹ * ⟨g, hgG⟩ : G).1 : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ),
+      exact ⟨((((rep c)⁻¹ * ⟨g, hgG⟩ : G).val : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ),
         subset_matrixZariskiClosure _ ⟨_, hq, rfl⟩, by simp [← Matrix.mul_assoc]⟩
   have hdisj : Disjoint (glMatrixSet G ∩ C) (glMatrixSet G ∩ V) := by
     refine Set.disjoint_left.2 fun A ⟨⟨g, _, hAg⟩, hAC⟩ ⟨_, hAV⟩ ↦ ?_
     subst hAg; have hgH : g ∈ H := hHc ▸ mem_zariskiClosureGL_iff.2 hAC
     obtain ⟨c, hc, hcA⟩ := Set.mem_iUnion₂.1 hAV
-    have hrepH : (rep c).1 ∈ H := by
+    have hrepH : (rep c).val ∈ H := by
       simpa [mul_assoc] using H.inv_mem (H.mul_mem (hcoset_mem c g hcA) (H.inv_mem hgH))
     exact (Finset.mem_filter.1 hc).2 (hrep_eq_q1 c hrepH)
   rcases hGc.2 C V hC hV hcover hdisj with hGU | hGV
   · exact le_antisymm hHG fun g hgG ↦ hHc ▸ mem_zariskiClosureGL_iff.2 (hGU ⟨g, hgG, rfl⟩)
   · exfalso; obtain ⟨c, hc, hc1V⟩ := Set.mem_iUnion₂.1 (hGV ⟨1, G.one_mem, rfl⟩)
-    have hrepH : (rep c).1 ∈ H := by simpa using H.inv_mem (hcoset_mem c 1 hc1V)
+    have hrepH : (rep c).val ∈ H := by simpa using H.inv_mem (hcoset_mem c 1 hc1V)
     exact (Finset.mem_filter.1 hc).2 (hrep_eq_q1 c hrepH)
 
 /-- Passing to the Zariski closure preserves finiteness of relative index. -/
@@ -811,7 +814,7 @@ theorem relIndex_zariskiClosureGL_ne_zero {Γ₀ Γ : Subgroup (GL (Fin N) ℝ)}
   let H := zariskiClosureGL Γ₀; let G := zariskiClosureGL Γ
   let rep : (Γ ⧸ Γ₀.subgroupOf Γ) → Γ := Quotient.out
   let cosetSet (c : Γ ⧸ Γ₀.subgroupOf Γ) : Set (Matrix (Fin N) (Fin N) ℝ) :=
-    (((rep c).1 : Matrix (Fin N) (Fin N) ℝ) * ·) '' matrixZariskiClosure (glMatrixSet Γ₀)
+    (((rep c).val : Matrix (Fin N) (Fin N) ℝ) * ·) '' matrixZariskiClosure (glMatrixSet Γ₀)
   have hunionClosed : IsMatrixZariskiClosed (⋃ c : Γ ⧸ Γ₀.subgroupOf Γ, cosetSet c) := by
     simpa using isMatrixZariskiClosed_biUnion_finset Finset.univ
       fun c _ ↦ isMatrixZariskiClosed_mul_left_image _
@@ -822,16 +825,16 @@ theorem relIndex_zariskiClosureGL_ne_zero {Γ₀ Γ : Subgroup (GL (Fin N) ℝ)}
   let ψ : (Γ ⧸ Γ₀.subgroupOf Γ) → (G ⧸ H.subgroupOf G) :=
     Quotient.lift (fun γ ↦ QuotientGroup.mk (incl γ)) fun γ₁ γ₂ hrel ↦ by
       refine QuotientGroup.eq.2 ?_
-      have hrel' : (γ₁⁻¹ * γ₂).1 ∈ Γ₀ :=
+      have hrel' : (γ₁⁻¹ * γ₂).val ∈ Γ₀ :=
         (QuotientGroup.leftRel_apply (s := Γ₀.subgroupOf Γ)).1 hrel
       exact le_zariskiClosureGL Γ₀ hrel'
   have hψ_surj : Function.Surjective ψ := fun q ↦ by
     let g : G := Quotient.out q
-    obtain ⟨c, B, hB, hEq⟩ := Set.mem_iUnion.1 (hcoverG g.2)
-    have hmem : ((rep c).1⁻¹ * g.1) ∈ H := by
+    obtain ⟨c, B, hB, hEq⟩ := Set.mem_iUnion.1 (hcoverG g.property)
+    have hmem : ((rep c).val⁻¹ * g.val) ∈ H := by
       rw [mem_zariskiClosureGL_iff, Units.val_mul]
-      have hmul : (((rep c).1⁻¹ : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) *
-          (g.1 : Matrix (Fin N) (Fin N) ℝ) = B := by
+      have hmul : (((rep c).val⁻¹ : GL (Fin N) ℝ) : Matrix (Fin N) (Fin N) ℝ) *
+          (g.val : Matrix (Fin N) (Fin N) ℝ) = B := by
         rw [← hEq, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
       exact hmul ▸ hB
     refine ⟨c, ?_⟩

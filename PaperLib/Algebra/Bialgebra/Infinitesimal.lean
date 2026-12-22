@@ -29,6 +29,11 @@ filtration.
   `InfinitesimalBialgebra.IsNonUnitalInfinitesimalBialgebra`,
   `InfinitesimalBialgebra.IsUnitalInfinitesimalBialgebra`: Joni–Rota and Loday–Ronco infinitesimal
   bialgebra predicates, sign duality, principal derivations, and filtration multiplicativity.
+
+## References
+
+* Pierre J. Clavier, Douglas Modesto, *Coalgebras, bialgebras and Rota-Baxter algebras from
+  shuffles of rooted forests*, arXiv:2501.02557 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,9 +391,9 @@ theorem IsCoassociativeComul.lTensor_mul'_assoc_rTensor_map {Δ : H →ₗ[K] H 
       TensorProduct.map g (convMulRight Δ f) := TensorProduct.ext' fun _ _ ↦ rfl
   refine LinearMap.ext fun x ↦ ?_
   have hx := LinearMap.congr_fun h2 (Δ.rTensor H (Δ x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hΔ.apply x] at hx
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hΔ.apply x] at hx
   simp only [LinearMap.comp_apply, LinearMap.congr_fun h1, ← LinearMap.congr_fun h3 (Δ x),
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   exact hx
 
 /-- Binary convolution associativity $(f \star g) \star h = f \star (g \star h)$ on
@@ -413,7 +418,7 @@ theorem IsCoassociativeComul.convMul_assoc {Δ : H →ₗ[K] H ⊗[K] H}
     TensorProduct.ext_threefold fun a b c ↦ by simp [mul_assoc]
   refine LinearMap.ext fun x ↦ ?_
   have hx := LinearMap.congr_fun hassoc (Δ.rTensor H (Δ x))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hΔ.apply x] at hx
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hΔ.apply x] at hx
   rw [convMul_apply, convMul_apply, LinearMap.congr_fun h1 (Δ x), LinearMap.congr_fun h2 (Δ x)]
   simpa only [LinearMap.comp_apply] using hx
 
@@ -497,16 +502,16 @@ private lemma mul_mem_primFiltration_of_step {Δ : H →ₗ[K] H ⊗[K] H} {c : 
         · rcases hy with ⟨ty, hty⟩
           rw [← hty]
           exact TensorProduct.inductionOn ty
-            (fun a b ↦ ⟨⟨x * a.1, primFiltration_mono Δ (by omega)
-              (ih (p + 1 + q) (by omega) rfl hx a.2)⟩ ⊗ₜ[K]
-              ⟨b.1, primFiltration_mono Δ (by omega) b.2⟩, rfl⟩)
+            (fun a b ↦ ⟨⟨x * a.val, primFiltration_mono Δ (by omega)
+              (ih (p + 1 + q) (by omega) rfl hx a.property)⟩ ⊗ₜ[K]
+              ⟨b.val, primFiltration_mono Δ (by omega) b.property⟩, rfl⟩)
             (fun u v hu hv ↦ by rw [map_add, map_add]; exact Submodule.add_mem _ hu hv)
         · rcases hx with ⟨tx, htx⟩
           rw [← htx]
           exact TensorProduct.inductionOn tx
-            (fun a b ↦ ⟨⟨a.1, primFiltration_mono Δ (by omega) a.2⟩ ⊗ₜ[K]
-              ⟨b.1 * y, primFiltration_mono Δ (by omega)
-                (ih (p + (q + 1)) (by omega) rfl b.2 hy)⟩, rfl⟩)
+            (fun a b ↦ ⟨⟨a.val, primFiltration_mono Δ (by omega) a.property⟩ ⊗ₜ[K]
+              ⟨b.val * y, primFiltration_mono Δ (by omega)
+                (ih (p + (q + 1)) (by omega) rfl b.property hy)⟩, rfl⟩)
             (fun u v hu hv ↦ by rw [map_add, map_add]; exact Submodule.add_mem _ hu hv)
         · exact ⟨⟨x, primFiltration_mono Δ (by omega) hx⟩ ⊗ₜ[K]
             ⟨y, primFiltration_mono Δ (by omega) hy⟩, rfl⟩
@@ -568,7 +573,8 @@ theorem isJoniRotaInfinitesimalBialgebra_principalJoniRotaComul {e : H} (he : e 
   refine ⟨LinearMap.ext fun a ↦ ?_, fun a b ↦ ?_⟩
   · have hea : e * (e * a) = 0 := by rw [← mul_assoc, he, zero_mul]
     have hae : a * e * e = 0 := by rw [mul_assoc, he, mul_zero]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, principalJoniRotaComul_apply, map_sub,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, principalJoniRotaComul_apply,
+      map_sub,
       LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, hae, hea, he, TensorProduct.zero_tmul,
       TensorProduct.tmul_zero, zero_sub, sub_zero, TensorProduct.neg_tmul, map_neg,
       TensorProduct.assoc_tmul, mul_assoc e a e]

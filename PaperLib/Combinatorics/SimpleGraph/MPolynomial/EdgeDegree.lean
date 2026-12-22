@@ -21,6 +21,11 @@ topological indices.
 ## Main declarations
 
 - `PaperLib.SimpleGraph.edgeDegreeCount`, `PaperLib.SimpleGraph.edgeDegreeCount_comm`,
+  `PaperLib.SimpleGraph.edgeDegreeCount_le_card_edgeFinset`,
+  `PaperLib.SimpleGraph.edgeDegreeCount_pos_iff_exists_adj`,
+  `PaperLib.SimpleGraph.edgeDegreeCount_eq_zero_iff`,
+  `PaperLib.SimpleGraph.IsRegularOfDegree.edgeDegreeCount_eq`,
+  `PaperLib.SimpleGraph.edgeDegreeCount_top`,
   `PaperLib.SimpleGraph.Iso.edgeDegreeCount_eq`,
   `PaperLib.SimpleGraph.sum_edgeDegreeCount_eq_card_edgeFinset`.
 - `PaperLib.SimpleGraph.sum_edgeFinset_min_max_degree_eq_sum_edgeDegreeCount`,
@@ -44,6 +49,8 @@ topological indices.
   (1975), doi:10.1021/ja00856a001.
 - S. Wagner and H. Wang, *Introduction to Chemical Graph Theory*, Chapman and Hall/CRC, 2018,
   doi:10.1201/9780429450532.
+* Siegfried Van Hille, *The symmetric function theorem via the Fa\`a di Bruno formula*,
+  arXiv:2207.11241 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,6 +180,80 @@ theorem Iso.edgeDegreeCount_eq [Fintype W] {G₁ : SimpleGraph V} {H : SimpleGra
           e.apply_symm_apply, e.apply_symm_apply]
     · induction b using Sym2.ind with
       | _ u v => simp
+
+/-- Every edge-degree multiplicity is at most `G.edgeFinset.card`. -/
+theorem edgeDegreeCount_le_card_edgeFinset (i j : ℕ) :
+    edgeDegreeCount G i j ≤ G.edgeFinset.card := by
+  rw [edgeDegreeCount_def]
+  exact Finset.card_filter_le _ _
+
+/-- Positivity characterization: `0 < edgeDegreeCount G i j` if and only if some edge joins a
+vertex of degree `i` to a vertex of degree `j`. -/
+theorem edgeDegreeCount_pos_iff_exists_adj (i j : ℕ) :
+    0 < edgeDegreeCount G i j ↔
+      ∃ u v, G.Adj u v ∧ G.degree u = i ∧ G.degree v = j := by
+  rw [edgeDegreeCount_def, Finset.card_pos]
+  constructor
+  · rintro ⟨e, he⟩
+    rcases Finset.mem_filter.mp he with ⟨hedge, hmap⟩
+    induction e using Sym2.ind with
+    | _ u v =>
+      have hadj : G.Adj u v := G.mem_edgeFinset.mp hedge
+      have hs : s(G.degree u, G.degree v) = s(i, j) := hmap
+      rcases Sym2.eq_iff.mp hs with ⟨hu, hv⟩ | ⟨hu, hv⟩
+      · exact ⟨u, v, hadj, hu, hv⟩
+      · exact ⟨v, u, hadj.symm, hv, hu⟩
+  · rintro ⟨u, v, hadj, hu, hv⟩
+    exact ⟨s(u, v), Finset.mem_filter.mpr
+      ⟨G.mem_edgeFinset.mpr hadj, by change s(G.degree u, G.degree v) = s(i, j); rw [hu, hv]⟩⟩
+
+/-- Vanishing characterization: `edgeDegreeCount G i j = 0` if and only if no edge joins a
+vertex of degree `i` to a vertex of degree `j`. -/
+theorem edgeDegreeCount_eq_zero_iff (i j : ℕ) :
+    edgeDegreeCount G i j = 0 ↔
+      ∀ u v, G.Adj u v → ¬ (G.degree u = i ∧ G.degree v = j) := by
+  rw [← not_iff_not, ← ne_eq, ← Nat.pos_iff_ne_zero, edgeDegreeCount_pos_iff_exists_adj]
+  push Not
+  rfl
+
+end EdgeDegreeCount
+
+section EdgeDegreeCountSpecial
+
+variable {V : Type*} [Fintype V]
+
+/-- On a `d`-regular finite simple graph, all edges have endpoint degree pair `(d, d)`. -/
+theorem IsRegularOfDegree.edgeDegreeCount_eq {G : SimpleGraph V} [DecidableRel G.Adj]
+    {d : ℕ} (h : G.IsRegularOfDegree d) (i j : ℕ) :
+    edgeDegreeCount G i j = if i = d ∧ j = d then G.edgeFinset.card else 0 := by
+  rw [edgeDegreeCount_def]
+  have hcongr : (G.edgeFinset.filter fun e ↦ e.map (fun v ↦ G.degree v) = s(i, j)) =
+      G.edgeFinset.filter fun _ ↦ i = d ∧ j = d := by
+    refine Finset.filter_congr fun e _ ↦ ?_
+    induction e using Sym2.ind with
+    | _ u v =>
+      change s(G.degree u, G.degree v) = s(i, j) ↔ i = d ∧ j = d
+      rw [h u, h v, Sym2.eq_iff]
+      tauto
+  rw [hcongr]
+  split_ifs with hij
+  · simp [hij]
+  · simp [hij]
+
+/-- Exact edge-degree multiplicities on the complete graph `⊤`. -/
+theorem edgeDegreeCount_top [DecidableEq V] (i j : ℕ) :
+    edgeDegreeCount (⊤ : SimpleGraph V) i j =
+      if i = Fintype.card V - 1 ∧ j = Fintype.card V - 1 then
+        (Fintype.card V).choose 2
+      else 0 := by
+  rw [IsRegularOfDegree.edgeDegreeCount_eq IsRegularOfDegree.top,
+    card_edgeFinset_top_eq_card_choose_two]
+
+end EdgeDegreeCountSpecial
+
+section EdgeDegreeCount
+
+variable {V W : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- Canonical ordered degree pair $(\min(d_u, d_v), \max(d_u, d_v))$ of an undirected edge. -/
 def edgeOrderedDegrees (e : Sym2 V) : ℕ × ℕ :=

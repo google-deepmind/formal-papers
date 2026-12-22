@@ -54,6 +54,11 @@ This module develops two foundational tools for Kullback–Leibler relative entr
   attainment at `P.tilted (fun x ↦ -C x)`, and uniqueness of the Gibbs minimizer.
 * `InformationTheory.exists_gibbsFreeEnergy_bool_witness`: non-degenerate witness on `Bool`
   with non-uniform prior and non-constant cost.
+
+## References
+
+* Bo Yuan, Qinsheng Zhang, Yongxin Chen, *An optimal control approach to particle filtering on
+  Lie groups*, arXiv:2212.02324 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

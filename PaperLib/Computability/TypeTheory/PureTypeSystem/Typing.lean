@@ -381,7 +381,7 @@ theorem CompatConv.trans {R : Term S C → Term S C → Prop} {M N P : Term S C}
 /-- `CompatConv R` is an equivalence relation on `Term S C`. -/
 theorem CompatConv.equivalence (R : Term S C → Term S C → Prop) :
     Equivalence (CompatConv (S := S) (C := C) R) :=
-  Relation.EqvGen.is_equivalence _
+  Relation.EqvGen.equivalence _
 
 /-- Lift `BetaConv` into `CompatConv R`. -/
 theorem CompatConv.of_betaConv {R : Term S C → Term S C → Prop} {M N : Term S C}

@@ -48,6 +48,11 @@ This module develops three related pillars of circuit-based matroid theory:
   `Matroid.projGeomMatroid_isHyperplane_exists_dual_linearEquiv`,
   `Matroid.projGeomMatroid_isHyperplane_transitive`,
   `Matroid.projGeomMatroid_dual_isCircuit_transitive`.
+
+## References
+
+* Matthew Baker, Hope Dobbelaere, Brennan Fullmer, Patrik Gajdoš, *Matroid bingo*,
+  arXiv:2509.02832 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -502,20 +507,20 @@ theorem choose_rank_add_one_le_indep_ncard_of_forall_not_isColoop
     have hE_card : @Fintype.card M.E M.ground_finite.fintype = n := by
       rw [@Fintype.card_eq_nat_card M.E M.ground_finite.fintype, Nat.card_coe_set_eq]
     let f : M.E ≃ Fin n := @Fintype.equivFinOfCardEq M.E M.ground_finite.fintype n hE_card
-    let fromFin : Finset (Fin n) → Set α := fun A ↦ (fun i ↦ (f.symm i).1) '' (A : Set (Fin n))
+    let fromFin : Finset (Fin n) → Set α := fun A ↦ (fun i ↦ (f.symm i).val) '' (A : Set (Fin n))
     have hfrom_inj : Function.Injective fromFin := by
       intro A₁ A₂ hEq
-      have hval : Function.Injective (fun i : Fin n ↦ (f.symm i).1) :=
+      have hval : Function.Injective (fun i : Fin n ↦ (f.symm i).val) :=
         Subtype.val_injective.comp f.symm.injective
       exact Finset.coe_injective (hval.image_injective hEq)
     have hfrom_sub : ∀ A : Finset (Fin n), fromFin A ⊆ M.E := by
-      rintro A _ ⟨i, _, rfl⟩; exact (f.symm i).2
+      rintro A _ ⟨i, _, rfl⟩; exact (f.symm i).property
     have hfrom_ncard : ∀ A : Finset (Fin n), (fromFin A).ncard = A.card := fun A ↦ by
-      have hval : Function.Injective (fun i : Fin n ↦ (f.symm i).1) :=
+      have hval : Function.Injective (fun i : Fin n ↦ (f.symm i).val) :=
         Subtype.val_injective.comp f.symm.injective
       rw [ncard_image_of_injective _ hval, ncard_coe_finset]
     let toFin : Set α → Finset (Fin n) :=
-      fun S ↦ Finset.univ.filter (fun i : Fin n ↦ (f.symm i).1 ∈ S)
+      fun S ↦ Finset.univ.filter (fun i : Fin n ↦ (f.symm i).val ∈ S)
     have hfrom_to : ∀ S ⊆ M.E, fromFin (toFin S) = S := fun S hSE ↦ by
       ext x
       simp only [fromFin, toFin, Finset.coe_filter, Finset.mem_univ, true_and, mem_image,
@@ -646,10 +651,10 @@ noncomputable def projGeomMatroidIso {K : Type*} [DivisionRing K]
   Iso.ofForallIndep φ fun I ↦ by
     classical
     have hV : (projGeomMatroid K V).Indep ((↑) '' I) ↔
-        LinearIndependent K (fun x : ↑((↑) '' I : Set (ℙ K V)) ↦ x.1.rep) :=
+        LinearIndependent K (fun x : ↑((↑) '' I : Set (ℙ K V)) ↦ x.val.rep) :=
       projGeomMatroid_indep_iff
     have hW : (projGeomMatroid K W).Indep ((↑) '' (φ '' I)) ↔
-        LinearIndependent K (fun y : ↑((↑) '' (φ '' I) : Set (ℙ K W)) ↦ y.1.rep) :=
+        LinearIndependent K (fun y : ↑((↑) '' (φ '' I) : Set (ℙ K W)) ↦ y.val.rep) :=
       projGeomMatroid_indep_iff
     rw [hV, hW]
     let eI : I ≃ ↑((↑) '' I : Set (ℙ K V)) :=
@@ -658,24 +663,24 @@ noncomputable def projGeomMatroidIso {K : Type*} [DivisionRing K]
       (Equiv.Set.image φ I φ.injective).trans
         (Equiv.Set.image Subtype.val (φ '' I) Subtype.val_injective)
     rw [← linearIndependent_equiv eI, ← linearIndependent_equiv eφI]
-    have hc_fun : ∀ x : I, ∃ c : Kˣ, c • e x.1.1.rep = (φ₀ x.1.1).rep := fun x ↦ by
-      have hne : e x.1.1.rep ≠ 0 := e.map_ne_zero_iff.mpr x.1.1.rep_ne_zero
-      have hmk : Projectivization.mk K (e x.1.1.rep) hne = φ₀ x.1.1 := by
-        conv_rhs => rw [← x.1.1.mk_rep]
+    have hc_fun : ∀ x : I, ∃ c : Kˣ, c • e x.val.val.rep = (φ₀ x.val.val).rep := fun x ↦ by
+      have hne : e x.val.val.rep ≠ 0 := e.map_ne_zero_iff.mpr x.val.val.rep_ne_zero
+      have hmk : Projectivization.mk K (e x.val.val.rep) hne = φ₀ x.val.val := by
+        conv_rhs => rw [← x.val.val.mk_rep]
         rfl
-      obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep K (e x.1.1.rep) hne
+      obtain ⟨c, hc⟩ := Projectivization.exists_smul_eq_mk_rep K (e x.val.val.rep) hne
       exact ⟨c, hc.trans (by rw [hmk])⟩
     choose c hc using hc_fun
-    have h1 : ((fun x : ↑((↑) '' I : Set (ℙ K V)) ↦ x.1.rep) ∘ eI) =
-        fun x : I ↦ x.1.1.rep := rfl
-    have h2 : ((fun y : ↑((↑) '' (φ '' I) : Set (ℙ K W)) ↦ y.1.rep) ∘ eφI) =
-        fun x : I ↦ c x • e x.1.1.rep := funext fun x ↦ by
+    have h1 : ((fun x : ↑((↑) '' I : Set (ℙ K V)) ↦ x.val.rep) ∘ eI) =
+        fun x : I ↦ x.val.val.rep := rfl
+    have h2 : ((fun y : ↑((↑) '' (φ '' I) : Set (ℙ K W)) ↦ y.val.rep) ∘ eφI) =
+        fun x : I ↦ c x • e x.val.val.rep := funext fun x ↦ by
       dsimp only [Function.comp_apply, eφI, Equiv.trans_apply, Equiv.Set.image_apply, φ,
         Equiv.subtypeEquiv_apply]
       exact (hc x).symm
     rw [h1, h2]
-    have he_li : LinearIndependent K (fun x : I ↦ x.1.1.rep) ↔
-        LinearIndependent K (fun x : I ↦ e x.1.1.rep) :=
+    have he_li : LinearIndependent K (fun x : I ↦ x.val.val.rep) ↔
+        LinearIndependent K (fun x : I ↦ e x.val.val.rep) :=
       (LinearMap.linearIndependent_iff (e : V →ₗ[K] W) e.ker).symm
     rw [he_li]
     refine ⟨fun h ↦ h.units_smul c, fun h ↦ ?_⟩
@@ -839,7 +844,7 @@ private lemma exists_linearEquiv_comp_eq_of_dual_ne_zero {K : Type*} [Field K]
         let w : V := (g ⟨v - f₁ v • v₁, hk₁ v⟩ : V) + f₁ v • v₂
         have hf2_w : f₂ w = f₁ v := by
           have hgker : f₂ (g ⟨v - f₁ v • v₁, hk₁ v⟩ : V) = 0 :=
-            LinearMap.mem_ker.mp (g ⟨v - f₁ v • v₁, hk₁ v⟩).2
+            LinearMap.mem_ker.mp (g ⟨v - f₁ v • v₁, hk₁ v⟩).property
           change f₂ ((g ⟨v - f₁ v • v₁, hk₁ v⟩ : V) + f₁ v • v₂) = f₁ v
           rw [map_add, hgker, zero_add, map_smul, smul_eq_mul, hv₂, mul_one]
         have hsub_eq : (⟨w - f₂ w • v₂, hk₂ w⟩ : LinearMap.ker f₂) =
@@ -851,7 +856,7 @@ private lemma exists_linearEquiv_comp_eq_of_dual_ne_zero {K : Type*} [Field K]
         let v : V := (g.symm ⟨w - f₂ w • v₂, hk₂ w⟩ : V) + f₂ w • v₁
         have hf1_v : f₁ v = f₂ w := by
           have hgker : f₁ (g.symm ⟨w - f₂ w • v₂, hk₂ w⟩ : V) = 0 :=
-            LinearMap.mem_ker.mp (g.symm ⟨w - f₂ w • v₂, hk₂ w⟩).2
+            LinearMap.mem_ker.mp (g.symm ⟨w - f₂ w • v₂, hk₂ w⟩).property
           change f₁ ((g.symm ⟨w - f₂ w • v₂, hk₂ w⟩ : V) + f₂ w • v₁) = f₂ w
           rw [map_add, hgker, zero_add, map_smul, smul_eq_mul, hv₁, mul_one]
         have hsub_eq : (⟨v - f₁ v • v₁, hk₁ v⟩ : LinearMap.ker f₁) =
@@ -861,7 +866,7 @@ private lemma exists_linearEquiv_comp_eq_of_dual_ne_zero {K : Type*} [Field K]
         exact sub_add_cancel w (f₂ w • v₂) }
   refine ⟨e, fun v ↦ ?_⟩
   have hgker : f₂ (g ⟨v - f₁ v • v₁, hk₁ v⟩ : V) = 0 :=
-    LinearMap.mem_ker.mp (g ⟨v - f₁ v • v₁, hk₁ v⟩).2
+    LinearMap.mem_ker.mp (g ⟨v - f₁ v • v₁, hk₁ v⟩).property
   change f₂ ((g ⟨v - f₁ v • v₁, hk₁ v⟩ : V) + f₁ v • v₂) = f₁ v
   rw [map_add, hgker, zero_add, map_smul, smul_eq_mul, hv₂, mul_one]
 

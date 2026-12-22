@@ -32,6 +32,12 @@ uniformly for all $x \ge 16$ and $1 \le m \le \frac{\log\log x}{2 e}$ under stan
 ## Main declarations
 
 - `SteinhausMultiplicative.steinhausFirstMoment_omegaShell_lower_bound`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,15 +62,15 @@ private lemma continuous_coe_zpow (k : ℤ) : Continuous fun z : Circle ↦ (z :
       (fun z : Circle ↦ (z : ℂ)) ∘ fun z : Circle ↦ z ^ k :=
     funext fun z ↦ (Circle.coe_zpow z k).symm
   rw [h]
-  exact continuous_subtype_val.comp (continuous_zpow k)
+  exact continuous_subtypeVal.comp (continuous_zpow k)
 
 private lemma continuous_pi_zpow {n : ℕ} (α : Fin n → ℤ) :
     Continuous fun z : Fin n → Circle ↦ ∏ j : Fin n, (z j : ℂ) ^ (α j) :=
   continuous_finsetProd _ fun j _ ↦ (continuous_coe_zpow (α j)).comp (continuous_apply j)
 
 private lemma continuous_pi_primeExp {r : ℕ} (n : ℕ) :
-    Continuous fun z : Fin r → Circle ↦ ∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp n i.1) :=
-  continuous_pi_zpow (fun i ↦ primeExpFinsupp n i.1)
+    Continuous fun z : Fin r → Circle ↦ ∏ i : Fin r, (z i : ℂ) ^ (primeExpFinsupp n i.val) :=
+  continuous_pi_zpow (fun i ↦ primeExpFinsupp n i.val)
 
 private lemma exp_one_lt_log_of_sixteen_le {x : ℝ} (hx : 16 ≤ x) : Real.exp 1 < Real.log x := by
   have hlog16 : Real.log 16 = 4 * Real.log 2 := by
@@ -106,18 +112,18 @@ private lemma one_sub_mul_le_one_sub_pow {a : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 
 private lemma sqrt_lt_nthPrime_add {x : ℝ} {r₀ r₁ : ℕ}
     (hr₀ : r₀ = Nat.primeCounting ⌊√x⌋₊) (hr : r₀ + r₁ = Nat.primeCounting ⌊x⌋₊)
     (l : Fin r₁) :
-    √x < (nthPrime (r₀ + l.1) : ℝ) ∧ nthPrime (r₀ + l.1) ≤ ⌊x⌋₊ := by
-  have hlt_floor : ⌊√x⌋₊ < nthPrime (r₀ + l.1) := by
+    √x < (nthPrime (r₀ + l.val) : ℝ) ∧ nthPrime (r₀ + l.val) ≤ ⌊x⌋₊ := by
+  have hlt_floor : ⌊√x⌋₊ < nthPrime (r₀ + l.val) := by
     by_contra hle
     have hk := nthPrime_le_iff_lt_primeCounting.mp (not_lt.mp hle)
     rw [← hr₀] at hk
     omega
-  have hsqrt_lt : √x < (nthPrime (r₀ + l.1) : ℝ) := by
+  have hsqrt_lt : √x < (nthPrime (r₀ + l.val) : ℝ) := by
     have h1 : √x < ((⌊√x⌋₊ : ℝ) + 1) := Nat.lt_floor_add_one √x
-    have h2 : ((⌊√x⌋₊ + 1 : ℕ) : ℝ) ≤ (nthPrime (r₀ + l.1) : ℝ) := by exact_mod_cast hlt_floor
+    have h2 : ((⌊√x⌋₊ + 1 : ℕ) : ℝ) ≤ (nthPrime (r₀ + l.val) : ℝ) := by exact_mod_cast hlt_floor
     push_cast at h2; linarith only [h1, h2]
-  have hle_x : nthPrime (r₀ + l.1) ≤ ⌊x⌋₊ :=
-    nthPrime_le_iff_lt_primeCounting.mpr (by rw [← hr]; exact Nat.add_lt_add_left l.2 r₀)
+  have hle_x : nthPrime (r₀ + l.val) ≤ ⌊x⌋₊ :=
+    nthPrime_le_iff_lt_primeCounting.mpr (by rw [← hr]; exact Nat.add_lt_add_left l.isLt r₀)
   exact ⟨hsqrt_lt, hle_x⟩
 
 /-! ### 2. Bondarenko–Seip Homogeneous Steinhaus Lower Bound -/
@@ -234,9 +240,9 @@ theorem steinhausFirstMoment_omegaShell_lower_bound :
         Nat.monotone_primeCounting (Nat.floor_mono hY_le_x)
       set r₁ : ℕ := Nat.primeCounting ⌊x⌋₊ - r₀
       have hr_sum : r₀ + r₁ = Nat.primeCounting ⌊x⌋₊ := Nat.add_sub_of_le hr₀_le
-      let p_of : Fin r₁ → ℕ := fun l ↦ nthPrime (r₀ + l.1)
+      let p_of : Fin r₁ → ℕ := fun l ↦ nthPrime (r₀ + l.val)
       have hp_pos : ∀ l : Fin r₁, (0 : ℝ) < (p_of l : ℝ) := fun l ↦ by
-        exact_mod_cast (prime_nthPrime (r₀ + l.1)).pos
+        exact_mod_cast (prime_nthPrime (r₀ + l.val)).pos
       have hy_div_le : ∀ l : Fin r₁, x / (p_of l : ℝ) ≤ Y := fun l ↦ by
         have hlt := (sqrt_lt_nthPrime_add rfl hr_sum l).1
         have hp_ge : Y ≤ (p_of l : ℝ) := hlt.le
@@ -245,7 +251,7 @@ theorem steinhausFirstMoment_omegaShell_lower_bound :
           _ ≤ Y * (p_of l : ℝ) := mul_le_mul_of_nonneg_left hp_ge hY_pos.le
       let S_poly : Fin r₁ → (Fin r₀ → Circle) → ℂ := fun l z₁ ↦
         ∑ b ∈ omegaShell j (x / (p_of l : ℝ)),
-          ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.1)
+          ∏ i : Fin r₀, (z₁ i : ℂ) ^ (primeExpFinsupp b i.val)
       have hS_cont : ∀ l : Fin r₁, Continuous (S_poly l) := fun l ↦
         continuous_finsetSum _ fun b _ ↦ continuous_pi_primeExp b
       let gfun : (Fin r₀ → Circle) → ℝ := fun z₁ ↦
@@ -379,7 +385,7 @@ theorem steinhausFirstMoment_omegaShell_lower_bound :
                 have hk_lt : k - r₀ < r₁ := by
                   have hlt_sum : k < r₀ + r₁ := by rw [hr_sum]; exact hk.2.trans_le hpc_le
                   omega
-                have hφ_eq : (φk k).1 = k - r₀ := Nat.min_eq_left (by omega)
+                have hφ_eq : (φk k).val = k - r₀ := Nat.min_eq_left (by omega)
                 rw [Finset.mem_coe, Finset.mem_filter]
                 refine ⟨Finset.mem_univ _, mem_omegaShell.mpr ⟨hb1, ?_, hΩb⟩⟩
                 have hp_le_xb : p_of (φk k) ≤ ⌊x / (b : ℝ)⌋₊ := by
@@ -686,7 +692,7 @@ theorem steinhausFirstMoment_omegaShell_lower_bound :
               exact Finset.mem_coe.mpr (Nat.mem_primesLE.mpr
                 ⟨Nat.le_floor hp_max, prime_nthPrime _⟩)
             · intro l₁ _ l₂ _ heq
-              have hval : r₀ + l₁.1 = r₀ + l₂.1 := nthPrime_strictMono.injective heq
+              have hval : r₀ + l₁.val = r₀ + l₂.val := nthPrime_strictMono.injective heq
               exact Fin.ext (by omega)
           have hpi_hi := (hpi_bds (x / (max a b : ℝ)) hxm_X₁).2
           rw [card_omegaShell_one] at hpi_hi

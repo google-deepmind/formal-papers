@@ -2,8 +2,11 @@ module
 
 public import PaperLib.Probability.GaussianTail.MillsRatio
 public import Mathlib.Probability.Distributions.Exponential
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Moments.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -11,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
-# Craig's Integral Representation for the Gaussian Tail Function
+# Craig's Integral Representation and Exponential Expectations for the Gaussian Tail Function
 
 This module formalizes Craig's finite-interval trigonometric integral representation for the
 standard Gaussian upper tail function `ProbabilityTheory.gaussianQ` on $[0, \infty)$,
@@ -19,39 +22,87 @@ $$
   Q(x) = \frac{1}{\pi} \int_0^{\pi / 2} \exp\!\left(-\frac{x^2}{2 \sin^2 \theta}\right)
     \mathrm{d}\theta \qquad (x \ge 0),
 $$
-together with the Laplace transform of `ProbabilityTheory.expMeasure` at nonnegative arguments and
-the resulting moment-generating-function averaging identities for expectations of
-$Q(\sqrt{a Y})$ and $Q(\sqrt{a Y})\,Q(\sqrt{b Y})$ under an exponential law $Y \sim \mathrm{Exp}(r)$
-($r > 0$).
+regularity and integrability of the trigonometric integrand, negative-axis sharpness witnesses
+showing failure of the identity for $x < 0$, Craig's moment-generating function expectation identity
+for $Q(\sqrt{c\,\Omega})$ on general finite measure spaces, the Laplace transform of
+`ProbabilityTheory.expMeasure` at nonnegative arguments, and the resulting closed-form exponential
+expectations, monotonicity, high-SNR asymptotics, and derivative/product-integral identities for
+$Q(\sqrt{a Y})$ and $Q(\sqrt{a Y})\,Q(\sqrt{b Y})$ under $Y \sim \mathrm{Exp}(r)$ ($r > 0$).
 
-## Main declarations
+## Main definitions
 
-- `ProbabilityTheory.craigIntegrand`, `ProbabilityTheory.craigIntegrand_def`,
-  `ProbabilityTheory.craigIntegrand_zero`: the angular integrand
-  $\exp\bigl(-x^2 / (2 \sin^2 \theta)\bigr)$ of Craig's representation and its evaluation at
-  $x = 0$.
-- `ProbabilityTheory.gaussianQ_eq_craigIntegral`: Craig's identity
-  $Q(x) = \pi^{-1} \int_0^{\pi / 2} \exp\bigl(-x^2 / (2 \sin^2 \theta)\bigr)\,\mathrm{d}\theta$
-  for all $x \ge 0$, proved under standard Lean axioms by parametric differentiation under the
-  integral sign, explicit angular antidifferentiation via $u = x \cot \theta$, and comparison at
-  $+\infty$.
-- `ProbabilityTheory.mgf_neg_expMeasure`: Laplace transform
-  $\int y \mapsto e^{-s y}\,\mathrm{d}(\mathrm{expMeasure}\;r) = r / (r + s)$ for $r > 0$ and
-  $s \ge 0$.
-- `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure`: exact expectation formula
-  $\int Q(\sqrt{a y})\,\mathrm{d}(\mathrm{expMeasure}\;r) =
-  \frac{1}{2}\bigl(1 - \sqrt{a / (2 r + a)}\bigr)$
-  for $r > 0$ and $a \ge 0$.
-- `ProbabilityTheory.integral_gaussianQ_sqrt_mul_expMeasure`: exact double-integral expectation
-  formula for $\int Q(\sqrt{a y})\,Q(\sqrt{b y})\,\mathrm{d}(\mathrm{expMeasure}\;r)$ when $r > 0$
-  and $a, b \ge 0$.
+- `ProbabilityTheory.craigIntegrand`: the angular integrand
+  $\exp\bigl(-x^2 / (2 \sin^2 \theta)\bigr)$ appearing in Craig's representation.
 
-## Source correspondence
+## Main results
+
+- `ProbabilityTheory.craigIntegrand_def`, `ProbabilityTheory.craigIntegrand_zero`,
+  `ProbabilityTheory.exp_neg_sq_div_two_mul_sin_sq_nonneg`,
+  `ProbabilityTheory.exp_neg_sq_div_two_mul_sin_sq_le_one`,
+  `ProbabilityTheory.continuousOn_exp_neg_sq_div_two_mul_sin_sq`,
+  `ProbabilityTheory.integrableOn_exp_neg_sq_div_two_mul_sin_sq`,
+  `ProbabilityTheory.intervalIntegrable_exp_neg_sq_div_two_mul_sin_sq`,
+  `ProbabilityTheory.intervalIntegral_exp_neg_sq_div_two_mul_sin_sq_eq_setIntegral`: pointwise
+  definition, bounds, continuity on $(0, \pi / 2)$, and Lebesgue/interval integrability of Craig's
+  integrand.
+- `ProbabilityTheory.gaussianQ_eq_craigIntegral`,
+  `ProbabilityTheory.gaussianQ_eq_craig_setIntegral`: Craig's interval-integral and set-integral
+  identities for `ProbabilityTheory.gaussianQ` on $[0, \infty)$, proved under standard Lean axioms.
+- `ProbabilityTheory.craig_integral_zero`, `ProbabilityTheory.craig_integral_le_half`,
+  `ProbabilityTheory.craig_integral_lt_gaussianQ_of_neg`,
+  `ProbabilityTheory.not_gaussianQ_eq_craig_integral_of_neg`: evaluation at $x = 0$, global upper
+  bound $1 / 2$, and strict reversal on $(-\infty, 0)$.
+- `ProbabilityTheory.intervalIntegrable_mgf_neg_div_two_mul_sin_sq`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_mul_eq_craig_mgf`,
+  `ProbabilityTheory.mgf_neg_expMeasure`: general MGF averaging identity on finite measure spaces
+  and Laplace transform of `ProbabilityTheory.expMeasure`.
+- `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_mul_expMeasure`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_inv`,
+  `ProbabilityTheory.HasLaw.integral_gaussianQ_sqrt_expMeasure`,
+  `ProbabilityTheory.HasLaw.integral_gaussianQ_sqrt_expMeasure_inv`,
+  `ProbabilityTheory.integral_sum_gaussianQ_sqrt_expMeasure`,
+  `ProbabilityTheory.HasLaw.integral_sum_gaussianQ_sqrt_expMeasure`: closed-form exponential
+  expectations, double-integral product formula, `HasLaw` pushforwards, and finite linear
+  combinations.
+- `ProbabilityTheory.hasDerivAt_gaussianQ_sqrt_mul`,
+  `ProbabilityTheory.hasDerivAt_exp_neg_mul_gaussianQ_sqrt_antideriv`,
+  `ProbabilityTheory.integrableOn_exp_mul_gaussianQ_sqrt`,
+  `ProbabilityTheory.integrable_gaussianQ_sqrt_expMeasure`,
+  `ProbabilityTheory.integral_Ioi_exp_mul_gaussianQ_sqrt`: derivative/antiderivative cancellation
+  and improper-integral forms.
+- `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_zero_scale`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_pos`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_le_half`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_lt_half`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_mono_rate`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_strictMono_rate`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_inv_anti`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_inv_strictAnti`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_anti_scale`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_strictAnti_scale`,
+  `ProbabilityTheory.tendsto_integral_gaussianQ_sqrt_expMeasure_nhdsGT_zero`,
+  `ProbabilityTheory.tendsto_integral_gaussianQ_sqrt_expMeasure_inv_atTop`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_one_one`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_three_one`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_nonpos`,
+  `ProbabilityTheory.integral_gaussianQ_sqrt_expMeasure_nonpos_ne_half`: bounds, parameter
+  monotonicity, high-SNR limits, and non-vacuity / boundary witnesses.
+
+## References
 
 - John W. Craig, *A new, simple and exact result for calculating the probability of error for
   two-dimensional signal constellations*, IEEE Military Communications Conference (MILCOM), 1991,
   pp. 571–575.
+- Marvin K. Simon and Mohamed-Slim Alouini, *Digital Communication over Fading Channels*, 2nd ed.,
+  Wiley, 2005, Chapter 5.
 - Andrea Goldsmith, *Wireless Communications*, Cambridge University Press, 2005, Chapter 6.
+
+## References
+
+* Selma Benouadah, Mojtaba Vaezi, Ruizhan Shen, Hamid Jafarkhani, *End-to-End NOMA with Perfect
+  and Quantized CSI Over Rayleigh Fading Channels*, arXiv:2602.13446 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -63,7 +114,7 @@ open scoped Topology
 
 namespace ProbabilityTheory
 
-/-! ### Craig's angular integrand -/
+/-! ### Craig's angular integrand and regularity -/
 
 /-- The angular integrand $\exp\bigl(-x^2 / (2 \sin^2 \theta)\bigr)$ appearing in Craig's
 finite-interval integral representation of `ProbabilityTheory.gaussianQ`. -/
@@ -71,7 +122,7 @@ def craigIntegrand (x θ : ℝ) : ℝ :=
   Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2))
 
 /-- Pointwise formula for `ProbabilityTheory.craigIntegrand`. -/
-@[simp, grind =]
+@[grind =]
 theorem craigIntegrand_def (x θ : ℝ) :
     craigIntegrand x θ = Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) := by
   rfl
@@ -81,15 +132,59 @@ theorem craigIntegrand_zero (θ : ℝ) :
     craigIntegrand 0 θ = 1 := by
   simp [craigIntegrand_def]
 
+/-- Pointwise nonnegativity of Craig's trigonometric integrand on $\mathbb{R}$. -/
+theorem exp_neg_sq_div_two_mul_sin_sq_nonneg (x θ : ℝ) :
+    0 ≤ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) :=
+  (Real.exp_pos _).le
+
+/-- Pointwise upper bound $\exp(-x^2 / (2\sin^2\theta)) \le 1$ on $\mathbb{R}$ (including at
+multiples of $\pi$ under real division by zero). -/
+theorem exp_neg_sq_div_two_mul_sin_sq_le_one (x θ : ℝ) :
+    Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) ≤ 1 := by
+  refine Real.exp_le_one_iff.mpr ?_
+  exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg x]) (by positivity)
+
+/-- Continuity of Craig's integrand $\theta \mapsto \exp(-x^2 / (2\sin^2\theta))$ on the open
+first-quadrant interval $(0, \pi / 2)$. -/
+theorem continuousOn_exp_neg_sq_div_two_mul_sin_sq (x : ℝ) :
+    ContinuousOn (fun θ : ℝ ↦ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)))
+      (Set.Ioo 0 (Real.pi / 2)) := by
+  refine ContinuousOn.rexp (continuousOn_const.div ?_ fun θ hθ ↦ ?_)
+  · exact (continuous_const.mul (Real.continuous_sin.pow 2)).continuousOn
+  · have hsin : 0 < Real.sin θ :=
+      Real.sin_pos_of_pos_of_lt_pi hθ.1 (hθ.2.trans (half_lt_self Real.pi_pos))
+    positivity
+
+/-- Lebesgue integrability of Craig's integrand on $(0, \pi / 2)$. -/
+theorem integrableOn_exp_neg_sq_div_two_mul_sin_sq (x : ℝ) :
+    IntegrableOn (fun θ : ℝ ↦ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)))
+      (Set.Ioo 0 (Real.pi / 2)) := by
+  have : Fact (volume (Set.Ioo (0 : ℝ) (Real.pi / 2)) < ⊤) := ⟨measure_Ioo_lt_top⟩
+  refine MeasureTheory.Integrable.of_bound
+    ((continuousOn_exp_neg_sq_div_two_mul_sin_sq x).aestronglyMeasurable measurableSet_Ioo) 1 ?_
+  filter_upwards with θ
+  rw [Real.norm_of_nonneg (exp_neg_sq_div_two_mul_sin_sq_nonneg x θ)]
+  exact exp_neg_sq_div_two_mul_sin_sq_le_one x θ
+
+/-- Interval integrability of Craig's integrand on $[0, \pi / 2]$. -/
+theorem intervalIntegrable_exp_neg_sq_div_two_mul_sin_sq (x : ℝ) :
+    IntervalIntegrable (fun θ : ℝ ↦ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)))
+      volume 0 (Real.pi / 2) :=
+  (intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_div_two_pos.le).mpr
+    (integrableOn_exp_neg_sq_div_two_mul_sin_sq x)
+
+/-- Equality between the interval integral over $0..\pi/2$ and the set integral over
+$(0, \pi / 2)$ for Craig's integrand. -/
+theorem intervalIntegral_exp_neg_sq_div_two_mul_sin_sq_eq_setIntegral (x : ℝ) :
+    (∫ θ in (0 : ℝ)..(Real.pi / 2), Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2))) =
+      ∫ θ in Set.Ioo 0 (Real.pi / 2), Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) := by
+  rw [intervalIntegral.integral_of_le Real.pi_div_two_pos.le, integral_Ioc_eq_integral_Ioo]
+
 /-! ### Analytic lemmas for Craig's integral -/
 
 private lemma sin_pos_of_mem_Ioc_pi_div_two {θ : ℝ} (hθ : θ ∈ Ioc 0 (Real.pi / 2)) :
     0 < Real.sin θ :=
   Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, Real.pi_pos])
-
-private lemma craigIntegrand_nonneg (x θ : ℝ) :
-    0 ≤ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) :=
-  (Real.exp_pos _).le
 
 private lemma craigIntegrand_le_exp_neg_sq_div_two (x : ℝ) {θ : ℝ}
     (hθ : θ ∈ Ioc 0 (Real.pi / 2)) :
@@ -102,15 +197,8 @@ private lemma craigIntegrand_le_exp_neg_sq_div_two (x : ℝ) {θ : ℝ}
   have hle : x ^ 2 / 2 ≤ x ^ 2 / (2 * Real.sin θ ^ 2) := by
     rw [div_le_div_iff₀ two_pos (by positivity)]
     nlinarith [sq_nonneg x]
-  linarith [ show -x ^ 2 / (2 * Real.sin θ ^ 2) = -(x ^ 2 / (2 * Real.sin θ ^ 2)) by ring,
-    show -x ^ 2 / 2 = -(x ^ 2 / 2) by ring ]
-
-private lemma craigIntegrand_le_one (x θ : ℝ) :
-    Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) ≤ 1 := by
-  apply Real.exp_le_one_iff.mpr
-  have hnum : -x ^ 2 ≤ 0 := by nlinarith [sq_nonneg x]
-  have hden : 0 ≤ 2 * Real.sin θ ^ 2 := by positivity
-  exact div_nonpos_of_nonpos_of_nonneg hnum hden
+  linarith [show -x ^ 2 / (2 * Real.sin θ ^ 2) = -(x ^ 2 / (2 * Real.sin θ ^ 2)) by ring,
+    show -x ^ 2 / 2 = -(x ^ 2 / 2) by ring]
 
 private lemma continuousOn_craigIntegrand (x : ℝ) :
     ContinuousOn (fun θ : ℝ ↦ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)))
@@ -119,16 +207,6 @@ private lemma continuousOn_craigIntegrand (x : ℝ) :
   · exact continuousOn_const.mul ((Real.continuous_sin.pow 2).continuousOn)
   · intro θ hθ
     exact mul_ne_zero two_ne_zero (pow_ne_zero 2 (sin_pos_of_mem_Ioc_pi_div_two hθ).ne')
-
-private lemma intervalIntegrable_craigIntegrand (x : ℝ) :
-    IntervalIntegrable (fun θ : ℝ ↦ Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)))
-      volume 0 (Real.pi / 2) := by
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by positivity)]
-  refine (integrableOn_const (hs := measure_Ioc_lt_top.ne) (C := (1 : ℝ))).mono' ?_ ?_
-  · exact (continuousOn_craigIntegrand x).aestronglyMeasurable measurableSet_Ioc
-  · refine Filter.Eventually.of_forall fun θ ↦ ?_
-    rw [Real.norm_of_nonneg (craigIntegrand_nonneg x θ)]
-    exact craigIntegrand_le_one x θ
 
 private lemma craigDeriv_norm_le {x : ℝ} (hx : 0 < x) (θ : ℝ) :
     ‖-(x / Real.sin θ ^ 2) * Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2))‖ ≤ 2 / x := by
@@ -282,7 +360,8 @@ private lemma hasDerivAt_craigIntegral {x₀ : ℝ} (hx₀ : 0 < x₀) :
     Filter.Eventually.of_forall fun x ↦
       (continuousOn_craigIntegrand x).aestronglyMeasurable measurableSet_Ioc
   have hF_int : Integrable (F x₀) μ :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hpi2).mp (intervalIntegrable_craigIntegrand x₀)
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hpi2).mp
+      (intervalIntegrable_exp_neg_sq_div_two_mul_sin_sq x₀)
   have hF'_meas : AEStronglyMeasurable (F' x₀) μ := by
     refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
     refine (ContinuousOn.neg (continuousOn_const.div ?_ ?_)).mul
@@ -334,14 +413,15 @@ private lemma tendsto_craigIntegral_atTop :
     simpa using (Real.tendsto_exp_atBot.comp hquad).const_mul (1 / 2 : ℝ)
   refine squeeze_zero (fun x ↦ ?_) (fun x ↦ ?_) hexp
   · refine mul_nonneg (by positivity) ?_
-    exact intervalIntegral.integral_nonneg hpi2 fun θ _ ↦ craigIntegrand_nonneg x θ
+    exact intervalIntegral.integral_nonneg hpi2
+      fun θ _ ↦ exp_neg_sq_div_two_mul_sin_sq_nonneg x θ
   · have hint_le : (∫ θ in (0 : ℝ)..(Real.pi / 2),
         Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2))) ≤
         ∫ _ in (0 : ℝ)..(Real.pi / 2), Real.exp (-x ^ 2 / 2) := by
       rw [intervalIntegral.integral_of_le hpi2, intervalIntegral.integral_of_le hpi2]
       refine setIntegral_mono_on
         ((intervalIntegrable_iff_integrableOn_Ioc_of_le hpi2).mp
-          (intervalIntegrable_craigIntegrand x))
+          (intervalIntegrable_exp_neg_sq_div_two_mul_sin_sq x))
         (integrableOn_const (hs := measure_Ioc_lt_top.ne))
         measurableSet_Ioc fun θ hθ ↦ craigIntegrand_le_exp_neg_sq_div_two x hθ
     rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hint_le
@@ -352,7 +432,7 @@ private lemma tendsto_craigIntegral_atTop :
       _ = (1 / 2) * Real.exp (-x ^ 2 / 2) := by
           field_simp [Real.pi_pos.ne']
 
-/-! ### Craig's integral identity -/
+/-! ### Craig's integral identity and negative-axis sharpness -/
 
 /-- **Craig's integral representation** for the standard Gaussian upper tail function: for every
 $x \ge 0$,
@@ -388,6 +468,121 @@ theorem gaussianQ_eq_craigIntegral {x : ℝ} (hx : 0 ≤ x) :
     have hDx : D x = 0 := tendsto_nhds_unique hD_tendsto_const hD_tendsto_zero
     dsimp only [D] at hDx
     linarith
+
+/-- **Craig's set-integral representation** of the standard Gaussian tail function: for every
+$x \ge 0$,
+$$Q(x) = \frac{1}{\pi} \int_{(0, \pi / 2)}
+  \exp\!\left(-\frac{x^2}{2\sin^2\theta}\right) d\theta.$$ -/
+theorem gaussianQ_eq_craig_setIntegral {x : ℝ} (hx : 0 ≤ x) :
+    gaussianQ x =
+      Real.pi⁻¹ * ∫ θ in Set.Ioo 0 (Real.pi / 2), Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) := by
+  rw [gaussianQ_eq_craigIntegral hx,
+    intervalIntegral_exp_neg_sq_div_two_mul_sin_sq_eq_setIntegral]
+
+/-- Evaluation of Craig's trigonometric integral at $x = 0$, matching $Q(0) = 1 / 2$. -/
+theorem craig_integral_zero :
+    Real.pi⁻¹ * ∫ θ in (0 : ℝ)..(Real.pi / 2),
+      Real.exp (-(0 : ℝ) ^ 2 / (2 * Real.sin θ ^ 2)) = 1 / 2 := by
+  rw [← gaussianQ_eq_craigIntegral le_rfl, gaussianQ_zero]
+
+/-- For every real $x \in \mathbb{R}$ (positive, zero, or negative), Craig's trigonometric
+integral is bounded above by $1 / 2$. -/
+theorem craig_integral_le_half (x : ℝ) :
+    Real.pi⁻¹ * ∫ θ in (0 : ℝ)..(Real.pi / 2),
+      Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) ≤ 1 / 2 := by
+  have hmono : (∫ θ in (0 : ℝ)..(Real.pi / 2), Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2))) ≤
+      ∫ _ in (0 : ℝ)..(Real.pi / 2), (1 : ℝ) :=
+    intervalIntegral.integral_mono_on Real.pi_div_two_pos.le
+      (intervalIntegrable_exp_neg_sq_div_two_mul_sin_sq x) intervalIntegrable_const
+      fun θ _ ↦ exp_neg_sq_div_two_mul_sin_sq_le_one x θ
+  rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at hmono
+  have hmul := mul_le_mul_of_nonneg_left hmono (inv_nonneg.mpr Real.pi_pos.le)
+  have hpi : Real.pi⁻¹ * (Real.pi / 2) = 1 / 2 := by
+    field_simp [Real.pi_ne_zero]
+  linarith
+
+/-- Strict reversal of Craig's formula on $(-\infty, 0)$: for every $x < 0$,
+$\pi^{-1} \int_0^{\pi/2} \exp(-x^2 / (2\sin^2\theta))\,d\theta < Q(x)$. -/
+theorem craig_integral_lt_gaussianQ_of_neg {x : ℝ} (hx : x < 0) :
+    Real.pi⁻¹ * ∫ θ in (0 : ℝ)..(Real.pi / 2),
+      Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) < gaussianQ x :=
+  (craig_integral_le_half x).trans_lt (half_lt_gaussianQ_of_neg hx)
+
+/-- Domain sharpness of Craig's formula: for every negative $x < 0$, $Q(x)$ does not equal
+Craig's trigonometric integral. -/
+theorem not_gaussianQ_eq_craig_integral_of_neg {x : ℝ} (hx : x < 0) :
+    ¬ gaussianQ x = Real.pi⁻¹ * ∫ θ in (0 : ℝ)..(Real.pi / 2),
+      Real.exp (-x ^ 2 / (2 * Real.sin θ ^ 2)) :=
+  (craig_integral_lt_gaussianQ_of_neg hx).ne'
+
+/-! ### Craig's moment-generating function expectation identity -/
+
+private lemma integrable_craigMGFKernel {α : Type*} [MeasurableSpace α] {P : Measure α}
+    [IsFiniteMeasure P] {Ω : α → ℝ} (hΩm : AEMeasurable Ω P) (hΩ : ∀ᵐ ω ∂P, 0 ≤ Ω ω)
+    {c : ℝ} (hc : 0 ≤ c) :
+    Integrable (fun p : α × ℝ ↦ Real.exp (-(c / (2 * Real.sin p.2 ^ 2)) * Ω p.1))
+      (P.prod (volume.restrict (Set.Ioo 0 (Real.pi / 2)))) := by
+  let μθ : Measure ℝ := volume.restrict (Set.Ioo 0 (Real.pi / 2))
+  have : Fact (volume (Set.Ioo (0 : ℝ) (Real.pi / 2)) < ⊤) := ⟨measure_Ioo_lt_top⟩
+  have hmeas_Ω : AEMeasurable (fun p : α × ℝ ↦ Ω p.1) (P.prod μθ) :=
+    hΩm.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst
+  have hmeas_t : Measurable (fun p : α × ℝ ↦ -(c / (2 * Real.sin p.2 ^ 2))) :=
+    (measurable_const.div
+      (measurable_const.mul ((Real.measurable_sin.comp measurable_snd).pow_const 2))).neg
+  have haesm : AEStronglyMeasurable
+      (fun p : α × ℝ ↦ Real.exp (-(c / (2 * Real.sin p.2 ^ 2)) * Ω p.1)) (P.prod μθ) :=
+    (hmeas_t.aemeasurable.mul hmeas_Ω).exp.aestronglyMeasurable
+  have hae_nn : ∀ᵐ p : α × ℝ ∂P.prod μθ, 0 ≤ Ω p.1 :=
+    Measure.quasiMeasurePreserving_fst.ae hΩ
+  refine MeasureTheory.Integrable.of_bound haesm 1 ?_
+  filter_upwards [hae_nn] with p hp
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
+  have hcoef : 0 ≤ c / (2 * Real.sin p.2 ^ 2) := by positivity
+  nlinarith
+
+/-- Interval integrability of $\theta \mapsto M_\Omega(-c / (2\sin^2\theta))$ over $[0, \pi / 2]$
+for any nonnegative measurable function $\Omega$ on a finite measure space and any $c \ge 0$. -/
+theorem intervalIntegrable_mgf_neg_div_two_mul_sin_sq {α : Type*} [MeasurableSpace α]
+    {P : Measure α} [IsFiniteMeasure P] {Ω : α → ℝ} (hΩm : AEMeasurable Ω P)
+    (hΩ : ∀ᵐ ω ∂P, 0 ≤ Ω ω) {c : ℝ} (hc : 0 ≤ c) :
+    IntervalIntegrable (fun θ : ℝ ↦ mgf Ω P (-(c / (2 * Real.sin θ ^ 2))))
+      volume 0 (Real.pi / 2) := by
+  have hint_prod := integrable_craigMGFKernel hΩm hΩ hc
+  have hint_on : IntegrableOn (fun θ : ℝ ↦ mgf Ω P (-(c / (2 * Real.sin θ ^ 2))))
+      (Set.Ioo 0 (Real.pi / 2)) := by
+    rw [IntegrableOn]
+    simpa only [mgf] using hint_prod.integral_prod_right
+  exact (intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_div_two_pos.le).mpr hint_on
+
+/-- **Craig's MGF expectation identity**: for any almost surely nonnegative measurable function
+$\Omega$ on a finite measure space $(\Omega_0, \mathcal{F}, P)$ and any $c \ge 0$,
+$$\int Q(\sqrt{c\,\Omega})\,dP
+  = \frac{1}{\pi} \int_0^{\pi/2} M_\Omega\!\left(-\frac{c}{2\sin^2\theta}\right) d\theta,$$
+where $M_\Omega(t) = \int e^{t\Omega}\,dP$ is `ProbabilityTheory.mgf`. -/
+theorem integral_gaussianQ_sqrt_mul_eq_craig_mgf {α : Type*} [MeasurableSpace α]
+    {P : Measure α} [IsFiniteMeasure P] {Ω : α → ℝ} (hΩm : AEMeasurable Ω P)
+    (hΩ : ∀ᵐ ω ∂P, 0 ≤ Ω ω) {c : ℝ} (hc : 0 ≤ c) :
+    ∫ ω, gaussianQ (Real.sqrt (c * Ω ω)) ∂P =
+      Real.pi⁻¹ * ∫ θ in (0 : ℝ)..(Real.pi / 2), mgf Ω P (-(c / (2 * Real.sin θ ^ 2))) := by
+  have hae_q : (fun ω ↦ gaussianQ (Real.sqrt (c * Ω ω))) =ᵐ[P]
+      fun ω ↦ Real.pi⁻¹ * ∫ θ in Set.Ioo 0 (Real.pi / 2),
+        Real.exp (-(c / (2 * Real.sin θ ^ 2)) * Ω ω) := by
+    filter_upwards [hΩ] with ω hω
+    have hcω : 0 ≤ c * Ω ω := mul_nonneg hc hω
+    rw [gaussianQ_eq_craig_setIntegral (Real.sqrt_nonneg _)]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioo fun θ _ ↦ ?_
+    congr 1
+    rw [Real.sq_sqrt hcω]
+    ring
+  have hswap := integral_integral_swap
+    (f := fun ω θ ↦ Real.exp (-(c / (2 * Real.sin θ ^ 2)) * Ω ω))
+    (integrable_craigMGFKernel hΩm hΩ hc)
+  have hint_eq : (∫ θ in (0 : ℝ)..(Real.pi / 2), mgf Ω P (-(c / (2 * Real.sin θ ^ 2)))) =
+      ∫ θ in Set.Ioo 0 (Real.pi / 2), mgf Ω P (-(c / (2 * Real.sin θ ^ 2))) := by
+    rw [intervalIntegral.integral_of_le Real.pi_div_two_pos.le, integral_Ioc_eq_integral_Ioo]
+  rw [integral_congr_ae hae_q, integral_const_mul, hswap, hint_eq]
+  simp only [mgf]
 
 /-! ### Exponential Laplace transform and MGF averaging of Gaussian tails -/
 
@@ -520,43 +715,19 @@ theorem integral_gaussianQ_sqrt_expMeasure {r a : ℝ} (hr : 0 < r) (ha : 0 ≤ 
   have hprob : IsProbabilityMeasure (expMeasure r) := isProbabilityMeasure_expMeasure hr
   rcases eq_or_lt_of_le ha with rfl | ha_pos
   · simp [gaussianQ_zero]
-  · have hae : (fun y : ℝ ↦ gaussianQ (Real.sqrt (a * y))) =ᵐ[expMeasure r]
-        fun y : ℝ ↦ Real.pi⁻¹ * ∫ θ in (0 : ℝ)..(Real.pi / 2),
-          Real.exp (-(a / (2 * Real.sin θ ^ 2)) * y) := by
-      filter_upwards [TauCeti.Probability.ae_pos_expMeasure r] with y hy
-      rw [gaussianQ_eq_craigIntegral (Real.sqrt_nonneg (a * y))]
-      congr 1
-      refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-      rw [Real.sq_sqrt (by positivity)]
-      congr 1
-      ring
-    rw [integral_congr_ae hae, integral_const_mul]
-    set ν : Measure ℝ := volume.restrict (uIoc 0 (Real.pi / 2))
-    have hν_fin : IsFiniteMeasure ν := by
-      dsimp only [ν]
-      rw [uIoc_of_le (by positivity)]
-      infer_instance
-    let f : ℝ → ℝ → ℝ := fun θ y ↦ Real.exp (-(a / (2 * Real.sin θ ^ 2)) * y)
-    have hf_int : Integrable (Function.uncurry f) (ν.prod (expMeasure r)) := by
-      refine (integrable_const (1 : ℝ)).mono' ?_ ?_
-      · refine Measurable.aestronglyMeasurable ?_
-        dsimp only [Function.uncurry, f]
-        fun_prop
-      · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
-          (TauCeti.Probability.ae_pos_expMeasure r)] with p hp
-        dsimp only [Function.uncurry, f]
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
-        have hs_nonneg : 0 ≤ a / (2 * Real.sin p.1 ^ 2) := by positivity
-        nlinarith
-    rw [← intervalIntegral_integral_swap hf_int]
+  · have hmgf := integral_gaussianQ_sqrt_mul_eq_craig_mgf aemeasurable_id
+      (TauCeti.Probability.ae_pos_expMeasure r |>.mono fun _ hy ↦ hy.le) ha
+    simp only [id_eq] at hmgf
+    rw [hmgf]
     set c : ℝ := a / (2 * r)
     have hc_pos : 0 < c := by positivity
-    have hinner : (∫ θ in (0 : ℝ)..(Real.pi / 2), ∫ y, f θ y ∂expMeasure r) =
+    have hinner : (∫ θ in (0 : ℝ)..(Real.pi / 2),
+        mgf id (expMeasure r) (-(a / (2 * Real.sin θ ^ 2)))) =
         ∫ θ in (0 : ℝ)..(Real.pi / 2), Real.sin θ ^ 2 / (Real.sin θ ^ 2 + c) := by
       have hpi2 : (0 : ℝ) ≤ Real.pi / 2 := by positivity
       rw [intervalIntegral.integral_of_le hpi2, intervalIntegral.integral_of_le hpi2]
       refine setIntegral_congr_fun measurableSet_Ioc fun θ hθ ↦ ?_
-      dsimp only [f]
+      simp only [mgf, id_eq]
       rw [mgf_neg_expMeasure hr (by positivity)]
       have hsin_ne : Real.sin θ ≠ 0 := (sin_pos_of_mem_Ioc_pi_div_two hθ).ne'
       dsimp only [c]
@@ -680,4 +851,384 @@ theorem integral_gaussianQ_sqrt_mul_expMeasure {r a b : ℝ} (hr : 0 < r) (ha : 
     field_simp [hr.ne']
   rw [← hs_div, show 1 + s / r = (r + s) / r by field_simp [hr.ne'], inv_div]
 
+/-! ### Derivatives, integrability, and exponential expectations for $Q(\sqrt{2 c \gamma})$ -/
+
+private lemma integral_gaussianQ_sqrt_two_mul_expMeasure_aux {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r =
+      (1 - Real.sqrt (c / (r + c))) / 2 := by
+  have h1 := integral_gaussianQ_sqrt_expMeasure hr (mul_nonneg zero_le_two hc)
+  have hfrac : 2 * c / (2 * r + 2 * c) = c / (r + c) := by
+    have hrc : r + c ≠ 0 := by linarith
+    field_simp [hrc]
+  simpa only [mul_assoc, hfrac] using h1
+
+/-- Derivative of the composite Gaussian tail function $\gamma \mapsto Q(\sqrt{2 c \gamma})$ at
+every $\gamma > 0$ when $c > 0$. -/
+theorem hasDerivAt_gaussianQ_sqrt_mul {c γ : ℝ} (hc : 0 < c) (hγ : 0 < γ) :
+    HasDerivAt (fun x : ℝ ↦ gaussianQ (Real.sqrt (2 * c * x)))
+      (-(Real.sqrt c / (2 * Real.sqrt (Real.pi * γ))) * Real.exp (-(c * γ))) γ := by
+  have harg : 0 < 2 * c * γ := by positivity
+  have hsqrt : HasDerivAt (fun x : ℝ ↦ Real.sqrt (2 * c * x))
+      ((2 * c) / (2 * Real.sqrt (2 * c * γ))) γ := by
+    have hlin : HasDerivAt (fun x : ℝ ↦ 2 * c * x) (2 * c) γ := by
+      simpa using (hasDerivAt_id γ).const_mul (2 * c)
+    exact hlin.sqrt harg.ne'
+  have hcomp : HasDerivAt (fun x : ℝ ↦ gaussianQ (Real.sqrt (2 * c * x)))
+      ((-gaussianPDFReal 0 1 (Real.sqrt (2 * c * γ))) *
+        ((2 * c) / (2 * Real.sqrt (2 * c * γ)))) γ :=
+    (hasDerivAt_gaussianQ (Real.sqrt (2 * c * γ))).comp γ hsqrt
+  refine hcomp.congr_deriv ?_
+  rw [TauCeti.Probability.gaussianPDFReal_zero_one, Real.sq_sqrt harg.le]
+  have hsqrt_split : Real.sqrt (2 * c * γ) =
+      Real.sqrt 2 * Real.sqrt c * Real.sqrt γ := by
+    rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity)]
+  have hsqrt_pi : Real.sqrt (2 * Real.pi) = Real.sqrt 2 * Real.sqrt Real.pi :=
+    Real.sqrt_mul zero_le_two Real.pi
+  have hsqrt_piγ : Real.sqrt (Real.pi * γ) = Real.sqrt Real.pi * Real.sqrt γ :=
+    Real.sqrt_mul Real.pi_pos.le γ
+  have hs2 : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr two_pos).ne'
+  have hsc : Real.sqrt c ≠ 0 := (Real.sqrt_pos.mpr hc).ne'
+  have hsγ : Real.sqrt γ ≠ 0 := (Real.sqrt_pos.mpr hγ).ne'
+  have hsπ : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
+  have hs2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have hsc_sq : Real.sqrt c ^ 2 = c := Real.sq_sqrt hc.le
+  rw [show -((2 * c * γ) / 2) = -(c * γ) by ring, hsqrt_split, hsqrt_pi, hsqrt_piγ]
+  field_simp [hs2, hsc, hsγ, hsπ]
+  rw [hs2_sq, hsc_sq]
+  ring
+
+/-- Explicit elementary antiderivative identity for
+$\gamma \mapsto e^{-r \gamma} Q(\sqrt{2 c \gamma})$ on $(0, \infty)$ for every rate $r > 0$
+and scale $c \ge 0$. -/
+theorem hasDerivAt_exp_neg_mul_gaussianQ_sqrt_antideriv {r c γ : ℝ}
+    (hr : 0 < r) (hc : 0 ≤ c) (hγ : 0 < γ) :
+    HasDerivAt
+      (fun x : ℝ ↦
+        -(r⁻¹) * Real.exp (-(r * x)) * gaussianQ (Real.sqrt (2 * c * x)) +
+          r⁻¹ * Real.sqrt (c / (r + c)) * gaussianQ (Real.sqrt (2 * (r + c) * x)))
+      (Real.exp (-(r * γ)) * gaussianQ (Real.sqrt (2 * c * γ))) γ := by
+  have hexp : HasDerivAt (fun x : ℝ ↦ -(r⁻¹) * Real.exp (-(r * x)))
+      (Real.exp (-(r * γ))) γ := by
+    have h1 : HasDerivAt (fun x : ℝ ↦ Real.exp (-(r * x))) (-r * Real.exp (-(r * γ))) γ := by
+      have hneg : HasDerivAt (fun x : ℝ ↦ -(r * x)) (-r) γ := by
+        simpa [neg_mul, id_eq] using (hasDerivAt_id γ).const_mul (-r)
+      exact hneg.exp.congr_deriv (by ring)
+    refine (h1.const_mul (-(r⁻¹))).congr_deriv ?_
+    have hr0 : r ≠ 0 := hr.ne'
+    field_simp [hr0]
+  rcases eq_or_lt_of_le hc with rfl | hc_pos
+  · refine (hexp.mul_const (1 / 2)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun x ↦ ?_) |>.congr_deriv ?_
+    · simp [gaussianQ_zero]
+    · simp
+  · have hrc : 0 < r + c := by linarith
+    have hq1 := hasDerivAt_gaussianQ_sqrt_mul hc_pos hγ
+    have hterm1 := hexp.mul hq1
+    have hq2 := hasDerivAt_gaussianQ_sqrt_mul hrc hγ
+    have hterm2 := hq2.const_mul (r⁻¹ * Real.sqrt (c / (r + c)))
+    refine (hterm1.add hterm2).congr_deriv ?_
+    have hsqrt_prod : Real.sqrt (c / (r + c)) * Real.sqrt (r + c) = Real.sqrt c := by
+      rw [Real.sqrt_div hc_pos.le, div_mul_cancel₀ _ (Real.sqrt_pos.mpr hrc).ne']
+    have hexp_add : Real.exp (-(r * γ)) * Real.exp (-(c * γ)) = Real.exp (-((r + c) * γ)) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    have hcancel :
+        -(r⁻¹) * Real.exp (-(r * γ)) *
+            (-(Real.sqrt c / (2 * Real.sqrt (Real.pi * γ))) * Real.exp (-(c * γ))) +
+          r⁻¹ * Real.sqrt (c / (r + c)) *
+            (-(Real.sqrt (r + c) / (2 * Real.sqrt (Real.pi * γ))) *
+              Real.exp (-((r + c) * γ))) = 0 := by
+      calc
+        -(r⁻¹) * Real.exp (-(r * γ)) *
+              (-(Real.sqrt c / (2 * Real.sqrt (Real.pi * γ))) * Real.exp (-(c * γ))) +
+            r⁻¹ * Real.sqrt (c / (r + c)) *
+              (-(Real.sqrt (r + c) / (2 * Real.sqrt (Real.pi * γ))) *
+                Real.exp (-((r + c) * γ)))
+            = r⁻¹ * (Real.exp (-(r * γ)) * Real.exp (-(c * γ))) *
+                (Real.sqrt c / (2 * Real.sqrt (Real.pi * γ))) -
+              r⁻¹ * Real.exp (-((r + c) * γ)) *
+                ((Real.sqrt (c / (r + c)) * Real.sqrt (r + c)) /
+                  (2 * Real.sqrt (Real.pi * γ))) := by ring
+        _ = 0 := by rw [hexp_add, hsqrt_prod]; ring
+    linarith
+
+/-- The composite Gaussian tail function $\gamma \mapsto Q(\sqrt{2 c \gamma})$ is integrable under
+`expMeasure r` for every $r > 0$ and $c \ge 0$. -/
+theorem integrable_gaussianQ_sqrt_expMeasure {r c : ℝ} (hr : 0 < r) (_hc : 0 ≤ c) :
+    Integrable (fun γ ↦ gaussianQ (Real.sqrt (2 * c * γ))) (expMeasure r) := by
+  have hprob : IsProbabilityMeasure (expMeasure r) := isProbabilityMeasure_expMeasure hr
+  have hcont : Continuous (fun γ : ℝ ↦ gaussianQ (Real.sqrt (2 * c * γ))) := by fun_prop
+  refine MeasureTheory.Integrable.of_bound hcont.aestronglyMeasurable 1 ?_
+  filter_upwards with γ
+  rw [Real.norm_of_nonneg (gaussianQ_nonneg _)]
+  exact (gaussianQ_lt_one _).le
+
+/-- The Rayleigh-fading Gaussian-tail integrand
+$\gamma \mapsto r e^{-r \gamma} Q(\sqrt{2 c \gamma})$ is Lebesgue integrable on $(0, \infty)$ for
+every $r > 0$ and $c \ge 0$. -/
+theorem integrableOn_exp_mul_gaussianQ_sqrt {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
+    IntegrableOn (fun γ ↦ r * Real.exp (-(r * γ)) * gaussianQ (Real.sqrt (2 * c * γ)))
+      (Set.Ioi 0) := by
+  have hint := (TauCeti.Probability.integrable_expMeasure_iff_integrableOn_Ioi hr _).mp
+    (integrable_gaussianQ_sqrt_expMeasure hr hc)
+  have hfun : (fun x ↦ (r * Real.exp (-(r * x))) • gaussianQ (Real.sqrt (2 * c * x))) =
+      fun γ ↦ r * Real.exp (-(r * γ)) * gaussianQ (Real.sqrt (2 * c * γ)) := by
+    funext γ
+    simp [smul_eq_mul]
+  rwa [← hfun]
+
+/-- Closed-form improper integral of $\gamma \mapsto r e^{-r \gamma} Q(\sqrt{2 c \gamma})$ over
+$(0, \infty)$ for $r > 0$ and $c \ge 0$. -/
+theorem integral_Ioi_exp_mul_gaussianQ_sqrt {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
+    ∫ γ in Set.Ioi (0 : ℝ), r * Real.exp (-(r * γ)) * gaussianQ (Real.sqrt (2 * c * γ)) =
+      (1 - Real.sqrt (c / (r + c))) / 2 := by
+  have hfun : (fun x ↦ (r * Real.exp (-(r * x))) • gaussianQ (Real.sqrt (2 * c * x))) =
+      fun γ ↦ r * Real.exp (-(r * γ)) * gaussianQ (Real.sqrt (2 * c * γ)) := by
+    funext γ
+    simp [smul_eq_mul]
+  rw [← hfun, ← TauCeti.Probability.integral_expMeasure_eq_integral_Ioi hr]
+  exact integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc
+
+/-- Mean-parametrized form of the exponential Gaussian-tail expectation: for mean
+$\sigma^2 > 0$ ($r = \sigma^{-2}$) and $c \ge 0$, the expectation equals
+$\frac{1}{2}(1 - \sqrt{c \sigma^2 / (1 + c \sigma^2)})$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_inv {σSq c : ℝ} (hσ : 0 < σSq) (hc : 0 ≤ c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure σSq⁻¹ =
+      (1 - Real.sqrt (c * σSq / (1 + c * σSq))) / 2 := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux (inv_pos.mpr hσ) hc]
+  have hσ0 : σSq ≠ 0 := hσ.ne'
+  have hfrac : c / (σSq⁻¹ + c) = c * σSq / (1 + c * σSq) := by
+    field_simp [hσ0]
+  rw [hfrac]
+
+/-- A random variable $\Gamma$ with law `expMeasure r` ($r > 0$) composes with
+$\gamma \mapsto Q(\sqrt{2 c \gamma})$ ($c \ge 0$) to an integrable random variable. -/
+theorem HasLaw.integrable_gaussianQ_sqrt_expMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {Γ : Ω → ℝ} {r c : ℝ} (hΓ : HasLaw Γ (expMeasure r) P)
+    (hr : 0 < r) (hc : 0 ≤ c) :
+    Integrable (fun ω ↦ gaussianQ (Real.sqrt (2 * c * Γ ω))) P :=
+  hΓ.integrable_fun_comp (_root_.ProbabilityTheory.integrable_gaussianQ_sqrt_expMeasure hr hc)
+
+/-- Closed-form expectation of $\omega \mapsto Q(\sqrt{2 c \Gamma(\omega)})$ for any random
+variable $\Gamma$ having exponential law `expMeasure r` ($r > 0$, $c \ge 0$). -/
+theorem HasLaw.integral_gaussianQ_sqrt_expMeasure {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {Γ : Ω → ℝ} {r c : ℝ} (hΓ : HasLaw Γ (expMeasure r) P)
+    (hr : 0 < r) (hc : 0 ≤ c) :
+    ∫ ω, gaussianQ (Real.sqrt (2 * c * Γ ω)) ∂P = (1 - Real.sqrt (c / (r + c))) / 2 := by
+  have hcont : Continuous (fun γ : ℝ ↦ gaussianQ (Real.sqrt (2 * c * γ))) := by fun_prop
+  calc
+    ∫ ω, gaussianQ (Real.sqrt (2 * c * Γ ω)) ∂P
+        = ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r := by
+      simpa [Function.comp_def] using hΓ.integral_comp hcont.aestronglyMeasurable
+    _ = (1 - Real.sqrt (c / (r + c))) / 2 :=
+      integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc
+
+/-- Mean-parametrized `HasLaw` form: if $\Gamma$ has law `expMeasure σSq⁻¹` with $\sigma^2 > 0$,
+then $\mathbb{E}[Q(\sqrt{2 c \Gamma})] = \frac{1}{2}(1 - \sqrt{c \sigma^2 / (1 + c \sigma^2)})$.
+-/
+theorem HasLaw.integral_gaussianQ_sqrt_expMeasure_inv {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {Γ : Ω → ℝ} {σSq c : ℝ} (hΓ : HasLaw Γ (expMeasure σSq⁻¹) P)
+    (hσ : 0 < σSq) (hc : 0 ≤ c) :
+    ∫ ω, gaussianQ (Real.sqrt (2 * c * Γ ω)) ∂P =
+      (1 - Real.sqrt (c * σSq / (1 + c * σSq))) / 2 := by
+  rw [hΓ.integral_gaussianQ_sqrt_expMeasure (inv_pos.mpr hσ) hc]
+  have hσ0 : σSq ≠ 0 := hσ.ne'
+  have hfrac : c / (σSq⁻¹ + c) = c * σSq / (1 + c * σSq) := by
+    field_simp [hσ0]
+  rw [hfrac]
+
+/-! ### Finite linear combinations, bounds, monotonicity, and limits -/
+
+/-- Closed-form exponential expectation of a finite weighted sum of scaled Gaussian tail functions
+$\gamma \mapsto \sum_{q \in s} w_q\,Q(\sqrt{2 c_q \gamma})$ under `expMeasure r`. -/
+theorem integral_sum_gaussianQ_sqrt_expMeasure {ι : Type*} (s : Finset ι) (w c : ι → ℝ)
+    {r : ℝ} (hr : 0 < r) (hc : ∀ q ∈ s, 0 ≤ c q) :
+    ∫ γ, (∑ q ∈ s, w q * gaussianQ (Real.sqrt (2 * c q * γ))) ∂expMeasure r =
+      ∑ q ∈ s, w q * ((1 - Real.sqrt (c q / (r + c q))) / 2) := by
+  have hint : ∀ q ∈ s, Integrable (fun γ ↦ w q * gaussianQ (Real.sqrt (2 * c q * γ)))
+      (expMeasure r) :=
+    fun q hq ↦ (integrable_gaussianQ_sqrt_expMeasure hr (hc q hq)).const_mul (w q)
+  rw [MeasureTheory.integral_finsetSum s hint]
+  refine Finset.sum_congr rfl fun q hq ↦ ?_
+  rw [MeasureTheory.integral_const_mul,
+    integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr (hc q hq)]
+
+/-- `HasLaw` counterpart of `ProbabilityTheory.integral_sum_gaussianQ_sqrt_expMeasure`. -/
+theorem HasLaw.integral_sum_gaussianQ_sqrt_expMeasure {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {Γ : Ω → ℝ} {r : ℝ} (s : Finset ι) (w c : ι → ℝ)
+    (hΓ : HasLaw Γ (expMeasure r) P) (hr : 0 < r) (hc : ∀ q ∈ s, 0 ≤ c q) :
+    ∫ ω, (∑ q ∈ s, w q * gaussianQ (Real.sqrt (2 * c q * Γ ω))) ∂P =
+      ∑ q ∈ s, w q * ((1 - Real.sqrt (c q / (r + c q))) / 2) := by
+  have hint : ∀ q ∈ s, Integrable (fun ω ↦ w q * gaussianQ (Real.sqrt (2 * c q * Γ ω))) P :=
+    fun q hq ↦ (hΓ.integrable_gaussianQ_sqrt_expMeasure hr (hc q hq)).const_mul (w q)
+  rw [MeasureTheory.integral_finsetSum s hint]
+  refine Finset.sum_congr rfl fun q hq ↦ ?_
+  rw [MeasureTheory.integral_const_mul, hΓ.integral_gaussianQ_sqrt_expMeasure hr (hc q hq)]
+
+/-- Boundary case $c = 0$: the exponential expectation equals $1 / 2$ for every rate $r > 0$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_zero_scale {r : ℝ} (hr : 0 < r) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * 0 * γ)) ∂expMeasure r = 1 / 2 := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr le_rfl]
+  simp
+
+/-- Positivity of the Rayleigh-fading Gaussian-tail expectation for every $r > 0$ and $c \ge 0$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_pos {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
+    0 < ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc]
+  have hlt : c / (r + c) < 1 := (div_lt_one (by linarith)).mpr (by linarith)
+  have hsqrt_lt : Real.sqrt (c / (r + c)) < 1 := by
+    simpa using Real.sqrt_lt_sqrt (div_nonneg hc (by linarith)) hlt
+  linarith
+
+/-- Non-strict upper bound $1 / 2$ for the exponential expectation when $r > 0$ and $c \ge 0$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_le_half {r c : ℝ} (hr : 0 < r) (hc : 0 ≤ c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r ≤ 1 / 2 := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc]
+  linarith [Real.sqrt_nonneg (c / (r + c))]
+
+/-- Strict upper bound $< 1 / 2$ for the exponential expectation when $r > 0$ and $c > 0$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_lt_half {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r < 1 / 2 := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc.le]
+  have hpos : 0 < Real.sqrt (c / (r + c)) := Real.sqrt_pos.mpr (div_pos hc (by linarith))
+  linarith
+
+/-- Increasing the exponential rate $r$ (equivalently, decreasing the mean SNR) increases the
+Rayleigh-fading Gaussian-tail expectation. -/
+theorem integral_gaussianQ_sqrt_expMeasure_mono_rate {r₁ r₂ c : ℝ}
+    (hr₁ : 0 < r₁) (hr : r₁ ≤ r₂) (hc : 0 ≤ c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r₁ ≤
+      ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r₂ := by
+  have hr₂ : 0 < r₂ := lt_of_lt_of_le hr₁ hr
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr₁ hc,
+    integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr₂ hc]
+  have hdiv : c / (r₂ + c) ≤ c / (r₁ + c) :=
+    div_le_div_of_nonneg_left hc (by linarith) (by linarith)
+  have hsqrt : Real.sqrt (c / (r₂ + c)) ≤ Real.sqrt (c / (r₁ + c)) :=
+    Real.sqrt_le_sqrt hdiv
+  linarith
+
+/-- Strict rate monotonicity when $c > 0$ and $r_1 < r_2$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_strictMono_rate {r₁ r₂ c : ℝ}
+    (hr₁ : 0 < r₁) (hr : r₁ < r₂) (hc : 0 < c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r₁ <
+      ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r₂ := by
+  have hr₂ : 0 < r₂ := hr₁.trans hr
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr₁ hc.le,
+    integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr₂ hc.le]
+  have hdiv : c / (r₂ + c) < c / (r₁ + c) :=
+    div_lt_div_of_pos_left hc (by linarith) (by linarith)
+  have hsqrt : Real.sqrt (c / (r₂ + c)) < Real.sqrt (c / (r₁ + c)) :=
+    Real.sqrt_lt_sqrt (div_nonneg hc.le (by linarith)) hdiv
+  linarith
+
+/-- Mean-parametrized antitonicity: increasing the mean $\sigma^2 > 0$ decreases the
+Rayleigh-fading Gaussian-tail expectation. -/
+theorem integral_gaussianQ_sqrt_expMeasure_inv_anti {σ₁ σ₂ c : ℝ}
+    (hσ₁ : 0 < σ₁) (hσ : σ₁ ≤ σ₂) (hc : 0 ≤ c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure σ₂⁻¹ ≤
+      ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure σ₁⁻¹ :=
+  integral_gaussianQ_sqrt_expMeasure_mono_rate (inv_pos.mpr (lt_of_lt_of_le hσ₁ hσ))
+    (inv_anti₀ hσ₁ hσ) hc
+
+/-- Strict mean-parametrized antitonicity when $c > 0$ and $0 < \sigma_1 < \sigma_2$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_inv_strictAnti {σ₁ σ₂ c : ℝ}
+    (hσ₁ : 0 < σ₁) (hσ : σ₁ < σ₂) (hc : 0 < c) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure σ₂⁻¹ <
+      ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure σ₁⁻¹ :=
+  integral_gaussianQ_sqrt_expMeasure_strictMono_rate (inv_pos.mpr (hσ₁.trans hσ))
+    (inv_strictAnti₀ hσ₁ hσ) hc
+
+/-- Increasing the scale $c \ge 0$ decreases the Rayleigh-fading Gaussian-tail expectation. -/
+theorem integral_gaussianQ_sqrt_expMeasure_anti_scale {r c₁ c₂ : ℝ}
+    (hr : 0 < r) (hc₁ : 0 ≤ c₁) (hc : c₁ ≤ c₂) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c₂ * γ)) ∂expMeasure r ≤
+      ∫ γ, gaussianQ (Real.sqrt (2 * c₁ * γ)) ∂expMeasure r := by
+  have hc₂ : 0 ≤ c₂ := hc₁.trans hc
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc₁,
+    integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc₂]
+  have hdiv : c₁ / (r + c₁) ≤ c₂ / (r + c₂) := by
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]
+    nlinarith
+  have hsqrt : Real.sqrt (c₁ / (r + c₁)) ≤ Real.sqrt (c₂ / (r + c₂)) :=
+    Real.sqrt_le_sqrt hdiv
+  linarith
+
+/-- Strict scale antitonicity when $r > 0$ and $0 \le c_1 < c_2$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_strictAnti_scale {r c₁ c₂ : ℝ}
+    (hr : 0 < r) (hc₁ : 0 ≤ c₁) (hc : c₁ < c₂) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c₂ * γ)) ∂expMeasure r <
+      ∫ γ, gaussianQ (Real.sqrt (2 * c₁ * γ)) ∂expMeasure r := by
+  have hc₂ : 0 ≤ c₂ := hc₁.trans hc.le
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc₁,
+    integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc₂]
+  have hdiv : c₁ / (r + c₁) < c₂ / (r + c₂) := by
+    rw [div_lt_div_iff₀ (by linarith) (by linarith)]
+    nlinarith
+  have hsqrt : Real.sqrt (c₁ / (r + c₁)) < Real.sqrt (c₂ / (r + c₂)) :=
+    Real.sqrt_lt_sqrt (div_nonneg hc₁ (by linarith)) hdiv
+  linarith
+
+/-- High-SNR asymptotic limit: for $c > 0$, as $r \to 0^+$, the exponential expectation of
+$Q(\sqrt{2 c \gamma})$ vanishes. -/
+theorem tendsto_integral_gaussianQ_sqrt_expMeasure_nhdsGT_zero {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun r ↦ ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r)
+      (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  have hclosed : Tendsto (fun r : ℝ ↦ (1 - Real.sqrt (c / (r + c))) / 2)
+      (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have hadd : Tendsto (fun r : ℝ ↦ r + c) (𝓝[>] (0 : ℝ)) (𝓝 (0 + c)) :=
+      (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).add tendsto_const_nhds
+    rw [zero_add] at hadd
+    have hdiv : Tendsto (fun r : ℝ ↦ c / (r + c)) (𝓝[>] (0 : ℝ)) (𝓝 (c / c)) :=
+      tendsto_const_nhds.div hadd hc.ne'
+    rw [div_self hc.ne'] at hdiv
+    have hsqrt : Tendsto (fun r : ℝ ↦ Real.sqrt (c / (r + c))) (𝓝[>] (0 : ℝ)) (𝓝 1) := by
+      simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto 1).comp hdiv
+    have hlim : Tendsto (fun r : ℝ ↦ (1 - Real.sqrt (c / (r + c))) / 2)
+        (𝓝[>] (0 : ℝ)) (𝓝 ((1 - 1) / 2)) :=
+      (tendsto_const_nhds.sub hsqrt).div_const 2
+    simpa using hlim
+  refine hclosed.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with r hr
+  exact (integral_gaussianQ_sqrt_two_mul_expMeasure_aux hr hc.le).symm
+
+/-- Mean-parametrized high-SNR asymptotic limit: for $c > 0$, as $\sigma^2 \to +\infty$, the
+exponential expectation under `expMeasure σSq⁻¹` tends to $0$. -/
+theorem tendsto_integral_gaussianQ_sqrt_expMeasure_inv_atTop {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun σSq : ℝ ↦ ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure σSq⁻¹)
+      atTop (𝓝 0) :=
+  (tendsto_integral_gaussianQ_sqrt_expMeasure_nhdsGT_zero hc).comp tendsto_inv_atTop_nhdsGT_zero
+
+/-! ### Non-vacuity and sharpness witnesses -/
+
+/-- Non-vacuity evaluation at unit rate and unit scale ($r = 1$, $c = 1$). -/
+theorem integral_gaussianQ_sqrt_expMeasure_one_one :
+    ∫ γ, gaussianQ (Real.sqrt (2 * 1 * γ)) ∂expMeasure 1 = (1 - Real.sqrt (1 / 2)) / 2 := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux one_pos zero_le_one]
+  norm_num
+
+/-- Exact rational evaluation at $r = 3$, $c = 1$, giving $1 / 4$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_three_one :
+    ∫ γ, gaussianQ (Real.sqrt (2 * 1 * γ)) ∂expMeasure 3 = 1 / 4 := by
+  rw [integral_gaussianQ_sqrt_two_mul_expMeasure_aux (by norm_num) zero_le_one]
+  have hsq : Real.sqrt ((1 : ℝ) / (3 + 1)) = 1 / 2 := by
+    rw [show (1 : ℝ) / (3 + 1) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [hsq]
+  norm_num
+
+/-- Boundary sharpness at nonpositive rate $r \le 0$: `expMeasure r = 0`, so the integral
+vanishes identically. -/
+theorem integral_gaussianQ_sqrt_expMeasure_nonpos {r : ℝ} (hr : r ≤ 0) (c : ℝ) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r = 0 := by
+  rw [expMeasure_of_nonpos hr, integral_zero_measure]
+
+/-- Separation witness showing that the boundary limit $1 / 2$ at $c = 0$ fails when $r \le 0$. -/
+theorem integral_gaussianQ_sqrt_expMeasure_nonpos_ne_half {r : ℝ} (hr : r ≤ 0) (c : ℝ) :
+    ∫ γ, gaussianQ (Real.sqrt (2 * c * γ)) ∂expMeasure r ≠ 1 / 2 := by
+  rw [integral_gaussianQ_sqrt_expMeasure_nonpos hr c]
+  norm_num
+
 end ProbabilityTheory
+
+end

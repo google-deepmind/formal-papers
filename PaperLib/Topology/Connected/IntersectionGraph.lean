@@ -32,6 +32,8 @@ crossing edges and proves that the union of a family of connected subspaces is p
   Chapter I (connectivity and vertex cuts).
 - Kazimierz Kuratowski, *Topology*, Vol. II, Academic Press / PWN, 1968, §46 (connected unions
   of families of connected sets).
+* Martin Klazar, *Thomassen's proof and Filippov's proof of the Weak Jordan Theorem*,
+  arXiv:2604.04296 (2026) (source licensed under CC BY 4.0).
 
 ## Implementation notes
 
@@ -162,10 +164,10 @@ theorem isConnected_iUnion_of_connected_intersectionGraph {X V : Type*}
 family `fun v : I ↦ S v.1` is connected, then `⋃ v ∈ I, S v` is connected. -/
 theorem isConnected_biUnion_of_connected_intersectionGraph {X V : Type*}
     [TopologicalSpace X] {I : Set V} (S : V → Set X) (hS : ∀ v ∈ I, IsConnected (S v))
-    (hG : (PaperLib.SimpleGraph.intersectionGraph (fun v : I ↦ S v.1)).Connected) :
+    (hG : (PaperLib.SimpleGraph.intersectionGraph (fun v : I ↦ S v.val)).Connected) :
     IsConnected (⋃ v ∈ I, S v) := by
   rw [biUnion_eq_iUnion]
-  exact isConnected_iUnion_of_connected_intersectionGraph (fun v : I ↦ S v.1)
-    (fun v ↦ hS v.1 v.2) hG
+  exact isConnected_iUnion_of_connected_intersectionGraph (fun v : I ↦ S v.val)
+    (fun v ↦ hS v.val v.property) hG
 
 end Set

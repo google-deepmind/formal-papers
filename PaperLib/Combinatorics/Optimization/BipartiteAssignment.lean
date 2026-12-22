@@ -216,7 +216,7 @@ theorem exists_isPerfectMatching_of_card_le_two_mul_degree
     intro S
     by_cases hS : S = ∅
     · simp [hS]
-    · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp hS
       by_cases hhalf : 2 * S.card ≤ Fintype.card α
       · have hsub : Finset.univ.filter (fun j : β ↦ R i₀ j) ⊆
             Finset.univ.filter (fun j : β ↦ ∃ i ∈ S, R i j) := fun j hj ↦
@@ -419,7 +419,7 @@ private lemma sum_subtype_prod_dite {R : α → β → Prop} [DecidableRel R]
     · refine Finset.sum_bij (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun e _ ↦ ⟨e.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩, rfl⟩)
+        (fun e _ ↦ ⟨e.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property⟩, rfl⟩)
         (fun p hp ↦ by simp [(Finset.mem_filter.mp hp).2])
     · intro p _ hp
       simp [show ¬ R p.1 p.2 from fun hR ↦ hp (Finset.mem_filter.mpr ⟨Finset.mem_univ p, hR⟩)]
@@ -431,39 +431,39 @@ private lemma homogenized_system_infeasible [DecidableEq α] [DecidableEq β]
     let μ := matchingWeight a m₀
     let E := {p : α × β // R p.1 p.2}
     let A : Matrix Unit (E ⊕ Unit) K :=
-      Matrix.of fun _ c ↦ Sum.elim (fun e : E ↦ a e.1.1 e.1.2) (fun _ ↦ -μ) c
+      Matrix.of fun _ c ↦ Sum.elim (fun e : E ↦ a e.val.1 e.val.2) (fun _ ↦ -μ) c
     let EqM : Matrix (α ⊕ β) (E ⊕ Unit) K :=
       Matrix.of fun r c ↦ Sum.elim
-        (fun i : α ↦ Sum.elim (fun e : E ↦ if e.1.1 = i then (1 : K) else 0) (fun _ ↦ -1) c)
-        (fun j : β ↦ Sum.elim (fun e : E ↦ if e.1.2 = j then (1 : K) else 0) (fun _ ↦ -1) c) r
+        (fun i : α ↦ Sum.elim (fun e : E ↦ if e.val.1 = i then (1 : K) else 0) (fun _ ↦ -1) c)
+        (fun j : β ↦ Sum.elim (fun e : E ↦ if e.val.2 = j then (1 : K) else 0) (fun _ ↦ -1) c) r
     ¬ ∃ z : E ⊕ Unit → K, 0 ≤ z ∧ A *ᵥ z ≤ (fun _ ↦ -1) ∧ EqM *ᵥ z = 0 := by
   intro μ E A EqM
   rintro ⟨z, hz0, hAz, hEqz⟩
-  have hA : (A *ᵥ z) () = (∑ e : E, a e.1.1 e.1.2 * z (Sum.inl e)) - μ * z (Sum.inr ()) := by
+  have hA : (A *ᵥ z) () = (∑ e : E, a e.val.1 e.val.2 * z (Sum.inl e)) - μ * z (Sum.inr ()) := by
     simp [A, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, sub_eq_add_neg]
   have hEq_inl (i : α) :
       (EqM *ᵥ z) (Sum.inl i) =
-        (∑ e : E, if e.1.1 = i then z (Sum.inl e) else 0) - z (Sum.inr ()) := by
+        (∑ e : E, if e.val.1 = i then z (Sum.inl e) else 0) - z (Sum.inr ()) := by
     simp [EqM, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, ite_mul, sub_eq_add_neg]
   have hEq_inr (j : β) :
       (EqM *ᵥ z) (Sum.inr j) =
-        (∑ e : E, if e.1.2 = j then z (Sum.inl e) else 0) - z (Sum.inr ()) := by
+        (∑ e : E, if e.val.2 = j then z (Sum.inl e) else 0) - z (Sum.inr ()) := by
     simp [EqM, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, ite_mul, sub_eq_add_neg]
   let t : K := z (Sum.inr ())
-  have hAz' : (∑ e : E, a e.1.1 e.1.2 * z (Sum.inl e)) - μ * t ≤ -1 := by
+  have hAz' : (∑ e : E, a e.val.1 e.val.2 * z (Sum.inl e)) - μ * t ≤ -1 := by
     simpa [t, hA] using hAz ()
   rcases eq_or_lt_of_le (hz0 (Sum.inr ())) with ht_eq | ht_pos
   · have hz_zero (e : E) : z (Sum.inl e) = 0 := by
-      have hrow : (EqM *ᵥ z) (Sum.inl e.1.1) = 0 := congrFun hEqz (Sum.inl e.1.1)
-      rw [hEq_inl e.1.1, show z (Sum.inr ()) = 0 from ht_eq.symm, sub_zero] at hrow
-      have hnn : ∀ e' : E, 0 ≤ if e'.1.1 = e.1.1 then z (Sum.inl e') else 0 := fun e' ↦ by
+      have hrow : (EqM *ᵥ z) (Sum.inl e.val.1) = 0 := congrFun hEqz (Sum.inl e.val.1)
+      rw [hEq_inl e.val.1, show z (Sum.inr ()) = 0 from ht_eq.symm, sub_zero] at hrow
+      have hnn : ∀ e' : E, 0 ≤ if e'.val.1 = e.val.1 then z (Sum.inl e') else 0 := fun e' ↦ by
         split_ifs
         · exact hz0 (Sum.inl e')
         · exact le_rfl
-      have hle : z (Sum.inl e) ≤ ∑ e' : E, if e'.1.1 = e.1.1 then z (Sum.inl e') else 0 := by
+      have hle : z (Sum.inl e) ≤ ∑ e' : E, if e'.val.1 = e.val.1 then z (Sum.inl e') else 0 := by
         simpa using Finset.single_le_sum (fun e' _ ↦ hnn e') (Finset.mem_univ e)
       exact le_antisymm (hrow ▸ hle) (hz0 (Sum.inl e))
-    have hzero : ∑ e : E, a e.1.1 e.1.2 * z (Sum.inl e) = 0 := by simp [hz_zero]
+    have hzero : ∑ e : E, a e.val.1 e.val.2 * z (Sum.inl e) = 0 := by simp [hz_zero]
     rw [hzero, show t = 0 from ht_eq.symm, mul_zero, sub_zero] at hAz'
     linarith
   · let x : α → β → K := fun i j ↦ if h : R i j then t⁻¹ * z (Sum.inl ⟨(i, j), h⟩) else 0
@@ -472,7 +472,7 @@ private lemma homogenized_system_infeasible [DecidableEq α] [DecidableEq β]
       have hrow : (EqM *ᵥ z) (Sum.inl i) = 0 := congrFun hEqz (Sum.inl i)
       rw [hEq_inl i, sub_eq_zero] at hrow
       dsimp only [t]
-      rw [← hrow, sum_subtype_prod_dite (fun e : E ↦ if e.1.1 = i then z (Sum.inl e) else 0)]
+      rw [← hrow, sum_subtype_prod_dite (fun e : E ↦ if e.val.1 = i then z (Sum.inl e) else 0)]
       have hfilt (i' : α) :
           (∑ j : β, if h : R i' j then (if i' = i then z (Sum.inl ⟨(i', j), h⟩) else 0)
             else 0) =
@@ -485,7 +485,7 @@ private lemma homogenized_system_infeasible [DecidableEq α] [DecidableEq β]
       have hcol : (EqM *ᵥ z) (Sum.inr j) = 0 := congrFun hEqz (Sum.inr j)
       rw [hEq_inr j, sub_eq_zero] at hcol
       dsimp only [t]
-      rw [← hcol, sum_subtype_prod_dite (fun e : E ↦ if e.1.2 = j then z (Sum.inl e) else 0),
+      rw [← hcol, sum_subtype_prod_dite (fun e : E ↦ if e.val.2 = j then z (Sum.inl e) else 0),
         Finset.sum_comm]
       have hfilt (j' : β) :
           (∑ i : α, if h : R i j' then (if j' = j then z (Sum.inl ⟨(i, j'), h⟩) else 0)
@@ -516,15 +516,15 @@ private lemma homogenized_system_infeasible [DecidableEq α] [DecidableEq β]
         rw [hmul, hx_col j, inv_mul_cancel₀ ht_pos.ne']
     have hcost := matchingWeight_le_sum_of_isFractionalPerfectMatching hm₀ hx_frac
     have hobj : ∑ i : α, ∑ j : β, a i j * x i j =
-        t⁻¹ * ∑ e : E, a e.1.1 e.1.2 * z (Sum.inl e) := by
-      rw [sum_subtype_prod_dite (fun e : E ↦ a e.1.1 e.1.2 * z (Sum.inl e)), Finset.mul_sum]
+        t⁻¹ * ∑ e : E, a e.val.1 e.val.2 * z (Sum.inl e) := by
+      rw [sum_subtype_prod_dite (fun e : E ↦ a e.val.1 e.val.2 * z (Sum.inl e)), Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [x]
       split_ifs <;> ring
     rw [hobj] at hcost
-    have hmul_le : μ * t ≤ ∑ e : E, a e.1.1 e.1.2 * z (Sum.inl e) := by
+    have hmul_le : μ * t ≤ ∑ e : E, a e.val.1 e.val.2 * z (Sum.inl e) := by
       have h := mul_le_mul_of_nonneg_left hcost ht_pos.le
       rw [← mul_assoc, mul_inv_cancel₀ ht_pos.ne', one_mul] at h
       simpa [μ, t, mul_comm] using h
@@ -544,12 +544,12 @@ theorem exists_dualPotentials_of_isMinWeightMatching
   let μ : K := matchingWeight a m₀
   let E := {p : α × β // R p.1 p.2}
   let A : Matrix Unit (E ⊕ Unit) K :=
-    Matrix.of fun _ c ↦ Sum.elim (fun e : E ↦ a e.1.1 e.1.2) (fun _ ↦ -μ) c
+    Matrix.of fun _ c ↦ Sum.elim (fun e : E ↦ a e.val.1 e.val.2) (fun _ ↦ -μ) c
   let b : Unit → K := fun _ ↦ -1
   let EqM : Matrix (α ⊕ β) (E ⊕ Unit) K :=
     Matrix.of fun r c ↦ Sum.elim
-      (fun i : α ↦ Sum.elim (fun e : E ↦ if e.1.1 = i then (1 : K) else 0) (fun _ ↦ -1) c)
-      (fun j : β ↦ Sum.elim (fun e : E ↦ if e.1.2 = j then (1 : K) else 0) (fun _ ↦ -1) c) r
+      (fun i : α ↦ Sum.elim (fun e : E ↦ if e.val.1 = i then (1 : K) else 0) (fun _ ↦ -1) c)
+      (fun j : β ↦ Sum.elim (fun e : E ↦ if e.val.2 = j then (1 : K) else 0) (fun _ ↦ -1) c) r
   have hinfeas : ¬ ∃ z : E ⊕ Unit → K, 0 ≤ z ∧ A *ᵥ z ≤ b ∧ EqM *ᵥ z = 0 :=
     homogenized_system_infeasible hm₀
   rw [Matrix.exists_nonneg_mulVec_le_and_eq_iff A b EqM 0] at hinfeas
@@ -749,10 +749,10 @@ variable {V : Type*}
 
 private lemma card_filter_adj_subtype_eq_crossDegree (G : SimpleGraph V) [DecidableRel G.Adj]
     (W : Finset V) (v : V) :
-    (Finset.univ.filter (fun w : W ↦ G.Adj v w.1)).card = G.crossDegree W v := by
+    (Finset.univ.filter (fun w : W ↦ G.Adj v w.val)).card = G.crossDegree W v := by
   rw [SimpleGraph.crossDegree_def, SimpleGraph.crossNeighbors_def]
-  refine Finset.card_bij (fun w _ ↦ w.1)
-    (fun w hw ↦ Finset.mem_filter.mpr ⟨w.2, (Finset.mem_filter.mp hw).2⟩)
+  refine Finset.card_bij (fun w _ ↦ w.val)
+    (fun w hw ↦ Finset.mem_filter.mpr ⟨w.property, (Finset.mem_filter.mp hw).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun u hu ↦ ?_)
   obtain ⟨huW, hadj⟩ := Finset.mem_filter.mp hu
   exact ⟨⟨u, huW⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩, rfl⟩
@@ -766,23 +766,23 @@ theorem exists_bipartite_perfectMatching_of_card_le_two_mul_crossDegree
     (hcard : X.card = Y.card)
     (hX : ∀ x ∈ X, X.card ≤ 2 * G.crossDegree Y x)
     (hY : ∀ y ∈ Y, Y.card ≤ 2 * G.crossDegree X y) :
-    ∃ m : X ≃ Y, ∀ x : X, G.Adj x.1 (m x).1 := by
+    ∃ m : X ≃ Y, ∀ x : X, G.Adj x.val (m x).val := by
   have hcard' : Fintype.card X = Fintype.card Y := by simpa [Fintype.card_coe] using hcard
   have hleft (x : X) :
-      Fintype.card X ≤ 2 * (Finset.univ.filter (fun y : Y ↦ G.Adj x.1 y.1)).card := by
-    rw [Fintype.card_coe, card_filter_adj_subtype_eq_crossDegree G Y x.1]
-    exact hX x.1 x.2
+      Fintype.card X ≤ 2 * (Finset.univ.filter (fun y : Y ↦ G.Adj x.val y.val)).card := by
+    rw [Fintype.card_coe, card_filter_adj_subtype_eq_crossDegree G Y x.val]
+    exact hX x.val x.property
   have hright (y : Y) :
-      Fintype.card X ≤ 2 * (Finset.univ.filter (fun x : X ↦ G.Adj x.1 y.1)).card := by
+      Fintype.card X ≤ 2 * (Finset.univ.filter (fun x : X ↦ G.Adj x.val y.val)).card := by
     have hsymm :
-        Finset.univ.filter (fun x : X ↦ G.Adj x.1 y.1) =
-          Finset.univ.filter (fun x : X ↦ G.Adj y.1 x.1) := by
+        Finset.univ.filter (fun x : X ↦ G.Adj x.val y.val) =
+          Finset.univ.filter (fun x : X ↦ G.Adj y.val x.val) := by
       ext x
       simp [G.adj_comm]
-    rw [hsymm, Fintype.card_coe, card_filter_adj_subtype_eq_crossDegree G X y.1, hcard]
-    exact hY y.1 y.2
+    rw [hsymm, Fintype.card_coe, card_filter_adj_subtype_eq_crossDegree G X y.val, hcard]
+    exact hY y.val y.property
   exact BipartiteAssignment.exists_isPerfectMatching_of_card_le_two_mul_degree
-    (fun x : X ↦ fun y : Y ↦ G.Adj x.1 y.1) hcard' hleft hright
+    (fun x : X ↦ fun y : Y ↦ G.Adj x.val y.val) hcard' hleft hright
 
 /-- **Weighted bipartite matching LP duality under cross-degree conditions.** Under the equal-size
 `n / 2` cross-degree condition between `X` and `Y` and for any edge cost function `a : V → V → K`
@@ -796,16 +796,17 @@ theorem exists_bipartite_matching_potentials_of_card_le_two_mul_crossDegree
     (hX : ∀ x ∈ X, X.card ≤ 2 * G.crossDegree Y x)
     (hY : ∀ y ∈ Y, Y.card ≤ 2 * G.crossDegree X y) :
     ∃ (m : X ≃ Y) (π : X → K) (ρ : Y → K),
-      BipartiteAssignment.IsMinWeightMatching (fun x : X ↦ fun y : Y ↦ G.Adj x.1 y.1)
-        (fun x y ↦ a x.1 y.1) m ∧
-      (∀ x : X, ∀ y : Y, G.Adj x.1 y.1 → π x + ρ y ≤ a x.1 y.1) ∧
-      (∀ x : X, π x + ρ (m x) = a x.1 (m x).1) ∧
-      ∑ x : X, π x + ∑ y : Y, ρ y = ∑ x : X, a x.1 (m x).1 := by
+      BipartiteAssignment.IsMinWeightMatching (fun x : X ↦ fun y : Y ↦ G.Adj x.val y.val)
+        (fun x y ↦ a x.val y.val) m ∧
+      (∀ x : X, ∀ y : Y, G.Adj x.val y.val → π x + ρ y ≤ a x.val y.val) ∧
+      (∀ x : X, π x + ρ (m x) = a x.val (m x).val) ∧
+      ∑ x : X, π x + ∑ y : Y, ρ y = ∑ x : X, a x.val (m x).val := by
   have hex : ∃ m : X ≃ Y, BipartiteAssignment.IsPerfectMatching
-      (fun x : X ↦ fun y : Y ↦ G.Adj x.1 y.1) m :=
+      (fun x : X ↦ fun y : Y ↦ G.Adj x.val y.val) m :=
     G.exists_bipartite_perfectMatching_of_card_le_two_mul_crossDegree X Y hcard hX hY
   obtain ⟨m, π, ρ, hmin, hdual, hslack, hsum⟩ :=
-    BipartiteAssignment.exists_minWeight_matching_potentials (fun x : X ↦ fun y : Y ↦ a x.1 y.1) hex
+    BipartiteAssignment.exists_minWeight_matching_potentials
+        (fun x : X ↦ fun y : Y ↦ a x.val y.val) hex
   exact ⟨m, π, ρ, hmin, hdual, hslack, hsum⟩
 
 end SimpleGraph

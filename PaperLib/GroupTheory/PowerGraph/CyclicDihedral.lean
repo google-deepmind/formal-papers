@@ -33,6 +33,11 @@ finite cyclic groups, and the structure and extended metric of `Group.powerGraph
   `DihedralGroup.powerGraph_adj_r_iff`, `DihedralGroup.powerGraphRotationsIso`,
   `DihedralGroup.properPowerGraphRotationsIso`,
   `DihedralGroup.edist_powerGraph_r_eq_edist_properPowerGraph`.
+
+## References
+
+* Subarsha Banerjee, *The Szeged Index of Power Graph of Finite Groups*, arXiv:2510.25686 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ lemma properPowerGraph_def : properPowerGraph G = (powerGraph G).induce {x : G |
 
 /-- Adjacency in `Group.properPowerGraph G` agrees with adjacency in `Group.powerGraph G`. -/
 @[simp, grind =] theorem properPowerGraph_adj {u v : {x : G // x ≠ 1}} :
-    (properPowerGraph G).Adj u v ↔ (powerGraph G).Adj u.1 v.1 := Iff.rfl
+    (properPowerGraph G).Adj u v ↔ (powerGraph G).Adj u.val v.val := Iff.rfl
 
 /-- In a nontrivial group `G`, any generator `g` (`Subgroup.zpowers g = ⊤`) satisfies `g ≠ 1`. -/
 theorem ne_one_of_zpowers_eq_top [Nontrivial G] {g : G} (hg : Subgroup.zpowers g = ⊤) : g ≠ 1 := by
@@ -83,7 +88,7 @@ theorem properPowerGraph_adj_of_zpowers_eq_top_left [Nontrivial G] {g : G}
     (properPowerGraph G).Adj ⟨g, ne_one_of_zpowers_eq_top hg⟩ u ↔
       u ≠ ⟨g, ne_one_of_zpowers_eq_top hg⟩ := by
   rw [properPowerGraph_adj, powerGraph_adj, ne_eq, ← Subtype.ext_iff]
-  exact ⟨fun h ↦ Ne.symm h.1, fun hne ↦ ⟨hne.symm, Or.inr (hg.symm ▸ Subgroup.mem_top u.1)⟩⟩
+  exact ⟨fun h ↦ Ne.symm h.1, fun hne ↦ ⟨hne.symm, Or.inr (hg.symm ▸ Subgroup.mem_top u.val)⟩⟩
 
 /-- Any cyclic generator `g` (`Subgroup.zpowers g = ⊤`) of a nontrivial group `G` dominates every
 other vertex in `Group.properPowerGraph G` on the right. -/
@@ -141,24 +146,24 @@ variable {G H K : Type*} [Group G] [Group H] [Group K]
 
 /-- A group isomorphism `e : G ≃* H` induces an isomorphism of proper power graphs. -/
 def properPowerGraphIso (e : G ≃* H) : Group.properPowerGraph G ≃g Group.properPowerGraph H where
-  toFun x := ⟨e x.1, (map_ne_one_iff e).mpr x.2⟩
-  invFun y := ⟨e.symm y.1, (map_ne_one_iff e.symm).mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, (map_ne_one_iff e).mpr x.property⟩
+  invFun y := ⟨e.symm y.val, (map_ne_one_iff e.symm).mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := fun {_ _} ↦ e.powerGraphIso.map_rel_iff
 
 /-- Definitional expansion of `MulEquiv.properPowerGraphIso`. -/
 lemma properPowerGraphIso_def (e : G ≃* H) :
     (e.properPowerGraphIso : {x : G // x ≠ 1} → {y : H // y ≠ 1}) =
-      fun x ↦ ⟨e x.1, (map_ne_one_iff e).mpr x.2⟩ := rfl
+      fun x ↦ ⟨e x.val, (map_ne_one_iff e).mpr x.property⟩ := rfl
 
 /-- Evaluation of `MulEquiv.properPowerGraphIso`. -/
 @[simp, grind =] theorem properPowerGraphIso_apply (e : G ≃* H) (x : {x : G // x ≠ 1}) :
-    e.properPowerGraphIso x = ⟨e x.1, (map_ne_one_iff e).mpr x.2⟩ := rfl
+    e.properPowerGraphIso x = ⟨e x.val, (map_ne_one_iff e).mpr x.property⟩ := rfl
 
 /-- Evaluation of `(MulEquiv.properPowerGraphIso e).symm`. -/
 @[simp, grind =] theorem properPowerGraphIso_symm_apply (e : G ≃* H) (y : {y : H // y ≠ 1}) :
-    e.properPowerGraphIso.symm y = ⟨e.symm y.1, (map_ne_one_iff e.symm).mpr y.2⟩ := rfl
+    e.properPowerGraphIso.symm y = ⟨e.symm y.val, (map_ne_one_iff e.symm).mpr y.property⟩ := rfl
 
 /-- Identity functoriality of `MulEquiv.properPowerGraphIso`. -/
 @[simp] theorem properPowerGraphIso_refl :
@@ -215,7 +220,7 @@ theorem powerGraph_adj_iff_orderOf_dvd [Finite G] [IsCyclic G] {u v : G} :
 are distinct and one element's order divides the other's. -/
 theorem properPowerGraph_adj_iff_orderOf_dvd [Finite G] [IsCyclic G] {u v : {x : G // x ≠ 1}} :
     (properPowerGraph G).Adj u v ↔
-      u ≠ v ∧ (orderOf u.1 ∣ orderOf v.1 ∨ orderOf v.1 ∣ orderOf u.1) := by
+      u ≠ v ∧ (orderOf u.val ∣ orderOf v.val ∨ orderOf v.val ∣ orderOf u.val) := by
   rw [properPowerGraph_adj, powerGraph_adj_iff_orderOf_dvd, ne_eq, ← Subtype.ext_iff]
 
 /-- In a finite cyclic group `G`, `{x : G | orderOf x = d}` is a clique in `Group.powerGraph G`. -/
@@ -463,7 +468,7 @@ noncomputable def SimpleGraph.IsModularPartition.substIsoTopFin {I V : Type*} {�
         rintro ⟨i, u⟩ ⟨j, v⟩; rcases eq_or_ne i j with rfl | hij
         · simp only [Equiv.sigmaCongrRight_apply, SimpleGraph.subst_adj_mk_same,
             SimpleGraph.top_adj, ne_eq, EmbeddingLike.apply_eq_iff_eq, SimpleGraph.induce_adj]
-          exact ⟨fun huv ↦ hclq i u.2 v.2 (Subtype.ext_iff.not.mp huv),
+          exact ⟨fun huv ↦ hclq i u.property v.property (Subtype.ext_iff.not.mp huv),
             fun hadj h ↦ hadj.ne (congrArg Subtype.val h)⟩
         · simp [SimpleGraph.subst_adj_mk_of_ne hij, hQ] }
 
@@ -620,31 +625,31 @@ variable (G) in
 /-- Order-strata partition of `{x : G // x ≠ 1}` on `Fin (n.nontrivialDivisors.card + 1)`. -/
 def properCyclicPowerPartition (n : ℕ) :
     Fin (n.nontrivialDivisors.card + 1) → Set {x : G // x ≠ 1} :=
-  Fin.cases {u | orderOf u.1 = n}
-    (fun i ↦ {u | orderOf u.1 = n.nontrivialDivisors.orderEmbOfFin rfl i})
+  Fin.cases {u | orderOf u.val = n}
+    (fun i ↦ {u | orderOf u.val = n.nontrivialDivisors.orderEmbOfFin rfl i})
 
 variable (G) in
 /-- Definitional unfolding of `Group.properCyclicPowerPartition`. -/
 lemma properCyclicPowerPartition_def (n : ℕ) :
-    properCyclicPowerPartition G n = Fin.cases {u | orderOf u.1 = n}
-      (fun i ↦ {u | orderOf u.1 = n.nontrivialDivisors.orderEmbOfFin rfl i}) := rfl
+    properCyclicPowerPartition G n = Fin.cases {u | orderOf u.val = n}
+      (fun i ↦ {u | orderOf u.val = n.nontrivialDivisors.orderEmbOfFin rfl i}) := rfl
 
 /-- Evaluation of `Group.properCyclicPowerPartition` at `0`. -/
 @[simp, grind =] theorem properCyclicPowerPartition_zero (n : ℕ) :
-    properCyclicPowerPartition G n 0 = {u | orderOf u.1 = n} := rfl
+    properCyclicPowerPartition G n 0 = {u | orderOf u.val = n} := rfl
 
 /-- Evaluation of `Group.properCyclicPowerPartition` at `i.succ`. -/
 @[simp, grind =] theorem properCyclicPowerPartition_succ (n : ℕ)
     (i : Fin n.nontrivialDivisors.card) :
     properCyclicPowerPartition G n i.succ =
-      {u | orderOf u.1 = n.nontrivialDivisors.orderEmbOfFin rfl i} := rfl
+      {u | orderOf u.val = n.nontrivialDivisors.orderEmbOfFin rfl i} := rfl
 
 variable (G) in
 /-- Each part of `Group.properCyclicPowerPartition G n` is the preimage of the corresponding part
 of `Group.cyclicPowerPartition G n` under `Subtype.val`. -/
 theorem properCyclicPowerPartition_eq_preimage (n : ℕ) (k : Fin (n.nontrivialDivisors.card + 1)) :
     properCyclicPowerPartition G n k = Subtype.val ⁻¹' cyclicPowerPartition G n k := by
-  induction k using Fin.cases with | zero => ext u; simp [u.2] | succ _ => rfl
+  induction k using Fin.cases with | zero => ext u; simp [u.property] | succ _ => rfl
 
 /-- Every part of `Group.properCyclicPowerPartition G n` is a clique in `Group.properPowerGraph G`
 when `G` is a finite cyclic group. -/
@@ -655,8 +660,8 @@ theorem isClique_properCyclicPowerPartition [Finite G] [IsCyclic G] (n : ℕ)
   induction k using Fin.cases <;> exact ⟨huv, Or.inl (hu.symm ▸ hv.symm ▸ dvd_rfl)⟩
 
 private lemma ncard_subtype_orderOf_eq {d : ℕ} (hd : 1 < d) :
-    {u : {x : G // x ≠ 1} | orderOf u.1 = d}.ncard = {x : G | orderOf x = d}.ncard := by
-  have himg : Subtype.val '' {u : {x : G // x ≠ 1} | orderOf u.1 = d} =
+    {u : {x : G // x ≠ 1} | orderOf u.val = d}.ncard = {x : G | orderOf x = d}.ncard := by
+  have himg : Subtype.val '' {u : {x : G // x ≠ 1} | orderOf u.val = d} =
       {x : G | orderOf x = d} := by
     ext x; simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
     refine ⟨fun ⟨_, _, hord, heq⟩ ↦ heq ▸ hord, fun hx ↦ ⟨x, ?_, hx, rfl⟩⟩
@@ -707,11 +712,11 @@ theorem modularQuotient_properCyclicPowerPartition [Finite G] [IsCyclic G] {n : 
   obtain ⟨u₀, hu₀⟩ := hP'.nonempty a; obtain ⟨v₀, hv₀⟩ := hP'.nonempty b
   rw [properCyclicPowerPartition_eq_preimage] at hu₀ hv₀
   refine ⟨fun hall ↦ ?_, fun hall u hu v hv ↦ ?_⟩
-  · have hadj : (powerGraph G).Adj u₀.1 v₀.1 :=
+  · have hadj : (powerGraph G).Adj u₀.val v₀.val :=
       hall u₀ (by rwa [properCyclicPowerPartition_eq_preimage])
         v₀ (by rwa [properCyclicPowerPartition_eq_preimage])
-    exact (hP.modularQuotient_adj_iff_forall hab).mp ⟨hab, u₀.1, hu₀, v₀.1, hv₀, hadj⟩
-  · rw [properCyclicPowerPartition_eq_preimage] at hu hv; exact hall u.1 hu v.1 hv
+    exact (hP.modularQuotient_adj_iff_forall hab).mp ⟨hab, u₀.val, hu₀, v₀.val, hv₀, hadj⟩
+  · rw [properCyclicPowerPartition_eq_preimage] at hu hv; exact hall u.val hu v.val hv
 
 /-- **Mehranian–Gholami–Ashrafi Proper Power Graph Theorem (cyclic group of order `n ≥ 2`)**:
 `properPowerGraph G` is isomorphic to substituting complete graphs of sizes
@@ -824,7 +829,7 @@ def powerGraphRotationsIso (n : ℕ) :
     Group.powerGraph (Multiplicative (ZMod n)) ≃g
       (Group.powerGraph (DihedralGroup n)).induce (Set.range DihedralGroup.r) where
   toFun x := ⟨DihedralGroup.r (Multiplicative.toAdd x), Multiplicative.toAdd x, rfl⟩
-  invFun y := Multiplicative.ofAdd (match y.1 with | r i => i | sr _ => 0)
+  invFun y := Multiplicative.ofAdd (match y.val with | r i => i | sr _ => 0)
   left_inv _ := rfl
   right_inv := by rintro ⟨_, i, rfl⟩; rfl
   map_rel_iff' := by intro u v; exact powerGraph_adj_r_iff n _ _
@@ -849,9 +854,9 @@ def properPowerGraphRotationsIso (n : ℕ) :
     Group.properPowerGraph (Multiplicative (ZMod n)) ≃g
       (Group.powerGraph (DihedralGroup n)).induce
         {g : DihedralGroup n | (∃ i : ZMod n, g = DihedralGroup.r i) ∧ g ≠ 1} where
-  toFun x := ⟨DihedralGroup.r (Multiplicative.toAdd x.1), ⟨Multiplicative.toAdd x.1, rfl⟩,
-    r_ne_one_iff.mpr fun h0 ↦ x.2 (Multiplicative.toAdd.injective h0)⟩
-  invFun y := ⟨Multiplicative.ofAdd (match y.1 with | r i => i | sr _ => 0), by
+  toFun x := ⟨DihedralGroup.r (Multiplicative.toAdd x.val), ⟨Multiplicative.toAdd x.val, rfl⟩,
+    r_ne_one_iff.mpr fun h0 ↦ x.property (Multiplicative.toAdd.injective h0)⟩
+  invFun y := ⟨Multiplicative.ofAdd (match y.val with | r i => i | sr _ => 0), by
     rcases y with ⟨_, ⟨i, rfl⟩, hne1⟩
     exact fun h ↦ hne1 (r_zero (n := n) ▸
       congrArg DihedralGroup.r (Multiplicative.ofAdd.injective h))⟩
@@ -863,13 +868,13 @@ def properPowerGraphRotationsIso (n : ℕ) :
 lemma properPowerGraphRotationsIso_def (n : ℕ) :
     ∀ x : {x : Multiplicative (ZMod n) // x ≠ 1},
       (properPowerGraphRotationsIso n x : DihedralGroup n) =
-        DihedralGroup.r (Multiplicative.toAdd x.1) := fun _ ↦ rfl
+        DihedralGroup.r (Multiplicative.toAdd x.val) := fun _ ↦ rfl
 
 /-- Evaluation of `DihedralGroup.properPowerGraphRotationsIso`. -/
 @[simp, grind =] theorem properPowerGraphRotationsIso_apply (n : ℕ)
     (x : {x : Multiplicative (ZMod n) // x ≠ 1}) :
     (properPowerGraphRotationsIso n x : DihedralGroup n) =
-      DihedralGroup.r (Multiplicative.toAdd x.1) := rfl
+      DihedralGroup.r (Multiplicative.toAdd x.val) := rfl
 
 /-- Inverse evaluation of `DihedralGroup.properPowerGraphRotationsIso` on `r i` (`i ≠ 0`). -/
 @[simp, grind =] theorem properPowerGraphRotationsIso_symm_apply_r (n : ℕ) {i : ZMod n}
@@ -922,10 +927,10 @@ theorem edist_powerGraph_r_eq_edist_properPowerGraph {n : ℕ} {a b : ZMod n}
     ⟨Multiplicative.ofAdd a, fun h ↦ ha (Multiplicative.ofAdd.injective h)⟩
   let v : {x : Multiplicative (ZMod n) // x ≠ 1} :=
     ⟨Multiplicative.ofAdd b, fun h ↦ hb (Multiplicative.ofAdd.injective h)⟩
-  have : Nontrivial (Multiplicative (ZMod n)) := ⟨⟨u.1, 1, u.2⟩⟩
+  have : Nontrivial (Multiplicative (ZMod n)) := ⟨⟨u.val, 1, u.property⟩⟩
   have : IsCyclic (Multiplicative (ZMod n)) := isAddCyclic_additive_iff.mp (ZMod.instIsAddCyclic n)
   rcases eq_or_ne a b with rfl | hab; · simp
-  by_cases hadj : (Group.powerGraph (Multiplicative (ZMod n))).Adj u.1 v.1
+  by_cases hadj : (Group.powerGraph (Multiplicative (ZMod n))).Adj u.val v.val
   · rw [SimpleGraph.edist_eq_one_iff_adj.mpr ((powerGraph_adj_r_iff n a b).mpr hadj),
       SimpleGraph.edist_eq_one_iff_adj.mpr (show (Group.properPowerGraph _).Adj u v from hadj)]
   · have hnadjL : ¬ (Group.powerGraph (DihedralGroup n)).Adj (r a) (r b) :=
@@ -944,8 +949,8 @@ theorem edist_properPowerGraph_r_eq_edist_properPowerGraph {n : ℕ} {a b : ZMod
         ⟨Multiplicative.ofAdd b, fun h ↦ hb (Multiplicative.ofAdd.injective h)⟩ := by
   let f : Group.properPowerGraph (Multiplicative (ZMod n)) →g
       Group.properPowerGraph (DihedralGroup n) :=
-    { toFun := fun x ↦ ⟨r (Multiplicative.toAdd x.1),
-        r_ne_one_iff.mpr fun h0 ↦ x.2 (Multiplicative.toAdd.injective h0)⟩
+    { toFun := fun x ↦ ⟨r (Multiplicative.toAdd x.val),
+        r_ne_one_iff.mpr fun h0 ↦ x.property (Multiplicative.toAdd.injective h0)⟩
       map_rel' := fun {_ _} h ↦ (powerGraph_adj_r_iff n _ _).mpr h }
   let u : {x : Multiplicative (ZMod n) // x ≠ 1} :=
     ⟨Multiplicative.ofAdd a, fun h ↦ ha (Multiplicative.ofAdd.injective h)⟩

@@ -63,6 +63,11 @@ hypercubes, reusing `SimpleGraph.johnsonGraph`, `SimpleGraph.hypercubeGraph`,
   `SimpleGraph.isTwoFoldCover_cubeCoverMap`, `SimpleGraph.cubeCoverMap_longEdge_iff`,
   `SimpleGraph.connected_foldedCubeGraph`, `SimpleGraph.foldedGraphHypercubeIso`,
   `SimpleGraph.foldedCubeGraphFourIsoCompleteBipartite`.
+
+## References
+
+* Shamil Asgarli, Sara Krehbiel, Simon MacLean, *Bell coloring graphs: realizability and
+  reconstruction*, arXiv:2512.10177 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -557,19 +562,20 @@ section FoldedJohnson
 /-- The antipodal complement map on `k`-subsets of `Fin (2 * k)`. -/
 def johnsonAntipode {k : ℕ} (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
     {s : Finset (Fin (2 * k)) // s.card = k} :=
-  ⟨s.1ᶜ, by rw [Finset.card_compl, Fintype.card_fin, s.2]; omega⟩
+  ⟨s.valᶜ, by rw [Finset.card_compl, Fintype.card_fin, s.property]; omega⟩
 
 /-- Definitional unfolding of `SimpleGraph.johnsonAntipode`. -/
 theorem johnsonAntipode_def {k : ℕ} (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
-    johnsonAntipode s = ⟨s.1ᶜ, by rw [Finset.card_compl, Fintype.card_fin, s.2]; omega⟩ := rfl
+    johnsonAntipode s =
+        ⟨s.valᶜ, by rw [Finset.card_compl, Fintype.card_fin, s.property]; omega⟩ := rfl
 
 @[simp, grind =] theorem johnsonAntipode_val {k : ℕ}
     (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
-    (johnsonAntipode s).1 = s.1ᶜ := rfl
+    (johnsonAntipode s).val = s.valᶜ := rfl
 
 /-- `SimpleGraph.johnsonAntipode` is an involution. -/
 theorem johnsonAntipode_involutive (k : ℕ) : Function.Involutive (johnsonAntipode (k := k)) :=
-  fun s ↦ Subtype.ext (compl_compl s.1)
+  fun s ↦ Subtype.ext (compl_compl s.val)
 
 @[simp] theorem johnsonAntipode_johnsonAntipode {k : ℕ}
     (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
@@ -580,9 +586,9 @@ theorem johnsonAntipode_involutive (k : ℕ) : Function.Involutive (johnsonAntip
 theorem johnsonAntipode_ne {k : ℕ} (hk : 1 ≤ k) (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
     johnsonAntipode s ≠ s := by
   intro heq
-  have hval : s.1ᶜ = s.1 := congrArg Subtype.val heq
-  have hempty : s.1 = ∅ := by rw [← Finset.inter_self s.1]; nth_rw 2 [← hval]; simp
-  have := s.2; rw [hempty, Finset.card_empty] at this; omega
+  have hval : s.valᶜ = s.val := congrArg Subtype.val heq
+  have hempty : s.val = ∅ := by rw [← Finset.inter_self s.val]; nth_rw 2 [← hval]; simp
+  have := s.property; rw [hempty, Finset.card_empty] at this; omega
 
 /-- Every `k`-subset of `Fin (2 * k)` lies at distance `k` from its antipode in
 `johnsonGraph (Fin (2 * k)) k`. -/
@@ -596,11 +602,11 @@ theorem johnsonGraph_adj_antipode_iff {k : ℕ}
     (s t : {s : Finset (Fin (2 * k)) // s.card = k}) :
     (johnsonGraph (Fin (2 * k)) k).Adj (johnsonAntipode s) (johnsonAntipode t) ↔
       (johnsonGraph (Fin (2 * k)) k).Adj s t := by
-  have hcard : ((johnsonAntipode s).1 ∩ (johnsonAntipode t).1).card = (s.1 ∩ t.1).card := by
+  have hcard : ((johnsonAntipode s).val ∩ (johnsonAntipode t).val).card = (s.val ∩ t.val).card := by
     rw [johnsonAntipode_val, johnsonAntipode_val, ← Finset.compl_union, Finset.card_compl,
       Fintype.card_fin]
-    have hu := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hu; omega
+    have hu := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hu; omega
   rw [johnsonGraph_adj, johnsonGraph_adj, hcard]
 
 /-- For `2 ≤ k`, the Johnson graph `johnsonGraph (Fin (2 * k)) k` is antipodal. -/
@@ -612,52 +618,53 @@ theorem isAntipodal_johnsonGraph_two_mul {k : ℕ} (hk : 2 ≤ k) :
 `Fin (2 * k - 1)`, obtained by merging distance `1` (short edges) and distance `k - 1` (disjoint /
 long edges) in `J(2k - 1, k - 1)`. -/
 def foldedJohnsonGraph (k : ℕ) : SimpleGraph {s : Finset (Fin (2 * k - 1)) // s.card = k - 1} where
-  Adj s t := s ≠ t ∧ ((s.1 ∩ t.1).card + 1 = k - 1 ∨ Disjoint s.1 t.1)
+  Adj s t := s ≠ t ∧ ((s.val ∩ t.val).card + 1 = k - 1 ∨ Disjoint s.val t.val)
   symm.symm _ _ h := ⟨h.1.symm, h.2.imp (fun h' ↦ by rwa [Finset.inter_comm]) fun h' ↦ h'.symm⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `SimpleGraph.foldedJohnsonGraph` adjacency. -/
 theorem foldedJohnsonGraph_def (k : ℕ) :
     (foldedJohnsonGraph k).Adj =
-      fun s t ↦ s ≠ t ∧ ((s.1 ∩ t.1).card + 1 = k - 1 ∨ Disjoint s.1 t.1) := rfl
+      fun s t ↦ s ≠ t ∧ ((s.val ∩ t.val).card + 1 = k - 1 ∨ Disjoint s.val t.val) := rfl
 
 @[simp, grind =] theorem foldedJohnsonGraph_adj (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
     (foldedJohnsonGraph k).Adj s t ↔
-      s ≠ t ∧ ((s.1 ∩ t.1).card + 1 = k - 1 ∨ Disjoint s.1 t.1) := Iff.rfl
+      s ≠ t ∧ ((s.val ∩ t.val).card + 1 = k - 1 ∨ Disjoint s.val t.val) := Iff.rfl
 
 /-- Decidable adjacency for `SimpleGraph.foldedJohnsonGraph`. -/
 instance instDecidableRelFoldedJohnsonGraphAdj (k : ℕ) :
     DecidableRel (foldedJohnsonGraph k).Adj :=
-  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ ((s.1 ∩ t.1).card + 1 = k - 1 ∨ Disjoint s.1 t.1)))
+  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧
+      ((s.val ∩ t.val).card + 1 = k - 1 ∨ Disjoint s.val t.val)))
 
 /-- A **short edge** in `foldedJohnsonGraph k`: two `(k - 1)`-subsets sharing `k - 2` elements. -/
 def IsShortJohnsonEdge (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) : Prop :=
-  (s.1 ∩ t.1).card + 1 = k - 1
+  (s.val ∩ t.val).card + 1 = k - 1
 
 /-- Definitional unfolding of `SimpleGraph.IsShortJohnsonEdge`. -/
 theorem isShortJohnsonEdge_def (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
-    IsShortJohnsonEdge k s t ↔ (s.1 ∩ t.1).card + 1 = k - 1 := Iff.rfl
+    IsShortJohnsonEdge k s t ↔ (s.val ∩ t.val).card + 1 = k - 1 := Iff.rfl
 
 @[simp, grind =] theorem isShortJohnsonEdge_iff (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
-    IsShortJohnsonEdge k s t ↔ (s.1 ∩ t.1).card + 1 = k - 1 := Iff.rfl
+    IsShortJohnsonEdge k s t ↔ (s.val ∩ t.val).card + 1 = k - 1 := Iff.rfl
 
 /-- A **long edge** in `foldedJohnsonGraph k`: two distinct disjoint `(k - 1)`-subsets. -/
 def IsLongJohnsonEdge (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) : Prop :=
-  s ≠ t ∧ Disjoint s.1 t.1
+  s ≠ t ∧ Disjoint s.val t.val
 
 /-- Definitional unfolding of `SimpleGraph.IsLongJohnsonEdge`. -/
 theorem isLongJohnsonEdge_def (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
-    IsLongJohnsonEdge k s t ↔ s ≠ t ∧ Disjoint s.1 t.1 := Iff.rfl
+    IsLongJohnsonEdge k s t ↔ s ≠ t ∧ Disjoint s.val t.val := Iff.rfl
 
 @[simp, grind =] theorem isLongJohnsonEdge_iff (k : ℕ)
     (s t : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
-    IsLongJohnsonEdge k s t ↔ s ≠ t ∧ Disjoint s.1 t.1 := Iff.rfl
+    IsLongJohnsonEdge k s t ↔ s ≠ t ∧ Disjoint s.val t.val := Iff.rfl
 
 /-- Adjacency in `foldedJohnsonGraph k` decomposes as short edges or long edges. -/
 theorem foldedJohnsonGraph_adj_iff_short_or_long (k : ℕ)
@@ -666,7 +673,7 @@ theorem foldedJohnsonGraph_adj_iff_short_or_long (k : ℕ)
   refine ⟨fun ⟨hne, h⟩ ↦ h.imp id (fun hd ↦ ⟨hne, hd⟩), fun h ↦ ?_⟩
   rcases h with hs | hl
   · refine ⟨fun heq ↦ ?_, Or.inl hs⟩
-    subst heq; rw [isShortJohnsonEdge_iff, Finset.inter_self, s.2] at hs; omega
+    subst heq; rw [isShortJohnsonEdge_iff, Finset.inter_self, s.property] at hs; omega
   · exact ⟨hl.1, Or.inr hl.2⟩
 
 /-- For `3 ≤ k`, short edges and long edges in `foldedJohnsonGraph k` are disjoint. -/
@@ -738,36 +745,36 @@ private lemma johnsonFilter_insert_last {k : ℕ} (hk : 1 ≤ k) (w : Finset (Fi
 def johnsonCoverMap (k : ℕ) (hk : 2 ≤ k) :
     johnsonGraph (Fin (2 * k)) k →g foldedJohnsonGraph k where
   toFun s :=
-    if h : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ s.1 then
-      ⟨Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.1,
-        by rw [card_johnsonFilter (by omega)]; simp only [h, ↓reduceIte, s.2]⟩
+    if h : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ s.val then
+      ⟨Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.val,
+        by rw [card_johnsonFilter (by omega)]; simp only [h, ↓reduceIte, s.property]⟩
     else
-      ⟨(Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.1)ᶜ,
+      ⟨(Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.val)ᶜ,
         by
           rw [Finset.card_compl, Fintype.card_fin, card_johnsonFilter (by omega)]
-          simp only [h, ↓reduceIte, s.2]; omega⟩
+          simp only [h, ↓reduceIte, s.property]; omega⟩
   map_rel' {s t} hadj := by
     let F : Finset (Fin (2 * k)) → Finset (Fin (2 * k - 1)) :=
       fun a ↦ Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ a
     let m : Fin (2 * k) := Fin.cast (by omega) (Fin.last (2 * k - 1))
     let g : {u : Finset (Fin (2 * k)) // u.card = k} → Finset (Fin (2 * k - 1)) :=
-      fun u ↦ if m ∈ u.1 then F u.1 else (F u.1)ᶜ
+      fun u ↦ if m ∈ u.val then F u.val else (F u.val)ᶜ
     have hval : ∀ (u : {u : Finset (Fin (2 * k)) // u.card = k})
-        (h₁ : m ∈ u.1 → (F u.1).card = k - 1) (h₂ : m ∉ u.1 → (F u.1)ᶜ.card = k - 1),
-        (if h : m ∈ u.1 then (⟨F u.1, h₁ h⟩ : {w : Finset (Fin (2 * k - 1)) // w.card = k - 1})
-          else ⟨(F u.1)ᶜ, h₂ h⟩).1 = g u := fun u _ _ ↦ by
+        (h₁ : m ∈ u.val → (F u.val).card = k - 1) (h₂ : m ∉ u.val → (F u.val)ᶜ.card = k - 1),
+        (if h : m ∈ u.val then (⟨F u.val, h₁ h⟩ : {w : Finset (Fin (2 * k - 1)) // w.card = k - 1})
+          else ⟨(F u.val)ᶜ, h₂ h⟩).val = g u := fun u _ _ ↦ by
       dsimp [g]; split_ifs <;> rfl
     have hg_ant : ∀ u, g (johnsonAntipode u) = g u := fun u ↦ by
       dsimp [g, m]
-      by_cases hu : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ u.1 <;> simp [hu, F]
-    have hcard1 (u : {u : Finset (Fin (2 * k)) // u.card = k}) (h : m ∈ u.1) :
-        (F u.1).card = k - 1 := by
-      dsimp only [m] at h; rw [card_johnsonFilter (by omega)]; simp only [h, ↓reduceIte, u.2]
-    have hcard2 (u : {u : Finset (Fin (2 * k)) // u.card = k}) (h : m ∉ u.1) :
-        (F u.1)ᶜ.card = k - 1 := by
+      by_cases hu : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ u.val <;> simp [hu, F]
+    have hcard1 (u : {u : Finset (Fin (2 * k)) // u.card = k}) (h : m ∈ u.val) :
+        (F u.val).card = k - 1 := by
+      dsimp only [m] at h; rw [card_johnsonFilter (by omega)]; simp only [h, ↓reduceIte, u.property]
+    have hcard2 (u : {u : Finset (Fin (2 * k)) // u.card = k}) (h : m ∉ u.val) :
+        (F u.val)ᶜ.card = k - 1 := by
       dsimp only [m] at h
       rw [Finset.card_compl, Fintype.card_fin, card_johnsonFilter (by omega)]
-      simp only [h, ↓reduceIte, u.2]; omega
+      simp only [h, ↓reduceIte, u.property]; omega
     have hsame : ∀ a b : Finset (Fin (2 * k)), m ∈ a → m ∈ b → F a = F b → b = a := by
       intro a b ha hb hreq
       have hmap := congrArg (Finset.map (Fin.castLEEmb (by omega : 2 * k - 1 ≤ 2 * k))) hreq
@@ -777,18 +784,18 @@ def johnsonCoverMap (k : ℕ) (hk : 2 ≤ k) :
       intro heq
       have hfib : t = s ∨ t = johnsonAntipode s := by
         dsimp [g] at heq
-        by_cases hs : m ∈ s.1 <;> by_cases ht : m ∈ t.1
+        by_cases hs : m ∈ s.val <;> by_cases ht : m ∈ t.val
         · simp only [hs, ht, ↓reduceIte] at heq
-          exact Or.inl (Subtype.ext (hsame s.1 t.1 hs ht heq))
+          exact Or.inl (Subtype.ext (hsame s.val t.val hs ht heq))
         · simp only [hs, ht, ↓reduceIte] at heq
           rw [← johnsonFilter_compl (by omega)] at heq
-          have h' := hsame s.1 (johnsonAntipode t).1 hs (by simp [ht]) heq
+          have h' := hsame s.val (johnsonAntipode t).val hs (by simp [ht]) heq
           exact Or.inr (by
             rw [← johnsonAntipode_johnsonAntipode t]
             exact congrArg johnsonAntipode (Subtype.ext h'))
         · simp only [hs, ht, ↓reduceIte] at heq
           rw [← johnsonFilter_compl (by omega)] at heq
-          exact Or.inr (Subtype.ext (hsame (johnsonAntipode s).1 t.1 (by simp [hs]) ht heq))
+          exact Or.inr (Subtype.ext (hsame (johnsonAntipode s).val t.val (by simp [hs]) ht heq))
         · simp only [hs, ht, ↓reduceIte] at heq
           have hmap := congrArg (Finset.map (Fin.castLEEmb (by omega : 2 * k - 1 ≤ 2 * k)))
             (compl_injective heq)
@@ -801,23 +808,23 @@ def johnsonCoverMap (k : ℕ) (hk : 2 ≤ k) :
           Finset.disjoint_iff_inter_eq_empty.mp disjoint_compl_right, Finset.card_empty] at hadj
         omega
     have haux : ∀ a b : {u : Finset (Fin (2 * k)) // u.card = k},
-        (johnsonGraph (Fin (2 * k)) k).Adj a b → m ∈ a.1 →
+        (johnsonGraph (Fin (2 * k)) k).Adj a b → m ∈ a.val →
         (g a ∩ g b).card + 1 = k - 1 ∨ Disjoint (g a) (g b) := by
       intro a b hab ha
-      have hab' : (a.1 ∩ b.1).card + 1 = k := (johnsonGraph_adj _ _ _).mp hab
-      by_cases hb : m ∈ b.1
+      have hab' : (a.val ∩ b.val).card + 1 = k := (johnsonGraph_adj _ _ _).mp hab
+      by_cases hb : m ∈ b.val
       · left; simp only [g, ha, hb, ↓reduceIte, F]; dsimp only [m] at ha hb
         rw [← johnsonFilter_inter (by omega), card_johnsonFilter (by omega)]
         simp only [Finset.mem_inter, ha, hb, and_self, ↓reduceIte]; omega
       · right; simp only [g, ha, hb, ↓reduceIte]; rw [disjoint_compl_right_iff]
-        have hnot : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∉ a.1 ∩ b.1 := by
+        have hnot : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∉ a.val ∩ b.val := by
           dsimp only [m] at hb; simp [hb]
         dsimp only [m] at ha
-        have hcard_inter : (F a.1 ∩ F b.1).card = (F a.1).card := by
+        have hcard_inter : (F a.val ∩ F b.val).card = (F a.val).card := by
           rw [← johnsonFilter_inter (by omega), card_johnsonFilter (by omega),
             card_johnsonFilter (by omega)]
-          simp only [hnot, ha, ↓reduceIte, a.2]; omega
-        have heq : F a.1 ∩ F b.1 = F a.1 :=
+          simp only [hnot, ha, ↓reduceIte, a.property]; omega
+        have heq : F a.val ∩ F b.val = F a.val :=
           Finset.eq_of_subset_of_card_le Finset.inter_subset_left hcard_inter.ge
         exact heq ▸ Finset.inter_subset_right
     rw [foldedJohnsonGraph_adj]
@@ -825,7 +832,7 @@ def johnsonCoverMap (k : ℕ) (hk : 2 ≤ k) :
     · rw [← hval s (hcard1 s) (hcard2 s), ← hval t (hcard1 t) (hcard2 t)]
       exact congrArg Subtype.val heq
     · rw [hval s (hcard1 s) (hcard2 s), hval t (hcard1 t) (hcard2 t)]
-      by_cases hs : m ∈ s.1
+      by_cases hs : m ∈ s.val
       · exact haux s t hadj hs
       · rw [← hg_ant s, ← hg_ant t]
         exact haux (johnsonAntipode s) (johnsonAntipode t)
@@ -834,12 +841,12 @@ def johnsonCoverMap (k : ℕ) (hk : 2 ≤ k) :
 /-- Explicit evaluation of `johnsonCoverMap` on underlying finite sets. -/
 theorem johnsonCoverMap_apply_val (k : ℕ) (hk : 2 ≤ k)
     (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
-    (johnsonCoverMap k hk s).1 =
-      if Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ s.1 then
-        Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.1
+    (johnsonCoverMap k hk s).val =
+      if Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ s.val then
+        Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.val
       else
-        (Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.1)ᶜ := by
-  change (if h : _ then _ else _ : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}).1 = _
+        (Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ s.val)ᶜ := by
+  change (if h : _ then _ else _ : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}).val = _
   split_ifs <;> rfl
 
 /-- `johnsonCoverMap` identifies every vertex with its antipode. -/
@@ -847,7 +854,7 @@ theorem johnsonCoverMap_apply_val (k : ℕ) (hk : 2 ≤ k)
     (s : {s : Finset (Fin (2 * k)) // s.card = k}) :
     johnsonCoverMap k hk (johnsonAntipode s) = johnsonCoverMap k hk s := by
   apply Subtype.ext; rw [johnsonCoverMap_apply_val, johnsonCoverMap_apply_val]
-  by_cases h : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ s.1 <;> simp [h]
+  by_cases h : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ s.val <;> simp [h]
 
 /-- Two vertices of `johnsonGraph (Fin (2 * k)) k` have the same image under `johnsonCoverMap`
 iff they are equal or antipodal. -/
@@ -865,19 +872,20 @@ theorem johnsonCoverMap_eq_iff (k : ℕ) (hk : 2 ≤ k)
       have hmap := congrArg (Finset.map (Fin.castLEEmb (by omega : 2 * k - 1 ≤ 2 * k))) hreq
       rw [map_johnsonFilter (by omega), map_johnsonFilter (by omega)] at hmap
       rw [← Finset.insert_erase ha, ← Finset.insert_erase hb, hmap]
-    change (if m ∈ s.1 then F s.1 else (F s.1)ᶜ) = (if m ∈ t.1 then F t.1 else (F t.1)ᶜ) at hval
-    by_cases hs : m ∈ s.1 <;> by_cases ht : m ∈ t.1
+    change (if m ∈ s.val then F s.val else (F s.val)ᶜ) =
+        (if m ∈ t.val then F t.val else (F t.val)ᶜ) at hval
+    by_cases hs : m ∈ s.val <;> by_cases ht : m ∈ t.val
     · simp only [hs, ht, ↓reduceIte] at hval
-      exact Or.inl (Subtype.ext (hsame s.1 t.1 hs ht hval))
+      exact Or.inl (Subtype.ext (hsame s.val t.val hs ht hval))
     · simp only [hs, ht, ↓reduceIte] at hval
       rw [← johnsonFilter_compl (by omega)] at hval
-      have h' := hsame s.1 (johnsonAntipode t).1 hs (by simp [ht]) hval
+      have h' := hsame s.val (johnsonAntipode t).val hs (by simp [ht]) hval
       exact Or.inr (by
         rw [← johnsonAntipode_johnsonAntipode t]
         exact congrArg johnsonAntipode (Subtype.ext h'))
     · simp only [hs, ht, ↓reduceIte] at hval
       rw [← johnsonFilter_compl (by omega)] at hval
-      exact Or.inr (Subtype.ext (hsame (johnsonAntipode s).1 t.1 (by simp [hs]) ht hval))
+      exact Or.inr (Subtype.ext (hsame (johnsonAntipode s).val t.val (by simp [hs]) ht hval))
     · simp only [hs, ht, ↓reduceIte] at hval
       have hmap := congrArg (Finset.map (Fin.castLEEmb (by omega : 2 * k - 1 ≤ 2 * k)))
         (compl_injective hval)
@@ -890,22 +898,22 @@ theorem johnsonCoverMap_eq_iff (k : ℕ) (hk : 2 ≤ k)
 def johnsonCoverSection (k : ℕ) (hk : 2 ≤ k)
     (w : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
     {s : Finset (Fin (2 * k)) // s.card = k} :=
-  ⟨insert (Fin.cast (by omega) (Fin.last (2 * k - 1))) (w.1.map (Fin.castLEEmb (by omega))), by
+  ⟨insert (Fin.cast (by omega) (Fin.last (2 * k - 1))) (w.val.map (Fin.castLEEmb (by omega))), by
     have hnot : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∉
-        w.1.map (Fin.castLEEmb (by omega : 2 * k - 1 ≤ 2 * k)) := by
+        w.val.map (Fin.castLEEmb (by omega : 2 * k - 1 ≤ 2 * k)) := by
       rw [Finset.mem_map]; rintro ⟨i, -, hi⟩
       exact johnsonEmb_ne_last (k := k) (by omega) i hi
-    rw [Finset.card_insert_of_notMem hnot, Finset.card_map, w.2]; omega⟩
+    rw [Finset.card_insert_of_notMem hnot, Finset.card_map, w.property]; omega⟩
 
 @[simp] theorem johnsonCoverMap_section (k : ℕ) (hk : 2 ≤ k)
     (w : {s : Finset (Fin (2 * k - 1)) // s.card = k - 1}) :
     johnsonCoverMap k hk (johnsonCoverSection k hk w) = w := by
   apply Subtype.ext
   rw [johnsonCoverMap_apply_val]
-  have hmem : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ (johnsonCoverSection k hk w).1 :=
+  have hmem : Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ (johnsonCoverSection k hk w).val :=
     Finset.mem_insert_self _ _
   split_ifs with h'
-  · exact johnsonFilter_insert_last (k := k) (by omega) w.1
+  · exact johnsonFilter_insert_last (k := k) (by omega) w.val
   · exact absurd hmem h'
 
 /-- `johnsonCoverMap` is surjective onto `foldedJohnsonGraph k`. -/
@@ -921,20 +929,20 @@ theorem johnsonCoverMap_local_bijection (k : ℕ) (hk : 3 ≤ k)
     ∃! v, (johnsonGraph (Fin (2 * k)) k).Adj u v ∧ johnsonCoverMap k (by omega) v = w := by
   let m : Fin (2 * k) := Fin.cast (by omega) (Fin.last (2 * k - 1))
   let emb : Fin (2 * k - 1) ↪ Fin (2 * k) := Fin.castLEEmb (by omega)
-  have hex : ∀ a : {s : Finset (Fin (2 * k)) // s.card = k}, m ∈ a.1 →
+  have hex : ∀ a : {s : Finset (Fin (2 * k)) // s.card = k}, m ∈ a.val →
       (foldedJohnsonGraph k).Adj (johnsonCoverMap k (by omega) a) w →
       ∃ v, (johnsonGraph (Fin (2 * k)) k).Adj a v ∧ johnsonCoverMap k (by omega) v = w := by
     intro a ha ha_adj
     rw [foldedJohnsonGraph_adj_iff_short_or_long] at ha_adj
-    have hka : (johnsonCoverMap k (by omega) a).1 =
-        Finset.univ.filter fun i : Fin (2 * k - 1) ↦ emb i ∈ a.1 := by
+    have hka : (johnsonCoverMap k (by omega) a).val =
+        Finset.univ.filter fun i : Fin (2 * k - 1) ↦ emb i ∈ a.val := by
       rw [johnsonCoverMap_apply_val]; simp [m, emb, ha]
     rcases ha_adj with hshort | hlong
     · refine ⟨johnsonCoverSection k (by omega) w, ?_, johnsonCoverMap_section k (by omega) w⟩
       rw [johnsonGraph_adj]
-      have hinter : a.1 ∩ (johnsonCoverSection k (by omega) w).1 =
+      have hinter : a.val ∩ (johnsonCoverSection k (by omega) w).val =
           insert m (((Finset.univ.filter fun i : Fin (2 * k - 1) ↦
-            emb i ∈ a.1) ∩ w.1).map emb) := by
+            emb i ∈ a.val) ∩ w.val).map emb) := by
         ext x
         simp only [johnsonCoverSection, m, emb, Finset.mem_inter, Finset.mem_insert,
           Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -942,7 +950,7 @@ theorem johnsonCoverMap_local_bijection (k : ℕ) (hk : 3 ≤ k)
           fun h ↦ h.elim (fun h' ↦ ⟨h' ▸ ha, Or.inl h'⟩)
             (fun ⟨i, ⟨hxa, hiw⟩, hix⟩ ↦ ⟨hix ▸ hxa, Or.inr ⟨i, hiw, hix⟩⟩)⟩
       have hnot : m ∉
-          ((Finset.univ.filter fun i : Fin (2 * k - 1) ↦ emb i ∈ a.1) ∩ w.1).map emb := by
+          ((Finset.univ.filter fun i : Fin (2 * k - 1) ↦ emb i ∈ a.val) ∩ w.val).map emb := by
         rw [Finset.mem_map]; rintro ⟨i, -, hi⟩
         exact johnsonEmb_ne_last (k := k) (by omega) i hi
       rw [hinter, Finset.card_insert_of_notMem hnot, Finset.card_map]
@@ -951,27 +959,27 @@ theorem johnsonCoverMap_local_bijection (k : ℕ) (hk : 3 ≤ k)
     · refine ⟨johnsonAntipode (johnsonCoverSection k (by omega) w), ?_, by
         rw [johnsonCoverMap_johnsonAntipode, johnsonCoverMap_section]⟩
       rw [johnsonGraph_adj]
-      have hdisj : Disjoint (Finset.univ.filter fun i : Fin (2 * k - 1) ↦ emb i ∈ a.1) w.1 := by
+      have hdisj : Disjoint (Finset.univ.filter fun i : Fin (2 * k - 1) ↦ emb i ∈ a.val) w.val := by
         rw [← hka]; exact hlong.2
-      have hsub : a.1.erase m ⊆ (johnsonAntipode (johnsonCoverSection k (by omega) w)).1 := by
+      have hsub : a.val.erase m ⊆ (johnsonAntipode (johnsonCoverSection k (by omega) w)).val := by
         intro x hx
-        rw [← map_johnsonFilter (by omega) a.1, Finset.mem_map] at hx
+        rw [← map_johnsonFilter (by omega) a.val, Finset.mem_map] at hx
         obtain ⟨i, hi, rfl⟩ := hx
         simp only [johnsonAntipode_val, Finset.mem_compl, johnsonCoverSection, Finset.mem_insert,
           johnsonEmb_ne_last (by omega : 1 ≤ k), false_or, Finset.mem_map,
           EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
         exact Finset.disjoint_left.mp hdisj hi
-      have hnot : m ∉ (johnsonAntipode (johnsonCoverSection k (by omega) w)).1 := by
+      have hnot : m ∉ (johnsonAntipode (johnsonCoverSection k (by omega) w)).val := by
         simp [johnsonCoverSection, m]
-      have hinter : a.1 ∩ (johnsonAntipode (johnsonCoverSection k (by omega) w)).1 =
-          a.1.erase m := by
+      have hinter : a.val ∩ (johnsonAntipode (johnsonCoverSection k (by omega) w)).val =
+          a.val.erase m := by
         ext x; simp only [Finset.mem_inter, Finset.mem_erase]
         exact ⟨fun ⟨hxa, hxc⟩ ↦ ⟨fun heq ↦ hnot (heq ▸ hxc), hxa⟩,
           fun ⟨hne, hxa⟩ ↦ ⟨hxa, hsub (Finset.mem_erase.mpr ⟨hne, hxa⟩)⟩⟩
-      rw [hinter, Finset.card_erase_add_one ha, a.2]
+      rw [hinter, Finset.card_erase_add_one ha, a.property]
   obtain ⟨v, hv_adj, hv_eq⟩ : ∃ v, (johnsonGraph (Fin (2 * k)) k).Adj u v ∧
       johnsonCoverMap k (by omega) v = w := by
-    by_cases hu : m ∈ u.1
+    by_cases hu : m ∈ u.val
     · exact hex u hu hadj
     · obtain ⟨v', hv'_adj, hv'_eq⟩ := hex (johnsonAntipode u) (by simp [hu])
         (by rwa [johnsonCoverMap_johnsonAntipode])
@@ -1003,20 +1011,20 @@ theorem johnsonCoverMap_longEdge_iff (k : ℕ) (hk : 3 ≤ k)
     {u v : {s : Finset (Fin (2 * k)) // s.card = k}}
     (hadj : (johnsonGraph (Fin (2 * k)) k).Adj u v) :
     IsLongJohnsonEdge k (johnsonCoverMap k (by omega) u) (johnsonCoverMap k (by omega) v) ↔
-      (Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ u.1 ↔
-        Fin.cast (by omega) (Fin.last (2 * k - 1)) ∉ v.1) := by
+      (Fin.cast (by omega) (Fin.last (2 * k - 1)) ∈ u.val ↔
+        Fin.cast (by omega) (Fin.last (2 * k - 1)) ∉ v.val) := by
   let m : Fin (2 * k) := Fin.cast (by omega) (Fin.last (2 * k - 1))
   let F : Finset (Fin (2 * k)) → Finset (Fin (2 * k - 1)) :=
     fun a ↦ Finset.univ.filter fun i : Fin (2 * k - 1) ↦ Fin.castLEEmb (by omega) i ∈ a
   have hside : ∀ a b : {s : Finset (Fin (2 * k)) // s.card = k},
-      (johnsonGraph (Fin (2 * k)) k).Adj a b → m ∈ a.1 →
+      (johnsonGraph (Fin (2 * k)) k).Adj a b → m ∈ a.val →
       (IsLongJohnsonEdge k (johnsonCoverMap k (by omega) a) (johnsonCoverMap k (by omega) b) ↔
-        m ∉ b.1) := by
+        m ∉ b.val) := by
     intro a b hab ha
     have hne' : johnsonCoverMap k (by omega) a ≠ johnsonCoverMap k (by omega) b :=
       ((johnsonCoverMap k (by omega)).map_rel hab).ne
-    have hab' : (a.1 ∩ b.1).card + 1 = k := (johnsonGraph_adj _ _ _).mp hab
-    by_cases hb : m ∈ b.1
+    have hab' : (a.val ∩ b.val).card + 1 = k := (johnsonGraph_adj _ _ _).mp hab
+    by_cases hb : m ∈ b.val
     · simp only [hb, not_true_eq_false, iff_false]
       intro hlong
       have hshort : IsShortJohnsonEdge k
@@ -1032,19 +1040,19 @@ theorem johnsonCoverMap_longEdge_iff (k : ℕ) (hk : 3 ≤ k)
       rw [johnsonCoverMap_apply_val, johnsonCoverMap_apply_val]
       simp only [m] at ha hb
       simp only [ha, hb, ↓reduceIte]
-      change Disjoint (F a.1) (F b.1)ᶜ
+      change Disjoint (F a.val) (F b.val)ᶜ
       rw [disjoint_compl_right_iff]
-      have hnot : m ∉ a.1 ∩ b.1 := by simp [m, hb]
-      have hcard_inter : (F a.1 ∩ F b.1).card = (F a.1).card := by
+      have hnot : m ∉ a.val ∩ b.val := by simp [m, hb]
+      have hcard_inter : (F a.val ∩ F b.val).card = (F a.val).card := by
         rw [← johnsonFilter_inter (by omega), card_johnsonFilter (by omega),
           card_johnsonFilter (by omega)]
         simp only [m] at hnot ha
-        simp only [hnot, ha, ↓reduceIte, a.2]; omega
-      have heq : F a.1 ∩ F b.1 = F a.1 :=
+        simp only [hnot, ha, ↓reduceIte, a.property]; omega
+      have heq : F a.val ∩ F b.val = F a.val :=
         Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by omega)
       exact heq ▸ Finset.inter_subset_right
-  change IsLongJohnsonEdge k _ _ ↔ (m ∈ u.1 ↔ m ∉ v.1)
-  by_cases hu : m ∈ u.1
+  change IsLongJohnsonEdge k _ _ ↔ (m ∈ u.val ↔ m ∉ v.val)
+  by_cases hu : m ∈ u.val
   · simp only [hu, true_iff]; exact hside u v hadj hu
   · rw [← johnsonCoverMap_johnsonAntipode k (by omega) u,
       ← johnsonCoverMap_johnsonAntipode k (by omega) v,
@@ -1093,12 +1101,13 @@ def foldedJohnsonGraphThreeIsoTop :
   map_rel_iff' {s t} := by
     rw [Equiv.refl_apply, Equiv.refl_apply, top_adj, foldedJohnsonGraph_adj]
     refine ⟨fun hne ↦ ⟨hne, ?_⟩, fun h ↦ h.1⟩
-    have hlt : (s.1 ∩ t.1).card < 2 := by
-      have hss : s.1 ∩ t.1 ⊂ s.1 := Finset.ssubset_iff_subset_ne.mpr
+    have hlt : (s.val ∩ t.val).card < 2 := by
+      have hss : s.val ∩ t.val ⊂ s.val := Finset.ssubset_iff_subset_ne.mpr
         ⟨Finset.inter_subset_left, fun heq ↦ hne <| Subtype.ext <|
-          Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right) (by rw [s.2, t.2])⟩
-      simpa [s.2] using Finset.card_lt_card hss
-    by_cases h0 : (s.1 ∩ t.1).card = 0
+          Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right)
+              (by rw [s.property, t.property])⟩
+      simpa [s.property] using Finset.card_lt_card hss
+    by_cases h0 : (s.val ∩ t.val).card = 0
     · exact Or.inr (Finset.disjoint_iff_inter_eq_empty.mpr (Finset.card_eq_zero.mp h0))
     · exact Or.inl (by omega)
 

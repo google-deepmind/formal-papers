@@ -11,7 +11,12 @@ public import PaperLib.Geometry.Contact.TransSasakianCurvature
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Bounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.OperatorTrace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.RicciBounds
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -29,6 +34,11 @@ Tripathi 2013) and the specialization to $(\kappa, \mu)$-space forms (Koufogiorg
 - `ContactGeometry.HasReebDerivativeFormula` and `ContactGeometry.HasPhiCovariantFormula`, with
   contact metric and Sasakian specializations via `S.hOp`.
 - `ContactGeometry.isGeneralizedKappaMuSpaceForm_of_koufogiorgos`.
+
+## References
+
+* Mehraj Ahmad Lone, Towseef Ali Wani, *Conformal Ricci solitons on generalized ($\kappa,
+  \mu$)-space forms*, arXiv:2303.10159 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,17 +193,51 @@ private theorem sum_inner_φ_h_self {ι : Type*} [Fintype ι]
 
 private def curvBlockEndo (S : TauCeti.Manifold.AlmostContactMetricStructure I M)
     (h : ∀ x : M, TangentSpace I x →ₗ[ℝ] TangentSpace I x) (x : M)
-    (u v : TangentSpace I x) (k : Fin 6) : TangentSpace I x →ₗ[ℝ] TangentSpace I x where
-  toFun z := match k with
-    | ⟨0, _⟩ => curvR1 S x z u v | ⟨1, _⟩ => curvR2 S x z u v
-    | ⟨2, _⟩ => curvR3 S x z u v | ⟨3, _⟩ => curvR4 S h x z u v
-    | ⟨4, _⟩ => curvR5 S h x z u v | ⟨5, _⟩ => curvR6 S h x z u v
-  map_add' z₁ z₂ := by
-    fin_cases k <;> simp [curvR1, curvR2, curvR3, curvR4, curvR5, curvR6,
-      inner_add_left, add_smul] <;> module
-  map_smul' c z := by
-    fin_cases k <;> simp [curvR1, curvR2, curvR3, curvR4, curvR5, curvR6,
-      inner_smul_left, mul_smul, smul_sub, smul_add] <;> module
+    (u v : TangentSpace I x) : Fin 6 → TangentSpace I x →ₗ[ℝ] TangentSpace I x
+  | ⟨0, _⟩ =>
+    { toFun := fun z ↦ curvR1 S x z u v
+      map_add' := fun z₁ z₂ ↦ by
+        simp only [curvR1, inner_add_left, smul_add, add_smul]; abel
+      map_smul' := fun c z ↦ by
+        simp only [curvR1, inner_smul_left, RCLike.conj_to_real, RingHom.id_apply, smul_sub,
+          mul_smul, smul_comm _ c] }
+  | ⟨1, _⟩ =>
+    { toFun := fun z ↦ curvR2 S x z u v
+      map_add' := fun z₁ z₂ ↦ by
+        simp only [curvR2, map_add, inner_add_left, mul_add, smul_add, add_smul]; abel
+      map_smul' := fun c z ↦ by
+        simp only [curvR2, map_smul, inner_smul_left, RCLike.conj_to_real, RingHom.id_apply,
+          mul_left_comm _ c, smul_add, smul_sub, mul_smul, smul_comm _ c] }
+  | ⟨2, _⟩ =>
+    { toFun := fun z ↦ curvR3 S x z u v
+      map_add' := fun z₁ z₂ ↦ by
+        simp only [curvR3, map_add, inner_add_left, add_mul, mul_add, smul_add, add_smul]; abel
+      map_smul' := fun c z ↦ by
+        simp only [curvR3, map_smul, inner_smul_left, RCLike.conj_to_real, smul_eq_mul,
+          RingHom.id_apply, mul_assoc, mul_left_comm _ c, smul_add, smul_sub, mul_smul,
+          smul_comm _ c] }
+  | ⟨3, _⟩ =>
+    { toFun := fun z ↦ curvR4 S h x z u v
+      map_add' := fun z₁ z₂ ↦ by
+        simp only [curvR4, map_add, inner_add_left, smul_add, add_smul]; abel
+      map_smul' := fun c z ↦ by
+        simp only [curvR4, map_smul, inner_smul_left, RCLike.conj_to_real, RingHom.id_apply,
+          smul_add, smul_sub, mul_smul, smul_comm _ c] }
+  | ⟨4, _⟩ =>
+    { toFun := fun z ↦ curvR5 S h x z u v
+      map_add' := fun z₁ z₂ ↦ by
+        simp only [curvR5, map_add, inner_add_left, smul_add, add_smul]; abel
+      map_smul' := fun c z ↦ by
+        simp only [curvR5, map_smul, inner_smul_left, RCLike.conj_to_real, RingHom.id_apply,
+          smul_add, smul_sub, mul_smul, smul_comm _ c] }
+  | ⟨5, _⟩ =>
+    { toFun := fun z ↦ curvR6 S h x z u v
+      map_add' := fun z₁ z₂ ↦ by
+        simp only [curvR6, map_add, inner_add_left, add_mul, mul_add, smul_add, add_smul]; abel
+      map_smul' := fun c z ↦ by
+        simp only [curvR6, map_smul, inner_smul_left, RCLike.conj_to_real, smul_eq_mul,
+          RingHom.id_apply, mul_assoc, mul_left_comm _ c, smul_add, smul_sub, mul_smul,
+          smul_comm _ c] }
 
 private theorem trace_curvBlockEndo_0 (S : TauCeti.Manifold.AlmostContactMetricStructure I M)
     (h : ∀ x : M, TangentSpace I x →ₗ[ℝ] TangentSpace I x) (x : M) (u v : TangentSpace I x) :

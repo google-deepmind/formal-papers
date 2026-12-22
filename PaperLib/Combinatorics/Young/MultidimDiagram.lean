@@ -176,7 +176,8 @@ instance instFintypeVolumeEq (d n : ℕ) : Fintype {D : MultidimYoungDiagram d /
       lt_of_le_of_lt (hba i) (mem_volumeBoundBox.mp (Finset.mem_powerset.mp hmem.1 ha) i)
     exact hmem.2.2 a ha b hbBox hba
   let toDiag (s : {S // S ∈ valid}) : {D : MultidimYoungDiagram d // D.volume = n} :=
-    ⟨⟨s.1, hLower s.2⟩, (volume_mk s.1 (hLower s.2)).trans (Finset.mem_filter.mp s.2).2.1⟩
+    ⟨⟨s.val, hLower s.property⟩, (volume_mk s.val (hLower s.property)).trans
+        (Finset.mem_filter.mp s.property).2.1⟩
   Fintype.ofSurjective toDiag fun ⟨D, hD⟩ ↦
     ⟨⟨D.cells, Finset.mem_filter.mpr
         ⟨Finset.mem_powerset.mpr (cells_subset_volumeBoundBox hD),
@@ -545,7 +546,7 @@ theorem sum_volume_succ_ite_le_eq_sum_addables {M : Type*} [AddCommMonoid M]
     {D : MultidimYoungDiagram d} {n : ℕ} (hD : D.volume = n)
     (f : MultidimYoungDiagram d → M) :
     (∑ E : {E : MultidimYoungDiagram d // E.volume = n + 1},
-      if D ≤ E.1 then f E.1 else 0) =
+      if D ≤ E.val then f E.val else 0) =
       ∑ c ∈ D.addables, f (D.addCell c) := by
   rw [← Finset.sum_filter]
   refine (Finset.sum_bij (fun c hc ↦ ⟨D.addCell c, by
@@ -556,7 +557,7 @@ theorem sum_volume_succ_ite_le_eq_sum_addables {M : Type*} [AddCommMonoid M]
     have hm : c₁ ∈ D.addCell c₂ := hcell ▸ D.mem_addCell_self c₁
     exact ((mem_addables.mp hc₂).mem_addCell_iff.mp hm).resolve_left (mem_addables.mp hc₁).1
   · intro E hE
-    have hvol : E.1.volume = D.volume + 1 := E.2.trans (congrArg (· + 1) hD.symm)
+    have hvol : E.val.volume = D.volume + 1 := E.property.trans (congrArg (· + 1) hD.symm)
     obtain ⟨c, ⟨hcAdd, hcEq⟩, _⟩ :=
       (le_iff_existsUnique_addable_addCell hvol).mp (Finset.mem_filter.mp hE).2
     exact ⟨c, mem_addables.mpr hcAdd, Subtype.ext hcEq.symm⟩

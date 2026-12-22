@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Factors of the Identity, Factorization Property, and Strategically Reproducible Bases
@@ -67,6 +68,12 @@ Schauder bases in Banach spaces:
   `lp.isStrategicallyReproducible_unconditionalBasis_two`,
   `lp.hasFactorizationProperty_unconditionalBasis_two`,
   `lp.hasFactorizationProperty_dualBasis_unconditionalBasis_two`
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -612,17 +619,17 @@ theorem AreImpartiallyEquivalent.inv_sqrt_mul_norm_le {C : ℝ} {x : ℕ → X} 
 theorem areImpartiallyEquivalent_iff_fin (C : ℝ) (x : ℕ → X) (y : ℕ → Y) :
     AreImpartiallyEquivalent 𝕜 C x y ↔
       1 ≤ C ∧ ∀ (N : ℕ) (a : Fin N → 𝕜),
-        (Real.sqrt C)⁻¹ * ‖∑ i : Fin N, a i • y i.1‖ ≤ ‖∑ i : Fin N, a i • x i.1‖ ∧
-          ‖∑ i : Fin N, a i • x i.1‖ ≤ Real.sqrt C * ‖∑ i : Fin N, a i • y i.1‖ := by
+        (Real.sqrt C)⁻¹ * ‖∑ i : Fin N, a i • y i.val‖ ≤ ‖∑ i : Fin N, a i • x i.val‖ ∧
+          ‖∑ i : Fin N, a i • x i.val‖ ≤ Real.sqrt C * ‖∑ i : Fin N, a i • y i.val‖ := by
   classical
   constructor
   · rintro ⟨hC, h⟩
     refine ⟨hC, fun N a ↦ ?_⟩
-    let f : ℕ →₀ 𝕜 := ∑ i : Fin N, Finsupp.single i.1 (a i)
-    have hsum_x : f.sum (fun n c ↦ c • x n) = ∑ i : Fin N, a i • x i.1 := by
+    let f : ℕ →₀ 𝕜 := ∑ i : Fin N, Finsupp.single i.val (a i)
+    have hsum_x : f.sum (fun n c ↦ c • x n) = ∑ i : Fin N, a i • x i.val := by
       rw [← Finsupp.linearCombination_apply (R := 𝕜) (v := x) f]
       simp only [f, map_sum, Finsupp.linearCombination_single]
-    have hsum_y : f.sum (fun n c ↦ c • y n) = ∑ i : Fin N, a i • y i.1 := by
+    have hsum_y : f.sum (fun n c ↦ c • y n) = ∑ i : Fin N, a i • y i.val := by
       rw [← Finsupp.linearCombination_apply (R := 𝕜) (v := y) f]
       simp only [f, map_sum, Finsupp.linearCombination_single]
     simpa only [hsum_x, hsum_y] using h f
@@ -631,11 +638,11 @@ theorem areImpartiallyEquivalent_iff_fin (C : ℝ) (x : ℕ → X) (y : ℕ → 
     let N : ℕ := a.support.sup id + 1
     have hsub : a.support ⊆ Finset.range N := fun n hn ↦
       Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hn))
-    let c : Fin N → 𝕜 := fun i ↦ a i.1
-    have hsum_x : a.sum (fun n r ↦ r • x n) = ∑ i : Fin N, c i • x i.1 := by
+    let c : Fin N → 𝕜 := fun i ↦ a i.val
+    have hsum_x : a.sum (fun n r ↦ r • x n) = ∑ i : Fin N, c i • x i.val := by
       rw [Finsupp.sum, Finset.sum_subset hsub (fun n _ hn ↦ by
         simp [Finsupp.notMem_support_iff.mp hn]), ← Fin.sum_univ_eq_sum_range (fun n ↦ a n • x n) N]
-    have hsum_y : a.sum (fun n r ↦ r • y n) = ∑ i : Fin N, c i • y i.1 := by
+    have hsum_y : a.sum (fun n r ↦ r • y n) = ∑ i : Fin N, c i • y i.val := by
       rw [Finsupp.sum, Finset.sum_subset hsub (fun n _ hn ↦ by
         simp [Finsupp.notMem_support_iff.mp hn]), ← Fin.sum_univ_eq_sum_range (fun n ↦ a n • y n) N]
     simpa only [hsum_x, hsum_y] using h N c
@@ -722,8 +729,8 @@ resulting responses `(v k, vDual k) := σ k (fun i : Fin (k + 1) ↦ n i.1)` sat
 def IsStrategicallyReproducible (b : UnconditionalSchauderBasis ℕ ℝ X) : Prop :=
   ∃ (C : ℝ) (σ : (k : ℕ) → (Fin (k + 1) → ℕ) → X × StrongDual ℝ X), 1 ≤ C ∧
     ∀ n : ℕ → ℕ,
-      let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).1
-      let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).2
+      let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).1
+      let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).2
       (∀ k, v k ∈ Submodule.span ℝ (b '' Set.Ici (n k))) ∧
       (∀ k, vDual k ∈ Submodule.span ℝ (b.coord '' Set.Ici (n k))) ∧
       NormedSpace.AreImpartiallyEquivalent ℝ C v b ∧
@@ -735,8 +742,8 @@ theorem isStrategicallyReproducible_def (b : UnconditionalSchauderBasis ℕ ℝ 
     b.IsStrategicallyReproducible =
       (∃ (C : ℝ) (σ : (k : ℕ) → (Fin (k + 1) → ℕ) → X × StrongDual ℝ X), 1 ≤ C ∧
         ∀ n : ℕ → ℕ,
-          let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).1
-          let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).2
+          let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).1
+          let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).2
           (∀ k, v k ∈ Submodule.span ℝ (b '' Set.Ici (n k))) ∧
           (∀ k, vDual k ∈ Submodule.span ℝ (b.coord '' Set.Ici (n k))) ∧
           NormedSpace.AreImpartiallyEquivalent ℝ C v b ∧
@@ -749,8 +756,8 @@ theorem isStrategicallyReproducible_iff (b : UnconditionalSchauderBasis ℕ ℝ 
     b.IsStrategicallyReproducible ↔
       ∃ (C : ℝ) (σ : (k : ℕ) → (Fin (k + 1) → ℕ) → X × StrongDual ℝ X), 1 ≤ C ∧
         ∀ n : ℕ → ℕ,
-          let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).1
-          let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).2
+          let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).1
+          let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).2
           (∀ k, v k ∈ Submodule.span ℝ (b '' Set.Ici (n k))) ∧
           (∀ k, vDual k ∈ Submodule.span ℝ (b.coord '' Set.Ici (n k))) ∧
           NormedSpace.AreImpartiallyEquivalent ℝ C v b ∧
@@ -767,20 +774,20 @@ private theorem exists_Ico_sum_of_mem_span_Ici {Y : Type*} [AddCommMonoid Y] [Mo
     {g : ℕ → Y} {N : ℕ} {x : Y} (hx : x ∈ Submodule.span ℝ (g '' Set.Ici N)) :
     ∃ (M : ℕ) (a : ℕ → ℝ), N < M ∧ x = ∑ m ∈ Finset.Ico N M, a m • g m := by
   classical
-  have hmem : x ∈ Submodule.span ℝ (Set.range fun m : {m : ℕ // N ≤ m} ↦ g m.1) := by
+  have hmem : x ∈ Submodule.span ℝ (Set.range fun m : {m : ℕ // N ≤ m} ↦ g m.val) := by
     convert hx using 2; ext y; simp
   obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
-  let M : ℕ := max (N + 1) (c.support.sup (fun i ↦ i.1) + 1)
+  let M : ℕ := max (N + 1) (c.support.sup (fun i ↦ i.val) + 1)
   refine ⟨M, fun m ↦ if h : N ≤ m then c ⟨m, h⟩ else 0,
     lt_of_lt_of_le (Nat.lt_succ_self N) (le_max_left _ _), ?_⟩
   rw [Finsupp.sum]
   have hsub : c.support.image Subtype.val ⊆ Finset.Ico N M := fun m hm ↦ by
     rcases Finset.mem_image.mp hm with ⟨i, hi, rfl⟩
-    exact Finset.mem_Ico.mpr ⟨i.2, lt_of_lt_of_le (Nat.lt_succ_of_le
-      (Finset.le_sup (f := fun j : {m : ℕ // N ≤ m} ↦ j.1) hi)) (le_max_right _ _)⟩
+    exact Finset.mem_Ico.mpr ⟨i.property, lt_of_lt_of_le (Nat.lt_succ_of_le
+      (Finset.le_sup (f := fun j : {m : ℕ // N ≤ m} ↦ j.val) hi)) (le_max_right _ _)⟩
   rw [← Finset.sum_subset hsub]
   · rw [Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.property]
   · intro m _ hm
     by_cases hNm : N ≤ m
     · have hnot : ⟨m, hNm⟩ ∉ c.support := fun h ↦
@@ -834,10 +841,11 @@ private theorem exists_sign_le_apply_T (b : UnconditionalSchauderBasis ℕ ℝ X
   classical
   let sgn : Bool → ℝ := fun s ↦ if s then 1 else -1
   let F : (I → Bool) → ℝ := fun σ ↦
-    (∑ m : I, (sgn (σ m) * f (b m.1)) • b.coord m.1)
-      (T (∑ n : I, (sgn (σ n) * b.coord n.1 v) • b n.1))
+    (∑ m : I, (sgn (σ m) * f (b m.val)) • b.coord m.val)
+      (T (∑ n : I, (sgn (σ n) * b.coord n.val v) • b n.val))
   have hF_expand : ∀ σ : I → Bool, F σ = ∑ m : I, ∑ n : I,
-      (sgn (σ m) * sgn (σ n)) * (f (b m.1) * b.coord n.1 v * b.coord m.1 (T (b n.1))) := fun σ ↦ by
+      (sgn (σ m) * sgn (σ n)) * (f (b m.val) * b.coord n.val v * b.coord m.val (T (b n.val))) :=
+          fun σ ↦ by
     simp only [F, sum_apply, smul_apply, smul_eq_mul, map_sum, map_smul, Finset.mul_sum]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun n _ ↦ by ring
@@ -866,17 +874,18 @@ private theorem exists_sign_le_apply_T (b : UnconditionalSchauderBasis ℕ ℝ X
       linarith
   have hsumF : ∑ σ : I → Bool, F σ = (Fintype.card (I → Bool) : ℝ) * f v := calc
     _ = ∑ σ : I → Bool, ∑ m : I, ∑ n : I, (sgn (σ m) * sgn (σ n)) *
-          (f (b m.1) * b.coord n.1 v * b.coord m.1 (T (b n.1))) :=
+          (f (b m.val) * b.coord n.val v * b.coord m.val (T (b n.val))) :=
           Finset.sum_congr rfl fun σ _ ↦ hF_expand σ
     _ = ∑ m : I, ∑ n : I, (∑ σ : I → Bool, sgn (σ m) * sgn (σ n)) *
-          (f (b m.1) * b.coord n.1 v * b.coord m.1 (T (b n.1))) := by
+          (f (b m.val) * b.coord n.val v * b.coord m.val (T (b n.val))) := by
           rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun m _ ↦ ?_
           rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun n _ ↦ (Finset.sum_mul ..).symm
     _ = ∑ m : I, (Fintype.card (I → Bool) : ℝ) *
-          (f (b m.1) * b.coord m.1 v * b.coord m.1 (T (b m.1))) :=
+          (f (b m.val) * b.coord m.val v * b.coord m.val (T (b m.val))) :=
           Finset.sum_congr rfl fun m _ ↦ by simp [hortho]
-    _ = (Fintype.card (I → Bool) : ℝ) * ∑ m : I, f (b m.1) * b.coord m.1 v := by
-          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun m _ ↦ by rw [hdiag m.1 m.2, mul_one]
+    _ = (Fintype.card (I → Bool) : ℝ) * ∑ m : I, f (b m.val) * b.coord m.val v := by
+          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun m _ ↦ by rw [hdiag m.val m.property,
+              mul_one]
     _ = (Fintype.card (I → Bool) : ℝ) * f v := by
           congr 1; conv_rhs => rw [hv]
           rw [map_sum, ← Finset.sum_coe_sort I]
@@ -892,11 +901,11 @@ private theorem exists_sign_le_apply_T (b : UnconditionalSchauderBasis ℕ ℝ X
     · simp only [hm, ↓reduceDIte]; cases σ ⟨m, hm⟩ <;> simp [sgn]
     · simp [hm]
   · have h1 : (∑ m ∈ I, ((if hm : m ∈ I then sgn (σ ⟨m, hm⟩) else 1) * f (b m)) • b.coord m) =
-        ∑ m : I, (sgn (σ m) * f (b m.1)) • b.coord m.1 := by
-      rw [← Finset.sum_coe_sort I]; exact Finset.sum_congr rfl fun m _ ↦ by simp [m.2]
+        ∑ m : I, (sgn (σ m) * f (b m.val)) • b.coord m.val := by
+      rw [← Finset.sum_coe_sort I]; exact Finset.sum_congr rfl fun m _ ↦ by simp [m.property]
     have h2 : (∑ m ∈ I, ((if hm : m ∈ I then sgn (σ ⟨m, hm⟩) else 1) * b.coord m v) • b m) =
-        ∑ m : I, (sgn (σ m) * b.coord m.1 v) • b m.1 := by
-      rw [← Finset.sum_coe_sort I]; exact Finset.sum_congr rfl fun m _ ↦ by simp [m.2]
+        ∑ m : I, (sgn (σ m) * b.coord m.val v) • b m.val := by
+      rw [← Finset.sum_coe_sort I]; exact Finset.sum_congr rfl fun m _ ↦ by simp [m.property]
     simpa only [h1, h2] using hσ
 
 private theorem exists_lmms_next_index [CompleteSpace X]
@@ -906,16 +915,16 @@ private theorem exists_lmms_next_index [CompleteSpace X]
     ∃ N : ℕ, k ≤ N ∧ (∀ j : Fin k, M_prev j ≤ N) ∧
       (∀ j : Fin k, (M_sign * sC * ‖b.coord k‖) *
         ‖(ContinuousLinearMap.id ℝ X - b.toSchauderBasis.proj N) (T₁ (w_prev j))‖ *
-        ‖b.coord j.1‖ * ‖b k‖ ≤ (2 : ℝ)⁻¹ ^ (k + j.1 + 4)) ∧
+        ‖b.coord j.val‖ * ‖b k‖ ≤ (2 : ℝ)⁻¹ ^ (k + j.val + 4)) ∧
       (∀ j : Fin k,
         ‖((wDual_prev j).comp T₁).comp (ContinuousLinearMap.id ℝ X - b.toSchauderBasis.proj N)‖ *
-        (M_sign * sC * ‖b k‖) * ‖b.coord k‖ * ‖b j.1‖ ≤ (2 : ℝ)⁻¹ ^ (j.1 + k + 4)) := by
+        (M_sign * sC * ‖b k‖) * ‖b.coord k‖ * ‖b j.val‖ ≤ (2 : ℝ)⁻¹ ^ (j.val + k + 4)) := by
   have h1 : ∀ᶠ N in atTop, k ≤ N := eventually_ge_atTop k
   have h2 : ∀ᶠ N in atTop, ∀ j : Fin k, M_prev j ≤ N :=
     Filter.eventually_all.mpr fun j ↦ eventually_ge_atTop (M_prev j)
   have h3 : ∀ᶠ N in atTop, ∀ j : Fin k, (M_sign * sC * ‖b.coord k‖) *
       ‖(ContinuousLinearMap.id ℝ X - b.toSchauderBasis.proj N) (T₁ (w_prev j))‖ *
-      ‖b.coord j.1‖ * ‖b k‖ ≤ (2 : ℝ)⁻¹ ^ (k + j.1 + 4) :=
+      ‖b.coord j.val‖ * ‖b k‖ ≤ (2 : ℝ)⁻¹ ^ (k + j.val + 4) :=
     Filter.eventually_all.mpr fun j ↦ by
       have hlim : Tendsto (fun N ↦ ‖T₁ (w_prev j) - b.toSchauderBasis.proj N (T₁ (w_prev j))‖)
           atTop (𝓝 0) := by
@@ -924,15 +933,15 @@ private theorem exists_lmms_next_index [CompleteSpace X]
             (b.toSchauderBasis.tendsto_proj (T₁ (w_prev j)))).norm
       have hmul : Tendsto (fun N ↦ (M_sign * sC * ‖b.coord k‖) *
           ‖T₁ (w_prev j) - b.toSchauderBasis.proj N (T₁ (w_prev j))‖ *
-          ‖b.coord j.1‖ * ‖b k‖) atTop (𝓝 0) := by
+          ‖b.coord j.val‖ * ‖b k‖) atTop (𝓝 0) := by
         simpa only [mul_zero, zero_mul] using
-          (((hlim.const_mul (M_sign * sC * ‖b.coord k‖)).mul_const ‖b.coord j.1‖).mul_const ‖b k‖)
+          (((hlim.const_mul (M_sign * sC * ‖b.coord k‖)).mul_const ‖b.coord j.val‖).mul_const ‖b k‖)
       filter_upwards [hmul.eventually
-        (ge_mem_nhds (by positivity : (0 : ℝ) < (2 : ℝ)⁻¹ ^ (k + j.1 + 4)))] with N hN
+        (ge_mem_nhds (by positivity : (0 : ℝ) < (2 : ℝ)⁻¹ ^ (k + j.val + 4)))] with N hN
       simpa only [sub_apply, ContinuousLinearMap.id_apply] using hN
   have h4 : ∀ᶠ N in atTop, ∀ j : Fin k,
       ‖((wDual_prev j).comp T₁).comp (ContinuousLinearMap.id ℝ X - b.toSchauderBasis.proj N)‖ *
-        (M_sign * sC * ‖b k‖) * ‖b.coord k‖ * ‖b j.1‖ ≤ (2 : ℝ)⁻¹ ^ (j.1 + k + 4) :=
+        (M_sign * sC * ‖b k‖) * ‖b.coord k‖ * ‖b j.val‖ ≤ (2 : ℝ)⁻¹ ^ (j.val + k + 4) :=
     Filter.eventually_all.mpr fun j ↦ by
       have hsh := (b.toSchauderBasis.isShrinking_iff_tendsto_comp_proj.mp hshrink)
         ((wDual_prev j).comp T₁)
@@ -947,10 +956,10 @@ private theorem exists_lmms_next_index [CompleteSpace X]
           ((tendsto_const_nhds (x := (wDual_prev j).comp T₁)).sub hsh).norm
       have hmul : Tendsto (fun N ↦ ‖((wDual_prev j).comp T₁).comp
           (ContinuousLinearMap.id ℝ X - b.toSchauderBasis.proj N)‖ *
-          (M_sign * sC * ‖b k‖) * ‖b.coord k‖ * ‖b j.1‖) atTop (𝓝 0) := by
+          (M_sign * sC * ‖b k‖) * ‖b.coord k‖ * ‖b j.val‖) atTop (𝓝 0) := by
         simpa only [zero_mul] using
-          (((hlim.mul_const (M_sign * sC * ‖b k‖)).mul_const ‖b.coord k‖).mul_const ‖b j.1‖)
-      exact hmul.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < (2 : ℝ)⁻¹ ^ (j.1 + k + 4)))
+          (((hlim.mul_const (M_sign * sC * ‖b k‖)).mul_const ‖b.coord k‖).mul_const ‖b j.val‖)
+      exact hmul.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < (2 : ℝ)⁻¹ ^ (j.val + k + 4)))
   exact (h1.and (h2.and (h3.and h4))).exists
 
 private theorem exists_lmms_reconstruct_R [CompleteSpace X]
@@ -1056,7 +1065,8 @@ private theorem opNorm_lt_one_of_matrix_decay [CompleteSpace X]
       hcol_bound hgeom_l.summable
   have hE_eq_tsum : E_op = ∑' l, (b.coord l).smulRight (E_op (b l)) :=
     ContinuousLinearMap.ext_on b.dense_span fun _ ⟨l, hl⟩ ↦ hl ▸
-      (b.tsum_coord_smulRight_apply_basis (fun m ↦ E_op (b m)) hsumm l).symm
+      (b.tsum_coord_smulRight_apply_basis (fun m ↦ E_op (b m))
+        (b.summable_coord_smulRight (fun m ↦ E_op (b m)) hsumm) l).symm
   calc ‖E_op‖ = ‖∑' l, (b.coord l).smulRight (E_op (b l))‖ := congrArg norm hE_eq_tsum
     _ ≤ ∑' l, ‖b.coord l‖ * ‖E_op (b l)‖ :=
           b.norm_tsum_coord_smulRight_le (fun m ↦ E_op (b m)) hsumm
@@ -1071,16 +1081,16 @@ private theorem exists_lmms_counter_play [CompleteSpace X]
     (T₁ : X →L[ℝ] X) (hT₁_diag : ∀ m, b.coord m (T₁ (b m)) = 1)
     {C : ℝ} {σ : (k : ℕ) → (Fin (k + 1) → ℕ) → X × StrongDual ℝ X}
     (hσ : ∀ n : ℕ → ℕ,
-      let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).1
-      let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).2
+      let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).1
+      let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).2
       (∀ k, v k ∈ Submodule.span ℝ (b '' Set.Ici (n k))) ∧
       (∀ k, vDual k ∈ Submodule.span ℝ (b.coord '' Set.Ici (n k))) ∧
       NormedSpace.AreImpartiallyEquivalent ℝ C v b ∧
       NormedSpace.AreImpartiallyEquivalent ℝ C vDual b.coord ∧
       ∀ k l, vDual k (v l) = if k = l then 1 else 0) :
     ∃ (n M : ℕ → ℕ) (w : ℕ → X) (wDual : ℕ → StrongDual ℝ X) (ε_loc : ℕ → ℕ → ℝ),
-      let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).1
-      let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).2
+      let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).1
+      let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).2
       NormedSpace.AreImpartiallyEquivalent ℝ C v b ∧
       NormedSpace.AreImpartiallyEquivalent ℝ C vDual b.coord ∧
       ∀ k : ℕ, k ≤ n k ∧ n k < M k ∧ (∀ j < k, M j ≤ n k) ∧
@@ -1105,8 +1115,8 @@ private theorem exists_lmms_counter_play [CompleteSpace X]
       (σ k p).2 ∈ Submodule.span ℝ (b.coord '' Set.Ici (p (Fin.last k))) ∧
       (σ k p).2 (σ k p).1 = 1 := fun k p ↦ by
     let n_ext : ℕ → ℕ := fun i ↦ if h : i < k + 1 then p ⟨i, h⟩ else 0
-    have hpeq : (fun i : Fin (k + 1) ↦ n_ext i.1) = p := by
-      ext i; simp only [n_ext, i.2, ↓reduceDIte]
+    have hpeq : (fun i : Fin (k + 1) ↦ n_ext i.val) = p := by
+      ext i; simp only [n_ext, i.isLt, ↓reduceDIte]
     have hn_k : n_ext k = p (Fin.last k) := by simp [n_ext, Fin.last]
     obtain ⟨hv_sp, hvd_sp, _, _, hbi⟩ := hσ n_ext
     exact ⟨by simpa only [hpeq, hn_k] using hv_sp k, by simpa only [hpeq, hn_k] using hvd_sp k,
@@ -1137,15 +1147,15 @@ private theorem exists_lmms_counter_play [CompleteSpace X]
         (Fin.castSucc ⟨j, lt_of_lt_of_le hj hm⟩) = _
       rw [Fin.snoc_castSucc]; exact ih j hj
   let entry : ℕ → Entry := fun k ↦ step k (hist k)
-  have hhist_eq : ∀ (k : ℕ) (j : Fin k), hist k j = entry j.1 := fun k j ↦
-    (hhist_coh (j.1 + 1) k j.2 j.1 (Nat.lt_succ_self j.1)).trans
-      (Fin.snoc_last (α := fun _ ↦ Entry) (step j.1 (hist j.1)) (hist j.1))
+  have hhist_eq : ∀ (k : ℕ) (j : Fin k), hist k j = entry j.val := fun k j ↦
+    (hhist_coh (j.val + 1) k j.isLt j.val (Nat.lt_succ_self j.val)).trans
+      (Fin.snoc_last (α := fun _ ↦ Entry) (step j.val (hist j.val)) (hist j.val))
   let n : ℕ → ℕ := fun k ↦ (entry k).1; let M : ℕ → ℕ := fun k ↦ (entry k).2.1
   let w : ℕ → X := fun k ↦ (entry k).2.2.1; let wDual : ℕ → StrongDual ℝ X :=
     fun k ↦ (entry k).2.2.2.1
   let ε_loc : ℕ → ℕ → ℝ := fun k ↦ (entry k).2.2.2.2
   have hsnoc_eq : ∀ k : ℕ, Fin.snoc (α := fun _ ↦ ℕ) (fun j : Fin k ↦ (hist k j).1) (n k) =
-      fun i : Fin (k + 1) ↦ n i.1 := fun k ↦ by
+      fun i : Fin (k + 1) ↦ n i.val := fun k ↦ by
     ext i; refine Fin.lastCases (by simp) (fun j ↦ ?_) i; rw [Fin.snoc_castSucc, hhist_eq k j]
   obtain ⟨_, _, hv_imp, hvd_imp, _⟩ := hσ n
   refine ⟨n, M, w, wDual, ε_loc, hv_imp, hvd_imp, fun k ↦ ?_⟩
@@ -1200,9 +1210,10 @@ theorem hasFactorizationProperty_of_isStrategicallyReproducible [CompleteSpace X
   -- Step 1: Normalize the diagonal of `T` via an `ℓ^∞` coordinate multiplier.
   have hdiag_ne : ∀ m, b.coord m (T (b m)) ≠ 0 := fun m hm ↦ by
     have := hdiagT m; simp [hm] at this; linarith
-  let D_diag : X →L[ℝ] X := b.multiplier ⟨fun m ↦ (b.coord m (T (b m)))⁻¹,
-    memℓp_infty ⟨δ⁻¹, by rintro _ ⟨m, rfl⟩; dsimp only; rw [Real.norm_eq_abs, abs_inv]
-                         exact inv_anti₀ hδ (by simpa only [Real.norm_eq_abs] using hdiagT m)⟩⟩
+  let D_diag : X →L[ℝ] X := b.unconditional_toProjectionFamily.multiplier
+    ⟨fun m ↦ (b.coord m (T (b m)))⁻¹,
+      memℓp_infty ⟨δ⁻¹, by rintro _ ⟨m, rfl⟩; dsimp only; rw [Real.norm_eq_abs, abs_inv]
+                           exact inv_anti₀ hδ (by simpa only [Real.norm_eq_abs] using hdiagT m)⟩⟩
   let T₁ : X →L[ℝ] X := D_diag.comp T
   have hT₁_diag : ∀ m, b.coord m (T₁ (b m)) = 1 := fun m ↦ by
     simp [T₁, D_diag, inv_mul_cancel₀ (hdiag_ne m)]
@@ -1210,8 +1221,8 @@ theorem hasFactorizationProperty_of_isStrategicallyReproducible [CompleteSpace X
   obtain ⟨C, σ, hC, hσ⟩ := hsr
   obtain ⟨n, M, w, wDual, ε_loc, hv_imp, hvd_imp, hstep⟩ :=
     exists_lmms_counter_play b hshrink T₁ hT₁_diag hσ
-  let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).1
-  let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.1).2
+  let v : ℕ → X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).1
+  let vDual : ℕ → StrongDual ℝ X := fun k ↦ (σ k fun i : Fin (k + 1) ↦ n i.val).2
   let M_sign : ℝ := 4 * (b.nnNormProjBound : ℝ); let sC : ℝ := Real.sqrt C
   -- Step 3: Stitch disjoint sign blocks into a global sign multiplier `S_ε`, build `J`, `Q₀`, `R`.
   have hdisj : ∀ j k, j ≠ k → Disjoint (Finset.Ico (n j) (M j)) (Finset.Ico (n k) (M k)) :=
@@ -1234,7 +1245,7 @@ theorem hasFactorizationProperty_of_isStrategicallyReproducible [CompleteSpace X
     rw [hch]
   let E_inf : ℓ^∞(ℕ, ℝ) := ⟨E_fun, memℓp_infty ⟨1, by
     rintro _ ⟨m, rfl⟩; dsimp only; rcases hE_pm m with h | h <;> simp [h]⟩⟩
-  let S_ε : X →L[ℝ] X := b.multiplier E_inf
+  let S_ε : X →L[ℝ] X := b.unconditional_toProjectionFamily.multiplier E_inf
   have hS_norm : ‖S_ε‖ ≤ M_sign := by
     have hE_norm : ‖E_inf‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun m ↦ by
       change ‖E_fun m‖ ≤ 1; rcases hE_pm m with h | h <;> simp [h]
@@ -1298,7 +1309,7 @@ theorem hasFactorizationProperty_of_isStrategicallyReproducible [CompleteSpace X
     exact inv_le_one_of_one_le₀ (hd₀_pos k)
   let d₀_inf : ℓ^∞(ℕ, ℝ) := ⟨fun k ↦ (wDual k (T₁ (w k)))⁻¹, memℓp_infty ⟨1, by
     rintro _ ⟨k, rfl⟩; dsimp only; simpa only [Real.norm_eq_abs] using hd₀_inv_le k⟩⟩
-  let D₀ : X →L[ℝ] X := b.multiplier d₀_inf
+  let D₀ : X →L[ℝ] X := b.unconditional_toProjectionFamily.multiplier d₀_inf
   let E_op : X →L[ℝ] X := D₀.comp U - ContinuousLinearMap.id ℝ X
   have hE_norm : ‖E_op‖ < 1 := opNorm_lt_one_of_matrix_decay b E_op fun k l ↦ by
     by_cases hkl : k = l
@@ -1315,6 +1326,7 @@ theorem hasFactorizationProperty_of_isStrategicallyReproducible [CompleteSpace X
           rw [show E_op (b l) = D₀ (U (b l)) - b l from rfl, map_sub, b.coord_multiplier, hU_entry]
           have ho : b.coord k (b l) = 0 := by simp [b.ortho, hkl]
           rw [ho, sub_zero]
+          rfl
         rw [hval, abs_mul, mul_comm]
         exact (mul_le_mul_of_nonneg_left (hd₀_inv_le k) (abs_nonneg _)).trans (by rw [mul_one])
       refine (mul_le_mul_of_nonneg_right
@@ -1390,15 +1402,15 @@ theorem isStrategicallyReproducible_unconditionalBasis {p : ℝ≥0∞} [Fact (1
       lp (fun _ : ℕ ↦ ℝ) p × StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) p) :=
     fun k p_seq ↦ (b (idx k p_seq), b.coord (idx k p_seq))
   refine ⟨1, σ, le_rfl, fun n ↦ ?_⟩
-  let m : ℕ → ℕ := fun k ↦ idx k (fun i : Fin (k + 1) ↦ n i.1)
+  let m : ℕ → ℕ := fun k ↦ idx k (fun i : Fin (k + 1) ↦ n i.val)
   have hm_ge : ∀ k, n k ≤ m k := fun k ↦
-    (Finset.single_le_sum (f := fun i : Fin (k + 1) ↦ n i.1)
+    (Finset.single_le_sum (f := fun i : Fin (k + 1) ↦ n i.val)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ (Fin.last k))).trans (Nat.le_add_right _ _)
   have hm_inj : Injective m := (strictMono_nat_of_lt_succ fun k ↦ by
-    have hsum : ∑ i : Fin (k + 2), n i.1 = (∑ i : Fin (k + 1), n i.1) + n (k + 1) := by
+    have hsum : ∑ i : Fin (k + 2), n i.val = (∑ i : Fin (k + 1), n i.val) + n (k + 1) := by
       simpa [Fin.val_castSucc, Fin.val_last] using
-        Fin.sum_univ_castSucc (fun i : Fin (k + 2) ↦ n i.1)
-    change (∑ i : Fin (k + 1), n i.1) + k < (∑ i : Fin (k + 2), n i.1) + (k + 1)
+        Fin.sum_univ_castSucc (fun i : Fin (k + 2) ↦ n i.val)
+    change (∑ i : Fin (k + 1), n i.val) + k < (∑ i : Fin (k + 2), n i.val) + (k + 1)
     rw [hsum]; omega).injective
   have hnorm_shift : ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞) (a : ℕ →₀ ℝ),
       ‖a.sum fun k c ↦ c • lp.single (E := fun _ : ℕ ↦ ℝ) r (m k) 1‖ =

@@ -41,6 +41,12 @@ Theorem 2.1).
 * `NumericalAnalysis.exists_isProjectorSplittingStep_exact_const_witness`,
   `NumericalAnalysis.exists_isProjectorSplittingStep_residual_witness`: nontrivial `2 × 2` rank-`1`
   exactness and sharpness witnesses attaining the residual term `h * ε`.
+
+## References
+
+* Jonas Kusch, Steffen Schotthöfer, Alexandra Walter, *An Augmented Backward-Corrected Projector
+  Splitting Integrator for Dynamical Low-Rank Training*, arXiv:2502.03006 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

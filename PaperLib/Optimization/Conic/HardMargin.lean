@@ -7,7 +7,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Frobenius
@@ -91,6 +93,11 @@ matrix nuclear norm:
   `Optimization.fin2_euclidean_hardMargin_gap_witness`,
   `Matrix.fin2_matrix_full_row_rank_witness`,
   `Matrix.fin2_matrix_rank_one_nonconvex_witness`.
+
+## References
+
+* Davoud Ataee Tarzanagh, Yingcong Li, Christos Thrampoulidis, Samet Oymak, *Transformers as
+  Support Vector Machines*, arXiv:2308.16898 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -586,7 +593,7 @@ namespace Matrix
 
 /-- **Closedness of bounded-rank matrices**: for any finite index types `m, n` and `r : ℕ`, the set
 `{A : Matrix m n ℝ | A.rank ≤ r}` is closed. -/
-theorem isClosed_rank_le {m n : Type*} [Finite m] [Fintype n] (r : ℕ) :
+theorem isClosed_rank_le {m n : Type*} [Finite m] [Finite n] (r : ℕ) :
     IsClosed {A : Matrix m n ℝ | A.rank ≤ r} := by
   have heq : {A : Matrix m n ℝ | A.rank ≤ r} =
       ⋂ (rowEmb : Fin (r + 1) ↪ m) (colEmb : Fin (r + 1) ↪ n),
@@ -605,7 +612,7 @@ theorem range_mulVecLin_eq_top_of_rank_eq_card {ι κ : Type*} [Fintype ι] [Fin
     (M : Matrix ι κ ℝ) (h : M.rank = Fintype.card ι) :
     LinearMap.range M.mulVecLin = ⊤ := by
   apply Submodule.eq_top_of_finrank_eq
-  rw [Module.finrank_pi, ← h, Matrix.rank]
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_pi, h]
 
 /-- Every right-hand side `y : ι → ℝ` is attained by `M *ᵥ w` when `M` has full row rank. -/
 theorem exists_mulVec_eq_of_rank_eq_card {ι κ : Type*} [Fintype ι] [Fintype κ]

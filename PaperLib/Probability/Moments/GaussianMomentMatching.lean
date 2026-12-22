@@ -711,7 +711,7 @@ theorem matchesRealMomentsUpTo_two_shortTimeGaussDivisibleMeasure {μ : Measure 
     [IsProbabilityMeasure μ] (h4 : Integrable (fun x : ℝ ↦ x ^ 4) μ)
     (hm1 : ∫ x, x ∂μ = 0) (hm2 : ∫ x, x ^ 2 ∂μ = 1) {t : ℝ} (ht : 0 ≤ t) :
     MatchesRealMomentsUpTo 2 (shortTimeGaussDivisibleMeasure μ t) μ := by
-  have ha2 : exp (-t / 2) ^ 2 = exp (-t) := by rw [← exp_nat_mul]; congr 1; ring
+  have ha2 : exp (-t / 2) ^ 2 = exp (-t) := by rw [← exp_natCast_mul]; congr 1; ring
   have hb2 : Real.sqrt (1 - exp (-t)) ^ 2 = 1 - exp (-t) :=
     Real.sq_sqrt (sub_nonneg.mpr (exp_le_one_iff.mpr (by linarith)))
   have hg2 : ∫ y : ℝ, y ^ 2 ∂gaussianReal 0 1 = 1 := by rw [integral_sq_gaussianReal]; norm_num
@@ -737,9 +737,9 @@ theorem exists_shortTimeGaussDivisibleMeasure_moment_approx_four {μ : Measure �
   refine ⟨2 * |m₃| + 2 * |m₄| + 10, by positivity, fun t ⟨ht0, _⟩ j hj ↦ ?_⟩
   have h1 : 0 ≤ 1 - exp (-t) := sub_nonneg.mpr (exp_le_one_iff.mpr (by linarith))
   have h1_le : 1 - exp (-t) ≤ t := by linarith [add_one_le_exp (-t)]
-  have ha2 : exp (-t / 2) ^ 2 = exp (-t) := by rw [← exp_nat_mul]; congr 1; ring
-  have ha3 : exp (-t / 2) ^ 3 = exp (-(3 / 2 * t)) := by rw [← exp_nat_mul]; congr 1; ring
-  have ha4 : exp (-t / 2) ^ 4 = exp (-(2 * t)) := by rw [← exp_nat_mul]; congr 1; ring
+  have ha2 : exp (-t / 2) ^ 2 = exp (-t) := by rw [← exp_natCast_mul]; congr 1; ring
+  have ha3 : exp (-t / 2) ^ 3 = exp (-(3 / 2 * t)) := by rw [← exp_natCast_mul]; congr 1; ring
+  have ha4 : exp (-t / 2) ^ 4 = exp (-(2 * t)) := by rw [← exp_natCast_mul]; congr 1; ring
   have hb2 : Real.sqrt (1 - exp (-t)) ^ 2 = 1 - exp (-t) := Real.sq_sqrt h1
   have hmatch2 := matchesRealMomentsUpTo_two_shortTimeGaussDivisibleMeasure h4 hm1 hm2 ht0.le
   interval_cases j

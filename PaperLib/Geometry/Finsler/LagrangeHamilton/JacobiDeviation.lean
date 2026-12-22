@@ -73,6 +73,8 @@ and `leastSquaresHamiltonian`.
 - C. G. Böhmer, T. Harko, and S. V. Sabau, *Jacobi stability analysis of dynamical
   systems—applications in gravitation and cosmology*, Adv. Theor. Math. Phys. 16(4) (2012),
   1145–1196, DOI `10.4310/atmp.2012.v16.n4.a2`.
+* Ana-Maria Boldeanu, Mircea Neagu, *Lagrange-Hamilton geometry applied to a Lotka-Volterra
+  dynamical system*, arXiv:2510.09843 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -958,7 +960,9 @@ theorem isJacobiStableMatrix_iff_charpoly_roots (M : Matrix (Fin n) (Fin n) ℝ)
     IsJacobiStableMatrix M ↔ ∀ μ : ℂ, (M.map (algebraMap ℝ ℂ)).charpoly.IsRoot μ → μ.re < 0 := by
   rw [isJacobiStableMatrix_iff]
   refine forall_congr' fun μ ↦ ?_
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly,
+    show Matrix.toLin' (M.map (algebraMap ℝ ℂ)) = (M.map (algebraMap ℝ ℂ)).mulVecLin from rfl,
+    Matrix.charpoly_mulVecLin]
 
 /-- **Trace Obstruction to Jacobi Stability.** In positive dimension `[NeZero n]`, every Jacobi
 stable real matrix `M` has strictly negative trace `Matrix.trace M < 0`. -/
@@ -1174,7 +1178,9 @@ theorem isJacobiStableMatrix_neg_smul_one {c : ℝ} (hc : 0 < c) :
       Complex.ofReal (-c) • (1 : Matrix (Fin n) (Fin n) ℂ) := by
     ext a b; by_cases hab : a = b <;> simp [hab]
   have heq := congrFun hv.apply_eq_smul i
-  rw [Matrix.toLin'_apply, hmap, Matrix.smul_mulVec, Matrix.one_mulVec, Pi.smul_apply,
+  rw [show Matrix.toLin' ((-c • (1 : Matrix (Fin n) (Fin n) ℝ)).map (algebraMap ℝ ℂ)) =
+      ((-c • (1 : Matrix (Fin n) (Fin n) ℝ)).map (algebraMap ℝ ℂ)).mulVecLin from rfl,
+    Matrix.mulVecLin_apply, hmap, Matrix.smul_mulVec, Matrix.one_mulVec, Pi.smul_apply,
     Pi.smul_apply, smul_eq_mul, smul_eq_mul] at heq
   have hμ_eq : μ = Complex.ofReal (-c) := mul_right_cancel₀ hi heq.symm
   rw [hμ_eq, Complex.ofReal_re]

@@ -67,6 +67,11 @@ branching identities, and Stanley's hook character generating function:
   `Nat.Partition.littlewoodRichardsonCoeff_hookPartition_two_one_two_zero_four_zero`,
   `Nat.Partition.sum_hookPartition_spechtCharValue_mul_pow_indiscrete_two`,
   `Nat.Partition.sum_hookPartition_spechtCharValue_mul_pow_indiscrete_three_eval_two`.
+
+## References
+
+* Marcel Novaes, *Semiclassical approach to $S$ matrix energy correlations and time delay in
+  chaotic systems*, arXiv:2202.08609 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ theorem isHook_iff_rowLen_one_le_one {n : ℕ} (hn : 0 < n) (lam : n.Partition) 
       have hanti : (ofPartition lam).rowLen r ≤ (ofPartition lam).rowLen 1 :=
         (ofPartition lam).rowLen_anti 1 r hr
       omega
-    · exact rowLen_eq_zero_of_colLen_le (by omega)
+    · exact rowLen_eq_zero_iff.mpr (by omega)
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · have hsum₁ : (ofPartition lam).card =
         ∑ i ∈ Finset.range (n' + 1), (ofPartition lam).rowLen i :=
@@ -365,10 +370,10 @@ private theorem rowCount_zero_of_lrTableau_hook {n m k l r : ℕ}
     (T : TauCeti.LRTableau (ofPartition (hookPartition n k))
       (ofPartition (hookPartition (n + m) r))
       (ofPartition (hookPartition m l))) (c : ℕ) :
-    T.1.rowCount 0 c = if c = 0 then (n + m - r) - (n - k) else 0 := by
-  rw [T.1.rowCount_def, rowLen_ofPartition_hookPartition_zero hk,
+    T.val.rowCount 0 c = if c = 0 then (n + m - r) - (n - k) else 0 := by
+  rw [T.val.rowCount_def, rowLen_ofPartition_hookPartition_zero hk,
     rowLen_ofPartition_hookPartition_zero hr]
-  have hzero : ∀ j ∈ Finset.Ico (n - k) (n + m - r), T.1 0 j = 0 := fun j hj ↦ by
+  have hzero : ∀ j ∈ Finset.Ico (n - k) (n + m - r), T.val 0 j = 0 := fun j hj ↦ by
     have hmem : (0, j) ∈ (ofPartition (hookPartition (n + m) r)).cells \
         (ofPartition (hookPartition n k)).cells :=
       (mem_sdiff_ofPartition_hookPartition hk hr 0 j).mpr (Or.inl ⟨rfl, Finset.mem_Ico.mp hj⟩)
@@ -383,16 +388,16 @@ private theorem rowCount_pos_of_lrTableau_hook {n m k l r : ℕ}
     (T : TauCeti.LRTableau (ofPartition (hookPartition n k))
       (ofPartition (hookPartition (n + m) r))
       (ofPartition (hookPartition m l))) {i : ℕ} (hi : 1 ≤ i) (c : ℕ) :
-    T.1.rowCount i c =
-      if k + 1 ≤ i ∧ i ≤ r then (if T.1 i 0 = c then 1 else 0) else 0 := by
-  rw [T.1.rowCount_def, rowLen_ofPartition_hookPartition_of_pos hk hi,
+    T.val.rowCount i c =
+      if k + 1 ≤ i ∧ i ≤ r then (if T.val i 0 = c then 1 else 0) else 0 := by
+  rw [T.val.rowCount_def, rowLen_ofPartition_hookPartition_of_pos hk hi,
     rowLen_ofPartition_hookPartition_of_pos hr hi]
   by_cases hik : i ≤ k <;> by_cases hir : i ≤ r
   · simp [hik, hir]
   · simp [hik, hir]
   · have h1 : k + 1 ≤ i ∧ i ≤ r := ⟨by omega, hir⟩
     rw [ite_eq_right hik, ite_eq_left hir, ite_eq_left h1, Nat.Ico_zero_eq_range, Finset.range_one]
-    by_cases hc : T.1 i 0 = c
+    by_cases hc : T.val i 0 = c
     · rw [Finset.filter_singleton, ite_eq_left hc, Finset.card_singleton, ite_eq_left hc]
     · rw [Finset.filter_singleton, ite_eq_right hc, Finset.card_empty, ite_eq_right hc]
   · simp [hik, hir]
@@ -403,7 +408,7 @@ private theorem col_strict_add_of_lrTableau_hook {n m k l r : ℕ}
       (ofPartition (hookPartition (n + m) r))
       (ofPartition (hookPartition m l)))
     {a b : ℕ} (ha : k + 1 ≤ a) (hab : a ≤ b) (hb : b ≤ r) :
-    T.1 a 0 + (b - a) ≤ T.1 b 0 := by
+    T.val a 0 + (b - a) ≤ T.val b 0 := by
   induction b, hab using Nat.le_induction with
   | base => simp
   | succ b hab ih =>
@@ -413,7 +418,7 @@ private theorem col_strict_add_of_lrTableau_hook {n m k l r : ℕ}
     have hb1 : (b + 1, 0) ∈ ofPartition (hookPartition (n + m) r) := by
       rw [mem_iff_lt_rowLen, rowLen_ofPartition_hookPartition_of_pos hr (by omega)]
       split_ifs; omega
-    have hlt := T.1.col_strict (Nat.lt_succ_self b) hb0 hb1
+    have hlt := T.val.col_strict (Nat.lt_succ_self b) hb0 hb1
     rw [Nat.succ_eq_add_one] at hlt
     rw [show b + 1 - a = (b - a) + 1 by omega]
     omega
@@ -424,25 +429,25 @@ private theorem range_eq_of_lrTableau_hook {n m k l r : ℕ}
       (ofPartition (hookPartition (n + m) r))
       (ofPartition (hookPartition m l))) :
     r = k + l ∨ r = k + l + 1 := by
-  have hbounds := le_bounds_of_hookPartition hk hr T.1.le
-  have hsum : ∑ i ∈ Finset.range (r + 1), T.1.rowCount i 0 = m - l := by
-    rw [T.1.sum_range_rowCount_eq_content 0
+  have hbounds := le_bounds_of_hookPartition hk hr T.val.le
+  have hsum : ∑ i ∈ Finset.range (r + 1), T.val.rowCount i 0 = m - l := by
+    rw [T.val.sum_range_rowCount_eq_content 0
       (by rw [colLen_zero_ofPartition_hookPartition hr]),
-      T.2.1, rowLen_ofPartition_hookPartition_zero hl]
+      T.property.1, rowLen_ofPartition_hookPartition_zero hl]
   rw [Finset.sum_range_succ', rowCount_zero_of_lrTableau_hook hk hr T 0, ite_eq_left rfl,
     Finset.range_eq_Ico] at hsum
-  have hsub : ∑ i ∈ Finset.Ico 0 r, T.1.rowCount (i + 1) 0 ≤ 1 := by
+  have hsub : ∑ i ∈ Finset.Ico 0 r, T.val.rowCount (i + 1) 0 ≤ 1 := by
     by_contra! hgt
-    have hex : ∃ i ∈ Finset.Ico 0 r, 0 < T.1.rowCount (i + 1) 0 := by
+    have hex : ∃ i ∈ Finset.Ico 0 r, 0 < T.val.rowCount (i + 1) 0 := by
       by_contra! hall
-      have h0 : ∑ i ∈ Finset.Ico 0 r, T.1.rowCount (i + 1) 0 = 0 :=
+      have h0 : ∑ i ∈ Finset.Ico 0 r, T.val.rowCount (i + 1) 0 = 0 :=
         Finset.sum_eq_zero fun i hi ↦ Nat.eq_zero_of_le_zero (hall i hi)
       omega
     obtain ⟨i₁, hi₁, hpos₁⟩ := hex
-    have hi₁' : k + 1 ≤ i₁ + 1 ∧ i₁ + 1 ≤ r ∧ T.1 (i₁ + 1) 0 = 0 := by
+    have hi₁' : k + 1 ≤ i₁ + 1 ∧ i₁ + 1 ≤ r ∧ T.val (i₁ + 1) 0 = 0 := by
       rw [rowCount_pos_of_lrTableau_hook hk hr T (Nat.succ_pos i₁) 0] at hpos₁
       split_ifs at hpos₁ with ha hb <;> first | exact ⟨ha.1, ha.2, hb⟩ | omega
-    have hrest0 : ∀ i ∈ (Finset.Ico 0 r).erase i₁, T.1.rowCount (i + 1) 0 = 0 := fun i hi ↦ by
+    have hrest0 : ∀ i ∈ (Finset.Ico 0 r).erase i₁, T.val.rowCount (i + 1) 0 = 0 := fun i hi ↦ by
       obtain ⟨hne, _⟩ := Finset.mem_erase.mp hi
       rw [rowCount_pos_of_lrTableau_hook hk hr T (Nat.succ_pos i) 0]
       split_ifs with ha hb
@@ -451,7 +456,7 @@ private theorem range_eq_of_lrTableau_hook {n m k l r : ℕ}
         · have := col_strict_add_of_lrTableau_hook hk hr T hi₁'.1 (by omega) ha.2; omega
       · rfl
       · rfl
-    have hsplit := Finset.add_sum_erase (Finset.Ico 0 r) (fun i ↦ T.1.rowCount (i + 1) 0) hi₁
+    have hsplit := Finset.add_sum_erase (Finset.Ico 0 r) (fun i ↦ T.val.rowCount (i + 1) 0) hi₁
     rw [Finset.sum_eq_zero hrest0, add_zero, rowCount_pos_of_lrTableau_hook hk hr T
       (Nat.succ_pos i₁) 0, ite_eq_left ⟨hi₁'.1, hi₁'.2.1⟩, ite_eq_left hi₁'.2.2] at hsplit
     omega
@@ -463,28 +468,28 @@ private theorem unique_entry_of_lrTableau_hook {n m k l d : ℕ}
       (ofPartition (hookPartition (n + m) (k + l + d)))
       (ofPartition (hookPartition m l)))
     {i : ℕ} (hi1 : k + 1 ≤ i) (hi2 : i ≤ k + l + d) :
-    T.1 i 0 = i - (k + d) := by
+    T.val i 0 = i - (k + d) := by
   have hr : k + l + d < n + m := by omega
-  have hup : T.1 (k + l + d) 0 ≤ l := by
-    have hpos : 0 < T.1.content (T.1 (k + l + d) 0) := by
-      rw [T.1.content_apply, Finset.card_pos]
+  have hup : T.val (k + l + d) 0 ≤ l := by
+    have hpos : 0 < T.val.content (T.val (k + l + d) 0) := by
+      rw [T.val.content_apply, Finset.card_pos]
       exact ⟨(k + l + d, 0), Finset.mem_filter.mpr
         ⟨(mem_sdiff_ofPartition_hookPartition hk hr (k + l + d) 0).mpr
           (Or.inr ⟨by omega, le_rfl, rfl⟩), rfl⟩⟩
-    rw [T.2.1] at hpos
-    rcases Nat.eq_zero_or_pos (T.1 (k + l + d) 0) with h0 | hc
+    rw [T.property.1] at hpos
+    rcases Nat.eq_zero_or_pos (T.val (k + l + d) 0) with h0 | hc
     · omega
     · rw [rowLen_ofPartition_hookPartition_of_pos hl hc] at hpos
       split_ifs at hpos <;> omega
-  have hlow : 1 - d ≤ T.1 (k + 1) 0 := by
+  have hlow : 1 - d ≤ T.val (k + 1) 0 := by
     rcases hd with rfl | rfl
-    · have hsum : ∑ j ∈ Finset.range (k + l + 0 + 1), T.1.rowCount j 0 = m - l := by
-        rw [T.1.sum_range_rowCount_eq_content 0
+    · have hsum : ∑ j ∈ Finset.range (k + l + 0 + 1), T.val.rowCount j 0 = m - l := by
+        rw [T.val.sum_range_rowCount_eq_content 0
           (by rw [colLen_zero_ofPartition_hookPartition hr]),
-          T.2.1, rowLen_ofPartition_hookPartition_zero hl]
+          T.property.1, rowLen_ofPartition_hookPartition_zero hl]
       rw [Finset.sum_range_succ', rowCount_zero_of_lrTableau_hook hk hr T 0, ite_eq_left rfl,
         show n + m - (k + l + 0) - (n - k) = m - l by omega] at hsum
-      have h0 : T.1.rowCount (k + 1) 0 = 0 :=
+      have h0 : T.val.rowCount (k + 1) 0 = 0 :=
         (Finset.sum_eq_zero_iff.mp (Nat.add_right_cancel (hsum.trans (zero_add (m - l)).symm)))
           k (Finset.mem_range.mpr (by omega))
       rw [rowCount_pos_of_lrTableau_hook hk hr T (by omega) 0,
@@ -687,7 +692,7 @@ theorem littlewoodRichardsonCoeff_hookPartition_of_isHook {n m k l : ℕ}
       · exact ⟨1, Or.inr rfl, rfl⟩
     refine (Nat.card_eq_one_iff_exists).mpr ⟨hookLRTableau n m k l d hk hl hd, fun T ↦
       Subtype.ext (TauCeti.SkewSemistandardYoungTableau.eq_of_rowCount_eq fun i c ↦ ?_)⟩
-    change T.1.rowCount i c = (hookLRSkewTableau n m k l d hk hl hd).rowCount i c
+    change T.val.rowCount i c = (hookLRSkewTableau n m k l d hk hl hd).rowCount i c
     rw [rowCount_hookLRSkewTableau n m k l d hk hl hd i c]
     rcases Nat.eq_zero_or_pos i with rfl | hi
     · rw [ite_eq_left rfl, rowCount_zero_of_lrTableau_hook hk hr T c]

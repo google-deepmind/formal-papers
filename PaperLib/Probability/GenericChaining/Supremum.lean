@@ -450,7 +450,7 @@ private lemma sum_admissible_exp_le (H : ℕ) {u : ℝ} (hu : 1 ≤ u) :
         Real.exp (2 * Real.log 2 * (2 : ℝ) ^ h) := by
       simp only [admissibleCard_succ, Nat.cast_pow, Nat.cast_ofNat]
       rw [show (2 : ℝ) ^ (2 ^ (h + 1)) = Real.exp ((2 ^ (h + 1) : ℕ) * Real.log 2) by
-        rw [Real.exp_nat_mul, Real.exp_log zero_lt_two]]
+        rw [exp_natCast_mul, Real.exp_log zero_lt_two]]
       congr 1; push_cast; rw [pow_succ]; ring
     rw [hcard, show -(2 * u * (2 : ℝ) ^ ((h : ℝ) / 2)) ^ 2 / 2 = -(2 * u ^ 2) * (2 : ℝ) ^ h by
       rw [mul_pow, hpow2]; ring, ← Real.exp_add]
@@ -460,7 +460,7 @@ private lemma sum_admissible_exp_le (H : ℕ) {u : ℝ} (hu : 1 ≤ u) :
     calc Real.exp (2 * Real.log 2 * (2 : ℝ) ^ h + -(2 * u ^ 2) * (2 : ℝ) ^ h)
         ≤ Real.exp (-(1 / 2 * u ^ 2) * ((h : ℝ) + 1)) := Real.exp_le_exp.mpr (by nlinarith)
       _ = Real.exp (-u ^ 2 / 2) * (Real.exp (-u ^ 2 / 2)) ^ h := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+          rw [← exp_natCast_mul, ← Real.exp_add]; congr 1; ring
       _ ≤ Real.exp (-u ^ 2 / 2) * (2 / 3 : ℝ) ^ h := by
           gcongr; exact (Real.exp_le_exp.mpr (by linarith)).trans hexp_half
   have hgeo : ∑ h ∈ Finset.range H, (2 / 3 : ℝ) ^ h ≤ 3 := by
@@ -1021,7 +1021,7 @@ private lemma exists_dense_exhaustion [TopologicalSpace X]
   obtain ⟨D', hD'_cnt, hD'_dense⟩ := TopologicalSpace.exists_countable_dense T
   let D : Set X := insert x₀ (Subtype.val '' D')
   have hD_cnt : D.Countable := (hD'_cnt.image Subtype.val).insert x₀
-  have hDT : D ⊆ T := Set.insert_subset hx₀ (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+  have hDT : D ⊆ T := Set.insert_subset hx₀ (by rintro _ ⟨y, _, rfl⟩; exact y.property)
   have hx₀D : x₀ ∈ D := Set.mem_insert _ _
   obtain ⟨g, hg⟩ := hD_cnt.exists_eq_range ⟨x₀, hx₀D⟩
   let F : ℕ → Finset X := fun n ↦ insert x₀ ((Finset.range n).image g)

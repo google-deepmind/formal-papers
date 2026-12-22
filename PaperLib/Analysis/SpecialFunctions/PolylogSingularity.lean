@@ -32,6 +32,11 @@ the unit circle `w = exp (i θ)`, and derives the leading small-angle asymptotic
   `(Li_β(e^{i θ}) - ζ(β)) / (-i θ)^{β - 1} → Γ(1 - β)` as `θ → 0` (`θ ≠ 0`) for `1 < β < 2`.
 * `Complex.polylog_exp_I_mul_asymptotic_gt_two`: leading small-angle asymptotic
   `(Li_β(e^{i θ}) - ζ(β)) / (i θ) → ζ(β - 1)` as `θ → 0` (`θ ≠ 0`) for `2 < β` (`β ∉ ℕ`).
+
+## References
+
+* Zdzislaw Burda, Desmond A. Johnston, Mario Kieburg, *Yang-Lee zeros for real-space
+  condensation*, arXiv:2411.02967 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,17 +64,17 @@ private lemma tsum_even_add_odd_nat {f : ℕ → ℂ} (hf : Summable f) :
       omega
   let eEven : ℕ ≃ s :=
     { toFun := fun k ↦ ⟨2 * k, ⟨k, rfl⟩⟩
-      invFun := fun x ↦ x.1 / 2
+      invFun := fun x ↦ x.val / 2
       left_inv := fun k ↦ by dsimp; omega
       right_inv := fun x ↦ Subtype.ext (by
-        rcases x.2 with ⟨k, hk⟩
+        rcases x.property with ⟨k, hk⟩
         dsimp at hk ⊢; omega) }
   let eOdd : ℕ ≃ (sᶜ : Set ℕ) :=
     { toFun := fun k ↦ ⟨2 * k + 1, hs_compl ▸ ⟨k, rfl⟩⟩
-      invFun := fun x ↦ x.1 / 2
+      invFun := fun x ↦ x.val / 2
       left_inv := fun k ↦ by dsimp; omega
       right_inv := fun x ↦ Subtype.ext (by
-        have hx : x.1 ∈ Set.range (2 * · + 1) := hs_compl ▸ x.2
+        have hx : x.val ∈ Set.range (2 * · + 1) := hs_compl ▸ x.property
         rcases hx with ⟨k, hk⟩
         dsimp at hk ⊢; omega) }
   have h1 : (∑' k : ℕ, f (2 * k)) = ∑' x : s, f x :=
@@ -435,11 +440,10 @@ private lemma alternatingZetaSeries_eq_dirichletEta_of_one_lt_re {z : ℂ} (hz :
   have hodd_eq : (∑' k : ℕ, f (2 * k + 1)) = (2 : ℂ) ^ (-z) * ∑' n : ℕ, f n := by
     rw [← hsum.tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
-    have hk_pos : (0 : ℝ) < (k + 1 : ℝ) := by positivity
     dsimp [f]
     have hcast : (((2 * k + 1 : ℕ) + 1 : ℂ)) = ((2 : ℝ) : ℂ) * ((k + 1 : ℝ) : ℂ) := by
       push_cast; ring
-    rw [hcast, mul_cpow_ofReal_nonneg zero_le_two hk_pos.le, cpow_neg, one_div, one_div, mul_inv,
+    rw [hcast, ofReal_mul_cpow zero_le_two, cpow_neg, one_div, one_div, mul_inv,
       Complex.ofReal_ofNat, Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one]
   have h2pow : (2 : ℂ) ^ (1 - z) = 2 * (2 : ℂ) ^ (-z) := by
     rw [sub_eq_add_neg, cpow_add _ _ two_ne_zero, cpow_one]
@@ -644,15 +648,14 @@ private lemma tendsto_polylog_sub_two_cpow_mul_polylog {s : ℝ} (hs0 : 0 < s) (
           (Complex.exp (-(2 * (t : ℂ)))) ^ (k + 1) / ((k + 1 : ℂ) ^ (s : ℂ)) := by
     rw [← hsum2.tsum_mul_left]
     refine tsum_congr fun k ↦ ?_
-    have hk_pos : (0 : ℝ) < (k + 1 : ℝ) := by positivity
     dsimp [f1]
     have hcast : (((2 * k + 1 : ℕ) + 1 : ℂ)) = ((2 : ℝ) : ℂ) * ((k + 1 : ℝ) : ℂ) := by
       push_cast; ring
     have hexp_eq : (Complex.exp (-(t : ℂ))) ^ ((2 * k + 1 : ℕ) + 1) =
         (Complex.exp (-(2 * (t : ℂ)))) ^ (k + 1) := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul, ← exp_natCast_mul]
       congr 1; push_cast; ring
-    rw [hexp_eq, hcast, mul_cpow_ofReal_nonneg zero_le_two hk_pos.le, cpow_neg,
+    rw [hexp_eq, hcast, ofReal_mul_cpow zero_le_two, cpow_neg,
       Complex.ofReal_ofNat, Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_one]
     ring
   have h2pow : (2 : ℂ) ^ (1 - (s : ℂ)) = 2 * (2 : ℂ) ^ (-(s : ℂ)) := by
@@ -666,10 +669,10 @@ private lemma tendsto_polylog_sub_two_cpow_mul_polylog {s : ℝ} (hs0 : 0 < s) (
   have h2c : ((2 * k + 2 : ℝ) : ℂ) = ((2 * k + 1 : ℕ) + 1 : ℂ) := by push_cast; ring
   have hexp1 : (Complex.exp (-(t : ℂ))) ^ ((2 * k : ℕ) + 1) =
       Complex.exp (-((2 * k + 1 : ℝ) * (t : ℂ))) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   have hexp2 : (Complex.exp (-(t : ℂ))) ^ ((2 * k + 1 : ℕ) + 1) =
       Complex.exp (-((2 * k + 2 : ℝ) * (t : ℂ))) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul]; congr 1; push_cast; ring
   rw [h1c, h2c, hexp1, hexp2, cpow_neg, cpow_neg]
   congr 1
   · rw [div_eq_inv_mul]
@@ -862,11 +865,10 @@ private lemma singularRemainder_eq_zero_of_re_lt_zero :
             Complex.Gamma (1 - (s : ℂ)) * (-(-(t : ℂ))) ^ ((s : ℂ) - 1) -
               (2 : ℂ) ^ (1 - (s : ℂ)) *
                 (Complex.Gamma (1 - (s : ℂ)) * (-(-(2 * (t : ℂ)))) ^ ((s : ℂ) - 1)) = 0 := by
-          filter_upwards [self_mem_nhdsWithin] with t ht
-          rw [Set.mem_Ioi] at ht
+          filter_upwards [self_mem_nhdsWithin] with t _
           have h2t : 2 * (t : ℂ) = ((2 : ℝ) : ℂ) * (t : ℂ) := by norm_num
           rw [neg_neg, neg_neg, h2t,
-            mul_cpow_ofReal_nonneg zero_le_two ht.le, Complex.ofReal_ofNat,
+            ofReal_mul_cpow zero_le_two, Complex.ofReal_ofNat,
             mul_left_comm ((2 : ℂ) ^ (1 - (s : ℂ))) (Complex.Gamma (1 - (s : ℂ))),
             ← mul_assoc ((2 : ℂ) ^ (1 - (s : ℂ))) ((2 : ℂ) ^ ((s : ℂ) - 1)),
             ← cpow_add _ _ two_ne_zero, sub_add_sub_cancel', sub_self, cpow_zero, one_mul,
@@ -1042,7 +1044,7 @@ theorem polylog_exp_I_mul_asymptotic_lt_two {β : ℝ} (hβ1 : 1 < β) (hβ2 : �
         Complex.norm_real, Real.norm_eq_abs]
     rw [norm_div, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, hden_norm,
       div_eq_mul_inv, ← Real.rpow_neg hθ_abs.le]
-    conv_rhs => congr; rw [← Real.rpow_one |θ|]
+    conv_rhs => lhs; rw [← Real.rpow_one |θ|]
     rw [← Real.rpow_add hθ_abs]
     congr 1; ring
   have hlim : Tendsto

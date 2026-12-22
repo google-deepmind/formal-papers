@@ -1,7 +1,8 @@
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
-public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Sharpness
 
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -159,17 +160,17 @@ def pcLiftSpatialHolder {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) Y :=
   let gBCF : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →ᵇ Y :=
     BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ F p.1.space)
+      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ F p.val.space)
       (hF_cont.comp ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp
-        continuous_subtype_val)) M
-      fun p ↦ hM p.1.space
+        continuous_subtypeVal)) M
+      fun p ↦ hM p.val.space
   have hgH : HolderWith K α (gBCF : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ → Y) := by
     intro p q
-    have h1 := hK p.1.space q.1.space
-    have h2 : edist p.1.space q.1.space ≤ edist p q := by
+    have h1 := hK p.val.space q.val.space
+    have h2 : edist p.val.space q.val.space ≤ edist p q := by
       have hlip := lipschitzWith_slabSpace (E := EuclideanSpace ℝ (Fin n)) (a := 0) (b := τ) p q
       simpa using hlip
-    have h3 : edist p.1.space q.1.space ^ (α : ℝ) ≤ edist p q ^ (α : ℝ) :=
+    have h3 : edist p.val.space q.val.space ^ (α : ℝ) ≤ edist p q ^ (α : ℝ) :=
       ENNReal.rpow_le_rpow h2 α.coe_nonneg
     exact h1.trans (by gcongr)
   HolderSpace.ofBoundedContinuousFunction gBCF hgH.memHolder
@@ -179,7 +180,7 @@ def pcLiftSpatialHolder {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {α : ℝ≥0} {τ : ℝ} (F : EuclideanSpace ℝ (Fin n) → Y) (M : ℝ) (K : ℝ≥0)
     (hF_cont : Continuous F) (hM : ∀ x, ‖F x‖ ≤ M) (hK : HolderWith K α F)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) :
-    pcLiftSpatialHolder F M K hF_cont hM hK p = F p.1.space := by
+    pcLiftSpatialHolder F M K hF_cont hM hK p = F p.val.space := by
   simp [pcLiftSpatialHolder]
 
 /-- Norm bound `‖pcLiftSpatialHolder F M K ...‖ ≤ M + K`. -/
@@ -191,10 +192,10 @@ theorem norm_pcLiftSpatialHolder_le {Y : Type*} [NormedAddCommGroup Y] [NormedSp
   refine HolderSpace.norm_le_of_norm_le_of_holderWith hM0
     (fun p ↦ by rw [pcLiftSpatialHolder_apply]; exact hM _) fun p q ↦ ?_
   rw [pcLiftSpatialHolder_apply, pcLiftSpatialHolder_apply]
-  have h1 := hK p.1.space q.1.space
-  have h2 : edist p.1.space q.1.space ≤ edist p q := by
+  have h1 := hK p.val.space q.val.space
+  have h2 : edist p.val.space q.val.space ≤ edist p q := by
     simpa using lipschitzWith_slabSpace (E := EuclideanSpace ℝ (Fin n)) (a := 0) (b := τ) p q
-  have h3 : edist p.1.space q.1.space ^ (α : ℝ) ≤ edist p q ^ (α : ℝ) :=
+  have h3 : edist p.val.space q.val.space ^ (α : ℝ) ≤ edist p q ^ (α : ℝ) :=
     ENNReal.rpow_le_rpow h2 α.coe_nonneg
   exact h1.trans (by gcongr)
 
@@ -210,15 +211,15 @@ def pcLiftSpatialC2 {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ)
     ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ :=
   ParabolicC2HolderSpace.mk
     (BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ ζ p.1.space)
+      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ ζ p.val.space)
       (hcd.continuous.comp ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp
-        continuous_subtype_val))
-      1 fun p ↦ by simpa [Real.norm_eq_abs] using hζ p.1.space)
+        continuous_subtypeVal))
+      1 fun p ↦ by simpa [Real.norm_eq_abs] using hζ p.val.space)
     (BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ fderiv ℝ ζ p.1.space)
+      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ fderiv ℝ ζ p.val.space)
       ((hcd.continuous_fderiv (by norm_num)).comp
-        ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp continuous_subtype_val))
-      M fun p ↦ hD1 p.1.space)
+        ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp continuous_subtypeVal))
+      M fun p ↦ hD1 p.val.space)
     (pcLiftSpatialHolder (fderiv ℝ (fderiv ℝ ζ)) M ⟨M, hM⟩
       ((hcd.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero)
       hD2
@@ -227,20 +228,20 @@ def pcLiftSpatialC2 {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ)
     (fun t x ↦ by
       have hfun :
           (fun y ↦ BoundedContinuousFunction.ofNormedAddCommGroup
-            (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ ζ p.1.space)
+            (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ ζ p.val.space)
             (hcd.continuous.comp ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp
-              continuous_subtype_val))
-            1 (fun p ↦ by simpa [Real.norm_eq_abs] using hζ p.1.space) (slabMk y t)) = ζ := by
+              continuous_subtypeVal))
+            1 (fun p ↦ by simpa [Real.norm_eq_abs] using hζ p.val.space) (slabMk y t)) = ζ := by
         funext y; simp [space_slabMk]
       rw [hfun]
       simpa [space_slabMk] using (hcd.differentiable (by norm_num) x).hasFDerivAt)
     (fun t x ↦ by
       have hfun :
           (fun y ↦ BoundedContinuousFunction.ofNormedAddCommGroup
-            (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ fderiv ℝ ζ p.1.space)
+            (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ fderiv ℝ ζ p.val.space)
             ((hcd.continuous_fderiv (by norm_num)).comp
-              ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp continuous_subtype_val))
-            M (fun p ↦ hD1 p.1.space) (slabMk y t)) = fderiv ℝ ζ := by
+              ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp continuous_subtypeVal))
+            M (fun p ↦ hD1 p.val.space) (slabMk y t)) = fderiv ℝ ζ := by
         funext y; simp [space_slabMk]
       rw [hfun]
       convert ((hcd.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero x).hasFDerivAt
@@ -253,10 +254,10 @@ def pcLiftSpatialC2 {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ)
       have hfun :
           timeExtension hτ.le
             (BoundedContinuousFunction.ofNormedAddCommGroup
-              (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ ζ p.1.space)
+              (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦ ζ p.val.space)
               (hcd.continuous.comp ((continuous_space (E := EuclideanSpace ℝ (Fin n))).comp
-                continuous_subtype_val))
-              1 (fun p ↦ by simpa [Real.norm_eq_abs] using hζ p.1.space)) x =
+                continuous_subtypeVal))
+              1 (fun p ↦ by simpa [Real.norm_eq_abs] using hζ p.val.space)) x =
             fun _ ↦ ζ x := by
         funext s; simp [timeExtension_def, space_slabMk]
       rw [hfun]
@@ -270,7 +271,7 @@ def pcLiftSpatialC2 {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ)
     (hH2 : ∀ a b,
       ‖fderiv ℝ (fderiv ℝ ζ) a - fderiv ℝ (fderiv ℝ ζ) b‖ ≤ M * ‖a - b‖ ^ (α : ℝ))
     (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) :
-    pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2 p = ζ p.1.space := by
+    pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2 p = ζ p.val.space := by
   simp [pcLiftSpatialC2]
 
 /-- Spatial Fréchet derivative evaluation of `pcLiftSpatialC2`. -/
@@ -281,7 +282,7 @@ def pcLiftSpatialC2 {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ)
     (hH2 : ∀ a b,
       ‖fderiv ℝ (fderiv ℝ ζ) a - fderiv ℝ (fderiv ℝ ζ) b‖ ≤ M * ‖a - b‖ ^ (α : ℝ))
     (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) :
-    spatialFDerivL (pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2) p = fderiv ℝ ζ p.1.space := by
+    spatialFDerivL (pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2) p = fderiv ℝ ζ p.val.space := by
   simp [pcLiftSpatialC2]
 
 /-- Time derivative of time-independent `pcLiftSpatialC2` vanishes identically. -/
@@ -317,10 +318,10 @@ theorem norm_pcLiftSpatialC2_le {α : ℝ≥0} {τ : ℝ} (hτ : 0 < τ)
   have hval : ‖valueL (pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2)‖ ≤ 1 := by
     rw [pcLiftSpatialC2, valueL_mk]
     exact (BoundedContinuousFunction.norm_le zero_le_one).mpr fun p ↦ by
-      simpa [Real.norm_eq_abs] using hζ p.1.space
+      simpa [Real.norm_eq_abs] using hζ p.val.space
   have hgrad : ‖spatialFDerivL (pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2)‖ ≤ M := by
     rw [pcLiftSpatialC2, spatialFDerivL_mk]
-    exact (BoundedContinuousFunction.norm_le hM).mpr fun p ↦ by simpa using hD1 p.1.space
+    exact (BoundedContinuousFunction.norm_le hM).mpr fun p ↦ by simpa using hD1 p.val.space
   have hhess := norm_spatialSecondFDerivL_pcLiftSpatialC2_le hτ ζ M hM hcd hζ hD1 hD2 hH2
   have htd : ‖timeDerivL (pcLiftSpatialC2 hτ ζ M hM hcd hζ hD1 hD2 hH2)‖ = 0 := by
     rw [timeDerivL_pcLiftSpatialC2, norm_zero]
@@ -340,25 +341,25 @@ theorem norm_valueHolderL_pcLiftSpatialC2_le {α : ℝ≥0} (hα₀ : 0 < α) (h
   refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := 1)
     (K := ⟨2 * max 1 M, by positivity⟩) zero_le_one ?_ ?_).trans_eq (by rfl)
   · intro p
-    simpa [valueHolderL_apply, pcLiftSpatialC2_apply, Real.norm_eq_abs] using hζ p.1.space
+    simpa [valueHolderL_apply, pcLiftSpatialC2_apply, Real.norm_eq_abs] using hζ p.val.space
   · refine pcHolderWith_of_norm_sub_le_rpow fun p q ↦ ?_
     simp only [valueHolderL_apply, pcLiftSpatialC2_apply]
-    have hsp : ‖p.1.space - q.1.space‖ ≤ dist p q := by
-      simpa [Subtype.dist_eq, dist_eq_norm] using dist_space_le p.1 q.1
-    have hsp_pow : ‖p.1.space - q.1.space‖ ^ (α : ℝ) ≤ dist p q ^ (α : ℝ) :=
+    have hsp : ‖p.val.space - q.val.space‖ ≤ dist p q := by
+      simpa [Subtype.dist_eq, dist_eq_norm] using dist_space_le p.val q.val
+    have hsp_pow : ‖p.val.space - q.val.space‖ ^ (α : ℝ) ≤ dist p q ^ (α : ℝ) :=
       Real.rpow_le_rpow (norm_nonneg _) hsp α.coe_nonneg
-    have hmv : ‖ζ p.1.space - ζ q.1.space‖ ≤ M * ‖p.1.space - q.1.space‖ :=
+    have hmv : ‖ζ p.val.space - ζ q.val.space‖ ≤ M * ‖p.val.space - q.val.space‖ :=
       convex_univ.norm_image_sub_le_of_norm_fderiv_le
         (fun x _ ↦ hcd.differentiable (by norm_num) x) (fun x _ ↦ hD1 x)
-        (mem_univ q.1.space) (mem_univ p.1.space)
-    have hlip : ‖ζ p.1.space - ζ q.1.space‖ ≤
-        max 1 M * (1 : ℝ)⁻¹ * ‖p.1.space - q.1.space‖ := by
+        (mem_univ q.val.space) (mem_univ p.val.space)
+    have hlip : ‖ζ p.val.space - ζ q.val.space‖ ≤
+        max 1 M * (1 : ℝ)⁻¹ * ‖p.val.space - q.val.space‖ := by
       rw [inv_one, mul_one]
       exact hmv.trans (mul_le_mul_of_nonneg_right (le_max_right 1 M) (norm_nonneg _))
-    have hsup : ‖ζ p.1.space - ζ q.1.space‖ ≤ 2 * max 1 M := by
+    have hsup : ‖ζ p.val.space - ζ q.val.space‖ ≤ 2 * max 1 M := by
       rw [Real.norm_eq_abs]
-      have h1 : |ζ p.1.space - ζ q.1.space| ≤ |ζ p.1.space| + |ζ q.1.space| := abs_sub _ _
-      linarith [hζ p.1.space, hζ q.1.space, le_max_left 1 M]
+      have h1 : |ζ p.val.space - ζ q.val.space| ≤ |ζ p.val.space| + |ζ q.val.space| := abs_sub _ _
+      linarith [hζ p.val.space, hζ q.val.space, le_max_left 1 M]
     have hi := pcRpowInterpBound (show (0 : ℝ) < (α : ℝ) from hα₀)
       (show (α : ℝ) ≤ 1 from hα₁.le) one_pos (by positivity) (norm_nonneg _) hlip hsup
     rw [inv_one, Real.one_rpow, mul_one] at hi
@@ -376,22 +377,23 @@ theorem norm_spatialFDerivHolderL_pcLiftSpatialC2_le {α : ℝ≥0} (hα₀ : 0 
   refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := M)
     (K := ⟨2 * M, by positivity⟩) hM ?_ ?_).trans_eq (by change M + 2 * M = 3 * M; ring)
   · intro p
-    simpa [spatialFDerivHolderL_apply, spatialFDerivL_pcLiftSpatialC2] using hD1 p.1.space
+    simpa [spatialFDerivHolderL_apply, spatialFDerivL_pcLiftSpatialC2] using hD1 p.val.space
   · refine pcHolderWith_of_norm_sub_le_rpow fun p q ↦ ?_
     simp only [spatialFDerivHolderL_apply, spatialFDerivL_pcLiftSpatialC2]
-    have hsp : ‖p.1.space - q.1.space‖ ≤ dist p q := by
-      simpa [Subtype.dist_eq, dist_eq_norm] using dist_space_le p.1 q.1
-    have hsp_pow : ‖p.1.space - q.1.space‖ ^ (α : ℝ) ≤ dist p q ^ (α : ℝ) :=
+    have hsp : ‖p.val.space - q.val.space‖ ≤ dist p q := by
+      simpa [Subtype.dist_eq, dist_eq_norm] using dist_space_le p.val q.val
+    have hsp_pow : ‖p.val.space - q.val.space‖ ^ (α : ℝ) ≤ dist p q ^ (α : ℝ) :=
       Real.rpow_le_rpow (norm_nonneg _) hsp α.coe_nonneg
-    have hmv : ‖fderiv ℝ ζ p.1.space - fderiv ℝ ζ q.1.space‖ ≤ M * ‖p.1.space - q.1.space‖ :=
+    have hmv : ‖fderiv ℝ ζ p.val.space - fderiv ℝ ζ q.val.space‖ ≤
+      M * ‖p.val.space - q.val.space‖ :=
       convex_univ.norm_image_sub_le_of_norm_fderiv_le
         (fun x _ ↦ (hcd.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero x)
-        (fun x _ ↦ hD2 x) (mem_univ q.1.space) (mem_univ p.1.space)
-    have hlip : ‖fderiv ℝ ζ p.1.space - fderiv ℝ ζ q.1.space‖ ≤
-        M * (1 : ℝ)⁻¹ * ‖p.1.space - q.1.space‖ := by
+        (fun x _ ↦ hD2 x) (mem_univ q.val.space) (mem_univ p.val.space)
+    have hlip : ‖fderiv ℝ ζ p.val.space - fderiv ℝ ζ q.val.space‖ ≤
+        M * (1 : ℝ)⁻¹ * ‖p.val.space - q.val.space‖ := by
       simpa using hmv
-    have hsup : ‖fderiv ℝ ζ p.1.space - fderiv ℝ ζ q.1.space‖ ≤ 2 * M :=
-      (norm_sub_le _ _).trans (by linarith [hD1 p.1.space, hD1 q.1.space])
+    have hsup : ‖fderiv ℝ ζ p.val.space - fderiv ℝ ζ q.val.space‖ ≤ 2 * M :=
+      (norm_sub_le _ _).trans (by linarith [hD1 p.val.space, hD1 q.val.space])
     have hi := pcRpowInterpBound (show (0 : ℝ) < (α : ℝ) from hα₀)
       (show (α : ℝ) ≤ 1 from hα₁.le) one_pos hM (norm_nonneg _) hlip hsup
     rw [inv_one, Real.one_rpow, mul_one] at hi

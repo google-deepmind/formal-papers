@@ -3,8 +3,10 @@ module
 public import PaperLib.Analysis.Fourier.ExponentialBasis.Basic
 public import PaperLib.Analysis.Gabor.Basic
 
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -35,6 +37,12 @@ uniform unit-cube cardinality bounds.
   `IsGaborOrthonormalBasisLp.exists_pos_le_norm_sub_right`,
   `IsGaborOrthonormalBasisLp.exists_unit_cube_card_bound_left`,
   `IsGaborOrthonormalBasisLp.exists_unit_cube_card_bound_right`.
+
+## References
+
+* Gianluca Garello, Alessandro Morando, *Pseudodifferential operators on time-frequency
+  invariant Banach spaces and applications to Gabor Frames*, arXiv:2405.01370 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,9 +124,9 @@ private lemma coeFn_euclidModSymbol (s : EuclideanSpace ℝ (Fin d)) :
   (memLp_top_exp_inner s).coeFn_toLp
 
 private lemma euclidModSymbol_comp_cancel (s₁ s₂ : EuclideanSpace ℝ (Fin d)) (h : s₁ + s₂ = 0) :
-    Lp.multiplicationOperator (E := ℂ) (euclidModSymbol s₁) ∘L
-      Lp.multiplicationOperator (E := ℂ) (euclidModSymbol s₂) =
-        ContinuousLinearMap.id ℂ _ := by
+    Lp.multiplicationOperator (E := ℂ) (p := 2) (euclidModSymbol s₁) ∘L
+      Lp.multiplicationOperator (E := ℂ) (p := 2) (euclidModSymbol s₂) =
+        ContinuousLinearMap.id ℂ (Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) := by
   rw [Lp.multiplicationOperator_comp_multiplicationOperator]
   have hm : (⇑(euclidModSymbol s₁ * euclidModSymbol s₂) : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume]
       fun _ ↦ (1 : ℂ) := by
@@ -337,7 +345,7 @@ theorem fourierTransform_euclidTimeFreqShiftLp (t s : EuclideanSpace ℝ (Fin d)
       ENNReal.ofNat_ne_top) f (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : EuclideanSpace ℝ (Fin d) → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   have htr2 : MemLp (euclidTranslateFun t φ) 2 volume :=
     hφ2.comp_measurePreserving (measurePreserving_sub_right volume t)
   have htfs_int : Integrable (euclidTimeFreqShiftFun t s φ) volume :=
@@ -350,7 +358,7 @@ theorem fourierTransform_euclidTimeFreqShiftLp (t s : EuclideanSpace ℝ (Fin d)
       ((memLp_top_exp_inner s).aestronglyMeasurable.mul htr2.aestronglyMeasurable)
       (.of_forall fun x ↦ by simp [norm_exp_inner])
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero two_ne_zero,
     Lp.ext ((coeFn_euclidTimeFreqShiftLp_toLp t s hφ2).trans htfs_mem.coeFn_toLp.symm),
     show Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : EuclideanSpace ℝ (Fin d) → ℂ)) from
@@ -377,16 +385,16 @@ variable {d : ℕ}
 def gaborSetSystemLp (g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (T S : Set (EuclideanSpace ℝ (Fin d))) :
     ↥T × ↥S → Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-  fun ts ↦ euclidTimeFreqShiftLp ts.1.1 ts.2.1 g
+  fun ts ↦ euclidTimeFreqShiftLp ts.1.val ts.2.val g
 
 theorem gaborSetSystemLp_def (g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (T S : Set (EuclideanSpace ℝ (Fin d))) :
-    gaborSetSystemLp g T S = fun ts ↦ euclidTimeFreqShiftLp ts.1.1 ts.2.1 g := by rfl
+    gaborSetSystemLp g T S = fun ts ↦ euclidTimeFreqShiftLp ts.1.val ts.2.val g := by rfl
 
 @[simp, grind =] theorem gaborSetSystemLp_apply
     (g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (T S : Set (EuclideanSpace ℝ (Fin d))) (ts : ↥T × ↥S) :
-    gaborSetSystemLp g T S ts = euclidTimeFreqShiftLp ts.1.1 ts.2.1 g := by rfl
+    gaborSetSystemLp g T S ts = euclidTimeFreqShiftLp ts.1.val ts.2.val g := by rfl
 
 /-- Predicate that `{M_s T_t g}_{(t, s) ∈ T × S}` is an orthonormal basis of `L²(ℝᵈ, ℂ)`. -/
 def IsGaborOrthonormalBasisLp (g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
@@ -607,9 +615,9 @@ private lemma orthonormal_and_dense_comp_equiv_iff {ι₁ ι₂ H : Type*}
 if and only if its image under `lpRealEquivEuclideanFinOne` satisfies
 `IsGaborOrthonormalBasisLp` on `EuclideanSpace ℝ (Fin 1)`. -/
 theorem isGaborOrthonormalBasisLp_real_iff (g : Lp ℂ 2 (volume : Measure ℝ)) (T S : Set ℝ) :
-    (Orthonormal ℂ (fun ts : ↥T × ↥S ↦ timeFreqShiftLp ts.1.1 ts.2.1 g) ∧
+    (Orthonormal ℂ (fun ts : ↥T × ↥S ↦ timeFreqShiftLp ts.1.val ts.2.val g) ∧
       (Submodule.span ℂ (Set.range fun ts : ↥T × ↥S ↦
-        timeFreqShiftLp ts.1.1 ts.2.1 g)).topologicalClosure = ⊤) ↔
+        timeFreqShiftLp ts.1.val ts.2.val g)).topologicalClosure = ⊤) ↔
     IsGaborOrthonormalBasisLp (lpRealEquivEuclideanFinOne g)
       (realEquivEuclideanFinOne '' T) (realEquivEuclideanFinOne '' S) := by
   let eT : ↥T ≃ ↥(realEquivEuclideanFinOne '' T) :=
@@ -619,7 +627,8 @@ theorem isGaborOrthonormalBasisLp_real_iff (g : Lp ℂ 2 (volume : Measure ℝ))
   let σ : ↥T × ↥S ≃ ↥(realEquivEuclideanFinOne '' T) × ↥(realEquivEuclideanFinOne '' S) :=
     Equiv.prodCongr eT eS
   rw [← orthonormal_and_dense_map_linearIsometryEquiv_iff lpRealEquivEuclideanFinOne]
-  have hcomp : (fun ts : ↥T × ↥S ↦ lpRealEquivEuclideanFinOne (timeFreqShiftLp ts.1.1 ts.2.1 g)) =
+  have hcomp : (fun ts : ↥T × ↥S ↦ lpRealEquivEuclideanFinOne
+      (timeFreqShiftLp ts.1.val ts.2.val g)) =
       gaborSetSystemLp (lpRealEquivEuclideanFinOne g)
         (realEquivEuclideanFinOne '' T) (realEquivEuclideanFinOne '' S) ∘ σ :=
     funext fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
@@ -636,12 +645,13 @@ theorem isGaborOrthonormalBasisLp_fourier_iff
     IsGaborOrthonormalBasisLp g T S ↔
       IsGaborOrthonormalBasisLp (Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ g) S (-T) := by
   let σ : ↥T × ↥S ≃ ↥S × ↥(-T) :=
-    { toFun := fun ts ↦ ⟨ts.2, ⟨-ts.1.1, Set.neg_mem_neg.mpr ts.1.2⟩⟩
-      invFun := fun st ↦ ⟨⟨-st.2.1, Set.mem_neg.mp st.2.2⟩, st.1⟩
+    { toFun := fun ts ↦ ⟨ts.2, ⟨-ts.1.val, Set.neg_mem_neg.mpr ts.1.property⟩⟩
+      invFun := fun st ↦ ⟨⟨-st.2.val, Set.mem_neg.mp st.2.property⟩, st.1⟩
       left_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by simp
       right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by simp }
-  let u : ↥T × ↥S → ℂ := fun ts ↦ Complex.exp (2 * Real.pi * Complex.I * (⟪ts.2.1, ts.1.1⟫_ℝ : ℂ))
-  have hu : ∀ ts, ‖u ts‖ = 1 := fun ts ↦ norm_exp_inner ts.2.1 ts.1.1
+  let u : ↥T × ↥S → ℂ :=
+      fun ts ↦ Complex.exp (2 * Real.pi * Complex.I * (⟪ts.2.val, ts.1.val⟫_ℝ : ℂ))
+  have hu : ∀ ts, ‖u ts‖ = 1 := fun ts ↦ norm_exp_inner ts.2.val ts.1.val
   have hmap : (fun ts : ↥T × ↥S ↦
       Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ (gaborSetSystemLp g T S ts)) =
       fun ts ↦ u ts • (gaborSetSystemLp
@@ -709,7 +719,7 @@ theorem IsGaborOrthonormalBasisLp.exists_pos_le_norm_sub_left
   have horth : ⟪euclidTranslateLp (t₁ - t₂) g, g⟫_ℂ = 0 := by
     have h0 : ⟪gaborSetSystemLp g T S (⟨t₁, ht₁⟩, ⟨s₀, hs₀⟩),
         gaborSetSystemLp g T S (⟨t₂, ht₂⟩, ⟨s₀, hs₀⟩)⟫_ℂ = 0 :=
-      h.1.2 (fun heq ↦ hne (congrArg (fun p : ↥T × ↥S ↦ p.1.1) heq))
+      h.1.2 (fun heq ↦ hne (congrArg (fun p : ↥T × ↥S ↦ p.1.val) heq))
     simp only [gaborSetSystemLp_apply, euclidTimeFreqShiftLp_apply,
       LinearIsometryEquiv.inner_map_map] at h0
     have hinv : ⟪(euclidTranslateLp t₂).symm (euclidTranslateLp t₁ g), g⟫_ℂ = 0 := by
@@ -736,7 +746,7 @@ private lemma countable_of_uniformly_discrete {A : Set (EuclideanSpace ℝ (Fin 
     have heq : ({a} : Set A) = Metric.ball a δ := by
       ext x; refine ⟨by rintro rfl; simpa using hδ, fun hx ↦ ?_⟩
       by_contra hne
-      have hdist := hsep x.1 x.2 a.1 a.2 (fun hv ↦ hne (Subtype.ext hv))
+      have hdist := hsep x.val x.property a.val a.property (fun hv ↦ hne (Subtype.ext hv))
       rw [← dist_eq_norm] at hdist
       exact not_lt_of_ge hdist hx
     rw [heq]; exact Metric.isOpen_ball

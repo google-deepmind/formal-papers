@@ -276,8 +276,8 @@ lemma memLp_volume_of_memLp_posHalfLine {ψ : ℝ × ℝ → ℝ}
 $(a + k(b-a)/N, a + (k+1)(b-a)/N]$. -/
 private lemma existsUnique_mem_Ioc_partition {a b : ℝ} (hab : a < b) {N : ℕ} (hN : 0 < N)
     {s : ℝ} (hs : a < s ∧ s ≤ b) :
-    ∃! k : Fin N, a + (k.1 : ℝ) * (b - a) / N < s ∧
-      s ≤ a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / N := by
+    ∃! k : Fin N, a + (k.val : ℝ) * (b - a) / N < s ∧
+      s ≤ a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / N := by
   have hba : 0 < b - a := sub_pos.mpr hab
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   let h : ℝ := (b - a) / N
@@ -294,35 +294,35 @@ private lemma existsUnique_mem_Ioc_partition {a b : ℝ} (hab : a < b) {N : ℕ}
   have hm_le : m ≤ N := Nat.ceil_le.mpr hq_le
   have hk_lt : m - 1 < N := by omega
   let k₀ : Fin N := ⟨m - 1, hk_lt⟩
-  have hk_add : (k₀.1 + 1 : ℕ) = m := by change (m - 1) + 1 = m; omega
-  have hlt_k₀ : a + (k₀.1 : ℝ) * (b - a) / N < s := by
-    have h1 : (k₀.1 : ℝ) < q := by
-      have : ¬ q ≤ (k₀.1 : ℝ) := by
+  have hk_add : (k₀.val + 1 : ℕ) = m := by change (m - 1) + 1 = m; omega
+  have hlt_k₀ : a + (k₀.val : ℝ) * (b - a) / N < s := by
+    have h1 : (k₀.val : ℝ) < q := by
+      have : ¬ q ≤ (k₀.val : ℝ) := by
         intro hle
         have hceil : m ≤ m - 1 := Nat.ceil_le.mpr hle
         omega
       exact not_le.mp this
-    have h2 : (k₀.1 : ℝ) * h < s - a := (lt_div_iff₀ hh).mp h1
-    have h3 : (k₀.1 : ℝ) * h = (k₀.1 : ℝ) * (b - a) / N := by dsimp only [h]; ring
+    have h2 : (k₀.val : ℝ) * h < s - a := (lt_div_iff₀ hh).mp h1
+    have h3 : (k₀.val : ℝ) * h = (k₀.val : ℝ) * (b - a) / N := by dsimp only [h]; ring
     linarith
-  have hle_k₀ : s ≤ a + ((k₀.1 + 1 : ℕ) : ℝ) * (b - a) / N := by
+  have hle_k₀ : s ≤ a + ((k₀.val + 1 : ℕ) : ℝ) * (b - a) / N := by
     have h1 : q ≤ (m : ℝ) := Nat.le_ceil q
     have h2 : s - a ≤ (m : ℝ) * h := (div_le_iff₀ hh).mp h1
-    have h3 : (m : ℝ) * h = ((k₀.1 + 1 : ℕ) : ℝ) * (b - a) / N := by
+    have h3 : (m : ℝ) * h = ((k₀.val + 1 : ℕ) : ℝ) * (b - a) / N := by
       rw [hk_add]; dsimp only [h]; ring
     linarith
   refine ⟨k₀, ⟨hlt_k₀, hle_k₀⟩, fun k ⟨hk1, hk2⟩ ↦ ?_⟩
   ext
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hle_nat : (k.1 + 1 : ℕ) ≤ k₀.1 := hlt
-    have hle_real : ((k.1 + 1 : ℕ) : ℝ) ≤ (k₀.1 : ℝ) := Nat.cast_le.mpr hle_nat
-    have hstep : ((k.1 + 1 : ℕ) : ℝ) * (b - a) / N ≤ (k₀.1 : ℝ) * (b - a) / N :=
+  · have hle_nat : (k.val + 1 : ℕ) ≤ k₀.val := hlt
+    have hle_real : ((k.val + 1 : ℕ) : ℝ) ≤ (k₀.val : ℝ) := Nat.cast_le.mpr hle_nat
+    have hstep : ((k.val + 1 : ℕ) : ℝ) * (b - a) / N ≤ (k₀.val : ℝ) * (b - a) / N :=
       div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hle_real hba.le) hNpos.le
     linarith
-  · have hle_nat : (k₀.1 + 1 : ℕ) ≤ k.1 := hgt
-    have hle_real : ((k₀.1 + 1 : ℕ) : ℝ) ≤ (k.1 : ℝ) := Nat.cast_le.mpr hle_nat
-    have hstep : ((k₀.1 + 1 : ℕ) : ℝ) * (b - a) / N ≤ (k.1 : ℝ) * (b - a) / N :=
+  · have hle_nat : (k₀.val + 1 : ℕ) ≤ k.val := hgt
+    have hle_real : ((k₀.val + 1 : ℕ) : ℝ) ≤ (k.val : ℝ) := Nat.cast_le.mpr hle_nat
+    have hstep : ((k₀.val + 1 : ℕ) : ℝ) * (b - a) / N ≤ (k.val : ℝ) * (b - a) / N :=
       div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hle_real hba.le) hNpos.le
     linarith
 
@@ -381,19 +381,19 @@ theorem exists_step_rect_approx_L2 {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
     rw [div_lt_iff₀ hN_cast]
     have h1 := (div_lt_iff₀ hδ_pos).mp hN_gt
     linarith
-  let c : Fin N → ℝ := fun k ↦ a + (k.1 : ℝ) * (b - a) / N
-  let d : Fin N → ℝ := fun k ↦ a + ((k.1 + 1 : ℕ) : ℝ) * (b - a) / N
+  let c : Fin N → ℝ := fun k ↦ a + (k.val : ℝ) * (b - a) / N
+  let d : Fin N → ℝ := fun k ↦ a + ((k.val + 1 : ℕ) : ℝ) * (b - a) / N
   let φ : Fin N → ℝ → ℝ := fun k y ↦ g (c k, y)
   have hcd : ∀ k : Fin N, a ≤ c k ∧ c k ≤ d k ∧ d k ≤ b := fun k ↦ by
     refine ⟨?_, ?_, ?_⟩
-    · have : 0 ≤ (k.1 : ℝ) * (b - a) / N := by positivity
+    · have : 0 ≤ (k.val : ℝ) * (b - a) / N := by positivity
       dsimp only [c]; linarith
-    · have h1 : (k.1 : ℝ) ≤ ((k.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.1
-      have h2 : (k.1 : ℝ) * (b - a) / N ≤ ((k.1 + 1 : ℕ) : ℝ) * (b - a) / N :=
+    · have h1 : (k.val : ℝ) ≤ ((k.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ k.val
+      have h2 : (k.val : ℝ) * (b - a) / N ≤ ((k.val + 1 : ℕ) : ℝ) * (b - a) / N :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right h1 (sub_nonneg.mpr hab)) hN_cast.le
       dsimp only [c, d]; linarith
-    · have h1 : ((k.1 + 1 : ℕ) : ℝ) ≤ (N : ℝ) := by exact_mod_cast k.2
-      have h2 : ((k.1 + 1 : ℕ) : ℝ) * (b - a) / N ≤ (N : ℝ) * (b - a) / N :=
+    · have h1 : ((k.val + 1 : ℕ) : ℝ) ≤ (N : ℝ) := by exact_mod_cast k.isLt
+      have h2 : ((k.val + 1 : ℕ) : ℝ) * (b - a) / N ≤ (N : ℝ) * (b - a) / N :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right h1 (sub_nonneg.mpr hab)) hN_cast.le
       rw [mul_div_cancel_left₀ _ hN_cast.ne'] at h2
       dsimp only [d]; linarith

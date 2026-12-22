@@ -50,6 +50,8 @@ trace invariance, and `EuclideanSpace ℂ (Fin 2)` benchmark witnesses.
   Theory **37** (2000), no. 4, 437–448, `doi:10.1007/bf01192831`.
 - S. H. Lee, W. Y. Lee, and J. Yoon, *The mean transform of bounded linear operators*, J. Math.
   Anal. Appl. **410** (2013), no. 1, 70–81, `doi:10.1016/j.jmaa.2013.08.003`.
+* Fadil Chabbabi, *Commuting maps with the Mean Transform under Jordan product*,
+  arXiv:2203.15715 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -911,7 +913,7 @@ private lemma eq_cornerEmbedding_restrict {T : H →L[𝕜] H} (hT : IsSupported
     refine ext_inner_left 𝕜 fun w ↦ ?_
     rw [e.toContinuousLinearMap.adjoint_inner_right, Submodule.coe_inner]
     change ⟪(w : H), x⟫_𝕜 = ⟪(w : H), W.starProjection x⟫_𝕜
-    conv_lhs => rw [← Submodule.starProjection_eq_self_iff.mpr w.2]
+    conv_lhs => rw [← Submodule.starProjection_eq_self_iff.mpr w.property]
     exact Submodule.inner_starProjection_left_eq_right W (w : H) x
   ext x; rw [LinearIsometry.cornerEmbedding_apply_apply]
   change T x = T (e.toContinuousLinearMap.adjoint x : H); rw [headj x]

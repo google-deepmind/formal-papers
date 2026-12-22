@@ -1,6 +1,10 @@
 module
 
-public import PaperLib.Analysis.NormedSpace.IsoscelesInnerProduct
+public import PaperLib.Analysis.NormedSpace.Smoothness
+public import Mathlib.Analysis.InnerProductSpace.OfNorm
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+
+import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Lumer--Giles Semi-Inner Products over Real and Complex Scalars
@@ -18,8 +22,8 @@ uniform-convexity angular separation for idempotent operators and invertible per
 * `NormedSpace.IsSemiInnerProduct.toStrongDual`, `NormedSpace.IsSemiInnerProduct.mem_dualitySet`,
   `NormedSpace.IsSemiInnerProduct.isBirkhoffOrthogonal`: dual-functional realization in
   `TauCeti.dualitySet` and implication to `NormedSpace.IsBirkhoffOrthogonal`.
-* `NormedSpace.isSemiInnerProduct_real_iff`: equivalence with `NormedSpace.IsLumerSemiInnerProduct`
-  over `ℝ`.
+* `NormedSpace.IsLumerSemiInnerProduct`, `NormedSpace.isSemiInnerProduct_real_iff`: real-scalar
+  specialization equating `IsSemiInnerProduct ℝ` with real Lumer semi-inner products.
 * `NormedSpace.gilesDualityFunctional`, `NormedSpace.gilesSemiInnerProduct`,
   `NormedSpace.isSemiInnerProduct_gilesSemiInnerProduct`, `NormedSpace.exists_isSemiInnerProduct`:
   Giles's (1967) homogeneous duality-selection construction on every `𝕜`-seminormed space.
@@ -36,6 +40,11 @@ uniform-convexity angular separation for idempotent operators and invertible per
   and `NormedSpace.IsSemiInnerProduct.exists_pos_neg_one_add_le_div_norm_of_isIdempotentElem`:
   uniform-convexity angular separation for continuous idempotents `P` and units `S`.
 * Positive and sharpness witnesses on `EuclideanSpace ℂ (Fin 2)` and `(Fin 2 → ℂ, ‖·‖_∞)`.
+
+## References
+
+* Dimosthenis Drivaliaris, Nikos Yannakakis, *A geometric characterization of range-kernel
+  complementarity*, arXiv:2301.08471 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +63,7 @@ variable (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [No
 semi-inner product** if it is additive and `𝕜`-homogeneous in its first argument,
 conjugate-homogeneous in its second argument (`s x (c • y) = star c * s x y`), normalized by
 `s x x = (‖x‖ : 𝕜) ^ 2`, and satisfies the Cauchy--Schwarz bound `‖s x y‖ ≤ ‖x‖ * ‖y‖`. -/
-def IsSemiInnerProduct (s : E → E → 𝕜) : Prop :=
+@[expose] def IsSemiInnerProduct (s : E → E → 𝕜) : Prop :=
   (∀ x₁ x₂ y : E, s (x₁ + x₂) y = s x₁ y + s x₂ y) ∧
   (∀ (c : 𝕜) (x y : E), s (c • x) y = c * s x y) ∧
   (∀ (c : 𝕜) (x y : E), s x (c • y) = star c * s x y) ∧
@@ -244,13 +253,18 @@ section RealBridge
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- A pairing `s : E → E → ℝ` on a real seminormed space `E` is a **Lumer semi-inner product** if
+it is additive and `ℝ`-homogeneous in its first argument, satisfies `s x x = ‖x‖ ^ 2` and
+`|s x y| ≤ ‖x‖ * ‖y‖`, and is `ℝ`-homogeneous in its second argument. Realized as
+`IsSemiInnerProduct ℝ s`. -/
+abbrev IsLumerSemiInnerProduct (s : E → E → ℝ) : Prop :=
+  IsSemiInnerProduct ℝ s
+
 /-- Over `ℝ`, Lumer--Giles semi-inner products (`IsSemiInnerProduct ℝ s`) coincide with Lumer
 semi-inner products (`IsLumerSemiInnerProduct s`). -/
 theorem isSemiInnerProduct_real_iff {s : E → E → ℝ} :
-    IsSemiInnerProduct ℝ s ↔ IsLumerSemiInnerProduct s := by
-  rw [isSemiInnerProduct_iff, isLumerSemiInnerProduct_iff]
-  simp only [star_trivial, Real.norm_eq_abs]
-  tauto
+    IsSemiInnerProduct ℝ s ↔ IsLumerSemiInnerProduct s :=
+  Iff.rfl
 
 end RealBridge
 
@@ -261,10 +275,10 @@ section GilesExistence
 variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 private def rayRel (u v : {y : E // ‖y‖ ≠ 0}) : Prop :=
-  ∃ c : 𝕜, c ≠ 0 ∧ v.1 = c • u.1
+  ∃ c : 𝕜, c ≠ 0 ∧ v.val = c • u.val
 
 private lemma rayRel_equivalence : Equivalence (rayRel 𝕜 E) where
-  refl u := ⟨1, one_ne_zero, (one_smul 𝕜 u.1).symm⟩
+  refl u := ⟨1, one_ne_zero, (one_smul 𝕜 u.val).symm⟩
   symm := by
     rintro u v ⟨c, hc, hvc⟩
     exact ⟨c⁻¹, inv_ne_zero hc, by rw [hvc, inv_smul_smul₀ hc]⟩
@@ -280,14 +294,14 @@ variable {E}
 
 private lemma ray_rep_spec {y : E} (hy : ‖y‖ ≠ 0) :
     ∃ c : 𝕜, c ≠ 0 ∧
-      y = c • (Quotient.out (Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩)).1 :=
+      y = c • (Quotient.out (Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩)).val :=
   Quotient.exact (Quotient.out_eq (Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩))
 
 private noncomputable def rayScale {y : E} (hy : ‖y‖ ≠ 0) : 𝕜 :=
   (ray_rep_spec 𝕜 hy).choose
 
 private lemma rayScale_eq {y : E} (hy : ‖y‖ ≠ 0) :
-    y = rayScale 𝕜 hy • (Quotient.out (Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩)).1 :=
+    y = rayScale 𝕜 hy • (Quotient.out (Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩)).val :=
   (ray_rep_spec 𝕜 hy).choose_spec.2
 
 end
@@ -295,11 +309,11 @@ end
 variable {𝕜 E}
 
 private noncomputable def rayRepDual (q : Quotient (raySetoid 𝕜 E)) : StrongDual 𝕜 E :=
-  (TauCeti.dualitySet_nonempty 𝕜 (Quotient.out q).1).choose
+  (TauCeti.dualitySet_nonempty 𝕜 (Quotient.out q).val).choose
 
 private lemma rayRepDual_mem (q : Quotient (raySetoid 𝕜 E)) :
-    rayRepDual q ∈ TauCeti.dualitySet 𝕜 (Quotient.out q).1 :=
-  (TauCeti.dualitySet_nonempty 𝕜 (Quotient.out q).1).choose_spec
+    rayRepDual q ∈ TauCeti.dualitySet 𝕜 (Quotient.out q).val :=
+  (TauCeti.dualitySet_nonempty 𝕜 (Quotient.out q).val).choose_spec
 
 private lemma smul_eq_zero_of_norm_ne_zero {r : E} (hr : ‖r‖ ≠ 0) {d : 𝕜} (hdr : d • r = 0) :
     d = 0 := by
@@ -351,9 +365,10 @@ theorem gilesDualityFunctional_smul (c : 𝕜) (y : E) :
     gilesDualityFunctional 𝕜 E (c • y) = star c • gilesDualityFunctional 𝕜 E y := by
   by_cases hy : ‖y‖ = 0
   · have hcy : ‖c • y‖ = 0 := by rw [norm_smul, hy, mul_zero]
-    simp only [gilesDualityFunctional, hy, hcy, ↓reduceDIte, smul_zero]
+    simp only [gilesDualityFunctional, hy, hcy, ↓reduceDIte]
+    ext x; simp
   · rcases eq_or_ne c 0 with rfl | hc
-    · simp
+    · ext x; simp
     · have hcy : ‖c • y‖ ≠ 0 := by
         rw [norm_smul]
         exact mul_ne_zero (norm_ne_zero_iff.mpr hc) hy
@@ -361,8 +376,8 @@ theorem gilesDualityFunctional_smul (c : 𝕜) (y : E) :
           Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩ :=
         (Quotient.sound (⟨c, hc, rfl⟩ : rayRel 𝕜 E ⟨y, hy⟩ ⟨c • y, hcy⟩)).symm
       let q : Quotient (raySetoid 𝕜 E) := Quotient.mk (raySetoid 𝕜 E) ⟨y, hy⟩
-      let r : E := (Quotient.out q).1
-      have hr : ‖r‖ ≠ 0 := (Quotient.out q).2
+      let r : E := (Quotient.out q).val
+      have hr : ‖r‖ ≠ 0 := (Quotient.out q).property
       have hy_eq : y = rayScale 𝕜 hy • r := rayScale_eq 𝕜 hy
       have hcy_eq : c • y = rayScale 𝕜 hcy • r := by
         have h := rayScale_eq 𝕜 hcy
@@ -418,7 +433,7 @@ variable (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [No
 
 /-- The **canonical Lumer--Giles semi-inner product** on a smooth `𝕜`-seminormed space `E`,
 defined by `smoothSemiInnerProduct 𝕜 x y = dualityMap 𝕜 y x`. -/
-noncomputable def smoothSemiInnerProduct (x y : E) : 𝕜 :=
+@[expose] noncomputable def smoothSemiInnerProduct (x y : E) : 𝕜 :=
   dualityMap 𝕜 y x
 
 variable {𝕜}

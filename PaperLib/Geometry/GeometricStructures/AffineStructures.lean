@@ -44,6 +44,11 @@ invariant affine structures on the circle following W. M. Goldman,
   `Manifold.isInvariantAffineDevelopingMapCircle_iff`,
   `Manifold.invariant_affine_structures_on_circle`,
   `Manifold.exists_affineDevelopingMapCircle_not_invariant`
+
+## References
+
+* J. -F. Pommaret, *How Many Structure Constants Do Exist in Riemannian Geometry*,
+  arXiv:2105.15126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

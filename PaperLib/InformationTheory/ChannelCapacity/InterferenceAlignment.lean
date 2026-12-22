@@ -11,6 +11,7 @@ import PaperLib.InformationTheory.ChannelCapacity.InterferenceAlignment.Polynomi
 import PaperLib.InformationTheory.ChannelCapacity.InterferenceAlignment.SIMOAlgebra
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
 
 /-!
 # Asymptotic SIMO Interference Alignment and Zero-Forcing Stream Bounds
@@ -40,6 +41,12 @@ degrees-of-freedom limit.
 - `InformationTheory.gouJafar_simo_interference_alignment`,
   `InformationTheory.tendsto_iaTotalStreamFraction`,
   `InformationTheory.ae_exists_isZeroForcingAligned_and_dof`.
+
+## References
+
+* Yongpeng Wu, Chengshan Xiao, Xiqi Gao, John D. Matyjas, Zhi Ding, *Linear Precoder Design for
+  MIMO Interference Channels with Finite-Alphabet Signaling*, arXiv:1307.4815 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -109,7 +116,7 @@ theorem iaExtensionLen_pos (K NT NR n : ℕ) : 0 < iaExtensionLen K NT NR n := b
 `iaEta NT NR + 1` sub-transmitters receive `iaEta NT NR * (n + 1) ^ iaRho K NT NR` streams, and
 the remaining sub-transmitters receive `iaEta NT NR * n ^ iaRho K NT NR` streams. -/
 def iaSIMOStreamLen (K NT NR n : ℕ) (s : Fin (K * NT)) : ℕ :=
-  if s.1 < iaEta NT NR + 1 then
+  if s.val < iaEta NT NR + 1 then
     iaEta NT NR * (n + 1) ^ iaRho K NT NR
   else
     iaEta NT NR * n ^ iaRho K NT NR
@@ -117,7 +124,7 @@ def iaSIMOStreamLen (K NT NR n : ℕ) (s : Fin (K * NT)) : ℕ :=
 /-- Definitional unfolding of `iaSIMOStreamLen`. -/
 lemma iaSIMOStreamLen_def (K NT NR n : ℕ) (s : Fin (K * NT)) :
     iaSIMOStreamLen K NT NR n s =
-      if s.1 < iaEta NT NR + 1 then
+      if s.val < iaEta NT NR + 1 then
         iaEta NT NR * (n + 1) ^ iaRho K NT NR
       else
         iaEta NT NR * n ^ iaRho K NT NR := by rfl
@@ -142,20 +149,20 @@ theorem sum_iaUserStreamLen_eq {K NT NR : ℕ} (h : iaEta NT NR + 1 ≤ K * NT) 
   rw [← Fintype.sum_prod_type', Fintype.sum_equiv finProdFinEquiv _
     (fun s ↦ iaSIMOStreamLen K NT NR n s) (fun _ ↦ rfl)]
   simp_rw [iaSIMOStreamLen_def, Finset.sum_ite, Finset.sum_const, smul_eq_mul]
-  have hcard : (Finset.univ.filter (fun s : Fin (K * NT) ↦ s.1 < iaEta NT NR + 1)).card =
+  have hcard : (Finset.univ.filter (fun s : Fin (K * NT) ↦ s.val < iaEta NT NR + 1)).card =
       iaEta NT NR + 1 := by
-    have hmap : Finset.univ.filter (fun s : Fin (K * NT) ↦ s.1 < iaEta NT NR + 1) =
+    have hmap : Finset.univ.filter (fun s : Fin (K * NT) ↦ s.val < iaEta NT NR + 1) =
         (Finset.univ : Finset (Fin (iaEta NT NR + 1))).map
           ⟨Fin.castLE h, Fin.castLE_injective h⟩ := by
       ext s
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Function.Embedding.coeFn_mk]
-      exact ⟨fun hs ↦ ⟨⟨s.1, hs⟩, Fin.ext rfl⟩, by rintro ⟨i, rfl⟩; exact i.2⟩
+      exact ⟨fun hs ↦ ⟨⟨s.val, hs⟩, Fin.ext rfl⟩, by rintro ⟨i, rfl⟩; exact i.isLt⟩
     rw [hmap, Finset.card_map, Finset.card_fin]
-  have hcard_not : (Finset.univ.filter (fun s : Fin (K * NT) ↦ ¬ s.1 < iaEta NT NR + 1)).card =
+  have hcard_not : (Finset.univ.filter (fun s : Fin (K * NT) ↦ ¬ s.val < iaEta NT NR + 1)).card =
       K * NT - (iaEta NT NR + 1) := by
     have htot := Finset.card_filter_add_card_filter_not
-      (fun s : Fin (K * NT) ↦ s.1 < iaEta NT NR + 1) (s := Finset.univ)
+      (fun s : Fin (K * NT) ↦ s.val < iaEta NT NR + 1) (s := Finset.univ)
     rw [Finset.card_fin, hcard] at htot
     omega
   rw [hcard, hcard_not]
@@ -330,8 +337,8 @@ private lemma iaUserStreamLen_three_two_one_zero (n : ℕ) :
     iaUserStreamLen 3 2 1 n 0 = 4 * (n + 1) ^ iaRho 3 2 1 := by
   rw [iaUserStreamLen_def, Fin.sum_univ_two]
   simp_rw [iaSIMOStreamLen_def, iaEta_two_one]
-  have h0 : (finProdFinEquiv ((0 : Fin 3), (0 : Fin 2))).1 < 2 + 1 := by decide
-  have h1 : (finProdFinEquiv ((0 : Fin 3), (1 : Fin 2))).1 < 2 + 1 := by decide
+  have h0 : (finProdFinEquiv ((0 : Fin 3), (0 : Fin 2))).val < 2 + 1 := by decide
+  have h1 : (finProdFinEquiv ((0 : Fin 3), (1 : Fin 2))).val < 2 + 1 := by decide
   simp only [h0, h1, ↓reduceIte]
   ring
 
@@ -391,7 +398,9 @@ private lemma ae_pi_mul_sub_ne_zero {ι : Type*} [Fintype ι]
     have mp_split : MeasurePreserving e volume
         ((volume : Measure ℂ).prod (volume : Measure ({i // i ≠ i₀} → ℂ))) := by
       have h := TauCeti.measurePreserving_piSplitAt (fun _ : ι ↦ (volume : Measure ℂ)) i₀
-      simpa only [← volume_pi] using h
+      dsimp only [e]
+      rw [← MeasurableEquiv.piSplitAt_toEquiv i₀ (fun _ : ι ↦ ℂ)]
+      simpa only [← volume_pi, MeasurableEquiv.coe_toEquiv] using h
     have hswap : MeasurePreserving (Prod.swap ∘ e) volume
         ((volume : Measure ({i // i ≠ i₀} → ℂ)).prod (volume : Measure ℂ)) :=
       Measure.measurePreserving_swap.comp mp_split
@@ -510,7 +519,7 @@ private lemma iaUserStreamLen_two_one_one (n : ℕ) (j : Fin 2) :
     iaUserStreamLen 2 1 1 n j = 1 := by
   rw [iaUserStreamLen_def, Fin.sum_univ_one, iaSIMOStreamLen_def, iaEta_self Nat.one_pos,
     iaRho_two_one_one]
-  have hj : (finProdFinEquiv (j, (0 : Fin 1))).1 < 1 + 1 := by
+  have hj : (finProdFinEquiv (j, (0 : Fin 1))).val < 1 + 1 := by
     fin_cases j <;> decide
   simp [hj]
 
@@ -539,9 +548,9 @@ private lemma ae_exists_isZeroForcingAligned_twoUserSISO_aux {ν : ℕ} (hν : �
   have hd1' : d1 ≠ 0 := hd1
   let V : ∀ _ : Fin 2, Matrix (Fin (2 * 1)) (Fin 1) ℂ := fun _ ↦ Matrix.of fun _ _ ↦ 1
   let U0 : Matrix (Fin (2 * 1)) (Fin 1) ℂ :=
-    Matrix.of fun k _ ↦ if k.1 = 0 then star (d / d0) else star (-c / d0)
+    Matrix.of fun k _ ↦ if k.val = 0 then star (d / d0) else star (-c / d0)
   let U1 : Matrix (Fin (2 * 1)) (Fin 1) ℂ :=
-    Matrix.of fun k _ ↦ if k.1 = 0 then star (f / d1) else star (-e / d1)
+    Matrix.of fun k _ ↦ if k.val = 0 then star (f / d1) else star (-e / d1)
   let U : ∀ j : Fin 2, Matrix (Fin (2 * 1)) (Fin 1) ℂ := fun j ↦ if j = 0 then U0 else U1
   refine ⟨V, U, ?_⟩
   have hp0 : finProdFinEquiv ((0 : Fin 2), (0 : Fin 1)) = 0 := by decide
@@ -615,9 +624,9 @@ section GouJafarAndDoF
 private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
     (hT : T = (R + 1) * (n + 1) ^ (M * R * (M - R - 1))) :
     ∀ᵐ h : SIMOChanIdx T M R → ℂ ∂volume,
-      ∃ (V : ∀ s : Fin M, Matrix (Fin T) (Fin (R * (if s.1 < R + 1 then n + 1 else n) ^
+      ∃ (V : ∀ s : Fin M, Matrix (Fin T) (Fin (R * (if s.val < R + 1 then n + 1 else n) ^
           (M * R * (M - R - 1)))) ℂ)
-        (U : ∀ s : Fin M, Matrix (Fin R × Fin T) (Fin (R * (if s.1 < R + 1 then n + 1 else n) ^
+        (U : ∀ s : Fin M, Matrix (Fin R × Fin T) (Fin (R * (if s.val < R + 1 then n + 1 else n) ^
           (M * R * (M - R - 1)))) ℂ),
         (∀ j i : Fin M, i ≠ j → (U j)ᴴ * simoBlockChanMat h j i * V i = 0) ∧
         (∀ j : Fin M, (U j)ᴴ * simoBlockChanMat h j j * V j = 1) := by
@@ -646,11 +655,11 @@ private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
              (Fin R × (Fin R → Fin n)))) ↦
           match col with
           | Sum.inl (a, b, e) =>
-              if rt.1 = a then W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).1 else 0
+              if rt.1 = a then W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).val else 0
           | Sum.inr (Sum.inl (b, e)) =>
-              B rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e.1 i).1
+              B rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e.val i).val
           | Sum.inr (Sum.inr (b, e)) =>
-              D rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).1).mulVec := by
+              D rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).val).mulVec := by
     obtain ⟨B, D, W, hinj⟩ := exists_gouJafarReducedMatrix_mulVec_injective R hR n
     refine ⟨B, D, W, ?_⟩
     have hEq : Matrix.of (fun (rt : Fin R × Fin ((R + 1) * (n + 1) ^ R))
@@ -659,11 +668,11 @@ private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
              (Fin R × (Fin R → Fin n)))) ↦
           match col with
           | Sum.inl (a, b, e) =>
-              if rt.1 = a then W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).1 else 0
+              if rt.1 = a then W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).val else 0
           | Sum.inr (Sum.inl (b, e)) =>
-              B rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e.1 i).1
+              B rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e.val i).val
           | Sum.inr (Sum.inr (b, e)) =>
-              D rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).1) =
+              D rt.1 rt.2 * W b rt.2 * ∏ i : Fin R, B i rt.2 ^ (e i).val) =
         gouJafarReducedMatrix R n B D W := by
       ext ⟨r, t⟩ (⟨a, b, e⟩ | ⟨b, e⟩ | ⟨b, e⟩)
       · exact (gouJafarReducedMatrix_apply_inl R n B D W r t a b e).symm
@@ -672,10 +681,10 @@ private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
     convert hinj using 2
   have hGridAll : ∀ (ι : Type) [Fintype ι] [DecidableEq ι],
       Function.Injective (Matrix.of fun (q k : ι → Fin (n + 1)) ↦
-        ∏ e : ι, ((q e).1 : ℂ) ^ (k e).1).mulVec := by
+        ∏ e : ι, ((q e).val : ℂ) ^ (k e).val).mulVec := by
     intro ι _ _
     have hEq : Matrix.of (fun (q k : ι → Fin (n + 1)) ↦
-        ∏ e : ι, ((q e).1 : ℂ) ^ (k e).1) = monomialGridMatrix ι n := by
+        ∏ e : ι, ((q e).val : ℂ) ^ (k e).val) = monomialGridMatrix ι n := by
       ext q k; exact (monomialGridMatrix_apply ι n q k).symm
     rw [hEq]
     exact monomialGridMatrix_mulVec_injective ι n
@@ -685,7 +694,7 @@ private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
         Function.Injective
           ((iaFullPolyMat T M R hR hM n j).map (MvPolynomial.eval (Sum.elim h w))).mulVec := by
     intro j
-    by_cases hj : j.1 < R + 1
+    by_cases hj : j.val < R + 1
     · exact exists_case1_witness_of_reduced hR hM hT j hj hRed1 (hGridAll (IAVarIdx M R hR hM))
     · exact exists_case2_witness_of_reduced hR hM hT j (by omega) hRed2 hGridAll
   have hminor : ∀ j : Fin M,
@@ -711,7 +720,13 @@ private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
   have hP_tot_ne : P_tot ≠ 0 :=
     mul_ne_zero hall_ne (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hι j)
   obtain ⟨w₀, hw₀⟩ := exists_mvPolynomial_eval_snd_ne_zero hP_tot_ne
-  refine (ae_mvPolynomial_eval_ne_zero hw₀).mono fun h hh ↦ ?_
+  have hae_eval : ∀ᵐ h : SIMOChanIdx T M R → ℂ ∂volume,
+      MvPolynomial.eval h
+        (MvPolynomial.eval₂ MvPolynomial.C
+          (Sum.elim MvPolynomial.X (fun t ↦ MvPolynomial.C (w₀ t))) P_tot) ≠ 0 := by
+    rw [ae_iff]
+    simpa only [not_not] using MvPolynomial.volume_setOfPred_eval_eq_zero _ hw₀
+  refine hae_eval.mono fun h hh ↦ ?_
   have heval_eq : ∀ p : MvPolynomial (SIMOChanIdx T M R ⊕ SIMOWIdx R T) ℂ,
       MvPolynomial.eval h
           (MvPolynomial.eval₂ MvPolynomial.C
@@ -748,14 +763,14 @@ private lemma gouJafar_simo_core {T M R n : ℕ} (hR : 0 < R) (hM : R + 1 ≤ M)
   choose L hL using hL
   let eCol : ∀ s : Fin M,
       IAStreamCol M R hR hM n s ≃
-        Fin (R * (if s.1 < R + 1 then n + 1 else n) ^ (M * R * (M - R - 1))) :=
+        Fin (R * (if s.val < R + 1 then n + 1 else n) ^ (M * R * (M - R - 1))) :=
     fun s ↦ Fintype.equivOfCardEq (by rw [card_iaStreamCol, Fintype.card_fin])
   let V : ∀ s : Fin M,
-      Matrix (Fin T) (Fin (R * (if s.1 < R + 1 then n + 1 else n) ^
+      Matrix (Fin T) (Fin (R * (if s.val < R + 1 then n + 1 else n) ^
         (M * R * (M - R - 1)))) ℂ :=
     fun s ↦ (iaSIMOPrecoder T M R hR hM n h w₀ s).submatrix id (eCol s).symm
   let U : ∀ j : Fin M,
-      Matrix (Fin R × Fin T) (Fin (R * (if j.1 < R + 1 then n + 1 else n) ^
+      Matrix (Fin R × Fin T) (Fin (R * (if j.val < R + 1 then n + 1 else n) ^
         (M * R * (M - R - 1)))) ℂ :=
     fun j ↦ ((L j).submatrix (Sum.inl ∘ (eCol j).symm) id)ᴴ
   refine ⟨V, U, ?_, ?_⟩
@@ -812,7 +827,7 @@ theorem gouJafar_simo_interference_alignment {K NT NR : ℕ} (hNT : 0 < NT)
       (NR / NT + 1) * (n + 1) ^ (K * NT * (NR / NT) * (K * NT - NR / NT - 1)) := by
     rw [iaExtensionLen_def, iaRho_def, hη]
   have hd_eq : ∀ s : Fin (K * NT), iaSIMOStreamLen K NT NR n s =
-      NR / NT * (if s.1 < NR / NT + 1 then n + 1 else n) ^
+      NR / NT * (if s.val < NR / NT + 1 then n + 1 else n) ^
         (K * NT * (NR / NT) * (K * NT - NR / NT - 1)) := fun s ↦ by
     rw [iaSIMOStreamLen_def, iaRho_def, hη]
     split_ifs <;> rfl

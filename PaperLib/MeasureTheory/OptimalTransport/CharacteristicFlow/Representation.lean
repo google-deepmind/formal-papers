@@ -74,6 +74,12 @@ the space-time mollification and smooth Duhamel infrastructure in
 * `MeasureTheory.ae_nonautFlow_trans_of_isContinuityEquation`
 * `MeasureTheory.nonautFlow_const_translation_eq`,
   `MeasureTheory.isContinuityEquation_const_translation_witness`
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,7 +395,7 @@ theorem abs_integral_cutoff_sub_nonautFlow_le {ν : ℝ → FiniteMeasure E} {v 
   have hψn_bd (n : ℕ) (y : E) : |ψn n y| ≤ B := by
     rw [← Real.norm_eq_abs]
     exact (β n).norm_normed_convolution_le (μ := m) (g := ψ) (M := B)
-      (fun z ↦ (Real.norm_eq_abs (ψ z)).trans_le (hψ_bd z)) y
+      (.of_forall fun z ↦ (Real.norm_eq_abs (ψ z)).trans_le (hψ_bd z)) y
   have hψn_df (n : ℕ) (y : E) :
       ‖fderiv ℝ (ψn n) y‖ ≤ B * ∫ z, ‖fderiv ℝ ((β n).normed m) z‖ ∂m :=
     ((β n).hasCompactSupport_normed (μ := m)).norm_fderiv_convolution_left_le
@@ -512,7 +518,7 @@ theorem lintegral_caraMaxSol_speed_le_of_isContinuityEquation {ν : ℝ → Fini
       have hdu := abs_integral_cutoff_sub_nonautFlow_le (Ioo_subset_Icc_self ht_ioo)
         (hR_pos n) hν hc hv (hχ_cd n 1) (hχ_bd n) (hχ_zero n)
         (mul_nonneg hCχ0 (inv_nonneg.mpr (hR_pos n).le))
-        (fun y ↦ by rw [(hχ_fd n y).fderiv]; exact hχ_df n y) hψt_cont (hM_nn n) hψt_bd
+        (fun y ↦ by rw [(hχ_fd n y).fderiv]; exact (hχ_df n).1 y) hψt_cont (hM_nn n) hψt_bd
       have hint_x : Integrable (fun x ↦ χ n x * ψt (Φn n t x)) (ν a : Measure E) := by
         have hcont : Continuous fun x ↦ χ n x * ψt (Φn n t x) :=
           (hχ_cd n 1).continuous.mul
@@ -707,7 +713,7 @@ theorem ae_caraRightTime_eq_right_of_isContinuityEquation {ν : ℝ → FiniteMe
       have hdu := abs_integral_cutoff_sub_nonautFlow_le (Ioo_subset_Icc_self ht_ioo)
         (hR_pos n) hν hc hv (hχ_cd n 1) (hχ_bd n) (hχ_zero n)
         (mul_nonneg hCχ0 (inv_nonneg.mpr (hR_pos n).le))
-        (fun y ↦ by rw [(hχ_fd n y).fderiv]; exact hχ_df n y) hψt_cont (hM_nn n)
+        (fun y ↦ by rw [(hχ_fd n y).fderiv]; exact (hχ_df n).1 y) hψt_cont (hM_nn n)
         (fun y ↦ by rw [abs_of_nonneg (hψt_nn y)]; exact min_le_right _ _)
       have hint_x : Integrable (fun x ↦ χ n x * ψt (Φn n t x)) (ν a : Measure E) :=
         (integrable_const (M n)).mono'
@@ -1025,7 +1031,7 @@ theorem eq_map_nonautFlow_of_isContinuityEquation {ν : ℝ → FiniteMeasure E}
         B * (Cχ * (R n)⁻¹) * ∫ s in Ioo a b, ∫ y, ‖v s y‖ ∂(ν s : Measure E) :=
     abs_integral_cutoff_sub_nonautFlow_le ht (hR_pos n) hν hc hv (hχ_cd n 1) (hχ_bd n)
       (hχ_zero n) (mul_nonneg hCχ0 (inv_nonneg.mpr (hR_pos n).le))
-      (fun y ↦ by rw [(hχ_fd n y).fderiv]; exact hχ_df n y) ψ.continuous hB0 hψ_bd
+      (fun y ↦ by rw [(hχ_fd n y).fderiv]; exact (hχ_df n).1 y) ψ.continuous hB0 hψ_bd
   have htend1 : Tendsto (fun n ↦ ∫ y, χ n y * ψ y ∂(ν t : Measure E)) atTop
       (𝓝 (∫ y, ψ y ∂(ν t : Measure E))) :=
     tendsto_integral_of_dominated_convergence (fun _ ↦ B)

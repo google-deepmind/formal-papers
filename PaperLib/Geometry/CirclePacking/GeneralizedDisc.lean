@@ -33,6 +33,8 @@ parameterized by a normalized `2 × 2` Hermitian matrix of determinant `-1`, enc
 * H. Schwerdtfeger, *Geometry of Complex Numbers*, Dover, 1979, Chapter I.
 * A. F. Beardon, *The Geometry of Discrete Groups*, Springer, 1983, §§3.1–3.2.
 * K. Stephenson, *Introduction to Circle Packing*, Cambridge Univ. Press, 2005.
+* Kenneth Stephenson, *A discrete Schwarzian derivative via circle packing*, arXiv:2503.06334
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,19 +555,19 @@ private lemma gl_smul_projPoint (g : GL (Fin 2) ℂ) {z₁ z₂ : ℂ} (h : z₁
     simp only [mul_zero, add_zero, projPoint_def, mul_eq_zero, hz₁, or_false]
     split_ifs <;> simp [mul_div_mul_right _ _ hz₁]
   · rw [projPoint_of_ne_zero hz₂, OnePoint.smul_some_eq_ite, projPoint_def]
-    have hd : g.1 1 0 * z₁ + g.1 1 1 * z₂ = (g.1 1 0 * (z₁ / z₂) + g.1 1 1) * z₂ := by
+    have hd : g.val 1 0 * z₁ + g.val 1 1 * z₂ = (g.val 1 0 * (z₁ / z₂) + g.val 1 1) * z₂ := by
       field_simp [hz₂]
-    have hn : g.1 0 0 * z₁ + g.1 0 1 * z₂ = (g.1 0 0 * (z₁ / z₂) + g.1 0 1) * z₂ := by
+    have hn : g.val 0 0 * z₁ + g.val 0 1 * z₂ = (g.val 0 0 * (z₁ / z₂) + g.val 0 1) * z₂ := by
       field_simp [hz₂]
     simp only [hd, hn, mul_eq_zero, hz₂, or_false, mul_div_mul_right _ _ hz₂]
 
 private lemma mulVec_ne_zero_or (g : GL (Fin 2) ℂ) {z₁ z₂ : ℂ} (h : z₁ ≠ 0 ∨ z₂ ≠ 0) :
     g 0 0 * z₁ + g 0 1 * z₂ ≠ 0 ∨ g 1 0 * z₁ + g 1 1 * z₂ ≠ 0 := by
   by_contra h0; push Not at h0; set v : Fin 2 → ℂ := ![z₁, z₂]
-  have hmv : g.1 *ᵥ v = 0 := by
+  have hmv : g.val *ᵥ v = 0 := by
     rw [Matrix.mulVec_fin_two]; ext i; fin_cases i <;> simp [v, h0.1, h0.2]
   have hv0 : v = 0 := by
-    have h1 := congr_arg ((g⁻¹ : GL (Fin 2) ℂ).1 *ᵥ ·) hmv
+    have h1 := congr_arg ((g⁻¹ : GL (Fin 2) ℂ).val *ᵥ ·) hmv
     rwa [Matrix.mulVec_zero, Matrix.mulVec_mulVec, Units.inv_mul g, Matrix.one_mulVec] at h1
   exact h.elim (fun h1 ↦ h1 (congr_fun hv0 0)) (fun h2 ↦ h2 (congr_fun hv0 1))
 

@@ -52,6 +52,12 @@ capacity $R_\alpha(W)$ across finite non-unit orders $\alpha \in (0, 1) \cup (1,
   `InformationTheory.earimoto_variational_lt_one`,
   `InformationTheory.arimoto_variational_lt_one`,
   `InformationTheory.arimoto_variational_one_lt`: norm-power and Arimoto variational formulas.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,10 +108,10 @@ theorem young_inequality_rpow_eq_iff {r a b : ℝ} (hr : 1 < r) (ha : 0 ≤ a) (
 /-- **Legendre–Fenchel representation of $a^r$ ($r > 1$)**: for $r > 1$ and $a \ge 0$,
 $a^r = \sup_{b \ge 0} (r a b - (r - 1) b^{r/(r-1)})$. -/
 theorem rpow_eq_iSup_legendre {r a : ℝ} (hr : 1 < r) (ha : 0 ≤ a) :
-    a ^ r = ⨆ b : {b : ℝ // 0 ≤ b}, (r * a * b.1 - (r - 1) * b.1 ^ (r / (r - 1))) := by
+    a ^ r = ⨆ b : {b : ℝ // 0 ≤ b}, (r * a * b.val - (r - 1) * b.val ^ (r / (r - 1))) := by
   have hr₀ : 0 < r := zero_lt_one.trans hr
   have hr1 : r - 1 ≠ 0 := (sub_pos.2 hr).ne'
-  have hle : ∀ b : {b : ℝ // 0 ≤ b}, r * a * b.1 - (r - 1) * b.1 ^ (r / (r - 1)) ≤ a ^ r := by
+  have hle : ∀ b : {b : ℝ // 0 ≤ b}, r * a * b.val - (r - 1) * b.val ^ (r / (r - 1)) ≤ a ^ r := by
     rintro ⟨b, hb⟩
     have hy := mul_le_mul_of_nonneg_left (young_inequality_rpow hr ha hb) hr₀.le
     have hs1 : r * (a ^ r / r) = a ^ r := mul_div_cancel₀ _ hr₀.ne'
@@ -113,15 +119,16 @@ theorem rpow_eq_iSup_legendre {r a : ℝ} (hr : 1 < r) (ha : 0 ≤ a) :
       field_simp
     linarith
   have hbdd : BddAbove (Set.range fun b : {b : ℝ // 0 ≤ b} ↦
-      r * a * b.1 - (r - 1) * b.1 ^ (r / (r - 1))) :=
+      r * a * b.val - (r - 1) * b.val ^ (r / (r - 1))) :=
     ⟨a ^ r, Set.forall_mem_range.2 hle⟩
+  have : Nonempty {b : ℝ // 0 ≤ b} := ⟨⟨0, le_rfl⟩⟩
   refine le_antisymm ?_ (ciSup_le hle)
   let b₀ : {b : ℝ // 0 ≤ b} := ⟨a ^ (r - 1), Real.rpow_nonneg ha (r - 1)⟩
   refine le_ciSup_of_le hbdd b₀ ?_
-  have h1 : a * b₀.1 = a ^ r := by
+  have h1 : a * b₀.val = a ^ r := by
     dsimp [b₀]
     rw [← Real.rpow_one_add' ha (by linarith : 1 + (r - 1) ≠ 0), add_sub_cancel]
-  have h2 : b₀.1 ^ (r / (r - 1)) = a ^ r := by
+  have h2 : b₀.val ^ (r / (r - 1)) = a ^ r := by
     dsimp [b₀]
     rw [← Real.rpow_mul ha, mul_div_cancel₀ _ hr1]
   rw [mul_assoc, h1, h2]
@@ -160,9 +167,9 @@ theorem rpow_eq_legendre_of_lt_one_of_pos {r a : ℝ} (hr₀ : 0 < r) (hr₁ : r
 /-- **Legendre–Fenchel representation of $a^r$ ($0 < r < 1$)**: for $0 < r < 1$ and $a \ge 0$,
 $a^r = \inf_{c > 0} (r c^{-1} a + (1 - r) c^{r/(1-r)})$. -/
 theorem rpow_eq_iInf_legendre_of_lt_one {r a : ℝ} (hr₀ : 0 < r) (hr₁ : r < 1) (ha : 0 ≤ a) :
-    a ^ r = ⨅ c : {c : ℝ // 0 < c}, (r * c.1⁻¹ * a + (1 - r) * c.1 ^ (r / (1 - r))) := by
+    a ^ r = ⨅ c : {c : ℝ // 0 < c}, (r * c.val⁻¹ * a + (1 - r) * c.val ^ (r / (1 - r))) := by
   have h1r_pos : 0 < 1 - r := sub_pos.2 hr₁
-  have hle : ∀ c : {c : ℝ // 0 < c}, a ^ r ≤ r * c.1⁻¹ * a + (1 - r) * c.1 ^ (r / (1 - r)) := by
+  have hle : ∀ c : {c : ℝ // 0 < c}, a ^ r ≤ r * c.val⁻¹ * a + (1 - r) * c.val ^ (r / (1 - r)) := by
     rintro ⟨c, hc⟩
     let b : ℝ := c ^ (1 - r)⁻¹
     have hb_pos : 0 < b := Real.rpow_pos_of_pos hc _
@@ -186,7 +193,7 @@ theorem rpow_eq_iInf_legendre_of_lt_one {r a : ℝ} (hr₀ : 0 < r) (hr₁ : r <
         _ = r * c⁻¹ * a + (1 - r) * c ^ (r / (1 - r)) := by rw [hcb]
     linarith
   have hbdd : BddBelow (Set.range fun c : {c : ℝ // 0 < c} ↦
-      r * c.1⁻¹ * a + (1 - r) * c.1 ^ (r / (1 - r))) :=
+      r * c.val⁻¹ * a + (1 - r) * c.val ^ (r / (1 - r))) :=
     ⟨a ^ r, Set.forall_mem_range.2 hle⟩
   refine le_antisymm (le_ciInf hle) ?_
   rcases ha.eq_or_lt with rfl | ha_pos
@@ -197,10 +204,10 @@ theorem rpow_eq_iInf_legendre_of_lt_one {r a : ℝ} (hr₀ : 0 < r) (hr₁ : r <
     let c₀ : {c : ℝ // 0 < c} :=
       ⟨(ε / (2 * (1 - r))) ^ (r / (1 - r))⁻¹, Real.rpow_pos_of_pos (by positivity) _⟩
     refine (ciInf_le hbdd c₀).trans_lt ?_
-    have hc₀_pow : c₀.1 ^ (r / (1 - r)) = ε / (2 * (1 - r)) := by
+    have hc₀_pow : c₀.val ^ (r / (1 - r)) = ε / (2 * (1 - r)) := by
       dsimp [c₀]
       rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hexp_pos.ne', Real.rpow_one]
-    have hval : r * c₀.1⁻¹ * 0 + (1 - r) * c₀.1 ^ (r / (1 - r)) = ε / 2 := by
+    have hval : r * c₀.val⁻¹ * 0 + (1 - r) * c₀.val ^ (r / (1 - r)) = ε / 2 := by
       rw [mul_zero, zero_add, hc₀_pow]
       field_simp
     linarith
@@ -431,8 +438,8 @@ theorem exists_isMinOn_sum_mul_rpow_of_one_lt {Y : Type*} [Fintype Y] [Nonempty 
     {α : ℝ} (hα : 1 < α) {u : Y → ℝ} (hu : ∀ y, 0 ≤ u y) :
     ∃ qStar : {q : PMF Y // ∀ y, 0 < u y → 0 < q y},
       IsMinOn (fun q : {q : PMF Y // ∀ y, 0 < u y → 0 < q y} ↦
-        ∑ y : Y, u y * (q.1 y).toReal ^ (1 - α)) Set.univ qStar ∧
-      (∑ y : Y, u y * (qStar.1 y).toReal ^ (1 - α)) = (∑ y : Y, u y ^ α⁻¹) ^ α := by
+        ∑ y : Y, u y * (q.val y).toReal ^ (1 - α)) Set.univ qStar ∧
+      (∑ y : Y, u y * (qStar.val y).toReal ^ (1 - α)) = (∑ y : Y, u y ^ α⁻¹) ^ α := by
   have hα₀ : 0 < α := zero_lt_one.trans hα
   set S : ℝ := ∑ y : Y, u y ^ α⁻¹
   by_cases hne : ∃ y : Y, 0 < u y
@@ -444,7 +451,7 @@ theorem exists_isMinOn_sum_mul_rpow_of_one_lt {Y : Type*} [Fintype Y] [Nonempty 
       (by rw [← Finset.sum_div, div_self hS.ne'])
     obtain ⟨hq0_pos, hq0_eq⟩ := sum_mul_rpow_eq_self_of_pos hα₀ hu hS
     refine ⟨⟨q0, hq0_pos⟩,
-      fun q _ ↦ hq0_eq.le.trans (le_sum_mul_rpow_of_one_lt hα hu q.1 q.2), hq0_eq⟩
+      fun q _ ↦ hq0_eq.le.trans (le_sum_mul_rpow_of_one_lt hα hu q.val q.property), hq0_eq⟩
   · push Not at hne
     have hu0 : ∀ y : Y, u y = 0 := fun y ↦ le_antisymm (hne y) (hu y)
     refine ⟨⟨PMF.uniformFintype Y, fun y hy ↦ absurd hy (not_lt.2 (hne y))⟩,
@@ -459,14 +466,14 @@ theorem rpow_sum_rpow_inv_eq_iInf_of_one_lt {Y : Type*} [Fintype Y] [Nonempty Y]
     {α : ℝ} (hα : 1 < α) {u : Y → ℝ} (hu : ∀ y, 0 ≤ u y) :
     (∑ y : Y, u y ^ α⁻¹) ^ α =
       ⨅ q : {q : PMF Y // ∀ y, 0 < u y → 0 < q y},
-        ∑ y : Y, u y * (q.1 y).toReal ^ (1 - α) := by
+        ∑ y : Y, u y * (q.val y).toReal ^ (1 - α) := by
   obtain ⟨qStar, hmin, hval⟩ := exists_isMinOn_sum_mul_rpow_of_one_lt hα hu
   let _ : Nonempty {q : PMF Y // ∀ y, 0 < u y → 0 < q y} := ⟨qStar⟩
   have hbdd : BddBelow (Set.range fun q : {q : PMF Y // ∀ y, 0 < u y → 0 < q y} ↦
-      ∑ y : Y, u y * (q.1 y).toReal ^ (1 - α)) :=
-    ⟨∑ y : Y, u y * (qStar.1 y).toReal ^ (1 - α),
+      ∑ y : Y, u y * (q.val y).toReal ^ (1 - α)) :=
+    ⟨∑ y : Y, u y * (qStar.val y).toReal ^ (1 - α),
       Set.forall_mem_range.2 fun q ↦ hmin (mem_univ q)⟩
-  exact le_antisymm (le_ciInf fun q ↦ le_sum_mul_rpow_of_one_lt hα hu q.1 q.2)
+  exact le_antisymm (le_ciInf fun q ↦ le_sum_mul_rpow_of_one_lt hα hu q.val q.property)
     ((ciInf_le hbdd qStar).trans_eq hval)
 
 /-- **Simplex Hölder–Legendre infimum identity and attainment in $[0, \infty]$ ($\alpha > 1$)**:
@@ -504,9 +511,9 @@ theorem exists_ennreal_sum_mul_rpow_eq_of_one_lt {Y : Type*} [Fintype Y] [Nonemp
       rw [ENNReal.ofReal_mul (hur y), hu_eq y]
       congr 1
       rw [← ENNReal.ofReal_rpow_of_pos hqy_pos, ENNReal.ofReal_toReal (q.apply_ne_top y)]
-  have hqStar_cov : ∀ y, 0 < u y → 0 < qStar.1 y := fun y hy ↦
-    qStar.2 y (ENNReal.toReal_pos hy.ne' (hu y))
-  refine ⟨qStar.1, fun q ↦ ?_, (hcover_eq qStar.1 hqStar_cov).trans (by rw [hval, hLHS])⟩
+  have hqStar_cov : ∀ y, 0 < u y → 0 < qStar.val y := fun y hy ↦
+    qStar.property y (ENNReal.toReal_pos hy.ne' (hu y))
+  refine ⟨qStar.val, fun q ↦ ?_, (hcover_eq qStar.val hqStar_cov).trans (by rw [hval, hLHS])⟩
   by_cases hq : ∀ y, 0 < u y → 0 < q y
   · rw [hLHS, hcover_eq q hq]
     exact ENNReal.ofReal_le_ofReal (le_sum_mul_rpow_of_one_lt hα hur q fun y hy ↦
@@ -765,13 +772,14 @@ theorem sibsonPartitionSum_eq_iInf_arimotoObjective_of_lt_one {X Y : Type*}
     (p : PMF X) (W : DiscreteChannel X Y) :
     sibsonPartitionSum α p W =
       ⨅ V : {V : DiscreteChannel Y X // ∀ x y, 0 < W x y → 0 < V y x},
-        arimotoObjective α p W V.1 := by
+        arimotoObjective α p W V.val := by
   let _ : Nonempty Y := (W (Classical.arbitrary X)).support_nonempty.nonempty
   have hexp_neg : (α - 1) / α < 0 := div_neg_of_neg_of_pos (sub_neg.2 hα₁) hα₀
   have hle : ∀ V : {V : DiscreteChannel Y X // ∀ x y, 0 < W x y → 0 < V y x},
-      sibsonPartitionSum α p W ≤ arimotoObjective α p W V.1 := by
+      sibsonPartitionSum α p W ≤ arimotoObjective α p W V.val := by
     intro V
-    have hofReal : ENNReal.ofReal (arimotoObjective α p W V.1) = earimotoObjective α p W V.1 := by
+    have hofReal : ENNReal.ofReal (arimotoObjective α p W V.val) =
+        earimotoObjective α p W V.val := by
       rw [arimotoObjective_def, earimotoObjective_def,
         ENNReal.ofReal_sum_of_nonneg fun x _ ↦ Finset.sum_nonneg fun y _ ↦
           mul_nonneg (mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _) ENNReal.toReal_nonneg)
@@ -783,8 +791,9 @@ theorem sibsonPartitionSum_eq_iInf_arimotoObjective_of_lt_one {X Y : Type*}
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       rcases eq_or_ne (W x y) 0 with hW0 | hWne
       · simp [hW0]
-      · have hVpos : 0 < (V.1 y x).toReal :=
-          ENNReal.toReal_pos (V.2 x y (pos_iff_ne_zero.2 hWne)).ne' ((V.1 y).apply_ne_top x)
+      · have hVpos : 0 < (V.val y x).toReal :=
+          ENNReal.toReal_pos (V.property x y (pos_iff_ne_zero.2 hWne)).ne'
+              ((V.val y).apply_ne_top x)
         rw [ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)
           ENNReal.toReal_nonneg), ENNReal.ofReal_mul (Real.rpow_nonneg ENNReal.toReal_nonneg _)]
         congr 1
@@ -792,9 +801,9 @@ theorem sibsonPartitionSum_eq_iInf_arimotoObjective_of_lt_one {X Y : Type*}
           · rw [← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (inv_nonneg.2 hα₀.le),
               ENNReal.ofReal_toReal (p.apply_ne_top x)]
           · exact ENNReal.ofReal_toReal ((W x).apply_ne_top y)
-        · rw [← ENNReal.ofReal_rpow_of_pos hVpos, ENNReal.ofReal_toReal ((V.1 y).apply_ne_top x)]
+        · rw [← ENNReal.ofReal_rpow_of_pos hVpos, ENNReal.ofReal_toReal ((V.val y).apply_ne_top x)]
     have hle_enn := (ofReal_sibsonPartitionSum_eq_iInf_earimotoObjective_of_lt_one
-      hα₀ hα₁ p W).trans_le (iInf_le _ V.1)
+      hα₀ hα₁ p W).trans_le (iInf_le _ V.val)
     rw [← hofReal] at hle_enn
     exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun x _ ↦ Finset.sum_nonneg fun y _ ↦
       mul_nonneg (mul_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _) ENNReal.toReal_nonneg)
@@ -804,18 +813,18 @@ theorem sibsonPartitionSum_eq_iInf_arimotoObjective_of_lt_one {X Y : Type*}
   let _ : Nonempty {V : DiscreteChannel Y X // ∀ x y, 0 < W x y → 0 < V y x} := ⟨Vunif⟩
   have hbdd :
       BddBelow (Set.range fun V : {V : DiscreteChannel Y X // ∀ x y, 0 < W x y → 0 < V y x} ↦
-        arimotoObjective α p W V.1) :=
+        arimotoObjective α p W V.val) :=
     ⟨sibsonPartitionSum α p W, Set.forall_mem_range.2 hle⟩
   refine le_antisymm (le_ciInf hle) ?_
   obtain ⟨VStar, _, hVStar⟩ := exists_earimotoObjective_eq_of_lt_one hα₀ hα₁ p W
   set I : ℝ := ⨅ V : {V : DiscreteChannel Y X // ∀ x y, 0 < W x y → 0 < V y x},
-    arimotoObjective α p W V.1
+    arimotoObjective α p W V.val
   have hI_bound : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
       I ≤ (1 - t) ^ ((α - 1) / α) * sibsonPartitionSum α p W := by
     intro t ⟨ht0, ht1⟩
     let a : ℝ≥0 := ⟨1 - t, sub_nonneg.2 ht1.le⟩
     let b : ℝ≥0 := ⟨t, ht0.le⟩
-    have hab : a + b = 1 := Subtype.ext (show (1 - t) + t = 1 by ring)
+    have hab : a + b = 1 := NNReal.eq (show (1 - t) + t = 1 by ring)
     let Vt : DiscreteChannel Y X := fun y ↦ (VStar y).mix hab (PMF.uniformFintype X)
     have hVt_cov : ∀ x y, 0 < W x y → 0 < Vt y x := fun x y _ ↦ by
       rw [PMF.mix_apply]
@@ -950,7 +959,7 @@ theorem arimoto_variational_lt_one {X Y : Type*} [Fintype X] [Nonempty X] [Finty
     renyiCapacity (ENNReal.ofReal α) W =
       α / (α - 1) * Real.log
         (⨅ p : PMF X, ⨅ V : {V : DiscreteChannel Y X // ∀ x y, 0 < W x y → 0 < V y x},
-          arimotoObjective α p W V.1) := by
+          arimotoObjective α p W V.val) := by
   rw [renyiCapacity_eq_log_iInf_sibsonPartitionSum_of_lt_one hα₀ hα₁ W]
   congr 2
   exact iInf_congr fun p ↦ sibsonPartitionSum_eq_iInf_arimotoObjective_of_lt_one hα₀ hα₁ p W

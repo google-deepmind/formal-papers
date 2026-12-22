@@ -35,6 +35,11 @@ $r$-Euler--Mahonian pairs, and Mahonian statistics under standard Lean axioms.
   `Equiv.Perm.isREulerMahonian_iff_sum_pow`, `Equiv.Perm.isMahonian_iff_sum_pow`: univariate and
   bivariate generating-polynomial characterizations of equidistribution.
 * `Equiv.Perm.aDenert_witness_fin4`: concrete non-vacuity witness on `Fin 4`.
+
+## References
+
+* Kaimei Huang, Sherry H. F. Yan, *Further results on $r$-Euler-Mahonian statistics*,
+  arXiv:2501.12083 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,8 +73,8 @@ theorem card_inversions_eq_wordInvCount {n : ℕ} {β : Type*} [LinearOrder β]
       rcases lt_trichotomy a b with hab | rfl | hba
       · exact hab
       · exact absurd h (lt_irrefl _)
-      · exact absurd (List.pairwise_iff_get.mp hLpair b a hba) (lt_asymm h)
-    · exact List.pairwise_iff_get.mp hLpair a b
+      · exact absurd (hLpair.rel_get_of_lt hba) (lt_asymm h)
+    · exact hLpair.rel_get_of_lt
   symm
   rw [List.wordInvCount_def]
   refine Finset.card_bij
@@ -525,8 +530,8 @@ theorem isStatEquidistributedOn_pair_iff_sum_pow (n : ℕ) (st₁ st₂ : Perm (
         apply h2
         have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h1
         have h1' := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h1
-        simp only [m, Finsupp.add_apply, Finsupp.single_apply] at h0 h1'
-        exact Prod.ext (by simpa using h0) (by simpa using h1')
+        simp only [m, add_apply, Finsupp.single_apply] at h0 h1'
+        exact Prod.ext (by simpa using h0.symm) (by simpa using h1'.symm)
       · exfalso
         apply h1
         subst h2

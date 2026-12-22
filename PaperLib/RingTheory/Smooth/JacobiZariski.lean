@@ -33,6 +33,11 @@ nontrivial polynomial and quotient witnesses over `ℤ`.
 - `KaehlerDifferential.mapBaseChange_injective_int_polynomial_bivariate`,
   `KaehlerDifferential.not_injective_mapBaseChange_int_polynomial_zmod_two`: nontrivial positive
   and negative witnesses for injectivity of `mapBaseChange` over `ℤ`.
+
+## References
+
+* Gerhard Pfister, Dorin Popescu, *Construction of Neron Desingularization for Two Dimensional
+  Rings*, arXiv:1612.01827 (2016) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ theorem exists_retraction_mapBaseChange_of_formallySmooth [Algebra.FormallySmoot
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property (KaehlerDifferential.map R S T T)
     LinearMap.id hsurj
   let rSub := (hex.splitInjectiveEquiv hsurj).symm ((hex.splitSurjectiveEquiv hinj) ⟨σ, hσ⟩)
-  exact ⟨rSub.1, rSub.2⟩
+  exact ⟨rSub.val, rSub.property⟩
 
 /-- Chosen `T`-linear retraction `Ω[T⁄R] →ₗ[T] T ⊗[S] Ω[S⁄R]` of
 `KaehlerDifferential.mapBaseChange R S T` when `Algebra.FormallySmooth S T`. -/
@@ -108,7 +113,7 @@ noncomputable def equivProdOfFormallySmooth [Algebra.FormallySmooth S T] :
   ((KaehlerDifferential.exact_mapBaseChange_map R S T).splitInjectiveEquiv
     (KaehlerDifferential.map_surjective R S T)
     ⟨retractionMapBaseChangeOfFormallySmooth R S T,
-      retractionMapBaseChangeOfFormallySmooth_comp R S T⟩).1
+      retractionMapBaseChangeOfFormallySmooth_comp R S T⟩).val
 
 /-- The first component of `equivProdOfFormallySmooth R S T ω` is given by
 `retractionMapBaseChangeOfFormallySmooth R S T ω`. -/
@@ -176,7 +181,7 @@ theorem of_formallySmooth_of_retraction_mapBaseChange [Algebra.FormallySmooth R 
   have hsurj := KaehlerDifferential.map_surjective R S T
   let σSub := (hex.splitSurjectiveEquiv hinj).symm ((hex.splitInjectiveEquiv hsurj) ⟨r, hr⟩)
   have hproj : Module.Projective T Ω[T⁄S] :=
-    Module.Projective.of_split σSub.1 (KaehlerDifferential.map R S T T) σSub.2
+    Module.Projective.of_split σSub.val (KaehlerDifferential.map R S T T) σSub.property
   exact ⟨hproj, hsub⟩
 
 variable (R S T) in

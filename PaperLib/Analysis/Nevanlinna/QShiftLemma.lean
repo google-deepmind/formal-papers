@@ -8,6 +8,7 @@ import PaperLib.Analysis.Nevanlinna.PoissonJensen
 import Mathlib.Analysis.Complex.JensenFormula
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 
 /-!
 # Zero-Order `q`-Shift Lemma and Valiron Zero-Deficiency
@@ -33,6 +34,11 @@ functions on `ℂ`.
   `ValueDistribution.exists_const_proximity_inv_le_of_differentiable_order_zero`,
   `ValueDistribution.proximity_inv_id_isLogSmallError_and_not_characteristic`
   (and counting-form Valiron zero-deficiency)
+
+## References
+
+* Goutam Haldar, *Value distribution and uniqueness for q-difference of meromorphic functions
+  Sharing Two Sets*, arXiv:2103.03630 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

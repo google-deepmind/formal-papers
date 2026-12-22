@@ -57,6 +57,11 @@ The proof proceeds in two steps:
 * `CompletelyMonotone.zero_isGenStieltjesFunction_two_and_not_isLogCompletelyMonotone`: sharpness
   witness showing that the non-vanishing hypothesis on $(0, \infty)$ is essential, since
   $0 \in \mathcal{S}_2 \setminus \mathcal{LCM}$.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

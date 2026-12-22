@@ -10,9 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
 
-/-!
-# Hierarchical Tucker Matricization and Hierarchical SVD Truncation
-
+/-! # Hierarchical Tucker Matricization and Hierarchical SVD Truncation
 Multi-index tensor matricization `X^{(t)}(\Psi)` across bipartitions `(t, \bar{t})` of a finite
 mode set `ι` (Grasedyck 2010, Definition 3.3), hierarchical singular values `\sigma_\alpha^{(t)}`,
 fixed-rank Hierarchical Tucker (HT) classes, bottom-up Hierarchical Singular Value Decomposition
@@ -37,7 +35,12 @@ hierarchical spectral decay.
   `HierarchicalTucker.norm_sub_hsvdTrunc_sq_le`,
   `HierarchicalTucker.norm_sub_hsvdTrunc_le_of_expDecay`: bottom-up HSVD truncation into
   fixed-rank HT tensors and rank-dependent approximation guarantees.
--/
+
+## References
+
+* Nahid Binandeh Dehaghani, Rafal Wisniewski, Julian Berberich, A. Pedro Aguiar, *Rank-Dependent
+  Error Bounds and Near-Optimality in Quantum Control via Hierarchical Tucker Surrogates*,
+  arXiv:2609.14686 (2026) (source licensed under CC BY 4.0). -/
 
 namespace HierarchicalTucker
 
@@ -56,11 +59,11 @@ abbrev TensorSpace (d : ι → ℕ) (𝕜 : Type*) :=
 
 /-- Row multi-indices corresponding to modes inside `t \subseteq \iota`. -/
 abbrev RowIdx (d : ι → ℕ) (t : Finset ι) :=
-  (i : {i : ι // i ∈ t}) → Fin (d i.1)
+  (i : {i : ι // i ∈ t}) → Fin (d i.val)
 
 /-- Column multi-indices corresponding to modes outside `t \subseteq \iota`. -/
 abbrev ColIdx (d : ι → ℕ) (t : Finset ι) :=
-  (j : {j : ι // j ∉ t}) → Fin (d j.1)
+  (j : {j : ι // j ∉ t}) → Fin (d j.val)
 
 /-- Canonical equivalence splitting a full multi-index `(i : \iota) \to \mathrm{Fin}(d_i)` into
 mode-`t` row indices and complementary mode-`\bar{t}` column indices. -/
@@ -68,14 +71,9 @@ mode-`t` row indices and complementary mode-`\bar{t}` column indices. -/
 def splitIndexEquiv [DecidableEq ι] (d : ι → ℕ) (t : Finset ι) :
     (RowIdx d t × ColIdx d t) ≃ ((i : ι) → Fin (d i)) where
   toFun p i := if hi : i ∈ t then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
-  invFun idx := (fun i ↦ idx i.1, fun j ↦ idx j.1)
-  left_inv p := by
-    ext i
-    · simp [i.2]
-    · simp [i.2]
-  right_inv idx := by
-    ext i
-    by_cases hi : i ∈ t <;> simp [hi]
+  invFun idx := (fun i ↦ idx i.val, fun j ↦ idx j.val)
+  left_inv p := by ext i <;> simp [i.property]
+  right_inv idx := by ext i; by_cases hi : i ∈ t <;> simp [hi]
 
 theorem splitIndexEquiv_apply [DecidableEq ι] (d : ι → ℕ) (t : Finset ι)
     (r : RowIdx d t) (c : ColIdx d t) (i : ι) :
@@ -83,11 +81,11 @@ theorem splitIndexEquiv_apply [DecidableEq ι] (d : ι → ℕ) (t : Finset ι)
 
 theorem splitIndexEquiv_symm_apply_fst [DecidableEq ι] (d : ι → ℕ) (t : Finset ι)
     (idx : (i : ι) → Fin (d i)) (i : {i : ι // i ∈ t}) :
-    ((splitIndexEquiv d t).symm idx).1 i = idx i.1 := rfl
+    ((splitIndexEquiv d t).symm idx).1 i = idx i.val := rfl
 
 theorem splitIndexEquiv_symm_apply_snd [DecidableEq ι] (d : ι → ℕ) (t : Finset ι)
     (idx : (i : ι) → Fin (d i)) (j : {j : ι // j ∉ t}) :
-    ((splitIndexEquiv d t).symm idx).2 j = idx j.1 := rfl
+    ((splitIndexEquiv d t).symm idx).2 j = idx j.val := rfl
 
 /-- The `t`-matricization `X^{(t)}(\Psi)` of a tensor `\Psi` (Grasedyck 2010, Definition 3.3),
 whose rows index modes in `t` and whose columns index modes in `\iota \setminus t`. -/
@@ -109,12 +107,8 @@ def matricizeLinearEquiv [DecidableEq ι] (d : ι → ℕ) (t : Finset ι) (𝕜
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
   invFun M idx := M ((splitIndexEquiv d t).symm idx).1 ((splitIndexEquiv d t).symm idx).2
-  left_inv Ψ := by
-    ext idx
-    simp
-  right_inv M := by
-    ext r c
-    simp
+  left_inv Ψ := by ext idx; simp
+  right_inv M := by ext r c; simp
 
 @[simp]
 theorem matricizeLinearEquiv_apply [DecidableEq ι] (d : ι → ℕ) (t : Finset ι) (𝕜 : Type*)
@@ -167,6 +161,7 @@ noncomputable def htRank (d : ι → ℕ) (t : Finset ι) {𝕜 : Type*} [CommRi
     (Ψ : TensorSpace d 𝕜) : ℕ :=
   (matricize d t Ψ).rank
 
+omit [Fintype ι] in
 /-- Definitional formula for `htRank`. -/
 theorem htRank_def (d : ι → ℕ) (t : Finset ι) {𝕜 : Type*} [CommRing 𝕜]
     (Ψ : TensorSpace d 𝕜) :
@@ -206,31 +201,6 @@ private lemma matricize_sub (d : ι → ℕ) (t : Finset ι) {𝕜 : Type*}
     [AddGroup 𝕜] (Ψ Φ : TensorSpace d 𝕜) :
     matricize d t (Ψ - Φ) = matricize d t Ψ - matricize d t Φ := rfl
 
-private theorem singularValues_comp_le_of_norm_le_right {E F G 𝕜 : Type*}
-    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-    [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G]
-    (T : E →ₗ[𝕜] F) (S : G →ₗ[𝕜] E) (hS : ∀ x, ‖S x‖ ≤ ‖x‖) (α : ℕ) :
-    (T ∘ₗ S).singularValues α ≤ T.singularValues α := by
-  rw [← LinearMap.singularValues_adjoint, LinearMap.adjoint_comp]
-  have hSadj : ∀ y, ‖LinearMap.adjoint S y‖ ≤ 1 * ‖y‖ := by
-    intro y
-    rw [one_mul]
-    have hsq : ‖LinearMap.adjoint S y‖ ^ 2 ≤ ‖LinearMap.adjoint S y‖ * ‖y‖ := by
-      calc
-        ‖LinearMap.adjoint S y‖ ^ 2
-          = RCLike.re ⟪LinearMap.adjoint S y, LinearMap.adjoint S y⟫_𝕜 := by
-            rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-        _ = RCLike.re ⟪S (LinearMap.adjoint S y), y⟫_𝕜 :=
-            congr_arg RCLike.re (LinearMap.adjoint_inner_right S (LinearMap.adjoint S y) y)
-        _ ≤ ‖⟪S (LinearMap.adjoint S y), y⟫_𝕜‖ := RCLike.re_le_norm _
-        _ ≤ ‖S (LinearMap.adjoint S y)‖ * ‖y‖ := norm_inner_le_norm _ _
-        _ ≤ ‖LinearMap.adjoint S y‖ * ‖y‖ :=
-            mul_le_mul_of_nonneg_right (hS _) (norm_nonneg _)
-    nlinarith [norm_nonneg (LinearMap.adjoint S y), norm_nonneg y]
-  simpa [LinearMap.singularValues_adjoint] using
-    LinearMap.singularValues_comp_le (LinearMap.adjoint S) (LinearMap.adjoint T) hSadj α
-
 private noncomputable def rightProjMat {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) : Matrix n n 𝕜 :=
   let v := A.toEuclideanLin.rightSingularBasis
@@ -259,40 +229,45 @@ private theorem norm_rightProjMat_toEuclideanLin_le {m n : Type*} [Fintype m] [F
   rw [toEuclideanLin_apply_symm_apply]
   exact Submodule.norm_starProjection_apply_le _ x
 
-private noncomputable def leftProjMat {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+/-- Orthogonal projector onto the span of the top `r` left singular vectors of `A`. -/
+@[expose]
+noncomputable def leftProjMat {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
     [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) : Matrix m m 𝕜 :=
   let v := A.toEuclideanLin.rightSingularBasis
   let V := v.spanIndices {i | (i : ℕ) < r}
   let U := Submodule.map A.toEuclideanLin V
   Matrix.toEuclideanLin.symm (U.starProjection : EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 m)
 
+/-- Definitional formula for `leftProjMat`. -/
+theorem leftProjMat_def {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) :
+    leftProjMat A r = Matrix.toEuclideanLin.symm ((Submodule.map A.toEuclideanLin
+      (A.toEuclideanLin.rightSingularBasis.spanIndices {i | (i : ℕ) < r})).starProjection :
+        EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 m) := rfl
+
 private theorem leftProjMat_mul_eq_mul_rightProjMat {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) :
     leftProjMat A r * A = A * rightProjMat A r := by
   refine Matrix.toEuclideanLin.injective ?_
   rw [toEuclideanLin_mul, toEuclideanLin_mul]
-  let L := A.toEuclideanLin
-  let v := L.rightSingularBasis
-  let V := v.spanIndices {i | (i : ℕ) < r}
-  let U := Submodule.map L V
+  let L := A.toEuclideanLin; let v := L.rightSingularBasis
+  let V := v.spanIndices {i | (i : ℕ) < r}; let U := Submodule.map L V
   refine v.toBasis.ext fun i ↦ ?_
   simp only [OrthonormalBasis.coe_toBasis, LinearMap.comp_apply, leftProjMat, rightProjMat,
     toEuclideanLin_apply_symm_apply]
   change (U.starProjection : EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 m) (L (v i)) =
     L ((V.starProjection : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) (v i))
   by_cases hi : (i : ℕ) < r
-  · have hmemV : v i ∈ V := v.mem_spanIndices_of_mem hi
-    have hmemU : L (v i) ∈ U := Submodule.mem_map_of_mem hmemV
+  · have hmV : v i ∈ V := v.mem_spanIndices_of_mem hi
     have hV : (V.starProjection : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) (v i) = v i :=
-      Submodule.starProjection_eq_self_iff.mpr hmemV
-    have hU :
-        (U.starProjection : EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 m) (L (v i)) = L (v i) :=
-      Submodule.starProjection_eq_self_iff.mpr hmemU
+      Submodule.starProjection_eq_self_iff.mpr hmV
+    have hU : (U.starProjection : EuclideanSpace 𝕜 m →ₗ[𝕜] EuclideanSpace 𝕜 m) (L (v i)) =
+        L (v i) := Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_map_of_mem hmV)
     rw [hV, hU]
-  · have horthV : v i ∈ Vᗮ := v.orthogonal_spanIndices _ ▸ v.mem_spanIndices_of_mem hi
-    have hV0 : (V.starProjection : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) (v i) = 0 :=
-      (Submodule.starProjection_apply_eq_zero_iff V).mpr horthV
-    rw [hV0, map_zero]
+  · have hv0 : (V.starProjection : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) (v i) = 0 :=
+      (Submodule.starProjection_apply_eq_zero_iff V).mpr
+        (v.orthogonal_spanIndices _ ▸ v.mem_spanIndices_of_mem hi)
+    rw [hv0, map_zero]
     refine (Submodule.starProjection_apply_eq_zero_iff U).mpr ?_
     rw [Submodule.mem_orthogonal]
     rintro _ ⟨y, hy, rfl⟩
@@ -303,35 +278,105 @@ private theorem leftProjMat_mul_eq_mul_rightProjMat {m n : Type*} [Fintype m] [F
     | mem z hz =>
       rcases hz with ⟨j, hj, rfl⟩
       have hne : j ≠ i := fun hjeq ↦ hi (hjeq ▸ hj)
-      have hadj : ⟪L (v j), L (v i)⟫_𝕜 =
-          ⟪(L.adjoint ∘ₗ L) (v j), v i⟫_𝕜 := by
+      have hadj : ⟪L (v j), L (v i)⟫_𝕜 = ⟪(L.adjoint ∘ₗ L) (v j), v i⟫_𝕜 := by
         simp [LinearMap.adjoint_inner_left]
-      rw [hadj]
-      have heig : (L.adjoint ∘ₗ L) (v j) =
-          ((L.singularValues j ^ 2 : ℝ) : 𝕜) • v j := by
-        have hsym := L.isSymmetric_adjoint_comp_self
-        have hev := hsym.apply_eigenvectorBasis rfl j
-        have hev' : (L.adjoint ∘ₗ L) (v j) = (hsym.eigenvalues rfl j : 𝕜) • v j := by
-          simp [v, LinearMap.rightSingularBasis_def]
-        have hsv : L.singularValues j =
-            Real.sqrt (hsym.eigenvalues rfl j) := L.singularValues_fin rfl j
-        have hnonneg : 0 ≤ hsym.eigenvalues rfl j := by
-          have h1 : RCLike.re ⟪(L.adjoint ∘ₗ L) (v j), v j⟫_𝕜 = hsym.eigenvalues rfl j := by
-            rw [hev', inner_smul_left, inner_self_eq_norm_sq_to_K, v.orthonormal.1 j]
-            simp
-          have h2 : 0 ≤ RCLike.re ⟪(L.adjoint ∘ₗ L) (v j), v j⟫_𝕜 := by
-            simp only [LinearMap.comp_apply, LinearMap.adjoint_inner_left,
-              inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-            exact sq_nonneg _
-          linarith
-        have hsq : L.singularValues j ^ 2 = hsym.eigenvalues rfl j := by
-          rw [hsv, Real.sq_sqrt hnonneg]
-        rw [hsq]
-        exact hev'
-      rw [heig, inner_smul_left, v.orthonormal.2 hne, mul_zero]
+      have hev' : (L.adjoint ∘ₗ L) (v j) =
+          (L.isSymmetric_adjoint_comp_self.eigenvalues rfl j : 𝕜) • v j := by
+        simp [v, LinearMap.rightSingularBasis_def]
+      rw [hadj, hev', inner_smul_left, v.orthonormal.2 hne, mul_zero]
     | zero => simp
-    | add x₁ x₂ _ _ ih₁ ih₂ => rw [map_add, inner_add_left, ih₁, ih₂, add_zero]
-    | smul c x _ ih => rw [map_smul, inner_smul_left, ih, mul_zero]
+    | add _ _ _ _ ih₁ ih₂ => rw [map_add, inner_add_left, ih₁, ih₂, add_zero]
+    | smul _ _ _ ih => rw [map_smul, inner_smul_left, ih, mul_zero]
+
+/-- Left-multiplying `A` by `leftProjMat A r` recovers `A.truncatedSVD r`. -/
+theorem leftProjMat_mul_eq_truncatedSVD {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) :
+    leftProjMat A r * A = A.truncatedSVD r :=
+  (leftProjMat_mul_eq_mul_rightProjMat A r).trans (truncatedSVD_eq_mul_rightProjMat A r).symm
+
+/-- `leftProjMat M r` is symmetric over `ℝ`. -/
+theorem isSymm_leftProjMat {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) : (leftProjMat M r).IsSymm := by
+  refine Matrix.toEuclideanLin.injective ?_
+  have hconj : (leftProjMat M r)ᵀ = (leftProjMat M r)ᴴ := by ext a b; rfl
+  rw [hconj, Matrix.toEuclideanLin_conjTranspose_eq_adjoint]
+  refine LinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
+  rw [LinearMap.adjoint_inner_left]
+  let U := Submodule.map M.toEuclideanLin
+    (M.toEuclideanLin.rightSingularBasis.spanIndices {i | (i : ℕ) < r})
+  change ⟪x, (leftProjMat M r).toEuclideanLin y⟫_ℝ = ⟪(leftProjMat M r).toEuclideanLin x, y⟫_ℝ
+  dsimp only [leftProjMat]; rw [Matrix.toEuclideanLin.apply_symm_apply]
+  exact (U.starProjection_isSymmetric x y).symm
+
+/-- `leftProjMat A r` is idempotent. -/
+theorem leftProjMat_mul_self {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) :
+    leftProjMat A r * leftProjMat A r = leftProjMat A r := by
+  refine Matrix.toEuclideanLin.injective (LinearMap.ext fun x ↦ ?_)
+  rw [toEuclideanLin_mul, LinearMap.comp_apply]
+  dsimp only [leftProjMat]; rw [Matrix.toEuclideanLin.apply_symm_apply]
+  exact Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ x)
+
+/-- If `Q * A = A`, then `Q * leftProjMat A r = leftProjMat A r`. -/
+theorem mul_leftProjMat_eq_of_mul_eq {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ) {Q : Matrix m m 𝕜}
+    (hQA : Q * A = A) : Q * leftProjMat A r = leftProjMat A r := by
+  refine Matrix.toEuclideanLin.injective (LinearMap.ext fun y ↦ ?_)
+  rw [toEuclideanLin_mul, LinearMap.comp_apply]
+  have hy : (leftProjMat A r).toEuclideanLin y ∈ Submodule.map A.toEuclideanLin
+      (A.toEuclideanLin.rightSingularBasis.spanIndices {i | (i : ℕ) < r}) := by
+    dsimp only [leftProjMat]; rw [Matrix.toEuclideanLin.apply_symm_apply]
+    exact Submodule.starProjection_apply_mem _ y
+  rcases hy with ⟨x, _, hx⟩
+  rw [← hx, ← LinearMap.comp_apply, ← toEuclideanLin_mul, hQA]
+
+/-- If `Q` is symmetric and `Q * M = M`, then `leftProjMat M r * Q = leftProjMat M r`. -/
+theorem leftProjMat_mul_eq_of_isSymm_mul_eq {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) {Q : Matrix m m ℝ}
+    (hQsym : Q.IsSymm) (hQM : Q * M = M) : leftProjMat M r * Q = leftProjMat M r := by
+  apply Matrix.transpose_injective
+  rw [Matrix.transpose_mul, hQsym.eq, (isSymm_leftProjMat M r).eq]
+  exact mul_leftProjMat_eq_of_mul_eq M r hQM
+
+open scoped Matrix.Norms.Frobenius in
+/-- Squared Frobenius norm Eckart–Young tail identity for `leftProjMat M r`. -/
+theorem frobenius_norm_sub_leftProjMat_mul_sq {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    [DecidableEq n] (M : Matrix m n ℝ) (r : ℕ) :
+    ‖M - leftProjMat M r * M‖ ^ 2 =
+      ∑ i ∈ Finset.Ico r (Fintype.card m), (M.toEuclideanLin.singularValues i) ^ 2 := by
+  rw [leftProjMat_mul_eq_truncatedSVD, Matrix.frobenius_norm_sub_truncatedSVD_sq]
+  symm; refine Finset.sum_bij_ne_zero (fun i _ hne ↦ ⟨i, by
+    by_contra hge; rcases le_or_gt (Fintype.card n) (Fintype.card m) with hnm | hmn
+    · have hge_n : Module.finrank ℝ (EuclideanSpace ℝ n) ≤ i := by
+        rw [finrank_euclideanSpace]; omega
+      exact hne (by simp [M.toEuclideanLin.singularValues_of_finrank_le hge_n])
+    · have hge_m : Module.finrank ℝ (EuclideanSpace ℝ m) ≤ i := by
+        rw [finrank_euclideanSpace]; omega
+      exact hne (by simp [M.toEuclideanLin.singularValues_of_finrank_le_right hge_m])⟩)
+    (fun i hi _ ↦ by simp [(Finset.mem_Ico.mp hi).1]) (fun _ _ _ _ _ _ h ↦ congrArg Fin.val h)
+    (fun j hj hne ↦ ⟨j, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hj).2,
+      lt_of_lt_of_le j.isLt (min_le_right _ _)⟩, hne, by ext; rfl⟩) (fun _ _ _ ↦ rfl)
+
+/-- Singular value contraction under left multiplication by a symmetric idempotent projector. -/
+theorem singularValues_mul_left_le_of_isSymm_idemp {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] (M : Matrix m n ℝ) {Q : Matrix m m ℝ}
+    (hQsym : Q.IsSymm) (hQidemp : Q * Q = Q) (i : ℕ) :
+    (Q * M).toEuclideanLin.singularValues i ≤ M.toEuclideanLin.singularValues i := by
+  classical
+  have hQ_le : ∀ y : EuclideanSpace ℝ m, ‖Q.toEuclideanLin y‖ ≤ 1 * ‖y‖ := fun y ↦ by
+    have hconj : Qᵀ = Qᴴ := by ext a b; rfl
+    have hadj : LinearMap.adjoint Q.toEuclideanLin = Q.toEuclideanLin := by
+      rw [← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, ← hconj, hQsym.eq]
+    have horth : ⟪Q.toEuclideanLin y, y - Q.toEuclideanLin y⟫_ℝ = 0 := by
+      rw [← LinearMap.adjoint_inner_right, hadj, map_sub, ← LinearMap.comp_apply,
+        ← toEuclideanLin_mul, hQidemp, sub_self, inner_zero_right]
+    have hsq : ‖Q.toEuclideanLin y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
+      conv_rhs => rw [← (by abel : Q.toEuclideanLin y + (y - Q.toEuclideanLin y) = y)]
+      rw [norm_add_sq_real, horth, mul_zero, add_zero]
+      exact le_add_of_nonneg_right (sq_nonneg _)
+    simpa [one_mul] using (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+  rw [toEuclideanLin_mul]
+  simpa using LinearMap.singularValues_comp_le Q.toEuclideanLin M.toEuclideanLin hQ_le i
 
 private theorem norm_leftProjMat_toEuclideanLin_le {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m n 𝕜) (r : ℕ)
@@ -352,6 +397,14 @@ theorem nodeTruncProj_def (d : ι → ℕ) (t : Finset ι) (r : ℕ) {𝕜 : Typ
     (Ψ : TensorSpace d 𝕜) :
     nodeTruncProj d t r Ψ =
       (matricizeLinearEquiv d t 𝕜).symm ((matricize d t Ψ).truncatedSVD r) := rfl
+
+/-- Characterization of `nodeTruncProj` via left-multiplication by `leftProjMat`. -/
+theorem nodeTruncProj_eq_matricize_symm_leftProjMat (d : ι → ℕ) (t : Finset ι) (r : ℕ)
+    {𝕜 : Type*} [RCLike 𝕜] (Ψ : TensorSpace d 𝕜) :
+    nodeTruncProj d t r Ψ =
+      (matricizeLinearEquiv d t 𝕜).symm
+        (leftProjMat (matricize d t Ψ) r * matricize d t Ψ) := by
+  rw [nodeTruncProj_def, leftProjMat_mul_eq_truncatedSVD]
 
 private theorem matricize_nodeTruncProj (d : ι → ℕ) (t : Finset ι) (r : ℕ) {𝕜 : Type*} [RCLike 𝕜]
     (Ψ : TensorSpace d 𝕜) :
@@ -385,9 +438,9 @@ private noncomputable def rightOpOfSubset (d : ι → ℕ) {s t : Finset ι} (hs
     Matrix (ColIdx d s) (ColIdx d s) 𝕜 :=
   let Q := rightProjMat A r
   Matrix.of fun c₁ c₂ ↦
-    if ∀ j : {j : ι // j ∉ s}, j.1 ∈ t → c₁ j = c₂ j then
-      Q (fun k : {k : ι // k ∉ t} ↦ c₁ ⟨k.1, fun hk ↦ k.2 (hst hk)⟩)
-        (fun k : {k : ι // k ∉ t} ↦ c₂ ⟨k.1, fun hk ↦ k.2 (hst hk)⟩)
+    if ∀ j : {j : ι // j ∉ s}, j.val ∈ t → c₁ j = c₂ j then
+      Q (fun k : {k : ι // k ∉ t} ↦ c₁ ⟨k.val, fun hk ↦ k.property (hst hk)⟩)
+        (fun k : {k : ι // k ∉ t} ↦ c₂ ⟨k.val, fun hk ↦ k.property (hst hk)⟩)
     else 0
 
 private theorem matricize_nodeTruncProj_of_subset (d : ι → ℕ) {s t : Finset ι} (hst : s ⊆ t)
@@ -398,27 +451,28 @@ private theorem matricize_nodeTruncProj_of_subset (d : ι → ℕ) {s t : Finset
   simp only [matricize_apply, nodeTruncProj_def, matricizeLinearEquiv_symm_apply,
     truncatedSVD_eq_mul_rightProjMat, Matrix.mul_apply, rightOpOfSubset, Matrix.of_apply]
   let idx0 := splitIndexEquiv d s (rs, cs)
-  let r_t : RowIdx d t := fun i ↦ idx0 i.1
+  let r_t : RowIdx d t := fun i ↦ idx0 i.val
   have hrow : ((splitIndexEquiv d t).symm idx0).1 = r_t := rfl
   rw [hrow]
   let φ : ColIdx d t → ColIdx d s := fun k j ↦
-    if hj : j.1 ∈ t then cs j else k ⟨j.1, hj⟩
+    if hj : j.val ∈ t then cs j else k ⟨j.val, hj⟩
   have hφ_inj : Function.Injective φ := by
     intro k₁ k₂ h
     ext k
-    have hk := congr_fun h ⟨k.1, fun hk ↦ k.2 (hst hk)⟩
-    simp only [φ, k.2, ↓reduceDIte] at hk
+    have hk := congr_fun h ⟨k.val, fun hk ↦ k.property (hst hk)⟩
+    simp only [φ, k.property, ↓reduceDIte] at hk
     exact Fin.val_eq_of_eq hk
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image φ))]
   · rw [Finset.sum_image (fun a _ b _ h ↦ hφ_inj h)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hcond : ∀ j : {j : ι // j ∉ s}, j.1 ∈ t → φ k j = cs j := by
+    have hcond : ∀ j : {j : ι // j ∉ s}, j.val ∈ t → φ k j = cs j := by
       intro j hj
       simp only [φ, hj, ↓reduceDIte]
     rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
-    have hcol : (fun k' : {k' : ι // k' ∉ t} ↦ φ k ⟨k'.1, fun hk ↦ k'.2 (hst hk)⟩) = k := by
+    have hcol : (fun k' : {k' : ι // k' ∉ t} ↦ φ k ⟨k'.val, fun hk ↦ k'.property (hst hk)⟩) =
+        k := by
       ext k'
-      simp only [φ, k'.2, ↓reduceDIte]
+      simp only [φ, k'.property, ↓reduceDIte]
     rw [hcol]
     refine congr_arg₂ (· * ·) ?_ ?_
     · congr 1
@@ -433,16 +487,16 @@ private theorem matricize_nodeTruncProj_of_subset (d : ι → ℕ) {s t : Finset
       · rfl
     · congr 1
       ext j
-      have hnj : j.1 ∉ s := fun hj ↦ j.2 (hst hj)
+      have hnj : j.val ∉ s := fun hj ↦ j.property (hst hj)
       simp [splitIndexEquiv_symm_apply_snd, splitIndexEquiv_apply, hnj]
   · intro c' _ hnotmem
-    have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.1 ∈ t → c' j = cs j := by
+    have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.val ∈ t → c' j = cs j := by
       intro hall
       apply hnotmem
       rw [Finset.mem_image]
-      refine ⟨fun k ↦ c' ⟨k.1, fun hk ↦ k.2 (hst hk)⟩, Finset.mem_univ _, ?_⟩
+      refine ⟨fun k ↦ c' ⟨k.val, fun hk ↦ k.property (hst hk)⟩, Finset.mem_univ _, ?_⟩
       ext j
-      by_cases hj : j.1 ∈ t
+      by_cases hj : j.val ∈ t
       · simp only [φ, hj, ↓reduceDIte]
         exact Fin.val_eq_of_eq (hall j hj).symm
       · simp only [φ, hj, ↓reduceDIte]
@@ -452,20 +506,20 @@ private theorem norm_rightOpOfSubset_toEuclideanLin_le (d : ι → ℕ) {s t : F
     {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (RowIdx d t) (ColIdx d t) 𝕜) (r : ℕ)
     (y : EuclideanSpace 𝕜 (ColIdx d s)) :
     ‖(rightOpOfSubset d hst A r).toEuclideanLin y‖ ≤ ‖y‖ := by
-  let Diff := (j : {j : ι // j ∈ t ∧ j ∉ s}) → Fin (d j.1)
+  let Diff := (j : {j : ι // j ∈ t ∧ j ∉ s}) → Fin (d j.val)
   let eFun : Diff × ColIdx d t → ColIdx d s := fun p j ↦
-    if hj : j.1 ∈ t then p.1 ⟨j.1, ⟨hj, j.2⟩⟩ else p.2 ⟨j.1, hj⟩
+    if hj : j.val ∈ t then p.1 ⟨j.val, ⟨hj, j.property⟩⟩ else p.2 ⟨j.val, hj⟩
   let e : (Diff × ColIdx d t) ≃ ColIdx d s :=
     { toFun := eFun
       invFun := fun c ↦
-        (fun j ↦ c ⟨j.1, j.2.2⟩, fun k ↦ c ⟨k.1, fun hk ↦ k.2 (hst hk)⟩)
+        (fun j ↦ c ⟨j.val, j.property.2⟩, fun k ↦ c ⟨k.val, fun hk ↦ k.property (hst hk)⟩)
       left_inv := fun p ↦ by
         ext j
-        · simp [eFun, j.2.1]
-        · simp [eFun, j.2]
+        · simp [eFun, j.property.1]
+        · simp [eFun, j.property]
       right_inv := fun c ↦ by
         ext j
-        by_cases hj : j.1 ∈ t <;> simp [eFun, hj] }
+        by_cases hj : j.val ∈ t <;> simp [eFun, hj] }
   have he_apply : ∀ p j, e p j = eFun p j := fun _ _ ↦ rfl
   have hsq_lhs : ‖(rightOpOfSubset d hst A r).toEuclideanLin y‖ ^ 2 =
       ∑ w : Diff, ‖(rightProjMat A r).toEuclideanLin
@@ -483,9 +537,9 @@ private theorem norm_rightOpOfSubset_toEuclideanLin_le (d : ι → ℕ) {s t : F
     rw [Fintype.sum_prod_type]
     have houter : ∀ w' : Diff,
         (∑ k' : ColIdx d t,
-          (if ∀ j : {j : ι // j ∉ s}, j.1 ∈ t → e (w, k) j = e (w', k') j then
-            rightProjMat A r (fun k₁ ↦ e (w, k) ⟨k₁.1, fun hk ↦ k₁.2 (hst hk)⟩)
-              (fun k₂ ↦ e (w', k') ⟨k₂.1, fun hk ↦ k₂.2 (hst hk)⟩)
+          (if ∀ j : {j : ι // j ∉ s}, j.val ∈ t → e (w, k) j = e (w', k') j then
+            rightProjMat A r (fun k₁ ↦ e (w, k) ⟨k₁.val, fun hk ↦ k₁.property (hst hk)⟩)
+              (fun k₂ ↦ e (w', k') ⟨k₂.val, fun hk ↦ k₂.property (hst hk)⟩)
           else 0) * y.ofLp (e (w', k'))) =
         if w' = w then
           ∑ k' : ColIdx d t, rightProjMat A r k k' * y.ofLp (e (w, k'))
@@ -495,25 +549,27 @@ private theorem norm_rightOpOfSubset_toEuclideanLin_le (d : ι → ℕ) {s t : F
       · subst w'
         simp only [↓reduceIte]
         refine Finset.sum_congr rfl fun k' _ ↦ ?_
-        have hcond : ∀ j : {j : ι // j ∉ s}, j.1 ∈ t → e (w, k) j = e (w, k') j := by
+        have hcond : ∀ j : {j : ι // j ∉ s}, j.val ∈ t → e (w, k) j = e (w, k') j := by
           intro j hj
           simp only [he_apply, eFun, hj, ↓reduceDIte]
         rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
         have hk1 :
-            (fun k₁ : {k₁ : ι // k₁ ∉ t} ↦ e (w, k) ⟨k₁.1, fun hk ↦ k₁.2 (hst hk)⟩) = k := by
-          ext k₁; simp only [he_apply, eFun, k₁.2, ↓reduceDIte]
+            (fun k₁ : {k₁ : ι // k₁ ∉ t} ↦ e (w, k) ⟨k₁.val, fun hk ↦ k₁.property (hst hk)⟩) =
+                k := by
+          ext k₁; simp only [he_apply, eFun, k₁.property, ↓reduceDIte]
         have hk2 :
-            (fun k₂ : {k₂ : ι // k₂ ∉ t} ↦ e (w, k') ⟨k₂.1, fun hk ↦ k₂.2 (hst hk)⟩) = k' := by
-          ext k₂; simp only [he_apply, eFun, k₂.2, ↓reduceDIte]
+            (fun k₂ : {k₂ : ι // k₂ ∉ t} ↦ e (w, k') ⟨k₂.val, fun hk ↦ k₂.property (hst hk)⟩) =
+                k' := by
+          ext k₂; simp only [he_apply, eFun, k₂.property, ↓reduceDIte]
         rw [hk1, hk2]
       · simp only [hww, ↓reduceIte]
         refine Finset.sum_eq_zero fun k' _ ↦ ?_
-        have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.1 ∈ t → e (w, k) j = e (w', k') j := by
+        have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.val ∈ t → e (w, k) j = e (w', k') j := by
           intro hall
           apply hww
           ext j
-          have h1 := hall ⟨j.1, j.2.2⟩ j.2.1
-          simp only [he_apply, eFun, j.2.1, ↓reduceDIte] at h1
+          have h1 := hall ⟨j.val, j.property.2⟩ j.property.1
+          simp only [he_apply, eFun, j.property.1, ↓reduceDIte] at h1
           exact Fin.val_eq_of_eq h1.symm
         rw [ite_eq_right_of_eq_false _ _ (eq_false hnot), zero_mul]
     simp_rw [houter]
@@ -540,10 +596,12 @@ theorem hsvdSingularValues_nodeTruncProj_le_of_subset (d : ι → ℕ) {s t : Fi
     hsvdSingularValues d s (nodeTruncProj d t r Ψ) α ≤ hsvdSingularValues d s Ψ α := by
   rw [hsvdSingularValues_def, hsvdSingularValues_def, matricize_nodeTruncProj_of_subset d hst r Ψ,
     toEuclideanLin_mul]
-  exact singularValues_comp_le_of_norm_le_right
+  simpa only [one_mul] using LinearMap.singularValues_comp_le_right
     (Matrix.toEuclideanLin (matricize d s Ψ))
     (Matrix.toEuclideanLin (rightOpOfSubset d hst (matricize d t Ψ) r))
-    (norm_rightOpOfSubset_toEuclideanLin_le d hst (matricize d t Ψ) r) α
+    zero_le_one (fun x ↦ by
+      simpa only [one_mul] using
+        norm_rightOpOfSubset_toEuclideanLin_le d hst (matricize d t Ψ) r x) α
 
 /-- Hierarchical rank at any sub-node `s \subseteq t` does not increase under
 `nodeTruncProj d t r`. -/
@@ -558,9 +616,9 @@ private noncomputable def leftOpOfSuperset (d : ι → ℕ) {t s : Finset ι} (h
     Matrix (RowIdx d s) (RowIdx d s) 𝕜 :=
   let P := leftProjMat A r
   Matrix.of fun r₁ r₂ ↦
-    if ∀ i : {i : ι // i ∈ s}, i.1 ∉ t → r₁ i = r₂ i then
-      P (fun k : {k : ι // k ∈ t} ↦ r₁ ⟨k.1, hts k.2⟩)
-        (fun k : {k : ι // k ∈ t} ↦ r₂ ⟨k.1, hts k.2⟩)
+    if ∀ i : {i : ι // i ∈ s}, i.val ∉ t → r₁ i = r₂ i then
+      P (fun k : {k : ι // k ∈ t} ↦ r₁ ⟨k.val, hts k.property⟩)
+        (fun k : {k : ι // k ∈ t} ↦ r₂ ⟨k.val, hts k.property⟩)
     else 0
 
 private theorem matricize_nodeTruncProj_of_superset (d : ι → ℕ) {t s : Finset ι} (hts : t ⊆ s)
@@ -572,32 +630,32 @@ private theorem matricize_nodeTruncProj_of_superset (d : ι → ℕ) {t s : Fins
     truncatedSVD_eq_mul_rightProjMat, ← leftProjMat_mul_eq_mul_rightProjMat,
     Matrix.mul_apply, leftOpOfSuperset, Matrix.of_apply]
   let idx0 := splitIndexEquiv d s (rs, cs)
-  let c_t : ColIdx d t := fun j ↦ idx0 j.1
+  let c_t : ColIdx d t := fun j ↦ idx0 j.val
   have hcol : ((splitIndexEquiv d t).symm idx0).2 = c_t := rfl
   rw [hcol]
   let φ : RowIdx d t → RowIdx d s := fun k i ↦
-    if hi : i.1 ∈ t then k ⟨i.1, hi⟩ else rs i
+    if hi : i.val ∈ t then k ⟨i.val, hi⟩ else rs i
   have hφ_inj : Function.Injective φ := by
     intro k₁ k₂ h
     ext k
-    have hk := congr_fun h ⟨k.1, hts k.2⟩
-    simp only [φ, k.2, ↓reduceDIte] at hk
+    have hk := congr_fun h ⟨k.val, hts k.property⟩
+    simp only [φ, k.property, ↓reduceDIte] at hk
     exact Fin.val_eq_of_eq hk
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image φ))]
   · rw [Finset.sum_image (fun a _ b _ h ↦ hφ_inj h)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hcond : ∀ i : {i : ι // i ∈ s}, i.1 ∉ t → rs i = φ k i := by
+    have hcond : ∀ i : {i : ι // i ∈ s}, i.val ∉ t → rs i = φ k i := by
       intro i hi
       simp only [φ, hi, ↓reduceDIte]
     rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
-    have hrow : (fun k' : {k' : ι // k' ∈ t} ↦ φ k ⟨k'.1, hts k'.2⟩) = k := by
+    have hrow : (fun k' : {k' : ι // k' ∈ t} ↦ φ k ⟨k'.val, hts k'.property⟩) = k := by
       ext k'
-      simp only [φ, k'.2, ↓reduceDIte]
+      simp only [φ, k'.property, ↓reduceDIte]
     rw [hrow]
     refine congr_arg₂ (· * ·) ?_ ?_
     · congr 1
       ext i
-      simp [splitIndexEquiv_symm_apply_fst, splitIndexEquiv_apply, hts i.2]
+      simp [splitIndexEquiv_symm_apply_fst, splitIndexEquiv_apply, hts i.property]
     · congr 1
       ext i
       rw [splitIndexEquiv_apply, splitIndexEquiv_apply]
@@ -609,13 +667,13 @@ private theorem matricize_nodeTruncProj_of_superset (d : ι → ℕ) {t s : Fins
       · rfl
       · rfl
   · intro r' _ hnotmem
-    have hnot : ¬ ∀ i : {i : ι // i ∈ s}, i.1 ∉ t → rs i = r' i := by
+    have hnot : ¬ ∀ i : {i : ι // i ∈ s}, i.val ∉ t → rs i = r' i := by
       intro hall
       apply hnotmem
       rw [Finset.mem_image]
-      refine ⟨fun k ↦ r' ⟨k.1, hts k.2⟩, Finset.mem_univ _, ?_⟩
+      refine ⟨fun k ↦ r' ⟨k.val, hts k.property⟩, Finset.mem_univ _, ?_⟩
       ext i
-      by_cases hi : i.1 ∈ t
+      by_cases hi : i.val ∈ t
       · simp only [φ, hi, ↓reduceDIte]
       · simp only [φ, hi, ↓reduceDIte]
         exact Fin.val_eq_of_eq (hall i hi)
@@ -625,20 +683,20 @@ private theorem norm_leftOpOfSuperset_toEuclideanLin_le (d : ι → ℕ) {t s : 
     {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (RowIdx d t) (ColIdx d t) 𝕜) (r : ℕ)
     (y : EuclideanSpace 𝕜 (RowIdx d s)) :
     ‖(leftOpOfSuperset d hts A r).toEuclideanLin y‖ ≤ ‖y‖ := by
-  let DiffRow := (i : {i : ι // i ∈ s ∧ i ∉ t}) → Fin (d i.1)
+  let DiffRow := (i : {i : ι // i ∈ s ∧ i ∉ t}) → Fin (d i.val)
   let eFun : RowIdx d t × DiffRow → RowIdx d s := fun p i ↦
-    if hi : i.1 ∈ t then p.1 ⟨i.1, hi⟩ else p.2 ⟨i.1, ⟨i.2, hi⟩⟩
+    if hi : i.val ∈ t then p.1 ⟨i.val, hi⟩ else p.2 ⟨i.val, ⟨i.property, hi⟩⟩
   let e : (RowIdx d t × DiffRow) ≃ RowIdx d s :=
     { toFun := eFun
       invFun := fun r' ↦
-        (fun k ↦ r' ⟨k.1, hts k.2⟩, fun i ↦ r' ⟨i.1, i.2.1⟩)
+        (fun k ↦ r' ⟨k.val, hts k.property⟩, fun i ↦ r' ⟨i.val, i.property.1⟩)
       left_inv := fun p ↦ by
         ext i
-        · simp [eFun, i.2]
-        · simp [eFun, i.2.2]
+        · simp [eFun, i.property]
+        · simp [eFun, i.property.2]
       right_inv := fun r' ↦ by
         ext i
-        by_cases hi : i.1 ∈ t <;> simp [eFun, hi] }
+        by_cases hi : i.val ∈ t <;> simp [eFun, hi] }
   have he_apply : ∀ p i, e p i = eFun p i := fun _ _ ↦ rfl
   have hsq_lhs : ‖(leftOpOfSuperset d hts A r).toEuclideanLin y‖ ^ 2 =
       ∑ w : DiffRow, ‖(leftProjMat A r).toEuclideanLin
@@ -655,9 +713,9 @@ private theorem norm_leftOpOfSuperset_toEuclideanLin_le (d : ι → ℕ) {t s : 
     rw [← e.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
     have houter : ∀ w' : DiffRow,
         (∑ k' : RowIdx d t,
-          (if ∀ i : {i : ι // i ∈ s}, i.1 ∉ t → e (k, w) i = e (k', w') i then
-            leftProjMat A r (fun k₁ ↦ e (k, w) ⟨k₁.1, hts k₁.2⟩)
-              (fun k₂ ↦ e (k', w') ⟨k₂.1, hts k₂.2⟩)
+          (if ∀ i : {i : ι // i ∈ s}, i.val ∉ t → e (k, w) i = e (k', w') i then
+            leftProjMat A r (fun k₁ ↦ e (k, w) ⟨k₁.val, hts k₁.property⟩)
+              (fun k₂ ↦ e (k', w') ⟨k₂.val, hts k₂.property⟩)
           else 0) * y.ofLp (e (k', w'))) =
         if w' = w then
           ∑ k' : RowIdx d t, leftProjMat A r k k' * y.ofLp (e (k', w))
@@ -667,23 +725,23 @@ private theorem norm_leftOpOfSuperset_toEuclideanLin_le (d : ι → ℕ) {t s : 
       · subst w'
         simp only [↓reduceIte]
         refine Finset.sum_congr rfl fun k' _ ↦ ?_
-        have hcond : ∀ i : {i : ι // i ∈ s}, i.1 ∉ t → e (k, w) i = e (k', w) i := by
+        have hcond : ∀ i : {i : ι // i ∈ s}, i.val ∉ t → e (k, w) i = e (k', w) i := by
           intro i hi
           simp only [he_apply, eFun, hi, ↓reduceDIte]
         rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
-        have hk1 : (fun k₁ : {k₁ : ι // k₁ ∈ t} ↦ e (k, w) ⟨k₁.1, hts k₁.2⟩) = k := by
-          ext k₁; simp only [he_apply, eFun, k₁.2, ↓reduceDIte]
-        have hk2 : (fun k₂ : {k₂ : ι // k₂ ∈ t} ↦ e (k', w) ⟨k₂.1, hts k₂.2⟩) = k' := by
-          ext k₂; simp only [he_apply, eFun, k₂.2, ↓reduceDIte]
+        have hk1 : (fun k₁ : {k₁ : ι // k₁ ∈ t} ↦ e (k, w) ⟨k₁.val, hts k₁.property⟩) = k := by
+          ext k₁; simp only [he_apply, eFun, k₁.property, ↓reduceDIte]
+        have hk2 : (fun k₂ : {k₂ : ι // k₂ ∈ t} ↦ e (k', w) ⟨k₂.val, hts k₂.property⟩) = k' := by
+          ext k₂; simp only [he_apply, eFun, k₂.property, ↓reduceDIte]
         rw [hk1, hk2]
       · simp only [hww, ↓reduceIte]
         refine Finset.sum_eq_zero fun k' _ ↦ ?_
-        have hnot : ¬ ∀ i : {i : ι // i ∈ s}, i.1 ∉ t → e (k, w) i = e (k', w') i := by
+        have hnot : ¬ ∀ i : {i : ι // i ∈ s}, i.val ∉ t → e (k, w) i = e (k', w') i := by
           intro hall
           apply hww
           ext i
-          have h1 := hall ⟨i.1, i.2.1⟩ i.2.2
-          simp only [he_apply, eFun, i.2.2, ↓reduceDIte] at h1
+          have h1 := hall ⟨i.val, i.property.1⟩ i.property.2
+          simp only [he_apply, eFun, i.property.2, ↓reduceDIte] at h1
           exact Fin.val_eq_of_eq h1.symm
         rw [ite_eq_right_of_eq_false _ _ (eq_false hnot), zero_mul]
     simp_rw [houter]
@@ -723,9 +781,9 @@ private noncomputable def rightOpOfDisjoint (d : ι → ℕ) {s t : Finset ι} (
     Matrix (ColIdx d s) (ColIdx d s) 𝕜 :=
   let P := leftProjMat A r
   Matrix.of fun c₁ c₂ ↦
-    if ∀ j : {j : ι // j ∉ s}, j.1 ∉ t → c₁ j = c₂ j then
-      P (fun i : {i : ι // i ∈ t} ↦ c₂ ⟨i.1, Finset.disjoint_right.mp hst i.2⟩)
-        (fun i : {i : ι // i ∈ t} ↦ c₁ ⟨i.1, Finset.disjoint_right.mp hst i.2⟩)
+    if ∀ j : {j : ι // j ∉ s}, j.val ∉ t → c₁ j = c₂ j then
+      P (fun i : {i : ι // i ∈ t} ↦ c₂ ⟨i.val, Finset.disjoint_right.mp hst i.property⟩)
+        (fun i : {i : ι // i ∈ t} ↦ c₁ ⟨i.val, Finset.disjoint_right.mp hst i.property⟩)
     else 0
 
 private theorem matricize_nodeTruncProj_of_disjoint (d : ι → ℕ) {s t : Finset ι}
@@ -737,28 +795,28 @@ private theorem matricize_nodeTruncProj_of_disjoint (d : ι → ℕ) {s t : Fins
     truncatedSVD_eq_mul_rightProjMat, ← leftProjMat_mul_eq_mul_rightProjMat,
     Matrix.mul_apply, rightOpOfDisjoint, Matrix.of_apply]
   let idx0 := splitIndexEquiv d s (rs, cs)
-  let c_t : ColIdx d t := fun j ↦ idx0 j.1
+  let c_t : ColIdx d t := fun j ↦ idx0 j.val
   have hcol : ((splitIndexEquiv d t).symm idx0).2 = c_t := rfl
   rw [hcol]
   let φ : RowIdx d t → ColIdx d s := fun k j ↦
-    if hj : j.1 ∈ t then k ⟨j.1, hj⟩ else cs j
+    if hj : j.val ∈ t then k ⟨j.val, hj⟩ else cs j
   have hφ_inj : Function.Injective φ := by
     intro k₁ k₂ h
     ext i
-    have hi := congr_fun h ⟨i.1, Finset.disjoint_right.mp hst i.2⟩
-    simp only [φ, i.2, ↓reduceDIte] at hi
+    have hi := congr_fun h ⟨i.val, Finset.disjoint_right.mp hst i.property⟩
+    simp only [φ, i.property, ↓reduceDIte] at hi
     exact Fin.val_eq_of_eq hi
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image φ))]
   · rw [Finset.sum_image (fun a _ b _ h ↦ hφ_inj h)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hcond : ∀ j : {j : ι // j ∉ s}, j.1 ∉ t → φ k j = cs j := by
+    have hcond : ∀ j : {j : ι // j ∉ s}, j.val ∉ t → φ k j = cs j := by
       intro j hj
       simp only [φ, hj, ↓reduceDIte]
     rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
     have hrow :
-        (fun i : {i : ι // i ∈ t} ↦ φ k ⟨i.1, Finset.disjoint_right.mp hst i.2⟩) = k := by
+        (fun i : {i : ι // i ∈ t} ↦ φ k ⟨i.val, Finset.disjoint_right.mp hst i.property⟩) = k := by
       ext i
-      simp only [φ, i.2, ↓reduceDIte]
+      simp only [φ, i.property, ↓reduceDIte]
     rw [hrow, mul_comm]
     refine congr_arg₂ (· * ·) ?_ ?_
     · congr 1
@@ -774,15 +832,15 @@ private theorem matricize_nodeTruncProj_of_disjoint (d : ι → ℕ) {s t : Fins
     · congr 1
       ext i
       simp [splitIndexEquiv_symm_apply_fst, splitIndexEquiv_apply,
-        Finset.disjoint_right.mp hst i.2]
+        Finset.disjoint_right.mp hst i.property]
   · intro c' _ hnotmem
-    have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.1 ∉ t → c' j = cs j := by
+    have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.val ∉ t → c' j = cs j := by
       intro hall
       apply hnotmem
       rw [Finset.mem_image]
-      refine ⟨fun i ↦ c' ⟨i.1, Finset.disjoint_right.mp hst i.2⟩, Finset.mem_univ _, ?_⟩
+      refine ⟨fun i ↦ c' ⟨i.val, Finset.disjoint_right.mp hst i.property⟩, Finset.mem_univ _, ?_⟩
       ext j
-      by_cases hj : j.1 ∈ t
+      by_cases hj : j.val ∈ t
       · simp only [φ, hj, ↓reduceDIte]
       · simp only [φ, hj, ↓reduceDIte]
         exact Fin.val_eq_of_eq (hall j hj).symm
@@ -839,20 +897,21 @@ private theorem norm_rightOpOfDisjoint_toEuclideanLin_le (d : ι → ℕ) {s t :
     (hst : Disjoint s t) {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (RowIdx d t) (ColIdx d t) 𝕜) (r : ℕ)
     (y : EuclideanSpace 𝕜 (ColIdx d s)) :
     ‖(rightOpOfDisjoint d hst A r).toEuclideanLin y‖ ≤ ‖y‖ := by
-  let Rem := (j : {j : ι // j ∉ s ∧ j ∉ t}) → Fin (d j.1)
+  let Rem := (j : {j : ι // j ∉ s ∧ j ∉ t}) → Fin (d j.val)
   let eFun : RowIdx d t × Rem → ColIdx d s := fun p j ↦
-    if hj : j.1 ∈ t then p.1 ⟨j.1, hj⟩ else p.2 ⟨j.1, ⟨j.2, hj⟩⟩
+    if hj : j.val ∈ t then p.1 ⟨j.val, hj⟩ else p.2 ⟨j.val, ⟨j.property, hj⟩⟩
   let e : (RowIdx d t × Rem) ≃ ColIdx d s :=
     { toFun := eFun
       invFun := fun c ↦
-        (fun i ↦ c ⟨i.1, Finset.disjoint_right.mp hst i.2⟩, fun j ↦ c ⟨j.1, j.2.1⟩)
+        (fun i ↦ c ⟨i.val, Finset.disjoint_right.mp hst i.property⟩, fun j ↦ c ⟨j.val,
+            j.property.1⟩)
       left_inv := fun p ↦ by
         ext i
-        · simp [eFun, i.2]
-        · simp [eFun, i.2.2]
+        · simp [eFun, i.property]
+        · simp [eFun, i.property.2]
       right_inv := fun c ↦ by
         ext j
-        by_cases hj : j.1 ∈ t <;> simp [eFun, hj] }
+        by_cases hj : j.val ∈ t <;> simp [eFun, hj] }
   have he_apply : ∀ p j, e p j = eFun p j := fun _ _ ↦ rfl
   have hsq_lhs : ‖(rightOpOfDisjoint d hst A r).toEuclideanLin y‖ ^ 2 =
       ∑ w : Rem, ‖(leftProjMat A r)ᵀ.toEuclideanLin
@@ -872,9 +931,9 @@ private theorem norm_rightOpOfDisjoint_toEuclideanLin_le (d : ι → ℕ) {s t :
     rw [Finset.sum_comm]
     have houter : ∀ w' : Rem,
         (∑ i' : RowIdx d t,
-          (if ∀ j : {j : ι // j ∉ s}, j.1 ∉ t → e (i, w) j = e (i', w') j then
-            leftProjMat A r (fun i₂ ↦ e (i', w') ⟨i₂.1, Finset.disjoint_right.mp hst i₂.2⟩)
-              (fun i₁ ↦ e (i, w) ⟨i₁.1, Finset.disjoint_right.mp hst i₁.2⟩)
+          (if ∀ j : {j : ι // j ∉ s}, j.val ∉ t → e (i, w) j = e (i', w') j then
+            leftProjMat A r (fun i₂ ↦ e (i', w') ⟨i₂.val, Finset.disjoint_right.mp hst i₂.property⟩)
+              (fun i₁ ↦ e (i, w) ⟨i₁.val, Finset.disjoint_right.mp hst i₁.property⟩)
           else 0) * y.ofLp (e (i', w'))) =
         if w' = w then
           ∑ i' : RowIdx d t, leftProjMat A r i' i * y.ofLp (e (i', w))
@@ -884,25 +943,25 @@ private theorem norm_rightOpOfDisjoint_toEuclideanLin_le (d : ι → ℕ) {s t :
       · subst w'
         simp only [↓reduceIte]
         refine Finset.sum_congr rfl fun i' _ ↦ ?_
-        have hcond : ∀ j : {j : ι // j ∉ s}, j.1 ∉ t → e (i, w) j = e (i', w) j := by
+        have hcond : ∀ j : {j : ι // j ∉ s}, j.val ∉ t → e (i, w) j = e (i', w) j := by
           intro j hj
           simp only [he_apply, eFun, hj, ↓reduceDIte]
         rw [ite_eq_left_of_eq_true _ _ (eq_true hcond)]
         have hi1 : (fun i₁ : {i₁ : ι // i₁ ∈ t} ↦
-              e (i, w) ⟨i₁.1, Finset.disjoint_right.mp hst i₁.2⟩) = i := by
-          ext i₁; simp only [he_apply, eFun, i₁.2, ↓reduceDIte]
+              e (i, w) ⟨i₁.val, Finset.disjoint_right.mp hst i₁.property⟩) = i := by
+          ext i₁; simp only [he_apply, eFun, i₁.property, ↓reduceDIte]
         have hi2 : (fun i₂ : {i₂ : ι // i₂ ∈ t} ↦
-              e (i', w) ⟨i₂.1, Finset.disjoint_right.mp hst i₂.2⟩) = i' := by
-          ext i₂; simp only [he_apply, eFun, i₂.2, ↓reduceDIte]
+              e (i', w) ⟨i₂.val, Finset.disjoint_right.mp hst i₂.property⟩) = i' := by
+          ext i₂; simp only [he_apply, eFun, i₂.property, ↓reduceDIte]
         rw [hi1, hi2]
       · simp only [hww, ↓reduceIte]
         refine Finset.sum_eq_zero fun i' _ ↦ ?_
-        have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.1 ∉ t → e (i, w) j = e (i', w') j := by
+        have hnot : ¬ ∀ j : {j : ι // j ∉ s}, j.val ∉ t → e (i, w) j = e (i', w') j := by
           intro hall
           apply hww
           ext j
-          have h1 := hall ⟨j.1, j.2.1⟩ j.2.2
-          simp only [he_apply, eFun, j.2.2, ↓reduceDIte] at h1
+          have h1 := hall ⟨j.val, j.property.1⟩ j.property.2
+          simp only [he_apply, eFun, j.property.2, ↓reduceDIte] at h1
           exact Fin.val_eq_of_eq h1.symm
         rw [ite_eq_right_of_eq_false _ _ (eq_false hnot), zero_mul]
     simp_rw [houter]
@@ -930,10 +989,12 @@ theorem hsvdSingularValues_nodeTruncProj_le_of_disjoint (d : ι → ℕ) {s t : 
     hsvdSingularValues d s (nodeTruncProj d t r Ψ) α ≤ hsvdSingularValues d s Ψ α := by
   rw [hsvdSingularValues_def, hsvdSingularValues_def,
     matricize_nodeTruncProj_of_disjoint d hst r Ψ, toEuclideanLin_mul]
-  exact singularValues_comp_le_of_norm_le_right
+  simpa only [one_mul] using LinearMap.singularValues_comp_le_right
     (Matrix.toEuclideanLin (matricize d s Ψ))
     (Matrix.toEuclideanLin (rightOpOfDisjoint d hst (matricize d t Ψ) r))
-    (norm_rightOpOfDisjoint_toEuclideanLin_le d hst (matricize d t Ψ) r) α
+    zero_le_one (fun x ↦ by
+      simpa only [one_mul] using
+        norm_rightOpOfDisjoint_toEuclideanLin_le d hst (matricize d t Ψ) r x) α
 
 /-- Hierarchical rank at any disjoint node `s` (`Disjoint s t`) does not increase under
 `nodeTruncProj d t r`. -/
@@ -1384,26 +1445,19 @@ theorem norm_sub_hsvdTrunc_le_of_expDecay (T : DimensionTree ι) (d : ι → ℕ
               exact h2)
           have hexp_j : (C₁ * Real.exp (-c * (((j : ℕ) : ℝ) + 1))) ^ 2 =
               C₁ ^ 2 * q ^ ((j : ℕ) + 1) := by
-            rw [mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]
-            congr 1
-            congr 1
-            push_cast
-            ring
+            rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
+            congr 2; push_cast; ring
           linarith
-      _ ≤ ∑ _t ∈ T.nonRootNodes, C₁ ^ 2 * (q ^ (r + 1) / (1 - q)) := by
-          refine Finset.sum_le_sum fun t _ ↦ ?_
-          exact mul_le_mul_of_nonneg_left (sum_filter_geom_tail_le hq0 hq1) (sq_nonneg C₁)
+      _ ≤ ∑ _t ∈ T.nonRootNodes, C₁ ^ 2 * (q ^ (r + 1) / (1 - q)) :=
+          Finset.sum_le_sum fun _ _ ↦
+            mul_le_mul_of_nonneg_left (sum_filter_geom_tail_le hq0 hq1) (sq_nonneg C₁)
       _ = B * q ^ (r + 1) := by
-          simp only [Finset.sum_const, nsmul_eq_mul, B]
-          ring
+          simp only [Finset.sum_const, nsmul_eq_mul, B]; ring
       _ ≤ B * (Real.exp (-c * (r : ℝ))) ^ 2 := by
           refine mul_le_mul_of_nonneg_left ?_ hB0
-          rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
-          refine Real.exp_le_exp.mpr ?_
-          push_cast
-          linarith
-      _ = (Real.sqrt B * Real.exp (-c * (r : ℝ))) ^ 2 := by
-          rw [mul_pow, Real.sq_sqrt hB0]
+          rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
+          refine Real.exp_le_exp.mpr ?_; push_cast; linarith
+      _ = (Real.sqrt B * Real.exp (-c * (r : ℝ))) ^ 2 := by rw [mul_pow, Real.sq_sqrt hB0]
   have hnorm_le : ‖WithLp.toLp 2 Ψ - WithLp.toLp 2 (hsvdTrunc T d r Ψ)‖ ≤
       Real.sqrt B * Real.exp (-c * (r : ℝ)) := by
     nlinarith [norm_nonneg (WithLp.toLp 2 Ψ - WithLp.toLp 2 (hsvdTrunc T d r Ψ)),
@@ -1416,4 +1470,3 @@ end HierarchicalSVD
 end
 
 end HierarchicalTucker
-

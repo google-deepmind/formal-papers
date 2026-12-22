@@ -54,6 +54,9 @@ under standard Lean axioms.
   `doi:10.1007/978-94-017-2434-0`.
 - M. Grabisch, *Set Functions, Games and Capacities in Decision Making*, Springer, 2016,
   `doi:10.1007/978-3-319-30690-2`.
+* Stanislav Basarik, Jana Borzová, Lenka Halčinová, *Survival functions versus conditional
+  aggregation-based survival functions on discrete space*, arXiv:2103.05627 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +159,8 @@ lemma coe_add (μ ν : MonotoneMeasure α) : ⇑(μ + ν) = ⇑μ + ⇑ν := rfl
 
 /-- Pointwise `ℝ≥0`-scalar multiplication on `MonotoneMeasure α`. -/
 instance instSMulNNReal : SMul ℝ≥0 (MonotoneMeasure α) :=
-  ⟨fun c μ ↦ ⟨fun s ↦ c • μ s, by simp, fun _ _ h ↦ mul_le_mul_of_nonneg_left (μ.mono h) c.2⟩⟩
+  ⟨fun c μ ↦ ⟨fun s ↦ c • μ s, by simp,
+    fun _ _ h ↦ mul_le_mul_of_nonneg_left (μ.mono h) c.val_nonneg⟩⟩
 
 @[simp, grind =]
 lemma smul_apply (c : ℝ≥0) (μ : MonotoneMeasure α) (s : Set α) : (c • μ) s = c • μ s := rfl
@@ -444,7 +448,7 @@ private lemma finset_sum_two_pow_injective (n : ℕ) :
   intro s t hsum
   by_contra hne
   have hsd_ne : (symmDiff s t).Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (symmDiff_eq_bot.not.mpr hne)
+    Finset.ne_empty_iff_nonempty.mp (symmDiff_eq_bot.not.mpr hne)
   let m : Fin n := (symmDiff s t).max' hsd_ne
   have hm_mem : m ∈ symmDiff s t := Finset.max'_mem (symmDiff s t) hsd_ne
   have hgt : ∀ i : Fin n, m < i → (i ∈ s ↔ i ∈ t) := by

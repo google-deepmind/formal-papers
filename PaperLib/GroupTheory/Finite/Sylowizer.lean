@@ -4,6 +4,7 @@ public import PaperLib.GroupTheory.Finite.PiNilpotent
 public import PaperLib.GroupTheory.LatticeNormalReflection.Quasihamiltonian
 
 import PaperLib.GroupTheory.Finite.ChermakDelgado.Lattice
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.Order.Atoms.Finite
 import TauCeti.GroupTheory.Index.Basic
@@ -59,6 +60,12 @@ Structural infrastructure for prime-partition ($\sigma$-) methods and Gaschütz 
   `Subgroup.isPiSylowizer_alternatingGroup_and_swap_perm_fin_three`,
   `Subgroup.areCPermutable_and_not_arePermutable_perm_fin_three`,
   `Group.threeFivePrimePartition`, `Group.not_isSigmaFull_threeFive_alternatingGroup_fin_five`.
+
+## References
+
+* Zhenya Liu, Wenbin Guo, *The permutability of $\sigma_i$-sylowizers of some
+  $\sigma_i$-subgroups in finite groups*, arXiv:2301.02337 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -318,7 +325,7 @@ private lemma map_subgroupMap_subgroupOf (e : G ≃* G') {A B : Subgroup G} (hle
     (A.subgroupOf B).map (e.subgroupMap B).toMonoidHom =
       (A.map e.toMonoidHom).subgroupOf (B.map e.toMonoidHom) := by
   ext y
-  exact ⟨fun ⟨x, hxA, hy⟩ ↦ hy ▸ ⟨x.1, hxA, rfl⟩,
+  exact ⟨fun ⟨x, hxA, hy⟩ ↦ hy ▸ ⟨x.val, hxA, rfl⟩,
     fun ⟨a, haA, hay⟩ ↦ ⟨⟨a, hle haA⟩, haA, Subtype.ext hay⟩⟩
 
 /-- Group isomorphisms transport $\pi$-sylowizers. -/
@@ -684,7 +691,7 @@ private lemma satisfiesPiSylow_of_surjective_of_forall_subgroup {π : Set ℕ}
     intro K' hK'
     let M : Subgroup A := K'.comap f
     obtain ⟨R₀, hR₀⟩ := (hA M).exists_isHallPiSubgroup
-    let fM : M →* K' := (f.domRestrict M).codRestrict K' fun x ↦ x.2
+    let fM : M →* K' := (f.domRestrict M).codRestrict K' fun x ↦ x.property
     have hfM : Function.Surjective fM := fun ⟨y, hy⟩ ↦
       let ⟨x, hx⟩ := hf y; ⟨⟨x, show f x ∈ K' from hx.symm ▸ hy⟩, Subtype.ext hx⟩
     have hmap_top : R₀.map fM = ⊤ := by
@@ -703,7 +710,7 @@ private lemma satisfiesPiSylow_of_surjective_of_forall_subgroup {π : Set ℕ}
     refine ⟨H₀, hH₀, fun y hy ↦ ?_⟩
     have hy_top : (⟨y, hy⟩ : K') ∈ R₀.map fM := hmap_top ▸ Subgroup.mem_top _
     obtain ⟨x, hxR₀, hfx⟩ := Subgroup.mem_map.mp hy_top
-    exact Subgroup.mem_map.mpr ⟨x.1, hRH₀ (Subgroup.mem_map_of_mem M.subtype hxR₀),
+    exact Subgroup.mem_map.mpr ⟨x.val, hRH₀ (Subgroup.mem_map_of_mem M.subtype hxR₀),
       congrArg Subtype.val hfx⟩
   refine ⟨fun K' hK' ↦ ?_, fun H₁' H₂' h₁' h₂' ↦ ?_⟩
   · obtain ⟨H₀, hH₀, hle⟩ := hlift K' hK'
@@ -724,7 +731,7 @@ theorem IsSigmaFullOfSylowType.of_surjective [Finite G] {σ : ι → Set ℕ}
     IsSigmaFullOfSylowType σ G' := by
   intro i L
   let M : Subgroup G := L.comap f
-  let fM : M →* L := (f.domRestrict M).codRestrict L fun x ↦ x.2
+  let fM : M →* L := (f.domRestrict M).codRestrict L fun x ↦ x.property
   have hfM : Function.Surjective fM := fun ⟨y, hy⟩ ↦
     let ⟨x, hx⟩ := hf y; ⟨⟨x, show f x ∈ L from hx.symm ▸ hy⟩, Subtype.ext hx⟩
   exact satisfiesPiSylow_of_surjective_of_forall_subgroup ((hG.subgroup M) i) fM hfM
@@ -1032,7 +1039,7 @@ theorem subgroupOf_frattini_le_frattini {π : Set ℕ} {P : Subgroup H}
         (Subgroup.piCoreProdComplMulEquiv π H).symm.toMonoidHom
   have hproj_id : ∀ x : P, proj (x : H) = x := fun x ↦ by
     ext
-    have hmem : (x : H) ∈ Subgroup.piCore π H := hP_eq ▸ x.2
+    have hmem : (x : H) ∈ Subgroup.piCore π H := hP_eq ▸ x.property
     have hsymm :=
       Subgroup.piCoreProdComplMulEquiv_symm_inl π (⟨(x : H), hmem⟩ : Subgroup.piCore π H)
     simp [proj, hsymm]

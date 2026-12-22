@@ -15,6 +15,12 @@ $$\sum_{n=0}^{\infty} S_{r,\lambda}(n, k) \frac{X^n}{n!}
   = \frac{1}{k!}\bigl(\mathrm{exp}_{\lambda}(X) - \mathrm{exp}_{r,\lambda}(X)\bigr)^k,$$
 their polynomial truncations over $\mathbb{R}$, and analytic power series expansions on balls.
 All results are proved under standard Lean axioms.
+
+## References
+
+* Taekyun Kim, Dae san Kim, Si-Hyeon Lee, Seong-Ho Park, Lee-Chae jang, *Some results on
+  r-truncated degenerate Poisson Random Variables*, arXiv:2104.13522 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -302,10 +308,10 @@ private theorem summable_norm_antidiagonal_mul_pow {a b : ℕ → ℝ} {r : ℝ�
     (hb : Summable fun n ↦ ‖b n‖ * (r : ℝ) ^ n) :
     Summable fun n ↦ ‖∑ p ∈ Finset.antidiagonal n, a p.1 * b p.2‖ * (r : ℝ) ^ n := by
   have ha' : Summable fun n ↦ ‖a n * (r : ℝ) ^ n‖ := by
-    simpa [norm_mul, norm_pow, Real.norm_of_nonneg r.2] using ha
+    simpa [norm_mul, norm_pow, Real.norm_of_nonneg r.val_nonneg] using ha
   have hb' : Summable fun n ↦ ‖b n * (r : ℝ) ^ n‖ := by
-    simpa [norm_mul, norm_pow, Real.norm_of_nonneg r.2] using hb
-  refine Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (norm_nonneg _) (pow_nonneg r.2 _))
+    simpa [norm_mul, norm_pow, Real.norm_of_nonneg r.val_nonneg] using hb
+  refine Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (norm_nonneg _) (pow_nonneg r.val_nonneg _))
     (fun n ↦ ?_) (summable_norm_sum_mul_antidiagonal_of_summable_norm ha' hb')
   have hterm :
       (∑ p ∈ Finset.antidiagonal n, (a p.1 * (r : ℝ) ^ p.1) * (b p.2 * (r : ℝ) ^ p.2)) =

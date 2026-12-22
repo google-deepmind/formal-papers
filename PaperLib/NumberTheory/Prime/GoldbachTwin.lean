@@ -64,6 +64,9 @@ Every theorem in this module is proved unconditionally under standard Lean axiom
   doi:10.1017/cbo9780511618314.
 - P. Ribenboim, *The New Book of Prime Number Records*, Springer-Verlag, New York, 1996,
   doi:10.1007/978-1-4612-0759-7.
+* Tushar Pandey, *An intermediate conjecture between Goldbach and Dubner: every even number is
+  the sum of a prime and a twin prime*, arXiv:2608.02381 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

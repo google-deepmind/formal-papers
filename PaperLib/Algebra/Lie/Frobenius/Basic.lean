@@ -258,13 +258,13 @@ theorem functionalIndex_smul {c : K} (hc : c ≠ 0) (F : Dual K L) :
 theorem functionalIndex_comp_lieEquiv (e : L ≃ₗ⁅K⁆ L') (F : Dual K L') :
     functionalIndex (F.comp (e : L →ₗ[K] L')) = functionalIndex F := by
   rw [functionalIndex_def, functionalIndex_def, Dual.ker_kirillovForm_comp_lieEquiv]
-  exact ({ toFun := fun x ↦ ⟨e x.1, x.2⟩, map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
+  exact ({ toFun := fun x ↦ ⟨e x.val, x.property⟩, map_add' := fun _ _ ↦ Subtype.ext (map_add e _ _)
            map_smul' := fun _ _ ↦ Subtype.ext (map_smul e _ _)
-           invFun := fun y ↦ ⟨e.symm y.1, by
-             change e (e.symm y.1) ∈ LinearMap.ker F.kirillovForm
-             rw [e.apply_symm_apply]; exact y.2⟩
-           left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-           right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) } :
+           invFun := fun y ↦ ⟨e.symm y.val, by
+             change e (e.symm y.val) ∈ LinearMap.ker F.kirillovForm
+             rw [e.apply_symm_apply]; exact y.property⟩
+           left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+           right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) } :
     ((LinearMap.ker F.kirillovForm).comap (e : L →ₗ[K] L')) ≃ₗ[K]
       LinearMap.ker F.kirillovForm).finrank_eq
 
@@ -596,7 +596,7 @@ theorem cybe_coord_inv_toMatrix_kirillovForm (b : Basis ι R L) {F : Dual R L}
   have ht2 : (∑ k : ι, ∑ j : ι, M⁻¹ d k * M⁻¹ a j * b.repr ⁅b k, b j⁆ c) =
       ∑ j : ι, ∑ k : ι, M⁻¹ a j * M⁻¹ k d * b.repr ⁅b j, b k⁆ c :=
     Finset.sum_comm.trans <| Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ by
-      rw [hswap k d, ← lie_skew (b j) (b k), map_neg, Finsupp.neg_apply]; ring
+      rw [hswap k d, ← lie_skew (b j) (b k), map_neg, neg_apply]; ring
   rwa [ht1, ht2] at hcyc
 
 end CYBE
@@ -655,7 +655,7 @@ theorem isSaturated_of_isCartanSubalgebra_le [IsNoetherian R L] [IsArtinian R L]
   let N : LieSubmodule R H L :=
     { carrier := f.normalizer, add_mem' := f.normalizer.add_mem
       zero_mem' := f.normalizer.zero_mem, smul_mem' := fun c _ hx ↦ f.normalizer.smul_mem c hx
-      lie_mem := fun {h _} hx ↦ f.normalizer.lie_mem (f.le_normalizer (hHf h.2)) hx }
+      lie_mem := fun {h _} hx ↦ f.normalizer.lie_mem (f.le_normalizer (hHf h.property)) hx }
   have hpos_le : ∀ z : N, z ∈ LieModule.posFittingComp R H N → (z : L) ∈ f := by
     intro z hz; rw [LieModule.posFittingComp] at hz
     induction hz using LieSubmodule.iSup_induction' with
@@ -666,7 +666,7 @@ theorem isSaturated_of_isCartanSubalgebra_le [IsNoetherian R L] [IsArtinian R L]
       have hbr : ⁅(h : L), (y : L)⁆ = (w : L) := by
         simpa [pow_one] using congrArg (fun u : N ↦ (u : L)) hy
       rw [← hbr, ← lie_skew]
-      exact f.neg_mem (((f.mem_normalizer_iff (y : L)).mp y.2) (h : L) (hHf h.2))
+      exact f.neg_mem (((f.mem_normalizer_iff (y : L)).mp y.property) (h : L) (hHf h.property))
   intro x hx
   have hmem : (⟨x, hx⟩ : N) ∈
       LieModule.genWeightSpace N (0 : H → R) ⊔ LieModule.posFittingComp R H N := by

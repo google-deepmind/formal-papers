@@ -266,7 +266,7 @@ theorem prod_one_sub_C_primitiveArtinCharacter_mul_X_eq_pow
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q.asIdeal Q.ne_bot
   let S : Finset (Gal(L/K) →* ℂˣ) := Finset.univ.filter fun χ : Gal(L/K) →* ℂˣ ↦ I ≤ χ.ker
   let cgQ : CommGroup (Gal(L/K) ⧸ I) :=
-    { mul_comm := fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦
+    { mul_comm := fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦
         congrArg QuotientGroup.mk (algEquiv_commute_of_isAbelianGalois x y).eq }
   have hfilter :
       ∏ χ : Gal(L/K) →* ℂˣ,
@@ -308,7 +308,7 @@ theorem prod_one_sub_C_primitiveArtinCharacter_mul_X_eq_pow
           (R := 𝓞 K) (G := Gal(L/K)) Q.asIdeal,
         Ideal.card_inertia_eq_ramificationIdx (𝓞 K) Gal(L/K) Q.asIdeal]
     let hom : D →* Dbar :=
-      { toFun := fun d ↦ ⟨QuotientGroup.mk' I d.1, ⟨d.1, d.2, rfl⟩⟩
+      { toFun := fun d ↦ ⟨QuotientGroup.mk' I d.val, ⟨d.val, d.property, rfl⟩⟩
         map_one' := Subtype.ext (map_one _)
         map_mul' := fun a b ↦ Subtype.ext (map_mul _ _ _) }
     have hsurj : Function.Surjective hom := by
@@ -396,9 +396,9 @@ private def sigmaPrimesOverFinsetEquiv (K L : Type) [Field K] [NumberField K] [F
       HeightOneSpectrum (𝓞 L) :=
   Equiv.ofBijective
     (fun p ↦
-      have hmem := (IsDedekindDomain.mem_primesOverFinset_iff p.1.ne_bot (𝓞 L)).mp p.2.2
-      have : p.2.1.LiesOver p.1.asIdeal := hmem.2
-      ⟨p.2.1, hmem.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.1.ne_bot p.2.1⟩)
+      have hmem := (IsDedekindDomain.mem_primesOverFinset_iff p.1.ne_bot (𝓞 L)).mp p.2.property
+      have : p.2.val.LiesOver p.1.asIdeal := hmem.2
+      ⟨p.2.val, hmem.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.1.ne_bot p.2.val⟩)
     ⟨fun ⟨𝔭₁, I₁, hI₁⟩ ⟨𝔭₂, I₂, hI₂⟩ h ↦ by
       have hI : I₁ = I₂ := congrArg HeightOneSpectrum.asIdeal h
       subst hI
@@ -465,12 +465,12 @@ theorem dedekindZeta_eq_prod_continuedLFunction_primitiveArtinChar
 
 private theorem prod_eq_one_mul_finprod_ne_one {α M : Type*} [One α] [Fintype α] [CommMonoid M]
     (f : α → M) :
-    ∏ a : α, f a = f 1 * ∏ᶠ a : {a : α // a ≠ 1}, f a.1 := by
+    ∏ a : α, f a = f 1 * ∏ᶠ a : {a : α // a ≠ 1}, f a.val := by
   classical
   rw [← Finset.mul_prod_erase Finset.univ f (Finset.mem_univ 1), finprod_eq_prod_of_fintype]
   congr 1
-  exact (Finset.prod_nbij (fun a : {a : α // a ≠ 1} ↦ a.1)
-    (fun a _ ↦ Finset.mem_erase.mpr ⟨a.2, Finset.mem_univ _⟩)
+  exact (Finset.prod_nbij (fun a : {a : α // a ≠ 1} ↦ a.val)
+    (fun a _ ↦ Finset.mem_erase.mpr ⟨a.property, Finset.mem_univ _⟩)
     (fun a₁ _ a₂ _ h ↦ Subtype.ext h)
     (fun a ha ↦ ⟨⟨a, (Finset.mem_erase.mp ha).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
@@ -482,7 +482,7 @@ theorem dedekindZeta_eq_dedekindZeta_mul_finprod_LSeries {s : ℂ} (hs : 1 < s.r
       ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         LSeries (normCoeff K
           (UnitaryIdealWeight.toIdealArithmeticFunction
-            (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight)) s := by
+            (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight)) s := by
   rw [dedekindZeta_eq_prod_LSeries_primitiveArtinCharacter K L hs, prod_eq_one_mul_finprod_ne_one,
     LSeries_primitiveArtinCharacter_one]
 
@@ -493,7 +493,7 @@ theorem dedekindZeta_eq_dedekindZeta_mul_finprod_continuedLFunctionOfWeight
     dedekindZeta L s = dedekindZeta K s *
       ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight s := by
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight s := by
   rw [dedekindZeta_eq_dedekindZeta_mul_finprod_LSeries K L hs]
   congr 1
   exact finprod_congr fun χ ↦ (continuedLFunctionOfWeight_eq_LSeries _ hs).symm
@@ -531,22 +531,22 @@ theorem exists_differentiableOn_eq_dedekindZeta_sub_via_artin :
         ((dedekindZeta_residue K : ℂ) *
           ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
             continuedLFunctionOfWeight
-              (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1) / (s - 1) := by
+              (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1) / (s - 1) := by
   classical
   obtain ⟨G_K, hG_K, hG_K_eq⟩ := exists_differentiableOn_eq_dedekindZeta_sub K
   let U : Set ℂ := {s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re}
   have hU_open : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
   have h1U : (1 : ℂ) ∈ U := by simpa [U] using cancellationExponent_lt_one (K := K)
   let P : ℂ → ℂ := fun s ↦ ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
-    continuedLFunctionOfWeight (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight s
+    continuedLFunctionOfWeight (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight s
   have hP_eq : P = fun s ↦ ∏ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
       continuedLFunctionOfWeight
-        (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight s :=
+        (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight s :=
     funext fun _ ↦ finprod_eq_prod_of_fintype _
   have hP_diff : DifferentiableOn ℂ P U := by
     rw [hP_eq]
     exact DifferentiableOn.fun_finsetProd fun χ _ ↦
-      differentiableOn_continuedLFunctionOfWeight_primitiveArtinCharacter χ.2
+      differentiableOn_continuedLFunctionOfWeight_primitiveArtinCharacter χ.property
   have hdslope : DifferentiableOn ℂ (dslope P 1) U :=
     (Complex.differentiableOn_dslope (hU_open.mem_nhds h1U)).mpr hP_diff
   refine ⟨fun s ↦ G_K s * P s + (dedekindZeta_residue K : ℂ) * dslope P 1 s,
@@ -557,10 +557,10 @@ theorem exists_differentiableOn_eq_dedekindZeta_sub_via_artin :
   rw [dedekindZeta_eq_dedekindZeta_mul_finprod_continuedLFunctionOfWeight K L hs,
     show (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight s) = P s from rfl,
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight s) = P s from rfl,
     show (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1) = P 1 from rfl,
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1) = P 1 from rfl,
     hG_K_eq s hs, dslope_of_ne _ hs1, slope_def_field]
   field_simp [hs0]
   ring
@@ -722,7 +722,7 @@ theorem dedekindZeta_residue_eq_mul_finprod_continuedLFunctionOfWeight :
     (dedekindZeta_residue L : ℂ) = (dedekindZeta_residue K : ℂ) *
       ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1 := by
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1 := by
   classical
   have hU_mem : {s : ℂ | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} ∈ 𝓝 (1 : ℂ) :=
     (isOpen_lt continuous_const Complex.continuous_re).mem_nhds
@@ -730,17 +730,18 @@ theorem dedekindZeta_residue_eq_mul_finprod_continuedLFunctionOfWeight :
   have hprod_tendsto : Tendsto
       (fun σ : ℝ ↦ ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight σ)
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight σ)
       (𝓝[>] 1)
       (𝓝 (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1)) := by
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1)) := by
     simp_rw [finprod_eq_prod_of_fintype]
     refine tendsto_finsetProd Finset.univ fun χ _ ↦ ?_
     have hcont : ContinuousAt
         (continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight) 1 :=
-      ((differentiableOn_continuedLFunctionOfWeight_primitiveArtinCharacter χ.2).differentiableAt
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight) 1 :=
+      ((differentiableOn_continuedLFunctionOfWeight_primitiveArtinCharacter
+          χ.property).differentiableAt
         hU_mem).continuousAt
     exact (hcont.tendsto.comp
       (Complex.ofReal_one ▸ Complex.continuous_ofReal.tendsto 1)).mono_left nhdsWithin_le_nhds
@@ -760,8 +761,8 @@ theorem dedekindZeta_residue_eq_mul_prod_continuedLFunctionOfWeight
   rw [dedekindZeta_residue_eq_mul_finprod_continuedLFunctionOfWeight K L,
     finprod_eq_prod_of_fintype]
   congr 1
-  exact Finset.prod_nbij (fun χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1} ↦ χ.1)
-    (fun χ _ ↦ Finset.mem_erase.mpr ⟨χ.2, Finset.mem_univ _⟩)
+  exact Finset.prod_nbij (fun χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1} ↦ χ.val)
+    (fun χ _ ↦ Finset.mem_erase.mpr ⟨χ.property, Finset.mem_univ _⟩)
     (fun a _ b _ h ↦ Subtype.ext h)
     (fun χ hχ ↦ ⟨⟨χ, (Finset.mem_erase.mp hχ).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -772,7 +773,7 @@ theorem dedekindZeta_residue_eq_mul_prod_continuedLFunctionOfWeight
 theorem finprod_continuedLFunction_primitiveArtinChar_one_eq_div :
     (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1) =
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1) =
       ((dedekindZeta_residue L / dedekindZeta_residue K : ℝ) : ℂ) := by
   have hne : (dedekindZeta_residue K : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (dedekindZeta_residue_ne_zero K)
@@ -797,7 +798,7 @@ part). -/
 theorem im_finprod_continuedLFunction_primitiveArtinChar_one :
     (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1).im = 0 := by
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1).im = 0 := by
   rw [finprod_continuedLFunction_primitiveArtinChar_one_eq_div, Complex.ofReal_im]
 
 /-- **Real-part evaluation of the nontrivial `L`-value product at `s = 1`**: equals
@@ -805,7 +806,7 @@ theorem im_finprod_continuedLFunction_primitiveArtinChar_one :
 theorem re_finprod_continuedLFunction_primitiveArtinChar_one_eq_div :
     (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1).re =
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1).re =
       dedekindZeta_residue L / dedekindZeta_residue K := by
   rw [finprod_continuedLFunction_primitiveArtinChar_one_eq_div, Complex.ofReal_re]
 
@@ -814,7 +815,7 @@ theorem re_finprod_continuedLFunction_primitiveArtinChar_one_eq_div :
 theorem re_finprod_continuedLFunction_primitiveArtinChar_one_pos :
     0 < (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
         continuedLFunctionOfWeight
-          (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1).re := by
+          (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1).re := by
   rw [re_finprod_continuedLFunction_primitiveArtinChar_one_eq_div]
   exact div_pos (dedekindZeta_residue_pos L) (dedekindZeta_residue_pos K)
 
@@ -830,7 +831,7 @@ theorem classNumber_mul_regulator_div_torsionOrder_ratio :
           (2 * Real.pi) ^ ((nrComplexPlaces L : ℤ) - nrComplexPlaces K)) *
         (∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
           continuedLFunctionOfWeight
-            (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1).re := by
+            (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1).re := by
   rw [re_finprod_continuedLFunction_primitiveArtinChar_one_eq_div,
     dedekindZeta_residue_def L, dedekindZeta_residue_def K]
   have hdK : (0 : ℝ) < |(discr K : ℝ)| := abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
@@ -857,7 +858,7 @@ theorem classNumber_mul_regulator_div_torsionOrder_ratio_complex :
             (2 * Real.pi) ^ ((nrComplexPlaces L : ℤ) - nrComplexPlaces K)) : ℝ) : ℂ) *
         ∏ᶠ χ : {χ : Gal(L/K) →* ℂˣ // χ ≠ 1},
           continuedLFunctionOfWeight
-            (primitiveArtinCharacter K L χ.1).character.toUnitaryIdealWeight 1 := by
+            (primitiveArtinCharacter K L χ.val).character.toUnitaryIdealWeight 1 := by
   rw [classNumber_mul_regulator_div_torsionOrder_ratio K L,
     re_finprod_continuedLFunction_primitiveArtinChar_one_eq_div,
     finprod_continuedLFunction_primitiveArtinChar_one_eq_div, Complex.ofReal_mul]
@@ -870,22 +871,22 @@ theorem dedekindZeta_residue_rayClassField_eq_mul_finprod (𝔪 : Modulus K) :
     (dedekindZeta_residue (rayClassField 𝔪) : ℂ) = (dedekindZeta_residue K : ℂ) *
       ∏ᶠ η : {η : RayClassCharacter 𝔪 // η ≠ 1},
         continuedLFunctionOfWeight
-          (LFunctions.PrimitiveRayClassCharacter.of η.1).character.toUnitaryIdealWeight 1 := by
+          (LFunctions.PrimitiveRayClassCharacter.of η.val).character.toUnitaryIdealWeight 1 := by
   rw [dedekindZeta_residue_eq_mul_finprod_continuedLFunctionOfWeight K (rayClassField 𝔪)]
   congr 1
   let e : {η : RayClassCharacter 𝔪 // η ≠ 1} ≃ {χ : Gal(rayClassField 𝔪 / K) →* ℂˣ // χ ≠ 1} :=
-    { toFun := fun η ↦ ⟨(rayClassFieldCharEquiv 𝔪).symm η.1,
-        mt (fun h ↦ by simpa [h] using (rayClassFieldCharEquiv 𝔪).apply_symm_apply η.1 |>.symm)
-          η.2⟩
-      invFun := fun χ ↦ ⟨rayClassFieldCharEquiv 𝔪 χ.1,
-        mt (fun h ↦ (rayClassFieldCharEquiv 𝔪).injective (h.trans (map_one _).symm)) χ.2⟩
-      left_inv := fun η ↦ Subtype.ext ((rayClassFieldCharEquiv 𝔪).apply_symm_apply η.1)
-      right_inv := fun χ ↦ Subtype.ext ((rayClassFieldCharEquiv 𝔪).symm_apply_apply χ.1) }
+    { toFun := fun η ↦ ⟨(rayClassFieldCharEquiv 𝔪).symm η.val,
+        mt (fun h ↦ by simpa [h] using (rayClassFieldCharEquiv 𝔪).apply_symm_apply η.val |>.symm)
+          η.property⟩
+      invFun := fun χ ↦ ⟨rayClassFieldCharEquiv 𝔪 χ.val,
+        mt (fun h ↦ (rayClassFieldCharEquiv 𝔪).injective (h.trans (map_one _).symm)) χ.property⟩
+      left_inv := fun η ↦ Subtype.ext ((rayClassFieldCharEquiv 𝔪).apply_symm_apply η.val)
+      right_inv := fun χ ↦ Subtype.ext ((rayClassFieldCharEquiv 𝔪).symm_apply_apply χ.val) }
   rw [← finprod_comp_equiv e]
   exact finprod_congr fun η ↦ by
     change continuedLFunctionOfWeight
       (primitiveArtinCharacter K (rayClassField 𝔪)
-        ((rayClassFieldCharEquiv 𝔪).symm η.1)).character.toUnitaryIdealWeight 1 = _
+        ((rayClassFieldCharEquiv 𝔪).symm η.val)).character.toUnitaryIdealWeight 1 = _
     rw [primitiveArtinCharacter_rayClassFieldCharEquiv_symm]
 
 /-- **Residue factorization for `hilbertClassField K`**:
@@ -893,7 +894,7 @@ theorem dedekindZeta_residue_rayClassField_eq_mul_finprod (𝔪 : Modulus K) :
 theorem dedekindZeta_residue_hilbertClassField_eq_mul_finprod :
     (dedekindZeta_residue (hilbertClassField K) : ℂ) = (dedekindZeta_residue K : ℂ) *
       ∏ᶠ η : {η : RayClassCharacter (Modulus.one K) // η ≠ 1},
-        continuedLFunctionOfWeight η.1.toUnitaryIdealWeight 1 := by
+        continuedLFunctionOfWeight η.val.toUnitaryIdealWeight 1 := by
   change (dedekindZeta_residue (rayClassField (Modulus.one K)) : ℂ) = _
   rw [dedekindZeta_residue_rayClassField_eq_mul_finprod (Modulus.one K)]
   congr 1
@@ -953,7 +954,7 @@ theorem exists_dedekindZeta_cyclotomicFour_of_isCyclotomicExtension
       Fintype.card_le_one_iff_subsingleton.mp hsub_card.le
     exact fun ψ ↦ Subsingleton.elim ψ ⟨χ, hχ⟩
   have hfinprod (f : (Gal(F/ℚ) →* ℂˣ) → ℂ) :
-      (∏ᶠ ψ : {ψ : Gal(F/ℚ) →* ℂˣ // ψ ≠ 1}, f ψ.1) = f χ := by
+      (∏ᶠ ψ : {ψ : Gal(F/ℚ) →* ℂˣ // ψ ≠ 1}, f ψ.val) = f χ := by
     rw [finprod_eq_single _ ⟨χ, hχ⟩]
     intro ψ hψ
     exact (hψ (hunique ψ)).elim

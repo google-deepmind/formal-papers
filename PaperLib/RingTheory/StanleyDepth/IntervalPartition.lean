@@ -17,8 +17,10 @@ squarefree supports, following Herzog--Vlădoiu--Zheng (2009).
   `P : Set (Finset σ)` and indicator exponent vectors `finsetExp w`.
 - `MvPolynomial.IsSquarefreeMonomialIdeal.monomial_one_mem_iff_squarefreeMonomial_mem`: reduction
   of monic monomial membership in a squarefree monomial ideal to squarefree support membership.
-- `MvPolynomial.memExponentCone_finsetExp_iff`: equivalence between membership in
-  `MemExponentCone (finsetExp u) v γ` and the interval condition `u ⊆ γ.support ⊆ v` when `u ⊆ v`.
+- `MvPolynomial.memExponentCone_finsetExp_iff`,
+  `MvPolynomial.IsIntervalPartition.isExponentConePartition_support`: equivalence between
+  `MemExponentCone (finsetExp u) v γ` and `u ⊆ γ.support ⊆ v` when `u ⊆ v`, and lifting of
+  interval partitions to exponent cone partitions.
 - `MvPolynomial.stanleyDepth_monomialSubquotient_eq_sSup_intervalPartition`,
   `MvPolynomial.stanleyDepth_quotient_eq_sSup_intervalPartition`,
   `MvPolynomial.stanleyDepth_ideal_eq_sSup_intervalPartition`: Herzog--Vlădoiu--Zheng interval
@@ -39,9 +41,14 @@ squarefree supports, following Herzog--Vlădoiu--Zheng (2009).
   `MvPolynomial.stanleyDepth_quotient_pathThree_eq_one`,
   `MvPolynomial.two_le_stanleyDepth_pathThree`: positive, negative, and `stanleyDepth` witnesses for
   `I = Ideal.span {squarefreeMonomial ℚ {0, 1}, squarefreeMonomial ℚ {1, 2}}` on `Fin 3`.
+
+## References
+
+* Dorin Popescu, *Depth and minimal number of generators of square free monomial ideals*,
+  arXiv:1107.2621 (2011) (source licensed under CC-PDDC).
 -/
 
-@[expose] public section
+public section
 
 namespace MvPolynomial
 
@@ -54,7 +61,7 @@ variable {σ : Type*}
 /-- `(u, v)` is an interval partition of `P : Set (Finset σ)` if every interval `[u i, v i]` is
 nonempty (`u i ⊆ v i`) and contained in `P`, and every `w ∈ P` belongs to `[u i, v i]` for a
 unique index `i : Fin r`. -/
-def IsIntervalPartition (P : Set (Finset σ)) {r : ℕ} (u v : Fin r → Finset σ) : Prop :=
+@[expose] def IsIntervalPartition (P : Set (Finset σ)) {r : ℕ} (u v : Fin r → Finset σ) : Prop :=
   (∀ i : Fin r, u i ⊆ v i ∧ ∀ w : Finset σ, u i ⊆ w → w ⊆ v i → w ∈ P) ∧
     (∀ w ∈ P, ∃! i : Fin r, u i ⊆ w ∧ w ⊆ v i)
 
@@ -82,7 +89,7 @@ theorem IsIntervalPartition.right_mem {P : Set (Finset σ)} {r : ℕ} {u v : Fin
   (hP.1 i).2 (v i) (hP.1 i).1 Finset.Subset.rfl
 
 /-- Indicator exponent vector `∑ j ∈ w, Finsupp.single j 1 : σ →₀ ℕ` of a finite subset `w`. -/
-noncomputable def finsetExp (w : Finset σ) : σ →₀ ℕ :=
+@[expose] noncomputable def finsetExp (w : Finset σ) : σ →₀ ℕ :=
   w.sum fun j ↦ Finsupp.single j 1
 
 /-- Definitional unfolding of `MvPolynomial.finsetExp`. -/
@@ -94,7 +101,7 @@ lemma finsetExp_def (w : Finset σ) :
 theorem finsetExp_apply [DecidableEq σ] (w : Finset σ) (k : σ) :
     finsetExp w k = if k ∈ w then 1 else 0 := by
   rw [finsetExp_def]
-  simp [Finset.sum_apply', Finsupp.single_apply]
+  simp [sum_apply, Finsupp.single_apply]
 
 /-- The support of `MvPolynomial.finsetExp w` is `w`. -/
 @[simp, grind =]
@@ -163,6 +170,13 @@ private lemma isExponentConePartition_of_isIntervalPartition
     exact ⟨i, (memExponentCone_finsetExp_iff (hP.1 i).1).mpr hi,
       fun j hj ↦ huniq j ((memExponentCone_finsetExp_iff (hP.1 j).1).mp hj)⟩
 
+/-- Every interval partition of `P : Set (Finset σ)` lifts to an exponent cone partition of
+`{γ : σ →₀ ℕ | γ.support ∈ P}` with apices `finsetExp (u i)` and upper sets `v i`. -/
+theorem IsIntervalPartition.isExponentConePartition_support
+    {P : Set (Finset σ)} {r : ℕ} {u v : Fin r → Finset σ} (hP : IsIntervalPartition P u v) :
+    IsExponentConePartition {γ : σ →₀ ℕ | γ.support ∈ P} (fun i ↦ finsetExp (u i)) v :=
+  isExponentConePartition_of_isIntervalPartition (fun _ ↦ Iff.rfl) hP
+
 private lemma exists_isIntervalPartition_of_isExponentConePartition
     {E : Set (σ →₀ ℕ)} {P : Set (Finset σ)} (hEP : ∀ γ : σ →₀ ℕ, γ ∈ E ↔ γ.support ∈ P)
     {r : ℕ} {α : Fin r → (σ →₀ ℕ)} {Z : Fin r → Finset σ}
@@ -190,7 +204,7 @@ private lemma exists_isIntervalPartition_of_isExponentConePartition
   have hsupp_smul : ∀ w : Finset σ, (M • finsetExp w).support = w := by
     intro w
     ext k
-    rw [Finsupp.mem_support_iff, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    rw [Finsupp.mem_support_iff, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       mul_ne_zero_iff, ← Finsupp.mem_support_iff, support_finsetExp]
     exact and_iff_right hM_ne
   have hcone_iff : ∀ (j : Fin r) (w : Finset σ),
@@ -204,10 +218,10 @@ private lemma exists_isIntervalPartition_of_isExponentConePartition
       rw [← hsupp_smul w, Finsupp.mem_support_iff]
       exact Nat.ne_of_gt hpos
     · apply hlt k
-      rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, finsetExp_apply, ite_eq_left hk, mul_one]
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, finsetExp_apply, ite_eq_left hk, mul_one]
       exact hα_lt j k
     · by_cases hkw : k ∈ w
-      · rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, finsetExp_apply, ite_eq_left hkw, mul_one]
+      · rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, finsetExp_apply, ite_eq_left hkw, mul_one]
         exact Nat.le_of_lt (hα_lt j k)
       · have hk_not : k ∉ (α j).support := fun hmem ↦ hkw (hu hmem)
         rw [Finsupp.notMem_support_iff.mp hk_not]
@@ -217,14 +231,14 @@ private lemma exists_isIntervalPartition_of_isExponentConePartition
       exact Nat.ne_of_gt (lt_of_le_of_lt (Nat.zero_le _) hlt)
   let s : Finset (Fin r) := Finset.univ.filter fun j ↦ (α j).support ⊆ Z j
   let e : Fin s.card ≃ ↥s := s.equivFin.symm
-  let u : Fin s.card → Finset σ := fun i ↦ (α (e i).1).support
-  let v : Fin s.card → Finset σ := fun i ↦ Z (e i).1
+  let u : Fin s.card → Finset σ := fun i ↦ (α (e i).val).support
+  let v : Fin s.card → Finset σ := fun i ↦ Z (e i).val
   refine ⟨s.card, u, v, ?_, ?_⟩
   · rw [isIntervalPartition_iff]
-    refine ⟨fun i ↦ ⟨(Finset.mem_filter.mp (e i).2).2, fun w huw hwv ↦ ?_⟩, fun w hwP ↦ ?_⟩
-    · have hcone : MemExponentCone (α (e i).1) (Z (e i).1) (M • finsetExp w) :=
-        (hcone_iff (e i).1 w).mpr ⟨huw, hwv⟩
-      have hmemE : M • finsetExp w ∈ E := hE.1 (e i).1 _ hcone
+    refine ⟨fun i ↦ ⟨(Finset.mem_filter.mp (e i).property).2, fun w huw hwv ↦ ?_⟩, fun w hwP ↦ ?_⟩
+    · have hcone : MemExponentCone (α (e i).val) (Z (e i).val) (M • finsetExp w) :=
+        (hcone_iff (e i).val w).mpr ⟨huw, hwv⟩
+      have hmemE : M • finsetExp w ∈ E := hE.1 (e i).val _ hcone
       have hmemP := (hEP (M • finsetExp w)).mp hmemE
       rwa [hsupp_smul w] at hmemP
     · have hmemE : M • finsetExp w ∈ E := (hEP (M • finsetExp w)).mpr (by rwa [hsupp_smul w])
@@ -233,14 +247,14 @@ private lemma exists_isIntervalPartition_of_isExponentConePartition
       have hj₀_s : j₀ ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ j₀, hj₀_int.1.trans hj₀_int.2⟩
       refine ⟨e.symm ⟨j₀, hj₀_s⟩, ?_, fun i hi ↦ ?_⟩
       · simpa [u, v] using hj₀_int
-      · have hconei : MemExponentCone (α (e i).1) (Z (e i).1) (M • finsetExp w) :=
-          (hcone_iff (e i).1 w).mpr hi
-        have heq : (e i).1 = j₀ := huniq (e i).1 hconei
+      · have hconei : MemExponentCone (α (e i).val) (Z (e i).val) (M • finsetExp w) :=
+          (hcone_iff (e i).val w).mpr hi
+        have heq : (e i).val = j₀ := huniq (e i).val hconei
         exact e.eq_symm_apply.mpr (Subtype.ext heq)
   · rw [le_decompStanleyDepth_iff]
     intro i
     rw [decompStanleyDepth_def]
-    exact iInf_le (fun j : Fin r ↦ ((Z j).card : ℕ∞)) (e i).1
+    exact iInf_le (fun j : Fin r ↦ ((Z j).card : ℕ∞)) (e i).val
 
 private lemma sSup_conePartition_eq_sSup_intervalPartition
     {E : Set (σ →₀ ℕ)} {P : Set (Finset σ)}
@@ -400,13 +414,13 @@ theorem exists_isIntervalPartition_singleton {σ : Type*} {P : Set (Finset σ)} 
   classical
   let s : Finset (Finset σ) := hP.toFinset
   let e : Fin s.card ≃ ↥s := s.equivFin.symm
-  let u : Fin s.card → Finset σ := fun i ↦ (e i).1
+  let u : Fin s.card → Finset σ := fun i ↦ (e i).val
   refine ⟨s.card, u, ?_⟩
   rw [isIntervalPartition_iff]
   refine ⟨fun i ↦ ⟨Finset.Subset.rfl, fun w huw hwu ↦ ?_⟩, fun w hwP ↦ ?_⟩
   · have hweq : w = u i := Finset.Subset.antisymm hwu huw
     rw [hweq]
-    exact hP.mem_toFinset.mp (e i).2
+    exact hP.mem_toFinset.mp (e i).property
   · have hws : w ∈ s := hP.mem_toFinset.mpr hwP
     refine ⟨e.symm ⟨w, hws⟩, ?_, fun i ⟨hi₁, hi₂⟩ ↦ ?_⟩
     · simp [u]

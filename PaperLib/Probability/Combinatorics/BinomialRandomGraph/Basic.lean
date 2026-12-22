@@ -5,7 +5,8 @@ public import Mathlib.Probability.UniformOn
 public import PaperLib.Combinatorics.SimpleGraph.LabeledConnected
 
 import Mathlib.Combinatorics.SimpleGraph.Finite
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Binomial and Uniform Erdős–Rényi Random Graph Models
@@ -41,6 +42,12 @@ measures on `SimpleGraph V`:
   `SimpleGraph.uniformRandom_singleton`, `SimpleGraph.uniformRandom_real_singleton`,
   `SimpleGraph.uniformRandom_zero`, `SimpleGraph.uniformRandom_choose_two`: finite-vertex fiber
   cardinalities and the uniform `m`-edge Erdős–Rényi random graph law.
+
+## References
+
+* Tung T. Nguyen, Roberto C. Budzinski, Jacqueline Đoàn, Federico W. Pasini, Ján Mináč, et al.,
+  *Equilibria in Kuramoto oscillator networks: An algebraic approach*, arXiv:2111.02568 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,16 +145,16 @@ private noncomputable def edgeCountEquivPowersetCard (V : Type*) [Fintype V] [De
     (m : ℕ) :
     {G : SimpleGraph V // G.edgeSet.ncard = m} ≃
       ((Finset.univ : Finset (Sym2 V)).filter (¬ ·.IsDiag)).powersetCard m where
-  toFun G := ⟨(G.1.edgeSet.toFinite).toFinset, Finset.mem_powersetCard.mpr ⟨fun e he ↦ by
-    simpa using G.1.not_isDiag_of_mem_edgeSet ((Set.Finite.mem_toFinset _).mp he), by
-    rw [← Set.ncard_eq_toFinset_card G.1.edgeSet G.1.edgeSet.toFinite, G.2]⟩⟩
-  invFun E := ⟨fromEdgeSet (E.1 : Set (Sym2 V)), by
-    have hdisj : Disjoint (E.1 : Set (Sym2 V)) Sym2.diagSet := by
+  toFun G := ⟨(G.val.edgeSet.toFinite).toFinset, Finset.mem_powersetCard.mpr ⟨fun e he ↦ by
+    simpa using G.val.not_isDiag_of_mem_edgeSet ((Set.Finite.mem_toFinset _).mp he), by
+    rw [← Set.ncard_eq_toFinset_card G.val.edgeSet G.val.edgeSet.toFinite, G.property]⟩⟩
+  invFun E := ⟨fromEdgeSet (E.val : Set (Sym2 V)), by
+    have hdisj : Disjoint (E.val : Set (Sym2 V)) Sym2.diagSet := by
       rw [Set.disjoint_left]
       intro e he
-      exact (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp E.2).1 he)).2
+      exact (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp E.property).1 he)).2
     rw [edgeSet_fromEdgeSet, hdisj.sdiff_eq_left, Set.ncard_coe_finset,
-      (Finset.mem_powersetCard.mp E.2).2]⟩
+      (Finset.mem_powersetCard.mp E.property).2]⟩
   left_inv G := Subtype.ext (by simp)
   right_inv E := Subtype.ext <| by
     ext e
@@ -155,7 +162,7 @@ private noncomputable def edgeCountEquivPowersetCard (V : Type*) [Fintype V] [De
     induction e using Sym2.ind with | _ u v =>
     simp only [mem_edgeSet, fromEdgeSet_adj, Finset.mem_coe]
     refine ⟨fun h ↦ h.1, fun he ↦ ⟨he, ?_⟩⟩
-    simpa using (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp E.2).1 he)).2
+    simpa using (Finset.mem_filter.mp ((Finset.mem_powersetCard.mp E.property).1 he)).2
 
 /-- On a finite vertex type `V`, the subtype `{G : SimpleGraph V // G.edgeSet.ncard = m}` of
 `m`-edge simple graphs has cardinality `((Fintype.card V).choose 2).choose m`. -/
@@ -280,7 +287,7 @@ theorem uniformRandom_zero (V : Type*) [Finite V] :
     uniformRandom V 0 = Measure.dirac ⊥ := by
   have heq : {G : SimpleGraph V | G.edgeSet.ncard = 0} = {⊥} := by
     ext G
-    simp [Set.not_infinite.mpr G.edgeSet.toFinite]
+    simp [Set.ncard_eq_zero (Set.toFinite _)]
   rw [uniformRandom_def, heq, uniformOn_singleton_eq_dirac]
 
 /-- At `m = (Fintype.card V).choose 2`, `uniformRandom V ((Fintype.card V).choose 2)` is the Dirac

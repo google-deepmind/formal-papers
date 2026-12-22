@@ -65,13 +65,13 @@ and unimodular $*$-convolution corollaries.
 
 ## Source correspondence
 
-- `\label{sec:lcglie-dixmier-malliavin}`: `MeasureTheory.IsUnimodularGroup`,
+- `MeasureTheory.IsUnimodularGroup`,
   `MeasureTheory.haarConv`, `MeasureTheory.haarStar`, `TopologicalGroup.IsBruhatConvFactorizable`,
   `TopologicalGroup.dixmier_malliavin_isBruhatConvFactorizable`
-- `\label{def:lcglie-bruhat-and-conv}`: `MeasureTheory.IsUnimodularGroup`,
+- `MeasureTheory.IsUnimodularGroup`,
   `MeasureTheory.haarConv`, `MeasureTheory.haarStar`,
   `TopologicalGroup.IsBruhatConvFactorizable`
-- `\label{prop:lcglie-bruhat-and-unimodular}`:
+-
   `MeasureTheory.isUnimodularGroup_of_commGroup`,
   `MeasureTheory.isUnimodularGroup_of_compactSpace`,
   `MeasureTheory.isUnimodularGroup_circle`,
@@ -82,7 +82,7 @@ and unimodular $*$-convolution corollaries.
   `MeasureTheory.integral_norm_haarConv_le`, `MeasureTheory.haarStar_haarStar`,
   `MeasureTheory.haarStar_haarConv`, `MeasureTheory.integral_norm_haarStar`,
   `TopologicalGroup.IsBruhatSmooth.haarStar_of_unimodular`
-- `\label{thm:lcglie-profinite-dixmier-malliavin}`:
+-
   `TopologicalGroup.isBruhatConvFactorizable_zero`, `TopologicalGroup.IsBruhatConvFactorizable.add`,
   `TopologicalGroup.IsBruhatConvFactorizable.finset_sum`,
   `TopologicalGroup.IsBruhatConvFactorizable.translate_right`,
@@ -96,12 +96,12 @@ and unimodular $*$-convolution corollaries.
   `TopologicalGroup.exists_nontrivial_isBruhatConvFactorizable`,
   `TopologicalGroup.exists_nontrivial_not_isBruhatConvFactorizable`,
   `TopologicalGroup.exists_nontrivial_isBruhatSmooth_not_isBruhatConvFactorizable_zero_measure`
-- `\label{thm:lcglie-dixmier-malliavin}`:
+-
   `TopologicalGroup.dixmier_malliavin_isBruhatConvFactorizable`
-- `\label{cor:lcglie-dixmier-malliavin}`:
+-
   `TopologicalGroup.isBruhatConvFactorizable_of_isSmoothCompactlySupported`,
   `TopologicalGroup.exists_finset_sum_haarStar_haarConv_of_unimodular`
-- `\label{rem:lcglie-dixmier-malliavin-architecture}`: documented in
+- documented in
   `TopologicalGroup.dixmier_malliavin_isBruhatConvFactorizable`
 -/
 
@@ -194,19 +194,24 @@ private structure DyadicAffineGroup where
   shift : ℝ
 
 private noncomputable instance : Group DyadicAffineGroup where
-  mul g h := ⟨g.1 + h.1, (2 : ℝ) ^ g.1 * h.2 + g.2⟩
+  mul g h := ⟨g.scalePow + h.scalePow, (2 : ℝ) ^ g.scalePow * h.shift + g.shift⟩
   one := ⟨0, 0⟩
-  inv g := ⟨-g.1, -(2 : ℝ) ^ (-g.1) * g.2⟩
+  inv g := ⟨-g.scalePow, -(2 : ℝ) ^ (-g.scalePow) * g.shift⟩
   mul_assoc a b c := by
     ext; exacts [add_assoc _ _ _, by
-      change (2 : ℝ) ^ (a.1 + b.1) * c.2 + ((2 : ℝ) ^ a.1 * b.2 + a.2) =
-        (2 : ℝ) ^ a.1 * ((2 : ℝ) ^ b.1 * c.2 + b.2) + a.2
+      change (2 : ℝ) ^ (a.scalePow + b.scalePow) * c.shift +
+          ((2 : ℝ) ^ a.scalePow * b.shift + a.shift) =
+        (2 : ℝ) ^ a.scalePow * ((2 : ℝ) ^ b.scalePow * c.shift + b.shift) + a.shift
       rw [zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]; ring]
-  one_mul a := by ext; exacts [zero_add a.1, by change (2 : ℝ) ^ (0 : ℤ) * a.2 + 0 = a.2; simp]
-  mul_one a := by ext; exacts [add_zero a.1, by change (2 : ℝ) ^ a.1 * 0 + a.2 = a.2; simp]
+  one_mul a := by
+    ext; exacts [zero_add a.scalePow, by
+      change (2 : ℝ) ^ (0 : ℤ) * a.shift + 0 = a.shift; simp]
+  mul_one a := by
+    ext; exacts [add_zero a.scalePow, by
+      change (2 : ℝ) ^ a.scalePow * 0 + a.shift = a.shift; simp]
   inv_mul_cancel a := by
-    ext; exacts [neg_add_cancel a.1,
-      by change (2 : ℝ) ^ (-a.1) * a.2 + -(2 : ℝ) ^ (-a.1) * a.2 = 0; ring]
+    ext; exacts [neg_add_cancel a.scalePow, by
+      change (2 : ℝ) ^ (-a.scalePow) * a.shift + -(2 : ℝ) ^ (-a.scalePow) * a.shift = 0; ring]
 
 private def dyadicAffineHomeoProdEquiv : DyadicAffineGroup ≃ ℤ × ℝ :=
   ⟨fun g ↦ (g.scalePow, g.shift), fun p ↦ ⟨p.1, p.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
@@ -609,18 +614,19 @@ private theorem isBruhatConvFactorizable_of_elementary_of_isLocallyProfinite
       (Subtype.val : U → G) '' ((QuotientGroup.mk : U → U ⧸ N) ⁻¹' WQ) ∈ 𝓝 (1 : G) := by
     obtain ⟨V, hVWQ, hVo, h1V⟩ := mem_nhds_iff.mp hWQ_nhds
     have hUo : IsOpen ((Subtype.val : U → G) '' ((QuotientGroup.mk : U → U ⧸ N) ⁻¹' V)) :=
-      U.isOpen.isOpenMap_subtype_val _ (hVo.preimage QuotientGroup.continuous_mk)
+      U.isOpen.isOpenMap_subtypeVal _ (hVo.preimage QuotientGroup.continuous_mk)
     exact Filter.mem_of_superset (hUo.mem_nhds ⟨1, h1V, rfl⟩)
       (Set.image_mono (Set.preimage_mono hVWQ))
   obtain ⟨_, _, hbase⟩ := (isLocallyProfinite_iff G).mp hG
   obtain ⟨M, hM_comp, hM_sub⟩ := hbase _ hpreW
   have hM_le_U : M.toSubgroup ≤ U.toSubgroup := fun m hm ↦ by
-    obtain ⟨u, _, rfl⟩ := hM_sub hm; exact u.2
-  let jM : M →* (U ⧸ N) := ⟨⟨fun m ↦ QuotientGroup.mk ⟨m.1, hM_le_U m.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+    obtain ⟨u, _, rfl⟩ := hM_sub hm; exact u.property
+  let jM : M →* (U ⧸ N) :=
+    ⟨⟨fun m ↦ QuotientGroup.mk ⟨m.val, hM_le_U m.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   have hjM_bot : Subgroup.map jM ⊤ = ⊥ := hWQ_triv _ fun q hq ↦ by
     obtain ⟨m, _, rfl⟩ := hq
-    obtain ⟨u, huWQ, hum⟩ := hM_sub m.2
-    obtain rfl : u = ⟨m.1, hM_le_U m.2⟩ := Subtype.ext hum
+    obtain ⟨u, huWQ, hum⟩ := hM_sub m.property
+    obtain rfl : u = ⟨m.val, hM_le_U m.property⟩ := Subtype.ext hum
     exact huWQ
   have hf_rinv (g m : G) (hm : m ∈ M) : f (g * m) = f g := by
     have hmU : m ∈ (U : Set G) := hM_le_U hm
@@ -793,7 +799,8 @@ theorem exists_nontrivial_isBruhatConvFactorizable :
     simpa using (isElementaryBruhatSmooth_indicator_const
       (⊤ : OpenSubgroup CantorGroup) 1).isBruhatSmooth
   have hnt : Nontrivial CantorGroup := ⟨⟨1, fun _ ↦ ⟨-1, by simp⟩, fun h ↦ by
-    have hc : (1 : ℂ) = -1 := congrArg (fun u : circleOrderTwoSubgroup ↦ (u.1 : ℂ)) (congrFun h 0)
+    have hc : (1 : ℂ) = -1 :=
+      congrArg (fun u : circleOrderTwoSubgroup ↦ (u.val : ℂ)) (congrFun h 0)
     norm_num at hc⟩⟩
   exact ⟨CantorGroup, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, μ, inferInstance, hnt, fun _ ↦ 1, hf_ne, hbru,

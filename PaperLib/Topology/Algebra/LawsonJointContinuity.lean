@@ -13,7 +13,6 @@ import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # Namioka and Lawson Joint Continuity Theorems, Continuous Involutions, and Inverse Semigroups
-
 This module establishes Namioka's joint continuity theorem for separately continuous maps into
 pseudometric spaces, Lawson's joint continuity theorem at units of compact (and locally compact
 regular) semitopological monoids acting on compact Hausdorff spaces, topological group corollaries
@@ -23,9 +22,9 @@ right continuity, the topological inverse semigroup bridge via `Semigroup.HasUni
 sharpness examples and counterexamples.
 
 ## Main declarations
-
 - `TopologicalSpace.isGδ_setOf_forall_continuousAt_prod`,
   `TopologicalSpace.dense_setOf_forall_continuousAt_prod_of_secondCountable`,
+  `TopologicalSpace.exists_nonempty_isOpen_dist_lt_of_separatelyContinuous_locallyCompact_regular`,
   `TopologicalSpace.dense_setOf_forall_continuousAt_prod`,
   `TopologicalSpace.mem_residual_setOf_forall_continuousAt_prod`,
   `TopologicalSpace.exists_dense_isGδ_continuousAt_prod`,
@@ -38,6 +37,8 @@ sharpness examples and counterexamples.
   `Monoid.continuousAt_mul_left_units`, `Monoid.continuousAt_mul_right_units`,
   `Monoid.continuous_mul_left_of_continuous_monoidHom`,
   `Monoid.continuous_mul_right_of_continuous_monoidHom`, `Monoid.isTopologicalGroup_units`,
+  `IsTopologicalGroup.of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousMul`,
+  `IsTopologicalAddGroup.of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousAdd`,
   `IsTopologicalGroup.of_locallyCompactSpace_t2Space_separatelyContinuousMul`,
   `IsTopologicalGroup.of_compactSpace_t2Space_separatelyContinuousMul`,
   `Monoid.isClosed_setOf_isUnit`, `Monoid.isUnit_of_dense_isUnit`,
@@ -54,7 +55,11 @@ sharpness examples and counterexamples.
   inverse semigroup theory via `Semigroup.HasUniqueInverses`.
 - `Semigroup.OnePointAddInt` and concrete sharpness examples on `Circle`,
   `Multiplicative ℝ`, `Fin 2`, and `Semigroup.OnePointAddInt`.
--/
+
+## References
+
+* K. L. Kozlov, A. G. Leiderman, *On two methods of constructing compactifications of
+  topological groups*, arXiv:2507.10353 (2025) (source licensed under CC BY 4.0). -/
 
 public section
 
@@ -263,10 +268,10 @@ private lemma dense_uniformOscillationSet_of_compact_metrizable {X Y Z : Type*}
   have hfactor : ∀ (x : X) {y₁ y₂ : Y}, Ψ y₁ = Ψ y₂ → f x y₁ = f x y₂ := fun x y₁ y₂ hΨeq ↦
     closure_minimal (by rintro _ ⟨k, rfl⟩; exact congrFun hΨeq k)
       (isClosed_eq (hfx y₁) (hfx y₂)) (haDense x)
-  let fHat : X → Y_A → Z := fun x w ↦ f x w.2.choose
+  let fHat : X → Y_A → Z := fun x w ↦ f x w.property.choose
   have hfHat_eq : ∀ (x : X) (y : Y), fHat x (qMap y) = f x y :=
-    fun x y ↦ hfactor x (qMap y).2.choose_spec
-  have hfHat_x : ∀ w : Y_A, Continuous (fun x ↦ fHat x w) := fun w ↦ hfx w.2.choose
+    fun x y ↦ hfactor x (qMap y).property.choose_spec
+  have hfHat_x : ∀ w : Y_A, Continuous (fun x ↦ fHat x w) := fun w ↦ hfx w.property.choose
   have hfHat_y : ∀ x : X, Continuous (fHat x) := fun x ↦ by
     rw [hqQuot.continuous_iff]; exact (funext (hfHat_eq x) : fHat x ∘ qMap = f x) ▸ hfy x
   let Z₀ : Set Z := closure (⋃ k : ℕ, fHat (aSeq k) '' univ)
@@ -313,10 +318,10 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
   by_cases hY : IsEmpty Y
   · exact hEmpty ⟨p₀, hp₀U₀, univ, univ_mem, fun _ _ _ _ y ↦ hY.elim y⟩
   rw [not_isEmpty_iff] at hY
-  let projMap (S : Set Y) : K₀ → ℝ × (S → Z) := fun x ↦ (φ₀ x.1, fun b ↦ f x.1 b.1)
+  let projMap (S : Set Y) : K₀ → ℝ × (S → Z) := fun x ↦ (φ₀ x.val, fun b ↦ f x.val b.val)
   have hprojMap_cont : ∀ S : Set Y, Continuous (projMap S) := fun S ↦
-    (φ₀.continuous.comp continuous_subtype_val).prodMk
-      (continuous_pi fun b ↦ (hfx b.1).comp continuous_subtype_val)
+    (φ₀.continuous.comp continuous_subtypeVal).prodMk
+      (continuous_pi fun b ↦ (hfx b.val).comp continuous_subtypeVal)
   have hCompactRange : ∀ S : Set Y, CompactSpace (range (projMap S)) := fun S ↦
     isCompact_iff_compactSpace.mp (isCompact_range (hprojMap_cont S))
   have hSecondCount : ∀ (S : Set Y), S.Countable →
@@ -330,10 +335,10 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
       Classical.choose (exists_countable_basis (range (projMap S)))
     let witnessY (Ω : Set (range (projMap S))) : Y :=
       if h : ∃ y : Y, ∃ x₁ x₂ : K₀,
-          0 < φ₀ x₁.1 ∧ 0 < φ₀ x₂.1 ∧
+          0 < φ₀ x₁.val ∧ 0 < φ₀ x₂.val ∧
             (⟨projMap S x₁, mem_range_self x₁⟩ : range (projMap S)) ∈ Ω ∧
             (⟨projMap S x₂, mem_range_self x₂⟩ : range (projMap S)) ∈ Ω ∧
-            3 * ε / 4 ≤ dist (f x₁.1 y) (f x₂.1 y)
+            3 * ε / 4 ≤ dist (f x₁.val y) (f x₂.val y)
       then h.choose else hY.some
     S ∪ witnessY '' BS
   have hnext_sub : ∀ (S : Set Y) (hS : S.Countable), S ⊆ nextSet S hS :=
@@ -343,11 +348,12 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
     let _ : SecondCountableTopology (range (projMap S)) := hSecondCount S hS
     exact hS.union ((Classical.choose_spec (exists_countable_basis (range (projMap S)))).1.image _)
   let Bseq : ℕ → {S : Set Y // S.Countable} :=
-    Nat.rec ⟨{hY.some}, countable_singleton _⟩ fun _ p ↦ ⟨nextSet p.1 p.2, hnext_count p.1 p.2⟩
-  have hBmono : Monotone (fun n ↦ (Bseq n).1) :=
-    monotone_nat_of_le_succ fun n ↦ hnext_sub (Bseq n).1 (Bseq n).2
-  let Binf : Set Y := ⋃ n : ℕ, (Bseq n).1
-  have hBinf_count : Binf.Countable := countable_iUnion fun n ↦ (Bseq n).2
+    Nat.rec ⟨{hY.some}, countable_singleton _⟩ fun _ p ↦ ⟨nextSet p.val p.property, hnext_count
+        p.val p.property⟩
+  have hBmono : Monotone (fun n ↦ (Bseq n).val) :=
+    monotone_nat_of_le_succ fun n ↦ hnext_sub (Bseq n).val (Bseq n).property
+  let Binf : Set Y := ⋃ n : ℕ, (Bseq n).val
+  have hBinf_count : Binf.Countable := countable_iUnion fun n ↦ (Bseq n).property
   let _ : Countable Binf := hBinf_count.to_subtype
   let Y₀ : Set Y := closure Binf
   let _ : CompactSpace Y₀ := isCompact_iff_compactSpace.mp isClosed_closure.isCompact
@@ -359,26 +365,27 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
   have hqInf_cont : Continuous qInf := hprojInf_cont.rangeFactorization
   have hqInf_quot : IsQuotientMap qInf :=
     hqInf_cont.isClosedMap.isQuotientMap hqInf_cont rangeFactorization_surjective
-  have hfactorK : ∀ {x₁ x₂ : K₀}, projInf x₁ = projInf x₂ → ∀ y ∈ Y₀, f x₁.1 y = f x₂.1 y := by
+  have hfactorK : ∀ {x₁ x₂ : K₀}, projInf x₁ = projInf x₂ → ∀ y ∈ Y₀, f x₁.val y = f x₂.val y := by
     intro x₁ x₂ hpeq y hyY₀
-    have hcl : IsClosed {y' : Y | f x₁.1 y' = f x₂.1 y'} := isClosed_eq (hfy x₁.1) (hfy x₂.1)
-    have hsub : Binf ⊆ {y' : Y | f x₁.1 y' = f x₂.1 y'} := fun b hb ↦
+    have hcl : IsClosed {y' : Y | f x₁.val y' = f x₂.val y'} :=
+        isClosed_eq (hfy x₁.val) (hfy x₂.val)
+    have hsub : Binf ⊆ {y' : Y | f x₁.val y' = f x₂.val y'} := fun b hb ↦
       congrFun (congrArg Prod.snd hpeq) ⟨b, hb⟩
     exact closure_minimal hsub hcl hyY₀
-  let fTilde : Xinf → Y₀ → Z := fun z y ↦ f z.2.choose.1 y.1
-  have hfTilde_eq : ∀ (x : K₀) (y : Y₀), fTilde (qInf x) y = f x.1 y.1 :=
-    fun x y ↦ hfactorK (qInf x).2.choose_spec y.1 y.2
+  let fTilde : Xinf → Y₀ → Z := fun z y ↦ f z.property.choose.val y.val
+  have hfTilde_eq : ∀ (x : K₀) (y : Y₀), fTilde (qInf x) y = f x.val y.val :=
+    fun x y ↦ hfactorK (qInf x).property.choose_spec y.val y.property
   have hfTilde_x : ∀ y : Y₀, Continuous (fun z : Xinf ↦ fTilde z y) := fun y ↦ by
     rw [hqInf_quot.continuous_iff]
-    have heq : (fun z ↦ fTilde z y) ∘ qInf = fun x : K₀ ↦ f x.1 y.1 :=
+    have heq : (fun z ↦ fTilde z y) ∘ qInf = fun x : K₀ ↦ f x.val y.val :=
       funext fun x ↦ hfTilde_eq x y
     rw [heq]
-    exact (hfx y.1).comp continuous_subtype_val
+    exact (hfx y.val).comp continuous_subtypeVal
   have hfTilde_y : ∀ z : Xinf, Continuous (fTilde z) :=
-    fun z ↦ (hfy z.2.choose.1).comp continuous_subtype_val
-  let Ω₀ : Set Xinf := {z : Xinf | 0 < z.1.1}
+    fun z ↦ (hfy z.property.choose.val).comp continuous_subtypeVal
+  let Ω₀ : Set Xinf := {z : Xinf | 0 < z.val.1}
   have hΩ₀_open : IsOpen Ω₀ :=
-    isOpen_lt continuous_const (continuous_fst.comp continuous_subtype_val)
+    isOpen_lt continuous_const (continuous_fst.comp continuous_subtypeVal)
   have hp₀K₀ : p₀ ∈ K₀ := hpos_mem_K₀ p₀ (by linarith)
   have hΩ₀_ne : Ω₀.Nonempty := ⟨qInf ⟨p₀, hp₀K₀⟩, by simp [Ω₀, qInf, projInf, projMap, hp₀_one]⟩
   have hDenseTilde : Dense (uniformOscillationSet fTilde (ε / 2)) :=
@@ -389,8 +396,8 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
   let W : Set Xinf := Ω₀ ∩ Wtilde
   have hW_open : IsOpen W := hΩ₀_open.inter hWopen
   have hz₀_mem_W : z₀ ∈ W := ⟨hz₀Ω₀, hz₀W⟩
-  obtain ⟨x₀K, hx₀K_eq⟩ := z₀.2
-  have hφ₀_x₀ : 0 < φ₀ x₀K.1 := by
+  obtain ⟨x₀K, hx₀K_eq⟩ := z₀.property
+  have hφ₀_x₀ : 0 < φ₀ x₀K.val := by
     have : z₀ ∈ Ω₀ := hz₀Ω₀
     simpa [Ω₀, ← hx₀K_eq, projInf, projMap] using this
   obtain ⟨Amb, hAmb_open, hW_eq⟩ := isOpen_induced_iff.mp hW_open
@@ -402,31 +409,31 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
   rcases hAmb_nhds with ⟨Iset, hI_nhds, Pset, hP_nhds, hIP_sub⟩
   rw [nhds_pi, Filter.mem_pi] at hP_nhds
   rcases hP_nhds with ⟨Ffin, hF_finite, Vcoord, hV_nhds, hF_sub⟩
-  obtain ⟨n, hnF⟩ : ∃ n : ℕ, ∀ b ∈ Ffin, b.1 ∈ (Bseq n).1 := by
-    choose idx hidx using fun b : Binf ↦ mem_iUnion.mp b.2
+  obtain ⟨n, hnF⟩ : ∃ n : ℕ, ∀ b ∈ Ffin, b.val ∈ (Bseq n).val := by
+    choose idx hidx using fun b : Binf ↦ mem_iUnion.mp b.property
     exact ⟨hF_finite.toFinset.sup idx, fun b hb ↦
       hBmono (Finset.le_sup (hF_finite.mem_toFinset.mpr hb)) (hidx b)⟩
-  let S := (Bseq n).1
-  have hS : S.Countable := (Bseq n).2
+  let S := (Bseq n).val
+  have hS : S.Countable := (Bseq n).property
   let XS : Set (ℝ × (S → Z)) := range (projMap S)
   let _ : SecondCountableTopology XS := hSecondCount S hS
   obtain ⟨Io, hIo_sub, hIo_open, hx₀_Io⟩ := mem_nhds_iff.mp hI_nhds
   choose Vo hVo_sub hVo_open hx₀_Vo using fun b : Binf ↦ mem_nhds_iff.mp (hV_nhds b)
   let _ : Finite Ffin := hF_finite.to_subtype
   let CylS : Set (ℝ × (S → Z)) :=
-    (Io ∩ Ioi 0) ×ˢ {g : S → Z | ∀ b : Ffin, g ⟨b.1.1, hnF b.1 b.2⟩ ∈ Vo b.1}
+    (Io ∩ Ioi 0) ×ˢ {g : S → Z | ∀ b : Ffin, g ⟨b.val.val, hnF b.val b.property⟩ ∈ Vo b.val}
   have hCylS_open : IsOpen CylS := by
     refine (hIo_open.inter isOpen_Ioi).prod ?_
-    have : {g : S → Z | ∀ b : Ffin, g ⟨b.1.1, hnF b.1 b.2⟩ ∈ Vo b.1} =
-        ⋂ b : Ffin, (fun g : S → Z ↦ g ⟨b.1.1, hnF b.1 b.2⟩) ⁻¹' Vo b.1 := by
+    have : {g : S → Z | ∀ b : Ffin, g ⟨b.val.val, hnF b.val b.property⟩ ∈ Vo b.val} =
+        ⋂ b : Ffin, (fun g : S → Z ↦ g ⟨b.val.val, hnF b.val b.property⟩) ⁻¹' Vo b.val := by
       ext g; simp
     rw [this]
     exact isOpen_iInter_of_finite fun b ↦
-      (hVo_open b.1).preimage (continuous_apply (⟨b.1.1, hnF b.1 b.2⟩ : S))
+      (hVo_open b.val).preimage (continuous_apply (⟨b.val.val, hnF b.val b.property⟩ : S))
   let CylXS : Set XS := Subtype.val ⁻¹' CylS
-  have hCylXS_open : IsOpen CylXS := hCylS_open.preimage continuous_subtype_val
+  have hCylXS_open : IsOpen CylXS := hCylS_open.preimage continuous_subtypeVal
   have hx₀_CylXS : (⟨projMap S x₀K, mem_range_self x₀K⟩ : XS) ∈ CylXS :=
-    ⟨⟨hx₀_Io, hφ₀_x₀⟩, fun b ↦ hx₀_Vo b.1⟩
+    ⟨⟨hx₀_Io, hφ₀_x₀⟩, fun b ↦ hx₀_Vo b.val⟩
   let BS_spec := Classical.choose_spec (exists_countable_basis XS)
   let BS := Classical.choose (exists_countable_basis XS)
   obtain ⟨Ω, hΩ_BS, hx₀_Ω, hΩ_sub_Cyl⟩ :=
@@ -440,21 +447,22 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
     have hqAmb : (qInf x : ℝ × (Binf → Z)) ∈ Amb := hxAmb
     exact hW_eq ▸ hqAmb
   obtain ⟨AmbS, hAmbS_open, hΩ_eq⟩ := isOpen_induced_iff.mp (BS_spec.2.2.isOpen hΩ_BS)
-  let projS_full : X → ℝ × (S → Z) := fun x ↦ (φ₀ x, fun b ↦ f x b.1)
+  let projS_full : X → ℝ × (S → Z) := fun x ↦ (φ₀ x, fun b ↦ f x b.val)
   have hprojS_full_cont : Continuous projS_full :=
-    φ₀.continuous.prodMk (continuous_pi fun b ↦ hfx b.1)
+    φ₀.continuous.prodMk (continuous_pi fun b ↦ hfx b.val)
   let Vnm : Set X := {x : X | 0 < φ₀ x} ∩ projS_full ⁻¹' AmbS
   have hVnm_open : IsOpen Vnm :=
     (isOpen_lt continuous_const φ₀.continuous).inter (hAmbS_open.preimage hprojS_full_cont)
-  have hx₀_Vnm : x₀K.1 ∈ Vnm := by
+  have hx₀_Vnm : x₀K.val ∈ Vnm := by
     refine ⟨hφ₀_x₀, ?_⟩
     have : (⟨projMap S x₀K, mem_range_self x₀K⟩ : XS) ∈ Subtype.val ⁻¹' AmbS := hΩ_eq ▸ hx₀_Ω
     exact this
-  have hVnm_not_osc : x₀K.1 ∉ uniformOscillationSet f ε := fun hmem ↦
-    hEmpty ⟨x₀K.1, hpos_sub_U₀ x₀K.1 hφ₀_x₀, hmem⟩
+  have hVnm_not_osc : x₀K.val ∉ uniformOscillationSet f ε := fun hmem ↦
+    hEmpty ⟨x₀K.val, hpos_sub_U₀ x₀K.val hφ₀_x₀, hmem⟩
   have hex_bad : ∃ y : Y, ∃ x₁ x₂ : K₀,
-      0 < φ₀ x₁.1 ∧ 0 < φ₀ x₂.1 ∧ (⟨projMap S x₁, mem_range_self x₁⟩ : XS) ∈ Ω ∧
-        (⟨projMap S x₂, mem_range_self x₂⟩ : XS) ∈ Ω ∧ 3 * ε / 4 ≤ dist (f x₁.1 y) (f x₂.1 y) := by
+      0 < φ₀ x₁.val ∧ 0 < φ₀ x₂.val ∧ (⟨projMap S x₁, mem_range_self x₁⟩ : XS) ∈ Ω ∧
+        (⟨projMap S x₂, mem_range_self x₂⟩ : XS) ∈ Ω ∧
+            3 * ε / 4 ≤ dist (f x₁.val y) (f x₂.val y) := by
     by_contra! hgood
     refine hVnm_not_osc ⟨Vnm, hVnm_open.mem_nhds hx₀_Vnm, fun x₁ hx₁ x₂ hx₂ y ↦ ?_⟩
     have hx₁K : x₁ ∈ K₀ := hpos_mem_K₀ x₁ hx₁.1
@@ -464,16 +472,47 @@ private lemma dense_uniformOscillationSet_of_locallyCompact_regular {X Y Z : Typ
     exact (hgood y ⟨x₁, hx₁K⟩ ⟨x₂, hx₂K⟩ hx₁.1 hx₂.1 hx₁Ω hx₂Ω).trans_le (by linarith)
   let y_wit : Y := hex_bad.choose
   obtain ⟨x₁K, x₂K, _, _, hx₁Ω, hx₂Ω, hdist_ge⟩ := hex_bad.choose_spec
-  have hy_next : y_wit ∈ (Bseq (n + 1)).1 := by
+  have hy_next : y_wit ∈ (Bseq (n + 1)).val := by
     change y_wit ∈ nextSet S hS
     refine Or.inr ⟨Ω, hΩ_BS, ?_⟩
     exact dite_eq_left_of_eq_true (eq_true hex_bad)
   have hy_Y₀ : y_wit ∈ Y₀ := subset_closure (mem_iUnion.mpr ⟨n + 1, hy_next⟩)
   have hq₁W : qInf x₁K ∈ Utilde := hWsubU (hCyl_to_W x₁K hx₁Ω).2
   have hq₂W : qInf x₂K ∈ Utilde := hWsubU (hCyl_to_W x₂K hx₂Ω).2
-  have hdist_lt : dist (f x₁K.1 y_wit) (f x₂K.1 y_wit) < ε / 2 := by
+  have hdist_lt : dist (f x₁K.val y_wit) (f x₂K.val y_wit) < ε / 2 := by
     simpa only [hfTilde_eq] using hUtilde_osc (qInf x₁K) hq₁W (qInf x₂K) hq₂W ⟨y_wit, hy_Y₀⟩
   linarith
+
+private lemma dense_uniformOscillationSet_pseudoMetric {X Y Z : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [RegularSpace X] [TopologicalSpace Y] [CompactSpace Y]
+    [PseudoMetricSpace Z] {f : X → Y → Z} (hfx : ∀ y : Y, Continuous (fun x ↦ f x y))
+    (hfy : ∀ x : X, Continuous (f x)) {ε : ℝ} (hε : 0 < ε) :
+    Dense (uniformOscillationSet f ε) := by
+  let fQ : X → Y → SeparationQuotient Z := fun x y ↦ SeparationQuotient.mk (f x y)
+  have hDenseQ := dense_uniformOscillationSet_of_locallyCompact_regular (f := fQ)
+    (fun y ↦ SeparationQuotient.continuous_mk.comp (hfx y))
+    (fun x ↦ SeparationQuotient.continuous_mk.comp (hfy x)) hε
+  refine hDenseQ.mono ?_
+  rintro x₀ ⟨U, hU, hbound⟩
+  refine ⟨U, hU, fun x₁ hx₁ x₂ hx₂ y ↦ ?_⟩
+  simpa only [fQ, SeparationQuotient.dist_mk] using hbound x₁ hx₁ x₂ hx₂ y
+
+/-- For a separately continuous map `f : X → Y → Z` from a locally compact regular space `X` and
+a compact space `Y` into a pseudometric space `Z`, every nonempty open set `U₀ ⊆ X` and every
+`ε > 0` admit a nonempty open subset `U ⊆ U₀` on which `f` has oscillation `< ε` in its first
+variable uniformly across all `y : Y`. -/
+theorem exists_nonempty_isOpen_dist_lt_of_separatelyContinuous_locallyCompact_regular
+    {X Y Z : Type*} [TopologicalSpace X] [LocallyCompactSpace X] [RegularSpace X]
+    [TopologicalSpace Y] [CompactSpace Y] [PseudoMetricSpace Z] {f : X → Y → Z}
+    (hfx : ∀ y : Y, Continuous (fun x ↦ f x y)) (hfy : ∀ x : X, Continuous (f x))
+    {U₀ : Set X} (hOU₀ : IsOpen U₀) (hU₀ : U₀.Nonempty) {ε : ℝ} (hε : 0 < ε) :
+    ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ U ⊆ U₀ ∧
+      ∀ x₁ ∈ U, ∀ x₂ ∈ U, ∀ y : Y, dist (f x₁ y) (f x₂ y) < ε := by
+  obtain ⟨x₀, hx₀U₀, U₁, hU₁_nhds, hbound⟩ := dense_iff_inter_open.mp
+    (dense_uniformOscillationSet_pseudoMetric hfx hfy hε) U₀ hOU₀ hU₀
+  obtain ⟨W, hWU₁, hWopen, hx₀W⟩ := mem_nhds_iff.mp hU₁_nhds
+  exact ⟨W ∩ U₀, hWopen.inter hOU₀, ⟨x₀, hx₀W, hx₀U₀⟩, inter_subset_right,
+    fun x₁ hx₁ x₂ hx₂ y ↦ hbound x₁ (hWU₁ hx₁.1) x₂ (hWU₁ hx₂.1) y⟩
 
 /-- **Namioka's joint continuity theorem**: if `X` is a locally compact regular space (in
 particular, any locally compact Hausdorff or compact Hausdorff space), `Y` is a compact space, and
@@ -484,19 +523,9 @@ theorem dense_setOf_forall_continuousAt_prod {X Y Z : Type*} [TopologicalSpace X
     [PseudoMetricSpace Z] {f : X → Y → Z} (hfx : ∀ y : Y, Continuous (fun x ↦ f x y))
     (hfy : ∀ x : X, Continuous (f x)) :
     Dense {x : X | ∀ y : Y, ContinuousAt (uncurry f) (x, y)} := by
-  let fQ : X → Y → SeparationQuotient Z := fun x y ↦ SeparationQuotient.mk (f x y)
-  have hfQx : ∀ y : Y, Continuous (fun x ↦ fQ x y) :=
-    fun y ↦ SeparationQuotient.continuous_mk.comp (hfx y)
-  have hfQy : ∀ x : X, Continuous (fQ x) :=
-    fun x ↦ SeparationQuotient.continuous_mk.comp (hfy x)
   rw [setOf_forall_continuousAt_prod_eq_iInter hfy]
-  refine dense_iInter_of_isOpen_nat (fun _ ↦ isOpen_uniformOscillationSet f _) fun n ↦ ?_
-  have hDenseQ : Dense (uniformOscillationSet fQ (1 / ((n : ℝ) + 1))) :=
-    dense_uniformOscillationSet_of_locallyCompact_regular hfQx hfQy (by positivity)
-  refine hDenseQ.mono ?_
-  rintro x₀ ⟨U, hU, hbound⟩
-  refine ⟨U, hU, fun x₁ hx₁ x₂ hx₂ y ↦ ?_⟩
-  simpa only [fQ, SeparationQuotient.dist_mk] using hbound x₁ hx₁ x₂ hx₂ y
+  exact dense_iInter_of_isOpen_nat (fun _ ↦ isOpen_uniformOscillationSet f _) fun n ↦
+    dense_uniformOscillationSet_pseudoMetric hfx hfy (by positivity)
 
 /-- Under the hypotheses of Namioka's theorem, the set of points `x : X` at which
 `Function.uncurry f` is jointly continuous along `{x} × Y` belongs to the residual filter on `X`. -/
@@ -773,15 +802,12 @@ end Monoid
 
 namespace IsTopologicalGroup
 
-/-- **Ellis's joint continuity and inversion theorem**: every locally compact Hausdorff group `G`
-whose multiplication is separately continuous is a topological group. -/
-theorem of_locallyCompactSpace_t2Space_separatelyContinuousMul (G : Type*) [Group G]
-    [TopologicalSpace G] [LocallyCompactSpace G] [T2Space G] [SeparatelyContinuousMul G] :
+/-- **Ellis's joint continuity and inversion theorem (weakly locally compact form)**: every weakly
+locally compact Hausdorff group `G` whose multiplication is separately continuous is a topological
+group. -/
+theorem of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousMul (G : Type*) [Group G]
+    [TopologicalSpace G] [WeaklyLocallyCompactSpace G] [T2Space G] [SeparatelyContinuousMul G] :
     IsTopologicalGroup G := by
-  let leftHomeo (g : G) : G ≃ₜ G :=
-    { toFun := (g * ·), invFun := (g⁻¹ * ·)
-      left_inv := inv_mul_cancel_left g, right_inv := mul_inv_cancel_left g
-      continuous_toFun := continuous_const_mul g, continuous_invFun := continuous_const_mul g⁻¹ }
   let smulG (g : G) (z : OnePoint G) : OnePoint G := OnePoint.map (g * ·) z
   let actOnePoint : MulAction G (OnePoint G) :=
     { smul := smulG
@@ -796,9 +822,9 @@ theorem of_locallyCompactSpace_t2Space_separatelyContinuousMul (G : Type*) [Grou
           change OnePoint.map ((g₁ * g₂) * ·) x = OnePoint.map (g₁ * ·) (OnePoint.map (g₂ * ·) x)
           rw [OnePoint.map_some, OnePoint.map_some, OnePoint.map_some, mul_assoc] }
   have hleft : ∀ g : G, Continuous (fun z : OnePoint G ↦ smulG g z) := fun g ↦ by
-    have heq : (fun z : OnePoint G ↦ smulG g z) = (leftHomeo g).onePointCongr :=
-      funext fun z ↦ (Homeomorph.onePointCongr_apply (leftHomeo g) z).symm
-    exact heq ▸ (leftHomeo g).onePointCongr.continuous
+    have heq : (fun z : OnePoint G ↦ smulG g z) = (Homeomorph.mulLeft g).onePointCongr :=
+      funext fun z ↦ (Homeomorph.onePointCongr_apply (Homeomorph.mulLeft g) z).symm
+    exact heq ▸ (Homeomorph.mulLeft g).onePointCongr.continuous
   have hright : ∀ z : OnePoint G, Continuous (fun g : G ↦ smulG g z) := fun z ↦ by
     cases z using OnePoint.rec with
     | infty => exact continuous_const
@@ -847,13 +873,39 @@ theorem of_locallyCompactSpace_t2Space_separatelyContinuousMul (G : Type*) [Grou
       rw [OnePoint.map_some] at hgz_eq
       rw [eq_inv_of_mul_eq_one_right (OnePoint.coe_injective hgz_eq)]
 
+/-- **Ellis's joint continuity and inversion theorem**: every locally compact Hausdorff group `G`
+whose multiplication is separately continuous is a topological group. -/
+theorem of_locallyCompactSpace_t2Space_separatelyContinuousMul (G : Type*) [Group G]
+    [TopologicalSpace G] [LocallyCompactSpace G] [T2Space G] [SeparatelyContinuousMul G] :
+    IsTopologicalGroup G := of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousMul G
+
 /-- Compact Hausdorff specialization of Ellis's theorem: every compact Hausdorff group `G` with
 separately continuous multiplication is a topological group. -/
 theorem of_compactSpace_t2Space_separatelyContinuousMul (G : Type*) [Group G]
     [TopologicalSpace G] [CompactSpace G] [T2Space G] [SeparatelyContinuousMul G] :
-    IsTopologicalGroup G := of_locallyCompactSpace_t2Space_separatelyContinuousMul G
+    IsTopologicalGroup G := of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousMul G
 
 end IsTopologicalGroup
+
+/-- **Ellis's joint continuity and negation theorem (weakly locally compact additive form)**: every
+weakly locally compact Hausdorff additive group `G` whose addition is separately continuous is a
+topological additive group. -/
+theorem IsTopologicalAddGroup.of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousAdd
+    (G : Type*) [AddGroup G] [TopologicalSpace G] [WeaklyLocallyCompactSpace G] [T2Space G]
+    [SeparatelyContinuousAdd G] : IsTopologicalAddGroup G := by
+  have _ : T2Space (Multiplicative G) :=
+    t2Space_iff_disjoint_nhds.mpr fun _ _ h ↦
+      t2Space_iff_disjoint_nhds.mp ‹T2Space G› (Multiplicative.toAdd.injective.ne h)
+  have h : IsTopologicalGroup (Multiplicative G) :=
+    IsTopologicalGroup.of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousMul
+      (Multiplicative G)
+  exact
+    { continuous_add := continuous_toAdd.comp (h.continuous_mul.comp
+        ((continuous_ofAdd.comp continuous_fst).prodMk (continuous_ofAdd.comp continuous_snd)))
+      continuous_neg := continuous_toAdd.comp (h.continuous_inv.comp continuous_ofAdd) }
+
+attribute [to_additive existing]
+  IsTopologicalGroup.of_weaklyLocallyCompactSpace_t2Space_separatelyContinuousMul
 
 namespace Monoid
 
@@ -910,16 +962,8 @@ theorem groupOfDenseIsUnit_def {M : Type*} [Monoid M] [TopologicalSpace M]
 @[simp, grind =] theorem groupOfDenseIsUnit_inv {M : Type*} [Monoid M] [TopologicalSpace M]
     [CompactSpace M] [T2Space M] [ContinuousMul M] (hDense : Dense {x : M | IsUnit x}) (x : M) :
     (groupOfDenseIsUnit hDense).inv x = ↑(isUnit_of_dense_isUnit hDense x).unit⁻¹ := by
-  let grp : Group M := groupOfDenseIsUnit hDense
-  have h1 : @Inv.inv M grp.toInv x * x = 1 := @inv_mul_cancel M grp x
-  have hx : x * ↑(isUnit_of_dense_isUnit hDense x).unit⁻¹ = 1 :=
-    (isUnit_of_dense_isUnit hDense x).mul_val_inv
-  calc @Inv.inv M grp.toInv x
-    _ = @Inv.inv M grp.toInv x * (x * ↑(isUnit_of_dense_isUnit hDense x).unit⁻¹) := by
-      rw [hx, mul_one]
-    _ = (@Inv.inv M grp.toInv x * x) * ↑(isUnit_of_dense_isUnit hDense x).unit⁻¹ :=
-      (mul_assoc _ _ _).symm
-    _ = ↑(isUnit_of_dense_isUnit hDense x).unit⁻¹ := by rw [h1, one_mul]
+  let : Group M := groupOfDenseIsUnit hDense
+  exact inv_eq_of_mul_eq_one_right (isUnit_of_dense_isUnit hDense x).mul_val_inv
 
 /-- Any compact Hausdorff topological monoid `M` with a dense set of units is a compact Hausdorff
 topological group under `Monoid.groupOfDenseIsUnit`. -/
@@ -1031,7 +1075,7 @@ theorem HasUniqueInverses.eq_inv_iff_isSemigroupInverse {S : Type*} [Semigroup S
 /-- On a monoid `M` satisfying `Semigroup.HasUniqueInverses M`, the monoid inverse of every unit
 `u : Mˣ` coincides with `h.inv u.1`. -/
 theorem HasUniqueInverses.units_inv_eq_inv {M : Type*} [Monoid M] (h : HasUniqueInverses M)
-    (u : Mˣ) : (↑u⁻¹ : M) = h.inv u.1 := by
+    (u : Mˣ) : (↑u⁻¹ : M) = h.inv u.val := by
   rw [h.eq_inv_iff_isSemigroupInverse, isSemigroupInverse_iff]
   exact ⟨by rw [Units.mul_inv, one_mul], by rw [Units.inv_mul, one_mul]⟩
 
@@ -1307,7 +1351,7 @@ instance instTopologicalSpace : TopologicalSpace OnePointAddInt :=
   TopologicalSpace.induced raw inferInstance
 
 /-- Canonical homeomorphism `Semigroup.OnePointAddInt ≃ₜ OnePoint ℤ`. -/
-def homeomorphOnePoint : OnePointAddInt ≃ₜ OnePoint ℤ where
+@[expose] def homeomorphOnePoint : OnePointAddInt ≃ₜ OnePoint ℤ where
   toFun := raw
   invFun := mk
   left_inv x := by cases x; rfl
@@ -1362,12 +1406,12 @@ def invOp (x : OnePointAddInt) : OnePointAddInt :=
 @[simp, grind =] theorem invOp_ofInt (n : ℤ) : invOp (ofInt n) = ofInt (-n) := by
   ext; simp [invOp, ofInt, OnePoint.elim_some]
 
-/-- Sharpness witness for Lawson's theorem and `Monoid.isClosed_setOf_isUnit`:
+/- Sharpness witness for Lawson's theorem and `Monoid.isClosed_setOf_isUnit`:
 `Semigroup.OnePointAddInt` is a nontrivial compact Hausdorff commutative monoid satisfying
 `Semigroup.IsInverseSemigroupContinuousInv` whose set of units `{u | IsUnit u}` is dense, yet
 `infty` is not a unit, `{u | IsUnit u}` is not closed, and multiplication is not jointly continuous
 at `(infty, infty)`. -/
-theorem sharpness_witness :
+example :
     Nontrivial OnePointAddInt ∧ IsInverseSemigroupContinuousInv OnePointAddInt ∧
       Dense {u : OnePointAddInt | IsUnit u} ∧ ¬ IsUnit infty ∧
       ¬ IsClosed {u : OnePointAddInt | IsUnit u} ∧

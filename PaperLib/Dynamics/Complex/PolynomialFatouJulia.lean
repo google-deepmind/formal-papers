@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Dynamics.Complex.PolynomialConnectivity
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
@@ -59,6 +60,11 @@ degree $d \ge 2$ over `PaperLib.Dynamics.Complex.PolynomialConnectivity`,
   `Complex.isCantorSet_juliaSet_unicriticalPoly_iff`
 - `Polynomial.isCantorSet_juliaSet_X_cube_sub_three_hundred_X_add_1980`,
   `Polynomial.exists_cubic_isTotallyDisconnected_juliaSet_and_mem_criticalPoints_filledJuliaSet`
+
+## References
+
+* Rui-Xi Wang, *$p$-adic alternated Julia sets*, arXiv:2507.02133 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -105,7 +111,7 @@ theorem criticalPoints_polyIterate (P : ℂ[X]) (n : ℕ) :
 private lemma not_isConnected_of_isCantorSet_aux {X : Type*} [TopologicalSpace X]
     {C : Set X} (hC : Descriptive.IsCantorSet C) : ¬ IsConnected C := fun hconn ↦ by
   obtain ⟨x, hx⟩ := hC.nonempty
-  obtain ⟨y, ⟨_, hyC⟩, hyx⟩ := accPt_iff_nhds.mp (hC.perfect.2 x hx) univ Filter.univ_mem
+  obtain ⟨y, ⟨_, hyC⟩, hyx⟩ := accPt_iff_nhds.mp (hC.perfect.preperfect x hx) univ Filter.univ_mem
   exact hyx (hC.isTotallyDisconnected C Subset.rfl hconn.isPreconnected hyC hx)
 
 private lemma closure_preimage_polyIterate_ball_subset {P : ℂ[X]} (hd : 2 ≤ P.natDegree)
@@ -398,9 +404,9 @@ private lemma finite_connectedComponents_preimage_ball {Q : ℂ[X]} (hQ : 1 ≤ 
       intro h0; simp [h0] at hQ)).mpr hr_eq)
     exact ⟨r, hr_root, ((connectedComponentIn_eq hr_comp).symm ▸ mem_connectedComponentIn hz)⟩
   let f : R0 → ConnectedComponents V := fun r ↦
-    ConnectedComponents.mk ⟨r.1, by
-      have hr : Q.eval r.1 = 0 := (mem_roots (fun h0 ↦ by simp [h0] at hQ)).mp
-        (Multiset.mem_toFinset.mp r.2)
+    ConnectedComponents.mk ⟨r.val, by
+      have hr : Q.eval r.val = 0 := (mem_roots (fun h0 ↦ by simp [h0] at hQ)).mp
+        (Multiset.mem_toFinset.mp r.property)
       simp only [V, mem_preimage, hr, mem_ball_zero_iff, norm_zero, hR]⟩
   refine Finite.of_surjective f fun c ↦ ?_
   obtain ⟨⟨z, hz⟩, rfl⟩ := ConnectedComponents.surjective_coe c
@@ -449,9 +455,9 @@ private lemma exists_biholomorphic_component_inverse {P : ℂ[X]} (hd : 1 ≤ P.
       (HasStrictFDerivAt.toOpenPartialHomeomorph_coe _).symm⟩
   have : SimplyConnectedSpace W := hW_sc
   have : LocallyPathConnectedSpace W := hW_open.locallyPathConnectedSpace
-  let incl : C(W, ℂ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let incl : C(W, ℂ) := ⟨Subtype.val, continuous_subtypeVal⟩
   obtain ⟨F, ⟨hFz, hPF⟩, _⟩ := hcov_W.existsUnique_continuousMap_lifts incl
-    (a₀ := ⟨P.eval z, hz⟩) (e₀ := z) rfl (fun w ↦ w.2)
+    (a₀ := ⟨P.eval z, hz⟩) (e₀ := z) rfl (fun w ↦ w.property)
   let s : ℂ → ℂ := fun w ↦ if hw : w ∈ W then F ⟨w, hw⟩ else 0
   have hs_eq : ∀ w (hw : w ∈ W), s w = F ⟨w, hw⟩ := fun _ _ ↦ by
     dsimp only [s]; split_ifs; rfl
@@ -463,9 +469,9 @@ private lemma exists_biholomorphic_component_inverse {P : ℂ[X]} (hd : 1 ≤ P.
     refine hF_conn.isPreconnected.subset_connectedComponentIn ?_ (by
       rintro _ ⟨u, rfl⟩
       change P.eval (F u) ∈ W
-      have hu : P.eval (F u) = u.1 := congrFun hPF u
+      have hu : P.eval (F u) = u.val := congrFun hPF u
       rw [hu]
-      exact u.2) ⟨⟨w, hw⟩, rfl⟩
+      exact u.property) ⟨⟨w, hw⟩, rfl⟩
     exact ⟨⟨P.eval z, hz⟩, hFz⟩
   have hs_eval : ∀ w ∈ W, P.eval (s w) = w := fun w hw ↦ by
     rw [hs_eq w hw]
@@ -485,8 +491,8 @@ private lemma exists_biholomorphic_component_inverse {P : ℂ[X]} (hd : 1 ≤ P.
     let Γ₁ : C(unitInterval, P.eval ⁻¹' W) := γ_pre
     let Γ₂ : C(unitInterval, P.eval ⁻¹' W) :=
       ⟨fun t ↦ ⟨F (δ t), connectedComponentIn_subset _ _ (by
-        rw [← hs_eq (δ t).1 (δ t).2]
-        exact hs_maps (δ t).2)⟩,
+        rw [← hs_eq (δ t).val (δ t).property]
+        exact hs_maps (δ t).property)⟩,
         (F.continuous.comp δ.continuous).subtype_mk _⟩
     have hp := hcov_W.isCoveringMap_restrictPreimage
     have hlift1 : hp.liftPath δ ⟨z, hz⟩ (Subtype.ext (by simp [δ, γ.source])) = Γ₁ := by
@@ -497,7 +503,7 @@ private lemma exists_biholomorphic_component_inverse {P : ℂ[X]} (hd : 1 ≤ P.
       · ext t
         exact congrFun hPF (δ t)
       · exact Subtype.ext (by simp [Γ₂, δ, γ.source, hFz])
-    have h1 := congrArg (fun g : C(unitInterval, P.eval ⁻¹' W) ↦ (g 1).1)
+    have h1 := congrArg (fun g : C(unitInterval, P.eval ⁻¹' W) ↦ (g 1).val)
       (hlift1.symm.trans hlift2)
     dsimp [γ_pre, Γ₁, Γ₂, δ] at h1
     have h1' : x = F ⟨P.eval x, connectedComponentIn_subset (P.eval ⁻¹' W) z hx⟩ := by
@@ -544,7 +550,7 @@ private lemma exists_riemann_coords_with_strict_radius_fj {U : ℕ → Set ℂ} 
     (hU_fin : Finite (ConnectedComponents (U N))) (hU_nest : closure (U (N + 1)) ⊆ U N)
     (hUN_ne : (U N).Nonempty) :
     let W : ConnectedComponents (U N) → Set ℂ :=
-      fun c ↦ connectedComponentIn (U N) (Quotient.out c).1
+      fun c ↦ connectedComponentIn (U N) (Quotient.out c).val
     ∃ (φ ψ : ConnectedComponents (U N) → ℂ → ℂ) (r : ℝ),
       0 ≤ r ∧ r < 1 ∧ (∀ c, BijOn (φ c) (W c) (ball 0 1)) ∧
       (∀ c, DifferentiableOn ℂ (φ c) (W c)) ∧ (∀ c, DifferentiableOn ℂ (ψ c) (ball 0 1)) ∧
@@ -555,10 +561,10 @@ private lemma exists_riemann_coords_with_strict_radius_fj {U : ℕ → Set ℂ} 
   choose φ hφ_bij hφ_diff hψ_diff hψφ _ using fun c : ConnectedComponents (U N) ↦
     TauCeti.exists_bijOn_ball_differentiableOn_invFunOn (hU_open N).connectedComponentIn
       (TauCeti.isSimplyConnected_of_filledHull_subset (hU_open N).connectedComponentIn
-        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).2)
+        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).property)
         (filledHull_eq_self_of_isBounded_of_isConnected_compl_fj
           ((hU_bdd N).subset (connectedComponentIn_subset _ _))
-          (hU_compl N _ (Quotient.out c).2)).le)
+          (hU_compl N _ (Quotient.out c).property)).le)
       (fun heq ↦ NormedSpace.unbounded_univ ℝ ℂ
         (heq ▸ (hU_bdd N).subset (connectedComponentIn_subset _ _)))
   have hrc : ∀ c : ConnectedComponents (U N),
@@ -570,7 +576,7 @@ private lemma exists_riemann_coords_with_strict_radius_fj {U : ℕ → Set ℂ} 
           closure (U (N + 1)) ∩ W c = closure (U (N + 1)) \ (U N \ W c)) ▸
           isClosed_closure.sdiff (isOpen_iff_mem_nhds.mpr fun z hz ↦ mem_nhds_iff.mpr
             ⟨connectedComponentIn (U N) z, fun w hw ↦ ⟨connectedComponentIn_subset _ _ hw,
-              fun hwW ↦ hz.2 <| show z ∈ connectedComponentIn (U N) (Quotient.out c).1 from
+              fun hwW ↦ hz.2 <| show z ∈ connectedComponentIn (U N) (Quotient.out c).val from
                 ((connectedComponentIn_eq hwW).trans (connectedComponentIn_eq hw).symm).symm ▸
                   mem_connectedComponentIn hz.1⟩,
               (hU_open N).connectedComponentIn, mem_connectedComponentIn hz.1⟩)) inter_subset_left
@@ -626,7 +632,7 @@ private lemma exists_shrinking_exhaustion_of_disjoint_criticalPoints {P : ℂ[X]
       exact disjoint_left.mp hdisj hc hc_in
     rwa [← hU_inter, mem_iInter, not_forall] at hnotK
   choose N_crit hN_crit using fun c : P.criticalPointsFinset ↦
-    hcrit_disj c.1 ((P.coe_criticalPointsFinset hP1) ▸ c.2)
+    hcrit_disj c.val ((P.coe_criticalPointsFinset hP1) ▸ c.property)
   let N : ℕ := P.criticalPointsFinset.attach.sup N_crit
   have hN_ncrit : ∀ c ∈ P.criticalPoints, P.eval c ∉ U N := fun c hc ↦ by
     have hc_fin : c ∈ P.criticalPointsFinset :=
@@ -639,14 +645,14 @@ private lemma exists_shrinking_exhaustion_of_disjoint_criticalPoints {P : ℂ[X]
     exists_riemann_coords_with_strict_radius_fj hU_open hU_bdd hU_compl (hU_fin N) (hU_nest N)
       ⟨y₀, (mem_iInter.mp (hU_inter.symm ▸ hy₀)) N⟩
   let W : ConnectedComponents (U N) → Set ℂ :=
-    fun c ↦ connectedComponentIn (U N) (Quotient.out c).1
+    fun c ↦ connectedComponentIn (U N) (Quotient.out c).val
   let lam : ℝ := 2 * r / (1 + r ^ 2)
   have hlam0 : 0 ≤ lam := by dsimp [lam]; positivity
   have hlam1 : lam < 1 := by dsimp [lam]; rw [div_lt_one (by positivity)]; nlinarith
   let comp : ∀ {z}, z ∈ U N → ConnectedComponents (U N) := fun hz ↦ ConnectedComponents.mk ⟨_, hz⟩
   have hW_eq : ∀ {z} (hz : z ∈ U N), W (comp hz) = connectedComponentIn (U N) z := fun hz ↦
     (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (F := U N)
-      (Quotient.out (comp hz)).2 hz).mp (Quotient.out_eq' (comp hz))
+      (Quotient.out (comp hz)).property hz).mp (Quotient.out_eq' (comp hz))
   have hmem_W : ∀ {z} (hz : z ∈ U N), z ∈ W (comp hz) := fun hz ↦
     hW_eq hz ▸ mem_connectedComponentIn hz
   have hcontract : ∀ {z₁ z₂ : ℂ} (hz₁ : z₁ ∈ U (N + 1)), z₂ ∈ connectedComponentIn (U (N + 1)) z₁ →
@@ -673,9 +679,9 @@ private lemma exists_shrinking_exhaustion_of_disjoint_criticalPoints {P : ℂ[X]
     have hz₁_pre : z₁ ∈ P.eval ⁻¹' W c := hmem_W (hstep_mem hz₁)
     obtain ⟨s, hs_diff, hs_maps, _, hs_left⟩ :=
       exists_biholomorphic_component_inverse hP1 (hU_open N).connectedComponentIn
-        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).2)
+        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).property)
         ((hU_bdd N).subset (connectedComponentIn_subset _ _))
-        (hU_compl N _ (Quotient.out c).2) hW_ncrit hz₁_pre
+        (hU_compl N _ (Quotient.out c).property) hW_ncrit hz₁_pre
     set V := connectedComponentIn (P.eval ⁻¹' W c) z₁
     have hV_Wc' : V ⊆ W c' := hV_eq ▸ (hW_eq (hU_anti (Nat.le_succ N) hz₁)).symm ▸
       connectedComponentIn_mono z₁ (hU_anti (Nat.le_succ N))
@@ -736,7 +742,7 @@ theorem interior_filledJuliaSet_eq_empty_of_isTotallyDisconnected {P : ℂ[X]}
     (htd : IsTotallyDisconnected P.filledJuliaSet) :
     interior P.filledJuliaSet = ∅ := by
   by_contra hne
-  obtain ⟨z₀, hz₀⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨z₀, hz₀⟩ := ne_empty_iff_nonempty.mp hne
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior z₀ hz₀
   have hconn : IsPreconnected (ball z₀ r) := (convex_ball z₀ r).isPreconnected
   have hsub : ball z₀ r ⊆ P.filledJuliaSet := hball.trans interior_subset
@@ -1095,7 +1101,7 @@ private lemma cubicSharpness_isTotallyDisconnected_K :
   have hKG_sub_td : TotallyDisconnectedSpace cubicSharpnessG.filledJuliaSet :=
     ⟨fun s _ hs x₁ hx₁ x₂ hx₂ ↦
       Subtype.ext (hKG_td (Subtype.val '' s) (Subtype.coe_image_subset _ _)
-        (hs.image _ continuous_subtype_val.continuousOn) ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, rfl⟩)⟩
+        (hs.image _ continuous_subtypeVal.continuousOn) ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, rfl⟩)⟩
   have hKG_cpt_sp : CompactSpace cubicSharpnessG.filledJuliaSet :=
     isCompact_iff_compactSpace.mp hKG_cpt
   let u₀ : cubicSharpnessG.filledJuliaSet := ⟨u, huG⟩
@@ -1116,8 +1122,8 @@ private lemma cubicSharpness_isTotallyDisconnected_K :
   have hvA : v₀ ∉ A := fun h ↦ hvA₁ h.1
   have hnegvA : negv₀ ∉ A := fun h ↦ hnegvA₂ h.2
   let negK : cubicSharpnessG.filledJuliaSet → cubicSharpnessG.filledJuliaSet :=
-    fun w ↦ ⟨-w.1, cubicSharpness_filledJuliaSet_G_neg w.2⟩
-  have hnegK_cont : Continuous negK := continuous_subtype_val.neg.subtype_mk _
+    fun w ↦ ⟨-w.val, cubicSharpness_filledJuliaSet_G_neg w.property⟩
+  have hnegK_cont : Continuous negK := continuous_subtypeVal.neg.subtype_mk _
   let B : Set cubicSharpnessG.filledJuliaSet := A ∪ negK ⁻¹' A
   have hB_clopen : IsClopen B := hA_clopen.union (hA_clopen.preimage hnegK_cont)
   have hB_symm : ∀ w : cubicSharpnessG.filledJuliaSet, w ∈ B ↔ negK w ∈ B := fun w ↦ by
@@ -1130,8 +1136,8 @@ private lemma cubicSharpness_isTotallyDisconnected_K :
     · exact hnegvA hv2
   let K₁ : Set ℂ := Subtype.val '' B
   let K₂ : Set ℂ := Subtype.val '' Bᶜ
-  have hK₁_cpt : IsCompact K₁ := hB_clopen.isClosed.isCompact.image continuous_subtype_val
-  have hK₂_cpt : IsCompact K₂ := hB_clopen.compl.isClosed.isCompact.image continuous_subtype_val
+  have hK₁_cpt : IsCompact K₁ := hB_clopen.isClosed.isCompact.image continuous_subtypeVal
+  have hK₂_cpt : IsCompact K₂ := hB_clopen.compl.isClosed.isCompact.image continuous_subtypeVal
   let S₁ : Set ℂ := cubicSharpnessS.eval '' K₁
   let S₂ : Set ℂ := cubicSharpnessS.eval '' K₂
   have hS₁_closed : IsClosed S₁ := (hK₁_cpt.image cubicSharpnessS.continuous).isClosed
@@ -1139,7 +1145,7 @@ private lemma cubicSharpness_isTotallyDisconnected_K :
   have hS_disj : Disjoint S₁ S₂ := disjoint_left.mpr fun z hz₁ hz₂ ↦ by
     obtain ⟨w₁, ⟨⟨w₁', hw₁'B, rfl⟩, rfl⟩⟩ := hz₁
     obtain ⟨w₂, ⟨⟨w₂', hw₂'Bc, rfl⟩, heq⟩⟩ := hz₂
-    rcases (hS_inj w₁'.1 w₂'.1).mp heq.symm with h12 | h12
+    rcases (hS_inj w₁'.val w₂'.val).mp heq.symm with h12 | h12
     · exact hw₂'Bc (Subtype.ext h12 ▸ hw₁'B)
     · have hneg_eq : negK w₁' = w₂' := Subtype.ext (by simp [negK, h12])
       exact hw₂'Bc (hneg_eq ▸ (hB_symm w₁').mp hw₁'B)

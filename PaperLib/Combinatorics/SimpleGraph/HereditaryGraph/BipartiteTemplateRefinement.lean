@@ -65,17 +65,17 @@ private lemma exists_embedding_fin_of_le_ncard [Finite B] {S : Set B} {s : ℕ}
   let e0 : Fin s ↪ S :=
     (Fin.castLEEmb (by simpa [Set.ncard, Nat.card_eq_fintype_card] using hs)).trans
       (Fintype.equivFin S).symm.toEmbedding
-  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).2⟩
+  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).property⟩
 
 private lemma not_le_one_of_two_distinct [Finite B] {X : Type*} {S : Set B} (f : X ↪ ↑S)
     {x₀ x₁ : X} (hne : x₀ ≠ x₁) (hS : S.ncard ≤ 1) : False := by
-  let g : Fin 2 → B := fun i ↦ (f (if i = 0 then x₀ else x₁)).1
+  let g : Fin 2 → B := fun i ↦ (f (if i = 0 then x₀ else x₁)).val
   have hinj : Function.Injective g := fun i₁ i₂ heq ↦ by
     have h_emb := f.injective (Subtype.ext heq)
     fin_cases i₁ <;> fin_cases i₂ <;> first | rfl | exact False.elim (hne h_emb) |
       exact False.elim (hne h_emb.symm)
   have h1 := Set.ncard_le_ncard (s := g '' Set.univ) (t := S)
-    (by rintro _ ⟨j, _, rfl⟩; exact (f _).2)
+    (by rintro _ ⟨j, _, rfl⟩; exact (f _).property)
   rw [Set.ncard_image_of_injective Set.univ hinj, Set.ncard_univ, Nat.card_fin] at h1; omega
 
 private lemma isInducedSubgraphFree_nUpsilon_of_ncard_bot_le_one [Finite B]
@@ -83,7 +83,7 @@ private lemma isInducedSubgraphFree_nUpsilon_of_ncard_bot_le_one [Finite B]
     (hB' : B'.ncard ≤ 1) : (G.induce A' B').IsInducedSubgraphFree (nUpsilon m k) :=
   fun ⟨f⟩ ↦ not_le_one_of_two_distinct f.botEmbedding (x₀ := (⟨0, by omega⟩, ()))
     (x₁ := (⟨1, by omega⟩, ()))
-    (fun h ↦ by have : (0 : ℕ) = 1 := congrArg (·.1.1) h; omega) hB'
+    (fun h ↦ by have : (0 : ℕ) = 1 := congrArg (·.1.val) h; omega) hB'
 
 private lemma isInducedSubgraphFree_compl_nUpsilon_of_ncard_bot_le_one [Finite B]
     {G : BipartiteGraph A B} {m k : ℕ} (hm : 2 ≤ m) (A' : Set A) {B' : Set B}
@@ -103,7 +103,7 @@ private lemma isInducedSubgraphFree_nUpsilon_of_ncard_top_le_one [Finite A]
     (hA' : A'.ncard ≤ 1) : (G.induce A' B').IsInducedSubgraphFree (nUpsilon m k) :=
   fun ⟨f⟩ ↦ not_le_one_of_two_distinct f.topEmbedding
     (x₀ := (⟨0, by omega⟩, ⟨0, hk⟩)) (x₁ := (⟨1, by omega⟩, ⟨0, hk⟩))
-    (fun h ↦ by have : (0 : ℕ) = 1 := congrArg (·.1.1) h; omega) hA'
+    (fun h ↦ by have : (0 : ℕ) = 1 := congrArg (·.1.val) h; omega) hA'
 
 private lemma isInducedSubgraphFree_compl_nLambda_of_ncard_bot_le_one [Finite B]
     {G : BipartiteGraph A B} {m k : ℕ} (hm : 2 ≤ m) (hk : 1 ≤ k) (A' : Set A) {B' : Set B}
@@ -118,17 +118,17 @@ private lemma isInducedSubgraphFree_nUpsilon_of_joined {G : BipartiteGraph A B} 
   rintro ⟨f⟩
   have h_rel :=
     (f.map_rel_iff (a := (⟨0, by omega⟩, ⟨0, hk⟩)) (b := (⟨1, by omega⟩, ()))).mp
-      (hjoin _ (f.topEmbedding _).2 _ (f.botEmbedding _).2)
+      (hjoin _ (f.topEmbedding _).property _ (f.botEmbedding _).property)
   simp only [nUpsilon_adj] at h_rel; have : (0 : ℕ) = 1 := congrArg Fin.val h_rel; omega
 
 private def padPartition {α : Type*} {p M : ℕ} (P : Fin p → Set α) (j : Fin M) : Set α :=
-  if hj : j.1 < p then P ⟨j.1, hj⟩ else ∅
+  if hj : j.val < p then P ⟨j.val, hj⟩ else ∅
 
 private lemma pairwise_disjoint_padPartition {α : Type*} {p M : ℕ} {P : Fin p → Set α}
     (hdisj : Pairwise (fun j₁ j₂ ↦ Disjoint (P j₁) (P j₂))) :
     Pairwise (fun j₁ j₂ : Fin M ↦ Disjoint (padPartition P j₁) (padPartition P j₂)) := by
   intro j₁ j₂ hne; dsimp [padPartition]; split_ifs with h₁ h₂
-  · exact hdisj (fun h ↦ hne (Fin.ext (congrArg (fun x : Fin p ↦ x.1) h)))
+  · exact hdisj (fun h ↦ hne (Fin.ext (congrArg (fun x : Fin p ↦ x.val) h)))
   all_goals simp
 
 private lemma iUnion_padPartition {α : Type*} {p M : ℕ} (hp : p ≤ M) {P : Fin p → Set α}
@@ -136,21 +136,21 @@ private lemma iUnion_padPartition {α : Type*} {p M : ℕ} (hp : p ≤ M) {P : F
   ext x; simp only [Set.mem_iUnion, padPartition]
   refine ⟨fun ⟨j, hj⟩ ↦ by
       split_ifs at hj with h
-      exacts [hunion ▸ Set.mem_iUnion.mpr ⟨⟨j.1, h⟩, hj⟩, False.elim hj],
+      exacts [hunion ▸ Set.mem_iUnion.mpr ⟨⟨j.val, h⟩, hj⟩, False.elim hj],
     fun hx ↦ let ⟨j₀, hj₀⟩ := Set.mem_iUnion.mp (hunion.symm ▸ hx)
-      ⟨⟨j₀.1, j₀.2.trans_le hp⟩, by simpa [j₀.2] using hj₀⟩⟩
+      ⟨⟨j₀.val, j₀.isLt.trans_le hp⟩, by simpa [j₀.isLt] using hj₀⟩⟩
 
 private lemma exists_singleton_partition_of_ncard_le {α : Type*} [Finite α] {S : Set α} {M : ℕ}
     (hS : S.ncard ≤ M) :
     ∃ partS : Fin M → Set α, Pairwise (fun i j ↦ Disjoint (partS i) (partS j)) ∧
       (⋃ j : Fin M, partS j) = S ∧ ∀ j : Fin M, (partS j).ncard ≤ 1 := by
   have := Fintype.ofFinite S; let e : Fin (Fintype.card S) ≃ S := (Fintype.equivFin S).symm
-  refine ⟨padPartition (fun i ↦ {(e i).1}),
+  refine ⟨padPartition (fun i ↦ {(e i).val}),
     pairwise_disjoint_padPartition fun _ _ h ↦
       Set.disjoint_singleton.mpr (fun heq ↦ h (e.injective (Subtype.ext heq))),
     iUnion_padPartition (by simpa [Set.ncard, Nat.card_eq_fintype_card] using hS) (by
       ext y; simp only [Set.mem_iUnion, Set.mem_singleton_iff]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hy ↦ ⟨e.symm ⟨y, hy⟩, by simp⟩⟩),
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hy ↦ ⟨e.symm ⟨y, hy⟩, by simp⟩⟩),
     fun j ↦ by dsimp [padPartition]; split_ifs <;> simp⟩
 
 private lemma pairwise_disjoint_sumPartition {α : Type*} {p₁ p₂ : ℕ} {U₁ U₂ : Set α}
@@ -205,10 +205,10 @@ private lemma exists_sdiff_singleton_refinement {α : Type*} [Finite α] {p M : 
       ((iUnion_sumPartition h_part₁_union hss_union).trans (Set.sdiff_union_of_subset hss_sub)),
     fun g ↦ ?_⟩
   dsimp [padPartition]; split_ifs with hlt
-  · dsimp [comb]; rcases finSumFinEquiv.symm ⟨g.1, hlt⟩ with i | i
+  · dsimp [comb]; rcases finSumFinEquiv.symm ⟨g.val, hlt⟩ with i | i
     · dsimp [part₁, padPartition]; split_ifs with hip
-      · exact Or.inl ⟨⟨i.1, hip⟩, Set.sdiff_subset, fun _ hx ↦
-          ⟨hunion₀ ▸ Set.mem_iUnion.mpr ⟨⟨i.1, hip⟩, hx.1⟩, hx.2⟩⟩
+      · exact Or.inl ⟨⟨i.val, hip⟩, Set.sdiff_subset, fun _ hx ↦
+          ⟨hunion₀ ▸ Set.mem_iUnion.mpr ⟨⟨i.val, hip⟩, hx.1⟩, hx.2⟩⟩
       · exact Or.inr (by simp)
     · exact Or.inr (hss_le_one i)
   · exact Or.inr (by simp)
@@ -241,22 +241,22 @@ private lemma exists_inter_refinement {α : Type*} {p₁ p₂ M : ℕ} (hp₁ : 
     have ⟨i₂, hi₂⟩ := Set.mem_iUnion.mp ((iUnion_padPartition hp₂ hunion₂).symm ▸ hxS)
     exact ⟨eProd.symm (i₁, i₂), by simpa using ⟨hi₁, hi₂⟩⟩
   · dsimp [sub, padPartition]; split_ifs with h₁ h₂
-    · exact Or.inr ⟨⟨(eProd g).1.1, h₁⟩, ⟨(eProd g).2.1, h₂⟩, Set.inter_subset_left,
+    · exact Or.inr ⟨⟨(eProd g).1.val, h₁⟩, ⟨(eProd g).2.val, h₂⟩, Set.inter_subset_left,
         Set.inter_subset_right⟩
     all_goals exact Or.inl (by simp)
 
 private lemma finCases_prod_injective {X L : Type*} {m : ℕ} {U : Set X} {g₀ : L → X}
     (hg₀_inj : Function.Injective g₀) (hg₀_not : ∀ l, g₀ l ∉ U) {g₁ : Fin m × L ↪ ↑U} :
     Function.Injective (fun p : Fin (m + 1) × L ↦
-      (Fin.cases (g₀ p.2) (fun i ↦ (g₁ (i, p.2)).1) p.1 : X)) := by
+      (Fin.cases (g₀ p.2) (fun i ↦ (g₁ (i, p.2)).val) p.1 : X)) := by
   rintro ⟨i₁, l₁⟩ ⟨i₂, l₂⟩ heq
   induction i₁ using Fin.cases with
   | zero => induction i₂ using Fin.cases with
     | zero => exact Prod.ext rfl (hg₀_inj (by simpa using heq))
-    | succ j₂ => exact (hg₀_not l₁ ((by simpa using heq : g₀ l₁ = _) ▸ (g₁ (j₂, l₂)).2)).elim
+    | succ j₂ => exact (hg₀_not l₁ ((by simpa using heq : g₀ l₁ = _) ▸ (g₁ (j₂, l₂)).property)).elim
   | succ j₁ => induction i₂ using Fin.cases with
     | zero =>
-      exact (hg₀_not l₂ ((by simpa using heq.symm : g₀ l₂ = _) ▸ (g₁ (j₁, l₁)).2)).elim
+      exact (hg₀_not l₂ ((by simpa using heq.symm : g₀ l₂ = _) ▸ (g₁ (j₁, l₁)).property)).elim
     | succ j₂ => rcases g₁.injective (Subtype.ext (by simpa using heq)) with ⟨rfl, rfl⟩; rfl
 
 end PrivateHelpers
@@ -359,10 +359,10 @@ theorem isInducedSubgraphFree_compl_nUpsilon_of_coStar_extension [Finite A]
   | zero => induction i₂ using Fin.cases with
     | zero => exact iff_of_false (hS_nonadj (eS l₁) (heS l₁)) (Classical.not_not.mpr rfl)
     | succ j₂ =>
-      exact iff_of_true (hB'_join _ (heS l₁) _ (f.botEmbedding (j₂, ())).2)
+      exact iff_of_true (hB'_join _ (heS l₁) _ (f.botEmbedding (j₂, ())).property)
         (Fin.succ_ne_zero j₂).symm
   | succ j₁ => induction i₂ using Fin.cases with
-    | zero => exact iff_of_true (hAi (f.topEmbedding (j₁, l₁)).2) (Fin.succ_ne_zero j₁)
+    | zero => exact iff_of_true (hAi (f.topEmbedding (j₁, l₁)).property) (Fin.succ_ne_zero j₁)
     | succ j₂ =>
       have h_rel := f.map_rel_iff (a := (j₁, l₁)) (b := (j₂, ()))
       simp only [induce_adj, compl_adj, nUpsilon_adj] at h_rel
@@ -395,8 +395,8 @@ theorem exists_partition_choose_of_isBotRCovered [Finite A] {G : BipartiteGraph 
       fun a ha ↦ (hS_sub (Set.mem_toFinset.mp ha)).1⟩
   choose sOf hsOf_mem hsOf_adj using h_has_sub
   let idxOf : ∀ y ∈ Bc, Fin (M.choose k) := fun y hy ↦
-    ⟨(eK ⟨sOf y hy, hsOf_mem y hy⟩).1,
-      (eK ⟨sOf y hy, hsOf_mem y hy⟩).2.trans_le hK_card⟩
+    ⟨(eK ⟨sOf y hy, hsOf_mem y hy⟩).val,
+      (eK ⟨sOf y hy, hsOf_mem y hy⟩).isLt.trans_le hK_card⟩
   let partBc : Fin (M.choose k) → Set B := fun j ↦ {y : B | ∃ hy : y ∈ Bc, idxOf y hy = j}
   refine ⟨partBc, fun _ _ hne ↦ Set.disjoint_left.mpr (fun _ ⟨_, h₁⟩ ⟨_, h₂⟩ ↦
       hne (h₁.symm.trans h₂)),
@@ -409,7 +409,7 @@ theorem exists_partition_choose_of_isBotRCovered [Finite A] {G : BipartiteGraph 
       by rw [Set.ncard_coe_finset]; exact (Finset.mem_powersetCard.mp (hsOf_mem y₀ hy₀)).2,
       fun a ha y ⟨hy, hidx⟩ ↦ ?_⟩
     have h_eq : sOf y hy = sOf y₀ hy₀ := congrArg Subtype.val (eK.injective
-      (Fin.ext (congrArg (fun x : Fin (M.choose k) ↦ x.1) (hidx.trans hidx₀.symm))))
+      (Fin.ext (congrArg (fun x : Fin (M.choose k) ↦ x.val) (hidx.trans hidx₀.symm))))
     exact hsOf_adj y hy a (h_eq.symm ▸ ha)
   · exact Or.inl (Set.not_nonempty_iff_eq_empty.mp hj)
 
@@ -477,23 +477,23 @@ private lemma exists_initial_covering_decomposition [Finite A] [Finite B]
         rwa [← isInducedSubgraphFree_swap_iff, swap_swap, nLambda_swap]
       have hHs_bot : ∀ a : ↑(A_rem \ A'), (Hs.botNeighborSet a).ncard ≤ k ^ 2 := fun a ↦ by
         rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-        exact (Set.ncard_le_ncard (t := G.topNeighborSet a.1 ∩ Bs)
-          (by rintro _ ⟨y, h, rfl⟩; exact ⟨h, y.2⟩)).trans (ha_deg a.1 a.2).le
+        exact (Set.ncard_le_ncard (t := G.topNeighborSet a.val ∩ Bs)
+          (by rintro _ ⟨y, h, rfl⟩; exact ⟨h, y.property⟩)).trans (ha_deg a.val a.property).le
       have h_univ : {y : ↑Bs | k ≤ (Hs.topNeighborSet y).ncard} = Set.univ :=
         Set.eq_univ_of_forall fun y ↦ by
           change k ≤ (Hs.topNeighborSet y).ncard
           rw [← Set.ncard_image_of_injective _ Subtype.val_injective,
-            show Subtype.val '' Hs.topNeighborSet y = G.botNeighborSet y.1 ∩ (A_rem \ A') by
+            show Subtype.val '' Hs.topNeighborSet y = G.botNeighborSet y.val ∩ (A_rem \ A') by
               ext a; simp [Hs, mem_botNeighborSet]]
-          exact (isBotRCovered_def _ _ _ _).mp hBs_kcov y.1 y.2
+          exact (isBotRCovered_def _ _ _ _).mp hBs_kcov y.val y.property
       have h_bound := ncard_le_of_isInducedSubgraphFree_nLambda_of_botNeighborSet_ncard_le hk
         (hG_swap.induce Bs (A_rem \ A')) hHs_bot
       rw [h_univ, Set.ncard_univ, Nat.card_coe_set_eq] at h_bound
       rwa [show n' * k * (k ^ 2) ^ 2 = n' * k ^ 5 by
         rw [← pow_mul, Nat.mul_assoc, ← pow_succ']] at h_bound
-    refine ⟨A', Bc, Bs, by rintro _ ⟨a, _, rfl⟩; exact a.2, hA'_card.le,
+    refine ⟨A', Bc, Bs, by rintro _ ⟨a, _, rfl⟩; exact a.property, hA'_card.le,
       disjoint_sdiff_self_right,
-      Set.union_sdiff_cancel (by rintro _ ⟨b, _, rfl⟩; exact b.2), ?_, hBs_bound⟩
+      Set.union_sdiff_cancel (by rintro _ ⟨b, _, rfl⟩; exact b.property), ?_, hBs_bound⟩
     rw [isBotRCovered_def]; rintro _ ⟨b, hb_mem, rfl⟩
     have hb := (isBotRCovered_def _ _ _ _).mp hBc_cov b hb_mem
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective] at hb
@@ -581,8 +581,8 @@ theorem exists_initial_case_partition_pi1 [Finite A] [Finite B]
       exact Nat.add_le_add
         (Nat.choose_le_choose k (Nat.mul_le_mul_right k (Nat.sub_le n 1)))
         (Nat.mul_le_mul_right (k ^ 5) hn')) h_union₀, fun l ↦ ?_⟩
-  by_cases hlt : l.1 < ((n - 1) * k).choose k + n' * k ^ 5
-  · rw [padPartition, dite_eq_left hlt]; exact h_free₀ ⟨l.1, hlt⟩
+  by_cases hlt : l.val < ((n - 1) * k).choose k + n' * k ^ 5
+  · rw [padPartition, dite_eq_left hlt]; exact h_free₀ ⟨l.val, hlt⟩
   · rw [padPartition, dite_eq_right hlt]
     exact isInducedSubgraphFree_compl_nUpsilon_of_ncard_bot_le_one (by omega) Ai (by simp)
 
@@ -790,14 +790,14 @@ structure StarBagDecomposition (G : BipartiteGraph A B) (z n k r d : ℕ) extend
   /-- The distinguished subset of starting-point indices $I \subseteq \{0, \dots, z - 1\}$. -/
   indexSet : Set (Fin z)
   /-- Initial-case witness for $i \in I$ and $j = i + 1$. -/
-  initial_step : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ indexSet →
+  initial_step : ∀ (i j : Fin z), j.val = i.val + 1 → i ∈ indexSet →
     ∃ (b : B) (A_after : Set A),
       bagA i ⊆ G.botNeighborSet b ∩ A_after ∧
       IsBotRCoCovered G r (G.botNeighborSet b ∩ A_after) (bagB j) ∧
       ∀ y ∈ bagB j,
         (G.botNeighborSet b ∩ A_after).ncard ≤ (G.botNeighborSet y ∩ A_after).ncard
   /-- General-case co-covering witness for $i \notin I$ and $j = i + 1$. -/
-  general_superdiag_step : ∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ indexSet →
+  general_superdiag_step : ∀ (i j : Fin z), j.val = i.val + 1 → i ∉ indexSet →
     ∃ (Acc : Set A) (Bi_plus Bi_prime : Set B),
       Bi_prime.ncard ≤ (n - 1) * r ∧ IsTopRCovered G r Bi_prime (bagA i) ∧
       (Bi_plus ∩ bagB j).ncard ≤ (n - 1) * r ∧ Acc.ncard ≤ n - 1 ∧
@@ -838,9 +838,9 @@ theorem StarBagDecomposition.exists_refined_partition [Finite A] [Finite B]
       (∀ i : Fin z, (⋃ h : Fin q, subB i h) = P.bagB i) ∧
       (∀ (i : Fin z) (g h : Fin q),
         (G.induce (subA i g) (subB i h)).IsInducedSubgraphFree (nUpsilon (n' - 1) k)) ∧
-      (∀ (i j : Fin z), j.1 = i.1 + 1 → i ∈ P.indexSet → ∀ g h : Fin q,
+      (∀ (i j : Fin z), j.val = i.val + 1 → i ∈ P.indexSet → ∀ g h : Fin q,
         (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl) ∧
-      (∀ (i j : Fin z), j.1 = i.1 + 1 → i ∉ P.indexSet → ∀ g h : Fin q,
+      (∀ (i j : Fin z), j.val = i.val + 1 → i ∉ P.indexSet → ∀ g h : Fin q,
         (G.induce (subA i g) (subB j h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl) := by
   classical
   intro q; let M : ℕ := starCoverPiMax n r k; have hn : 2 ≤ n := by omega
@@ -853,11 +853,11 @@ theorem StarBagDecomposition.exists_refined_partition [Finite A] [Finite B]
       Pairwise (fun g₁ g₂ ↦ Disjoint (subAi g₁) (subAi g₂)) ∧
       (⋃ g : Fin (M ^ 2), subAi g) = P.bagA i ∧
       (∀ g : Fin (M ^ 2), subAi g ⊆ P.bagA i \ A_ss i ∨ (subAi g).ncard ≤ 1) ∧
-      (∀ j : Fin z, j.1 = i.1 + 1 → i ∉ P.indexSet →
+      (∀ j : Fin z, j.val = i.val + 1 → i ∉ P.indexSet →
         ∃ B_ss ⊆ P.bagB j, B_ss.ncard ≤ starCoverPi3 n r k ∧ ∀ g : Fin (M ^ 2),
           (G.induce (subAi g) (P.bagB j \ B_ss)).IsInducedSubgraphFree
             (nLambda (m'' - 1) k).compl) := fun i ↦ by
-    by_cases h_next : ∃ j : Fin z, j.1 = i.1 + 1 ∧ i ∉ P.indexSet
+    by_cases h_next : ∃ j : Fin z, j.val = i.val + 1 ∧ i ∉ P.indexSet
     · rcases h_next with ⟨j₀, hj₀, hi_not⟩
       obtain ⟨_, _, _, h1, h2, h3, h4, h5, h6⟩ := P.general_superdiag_step i j₀ hj₀ hi_not
       obtain ⟨subA_gen, B_ss, hA_gen_disj, hA_gen_union, hB_ss_sub, hB_ss_card, hA_gen_free⟩ :=
@@ -885,12 +885,12 @@ theorem StarBagDecomposition.exists_refined_partition [Finite A] [Finite B]
       (⋃ h : Fin (M ^ 2), subBj h) = P.bagB j ∧
       (∀ h : Fin (M ^ 2),
         (∃ l : Fin (starCoverPi2 n r), subBj h ⊆ subB_diag j l) ∨ (subBj h).ncard ≤ 1) ∧
-      (∀ i : Fin z, j.1 = i.1 + 1 → i ∈ P.indexSet → ∀ g h : Fin (M ^ 2),
+      (∀ i : Fin z, j.val = i.val + 1 → i ∈ P.indexSet → ∀ g h : Fin (M ^ 2),
         (G.induce (subA i g) (subBj h)).IsInducedSubgraphFree (nUpsilon (m' - 1) k).compl) ∧
-      (∀ i : Fin z, j.1 = i.1 + 1 → i ∉ P.indexSet → ∀ g h : Fin (M ^ 2),
+      (∀ i : Fin z, j.val = i.val + 1 → i ∉ P.indexSet → ∀ g h : Fin (M ^ 2),
         (G.induce (subA i g) (subBj h)).IsInducedSubgraphFree (nLambda (m'' - 1) k).compl) :=
     fun j ↦ by
-    by_cases h_prev : ∃ i : Fin z, j.1 = i.1 + 1
+    by_cases h_prev : ∃ i : Fin z, j.val = i.val + 1
     · rcases h_prev with ⟨i₀, hi₀⟩
       by_cases hi₀_mem : i₀ ∈ P.indexSet
       · obtain ⟨_, _, hAi, hco, hmin⟩ := P.initial_step i₀ j hi₀ hi₀_mem
@@ -970,12 +970,12 @@ private def matchingTwoStarBagDecomposition :
   pairwise_disjoint_bagB _ _ hij := Set.disjoint_singleton.mpr hij
   iUnion_bagB := by ext b; simp
   top_dJoined i := (isTopDJoined_iff _ _ _ _).mpr fun a _ ↦ by
-    rw [show (⋃ h : Fin 2, if i.1 + 2 ≤ h.1 then ({h} : Set (Fin 2)) else ∅) = ∅ by
+    rw [show (⋃ h : Fin 2, if i.val + 2 ≤ h.val then ({h} : Set (Fin 2)) else ∅) = ∅ by
       ext b; fin_cases i <;> fin_cases b <;> simp]; simp
   bot_dCoJoined i := (isBotDCoJoined_iff _ _ _ _).mpr fun b hb ↦ by
     rw [Set.mem_singleton_iff.mp hb,
       show (matching 2).botNeighborSet i ∩
-          (⋃ h : Fin 2, if i.1 < h.1 then ({h} : Set (Fin 2)) else ∅) = ∅ by
+          (⋃ h : Fin 2, if i.val < h.val then ({h} : Set (Fin 2)) else ∅) = ∅ by
         ext a; fin_cases i <;> fin_cases a <;> simp [matching_adj]]; simp
   indexSet := {0}
   initial_step i j hij hi := by

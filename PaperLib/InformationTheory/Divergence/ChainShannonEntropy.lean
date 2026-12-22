@@ -28,6 +28,11 @@ results use standard Lean axioms.
 - **Finite-chain extrema and Shannon reduction**: `InformationTheory.isGLB_range_finChainCDF`,
   `InformationTheory.isLUB_range_finChainCDF`,
   `InformationTheory.chainRelDiv_finChainCDF_finIndexingGrading`.
+
+## References
+
+* Alexander Dukhovny, *Conditional Probability formula as a consequence of the Insufficient
+  Reason Principle*, arXiv:2507.08040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

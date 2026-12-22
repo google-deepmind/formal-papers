@@ -4,6 +4,7 @@ public import PaperLib.Analysis.UnivalentFunctions.FeketeSzego
 
 import PaperLib.Analysis.UnivalentFunctions.CaratheodoryFourCoeff
 import PaperLib.Analysis.UnivalentFunctions.QuadraticDiscMax
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.Conformal.Moebius
 
 /-!
@@ -32,6 +33,12 @@ monomials `z ↦ z ^ 3`, `z ↦ z ^ 4`, and the two-parameter Blaschke pair `Com
   `Complex.taylorCoeffZero_blaschkePair_one_to_four`: finite Blaschke family simultaneously
   attaining equality in `norm_taylorCoeffZero_two_le`, `norm_taylorCoeffZero_three_le`, and
   `norm_taylorCoeffZero_four_le`.
+
+## References
+
+* Sanju Mandal, Partha Pratim Roy, Molla Basir Ahamed, *Sharp bounds for second Hankel
+  determinant of logarithmic coefficients for certain classes of univalent functions*,
+  arXiv:2305.12500 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

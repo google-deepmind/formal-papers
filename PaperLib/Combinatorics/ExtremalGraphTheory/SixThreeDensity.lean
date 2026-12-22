@@ -58,6 +58,11 @@ Brown–Erdős–Sós conjecture over `TauCeti.UniformHypergraph`:
 - `TauCeti.UniformHypergraph.not_six_three_supersaturation_all_n`,
   `not_six_three_supersaturation_zero`, `not_tetrahedron3_supersaturation_zero`,
   `embeds_sixThreeHypergraph_fanoLinearHypergraph`, `not_embeds_sixThreeHypergraph_pairLinear`
+
+## References
+
+* Jozsef Solymosi, *Wickets in 3-uniform Hypergraphs*, arXiv:2305.01193 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ theorem isLinear_sixThreeHypergraph : sixThreeHypergraph.IsLinear := by
 /-- In `sixThreeHypergraph`, vertices `0, 1, 2` have degree `1` and `3, 4, 5` have degree `2`. -/
 @[simp]
 theorem degree_sixThreeHypergraph (v : Fin 6) :
-    sixThreeHypergraph.degree v = if v.1 < 3 then 1 else 2 := by
+    sixThreeHypergraph.degree v = if v.val < 3 then 1 else 2 := by
   rw [degree_def, incEdges_def, sixThreeHypergraph_edges_def]
   fin_cases v <;> decide
 
@@ -221,7 +226,7 @@ private lemma card_inter_eq_one_and_disjoint_common {V : Type*} [DecidableEq V]
       rw [H.edge_card e₁ he₁, H.edge_card e₂ he₂, hc12] at h
       omega
     have hinter12_3 : #((e₁ ∪ e₂) ∩ e₃) = 1 := by
-      rw [union_inter_distrib_right, h13_v, h23_v, union_idempotent, card_singleton]
+      rw [union_inter_distrib_right, h13_v, h23_v, union_self, card_singleton]
     have h7 : #(e₁ ∪ e₂ ∪ e₃) = 7 := by
       have h := card_union_add_card_inter (e₁ ∪ e₂) e₃
       rw [H.edge_card e₃ he₃, hunion12, hinter12_3] at h
@@ -1027,7 +1032,7 @@ private lemma injHomCount_complete_three_fin_four_eq [Fintype V] [DecidableEq V]
       have himg : univ.map f = T := by
         refine eq_of_subset_of_card_le (fun v hv ↦ ?_) ?_
         · rcases mem_map.mp hv with ⟨i, _, rfl⟩
-          exact (g i).2
+          exact (g i).property
         · rw [card_map, card_univ, Fintype.card_fin, hTcard]
       exact ⟨f, mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _,
         mem_coe.mpr (by simpa only [himg] using hT)⟩, himg⟩, by ext i; rfl⟩
@@ -1068,13 +1073,13 @@ theorem exists_tetrahedron3_supersaturation_of_edgeDisjoint.{u} {c : ℝ} (hc : 
       apply hH'free
       have hTcard_eq : Fintype.card T = 4 := by rw [Fintype.card_coe, hT4_and.1]
       let φ : Fin 4 ≃ T := (Fintype.equivFinOfCardEq hTcard_eq).symm
-      let f : Fin 4 → V := fun i ↦ (φ i).1
+      let f : Fin 4 → V := fun i ↦ (φ i).val
       have hfinj : Function.Injective f := Subtype.val_injective.comp φ.injective
       refine embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, isHom_iff.mpr fun e he ↦ ?_⟩⟩
       refine hsub_H' (mem_powersetCard.mpr ⟨?_, ?_⟩)
       · intro v hv
         rcases mem_image.mp hv with ⟨i, _, rfl⟩
-        exact (φ i).2
+        exact (φ i).property
       · rw [card_image_of_injective e hfinj]
         exact (complete 3 (Fin 4)).edge_card e he
     let φ (T : Finset V) : Finset V :=

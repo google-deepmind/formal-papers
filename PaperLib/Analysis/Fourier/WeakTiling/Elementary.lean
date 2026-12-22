@@ -44,6 +44,11 @@ dividing a prime $p$.
   `ZMod.realDft_indicator_zmodThree_negative_witnesses`,
   `ZMod.realDft_indicator_zmodThreeZeroLineSet_ne_zero`: concrete positive and negative witnesses
   on `Fin 2 → ZMod 3`.
+
+## References
+
+* Gergely Kiss, Dávid Matolcsi, Máté Matolcsi, Gábor Somlai, *Tiling and weak tiling in
+  $(\mathbb{Z}_p)^d$*, arXiv:2212.05513 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

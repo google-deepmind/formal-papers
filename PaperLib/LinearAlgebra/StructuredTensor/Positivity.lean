@@ -38,6 +38,11 @@ Reusable positivity theory for real cubic tensors `CubicTensor m n ℝ` building
   `isStrictlyCopositive_iff_sInf_lpNonnegSphere_pos`, `exists_pos_mul_sum_pow_le_homogForm`.
 * Concrete `Fin 2` witnesses: `strictlyCoposWitness`, `coposNonStrictWitness`,
   `pTensorNonCoposWitness`, and positive/negative `exists_*` separation theorems.
+
+## References
+
+* Maolin Che, Liqun Qi, Yimin Wei, *Positive Definite Tensors to Nonlinear Complementarity
+  Problems*, arXiv:1501.02546 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

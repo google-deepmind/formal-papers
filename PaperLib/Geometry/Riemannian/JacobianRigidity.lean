@@ -9,7 +9,8 @@ public import PaperLib.Geometry.Riemannian.JacobianComparison
 public import PaperLib.Geometry.Riemannian.SpaceForm
 
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
-import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Jets
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
@@ -103,7 +104,7 @@ private def withMetricRiemannianIsometry [FiniteDimensional ℝ E] [IsManifold I
 
 private theorem isLocalRiemannianIsometry_subtypeVal_open (U : Opens M) :
     IsLocalRiemannianIsometry I I (Subtype.val : U → M) where
-  contMDiff := contMDiff_subtype_val
+  contMDiff := contMDiff_subtypeVal
   isInvertible_mfderiv x := ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
   inner_mfderiv x v w := by rw [mfderiv_subtype_val, inner_tangentSpace_open]; rfl
 
@@ -209,40 +210,40 @@ private theorem exists_riemannianIsometry_normalBall_of_pullback
       (Metric.ball (0 : TangentSpace I p) r) := fun v hv ↦ by
     rw [mem_ball_zero_iff, L.symm.norm_map]; exact mem_ball_zero_iff.mp hv
   let f : U_M → U_N := fun x ↦
-    ⟨riemannianExp J N p₀ (φL (riemannianLog I M p (Metric.ball 0 r) x.1)),
-      mem_image_of_mem _ (hL_ball (riemannianLog_mem x.2))⟩
+    ⟨riemannianExp J N p₀ (φL (riemannianLog I M p (Metric.ball 0 r) x.val)),
+      mem_image_of_mem _ (hL_ball (riemannianLog_mem x.property))⟩
   let g : U_N → U_M := fun y ↦
-    ⟨riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.1)),
-      mem_image_of_mem _ (hLs_ball (riemannianLog_mem y.2))⟩
+    ⟨riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.val)),
+      mem_image_of_mem _ (hLs_ball (riemannianLog_mem y.property))⟩
   have hf_sm : ContMDiff I J ∞ f := (ContMDiff.subtypeVal_comp_iff U_N f).1 <|
     ((contMDiffOn_riemannianExp p₀).mono hU₀.subset_expDomain).comp_contMDiff
-      (φL.contMDiff.comp (hU.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtype_val
-        fun x ↦ x.2)) fun x ↦ hL_ball (riemannianLog_mem x.2)
+      (φL.contMDiff.comp (hU.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtypeVal
+        fun x ↦ x.property)) fun x ↦ hL_ball (riemannianLog_mem x.property)
   have hg_sm : ContMDiff J I ∞ g := (ContMDiff.subtypeVal_comp_iff U_M g).1 <|
     ((contMDiffOn_riemannianExp p).mono hU.subset_expDomain).comp_contMDiff
       (L.symm.toContinuousLinearEquiv.toContinuousLinearMap.contMDiff.comp
-        (hU₀.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtype_val fun y ↦ y.2))
-      fun y ↦ hLs_ball (riemannianLog_mem y.2)
+        (hU₀.contMDiffOn_riemannianLog.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property))
+      fun y ↦ hLs_ball (riemannianLog_mem y.property)
   refine ⟨{
     toDiffeomorph :=
       { toFun := f, invFun := g, contMDiff_toFun := hf_sm, contMDiff_invFun := hg_sm
         left_inv := fun x ↦ Subtype.ext <| by
           change riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r)
-            (riemannianExp J N p₀ (L (riemannianLog I M p (Metric.ball 0 r) x.1))))) = x.1
-          rw [hU₀.riemannianLog_riemannianExp (hL_ball (riemannianLog_mem x.2)),
-            L.symm_apply_apply, riemannianExp_riemannianLog x.2]
+            (riemannianExp J N p₀ (L (riemannianLog I M p (Metric.ball 0 r) x.val))))) = x.val
+          rw [hU₀.riemannianLog_riemannianExp (hL_ball (riemannianLog_mem x.property)),
+            L.symm_apply_apply, riemannianExp_riemannianLog x.property]
         right_inv := fun y ↦ Subtype.ext <| by
           change riemannianExp J N p₀ (L (riemannianLog I M p (Metric.ball 0 r)
-            (riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.1))))) = y.1
-          rw [hU.riemannianLog_riemannianExp (hLs_ball (riemannianLog_mem y.2)),
-            L.apply_symm_apply, riemannianExp_riemannianLog y.2] }
+            (riemannianExp I M p (L.symm (riemannianLog J N p₀ (Metric.ball 0 r) y.val))))) = y.val
+          rw [hU.riemannianLog_riemannianExp (hLs_ball (riemannianLog_mem y.property)),
+            L.apply_symm_apply, riemannianExp_riemannianLog y.property] }
     inner_mfderiv' := fun x u₁ u₂ ↦ by
-      set v : TangentSpace I p := riemannianLog I M p (Metric.ball 0 r) x.1
-      have hv : v ∈ Metric.ball (0 : TangentSpace I p) r := riemannianLog_mem x.2
-      have hv_exp : riemannianExp I M p v = x.1 := riemannianExp_riemannianLog x.2
+      set v : TangentSpace I p := riemannianLog I M p (Metric.ball 0 r) x.val
+      have hv : v ∈ Metric.ball (0 : TangentSpace I p) r := riemannianLog_mem x.property
+      have hv_exp : riemannianExp I M p v = x.val := riemannianExp_riemannianLog x.property
       have hLv : L v ∈ Metric.ball (0 : TangentSpace J p₀) r := hL_ball hv
       let w : TangentSpace I x → TangentSpace I p := fun u ↦
-        mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p (Metric.ball 0 r)) x.1
+        mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p (Metric.ball 0 r)) x.val
           (mfderiv I I (Subtype.val : U_M → M) x u)
       have hval_M (u : TangentSpace I x) :
           tCastIso (I := I) hv_exp
@@ -264,8 +265,8 @@ private theorem exists_riemannianIsometry_normalBall_of_pullback
           mfderiv J J (Subtype.val : U_N → N) (f x) (mfderiv I J f x u) =
             mfderiv 𝓘(ℝ, TangentSpace J p₀) J (riemannianExp J N p₀) (L v) (L (w u)) := by
         have hd1 : MDifferentiableAt I I (Subtype.val : U_M → M) x :=
-          (contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp)
-        have hd2 := hU.mdifferentiableAt_riemannianLog x.2
+          (contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp)
+        have hd2 := hU.mdifferentiableAt_riemannianLog x.property
         have hd3 : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J p₀) φL v :=
           (φL.contMDiff (n := ∞)).mdifferentiableAt (by simp)
         have hd4 : MDifferentiableAt 𝓘(ℝ, TangentSpace J p₀) J (riemannianExp J N p₀) (φL v) :=
@@ -273,7 +274,7 @@ private theorem exists_riemannianIsometry_normalBall_of_pullback
             ((isOpen_expDomain p₀).mem_nhds (hU₀.subset_expDomain hLv))).mdifferentiableAt (by simp)
         have hd_f : MDifferentiableAt I J f x := hf_sm.mdifferentiableAt (by simp)
         have hd_vN : MDifferentiableAt J J (Subtype.val : U_N → N) (f x) :=
-          (contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp)
+          (contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp)
         have hL_d : mfderiv 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, TangentSpace J p₀) φL v (w u) =
             L (w u) := by rw [mfderiv_eq_fderiv, ContinuousLinearMap.fderiv]; rfl
         exact (mfderiv_comp_apply x hd_vN hd_f u).symm.trans
@@ -387,7 +388,7 @@ private theorem hasSectionalCurvatureAt_of_normalBall_pullback
   let U_N : Opens N := ⟨riemannianExp 𝓘(ℝ, F) N p₀ '' Metric.ball 0 r, hU₀.isOpen_image⟩
   have h1 := (hasSectionalCurvatureAt_iff_of_isLocalRiemannianIsometry
     (isLocalRiemannianIsometry_subtypeVal_open U_N) (Φ ⟨q, hq⟩) k).mp
-    (hK₀.hasSectionalCurvatureAt (Φ ⟨q, hq⟩).1)
+    (hK₀.hasSectionalCurvatureAt (Φ ⟨q, hq⟩).val)
   exact (hasSectionalCurvatureAt_iff_of_isLocalRiemannianIsometry
     (isLocalRiemannianIsometry_subtypeVal_open U_M) ⟨q, hq⟩ k).mpr
     ((Φ.hasSectionalCurvatureAt_map_iff ⟨q, hq⟩ k).mp h1)

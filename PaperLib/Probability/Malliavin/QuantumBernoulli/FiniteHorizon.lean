@@ -38,6 +38,11 @@ filtration `(bernoulliSubspace p hp n)_{n ∈ ℕ}` with strong convergence to t
   `ProbabilityTheory.iSup_bernoulliSubspace_topologicalClosure`,
   `ProbabilityTheory.tendsto_bernoulliProj`: finite-horizon orthogonal projections, tower property,
   strictly increasing subspace filtration, and strong operator convergence `P_n f → f`.
+
+## References
+
+* Ce Wang, *The uniform measure for quantum walk on hypercube: A quantum Bernoulli noises
+  approach*, arXiv:2211.07948 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,27 +111,30 @@ theorem bernoulliChaosLp_mem_bernoulliSubspace_iff {n : ℕ} {σ : Finset ℕ} :
 
 private lemma orthonormal_bernoulliSubspace_family (n : ℕ) :
     Orthonormal ℂ (fun σ : ↥((Finset.Iic n).powerset) ↦
-      (⟨bernoulliChaosLp p hp σ.1, bernoulliChaosLp_mem_bernoulliSubspace p hp σ.2⟩ :
+      (⟨bernoulliChaosLp p hp σ.val,
+        bernoulliChaosLp_mem_bernoulliSubspace p hp σ.property⟩ :
         ↥(bernoulliSubspace p hp n))) := by
   rw [orthonormal_iff_ite]; intro σ τ
-  change inner ℂ (bernoulliChaosLp p hp σ.1) (bernoulliChaosLp p hp τ.1) =
+  change inner ℂ (bernoulliChaosLp p hp σ.val) (bernoulliChaosLp p hp τ.val) =
     if σ = τ then 1 else 0
   rw [inner_bernoulliChaosLp]
   by_cases h : σ = τ
   · subst h; simp
-  · have hval : σ.1 ≠ τ.1 := fun hv ↦ h (Subtype.ext hv)
+  · have hval : σ.val ≠ τ.val := fun hv ↦ h (Subtype.ext hv)
     simp [h, hval]
 
 private lemma top_le_span_bernoulliSubspace_family (n : ℕ) :
     (⊤ : Submodule ℂ ↥(bernoulliSubspace p hp n)) ≤ Submodule.span ℂ
       (Set.range fun σ : ↥((Finset.Iic n).powerset) ↦
-        (⟨bernoulliChaosLp p hp σ.1, bernoulliChaosLp_mem_bernoulliSubspace p hp σ.2⟩ :
+        (⟨bernoulliChaosLp p hp σ.val,
+          bernoulliChaosLp_mem_bernoulliSubspace p hp σ.property⟩ :
           ↥(bernoulliSubspace p hp n))) := by
   rintro ⟨u, hu⟩ -
   refine Submodule.span_induction
     (p := fun v hv ↦ (⟨v, hv⟩ : ↥(bernoulliSubspace p hp n)) ∈ Submodule.span ℂ
       (Set.range fun σ : ↥((Finset.Iic n).powerset) ↦
-        (⟨bernoulliChaosLp p hp σ.1, bernoulliChaosLp_mem_bernoulliSubspace p hp σ.2⟩ :
+        (⟨bernoulliChaosLp p hp σ.val,
+          bernoulliChaosLp_mem_bernoulliSubspace p hp σ.property⟩ :
           ↥(bernoulliSubspace p hp n))))
     (by rintro _ ⟨σ, hσ, rfl⟩; exact Submodule.subset_span ⟨⟨σ, hσ⟩, rfl⟩)
     (Submodule.zero_mem _) (fun _ _ _ _ ↦ Submodule.add_mem _)
@@ -141,7 +149,8 @@ def bernoulliSubspaceBasis (n : ℕ) :
 
 theorem bernoulliSubspaceBasis_def (n : ℕ) (σ : ↥((Finset.Iic n).powerset)) :
     bernoulliSubspaceBasis p hp n σ =
-      ⟨bernoulliChaosLp p hp (σ : Finset ℕ), bernoulliChaosLp_mem_bernoulliSubspace p hp σ.2⟩ := by
+      ⟨bernoulliChaosLp p hp (σ : Finset ℕ),
+        bernoulliChaosLp_mem_bernoulliSubspace p hp σ.property⟩ := by
   change (OrthonormalBasis.mk (orthonormal_bernoulliSubspace_family p hp n)
     (top_le_span_bernoulliSubspace_family p hp n)) σ = _
   rw [OrthonormalBasis.coe_mk]
@@ -285,7 +294,7 @@ is `bernoulliSubspaceCreate p hp n k`. -/
 @[simp] theorem adjoint_bernoulliSubspaceAnnihil (n : ℕ) (k : Fin (n + 1)) :
     (bernoulliSubspaceAnnihil p hp n k).adjoint = bernoulliSubspaceCreate p hp n k := by
   symm; rw [ContinuousLinearMap.eq_adjoint_iff]; intro u v
-  exact inner_bernoulliCreate_left p hp k u.1 v.1
+  exact inner_bernoulliCreate_left p hp k u.val v.val
 
 @[simp] theorem star_bernoulliSubspaceAnnihil (n : ℕ) (k : Fin (n + 1)) :
     star (bernoulliSubspaceAnnihil p hp n k) = bernoulliSubspaceCreate p hp n k :=
@@ -315,7 +324,8 @@ theorem bernoulliSubspaceAnnihil_bernoulliSubspaceBasis (n : ℕ) (k : Fin (n + 
     bernoulliSubspaceAnnihil p hp n k (bernoulliSubspaceBasis p hp n σ) =
       (if (k : ℕ) ∈ (σ : Finset ℕ) then (1 : ℂ) else 0) • bernoulliSubspaceBasis p hp n
         ⟨(σ : Finset ℕ) \ {(k : ℕ)},
-          Finset.mem_powerset.mpr (Finset.sdiff_subset.trans (Finset.mem_powerset.mp σ.2))⟩ := by
+          Finset.mem_powerset.mpr
+            (Finset.sdiff_subset.trans (Finset.mem_powerset.mp σ.property))⟩ := by
   apply Subtype.ext; by_cases hk : (k : ℕ) ∈ (σ : Finset ℕ) <;> simp [hk]
 
 /-- Action of `bernoulliSubspaceCreate p hp n k` on `bernoulliSubspaceBasis p hp n σ`. -/
@@ -325,7 +335,7 @@ theorem bernoulliSubspaceCreate_bernoulliSubspaceBasis (n : ℕ) (k : Fin (n + 1
     bernoulliSubspaceCreate p hp n k (bernoulliSubspaceBasis p hp n σ) =
       (if (k : ℕ) ∈ (σ : Finset ℕ) then (0 : ℂ) else 1) • bernoulliSubspaceBasis p hp n
         ⟨(σ : Finset ℕ) ∪ {(k : ℕ)},
-          Finset.mem_powerset.mpr (Finset.union_subset (Finset.mem_powerset.mp σ.2)
+          Finset.mem_powerset.mpr (Finset.union_subset (Finset.mem_powerset.mp σ.property)
             (Finset.singleton_subset_iff.mpr
               (Finset.mem_Iic.mpr (Nat.le_of_lt_succ k.isLt))))⟩ := by
   apply Subtype.ext; by_cases hk : (k : ℕ) ∈ (σ : Finset ℕ) <;> simp [hk]
@@ -338,7 +348,7 @@ theorem bernoulliSubspaceShift_bernoulliSubspaceBasis (n : ℕ) (k : Fin (n + 1)
       bernoulliSubspaceBasis p hp n
         ⟨symmDiff (σ : Finset ℕ) {(k : ℕ)},
           Finset.mem_powerset.mpr (Finset.symmDiff_subset_union.trans
-            (Finset.union_subset (Finset.mem_powerset.mp σ.2)
+            (Finset.union_subset (Finset.mem_powerset.mp σ.property)
               (Finset.singleton_subset_iff.mpr
                 (Finset.mem_Iic.mpr (Nat.le_of_lt_succ k.isLt)))))⟩ := by
   apply Subtype.ext; simp
@@ -349,7 +359,7 @@ norm. -/
 theorem norm_bernoulliSubspaceAnnihil (n : ℕ) (k : Fin (n + 1)) :
     ‖bernoulliSubspaceAnnihil p hp n k‖ = 1 := by
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
-      simpa using norm_bernoulliAnnihil_apply_le p hp k u.1) ?_
+      simpa using norm_bernoulliAnnihil_apply_le p hp k u.val) ?_
   let σk : ↥((Finset.Iic n).powerset) := ⟨{(k : ℕ)}, Finset.mem_powerset.mpr
     (Finset.singleton_subset_iff.mpr (Finset.mem_Iic.mpr (Nat.le_of_lt_succ k.isLt)))⟩
   have hle := ContinuousLinearMap.le_opNorm
@@ -386,14 +396,16 @@ theorem bernoulliSubspaceAnnihil_mul_comm (n : ℕ) (j k : Fin (n + 1)) :
     bernoulliSubspaceAnnihil p hp n j * bernoulliSubspaceAnnihil p hp n k =
       bernoulliSubspaceAnnihil p hp n k * bernoulliSubspaceAnnihil p hp n j :=
   bernoulliSubspace_clm_ext p hp fun u ↦ by
-    simpa [mul_apply_eq_comp] using DFunLike.congr_fun (bernoulliAnnihil_mul_comm p hp j k) u.1
+    simpa [mul_apply_eq_comp] using
+      DFunLike.congr_fun (bernoulliAnnihil_mul_comm p hp j k) u.val
 
 /-- Restricted creation operators commute across all indices `j, k : Fin (n + 1)`. -/
 theorem bernoulliSubspaceCreate_mul_comm (n : ℕ) (j k : Fin (n + 1)) :
     bernoulliSubspaceCreate p hp n j * bernoulliSubspaceCreate p hp n k =
       bernoulliSubspaceCreate p hp n k * bernoulliSubspaceCreate p hp n j :=
   bernoulliSubspace_clm_ext p hp fun u ↦ by
-    simpa [mul_apply_eq_comp] using DFunLike.congr_fun (bernoulliCreate_mul_comm p hp j k) u.1
+    simpa [mul_apply_eq_comp] using
+      DFunLike.congr_fun (bernoulliCreate_mul_comm p hp j k) u.val
 
 /-- Restricted creation and annihilation operators commute at distinct indices `j ≠ k`. -/
 theorem bernoulliSubspaceCreate_mul_bernoulliSubspaceAnnihil_comm (n : ℕ)
@@ -402,7 +414,8 @@ theorem bernoulliSubspaceCreate_mul_bernoulliSubspaceAnnihil_comm (n : ℕ)
       bernoulliSubspaceAnnihil p hp n k * bernoulliSubspaceCreate p hp n j :=
   bernoulliSubspace_clm_ext p hp fun u ↦ by
     simpa [mul_apply_eq_comp] using
-      DFunLike.congr_fun (bernoulliCreate_mul_bernoulliAnnihil_comm p hp (Fin.val_ne_of_ne hjk)) u.1
+      DFunLike.congr_fun
+        (bernoulliCreate_mul_bernoulliAnnihil_comm p hp (Fin.val_ne_of_ne hjk)) u.val
 
 @[simp] theorem bernoulliSubspaceAnnihil_mul_self (n : ℕ) (k : Fin (n + 1)) :
     bernoulliSubspaceAnnihil p hp n k * bernoulliSubspaceAnnihil p hp n k = 0 :=
@@ -424,7 +437,7 @@ theorem bernoulliSubspaceAnnihil_mul_bernoulliSubspaceCreate_add (n : ℕ) (k : 
         bernoulliSubspaceCreate p hp n k * bernoulliSubspaceAnnihil p hp n k = 1 :=
   bernoulliSubspace_clm_ext p hp fun u ↦ by
     simpa [mul_apply_eq_comp] using
-      DFunLike.congr_fun (bernoulliAnnihil_mul_bernoulliCreate_add p hp k) u.1
+      DFunLike.congr_fun (bernoulliAnnihil_mul_bernoulliCreate_add p hp k) u.val
 
 @[simp] theorem bernoulliSubspaceShift_mul_self (n : ℕ) (k : Fin (n + 1)) :
     bernoulliSubspaceShift p hp n k * bernoulliSubspaceShift p hp n k = 1 :=
@@ -445,7 +458,8 @@ theorem bernoulliSubspaceShift_mul_comm (n : ℕ) (j k : Fin (n + 1)) :
     bernoulliSubspaceShift p hp n j * bernoulliSubspaceShift p hp n k =
       bernoulliSubspaceShift p hp n k * bernoulliSubspaceShift p hp n j :=
   bernoulliSubspace_clm_ext p hp fun u ↦ by
-    simpa [mul_apply_eq_comp] using DFunLike.congr_fun (bernoulliShift_mul_comm p hp j k) u.1
+    simpa [mul_apply_eq_comp] using
+      DFunLike.congr_fun (bernoulliShift_mul_comm p hp j k) u.val
 
 /-! ### Orthogonal projections and filtration exhaustion -/
 

@@ -84,6 +84,8 @@ All declarations in this module are proved under standard Lean axioms.
   American Mathematical Society, doi:10.1090/chel/383.h.
 * J. S. Golan, *Semirings and their Applications* (1999), Kluwer Academic Publishers, Ch. 1–2,
   doi:10.1007/978-94-015-9333-5, ISBN 978-0-7923-5786-5.
+* Ruijing Wang, Mengya Yue, *Subvariety intervals and limit varieties of zero extensions of
+  mirror-word semirings*, arXiv:2610.23478 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -223,7 +225,7 @@ theorem isFinitelyBasedClass_of_finite_subvarieties {K : Set (Bundled.{w} L.Stru
   let S : Set (Set (Bundled.{w} L.Structure)) :=
     {Z | IsEquationalVariety Z ∧ Z ⊆ K ∧ ¬ Z ⊆ Y}
   have hS_fin : S.Finite := hfin.subset fun Z hZ ↦ ⟨hZ.1, hZ.2.1⟩
-  have hex : ∀ z : S, ∃ e ∈ finEquationalTheory Y, e ∉ finEquationalTheory z.1 := by
+  have hex : ∀ z : S, ∃ e ∈ finEquationalTheory Y, e ∉ finEquationalTheory z.val := by
     intro ⟨Z, _, _, hnZY⟩
     by_contra! hall
     exact hnZY (hYeq ▸ (subset_modelsFinEquations_finEquationalTheory Z).trans
@@ -867,10 +869,10 @@ theorem satisfies_tauFinEq_iff {S : Type*} [AddIdempSemiring S]
 def cyclicAbsorbFinEq (p : ℕ) (hp : 2 ≤ p) : addIdempSemiring.FinEquation :=
   let lhs := termListSum ((List.finRange p).map fun i : Fin p ↦
     addTerm
-      (mulTerm (mulTerm (.var ⟨i.1, by omega⟩) (.var ⟨p + i.1, by omega⟩))
+      (mulTerm (mulTerm (.var ⟨i.val, by omega⟩) (.var ⟨p + i.val, by omega⟩))
         (.var ⟨2 * p, by omega⟩))
-      (mulTerm (mulTerm (.var ⟨i.1, by omega⟩)
-          (.var ⟨p + (i.1 + 1) % p, by have := Nat.mod_lt (i.1 + 1) (by omega : 0 < p); omega⟩))
+      (mulTerm (mulTerm (.var ⟨i.val, by omega⟩)
+          (.var ⟨p + (i.val + 1) % p, by have := Nat.mod_lt (i.val + 1) (by omega : 0 < p); omega⟩))
         (.var ⟨2 * p + 1, by omega⟩)))
     (by intro h; have := congrArg List.length h; simp at this; omega)
   ⟨2 * p + 2, lhs,
@@ -882,11 +884,11 @@ theorem cyclicAbsorbFinEq_def (p : ℕ) (hp : 2 ≤ p) :
     cyclicAbsorbFinEq p hp =
       let lhs := termListSum ((List.finRange p).map fun i : Fin p ↦
         addTerm
-          (mulTerm (mulTerm (.var ⟨i.1, by omega⟩) (.var ⟨p + i.1, by omega⟩))
+          (mulTerm (mulTerm (.var ⟨i.val, by omega⟩) (.var ⟨p + i.val, by omega⟩))
             (.var ⟨2 * p, by omega⟩))
-          (mulTerm (mulTerm (.var ⟨i.1, by omega⟩)
-              (.var ⟨p + (i.1 + 1) % p,
-                by have := Nat.mod_lt (i.1 + 1) (by omega : 0 < p); omega⟩))
+          (mulTerm (mulTerm (.var ⟨i.val, by omega⟩)
+              (.var ⟨p + (i.val + 1) % p,
+                by have := Nat.mod_lt (i.val + 1) (by omega : 0 < p); omega⟩))
             (.var ⟨2 * p + 1, by omega⟩)))
         (by intro h; have := congrArg List.length h; simp at this; omega)
       ⟨2 * p + 2, lhs,
@@ -899,7 +901,7 @@ theorem satisfies_cyclicAbsorbFinEq_iff {S : Type*} [AddIdempSemiring S]
     SatisfiesEquation S (cyclicAbsorbFinEq p hp).2.1 (cyclicAbsorbFinEq p hp).2.2 ↔
       ∀ (x y : Fin p → S) (z₀ z₁ : S),
         let c := listSum ((List.finRange p).map fun i : Fin p ↦
-          x i * y i * z₀ + x i * y ⟨(i.1 + 1) % p, Nat.mod_lt _ (by omega)⟩ * z₁)
+          x i * y i * z₀ + x i * y ⟨(i.val + 1) % p, Nat.mod_lt _ (by omega)⟩ * z₁)
           (by intro h; have := congrArg List.length h; simp at this; omega)
         c = c + x ⟨0, by omega⟩ * y ⟨0, by omega⟩ * z₁ := by
   rw [cyclicAbsorbFinEq_def]; dsimp only
@@ -907,13 +909,13 @@ theorem satisfies_cyclicAbsorbFinEq_iff {S : Type*} [AddIdempSemiring S]
   constructor
   · intro h x y z₀ z₁
     let v : Fin (2 * p + 2) → S := fun k ↦
-      if hk1 : k.1 < p then x ⟨k.1, hk1⟩
-      else if hk2 : k.1 < 2 * p then y ⟨k.1 - p, by omega⟩
-      else if k.1 = 2 * p then z₀ else z₁
-    have hx : ∀ i : Fin p, v ⟨i.1, by omega⟩ = x i := fun i ↦ by simp [v, i.2]
-    have hy : ∀ i : Fin p, v ⟨p + i.1, by omega⟩ = y i := fun i ↦ by
-      have h1 : ¬ p + i.1 < p := by omega
-      have h2 : p + i.1 < 2 * p := by omega
+      if hk1 : k.val < p then x ⟨k.val, hk1⟩
+      else if hk2 : k.val < 2 * p then y ⟨k.val - p, by omega⟩
+      else if k.val = 2 * p then z₀ else z₁
+    have hx : ∀ i : Fin p, v ⟨i.val, by omega⟩ = x i := fun i ↦ by simp [v, i.isLt]
+    have hy : ∀ i : Fin p, v ⟨p + i.val, by omega⟩ = y i := fun i ↦ by
+      have h1 : ¬ p + i.val < p := by omega
+      have h2 : p + i.val < 2 * p := by omega
       simp [v, h1, h2]
     have hz0 : v ⟨2 * p, by omega⟩ = z₀ := by
       have h1 : ¬ 2 * p < p := by omega
@@ -926,15 +928,15 @@ theorem satisfies_cyclicAbsorbFinEq_iff {S : Type*} [AddIdempSemiring S]
     simp only [realize_addTerm, realize_mulTerm, realize_termListSum, Term.realize_var,
       List.map_map, Function.comp_def] at hv
     have hl : (List.map (fun i : Fin p ↦
-        v ⟨i.1, by omega⟩ * v ⟨p + i.1, by omega⟩ * v ⟨2 * p, by omega⟩ +
-          v ⟨i.1, by omega⟩ *
-            v ⟨p + (i.1 + 1) % p,
-              by have := Nat.mod_lt (i.1 + 1) (by omega : 0 < p); omega⟩ *
+        v ⟨i.val, by omega⟩ * v ⟨p + i.val, by omega⟩ * v ⟨2 * p, by omega⟩ +
+          v ⟨i.val, by omega⟩ *
+            v ⟨p + (i.val + 1) % p,
+              by have := Nat.mod_lt (i.val + 1) (by omega : 0 < p); omega⟩ *
             v ⟨2 * p + 1, by omega⟩) (List.finRange p)) =
         (List.finRange p).map (fun i : Fin p ↦
-          x i * y i * z₀ + x i * y ⟨(i.1 + 1) % p, Nat.mod_lt _ (by omega)⟩ * z₁) := by
+          x i * y i * z₀ + x i * y ⟨(i.val + 1) % p, Nat.mod_lt _ (by omega)⟩ * z₁) := by
       refine List.map_congr_left fun i _ ↦ ?_
-      have hmod := hy ⟨(i.1 + 1) % p, Nat.mod_lt _ (by omega)⟩
+      have hmod := hy ⟨(i.val + 1) % p, Nat.mod_lt _ (by omega)⟩
       simp only [hx i, hy i, hz0, hz1] at hmod ⊢
       rw [hmod]
     have hsum := listSum_eq_of_eq hl
@@ -945,8 +947,8 @@ theorem satisfies_cyclicAbsorbFinEq_iff {S : Type*} [AddIdempSemiring S]
     rw [hsum, hx ⟨0, by omega⟩, hy0, hz1] at hv
     exact hv
   · intro h v
-    let x : Fin p → S := fun i ↦ v ⟨i.1, by omega⟩
-    let y : Fin p → S := fun i ↦ v ⟨p + i.1, by omega⟩
+    let x : Fin p → S := fun i ↦ v ⟨i.val, by omega⟩
+    let y : Fin p → S := fun i ↦ v ⟨p + i.val, by omega⟩
     let z₀ : S := v ⟨2 * p, by omega⟩
     let z₁ : S := v ⟨2 * p + 1, by omega⟩
     have hv := h x y z₀ z₁

@@ -32,6 +32,11 @@ its universal property and functoriality, promotes the construction to the adjun
   `CategoryTheory.ZigzagDagger.not_full_incl_finTwo`,
   `CategoryTheory.ZigzagDagger.homMk_normalLenTwoExample_ne_single`,
   `CategoryTheory.ZigzagDagger.incl_nontrivialGenerator_ne_id`.
+
+## References
+
+* Jean-Simon Pacaud Lemay, *Characterizing (Co)Free Dagger Categories*, arXiv:2609.14285 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +238,7 @@ noncomputable def normalForm {B : Type u} [Category.{v} B] {X Y : ZigzagDagger B
 @[simp]
 theorem homMk_normalForm {B : Type u} [Category.{v} B] {X Y : ZigzagDagger B}
     (φ : X ⟶ Y) :
-    homMk (normalForm φ).1 = φ := by
+    homMk (normalForm φ).val = φ := by
   induction φ using hom_induction with
   | h p => exact homMk_norm p
 
@@ -248,8 +253,8 @@ theorem normalForm_eq_iff {B : Type u} [Category.{v} B] {X Y : ZigzagDagger B}
     normalForm φ = normalForm ψ ↔ φ = ψ := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   calc
-    φ = homMk (normalForm φ).1 := (homMk_normalForm φ).symm
-    _ = homMk (normalForm ψ).1 := by rw [h]
+    φ = homMk (normalForm φ).val := (homMk_normalForm φ).symm
+    _ = homMk (normalForm ψ).val := by rw [h]
     _ = ψ := homMk_normalForm ψ
 
 end CategoryStructure
@@ -633,8 +638,8 @@ theorem not_full_incl_finTwo : ¬ (incl (Fin 2)).Full := by
 
 /-- The canonical normal form of `homMk normalLenTwoExample` has length `2`. -/
 theorem normalForm_homMk_normalLenTwoExample_length :
-    (normalForm (homMk normalLenTwoExample)).1.length = 2 := by
-  have h : (normalForm (homMk normalLenTwoExample)).1 = normalLenTwoExample := by
+    (normalForm (homMk normalLenTwoExample)).val.length = 2 := by
+  have h : (normalForm (homMk normalLenTwoExample)).val = normalLenTwoExample := by
     rw [congrArg Subtype.val (normalForm_homMk normalLenTwoExample)]
     exact PreZigzag.norm_eq_self_of_isNormal normalLenTwoExample_isNormal
   rw [h, normalLenTwoExample_length]
@@ -665,8 +670,9 @@ theorem incl_nontrivialGenerator_ne_id :
 /-- The normal form of `(incl (SingleObj (Multiplicative ℤ))).map nontrivialGenerator` has
 length `1`. -/
 theorem normalForm_incl_nontrivialGenerator_length :
-    (normalForm ((incl (SingleObj (Multiplicative ℤ))).map nontrivialGenerator)).1.length = 1 := by
-  have h : (normalForm ((incl (SingleObj (Multiplicative ℤ))).map nontrivialGenerator)).1 =
+    (normalForm ((incl (SingleObj (Multiplicative ℤ))).map nontrivialGenerator)).val.length =
+        1 := by
+  have h : (normalForm ((incl (SingleObj (Multiplicative ℤ))).map nontrivialGenerator)).val =
       PreZigzag.single nontrivialGenerator (𝟙 (SingleObj.star (Multiplicative ℤ))) := by
     rw [incl_map]
     exact (congrArg Subtype.val (normalForm_homMk _)).trans (PreZigzag.norm_single _ _)

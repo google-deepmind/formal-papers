@@ -58,6 +58,9 @@ eigenvalues `TauCeti.PDE.symmMinEigenvalue` and `TauCeti.PDE.symmMaxEigenvalue`:
 * P. Juutinen, P. Lindqvist, and J. J. Manfredi, *On the equivalence of viscosity solutions and
   weak solutions for a quasi-linear equation*, SIAM J. Math. Anal. 33 (2001), 699–717.
 * P. Lindqvist, *Notes on the Stationary $p$-Laplace Equation*, Springer, 2019.
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -211,10 +214,10 @@ theorem isDegenerateElliptic_negNormalizedPLaplaceUpper {E : Type*} [NormedAddCo
     let w : Fin (finrank ℝ E) → E := fun i ↦ if i = ⟨0, hn0⟩ then v else 0
     have hw : Orthonormal ℝ (s.domRestrict w) := by
       refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-      · have hi : (i : Fin (finrank ℝ E)) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.2
+      · have hi : (i : Fin (finrank ℝ E)) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.property
         simp [w, hi, hv]
-      · have hi : (i : Fin (finrank ℝ E)) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.2
-        have hj : (j : Fin (finrank ℝ E)) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp j.2
+      · have hi : (i : Fin (finrank ℝ E)) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.property
+        have hj : (j : Fin (finrank ℝ E)) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp j.property
         exact absurd (Subtype.ext (hi.trans hj.symm)) hij
     have hcard : finrank ℝ E = Fintype.card (Fin (finrank ℝ E)) := (Fintype.card_fin _).symm
     obtain ⟨b, hb0⟩ := hw.exists_orthonormalBasis_extension_of_card_eq hcard

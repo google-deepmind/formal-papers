@@ -45,9 +45,14 @@ Unconditional upper and lower bounds for minimal star discrepancy $d^*_\infty(n,
   `NumberTheory.BracketingCover.one_lt_invStarDiscrepancy_half_two`,
   `NumberTheory.BracketingCover.not_invStarDiscrepancy_toNat_le_mul_dim_div_sq_unbounded_eps`:
   concrete positive, lower-bound, and $\varepsilon \le 1$ guard sharpness witnesses.
+
+## References
+
+* Josef Dick, *Optimal Polynomial Tractability Exponents for the Inverse Star Discrepancy*,
+  arXiv:2607.23571 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open PaperLib.MeasureTheory hiding zero_mem_unitCube
@@ -118,11 +123,14 @@ theorem exists_unitCube_starDiscrepancy_le_add {n d : ℕ} {P : Fin n → Fin d 
     dsimp only [Q]; split_ifs with hk
     · exact hk
     · exact hq₀
-  refine ⟨Q, hQ_mem, discrepancy_le_of_forall Q
-    (add_nonneg (starDiscrepancy_nonneg P) hδ.le) fun B hB ↦ ?_⟩
+  refine ⟨Q, hQ_mem, ?_⟩
+  rw [starDiscrepancy_def]
+  refine discrepancy_le_of_forall Q
+    (add_nonneg (starDiscrepancy_nonneg P) hδ.le) fun B hB ↦ ?_
   rcases mem_anchoredBoxes_iff.mp hB with ⟨t, ht, rfl⟩
-  have hP_le : |normLocalDiscrepancy P (anchoredBox t)| ≤ starDiscrepancy P :=
-    abs_normLocalDiscrepancy_le_discrepancy P
+  have hP_le : |normLocalDiscrepancy P (anchoredBox t)| ≤ starDiscrepancy P := by
+    rw [starDiscrepancy_def]
+    exact abs_normLocalDiscrepancy_le_discrepancy P
       (mem_anchoredBoxes_iff.mpr ⟨t, ht, rfl⟩) (bddAbove_image_anchoredBoxes P)
   by_cases ht_all : ∀ i : Fin d, r < t i
   · have hcnt_le : Discrepancy.pointCount P (anchoredBox t) ≤
@@ -366,7 +374,7 @@ private lemma sum_exp_neg_abs_sub_le {K : ℕ} {lam : ℝ} (hlam : 0 < lam) (a�
       have hx_le : x.val ≤ a₀.val := (Finset.mem_filter.mp hx).2
       have hx_le_r : (x.val : ℝ) ≤ (a₀.val : ℝ) := Nat.cast_le.mpr hx_le
       rw [abs_of_nonneg (sub_nonneg.mpr hx_le_r), ← Nat.cast_sub hx_le,
-        mul_comm (-lam), Real.exp_nat_mul]
+        mul_comm (-lam), Real.exp_natCast_mul]
     rw [hsum_eq]
     exact Finset.sum_le_sum_of_subset_of_nonneg himg (fun _ _ _ ↦ by positivity)
   have hS₂ : ∑ x ∈ S₂, Real.exp (-lam * |(a₀.val : ℝ) - (x.val : ℝ)|) ≤
@@ -388,7 +396,7 @@ private lemma sum_exp_neg_abs_sub_le {K : ℕ} {lam : ℝ} (hlam : 0 < lam) (a�
       have hx_gt : a₀.val < x.val := (Finset.mem_filter.mp hx).2
       have hx_ge_r : (a₀.val : ℝ) ≤ (x.val : ℝ) := Nat.cast_le.mpr hx_gt.le
       rw [abs_of_nonpos (sub_nonpos.mpr hx_ge_r), neg_sub, ← Nat.cast_sub hx_gt.le,
-        mul_comm (-lam), Real.exp_nat_mul]
+        mul_comm (-lam), Real.exp_natCast_mul]
     rw [hsum_eq]
     exact Finset.sum_le_sum_of_subset_of_nonneg himg (fun _ _ _ ↦ by positivity)
   have hgeom : ∑ m ∈ Finset.range K, q ^ m ≤ 1 / (1 - q) := by
@@ -584,7 +592,8 @@ private lemma hinrichs_steinerberger_core {d N : ℕ} (hd : 1 ≤ d) (hN : 1 ≤
             _ ≤ (36 : ℝ) ^ d * Real.exp (d : ℝ) :=
                 mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
         refine h2.trans_eq ?_
-        rw [show Real.exp (d : ℝ) = (Real.exp 1) ^ d by rw [← Real.exp_nat_mul, mul_one], ← mul_pow]
+        rw [show Real.exp (d : ℝ) = (Real.exp 1) ^ d by
+          rw [← Real.exp_natCast_mul, mul_one], ← mul_pow]
       have hexp1_lt : 36 * Real.exp 1 ≤ 100 := by
         linarith [Real.exp_one_lt_d9]
       exact hcard_exp.trans (pow_le_pow_left₀ (by positivity) hexp1_lt d)
@@ -861,6 +870,7 @@ theorem invStarDiscrepancy_three_fourths_two_le :
   let P := Discrepancy.hammersleyPoints 2 2
   obtain ⟨hp00, hp01, hp10, hp11⟩ := Discrepancy.hammersleyPoints_two_two_val
   have hdisc : starDiscrepancy P ≤ 3 / 4 := by
+    rw [starDiscrepancy_def]
     refine discrepancy_le_of_forall P (by norm_num) fun B hB ↦ ?_
     rcases mem_anchoredBoxes_iff.mp hB with ⟨t, ht, rfl⟩
     have ht0 := mem_closedUnitCube_iff.mp ht 0
@@ -922,6 +932,7 @@ theorem invStarDiscrepancy_half_two_le :
   let P := Discrepancy.hammersleyPoints 2 3
   obtain ⟨hp00, hp01, hp10, hp11, hp20, hp21⟩ := hammersleyPoints_two_three_val
   have hdisc : starDiscrepancy P ≤ 1 / 2 := by
+    rw [starDiscrepancy_def]
     refine discrepancy_le_of_forall P (by norm_num) fun B hB ↦ ?_
     rcases mem_anchoredBoxes_iff.mp hB with ⟨t, ht, rfl⟩
     have ht0 := mem_closedUnitCube_iff.mp ht 0
@@ -1041,7 +1052,7 @@ theorem one_lt_invStarDiscrepancy_half_two :
         (mem_anchoredBoxes_iff.mpr ⟨t, ht, rfl⟩) (bddAbove_image_anchoredBoxes P)
       rw [normLocalDiscrepancy_eq_sub P _ one_ne_zero,
         volume_real_anchoredBox (mem_closedUnitCube_iff_le.mp ht).1, cornerVolume_two,
-        hcnt, Nat.cast_zero, zero_div, sub_zero] at hle
+        hcnt, Nat.cast_zero, zero_div, sub_zero, ← starDiscrepancy_def] at hle
       change |t 0 * t 1| ≤ starDiscrepancy P at hle
       simp only [t, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_one,
         abs_of_nonneg ha.1] at hle
@@ -1064,7 +1075,7 @@ theorem one_lt_invStarDiscrepancy_half_two :
           (mem_anchoredBoxes_iff.mpr ⟨t, ht, rfl⟩) (bddAbove_image_anchoredBoxes P)
         rw [normLocalDiscrepancy_eq_sub P _ one_ne_zero,
           volume_real_anchoredBox (mem_closedUnitCube_iff_le.mp ht).1, cornerVolume_two,
-          hcnt, Nat.cast_zero, zero_div, sub_zero] at hle
+          hcnt, Nat.cast_zero, zero_div, sub_zero, ← starDiscrepancy_def] at hle
         change |t 0 * t 1| ≤ starDiscrepancy P at hle
         simp only [t, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul,
           abs_of_nonneg hb.1] at hle
@@ -1088,7 +1099,7 @@ theorem one_lt_invStarDiscrepancy_half_two :
           (mem_anchoredBoxes_iff.mpr ⟨t, ht, rfl⟩) (bddAbove_image_anchoredBoxes P)
         rw [normLocalDiscrepancy_eq_sub P _ one_ne_zero,
           volume_real_anchoredBox (mem_closedUnitCube_iff_le.mp ht).1, cornerVolume_two,
-          hcnt, Nat.cast_one, div_one] at hle
+          hcnt, Nat.cast_one, div_one, ← starDiscrepancy_def] at hle
         change |t 0 * t 1 - 1| ≤ starDiscrepancy P at hle
         norm_num [t] at hle
         linarith

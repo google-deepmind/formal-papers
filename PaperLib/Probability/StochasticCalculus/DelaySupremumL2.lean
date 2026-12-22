@@ -5,11 +5,10 @@ public import PaperLib.Probability.StochasticCalculus.MultiIto
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 
-import PaperLib.Probability.HypoellipticDiffusion.TimeIntegralBounds
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
-import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Localization
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Running-Supremum and Iterated `L²` Maximal Estimates for Delay Itô Integrals
@@ -39,6 +38,11 @@ equations driven by `IsFilteredIndepPreBrownian`:
 * `ProbabilityTheory.memLp_and_integral_sq_runningSupDelay_ito_le`,
   `ProbabilityTheory.delay_diff_sq_sum_le`,
   `ProbabilityTheory.memLp_and_integral_sq_sum_runningSupDelay_le`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -176,20 +180,12 @@ end RunningSupDelay
 
 section MultiBrownianL2
 
-private lemma ae_timeMeasure_le_delay (t : ℝ≥0) : ∀ᵐ u ∂(timeMeasure t), u ≤ t := by
-  rw [timeMeasure_def]; exact (ae_restrict_mem measurableSet_Ioc).mono fun _ hu ↦ hu.2
+private lemma ae_timeMeasure_le_delay (t : ℝ≥0) : ∀ᵐ u ∂(timeMeasure t), u ≤ t :=
+  (ae_mem_Ioc_timeMeasure t).mono fun _ hu ↦ hu.2
 
 private lemma integral_timeMeasure_eq_setIntegral (t : ℝ≥0) (f : ℝ≥0 → ℝ) :
     ∫ s, f s ∂(timeMeasure t) = ∫ s in Set.Ioc (0 : ℝ) (t : ℝ), f s.toNNReal := by
-  rw [timeMeasure_eq_nnvolume_restrict]
-  have h1 : ∫ r in Set.Ioc (0 : ℝ) (t : ℝ), f r.toNNReal =
-      ∫ r in Set.Ioc (0 : ℝ) (t : ℝ), f r.toNNReal ∂(nnvolume.map ((↑) : ℝ≥0 → ℝ)) := by
-    rw [map_coe_nnvolume, Measure.restrict_restrict measurableSet_Ioc,
-      Set.inter_eq_left.mpr fun (r : ℝ) (hr : r ∈ Set.Ioc (0 : ℝ) (t : ℝ)) ↦ hr.1.le]
-  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Set.Ioc (0 : ℝ) (t : ℝ) = Set.Ioc 0 t := by
-    ext s; simp [Set.mem_Ioc]
-  rw [h1, (NNReal.isClosedEmbedding_coe.measurableEmbedding).setIntegral_map, hpre]
-  simp only [Real.toNNReal_coe]
+  rw [integral_timeMeasure, intervalIntegral.integral_of_le (NNReal.coe_nonneg t)]
 
 private lemma memLp_integral_Ioc_abs_delay {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     [IsFiniteMeasure P] {ℱ : Filtration ℝ≥0 mΩ} {β : ℝ≥0 → Ω → ℝ}
@@ -204,10 +200,14 @@ private lemma memLp_integral_Ioc_abs_delay {Ω : Type*} {mΩ : MeasurableSpace �
   have hpoint : ∀ᵐ ω ∂P,
       (∫ s in Set.Ioc 0 T, |β s ω| ∂nnvolume) ^ 2 ≤
         (T : ℝ) * ∫ s in Set.Ioc 0 T, (β s ω) ^ 2 ∂nnvolume := by
-    filter_upwards [hβ.locallyBrownianIntegrable.ae_memLp] with ω hω
-    have hm := hω T
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] at hm
-    exact sq_setIntegral_Ioc_abs_le hm
+    filter_upwards [hβ.locallyBrownianIntegrable.ae_memLp_timeMeasure] with ω hω
+    have hsq : IntegrableOn (fun s ↦ |β s ω| ^ 2) (Set.Ioc 0 T) nnvolume := by
+      simpa only [IntegrableOn, ← timeMeasure_eq_nnvolume_restrict, sq_abs] using
+        (hω T).integrable_sq
+    have hfin : nnvolume (Set.Ioc 0 T) ≠ ⊤ := by rw [nnvolume_Ioc]; exact ENNReal.coe_ne_top
+    have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (fun s ↦ |β s ω|)
+      (Set.Ioc 0 T) hfin hsq
+    simpa only [Measure.real, nnvolume_Ioc, tsub_zero, ENNReal.coe_toReal, sq_abs] using hcs
   have hrew (ω : Ω) :
       ∫ s in Set.Ioc 0 T, (β s ω) ^ 2 ∂nnvolume = ∫ s, (β s ω) ^ 2 ∂(timeMeasure T) := by
     rw [timeMeasure_eq_nnvolume_restrict]

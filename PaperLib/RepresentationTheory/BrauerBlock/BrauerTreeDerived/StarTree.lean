@@ -20,6 +20,11 @@ This module constructs:
    multiplicity `m`.
 3. Star recognition (`nonempty_configEquiv_starBrauerTree`) and single-edge
    reduction (`nonempty_configEquiv_starBrauerTree_of_card_polygon_eq_one`).
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

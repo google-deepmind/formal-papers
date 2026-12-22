@@ -55,6 +55,11 @@ from associative triples, and concrete Cayley and associative witnesses:
   `Octonion.TwistAngle.stdDoublingUnit`,
   `Octonion.TwistAngle.stdCayleyTriple_invariants`,
   `Octonion.TwistAngle.stdAssociativeTriple_invariants`
+
+## References
+
+* Michael Bickford, *$\varrho$: The Self-Referential Fixed Point of the Complex Exponential*,
+  arXiv:2606.01668 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

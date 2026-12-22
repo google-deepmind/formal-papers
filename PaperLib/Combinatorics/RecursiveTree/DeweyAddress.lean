@@ -48,6 +48,11 @@ vertex-label multisets (`OrderedTree.labels`), pre-order Dewey address lists
   address filtering.
 - `OrderedTree.exists_deweyAddress_witness`: concrete non-vacuity and separation witness on
   `OrderedTree ℕ`.
+
+## References
+
+* Sherry H. F. Yan, Lihong Yang, Yunwei Huang, Xue Zhu, *Quasi-Stirling Permutations on
+  Multisets*, arXiv:2106.04348 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,15 +190,15 @@ theorem card_labels (T : OrderedTree α) : T.labels.card = T.nodeCount := by
 /-- Preorder list of Dewey addresses (0-indexed child paths from the root `[]`) of all vertices
 in an ordered tree. -/
 def positions : OrderedTree α → List (List ℕ)
-  | .node _ cs => [] :: (cs.zipIdx.attach.flatMap fun x ↦ x.1.1.positions.map (x.1.2 :: ·))
+  | .node _ cs => [] :: (cs.zipIdx.attach.flatMap fun x ↦ x.val.1.positions.map (x.val.2 :: ·))
 termination_by t => sizeOf t
 decreasing_by
-  have h := List.sizeOf_lt_of_mem (List.fst_mem_of_mem_zipIdx x.2)
+  have h := List.sizeOf_lt_of_mem (List.fst_mem_of_mem_zipIdx x.property)
   simp_all only [node.sizeOf_spec]
   omega
 
 private theorem flatMap_attach_eq {β γ : Type*} (L : List β) (f : β → List γ) :
-    (L.attach.flatMap fun x ↦ f x.1) = L.flatMap f := by
+    (L.attach.flatMap fun x ↦ f x.val) = L.flatMap f := by
   induction L with
   | nil => rfl
   | cons a as ih => simp [List.attach_cons, List.flatMap_map, ih]

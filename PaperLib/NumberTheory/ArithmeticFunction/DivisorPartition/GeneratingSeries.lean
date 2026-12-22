@@ -48,6 +48,11 @@ open unit disk `{z : ℂ | ‖z‖ < 1}`.
   `(0, 1 / 2)`.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,7 +360,7 @@ theorem one_sub_mul_divisorChainGen {z : ℂ} (hz : ‖z‖ < 1) :
       if 2 ∣ (n + 1) then (divisorChainCount ((n + 1) / 2 - 1) : ℂ) * z ^ (n + 1) else 0) =
       z ^ 2 * divisorChainGen (z ^ 2) := by
     rw [divisorChainGen_def, ← tsum_mul_left]
-    refine tsum_eq_tsum_of_ne_zero_bij (fun m ↦ 2 * m.1 + 1)
+    refine tsum_eq_tsum_of_ne_zero_bij (fun m ↦ 2 * m.val + 1)
       (fun a b hab ↦ Subtype.ext (by dsimp at hab; omega)) ?_ ?_
     · intro n hn
       simp only [Function.mem_support, ne_eq] at hn
@@ -373,10 +378,10 @@ theorem one_sub_mul_divisorChainGen {z : ℂ} (hz : ‖z‖ < 1) :
       rw [ite_eq_left_iff.mpr (fun h ↦ (h ⟨k, hk⟩).elim), hdiv, hpow]
       linear_combination hz0
     · intro m
-      have h2 : 2 ∣ (2 * m.1 + 1 + 1) := ⟨m.1 + 1, by omega⟩
-      have hdiv : (2 * m.1 + 1 + 1) / 2 - 1 = m.1 := by omega
+      have h2 : 2 ∣ (2 * m.val + 1 + 1) := ⟨m.val + 1, by omega⟩
+      have hdiv : (2 * m.val + 1 + 1) / 2 - 1 = m.val := by omega
       rw [ite_eq_left_iff.mpr (fun h ↦ (h h2).elim), hdiv,
-        show z ^ (2 * m.1 + 1 + 1) = z ^ 2 * (z ^ 2) ^ m.1 by
+        show z ^ (2 * m.val + 1 + 1) = z ^ 2 * (z ^ 2) ^ m.val by
           rw [← pow_mul, ← pow_add]; congr 1; omega]
       ring
   have hG_eq : (∑' n : ℕ, (divisorChainTailCoeff (n + 1) : ℂ) * z ^ (n + 1)) =
@@ -429,39 +434,40 @@ theorem divisorChainTailGen_eq_tsum_divisors {z : ℂ} (hz : ‖z‖ < 1) :
     rw [divisorChainGen_def, ← tsum_mul_left]
     exact tsum_congr fun m ↦ by dsimp only [g]; rw [pow_mul, pow_succ]; ring
   let idx : ℕ × ℕ → ℕ := fun p ↦ (p.1 + 3) * (p.2 + 1)
-  have hLHS : (∑' n : ℕ, ∑' p : {p : ℕ × ℕ // idx p = n}, g p.1) = divisorChainTailGen z := by
+  have hLHS : (∑' n : ℕ, ∑' p : {p : ℕ × ℕ // idx p = n}, g p.val) = divisorChainTailGen z := by
     rw [divisorChainTailGen_def]
     refine tsum_congr fun n ↦ ?_
     rw [divisorChainTailCoeff_def, Nat.cast_sum, Finset.sum_mul]
     let S : Finset ℕ := n.divisors.filter (3 ≤ ·)
     let e : {d // d ∈ S} ≃ {p : ℕ × ℕ // idx p = n} :=
-      { toFun := fun d ↦ ⟨(d.1 - 3, n / d.1 - 1), by
-          have hd := Finset.mem_filter.1 d.2
+      { toFun := fun d ↦ ⟨(d.val - 3, n / d.val - 1), by
+          have hd := Finset.mem_filter.1 d.property
           have hdn := Nat.mem_divisors.1 hd.1
-          have hpos : 1 ≤ n / d.1 :=
+          have hpos : 1 ≤ n / d.val :=
             Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hdn.2) hdn.1) (by omega)
-          change ((d.1 - 3) + 3) * ((n / d.1 - 1) + 1) = n
+          change ((d.val - 3) + 3) * ((n / d.val - 1) + 1) = n
           rw [Nat.sub_add_cancel hd.2, Nat.sub_add_cancel hpos, Nat.mul_div_cancel' hdn.1]⟩
-        invFun := fun p ↦ ⟨p.1.1 + 3, by
-          have hp : (p.1.1 + 3) * (p.1.2 + 1) = n := p.2
+        invFun := fun p ↦ ⟨p.val.1 + 3, by
+          have hp : (p.val.1 + 3) * (p.val.2 + 1) = n := p.property
           have hn0 : n ≠ 0 := fun h0 ↦ mul_ne_zero (by omega) (Nat.succ_ne_zero _) (hp.trans h0)
-          exact Finset.mem_filter.2 ⟨Nat.mem_divisors.2 ⟨⟨p.1.2 + 1, hp.symm⟩, hn0⟩, by omega⟩⟩
-        left_inv := fun d ↦ Subtype.ext (Nat.sub_add_cancel (Finset.mem_filter.1 d.2).2)
+          exact Finset.mem_filter.2 ⟨Nat.mem_divisors.2 ⟨⟨p.val.2 + 1, hp.symm⟩, hn0⟩, by omega⟩⟩
+        left_inv := fun d ↦ Subtype.ext (Nat.sub_add_cancel (Finset.mem_filter.1 d.property).2)
         right_inv := fun ⟨⟨d, m⟩, hp⟩ ↦ by
           have hp' : (d + 3) * (m + 1) = n := hp
           ext
           · dsimp; omega
           · dsimp; rw [← hp', Nat.mul_div_cancel_left _ (by omega)]; omega }
-    rw [← e.tsum_eq (fun p : {p : ℕ × ℕ // idx p = n} ↦ g p.1), tsum_fintype,
+    rw [← e.tsum_eq (fun p : {p : ℕ × ℕ // idx p = n} ↦ g p.val), tsum_fintype,
       ← Finset.sum_coe_sort S]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
-    have hd_eq : ((d.1 - 3) + 3) * ((n / d.1 - 1) + 1) = n := (e d).2
-    change (divisorChainCount (n / d.1 - 1) : ℂ) * z ^ (((d.1 - 3) + 3) * ((n / d.1 - 1) + 1)) =
-      (divisorChainCount (n / d.1 - 1) : ℂ) * z ^ n
+    have hd_eq : ((d.val - 3) + 3) * ((n / d.val - 1) + 1) = n := (e d).property
+    change (divisorChainCount (n / d.val - 1) : ℂ) * z ^ (((d.val - 3) + 3) * ((n / d.val - 1) +
+        1)) =
+      (divisorChainCount (n / d.val - 1) : ℂ) * z ^ n
     rw [hd_eq]
-  have hsig : Summable fun q : (n : ℕ) × {p : ℕ × ℕ // idx p = n} ↦ g q.2.1 :=
+  have hsig : Summable fun q : (n : ℕ) × {p : ℕ × ℕ // idx p = n} ↦ g q.2.val :=
     ((Equiv.sigmaFiberEquiv idx).summable_iff (f := g)).2 hg
-  have hfib : (∑' n : ℕ, ∑' p : {p : ℕ × ℕ // idx p = n}, g p.1) = ∑' p : ℕ × ℕ, g p := by
+  have hfib : (∑' n : ℕ, ∑' p : {p : ℕ × ℕ // idx p = n}, g p.val) = ∑' p : ℕ × ℕ, g p := by
     rw [← (Equiv.sigmaFiberEquiv idx).tsum_eq g]
     exact (hsig.tsum_sigma' (fun n ↦ hg.subtype (fun p ↦ idx p = n))).symm
   rw [← hLHS, hfib, hRHS]
@@ -533,7 +539,7 @@ theorem divisorChainCount_eq_fourier_integral {t : ℝ} (ht : 0 < t) (n : ℕ) :
         ((divisorChainCount k : ℂ) * Complex.exp (-((k : ℂ) * t))) *
           Complex.exp (Complex.I * (((k : ℤ) - (n : ℤ) : ℤ) : ℂ) * (θ : ℂ)) := fun θ ↦ by
       dsimp only [F]
-      rw [← Complex.exp_nat_mul, mul_assoc, ← Complex.exp_add,
+      rw [← Complex.exp_natCast_mul, mul_assoc, ← Complex.exp_add,
         mul_assoc (divisorChainCount k : ℂ), ← Complex.exp_add]
       congr 2; push_cast; ring
     simp_rw [hF_rw, intervalIntegral.integral_const_mul, integral_exp_I_int_mul]
@@ -606,7 +612,7 @@ theorem norm_divisorChainTailGen_exp_sub_le {u : ℝ} (hu : 0 < u) (θ : ℝ) :
         (divisorChainTailCoeff n : ℂ) * (Complex.exp (-(u : ℂ))) ^ n =
         (divisorChainTailCoeff n : ℂ) * Complex.exp (-((n : ℂ) * u)) *
           (Complex.exp (Complex.I * (((n : ℝ) * θ : ℝ) : ℂ)) - 1) := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, mul_sub, mul_one, mul_assoc,
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, mul_sub, mul_one, mul_assoc,
         ← Complex.exp_add]; push_cast; ring_nf
     rw [hfac, norm_mul, norm_mul, Complex.norm_natCast,
       show ‖Complex.exp (-((n : ℂ) * (u : ℂ)))‖ = Real.exp (-(n : ℝ) * u) by
@@ -624,7 +630,7 @@ theorem norm_divisorChainTailGen_exp_sub_le {u : ℝ} (hu : 0 < u) (θ : ℝ) :
         _ = 5 * Real.exp (-(n : ℝ) * ((4 / 5 : ℝ) * u)) := by
           rw [mul_assoc, ← Real.exp_add]; congr 2; ring
     rw [show (Real.exp (-((4 / 5 : ℝ) * u))) ^ n = Real.exp (-(n : ℝ) * ((4 / 5 : ℝ) * u)) by
-      rw [← Real.exp_nat_mul]; congr 1; ring]
+      rw [← Real.exp_natCast_mul]; congr 1; ring]
     calc (divisorChainTailCoeff n : ℝ) * Real.exp (-(n : ℝ) * u) *
             ‖Complex.exp (Complex.I * (((n : ℝ) * θ : ℝ) : ℂ)) - 1‖
           ≤ (divisorChainTailCoeff n : ℝ) * Real.exp (-(n : ℝ) * u) * ((n : ℝ) * |θ|) :=
@@ -751,7 +757,8 @@ private lemma saddle_mainTerm_sub_le {x₀ : ℝ}
     have he3 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
     have hsq : Real.exp 1 ^ 2 < 9 := by nlinarith [Real.exp_pos 1]
     have h4 : Real.exp 4 < (100 : ℝ) := by
-      rw [show Real.exp 4 = (Real.exp 1 ^ 2) ^ 2 by rw [← pow_mul, ← Real.exp_nat_mul]; norm_num]
+      rw [show Real.exp 4 =
+          (Real.exp 1 ^ 2) ^ 2 by rw [← pow_mul, ← Real.exp_natCast_mul]; norm_num]
       nlinarith
     simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos 4) (lt_of_lt_of_le h4 hx₀_ge)
   have hX_pos : 0 < X := by linarith
@@ -843,9 +850,9 @@ private lemma laplace_tail_sum_le {C₀ : ℝ} {J₀ N : ℕ} {u S₀ : ℝ}
         _ = (C₀ * (2 / (N : ℝ))) * (k : ℝ) := by ring
         _ ≤ (u / 4) * (k : ℝ) := mul_le_mul_of_nonneg_right hC₀N (Nat.cast_nonneg k)
     rw [show (Real.exp (-u)) ^ (N + k) = Real.exp (-(((N + k : ℕ) : ℝ) * u)) by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring,
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring,
         show (Real.exp (-(u / 2))) ^ k = Real.exp (-((k : ℝ) * (u / 2))) by
-          rw [← Real.exp_nat_mul]; congr 1; ring]
+          rw [← Real.exp_natCast_mul]; congr 1; ring]
     calc (divisorChainCount (N + k) : ℝ) * Real.exp (-(((N + k : ℕ) : ℝ) * u))
           ≤ Real.exp (divisorChainMainTerm ((N + k : ℕ) : ℝ) +
               C₀ * (Real.log (Real.log ((N + k : ℕ) : ℝ))) ^ 2) *
@@ -902,7 +909,8 @@ private lemma laplace_cutoff_log_lt {L u : ℝ} (hL_pos : 0 < L) (hu0 : 0 < u)
     have he : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have hsq : (7.29 : ℝ) < Real.exp 1 ^ 2 := by nlinarith
     have h4 : (32 : ℝ) < Real.exp 4 := by
-      rw [show Real.exp 4 = (Real.exp 1 ^ 2) ^ 2 by rw [← pow_mul, ← Real.exp_nat_mul]; norm_num]
+      rw [show Real.exp 4 =
+          (Real.exp 1 ^ 2) ^ 2 by rw [← pow_mul, ← Real.exp_natCast_mul]; norm_num]
       nlinarith
     linarith
   have hlog16c : Real.log (16 / Real.log 2) < 4 := by
@@ -965,7 +973,7 @@ private lemma laplace_log_combine {C₀ K_pref u S₀ Fval : ℝ} {N : ℕ}
       have hsq : (4 : ℝ) < Real.exp 1 ^ 2 := by nlinarith
       have h3 : (8 : ℝ) < Real.exp 3 := by
         rw [show Real.exp 3 = Real.exp 1 ^ 2 * Real.exp 1 by
-          rw [← pow_succ, ← Real.exp_nat_mul]; norm_num]
+          rw [← pow_succ, ← Real.exp_natCast_mul]; norm_num]
         nlinarith
       simpa [Real.log_exp] using Real.log_lt_log (by norm_num) h3
     have hllN_le : Real.log (Real.log (N : ℝ)) ≤ 4 * Real.log (L + 3) := by
@@ -978,7 +986,7 @@ private lemma laplace_log_combine {C₀ K_pref u S₀ Fval : ℝ} {N : ℕ}
     have hlog4 : Real.log 4 < 2 := by
       have he : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       have h2 : (4 : ℝ) < Real.exp 2 := by
-        rw [show Real.exp 2 = Real.exp 1 ^ 2 by rw [← Real.exp_nat_mul]; norm_num]; nlinarith
+        rw [show Real.exp 2 = Real.exp 1 ^ 2 by rw [← Real.exp_natCast_mul]; norm_num]; nlinarith
       simpa [Real.log_exp] using Real.log_lt_log (by norm_num) h2
     calc Real.log (L + 10) ≤ Real.log (4 * (L + 3)) :=
           Real.log_le_log (by positivity) (by linarith)
@@ -1033,7 +1041,7 @@ private lemma laplace_small_u_F_le {C₀ : ℝ} {J₀ N : ℕ} {u S₀ : ℝ}
       rw [← Real.exp_log (Nat.cast_pos.2 (divisorChainCount_pos n))]
       exact Real.exp_le_exp.2 (by linarith [(abs_le.1 (hC₀ n (by omega))).2])
     rw [show (Real.exp (-u)) ^ n = Real.exp (-((n : ℝ) * u)) by
-      rw [← Real.exp_nat_mul]; congr 1; ring]
+      rw [← Real.exp_natCast_mul]; congr 1; ring]
     calc (divisorChainCount n : ℝ) * Real.exp (-((n : ℝ) * u))
           ≤ Real.exp (divisorChainMainTerm (n : ℝ) + C₀ * (Real.log (Real.log (n : ℝ))) ^ 2) *
               Real.exp (-((n : ℝ) * u)) :=
@@ -1073,7 +1081,7 @@ private lemma laplace_small_u_F_le {C₀ : ℝ} {J₀ N : ℕ} {u S₀ : ℝ}
       have hfJ : (1 : ℝ) ≤ (divisorChainCount J₀ : ℝ) :=
         Nat.one_le_cast.2 (divisorChainCount_pos J₀)
       have hpow : Real.exp (-(J₀ : ℝ)) ≤ (Real.exp (-u)) ^ J₀ := by
-        rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by nlinarith)
+        rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.2 (by nlinarith)
       have hprod : Real.exp (-(J₀ : ℝ)) ≤ (divisorChainCount J₀ : ℝ) * (Real.exp (-u)) ^ J₀ := by
         nlinarith [Real.exp_pos (-(J₀ : ℝ))]
       exact hprod.trans h1

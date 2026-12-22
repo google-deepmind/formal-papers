@@ -55,6 +55,11 @@ arbitrary associative unital rings, proved under standard Lean axioms.
   upper-triangular matrix rings over commutative local rings.
 * `Int.not_isPseudoDrazinInvertible_two`, `Int.not_isPseudoPolarRing`, `Rat.isPseudoPolarRing`,
   `ZMod.isPseudoPolarRing_four`: concrete positive and negative witnesses.
+
+## References
+
+* Jian Cui, Peter Danchev, Yuedi Zeng, *Some New Results on Pseudo n-Strong Drazin Inverses in
+  Rings*, arXiv:2312.02347 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +285,7 @@ class IsPseudoPolarRing : Prop where
 /-- Characterization of `Ring.IsPseudoPolarRing`. -/
 theorem isPseudoPolarRing_iff :
     IsPseudoPolarRing R ↔ ∀ a : R, IsPseudoPolarElem a :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isPseudoPolarElem, fun h ↦ ⟨h⟩⟩
 
 /-! ### Equivalence of Pseudo Drazin Invertibility and Pseudo-Polarity -/
 
@@ -476,82 +481,83 @@ instance (priority := 100) IsLocalRing.instIsPseudoPolarRing {R : Type*} [Ring R
 /-- For an idempotent $e \in R$ and $a \in e R e$, if $a$ is pseudo Drazin invertible in $R$,
 then $a$ is pseudo Drazin invertible in the corner ring $e R e$ (Wang--Chen). -/
 theorem IsIdempotentElem.isPseudoDrazinInvertible_corner {R : Type*} [Ring R] {e : R}
-    (he : IsIdempotentElem e) {a : he.Corner} (ha : Ring.IsPseudoDrazinInvertible a.1) :
+    (he : IsIdempotentElem e) {a : he.Corner} (ha : Ring.IsPseudoDrazinInvertible a.val) :
     Ring.IsPseudoDrazinInvertible a := by
   obtain ⟨x, hx⟩ := ha
-  have hec : e ∈ Set.centralizer ({a.1} : Set R) := fun m hm ↦ by
+  have hec : e ∈ Set.centralizer ({a.val} : Set R) := fun m hm ↦ by
     rw [Set.mem_singleton_iff.mp hm, he.corner_val_mul, he.mul_corner_val]
   have hex_comm : e * x = x * e := hx.1 e hec
   have hex : e * x = x := by
-    calc e * x = e * (x * a.1 * x) := by rw [hx.2.1]
-      _ = (e * x) * a.1 * x := by simp only [mul_assoc]
-      _ = x * (e * a.1) * x := by rw [hex_comm, mul_assoc x e a.1]
+    calc e * x = e * (x * a.val * x) := by rw [hx.2.1]
+      _ = (e * x) * a.val * x := by simp only [mul_assoc]
+      _ = x * (e * a.val) * x := by rw [hex_comm, mul_assoc x e a.val]
       _ = x := by rw [he.mul_corner_val, hx.2.1]
   let x' : he.Corner := ⟨x, (Subsemigroup.mem_corner_iff he).mpr ⟨hex, hex_comm.symm.trans hex⟩⟩
   refine ⟨x', fun y hy ↦ Subtype.ext ?_, Subtype.ext hx.2.1, ?_⟩
-  · exact hx.1 y.1 fun m hm ↦ by
+  · exact hx.1 y.val fun m hm ↦ by
       rw [Set.mem_singleton_iff.mp hm]
       exact congrArg Subtype.val (hy a (Set.mem_singleton a))
   · rw [he.mem_sqrtJacobson_corner_iff, IsIdempotentElem.Corner.val_sub,
       IsIdempotentElem.Corner.val_mul,
-      show (a ^ 2).1 = a.1 ^ 2 by rw [sq, IsIdempotentElem.Corner.val_mul, ← sq]]
+      show (a ^ 2).val = a.val ^ 2 by rw [sq, IsIdempotentElem.Corner.val_mul, ← sq]]
     exact hx.2.2
 
 /-- An element $a$ of a corner ring $e R e$ is pseudo Drazin invertible in $e R e$ if and only if
 its ambient element $a \in R$ is pseudo Drazin invertible in $R$. -/
 theorem IsIdempotentElem.isPseudoDrazinInvertible_corner_iff {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) {a : he.Corner} :
-    Ring.IsPseudoDrazinInvertible a ↔ Ring.IsPseudoDrazinInvertible a.1 := by
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, fun y hy ↦ ?_, congrArg Subtype.val hx.2.1, ?_⟩,
+    Ring.IsPseudoDrazinInvertible a ↔ Ring.IsPseudoDrazinInvertible a.val := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, fun y hy ↦ ?_, congrArg Subtype.val hx.2.1, ?_⟩,
     he.isPseudoDrazinInvertible_corner⟩
-  · have hya : a.1 * y = y * a.1 := hy a.1 (Set.mem_singleton a.1)
+  · have hya : a.val * y = y * a.val := hy a.val (Set.mem_singleton a.val)
     have hcomp : he.compress y ∈ Set.centralizer ({a} : Set he.Corner) := fun m hm ↦ by
       rw [Set.mem_singleton_iff.mp hm]
       apply Subtype.ext
       rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_mul,
         IsIdempotentElem.val_compress]
-      calc a.1 * (e * y * e) = (a.1 * e) * y * e := by simp only [mul_assoc]
-        _ = (a.1 * y) * e := by rw [he.corner_val_mul]
-        _ = y * (a.1 * e) := by rw [hya, mul_assoc]
-        _ = y * a.1 := by rw [he.corner_val_mul]
-        _ = e * (a.1 * y) := by rw [← hya, ← mul_assoc, he.mul_corner_val]
-        _ = (e * y) * (e * a.1) := by rw [hya, he.mul_corner_val, mul_assoc]
-        _ = (e * y * e) * a.1 := by simp only [mul_assoc]
-    have hcx : e * y * e * x.1 = x.1 * (e * y * e) := by
+      calc a.val * (e * y * e) = (a.val * e) * y * e := by simp only [mul_assoc]
+        _ = (a.val * y) * e := by rw [he.corner_val_mul]
+        _ = y * (a.val * e) := by rw [hya, mul_assoc]
+        _ = y * a.val := by rw [he.corner_val_mul]
+        _ = e * (a.val * y) := by rw [← hya, ← mul_assoc, he.mul_corner_val]
+        _ = (e * y) * (e * a.val) := by rw [hya, he.mul_corner_val, mul_assoc]
+        _ = (e * y * e) * a.val := by simp only [mul_assoc]
+    have hcx : e * y * e * x.val = x.val * (e * y * e) := by
       simpa only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress] using
         congrArg Subtype.val (hx.1 (he.compress y) hcomp)
-    have hax_eq : a.1 * x.1 = x.1 * a.1 := by
+    have hax_eq : a.val * x.val = x.val * a.val := by
       simpa only [IsIdempotentElem.Corner.val_mul] using congrArg Subtype.val hx.commute.eq
-    have hxax : x.1 * a.1 * x.1 = x.1 := by
+    have hxax : x.val * a.val * x.val = x.val := by
       simpa only [IsIdempotentElem.Corner.val_mul] using congrArg Subtype.val hx.2.1
-    have hx_right : x.1 = a.1 * x.1 * x.1 := by rw [hax_eq]; exact hxax.symm
-    have hx_left : x.1 = x.1 * x.1 * a.1 := by
+    have hx_right : x.val = a.val * x.val * x.val := by rw [hax_eq]; exact hxax.symm
+    have hx_left : x.val = x.val * x.val * a.val := by
       rw [mul_assoc, ← hax_eq, ← mul_assoc]; exact hxax.symm
-    have hyx_eq : y * x.1 = x.1 * y * e := by
-      calc y * x.1 = y * (a.1 * x.1 * x.1) := by rw [← hx_right]
-        _ = (a.1 * y) * (e * x.1) * x.1 := by rw [he.mul_corner_val, hya]; simp only [mul_assoc]
-        _ = a.1 * ((e * y * e) * x.1) * x.1 := by
+    have hyx_eq : y * x.val = x.val * y * e := by
+      calc y * x.val = y * (a.val * x.val * x.val) := by rw [← hx_right]
+        _ = (a.val * y) * (e * x.val) * x.val := by
+            rw [he.mul_corner_val, hya]; simp only [mul_assoc]
+        _ = a.val * ((e * y * e) * x.val) * x.val := by
             nth_rw 1 [← he.corner_val_mul a]; simp only [mul_assoc]
-        _ = a.1 * (x.1 * (e * y * e)) * x.1 := by rw [hcx]
-        _ = a.1 * x.1 * ((e * y * e) * x.1) := by simp only [mul_assoc]
-        _ = (a.1 * x.1 * x.1) * (e * y * e) := by rw [hcx]; simp only [mul_assoc]
-        _ = x.1 * y * e := by rw [← hx_right, ← mul_assoc, ← mul_assoc, he.corner_val_mul]
-    have hxy_eq : x.1 * y = e * y * x.1 := by
-      calc x.1 * y = (x.1 * x.1 * a.1) * y := by rw [← hx_left]
-        _ = x.1 * (x.1 * e) * (y * a.1) := by
+        _ = a.val * (x.val * (e * y * e)) * x.val := by rw [hcx]
+        _ = a.val * x.val * ((e * y * e) * x.val) := by simp only [mul_assoc]
+        _ = (a.val * x.val * x.val) * (e * y * e) := by rw [hcx]; simp only [mul_assoc]
+        _ = x.val * y * e := by rw [← hx_right, ← mul_assoc, ← mul_assoc, he.corner_val_mul]
+    have hxy_eq : x.val * y = e * y * x.val := by
+      calc x.val * y = (x.val * x.val * a.val) * y := by rw [← hx_left]
+        _ = x.val * (x.val * e) * (y * a.val) := by
             rw [he.corner_val_mul, ← hya]; simp only [mul_assoc]
-        _ = x.1 * (x.1 * (e * y * e)) * a.1 := by
+        _ = x.val * (x.val * (e * y * e)) * a.val := by
             nth_rw 1 [← he.mul_corner_val a]; simp only [mul_assoc]
-        _ = x.1 * ((e * y * e) * x.1) * a.1 := by rw [← hcx]
-        _ = (e * y * e) * (x.1 * x.1 * a.1) := by
-            rw [← mul_assoc x.1 (e * y * e) x.1, ← hcx]; simp only [mul_assoc]
-        _ = e * y * x.1 := by rw [← hx_left, mul_assoc (e * y) e x.1, he.mul_corner_val]
-    calc y * x.1 = (e * y * x.1) * e := hyx_eq.trans (by rw [hxy_eq])
-      _ = e * y * x.1 := by rw [mul_assoc (e * y) x.1 e, he.corner_val_mul]
-      _ = x.1 * y := hxy_eq.symm
+        _ = x.val * ((e * y * e) * x.val) * a.val := by rw [← hcx]
+        _ = (e * y * e) * (x.val * x.val * a.val) := by
+            rw [← mul_assoc x.val (e * y * e) x.val, ← hcx]; simp only [mul_assoc]
+        _ = e * y * x.val := by rw [← hx_left, mul_assoc (e * y) e x.val, he.mul_corner_val]
+    calc y * x.val = (e * y * x.val) * e := hyx_eq.trans (by rw [hxy_eq])
+      _ = e * y * x.val := by rw [mul_assoc (e * y) x.val e, he.corner_val_mul]
+      _ = x.val * y := hxy_eq.symm
   · have hmem := he.mem_sqrtJacobson_corner_iff.mp hx.2.2
     rw [IsIdempotentElem.Corner.val_sub, IsIdempotentElem.Corner.val_mul,
-      show (a ^ 2).1 = a.1 ^ 2 by rw [sq, IsIdempotentElem.Corner.val_mul, ← sq]] at hmem
+      show (a ^ 2).val = a.val ^ 2 by rw [sq, IsIdempotentElem.Corner.val_mul, ← sq]] at hmem
     exact hmem
 
 /-- **Corner hereditariness of pseudo-polar rings** (Wang--Chen): if $R$ is pseudo-polar and
@@ -560,7 +566,7 @@ theorem IsIdempotentElem.isPseudoPolarRing_corner {R : Type*} [Ring R] [Ring.IsP
     {e : R} (he : IsIdempotentElem e) : Ring.IsPseudoPolarRing he.Corner :=
   Ring.isPseudoPolarRing_iff_forall_isPseudoDrazinInvertible.mpr fun a ↦
     he.isPseudoDrazinInvertible_corner
-      (Ring.isPseudoPolarRing_iff_forall_isPseudoDrazinInvertible.mp inferInstance a.1)
+      (Ring.isPseudoPolarRing_iff_forall_isPseudoDrazinInvertible.mp inferInstance a.val)
 
 /-- Ring isomorphisms preserve and reflect `Ring.IsPseudoDrazinInverseOf`. -/
 @[grind =] theorem RingEquiv.isPseudoDrazinInverseOf_iff {R S : Type*} [Ring R] [Ring S]
@@ -630,69 +636,69 @@ private def upperTriangularAlgebra (n : ℕ) (R : Type*) [CommRing R] :
     Algebra R (upperTriangularSubring (Fin n) R) where
   smul r M := upperTriangularScalarHom n R r * M
   algebraMap := upperTriangularScalarHom n R
-  commutes' r M := Subtype.ext (Algebra.commutes r M.1)
+  commutes' r M := Subtype.ext (Algebra.commutes r M.val)
   smul_def' _ _ := rfl
 
 private lemma aeval_upperTriangular_diag {n : ℕ} {R : Type*} [CommRing R]
     (A : upperTriangularSubring (Fin n) R) (p : R[X]) (i : Fin n) :
     let _ : Algebra R (upperTriangularSubring (Fin n) R) := upperTriangularAlgebra n R
-    (Polynomial.aeval A p).1 i i = Polynomial.eval (A.1 i i) p := by
+    (Polynomial.aeval A p).val i i = Polynomial.eval (A.val i i) p := by
   let _ : Algebra R (upperTriangularSubring (Fin n) R) := upperTriangularAlgebra n R
   let diagHom : upperTriangularSubring (Fin n) R →ₐ[R] R :=
-    { toFun M := M.1 i i
+    { toFun M := M.val i i
       map_one' := Matrix.one_apply_eq i
       map_mul' M N := Matrix.mul_apply_diag_of_isUpperTriangular
-        (mem_upperTriangularSubring.mp M.2) (mem_upperTriangularSubring.mp N.2) i
+        (mem_upperTriangularSubring.mp M.property) (mem_upperTriangularSubring.mp N.property) i
       map_zero' := rfl
       map_add' _ _ := rfl
       commutes' r := by change (scalar (Fin n) r) i i = r; simp [Matrix.scalar_apply] }
-  change diagHom (Polynomial.aeval A p) = Polynomial.eval (A.1 i i) p
+  change diagHom (Polynomial.aeval A p) = Polynomial.eval (A.val i i) p
   rw [← Polynomial.aeval_algHom_apply]
   rfl
 
 private lemma aeval_prod_X_sub_diag_eq_zero {n : ℕ} {R : Type*} [CommRing R]
     (A : upperTriangularSubring (Fin n) R) :
     let _ : Algebra R (upperTriangularSubring (Fin n) R) := upperTriangularAlgebra n R
-    Polynomial.aeval A (∏ i : Fin n, (Polynomial.X - Polynomial.C (A.1 i i))) = 0 := by
+    Polynomial.aeval A (∏ i : Fin n, (Polynomial.X - Polynomial.C (A.val i i))) = 0 := by
   let _ : Algebra R (upperTriangularSubring (Fin n) R) := upperTriangularAlgebra n R
-  have hstep : ∀ k ≤ n, ∀ r j : Fin n, j.1 < k →
-      (Polynomial.aeval A (∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k),
-        (Polynomial.X - Polynomial.C (A.1 i i)))).1 r j = 0 := by
+  have hstep : ∀ k ≤ n, ∀ r j : Fin n, j.val < k →
+      (Polynomial.aeval A (∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k),
+        (Polynomial.X - Polynomial.C (A.val i i)))).val r j = 0 := by
     intro k hk
     induction k with
     | zero => intro _ j hj; omega
     | succ k ih =>
       let fk : Fin n := ⟨k, hk⟩
-      have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < k + 1) =
-          insert fk (Finset.univ.filter (fun i : Fin n ↦ i.1 < k)) := by
+      have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < k + 1) =
+          insert fk (Finset.univ.filter (fun i : Fin n ↦ i.val < k)) := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, fk]; omega
-      have hnotmem : fk ∉ Finset.univ.filter (fun i : Fin n ↦ i.1 < k) := by simp [fk]
+      have hnotmem : fk ∉ Finset.univ.filter (fun i : Fin n ↦ i.val < k) := by simp [fk]
       rw [hfilt, Finset.prod_insert hnotmem, mul_comm, map_mul]
       intro r j hj
-      change ((Polynomial.aeval A (∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k),
-          (Polynomial.X - Polynomial.C (A.1 i i)))).1 *
-        (Polynomial.aeval A (Polynomial.X - Polynomial.C (A.1 fk fk))).1) r j = 0
+      change ((Polynomial.aeval A (∏ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k),
+          (Polynomial.X - Polynomial.C (A.val i i)))).val *
+        (Polynomial.aeval A (Polynomial.X - Polynomial.C (A.val fk fk))).val) r j = 0
       rw [Matrix.mul_apply]
       refine Finset.sum_eq_zero fun l _ ↦ ?_
-      by_cases hlk : l.1 < k
+      by_cases hlk : l.val < k
       · rw [ih (Nat.le_of_succ_le hk) r l hlk, zero_mul]
-      · have hB : (Polynomial.aeval A (Polynomial.X - Polynomial.C (A.1 fk fk))).1 l j = 0 := by
-          have hBeq : (Polynomial.aeval A (Polynomial.X - Polynomial.C (A.1 fk fk))).1 =
-              A.1 - scalar (Fin n) (A.1 fk fk) := by
+      · have hB : (Polynomial.aeval A (Polynomial.X - Polynomial.C (A.val fk fk))).val l j = 0 := by
+          have hBeq : (Polynomial.aeval A (Polynomial.X - Polynomial.C (A.val fk fk))).val =
+              A.val - scalar (Fin n) (A.val fk fk) := by
             rw [map_sub, Polynomial.aeval_X, Polynomial.aeval_C]; rfl
           rw [hBeq, Matrix.sub_apply]
           by_cases hlj : j < l
-          · rw [(mem_upperTriangularSubring.mp A.2) hlj, Matrix.scalar_apply,
+          · rw [(mem_upperTriangularSubring.mp A.property) hlj, Matrix.scalar_apply,
               Matrix.diagonal_apply_ne _ (ne_of_gt hlj), sub_zero]
           · have heq_j : j = fk := Fin.ext (by
-              have : l.1 ≤ j.1 := not_lt.mp hlj; dsimp [fk]; omega)
+              have : l.val ≤ j.val := not_lt.mp hlj; dsimp [fk]; omega)
             have heq_l : l = fk := Fin.ext (by
-              have : l.1 ≤ j.1 := not_lt.mp hlj; dsimp [fk]; omega)
+              have : l.val ≤ j.val := not_lt.mp hlj; dsimp [fk]; omega)
             subst heq_j; subst heq_l; simp [Matrix.scalar_apply]
         rw [hB, mul_zero]
   apply Subtype.ext; ext r j
-  have hall : Finset.univ.filter (fun i : Fin n ↦ i.1 < n) = Finset.univ := by ext i; simp
+  have hall : Finset.univ.filter (fun i : Fin n ↦ i.val < n) = Finset.univ := by ext i; simp
   rw [← hall]; exact hstep n le_rfl r j j.isLt
 
 /-- **Wang--Chen upper-triangular pseudo-polarity theorem**: over any commutative local ring $R$
@@ -704,43 +710,43 @@ theorem isPseudoPolarRing_upperTriangularSubring_of_commLocalRing {R : Type*} [C
   classical
   let _ : Algebra R (upperTriangularSubring (Fin n) R) := upperTriangularAlgebra n R
   refine ⟨fun A ↦ ?_⟩
-  let S₀ : Finset (Fin n) := Finset.univ.filter fun i ↦ ¬ IsUnit (A.1 i i)
-  let S₁ : Finset (Fin n) := Finset.univ.filter fun i ↦ IsUnit (A.1 i i)
-  let f : R[X] := ∏ i ∈ S₀, (Polynomial.X - Polynomial.C (A.1 i i))
-  let g : R[X] := ∏ i ∈ S₁, (Polynomial.X - Polynomial.C (A.1 i i))
-  have hfg : f * g = ∏ i : Fin n, (Polynomial.X - Polynomial.C (A.1 i i)) := by
-    have hS₁ : S₁ = Finset.univ.filter fun i : Fin n ↦ ¬ ¬ IsUnit (A.1 i i) := by
+  let S₀ : Finset (Fin n) := Finset.univ.filter fun i ↦ ¬ IsUnit (A.val i i)
+  let S₁ : Finset (Fin n) := Finset.univ.filter fun i ↦ IsUnit (A.val i i)
+  let f : R[X] := ∏ i ∈ S₀, (Polynomial.X - Polynomial.C (A.val i i))
+  let g : R[X] := ∏ i ∈ S₁, (Polynomial.X - Polynomial.C (A.val i i))
+  have hfg : f * g = ∏ i : Fin n, (Polynomial.X - Polynomial.C (A.val i i)) := by
+    have hS₁ : S₁ = Finset.univ.filter fun i : Fin n ↦ ¬ ¬ IsUnit (A.val i i) := by
       ext i; simp [S₁]
     dsimp only [f, g]; rw [hS₁]
-    exact Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i ↦ ¬ IsUnit (A.1 i i)) _
+    exact Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i ↦ ¬ IsUnit (A.val i i)) _
   have hcop : IsCoprime f g := by
     refine IsCoprime.prod_left fun i hi ↦ IsCoprime.prod_right fun j hj ↦ ?_
-    have hi' : ¬ IsUnit (A.1 i i) := (Finset.mem_filter.mp hi).2
-    have hj' : IsUnit (A.1 j j) := (Finset.mem_filter.mp hj).2
-    have hba : IsUnit (A.1 j j - A.1 i i) := by
+    have hi' : ¬ IsUnit (A.val i i) := (Finset.mem_filter.mp hi).2
+    have hj' : IsUnit (A.val j j) := (Finset.mem_filter.mp hj).2
+    have hba : IsUnit (A.val j j - A.val i i) := by
       by_contra hnu
-      have hsum : ¬ IsUnit ((A.1 j j - A.1 i i) + A.1 i i) := IsLocalRing.nonunits_add hnu hi'
+      have hsum : ¬ IsUnit ((A.val j j - A.val i i) + A.val i i) := IsLocalRing.nonunits_add hnu hi'
       rw [sub_add_cancel] at hsum; exact hsum hj'
     obtain ⟨w, hw⟩ := hba
     refine ⟨Polynomial.C (↑w⁻¹ : R), -Polynomial.C (↑w⁻¹ : R), ?_⟩
-    calc Polynomial.C (↑w⁻¹ : R) * (Polynomial.X - Polynomial.C (A.1 i i)) +
-          -Polynomial.C (↑w⁻¹ : R) * (Polynomial.X - Polynomial.C (A.1 j j))
-      _ = Polynomial.C (↑w⁻¹ : R) * Polynomial.C (A.1 j j - A.1 i i) := by rw [map_sub]; ring
+    calc Polynomial.C (↑w⁻¹ : R) * (Polynomial.X - Polynomial.C (A.val i i)) +
+          -Polynomial.C (↑w⁻¹ : R) * (Polynomial.X - Polynomial.C (A.val j j))
+      _ = Polynomial.C (↑w⁻¹ : R) * Polynomial.C (A.val j j - A.val i i) := by rw [map_sub]; ring
       _ = 1 := by rw [← map_mul, ← hw, Units.inv_mul, map_one]
   obtain ⟨u, v, huv⟩ := hcop
   let P : upperTriangularSubring (Fin n) R := Polynomial.aeval A (v * g)
-  have hdiagP (i : Fin n) : P.1 i i = Polynomial.eval (A.1 i i) (v * g) :=
+  have hdiagP (i : Fin n) : P.val i i = Polynomial.eval (A.val i i) (v * g) :=
     aeval_upperTriangular_diag A (v * g) i
-  have hP_S₁ (i : Fin n) (hi : IsUnit (A.1 i i)) : P.1 i i = 0 := by
-    rw [hdiagP i, Polynomial.eval_mul, show Polynomial.eval (A.1 i i) g = 0 from by
+  have hP_S₁ (i : Fin n) (hi : IsUnit (A.val i i)) : P.val i i = 0 := by
+    rw [hdiagP i, Polynomial.eval_mul, show Polynomial.eval (A.val i i) g = 0 from by
       rw [Polynomial.eval_prod]
       exact Finset.prod_eq_zero (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩) (by simp),
       mul_zero]
-  have hP_S₀ (i : Fin n) (hi : ¬ IsUnit (A.1 i i)) : P.1 i i = 1 := by
-    have hf0 : Polynomial.eval (A.1 i i) f = 0 := by
+  have hP_S₀ (i : Fin n) (hi : ¬ IsUnit (A.val i i)) : P.val i i = 1 := by
+    have hf0 : Polynomial.eval (A.val i i) f = 0 := by
       rw [Polynomial.eval_prod]
       exact Finset.prod_eq_zero (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩) (by simp)
-    have h1 := congrArg (Polynomial.eval (A.1 i i)) huv
+    have h1 := congrArg (Polynomial.eval (A.val i i)) huv
     simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_one, hf0, mul_zero,
       zero_add] at h1
     rw [hdiagP i, Polynomial.eval_mul]; exact h1
@@ -756,20 +762,20 @@ theorem isPseudoPolarRing_upperTriangularSubring_of_commLocalRing {R : Type*} [C
     rw [hsub, map_mul, hfg, aeval_prod_X_sub_diag_eq_zero A, mul_zero]
   have hAP_unit : IsUnit (A + P) := by
     rw [PaperLib.Matrix.isUnit_upperTriangularSubring_iff_forall_diag]
-    intro i; change IsUnit (A.1 i i + P.1 i i)
-    by_cases hi : IsUnit (A.1 i i)
+    intro i; change IsUnit (A.val i i + P.val i i)
+    by_cases hi : IsUnit (A.val i i)
     · rw [hP_S₁ i hi, add_zero]; exact hi
     · rw [hP_S₀ i hi]
-      have hJ : A.1 i i ∈ Ring.jacobson R :=
+      have hJ : A.val i i ∈ Ring.jacobson R :=
         TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hi
       simpa [add_comm] using TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hJ 1
   have hAP_rad : A * P ∈ Ring.sqrtJacobson (upperTriangularSubring (Fin n) R) := by
     refine Ring.mem_sqrtJacobson_of_mem_jacobson
       (PaperLib.Ring.mem_jacobson_upperTriangularSubring_iff_forall_diag.mpr fun i ↦ ?_)
-    change (A.1 * P.1) i i ∈ Ring.jacobson R
-    rw [Matrix.mul_apply_diag_of_isUpperTriangular (mem_upperTriangularSubring.mp A.2)
-      (mem_upperTriangularSubring.mp P.2)]
-    by_cases hi : IsUnit (A.1 i i)
+    change (A.val * P.val) i i ∈ Ring.jacobson R
+    rw [Matrix.mul_apply_diag_of_isUpperTriangular (mem_upperTriangularSubring.mp A.property)
+      (mem_upperTriangularSubring.mp P.property)]
+    by_cases hi : IsUnit (A.val i i)
     · rw [hP_S₁ i hi, mul_zero]; exact zero_mem _
     · rw [hP_S₀ i hi, mul_one]; exact TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hi
   exact ⟨P, hP_idem, Ring.aeval_mem_bicommutant A (v * g), hAP_unit, hAP_rad⟩

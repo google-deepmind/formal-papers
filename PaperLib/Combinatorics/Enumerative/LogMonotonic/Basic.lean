@@ -64,6 +64,8 @@ finite-threshold 3-log-monotonicity criterion
   Advances in Applied Mathematics, DOI `10.1016/j.aam.2006.11.002`.
 - T. Craven and G. Csordas (1989), *Jensen polynomials and the Turán and Laguerre inequalities*,
   Pacific Journal of Mathematics, DOI `10.2140/pjm.1989.136.241`.
+* Guo-Jie Li, *$\ell$-Log-momotonic and Laguerre Inequality of P-recursive Sequences*,
+  arXiv:2206.13922 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -50,6 +50,12 @@ general linearly ordered finite index types `ι` as well as `Fin n`.
   `Matrix.exists_duplicationMatrix_fin_two_witnesses`,
   `Matrix.exists_rank_mul_duplicationMatrix_fin_two_witnesses`:
   concrete `Fin 2` positive reconstruction, non-symmetric sharpness, and rank witnesses.
+
+## References
+
+* Yuexin Cao, Yibei Li, Zhuo Zou, Xiaoming Hu, *Inverse Continuous-Time Linear Quadratic
+  Regulator: From Control Cost Matrix to Entire Cost Reconstruction*, arXiv:2510.04083 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,18 +129,18 @@ theorem card_halfVecIdx_fin (n : ℕ) : Fintype.card (HalfVecIdx (Fin n)) = n * 
 /-- Unscaled half-vectorization `Matrix.vech A` extracting the upper-triangular entries
 `A u.1.1 u.1.2` (`u.1.1 ≤ u.1.2`) of a square matrix `A : Matrix ι ι R`. -/
 def vech {R ι : Type*} [LE ι] (A : Matrix ι ι R) : HalfVecIdx ι → R :=
-  fun u ↦ A u.1.1 u.1.2
+  fun u ↦ A u.val.1 u.val.2
 
 section VechBasic
 
 variable {R ι : Type*} [LE ι]
 
 /-- Definitional expansion of `Matrix.vech`. -/
-theorem vech_def (A : Matrix ι ι R) : A.vech = fun u ↦ A u.1.1 u.1.2 := rfl
+theorem vech_def (A : Matrix ι ι R) : A.vech = fun u ↦ A u.val.1 u.val.2 := rfl
 
 /-- Evaluation of `A.vech` at `u : HalfVecIdx ι`. -/
 @[simp, grind =]
-theorem vech_apply (A : Matrix ι ι R) (u : HalfVecIdx ι) : A.vech u = A u.1.1 u.1.2 := rfl
+theorem vech_apply (A : Matrix ι ι R) (u : HalfVecIdx ι) : A.vech u = A u.val.1 u.val.2 := rfl
 
 /-- Half-vectorization commutes with entrywise mapping. -/
 theorem vech_map {S : Type*} (A : Matrix ι ι R) (f : R → S) :
@@ -338,20 +344,20 @@ instance instZeroSymmSubtype [Zero R] : Zero { A : Matrix ι ι R // A.IsSymm } 
 
 /-- Entrywise addition on `{ A : Matrix ι ι R // A.IsSymm }`. -/
 instance instAddSymmSubtype [Add R] : Add { A : Matrix ι ι R // A.IsSymm } :=
-  ⟨fun A B ↦ ⟨A.1 + B.1, A.2.add B.2⟩⟩
+  ⟨fun A B ↦ ⟨A.val + B.val, A.property.add B.property⟩⟩
 
 /-- Entrywise negation on `{ A : Matrix ι ι R // A.IsSymm }`. -/
 instance instNegSymmSubtype [Neg R] : Neg { A : Matrix ι ι R // A.IsSymm } :=
-  ⟨fun A ↦ ⟨-A.1, A.2.neg⟩⟩
+  ⟨fun A ↦ ⟨-A.val, A.property.neg⟩⟩
 
 /-- Entrywise subtraction on `{ A : Matrix ι ι R // A.IsSymm }`. -/
 instance instSubSymmSubtype [Sub R] : Sub { A : Matrix ι ι R // A.IsSymm } :=
-  ⟨fun A B ↦ ⟨A.1 - B.1, A.2.sub B.2⟩⟩
+  ⟨fun A B ↦ ⟨A.val - B.val, A.property.sub B.property⟩⟩
 
 /-- Scalar multiplication on `{ A : Matrix ι ι R // A.IsSymm }`. -/
 instance instSMulSymmSubtype {S : Type*} [SMul S R] :
     SMul S { A : Matrix ι ι R // A.IsSymm } :=
-  ⟨fun c A ↦ ⟨c • A.1, A.2.smul c⟩⟩
+  ⟨fun c A ↦ ⟨c • A.val, A.property.smul c⟩⟩
 
 /-- Additive commutative monoid structure on `{ A : Matrix ι ι R // A.IsSymm }`. -/
 instance instAddCommMonoidSymmSubtype [AddCommMonoid R] :
@@ -377,19 +383,19 @@ theorem coe_zero_isSymm [Zero R] :
 
 @[simp, norm_cast]
 theorem coe_add_isSymm [Add R] (A B : { A : Matrix ι ι R // A.IsSymm }) :
-    ((A + B : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = A.1 + B.1 := rfl
+    ((A + B : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = A.val + B.val := rfl
 
 @[simp, norm_cast]
 theorem coe_neg_isSymm [Neg R] (A : { A : Matrix ι ι R // A.IsSymm }) :
-    ((-A : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = -A.1 := rfl
+    ((-A : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = -A.val := rfl
 
 @[simp, norm_cast]
 theorem coe_sub_isSymm [Sub R] (A B : { A : Matrix ι ι R // A.IsSymm }) :
-    ((A - B : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = A.1 - B.1 := rfl
+    ((A - B : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = A.val - B.val := rfl
 
 @[simp, norm_cast]
 theorem coe_smul_isSymm {S : Type*} [SMul S R] (c : S) (A : { A : Matrix ι ι R // A.IsSymm }) :
-    ((c • A : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = c • A.1 := rfl
+    ((c • A : { A : Matrix ι ι R // A.IsSymm }) : Matrix ι ι R) = c • A.val := rfl
 
 end SymmSubtype
 
@@ -398,11 +404,11 @@ end SymmSubtype
 `Matrix.symmOfVech`. -/
 def vechLinearEquiv (R ι : Type*) [Semiring R] [LinearOrder ι] :
     { A : Matrix ι ι R // A.IsSymm } ≃ₗ[R] (HalfVecIdx ι → R) where
-  toFun A := A.1.vech
+  toFun A := A.val.vech
   invFun v := ⟨symmOfVech v, isSymm_symmOfVech v⟩
-  map_add' A B := vech_add A.1 B.1
-  map_smul' c A := vech_smul c A.1
-  left_inv A := Subtype.ext (symmOfVech_vech A.2)
+  map_add' A B := vech_add A.val B.val
+  map_smul' c A := vech_smul c A.val
+  left_inv A := Subtype.ext (symmOfVech_vech A.property)
   right_inv v := vech_symmOfVech v
 
 section VechLinearEquiv
@@ -412,22 +418,22 @@ variable {R ι : Type*} [Semiring R] [LinearOrder ι]
 /-- Definitional expansion of `Matrix.vechLinearEquiv`. -/
 theorem vechLinearEquiv_def :
     vechLinearEquiv R ι =
-      { toFun := fun A ↦ A.1.vech
+      { toFun := fun A ↦ A.val.vech
         invFun := fun v ↦ ⟨symmOfVech v, isSymm_symmOfVech v⟩
-        map_add' := fun A B ↦ vech_add A.1 B.1
-        map_smul' := fun c A ↦ vech_smul c A.1
-        left_inv := fun A ↦ Subtype.ext (symmOfVech_vech A.2)
+        map_add' := fun A B ↦ vech_add A.val B.val
+        map_smul' := fun c A ↦ vech_smul c A.val
+        left_inv := fun A ↦ Subtype.ext (symmOfVech_vech A.property)
         right_inv := vech_symmOfVech } := rfl
 
 /-- Coercion equation for `Matrix.vechLinearEquiv R ι A`. -/
 theorem coe_vechLinearEquiv_apply (A : { A : Matrix ι ι R // A.IsSymm }) :
-    vechLinearEquiv R ι A = A.1.vech := rfl
+    vechLinearEquiv R ι A = A.val.vech := rfl
 
 /-- Evaluation of `Matrix.vechLinearEquiv R ι A` at `u : HalfVecIdx ι` returns `A.1 u.1.1 u.1.2`.
 -/
 @[simp, grind =]
 theorem vechLinearEquiv_apply (A : { A : Matrix ι ι R // A.IsSymm }) (u : HalfVecIdx ι) :
-    vechLinearEquiv R ι A u = A.1 u.1.1 u.1.2 := rfl
+    vechLinearEquiv R ι A u = A.val u.val.1 u.val.2 := rfl
 
 /-- Coercion to `Matrix ι ι R` of `(Matrix.vechLinearEquiv R ι).symm v` equals `symmOfVech v`. -/
 @[simp, grind =]
@@ -443,8 +449,8 @@ end VechLinearEquiv
 /-- Reconstructing from `A.1.vech` recovers `A.1` for any symmetric subtype element `A`. -/
 @[simp]
 theorem symmOfVech_coe_vech {R ι : Type*} [LinearOrder ι] (A : { A : Matrix ι ι R // A.IsSymm }) :
-    symmOfVech A.1.vech = A.1 :=
-  symmOfVech_vech A.2
+    symmOfVech A.val.vech = A.val :=
+  symmOfVech_vech A.property
 
 /-- Over any field `K`, the module `{ A : Matrix ι ι K // A.IsSymm }` has dimension
 `Fintype.card (HalfVecIdx ι)`. -/
@@ -458,14 +464,14 @@ theorem finrank_symmMatrix (K ι : Type*) [Field K] [Fintype ι] [LinearOrder ι
 semiring `R`, sending `v : HalfVecIdx ι → R` to `(symmOfVech v).vec`. -/
 def duplicationMatrix (R ι : Type*) [Semiring R] [LinearOrder ι] [DecidableEq ι] :
     Matrix (ι × ι) (HalfVecIdx ι) R :=
-  Matrix.of fun p q ↦ if q.1 = (min p.1 p.2, max p.1 p.2) then 1 else 0
+  Matrix.of fun p q ↦ if q.val = (min p.1 p.2, max p.1 p.2) then 1 else 0
 
 /-- The Magnus–Neudecker elimination matrix `L : Matrix (HalfVecIdx ι) (ι × ι) R` over a
 semiring `R`, picking out the upper-triangular entries of `A.vec` (a left inverse to
 `Matrix.duplicationMatrix`). -/
 def eliminationMatrix (R ι : Type*) [Semiring R] [LE ι] [DecidableEq ι] :
     Matrix (HalfVecIdx ι) (ι × ι) R :=
-  Matrix.of fun q p ↦ if p = (q.1.2, q.1.1) then 1 else 0
+  Matrix.of fun q p ↦ if p = (q.val.2, q.val.1) then 1 else 0
 
 section DuplicationMatrixAPI
 
@@ -474,21 +480,21 @@ variable {R ι : Type*} [Semiring R] [LinearOrder ι] [DecidableEq ι]
 /-- Definitional expansion of `Matrix.duplicationMatrix`. -/
 theorem duplicationMatrix_def :
     duplicationMatrix R ι =
-      Matrix.of fun p q ↦ if q.1 = (min p.1 p.2, max p.1 p.2) then 1 else 0 := rfl
+      Matrix.of fun p q ↦ if q.val = (min p.1 p.2, max p.1 p.2) then 1 else 0 := rfl
 
 /-- Entrywise formula for `Matrix.duplicationMatrix R ι`. -/
 @[simp, grind =]
 theorem duplicationMatrix_apply (p : ι × ι) (q : HalfVecIdx ι) :
-    duplicationMatrix R ι p q = if q.1 = (min p.1 p.2, max p.1 p.2) then 1 else 0 := rfl
+    duplicationMatrix R ι p q = if q.val = (min p.1 p.2, max p.1 p.2) then 1 else 0 := rfl
 
 /-- Definitional expansion of `Matrix.eliminationMatrix`. -/
 theorem eliminationMatrix_def :
-    eliminationMatrix R ι = Matrix.of fun q p ↦ if p = (q.1.2, q.1.1) then 1 else 0 := rfl
+    eliminationMatrix R ι = Matrix.of fun q p ↦ if p = (q.val.2, q.val.1) then 1 else 0 := rfl
 
 /-- Entrywise formula for `Matrix.eliminationMatrix R ι`. -/
 @[simp, grind =]
 theorem eliminationMatrix_apply (q : HalfVecIdx ι) (p : ι × ι) :
-    eliminationMatrix R ι q p = if p = (q.1.2, q.1.1) then 1 else 0 := rfl
+    eliminationMatrix R ι q p = if p = (q.val.2, q.val.1) then 1 else 0 := rfl
 
 end DuplicationMatrixAPI
 
@@ -505,7 +511,7 @@ theorem duplicationMatrix_mulVec_eq_vec_symmOfVech (v : HalfVecIdx ι → R) :
   have huniq : ∀ q : HalfVecIdx ι, q ≠ ⟨(min j i, max j i), min_le_max⟩ →
       duplicationMatrix R ι (j, i) q * v q = 0 := by
     intro q hq
-    have hne : q.1 ≠ (min j i, max j i) := fun h ↦ hq (Subtype.ext h)
+    have hne : q.val ≠ (min j i, max j i) := fun h ↦ hq (Subtype.ext h)
     simp [hne]
   rw [Fintype.sum_eq_single ⟨(min j i, max j i), min_le_max⟩ huniq]
   simp only [duplicationMatrix_apply, ↓reduceIte, one_mul]
@@ -540,13 +546,13 @@ theorem vec_isSymm_iff_mem_range_duplicationMatrix (A : Matrix ι ι R) :
 /-- Bridge to `Matrix.vecLinearEquiv`: unstacking `duplicationMatrix R ι *ᵥ v` recovers
 `symmOfVech v`. -/
 theorem vecLinearEquiv_symm_duplicationMatrix_mulVec (v : HalfVecIdx ι → R) :
-    (vecLinearEquiv R ι ι).symm (duplicationMatrix R ι *ᵥ v) = symmOfVech v := by
+    (vecLinearEquiv R).symm (duplicationMatrix R ι *ᵥ v) = symmOfVech v := by
   rw [duplicationMatrix_mulVec_eq_vec_symmOfVech, vecLinearEquiv_symm_vec]
 
 /-- Bridge to `Matrix.vecLinearEquiv`: for symmetric `A`, unstacking
 `duplicationMatrix R ι *ᵥ A.vech` recovers `A`. -/
 theorem vecLinearEquiv_symm_duplicationMatrix_mulVec_vech {A : Matrix ι ι R} (hA : A.IsSymm) :
-    (vecLinearEquiv R ι ι).symm (duplicationMatrix R ι *ᵥ A.vech) = A := by
+    (vecLinearEquiv R).symm (duplicationMatrix R ι *ᵥ A.vech) = A := by
   rw [duplicationMatrix_mulVec_vech hA, vecLinearEquiv_symm_vec]
 
 /-- Left multiplication of `duplicationMatrix R ι` by the square Kronecker commutation matrix
@@ -688,7 +694,7 @@ theorem duplicationMatrix_fin_two_mulVec_vech_witness {R : Type*} [Semiring R] (
     let S : Matrix (Fin 2) (Fin 2) R :=
       Matrix.of fun i j ↦ if i = 0 then (if j = 0 then a else b) else (if j = 0 then b else c)
     S.IsSymm ∧ duplicationMatrix R (Fin 2) *ᵥ S.vech = S.vec ∧
-      (vecLinearEquiv R (Fin 2) (Fin 2)).symm (duplicationMatrix R (Fin 2) *ᵥ S.vech) = S := by
+      (vecLinearEquiv R).symm (duplicationMatrix R (Fin 2) *ᵥ S.vech) = S := by
   have hS : (symmFinTwo a b c).IsSymm := isSymm_symmFinTwo a b c
   exact ⟨hS, duplicationMatrix_mulVec_vech hS,
     vecLinearEquiv_symm_duplicationMatrix_mulVec_vech hS⟩
@@ -735,7 +741,7 @@ theorem exists_duplicationMatrix_fin_two_witnesses (R : Type*) [CommSemiring R] 
     (∃ S : Matrix (Fin 2) (Fin 2) R,
       S.IsSymm ∧ S 0 1 ≠ 0 ∧
         S.vec ∈ LinearMap.range (duplicationMatrix R (Fin 2)).mulVecLin ∧
-        (vecLinearEquiv R (Fin 2) (Fin 2)).symm (duplicationMatrix R (Fin 2) *ᵥ S.vech) = S) ∧
+        (vecLinearEquiv R).symm (duplicationMatrix R (Fin 2) *ᵥ S.vech) = S) ∧
     (∃ N : Matrix (Fin 2) (Fin 2) R,
       ¬ N.IsSymm ∧
         N.vec ∉ LinearMap.range (duplicationMatrix R (Fin 2)).mulVecLin ∧

@@ -79,6 +79,8 @@ angular Fourier zero locus is the exact sphere $\{p \in E : \|p\| = e^a\}$.
   logarithmic Laplacian*, J. Funct. Anal., 2020, DOI `10.1016/j.jfa.2020.108732`.
 * A. A. Laptev and T. Weth, *Spectral properties of the logarithmic Laplacian*, Anal. Math. Phys.,
   2021, DOI `10.1007/s13324-021-00527-y`.
+* Vitali Vougalter, Vitaly Volpert, *Solvability of some integro-differential equations with the
+  logarithmic Laplacian*, arXiv:2406.16126 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -275,7 +277,7 @@ private lemma eLpNorm_realConv_two_le (G : E → ℝ) (hG : Integrable G volume)
 private lemma memLp_two_realConv (G : E → ℝ) (hG : Integrable G volume)
     (φ : Lp ℝ 2 (volume : Measure E)) :
     MemLp (G ⋆[ContinuousLinearMap.mul ℝ ℝ, volume] (φ : E → ℝ)) 2 volume := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   refine (eLpNorm_realConv_two_le G hG φ).trans_lt ?_
   exact ENNReal.mul_lt_top (memLp_one_iff_integrable.mpr hG).eLpNorm_lt_top (Lp.eLpNorm_lt_top φ)
 
@@ -472,7 +474,7 @@ theorem coeFn_bochnerPlancherelEquiv_realConvL2CLM (G : E → ℝ) (hG : Integra
     (((2 * Real.pi) ^ ((Module.finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) * bochnerFourier Gc p
   have hm_cont : Continuous m := continuous_const.mul (continuous_bochnerFourier hGc)
   have hm_mem : MemLp m ⊤ volume := by
-    rw [memLp_iff, eLpNorm_exponent_top hm_cont.aestronglyMeasurable]
+    rw [memLp_exponent_top hm_cont.aestronglyMeasurable]
     refine (eLpNormEssSup_le_of_ae_bound
       (C := ‖(((2 * Real.pi) ^ ((Module.finrank ℝ E : ℝ) / 2) : ℝ) : ℂ)‖ *
         ((2 * Real.pi) ^ (-(Module.finrank ℝ E : ℝ) / 2) * ∫ x : E, ‖Gc x‖))
@@ -503,7 +505,7 @@ theorem coeFn_bochnerPlancherelEquiv_realConvL2CLM (G : E → ℝ) (hG : Integra
     have hψ₁ : Integrable (ψ : E → ℝ) volume := ψ.integrable
     have hψc₁ : Integrable ψc volume := Complex.ofRealCLM.integrable_comp hψ₁
     have hψc₂ : MemLp ψc 2 volume :=
-      (ψ.memLp 2 volume).norm.mono'
+      (ψ.memLp 2 (by norm_num) volume).norm.mono'
         (Complex.continuous_ofReal.comp ψ.continuous).aestronglyMeasurable
         (.of_forall fun x ↦ by simp [ψc])
     let Hc : E → ℂ := Gc ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] ψc
@@ -527,7 +529,7 @@ theorem coeFn_bochnerPlancherelEquiv_realConvL2CLM (G : E → ℝ) (hG : Integra
       rw [hx1, Complex.ofRealCLM_apply, hx2, hHc_eq]
       congr 1
       refine integral_congr_ae ?_
-      filter_upwards [ψ.coeFn_toLp 2 volume] with y hy
+      filter_upwards [ψ.coeFn_toLp (p := 2) (by norm_num) volume] with y hy
       rw [hy]
     have hconv_toLp : (Complex.ofRealCLM.compLpL 2 volume)
         (realConvL2CLM G hG (ψ.toLp 2 volume)) = hHc₂.toLp Hc := by
@@ -537,12 +539,12 @@ theorem coeFn_bochnerPlancherelEquiv_realConvL2CLM (G : E → ℝ) (hG : Integra
       rw [hx1, Complex.ofRealCLM_apply, hx2, hx3, hHc_eq]
       congr 1
       refine integral_congr_ae ?_
-      filter_upwards [ψ.coeFn_toLp 2 volume] with y hy
+      filter_upwards [ψ.coeFn_toLp (p := 2) (by norm_num) volume] with y hy
       rw [hy]
     have hψ_toLp : (Complex.ofRealCLM.compLpL 2 volume) (ψ.toLp 2 volume) = hψc₂.toLp ψc := by
       apply Lp.ext_iff.mpr
       filter_upwards [Complex.ofRealCLM.coeFn_compLpL (ψ.toLp 2 volume),
-        ψ.coeFn_toLp 2 volume, hψc₂.coeFn_toLp] with x hx1 hx2 hx3
+        ψ.coeFn_toLp (p := 2) (by norm_num) volume, hψc₂.coeFn_toLp] with x hx1 hx2 hx3
       rw [hx1, Complex.ofRealCLM_apply, hx2, hx3]
     dsimp only [lhsMap, rhsMap, SchwartzMap.toLpCLM_apply]
     rw [hconv_toLp, hψ_toLp]
@@ -863,7 +865,8 @@ theorem integrable_of_tendsto_eLpNorm_one {F : Type*} [NormedAddCommGroup F]
     hconv.eventually (gt_mem_nhds zero_lt_one)
   obtain ⟨m₀, hm₀⟩ := hev.exists
   have hsub_int : Integrable (fun x ↦ f m₀ x - g x) volume :=
-    memLp_one_iff_integrable.mp (memLp_iff.mpr (hm₀.trans_le le_top))
+    memLp_one_iff_integrable.mp
+      ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr (hm₀.trans_le le_top))
   have hg : Integrable g volume :=
     ((hf m₀).sub hsub_int).congr (.of_forall fun x ↦ sub_sub_cancel (f m₀ x) (g x))
   refine ⟨hg, ?_⟩
@@ -1114,11 +1117,11 @@ section MexicanHatFourier
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private lemma memLp_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) (p : ℝ≥0∞) :
+private lemma memLp_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun x : E ↦ Real.exp (-b * ‖x‖ ^ 2)) p volume := by
   have hb_c : 0 < ((b : ℂ)).re := by simpa using hb
   let g : 𝓢(E, ℂ) := SchwartzMap.gaussian hb_c
-  have hg_mem : MemLp (g : E → ℂ) p volume := g.memLp p volume
+  have hg_mem : MemLp (g : E → ℂ) p volume := g.memLp p hp volume
   have hcont : Continuous (fun x : E ↦ Real.exp (-b * ‖x‖ ^ 2)) := by fun_prop
   refine hg_mem.norm.mono' hcont.aestronglyMeasurable (.of_forall fun x ↦ ?_)
   dsimp only [g]
@@ -1129,7 +1132,7 @@ private lemma memLp_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) (p : ℝ≥0∞) 
 
 private lemma integrable_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) :
     Integrable (fun x : E ↦ Real.exp (-b * ‖x‖ ^ 2)) volume :=
-  memLp_one_iff_integrable.mp (memLp_exp_neg_mul_norm_sq hb 1)
+  memLp_one_iff_integrable.mp (memLp_exp_neg_mul_norm_sq hb 1 one_ne_zero)
 
 private lemma integrable_smul_id_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) :
     Integrable (fun x : E ↦ Real.exp (-b * ‖x‖ ^ 2) • x) volume := by
@@ -1197,8 +1200,8 @@ private lemma bochnerFourier_exp_neg_mul_norm_sq {b : ℝ} (hb : 0 < b) (p : E) 
   rw [← mul_assoc, hprod]
 
 /-- The standard Euclidean Gaussian `x ↦ exp (-‖x‖² / 2)` belongs to `L^p(E)` for every
-`p : ℝ≥0∞`. -/
-theorem memLp_gaussian_innerProductSpace (p : ℝ≥0∞) :
+nonzero `p : ℝ≥0∞`. -/
+theorem memLp_gaussian_innerProductSpace (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun x : E ↦ Real.exp (-‖x‖ ^ 2 / 2)) p volume := by
   have heq : (fun x : E ↦ Real.exp (-‖x‖ ^ 2 / 2)) =
       fun x : E ↦ Real.exp (-(1 / 2 : ℝ) * ‖x‖ ^ 2) := by
@@ -1206,17 +1209,17 @@ theorem memLp_gaussian_innerProductSpace (p : ℝ≥0∞) :
     congr 1
     ring
   rw [heq]
-  exact memLp_exp_neg_mul_norm_sq (by positivity) p
+  exact memLp_exp_neg_mul_norm_sq (by positivity) p hp
 
 /-- The standard Euclidean Gaussian `x ↦ exp (-‖x‖² / 2)` belongs to `L²(E)`. -/
 theorem memLp_two_gaussian_innerProductSpace :
     MemLp (fun x : E ↦ Real.exp (-‖x‖ ^ 2 / 2)) 2 volume :=
-  memLp_gaussian_innerProductSpace 2
+  memLp_gaussian_innerProductSpace 2 (by norm_num)
 
 /-- The standard Euclidean Gaussian `x ↦ exp (-‖x‖² / 2)` is Bochner-integrable on `E`. -/
 theorem integrable_gaussian_innerProductSpace :
     Integrable (fun x : E ↦ Real.exp (-‖x‖ ^ 2 / 2)) volume :=
-  memLp_one_iff_integrable.mp (memLp_gaussian_innerProductSpace 1)
+  memLp_one_iff_integrable.mp (memLp_gaussian_innerProductSpace 1 one_ne_zero)
 
 /-- **Multidimensional Gaussian Fixed Point**: on any finite-dimensional real inner product space
 `E`, the standard Gaussian `x ↦ exp (-‖x‖² / 2)` is an exact fixed point of `bochnerFourier`. -/

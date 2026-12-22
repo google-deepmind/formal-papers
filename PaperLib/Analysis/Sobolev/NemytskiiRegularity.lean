@@ -4,7 +4,8 @@ public import PaperLib.Analysis.Sobolev.NemytskiiOperator
 
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
-import Mathlib.Analysis.Convex.Uniform
+import Mathlib.Analysis.Convex.Uniform.Function
+import Mathlib.Analysis.Convex.Uniform.Space
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.UniformIntegrable
@@ -48,6 +49,9 @@ This module extends the `C^1` Sobolev superposition theory of
   Arch. Ration. Mech. Anal. 45 (1972), 294–320.
 * G. Leoni, *A First Course in Sobolev Spaces*, 2nd ed., American Mathematical Society, 2017,
   Section 12.4.
+* Jingye Li, Alex Bespalov, Jinglai Li, *Nemytskii neural operator: a nonlinear model reduction
+  method for parametrized partial differential equations*, arXiv:2511.07684 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,11 +85,11 @@ private lemma locallyLipschitz_lipschitzOnWith_closedBall {Z : Type*} [NormedAdd
       exact ⟨K, U, hVo, hzU, hlip.mono hUs⟩
     choose K U hUo hzU hUlip using hcov
     obtain ⟨t, ht_sub⟩ := hcomp.elim_finite_subcover
-      (fun z : closedBall (0 : Z) R => U z.1 z.2)
-      (fun z => hUo z.1 z.2)
+      (fun z : closedBall (0 : Z) R => U z.val z.property)
+      (fun z => hUo z.val z.property)
       (fun z hz => mem_iUnion.mpr ⟨⟨z, hz⟩, hzU z hz⟩)
     obtain ⟨δ, hδ_pos, hδ_le⟩ := lebesgue_number_lemma_of_metric hcomp
-      (fun z : t => hUo z.1.1 z.1.2)
+      (fun z : t => hUo z.val.val z.val.property)
       (fun z hz => by
         obtain ⟨w, hw_t, hw_mem⟩ := mem_iUnion₂.mp (ht_sub hz)
         exact mem_iUnion.mpr ⟨⟨w, hw_t⟩, hw_mem⟩)
@@ -99,18 +103,19 @@ private lemma locallyLipschitz_lipschitzOnWith_closedBall {Z : Type*} [NormedAdd
     let B₀ : ℝ := max B 0
     have hB₀ : ∀ x ∈ closedBall (0 : Z) R, |g x| ≤ B₀ := fun x hx =>
       (hB (g x) (mem_image_of_mem g hx)).trans (le_max_left B 0)
-    let M : ℝ≥0 := max (t.sup fun z => K z.1 z.2) (Real.toNNReal (2 * B₀ / δ))
+    let M : ℝ≥0 := max (t.sup fun z => K z.val z.property) (Real.toNNReal (2 * B₀ / δ))
     refine ⟨M, LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_⟩
     by_cases hxy : dist x y < δ
     · obtain ⟨z, hsub⟩ := hδ_le x hx
-      have hxU : x ∈ U z.1.1 z.1.2 := hsub (mem_ball_self hδ_pos)
-      have hyU : y ∈ U z.1.1 z.1.2 := hsub (mem_ball.mpr (by simpa [dist_comm] using hxy))
-      have h1 : dist (g x) (g y) ≤ (K z.1.1 z.1.2 : ℝ) * dist x y :=
-        (hUlip z.1.1 z.1.2).dist_le_mul x hxU y hyU
-      have hK_le : (K z.1.1 z.1.2 : ℝ) ≤ (M : ℝ) :=
+      have hxU : x ∈ U z.val.val z.val.property := hsub (mem_ball_self hδ_pos)
+      have hyU : y ∈ U z.val.val z.val.property :=
+        hsub (mem_ball.mpr (by simpa [dist_comm] using hxy))
+      have h1 : dist (g x) (g y) ≤ (K z.val.val z.val.property : ℝ) * dist x y :=
+        (hUlip z.val.val z.val.property).dist_le_mul x hxU y hyU
+      have hK_le : (K z.val.val z.val.property : ℝ) ≤ (M : ℝ) :=
         NNReal.coe_le_coe.mpr
-          ((Finset.le_sup (f := fun w : closedBall (0 : Z) R => K w.1 w.2) z.2).trans
-            (le_max_left _ _))
+          ((Finset.le_sup (f := fun w : closedBall (0 : Z) R => K w.val w.property)
+              z.property).trans (le_max_left _ _))
       exact h1.trans (mul_le_mul_of_nonneg_right hK_le dist_nonneg)
     · push Not at hxy
       have hdist_le : dist (g x) (g y) ≤ 2 * B₀ := by
@@ -951,7 +956,7 @@ private lemma exists_comp_of_locallyLipschitz_one
       exact hx
     have hA_ui : UnifIntegrable (fun f : A => (f : E → ℝ)) 1 ν := by
       refine (unifIntegrable_const le_rfl ENNReal.one_ne_top hH_mem).ae_mono
-        (fun f => Lp.aestronglyMeasurable f.1) ?_
+        (fun f => Lp.aestronglyMeasurable f.val) ?_
       rintro ⟨_, n, rfl⟩
       filter_upwards [hgCoord_dom n j] with x hx
       have hH_nn : 0 ≤ H x := mul_nonneg M.coe_nonneg (Finset.sum_nonneg fun _ _ => norm_nonneg _)
@@ -964,7 +969,7 @@ private lemma exists_comp_of_locallyLipschitz_one
       (fun k => ⟨ψ k, rfl⟩)
   have hdiag : ∀ m : ℕ, m ≤ d →
       ∃ (φ : ℕ → ℕ) (G_coord : Fin d → Lp ℝ 1 ν), StrictMono φ ∧
-        ∀ j : Fin d, j.1 < m →
+        ∀ j : Fin d, j.val < m →
           Tendsto (fun k => toWeakSpace ℝ (Lp ℝ 1 ν) (gCoord (φ k) j))
             atTop (𝓝 (toWeakSpace ℝ (Lp ℝ 1 ν) (G_coord j))) := by
     intro m
@@ -1126,7 +1131,7 @@ private lemma exists_comp_of_locallyLipschitz_one
         let Λ : StrongDual ℝ (Lp ℝ 1 ν) :=
           MeasureTheory.Lp.toDual ℝ ν ∞ 1 (hη_mem.toLp η)
         have hweak_eval : Tendsto (fun k => Λ (gCoord (φ k) j)) atTop (𝓝 (Λ (G_coord j))) :=
-          ((WeakBilin.eval_continuous (topDualPairing ℝ (Lp ℝ 1 ν)).flip Λ).tendsto
+          ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (Lp ℝ 1 ν)) Λ).tendsto
             (toWeakSpace ℝ (Lp ℝ 1 ν) (G_coord j))).comp (hlim_coord j j.isLt)
         have hfn1 : (fun k => Λ (gCoord (φ k) j)) =
             fun k => ∫ x, ((ψ : E → ℝ) x * inner ℝ (b j) v) * gCoord (φ k) j x ∂ν := by
@@ -1391,10 +1396,9 @@ theorem exists_comp_of_locallyLipschitz {r : ℕ} (hp : p ≠ (∞ : ℝ≥0∞)
       obtain ⟨f, _, hf_eq⟩ := exists_dual_vector'' ℝ (W1p.value w - v_lim)
       rw [← hf_eq, map_sub, sub_eq_zero]
       have h1 : Tendsto (fun k => f (W1p.value (wk (φ_sub k)))) atTop
-          (𝓝 (f (W1p.value w))) := by
-        simp_rw [← W1p.valueL_apply]
-        exact ((WeakBilin.eval_continuous (topDualPairing ℝ (W1p mu Omega p)).flip
-          (f.comp W1p.valueL)).tendsto (toWeakSpace ℝ (W1p mu Omega p) w)).comp hweak_lim
+          (𝓝 (f (W1p.value w))) :=
+        ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (W1p mu Omega p))
+          (f.comp W1p.value)).tendsto (toWeakSpace ℝ (W1p mu Omega p) w)).comp hweak_lim
       have h2 : Tendsto (fun k => f (W1p.value (wk (φ_sub k)))) atTop (𝓝 (f v_lim)) :=
         (f.continuous.tendsto v_lim).comp (hval_lp_tend.comp hφ_sub.tendsto_atTop)
       exact tendsto_nhds_unique h1 h2

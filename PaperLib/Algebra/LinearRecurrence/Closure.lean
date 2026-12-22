@@ -51,6 +51,11 @@ sequences into the commutative `R`-subalgebra `LinearRecurrence.cFiniteSubalgebr
   `LinearRecurrence.eq_iff_forall_lt_add_order`
 * `def:c-finite-subalgebra`: `LinearRecurrence.cFiniteSubalgebra`,
   `LinearRecurrence.mem_cFiniteSubalgebra_iff`
+
+## References
+
+* Shalosh B. Ekhad, Doron Zeilberger, *Automatic Generation of Convolution Identities for
+  C-finite sequences*, arXiv:2108.02918 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,12 +183,12 @@ theorem isCFinite_iff_exists_fg_shift_mem (u : ℕ → R) :
     have hrange : Set.range w = (s : Set (ℕ → R)) := by
       ext v
       simp only [Set.mem_range, Finset.mem_coe, w]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
     have hspan : Submodule.span R (Set.range w) = M := by
       rw [hrange, hs]
     have hw_shift (i : Fin s.card) : (fun n ↦ w i (n + 1)) ∈ Submodule.span R (Set.range w) := by
       rw [hspan]
-      exact hM_shift (w i) (hs ▸ Submodule.subset_span (e i).2)
+      exact hM_shift (w i) (hs ▸ Submodule.subset_span (e i).property)
     obtain ⟨E, _, hE⟩ := exists_isSolution_of_mem_span_of_shift_mem w hw_shift
     exact (hE u (hspan.symm ▸ huM)).isCFinite
 
@@ -338,7 +343,8 @@ theorem exists_isSolution_mul {E₁ E₂ : LinearRecurrence R} {u v : ℕ → R}
     change (fun n ↦ (E₁.basis (finProdFinEquiv.symm k).1 : ℕ → R) (n + 1)) *
       (fun n ↦ (E₂.basis (finProdFinEquiv.symm k).2 : ℕ → R) (n + 1)) ∈
       Submodule.span R (Set.range w)
-    exact hmul_mem (shift_mem_solSpace (E₁.basis _).2 1) (shift_mem_solSpace (E₂.basis _).2 1)
+    exact hmul_mem (shift_mem_solSpace (E₁.basis _).property 1) (shift_mem_solSpace
+        (E₂.basis _).property 1)
   obtain ⟨E, hord, hall⟩ := exists_isSolution_of_mem_span_of_shift_mem w hw_shift
   exact ⟨E, hord, hall (u * v)
     (hmul_mem ((E₁.is_sol_iff_mem_solSpace u).mp hu) ((E₂.is_sol_iff_mem_solSpace v).mp hv))⟩

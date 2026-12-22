@@ -25,8 +25,8 @@ characterization under `[EnoughInjectives C]`.
 * `CategoryTheory.ObjectProperty.hasFiniteCoresolutionOfLength.mono_length`,
   `hasFiniteResolutionOfLength.mono_length`, `hasFiniteCoresolutionOfLength.prop_biprod`,
   `hasFiniteResolutionOfLength.prop_biprod`: length padding and biproduct permanence.
-* `CategoryTheory.ObjectProperty.hasFiniteResolution_le_posExtRightOrthogonal`,
-  `hasFiniteCoresolution_le_posExtLeftOrthogonal`: dimension-shifting acyclicity along finite
+* `CategoryTheory.ObjectProperty.hasFiniteResolution_le_positiveExtRightOrthogonal`,
+  `hasFiniteCoresolution_le_positiveExtLeftOrthogonal`: dimension-shifting acyclicity along finite
   resolutions and coresolutions.
 * `CategoryTheory.ObjectProperty.hasFiniteCoresolutionOfLength.hasInjectiveDimensionLE`,
   `hasFiniteCoresolutionOfLength.iff_hasInjectiveDimensionLE`: injective-dimension characterization
@@ -317,25 +317,27 @@ instance instIsClosedUnderBinaryProductsHasFiniteResolution :
 
 end CoresolutionInstances
 
-/-- Dimension-shifting acyclicity: `P ≤ Q.posExtRightOrthogonal` implies
-`P.hasFiniteResolution ≤ Q.posExtRightOrthogonal`. -/
-theorem hasFiniteResolution_le_posExtRightOrthogonal [HasExt.{w} C]
-    {P Q : ObjectProperty C} (hPQ : P ≤ Q.posExtRightOrthogonal) :
-    P.hasFiniteResolution ≤ Q.posExtRightOrthogonal := by
+/-- Dimension-shifting acyclicity: `P ≤ Q.positiveExtRightOrthogonal` implies
+`P.hasFiniteResolution ≤ Q.positiveExtRightOrthogonal`. -/
+theorem hasFiniteResolution_le_positiveExtRightOrthogonal [HasExt.{w} C]
+    {P Q : ObjectProperty C} (hPQ : P ≤ Q.positiveExtRightOrthogonal) :
+    P.hasFiniteResolution ≤ Q.positiveExtRightOrthogonal := by
   intro X hX; obtain ⟨n, hn⟩ := hasFiniteResolution_iff.mp hX; clear hX
   induction hn with
   | zero X hPX => exact hPQ X hPX
-  | succ S _ hS h₂ _ ih => exact posExtRightOrthogonal_X₃_of_shortExact hS ih (hPQ S.X₂ h₂)
+  | succ S _ hS h₂ _ ih =>
+    exact positiveExtRightOrthogonal_prop_X₃_of_shortExact hS ih (hPQ S.X₂ h₂)
 
-/-- Dual dimension-shifting acyclicity: `P ≤ Q.posExtLeftOrthogonal` implies
-`P.hasFiniteCoresolution ≤ Q.posExtLeftOrthogonal`. -/
-theorem hasFiniteCoresolution_le_posExtLeftOrthogonal [HasExt.{w} C]
-    {P Q : ObjectProperty C} (hPQ : P ≤ Q.posExtLeftOrthogonal) :
-    P.hasFiniteCoresolution ≤ Q.posExtLeftOrthogonal := by
+/-- Dual dimension-shifting acyclicity: `P ≤ Q.positiveExtLeftOrthogonal` implies
+`P.hasFiniteCoresolution ≤ Q.positiveExtLeftOrthogonal`. -/
+theorem hasFiniteCoresolution_le_positiveExtLeftOrthogonal [HasExt.{w} C]
+    {P Q : ObjectProperty C} (hPQ : P ≤ Q.positiveExtLeftOrthogonal) :
+    P.hasFiniteCoresolution ≤ Q.positiveExtLeftOrthogonal := by
   intro X hX; obtain ⟨n, hn⟩ := hasFiniteCoresolution_iff.mp hX; clear hX
   induction hn with
   | zero X hPX => exact hPQ X hPX
-  | succ S _ hS h₂ _ ih => exact posExtLeftOrthogonal_X₁_of_shortExact hS (hPQ S.X₂ h₂) ih
+  | succ S _ hS h₂ _ ih =>
+    exact positiveExtLeftOrthogonal_prop_X₁_of_shortExact hS (hPQ S.X₂ h₂) ih
 
 /-- Every object admitting an injective coresolution of length `n` has injective dimension `≤ n`. -/
 theorem hasFiniteCoresolutionOfLength.hasInjectiveDimensionLE {X : C} {n : ℕ}

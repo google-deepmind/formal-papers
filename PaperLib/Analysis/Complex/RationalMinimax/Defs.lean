@@ -41,6 +41,11 @@ concrete exact and lower-bound witnesses on the closed unit disk.
   `Complex.ratBestError_closedBall_inv_sub_two_one`,
   `Complex.ratBestError_closedBall_inv_sub_two_zero_ge`: concrete positive and negative minimax
   approximation witnesses on $\overline{B(0, 1)}$.
+
+## References
+
+* Lloyd N. Trefethen, *Rational approximation*, arXiv:2501.00902 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

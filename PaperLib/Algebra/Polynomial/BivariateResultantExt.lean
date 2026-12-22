@@ -56,6 +56,11 @@ domains, and fields, building on `Mathlib.Algebra.Polynomial.Bivariate` and
   `Polynomial.Bivariate.Y_sub_C_dvd_of_sum_vanishesWithMult_gt_weightedDeg`: bivariate Hasse
   derivatives, Taylor shift jet formula, multiplicity vanishing, and Guruswami--Sudan polynomial
   divisibility in arbitrary characteristic.
+
+## References
+
+* Soham Chatterjee, Prahladh Harsha, Mrinal Kumar, *Deterministic list decoding of Reed-Solomon
+  codes*, arXiv:2511.05176 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

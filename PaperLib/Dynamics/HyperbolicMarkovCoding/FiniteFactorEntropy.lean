@@ -189,7 +189,7 @@ private lemma partitionEntropy_dynamicalRefinement_congr_ae {X : Type*} [Measura
   classical
   let S : Set X := {x : X | ∀ j < n, T₁^[j] x = T₂^[j] x}
   have hS : ∀ᵐ x ∂μ, x ∈ S :=
-    (eventually_all.mpr fun j : Fin n ↦ iterate_ae_eq_of_ae_eq hT₁ hae j.1).mono fun _ hx j hj ↦
+    (eventually_all.mpr fun j : Fin n ↦ iterate_ae_eq_of_ae_eq hT₁ hae j.val).mono fun _ hx j hj ↦
       hx ⟨j, hj⟩
   have hinter (A : Set X) : μ.real (A ∩ S) = μ.real A := by
     have hcompl : μ Sᶜ = 0 := ae_iff.mp hS
@@ -229,11 +229,11 @@ private lemma partitionEntropy_dynamicalRefinement_congr_ae {X : Type*} [Measura
           rwa [hf x₀ hx₀S] at hx₀f₁
         have hD₂ : f₂ ⁻¹' A ∈ (P.preimage f₂).parts :=
           Finpartition.mem_parts_preimage_iff.mpr
-            ⟨Set.nonempty_iff_ne_empty.mp ⟨x₀, hx₀A⟩, A, hA, rfl⟩
+            ⟨Set.ne_empty_iff_nonempty.mpr ⟨x₀, hx₀A⟩, A, hA, rfl⟩
         have hx₀C₂ : x₀ ∈ C₂ := (hCeq ▸ (⟨hx₀B₁.1, hx₀S⟩ : x₀ ∈ C₁ ∩ S) : x₀ ∈ C₂ ∩ S).1
         have hB₂ : C₂ ∩ f₂ ⁻¹' A ∈ (U₂ ⊓ P.preimage f₂).parts := by
           rw [Finpartition.parts_inf, Finset.mem_erase, Set.bot_eq_empty, Finset.mem_image]
-          exact ⟨Set.nonempty_iff_ne_empty.mp ⟨x₀, hx₀C₂, hx₀A⟩,
+          exact ⟨Set.ne_empty_iff_nonempty.mpr ⟨x₀, hx₀C₂, hx₀A⟩,
             ⟨C₂, f₂ ⁻¹' A⟩, Finset.mem_product.mpr ⟨hC₂, hD₂⟩, rfl⟩
         refine ⟨C₂ ∩ f₂ ⁻¹' A, hB₂, ?_⟩
         ext x
@@ -333,15 +333,16 @@ Kolmogorov–Sinai entropy. -/
 theorem kolmogorovSinaiEntropy_restrict_subtype {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {S : Set X} (hS : MeasurableSet S) (hS_full : μ Sᶜ = 0)
     {T : X → X} (hT : MeasurePreserving T μ μ) (hTS : ∀ x ∈ S, T x ∈ S) :
-    kolmogorovSinaiEntropy (fun p : S ↦ (⟨T p.1, hTS p.1 p.2⟩ : S)) (μ.comap Subtype.val) =
+    kolmogorovSinaiEntropy (fun p : S ↦ (⟨T p.val, hTS p.val p.property⟩ : S))
+        (μ.comap Subtype.val) =
       kolmogorovSinaiEntropy T μ := by
   classical
-  let T_S : S → S := fun p ↦ ⟨T p.1, hTS p.1 p.2⟩
+  let T_S : S → S := fun p ↦ ⟨T p.val, hTS p.val p.property⟩
   let μ_S : Measure S := μ.comap Subtype.val
-  have hemb : MeasurableEmbedding (Subtype.val : S → X) := MeasurableEmbedding.subtype_coe hS
+  have hemb : MeasurableEmbedding (Subtype.val : S → X) := MeasurableEmbedding.subtypeVal hS
   have hval_mp : MeasurePreserving (Subtype.val : S → X) μ_S μ := by
-    refine ⟨measurable_subtype_coe, Measure.ext fun E hE ↦ ?_⟩
-    rw [Measure.map_apply measurable_subtype_coe hE, hemb.comap_apply,
+    refine ⟨measurable_subtypeVal, Measure.ext fun E hE ↦ ?_⟩
+    rw [Measure.map_apply measurable_subtypeVal hE, hemb.comap_apply,
       Subtype.image_preimage_coe]
     have hle : μ E ≤ μ (S ∩ E) := calc
       μ E ≤ μ (S ∩ E ∪ Sᶜ) := measure_mono fun x hx ↦
@@ -351,13 +352,13 @@ theorem kolmogorovSinaiEntropy_restrict_subtype {X : Type*} [MeasurableSpace X]
     exact le_antisymm (measure_mono Set.inter_subset_right) hle
   have hconj : Function.Semiconj (Subtype.val : S → X) T_S T := fun _ ↦ rfl
   have hT_S : MeasurePreserving T_S μ_S μ_S := by
-    have hT_S_meas : Measurable T_S := (hT.measurable.comp measurable_subtype_coe).subtype_mk
+    have hT_S_meas : Measurable T_S := (hT.measurable.comp measurable_subtypeVal).subtype_mk
     refine ⟨hT_S_meas, Measure.ext fun A hA ↦ ?_⟩
     rw [Measure.map_apply hT_S_meas hA, hemb.comap_apply, hemb.comap_apply]
     have hA_img : MeasurableSet (Subtype.val '' A) := hemb.measurableSet_image.mpr hA
     have himg_eq : Subtype.val '' (T_S ⁻¹' A) = S ∩ T ⁻¹' (Subtype.val '' A) := by
       ext x
-      refine ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.2, T_S p, hp, rfl⟩,
+      refine ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.property, T_S p, hp, rfl⟩,
         fun ⟨hxS, q, hq, hqx⟩ ↦ ⟨⟨x, hxS⟩, ?_, rfl⟩⟩
       have hEq : T_S ⟨x, hxS⟩ = q := Subtype.ext hqx.symm
       rwa [Set.mem_preimage, hEq]
@@ -381,8 +382,8 @@ theorem kolmogorovSinaiEntropy_restrict_subtype {X : Type*} [MeasurableSpace X]
     simp only [rawParts, Finset.mem_coe, Finset.mem_insert, Finset.mem_image] at hA hB
     rcases hA with rfl | ⟨A', hA', rfl⟩ <;> rcases hB with rfl | ⟨B', hB', rfl⟩
     · exact absurd rfl hAB
-    · exact Set.disjoint_left.mpr fun x hxSc ⟨p, _, hpx⟩ ↦ hxSc (hpx ▸ p.2)
-    · exact Set.disjoint_left.mpr fun x ⟨p, _, hpx⟩ hxSc ↦ hxSc (hpx ▸ p.2)
+    · exact Set.disjoint_left.mpr fun x hxSc ⟨p, _, hpx⟩ ↦ hxSc (hpx ▸ p.property)
+    · exact Set.disjoint_left.mpr fun x ⟨p, _, hpx⟩ hxSc ↦ hxSc (hpx ▸ p.property)
     · exact Set.disjoint_image_of_injective Subtype.val_injective
         (Q.disjoint hA' hB' fun h ↦ hAB (by rw [h]))
   have hsup : rawParts.sup id = Set.univ := by
@@ -416,7 +417,7 @@ theorem kolmogorovSinaiEntropy_restrict_subtype {X : Type*} [MeasurableSpace X]
       · rwa [Set.preimage_image_eq _ Subtype.val_injective]
     · intro hBQ
       have hne : Subtype.val '' B ≠ ∅ :=
-        Set.nonempty_iff_ne_empty.mp ((Set.nonempty_iff_ne_empty.mpr (Q.ne_bot hBQ)).image _)
+        Set.ne_empty_iff_nonempty.mpr ((Set.ne_empty_iff_nonempty.mp (Q.ne_bot hBQ)).image _)
       refine ⟨Q.ne_bot hBQ, Subtype.val '' B, ?_, Set.preimage_image_eq B Subtype.val_injective⟩
       exact Finset.mem_erase.mpr ⟨hne, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hBQ)⟩
   rw [← hpre, ← hT.dynamicalPartitionEntropy_semiconj hval_mp hconj hP_meas]
@@ -466,12 +467,12 @@ private lemma exists_measurable_partition_condEntropy_le
     have hC_ne : μ C ≠ ⊤ := measure_ne_top μ C
     rw [← hadd] at hlt
     exact (ENNReal.add_lt_add_iff_left hC_ne).mp hlt
-  choose KA hKA_sub hKA_comp hKA_lt using fun A : P.parts ↦ hsub_ex A.1 A.2
+  choose KA hKA_sub hKA_comp hKA_lt using fun A : P.parts ↦ hsub_ex A.val A.property
   let E : Set X := (⋃ A : P.parts, KA A)ᶜ
   have hE_meas : MeasurableSet E :=
     (MeasurableSet.iUnion fun A : P.parts ↦ (hKA_comp A).isClosed.measurableSet).compl
-  have hE_eq : E = ⋃ A : P.parts, (A.1 \ KA A) := by
-    have hsup : (⋃ A : P.parts, A.1) = Set.univ := by
+  have hE_eq : E = ⋃ A : P.parts, (A.val \ KA A) := by
+    have hsup : (⋃ A : P.parts, A.val) = Set.univ := by
       have h1 : (⋃ A ∈ P.parts, A) = Set.univ := by
         simpa [Finset.sup_id_set_eq_sUnion] using P.sup_parts
       ext x
@@ -485,26 +486,26 @@ private lemma exists_measurable_partition_condEntropy_le
     · rintro ⟨A, hxA, hxnotK⟩ B hxKB
       have hAB : A = B := by
         by_contra hne
-        exact Set.disjoint_left.mp (P.disjoint A.2 B.2 (Subtype.coe_ne_coe.mpr hne))
+        exact Set.disjoint_left.mp (P.disjoint A.property B.property (Subtype.coe_ne_coe.mpr hne))
           hxA (hKA_sub B hxKB)
       exact hxnotK (hAB ▸ hxKB)
   have hE_lt : μ.real E < δ := by
-    have hμE_le : μ.real E ≤ ∑ A : P.parts, μ.real (A.1 \ KA A) := by
+    have hμE_le : μ.real E ≤ ∑ A : P.parts, μ.real (A.val \ KA A) := by
       rw [hE_eq]
       exact measureReal_iUnion_fintype_le (μ := μ) _
     have hne_univ : (Finset.univ : Finset P.parts).Nonempty := by
       obtain ⟨A, hA⟩ := hP_ne; exact ⟨⟨A, hA⟩, Finset.mem_univ _⟩
-    have hsum_lt : ∑ A : P.parts, μ.real (A.1 \ KA A) < δ := by
+    have hsum_lt : ∑ A : P.parts, μ.real (A.val \ KA A) < δ := by
       refine (Finset.sum_lt_sum_of_nonempty hne_univ fun A _ ↦
         ENNReal.toReal_lt_of_lt_ofReal (hKA_lt A)).trans_eq ?_
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
         mul_div_cancel₀ _ hN_pos.ne']
     exact hμE_le.trans_lt hsum_lt
   let Q : Finpartition (Set.univ : Set Y) :=
-    (Finset.univ : Finset P.parts).inf fun A ↦ Finpartition.bipartition (π '' KA A)
+    (Finset.univ : Finset P.parts).inf fun A ↦ Finpartition.splitPartition Set.univ (π '' KA A)
   have hQ_meas : ∀ B ∈ Q.parts, MeasurableSet B := by
     have hgen : ∀ s : Finset P.parts,
-        ∀ B ∈ (s.inf fun A ↦ Finpartition.bipartition (π '' KA A)).parts,
+        ∀ B ∈ (s.inf fun A ↦ Finpartition.splitPartition Set.univ (π '' KA A)).parts,
         MeasurableSet B := fun s ↦ by
       induction s using Finset.induction with
       | empty =>
@@ -515,24 +516,16 @@ private lemma exists_measurable_partition_condEntropy_le
       | insert a s _ ih =>
         intro B hB
         rw [Finset.inf_insert] at hB
-        refine Finpartition.measurableSet_of_mem_inf (fun C hC ↦ ?_) ih hB
-        have hcomp : IsCompact (π '' KA a) := (hKA_comp a).image hπ_cont
-        have hmem : C ∈ ({π '' KA a, (π '' KA a)ᶜ} : Finset (Set Y)) :=
-          Finset.mem_of_mem_erase (Finpartition.parts_bipartition (π '' KA a) ▸ hC)
-        rcases Finset.mem_insert.mp hmem with rfl | hmem'
-        · exact hcomp.isClosed.measurableSet
-        · rw [Finset.mem_singleton.mp hmem']; exact hcomp.isClosed.measurableSet.compl
+        exact Finpartition.measurableSet_of_mem_inf
+          (fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ
+            ((hKA_comp a).image hπ_cont).isClosed.measurableSet)
+          ih hB
     exact hgen Finset.univ
-  have hQ_le_bip (A : P.parts) : Q ≤ Finpartition.bipartition (π '' KA A) :=
+  have hQ_le_bip (A : P.parts) : Q ≤ Finpartition.splitPartition Set.univ (π '' KA A) :=
     Finset.inf_le (Finset.mem_univ A)
-  let R : Finpartition (Set.univ : Set X) := Finpartition.bipartition E
-  have hR_meas : ∀ D ∈ R.parts, MeasurableSet D := by
-    intro D hD
-    have hmem : D ∈ ({E, Eᶜ} : Finset (Set X)) :=
-      Finset.mem_of_mem_erase (Finpartition.parts_bipartition E ▸ hD)
-    rcases Finset.mem_insert.mp hmem with rfl | hmem'
-    · exact hE_meas
-    · rw [Finset.mem_singleton.mp hmem']; exact hE_meas.compl
+  let R : Finpartition (Set.univ : Set X) := Finpartition.splitPartition Set.univ E
+  have hR_meas : ∀ D ∈ R.parts, MeasurableSet D := fun _ ↦
+    Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hE_meas
   have hQπ_meas : ∀ C ∈ (Q.preimage π).parts, MeasurableSet C := fun _ ↦
     Finpartition.measurableSet_of_mem_preimage hQ_meas hπ_cont.measurable
   have hQR_meas : ∀ C ∈ (Q.preimage π ⊓ R).parts, MeasurableSet C := fun _ ↦
@@ -557,9 +550,10 @@ private lemma exists_measurable_partition_condEntropy_le
       have hnn (D : Set X) : 0 ≤ Real.negMulLog (μ.real D) :=
         Real.negMulLog_nonneg measureReal_nonneg
           ((measureReal_mono (μ := μ) (Set.subset_univ D)).trans_eq probReal_univ)
-      refine (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finpartition.parts_bipartition E ▸ Finset.erase_subset _ _)
-        fun D _ _ ↦ hnn D).trans ?_
+      have hR_sub : R.parts ⊆ ({E, Eᶜ} : Finset (Set X)) := by
+        rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff]
+        exact Finset.erase_subset _ _
+      refine (Finset.sum_le_sum_of_subset_of_nonneg hR_sub fun D _ _ ↦ hnn D).trans ?_
       by_cases hEE : E = Eᶜ
       · rw [← hEE, Finset.pair_eq_singleton, Finset.sum_singleton]
         linarith [hnn E]
@@ -602,13 +596,12 @@ private lemma exists_measurable_partition_condEntropy_le
         rcases Finset.mem_product.mp hC₁D with ⟨hC₁, hD⟩
         obtain ⟨_, B, hB, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hC₁
         have hD_Ec : D = Eᶜ := by
-          have hmem : D ∈ ({E, Eᶜ} : Finset (Set X)) :=
-            Finset.mem_of_mem_erase (Finpartition.parts_bipartition E ▸ hD)
-          rcases Finset.mem_insert.mp hmem with rfl | hmem'
+          rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff] at hD
+          rcases Finset.mem_insert.mp (Finset.mem_of_mem_erase hD) with rfl | hmem'
           · exact absurd Set.inter_subset_right hCnotE
           · exact Finset.mem_singleton.mp hmem'
         subst hD_Ec
-        obtain ⟨x₀, hx₀B, hx₀Ec⟩ := Set.nonempty_iff_ne_empty.mpr hCne
+        obtain ⟨x₀, hx₀B, hx₀Ec⟩ := Set.ne_empty_iff_nonempty.mp hCne
         let y₀ : Y := π x₀
         let I_B : Finset (Set X) := P.parts.filter fun A ↦ (A ∩ (π ⁻¹' B ∩ Eᶜ)).Nonempty
         have hIB_sub : I_B ⊆ P.parts := Finset.filter_subset _ _
@@ -626,26 +619,19 @@ private lemma exists_measurable_partition_condEntropy_le
               obtain ⟨A', hxKA'⟩ := Set.mem_iUnion.mp hnot_compl
               have hEq : A' = ⟨A, hAP⟩ := by
                 by_contra hne
-                exact Set.disjoint_left.mp (P.disjoint A'.2 hAP (Subtype.coe_ne_coe.mpr hne))
+                exact Set.disjoint_left.mp (P.disjoint A'.property hAP (Subtype.coe_ne_coe.mpr hne))
                   (hKA_sub A' hxKA') hxA
               rwa [hEq] at hxKA'
-            have hB_sub : B ⊆ π '' KA ⟨A, hAP⟩ := by
-              obtain ⟨W, hW, hBW⟩ := hQ_le_bip ⟨A, hAP⟩ hB
-              have hmemW : W ∈ ({π '' KA ⟨A, hAP⟩, (π '' KA ⟨A, hAP⟩)ᶜ} : Finset (Set Y)) :=
-                Finset.mem_of_mem_erase
-                  (Finpartition.parts_bipartition (π '' KA ⟨A, hAP⟩) ▸ hW)
-              rcases Finset.mem_insert.mp hmemW with rfl | hmemW'
-              · exact hBW
-              · exfalso
-                rw [Finset.mem_singleton.mp hmemW'] at hBW
-                exact hBW hxB ⟨x, hxKA, rfl⟩
+            have hB_sub : B ⊆ π '' KA ⟨A, hAP⟩ :=
+              (Finpartition.le_splitPartition_iff.mp (hQ_le_bip ⟨A, hAP⟩) B hB).resolve_right
+                fun hdisj ↦ Set.disjoint_left.mp hdisj hxB ⟨x, hxKA, rfl⟩
             obtain ⟨x', hx'KA, hπx'⟩ := hB_sub hx₀B
             exact ⟨x', hKA_sub ⟨A, hAP⟩ hx'KA, hπx'⟩
-          choose wit hwitA hwitπ using fun A : I_B ↦ hchoose A.1 A.2
+          choose wit hwitA hwitπ using fun A : I_B ↦ hchoose A.val A.property
           have hinj : Function.Injective wit := fun A₁ A₂ hEq ↦ by
             by_contra hne
-            have hA₁P : A₁.1 ∈ P.parts := (Finset.mem_filter.mp A₁.2).1
-            have hA₂P : A₂.1 ∈ P.parts := (Finset.mem_filter.mp A₂.2).1
+            have hA₁P : A₁.val ∈ P.parts := (Finset.mem_filter.mp A₁.property).1
+            have hA₂P : A₂.val ∈ P.parts := (Finset.mem_filter.mp A₂.property).1
             exact Set.disjoint_left.mp (P.disjoint hA₁P hA₂P (Subtype.coe_ne_coe.mpr hne))
               (hwitA A₁) (hEq ▸ hwitA A₂)
           have hsub_fib : Set.range wit ⊆ π ⁻¹' {y₀} := by
@@ -791,14 +777,14 @@ theorem kolmogorovSinaiEntropy_eq_of_finiteToOne_factor_on
     (hfib : ∀ y : Y, {x : X | x ∈ S_dom ∧ π x = y}.encard ≤ K) :
     kolmogorovSinaiEntropy T μ = kolmogorovSinaiEntropy S ν := by
   classical
-  let T_sub : S_dom → S_dom := fun p ↦ ⟨T p.1, hTS p.1 p.2⟩
+  let T_sub : S_dom → S_dom := fun p ↦ ⟨T p.val, hTS p.val p.property⟩
   let μ_sub : Measure S_dom := μ.comap Subtype.val
-  let π_sub : S_dom → Y := fun p ↦ π p.1
+  let π_sub : S_dom → Y := fun p ↦ π p.val
   have hemb : MeasurableEmbedding (Subtype.val : S_dom → X) :=
-    MeasurableEmbedding.subtype_coe hS_dom
+    MeasurableEmbedding.subtypeVal hS_dom
   have hval_mp : MeasurePreserving (Subtype.val : S_dom → X) μ_sub μ := by
-    refine ⟨measurable_subtype_coe, Measure.ext fun E hE ↦ ?_⟩
-    rw [Measure.map_apply measurable_subtype_coe hE, hemb.comap_apply,
+    refine ⟨measurable_subtypeVal, Measure.ext fun E hE ↦ ?_⟩
+    rw [Measure.map_apply measurable_subtypeVal hE, hemb.comap_apply,
       Subtype.image_preimage_coe]
     have hle : μ E ≤ μ (S_dom ∩ E) := calc
       μ E ≤ μ (S_dom ∩ E ∪ S_domᶜ) := measure_mono fun x hx ↦
@@ -818,13 +804,13 @@ theorem kolmogorovSinaiEntropy_eq_of_finiteToOne_factor_on
       (fun U hU ↦ hemb.measurableSet_image.mpr hU)
       (fun K hKrange hKc ↦ Topology.IsInducing.subtypeVal.isCompact_preimage' hKc hKrange)⟩
   have hT_sub : MeasurePreserving T_sub μ_sub μ_sub := by
-    have hT_sub_meas : Measurable T_sub := (hT.measurable.comp measurable_subtype_coe).subtype_mk
+    have hT_sub_meas : Measurable T_sub := (hT.measurable.comp measurable_subtypeVal).subtype_mk
     refine ⟨hT_sub_meas, Measure.ext fun A hA ↦ ?_⟩
     rw [Measure.map_apply hT_sub_meas hA, hemb.comap_apply, hemb.comap_apply]
     have hA_img : MeasurableSet (Subtype.val '' A) := hemb.measurableSet_image.mpr hA
     have himg_eq : Subtype.val '' (T_sub ⁻¹' A) = S_dom ∩ T ⁻¹' (Subtype.val '' A) := by
       ext x
-      refine ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.2, T_sub p, hp, rfl⟩,
+      refine ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.property, T_sub p, hp, rfl⟩,
         fun ⟨hxS, q, hq, hqx⟩ ↦ ⟨⟨x, hxS⟩, ?_, rfl⟩⟩
       have hEq : T_sub ⟨x, hxS⟩ = q := Subtype.ext hqx.symm
       rwa [Set.mem_preimage, hEq]
@@ -841,13 +827,13 @@ theorem kolmogorovSinaiEntropy_eq_of_finiteToOne_factor_on
     rw [h2, h1]
   have hπ_sub_mp : MeasurePreserving π_sub μ_sub ν := hπ.comp hval_mp
   have hπ_sub_cont : Continuous π_sub := continuousOn_iff_continuous_domRestrict.mp hπ_cont
-  have hconj_sub : Function.Semiconj π_sub T_sub S := fun p ↦ hconj p.1 p.2
+  have hconj_sub : Function.Semiconj π_sub T_sub S := fun p ↦ hconj p.val p.property
   have hfib_sub : ∀ y : Y, (π_sub ⁻¹' {y}).encard ≤ K := fun y ↦ by
     have himg : Subtype.val '' (π_sub ⁻¹' {y}) = {x : X | x ∈ S_dom ∧ π x = y} := by
       ext x
       simp only [Set.mem_image, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
         π_sub]
-      exact ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.2, hp⟩, fun ⟨hxS, hπx⟩ ↦ ⟨⟨x, hxS⟩, hπx, rfl⟩⟩
+      exact ⟨fun ⟨p, hp, hpx⟩ ↦ hpx ▸ ⟨p.property, hp⟩, fun ⟨hxS, hπx⟩ ↦ ⟨⟨x, hxS⟩, hπx, rfl⟩⟩
     rw [← Subtype.val_injective.encard_image, himg]
     exact hfib y
   rw [← kolmogorovSinaiEntropy_restrict_subtype hS_dom hS_full hT hTS]

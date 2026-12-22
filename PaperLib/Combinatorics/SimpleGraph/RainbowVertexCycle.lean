@@ -60,6 +60,12 @@ Mathematics* 173 (2014), 62–69), proved under standard Lean axioms:
   `SimpleGraph.rainbowVertexConnectionNumber_cycleGraph_six`,
   `SimpleGraph.rainbowVertexConnectionNumber_cycleGraph_eleven`,
   `SimpleGraph.rainbowVertexConnectionNumber_cycleGraph_fourteen`
+
+## References
+
+* Ariestha Widyastuty Bustan, ANM Salman, Pritta Etriana Putri, *Determining the Locating
+  Rainbow Connection Number of Vertex-Transitive Graphs*, arXiv:2403.06004 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

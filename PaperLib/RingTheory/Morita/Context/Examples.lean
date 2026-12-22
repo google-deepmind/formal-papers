@@ -5,7 +5,7 @@ public import PaperLib.RingTheory.Morita.Context.Defs
 public import TauCeti.RingTheory.Idempotents.Module
 
 import TauCeti.RingTheory.Idempotents.Primitive.Basic
-import TauCeti.RingTheory.Morita.Corner
+import TauCeti.RingTheory.Morita.Corner.Basic
 
 /-!
 # Standard Endomorphism and Idempotent-Corner Morita Pairings
@@ -189,86 +189,86 @@ variable {e : A} (he : IsIdempotentElem e)
 
 /-- Right action of `he.Corner` (`e A e`) on `A e = Ideal.span {e}` by multiplication. -/
 instance instSMulCornerOpSpan : SMul he.Cornerᵐᵒᵖ ↥(Ideal.span ({e} : Set A)) where
-  smul b x := ⟨x.1 * b.unop.1, (Ideal.span ({e} : Set A)).mul_mem_left x.1
-    (Ideal.mem_span_singleton'.2 ⟨b.unop.1, he.corner_val_mul b.unop⟩)⟩
+  smul b x := ⟨x.val * b.unop.val, (Ideal.span ({e} : Set A)).mul_mem_left x.val
+    (Ideal.mem_span_singleton'.2 ⟨b.unop.val, he.corner_val_mul b.unop⟩)⟩
 
 /-- Coercion of the right `he.Corner`-action on `Ideal.span {e}` to multiplication in `A`. -/
 @[simp, grind =] theorem coe_cornerOp_smul_span (b : he.Cornerᵐᵒᵖ)
     (x : ↥(Ideal.span ({e} : Set A))) :
-    ((b • x : ↥(Ideal.span ({e} : Set A))) : A) = x.1 * b.unop.1 := (rfl)
+    ((b • x : ↥(Ideal.span ({e} : Set A))) : A) = x.val * b.unop.val := (rfl)
 
 /-- Right `he.Corner`-module structure on `A e = Ideal.span {e}`. -/
 instance instModuleCornerOpSpan : Module he.Cornerᵐᵒᵖ ↥(Ideal.span ({e} : Set A)) where
-  one_smul x := by exact Subtype.ext ((TauCeti.mem_span_singleton_iff_mul_eq_self he).mp x.2)
-  mul_smul b c x := Subtype.ext (mul_assoc x.1 c.unop.1 b.unop.1).symm
-  smul_zero b := Subtype.ext (zero_mul b.unop.1)
-  smul_add b x y := Subtype.ext (add_mul x.1 y.1 b.unop.1)
-  add_smul b c x := Subtype.ext (mul_add x.1 b.unop.1 c.unop.1)
-  zero_smul x := Subtype.ext (mul_zero x.1)
+  one_smul x := by exact Subtype.ext ((TauCeti.mem_span_singleton_iff_mul_eq_self he).mp x.property)
+  mul_smul b c x := Subtype.ext (mul_assoc x.val c.unop.val b.unop.val).symm
+  smul_zero b := Subtype.ext (zero_mul b.unop.val)
+  smul_add b x y := Subtype.ext (add_mul x.val y.val b.unop.val)
+  add_smul b c x := Subtype.ext (mul_add x.val b.unop.val c.unop.val)
+  zero_smul x := Subtype.ext (mul_zero x.val)
 
 /-- Scalar tower `R → he.Cornerᵐᵒᵖ → Ideal.span {e}`. -/
 instance instIsScalarTowerCornerOpSpan (R : Type*) [CommSemiring R] [Algebra R A] :
     IsScalarTower R he.Cornerᵐᵒᵖ ↥(Ideal.span ({e} : Set A)) where
-  smul_assoc r b x := Subtype.ext (mul_smul_comm r x.1 b.unop.1)
+  smul_assoc r b x := Subtype.ext (mul_smul_comm r x.val b.unop.val)
 
 /-- Commutativity between left `A`-action and right `he.Corner`-action on `A e`. -/
 instance instSMulCommClassSpanCornerOp :
     SMulCommClass A he.Cornerᵐᵒᵖ ↥(Ideal.span ({e} : Set A)) where
-  smul_comm a b x := Subtype.ext (mul_assoc a x.1 b.unop.1).symm
+  smul_comm a b x := Subtype.ext (mul_assoc a x.val b.unop.val).symm
 end IsIdempotentElem
 
 namespace Submodule
 /-- Compatible `R`-module structure on `e A = ↥(e • (⊤ : Submodule ℤ A))`. -/
 instance instModulePointwiseSmulTop (R : Type*) [CommSemiring R] [Algebra R A]
     (e : A) : Module R ↥(e • (⊤ : Submodule ℤ A)) :=
-  have hmem : ∀ (r : R) (x : ↥(e • (⊤ : Submodule ℤ A))), r • x.1 ∈ e • (⊤ : Submodule ℤ A) :=
+  have hmem : ∀ (r : R) (x : ↥(e • (⊤ : Submodule ℤ A))), r • x.val ∈ e • (⊤ : Submodule ℤ A) :=
     fun r x ↦ by
-      obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 x.2
+      obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 x.property
       exact hy ▸ smul_comm r e y ▸ Submodule.smul_mem_pointwise_smul (r • y) e ⊤ trivial
-  let _ : SMul R ↥(e • (⊤ : Submodule ℤ A)) := ⟨fun r x ↦ ⟨r • x.1, hmem r x⟩⟩
+  let _ : SMul R ↥(e • (⊤ : Submodule ℤ A)) := ⟨fun r x ↦ ⟨r • x.val, hmem r x⟩⟩
   Function.Injective.module R (e • (⊤ : Submodule ℤ A)).subtype.toAddMonoidHom
     Subtype.val_injective (fun _ _ ↦ rfl)
 
 /-- Coercion of `R`-scalar multiplication on `e • (⊤ : Submodule ℤ A)` to `A`. -/
 @[simp, grind =] theorem coe_smul_pointwiseSmulTop {R : Type*} [CommSemiring R]
     [Algebra R A] (e : A) (r : R) (x : ↥(e • (⊤ : Submodule ℤ A))) :
-    ((r • x : ↥(e • (⊤ : Submodule ℤ A))) : A) = r • x.1 := (rfl)
+    ((r • x : ↥(e • (⊤ : Submodule ℤ A))) : A) = r • x.val := (rfl)
 
 /-- Right `A`-module structure (`Module Aᵐᵒᵖ`) on `e A = ↥(e • (⊤ : Submodule ℤ A))`. -/
 instance instModuleOpPointwiseSmulTop (e : A) :
     Module Aᵐᵒᵖ ↥(e • (⊤ : Submodule ℤ A)) :=
   have hmem : ∀ (a : Aᵐᵒᵖ) (x : ↥(e • (⊤ : Submodule ℤ A))),
-      x.1 * a.unop ∈ e • (⊤ : Submodule ℤ A) := fun a x ↦ by
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 x.2
+      x.val * a.unop ∈ e • (⊤ : Submodule ℤ A) := fun a x ↦ by
+    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 x.property
     rw [← hy, smul_eq_mul, mul_assoc]
     exact Submodule.smul_mem_pointwise_smul (y * a.unop) e ⊤ trivial
-  let _ : SMul Aᵐᵒᵖ ↥(e • (⊤ : Submodule ℤ A)) := ⟨fun a x ↦ ⟨x.1 * a.unop, hmem a x⟩⟩
+  let _ : SMul Aᵐᵒᵖ ↥(e • (⊤ : Submodule ℤ A)) := ⟨fun a x ↦ ⟨x.val * a.unop, hmem a x⟩⟩
   Function.Injective.module Aᵐᵒᵖ (e • (⊤ : Submodule ℤ A)).subtype.toAddMonoidHom
     Subtype.val_injective (fun _ _ ↦ rfl)
 
 /-- Coercion of right `A`-scalar multiplication on `e • (⊤ : Submodule ℤ A)` to `A`. -/
 @[simp, grind =] theorem coe_op_smul_pointwiseSmulTop (e : A) (a : Aᵐᵒᵖ)
     (x : ↥(e • (⊤ : Submodule ℤ A))) :
-    ((a • x : ↥(e • (⊤ : Submodule ℤ A))) : A) = x.1 * a.unop := (rfl)
+    ((a • x : ↥(e • (⊤ : Submodule ℤ A))) : A) = x.val * a.unop := (rfl)
 
 /-- Scalar tower `R → Aᵐᵒᵖ → ↥(e • (⊤ : Submodule ℤ A))`. -/
 instance instIsScalarTowerOpPointwiseSmulTop (R : Type*) [CommSemiring R]
     [Algebra R A] (e : A) : IsScalarTower R Aᵐᵒᵖ ↥(e • (⊤ : Submodule ℤ A)) where
-  smul_assoc r a x := Subtype.ext (mul_smul_comm r x.1 a.unop)
+  smul_assoc r a x := Subtype.ext (mul_smul_comm r x.val a.unop)
 end Submodule
 
 namespace IsIdempotentElem
 variable {e : A} (he : IsIdempotentElem e)
 
 /-- Scalar tower `R → he.Corner → ↥(e • (⊤ : Submodule ℤ A))`. -/
-instance instIsScalarTowerCornerSmulTop (R : Type*) [CommSemiring R] [Algebra R A] :
+instance instIsScalarTowerCornerPointwiseSmulTop (R : Type*) [CommSemiring R] [Algebra R A] :
     IsScalarTower R he.Corner ↥(e • (⊤ : Submodule ℤ A)) where
-  smul_assoc r b x := Subtype.ext (smul_mul_assoc r b.1 x.1)
+  smul_assoc r b x := Subtype.ext (smul_mul_assoc r b.val x.val)
 
 /-- Commutativity between left `he.Corner`-action and right `A`-action on `e A`. -/
 instance instSMulCommClassCornerOpSmulTop :
     SMulCommClass he.Corner Aᵐᵒᵖ ↥(e • (⊤ : Submodule ℤ A)) where
-  smul_comm b a x := Subtype.ext (mul_assoc b.1 x.1 a.unop).symm
+  smul_comm b a x := Subtype.ext (mul_assoc b.val x.val a.unop).symm
 end IsIdempotentElem
 end IdempotentCornerInstances
 
@@ -281,38 +281,39 @@ idempotent `e ∈ A`, pairing `P = A e` and `Q = e A` between `A` and `he.Corner
 def ofIdempotent {e : A} (he : IsIdempotentElem e) :
     MoritaPairing R A he.Corner ↥(Ideal.span ({e} : Set A)) ↥(e • (⊤ : Submodule ℤ A)) where
   fstPairing :=
-    ⟨⟨fun p ↦ ⟨⟨fun q ↦ p.1 * q.1, fun q₁ q₂ ↦ mul_add p.1 q₁.1 q₂.1⟩,
-        fun r q ↦ mul_smul_comm r p.1 q.1⟩,
-      fun p₁ p₂ ↦ LinearMap.ext fun q ↦ add_mul p₁.1 p₂.1 q.1⟩,
-      fun r p ↦ LinearMap.ext fun q ↦ smul_mul_assoc r p.1 q.1⟩
+    ⟨⟨fun p ↦ ⟨⟨fun q ↦ p.val * q.val, fun q₁ q₂ ↦ mul_add p.val q₁.val q₂.val⟩,
+        fun r q ↦ mul_smul_comm r p.val q.val⟩,
+      fun p₁ p₂ ↦ LinearMap.ext fun q ↦ add_mul p₁.val p₂.val q.val⟩,
+      fun r p ↦ LinearMap.ext fun q ↦ smul_mul_assoc r p.val q.val⟩
   sndPairing :=
     { toFun := fun q ↦
-        { toFun := fun p ↦ ⟨q.1 * p.1, (Subsemigroup.mem_corner_iff he).2
-            ⟨by rw [← mul_assoc, ← smul_eq_mul e q.1, he.smul_eq_self_of_mem_smul_top q.2],
-              by rw [mul_assoc, (TauCeti.mem_span_singleton_iff_mul_eq_self he).mp p.2]⟩⟩,
-          map_add' := fun p₁ p₂ ↦ Subtype.ext (mul_add q.1 p₁.1 p₂.1),
-          map_smul' := fun r p ↦ Subtype.ext (mul_smul_comm r q.1 p.1) },
-      map_add' := fun q₁ q₂ ↦ LinearMap.ext fun p ↦ Subtype.ext (add_mul q₁.1 q₂.1 p.1),
-      map_smul' := fun r q ↦ LinearMap.ext fun p ↦ Subtype.ext (smul_mul_assoc r q.1 p.1) }
-  fstPairing_smul_left a p q := mul_assoc a p.1 q.1
-  fstPairing_smul_right a p q := (mul_assoc p.1 q.1 a).symm
-  fstPairing_balance b p q := mul_assoc p.1 b.1 q.1
-  sndPairing_smul_left b q p := Subtype.ext (mul_assoc b.1 q.1 p.1)
-  sndPairing_smul_right b q p := Subtype.ext (mul_assoc q.1 p.1 b.1).symm
-  sndPairing_balance a q p := Subtype.ext (mul_assoc q.1 a p.1)
-  fstPairing_smul_eq_sndPairing p p' q := Subtype.ext (mul_assoc p.1 q.1 p'.1)
-  sndPairing_smul_eq_fstPairing q q' p := Subtype.ext (mul_assoc q.1 p.1 q'.1)
+        { toFun := fun p ↦ ⟨q.val * p.val, (Subsemigroup.mem_corner_iff he).2
+            ⟨by rw [← mul_assoc, ← smul_eq_mul e q.val, he.smul_eq_self_of_mem_smul_top q.property],
+              by rw [mul_assoc, (TauCeti.mem_span_singleton_iff_mul_eq_self he).mp p.property]⟩⟩,
+          map_add' := fun p₁ p₂ ↦ Subtype.ext (mul_add q.val p₁.val p₂.val),
+          map_smul' := fun r p ↦ Subtype.ext (mul_smul_comm r q.val p.val) },
+      map_add' := fun q₁ q₂ ↦ LinearMap.ext fun p ↦ Subtype.ext (add_mul q₁.val q₂.val p.val),
+      map_smul' := fun r q ↦ LinearMap.ext fun p ↦ Subtype.ext (smul_mul_assoc r q.val p.val) }
+  fstPairing_smul_left a p q := mul_assoc a p.val q.val
+  fstPairing_smul_right a p q := (mul_assoc p.val q.val a).symm
+  fstPairing_balance b p q := mul_assoc p.val b.val q.val
+  sndPairing_smul_left b q p := Subtype.ext (mul_assoc b.val q.val p.val)
+  sndPairing_smul_right b q p := Subtype.ext (mul_assoc q.val p.val b.val).symm
+  sndPairing_balance a q p := Subtype.ext (mul_assoc q.val a p.val)
+  fstPairing_smul_eq_sndPairing p p' q := Subtype.ext (mul_assoc p.val q.val p'.val)
+  sndPairing_smul_eq_fstPairing q q' p := Subtype.ext (mul_assoc q.val p.val q'.val)
 end OfIdempotentDefs
 
 section OfIdempotentProps
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {e : A} (he : IsIdempotentElem e)
 /-- Evaluation of the first pairing of `ofIdempotent R he` is ambient multiplication `p.1 * q.1`. -/
 @[simp, grind =] theorem ofIdempotent_fstPairing_apply (p : ↥(Ideal.span ({e} : Set A)))
-    (q : ↥(e • (⊤ : Submodule ℤ A))) : (ofIdempotent R he).fstPairing p q = p.1 * q.1 := (rfl)
+    (q : ↥(e • (⊤ : Submodule ℤ A))) : (ofIdempotent R he).fstPairing p q = p.val * q.val := (rfl)
 
 /-- Underlying value of the second pairing of `ofIdempotent R he` is `q.1 * p.1`. -/
 @[simp, grind =] theorem val_ofIdempotent_sndPairing_apply (q : ↥(e • (⊤ : Submodule ℤ A)))
-    (p : ↥(Ideal.span ({e} : Set A))) : ((ofIdempotent R he).sndPairing q p).1 = q.1 * p.1 := (rfl)
+    (p : ↥(Ideal.span ({e} : Set A))) : ((ofIdempotent R he).sndPairing q p).val =
+        q.val * p.val := (rfl)
 
 /-- For any idempotent `e ∈ A`, `(1 : he.Corner) ∈ (ofIdempotent R he).sndTraceIdeal`. -/
 theorem one_mem_sndTraceIdeal_ofIdempotent : (1 : he.Corner) ∈ (ofIdempotent R he).sndTraceIdeal :=
@@ -330,8 +331,8 @@ theorem one_mem_sndTraceIdeal_ofIdempotent : (1 : he.Corner) ∈ (ofIdempotent R
   apply le_antisymm
   · rw [fstTraceIdeal_def, TwoSidedIdeal.span_le]
     rintro _ ⟨p, q, rfl⟩
-    change p.1 * q.1 ∈ (TwoSidedIdeal.span ({e} : Set A) : Set A)
-    rw [SetLike.mem_coe, ← (TauCeti.mem_span_singleton_iff_mul_eq_self he).mp p.2]
+    change p.val * q.val ∈ (TwoSidedIdeal.span ({e} : Set A) : Set A)
+    rw [SetLike.mem_coe, ← (TauCeti.mem_span_singleton_iff_mul_eq_self he).mp p.property]
     exact (TwoSidedIdeal.span ({e} : Set A)).mul_mem_right _ _
       ((TwoSidedIdeal.span ({e} : Set A)).mul_mem_left _ _ (TwoSidedIdeal.subset_span rfl))
   · rw [TwoSidedIdeal.span_le]

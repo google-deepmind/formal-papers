@@ -199,7 +199,7 @@ private lemma ergodic_irrational_mul_unitCircleMeasure {θ : ℝ} (hθ : Irratio
   let a₀ : UnitAddCircle := (θ : UnitAddCircle)
   let f_circ : UnitAddCircle → ℂ := fun t ↦ (AddCircle.toCircle t : ℂ)
   have hmeas_fc : Measurable f_circ :=
-    (continuous_subtype_val.comp AddCircle.continuous_toCircle).measurable
+    (continuous_subtypeVal.comp AddCircle.continuous_toCircle).measurable
   have hmap_fc : Measure.map f_circ volume = unitCircleMeasure :=
     map_toCircle_volume_eq_unitCircleMeasure
   have hsemi : ∀ t : UnitAddCircle, rot (f_circ t) = f_circ (a₀ + t) := fun t ↦ by
@@ -266,7 +266,7 @@ private lemma not_quasiErgodic_const_mul_of_pow_eq_one {c : ℂ} {m : ℕ} (hm :
     exact Complex.norm_exp_ofReal_mul_I _
   have hz₀_pow : z₀ ^ m = I := by
     dsimp only [z₀]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
     have harg : (m : ℂ) * (↑(Real.pi / (2 * (m : ℝ))) * I) = (Real.pi : ℂ) / 2 * I := by
       push_cast; field_simp [hm0]
@@ -282,7 +282,7 @@ private lemma not_quasiErgodic_const_mul_of_pow_eq_one {c : ℂ} {m : ℕ} (hm :
     exact Complex.norm_exp_ofReal_mul_I _
   have hz₁_pow : z₁ ^ m = -I := by
     dsimp only [z₁]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
     have harg : (m : ℂ) * (↑(-(Real.pi / (2 * (m : ℝ)))) * I) = -((Real.pi : ℂ) / 2) * I := by
       push_cast; field_simp [hm0]
@@ -486,7 +486,7 @@ theorem IsInnerFunction.quasiErgodic_innerRadialMap_iterate_iff {g : ℂ → ℂ
     have huk_exp : Complex.exp (2 * Real.pi * ↑((k : ℝ) * θ) * I) = u ^ k := by
       have harg : (2 : ℂ) * Real.pi * ↑((k : ℝ) * θ) * I = (k : ℂ) * (2 * Real.pi * θ * I) := by
         push_cast; ring
-      rw [harg, Complex.exp_nat_mul, hu_exp]
+      rw [harg, exp_natCast_mul, hu_exp]
     by_cases hθ : Irrational θ
     · have hkθ : Irrational ((k : ℝ) * θ) := by
         rintro ⟨q, hq⟩
@@ -512,7 +512,7 @@ theorem IsInnerFunction.quasiErgodic_innerRadialMap_iterate_iff {g : ℂ → ℂ
         rw [← hq, Rat.cast_def]
         field_simp [hden0]
       have hu_pow : u ^ q.den = 1 := by
-        rw [← hu_exp, ← Complex.exp_nat_mul]
+        rw [← hu_exp, ← exp_natCast_mul]
         have hmul : (q.den : ℂ) * (2 * Real.pi * θ * I) = (q.num : ℂ) * (2 * Real.pi * I) := by
           have hqmC : (q.den : ℂ) * (θ : ℂ) = (q.num : ℂ) := by exact_mod_cast hqm
           calc (q.den : ℂ) * (2 * Real.pi * θ * I)

@@ -69,6 +69,11 @@ planes:
 
 Standard pointwise Cauchy principal value and moving-plane foundations for $(-\Delta)^s_p$
 (Chen–Li, *Adv. Math.* 335 (2018), 735–758; Dai–Liu–Wang, *Commun. Contemp. Math.* 24 (2022)).
+
+## References
+
+* Pengyan Wang, *Symmetry and monotonicity of solutions to elliptic and parabolic fractional
+  $p$-equations*, arXiv:2502.16158 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

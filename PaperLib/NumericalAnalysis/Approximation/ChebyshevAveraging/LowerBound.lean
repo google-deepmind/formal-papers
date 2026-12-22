@@ -47,6 +47,8 @@ results and private non-vacuity witnesses under standard Lean axioms.
   doi:10.1201/9781420036114, ISBN 978-0-8493-0355-5.
 * L. Brutman, *On the Lebesgue Function for Polynomial Interpolation*, SIAM J. Numer. Anal. 15
   (1978), 694–704, doi:10.1137/0715046.
+* Ludovico Bruni Bruno, Wolfgang Erb, *The Fekete problem in segmental polynomial
+  interpolation*, arXiv:2403.09378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,7 +366,7 @@ private lemma exists_cosine_series_inv_sinc {lam : ℝ} (hlam0 : 0 < lam) (hlam1
     rw [hfun]
     exact (Complex.ofRealCLM.contDiff.comp hΦ_smooth).of_le (by simp)
   obtain ⟨B, hB⟩ := TauCeti.exists_abs_pow_mul_norm_fourierCoeff_le (k := 4) hΦ_circle_smooth
-  let c : ℤ → ℂ := fourierCoeff Φ_circle
+  let c : ℤ → ℂ := AddCircle.fourierCoeff Φ_circle
   let a : ℤ → ℝ := fun n ↦ (c n).re
   have hinv_sq_sum : Summable (fun n : ℤ ↦ ((n : ℝ) ^ 2)⁻¹) := by
     simpa [one_div] using Real.summable_one_div_int_pow.mpr (by norm_num : 1 < 2)
@@ -414,16 +416,18 @@ private lemma exists_cosine_series_inv_sinc {lam : ℝ} (hlam0 : 0 < lam) (hlam1
       le_mul_of_one_le_left (norm_nonneg _) (by linarith [sq_nonneg ((n : ℝ) * rIn)])
     exact h1.trans (hdom_le n)
   refine ⟨a, hweight_sum, fun t ht ↦ ?_⟩
-  have hsum_pos : HasSum (fun n : ℤ ↦ c n * fourier n (t : AddCircle (2 * Real.pi)))
+  have hsum_pos : HasSum (fun n : ℤ ↦ c n * AddCircle.fourier n (t : AddCircle (2 * Real.pi)))
       (Φ_circle (t : AddCircle (2 * Real.pi))) :=
-    has_pointwise_sum_fourier_series_of_summable hnorm_sum (t : AddCircle (2 * Real.pi))
-  have hsum_neg : HasSum (fun n : ℤ ↦ c n * fourier n ((-t : ℝ) : AddCircle (2 * Real.pi)))
-      (Φ_circle ((-t : ℝ) : AddCircle (2 * Real.pi))) :=
-    has_pointwise_sum_fourier_series_of_summable hnorm_sum ((-t : ℝ) : AddCircle (2 * Real.pi))
+    AddCircle.hasSum_fourier_series_apply_of_summable hnorm_sum (t : AddCircle (2 * Real.pi))
+  have hsum_neg :
+      HasSum (fun n : ℤ ↦ c n * AddCircle.fourier n ((-t : ℝ) : AddCircle (2 * Real.pi)))
+        (Φ_circle ((-t : ℝ) : AddCircle (2 * Real.pi))) :=
+    AddCircle.hasSum_fourier_series_apply_of_summable hnorm_sum
+      ((-t : ℝ) : AddCircle (2 * Real.pi))
   have hsum_avg : HasSum
       (fun n : ℤ ↦ ((1 / 2 : ℝ) : ℂ) *
-        (c n * fourier n (t : AddCircle (2 * Real.pi)) +
-          c n * fourier n ((-t : ℝ) : AddCircle (2 * Real.pi))))
+        (c n * AddCircle.fourier n (t : AddCircle (2 * Real.pi)) +
+          c n * AddCircle.fourier n ((-t : ℝ) : AddCircle (2 * Real.pi))))
       (((1 / 2 : ℝ) : ℂ) *
         (Φ_circle (t : AddCircle (2 * Real.pi)) +
           Φ_circle ((-t : ℝ) : AddCircle (2 * Real.pi)))) :=
@@ -439,15 +443,15 @@ private lemma exists_cosine_series_inv_sinc {lam : ℝ} (hlam0 : 0 < lam) (hlam1
     ring
   rw [htarget_re] at hsum_re
   refine hsum_re.congr_fun fun n ↦ ?_
-  have hf1 : fourier n (t : AddCircle (2 * Real.pi)) =
+  have hf1 : AddCircle.fourier n (t : AddCircle (2 * Real.pi)) =
       Complex.exp (Complex.I * ((n : ℝ) * t)) := by
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     push_cast
     field_simp [Real.pi_pos.ne']
-  have hf2 : fourier n ((-t : ℝ) : AddCircle (2 * Real.pi)) =
+  have hf2 : AddCircle.fourier n ((-t : ℝ) : AddCircle (2 * Real.pi)) =
       Complex.exp (-(Complex.I * ((n : ℝ) * t))) := by
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 1
     push_cast
     field_simp [Real.pi_pos.ne']
@@ -510,13 +514,13 @@ theorem exists_uniform_bound_chebyshevAvgPolyInv {lam : ℝ} (hlam0 : 0 < lam) (
   have hM0 : 0 ≤ M := norm_nonneg _
   refine (ContinuousMap.norm_le _ (mul_nonneg (by linarith) hM0)).mpr fun y ↦ ?_
   rw [Real.norm_eq_abs, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
-  -- Step 2: Express `(chebyshevAvgPolyInv ρ p).eval y.1` as a `ℤ`-series of trigonometric modes.
+  -- Step 2: Express `(chebyshevAvgPolyInv ρ p).eval y.val` as a `ℤ`-series of trigonometric modes.
   have hinv_exp :
-      (chebyshevAvgPolyInv ρ p).eval y.1 =
+      (chebyshevAvgPolyInv ρ p).eval y.val =
         ∑ m ∈ Finset.range r,
           Real.sinc ρ * (Real.sinc (((m : ℝ) + 1) * ρ))⁻¹ *
-            (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1) := by
-    have hsum := congrArg (Polynomial.eval y.1)
+            (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val) := by
+    have hsum := congrArg (Polynomial.eval y.val)
       (chebyshevAvgPolyInv_eq_sum_of_natDegree_le ρ hp_deg)
     rw [show r - 1 + 1 = r by omega] at hsum
     rw [hsum, Polynomial.eval_finsetSum]
@@ -527,16 +531,16 @@ theorem exists_uniform_bound_chebyshevAvgPolyInv {lam : ℝ} (hlam0 : 0 < lam) (
       HasSum
         (fun n : ℤ ↦ Real.sinc ρ * a n *
           ∑ m ∈ Finset.range r, chebyshevUCoeff p m * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ)) *
-            (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1)
-        ((chebyshevAvgPolyInv ρ p).eval y.1) := by
+            (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val)
+        ((chebyshevAvgPolyInv ρ p).eval y.val) := by
     have hterm : ∀ m ∈ Finset.range r,
         HasSum
           (fun n : ℤ ↦
             Real.sinc ρ *
-              (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1) *
+              (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val) *
               (a n * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ))))
           (Real.sinc ρ * (Real.sinc (((m : ℝ) + 1) * ρ))⁻¹ *
-            (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1)) := by
+            (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val)) := by
       intro m hm
       have hm_lt : m < r := Finset.mem_range.mp hm
       have hm_le : ((m : ℝ) + 1) ≤ (r : ℝ) := by
@@ -549,7 +553,7 @@ theorem exists_uniform_bound_chebyshevAvgPolyInv {lam : ℝ} (hlam0 : 0 < lam) (
               mul_le_mul_of_nonneg_right hm_le hρ_pos.le
           _ = lam * Real.pi := mul_div_cancel₀ _ hr_pos.ne'
       have hhs := (ha_hasSum (((m : ℝ) + 1) * ρ) ht_bd).mul_left
-        (Real.sinc ρ * (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1))
+        (Real.sinc ρ * (chebyshevUCoeff p m * (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val))
       have hhs' := hhs.congr_fun fun n ↦ by
         have harg : (n : ℝ) * (((m : ℝ) + 1) * ρ) = ((m : ℝ) + 1) * ((n : ℝ) * ρ) := by ring
         rw [harg]
@@ -565,12 +569,12 @@ theorem exists_uniform_bound_chebyshevAvgPolyInv {lam : ℝ} (hlam0 : 0 < lam) (
   have hterm_norm : ∀ n : ℤ,
       ‖Real.sinc ρ * a n *
         ∑ m ∈ Finset.range r, chebyshevUCoeff p m * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ)) *
-          (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1‖ ≤
+          (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val‖ ≤
         ((1 + ((n : ℝ) * lam * Real.pi) ^ 2) * |a n|) * M := by
     intro n
     rw [Real.norm_eq_abs, abs_mul, abs_mul]
     have hsinc_bd : |Real.sinc ρ| ≤ 1 := Real.abs_sinc_le_one ρ
-    have hmode := abs_sum_chebyshevUCoeff_cos_mul_U_le hr hp ((n : ℝ) * ρ) y.2
+    have hmode := abs_sum_chebyshevUCoeff_cos_mul_U_le hr hp ((n : ℝ) * ρ) y.property
     have hprod_eq : ((n : ℝ) * ρ) * (r : ℝ) = (n : ℝ) * lam * Real.pi := by
       dsimp [ρ]
       field_simp [hr_pos.ne']
@@ -578,7 +582,7 @@ theorem exists_uniform_bound_chebyshevAvgPolyInv {lam : ℝ} (hlam0 : 0 < lam) (
     calc |Real.sinc ρ| * |a n| *
             |∑ m ∈ Finset.range r,
               chebyshevUCoeff p m * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ)) *
-                (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1|
+                (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val|
         ≤ 1 * |a n| * ((1 + ((n : ℝ) * lam * Real.pi) ^ 2) * M) := by
           gcongr
       _ = ((1 + ((n : ℝ) * lam * Real.pi) ^ 2) * |a n|) * M := by ring
@@ -587,20 +591,20 @@ theorem exists_uniform_bound_chebyshevAvgPolyInv {lam : ℝ} (hlam0 : 0 < lam) (
   have hterm_sum : Summable (fun n : ℤ ↦
       ‖Real.sinc ρ * a n *
         ∑ m ∈ Finset.range r, chebyshevUCoeff p m * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ)) *
-          (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1‖) :=
+          (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val‖) :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_norm hdom_sum
-  have habs_val : |(chebyshevAvgPolyInv ρ p).eval y.1| ≤
+  have habs_val : |(chebyshevAvgPolyInv ρ p).eval y.val| ≤
       ∑' n : ℤ, ((1 + ((n : ℝ) * lam * Real.pi) ^ 2) * |a n|) * M := by
     rw [← hseries.tsum_eq]
     calc ‖∑' n : ℤ, Real.sinc ρ * a n *
             ∑ m ∈ Finset.range r,
               chebyshevUCoeff p m * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ)) *
-                (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1‖
+                (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val‖
         ≤ ∑' n : ℤ,
             ‖Real.sinc ρ * a n *
               ∑ m ∈ Finset.range r,
                 chebyshevUCoeff p m * Real.cos (((m : ℝ) + 1) * ((n : ℝ) * ρ)) *
-                  (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.1‖ :=
+                  (Polynomial.Chebyshev.U ℝ (m : ℤ)).eval y.val‖ :=
           norm_tsum_le_tsum_norm hterm_sum
       _ ≤ ∑' n : ℤ, ((1 + ((n : ℝ) * lam * Real.pi) ^ 2) * |a n|) * M :=
           hterm_sum.tsum_le_tsum hterm_norm hdom_sum
@@ -844,7 +848,7 @@ private theorem chebyshevAvg_reproducing_non_projection_witness :
       { toFun := fun f ↦
           { toFun := fun x ↦
               (f ⟨-1, by norm_num⟩ + f ⟨1, by norm_num⟩) / 2 +
-                x.1 * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2
+                x.val * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2
             continuous_toFun := by fun_prop }
         map_add' := fun f g ↦ by ext x; simp; ring
         map_smul' := fun c f ↦ by ext x; simp; ring }
@@ -856,19 +860,19 @@ private theorem chebyshevAvg_reproducing_non_projection_witness :
           simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f ⟨-1, by norm_num⟩
         have hp1 : |f ⟨1, by norm_num⟩| ≤ ‖f‖ := by
           simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f ⟨1, by norm_num⟩
-        have hx1 : |x.1| ≤ 1 := abs_le.mpr x.2
+        have hx1 : |x.val| ≤ 1 := abs_le.mpr x.property
         have ht1 : |(f ⟨-1, by norm_num⟩ + f ⟨1, by norm_num⟩) / 2| ≤ ‖f‖ := by
           rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2), div_le_iff₀ two_pos]
           linarith [abs_add_le (f ⟨-1, by norm_num⟩) (f ⟨1, by norm_num⟩)]
-        have ht2 : |x.1 * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2| ≤ ‖f‖ := by
+        have ht2 : |x.val * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2| ≤ ‖f‖ := by
           rw [abs_div, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), div_le_iff₀ two_pos]
           have hsub : |f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩| ≤ 2 * ‖f‖ := by
             linarith [abs_sub (f ⟨1, by norm_num⟩) (f ⟨-1, by norm_num⟩)]
           nlinarith [abs_nonneg (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩)]
         calc |(f ⟨-1, by norm_num⟩ + f ⟨1, by norm_num⟩) / 2 +
-                x.1 * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2|
+                x.val * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2|
             ≤ |(f ⟨-1, by norm_num⟩ + f ⟨1, by norm_num⟩) / 2| +
-                |x.1 * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2| := abs_add_le _ _
+                |x.val * (f ⟨1, by norm_num⟩ - f ⟨-1, by norm_num⟩) / 2| := abs_add_le _ _
           _ ≤ ‖f‖ + ‖f‖ := add_le_add ht1 ht2
           _ = 2 * ‖f‖ := by ring
   let ρ : ℝ := 1 / 2 * Real.pi / 2
@@ -925,12 +929,12 @@ private theorem chebyshevAvg_reproducing_non_projection_witness :
             ⟨1, by norm_num⟩ =
           (chebyshevAvg ρ ((Polynomial.Chebyshev.U ℝ 1).toContinuousMapOn
             (Set.Icc (-1 : ℝ) 1))) ⟨1, by norm_num⟩ := by
-        rw [← hU1, (chebyshevAvg ρ).map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+        rw [← hU1, (chebyshevAvg ρ).map_smul, smul_apply, smul_eq_mul]
       rw [hU1_eig] at h1
       have hU1_at1 : ((Polynomial.Chebyshev.U ℝ 1).toContinuousMapOn (Set.Icc (-1 : ℝ) 1))
           ⟨1, by norm_num⟩ = 2 := by
         simp [Polynomial.Chebyshev.U_one]
-      rw [ContinuousMap.smul_apply, smul_eq_mul, hU1_at1] at h1
+      rw [smul_apply, smul_eq_mul, hU1_at1] at h1
       rw [hMX]
       linarith
     have heq1 := congrArg (fun g : C(Set.Icc (-1 : ℝ) 1, ℝ) ↦ g ⟨1, by norm_num⟩) hEq

@@ -16,7 +16,7 @@ public import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.WeightedMaxim
 public import PaperLib.Analysis.HarmonicAnalysis.GrandMaximalSparse
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 
@@ -337,7 +337,7 @@ theorem exists_sparse_domination_on_cube
   -- Step C: One-step Lerner pointwise inequality on `Q q`
   have hone_step : ∀ q, ∀ᵐ x ∂volume.restrict (Q q),
       ‖T' (hCube q) x‖ₑ ≤ C_step * aCube q * (Q q).indicator 1 x +
-        ∑' p : children q, (Q p.1).indicator (fun y => ‖T' (hCube p.1) y‖ₑ) x := by
+        ∑' p : children q, (Q p.val).indicator (fun y => ‖T' (hCube p.val) y‖ₑ) x := by
     intro q
     -- Part 1: On `E0 q`, `x ∉ badSet q` a.e., so local pointwise bound gives `≤ C_step * aCube q`
     have hae_E0 : ∀ᵐ x ∂volume.restrict (E0 q),
@@ -378,55 +378,58 @@ theorem exists_sparse_domination_on_cube
             add_le_add hnot_or.2 (mul_le_mul_right hnot_or.1 C_loc)
         _ = C_step * aCube q := by dsimp only [C_step]; ring
     -- Part 2: On each child `Q p`, `‖T' (hCube q) x‖ₑ ≤ α * aCube q + ‖T' (hCube p) x‖ₑ`
-    have hae_child : ∀ p : children q, ∀ᵐ x ∂volume.restrict (Q p.1),
-        ‖T' (hCube q) x‖ₑ ≤ C_step * aCube q + ‖T' (hCube p.1) x‖ₑ := by
+    have hae_child : ∀ p : children q, ∀ᵐ x ∂volume.restrict (Q p.val),
+        ‖T' (hCube q) x‖ₑ ≤ C_step * aCube q + ‖T' (hCube p.val) x‖ₑ := by
       intro p
-      obtain ⟨z, hzQp, hz_not_bad⟩ := hchild_good_ne q p.1 p.2
-      have hF5_sub : F5 p.1 ⊆ F5 q :=
-        fiveCube_mono_of_subset (hchild_lt q p.1 p.2).le (hchild_sub q p.1 p.2)
-      have hsplit : hCube p.1 +
-          lpIndicator (F5 p.1)ᶜ (measurableSet_fiveCube ω₀ p.1.1 p.1.2).compl (hCube q) =
+      obtain ⟨z, hzQp, hz_not_bad⟩ := hchild_good_ne q p.val p.property
+      have hF5_sub : F5 p.val ⊆ F5 q :=
+        fiveCube_mono_of_subset (hchild_lt q p.val p.property).le (hchild_sub q p.val p.property)
+      have hsplit : hCube p.val +
+          lpIndicator (F5 p.val)ᶜ (measurableSet_fiveCube ω₀ p.val.1 p.val.2).compl (hCube q) =
           hCube q := by
-        have h1 : hCube p.1 =
-            lpIndicator (F5 p.1) (measurableSet_fiveCube ω₀ p.1.1 p.1.2) (hCube q) :=
-          (lpIndicator_of_subset hF5_sub (measurableSet_fiveCube ω₀ p.1.1 p.1.2)
+        have h1 : hCube p.val =
+            lpIndicator (F5 p.val) (measurableSet_fiveCube ω₀ p.val.1 p.val.2) (hCube q) :=
+          (lpIndicator_of_subset hF5_sub (measurableSet_fiveCube ω₀ p.val.1 p.val.2)
             (measurableSet_fiveCube ω₀ q.1 q.2) g).symm
         rw [h1, lpIndicator_add_compl]
       have hG_le : grandMaximalOp T' ω₀ (hCube q) z ≤ α * aCube q := by
         by_contra hlt
         push Not at hlt
-        exact hz_not_bad ⟨hchild_sub q p.1 p.2 hzQp, Or.inr hlt⟩
-      have hout_le : ∀ᵐ x ∂volume.restrict (Q p.1),
-          ‖T' (lpIndicator (F5 p.1)ᶜ (measurableSet_fiveCube ω₀ p.1.1 p.1.2).compl (hCube q)) x‖ₑ ≤
+        exact hz_not_bad ⟨hchild_sub q p.val p.property hzQp, Or.inr hlt⟩
+      have hout_le : ∀ᵐ x ∂volume.restrict (Q p.val),
+          ‖T' (lpIndicator (F5 p.val)ᶜ (measurableSet_fiveCube ω₀ p.val.1 p.val.2).compl
+              (hCube q)) x‖ₑ ≤
             α * aCube q :=
-        (ae_le_essSup (μ := volume.restrict (Q p.1))).mono fun _ hx =>
+        (ae_le_essSup (μ := volume.restrict (Q p.val))).mono fun _ hx =>
           hx.trans ((essSup_le_grandMaximalOp T' ω₀ (hCube q) hzQp).trans hG_le)
-      have hTadd : T' (hCube q) = T' (hCube p.1) +
-          T' (lpIndicator (F5 p.1)ᶜ (measurableSet_fiveCube ω₀ p.1.1 p.1.2).compl (hCube q)) := by
+      have hTadd : T' (hCube q) = T' (hCube p.val) +
+          T' (lpIndicator (F5 p.val)ᶜ (measurableSet_fiveCube ω₀ p.val.1 p.val.2).compl
+              (hCube q)) := by
         rw [← map_add, hsplit]
-      filter_upwards [hout_le, ae_restrict_of_ae (Lp.coeFn_add (T' (hCube p.1))
-        (T' (lpIndicator (F5 p.1)ᶜ (measurableSet_fiveCube ω₀ p.1.1 p.1.2).compl (hCube q))))]
+      filter_upwards [hout_le, ae_restrict_of_ae (Lp.coeFn_add (T' (hCube p.val))
+        (T' (lpIndicator (F5 p.val)ᶜ (measurableSet_fiveCube ω₀ p.val.1 p.val.2).compl (hCube q))))]
         with x hxout hadd
       have hα_le : α ≤ C_step := by
         dsimp only [C_step]
         calc α = 1 * α := (one_mul α).symm
           _ ≤ (1 + C_loc) * α := mul_le_mul_left le_self_add α
       calc ‖T' (hCube q) x‖ₑ
-          = ‖T' (hCube p.1) x +
-              T' (lpIndicator (F5 p.1)ᶜ (measurableSet_fiveCube ω₀ p.1.1 p.1.2).compl
+          = ‖T' (hCube p.val) x +
+              T' (lpIndicator (F5 p.val)ᶜ (measurableSet_fiveCube ω₀ p.val.1 p.val.2).compl
                 (hCube q)) x‖ₑ := by rw [hTadd, hadd, Pi.add_apply]
-        _ ≤ ‖T' (hCube p.1) x‖ₑ +
-              ‖T' (lpIndicator (F5 p.1)ᶜ (measurableSet_fiveCube ω₀ p.1.1 p.1.2).compl
+        _ ≤ ‖T' (hCube p.val) x‖ₑ +
+              ‖T' (lpIndicator (F5 p.val)ᶜ (measurableSet_fiveCube ω₀ p.val.1 p.val.2).compl
                 (hCube q)) x‖ₑ := eNorm_add_le _ _
-        _ ≤ ‖T' (hCube p.1) x‖ₑ + α * aCube q := add_le_add_right hxout _
-        _ ≤ C_step * aCube q + ‖T' (hCube p.1) x‖ₑ := by
+        _ ≤ ‖T' (hCube p.val) x‖ₑ + α * aCube q := add_le_add_right hxout _
+        _ ≤ C_step * aCube q + ‖T' (hCube p.val) x‖ₑ := by
             rw [add_comm]; exact add_le_add_left (mul_le_mul_left hα_le _) _
     -- Combine `E0 q` and all children `p ∈ children q`
     have hres_E0 : ∀ᵐ x, x ∈ E0 q → ‖T' (hCube q) x‖ₑ ≤ C_step * aCube q :=
       (ae_restrict_iff' (hE0_meas q)).mp hae_E0
-    have hres_ch : ∀ᵐ x, ∀ p : children q, x ∈ Q p.1 →
-        ‖T' (hCube q) x‖ₑ ≤ C_step * aCube q + ‖T' (hCube p.1) x‖ₑ :=
-      ae_all_iff.mpr fun p => (ae_restrict_iff' (measurableSet_shiftedDyadicCube ω₀ p.1.1 p.1.2)).mp
+    have hres_ch : ∀ᵐ x, ∀ p : children q, x ∈ Q p.val →
+        ‖T' (hCube q) x‖ₑ ≤ C_step * aCube q + ‖T' (hCube p.val) x‖ₑ :=
+      ae_all_iff.mpr fun p => (ae_restrict_iff'
+          (measurableSet_shiftedDyadicCube ω₀ p.val.1 p.val.2)).mp
         (hae_child p)
     filter_upwards [ae_restrict_mem (measurableSet_shiftedDyadicCube ω₀ q.1 q.2),
       ae_restrict_of_ae hres_E0, ae_restrict_of_ae hres_ch] with x hxQ hxE hxch
@@ -439,7 +442,7 @@ theorem exists_sparse_domination_on_cube
         (indicator_of_mem hxp (fun y => ‖T' (hCube p) y‖ₑ)).symm
       rw [hterm]
       exact le_tsum
-        (f := fun r : children q => (Q r.1).indicator (fun y => ‖T' (hCube r.1) y‖ₑ) x) ⟨p, hp⟩
+        (f := fun r : children q => (Q r.val).indicator (fun y => ‖T' (hCube r.val) y‖ₑ) x) ⟨p, hp⟩
     · exact (hxE ⟨hxQ, hxU⟩).trans le_self_add
   -- Step D: Generations `gen n`, disjointness, descendant inclusion, and geometric decay
   obtain ⟨gen, hgen0, hgen_succ⟩ : ∃ gen : ℕ → Set (ℤ × (ι → ℤ)),
@@ -525,18 +528,18 @@ theorem exists_sparse_domination_on_cube
         simp only [mem_iUnion, exists_prop]
         exact ⟨fun ⟨p, ⟨q, hq, hp⟩, hxp⟩ => ⟨q, hq, p, hp, hxp⟩,
           fun ⟨q, hq, p, hp, hxp⟩ => ⟨p, ⟨q, hq, hp⟩, hxp⟩⟩
-      have hU_meas : volume (U n) = ∑' q : gen n, volume (Q q.1) := by
+      have hU_meas : volume (U n) = ∑' q : gen n, volume (Q q.val) := by
         dsimp only [U]
         exact measure_biUnion (to_countable _) (hgen_disj n)
           (fun q _ => measurableSet_shiftedDyadicCube ω₀ q.1 q.2)
       calc volume (U (n + 1))
-          = volume (⋃ q : gen n, ⋃ p ∈ children q.1, Q p) := by
+          = volume (⋃ q : gen n, ⋃ p ∈ children q.val, Q p) := by
             rw [hU_succ, iUnion_subtype]
-        _ ≤ ∑' q : gen n, volume (⋃ p ∈ children q.1, Q p) := measure_iUnion_le _
-        _ ≤ ∑' q : gen n, (2 : ℝ≥0∞)⁻¹ * volume (Q q.1) :=
+        _ ≤ ∑' q : gen n, volume (⋃ p ∈ children q.val, Q p) := measure_iUnion_le _
+        _ ≤ ∑' q : gen n, (2 : ℝ≥0∞)⁻¹ * volume (Q q.val) :=
             tsum_le_tsum fun q => by
-              rw [← ENNReal.div_eq_inv_mul]; exact hchild_vol q.1
-        _ = (2 : ℝ≥0∞)⁻¹ * ∑' q : gen n, volume (Q q.1) := ENNReal.tsum_mul_left
+              rw [← ENNReal.div_eq_inv_mul]; exact hchild_vol q.val
+        _ = (2 : ℝ≥0∞)⁻¹ * ∑' q : gen n, volume (Q q.val) := ENNReal.tsum_mul_left
         _ = (2 : ℝ≥0∞)⁻¹ * volume (U n) := by rw [← hU_meas]
         _ ≤ (2 : ℝ≥0∞)⁻¹ * (((2 : ℝ≥0∞)⁻¹) ^ n * volume (Q q₀)) := mul_le_mul_right ih _
         _ = ((2 : ℝ≥0∞)⁻¹) ^ (n + 1) * volume (Q q₀) := by rw [pow_succ']; ring
@@ -552,8 +555,8 @@ theorem exists_sparse_domination_on_cube
   -- Step E: Telescoping induction on `N`, then taking `x ∉ ⋂ n, U n`
   have htele : ∀ N : ℕ, ∀ᵐ x ∂volume.restrict (Q q₀),
       ‖T' (hCube q₀) x‖ₑ ≤
-        C_step * (∑ n ∈ Finset.range N, ∑' q : gen n, aCube q.1 * (Q q.1).indicator 1 x) +
-        ∑' q : gen N, (Q q.1).indicator (fun y => ‖T' (hCube q.1) y‖ₑ) x := by
+        C_step * (∑ n ∈ Finset.range N, ∑' q : gen n, aCube q.val * (Q q.val).indicator 1 x) +
+        ∑' q : gen N, (Q q.val).indicator (fun y => ‖T' (hCube q.val) y‖ₑ) x := by
     intro N
     induction N with
     | zero =>
@@ -561,14 +564,15 @@ theorem exists_sparse_domination_on_cube
       simp only [Finset.range_zero, Finset.sum_empty, mul_zero, zero_add]
       have hmem : q₀ ∈ gen 0 := by rw [hgen0]; exact mem_singleton q₀
       have hle := le_tsum (f := fun q : gen 0 =>
-        (Q q.1).indicator (fun y => ‖T' (hCube q.1) y‖ₑ) x) ⟨q₀, hmem⟩
+        (Q q.val).indicator (fun y => ‖T' (hCube q.val) y‖ₑ) x) ⟨q₀, hmem⟩
       simpa [indicator_of_mem hx] using hle
     | succ N ih =>
-      have hall : ∀ᵐ x, ∀ q : gen N, x ∈ Q q.1 →
-          ‖T' (hCube q.1) x‖ₑ ≤ C_step * aCube q.1 * (Q q.1).indicator 1 x +
-            ∑' p : children q.1, (Q p.1).indicator (fun y => ‖T' (hCube p.1) y‖ₑ) x :=
+      have hall : ∀ᵐ x, ∀ q : gen N, x ∈ Q q.val →
+          ‖T' (hCube q.val) x‖ₑ ≤ C_step * aCube q.val * (Q q.val).indicator 1 x +
+            ∑' p : children q.val, (Q p.val).indicator (fun y => ‖T' (hCube p.val) y‖ₑ) x :=
         ae_all_iff.mpr fun q =>
-          (ae_restrict_iff' (measurableSet_shiftedDyadicCube ω₀ q.1.1 q.1.2)).mp (hone_step q.1)
+          (ae_restrict_iff' (measurableSet_shiftedDyadicCube ω₀ q.val.1 q.val.2)).mp
+              (hone_step q.val)
       filter_upwards [ih, ae_restrict_of_ae hall] with x hx_ih hx_step
       refine hx_ih.trans ?_
       rw [Finset.sum_range_succ, mul_add, add_assoc]
@@ -576,52 +580,55 @@ theorem exists_sparse_domination_on_cube
       by_cases hxUN : x ∈ U N
       · rw [mem_iUnion₂] at hxUN
         obtain ⟨q, hqN, hxq⟩ := hxUN
-        have htsum_N : (∑' r : gen N, (Q r.1).indicator (fun y => ‖T' (hCube r.1) y‖ₑ) x) =
+        have htsum_N : (∑' r : gen N, (Q r.val).indicator (fun y => ‖T' (hCube r.val) y‖ₑ) x) =
             ‖T' (hCube q) x‖ₑ := by
           refine (tsum_eq_single (⟨q, hqN⟩ : gen N) fun r hr => ?_).trans (indicator_of_mem hxq _)
-          have hnot : x ∉ Q r.1 := fun hxr =>
-            disjoint_left.mp (hgen_disj N hqN r.2 (fun heq => hr (Subtype.ext heq.symm))) hxq hxr
+          have hnot : x ∉ Q r.val := fun hxr =>
+            disjoint_left.mp (hgen_disj N hqN r.property (fun heq => hr
+                (Subtype.ext heq.symm))) hxq hxr
           exact indicator_of_notMem hnot _
         rw [htsum_N]
         refine (hx_step ⟨q, hqN⟩ hxq).trans (add_le_add ?_ ?_)
         · rw [mul_assoc]
           exact mul_le_mul_right
-            (le_tsum (f := fun r : gen N => aCube r.1 * (Q r.1).indicator 1 x) ⟨q, hqN⟩) C_step
+            (le_tsum (f := fun r : gen N => aCube r.val * (Q r.val).indicator 1 x) ⟨q, hqN⟩) C_step
         · by_cases hxC : ∃ p ∈ children q, x ∈ Q p
           · obtain ⟨p, hpc, hxp⟩ := hxC
             have hp_next : p ∈ gen (N + 1) := by rw [hgen_succ]; exact mem_biUnion hqN hpc
-            have htsum_C : (∑' r : children q, (Q r.1).indicator (fun y => ‖T' (hCube r.1) y‖ₑ) x) =
+            have htsum_C : (∑' r : children q, (Q r.val).indicator (fun y => ‖T'
+                (hCube r.val) y‖ₑ) x) =
                 ‖T' (hCube p) x‖ₑ := by
               refine (tsum_eq_single (⟨p, hpc⟩ : children q) fun r hr => ?_).trans
                 (indicator_of_mem hxp _)
-              have hnot : x ∉ Q r.1 := fun hxr =>
-                disjoint_left.mp (pairwiseDisjoint_shiftedCZCubes hpc r.2
+              have hnot : x ∉ Q r.val := fun hxr =>
+                disjoint_left.mp (pairwiseDisjoint_shiftedCZCubes hpc r.property
                   (fun heq => hr (Subtype.ext heq.symm))) hxp hxr
               exact indicator_of_notMem hnot _
             rw [htsum_C, ← indicator_of_mem hxp (fun y => ‖T' (hCube p) y‖ₑ)]
             exact le_tsum
-              (f := fun r : gen (N + 1) => (Q r.1).indicator (fun y => ‖T' (hCube r.1) y‖ₑ) x)
+              (f := fun r : gen (N + 1) => (Q r.val).indicator (fun y => ‖T' (hCube r.val) y‖ₑ) x)
               ⟨p, hp_next⟩
           · push Not at hxC
-            have h0 : (∑' r : children q, (Q r.1).indicator (fun y => ‖T' (hCube r.1) y‖ₑ) x) = 0 :=
-              tsum_eq_zero_iff.mpr fun r => indicator_of_notMem (hxC r.1 r.2) _
+            have h0 : (∑' r : children q, (Q r.val).indicator (fun y => ‖T'
+                (hCube r.val) y‖ₑ) x) = 0 :=
+              tsum_eq_zero_iff.mpr fun r => indicator_of_notMem (hxC r.val r.property) _
             rw [h0]; exact zero_le
-      · have h0 : (∑' r : gen N, (Q r.1).indicator (fun y => ‖T' (hCube r.1) y‖ₑ) x) = 0 :=
+      · have h0 : (∑' r : gen N, (Q r.val).indicator (fun y => ‖T' (hCube r.val) y‖ₑ) x) = 0 :=
           tsum_eq_zero_iff.mpr fun r =>
-            indicator_of_notMem (fun hxr => hxUN (mem_biUnion r.2 hxr)) _
+            indicator_of_notMem (fun hxr => hxUN (mem_biUnion r.property hxr)) _
         rw [h0]; exact zero_le
   -- Combine telescoping with `x ∉ ⋂ n, U n` to bound by `C_step * ∑' q : ℱ`
   have hdom_F : ∀ᵐ x ∂volume.restrict (Q q₀),
-      ‖T' (hCube q₀) x‖ₑ ≤ C_step * ∑' q : ℱ, aCube q.1 * (Q q.1).indicator 1 x := by
+      ‖T' (hCube q₀) x‖ₑ ≤ C_step * ∑' q : ℱ, aCube q.val * (Q q.val).indicator 1 x := by
     have hnot_inter : ∀ᵐ x, x ∉ ⋂ n : ℕ, U n := by
       rw [ae_iff]
       simpa only [Classical.not_not, ofPred_mem_eq] using hInter_null
     filter_upwards [ae_all_iff.mpr htele, ae_restrict_of_ae hnot_inter] with x hxN hx_out
     rw [mem_iInter, not_forall] at hx_out
     obtain ⟨N, hN⟩ := hx_out
-    have hrem0 : (∑' q : gen N, (Q q.1).indicator (fun y => ‖T' (hCube q.1) y‖ₑ) x) = 0 :=
+    have hrem0 : (∑' q : gen N, (Q q.val).indicator (fun y => ‖T' (hCube q.val) y‖ₑ) x) = 0 :=
       tsum_eq_zero_iff.mpr fun q =>
-        indicator_of_notMem (fun hxq => hN (mem_biUnion q.2 hxq)) _
+        indicator_of_notMem (fun hxq => hN (mem_biUnion q.property hxq)) _
     have hN_le := hxN N
     rw [hrem0, add_zero] at hN_le
     refine hN_le.trans (mul_le_mul_right ?_ C_step)
@@ -629,35 +636,40 @@ theorem exists_sparse_domination_on_cube
     let goodN : Finset ℕ := (Finset.range N).filter fun n => ∃ q ∈ gen n, x ∈ Q q
     have hpick : ∀ n ∈ goodN, ∃ q ∈ gen n, x ∈ Q q := fun n hn => (Finset.mem_filter.mp hn).2
     choose q_of hq_gen hq_mem using hpick
-    have hsum_eq : ∑ n ∈ Finset.range N, ∑' q : gen n, aCube q.1 * (Q q.1).indicator 1 x =
-        ∑ n ∈ goodN.attach, aCube (q_of n.1 n.2) * (Q (q_of n.1 n.2)).indicator 1 x := by
-      have hfilt : ∑ n ∈ Finset.range N, ∑' q : gen n, aCube q.1 * (Q q.1).indicator 1 x =
-          ∑ n ∈ goodN, ∑' q : gen n, aCube q.1 * (Q q.1).indicator 1 x := by
+    have hsum_eq : ∑ n ∈ Finset.range N, ∑' q : gen n, aCube q.val * (Q q.val).indicator 1 x =
+        ∑ n ∈ goodN.attach, aCube (q_of n.val n.property) * (Q
+            (q_of n.val n.property)).indicator 1 x := by
+      have hfilt : ∑ n ∈ Finset.range N, ∑' q : gen n, aCube q.val * (Q q.val).indicator 1 x =
+          ∑ n ∈ goodN, ∑' q : gen n, aCube q.val * (Q q.val).indicator 1 x := by
         symm
         refine Finset.sum_subset (Finset.filter_subset _ _) fun n hn hnot => ?_
         have hno : ∀ q ∈ gen n, x ∉ Q q := by
           intro q hq hxq; exact hnot (Finset.mem_filter.mpr ⟨hn, q, hq, hxq⟩)
         exact tsum_eq_zero_iff.mpr fun q => by
-          rw [indicator_of_notMem (hno q.1 q.2), mul_zero]
+          rw [indicator_of_notMem (hno q.val q.property), mul_zero]
       rw [hfilt, ← Finset.sum_attach goodN]
       refine Finset.sum_congr rfl fun n _ => ?_
-      refine tsum_eq_single (⟨q_of n.1 n.2, hq_gen n.1 n.2⟩ : gen n.1) fun r hr => ?_
-      have hnot : x ∉ Q r.1 := fun hxr =>
-        disjoint_left.mp (hgen_disj n.1 (hq_gen n.1 n.2) r.2
-          (fun heq => hr (Subtype.ext heq.symm))) (hq_mem n.1 n.2) hxr
+      refine tsum_eq_single
+          (⟨q_of n.val n.property, hq_gen n.val n.property⟩ : gen n.val) fun r hr => ?_
+      have hnot : x ∉ Q r.val := fun hxr =>
+        disjoint_left.mp (hgen_disj n.val (hq_gen n.val n.property) r.property
+          (fun heq => hr (Subtype.ext heq.symm))) (hq_mem n.val n.property) hxr
       rw [indicator_of_notMem hnot, mul_zero]
     rw [hsum_eq]
-    let emb : {n // n ∈ goodN} → ℱ := fun n => ⟨q_of n.1 n.2, mem_iUnion.mpr ⟨n.1, hq_gen n.1 n.2⟩⟩
+    let emb : {n // n ∈ goodN} → ℱ :=
+        fun n => ⟨q_of n.val n.property, mem_iUnion.mpr ⟨n.val, hq_gen n.val n.property⟩⟩
     have hemb_inj : Function.Injective emb := by
       intro n₁ n₂ heq
-      have hval : q_of n₁.1 n₁.2 = q_of n₂.1 n₂.2 := congrArg Subtype.val heq
+      have hval : q_of n₁.val n₁.property = q_of n₂.val n₂.property := congrArg Subtype.val heq
       by_contra hne
-      have hne' : n₁.1 ≠ n₂.1 := fun h => hne (Subtype.ext h)
-      exact disjoint_left.mp (hgen_inter hne') (hq_gen n₁.1 n₁.2) (hval ▸ hq_gen n₂.1 n₂.2)
-    calc ∑ n ∈ goodN.attach, aCube (q_of n.1 n.2) * (Q (q_of n.1 n.2)).indicator 1 x
-        = ∑ q ∈ goodN.attach.image emb, aCube q.1 * (Q q.1).indicator 1 x := by
+      have hne' : n₁.val ≠ n₂.val := fun h => hne (Subtype.ext h)
+      exact disjoint_left.mp (hgen_inter hne') (hq_gen n₁.val n₁.property)
+          (hval ▸ hq_gen n₂.val n₂.property)
+    calc ∑ n ∈ goodN.attach, aCube (q_of n.val n.property) * (Q
+        (q_of n.val n.property)).indicator 1 x
+        = ∑ q ∈ goodN.attach.image emb, aCube q.val * (Q q.val).indicator 1 x := by
           rw [Finset.sum_image (fun a _ b _ h => hemb_inj h)]
-      _ ≤ ∑' q : ℱ, aCube q.1 * (Q q.1).indicator 1 x := sum_le_tsum _
+      _ ≤ ∑' q : ℱ, aCube q.val * (Q q.val).indicator 1 x := sum_le_tsum _
   -- Step F: Three-lattice covering groups `ℱ` into `3^d` sparse families `𝒮 ω`
   have hcov : ∀ q : ℤ × (ι → ℤ),
       ∃ ω : ι → Fin 3, ∃ m' : ι → ℤ, F5 q ⊆ shiftedDyadicCube ω (q.1 + 4) m' :=
@@ -715,54 +727,54 @@ theorem exists_sparse_domination_on_cube
     refine mul_le_mul_right ?_ C_step
     rw [tsum_eq_iSup_sum]
     refine iSup_le fun s => ?_
-    have hmap : ∀ q ∈ s, ω_of q.1 ∈ (Finset.univ : Finset (ι → Fin 3)) :=
+    have hmap : ∀ q ∈ s, ω_of q.val ∈ (Finset.univ : Finset (ι → Fin 3)) :=
       fun _ _ => Finset.mem_univ _
     rw [← Finset.sum_fiberwise_of_maps_to hmap, Finset.mul_sum]
     refine Finset.sum_le_sum fun ω _ => ?_
-    set sω := s.filter fun q => ω_of q.1 = ω
-    set Rset : Finset (ℤ × (ι → ℤ)) := sω.image fun q => r_of q.1
-    have hmap2 : ∀ q ∈ sω, r_of q.1 ∈ Rset := fun q hq => Finset.mem_image_of_mem _ hq
+    set sω := s.filter fun q => ω_of q.val = ω
+    set Rset : Finset (ℤ × (ι → ℤ)) := sω.image fun q => r_of q.val
+    have hmap2 : ∀ q ∈ sω, r_of q.val ∈ Rset := fun q hq => Finset.mem_image_of_mem _ hq
     rw [← Finset.sum_fiberwise_of_maps_to hmap2, sparseOp_def]
     have hRsub : ∀ r ∈ Rset, r ∈ 𝒮 ω := fun r hr => by
       obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hr
-      exact ⟨q.1, q.2, (Finset.mem_filter.mp hq).2, rfl⟩
-    calc ∑ r ∈ Rset, ∑ q ∈ sω.filter (fun q => r_of q.1 = r),
-            aCube q.1 * (Q q.1).indicator 1 x
+      exact ⟨q.val, q.property, (Finset.mem_filter.mp hq).2, rfl⟩
+    calc ∑ r ∈ Rset, ∑ q ∈ sω.filter (fun q => r_of q.val = r),
+            aCube q.val * (Q q.val).indicator 1 x
         ≤ ∑ r ∈ Rset, (16 : ℝ≥0∞) ^ d *
             ((⨍⁻ y in shiftedDyadicCube ω r.1 r.2, ‖g y‖ₑ ∂volume) *
               (shiftedDyadicCube ω r.1 r.2).indicator 1 x) := by
           refine Finset.sum_le_sum fun r _ => ?_
-          set fib := sω.filter fun q => r_of q.1 = r
-          by_cases hex : ∃ q ∈ fib, x ∈ Q q.1
+          set fib := sω.filter fun q => r_of q.val = r
+          by_cases hex : ∃ q ∈ fib, x ∈ Q q.val
           · obtain ⟨q₁, hq₁fib, hxq₁⟩ := hex
             have hq₁sω : q₁ ∈ sω := (Finset.mem_filter.mp hq₁fib).1
-            have hr₁ : r_of q₁.1 = r := (Finset.mem_filter.mp hq₁fib).2
-            have hω₁ : ω_of q₁.1 = ω := (Finset.mem_filter.mp hq₁sω).2
-            have hsingle : ∑ q ∈ fib, aCube q.1 * (Q q.1).indicator 1 x = aCube q₁.1 := by
+            have hr₁ : r_of q₁.val = r := (Finset.mem_filter.mp hq₁fib).2
+            have hω₁ : ω_of q₁.val = ω := (Finset.mem_filter.mp hq₁sω).2
+            have hsingle : ∑ q ∈ fib, aCube q.val * (Q q.val).indicator 1 x = aCube q₁.val := by
               rw [Finset.sum_eq_single q₁]
               · rw [indicator_of_mem hxq₁, Pi.one_apply, mul_one]
               · intro q hq hne
-                have hrq : r_of q.1 = r := (Finset.mem_filter.mp hq).2
-                have hlev : q.1.1 = q₁.1.1 := by
-                  have h1 : q.1.1 + 4 = r.1 := congrArg Prod.fst hrq
-                  have h2 : q₁.1.1 + 4 = r.1 := congrArg Prod.fst hr₁
+                have hrq : r_of q.val = r := (Finset.mem_filter.mp hq).2
+                have hlev : q.val.1 = q₁.val.1 := by
+                  have h1 : q.val.1 + 4 = r.1 := congrArg Prod.fst hrq
+                  have h2 : q₁.val.1 + 4 = r.1 := congrArg Prod.fst hr₁
                   omega
-                have hmne : q.1.2 ≠ q₁.1.2 := fun hm =>
+                have hmne : q.val.2 ≠ q₁.val.2 := fun hm =>
                   hne (Subtype.ext (Prod.ext hlev hm))
-                have hnot : x ∉ Q q.1 := fun hxq => by
-                  have hxq' : x ∈ shiftedDyadicCube ω₀ q₁.1.1 q.1.2 := hlev ▸ hxq
+                have hnot : x ∉ Q q.val := fun hxq => by
+                  have hxq' : x ∈ shiftedDyadicCube ω₀ q₁.val.1 q.val.2 := hlev ▸ hxq
                   exact disjoint_left.mp (disjoint_shiftedDyadicCube.mpr hmne) hxq' hxq₁
                 rw [indicator_of_notMem hnot, mul_zero]
               · intro hnot; exact absurd hq₁fib hnot
             rw [hsingle]
-            have hsub_r : F5 q₁.1 ⊆ shiftedDyadicCube ω r.1 r.2 := by
-              rw [← hω₁, ← hr₁]; exact hF5_cov q₁.1
+            have hsub_r : F5 q₁.val ⊆ shiftedDyadicCube ω r.1 r.2 := by
+              rw [← hω₁, ← hr₁]; exact hF5_cov q₁.val
             have hxr : x ∈ shiftedDyadicCube ω r.1 r.2 :=
-              hsub_r (shiftedDyadicCube_subset_fiveCube ω₀ q₁.1.1 q₁.1.2 hxq₁)
+              hsub_r (shiftedDyadicCube_subset_fiveCube ω₀ q₁.val.1 q₁.val.2 hxq₁)
             rw [indicator_of_mem hxr, Pi.one_apply, mul_one]
             have hvol_r : volume (shiftedDyadicCube ω r.1 r.2) =
-                (16 : ℝ≥0∞) ^ d * volume (Q q₁.1) := by
-              have hr1' : r.1 = q₁.1.1 + 4 := by rw [← hr₁]
+                (16 : ℝ≥0∞) ^ d * volume (Q q₁.val) := by
+              have hr1' : r.1 = q₁.val.1 + 4 := by rw [← hr₁]
               dsimp only [Q]
               rw [hr1', volume_shiftedDyadicCube, volume_shiftedDyadicCube,
                 zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0), mul_pow,
@@ -771,16 +783,16 @@ theorem exists_sparse_domination_on_cube
                 rw [show ((2 : ℝ) ^ (4 : ℤ)) = 16 by norm_num, ENNReal.ofReal_pow (by norm_num)]
                 simp
               rw [mul_comm, h16]
-            have hvol_le : volume (Q q₁.1) ≤ volume (F5 q₁.1) :=
-              measure_mono (shiftedDyadicCube_subset_fiveCube ω₀ q₁.1.1 q₁.1.2)
+            have hvol_le : volume (Q q₁.val) ≤ volume (F5 q₁.val) :=
+              measure_mono (shiftedDyadicCube_subset_fiveCube ω₀ q₁.val.1 q₁.val.2)
             dsimp only [aCube]
             rw [setLAverage_eq, setLAverage_eq, hvol_r]
-            calc (∫⁻ y in F5 q₁.1, ‖g y‖ₑ) / volume (F5 q₁.1)
-                ≤ (∫⁻ y in shiftedDyadicCube ω r.1 r.2, ‖g y‖ₑ) / volume (Q q₁.1) :=
+            calc (∫⁻ y in F5 q₁.val, ‖g y‖ₑ) / volume (F5 q₁.val)
+                ≤ (∫⁻ y in shiftedDyadicCube ω r.1 r.2, ‖g y‖ₑ) / volume (Q q₁.val) :=
                   ENNReal.div_le_div (lintegral_mono_set hsub_r) hvol_le
               _ = (16 : ℝ≥0∞) ^ d *
                     ((∫⁻ y in shiftedDyadicCube ω r.1 r.2, ‖g y‖ₑ) /
-                      ((16 : ℝ≥0∞) ^ d * volume (Q q₁.1))) := by
+                      ((16 : ℝ≥0∞) ^ d * volume (Q q₁.val))) := by
                   rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
                     ENNReal.mul_inv (Or.inl (pow_ne_zero _ (by norm_num)))
                       (Or.inl (ENNReal.pow_ne_top (by norm_num))),
@@ -788,29 +800,29 @@ theorem exists_sparse_domination_on_cube
                     ENNReal.mul_inv_cancel (pow_ne_zero _ (by norm_num))
                       (ENNReal.pow_ne_top (by norm_num)), one_mul]
           · push Not at hex
-            have h0 : ∑ q ∈ fib, aCube q.1 * (Q q.1).indicator 1 x = 0 :=
+            have h0 : ∑ q ∈ fib, aCube q.val * (Q q.val).indicator 1 x = 0 :=
               Finset.sum_eq_zero fun q hq => by rw [indicator_of_notMem (hex q hq), mul_zero]
             rw [h0]; exact zero_le
       _ = (16 : ℝ≥0∞) ^ d * ∑ r ∈ Rset,
             (⨍⁻ y in shiftedDyadicCube ω r.1 r.2, ‖g y‖ₑ ∂volume) *
               (shiftedDyadicCube ω r.1 r.2).indicator 1 x := by rw [Finset.mul_sum]
       _ ≤ (16 : ℝ≥0∞) ^ d * ∑' r : 𝒮 ω,
-            (⨍⁻ y in shiftedDyadicCube ω r.1.1 r.1.2, ‖g y‖ₑ ∂volume) *
-              (shiftedDyadicCube ω r.1.1 r.1.2).indicator 1 x := by
+            (⨍⁻ y in shiftedDyadicCube ω r.val.1 r.val.2, ‖g y‖ₑ ∂volume) *
+              (shiftedDyadicCube ω r.val.1 r.val.2).indicator 1 x := by
           refine mul_le_mul_right ?_ _
-          let embR : {r // r ∈ Rset} → 𝒮 ω := fun r => ⟨r.1, hRsub r.1 r.2⟩
+          let embR : {r // r ∈ Rset} → 𝒮 ω := fun r => ⟨r.val, hRsub r.val r.property⟩
           have hinj : Function.Injective embR := fun a b h =>
             Subtype.ext (congrArg (Subtype.val : 𝒮 ω → _) h)
           calc ∑ r ∈ Rset,
                 (⨍⁻ y in shiftedDyadicCube ω r.1 r.2, ‖g y‖ₑ ∂volume) *
                   (shiftedDyadicCube ω r.1 r.2).indicator 1 x
               = ∑ r ∈ Rset.attach,
-                  (⨍⁻ y in shiftedDyadicCube ω r.1.1 r.1.2, ‖g y‖ₑ ∂volume) *
-                    (shiftedDyadicCube ω r.1.1 r.1.2).indicator 1 x :=
+                  (⨍⁻ y in shiftedDyadicCube ω r.val.1 r.val.2, ‖g y‖ₑ ∂volume) *
+                    (shiftedDyadicCube ω r.val.1 r.val.2).indicator 1 x :=
                 (Finset.sum_attach Rset _).symm
             _ = ∑ r ∈ Rset.attach.image embR,
-                  (⨍⁻ y in shiftedDyadicCube ω r.1.1 r.1.2, ‖g y‖ₑ ∂volume) *
-                    (shiftedDyadicCube ω r.1.1 r.1.2).indicator 1 x := by
+                  (⨍⁻ y in shiftedDyadicCube ω r.val.1 r.val.2, ‖g y‖ₑ ∂volume) *
+                    (shiftedDyadicCube ω r.val.1 r.val.2).indicator 1 x := by
                 rw [Finset.sum_image (fun a _ b _ h => hinj h)]
             _ ≤ _ := sum_le_tsum _
 

@@ -6,7 +6,9 @@ public import Mathlib.Algebra.Category.HopfAlgCat.Basic
 public import Mathlib.Algebra.Lie.TransferInstance
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import TauCeti.Algebra.Category.LieAlgCat.Basic
-public import TauCeti.Algebra.Lie.Pi
+public import TauCeti.Algebra.Lie.Pi.Basic
+public import TauCeti.Algebra.Lie.Pi.Ideals
+public import TauCeti.Algebra.Lie.Pi.Subdirect
 
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
@@ -288,10 +290,10 @@ noncomputable def limitπLieHom (j : J) : Shrink.{w} (sectionsLieSubalgebra F) �
   toLinearMap := ((LinearMap.proj j).comp (sectionsLieSubalgebra F).subtype).comp
     (Shrink.linearEquiv R (sectionsLieSubalgebra F)).toLinearMap
   map_lie' {x y} := by
-    change ((equivShrink (sectionsLieSubalgebra F)).symm ⁅x, y⁆).1 j =
-      ⁅((equivShrink (sectionsLieSubalgebra F)).symm x).1 j,
-        ((equivShrink (sectionsLieSubalgebra F)).symm y).1 j⁆
-    exact congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.1 j)
+    change ((equivShrink (sectionsLieSubalgebra F)).symm ⁅x, y⁆).val j =
+      ⁅((equivShrink (sectionsLieSubalgebra F)).symm x).val j,
+        ((equivShrink (sectionsLieSubalgebra F)).symm y).val j⁆
+    exact congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.val j)
       ((Shrink.lieEquiv R (sectionsLieSubalgebra F)).map_lie (x := x) (y := y))
 
 /-- Explicit evaluation formula for `TauCeti.LieAlgCat.limitπLieHom`. -/
@@ -304,7 +306,8 @@ noncomputable def limitπLieHom (j : J) : Shrink.{w} (sectionsLieSubalgebra F) �
   π :=
     { app := fun j ↦ ofHom (limitπLieHom F j)
       naturality := fun _ _ f ↦
-        hom_ext <| LieHom.ext fun x ↦ (((equivShrink (sectionsLieSubalgebra F)).symm x).2 f).symm }
+        hom_ext <| LieHom.ext fun x ↦ (((equivShrink
+            (sectionsLieSubalgebra F)).symm x).property f).symm }
 
 /-- Explicit cone-point formula for `TauCeti.LieAlgCat.limitCone`. -/
 theorem limitCone_pt_def : (limitCone F).pt = of R (Shrink.{w} (sectionsLieSubalgebra F)) := rfl
@@ -325,7 +328,7 @@ noncomputable def limitConeIsLimit : IsLimit (limitCone.{t, v, w, u} F) where
   lift s := ofHom (K := of R (Shrink.{w} (sectionsLieSubalgebra F)))
     ((Shrink.lieEquiv R (sectionsLieSubalgebra F)).symm.toLieHom.comp (liftToSections F s))
   fac s j := hom_ext <| LieHom.ext fun x ↦
-    congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.1 j)
+    congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.val j)
       (Equiv.symm_apply_apply (equivShrink (sectionsLieSubalgebra F)) (liftToSections F s x))
   uniq s _ hm := hom_ext <| LieHom.ext fun x ↦
     (equivShrink (sectionsLieSubalgebra F)).symm.injective <|
@@ -338,9 +341,10 @@ private noncomputable def forgetIsLimit :
   Nonempty.some <| (Types.isLimit_iff_bijective_sectionOfCone _).mpr
     ⟨fun _ _ hxy ↦ (equivShrink (sectionsLieSubalgebra F)).symm.injective <|
         Subtype.ext <| funext fun j ↦ congrFun (congrArg Subtype.val hxy) j,
-      fun s ↦ ⟨equivShrink (sectionsLieSubalgebra F) ⟨s.1, s.2⟩, Subtype.ext <| funext fun j ↦
-        congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.1 j)
-          (Equiv.symm_apply_apply (equivShrink (sectionsLieSubalgebra F)) ⟨s.1, s.2⟩)⟩⟩
+      fun s ↦ ⟨equivShrink
+          (sectionsLieSubalgebra F) ⟨s.val, s.property⟩, Subtype.ext <| funext fun j ↦
+        congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.val j)
+          (Equiv.symm_apply_apply (equivShrink (sectionsLieSubalgebra F)) ⟨s.val, s.property⟩)⟩⟩
 
 private def liftSectionsLinearMap
     (s : Cone (F ⋙ forget₂ (LieAlgCat.{w} R) (ModuleCat.{w} R))) :
@@ -356,7 +360,7 @@ private noncomputable def forget₂ModuleIsLimit :
     ((Shrink.linearEquiv R (sectionsLieSubalgebra F)).symm.toLinearMap.comp
       (liftSectionsLinearMap F s))
   fac s j := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.1 j)
+    congrArg (fun (u : sectionsLieSubalgebra F) ↦ u.val j)
       (Equiv.symm_apply_apply (equivShrink (sectionsLieSubalgebra F))
         (liftSectionsLinearMap F s x))
   uniq s _ hm := ModuleCat.hom_ext <| LinearMap.ext fun x ↦

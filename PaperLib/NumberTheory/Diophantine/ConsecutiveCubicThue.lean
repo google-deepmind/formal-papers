@@ -935,7 +935,8 @@ theorem eq_one_of_cubicNorm_eq_one_of_one_le_lt_fundUnitInv {x : ℤ} (hx : 3 �
 
 private lemma realEmbed_ge_one_case {x : ℤ} (hx : 3 ≤ x) :
     ∀ k : ℕ, ∀ w : ConsecutiveCubicOrder x, cubicNorm w = 1 → 1 ≤ realEmbed w →
-      ⌊realEmbed w⌋₊ = k → ∃ n : ℤ, w = (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1 := by
+      ⌊realEmbed w⌋₊ = k →
+        ∃ n : ℤ, w = (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val := by
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -980,14 +981,14 @@ private lemma realEmbed_ge_one_case {x : ℤ} (hx : 3 ≤ x) :
 unit $\varepsilon_1 = 1 + 3 r_1 - 3 r_2$. -/
 theorem exists_fundUnit_zpow_of_cubicNorm_eq_one {x : ℤ} (hx : 3 ≤ x)
     {w : ConsecutiveCubicOrder x} (hw : cubicNorm w = 1) :
-    ∃ n : ℤ, w = (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1 := by
+    ∃ n : ℤ, w = (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val := by
   have hw_pos : 0 < realEmbed w := realEmbed_pos_of_cubicNorm_eq_one (by omega) hw
   by_cases hge : 1 ≤ realEmbed w
   · exact realEmbed_ge_one_case hx ⌊realEmbed w⌋₊ w hw hge rfl
   · push Not at hge
     suffices ∀ m : ℕ, ∀ z : ConsecutiveCubicOrder x, cubicNorm z = 1 → 0 < realEmbed z →
         realEmbed z < 1 → ⌊1 / realEmbed z⌋₊ = m →
-          ∃ n : ℤ, z = (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1 from
+          ∃ n : ℤ, z = (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val from
       this ⌊1 / realEmbed w⌋₊ w hw hw_pos hge rfl
     intro m
     induction m using Nat.strong_induction_on with
@@ -1189,15 +1190,15 @@ private lemma one_add_three_smul_pow_a₁_ne_a₂ (c : ConsecutiveCubicOrder x)
 
 /-- Every nonzero power of `fundUnit x` has unequal `a₁` and `a₂` coefficients. -/
 theorem fundUnit_zpow_a₁_eq_a₂_iff (x n : ℤ) :
-    ((fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1).a₁ =
-      ((fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1).a₂ ↔ n = 0 := by
+    ((fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val).a₁ =
+      ((fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val).a₂ ↔ n = 0 := by
   constructor
   · intro heq
     rcases lt_trichotomy n 0 with hn_neg | rfl | hn_pos
     · exfalso
       obtain ⟨m, hm_eq⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -n)
       have hm1 : 1 ≤ m := by omega
-      have hval : (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1 = fundUnitInv x ^ m := by
+      have hval : (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val = fundUnitInv x ^ m := by
         have hn' : n = -(m : ℤ) := by omega
         rw [hn', zpow_neg, zpow_natCast, Units.inv_pow_eq_pow_inv, fundUnitUnits_inv_val]
       rw [hval] at heq
@@ -1210,7 +1211,7 @@ theorem fundUnit_zpow_a₁_eq_a₂_iff (x n : ℤ) :
     · exfalso
       obtain ⟨m, hm_eq⟩ := Int.eq_ofNat_of_zero_le hn_pos.le
       have hm1 : 1 ≤ m := by omega
-      have hval : (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).1 = fundUnit x ^ m := by
+      have hval : (fundUnitUnits x ^ n : (ConsecutiveCubicOrder x)ˣ).val = fundUnit x ^ m := by
         rw [hm_eq, zpow_natCast, Units.val_pow_eq_pow_val, fundUnitUnits_val]
       rw [hval] at heq
       have hrep : fundUnit x = 1 + (3 : ℤ) • ⟨0, 1, -1⟩ := by
@@ -1237,8 +1238,8 @@ theorem consecutive_cube_sub_eq_one_of_three_le {x u v : ℤ} (hx : 3 ≤ x)
   have hnorm : cubicNorm w = 1 := by
     rw [cubicNorm_diag, h]
   obtain ⟨n, hn⟩ := exists_fundUnit_zpow_of_cubicNorm_eq_one hx hnorm
-  have ha12 : ((fundUnitUnits x ^ n : (NumberTheory.ConsecutiveCubicOrder x)ˣ).1).a₁ =
-      ((fundUnitUnits x ^ n : (NumberTheory.ConsecutiveCubicOrder x)ˣ).1).a₂ := by
+  have ha12 : ((fundUnitUnits x ^ n : (NumberTheory.ConsecutiveCubicOrder x)ˣ).val).a₁ =
+      ((fundUnitUnits x ^ n : (NumberTheory.ConsecutiveCubicOrder x)ˣ).val).a₂ := by
     rw [← hn]
   have hn0 : n = 0 := (fundUnit_zpow_a₁_eq_a₂_iff x n).mp ha12
   rw [hn0, zpow_zero, Units.val_one] at hn

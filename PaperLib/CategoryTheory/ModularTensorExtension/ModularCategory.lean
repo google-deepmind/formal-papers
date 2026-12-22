@@ -803,53 +803,60 @@ variable (M : ModularFusionRing I) (J : Finset I) (hunit : M.unit ∈ J)
 /-- Restriction of a modular fusion ring `M` to an $S$-orthogonal fusion-closed subset
 `J : Finset I`. -/
 def restrict : ModularFusionRing {i // i ∈ J} :=
-  ⟨⟨M.unit, hunit⟩, fun i ↦ ⟨M.dual i.1, hdual i.1 i.2⟩, fun i j k ↦ M.fusion i.1 j.1 k.1,
-    fun i ↦ M.qdim i.1, fun i ↦ M.twist i.1, Matrix.of fun i j ↦ M.sMatrix i.1 j.1,
-    Subtype.ext M.dual_unit, fun i ↦ Subtype.ext (M.dual_dual i.1),
-    fun i j k ↦ M.fusion_comm i.1 j.1 k.1,
-    fun i j ↦ by rw [M.fusion_unit_left]; by_cases h : i.1 = j.1 <;> simp [h, Subtype.ext_iff],
-    fun i j ↦ by rw [M.fusion_dual]; by_cases h : j.1 = M.dual i.1 <;> simp [h, Subtype.ext_iff],
-    fun i ↦ M.qdim_pos i.1, M.qdim_unit, fun i ↦ M.qdim_dual i.1, M.twist_unit,
-    fun i ↦ M.twist_dual i.1, fun i ↦ M.norm_twist i.1, fun i j ↦ M.sMatrix_symm i.1 j.1,
-    fun i ↦ M.sMatrix_unit_left i.1,
+  ⟨⟨M.unit, hunit⟩, fun i ↦ ⟨M.dual i.val, hdual i.val i.property⟩,
+    fun i j k ↦ M.fusion i.val j.val k.val,
+    fun i ↦ M.qdim i.val, fun i ↦ M.twist i.val, Matrix.of fun i j ↦ M.sMatrix i.val j.val,
+    Subtype.ext M.dual_unit, fun i ↦ Subtype.ext (M.dual_dual i.val),
+    fun i j k ↦ M.fusion_comm i.val j.val k.val,
+    fun i j ↦ by rw [M.fusion_unit_left]; by_cases h : i.val = j.val <;> simp [h, Subtype.ext_iff],
+    fun i j ↦ by
+      rw [M.fusion_dual]
+      by_cases h : j.val = M.dual i.val <;> simp [h, Subtype.ext_iff],
+    fun i ↦ M.qdim_pos i.val, M.qdim_unit, fun i ↦ M.qdim_dual i.val, M.twist_unit,
+    fun i ↦ M.twist_dual i.val, fun i ↦ M.norm_twist i.val, fun i j ↦ M.sMatrix_symm i.val j.val,
+    fun i ↦ M.sMatrix_unit_left i.val,
     fun i j ↦ by
       simp only [Matrix.of_apply, Finset.univ_eq_attach]
-      rw [Finset.sum_attach J (fun k ↦ M.sMatrix i.1 k * star (M.sMatrix j.1 k)),
-        Finset.sum_attach J (fun m ↦ M.qdim m ^ 2), horthog i.1 i.2 j.1 j.2]
-      by_cases h : i.1 = j.1 <;> simp [h, Subtype.ext_iff],
+      rw [Finset.sum_attach J (fun k ↦ M.sMatrix i.val k * star (M.sMatrix j.val k)),
+        Finset.sum_attach J (fun m ↦ M.qdim m ^ 2), horthog i.val i.property j.val j.property]
+      by_cases h : i.val = j.val <;> simp [h, Subtype.ext_iff],
     fun i j ↦ by
       simp only [Matrix.of_apply, Finset.univ_eq_attach]
-      rw [M.balancing i.1 j.1,
-        Finset.sum_attach J (fun k ↦ (M.fusion i.1 j.1 k : ℂ) * M.twist k * (M.qdim k : ℂ))]
+      rw [M.balancing i.val j.val,
+        Finset.sum_attach J (fun k ↦ (M.fusion i.val j.val k : ℂ) * M.twist k * (M.qdim k : ℂ))]
       congr 1; refine (Finset.sum_subset (Finset.subset_univ J) fun k _ hk ↦ ?_).symm
-      simp [show M.fusion i.1 j.1 k = 0 by by_contra hne; exact hk (hfusion i.1 i.2 j.1 j.2 k hne)],
+      simp [show M.fusion i.val j.val k =
+        0 by by_contra hne; exact hk (hfusion i.val i.property j.val j.property k hne)],
     fun a b c ↦ by
       simp only [Matrix.of_apply, Finset.univ_eq_attach]
       rw [Finset.sum_attach J (fun m ↦ M.qdim m ^ 2), Finset.sum_attach J (fun x ↦
-        M.sMatrix a.1 x * M.sMatrix b.1 x * star (M.sMatrix c.1 x) / (M.qdim x : ℂ))]
+        M.sMatrix a.val x * M.sMatrix b.val x * star (M.sMatrix c.val x) / (M.qdim x : ℂ))]
       have hDJ : ((∑ m ∈ J, M.qdim m ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr
         (Finset.sum_pos (fun m _ ↦ sq_pos_of_pos (M.qdim_pos m)) ⟨M.unit, hunit⟩).ne'
-      have hchar (x : I) : M.sMatrix a.1 x * M.sMatrix b.1 x / (M.qdim x : ℂ) =
-          ∑ m ∈ J, (M.fusion a.1 b.1 m : ℂ) * M.sMatrix m x := by
+      have hchar (x : I) : M.sMatrix a.val x * M.sMatrix b.val x / (M.qdim x : ℂ) =
+          ∑ m ∈ J, (M.fusion a.val b.val m : ℂ) * M.sMatrix m x := by
         have hq : (M.qdim x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (M.qdim_ne_zero x)
-        rw [div_eq_iff hq, M.verlinde_character_law a.1 b.1 x, mul_comm]; congr 1
+        rw [div_eq_iff hq, M.verlinde_character_law a.val b.val x, mul_comm]; congr 1
         refine (Finset.sum_subset (Finset.subset_univ J) fun m _ hm ↦ ?_).symm
-        simp [show M.fusion a.1 b.1 m = 0 by
-          by_contra hne; exact hm (hfusion a.1 a.2 b.1 b.2 m hne)]
+        simp [show M.fusion a.val b.val m = 0 by
+          by_contra hne; exact hm (hfusion a.val a.property b.val b.property m hne)]
       have hsum :
-          ∑ x ∈ J, M.sMatrix a.1 x * M.sMatrix b.1 x * star (M.sMatrix c.1 x) / (M.qdim x : ℂ) =
-            (M.fusion a.1 b.1 c.1 : ℂ) * ((∑ m ∈ J, M.qdim m ^ 2 : ℝ) : ℂ) := by
-        calc ∑ x ∈ J, M.sMatrix a.1 x * M.sMatrix b.1 x * star (M.sMatrix c.1 x) / (M.qdim x : ℂ)
-            = ∑ x ∈ J, (∑ m ∈ J, (M.fusion a.1 b.1 m : ℂ) * M.sMatrix m x) *
-                star (M.sMatrix c.1 x) :=
+          ∑ x ∈ J,
+            M.sMatrix a.val x * M.sMatrix b.val x * star (M.sMatrix c.val x) / (M.qdim x : ℂ) =
+            (M.fusion a.val b.val c.val : ℂ) * ((∑ m ∈ J, M.qdim m ^ 2 : ℝ) : ℂ) := by
+        calc ∑ x ∈ J,
+          M.sMatrix a.val x * M.sMatrix b.val x * star (M.sMatrix c.val x) / (M.qdim x : ℂ)
+            = ∑ x ∈ J, (∑ m ∈ J, (M.fusion a.val b.val m : ℂ) * M.sMatrix m x) *
+                star (M.sMatrix c.val x) :=
               Finset.sum_congr rfl fun x _ ↦ by rw [← hchar x, mul_div_right_comm]
-          _ = ∑ m ∈ J, (M.fusion a.1 b.1 m : ℂ) *
-                ∑ x ∈ J, M.sMatrix m x * star (M.sMatrix c.1 x) := by
+          _ = ∑ m ∈ J, (M.fusion a.val b.val m : ℂ) *
+                ∑ x ∈ J, M.sMatrix m x * star (M.sMatrix c.val x) := by
               simp_rw [Finset.sum_mul, mul_assoc]; rw [Finset.sum_comm]
               exact Finset.sum_congr rfl fun _ _ ↦ (Finset.mul_sum ..).symm
-          _ = (M.fusion a.1 b.1 c.1 : ℂ) * ((∑ m ∈ J, M.qdim m ^ 2 : ℝ) : ℂ) := by
-              rw [Finset.sum_eq_single c.1 (fun m hm hmc ↦ by rw [horthog m hm c.1 c.2]; simp [hmc])
-                (fun hc ↦ (hc c.2).elim), horthog c.1 c.2 c.1 c.2]; simp
+          _ = (M.fusion a.val b.val c.val : ℂ) * ((∑ m ∈ J, M.qdim m ^ 2 : ℝ) : ℂ) := by
+              rw [Finset.sum_eq_single c.val (fun m hm hmc ↦
+                by rw [horthog m hm c.val c.property]; simp [hmc])
+                (fun hc ↦ (hc c.property).elim), horthog c.val c.property c.val c.property]; simp
       rw [hsum]; field_simp [hDJ]⟩
 
 /-- The tensor unit of `M.restrict J ...` is `⟨M.unit, hunit⟩`. -/
@@ -857,16 +864,16 @@ def restrict : ModularFusionRing {i // i ∈ J} :=
     (M.restrict J hunit hdual hfusion horthog).unit = ⟨M.unit, hunit⟩ := rfl
 /-- Fusion multiplicities of `M.restrict J ...` agree with `M.fusion`. -/
 @[simp, grind =] lemma restrict_fusion (a b c : {i // i ∈ J}) :
-    (M.restrict J hunit hdual hfusion horthog).fusion a b c = M.fusion a.1 b.1 c.1 := rfl
+    (M.restrict J hunit hdual hfusion horthog).fusion a b c = M.fusion a.val b.val c.val := rfl
 /-- Quantum dimensions of `M.restrict J ...` agree with `M.qdim`. -/
 @[simp, grind =] lemma restrict_qdim (i : {i // i ∈ J}) :
-    (M.restrict J hunit hdual hfusion horthog).qdim i = M.qdim i.1 := rfl
+    (M.restrict J hunit hdual hfusion horthog).qdim i = M.qdim i.val := rfl
 /-- Ribbon twists of `M.restrict J ...` agree with `M.twist`. -/
 @[simp, grind =] lemma restrict_twist (i : {i // i ∈ J}) :
-    (M.restrict J hunit hdual hfusion horthog).twist i = M.twist i.1 := rfl
+    (M.restrict J hunit hdual hfusion horthog).twist i = M.twist i.val := rfl
 /-- The $S$-matrix of `M.restrict J ...` agrees with `M.sMatrix` on `J`. -/
 @[simp, grind =] lemma restrict_sMatrix (i j : {i // i ∈ J}) :
-    (M.restrict J hunit hdual hfusion horthog).sMatrix i j = M.sMatrix i.1 j.1 := rfl
+    (M.restrict J hunit hdual hfusion horthog).sMatrix i j = M.sMatrix i.val j.val := rfl
 /-- The global dimension of `M.restrict J ...` is `∑ i ∈ J, M.qdim i ^ 2`. -/
 @[simp] theorem restrict_globalDim :
     (M.restrict J hunit hdual hfusion horthog).globalDim = ∑ i ∈ J, M.qdim i ^ 2 := by
@@ -1181,7 +1188,7 @@ def semion : ModularFusionRing (ZMod 2) :=
 private lemma zmodExp_pow_nat (N : ℕ) (k : ℕ) :
     Complex.exp (2 * Real.pi * Complex.I / (N : ℂ)) ^ k =
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / (N : ℂ)) := by
-  rw [← Complex.exp_nat_mul]; congr 1; ring
+  rw [← Complex.exp_natCast_mul]; congr 1; ring
 private lemma zmodExp_pow_card (N : ℕ) [NeZero N] :
     Complex.exp (2 * Real.pi * Complex.I / (N : ℂ)) ^ N = 1 := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)

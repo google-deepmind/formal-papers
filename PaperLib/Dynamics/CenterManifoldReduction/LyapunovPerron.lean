@@ -5,7 +5,6 @@ public import PaperLib.Dynamics.CenterManifoldReduction.WeightedSpace.Basic
 public import PaperLib.Dynamics.CenterManifoldReduction.WeightedSpace.CenterDuhamel
 public import PaperLib.Dynamics.CenterManifoldReduction.WeightedSpace.HyperbolicGreen
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -37,9 +36,14 @@ two-sided exponentially weighted Lyapunov--Perron contraction operator.
   `Dynamics.hasFDerivAt_centerManifoldGraph_zero`: quantitative Lipschitz bounds, global ODE
   satisfaction, complete `ExpWeightedMap` trajectory characterization, global flow invariance,
   equilibrium pinning, and origin tangency.
+
+## References
+
+* Christoffer R. Heckman, Ira B. Schwartz, *Stochastic switching in slow-fast systems: a large
+  fluctuation approach*, arXiv:1307.7581 (2013) (source licensed under CC-PDDC).
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -52,7 +56,7 @@ section WeightedComposition
 
 /-- Composition of a globally Lipschitz map `f : X → Y` with `z : ExpWeightedMap η X`
 for `0 ≤ η`. -/
-noncomputable def ExpWeightedMap.compLipschitz {X Y : Type*} [NormedAddCommGroup X]
+@[expose] noncomputable def ExpWeightedMap.compLipschitz {X Y : Type*} [NormedAddCommGroup X]
     [NormedAddCommGroup Y] {η : ℝ} (hη : 0 ≤ η) {f : X → Y} {L : ℝ≥0}
     (hf : LipschitzWith L f) (z : ExpWeightedMap η X) : ExpWeightedMap η Y :=
   ExpWeightedMap.mkOfBound (fun t ↦ f (z t)) (hf.continuous.comp (map_continuous z))
@@ -125,7 +129,7 @@ variable {Ec Eh : Type*} [NormedAddCommGroup Ec] [NormedSpace ℝ Ec] [CompleteS
 
 /-- The **center Lyapunov--Perron operator** `T_ξ : C_η(ℝ, Ec × Eh) → C_η(ℝ, Ec × Eh)` sending
 `z` to `(E_c ξ + K_c (fc ∘ z), K_h (fh ∘ z))`. -/
-noncomputable def lyapunovPerronOp (ξ : Ec) (z : ExpWeightedMap η (Ec × Eh)) :
+@[expose] noncomputable def lyapunovPerronOp (ξ : Ec) (z : ExpWeightedMap η (Ec × Eh)) :
     ExpWeightedMap η (Ec × Eh) :=
   (ExpWeightedMap.prodLinearIsometryEquiv η Ec Eh).symm
     (centerHomogeneousCLM Ac hKc hc hγη.le ξ +
@@ -203,7 +207,7 @@ variable (hθ : max (Kc * (Lc : ℝ) / (η - γ)) (2 * Kh * (Lh : ℝ) / (α - �
 include Ac Ah Ps hKc hc hKh hs hu hγ hγη hηα hfc hfh hθ
 
 /-- The unique fixed-point trajectory `z_ξ^* ∈ C_η(ℝ, Ec × Eh)` of `lyapunovPerronOp ... ξ`. -/
-noncomputable def centerManifoldTrajectory (ξ : Ec) : ExpWeightedMap η (Ec × Eh) :=
+@[expose] noncomputable def centerManifoldTrajectory (ξ : Ec) : ExpWeightedMap η (Ec × Eh) :=
   (contractingWith_lyapunovPerronOp Ac Ah Ps hKc hc hKh hs hu hγ hγη hηα hfc hfh hθ ξ).fixedPoint _
 
 /-- Definitional expansion of `Dynamics.centerManifoldTrajectory`. -/
@@ -213,7 +217,7 @@ theorem centerManifoldTrajectory_def (ξ : Ec) :
         ξ).fixedPoint _ := rfl
 
 /-- The **center manifold graph map** `h : Ec → Eh` given by `h ξ = (z_ξ^* 0).2`. -/
-noncomputable def centerManifoldGraph (ξ : Ec) : Eh :=
+@[expose] noncomputable def centerManifoldGraph (ξ : Ec) : Eh :=
   (centerManifoldTrajectory Ac Ah Ps hKc hc hKh hs hu hγ hγη hηα hfc hfh hθ ξ 0).2
 
 /-- Definitional expansion of `Dynamics.centerManifoldGraph`. -/

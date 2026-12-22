@@ -11,9 +11,12 @@ import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -44,6 +47,11 @@ XIII; Kuchment 2016; Fillman 2021).
   `spectrum_real_discreteSchrodinger_eq_iUnion_bands`,
   `spectrum_real_discreteSchrodinger_finOne_zero`, `spectrum_real_jacobi_discreteSchrodinger_zero`,
   `checkerboardPotential`, `zero_notMem_spectrum_checkerboard_and_pm_one_mem`.
+
+## References
+
+* Lior Tenenbaum, *On measure estimates arising from Hausdorff distance convergence*,
+  arXiv:2511.23039 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,23 +60,6 @@ open scoped ComplexConjugate ENNReal InnerProductSpace Matrix
 namespace PeriodicSchrodinger
 
 /-! ### 1. Multidimensional Discrete Schrödinger Operators on $\ell^2(\mathbb{Z}^d; \mathbb{C})$ -/
-private lemma memℓp_comp_equiv {α β G : Type*} [NormedAddCommGroup G] {p : ℝ≥0∞}
-    (e : α ≃ β) (ψ : lp (fun _ : β ↦ G) p) : Memℓp (fun a : α ↦ ψ (e a)) p := by
-  have h := (lp.memℓp ψ).indicator_comp (s := Set.univ) (g := e) fun _ _ _ _ h ↦ e.injective h
-  rwa [Set.indicator_univ] at h
-private def l2EquivOfEquiv {α β : Type*} (e : α ≃ β) :
-    lp (fun _ : α ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : β ↦ ℂ) 2 :=
-  LinearIsometryEquiv.ofBounds
-    { toFun := fun ψ ↦ ⟨fun b ↦ ψ (e.symm b), memℓp_comp_equiv e.symm ψ⟩
-      invFun := fun ψ ↦ ⟨fun a ↦ ψ (e a), memℓp_comp_equiv e ψ⟩
-      left_inv := fun ψ ↦ by ext a; exact congrArg (fun x ↦ ψ x) (e.left_inv a)
-      right_inv := fun ψ ↦ by ext b; exact congrArg (fun x ↦ ψ x) (e.right_inv b)
-      map_add' := fun _ _ ↦ by ext _; rfl
-      map_smul' := fun _ _ ↦ by ext _; rfl }
-    (fun _ ↦ lp.norm_le_of_forall_eq_indicator_comp (s := Set.univ) (g := e.symm)
-      (fun _ _ _ _ h ↦ e.symm.injective h) fun _ ↦ by simp)
-    (fun _ ↦ lp.norm_le_of_forall_eq_indicator_comp (s := Set.univ) (g := e)
-      (fun _ _ _ _ h ↦ e.injective h) fun _ ↦ by simp)
 /-- The `j`-th standard coordinate unit vector $e_j \in \mathbb{Z}^d$. -/
 def coordUnit (d : ℕ) (j : Fin d) : Fin d → ℤ := Pi.single j 1
 /-- Coordinate evaluation of `coordUnit d j`. -/
@@ -77,15 +68,17 @@ def coordUnit (d : ℕ) (j : Fin d) : Fin d → ℤ := Pi.single j 1
 /-- Unitary lattice translation $(S_m \psi)_n = \psi_{n + m}$ on $\ell^2(\mathbb{Z}^d)$. -/
 def latticeShift (d : ℕ) (m : Fin d → ℤ) :
     lp (fun _ : Fin d → ℤ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : Fin d → ℤ ↦ ℂ) 2 :=
-  l2EquivOfEquiv (Equiv.subRight m)
+  LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ (Equiv.subRight m)
 /-- Coordinate evaluation `(latticeShift d m ψ) n = ψ (n + m)`. -/
 @[simp, grind =] lemma latticeShift_apply (d : ℕ) (m : Fin d → ℤ)
     (ψ : lp (fun _ : Fin d → ℤ ↦ ℂ) 2) (n : Fin d → ℤ) :
-    latticeShift d m ψ n = ψ (n + m) := by rfl
+    latticeShift d m ψ n = ψ (n + m) := by
+  simp [latticeShift, LinearIsometryEquiv.lpCongrLeft_apply]
 /-- Coordinate evaluation `(latticeShift d m).symm ψ n = ψ (n - m)`. -/
 @[simp, grind =] lemma latticeShift_symm_apply (d : ℕ) (m : Fin d → ℤ)
     (ψ : lp (fun _ : Fin d → ℤ ↦ ℂ) 2) (n : Fin d → ℤ) :
-    (latticeShift d m).symm ψ n = ψ (n - m) := by rfl
+    (latticeShift d m).symm ψ n = ψ (n - m) := by
+  simp [latticeShift, LinearIsometryEquiv.lpCongrLeft_symm, LinearIsometryEquiv.lpCongrLeft_apply]
 /-- Action of `latticeShift d m` on a single-site basis vector. -/
 @[simp] lemma latticeShift_single (d : ℕ) (m n : Fin d → ℤ) (c : ℂ) :
     latticeShift d m (lp.single 2 n c) = lp.single 2 (n - m) c := by
@@ -116,7 +109,7 @@ def discreteLaplacian (d : ℕ) :
 @[simp, grind =] lemma discreteLaplacian_apply (d : ℕ) (ψ : lp (fun _ : Fin d → ℤ ↦ ℂ) 2)
     (n : Fin d → ℤ) : discreteLaplacian d ψ n =
       ∑ j : Fin d, (ψ (n + coordUnit d j) + ψ (n - coordUnit d j)) := by
-  rw [discreteLaplacian, sum_apply, lp.coeFn_sum, Finset.sum_apply]
+  rw [discreteLaplacian, sum_apply, FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by simp
 /-- The $\ell^1$ unit sphere $\{h \in \mathbb{Z}^d : \|h\|_1 = 1\}$. -/
 def l1Sphere (d : ℕ) : Finset (Fin d → ℤ) :=
@@ -254,16 +247,18 @@ def finOneIntEquiv : (Fin 1 → ℤ) ≃ ℤ :=
   ⟨(· 0), fun n _ ↦ n, fun f ↦ by ext i; fin_cases i; rfl, fun _ ↦ rfl⟩
 /-- Linear isometry equivalence $\ell^2(\mathbb{Z}^1) \simeq \ell^2(\mathbb{Z})$. -/
 def l2FinOneEquiv : lp (fun _ : Fin 1 → ℤ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : ℤ ↦ ℂ) 2 :=
-  l2EquivOfEquiv finOneIntEquiv
+  LinearIsometryEquiv.lpCongrLeft 2 ℂ ℂ finOneIntEquiv
 /-- Coordinate evaluation of `l2FinOneEquiv`. -/
 @[simp, grind =] lemma l2FinOneEquiv_apply (ψ : lp (fun _ : Fin 1 → ℤ ↦ ℂ) 2) (n : ℤ) :
-    l2FinOneEquiv ψ n = ψ (finOneIntEquiv.symm n) := by rfl
+    l2FinOneEquiv ψ n = ψ (finOneIntEquiv.symm n) := by
+  simp [l2FinOneEquiv, LinearIsometryEquiv.lpCongrLeft_apply]
 /-- Coordinate evaluation of `l2FinOneEquiv.symm`. -/
 @[simp, grind =] lemma l2FinOneEquiv_symm_apply (ψ : lp (fun _ : ℤ ↦ ℂ) 2) (n : Fin 1 → ℤ) :
-    l2FinOneEquiv.symm ψ n = ψ (finOneIntEquiv n) := by rfl
+    l2FinOneEquiv.symm ψ n = ψ (finOneIntEquiv n) := by
+  simp [l2FinOneEquiv, LinearIsometryEquiv.lpCongrLeft_symm, LinearIsometryEquiv.lpCongrLeft_apply]
 /-- Reindexing of $V \in \ell^\infty(\mathbb{Z}^1)$ to $\ell^\infty(\mathbb{Z})$. -/
 def reindexPotentialFinOne (V : lp (fun _ : Fin 1 → ℤ ↦ ℝ) ⊤) : lp (fun _ : ℤ ↦ ℝ) ⊤ :=
-  ⟨fun n ↦ V (finOneIntEquiv.symm n), memℓp_comp_equiv finOneIntEquiv.symm V⟩
+  ⟨fun n ↦ V (finOneIntEquiv.symm n), (lp.memℓp V).comp_equiv finOneIntEquiv.symm⟩
 /-- Coordinate evaluation of `reindexPotentialFinOne`. -/
 @[simp, grind =] lemma reindexPotentialFinOne_apply (V : lp (fun _ : Fin 1 → ℤ ↦ ℝ) ⊤) (n : ℤ) :
     reindexPotentialFinOne V n = V (finOneIntEquiv.symm n) := by rfl
@@ -433,8 +428,10 @@ def blochTwistMatrix {d : ℕ} (V : (Fin d → ℤ) → ℝ) (p : Fin d → ℕ)
     (α : UnitAddTorus (Fin d)) : Matrix (Cell p) (Cell p) ℂ :=
   fun r r' ↦ (if r = r' then (V (cellToInt r) : ℂ) else 0) +
     ∑ j : Fin d,
-      ((if stepPlus r j = r' then (if (r j).val + 1 = p j then fourier 1 (α j) else 1) else 0) +
-       (if stepMinus r j = r' then (if (r j).val = 0 then fourier (-1) (α j) else 1) else 0))
+      ((if stepPlus r j = r' then (if (r j).val + 1 =
+          p j then AddCircle.fourier 1 (α j) else 1) else 0) +
+       (if stepMinus r j = r' then (if (r j).val =
+           0 then AddCircle.fourier (-1) (α j) else 1) else 0))
 /-- Boundary-twisted Bloch–Floquet matrix $H_V(\theta)$ on $\mathbb{C}^{\mathrm{Cell}(p)}$. -/
 def blochFloquetMatrix {d : ℕ} (V : (Fin d → ℤ) → ℝ) (p : Fin d → ℕ) (θ : Fin d → ℝ) :
     Matrix (Cell p) (Cell p) ℂ :=
@@ -454,12 +451,12 @@ lemma blochFloquetMatrix_apply {d : ℕ} (V : (Fin d → ℤ) → ℝ) (p : Fin 
             else 0)) := by
   simp only [blochFloquetMatrix, blochTwistMatrix]; congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [show fourier (1 : ℤ) ((((p j : ℝ) * θ j : ℝ) : UnitAddCircle)) =
+  rw [show AddCircle.fourier (1 : ℤ) ((((p j : ℝ) * θ j : ℝ) : UnitAddCircle)) =
       Complex.exp (2 * Real.pi * Complex.I * (p j : ℂ) * (θ j : ℂ)) by
-        rw [fourier_coe_apply]; push_cast; ring_nf,
-    show fourier (-1 : ℤ) ((((p j : ℝ) * θ j : ℝ) : UnitAddCircle)) =
+        rw [AddCircle.fourier_coe_apply]; push_cast; ring_nf,
+    show AddCircle.fourier (-1 : ℤ) ((((p j : ℝ) * θ j : ℝ) : UnitAddCircle)) =
       Complex.exp (-2 * Real.pi * Complex.I * (p j : ℂ) * (θ j : ℂ)) by
-        rw [fourier_coe_apply]; push_cast; ring_nf]
+        rw [AddCircle.fourier_coe_apply]; push_cast; ring_nf]
 
 /-- Gauge-equivalent Bloch matrix $\widetilde{H}_V(\theta)$ with hop phases
 $e^{\pm 2\pi i \theta_j}$. -/
@@ -482,14 +479,15 @@ theorem isHermitian_blochTwistMatrix {d : ℕ} (V : (Fin d → ℤ) → ℝ) (p 
       · subst hsp; simp only [stepMinus_stepPlus, ↓reduceIte, ← wrapPlus_iff_stepPlus_zero,
           apply_ite (starRingEnd ℂ), map_one]
         split_ifs
-        · simpa [Complex.star_def] using congrArg star (fourier_neg (n := (1 : ℤ)) (x := α j))
+        · simpa [Complex.star_def] using congrArg star (AddCircle.fourier_neg (n :=
+            (1 : ℤ)) (x := α j))
         · rfl
       · simp [hsp, show stepMinus r' j ≠ r from fun h ↦ hsp ((stepPlus_eq_iff r r' j).mpr h.symm)]
     · by_cases hsm : stepMinus r j = r'
       · subst hsm; simp only [stepPlus_stepMinus, ↓reduceIte, wrapPlus_iff_stepPlus_zero,
           apply_ite (starRingEnd ℂ), map_one]
         split_ifs
-        · simpa [Complex.star_def] using (fourier_neg (n := (1 : ℤ)) (x := α j)).symm
+        · simpa [Complex.star_def] using (AddCircle.fourier_neg (n := (1 : ℤ)) (x := α j)).symm
         · rfl
       · simp [hsm, show stepPlus r' j ≠ r from fun h ↦ hsm (((stepPlus_eq_iff r' r j).mp h).symm)]
 /-- The Bloch–Floquet matrix `blochFloquetMatrix V p θ` is Hermitian for every $\theta$. -/
@@ -871,9 +869,9 @@ theorem continuous_blochTwistMatrix {d : ℕ} (V : (Fin d → ℤ) → ℝ) (p :
     Continuous (blochTwistMatrix V p) := by
   refine continuous_matrix fun r r' ↦ Continuous.add continuous_const
     (continuous_finsetSum _ fun j _ ↦ Continuous.add ?_ ?_)
-  · split_ifs <;> first | exact (fourier (1 : ℤ)).continuous.comp (continuous_apply j) |
+  · split_ifs <;> first | exact (AddCircle.fourier (1 : ℤ)).continuous.comp (continuous_apply j) |
       exact continuous_const
-  · split_ifs <;> first | exact (fourier (-1 : ℤ)).continuous.comp (continuous_apply j) |
+  · split_ifs <;> first | exact (AddCircle.fourier (-1 : ℤ)).continuous.comp (continuous_apply j) |
       exact continuous_const
 /-- Continuous family of Bloch–Floquet matrices on `UnitAddTorus (Fin d)`. -/
 def blochTwistContinuousMap {d : ℕ} (V : (Fin d → ℤ) → ℝ) (p : Fin d → ℕ) :
@@ -995,7 +993,7 @@ theorem blochTransform_conj_discreteSchrodinger {d : ℕ} {V : (Fin d → ℤ) �
           lp.single 2 (e.symm (b j, stepPlus r' j)) (1 : ℂ)) := by
       rw [discreteSchrodinger, FunLike.coe_add, Pi.add_apply, add_comm,
         discreteLaplacian, sum_apply]; congr 1
-      · ext m; rw [diagonalPotential_apply, periodicPotentialLp_apply, lp.coeFn_smul,
+      · ext m; rw [diagonalPotential_apply, periodicPotentialLp_apply, FunLike.coe_smul,
           Pi.smul_apply, smul_eq_mul]
         by_cases hm : m = e.symm (k, r')
         · subst hm; rw [show e.symm (k, r') = cellToInt r' + fun j ↦ (p j : ℤ) * k j by
@@ -1051,10 +1049,10 @@ theorem blochTransform_conj_discreteSchrodinger {d : ℕ} {V : (Fin d → ℤ) �
       rw [h1, smul_eq_mul, h2, h4]; exact congrArg (cM α * ·) h3
     rw [hrhs_eq]
     refine congrArg (ContinuousMap.toLp 2 (torusMeasure d) ℂ) (ContinuousMap.ext fun α ↦ ?_)
-    simp only [ContinuousMap.add_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.mul_apply, cM, ContinuousMap.coe_mk, blochTwistContinuousMap, blochTwistMatrix,
+    simp only [add_apply, FunLike.coe_sum, Finset.sum_apply,
+      mul_apply, cM, ContinuousMap.coe_mk, blochTwistContinuousMap, blochTwistMatrix,
       add_mul, Finset.sum_mul]; congr 1
-    · by_cases hrr' : r = r' <;> simp [hrr', ContinuousMap.smul_apply, ContinuousMap.zero_apply]
+    · by_cases hrr' : r = r' <;> simp [hrr', smul_apply, zero_apply]
     · refine Finset.sum_congr rfl fun j _ ↦ ?_; congr 1
       · by_cases hsp : stepPlus r j = r'
         · subst hsp; simp only [a, stepMinus_stepPlus, ↓reduceIte, ← wrapPlus_iff_stepPlus_zero]
@@ -1069,7 +1067,8 @@ theorem blochTransform_conj_discreteSchrodinger {d : ℕ} {V : (Fin d → ℤ) �
           · simp only [hz, ↓reduceIte]; rw [show -(k + coordUnit d j) = -coordUnit d j + -k by abel,
               UnitAddTorus.mFourier_add, UnitAddTorus.mFourier_neg, coordUnit,
               UnitAddTorus.mFourier_single]
-            congr 1; simpa [Complex.star_def] using (fourier_neg (n := (1 : ℤ)) (x := α j)).symm
+            congr 1; simpa [Complex.star_def] using (AddCircle.fourier_neg (n := (1 : ℤ)) (x :=
+                α j)).symm
           · simp [hz]
         · simp [hsm, show r ≠ stepPlus r' j from fun h ↦
             hsm (((stepPlus_eq_iff r' r j).mp h.symm).symm)]
@@ -1111,7 +1110,7 @@ theorem spectrum_real_discreteSchrodinger_eq_iUnion_blochFloquet {d : ℕ}
       let θ : Fin d → ℝ := fun j ↦ ((AddCircle.equivIco (1 : ℝ) 0 (α j) : ℝ)) / (p j : ℝ)
       refine Set.mem_iUnion₂.mpr ⟨θ, fun j _ ↦ ?_, ?_⟩
       · have hm : (AddCircle.equivIco (1 : ℝ) 0 (α j) : ℝ) ∈ Set.Ico (0 : ℝ) 1 := by
-          simpa using (AddCircle.equivIco (1 : ℝ) 0 (α j)).2
+          simpa using (AddCircle.equivIco (1 : ℝ) 0 (α j)).property
         have hpj : (1 : ℝ) ≤ (p j : ℝ) := by exact_mod_cast hV.1 j
         exact ⟨div_nonneg hm.1 (by positivity),
           (div_lt_one (by positivity)).mpr (hm.2.trans_le hpj)⟩

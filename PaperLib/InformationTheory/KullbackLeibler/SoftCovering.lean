@@ -40,6 +40,11 @@ thresholding, all strictly under standard Lean axioms.
 * `InformationTheory.softCovering_id_bool_witness`,
   `InformationTheory.randomCoding_id_bool_witness`,
   `InformationTheory.randomCoding_const_bool_witness`: non-vacuity witnesses on `Bool`.
+
+## References
+
+* Yassine Hamdi, Deniz Gündüz, *The Rate-Distortion-Perception Trade-off with Side Information*,
+  arXiv:2305.13116 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

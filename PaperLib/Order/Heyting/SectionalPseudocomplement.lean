@@ -59,6 +59,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.1007/s11083-021-09555-6`, `arXiv:1905.09343`.
 - G. Grätzer, *Lattice Theory: Foundation*, Birkhäuser/Springer, Basel, 2011,
   `doi:10.1007/978-3-0348-0018-1`, `MR2768581`.
+* Ivan Chajda, Helmut Länger, *Algebras describing pseudocomplemented, relatively
+  pseudocomplemented and sectionally pseudocomplemented posets*, arXiv:2103.12582 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -66,6 +66,12 @@ Lozinski–Kharshiladze anisotropic and isotropic cube formulas on `Fin n → Ci
   `MeasureTheory.tendsto_integral_norm_torusSymLInfBall_div_log_pow`,
   `MeasureTheory.tendsto_integral_norm_torusAnalyticLInfBall_div_log_pow`: Lozinski–Kharshiladze
   polytorus box and cube formulas and $(4 / \pi^2)^n$ asymptotics.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -279,7 +285,7 @@ namespace Circle
 private lemma continuous_coe_zpow (k : ℤ) : Continuous fun z : Circle ↦ (z : ℂ) ^ k := by
   have h : (fun z : Circle ↦ (z : ℂ) ^ k) =
       (fun z : Circle ↦ (z : ℂ)) ∘ fun z : Circle ↦ z ^ k := funext fun z ↦ (coe_zpow z k).symm
-  rw [h]; exact continuous_subtype_val.comp (continuous_zpow k)
+  rw [h]; exact continuous_subtypeVal.comp (continuous_zpow k)
 
 /-- Symmetric Dirichlet kernel $D_m(z) = \sum_{k = -m}^m z^k$ on `Circle`. -/
 def symDirichletKernel (m : ℕ) (z : Circle) : ℂ :=
@@ -349,7 +355,7 @@ private lemma continuous_analyticDirichletKernel (m : ℕ) :
   | empty => simp only [Finset.sum_empty]; exact continuous_const
   | insert a s ha ih =>
     simp only [Finset.sum_insert ha]
-    exact Continuous.add ((continuous_subtype_val : Continuous fun z : Circle ↦ (z : ℂ)).pow a) ih
+    exact Continuous.add ((continuous_subtypeVal : Continuous fun z : Circle ↦ (z : ℂ)).pow a) ih
 
 /-- Symmetric Lebesgue constant $L_m = \int_{\mathbb{T}} |D_m(z)|\,d\mu_{\mathbb{T}}(z)$. -/
 def lebesgueConst (m : ℕ) : ℝ :=

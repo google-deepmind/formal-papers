@@ -52,6 +52,11 @@ cyclotomic irreducible-factor singularity criterion).
    - `Matrix.det_rowCirculant_eq_zero_iff_exists_irreducible_dvd_cyclotomic`: cyclotomic
      irreducible-factor singularity criterion.
    - Non-vacuity and sharpness witnesses over `ℚ` and `ZMod 3`.
+
+## References
+
+* Ahmed Drissi, Ahmed Asimi, *A New Approach to Decoding of Rational Irreducible Goppa code*,
+  arXiv:1305.1022 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -306,13 +311,13 @@ private lemma mul_circulantPoly_powerBasis {K : Type*} [Field K] {n : ℕ} [NeZe
     simp_rw [hterm]
     refine Fintype.sum_equiv (Equiv.addRight j) _ _ fun m ↦ ?_
     simp
-  rw [hmul, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
-  simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+  rw [hmul, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
+  simp only [FunLike.evalAddMonoidHom_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
     Module.Basis.repr_self, smul_eq_mul, Finsupp.single_apply]
   rw [Finset.sum_eq_single i]
   · simp
   · intro k _ hki
-    simp [hki]
+    simp [hki.symm]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
 
@@ -369,7 +374,7 @@ private lemma finrank_ker_mulLeft_adjoinRoot {K : Type*} [Field K] [DecidableEq 
   let v : Fin u.natDegree → LinearMap.ker T := fun k ↦
     ⟨AdjoinRoot.mk P (h₁ * Polynomial.X ^ (k : ℕ)), (hker_mem _).mpr (dvd_mul_right _ _)⟩
   have hsum_v : ∀ c : Fin u.natDegree → K,
-      (∑ k : Fin u.natDegree, c k • v k : LinearMap.ker T).1 =
+      (∑ k : Fin u.natDegree, c k • v k : LinearMap.ker T).val =
         AdjoinRoot.mk P (h₁ * circulantPoly c) := by
     intro c
     rw [Submodule.coe_sum]
@@ -445,7 +450,7 @@ private lemma finrank_ker_mulLeft_adjoinRoot {K : Type*} [Field K] [DecidableEq 
     have hmem_sum : (⟨AdjoinRoot.mk P q, hx⟩ : LinearMap.ker T) =
         ∑ k : Fin u.natDegree, c k • v k := by
       apply Subtype.ext
-      change AdjoinRoot.mk P q = (∑ k : Fin u.natDegree, c k • v k : LinearMap.ker T).1
+      change AdjoinRoot.mk P q = (∑ k : Fin u.natDegree, c k • v k : LinearMap.ker T).val
       rw [hsum_v c, hq_eq, hr'_eq]
     rw [hmem_sum]
     exact Submodule.sum_mem _ fun k _ ↦
@@ -541,8 +546,8 @@ theorem isUnit_rowCirculant_iff_isCoprime {K : Type*} [Field K] {n : ℕ} [NeZer
           Nat.eq_zero_of_not_pos h0
         exact hker_ne (Submodule.finrank_eq_zero.mp hzero)
       have hrn := LinearMap.finrank_range_add_finrank_ker (rowCirculant a).mulVecLin
-      rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrn
-      change (rowCirculant a).rank + Module.finrank K _ = n at hrn
+      rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin,
+        Matrix.finrank_range_mulVecLin] at hrn
       omega
   have hcop_deg : IsCoprime (circulantPoly a) (Polynomial.X ^ n - 1) ↔ u.natDegree = 0 := by
     rw [← EuclideanDomain.gcd_isUnit_iff]

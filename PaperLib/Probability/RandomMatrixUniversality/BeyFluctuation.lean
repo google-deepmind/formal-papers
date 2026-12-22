@@ -388,7 +388,8 @@ private lemma norm_integral_prod_factors_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 �
         BResFac.eval_bound_and_meas μ hz (m := 2 * q) (P := P)
           (by dsimp only [P]; nlinarith) henv
           (BResFac.valid_mono (BResFac.valid_shift (hval s) (hfresh_k s hsr)) (by omega))
-      choose Cs hCs_nn hCs_bd using fun s : {s : Fin (2 * q) // s ≠ r} ↦ (hspec_s s.1 s.2).2
+      choose Cs hCs_nn hCs_bd using fun s : {s : Fin (2 * q) // s ≠ r} ↦
+          (hspec_s s.val s.property).2
       let Cg : ℝ := ∏ s : {s : Fin (2 * q) // s ≠ r}, Cs s
       have hCg_nn : 0 ≤ Cg := Finset.prod_nonneg fun s _ ↦ hCs_nn s
       have hg_meas : AEStronglyMeasurable g ν :=
@@ -410,7 +411,7 @@ private lemma norm_integral_prod_factors_le {N q : ℕ} (hN : 1 ≤ N) (hq : 1 �
           dsimp only [Cg]
           refine Finset.prod_bij (fun s hs ↦ ⟨s, Finset.ne_of_mem_erase hs⟩)
             (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-            (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩)
+            (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩, rfl⟩)
             (fun s hs ↦ by simp [Finset.ne_of_mem_erase hs])
         rw [Finset.prod_mul_distrib, hCg_eq] at h1
         have hcard : (Finset.univ.erase r).card = 2 * q - 1 := by
@@ -834,11 +835,11 @@ theorem integral_norm_weighted_fluctOp_inv_diag_pow_le {N q : ℕ} (hN : 1 ≤ N
       have hF_card : F.card ≤ N ^ (d p) := by
         let firstSub := {s : Fin (2 * q) // isFirst p s = true}
         let restrict (t : {t : Fin (2 * q) → Fin N // t ∈ F}) : firstSub → Fin N :=
-          fun s ↦ t.1 s.1
+          fun s ↦ t.val s.val
         have hinj : Function.Injective restrict := by
           intro t1 t2 h12
-          have ht1 : κ t1.1 = p := (Finset.mem_filter.mp t1.2).2
-          have ht2 : κ t2.1 = p := (Finset.mem_filter.mp t2.2).2
+          have ht1 : κ t1.val = p := (Finset.mem_filter.mp t1.property).2
+          have ht2 : κ t2.val = p := (Finset.mem_filter.mp t2.property).2
           refine Subtype.ext (funext fun a ↦ ?_)
           let S_a := Finset.univ.filter fun r : Fin (2 * q) ↦ p r a = true
           have hSa_ne : S_a.Nonempty := ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -855,13 +856,13 @@ theorem integral_norm_weighted_fluctOp_inv_diag_pow_le {N q : ℕ} (hN : 1 ≤ N
                 (hpeq r a).mpr (((hpeq r s).mp hprs).trans ((hpeq s a).mp hpsa))
               have hr_mem : r ∈ S_a := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpra⟩
               exact absurd (Finset.min'_le S_a r hr_mem) (not_le_of_gt hrs)
-          have h1eq : t1.1 s = t1.1 a := by
-            have : κ t1.1 s a = true := by rw [ht1]; exact hpsa
+          have h1eq : t1.val s = t1.val a := by
+            have : κ t1.val s a = true := by rw [ht1]; exact hpsa
             simpa [κ] using this
-          have h2eq : t2.1 s = t2.1 a := by
-            have : κ t2.1 s a = true := by rw [ht2]; exact hpsa
+          have h2eq : t2.val s = t2.val a := by
+            have : κ t2.val s a = true := by rw [ht2]; exact hpsa
             simpa [κ] using this
-          have hs_eq : t1.1 s = t2.1 s := congrFun h12 ⟨s, hs_first⟩
+          have hs_eq : t1.val s = t2.val s := congrFun h12 ⟨s, hs_first⟩
           rw [← h1eq, ← h2eq, hs_eq]
         have hle := Fintype.card_le_of_injective restrict hinj
         have hdom : Fintype.card {t : Fin (2 * q) → Fin N // t ∈ F} = F.card :=

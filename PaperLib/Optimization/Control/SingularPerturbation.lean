@@ -59,6 +59,12 @@ two-timescale dynamical systems:
   `Dynamics.not_isDiscreteGloballyExpStableIn_id_finTwo`,
   `Optimization.half_norm_sq_abs_sub_le_closedBall_finTwo`,
   `Optimization.not_abs_sub_le_half_mul_norm_mul_add_of_lt_one_finTwo`.
+
+## References
+
+* Stefano Di Gregorio, Guido Carnevale, Giuseppe Notarstefano, *Nonlinear MPC for
+  Feedback-Interconnected Systems: a Suboptimal and Reduced-Order Model Approach*,
+  arXiv:2511.19336 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,14 +161,14 @@ theorem isDiscreteGloballyExpStableIn_iff_exp {f : E → E} {s : Set E} {xstar :
     refine ⟨C, hC, -Real.log ρ', neg_pos.mpr (Real.log_neg hρ'_pos hρ'_lt), fun x hx n ↦ ?_⟩
     have hρ_le : ρ ^ n ≤ ρ' ^ n := pow_le_pow_left₀ hρ0 (le_max_left _ _) n
     have hexp : Real.exp (-(-Real.log ρ') * (n : ℝ)) = ρ' ^ n := by
-      rw [neg_neg, mul_comm, Real.exp_nat_mul, Real.exp_log hρ'_pos]
+      rw [neg_neg, mul_comm, Real.exp_natCast_mul, Real.exp_log hρ'_pos]
     rw [hexp]
     exact (hbound x hx n).trans (by gcongr)
   · rintro ⟨C, hC, c, hc, hbound⟩
     have hlt1 : Real.exp (-c) < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hc)
     refine ⟨C, hC, Real.exp (-c), (Real.exp_pos (-c)).le, hlt1, fun x hx n ↦ ?_⟩
     have hexp : Real.exp (-c) ^ n = Real.exp (-c * (n : ℝ)) := by
-      rw [← Real.exp_nat_mul, mul_comm]
+      rw [← Real.exp_natCast_mul, mul_comm]
     simpa [hexp] using hbound x hx n
 
 /-- **Discrete Quadratic Lyapunov Theorem**: if `s : Set E` is forward-invariant under `f` and `V`

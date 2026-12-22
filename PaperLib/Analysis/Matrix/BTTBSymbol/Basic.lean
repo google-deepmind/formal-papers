@@ -44,6 +44,11 @@ Kronecker shift decompositions.
   `Matrix.realBTTBSymbolBlock`, `Matrix.realBTTBSymbol_eq_sum_kronecker`,
   `Matrix.realBTTBSymbol_eq_kronecker_shift_powers`,
   `Matrix.realBTTBSymbol_eq_double_sum_kronecker`.
+
+## References
+
+* Yang Hu, Juan Zhang, *Data-driven accelerated multigrid method for Riesz space fractional
+  diffusion equations*, arXiv:2610.27017 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

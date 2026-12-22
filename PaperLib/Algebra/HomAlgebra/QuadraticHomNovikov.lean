@@ -68,6 +68,11 @@ Zhu--Chen (2007), Benayadi--Makhlouf (2014), and Yuan--You (2012):
   `HomAlgebra.isTwistedSelfAdjoint_q6SumForm_q6SwapEquiv`,
   `HomAlgebra.q6SwapEquiv_toLinearMap_ne_id`,
   `HomAlgebra.derived_commBilin_q6TwistMul_ne_bot`.
+
+## References
+
+* Lamei Yuan, Hong You, *Hom-Novikov Algebras and Hom-Novikov-Poisson Algebras*, arXiv:1204.6373
+  (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -305,11 +310,11 @@ theorem IsMultiplicativeQuadraticHomNovikov.isQuadraticNovikovBilin_twistBilin_s
   calc
     B (twistBilin μ α.symm.toLinearMap x y) z
         = B (μ (α.symm x) (α.symm y)) (α.toLinearMap (α.symm z)) := by
-          simp only [twistBilin_apply, hsymm x y, LinearEquiv.coe_coe, α.apply_symm_apply]
+          simp only [twistBilin_apply, hsymm x y, LinearEquiv.coe_toLinearMap, α.apply_symm_apply]
     _ = B (α.toLinearMap (α.symm x)) (μ (α.symm y) (α.symm z)) :=
           hQ.homInvariant (α.symm x) (α.symm y) (α.symm z)
     _ = B x (twistBilin μ α.symm.toLinearMap y z) := by
-          simp only [twistBilin_apply, hsymm y z, LinearEquiv.coe_coe, α.apply_symm_apply]
+          simp only [twistBilin_apply, hsymm y z, LinearEquiv.coe_toLinearMap, α.apply_symm_apply]
 
 /-- **Involutive quadratic Hom-Novikov untwisting**: if `(μ, α)` is an involutive Hom-Novikov
 `R`-algebra and `(μ, α, B)` is quadratic Hom-Novikov, then `(twistBilin μ α, B)` is an untwisted
@@ -455,7 +460,7 @@ two-sided annihilator center `NovikovPoisson.novikovCenter` unchanged. -/
 theorem novikovCenter_twistBilin_equiv (μ : A →ₗ[R] A →ₗ[R] A) (α : A ≃ₗ[R] A) :
     NovikovPoisson.novikovCenter (twistBilin μ α.toLinearMap) = NovikovPoisson.novikovCenter μ := by
   ext x
-  simp only [NovikovPoisson.mem_novikovCenter_iff, twistBilin_apply, LinearEquiv.coe_coe,
+  simp only [NovikovPoisson.mem_novikovCenter_iff, twistBilin_apply, LinearEquiv.coe_toLinearMap,
     map_eq_zero_iff α α.injective]
 
 /-- Unconditional inclusion of the two-sided multiplication center `NovikovPoisson.novikovCenter μ`
@@ -481,7 +486,7 @@ theorem commBilin_mem_novikovCenter {μ : A →ₗ[R] A →ₗ[R] A} {α : A ≃
     (isMultiplicative_iff.mp hQ.isMultiplicative u v).symm
   have heq : twistBilin μ α.symm.toLinearMap (α y) (α z) -
       twistBilin μ α.symm.toLinearMap (α z) (α y) = commBilin μ y z := by
-    simp only [twistBilin_apply, commBilin_apply, LinearEquiv.coe_coe]
+    simp only [twistBilin_apply, commBilin_apply, LinearEquiv.coe_toLinearMap]
     rw [hmult y z, hmult z y, α.symm_apply_apply, α.symm_apply_apply]
   rwa [heq] at hmem
 
@@ -602,7 +607,7 @@ theorem isInvolutiveHomNovikov_swapProdMul :
 theorem isTwistedSelfAdjoint_dotFormProd_swapEquiv :
     IsTwistedSelfAdjoint (dotFormProd R) (swapEquiv R).toLinearMap :=
   isTwistedSelfAdjoint_iff.mpr fun x y ↦ by
-    simp only [dotFormProd_apply, LinearEquiv.coe_coe, swapEquiv_apply]
+    simp only [dotFormProd_apply, LinearEquiv.coe_toLinearMap, swapEquiv_apply]
     ring
 
 /-- `(swapProdMul R, (swapEquiv R).toLinearMap, dotFormProd R)` is a regular quadratic Hom-Novikov
@@ -615,7 +620,7 @@ theorem isMultiplicativeQuadraticHomNovikov_swapProdMul :
     Prod.ext (by simpa using hx (1, 0)) (by simpa using hx (0, 1))
   refine ⟨(isInvolutiveHomNovikov_swapProdMul R).isMultiplicativeHomNovikov, hsymm,
     ⟨hleft, fun y hy ↦ hleft y fun z ↦ (hsymm.eq y z).trans (hy z)⟩, fun x y z ↦ ?_⟩
-  simp only [dotFormProd_apply, swapProdMul_apply, LinearEquiv.coe_coe, swapEquiv_apply]
+  simp only [dotFormProd_apply, swapProdMul_apply, LinearEquiv.coe_toLinearMap, swapEquiv_apply]
   ring
 
 end ExponentSharpness
@@ -635,7 +640,8 @@ theorem not_isHomBilinInvariant_twistBilin_swapProdMul_of_even {n : ℕ} (hn : E
   rw [swapEquiv_pow_of_even R hn, swapEquiv_pow_succ_of_even R hn, twistBilin_id]
   intro hinv
   have h10 := hinv (1, 0) (1, 0) (0, 1)
-  simp only [twistBilinForm_apply, dotFormProd_apply, swapProdMul_apply, LinearEquiv.coe_coe,
+  simp only [twistBilinForm_apply, dotFormProd_apply, swapProdMul_apply,
+      LinearEquiv.coe_toLinearMap,
     swapEquiv_apply, mul_one, mul_zero, add_zero] at h10
   exact one_ne_zero h10
 
@@ -866,7 +872,7 @@ theorem isInvolutiveHomNovikov_q6TwistMul :
 theorem isTwistedSelfAdjoint_q6SumForm_q6SwapEquiv :
     IsTwistedSelfAdjoint (q6SumForm R) (q6SwapEquiv R).toLinearMap :=
   isTwistedSelfAdjoint_iff.mpr fun x y ↦ by
-    simp only [q6SumForm_apply, LinearEquiv.coe_coe, q6SwapEquiv_apply, add_comm]
+    simp only [q6SumForm_apply, LinearEquiv.coe_toLinearMap, q6SwapEquiv_apply, add_comm]
 
 end Q6Defs
 
@@ -899,7 +905,7 @@ theorem q6SwapEquiv_toLinearMap_ne_id :
     (q6SwapEquiv R).toLinearMap ≠ LinearMap.id := by
   intro hid
   have h1 := congr(($(hid) ((q6Delta R 0, 0), 0)).2.1 0)
-  simp only [LinearEquiv.coe_coe, q6SwapEquiv_apply, LinearMap.id_apply, Prod.fst_zero,
+  simp only [LinearEquiv.coe_toLinearMap, q6SwapEquiv_apply, LinearMap.id_apply, Prod.fst_zero,
     Pi.zero_apply, q6Delta, ↓reduceIte] at h1
   exact one_ne_zero h1
 

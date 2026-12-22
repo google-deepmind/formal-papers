@@ -4,6 +4,8 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Analytic.Inverse
 
@@ -33,6 +35,11 @@ Schröder's equation `φ (f z) = λ * φ z` with `φ z₀ = 0` and `deriv φ z�
 - `Dynamics.not_isKoenigsLinearizer_of_deriv_eq_zero`, `Dynamics.isKoenigsLinearizer_id_half_mul`,
   `Dynamics.exists_isKoenigsLinearizer_half_mul_add_sq_not_eventuallyEq_id`,
   `Dynamics.not_exists_isKoenigsLinearizer_sq`: superattracting obstruction and concrete witnesses.
+
+## References
+
+* Michael Bickford, *$\varrho$: The Self-Referential Fixed Point of the Complex Exponential*,
+  arXiv:2606.01668 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -10,6 +10,11 @@ This module develops finite-dimensional Kronecker products indexed by `Fin`, ite
 tensor products `Matrix.qubitTensor` over `Fin (2 ^ n)`, binary bit-tuple indexing
 `Matrix.bitsEquiv` / `Matrix.bitIndex`, and the real Sylvester-Hadamard matrices
 `PaperLib.LinearAlgebra.sylvesterHadamard`. All results are proved using standard Lean axioms.
+
+## References
+
+* M. M. Fedin, A. A. Morozov, *Mathematical aspects of the decomposition of diagonal U(N)
+  operators*, arXiv:2510.11735 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

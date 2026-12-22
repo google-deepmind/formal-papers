@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Decay
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Multivariate Torus Convolution and Operator-Valued $L^2$ Fourier Multipliers
@@ -208,25 +209,27 @@ private def lpMulCLM {ι : Type*} [Nonempty ι] (m : ι → ℂ) (hm : ∃ C, �
       (Real.rpow_le_rpow (norm_nonneg _) (hCb n) (by norm_num)) (by positivity)
   have hmem (x : lp (fun _ : ι ↦ ℂ) 2) : Memℓp (fun n ↦ m n * x n) 2 := by
     rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
-    exact (((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 x.2).mul_left
+    exact (((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 x.memℓp).mul_left
       (C ^ (2 : ℝ))).of_nonneg_of_le (fun _ ↦ by positivity) (hpt x)
   refine LinearMap.mkContinuous
     { toFun := fun x ↦ ⟨fun n ↦ m n * x n, hmem x⟩
-      map_add' := fun x y ↦ by ext n; simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+      map_add' := fun x y ↦ by
+        ext n; simp only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, mul_add]
       map_smul' := fun c x ↦ by
         ext n
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm] }
+        simp only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          mul_left_comm] }
     C fun x ↦ ?_
   rw [lp.norm_eq_tsum_rpow (by norm_num : 0 < (2 : ℝ≥0∞).toReal),
     lp.norm_eq_tsum_rpow (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
-  have hx := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 x.2
+  have hx := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 x.memℓp
   have hmx := (memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 (hmem x)
   have hsum : ∑' n, ‖m n * x n‖ ^ (2 : ℝ) ≤ C ^ (2 : ℝ) * ∑' n, ‖x n‖ ^ (2 : ℝ) := by
     rw [← tsum_mul_left]; exact hmx.tsum_le_tsum (hpt x) (hx.mul_left _)
   calc
     (∑' n, ‖(⟨fun k ↦ m k * x k, hmem x⟩ : lp (fun _ : ι ↦ ℂ) 2) n‖ ^ (2 : ℝ≥0∞).toReal) ^
         (1 / (2 : ℝ≥0∞).toReal)
-        = (∑' n, ‖m n * x n‖ ^ (2 : ℝ)) ^ (1 / (2 : ℝ)) := by norm_num
+        = (∑' n, ‖m n * x n‖ ^ (2 : ℝ)) ^ (1 / (2 : ℝ)) := by simp only [lp.coe_mk]; norm_num
     _ ≤ (C ^ (2 : ℝ) * ∑' n, ‖x n‖ ^ (2 : ℝ)) ^ (1 / (2 : ℝ)) :=
           Real.rpow_le_rpow (tsum_nonneg fun _ ↦ by positivity) hsum (by norm_num)
     _ = C * (∑' n, ‖x n‖ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) := by
@@ -291,7 +294,7 @@ theorem scalarMultiplierCLM_add {m₁ m₂ : (d → ℤ) → ℂ}
       scalarMultiplierCLM m₁ h₁ + scalarMultiplierCLM m₂ h₂ := by
   ext f : 1; refine eq_of_mFourierCoeff_eq fun n ↦ ?_
   rw [add_apply, mFourierCoeff_scalarMultiplierCLM, ← mFourierReprVol_apply (_ + _), map_add,
-    lp.coeFn_add, Pi.add_apply, mFourierReprVol_apply, mFourierReprVol_apply,
+    FunLike.coe_add, Pi.add_apply, mFourierReprVol_apply, mFourierReprVol_apply,
     mFourierCoeff_scalarMultiplierCLM, mFourierCoeff_scalarMultiplierCLM, add_mul]
 
 /-- Scalar multiplication of a scalar `L²` Fourier multiplier scales its symbol. -/
@@ -300,7 +303,7 @@ theorem scalarMultiplierCLM_smul (c : ℂ) {m : (d → ℤ) → ℂ}
     scalarMultiplierCLM (fun n ↦ c * m n) hcm = c • scalarMultiplierCLM m hm := by
   ext f : 1; refine eq_of_mFourierCoeff_eq fun n ↦ ?_
   rw [smul_apply, mFourierCoeff_scalarMultiplierCLM, ← mFourierReprVol_apply (c • _), map_smul,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mFourierReprVol_apply,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mFourierReprVol_apply,
     mFourierCoeff_scalarMultiplierCLM, mul_assoc]
 
 /-- A constant symbol `c` induces scalar multiplication `c • id` on `L²(UnitAddTorus d, ℂ)`. -/
@@ -308,7 +311,7 @@ theorem scalarMultiplierCLM_const (c : ℂ) (hc : ∃ C, ∀ _ : d → ℤ, ‖c
     scalarMultiplierCLM (fun _ ↦ c) hc = c • ContinuousLinearMap.id ℂ _ := by
   ext f : 1; refine eq_of_mFourierCoeff_eq fun n ↦ ?_
   rw [smul_apply, ContinuousLinearMap.id_apply, mFourierCoeff_scalarMultiplierCLM,
-    ← mFourierReprVol_apply (c • _), map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    ← mFourierReprVol_apply (c • _), map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     mFourierReprVol_apply]
 
 /-- **Adjoint identity** for scalar `L²` Fourier multipliers: the adjoint of symbol `m` has
@@ -464,7 +467,7 @@ private theorem integral_mFourier_eq (n : d → ℤ) :
     ∫ x : UnitAddTorus d, mFourier n x = (Pi.single n 1 : (d → ℤ) → ℂ) 0 := by
   have h := TauCeti.UnitAddTorus.mFourierCoeff_mFourier (d := d) n 0
   simpa only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, neg_zero, mFourier_zero,
-    ContinuousMap.one_apply, smul_eq_mul, one_mul] using h
+    one_apply, smul_eq_mul, one_mul] using h
 
 private theorem integral_re_mFourier_neg (n : d → ℤ) :
     ∫ x : UnitAddTorus d, (mFourier (-n) x).re = if n = 0 then 1 else 0 := by
@@ -777,7 +780,7 @@ private theorem mFourierCoeff_opMultiplierCoordCLM (M : (d → ℤ) → (E →L[
     rw [← mFourierReprVol_apply]
     simp only [opMultiplierCoordCLM, FunLike.coe_sum, Finset.sum_apply,
       ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars', map_sum,
-      lp.coeFn_sum, mFourierReprVol_apply, mFourierCoeff_scalarMultiplierCLM]; rfl
+      FunLike.coe_sum, mFourierReprVol_apply, mFourierCoeff_scalarMultiplierCLM]; rfl
   have hlin (v : E) : ∑ j, ⟪b i, M n (b j)⟫_ℝ * ⟪b j, v⟫_ℝ = ⟪b i, M n v⟫_ℝ := by
     conv_rhs => rw [← b.sum_repr' v]
     rw [map_sum, inner_sum]

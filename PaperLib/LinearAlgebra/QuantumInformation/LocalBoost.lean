@@ -27,6 +27,12 @@ between adjacent commutator-bounded strictly local submodules under standard Lea
   `QuantumInformation.boostLocalEquiv`, `QuantumInformation.boostLocalEquiv_apply_coe`: boost
   linear equivalence `commutatorBoundedSubmodule b H (k - 1) ≃ₗ[𝕜] commutatorBoundedSubmodule b H k`
   for `3 ≤ k` and `2 * k ≤ N`.
+
+## References
+
+* Shunsuke Sengoku, Haruki Watanabe, *Absence of nontrivial local conserved quantities in a
+  class of $U(1)$-symmetric spin-1 chains*, arXiv:2608.17548 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -43,7 +49,7 @@ private lemma repr_sum_apply {ι σ τ R β : Type*} [Fintype ι] [DecidableEq �
     (f : β → Matrix (ι → σ) (ι → σ) R) (α : ι → Option τ) :
     (piKroneckerBasis b).repr (∑ x ∈ s, f x) α =
       ∑ x ∈ s, (piKroneckerBasis b).repr (f x) α := by
-  change (Finsupp.lapply α (R := R)) ((piKroneckerBasis b).repr (∑ x ∈ s, f x)) = _
+  change (FunLike.evalLinearMap R _ α) ((piKroneckerBasis b).repr (∑ x ∈ s, f x)) = _
   rw [map_sum, map_sum]
   rfl
 
@@ -111,12 +117,12 @@ private lemma repr_sum_mul_basis_disjoint {ι σ τ R : Type*} [Fintype ι] [Dec
   · conv_lhs => rw [← sum_support_repr b (hY μ₀ hμ₀)]
     rw [Finset.sum_mul, repr_sum_apply, Finset.sum_eq_single ν]
     · rw [smul_mul_assoc, piKroneckerBasis_mul_disjoint b hb_one hdisj hν hμ₀,
-        map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
+        map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
         smul_eq_mul, mul_one]
     · intro ν' hν' hne
       rw [Finset.mem_filter] at hν'
       rw [smul_mul_assoc, piKroneckerBasis_mul_disjoint b hb_one hdisj hν'.2 hμ₀,
-        map_smul, Finsupp.smul_apply, Module.Basis.repr_self]
+        map_smul, smul_apply, Module.Basis.repr_self]
       have hne_γ : (fun z ↦ if z ∈ s₁ then ν' z else μ₀ z) ≠ γ := by
         intro heq; apply hne; funext z
         by_cases hz₁ : z ∈ s₁
@@ -134,7 +140,7 @@ private lemma repr_sum_mul_basis_disjoint {ι σ τ R : Type*} [Fintype ι] [Dec
     refine Finset.sum_eq_zero fun ν' hν' ↦ ?_
     rw [Finset.mem_filter] at hν'
     rw [smul_mul_assoc, piKroneckerBasis_mul_disjoint b hb_one hdisj hν'.2 hμ.2,
-      map_smul, Finsupp.smul_apply, Module.Basis.repr_self]
+      map_smul, smul_apply, Module.Basis.repr_self]
     have hne_γ : (fun z ↦ if z ∈ s₁ then ν' z else μ z) ≠ γ := by
       intro heq; apply hne; funext z
       by_cases hz₁ : z ∈ s₁
@@ -210,7 +216,7 @@ private lemma sum_subsystemLift_sliceMatrix_mul {ι σ τ R : Type*} [Fintype ι
     refine Finset.sum_eq_zero fun a _ ↦ ?_
     have hne : Function.update μ k (some a) ≠ α := fun h ↦ by
       have := congrFun h k; simp [hαk] at this
-    rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hne.symm,
+    rw [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hne.symm,
       smul_zero]
   | some a₀ =>
     let μ₀ : ι → Option τ := Function.update α k none
@@ -221,12 +227,12 @@ private lemma sum_subsystemLift_sliceMatrix_mul {ι σ τ R : Type*} [Fintype ι
             funext z; by_cases hzk : z = k
             · subst hzk; simp [hαk]
             · simp [μ₀, hzk]
-          rw [hupd, map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
+          rw [hupd, map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same,
             smul_eq_mul, mul_one]
         · intro a _ ha
           have hne : Function.update μ₀ k (some a) ≠ α := fun h ↦ ha (by
             have := congrFun h k; simpa [hαk] using this)
-          rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self,
+          rw [map_smul, smul_apply, Module.Basis.repr_self,
             Finsupp.single_eq_of_ne hne.symm, smul_zero]
         · simp
       · intro μ hμ hne_μ
@@ -241,7 +247,7 @@ private lemma sum_subsystemLift_sliceMatrix_mul {ι σ τ R : Type*} [Fintype ι
               by_contra h; exact hk (hμ.2 ((mem_stringSupport_iff μ z).mpr h))
             simp [μ₀, hμk]
           · have hz := congrFun heq z; simpa [μ₀, hzk] using hz
-        rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self,
+        rw [map_smul, smul_apply, Module.Basis.repr_self,
           Finsupp.single_eq_of_ne hne.symm, smul_zero]
       · intro hnot; exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ μ₀, hμ₀_s⟩) hnot
     · have hX0 : (piKroneckerBasis b).repr X α = 0 := by
@@ -262,7 +268,7 @@ private lemma sum_subsystemLift_sliceMatrix_mul {ι σ τ R : Type*} [Fintype ι
         have hzμ : μ z = α z := by have := congrFun heq z; simpa [hzk] using this
         exact hμ.2 ((mem_stringSupport_iff μ z).mpr (by
           have := (mem_stringSupport_iff μ₀ z).mp hz; simpa [μ₀, hzk, ← hzμ] using this))
-      rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hne.symm,
+      rw [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hne.symm,
         smul_zero]
 
 private lemma mul_lie_of_commute_right {R : Type*} [Ring R] {u v w : R} (hvw : ⁅v, w⁆ = 0) :
@@ -315,7 +321,7 @@ theorem commutator_left_eq_zero_of_mem_strictlyLocalAt {N : ℕ} [NeZero N] {σ 
     have hμ_supp : piKroneckerBasis b μ ∈ supportSubmodule b s_rest := by
       rw [mem_supportSubmodule_iff]
       intro δ hδ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hδ
-      by_cases h : μ = δ
+      by_cases h : δ = μ
       · subst h; exact hμ.2
       · simp [h] at hδ
     exact (mul_lie_of_commute_right
@@ -340,7 +346,7 @@ theorem commutator_left_eq_zero_of_mem_strictlyLocalAt {N : ℕ} [NeZero N] {σ 
     have hcoord := repr_sum_mul_basis_disjoint b hb_one hdisj
       (fun m ↦ ⁅Matrix.subsystemLift (α := fun _ ↦ σ) (j + 1) (sliceMatrix b (j + 1) X m), H2 j⁆)
       hY_supp hν.2 hμ.2
-    rw [hcomm_sum, map_zero, Finsupp.zero_apply] at hcoord
+    rw [hcomm_sum, map_zero, zero_apply] at hcoord
     rw [← hcoord, zero_smul]
   rw [(hInj j _ (sliceMatrix_trace_eq_zero b hb_tr (j + 1) X μ)).1 hcomm_μ,
     Matrix.subsystemLift_zero, zero_mul]
@@ -390,7 +396,7 @@ theorem commutator_right_eq_zero_of_mem_strictlyLocalAt {N : ℕ} [NeZero N] {σ
     have hμ_supp : piKroneckerBasis b μ ∈ supportSubmodule b s_rest := by
       rw [mem_supportSubmodule_iff]
       intro β hβ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hβ
-      by_cases h : μ = β
+      by_cases h : β = μ
       · subst h; exact hμ.2
       · simp [h] at hβ
     exact (mul_lie_of_commute_right
@@ -415,7 +421,7 @@ theorem commutator_right_eq_zero_of_mem_strictlyLocalAt {N : ℕ} [NeZero N] {σ
     have hcoord := repr_sum_mul_basis_disjoint b hb_one hdisj
       (fun m ↦ ⁅Matrix.subsystemLift (α := fun _ ↦ σ) k (sliceMatrix b k X m), H2 k⁆)
       hY_supp hν.2 hμ.2
-    rw [hcomm_sum, map_zero, Finsupp.zero_apply] at hcoord
+    rw [hcomm_sum, map_zero, zero_apply] at hcoord
     rw [← hcoord, zero_smul]
   rw [(hInj k _ (sliceMatrix_trace_eq_zero b hb_tr k X μ)).2 hcomm_μ,
     Matrix.subsystemLift_zero, zero_mul]
@@ -564,7 +570,7 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
             have hα_s : piKroneckerBasis b α ∈ supportSubmodule b (sL ∪ sM) := by
               rw [mem_supportSubmodule_iff]
               intro δ hδ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hδ
-              by_cases h : α = δ
+              by_cases h : δ = α
               · subst h; exact hα.2
               · simp [h] at hδ
             exact (mul_lie_of_commute_right
@@ -581,7 +587,7 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
             have hβ_s : piKroneckerBasis b β ∈ supportSubmodule b (sM ∪ sR) := by
               rw [mem_supportSubmodule_iff]
               intro δ hδ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hδ
-              by_cases h : β = δ
+              by_cases h : δ = β
               · subst h; exact hβ.2
               · simp [h] at hδ
             rw [mul_lie_of_commute_right
@@ -631,12 +637,12 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
     have hemb0 : embedTr d = 0 := (hInj kR (embedTr d) hd_tr).2 hcomm0
     funext a
     change d a = 0
-    have hrepr0 : b.repr (embedTr d) (some a) = 0 := by rw [hemb0, map_zero, Finsupp.zero_apply]
-    change (Finsupp.lapply (some a) (R := 𝕜)) (b.repr (∑ c : τ, d c • b (some c))) = 0 at hrepr0
+    have hrepr0 : b.repr (embedTr d) (some a) = 0 := by rw [hemb0, map_zero, zero_apply]
+    change (FunLike.evalLinearMap 𝕜 _ (some a)) (b.repr (∑ c : τ, d c • b (some c))) = 0 at hrepr0
     rw [map_sum, map_sum, Finset.sum_eq_single a] at hrepr0
     · simpa [Module.Basis.repr_self] using hrepr0
     · intro c _ hca
-      rw [map_smul, map_smul, smul_eq_mul, Finsupp.lapply_apply, Module.Basis.repr_self,
+      rw [map_smul, map_smul, smul_eq_mul, FunLike.evalLinearMap_apply, Module.Basis.repr_self,
         Finsupp.single_eq_of_ne (by simpa using hca.symm), mul_zero]
     · simp
   obtain ⟨ΨR, hΨR⟩ := LinearMap.exists_leftInverse_of_injective ΦR hΦR_inj
@@ -724,7 +730,7 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
                 rw [subsystemLiftAlgHom_apply, Matrix.subsystemLift_smul]
             rw [hsite, sum_lie, ← Finset.sum_neg_distrib, repr_sum_apply]
             refine Finset.sum_congr rfl fun νR _ ↦ ?_
-            rw [smul_lie, ← smul_neg, map_smul, Finsupp.smul_apply, smul_eq_mul]
+            rw [smul_lie, ← smul_neg, map_smul, smul_apply, smul_eq_mul]
       _ = ∑ νR ∈ sR_set, (ΦR tA νR) * (ΨR (Pi.single νR 1) a) := by
             refine Finset.sum_congr rfl fun νR hνR_mem ↦ ?_
             have hνR := (Finset.mem_filter.mp hνR_mem).2
@@ -776,7 +782,7 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
     rw [mem_strictlyLocalAtSubmodule_iff]
     intro δ hδ
     rw [Module.Basis.repr_self, Finsupp.single_apply] at hδ
-    have hγδ : γ₀ = δ := by by_contra h; simp [h] at hδ
+    have hγδ : δ = γ₀ := by by_contra h; simp [h] at hδ
     subst hγδ
     have hkR_end : (i + 1) + ((m - 1 - 1 : ℕ) : ZMod N) = kR := by
       dsimp [kR]
@@ -851,7 +857,7 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
         have hμM_s : piKroneckerBasis b μM ∈ supportSubmodule b sM := by
           rw [mem_supportSubmodule_iff]
           intro δ hδ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hδ
-          by_cases h : μM = δ
+          by_cases h : δ = μM
           · subst h; exact hμM
           · simp [h] at hδ
         have hkR_s : Matrix.subsystemLift (α := fun _ ↦ σ) kR (b (some a)) ∈
@@ -937,7 +943,7 @@ theorem exists_unique_bridge_of_boundary_eq {N : ℕ} [NeZero N] {σ τ 𝕜 : T
                 supportSubmodule b (sL ∪ sM) := by
               rw [mem_supportSubmodule_iff]
               intro δ hδ; rw [Module.Basis.repr_self, Finsupp.single_apply] at hδ
-              by_cases h : mergeString sL νL μM = δ
+              by_cases h : δ = mergeString sL νL μM
               · subst h
                 intro z hz; by_cases hzL : z ∈ sL
                 · exact Finset.mem_union_left _ hzL
@@ -1020,29 +1026,29 @@ noncomputable def boostLocalMap {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
     commutatorBoundedSubmodule b (∑ j : ZMod N, (H2 j + H1 j)) (k - 1) →ₗ[𝕜]
       commutatorBoundedSubmodule b (∑ j : ZMod N, (H2 j + H1 j)) k where
   toFun X :=
-    ⟨∑ i : ZMod N, ⁅localPartAt b (k - 1) i X.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆,
+    ⟨∑ i : ZMod N, ⁅localPartAt b (k - 1) i X.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆,
       (mem_commutatorBoundedSubmodule_iff ..).mpr (by
         have hk1_sub : k - 1 - 1 = k - 2 := rfl
         have hYi : ∀ i : ZMod N,
-            ⁅localPartAt b (k - 1) i X.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ ∈
+            ⁅localPartAt b (k - 1) i X.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ ∈
               strictlyLocalAtSubmodule b k i := by
           intro i
           have h := commutator_mem_strictlyLocalAt_of_right_overlap b hb_one hb_tr
-            (l := k - 1) (by omega) (by omega) (localPartAt_mem b (k - 1) i X.1)
+            (l := k - 1) (by omega) (by omega) (localPartAt_mem b (k - 1) i X.val)
             (by simpa [hk1_sub] using hH2 (i + ((k - 2 : ℕ) : ZMod N)))
           simpa [Nat.sub_add_cancel (by omega : 1 ≤ k)] using h
         have hY_mem : (∑ i : ZMod N,
-            ⁅localPartAt b (k - 1) i X.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆) ∈
+            ⁅localPartAt b (k - 1) i X.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆) ∈
               strictlyLocalSubmodule b k := sum_mem_strictlyLocalSubmodule b hkN hYi
         refine ⟨hY_mem, (opLen_commutator_le_iff_boundary b hb_one hb_tr hH2 hH1
           (by omega) hkN hY_mem).mpr fun i ↦ ?_⟩
         rw [localPartAt_sum_of_mem_strictlyLocalAtSubmodule b hkN hYi i,
           localPartAt_sum_of_mem_strictlyLocalAtSubmodule b hkN hYi (i + 1)]
-        have hXmem := (mem_commutatorBoundedSubmodule_iff ..).mp X.2
+        have hXmem := (mem_commutatorBoundedSubmodule_iff ..).mp X.property
         have hbd := (opLen_commutator_le_iff_boundary b hb_one hb_tr hH2 hH1
           (l := k - 1) (by omega) (by omega) hXmem.1).mp hXmem.2 i
-        have hYi_eq : ⁅localPartAt b (k - 1) i X.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ =
-            -⁅localPartAt b (k - 1) (i + 1) X.1, H2 i⁆ :=
+        have hYi_eq : ⁅localPartAt b (k - 1) i X.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ =
+            -⁅localPartAt b (k - 1) (i + 1) X.val, H2 i⁆ :=
           eq_neg_of_add_eq_zero_left (by simpa [hk1_sub] using hbd)
         have hshift : (i + 1) + ((k - 2 : ℕ) : ZMod N) = i + ((k - 1 : ℕ) : ZMod N) := by
           have hc : (1 : ZMod N) + ((k - 2 : ℕ) : ZMod N) = ((k - 1 : ℕ) : ZMod N) := by
@@ -1062,9 +1068,9 @@ noncomputable def boostLocalMap {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
             (strictlyLocalAtSubmodule_le_supportSubmodule b 2 i (hH2 i))
             (strictlyLocalAtSubmodule_le_supportSubmodule b 2 _ (hH2 _))
         have hjac :
-            ⁅⁅localPartAt b (k - 1) (i + 1) X.1, H2 i⁆, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆ =
-              ⁅⁅localPartAt b (k - 1) (i + 1) X.1, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆, H2 i⁆ +
-                ⁅localPartAt b (k - 1) (i + 1) X.1,
+            ⁅⁅localPartAt b (k - 1) (i + 1) X.val, H2 i⁆, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆ =
+              ⁅⁅localPartAt b (k - 1) (i + 1) X.val, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆, H2 i⁆ +
+                ⁅localPartAt b (k - 1) (i + 1) X.val,
                   ⁅H2 i, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆⁆ := by
           simp only [Ring.lie_def]; noncomm_ring
         rw [hYi_eq, hshift, neg_lie, hjac, hcomm0, lie_zero, add_zero, neg_add_cancel])⟩
@@ -1083,7 +1089,7 @@ theorem boostLocalMap_coe {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
     (X : commutatorBoundedSubmodule b (∑ j : ZMod N, (H2 j + H1 j)) (k - 1)) :
     (boostLocalMap b hb_one hb_tr hH2 hH1 hk3 hkN X :
       Matrix (ZMod N → σ) (ZMod N → σ) 𝕜) =
-      ∑ i : ZMod N, ⁅localPartAt b (k - 1) i X.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ := by rfl
+      ∑ i : ZMod N, ⁅localPartAt b (k - 1) i X.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ := by rfl
 
 private lemma boostLocalMap_bijective {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
     [Fintype σ] [DecidableEq σ] [Nonempty σ] [Fintype τ] [Field 𝕜] [CharZero 𝕜]
@@ -1101,41 +1107,41 @@ private lemma boostLocalMap_bijective {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
   have hD0 : boostLocalMap b hb_one hb_tr hH2 hH1 hk3 hkN D = 0 := by
     simpa [D, map_sub] using hXY
   have hD_coe : (∑ i : ZMod N,
-      ⁅localPartAt b (k - 1) i D.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆) = 0 :=
+      ⁅localPartAt b (k - 1) i D.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆) = 0 :=
     (boostLocalMap_coe b hb_one hb_tr hH2 hH1 hk3 hkN D).symm.trans (congrArg Subtype.val hD0)
   have hYi : ∀ i : ZMod N,
-      ⁅localPartAt b (k - 1) i D.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ ∈
+      ⁅localPartAt b (k - 1) i D.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ ∈
         strictlyLocalAtSubmodule b k i := by
     intro i
     have h := commutator_mem_strictlyLocalAt_of_right_overlap b hb_one hb_tr
-      (l := k - 1) (by omega) (by omega) (localPartAt_mem b (k - 1) i D.1)
+      (l := k - 1) (by omega) (by omega) (localPartAt_mem b (k - 1) i D.val)
       (hH2 (i + ((k - 2 : ℕ) : ZMod N)))
     simpa [Nat.sub_add_cancel (by omega : 1 ≤ k)] using h
   ext1
-  have hDmem := ((mem_commutatorBoundedSubmodule_iff ..).mp D.2).1
+  have hDmem := ((mem_commutatorBoundedSubmodule_iff ..).mp D.property).1
   refine (eq_zero_iff_forall_localPartAt_eq_zero b (by omega) (by omega) hDmem).mpr fun i ↦ ?_
-  have hcomm_i : ⁅localPartAt b (k - 1) i D.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ = 0 := by
+  have hcomm_i : ⁅localPartAt b (k - 1) i D.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ = 0 := by
     have h := localPartAt_sum_of_mem_strictlyLocalAtSubmodule b hkN hYi i
     rw [hD_coe, map_zero] at h; exact h.symm
   exact commutator_right_eq_zero_of_mem_strictlyLocalAt b hb_one hb_tr hH2 hInj
     (by omega : 1 ≤ k - 1) (by omega : k - 1 + 1 ≤ N) i
-    (localPartAt_mem b (k - 1) i D.1) hcomm_i,
+    (localPartAt_mem b (k - 1) i D.val) hcomm_i,
 by
   intro Y
-  have hYmem := (mem_commutatorBoundedSubmodule_iff ..).mp Y.2
+  have hYmem := (mem_commutatorBoundedSubmodule_iff ..).mp Y.property
   have hbd : ∀ i : ZMod N,
-      ⁅localPartAt b k i Y.1, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆ +
-        ⁅localPartAt b k (i + 1) Y.1, H2 i⁆ = 0 :=
+      ⁅localPartAt b k i Y.val, H2 (i + ((k - 1 : ℕ) : ZMod N))⁆ +
+        ⁅localPartAt b k (i + 1) Y.val, H2 i⁆ = 0 :=
     (opLen_commutator_le_iff_boundary b hb_one hb_tr hH2 hH1 (by omega) hkN hYmem.1).mp hYmem.2
   have hbr : ∀ j : ZMod N,
       ∃ W : Matrix (ZMod N → σ) (ZMod N → σ) 𝕜,
         W ∈ strictlyLocalAtSubmodule b (k - 1) j ∧
-          localPartAt b k (j - 1) Y.1 = -⁅W, H2 (j - 1)⁆ ∧
-          localPartAt b k j Y.1 = ⁅W, H2 ((j - 1) + ((k - 1 : ℕ) : ZMod N))⁆ := by
+          localPartAt b k (j - 1) Y.val = -⁅W, H2 (j - 1)⁆ ∧
+          localPartAt b k j Y.val = ⁅W, H2 ((j - 1) + ((k - 1 : ℕ) : ZMod N))⁆ := by
     intro j
     obtain ⟨W, ⟨hWm, hWA, hWB⟩, _⟩ := exists_unique_bridge_of_boundary_eq b hb_one hb_tr hH2 hInj
-      hk3 hkN (j - 1) (localPartAt_mem b k (j - 1) Y.1)
-      (by simpa using localPartAt_mem b k j Y.1) (by simpa using hbd (j - 1))
+      hk3 hkN (j - 1) (localPartAt_mem b k (j - 1) Y.val)
+      (by simpa using localPartAt_mem b k j Y.val) (by simpa using hbd (j - 1))
     exact ⟨W, by simpa using hWm, hWA, by simpa using hWB⟩
   choose W hW_mem hW_left hW_right using hbr
   have hshift : ∀ j : ZMod N,
@@ -1156,7 +1162,7 @@ by
     rw [hshift i] at h1
     have h2 := hW_left (i + 1)
     simp only [add_sub_cancel_right] at h2
-    have hneg : ⁅W (i + 1), H2 i⁆ = -localPartAt b k i Y.1 :=
+    have hneg : ⁅W (i + 1), H2 i⁆ = -localPartAt b k i Y.val :=
       (neg_eq_iff_eq_neg.mpr h2).symm
     change ⁅W i, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ + ⁅W (i + 1), H2 i⁆ = 0
     rw [← h1, hneg, add_neg_cancel]
@@ -1165,10 +1171,10 @@ by
   rw [boostLocalMap_coe]
   calc
     (∑ i : ZMod N, ⁅localPartAt b (k - 1) i Xval, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆)
-      = ∑ i : ZMod N, localPartAt b k i Y.1 := by
+      = ∑ i : ZMod N, localPartAt b k i Y.val := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [hX_part i, ← hshift i, ← hW_right i]
-    _ = Y.1 := sum_localPartAt_eq_self b (by omega) hkN hYmem.1⟩
+    _ = Y.val := sum_localPartAt_eq_self b (by omega) hkN hYmem.1⟩
 
 /-- Linear isomorphism
 `commutatorBoundedSubmodule b H (k - 1) ≃ₗ[𝕜] commutatorBoundedSubmodule b H k` (`3 ≤ k`,
@@ -1200,7 +1206,7 @@ theorem boostLocalEquiv_apply_coe {N : ℕ} [NeZero N] {σ τ 𝕜 : Type*}
     (X : commutatorBoundedSubmodule b (∑ j : ZMod N, (H2 j + H1 j)) (k - 1)) :
     (boostLocalEquiv b hb_one hb_tr hH2 hH1 hInj hk3 hkN X :
       Matrix (ZMod N → σ) (ZMod N → σ) 𝕜) =
-      ∑ i : ZMod N, ⁅localPartAt b (k - 1) i X.1, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ := by
+      ∑ i : ZMod N, ⁅localPartAt b (k - 1) i X.val, H2 (i + ((k - 2 : ℕ) : ZMod N))⁆ := by
   unfold boostLocalEquiv
   rw [LinearEquiv.ofBijective_apply, boostLocalMap_coe]
 

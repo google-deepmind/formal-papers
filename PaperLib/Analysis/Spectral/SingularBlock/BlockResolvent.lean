@@ -6,9 +6,12 @@ public import PaperLib.Analysis.InnerProductSpace.RiccatiSubspace
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.MeasureTheory.Integral.Circle.Integral
 
 /-!
 # Block Resolvent and Cauchy-Integral Estimates for Singular Block Families
@@ -32,6 +35,11 @@ projection (`circleRieszProjection_smul_radius`, `circleIntegrable_comp_clm`,
 * `Matrix.SingularBlockFamily.spectral_complement_of_circleRieszProjection`,
   `Matrix.SingularBlockFamily.exists_roots_ofFn`,
   `Matrix.SingularBlockFamily.tendsto_rpow_neg_nhdsGT_zero`
+
+## References
+
+* Justo E. Karell, *Spectral Analysis and Redistribution Thresholds for Cut-Cell Finite-Volume
+  Methods*, arXiv:2607.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -493,13 +501,8 @@ lemma circleRieszProjection_smul_radius {E : Type*} [NormedAddCommGroup E]
 lemma circleIntegral_comp_clm {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (L : E →L[ℂ] F) {f : ℂ → E} {c : ℂ} {R : ℝ} (hf : CircleIntegrable f c R) :
-    L (∮ z in C(c, R), f z) = ∮ z in C(c, R), L (f z) := by
-  simp only [circleIntegral]
-  have hcomm := (L.restrictScalars ℝ).intervalIntegral_comp_comm hf.out
-  change (L.restrictScalars ℝ) (∫ θ in (0 : ℝ)..2 * π,
-    deriv (circleMap c R) θ • f (circleMap c R θ)) = _
-  rw [← hcomm]
-  refine intervalIntegral.integral_congr fun θ _ ↦ L.map_smul _ _
+    L (∮ z in C(c, R), f z) = ∮ z in C(c, R), L (f z) :=
+  (L.circleIntegral_comp_comm hf).symm
 
 /-- Postcomposition with a continuous `ℂ`-linear map preserves `CircleIntegrable`. -/
 lemma circleIntegrable_comp_clm {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -687,14 +690,15 @@ private lemma isSpectralCycle_toPMap_circleCycle {E : Type*} [NormedAddCommGroup
       (lt_of_le_of_ne (Metric.mem_closedBall.mp hcb) fun heq ↦
         (_root_.spectrum.mem_iff.mp hsp) (hres (Metric.mem_sphere.mpr heq)))⟩,
       fun ⟨hsp, hb⟩ ↦ ⟨Metric.ball_subset_closedBall hb, hsp⟩⟩
-  have hspec_closed : IsClosed (_root_.spectrum ℂ T) := _root_.spectrum.isClosed T
+  have hspec_closed : IsClosed (_root_.spectrum ℂ T) := _root_.spectrum.isClosed ℂ T
   have hsdiff : _root_.spectrum ℂ T \ (_root_.spectrum ℂ T ∩ Metric.ball c R) =
       _root_.spectrum ℂ T ∩ (Metric.ball c R)ᶜ := by ext z; simp [and_comm]
   refine ⟨?_, ?_, hcl ▸ (isCompact_closedBall c R).inter_right hspec_closed, ?_,
     fun w hw ↦ TauCeti.Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt
       (Metric.mem_ball.mp hw.2), ?_⟩
   · rw [TauCeti.Contour.Cycle.isIn_iff, TauCeti.Contour.Cycle.trace_circleCycle, abs_of_pos hR]
-    exact fun z hz ↦ (ContinuousLinearMap.mem_resolventSet_toPMap_top_iff _ _).mpr (hres hz)
+    exact fun z hz ↦
+      (ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff _ _).mpr (hres hz)
   · rw [ContinuousLinearMap.spectrum_toPMap_top]; exact Set.inter_subset_left
   · rw [ContinuousLinearMap.spectrum_toPMap_top, hsdiff]
     exact hspec_closed.inter Metric.isOpen_ball.isClosed_compl
@@ -780,16 +784,16 @@ lemma spectral_complement_of_circleRieszProjection {ι : Type*} [Fintype ι] [De
       refine ⟨k, Subtype.ext ?_⟩
       let S_op : Module.End ℂ (EuclideanSpace ℂ ι) := T.toLinearMap - z • 1
       let SM_op : Module.End ℂ M := TM - z • 1
-      change ((SM_op ^ k) ⟨P v, ⟨v, rfl⟩⟩).1 = 0
-      have hcomm : ∀ l : ℕ, ((SM_op ^ l) ⟨P v, ⟨v, rfl⟩⟩).1 =
+      change ((SM_op ^ k) ⟨P v, ⟨v, rfl⟩⟩).val = 0
+      have hcomm : ∀ l : ℕ, ((SM_op ^ l) ⟨P v, ⟨v, rfl⟩⟩).val =
           P ((S_op ^ l) v) := fun l ↦ by
         induction l with
         | zero => rfl
         | succ l ih =>
           rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp]
           set u := (S_op ^ l) v
-          change T ((SM_op ^ l) ⟨P v, ⟨v, rfl⟩⟩).1 -
-            z • ((SM_op ^ l) ⟨P v, ⟨v, rfl⟩⟩).1 = P (T u - z • u)
+          change T ((SM_op ^ l) ⟨P v, ⟨v, rfl⟩⟩).val -
+            z • ((SM_op ^ l) ⟨P v, ⟨v, rfl⟩⟩).val = P (T u - z • u)
           rw [ih, map_sub, map_smul, hPT_apply u]
       rw [hcomm k, show (S_op ^ k) v = 0 from hk, map_zero]
     obtain ⟨k, hk_gen⟩ := (Module.End.mem_maxGenEigenspace TM z _).mp hPv_gen
@@ -801,15 +805,15 @@ lemma spectral_complement_of_circleRieszProjection {ι : Type*} [Fintype ι] [De
         have hmem_bot : (⟨P v, ⟨v, rfl⟩⟩ : M) ∈ (⊥ : Submodule ℂ M) := hbot ▸ hk_mem
         exact hPv (congrArg Subtype.val ((Submodule.mem_bot (R := ℂ)).mp hmem_bot)))
     obtain ⟨w, hw_eig⟩ := hTM_eig.exists_hasEigenvector
-    have hTw : T w.1 = z • w.1 := by simpa [TM] using congrArg Subtype.val hw_eig.apply_eq_smul
+    have hTw : T w.val = z • w.val := by simpa [TM] using congrArg Subtype.val hw_eig.apply_eq_smul
     let w' : LinearMap.range ((T.toLinearMap.toPMap ⊤).rieszProjection
-        (TauCeti.Contour.circleCycle 0 R)).toLinearMap := ⟨w.1, hP_eq ▸ w.2⟩
+        (TauCeti.Contour.circleCycle 0 R)).toLinearMap := ⟨w.val, hP_eq ▸ w.property⟩
     have hspecM : z ∈ _root_.spectrum ℂ (LinearPMap.spectralPartOnRange hC) := by
       rw [_root_.spectrum.mem_iff]; intro hu
       have h0 : (algebraMap ℂ _ z - LinearPMap.spectralPartOnRange hC) w' = 0 := Subtype.ext <| by
-        change z • w.1 - (LinearPMap.spectralPartOnRange hC w' : EuclideanSpace ℂ ι) = 0
+        change z • w.val - (LinearPMap.spectralPartOnRange hC w' : EuclideanSpace ℂ ι) = 0
         rw [LinearPMap.coe_spectralPartOnRange_apply]
-        change z • w.1 - T w.1 = 0; rw [hTw, sub_self]
+        change z • w.val - T w.val = 0; rw [hTw, sub_self]
       let ui : LinearMap.range ((T.toLinearMap.toPMap ⊤).rieszProjection
             (TauCeti.Contour.circleCycle 0 R)).toLinearMap →L[ℂ]
           LinearMap.range ((T.toLinearMap.toPMap ⊤).rieszProjection
@@ -818,7 +822,7 @@ lemma spectral_complement_of_circleRieszProjection {ι : Type*} [Fintype ι] [De
       have h1 := congrArg ui h0; rw [map_zero, ← mul_apply_eq_comp] at h1
       have h2 : ui * (algebraMap ℂ _ z - LinearPMap.spectralPartOnRange hC) = 1 := by
         simpa only [ui, IsUnit.unit_spec] using hu.unit.inv_mul
-      rw [h2, one_apply_eq_self] at h1; exact hw_eig.2 (Subtype.ext (congrArg (·.1) h1))
+      rw [h2, one_apply_eq_self] at h1; exact hw_eig.2 (Subtype.ext (congrArg (·.val) h1))
     exact hz_out (LinearPMap.spectrum_spectralPartOnRange hC ▸ hspecM).2
   have hN_ball : ∀ z : ℂ, z ∈ Metric.ball (0 : ℂ) R →
       ∀ v ∈ Module.End.maxGenEigenspace T.toLinearMap z, v ∈ N → v = 0 := fun z hz v hv hvN ↦ by
@@ -829,14 +833,14 @@ lemma spectral_complement_of_circleRieszProjection {ι : Type*} [Fintype ι] [De
       refine ⟨k, Subtype.ext ?_⟩
       let S_op : Module.End ℂ (EuclideanSpace ℂ ι) := T.toLinearMap - z • 1
       let SN_op : Module.End ℂ N := TN - z • 1
-      change ((SN_op ^ k) ⟨v, hvN⟩).1 = 0
-      have hcomm : ∀ l : ℕ, ((SN_op ^ l) ⟨v, hvN⟩).1 =
+      change ((SN_op ^ k) ⟨v, hvN⟩).val = 0
+      have hcomm : ∀ l : ℕ, ((SN_op ^ l) ⟨v, hvN⟩).val =
           (S_op ^ l) v := fun l ↦ by
         induction l with
         | zero => rfl
         | succ l ih =>
           rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp]
-          change T ((SN_op ^ l) ⟨v, hvN⟩).1 - z • ((SN_op ^ l) ⟨v, hvN⟩).1 =
+          change T ((SN_op ^ l) ⟨v, hvN⟩).val - z • ((SN_op ^ l) ⟨v, hvN⟩).val =
             T ((S_op ^ l) v) - z • (S_op ^ l) v
           rw [ih]
       rw [hcomm k, show (S_op ^ k) v = 0 from hk]
@@ -850,16 +854,16 @@ lemma spectral_complement_of_circleRieszProjection {ι : Type*} [Fintype ι] [De
         exact hv0 (congrArg Subtype.val ((Submodule.mem_bot (R := ℂ)).mp hmem_bot)))
     obtain ⟨w, hw_eig⟩ := hTN_eig.exists_hasEigenvector
     let y : (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).domain :=
-      ⟨⟨w.1, hP_eq ▸ w.2⟩,
+      ⟨⟨w.val, hP_eq ▸ w.property⟩,
         (LinearPMap.mem_spectralPartOnKer_domain hC.isIn_resolventSet).2 trivial⟩
     have hAy : LinearPMap.spectralPartOnKer hC.isIn_resolventSet y = z • (y : _) := by
       apply Subtype.ext; rw [LinearPMap.coe_spectralPartOnKer_apply]
-      exact (by simpa [TN] using congrArg Subtype.val hw_eig.apply_eq_smul : T w.1 = z • w.1)
+      exact (by simpa [TN] using congrArg Subtype.val hw_eig.apply_eq_smul : T w.val = z • w.val)
     have hz_spec : z ∈ _root_.spectrum ℂ T := by
       rw [_root_.spectrum.mem_iff]; intro hu
-      have h0 : (algebraMap ℂ _ z - T) w.1 = 0 := by
-        change z • w.1 - T w.1 = 0
-        rw [show T w.1 = z • w.1 by simpa [TN] using congrArg Subtype.val hw_eig.apply_eq_smul,
+      have h0 : (algebraMap ℂ _ z - T) w.val = 0 := by
+        change z • w.val - T w.val = 0
+        rw [show T w.val = z • w.val by simpa [TN] using congrArg Subtype.val hw_eig.apply_eq_smul,
           sub_self]
       let ui : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι :=
         ((hu.unit⁻¹ : (_ →L[ℂ] _)ˣ) : _ →L[ℂ] _)
@@ -867,11 +871,12 @@ lemma spectral_complement_of_circleRieszProjection {ι : Type*} [Fintype ι] [De
       have h2 : ui * (algebraMap ℂ _ z - T) = 1 := by
         simpa only [ui, IsUnit.unit_spec] using hu.unit.inv_mul
       rw [h2, one_apply_eq_self] at h1; exact hw_eig.2 (Subtype.ext h1)
-    have hz_res : z ∈ (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+    have hz_res :
+        z ∈ (LinearPMap.spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
       by_contra hnot
       have hsp := (LinearPMap.mem_spectrum_iff _ _).mpr hnot
       rw [LinearPMap.spectrum_spectralPartOnKer hC] at hsp; exact hsp.2 ⟨hz_spec, hz⟩
-    exact hw_eig.2 (Subtype.ext (congrArg (fun u ↦ (u.1 : EuclideanSpace ℂ ι))
+    exact hw_eig.2 (Subtype.ext (congrArg (fun u ↦ (u.val : EuclideanSpace ℂ ι))
       (LinearPMap.eq_zero_of_apply_eq_smul hz_res y hAy)))
   have hU_eq : U = ⨆ z : ℂ, ⨆ (_ : R ≤ ‖z‖), Module.End.maxGenEigenspace T.toLinearMap z := by
     apply le_antisymm
@@ -946,20 +951,15 @@ lemma exists_roots_ofFn {m : ℕ} (Gamma : Matrix (Fin m) (Fin m) ℂ) :
   let l : List ℂ := Quotient.out Gamma.charpoly.roots
   have hl : Multiset.ofList l = Gamma.charpoly.roots := Quotient.out_eq Gamma.charpoly.roots
   have hl_len : l.length = m := by rw [← Multiset.coe_card, hl, hcard]
-  refine ⟨fun k ↦ l[k.1]'(k.2.trans_eq hl_len.symm), ?_⟩
+  refine ⟨fun k ↦ l[k.val]'(k.isLt.trans_eq hl_len.symm), ?_⟩
   rw [← hl]
   congr 1
   apply List.ext_getElem (by simp [hl_len]) fun i hi₁ hi₂ ↦ by simp
 
 /-- Real power divergence `α ^ (-p) → +∞` as `α → 0⁺` for `p > 0`. -/
 lemma tendsto_rpow_neg_nhdsGT_zero {p : ℝ} (hp : 0 < p) :
-    Filter.Tendsto (fun α : ℝ ↦ α ^ (-p)) (𝓝[>] 0) Filter.atTop := by
-  have h1 : Filter.Tendsto (fun α : ℝ ↦ (α ^ p)⁻¹) (𝓝[>] 0) Filter.atTop :=
-    Filter.Tendsto.inv_tendsto_nhdsGT_zero
-      (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (tendsto_rpow_nhdsGT_zero hp)
-        (eventually_mem_nhdsWithin.mono fun α (hα : 0 < α) ↦ Real.rpow_pos_of_pos hα p))
-  refine h1.congr' (eventually_mem_nhdsWithin.mono fun α (hα : 0 < α) ↦ ?_)
-  exact (Real.rpow_neg hα.le p).symm
+    Filter.Tendsto (fun α : ℝ ↦ α ^ (-p)) (𝓝[>] 0) Filter.atTop :=
+  _root_.tendsto_rpow_neg_nhdsGT_zero (neg_lt_zero.mpr hp)
 
 end InternalSubspaceHelpers
 

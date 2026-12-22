@@ -66,6 +66,11 @@ $c = 0$ and the exact norm identity $\|\eta(\gamma \cdot \tau)\| = \|c\tau + d\|
 Reusable number-theory infrastructure for the Dedekind eta multiplier system (Petersson 1954;
 Knopp, *Modular Functions in Analytic Number Theory*, Ch. 4; Apostol, *Modular Functions and
 Dirichlet Series in Number Theory*, Ch. 3).
+
+## References
+
+* Frits Beukers, Wei-Lun Tsai, Dongxi Ye, *Lucas congruences using modular forms*,
+  arXiv:2408.16616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ private lemma cexp_twelfth_eq_of_dvd (m n : ℤ) (h : (24 : ℤ) ∣ m - n) :
 private lemma cexp_twelfth_twelve_mul (k : ℤ) :
     cexp (π * I / 12 * ((12 * k : ℤ) : ℂ)) = (-1 : ℂ) ^ k := by
   rw [show π * I / 12 * ((12 * k : ℤ) : ℂ) = (k : ℂ) * (π * I) by push_cast; ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma cexp_twelfth_twelve_mul_nat (k : ℕ) :
     cexp (π * I / 12 * ((12 * (k : ℤ) : ℤ) : ℂ)) = (-1 : ℂ) ^ k := by
@@ -207,7 +212,7 @@ private lemma norm_cexp_twelfth (m : ℤ) : ‖cexp (π * I / 12 * (m : ℂ))‖
 
 private lemma cexp_twelfth_pow_twentyFour (m : ℤ) :
     cexp (π * I / 12 * (m : ℂ)) ^ 24 = 1 := by
-  rw [← Complex.exp_nat_mul,
+  rw [← exp_natCast_mul,
     show (24 : ℕ) * (π * I / 12 * (m : ℂ)) = (m : ℂ) * (2 * π * I) by push_cast; ring,
     Complex.exp_int_mul_two_pi_mul_I]
 
@@ -874,7 +879,7 @@ theorem eta_add_half {τ : ℂ} (hτ : 0 < τ.im) :
   have hq2 : ‖q ^ 2‖ < 1 := TauCeti.norm_pow_lt_one hq two_ne_zero
   have hq_2τ : cexp (2 * π * I * (2 * τ)) = q ^ 2 := by
     dsimp only [q]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     ring

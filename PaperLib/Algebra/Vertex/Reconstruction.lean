@@ -4,14 +4,14 @@ public import PaperLib.Algebra.Vertex.Hasse
 public import Mathlib.Algebra.Polynomial.Derivation
 public import TauCeti.Algebra.Vertex.Commutative
 
-import PaperLib.Algebra.Vertex.Dong
+import TauCeti.Algebra.Vertex.Dong
 
 /-!
 # Existence and Reconstruction of Formal Vertex Algebras
 
 This module establishes the Existence and Reconstruction Theorem of Frenkel--Kac--Segal and Kac for
 formal vertex algebras (`TauCeti.FormalVertexAxioms`) over a $\mathbb{Q}$-algebra $R$, extending
-`PaperLib.Algebra.Vertex.Dong` and `TauCeti.Algebra.Vertex`:
+`PaperLib.Algebra.Vertex.Hasse` and `TauCeti.Algebra.Vertex`:
 
 1. **Negative-mode monomial span (`VertexOperator.negModeSpan`)**: over an arbitrary commutative
    ring $R$, defines the smallest $R$-submodule of $V$ containing a distinguished vector
@@ -60,6 +60,11 @@ formal vertex algebras (`TauCeti.FormalVertexAxioms`) over a $\mathbb{Q}$-algebr
   `TauCeti.FormalVertexAxioms.negModeSpan_polynomialGenField`,
   `TauCeti.FormalVertexAxioms.polynomial_X_notMem_negModeSpan_zero`,
   `TauCeti.FormalVertexAxioms.ofGeneratingFields_polynomialGenField`
+
+## References
+
+* Zhe Wang, *Quantum Dispersionless KdV Hierarchy Revisited*, arXiv:2410.16747 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +203,9 @@ end VertexOperator
 
 namespace TauCeti.FormalVertexAxioms
 
-open VertexOperator PaperLib.Algebra.Vertex.VertexOperator
+open VertexOperator hiding nthProduct hasseDeriv derivative_nthProduct nthProduct_derivative_left
+  hasseDeriv_zero nthProduct_neg_one ncoeff_hasseDeriv
+open PaperLib.Algebra.Vertex.VertexOperator
 
 /-! ### 2. Creation over `ℚ`-algebras and internal generated field submodule -/
 
@@ -220,6 +227,12 @@ end CreationRatAlgebra
 section GeneratedSubmodule
 
 variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+private theorem nthProduct_neg_succ_eq_upstream (k : ℕ) (A B : VertexOperator R V) :
+    nthProduct (-(k : ℤ) - 1) A B = VertexOperator.nthProduct (-(k : ℤ) - 1) A B := by
+  have hhd : hasseDeriv k A = VertexOperator.hasseDeriv k A :=
+    ext_ncoeff fun n ↦ by rw [ncoeff_hasseDeriv, VertexOperator.ncoeff_hasseDeriv]
+  rw [nthProduct_neg_succ, VertexOperator.nthProduct_neg_natCast_sub_one, hhd]
 
 private def genFieldSubmodule (F : ι → VertexOperator R V) : Submodule R (VertexOperator R V) :=
   sInf {𝒜 : Submodule R (VertexOperator R V) |
@@ -294,8 +307,8 @@ private theorem exists_isLocalOfOrder_gen_of_mem_genFieldSubmodule {F : ι → V
     (fun r _ h s ↦ (h s).imp fun _ hN ↦ hN.smul_left r)
     (fun i k _ h s ↦ by
       rcases h i, hloc i s, h s with ⟨⟨_, h12⟩, ⟨_, h13⟩, ⟨_, h23⟩⟩
-      exact ⟨_, PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.nthProduct_left
-        h12.symm h13 h23 (-(k : ℤ) - 1)⟩)
+      rw [nthProduct_neg_succ_eq_upstream]
+      exact ⟨_, VertexOperator.IsLocalOfOrder.nthProduct_left h12.symm h13 h23 (-(k : ℤ) - 1)⟩)
 
 private theorem exists_isLocalOfOrder_of_mem_genFieldSubmodule {F : ι → VertexOperator R V}
     (hloc : ∀ i j, ∃ N : ℕ, (F i).IsLocalOfOrder (F j) N)
@@ -311,8 +324,8 @@ private theorem exists_isLocalOfOrder_of_mem_genFieldSubmodule {F : ι → Verte
     fun i k _ h ↦ ⟨nthProduct_neg_succ_mem_genFieldSubmodule i k h.1, ?_⟩).2
   rcases exists_isLocalOfOrder_gen_of_mem_genFieldSubmodule hloc h.1 i, hC i, h.2 with
     ⟨⟨_, h12⟩, ⟨_, h13⟩, ⟨_, h23⟩⟩
-  exact ⟨_, PaperLib.Algebra.Vertex.VertexOperator.IsLocalOfOrder.nthProduct_left
-    h12 h13 h23 (-(k : ℤ) - 1)⟩
+  rw [nthProduct_neg_succ_eq_upstream]
+  exact ⟨_, VertexOperator.IsLocalOfOrder.nthProduct_left h12 h13 h23 (-(k : ℤ) - 1)⟩
 
 private theorem ncoeff_apply_vacuum_eq_zero_of_nonneg {vacuum : V} {F : ι → VertexOperator R V}
     (hvac : ∀ (i : ι) (n : ℤ), 0 ≤ n → ((F i)[[n]]) vacuum = 0)
@@ -329,14 +342,14 @@ private theorem ncoeff_apply_vacuum_eq_zero_of_nonneg {vacuum : V} {F : ι → V
 
 private def evVacuumSubmodule (vacuum : V) (F : ι → VertexOperator R V) :
     genFieldSubmodule F →ₗ[R] V where
-  toFun B := (B.1[[-1]]) vacuum
+  toFun B := (B.val[[-1]]) vacuum
   map_add' _ _ := by simp
   map_smul' _ _ := by simp
 
 @[simp]
 private theorem evVacuumSubmodule_apply (vacuum : V) (F : ι → VertexOperator R V)
     (B : genFieldSubmodule F) :
-    evVacuumSubmodule vacuum F B = (B.1[[-1]]) vacuum :=
+    evVacuumSubmodule vacuum F B = (B.val[[-1]]) vacuum :=
   rfl
 
 private theorem negModeSpan_le_range_evVacuumSubmodule {vacuum : V} {F : ι → VertexOperator R V}
@@ -415,7 +428,7 @@ private def genFieldEquiv (vacuum : V) (T : Module.End R V) (F : ι → VertexOp
   LinearEquiv.ofBijective (evVacuumSubmodule vacuum F)
     ⟨fun B₁ B₂ h ↦ Subtype.ext <| sub_eq_zero.mp <|
         eq_zero_of_mem_genFieldSubmodule_of_ev_eq_zero hT₀ hcov hvac hloc hspan
-          (B₁ - B₂).2 (by simp only [evVacuumSubmodule_apply] at h; simp [h]),
+          (B₁ - B₂).property (by simp only [evVacuumSubmodule_apply] at h; simp [h]),
       fun _ ↦ negModeSpan_le_range_evVacuumSubmodule hvac (by rw [hspan]; trivial)⟩
 
 private theorem genFieldEquiv_symm_ncoeff_neg_one
@@ -464,12 +477,12 @@ def ofGeneratingFields (vacuum : V) (T : Module.End R V) (F : ι → VertexOpera
     split_ifs <;> simp
   ncoeff_field_apply_vacuum_of_nonneg a n hn :=
     ncoeff_apply_vacuum_eq_zero_of_nonneg hvac
-      ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).2 hn
+      ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).property hn
   ncoeff_neg_one_field_apply_vacuum a :=
     genFieldEquiv_symm_ncoeff_neg_one hT₀ hcov hvac hloc hspan a
   field_translation a := by
     let e := genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan
-    have hB : (e.symm a : VertexOperator R V) ∈ genFieldSubmodule F := (e.symm a).2
+    have hB : (e.symm a : VertexOperator R V) ∈ genFieldSubmodule F := (e.symm a).property
     have hBcov := isTranslationCovariant_of_mem_genFieldSubmodule hcov hB
     have hdB : ((derivative (e.symm a : VertexOperator R V))[[-1]]) vacuum = T a := by
       have h := hBcov.apply_ncoeff_apply (-1) vacuum
@@ -480,12 +493,12 @@ def ofGeneratingFields (vacuum : V) (T : Module.End R V) (F : ι → VertexOpera
   lie_translation_ncoeff a n :=
     isTranslationCovariant_iff.mp
       (isTranslationCovariant_of_mem_genFieldSubmodule hcov
-        ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).2) n
+        ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).property) n
   exists_isLocalOfOrder a b :=
     exists_isLocalOfOrder_of_mem_genFieldSubmodule hloc
       (exists_isLocalOfOrder_gen_of_mem_genFieldSubmodule hloc
-        ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm b).2)
-      ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).2
+        ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm b).property)
+      ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).property
 
 /-- Unfolding lemma identifying the `vacuum` and `translation` fields of `ofGeneratingFields`. -/
 theorem ofGeneratingFields_def (vacuum : V) (T : Module.End R V) (F : ι → VertexOperator R V)
@@ -552,7 +565,7 @@ theorem ofGeneratingFields_field_ncoeff_neg_succ
         ((ofGeneratingFields vacuum T F hT₀ hcov hvac hloc hspan).field v) := by
   let A := ofGeneratingFields vacuum T F hT₀ hcov hvac hloc hspan
   have hmem : A.field v ∈ genFieldSubmodule F :=
-    ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm v).2
+    ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm v).property
   refine genFieldEquiv_symm_eq_of_mem hT₀ hcov hvac hloc hspan
     (nthProduct_neg_succ_mem_genFieldSubmodule i k hmem) ?_
   rw [ncoeff_neg_one_nthProduct_apply_of_nonneg (hvac i)
@@ -614,7 +627,7 @@ theorem eq_ofGeneratingFields
   refine FormalVertexAxioms.ext (LinearMap.ext fun a ↦ (A'.eq_field_of_ncoeff_apply_vacuum_eq
     (fun c ↦ exists_isLocalOfOrder_of_mem_genFieldSubmodule hloc
       (fun i ↦ by rw [← hgen' i]; exact A'.exists_isLocalOfOrder _ c)
-      ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).2)
+      ((genFieldEquiv vacuum T F hT₀ hcov hvac hloc hspan).symm a).property)
     fun n ↦ ?_).symm)
   rw [hvac']
   cases n with

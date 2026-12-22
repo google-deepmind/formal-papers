@@ -42,6 +42,9 @@ decay. All results are proved under standard Lean axioms.
 * T. T. Nguyen, H. D. Nguyen, F. Chamroukhi, and G. J. McLachlan, "Approximation by finite
   mixtures of continuous density functions that vanish at infinity," *Cogent Mathematics &
   Statistics* 7(1), 1750861 (2020), Theorem 5.
+* Michael Koller, Benedikt Fesl, Nurettin Turan, Wolfgang Utschick, *An Asymptotically Optimal
+  Approximation of the Conditional Mean Channel Estimator based on Gaussian Mixture Models*,
+  arXiv:2111.11064 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,7 +427,7 @@ theorem exists_multivariateGaussianMixturePDFReal_uniform_approx
       StdSimplex.weights_apply_eq_one _ 0
     have hpdf0 : multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι)
         ((1 ^ 2 : ℝ) • (1 : Matrix ι ι ℝ)) 0 = 1 := by
-      simp [multivariateGaussianPDFReal_def, Fintype.card_eq_zero]
+      simp
     rw [hzero x, hf0, multivariateGaussianMixturePDFReal_eq_sum_of_posDef (fun _ _ ↦ hS1),
       Fin.sum_univ_one, hw, NNReal.coe_one, one_mul, hpdf0, sub_self, abs_zero]
     exact hε

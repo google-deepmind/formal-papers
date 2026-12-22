@@ -27,6 +27,11 @@ polynomial and specializations of `Matroid.unif r n`.
   evaluations.
 - `Matroid.unif_two_four_aeval_tuttePoly`, `Matroid.unif_zero_one_isLoop`,
   `Matroid.unif_one_one_isColoop`: concrete evaluation and sharpness witnesses.
+
+## References
+
+* Joseph P. S. Kung, *Inconsequential results on the Merino-Welsh conjecture for Tutte
+  polynomials*, arXiv:2105.01825 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ theorem tuttePoly_coeff_nonneg [M.Finite] (m : Fin 2 →₀ ℕ) :
           · exact ih (M ／ {e}) (Nat.lt_succ_iff.mp hcon_lt) _
           · exact le_rfl
         · rw [tuttePoly_eq_add_of_not_isLoop_of_not_isColoop he hl hc,
-            AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+            AddMonoidAlgebra.coeff_add, add_apply]
           exact add_nonneg (ih (M ＼ {e}) (Nat.lt_succ_iff.mp hdel_lt) m)
             (ih (M ／ {e}) (Nat.lt_succ_iff.mp hcon_lt) m)
     · exact ih M (Nat.lt_succ_iff.mp hlt) m

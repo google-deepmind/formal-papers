@@ -57,6 +57,11 @@ All declarations are proved under standard Lean axioms.
   Fréchet subspace $\mathcal{H}_\infty^{\mathbb{R}}(K^n)$.
 * `LocalFieldAnalysis.localVecSobolev_padic_two_witness`: concrete non-vacuity witness on
   $\mathbb{Q}_2^2$.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

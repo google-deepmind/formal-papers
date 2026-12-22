@@ -28,6 +28,12 @@ evaluations and fixed-pole kernel witnesses under standard Lean axioms.
 * `Convex.hemisphericalTransform_const_one_fin_three`,
   `Convex.weightedHemisphericalTransform_const_one_fin_three`,
   `Convex.exists_ne_zero_hemisphericalTransform_fixed_pole_eq_zero_fin_three`
+
+## References
+
+* Xinran Liu, Yikun Bai, Rocío Díaz Martín, Kaiwen Shi, Ashkan Shahbazi, et al., *Linear
+  Spherical Sliced Optimal Transport: A Fast Metric for Comparing Spherical Data*,
+  arXiv:2411.06055 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,11 +52,11 @@ private lemma ne_zero_of_sphere_one {E : Type*} [NormedAddCommGroup E] (u : sphe
     (u : E) ≠ 0 := fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1
 private def radialDir {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (e₀ : sphere (0 : E) 1) (x : E) : sphere (0 : E) 1 :=
-  ⟨({(0 : E)} : Set E).indicator (fun _ ↦ e₀.1) x +
+  ⟨({(0 : E)} : Set E).indicator (fun _ ↦ e₀.val) x +
     ({(0 : E)}ᶜ : Set E).indicator (fun x ↦ ‖x‖⁻¹ • x) x, by
     by_cases hx : x = 0
     · rw [indicator_of_mem (mem_singleton_iff.mpr hx),
-        indicator_of_notMem (not_not.mpr (mem_singleton_iff.mpr hx)), add_zero]; exact e₀.2
+        indicator_of_notMem (not_not.mpr (mem_singleton_iff.mpr hx)), add_zero]; exact e₀.property
     · rw [indicator_of_notMem hx, indicator_of_mem hx, zero_add, mem_sphere_zero_iff_norm,
         norm_smul, Real.norm_of_nonneg (by positivity), inv_mul_cancel₀ (norm_pos_iff.2 hx).ne']⟩
 private lemma measurable_radialDir {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -59,9 +65,9 @@ private lemma measurable_radialDir {E : Type*} [NormedAddCommGroup E] [NormedSpa
   ((measurable_const.indicator (measurableSet_singleton 0)).add ((measurable_norm.inv.smul
     measurable_id).indicator (measurableSet_singleton 0).compl)).subtype_mk
 private lemma radialDir_smul_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (e₀ u : sphere (0 : E) 1) {r : ℝ} (hr : 0 < r) : radialDir e₀ (r • u.1) = u :=
+    (e₀ u : sphere (0 : E) 1) {r : ℝ} (hr : 0 < r) : radialDir e₀ (r • u.val) = u :=
   Subtype.ext <| by
-    have hne : r • u.1 ≠ 0 := smul_ne_zero hr.ne' (ne_zero_of_sphere_one u)
+    have hne : r • u.val ≠ 0 := smul_ne_zero hr.ne' (ne_zero_of_sphere_one u)
     dsimp [radialDir]; rw [indicator_of_notMem hne, indicator_of_mem hne, zero_add, norm_smul,
       norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr.le, inv_smul_smul₀ hr.ne']
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -77,13 +83,13 @@ theorem mem_hemisphericalSet_iff {ξ v : sphere (0 : E) 1} {u : sphere (0 : (ℝ
 private lemma measurableSet_hemisphericalSet [MeasurableSpace E] [BorelSpace E]
     (ξ v : sphere (0 : E) 1) : MeasurableSet (hemisphericalSet ξ v) :=
   (isClosed_le continuous_const <|
-    (continuous_subtype_val.comp (continuous_orthoSphereIncl ξ)).inner
+    (continuous_subtypeVal.comp (continuous_orthoSphereIncl ξ)).inner
       continuous_const).measurableSet
 private lemma measurableSet_openHemisphericalSet [MeasurableSpace E] [BorelSpace E]
     (ξ v : sphere (0 : E) 1) :
-    MeasurableSet {u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1 | 0 < ⟪(orthoSphereIncl ξ u : E), v.1⟫_ℝ} :=
+    MeasurableSet {u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1 | 0 < ⟪(orthoSphereIncl ξ u : E), v.val⟫_ℝ} :=
   (isOpen_lt continuous_const <|
-    (continuous_subtype_val.comp (continuous_orthoSphereIncl ξ)).inner
+    (continuous_subtypeVal.comp (continuous_orthoSphereIncl ξ)).inner
       continuous_const).measurableSet
 private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α] [CompactSpace α]
     [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
@@ -91,18 +97,18 @@ private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 private def restrictOrtho (T : E ≃ₗᵢ[ℝ] E) (ξ : sphere (0 : E) 1) :
     (ℝ ∙ (ξ : E))ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ (T.unitSphereEquiv ξ : E))ᗮ where
-  toFun x := ⟨T x.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
+  toFun x := ⟨T x.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
     rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply, T.inner_map_map]
-    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp x.2⟩
-  invFun y := ⟨T.symm y.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp x.property⟩
+  invFun y := ⟨T.symm y.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
     rw [← T.inner_map_map, T.apply_symm_apply]
     simpa [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2⟩
-  map_add' x y := Subtype.ext (map_add T x.1 y.1)
-  map_smul' c x := Subtype.ext (map_smul T c x.1)
-  left_inv x := Subtype.ext (T.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (T.apply_symm_apply y.1)
-  norm_map' x := T.norm_map x.1
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property⟩
+  map_add' x y := Subtype.ext (map_add T x.val y.val)
+  map_smul' c x := Subtype.ext (map_smul T c x.val)
+  left_inv x := Subtype.ext (T.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (T.apply_symm_apply y.val)
+  norm_map' x := T.norm_map x.val
 private lemma integral_toSphere_linearIsometryEquiv {E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
     [MeasurableSpace E₁] [BorelSpace E₁] [NormedAddCommGroup E₂] [InnerProductSpace ℝ E₂]
@@ -231,7 +237,7 @@ theorem weightedHemisphericalTransform_add {f g : sphere (0 : E) 1 → ℝ}
       weightedHemisphericalTransform f ξ v + weightedHemisphericalTransform g ξ v := by
   have hw : Continuous (fun u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1 ↦
       ⟪(orthoSphereIncl ξ u : E), (v : E)⟫_ℝ) :=
-    (continuous_subtype_val.comp (continuous_orthoSphereIncl ξ)).inner continuous_const
+    (continuous_subtypeVal.comp (continuous_orthoSphereIncl ξ)).inner continuous_const
   have hfi := integrable_of_continuous_compact (μ := (volume : Measure (ℝ ∙ (ξ : E))ᗮ).toSphere)
     (hw.mul (hf.comp (continuous_orthoSphereIncl ξ)))
   have hgi := integrable_of_continuous_compact (μ := (volume : Measure (ℝ ∙ (ξ : E))ᗮ).toSphere)
@@ -272,7 +278,7 @@ theorem weightedHemisphericalTransform_eq_setIntegral_pos (f : sphere (0 : E) 1 
       ∫ u in {u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1 | 0 < ⟪(orthoSphereIncl ξ u : E), (v : E)⟫_ℝ},
         ⟪(orthoSphereIncl ξ u : E), (v : E)⟫_ℝ * f (orthoSphereIncl ξ u)
         ∂(volume : Measure (ℝ ∙ (ξ : E))ᗮ).toSphere := by
-  set Sopen : Set (sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1) := {u | 0 < ⟪(orthoSphereIncl ξ u : E), v.1⟫_ℝ}
+  set Sopen : Set (sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1) := {u | 0 < ⟪(orthoSphereIncl ξ u : E), v.val⟫_ℝ}
   rw [weightedHemisphericalTransform_def,
     ← integral_indicator (measurableSet_hemisphericalSet ξ v),
     ← integral_indicator (measurableSet_openHemisphericalSet ξ v)]
@@ -302,7 +308,7 @@ theorem toSphere_equator_eq_zero (hdim : 2 ≤ Module.finrank ℝ E)
   set W := (ℝ ∙ (ξ : E))ᗮ
   have hW_add : Module.finrank ℝ W + 1 = Module.finrank ℝ E := finrank_ortho_add_one ξ
   have hW_pos : 1 ≤ Module.finrank ℝ W := by omega
-  let vW : W := ⟨v.1, Submodule.mem_orthogonal_singleton_iff_inner_right.mpr horth⟩
+  let vW : W := ⟨v.val, Submodule.mem_orthogonal_singleton_iff_inner_right.mpr horth⟩
   have hvW_norm : ‖vW‖ = 1 := norm_eq_of_mem_sphere v
   rcases eq_or_lt_of_le hW_pos with hW1 | hW2
   · have hspan : (ℝ ∙ vW) = ⊤ := Submodule.eq_top_of_finrank_eq <| by
@@ -326,7 +332,7 @@ theorem toSphere_equator_eq_zero (hdim : 2 ≤ Module.finrank ℝ E)
       exact @real_inner_comm W _ _ (u : W) vW ▸ Iff.rfl
     have hunif : uniformSphereMeasure W
         {u : sphere (0 : W) 1 | ⟪(orthoSphereIncl ξ u : E), (v : E)⟫_ℝ = 0} = 0 := by
-      rw [heq_set, ← Measure.map_apply (continuous_const.inner continuous_subtype_val).measurable
+      rw [heq_set, ← Measure.map_apply (continuous_const.inner continuous_subtypeVal).measurable
         (measurableSet_singleton 0), map_inner_uniformSphereMeasure hW2' vW, hvW_norm]
       simp only [one_mul]; rw [Measure.map_apply (by fun_prop : Measurable fun x : ℝ ↦ -1 + 2 * x)
         (measurableSet_singleton 0), show (fun x : ℝ ↦ -1 + 2 * x) ⁻¹' {0} = {1 / 2} by
@@ -404,21 +410,21 @@ private lemma finrank_ortho_sphere {n : ℕ} (ξ : SFin (n + 1)) :
     Module.finrank ℝ (ℝ ∙ (ξ : EFin (n + 1)))ᗮ = n := by
   have h := finrank_ortho_add_one ξ; rw [finrank_euclideanSpace_fin] at h; omega
 private lemma setIntegral_hemisphericalSet_fin_two_eq (ω : ℝ → ℝ) (f : SFin 2 → ℝ)
-    {ξ v : SFin 2} (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    {ξ v : SFin 2} (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     ∫ u in hemisphericalSet ξ v,
-        ω ⟪(orthoSphereIncl ξ u : EFin 2), v.1⟫_ℝ * f (orthoSphereIncl ξ u)
-        ∂(volume : Measure (ℝ ∙ ξ.1)ᗮ).toSphere = ω 1 * f v := by
-  let g : SFin 2 → ℝ := {w | 0 ≤ ⟪w.1, v.1⟫_ℝ}.indicator (fun w ↦ ω ⟪w.1, v.1⟫_ℝ * f w)
-  have hcongr (u : sphere (0 : (ℝ ∙ ξ.1)ᗮ) 1) :
+        ω ⟪(orthoSphereIncl ξ u : EFin 2), v.val⟫_ℝ * f (orthoSphereIncl ξ u)
+        ∂(volume : Measure (ℝ ∙ ξ.val)ᗮ).toSphere = ω 1 * f v := by
+  let g : SFin 2 → ℝ := {w | 0 ≤ ⟪w.val, v.val⟫_ℝ}.indicator (fun w ↦ ω ⟪w.val, v.val⟫_ℝ * f w)
+  have hcongr (u : sphere (0 : (ℝ ∙ ξ.val)ᗮ) 1) :
       (hemisphericalSet ξ v).indicator
-        (fun u ↦ ω ⟪(orthoSphereIncl ξ u : EFin 2), v.1⟫_ℝ * f (orthoSphereIncl ξ u)) u =
+        (fun u ↦ ω ⟪(orthoSphereIncl ξ u : EFin 2), v.val⟫_ℝ * f (orthoSphereIncl ξ u)) u =
       g (orthoSphereIncl ξ u) := by
     dsimp only [g]; by_cases hu : u ∈ hemisphericalSet ξ v
     · rw [indicator_of_mem hu, indicator_of_mem (mem_hemisphericalSet_iff.mp hu)]
     · rw [indicator_of_notMem hu, indicator_of_notMem fun h ↦ hu (mem_hemisphericalSet_iff.mpr h)]
-  have hv_mem : v ∈ {w : SFin 2 | 0 ≤ ⟪w.1, v.1⟫_ℝ} := by
+  have hv_mem : v ∈ {w : SFin 2 | 0 ≤ ⟪w.val, v.val⟫_ℝ} := by
     rw [mem_ofPred_eq, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere]; norm_num
-  have hnv_nmem : -v ∉ {w : SFin 2 | 0 ≤ ⟪w.1, v.1⟫_ℝ} := by
+  have hnv_nmem : -v ∉ {w : SFin 2 | 0 ≤ ⟪w.val, v.val⟫_ℝ} := by
     rw [mem_ofPred_eq]; change ¬ 0 ≤ ⟪-(v : EFin 2), (v : EFin 2)⟫_ℝ
     rw [inner_neg_left, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere]; norm_num
   rw [← integral_indicator (measurableSet_hemisphericalSet ξ v),
@@ -428,7 +434,7 @@ private lemma setIntegral_hemisphericalSet_fin_two_eq (ω : ℝ → ℝ) (f : SF
     real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow, add_zero]
 /-- On $S^1 \subset \mathbb{R}^2$ with $\langle \xi, v \rangle = 0$, $(H f)(\xi, v) = f(v)$. -/
 theorem hemisphericalTransform_fin_two_eq (f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ)
-    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     hemisphericalTransform f ξ v = f v := by
   rw [hemisphericalTransform_def,
     (setIntegral_congr_fun (measurableSet_hemisphericalSet ξ v) fun _ _ ↦ (one_mul _).symm).trans
@@ -436,19 +442,19 @@ theorem hemisphericalTransform_fin_two_eq (f : sphere (0 : EuclideanSpace ℝ (F
 /-- On $S^1 \subset \mathbb{R}^2$ with $\langle \xi, v \rangle = 0$, $(H_w f)(\xi, v) = f(v)$. -/
 theorem weightedHemisphericalTransform_fin_two_eq
     (f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ)
-    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     weightedHemisphericalTransform f ξ v = f v := by
   rw [weightedHemisphericalTransform_def]
   exact (setIntegral_hemisphericalSet_fin_two_eq id f horth).trans (one_mul _)
 private def rot90FinTwo (u : SFin 2) : SFin 2 :=
-  ⟨(EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(u.1 1), u.1 0], by
+  ⟨(EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(u.val 1), u.val 0], by
     have hun := congrArg (· ^ 2) (norm_eq_of_mem_sphere u)
     rw [mem_sphere_zero_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one, one_pow,
       EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, one_pow] at hun
     simp only [Real.norm_eq_abs, sq_abs, EuclideanSpace.equiv] at hun ⊢
-    change (-u.1 1) ^ 2 + (u.1 0) ^ 2 = 1; linarith⟩
-private lemma inner_rot90FinTwo (u : SFin 2) : ⟪(rot90FinTwo u).1, u.1⟫_ℝ = 0 := by
+    change (-u.val 1) ^ 2 + (u.val 0) ^ 2 = 1; linarith⟩
+private lemma inner_rot90FinTwo (u : SFin 2) : ⟪(rot90FinTwo u).val, u.val⟫_ℝ = 0 := by
   rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two]
   simp [rot90FinTwo, EuclideanSpace.equiv]; ring
 private lemma norm_smul_add_smul_eq_one {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -485,7 +491,7 @@ private lemma isMulRightInvariant_orthogonalGroupMeasure (n : ℕ) :
   rw [hsmul, hfac, one_smul]⟩
 private def lastPole (m : ℕ) : SFin (m + 1) := ⟨EuclideanSpace.single (Fin.last m) 1, by simp⟩
 private def embedCastSuccSphere (m : ℕ) (v : SFin m) : SFin (m + 1) :=
-  ⟨WithLp.toLp 2 (Fin.snoc (fun i ↦ v.1.ofLp i) 0), by
+  ⟨WithLp.toLp 2 (Fin.snoc (fun i ↦ v.val.ofLp i) 0), by
     have hv := congrArg (· ^ 2) (norm_eq_of_mem_sphere v)
     rw [mem_sphere_zero_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one,
       EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc]
@@ -493,11 +499,11 @@ private def embedCastSuccSphere (m : ℕ) (v : SFin m) : SFin (m + 1) :=
 private lemma coe_embedCastSuccSphere_castSucc (m : ℕ) (v : SFin m) (i : Fin m) :
     (embedCastSuccSphere m v : EFin (m + 1)) i.castSucc = (v : EFin m) i := by
   rw [show (embedCastSuccSphere m v : EFin (m + 1)) =
-    WithLp.toLp 2 (Fin.snoc (fun j ↦ v.1.ofLp j) 0) by rfl]; simp
+    WithLp.toLp 2 (Fin.snoc (fun j ↦ v.val.ofLp j) 0) by rfl]; simp
 private lemma coe_embedCastSuccSphere_last (m : ℕ) (v : SFin m) :
     (embedCastSuccSphere m v : EFin (m + 1)) (Fin.last m) = 0 := by
   rw [show (embedCastSuccSphere m v : EFin (m + 1)) =
-    WithLp.toLp 2 (Fin.snoc (fun j ↦ v.1.ofLp j) 0) by rfl]; simp
+    WithLp.toLp 2 (Fin.snoc (fun j ↦ v.val.ofLp j) 0) by rfl]; simp
 private lemma inner_embedCastSuccSphere_lastPole (m : ℕ) (v : SFin m) :
     ⟪(embedCastSuccSphere m v : EFin (m + 1)), (lastPole m : EFin (m + 1))⟫_ℝ = 0 := by
   change ⟪_, EuclideanSpace.single (Fin.last m) (1 : ℝ)⟫_ℝ = 0
@@ -506,13 +512,13 @@ private lemma continuous_embedCastSuccSphere (m : ℕ) : Continuous (embedCastSu
   Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi <| Fin.lastCases
     (by simp only [Fin.snoc_last]; exact continuous_const) fun j ↦ by
       simp only [Fin.snoc_castSucc]
-      exact (continuous_apply j).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val))) _
+      exact (continuous_apply j).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal))) _
 private lemma continuous_orthoAction (m : ℕ) :
     Continuous (fun p : OFin m × SFin m ↦ (toLIE p.1).unitSphereEquiv p.2) := by
   refine Continuous.subtype_mk (((PiLp.continuous_toLp 2 _).comp
-    ((continuous_subtype_val.comp continuous_fst).matrix_mulVec ((PiLp.continuous_ofLp 2 _).comp
-      (continuous_subtype_val.comp continuous_snd)))).congr fun p ↦ ?_) _
-  change WithLp.toLp 2 ((p.1 : Matrix (Fin m) (Fin m) ℝ).mulVec (WithLp.ofLp p.2.1)) = _
+    ((continuous_subtypeVal.comp continuous_fst).matrix_mulVec ((PiLp.continuous_ofLp 2 _).comp
+      (continuous_subtypeVal.comp continuous_snd)))).congr fun p ↦ ?_) _
+  change WithLp.toLp 2 ((p.1 : Matrix (Fin m) (Fin m) ℝ).mulVec (WithLp.ofLp p.2.val)) = _
   simp [LinearIsometryEquiv.coe_unitSphereEquiv_apply,
     Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
 private lemma continuous_orthoAction_right (m : ℕ) (u : SFin m) :
@@ -553,7 +559,7 @@ private lemma continuous_ringPoint_left (m : ℕ) (v : SFin m) :
 private lemma continuous_ringPoint_right (m : ℕ) (z : ℝ) :
     Continuous (fun v : SFin m ↦ ringPoint m z v) :=
   Continuous.subtype_mk (((continuous_const (y := Real.sqrt (1 - (clampUnit z) ^ 2))).smul
-    (continuous_subtype_val.comp (continuous_embedCastSuccSphere m))).add continuous_const) _
+    (continuous_subtypeVal.comp (continuous_embedCastSuccSphere m))).add continuous_const) _
 private lemma blockSucc_apply_castSucc (m : ℕ) (k : OFin m) (u : EFin (m + 1)) (i : Fin m) :
     (toLIE (orthogonalBlockSucc ℝ m k) u) i.castSucc =
       (toLIE k ((EuclideanSpace.equiv (Fin m) ℝ).symm (fun j ↦ u j.castSucc))) i := by
@@ -575,8 +581,8 @@ private lemma integral_orthogonalBlockSucc_eq_zonal {m : ℕ} (hm : 1 ≤ m) {f 
         ∂uniformSphereMeasure (EFin m) := by
   obtain ⟨d, rfl⟩ : ∃ d, m = d + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
   have : NeZero (d + 1) := ⟨d.succ_ne_zero⟩; have := nontrivial_euclideanSpace_fin (n := d + 1)
-  set z : ℝ := u.1 (Fin.last (d + 1))
-  set w : EFin (d + 1) := (EuclideanSpace.equiv (Fin (d + 1)) ℝ).symm (fun j ↦ u.1 j.castSucc)
+  set z : ℝ := u.val (Fin.last (d + 1))
+  set w : EFin (d + 1) := (EuclideanSpace.equiv (Fin (d + 1)) ℝ).symm (fun j ↦ u.val j.castSucc)
   have hnorm_sq : ‖w‖ ^ 2 + z ^ 2 = 1 := by
     have hun := congrArg (· ^ 2) (norm_eq_of_mem_sphere u)
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc, one_pow] at hun
@@ -587,7 +593,7 @@ private lemma integral_orthogonalBlockSucc_eq_zonal {m : ℕ} (hm : 1 ≤ m) {f 
     rw [clampUnit_eq_of_mem_Icc hz_mem, eq_comm,
       Real.sqrt_eq_iff_eq_sq (by linarith [sq_nonneg ‖w‖]) (norm_nonneg _)]; linarith
   let v₀ : SFin (d + 1) := radialDir (lastPole d) w
-  have hkw : w = ‖w‖ • v₀.1 := by
+  have hkw : w = ‖w‖ • v₀.val := by
     dsimp only [v₀, radialDir]; by_cases hw : w = 0; · simp [hw]
     rw [indicator_of_notMem hw, indicator_of_mem hw, zero_add, smul_smul,
       mul_inv_cancel₀ (norm_pos_iff.mpr hw).ne', one_smul]
@@ -618,13 +624,13 @@ private lemma continuous_orthogonalBlockSucc (m : ℕ) :
   refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
   change Continuous (fun k : OFin m ↦ (orthogonalBlockSucc ℝ m k : Matrix _ _ ℝ) i j)
   rw [show (fun k : OFin m ↦ (orthogonalBlockSucc ℝ m k : Matrix _ _ ℝ) i j) =
-      fun k : OFin m ↦ Matrix.blockSucc (k.1 : Matrix (Fin m) (Fin m) ℝ) i j from
+      fun k : OFin m ↦ Matrix.blockSucc (k.val : Matrix (Fin m) (Fin m) ℝ) i j from
     funext fun k ↦ congrFun₂ (coe_orthogonalBlockSucc ℝ m k) i j]
   refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> refine Fin.lastCases ?_ (fun _ ↦ ?_) j <;>
     simp only [Matrix.blockSucc_last_last, Matrix.blockSucc_last_castSucc,
       Matrix.blockSucc_castSucc_last, Matrix.blockSucc_castSucc_castSucc] <;>
     first | exact continuous_const | exact
-      (continuous_apply_apply _ _).comp continuous_subtype_val
+      (continuous_apply_apply _ _).comp continuous_subtypeVal
 private lemma integral_Ici_beta_change_of_vars {n : ℕ} (hn : 3 ≤ n) {q : ℝ} (hq : 0 < q)
     {Φ : ℝ → ℝ} (h0 : ∫ x : ℝ, (Ici (0 : ℝ)).indicator Φ (q * (-1 + 2 * x))
         ∂betaMeasure (((n : ℝ) - 2) / 2) (((n : ℝ) - 2) / 2) = 0) :
@@ -705,9 +711,9 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
     {f : SFin n → ℝ} (hf : Continuous f) {ω : ℝ → ℝ} (hω : Continuous ω) (hω1 : ω 1 ≠ 0)
     {φ : ℝ → ℝ} (hφ : Continuous φ) (hφ1 : φ 1 ≠ 0) {c : ℝ → ℝ} (hc : ∀ q > 0, c q ≠ 0)
     (hscale : ∀ q > 0, ∀ τ, ω (q⁻¹ * τ) = c q * φ τ)
-    (hvanish : ∀ ξ v : SFin n, ⟪ξ.1, v.1⟫_ℝ = 0 →
-      ∫ u in hemisphericalSet ξ v, ω ⟪(orthoSphereIncl ξ u : EFin n), v.1⟫_ℝ *
-        f (orthoSphereIncl ξ u) ∂(volume : Measure (ℝ ∙ ξ.1)ᗮ).toSphere = 0) :
+    (hvanish : ∀ ξ v : SFin n, ⟪ξ.val, v.val⟫_ℝ = 0 →
+      ∫ u in hemisphericalSet ξ v, ω ⟪(orthoSphereIncl ξ u : EFin n), v.val⟫_ℝ *
+        f (orthoSphereIncl ξ u) ∂(volume : Measure (ℝ ∙ ξ.val)ᗮ).toSphere = 0) :
     ∀ u, f u = 0 := by
   rcases eq_or_lt_of_le hn with rfl | hgt
   · exact fun u ↦ (mul_eq_zero.mp ((setIntegral_hemisphericalSet_fin_two_eq ω f
@@ -715,9 +721,9 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
         ).resolve_left hω1
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
     have hlast_zero {g : SFin (m + 1) → ℝ} (hg : Continuous g)
-        (hg_vanish : ∀ ξ v : SFin (m + 1), ⟪ξ.1, v.1⟫_ℝ = 0 →
-          ∫ u in hemisphericalSet ξ v, ω ⟪(orthoSphereIncl ξ u : EFin (m + 1)), v.1⟫_ℝ *
-            g (orthoSphereIncl ξ u) ∂(volume : Measure (ℝ ∙ ξ.1)ᗮ).toSphere = 0) :
+        (hg_vanish : ∀ ξ v : SFin (m + 1), ⟪ξ.val, v.val⟫_ℝ = 0 →
+          ∫ u in hemisphericalSet ξ v, ω ⟪(orthoSphereIncl ξ u : EFin (m + 1)), v.val⟫_ℝ *
+            g (orthoSphereIncl ξ u) ∂(volume : Measure (ℝ ∙ ξ.val)ᗮ).toSphere = 0) :
         g (lastPole m) = 0 := by
       have : NeZero m := ⟨by omega⟩; have := nontrivial_euclideanSpace_fin (n := m)
       let ψ : ℝ → ℝ := fun z ↦ ∫ v : SFin m, g (ringPoint m z v) ∂uniformSphereMeasure (EFin m)
@@ -736,14 +742,14 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
           fun q ⟨hq, hq1⟩ ↦ ?_
         set s : ℝ := Real.sqrt (1 - q ^ 2)
         have hs_sq : s ^ 2 = 1 - q ^ 2 := Real.sq_sqrt (by nlinarith)
-        let e0 : EFin (m + 1) := EuclideanSpace.single ⟨0, by omega⟩ 1; let el := (lastPole m).1
+        let e0 : EFin (m + 1) := EuclideanSpace.single ⟨0, by omega⟩ 1; let el := (lastPole m).val
         have hel : ‖el‖ = 1 := norm_eq_of_mem_sphere (lastPole m)
         have he0l : ⟪e0, el⟫_ℝ = 0 := by
           simp [e0, el, lastPole, EuclideanSpace.inner_single_left]; omega
         let ξvec : EFin (m + 1) := q • e0 + s • el
         have hξnorm : ‖ξvec‖ = 1 :=
           norm_smul_add_smul_eq_one (by simp [e0]) hel he0l (by linarith)
-        let ξ₀ : SFin (m + 1) := ⟨ξvec, mem_sphere_zero_iff_norm.mpr hξnorm⟩; set W := (ℝ ∙ ξ₀.1)ᗮ
+        let ξ₀ : SFin (m + 1) := ⟨ξvec, mem_sphere_zero_iff_norm.mpr hξnorm⟩; set W := (ℝ ∙ ξ₀.val)ᗮ
         have hξl : ⟪el, ξvec⟫_ℝ = s := by
           rw [inner_add_right, real_inner_smul_right, real_inner_smul_right,
             real_inner_comm e0 el, he0l, real_inner_self_eq_norm_sq, hel]; ring
@@ -759,13 +765,14 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
         let v₀ : SFin (m + 1) := ⟨q⁻¹ • (vq : EFin (m + 1)), by
           rw [mem_sphere_zero_iff_norm, norm_smul, Submodule.norm_coe, hvq_norm,
             Real.norm_of_nonneg (inv_nonneg.mpr hq.le), inv_mul_cancel₀ hq.ne']⟩
-        have horth₀ : ⟪ξ₀.1, v₀.1⟫_ℝ = 0 := by
+        have horth₀ : ⟪ξ₀.val, v₀.val⟫_ℝ = 0 := by
           change ⟪ξvec, q⁻¹ • (vq : EFin (m + 1))⟫_ℝ = 0
-          rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp vq.2,
+          rw [real_inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+              vq.property,
             mul_zero]
         let T (k : OFin m) := toLIE (orthogonalBlockSucc ℝ m k)
         have hint_zero : ∫ k : OFin m, (∫ u in hemisphericalSet ξ₀ v₀,
-            ω ⟪(orthoSphereIncl ξ₀ u : EFin (m + 1)), v₀.1⟫_ℝ *
+            ω ⟪(orthoSphereIncl ξ₀ u : EFin (m + 1)), v₀.val⟫_ℝ *
               g ((T k).unitSphereEquiv (orthoSphereIncl ξ₀ u))
             ∂(volume : Measure W).toSphere) ∂orthogonalGroupMeasure m = 0 :=
           integral_eq_zero_of_ae (Filter.Eventually.of_forall fun k ↦ by
@@ -774,9 +781,9 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
               rw [(T k).coe_unitSphereEquiv_apply, (T k).coe_unitSphereEquiv_apply,
                 (T k).inner_map_map]; exact horth₀))
         have hw_cont : Continuous (Function.uncurry fun (k : OFin m) (u : sphere (0 : W) 1) ↦
-            ω ⟪(orthoSphereIncl ξ₀ u : EFin (m + 1)), v₀.1⟫_ℝ *
+            ω ⟪(orthoSphereIncl ξ₀ u : EFin (m + 1)), v₀.val⟫_ℝ *
               g ((T k).unitSphereEquiv (orthoSphereIncl ξ₀ u))) :=
-          (hω.comp (((continuous_subtype_val.comp
+          (hω.comp (((continuous_subtypeVal.comp
             ((continuous_orthoSphereIncl ξ₀).comp continuous_snd)).inner continuous_const))).mul
             (hg.comp ((continuous_orthoAction (m + 1)).comp
               (((continuous_orthogonalBlockSucc m).comp continuous_fst).prodMk
@@ -792,13 +799,13 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
           fun u ↦ integral_orthogonalBlockSucc_eq_zonal (by omega) hg _] at hint_zero
         have hlast (u : sphere (0 : W) 1) :
             (orthoSphereIncl ξ₀ u : EFin (m + 1)) (Fin.last m) = ⟪vq, (u : W)⟫_ℝ := by
-          have hu_orth := Submodule.mem_orthogonal_singleton_iff_inner_right.mp u.1.2
-          change (u.1 : EFin (m + 1)) (Fin.last m) = ⟪el - s • ξvec, (u.1 : EFin (m + 1))⟫_ℝ
+          have hu_orth := Submodule.mem_orthogonal_singleton_iff_inner_right.mp u.val.property
+          change (u.val : EFin (m + 1)) (Fin.last m) = ⟪el - s • ξvec, (u.val : EFin (m + 1))⟫_ℝ
           rw [inner_sub_left, real_inner_smul_left, hu_orth, mul_zero, sub_zero]
           simp [el, lastPole, EuclideanSpace.inner_single_left]
         have hin_v0 (u : sphere (0 : W) 1) :
-            ⟪(orthoSphereIncl ξ₀ u : EFin (m + 1)), v₀.1⟫_ℝ = q⁻¹ * ⟪vq, (u : W)⟫_ℝ := by
-          change ⟪(u.1 : EFin (m + 1)), q⁻¹ • (vq : EFin (m + 1))⟫_ℝ = q⁻¹ * ⟪vq, (u : W)⟫_ℝ
+            ⟪(orthoSphereIncl ξ₀ u : EFin (m + 1)), v₀.val⟫_ℝ = q⁻¹ * ⟪vq, (u : W)⟫_ℝ := by
+          change ⟪(u.val : EFin (m + 1)), q⁻¹ • (vq : EFin (m + 1))⟫_ℝ = q⁻¹ * ⟪vq, (u : W)⟫_ℝ
           rw [real_inner_smul_right]; exact congrArg (q⁻¹ * ·) (real_inner_comm vq (u : W))
         have hset : hemisphericalSet ξ₀ v₀ = {u : sphere (0 : W) 1 | 0 ≤ ⟪vq, (u : W)⟫_ℝ} := by
           ext u; rw [mem_hemisphericalSet_iff, mem_ofPred_eq, hin_v0,
@@ -812,7 +819,7 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
           (mul_eq_zero.mp hint_zero).resolve_left
             (mul_ne_zero (hc q hq) (orthogonalGroupMeasure_real_univ_ne_zero m))
         rw [hset, ← integral_indicator (isClosed_le continuous_const
-          (continuous_const.inner continuous_subtype_val)).measurableSet] at hW_int
+          (continuous_const.inner continuous_subtypeVal)).measurableSet] at hW_int
         have hW_unif : ∫ u : sphere (0 : W) 1,
             (Ici (0 : ℝ)).indicator Φ ⟪vq, (u : W)⟫_ℝ ∂uniformSphereMeasure W = 0 := by
           rw [uniformSphereMeasure_def, integral_smul_measure, smul_eq_mul,
@@ -828,7 +835,7 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
         rw [finrank_ortho_sphere ξ₀, hvq_norm] at hmap
         have hmi : Measurable ((Ici (0 : ℝ)).indicator Φ) :=
           hΦ_cont.measurable.indicator measurableSet_Ici
-        rw [← integral_map (continuous_const.inner continuous_subtype_val).measurable.aemeasurable
+        rw [← integral_map (continuous_const.inner continuous_subtypeVal).measurable.aemeasurable
             hmi.aestronglyMeasurable, hmap,
           integral_map (by fun_prop : Measurable fun x : ℝ ↦ q * (-1 + 2 * x)).aemeasurable
             hmi.aestronglyMeasurable,
@@ -849,7 +856,7 @@ private lemma eq_zero_of_setIntegral_hemisphericalSet_eq_zero {n : ℕ} (hn : 2 
 theorem eq_zero_of_hemisphericalTransform_eq_zero {n : ℕ} (hn : 2 ≤ n)
     {f : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hf : Continuous f)
     (hhemi : ∀ ξ v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ⟪ξ.1, v.1⟫_ℝ = 0 → hemisphericalTransform f ξ v = 0) : ∀ u, f u = 0 :=
+      ⟪ξ.val, v.val⟫_ℝ = 0 → hemisphericalTransform f ξ v = 0) : ∀ u, f u = 0 :=
   eq_zero_of_setIntegral_hemisphericalSet_eq_zero hn hf continuous_const one_ne_zero
     continuous_const one_ne_zero (fun _ _ ↦ one_ne_zero) (fun _ _ _ ↦ (one_mul 1).symm)
     fun ξ v horth ↦ by
@@ -860,7 +867,7 @@ are uniquely determined by their hemispherical integrals over orthogonal pairs $
 theorem eq_of_hemisphericalTransform_eq {n : ℕ} (hn : 2 ≤ n)
     {f g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hf : Continuous f) (hg : Continuous g)
     (hhemi : ∀ ξ v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ⟪ξ.1, v.1⟫_ℝ = 0 → hemisphericalTransform f ξ v = hemisphericalTransform g ξ v) :
+      ⟪ξ.val, v.val⟫_ℝ = 0 → hemisphericalTransform f ξ v = hemisphericalTransform g ξ v) :
     ∀ u, f u = g u := fun u ↦ by
   have h0 := eq_zero_of_hemisphericalTransform_eq_zero hn (hf.sub hg) (fun ξ v horth ↦ by
     change hemisphericalTransform (fun w ↦ f w - g w) ξ v = 0
@@ -871,14 +878,14 @@ theorem eq_of_hemisphericalTransform_eq {n : ℕ} (hn : 2 ≤ n)
 theorem eq_zero_of_weightedHemisphericalTransform_eq_zero {n : ℕ} (hn : 2 ≤ n)
     {f : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hf : Continuous f)
     (hwhemi : ∀ ξ v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ⟪ξ.1, v.1⟫_ℝ = 0 → weightedHemisphericalTransform f ξ v = 0) : ∀ u, f u = 0 :=
+      ⟪ξ.val, v.val⟫_ℝ = 0 → weightedHemisphericalTransform f ξ v = 0) : ∀ u, f u = 0 :=
   eq_zero_of_setIntegral_hemisphericalSet_eq_zero hn hf continuous_id one_ne_zero
     continuous_id one_ne_zero (fun _ hq ↦ inv_ne_zero hq.ne') (fun _ _ _ ↦ rfl) hwhemi
 /-- **Cosine-weighted hemispherical injectivity theorem** ($n \ge 2$): continuous functions on
 $S^{n-1}$ are uniquely determined by their weighted hemispherical integrals. -/
 theorem eq_of_weightedHemisphericalTransform_eq {n : ℕ} (hn : 2 ≤ n)
     {f g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hf : Continuous f) (hg : Continuous g)
-    (hwhemi : ∀ ξ v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪ξ.1, v.1⟫_ℝ = 0 →
+    (hwhemi : ∀ ξ v : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, ⟪ξ.val, v.val⟫_ℝ = 0 →
       weightedHemisphericalTransform f ξ v = weightedHemisphericalTransform g ξ v) :
     ∀ u, f u = g u := fun u ↦ by
   have h0 := eq_zero_of_weightedHemisphericalTransform_eq_zero hn (hf.sub hg) (fun ξ v horth ↦ by
@@ -892,7 +899,7 @@ section PlaneSliceCoarea
 def planeCircleVec {n : ℕ} (u₀ u₁ : EuclideanSpace ℝ (Fin n))
     (hu₀ : ‖u₀‖ = 1) (hu₁ : ‖u₁‖ = 1) (horth : ⟪u₀, u₁⟫_ℝ = 0)
     (z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨z.1 0 • u₀ + z.1 1 • u₁, mem_sphere_zero_iff_norm.mpr <|
+  ⟨z.val 0 • u₀ + z.val 1 • u₁, mem_sphere_zero_iff_norm.mpr <|
     norm_smul_add_smul_eq_one hu₀ hu₁ horth <| by
       have hz := congrArg (· ^ 2) (norm_eq_of_mem_sphere z)
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, one_pow] at hz
@@ -902,12 +909,12 @@ theorem coe_planeCircleVec {n : ℕ} (u₀ u₁ : EuclideanSpace ℝ (Fin n))
     (hu₀ : ‖u₀‖ = 1) (hu₁ : ‖u₁‖ = 1) (horth : ⟪u₀, u₁⟫_ℝ = 0)
     (z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     (planeCircleVec u₀ u₁ hu₀ hu₁ horth z : EuclideanSpace ℝ (Fin n)) =
-      z.1 0 • u₀ + z.1 1 • u₁ := by rfl
+      z.val 0 • u₀ + z.val 1 • u₁ := by rfl
 /-- Orthogonal unit vector $-z_1 u_0 + z_0 u_1 \in S^{n-1}$ rotating `Convex.planeCircleVec`. -/
 def planePerpVec {n : ℕ} (u₀ u₁ : EuclideanSpace ℝ (Fin n))
     (hu₀ : ‖u₀‖ = 1) (hu₁ : ‖u₁‖ = 1) (horth : ⟪u₀, u₁⟫_ℝ = 0)
     (z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨-(z.1 1) • u₀ + z.1 0 • u₁, mem_sphere_zero_iff_norm.mpr <|
+  ⟨-(z.val 1) • u₀ + z.val 0 • u₁, mem_sphere_zero_iff_norm.mpr <|
     norm_smul_add_smul_eq_one hu₀ hu₁ horth <| by
       have hz := congrArg (· ^ 2) (norm_eq_of_mem_sphere z)
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, one_pow] at hz
@@ -917,7 +924,7 @@ theorem coe_planePerpVec {n : ℕ} (u₀ u₁ : EuclideanSpace ℝ (Fin n))
     (hu₀ : ‖u₀‖ = 1) (hu₁ : ‖u₁‖ = 1) (horth : ⟪u₀, u₁⟫_ℝ = 0)
     (z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     (planePerpVec u₀ u₁ hu₀ hu₁ horth z : EuclideanSpace ℝ (Fin n)) =
-      -(z.1 1) • u₀ + z.1 0 • u₁ := by rfl
+      -(z.val 1) • u₀ + z.val 0 • u₁ := by rfl
 /-- `Convex.planePerpVec` and `Convex.planeCircleVec` are pointwise orthogonal on $S^1$. -/
 theorem inner_planePerpVec_planeCircleVec {n : ℕ} (u₀ u₁ : EuclideanSpace ℝ (Fin n))
     (hu₀ : ‖u₀‖ = 1) (hu₁ : ‖u₁‖ = 1) (horth : ⟪u₀, u₁⟫_ℝ = 0)
@@ -955,19 +962,19 @@ theorem planeProj_orthoSphereIncl_eq {n : ℕ} (u₀ u₁ : EuclideanSpace ℝ (
   have hperp : ⟪x, (planePerpVec u₀ u₁ hu₀ hu₁ horth z : EFin n)⟫_ℝ = 0 :=
     inner_orthoSphereIncl_eq_zero _ u
   rw [coe_planePerpVec, inner_add_right, real_inner_smul_right, real_inner_smul_right] at hperp
-  have hcirc : z.1 0 * ⟪x, u₀⟫_ℝ + z.1 1 * ⟪x, u₁⟫_ℝ = c := by
+  have hcirc : z.val 0 * ⟪x, u₀⟫_ℝ + z.val 1 * ⟪x, u₁⟫_ℝ = c := by
     dsimp only [c]; rw [coe_planeCircleVec, inner_add_right, real_inner_smul_right,
       real_inner_smul_right]
-  have hz_sq : z.1 0 ^ 2 + z.1 1 ^ 2 = 1 := by
+  have hz_sq : z.val 0 ^ 2 + z.val 1 ^ 2 = 1 := by
     have hz := congrArg (· ^ 2) (norm_eq_of_mem_sphere z)
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, one_pow] at hz
     simpa only [Real.norm_eq_abs, sq_abs] using hz
-  have hx0 : ⟪x, u₀⟫_ℝ = c * z.1 0 := by
-    linear_combination z.1 0 * hcirc - z.1 1 * hperp - (⟪x, u₀⟫_ℝ) * hz_sq
-  have hx1 : ⟪x, u₁⟫_ℝ = c * z.1 1 := by
-    linear_combination z.1 1 * hcirc + z.1 0 * hperp - (⟪x, u₁⟫_ℝ) * hz_sq
+  have hx0 : ⟪x, u₀⟫_ℝ = c * z.val 0 := by
+    linear_combination z.val 0 * hcirc - z.val 1 * hperp - (⟪x, u₀⟫_ℝ) * hz_sq
+  have hx1 : ⟪x, u₁⟫_ℝ = c * z.val 1 := by
+    linear_combination z.val 1 * hcirc + z.val 0 * hperp - (⟪x, u₁⟫_ℝ) * hz_sq
   change radialDir _ ((EuclideanSpace.equiv (Fin 2) ℝ).symm ![⟪x, u₀⟫_ℝ, ⟪x, u₁⟫_ℝ]) = z
-  rw [show (EuclideanSpace.equiv (Fin 2) ℝ).symm ![⟪x, u₀⟫_ℝ, ⟪x, u₁⟫_ℝ] = c • z.1 by
+  rw [show (EuclideanSpace.equiv (Fin 2) ℝ).symm ![⟪x, u₀⟫_ℝ, ⟪x, u₁⟫_ℝ] = c • z.val by
     ext i; fin_cases i <;> simp [hx0, hx1]]
   exact radialDir_smul_pos _ z hpos
 private lemma lintegral_Ioi_pow_indicator_Ioo (k : ℕ) (c : ℝ≥0∞) :
@@ -1021,9 +1028,9 @@ private lemma exists_orthogonalSum_prod {U V W : Type*}
     S.toHomeomorph.measurableEmbedding.comp
       (WithLp.prodContinuousLinearEquiv 2 ℝ U V).symm.toHomeomorph.measurableEmbedding⟩
 private def lintegralWeightedHemi {n : ℕ} (F : SFin n → ℝ≥0∞) (ξ v : SFin n) : ℝ≥0∞ :=
-  ∫⁻ u in {u : sphere (0 : (ℝ ∙ ξ.1)ᗮ) 1 | 0 < ⟪(orthoSphereIncl ξ u : EFin n), v.1⟫_ℝ},
-    ENNReal.ofReal ⟪(orthoSphereIncl ξ u : EFin n), v.1⟫_ℝ * F (orthoSphereIncl ξ u)
-    ∂(volume : Measure (ℝ ∙ ξ.1)ᗮ).toSphere
+  ∫⁻ u in {u : sphere (0 : (ℝ ∙ ξ.val)ᗮ) 1 | 0 < ⟪(orthoSphereIncl ξ u : EFin n), v.val⟫_ℝ},
+    ENNReal.ofReal ⟪(orthoSphereIncl ξ u : EFin n), v.val⟫_ℝ * F (orthoSphereIncl ξ u)
+    ∂(volume : Measure (ℝ ∙ ξ.val)ᗮ).toSphere
 private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
     (u₀ u₁ : EFin n) (hu₀ : ‖u₀‖ = 1) (hu₁ : ‖u₁‖ = 1) (horth : ⟪u₀, u₁⟫_ℝ = 0)
     (F : SFin n → ℝ≥0∞) (hFm : Measurable F) :
@@ -1039,9 +1046,9 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
   have hGm : Measurable G := (hFm.comp (measurable_radialDir e₀)).indicator
     (measurableSet_ball.diff (measurableSet_singleton 0))
   have hG_ray (s : SFin n) {r : ℝ} (hr : 0 < r) :
-      G (r • s.1) = (Ioo (0 : ℝ) 1).indicator (fun _ ↦ F s) r := by
-    have hne : r • s.1 ≠ 0 := smul_ne_zero hr.ne' (ne_zero_of_sphere_one s)
-    have hnorm : ‖r • s.1‖ = r := by
+      G (r • s.val) = (Ioo (0 : ℝ) 1).indicator (fun _ ↦ F s) r := by
+    have hne : r • s.val ≠ 0 := smul_ne_zero hr.ne' (ne_zero_of_sphere_one s)
+    have hnorm : ‖r • s.val‖ = r := by
       rw [norm_smul, norm_eq_of_mem_sphere s, mul_one, Real.norm_of_nonneg hr.le]
     dsimp only [G]; by_cases hr1 : r < 1
     · rw [indicator_of_mem (mem_sdiff_singleton.mpr ⟨by rwa [mem_ball_zero_iff, hnorm], hne⟩),
@@ -1051,7 +1058,7 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
         indicator_of_notMem (s := Ioo (0 : ℝ) 1) fun h ↦ hr1 h.2]
   have hG_val : ∫⁻ x : EFin n, G x = ENNReal.ofReal ((n : ℝ)⁻¹) * ∫⁻ s : SFin n, F s ∂σFin n := by
     rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hGm, finrank_euclideanSpace_fin]
-    have hinner (s : SFin n) : (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (n - 1)) * G (r • s.1)) =
+    have hinner (s : SFin n) : (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (n - 1)) * G (r • s.val)) =
         ENNReal.ofReal ((n : ℝ)⁻¹) * F s := by
       rw [setLIntegral_congr_fun measurableSet_Ioi (fun r hr ↦ by rw [hG_ray s hr]),
         lintegral_Ioi_pow_indicator_Ioo (n - 1) (F s), show n - 1 + 1 = n by omega]
@@ -1067,34 +1074,34 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
     { toLinearMap := Uᗮ.subtype.comp T₂.toLinearIsometry.toLinearMap, norm_map' := T₂.norm_map }
   let φ : EFin 2 × EFin d → EFin n := fun q ↦ eU q.1 + gUperp q.2
   obtain ⟨hmpφ, hembφ⟩ := exists_orthogonalSum_prod eU gUperp
-    (fun u v ↦ (Submodule.mem_orthogonal U _).mp (T₂ v).2 _ (LinearMap.mem_range_self _ u))
+    (fun u v ↦ (Submodule.mem_orthogonal U _).mp (T₂ v).property _ (LinearMap.mem_range_self _ u))
     (by rw [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin]
         omega)
   let Φ : EFin 2 → ℝ≥0∞ := fun x₁ ↦ ∫⁻ y : EFin d, G (φ (x₁, y))
   have hΦm : Measurable Φ := (hGm.comp hembφ.measurable).lintegral_prod_right'
   have hGH_eq : ∫⁻ x : EFin n, G x =
-      ∫⁻ z : SFin 2, (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.1)) ∂σFin 2 := by
+      ∫⁻ z : SFin 2, (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.val)) ∂σFin 2 := by
     rw [← hmpφ.lintegral_comp_emb hembφ G]
     change (∫⁻ p : EFin 2 × EFin d, (G ∘ φ) p ∂volume.prod volume) = _
     rw [lintegral_prod (G ∘ φ) (hGm.comp hembφ.measurable).aemeasurable]
     change (∫⁻ x : EFin 2, Φ x) = _
     rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hΦm, finrank_euclideanSpace_fin]
   have hslice_meas : Measurable (fun z : SFin 2 ↦
-      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.1)) :=
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.val)) :=
     ((ENNReal.measurable_ofReal.comp (measurable_snd.pow_const 1)).mul
-      (hΦm.comp (measurable_snd.smul (measurable_subtype_coe.comp measurable_fst)))
+      (hΦm.comp (measurable_snd.smul (measurable_subtypeVal.comp measurable_fst)))
         ).lintegral_prod_right'
-  have hz_eq (z : SFin 2) : (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.1)) =
+  have hz_eq (z : SFin 2) : (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.val)) =
       ENNReal.ofReal ((n : ℝ)⁻¹) * lintegralWeightedHemi F
         (planePerpVec u₀ u₁ hu₀ hu₁ horth z) (planeCircleVec u₀ u₁ hu₀ hu₁ horth z) := by
     set vz := planeCircleVec u₀ u₁ hu₀ hu₁ horth z; set ξz := planePerpVec u₀ u₁ hu₀ hu₁ horth z
-    set Wz := (ℝ ∙ ξz.1)ᗮ
-    have hvz_orth : ⟪vz.1, ξz.1⟫_ℝ = 0 := by
+    set Wz := (ℝ ∙ ξz.val)ᗮ
+    have hvz_orth : ⟪vz.val, ξz.val⟫_ℝ = 0 := by
       rw [real_inner_comm]; exact inner_planePerpVec_planeCircleVec u₀ u₁ hu₀ hu₁ horth z
-    have hξz_memU : ξz.1 ∈ U := ⟨(EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(z.1 1), z.1 0],
+    have hξz_memU : ξz.val ∈ U := ⟨(EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(z.val 1), z.val 0],
       by simp [eU, planeSpanIsometry, ξz]⟩
-    have hvz_memU : vz.1 ∈ U := ⟨z.1, by simp [eU, planeSpanIsometry, vz]⟩
-    let vzW : Wz := ⟨vz.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hvz_orth⟩
+    have hvz_memU : vz.val ∈ U := ⟨z.val, by simp [eU, planeSpanIsometry, vz]⟩
+    let vzW : Wz := ⟨vz.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hvz_orth⟩
     let f_vz : ℝ →ₗᵢ[ℝ] Wz :=
       { toFun := fun t ↦ t • vzW, map_add' := fun a b ↦ add_smul a b vzW
         map_smul' := fun c a ↦ mul_smul c a vzW
@@ -1103,7 +1110,8 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
           rw [norm_smul, show ‖vzW‖ = 1 from norm_eq_of_mem_sphere vz, mul_one] }
     let g_Wz : EFin d →ₗᵢ[ℝ] Wz :=
       { toFun := fun y ↦ ⟨(T₂ y : EFin n), Submodule.mem_orthogonal_singleton_iff_inner_left.2 <|
-          by rw [real_inner_comm]; exact (Submodule.mem_orthogonal U _).mp (T₂ y).2 _ hξz_memU⟩
+          by rw [real_inner_comm]; exact (Submodule.mem_orthogonal U _).mp
+              (T₂ y).property _ hξz_memU⟩
         map_add' := fun x y ↦ Subtype.ext (by simp [map_add])
         map_smul' := fun c y ↦ Subtype.ext (by simp [map_smul]), norm_map' := T₂.norm_map }
     have hWz_dim : Module.finrank ℝ Wz = d + 1 := by
@@ -1111,54 +1119,55 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
       rw [show (ℝ ∙ (ξz : EFin n))ᗮ = Wz from rfl, finrank_euclideanSpace_fin] at h; omega
     let ψz : ℝ × EFin d → Wz := fun p ↦ f_vz p.1 + g_Wz p.2
     obtain ⟨hmpψ, hembψ⟩ := exists_orthogonalSum_prod f_vz g_Wz (fun t y ↦ by
-        change ⟪t • vz.1, (T₂ y : EFin n)⟫_ℝ = 0
-        rw [real_inner_smul_left, (Submodule.mem_orthogonal U _).1 (T₂ y).2 _ hvz_memU, mul_zero])
+        change ⟪t • vz.val, (T₂ y : EFin n)⟫_ℝ = 0
+        rw [real_inner_smul_left, (Submodule.mem_orthogonal U _).1
+            (T₂ y).property _ hvz_memU, mul_zero])
       (by rw [Module.finrank_self, finrank_euclideanSpace_fin, hWz_dim]; omega)
-    have hψz_coe (t : ℝ) (y : EFin d) : (ψz (t, y) : EFin n) = φ (t • z.1, y) := by
-      change t • vz.1 + (T₂ y : EFin n) = eU (t • z.1) + (T₂ y : EFin n); rw [map_smul]; rfl
-    have hψz_inner (t : ℝ) (y : EFin d) : ⟪(ψz (t, y) : EFin n), vz.1⟫_ℝ = t := by
-      change ⟪t • vz.1 + (T₂ y : EFin n), vz.1⟫_ℝ = t
+    have hψz_coe (t : ℝ) (y : EFin d) : (ψz (t, y) : EFin n) = φ (t • z.val, y) := by
+      change t • vz.val + (T₂ y : EFin n) = eU (t • z.val) + (T₂ y : EFin n); rw [map_smul]; rfl
+    have hψz_inner (t : ℝ) (y : EFin d) : ⟪(ψz (t, y) : EFin n), vz.val⟫_ℝ = t := by
+      change ⟪t • vz.val + (T₂ y : EFin n), vz.val⟫_ℝ = t
       rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-        norm_eq_of_mem_sphere vz, one_pow, mul_one, real_inner_comm vz.1 _,
-        (Submodule.mem_orthogonal U _).mp (T₂ y).2 _ hvz_memU, add_zero]
-    let Gz : Wz → ℝ≥0∞ := {w : Wz | 0 < ⟪(w : EFin n), vz.1⟫_ℝ}.indicator
-      (fun w ↦ ENNReal.ofReal ⟪(w : EFin n), vz.1⟫_ℝ * G (w : EFin n))
+        norm_eq_of_mem_sphere vz, one_pow, mul_one, real_inner_comm vz.val _,
+        (Submodule.mem_orthogonal U _).mp (T₂ y).property _ hvz_memU, add_zero]
+    let Gz : Wz → ℝ≥0∞ := {w : Wz | 0 < ⟪(w : EFin n), vz.val⟫_ℝ}.indicator
+      (fun w ↦ ENNReal.ofReal ⟪(w : EFin n), vz.val⟫_ℝ * G (w : EFin n))
     have hGzm : Measurable Gz :=
-      ((ENNReal.measurable_ofReal.comp (continuous_subtype_val.inner continuous_const).measurable
-        ).mul (hGm.comp measurable_subtype_coe)).indicator
-        (isOpen_lt continuous_const (continuous_subtype_val.inner continuous_const)).measurableSet
-    have hlhs : (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.1)) =
+      ((ENNReal.measurable_ofReal.comp (continuous_subtypeVal.inner continuous_const).measurable
+        ).mul (hGm.comp measurable_subtypeVal)).indicator
+        (isOpen_lt continuous_const (continuous_subtypeVal.inner continuous_const)).measurableSet
+    have hlhs : (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.val)) =
         ∫⁻ w : Wz, Gz w := by
       symm; rw [← hmpψ.lintegral_comp_emb hembψ Gz]
       change (∫⁻ p : ℝ × EFin d, (Gz ∘ ψz) p ∂volume.prod volume) = _
       rw [lintegral_prod (Gz ∘ ψz) (hGzm.comp hembψ.measurable).aemeasurable,
         ← lintegral_indicator measurableSet_Ioi]
       refine lintegral_congr fun t ↦ ?_; by_cases ht : 0 < t
-      · have hval (y : EFin d) : (Gz ∘ ψz) (t, y) = ENNReal.ofReal t * G (φ (t • z.1, y)) := by
+      · have hval (y : EFin d) : (Gz ∘ ψz) (t, y) = ENNReal.ofReal t * G (φ (t • z.val, y)) := by
           dsimp only [Function.comp_apply, Gz]
           rw [indicator_of_mem (by rw [mem_ofPred_eq, hψz_inner]; exact ht), hψz_inner, hψz_coe]
         simp_rw [hval, indicator_of_mem (mem_Ioi.mpr ht), pow_one]
         exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      · have hm (y : EFin d) : ψz (t, y) ∉ {w : Wz | 0 < ⟪(w : EFin n), vz.1⟫_ℝ} := by
+      · have hm (y : EFin d) : ψz (t, y) ∉ {w : Wz | 0 < ⟪(w : EFin n), vz.val⟫_ℝ} := by
           rw [mem_ofPred_eq, hψz_inner]; exact ht
         simp [show t ∉ Ioi (0 : ℝ) from ht, Gz, hm]
     have : Nontrivial Wz := Module.nontrivial_of_finrank_pos (by omega : 0 < Module.finrank ℝ Wz)
     rw [hlhs, TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hGzm, hWz_dim]
     have hray_Wz (u : sphere (0 : Wz) 1) :
-        (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (d + 1 - 1)) * Gz (r • u.1)) =
-          {u | 0 < ⟪(orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ}.indicator
+        (∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (d + 1 - 1)) * Gz (r • u.val)) =
+          {u | 0 < ⟪(orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ}.indicator
             (fun u ↦ ENNReal.ofReal ((n : ℝ)⁻¹) *
-              (ENNReal.ofReal ⟪(orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ *
+              (ENNReal.ofReal ⟪(orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ *
                 F (orthoSphereIncl ξz u))) u := by
-      set c := ⟪(orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ
+      set c := ⟪(orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ
       by_cases hu : 0 < c
       · rw [indicator_of_mem hu]
         have hcongr (r : ℝ) (hr : 0 < r) :
-            ENNReal.ofReal (r ^ (d + 1 - 1)) * Gz (r • u.1) =
+            ENNReal.ofReal (r ^ (d + 1 - 1)) * Gz (r • u.val) =
               ENNReal.ofReal (r ^ (n - 1)) * (Ioo (0 : ℝ) 1).indicator
                 (fun _ ↦ ENNReal.ofReal c * F (orthoSphereIncl ξz u)) r := by
-          have hin_r : ⟪((r • u.1 : Wz) : EFin n), vz.1⟫_ℝ = r * c := by
-            change ⟪r • (orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ = r * c
+          have hin_r : ⟪((r • u.val : Wz) : EFin n), vz.val⟫_ℝ = r * c := by
+            change ⟪r • (orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ = r * c
             rw [real_inner_smul_left]
           dsimp only [Gz]
           rw [indicator_of_mem (by rw [mem_ofPred_eq, hin_r]; exact mul_pos hr hu), hin_r]
@@ -1172,8 +1181,8 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
           lintegral_Ioi_pow_indicator_Ioo (n - 1) _, show n - 1 + 1 = n by omega]
       · rw [indicator_of_notMem hu, setLIntegral_congr_fun measurableSet_Ioi (g := fun _ ↦ 0)
           (fun r (hr : 0 < r) ↦ by
-            have hin_r : ⟪((r • u.1 : Wz) : EFin n), vz.1⟫_ℝ = r * c := by
-              change ⟪r • (orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ = r * c
+            have hin_r : ⟪((r • u.val : Wz) : EFin n), vz.val⟫_ℝ = r * c := by
+              change ⟪r • (orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ = r * c
               rw [real_inner_smul_left]
             dsimp only [Gz]; rw [indicator_of_notMem (by
               rw [mem_ofPred_eq, hin_r]; exact fun hp ↦ hu (pos_of_mul_pos_right hp hr.le)),
@@ -1189,7 +1198,7 @@ private lemma lintegral_toSphere_planeSlice_eq {n : ℕ} (hn3 : 2 < n)
   · rw [show (fun z : SFin 2 ↦ lintegralWeightedHemi F
         (planePerpVec u₀ u₁ hu₀ hu₁ horth z) (planeCircleVec u₀ u₁ hu₀ hu₁ horth z)) =
         fun z ↦ ENNReal.ofReal (n : ℝ) *
-          ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.1) from funext fun z ↦ by
+          ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 1) * Φ (t • z.val) from funext fun z ↦ by
       rw [hz_eq z, ← mul_assoc, hmul_one, one_mul]]
     exact hslice_meas.const_mul _
   · rw [← hG_val, hGH_eq]; simp_rw [hz_eq]; exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
@@ -1239,24 +1248,24 @@ theorem integral_toSphere_planeSlice_eq {n : ℕ} (hn : 2 ≤ n)
           (Lz (fun s ↦ ENNReal.ofReal (-F' s)) z).toReal := by
       filter_upwards [ae_lt_top hI₀_m hI₀_lt.ne] with z hz₀
       set ξz := planePerpVec u₀ u₁ hu₀ hu₁ horth z; set vz := planeCircleVec u₀ u₁ hu₀ hu₁ horth z
-      set Spos : Set (sphere (0 : (ℝ ∙ ξz.1)ᗮ) 1) :=
-        {u | 0 < ⟪(orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ}
-      let wz : sphere (0 : (ℝ ∙ ξz.1)ᗮ) 1 → ℝ := fun u ↦
-        ⟪(orthoSphereIncl ξz u : EFin n), vz.1⟫_ℝ * F' (orthoSphereIncl ξz u)
+      set Spos : Set (sphere (0 : (ℝ ∙ ξz.val)ᗮ) 1) :=
+        {u | 0 < ⟪(orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ}
+      let wz : sphere (0 : (ℝ ∙ ξz.val)ᗮ) 1 → ℝ := fun u ↦
+        ⟪(orthoSphereIncl ξz u : EFin n), vz.val⟫_ℝ * F' (orthoSphereIncl ξz u)
       have hm_open : MeasurableSet Spos := measurableSet_openHemisphericalSet ξz vz
-      have hen_eq : ∫⁻ u in Spos, ‖wz u‖ₑ ∂(volume : Measure (ℝ ∙ ξz.1)ᗮ).toSphere =
+      have hen_eq : ∫⁻ u in Spos, ‖wz u‖ₑ ∂(volume : Measure (ℝ ∙ ξz.val)ᗮ).toSphere =
           lintegralWeightedHemi (fun s ↦ ‖F' s‖ₑ) ξz vz :=
         setLIntegral_congr_fun hm_open fun u (hu : 0 < _) ↦ by
           dsimp only [wz]; rw [eNorm_mul, Real.eNorm_eq_ofReal hu.le]
-      have hwz_int : IntegrableOn wz Spos (volume : Measure (ℝ ∙ ξz.1)ᗮ).toSphere :=
-        ⟨((((continuous_subtype_val.comp (continuous_orthoSphereIncl ξz)).inner
+      have hwz_int : IntegrableOn wz Spos (volume : Measure (ℝ ∙ ξz.val)ᗮ).toSphere :=
+        ⟨((((continuous_subtypeVal.comp (continuous_orthoSphereIncl ξz)).inner
           continuous_const).measurable).mul
           (hF'_meas.comp (continuous_orthoSphereIncl ξz).measurable)).aestronglyMeasurable,
           hasFiniteIntegral_iff_eNorm.mpr (hen_eq.trans_lt hz₀)⟩
-      have hp_eq : ∫⁻ u in Spos, .ofReal (wz u) ∂(volume : Measure (ℝ ∙ ξz.1)ᗮ).toSphere =
+      have hp_eq : ∫⁻ u in Spos, .ofReal (wz u) ∂(volume : Measure (ℝ ∙ ξz.val)ᗮ).toSphere =
           lintegralWeightedHemi (fun s ↦ ENNReal.ofReal (F' s)) ξz vz :=
         setLIntegral_congr_fun hm_open fun u (hu : 0 < _) ↦ ENNReal.ofReal_mul hu.le
-      have hm_eq : ∫⁻ u in Spos, .ofReal (-wz u) ∂(volume : Measure (ℝ ∙ ξz.1)ᗮ).toSphere =
+      have hm_eq : ∫⁻ u in Spos, .ofReal (-wz u) ∂(volume : Measure (ℝ ∙ ξz.val)ᗮ).toSphere =
           lintegralWeightedHemi (fun s ↦ ENNReal.ofReal (-F' s)) ξz vz :=
         setLIntegral_congr_fun hm_open fun u (hu : 0 < _) ↦ by
           dsimp only [wz]; rw [← mul_neg, ENNReal.ofReal_mul hu.le]
@@ -1286,7 +1295,7 @@ theorem integral_toSphere_planeSlice_eq {n : ℕ} (hn : 2 ≤ n)
       set ξz := planePerpVec u₀ u₁ hu₀ hu₁ horth z; set vz := planeCircleVec u₀ u₁ hu₀ hu₁ horth z
       have hm_open := measurableSet_openHemisphericalSet ξz vz
       have hu_ae := (setLIntegral_eq_zero_iff hm_open ((ENNReal.measurable_ofReal.comp
-        (((continuous_subtype_val.comp (continuous_orthoSphereIncl ξz)).inner
+        (((continuous_subtypeVal.comp (continuous_orthoSphereIncl ξz)).inner
           continuous_const).measurable)).mul ((measurable_const.indicator hM_meas).comp
           (continuous_orthoSphereIncl ξz).measurable))).mp hz
       rw [weightedHemisphericalTransform_eq_setIntegral_pos F,
@@ -1306,20 +1315,20 @@ theorem integral_toSphere_planeProj_mul_eq {n : ℕ} (hn : 2 ≤ n)
     (hg_meas : Measurable g) {B : ℝ} (hg_bdd : ∀ z, ‖g z‖ ≤ B)
     {f : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
     (hf : Integrable f (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere) :
-    ∫ s : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, g (planeProj u₀ u₁ s.1) * f s
+    ∫ s : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, g (planeProj u₀ u₁ s.val) * f s
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere =
       ∫ z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
         g z * weightedHemisphericalTransform f
           (planePerpVec u₀ u₁ hu₀ hu₁ horth z) (planeCircleVec u₀ u₁ hu₀ hu₁ horth z)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin 2))).toSphere := by
-  have hgf_int : Integrable (fun s : SFin n ↦ g (planeProj u₀ u₁ s.1) * f s) (σFin n) :=
+  have hgf_int : Integrable (fun s : SFin n ↦ g (planeProj u₀ u₁ s.val) * f s) (σFin n) :=
     hf.bdd_mul ((hg_meas.comp ((measurable_planeProj u₀ u₁).comp
-      measurable_subtype_coe)).aestronglyMeasurable)
+      measurable_subtypeVal)).aestronglyMeasurable)
       (Filter.Eventually.of_forall fun _ ↦ hg_bdd _)
   rw [integral_toSphere_planeSlice_eq hn u₀ u₁ hu₀ hu₁ horth hgf_int]
   refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_); dsimp only
   set ξz := planePerpVec u₀ u₁ hu₀ hu₁ horth z; set vz := planeCircleVec u₀ u₁ hu₀ hu₁ horth z
-  rw [weightedHemisphericalTransform_eq_setIntegral_pos (fun s ↦ g (planeProj u₀ u₁ s.1) * f s),
+  rw [weightedHemisphericalTransform_eq_setIntegral_pos (fun s ↦ g (planeProj u₀ u₁ s.val) * f s),
     weightedHemisphericalTransform_eq_setIntegral_pos f, ← integral_const_mul]
   refine setIntegral_congr_fun (measurableSet_openHemisphericalSet ξz vz) fun u hu ↦ ?_
   rw [planeProj_orthoSphereIncl_eq u₀ u₁ hu₀ hu₁ horth z hu]; ring
@@ -1340,36 +1349,36 @@ private lemma toSphere_fin_three_real_univ : (σFin 3).real univ = 4 * Real.pi :
   rw [Measure.real, TauCeti.toSphere_volume_apply_univ, finrank_euclideanSpace_fin]
   simpa only [Nat.cast_ofNat, hval] using ENNReal.toReal_ofReal (by positivity : 0 ≤ 4 * Real.pi)
 private lemma weightedHemisphericalTransform_const_one_fin_three_eq_model {ξ v : SFin 3}
-    (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     weightedHemisphericalTransform (fun _ : SFin 3 ↦ (1 : ℝ)) ξ v =
-      ∫ u in {u : SFin 2 | 0 ≤ u.1 0}, u.1 0 ∂σFin 2 := by
-  set W := (ℝ ∙ ξ.1)ᗮ; let p₀ : EFin 2 := EuclideanSpace.single 0 1
+      ∫ u in {u : SFin 2 | 0 ≤ u.val 0}, u.val 0 ∂σFin 2 := by
+  set W := (ℝ ∙ ξ.val)ᗮ; let p₀ : EFin 2 := EuclideanSpace.single 0 1
   let e₀ : EFin 2 ≃ₗᵢ[ℝ] W :=
     ((stdOrthonormalBasis ℝ W).reindex (finCongr (finrank_ortho_sphere (n := 2) ξ))).repr.symm
-  let vW : W := ⟨v.1, Submodule.mem_orthogonal_singleton_iff_inner_right.mpr horth⟩
+  let vW : W := ⟨v.val, Submodule.mem_orthogonal_singleton_iff_inner_right.mpr horth⟩
   obtain ⟨A, hA⟩ := exists_linearIsometryEquiv_apply_eq (u := p₀) (v := e₀.symm vW)
-    (by rw [e₀.symm.norm_map]; change ‖p₀‖ = ‖v.1‖; simp [p₀, norm_eq_of_mem_sphere])
+    (by rw [e₀.symm.norm_map]; change ‖p₀‖ = ‖v.val‖; simp [p₀, norm_eq_of_mem_sphere])
   let e : EFin 2 ≃ₗᵢ[ℝ] W := A.trans e₀; have hep₀ : e p₀ = vW := by simp [e, hA]
-  have hm : MeasurableSet {u : SFin 2 | 0 ≤ u.1 0} :=
+  have hm : MeasurableSet {u : SFin 2 | 0 ≤ u.val 0} :=
     (isClosed_le continuous_const
-      ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtype_val)).measurableSet
+      ((EuclideanSpace.proj (0 : Fin 2)).continuous.comp continuous_subtypeVal)).measurableSet
   rw [weightedHemisphericalTransform_def,
     ← integral_indicator (measurableSet_hemisphericalSet ξ v),
     ← integral_toSphere_linearIsometryEquiv e, ← integral_indicator hm]
   refine integral_congr_ae (Filter.Eventually.of_forall fun u ↦ ?_); dsimp only
-  have hin : ⟪(orthoSphereIncl ξ (e.unitSphereEquiv u) : EFin 3), v.1⟫_ℝ = u.1 0 := by
+  have hin : ⟪(orthoSphereIncl ξ (e.unitSphereEquiv u) : EFin 3), v.val⟫_ℝ = u.val 0 := by
     rw [coe_orthoSphereIncl, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-    change ⟪(e u.1 : W), vW⟫_ℝ = u.1 0
+    change ⟪(e u.val : W), vW⟫_ℝ = u.val 0
     rw [← hep₀, e.inner_map_map, EuclideanSpace.inner_eq_star_dotProduct, dotProduct,
       Fin.sum_univ_two]; simp [p₀]
-  have hmem : e.unitSphereEquiv u ∈ hemisphericalSet ξ v ↔ u ∈ {u : SFin 2 | 0 ≤ u.1 0} := by
+  have hmem : e.unitSphereEquiv u ∈ hemisphericalSet ξ v ↔ u ∈ {u : SFin 2 | 0 ≤ u.val 0} := by
     rw [mem_hemisphericalSet_iff, mem_ofPred_eq, hin]
-  by_cases hu : u ∈ {u : SFin 2 | 0 ≤ u.1 0}
+  by_cases hu : u ∈ {u : SFin 2 | 0 ≤ u.val 0}
   · rw [indicator_of_mem (hmem.mpr hu), indicator_of_mem hu, hin, mul_one]
   · rw [indicator_of_notMem (fun h ↦ hu (hmem.mp h)), indicator_of_notMem hu]
 /-- On $S^2$ with $\langle \xi, v \rangle = 0$, $(H \mathbf{1})(\xi, v) = \pi$. -/
 theorem hemisphericalTransform_const_one_fin_three
-    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     hemisphericalTransform (fun _ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ (1 : ℝ)) ξ v =
       Real.pi := by
   rw [hemisphericalTransform_eq_half_funkTransform_of_even
@@ -1377,10 +1386,10 @@ theorem hemisphericalTransform_const_one_fin_three
     funkTransform_const_one_fin_three]; ring
 /-- On $S^2$ with $\langle \xi, v \rangle = 0$, $(H_w \mathbf{1})(\xi, v) = 2$. -/
 theorem weightedHemisphericalTransform_const_one_fin_three
-    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     weightedHemisphericalTransform
         (fun _ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ (1 : ℝ)) ξ v = 2 := by
-  set c : ℝ := ∫ u in {u : SFin 2 | 0 ≤ u.1 0}, u.1 0 ∂σFin 2
+  set c : ℝ := ∫ u in {u : SFin 2 | 0 ≤ u.val 0}, u.val 0 ∂σFin 2
   rw [weightedHemisphericalTransform_const_one_fin_three_eq_model horth]
   let u₀ : EFin 3 := EuclideanSpace.single 0 1; let u₁ : EFin 3 := EuclideanSpace.single 1 1
   have hu₀ : ‖u₀‖ = 1 := by simp [u₀]
@@ -1398,7 +1407,7 @@ theorem weightedHemisphericalTransform_const_one_fin_three
 /-- On $S^2 \subset \mathbb{R}^3$, $(H \mathbf{1})(\xi, v) \ne (H_w \mathbf{1})(\xi, v)$
 ($\pi \ne 2$). -/
 theorem hemisphericalTransform_const_one_ne_weighted_fin_three
-    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (horth : ⟪ξ.1, v.1⟫_ℝ = 0) :
+    {ξ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} (horth : ⟪ξ.val, v.val⟫_ℝ = 0) :
     hemisphericalTransform (fun _ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ (1 : ℝ)) ξ v ≠
       weightedHemisphericalTransform
         (fun _ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ (1 : ℝ)) ξ v := by
@@ -1412,13 +1421,13 @@ theorem exists_ne_zero_hemisphericalTransform_fixed_pole_eq_zero_fin_three
     ∃ f : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ,
       Continuous f ∧ (∃ u, f u ≠ 0) ∧
         ∀ v : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          ⟪ξ.1, v.1⟫_ℝ = 0 → hemisphericalTransform f ξ v = 0 := by
+          ⟪ξ.val, v.val⟫_ℝ = 0 → hemisphericalTransform f ξ v = 0 := by
   let ξ₀ : SFin 3 := ⟨EuclideanSpace.single 2 1, by simp⟩
   let e1 : SFin 3 := ⟨EuclideanSpace.single 0 1, by simp⟩
-  let f₀ : SFin 3 → ℝ := fun u ↦ u.1 0 ^ 2 - u.1 1 ^ 2
+  let f₀ : SFin 3 → ℝ := fun u ↦ u.val 0 ^ 2 - u.val 1 ^ 2
   have hf₀_cont : Continuous f₀ :=
-    (((EuclideanSpace.proj (0 : Fin 3)).continuous.comp continuous_subtype_val).pow 2).sub
-      (((EuclideanSpace.proj (1 : Fin 3)).continuous.comp continuous_subtype_val).pow 2)
+    (((EuclideanSpace.proj (0 : Fin 3)).continuous.comp continuous_subtypeVal).pow 2).sub
+      (((EuclideanSpace.proj (1 : Fin 3)).continuous.comp continuous_subtypeVal).pow 2)
   have hf₀_even (u : SFin 3) : f₀ (-u) = f₀ u := by dsimp [f₀]; ring
   let Q : EFin 3 ≃ₗᵢ[ℝ] EFin 3 := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.swap 0 1)
   have hsw0 : Equiv.swap (0 : Fin 3) 1 0 = 1 := rfl
@@ -1429,8 +1438,8 @@ theorem exists_ne_zero_hemisphericalTransform_fixed_pole_eq_zero_fin_three
       simp [Q, ξ₀, LinearIsometryEquiv.piLpCongrLeft, hsw0, hsw1, hsw2]
   have hQf₀ : (fun u ↦ f₀ (Q.unitSphereEquiv u)) = fun u ↦ -f₀ u := funext fun u ↦ by
     dsimp only [f₀]; rw [Q.coe_unitSphereEquiv_apply]
-    change (u.1 (Equiv.swap 0 1 0)) ^ 2 - (u.1 (Equiv.swap 0 1 1)) ^ 2 =
-      -(u.1 0 ^ 2 - u.1 1 ^ 2)
+    change (u.val (Equiv.swap 0 1 0)) ^ 2 - (u.val (Equiv.swap 0 1 1)) ^ 2 =
+      -(u.val 0 ^ 2 - u.val 1 ^ 2)
     rw [hsw0, hsw1]; ring
   have hfunk₀ : funkTransform f₀ ξ₀ = 0 := by
     have h := funkTransform_comp_linearIsometryEquiv Q f₀ ξ₀

@@ -65,6 +65,12 @@ orthogonal polynomial theory:
   `Polynomial.Chebyshev.discr_U_three`.
 * Hyperbolic `cosh` identity and bounds: `Polynomial.Chebyshev.T_real_cosh_bounds`,
   `Polynomial.Chebyshev.U_real_cosh_eq_sum_exp`, `Polynomial.Chebyshev.U_real_cosh_bounds`.
+
+## References
+
+* Anton Mosunov, *On the Area of the Fundamental Region of a Binary Form Associated with
+  Algebraic Trigonometric Quantities*, arXiv:2012.13274 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ Order lifting, majorization-supported reachability, and irreducibility bridges e
   `Matrix.indexPrimitiveDegree_le_of_forall_pos`, `Matrix.isIndexPrimitive_ofMatrix_iff`,
   `Matrix.indexPrimitiveDegree_ofMatrix`,
   `Matrix.isPrimitive_iff_isIrreducible_and_exists_isIndexPrimitive`
+
+## References
+
+* Pingzhi Yuan, Zilong He, Lihua You, *New result and some open problems on the primitive degree
+  of nonnegative tensors*, arXiv:1408.3457 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section

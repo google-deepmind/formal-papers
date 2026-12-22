@@ -56,12 +56,12 @@ private lemma measurePreserving_polar_symm {N : ℕ} (hN : 1 ≤ N) :
 
 private lemma integrable_polar_iff {N : ℕ} (hN : 1 ≤ N) (f : ℝ^[N] → ℝ) :
     Integrable f (volume : Measure ℝ^[N]) ↔
-      Integrable (fun p : sphere (0 : ℝ^[N]) 1 × Ioi (0 : ℝ) ↦ f (p.2.1 • p.1.1))
+      Integrable (fun p : sphere (0 : ℝ^[N]) 1 × Ioi (0 : ℝ) ↦ f (p.2.val • p.1.val))
         ((volume : Measure ℝ^[N]).toSphere.prod (Measure.volumeIoiPow (N - 1))) := by
   have : Nontrivial ℝ^[N] := nontrivial_euclidean_of_pos hN
   have hmp := measurePreserving_polar_symm hN
   have hlhs : Integrable f (volume : Measure ℝ^[N]) ↔
-      Integrable (fun x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) ↦ f x.1)
+      Integrable (fun x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) ↦ f x.val)
         ((volume : Measure ℝ^[N]).comap Subtype.val) := by
     have h1 : IntegrableOn f {(0 : ℝ^[N])}ᶜ (volume : Measure ℝ^[N]) ↔
         Integrable (f ∘ (Subtype.val : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) → ℝ^[N]))
@@ -72,7 +72,7 @@ private lemma integrable_polar_iff {N : ℕ} (hN : 1 ≤ N) (f : ℝ^[N] → ℝ
   rw [hlhs]
   have h := hmp.integrable_comp_emb
     (homeomorphUnitSphereProd ℝ^[N]).toMeasurableEquiv.symm.measurableEmbedding
-    (g := fun x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) ↦ f x.1)
+    (g := fun x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) ↦ f x.val)
   simpa only [Function.comp_def, Homeomorph.toMeasurableEquiv_symm_coe,
     homeomorphUnitSphereProd_symm_apply_coe] using h.symm
 
@@ -81,52 +81,52 @@ theorem polar_integral_eq {N : ℕ} (hN : 1 ≤ N) {f : ℝ^[N] → ℝ}
     (hf : Integrable f (volume : Measure ℝ^[N])) :
     ∫ x : ℝ^[N], f x =
       ∫ t in Ioi (0 : ℝ), t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, f (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, f (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere := by
   have : Nontrivial ℝ^[N] := nontrivial_euclidean_of_pos hN
   have hmp := measurePreserving_polar_symm hN
   have hf_prod := (integrable_polar_iff hN f).mp hf
   calc ∫ x : ℝ^[N], f x
-      = ∫ x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]), f x.1 ∂((volume : Measure ℝ^[N]).comap Subtype.val) :=
+      = ∫ x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]), f x.val ∂((volume : Measure ℝ^[N]).comap Subtype.val) :=
         by rw [integral_subtype_comap (measurableSet_singleton _).compl f,
           restrict_compl_singleton]
-    _ = ∫ p : sphere (0 : ℝ^[N]) 1 × Ioi (0 : ℝ), f (p.2.1 • p.1.1)
+    _ = ∫ p : sphere (0 : ℝ^[N]) 1 × Ioi (0 : ℝ), f (p.2.val • p.1.val)
           ∂((volume : Measure ℝ^[N]).toSphere.prod (Measure.volumeIoiPow (N - 1))) := by
         simpa only [Function.comp_def, Homeomorph.toMeasurableEquiv_symm_coe,
           homeomorphUnitSphereProd_symm_apply_coe] using
           (hmp.integral_comp
             (homeomorphUnitSphereProd ℝ^[N]).toMeasurableEquiv.symm.measurableEmbedding
-            (fun x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) ↦ f x.1)).symm
+            (fun x : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) ↦ f x.val)).symm
     _ = ∫ t : Ioi (0 : ℝ),
-          (∫ ω : sphere (0 : ℝ^[N]) 1, f (t.1 • ω.1) ∂(volume : Measure ℝ^[N]).toSphere)
+          (∫ ω : sphere (0 : ℝ^[N]) 1, f (t.val • ω.val) ∂(volume : Measure ℝ^[N]).toSphere)
           ∂(Measure.volumeIoiPow (N - 1)) := integral_prod_symm _ hf_prod
     _ = ∫ t in Ioi (0 : ℝ), t ^ (N - 1) *
-          ∫ ω : sphere (0 : ℝ^[N]) 1, f (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere := by
+          ∫ ω : sphere (0 : ℝ^[N]) 1, f (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere := by
         simp only [Measure.volumeIoiPow, ENNReal.ofReal]
         rw [integral_withDensity_eq_integral_smul
-          ((measurable_subtype_coe.pow_const _).real_toNNReal),
+          ((measurable_subtypeVal.pow_const _).real_toNNReal),
           integral_subtype_comap measurableSet_Ioi
             (fun a : ℝ ↦ Real.toNNReal (a ^ (N - 1)) •
-              ∫ ω : sphere (0 : ℝ^[N]) 1, f (a • ω.1) ∂(volume : Measure ℝ^[N]).toSphere)]
+              ∫ ω : sphere (0 : ℝ^[N]) 1, f (a • ω.val) ∂(volume : Measure ℝ^[N]).toSphere)]
         refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
         rw [NNReal.smul_def, Real.coe_toNNReal _ (pow_nonneg ht.out.le _), smul_eq_mul]
 
 private lemma norm_smul_sphere_eq {N : ℕ} {t : ℝ} (ht : 0 < t) (ω : sphere (0 : ℝ^[N]) 1) :
-    ‖t • ω.1‖ = t := by
-  rw [norm_smul, Real.norm_of_nonneg ht.le, mem_sphere_zero_iff_norm.mp ω.2, mul_one]
+    ‖t • ω.val‖ = t := by
+  rw [norm_smul, Real.norm_of_nonneg ht.le, mem_sphere_zero_iff_norm.mp ω.property, mul_one]
 
 /-- Polar-coordinate integration of a function integrable on an open ball $B_r(0)$. -/
 theorem setIntegral_ball_eq_polar {N : ℕ} (hN : 1 ≤ N) {r : ℝ} {g : ℝ^[N] → ℝ}
     (hg : IntegrableOn g (ball (0 : ℝ^[N]) r) volume) :
     ∫ x in ball (0 : ℝ^[N]) r, g x =
       ∫ t in Ioo (0 : ℝ) r, t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere := by
   rw [← integral_indicator measurableSet_ball,
     polar_integral_eq hN ((integrable_indicator_iff measurableSet_ball).mpr hg)]
   have hsupp : ∀ t ∈ Ioi (0 : ℝ),
       t ^ (N - 1) * (∫ ω : sphere (0 : ℝ^[N]) 1,
-        (ball (0 : ℝ^[N]) r).indicator g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) =
+        (ball (0 : ℝ^[N]) r).indicator g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) =
       (Ioo (0 : ℝ) r).indicator (fun s ↦ s ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (s • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) t := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (s • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) t := by
     intro t ht
     by_cases htr : t < r
     · rw [indicator_of_mem (⟨ht, htr⟩ : t ∈ Ioo (0 : ℝ) r)]
@@ -134,7 +134,7 @@ theorem setIntegral_ball_eq_polar {N : ℕ} (hN : 1 ≤ N) {r : ℝ} {g : ℝ^[N
       exact indicator_of_mem (by rw [mem_ball_zero_iff, norm_smul_sphere_eq ht ω]; exact htr) _
     · rw [indicator_of_notMem (fun (h : t ∈ Ioo (0 : ℝ) r) ↦ htr h.2)]
       have hz : (fun ω : sphere (0 : ℝ^[N]) 1 ↦
-          (ball (0 : ℝ^[N]) r).indicator g (t • ω.1)) = fun _ ↦ 0 := funext fun ω ↦
+          (ball (0 : ℝ^[N]) r).indicator g (t • ω.val)) = fun _ ↦ 0 := funext fun ω ↦
         indicator_of_notMem (by rw [mem_ball_zero_iff, norm_smul_sphere_eq ht ω]; exact htr) _
       rw [hz, integral_zero, mul_zero]
   rw [setIntegral_congr_fun measurableSet_Ioi hsupp, setIntegral_indicator measurableSet_Ioo,
@@ -145,7 +145,7 @@ on $(0, r)$ whenever $g$ is integrable on $B_r(0)$. -/
 theorem integrableOn_polar_Ioo {N : ℕ} (hN : 1 ≤ N) {r : ℝ} {g : ℝ^[N] → ℝ}
     (hg : IntegrableOn g (ball (0 : ℝ^[N]) r) volume) :
     IntegrableOn (fun t : ℝ ↦ t ^ (N - 1) *
-      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere)
+      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere)
       (Ioo (0 : ℝ) r) volume := by
   have : Nontrivial ℝ^[N] := nontrivial_euclidean_of_pos hN
   have hf_prod := (integrable_polar_iff hN ((ball (0 : ℝ^[N]) r).indicator g)).mp
@@ -153,15 +153,15 @@ theorem integrableOn_polar_Ioo {N : ℕ} (hN : 1 ≤ N) {r : ℝ} {g : ℝ^[N] �
   have hright := hf_prod.integral_prod_right
   rw [Measure.volumeIoiPow,
     integrable_withDensity_iff_integrable_smul'
-      ((measurable_subtype_coe.pow_const _).ennreal_ofReal)
+      ((measurable_subtypeVal.pow_const _).ennreal_ofReal)
       (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at hright
   have hioi : IntegrableOn (fun t : ℝ ↦ t ^ (N - 1) *
-      ∫ ω : sphere (0 : ℝ^[N]) 1, (ball (0 : ℝ^[N]) r).indicator g (t • ω.1)
+      ∫ ω : sphere (0 : ℝ^[N]) 1, (ball (0 : ℝ^[N]) r).indicator g (t • ω.val)
         ∂(volume : Measure ℝ^[N]).toSphere) (Ioi (0 : ℝ)) volume := by
     rw [integrableOn_iff_comap_subtypeVal measurableSet_Ioi]
     refine hright.congr (Eventually.of_forall fun t ↦ ?_)
     dsimp only [Function.comp_def]
-    rw [ENNReal.toReal_ofReal (pow_nonneg t.2.out.le _), smul_eq_mul]
+    rw [ENNReal.toReal_ofReal (pow_nonneg t.property.out.le _), smul_eq_mul]
   refine (hioi.mono_set Ioo_subset_Ioi_self).congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
   refine congrArg (t ^ (N - 1) * ·) (integral_congr_ae (Eventually.of_forall fun ω ↦ ?_))
   exact indicator_of_mem (by rw [mem_ball_zero_iff, norm_smul_sphere_eq ht.1 ω]; exact ht.2) _
@@ -172,27 +172,27 @@ theorem setIntegral_ball_sub_eq_intervalIntegral {N : ℕ} (hN : 1 ≤ N) {a b :
     (hg : IntegrableOn g (ball (0 : ℝ^[N]) b) volume) :
     (∫ x in ball (0 : ℝ^[N]) b, g x) - (∫ x in ball (0 : ℝ^[N]) a, g x) =
       ∫ t in a..b, t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere := by
   have hg_a : IntegrableOn g (ball (0 : ℝ^[N]) a) volume := hg.mono_set (ball_subset_ball hab)
   rw [setIntegral_ball_eq_polar hN hg, setIntegral_ball_eq_polar hN hg_a]
   have hint_b := integrableOn_polar_Ioo hN hg
   have hint_a := integrableOn_polar_Ioo hN hg_a
   have h1 : (∫ t in Ioo (0 : ℝ) b, t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) =
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) =
       ∫ t in (0 : ℝ)..b, t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere := by
     rw [intervalIntegral.integral_of_le (ha.trans hab), integral_Ioc_eq_integral_Ioo]
   have h2 : (∫ t in Ioo (0 : ℝ) a, t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) =
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) =
       ∫ t in (0 : ℝ)..a, t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere := by
     rw [intervalIntegral.integral_of_le ha, integral_Ioc_eq_integral_Ioo]
   rw [h1, h2]
   have hi_0a : IntervalIntegrable (fun t : ℝ ↦ t ^ (N - 1) *
-      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) volume 0 a := by
+      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) volume 0 a := by
     rw [intervalIntegrable_iff_integrableOn_Ioo_of_le ha]; exact hint_a
   have hi_ab : IntervalIntegrable (fun t : ℝ ↦ t ^ (N - 1) *
-      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) volume a b := by
+      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) volume a b := by
     rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hab]
     exact hint_b.mono_set (Ioo_subset_Ioo ha le_rfl)
   rw [← intervalIntegral.integral_add_adjacent_intervals hi_0a hi_ab, add_sub_cancel_left]
@@ -201,67 +201,68 @@ theorem setIntegral_ball_sub_eq_intervalIntegral {N : ℕ} (hN : 1 ≤ N) {a b :
 continuous $g : \mathbb{R}^N \to \mathbb{R}$. -/
 theorem continuous_sphere_integral_of_continuous {N : ℕ} {g : ℝ^[N] → ℝ} (hg : Continuous g) :
     Continuous (fun t : ℝ ↦
-      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.1) ∂(volume : Measure ℝ^[N]).toSphere) := by
+      ∫ ω : sphere (0 : ℝ^[N]) 1, g (t • ω.val) ∂(volume : Measure ℝ^[N]).toSphere) := by
   rw [continuous_iff_continuousAt]
   intro t₀
   obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℝ^[N]) (|t₀| + 1)).exists_bound_of_continuousOn
     hg.continuousOn
-  have hmeas : ∀ t : ℝ, AEStronglyMeasurable (fun ω : sphere (0 : ℝ^[N]) 1 ↦ g (t • ω.1))
+  have hmeas : ∀ t : ℝ, AEStronglyMeasurable (fun ω : sphere (0 : ℝ^[N]) 1 ↦ g (t • ω.val))
       (volume : Measure ℝ^[N]).toSphere := fun t ↦ by
-    have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ g (t • ω.1)) := by fun_prop
+    have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ g (t • ω.val)) := by fun_prop
     exact hc.aestronglyMeasurable
-  have hcont_t : ∀ ω : sphere (0 : ℝ^[N]) 1, ContinuousAt (fun t : ℝ ↦ g (t • ω.1)) t₀ :=
+  have hcont_t : ∀ ω : sphere (0 : ℝ^[N]) 1, ContinuousAt (fun t : ℝ ↦ g (t • ω.val)) t₀ :=
     fun ω ↦ by
-      have hc : Continuous (fun t : ℝ ↦ g (t • ω.1)) := by fun_prop
+      have hc : Continuous (fun t : ℝ ↦ g (t • ω.val)) := by fun_prop
       exact hc.continuousAt
   refine continuousAt_of_dominated (bound := fun _ : sphere (0 : ℝ^[N]) 1 ↦ max B 0)
     (Eventually.of_forall hmeas) ?_ (integrable_const _) (Eventually.of_forall hcont_t)
   filter_upwards [closedBall_mem_nhds t₀ zero_lt_one] with t ht
   refine Eventually.of_forall fun ω ↦ ?_
-  have hmem : t • ω.1 ∈ closedBall (0 : ℝ^[N]) (|t₀| + 1) := by
-    rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.mp ω.2, mul_one,
+  have hmem : t • ω.val ∈ closedBall (0 : ℝ^[N]) (|t₀| + 1) := by
+    rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.mp ω.property, mul_one,
       Real.norm_eq_abs]
     have hdist : |t - t₀| ≤ 1 := by simpa [Real.dist_eq] using mem_closedBall.mp ht
     linarith [abs_sub_abs_le_abs_sub t t₀]
-  exact (hB (t • ω.1) hmem).trans (le_max_left _ _)
+  exact (hB (t • ω.val) hmem).trans (le_max_left _ _)
 
 /-- Polar slicing of a.e. properties on an open ball $B_R(0)$. -/
 theorem ae_polar_of_ae_ball {N : ℕ} (hN : 1 ≤ N) {R : ℝ} {P : ℝ^[N] → Prop}
     (hP : ∀ᵐ x ∂((volume : Measure ℝ^[N]).restrict (ball 0 R)), P x) :
     ∀ᵐ t ∂((volume : Measure ℝ).restrict (Ioo (0 : ℝ) R)),
-      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, P (t • ω.1) := by
+      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, P (t • ω.val) := by
   have : Nontrivial ℝ^[N] := nontrivial_euclidean_of_pos hN
   have hmp := measurePreserving_polar_symm hN
   rw [ae_restrict_iff' measurableSet_ball] at hP
   have hP' : ∀ᵐ x ∂((volume : Measure ℝ^[N]).comap
         (Subtype.val : ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N]) → ℝ^[N])),
-      x.1 ∈ ball (0 : ℝ^[N]) R → P x.1 := by
+      x.val ∈ ball (0 : ℝ^[N]) R → P x.val := by
     have h0 : ∀ᵐ x ∂((volume : Measure ℝ^[N]).restrict ({(0 : ℝ^[N])}ᶜ : Set ℝ^[N])),
         x ∈ ball (0 : ℝ^[N]) R → P x := ae_restrict_of_ae hP
     exact (ae_restrict_iff_subtype (measurableSet_singleton _).compl).mp h0
   have hprod : ∀ᵐ p ∂((volume : Measure ℝ^[N]).toSphere.prod (Measure.volumeIoiPow (N - 1))),
-      p.2.1 • p.1.1 ∈ ball (0 : ℝ^[N]) R → P (p.2.1 • p.1.1) := by
+      p.2.val • p.1.val ∈ ball (0 : ℝ^[N]) R → P (p.2.val • p.1.val) := by
     have h := hmp.quasiMeasurePreserving.ae hP'
     simpa only [Homeomorph.toMeasurableEquiv_symm_coe,
       homeomorphUnitSphereProd_symm_apply_coe] using h
   have hswap : ∀ᵐ q ∂((Measure.volumeIoiPow (N - 1)).prod (volume : Measure ℝ^[N]).toSphere),
-      q.1.1 • q.2.1 ∈ ball (0 : ℝ^[N]) R → P (q.1.1 • q.2.1) := by
+      q.1.val • q.2.val ∈ ball (0 : ℝ^[N]) R → P (q.1.val • q.2.val) := by
     have h := Measure.measurePreserving_swap.quasiMeasurePreserving.ae hprod
     simpa only [Prod.snd_swap, Prod.fst_swap] using h
   have hae_pow : ∀ᵐ t ∂(Measure.volumeIoiPow (N - 1)),
-      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, t.1 • ω.1 ∈ ball (0 : ℝ^[N]) R → P (t.1 • ω.1) :=
+      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, t.val • ω.val ∈ ball (0 : ℝ^[N]) R →
+          P (t.val • ω.val) :=
     Measure.ae_ae_of_ae_prod hswap
   rw [Measure.volumeIoiPow,
-    ae_withDensity_iff ((measurable_subtype_coe.pow_const _).ennreal_ofReal)] at hae_pow
+    ae_withDensity_iff ((measurable_subtypeVal.pow_const _).ennreal_ofReal)] at hae_pow
   have hae_comap : ∀ᵐ t ∂((volume : Measure ℝ).comap (Subtype.val : Ioi (0 : ℝ) → ℝ)),
-      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, t.1 < R → P (t.1 • ω.1) := by
+      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, t.val < R → P (t.val • ω.val) := by
     refine hae_pow.mono fun t ht ↦ ?_
-    have hpos : ENNReal.ofReal (t.1 ^ (N - 1)) ≠ 0 :=
-      (ENNReal.ofReal_pos.mpr (pow_pos t.2.out _)).ne'
+    have hpos : ENNReal.ofReal (t.val ^ (N - 1)) ≠ 0 :=
+      (ENNReal.ofReal_pos.mpr (pow_pos t.property.out _)).ne'
     refine (ht hpos).mono fun ω hω htr ↦ hω ?_
-    rw [mem_ball_zero_iff, norm_smul_sphere_eq t.2.out ω]; exact htr
+    rw [mem_ball_zero_iff, norm_smul_sphere_eq t.property.out ω]; exact htr
   have hae_ioi : ∀ᵐ t ∂((volume : Measure ℝ).restrict (Ioi (0 : ℝ))),
-      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, t < R → P (t • ω.1) :=
+      ∀ᵐ ω ∂(volume : Measure ℝ^[N]).toSphere, t < R → P (t • ω.val) :=
     (ae_restrict_iff_subtype measurableSet_Ioi).mpr hae_comap
   rw [ae_restrict_iff' measurableSet_Ioi] at hae_ioi
   rw [ae_restrict_iff' measurableSet_Ioo]
@@ -283,32 +284,32 @@ theorem continuous_gradient_of_contDiff {N : ℕ} {u : ℝ^[N] → ℝ} (hu : Co
 $t \mapsto t^{N-1} \int_{S^{N-1}} \langle F(t\omega), \omega\rangle\,d\sigma$. -/
 theorem continuous_radial_flux {N : ℕ} {F : ℝ^[N] → ℝ^[N]} (hF : Continuous F) :
     Continuous (fun t : ℝ ↦ t ^ (N - 1) *
-      ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (t • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) := by
+      ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (t • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) := by
   refine (continuous_pow (N - 1)).mul ?_
   rw [continuous_iff_continuousAt]; intro t₀
   obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℝ^[N]) (|t₀| + 1)).exists_bound_of_continuousOn
     hF.continuousOn
   have hmeas : ∀ t : ℝ, AEStronglyMeasurable
-      (fun ω : sphere (0 : ℝ^[N]) 1 ↦ ⟪F (t • ω.1), ω.1⟫_ℝ)
+      (fun ω : sphere (0 : ℝ^[N]) 1 ↦ ⟪F (t • ω.val), ω.val⟫_ℝ)
       (volume : Measure ℝ^[N]).toSphere := fun t ↦ by
-    have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ ⟪F (t • ω.1), ω.1⟫_ℝ) := by fun_prop
+    have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ ⟪F (t • ω.val), ω.val⟫_ℝ) := by fun_prop
     exact hc.aestronglyMeasurable
   have hcont_t : ∀ ω : sphere (0 : ℝ^[N]) 1,
-      ContinuousAt (fun t : ℝ ↦ ⟪F (t • ω.1), ω.1⟫_ℝ) t₀ := fun ω ↦ by
-    have hc : Continuous (fun t : ℝ ↦ ⟪F (t • ω.1), ω.1⟫_ℝ) := by fun_prop
+      ContinuousAt (fun t : ℝ ↦ ⟪F (t • ω.val), ω.val⟫_ℝ) t₀ := fun ω ↦ by
+    have hc : Continuous (fun t : ℝ ↦ ⟪F (t • ω.val), ω.val⟫_ℝ) := by fun_prop
     exact hc.continuousAt
   refine continuousAt_of_dominated (bound := fun _ : sphere (0 : ℝ^[N]) 1 ↦ max B 0)
     (Eventually.of_forall hmeas) ?_ (integrable_const _) (Eventually.of_forall hcont_t)
   filter_upwards [closedBall_mem_nhds t₀ zero_lt_one] with t ht
   refine Eventually.of_forall fun ω ↦ ?_
-  have hmem : t • ω.1 ∈ closedBall (0 : ℝ^[N]) (|t₀| + 1) := by
-    rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.mp ω.2, mul_one,
+  have hmem : t • ω.val ∈ closedBall (0 : ℝ^[N]) (|t₀| + 1) := by
+    rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.mp ω.property, mul_one,
       Real.norm_eq_abs]
     have hdist : |t - t₀| ≤ 1 := by simpa [Real.dist_eq] using mem_closedBall.mp ht
     linarith [abs_sub_abs_le_abs_sub t t₀]
-  calc ‖⟪F (t • ω.1), ω.1⟫_ℝ‖ ≤ ‖F (t • ω.1)‖ * ‖ω.1‖ := norm_inner_le_norm _ _
-    _ = ‖F (t • ω.1)‖ := by rw [mem_sphere_zero_iff_norm.mp ω.2, mul_one]
-    _ ≤ max B 0 := (hB (t • ω.1) hmem).trans (le_max_left _ _)
+  calc ‖⟪F (t • ω.val), ω.val⟫_ℝ‖ ≤ ‖F (t • ω.val)‖ * ‖ω.val‖ := norm_inner_le_norm _ _
+    _ = ‖F (t • ω.val)‖ := by rw [mem_sphere_zero_iff_norm.mp ω.property, mul_one]
+    _ ≤ max B 0 := (hB (t • ω.val) hmem).trans (le_max_left _ _)
 
 end PolarCoordinates
 
@@ -384,11 +385,11 @@ private lemma smoothRadialTest_rhs_eq_intervalIntegral {N : ℕ} (hN : 1 ≤ N)
     -∫ x : ℝ^[N], ⟪∇ (fun y : ℝ^[N] ↦ Real.smoothTransition ((r - ‖y‖) / ε)) x, F x⟫_ℝ =
       ∫ s in (0 : ℝ)..1, deriv Real.smoothTransition s *
         ((r - ε * s) ^ (N - 1) *
-          ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F ((r - ε * s) • ω.1), ω.1⟫_ℝ
+          ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F ((r - ε * s) • ω.val), ω.val⟫_ℝ
             ∂(volume : Measure ℝ^[N]).toSphere) := by
   set ψ : ℝ^[N] → ℝ := fun y ↦ Real.smoothTransition ((r - ‖y‖) / ε)
   set φ : ℝ → ℝ := fun t ↦ t ^ (N - 1) *
-    ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (t • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere
+    ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (t • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere
   have hψ_cd := smoothRadialTest_contDiff (N := N) hε hεr
   have hgrad_zero_out : ∀ x : ℝ^[N], r < ‖x‖ → ∇ ψ x = 0 := fun x hx ↦ by
     have hev : ψ =ᶠ[𝓝 x] 0 := by
@@ -412,18 +413,19 @@ private lemma smoothRadialTest_rhs_eq_intervalIntegral {N : ℕ} (hN : 1 ≤ N)
       ∫ t in Ioo (0 : ℝ) r, (deriv Real.smoothTransition ((r - t) / ε) / ε) * φ t := by
     rw [← integral_neg, polar_integral_eq hN hint_all]
     have hioi : ∀ t ∈ Ioi (0 : ℝ),
-        t ^ (N - 1) * (∫ ω : sphere (0 : ℝ^[N]) 1, -⟪∇ ψ (t • ω.1), F (t • ω.1)⟫_ℝ
+        t ^ (N - 1) * (∫ ω : sphere (0 : ℝ^[N]) 1, -⟪∇ ψ (t • ω.val), F (t • ω.val)⟫_ℝ
           ∂(volume : Measure ℝ^[N]).toSphere) =
         (Ioo (0 : ℝ) r).indicator
           (fun u ↦ (deriv Real.smoothTransition ((r - u) / ε) / ε) * φ u) t := by
       intro t ht
-      have hne : ∀ ω : sphere (0 : ℝ^[N]) 1, t • ω.1 ≠ 0 := fun ω ↦
-        smul_ne_zero ht.out.ne' (ne_of_mem_sphere ω.2 one_ne_zero)
+      have hne : ∀ ω : sphere (0 : ℝ^[N]) 1, t • ω.val ≠ 0 := fun ω ↦
+        smul_ne_zero ht.out.ne' (ne_of_mem_sphere ω.property one_ne_zero)
       by_cases htr : t < r
       · rw [Set.indicator_of_mem (show t ∈ Ioo (0 : ℝ) r from ⟨ht, htr⟩)]
         have hinner : ∀ ω : sphere (0 : ℝ^[N]) 1,
-            -⟪∇ ψ (t • ω.1), F (t • ω.1)⟫_ℝ =
-              (deriv Real.smoothTransition ((r - t) / ε) / ε) * ⟪F (t • ω.1), ω.1⟫_ℝ := fun ω ↦ by
+            -⟪∇ ψ (t • ω.val), F (t • ω.val)⟫_ℝ =
+              (deriv Real.smoothTransition ((r - t) / ε) / ε) * ⟪F (t • ω.val), ω.val⟫_ℝ :=
+                  fun ω ↦ by
           rw [smoothRadialTest_gradient (hne ω), norm_smul_sphere_eq ht ω,
             real_inner_smul_left, real_inner_smul_left, real_inner_smul_left, real_inner_comm]
           field_simp [ht.out.ne']
@@ -446,7 +448,8 @@ private lemma smoothRadialTest_rhs_eq_intervalIntegral {N : ℕ} (hN : 1 ≤ N)
               one_ne_zero (0 : ℝ)).hasDerivAt.hasDerivWithinAt (s := Iic 0)
             exact (hd.derivWithin (uniqueDiffWithinAt_Iic 0)).symm.trans
               (hlim.derivWithin (uniqueDiffWithinAt_Iic 0))
-        have hinner : ∀ ω : sphere (0 : ℝ^[N]) 1, -⟪∇ ψ (t • ω.1), F (t • ω.1)⟫_ℝ = 0 := fun ω ↦ by
+        have hinner : ∀ ω : sphere (0 : ℝ^[N]) 1, -⟪∇ ψ (t • ω.val), F (t • ω.val)⟫_ℝ = 0 :=
+            fun ω ↦ by
           rw [smoothRadialTest_gradient (hne ω), norm_smul_sphere_eq ht ω, hz]; simp
         simp_rw [hinner, integral_zero, mul_zero]
     rw [setIntegral_congr_fun measurableSet_Ioi hioi, setIntegral_indicator measurableSet_Ioo,
@@ -502,7 +505,8 @@ theorem radial_divergence_ball {N : ℕ} (hN : 1 ≤ N)
     {r : ℝ} (hr : 0 < r) :
     ∫ x in ball (0 : ℝ^[N]) r, d x =
       r ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F
+            (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
   set ε : ℕ → ℝ := fun n ↦ r / (2 * ((n : ℝ) + 1))
   have hε_pos : ∀ n : ℕ, 0 < ε n := fun n ↦ div_pos hr (by positivity)
   have hε_le : ∀ n : ℕ, ε n ≤ r / 2 := fun n ↦ by
@@ -515,7 +519,7 @@ theorem radial_divergence_ball {N : ℕ} (hN : 1 ≤ N)
       Filter.Tendsto.const_mul_atTop zero_lt_two h1
     exact tendsto_const_nhds.div_atTop h2
   set φ : ℝ → ℝ := fun t ↦ t ^ (N - 1) *
-    ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (t • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere
+    ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (t • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere
   have hφ_cont : Continuous φ := continuous_radial_flux hF
   have heq : ∀ n : ℕ,
       ∫ x : ℝ^[N], Real.smoothTransition ((r - ‖x‖) / ε n) * d x =
@@ -606,7 +610,8 @@ theorem radial_divergence_ball_of_coord_weak_derivs {N : ℕ} (hN : 1 ≤ N)
     {r : ℝ} (hr : 0 < r) :
     ∫ x in ball (0 : ℝ^[N]) r, ∑ i : Fin N, d i x =
       r ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F
+            (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
   have h0 : ∀ i : Fin N, LocallyIntegrable (d i) volume := fun i ↦
     locallyIntegrableOn_univ.mp (by simpa [Opens.coe_top] using (hwd i).locallyIntegrableOn_deriv)
   have hd_loc : LocallyIntegrable (fun x : ℝ^[N] ↦ ∑ i : Fin N, d i x) volume := by
@@ -795,7 +800,7 @@ theorem poincare_ball_ineq {N : ℕ} (hN : 2 ≤ N) {u : ℝ^[N] → ℝ} (hu : 
     {r : ℝ} (hr : 0 < r) :
     ∫ x in ball (0 : ℝ^[N]) r, u x ^ 2 ≤
       r * (r ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, u (r • ω.1) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) +
+        ∫ ω : sphere (0 : ℝ^[N]) 1, u (r • ω.val) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) +
       r ^ 2 * ∫ x in ball (0 : ℝ^[N]) r, ‖∇ u x‖ ^ 2 := by
   have hN1 : 1 ≤ N := by omega
   have hu_c : Continuous u := hu.continuous
@@ -822,13 +827,14 @@ theorem poincare_ball_ineq {N : ℕ} (hN : 2 ≤ N) {u : ℝ^[N] → ℝ} (hu : 
     simp only [ite_true]; ring
   have hdiv := radial_divergence_ball_of_coord_weak_derivs hN1 hF_cont hwd_F hr
   have hflux : r ^ (N - 1) *
-      (∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) =
+      (∫ ω : sphere (0 : ℝ^[N]) 1, ⟪F (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) =
       r * (r ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, u (r • ω.1) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) := by
-    have hin : ∀ ω : sphere (0 : ℝ^[N]) 1, ⟪F (r • ω.1), ω.1⟫_ℝ = r * u (r • ω.1) ^ 2 := fun ω ↦ by
+        ∫ ω : sphere (0 : ℝ^[N]) 1, u (r • ω.val) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) := by
+    have hin : ∀ ω : sphere (0 : ℝ^[N]) 1, ⟪F (r • ω.val), ω.val⟫_ℝ = r * u (r • ω.val) ^ 2 :=
+        fun ω ↦ by
       dsimp only [F]
       rw [real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-        mem_sphere_zero_iff_norm.mp ω.2]; ring
+        mem_sphere_zero_iff_norm.mp ω.property]; ring
     simp_rw [hin, integral_const_mul]; ring
   have hsum : (fun x : ℝ^[N] ↦ ∑ i : Fin N,
         (u x ^ 2 + 2 * u x * fderiv ℝ u x (PiLp.single 2 i (1 : ℝ)) * x i)) =
@@ -881,7 +887,7 @@ theorem green_ball_identity {N : ℕ} (hN : 1 ≤ N)
     (∫ x in ball (0 : ℝ^[N]) r, ‖∇ u x‖ ^ 2) +
       (∫ x in ball (0 : ℝ^[N]) r, u x * ∑ i : Fin N, g i i x) =
       r ^ (N - 1) * ∫ ω : sphere (0 : ℝ^[N]) 1,
-        u (r • ω.1) * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
+        u (r • ω.val) * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
   have hu_c : Continuous u := hu.continuous
   have hgu_c : Continuous (∇ u) := continuous_gradient_of_contDiff hu
   set F : ℝ^[N] → ℝ^[N] := fun x ↦ u x • ∇ u x
@@ -904,7 +910,7 @@ theorem green_ball_identity {N : ℕ} (hN : 1 ≤ N)
     simp only [F, PiLp.smul_apply, smul_eq_mul, hk]
   have hdiv := radial_divergence_ball_of_coord_weak_derivs hN hF_cont hwd_F hr
   have hflux : ∀ ω : sphere (0 : ℝ^[N]) 1,
-      ⟪F (r • ω.1), ω.1⟫_ℝ = u (r • ω.1) * ⟪∇ u (r • ω.1), ω.1⟫_ℝ := fun ω ↦ by
+      ⟪F (r • ω.val), ω.val⟫_ℝ = u (r • ω.val) * ⟪∇ u (r • ω.val), ω.val⟫_ℝ := fun ω ↦ by
     dsimp only [F]; rw [real_inner_smul_left]
   simp_rw [hflux] at hdiv
   have hsum : (fun x : ℝ^[N] ↦ ∑ i : Fin N,
@@ -929,58 +935,60 @@ theorem green_ball_identity {N : ℕ} (hN : 1 ≤ N)
 $h(r) = \int_{S^{N-1}} u(r\omega)^2\,d\sigma$. -/
 theorem hasDerivAt_sphere_sq_integral {N : ℕ} {u : ℝ^[N] → ℝ} (hu : ContDiff ℝ 1 u) (r : ℝ) :
     HasDerivAt (fun t : ℝ ↦
-        ∫ ω : sphere (0 : ℝ^[N]) 1, u (t • ω.1) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere)
+        ∫ ω : sphere (0 : ℝ^[N]) 1, u (t • ω.val) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere)
       (2 * ∫ ω : sphere (0 : ℝ^[N]) 1,
-        u (r • ω.1) * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) r := by
+        u (r • ω.val) * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) r := by
   have hu_c : Continuous u := hu.continuous
   have hgu_c : Continuous (∇ u) := continuous_gradient_of_contDiff hu
   obtain ⟨Bu, hBu⟩ := (isCompact_closedBall (0 : ℝ^[N]) (|r| + 1)).exists_bound_of_continuousOn
     hu_c.continuousOn
   obtain ⟨Bg, hBg⟩ := (isCompact_closedBall (0 : ℝ^[N]) (|r| + 1)).exists_bound_of_continuousOn
     hgu_c.continuousOn
-  have hF_cont : ∀ t : ℝ, Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ u (t • ω.1) ^ 2) := fun t ↦ by
+  have hF_cont : ∀ t : ℝ, Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ u (t • ω.val) ^ 2) :=
+      fun t ↦ by
     fun_prop
   have hF'_cont : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦
-      2 * u (r • ω.1) * ⟪∇ u (r • ω.1), ω.1⟫_ℝ) := by fun_prop
+      2 * u (r • ω.val) * ⟪∇ u (r • ω.val), ω.val⟫_ℝ) := by fun_prop
   have hder := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := (volume : Measure ℝ^[N]).toSphere)
-    (F := fun t (ω : sphere (0 : ℝ^[N]) 1) ↦ u (t • ω.1) ^ 2)
-    (F' := fun t (ω : sphere (0 : ℝ^[N]) 1) ↦ 2 * u (t • ω.1) * ⟪∇ u (t • ω.1), ω.1⟫_ℝ)
+    (F := fun t (ω : sphere (0 : ℝ^[N]) 1) ↦ u (t • ω.val) ^ 2)
+    (F' := fun t (ω : sphere (0 : ℝ^[N]) 1) ↦ 2 * u (t • ω.val) * ⟪∇ u (t • ω.val), ω.val⟫_ℝ)
     (bound := fun _ ↦ 2 * max Bu 0 * max Bg 0)
     (closedBall_mem_nhds r zero_lt_one)
     (Eventually.of_forall fun t ↦ (hF_cont t).aestronglyMeasurable)
     ((hF_cont r).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
     hF'_cont.aestronglyMeasurable
     (Eventually.of_forall fun ω t ht ↦ by
-      have hmem : t • ω.1 ∈ closedBall (0 : ℝ^[N]) (|r| + 1) := by
-        rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.mp ω.2, mul_one,
+      have hmem : t • ω.val ∈ closedBall (0 : ℝ^[N]) (|r| + 1) := by
+        rw [mem_closedBall_zero_iff, norm_smul, mem_sphere_zero_iff_norm.mp ω.property, mul_one,
           Real.norm_eq_abs]
         have hdist : |t - r| ≤ 1 := by simpa [Real.dist_eq] using mem_closedBall.mp ht
         linarith [abs_sub_abs_le_abs_sub t r]
-      have h1 : ‖u (t • ω.1)‖ ≤ max Bu 0 := (hBu _ hmem).trans (le_max_left _ _)
-      have h2 : ‖⟪∇ u (t • ω.1), ω.1⟫_ℝ‖ ≤ max Bg 0 := by
-        calc ‖⟪∇ u (t • ω.1), ω.1⟫_ℝ‖ ≤ ‖∇ u (t • ω.1)‖ * ‖ω.1‖ := norm_inner_le_norm _ _
-          _ = ‖∇ u (t • ω.1)‖ := by rw [mem_sphere_zero_iff_norm.mp ω.2, mul_one]
+      have h1 : ‖u (t • ω.val)‖ ≤ max Bu 0 := (hBu _ hmem).trans (le_max_left _ _)
+      have h2 : ‖⟪∇ u (t • ω.val), ω.val⟫_ℝ‖ ≤ max Bg 0 := by
+        calc ‖⟪∇ u (t • ω.val), ω.val⟫_ℝ‖ ≤ ‖∇ u (t • ω.val)‖ * ‖ω.val‖ := norm_inner_le_norm _ _
+          _ = ‖∇ u (t • ω.val)‖ := by rw [mem_sphere_zero_iff_norm.mp ω.property, mul_one]
           _ ≤ max Bg 0 := (hBg _ hmem).trans (le_max_left _ _)
       rw [norm_mul, norm_mul, Real.norm_of_nonneg (by norm_num)]
-      have h3 : 2 * ‖u (t • ω.1)‖ ≤ 2 * max Bu 0 := by linarith
+      have h3 : 2 * ‖u (t • ω.val)‖ ≤ 2 * max Bu 0 := by linarith
       exact mul_le_mul h3 h2 (norm_nonneg _) (by positivity))
     (integrable_const _)
     (Eventually.of_forall fun ω t _ ↦ by
-      have hpath : HasDerivAt (fun s : ℝ ↦ s • ω.1) ω.1 t := by
-        simpa using (hasDerivAt_id t).smul_const ω.1
-      have hcomp : HasDerivAt (fun s : ℝ ↦ u (s • ω.1)) (⟪∇ u (t • ω.1), ω.1⟫_ℝ) t := by
-        have hfd := (hu.differentiable one_ne_zero (t • ω.1)).hasFDerivAt
+      have hpath : HasDerivAt (fun s : ℝ ↦ s • ω.val) ω.val t := by
+        simpa using (hasDerivAt_id t).smul_const ω.val
+      have hcomp : HasDerivAt (fun s : ℝ ↦ u (s • ω.val)) (⟪∇ u (t • ω.val), ω.val⟫_ℝ) t := by
+        have hfd := (hu.differentiable one_ne_zero (t • ω.val)).hasFDerivAt
         simpa only [Function.comp_def, inner_gradient_left] using hfd.comp_hasDerivAt t hpath
-      have hmul : HasDerivAt (fun s : ℝ ↦ u (s • ω.1) ^ 2)
-          (⟪∇ u (t • ω.1), ω.1⟫_ℝ * u (t • ω.1) + u (t • ω.1) * ⟪∇ u (t • ω.1), ω.1⟫_ℝ) t :=
+      have hmul : HasDerivAt (fun s : ℝ ↦ u (s • ω.val) ^ 2)
+          (⟪∇ u (t • ω.val), ω.val⟫_ℝ * u (t • ω.val) +
+              u (t • ω.val) * ⟪∇ u (t • ω.val), ω.val⟫_ℝ) t :=
         (hcomp.mul hcomp).congr_of_eventuallyEq
           (Eventually.of_forall fun s ↦ by dsimp only [Pi.mul_apply]; ring)
       exact hmul.congr_deriv (by ring))
   have hsimp : (∫ ω : sphere (0 : ℝ^[N]) 1,
-      2 * u (r • ω.1) * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) =
+      2 * u (r • ω.val) * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere) =
       2 * ∫ ω : sphere (0 : ℝ^[N]) 1,
-        u (r • ω.1) * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
+        u (r • ω.val) * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ∂(volume : Measure ℝ^[N]).toSphere := by
     rw [← integral_const_mul]; refine integral_congr_ae (Eventually.of_forall fun _ ↦ by ring)
   simpa only [hsimp] using hder.2
 
@@ -995,9 +1003,9 @@ theorem hasDerivAt_weighted_sphere_sq_integral {N : ℕ} (hN : 1 ≤ N)
       (fun x ↦ fderiv ℝ u x (PiLp.single 2 i (1 : ℝ))) (g i j) (PiLp.single 2 j (1 : ℝ)))
     {r : ℝ} (hr : 0 < r) :
     HasDerivAt (fun t : ℝ ↦ t ^ (N - 1) *
-        ∫ ω : sphere (0 : ℝ^[N]) 1, u (t • ω.1) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere)
+        ∫ ω : sphere (0 : ℝ^[N]) 1, u (t • ω.val) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere)
       (((N - 1 : ℕ) : ℝ) / r * (r ^ (N - 1) *
-          ∫ ω : sphere (0 : ℝ^[N]) 1, u (r • ω.1) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) +
+          ∫ ω : sphere (0 : ℝ^[N]) 1, u (r • ω.val) ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) +
         2 * ((∫ x in ball (0 : ℝ^[N]) r, ‖∇ u x‖ ^ 2) +
           (∫ x in ball (0 : ℝ^[N]) r, u x * ∑ i : Fin N, g i i x))) r := by
   have h1 : HasDerivAt (fun t : ℝ ↦ t ^ (N - 1)) (((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1)) r :=
@@ -1142,11 +1150,11 @@ theorem rellich_ball_identity {N : ℕ} (hN : 1 ≤ N)
     (hg_symm : ∀ i j : Fin N, g i j =ᵐ[volume] g j i)
     {r : ℝ} (hr : 0 < r) :
     r * (r ^ (N - 1) *
-      ∫ ω : sphere (0 : ℝ^[N]) 1, ‖∇ u (r • ω.1)‖ ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) =
+      ∫ ω : sphere (0 : ℝ^[N]) 1, ‖∇ u (r • ω.val)‖ ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) =
     ((N : ℝ) - 2) * (∫ x in ball (0 : ℝ^[N]) r, ‖∇ u x‖ ^ 2) +
     2 * r * (r ^ (N - 1) *
       ∫ ω : sphere (0 : ℝ^[N]) 1,
-        ⟪∇ u (r • ω.1), ω.1⟫_ℝ ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) -
+        ⟪∇ u (r • ω.val), ω.val⟫_ℝ ^ 2 ∂(volume : Measure ℝ^[N]).toSphere) -
     2 * (∫ x in ball (0 : ℝ^[N]) r, ⟪x, ∇ u x⟫_ℝ * ∑ i : Fin N, g i i x) := by
   have hgu_c : Continuous (∇ u) := continuous_gradient_of_contDiff hu
   set F : ℝ^[N] → ℝ^[N] := fun x ↦ ‖∇ u x‖ ^ 2 • x - (2 * ⟪x, ∇ u x⟫_ℝ) • ∇ u x
@@ -1223,22 +1231,22 @@ theorem rellich_ball_identity {N : ℕ} (hN : 1 ≤ N)
       (Eventually.of_forall fun _ ↦ by dsimp only [Pi.mul_apply]; ring)
   rw [integral_sub hi1 hi2, integral_const_mul, integral_const_mul] at hdiv
   have hflux : ∀ ω : sphere (0 : ℝ^[N]) 1,
-      ⟪F (r • ω.1), ω.1⟫_ℝ =
-        r * ‖∇ u (r • ω.1)‖ ^ 2 - 2 * r * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ^ 2 := fun ω ↦ by
+      ⟪F (r • ω.val), ω.val⟫_ℝ =
+        r * ‖∇ u (r • ω.val)‖ ^ 2 - 2 * r * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ^ 2 := fun ω ↦ by
     dsimp only [F]
     rw [inner_sub_left, real_inner_smul_left, real_inner_smul_left, real_inner_smul_left,
-      real_inner_smul_left, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp ω.2,
-      real_inner_comm ω.1 (∇ u (r • ω.1))]
+      real_inner_smul_left, real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp ω.property,
+      real_inner_comm ω.val (∇ u (r • ω.val))]
     ring
   simp_rw [hflux] at hdiv
-  have hs1 : Integrable (fun ω : sphere (0 : ℝ^[N]) 1 ↦ r * ‖∇ u (r • ω.1)‖ ^ 2)
+  have hs1 : Integrable (fun ω : sphere (0 : ℝ^[N]) 1 ↦ r * ‖∇ u (r • ω.val)‖ ^ 2)
       (volume : Measure ℝ^[N]).toSphere := by
-    have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ r * ‖∇ u (r • ω.1)‖ ^ 2) := by fun_prop
+    have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦ r * ‖∇ u (r • ω.val)‖ ^ 2) := by fun_prop
     exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hs2 : Integrable (fun ω : sphere (0 : ℝ^[N]) 1 ↦ 2 * r * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ^ 2)
+  have hs2 : Integrable (fun ω : sphere (0 : ℝ^[N]) 1 ↦ 2 * r * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ^ 2)
       (volume : Measure ℝ^[N]).toSphere := by
     have hc : Continuous (fun ω : sphere (0 : ℝ^[N]) 1 ↦
-        2 * r * ⟪∇ u (r • ω.1), ω.1⟫_ℝ ^ 2) := by fun_prop
+        2 * r * ⟪∇ u (r • ω.val), ω.val⟫_ℝ ^ 2) := by fun_prop
     exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   rw [integral_sub hs1 hs2, integral_const_mul, integral_const_mul] at hdiv
   linarith

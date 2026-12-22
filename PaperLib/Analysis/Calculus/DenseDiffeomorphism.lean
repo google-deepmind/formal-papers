@@ -49,6 +49,11 @@ This module develops three reusable smooth ($C^\infty$) one-dimensional diffeomo
   `Real.exists_contDiff_strictMono_rat_to_shifted_witness`,
   `Real.not_exists_pinned_image_eq_of_mem_inter`,
   `Real.not_exists_pinned_iff_of_image_mem`.
+
+## References
+
+* Ekaterina Pervova, *Finite-dimensional diffeological vector spaces being and not being
+  coproducts*, arXiv:2212.02297 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

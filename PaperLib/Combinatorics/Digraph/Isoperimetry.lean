@@ -7,6 +7,7 @@ public import PaperLib.Combinatorics.Digraph.Eulerian
 public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Diam
+public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 /-!
 # Digraph and Simple-Graph Isoperimetry, Eulerian Boundary Comparison, and Local Expansion
@@ -15,8 +16,8 @@ Vertex- and edge-isoperimetric invariants for finite directed graphs (`Digraph V
 self-loops) and simple graphs (`SimpleGraph V`), Babai's Eulerian in/out boundary comparison, and
 the Babai--Szegedy local expansion bound for connected vertex-transitive graphs.
 
-### Boundary regimes (`\label{rem:digraph_isoperimetry_boundary}`)
-When `Fintype.card V ≤ 1`, no nonempty `A : Finset V` satisfies `2 * A.card ≤ Fintype.card V`, so
+### Boundary regimes
+When `Fintype.card V ≤ 1`, no nonempty `A: Finset V` satisfies `2 * A.card ≤ Fintype.card V`, so
 the infimum set is empty and `sInf ∅ = 0` in `ℝ`; attainment and nontrivial bounds assume
 `2 ≤ Fintype.card V` (`3 ≤ Fintype.card V` for `⌈n/2⌉ / ⌊n/2⌋`). Self-loops do not affect
 `D.extBoundary A`, so `D.loopless.outVertexIsoperimetric = D.outVertexIsoperimetric`.
@@ -40,6 +41,11 @@ the infimum set is empty and `sInf ∅ = 0` in `ℝ`; attainment and nontrivial 
 - `Digraph.IsVertexTransitive.toSimpleGraphInclusive`,
   `SimpleGraph.IsVertexTransitive.babaiSzegedy_extBoundarySet`,
   `SimpleGraph.IsVertexTransitive.babaiSzegedy_vertexIsoperimetric`
+
+## References
+
+* Zilin Jiang, Amir Yehudayoff, *An isoperimetric inequality for Hamming balls and local
+  expansion in hypercubes*, arXiv:1807.00626 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -625,19 +631,13 @@ variable {V W : Type*}
 
 theorem isVertexTransitive_top : (⊤ : SimpleGraph V).IsVertexTransitive := by
   classical
-  exact fun u v ↦
+  exact isVertexTransitive_iff.mpr fun u v ↦
     ⟨{ toEquiv := Equiv.swap u v, map_rel_iff' := by simp }, Equiv.swap_apply_left u v⟩
 
 theorem isVertexTransitive_bot : (⊥ : SimpleGraph V).IsVertexTransitive := by
   classical
-  exact fun u v ↦
+  exact isVertexTransitive_iff.mpr fun u v ↦
     ⟨{ toEquiv := Equiv.swap u v, map_rel_iff' := by simp }, Equiv.swap_apply_left u v⟩
-
-/-- Graph isomorphisms preserve and reflect vertex-transitivity. -/
-theorem Iso.isVertexTransitive_iff {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) :
-    G.IsVertexTransitive ↔ H.IsVertexTransitive :=
-  ⟨fun h x y ↦ let ⟨ψ, hψ⟩ := h (φ.symm x) (φ.symm y); ⟨φ.symm.trans (ψ.trans φ), by simp [hψ]⟩,
-   fun h u v ↦ let ⟨ψ, hψ⟩ := h (φ u) (φ v); ⟨φ.trans (ψ.trans φ.symm), by simp [hψ]⟩⟩
 
 /-- Nontrivial positive and negative witnesses for `SimpleGraph.IsVertexTransitive` on `Fin 3`. -/
 theorem exists_fin_three_isVertexTransitive_and_not_isVertexTransitive :
@@ -645,7 +645,7 @@ theorem exists_fin_three_isVertexTransitive_and_not_isVertexTransitive :
       ∃ H : SimpleGraph (Fin 3), ¬ H.IsVertexTransitive := by
   let H : SimpleGraph (Fin 3) := SimpleGraph.fromRel fun u v : Fin 3 ↦ u = 0 ∧ v = 1
   refine ⟨⟨⊤, isVertexTransitive_top⟩, ⟨H, fun h ↦ ?_⟩⟩
-  obtain ⟨φ, hφ⟩ := h 0 2
+  obtain ⟨φ, hφ⟩ := isVertexTransitive_iff.mp h 0 2
   have hadj : H.Adj 2 (φ 1) := hφ ▸ φ.map_rel_iff.mpr ⟨by decide, .inl ⟨rfl, rfl⟩⟩
   rcases hadj.2 with ⟨h20, _⟩ | ⟨_, h21⟩
   · exact absurd h20 (by decide)
@@ -659,6 +659,7 @@ namespace Digraph
 /-- The inclusive underlying simple graph of a vertex-transitive digraph is vertex-transitive. -/
 theorem IsVertexTransitive.toSimpleGraphInclusive {V : Type*} {D : Digraph V}
     (h : D.IsVertexTransitive) : D.toSimpleGraphInclusive.IsVertexTransitive := by
+  rw [SimpleGraph.isVertexTransitive_iff]
   intro u v; obtain ⟨φ, hφ⟩ := h u v
   refine ⟨{ toEquiv := φ.toEquiv, map_rel_iff' := fun {x y} ↦ ?_ }, hφ⟩
   exact ⟨fun ⟨hne, h⟩ ↦ ⟨fun e ↦ hne (congrArg φ e), h.imp φ.map_rel_iff.mp φ.map_rel_iff.mp⟩,
@@ -719,7 +720,7 @@ private lemma card_aut_mem_mul_card_eq [DecidableEq V] {G : SimpleGraph V}
       Fintype.card (G ≃g G) * S.card := by
   have hind : ∀ u : V, #(Finset.univ.filter fun φ : G ≃g G ↦ φ u ∈ S) =
       #(Finset.univ.filter fun φ : G ≃g G ↦ φ w ∈ S) := fun u ↦ by
-    obtain ⟨ψ, hψ⟩ := hvt w u
+    obtain ⟨ψ, hψ⟩ := isVertexTransitive_iff.mp hvt w u
     refine Finset.card_bij (fun φ _ ↦ ψ.trans φ)
       (fun φ hφ ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, RelIso.trans_apply, hψ] at hφ ⊢
@@ -744,7 +745,7 @@ private lemma card_aut_mem_mul_card_eq [DecidableEq V] {G : SimpleGraph V}
     _ = Fintype.card (G ≃g G) * S.card := by simp
 
 private lemma card_prod_aut_filter [DecidableEq V] {G : SimpleGraph V} [Fintype (G ≃g G)]
-    (T₁ : Finset (G ≃g G)) (T₂ : Finset V) :
+    [DecidableEq (G ≃g G)] (T₁ : Finset (G ≃g G)) (T₂ : Finset V) :
     #(Finset.univ.filter fun p : (G ≃g G) × V ↦ p.1 ∈ T₁ ∧ p.1 p.2 ∈ T₂) = T₁.card * T₂.card := by
   rw [← Finset.card_product]
   refine Finset.card_bij (fun p _ ↦ (p.1, p.1 p.2))

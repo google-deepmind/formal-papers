@@ -6,7 +6,9 @@ public import PaperLib.RingTheory.MvPolynomial.MacaulayResultant.Composition
 public import PaperLib.RingTheory.MvPowerSeries.ExpLog
 public import PaperLib.RingTheory.MvPowerSeries.RowDifferentialLagrange
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -16,7 +18,7 @@ import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.RingTheory.PowerSeries.Derivative
-import TauCeti.Data.Finset.NoncommProd
+import Mathlib.Data.Finset.NoncommProd
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
@@ -28,6 +30,11 @@ Four algebraic and combinatorial identities proved under standard Lean axioms:
 3. Hypermatrix spectral moments: `A.spectralMoment d = d * coeff d (-logOf (deformResultant F))`.
 4. Morozov–Shakirov trace: `(d * k) * morozovShakirovTrace k F d = A.shaoQiHuTraceSum d`,
    with the `n = 1` base case and homogeneous linear-power differential evaluation.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 public section
 open scoped BigOperators PowerSeries
@@ -501,7 +508,7 @@ private lemma coeff_genericRowMat_pow_eq_zero_of_sum_ne {n : ℕ} {K : Type*} [C
     · have hp1 : (∑ i : Fin n, p.1 i) ≠ m := fun h1 ↦ hγ <| by
         have hadd : ∑ i : Fin n, γ i = (∑ i : Fin n, p.1 i) + ∑ i : Fin n, p.2 i := by
           rw [← Finset.sum_add_distrib]
-          exact Finset.sum_congr rfl fun i _ ↦ by rw [← hsum, Finsupp.add_apply]
+          exact Finset.sum_congr rfl fun i _ ↦ by rw [← hsum, add_apply]
         rw [hadd, h1, hp2]; simp
       rw [coeff_genericRowMat_pow_eq_zero_of_sum_ne hp1 a c, zero_mul]
     · rw [show MvPowerSeries.coeff p.2 (genericRowMat n K c b) = 0 by
@@ -527,7 +534,7 @@ private lemma coeff_eq_zero_of_unit_mul_eq_zero_le {n : ℕ} {R : Type*} [CommRi
           by_contra! hall; exact hp1ne (Finsupp.ext hall)
         have hadd : (∑ i : Fin n, p.1 i) + ∑ i : Fin n, p.2 i = ∑ i : Fin n, δ i := by
           rw [← Finset.sum_add_distrib]
-          exact Finset.sum_congr rfl fun i _ ↦ by rw [← hsum, Finsupp.add_apply]
+          exact Finset.sum_congr rfl fun i _ ↦ by rw [← hsum, add_apply]
         have hpos : 0 < ∑ i : Fin n, p.1 i :=
           Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _) ⟨i₀, Finset.mem_univ _, Nat.pos_of_ne_zero hi₀⟩
         rw [ih (∑ i : Fin n, p.2 i) (by omega) (by omega) p.2 rfl, mul_zero]
@@ -545,8 +552,8 @@ private lemma coeff_X_mul_pderiv {n : ℕ} {R : Type*} [CommSemiring R]
     rw [MvPowerSeries.coeff_X, ite_eq_right_iff.mpr (fun h ↦ absurd h hne), zero_mul]
   · let γ' : Fin n →₀ ℕ := γ - Finsupp.single i 1
     have hγ : Finsupp.single i 1 + γ' = γ := by
-      ext j; simp only [γ', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hji : i = j
+      ext j; simp only [γ', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hji : j = i
       · subst hji; simp only [↓reduceIte]; omega
       · simp [hji]
     rw [Finset.sum_eq_single (Finsupp.single i 1, γ')
@@ -554,7 +561,7 @@ private lemma coeff_X_mul_pderiv {n : ℕ} {R : Type*} [CommSemiring R]
         have hp1 : p.1 ≠ Finsupp.single i 1 := fun h1 ↦ hne <| Prod.ext h1 <| Finsupp.ext fun j ↦ by
           have hj := congrArg (fun g : Fin n →₀ ℕ ↦ g j)
             ((Finset.mem_antidiagonal.mp hp).trans hγ.symm)
-          simp only [Finsupp.add_apply, h1] at hj; exact Nat.add_left_cancel hj
+          simp only [add_apply, h1] at hj; exact Nat.add_left_cancel hj
         rw [MvPowerSeries.coeff_X, ite_eq_right_iff.mpr (fun h ↦ absurd h hp1), zero_mul])
       (fun habs ↦ absurd (Finset.mem_antidiagonal.mpr hγ) habs)]
     simp only [MvPowerSeries.coeff_X, ↓reduceIte, one_mul, MvPowerSeries.coeff_pderiv,
@@ -631,7 +638,7 @@ theorem coeff_genericLogDet {K : Type*} [Field K] [CharZero K] {n : ℕ}
         have hsum : p.1 + p.2 = δ := Finset.mem_antidiagonal.mp hp
         have hp2 : (∑ i : Fin n, p.2 i) ≤ L :=
           (Finset.sum_le_sum fun i _ ↦ Nat.le_add_left (p.2 i) (p.1 i)).trans
-            ((Finset.sum_congr rfl fun i _ ↦ by rw [← hsum, Finsupp.add_apply]).trans_le hδ)
+            ((Finset.sum_congr rfl fun i _ ↦ by rw [← hsum, add_apply]).trans_le hδ)
         rw [coeff_genericRowMat_pow_eq_zero_of_sum_ne (by omega) b a, mul_zero]
   have hET := coeff_eq_zero_of_unit_mul_eq_zero_le hdet1 hvanish L le_rfl γ rfl
   rw [map_sub, sub_eq_zero] at hET
@@ -776,7 +783,8 @@ private lemma fullDiffOp_smul {σ K : Type*} [Fintype σ] [CommSemiring K]
     (c : K) (P : MvPolynomial σ K) : fullDiffOp (c • P) = c • fullDiffOp P := by
   rw [fullDiffOp, fullDiffOp, Finset.smul_sum, Finset.sum_subset MvPolynomial.support_smul fun _ _
     hα ↦ by rw [MvPolynomial.notMem_support_iff.mp hα, zero_smul]]
-  exact Finset.sum_congr rfl fun _ _ ↦ by rw [MvPolynomial.coeff_smul, smul_eq_mul, mul_smul]
+  exact Finset.sum_congr rfl fun _ _ ↦ by
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_smul]
 
 private lemma fullDiffOp_one {σ K : Type*} [Fintype σ] [CommSemiring K] :
     fullDiffOp (1 : MvPolynomial σ K) = 1 := by
@@ -877,6 +885,41 @@ private lemma noncommProd_image_inj {α β M : Type*} [Monoid M] [DecidableEq β
       Finset.noncommProd_insert_of_notMem (s.image g) (g a) f hcomm' hnot,
       ih (hcomm'.mono (by simp)), Finset.noncommProd_insert_of_notMem s a (f ∘ g) hpw ha]; rfl
 
+private lemma noncommProd_subset {α M : Type*} [Monoid M] {s t : Finset α}
+    (hst : s ⊆ t) (f : α → M) (hcomm : (↑t : Set α).Pairwise (Function.onFun Commute f))
+    (hf : ∀ x ∈ t, x ∉ s → f x = 1) :
+    s.noncommProd f (hcomm.mono (Finset.coe_subset.mpr hst)) = t.noncommProd f hcomm := by
+  classical
+  have haux : ∀ (u : Finset α) (hu : (↑(s ∪ u) : Set α).Pairwise (Function.onFun Commute f)),
+      (∀ x ∈ u, x ∉ s → f x = 1) →
+      s.noncommProd f (hu.mono (Finset.coe_subset.mpr Finset.subset_union_left)) =
+        (s ∪ u).noncommProd f hu := fun u ↦ by
+    induction u using Finset.induction with
+    | empty =>
+      intro hu _
+      exact Finset.noncommProd_congr (Finset.union_empty s).symm (fun _ _ ↦ rfl) _
+    | insert a u ha ih =>
+      intro hu hfu
+      by_cases has : a ∈ s
+      · have heq : s ∪ insert a u = s ∪ u := by
+          ext x; simp only [Finset.mem_union, Finset.mem_insert]
+          exact ⟨fun h ↦ h.elim Or.inl fun h' ↦ h'.elim (fun hx ↦ Or.inl (hx ▸ has)) Or.inr,
+            fun h ↦ h.elim Or.inl fun hx ↦ Or.inr (Or.inr hx)⟩
+        rw [Finset.noncommProd_congr heq (fun _ _ ↦ rfl) hu]
+        exact ih _ fun x hx ↦ hfu x (Finset.mem_insert_of_mem hx)
+      · have hnot : a ∉ s ∪ u := by simp [has, ha]
+        have heq : s ∪ insert a u = insert a (s ∪ u) := by
+          ext x; simp only [Finset.mem_union, Finset.mem_insert]; tauto
+        have hu' : (↑(insert a (s ∪ u)) : Set α).Pairwise (Function.onFun Commute f) := by
+          rwa [← heq]
+        rw [Finset.noncommProd_congr heq (fun _ _ ↦ rfl) hu,
+          Finset.noncommProd_insert_of_notMem (s ∪ u) a f hu' hnot,
+          hfu a (Finset.mem_insert_self a u) has, one_mul]
+        exact ih _ fun x hx ↦ hfu x (Finset.mem_insert_of_mem hx)
+  exact (haux (t \ s) (by rwa [Finset.union_sdiff_of_subset hst])
+    fun x hx ↦ hf x (Finset.mem_sdiff.mp hx).1).trans
+    (Finset.noncommProd_congr (Finset.union_sdiff_of_subset hst) (fun _ _ ↦ rfl) _)
+
 private lemma sqRowDiffOp_eq_fullDiffOp_rename {n : ℕ} {K : Type*} [CommSemiring K]
     (i : Fin n) (P : MvPolynomial (Fin n) K) :
     sqRowDiffOp i P = fullDiffOp (MvPolynomial.rename (fun l : Fin n ↦ (i, l)) P) := by
@@ -892,7 +935,7 @@ private lemma sqRowDiffOp_eq_fullDiffOp_rename {n : ℕ} {K : Type*} [CommSemiri
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hu)]
       exact Finsupp.mapDomain_of_notMem_range α (u, v) fun ⟨_, hl⟩ ↦ hu (Prod.mk.inj hl).1.symm
   symm
-  rw [← Finset.noncommProd_subset (s := Finset.univ.image (fun l : Fin n ↦ (i, l)))
+  rw [← noncommProd_subset (s := Finset.univ.image (fun l : Fin n ↦ (i, l)))
       (Finset.subset_univ _) _ (pderiv_pow_pairwise (A := K) β Finset.univ) fun p _ hp ↦ by
         have hp1 : p.1 ≠ i := fun h1 ↦
           hp (Finset.mem_image.mpr ⟨p.2, Finset.mem_univ _, Prod.ext h1.symm rfl⟩)
@@ -988,7 +1031,7 @@ private lemma pderiv_pow_monomial {σ K : Type*} [CommSemiring K] (p : σ) (β :
       change MvPolynomial.pderiv p _ = _; rw [MvPolynomial.pderiv_monomial]
       have hsing : β - Finsupp.single p k - Finsupp.single p 1 = β - Finsupp.single p (k + 1) := by
         ext q; simp only [Finsupp.tsub_apply, Finsupp.single_apply]
-        by_cases hqp : p = q
+        by_cases hqp : q = p
         · subst hqp; simp; omega
         · simp [hqp]
       rw [show (β - Finsupp.single p k) p = β p - k by simp, hsing, Nat.descFactorial_succ]
@@ -1015,7 +1058,7 @@ private lemma noncommProd_pderiv_monomial {σ K : Type*} [CommSemiring K]
     · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hs h), pderiv_pow_monomial,
         show (β - ∑ p ∈ s, Finsupp.single p (α p)) a = β a by
           simp only [Finsupp.tsub_apply, finsupp_sum_apply, Finsupp.single_apply]
-          rw [Finset.sum_eq_zero fun p hp ↦ by simp [show p ≠ a from fun h ↦ ha (h ▸ hp)],
+          rw [Finset.sum_eq_zero fun p hp ↦ by simp [show a ≠ p from fun h ↦ ha (h ▸ hp)],
             Nat.sub_zero]]
       by_cases ha_le : α a ≤ β a
       · have hall : ∀ p ∈ insert a s, α p ≤ β p :=
@@ -1044,7 +1087,7 @@ private lemma eval_zero_fullDiffOp_monomial {σ K : Type*} [Fintype σ] [Decidab
     have hne : β - α ≠ 0 := fun h0 ↦ hab <| Finsupp.ext fun p ↦ by
       have hle' := hle p (Finset.mem_univ p)
       have h0p := congrArg (fun g : σ →₀ ℕ ↦ g p) h0
-      simp only [Finsupp.tsub_apply, Finsupp.coe_zero, Pi.zero_apply] at h0p; omega
+      simp only [Finsupp.tsub_apply, FunLike.coe_zero, Pi.zero_apply] at h0p; omega
     obtain ⟨p₀, hp₀⟩ : ∃ p₀ : σ, (β - α) p₀ ≠ 0 := by by_contra! hall; exact hne (Finsupp.ext hall)
     rw [Finsupp.prod, Finset.prod_eq_zero (Finsupp.mem_support_iff.mpr hp₀) (zero_pow hp₀),
       mul_zero, mul_zero]
@@ -1107,16 +1150,17 @@ private lemma walkArcFinsupp_apply {n L : ℕ} (w : Fin (L + 1) → Fin n) (u v 
       (Finset.univ.filter fun t : Fin L ↦ w t.castSucc = u ∧ w t.succ = v).card := by
   simp only [walkArcFinsupp, finsupp_sum_apply, Finsupp.single_apply, Prod.mk.injEq,
     Finset.card_filter]
+  exact Finset.sum_congr rfl fun _ _ ↦ if_congr (and_congr eq_comm eq_comm) rfl rfl
 
 private lemma walkStartFinsupp_apply {n L : ℕ} (w : Fin (L + 1) → Fin n) (u : Fin n) :
     walkStartFinsupp w u = ∑ v : Fin n, walkArcFinsupp w (u, v) := by
   simp only [walkStartFinsupp, walkArcFinsupp, finsupp_sum_apply, Finsupp.single_apply,
     Prod.mk.injEq]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
-  by_cases hu : w t.castSucc = u
+  by_cases hu : u = w t.castSucc
   · simp only [hu, true_and, ↓reduceIte]
     rw [Finset.sum_eq_single (w t.succ)
-      (fun _ _ hv ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hv)
+      (fun _ _ hv ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hv)
       (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
   · simp [hu]
 
@@ -1191,13 +1235,13 @@ private lemma card_closed_walks_eq {n L : ℕ} {dec : DecidableEq (Fin n)} (m : 
 
 private lemma sigma_ext_tupleFun {n d k : ℕ}
     {μ₁ μ₂ : { μ : Fin n → ℕ // μ ∈ Finset.Nat.antidiagonalTuple n d }}
-    {G₁ : (i : Fin n) → Fin (μ₁.1 i) → (Fin k → Fin n)}
-    {G₂ : (i : Fin n) → Fin (μ₂.1 i) → (Fin k → Fin n)} (hμ : μ₁ = μ₂)
-    (hG : ∀ (i : Fin n) (j : ℕ) (h₁ : j < μ₁.1 i) (h₂ : j < μ₂.1 i),
+    {G₁ : (i : Fin n) → Fin (μ₁.val i) → (Fin k → Fin n)}
+    {G₂ : (i : Fin n) → Fin (μ₂.val i) → (Fin k → Fin n)} (hμ : μ₁ = μ₂)
+    (hG : ∀ (i : Fin n) (j : ℕ) (h₁ : j < μ₁.val i) (h₂ : j < μ₂.val i),
       G₁ i ⟨j, h₁⟩ = G₂ i ⟨j, h₂⟩) :
     (⟨μ₁, G₁⟩ : Σ μ : { μ : Fin n → ℕ // μ ∈ Finset.Nat.antidiagonalTuple n d },
-      (i : Fin n) → Fin (μ.1 i) → (Fin k → Fin n)) = ⟨μ₂, G₂⟩ := by
-  subst hμ; congr 1; funext i j; exact hG i j.1 j.2 j.2
+      (i : Fin n) → Fin (μ.val i) → (Fin k → Fin n)) = ⟨μ₂, G₂⟩ := by
+  subst hμ; congr 1; funext i j; exact hG i j.val j.isLt j.isLt
 
 /-- Combinatorial evaluation of the Morozov–Shakirov differential trace on `hypermatrixForm A`:
 for `1 ≤ k`, `1 ≤ d`, and `A : Hypermatrix (k + 1) (Fin n) K`,
@@ -1210,11 +1254,12 @@ theorem morozovShakirovTrace_hypermatrixForm_eq {n k d : ℕ} {K : Type*} [Field
   have hdk_ne : ((d * k : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   rw [morozovShakirovTrace_def, Finset.mul_sum, shaoQiHuTraceSum_def]
   let eFam : (Σ μ : { μ : Fin n → ℕ // μ ∈ Finset.Nat.antidiagonalTuple n d },
-        (i : Fin n) → Fin (μ.1 i) → (Fin k → Fin n)) ≃ RootedTupleFamily (Fin n) (k + 1) d :=
+        (i : Fin n) → Fin (μ.val i) → (Fin k → Fin n)) ≃ RootedTupleFamily (Fin n) (k + 1) d :=
     { toFun := fun ⟨⟨μ, hμ⟩, G⟩ ↦ ⟨fun i ↦ List.ofFn (G i), by
         simpa [List.length_ofFn] using (Finset.Nat.mem_antidiagonalTuple.mp hμ)⟩
-      invFun := fun L ↦ ⟨⟨fun i ↦ (L.1 i).length, Finset.Nat.mem_antidiagonalTuple.mpr L.2⟩,
-        fun i j ↦ (L.1 i)[j.1]'j.2⟩
+      invFun := fun L ↦ ⟨⟨fun i ↦
+          (L.val i).length, Finset.Nat.mem_antidiagonalTuple.mpr L.property⟩,
+        fun i j ↦ (L.val i)[j.val]'j.isLt⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦
         sigma_ext_tupleFun (Subtype.ext (funext fun _ ↦ List.length_ofFn)) fun _ _ _ _ ↦ by simp
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp) }
@@ -1263,22 +1308,24 @@ theorem morozovShakirovTrace_hypermatrixForm_eq {n k d : ℕ} {K : Type*} [Field
     simp only [mL, L, eFam, Equiv.coe_fn_mk, finsupp_sum_apply, Finsupp.single_apply,
       Prod.mk.injEq, List.map_ofFn, List.sum_ofFn, Finset.card_filter]
     rw [Finset.sum_eq_single u (fun _ _ hiu ↦ Finset.sum_eq_zero fun _ _ ↦
-          Finset.sum_eq_zero fun _ _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.1 hiu)
+          Finset.sum_eq_zero fun _ _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.1.symm hiu)
       (fun h ↦ absurd (Finset.mem_univ u) h)]
     exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun t _ ↦ by
-      by_cases h : G u j t = v <;> simp [h]
+      by_cases h : G u j t = v
+      · simp [h]
+      · simp [h, Ne.symm h]
   have hout : ∀ u : Fin n, ∑ v : Fin n, rootedTupleArcMult L u v = k * μ u := fun u ↦ by
     rw [Finset.sum_congr rfl fun v _ ↦ (hmL_eq u v).symm]
     simp only [mL, finsupp_sum_apply, Finsupp.single_apply, Prod.mk.injEq]
     rw [Finset.sum_comm, Finset.sum_eq_single u (fun _ _ hiu ↦ Finset.sum_eq_zero fun _ _ ↦
         Finset.sum_eq_zero fun _ _ ↦ Finset.sum_eq_zero fun _ _ ↦
-          ite_eq_right_iff.mpr fun h ↦ absurd h.1 hiu) (fun h ↦ absurd (Finset.mem_univ u) h),
+          ite_eq_right_iff.mpr fun h ↦ absurd h.1.symm hiu) (fun h ↦ absurd (Finset.mem_univ u) h),
       Finset.sum_comm]
-    calc ∑ j : Fin (μ u), ∑ v : Fin n, ∑ t : Fin k, (if u = u ∧ G u j t = v then 1 else 0)
+    calc ∑ j : Fin (μ u), ∑ v : Fin n, ∑ t : Fin k, (if u = u ∧ v = G u j t then 1 else 0)
         = ∑ j : Fin (μ u), ∑ t : Fin k, (1 : ℕ) := Finset.sum_congr rfl fun j _ ↦ by
             rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun t _ ↦ by
               rw [Finset.sum_eq_single (G u j t)
-                (fun _ _ hv ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.2.symm hv)
+                (fun _ _ hv ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.2 hv)
                 (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
       _ = k * μ u := by simp [mul_comm]
   have hsum_mL : ∑ u : Fin n, ∑ v : Fin n, rootedTupleArcMult L u v = d * k := by
@@ -1346,12 +1393,12 @@ theorem coeff_neg_logOf_deformResultant_fin_one {K : Type*} [Field K] [CharZero 
   have hF0 : F 0 = MvPolynomial.C c * (MvPolynomial.X 0 : MvPolynomial (Fin 1) K) ^ k := by
     ext α; rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.C_mul_monomial, mul_one,
       MvPolynomial.coeff_monomial]
-    by_cases hα : Finsupp.single 0 k = α
+    by_cases hα : α = Finsupp.single 0 k
     · subst hα; simp [c]
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hα)]
       by_contra hne; apply hα; refine Finsupp.ext fun i ↦ ?_
       rw [Fin.eq_zero i, Finsupp.single_eq_same]
-      simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using (hF 0 hne).symm
+      simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hF 0 hne
   have hdef : deformResultant (by omega) hk F = 1 - PowerSeries.C c * PowerSeries.X := by
     rw [deformResultant_def, show (fun i : Fin 1 ↦ (MvPolynomial.X i :
         MvPolynomial (Fin 1) (PowerSeries K)) ^ k -
@@ -1372,7 +1419,8 @@ theorem coeff_neg_logOf_deformResultant_fin_one {K : Type*} [Field K] [CharZero 
     rw [Finset.sum_eq_single L₀
       (fun L _ hL ↦ False.elim <| hL <| Subtype.ext <| funext fun i ↦ by
         rw [Fin.eq_zero i]; exact List.eq_replicate_iff.mpr
-          ⟨by simpa [Finset.univ_unique] using L.2, fun α _ ↦ funext fun t ↦ Fin.eq_zero (α t)⟩)
+          ⟨by simpa [Finset.univ_unique] using L.property, fun α _ ↦ funext fun t ↦ Fin.eq_zero
+              (α t)⟩)
       (fun habs ↦ absurd (Finset.mem_univ L₀) habs)]
     have harc : rootedTupleArcMult L₀ 0 0 = d * k := by
       simp [rootedTupleArcMult_def, L₀, List.map_replicate, List.sum_replicate,

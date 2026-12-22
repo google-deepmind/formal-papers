@@ -51,6 +51,11 @@ carriers in both `FirstOrder.Language.strictOrder` (`{<}`) and `FirstOrder.Langu
   `Ordinal.not_bfEquiv_three_omega0_omega0_mul_two`: Karp's non-isomorphic countable limit ordinal
   pairs `α = ω ^ (γ + 1)` and `α * ω` back-and-forth equivalent up to depth `γ` (and `γ + 1`), and
   sharpness witnesses at depths `1, 2, 3`.
+
+## References
+
+* Tapani Hyttinen, Jouko Väänänen, *On highly equivalent non-isomorphic countable models of
+  arithmetic and set theory*, arXiv:2208.13052 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -518,7 +523,8 @@ theorem modOmegaPowGapEquiv_iff {ξ : Ordinal.{u}} {Θ Λ : Ordinal.{u}} {n : �
           ((b j : Ordinal) - ((b i : Ordinal) + 1))) ∧
       (∀ i : Fin n, (∀ k : Fin n, a k ≤ a i) →
         ModOmegaPowEquiv ξ (Θ - ((a i : Ordinal) + 1)) (Λ - ((b i : Ordinal) + 1))) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.lt_iff, h.whole_of_isEmpty, h.min_gap, h.adj_gap, h.max_gap⟩, fun ⟨h1, h2, h3, h4,
+    h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 private lemma toType_coe_lt_coe {o : Ordinal.{u}} {x y : o.ToType} :
     (x : Ordinal) < (y : Ordinal) ↔ x < y :=
@@ -535,11 +541,11 @@ private lemma toType_coe_inj {o : Ordinal.{u}} {x y : o.ToType} :
 
 @[local simp]
 private lemma toType_coe_lt {o : Ordinal.{u}} (x : o.ToType) : (x : Ordinal) < o :=
-  x.toOrd.2
+  x.toOrd.property
 
 private lemma toType_coe_mk {o α : Ordinal.{u}} (hα : α < o) :
     ((ToType.mk ⟨α, hα⟩ : o.ToType) : Ordinal) = α := by
-  change (ToType.mk.symm (ToType.mk ⟨α, hα⟩)).1 = α
+  change (ToType.mk.symm (ToType.mk ⟨α, hα⟩)).val = α
   rw [OrderIso.symm_apply_apply]
 
 namespace ModOmegaPowGapEquiv

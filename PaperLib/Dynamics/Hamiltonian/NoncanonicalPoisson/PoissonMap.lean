@@ -46,6 +46,12 @@ invariants, and integral-curve conservation laws on Euclidean spaces `Fin m → 
   `PaperLib.Dynamics.isPoissonMap_symplecticShear2D`,
   `PaperLib.Dynamics.not_isPoissonMap_two_smul_stdSymplecticMatrix2D`,
   `PaperLib.Dynamics.exists_nonconst_isPoissonOperatorField_pushforward`.
+
+## References
+
+* Christopher Eldred, François Gay-Balmaz, Sofiia Huraka, Vakhtang Putkaradze, *Lie-Poisson
+  Neural Networks (LPNets): Data-Based Computing of Hamiltonian Systems with Symmetries*,
+  arXiv:2308.15349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +113,8 @@ theorem fderiv_apply_eq_coordJacobianMatrixOf_mulVec {φ : (Fin m → ℝ) → F
   have hcomp : HasFDerivAt (fun y ↦ φ y i)
       ((ContinuousLinearMap.proj (R := ℝ) i).comp (fderiv ℝ φ x)) x :=
     (hasFDerivAt_apply (𝕜 := ℝ) i (φ x)).comp x hφ.hasFDerivAt
-  rw [Matrix.mulVec, coordJacobianMatrixOf_row, ← fderiv_apply_eq_dotProduct_grad, hcomp.fderiv,
+  have hmul : (coordJacobianMatrixOf φ x).mulVec v i = coordJacobianMatrixOf φ x i ⬝ᵥ v := rfl
+  rw [hmul, coordJacobianMatrixOf_row, ← fderiv_apply_eq_dotProduct_grad, hcomp.fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
 
 /-- Gradient pullback identity: $\nabla(g \circ \varphi)(x) = \mathrm{D}\varphi(x)^\top

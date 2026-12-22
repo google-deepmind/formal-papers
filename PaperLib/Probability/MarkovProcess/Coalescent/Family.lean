@@ -34,6 +34,11 @@ This module formalizes consistent symmetric collision probability families
 ## Formalization notes
 
 None.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,13 +214,13 @@ theorem IsCoalescentProbFamily.sum_finPartition_eq_one {Φ : (j : ℕ) → (Fin 
         Φ σ'.numBlocks (FinPartition.mergerSizes ⊥ σ') =
         ∑ σ : FinPartition k,
           ∑ σ' : {π' : FinPartition (k + 1) // π'.restrictLe (Nat.le_succ k) = σ},
-            Φ σ'.1.numBlocks (FinPartition.mergerSizes ⊥ σ'.1) := by
+            Φ σ'.val.numBlocks (FinPartition.mergerSizes ⊥ σ'.val) := by
       symm
       refine (Fintype.sum_sigma (f := fun x : Σ σ : FinPartition k,
           {π' : FinPartition (k + 1) // π'.restrictLe (Nat.le_succ k) = σ} ↦
-          Φ x.2.1.numBlocks (FinPartition.mergerSizes ⊥ x.2.1))).symm.trans ?_
+          Φ x.2.val.numBlocks (FinPartition.mergerSizes ⊥ x.2.val))).symm.trans ?_
       exact Fintype.sum_equiv
-        { toFun := fun x ↦ x.2.1
+        { toFun := fun x ↦ x.2.val
           invFun := fun π' ↦ ⟨π'.restrictLe (Nat.le_succ k), ⟨π', rfl⟩⟩
           left_inv := fun ⟨_, ⟨π', hπ'⟩⟩ ↦ by subst hπ'; rfl
           right_inv := fun _ ↦ rfl }
@@ -223,7 +228,7 @@ theorem IsCoalescentProbFamily.sum_finPartition_eq_one {Φ : (j : ℕ) → (Fin 
     rw [hpart]
     have hfiber : ∀ σ : FinPartition k,
         (∑ σ' : {π' : FinPartition (k + 1) // π'.restrictLe (Nat.le_succ k) = σ},
-          Φ σ'.1.numBlocks (FinPartition.mergerSizes ⊥ σ'.1)) =
+          Φ σ'.val.numBlocks (FinPartition.mergerSizes ⊥ σ'.val)) =
         Φ σ.numBlocks (FinPartition.mergerSizes ⊥ σ) := by
       intro σ
       rw [← Equiv.sum_comp σ.extendStepEquiv, Fintype.sum_option]
@@ -292,18 +297,18 @@ theorem IsCoalescentProbFamily.isStochasticMatrix_coalescentTransitionMatrix
     · exact le_rfl
   · have hsum : ∑ π' : FinPartition n, coalescentTransitionMatrix Φ n π π' =
         ∑ π' : {π' : FinPartition n // π ≤ π'},
-          Φ π'.1.numBlocks (FinPartition.mergerSizes π π'.1) := by
+          Φ π'.val.numBlocks (FinPartition.mergerSizes π π'.val) := by
       simp_rw [coalescentTransitionMatrix_apply]
       rw [← Finset.sum_filter, ← Finset.sum_coe_sort]
       exact Fintype.sum_equiv
-        { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-          invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+        { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+          invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
         _ _ fun _ ↦ rfl
     rw [hsum, ← Equiv.sum_comp π.coarseEquiv.symm]
     have hterm : ∀ σ : FinPartition π.numBlocks,
-        Φ (π.coarseEquiv.symm σ).1.numBlocks
-          (FinPartition.mergerSizes π (π.coarseEquiv.symm σ).1) =
+        Φ (π.coarseEquiv.symm σ).val.numBlocks
+          (FinPartition.mergerSizes π (π.coarseEquiv.symm σ).val) =
         Φ σ.numBlocks (FinPartition.mergerSizes ⊥ σ) := fun σ ↦ by
       rw [FinPartition.coarseEquiv_symm_val]
       exact hΦ.congr_cast (π.numBlocks_liftBlocks σ) _ _ fun r ↦ by
@@ -436,11 +441,11 @@ private theorem sum_restrictLe_succ_eq {Φ : (j : ℕ) → (Fin j → ℕ) → �
           ↥(Finset.univ.filter
             (fun π' : FinPartition (m + 1) ↦ π'.restrictLe (Nat.le_succ m) = σ)) :=
         σ.extendStepEquiv.trans
-          { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
-            invFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+          { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
+            invFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
-      exact (Equiv.sum_comp eqv (fun x ↦ coalescentTransitionMatrix Φ (m + 1) π x.1)).symm
+      exact (Equiv.sum_comp eqv (fun x ↦ coalescentTransitionMatrix Φ (m + 1) π x.val)).symm
     rw [hsub, Fintype.sum_option]
     by_cases hex : ∃ a : Fin m, π.Rel a.castSucc (Fin.last m)
     · obtain ⟨a, ha⟩ := hex

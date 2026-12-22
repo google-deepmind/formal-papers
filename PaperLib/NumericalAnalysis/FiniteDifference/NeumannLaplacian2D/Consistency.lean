@@ -32,6 +32,12 @@ cell-centered staggered Neumann Laplacian `NumericalAnalysis.neumannLaplacian2DA
    functions satisfying homogeneous Neumann boundary conditions.
 4. **Cosine Neumann mode consistency witness**: `neumannLaplacian2DApply_consistency_cos_witness`
    on `u(x, y) = cos(π x) * cos(π y)`.
+
+## References
+
+* Dianming Hou, Zhonghua Qiao, Lili Ju, *A linear doubly stabilized Crank-Nicolson scheme for
+  the Allen-Cahn equation with a general mobility*, arXiv:2310.19663 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -261,10 +267,10 @@ private lemma one_dim_neumann_stencil_error {L M₄ : ℝ} (hL : 0 < L)
     (i : Fin M) :
     let h : ℝ := L / (M : ℝ)
     let x : ℝ := neumannCellCoord h i
-    let dR : ℝ := if hi : i.1 + 1 < M then
-      (f (neumannCellCoord h ⟨i.1 + 1, hi⟩) - f x) / h else 0
-    let dL : ℝ := if _hi : 0 < i.1 then
-      (f x - f (neumannCellCoord h ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt⟩)) / h
+    let dR : ℝ := if hi : i.val + 1 < M then
+      (f (neumannCellCoord h ⟨i.val + 1, hi⟩) - f x) / h else 0
+    let dL : ℝ := if _hi : 0 < i.val then
+      (f x - f (neumannCellCoord h ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩)) / h
       else 0
     |(dR - dL) / h - iteratedDeriv 2 f x| ≤ (M₄ / 12) * h ^ 2 := by
   intro h x dR dL
@@ -275,7 +281,7 @@ private lemma one_dim_neumann_stencil_error {L M₄ : ℝ} (hL : 0 < L)
   have hF_cd : ContDiffOn ℝ 4 F (Set.Icc (-L) (2 * L)) :=
     evenReflectDouble_contDiffOn hL hf hf0_1 hf0_3 hfL_1 hfL_3
   have hx_lo : -L < x - h := by
-    have : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.1
+    have : (0 : ℝ) ≤ (i : ℝ) := Nat.cast_nonneg i.val
     dsimp only [x]; rw [neumannCellCoord_apply]; nlinarith
   have hx_hi : x + h < 2 * L := by
     have hi_le : (i : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast Nat.succ_le_of_lt i.isLt
@@ -336,15 +342,15 @@ private lemma one_dim_neumann_stencil_error {L M₄ : ℝ} (hL : 0 < L)
       evenReflectDouble_eq_on_Icc (Set.Ioo_subset_Icc_self hs)).iteratedDeriv_eq 2
   have hFR : F (x + h) - F x = h * dR := by
     dsimp only [F]
-    by_cases hi : i.1 + 1 < M
-    · have hdR : dR = (f (neumannCellCoord h ⟨i.1 + 1, hi⟩) - f x) / h := dite_eq_left hi
-      have hsum : x + h = neumannCellCoord h ⟨i.1 + 1, hi⟩ := by
+    by_cases hi : i.val + 1 < M
+    · have hdR : dR = (f (neumannCellCoord h ⟨i.val + 1, hi⟩) - f x) / h := dite_eq_left hi
+      have hsum : x + h = neumannCellCoord h ⟨i.val + 1, hi⟩ := by
         dsimp only [x]; rw [neumannCellCoord_apply, neumannCellCoord_apply]; push_cast; ring
       rw [hdR, hsum, evenReflectDouble_eq_on_Icc
-        (Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.1 + 1, hi⟩)), hFx]
+        (Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.val + 1, hi⟩)), hFx]
       dsimp only [h]; field_simp
     · have hdR : dR = 0 := dite_eq_right hi
-      have him : i.1 + 1 = M := by omega
+      have him : i.val + 1 = M := by omega
       have hgtL : L < x + h := by
         dsimp only [x]; rw [neumannCellCoord_apply]
         have hiM : (i : ℝ) + 1 = (M : ℝ) := by exact_mod_cast him
@@ -358,16 +364,16 @@ private lemma one_dim_neumann_stencil_error {L M₄ : ℝ} (hL : 0 < L)
       rw [hdR, mul_zero, evenReflectDouble_eq_reflect_right ⟨hgtL, hx_hi⟩, href, hFx, sub_self]
   have hFL : F x - F (x - h) = h * dL := by
     dsimp only [F]
-    by_cases hi : 0 < i.1
-    · have hiM : i.1 - 1 < M := Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt
-      have hdL : dL = (f x - f (neumannCellCoord h ⟨i.1 - 1, hiM⟩)) / h := dite_eq_left hi
-      have hsub : x - h = neumannCellCoord h ⟨i.1 - 1, hiM⟩ := by
+    by_cases hi : 0 < i.val
+    · have hiM : i.val - 1 < M := Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt
+      have hdL : dL = (f x - f (neumannCellCoord h ⟨i.val - 1, hiM⟩)) / h := dite_eq_left hi
+      have hsub : x - h = neumannCellCoord h ⟨i.val - 1, hiM⟩ := by
         dsimp only [x]; rw [neumannCellCoord_apply, neumannCellCoord_apply, Nat.cast_pred hi]; ring
       rw [hdL, hsub, evenReflectDouble_eq_on_Icc
-        (Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.1 - 1, hiM⟩)), hFx]
+        (Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.val - 1, hiM⟩)), hFx]
       dsimp only [h]; field_simp
     · have hdL : dL = 0 := dite_eq_right hi
-      have hi0 : i.1 = 0 := by omega
+      have hi0 : i.val = 0 := by omega
       have hx_eq : x = (1 / 2 : ℝ) * h := by
         dsimp only [x]; rw [neumannCellCoord_apply, hi0]; simp
       have hneg : x - h < 0 := by linarith
@@ -421,31 +427,31 @@ private lemma neumannLaplacian2DApply_consistency_aux (M : ℕ) (hM_pos : 0 < M)
     (hbc_bot1 x_i hx_mem) (hbc_bot3 x_i hx_mem)
     (hbc_top1 x_i hx_mem) (hbc_top3 x_i hx_mem) (fun t ht ↦ hM_y x_i hx_mem t ht) j
   have hx_r : staggeredGradX M h uGrid (i.succ, j) =
-      if hi : i.1 + 1 < M then (u (neumannCellCoord h ⟨i.1 + 1, hi⟩, y_j) - u (x_i, y_j)) / h
+      if hi : i.val + 1 < M then (u (neumannCellCoord h ⟨i.val + 1, hi⟩, y_j) - u (x_i, y_j)) / h
       else 0 := by
-    by_cases hi : i.1 + 1 < M
+    by_cases hi : i.val + 1 < M
     · rw [staggeredGradX_apply, dite_eq_left ⟨by simp, hi⟩, dite_eq_left hi]; rfl
     · rw [staggeredGradX_apply, dite_eq_right (by simp [hi]), dite_eq_right hi]
   have hx_l : staggeredGradX M h uGrid (i.castSucc, j) =
-      if hi : 0 < i.1 then
-        (u (x_i, y_j) - u (neumannCellCoord h ⟨i.1 - 1,
-          Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt⟩, y_j)) / h
+      if hi : 0 < i.val then
+        (u (x_i, y_j) - u (neumannCellCoord h ⟨i.val - 1,
+          Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩, y_j)) / h
       else 0 := by
-    by_cases hi : 0 < i.1
+    by_cases hi : 0 < i.val
     · rw [staggeredGradX_apply, dite_eq_left ⟨hi, i.isLt⟩, dite_eq_left hi]; rfl
     · rw [staggeredGradX_apply, dite_eq_right (by simp [hi]), dite_eq_right hi]
   have hy_r : staggeredGradY M h uGrid (i, j.succ) =
-      if hj : j.1 + 1 < M then (u (x_i, neumannCellCoord h ⟨j.1 + 1, hj⟩) - u (x_i, y_j)) / h
+      if hj : j.val + 1 < M then (u (x_i, neumannCellCoord h ⟨j.val + 1, hj⟩) - u (x_i, y_j)) / h
       else 0 := by
-    by_cases hj : j.1 + 1 < M
+    by_cases hj : j.val + 1 < M
     · rw [staggeredGradY_apply, dite_eq_left ⟨by simp, hj⟩, dite_eq_left hj]; rfl
     · rw [staggeredGradY_apply, dite_eq_right (by simp [hj]), dite_eq_right hj]
   have hy_l : staggeredGradY M h uGrid (i, j.castSucc) =
-      if hj : 0 < j.1 then
-        (u (x_i, y_j) - u (x_i, neumannCellCoord h ⟨j.1 - 1,
-          Nat.lt_of_le_of_lt (Nat.sub_le j.1 1) j.isLt⟩)) / h
+      if hj : 0 < j.val then
+        (u (x_i, y_j) - u (x_i, neumannCellCoord h ⟨j.val - 1,
+          Nat.lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩)) / h
       else 0 := by
-    by_cases hj : 0 < j.1
+    by_cases hj : 0 < j.val
     · rw [staggeredGradY_apply, dite_eq_left ⟨hj, j.isLt⟩, dite_eq_left hj]; rfl
     · rw [staggeredGradY_apply, dite_eq_right (by simp [hj]), dite_eq_right hj]
   change |neumannLaplacian2DApply M h uGrid (i, j) -
@@ -545,10 +551,10 @@ private lemma one_dim_neumann_stencil_abs_le {L M₂ : ℝ} (hL : 0 < L)
     (i : Fin M) :
     let h : ℝ := L / (M : ℝ)
     let x : ℝ := neumannCellCoord h i
-    let dR : ℝ := if hi : i.1 + 1 < M then
-      (f (neumannCellCoord h ⟨i.1 + 1, hi⟩) - f x) / h else 0
-    let dL : ℝ := if _hi : 0 < i.1 then
-      (f x - f (neumannCellCoord h ⟨i.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt⟩)) / h
+    let dR : ℝ := if hi : i.val + 1 < M then
+      (f (neumannCellCoord h ⟨i.val + 1, hi⟩) - f x) / h else 0
+    let dL : ℝ := if _hi : 0 < i.val then
+      (f x - f (neumannCellCoord h ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩)) / h
       else 0
     |(dR - dL) / h| ≤ 2 * M₂ := by
   intro h x dR dL
@@ -582,21 +588,21 @@ private lemma one_dim_neumann_stencil_abs_le {L M₂ : ℝ} (hL : 0 < L)
     exact ⟨ξ, hξ, hslope.symm⟩
   have hx_mem : x ∈ Set.Icc 0 L := Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL i)
   have hR_rep : ∃ ξR ∈ Set.Icc 0 L, dR = g ξR ∧ |ξR - x| ≤ h := by
-    by_cases hi : i.1 + 1 < M
-    · have hi1_mem : neumannCellCoord h ⟨i.1 + 1, hi⟩ ∈ Set.Icc 0 L :=
-        Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.1 + 1, hi⟩)
-      have hlt : x < neumannCellCoord h ⟨i.1 + 1, hi⟩ := by
+    by_cases hi : i.val + 1 < M
+    · have hi1_mem : neumannCellCoord h ⟨i.val + 1, hi⟩ ∈ Set.Icc 0 L :=
+        Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.val + 1, hi⟩)
+      have hlt : x < neumannCellCoord h ⟨i.val + 1, hi⟩ := by
         dsimp only [x]; rw [neumannCellCoord_apply, neumannCellCoord_apply]
-        have : (i : ℝ) + 1 / 2 < ((⟨i.1 + 1, hi⟩ : Fin M) : ℝ) + 1 / 2 := by
+        have : (i : ℝ) + 1 / 2 < ((⟨i.val + 1, hi⟩ : Fin M) : ℝ) + 1 / 2 := by
           simp only [Nat.cast_add, Nat.cast_one]; linarith
         exact mul_lt_mul_of_pos_right this hh_pos
-      have hsub_eq : neumannCellCoord h ⟨i.1 + 1, hi⟩ - x = h := by
+      have hsub_eq : neumannCellCoord h ⟨i.val + 1, hi⟩ - x = h := by
         dsimp only [x]; rw [neumannCellCoord_apply, neumannCellCoord_apply]; push_cast; ring
       obtain ⟨ξ, hξ, hslope⟩ := hmvt hx_mem hi1_mem hlt
       refine ⟨ξ, Set.Icc_subset_Icc hx_mem.1 hi1_mem.2 (Set.Ioo_subset_Icc_self hξ), ?_, ?_⟩
       · dsimp only [dR]; rw [dite_eq_left hi, ← hslope, hsub_eq]
       · rw [abs_of_pos (sub_pos.mpr hξ.1), ← hsub_eq]; linarith [hξ.2]
-    · have him : i.1 + 1 = M := by omega
+    · have him : i.val + 1 = M := by omega
       have hx_L : L - x = h / 2 := by
         dsimp only [x, h]; rw [neumannCellCoord_apply]
         have : (i : ℝ) + 1 = (M : ℝ) := by exact_mod_cast him
@@ -605,18 +611,18 @@ private lemma one_dim_neumann_stencil_abs_le {L M₂ : ℝ} (hL : 0 < L)
       · dsimp only [dR]; rw [dite_eq_right hi]; exact hfL_1.symm
       · rw [abs_of_nonneg (by linarith), hx_L]; linarith
   have hL_rep : ∃ ξL ∈ Set.Icc 0 L, dL = g ξL ∧ |x - ξL| ≤ h := by
-    by_cases hi : 0 < i.1
-    · have hi1_lt : i.1 - 1 < M := Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt
-      have hi1_mem : neumannCellCoord h ⟨i.1 - 1, hi1_lt⟩ ∈ Set.Icc 0 L :=
-        Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.1 - 1, hi1_lt⟩)
-      have hsub_eq : x - neumannCellCoord h ⟨i.1 - 1, hi1_lt⟩ = h := by
+    by_cases hi : 0 < i.val
+    · have hi1_lt : i.val - 1 < M := Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt
+      have hi1_mem : neumannCellCoord h ⟨i.val - 1, hi1_lt⟩ ∈ Set.Icc 0 L :=
+        Set.Ioo_subset_Icc_self (neumannCellCoord_mem_Ioo hL ⟨i.val - 1, hi1_lt⟩)
+      have hsub_eq : x - neumannCellCoord h ⟨i.val - 1, hi1_lt⟩ = h := by
         dsimp only [x]; rw [neumannCellCoord_apply, neumannCellCoord_apply, Nat.cast_pred hi]; ring
-      have hlt : neumannCellCoord h ⟨i.1 - 1, hi1_lt⟩ < x := by linarith
+      have hlt : neumannCellCoord h ⟨i.val - 1, hi1_lt⟩ < x := by linarith
       obtain ⟨ξ, hξ, hslope⟩ := hmvt hi1_mem hx_mem hlt
       refine ⟨ξ, Set.Icc_subset_Icc hi1_mem.1 hx_mem.2 (Set.Ioo_subset_Icc_self hξ), ?_, ?_⟩
       · dsimp only [dL]; rw [dite_eq_left hi, ← hslope, hsub_eq]
       · rw [abs_of_pos (sub_pos.mpr hξ.2), ← hsub_eq]; linarith [hξ.1]
-    · have hi0 : i.1 = 0 := by omega
+    · have hi0 : i.val = 0 := by omega
       have hx_0 : x = h / 2 := by
         dsimp only [x]; rw [neumannCellCoord_apply, hi0]; simp; ring
       refine ⟨0, ⟨le_rfl, hL.le⟩, ?_, ?_⟩
@@ -662,31 +668,31 @@ theorem neumannLaplacian2DApply_abs_le_of_contDiffOn_two (M : ℕ) (hM_pos : 0 <
   have hy_bd := one_dim_neumann_stencil_abs_le hLΩ hM_pos (huy x_i hx_mem)
     (hbc_bot x_i hx_mem) (hbc_top x_i hx_mem) (fun t ht ↦ hM_y x_i hx_mem t ht) j
   have hx_r : staggeredGradX M h uGrid (i.succ, j) =
-      if hi : i.1 + 1 < M then (u (neumannCellCoord h ⟨i.1 + 1, hi⟩, y_j) - u (x_i, y_j)) / h
+      if hi : i.val + 1 < M then (u (neumannCellCoord h ⟨i.val + 1, hi⟩, y_j) - u (x_i, y_j)) / h
       else 0 := by
-    by_cases hi : i.1 + 1 < M
+    by_cases hi : i.val + 1 < M
     · rw [staggeredGradX_apply, dite_eq_left ⟨by simp, hi⟩, dite_eq_left hi]; rfl
     · rw [staggeredGradX_apply, dite_eq_right (by simp [hi]), dite_eq_right hi]
   have hx_l : staggeredGradX M h uGrid (i.castSucc, j) =
-      if hi : 0 < i.1 then
-        (u (x_i, y_j) - u (neumannCellCoord h ⟨i.1 - 1,
-          Nat.lt_of_le_of_lt (Nat.sub_le i.1 1) i.isLt⟩, y_j)) / h
+      if hi : 0 < i.val then
+        (u (x_i, y_j) - u (neumannCellCoord h ⟨i.val - 1,
+          Nat.lt_of_le_of_lt (Nat.sub_le i.val 1) i.isLt⟩, y_j)) / h
       else 0 := by
-    by_cases hi : 0 < i.1
+    by_cases hi : 0 < i.val
     · rw [staggeredGradX_apply, dite_eq_left ⟨hi, i.isLt⟩, dite_eq_left hi]; rfl
     · rw [staggeredGradX_apply, dite_eq_right (by simp [hi]), dite_eq_right hi]
   have hy_r : staggeredGradY M h uGrid (i, j.succ) =
-      if hj : j.1 + 1 < M then (u (x_i, neumannCellCoord h ⟨j.1 + 1, hj⟩) - u (x_i, y_j)) / h
+      if hj : j.val + 1 < M then (u (x_i, neumannCellCoord h ⟨j.val + 1, hj⟩) - u (x_i, y_j)) / h
       else 0 := by
-    by_cases hj : j.1 + 1 < M
+    by_cases hj : j.val + 1 < M
     · rw [staggeredGradY_apply, dite_eq_left ⟨by simp, hj⟩, dite_eq_left hj]; rfl
     · rw [staggeredGradY_apply, dite_eq_right (by simp [hj]), dite_eq_right hj]
   have hy_l : staggeredGradY M h uGrid (i, j.castSucc) =
-      if hj : 0 < j.1 then
-        (u (x_i, y_j) - u (x_i, neumannCellCoord h ⟨j.1 - 1,
-          Nat.lt_of_le_of_lt (Nat.sub_le j.1 1) j.isLt⟩)) / h
+      if hj : 0 < j.val then
+        (u (x_i, y_j) - u (x_i, neumannCellCoord h ⟨j.val - 1,
+          Nat.lt_of_le_of_lt (Nat.sub_le j.val 1) j.isLt⟩)) / h
       else 0 := by
-    by_cases hj : 0 < j.1
+    by_cases hj : 0 < j.val
     · rw [staggeredGradY_apply, dite_eq_left ⟨hj, j.isLt⟩, dite_eq_left hj]; rfl
     · rw [staggeredGradY_apply, dite_eq_right (by simp [hj]), dite_eq_right hj]
   rw [neumannLaplacian2DApply_apply, staggeredDiv_apply, hx_r, hx_l, hy_r, hy_l]

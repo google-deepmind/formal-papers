@@ -22,6 +22,11 @@ and convergence of the unitary best rational approximant to `x ↦ exp (i ω x)`
   (`isUnitaryPhaseEquioscillating_sym_mirrored`), mirrored interpolation nodes
   (`exists_symmetric_interp_nodes`), and minimizing-sequence convergence
   (`tendsto_imagUniformDist_unitaryBestApproximant`).
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ private lemma phase_deriv_poly_spec {ω : ℝ} (hω : ω ≠ 0) {r : RatFunc ℂ
 
 private lemma sign_alternating_of_forall_mul_neg {m : ℕ} {f : Fin m → ℝ}
     (hpos_abs : ∀ j : Fin m, f j ≠ 0)
-    (hstep : ∀ i : Fin (m - 1), f ⟨i.1, by omega⟩ * f ⟨i.1 + 1, by omega⟩ < 0)
+    (hstep : ∀ i : Fin (m - 1), f ⟨i.val, by omega⟩ * f ⟨i.val + 1, by omega⟩ < 0)
     (hm : 0 < m) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
       ∀ j : Fin m, f j = s * (-1 : ℝ) ^ (j : ℕ) * |f j| := by
@@ -155,10 +160,10 @@ private lemma sign_alternating_of_forall_mul_neg {m : ℕ} {f : Fin m → ℝ}
           ring
         · exfalso; exact not_lt.mpr (mul_pos hkp hk1p).le hmul
   intro j
-  exact hind j.1 j.2
+  exact hind j.val j.isLt
 
 private lemma sign_constant_of_forall_mul_pos {m : ℕ} {f : Fin m → ℝ}
-    (hstep : ∀ i : Fin (m - 1), 0 < f ⟨i.1, by omega⟩ * f ⟨i.1 + 1, by omega⟩)
+    (hstep : ∀ i : Fin (m - 1), 0 < f ⟨i.val, by omega⟩ * f ⟨i.val + 1, by omega⟩)
     (hm : 0 < m) (h0 : f ⟨0, hm⟩ < 0) :
     ∀ j : Fin m, f j < 0 := by
   have hind : ∀ k : ℕ, (hk : k < m) → f ⟨k, hk⟩ < 0 := by
@@ -174,7 +179,7 @@ private lemma sign_constant_of_forall_mul_pos {m : ℕ} {f : Fin m → ℝ}
         have hle : f ⟨k, hk0⟩ * f ⟨k + 1, hk⟩ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hprev.le hge
         exact not_lt.mpr hle hmul
   intro j
-  exact hind j.1 j.2
+  exact hind j.val j.isLt
 
 /-- **Equioscillation necessity**: for `0 < ω`, any sub-maximal minimizer `r ∈ unitaryRatSet n`
 of `imagUniformError ω` has equioscillating phase error at `2n + 2` ordered points in `[-1, 1]`.
@@ -238,21 +243,21 @@ theorem exists_unitaryPhaseEquioscillating_of_unitaryBestApproximant {n : ℕ} {
   have hu_mem : ∀ i : Fin m, u i ∈ Set.Icc (-1 : ℝ) 1 ∧ |e (u i)| = M := fun i ↦
     (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem E_ext rfl i)).2
   let J : Finset (Fin (m - 1)) := Finset.univ.filter
-    (fun i : Fin (m - 1) ↦ e (u ⟨i.1, by omega⟩) * e (u ⟨i.1 + 1, by omega⟩) < 0)
+    (fun i : Fin (m - 1) ↦ e (u ⟨i.val, by omega⟩) * e (u ⟨i.val + 1, by omega⟩) < 0)
   by_cases hJ_eq : J.card = 2 * n + 1
   · have hm_eq : m = 2 * n + 2 := by
       have h1 : J.card ≤ Fintype.card (Fin (m - 1)) := Finset.card_le_univ J
       rw [Fintype.card_fin] at h1
       omega
-    let u' : Fin (2 * n + 2) → ℝ := fun j ↦ u ⟨j.1, by omega⟩
+    let u' : Fin (2 * n + 2) → ℝ := fun j ↦ u ⟨j.val, by omega⟩
     have hu'_mono : StrictMono u' := fun a b hab ↦
       u.strictMono (Fin.lt_def.mpr (Fin.lt_def.mp hab))
     have hu'_mem : ∀ j : Fin (2 * n + 2), u' j ∈ Set.Icc (-1 : ℝ) 1 ∧ |e (u' j)| = M := fun j ↦
-      hu_mem ⟨j.1, by omega⟩
+      hu_mem ⟨j.val, by omega⟩
     have hJ_univ : J = Finset.univ := Finset.eq_univ_of_card J (by simp [hJ_eq, hm_eq])
     have hstep_neg : ∀ i : Fin (2 * n + 2 - 1),
-        e (u' ⟨i.1, by omega⟩) * e (u' ⟨i.1 + 1, by omega⟩) < 0 := fun i ↦ by
-      have hmem := hJ_univ ▸ Finset.mem_univ (⟨i.1, by omega⟩ : Fin (m - 1))
+        e (u' ⟨i.val, by omega⟩) * e (u' ⟨i.val + 1, by omega⟩) < 0 := fun i ↦ by
+      have hmem := hJ_univ ▸ Finset.mem_univ (⟨i.val, by omega⟩ : Fin (m - 1))
       exact (Finset.mem_filter.mp hmem).2
     have hpos_abs : ∀ j : Fin (2 * n + 2), e (u' j) ≠ 0 := fun j ↦ by
       have heq := (hu'_mem j).2
@@ -272,11 +277,11 @@ theorem exists_unitaryPhaseEquioscillating_of_unitaryBestApproximant {n : ℕ} {
       have h1 : J.card ≤ Fintype.card (Fin (m - 1)) := Finset.card_le_univ J
       rwa [Fintype.card_fin] at h1
     have hJ_le_nd : J.card ≤ n + d := by omega
-    let z : Fin (m - 1) → ℝ := fun i ↦ (u ⟨i.1, by omega⟩ + u ⟨i.1 + 1, by omega⟩) / 2
+    let z : Fin (m - 1) → ℝ := fun i ↦ (u ⟨i.val, by omega⟩ + u ⟨i.val + 1, by omega⟩) / 2
     have hz_in : ∀ i : Fin (m - 1),
-        u ⟨i.1, by omega⟩ < z i ∧ z i < u ⟨i.1 + 1, by omega⟩ := fun i ↦ by
-      have hlt_u : u ⟨i.1, by omega⟩ < u ⟨i.1 + 1, by omega⟩ :=
-        u.strictMono (Fin.lt_def.mpr (Nat.lt_succ_self i.1))
+        u ⟨i.val, by omega⟩ < z i ∧ z i < u ⟨i.val + 1, by omega⟩ := fun i ↦ by
+      have hlt_u : u ⟨i.val, by omega⟩ < u ⟨i.val + 1, by omega⟩ :=
+        u.strictMono (Fin.lt_def.mpr (Nat.lt_succ_self i.val))
       dsimp [z]
       exact ⟨by linarith, by linarith⟩
     let Q₀ : ℝ[X] := ∏ i ∈ J, (Polynomial.X - Polynomial.C (z i))
@@ -291,64 +296,64 @@ theorem exists_unitaryPhaseEquioscillating_of_unitaryBestApproximant {n : ℕ} {
       rw [Polynomial.eval_prod]
       refine Finset.prod_ne_zero_iff.mpr fun i _ ↦ ?_
       simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-      rcases le_or_gt k.1 i.1 with hki | hik
-      · have hle : u k ≤ u ⟨i.1, by omega⟩ := u.monotone (Fin.le_def.mpr hki)
+      rcases le_or_gt k.val i.val with hki | hik
+      · have hle : u k ≤ u ⟨i.val, by omega⟩ := u.monotone (Fin.le_def.mpr hki)
         linarith [(hz_in i).1]
-      · have hle : u ⟨i.1 + 1, by omega⟩ ≤ u k := u.monotone (Fin.le_def.mpr hik)
+      · have hle : u ⟨i.val + 1, by omega⟩ ≤ u k := u.monotone (Fin.le_def.mpr hik)
         linarith [(hz_in i).2]
     have hQ₀_step : ∀ k : Fin (m - 1),
-        0 < (Q₀.eval (u ⟨k.1, by omega⟩) * e (u ⟨k.1, by omega⟩)) *
-          (Q₀.eval (u ⟨k.1 + 1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩)) := fun k ↦ by
+        0 < (Q₀.eval (u ⟨k.val, by omega⟩) * e (u ⟨k.val, by omega⟩)) *
+          (Q₀.eval (u ⟨k.val + 1, by omega⟩) * e (u ⟨k.val + 1, by omega⟩)) := fun k ↦ by
       have hprod_eq :
-          Q₀.eval (u ⟨k.1, by omega⟩) * Q₀.eval (u ⟨k.1 + 1, by omega⟩) =
-            ∏ i ∈ J, ((u ⟨k.1, by omega⟩ - z i) * (u ⟨k.1 + 1, by omega⟩ - z i)) := by
+          Q₀.eval (u ⟨k.val, by omega⟩) * Q₀.eval (u ⟨k.val + 1, by omega⟩) =
+            ∏ i ∈ J, ((u ⟨k.val, by omega⟩ - z i) * (u ⟨k.val + 1, by omega⟩ - z i)) := by
         simp only [Q₀, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
           Polynomial.eval_C, Finset.prod_mul_distrib]
       have hfactor_pos : ∀ i : Fin (m - 1), i ≠ k →
-          0 < (u ⟨k.1, by omega⟩ - z i) * (u ⟨k.1 + 1, by omega⟩ - z i) := fun i hik ↦ by
+          0 < (u ⟨k.val, by omega⟩ - z i) * (u ⟨k.val + 1, by omega⟩ - z i) := fun i hik ↦ by
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hik) with hilt | higt
-        · have h1 : u ⟨i.1 + 1, by omega⟩ ≤ u ⟨k.1, by omega⟩ :=
+        · have h1 : u ⟨i.val + 1, by omega⟩ ≤ u ⟨k.val, by omega⟩ :=
             u.monotone (Fin.le_def.mpr hilt)
-          have h2 : u ⟨i.1 + 1, by omega⟩ ≤ u ⟨k.1 + 1, by omega⟩ :=
-            u.monotone (Fin.le_def.mpr (show i.1 + 1 ≤ k.1 + 1 from Nat.le_succ_of_le hilt))
+          have h2 : u ⟨i.val + 1, by omega⟩ ≤ u ⟨k.val + 1, by omega⟩ :=
+            u.monotone (Fin.le_def.mpr (show i.val + 1 ≤ k.val + 1 from Nat.le_succ_of_le hilt))
           exact mul_pos (by linarith [(hz_in i).2]) (by linarith [(hz_in i).2])
-        · have h1 : u ⟨k.1, by omega⟩ ≤ u ⟨i.1, by omega⟩ :=
+        · have h1 : u ⟨k.val, by omega⟩ ≤ u ⟨i.val, by omega⟩ :=
             u.monotone (Fin.le_def.mpr higt.le)
-          have h2 : u ⟨k.1 + 1, by omega⟩ ≤ u ⟨i.1, by omega⟩ :=
+          have h2 : u ⟨k.val + 1, by omega⟩ ≤ u ⟨i.val, by omega⟩ :=
             u.monotone (Fin.le_def.mpr higt)
           exact mul_pos_of_neg_of_neg (by linarith [(hz_in i).1]) (by linarith [(hz_in i).1])
-      have hprod_rw : (Q₀.eval (u ⟨k.1, by omega⟩) * e (u ⟨k.1, by omega⟩)) *
-            (Q₀.eval (u ⟨k.1 + 1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩)) =
-          (Q₀.eval (u ⟨k.1, by omega⟩) * Q₀.eval (u ⟨k.1 + 1, by omega⟩)) *
-            (e (u ⟨k.1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩)) := by ring
+      have hprod_rw : (Q₀.eval (u ⟨k.val, by omega⟩) * e (u ⟨k.val, by omega⟩)) *
+            (Q₀.eval (u ⟨k.val + 1, by omega⟩) * e (u ⟨k.val + 1, by omega⟩)) =
+          (Q₀.eval (u ⟨k.val, by omega⟩) * Q₀.eval (u ⟨k.val + 1, by omega⟩)) *
+            (e (u ⟨k.val, by omega⟩) * e (u ⟨k.val + 1, by omega⟩)) := by ring
       rw [hprod_rw, hprod_eq]
       by_cases hkJ : k ∈ J
-      · have hsplit : ∏ i ∈ J, ((u ⟨k.1, by omega⟩ - z i) * (u ⟨k.1 + 1, by omega⟩ - z i)) =
-            ((u ⟨k.1, by omega⟩ - z k) * (u ⟨k.1 + 1, by omega⟩ - z k)) *
-              ∏ i ∈ J.erase k, ((u ⟨k.1, by omega⟩ - z i) * (u ⟨k.1 + 1, by omega⟩ - z i)) :=
+      · have hsplit : ∏ i ∈ J, ((u ⟨k.val, by omega⟩ - z i) * (u ⟨k.val + 1, by omega⟩ - z i)) =
+            ((u ⟨k.val, by omega⟩ - z k) * (u ⟨k.val + 1, by omega⟩ - z k)) *
+              ∏ i ∈ J.erase k, ((u ⟨k.val, by omega⟩ - z i) * (u ⟨k.val + 1, by omega⟩ - z i)) :=
           (Finset.mul_prod_erase J _ hkJ).symm
-        have hk_neg : (u ⟨k.1, by omega⟩ - z k) * (u ⟨k.1 + 1, by omega⟩ - z k) < 0 :=
+        have hk_neg : (u ⟨k.val, by omega⟩ - z k) * (u ⟨k.val + 1, by omega⟩ - z k) < 0 :=
           mul_neg_of_neg_of_pos (by linarith [(hz_in k).1]) (by linarith [(hz_in k).2])
         have hrest_pos : 0 < ∏ i ∈ J.erase k,
-            ((u ⟨k.1, by omega⟩ - z i) * (u ⟨k.1 + 1, by omega⟩ - z i)) :=
+            ((u ⟨k.val, by omega⟩ - z i) * (u ⟨k.val + 1, by omega⟩ - z i)) :=
           Finset.prod_pos fun i hi ↦ hfactor_pos i (Finset.mem_erase.mp hi).1
-        have hQ_neg : Q₀.eval (u ⟨k.1, by omega⟩) * Q₀.eval (u ⟨k.1 + 1, by omega⟩) < 0 := by
+        have hQ_neg : Q₀.eval (u ⟨k.val, by omega⟩) * Q₀.eval (u ⟨k.val + 1, by omega⟩) < 0 := by
           rw [hprod_eq, hsplit]
           exact mul_neg_of_neg_of_pos hk_neg hrest_pos
-        have he_neg : e (u ⟨k.1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩) < 0 :=
+        have he_neg : e (u ⟨k.val, by omega⟩) * e (u ⟨k.val + 1, by omega⟩) < 0 :=
           (Finset.mem_filter.mp hkJ).2
         rw [← hprod_eq]
         exact mul_pos_of_neg_of_neg hQ_neg he_neg
-      · have hQ_pos : 0 < Q₀.eval (u ⟨k.1, by omega⟩) * Q₀.eval (u ⟨k.1 + 1, by omega⟩) := by
+      · have hQ_pos : 0 < Q₀.eval (u ⟨k.val, by omega⟩) * Q₀.eval (u ⟨k.val + 1, by omega⟩) := by
           rw [hprod_eq]
           exact Finset.prod_pos fun i hi ↦ hfactor_pos i fun h0 ↦ hkJ (h0 ▸ hi)
-        have he_ne : e (u ⟨k.1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩) ≠ 0 := by
+        have he_ne : e (u ⟨k.val, by omega⟩) * e (u ⟨k.val + 1, by omega⟩) ≠ 0 := by
           refine mul_ne_zero (fun h0 ↦ ?_) (fun h0 ↦ ?_)
-          · have h1 := (hu_mem ⟨k.1, by omega⟩).2; rw [h0, abs_zero] at h1; linarith
-          · have h1 := (hu_mem ⟨k.1 + 1, by omega⟩).2; rw [h0, abs_zero] at h1; linarith
-        have he_nlt : ¬ e (u ⟨k.1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩) < 0 := fun hlt' ↦
+          · have h1 := (hu_mem ⟨k.val, by omega⟩).2; rw [h0, abs_zero] at h1; linarith
+          · have h1 := (hu_mem ⟨k.val + 1, by omega⟩).2; rw [h0, abs_zero] at h1; linarith
+        have he_nlt : ¬ e (u ⟨k.val, by omega⟩) * e (u ⟨k.val + 1, by omega⟩) < 0 := fun hlt' ↦
           hkJ (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hlt'⟩)
-        have he_pos : 0 < e (u ⟨k.1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩) :=
+        have he_pos : 0 < e (u ⟨k.val, by omega⟩) * e (u ⟨k.val + 1, by omega⟩) :=
           lt_of_le_of_ne (not_lt.mp he_nlt) he_ne.symm
         rw [← hprod_eq]
         exact mul_pos hQ_pos he_pos
@@ -360,17 +365,17 @@ theorem exists_unitaryPhaseEquioscillating_of_unitaryBestApproximant {n : ℕ} {
     have hQ_deg : Q.natDegree ≤ n + r.num.natDegree :=
       (Polynomial.natDegree_C_mul_le _ _).trans hQ₀_deg
     have hQ_step : ∀ k : Fin (m - 1),
-        0 < (Q.eval (u ⟨k.1, by omega⟩) * e (u ⟨k.1, by omega⟩)) *
-          (Q.eval (u ⟨k.1 + 1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩)) := fun k ↦ by
+        0 < (Q.eval (u ⟨k.val, by omega⟩) * e (u ⟨k.val, by omega⟩)) *
+          (Q.eval (u ⟨k.val + 1, by omega⟩) * e (u ⟨k.val + 1, by omega⟩)) := fun k ↦ by
       have hs_sq : s₀ * s₀ = 1 := by
         by_cases h : Q₀.eval (u ⟨0, hm_pos⟩) * e (u ⟨0, hm_pos⟩) < 0 <;> simp [s₀, h]
-      calc 0 < (Q₀.eval (u ⟨k.1, by omega⟩) * e (u ⟨k.1, by omega⟩)) *
-              (Q₀.eval (u ⟨k.1 + 1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩)) := hQ₀_step k
-        _ = (s₀ * s₀) * ((Q₀.eval (u ⟨k.1, by omega⟩) * e (u ⟨k.1, by omega⟩)) *
-              (Q₀.eval (u ⟨k.1 + 1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩))) := by
+      calc 0 < (Q₀.eval (u ⟨k.val, by omega⟩) * e (u ⟨k.val, by omega⟩)) *
+              (Q₀.eval (u ⟨k.val + 1, by omega⟩) * e (u ⟨k.val + 1, by omega⟩)) := hQ₀_step k
+        _ = (s₀ * s₀) * ((Q₀.eval (u ⟨k.val, by omega⟩) * e (u ⟨k.val, by omega⟩)) *
+              (Q₀.eval (u ⟨k.val + 1, by omega⟩) * e (u ⟨k.val + 1, by omega⟩))) := by
             rw [hs_sq, one_mul]
-        _ = (Q.eval (u ⟨k.1, by omega⟩) * e (u ⟨k.1, by omega⟩)) *
-              (Q.eval (u ⟨k.1 + 1, by omega⟩) * e (u ⟨k.1 + 1, by omega⟩)) := by
+        _ = (Q.eval (u ⟨k.val, by omega⟩) * e (u ⟨k.val, by omega⟩)) *
+              (Q.eval (u ⟨k.val + 1, by omega⟩) * e (u ⟨k.val + 1, by omega⟩)) := by
             simp only [Q, Polynomial.eval_mul, Polynomial.eval_C]; ring
     have hQ0_neg : Q.eval (u ⟨0, hm_pos⟩) * e (u ⟨0, hm_pos⟩) < 0 := by
       simp only [Q, Polynomial.eval_mul, Polynomial.eval_C]
@@ -617,22 +622,22 @@ theorem isUnitaryPhaseEquioscillating_sym_mirrored {n : ℕ} {ω : ℝ} (hω : 0
   have hφ_mono : StrictMono φ := fun a b hab ↦
     heq_mono.lt_iff_lt.mp (by rw [hφ a, hφ b]; exact hg_mono hab)
   have hφ_id : ∀ k : Fin (2 * n + 2), φ k = k := by
-    have hle : ∀ k : Fin (2 * n + 2), k.1 ≤ (φ k).1 := fun k ↦ by
+    have hle : ∀ k : Fin (2 * n + 2), k.val ≤ (φ k).val := fun k ↦ by
       induction k using Fin.induction with
       | zero => exact Nat.zero_le _
       | succ k ih =>
-          have hlt' : (φ k.castSucc).1 < (φ k.succ).1 := hφ_mono Fin.castSucc_lt_succ
-          change (k : ℕ) ≤ (φ k.castSucc).1 at ih
+          have hlt' : (φ k.castSucc).val < (φ k.succ).val := hφ_mono Fin.castSucc_lt_succ
+          change (k : ℕ) ≤ (φ k.castSucc).val at ih
           rw [Fin.val_succ]
           omega
-    have hge : ∀ k : Fin (2 * n + 2), (φ k).1 ≤ k.1 := fun k ↦ by
+    have hge : ∀ k : Fin (2 * n + 2), (φ k).val ≤ k.val := fun k ↦ by
       induction k using Fin.reverseInduction with
-      | last => exact Nat.le_of_lt_succ (φ (Fin.last _)).2
+      | last => exact Nat.le_of_lt_succ (φ (Fin.last _)).isLt
       | cast k ih =>
-          have hlt' : (φ k.castSucc).1 < (φ k.succ).1 := hφ_mono Fin.castSucc_lt_succ
-          change (φ k.succ).1 ≤ (k.succ : ℕ) at ih
+          have hlt' : (φ k.castSucc).val < (φ k.succ).val := hφ_mono Fin.castSucc_lt_succ
+          change (φ k.succ).val ≤ (k.succ : ℕ) at ih
           rw [Fin.val_succ] at ih
-          change (φ k.castSucc).1 ≤ (k : ℕ)
+          change (φ k.castSucc).val ≤ (k : ℕ)
           omega
     exact fun k ↦ Fin.ext (Nat.le_antisymm (hge k) (hle k))
   have hEq : η j = -η (Fin.rev j) := by
@@ -681,7 +686,7 @@ theorem exists_symmetric_interp_nodes {n : ℕ} {ω : ℝ} (hω : 0 < ω)
     · exact Complex.ext hre him
     · exact absurd (Complex.ext hre (by simpa using him)) hr0_ne
   let x : Fin (2 * n + 1) → ℝ := fun j ↦
-    if j.1 < n then x₀ j else if j.1 = n then 0 else -x₀ (Fin.rev j)
+    if j.val < n then x₀ j else if j.val = n then 0 else -x₀ (Fin.rev j)
   refine ⟨x, fun j ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
   · dsimp [x]
     split_ifs with hj_lt hj_eq
@@ -701,7 +706,7 @@ theorem exists_symmetric_interp_nodes {n : ℕ} {ω : ℝ} (hω : 0 < ω)
         rw [this]
         linarith
       exact ⟨hlo, hhi⟩
-    · have hj_gt : n < j.1 := by omega
+    · have hj_gt : n < j.val := by omega
       have h1 := hx₀_inter (Fin.rev j)
       have h2 := hmir (Fin.rev j).succ
       have h3 := hmir (Fin.rev j).castSucc
@@ -730,7 +735,7 @@ theorem exists_symmetric_interp_nodes {n : ℕ} {ω : ℝ} (hω : 0 < ω)
       push_cast
       ring
   · dsimp [x]
-    have hj_lt_len : j.1 < 2 * n + 1 := j.isLt
+    have hj_lt_len : j.val < 2 * n + 1 := j.isLt
     split_ifs <;> try omega
     · rw [neg_neg]
     · simp

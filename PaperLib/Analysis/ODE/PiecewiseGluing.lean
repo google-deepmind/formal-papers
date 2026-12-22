@@ -56,6 +56,11 @@ for the one-dimensional distributional damped second-order ODE `-u'' - c u' = g 
 * **Witnesses**: `ODE.isDistributionalDampedSecondOrderSol_quadraticBridge_witness`,
   `ODE.isDistributionalDampedSecondOrderSol_periodicLobe_witness`,
   `ODE.not_contDiff_one_and_atomic_corner_witness`.
+
+## References
+
+* Longmei Shu, Feng Fu, *Eco-Evolutionary Dynamics of Bimatrix Games*, arXiv:2208.13306 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

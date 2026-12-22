@@ -5,6 +5,8 @@ public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
 
 import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Grassmann Projectors, Rayleigh–Stiefel Maximization, and Low-Rank Stiefel Multipliers
@@ -61,22 +63,10 @@ private lemma frobenius_real_inner_eq_trace_transpose_mul {m n : Type*} [Fintype
   simpa [conjTranspose_eq_transpose_of_trivial] using
     frobenius_inner_eq_trace_conjTranspose_mul A B
 
-private lemma frobenius_norm_sq_eq_trace {m n : Type*} [Fintype m] [Fintype n]
+private lemma frobenius_norm_sq_eq_trace_transpose_mul {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n ℝ) : ‖A‖ ^ 2 = (Aᵀ * A).trace := by
-  rw [← real_inner_self_eq_norm_sq, frobenius_real_inner_eq_trace_transpose_mul]
-
-private lemma frobenius_norm_sq_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (d : ι → ℝ) :
-    ‖Matrix.diagonal d‖ ^ 2 = ∑ i : ι, d i ^ 2 := by
-  rw [frobenius_norm_sq_eq_trace, diagonal_transpose, diagonal_mul_diagonal, trace_diagonal]
-  exact Finset.sum_congr rfl fun i _ ↦ (sq (d i)).symm
-
-private lemma frobenius_norm_sq_eq_sum_singularValue_sq {p : Type*} [Fintype p] [DecidableEq p]
-    (A : Matrix p p ℝ) : ‖A‖ ^ 2 = ∑ k : Fin (Fintype.card p), A.singularValue k ^ 2 := by
-  obtain ⟨U, V, hU, hV, _, hA, _⟩ := exists_thinSVD_of_card_le (le_refl (Fintype.card p)) A
-  have hnorm : ‖A‖ = ‖Matrix.diagonal (fun k : Fin (Fintype.card p) ↦ A.singularValue k)‖ := by
-    conv_lhs => rw [hA]
-    rw [hV.frobenius_norm_mul_transpose_right, hU.frobenius_norm_mul_left_eq]; rfl
-  rw [hnorm, frobenius_norm_sq_diagonal]
+  rw [trace_mul_comm]
+  simpa [conjTranspose_eq_transpose_of_trivial] using Matrix.frobenius_norm_sq_eq_trace A
 
 private lemma abs_trace_transpose_mul_mul_le {n p : Type*} [Fintype n] [Fintype p] [DecidableEq n]
     (M : Matrix n n ℝ) (Z : Matrix n p ℝ) :
@@ -96,17 +86,6 @@ private lemma inner_toEuclideanLin_left {m n : Type*} [Fintype m] [DecidableEq m
     ⟪A.toEuclideanLin x, y⟫_ℝ = ⟪x, Aᵀ.toEuclideanLin y⟫_ℝ := by
   rw [← conjTranspose_eq_transpose_of_trivial, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
     LinearMap.adjoint_inner_right]
-
-private lemma rank_add_le_aux {m n : Type*} [Fintype n] (A B : Matrix m n ℝ) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  have hle : LinearMap.range (A + B).mulVecLin ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rw [Matrix.mulVecLin_add]; exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
-  change Module.finrank ℝ (LinearMap.range (A + B).mulVecLin) ≤
-    Module.finrank ℝ (LinearMap.range A.mulVecLin) + Module.finrank ℝ (LinearMap.range B.mulVecLin)
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  exact (Submodule.finrank_mono hle).trans (by omega)
 
 private lemma orth_conj_diag_mul_three {p r : Type*} [Fintype p] [Fintype r] [DecidableEq r]
     {V : Matrix p r ℝ} (hVtV : Vᵀ * V = 1) (d₁ d₂ d₃ : r → ℝ) :
@@ -332,7 +311,7 @@ theorem trace_orthonormalProjMat [DecidableEq p] {X : Matrix n p ℝ}
 /-- On the Stiefel manifold, $\|P_X\|_{\mathrm{F}}^2 = |p|$. -/
 theorem frobenius_norm_orthonormalProjMat_sq [DecidableEq p] {X : Matrix n p ℝ}
     (hX : X ∈ stiefelMatrixSet n p) : ‖orthonormalProjMat X‖ ^ 2 = Fintype.card p := by
-  rw [frobenius_norm_sq_eq_trace, orthonormalProjMat_transpose,
+  rw [frobenius_norm_sq_eq_trace_transpose_mul, orthonormalProjMat_transpose,
     orthonormalProjMat_mul_self hX, trace_orthonormalProjMat hX]
 
 /-- On the Stiefel manifold, $\|P_X\|_{2 \to 2} \le 1$. -/
@@ -355,8 +334,8 @@ theorem grassmannChordalDistSq_eq_two_mul_card_sub [DecidableEq p] {X Y : Matrix
     frobenius_norm_orthonormalProjMat_sq hX, frobenius_norm_orthonormalProjMat_sq hY,
     frobenius_real_inner_eq_trace_transpose_mul, orthonormalProjMat_transpose]
   have hinner : (orthonormalProjMat X * orthonormalProjMat Y).trace = ‖Xᵀ * Y‖ ^ 2 := by
-    rw [orthonormalProjMat_def, orthonormalProjMat_def, frobenius_norm_sq_eq_trace, transpose_mul,
-      transpose_transpose,
+    rw [orthonormalProjMat_def, orthonormalProjMat_def, frobenius_norm_sq_eq_trace_transpose_mul,
+      transpose_mul, transpose_transpose,
       show X * Xᵀ * (Y * Yᵀ) = (X * (Xᵀ * Y)) * Yᵀ by simp only [Matrix.mul_assoc],
       trace_mul_comm (X * (Xᵀ * Y)) Yᵀ]
     simp only [Matrix.mul_assoc]
@@ -381,8 +360,8 @@ theorem grassmannChordalDist_le_sqrt_two_mul_norm_sub [DecidableEq p] {X Y : Mat
   have htr : (Yᵀ * X).trace = (Xᵀ * Y).trace := by
     rw [← trace_transpose (Yᵀ * X), transpose_mul, transpose_transpose]
   have h1 : 0 ≤ ‖(1 : Matrix p p ℝ) - Xᵀ * Y‖ ^ 2 := sq_nonneg _
-  rw [norm_sub_sq_real, frobenius_norm_sq_eq_trace, transpose_one, Matrix.one_mul, trace_one,
-    frobenius_real_inner_eq_trace_transpose_mul, transpose_one, Matrix.one_mul] at h1
+  rw [norm_sub_sq_real, frobenius_norm_sq_eq_trace_transpose_mul, transpose_one, Matrix.one_mul,
+    trace_one, frobenius_real_inner_eq_trace_transpose_mul, transpose_one, Matrix.one_mul] at h1
   linarith
 
 /-- Exact identity $\|P_X^\perp Y\|_{\mathrm{F}}^2 =
@@ -391,10 +370,10 @@ theorem norm_orthonormalComplProjMat_mul_stiefel_sq [DecidableEq n] [DecidableEq
     {X Y : Matrix n p ℝ} (hX : X ∈ stiefelMatrixSet n p) (hY : Y ∈ stiefelMatrixSet n p) :
     ‖orthonormalComplProjMat X * Y‖ ^ 2 = (1 / 2 : ℝ) * grassmannChordalDistSq X Y := by
   have hnorm : (Yᵀ * (X * Xᵀ * Y)).trace = ‖Xᵀ * Y‖ ^ 2 := by
-    rw [frobenius_norm_sq_eq_trace, transpose_mul, transpose_transpose]
+    rw [frobenius_norm_sq_eq_trace_transpose_mul, transpose_mul, transpose_transpose]
     simp only [Matrix.mul_assoc]
-  rw [grassmannChordalDistSq_eq_two_mul_card_sub hX hY, frobenius_norm_sq_eq_trace, transpose_mul,
-    orthonormalComplProjMat_transpose, Matrix.mul_assoc,
+  rw [grassmannChordalDistSq_eq_two_mul_card_sub hX hY, frobenius_norm_sq_eq_trace_transpose_mul,
+    transpose_mul, orthonormalComplProjMat_transpose, Matrix.mul_assoc,
     ← Matrix.mul_assoc (orthonormalComplProjMat X) (orthonormalComplProjMat X),
     orthonormalComplProjMat_mul_self hX, orthonormalComplProjMat_eq_one_sub, Matrix.sub_mul,
     Matrix.one_mul, Matrix.mul_sub, trace_sub, isOrthonormalCols_iff.mp hY, trace_one,
@@ -457,8 +436,11 @@ theorem grassmannChordalDistSq_eq_two_mul_sum_one_sub_singularValue_sq {X Y : Ma
     grassmannChordalDistSq X Y =
       2 * ∑ k : Fin (Fintype.card p), (1 - (Xᵀ * Y).singularValue k ^ 2) := by
   rw [grassmannChordalDistSq_eq_two_mul_card_sub hX hY,
-    frobenius_norm_sq_eq_sum_singularValue_sq (Xᵀ * Y), Finset.sum_sub_distrib,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+    frobenius_norm_sq_eq_sum_sq_singularValues (Xᵀ * Y), min_self,
+    ← Fin.sum_univ_eq_sum_range (fun k ↦ (Xᵀ * Y).toEuclideanLin.singularValues k ^ 2),
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    mul_one]
+  simp only [singularValue_def]
   ring
 
 /-- A Grassmann chordal distance bound
@@ -523,7 +505,7 @@ theorem norm_orthonormalComplProjMat_mul_proj_mul_sq_eq_sum [DecidableEq n] {X Y
       ← Matrix.mul_assoc (Matrix.diagonal σ), diagonal_mul_diagonal,
       ← Matrix.mul_assoc (Matrix.diagonal _), diagonal_mul_diagonal]
     congr 2; congr 1; ext k; ring
-  rw [frobenius_norm_sq_eq_trace, hgram, hprod,
+  rw [frobenius_norm_sq_eq_trace_transpose_mul, hgram, hprod,
     trace_orth_conj_diag (isOrthonormalCols_iff.mp hU)]
 
 /-- Lower bound on the cross-projected residual from a uniform singular-value floor on $X^\top Y$:
@@ -681,9 +663,10 @@ private lemma exists_polar_retraction_step {X G : Matrix n p ℝ}
       _ = lam k / (1 + α ^ 2 * lam k) := by
         simp only [s, ← mul_inv, Real.mul_self_sqrt hpos, div_eq_mul_inv]
   have hG_norm_eq : ‖G‖ ^ 2 = ∑ k : p, lam k := by
-    rw [frobenius_norm_sq_eq_trace, show Gᵀ * G = A from rfl, hA_spec, trace_orth_conj_diag hVtV]
+    rw [frobenius_norm_sq_eq_trace_transpose_mul, show Gᵀ * G = A from rfl, hA_spec,
+      trace_orth_conj_diag hVtV]
   have hW_norm_eq : ‖(α • G) * S‖ ^ 2 = α ^ 2 * (S * A * S).trace := by
-    rw [frobenius_norm_sq_eq_trace]
+    rw [frobenius_norm_sq_eq_trace_transpose_mul]
     simp only [Matrix.smul_mul, transpose_smul, transpose_mul, hS_symm, Matrix.mul_smul,
       smul_smul, trace_smul, smul_eq_mul, sq, A, Matrix.mul_assoc]
   have hsum : (4 / 5 : ℝ) * ∑ k : p, lam k ≤ ∑ k : p, lam k / (1 + α ^ 2 * lam k) := by
@@ -893,7 +876,7 @@ theorem rank_stiefelMultiplierOp_le (M : Matrix n n ℝ) (X : Matrix n p ℝ) :
     (rank_le_card_width X)
   have h2 := (rank_mul_le_right (-(orthonormalComplProjMat X * M * X)) Xᵀ).trans
     (rank_le_card_height Xᵀ)
-  exact (rank_add_le_aux _ _).trans (by omega)
+  exact (rank_add_le _ _).trans (by omega)
 
 /-- Exact Pythagorean Frobenius decomposition
 $\|M\|_{\mathrm{F}}^2 = \|M + \Lambda(M, X)\|_{\mathrm{F}}^2 + \|\Lambda(M, X)\|_{\mathrm{F}}^2$

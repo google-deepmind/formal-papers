@@ -374,15 +374,16 @@ private lemma exists_hahn_component_bidual [hOC : HasOrderContinuousNorm E]
   obtain ⟨e₀, he₀lim⟩ := hOC.exists_tendsto hCne hCnonneg hCdir ⟨u, fun _ ⟨he, _⟩ ↦ he.2.1⟩
   have : Nonempty C := hCne.to_subtype
   have : IsDirectedOrder C := ⟨fun a b ↦ by
-    obtain ⟨c, hc, hac, hbc⟩ := hCdir a.1 a.2 b.1 b.2; exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
+    obtain ⟨c, hc, hac, hbc⟩ := hCdir a.val a.property b.val b.property; exact ⟨⟨c, hc⟩, hac, hbc⟩⟩
   have he₀lub : IsLUB C e₀ := by
     have h1 := isLUB_of_tendsto_atTop (f := (Subtype.val : C → E)) (fun _ _ h ↦ h) he₀lim
     rwa [Subtype.range_coe] at h1
   have he₀ : IsComponent u e₀ := by
-    refine ⟨ge_of_tendsto' he₀lim fun a ↦ a.2.1.1, le_of_tendsto' he₀lim fun a ↦ a.2.1.2.1, ?_⟩
+    refine ⟨ge_of_tendsto' he₀lim fun a ↦ a.property.1.1, le_of_tendsto' he₀lim fun a ↦
+        a.property.1.2.1, ?_⟩
     have hlim_inf : Tendsto (fun a : C ↦ (a : E) ⊓ (u - (a : E))) atTop (𝓝 (e₀ ⊓ (u - e₀))) :=
       Tendsto.inf_nhds he₀lim (tendsto_const_nhds.sub he₀lim)
-    exact tendsto_nhds_unique hlim_inf (tendsto_const_nhds.congr fun a ↦ a.2.1.2.2.symm)
+    exact tendsto_nhds_unique hlim_inf (tendsto_const_nhds.congr fun a ↦ a.property.1.2.2.symm)
   have he₀pos : ∀ f : StrongDual ℝ E, (∀ ⦃x : E⦄, 0 ≤ x → 0 ≤ f x) →
       0 ≤ Ψ (f.comp (principalBandProj he₀.1)) := fun f hf ↦ by
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
@@ -392,12 +393,13 @@ private lemma exists_hahn_component_bidual [hOC : HasOrderContinuousNorm E]
       ((Metric.tendsto_nhds.mp hlim_norm) (ε / (M * ‖f‖ + 1)) (div_pos hε (by positivity)))
     have hdist : ‖e₀ - (a : E)‖ < ε / (M * ‖f‖ + 1) := by
       simpa [Real.dist_eq, abs_of_nonneg (norm_nonneg _)] using ha a le_rfl
-    have hrem : IsComponent u (e₀ - (a : E)) := a.2.1.sub_of_le he₀ (he₀lub.1 a.2)
+    have hrem : IsComponent u (e₀ - (a : E)) := a.property.1.sub_of_le he₀ (he₀lub.1 a.property)
     have hPadd : principalBandProj he₀.1 =
-        principalBandProj a.2.1.1 + principalBandProj hrem.1 := by
-      have h1 := principalBandProj_add_of_inf_eq_zero a.2.1.1 hrem.1
-        (a.2.1.disj_sub he₀.2.1 (he₀lub.1 a.2))
-      have hcast : principalBandProj (add_nonneg a.2.1.1 hrem.1) = principalBandProj he₀.1 := by
+        principalBandProj a.property.1.1 + principalBandProj hrem.1 := by
+      have h1 := principalBandProj_add_of_inf_eq_zero a.property.1.1 hrem.1
+        (a.property.1.disj_sub he₀.2.1 (he₀lub.1 a.property))
+      have hcast : principalBandProj (add_nonneg a.property.1.1 hrem.1) =
+          principalBandProj he₀.1 := by
         congr 1; exact add_sub_cancel (a : E) e₀
       exact hcast ▸ h1
     rw [hPadd, ContinuousLinearMap.comp_add, map_add]
@@ -412,7 +414,7 @@ private lemma exists_hahn_component_bidual [hOC : HasOrderContinuousNorm E]
         have := mul_le_mul_of_nonneg_left hf_le hM
         nlinarith [norm_nonneg (e₀ - (a : E))]
       exact hmul.trans (((lt_div_iff₀' (by positivity : (0 : ℝ) < M * ‖f‖ + 1)).mp hdist).le)
-    linarith [a.2.2 f hf, (abs_le.mp h2).1]
+    linarith [a.property.2 f hf, (abs_le.mp h2).1]
   refine ⟨e₀, he₀, he₀pos, fun f₀ hf₀ ↦ ?_⟩
   by_contra hgt; push Not at hgt
   let v₀ : E := u - e₀
@@ -454,10 +456,11 @@ private lemma exists_hahn_component_bidual [hOC : HasOrderContinuousNorm E]
     · exact ⟨w, hw, le_rfl, fun h ↦ absurd h hneg, fun _ ↦ rfl⟩
   choose nxt hnxt_comp hnxt_le hnxt_neg hnxt_nonneg using hstep_neg
   let W : ℕ → {w : E // IsComponent c₀ w} :=
-    Nat.rec ⟨c₀, isComponent_self hc₀.1⟩ fun _ prev ↦ ⟨nxt prev.1 prev.2, hnxt_comp prev.1 prev.2⟩
-  let w : ℕ → E := fun n ↦ (W n).1
-  have hw_comp : ∀ n, IsComponent c₀ (w n) := fun n ↦ (W n).2
-  have hw_anti : Antitone w := antitone_nat_of_succ_le fun n ↦ hnxt_le (W n).1 (W n).2
+    Nat.rec ⟨c₀, isComponent_self hc₀.1⟩ fun _ prev ↦ ⟨nxt prev.val prev.property, hnxt_comp
+        prev.val prev.property⟩
+  let w : ℕ → E := fun n ↦ (W n).val
+  have hw_comp : ∀ n, IsComponent c₀ (w n) := fun n ↦ (W n).property
+  have hw_anti : Antitone w := antitone_nat_of_succ_le fun n ↦ hnxt_le (W n).val (W n).property
   obtain ⟨u_lim, hu_lim⟩ := tendsto_of_monotone_bddAbove_of_hasOrderContinuousNorm
     (fun m n hmn ↦ sub_le_sub_left (hw_anti hmn) c₀)
     ⟨c₀, by rintro _ ⟨n, rfl⟩; exact sub_le_self c₀ (hw_comp n).1⟩
@@ -481,8 +484,8 @@ private lemma exists_hahn_component_bidual [hOC : HasOrderContinuousNorm E]
   have hν_diff_nonpos : ∀ n,
       ν (w n - w (n + 1)) (sub_nonneg.mpr (hw_anti (Nat.le_succ n))) ≤ 0 := fun n ↦ by
     by_cases hneg : sInfNeg (w n) < 0
-    · exact (hnxt_neg (W n).1 (W n).2 hneg).trans (by linarith)
-    · have hsucc : w (n + 1) = w n := hnxt_nonneg (W n).1 (W n).2 (not_lt.mp hneg)
+    · exact (hnxt_neg (W n).val (W n).property hneg).trans (by linarith)
+    · have hsucc : w (n + 1) = w n := hnxt_nonneg (W n).val (W n).property (not_lt.mp hneg)
       have hsub0 : w n - w (n + 1) = 0 := by rw [hsucc, sub_self]
       dsimp [ν]
       rw [principalBandProj_eq_zero_of_eq_zero _ hsub0, ContinuousLinearMap.comp_zero, map_zero]
@@ -537,7 +540,7 @@ private lemma exists_hahn_component_bidual [hOC : HasOrderContinuousNorm E]
       rwa [Real.dist_eq, sub_zero,
         abs_of_nonneg (mul_nonneg hM (hf₀ (sub_nonneg.mpr (hw_anti (Nat.le_succ n)))))] at h1
     by_cases hneg : sInfNeg (w n) < 0
-    · have h1 := hnxt_neg (W n).1 (W n).2 hneg
+    · have h1 := hnxt_neg (W n).val (W n).property hneg
       have h2 := hν_abs ((hw_comp (n + 1)).sub_of_le (hw_comp n) (hw_anti (Nat.le_succ n)))
       linarith [(abs_le.mp h2).1, hle_sInf n]
     · linarith [hle_sInf n]
@@ -830,8 +833,8 @@ theorem isCompact_toWeakSpace_Icc_of_hasOrderContinuousNorm [CompleteSpace E]
       have hΦ_bounds : ∀ f : StrongDual ℝ E, (∀ ⦃z : E⦄, 0 ≤ z → 0 ≤ f z) →
           0 ≤ Φs f ∧ Φs f ≤ f u := fun f hf ↦ by
         have hcl : IsClosed {ψ : WeakDual ℝ (StrongDual ℝ E) | 0 ≤ ψ f ∧ ψ f ≤ f u} :=
-          (isClosed_le continuous_const (WeakDual.eval_continuous f)).inter
-            (isClosed_le (WeakDual.eval_continuous f) continuous_const)
+          (isClosed_le continuous_const (WeakDual.continuous_eval continuous_id f)).inter
+            (isClosed_le (WeakDual.continuous_eval continuous_id f) continuous_const)
         have hsub : NormedSpace.inclusionInDoubleDualWeak ℝ E '' (toWeakSpace ℝ E '' Icc 0 u) ⊆
             {ψ : WeakDual ℝ (StrongDual ℝ E) | 0 ≤ ψ f ∧ ψ f ≤ f u} := by
           rintro _ ⟨_, ⟨y, ⟨hy0, hyu⟩, rfl⟩, rfl⟩

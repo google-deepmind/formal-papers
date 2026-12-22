@@ -22,6 +22,11 @@ contraction, preservation of irreducibility, and symplectic congruence `Bᵀ Ω^
 * `Dynamics.isIrreduciblePermPair_rvZeroPerm`, `Dynamics.isIrreduciblePermPair_rauzyVeechStep`,
   `Dynamics.transpose_rauzyVeechMatrix_mul_ietIntersectionMatrix`: irreducibility preservation and
   symplectic congruence `B(π, λ)ᵀ Ω^π B(π, λ) = Ω^{π'}`.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *Rigidity for piece-wise smooth circle maps and certain
+  GIETs*, arXiv:2210.14886 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -24,6 +24,12 @@ open unit interval $(0, 1)$, deduced from discrete Kullback–Leibler divergence
 * `InformationTheory.binaryLogScoreExpected_le_self`,
   `InformationTheory.binaryLogScoreExpected_lt_self`: strict global optimality of truthful
   reporting `q = p` for `p, q ∈ (0, 1)`.
+
+## References
+
+* Roger Sewell, *Methods of self-assessment of confidence for secondary school maths students,
+  and the benefits or otherwise of using such methods*, arXiv:2309.15822 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

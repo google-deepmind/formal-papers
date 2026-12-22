@@ -49,6 +49,11 @@ together with finite-dimensional and `ℓ²(ℕ, ℝ)` witnesses.
   `ContinuousLinearMap.not_isConnected_normAttainmentSet_proj0FinTwo`,
   `ContinuousLinearMap.isConnected_normAttainmentSet_id_l2Nat`: nontrivial finite-dimensional and
   infinite-dimensional positive and sharpness witnesses.
+
+## References
+
+* Saikat Roy, Tanusri Senapati, Debmalya Sain, *Orthogonality of bilinear forms and application
+  to matrices*, arXiv:2407.13713 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -262,8 +267,11 @@ theorem one_lt_rank_normAttainmentSubspace_iff (T : E →L[ℝ] F) :
       have hc := Fintype.linearIndependent_iff.mp hw₀ ![1, ‖w₀‖⁻¹]
         (by simpa [Fin.sum_univ_two] using hrel) 0
       norm_num at hc
-    refine ⟨u.1, (mem_normAttainmentSet_iff_mem_normAttainmentSubspace T).mpr ⟨u.2, hu_norm⟩,
-      v.1, (mem_normAttainmentSet_iff_mem_normAttainmentSubspace T).mpr ⟨v.2, hv_norm⟩, hne1, hne2⟩
+    refine ⟨u.val,
+      (mem_normAttainmentSet_iff_mem_normAttainmentSubspace T).mpr ⟨u.property, hu_norm⟩,
+      v.val,
+      (mem_normAttainmentSet_iff_mem_normAttainmentSubspace T).mpr ⟨v.property, hv_norm⟩,
+      hne1, hne2⟩
   · rintro ⟨x, hx, y, hy, hyx, hyneg⟩
     have hxSub := mem_normAttainmentSubspace_of_mem_normAttainmentSet hx
     have hySub := mem_normAttainmentSubspace_of_mem_normAttainmentSet hy
@@ -289,7 +297,7 @@ theorem isPathConnected_normAttainmentSet_of_one_lt_rank (T : E →L[ℝ] F)
     IsPathConnected T.normAttainmentSet := by
   rw [← image_val_sphere_normAttainmentSubspace]
   exact (isPathConnected_sphere h (0 : T.normAttainmentSubspace) zero_le_one).image
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- If `1 < Module.rank ℝ T.normAttainmentSubspace`, then `T.normAttainmentSet` is connected. -/
 theorem isConnected_normAttainmentSet_of_one_lt_rank (T : E →L[ℝ] F)

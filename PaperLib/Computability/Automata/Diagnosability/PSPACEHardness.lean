@@ -48,7 +48,7 @@ private lemma encodeUnaryNat_def (n : ℕ) :
 
 private lemma finCoDiagInstance_encode_def (I : FinCoDiagInstance) :
     FinCoDiagInstance.encode I =
-      encodeUnaryNatList [I.stateCount, I.eventCount, I.numAgents, I.init.1] ++
+      encodeUnaryNatList [I.stateCount, I.eventCount, I.numAgents, I.init.val] ++
         ((List.range I.stateCount).flatMap fun x ↦
           (List.range I.eventCount).flatMap fun e ↦
             (List.range I.stateCount).map fun y ↦
@@ -259,9 +259,9 @@ private lemma isValidCoDiagEncoding_iff (w : List Bool) :
       rw [h3]; rfl
     let I : FinCoDiagInstance := {
       stateCount := sc, eventCount := ec, numAgents := na,
-      step := fun x e y ↦ rest.getD ((x.1 * ec + e.1) * sc + y.1) false,
-      init := ⟨init, hinit⟩, isFault := fun e ↦ rest.getD (sc * (ec * sc) + e.1) false,
-      isObs := fun i e ↦ rest.getD (sc * (ec * sc) + ec + i.1 * ec + e.1) false }
+      step := fun x e y ↦ rest.getD ((x.val * ec + e.val) * sc + y.val) false,
+      init := ⟨init, hinit⟩, isFault := fun e ↦ rest.getD (sc * (ec * sc) + e.val) false,
+      isObs := fun i e ↦ rest.getD (sc * (ec * sc) + ec + i.val * ec + e.val) false }
     refine ⟨I, ?_⟩
     rw [hw_eq, finCoDiagInstance_encode_def]; dsimp only [I]; simp only [List.append_assoc]
     refine congrArg (encodeUnaryNatList [sc, ec, na, init] ++ ·) ?_
@@ -360,7 +360,7 @@ private lemma isValidCoDiagEncoding_iff (w : List Bool) :
     have henc_decomp :
         FinCoDiagInstance.encode I =
           encodeUnaryNat I.stateCount ++ (encodeUnaryNat I.eventCount ++
-            (encodeUnaryNat I.numAgents ++ (encodeUnaryNat I.init.1 ++ tail))) ∧
+            (encodeUnaryNat I.numAgents ++ (encodeUnaryNat I.init.val ++ tail))) ∧
         tail.length = I.stateCount * (I.eventCount * I.stateCount) +
           I.eventCount + I.numAgents * I.eventCount := by
       refine ⟨?_, ?_⟩
@@ -393,17 +393,17 @@ private lemma isValidCoDiagEncoding_iff (w : List Bool) :
     have hs3 : coDiagS3 (FinCoDiagInstance.encode I) =
         I.stateCount + 1 + I.eventCount + 1 + I.numAgents + 1 := by
       change coDiagS2 _ + coDiagNa _ + 1 = _; rw [hs2, hna]
-    have hinit : coDiagInit (FinCoDiagInstance.encode I) = I.init.1 := by
+    have hinit : coDiagInit (FinCoDiagInstance.encode I) = I.init.val := by
       change parseUnaryAt _ (coDiagS3 _) = _; rw [hs3, henc]
       simpa [hlen_u, List.append_assoc, Nat.add_assoc] using parseUnaryAt_append_encode
         (encodeUnaryNat I.stateCount ++ encodeUnaryNat I.eventCount ++
-          encodeUnaryNat I.numAgents) I.init.1 _
+          encodeUnaryNat I.numAgents) I.init.val _
     have hs4 : coDiagS4 (FinCoDiagInstance.encode I) =
-        I.stateCount + 1 + I.eventCount + 1 + I.numAgents + 1 + I.init.1 + 1 := by
+        I.stateCount + 1 + I.eventCount + 1 + I.numAgents + 1 + I.init.val + 1 := by
       change coDiagS3 _ + coDiagInit _ + 1 = _; rw [hs3, hinit]
     rw [hs4, hinit, hsc, hec, hna, henc]
     simp only [List.length_append, hlen_u, htail]
-    refine ⟨⟨by omega, I.init.2⟩, by omega⟩
+    refine ⟨⟨by omega, I.init.isLt⟩, by omega⟩
 
 private theorem computableInPolyTime_parseUnaryAt :
     ComputableInPolyTime (encodeProdList (id : List Bool → List Bool) unaryUnit) unaryUnit

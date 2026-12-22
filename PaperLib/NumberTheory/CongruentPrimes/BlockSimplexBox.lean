@@ -38,11 +38,11 @@ namespace Nat
 /-- Dyadically scaled block sieve cutoff $R_{\mathrm{base}}^{2^{M - 1 - b}}$ for block
 $b : \mathrm{Fin}\,M$. -/
 def blockCutoff (M R_base : ℕ) (b : Fin M) : ℕ :=
-  R_base ^ (2 ^ (M - 1 - b.1))
+  R_base ^ (2 ^ (M - 1 - b.val))
 
 /-- Definitional unfolding of `Nat.blockCutoff`. -/
 theorem blockCutoff_def (M R_base : ℕ) (b : Fin M) :
-    blockCutoff M R_base b = R_base ^ (2 ^ (M - 1 - b.1)) := by
+    blockCutoff M R_base b = R_base ^ (2 ^ (M - 1 - b.val)) := by
   rfl
 
 /-- Total multi-block sieve cutoff $R_{\mathrm{all}} = R_{\mathrm{base}}^{2^M - 1}$. -/
@@ -55,13 +55,13 @@ theorem blockCutoffProd_def (M R_base : ℕ) :
   rfl
 
 private lemma sum_fin_pow_two_rev (M : ℕ) :
-    ∑ b : Fin M, 2 ^ (M - 1 - b.1) = 2 ^ M - 1 := by
+    ∑ b : Fin M, 2 ^ (M - 1 - b.val) = 2 ^ M - 1 := by
   induction M with
   | zero => simp
   | succ M ih =>
     rw [Fin.sum_univ_succ]
-    have h0 : (M + 1 - 1 - (0 : Fin (M + 1)).1) = M := by simp
-    have htail : ∀ i : Fin M, (M + 1 - 1 - i.succ.1) = M - 1 - i.1 := fun i ↦ by
+    have h0 : (M + 1 - 1 - (0 : Fin (M + 1)).val) = M := by simp
+    have htail : ∀ i : Fin M, (M + 1 - 1 - i.succ.val) = M - 1 - i.val := fun i ↦ by
       simp only [Fin.val_succ]; omega
     simp only [h0, htail, ih]
     have h1 : 1 ≤ 2 ^ M := Nat.one_le_pow M 2 (by norm_num)
@@ -80,7 +80,7 @@ theorem le_blockCutoff (M R_base : ℕ) (b : Fin M) :
   rw [blockCutoff_def]
   rcases eq_or_ne R_base 0 with rfl | hR0
   · exact Nat.zero_le _
-  · have hexp : 1 ≤ 2 ^ (M - 1 - b.1) := Nat.one_le_pow _ 2 (by norm_num)
+  · have hexp : 1 ≤ 2 ^ (M - 1 - b.val) := Nat.one_le_pow _ 2 (by norm_num)
     simpa only [pow_one] using Nat.pow_le_pow_right (Nat.pos_of_ne_zero hR0) hexp
 
 /-- Upper bound `Nat.blockCutoff M R_base b ≤ Nat.blockCutoffProd M R_base` for `1 ≤ R_base`. -/
@@ -88,7 +88,7 @@ theorem blockCutoff_le_blockCutoffProd {M R_base : ℕ} (hR : 1 ≤ R_base) (b :
     blockCutoff M R_base b ≤ blockCutoffProd M R_base := by
   rw [blockCutoff_def, blockCutoffProd_def]
   have hM : 1 ≤ M := Nat.pos_of_ne_zero (by rintro rfl; exact b.elim0)
-  have hexp1 : 2 ^ (M - 1 - b.1) ≤ 2 ^ (M - 1) :=
+  have hexp1 : 2 ^ (M - 1 - b.val) ≤ 2 ^ (M - 1) :=
     Nat.pow_le_pow_right (by norm_num) (by omega)
   have hexp2 : 2 ^ (M - 1) ≤ 2 ^ M - 1 := by
     have h1 : 1 ≤ 2 ^ (M - 1) := Nat.one_le_pow _ 2 (by norm_num)
@@ -101,19 +101,19 @@ theorem blockCutoff_le_blockCutoffProd {M R_base : ℕ} (hR : 1 ≤ R_base) (b :
 /-- Lower logarithmic ratio `log (blockCutoffProd) / 2^(b+1) ≤ log (blockCutoff b)`. -/
 theorem log_blockCutoff_ge_div_pow_two_mul_log_prod {M R_base : ℕ} (hR : 2 ≤ R_base)
     (b : Fin M) :
-    (1 / ((2 ^ (b.1 + 1) : ℕ) : ℝ)) * Real.log (blockCutoffProd M R_base : ℝ) ≤
+    (1 / ((2 ^ (b.val + 1) : ℕ) : ℝ)) * Real.log (blockCutoffProd M R_base : ℝ) ≤
       Real.log (blockCutoff M R_base b : ℝ) := by
   have hlogR : 0 ≤ Real.log (R_base : ℝ) :=
     (Real.log_pos (by exact_mod_cast (by omega : 1 < R_base))).le
   simp only [blockCutoffProd_def, blockCutoff_def, Nat.cast_pow, Real.log_pow, Nat.cast_ofNat]
-  have hM_mul : 2 ^ M = 2 ^ (b.1 + 1) * 2 ^ (M - 1 - b.1) := by
+  have hM_mul : 2 ^ M = 2 ^ (b.val + 1) * 2 ^ (M - 1 - b.val) := by
     rw [← _root_.pow_add]
     congr 1; omega
-  have hnat : 2 ^ M - 1 ≤ 2 ^ (b.1 + 1) * 2 ^ (M - 1 - b.1) := by omega
+  have hnat : 2 ^ M - 1 ≤ 2 ^ (b.val + 1) * 2 ^ (M - 1 - b.val) := by omega
   have hreal : ((2 ^ M - 1 : ℕ) : ℝ) ≤
-      (2 : ℝ) ^ (b.1 + 1) * (2 : ℝ) ^ (M - 1 - b.1) := by
+      (2 : ℝ) ^ (b.val + 1) * (2 : ℝ) ^ (M - 1 - b.val) := by
     exact_mod_cast hnat
-  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ (b.1 + 1) := by positivity
+  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ (b.val + 1) := by positivity
   rw [one_div, inv_mul_eq_div, div_le_iff₀ hpos2]
   have h1 := mul_le_mul_of_nonneg_right hreal hlogR
   linarith
@@ -122,12 +122,12 @@ theorem log_blockCutoff_ge_div_pow_two_mul_log_prod {M R_base : ℕ} (hR : 2 ≤
 theorem log_blockCutoff_le_div_pow_two_mul_log_prod {M R_base : ℕ} (hR : 2 ≤ R_base)
     (b : Fin M) :
     Real.log (blockCutoff M R_base b : ℝ) ≤
-      (1 / ((2 ^ b.1 : ℕ) : ℝ)) * Real.log (blockCutoffProd M R_base : ℝ) := by
+      (1 / ((2 ^ b.val : ℕ) : ℝ)) * Real.log (blockCutoffProd M R_base : ℝ) := by
   have hM : 1 ≤ M := Nat.pos_of_ne_zero (by rintro rfl; exact b.elim0)
   have hlogR : 0 ≤ Real.log (R_base : ℝ) :=
     (Real.log_pos (by exact_mod_cast (by omega : 1 < R_base))).le
   simp only [blockCutoffProd_def, blockCutoff_def, Nat.cast_pow, Real.log_pow, Nat.cast_ofNat]
-  have hM_mul : 2 ^ (M - 1) = 2 ^ b.1 * 2 ^ (M - 1 - b.1) := by
+  have hM_mul : 2 ^ (M - 1) = 2 ^ b.val * 2 ^ (M - 1 - b.val) := by
     rw [← _root_.pow_add]
     congr 1; omega
   have hexp2 : 2 ^ (M - 1) ≤ 2 ^ M - 1 := by
@@ -136,9 +136,9 @@ theorem log_blockCutoff_le_div_pow_two_mul_log_prod {M R_base : ℕ} (hR : 2 ≤
       conv_lhs => rw [show M = (M - 1) + 1 by omega, pow_succ]
       ring
     omega
-  have hreal : (2 : ℝ) ^ b.1 * (2 : ℝ) ^ (M - 1 - b.1) ≤ ((2 ^ M - 1 : ℕ) : ℝ) := by
-    exact_mod_cast (hM_mul ▸ hexp2 : 2 ^ b.1 * 2 ^ (M - 1 - b.1) ≤ 2 ^ M - 1)
-  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ b.1 := by positivity
+  have hreal : (2 : ℝ) ^ b.val * (2 : ℝ) ^ (M - 1 - b.val) ≤ ((2 ^ M - 1 : ℕ) : ℝ) := by
+    exact_mod_cast (hM_mul ▸ hexp2 : 2 ^ b.val * 2 ^ (M - 1 - b.val) ≤ 2 ^ M - 1)
+  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ b.val := by positivity
   rw [one_div, inv_mul_eq_div, le_div_iff₀ hpos2]
   have h1 := mul_le_mul_of_nonneg_right hreal hlogR
   linarith
@@ -574,14 +574,14 @@ private lemma chebyshev_block_tail_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     _ = (1 / (40 * Real.log (k : ℝ))) * Pbox := by ring
 
 private lemma sum_inv_pow_two_fin_le_two (M : ℕ) :
-    ∑ b : Fin M, (1 : ℝ) / ((2 ^ b.1 : ℕ) : ℝ) ≤ 2 := by
+    ∑ b : Fin M, (1 : ℝ) / ((2 ^ b.val : ℕ) : ℝ) ≤ 2 := by
   induction M with
   | zero => simp
   | succ M ih =>
     rw [Fin.sum_univ_succ]
-    have h0 : (1 : ℝ) / ((2 ^ (0 : Fin (M + 1)).1 : ℕ) : ℝ) = 1 := by simp
-    have htail : ∑ i : Fin M, (1 : ℝ) / ((2 ^ i.succ.1 : ℕ) : ℝ) =
-        (1 / 2 : ℝ) * ∑ i : Fin M, (1 : ℝ) / ((2 ^ i.1 : ℕ) : ℝ) := by
+    have h0 : (1 : ℝ) / ((2 ^ (0 : Fin (M + 1)).val : ℕ) : ℝ) = 1 := by simp
+    have htail : ∑ i : Fin M, (1 : ℝ) / ((2 ^ i.succ.val : ℕ) : ℝ) =
+        (1 / 2 : ℝ) * ∑ i : Fin M, (1 : ℝ) / ((2 ^ i.val : ℕ) : ℝ) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       simp only [Fin.val_succ, pow_succ]; push_cast; ring
@@ -639,15 +639,15 @@ theorem exists_blockSimplexGood_subset {M B₀ W R_base : ℕ} (hM : 1 ≤ M)
     (hW_primes : ∀ p : ℕ, p.Prime → p ≤ B₀ → p ∣ W)
     (hR_base : 2 ≤ R_base)
     (hmom : ∀ b : Fin M,
-      0 < simplexMu2 W (blockSize b.1) (blockCutoff M R_base b) ∧
-      simplexMuLog W (blockSize b.1) (blockCutoff M R_base b) ≤
-        (1 / (4 * (blockSize b.1 : ℝ))) * simplexMu2 W (blockSize b.1) (blockCutoff M R_base b))
+      0 < simplexMu2 W (blockSize b.val) (blockCutoff M R_base b) ∧
+      simplexMuLog W (blockSize b.val) (blockCutoff M R_base b) ≤
+        (1 / (4 * (blockSize b.val : ℝ))) * simplexMu2 W (blockSize b.val) (blockCutoff M R_base b))
     {cutoff : ℝ} (hcut : (1 / 32 : ℝ) ≤ cutoff) :
     let bcoord : Fin (blockDim M + 1) → Fin M := fun l ↦ ((blockCoordEquiv hM).symm l).1
     let R_b := blockCutoff M R_base
     let S : ι → Finset ℕ := fun l ↦ sqfreeCoprimeFinset W (R_b (bcoord (emb l)))
     let w : ι → ℕ → ℝ := fun l a ↦
-      (simplexStepWeight (blockSize (bcoord (emb l)).1) (R_b (bcoord (emb l))) a) ^ 2 /
+      (simplexStepWeight (blockSize (bcoord (emb l)).val) (R_b (bcoord (emb l))) a) ^ 2 /
         (a.totient : ℝ)
     ∃ Good : Finset (ι → ℕ), Good ⊆ Fintype.piFinset S ∧
       (∀ u ∈ Good, Pairwise (fun l₁ l₂ : ι ↦ (u l₁).Coprime (u l₂)) ∧
@@ -759,12 +759,12 @@ theorem exists_blockSimplexGood_subset {M B₀ W R_base : ℕ} (hM : 1 ≤ M)
       Real.log (u l : ℝ) / Real.log (R_b b : ℝ))
   let B₂ := (Finset.univ : Finset (Fin M)).biUnion B₂_b
   have hB₂_b : ∀ b : Fin M,
-      (∑ u ∈ B₂_b b, ∏ l : ι, w l (u l)) ≤ (1 / (160 * ((2 ^ b.1 : ℕ) : ℝ))) * Pbox := by
+      (∑ u ∈ B₂_b b, ∏ l : ι, w l (u l)) ≤ (1 / (160 * ((2 ^ b.val : ℕ) : ℝ))) * Pbox := by
     intro b
     set I_b := Finset.univ.filter (fun l : ι ↦ bcoord (emb l) = b)
-    have hI_card : I_b.card ≤ blockSize b.1 := by
+    have hI_card : I_b.card ≤ blockSize b.val := by
       have himg_sub : I_b.image emb ⊆
-          (Finset.univ : Finset (Fin (blockSize b.1))).image (blockCoordIndex M b) := by
+          (Finset.univ : Finset (Fin (blockSize b.val))).image (blockCoordIndex M b) := by
         intro x hx
         rcases Finset.mem_image.mp hx with ⟨l, hl, rfl⟩
         have hb : ((blockCoordEquiv hM).symm (emb l)).1 = b := (Finset.mem_filter.mp hl).2
@@ -775,25 +775,25 @@ theorem exists_blockSimplexGood_subset {M B₀ W R_base : ℕ} (hM : 1 ≤ M)
         have h1 := congrArg (blockCoordEquiv hM) hpair
         simpa only [blockCoordEquiv_apply, Equiv.apply_symm_apply] using h1.symm
       calc I_b.card = (I_b.image emb).card := (Finset.card_image_of_injective I_b hemb).symm
-        _ ≤ ((Finset.univ : Finset (Fin (blockSize b.1))).image (blockCoordIndex M b)).card :=
+        _ ≤ ((Finset.univ : Finset (Fin (blockSize b.val))).image (blockCoordIndex M b)).card :=
             Finset.card_le_card himg_sub
-        _ ≤ (Finset.univ : Finset (Fin (blockSize b.1))).card := Finset.card_image_le
-        _ = blockSize b.1 := Finset.card_fin _
-    have hcheb := chebyshev_block_tail_le I_b S w W (blockSize b.1) (R_b b)
-      (eight_le_blockSize b.1) (hR_b2 b) hI_card hw_nn
+        _ ≤ (Finset.univ : Finset (Fin (blockSize b.val))).card := Finset.card_image_le
+        _ = blockSize b.val := Finset.card_fin _
+    have hcheb := chebyshev_block_tail_le I_b S w W (blockSize b.val) (R_b b)
+      (eight_le_blockSize b.val) (hR_b2 b) hI_card hw_nn
       (fun l hl ↦ by dsimp [S]; rw [(Finset.mem_filter.mp hl).2])
       (fun l hl ↦ by dsimp [w]; rw [(Finset.mem_filter.mp hl).2])
       (hmom b).1 (hmom b).2
-    have hlogk_ge : (4 : ℝ) * ((2 ^ b.1 : ℕ) : ℝ) ≤ Real.log (blockSize b.1 : ℝ) := by
-      have h1 := pow_two_le_log_blockSize b.1
-      have hpow : 2 ^ (b.1 + 2) = 4 * 2 ^ b.1 := by rw [pow_add]; ring
+    have hlogk_ge : (4 : ℝ) * ((2 ^ b.val : ℕ) : ℝ) ≤ Real.log (blockSize b.val : ℝ) := by
+      have h1 := pow_two_le_log_blockSize b.val
+      have hpow : 2 ^ (b.val + 2) = 4 * 2 ^ b.val := by rw [pow_add]; ring
       rw [hpow, Nat.cast_mul, Nat.cast_ofNat] at h1
       exact h1
-    have hlogk_pos : 0 < Real.log (blockSize b.1 : ℝ) := by
-      have h4pos : (0 : ℝ) < 4 * ((2 ^ b.1 : ℕ) : ℝ) := by positivity
+    have hlogk_pos : 0 < Real.log (blockSize b.val : ℝ) := by
+      have h4pos : (0 : ℝ) < 4 * ((2 ^ b.val : ℕ) : ℝ) := by positivity
       linarith
-    have hinv_le : 1 / (40 * Real.log (blockSize b.1 : ℝ)) ≤
-        1 / (160 * ((2 ^ b.1 : ℕ) : ℝ)) := by
+    have hinv_le : 1 / (40 * Real.log (blockSize b.val : ℝ)) ≤
+        1 / (160 * ((2 ^ b.val : ℕ) : ℝ)) := by
       rw [div_le_div_iff₀ (by positivity) (by positivity)]
       linarith
     exact hcheb.trans (mul_le_mul_of_nonneg_right hinv_le hPbox_nn)
@@ -801,9 +801,9 @@ theorem exists_blockSimplexGood_subset {M B₀ W R_base : ℕ} (hM : 1 ≤ M)
     calc ∑ u ∈ B₂, ∏ l : ι, w l (u l)
         ≤ ∑ b : Fin M, ∑ u ∈ B₂_b b, ∏ l : ι, w l (u l) :=
           finset_sum_biUnion_le Finset.univ B₂_b hW_nn
-      _ ≤ ∑ b : Fin M, (1 / (160 * ((2 ^ b.1 : ℕ) : ℝ))) * Pbox :=
+      _ ≤ ∑ b : Fin M, (1 / (160 * ((2 ^ b.val : ℕ) : ℝ))) * Pbox :=
           Finset.sum_le_sum fun b _ ↦ hB₂_b b
-      _ = ((1 / 160 : ℝ) * ∑ b : Fin M, (1 : ℝ) / ((2 ^ b.1 : ℕ) : ℝ)) * Pbox := by
+      _ = ((1 / 160 : ℝ) * ∑ b : Fin M, (1 : ℝ) / ((2 ^ b.val : ℕ) : ℝ)) * Pbox := by
           rw [← Finset.sum_mul, Finset.mul_sum]
           congr 1; exact Finset.sum_congr rfl fun b _ ↦ by ring
       _ ≤ ((1 / 160 : ℝ) * 2) * Pbox :=
@@ -926,9 +926,9 @@ theorem blockSimplexWeight_pair_support {M W : ℕ} {R_b : Fin M → ℕ}
 
 private lemma prod_block_coord_eq {M : ℕ} (hM : 1 ≤ M) (g : Fin (blockDim M + 1) → ℝ) :
     (∏ l : Fin (blockDim M + 1), g l) =
-      ∏ b : Fin M, ∏ i : Fin (blockSize b.1), g (blockCoordIndex M b i) := by
+      ∏ b : Fin M, ∏ i : Fin (blockSize b.val), g (blockCoordIndex M b i) := by
   rw [← Fintype.prod_equiv (blockCoordEquiv hM)
-    (fun p : Σ b : Fin M, Fin (blockSize b.1) ↦ g (blockCoordIndex M p.1 p.2))
+    (fun p : Σ b : Fin M, Fin (blockSize b.val) ↦ g (blockCoordIndex M p.1 p.2))
     g (fun p ↦ by simp only [blockCoordEquiv_apply]), Fintype.prod_sigma]
 
 
@@ -956,15 +956,15 @@ theorem blockSimplexWeight_eq_prod_step_of_good {M W R_base : ℕ} (hM : 1 ≤ M
     (primeInvTotientSum_prod_le_sum Finset.univ u).trans hpit
   rw [blockSimplexWeight_def, ite_eq_left ⟨hM, hsq_all, hpit_all⟩]
   have hblock : ∀ b : Fin M,
-      maynardSimplexTuple (blockSize b.1) W (blockCutoff M R_base b)
+      maynardSimplexTuple (blockSize b.val) W (blockCutoff M R_base b)
         (fun i ↦ u (blockCoordIndex M b i)) =
-        ∏ i : Fin (blockSize b.1),
-          simplexStepWeight (blockSize b.1) (blockCutoff M R_base b)
+        ∏ i : Fin (blockSize b.val),
+          simplexStepWeight (blockSize b.val) (blockCutoff M R_base b)
             (u (blockCoordIndex M b i)) := by
     intro b
-    let u_b : Fin (blockSize b.1) → ℕ := fun i ↦ u (blockCoordIndex M b i)
+    let u_b : Fin (blockSize b.val) → ℕ := fun i ↦ u (blockCoordIndex M b i)
     have hinj_b : Function.Injective (blockCoordIndex M b) := fun i₁ i₂ heq ↦ by
-      have h1 : (⟨b, i₁⟩ : Σ b' : Fin M, Fin (blockSize b'.1)) = ⟨b, i₂⟩ :=
+      have h1 : (⟨b, i₁⟩ : Σ b' : Fin M, Fin (blockSize b'.val)) = ⟨b, i₂⟩ :=
         blockCoordIndex_injective M heq
       exact eq_of_heq (Sigma.ext_iff.mp h1).2
     have hpair_b : Pairwise (fun i₁ i₂ ↦ (u_b i₁).Coprime (u_b i₂)) :=
@@ -974,7 +974,7 @@ theorem blockSimplexWeight_eq_prod_step_of_good {M W R_base : ℕ} (hM : 1 ≤ M
         (hpair_b.set_pairwise _)
     have hcop_b : (∏ i, u_b i).Coprime W := Nat.Coprime.prod_left fun i _ ↦ hcopW_l _
     have hsum_log_eq :
-        ∑ i : Fin (blockSize b.1),
+        ∑ i : Fin (blockSize b.val),
           Real.log (u_b i : ℝ) / Real.log (blockCutoff M R_base b : ℝ) =
         ∑ l ∈ Finset.univ.filter (fun l ↦ ((blockCoordEquiv hM).symm l).1 = b),
           Real.log (u l : ℝ) / Real.log (blockCutoff M R_base b : ℝ) := by

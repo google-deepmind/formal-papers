@@ -1,10 +1,11 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.LocalAntimagic
-public import PaperLib.Combinatorics.SimpleGraph.EdgeMagic
+public import PaperLib.Combinatorics.SimpleGraph.EdgeMagic.Basic
 public import PaperLib.Combinatorics.StructuralDecomposition.Modular
 
 import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Local Antimagic Total Labelings and Local Antimagic Total Chromatic Number
@@ -16,10 +17,16 @@ $\chi_{\mathrm{la}}(G \bowtie K_1)$, and exact-value and sharpness witnesses on 
 $P_3$, and stars $K_{1, n}$ ($1 \le n$), built on `SimpleGraph`,
 `SimpleGraph.IsBijectiveTotalLabeling`, and `SimpleGraph.join` under standard Lean axioms.
 
- `\label{def:sg_local_antimagic_total}`,
-`\label{prop:sg_local_antimagic_total_basic}`, `\label{thm:sg_local_antimagic_total_exists}`,
-`\label{thm:sg_local_antimagic_total_join_bridge}`, `\label{thm:sg_local_antimagic_total_stars}`,
-and `\label{rem:sg_local_antimagic_total_witnesses}`.
+
+
+
+and.
+
+## References
+
+* Xue Yang, Hong Bian, Xueliang Li, Zhixia Yang, Haizheng Yu, *The local antimagic (total)
+  chromatic numbers of firecracker graphs and edge-corona product graphs*, arXiv:2602.01562
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +62,7 @@ lemma inducedTotalWeight_add (G : SimpleGraph V) [Finite G.edgeSet] (f g : V ⊕
 theorem inducedTotalWeight_eq_add_sum_incidenceFinset [Finite G.edgeSet] (f : V ⊕ G.edgeSet → M)
     (v : V) [Fintype (G.incidenceSet v)] : G.inducedTotalWeight f v = f (Sum.inl v) +
       ∑ e ∈ (G.incidenceFinset v).attach,
-        f (Sum.inr ⟨e.1, G.incidenceSet_subset v (G.mem_incidenceFinset.mp e.2)⟩) :=
+        f (Sum.inr ⟨e.val, G.incidenceSet_subset v (G.mem_incidenceFinset.mp e.property)⟩) :=
   (inducedTotalWeight_apply G f v).trans
     (congrArg (f (Sum.inl v) + ·) (inducedWeight_eq_sum_incidenceFinset (f ∘ Sum.inr) v))
 
@@ -63,7 +70,8 @@ theorem inducedTotalWeight_eq_add_sum_incidenceFinset [Finite G.edgeSet] (f : V 
 theorem inducedTotalWeight_eq_add_sum_neighborFinset [Finite G.edgeSet] (f : V ⊕ G.edgeSet → M)
     (v : V) [Fintype (G.neighborSet v)] : G.inducedTotalWeight f v = f (Sum.inl v) +
       ∑ w ∈ (G.neighborFinset v).attach,
-        f (Sum.inr ⟨s(v, w.1), G.mem_edgeSet.mpr ((mem_neighborFinset G v w.1).mp w.2)⟩) :=
+        f (Sum.inr ⟨s(v, w.val), G.mem_edgeSet.mpr
+            ((mem_neighborFinset G v w.val).mp w.property)⟩) :=
   (inducedTotalWeight_apply G f v).trans
     (congrArg (f (Sum.inl v) + ·) (inducedWeight_eq_sum_neighborFinset (f ∘ Sum.inr) v))
 
@@ -204,12 +212,12 @@ $\chi_{\mathrm{lat}}(G) \in \mathbb{N} \cup \{\infty\}$. -/
 noncomputable def localAntimagicTotalChromaticNumber (G : SimpleGraph V)
     [Finite V] [Finite G.edgeSet] : ℕ∞ :=
   ⨅ f : {f : V ⊕ G.edgeSet → ℕ // G.IsLocalAntimagicTotalLabeling f},
-    ((G.totalWeightSet f.1).ncard : ℕ∞)
+    ((G.totalWeightSet f.val).ncard : ℕ∞)
 
 lemma localAntimagicTotalChromaticNumber_def (G : SimpleGraph V) [Finite V] [Finite G.edgeSet] :
     G.localAntimagicTotalChromaticNumber =
       ⨅ f : {f : V ⊕ G.edgeSet → ℕ // G.IsLocalAntimagicTotalLabeling f},
-        ((G.totalWeightSet f.1).ncard : ℕ∞) := by rfl
+        ((G.totalWeightSet f.val).ncard : ℕ∞) := by rfl
 
 /-- Any local antimagic total labeling `f` bounds `G.localAntimagicTotalChromaticNumber` above. -/
 theorem localAntimagicTotalChromaticNumber_le_of_isLocalAntimagicTotalLabeling
@@ -217,7 +225,7 @@ theorem localAntimagicTotalChromaticNumber_le_of_isLocalAntimagicTotalLabeling
     G.localAntimagicTotalChromaticNumber ≤ ((G.totalWeightSet f).ncard : ℕ∞) := by
   rw [localAntimagicTotalChromaticNumber_def]
   exact iInf_le (fun g : {g : V ⊕ G.edgeSet → ℕ // G.IsLocalAntimagicTotalLabeling g} ↦
-    ((G.totalWeightSet g.1).ncard : ℕ∞)) ⟨f, hf⟩
+    ((G.totalWeightSet g.val).ncard : ℕ∞)) ⟨f, hf⟩
 
 /-- Lower-bound characterization of `G.localAntimagicTotalChromaticNumber`. -/
 theorem le_localAntimagicTotalChromaticNumber_iff [Finite V] [Finite G.edgeSet] {k : ℕ∞} :
@@ -482,20 +490,20 @@ theorem inducedWeight_joinTopUnitEdgeLabeling_inl [AddCommMonoid M]
     (mem_neighborFinset H (Sum.inl v) (Sum.inr ())).mpr (join_adj_inl_inr v ())⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_attach _ w₀),
     joinTopUnitEdgeLabeling_inl G f v _]; congr 1
-  refine (Finset.sum_bij (fun w _ ↦ (⟨Sum.inl w.1, (mem_neighborFinset H _ _).mpr
-      (join_adj_inl.mpr ((mem_neighborFinset G v w.1).mp w.2))⟩ :
+  refine (Finset.sum_bij (fun w _ ↦ (⟨Sum.inl w.val, (mem_neighborFinset H _ _).mpr
+      (join_adj_inl.mpr ((mem_neighborFinset G v w.val).mp w.property))⟩ :
         ↥(H.neighborFinset (Sum.inl v))))
     (fun w _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ Sum.inl_ne_inr (congrArg Subtype.val h),
       Finset.mem_attach _ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext (Sum.inl.inj (congrArg Subtype.val h)))
     (fun y hy ↦ by
-      have hadj := (mem_neighborFinset H (Sum.inl v) y.1).mp y.2
-      rcases hyval : y.1 with w | ⟨⟩ <;>
+      have hadj := (mem_neighborFinset H (Sum.inl v) y.val).mp y.property
+      rcases hyval : y.val with w | ⟨⟩ <;>
         [exact ⟨⟨w, (mem_neighborFinset G v w).mpr (join_adj_inl.mp (hyval ▸ hadj))⟩,
            Finset.mem_attach _ _, Subtype.ext hyval.symm⟩;
          exact absurd (Subtype.ext hyval) (Finset.ne_of_mem_erase hy)])
     (fun w _ ↦ (joinTopUnitEdgeLabeling_inr G f
-      ((mem_neighborFinset G v w.1).mp w.2) _).symm)).symm
+      ((mem_neighborFinset G v w.val).mp w.property) _).symm)).symm
 
 /-- Under `G.joinTopUnitEdgeLabeling f`, `Sum.inr ()` has induced weight `∑ v, f (.inl v)`. -/
 theorem inducedWeight_joinTopUnitEdgeLabeling_inr [AddCommMonoid M] [Fintype V]
@@ -508,8 +516,8 @@ theorem inducedWeight_joinTopUnitEdgeLabeling_inr [AddCommMonoid M] [Fintype V]
       (join_adj_inl_inr v ()).symm⟩ : ↥(H.neighborFinset (Sum.inr ()))))
     (fun _ _ ↦ Finset.mem_attach _ _) (fun _ _ _ _ h ↦ Sum.inl.inj (congrArg Subtype.val h))
     (fun y _ ↦ by
-      have hadj := (mem_neighborFinset H (Sum.inr ()) y.1).mp y.2
-      rcases hy : y.1 with v | ⟨⟩ <;>
+      have hadj := (mem_neighborFinset H (Sum.inr ()) y.val).mp y.property
+      rcases hy : y.val with v | ⟨⟩ <;>
         [exact ⟨v, Finset.mem_univ v, Subtype.ext hy.symm⟩; exact absurd (hy ▸ hadj) (by simp)])
     (fun v _ ↦ by
       have hmk : ∀ h, (⟨s(Sum.inr (), Sum.inl v), h⟩ : H.edgeSet) =
@@ -843,8 +851,8 @@ private lemma starTotalLabeling_inducedTotalWeight_none (n : ℕ) :
       (starGraph_center_adj (Option.some_ne_none i).symm)⟩ : ↥(S.neighborFinset none)))
     (fun _ _ ↦ Finset.mem_attach _ _) (fun _ _ _ _ h ↦ Option.some.inj (congrArg Subtype.val h))
     (fun w _ ↦ by
-      have hadj := (mem_neighborFinset S none w.1).mp w.2
-      rcases hw : w.1 with _ | i <;>
+      have hadj := (mem_neighborFinset S none w.val).mp w.property
+      rcases hw : w.val with _ | i <;>
         [exact absurd hw.symm hadj.ne; exact ⟨i, Finset.mem_univ i, Subtype.ext hw.symm⟩])
     (fun i _ ↦ by
       have hmk : ∀ h, (⟨s(none, some i), h⟩ : S.edgeSet) = starEdgeEquiv n i := fun _ ↦ by
@@ -912,7 +920,7 @@ theorem isLocalAntimagicTotal_starGraph {n : ℕ} (hn : 1 ≤ n) :
 theorem localAntimagicTotalChromaticNumber_starGraph {n : ℕ} (hn : 1 ≤ n) :
     (starGraph (none : Option (Fin n))).localAntimagicTotalChromaticNumber = 2 := by
   refine le_antisymm ?_ (two_le_localAntimagicTotalChromaticNumber_of_edgeSet_nonempty
-    ⟨(starEdgeEquiv n ⟨0, hn⟩).1, (starEdgeEquiv n ⟨0, hn⟩).2⟩)
+    ⟨(starEdgeEquiv n ⟨0, hn⟩).val, (starEdgeEquiv n ⟨0, hn⟩).property⟩)
   exact (localAntimagicTotalChromaticNumber_le_of_isLocalAntimagicTotalLabeling
     (isLocalAntimagicTotalLabeling_starTotalLabeling hn)).trans
     (Nat.cast_le.mpr (starTotalLabeling_totalWeightSet_ncard n))

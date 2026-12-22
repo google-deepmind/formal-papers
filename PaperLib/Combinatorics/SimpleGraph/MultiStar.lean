@@ -70,6 +70,11 @@ a neighborhood linear-program upper bound:
 - `SimpleGraph.sum_peripheralFinset_add_mul_sum_centerFinset_le`,
   `SimpleGraph.mul_sum_centerFinset_add_mul_sum_peripheralFinset_le`,
   `SimpleGraph.sum_le_multiStar_lp_bound`, `SimpleGraph.sum_le_multiStar_lp_bound_uniform`
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Hong-Jian Lai, Yaping Mao, *On the regular k-independence number of
+  graphs*, arXiv:1505.04867 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,7 +322,7 @@ theorem disjoint_centerFinset_peripheralFinset (K m : ℕ) :
 /-- When `m ≤ K`, `centerFinset K m` has cardinality `m`. -/
 theorem card_centerFinset {K m : ℕ} (hK : m ≤ K) : (centerFinset K m).card = m := by
   refine Finset.card_eq_of_equiv_fin (by
-    refine ⟨fun u ↦ ⟨u.1.val, mem_centerFinset_iff.mp u.2⟩,
+    refine ⟨fun u ↦ ⟨u.val.val, mem_centerFinset_iff.mp u.property⟩,
       fun i ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt hK⟩, mem_centerFinset_iff.mpr i.isLt⟩, ?_, ?_⟩
     · intro ⟨u, hu⟩; rfl
     · intro ⟨i, hi⟩; rfl)

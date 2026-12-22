@@ -52,6 +52,11 @@ Hausdorff dimension of analytic sets via positive Riesz capacity.
   `MeasureTheory.rieszCapacity_prod_segment_pos`,
   `MeasureTheory.rieszCapacity_prod_singleton_zero_eq_zero`: domain-authentic positive, negative,
   and threshold-sharpness witnesses.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

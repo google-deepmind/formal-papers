@@ -55,10 +55,15 @@ Stroh family `(X, Y - k² v² I, Z)` under standard Lean axioms:
 - **Lyapunov derivative and strict Loewner monotonicity**:
   `Matrix.hasDerivAt_surfaceImpedanceMatrix_lyapunov`, `Matrix.deriv_surfaceImpedanceMatrix_zero`,
   `Matrix.deriv_surfaceImpedanceMatrix_neg_posDef`, and `Matrix.surfaceImpedanceMatrix_sub_posDef`.
-- **Three-dimensional secular roots and witness**:
-  `Matrix.surfaceImpedanceMatrix_det_eq_zero_unique_fin3`,
-  `Matrix.existsUnique_surfaceImpedanceMatrix_det_eq_zero_fin3`, and
-  `Matrix.surfaceImpedanceMatrix_secular_fin3_witness`.
+- **Three-dimensional secular roots**:
+  `Matrix.surfaceImpedanceMatrix_det_eq_zero_unique_fin3` and
+  `Matrix.existsUnique_surfaceImpedanceMatrix_det_eq_zero_fin3`.
+
+## References
+
+* Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff, *Rayleigh waves in
+  isotropic elastic materials with micro-voids*, arXiv:2309.16147 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -111,12 +116,11 @@ private lemma posDef_iff_eigenvalues₀_last_pos {n : Type*} [Fintype n] [Decida
   constructor
   · intro h
     have hi := h (e lastIdx)
-    rwa [hA.eigenvalues_apply_equivOfCardEq lastIdx] at hi
+    simpa [Matrix.IsHermitian.eigenvalues, e] using hi
   · intro hpos i
     have hk : e.symm i ≤ lastIdx := Fin.le_def.mpr (Nat.le_sub_one_of_lt (e.symm i).isLt)
     have hle := hA.eigenvalues₀_antitone hk
-    have heq := hA.eigenvalues_apply_equivOfCardEq (e.symm i)
-    rw [Equiv.apply_symm_apply] at heq
+    have heq : hA.eigenvalues i = hA.eigenvalues₀ (e.symm i) := rfl
     linarith
 
 private lemma det_eq_zero_of_eigenvalues₀_eq_zero {n : Type*} [Fintype n] [DecidableEq n]
@@ -125,8 +129,7 @@ private lemma det_eq_zero_of_eigenvalues₀_eq_zero {n : Type*} [Fintype n] [Dec
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
   rw [hA.det_eq_prod_eigenvalues]
   refine Finset.prod_eq_zero (Finset.mem_univ (e k)) ?_
-  rw [hA.eigenvalues_apply_equivOfCardEq k, hk]
-  simp
+  simp [Matrix.IsHermitian.eigenvalues, e, hk]
 
 /-- When `X` is symmetric positive definite and `Y` is symmetric, positive definiteness of
 `strohFamilyT X Y Z θ` for all `θ ∈ ℝ` is equivalent to nonvanishing of
@@ -960,7 +963,7 @@ theorem existsUnique_surfaceImpedanceMatrix_det_eq_zero_fin3
 `Z` (`Z_{01} = 1/2`, `Z_{10} = -1/2`), and `k = 1`, `strohFamilyT` is positive definite for all
 `v ∈ [0, 1)` and `θ ∈ ℝ`, `(surfaceImpedanceMatrix X Y Z).det.re = 3 / 4 > 0`, and the secular
 equation `det M_v = 0` has the unique subsonic root `v = √3 / 2 ∈ (0, 1)`. -/
-theorem surfaceImpedanceMatrix_secular_fin3_witness :
+private theorem surfaceImpedanceMatrix_secular_fin3_witness :
     ∃ X Y Z : Matrix (Fin 3) (Fin 3) ℝ,
       (∀ v ∈ Set.Ico (0 : ℝ) 1, ∀ θ : ℝ,
         (strohFamilyT X (Y - (1 ^ 2 * v ^ 2) • 1) Z θ).PosDef) ∧

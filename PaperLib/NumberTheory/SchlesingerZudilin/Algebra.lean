@@ -49,6 +49,11 @@ $\mathbb{Q}\langle \mathcal{U} \rangle^\circ$ spanned by words not beginning wit
   the Schlesinger–Zudilin duality involution $\tau$ on blocks, admissible words, and the admissible
   algebra, together with explicit action on low-weight generators and non-multiplicativity under the
   stuffle product.
+
+## References
+
+* Benjamin Brindle, *Combinatorial interpretation of the Schlesinger-Zudilin stuffle product*,
+  arXiv:2409.16966 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -322,12 +327,12 @@ private lemma coeff_list_sum_single (L : List SZWord) (w : SZWord) :
   induction L with
   | nil => simp
   | cons a as ih =>
-    rw [List.map_cons, List.sum_cons, MonoidAlgebra.coeff_add, Finsupp.add_apply, ih,
+    rw [List.map_cons, List.sum_cons, MonoidAlgebra.coeff_add, add_apply, ih,
       List.count_cons, MonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases h : a = w
     · subst h; simp [add_comm]
     · have hne : (a == w) = false := beq_false_of_ne h
-      simp [h, hne]
+      simp [Ne.symm h, hne]
 
 lemma coeff_szStuffle_single (w₁ w₂ w : SZWord) :
     (szStuffle (MonoidAlgebra.single w₁ 1) (MonoidAlgebra.single w₂ 1)).coeff w =
@@ -340,7 +345,7 @@ private lemma coeff_finset_sum {ι : Type*} (s : Finset ι) (g : ι → SZWordAl
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, MonoidAlgebra.coeff_add, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, MonoidAlgebra.coeff_add, add_apply, ih]
 
 lemma szStuffle_single_eq_sum_stuffleMult (w₁ w₂ : SZWord) :
     szStuffle (MonoidAlgebra.single w₁ 1) (MonoidAlgebra.single w₂ 1) =
@@ -934,7 +939,7 @@ $\mathcal{U}^{*,\circ}$, sending $[(k_1, z_1), \dots, (k_r, z_r)] \mapsto
 u_{k_1} u_0^{z_1} \cdots u_{k_r} u_0^{z_r}$. -/
 def szBlockEquiv : List (ℕ+ × ℕ) ≃ {w : SZWord // IsAdmissibleSZWord w} where
   toFun bs := ⟨szWordOfBlocks bs, isAdmissibleSZWord_szWordOfBlocks bs⟩
-  invFun w := szListToBlocks w.1.toList
+  invFun w := szListToBlocks w.val.toList
   left_inv bs := by
     cases bs with
     | nil => rfl
@@ -959,11 +964,11 @@ def szBlockEquiv : List (ℕ+ × ℕ) ≃ {w : SZWord // IsAdmissibleSZWord w} w
 
 @[simp, grind =]
 lemma szBlockEquiv_apply (bs : List (ℕ+ × ℕ)) :
-    (szBlockEquiv bs).1 = szWordOfBlocks bs := rfl
+    (szBlockEquiv bs).val = szWordOfBlocks bs := rfl
 
 @[simp, grind =]
 lemma szBlockEquiv_symm_apply (w : {w : SZWord // IsAdmissibleSZWord w}) :
-    szBlockEquiv.symm w = szListToBlocks w.1.toList := rfl
+    szBlockEquiv.symm w = szListToBlocks w.val.toList := rfl
 
 /-- Append a right block $u_j u_0^n$ to a word $w' \in \mathcal{U}^*$. -/
 def szSnoc (w' : SZWord) (j n : ℕ) : SZWord :=
@@ -1217,14 +1222,14 @@ with $u_0$). -/
 noncomputable def szDualRaw : SZWordAlgebra →ₗ[ℚ] SZWordAlgebra :=
   szLinearLift fun w ↦
     if hw : IsAdmissibleSZWord w then
-      MonoidAlgebra.single (szDualWord ⟨w, hw⟩).1 1
+      MonoidAlgebra.single (szDualWord ⟨w, hw⟩).val 1
     else 0
 
 @[simp, grind =]
 lemma szDualRaw_single (w : SZWord) (c : ℚ) :
     szDualRaw (MonoidAlgebra.single w c) =
       if hw : IsAdmissibleSZWord w then
-        MonoidAlgebra.single (szDualWord ⟨w, hw⟩).1 c
+        MonoidAlgebra.single (szDualWord ⟨w, hw⟩).val c
       else 0 := by
   rw [szDualRaw, szLinearLift_single]
   split_ifs with hw
@@ -1242,7 +1247,7 @@ lemma szDualRaw_mem_admissibleSZSubmodule (f : SZWordAlgebra) :
   refine Submodule.sum_mem _ fun w _ ↦ ?_
   dsimp only; rw [szDualRaw_single]
   split_ifs with hw
-  · exact single_mem_admissibleSZSubmodule (szDualWord ⟨w, hw⟩).2 _
+  · exact single_mem_admissibleSZSubmodule (szDualWord ⟨w, hw⟩).property _
   · exact Submodule.zero_mem _
 
 lemma szDualRaw_involutive {f : SZWordAlgebra} (hf : f ∈ AdmissibleSZSubmodule) :
@@ -1253,18 +1258,18 @@ lemma szDualRaw_involutive {f : SZWordAlgebra} (hf : f ∈ AdmissibleSZSubmodule
   have hadm : IsAdmissibleSZWord w :=
     mem_admissibleSZSubmodule_iff.mp hf w (Finsupp.mem_support_iff.mp hw)
   rw [szDualRaw_single, dite_eq_left hadm, szDualRaw_single,
-    dite_eq_left (szDualWord ⟨w, hadm⟩).2]
+    dite_eq_left (szDualWord ⟨w, hadm⟩).property]
   simp [szDualWord_involutive ⟨w, hadm⟩]
 
 /-- The Schlesinger–Zudilin duality involution $\tau$ as a $\mathbb{Q}$-linear equivalence on
 `AdmissibleSZSubmodule`. -/
 noncomputable def szDualSubmodule : AdmissibleSZSubmodule ≃ₗ[ℚ] AdmissibleSZSubmodule where
-  toFun x := ⟨szDualRaw x.1, szDualRaw_mem_admissibleSZSubmodule x.1⟩
-  invFun x := ⟨szDualRaw x.1, szDualRaw_mem_admissibleSZSubmodule x.1⟩
-  left_inv x := by ext1; exact szDualRaw_involutive x.2
-  right_inv x := by ext1; exact szDualRaw_involutive x.2
-  map_add' x y := by ext1; exact map_add szDualRaw x.1 y.1
-  map_smul' q x := by ext1; exact map_smul szDualRaw q x.1
+  toFun x := ⟨szDualRaw x.val, szDualRaw_mem_admissibleSZSubmodule x.val⟩
+  invFun x := ⟨szDualRaw x.val, szDualRaw_mem_admissibleSZSubmodule x.val⟩
+  left_inv x := by ext1; exact szDualRaw_involutive x.property
+  right_inv x := by ext1; exact szDualRaw_involutive x.property
+  map_add' x y := by ext1; exact map_add szDualRaw x.val y.val
+  map_smul' q x := by ext1; exact map_smul szDualRaw q x.val
 
 lemma szDualSubmodule_involutive : Function.Involutive szDualSubmodule := fun x ↦
   szDualSubmodule.left_inv x
@@ -1272,22 +1277,22 @@ lemma szDualSubmodule_involutive : Function.Involutive szDualSubmodule := fun x 
 /-- The Schlesinger–Zudilin duality involution $\tau$ as a $\mathbb{Q}$-linear equivalence on the
 admissible stuffle algebra `AdmissibleSZAlgebra`. -/
 noncomputable def szDualAlg : AdmissibleSZAlgebra ≃ₗ[ℚ] AdmissibleSZAlgebra where
-  toFun x := ⟨SZStuffleAlgebra.ofRaw (szDualRaw x.1.toRaw),
-    szDualRaw_mem_admissibleSZSubmodule x.1.toRaw⟩
-  invFun x := ⟨SZStuffleAlgebra.ofRaw (szDualRaw x.1.toRaw),
-    szDualRaw_mem_admissibleSZSubmodule x.1.toRaw⟩
+  toFun x := ⟨SZStuffleAlgebra.ofRaw (szDualRaw x.val.toRaw),
+    szDualRaw_mem_admissibleSZSubmodule x.val.toRaw⟩
+  invFun x := ⟨SZStuffleAlgebra.ofRaw (szDualRaw x.val.toRaw),
+    szDualRaw_mem_admissibleSZSubmodule x.val.toRaw⟩
   left_inv x := by
     ext1; apply SZStuffleAlgebra.ext
-    exact szDualRaw_involutive x.2
+    exact szDualRaw_involutive x.property
   right_inv x := by
     ext1; apply SZStuffleAlgebra.ext
-    exact szDualRaw_involutive x.2
+    exact szDualRaw_involutive x.property
   map_add' x y := by
     ext1; apply SZStuffleAlgebra.ext
-    exact map_add szDualRaw x.1.toRaw y.1.toRaw
+    exact map_add szDualRaw x.val.toRaw y.val.toRaw
   map_smul' q x := by
     ext1; apply SZStuffleAlgebra.ext
-    exact map_smul szDualRaw q x.1.toRaw
+    exact map_smul szDualRaw q x.val.toRaw
 
 lemma szDualAlg_involutive : Function.Involutive szDualAlg := fun x ↦
   szDualAlg.left_inv x
@@ -1303,15 +1308,15 @@ lemma szDualAlg_one : szDualAlg 1 = 1 := by
 /-- Basis element in `AdmissibleSZAlgebra` corresponding to an admissible word. -/
 noncomputable def admissibleWordAlg (w : {w : SZWord // IsAdmissibleSZWord w}) :
     AdmissibleSZAlgebra :=
-  ⟨SZStuffleAlgebra.ofRaw (MonoidAlgebra.single w.1 1),
-    single_mem_admissibleSZSubmodule w.2 1⟩
+  ⟨SZStuffleAlgebra.ofRaw (MonoidAlgebra.single w.val 1),
+    single_mem_admissibleSZSubmodule w.property 1⟩
 
 @[simp]
 lemma szDualAlg_admissibleWordAlg (w : {w : SZWord // IsAdmissibleSZWord w}) :
     szDualAlg (admissibleWordAlg w) = admissibleWordAlg (szDualWord w) := by
   ext1; apply SZStuffleAlgebra.ext
-  change szDualRaw (MonoidAlgebra.single w.1 1) = MonoidAlgebra.single (szDualWord w).1 1
-  rw [szDualRaw_single, dite_eq_left w.2]
+  change szDualRaw (MonoidAlgebra.single w.val 1) = MonoidAlgebra.single (szDualWord w).val 1
+  rw [szDualRaw_single, dite_eq_left w.property]
 
 /-- Duality $\tau$ fixes the weight-$1$ generator $u_1$. -/
 theorem szDualWord_szLetter_one :
@@ -1358,7 +1363,7 @@ theorem szDualAlg_mul_u2_u1 :
       admissibleWordAlg w₁₁₀ + admissibleWordAlg w₁₀₁ + admissibleWordAlg w₁₀₀ := by
   intro u₁ u₂ w₁₁₀ w₁₀₁ w₁₀₀
   ext1; apply SZStuffleAlgebra.ext
-  have hstuf : (admissibleWordAlg u₂ * admissibleWordAlg u₁).1.toRaw =
+  have hstuf : (admissibleWordAlg u₂ * admissibleWordAlg u₁).val.toRaw =
       MonoidAlgebra.single (szLetter 2 * szLetter 1) (1 : ℚ) +
         MonoidAlgebra.single (szLetter 1 * szLetter 2) (1 : ℚ) +
         MonoidAlgebra.single (szLetter 3) (1 : ℚ) := by
@@ -1380,9 +1385,9 @@ theorem szDualAlg_mul_u2_u1 :
       szBlockEquiv [(1, 2)] := by
     rw [show (⟨_, _⟩ : {w // IsAdmissibleSZWord w}) = szBlockEquiv [(3, 0)] by ext1; simp,
       szDualWord_szBlockEquiv]; rfl
-  change szDualRaw (admissibleWordAlg u₂ * admissibleWordAlg u₁).1.toRaw =
-    MonoidAlgebra.single w₁₁₀.1 1 + MonoidAlgebra.single w₁₀₁.1 1 +
-      MonoidAlgebra.single w₁₀₀.1 1
+  change szDualRaw (admissibleWordAlg u₂ * admissibleWordAlg u₁).val.toRaw =
+    MonoidAlgebra.single w₁₁₀.val 1 + MonoidAlgebra.single w₁₀₁.val 1 +
+      MonoidAlgebra.single w₁₀₀.val 1
   rw [hstuf, map_add, map_add,
     szDualRaw_single, dite_eq_left (isAdmissibleSZWord_szLetter_mul_of_pos Nat.two_pos _), hd1,
     szDualRaw_single, dite_eq_left (isAdmissibleSZWord_szLetter_mul_of_pos Nat.one_pos _), hd2,
@@ -1419,8 +1424,8 @@ theorem szDualAlg_u2_mul_szDualAlg_u1 :
   ext1; apply SZStuffleAlgebra.ext
   change szStuffle (MonoidAlgebra.single (szLetter 1 * szLetter 0) 1)
       (MonoidAlgebra.single (szLetter 1) 1) =
-    (2 : ℚ) • MonoidAlgebra.single w₁₁₀.1 1 + MonoidAlgebra.single w₁₀₁.1 1 +
-      MonoidAlgebra.single w₁₁.1 1 + MonoidAlgebra.single w₂₀.1 1
+    (2 : ℚ) • MonoidAlgebra.single w₁₁₀.val 1 + MonoidAlgebra.single w₁₀₁.val 1 +
+      MonoidAlgebra.single w₁₁.val 1 + MonoidAlgebra.single w₂₀.val 1
   have h1 := wordStuffle_szLetter_mul 1 1 (szLetter 0) 1
   have h0 := wordStuffle_szLetter_mul 0 1 1 1
   simp only [mul_one, wordStuffle_one_left, wordStuffle_one_right, zero_add] at h1 h0
@@ -1439,7 +1444,7 @@ theorem szDualAlg_mul_u2_u1_ne :
       szDualAlg (admissibleWordAlg u₂) * szDualAlg (admissibleWordAlg u₁) := by
   intro u₁ u₂ h
   have hcoeff := congrArg
-    (fun z : AdmissibleSZAlgebra ↦ z.1.toRaw.coeff (szLetter 1 * szLetter 0 ^ 2)) h
+    (fun z : AdmissibleSZAlgebra ↦ z.val.toRaw.coeff (szLetter 1 * szLetter 0 ^ 2)) h
   rw [szDualAlg_mul_u2_u1, szDualAlg_u2_mul_szDualAlg_u1] at hcoeff
   have h110 : szLetter 1 * szLetter 1 * szLetter 0 ≠ szLetter 1 * szLetter 0 ^ 2 := fun heq ↦ by
     have := congrArg FreeMonoid.toList heq; simp [szLetter_def, pow_two] at this

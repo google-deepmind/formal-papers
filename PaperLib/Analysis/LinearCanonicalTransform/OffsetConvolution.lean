@@ -47,6 +47,11 @@ one-dimensional complex Offset Linear Canonical Transform (OLCT) on `L¹(ℝ, �
   `MeasureTheory.olct1D_mul_chirp_eq_olctDualConv1D`,
   `MeasureTheory.olct1D_mul_chirp_eq_olctDualConv1D_of_integrable`:
   dual convolution, `L² × L²` integrability, and pointwise complex OLCT product theorem.
+
+## References
+
+* Mohammad Younus Bhat, Aamir Hamid Dar, *Quaternion Offset Linear Canonical Transform in One
+  dimensional Setting*, arXiv:2110.15280 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,7 @@ theorem eLpNorm_olctConv1D_le (M : SL(2, ℝ)) (p : ℝ) {f g : ℝ → ℂ}
 theorem memLp_olctConv1D_two (M : SL(2, ℝ)) (p : ℝ) {f g : ℝ → ℂ}
     (hf : MemLp f 2 volume) (hg : Integrable g volume) :
     MemLp (olctConv1D M p f g) 2 volume := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos two_pos]
   exact (eLpNorm_olctConv1D_le M p hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
     (ENNReal.mul_lt_top
       (ENNReal.mul_lt_top eNorm_lt_top (memLp_one_iff_integrable.mpr hg).eLpNorm_lt_top)
@@ -558,19 +563,21 @@ theorem coeFn_olct1DLIE_olctConv1D {M : SL(2, ℝ)} (hb : M 0 1 ≠ 0) (p q : �
     refine lp2_eq_of_schwartz'' hT₁_cont hT₂_cont (fun φ ↦ ?_) f
     apply Lp.ext
     have hφ_conv : convLp (φ.toLp 2 volume) =
-        (memLp_olctConv1D_two M p (φ.memLp 2 volume) hg).toLp (olctConv1D M p φ g) := by
+        (memLp_olctConv1D_two M p (φ.memLp 2 (by norm_num) volume) hg).toLp
+          (olctConv1D M p φ g) := by
       apply Lp.ext
       filter_upwards [(memLp_olctConv1D_two M p (Lp.memLp (φ.toLp 2 volume)) hg).coeFn_toLp,
-        (memLp_olctConv1D_two M p (φ.memLp 2 volume) hg).coeFn_toLp,
-        olctConv1D_congr_ae (M := M) (p := p) (φ.coeFn_toLp 2 volume)
+        (memLp_olctConv1D_two M p (φ.memLp 2 (by norm_num) volume) hg).coeFn_toLp,
+        olctConv1D_congr_ae (M := M) (p := p) (φ.coeFn_toLp (p := 2) (by norm_num) volume)
           Filter.EventuallyEq.rfl] with t h1 h2 h3
       rw [h1, h2, h3]
     have hconv_int : Integrable (olctConv1D M p φ g) volume :=
       integrable_olctConv1D M p φ.integrable hg
     have hconv_mem : MemLp (olctConv1D M p φ g) 2 volume :=
-      memLp_olctConv1D_two M p (φ.memLp 2 volume) hg
-    have h3 : ⇑(olct1DLIE M p q (φ.toLp 2 volume)) =ᵐ[volume] olct1D M p q φ :=
-      coeFn_olct1DLIE_toLp hb p q φ.integrable (φ.memLp 2 volume)
+      memLp_olctConv1D_two M p (φ.memLp 2 (by norm_num) volume) hg
+    have h3 : ⇑(olct1DLIE M p q (φ.toLp 2 volume)) =ᵐ[volume] olct1D M p q φ := by
+      rw [φ.toLp_of_ne_zero (p := 2) (by norm_num)]
+      exact coeFn_olct1DLIE_toLp hb p q φ.integrable (φ.memLp 2 (by norm_num) volume)
     filter_upwards [show ⇑(T₁ (φ.toLp 2 volume)) =ᵐ[volume] olct1D M p q (olctConv1D M p φ g) by
         dsimp only [T₁]; rw [hφ_conv]; exact coeFn_olct1DLIE_toLp hb p q hconv_int hconv_mem,
       (hT₂_mem (φ.toLp 2 volume)).coeFn_toLp, h3] with w h1 h2 h3w
@@ -1033,11 +1040,11 @@ private lemma olctProdLHS_schwartz_lp {M : SL(2, ℝ)} (hb : M 0 1 ≠ 0) (p q w
   have hlie_ψ : (⇑(olct1DLIE M p q (ψ.toLp 2 volume)) : ℝ → ℂ) =
       ⇑((olct1DSchwartz M p q ψ).toLp 2 volume) :=
     congrArg (fun g : Lp ℂ 2 (volume : Measure ℝ) ↦ (⇑g : ℝ → ℂ)) (olct1DLIE_toLp M p q ψ)
-  rw [olctProdLHS_congr_ae (φ.coeFn_toLp 2 volume) (ψ.coeFn_toLp 2 volume),
+  rw [olctProdLHS_congr_ae (φ.coeFn_toLp (by norm_num) volume) (ψ.coeFn_toLp (by norm_num) volume),
     olctProdLHS_eq, olct1D_mul_chirp_schwartz hb p q φ ψ w,
     olctDualConv1D_congr_ae
-      ((olct1DSchwartz M p q φ).coeFn_toLp 2 volume).symm
-      ((olct1DSchwartz M p q ψ).coeFn_toLp 2 volume).symm w,
+      ((olct1DSchwartz M p q φ).coeFn_toLp (p := 2) (by norm_num) volume).symm
+      ((olct1DSchwartz M p q ψ).coeFn_toLp (p := 2) (by norm_num) volume).symm w,
     ← hlie_φ, ← hlie_ψ]
 
 /-- **Pointwise complex OLCT product theorem on `L²(ℝ, ℂ) × L²(ℝ, ℂ)`**:

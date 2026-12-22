@@ -39,6 +39,12 @@ while refuting general non-commutative submultiplicativity and implication sub-p
   `HeisenbergLex4Q.not_forall_pImpR_squareRoot_le`: $2$-divisible non-abelian rational
   Heisenberg-lexicographic $\ell$-group whose unit interval is a symmetric non-commutative chain
   with strict square root refuting general submultiplicativity and implication inequalities.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

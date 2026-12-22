@@ -47,6 +47,11 @@ order `s` (`2 ≤ s ≤ d`) and growing depth `L`:
   `ConvolutionalNetwork.EDCNN.witness_integral_sq_approx_unitSquare`,
   `ConvolutionalNetwork.EDCNN.witness_not_approx_prod_filterOrder_zero`: concrete positive and
   `s = 0` sharpness witnesses.
+
+## References
+
+* Shao-Bo Lin, Kaidong Wang, Yao Wang, Ding-Xuan Zhou, *Universal Consistency of Deep
+  Convolutional Neural Networks*, arXiv:2106.12498 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

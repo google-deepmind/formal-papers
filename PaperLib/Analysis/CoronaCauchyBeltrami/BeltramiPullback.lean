@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.BeltramiPullback.Pullback
 public import PaperLib.Analysis.CoronaCauchyBeltrami.BeltramiPullback.Quasiconformal
-public import PaperLib.Meta.Megatheorem
 
 import PaperLib.Analysis.CoronaCauchyBeltrami.BeltramiProof
 import Mathlib.Analysis.Complex.Liouville
@@ -40,7 +39,7 @@ Riemann mapping theorem and its corollaries.
   measurable Riemann mapping theorem and its consequences.
 -/
 
-@[expose] public section
+public section
 
 namespace Complex
 
@@ -52,7 +51,7 @@ section CompactBeltrami
 /-- A function `μ : ℂ → ℂ` is a *compactly supported `k`-Beltrami coefficient* (`0 ≤ k < 1`) if
 `μ` is Lebesgue a.e. strongly measurable on `ℂ`, has compact topological support `tsupport μ`, and
 satisfies `‖μ z‖ ≤ k` almost everywhere on `ℂ`. -/
-def IsCompactBeltramiCoeff (k : ℝ) (μ : ℂ → ℂ) : Prop :=
+@[expose] def IsCompactBeltramiCoeff (k : ℝ) (μ : ℂ → ℂ) : Prop :=
   IsBeltramiCoeff k ∧ AEStronglyMeasurable μ volume ∧ HasCompactSupport μ ∧
     ∀ᵐ z : ℂ ∂volume, ‖μ z‖ ≤ k
 
@@ -122,7 +121,7 @@ conformal at `∞`* for `μ : ℂ → ℂ` if `μ` is a compactly supported `k`-
 an analytic `maximalDilatation k`-quasiconformal self-homeomorphism of `ℂ`,
 `∂_{\bar z} ρ(z) = μ(z) * ∂_z ρ(z)` almost everywhere on `ℂ`, `ρ` is complex differentiable on
 `(tsupport μ)ᶜ`, and `lim_{z → ∞} (ρ(z) - z) = 0` along `cocompact ℂ`. -/
-def IsCompactBeltramiSolution (k : ℝ) (μ : ℂ → ℂ) (ρ : ℂ ≃ₜ ℂ) : Prop :=
+@[expose] def IsCompactBeltramiSolution (k : ℝ) (μ : ℂ → ℂ) (ρ : ℂ ≃ₜ ℂ) : Prop :=
   IsCompactBeltramiCoeff k μ ∧
     IsQuasiconformalHomeomorphOn (maximalDilatation k) ρ Set.univ Set.univ ∧
     (∀ᵐ z : ℂ ∂volume, planarWirtingerDerivBar ρ z = μ z * planarWirtingerDeriv ρ z) ∧

@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.Complex.BohrInequality.Basic
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Complex.Conformal.Moebius
 
@@ -58,6 +59,12 @@ function-value refinements on `Metric.ball (0 : ℂ) 1`.
   `Complex.one_lt_norm_bohrExtremal_neg_sq_add_tsum_sq`,
   `Complex.exists_isUnitDiscSelfMap_one_lt_norm_sq_add_tsum_sq`: sharp powered/quadratic Bohr
   inequality up to radius `Real.sqrt (11 / 27)`.
+
+## References
+
+* Goutam Haldar, Rakesh Sarkar, Sujoy Majumder, Abhijit Banerjee, *Bohr type inequalities with
+  one parameter for the class of self analytic maps on unit disc*, arXiv:2608.09172 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

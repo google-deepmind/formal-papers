@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Rectangular Matrix Bernstein Inequalities
@@ -21,10 +22,11 @@ Hermitian block dilation `Matrix.blockDilation` without doubling the ambient dim
 1. **Symmetric spectral identification for `blockDilation`**:
    `isSymm_blockDilation_real`, `lambdaMax_blockDilation_eq_l2_opNorm`, and the one-sided
    trace-exponential bound `exp (θ * ‖A‖) ≤ (exp (θ • blockDilation A)).trace` on nonempty
-   `m ⊕ n`, together with block-diagonal Loewner/norm identities `posSemidef_fromBlocks_diag`,
-   `l2_opNorm_fromBlocks_diag`, and `integral_blockDilation_sq`.
-2. **Rectangular Matrix Bernstein tail inequalities**:
-   `matrix_bernstein_rectangular_norm` (and empty-safe `matrix_bernstein_rectangular_norm_of_pos`)
+   `m ⊕ n`, together with block-diagonal norm and second-moment identities
+   `l2_opNorm_fromBlocks_diag` and `integral_blockDilation_sq`.
+2. **Rectangular Matrix Bernstein tail and quantile inequalities**:
+   `matrix_bernstein_rectangular_norm`, empty-safe `matrix_bernstein_rectangular_norm_of_pos`,
+   and the high-probability quantile form `matrix_bernstein_rectangular_probReal_norm_le`,
    showing `μ.real {ω | t ≤ ‖∑ i ∈ s, Z i ω‖} ≤ (card m + card n) * exp (-(t^2/2)/(v + b*t/3))`
    under `∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᵀ ∂μ ≤ V₁` and `∑ i ∈ s, ∫ ω, (Z i ω)ᵀ * Z i ω ∂μ ≤ V₂`
    with `max ‖V₁‖ ‖V₂‖ ≤ v`.
@@ -32,21 +34,25 @@ Hermitian block dilation `Matrix.blockDilation` without doubling the ambient dim
    `integral_l2_opNorm_sum_rectangular_le` (Tropp 2015 Eq. (6.1.3) with `log (card m + card n)`
    rather than `log (2 * (card m + card n))`), `integral_l2_opNorm_sum_rectangular_le_of_norm_le`,
    and the layer-cake second-moment bound `integral_l2_opNorm_sq_sum_rectangular_le`.
-4. **Concrete witnesses**:
+4. **Concrete private witnesses**:
    An asymmetric `Fin 2 × Fin 1` Rademacher witness and a degenerate `0 = 0` witness.
 
 ## Main declarations
 
 * `Matrix.isSymm_blockDilation_real`, `Matrix.lambdaMax_blockDilation_eq_l2_opNorm`,
   `Matrix.exp_mul_l2_opNorm_le_trace_exp_blockDilation`
-* `Matrix.posSemidef_fromBlocks_diag`, `Matrix.l2_opNorm_fromBlocks_diag`,
-  `Matrix.integral_blockDilation_sq`
-* `Matrix.matrix_bernstein_rectangular_norm`, `Matrix.matrix_bernstein_rectangular_norm_of_pos`
+* `Matrix.l2_opNorm_fromBlocks_diag`, `Matrix.integral_blockDilation_sq`
+* `Matrix.matrix_bernstein_rectangular_norm`, `Matrix.matrix_bernstein_rectangular_norm_of_pos`,
+  `Matrix.matrix_bernstein_rectangular_probReal_norm_le`
 * `Matrix.integral_l2_opNorm_sum_rectangular_le`,
   `Matrix.integral_l2_opNorm_sum_rectangular_le_of_norm_le`,
   `Matrix.integral_l2_opNorm_sq_sum_rectangular_le`
-* `Matrix.rectangular_matrixBernstein_witness_fin_two`,
-  `Matrix.rectangular_matrixBernstein_zero_witness`
+
+## References
+
+* Govinda M. Kamath, Tavor Z. Baharav, Ilan Shomorony, *Adaptive Learning of Rank-One Models for
+  Efficient Pairwise Sequence Alignment*, arXiv:2011.04832 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -152,67 +158,19 @@ private def blockDilationCLM {m n : Type*} [Fintype m] [Fintype n] [DecidableEq 
       map_smul' := fun r X ↦ blockDilation_smul r X }
     1 (fun X ↦ by change ‖blockDilation X‖ ≤ 1 * ‖X‖; rw [one_mul, l2_opNorm_blockDilation])
 
-private def inlFromBlocksCLM {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
-    [DecidableEq n] : Matrix m m ℝ →L[ℝ] Matrix (m ⊕ n) (m ⊕ n) ℝ :=
-  LinearMap.mkContinuous
+private def inlFromBlocksCLM {m n : Type*} [Fintype m] :
+    Matrix m m ℝ →L[ℝ] Matrix (m ⊕ n) (m ⊕ n) ℝ :=
+  LinearMap.toContinuousLinearMap
     { toFun := fun M ↦ fromBlocks M 0 0 0
       map_add' := fun A B ↦ by ext (i | i) (j | j) <;> simp
       map_smul' := fun c A ↦ by ext (i | i) (j | j) <;> simp }
-    1 (fun M ↦ by
-      rw [one_mul]
-      change ‖fromBlocks M (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) 0‖ ≤ ‖M‖
-      rw [Matrix.l2_opNorm_def]
-      refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg M) fun z ↦
-        (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg M) (norm_nonneg z))).mp ?_
-      let u : EuclideanSpace ℝ m := WithLp.toLp 2 fun i ↦ z.ofLp (Sum.inl i)
-      have hu : ‖u‖ ^ 2 ≤ ‖z‖ ^ 2 := by
-        simp only [u, EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type]
-        exact le_add_of_nonneg_right (sum_nonneg fun _ _ ↦ sq_nonneg _)
-      have hact : ‖(fromBlocks M (0 : Matrix m n ℝ) (0 : Matrix n m ℝ)
-            (0 : Matrix n n ℝ)).toEuclideanLin z‖ ^ 2 = ‖M.toEuclideanLin u‖ ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type,
-          show ∑ j : n, ‖((fromBlocks M 0 0 0).toEuclideanLin z).ofLp (Sum.inr j)‖ ^ 2 = 0 from
-            sum_eq_zero fun _ _ ↦ by
-              simp [toLpLin_apply, mulVec, dotProduct, Fintype.sum_sum_type], add_zero]
-        exact sum_congr rfl fun _ _ ↦ congrArg (‖·‖ ^ 2) <| by
-          simp [toLpLin_apply, mulVec, dotProduct, Fintype.sum_sum_type, u]
-      change ‖(fromBlocks M (0 : Matrix m n ℝ) (0 : Matrix n m ℝ)
-          (0 : Matrix n n ℝ)).toEuclideanLin z‖ ^ 2 ≤ (‖M‖ * ‖z‖) ^ 2
-      rw [hact, mul_pow]
-      have hMu := pow_le_pow_left₀ (norm_nonneg _) (M.l2_opNorm_mulVec u) 2
-      rw [mul_pow] at hMu
-      exact hMu.trans (mul_le_mul_of_nonneg_left hu (sq_nonneg _)))
 
-private def inrFromBlocksCLM {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
-    [DecidableEq n] : Matrix n n ℝ →L[ℝ] Matrix (m ⊕ n) (m ⊕ n) ℝ :=
-  LinearMap.mkContinuous
+private def inrFromBlocksCLM {m n : Type*} [Fintype n] :
+    Matrix n n ℝ →L[ℝ] Matrix (m ⊕ n) (m ⊕ n) ℝ :=
+  LinearMap.toContinuousLinearMap
     { toFun := fun N ↦ fromBlocks 0 0 0 N
       map_add' := fun A B ↦ by ext (i | i) (j | j) <;> simp
       map_smul' := fun c A ↦ by ext (i | i) (j | j) <;> simp }
-    1 (fun N ↦ by
-      rw [one_mul]
-      change ‖fromBlocks (0 : Matrix m m ℝ) (0 : Matrix m n ℝ) (0 : Matrix n m ℝ) N‖ ≤ ‖N‖
-      rw [Matrix.l2_opNorm_def]
-      refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg N) fun z ↦
-        (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg N) (norm_nonneg z))).mp ?_
-      let v : EuclideanSpace ℝ n := WithLp.toLp 2 fun j ↦ z.ofLp (Sum.inr j)
-      have hv : ‖v‖ ^ 2 ≤ ‖z‖ ^ 2 := by
-        simp only [v, EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type]
-        exact le_add_of_nonneg_left (sum_nonneg fun _ _ ↦ sq_nonneg _)
-      have hact : ‖(fromBlocks (0 : Matrix m m ℝ) (0 : Matrix m n ℝ) (0 : Matrix n m ℝ)
-            N).toEuclideanLin z‖ ^ 2 = ‖N.toEuclideanLin v‖ ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type,
-          show ∑ i : m, ‖((fromBlocks 0 0 0 N).toEuclideanLin z).ofLp (Sum.inl i)‖ ^ 2 = 0 from
-            sum_eq_zero fun _ _ ↦ by
-              simp [toLpLin_apply, mulVec, dotProduct, Fintype.sum_sum_type], zero_add]
-        exact sum_congr rfl fun _ _ ↦ congrArg (‖·‖ ^ 2) <| by
-          simp [toLpLin_apply, mulVec, dotProduct, Fintype.sum_sum_type, v]
-      change ‖(fromBlocks (0 : Matrix m m ℝ) (0 : Matrix m n ℝ) (0 : Matrix n m ℝ)
-          N).toEuclideanLin z‖ ^ 2 ≤ (‖N‖ * ‖z‖) ^ 2
-      rw [hact, mul_pow]
-      have hNv := pow_le_pow_left₀ (norm_nonneg _) (N.l2_opNorm_mulVec v) 2
-      rw [mul_pow] at hNv
-      exact hNv.trans (mul_le_mul_of_nonneg_left hv (sq_nonneg _)))
 
 private lemma l2_opNorm_mul_transpose_le {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
     [DecidableEq n] (A : Matrix m n ℝ) : ‖A * Aᵀ‖ ≤ ‖A‖ ^ 2 :=
@@ -236,27 +194,6 @@ variable {m n : Type*}
 /-- A real Jordan–Wielandt block dilation `blockDilation A` is symmetric. -/
 theorem isSymm_blockDilation_real (A : Matrix m n ℝ) : (blockDilation A).IsSymm :=
   isHermitian_iff_isSymm.mp (isHermitian_blockDilation A)
-
-/-- A block-diagonal real matrix `fromBlocks V₁ 0 0 V₂` is positive semidefinite whenever `V₁` and
-`V₂` are positive semidefinite. -/
-theorem posSemidef_fromBlocks_diag [Finite m] [Finite n] {V₁ : Matrix m m ℝ} {V₂ : Matrix n n ℝ}
-    (hV₁ : V₁.PosSemidef) (hV₂ : V₂.PosSemidef) :
-    (fromBlocks V₁ 0 0 V₂).PosSemidef := by
-  let _ : Fintype m := Fintype.ofFinite m
-  let _ : Fintype n := Fintype.ofFinite n
-  have hH : (fromBlocks V₁ 0 0 V₂).IsHermitian := by
-    rw [IsHermitian, fromBlocks_conjTranspose, conjTranspose_zero, conjTranspose_zero,
-      hV₁.isHermitian.eq, hV₂.isHermitian.eq]
-  refine PosSemidef.of_dotProduct_mulVec_nonneg hH fun x ↦ ?_
-  let x₁ : m → ℝ := fun i ↦ x (Sum.inl i)
-  let x₂ : n → ℝ := fun j ↦ x (Sum.inr j)
-  have hquad : star x ⬝ᵥ (fromBlocks V₁ 0 0 V₂) *ᵥ x =
-      (star x₁ ⬝ᵥ V₁ *ᵥ x₁) + (star x₂ ⬝ᵥ V₂ *ᵥ x₂) := by
-    simp only [dotProduct, star_trivial, mulVec, Fintype.sum_sum_type, fromBlocks_apply₁₁,
-      fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.zero_apply, zero_mul,
-      sum_const_zero, add_zero, zero_add, x₁, x₂]
-  rw [hquad]
-  exact add_nonneg (hV₁.re_dotProduct_nonneg x₁) (hV₂.re_dotProduct_nonneg x₂)
 
 variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
@@ -325,14 +262,9 @@ theorem exp_mul_l2_opNorm_le_trace_exp_blockDilation [Nonempty (m ⊕ n)] (A : M
     (θ : ℝ) : Real.exp (θ * ‖A‖) ≤ (exp (θ • blockDilation A)).trace := by
   have hH := isHermitian_blockDilation A
   obtain ⟨i₀, hi₀⟩ := hH.exists_eigenvalues_eq_lambdaMax
-  rw [← lambdaMax_blockDilation_eq_l2_opNorm A, hH.lambdaMax_eq_eigenvalues₀]
-  have heq : hH.eigenvalues₀ ⟨0, Fintype.card_pos⟩ =
-      hH.eigenvalues (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (m ⊕ n)))
-        ⟨0, Fintype.card_pos⟩) := by
-    rw [hH.eigenvalues_apply_equivOfCardEq]
-  rw [heq, trace_exp_smul_eq_sum_rect hH θ]
+  rw [← lambdaMax_blockDilation_eq_l2_opNorm A, ← hi₀, trace_exp_smul_eq_sum_rect hH θ]
   exact single_le_sum (f := fun i ↦ Real.exp (θ * hH.eigenvalues i))
-    (fun i _ ↦ (Real.exp_pos _).le) (mem_univ _)
+    (fun i _ ↦ (Real.exp_pos _).le) (mem_univ i₀)
 
 /-- The Euclidean operator norm of a block-diagonal matrix equals `max ‖V₁‖ ‖V₂‖`. -/
 theorem l2_opNorm_fromBlocks_diag (V₁ : Matrix m m ℝ) (V₂ : Matrix n n ℝ) :
@@ -400,38 +332,6 @@ theorem l2_opNorm_fromBlocks_diag (V₁ : Matrix m m ℝ) (V₂ : Matrix n n ℝ
     rw [← hact, ← hz]
     exact (fromBlocks V₁ 0 0 V₂).l2_opNorm_mulVec z
 
-private lemma continuous_mul_l2OpNorm_rect {a b c : Type*} [Finite a] [Fintype b] [Finite c] :
-    Continuous (fun p : Matrix a b ℝ × Matrix b c ℝ ↦ p.1 * p.2) := by
-  let _ : Fintype a := Fintype.ofFinite a
-  let _ : Fintype c := Fintype.ofFinite c
-  classical
-  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
-  rw [ContinuousAt]
-  refine tendsto_iff_norm_sub_tendsto_zero.mpr ?_
-  have hbound (q : Matrix a b ℝ × Matrix b c ℝ) :
-      ‖q.1 * q.2 - p.1 * p.2‖ ≤ ‖q.1‖ * ‖q.2 - p.2‖ + ‖q.1 - p.1‖ * ‖p.2‖ := by
-    calc ‖q.1 * q.2 - p.1 * p.2‖
-        = ‖q.1 * (q.2 - p.2) + (q.1 - p.1) * p.2‖ := by
-            congr 1
-            rw [Matrix.mul_sub, Matrix.sub_mul, sub_add_sub_cancel]
-      _ ≤ ‖q.1 * (q.2 - p.2)‖ + ‖(q.1 - p.1) * p.2‖ := norm_add_le _ _
-      _ ≤ ‖q.1‖ * ‖q.2 - p.2‖ + ‖q.1 - p.1‖ * ‖p.2‖ :=
-          add_le_add (l2_opNorm_mul _ _) (l2_opNorm_mul _ _)
-  have ht : Tendsto (fun q : Matrix a b ℝ × Matrix b c ℝ ↦
-      ‖q.1‖ * ‖q.2 - p.2‖ + ‖q.1 - p.1‖ * ‖p.2‖) (𝓝 p) (𝓝 0) := by
-    have h1 : Tendsto (fun q : Matrix a b ℝ × Matrix b c ℝ ↦ ‖q.1‖) (𝓝 p) (𝓝 ‖p.1‖) :=
-      (continuous_norm.comp continuous_fst).continuousAt.tendsto
-    have h2 : Tendsto (fun q : Matrix a b ℝ × Matrix b c ℝ ↦ ‖q.2 - p.2‖) (𝓝 p) (𝓝 0) := by
-      have hc : Continuous fun q : Matrix a b ℝ × Matrix b c ℝ ↦ ‖q.2 - p.2‖ :=
-        (continuous_snd.sub continuous_const).norm
-      simpa using hc.continuousAt.tendsto (x := p)
-    have h3 : Tendsto (fun q : Matrix a b ℝ × Matrix b c ℝ ↦ ‖q.1 - p.1‖) (𝓝 p) (𝓝 0) := by
-      have hc : Continuous fun q : Matrix a b ℝ × Matrix b c ℝ ↦ ‖q.1 - p.1‖ :=
-        (continuous_fst.sub continuous_const).norm
-      simpa using hc.continuousAt.tendsto (x := p)
-    simpa using (h1.mul h2).add (h3.mul tendsto_const_nhds)
-  exact squeeze_zero (fun _ ↦ norm_nonneg _) hbound ht
-
 /-- For a bounded a.e. measurable random rectangular matrix `Z : Ω → Matrix m n ℝ` under a finite
 measure, the expectation of `(blockDilation (Z ω)) ^ 2` splits into the block-diagonal second
 moment `fromBlocks (∫ ω, Z ω * (Z ω)ᵀ ∂μ) 0 0 (∫ ω, (Z ω)ᵀ * Z ω ∂μ)`. -/
@@ -440,18 +340,10 @@ theorem integral_blockDilation_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
     (hZb : ∀ᵐ ω ∂μ, ‖Z ω‖ ≤ b) :
     ∫ ω, (blockDilation (Z ω)) ^ 2 ∂μ =
       fromBlocks (∫ ω, Z ω * (Z ω)ᵀ ∂μ) 0 0 (∫ ω, (Z ω)ᵀ * Z ω ∂μ) := by
-  have htr : Continuous (Matrix.transpose : Matrix m n ℝ → Matrix n m ℝ) :=
-    (LinearMap.mkContinuous
-      ({ toFun := Matrix.transpose
-         map_add' := fun A B ↦ transpose_add A B
-         map_smul' := fun r A ↦ transpose_smul r A } : Matrix m n ℝ →ₗ[ℝ] Matrix n m ℝ)
-      1 (fun A ↦ by
-        change ‖Aᵀ‖ ≤ 1 * ‖A‖
-        rw [one_mul, ← conjTranspose_eq_transpose_of_trivial, l2_opNorm_conjTranspose])).continuous
   have hcont_mul₁ : Continuous fun A : Matrix m n ℝ ↦ A * Aᵀ :=
-    (continuous_mul_l2OpNorm_rect (a := m) (b := n) (c := m)).comp (continuous_id.prodMk htr)
+    continuous_id.matrix_mul continuous_id.matrix_transpose
   have hcont_mul₂ : Continuous fun A : Matrix m n ℝ ↦ Aᵀ * A :=
-    (continuous_mul_l2OpNorm_rect (a := n) (b := m) (c := n)).comp (htr.prodMk continuous_id)
+    continuous_id.matrix_transpose.matrix_mul continuous_id
   have hint₁ : Integrable (fun ω ↦ Z ω * (Z ω)ᵀ) μ := by
     refine Integrable.of_bound
       (hcont_mul₁.measurable.comp_aemeasurable hZm).aestronglyMeasurable (b ^ 2) ?_
@@ -504,15 +396,8 @@ private lemma variance_blockDilation_le {s : Finset ι} (hZm : ∀ i, AEMeasurab
       _ = fromBlocks (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᵀ ∂μ) 0 0
             (∑ i ∈ s, ∫ ω, (Z i ω)ᵀ * Z i ω ∂μ) := by
           ext (a | a) (c | c) <;> simp [Matrix.sum_apply]
-  rw [hsum, Matrix.le_iff]
-  have hdiff : fromBlocks V₁ 0 0 V₂ -
-      fromBlocks (∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᵀ ∂μ) 0 0
-        (∑ i ∈ s, ∫ ω, (Z i ω)ᵀ * Z i ω ∂μ) =
-      fromBlocks (V₁ - ∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᵀ ∂μ) 0 0
-        (V₂ - ∑ i ∈ s, ∫ ω, (Z i ω)ᵀ * Z i ω ∂μ) := by
-    ext (a | a) (c | c) <;> simp
-  rw [hdiff]
-  exact posSemidef_fromBlocks_diag (Matrix.le_iff.mp hV₁_le) (Matrix.le_iff.mp hV₂_le)
+  rw [hsum]
+  exact Matrix.fromBlocks_le_fromBlocks_iff.mpr ⟨hV₁_le, hV₂_le⟩
 
 /-- **Rectangular Matrix Bernstein tail inequality** (Tropp 2012 Thm. 1.6 / Tropp 2015 Eq.
 (6.1.4)): for independent centered bounded rectangular random matrices `Z i : Ω → Matrix m n ℝ`
@@ -574,6 +459,107 @@ theorem matrix_bernstein_rectangular_norm_of_pos (hZ_ind : iIndepFun Z μ)
     have h0 (ω : Ω) : ∑ i ∈ s, Z i ω = 0 := Subsingleton.elim _ _
     simp only [h0, norm_zero, not_le.mpr ht, Set.ofPred_false, measureReal_empty]
     positivity
+
+/-- **High-probability quantile form of Rectangular Matrix Bernstein**: without assuming
+`[Nonempty (m ⊕ n)]`, for any `0 < δ ≤ 1` and any scalar variance upper bound
+`max ‖V₁‖ ‖V₂‖ ≤ v`, letting `u = Real.log ((Fintype.card m + Fintype.card n : ℝ) / δ)`,
+`1 - δ ≤ μ.real {ω | ‖∑ i ∈ s, Z i ω‖ ≤ √(2 * v * u) + 2 / 3 * b * u}`. -/
+theorem matrix_bernstein_rectangular_probReal_norm_le (hZ_ind : iIndepFun Z μ)
+    (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {s : Finset ι} {b : ℝ} (hb : 0 ≤ b)
+    (hZ_mean : ∀ i ∈ s, ∫ ω, Z i ω ∂μ = 0)
+    (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ b)
+    {V₁ : Matrix m m ℝ} {V₂ : Matrix n n ℝ}
+    (hV₁_le : ∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᵀ ∂μ ≤ V₁)
+    (hV₂_le : ∑ i ∈ s, ∫ ω, (Z i ω)ᵀ * Z i ω ∂μ ≤ V₂)
+    {v : ℝ} (hv : max ‖V₁‖ ‖V₂‖ ≤ v) {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
+    1 - δ ≤ μ.real {ω | ‖∑ i ∈ s, Z i ω‖ ≤
+      Real.sqrt (2 * v * Real.log ((Fintype.card m + Fintype.card n : ℝ) / δ)) +
+        2 / 3 * b * Real.log ((Fintype.card m + Fintype.card n : ℝ) / δ)} := by
+  set d : ℕ := Fintype.card m + Fintype.card n
+  have hd_cast : (Fintype.card m + Fintype.card n : ℝ) = (d : ℝ) := by simp [d]
+  rw [hd_cast]
+  set u : ℝ := Real.log ((d : ℝ) / δ)
+  set t : ℝ := Real.sqrt (2 * v * u) + 2 / 3 * b * u
+  have hv_nn : 0 ≤ v := (le_max_of_le_left (norm_nonneg V₁)).trans hv
+  have ht_nn : 0 ≤ t := by
+    rcases Nat.eq_zero_or_pos d with hd0 | hd_pos
+    · have hu0 : u = 0 := by simp [u, hd0]
+      simp [t, hu0]
+    · have h1le : (1 : ℝ) ≤ (d : ℝ) / δ := (one_le_div hδ0).mpr (by
+        have hd1 : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd_pos
+        linarith)
+      have hu_nn : 0 ≤ u := Real.log_nonneg h1le
+      exact add_nonneg (Real.sqrt_nonneg _) (by positivity)
+  have hsum_meas : AEMeasurable (fun ω ↦ ‖∑ i ∈ s, Z i ω‖) μ :=
+    continuous_norm.measurable.comp_aemeasurable (aemeasurable_finsetSum_rect hZ_meas s)
+  have hE_null : NullMeasurableSet {ω | ‖∑ i ∈ s, Z i ω‖ ≤ t} μ :=
+    hsum_meas.nullMeasurable measurableSet_Iic
+  have hprob_of_ae (hae : ∀ᵐ ω ∂μ, ‖∑ i ∈ s, Z i ω‖ ≤ t) :
+      1 - δ ≤ μ.real {ω | ‖∑ i ∈ s, Z i ω‖ ≤ t} := by
+    have hcompl0 : μ.real {ω | ‖∑ i ∈ s, Z i ω‖ ≤ t}ᶜ = 0 := by
+      have hnull : μ {ω | ‖∑ i ∈ s, Z i ω‖ ≤ t}ᶜ = 0 := ae_iff.mp hae
+      simp [Measure.real, hnull]
+    rw [probReal_compl_eq_one_sub₀ hE_null] at hcompl0
+    linarith
+  rcases hb.eq_or_lt with rfl | hbpos
+  · refine hprob_of_ae ?_
+    filter_upwards [(ae_ball_iff s.countable_toSet).mpr hZ_bdd] with ω hω
+    have hnorm0 : ‖∑ i ∈ s, Z i ω‖ ≤ 0 :=
+      (norm_sum_le s fun i ↦ Z i ω).trans ((sum_le_sum fun i hi ↦ hω i hi).trans (by simp))
+    exact hnorm0.trans ht_nn
+  · by_cases hne : Nonempty m ∧ Nonempty n
+    · obtain ⟨hm, hn⟩ := hne
+      have hd_ge2 : 2 ≤ d := by
+        have h1 : 0 < Fintype.card m := Fintype.card_pos
+        have h2 : 0 < Fintype.card n := Fintype.card_pos
+        omega
+      have hd_gt1 : (1 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 1 < d)
+      have h1lt : (1 : ℝ) < (d : ℝ) / δ := (one_lt_div hδ0).mpr (by linarith)
+      have hu_pos : 0 < u := Real.log_pos h1lt
+      have ht_pos : 0 < t := add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _) (by positivity)
+      have hsub : {ω | ‖∑ i ∈ s, Z i ω‖ ≤ t}ᶜ ⊆ {ω | t ≤ ‖∑ i ∈ s, Z i ω‖} := by
+        intro ω hω
+        simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_le] at hω ⊢
+        exact hω.le
+      have htail : μ.real {ω | t ≤ ‖∑ i ∈ s, Z i ω‖} ≤
+          (d : ℝ) * Real.exp (-(t ^ 2 / 2) / (max ‖V₁‖ ‖V₂‖ + b * t / 3)) := by
+        simpa only [hd_cast] using
+          matrix_bernstein_rectangular_norm_of_pos hZ_ind hZ_meas hb hZ_mean hZ_bdd hV₁_le
+            hV₂_le ht_pos
+      have hdenom_pos : 0 < max ‖V₁‖ ‖V₂‖ + b * t / 3 :=
+        add_pos_of_nonneg_of_pos (le_max_of_le_left (norm_nonneg V₁)) (by positivity)
+      have hsq : Real.sqrt (2 * v * u) ^ 2 = 2 * v * u := Real.sq_sqrt (by positivity)
+      have hu_le : u ≤ (t ^ 2 / 2) / (max ‖V₁‖ ‖V₂‖ + b * t / 3) := by
+        rw [le_div_iff₀ hdenom_pos]
+        have hsqrt_nn : 0 ≤ Real.sqrt (2 * v * u) := Real.sqrt_nonneg _
+        have hdiff : u * (max ‖V₁‖ ‖V₂‖ + b * t / 3) ≤ u * (v + b * t / 3) :=
+          mul_le_mul_of_nonneg_left (add_le_add_left hv _) hu_pos.le
+        have halg : u * (v + b * t / 3) ≤ t ^ 2 / 2 := by
+          dsimp only [t]
+          nlinarith [mul_nonneg (mul_nonneg hbpos.le hsqrt_nn) hu_pos.le]
+        exact hdiff.trans halg
+      have hexp_le : (d : ℝ) * Real.exp (-(t ^ 2 / 2) / (max ‖V₁‖ ‖V₂‖ + b * t / 3)) ≤ δ := by
+        have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
+        have h1 : Real.exp (-(t ^ 2 / 2) / (max ‖V₁‖ ‖V₂‖ + b * t / 3)) ≤ Real.exp (-u) := by
+          rw [neg_div]
+          exact Real.exp_le_exp.mpr (neg_le_neg hu_le)
+        calc (d : ℝ) * Real.exp (-(t ^ 2 / 2) / (max ‖V₁‖ ‖V₂‖ + b * t / 3))
+            ≤ (d : ℝ) * Real.exp (-u) := mul_le_mul_of_nonneg_left h1 hd_pos.le
+          _ = δ := by
+            rw [Real.exp_neg, Real.exp_log (div_pos hd_pos hδ0), inv_div,
+              mul_div_cancel₀ _ hd_pos.ne']
+      have hcompl : μ.real {ω | ‖∑ i ∈ s, Z i ω‖ ≤ t}ᶜ ≤ δ :=
+        (measureReal_mono hsub).trans (htail.trans hexp_le)
+      rw [probReal_compl_eq_one_sub₀ hE_null] at hcompl
+      linarith
+    · refine hprob_of_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
+      have hsub : Subsingleton (Matrix m n ℝ) := by
+        rw [not_and_or, not_nonempty_iff, not_nonempty_iff] at hne
+        rcases hne with hm | hn
+        · infer_instance
+        · infer_instance
+      have hzero : ∑ i ∈ s, Z i ω = 0 := Subsingleton.elim _ _
+      simp [hzero, ht_nn]
 
 private lemma ae_eq_zero_of_rect_variance_zero {s : Finset ι}
     (hZ_meas : ∀ i, AEMeasurable (Z i) μ) {b : ℝ} (hZ_bdd : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖Z i ω‖ ≤ b)
@@ -1217,7 +1203,7 @@ section Witnesses
 `2 × 1` columns `± ![3/5, 4/5]` (`‖Z_i‖ = 1`, `V₁ = 2 (v₀ v₀ᵀ)`, `V₂ = 2 I₁`, `max ‖V₁‖ ‖V₂‖ = 2`)
 satisfy `∫ ‖Z₀ + Z₁‖ = 1 ≤ √(4 * log 3) + (1 / 3) * log 3`, demonstrating the `log (m + n)`
 rectangular prefactor (`log 3` vs symmetric `log 6`). -/
-theorem rectangular_matrixBernstein_witness_fin_two :
+private theorem rectangular_matrixBernstein_witness_fin_two :
     ∃ (μ : Measure (Fin 2 → Fin 2)),
       let v₀ : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of ![![(3 / 5 : ℝ)], ![(4 / 5 : ℝ)]]
       let Z : Fin 2 → (Fin 2 → Fin 2) → Matrix (Fin 2) (Fin 1) ℝ :=
@@ -1371,7 +1357,7 @@ theorem rectangular_matrixBernstein_witness_fin_two :
 /-- Degenerate zero-variance, zero-bound witness on `Fin 2 × Fin 1`: at `V₁ = 0`, `V₂ = 0`, and
 `b = 0`, both sides of `Matrix.integral_l2_opNorm_sum_rectangular_le` vanish identically
 (`0 = 0`). -/
-theorem rectangular_matrixBernstein_zero_witness :
+private theorem rectangular_matrixBernstein_zero_witness :
     ∃ (μ : Measure (Fin 2)),
       let Z : Fin 2 → Fin 2 → Matrix (Fin 2) (Fin 1) ℝ := fun _ _ ↦ 0
       let V₁ : Matrix (Fin 2) (Fin 2) ℝ := 0

@@ -75,6 +75,11 @@ MacWilliams identity:
   `TauCeti.LinearCode.witness_singleParityCheckCode_zmod_three_fin_four`,
   `TauCeti.LinearCode.sharpness_dual_one_ne_zero_fin_four`,
   `TauCeti.LinearCode.sharpness_dual_two_ne_zero_fin_four`.
+
+## References
+
+* Ziling Heng, Dexiang Li, Jiao Du, Fuling Chen, *A family of projective two-weight linear
+  codes*, arXiv:2103.13633 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -649,9 +654,9 @@ theorem weightDistribution_eq_zero_of_pos_of_lt_hammingMinDist {C : LinearCode F
     (C : Set (ι → F)).weightDistribution w = 0 := by
   rw [Set.weightDistribution_def, Nat.card_eq_zero]
   refine .inl ⟨fun y ↦ ?_⟩
-  have hwt := y.2.2
-  have hy0 : y.1 ≠ 0 := hammingNorm_pos_iff.mp (by omega)
-  have hle := Set.hammingMinDist_le_hammingNorm C.zero_mem y.2.1 hy0
+  have hwt := y.property.2
+  have hy0 : y.val ≠ 0 := hammingNorm_pos_iff.mp (by omega)
+  have hle := Set.hammingMinDist_le_hammingNorm C.zero_mem y.property.1 hy0
   omega
 
 /-- A full-length linear code has `B₁ = 0`. -/
@@ -660,9 +665,9 @@ theorem weightDistribution_euclideanDual_one_eq_zero_of_isFullLength {C : Linear
     (C.euclideanDual : Set (ι → F)).weightDistribution 1 = 0 := by
   rw [Set.weightDistribution_def, Nat.card_eq_zero]
   refine .inl ⟨fun y ↦ ?_⟩
-  have hwt := y.2.2
-  have hy0 : y.1 ≠ 0 := hammingNorm_pos_iff.mp (by omega)
-  have h2 := LinearCode.isFullLength_iff_euclideanDual.mp hfull y.1 y.2.1 hy0
+  have hwt := y.property.2
+  have hy0 : y.val ≠ 0 := hammingNorm_pos_iff.mp (by omega)
+  have h2 := LinearCode.isFullLength_iff_euclideanDual.mp hfull y.val y.property.1 hy0
   omega
 
 /-- If the dual code has minimum distance at least `2`, then `B₁ = 0`. -/
@@ -679,9 +684,9 @@ theorem weightDistribution_euclideanDual_le_two_eq_zero_of_isProjective {C : Lin
   refine ⟨weightDistribution_euclideanDual_one_eq_zero_of_isFullLength hproj.isFullLength, ?_⟩
   rw [Set.weightDistribution_def, Nat.card_eq_zero]
   refine .inl ⟨fun y ↦ ?_⟩
-  have hwt := y.2.2
-  have hy0 : y.1 ≠ 0 := hammingNorm_pos_iff.mp (by omega)
-  have h3 := LinearCode.isProjective_iff_euclideanDual.mp hproj y.1 y.2.1 hy0
+  have hwt := y.property.2
+  have hy0 : y.val ≠ 0 := hammingNorm_pos_iff.mp (by omega)
+  have h3 := LinearCode.isProjective_iff_euclideanDual.mp hproj y.val y.property.1 hy0
   omega
 
 /-- If the dual code has minimum distance at least `3`, then `B₁ = 0` and `B₂ = 0`. -/
@@ -779,8 +784,8 @@ private lemma weightDistribution_repetitionCode_of_lt {F : Type*} [Field F] [Dec
     (repetitionCode F (Fin n) : Set (Fin n → F)).weightDistribution w = 0 := by
   rw [Set.weightDistribution_def, Nat.card_eq_zero]
   refine .inl ⟨fun y ↦ ?_⟩
-  obtain ⟨a, ha⟩ := (mem_repetitionCode F (Fin n)).mp y.2.1
-  have hwt := y.2.2
+  obtain ⟨a, ha⟩ := (mem_repetitionCode F (Fin n)).mp y.property.1
+  have hwt := y.property.2
   rw [← ha, hammingNorm_const] at hwt
   split_ifs at hwt with ha0
   · exact absurd hwt.symm hw0.ne'

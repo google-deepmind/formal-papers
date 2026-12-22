@@ -658,17 +658,17 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
     (hsort_last : ∃ p : List κ, (B r₀).sort (· ≤ ·) = p ++ [a, b])
     (hint : Integrable (fun u : κ → ℝ ↦ g (blockSumVec B u) * ∏ i, fhat i (u i)) volume) :
     let κ' := {i : κ // i ≠ b}
-    let B' : ι → Finset κ' := fun r ↦ Finset.univ.filter fun x ↦ x.1 ∈ B r
-    let fhat' : κ' → ℝ → ℝ := fun x ↦ if x.1 = a then realConv (fhat a) (fhat b) else fhat x.1
+    let B' : ι → Finset κ' := fun r ↦ Finset.univ.filter fun x ↦ x.val ∈ B r
+    let fhat' : κ' → ℝ → ℝ := fun x ↦ if x.val = a then realConv (fhat a) (fhat b) else fhat x.val
     IsBlockPartition B' ∧ (∀ r, blockConvolution fhat' (B' r) = blockConvolution fhat (B r)) ∧
       Integrable (fun u' : κ' → ℝ ↦ g (blockSumVec B' u') * ∏ i, fhat' i (u' i)) volume ∧
       ∫ u' : κ' → ℝ, g (blockSumVec B' u') * ∏ i, fhat' i (u' i) =
         ∫ u : κ → ℝ, g (blockSumVec B u) * ∏ i, fhat i (u i) := by
   classical
   let κ' := {i : κ // i ≠ b}; let a' : κ' := ⟨a, hab.ne⟩
-  let B' : ι → Finset κ' := fun r ↦ Finset.univ.filter fun x ↦ x.1 ∈ B r
-  let fhat' : κ' → ℝ → ℝ := fun x ↦ if x.1 = a then realConv (fhat a) (fhat b) else fhat x.1
-  have hmem_B' : ∀ r (x : κ'), x ∈ B' r ↔ x.1 ∈ B r := fun r x ↦ by simp [B']
+  let B' : ι → Finset κ' := fun r ↦ Finset.univ.filter fun x ↦ x.val ∈ B r
+  let fhat' : κ' → ℝ → ℝ := fun x ↦ if x.val = a then realConv (fhat a) (fhat b) else fhat x.val
+  have hmem_B' : ∀ r (x : κ'), x ∈ B' r ↔ x.val ∈ B r := fun r x ↦ by simp [B']
   have hB'_part : IsBlockPartition B' := ⟨fun r ↦ by
     by_cases hr : r = r₀
     · subst hr; exact ⟨a', (hmem_B' r a').mpr ha⟩
@@ -676,7 +676,7 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
       exact ⟨⟨k, fun h ↦ Finset.disjoint_left.mp (hB.2.1 hr) (h ▸ hk) hb⟩, by simp [B', hk]⟩,
     fun r s hrs ↦ Finset.disjoint_left.mpr fun x h1 h2 ↦
       Finset.disjoint_left.mp (hB.2.1 hrs) ((hmem_B' r x).mp h1) ((hmem_B' s x).mp h2),
-    fun x ↦ let ⟨r, hr⟩ := hB.2.2 x.1; ⟨r, (hmem_B' r x).mpr hr⟩⟩
+    fun x ↦ let ⟨r, hr⟩ := hB.2.2 x.val; ⟨r, (hmem_B' r x).mpr hr⟩⟩
   have hsort_val : ∀ r, ((B' r).sort (· ≤ ·)).map Subtype.val =
       ((B r).sort (· ≤ ·)).filter (fun k ↦ decide (k ≠ b)) := fun r ↦ by
     have hperm : (((B' r).sort (· ≤ ·)).map Subtype.val).Perm
@@ -684,7 +684,7 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
       (List.perm_ext_iff_of_nodup (((B' r).sort_nodup (· ≤ ·)).map Subtype.val_injective)
         (((B r).sort_nodup (· ≤ ·)).filter _)).mpr fun k ↦ by
         simp only [List.mem_map, Finset.mem_sort, hmem_B', List.mem_filter, decide_eq_true_eq]
-        exact ⟨fun ⟨x, hx, hxk⟩ ↦ ⟨hxk ▸ hx, hxk ▸ x.2⟩, fun ⟨hk, hkb⟩ ↦ ⟨⟨k, hkb⟩, hk, rfl⟩⟩
+        exact ⟨fun ⟨x, hx, hxk⟩ ↦ ⟨hxk ▸ hx, hxk ▸ x.property⟩, fun ⟨hk, hkb⟩ ↦ ⟨⟨k, hkb⟩, hk, rfl⟩⟩
     exact hperm.eq_of_pairwise'
       (List.pairwise_map.mpr (((B' r).pairwise_sort (· ≤ ·)).imp fun h ↦ h) :
         (((B' r).sort (· ≤ ·)).map Subtype.val).Pairwise (· ≤ ·))
@@ -719,16 +719,16 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
   have hmpAll : MeasurePreserving eAll volume ((volume.prod volume).prod volume) :=
     ((measurePreserving_splitCoord a').prod (MeasurePreserving.id _)).comp
       (measurePreserving_splitCoord b)
-  let restSum (v : α) (r : ι) : ℝ := ∑ i : {i : κ' // i ≠ a'}, if i.1.1 ∈ B r then v i else 0
-  let restProd (v : α) : ℝ := ∏ i : {i : κ' // i ≠ a'}, fhat i.1.1 (v i)
+  let restSum (v : α) (r : ι) : ℝ := ∑ i : {i : κ' // i ≠ a'}, if i.val.val ∈ B r then v i else 0
+  let restProd (v : α) : ℝ := ∏ i : {i : κ' // i ≠ a'}, fhat i.val.val (v i)
   let H : α × ℝ → ℝ :=
     fun p ↦ g (fun r ↦ if r = r₀ then p.2 + restSum p.1 r₀ else restSum p.1 r) * restProd p.1
   have hsum_u' : ∀ (v : α) (w : ℝ) (r : ι), blockSumVec B' (e2.symm (v, w)) r =
       if r = r₀ then w + restSum v r₀ else restSum v r := fun v w r ↦ by
     rw [blockSumVec_def, show ∑ x ∈ B' r, e2.symm (v, w) x =
-        ∑ x : κ', if x.1 ∈ B r then e2.symm (v, w) x else 0 by simp [B', Finset.sum_filter],
+        ∑ x : κ', if x.val ∈ B r then e2.symm (v, w) x else 0 by simp [B', Finset.sum_filter],
       Fintype.sum_eq_add_sum_subtype_ne _ a', splitCoord_symm_self a' v w,
-      Finset.sum_congr rfl fun i _ ↦ by rw [splitCoord_symm_ne a' v w i.2]]
+      Finset.sum_congr rfl fun i _ ↦ by rw [splitCoord_symm_ne a' v w i.property]]
     by_cases hr : r = r₀
     · subst hr; simp [restSum, a', ha]
     · simp [hr, a', Finset.disjoint_left.mp (hB.2.1 (Ne.symm hr)) ha, restSum]
@@ -737,8 +737,8 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
     rw [Fintype.prod_eq_mul_prod_subtype_ne _ a', splitCoord_symm_self a' v w,
       show fhat' a' w = realConv (fhat a) (fhat b) w by simp [fhat', a'], mul_comm]
     refine congrArg (· * _) (Finset.prod_congr rfl fun i _ ↦ ?_)
-    have hne : i.1.1 ≠ a := fun h ↦ i.2 (Subtype.ext h)
-    rw [splitCoord_symm_ne a' v w i.2]; simp [fhat', hne]
+    have hne : i.val.val ≠ a := fun h ↦ i.property (Subtype.ext h)
+    rw [splitCoord_symm_ne a' v w i.property]; simp [fhat', hne]
   have hsum_u : ∀ (v : α) (x y : ℝ) (r : ι), blockSumVec B (eAll.symm ((v, x), y)) r =
       if r = r₀ then (x + y) + restSum v r₀ else restSum v r := fun v x y r ↦ by
     change blockSumVec B (e1.symm (e2.symm (v, x), y)) r = _
@@ -746,11 +746,12 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
         ∑ k : κ, if k ∈ B r then e1.symm (e2.symm (v, x), y) k else 0 by
           rw [← Finset.sum_filter]; simp,
       Fintype.sum_eq_add_sum_subtype_ne _ b, splitCoord_symm_self b _ y,
-      show ∑ k : κ', (if k.1 ∈ B r then e1.symm (e2.symm (v, x), y) k.1 else 0) =
+      show ∑ k : κ', (if k.val ∈ B r then e1.symm (e2.symm (v, x), y) k.val else 0) =
         blockSumVec B' (e2.symm (v, x)) r by
         rw [blockSumVec_def, show ∑ k ∈ B' r, e2.symm (v, x) k =
-            ∑ k : κ', if k.1 ∈ B r then e2.symm (v, x) k else 0 by simp [B', Finset.sum_filter]]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [splitCoord_symm_ne b _ y k.2], hsum_u' v x r]
+            ∑ k : κ', if k.val ∈ B r then e2.symm (v, x) k else 0 by simp [B', Finset.sum_filter]]
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [splitCoord_symm_ne b _ y k.property],
+          hsum_u' v x r]
     by_cases hr : r = r₀
     · subst hr; simp [hb]; ring
     · simp [hr, Finset.disjoint_left.mp (hB.2.1 (Ne.symm hr)) hb]
@@ -758,9 +759,9 @@ private lemma collapse_pair_step {ι κ : Type*} [Fintype κ] [LinearOrder κ]
       restProd v * (fhat a x * fhat b y) := fun v x y ↦ by
     change ∏ k : κ, fhat k (e1.symm (e2.symm (v, x), y) k) = _
     rw [Fintype.prod_eq_mul_prod_subtype_ne _ b, splitCoord_symm_self b _ y,
-      Finset.prod_congr rfl fun k _ ↦ by rw [splitCoord_symm_ne b _ y k.2],
+      Finset.prod_congr rfl fun k _ ↦ by rw [splitCoord_symm_ne b _ y k.property],
       Fintype.prod_eq_mul_prod_subtype_ne _ a', splitCoord_symm_self a' v x,
-      Finset.prod_congr rfl fun i _ ↦ by rw [splitCoord_symm_ne a' v x i.2]]
+      Finset.prod_congr rfl fun i _ ↦ by rw [splitCoord_symm_ne a' v x i.property]]
     change fhat b y * (fhat a x * restProd v) = _; ring
   have h_all : ∀ p : (α × ℝ) × ℝ, g (blockSumVec B (eAll.symm p)) * ∏ i, fhat i (eAll.symm p i) =
       H (p.1.1, p.1.2 + p.2) * (fhat a p.1.2 * fhat b p.2) := fun ⟨⟨v, x⟩, y⟩ ↦ by
@@ -835,8 +836,9 @@ private lemma integrable_and_integral_blockPartition_aux :
       obtain ⟨h1, h2⟩ := ih _ (hN ▸ Fintype.card_subtype_lt (x := b) (by simp)) rfl hB' hint'
       have heq_fn : (fun w : ι → ℝ ↦ g w * ∏ r : ι, blockConvolution fhat (B r) (w r)) =
           (fun w : ι → ℝ ↦ g w * ∏ r : ι, blockConvolution
-            (fun x : {i : κ // i ≠ b} ↦ if x.1 = a then realConv (fhat a) (fhat b) else fhat x.1)
-            (Finset.univ.filter fun x : {i : κ // i ≠ b} ↦ x.1 ∈ B r) (w r)) := by
+            (fun x : {i : κ // i ≠ b} ↦ if x.val =
+              a then realConv (fhat a) (fhat b) else fhat x.val)
+            (Finset.univ.filter fun x : {i : κ // i ≠ b} ↦ x.val ∈ B r) (w r)) := by
         ext w; congr 1; exact Finset.prod_congr rfl fun r _ ↦ by rw [hconv' r]
       exact ⟨heq_fn ▸ h1, by rw [heq_fn, h2, heq']⟩
 

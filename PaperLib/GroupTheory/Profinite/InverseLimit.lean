@@ -414,9 +414,9 @@ theorem kerSubgroup_strictAnti_of_ker_ne_bot
   refine strictAnti_nat_of_succ_lt fun n ↦ lt_of_le_of_ne (kerSubgroup_antitone (Nat.le_succ n))
     fun heq ↦ ?_
   obtain ⟨y, hy1⟩ := (Subgroup.ne_bot_iff_exists_ne_one (H := (T.bond n).ker)).mp (hker n)
-  obtain ⟨x, hx⟩ := proj_surjective hsurj (n + 1) y.1
+  obtain ⟨x, hx⟩ := proj_surjective hsurj (n + 1) y.val
   have hx0 : x ∈ T.kerSubgroup n := by
-    rw [mem_kerSubgroup_iff, ← Limit.bond_proj x n, ← proj_apply (n + 1) x, hx]; exact y.2
+    rw [mem_kerSubgroup_iff, ← Limit.bond_proj x n, ← proj_apply (n + 1) x, hx]; exact y.property
   rw [← heq] at hx0; exact hy1 (Subtype.ext (hx ▸ hx0))
 
 /-- If every single-step bonding homomorphism is surjective and has nontrivial kernel, then
@@ -425,7 +425,7 @@ theorem infinite_limit_of_surjective_of_ker_ne_bot
     (hsurj : ∀ k, Function.Surjective (T.bond k)) (hker : ∀ k, (T.bond k).ker ≠ ⊥) :
     Infinite T.Limit := by
   have hsa := kerSubgroup_strictAnti_of_ker_ne_bot hsurj hker
-  choose f hf using fun n ↦ IsConcreteLE.not_le_iff_exists.mp (hsa (Nat.lt_succ_self n)).not_ge
+  choose f hf using fun n ↦ not_le_iff_exists_mem_notMem.mp (hsa (Nat.lt_succ_self n)).not_ge
   refine Infinite.of_injective f fun m n hmn ↦ ?_
   by_contra hne
   wlog hlt : m < n generalizing m n
@@ -651,7 +651,7 @@ lemma shiftKernelSeq_obj (j i : ℕ) :
 
 lemma shiftKernelSeq_bond_coe (j i : ℕ) (x : (T.shiftKernelSeq j).obj (i + 1)) :
     ((T.shiftKernelSeq j).bond i x : T.obj (i + j)) =
-      T.bondingHom (i + j) (i + 1 + j) (Nat.add_le_add_right (Nat.le_succ i) j) x.1 := rfl
+      T.bondingHom (i + j) (i + 1 + j) (Nat.add_le_add_right (Nat.le_succ i) j) x.val := rfl
 
 /-- For any depth `j : ℕ`, the kernel `T.kerSubgroup j` is continuously isomorphic as a topological
 group to the sequential inverse limit of the shifted kernel sequence `T.shiftKernelSeq j`. (This
@@ -660,70 +660,71 @@ all levels are topological groups.) -/
 def kerContinuousMulEquiv [∀ n, TopologicalSpace (T.obj n)] (j : ℕ) :
     T.kerSubgroup j ≃ₜ* (T.shiftKernelSeq j).Limit where
   toFun x :=
-    Limit.mk (fun i ↦ ⟨x.1 (i + j), ⟨x.1, x.2, rfl⟩⟩) fun i ↦ Subtype.ext <| by
+    Limit.mk (fun i ↦ ⟨x.val (i + j), ⟨x.val, x.property, rfl⟩⟩) fun i ↦ Subtype.ext <| by
       rw [shiftKernelSeq_bond_coe]
-      exact Limit.bondingHom_proj x.1 (Nat.add_le_add_right (Nat.le_succ i) j)
+      exact Limit.bondingHom_proj x.val (Nat.add_le_add_right (Nat.le_succ i) j)
   invFun y :=
-    ⟨Limit.mk (fun k ↦ if hjk : k < j then 1 else (by omega : (k - j) + j = k) ▸ (y (k - j)).1)
+    ⟨Limit.mk (fun k ↦ if hjk : k < j then 1 else (by omega : (k - j) + j = k) ▸ (y (k - j)).val)
       (fun k ↦ by
-        have hy0 : (Nat.zero_add j) ▸ (y 0).1 = 1 := by
-          obtain ⟨x, hx, hxy⟩ := (y 0).2
+        have hy0 : (Nat.zero_add j) ▸ (y 0).val = 1 := by
+          obtain ⟨x, hx, hxy⟩ := (y 0).property
           have hx0 : ∀ {a : ℕ} (ha : a = j) (u : T.obj a), T.proj a x = u → ha ▸ u = 1 := by
             intro a ha u hxu; subst ha; rw [← hxu]; exact hx
-          exact hx0 (Nat.zero_add j) (y 0).1 hxy
+          exact hx0 (Nat.zero_add j) (y 0).val hxy
         split_ifs with hk1 hk
         · exact map_one _
         · exact (hk (Nat.lt_of_succ_lt hk1)).elim
         · have hzero : ∀ (b : ℕ) (hb0 : b = 0) (hkj : k + 1 = j) (hb : b + j = k + 1),
-              T.bond k (hb ▸ (y b).1) = 1 := by
+              T.bond k (hb ▸ (y b).val) = 1 := by
             intro b hb0 hkj hb; subst hb0
             have hc1 : ∀ {a : ℕ} (ha : a = j) (hb' : 0 + j = a) (u : T.obj (0 + j)),
                 hb' ▸ u = ha.symm ▸ ((Nat.zero_add j) ▸ u) := by
               intro a ha _ _; subst ha; rfl
             have hc2 : ∀ {a b : ℕ} (hab : a = b), hab ▸ (1 : T.obj a) = (1 : T.obj b) := by
               intro a b hab; subst hab; rfl
-            rw [hc1 hkj hb (y 0).1, hy0, hc2 hkj.symm, map_one]
+            rw [hc1 hkj hb (y 0).val, hy0, hc2 hkj.symm, map_one]
           exact hzero (k + 1 - j) (by omega) (by omega) _
         · have hstep : ∀ (a b c : ℕ) (ha : a + j = c) (hb : b + j = c + 1) (hba : b = a + 1),
-              T.bond c (hb ▸ (y b).1) = ha ▸ (y a).1 := by
+              T.bond c (hb ▸ (y b).val) = ha ▸ (y a).val := by
             intro a b c ha hb hba; subst hba; subst ha
             have h1 : T.bondingHom (a + j) (a + 1 + j) (Nat.add_le_add_right (Nat.le_succ a) j)
-                (y (a + 1)).1 = (y a).1 := congrArg Subtype.val (Limit.bond_proj y a)
+                (y (a + 1)).val = (y a).val := congrArg Subtype.val (Limit.bond_proj y a)
             have h2 : ∀ {p q : ℕ} (hpq : q = p + 1) (hle : p ≤ q) (u : T.obj q),
                 T.bondingHom p q hle u = T.bond p (hpq ▸ u) := by
               intro p q hpq _ u; cases hpq; exact T.bondingHom_succ p u
-            rw [← h1, h2 hb _ (y (a + 1)).1]
+            rw [← h1, h2 hb _ (y (a + 1)).val]
           exact hstep (k - j) (k + 1 - j) k (by omega) (by omega) (by omega)),
       mem_kerSubgroup_iff.mpr <| by
         rw [Limit.mk_apply]
         split_ifs with hnj
         · exact (lt_irrefl j hnj).elim
-        · obtain ⟨x, hx, hxy⟩ := (y 0).2
+        · obtain ⟨x, hx, hxy⟩ := (y 0).property
           have hy0 : ∀ {a : ℕ} (ha : a = j) (u : T.obj a), T.proj a x = u → ha ▸ u = 1 := by
             intro a ha u hxu; subst ha; rw [← hxu]; exact hx
           have hz0 : ∀ (a : ℕ) (ha : a = 0) (hb : a + j = j),
-              hb ▸ (y a).1 = (Nat.zero_add j) ▸ (y 0).1 := by intro a ha _; subst ha; rfl
-          rw [hz0 (j - j) (Nat.sub_self j) _, hy0 (Nat.zero_add j) (y 0).1 hxy]⟩
+              hb ▸ (y a).val = (Nat.zero_add j) ▸ (y 0).val := by intro a ha _; subst ha; rfl
+          rw [hz0 (j - j) (Nat.sub_self j) _, hy0 (Nat.zero_add j) (y 0).val hxy]⟩
   left_inv x := Subtype.ext <| Limit.ext fun k ↦ by
     rw [Limit.mk_apply]
     split_ifs with hk
-    · have hxj : x.1 j = 1 := x.2
-      rw [← Limit.bondingHom_proj x.1 hk.le, hxj, map_one]
+    · have hxj : x.val j = 1 := x.property
+      rw [← Limit.bondingHom_proj x.val hk.le, hxj, map_one]
     · rw [Limit.mk_apply]
-      have hc : ∀ (i : ℕ) (hi : i + j = k), hi ▸ x.1 (i + j) = x.1 k := by intro i hi; subst hi; rfl
+      have hc : ∀ (i : ℕ) (hi : i + j = k), hi ▸ x.val (i + j) = x.val k := by
+          intro i hi; subst hi; rfl
       exact hc (k - j) _
   right_inv y := Limit.ext fun i ↦ Subtype.ext <| by
     rw [Limit.mk_apply]; dsimp only; rw [Limit.mk_apply]
     split_ifs with hni
     · exact (by omega : False).elim
-    · have hc : ∀ (a : ℕ) (ha : a = i) (hb : a + j = i + j), hb ▸ (y a).1 = (y i).1 := by
+    · have hc : ∀ (a : ℕ) (ha : a = i) (hb : a + j = i + j), hb ▸ (y a).val = (y i).val := by
         intro a ha _; subst ha; rfl
       exact hc (i + j - j) (Nat.add_sub_cancel i j) _
   map_mul' _ _ := Limit.ext fun _ ↦ Subtype.ext rfl
   continuous_toFun :=
     (isInducing_coe (T := T.shiftKernelSeq j)).continuous_iff.mpr <|
       continuous_pi fun i ↦ Continuous.subtype_mk
-        ((continuous_proj (i + j)).comp continuous_subtype_val) _
+        ((continuous_proj (i + j)).comp continuous_subtypeVal) _
   continuous_invFun := Continuous.subtype_mk
     ((isInducing_coe (T := T)).continuous_iff.mpr <| continuous_pi fun k ↦ by
       simp only [Function.comp_apply, Limit.mk_apply]
@@ -734,25 +735,26 @@ def kerContinuousMulEquiv [∀ n, TopologicalSpace (T.obj n)] (j : ℕ) :
             Continuous (fun u : T.obj a ↦ (h ▸ u : T.obj b)) := fun h ↦ by
           cases h; exact continuous_id
         exact (hcont (by omega : (k - j) + j = k)).comp
-          (continuous_subtype_val.comp (continuous_proj (T := T.shiftKernelSeq j) (k - j)))) _
+          (continuous_subtypeVal.comp (continuous_proj (T := T.shiftKernelSeq j) (k - j)))) _
 
 @[simp, grind =]
 lemma kerContinuousMulEquiv_apply {T : InverseGroupSeq.{u}} [∀ n, TopologicalSpace (T.obj n)]
     (j : ℕ) (x : T.kerSubgroup j) (i : ℕ) :
-    (T.kerContinuousMulEquiv j x i : T.obj (i + j)) = x.1 (i + j) := rfl
+    (T.kerContinuousMulEquiv j x i : T.obj (i + j)) = x.val (i + j) := rfl
 
 @[simp]
 lemma kerContinuousMulEquiv_symm_apply {T : InverseGroupSeq.{u}} [∀ n, TopologicalSpace (T.obj n)]
     (j i : ℕ) (y : (T.shiftKernelSeq j).Limit) :
-    ((T.kerContinuousMulEquiv j).symm y).1 (i + j) = (y i).1 := by
+    ((T.kerContinuousMulEquiv j).symm y).val (i + j) = (y i).val := by
   rw [← kerContinuousMulEquiv_apply j _ i, ContinuousMulEquiv.apply_symm_apply]
 
 @[simp]
 lemma kerContinuousMulEquiv_symm_apply_of_lt {T : InverseGroupSeq.{u}}
     [∀ n, TopologicalSpace (T.obj n)] {j k : ℕ} (hk : k < j) (y : (T.shiftKernelSeq j).Limit) :
-    ((T.kerContinuousMulEquiv j).symm y).1 k = 1 := by
-  have hx0 : ((T.kerContinuousMulEquiv j).symm y).1 j = 1 := ((T.kerContinuousMulEquiv j).symm y).2
-  rw [← Limit.bondingHom_proj ((T.kerContinuousMulEquiv j).symm y).1 hk.le, hx0, map_one]
+    ((T.kerContinuousMulEquiv j).symm y).val k = 1 := by
+  have hx0 : ((T.kerContinuousMulEquiv j).symm y).val j = 1 :=
+      ((T.kerContinuousMulEquiv j).symm y).property
+  rw [← Limit.bondingHom_proj ((T.kerContinuousMulEquiv j).symm y).val hk.le, hx0, map_one]
 
 end ShiftKernelSeq
 

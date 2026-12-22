@@ -55,6 +55,8 @@ small-instance base cases.
   Optimization*, Springer (1993), `doi:10.1007/978-3-642-78240-4`.
 - P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge Univ. Press (2009),
   `doi:10.1017/cbo9780511801655`.
+* Sunny Atalig, Marek Chrobak, *A Tight Threshold Bound for Search Trees with 2-way
+  Comparisons*, arXiv:2312.03896 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -721,39 +723,39 @@ section Thresholds
 
 private def liftSubtype {α : Type*} (s : Finset α) :
     TwoWaySearchTree ↥s → TwoWaySearchTree α
-  | .leaf k => .leaf k.1
-  | .eqNode k l r => .eqNode k.1 (liftSubtype s l) (liftSubtype s r)
-  | .ltNode k l r => .ltNode k.1 (liftSubtype s l) (liftSubtype s r)
+  | .leaf k => .leaf k.val
+  | .eqNode k l r => .eqNode k.val (liftSubtype s l) (liftSubtype s r)
+  | .ltNode k l r => .ltNode k.val (liftSubtype s l) (liftSubtype s r)
 
 private theorem liftSubtype_search {α : Type*} [LinearOrder α] (s : Finset α)
     (T : TwoWaySearchTree ↥s) (q : ↥s) :
-    (liftSubtype s T).search q.1 = (T.search q).1 := by
+    (liftSubtype s T).search q.val = (T.search q).val := by
   induction T with
   | leaf _ => rfl
   | eqNode k l r ihl ihr =>
       by_cases hq : q = k
       · subst hq; simp [liftSubtype, ihl]
-      · have hne : q.1 ≠ k.1 := fun h ↦ hq (Subtype.ext h)
+      · have hne : q.val ≠ k.val := fun h ↦ hq (Subtype.ext h)
         simp [liftSubtype, hq, hne, ihr]
   | ltNode k l r ihl ihr =>
       by_cases hq : q < k
-      · simp [liftSubtype, hq, show q.1 < k.1 from hq, ihl]
-      · simp [liftSubtype, hq, show ¬ q.1 < k.1 from hq, ihr]
+      · simp [liftSubtype, hq, show q.val < k.val from hq, ihl]
+      · simp [liftSubtype, hq, show ¬ q.val < k.val from hq, ihr]
 
 private theorem liftSubtype_depthOf {α : Type*} [LinearOrder α] (s : Finset α)
     (T : TwoWaySearchTree ↥s) (q : ↥s) :
-    (liftSubtype s T).depthOf q.1 = T.depthOf q := by
+    (liftSubtype s T).depthOf q.val = T.depthOf q := by
   induction T with
   | leaf _ => rfl
   | eqNode k l r ihl ihr =>
       by_cases hq : q = k
       · subst hq; simp [liftSubtype, ihl]
-      · have hne : q.1 ≠ k.1 := fun h ↦ hq (Subtype.ext h)
+      · have hne : q.val ≠ k.val := fun h ↦ hq (Subtype.ext h)
         simp [liftSubtype, hq, hne, ihr]
   | ltNode k l r ihl ihr =>
       by_cases hq : q < k
-      · simp [liftSubtype, hq, show q.1 < k.1 from hq, ihl]
-      · simp [liftSubtype, hq, show ¬ q.1 < k.1 from hq, ihr]
+      · simp [liftSubtype, hq, show q.val < k.val from hq, ihl]
+      · simp [liftSubtype, hq, show ¬ q.val < k.val from hq, ihr]
 
 private theorem liftSubtype_isSearchTreeOn {α : Type*} [LinearOrder α] (s : Finset α)
     {T : TwoWaySearchTree ↥s} (hT : T.IsSearchTreeOn Finset.univ) :
@@ -765,7 +767,7 @@ private theorem liftSubtype_isSearchTreeOn {α : Type*} [LinearOrder α] (s : Fi
 
 private theorem liftSubtype_cost {α : Type*} [LinearOrder α] (s : Finset α)
     (T : TwoWaySearchTree ↥s) (w : α → ℝ) :
-    (liftSubtype s T).cost w s = T.cost (fun x : ↥s ↦ w x.1) Finset.univ := by
+    (liftSubtype s T).cost w s = T.cost (fun x : ↥s ↦ w x.val) Finset.univ := by
   rw [cost_def, cost_def]
   refine (Finset.sum_coe_sort s (fun q ↦ w q * ((liftSubtype s T).depthOf q : ℝ))).symm.trans ?_
   refine Finset.sum_congr rfl (fun x _ ↦ ?_)
@@ -823,11 +825,11 @@ private theorem restrictSubtype_isSearchTreeOn {α : Type*} [LinearOrder α] {s 
   apply Subtype.ext
   have h1 := liftSubtype_search s (restrictSubtype s d T) q
   rw [liftSubtype_restrictSubtype d hk] at h1
-  exact h1.symm.trans (isSearchTreeOn_iff.mp hT q.1 q.2)
+  exact h1.symm.trans (isSearchTreeOn_iff.mp hT q.val q.property)
 
 private theorem restrictSubtype_cost {α : Type*} [LinearOrder α] {s : Finset α} (d : ↥s)
     {T : TwoWaySearchTree α} (hk : T.keysIn s) (w : α → ℝ) :
-    (restrictSubtype s d T).cost (fun x : ↥s ↦ w x.1) Finset.univ = T.cost w s := by
+    (restrictSubtype s d T).cost (fun x : ↥s ↦ w x.val) Finset.univ = T.cost w s := by
   rw [← liftSubtype_cost, liftSubtype_restrictSubtype d hk]
 
 private theorem exists_normal_optimal_eqNode_of_exists_optimal_eqNode {α : Type*} [LinearOrder α]
@@ -874,7 +876,7 @@ private theorem exists_normal_optimal_eqNode_of_exists_optimal_eqNode {α : Type
 private theorem exists_optimal_eqNode_of_subtype_orderIso {α : Type*} {β : Type*}
     [LinearOrder α] [LinearOrder β] {s : Finset α} {t : Finset β} (e : ↥s ≃o ↥t)
     (hs : 2 ≤ s.card) {wα : α → ℝ} {wβ : β → ℝ} (hwα : ∀ q ∈ s, 0 ≤ wα q)
-    (hwβ : ∀ q ∈ t, 0 ≤ wβ q) (hwe : ∀ x : ↥s, wβ (e x).1 = wα x.1)
+    (hwβ : ∀ q ∈ t, 0 ≤ wβ q) (hwe : ∀ x : ↥s, wβ (e x).val = wα x.val)
     (hex : ∃ (k : α) (l r : TwoWaySearchTree α),
       (TwoWaySearchTree.eqNode k l r).IsOptimalOn wα s) :
     ∃ (k' : β) (l' r' : TwoWaySearchTree β),
@@ -889,7 +891,7 @@ private theorem exists_optimal_eqNode_of_subtype_orderIso {α : Type*} {β : Typ
   have hT_s_root : T_s = .eqNode d (restrictSubtype s d l) (restrictSubtype s d r) := by
     simp only [T_s, restrictSubtype, hk, ↓reduceDIte]
     rfl
-  have hT_s_opt : T_s.IsOptimalOn (fun x : ↥s ↦ wα x.1) Finset.univ := by
+  have hT_s_opt : T_s.IsOptimalOn (fun x : ↥s ↦ wα x.val) Finset.univ := by
     refine isOptimalOn_iff.mpr
       ⟨restrictSubtype_isSearchTreeOn d hkeys hopt.isSearchTreeOn, fun T' hT' ↦ ?_⟩
     rw [restrictSubtype_cost d hkeys wα, ← liftSubtype_cost s T' wα]
@@ -898,14 +900,14 @@ private theorem exists_optimal_eqNode_of_subtype_orderIso {α : Type*} {β : Typ
     ext y
     simp only [Finset.mem_map, Finset.mem_univ, true_and, iff_true]
     exact ⟨e.symm y, e.apply_symm_apply y⟩
-  have hT_t_opt : (T_s.mapOrderIso e).IsOptimalOn (fun y : ↥t ↦ wβ y.1) Finset.univ := by
+  have hT_t_opt : (T_s.mapOrderIso e).IsOptimalOn (fun y : ↥t ↦ wβ y.val) Finset.univ := by
     rw [← hmap_univ, isOptimalOn_mapOrderIso_iff]
-    have hfun : (fun x : ↥s ↦ wβ (e x).1) = fun x : ↥s ↦ wα x.1 := funext hwe
+    have hfun : (fun x : ↥s ↦ wβ (e x).val) = fun x : ↥s ↦ wα x.val := funext hwe
     rwa [hfun]
   let d' : ↥t := e d
   let T_t := liftSubtype t (T_s.mapOrderIso e)
   have hT_t_root : T_t =
-      .eqNode d'.1 (liftSubtype t ((restrictSubtype s d l).mapOrderIso e))
+      .eqNode d'.val (liftSubtype t ((restrictSubtype s d l).mapOrderIso e))
         (liftSubtype t ((restrictSubtype s d r).mapOrderIso e)) := by
     dsimp only [T_t]
     rw [hT_s_root, mapOrderIso_eqNode]
@@ -915,22 +917,22 @@ private theorem exists_optimal_eqNode_of_subtype_orderIso {α : Type*} {β : Typ
       ⟨liftSubtype_isSearchTreeOn t hT_t_opt.isSearchTreeOn, fun T' hT' ↦ ?_⟩
     rw [liftSubtype_cost]
     have hnorm' : ((T'.spliceRedundant t).normalizeKeys t).IsNormalOn t :=
-      normalizeKeys_isNormalOn (spliceRedundant_isIrreducibleOn hT' ⟨d'.1, d'.2⟩)
+      normalizeKeys_isNormalOn (spliceRedundant_isIrreducibleOn hT' ⟨d'.val, d'.property⟩)
     have hkeys' : ((T'.spliceRedundant t).normalizeKeys t).keysIn t :=
       isNormalOn_keysIn (Finset.Subset.refl t) hnorm'
     have hcost_le' : ((T'.spliceRedundant t).normalizeKeys t).cost wβ t ≤ T'.cost wβ t := by
-      rw [normalizeKeys_cost (spliceRedundant_isIrreducibleOn hT' ⟨d'.1, d'.2⟩) wβ]
+      rw [normalizeKeys_cost (spliceRedundant_isIrreducibleOn hT' ⟨d'.val, d'.property⟩) wβ]
       exact T'.spliceRedundant_cost_le hwβ
     have hres_st := restrictSubtype_isSearchTreeOn d' hkeys' hnorm'.isSearchTreeOn
     have hres_cost := restrictSubtype_cost d' hkeys' wβ
     exact le_trans (hT_t_opt.cost_le hres_st) (hres_cost.symm ▸ hcost_le')
   rw [hT_t_root] at hT_t_opt'
-  exact ⟨d'.1, _, _, hT_t_opt'⟩
+  exact ⟨d'.val, _, _, hT_t_opt'⟩
 
 private theorem exists_optimal_eqNode_iff_of_subtype_orderIso {α : Type*} {β : Type*}
     [LinearOrder α] [LinearOrder β] {s : Finset α} {t : Finset β} (e : ↥s ≃o ↥t)
     (hs : 2 ≤ s.card) {wα : α → ℝ} {wβ : β → ℝ} (hwα : ∀ q ∈ s, 0 ≤ wα q)
-    (hwe : ∀ x : ↥s, wβ (e x).1 = wα x.1) :
+    (hwe : ∀ x : ↥s, wβ (e x).val = wα x.val) :
     (∃ (k : α) (l r : TwoWaySearchTree α), (TwoWaySearchTree.eqNode k l r).IsOptimalOn wα s) ↔
       (∃ (k' : β) (l' r' : TwoWaySearchTree β),
         (TwoWaySearchTree.eqNode k' l' r').IsOptimalOn wβ t) := by
@@ -938,19 +940,20 @@ private theorem exists_optimal_eqNode_iff_of_subtype_orderIso {α : Type*} {β :
     simpa only [Fintype.card_coe] using Fintype.card_congr e.toEquiv
   have hwβ : ∀ q ∈ t, 0 ≤ wβ q := by
     intro q hq
-    have heq : q = (e (e.symm ⟨q, hq⟩)).1 := congrArg Subtype.val (e.apply_symm_apply ⟨q, hq⟩).symm
+    have heq : q = (e (e.symm ⟨q, hq⟩)).val :=
+        congrArg Subtype.val (e.apply_symm_apply ⟨q, hq⟩).symm
     rw [heq, hwe]
-    exact hwα _ (e.symm ⟨q, hq⟩).2
+    exact hwα _ (e.symm ⟨q, hq⟩).property
   refine ⟨exists_optimal_eqNode_of_subtype_orderIso e hs hwα hwβ hwe,
     exists_optimal_eqNode_of_subtype_orderIso e.symm (ht_card ▸ hs) hwβ hwα (fun y ↦ ?_)⟩
   have heq := hwe (e.symm y)
-  have h1 : (e (e.symm y)).1 = y.1 := congrArg Subtype.val (e.apply_symm_apply y)
+  have h1 : (e (e.symm y)).val = y.val := congrArg Subtype.val (e.apply_symm_apply y)
   rw [h1] at heq
   exact heq.symm
 
 private def univOrderIso (α : Type*) [LinearOrder α] [Fintype α] :
     ↥(Finset.univ : Finset α) ≃o α where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, Finset.mem_univ x⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -1176,7 +1179,7 @@ private theorem cost_ge_two_weight_sub_of_card_eq_three {s : Finset α} {w : α 
           cost_nonneg l (fun q hq ↦ hw q (Finset.filter_subset _ _ hq))
         by_cases hL0 : (s.filter (· < k)) = ∅
         · rw [hL0, weight_empty, zero_add] at hw_split; linarith
-        · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hL0
+        · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hL0
           have hsL : s.filter (· < k) = {x} := Finset.eq_singleton_iff_unique_mem.mpr
             ⟨hx, fun q hq ↦ Finset.card_le_one.mp hL1 q hq x hx⟩
           rw [hsL, weight_singleton] at hw_split
@@ -1188,7 +1191,7 @@ private theorem cost_ge_two_weight_sub_of_card_eq_three {s : Finset α} {w : α 
         rcases le_or_gt (s.filter (k ≤ ·)).card 1 with hR1 | hR2
         · by_cases hR0 : (s.filter (k ≤ ·)) = ∅
           · rw [hR0, weight_empty, add_zero] at hw_split; linarith
-          · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hR0
+          · obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hR0
             have hsR : s.filter (k ≤ ·) = {x} := Finset.eq_singleton_iff_unique_mem.mpr
               ⟨hx, fun q hq ↦ Finset.card_le_one.mp hR1 q hq x hx⟩
             rw [hsR, weight_singleton] at hw_split

@@ -15,7 +15,13 @@ import Mathlib.Computability.Primrec.List
 import Mathlib.GroupTheory.FreeGroup.Reduce
 import Mathlib.Tactic.FinCases
 import TauCeti.Computability.Partrec.List
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Decidable Subgroups of Free Groups Are Strongly Benign
@@ -123,7 +129,7 @@ private lemma fg_sup {G : Type*} [Group G] {H₁ H₂ : Subgroup G}
         (by rw [← MonoidHom.map_closure, hT₁]; exact ⟨⟨x, hx⟩, trivial, rfl⟩), rfl⟩)
       (fun x hx ↦ ⟨i₂ ⟨x, hx⟩, Subgroup.closure_mono Set.subset_union_right
         (by rw [← MonoidHom.map_closure, hT₂]; exact ⟨⟨x, hx⟩, trivial, rfl⟩), rfl⟩)
-  ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ (hle x.2).elim fun _ ⟨hy, h⟩ ↦ Subtype.ext h ▸ hy⟩
+  ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ (hle x.property).elim fun _ ⟨hy, h⟩ ↦ Subtype.ext h ▸ hy⟩
 
 private lemma freeGroup_mk_cons {α : Type*} (a : α) (b : Bool) (l : List (α × Bool)) :
     FreeGroup.mk ((a, b) :: l) =
@@ -166,11 +172,11 @@ def wordBase (n : ℕ) : ℕ := 2 * n + 1
 theorem wordBase_def (n : ℕ) : wordBase n = 2 * n + 1 := (rfl)
 
 /-- Nonzero digit in `{1, ..., 2n}` assigned to a signed letter `ℓ : Fin n × Bool`. -/
-def letterDigit {n : ℕ} (ℓ : Fin n × Bool) : ℕ := 2 * ℓ.1.1 + if ℓ.2 then 1 else 2
+def letterDigit {n : ℕ} (ℓ : Fin n × Bool) : ℕ := 2 * ℓ.1.val + if ℓ.2 then 1 else 2
 
 /-- Definitional unfolding of `ClaphamEmbedding.letterDigit`. -/
 theorem letterDigit_def {n : ℕ} (ℓ : Fin n × Bool) :
-    letterDigit ℓ = 2 * ℓ.1.1 + if ℓ.2 then 1 else 2 := (rfl)
+    letterDigit ℓ = 2 * ℓ.1.val + if ℓ.2 then 1 else 2 := (rfl)
 
 /-- Every letter digit is at least `1`. -/
 theorem letterDigit_pos {n : ℕ} (ℓ : Fin n × Bool) : 1 ≤ letterDigit ℓ := by
@@ -178,7 +184,7 @@ theorem letterDigit_pos {n : ℕ} (ℓ : Fin n × Bool) : 1 ≤ letterDigit ℓ 
 
 /-- Every letter digit is strictly less than `wordBase n = 2 * n + 1`. -/
 theorem letterDigit_lt_wordBase {n : ℕ} (ℓ : Fin n × Bool) : letterDigit ℓ < wordBase n := by
-  have := ℓ.1.2; rw [letterDigit_def, wordBase_def]; split_ifs <;> omega
+  have := ℓ.1.isLt; rw [letterDigit_def, wordBase_def]; split_ifs <;> omega
 
 /-- Distinct signed letters receive distinct digits in `{1, ..., 2n}`. -/
 theorem letterDigit_injective {n : ℕ} : Function.Injective (letterDigit (n := n)) := by
@@ -249,7 +255,7 @@ private lemma primrec_decodeDigit (n : ℕ) : Primrec (decodeDigit n) := by
       (Primrec.const (wordBase n))) Primrec.id (Primrec.const (wordBase n))).of_eq fun r ↦ by
       simp only [id_eq]; split_ifs <;> omega
   refine ((Primrec.dom_finite fun j : Fin (wordBase n + 1) ↦
-    decodeDigit n j.1).comp hmin).of_eq fun r ↦ ?_
+    decodeDigit n j.val).comp hmin).of_eq fun r ↦ ?_
   by_cases hr : r < wordBase n
   · simp [Nat.min_eq_left (Nat.le_of_lt hr)]
   · simp [Nat.min_eq_right (Nat.le_of_not_lt hr), decodeDigit, hr]
@@ -295,7 +301,7 @@ private lemma decodeStep_iter_fst_zero (n : ℕ) :
     · simp only [decodeStep, hk0, ↓reduceIte]; cases hd : decodeDigit n (k % wordBase n) with
       | none => simp only [decodeStep_iter_zero]
       | some ℓ =>
-        have hB2 : 2 ≤ wordBase n := by have := ℓ.1.2; rw [wordBase_def]; omega
+        have hB2 : 2 ≤ wordBase n := by have := ℓ.1.isLt; rw [wordBase_def]; omega
         have hlt : k / wordBase n < k := Nat.div_lt_self (Nat.pos_of_ne_zero hk0) hB2
         exact decodeStep_iter_fst_zero n t (k / wordBase n) (ℓ :: acc) (by omega)
 
@@ -1057,15 +1063,17 @@ private lemma amalg_sup_benign_props {H G₁ G₂ : Type} [Group H] [Group G₁]
       AmalgProd.IsAlternatingReduced f₁ f₂ l' ∧ (∀ s ∈ l'.head?, s.isRight) ∧ AllAD l' ∧
       inl a₀ * AmalgProd.eval f₁ f₂ l' = d := by
     let g₁ : H₀ →* A :=
-      { toFun := fun h ↦ ⟨f₁ h.1, (show f₁ h.1 ∈ A ⊓ f₁.range from hA_inf ▸ ⟨h.1, h.2, rfl⟩).1⟩
+      { toFun := fun h ↦ ⟨f₁ h.val,
+          (show f₁ h.val ∈ A ⊓ f₁.range from hA_inf ▸ ⟨h.val, h.property, rfl⟩).1⟩
         map_one' := Subtype.ext (map_one f₁), map_mul' := fun _ _ ↦ Subtype.ext (map_mul f₁ _ _) }
     let g₂ : H₀ →* D₂ :=
-      { toFun := fun h ↦ ⟨f₂ h.1, (show f₂ h.1 ∈ D₂ ⊓ f₂.range from hD₂_inf ▸ ⟨h.1, h.2, rfl⟩).1⟩
+      { toFun := fun h ↦ ⟨f₂ h.val,
+          (show f₂ h.val ∈ D₂ ⊓ f₂.range from hD₂_inf ▸ ⟨h.val, h.property, rfl⟩).1⟩
         map_one' := Subtype.ext (map_one f₂), map_mul' := fun _ _ ↦ Subtype.ext (map_mul f₂ _ _) }
     have hg₁ : Function.Injective g₁ := fun _ _ h ↦ Subtype.ext (hf₁ (congrArg Subtype.val h))
     have hg₂ : Function.Injective g₂ := fun _ _ h ↦ Subtype.ext (hf₂ (congrArg Subtype.val h))
     let ψ : AmalgProd g₁ g₂ →* AmalgProd f₁ f₂ := AmalgProd.lift (inl.comp A.subtype)
-      (inr.comp D₂.subtype) (MonoidHom.ext fun h ↦ AmalgProd.inl_apply_eq_inr f₁ f₂ h.1)
+      (inr.comp D₂.subtype) (MonoidHom.ext fun h ↦ AmalgProd.inl_apply_eq_inr f₁ f₂ h.val)
     have hψ_eval : ∀ l : List (A ⊕ D₂), ψ (AmalgProd.eval g₁ g₂ l) =
         AmalgProd.eval f₁ f₂ (l.map (Sum.map Subtype.val Subtype.val)) := fun l ↦ by
       induction l with | nil => simp | cons s t ih =>
@@ -1080,10 +1088,10 @@ private lemma amalg_sup_benign_props {H G₁ G₂ : Type} [Group H] [Group G₁]
             have h1 := List.isChain_cons_cons.mp hch
             refine List.isChain_cons_cons.mpr ⟨?_, ih h1.2⟩; cases a <;> cases b <;> simp at h1 ⊢
       · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hs; have hnq := hne q hq; cases q with
-        | inl a => rintro ⟨h, hh⟩; obtain ⟨h', h0, hh'⟩ := show a.1 ∈ H₀.map f₁ from
-                     hA_inf ▸ ⟨a.2, h, hh⟩; exact hnq ⟨⟨h', h0⟩, Subtype.ext hh'⟩
-        | inr b => rintro ⟨h, hh⟩; obtain ⟨h', h0, hh'⟩ := show b.1 ∈ H₀.map f₂ from
-                     hD₂_inf ▸ ⟨b.2, h, hh⟩; exact hnq ⟨⟨h', h0⟩, Subtype.ext hh'⟩
+        | inl a => rintro ⟨h, hh⟩; obtain ⟨h', h0, hh'⟩ := show a.val ∈ H₀.map f₁ from
+                     hA_inf ▸ ⟨a.property, h, hh⟩; exact hnq ⟨⟨h', h0⟩, Subtype.ext hh'⟩
+        | inr b => rintro ⟨h, hh⟩; obtain ⟨h', h0, hh'⟩ := show b.val ∈ H₀.map f₂ from
+                     hD₂_inf ▸ ⟨b.property, h, hh⟩; exact hnq ⟨⟨h', h0⟩, Subtype.ext hh'⟩
     have hL'_le : L' ≤ ψ.range := sup_le
       (fun _ ⟨a, ha, h⟩ ↦ h ▸ ⟨AmalgProd.inl g₁ g₂ ⟨a, ha⟩, by simp [ψ, inl]⟩)
       (fun _ ⟨b, hb, h⟩ ↦ h ▸ ⟨AmalgProd.inr g₁ g₂ ⟨b, hb⟩, by simp [ψ, inr]⟩)
@@ -1091,18 +1099,21 @@ private lemma amalg_sup_benign_props {H G₁ G₂ : Type} [Group H] [Group G₁]
     obtain ⟨h, l, hrl, rfl⟩ := AmalgProd.exists_base_mul_alternatingReduced hg₁ hg₂ y
     have hmap_all : ∀ r : List (A ⊕ D₂), AllAD (r.map (Sum.map Subtype.val Subtype.val)) :=
       fun r s hs ↦ by obtain ⟨q, _, rfl⟩ := List.mem_map.mp hs; cases q with
-        | inl a => exact a.2 | inr b => exact b.2
+        | inl a => exact a.property | inr b => exact b.property
     cases l with
-    | nil => exact ⟨(g₁ h).1, [], (g₁ h).2, ⟨.nil, by simp⟩, by simp, by simp [AllAD], by simp [ψ]⟩
+    | nil => exact ⟨(g₁ h).val, [],
+        (g₁ h).property, ⟨.nil, by simp⟩, by simp, by simp [AllAD], by simp [ψ]⟩
     | cons s r => cases s with
-      | inr b => exact ⟨(g₁ h).1, (Sum.inr b :: r).map (Sum.map Subtype.val Subtype.val), (g₁ h).2,
+      | inr b => exact ⟨(g₁ h).val, (Sum.inr b :: r).map (Sum.map Subtype.val Subtype.val),
+          (g₁ h).property,
           hψ_red hrl, hhd_r _ _, hmap_all _, by rw [map_mul, hψ_eval]; simp [ψ]⟩
       | inl a =>
         have hhr : ∀ u ∈ (r.map (Sum.map Subtype.val Subtype.val)).head?, u.isRight := fun u hu ↦ by
           cases r with | nil => simp at hu | cons v _ =>
             simp only [List.map_cons, List.head?_cons, Option.mem_def, Option.some.injEq] at hu
             subst hu; have hv := (List.isChain_cons_cons.mp hrl.1).1; cases v <;> simp_all
-        refine ⟨(g₁ h).1 * a.1, r.map (Sum.map Subtype.val Subtype.val), A.mul_mem (g₁ h).2 a.2,
+        refine ⟨(g₁ h).val * a.val, r.map (Sum.map Subtype.val Subtype.val), A.mul_mem
+            (g₁ h).property a.property,
           hψ_red ⟨(List.isChain_cons.mp hrl.1).2, fun q hq ↦ hrl.2 q (List.mem_cons_of_mem _ hq)⟩,
           hhr, hmap_all _, ?_⟩
         rw [map_mul, map_mul, AmalgProd.eval_cons, map_mul, hψ_eval]; simp [ψ, mul_assoc]

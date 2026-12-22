@@ -56,6 +56,8 @@ frames.
 * J. Picado and A. Pultr, *Frames and Locales: Topology without Points*, Frontiers in Mathematics,
   Birkhäuser Basel (2011), DOI `10.1007/978-3-0348-0154-6`, ISBN `978-3-0348-0153-9`.
 * P. T. Johnstone, *Stone Spaces*, Cambridge University Press (1982), ISBN `0-521-23893-5`.
+* Igor Arrieta, Martín Hötzel Escardó, Ayberk Tosun, *The Patch Topology in Univalent
+  Foundations*, arXiv:2402.03134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,18 +223,18 @@ noncomputable def SmallIntensionalBasis.toSmallBasis {L : Type v} [SmallJoinFram
   have : Small.{w} img := small_range_of_small_index B.elem
   let e : Shrink.{w} img ≃ img := (equivShrink img).symm
   { index := Shrink.{w} img
-    elem := fun x ↦ (e x).1
+    elem := fun x ↦ (e x).val
     coverIndex := B.coverIndex
     coverMap := fun a j ↦ e.symm ⟨B.elem (B.coverMap a j), ⟨B.coverMap a j, rfl⟩⟩
     cover_directed := fun a ↦ by
-      have h : (fun j ↦ (e (e.symm ⟨B.elem (B.coverMap a j), ⟨B.coverMap a j, rfl⟩⟩)).1) =
+      have h : (fun j ↦ (e (e.symm ⟨B.elem (B.coverMap a j), ⟨B.coverMap a j, rfl⟩⟩)).val) =
           (fun j ↦ B.elem (B.coverMap a j)) := by
         ext j
         simp
       rw [h]
       exact B.cover_directed a
     cover_eq := fun a ↦ by
-      have h : (fun j ↦ (e (e.symm ⟨B.elem (B.coverMap a j), ⟨B.coverMap a j, rfl⟩⟩)).1) =
+      have h : (fun j ↦ (e (e.symm ⟨B.elem (B.coverMap a j), ⟨B.coverMap a j, rfl⟩⟩)).val) =
           (fun j ↦ B.elem (B.coverMap a j)) := by
         ext j
         simp
@@ -578,7 +580,8 @@ lemma isSmallSpectral_iff :
       (∀ a : L, ∃ (I : Type w) (f : I → L),
         (∀ i, IsSmallCompact.{v, w} (f i)) ∧ IsSmallDirected f ∧ a = famSup f) ∧
       Small.{w} (SmallCompactOpens.{v, w} L) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.compact_top, h.compact_inf, h.eq_famSup_compact, h.small_compactOpens⟩, fun ⟨h1, h2,
+      h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- A `SmallJoinFrame.{v, w} L` is *predicatively Stone* (`IsSmallStone`) if `⊤` is small compact,
 every element is the join of a small-directed family of clopens, and `SmallClopens L` is
@@ -599,7 +602,7 @@ lemma isSmallStone_iff :
       (∀ a : L, ∃ (I : Type w) (f : I → L),
         (∀ i, IsSmallClopen (f i)) ∧ IsSmallDirected f ∧ a = famSup f) ∧
       Small.{w} (SmallClopens L) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.compact_top, h.eq_famSup_clopen, h.small_clopens⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 variable {L}
 
@@ -621,8 +624,8 @@ theorem IsSmallStone.isSmallCompact_iff_isSmallClopen [IsSmallStone.{v, w} L] {u
 @[expose]
 def IsSmallStone.compactEquivClopen [IsSmallStone.{v, w} L] :
     SmallCompactOpens.{v, w} L ≃ SmallClopens L where
-  toFun k := ⟨k.1, IsSmallStone.isSmallCompact_iff_isSmallClopen.mp k.2⟩
-  invFun c := ⟨c.1, IsSmallStone.isSmallCompact_iff_isSmallClopen.mpr c.2⟩
+  toFun k := ⟨k.val, IsSmallStone.isSmallCompact_iff_isSmallClopen.mp k.property⟩
+  invFun c := ⟨c.val, IsSmallStone.isSmallCompact_iff_isSmallClopen.mpr c.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -666,33 +669,35 @@ theorem SmallIntensionalBasis.exists_eq_of_isSmallCompact (B : SmallIntensionalB
 noncomputable def IsSmallSpectral.toSmallBasis [IsSmallSpectral.{v, w} L] :
     SmallBasis.{v, w} L :=
   let hsm : Small.{w} (SmallCompactOpens.{v, w} L) := IsSmallSpectral.small_compactOpens
-  let hsmSub (a : L) : Small.{w} {k : SmallCompactOpens.{v, w} L // k.1 ≤ a} :=
+  let hsmSub (a : L) : Small.{w} {k : SmallCompactOpens.{v, w} L // k.val ≤ a} :=
     @small_subtype _ hsm _
   let e := @equivShrink.{w} (SmallCompactOpens.{v, w} L) hsm
   { index := @Shrink.{w} (SmallCompactOpens.{v, w} L) hsm
-    elem := fun i ↦ (e.symm i).1
-    coverIndex := fun a ↦ @Shrink.{w} {k : SmallCompactOpens.{v, w} L // k.1 ≤ a} (hsmSub a)
+    elem := fun i ↦ (e.symm i).val
+    coverIndex := fun a ↦ @Shrink.{w} {k : SmallCompactOpens.{v, w} L // k.val ≤ a} (hsmSub a)
     coverMap := fun a j ↦
-      e ((@equivShrink.{w} {k : SmallCompactOpens.{v, w} L // k.1 ≤ a} (hsmSub a)).symm j).1
+      e ((@equivShrink.{w} {k : SmallCompactOpens.{v, w} L // k.val ≤ a} (hsmSub a)).symm j).val
     cover_directed := fun a ↦ by
-      let eSub := @equivShrink.{w} {k : SmallCompactOpens.{v, w} L // k.1 ≤ a} (hsmSub a)
-      have hsimp : (fun j ↦ (e.symm (e (eSub.symm j).1)).1) = fun j ↦ (eSub.symm j).1.1 := by
+      let eSub := @equivShrink.{w} {k : SmallCompactOpens.{v, w} L // k.val ≤ a} (hsmSub a)
+      have hsimp : (fun j ↦ (e.symm (e (eSub.symm j).val)).val) =
+          fun j ↦ (eSub.symm j).val.val := by
         ext j; simp [eSub]
       rw [hsimp]
       refine ⟨⟨eSub ⟨⟨⊥, isSmallCompact_bot⟩, bot_le⟩⟩, fun j₁ j₂ ↦ ?_⟩
-      let k₁ := (eSub.symm j₁).1
-      let k₂ := (eSub.symm j₂).1
-      let k₁₂ : SmallCompactOpens.{v, w} L := ⟨k₁.1 ⊔ k₂.1, k₁.2.sup k₂.2⟩
-      have hk₁₂ : k₁₂.1 ≤ a := sup_le (eSub.symm j₁).2 (eSub.symm j₂).2
+      let k₁ := (eSub.symm j₁).val
+      let k₂ := (eSub.symm j₂).val
+      let k₁₂ : SmallCompactOpens.{v, w} L := ⟨k₁.val ⊔ k₂.val, k₁.property.sup k₂.property⟩
+      have hk₁₂ : k₁₂.val ≤ a := sup_le (eSub.symm j₁).property (eSub.symm j₂).property
       refine ⟨eSub ⟨k₁₂, hk₁₂⟩, ?_, ?_⟩
       · simp [k₁₂, k₁]
       · simp [k₁₂, k₂]
     cover_eq := fun a ↦ by
-      let eSub := @equivShrink.{w} {k : SmallCompactOpens.{v, w} L // k.1 ≤ a} (hsmSub a)
-      have hsimp : (fun j ↦ (e.symm (e (eSub.symm j).1)).1) = fun j ↦ (eSub.symm j).1.1 := by
+      let eSub := @equivShrink.{w} {k : SmallCompactOpens.{v, w} L // k.val ≤ a} (hsmSub a)
+      have hsimp : (fun j ↦ (e.symm (e (eSub.symm j).val)).val) =
+          fun j ↦ (eSub.symm j).val.val := by
         ext j; simp [eSub]
       rw [hsimp]
-      refine le_antisymm ?_ (SmallJoinFrame.famSup_le _ fun j ↦ (eSub.symm j).2)
+      refine le_antisymm ?_ (SmallJoinFrame.famSup_le _ fun j ↦ (eSub.symm j).property)
       rw [IsSmallSpectral.le_iff_forall_compact]
       intro k hk hka
       exact SmallJoinFrame.le_famSup_of_le _ (eSub ⟨⟨k, hk⟩, hka⟩) (by simp)
@@ -725,8 +730,8 @@ instance IsSmallStone.instULift [IsSmallStone.{v, w} L] :
   small_clopens := by
     have hsm : Small.{w} (SmallClopens L) := IsSmallStone.small_clopens
     let e : SmallClopens (ULift.{v'} L) ≃ SmallClopens L :=
-      { toFun := fun c ↦ ⟨c.1.down, smallWellInside_ulift_iff.mp c.2⟩
-        invFun := fun c ↦ ⟨⟨c.1⟩, smallWellInside_ulift_iff.mpr c.2⟩
+      { toFun := fun c ↦ ⟨c.val.down, smallWellInside_ulift_iff.mp c.property⟩
+        invFun := fun c ↦ ⟨⟨c.val⟩, smallWellInside_ulift_iff.mpr c.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact small_map e
@@ -746,8 +751,8 @@ instance IsSmallSpectral.instULift [IsSmallSpectral.{v, w} L] :
   small_compactOpens := by
     have hsm : Small.{w} (SmallCompactOpens.{v, w} L) := IsSmallSpectral.small_compactOpens
     let e : SmallCompactOpens.{max v v', w} (ULift.{v'} L) ≃ SmallCompactOpens.{v, w} L :=
-      { toFun := fun k ↦ ⟨k.1.down, smallWayBelow_ulift_iff.mp k.2⟩
-        invFun := fun k ↦ ⟨⟨k.1⟩, smallWayBelow_ulift_iff.mpr k.2⟩
+      { toFun := fun k ↦ ⟨k.val.down, smallWayBelow_ulift_iff.mp k.property⟩
+        invFun := fun k ↦ ⟨⟨k.val⟩, smallWayBelow_ulift_iff.mpr k.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact small_map e
@@ -805,15 +810,15 @@ example :
   refine ⟨?_, ?_⟩
   · intro I d _ htop
     classical
-    by_cases h : ∃ i : I, (d i).1 = Set.univ
+    by_cases h : ∃ i : I, (d i).val = Set.univ
     · obtain ⟨i, hi⟩ := h
       exact ⟨i, fun x _ ↦ by rw [hi]; trivial⟩
     · exfalso
-      have : ∀ i : I, Small.{v} (d i).1 := fun i ↦
-        (d i).2.resolve_right fun hi ↦ h ⟨i, hi⟩
-      have hsurj : Function.Surjective (fun p : Σ i : I, (d i).1 ↦ p.2.1) := by
+      have : ∀ i : I, Small.{v} (d i).val := fun i ↦
+        (d i).property.resolve_right fun hi ↦ h ⟨i, hi⟩
+      have hsurj : Function.Surjective (fun p : Σ i : I, (d i).val ↦ p.2.val) := by
         intro α
-        have hmem : α ∈ (famSup d : SmallSubsetOrUniv.{v}).1 := htop trivial
+        have hmem : α ∈ (famSup d : SmallSubsetOrUniv.{v}).val := htop trivial
         rw [SmallSubsetOrUniv.famSup_val, Set.mem_iUnion] at hmem
         obtain ⟨i, hi⟩ := hmem
         exact ⟨⟨i, ⟨α, hi⟩⟩, rfl⟩
@@ -824,7 +829,7 @@ example :
     let sgl : Type v → SmallSubsetOrUniv.{v} := fun α ↦ ⟨{α}, Or.inl inferInstance⟩
     have hcomp_sgl : ∀ α : Type v, IsSmallCompact.{v + 1, v} (sgl α) := by
       intro α I d _ hle
-      have hmem : α ∈ (famSup d : SmallSubsetOrUniv.{v}).1 := hle (Set.mem_singleton α)
+      have hmem : α ∈ (famSup d : SmallSubsetOrUniv.{v}).val := hle (Set.mem_singleton α)
       rw [SmallSubsetOrUniv.famSup_val, Set.mem_iUnion] at hmem
       obtain ⟨i, hi⟩ := hmem
       exact ⟨i, Set.singleton_subset_iff.mpr hi⟩
@@ -832,7 +837,7 @@ example :
         (⟨sgl α, hcomp_sgl α⟩ :
           SmallCompactOpens.{v + 1, v} SmallSubsetOrUniv.{v})) := by
       intro α β h
-      have hv : ({α} : Set (Type v)) = {β} := congrArg (fun p ↦ p.1.1) h
+      have hv : ({α} : Set (Type v)) = {β} := congrArg (fun p ↦ p.val.val) h
       exact Set.singleton_eq_singleton_iff.mp hv
     exact not_small_type.{v, v} (small_of_injective hinj)
 

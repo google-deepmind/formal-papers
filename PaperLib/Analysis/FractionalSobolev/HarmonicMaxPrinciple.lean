@@ -36,8 +36,8 @@ compactly supported barriers under standard Lean axioms `[propext, Classical.cho
   2nd ed., Springer (2001), Ch. 8.
 
 *:
-  * `\label{lem:hsmp-comparison}`: `ae_le_of_harmonicWeakSolution_and_barrier`.
-  * `\label{thm:hsmp-main}`: `exists_pos_continuous_rep_of_continuous_rep`.
+  * `ae_le_of_harmonicWeakSolution_and_barrier`.
+  * `exists_pos_continuous_rep_of_continuous_rep`.
 -/
 
 public section
@@ -684,7 +684,7 @@ private lemma strong_max_principle_one {q lam : ℝ}
       have htrans := congrFun (laplacian_comp_add_right (fun z : E ↦ ρ (‖z‖ ^ 2)) (-c)) x
       rw [htrans, ← sub_eq_add_neg]
       obtain ⟨hρ2, hd1, hd2⟩ := laplacian_hopf_barrier α R (‖x - c‖ ^ 2)
-      rw [hρ2.laplacian_comp_norm_sq, hd1, hd2]
+      rw [hρ2.contDiffAt.laplacian_comp_norm_sq, hd1, hd2]
       simp only [N]; ring
     have hwfn_x : wfn x = m * g x := by
       have hχ1 : χ x = 1 := χ.one_of_mem_closedBall (ball_subset_closedBall hx_ball)

@@ -68,6 +68,11 @@ for tropical cells over $\mathbb{R}^n$:
   `TropicalPolynomial.isBounded_closedCell_inter_zeroSumHyperplane_iff`,
   `TropicalPolynomial.isBounded_closedCell_activeMonomials_inter_zeroSumHyperplane_iff`,
   `TropicalPolynomial.isCompactPolyhedron_closedCell_activeMonomials_inter_zeroSumHyperplane_iff`
+
+## References
+
+* Shelby Cox, Mark Curiel, *The tropical polytope is the set of all weighted tropical
+  Fermat-Weber points*, arXiv:2310.07732 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,14 +255,15 @@ theorem isConvexPolyhedron_epigraph (f : TropicalPolynomial n) :
     rw [heq]
     exact TauCeti.isConvexPolyhedron_setOf_le g0
   · have heq : f.epigraph =
-        {p : (Fin n → ℝ) × ℝ | ∀ w : f.support, epiAffine w.1 (f.coeff w.1) p ≤ 0} := by
+        {p : (Fin n → ℝ) × ℝ | ∀ w : f.support, epiAffine w.val (f.coeff w.val) p ≤ 0} := by
       ext p
       rw [mem_epigraph_iff, eval_eq_sup' hne]
       simp only [Set.mem_ofPred_eq, Subtype.forall, epiAffine, ContinuousAffineMap.coe_mk]
       rw [Finset.sup'_le_iff]
       exact forall₂_congr fun w _ ↦ ⟨fun h ↦ sub_nonpos.mpr h, fun h ↦ sub_nonpos.mp h⟩
     rw [heq]
-    exact TauCeti.isConvexPolyhedron_setOf_forall fun w : f.support ↦ epiAffine w.1 (f.coeff w.1)
+    exact TauCeti.isConvexPolyhedron_setOf_forall fun w : f.support ↦ epiAffine w.val
+        (f.coeff w.val)
 
 /-- The epigraph of `f` is convex. -/
 theorem convex_epigraph (f : TropicalPolynomial n) : Convex ℝ f.epigraph :=
@@ -824,7 +830,7 @@ theorem isMinOn_zeroSumHyperplane_iff_mem_normalCellOfSlope {f : TropicalPolynom
     constructor
     · intro hmin y
       rw [bary_dotProduct_sub_eval hf_ne hf_hom y, hbx]
-      exact neg_le_neg (hmin _ (Convexity.zeroSumProj (Fin n) y).2)
+      exact neg_le_neg (hmin _ (Convexity.zeroSumProj (Fin n) y).property)
     · intro hcell z hz
       have hle := hcell z
       rw [bary_dotProduct_sub_eval hf_ne hf_hom z, Convexity.zeroSumProj_of_mem hz, hbx] at hle
@@ -868,7 +874,7 @@ theorem exists_isMinOn_zeroSumHyperplane_iff_barycenter_mem_newtonPolytope
       obtain ⟨y, hy⟩ := normalCellOfSlope_nonempty_of_mem_newtonPolytope hf_ne hbary
       let py : Fin n → ℝ := Convexity.zeroSumProj (Fin n) y
       have hpy_mem : py ∈ Convexity.zeroSumHyperplane (Fin n) :=
-        (Convexity.zeroSumProj (Fin n) y).2
+        (Convexity.zeroSumProj (Fin n) y).property
       refine ⟨py, hpy_mem,
         (isMinOn_zeroSumHyperplane_iff_mem_normalCellOfSlope hf_ne hf_hom hpy_mem).mpr fun z ↦ ?_⟩
       have hpy : dotProduct bary py - f.eval py = dotProduct bary y - f.eval y := by
@@ -985,7 +991,7 @@ theorem isConvexPolyhedron_closedCell (f : TropicalPolynomial n) (B : Finset (Fi
     TauCeti.IsConvexPolyhedron (f.closedCell B) := by
   have heq : f.closedCell B =
       {x : Fin n → ℝ | ∀ p : B × f.support,
-        dotContAffine (p.2.1 - p.1.1) (f.coeff p.2.1 - f.coeff p.1.1) x ≤ 0} := by
+        dotContAffine (p.2.val - p.1.val) (f.coeff p.2.val - f.coeff p.1.val) x ≤ 0} := by
     ext x
     simp only [mem_closedCell, Set.mem_ofPred_eq, Prod.forall, Subtype.forall,
       dotContAffine_apply, sub_dotProduct]
@@ -1072,7 +1078,7 @@ theorem zeroSumProj_mem_closedCell_activeMonomials_inter_zeroSumHyperplane
       (f.activeMonomials_subset_support x₀)).mpr Subset.rfl
   have hx₀_eq : x₀ = (Convexity.zeroSumProj (Fin n) x₀ : Fin n → ℝ) + c • (1 : Fin n → ℝ) := by
     rw [add_comm, hc, sub_add_cancel]
-  refine ⟨?_, (Convexity.zeroSumProj (Fin n) x₀).2⟩
+  refine ⟨?_, (Convexity.zeroSumProj (Fin n) x₀).property⟩
   rw [← hf_hom.mem_closedCell_add_smul_one_iff (f.activeMonomials_subset_support x₀)
     (Convexity.zeroSumProj (Fin n) x₀ : Fin n → ℝ) c, ← hx₀_eq]
   exact hx₀_cell
@@ -1125,7 +1131,8 @@ theorem isBounded_closedCell_inter_zeroSumHyperplane_iff {f : TropicalPolynomial
       obtain ⟨L, hL⟩ := hFexp hFne
       obtain ⟨u, hu⟩ := linearMap_eq_dotProduct L.toLinearMap
       let v : Fin n → ℝ := Convexity.zeroSumProj (Fin n) u
-      have hv_zero : v ∈ Convexity.zeroSumHyperplane (Fin n) := (Convexity.zeroSumProj (Fin n) u).2
+      have hv_zero : v ∈ Convexity.zeroSumHyperplane (Fin n) :=
+          (Convexity.zeroSumProj (Fin n) u).property
       obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (sub_zeroSumProj_mem_span_one u)
       have hv_diff : ∀ y ∈ f.newtonPolytope, ∀ z ∈ f.newtonPolytope,
           dotProduct v y - dotProduct v z = L y - L z := fun y hy z hz ↦ by

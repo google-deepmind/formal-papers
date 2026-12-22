@@ -4,6 +4,8 @@ public import PaperLib.Algebra.LeftBrace.YangBaxter
 public import PaperLib.Algebra.Quandle.Basic
 public import Mathlib.Order.Lattice
 
+import PaperLib.Algebra.YangBaxter.StrongSemilatticeExt
+
 /-!
 # Płonka Sums of Shelves and Strong Semilattices of Yang--Baxter Solutions
 
@@ -31,9 +33,15 @@ whose left multiplications or solution maps fail to be bijective.
   `YangBaxter.exists_nontrivial_strongSemilatticeSol_not_bijective`: strong semilattices of
   set-theoretic Yang--Baxter solutions over a meet-semilattice, verification of the Yang--Baxter
   equation on the total space, and a nontrivial non-bijective strong-semilattice solution witness.
+
+## References
+
+* Marzia Mazzotta, Paola Stefanelli, Magdalena Wiertel, *Quasi racks, quasi bijective and quasi
+  non-degenerate set-theoretic solutions of the Yang-Baxter equation*, arXiv:2512.04215 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Quandles
 
@@ -45,7 +53,7 @@ section LeftMul
 variable {X : Type*} [Shelf X]
 
 /-- Left multiplication map $L_x : X \to X$, $y \mapsto x \triangleright y$, of a shelf $X$. -/
-def leftMul (x : X) : X → X := Shelf.act x
+@[expose] def leftMul (x : X) : X → X := Shelf.act x
 
 lemma leftMul_def (x : X) : leftMul x = Shelf.act x := rfl
 
@@ -76,7 +84,7 @@ attribute [simp, grind =] PlonkaBundle.map_refl PlonkaBundle.map_comp
 namespace PlonkaBundle
 
 /-- Constant Płonka bundle over $Y$ with fixed shelf fiber $S$ and identity connecting maps. -/
-def const (Y S : Type*) [SemilatticeInf Y] [Shelf S] : PlonkaBundle Y (fun _ ↦ S) where
+@[expose] def const (Y S : Type*) [SemilatticeInf Y] [Shelf S] : PlonkaBundle Y (fun _ ↦ S) where
   map _ _ _ := ShelfHom.id S
   map_refl _ _ := rfl
   map_comp _ _ _ _ _ _ := rfl
@@ -169,7 +177,7 @@ theorem mk_act_mk {α : Y} (x y : X α) :
 
 /-- Index projection $\mathrm{proj} : \bigsqcup_{\alpha \in Y} X_\alpha \to Y$ sending each element
 of a Płonka sum to its semilattice index. -/
-def proj : PlonkaSum B → Y := PlonkaSum.idx
+@[expose] def proj : PlonkaSum B → Y := PlonkaSum.idx
 
 lemma proj_def : (proj : PlonkaSum B → Y) = PlonkaSum.idx := rfl
 
@@ -182,7 +190,7 @@ lemma proj_act (a b : PlonkaSum B) : proj (a ◃ b) = proj a ⊓ proj b := rfl
 
 /-- Canonical shelf homomorphism $X_\alpha \to_\triangleright \bigsqcup_{\beta \in Y} X_\beta$
 embedding the $\alpha$-fiber into `Shelf.PlonkaSum B`. -/
-def fiberHom (B : PlonkaBundle Y X) (α : Y) : X α →◃ PlonkaSum B where
+@[expose] def fiberHom (B : PlonkaBundle Y X) (α : Y) : X α →◃ PlonkaSum B where
   toFun x := ⟨α, x⟩
   map_act' {x y} := (mk_act_mk x y).symm
 
@@ -309,7 +317,7 @@ namespace StrongSemilatticeSolBundle
 
 /-- Constant strong semilattice bundle of YBE solutions over $Y$ with fixed solution $(X, r_0)$ and
 identity connecting maps. -/
-def const (Y : Type*) [SemilatticeInf Y] {X : Type*} {r₀ : X × X → X × X}
+@[expose] def const (Y : Type*) [SemilatticeInf Y] {X : Type*} {r₀ : X × X → X × X}
     (hr₀ : IsYBESolution r₀) : StrongSemilatticeSolBundle Y (fun _ ↦ X) (fun _ ↦ r₀) where
   isSol _ := hr₀
   map _ _ _ := id
@@ -321,6 +329,14 @@ def const (Y : Type*) [SemilatticeInf Y] {X : Type*} {r₀ : X × X → X × X}
 lemma const_map_apply {Y : Type*} [SemilatticeInf Y] {X : Type*} {r₀ : X × X → X × X}
     (hr₀ : IsYBESolution r₀) {α β : Y} (h : β ≤ α) (x : X) :
     (const Y hr₀).map h x = x := rfl
+
+private def toSolutionBundle {Y : Type*} [SemilatticeInf Y] {X : Y → Type*}
+    {r : ∀ α : Y, X α × X α → X α × X α} (B : StrongSemilatticeSolBundle Y X r) :
+    SolutionBundle Y X r where
+  map := B.map
+  map_refl := B.map_refl
+  map_comp := B.map_comp
+  isSolHom _ _ h x y := B.map_sol h x y
 
 end StrongSemilatticeSolBundle
 
@@ -334,23 +350,10 @@ end StrongSemilatticeSolBundle
 
 namespace StrongSemilatticeSol
 
-private lemma fst_sol_heq {Y : Type*} {X : Y → Type*} {r : ∀ α : Y, X α × X α → X α × X α}
-    {α β : Y} (h : α = β) {x₁ y₁ : X α} {x₂ y₂ : X β}
-    (hx : HEq x₁ x₂) (hy : HEq y₁ y₂) : HEq (r α (x₁, y₁)).1 (r β (x₂, y₂)).1 := by
-  subst h; cases hx; cases hy; rfl
-
-private lemma snd_sol_heq {Y : Type*} {X : Y → Type*} {r : ∀ α : Y, X α × X α → X α × X α}
-    {α β : Y} (h : α = β) {x₁ y₁ : X α} {x₂ y₂ : X β}
-    (hx : HEq x₁ x₂) (hy : HEq y₁ y₂) : HEq (r α (x₁, y₁)).2 (r β (x₂, y₂)).2 := by
-  subst h; cases hx; cases hy; rfl
-
 section SolStructure
 variable {Y : Type*} [SemilatticeInf Y] {X : Y → Type*}
 variable {r : ∀ α : Y, X α × X α → X α × X α}
 variable {B : StrongSemilatticeSolBundle Y X r}
-
-private lemma map_heq {α β γ : Y} (h₁ : β ≤ α) (h₂ : γ ≤ α) (h : β = γ) (x : X α) :
-    HEq (B.map h₁ x) (B.map h₂ x) := by subst h; rfl
 
 /-- Same-fiber elements of `StrongSemilatticeSol B` are equal iff their fiber values coincide. -/
 theorem mk_inj_iff {α : Y} {x y : X α} :
@@ -358,7 +361,7 @@ theorem mk_inj_iff {α : Y} {x y : X α} :
   ⟨fun h ↦ by injection h, fun h ↦ congrArg (mk α) h⟩
 
 /-- Index projection sending an element of `StrongSemilatticeSol B` to its semilattice index. -/
-def proj : StrongSemilatticeSol B → Y := StrongSemilatticeSol.idx
+@[expose] def proj : StrongSemilatticeSol B → Y := StrongSemilatticeSol.idx
 
 lemma proj_def : (proj : StrongSemilatticeSol B → Y) = StrongSemilatticeSol.idx := rfl
 
@@ -366,7 +369,7 @@ lemma proj_def : (proj : StrongSemilatticeSol B → Y) = StrongSemilatticeSol.id
 lemma proj_apply (a : StrongSemilatticeSol B) : proj a = a.idx := rfl
 
 /-- The strong semilattice solution map on `StrongSemilatticeSol B × StrongSemilatticeSol B`. -/
-def sol (B : StrongSemilatticeSolBundle Y X r)
+@[expose] def sol (B : StrongSemilatticeSolBundle Y X r)
     (p : StrongSemilatticeSol B × StrongSemilatticeSol B) :
     StrongSemilatticeSol B × StrongSemilatticeSol B :=
   let γ := p.1.idx ⊓ p.2.idx
@@ -405,7 +408,8 @@ theorem ybeRight_sol (b a : StrongSemilatticeSol B) :
 
 /-- Canonical embedding $x \mapsto \langle \alpha, x \rangle$ of the $\alpha$-fiber into
 `StrongSemilatticeSol B`. -/
-def fiberMap (B : StrongSemilatticeSolBundle Y X r) (α : Y) (x : X α) : StrongSemilatticeSol B :=
+@[expose] def fiberMap (B : StrongSemilatticeSolBundle Y X r) (α : Y) (x : X α) :
+    StrongSemilatticeSol B :=
   ⟨α, x⟩
 
 @[simp, grind =]
@@ -417,80 +421,28 @@ theorem fiberMap_injective (B : StrongSemilatticeSolBundle Y X r) (α : Y) :
     Function.Injective (fiberMap B α) :=
   fun _ _ h ↦ mk_inj_iff.mp h
 
+private def toSigmaEquiv (B : StrongSemilatticeSolBundle Y X r) :
+    SolEquiv (sol B) (StrongSemilatticeSolution B.toSolutionBundle) where
+  toFun a := ⟨a.idx, a.val⟩
+  invFun p := ⟨p.1, p.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_sol _ _ := rfl
+
 /-- Each fiber map `StrongSemilatticeSol.fiberMap B α` intertwines $r_\alpha$ and
 `StrongSemilatticeSol.sol B`. -/
 theorem fiberMap_sol (B : StrongSemilatticeSolBundle Y X r) (α : Y) (x y : X α) :
     sol B (fiberMap B α x, fiberMap B α y) =
       (fiberMap B α (r α (x, y)).1, fiberMap B α (r α (x, y)).2) := by
-  have hidx : α ⊓ α = α := inf_idem _
-  simp only [fiberMap_apply, sol_apply, Prod.mk.injEq]
-  have hx : HEq (B.map (inf_le_left (a := α) (b := α)) x) x := by
-    simpa only [B.map_refl] using map_heq (B := B) (inf_le_left (a := α) (b := α)) le_rfl hidx x
-  have hy : HEq (B.map (inf_le_right (a := α) (b := α)) y) y := by
-    simpa only [B.map_refl] using map_heq (B := B) (inf_le_right (a := α) (b := α)) le_rfl hidx y
-  exact ⟨StrongSemilatticeSol.ext hidx (fst_sol_heq hidx hx hy),
-    StrongSemilatticeSol.ext hidx (snd_sol_heq hidx hx hy)⟩
-
-private lemma map_fst_sol {α β : Y} (h : β ≤ α) (x y : X α) :
-    B.map h (r α (x, y)).1 = (r β (B.map h x, B.map h y)).1 :=
-  (congrArg Prod.fst (B.map_sol h x y)).symm
-
-private lemma map_snd_sol {α β : Y} (h : β ≤ α) (x y : X α) :
-    B.map h (r α (x, y)).2 = (r β (B.map h x, B.map h y)).2 :=
-  (congrArg Prod.snd (B.map_sol h x y)).symm
+  have h := StrongSemilatticeSolution.mk_same B.toSolutionBundle x y
+  exact Prod.ext
+    (congr_arg (fun q ↦ (⟨q.1.1, q.1.2⟩ : StrongSemilatticeSol B)) h)
+    (congr_arg (fun q ↦ (⟨q.2.1, q.2.2⟩ : StrongSemilatticeSol B)) h)
 
 /-- Every strong semilattice of set-theoretic YBE solutions is a set-theoretic YBE solution. -/
-theorem isYBESolution (B : StrongSemilatticeSolBundle Y X r) : IsYBESolution (sol B) := by
-  rw [isYBESolution_iff_forall]
-  intro a b c
-  let δ : Y := a.idx ⊓ b.idx ⊓ c.idx
-  have h1 : (a.idx ⊓ b.idx) ⊓ ((a.idx ⊓ b.idx) ⊓ c.idx) = δ := by
-    change (a.idx ⊓ b.idx) ⊓ ((a.idx ⊓ b.idx) ⊓ c.idx) = a.idx ⊓ b.idx ⊓ c.idx
-    rw [← inf_assoc, inf_idem]
-  have h2 : (a.idx ⊓ (b.idx ⊓ c.idx)) ⊓ (b.idx ⊓ c.idx) = δ := by
-    change (a.idx ⊓ (b.idx ⊓ c.idx)) ⊓ (b.idx ⊓ c.idx) = a.idx ⊓ b.idx ⊓ c.idx
-    rw [inf_assoc, inf_idem, inf_assoc]
-  have h3 : (a.idx ⊓ b.idx) ⊓ c.idx = δ := rfl
-  have h4 : a.idx ⊓ (b.idx ⊓ c.idx) = δ := (inf_assoc _ _ _).symm
-  let a' : X δ := B.map (inf_le_left.trans inf_le_left) a.val
-  let b' : X δ := B.map (inf_le_left.trans inf_le_right) b.val
-  let c' : X δ := B.map inf_le_right c.val
-  have hybe := (isYBESolution_iff_forall (r δ)).mp (B.isSol δ) a' b' c'
-  simp only [map12_apply, map23_apply, Prod.mk.injEq] at hybe
-  simp only [map12_apply, map23_apply, sol_apply, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩
-  · refine StrongSemilatticeSol.ext (h1.trans h4.symm) ?_
-    simp only [map_fst_sol, map_snd_sol, B.map_comp]
-    refine HEq.trans ?_ ((heq_of_eq hybe.1).trans ?_)
-    · exact fst_sol_heq h1
-        (fst_sol_heq h1 (map_heq _ _ h1 a.val) (map_heq _ _ h1 b.val))
-        (fst_sol_heq h1
-          (snd_sol_heq h1 (map_heq _ _ h1 a.val) (map_heq _ _ h1 b.val))
-          (map_heq _ _ h1 c.val))
-    · exact (fst_sol_heq h4 (map_heq _ _ h4 a.val)
-        (fst_sol_heq h4 (map_heq _ _ h4 b.val) (map_heq _ _ h4 c.val))).symm
-  · refine StrongSemilatticeSol.ext (h1.trans h2.symm) ?_
-    simp only [map_fst_sol, map_snd_sol, B.map_comp]
-    refine HEq.trans ?_ ((heq_of_eq hybe.2.1).trans ?_)
-    · exact snd_sol_heq h1
-        (fst_sol_heq h1 (map_heq _ _ h1 a.val) (map_heq _ _ h1 b.val))
-        (fst_sol_heq h1
-          (snd_sol_heq h1 (map_heq _ _ h1 a.val) (map_heq _ _ h1 b.val))
-          (map_heq _ _ h1 c.val))
-    · exact (fst_sol_heq h2
-        (snd_sol_heq h2 (map_heq _ _ h2 a.val)
-          (fst_sol_heq h2 (map_heq _ _ h2 b.val) (map_heq _ _ h2 c.val)))
-        (snd_sol_heq h2 (map_heq _ _ h2 b.val) (map_heq _ _ h2 c.val))).symm
-  · refine StrongSemilatticeSol.ext (h3.trans h2.symm) ?_
-    simp only [map_fst_sol, map_snd_sol, B.map_comp]
-    refine HEq.trans ?_ ((heq_of_eq hybe.2.2).trans ?_)
-    · exact snd_sol_heq h3
-        (snd_sol_heq h3 (map_heq _ _ h3 a.val) (map_heq _ _ h3 b.val))
-        (map_heq _ _ h3 c.val)
-    · exact (snd_sol_heq h2
-        (snd_sol_heq h2 (map_heq _ _ h2 a.val)
-          (fst_sol_heq h2 (map_heq _ _ h2 b.val) (map_heq _ _ h2 c.val)))
-        (snd_sol_heq h2 (map_heq _ _ h2 b.val) (map_heq _ _ h2 c.val))).symm
+theorem isYBESolution (B : StrongSemilatticeSolBundle Y X r) : IsYBESolution (sol B) :=
+  (toSigmaEquiv B).isYBESolution_iff.mpr
+    (StrongSemilatticeSolution.isYBESolution B.toSolutionBundle B.isSol)
 
 end SolStructure
 

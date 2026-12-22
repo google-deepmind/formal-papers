@@ -427,7 +427,7 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   let Z := bchPoly c x y
   let L : Fin d → Polynomial ℝ := fun a ↦ Polynomial.C (x a) + Polynomial.C (y a) * Polynomial.X
   let R : Fin d → Polynomial ℝ := fun a ↦ Z a - L a
-  have hR0 : ∀ m : ℕ, ∀ a : Fin d, a.1 < m → deg a < i + j → R a = 0 := by
+  have hR0 : ∀ m : ℕ, ∀ a : Fin d, a.val < m → deg a < i + j → R a = 0 := by
     intro m
     induction m with
     | zero => intro a ha; omega
@@ -435,9 +435,9 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       intro a ha hda
       rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp ha) with hlt | heq
       · exact ih a hlt hda
-      · have hRlt : ∀ u : Fin d, u.1 < a.1 → deg u < i + j → R u = 0 :=
+      · have hRlt : ∀ u : Fin d, u.val < a.val → deg u < i + j → R u = 0 :=
           fun u hu hdu ↦ ih u (by omega) hdu
-        have hW1 : ∀ a' : Fin d, a'.1 ≤ a.1 → deg a' < i + j →
+        have hW1 : ∀ a' : Fin d, a'.val ≤ a.val → deg a' < i + j →
             adPoly c Z (fun b ↦ (Z b).derivative) a' = 0 := by
           intro a' ha' hda'
           have hZe (u : Fin d) : Z u = L u + R u := by dsimp only [R]; ring
@@ -469,7 +469,7 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
             refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_
             by_cases hc : c u v a' = 0
             · simp [hc]
-            · have hult : u.1 < a'.1 := by
+            · have hult : u.val < a'.val := by
                 by_contra hge
                 exact hc (h.strict u v a' (le_trans (not_lt.mp hge) (le_max_left u v)))
               have hdu : deg u < i + j := lt_of_le_of_lt (h.2.2.2.2.2.1 (le_of_lt hult)) hda'
@@ -479,7 +479,7 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
             refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_
             by_cases hc : c u v a' = 0
             · simp [hc]
-            · have hvlt : v.1 < a'.1 := by
+            · have hvlt : v.val < a'.val := by
                 by_contra hge
                 exact hc (h.strict u v a' (le_trans (not_lt.mp hge) (le_max_right u v)))
               have hdv : deg v < i + j := lt_of_le_of_lt (h.2.2.2.2.2.1 (le_of_lt hvlt)) hda'
@@ -494,7 +494,7 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
             refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
             rw [hZe u, hZ'e v]; dsimp only [L]; ring
           rw [hexp, hX_Y, hY_Y, hR_Y, hZ_R']; ring
-        have hWk : ∀ t : ℕ, 1 ≤ t → ∀ a' : Fin d, a'.1 ≤ a.1 → deg a' < i + j →
+        have hWk : ∀ t : ℕ, 1 ≤ t → ∀ a' : Fin d, a'.val ≤ a.val → deg a' < i + j →
             iterAdPoly c Z t (fun b ↦ (Z b).derivative) a' = 0 := by
           intro t ht
           rcases Nat.exists_eq_add_of_le ht with ⟨t', rfl⟩
@@ -509,7 +509,7 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
             refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_
             by_cases hc : c u v a' = 0
             · simp [hc]
-            · have hvlt : v.1 < a'.1 := by
+            · have hvlt : v.val < a'.val := by
                 by_contra hge
                 exact hc (h.strict u v a' (le_trans (not_lt.mp hge) (le_max_right u v)))
               have hdv : deg v < i + j := lt_of_le_of_lt (h.2.2.2.2.2.1 (le_of_lt hvlt)) hda'
@@ -524,7 +524,7 @@ theorem bchCoord_eq_add_of_lt_add {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
             Finset.sum_eq_zero fun t ht ↦ by
               rw [hWk t (Finset.mem_Ico.mp ht).1 a le_rfl hda, mul_zero]
           rw [hsum0, sub_zero]; simp
-  have hRr := hR0 d r r.2 hr
+  have hRr := hR0 d r r.isLt hr
   have hZr : Z r = L r := sub_eq_zero.mp hRr
   rw [bchCoord_def, show bchPoly c x y r = L r from hZr]; simp [L]
 
@@ -580,7 +580,7 @@ private lemma isFiltration_bchFiltSubgroup {s d : ℕ} {Q : ℝ} {deg : Fin d �
   · intro i j
     rw [Subgroup.commutator_le]
     intro x hx y hy r hr
-    have hxy_yx : ∀ k : Fin d, k.1 ≤ r.1 →
+    have hxy_yx : ∀ k : Fin d, k.val ≤ r.val →
         bchCoord c x.val y.val k = bchCoord c y.val x.val k := fun k hk ↦ by
       have hdk : deg k < i + j := lt_of_le_of_lt (h.2.2.2.2.2.1 hk) hr
       rw [bchCoord_eq_add_of_lt_add h hx hy hdk,
@@ -708,7 +708,7 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
       exact (hzero_iff hs.length (iterCoordDeriv c hs g n)).mp (hderiv hs n) r hr
     have hfilt := isFiltration_bchFiltSubgroup h
     have hex_prefix : ∀ m : ℕ, ∃ P : Fin d → Polynomial ℝ, HasWeightedDeg deg 0 P ∧
-        ∀ (r : Fin d), r.1 < m → ∀ n : ℤ, (x n).val r = (P r).eval (n : ℝ) := by
+        ∀ (r : Fin d), r.val < m → ∀ n : ℤ, (x n).val r = (P r).eval (n : ℝ) := by
       intro m
       induction m with
       | zero => exact ⟨0, hasWeightedDeg_zero deg 0, fun r hr ↦ by omega⟩
@@ -716,7 +716,7 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
         obtain ⟨P₀, hP₀, hP₀_eq⟩ := ih
         by_cases hm : m < d
         · let rm : Fin d := ⟨m, hm⟩
-          let Q : Fin d → Polynomial ℝ := fun i ↦ if i.1 < m then P₀ i else 0
+          let Q : Fin d → Polynomial ℝ := fun i ↦ if i.val < m then P₀ i else 0
           have hQ : HasWeightedDeg deg 0 Q := fun i ↦ by
             dsimp only [Q]; split_ifs
             · exact hP₀ i
@@ -734,9 +734,9 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
           let w : ℤ → BCHPoint d := fun n ↦ x n * (y n)⁻¹
           have hw_poly : Group.IsPolySeq (bchFiltSubgroup h) w :=
             hx_poly.mul hfilt (hy_poly.inv hfilt)
-          have hxy_lt (n : ℤ) (i : Fin d) (hi : i.1 < m) : (x n).val i = (y n).val i := by
+          have hxy_lt (n : ℤ) (i : Fin d) (hi : i.val < m) : (x n).val i = (y n).val i := by
             simp [y, Q, hi, hP₀_eq i hi n]
-          have hw_zero_lt (n : ℤ) (i : Fin d) (hi : i.1 < m) : (w n).val i = 0 := by
+          have hw_zero_lt (n : ℤ) (i : Fin d) (hi : i.val < m) : (w n).val i = 0 := by
             change bchCoord c (x n).val (-(y n).val) i = 0
             rw [bchCoord_congr_le h.strict (x₂ := (y n).val) (y₂ := -(y n).val)
               (fun j hj ↦ ⟨hxy_lt n j (lt_of_le_of_lt hj hi), rfl⟩),
@@ -747,18 +747,18 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
             rw [bchCoord_eq_add_rem h.strict (x n).val (-(y n).val) rm]
             have hyrm : (y n).val rm = 0 := by simp [y, Q, rm]
             have htr : truncFin rm (x n).val = truncFin rm (y n).val := by
-              funext i; by_cases hi : i.1 < m
+              funext i; by_cases hi : i.val < m
               · rw [truncFin_apply_of_lt hi, truncFin_apply_of_lt hi, hxy_lt n i hi]
               · rw [truncFin_apply_of_le (not_lt.mp hi), truncFin_apply_of_le (not_lt.mp hi)]
             have htr_neg : truncFin rm (-(y n).val) = -(truncFin rm (y n).val) := by
-              funext i; by_cases hi : i.1 < m
+              funext i; by_cases hi : i.val < m
               · rw [truncFin_apply_of_lt hi, Pi.neg_apply, Pi.neg_apply, truncFin_apply_of_lt hi]
               · rw [truncFin_apply_of_le (not_lt.mp hi), Pi.neg_apply,
                   truncFin_apply_of_le (not_lt.mp hi), neg_zero]
             rw [htr, htr_neg, bchCoord_neg_right h.strict h.skew, Pi.neg_apply, hyrm]; simp
           have hiter_add : ∀ (k : ℕ) (u : ℤ → BCHPoint d),
-              (∀ n (i : Fin d), i.1 < m → (u n).val i = 0) →
-              (∀ n (i : Fin d), i.1 < m →
+              (∀ n (i : Fin d), i.val < m → (u n).val i = 0) →
+              (∀ n (i : Fin d), i.val < m →
                 (Group.iterDiscreteMulDeriv (List.replicate k 1) u n).val i = 0) ∧
               (∀ n, (Group.iterDiscreteMulDeriv (List.replicate k 1) u n).val rm =
                 realFwdDiff k (fun t ↦ (u t).val rm) n) := by
@@ -771,7 +771,7 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
               · rw [List.replicate_zero, Group.iterDiscreteMulDeriv_nil, realFwdDiff_zero]
             | succ k ihk =>
               intro u hu
-              have hstep_zero : ∀ n (i : Fin d), i.1 < m →
+              have hstep_zero : ∀ n (i : Fin d), i.val < m →
                   (Group.discreteMulDeriv 1 u n).val i = 0 := by
                 intro n i hi
                 rw [Group.discreteMulDeriv_apply]
@@ -788,11 +788,11 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
                   (u (n + 1)).val rm - (u n).val rm
                 rw [bchCoord_eq_add_rem h.strict (u (n + 1)).val (-(u n).val) rm]
                 have ht1 : truncFin rm (u (n + 1)).val = 0 := funext fun i ↦ by
-                  by_cases hi : i.1 < m
+                  by_cases hi : i.val < m
                   · rw [truncFin_apply_of_lt hi]; exact hu (n + 1) i hi
                   · rw [truncFin_apply_of_le (not_lt.mp hi)]; rfl
                 have ht2 : truncFin rm (-(u n).val) = 0 := funext fun i ↦ by
-                  by_cases hi : i.1 < m
+                  by_cases hi : i.val < m
                   · rw [truncFin_apply_of_lt hi, Pi.neg_apply, hu n i hi, neg_zero]; rfl
                   · rw [truncFin_apply_of_le (not_lt.mp hi)]; rfl
                 rw [ht1, ht2, bchCoord_zero_right h.strict, Pi.neg_apply]; simp [sub_eq_add_neg]
@@ -818,10 +818,10 @@ theorem isCoordPolySeq_iff_iterCoordDeriv {s d : ℕ} {Q : ℝ} {deg : Fin d →
               simp only [hne, ↓reduceIte]; exact hxy_lt n r hlt
             · have he : r = rm := Fin.ext heq
               subst he; simp only [↓reduceIte, ← hw_rm n]; exact hR_eval n
-        · exact ⟨P₀, hP₀, fun r hr n ↦ hP₀_eq r (by have := r.2; omega) n⟩
+        · exact ⟨P₀, hP₀, fun r hr n ↦ hP₀_eq r (by have := r.isLt; omega) n⟩
     obtain ⟨P, hP, hPx⟩ := hex_prefix d
     have hx_coord : IsCoordPolySeq deg c (fun m ↦ (x m).val) :=
-      ⟨P, hP, fun n ↦ funext fun r ↦ hPx r r.2 n⟩
+      ⟨P, hP, fun n ↦ funext fun r ↦ hPx r r.isLt n⟩
     have hg_eq : g = fun n ↦ expToMalcev c (x n).val :=
       funext fun n ↦ (expToMalcev_malcevToExp h.strict (g n)).symm
     rw [hg_eq]

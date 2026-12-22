@@ -53,6 +53,11 @@ The proof separates the finite and infinite cases:
 * `Subfield.iUnion_proper_eq_univ_algebraicClosure_rat`: counterexample showing that finiteness
   cannot be omitted, expressing `AlgebraicClosure ℚ` as the infinite union of its proper simple
   subextensions `ℚ⟮x⟯`.
+
+## References
+
+* Martin Brandenburg, *A simple proof of the fundamental theorem of Galois theory*,
+  arXiv:2211.07508 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,7 +114,7 @@ theorem eq_top_of_biUnion_eq_univ {ι : Type*} (s : Finset ι) {L : ι → Subfi
           add_mem' := fun hx hy ↦ (L i).add_mem hx hy
           smul_mem' := fun c _ hx ↦ by
             rw [Subfield.smul_def]
-            exact (L i).mul_mem (hF_le i hi c.2) hx }
+            exact (L i).mul_mem (hF_le i hi c.property) hx }
       else ⊥
     have hcov_U : (⋃ i ∈ t, (U i : Set K)) = Set.univ := by
       refine Set.eq_univ_iff_forall.mpr fun x ↦ ?_
@@ -470,8 +475,8 @@ theorem iUnion_proper_eq_univ_algebraicClosure_rat :
         · simp [P, I]
         · have h1 : (X ^ n : ℤ[X]).coeff k = 0 := by simp [hkn.ne]
           have h2 : (C (2 : ℤ)).coeff k = 0 := by rw [coeff_C]; simp [hk0]
-          dsimp [P]
-          rw [h1, h2, sub_zero]
+          dsimp only [P]
+          rw [coeff_sub, h1, h2, sub_zero]
           exact I.zero_mem
       · rw [hP_deg]
         exact_mod_cast (by omega : 0 < n)

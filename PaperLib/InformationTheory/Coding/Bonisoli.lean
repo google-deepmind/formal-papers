@@ -93,7 +93,7 @@ theorem IsEquidistantCode.of_isMonomialEquivalent [CommSemiring R] [Fintype ι] 
   intro y hy hy0
   obtain ⟨x, hx, rfl⟩ := hy
   have hx0 : x ≠ 0 := fun h0 ↦ hy0 (by simp [h0])
-  simp only [LinearEquiv.coe_coe, hammingNorm_monomialEquiv]
+  simp only [LinearEquiv.coe_toLinearMap, hammingNorm_monomialEquiv]
   exact hC x hx hx0
 
 /-- Monomially equivalent codes are equidistant of the same weight `w`. -/
@@ -528,7 +528,7 @@ theorem IsEquidistantCode.exists_isMonomialEquivalent_replicatedSimplexCode
     intro x hx
     have henc_ne : (enc x : ι → F) ≠ 0 :=
       fun h0 ↦ hx (enc.injective (Subtype.ext (by simpa using h0)))
-    have hnorm : hammingNorm (enc x : ι → F) = w := hC (enc x) (enc x).2 henc_ne
+    have hnorm : hammingNorm (enc x : ι → F) = w := hC (enc x) (enc x).property henc_ne
     have hsupp : (Finset.univ.filter fun i : ι ↦ (enc x : ι → F) i ≠ 0) =
         (Finset.univ.filter fun p : Projectivization F (Fin r → F) ↦
           dotProduct x p.rep ≠ 0).biUnion fiber := by
@@ -598,7 +598,7 @@ theorem IsEquidistantCode.exists_isMonomialEquivalent_replicatedSimplexCode
       right_inv := fun y ↦ by
         rcases y with ⟨p, j⟩ | k
         · set i : ι := ((ep p).symm j : ι)
-          have hi_mem : i ∈ fiber p := ((ep p).symm j).2
+          have hi_mem : i ∈ fiber p := ((ep p).symm j).property
           rcases (Finset.mem_filter.mp hi_mem).2 with ⟨hvi, hp⟩
           change (if hi : v i = 0 then _ else _) = Sum.inl (p, j)
           simp only [hvi, ↓reduceDIte]
@@ -609,7 +609,7 @@ theorem IsEquidistantCode.exists_isMonomialEquivalent_replicatedSimplexCode
             simp [i]
           exact hpair _ hp _
         · set i : ι := (ez.symm k : ι)
-          have hi_zero : v i = 0 := (Finset.mem_filter.mp (ez.symm k).2).2
+          have hi_zero : v i = 0 := (Finset.mem_filter.mp (ez.symm k).property).2
           simp [i, hi_zero] }
   have hu_ex : ∀ i : ι, ∃ a : Fˣ,
       (hi : v i ≠ 0) → (a : F) • v i = (Projectivization.mk F (v i) hi).rep := by
@@ -625,7 +625,7 @@ theorem IsEquidistantCode.exists_isMonomialEquivalent_replicatedSimplexCode
     ext z
     rcases z with ⟨p, j⟩ | k
     · set i : ι := ((ep p).symm j : ι)
-      have hi_mem : i ∈ fiber p := ((ep p).symm j).2
+      have hi_mem : i ∈ fiber p := ((ep p).symm j).property
       rcases (Finset.mem_filter.mp hi_mem).2 with ⟨hvi, hp⟩
       have hsymm : σ.symm (Sum.inl (p, j)) = i := rfl
       rw [monomialEquiv_apply, hsymm, henc_apply, replicatedSimplexEvalLinearMap_apply_inl]
@@ -634,7 +634,7 @@ theorem IsEquidistantCode.exists_isMonomialEquivalent_replicatedSimplexCode
           = dotProduct x ((u i : F) • v i) := by rw [dotProduct_smul, smul_eq_mul]
         _ = dotProduct x p.rep := by rw [hscale]
     · set i : ι := (ez.symm k : ι)
-      have hi_zero : v i = 0 := (Finset.mem_filter.mp (ez.symm k).2).2
+      have hi_zero : v i = 0 := (Finset.mem_filter.mp (ez.symm k).property).2
       have hsymm : σ.symm (Sum.inr k) = i := rfl
       rw [monomialEquiv_apply, hsymm, henc_apply, hi_zero, dotProduct_zero, mul_zero,
         replicatedSimplexEvalLinearMap_apply_inr]
@@ -653,7 +653,7 @@ theorem IsEquidistantCode.exists_isMonomialEquivalent_replicatedSimplexCode
     let x : Fin r → F := (dotProductDualEquiv r).symm φ
     have hφ : dotProductDualEquiv r x = φ := (dotProductDualEquiv r).apply_symm_apply φ
     rw [← hφ, ← hmap_enc x, LinearEquiv.symm_apply_apply]
-    exact (enc x).2
+    exact (enc x).property
 
 end Bonisoli
 
@@ -665,14 +665,14 @@ section FullDualHamming
 columns indexed by all nonzero `x : {x : Fin r → F // x ≠ 0}`, and `(v, x)`-entry `v ⬝ᵥ x.1`. -/
 def fullDualHammingMatrix (F : Type*) [Semiring F] (r : ℕ) :
     Matrix (Fin r → F) {x : Fin r → F // x ≠ 0} F :=
-  Matrix.of fun v x ↦ dotProduct v x.1
+  Matrix.of fun v x ↦ dotProduct v x.val
 
 theorem fullDualHammingMatrix_def (F : Type*) [Semiring F] (r : ℕ) :
-    fullDualHammingMatrix F r = Matrix.of fun v x ↦ dotProduct v x.1 := by rfl
+    fullDualHammingMatrix F r = Matrix.of fun v x ↦ dotProduct v x.val := by rfl
 
 @[simp, grind =] theorem fullDualHammingMatrix_apply (F : Type*) [Semiring F] (r : ℕ)
     (v : Fin r → F) (x : {x : Fin r → F // x ≠ 0}) :
-    fullDualHammingMatrix F r v x = dotProduct v x.1 := by rfl
+    fullDualHammingMatrix F r v x = dotProduct v x.val := by rfl
 
 /-- All columns of `fullDualHammingMatrix F r` are pairwise distinct. -/
 theorem fullDualHammingMatrix_col_injective (F : Type*) [Semiring F] (r : ℕ) :
@@ -700,43 +700,43 @@ private lemma fullEvalLinearMap_injective (r : ℕ) :
 private lemma span_col_fullDualHammingMatrix (r : ℕ) :
     Submodule.span F (Set.range (fullDualHammingMatrix F r)ᵀ) =
       LinearMap.range (fullEvalLinearMap F r) := by
-  refine le_antisymm (Submodule.span_le.mpr fun _ ⟨x, hx⟩ ↦ hx ▸ ⟨x.1, rfl⟩) ?_
+  refine le_antisymm (Submodule.span_le.mpr fun _ ⟨x, hx⟩ ↦ hx ▸ ⟨x.val, rfl⟩) ?_
   rintro _ ⟨x, rfl⟩
   by_cases hx : x = 0
   · subst hx; rw [show fullEvalLinearMap F r 0 = 0 from map_zero _]; exact Submodule.zero_mem _
   · exact Submodule.subset_span ⟨⟨x, hx⟩, rfl⟩
 
-section FiniteField
-
-variable [Fintype F]
-
 /-- The full dual Hamming matrix `fullDualHammingMatrix F r` has exact rank `r`. -/
-theorem rank_fullDualHammingMatrix [DecidableEq F] (r : ℕ) :
+theorem rank_fullDualHammingMatrix (r : ℕ) :
     (fullDualHammingMatrix F r).rank = r := by
-  rw [Matrix.rank_eq_finrank_span_cols]
+  rw [← finrank_span_range_col]
   change Module.finrank F (Submodule.span F (Set.range (fullDualHammingMatrix F r)ᵀ)) = r
   rw [span_col_fullDualHammingMatrix]
   let e : (Fin r → F) ≃ₗ[F] LinearMap.range (fullEvalLinearMap F r) :=
     LinearEquiv.ofInjective (fullEvalLinearMap F r) (fullEvalLinearMap_injective F r)
   rw [← e.finrank_eq, Module.finrank_fin_fun]
 
+section FiniteField
+
+variable [Fintype F]
+
 /-- Every column of `fullDualHammingMatrix F r` has exactly `|F| ^ (r - 1)` zero entries. -/
 theorem card_zero_col_fullDualHammingMatrix [DecidableEq F] {r : ℕ}
     (x : {x : Fin r → F // x ≠ 0}) :
     (Finset.univ.filter fun v : Fin r → F ↦ fullDualHammingMatrix F r v x = 0).card =
       Fintype.card F ^ (r - 1) := by
-  have hnz := card_orth_ne_zero_single (F := F) x.2
+  have hnz := card_orth_ne_zero_single (F := F) x.property
   have hmem0 : (0 : Fin r → F) ∈
-      Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.1 = 0 := by simp
-  have herase : (Finset.univ.filter fun v : Fin r → F ↦ v ≠ 0 ∧ dotProduct v x.1 = 0) =
-      (Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.1 = 0).erase 0 := by
+      Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.val = 0 := by simp
+  have herase : (Finset.univ.filter fun v : Fin r → F ↦ v ≠ 0 ∧ dotProduct v x.val = 0) =
+      (Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.val = 0).erase 0 := by
     ext v; simp [and_comm]
   rw [herase, Finset.card_erase_of_mem hmem0] at hnz
   have hpos : 1 ≤ Fintype.card F ^ (r - 1) := Nat.one_le_pow _ _ Fintype.card_pos
-  have hcard_pos : 1 ≤ (Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.1 = 0).card :=
+  have hcard_pos : 1 ≤ (Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.val = 0).card :=
     Finset.card_pos.mpr ⟨0, hmem0⟩
   have h_eq : (Finset.univ.filter fun v : Fin r → F ↦ fullDualHammingMatrix F r v x = 0) =
-      Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.1 = 0 := rfl
+      Finset.univ.filter fun v : Fin r → F ↦ dotProduct v x.val = 0 := rfl
   rw [h_eq]; omega
 
 /-- Every column of `fullDualHammingMatrix F r` has exact Hamming weight
@@ -749,7 +749,7 @@ theorem hammingNorm_col_fullDualHammingMatrix [DecidableEq F] {r : ℕ}
     by_contra hlt
     have hr0 : r = 0 := by omega
     subst hr0
-    exact x.2 (Subsingleton.elim _ _)
+    exact x.property (Subsingleton.elim _ _)
   have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin r → F)))
     (fun v ↦ fullDualHammingMatrix F r v x = 0)
   rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
@@ -774,15 +774,16 @@ theorem isMonomialEquivalent_colSpace_fullDualHammingMatrix (r : ℕ) :
     Fintype.equivFinOfCardEq (Fintype.card_units (α := F))
   let eNZ : {v : Fin r → F // v ≠ 0} ≃ Projectivization F (Fin r → F) × Fˣ :=
     { toFun := fun v ↦
-        (Projectivization.mk F v.1 v.2, (Projectivization.exists_smul_eq_mk_rep F v.1 v.2).choose)
+        (Projectivization.mk F v.val v.property,
+            (Projectivization.exists_smul_eq_mk_rep F v.val v.property).choose)
       invFun := fun pa ↦
         ⟨(pa.2⁻¹ : Fˣ) • pa.1.rep, fun h ↦ pa.1.rep_ne_zero (by
           simpa [Units.smul_def] using congrArg ((pa.2 : F) • ·) h)⟩
       left_inv := fun v ↦ by
         apply Subtype.ext
-        let a : Fˣ := (Projectivization.exists_smul_eq_mk_rep F v.1 v.2).choose
-        have hspec : a • v.1 = (Projectivization.mk F v.1 v.2).rep :=
-          (Projectivization.exists_smul_eq_mk_rep F v.1 v.2).choose_spec
+        let a : Fˣ := (Projectivization.exists_smul_eq_mk_rep F v.val v.property).choose
+        have hspec : a • v.val = (Projectivization.mk F v.val v.property).rep :=
+          (Projectivization.exists_smul_eq_mk_rep F v.val v.property).choose_spec
         simpa [a, Units.smul_def] using congrArg ((a⁻¹ : Fˣ) • ·) hspec.symm
       right_inv := fun ⟨p, a⟩ ↦ by
         set v : Fin r → F := (a⁻¹ : Fˣ) • p.rep
@@ -810,11 +811,11 @@ theorem isMonomialEquivalent_colSpace_fullDualHammingMatrix (r : ℕ) :
     { toFun := fun v ↦
         if hv : v = 0 then Sum.inr 0
         else Sum.inl ((eNZ ⟨v, hv⟩).1, eU (eNZ ⟨v, hv⟩).2)
-      invFun := Sum.elim (fun pj ↦ (eNZ.symm (pj.1, eU.symm pj.2)).1) (fun _ ↦ 0)
+      invFun := Sum.elim (fun pj ↦ (eNZ.symm (pj.1, eU.symm pj.2)).val) (fun _ ↦ 0)
       left_inv := fun v ↦ by by_cases hv : v = 0 <;> simp [hv]
       right_inv := fun y ↦ by
         rcases y with ⟨p, j⟩ | k
-        · have hv : (eNZ.symm (p, eU.symm j)).1 ≠ 0 := (eNZ.symm (p, eU.symm j)).2
+        · have hv : (eNZ.symm (p, eU.symm j)).val ≠ 0 := (eNZ.symm (p, eU.symm j)).property
           simp [hv]
         · fin_cases k; simp }
   let u : (Fin r → F) → Fˣ := fun v ↦ if hv : v = 0 then 1 else (eNZ ⟨v, hv⟩).2
@@ -822,7 +823,7 @@ theorem isMonomialEquivalent_colSpace_fullDualHammingMatrix (r : ℕ) :
       (u (σ.symm (Sum.inl (p, j))) : F) • σ.symm (Sum.inl (p, j)) = p.rep := by
     intro p j
     set v : Fin r → F := σ.symm (Sum.inl (p, j))
-    have hv : v ≠ 0 := (eNZ.symm (p, eU.symm j)).2
+    have hv : v ≠ 0 := (eNZ.symm (p, eU.symm j)).property
     have huv : u v = eU.symm j := by
       have he : eNZ ⟨v, hv⟩ = (p, eU.symm j) := eNZ.apply_symm_apply _
       simp [u, hv, he]

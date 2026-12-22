@@ -4,7 +4,10 @@ public import PaperLib.GroupTheory.GroupCohomology.BaerSum
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.SchurMultiplier
 
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Schur Multiplier Decomposition of Direct Products and Bilinear Inflation
@@ -23,6 +26,11 @@ coefficients, bilinear factor sets, and quotient/abelianization inflation:
 4. **Abelianization & Finite-Order Bilinear Inflation**:
    `groupCohomology.bilinearH2AbelianizationEquiv`, `groupCohomology.exists_bilinear_map_quotient`.
 5. **Witness**: `D₃ × D₃` non-trivial bilinear cohomology class inflated from its abelianization.
+
+## References
+
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,7 +355,7 @@ private lemma bilinearPairing_mul_right (α : FactorSet (G₁ × G₂) M)
         (α ((1, g₂'), (g₁, 1)) / α ((g₁, 1), (1, g₂'))) := by
   apply inl_injective α
   rw [map_mul, inl_bilinearPairing_aux, inl_bilinearPairing_aux, inl_bilinearPairing_aux]
-  have hcent := inl_range_le_center α htriv
+  have hcent := α.range_inl_le_center_iff.mpr htriv
   have hz : inl α (α ((1, g₂), (1, g₂'))) ∈ Subgroup.center α.Extension := hcent ⟨_, rfl⟩
   have hmul : α.canonicalSection (1, g₂) * α.canonicalSection (1, g₂') =
       α.canonicalSection (1, g₂ * g₂') * inl α (α ((1, g₂), (1, g₂'))) := by
@@ -370,7 +378,7 @@ private lemma bilinearPairing_mul_left (α : FactorSet (G₁ × G₂) M)
         (α ((1, g₂), (g₁', 1)) / α ((g₁', 1), (1, g₂))) := by
   apply inl_injective α
   rw [map_mul, inl_bilinearPairing_aux, inl_bilinearPairing_aux, inl_bilinearPairing_aux]
-  have hcent := inl_range_le_center α htriv
+  have hcent := α.range_inl_le_center_iff.mpr htriv
   have hz : inl α (α ((g₁, 1), (g₁', 1))) ∈ Subgroup.center α.Extension := hcent ⟨_, rfl⟩
   have hmul : α.canonicalSection (g₁, 1) * α.canonicalSection (g₁', 1) =
       α.canonicalSection (g₁ * g₁', 1) * inl α (α ((g₁, 1), (g₁', 1))) := by
@@ -481,7 +489,7 @@ theorem isMulCoboundary₂_div_prod_decomp [MulDistribMulAction G₁ M] [MulDist
     rw [commutatorElement_def] at hc; simpa [mul_assoc] using hc.symm
   have hβ_eq : inl α (α.bilinearPairing htriv h.1 g.2) * inl α (α₁ (g.1, h.1)) *
       inl α (α₂ (g.2, h.2)) = inl α (β (g, h)) := by
-    dsimp only [β, mul_apply, comap_apply, MonoidHom.coe_fst, MonoidHom.coe_snd]
+    simp only [β, mul_apply, comap_apply, MonoidHom.coe_fst, MonoidHom.coe_snd]
     rw [bilinearFactorSet_def, ← map_mul, ← map_mul]; congr 1
     apply Additive.ofMul.injective; simp only [ofMul_mul]; abel
   have hσ'_mul : σ' g * σ' h = inl α (β (g, h)) * σ' (g * h) := calc
@@ -495,11 +503,10 @@ theorem isMulCoboundary₂_div_prod_decomp [MulDistribMulAction G₁ M] [MulDist
         rw [canonicalSection_mul, canonicalSection_mul,
           show (g.1, (1 : G₂)) * (h.1, 1) = ((g * h).1, 1) by ext <;> simp,
           show ((1 : G₁), g.2) * (1, h.2) = (1, (g * h).2) by ext <;> simp]
-        change inl α (α.bilinearPairing htriv h.1 g.2) *
-            ((inl α (α₁ (g.1, h.1)) * α.canonicalSection ((g * h).1, 1)) *
-              (inl α (α₂ (g.2, h.2)) * α.canonicalSection (1, (g * h).2))) = _
-        rw [mul_assoc (inl α (α₁ (g.1, h.1))), ← mul_assoc (α.canonicalSection ((g * h).1, 1)),
-          hcomm_inl (α₂ (g.2, h.2))]; simp only [mul_assoc]
+        simp only [α₁, α₂, comap_apply, MonoidHom.inl_apply, MonoidHom.inr_apply]
+        rw [mul_assoc (inl α (α ((g.1, 1), (h.1, 1)))),
+          ← mul_assoc (α.canonicalSection ((g * h).1, 1)),
+          hcomm_inl (α ((1, g.2), (1, h.2)))]; simp only [mul_assoc]
     _ = inl α (β (g, h)) * σ' (g * h) := by rw [hβ_eq]
   have hEq : inl α (c g * c h * α (g, h)) * α.canonicalSection (g * h) =
       inl α (β (g, h) * c (g * h)) * α.canonicalSection (g * h) := calc
@@ -623,7 +630,7 @@ noncomputable def bilinearH2EquivPairing (htriv : ∀ (g : G₁ × G₂) (m : M)
 
 @[simp, grind =] theorem bilinearH2EquivPairing_apply
     (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m) (c : bilinearH2 htriv) :
-    bilinearH2EquivPairing htriv c = directProductBilinearPair htriv c.1 := by
+    bilinearH2EquivPairing htriv c = directProductBilinearPair htriv c.val := by
   obtain ⟨_, b, rfl⟩ := c
   exact (AddEquiv.eq_symm_apply (bilinearH2EquivPairing htriv)).mp (Subtype.ext
     (congrArg (bilinearH2Hom htriv) (directProductBilinearPair_bilinearH2Hom htriv b)).symm)
@@ -727,7 +734,8 @@ omit [MulDistribMulAction G₂ M] in
     (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m) (c₁ : H2 (Rep.ofMulDistribMulAction G₁ M)) :
     directProductResLeft htriv₁ htriv (directProductInfLeft htriv₁ htriv c₁) = c₁ := by
   obtain ⟨α₁, rfl⟩ := FactorSet.exists_cohomologyClass_eq c₁
-  rw [directProductInfLeft_cohomologyClass, directProductResLeft_cohomologyClass]; congr 1
+  rw [directProductInfLeft_cohomologyClass, directProductResLeft_cohomologyClass]
+  congr 1; ext ⟨_, _⟩; simp
 
 @[simp] theorem directProductResRight_comp_infLeft (htriv₁ : ∀ (g₁ : G₁) (m : M), g₁ • m = m)
     (htriv₂ : ∀ (g₂ : G₂) (m : M), g₂ • m = m) (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m)
@@ -742,7 +750,8 @@ omit [MulDistribMulAction G₁ M] in
     (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m) (c₂ : H2 (Rep.ofMulDistribMulAction G₂ M)) :
     directProductResRight htriv₂ htriv (directProductInfRight htriv₂ htriv c₂) = c₂ := by
   obtain ⟨α₂, rfl⟩ := FactorSet.exists_cohomologyClass_eq c₂
-  rw [directProductInfRight_cohomologyClass, directProductResRight_cohomologyClass]; congr 1
+  rw [directProductInfRight_cohomologyClass, directProductResRight_cohomologyClass]
+  congr 1; ext ⟨_, _⟩; simp
 
 @[simp] theorem directProductResLeft_comp_infRight (htriv₁ : ∀ (g₁ : G₁) (m : M), g₁ • m = m)
     (htriv₂ : ∀ (g₂ : G₂) (m : M), g₂ • m = m) (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m)
@@ -915,13 +924,13 @@ variable {G₁ G₂ Q₁ Q₂ M : Type} [Group G₁] [Group G₂] [Group Q₁] [
 noncomputable def bilinearH2Pullback (htrivQ : ∀ (q : Q₁ × Q₂) (m : M), q • m = m)
     (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m) (q₁ : G₁ →* Q₁) (q₂ : G₂ →* Q₂) :
     bilinearH2 htrivQ →+ bilinearH2 htriv where
-  toFun c := ⟨h2MapOfTriv (q₁.prodMap q₂) htriv htrivQ c.1, by
-    obtain ⟨b, hb⟩ := (mem_bilinearH2_iff htrivQ).mp c.2
+  toFun c := ⟨h2MapOfTriv (q₁.prodMap q₂) htriv htrivQ c.val, by
+    obtain ⟨b, hb⟩ := (mem_bilinearH2_iff htrivQ).mp c.property
     rw [← hb, ← bilinearH2Hom_apply]
     exact ⟨Additive.ofMul (b.compBilinear q₁ q₂),
       (map_prodMap_bilinearH2Hom htrivQ htriv q₁ q₂ b).symm⟩⟩
   map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
+  map_add' x y := Subtype.ext (map_add _ x.val y.val)
 
 @[simp, grind =] theorem coe_bilinearH2Pullback_apply
     (htrivQ : ∀ (q : Q₁ × Q₂) (m : M), q • m = m) (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m)
@@ -929,7 +938,7 @@ noncomputable def bilinearH2Pullback (htrivQ : ∀ (q : Q₁ × Q₂) (m : M), q
     (bilinearH2Pullback htrivQ htriv q₁ q₂ c : H2 (Rep.ofMulDistribMulAction (G₁ × G₂) M)) =
       (groupCohomology.map (q₁.prodMap q₂)
         (Rep.resOfMulDistribMulActionHom (q₁.prodMap q₂) (fun _ _ ↦ by rw [htriv, htrivQ])) 2).hom
-        c.1 := by rfl
+        c.val := by rfl
 
 private lemma bilinearH2Pullback_bijective (htrivQ : ∀ (q : Q₁ × Q₂) (m : M), q • m = m)
     (htriv : ∀ (g : G₁ × G₂) (m : M), g • m = m)
@@ -945,13 +954,13 @@ private lemma bilinearH2Pullback_bijective (htrivQ : ∀ (q : Q₁ × Q₂) (m :
       ← bilinearH2EquivPairing_apply htrivQ x, ← bilinearH2EquivPairing_apply htrivQ y] at hpair
     exact descendBilinearPairing_unique q₁ hq₁ q₂ hq₂ (Additive.ofMul.injective hpair),
   fun y ↦ by
-    obtain ⟨b, hb⟩ := (mem_bilinearH2_iff htriv).mp y.2
+    obtain ⟨b, hb⟩ := (mem_bilinearH2_iff htriv).mp y.property
     let e := bilinearQuotientEquivOfLeCommutator (M := M) q₁ hq₁ hq₁ker q₂ hq₂ hq₂ker
     refine ⟨⟨bilinearH2Hom htrivQ (Additive.ofMul (e b)),
       (mem_bilinearH2_iff htrivQ).mpr ⟨e b, rfl⟩⟩, Subtype.ext ?_⟩
     rw [coe_bilinearH2Pullback_apply, map_prodMap_bilinearH2Hom htrivQ htriv q₁ q₂ (e b),
       bilinearH2Hom_apply]
-    change (FactorSet.bilinearFactorSet htriv (e.symm (e b))).cohomologyClass = y.1
+    change (FactorSet.bilinearFactorSet htriv (e.symm (e b))).cohomologyClass = y.val
     rw [e.symm_apply_apply, hb]⟩
 
 /-- Inflation isomorphism `bilinearH2 htrivQ ≃+ bilinearH2 htriv` for surjections with kernels

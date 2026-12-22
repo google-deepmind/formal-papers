@@ -25,7 +25,8 @@ clause criterion, and simultaneous positive/negative atomic DNF compilation (`to
   `FirstOrder.Language.exists_countable_model_strictOrder_not_wellFoundedLT`,
   `FirstOrder.Language.not_exists_strictOrder_theory_model_iff_nonempty_orderIso`: `{<} ↔ {≤}`
   quantifier-elimination transfers and non-axiomatizability of infinite countable well-orders in
-  `Language.strictOrder` via `TauCeti.exists_countable_model_not_wellFoundedLT`.
+  `Language.strictOrder` via
+  `FirstOrder.Language.exists_countable_elementarilyEquivalent_not_wellFoundedLT`.
 - `FirstOrder.Language.Term.lastVar`, `FirstOrder.Language.Term.liftSucc`,
   `FirstOrder.Language.splitLastVar`: variable splitting and outer-term lifting.
 - `FirstOrder.Language.not_bdEqual_iff_bdLt_sup_bdLt`, `FirstOrder.Language.not_bdLt_iff_bdLe`,
@@ -37,6 +38,11 @@ clause criterion, and simultaneous positive/negative atomic DNF compilation (`to
   `FirstOrder.Language.BoundedFormula.iff_elimExFromClause`: positive negated-atom rewritings,
   positive atomic clause criterion, simultaneous atomic DNF compilation (valid in all empty and
   nonempty models of `strictLinearOrderTheory L`), and single-clause existential lifting.
+
+## References
+
+* Grzegorz Jagiella, *On canonicity of almost linear minimal orders*, arXiv:2609.36313 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -386,7 +392,8 @@ theorem model_dlo_order_iff_union_strictOrderToOrder (N : Type w) [Language.orde
 
 /-- **Well-foundedness is not first-order in `{<}`.** Every `Language.strictOrder` theory holding
 in an infinite linear order `M` has a countable non-well-founded linear-order model in the same
-universe, deduced from `TauCeti.exists_countable_model_not_wellFoundedLT`. -/
+universe, deduced from
+`FirstOrder.Language.exists_countable_elementarilyEquivalent_not_wellFoundedLT`. -/
 theorem exists_countable_model_strictOrder_not_wellFoundedLT
     (T : Language.strictOrder.Theory) (M : Type w) [Language.strictOrder.Structure M]
     [LinearOrder M] [Language.strictOrder.StrictOrderedStructure M] [Infinite M] [M ⊨ T] :
@@ -394,17 +401,14 @@ theorem exists_countable_model_strictOrder_not_wellFoundedLT
       (_ : Language.strictOrder.StrictOrderedStructure N),
       Countable N ∧ N ⊨ T ∧ ¬ WellFoundedLT N := by
   let _ : Language.order.Structure M := orderStructure M
-  let T' : Language.order.Theory := BoundedFormula.strictOrderToOrder '' T
-  have _ : M ⊨ T' := by
-    rw [Theory.model_iff]; rintro _ ⟨φ, hφ, rfl⟩
-    exact (Sentence.realize_strictOrderToOrder φ).mpr (Theory.realize_sentence_of_mem T hφ)
-  obtain ⟨N, _, _, _, hCount, hNT', hNotWF⟩ :=
-    TauCeti.exists_countable_model_not_wellFoundedLT T' M
+  obtain ⟨N, _, _, _, hCount, hMN, hNotWF⟩ :=
+    exists_countable_elementarilyEquivalent_not_wellFoundedLT.{0, 0, w, w} Language.order M
   let _ : Language.strictOrder.Structure N := strictOrderStructure N
   refine ⟨N, inferInstance, inferInstance, inferInstance, hCount, ?_, hNotWF⟩
   rw [Theory.model_iff]; intro φ hφ
   exact (Sentence.realize_strictOrderToOrder φ).mp
-    ((Theory.model_iff T').mp hNT' _ (Set.mem_image_of_mem _ hφ))
+    ((hMN.realize_sentence φ.strictOrderToOrder).mp
+      ((Sentence.realize_strictOrderToOrder φ).mpr (Theory.realize_sentence_of_mem T hφ)))
 
 /-- **Infinite countable well-orders are not first-order axiomatizable in `{<}`.** For any infinite
 countable well-order `M`, no `Language.strictOrder` theory characterizes order isomorphism to `M`

@@ -38,6 +38,11 @@ requirements by constructing infinite tail products via degreewise coefficient s
 ## Formalization Notes
 
 None.
+
+## References
+
+* Yijie Lin, *On the 1-leg Donaldson-Thomas $\mathbb{Z}_2\times\mathbb{Z}_2$-vertex*,
+  arXiv:2512.24196 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

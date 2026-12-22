@@ -90,6 +90,11 @@ mereology, and proves that classical (Leśniewskian) mereology is not first-orde
   `PaperLib.Mereology.isClassicalMereology_zeroRemoved_regularCloseds_real`,
   `PaperLib.Mereology.cardinal_ge_two_pow_aleph0_of_atomless_isClassicalMereology`,
   `PaperLib.Mereology.not_firstOrderAxiomatizable_isClassicalMereology`.
+
+## References
+
+* Andrzej Pietruszczak, *Different Theories of Parts*, arXiv:2412.06663 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 universe u
@@ -346,43 +351,43 @@ abbrev ZeroRemoved (L : Type*) [Bot L] := {x : L // x ≠ ⊥}
 
 /-- Strict parthood on `ZeroRemoved L`, defined by `x.1 < y.1`. -/
 @[expose] def zeroRemovedPart {L : Type*} [PartialOrder L] [Bot L] (x y : ZeroRemoved L) : Prop :=
-  x.1 < y.1
+  x.val < y.val
 
 theorem zeroRemovedPart_def {L : Type*} [PartialOrder L] [Bot L] (x y : ZeroRemoved L) :
-    zeroRemovedPart x y ↔ x.1 < y.1 := Iff.rfl
+    zeroRemovedPart x y ↔ x.val < y.val := Iff.rfl
 
 /-- Strict parthood `zeroRemovedPart` is a strict partial order (`IsStrictOrder`) on
 `ZeroRemoved L`. -/
 theorem isStrictOrder_zeroRemovedPart {L : Type*} [PartialOrder L] [Bot L] :
     IsStrictOrder (ZeroRemoved L) (zeroRemovedPart (L := L)) :=
-  { irrefl := fun x h ↦ lt_irrefl x.1 h, trans := fun _ _ _ hxy hyz ↦ lt_trans hxy hyz }
+  { irrefl := fun x h ↦ lt_irrefl x.val h, trans := fun _ _ _ hxy hyz ↦ lt_trans hxy hyz }
 
 /-- Improper parthood `ingrediens zeroRemovedPart x y` holds if and only if `x.1 ≤ y.1`. -/
 @[simp, grind =]
 theorem ingrediens_zeroRemovedPart_iff {L : Type*} [PartialOrder L] [Bot L]
     (x y : ZeroRemoved L) :
-    ingrediens zeroRemovedPart x y ↔ x.1 ≤ y.1 := by
+    ingrediens zeroRemovedPart x y ↔ x.val ≤ y.val := by
   rw [ingrediens_def, zeroRemovedPart_def, Subtype.ext_iff, le_iff_eq_or_lt]
 
 /-- Mereological overlap in `ZeroRemoved L` holds if and only if `x.1 ⊓ y.1 ≠ ⊥`. -/
 @[simp, grind =]
 theorem overlaps_zeroRemovedPart_iff {L : Type*} [SemilatticeInf L] [OrderBot L]
     (x y : ZeroRemoved L) :
-    overlaps zeroRemovedPart x y ↔ x.1 ⊓ y.1 ≠ ⊥ := by
+    overlaps zeroRemovedPart x y ↔ x.val ⊓ y.val ≠ ⊥ := by
   rw [overlaps_part_def]
   constructor
   · rintro ⟨w, hwx, hwy⟩ hbot
     rw [ingrediens_zeroRemovedPart_iff] at hwx hwy
-    exact w.2 (le_bot_iff.1 (le_trans (le_inf hwx hwy) hbot.le))
+    exact w.property (le_bot_iff.1 (le_trans (le_inf hwx hwy) hbot.le))
   · intro hne
-    exact ⟨⟨x.1 ⊓ y.1, hne⟩, (ingrediens_zeroRemovedPart_iff _ _).2 inf_le_left,
+    exact ⟨⟨x.val ⊓ y.val, hne⟩, (ingrediens_zeroRemovedPart_iff _ _).2 inf_le_left,
       (ingrediens_zeroRemovedPart_iff _ _).2 inf_le_right⟩
 
 /-- Mereological exteriority in `ZeroRemoved L` holds if and only if `x.1 ⊓ y.1 = ⊥`. -/
 @[simp, grind =]
 theorem exterior_zeroRemovedPart_iff {L : Type*} [SemilatticeInf L] [OrderBot L]
     (x y : ZeroRemoved L) :
-    exterior zeroRemovedPart x y ↔ x.1 ⊓ y.1 = ⊥ := by
+    exterior zeroRemovedPart x y ↔ x.val ⊓ y.val = ⊥ := by
   rw [← not_overlaps_iff_exterior, overlaps_zeroRemovedPart_iff, not_not]
 
 /-- In a distributive lattice with bottom, `⟨x.1 ⊔ y.1, _⟩` is a binary mereological sum of
@@ -390,7 +395,7 @@ theorem exterior_zeroRemovedPart_iff {L : Type*} [SemilatticeInf L] [OrderBot L]
 theorem isPartSum_pair_zeroRemovedPart {L : Type*} [DistribLattice L] [OrderBot L]
     (x y : ZeroRemoved L) :
     IsPartSum zeroRemovedPart
-      ⟨x.1 ⊔ y.1, fun h ↦ x.2 (le_bot_iff.1 (le_trans le_sup_left h.le))⟩
+      ⟨x.val ⊔ y.val, fun h ↦ x.property (le_bot_iff.1 (le_trans le_sup_left h.le))⟩
       ({x, y} : Set (ZeroRemoved L)) := by
   rw [isPartSum_def]
   refine ⟨fun s hs ↦ ?_, fun u huz ↦ ?_⟩
@@ -399,10 +404,10 @@ theorem isPartSum_pair_zeroRemovedPart {L : Type*} [DistribLattice L] [OrderBot 
     · exact le_sup_left
     · rw [Set.mem_singleton_iff] at hsy; subst hsy; exact le_sup_right
   · rw [ingrediens_zeroRemovedPart_iff] at huz
-    have hu_eq : u.1 = (u.1 ⊓ x.1) ⊔ (u.1 ⊓ y.1) := by
+    have hu_eq : u.val = (u.val ⊓ x.val) ⊔ (u.val ⊓ y.val) := by
       rw [← inf_sup_left, inf_of_le_left huz]
-    by_cases hux : u.1 ⊓ x.1 = ⊥
-    · have huy : u.1 ⊓ y.1 ≠ ⊥ := fun huy ↦ u.2 (by rw [hu_eq, hux, huy, bot_sup_eq])
+    by_cases hux : u.val ⊓ x.val = ⊥
+    · have huy : u.val ⊓ y.val ≠ ⊥ := fun huy ↦ u.property (by rw [hu_eq, hux, huy, bot_sup_eq])
       exact ⟨y, Set.mem_insert_of_mem x rfl,
         overlaps_symm ((overlaps_zeroRemovedPart_iff u y).2 huy)⟩
     · exact ⟨x, Set.mem_insert x {y},
@@ -423,9 +428,9 @@ private lemma satisfiesSSSP_zeroRemovedPart {L : Type*} [GeneralizedBooleanAlgeb
   rw [satisfiesSSSP_def]
   intro x y hnxy
   rw [ingrediens_zeroRemovedPart_iff] at hnxy
-  refine ⟨⟨x.1 \ y.1, gba_sdiff_ne_bot hnxy⟩,
+  refine ⟨⟨x.val \ y.val, gba_sdiff_ne_bot hnxy⟩,
     (ingrediens_zeroRemovedPart_iff _ _).2 sdiff_le,
-    (exterior_zeroRemovedPart_iff _ _).2 (gba_sdiff_inf_self x.1 y.1), fun u ⟨hux, huy⟩ ↦ ?_⟩
+    (exterior_zeroRemovedPart_iff _ _).2 (gba_sdiff_inf_self x.val y.val), fun u ⟨hux, huy⟩ ↦ ?_⟩
   rw [ingrediens_zeroRemovedPart_iff] at hux ⊢; rw [exterior_zeroRemovedPart_iff] at huy
   exact le_sdiff_of_disjoint hux huy
 
@@ -440,16 +445,16 @@ theorem isGrzegorczykMereology_zeroRemovedPart {L : Type*} [GeneralizedBooleanAl
 `¬ ingrediens zeroRemovedPart x y` has underlying element `x.1 \ y.1`. -/
 theorem mereoDiff_zeroRemovedPart {L : Type*} [GeneralizedBooleanAlgebra L]
     {x y : ZeroRemoved L} (hnxy : ¬ ingrediens zeroRemovedPart x y) :
-    (mereoDiff (isGrzegorczykMereology_zeroRemovedPart (L := L)).satisfiesSSSP hnxy).1 =
-      x.1 \ y.1 := by
+    (mereoDiff (isGrzegorczykMereology_zeroRemovedPart (L := L)).satisfiesSSSP hnxy).val =
+      x.val \ y.val := by
   have hspec :=
     mereoDiff_spec (isGrzegorczykMereology_zeroRemovedPart (L := L)).satisfiesSSSP hnxy
   rw [ingrediens_zeroRemovedPart_iff, exterior_zeroRemovedPart_iff] at hspec
   refine le_antisymm (le_sdiff_of_disjoint hspec.1 hspec.2.1) ?_
-  have hnle : ¬ x.1 ≤ y.1 := fun h ↦ hnxy ((ingrediens_zeroRemovedPart_iff x y).2 h)
-  have hmem := hspec.2.2 ⟨x.1 \ y.1, gba_sdiff_ne_bot hnle⟩
+  have hnle : ¬ x.val ≤ y.val := fun h ↦ hnxy ((ingrediens_zeroRemovedPart_iff x y).2 h)
+  have hmem := hspec.2.2 ⟨x.val \ y.val, gba_sdiff_ne_bot hnle⟩
     ⟨(ingrediens_zeroRemovedPart_iff _ _).2 sdiff_le,
-     (exterior_zeroRemovedPart_iff _ _).2 (gba_sdiff_inf_self x.1 y.1)⟩
+     (exterior_zeroRemovedPart_iff _ _).2 (gba_sdiff_inf_self x.val y.val)⟩
   exact (ingrediens_zeroRemovedPart_iff _ _).1 hmem
 
 /-- Zero-removal sends every Grzegorczykian lattice to a Grzegorczykian mereology. -/
@@ -474,7 +479,7 @@ theorem isPartSum_sSup_zeroRemovedPart {L : Type*} [CompleteBooleanAlgebra L]
     IsPartSum zeroRemovedPart
       ⟨sSup (Subtype.val '' S), by
         rcases hS with ⟨x₀, hx₀⟩
-        exact fun hbot ↦ x₀.2
+        exact fun hbot ↦ x₀.property
           (le_bot_iff.1 (le_trans (le_sSup (Set.mem_image_of_mem Subtype.val hx₀)) hbot.le))⟩
       S := by
   rw [isPartSum_def]
@@ -482,13 +487,13 @@ theorem isPartSum_sSup_zeroRemovedPart {L : Type*} [CompleteBooleanAlgebra L]
     (le_sSup (Set.mem_image_of_mem Subtype.val hx)), fun u hus ↦ ?_⟩
   rw [ingrediens_zeroRemovedPart_iff] at hus
   by_contra hno; push Not at hno
-  have hinf : u.1 ⊓ sSup (Subtype.val '' S) = ⊥ := by
+  have hinf : u.val ⊓ sSup (Subtype.val '' S) = ⊥ := by
     rw [inf_sSup_eq]
     refine iSup₂_eq_bot.2 fun a ha ↦ ?_
     rcases ha with ⟨x, hx, rfl⟩
     exact (exterior_zeroRemovedPart_iff u x).1
       ((not_overlaps_iff_exterior zeroRemovedPart u x).1 (fun huv ↦ hno x hx (overlaps_symm huv)))
-  apply u.2; rw [← inf_of_le_left hus, hinf]
+  apply u.property; rw [← inf_of_le_left hus, hinf]
 
 /-- Zero-removal sends every complete Boolean algebra to a classical mereological structure. -/
 theorem isClassicalMereology_zeroRemovedPart {L : Type*} [CompleteBooleanAlgebra L] :
@@ -551,12 +556,14 @@ private lemma isClassicalMereology_of_equiv {U V : Type*} {P : U → U → Prop}
 /-- For any finite type `α`, the nonempty subsets `{s : Finset α // s.Nonempty}` ordered by strict
 subset inclusion form a classical mereological structure. -/
 theorem isClassicalMereology_nonemptyFinsetFinite {α : Type*} [Finite α] :
-    IsClassicalMereology (fun s t : {s : Finset α // s.Nonempty} ↦ s.1 ⊂ t.1) := by
+    IsClassicalMereology (fun s t : {s : Finset α // s.Nonempty} ↦ s.val ⊂ t.val) := by
   classical
   let _ : Fintype α := Fintype.ofFinite α
   let e : {s : Finset α // s.Nonempty} ≃ ZeroRemoved (Set α) :=
-    { toFun := fun s ↦ ⟨(s.1 : Set α), Set.nonempty_iff_ne_empty.1 (Finset.coe_nonempty.2 s.2)⟩
-      invFun := fun s ↦ ⟨s.1.toFinset, Set.toFinset_nonempty.2 (Set.nonempty_iff_ne_empty.2 s.2)⟩
+    { toFun := fun s ↦ ⟨(s.val : Set α), Set.ne_empty_iff_nonempty.2
+        (Finset.coe_nonempty.2 s.property)⟩
+      invFun := fun s ↦ ⟨s.val.toFinset, Set.toFinset_nonempty.2
+          (Set.ne_empty_iff_nonempty.1 s.property)⟩
       left_inv := fun s ↦ Subtype.ext (by ext; simp)
       right_inv := fun s ↦ Subtype.ext (by ext; simp) }
   exact isClassicalMereology_of_equiv e (fun _ _ ↦ Finset.coe_ssubset.symm)
@@ -1067,7 +1074,7 @@ is order-isomorphic to `U` equipped with `partialOrderOfSO P`. -/
     @OrderIso (ZeroRemoved (WithBot U)) U
       (@Subtype.instLE (WithBot U) (@WithBot.instLE U (@partialOrderOfSO U P hP).toLE) _)
       (@partialOrderOfSO U P hP).toLE where
-  toFun x := x.1.unbot x.2
+  toFun x := x.val.unbot x.property
   invFun a := ⟨(a : WithBot U), WithBot.coe_ne_bot⟩
   left_inv x := by rcases x with ⟨_ | a, hx⟩ <;> [exact (hx rfl).elim; rfl]
   right_inv _ := rfl
@@ -1095,13 +1102,13 @@ recovers `L` up to order isomorphism. -/
   toFun x := WithBot.recBotCoe ⊥ Subtype.val x
   invFun a := by classical exact if h : a = ⊥ then ⊥ else (⟨a, h⟩ : ZeroRemoved L)
   left_inv x := by
-    classical cases x using WithBot.recBotCoe with | bot => simp | coe a => simp [a.2]
+    classical cases x using WithBot.recBotCoe with | bot => simp | coe a => simp [a.property]
   right_inv a := by classical by_cases h : a = ⊥ <;> simp [h]
   map_rel_iff' {x y} := by
     cases x using WithBot.recBotCoe with
     | bot => simp
     | coe a => cases y using WithBot.recBotCoe with
-      | bot => simp [a.2]
+      | bot => simp [a.property]
       | coe b => exact Subtype.coe_le_coe.trans WithBot.coe_le_coe.symm
 
 private def zeroRemovedBotLECast {L : Type*} {b₁ b₂ : Bot L} {le₁ le₂ : LE L}
@@ -1114,7 +1121,7 @@ private def zeroRemovedBotLECast {L : Type*} {b₁ b₂ : Bot L} {le₁ le₂ : 
 private lemma zeroRemovedPart_cast_iff {L : Type*} {p₁ p₂ : PartialOrder L} {b₁ b₂ : Bot L}
     (hle : p₁.toLE = p₂.toLE) (hb : b₁ = b₂) (x y : @ZeroRemoved L b₁) :
     @zeroRemovedPart L p₁ b₁ x y ↔
-      @zeroRemovedPart L p₂ b₂ ⟨x.1, hb ▸ x.2⟩ ⟨y.1, hb ▸ y.2⟩ := by
+      @zeroRemovedPart L p₂ b₂ ⟨x.val, hb ▸ x.property⟩ ⟨y.val, hb ▸ y.property⟩ := by
   have hp : p₁ = p₂ := PartialOrder.ext fun a b ↦
     (congrArg (fun le : LE L ↦ @LE.le L le a b) hle).to_iff
   subst hp; subst hb; exact Iff.rfl
@@ -1188,11 +1195,11 @@ private lemma exists_orderIso_nonemptyFinset_of_booleanAlgebra (B : Type*) [Bool
     · omega
   have he₃_bot : e₃ ⊥ = ∅ := e₃.map_bot
   exact ⟨_, hn, ⟨{
-    toFun := fun x ↦ ⟨e₃ x.1, fun h ↦ x.2 (e₃.injective (h.trans he₃_bot.symm))⟩
-    invFun := fun s ↦ ⟨e₃.symm s.1, fun h ↦ s.2 <| by
+    toFun := fun x ↦ ⟨e₃ x.val, fun h ↦ x.property (e₃.injective (h.trans he₃_bot.symm))⟩
+    invFun := fun s ↦ ⟨e₃.symm s.val, fun h ↦ s.property <| by
       have h' := congrArg e₃ h; rw [e₃.apply_symm_apply, he₃_bot] at h'; exact h'⟩
-    left_inv := fun x ↦ Subtype.ext (e₃.symm_apply_apply x.1)
-    right_inv := fun s ↦ Subtype.ext (e₃.apply_symm_apply s.1)
+    left_inv := fun x ↦ Subtype.ext (e₃.symm_apply_apply x.val)
+    right_inv := fun s ↦ Subtype.ext (e₃.apply_symm_apply s.val)
     map_rel_iff' := fun {x y} ↦ e₃.map_rel_iff }⟩⟩
 
 /-- Every finite nonempty classical mereological structure is order-isomorphic to
@@ -1234,7 +1241,7 @@ theorem card_eq_two_pow_sub_one_of_finite_isClassicalMereology
   let eqv : Option {s : Finset (Fin n) // s ≠ ∅} ≃ Finset (Fin n) :=
     { toFun := fun o ↦ o.elim ∅ Subtype.val
       invFun := fun s ↦ if h : s = ∅ then none else some ⟨s, h⟩
-      left_inv := fun o ↦ by cases o with | none => simp | some s => simp [s.2]
+      left_inv := fun o ↦ by cases o with | none => simp | some s => simp [s.property]
       right_inv := fun s ↦ by by_cases h : s = ∅ <;> simp [h] }
   have hcard_opt := Fintype.card_congr eqv
   rw [Fintype.card_option, Fintype.card_finset, Fintype.card_fin,
@@ -1253,10 +1260,10 @@ theorem atomless_zeroRemovedPart_regularCloseds_real :
     ∀ x : ZeroRemoved (TopologicalSpace.RegularCloseds ℝ),
       ∃ y : ZeroRemoved (TopologicalSpace.RegularCloseds ℝ), zeroRemovedPart y x := by
   intro x
-  have hx_ne : (x.1 : Set ℝ).Nonempty := TopologicalSpace.RegularCloseds.coe_nonempty.2 x.2
-  have hx_int_ne : (interior (x.1 : Set ℝ)).Nonempty := by
+  have hx_ne : (x.val : Set ℝ).Nonempty := TopologicalSpace.RegularCloseds.coe_nonempty.2 x.property
+  have hx_int_ne : (interior (x.val : Set ℝ)).Nonempty := by
     by_contra hemp; rw [Set.not_nonempty_iff_eq_empty] at hemp
-    exact hx_ne.ne_empty (by rw [← x.1.isRegularClosed, hemp, closure_empty])
+    exact hx_ne.ne_empty (by rw [← x.val.isRegularClosed, hemp, closure_empty])
   rcases hx_int_ne with ⟨p, hp⟩
   rcases mem_nhds_iff_exists_Ioo_subset.1 (isOpen_interior.mem_nhds hp) with
     ⟨a, b, ⟨hap, hpb⟩, hsub⟩
@@ -1268,12 +1275,12 @@ theorem atomless_zeroRemovedPart_regularCloseds_real :
   have hV_ne : V ≠ ⊥ := by
     rw [← TopologicalSpace.RegularCloseds.coe_nonempty]
     exact ⟨(a + m) / 2, ⟨by linarith, by linarith⟩⟩
-  have hV_sub : (V : Set ℝ) ⊆ (x.1 : Set ℝ) := by
-    change Set.Icc a m ⊆ (x.1 : Set ℝ); rw [← closure_Ioo ham.ne]
+  have hV_sub : (V : Set ℝ) ⊆ (x.val : Set ℝ) := by
+    change Set.Icc a m ⊆ (x.val : Set ℝ); rw [← closure_Ioo ham.ne]
     exact closure_minimal
-      ((Set.Ioo_subset_Ioo_right hmb.le).trans (hsub.trans interior_subset)) x.1.isClosed
-  have hV_ne_x : V ≠ x.1 := fun heq ↦ by
-    have hmid : (m + b) / 2 ∈ (x.1 : Set ℝ) := interior_subset (hsub ⟨by linarith, by linarith⟩)
+      ((Set.Ioo_subset_Ioo_right hmb.le).trans (hsub.trans interior_subset)) x.val.isClosed
+  have hV_ne_x : V ≠ x.val := fun heq ↦ by
+    have hmid : (m + b) / 2 ∈ (x.val : Set ℝ) := interior_subset (hsub ⟨by linarith, by linarith⟩)
     rw [← heq] at hmid; exact (not_le_of_gt (by linarith : m < (m + b) / 2)) hmid.2
   exact ⟨⟨V, hV_ne⟩, lt_of_le_of_ne hV_sub hV_ne_x⟩
 
@@ -1336,21 +1343,22 @@ theorem cardinal_ge_two_pow_aleph0_of_atomless_isClassicalMereology
   let embSet : Set ℕ → {I : Set ℕ // I.Nonempty} :=
     fun S ↦ ⟨insert 0 (Nat.succ '' S), Set.insert_nonempty 0 _⟩
   have hemb_inj : Function.Injective embSet := fun S₁ S₂ h ↦ by
-    ext n; simpa [embSet] using congrArg (fun x : {I : Set ℕ // I.Nonempty} ↦ n + 1 ∈ x.1) h
-  let Φ : Set ℕ → U := fun S ↦ classicalSum hP ((embSet S).2.image a)
+    ext n; simpa [embSet] using congrArg (fun x : {I : Set ℕ // I.Nonempty} ↦ n + 1 ∈ x.val) h
+  let Φ : Set ℕ → U := fun S ↦ classicalSum hP ((embSet S).property.image a)
   have hΦ_inj : Function.Injective Φ := fun S₁ S₂ hEq ↦ by
     apply hemb_inj; ext k
     suffices hsub : ∀ A B : {I : Set ℕ // I.Nonempty},
-        classicalSum hP (A.2.image a) = classicalSum hP (B.2.image a) → A.1 ⊆ B.1 from
+        classicalSum hP (A.property.image a) = classicalSum hP (B.property.image a) →
+            A.val ⊆ B.val from
       ⟨fun hk ↦ hsub (embSet S₁) (embSet S₂) hEq hk,
        fun hk ↦ hsub (embSet S₂) (embSet S₁) hEq.symm hk⟩
     intro A B hAB k hkA
     have hsumA := ((hasArbitraryNonemptySum_def P).1 hP.hasArbitraryNonemptySum
-      (a '' A.1) (A.2.image a)).choose_spec
+      (a '' A.val) (A.property.image a)).choose_spec
     have hsumB := ((hasArbitraryNonemptySum_def P).1 hP.hasArbitraryNonemptySum
-      (a '' B.1) (B.2.image a)).choose_spec
+      (a '' B.val) (B.property.image a)).choose_spec
     rw [isPartSum_def] at hsumA hsumB
-    have hka : ingrediens P (a k) (classicalSum hP (A.2.image a)) :=
+    have hka : ingrediens P (a k) (classicalSum hP (A.property.image a)) :=
       hsumA.1 (a k) ⟨k, hkA, rfl⟩
     rw [hAB] at hka
     rcases hsumB.2 (a k) hka with ⟨y, ⟨m, hmB, rfl⟩, hov⟩

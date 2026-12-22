@@ -41,6 +41,11 @@ and compactness on $[0, 1]$.
   $N \le 2 t^{6/5}$.
 - `RiemannZeta.exists_norm_riemannZeta_half_le`: global Weyl subconvexity bound
   $\bigl|\zeta(1/2 + it)\bigr| \le C (|t| + 2)^{1/6} \log(|t| + 2)$ for all $t \in \mathbb{R}$.
+
+## References
+
+* Alexander P. Mangerel, *On a Goldbach-type problem for the Liouville function*,
+  arXiv:2404.12117 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

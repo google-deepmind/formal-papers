@@ -87,12 +87,12 @@ private lemma restrict_walk_to_side {G : SimpleGraph V} {S₁ S₂ : Set V} {v :
   have eq_v_of_adj : ∀ a b : V, a ∈ S₁ → b ∉ S₁ → G.Adj a b → a = v := fun a b ha hb hab ↦
     by_contra fun hav ↦ hno_cross a ⟨ha, hav⟩ b (mem_S₂_diff b hb) hab
   suffices ∀ {a c : B} (q : (G.induce B).Walk a c),
-      (∀ (ha : a.1 ∈ S₁) (hc : c.1 ∈ S₁),
-        (G.induce (B ∩ S₁)).Reachable ⟨a.1, a.2, ha⟩ ⟨c.1, c.2, hc⟩) ∧
-      (∀ (ha : a.1 ∈ S₁), c.1 ∉ S₁ →
-        (G.induce (B ∩ S₁)).Reachable ⟨a.1, a.2, ha⟩ ⟨v, hvBS⟩) ∧
-      (∀ (hc : c.1 ∈ S₁), a.1 ∉ S₁ →
-        (G.induce (B ∩ S₁)).Reachable ⟨v, hvBS⟩ ⟨c.1, c.2, hc⟩) from
+      (∀ (ha : a.val ∈ S₁) (hc : c.val ∈ S₁),
+        (G.induce (B ∩ S₁)).Reachable ⟨a.val, a.property, ha⟩ ⟨c.val, c.property, hc⟩) ∧
+      (∀ (ha : a.val ∈ S₁), c.val ∉ S₁ →
+        (G.induce (B ∩ S₁)).Reachable ⟨a.val, a.property, ha⟩ ⟨v, hvBS⟩) ∧
+      (∀ (hc : c.val ∈ S₁), a.val ∉ S₁ →
+        (G.induce (B ∩ S₁)).Reachable ⟨v, hvBS⟩ ⟨c.val, c.property, hc⟩) from
     (this p).1 hx.2 hy.2
   intro a c q
   induction q with
@@ -100,21 +100,21 @@ private lemma restrict_walk_to_side {G : SimpleGraph V} {S₁ S₂ : Set V} {v :
     exact ⟨fun _ _ ↦ Reachable.refl _, fun ha hc ↦ absurd ha hc, fun hc ha ↦ absurd hc ha⟩
   | @cons a b c hab _ ih =>
     refine ⟨fun ha hc ↦ ?_, fun ha hc ↦ ?_, fun hc ha ↦ ?_⟩
-    · by_cases hb : b.1 ∈ S₁
+    · by_cases hb : b.val ∈ S₁
       · exact (Adj.reachable (G := G.induce (B ∩ S₁))
-          (u := ⟨a.1, a.2, ha⟩) (v := ⟨b.1, b.2, hb⟩) hab).trans (ih.1 hb hc)
-      · have hav : a.1 = v := eq_v_of_adj a.1 b.1 ha hb hab
-        have hsub : (⟨a.1, a.2, ha⟩ : ↥(B ∩ S₁)) = ⟨v, hvBS⟩ := Subtype.ext hav
+          (u := ⟨a.val, a.property, ha⟩) (v := ⟨b.val, b.property, hb⟩) hab).trans (ih.1 hb hc)
+      · have hav : a.val = v := eq_v_of_adj a.val b.val ha hb hab
+        have hsub : (⟨a.val, a.property, ha⟩ : ↥(B ∩ S₁)) = ⟨v, hvBS⟩ := Subtype.ext hav
         exact hsub ▸ ih.2.2 hc hb
-    · by_cases hb : b.1 ∈ S₁
+    · by_cases hb : b.val ∈ S₁
       · exact (Adj.reachable (G := G.induce (B ∩ S₁))
-          (u := ⟨a.1, a.2, ha⟩) (v := ⟨b.1, b.2, hb⟩) hab).trans (ih.2.1 hb hc)
-      · have hav : a.1 = v := eq_v_of_adj a.1 b.1 ha hb hab
-        have hsub : (⟨a.1, a.2, ha⟩ : ↥(B ∩ S₁)) = ⟨v, hvBS⟩ := Subtype.ext hav
+          (u := ⟨a.val, a.property, ha⟩) (v := ⟨b.val, b.property, hb⟩) hab).trans (ih.2.1 hb hc)
+      · have hav : a.val = v := eq_v_of_adj a.val b.val ha hb hab
+        have hsub : (⟨a.val, a.property, ha⟩ : ↥(B ∩ S₁)) = ⟨v, hvBS⟩ := Subtype.ext hav
         exact hsub ▸ Reachable.refl _
-    · by_cases hb : b.1 ∈ S₁
-      · have hbv : b.1 = v := eq_v_of_adj b.1 a.1 hb ha hab.symm
-        have hsub : (⟨b.1, b.2, hb⟩ : ↥(B ∩ S₁)) = ⟨v, hvBS⟩ := Subtype.ext hbv
+    · by_cases hb : b.val ∈ S₁
+      · have hbv : b.val = v := eq_v_of_adj b.val a.val hb ha hab.symm
+        have hsub : (⟨b.val, b.property, hb⟩ : ↥(B ∩ S₁)) = ⟨v, hvBS⟩ := Subtype.ext hbv
         exact hsub ▸ ih.1 hb hc
       · exact ih.2.2 hc hb
 
@@ -142,16 +142,16 @@ private lemma isMinor_side_of_twoConnected_pattern {W : Type*} [Fintype W] {P : 
   obtain ⟨w₀, hw₀⟩ := w₀_ex
   have walk_pure : ∀ {A C : Set V} {u : W}, A ∪ C = Set.univ → v ∉ B u →
       (∀ x ∈ A \ {v}, ∀ y ∈ C \ {v}, ¬ G.Adj x y) →
-      ∀ {a b : B u}, (G.induce (B u)).Walk a b → a.1 ∈ A \ {v} → b.1 ∈ A \ {v} := by
+      ∀ {a b : B u}, (G.induce (B u)).Walk a b → a.val ∈ A \ {v} → b.val ∈ A \ {v} := by
     intro A C u hAC hvBu hnc a b p
     induction p with
     | nil => exact id
     | @cons a b c hab _ ih =>
       intro haA; apply ih
-      have hbv : b.1 ≠ v := fun h ↦ hvBu (h ▸ b.2)
-      rcases (Set.ext_iff.mp hAC b.1).mpr trivial with hb1 | hb2
+      have hbv : b.val ≠ v := fun h ↦ hvBu (h ▸ b.property)
+      rcases (Set.ext_iff.mp hAC b.val).mpr trivial with hb1 | hb2
       · exact ⟨hb1, hbv⟩
-      · exact False.elim (hnc a.1 haA b.1 ⟨hb2, hbv⟩ hab)
+      · exact False.elim (hnc a.val haA b.val ⟨hb2, hbv⟩ hab)
   have branch_pure : ∀ u : W, u ≠ w₀ → B u ⊆ S₁ \ {v} ∨ B u ⊆ S₂ \ {v} := fun u hu ↦ by
     obtain ⟨x₀, hx₀⟩ := hB.nonempty u
     rcases mem_or x₀ (fun h ↦ hw₀ u hu (h ▸ hx₀)) with hx₁ | hx₂
@@ -172,13 +172,13 @@ private lemma isMinor_side_of_twoConnected_pattern {W : Type*} [Fintype W] {P : 
       B u₁ ⊆ A \ {v} → IsMinor P (G.induce A) := by
     intro A C hAC hACi hnc hpure hu₁A
     have walk_del : ∀ {a c : {u : W | u ≠ w₀}},
-        (P.induce {u : W | u ≠ w₀}).Walk a c → B a.1 ⊆ A \ {v} → B c.1 ⊆ A \ {v} := by
+        (P.induce {u : W | u ≠ w₀}).Walk a c → B a.val ⊆ A \ {v} → B c.val ⊆ A \ {v} := by
       intro a c q
       induction q with
       | nil => exact id
       | @cons a b c hab _ ih =>
         intro haA; apply ih
-        rcases hpure b.1 b.2 with hb1 | hb2
+        rcases hpure b.val b.property with hb1 | hb2
         · exact hb1
         · obtain ⟨x, hx, y, hy, hadj⟩ := hB.exists_adj hab
           exact False.elim (hnc x (haA hx) y (hb2 hy) hadj)
@@ -204,8 +204,8 @@ private lemma isMinor_side_of_twoConnected_pattern {W : Type*} [Fintype W] {P : 
     · intro w
       let iso : G.induce (B w ∩ A) ≃g (G.induce A).induce (Subtype.val ⁻¹' B w) :=
         { toEquiv :=
-            { toFun := fun z ↦ ⟨⟨z.1, z.2.2⟩, z.2.1⟩
-              invFun := fun z ↦ ⟨z.1.1, z.2, z.1.2⟩
+            { toFun := fun z ↦ ⟨⟨z.val, z.property.2⟩, z.property.1⟩
+              invFun := fun z ↦ ⟨z.val.val, z.property, z.val.property⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
           map_rel_iff' := Iff.rfl }
@@ -215,20 +215,20 @@ private lemma isMinor_side_of_twoConnected_pattern {W : Type*} [Fintype W] {P : 
         · subst hw; exact ⟨⟨x₀, hx₀B, hx₀A⟩⟩
         · obtain ⟨x, hx⟩ := hB.nonempty w; exact ⟨⟨x, hx, (hall w hw hx).1⟩⟩
       refine ⟨fun a b ↦ ?_⟩
-      obtain ⟨p⟩ := (hB.connected w).preconnected ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩
+      obtain ⟨p⟩ := (hB.connected w).preconnected ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩
       by_cases hvBw : v ∈ B w
-      · exact restrict_walk_to_side hAC hACi hnc hvBw a.2 b.2 p
+      · exact restrict_walk_to_side hAC hACi hnc hvBw a.property b.property p
       · have hsubA : B w ⊆ A \ {v} := fun z hz ↦ by
-          obtain ⟨p'⟩ := (hB.connected w).preconnected ⟨a.1, a.2.1⟩ ⟨z, hz⟩
-          exact walk_pure hAC hvBw hnc p' ⟨a.2.2, fun hav ↦ hvBw (hav ▸ a.2.1)⟩
+          obtain ⟨p'⟩ := (hB.connected w).preconnected ⟨a.val, a.property.1⟩ ⟨z, hz⟩
+          exact walk_pure hAC hvBw hnc p' ⟨a.property.2, fun hav ↦ hvBw (hav ▸ a.property.1)⟩
         let iso' : G.induce (B w) ≃g G.induce (B w ∩ A) :=
           { toEquiv :=
-              { toFun := fun z ↦ ⟨z.1, z.2, (hsubA z.2).1⟩
-                invFun := fun z ↦ ⟨z.1, z.2.1⟩
+              { toFun := fun z ↦ ⟨z.val, z.property, (hsubA z.property).1⟩
+                invFun := fun z ↦ ⟨z.val, z.property.1⟩
                 left_inv := fun _ ↦ rfl
                 right_inv := fun _ ↦ rfl }
             map_rel_iff' := Iff.rfl }
-        exact (iso'.reachable_iff (u := ⟨a.1, a.2.1⟩) (v := ⟨b.1, b.2.1⟩)).mpr ⟨p⟩
+        exact (iso'.reachable_iff (u := ⟨a.val, a.property.1⟩) (v := ⟨b.val, b.property.1⟩)).mpr ⟨p⟩
     · intro u u' huu'
       exact Set.disjoint_left.mpr fun z hzu hzu' ↦ Set.disjoint_left.mp (hB.disjoint huu') hzu hzu'
     · intro u u' huu'
@@ -285,8 +285,8 @@ theorem IsCutVertex.exists_vertex_cut_union {G : SimpleGraph V} {v : V} (hv : G.
     {x : V | ∃ hx : x ∈ ({v}ᶜ : Set V), (G.induce ({v}ᶜ : Set V)).Reachable a₀ ⟨x, hx⟩}
   let S₁ : Set V := insert v K
   let S₂ : Set V := {v} ∪ Kᶜ
-  have ha₀K : a₀.1 ∈ K := ⟨a₀.2, Reachable.refl a₀⟩
-  have hb₀K : b₀.1 ∉ K := fun ⟨_, hr⟩ ↦ hnot_reach hr
+  have ha₀K : a₀.val ∈ K := ⟨a₀.property, Reachable.refl a₀⟩
+  have hb₀K : b₀.val ∉ K := fun ⟨_, hr⟩ ↦ hnot_reach hr
   have hcov : S₁ ∪ S₂ = Set.univ := by
     ext z; simp only [S₁, S₂, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff,
       Set.mem_compl_iff, Set.mem_univ, iff_true]; tauto
@@ -307,7 +307,7 @@ theorem IsCutVertex.exists_vertex_cut_union {G : SimpleGraph V} {v : V} (hv : G.
     obtain ⟨hxv, hrx⟩ := hx
     exact hy.1 ⟨hy.2, hrx.trans (Adj.reachable (G := G.induce ({v}ᶜ : Set V))
       (u := ⟨x, hxv⟩) (v := ⟨y, hy.2⟩) hxy)⟩
-  refine ⟨S₁, S₂, hcov, hint, hS₁_diff ▸ ⟨a₀.1, ha₀K⟩, hS₂_diff ▸ ⟨b₀.1, hb₀K, b₀.2⟩,
+  refine ⟨S₁, S₂, hcov, hint, hS₁_diff ▸ ⟨a₀.val, ha₀K⟩, hS₂_diff ▸ ⟨b₀.val, hb₀K, b₀.property⟩,
     hno_cross, fun hconn ↦ ?_⟩
   have side_conn : ∀ {A C : Set V}, A ∪ C = Set.univ → A ∩ C = {v} →
       (∀ x ∈ A \ {v}, ∀ y ∈ C \ {v}, ¬ G.Adj x y) → (G.induce A).Connected := by
@@ -315,16 +315,18 @@ theorem IsCutVertex.exists_vertex_cut_union {G : SimpleGraph V} {v : V} (hv : G.
     have hvA : v ∈ A := ((Set.ext_iff.mp hACi v).mpr rfl).1
     have hneA : Nonempty ↥A := ⟨⟨v, hvA⟩⟩
     refine ⟨fun x y ↦ ?_⟩
-    obtain ⟨p⟩ := hconn.preconnected x.1 y.1
+    obtain ⟨p⟩ := hconn.preconnected x.val y.val
     let iso_univ : G ≃g G.induce Set.univ :=
       { toEquiv := Equiv.Set.univ V |>.symm, map_rel_iff' := Iff.rfl }
-    have hr := restrict_walk_to_side hAC hACi hnc (Set.mem_univ v) ⟨Set.mem_univ x.1, x.2⟩
-      ⟨Set.mem_univ y.1, y.2⟩ (p.map iso_univ.toHom)
+    have hr := restrict_walk_to_side hAC hACi hnc (Set.mem_univ v) ⟨Set.mem_univ x.val, x.property⟩
+      ⟨Set.mem_univ y.val, y.property⟩ (p.map iso_univ.toHom)
     let isoA : G.induce (Set.univ ∩ A) ≃g G.induce A :=
-      { toEquiv := { toFun := fun z ↦ ⟨z.1, z.2.2⟩, invFun := fun z ↦ ⟨z.1, trivial, z.2⟩,
+      { toEquiv := { toFun := fun z ↦ ⟨z.val, z.property.2⟩, invFun :=
+          fun z ↦ ⟨z.val, trivial, z.property⟩,
                      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
         map_rel_iff' := Iff.rfl }
-    exact (isoA.reachable_iff (u := ⟨x.1, trivial, x.2⟩) (v := ⟨y.1, trivial, y.2⟩)).mpr hr
+    exact (isoA.reachable_iff (u := ⟨x.val, trivial, x.property⟩) (v :=
+        ⟨y.val, trivial, y.property⟩)).mpr hr
   exact ⟨side_conn hcov hint hno_cross,
     side_conn (Set.union_comm S₁ S₂ ▸ hcov) (Set.inter_comm S₁ S₂ ▸ hint)
       (fun a ha b hb h ↦ hno_cross b hb a ha h.symm)⟩
@@ -363,7 +365,7 @@ private lemma isOuterplanar_of_forall_isBlock_card :
       obtain ⟨C, hC, hBC⟩ := H.exists_isBlock_superset hBK_conn hBK_cut
       let emb : K.toSimpleGraph.induce B ↪g H.induce C :=
         { toEmbedding :=
-            { toFun := fun x ↦ ⟨x.1.1, hBC ⟨x.1, x.2, rfl⟩⟩
+            { toFun := fun x ↦ ⟨x.val.val, hBC ⟨x.val, x.property, rfl⟩⟩
               inj' := fun x y hxy ↦
                 Subtype.ext (Subtype.ext (congrArg (Subtype.val : C → W) hxy)) }
           map_rel_iff' := Iff.rfl }
@@ -390,7 +392,7 @@ private lemma isOuterplanar_of_forall_isBlock_card :
               exact fun hc ↦ hB.not_isCutVertex x ((isoS.isCutVertex_iff (v := x)).mp hc))
           let emb : (H.induce S).induce B ↪g H.induce C :=
             { toEmbedding :=
-                { toFun := fun x ↦ ⟨x.1.1, hBC ⟨x.1, x.2, rfl⟩⟩
+                { toFun := fun x ↦ ⟨x.val.val, hBC ⟨x.val, x.property, rfl⟩⟩
                   inj' := fun x y hxy ↦
                     Subtype.ext (Subtype.ext (congrArg (Subtype.val : C → W) hxy)) }
               map_rel_iff' := Iff.rfl }
@@ -510,8 +512,8 @@ theorem IsAcyclic.isOuterplanar {G : SimpleGraph V} (hG : G.IsAcyclic) : G.IsOut
     let p₂ : G.Path (f 0) (f 1) :=
       ⟨(Q h02).append (Q h21),
         isPath_append_subdivision hf.injective hpath hdisj h02 h21 (by decide)⟩
-    have heq : p₁.1 = p₂.1 := congrArg Subtype.val ((hG.subsingleton_path _ _).elim p₁ p₂)
-    have hmem₂ : f 2 ∈ p₂.1.support :=
+    have heq : p₁.val = p₂.val := congrArg Subtype.val ((hG.subsingleton_path _ _).elim p₁ p₂)
+    have hmem₂ : f 2 ∈ p₂.val.support :=
       Walk.mem_support_append_iff _ _ |>.mpr (Or.inr (Walk.start_mem_support _))
     rw [← heq] at hmem₂
     rcases (hdisj h01 h02 (by decide) (f 2) hmem₂ (Walk.end_mem_support _)).1 with h | h
@@ -533,8 +535,8 @@ theorem IsAcyclic.isOuterplanar {G : SimpleGraph V} (hG : G.IsAcyclic) : G.IsOut
     let p₂ : G.Path (f (Sum.inl 0)) (f (Sum.inl 1)) :=
       ⟨(Q ha₁).append (Q hb₁),
         isPath_append_subdivision hf.injective hpath hdisj ha₁ hb₁ (by decide)⟩
-    have heq : p₁.1 = p₂.1 := congrArg Subtype.val ((hG.subsingleton_path _ _).elim p₁ p₂)
-    have hmem₁ : f (Sum.inr 0) ∈ p₁.1.support :=
+    have heq : p₁.val = p₂.val := congrArg Subtype.val ((hG.subsingleton_path _ _).elim p₁ p₂)
+    have hmem₁ : f (Sum.inr 0) ∈ p₁.val.support :=
       Walk.mem_support_append_iff _ _ |>.mpr (Or.inr (Walk.start_mem_support _))
     rw [heq] at hmem₁
     rcases Walk.mem_support_append_iff _ _ |>.mp hmem₁ with hm | hm

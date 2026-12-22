@@ -55,6 +55,12 @@ ultra-local model `y' = F + α * u` and their low-pass filtering properties:
   `Dynamics.abs_boxcarFilter_le`, `Dynamics.abs_boxcarFilter_sub_le_of_lipschitz`,
   `Dynamics.abs_boxcarFilter_sin_le`.
 * `Dynamics.exists_mfcAlgebraicEst_linear_witness`.
+
+## References
+
+* Ouassim Bara, Mohammad Olama, Seddik Djouadi, Teja Kuruganti, Michel Fliess, et al.,
+  *Model-free Load Control for High Penetration of Solar Photovoltaic Generation*,
+  arXiv:1707.02518 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

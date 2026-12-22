@@ -99,7 +99,7 @@ private lemma tendsto_poissonMeasure_real_lt {δ : ℝ} (hδ : 0 < δ) :
           = (N : ℝ) * Real.log (1 + δ) + (N : ℝ) * ((1 + δ) * ((1 + δ)⁻¹ - 1)) := by ring
         _ = (N : ℝ) * Real.log (1 + δ) + (N : ℝ) * (-δ) := by rw [hmul]
         _ = (N : ℝ) * (Real.log (1 + δ) - δ) := by ring
-    rw [harg, Real.exp_nat_mul]
+    rw [harg, Real.exp_natCast_mul]
   exact hmono.trans (hmap ▸ (hcgf.trans_eq hexp_eq))
 
 private lemma tendsto_poissonMeasure_real_gt {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
@@ -146,7 +146,7 @@ private lemma tendsto_poissonMeasure_real_gt {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : 
           = (N : ℝ) * Real.log (1 - δ) + (N : ℝ) * ((1 - δ) * ((1 - δ)⁻¹ - 1)) := by ring
         _ = (N : ℝ) * Real.log (1 - δ) + (N : ℝ) * δ := by rw [hmul]
         _ = (N : ℝ) * (Real.log (1 - δ) + δ) := by ring
-    rw [harg, Real.exp_nat_mul]
+    rw [harg, Real.exp_natCast_mul]
   exact hmono.trans (hmap ▸ (hcgf.trans_eq hexp_eq))
 
 private lemma tendsto_finset_sum_zero {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℝ)
@@ -268,21 +268,21 @@ private lemma withDensity_smul_densityOnIco_eq (ρ : ℝ × ℝ → ℝ) (r : �
   rw [densityOnIco_eq_of_mem hp]
 
 private lemma infinitePi_map_evalFin (μ : Measure (ℝ × ℝ)) [IsProbabilityMeasure μ] (N : ℕ) :
-    (Measure.infinitePi fun _ : ℕ ↦ μ).map (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.1) =
+    (Measure.infinitePi fun _ : ℕ ↦ μ).map (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.val) =
       Measure.pi fun _ : Fin N ↦ μ := by
   symm
   refine Measure.pi_eq fun s hs ↦ ?_
-  have heval : Measurable (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.1) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have heval : Measurable (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.val) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [Measure.map_apply heval (MeasurableSet.univ_pi hs)]
   let t : ℕ → Set (ℝ × ℝ) := fun k ↦ if hk : k < N then s ⟨k, hk⟩ else univ
-  have hpre : (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.1) ⁻¹' (univ.pi s) =
+  have hpre : (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.val) ⁻¹' (univ.pi s) =
       Set.pi (Finset.range N) t := by
     ext x
     simp only [mem_preimage, Set.mem_pi, mem_univ, true_implies, Finset.mem_coe,
       Finset.mem_range, t]
     exact ⟨fun h k hk ↦ by simpa [hk] using h ⟨k, hk⟩,
-      fun h i ↦ by simpa [i.isLt] using h i.1 i.isLt⟩
+      fun h i ↦ by simpa [i.isLt] using h i.val i.isLt⟩
   have hinf := Measure.infinitePi_pi (μ := fun _ : ℕ ↦ μ) (s := Finset.range N) (t := t)
     fun k hk ↦ by
       simp only [Finset.mem_range] at hk
@@ -293,11 +293,11 @@ private lemma infinitePi_map_evalFin (μ : Measure (ℝ × ℝ)) [IsProbabilityM
 
 private lemma hasLaw_evalFin_prod_infinitePi (r : ℝ≥0) (μ : Measure (ℝ × ℝ))
     [IsProbabilityMeasure μ] (N : ℕ) :
-    HasLaw (fun (p : ℕ × (ℕ → ℝ × ℝ)) (i : Fin N) ↦ p.2 i.1)
+    HasLaw (fun (p : ℕ × (ℕ → ℝ × ℝ)) (i : Fin N) ↦ p.2 i.val)
       (Measure.pi fun _ : Fin N ↦ μ)
       ((poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ μ)) := by
-  have heval : Measurable (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.1) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have heval : Measurable (fun (x : ℕ → ℝ × ℝ) (i : Fin N) ↦ x i.val) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hmp := (MeasurePreserving.mk heval (infinitePi_map_evalFin μ N)).comp
     (measurePreserving_snd (μ := poissonMeasure r) (ν := Measure.infinitePi fun _ : ℕ ↦ μ))
   exact hmp.hasLaw
@@ -352,7 +352,7 @@ private lemma ae_all_mem_unitSquareIco {ρ : ℝ × ℝ → ℝ} (hρ : IsCb1Pos
 private lemma measurePointLIS_diracSum_le_finPointLIS {n N : ℕ} (hnN : n ≤ N)
     {x : ℕ → ℝ × ℝ} :
     measurePointLIS (∑ i ∈ Finset.range n, Measure.dirac (x i)) 0 1 0 1 ≤
-      finPointLIS (fun i : Fin N ↦ x i.1) := by
+      finPointLIS (fun i : Fin N ↦ x i.val) := by
   classical
   rw [measurePointLIS_sum_dirac_eq, finPointLIS_eq_finsetPointLIS]
   refine finsetPointLIS_mono ?_
@@ -458,37 +458,39 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
     induction hab with
     | refl => exact le_rfl
     | @step k hak ihk => exact (ihk (Nat.le_of_succ_le hbm)).trans (hxy k (Nat.lt_of_succ_le hbm)).2
-  let B : Fin m → Set (ℝ × ℝ) := fun k ↦ Ico (x k.1) (x (k.1 + 1)) ×ˢ Ico (y k.1) (y (k.1 + 1))
+  let B : Fin m → Set (ℝ × ℝ) :=
+      fun k ↦ Ico (x k.val) (x (k.val + 1)) ×ˢ Ico (y k.val) (y (k.val + 1))
   have hB_meas : ∀ k : Fin m, MeasurableSet (B k) := fun _ ↦
     measurableSet_Ico.prod measurableSet_Ico
   have hB_sub : ∀ k : Fin m, B k ⊆ unitSquareIco := fun k ↦
-    prod_mono (Ico_subset_Ico (hx0 ▸ hmono_x 0 k.1 (Nat.zero_le _) k.isLt.le)
-        (hxm ▸ hmono_x (k.1 + 1) m k.isLt le_rfl))
-      (Ico_subset_Ico (hy0 ▸ hmono_y 0 k.1 (Nat.zero_le _) k.isLt.le)
-        (hym ▸ hmono_y (k.1 + 1) m k.isLt le_rfl))
+    prod_mono (Ico_subset_Ico (hx0 ▸ hmono_x 0 k.val (Nat.zero_le _) k.isLt.le)
+        (hxm ▸ hmono_x (k.val + 1) m k.isLt le_rfl))
+      (Ico_subset_Ico (hy0 ▸ hmono_y 0 k.val (Nat.zero_le _) k.isLt.le)
+        (hym ▸ hmono_y (k.val + 1) m k.isLt le_rfl))
   have hB_disj : Pairwise (Function.onFun Disjoint B) := fun k₁ k₂ hne ↦ by
     change Disjoint (B k₁) (B k₂)
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · refine Set.disjoint_prod.mpr (Or.inl (Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_))
-      have hle : x (k₁.1 + 1) ≤ x k₂.1 := hmono_x (k₁.1 + 1) k₂.1 hlt k₂.isLt.le
+      have hle : x (k₁.val + 1) ≤ x k₂.val := hmono_x (k₁.val + 1) k₂.val hlt k₂.isLt.le
       exact (hz1.2.trans_le hle).not_ge hz2.1
     · refine Set.disjoint_prod.mpr (Or.inl (Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_))
-      have hle : x (k₂.1 + 1) ≤ x k₁.1 := hmono_x (k₂.1 + 1) k₁.1 hlt k₁.isLt.le
+      have hle : x (k₂.val + 1) ≤ x k₁.val := hmono_x (k₂.val + 1) k₁.val hlt k₁.isLt.le
       exact (hz2.2.trans_le hle).not_ge hz1.1
-  let w : Fin m → ℝ := fun k ↦ 2 * Real.sqrt (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1))
+  let w : Fin m → ℝ :=
+      fun k ↦ 2 * Real.sqrt (c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val))
   let J : Finset (Fin m) := by
     classical
-    exact Finset.univ.filter fun k ↦ x k.1 < x (k.1 + 1) ∧ y k.1 < y (k.1 + 1) ∧ 0 < c k
+    exact Finset.univ.filter fun k ↦ x k.val < x (k.val + 1) ∧ y k.val < y (k.val + 1) ∧ 0 < c k
   have hJ_sum : ∑ k ∈ J, w k = ∑ k : Fin m, w k := by
     refine Finset.sum_subset (Finset.filter_subset _ _) fun k _ hk ↦ ?_
     simp only [J, Finset.mem_filter, Finset.mem_univ, true_and, not_and_or, not_lt] at hk
     dsimp [w]
     rcases hk with hxle | hyle | hcle
-    · have hdx0 : x (k.1 + 1) - x k.1 = 0 := le_antisymm (sub_nonpos.mpr hxle)
-        (sub_nonneg.mpr (hxy k.1 k.isLt).1)
+    · have hdx0 : x (k.val + 1) - x k.val = 0 := le_antisymm (sub_nonpos.mpr hxle)
+        (sub_nonneg.mpr (hxy k.val k.isLt).1)
       simp [hdx0]
-    · have hdy0 : y (k.1 + 1) - y k.1 = 0 := le_antisymm (sub_nonpos.mpr hyle)
-        (sub_nonneg.mpr (hxy k.1 k.isLt).2)
+    · have hdy0 : y (k.val + 1) - y k.val = 0 := le_antisymm (sub_nonpos.mpr hyle)
+        (sub_nonneg.mpr (hxy k.val k.isLt).2)
       simp [hdy0]
     · have hc_zero : c k = 0 := le_antisymm hcle (hc0 k)
       simp [hc_zero]
@@ -573,12 +575,12 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
         exact Set.disjoint_left.mp (hB_disj hjne.symm) hp hpj
     rw [hsingle, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (rMinus N).coe_nonneg]
   have hk_tend : ∀ k ∈ J, Tendsto (fun N : ℕ ↦ Λprod.poissonLaw.real
-      {ω | (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ) ≤
+      {ω | (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) : ℝ) ≤
         Real.sqrt (N : ℝ) * (θ * w k - ε / (2 * (J.card : ℝ)))}) atTop (𝓝 0) := by
     intro k hkJ
     have hk_cond := Finset.mem_filter.mp hkJ
-    have hdx_pos : 0 < x (k.1 + 1) - x k.1 := sub_pos.mpr hk_cond.2.1
-    have hdy_pos : 0 < y (k.1 + 1) - y k.1 := sub_pos.mpr hk_cond.2.2.1
+    have hdx_pos : 0 < x (k.val + 1) - x k.val := sub_pos.mpr hk_cond.2.1
+    have hdy_pos : 0 < y (k.val + 1) - y k.val := sub_pos.mpr hk_cond.2.2.1
     have hck_pos : 0 < c k := hk_cond.2.2.2
     let rk : ℕ → ℝ := fun N ↦ (rMinus N : ℝ) * c k
     have hrk_eq : ∀ N : ℕ, rk N = ((1 - δ) * c k) * (N : ℝ) := fun N ↦ by
@@ -587,8 +589,9 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
       rw [show rk = fun N : ℕ ↦ ((1 - δ) * c k) * (N : ℝ) from funext hrk_eq]
       exact tendsto_natCast_atTop_atTop.const_mul_atTop (mul_pos (sub_pos.mpr hδ1) hck_pos)
     let ηk : ℝ := (ε / (2 * (J.card : ℝ))) /
-      Real.sqrt ((1 - δ) * c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1))
-    have hden_pos : 0 < Real.sqrt ((1 - δ) * c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) :=
+      Real.sqrt ((1 - δ) * c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val))
+    have hden_pos : 0 < Real.sqrt ((1 - δ) * c k * (x (k.val + 1) - x k.val) * (y (k.val +
+        1) - y k.val)) :=
       Real.sqrt_pos.mpr (by positivity)
     have hηk_pos : 0 < ηk := div_pos (by positivity) hden_pos
     have htend_rect := tendstoInProb_measurePointLIS_rect
@@ -603,29 +606,30 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
     have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
     refine measureReal_mono fun ω hω ↦ ?_
     simp only [mem_ofPred_eq] at hω ⊢
-    have hdenN : Real.sqrt (rk N * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) =
+    have hdenN : Real.sqrt (rk N * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) =
         Real.sqrt (N : ℝ) * (θ * Real.sqrt
-          (c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1))) := by
-      rw [hrk_eq, ← hsqrt_1δ, show (1 - δ) * c k * (N : ℝ) * (x (k.1 + 1) - x k.1) *
-          (y (k.1 + 1) - y k.1) = (N : ℝ) * ((1 - δ) * (c k * (x (k.1 + 1) - x k.1) *
-          (y (k.1 + 1) - y k.1))) by ring,
+          (c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val))) := by
+      rw [hrk_eq, ← hsqrt_1δ, show (1 - δ) * c k * (N : ℝ) * (x (k.val + 1) - x k.val) *
+          (y (k.val + 1) - y k.val) = (N : ℝ) * ((1 - δ) * (c k * (x (k.val + 1) - x k.val) *
+          (y (k.val + 1) - y k.val))) by ring,
         Real.sqrt_mul hN_pos.le, Real.sqrt_mul (sub_nonneg.mpr hδ1.le)]
-    have hdenN' : Real.sqrt (rk N * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) =
+    have hdenN' : Real.sqrt (rk N * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) =
         Real.sqrt (N : ℝ) * Real.sqrt
-          ((1 - δ) * c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) := by
-      rw [hrk_eq, show (1 - δ) * c k * (N : ℝ) * (x (k.1 + 1) - x k.1) *
-          (y (k.1 + 1) - y k.1) = (N : ℝ) * ((1 - δ) * c k * (x (k.1 + 1) - x k.1) *
-          (y (k.1 + 1) - y k.1)) by ring, Real.sqrt_mul hN_pos.le]
-    have hdenN_pos : 0 < Real.sqrt (rk N * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) :=
+          ((1 - δ) * c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) := by
+      rw [hrk_eq, show (1 - δ) * c k * (N : ℝ) * (x (k.val + 1) - x k.val) *
+          (y (k.val + 1) - y k.val) = (N : ℝ) * ((1 - δ) * c k * (x (k.val + 1) - x k.val) *
+          (y (k.val + 1) - y k.val)) by ring, Real.sqrt_mul hN_pos.le]
+    have hdenN_pos : 0 < Real.sqrt (rk N * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) :=
       hdenN' ▸ mul_pos (Real.sqrt_pos.mpr hN_pos) hden_pos
-    have h2θw : 2 * Real.sqrt (rk N * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) =
+    have h2θw : 2 * Real.sqrt (rk N * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) =
         Real.sqrt (N : ℝ) * (θ * w k) := by
       rw [hdenN]; dsimp [w]; ring
-    have hdiv_le : (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ) /
-        Real.sqrt (rk N * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1)) ≤ 2 - ηk := by
+    have hdiv_le : (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val +
+        1)) : ℝ) /
+        Real.sqrt (rk N * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val)) ≤ 2 - ηk := by
       rw [div_le_iff₀ hdenN_pos, sub_mul, h2θw, hdenN']
       have heq_η : ηk * (Real.sqrt (N : ℝ) *
-          Real.sqrt ((1 - δ) * c k * (x (k.1 + 1) - x k.1) * (y (k.1 + 1) - y k.1))) =
+          Real.sqrt ((1 - δ) * c k * (x (k.val + 1) - x k.val) * (y (k.val + 1) - y k.val))) =
           Real.sqrt (N : ℝ) * (ε / (2 * (J.card : ℝ))) := by
         dsimp [ηk]; field_simp [hden_pos.ne']
       rw [heq_η, ← mul_sub]
@@ -634,7 +638,7 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
   have hsum_tend : Tendsto (fun N : ℕ ↦
       (poissonMeasure (rMinus N)).real {k : ℕ | N < k} +
       ∑ k ∈ J, Λprod.poissonLaw.real
-        {ω | (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ) ≤
+        {ω | (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) : ℝ) ≤
           Real.sqrt (N : ℝ) * (θ * w k - ε / (2 * (J.card : ℝ)))}) atTop (𝓝 0) := by
     have hs := (tendsto_poissonMeasure_real_gt hδ0 hδ1).add (tendsto_finset_sum_zero J _ hk_tend)
     simpa using hs
@@ -657,7 +661,7 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
   have hpi_eq : (Measure.pi fun _ : Fin N ↦ unitSquareDensityMeasure ρ).real
       {X : Fin N → ℝ × ℝ | (finPointLIS X : ℝ) ≤
         Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ - ε)} =
-      Pprod.real {p : ℕ × (ℕ → ℝ × ℝ) | (finPointLIS (fun i : Fin N ↦ p.2 i.1) : ℝ) ≤
+      Pprod.real {p : ℕ × (ℕ → ℝ × ℝ) | (finPointLIS (fun i : Fin N ↦ p.2 i.val) : ℝ) ≤
         Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ - ε)} := by
     rw [Measure.real_def, Measure.real_def, ← hLaw_fin.map_eq,
       Measure.map_apply_of_aemeasurable hLaw_fin.aemeasurable hmeas_fin]
@@ -667,7 +671,7 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
     (measurePointLIS (∑ i ∈ Finset.range p.1, Measure.dirac (p.2 i)) 0 1 0 1 : ℝ) ≤
       Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ - ε)}
   have hsplit : Pprod.real {p : ℕ × (ℕ → ℝ × ℝ) |
-      (finPointLIS (fun i : Fin N ↦ p.2 i.1) : ℝ) ≤
+      (finPointLIS (fun i : Fin N ↦ p.2 i.val) : ℝ) ≤
         Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ - ε)} ≤
       Pprod.real A_gt + Pprod.real A_po := by
     refine (measureReal_mono_ae (Eventually.of_forall fun p hp ↦ ?_)).trans
@@ -676,7 +680,7 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
     · exact Or.inl hgt
     · refine Or.inr ?_
       have hle_pt : (measurePointLIS (∑ i ∈ Finset.range p.1, Measure.dirac (p.2 i)) 0 1 0 1 : ℝ) ≤
-          (finPointLIS (fun i : Fin N ↦ p.2 i.1) : ℝ) :=
+          (finPointLIS (fun i : Fin N ↦ p.2 i.val) : ℝ) :=
         Nat.cast_le.mpr (measurePointLIS_diracSum_le_finPointLIS (not_lt.mp hgt))
       exact hle_pt.trans hp
   have hgt_eq : Pprod.real A_gt = (poissonMeasure (rMinus N)).real {k : ℕ | N < k} := by
@@ -702,18 +706,18 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
       rw [smul_apply, smul_eq_mul, measure_univ, mul_one]; exact ENNReal.coe_lt_top
     exact (hle univ).trans_lt huniv
   have hae_sup : ∀ᵐ ω ∂Λprod.poissonLaw,
-      ∑ k ∈ J, measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) ≤
+      ∑ k ∈ J, measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) ≤
         measurePointLIS (N₁ N ω) 0 1 0 1 := by
     let Q : Measure (ℝ × ℝ) → Prop := fun μ ↦
-      ∑ k ∈ J, measurePointLIS μ (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) ≤
+      ∑ k ∈ J, measurePointLIS μ (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) ≤
         measurePointLIS μ 0 1 0 1
     have hQ_meas : MeasurableSet {μ : Measure (ℝ × ℝ) | Q μ} := by
       let φ : Measure (ℝ × ℝ) → ℝ := fun μ ↦
-        (∑ k ∈ J, (measurePointLIS μ (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ)) -
+        (∑ k ∈ J, (measurePointLIS μ (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) : ℝ)) -
           (measurePointLIS μ 0 1 0 1 : ℝ)
       have hφ : Measurable φ :=
         (Finset.measurable_sum J fun k _ ↦
-          measurable_measurePointLIS (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1))).sub
+          measurable_measurePointLIS (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1))).sub
           (measurable_measurePointLIS 0 1 0 1)
       have heq : {μ : Measure (ℝ × ℝ) | Q μ} = φ ⁻¹' Iic 0 := by
         ext μ; simp only [Q, φ, mem_ofPred_eq, mem_preimage, mem_Iic, sub_nonpos]; norm_cast
@@ -723,9 +727,9 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
         have hsum := sum_measurePointLIS_le_of_sum_dirac Finset.univ pt hx0 hy0 hxy m le_rfl
         rw [hxm, hym] at hsum
         calc ∑ k ∈ J, measurePointLIS (∑ i : Fin n, Measure.dirac (pt i))
-                (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1))
+                (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1))
             ≤ ∑ k : Fin m, measurePointLIS (∑ i : Fin n, Measure.dirac (pt i))
-                (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) :=
+                (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) :=
               Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
           _ = ∑ k ∈ Finset.range m, measurePointLIS (∑ i : Fin n, Measure.dirac (pt i))
                 (x k) (x (k + 1)) (y k) (y (k + 1)) :=
@@ -748,21 +752,22 @@ theorem tendsto_pi_measureReal_finPointLIS_div_sqrt_le
     have hlt := mul_lt_mul_of_pos_left hsum_gt hθ0
     linarith [hmul_ε, hθ_prod]
   have hsub_union : N₂ N ⁻¹' S_po ≤ᵐ[Λprod.poissonLaw]
-      ⋃ k ∈ J, {ω | (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ) ≤
+      ⋃ k ∈ J, {ω | (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val +
+          1)) : ℝ) ≤
         Real.sqrt (N : ℝ) * (θ * w k - ε / (2 * (J.card : ℝ)))} := by
     filter_upwards [hae_sup, hae_mono] with ω hsup hmono hω
     simp only [mem_preimage, S_po, mem_ofPred_eq] at hω
     have hsum_le : ∑ k ∈ J,
-        (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ) ≤
+        (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) : ℝ) ≤
         Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ - ε) :=
       calc ∑ k ∈ J,
-            (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ)
+            (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) : ℝ)
           ≤ (measurePointLIS (N₁ N ω) 0 1 0 1 : ℝ) := by exact_mod_cast hsup
         _ ≤ (measurePointLIS (N₂ N ω) 0 1 0 1 : ℝ) := by exact_mod_cast hmono
         _ ≤ Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ - ε) := hω
     have hnot_all : ¬ ∀ k ∈ J,
         Real.sqrt (N : ℝ) * (θ * w k - ε / (2 * (J.card : ℝ))) <
-          (measurePointLIS (N₁ N ω) (x k.1) (x (k.1 + 1)) (y k.1) (y (k.1 + 1)) : ℝ) := by
+          (measurePointLIS (N₁ N ω) (x k.val) (x (k.val + 1)) (y k.val) (y (k.val + 1)) : ℝ) := by
       intro hall
       have hlt_sum := Finset.sum_lt_sum_of_nonempty hJ_ne hall
       rw [← Finset.mul_sum] at hlt_sum
@@ -811,7 +816,7 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
     Real.coe_toNNReal _ (mul_nonneg (by positivity) (Nat.cast_nonneg N))
   let BoxTuple := Fin (M + 1) × Fin (M + 1) × Fin (M + 1) × Fin (M + 1)
   let GoodBoxes : Finset BoxTuple := Finset.univ.filter fun b ↦
-    b.1.1 < b.2.1.1 ∧ b.2.2.1.1 < b.2.2.2.1 ∧ b.2.1.1 ≤ M ∧ b.2.2.2.1 ≤ M
+    b.1.val < b.2.1.val ∧ b.2.2.1.val < b.2.2.2.val ∧ b.2.1.val ≤ M ∧ b.2.2.2.val ≤ M
   let Λ₀ : Measure (ℝ × ℝ) := (volume : Measure (ℝ × ℝ)).restrict unitSquareIco
   have : IsFiniteMeasure Λ₀ := ⟨by
     rw [Measure.restrict_apply_univ, unitSquareIco, Measure.volume_eq_prod, Measure.prod_prod,
@@ -829,21 +834,21 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
       {p : ℕ × (ℕ → ℝ × ℝ) |
         Real.sqrt ((1 + δ) * N) *
           (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-            (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-            (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
+            (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+            (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
           (measurePointLIS (∑ i ∈ Finset.range p.1, Measure.dirac (p.2 i))
-            ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-            ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ)}) atTop (𝓝 0) := by
+            ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+            ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ)}) atTop (𝓝 0) := by
     intro b hbG
     have hb_cond := (Finset.mem_filter.mp hbG).2
-    have hax_lt : (b.1.1 : ℝ) / M < (b.2.1.1 : ℝ) / M :=
+    have hax_lt : (b.1.val : ℝ) / M < (b.2.1.val : ℝ) / M :=
       div_lt_div_of_pos_right (Nat.cast_lt.mpr hb_cond.1) hMpos
-    have hay_lt : (b.2.2.1.1 : ℝ) / M < (b.2.2.2.1 : ℝ) / M :=
+    have hay_lt : (b.2.2.1.val : ℝ) / M < (b.2.2.2.val : ℝ) / M :=
       div_lt_div_of_pos_right (Nat.cast_lt.mpr hb_cond.2.1) hMpos
     have ⟨hUb_pos, hUb_ge⟩ := hbox_bd b hb_cond.1 hb_cond.2.1 hb_cond.2.2.1 hb_cond.2.2.2
     let B_b : Set (ℝ × ℝ) := sliceChainTemplateBox M b
-    have hBb_eq : B_b = Ico ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M) ×ˢ
-        Ico ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) :=
+    have hBb_eq : B_b = Ico ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M) ×ˢ
+        Ico ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) :=
       sliceChainTemplateBox_def M b
     have hBb_meas : MeasurableSet B_b := by
       rw [hBb_eq]; exact measurableSet_Ico.prod measurableSet_Ico
@@ -892,27 +897,28 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
     have hrb_top : Tendsto rb atTop atTop := by
       rw [show rb = fun N : ℕ ↦ ((1 + δ) * U_b) * (N : ℝ) from funext hrb_eq]
       exact tendsto_natCast_atTop_atTop.const_mul_atTop (mul_pos (by positivity) hUb_pos)
-    have hdx_sub : (b.2.1.1 : ℝ) / M - (b.1.1 : ℝ) / M = ((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M := by
+    have hdx_sub : (b.2.1.val : ℝ) / M - (b.1.val : ℝ) / M =
+        ((b.2.1.val - b.1.val : ℕ) : ℝ) / M := by
       rw [Nat.cast_sub hb_cond.1.le]; ring
-    have hdy_sub : (b.2.2.2.1 : ℝ) / M - (b.2.2.1.1 : ℝ) / M =
-        ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M := by
+    have hdy_sub : (b.2.2.2.val : ℝ) / M - (b.2.2.1.val : ℝ) / M =
+        ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M := by
       rw [Nat.cast_sub hb_cond.2.1.le]; ring
-    have hdx_pos : 0 < ((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M := by linarith [hdx_sub]
-    have hdy_pos : 0 < ((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M := by linarith [hdy_sub]
-    have hden_pos : 0 < Real.sqrt (U_b * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-        (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) :=
+    have hdx_pos : 0 < ((b.2.1.val - b.1.val : ℕ) : ℝ) / M := by linarith [hdx_sub]
+    have hdy_pos : 0 < ((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M := by linarith [hdy_sub]
+    have hden_pos : 0 < Real.sqrt (U_b * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+        (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) :=
       Real.sqrt_pos.mpr (by positivity)
     let ηb : ℝ := (η / (2 * K)) /
-      Real.sqrt (U_b * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-        (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M))
+      Real.sqrt (U_b * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+        (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M))
     have hηb_pos : 0 < ηb := div_pos (by positivity) hden_pos
     have hN₂_box' : ∀ N : ℕ,
         (Λ₀.withDensity (fun p ↦ (rPlus N : ℝ≥0∞) * g_b p)).restrict
-            (Ico ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M) ×ˢ
-              Ico ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M)) =
+            (Ico ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M) ×ˢ
+              Ico ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M)) =
           ENNReal.ofReal (rb N) • (volume : Measure (ℝ × ℝ)).restrict
-            (Ico ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M) ×ˢ
-              Ico ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M)) := fun N ↦ by
+            (Ico ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M) ×ˢ
+              Ico ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M)) := fun N ↦ by
       simpa only [← hBb_eq] using hN₂_box N
     have htend_rect := tendstoInProb_measurePointLIS_rect
       (fun _ : ℕ ↦ Measure ((ℝ × ℝ) × ℝ≥0)) (fun _ ↦ Λprod.poissonLaw) N₂
@@ -924,10 +930,11 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
       (Filter.eventually_atTop.mpr ⟨1, fun N hN ↦ ?_⟩)
     have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
     let thr : ℝ := Real.sqrt ((1 + δ) * N) *
-      (2 * Real.sqrt (U_b * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-        (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) + η / (2 * K))
+      (2 * Real.sqrt (U_b * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+        (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) + η / (2 * K))
     let S_b : Set (Measure (ℝ × ℝ)) := {μ | thr ≤ (measurePointLIS μ
-      ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M) ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ)}
+      ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M) ((b.2.2.1.val : ℝ) / M)
+          ((b.2.2.2.val : ℝ) / M) : ℝ)}
     have hS_b : MeasurableSet S_b := measurableSet_Ici.preimage
       (measurable_measurePointLIS _ _ _ _)
     have heq_cpl : ((poissonMeasure (rPlus N)).prod (Measure.infinitePi fun _ : ℕ ↦
@@ -947,42 +954,42 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
       filter_upwards [(hN₂ N).ae_lt_top hBb_meas hΛ₂_Bb] with ω hlt hω
       rw [hBb_eq] at hlt
       simp only [mem_preimage, S_b, mem_ofPred_eq] at hω ⊢
-      have hlis_mono : (measurePointLIS (N₁ N ω) ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-          ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ) ≤
-          (measurePointLIS (N₂ N ω) ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-          ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ) :=
+      have hlis_mono : (measurePointLIS (N₁ N ω) ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+          ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ) ≤
+          (measurePointLIS (N₂ N ω) ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+          ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ) :=
         Nat.cast_le.mpr (measurePointLIS_mono (hN_le N ω) hlt)
       exact hω.trans hlis_mono
-    have hden_eq : Real.sqrt (rb N * ((b.2.1.1 : ℝ) / M - (b.1.1 : ℝ) / M) *
-        ((b.2.2.2.1 : ℝ) / M - (b.2.2.1.1 : ℝ) / M)) =
-        Real.sqrt ((1 + δ) * N) * Real.sqrt (U_b * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-          (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) := by
+    have hden_eq : Real.sqrt (rb N * ((b.2.1.val : ℝ) / M - (b.1.val : ℝ) / M) *
+        ((b.2.2.2.val : ℝ) / M - (b.2.2.1.val : ℝ) / M)) =
+        Real.sqrt ((1 + δ) * N) * Real.sqrt (U_b * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+          (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) := by
       rw [hdx_sub, hdy_sub, show rb N = (1 + δ) * (N : ℝ) * U_b by dsimp [rb]; rw [hrPlus_eq]]
-      rw [show (1 + δ) * (N : ℝ) * U_b * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-          (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M) =
-          ((1 + δ) * N) * (U_b * (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-            (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) by ring,
+      rw [show (1 + δ) * (N : ℝ) * U_b * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+          (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M) =
+          ((1 + δ) * N) * (U_b * (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+            (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) by ring,
         Real.sqrt_mul (by positivity)]
-    have hden_pos' : 0 < Real.sqrt (rb N * ((b.2.1.1 : ℝ) / M - (b.1.1 : ℝ) / M) *
-        ((b.2.2.2.1 : ℝ) / M - (b.2.2.1.1 : ℝ) / M)) :=
+    have hden_pos' : 0 < Real.sqrt (rb N * ((b.2.1.val : ℝ) / M - (b.1.val : ℝ) / M) *
+        ((b.2.2.2.val : ℝ) / M - (b.2.2.1.val : ℝ) / M)) :=
       hden_eq ▸ mul_pos (Real.sqrt_pos.mpr (by positivity)) hden_pos
     have htail_sub : Λprod.poissonLaw.real (N₂ N ⁻¹' S_b) ≤
-        Λprod.poissonLaw.real {ω | ηb ≤ |(measurePointLIS (N₂ N ω) ((b.1.1 : ℝ) / M)
-          ((b.2.1.1 : ℝ) / M) ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ) /
-          Real.sqrt (rb N * ((b.2.1.1 : ℝ) / M - (b.1.1 : ℝ) / M) *
-            ((b.2.2.2.1 : ℝ) / M - (b.2.2.1.1 : ℝ) / M)) - 2|} := by
+        Λprod.poissonLaw.real {ω | ηb ≤ |(measurePointLIS (N₂ N ω) ((b.1.val : ℝ) / M)
+          ((b.2.1.val : ℝ) / M) ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ) /
+          Real.sqrt (rb N * ((b.2.1.val : ℝ) / M - (b.1.val : ℝ) / M) *
+            ((b.2.2.2.val : ℝ) / M - (b.2.2.1.val : ℝ) / M)) - 2|} := by
       refine measureReal_mono fun ω hω ↦ ?_
       simp only [mem_preimage, S_b, mem_ofPred_eq] at hω ⊢
-      have heq_η : ηb * Real.sqrt (rb N * ((b.2.1.1 : ℝ) / M - (b.1.1 : ℝ) / M) *
-          ((b.2.2.2.1 : ℝ) / M - (b.2.2.1.1 : ℝ) / M)) =
+      have heq_η : ηb * Real.sqrt (rb N * ((b.2.1.val : ℝ) / M - (b.1.val : ℝ) / M) *
+          ((b.2.2.2.val : ℝ) / M - (b.2.2.1.val : ℝ) / M)) =
           Real.sqrt ((1 + δ) * N) * (η / (2 * K)) := by
         rw [hden_eq]
         dsimp [ηb]
         rw [mul_left_comm, div_mul_cancel₀ _ hden_pos.ne']
-      have hdiv : 2 + ηb ≤ (measurePointLIS (N₂ N ω) ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-          ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ) /
-          Real.sqrt (rb N * ((b.2.1.1 : ℝ) / M - (b.1.1 : ℝ) / M) *
-            ((b.2.2.2.1 : ℝ) / M - (b.2.2.1.1 : ℝ) / M)) := by
+      have hdiv : 2 + ηb ≤ (measurePointLIS (N₂ N ω) ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+          ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ) /
+          Real.sqrt (rb N * ((b.2.1.val : ℝ) / M - (b.1.val : ℝ) / M) *
+            ((b.2.2.2.val : ℝ) / M - (b.2.2.1.val : ℝ) / M)) := by
         rw [le_div_iff₀ hden_pos', add_mul, heq_η, hden_eq]
         dsimp [thr] at hω
         linarith
@@ -995,11 +1002,11 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
       {p : ℕ × (ℕ → ℝ × ℝ) |
         Real.sqrt ((1 + δ) * N) *
           (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-            (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-            (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
+            (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+            (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
           (measurePointLIS (∑ i ∈ Finset.range p.1, Measure.dirac (p.2 i))
-            ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-            ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ)}) atTop (𝓝 0) := by
+            ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+            ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ)}) atTop (𝓝 0) := by
     have hs := (tendsto_poissonMeasure_real_lt hδ).add
       (tendsto_finset_sum_zero GoodBoxes _ hbox_tend)
     simpa using hs
@@ -1024,7 +1031,7 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
         (finPointLIS X : ℝ)} =
       Pprod.real {p : ℕ × (ℕ → ℝ × ℝ) |
         Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ + ε) ≤
-          (finPointLIS (fun i : Fin N ↦ p.2 i.1) : ℝ)} := by
+          (finPointLIS (fun i : Fin N ↦ p.2 i.val) : ℝ)} := by
     rw [Measure.real_def, Measure.real_def, ← hLaw_fin.map_eq,
       Measure.map_apply_of_aemeasurable hLaw_fin.aemeasurable hmeas_fin]
     rfl
@@ -1032,11 +1039,11 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
   let A_box : BoxTuple → Set (ℕ × (ℕ → ℝ × ℝ)) := fun b ↦ {p |
     Real.sqrt ((1 + δ) * N) *
       (2 * Real.sqrt (sliceChainBoxDensityBound ρ L_ρ M b *
-        (((b.2.1.1 - b.1.1 : ℕ) : ℝ) / M) *
-        (((b.2.2.2.1 - b.2.2.1.1 : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
+        (((b.2.1.val - b.1.val : ℕ) : ℝ) / M) *
+        (((b.2.2.2.val - b.2.2.1.val : ℕ) : ℝ) / M)) + η / (2 * K)) ≤
       (measurePointLIS (∑ i ∈ Finset.range p.1, Measure.dirac (p.2 i))
-        ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-        ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ)}
+        ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+        ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ)}
   have hR_eq : Real.sqrt ((1 + δ) * N) * (variationalSquareLISConst ρ + η) =
       Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ + ε) := by
     rw [Real.sqrt_mul (by positivity), hsqrt_1δ]
@@ -1047,20 +1054,20 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
       _ = Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ + ε) := by rw [hθ_prod]
   have hsub_ae : {p : ℕ × (ℕ → ℝ × ℝ) |
       Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ + ε) ≤
-        (finPointLIS (fun i : Fin N ↦ p.2 i.1) : ℝ)} ≤ᵐ[Pprod]
+        (finPointLIS (fun i : Fin N ↦ p.2 i.val) : ℝ)} ≤ᵐ[Pprod]
       A_lt ∪ ⋃ b ∈ GoodBoxes, A_box b := by
     filter_upwards [ae_all_mem_unitSquareIco hρ (rPlus N)] with p hp_ico hω
     by_cases hlt : p.1 < N
     · exact Or.inl hlt
     · refine Or.inr ?_
       have hge : N ≤ p.1 := not_lt.mp hlt
-      have hle_pt : finPointLIS (fun i : Fin N ↦ p.2 i.1) ≤
+      have hle_pt : finPointLIS (fun i : Fin N ↦ p.2 i.val) ≤
           finsetPointLIS ((Finset.range p.1).image p.2) := by
         rw [finPointLIS_eq_finsetPointLIS]
         refine finsetPointLIS_mono ?_
         intro q hq
         rcases Finset.mem_image.mp hq with ⟨i, _, rfl⟩
-        exact Finset.mem_image.mpr ⟨i.1, Finset.mem_range.mpr (i.isLt.trans_le hge), rfl⟩
+        exact Finset.mem_image.mpr ⟨i.val, Finset.mem_range.mpr (i.isLt.trans_le hge), rfl⟩
       have hS_box : ∀ q ∈ (Finset.range p.1).image p.2, q ∈ unitSquareIco := fun q hq ↦ by
         rcases Finset.mem_image.mp hq with ⟨k, _, rfl⟩
         exact hp_ico k
@@ -1078,8 +1085,8 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
       have heq_box : (finsetPointLIS
           (((Finset.range p.1).image p.2).filter (· ∈ sliceChainTemplateBox M b)) : ℝ) =
           (measurePointLIS (∑ i ∈ Finset.range p.1, Measure.dirac (p.2 i))
-            ((b.1.1 : ℝ) / M) ((b.2.1.1 : ℝ) / M)
-            ((b.2.2.1.1 : ℝ) / M) ((b.2.2.2.1 : ℝ) / M) : ℝ) := by
+            ((b.1.val : ℝ) / M) ((b.2.1.val : ℝ) / M)
+            ((b.2.2.1.val : ℝ) / M) ((b.2.2.2.val : ℝ) / M) : ℝ) := by
         norm_cast
         rw [measurePointLIS_sum_dirac_eq]
         congr 2
@@ -1094,7 +1101,7 @@ theorem tendsto_pi_measureReal_le_finPointLIS_div_sqrt
     exact hmp.measureReal_preimage (MeasurableSet.of_discrete.nullMeasurableSet)
   have hle_sum : Pprod.real {p : ℕ × (ℕ → ℝ × ℝ) |
       Real.sqrt (N : ℝ) * (variationalSquareLISConst ρ + ε) ≤
-        (finPointLIS (fun i : Fin N ↦ p.2 i.1) : ℝ)} ≤
+        (finPointLIS (fun i : Fin N ↦ p.2 i.val) : ℝ)} ≤
       Pprod.real A_lt + ∑ b ∈ GoodBoxes, Pprod.real (A_box b) :=
     (measureReal_mono_ae hsub_ae).trans
       ((measureReal_union_le _ _).trans

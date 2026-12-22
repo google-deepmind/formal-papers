@@ -32,6 +32,11 @@ Algorithm (PTA) on top of `PaperLib.Probability.GroupTesting.Basic`:
   `ProbabilityTheory.ptaExpectedCost`, `ProbabilityTheory.binomExpectedCost_of_isPTAAt`,
   `ProbabilityTheory.binomExpectedCost_of_isPTA`
 - `ProbabilityTheory.nonNestedFin3`, `ProbabilityTheory.not_isNestedAlgorithm_nonSubset`
+
+## References
+
+* Viktor Skorniakov, Ugnė Čižikovienė, *On the Optimal Pairwise Group Testing Algorithm*,
+  arXiv:2207.10331 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ lemma IsNestedState.disjoint_BC {α : Type*} [DecidableEq α] {D B C : Finset α
       by_cases hC : C = ∅
       · subst hC; simp
       · exact ((isNestedState_node_nonempty D B C Q
-          (Finset.nonempty_iff_ne_empty.mpr hC) k).mp h).2.2.1
+          (Finset.ne_empty_iff_nonempty.mp hC) k).mp h).2.2.1
 
 /-- Every nested state tree at `(D, B, C)` only queries pools contained in `B ∪ C`. -/
 lemma IsNestedState.queriesSubset {α : Type*} [DecidableEq α] {D B C : Finset α}
@@ -122,7 +127,7 @@ lemma IsNestedState.queriesSubset {α : Type*} [DecidableEq α] {D B C : Finset 
             exact (ih true hkt).mono (by
               rw [Finset.sdiff_union_of_subset hQB]; exact Finset.subset_union_left)
       · obtain ⟨_, _, _, _, _, hQC, hkt, hkf⟩ :=
-          (isNestedState_node_nonempty D B C Q (Finset.nonempty_iff_ne_empty.mpr hC) k).mp h
+          (isNestedState_node_nonempty D B C Q (Finset.ne_empty_iff_nonempty.mp hC) k).mp h
         refine ⟨hQC.subset.trans Finset.subset_union_right, fun b ↦ ?_⟩
         cases b
         · by_cases hCQ1 : (C \ Q).card = 1
@@ -196,7 +201,7 @@ lemma IsNestedState.eval_eq {α : Type*} [DecidableEq α] {D B C : Finset α}
             · simp only [hQ1, ↓reduceIte] at hkt
               rw [ih true hkt hD (fun _ ↦ ⟨x₀, hx₀Q, hwx₀⟩)]
               simp [Finset.sdiff_union_of_subset hQB]
-      · have hCne : C.Nonempty := Finset.nonempty_iff_ne_empty.mpr hCE
+      · have hCne : C.Nonempty := Finset.ne_empty_iff_nonempty.mp hCE
         obtain ⟨_, _, _, _, _, hQC, hkt, hkf⟩ :=
           (isNestedState_node_nonempty D B C Q hCne k).mp h
         obtain ⟨xC, hxCC, hwxC⟩ := hC hCne
@@ -265,7 +270,7 @@ private lemma isNestedState_mapItems {α β : Type*} [DecidableEq α] [Decidable
           simpa [Finset.map_union, Finset.map_sdiff] using ih true _ _ _ hkt
         · simp only [Finset.card_map, hQ1, ↓reduceIte] at hkt ⊢
           simpa [Finset.map_sdiff] using ih true _ _ _ hkt
-      · have hCne : C.Nonempty := Finset.nonempty_iff_ne_empty.mpr hC
+      · have hCne : C.Nonempty := Finset.ne_empty_iff_nonempty.mp hC
         obtain ⟨hDB, hDC, hBC, hC2, hQne, hQC, hkt, hkf⟩ :=
           (isNestedState_node_nonempty D B C Q hCne k).mp h
         rw [QueryComplexity.DTree.mapItems_node,
@@ -850,7 +855,7 @@ theorem binomCostProb_ptaTree_fin_three_two (p : ℝ) :
     binomCostProb (Finset.univ : Finset (Fin 3)) p (ptaTree Finset.univ) 2 = (1 - p) ^ 2 := by
   rw [binomCostProb_def]
   let U : Finset (Fin 3) := Finset.univ
-  let w0 : U → Bool := fun i ↦ decide (i.1 = 2)
+  let w0 : U → Bool := fun i ↦ decide (i.val = 2)
   have hmin0 : U.min' Finset.univ_nonempty = 0 := by decide
   have hmin1 : (U.erase 0).min' (by decide) = 1 := by decide
   have herase : (U.erase 0).erase 1 = ({2} : Finset (Fin 3)) := by decide
@@ -903,7 +908,7 @@ theorem binomCostProb_ptaTree_fin_three_two (p : ℝ) :
     have := congrFun h ⟨2, Finset.mem_univ 2⟩; simp [w0] at this)]
   have hw0 : binomCostWeight U p w0 = (1 - p) ^ 2 * p := by
     rw [binomCostWeight_def]
-    let e : Fin 3 ≃ U := ⟨fun i ↦ ⟨i, Finset.mem_univ i⟩, fun j ↦ j.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    let e : Fin 3 ≃ U := ⟨fun i ↦ ⟨i, Finset.mem_univ i⟩, fun j ↦ j.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [← Fintype.prod_equiv e (fun i : Fin 3 ↦ if decide (i = 2) then p else 1 - p) _
       (fun _ ↦ rfl), Fin.prod_univ_three]
     simp only [Fin.isValue, Fin.reduceEq, decide_false, decide_true, Bool.false_eq_true, ↓reduceIte]

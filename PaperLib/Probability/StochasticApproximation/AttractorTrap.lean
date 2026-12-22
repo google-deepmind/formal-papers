@@ -471,8 +471,8 @@ private lemma exists_stereographicPoint_neg_dist_lt {ε : ℝ} (hε : 0 < ε) :
 
 private noncomputable def homoclinicCircleStep (t : ℝ) (p : unitCircleSet) : unitCircleSet := by
   classical
-  exact if p.1 = (1, 0) then ⟨(1, 0), by norm_num [unitCircleSet]⟩
-  else ⟨stereographicPoint (p.1.2 / (1 - p.1.1) + t), stereographicPoint_mem_unitCircleSet _⟩
+  exact if p.val = (1, 0) then ⟨(1, 0), by norm_num [unitCircleSet]⟩
+  else ⟨stereographicPoint (p.val.2 / (1 - p.val.1) + t), stereographicPoint_mem_unitCircleSet _⟩
 
 private lemma one_sub_fst_pos_of_mem_unitCircleSet {p : ℝ × ℝ} (hp : p ∈ unitCircleSet)
     (hne : p ≠ (1, 0)) : 0 < 1 - p.1 := by
@@ -505,20 +505,20 @@ private lemma isContinuousSemigroup_homoclinicCircleStep :
     PaperLib.Dynamics.Semigroup.IsContinuousSemigroup homoclinicCircleStep := by
   classical
   refine ⟨fun p ↦ ?_, fun t s _ _ p ↦ ?_, fun t _ ↦ continuous_iff_continuousAt.mpr fun p₀ ↦ ?_⟩
-  · by_cases hp : p.1 = (1, 0)
+  · by_cases hp : p.val = (1, 0)
     · ext1; simp [homoclinicCircleStep, hp]
     · ext1; rw [homoclinicCircleStep, ite_eq_right hp]; dsimp only
-      rw [add_zero]; exact stereographicPoint_coord_inv p.2 hp
-  · by_cases hp : p.1 = (1, 0)
+      rw [add_zero]; exact stereographicPoint_coord_inv p.property hp
+  · by_cases hp : p.val = (1, 0)
     · have hp' : homoclinicCircleStep s p = ⟨(1, 0), by norm_num [unitCircleSet]⟩ := by
         ext1; simp [homoclinicCircleStep, hp]
       rw [hp']; ext1; simp [homoclinicCircleStep, hp]
-    · have hs : homoclinicCircleStep s p = ⟨stereographicPoint (p.1.2 / (1 - p.1.1) + s),
+    · have hs : homoclinicCircleStep s p = ⟨stereographicPoint (p.val.2 / (1 - p.val.1) + s),
           stereographicPoint_mem_unitCircleSet _⟩ := by
         ext1; rw [homoclinicCircleStep, ite_eq_right hp]
       rw [hs, homoclinicCircleStep_stereographic]; ext1
       rw [homoclinicCircleStep, ite_eq_right hp]; dsimp only; congr 1; ring
-  · by_cases hp₀ : p₀.1 = (1, 0)
+  · by_cases hp₀ : p₀.val = (1, 0)
     · rw [Metric.continuousAt_iff]; intro ε hε
       obtain ⟨M₁, hM₁⟩ := Metric.tendsto_atTop.mp tendsto_stereographicPoint_atTop ε hε
       obtain ⟨M₂, hM₂⟩ := exists_stereographicPoint_neg_dist_lt hε
@@ -529,21 +529,22 @@ private lemma isContinuousSemigroup_homoclinicCircleStep :
       have hp0_val : homoclinicCircleStep t p₀ = ⟨(1, 0), by norm_num [unitCircleSet]⟩ := by
         ext1; simp [homoclinicCircleStep, hp₀]
       rw [hp0_val]
-      by_cases hp : p.1 = (1, 0)
+      by_cases hp : p.val = (1, 0)
       · have hp_val : homoclinicCircleStep t p = ⟨(1, 0), by norm_num [unitCircleSet]⟩ := by
           ext1; simp [homoclinicCircleStep, hp]
         rw [hp_val, dist_self]; exact hε
-      · change dist (homoclinicCircleStep t p).1 (1, 0) < ε
-        rw [show (homoclinicCircleStep t p).1 = stereographicPoint (p.1.2 / (1 - p.1.1) + t) by
+      · change dist (homoclinicCircleStep t p).val (1, 0) < ε
+        rw [show (homoclinicCircleStep t p).val =
+            stereographicPoint (p.val.2 / (1 - p.val.1) + t) by
           rw [homoclinicCircleStep, ite_eq_right hp]]
-        have hd1 : |p.1.1 - 1| < δ := by
-          have hd : dist p.1 p₀.1 < δ := hp_dist
+        have hd1 : |p.val.1 - 1| < δ := by
+          have hd : dist p.val p₀.val < δ := hp_dist
           rw [hp₀, Prod.dist_eq, Real.dist_eq] at hd; exact (le_max_left _ _).trans_lt hd
-        have h1mp_pos : 0 < 1 - p.1.1 := one_sub_fst_pos_of_mem_unitCircleSet p.2 hp
-        have h1mp_lt : 1 - p.1.1 < δ := by linarith [abs_lt.mp hd1]
-        let u : ℝ := p.1.2 / (1 - p.1.1)
-        have hu_sq : 1 + u ^ 2 = 2 / (1 - p.1.1) := by
-          have hp_eq : p.1.1 ^ 2 + p.1.2 ^ 2 = 1 := p.2
+        have h1mp_pos : 0 < 1 - p.val.1 := one_sub_fst_pos_of_mem_unitCircleSet p.property hp
+        have h1mp_lt : 1 - p.val.1 < δ := by linarith [abs_lt.mp hd1]
+        let u : ℝ := p.val.2 / (1 - p.val.1)
+        have hu_sq : 1 + u ^ 2 = 2 / (1 - p.val.1) := by
+          have hp_eq : p.val.1 ^ 2 + p.val.2 ^ 2 = 1 := p.property
           dsimp only [u]; field_simp [h1mp_pos.ne']; nlinarith
         have hR_lt : R ^ 2 < u ^ 2 := by
           have h1 : 1 + R ^ 2 < 2 / δ := by
@@ -562,19 +563,20 @@ private lemma isContinuousSemigroup_homoclinicCircleStep :
         · rw [abs_of_neg hu_neg] at hR_lt_abs
           have hR2 : |M₂ - t| + 1 ≤ R := le_max_right _ _
           exact hM₂ (u + t) (by linarith [neg_abs_le (M₂ - t)])
-    · have h1mp_pos : 0 < 1 - p₀.1.1 := one_sub_fst_pos_of_mem_unitCircleSet p₀.2 hp₀
-      have hopen : IsOpen {q : unitCircleSet | q.1 ≠ (1, 0)} :=
-        isOpen_ne.preimage continuous_subtype_val
-      have hcont_val : ContinuousAt (fun q : unitCircleSet ↦ (homoclinicCircleStep t q).1) p₀ := by
+    · have h1mp_pos : 0 < 1 - p₀.val.1 := one_sub_fst_pos_of_mem_unitCircleSet p₀.property hp₀
+      have hopen : IsOpen {q : unitCircleSet | q.val ≠ (1, 0)} :=
+        isOpen_ne.preimage continuous_subtypeVal
+      have hcont_val : ContinuousAt (fun q : unitCircleSet ↦
+          (homoclinicCircleStep t q).val) p₀ := by
         have h_base : ContinuousAt (fun q : unitCircleSet ↦
-            stereographicPoint (q.1.2 / (1 - q.1.1) + t)) p₀ :=
+            stereographicPoint (q.val.2 / (1 - q.val.1) + t)) p₀ :=
           continuous_stereographicPoint.continuousAt.comp
-            (ContinuousAt.add (((continuous_snd.comp continuous_subtype_val).continuousAt).div
-              (continuousAt_const.sub (continuous_fst.comp continuous_subtype_val).continuousAt)
+            (ContinuousAt.add (((continuous_snd.comp continuous_subtypeVal).continuousAt).div
+              (continuousAt_const.sub (continuous_fst.comp continuous_subtypeVal).continuousAt)
               h1mp_pos.ne') continuousAt_const)
         refine h_base.congr ?_
         filter_upwards [hopen.mem_nhds hp₀] with q hq
-        have hne : q.1 ≠ (1, 0) := hq
+        have hne : q.val ≠ (1, 0) := hq
         rw [homoclinicCircleStep, ite_eq_right hne]
       exact tendsto_subtype_rng.mpr hcont_val
 
@@ -746,7 +748,7 @@ theorem exists_isAsymptoticPseudotrajectory_infinite_visits_not_subset_aptOmegaL
   classical
   have hM_comp : CompactSpace unitCircleSet := isCompact_iff_compactSpace.mp isCompact_unitCircleSet
   have hx10 : homoclinicCircleX1 ≠ homoclinicCircleX0 := fun h ↦ by
-    have h1 : (-1 : ℝ) = 1 := congr_arg (fun q : unitCircleSet ↦ q.1.1) h; linarith
+    have h1 : (-1 : ℝ) = 1 := congr_arg (fun q : unitCircleSet ↦ q.val.1) h; linarith
   have hM_nontriv : Nontrivial unitCircleSet := ⟨⟨homoclinicCircleX1, homoclinicCircleX0, hx10⟩⟩
   have hA_inv : PaperLib.Dynamics.Semigroup.IsStrictlyInvariant homoclinicCircleStep
       ({homoclinicCircleX0} : Set unitCircleSet) := by
@@ -761,7 +763,7 @@ theorem exists_isAsymptoticPseudotrajectory_infinite_visits_not_subset_aptOmegaL
     rw [Dynamics.Semigroup.mem_basinOfAttraction_iff_tendsto_infDist
       (Set.singleton_nonempty homoclinicCircleX0)]
     simp_rw [Metric.infDist_singleton]
-    by_cases hp : p.1 = (1, 0)
+    by_cases hp : p.val = (1, 0)
     · have hp_eq : p = homoclinicCircleX0 := Subtype.ext hp
       subst hp_eq
       exact tendsto_const_nhds.congr fun t ↦ by
@@ -769,7 +771,7 @@ theorem exists_isAsymptoticPseudotrajectory_infinite_visits_not_subset_aptOmegaL
           ext1; simp [homoclinicCircleStep, homoclinicCircleX0], dist_self]
     · have hlim : Tendsto (fun t : ℝ ↦ homoclinicCircleStep t p) atTop (𝓝 homoclinicCircleX0) := by
         have heq : (fun t : ℝ ↦ homoclinicCircleStep t p) = fun t ↦
-            ⟨stereographicPoint (p.1.2 / (1 - p.1.1) + t),
+            ⟨stereographicPoint (p.val.2 / (1 - p.val.1) + t),
               stereographicPoint_mem_unitCircleSet _⟩ := by
           ext t : 1; ext1; rw [homoclinicCircleStep, ite_eq_right hp]
         rw [heq, tendsto_subtype_rng]
@@ -1286,9 +1288,9 @@ theorem renlund_dichotomy_ae
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ X n ω) atTop (𝓝 0) ∨
       (∀ y < xStar, ∀ᶠ n in atTop, y ≤ X n ω) := by
   let ValidRat : Type := {q : ℚ // 0 < (q : ℝ) ∧ 2 * (q : ℝ) < xStar}
-  choose δ_q hδ_q_pos hδ_q_ae using fun q : ValidRat ↦ hF_pos (q.1 : ℝ) q.2.1 q.2.2
+  choose δ_q hδ_q_pos hδ_q_ae using fun q : ValidRat ↦ hF_pos (q.val : ℝ) q.property.1 q.property.2
   have hall_q : ∀ᵐ ω ∂μ, ∀ q : ValidRat,
-      ∀ n, X n ω ∈ Set.Ioo (q.1 : ℝ) (xStar - (q.1 : ℝ)) → δ_q q < F n ω :=
+      ∀ n, X n ω ∈ Set.Ioo (q.val : ℝ) (xStar - (q.val : ℝ)) → δ_q q < F n ω :=
     MeasureTheory.ae_all_iff.mpr hδ_q_ae
   filter_upwards [hX_bdd, hrec, hall_q, hγ_bounds, hξ_cauchy, hr_zero, hF_bdd] with
     ω hXω hrecω hFqω hγω hξω hrω hFbω

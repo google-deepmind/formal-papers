@@ -52,6 +52,12 @@ benchmark and sharpness witnesses on `Fin 2`.
   `Matrix.exists_posDef_lmi_h2Witness_one`, `Matrix.not_exists_posDef_lmi_h2Witness_of_le`,
   `Matrix.not_exists_posDef_lmi_h2Witness_half`: concrete two-state benchmark and sharpness
   witnesses on `Fin 2`.
+
+## References
+
+* Eliot Nychka, Raktim Bhattacharya, *Optimal Sensing Precision for Celestial Navigation Systems
+  in Cislunar Space using LPV Framework*, arXiv:2410.02013 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

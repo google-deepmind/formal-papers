@@ -54,6 +54,11 @@ perturbation TFAE, positive-nullvector characterization, one-dimensional kernel,
   `Matrix.exists_isAlmostNonsingularMMatrix_isSingularMMatrix_twoByTwo`,
   `Matrix.exists_isSingularMMatrix_not_isAlmostNonsingularMMatrix_twoByTwo`,
   `Matrix.exists_isZMatrix_not_isMMatrix_twoByTwo`.
+
+## References
+
+* Florin Avram, Rim Adenane, David I. Ketcheson, *A review of matrix SIR Arino epidemic models*,
+  arXiv:2106.00384 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,7 +156,7 @@ theorem isBlockReducible_iff_exists_equiv_fromBlocks.{u, v} {ι : Type u} {R : T
     ext (r | r) (c | c)
     · rfl
     · rfl
-    · exact hzero r.1 r.2 c.1 c.2
+    · exact hzero r.val r.property c.val c.property
     · rfl
   · rintro ⟨κ₁, κ₂, ⟨k₁⟩, ⟨k₂⟩, e, A₁, B, A₂, heq⟩
     let s : Finset ι := Finset.univ.filter fun x ↦ (e.symm x).isLeft
@@ -266,7 +271,7 @@ theorem det_eq_principalMinor_mul_principalMinor_compl_of_block_zero [DecidableE
     ext (r | r) (c | c)
     · rfl
     · rfl
-    · exact hzero r.1 (Finset.mem_compl.mp r.2) c.1 c.2
+    · exact hzero r.val (Finset.mem_compl.mp r.property) c.val c.property
     · rfl
   rw [hblocks, det_fromBlocks_zero₂₁, ← principalMinor_def, ← principalMinor_def]
 
@@ -416,11 +421,11 @@ variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 
 private def complSumUnitEquiv (i₀ : ι) : ↥({i₀}ᶜ : Finset ι) ⊕ Unit ≃ ι where
   toFun
-    | Sum.inl x => x.1
+    | Sum.inl x => x.val
     | Sum.inr () => i₀
   invFun x := if hx : x = i₀ then Sum.inr () else Sum.inl ⟨x, by simp [hx]⟩
   left_inv
-    | Sum.inl x => by simp [Finset.notMem_singleton.mp (Finset.mem_compl.mp x.2)]
+    | Sum.inl x => by simp [Finset.notMem_singleton.mp (Finset.mem_compl.mp x.property)]
     | Sum.inr () => by simp
   right_inv x := by by_cases hx : x = i₀ <;> simp [hx]
 
@@ -431,12 +436,13 @@ private lemma det_updateCol_single_eq_principalMinor_compl (A : Matrix ι ι R) 
   have hblocks :
       (A.updateCol i₀ (Pi.single i₀ 1)).submatrix e e =
         fromBlocks (A.submatrix (Subtype.val : ↥({i₀}ᶜ : Finset ι) → ι) Subtype.val) 0
-          (of fun (_ : Unit) (c : ({i₀}ᶜ : Finset ι)) ↦ A i₀ c.1) 1 := by
+          (of fun (_ : Unit) (c : ({i₀}ᶜ : Finset ι)) ↦ A i₀ c.val) 1 := by
     ext (r | ⟨⟩) (c | ⟨⟩)
-    · exact updateCol_ne (Finset.notMem_singleton.mp (Finset.mem_compl.mp c.2))
-    · change (A.updateCol i₀ (Pi.single i₀ 1)) r.1 i₀ = 0
-      rw [updateCol_self, Pi.single_eq_of_ne (Finset.notMem_singleton.mp (Finset.mem_compl.mp r.2))]
-    · exact updateCol_ne (Finset.notMem_singleton.mp (Finset.mem_compl.mp c.2))
+    · exact updateCol_ne (Finset.notMem_singleton.mp (Finset.mem_compl.mp c.property))
+    · change (A.updateCol i₀ (Pi.single i₀ 1)) r.val i₀ = 0
+      rw [updateCol_self, Pi.single_eq_of_ne (Finset.notMem_singleton.mp
+          (Finset.mem_compl.mp r.property))]
+    · exact updateCol_ne (Finset.notMem_singleton.mp (Finset.mem_compl.mp c.property))
     · change (A.updateCol i₀ (Pi.single i₀ 1)) i₀ i₀ = 1
       rw [updateCol_self, Pi.single_eq_same]
   rw [hblocks, det_fromBlocks_zero₁₂, det_one, mul_one, ← principalMinor_def]
@@ -480,9 +486,9 @@ private lemma det_add_diagonal_indicator_aux :
     let u : Finset κ := {a}ᶜ
     let emb : u ↪ κ := ⟨Subtype.val, Subtype.val_injective⟩
     let Au : Matrix u u R := A.submatrix emb emb
-    let du : u → R := fun x ↦ d x.1
-    let tu : Finset u := Finset.univ.filter fun x : u ↦ x.1 ∈ t'
-    have hne_a (x : u) : (x : κ) ≠ a := Finset.notMem_singleton.mp (Finset.mem_compl.mp x.2)
+    let du : u → R := fun x ↦ d x.val
+    let tu : Finset u := Finset.univ.filter fun x : u ↦ x.val ∈ t'
+    have hne_a (x : u) : (x : κ) ≠ a := Finset.notMem_singleton.mp (Finset.mem_compl.mp x.property)
     have htu_map : tu.map emb = t' := by
       ext x
       simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, emb,
@@ -516,7 +522,7 @@ private lemma det_add_diagonal_indicator_aux :
         (fun s hs ↦ by
           rcases Finset.mem_image.mp hs with ⟨w, hw, rfl⟩
           have hwt' : w ⊆ t' := Finset.mem_powerset.mp hw
-          let s' : Finset u := Finset.univ.filter fun x : u ↦ x.1 ∈ w
+          let s' : Finset u := Finset.univ.filter fun x : u ↦ x.val ∈ w
           refine ⟨s', Finset.mem_powerset.mpr fun x hx ↦
             Finset.mem_filter.mpr ⟨Finset.mem_univ x, hwt' (Finset.mem_filter.mp hx).2⟩, ?_⟩
           congr 1; ext x
@@ -916,17 +922,17 @@ theorem IsAlmostNonsingularMMatrix.add_diagonal_isNonsingularMMatrix {M : Matrix
       rw [isPMatrix_iff]; intro u hu
       rw [principalMinor_submatrix]
       have hsub : u.map emb ⊆ s := fun x hx ↦ by
-        rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2
+        rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property
       have hnu : u.map emb ≠ Finset.univ := fun huniv ↦
         hs_univ (Finset.eq_univ_of_forall fun x ↦ hsub (huniv ▸ Finset.mem_univ x))
       exact hM.principalMinor_pos hu.map hnu
     have hsub_eq : (M + diagonal d).submatrix (Subtype.val : s → ι) Subtype.val =
-        Ms + diagonal (fun j : s ↦ d j.1) := by
+        Ms + diagonal (fun j : s ↦ d j.val) := by
       ext r c; by_cases hrc : r = c
       · subst hrc; simp [Ms, emb]
       · simp [Ms, emb, hrc, show (r : ι) ≠ c from fun h ↦ hrc (Subtype.ext h)]
     rw [principalMinor_def, hsub_eq]
-    exact (hMsP.add_diagonal fun j ↦ hd0 j.1).det_pos
+    exact (hMsP.add_diagonal fun j ↦ hd0 j.val).det_pos
 
 /-- Every almost non-singular M-matrix is an M-matrix. -/
 theorem IsAlmostNonsingularMMatrix.isMMatrix {M : Matrix ι ι ℝ}
@@ -989,7 +995,8 @@ theorem IsAlmostNonsingularMMatrix.det_add_diagonal_lt_det_add_diagonal {M : Mat
   have hsum_pos : 0 < ∑ t ∈ (Finset.univ : Finset (Finset ι)).erase ∅,
       (∏ i ∈ t, e i) * A.principalMinor tᶜ :=
     Finset.sum_pos' hterm_nonneg
-      ⟨{i₀}, Finset.mem_erase.mpr ⟨Finset.singleton_ne_empty i₀, Finset.mem_univ _⟩, hterm_pos⟩
+      ⟨{i₀}, Finset.mem_erase.mpr ⟨(Finset.singleton_nonempty i₀).ne_empty, Finset.mem_univ _⟩,
+        hterm_pos⟩
   calc (M + diagonal d').det = A.det := rfl
     _ < A.det + ∑ t ∈ (Finset.univ : Finset (Finset ι)).erase ∅,
           (∏ i ∈ t, e i) * A.principalMinor tᶜ := lt_add_of_pos_right A.det hsum_pos
@@ -1040,7 +1047,7 @@ theorem IsZMatrix.tfae_isAlmostNonsingularMMatrix {M : Matrix ι ι ℝ} (hM : M
       have hsub : (M + diagonal d).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) =
           M.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) := by
         ext r c; by_cases hrc : r = c
-        · subst hrc; simp [d, show (r : ι) ≠ i₀ from fun h ↦ hi₀ (h ▸ r.2)]
+        · subst hrc; simp [d, show (r : ι) ≠ i₀ from fun h ↦ hi₀ (h ▸ r.property)]
         · simp [show (r : ι) ≠ c from fun h ↦ hrc (Subtype.ext h)]
       rwa [principalMinor_def, hsub, ← principalMinor_def] at hpos
   have h13 : M.IsAlmostNonsingularMMatrix →
@@ -1154,7 +1161,7 @@ theorem IsZMatrix.rank_of_isBlockIrreducible_of_mulVec_eq_zero {M : Matrix ι ι
   have hnull := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
   have hdom : Module.finrank K (ι → K) = Fintype.card ι := Module.finrank_pi K
   have hker := hM.finrank_ker_mulVecLin_of_isBlockIrreducible_of_mulVec_eq_zero hirr hr hMr
-  change M.rank + Module.finrank K (LinearMap.ker M.mulVecLin) = Module.finrank K (ι → K) at hnull
+  rw [finrank_range_mulVecLin] at hnull
   omega
 
 end OrderedFieldKernel
@@ -1251,7 +1258,7 @@ theorem IsZMatrix.isAlmostNonsingularMMatrix_and_det_eq_zero_iff {M : Matrix ι 
         ((perronRoot_submatrixClass_le hNirr.nonneg (s : Set ι)).trans_eq hρN) fun hEq ↦ ?_
       have _ : Nonempty s := hs.coe_sort
       obtain ⟨ρs, hρs0, hspec_s, v, hv0, hvne, hNsv⟩ :=
-        exists_mulVec_eq_smul_of_nonneg (A := Ns) (fun a b ↦ hNirr.nonneg a.1 b.1)
+        exists_mulVec_eq_smul_of_nonneg (A := Ns) (fun a b ↦ hNirr.nonneg a.val b.val)
       have hρs_eq_α : ρs = α := by
         have h1 : perronRoot Ns = ρs := by rw [perronRoot_def, hspec_s, ENNReal.toReal_ofReal hρs0]
         linarith
@@ -1262,12 +1269,13 @@ theorem IsZMatrix.isAlmostNonsingularMMatrix_and_det_eq_zero_iff {M : Matrix ι 
         · simp [w, hi]
       have hwne : w ≠ 0 := by
         obtain ⟨j, hj⟩ := Function.ne_iff.mp hvne
-        exact Function.ne_iff.mpr ⟨j.1, by simpa [w, j.2] using hj⟩
+        exact Function.ne_iff.mpr ⟨j.val, by simpa [w, j.property] using hj⟩
       have hsubinv : α • w ≤ N *ᵥ w := fun i ↦ by
         by_cases hi : i ∈ s
         · have hsum_eq : (N *ᵥ w) i = (Ns *ᵥ v) ⟨i, hi⟩ := by
             simp only [mulVec, dotProduct, Ns, submatrixClass_apply]
-            have hterm : ∀ j : s, N i j.1 * v j = N i j.1 * w j.1 := fun j ↦ by simp [w, j.2]
+            have hterm : ∀ j : s, N i j.val * v j = N i j.val * w j.val :=
+                fun j ↦ by simp [w, j.property]
             simp_rw [hterm]
             rw [Finset.sum_coe_sort s (fun j ↦ N i j * w j)]
             exact (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by simp [w, hj]).symm

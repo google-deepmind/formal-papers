@@ -40,6 +40,11 @@ Bernoulli bond percolation on the $d$-dimensional integer lattice `SimpleGraph.i
   BK bound $\mathbb{P}_p(0 \leftrightarrow \{\|z\|_1 \ge kL\}) \le \varphi_p(S)^k$.
 - `SimpleGraph.sub_div_one_sub_le_bondTheta_intLatticeGraph`: Margulis–Russo differential
   inequality and mean-field lower bound $(p - p_0) / (1 - p_0) \le \theta_p(0)$.
+
+## References
+
+* Yacine Aoun, *Short proof of the sharpness of the phase transition for the random-cluster
+  model with $q=2$*, arXiv:2012.03276 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ private lemma bondInduceConnEvent_eq_preimage_induce {S : Set V} {u v : V}
     refine ⟨w.map ⟨Subtype.val, fun {a b} hab ↦ hab⟩, fun x hx ↦ ?_⟩
     rw [Walk.support_map] at hx
     obtain ⟨y, _, rfl⟩ := List.mem_map.mp hx
-    exact y.2
+    exact y.property
 
 /-- Over a countable vertex type $V$, `G.bondInduceConnEvent S u v` is measurable. -/
 theorem measurableSet_bondInduceConnEvent [Countable V] (S : Set V) (u v : V) :
@@ -157,12 +162,12 @@ theorem measurableSet_bondInduceConnEvent [Countable V] (S : Set V) (u v : V) :
 /-- Over a countable vertex type $V$, `G.bondReachSetEvent v A` is measurable. -/
 theorem measurableSet_bondReachSetEvent [Countable V] (v : V) (A : Set V) :
     MeasurableSet (G.bondReachSetEvent v A) := by
-  have heq : G.bondReachSetEvent v A = ⋃ u : A, G.bondConnEvent v u.1 := by
+  have heq : G.bondReachSetEvent v A = ⋃ u : A, G.bondConnEvent v u.val := by
     ext ω
     simp only [Set.mem_iUnion, mem_bondReachSetEvent, mem_bondConnEvent,
       Subtype.exists, exists_prop]
   rw [heq]
-  exact MeasurableSet.iUnion fun u ↦ G.measurableSet_bondConnEvent v u.1
+  exact MeasurableSet.iUnion fun u ↦ G.measurableSet_bondConnEvent v u.val
 
 /-- The oriented edge boundary $\Delta S$ of a finite set $S \subseteq \mathbb{Z}^d$: all ordered
 pairs $(x, y)$ with $x \in S$, $y \notin S$, and $x \sim y$ in `intLatticeGraph d`. -/
@@ -214,14 +219,14 @@ theorem dctPhi_def (d : ℕ) (p : unitInterval) (S : Finset (Fin d → ℤ)) :
 /-- `dctPhi d p S` is nonnegative for all $d, p, S$. -/
 theorem dctPhi_nonneg (d : ℕ) (p : unitInterval) (S : Finset (Fin d → ℤ)) :
     0 ≤ dctPhi d p S :=
-  mul_nonneg p.2.1 (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
+  mul_nonneg p.property.1 (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
 
 /-- `dctPhi d · S` is monotone in $p \in [0, 1]$. -/
 theorem dctPhi_mono (d : ℕ) (S : Finset (Fin d → ℤ)) {p q : unitInterval} (hpq : p ≤ q) :
     dctPhi d p S ≤ dctPhi d q S := by
   rw [dctPhi_def, dctPhi_def]
   refine mul_le_mul hpq (Finset.sum_le_sum fun e _ ↦ ?_)
-    (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg) q.2.1
+    (Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg) q.property.1
   exact bernoulliHomMeasure_real_mono_of_isUpperSet hpq
     ((intLatticeGraph d).isUpperSet_bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 e.1)
     ((intLatticeGraph d).measurableSet_bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 e.1)
@@ -277,8 +282,8 @@ section SubcriticalDecayBound
 
 private lemma exists_first_exit_walk {V : Type*} {G : SimpleGraph V} {S : Set V} :
     ∀ {u v : V} (p : G.Walk u v), u ∈ S → v ∉ S →
-      ∃ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.1 y.1)
-        (p₁ : G.Walk u x.1) (p₂ : G.Walk y.1 v),
+      ∃ (x : S) (y : (Sᶜ : Set V)) (hxy : G.Adj x.val y.val)
+        (p₁ : G.Walk u x.val) (p₂ : G.Walk y.val v),
         (∀ z ∈ p₁.support, z ∈ S) ∧ p = p₁.append (Walk.cons hxy p₂)
   | _, _, .nil, hu, hv => False.elim (hv hu)
   | u, _, @Walk.cons _ _ _ w _ h q, hu, hv => by
@@ -292,7 +297,7 @@ private lemma exists_first_exit_walk {V : Type*} {G : SimpleGraph V} {S : Set V}
         fun z hz ↦ (List.mem_singleton.mp hz) ▸ hu, rfl⟩
 
 private def intLatticeBallEdgeSet (d r : ℕ) : Set (intLatticeGraph d).edgeSet :=
-  {e | ∀ v ∈ e.1, intL1Norm v ≤ r}
+  {e | ∀ v ∈ e.val, intL1Norm v ≤ r}
 
 private lemma finite_intLatticeBallEdgeSet (d r : ℕ) : (intLatticeBallEdgeSet d r).Finite := by
   let B : Set (Fin d → ℤ) := (intL1Ball (0 : Fin d → ℤ) r : Set (Fin d → ℤ))
@@ -327,7 +332,7 @@ private lemma intL1Norm_le_of_mem_walk_support {d : ℕ} {u v : Fin d → ℤ}
 
 private lemma walk_edges_subset_intLatticeBallEdgeSet {d : ℕ} {u v : Fin d → ℤ}
     (w : (intLatticeGraph d).Walk u v) {R : ℕ} (hR : intL1Norm u + w.length ≤ R)
-    {e : (intLatticeGraph d).edgeSet} (he : e.1 ∈ w.edges) :
+    {e : (intLatticeGraph d).edgeSet} (he : e.val ∈ w.edges) :
     e ∈ intLatticeBallEdgeSet d R := by
   intro z hz
   have hsupp : z ∈ w.support := w.mem_support_of_mem_edges he hz
@@ -357,10 +362,10 @@ private lemma measurableSet_reachOutsideFromEvent (d L k R : ℕ) (y : Fin d →
     MeasurableSet (reachOutsideFromEvent d L k R y) := by
   have heq : reachOutsideFromEvent d L k R y =
       ⋃ (r : Fin (R + 1))
-        (w : (intLatticeGraph d).finsetRootedWalkLength r.1 y)
-        (_ : k * L ≤ intL1Dist y w.1.1),
+        (w : (intLatticeGraph d).finsetRootedWalkLength r.val y)
+        (_ : k * L ≤ intL1Dist y w.val.1),
         {ω : (intLatticeGraph d).edgeSet → Bool |
-          ∀ e ∈ w.1.2.edges, ∃ he : e ∈ (intLatticeGraph d).edgeSet, ω ⟨e, he⟩ = true} := by
+          ∀ e ∈ w.val.2.edges, ∃ he : e ∈ (intLatticeGraph d).edgeSet, ω ⟨e, he⟩ = true} := by
     ext ω
     simp only [reachOutsideFromEvent, Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists,
       mem_finsetRootedWalkLength, exists_prop]
@@ -377,13 +382,13 @@ private lemma measurableSet_reachOutsideFromEvent (d L k R : ℕ) (y : Fin d →
   rw [heq]
   refine MeasurableSet.iUnion fun r ↦ MeasurableSet.iUnion fun w ↦ MeasurableSet.iUnion fun _ ↦ ?_
   have hfin : {ω : (intLatticeGraph d).edgeSet → Bool |
-      ∀ e ∈ w.1.2.edges, ∃ he : e ∈ (intLatticeGraph d).edgeSet, ω ⟨e, he⟩ = true} =
-      ⋂ e : w.1.2.edges.toFinset,
-        {ω | ∃ he : e.1 ∈ (intLatticeGraph d).edgeSet, ω ⟨e.1, he⟩ = true} := by
+      ∀ e ∈ w.val.2.edges, ∃ he : e ∈ (intLatticeGraph d).edgeSet, ω ⟨e, he⟩ = true} =
+      ⋂ e : w.val.2.edges.toFinset,
+        {ω | ∃ he : e.val ∈ (intLatticeGraph d).edgeSet, ω ⟨e.val, he⟩ = true} := by
     ext ω; simp
   rw [hfin]
   refine MeasurableSet.iInter fun e ↦ ?_
-  by_cases he : e.1 ∈ (intLatticeGraph d).edgeSet
+  by_cases he : e.val ∈ (intLatticeGraph d).edgeSet
   · simp only [he, exists_true_left]
     exact (measurableSet_singleton true).preimage (measurable_pi_apply _)
   · simp [he]
@@ -457,7 +462,7 @@ private lemma bondMeasure_real_reachOutsideBoundEvent_succ_le (d L k R : ℕ) (p
   have _ : Finite F := finite_intLatticeBallEdgeSet d (R + L)
   have hres_meas :
       Measurable (F.domRestrict : ((intLatticeGraph d).edgeSet → Bool) → (F → Bool)) :=
-    Measurable.of_eval fun e ↦ measurable_pi_apply e.1
+    Measurable.of_eval fun e ↦ measurable_pi_apply e.val
   have hmap_F :
       ((intLatticeGraph d).bondMeasure p).map F.domRestrict = bernoulliHomMeasure F p := by
     rw [bondMeasure_def, bernoulliHomMeasure_def, bernoulliHomMeasure_def,
@@ -578,34 +583,34 @@ private lemma bondMeasure_real_reachOutsideBoundEvent_succ_le (d L k R : ℕ) (p
       have h2 := he₀_open.2
       simp [liftF, e₀G, hnotF] at h2
     let e₀F : F := ⟨e₀G, he₀F⟩
-    let K₁ : Set F := {e | e.1.1 ∈ p₁.edges}
+    let K₁ : Set F := {e | e.val.val ∈ p₁.edges}
     let K₂ : Set F := {e₀F}
-    let K₃ : Set F := {e | e.1.1 ∈ p₂.edges}
+    let K₃ : Set F := {e | e.val.val ∈ p₂.edges}
     have hp₁_sub : p₁.edges ⊆ w.edges := fun e he ↦ by
       rw [hw_eq, Walk.edges_append]; exact List.mem_append_left _ he
     have hp₂_sub : p₂.edges ⊆ w.edges := fun e he ↦ by
       rw [hw_eq, Walk.edges_append, Walk.edges_cons]
       exact List.mem_append_right _ (List.mem_cons_of_mem _ he)
     have hK₁_η : K₁ ⊆ openCoords η := fun e he ↦ by
-      obtain ⟨heG, heF, htrue⟩ := h_edge_F p₁ hp₁_sub e.1.1 he
-      have : e = ⟨⟨e.1.1, heG⟩, heF⟩ := Subtype.ext (Subtype.ext rfl)
+      obtain ⟨heG, heF, htrue⟩ := h_edge_F p₁ hp₁_sub e.val.val he
+      have : e = ⟨⟨e.val.val, heG⟩, heF⟩ := Subtype.ext (Subtype.ext rfl)
       rwa [mem_openCoords, this]
     have hK₂_η : K₂ ⊆ openCoords η := fun e he ↦ by
       rw [Set.mem_singleton_iff.mp he, mem_openCoords]
       have h2 := he₀_open.2
       simpa [liftF, e₀F, e₀G, he₀F] using h2
     have hK₃_η : K₃ ⊆ openCoords η := fun e he ↦ by
-      obtain ⟨heG, heF, htrue⟩ := h_edge_F p₂ hp₂_sub e.1.1 he
-      have : e = ⟨⟨e.1.1, heG⟩, heF⟩ := Subtype.ext (Subtype.ext rfl)
+      obtain ⟨heG, heF, htrue⟩ := h_edge_F p₂ hp₂_sub e.val.val he
+      have : e = ⟨⟨e.val.val, heG⟩, heF⟩ := Subtype.ext (Subtype.ext rfl)
       rwa [mem_openCoords, this]
     have hd₁₂ : Disjoint K₁ K₂ := Set.disjoint_left.mpr fun e he₁ he₂ ↦
-      hdisj₁ e.1.1 he₁ s(x, y) List.mem_cons_self
-        (congrArg (fun z : F ↦ z.1.1) (Set.mem_singleton_iff.mp he₂))
+      hdisj₁ e.val.val he₁ s(x, y) List.mem_cons_self
+        (congrArg (fun z : F ↦ z.val.val) (Set.mem_singleton_iff.mp he₂))
     have hd₁₃ : Disjoint K₁ K₃ := Set.disjoint_left.mpr fun e he₁ he₃ ↦
-      hdisj₁ e.1.1 he₁ e.1.1 (List.mem_cons_of_mem _ he₃) rfl
+      hdisj₁ e.val.val he₁ e.val.val (List.mem_cons_of_mem _ he₃) rfl
     have hd₂₃ : Disjoint K₂ K₃ := Set.disjoint_left.mpr fun e he₂ he₃ ↦ by
-      have he_eq : e.1.1 = s(x, y) :=
-        congrArg (fun z : F ↦ z.1.1) (Set.mem_singleton_iff.mp he₂)
+      have he_eq : e.val.val = s(x, y) :=
+        congrArg (fun z : F ↦ z.val.val) (Set.mem_singleton_iff.mp he₂)
       exact hnot₂ (he_eq ▸ he₃)
     have hmem₁ : indicatorConfig K₁ ∈ A_F x := by
       let p₁G := p₁.mapLe ((intLatticeGraph d).bondOpenGraph_le (liftF η))
@@ -706,7 +711,7 @@ private lemma bondMeasure_real_reachOutsideBoundEvent_succ_le (d L k R : ℕ) (p
       ((intLatticeGraph d).bondMeasure p).real
         ((intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 e.1) * (p : ℝ) *
         ((intLatticeGraph d).bondMeasure p).real (reachOutsideBoundEvent d L k R) :=
-    mul_le_mul hmul12 h3 hnn3 (mul_nonneg hnnA p.2.1)
+    mul_le_mul hmul12 h3 hnn3 (mul_nonneg hnnA p.property.1)
   linarith [hbk, hmul123]
 
 private lemma bondMeasure_real_reachOutsideBoundEvent_le (d L k R : ℕ) (p : unitInterval)
@@ -839,7 +844,7 @@ private lemma measurableSet_ballCrossEvent (d n : ℕ) :
     MeasurableSet (ballCrossEvent d n) := by
   have heq : ballCrossEvent d n = ⋃ u : intL1Sphere (0 : Fin d → ℤ) n,
       (intLatticeGraph d).bondInduceConnEvent
-        (intL1Ball (0 : Fin d → ℤ) n : Set (Fin d → ℤ)) 0 u.1 := by ext ω; simp [ballCrossEvent]
+        (intL1Ball (0 : Fin d → ℤ) n : Set (Fin d → ℤ)) 0 u.val := by ext ω; simp [ballCrossEvent]
   rw [heq]
   exact MeasurableSet.iUnion fun _ ↦ (intLatticeGraph d).measurableSet_bondInduceConnEvent _ _ _
 
@@ -900,7 +905,7 @@ private lemma iInter_ballCrossEvent_eq_bondInfClusterEvent (d : ℕ) :
       exact ballCrossEvent_of_walk_exit w hn0 huNot
 
 private def internalEdges (d : ℕ) (S : Finset (Fin d → ℤ)) : Set (intLatticeGraph d).edgeSet :=
-  {e | ∀ v ∈ e.1, v ∈ S}
+  {e | ∀ v ∈ e.val, v ∈ S}
 
 private lemma walk_mem_induce_of_agree {d : ℕ} {S : Finset (Fin d → ℤ)}
     {ω₁ ω₂ : (intLatticeGraph d).edgeSet → Bool}
@@ -1036,11 +1041,11 @@ private lemma measurableSet_comap_compl_internalEdges_ballDisconnectedSet (d n :
           ⋃ u : intL1Sphere (0 : Fin d → ℤ) n,
             (intLatticeGraph d).bondInduceConnEvent
               ((intL1Ball (0 : Fin d → ℤ) n \ S : Finset (Fin d → ℤ)) : Set (Fin d → ℤ))
-              x.1 u.1) ∩
+              x.val u.val) ∩
         (⋂ e : intLatticeOrientedBoundary d S,
           {ω : (intLatticeGraph d).edgeSet → Bool |
-            ω ⟨s(e.1.1, e.1.2), (intLatticeGraph d).mem_edgeSet.mpr
-              (mem_intLatticeOrientedBoundary.mp e.2).2.2⟩ = false}) := by
+            ω ⟨s(e.val.1, e.val.2), (intLatticeGraph d).mem_edgeSet.mpr
+              (mem_intLatticeOrientedBoundary.mp e.property).2.2⟩ = false}) := by
       ext ω
       simp only [Set.mem_ofPred_eq, ballDisconnectedSet_eq_iff, Set.mem_inter_iff, Set.mem_iInter,
         Set.mem_iUnion, Subtype.forall, Subtype.exists, exists_prop]
@@ -1073,7 +1078,7 @@ private lemma mem_pivotalSet_ballCrossEvent_and_false_iff {d n : ℕ}
     (ω ∈ pivotalSet (ballCrossEvent d n) e ∧ ω e = false) ↔
       (0 : Fin d → ℤ) ∈ ballDisconnectedSet d n ω ∧
       ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d (ballDisconnectedSet d n ω) ∧
-        e.1 = s(x, y) ∧
+        e.val = s(x, y) ∧
         ω ∈ (intLatticeGraph d).bondInduceConnEvent
           (ballDisconnectedSet d n ω : Set (Fin d → ℤ)) 0 x := by
   let S := ballDisconnectedSet d n ω
@@ -1155,17 +1160,18 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
   intro F hfinF _ E_F
   have hres_meas :
       Measurable (F.domRestrict : ((intLatticeGraph d).edgeSet → Bool) → (F → Bool)) :=
-    Measurable.of_eval fun e ↦ measurable_pi_apply e.1
+    Measurable.of_eval fun e ↦ measurable_pi_apply e.val
   have hmap_F :
       ((intLatticeGraph d).bondMeasure q).map F.domRestrict = bernoulliHomMeasure F q := by
     rw [bondMeasure_def, bernoulliHomMeasure_def, bernoulliHomMeasure_def,
       map_domRestrict_bernoulliProdMeasure]
   have hE_pre : ballCrossEvent d n = F.domRestrict ⁻¹' E_F :=
     ballCrossEvent_eq_preimage_zeroExtend d n
-  have hPiv_pre : ∀ e : F, pivotalSet (ballCrossEvent d n) e.1 =
+  have hPiv_pre : ∀ e : F, pivotalSet (ballCrossEvent d n) e.val =
       F.domRestrict ⁻¹' (pivotalSet E_F e) := fun e ↦ by
     ext ω; simp only [Set.mem_preimage, mem_pivotalSet, hE_pre]
-    have hcomm : ∀ b : Bool, F.domRestrict (setCoord ω e.1 b) = setCoord (F.domRestrict ω) e b := by
+    have hcomm : ∀ b : Bool, F.domRestrict (setCoord ω e.val b) =
+        setCoord (F.domRestrict ω) e b := by
       intro b; ext e'; by_cases hee : e' = e
       · subst hee; simp
       · simp [Set.domRestrict_apply, setCoord_of_ne _ _ hee,
@@ -1177,23 +1183,23 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
       map_measureReal_apply hres_meas (Set.Countable.measurableSet (Set.to_countable _))]
   have hPiv_prob : ∀ e : F, (1 - (q : ℝ)) * (bernoulliHomMeasure F q).real (pivotalSet E_F e) =
       ((intLatticeGraph d).bondMeasure q).real
-        (pivotalSet (ballCrossEvent d n) e.1 ∩ {ω | ω e.1 = false}) := fun e ↦ by
+        (pivotalSet (ballCrossEvent d n) e.val ∩ {ω | ω e.val = false}) := fun e ↦ by
     have hpiv_eq : (bernoulliHomMeasure F q).real (pivotalSet E_F e) =
-        ((intLatticeGraph d).bondMeasure q).real (pivotalSet (ballCrossEvent d n) e.1) := by
+        ((intLatticeGraph d).bondMeasure q).real (pivotalSet (ballCrossEvent d n) e.val) := by
       rw [hPiv_pre e, ← hmap_F,
         map_measureReal_apply hres_meas (Set.Countable.measurableSet (Set.to_countable _))]
     have hm_compl :
-        MeasurableSet[MeasurableSpace.comap ({e.1} : Set (intLatticeGraph d).edgeSet).domRestrict
-          MeasurableSpace.pi] {ω : (intLatticeGraph d).edgeSet → Bool | ω e.1 = false} :=
-      ⟨(fun η : ({e.1} : Set (intLatticeGraph d).edgeSet) → Bool ↦ η ⟨e.1, rfl⟩) ⁻¹' {false},
+        MeasurableSet[MeasurableSpace.comap ({e.val} : Set (intLatticeGraph d).edgeSet).domRestrict
+          MeasurableSpace.pi] {ω : (intLatticeGraph d).edgeSet → Bool | ω e.val = false} :=
+      ⟨(fun η : ({e.val} : Set (intLatticeGraph d).edgeSet) → Bool ↦ η ⟨e.val, rfl⟩) ⁻¹' {false},
         (measurableSet_singleton false).preimage (measurable_pi_apply _), rfl⟩
-    have hind : IndepSet (pivotalSet (ballCrossEvent d n) e.1) {ω | ω e.1 = false}
+    have hind : IndepSet (pivotalSet (ballCrossEvent d n) e.val) {ω | ω e.val = false}
         ((intLatticeGraph d).bondMeasure q) := by
       rw [bondMeasure_def, bernoulliHomMeasure_def]
       exact (indep_comap_domRestrict_bernoulliProdMeasure (fun _ ↦ q)
-        (disjoint_compl_left : Disjoint ({e.1}ᶜ : Set (intLatticeGraph d).edgeSet) {e.1}))
+        (disjoint_compl_left : Disjoint ({e.val}ᶜ : Set (intLatticeGraph d).edgeSet) {e.val}))
         |>.indepSet_of_measurableSet
-          (measurableSet_comap_compl_pivotalSet (measurableSet_ballCrossEvent d n) e.1) hm_compl
+          (measurableSet_comap_compl_pivotalSet (measurableSet_ballCrossEvent d n) e.val) hm_compl
     rw [hpiv_eq, measureReal_def (s := _ ∩ _), hind.measure_inter_eq_mul, ENNReal.toReal_mul,
       ← measureReal_def, ← measureReal_def, bondMeasure_def, bernoulliHomMeasure_def,
       bernoulliProdMeasure_real_eval_false, mul_comm]
@@ -1213,7 +1219,7 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
   have hmeas_S : ∀ S : Finset (Fin d → ℤ),
       MeasurableSet {ω : (intLatticeGraph d).edgeSet → Bool | ballDisconnectedSet d n ω = S} :=
     fun S ↦ (Measurable.of_eval fun e : ((internalEdges d S)ᶜ : Set (intLatticeGraph d).edgeSet) ↦
-      measurable_pi_apply e.1).comap_le _
+      measurable_pi_apply e.val).comap_le _
         (measurableSet_comap_compl_internalEdges_ballDisconnectedSet d n S)
   have h1_sub : 1 - ((intLatticeGraph d).bondMeasure q).real (ballCrossEvent d n) =
       ∑ S ∈ candidates,
@@ -1222,21 +1228,21 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
       measureReal_biUnion_finset hdisj_S (fun S _ ↦ hmeas_S S)]
   have hterm_eq : ∀ e : F,
       ((intLatticeGraph d).bondMeasure q).real
-        (pivotalSet (ballCrossEvent d n) e.1 ∩ {ω | ω e.1 = false}) =
+        (pivotalSet (ballCrossEvent d n) e.val ∩ {ω | ω e.val = false}) =
       ∑ S ∈ candidates,
         ((intLatticeGraph d).bondMeasure q).real
           ({ω | ballDisconnectedSet d n ω = S} ∩
-            {ω | ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.1.1 = s(x, y) ∧
+            {ω | ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.val.val = s(x, y) ∧
               ω ∈ (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 x}) := by
     intro e
-    have hsplit : pivotalSet (ballCrossEvent d n) e.1 ∩ {ω | ω e.1 = false} =
+    have hsplit : pivotalSet (ballCrossEvent d n) e.val ∩ {ω | ω e.val = false} =
         ⋃ S ∈ candidates,
           ({ω | ballDisconnectedSet d n ω = S} ∩
-            {ω | ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.1.1 = s(x, y) ∧
+            {ω | ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.val.val = s(x, y) ∧
               ω ∈ (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 x}) := by
       ext ω; simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iUnion, candidates,
         Finset.mem_filter, Finset.mem_powerset]
-      rw [mem_pivotalSet_ballCrossEvent_and_false_iff e.2]
+      rw [mem_pivotalSet_ballCrossEvent_and_false_iff e.property]
       exact ⟨fun ⟨h0S, x, y, hbd, heq, hconn⟩ ↦ ⟨ballDisconnectedSet d n ω,
           ⟨ballDisconnectedSet_subset_ball d n ω, h0S⟩, rfl, x, y, hbd, heq, hconn⟩,
         fun ⟨_, ⟨_, h0S⟩, rfl, x, y, hbd, heq, hconn⟩ ↦ ⟨h0S, x, y, hbd, heq, hconn⟩⟩
@@ -1245,10 +1251,10 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
       (fun _ h₁ _ h₂ hne ↦ (hdisj_S h₁ h₂ hne).mono Set.inter_subset_left Set.inter_subset_left)
       fun S _ ↦ (hmeas_S S).inter ?_
     have hu : {ω : (intLatticeGraph d).edgeSet → Bool |
-        ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.1.1 = s(x, y) ∧
+        ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.val.val = s(x, y) ∧
           ω ∈ (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 x} =
-        ⋃ p : intLatticeOrientedBoundary d S, ⋃ (_ : e.1.1 = s(p.1.1, p.1.2)),
-          (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 p.1.1 := by
+        ⋃ p : intLatticeOrientedBoundary d S, ⋃ (_ : e.val.val = s(p.val.1, p.val.2)),
+          (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 p.val.1 := by
       ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists, Prod.exists]
       exact ⟨fun ⟨x, y, hbd, heq, hconn⟩ ↦ ⟨x, y, hbd, heq, hconn⟩,
         fun ⟨x, y, hbd, heq, hconn⟩ ↦ ⟨x, y, hbd, heq, hconn⟩⟩
@@ -1270,18 +1276,18 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
         simp only [intL1Dist_zero_left, ← Int.natCast_natAbs] at hstep
         have := hS_lt p.1 hp1; omega
     let edgeOf : intLatticeOrientedBoundary d S → F := fun p ↦
-      ⟨⟨s(p.1.1, p.1.2), (intLatticeGraph d).mem_edgeSet.mpr
-        (mem_intLatticeOrientedBoundary.mp p.2).2.2⟩, hbd_in_F p.1 p.2⟩
+      ⟨⟨s(p.val.1, p.val.2), (intLatticeGraph d).mem_edgeSet.mpr
+        (mem_intLatticeOrientedBoundary.mp p.property).2.2⟩, hbd_in_F p.val p.property⟩
     have hedgeOf_inj : Function.Injective edgeOf := by
       rintro ⟨⟨x₁, y₁⟩, h₁⟩ ⟨⟨x₂, y₂⟩, h₂⟩ heq
-      have hsym : s(x₁, y₁) = s(x₂, y₂) := congrArg (fun z : F ↦ z.1.1) heq
+      have hsym : s(x₁, y₁) = s(x₂, y₂) := congrArg (fun z : F ↦ z.val.val) heq
       rcases Sym2.eq_iff.mp hsym with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rfl
       · exact False.elim ((mem_intLatticeOrientedBoundary.mp h₁).2.1
           (mem_intLatticeOrientedBoundary.mp h₂).1)
     let term : F → ℝ := fun e ↦ ((intLatticeGraph d).bondMeasure q).real
       ({ω | ballDisconnectedSet d n ω = S} ∩
-        {ω | ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.1.1 = s(x, y) ∧
+        {ω | ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.val.val = s(x, y) ∧
           ω ∈ (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 x})
     have hsum_bd : ∑ e : F, term e =
         ∑ p ∈ intLatticeOrientedBoundary d S,
@@ -1293,7 +1299,7 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
         rw [← Finset.sum_image (f := term) (g := edgeOf) (fun _ _ _ _ h ↦ hedgeOf_inj h)]
         refine Finset.sum_subset (Finset.subset_univ _) fun e _ heNot ↦ ?_
         have hempty_e : {ω : (intLatticeGraph d).edgeSet → Bool |
-            ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.1.1 = s(x, y) ∧
+            ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ e.val.val = s(x, y) ∧
               ω ∈ (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 x} = ∅ :=
           Set.eq_empty_of_forall_notMem fun _ ⟨x, y, hbd, heq, _⟩ ↦ heNot <|
             Finset.mem_image.mpr
@@ -1304,18 +1310,20 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
           (intLatticeOrientedBoundary d S).attach by ext x; simp]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       have hset_eq : {ω : (intLatticeGraph d).edgeSet → Bool |
-          ∃ x y : Fin d → ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ (edgeOf p).1.1 = s(x, y) ∧
+          ∃ x y : Fin d →
+              ℤ, (x, y) ∈ intLatticeOrientedBoundary d S ∧ (edgeOf p).val.val = s(x, y) ∧
             ω ∈ (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 x} =
-          (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 p.1.1 := by
+          (intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 p.val.1 := by
         ext ω; simp only [Set.mem_ofPred_eq]
-        refine ⟨fun ⟨x, y, hxy_bd, heq, hconn⟩ ↦ ?_, fun hconn ↦ ⟨p.1.1, p.1.2, p.2, rfl, hconn⟩⟩
+        refine ⟨fun ⟨x, y, hxy_bd, heq, hconn⟩ ↦ ?_, fun hconn ↦ ⟨p.val.1, p.val.2, p.property,
+            rfl, hconn⟩⟩
         rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · exact hconn
-        · exact False.elim ((mem_intLatticeOrientedBoundary.mp p.2).2.1
+        · exact False.elim ((mem_intLatticeOrientedBoundary.mp p.property).2.1
             (mem_intLatticeOrientedBoundary.mp hxy_bd).1)
       simp only [term, hset_eq]
       rw [measureReal_def,
-        (indepSet_ballDisconnectedSet_bondInduceConnEvent d n q S p.1.1).measure_inter_eq_mul,
+        (indepSet_ballDisconnectedSet_bondInduceConnEvent d n q S p.val.1).measure_inter_eq_mul,
         ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def]
     change _ ≤ ∑ e : F, term e
     rw [hsum_bd, ← Finset.mul_sum]
@@ -1323,7 +1331,7 @@ private lemma one_sub_le_one_sub_mul_sum_pivotal (d n : ℕ) (q : unitInterval)
     have hsum_ge : 1 ≤ ∑ p ∈ intLatticeOrientedBoundary d S,
         ((intLatticeGraph d).bondMeasure q).real
           ((intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 p.1) := by
-      have hq1 : (q : ℝ) ≤ 1 := q.2.2
+      have hq1 : (q : ℝ) ≤ 1 := q.property.2
       nlinarith [Finset.sum_nonneg (s := intLatticeOrientedBoundary d S)
         (f := fun p ↦ ((intLatticeGraph d).bondMeasure q).real
           ((intLatticeGraph d).bondInduceConnEvent (S : Set (Fin d → ℤ)) 0 p.1))
@@ -1351,7 +1359,7 @@ private lemma sub_div_one_sub_le_ballCrossEvent {d : ℕ} {p₀ p : unitInterval
       (zeroExtend_mono F hle_η) ⟨w, hwB⟩⟩
   have hres_meas :
       Measurable (F.domRestrict : ((intLatticeGraph d).edgeSet → Bool) → (F → Bool)) :=
-    Measurable.of_eval fun e ↦ measurable_pi_apply e.1
+    Measurable.of_eval fun e ↦ measurable_pi_apply e.val
   have hprob_eq : ∀ q : unitInterval,
       ((intLatticeGraph d).bondMeasure q).real (ballCrossEvent d n) =
         multilinearExt E_F (fun _ ↦ (q : ℝ)) := fun q ↦ by
@@ -1376,7 +1384,7 @@ private lemma sub_div_one_sub_le_ballCrossEvent {d : ℕ} {p₀ p : unitInterval
   have hg_deriv : ∀ s ∈ Set.Icc (p₀ : ℝ) (p : ℝ),
       ∃ g' : ℝ, HasDerivAt g g' s ∧ g' ≤ 0 := by
     intro s hs
-    let qs : unitInterval := ⟨s, p₀.2.1.trans hs.1, (hIcc_lt1 s hs).le⟩
+    let qs : unitInterval := ⟨s, p₀.property.1.trans hs.1, (hIcc_lt1 s hs).le⟩
     have hθ_hd : HasDerivAt θ
         (∑ e : F, (bernoulliHomMeasure F qs).real (pivotalSet E_F e)) s :=
       hasDerivAt_multilinearExt_const_of_isUpperSet hE_up qs
@@ -1434,7 +1442,7 @@ theorem sub_div_one_sub_le_bondTheta_intLatticeGraph {d : ℕ} (hd : 1 ≤ d)
     rw [(intLatticeGraph d).bondTheta_one_of_infinite
       (Set.infinite_univ.mono fun y _ ↦ (connected_intLatticeGraph d) 0 y)]
     simp [div_self (sub_ne_zero.mpr hp₀.ne')]
-  · have hp_lt : (p : ℝ) < 1 := lt_of_le_of_ne p.2.2 hp1
+  · have hp_lt : (p : ℝ) < 1 := lt_of_le_of_ne p.property.2 hp1
     have htend_enn : Filter.Tendsto
         (fun n : ℕ ↦ (intLatticeGraph d).bondMeasure p (ballCrossEvent d n)) Filter.atTop
         (nhds ((intLatticeGraph d).bondMeasure p (⋂ n : ℕ, ballCrossEvent d n))) :=

@@ -26,6 +26,11 @@ Turán's `(3, 4)`-graph property on `3`-uniform hypergraphs
 4. **Fon-der-Flaass `(3, 4)`-graph theorem and `Fin 4` separation witness**:
    `Digraph.isThreeFourGraph_fdfHypergraph` and
    `Digraph.exists_fdfHypergraph_isThreeFourGraph_witness`.
+
+## References
+
+* Veronica Phan, *A simple proof that the edge density of Fon-der-Flaass $(3,4)$-graph is
+  $\geq\frac{7}{16}(1-o(1))$*, arXiv:2507.17666 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,10 +412,10 @@ theorem isThreeFourGraph_fdfHypergraph [Fintype V] {Γ : Digraph V} (hΓ : Γ.Is
   rw [TauCeti.UniformHypergraph.isWeakIndep_iff] at hInd
   have hcard : Fintype.card S = 4 := by simp [hS]
   let e : S ≃ Fin 4 := Fintype.equivFinOfCardEq hcard
-  let ι : Fin 4 → V := fun i ↦ (e.symm i).1
+  let ι : Fin 4 → V := fun i ↦ (e.symm i).val
   have hι_inj : Function.Injective ι := fun i j hij ↦
     e.symm.injective (Subtype.ext hij)
-  have hι_mem : ∀ i : Fin 4, ι i ∈ S := fun i ↦ (e.symm i).2
+  have hι_mem : ∀ i : Fin 4, ι i ∈ S := fun i ↦ (e.symm i).property
   let D : Digraph (Fin 4) := ⟨fun i j ↦ Γ.Adj (ι i) (ι j)⟩
   have hD : D.IsOriented := fun i j hij hji ↦ hΓ hij hji
   have h1 : ∀ T : Finset (Fin 4), #T = 3 →

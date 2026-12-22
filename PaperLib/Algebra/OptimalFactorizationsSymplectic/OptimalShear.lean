@@ -58,6 +58,12 @@ globally sharp:
   `SymplecticGroup.exists_mem_symplecticShearLength_eq_five`,
   `SymplecticGroup.forall_hasSymplecticShearFactorization_four_iff`: sharp uniform shear diameter
   across `Unique l`, `2 ≤ Fintype.card l`, and arbitrary finite index types `l`.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -179,7 +185,7 @@ theorem lulu_fromBlocks_diagonal {P D S₁ T₂ : Matrix l l R}
 theorem fromBlocks_scalar_mem_symplecticGroup (u : Rˣ) :
     fromBlocks (Matrix.scalar l (u : R)) 0 0 (Matrix.scalar l ((u⁻¹ : Rˣ) : R)) ∈
       symplecticGroup l R := by
-  refine fromBlocks_diagonal_mem ?_
+  refine SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr ?_
   have htr : (Matrix.scalar l (u : R))ᵀ = Matrix.scalar l (u : R) := by simp [scalar_apply]
   rw [htr, ← map_mul, Units.mul_inv, map_one]
 
@@ -213,7 +219,8 @@ theorem exists_ulul_fromBlocks_diagonal {P D : Matrix l l K}
           upperSymplecticShear X₂ * lowerSymplecticShear Y₂ := by
   have hPtD : Pᵀ * D = 1 := by simpa using (fromBlocks_mem_iff.mp hM).2.2
   have hDP : fromBlocks D 0 0 P ∈ symplecticGroup l K :=
-    fromBlocks_diagonal_mem (by simpa [transpose_mul] using congrArg transpose hPtD)
+    SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr
+      (by simpa [transpose_mul] using congrArg transpose hPtD)
   obtain ⟨Y, T₁, S₁, T₂, hY, hT₁, hS₁, hT₂, hfac⟩ := exists_lulu_fromBlocks_diagonal hDP
   refine ⟨-Y, -T₁, -S₁, -T₂, hY.neg, hT₁.neg, hS₁.neg, hT₂.neg, ?_⟩
   have hconj := congrArg (fun M ↦ J l K * M * (-J l K)) hfac
@@ -280,9 +287,12 @@ theorem exists_five_shear_ululu {M : Matrix (l ⊕ l) (l ⊕ l) K}
   set Pinv : Matrix l l K := ↑u⁻¹
   have hright : P * Pinv = 1 := by simp [P, Pinv, ← hu]
   have hleft : Pinv * P = 1 := by simp [P, Pinv, ← hu]
-  obtain ⟨hS, hT, hD₂₂⟩ := symm_and_toBlocks₂₂_of_mem_symplecticGroup hM₁ hright
   set S := M₁.toBlocks₂₁ * Pinv
   set T := Pinv * M₁.toBlocks₁₂
+  have hS : S.IsSymm := SymplecticGroup.isSymm_toBlocks₂₁_mul hM₁ hright
+  have hT : T.IsSymm := SymplecticGroup.isSymm_mul_toBlocks₁₂ hM₁ hright
+  have hD₂₂ : M₁.toBlocks₂₂ = M₁.toBlocks₂₁ * T + Pinvᵀ := by
+    simpa [T, mul_assoc] using SymplecticGroup.toBlocks₂₂_eq_add_transpose hM₁ hright
   have hgauss : M₁ = lowerSymplecticShear S * fromBlocks P 0 0 Pinvᵀ * upperSymplecticShear T := by
     rw [lowerSymplecticShear_mul_eq_fromBlocks, mul_upperSymplecticShear_eq_fromBlocks]
     simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₁,
@@ -291,12 +301,10 @@ theorem exists_five_shear_ululu {M : Matrix (l ⊕ l) (l ⊕ l) K}
       rw [← mul_assoc P Pinv, hright, one_mul]
     have hSP : S * P = M₁.toBlocks₂₁ := by
       rw [mul_assoc M₁.toBlocks₂₁ Pinv P, hleft, mul_one]
-    have hD₂₂' : M₁.toBlocks₂₂ = M₁.toBlocks₂₁ * T + Pinvᵀ := by
-      simpa only [← hSP] using hD₂₂
-    rw [hPT, hSP, ← hD₂₂']
+    rw [hPT, hSP, ← hD₂₂]
     exact M₁.fromBlocks_toBlocks.symm
   have hLevi : fromBlocks P 0 0 Pinvᵀ ∈ symplecticGroup l K :=
-    fromBlocks_diagonal_mem (by rw [← transpose_mul, hleft, transpose_one])
+    SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr (by rw [← transpose_mul, hleft, transpose_one])
   obtain ⟨Y₁, X₁, Y₂, X₂, hY₁, hX₁, hY₂, hX₂, hLfac⟩ := exists_lulu_fromBlocks_diagonal hLevi
   refine ⟨-X, S + Y₁, X₁, Y₂, X₂ + T, hX.neg, hS.add hY₁, hX₁, hY₂, hX₂.add hT, ?_⟩
   have hM_eq : M = upperSymplecticShear (-X) * M₁ := by
@@ -387,7 +395,8 @@ theorem exists_four_shear_ulul_of_unique [Unique l] {M : Matrix (l ⊕ l) (l ⊕
       have h3 := (fromBlocks_mem_iff.mp (M.fromBlocks_toBlocks.symm ▸ hM)).2.2
       rwa [hC, transpose_zero, zero_mul, sub_zero] at h3
     have hAD : A * D = 1 := (isSymm_of_subsingleton A).eq ▸ hAtD
-    have hM₀ : fromBlocks A 0 0 D ∈ symplecticGroup l K := fromBlocks_diagonal_mem hAtD
+    have hM₀ : fromBlocks A 0 0 D ∈ symplecticGroup l K :=
+      SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr hAtD
     obtain ⟨X₁, Y₁, X₂, Y₂, hX₁, hY₁, hX₂, hY₂, hfac₀⟩ := exists_ulul_fromBlocks_diagonal hM₀
     refine ⟨B * A + X₁, Y₁, X₂, Y₂, isSymm_of_subsingleton _, hY₁, hX₂, hY₂, ?_⟩
     have hdecomp : M = upperSymplecticShear (B * A) * fromBlocks A 0 0 D := by

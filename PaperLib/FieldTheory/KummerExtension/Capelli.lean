@@ -2,15 +2,18 @@ module
 
 public import Mathlib.FieldTheory.KummerExtension
 public import TauCeti.FieldTheory.Kummer.Degree
+public import TauCeti.RingTheory.RootsOfUnity.Basic
 
 import Mathlib.Tactic.NormNum.IsSquare
 import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.SquareRoot
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
+import TauCeti.FieldTheory.Galois.SquareRoot.Character
+import TauCeti.FieldTheory.Galois.SquareRoot.Decomposition
+import TauCeti.FieldTheory.Galois.SquareRoot.Involution
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Separable.PrimeDegree
-import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Capelli's Divisor Criterion, Cyclic Extensions of Exponent Dividing `n`, and Quadratic Bridge
@@ -51,8 +54,6 @@ module establishes:
   `PaperLib.IsGalois.isGalois_and_isCyclic_and_finrank_dvd_iff_exists_isSplittingField`,
   `PaperLib.IsGalois.isCyclic_finrank_dvd_tfae`: equivalences and four-way `List.TFAE` for cyclic
   Galois extensions of degree dividing `n` (plus `HasEnoughRootsOfUnity` corollaries).
-* `PaperLib.HasEnoughRootsOfUnity.of_neZero_two`: canonical `HasEnoughRootsOfUnity R 2` instance
-  on any integral domain with `2 ≠ 0`.
 * `PaperLib.Algebra.isQuadraticExtension_iff_isGalois_and_card_aut_eq_two`,
   `PaperLib.Algebra.isQuadraticExtension_iff_exists_sq_eq_not_isSquare`,
   `PaperLib.Algebra.isQuadraticExtension_iff_kummerField_eq_top`,
@@ -60,6 +61,12 @@ module establishes:
   `PaperLib.Algebra.IsQuadraticExtension.existsUnique_algEquiv_ne_refl_and_apply_eq_neg`: the
   four-way Kummer--quadratic extension bridge and unique Galois conjugation away from
   characteristic `2`, plus concrete positive and negative field witnesses over `ℚ`.
+
+## References
+
+* V. V. Bavula, *Explicit descriptions of the subfields $(NL)^{pi}$ and $(NL)^{pi}(NL)^{sep}$ of
+  $NL$ and new explicit criteria for $NL = (NL)^{pi}(NL)^{sep}$*, arXiv:2606.19962 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,22 +327,9 @@ end IsGalois
 
 /-! ### 3. Degree-2 Kummer--Quadratic Extension Bridge -/
 
-namespace HasEnoughRootsOfUnity
-
-/-- Every integral domain in which `2 ≠ 0` has enough square roots of unity: `-1` is a primitive
-`2`-nd root of unity and `rootsOfUnity 2 R = {±1}` is cyclic of order `2`. -/
-scoped instance of_neZero_two {R : Type*} [CommRing R] [IsDomain R] [NeZero (2 : R)] :
-    HasEnoughRootsOfUnity R 2 where
-  prim := ⟨-1, IsPrimitiveRoot.neg_one_of_two_ne_zero (NeZero.ne (2 : R))⟩
-  cyc := rootsOfUnity.isCyclic R 2
-
-end HasEnoughRootsOfUnity
-
 namespace Algebra
 
 section QuadraticBridge
-
-open scoped PaperLib.HasEnoughRootsOfUnity
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NeZero (2 : K)]
 
@@ -529,8 +523,6 @@ theorem IsQuadraticExtension.existsUnique_algEquiv_ne_refl_and_apply_eq_neg
 end QuadraticBridge
 
 section QuadraticWitnesses
-
-open scoped PaperLib.HasEnoughRootsOfUnity
 
 /-- Concrete positive witness over `ℚ`: the splitting field of the irreducible quadratic binomial
 `X ^ 2 - C (2 : ℚ)` is a quadratic field extension of `ℚ`. -/

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Derivation.Lie
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
+import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
@@ -50,6 +51,11 @@ conjugation invariance, together with concrete witnesses on `ℚ[X]`:
   `AlgEquiv.IsUnipotent`, `AlgEquiv.isLocallyFinite_iff_exists_monic_aeval_eq_zero`,
   `AlgEquiv.IsLocallyFinite.inv`, `AlgEquiv.isLocallyFinite_of_adjoin_eq_top`,
   `AlgEquiv.isLocallyFinite_conj_iff`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,7 +128,7 @@ private lemma exists_nat_span_range_eq_orbitSubmodule {f : Module.End R M} {x : 
         _ ≤ F.sup idx' := Finset.le_sup (f := idx') hy
     exact ⟨idx y hy, Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega)), hidx y hy⟩
   choose deg hdeg using hmem
-  let N := max 1 (S.attach.sup fun s ↦ deg s.1 s.2)
+  let N := max 1 (S.attach.sup fun s ↦ deg s.val s.property)
   have hle : orbitSubmodule f x ≤
       Submodule.span R ((fun n : ℕ ↦ (⇑f)^[n] x) '' ↑(Finset.range N)) := by
     rw [← hSspan, Submodule.span_le]
@@ -130,8 +136,8 @@ private lemma exists_nat_span_range_eq_orbitSubmodule {f : Module.End R M} {x : 
     have hs' : s ∈ S := Finset.mem_coe.mp hs
     have hsubN : (Finset.range (deg s hs') : Set ℕ) ⊆ ↑(Finset.range N) := fun k hk ↦ by
       rw [Finset.mem_coe, Finset.mem_range] at hk ⊢
-      have hle' : deg s hs' ≤ S.attach.sup fun t ↦ deg t.1 t.2 :=
-        Finset.le_sup (f := fun t : S ↦ deg t.1 t.2) (Finset.mem_attach S ⟨s, hs'⟩)
+      have hle' : deg s hs' ≤ S.attach.sup fun t ↦ deg t.val t.property :=
+        Finset.le_sup (f := fun t : S ↦ deg t.val t.property) (Finset.mem_attach S ⟨s, hs'⟩)
       omega
     exact Submodule.span_mono (Set.image_mono hsubN) (hdeg s hs')
   refine ⟨N, le_max_left 1 _, le_antisymm ?_ hle⟩
@@ -160,7 +166,7 @@ private lemma finite_orbitSubmodule_of_commute_grid [IsNoetherianRing R]
         orbitSubmodule g ((⇑f)^[i] x) :=
     fun i _ ↦ exists_nat_span_range_eq_orbitSubmodule (hg i)
   choose M_of hM_of using hmem₂
-  let N₂ := 1 + (Finset.range N₁).attach.sup fun i ↦ M_of i.1 i.2
+  let N₂ := 1 + (Finset.range N₁).attach.sup fun i ↦ M_of i.val i.property
   have hN₂ : 1 ≤ N₂ := Nat.le_add_right 1 _
   let S : Set M := ((Finset.range N₁ ×ˢ Finset.range N₂).image
     fun p : ℕ × ℕ ↦ (⇑f)^[p.1] ((⇑g)^[p.2] x) : Finset M)
@@ -218,8 +224,8 @@ private lemma finite_orbitSubmodule_of_commute_grid [IsNoetherianRing R]
     rw [← h12_iter]
     have hk_lt : k < N₂ := by
       have hle : M_of i (Finset.mem_range.mpr hij.1) ≤
-          (Finset.range N₁).attach.sup fun t ↦ M_of t.1 t.2 :=
-        Finset.le_sup (f := fun t : Finset.range N₁ ↦ M_of t.1 t.2)
+          (Finset.range N₁).attach.sup fun t ↦ M_of t.val t.property :=
+        Finset.le_sup (f := fun t : Finset.range N₁ ↦ M_of t.val t.property)
           (Finset.mem_attach _ ⟨i, Finset.mem_range.mpr hij.1⟩)
       have hk' := Finset.mem_range.mp hk
       omega
@@ -638,10 +644,10 @@ theorem isLocallyFinite_zero : (0 : Derivation R A A).IsLocallyFinite := fun a �
 noncomputable def orbitSubmoduleAlgEquiv (D : Derivation R A A) (σ : A ≃ₐ[R] A) (a : A) :
     D.orbitSubmodule a ≃ₗ[R] (D.conjAlgEquiv σ).orbitSubmodule (σ a) :=
   LinearEquiv.ofBijective
-    { toFun := fun x ↦ ⟨σ x.1, by
-        have hx : x.1 ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑D)^[n] a) :=
-          (D.orbitSubmodule_def a) ▸ x.2
-        change σ x.1 ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑(D.conjAlgEquiv σ))^[n] (σ a))
+    { toFun := fun x ↦ ⟨σ x.val, by
+        have hx : x.val ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑D)^[n] a) :=
+          (D.orbitSubmodule_def a) ▸ x.property
+        change σ x.val ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑(D.conjAlgEquiv σ))^[n] (σ a))
         refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hu hv ↦ by
           rw [map_add]; exact Submodule.add_mem _ hu hv) (fun r _ _ hu ↦ by
           rw [Algebra.smul_def, map_mul, σ.commutes, ← Algebra.smul_def]
@@ -649,14 +655,14 @@ noncomputable def orbitSubmoduleAlgEquiv (D : Derivation R A A) (σ : A ≃ₐ[R
         rintro _ ⟨n, rfl⟩
         exact Submodule.subset_span ⟨n, by
           dsimp only; rw [iterate_conjAlgEquiv_apply, σ.symm_apply_apply]⟩⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add σ x.1 y.1)
+      map_add' := fun x y ↦ Subtype.ext (map_add σ x.val y.val)
       map_smul' := fun r x ↦ Subtype.ext (by
         simp only [RingHom.id_apply, Submodule.coe_smul,
           Algebra.smul_def, map_mul, σ.commutes]) }
     ⟨fun _ _ h ↦ Subtype.ext (σ.injective (congrArg Subtype.val h)), fun y ↦ by
-      have hy : y.1 ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑(D.conjAlgEquiv σ))^[n] (σ a)) :=
-        ((D.conjAlgEquiv σ).orbitSubmodule_def (σ a)) ▸ y.2
-      have hmem : σ.symm y.1 ∈ D.orbitSubmodule a := by
+      have hy : y.val ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑(D.conjAlgEquiv σ))^[n] (σ a)) :=
+        ((D.conjAlgEquiv σ).orbitSubmodule_def (σ a)) ▸ y.property
+      have hmem : σ.symm y.val ∈ D.orbitSubmodule a := by
         refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hu hv ↦ by
           rw [map_add]; exact Submodule.add_mem _ hu hv) (fun r _ _ hu ↦ by
           rw [Algebra.smul_def, map_mul, AlgEquiv.commutes σ.symm, ← Algebra.smul_def]
@@ -665,7 +671,7 @@ noncomputable def orbitSubmoduleAlgEquiv (D : Derivation R A A) (σ : A ≃ₐ[R
         dsimp only
         rw [iterate_conjAlgEquiv_apply, σ.symm_apply_apply, σ.symm_apply_apply]
         exact D.iterate_mem_orbitSubmodule a n
-      exact ⟨⟨σ.symm y.1, hmem⟩, Subtype.ext (σ.apply_symm_apply y.1)⟩⟩
+      exact ⟨⟨σ.symm y.val, hmem⟩, Subtype.ext (σ.apply_symm_apply y.val)⟩⟩
 
 /-- Automorphism conjugation preserves `Derivation.IsLocallyFinite`. -/
 theorem isLocallyFinite_conjAlgEquiv_iff (D : Derivation R A A) (σ : A ≃ₐ[R] A) :
@@ -783,7 +789,7 @@ theorem isLocallyFinite_of_adjoin_eq_top {D : Derivation K A A} {s : Set A}
       let m : V ⊗[K] W →ₗ[K] A :=
         TensorProduct.lift
           { toFun := fun v ↦
-              { toFun := fun w ↦ v.1 * w.1
+              { toFun := fun w ↦ v.val * w.val
                 map_add' := fun _ _ ↦ by simp [mul_add]
                 map_smul' := fun _ _ ↦ by simp }
             map_add' := fun _ _ ↦ by ext; simp [add_mul]
@@ -793,7 +799,8 @@ theorem isLocallyFinite_of_adjoin_eq_top {D : Derivation K A A} {s : Set A}
       rcases hx with ⟨z, rfl⟩
       induction z using TensorProduct.inductionOn with
       | tmul v w =>
-        refine ⟨⟨D v.1, hDV v.1 v.2⟩ ⊗ₜ[K] w + v ⊗ₜ[K] ⟨D w.1, hDW w.1 w.2⟩, ?_⟩
+        refine ⟨⟨D v.val, hDV v.val v.property⟩ ⊗ₜ[K] w +
+            v ⊗ₜ[K] ⟨D w.val, hDW w.val w.property⟩, ?_⟩
         simp [m, D.leibniz, smul_eq_mul, add_comm, mul_comm]
       | add _ _ hz₁ hz₂ => rw [map_add, map_add]; exact Submodule.add_mem _ hz₁ hz₂)
     hgen hs
@@ -897,7 +904,7 @@ theorem isSemisimple_iff_isLocallyFinite_and_forall_submodule [IsAlgClosed K]
       rw [hss]; exact Submodule.mem_top
     refine Submodule.iSup_induction
       (p := fun μ : K ↦ Module.End.eigenspace (D.toLinearMap.restrict hV) μ)
-      (motive := fun x ↦ x.1 ∈ ⨆ μ : K, Module.End.eigenspace D.toLinearMap μ)
+      (motive := fun x ↦ x.val ∈ ⨆ μ : K, Module.End.eigenspace D.toLinearMap μ)
       ha (fun μ v hv ↦ Submodule.mem_iSup_of_mem μ ?_) (Submodule.zero_mem _)
       (fun _ _ hu hw ↦ Submodule.add_mem _ hu hw)
     rw [Module.End.mem_eigenspace_iff] at hv ⊢
@@ -999,15 +1006,15 @@ theorem isLocallyFinite_conj_iff (φ σ : A ≃ₐ[R] A) :
       simp [AlgEquiv.mul_apply]
   let e : ψ.orbitSubmodule (τ⁻¹ a) ≃ₗ[R] (τ * ψ * τ⁻¹).orbitSubmodule a :=
     LinearEquiv.ofBijective
-      { toFun := fun x ↦ ⟨τ x.1, mem_orbitSubmodule_conj ψ τ x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add τ x.1 y.1)
+      { toFun := fun x ↦ ⟨τ x.val, mem_orbitSubmodule_conj ψ τ x.property⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add τ x.val y.val)
         map_smul' := fun r x ↦ Subtype.ext (by
           simp only [RingHom.id_apply, Submodule.coe_smul,
             Algebra.smul_def, map_mul, τ.commutes]) }
       ⟨fun _ _ h ↦ Subtype.ext (τ.injective (congrArg Subtype.val h)), fun y ↦ by
-        have hy : y.1 ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑(τ * ψ * τ⁻¹))^[n] a) :=
-          ((τ * ψ * τ⁻¹).orbitSubmodule_def a) ▸ y.2
-        have hmem : τ⁻¹ y.1 ∈ ψ.orbitSubmodule (τ⁻¹ a) := by
+        have hy : y.val ∈ Submodule.span R (Set.range fun n : ℕ ↦ (⇑(τ * ψ * τ⁻¹))^[n] a) :=
+          ((τ * ψ * τ⁻¹).orbitSubmodule_def a) ▸ y.property
+        have hmem : τ⁻¹ y.val ∈ ψ.orbitSubmodule (τ⁻¹ a) := by
           refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ hu hv ↦ by
             rw [map_add]; exact Submodule.add_mem _ hu hv) (fun r _ _ hu ↦ by
             rw [Algebra.smul_def, map_mul, AlgEquiv.commutes (τ⁻¹ : A ≃ₐ[R] A), ← Algebra.smul_def]
@@ -1017,8 +1024,8 @@ theorem isLocallyFinite_conj_iff (φ σ : A ≃ₐ[R] A) :
           rw [hconj]
           rw [← AlgEquiv.mul_apply, inv_mul_cancel, AlgEquiv.one_apply]
           exact ψ.iterate_mem_orbitSubmodule (τ⁻¹ a) n
-        exact ⟨⟨τ⁻¹ y.1, hmem⟩, Subtype.ext (by
-          change (τ * τ⁻¹) y.1 = y.1
+        exact ⟨⟨τ⁻¹ y.val, hmem⟩, Subtype.ext (by
+          change (τ * τ⁻¹) y.val = y.val
           rw [mul_inv_cancel, AlgEquiv.one_apply])⟩⟩
   exact (Module.Finite.equiv_iff e).mp (hψ (τ⁻¹ a))
 
@@ -1160,7 +1167,7 @@ theorem isLocallyFinite_of_adjoin_eq_top {φ : A ≃ₐ[K] A} {s : Set A}
       let m : V ⊗[K] W →ₗ[K] A :=
         TensorProduct.lift
           { toFun := fun v ↦
-              { toFun := fun w ↦ v.1 * w.1
+              { toFun := fun w ↦ v.val * w.val
                 map_add' := fun _ _ ↦ by simp [mul_add]
                 map_smul' := fun _ _ ↦ by simp }
             map_add' := fun _ _ ↦ by ext; simp [add_mul]
@@ -1170,7 +1177,7 @@ theorem isLocallyFinite_of_adjoin_eq_top {φ : A ≃ₐ[K] A} {s : Set A}
       rcases hx with ⟨z, rfl⟩
       induction z using TensorProduct.inductionOn with
       | tmul v w =>
-        refine ⟨⟨φ v.1, hφV v.1 v.2⟩ ⊗ₜ[K] ⟨φ w.1, hφW w.1 w.2⟩, ?_⟩
+        refine ⟨⟨φ v.val, hφV v.val v.property⟩ ⊗ₜ[K] ⟨φ w.val, hφW w.val w.property⟩, ?_⟩
         simp [m, map_mul]
       | add _ _ hz₁ hz₂ => rw [map_add, map_add]; exact Submodule.add_mem _ hz₁ hz₂)
     hgen hs
@@ -1272,7 +1279,7 @@ theorem isSemisimple_iff_isLocallyFinite_and_forall_submodule [IsAlgClosed K] (�
       rw [hss]; exact Submodule.mem_top
     refine Submodule.iSup_induction
       (p := fun μ : K ↦ Module.End.eigenspace (φ.toLinearMap.restrict hV) μ)
-      (motive := fun x ↦ x.1 ∈ ⨆ μ : K, Module.End.eigenspace φ.toLinearMap μ)
+      (motive := fun x ↦ x.val ∈ ⨆ μ : K, Module.End.eigenspace φ.toLinearMap μ)
       ha (fun μ v hv ↦ Submodule.mem_iSup_of_mem μ ?_) (Submodule.zero_mem _)
       (fun _ _ hu hw ↦ Submodule.add_mem _ hu hw)
     rw [Module.End.mem_eigenspace_iff] at hv ⊢

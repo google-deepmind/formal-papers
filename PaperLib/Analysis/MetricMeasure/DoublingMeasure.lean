@@ -71,6 +71,11 @@ $\mathbb{R}$.
   `MeasureTheory.not_isDoublingMeasure_dirac_real`, `MeasureTheory.exists_isDoublingMeasure_real`,
   `MeasureTheory.exists_not_isDoublingMeasure_real`: nontrivial positive and negative witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Claudio A. DiMarco, *Zygmund graphs are thin for doubling measures*, arXiv:2306.12852 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -454,7 +459,7 @@ private lemma exists_finset_cover_of_externalCoveringNumber_le {X : Type*} [Pseu
   rw [iInf_lt_iff] at hlt₀
   have : Nonempty {C : Set X // IsCover r B C} := ⟨⟨C₀, hlt₀.1⟩⟩
   obtain ⟨⟨C, hcov⟩, hC_eq⟩ := ENat.exists_eq_iInf
-    (fun C : {C : Set X // IsCover r B C} ↦ C.1.encard)
+    (fun C : {C : Set X // IsCover r B C} ↦ C.val.encard)
   have hencard_eq : C.encard = externalCoveringNumber r B := by
     rw [hC_eq, externalCoveringNumber, iInf_subtype]
   have hC_fin : C.Finite := Set.encard_lt_top_iff.mp <|
@@ -509,7 +514,7 @@ theorem dimH_le_assouadDim {X : Type*} [MetricSpace X] (A : Set X) :
       have hrR : r ≤ R := div_le_self zero_le (by exact_mod_cast Nat.succ_le_succ (Nat.zero_le k))
       obtain ⟨F, hF_card, hF_cov⟩ :=
         exists_finset_cover_of_externalCoveringNumber_le (hC hx₀ hr_pos hrR)
-      refine ⟨{y : X // y ∈ F}, inferInstance, fun i ↦ i.1, fun _ ↦ (r : ℝ),
+      refine ⟨{y : X // y ∈ F}, inferInstance, fun i ↦ i.val, fun _ ↦ (r : ℝ),
         fun _ ↦ by dsimp [r]; push_cast; exact hk_δ, fun z hz ↦ ?_, ?_⟩
       · rcases mem_iUnion₂.mp (hF_cov (by simpa [R] using hz)) with ⟨y, hyF, hzy⟩
         exact mem_iUnion.mpr ⟨⟨y, hyF⟩, hzy⟩
@@ -606,7 +611,7 @@ theorem IsDoublingMeasureWith.isAssouadHomogeneous_univ (h : IsDoublingMeasureWi
       have hdisj : (F : Set X).PairwiseDisjoint (fun y ↦ closedBall y ((r : ℝ) / 2)) :=
         fun y hy z hz hyz ↦ disjoint_left.mpr fun w hwy hwz ↦ by
           have hed : (r : ℝ≥0∞) < edist y z := hF_sep hy hz hyz
-          rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist] at hed
+          rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at hed
           rw [mem_closedBall] at hwy hwz
           linarith [dist_triangle_left y z w]
       have hsub_union :

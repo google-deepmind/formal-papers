@@ -55,6 +55,11 @@ versus half-line witnesses.
 - Concrete witnesses:
   `hardyBradleyConstIoo_two_two_one_one_one`, `conjHardyBradleyConstIoo_two_two_one_one_one`,
   `hardyBradleyConst_two_two_one_one`, `conjHardyBradleyConst_two_two_one_one`
+
+## References
+
+* Mohamed Ghattassi, Xiaokai Huo, Nader Masmoudi, *Stability of the nonlinear Milne Problem for
+  radiative heat transfer system*, arXiv:2207.10769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +285,7 @@ private lemma iSup_setLIntegral_Ioo_nat_eq_Ioi (g : ℝ → ℝ≥0∞) (t : ℝ
 for `0 < q`. -/
 theorem iSup_hardyBradleyConstIoo_eq_hardyBradleyConst (hq : 0 < q) (h ω : ℝ → ℝ≥0∞) :
     ⨆ b : Ioi (0 : ℝ), hardyBradleyConstIoo p q (b : ℝ) h ω = hardyBradleyConst p q h ω := by
-  refine le_antisymm (iSup_le fun b ↦ hardyBradleyConstIoo_le_hardyBradleyConst hq.le b.1 h ω) ?_
+  refine le_antisymm (iSup_le fun b ↦ hardyBradleyConstIoo_le_hardyBradleyConst hq.le b.val h ω) ?_
   rw [hardyBradleyConst_le_iff]
   intro t ht0
   rw [← iSup_setLIntegral_Ioo_nat_eq_Ioi h t, ENNReal.iSup_rpow_of_pos (one_div_pos.mpr hq),
@@ -297,7 +302,7 @@ theorem iSup_conjHardyBradleyConstIoo_eq_conjHardyBradleyConst (hp : 1 < p)
       conjHardyBradleyConst p q h ω := by
   have h1p : 0 < 1 - 1 / p := sub_pos.mpr ((div_lt_one (zero_lt_one.trans hp)).mpr hp)
   refine le_antisymm
-    (iSup_le fun b ↦ conjHardyBradleyConstIoo_le_conjHardyBradleyConst hp.le b.1 h ω) ?_
+    (iSup_le fun b ↦ conjHardyBradleyConstIoo_le_conjHardyBradleyConst hp.le b.val h ω) ?_
   rw [conjHardyBradleyConst_le_iff]
   intro t ht0
   rw [← iSup_setLIntegral_Ioo_nat_eq_Ioi (dualPowerWeightENNReal p ω) t,
@@ -1148,7 +1153,7 @@ private lemma c1_cutoff_primitive_spec {w : ℝ → ℝ} (hw_cont : Continuous w
         (hg_cont.intervalIntegrable 0 t)
     have hf_nn : 0 ≤ f t := hI_nn.trans hle
     rw [Real.eNorm_eq_ofReal hf_nn]
-    exact pow_le_pow_left' (ENNReal.ofReal_le_ofReal hle) 2
+    exact pow_le_pow_left (ENNReal.ofReal_le_ofReal hle) 2
   · rw [hderiv]
     by_cases hs : s ∈ Ioo 0 (r + ε)
     · rw [indicator_of_mem hs]

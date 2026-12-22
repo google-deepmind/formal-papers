@@ -31,6 +31,11 @@ Kano–Matsuda equivalence under standard Lean axioms.
   characterization of partial parity $(g, f)$-factors for integer bounds $g \le f$ with
   $g \equiv f \pmod{2}$ on $W$.
 - Concrete positive and negative witnesses on `Fin 3`.
+
+## References
+
+* Yuping Gao, Songling Shan, Gexin Yu, *A sufficient condition for a hypergraph to have a
+  Berge-$k$-factor*, arXiv:2304.14172 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -51,10 +56,11 @@ private theorem ncard_le_two_of_forall_triple {α : Type*} {s : Set α} (hs : s.
 
 private theorem deleteVerts_top_coe_adj {W : Type*} {H : SimpleGraph W} {U : Set W}
     {a b : ((⊤ : H.Subgraph).deleteVerts U).verts} :
-    ((⊤ : H.Subgraph).deleteVerts U).coe.Adj a b ↔ H.Adj a.1 b.1 := by
-  change ((⊤ : H.Subgraph).deleteVerts U).Adj a.1 b.1 ↔ H.Adj a.1 b.1
+    ((⊤ : H.Subgraph).deleteVerts U).coe.Adj a b ↔ H.Adj a.val b.val := by
+  change ((⊤ : H.Subgraph).deleteVerts U).Adj a.val b.val ↔ H.Adj a.val b.val
   rw [Subgraph.deleteVerts_adj]
-  exact ⟨fun ⟨_, _, _, _, hadj⟩ ↦ hadj, fun h ↦ ⟨Set.mem_univ _, a.2.2, Set.mem_univ _, b.2.2, h⟩⟩
+  exact ⟨fun ⟨_, _, _, _, hadj⟩ ↦ hadj, fun h ↦ ⟨Set.mem_univ _, a.property.2, Set.mem_univ _,
+      b.property.2, h⟩⟩
 
 private theorem mem_supp_of_adj {W : Type*} {H : SimpleGraph W} {C : H.ConnectedComponent}
     {x y : W} (hx : x ∈ C.supp) (hxy : H.Adj x y) : y ∈ C.supp :=
@@ -79,17 +85,17 @@ private theorem sum_modEq_two {α : Type*} (s : Finset α) {a b : α → ℤ}
 
 private def deleteVertsInclHom {W : Type*} (H : SimpleGraph W) (U : Set W) (x : W) :
     ((⊤ : H.Subgraph).deleteVerts U).coe →g ((⊤ : H.Subgraph).deleteVerts (U \ {x})).coe where
-  toFun y := ⟨y.1, ⟨Set.mem_univ _, fun hy ↦ y.2.2 hy.1⟩⟩
+  toFun y := ⟨y.val, ⟨Set.mem_univ _, fun hy ↦ y.property.2 hy.1⟩⟩
   map_rel' hadj :=
     (deleteVerts_top_coe_adj (U := U \ {x})).mpr ((deleteVerts_top_coe_adj (U := U)).mp hadj)
 
 private theorem deleteVertsInclHom_injective {W : Type*} (H : SimpleGraph W) (U : Set W) (x : W) :
     Function.Injective (deleteVertsInclHom H U x) := fun _ _ hab ↦
-  Subtype.ext (congrArg (fun z : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts ↦ z.1) hab)
+  Subtype.ext (congrArg (fun z : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts ↦ z.val) hab)
 
 private theorem supp_map_deleteVertsInclHom {W : Type*} {H : SimpleGraph W} {U : Set W} {x : W}
     {C : ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent}
-    (hCN : ¬ ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.1) :
+    (hCN : ¬ ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.val) :
     (C.map (deleteVertsInclHom H U x)).supp = deleteVertsInclHom H U x '' C.supp := by
   let ι := deleteVertsInclHom H U x
   have hwalk : ∀ {a z : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts},
@@ -99,10 +105,10 @@ private theorem supp_map_deleteVertsInclHom {W : Type*} {H : SimpleGraph W} {U :
     | nil => exact id
     | @cons a b z hab _ ih =>
       rintro ⟨y, hyC, rfl⟩
-      have hb_ne : b.1 ≠ x := fun hbx ↦ hCN ⟨y, hyC, by
-        have h : H.Adj y.1 b.1 := (deleteVerts_top_coe_adj (U := U \ {x})).mp hab
+      have hb_ne : b.val ≠ x := fun hbx ↦ hCN ⟨y, hyC, by
+        have h : H.Adj y.val b.val := (deleteVerts_top_coe_adj (U := U \ {x})).mp hab
         rw [hbx] at h; exact h.symm⟩
-      exact ih ⟨⟨b.1, ⟨Set.mem_univ _, fun hbU ↦ b.2.2 ⟨hbU, hb_ne⟩⟩⟩,
+      exact ih ⟨⟨b.val, ⟨Set.mem_univ _, fun hbU ↦ b.property.2 ⟨hbU, hb_ne⟩⟩⟩,
         mem_supp_of_adj hyC ((deleteVerts_top_coe_adj (U := U)).mpr
           ((deleteVerts_top_coe_adj (U := U \ {x})).mp hab)),
         Subtype.ext rfl⟩
@@ -119,7 +125,7 @@ private theorem ncard_oddComponents_sdiff_singleton_le
     {W : Type*} [Finite W] {H : SimpleGraph W} {U : Set W} {x : W} (hx : x ∈ U)
     (hOin : (((⊤ : H.Subgraph).deleteVerts U).coe.oddComponents ∩
       {C : ((⊤ : H.Subgraph).deleteVerts U).coe.ConnectedComponent |
-        ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.1}).ncard ≤ 2) :
+        ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.val}).ncard ≤ 2) :
     ((⊤ : H.Subgraph).deleteVerts U).coe.oddComponents.ncard ≤
       ((⊤ : H.Subgraph).deleteVerts (U \ {x})).coe.oddComponents.ncard + 1 := by
   classical
@@ -127,7 +133,7 @@ private theorem ncard_oddComponents_sdiff_singleton_le
   let HU := ((⊤ : H.Subgraph).deleteVerts U).coe
   let HU' := ((⊤ : H.Subgraph).deleteVerts (U \ {x})).coe
   let N : Set HU.ConnectedComponent :=
-    {C | ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.1}
+    {C | ∃ y : ((⊤ : H.Subgraph).deleteVerts U).verts, y ∈ C.supp ∧ H.Adj x y.val}
   let ι := deleteVertsInclHom H U x; have hι_inj := deleteVertsInclHom_injective H U x
   let x' : ((⊤ : H.Subgraph).deleteVerts (U \ {x})).verts :=
     ⟨x, ⟨Set.mem_univ _, fun h ↦ h.2 rfl⟩⟩
@@ -139,7 +145,7 @@ private theorem ncard_oddComponents_sdiff_singleton_le
   have hφ_ne_Kx : ∀ {C : HU.ConnectedComponent}, C ∉ N → φ C ≠ Kx := fun {C} hCN hEq ↦ by
     have hxmem : x' ∈ (φ C).supp := by rw [hEq, ConnectedComponent.mem_supp_iff]
     rw [supp_map_deleteVertsInclHom hCN] at hxmem; obtain ⟨y, -, hyx⟩ := hxmem
-    exact y.2.2 (congrArg Subtype.val hyx ▸ hx)
+    exact y.property.2 (congrArg Subtype.val hyx ▸ hx)
   have hφ_injOn : Set.InjOn φ Nᶜ := fun C₁ hC₁ C₂ hC₂ hEq ↦ by
     obtain ⟨y, hy₁⟩ := C₁.nonempty_supp
     have hmem : ι y ∈ (φ C₂).supp := by
@@ -151,7 +157,7 @@ private theorem ncard_oddComponents_sdiff_singleton_le
     · intro hz; by_cases hzx : z = x'; · exact Or.inl hzx
       · refine Or.inr ?_
         let y : ((⊤ : H.Subgraph).deleteVerts U).verts :=
-          ⟨z.1, ⟨Set.mem_univ _, fun hzU ↦ z.2.2 ⟨hzU, fun h ↦ hzx (Subtype.ext h)⟩⟩⟩
+          ⟨z.val, ⟨Set.mem_univ _, fun hzU ↦ z.property.2 ⟨hzU, fun h ↦ hzx (Subtype.ext h)⟩⟩⟩
         let C : HU.ConnectedComponent := HU.connectedComponentMk y
         have hCN : C ∈ N := by_contra fun hnot ↦ hφ_ne_Kx hnot
           (by rw [← (ConnectedComponent.mem_supp_iff _ _).mp hz]; rfl)
@@ -168,11 +174,12 @@ private theorem ncard_oddComponents_sdiff_singleton_le
   have hO_out_le : O_out.ncard ≤ (HU'.oddComponents \ {Kx}).ncard := by
     rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
     refine Nat.card_le_card_of_injective
-      (fun C : O_out ↦ ⟨φ C.1, ⟨by
-        change Odd (φ C.1).supp.ncard
-        rw [supp_map_deleteVertsInclHom C.2.2, Set.ncard_image_of_injective _ hι_inj]; exact C.2.1,
-        hφ_ne_Kx C.2.2⟩⟩)
-      fun C₁ C₂ hEq ↦ Subtype.ext (hφ_injOn C₁.2.2 C₂.2.2 (congrArg Subtype.val hEq))
+      (fun C : O_out ↦ ⟨φ C.val, ⟨by
+        change Odd (φ C.val).supp.ncard
+        rw [supp_map_deleteVertsInclHom C.property.2, Set.ncard_image_of_injective _ hι_inj];
+            exact C.property.1,
+        hφ_ne_Kx C.property.2⟩⟩)
+      fun C₁ C₂ hEq ↦ Subtype.ext (hφ_injOn C₁.property.2 C₂.property.2 (congrArg Subtype.val hEq))
   change O_in.ncard ≤ 2 at hOin; by_cases h2 : O_in.ncard ≤ 1
   · have := Set.ncard_le_ncard (Set.sdiff_subset (s := HU'.oddComponents) (t := {Kx}))
       (Set.toFinite _)
@@ -190,7 +197,7 @@ private theorem ncard_oddComponents_sdiff_singleton_le
           obtain ⟨y₁, hy₁, rfl⟩ := hz₁; obtain ⟨y₂, hy₂, hy⟩ := hz₂
           rw [hι_inj hy] at hy₂; exact hne (ConnectedComponent.eq_of_common_vertex hy₁ hy₂)
       · simp only [Finset.mem_biUnion, Set.mem_toFinset, Set.mem_image, not_exists, not_and]
-        intro C _ y _ hyx; exact y.2.2 (congrArg Subtype.val hyx ▸ hx)
+        intro C _ y _ hyx; exact y.property.2 (congrArg Subtype.val hyx ▸ hx)
     have hKx_odd : Kx ∈ HU'.oddComponents := by
       change Odd Kx.supp.ncard; rw [hKx_card]
       have heven_sum : Even (∑ C ∈ N.toFinset, C.supp.ncard) := by
@@ -252,7 +259,7 @@ private theorem kmBlowupGraph_adj_inHV_dart {G : SimpleGraph V} [G.LocallyFinite
 private def isOptimalViolator {V : Type*} (G : SimpleGraph V) [G.LocallyFinite] (W : Set V)
     (g f : V → ℕ) (extra : Bool) (U : Finset (KMBlowupVert G g f extra)) : Prop :=
   ∀ x ∈ U, ¬ ({C : (KMDelGraph G W g f extra (U : Set _)).ConnectedComponent |
-    ∃ y, y ∈ C.supp ∧ (G.kmBlowupGraph W g f extra).Adj x y.1}).ncard ≤ 2
+    ∃ y, y ∈ C.supp ∧ (G.kmBlowupGraph W g f extra).Adj x y.val}).ncard ≤ 2
 
 private theorem exists_optimal_tutteViolator_kmBlowupGraph [Fintype V] (G : SimpleGraph V)
     [G.LocallyFinite] (W : Set V) (g f : V → ℕ)
@@ -286,7 +293,7 @@ private theorem exists_optimal_tutteViolator_kmBlowupGraph [Fintype V] (G : Simp
     dsimp only [violDiff] at hU_ge1; omega
   refine ⟨U, hU_viol, fun x hx hN ↦ ?_⟩
   have hOin : (((⊤ : G'.Subgraph).deleteVerts (U : Set V')).coe.oddComponents ∩
-      {C | ∃ y, y ∈ C.supp ∧ G'.Adj x y.1}).ncard ≤ 2 :=
+      {C | ∃ y, y ∈ C.supp ∧ G'.Adj x y.val}).ncard ≤ 2 :=
     (Set.ncard_le_ncard Set.inter_subset_right (Set.toFinite _)).trans hN
   have hcoe : ((U.erase x : Finset V') : Set V') = (U : Set V') \ {x} := by ext z; simp
   have hle := ncard_oddComponents_sdiff_singleton_le (H := G') (U := (U : Set V')) hx hOin
@@ -303,7 +310,7 @@ private theorem absurd_of_two_bucket_neighbor [Finite V] {G : SimpleGraph V} [G.
     (hopt : isOptimalViolator G W g f extra U) {x : KMBlowupVert G g f extra} (hx : x ∈ U)
     (P Q : KMDelVerts G W g f extra (U : Set _) → Prop)
     (hcov : ∀ y : KMDelVerts G W g f extra (U : Set _),
-      (G.kmBlowupGraph W g f extra).Adj x y.1 → P y ∨ Q y)
+      (G.kmBlowupGraph W g f extra).Adj x y.val → P y ∨ Q y)
     (hP : ∀ y₁ y₂, P y₁ → P y₂ →
       (KMDelGraph G W g f extra (U : Set _)).connectedComponentMk y₁ =
       (KMDelGraph G W g f extra (U : Set _)).connectedComponentMk y₂)
@@ -327,8 +334,8 @@ private theorem parity_notMem_U [Finite V] {G : SimpleGraph V} [G.LocallyFinite]
     {W : Set V} {g f : V → ℕ} {extra : Bool} {U : Finset (KMBlowupVert G g f extra)}
     (hopt : isOptimalViolator G W g f extra U)
     (i : Fin (if extra then 1 else 0)) : (.parity i : KMBlowupVert G g f extra) ∉ U := fun hi ↦
-  absurd_of_two_bucket_neighbor hopt hi (fun y ↦ inSFree G W g f extra y.1) (fun _ ↦ False)
-    (fun y hy ↦ Or.inl (by cases hy1 : y.1 with
+  absurd_of_two_bucket_neighbor hopt hi (fun y ↦ inSFree G W g f extra y.val) (fun _ ↦ False)
+    (fun y hy ↦ Or.inl (by cases hy1 : y.val with
       | base _ | dart _ | parity _ => rw [hy1] at hy; simp at hy
       | slack _ => rw [hy1, kmBlowupGraph_adj_parity_slack] at hy; exact hy))
     (fun y₁ y₂ h1 h2 ↦ by
@@ -344,9 +351,9 @@ private theorem dart_notMem_U_of_exists_notMem [Finite V] {G : SimpleGraph V} [G
     {d : G.Dart} (hd : d.fst = v) : (.dart d : KMBlowupVert G g f extra) ∉ U := by
   intro hdU; let HU := KMDelGraph G W g f extra (U : Set _)
   let z₀ : KMDelVerts G W g f extra (U : Set _) := ⟨.dart d₀, ⟨Set.mem_univ _, hd₀_not⟩⟩
-  refine absurd_of_two_bucket_neighbor hopt hdU (fun y ↦ y.1 = .dart d.symm)
+  refine absurd_of_two_bucket_neighbor hopt hdU (fun y ↦ y.val = .dart d.symm)
     (fun y ↦ HU.connectedComponentMk y = HU.connectedComponentMk z₀)
-    (fun y hy ↦ by cases hy1 : y.1 with
+    (fun y hy ↦ by cases hy1 : y.val with
       | dart _ => rw [hy1, kmBlowupGraph_adj_dart_dart] at hy; exact Or.inl (congrArg _ hy)
       | parity _ => rw [hy1] at hy; simp at hy
       | base _ =>
@@ -365,15 +372,15 @@ private theorem slack_notMem_U_of_darts_same_comp [Finite V] {G : SimpleGraph V}
     {U : Finset (KMBlowupVert G g f extra)} (hopt : isOptimalViolator G W g f extra U)
     {p : Σ v : V, Fin (f v - g v)} (hpU : (.slack p : KMBlowupVert G g f extra) ∈ U)
     (hd_same : ∀ y₁ y₂ : KMDelVerts G W g f extra (U : Set _),
-      (∃ d : G.Dart, d.fst = p.1 ∧ y₁.1 = .dart d) →
-      (∃ d : G.Dart, d.fst = p.1 ∧ y₂.1 = .dart d) →
+      (∃ d : G.Dart, d.fst = p.1 ∧ y₁.val = .dart d) →
+      (∃ d : G.Dart, d.fst = p.1 ∧ y₂.val = .dart d) →
       (KMDelGraph G W g f extra (U : Set _)).connectedComponentMk y₁ =
       (KMDelGraph G W g f extra (U : Set _)).connectedComponentMk y₂) : False := by
   by_cases hvW : p.1 ∈ W
   · refine absurd_of_two_bucket_neighbor hopt hpU
-      (fun y ↦ ∃ d : G.Dart, d.fst = p.1 ∧ y.1 = .dart d)
-      (fun y ↦ ∃ q : Σ v : V, Fin (f v - g v), y.1 = .slack q ∧ q.1 = p.1)
-      (fun y hy ↦ by cases hy1 : y.1 with
+      (fun y ↦ ∃ d : G.Dart, d.fst = p.1 ∧ y.val = .dart d)
+      (fun y ↦ ∃ q : Σ v : V, Fin (f v - g v), y.val = .slack q ∧ q.1 = p.1)
+      (fun y hy ↦ by cases hy1 : y.val with
         | base _ => rw [hy1] at hy; simp at hy
         | parity _ => rw [hy1, kmBlowupGraph_adj_slack_parity] at hy; exact (hy hvW).elim
         | dart d => rw [hy1, kmBlowupGraph_adj_slack_dart] at hy; exact Or.inl ⟨d, hy, rfl⟩
@@ -388,8 +395,8 @@ private theorem slack_notMem_U_of_darts_same_comp [Finite V] {G : SimpleGraph V}
           exact ⟨fun heq ↦ h12 (Subtype.ext (h1.trans (by rw [heq, h2]))),
             Or.inl ⟨hp1.symm ▸ hvW, hp1.trans hp2.symm⟩⟩)
   · refine absurd_of_two_bucket_neighbor hopt hpU
-      (fun y ↦ ∃ d : G.Dart, d.fst = p.1 ∧ y.1 = .dart d) (fun y ↦ inSFree G W g f extra y.1)
-      (fun y hy ↦ by cases hy1 : y.1 with
+      (fun y ↦ ∃ d : G.Dart, d.fst = p.1 ∧ y.val = .dart d) (fun y ↦ inSFree G W g f extra y.val)
+      (fun y hy ↦ by cases hy1 : y.val with
         | base _ => rw [hy1] at hy; simp at hy
         | parity _ => exact Or.inr (by simp [inSFree])
         | dart d => rw [hy1, kmBlowupGraph_adj_slack_dart] at hy; exact Or.inl ⟨d, hy, rfl⟩
@@ -411,16 +418,16 @@ private theorem inHV_notMem_U_of_forall_dart_mem [Finite V] {G : SimpleGraph V} 
   | dart _ | parity _ => exact False.elim hx
   | base _ =>
     refine absurd_of_two_bucket_neighbor hopt hxU (fun _ ↦ False) (fun _ ↦ False)
-      (fun y hy ↦ by cases hy1 : y.1 with
+      (fun y hy ↦ by cases hy1 : y.val with
         | base _ | slack _ | parity _ => rw [hy1] at hy; simp at hy
         | dart d =>
           rw [hy1, kmBlowupGraph_adj_base_dart] at hy
-          exact (y.2.2 (hy1 ▸ hd d (hy.trans hx))).elim)
+          exact (y.property.2 (hy1 ▸ hd d (hy.trans hx))).elim)
       (fun _ _ h _ ↦ h.elim) (fun _ _ h _ ↦ h.elim)
   | slack _ =>
     simp only [inHV] at hx; subst hx
     exact slack_notMem_U_of_darts_same_comp hopt hxU fun y₁ _ ⟨d, hfst, hy1⟩ _ ↦
-      (y₁.2.2 (hy1 ▸ hd d hfst)).elim
+      (y₁.property.2 (hy1 ▸ hd d hfst)).elim
 
 private theorem inHV_notMem_U_of_forall_dart_notMem [Finite V] {G : SimpleGraph V}
     [G.LocallyFinite] {W : Set V} {g f : V → ℕ} {extra : Bool}
@@ -430,7 +437,7 @@ private theorem inHV_notMem_U_of_forall_dart_notMem [Finite V] {G : SimpleGraph 
   intro hxU; let HU := KMDelGraph G W g f extra (U : Set _)
   let z₀ : KMDelVerts G W g f extra (U : Set _) := ⟨h₀, ⟨Set.mem_univ _, hh₀_not⟩⟩
   have hcomp : ∀ y : KMDelVerts G W g f extra (U : Set _), ∀ d : G.Dart, d.fst = v →
-      y.1 = .dart d → HU.connectedComponentMk y = HU.connectedComponentMk z₀ := fun y d hfst hy ↦
+      y.val = .dart d → HU.connectedComponentMk y = HU.connectedComponentMk z₀ := fun y d hfst hy ↦
     ConnectedComponent.sound (deleteVerts_top_coe_adj.mpr
       (by rw [hy]; exact (kmBlowupGraph_adj_inHV_dart hh₀ hfst).symm)).reachable
   cases x with
@@ -438,7 +445,7 @@ private theorem inHV_notMem_U_of_forall_dart_notMem [Finite V] {G : SimpleGraph 
   | base _ =>
     refine absurd_of_two_bucket_neighbor hopt hxU
       (fun y ↦ HU.connectedComponentMk y = HU.connectedComponentMk z₀) (fun _ ↦ False)
-      (fun y hy ↦ by cases hy1 : y.1 with
+      (fun y hy ↦ by cases hy1 : y.val with
         | base _ | slack _ | parity _ => rw [hy1] at hy; simp at hy
         | dart d =>
           rw [hy1, kmBlowupGraph_adj_base_dart] at hy; exact Or.inl (hcomp y d (hy.trans hx) hy1))
@@ -450,7 +457,7 @@ private theorem inHV_notMem_U_of_forall_dart_notMem [Finite V] {G : SimpleGraph 
 
 private def dartSigmaEquiv (G : SimpleGraph V) : G.Dart ≃ Σ v : V, G.neighborSet v where
   toFun d := ⟨d.fst, d.snd, d.adj⟩
-  invFun p := ⟨(p.1, p.2.1), p.2.2⟩
+  invFun p := ⟨(p.1, p.2.val), p.2.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -537,11 +544,11 @@ private theorem notMem_A_of_slack_mem_oddComponent {G : SimpleGraph V}
     (hdU : ∀ d : G.Dart, d.fst = v → (.dart d : KMBlowupVert G g f extra) ∈ U)
     (hHU : ∀ j' : Fin (f v - g v), (.slack ⟨v, j'⟩ : KMBlowupVert G g f extra) ∉ U) : False := by
   let HU := KMDelGraph G W g f extra (U : Set _)
-  have hK_walk : ∀ z' ∈ K.supp, ∃ j' : Fin (f v - g v), z'.1 = .slack ⟨v, j'⟩ := fun z' hz' ↦ by
+  have hK_walk : ∀ z' ∈ K.supp, ∃ j' : Fin (f v - g v), z'.val = .slack ⟨v, j'⟩ := fun z' hz' ↦ by
     obtain ⟨pw⟩ := ConnectedComponent.eq.mp (((ConnectedComponent.mem_supp_iff K _).mp hz).trans
       ((ConnectedComponent.mem_supp_iff K z').mp hz').symm)
     have hind : ∀ {a b : KMDelVerts G W g f extra (U : Set _)}, HU.Walk a b →
-        (∃ j₁, a.1 = .slack ⟨v, j₁⟩) → ∃ j₂, b.1 = .slack ⟨v, j₂⟩ := by
+        (∃ j₁, a.val = .slack ⟨v, j₁⟩) → ∃ j₂, b.val = .slack ⟨v, j₂⟩ := by
       intro a b pw_w; induction pw_w with
       | nil => exact id
       | @cons a m b ham _ ih =>
@@ -588,11 +595,11 @@ private theorem not_both_inHV_mem_U_of_dart_mem_oddComponent {G : SimpleGraph V}
     (hB₁ : ∀ x, inHV G g f extra d.fst x → x ∈ U)
     (hB₂ : ∀ x, inHV G g f extra d.snd x → x ∈ U) : False := by
   let HU := KMDelGraph G W g f extra (U : Set _)
-  have hK_sub : ∀ z' ∈ K.supp, z'.1 = .dart d ∨ z'.1 = .dart d.symm := fun z' hz' ↦ by
+  have hK_sub : ∀ z' ∈ K.supp, z'.val = .dart d ∨ z'.val = .dart d.symm := fun z' hz' ↦ by
     obtain ⟨pw⟩ := ConnectedComponent.eq.mp (((ConnectedComponent.mem_supp_iff K _).mp hz).trans
       ((ConnectedComponent.mem_supp_iff K z').mp hz').symm)
     have hind : ∀ {a b : KMDelVerts G W g f extra (U : Set _)}, HU.Walk a b →
-        (a.1 = .dart d ∨ a.1 = .dart d.symm) → b.1 = .dart d ∨ b.1 = .dart d.symm := by
+        (a.val = .dart d ∨ a.val = .dart d.symm) → b.val = .dart d ∨ b.val = .dart d.symm := by
       intro a b pw_w; induction pw_w with
       | nil => exact id
       | @cons a m b ham _ ih =>
@@ -646,7 +653,7 @@ private theorem partialParityCompWeight_eq_sum_kmCompVertsAB [Finite V] [Decidab
   rw [partialParityCompWeight_eq]
   have himg : (Set.toFinite C.supp).toFinset.image Subtype.val =
       kmCompVertsAB G (A : Set V) (B : Set V) C := by ext v; simp [kmCompVertsAB]
-  have h1 : ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.1 =
+  have h1 : ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.val =
       ∑ v ∈ kmCompVertsAB G (A : Set V) (B : Set V) C, f v := by
     rw [← himg, Finset.sum_image (fun _ _ _ _ heq ↦ Subtype.ext heq)]
   have h2 : (Set.toFinite (B : Set V)).toFinset = B := by ext x; simp
@@ -755,9 +762,9 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
   let delV := KMDelVerts G W g f extra (U : Set V')
   let HU := KMDelGraph G W g f extra (U : Set V')
   let O₁ : Set HU.ConnectedComponent :=
-    {K ∈ HU.oddComponents | ∃ x ∈ K.supp, inSFree G W g f extra x.1}
+    {K ∈ HU.oddComponents | ∃ x ∈ K.supp, inSFree G W g f extra x.val}
   let O₂ : Set HU.ConnectedComponent := {K ∈ HU.oddComponents |
-    ∃ (a : A) (i : Fin (G.degree a.1 - f a.1)), ∃ h, (⟨.base ⟨a.1, i⟩, h⟩ : delV) ∈ K.supp}
+    ∃ (a : A) (i : Fin (G.degree a.val - f a.val)), ∃ h, (⟨.base ⟨a.val, i⟩, h⟩ : delV) ∈ K.supp}
   let O₃ : Set HU.ConnectedComponent := {K ∈ HU.oddComponents |
     ∃ d : G.Dart, d.fst ∈ B ∧ d.snd ∈ A ∧ ∃ h, (⟨.dart d, h⟩ : delV) ∈ K.supp}
   let O₄ : Set HU.ConnectedComponent := HU.oddComponents \ (O₁ ∪ O₂ ∪ O₃)
@@ -771,25 +778,25 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
   have hO₂_le : O₂.ncard ≤ ∑ a ∈ A, (G.degree a - f a) := by
     rw [← Nat.card_coe_set_eq]
     refine (Nat.card_le_card_of_injective
-      (fun K : O₂ ↦ (⟨K.2.2.choose, K.2.2.choose_spec.choose⟩ :
-        Σ a : A, Fin (G.degree a.1 - f a.1)))
+      (fun K : O₂ ↦ (⟨K.property.2.choose, K.property.2.choose_spec.choose⟩ :
+        Σ a : A, Fin (G.degree a.val - f a.val)))
       fun ⟨_, hK₁⟩ ⟨_, hK₂⟩ heq ↦ Subtype.ext (by
-        have hbase_eq : KMBlowupVert.base ⟨hK₁.2.choose.1, hK₁.2.choose_spec.choose⟩ =
-            (.base ⟨hK₂.2.choose.1, hK₂.2.choose_spec.choose⟩ : V') :=
-          congrArg (fun p : Σ a : A, Fin (G.degree a.1 - f a.1) ↦
-            (KMBlowupVert.base ⟨p.1.1, p.2⟩ : V')) heq
+        have hbase_eq : KMBlowupVert.base ⟨hK₁.2.choose.val, hK₁.2.choose_spec.choose⟩ =
+            (.base ⟨hK₂.2.choose.val, hK₂.2.choose_spec.choose⟩ : V') :=
+          congrArg (fun p : Σ a : A, Fin (G.degree a.val - f a.val) ↦
+            (KMBlowupVert.base ⟨p.1.val, p.2⟩ : V')) heq
         obtain ⟨h1', hx1⟩ := hK₁.2.choose_spec.choose_spec
         obtain ⟨h2', hx2⟩ := hK₂.2.choose_spec.choose_spec
         exact ConnectedComponent.eq_of_common_vertex hx1 ((Subtype.ext hbase_eq :
-          (⟨.base ⟨hK₁.2.choose.1, hK₁.2.choose_spec.choose⟩, h1'⟩ : delV) =
-            ⟨.base ⟨hK₂.2.choose.1, hK₂.2.choose_spec.choose⟩, h2'⟩) ▸ hx2))).trans_eq ?_
+          (⟨.base ⟨hK₁.2.choose.val, hK₁.2.choose_spec.choose⟩, h1'⟩ : delV) =
+            ⟨.base ⟨hK₂.2.choose.val, hK₂.2.choose_spec.choose⟩, h2'⟩) ▸ hx2))).trans_eq ?_
     rw [Nat.card_eq_fintype_card, Fintype.card_sigma]; simp only [Fintype.card_fin]
     exact Finset.sum_attach A (fun a ↦ G.degree a - f a)
   have hO₃_le : O₃.ncard ≤ G.crossEdgeCount B A := by
     let T := Finset.univ.filter fun d : G.Dart ↦ d.fst ∈ B ∧ d.snd ∈ A
     rw [← Nat.card_coe_set_eq]
-    refine (Nat.card_le_card_of_injective (fun K : O₃ ↦ (⟨K.2.2.choose, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, K.2.2.choose_spec.1, K.2.2.choose_spec.2.1⟩⟩ : T))
+    refine (Nat.card_le_card_of_injective (fun K : O₃ ↦ (⟨K.property.2.choose, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, K.property.2.choose_spec.1, K.property.2.choose_spec.2.1⟩⟩ : T))
       fun ⟨_, hK₁⟩ ⟨_, hK₂⟩ heq ↦ Subtype.ext (by
         obtain ⟨h1, hx1⟩ := hK₁.2.choose_spec.2.2; obtain ⟨h2, hx2⟩ := hK₂.2.choose_spec.2.2
         exact ConnectedComponent.eq_of_common_vertex hx1 ((Subtype.ext (congrArg KMBlowupVert.dart
@@ -799,14 +806,14 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
   have hO₄_class : ∀ K ∈ O₄,
       ∃ C ∈ G.partialParityOddComponents W (fun v ↦ (g v : ℤ)) (fun v ↦ (f v : ℤ))
         (A : Set V) (B : Set V),
-      ∀ w ∈ C.supp, 0 < G.degree w.1 ∧ ∀ d : G.Dart, d.fst = w.1 →
+      ∀ w ∈ C.supp, 0 < G.degree w.val ∧ ∀ d : G.Dart, d.fst = w.val →
         ∃ h, (⟨.dart d, h⟩ : delV) ∈ K.supp := by
     intro K hK; have hKodd := hK.1
     have hnot1 : K ∉ O₁ := fun h ↦ hK.2 (Or.inl (Or.inl h))
     have hnot2 : K ∉ O₂ := fun h ↦ hK.2 (Or.inl (Or.inr h))
     have hnot3 : K ∉ O₃ := fun h ↦ hK.2 (Or.inr h)
     have hex_v₀ : ∃ v₀ : V, v₀ ∉ A ∧ v₀ ∉ B ∧ 0 < G.degree v₀ ∧
-        ∃ z ∈ K.supp, inHV G g f extra v₀ z.1 ∨ ∃ d : G.Dart, d.fst = v₀ ∧ z.1 = .dart d := by
+        ∃ z ∈ K.supp, inHV G g f extra v₀ z.val ∨ ∃ d : G.Dart, d.fst = v₀ ∧ z.val = .dart d := by
       obtain ⟨⟨zval, hz_verts⟩, hzK⟩ := K.nonempty_supp
       cases zval with
       | parity i => exact (hnot1 ⟨hKodd, ⟨.parity i, hz_verts⟩, hzK, trivial⟩).elim
@@ -856,7 +863,7 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
         cases pw2 with
         | nil => exact (hweq rfl).elim
         | @cons _ u _ hadj_wu _ =>
-          exact (G.degree_pos_iff_exists_adj w).mpr ⟨u.1, deleteVerts_top_coe_adj.mp hadj_wu⟩
+          exact (G.degree_pos_iff_exists_adj w).mpr ⟨u.val, deleteVerts_top_coe_adj.mp hadj_wu⟩
     have hS_lt_deg : ∀ w ∈ S, g w < G.degree w := fun w hw ↦ by
       by_contra hge; have hdeg := hS_deg_pos w hw; have := hgf w; have := hfdeg w
       exact hS_notB w hw (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
@@ -894,7 +901,7 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
         ⟨hv₀_verts, (ConnectedComponent.mem_supp_iff C ⟨v₀, hv₀_verts⟩).mpr rfl⟩
       obtain ⟨hx_not, hz_not, hreach⟩ :=
         hfiber_conn hv₀A hv₀B hv₀deg (hS_lt_deg v₀ hv₀_S) hx hz₀_fiber
-      rw [(Subtype.ext rfl : (⟨z₀.1, ⟨Set.mem_univ _, hz_not⟩⟩ : delV) = z₀)] at hreach
+      rw [(Subtype.ext rfl : (⟨z₀.val, ⟨Set.mem_univ _, hz_not⟩⟩ : delV) = z₀)] at hreach
       exact ⟨⟨Set.mem_univ _, hx_not⟩, mem_supp_of_reachable hz₀K hreach.symm⟩
     have hS_inK : ∀ w ∈ S, ∀ x : V',
         (inHV G g f extra w x ∨ ∃ d : G.Dart, d.fst = w ∧ x = .dart d) →
@@ -904,24 +911,24 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
         ConnectedComponent.eq.mp ((ConnectedComponent.mem_supp_iff C ⟨w, hwV⟩).mp hwC).symm
       have hind : ∀ {a b : ((⊤ : G.Subgraph).deleteVerts ((A : Set V) ∪ (B : Set V))).verts},
           GS.Walk a b → a ∈ C.supp →
-          (∀ x : V', (inHV G g f extra a.1 x ∨ ∃ d : G.Dart, d.fst = a.1 ∧ x = .dart d) →
+          (∀ x : V', (inHV G g f extra a.val x ∨ ∃ d : G.Dart, d.fst = a.val ∧ x = .dart d) →
             ∃ h, (⟨x, h⟩ : delV) ∈ K.supp) →
-          (∀ x : V', (inHV G g f extra b.1 x ∨ ∃ d : G.Dart, d.fst = b.1 ∧ x = .dart d) →
+          (∀ x : V', (inHV G g f extra b.val x ∨ ∃ d : G.Dart, d.fst = b.val ∧ x = .dart d) →
             ∃ h, (⟨x, h⟩ : delV) ∈ K.supp) := by
         intro a b pw_w; induction pw_w with
         | nil => intro _ ha; exact ha
         | @cons a m b ham _ ih =>
           intro haC ha_in; have hmC := mem_supp_of_adj haC ham
-          have hmS : m.1 ∈ S := mem_kmCompVertsAB_iff.mpr ⟨m.2, hmC⟩
-          let d_am : G.Dart := ⟨(a.1, m.1), deleteVerts_top_coe_adj.mp ham⟩
+          have hmS : m.val ∈ S := mem_kmCompVertsAB_iff.mpr ⟨m.property, hmC⟩
+          let d_am : G.Dart := ⟨(a.val, m.val), deleteVerts_top_coe_adj.mp ham⟩
           obtain ⟨_, ha_mem⟩ := ha_in (.dart d_am) (Or.inr ⟨d_am, rfl, rfl⟩)
           have hdsymm_notU : (.dart d_am.symm : V') ∉ U := by
-            rw [hdart_mem_U]; exact hS_notA m.1 hmS
+            rw [hdart_mem_U]; exact hS_notA m.val hmS
           have hsymm_in : (⟨.dart d_am.symm, ⟨Set.mem_univ _, hdsymm_notU⟩⟩ : delV) ∈ K.supp :=
             mem_supp_of_adj ha_mem (deleteVerts_top_coe_adj.mpr (by simp))
           refine ih hmC fun x hx ↦ ?_
-          obtain ⟨hx_not, hy_not, hreach⟩ := hfiber_conn (hS_notA m.1 hmS) (hS_notB m.1 hmS)
-            (hS_deg_pos m.1 hmS) (hS_lt_deg m.1 hmS) hx (Or.inr ⟨d_am.symm, rfl, rfl⟩)
+          obtain ⟨hx_not, hy_not, hreach⟩ := hfiber_conn (hS_notA m.val hmS) (hS_notB m.val hmS)
+            (hS_deg_pos m.val hmS) (hS_lt_deg m.val hmS) hx (Or.inr ⟨d_am.symm, rfl, rfl⟩)
           rw [(Subtype.ext rfl : (⟨.dart d_am.symm, ⟨Set.mem_univ _, hy_not⟩⟩ : delV) =
             ⟨.dart d_am.symm, ⟨Set.mem_univ _, hdsymm_notU⟩⟩)] at hreach
           exact ⟨⟨Set.mem_univ _, hx_not⟩, mem_supp_of_reachable hsymm_in hreach.symm⟩
@@ -945,8 +952,8 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
       · obtain ⟨_, hs_mem⟩ := hS_inK d.snd hdS (.dart d.symm) (Or.inr ⟨d.symm, rfl, rfl⟩)
         exact ⟨⟨Set.mem_univ _, hinSC_notU (.dart d) (Or.inr (Or.inr ⟨d, hdB, hdS, rfl⟩))⟩,
           mem_supp_of_adj hs_mem (deleteVerts_top_coe_adj.mpr (by simp))⟩
-    have hK_inSC : ∀ z' ∈ K.supp, inSC z'.1 := by
-      have hz₀_SC : inSC z₀.1 := by
+    have hK_inSC : ∀ z' ∈ K.supp, inSC z'.val := by
+      have hz₀_SC : inSC z₀.val := by
         have hv₀_C : v₀ ∈ S := mem_kmCompVertsAB_iff.mpr
           ⟨hv₀_verts, (ConnectedComponent.mem_supp_iff C ⟨v₀, hv₀_verts⟩).mpr rfl⟩
         rcases hz₀_fiber with h | ⟨d, hd, hzd⟩
@@ -954,7 +961,7 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
       intro z' hz'
       obtain ⟨pw⟩ := ConnectedComponent.eq.mp (((ConnectedComponent.mem_supp_iff K z₀).mp
         hz₀K).trans ((ConnectedComponent.mem_supp_iff K z').mp hz').symm)
-      have hind : ∀ {a b : delV}, HU.Walk a b → inSC a.1 → inSC b.1 := by
+      have hind : ∀ {a b : delV}, HU.Walk a b → inSC a.val → inSC b.val := by
         intro a b pw_w; induction pw_w with
         | nil => exact id
         | @cons a m b ham _ ih =>
@@ -1027,7 +1034,7 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
       constructor
       · rintro ⟨z', hz', rfl⟩
         rcases hK_inSC z' hz' with ⟨w, hw, hy⟩ | ⟨d, hd, hy⟩ | ⟨d, hdB, hdS, hy⟩
-        · cases hz1 : z'.1 with
+        · cases hz1 : z'.val with
           | dart _ | parity _ => rw [hz1] at hy; exact False.elim hy
           | base p =>
             rw [hz1] at hy; simp only [inHV] at hy
@@ -1069,7 +1076,7 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
         (A : Set V) (B : Set V) := by
       rw [mem_partialParityOddComponents_iff, isPartialParityOddComponent_iff]
       refine ⟨fun w hw hwW ↦
-        congrArg Nat.cast (hS_W w.1 (mem_kmCompVertsAB_iff.mpr ⟨w.2, hw⟩) hwW), ?_⟩
+        congrArg Nat.cast (hS_W w.val (mem_kmCompVertsAB_iff.mpr ⟨w.property, hw⟩) hwW), ?_⟩
       rw [partialParityCompWeight_eq_sum_kmCompVertsAB]; change Odd K.supp.ncard at hKodd
       have hK_mod : (K.supp.ncard : ℤ) ≡ 1 [ZMOD 2] := by
         obtain ⟨k, hk⟩ := hKodd; rw [hk, Int.ModEq]; omega
@@ -1086,21 +1093,22 @@ theorem exists_partialParityDelta_lt_zero_of_forall_not_isPerfectMatching [Finty
         · rw [hS_W w hw hwW, Int.ModEq]; omega
       exact hwt_mod.symm.trans hK_mod
     refine ⟨C, hC_odd, fun w hw ↦ ?_⟩
-    have hwS : w.1 ∈ S := mem_kmCompVertsAB_iff.mpr ⟨w.2, hw⟩
-    exact ⟨hS_deg_pos w.1 hwS, fun d hd ↦ hS_inK w.1 hwS (.dart d) (Or.inr ⟨d, hd, rfl⟩)⟩
+    have hwS : w.val ∈ S := mem_kmCompVertsAB_iff.mpr ⟨w.property, hw⟩
+    exact ⟨hS_deg_pos w.val hwS, fun d hd ↦ hS_inK w.val hwS (.dart d) (Or.inr ⟨d, hd, rfl⟩)⟩
   have hO₄_le : O₄.ncard ≤ G.partialParityOddComponentsCard W (fun v ↦ (g v : ℤ))
       (fun v ↦ (f v : ℤ)) (A : Set V) (B : Set V) := by
     rw [G.partialParityOddComponentsCard_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
     refine Nat.card_le_card_of_injective
-      (fun K : O₄ ↦ ⟨(hO₄_class K.1 K.2).choose, (hO₄_class K.1 K.2).choose_spec.1⟩)
+      (fun K : O₄ ↦ ⟨(hO₄_class K.val K.property).choose,
+          (hO₄_class K.val K.property).choose_spec.1⟩)
       fun ⟨K₁, hK₁⟩ ⟨K₂, hK₂⟩ heq ↦ Subtype.ext (by
         have hC_eq : (hO₄_class K₁ hK₁).choose = (hO₄_class K₂ hK₂).choose :=
           congrArg Subtype.val heq
         obtain ⟨w, hwC⟩ := (hO₄_class K₁ hK₁).choose.nonempty_supp
         have hspec₁ := (hO₄_class K₁ hK₁).choose_spec.2 w hwC
         have hspec₂ := (hO₄_class K₂ hK₂).choose_spec.2 w (hC_eq ▸ hwC)
-        obtain ⟨u, hu⟩ := (G.degree_pos_iff_exists_adj w.1).mp hspec₁.1
-        let d : G.Dart := ⟨(w.1, u), hu⟩
+        obtain ⟨u, hu⟩ := (G.degree_pos_iff_exists_adj w.val).mp hspec₁.1
+        let d : G.Dart := ⟨(w.val, u), hu⟩
         obtain ⟨h1, hd1⟩ := hspec₁.2 d rfl; obtain ⟨h2, hd2⟩ := hspec₂.2 d rfl
         exact ConnectedComponent.eq_of_common_vertex hd1
           ((Subtype.ext rfl : (⟨.dart d, h1⟩ : delV) = ⟨.dart d, h2⟩) ▸ hd2))
@@ -1234,7 +1242,7 @@ theorem hasPartialParityFactor_top_fin_three_partial_witness :
         have hcard0 : (⊤ : SimpleGraph (Fin 3)).componentsCard
             ((∅ : Set (Fin 3)) ∪ (Finset.univ : Finset (Fin 3))) = 0 := by
           rw [componentsCard_def]; refine Nat.card_eq_zero.mpr (Or.inl ⟨fun C ↦ ?_⟩)
-          obtain ⟨u, _⟩ := C.nonempty_supp; exact u.2 (Or.inr (Finset.mem_univ _))
+          obtain ⟨u, _⟩ := C.nonempty_supp; exact u.property (Or.inr (Finset.mem_univ _))
         simp only [Finset.sum_empty, Finset.coe_empty] at *; omega
       · obtain ⟨w, hwB⟩ : ∃ w : Fin 3, w ∉ B := by
           by_contra h; push Not at h; exact hB_all (Finset.eq_univ_iff_forall.mpr h)

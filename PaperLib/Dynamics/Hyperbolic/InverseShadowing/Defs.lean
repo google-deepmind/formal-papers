@@ -63,6 +63,8 @@ proved under standard Lean axioms.
   (2002), 29–38, `doi:10.3934/dcds.2002.8.29`.
 - K. Lee, *Continuous inverse shadowing and hyperbolicity*, Bull. Austral. Math. Soc. **67**
   (2003), 15–26, `doi:10.1017/s0004972700033487`.
+* Jonathan Meddaugh, Elyssa Stephens, *Shadowing and inverse shadowing in spaces retractable
+  onto graphs*, arXiv:2608.28845 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,11 +10,11 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 This module develops the single-period theory of log-optimal (Kelly) portfolio selection and the
 Bell–Cover–Kelly Kuhn–Tucker optimality characterization:
 
-1. **Simplex portfolios, gross returns, and log-growth rates (`\label{def:fin-kelly-growth}`)**:
+1. **Simplex portfolios, gross returns, and log-growth rates**:
    - `ProbabilityTheory.portfolioGrossReturn` and `ProbabilityTheory.portfolioLogGrowth`:
      single-period gross return $\sum_{i \in \iota} w_i R_i(\omega)$ and pointwise log-growth rate
      $\log(\sum_{i \in \iota} w_i R_i(\omega))$ of a portfolio weight vector
-     $w : \iota \to \mathbb{R}$ against gross asset returns $R : \iota \to \Omega \to \mathbb{R}$,
+     $w: \iota \to \mathbb{R}$ against gross asset returns $R: \iota \to \Omega \to \mathbb{R}$,
      with point-mass evaluation, convex-combination linearity, and strict positivity on
      `ProbabilityTheory.IsProbDist`.
    - `ProbabilityTheory.expectedLogGrowth`, `ProbabilityTheory.IntegrableLogGrowth`,
@@ -25,7 +25,7 @@ Bell–Cover–Kelly Kuhn–Tucker optimality characterization:
      everywhere strictly positive and log-integrable).
 
 2. **Concavity and the Bell–Cover–Kelly Kuhn–Tucker optimality theorem
-   (`\label{thm:fin-kelly-kuhn-tucker}`)**:
+**:
    - `ProbabilityTheory.convex_setOf_isAdmissibleKellyPortfolio`,
      `ProbabilityTheory.concaveOn_admissible_expectedLogGrowth`,
      `ProbabilityTheory.concaveOn_expectedLogGrowth`, and

@@ -6,6 +6,8 @@ public import PaperLib.RingTheory.Derivation.Simple
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Simplicity of Bivariate Shukla Polynomial Derivations
@@ -33,7 +35,7 @@ open scoped Polynomial
 
 section SimplicityProof
 
-open Polynomial Polynomial.BivariateSimple
+open Polynomial Polynomial.Bivariate Polynomial.BivariateSimple
 
 private lemma eq_zero_of_der_mem {k : Type*} [Field k] [CharZero k]
     {P : Ideal (k[X])[X]} (hP_ne_top : P ≠ ⊤) (hP_prime : P.IsPrime)
@@ -52,7 +54,7 @@ private lemma eq_zero_of_der_mem {k : Type*} [Field k] [CharZero k]
       intro g hdeg hg0 hgP
       by_cases hg_deg0 : g.natDegree = 0
       · exact hP_ne_top (Ideal.eq_top_of_isUnit_mem P hgP (hemb_unit g hg_deg0 hg0))
-      · have hg'_ne := derivative_ne_zero_of_pos (Nat.pos_of_ne_zero hg_deg0)
+      · have hg'_ne := Polynomial.derivative_ne_zero.mpr hg_deg0
         have hg'_mem := (hP_prime.mem_or_mem (hstep g hgP)).resolve_left hu_not
         have hlt := Polynomial.natDegree_derivative_lt hg_deg0
         exact ih g.derivative (by omega) hg'_ne hg'_mem
@@ -135,7 +137,7 @@ private lemma step1_exclusions {k : Type*} [Field k] [CharZero k] {c : k} (hc : 
 private lemma step2_principal {k : Type*} [Field k] {P : Ideal (k[X])[X]}
     (hP_ne_bot : P ≠ ⊥) (hP_ne_top : P ≠ ⊤) (hP_prime : P.IsPrime)
     (hCy : ∀ g : k[X], C g ∈ P → g = 0) (hCx : ∀ g : k[X], g.map C ∈ P → g = 0) :
-    ∃ f : (k[X])[X], Irreducible f ∧ P = Ideal.span {f} ∧ 0 < (swapXY k f).natDegree := by
+    ∃ f : (k[X])[X], Irreducible f ∧ P = Ideal.span {f} ∧ 0 < (swap f).natDegree := by
   classical
   obtain ⟨g₀, hg₀P, hg₀0⟩ := (Submodule.ne_bot_iff P).mp hP_ne_bot
   have hprod_mem : ∀ L : Multiset (k[X])[X],
@@ -152,14 +154,14 @@ private lemma step2_principal {k : Type*} [Field k] {P : Ideal (k[X])[X]}
       obtain ⟨u, hu⟩ := UniqueFactorizationMonoid.factors_prod hg₀0; rw [← hu] at hg₀P
       simpa [mul_assoc] using P.mul_mem_right (↑u⁻¹ : (k[X])[X]) hg₀P)
     (fun a ha ↦ UniqueFactorizationMonoid.irreducible_of_factor a ha)
-  have hf_ydeg : 0 < (swapXY k f).natDegree := by
+  have hf_ydeg : 0 < (swap f).natDegree := by
     by_contra h0
-    have hsw : swapXY k f = C ((swapXY k f).coeff 0) :=
+    have hsw : swap f = C ((swap f).coeff 0) :=
       Polynomial.eq_C_of_natDegree_eq_zero (by omega)
-    have hf_eq : f = ((swapXY k f).coeff 0).map C := by
-      have h1 := congrArg (swapXY k) hsw; rwa [swapXY_involutive, swapXY_C] at h1
+    have hf_eq : f = ((swap f).coeff 0).map C := by
+      have h1 := congrArg swap hsw; rwa [swap_swap_apply, swap_C] at h1
     rw [hf_eq] at hfP
-    have hc0 := hCx ((swapXY k f).coeff 0) hfP
+    have hc0 := hCx ((swap f).coeff 0) hfP
     rw [hc0, Polynomial.map_zero] at hf_eq
     exact hf_irr.ne_zero hf_eq
   have hf_prim : f.IsPrimitive := by
@@ -188,13 +190,20 @@ private lemma step2_principal {k : Type*} [Field k] {P : Ideal (k[X])[X]}
               g.map φ * (EuclideanDomain.gcdB (f.map φ) (g.map φ) * u_inv) = 1 := by
             linear_combination (congrArg (· * u_inv)
               (EuclideanDomain.gcd_eq_gcd_ab (f.map φ) (g.map φ)).symm) + hu_inv
-          obtain ⟨d₁, u₀, hd₁, hu₀⟩ := exists_common_denom_polynomial
+          let u₀ := IsLocalization.integerNormalization (nonZeroDivisors k[X])
             (EuclideanDomain.gcdA (f.map φ) (g.map φ) * u_inv)
-          obtain ⟨d₂, v₀, hd₂, hv₀⟩ := exists_common_denom_polynomial
+          let v₀ := IsLocalization.integerNormalization (nonZeroDivisors k[X])
             (EuclideanDomain.gcdB (f.map φ) (g.map φ) * u_inv)
+          obtain ⟨d₁, hd₁_mem, hu₀⟩ := IsLocalization.integerNormalization_spec
+            (nonZeroDivisors k[X]) (EuclideanDomain.gcdA (f.map φ) (g.map φ) * u_inv)
+          obtain ⟨d₂, hd₂_mem, hv₀⟩ := IsLocalization.integerNormalization_spec
+            (nonZeroDivisors k[X]) (EuclideanDomain.gcdB (f.map φ) (g.map φ) * u_inv)
+          have hd₁ : d₁ ≠ 0 := nonZeroDivisors.ne_zero hd₁_mem
+          have hd₂ : d₂ ≠ 0 := nonZeroDivisors.ne_zero hd₂_mem
+          rw [Algebra.smul_def, Polynomial.algebraMap_apply] at hu₀ hv₀
           have hlin : f * (C d₂ * u₀) + g * (C d₁ * v₀) = C (d₁ * d₂) := by
             apply Polynomial.map_injective φ (IsFractionRing.injective k[X] K)
-            dsimp only [φ, K] at hbez hu₀ hv₀ ⊢
+            dsimp only [u₀, v₀, φ, K] at hbez hu₀ hv₀ ⊢
             simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, map_mul, hu₀,
               hv₀]
             linear_combination C (algebraMap k[X] (FractionRing k[X]) d₁) *
@@ -214,25 +223,25 @@ private lemma step2_principal {k : Type*} [Field k] {P : Ideal (k[X])[X]}
 private lemma step3_ydeg {k : Type*} [Field k] [CharZero k] {c : k} (hc : c ≠ 0)
     {p q m : ℕ} (hp : 0 < p) (hq : 0 < q) {f h : (k[X])[X]}
     (hf0 : f ≠ 0) (hDf : bivariateShuklaDerivation k c p q m f = h * f) :
-    let f_sw := swapXY k f
-    let h_sw := swapXY k h
+    let f_sw := swap f
+    let h_sw := swap h
     let ℓ := f_sw.natDegree
     let r := (f_sw.coeff ℓ).natDegree
     h_sw.natDegree ≤ q ∧
       h_sw.coeff q = C (c * (r : k)) * X ^ (p - 1) ∧
       (∃ a : k, a ≠ 0 ∧ f_sw.coeff ℓ = C a * X ^ r) := by
   intro f_sw h_sw ℓ r
-  have hf_sw0 : f_sw ≠ 0 := fun h0 ↦ hf0 ((swapXY k).injective (by simpa [f_sw] using h0))
-  have hD_sw : swapXY k (bivariateShuklaDerivation k c p q m f) =
+  have hf_sw0 : f_sw ≠ 0 := fun h0 ↦ hf0 (swap.injective (by simpa [f_sw] using h0))
+  have hD_sw : swap (bivariateShuklaDerivation k c p q m f) =
       (1 + C (C c * X ^ p) * X ^ q) * coeffDerivation derivative' f_sw +
         C (X ^ m) * f_sw.derivative := by
-    rw [bivariateShuklaDerivation_apply, map_add, map_mul, map_mul, swapXY_derivative,
-      swapXY_coeffDerivation]
+    rw [bivariateShuklaDerivation_apply, map_add, map_mul, map_mul, swap_derivative,
+      swap_coeffDerivation]
     congr 1
     · congr 1
-      simp only [map_add, map_one, map_mul, map_pow, swapXY_C_C, swapXY_X, swapXY_C_X]
-    · rw [map_pow, swapXY_X, ← C_pow]
-  have hmul_sw : swapXY k (bivariateShuklaDerivation k c p q m f) = h_sw * f_sw := by
+      simp only [map_add, map_one, map_mul, map_pow, swap_C_C, swap_Y, swap_X]
+    · rw [map_pow, swap_Y, ← C_pow]
+  have hmul_sw : swap (bivariateShuklaDerivation k c p q m f) = h_sw * f_sw := by
     rw [hDf, map_mul]
   have hcd_deg : (coeffDerivation (derivative' : Derivation k k[X] k[X]) f_sw).natDegree ≤ ℓ :=
     Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ by
@@ -249,7 +258,7 @@ private lemma step3_ydeg {k : Type*} [Field k] [CharZero k] {c : k} (hc : c ≠ 
       (Polynomial.natDegree_add_le _ _).trans (by
         rw [natDegree_one, zero_max]; exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp))
     omega
-  have hD_deg : (swapXY k (bivariateShuklaDerivation k c p q m f)).natDegree ≤ ℓ + q := by
+  have hD_deg : (swap (bivariateShuklaDerivation k c p q m f)).natDegree ≤ ℓ + q := by
     rw [hD_sw]; exact (Polynomial.natDegree_add_le _ _).trans (max_le hlo_deg hder_deg.le)
   have hh_deg : h_sw.natDegree ≤ q := by
     by_cases hh0 : h_sw = 0
@@ -304,7 +313,7 @@ private lemma step3_ydeg {k : Type*} [Field k] [CharZero k] {c : k} (hc : c ≠ 
   have hg_deg0 : g.natDegree = 0 := by
     by_contra hpos
     have hle := Polynomial.natDegree_le_of_dvd hg_dvd_der
-      (derivative_ne_zero_of_pos (Nat.pos_of_ne_zero hpos))
+      (Polynomial.derivative_ne_zero.mpr hpos)
     have hlt := Polynomial.natDegree_derivative_lt hpos
     omega
   set a₀ := g.coeff 0
@@ -453,7 +462,7 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
     (hP_eq ▸ hP.isDifferential (hP_eq ▸ Ideal.subset_span rfl))
   rw [mul_comm] at hDf
   obtain ⟨hh_ydeg, hh_q, ⟨a_lc, ha_lc, h_fl⟩⟩ := step3_ydeg hc hp hq hf0 hDf
-  let r := ((swapXY k f).coeff (swapXY k f).natDegree).natDegree
+  let r := ((swap f).coeff (swap f).natDegree).natDegree
   have hh_xlt := step4_xdeg hp hm hf0 hDf
   let W₀ : ℤ := (weights p q f).min' (weights_nonempty p q hf0)
   let F : ℕ → (k[X])[X] := fun s ↦ weightPart p q f (W₀ + s)
@@ -519,7 +528,7 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
     rw [← C_eq_natCast, coeff_C_zero] at hc0
     exact hG0 ((mul_eq_zero.mp hc0).resolve_left (Nat.cast_ne_zero.mpr hs_pos.ne'))
   obtain ⟨b₀, hb₀⟩ : ∃ b₀ : ℕ, ((F 0).coeff 0).coeff b₀ ≠ 0 := by
-    obtain ⟨b₀, hb₀⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hF0_c0)
+    obtain ⟨b₀, hb₀⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hF0_c0)
     exact ⟨b₀, mem_support_iff.mp hb₀⟩
   have hW₀_eq : W₀ = -(p : ℤ) * b₀ := by
     have h0 : ((weightPart p q f W₀).coeff 0).coeff b₀ ≠ 0 := by simpa [F] using hb₀
@@ -580,13 +589,13 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
     have hw_pq : (q : ℤ) * (p - 1 : ℕ) - (p : ℤ) * q = -(q : ℤ) := by rw [hp_cast]; ring
     have h1 : ((H 0).coeff (p - 1)).coeff q = (h.coeff (p - 1)).coeff q := by
       simp [H, coeff_coeff_weightPart, hw_pq]
-    rw [h1, ← coeff_coeff_swapXY, hh_q, coeff_C_mul_X_pow]; simp [r]
+    rw [h1, ← coeff_coeff_swap, hh_q, coeff_C_mul_X_pow]; simp [r]
   have hHs_ydeg :
       ∀ s : ℕ, 1 ≤ s → ∀ a b : ℕ, q ≤ b → ((H s).coeff a).coeff b = 0 := by
     intro s hs a b hb; by_contra hne
     have h0 : ((weightPart p q h (-(q : ℤ) + s)).coeff a).coeff b ≠ 0 := by simpa [H] using hne
     rw [coeff_coeff_weightPart] at h0; split_ifs at h0 with hw
-    · have hsw_ne : ((swapXY k h).coeff b).coeff a ≠ 0 := by rwa [coeff_coeff_swapXY]
+    · have hsw_ne : ((swap h).coeff b).coeff a ≠ 0 := by rwa [coeff_coeff_swap]
       rcases eq_or_lt_of_le hb with rfl | hgt
       · rw [hh_q, coeff_C_mul_X_pow] at hsw_ne; split_ifs at hsw_ne with ha_eq
         · subst ha_eq
@@ -628,15 +637,15 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
     linear_combination hC
   have hF0_K_ne : (F 0).map φ ≠ 0 :=
     fun h0 ↦ hF0_ne (Polynomial.map_injective φ hφ_inj (by simpa using h0))
-  have hf₀_sw_deg : (swapXY k f₀).natDegree = q := by
-    have hsw : swapXY k f₀ = 1 + C (C c * X ^ p) * X ^ q := by
-      simp only [f₀, map_add, map_one, map_mul, map_pow, swapXY_C_C, swapXY_X, swapXY_C_X]
+  have hf₀_sw_deg : (swap f₀).natDegree = q := by
+    have hsw : swap f₀ = 1 + C (C c * X ^ p) * X ^ q := by
+      simp only [f₀, map_add, map_one, map_mul, map_pow, swap_C_C, swap_Y, swap_X]
     have hnz : C c * X ^ p ≠ (0 : k[X]) :=
       mul_ne_zero (C_ne_zero.mpr hc) (pow_ne_zero p X_ne_zero)
     rw [hsw, add_comm, Polynomial.natDegree_add_eq_left_of_natDegree_lt
       (by rw [natDegree_one, Polynomial.natDegree_C_mul_X_pow _ _ hnz]; exact hq),
       Polynomial.natDegree_C_mul_X_pow _ _ hnz]
-  have hf₀_sw_ne : swapXY k f₀ ≠ 0 := fun h0 ↦ by
+  have hf₀_sw_ne : swap f₀ ≠ 0 := fun h0 ↦ by
     have := hf₀_sw_deg; rw [h0, natDegree_zero] at this; omega
   let K₀ := q * m + p + q
   have hHs_zero : ∀ s : ℕ, 1 ≤ s → s < K₀ → H s = 0 := by
@@ -674,16 +683,16 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
         simpa only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
           Polynomial.derivative_map] using congrArg (Polynomial.map φ) h_diff_eq
       obtain ⟨Q, hQ⟩ := dvd_of_map_dvd_of_coeff_zero_eq_one hf₀_c0 hdvd_K
-      have hQ_sw0 : swapXY k Q = 0 := by
+      have hQ_sw0 : swap Q = 0 := by
         by_contra hne
-        have hHs_ne : swapXY k (H s) ≠ 0 := fun h0 ↦
+        have hHs_ne : swap (H s) ≠ 0 := fun h0 ↦
           hne ((mul_eq_zero.mp (by rw [← map_mul, ← hQ, h0])).resolve_left hf₀_sw_ne)
-        have hdeg_lt : (swapXY k (H s)).natDegree < q := by
+        have hdeg_lt : (swap (H s)).natDegree < q := by
           rw [Polynomial.natDegree_lt_iff_degree_lt hHs_ne, Polynomial.degree_lt_iff_coeff_zero]
-          intro b hb; ext a; rw [coeff_zero, coeff_coeff_swapXY]; exact hHs_ydeg s hs1 a b hb
+          intro b hb; ext a; rw [coeff_zero, coeff_coeff_swap]; exact hHs_ydeg s hs1 a b hb
         have hmul := Polynomial.natDegree_mul hf₀_sw_ne hne
         rw [← map_mul, ← hQ, hf₀_sw_deg] at hmul; omega
-      have hQ0 : Q = 0 := (swapXY k).injective (by simpa using hQ_sw0)
+      have hQ0 : Q = 0 := swap.injective (by simpa using hQ_sw0)
       rw [hQ, hQ0, mul_zero]
   have h_crit : f₀ * (F K₀).derivative + X ^ m * coeffDerivation derivative' (F 0) =
       H 0 * F K₀ + H K₀ * F 0 := by
@@ -724,51 +733,51 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
       mul_ne_zero hF0_ne (fun hf00 ↦ by rw [hf00, coeff_zero] at hf₀_c0; exact zero_ne_one hf₀_c0)
     exact fun h0 ↦ hD₀_ne (Polynomial.map_injective φ hφ_inj (by simpa using h0))
   have hf₀_dvd_G₀ : f₀ ∣ G₀ := by
-    apply dvd_of_map_dvd_of_coeff_zero_eq_one hf₀_c0
+    apply dvd_of_map_dvd_of_coeff_zero_eq_one (K := K) hf₀_c0
     apply dvd_of_isCoprime_derivative_eq_mul_sq (N := N.map φ) hf₀_cop hD₀_K_ne
     dsimp only [φ, K]
     simpa only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
       Polynomial.derivative_map] using congrArg (Polynomial.map φ) h_N_id
   obtain ⟨Q, hQ⟩ := hf₀_dvd_G₀
-  have hQ_deg0 : (swapXY k Q).natDegree = 0 := by
-    have hG₀_sw_deg : (swapXY k G₀).natDegree ≤ q := by
+  have hQ_deg0 : (swap Q).natDegree = 0 := by
+    have hG₀_sw_deg : (swap G₀).natDegree ≤ q := by
       have h_term1 :
-          (swapXY k ((p : (k[X])[X]) * (p₀ : (k[X])[X]) * C X * H K₀)).natDegree ≤ q := by
-        by_cases hHK : swapXY k (H K₀) = 0
+          (swap ((p : (k[X])[X]) * (p₀ : (k[X])[X]) * C X * H K₀)).natDegree ≤ q := by
+        by_cases hHK : swap (H K₀) = 0
         · simp [map_mul, hHK]
-        · have hsw_lt : (swapXY k (H K₀)).natDegree < q := by
+        · have hsw_lt : (swap (H K₀)).natDegree < q := by
             rw [Polynomial.natDegree_lt_iff_degree_lt hHK, Polynomial.degree_lt_iff_coeff_zero]
-            intro b hb; ext a; rw [coeff_zero, coeff_coeff_swapXY]
+            intro b hb; ext a; rw [coeff_zero, coeff_coeff_swap]
             exact hHs_ydeg K₀ (by dsimp [K₀]; omega) a b hb
-          rw [map_mul, map_mul, map_mul, swapXY_C_X, map_natCast, map_natCast]
+          rw [map_mul, map_mul, map_mul, swap_X, map_natCast, map_natCast]
           refine Polynomial.natDegree_mul_le.trans ?_
           have h_const : ((p : (k[X])[X]) * (p₀ : (k[X])[X]) * X).natDegree ≤ 1 :=
             Polynomial.natDegree_mul_le.trans
               (by rw [← Nat.cast_mul, natDegree_natCast, zero_add, natDegree_X])
           omega
       have h_term2 :
-          (swapXY k (((p * p₀ * b₀ : ℕ) : (k[X])[X]) * X ^ m)).natDegree ≤ q := by
-        rw [map_mul, map_natCast, map_pow, swapXY_X, ← C_pow, ← C_eq_natCast, ← C_mul,
+          (swap (((p * p₀ * b₀ : ℕ) : (k[X])[X]) * X ^ m)).natDegree ≤ q := by
+        rw [map_mul, map_natCast, map_pow, swap_Y, ← C_pow, ← C_eq_natCast, ← C_mul,
           natDegree_C]
         exact Nat.zero_le q
-      have hH0_sw_deg : (swapXY k (H 0)).natDegree ≤ q := by
+      have hH0_sw_deg : (swap (H 0)).natDegree ≤ q := by
         rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-        intro b hb; ext a; rw [coeff_zero, coeff_coeff_swapXY]
+        intro b hb; ext a; rw [coeff_zero, coeff_coeff_swap]
         change ((weightPart p q h (-(q : ℤ) + (0 : ℕ))).coeff a).coeff b = 0
         rw [coeff_coeff_weightPart]; split_ifs
-        · have h0 : ((swapXY k h).coeff b).coeff a = 0 := by
+        · have h0 : ((swap h).coeff b).coeff a = 0 := by
             simp [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hh_ydeg hb)]
-          rwa [coeff_coeff_swapXY] at h0
+          rwa [coeff_coeff_swap] at h0
         · rfl
-      have hB₀_sw_deg : (swapXY k B₀).natDegree ≤ q := by
-        simp only [B₀, map_mul, map_neg, map_natCast, map_pow, swapXY_X]
+      have hB₀_sw_deg : (swap B₀).natDegree ≤ q := by
+        simp only [B₀, map_mul, map_neg, map_natCast, map_pow, swap_Y]
         rw [← C_pow, ← C_eq_natCast, ← C_neg, ← C_mul]
         exact (Polynomial.natDegree_C_mul_le _ _).trans hH0_sw_deg
-      have h_term3 : (swapXY k (((p : (k[X])[X]) - 1) * B₀)).natDegree ≤ q := by
+      have h_term3 : (swap (((p : (k[X])[X]) - 1) * B₀)).natDegree ≤ q := by
         rw [map_mul, map_sub, map_natCast, map_one, ← C_eq_natCast, ← C_1, ← C_sub]
         exact (Polynomial.natDegree_C_mul_le _ _).trans hB₀_sw_deg
-      have h_term4 : (swapXY k (X * B₀.derivative)).natDegree ≤ q := by
-        rw [map_mul, swapXY_X, swapXY_derivative]
+      have h_term4 : (swap (X * B₀.derivative)).natDegree ≤ q := by
+        rw [map_mul, swap_Y, swap_derivative]
         refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
         exact (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ by
           rw [coeffDerivation_coeff, coeff_eq_zero_of_natDegree_lt hN, map_zero]).trans hB₀_sw_deg
@@ -777,20 +786,20 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
       exact (Polynomial.natDegree_sub_le _ _).trans (max_le
         ((Polynomial.natDegree_add_le _ _).trans (max_le
           ((Polynomial.natDegree_sub_le _ _).trans (max_le h_term1 h_term2)) h_term3)) h_term4)
-    by_cases hQ0 : swapXY k Q = 0
+    by_cases hQ0 : swap Q = 0
     · simp [hQ0]
     · have hmul := Polynomial.natDegree_mul hf₀_sw_ne hQ0
       rw [← map_mul, ← hQ, hf₀_sw_deg] at hmul; omega
-  have hQ_c0 : (swapXY k Q).coeff 0 = -(C ((p * p₀ * b₀ : ℕ) : k) * (X : k[X]) ^ m) := by
-    have hsw_mul : (swapXY k G₀).coeff 0 = (swapXY k f₀).coeff 0 * (swapXY k Q).coeff 0 := by
+  have hQ_c0 : (swap Q).coeff 0 = -(C ((p * p₀ * b₀ : ℕ) : k) * (X : k[X]) ^ m) := by
+    have hsw_mul : (swap G₀).coeff 0 = (swap f₀).coeff 0 * (swap Q).coeff 0 := by
       rw [hQ, map_mul, Polynomial.mul_coeff_zero]
-    have hf₀_sw_c0 : (swapXY k f₀).coeff 0 = 1 := by
-      have hsw : swapXY k f₀ = 1 + C (C c * X ^ p) * X ^ q := by
-        simp only [f₀, map_add, map_one, map_mul, map_pow, swapXY_C_C, swapXY_X, swapXY_C_X]
+    have hf₀_sw_c0 : (swap f₀).coeff 0 = 1 := by
+      have hsw : swap f₀ = 1 + C (C c * X ^ p) * X ^ q := by
+        simp only [f₀, map_add, map_one, map_mul, map_pow, swap_C_C, swap_Y, swap_X]
       rw [hsw, coeff_add, ← C_1, coeff_C_zero, coeff_C_mul_X_pow,
         ite_eq_right_iff.mpr (fun hq0 ↦ absurd hq0.symm hq.ne'), add_zero]
     rw [hf₀_sw_c0, one_mul] at hsw_mul; rw [← hsw_mul]
-    ext a; rw [coeff_coeff_swapXY]
+    ext a; rw [coeff_coeff_swap]
     have hB₀_eq : B₀ = -(X ^ (m + 1) * (C (q₀ : k[X]) * H 0)) := by
       simp only [B₀, ← C_eq_natCast]; ring
     have hB₀_c0 : ∀ u : ℕ, (B₀.coeff u).coeff 0 = 0 := fun u ↦ by
@@ -815,11 +824,11 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
     simp only [G₀, coeff_sub, coeff_add, hHK_c0, hp1_c0, hB₀'_c0, h_m]
     simp
   have hQ_eq : Q = -(((p * p₀ * b₀ : ℕ) : (k[X])[X]) * X ^ m) := by
-    have hsw : swapXY k Q = C (-(C ((p * p₀ * b₀ : ℕ) : k) * (X : k[X]) ^ m)) := by
+    have hsw : swap Q = C (-(C ((p * p₀ * b₀ : ℕ) : k) * (X : k[X]) ^ m)) := by
       rw [Polynomial.eq_C_of_natDegree_eq_zero hQ_deg0, hQ_c0]
-    apply (swapXY k).injective
+    apply swap.injective
     rw [hsw]
-    conv_rhs => simp only [map_neg, map_mul, map_natCast, map_pow, swapXY_X]
+    conv_rhs => simp only [map_neg, map_mul, map_natCast, map_pow, swap_Y]
     rw [C_neg, C_mul, C_pow, C_eq_natCast, C_eq_natCast]
   have h_final : c * ((q₀ * r * (m + 1) + p * p₀ * b₀ : ℕ) : k) = 0 := by
     have hcmp := congrArg (fun u : (k[X])[X] ↦ (u.coeff (m + p)).coeff q) hQ
@@ -884,11 +893,11 @@ private theorem isSimpleDifferentialRing_bivariateShukla_aux {k : Type*} [Field 
   have hb₀0 : b₀ = 0 :=
     (mul_eq_zero.mp (Nat.eq_zero_of_add_eq_zero_left hnat_eq)).resolve_left
       (mul_ne_zero hp.ne' hp₀_pos.ne')
-  have hf_0l : (f.coeff 0).coeff (swapXY k f).natDegree ≠ 0 := by
-    have hr_eq : ((swapXY k f).coeff (swapXY k f).natDegree).natDegree = r := rfl
-    rw [← coeff_coeff_swapXY, h_fl, hr_eq, hr0, pow_zero, mul_one, coeff_C]
+  have hf_0l : (f.coeff 0).coeff (swap f).natDegree ≠ 0 := by
+    have hr_eq : ((swap f).coeff (swap f).natDegree).natDegree = r := rfl
+    rw [← coeff_coeff_swap, h_fl, hr_eq, hr0, pow_zero, mul_one, coeff_C]
     simpa using ha_lc
-  have hW₀_le : W₀ ≤ -(p : ℤ) * (swapXY k f).natDegree := by
+  have hW₀_le : W₀ ≤ -(p : ℤ) * (swap f).natDegree := by
     simpa [W₀] using Finset.min'_le _ _ (mem_weights_of_coeff_ne_zero p q hf_0l)
   rw [hW₀_eq, hb₀0, Nat.cast_zero, mul_zero] at hW₀_le
   nlinarith [Int.natCast_pos.mpr hp, Int.natCast_pos.mpr hf_ydeg]
@@ -919,8 +928,9 @@ If `k` is a field of characteristic zero, `c ≠ 0`, and `p, q, m ≥ 1`, then
 theorem isSimpleDifferentialRing_bivariateShukla {k : Type*} [Field k] [CharZero k]
     {c : k} (hc : c ≠ 0) {p q m : ℕ} (hp : 0 < p) (hq : 0 < q) (hm : 0 < m) :
     (bivariateShuklaDerivation k c p q m).IsSimpleDifferentialRing :=
-  (AlgEquiv.isSimpleDifferentialRing_iff (finTwoAlgEquiv k)
-    (finTwoAlgEquiv_bivariateShuklaDerivation c p q m)).mpr
+  (AlgEquiv.isSimpleDifferentialRing_iff
+    ((Polynomial.Bivariate.equivMvPolynomial k).symm.trans Polynomial.Bivariate.swap)
+    (swap_equivMvPolynomial_symm_bivariateShuklaDerivation c p q m)).mpr
     (Polynomial.isSimpleDifferentialRing_bivariateShukla hc hp hq hm)
 
 /-- Swapped-variable corollary: `(X 1 ^ m) ∂₀ + (1 + C c * X 0 ^ q * X 1 ^ p) ∂₁` yields a
@@ -938,9 +948,10 @@ theorem isSimpleDifferentialRing_bivariateShukla_swap {k : Type*} [Field k] [Cha
       (1 + (C c : MvPolynomial (Fin 2) k) * X 0 ^ q * X 1 ^ p) • pderiv 1
   have hD₂ : ∀ f : MvPolynomial (Fin 2) k,
       e (bivariateShuklaDerivation k c p q m f) = D₂ (e f) := by
-    have hpull : bivariateShuklaDerivation k c p q m = pullDerivation e D₂ := by
+    have hpull : bivariateShuklaDerivation k c p q m = D₂.conjAlgEquiv e.symm := by
       apply MvPolynomial.derivation_ext; intro i; fin_cases i
-      · change bivariateShuklaDerivation k c p q m (X 0) = e.symm (D₂ (e (X 0)))
+      · change bivariateShuklaDerivation k c p q m (X 0) = (D₂.conjAlgEquiv e.symm) (X 0)
+        rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm]
         have he0 : e (X 0) = (X 1 : MvPolynomial (Fin 2) k) := by simp [e]
         have hD₂_1 : D₂ (X 1) = 1 + C c * X 0 ^ q * X 1 ^ p := by simp [D₂]
         rw [bivariateShuklaDerivation_X_zero, he0, hD₂_1]
@@ -950,11 +961,13 @@ theorem isSimpleDifferentialRing_bivariateShukla_swap {k : Type*} [Field k] [Cha
           rw [← algebraMap_eq, AlgEquiv.commutes, algebraMap_eq]
         simp only [map_add, map_one, map_mul, map_pow, hsymmc, hsymm0, hsymm1]
         ring
-      · change bivariateShuklaDerivation k c p q m (X 1) = e.symm (D₂ (e (X 1)))
+      · change bivariateShuklaDerivation k c p q m (X 1) = (D₂.conjAlgEquiv e.symm) (X 1)
+        rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm]
         have he1 : e (X 1) = (X 0 : MvPolynomial (Fin 2) k) := by simp [e]
         have hD₂_0 : D₂ (X 0) = X 1 ^ m := by simp [D₂]
         rw [bivariateShuklaDerivation_X_one, he1, hD₂_0]; simp [e]
-    intro f; simpa using congrArg e (DFunLike.congr_fun hpull f)
+    intro f
+    simpa [Derivation.conjAlgEquiv_apply] using congrArg e (DFunLike.congr_fun hpull f)
   exact (AlgEquiv.isSimpleDifferentialRing_iff e hD₂).mp
     (isSimpleDifferentialRing_bivariateShukla hc hp hq hm)
 

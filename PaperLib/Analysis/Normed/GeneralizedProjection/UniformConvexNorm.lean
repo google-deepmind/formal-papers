@@ -71,6 +71,8 @@ specializations, and concrete witnesses on $\mathbb{R}$ and $\ell^\infty_2$.
   1990.
 * R. E. Showalter, *Monotone Operators in Banach Space and Nonlinear Partial Differential
   Equations*, Mathematical Surveys and Monographs, vol. 49, AMS, 2013.
+* Markjoe O. Uba, *A viscosity-Halpern hybrid scheme for countable families of equilibrium and
+  variational inequality problems*, arXiv:2606.03088 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

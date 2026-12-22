@@ -36,6 +36,15 @@ arithmetic `FullArithFormula` / `IsZ2Model` / `SuslinPredK` from `FullSecondOrde
   `HenkinHierarchy.not_modelsWKL0_allZeroTreeHierarchy`,
   `HenkinHierarchy.not_modelsBddQFAC01_spikeHierarchy`,
   `HenkinHierarchy.not_modelsQFAC01_spikeHierarchy`.
+
+## References
+
+* S. G. Simpson (2009), Subsystems of Second Order Arithmetic (2nd ed.), CUP,
+  doi:10.1017/cbo9780511581007.
+* U. Kohlenbach (2005), Higher order reverse mathematics, Reverse Mathematics 2001 (LNL 21),
+  doi:10.1017/9781316755846.018.
+* Jeffry L. Hirst, Carl Mummert, *Banach's theorem in higher order reverse mathematics*,
+  arXiv:2303.05355 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1016,10 +1025,10 @@ private noncomputable def dlsSeqsMisc (H : HenkinHierarchy) : Set (ℕ → ℕ) 
 private noncomputable def dlsSeqsSkolem (H : HenkinHierarchy) : Set (ℕ → ℕ) :=
   (skolemExists3 '' H.baireFuns1) ∪
   Set.range (fun t : (k : ℕ) × FullArithFormula 1 k × (Fin k → H.seqs) ↦
-    seqOfNatSet (t.2.1.comprehensionSet Set.univ (fun i ↦ natSetOfSeq (t.2.2 i).1))) ∪
+    seqOfNatSet (t.2.1.comprehensionSet Set.univ (fun i ↦ natSetOfSeq (t.2.2 i).val))) ∪
   Set.range (fun t : (m : ℕ) × (k : ℕ) × FullArithFormula m (k + 1) ×
       (Fin m → ℕ) × (Fin k → H.seqs) ↦
-    seqOfNatSet (skolemTV t.2.2.1 t.2.2.2.1 (fun i ↦ natSetOfSeq (t.2.2.2.2 i).1)))
+    seqOfNatSet (skolemTV t.2.2.1 t.2.2.2.1 (fun i ↦ natSetOfSeq (t.2.2.2.2 i).val)))
 
 private noncomputable def dlsStep (H : HenkinHierarchy) : HenkinHierarchy where
   seqs := H.seqs ∪ dlsSeqsArith H ∪ dlsSeqsMisc H ∪ dlsSeqsSkolem H

@@ -75,6 +75,11 @@ lower-bound transfers, and concrete complexity witnesses:
   `QueryComplexity.relQueryComplexity_dictatorRel`,
   `QueryComplexity.randRelQueryComplexity_dictatorRel`: exact constant and dictator complexity
   witnesses.
+
+## References
+
+* Ziad Ismaili Alaoui, Nikhil S. Mande, *Hardness of Finding Kings and Strong Kings*,
+  arXiv:2504.19386 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

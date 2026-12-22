@@ -9,7 +9,10 @@ public import Mathlib.Topology.Instances.ZMod
 
 import PaperLib.Algebra.MonoidAlgebra.ConnellArtinian
 import PaperLib.GroupTheory.QuotientGroup.CentralQuotient
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -65,6 +68,11 @@ Shumyatsky's proof of strong conciseness modulo the second verbal subgroup:
   `ProfiniteGrp.IsFCGenerated.finite_topologicalClosure_normalClosure_singleton`
 * `ProfiniteGrp.isFCGenerated_nat_fun_perm_fin_three`,
   `ProfiniteGrp.not_isFCGenerated_nat_fun_zmod_three_wreath_zmod_two`
+
+## References
+
+* Pavel Shumyatsky, *On profinite groups admitting a word with only few values*,
+  arXiv:2401.15707 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +186,7 @@ theorem IsFCGroup.isLocallyFinite_commutator [IsFCGroup G] :
         (Subgroup.closure (F : Set G)).subtype := by
     intro g hg
     obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hg
-    exact exists_finset_mem_map_commutator x.2
+    exact exists_finset_mem_map_commutator x.property
   choose F hF using hS_G
   let T : Finset G := S_G.biUnion fun g ↦ if hg : g ∈ S_G then F g hg else ∅
   let K : Subgroup G := Subgroup.closure (T : Set G)
@@ -470,7 +478,7 @@ theorem isOfFinOrder_of_mk_range_closedZpowers_zpow_lt_continuum
     (hlt : #(Set.range (fun x : TauCeti.closedZpowers g ↦ (x : G) ^ r)) < 𝔠) :
     IsOfFinOrder g := by
   have hcont : Continuous (fun x : TauCeti.closedZpowers g ↦ (x : G) ^ r) :=
-    (continuous_zpow r).comp continuous_subtype_val
+    (continuous_zpow r).comp continuous_subtypeVal
   have _ : CompactSpace (TauCeti.closedZpowers g) :=
     Subgroup.instCompactSpace_of_isClosed (TauCeti.closedZpowers g)
   obtain ⟨U, hUo, hUne, c, hUconst⟩ :=

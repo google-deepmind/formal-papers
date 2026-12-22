@@ -28,6 +28,11 @@ and domain-authentic treeing/non-treeing witnesses on finite graphs.
   `SimpleGraph.Graphing.not_isTreeing_cycleThreeGraphing`,
   `SimpleGraph.Graphing.cycleThreeCirc`,
   `SimpleGraph.Graphing.isCirculation_cycleThreeCirc`: treeing and non-treeing witnesses.
+
+## References
+
+* Gábor Kun, László Márton Tóth, *Graphings with few circulations*, arXiv:2512.17071 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,10 +103,10 @@ private lemma cycleWordPrefix_le_source (G : Graphing J) (D L : ℕ)
 
 private def goodCycleSet (G : Graphing J) (D L : ℕ)
     (w : Fin L → Fin (D * D) × Bool) : Set J :=
-  {x : J | (∀ r : Fin L, x ∈ (cycleWordPrefix G D L w (r.1 + 1)).source) ∧
+  {x : J | (∀ r : Fin L, x ∈ (cycleWordPrefix G D L w (r.val + 1)).source) ∧
     cycleWordPrefix G D L w L x = x ∧
     ∀ r₁ r₂ : Fin L, r₁ ≠ r₂ →
-      cycleWordPrefix G D L w r₁.1 x ≠ cycleWordPrefix G D L w r₂.1 x}
+      cycleWordPrefix G D L w r₁.val x ≠ cycleWordPrefix G D L w r₂.val x}
 
 private lemma measurableSet_goodCycleSet (G : Graphing J) {D : ℕ}
     (hD : G.graph.HasBoundedDegree D) (L : ℕ) (w : Fin L → Fin (D * D) × Bool) :
@@ -111,56 +116,57 @@ private lemma measurableSet_goodCycleSet (G : Graphing J) {D : ℕ}
     let h := cycleWordPrefix_borel G hD L w r
     ⟨h.1, h.2.2.1⟩
   have h1 : MeasurableSet
-      {x : J | ∀ r : Fin L, x ∈ (cycleWordPrefix G D L w (r.1 + 1)).source} := by
-    rw [show {x : J | ∀ r : Fin L, x ∈ (cycleWordPrefix G D L w (r.1 + 1)).source} =
-        ⋂ r : Fin L, (cycleWordPrefix G D L w (r.1 + 1)).source by ext; simp]
-    exact MeasurableSet.iInter fun r ↦ (hb (r.1 + 1)).1
+      {x : J | ∀ r : Fin L, x ∈ (cycleWordPrefix G D L w (r.val + 1)).source} := by
+    rw [show {x : J | ∀ r : Fin L, x ∈ (cycleWordPrefix G D L w (r.val + 1)).source} =
+        ⋂ r : Fin L, (cycleWordPrefix G D L w (r.val + 1)).source by ext; simp]
+    exact MeasurableSet.iInter fun r ↦ (hb (r.val + 1)).1
   have h2 : MeasurableSet {x : J | cycleWordPrefix G D L w L x = x} :=
     (hb L).2.measurableSet_eq_of_standardBorel measurable_id
   have h3 : MeasurableSet {x : J | ∀ r₁ r₂ : Fin L, r₁ ≠ r₂ →
-      cycleWordPrefix G D L w r₁.1 x ≠ cycleWordPrefix G D L w r₂.1 x} := by
+      cycleWordPrefix G D L w r₁.val x ≠ cycleWordPrefix G D L w r₂.val x} := by
     rw [show {x : J | ∀ r₁ r₂ : Fin L, r₁ ≠ r₂ →
-        cycleWordPrefix G D L w r₁.1 x ≠ cycleWordPrefix G D L w r₂.1 x} =
+        cycleWordPrefix G D L w r₁.val x ≠ cycleWordPrefix G D L w r₂.val x} =
         ⋂ r₁ : Fin L, ⋂ r₂ : Fin L, ⋂ (_ : r₁ ≠ r₂),
-          {x : J | cycleWordPrefix G D L w r₁.1 x ≠ cycleWordPrefix G D L w r₂.1 x} by ext; simp]
+          {x : J | cycleWordPrefix G D L w r₁.val x ≠ cycleWordPrefix G D L w r₂.val x} by
+        ext; simp]
     exact MeasurableSet.iInter fun r₁ ↦ MeasurableSet.iInter fun r₂ ↦
       MeasurableSet.iInter fun _ ↦
-        ((hb r₁.1).2.measurableSet_eq_of_standardBorel (hb r₂.1).2).compl
+        ((hb r₁.val).2.measurableSet_eq_of_standardBorel (hb r₂.val).2).compl
   exact h1.inter (h2.inter h3)
 
 private lemma goodCycleSet_step_adj (G : Graphing J) {D : ℕ}
     (hD : G.graph.HasBoundedDegree D) {L : ℕ}
     (w : Fin L → Fin (D * D) × Bool) {x : J} (hx : x ∈ goodCycleSet G D L w)
     (r : Fin L) :
-    (cycleWordPrefix G D L w r.1 x) ∈ (cycleStepPair G D (w r)).source ∧
-    cycleWordPrefix G D L w ((r.1 + 1) % L) x =
-      cycleStepPair G D (w r) (cycleWordPrefix G D L w r.1 x) ∧
-    G.graph.Adj (cycleWordPrefix G D L w r.1 x)
-      (cycleWordPrefix G D L w ((r.1 + 1) % L) x) := by
-  have hxstep : x ∈ (cycleWordPrefix G D L w (r.1 + 1)).source := hx.1 r
+    (cycleWordPrefix G D L w r.val x) ∈ (cycleStepPair G D (w r)).source ∧
+    cycleWordPrefix G D L w ((r.val + 1) % L) x =
+      cycleStepPair G D (w r) (cycleWordPrefix G D L w r.val x) ∧
+    G.graph.Adj (cycleWordPrefix G D L w r.val x)
+      (cycleWordPrefix G D L w ((r.val + 1) % L) x) := by
+  have hxstep : x ∈ (cycleWordPrefix G D L w (r.val + 1)).source := hx.1 r
   rw [cycleWordPrefix_succ_of_lt G D L w r.isLt] at hxstep
-  have hsrc : cycleWordPrefix G D L w r.1 x ∈ (cycleStepPair G D (w r)).source := hxstep.2
+  have hsrc : cycleWordPrefix G D L w r.val x ∈ (cycleStepPair G D (w r)).source := hxstep.2
   have hadj := (cycleStepPair_isBorelPartialBijection G hD (w r)).adj hsrc
-  have heq : cycleWordPrefix G D L w (r.1 + 1) x =
-      cycleStepPair G D (w r) (cycleWordPrefix G D L w r.1 x) := by
+  have heq : cycleWordPrefix G D L w (r.val + 1) x =
+      cycleStepPair G D (w r) (cycleWordPrefix G D L w r.val x) := by
     rw [cycleWordPrefix_succ_of_lt G D L w r.isLt]; rfl
   rcases Nat.lt_or_eq_of_le r.isLt with hlt | heqL
-  · have hmod : (r.1 + 1) % L = r.1 + 1 := Nat.mod_eq_of_lt hlt
+  · have hmod : (r.val + 1) % L = r.val + 1 := Nat.mod_eq_of_lt hlt
     rw [hmod]
     refine ⟨hsrc, heq, ?_⟩
     rw [heq]
     exact hadj
-  · have hmod : (r.1 + 1) % L = 0 :=
+  · have hmod : (r.val + 1) % L = 0 :=
       Nat.mod_eq_zero_of_dvd (dvd_of_eq heqL.symm)
     have heq' : cycleWordPrefix G D L w L x =
-        cycleStepPair G D (w r) (cycleWordPrefix G D L w r.1 x) :=
+        cycleStepPair G D (w r) (cycleWordPrefix G D L w r.val x) :=
       (congrFun (congrArg (fun k ↦ (cycleWordPrefix G D L w k : J → J)) heqL.symm) x).trans heq
-    have hxnext : cycleStepPair G D (w r) (cycleWordPrefix G D L w r.1 x) = x :=
+    have hxnext : cycleStepPair G D (w r) (cycleWordPrefix G D L w r.val x) = x :=
       heq'.symm.trans hx.2.1
     have h0 : cycleWordPrefix G D L w 0 x = x := rfl
     rw [hmod, h0]
     exact ⟨hsrc, hxnext.symm,
-      Eq.mp (congrArg (G.graph.Adj (cycleWordPrefix G D L w r.1 x)) hxnext) hadj⟩
+      Eq.mp (congrArg (G.graph.Adj (cycleWordPrefix G D L w r.val x)) hxnext) hadj⟩
 
 private def cycleWalkFrom {V : Type*} {G : SimpleGraph V} (stepV : ℕ → V) (L : ℕ)
     (hadj : ∀ k < L, G.Adj (stepV k) (stepV (k + 1))) :
@@ -191,12 +197,12 @@ private lemma cycleVertexSet_eq_iUnion_goodCycleSet (G : Graphing J) {D : ℕ}
     let m := c.length - 3
     have hm : m + 3 = c.length := Nat.sub_add_cancel h3
     have hex_w : ∀ r : Fin (m + 3), ∃ a : Fin (D * D) × Bool,
-        c.getVert r.1 ∈ (cycleStepPair G D a).source ∧
-        cycleStepPair G D a (c.getVert r.1) = c.getVert (r.1 + 1) := by
+        c.getVert r.val ∈ (cycleStepPair G D a).source ∧
+        cycleStepPair G D a (c.getVert r.val) = c.getVert (r.val + 1) := by
       intro r
-      have hadj : G.graph.Adj (c.getVert r.1) (c.getVert (r.1 + 1)) :=
+      have hadj : G.graph.Adj (c.getVert r.val) (c.getVert (r.val + 1)) :=
         c.adj_getVert_succ (by omega)
-      have hmem : (c.getVert r.1, c.getVert (r.1 + 1)) ∈ G.graph.adjSet := hadj
+      have hmem : (c.getVert r.val, c.getVert (r.val + 1)) ∈ G.graph.adjSet := hadj
       rw [← iUnion_graphOn_union_symm_borelEdgeBijection hD, Set.mem_iUnion] at hmem
       rcases hmem with ⟨k, hfwd | hrev⟩
       · obtain ⟨hs, he⟩ := Set.mem_graphOn.mp hfwd
@@ -205,8 +211,8 @@ private lemma cycleVertexSet_eq_iUnion_goodCycleSet (G : Graphing J) {D : ℕ}
         exact ⟨(k, false), hs, he⟩
     let w : Fin (m + 3) → Fin (D * D) × Bool := fun r ↦ (hex_w r).choose
     have hw : ∀ r : Fin (m + 3),
-        c.getVert r.1 ∈ (cycleStepPair G D (w r)).source ∧
-        cycleStepPair G D (w r) (c.getVert r.1) = c.getVert (r.1 + 1) :=
+        c.getVert r.val ∈ (cycleStepPair G D (w r)).source ∧
+        cycleStepPair G D (w r) (c.getVert r.val) = c.getVert (r.val + 1) :=
       fun r ↦ (hex_w r).choose_spec
     have hpref : ∀ k : ℕ, k ≤ m + 3 →
         x ∈ (cycleWordPrefix G D (m + 3) w k).source ∧
@@ -224,18 +230,16 @@ private lemma cycleVertexSet_eq_iUnion_goodCycleSet (G : Graphing J) {D : ℕ}
           c.getVert (k + 1)
         rw [ih2]
         exact hstep.2
-    refine ⟨m, w, fun r ↦ (hpref (r.1 + 1) r.isLt).1, ?_, ?_⟩
+    refine ⟨m, w, fun r ↦ (hpref (r.val + 1) r.isLt).1, ?_, ?_⟩
     · have hL := (hpref (m + 3) le_rfl).2
       have hm' : c.getVert (m + 3) = c.getVert c.length := congrArg c.getVert hm
       rw [hm', c.getVert_length] at hL
       exact hL
     · intro r₁ r₂ hne heq
-      rw [(hpref r₁.1 r₁.isLt.le).2, (hpref r₂.1 r₂.isLt.le).2] at heq
-      have h1lt : r₁.1 < m + 3 := r₁.isLt
-      have h2lt : r₂.1 < m + 3 := r₂.isLt
-      have h1' : r₁.1 ≤ c.length - 1 := by rw [← hm]; omega
-      have h2' : r₂.1 ≤ c.length - 1 := by rw [← hm]; omega
-      have hinj := hc.getVert_injOn' h1' h2' heq
+      rw [(hpref r₁.val r₁.isLt.le).2, (hpref r₂.val r₂.isLt.le).2] at heq
+      have h1lt : r₁.val < c.length := hm ▸ r₁.isLt
+      have h2lt : r₂.val < c.length := hm ▸ r₂.isLt
+      have hinj := hc.getVert_injOn' h1lt h2lt heq
       exact hne (Fin.ext hinj)
   · rintro ⟨m, w, hx⟩
     let L := m + 3
@@ -378,7 +382,7 @@ theorem not_finiteDimensional_circulationSubspace_of_not_isTreeing (G : Graphing
     have hSr : 0 < (G.measure S).toReal :=
       ENNReal.toReal_pos hS_pos.ne' (measure_ne_top G.measure S)
     exact lt_of_lt_of_le hSr hle
-  let v : J → Fin L → J := fun x r ↦ cycleWordPrefix G D L w r.1 x
+  let v : J → Fin L → J := fun x r ↦ cycleWordPrefix G D L w r.val x
   let H : SimpleGraph J :=
     { Adj x y := x ≠ y ∧ x ∈ S ∧ y ∈ S ∧ ∃ r s : Fin L, v x r = v y s
       symm := ⟨fun _ _ ⟨hne, hx, hy, r, s, hrs⟩ ↦ ⟨hne.symm, hy, hx, s, r, hrs.symm⟩⟩
@@ -388,9 +392,9 @@ theorem not_finiteDimensional_circulationSubspace_of_not_isTreeing (G : Graphing
     let pairEq : (Fin L × Fin L) → Set (J × J) := fun q ↦
       {p : J × J | v p.1 q.1 = v p.2 q.2}
     have hpe_meas : ∀ q : Fin L × Fin L, MeasurableSet (pairEq q) := fun q ↦
-      ((cycleWordPrefix_borel G hD L w q.1.1).2.2.1.comp
+      ((cycleWordPrefix_borel G hD L w q.1.val).2.2.1.comp
         measurable_fst).measurableSet_eq_of_standardBorel
-        ((cycleWordPrefix_borel G hD L w q.2.1).2.2.1.comp measurable_snd)
+        ((cycleWordPrefix_borel G hD L w q.2.val).2.2.1.comp measurable_snd)
     have heq : {p : J × J | H.Adj p.1 p.2} =
         {p : J × J | p.1 = p.2}ᶜ ∩ (S ×ˢ S) ∩ ⋃ q : Fin L × Fin L, pairEq q := by
       ext ⟨x, y⟩
@@ -402,13 +406,13 @@ theorem not_finiteDimensional_circulationSubspace_of_not_isTreeing (G : Graphing
       (hS_meas.prod hS_meas)).inter (MeasurableSet.iUnion hpe_meas)
   have hv_inj : ∀ r : Fin L, Set.InjOn (fun x ↦ v x r) S := by
     intro r x hx y hy hxy
-    have hxs : x ∈ (cycleWordPrefix G D L w r.1).source :=
-      (cycleWordPrefix_le_source G D L w (by omega : r.1 ≤ r.1 + 1)) (hx.1 r)
-    have hys : y ∈ (cycleWordPrefix G D L w r.1).source :=
-      (cycleWordPrefix_le_source G D L w (by omega : r.1 ≤ r.1 + 1)) (hy.1 r)
-    exact ((cycleWordPrefix G D L w r.1).left_inv hxs).symm.trans
-      ((congrArg (cycleWordPrefix G D L w r.1).symm hxy).trans
-        ((cycleWordPrefix G D L w r.1).left_inv hys))
+    have hxs : x ∈ (cycleWordPrefix G D L w r.val).source :=
+      (cycleWordPrefix_le_source G D L w (by omega : r.val ≤ r.val + 1)) (hx.1 r)
+    have hys : y ∈ (cycleWordPrefix G D L w r.val).source :=
+      (cycleWordPrefix_le_source G D L w (by omega : r.val ≤ r.val + 1)) (hy.1 r)
+    exact ((cycleWordPrefix G D L w r.val).left_inv hxs).symm.trans
+      ((congrArg (cycleWordPrefix G D L w r.val).symm hxy).trans
+        ((cycleWordPrefix G D L w r.val).left_inv hys))
   have hH_bdd : H.HasBoundedDegree (L * L) := by
     rw [hasBoundedDegree_iff_finite_ncard_le]
     intro x
@@ -474,27 +478,27 @@ theorem not_finiteDimensional_circulationSubspace_of_not_isTreeing (G : Graphing
   have hTm_pos : ∀ i : Fin N, 0 < G.measure (Tm i) := fun i ↦ by
     rw [hTm_eq i (Finset.mem_univ i)]
     exact ENNReal.div_pos hT_pos.ne' (ENNReal.natCast_ne_top N)
-  let succF : Fin L → Fin L := fun r ↦ ⟨(r.1 + 1) % L, Nat.mod_lt _ (by omega)⟩
-  let predF : Fin L → Fin L := fun r ↦ ⟨(r.1 + L - 1) % L, Nat.mod_lt _ (by omega)⟩
+  let succF : Fin L → Fin L := fun r ↦ ⟨(r.val + 1) % L, Nat.mod_lt _ (by omega)⟩
+  let predF : Fin L → Fin L := fun r ↦ ⟨(r.val + L - 1) % L, Nat.mod_lt _ (by omega)⟩
   have hsucc_inj : Injective succF := by
     intro r₁ r₂ h
     have hval := congrArg Fin.val h
     dsimp [succF] at hval
     ext
-    by_cases h1 : r₁.1 + 1 = L <;> by_cases h2 : r₂.1 + 1 = L
+    by_cases h1 : r₁.val + 1 = L <;> by_cases h2 : r₂.val + 1 = L
     · omega
-    · have h2lt : r₂.1 + 1 < L := by have := r₂.isLt; omega
+    · have h2lt : r₂.val + 1 < L := by have := r₂.isLt; omega
       rw [h1, Nat.mod_self, Nat.mod_eq_of_lt h2lt] at hval; omega
-    · have h1lt : r₁.1 + 1 < L := by have := r₁.isLt; omega
+    · have h1lt : r₁.val + 1 < L := by have := r₁.isLt; omega
       rw [Nat.mod_eq_of_lt h1lt, h2, Nat.mod_self] at hval; omega
-    · have h1lt : r₁.1 + 1 < L := by have := r₁.isLt; omega
-      have h2lt : r₂.1 + 1 < L := by have := r₂.isLt; omega
+    · have h1lt : r₁.val + 1 < L := by have := r₁.isLt; omega
+      have h2lt : r₂.val + 1 < L := by have := r₂.isLt; omega
       rw [Nat.mod_eq_of_lt h1lt, Nat.mod_eq_of_lt h2lt] at hval; omega
   have hpred_succ : ∀ r : Fin L, succF (predF r) = r := fun r ↦ by
     ext
     dsimp [succF, predF]
     rw [Nat.mod_add_mod]
-    have heq : r.1 + L - 1 + 1 = r.1 + L := by omega
+    have heq : r.val + L - 1 + 1 = r.val + L := by omega
     rw [heq, Nat.add_mod_right, Nat.mod_eq_of_lt r.isLt]
   have hsucc_ne_pred : ∀ r : Fin L, succF r ≠ predF r := fun r heq ↦ by
     have h1 := congrArg succF heq
@@ -502,40 +506,40 @@ theorem not_finiteDimensional_circulationSubspace_of_not_isTreeing (G : Graphing
     have hval := congrArg Fin.val h1
     dsimp [succF] at hval
     rw [Nat.mod_add_mod] at hval
-    by_cases hlt : r.1 + 1 + 1 < L
+    by_cases hlt : r.val + 1 + 1 < L
     · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-    · by_cases heqL : r.1 + 1 + 1 = L
+    · by_cases heqL : r.val + 1 + 1 = L
       · rw [heqL, Nat.mod_self] at hval; omega
-      · have heq1 : r.1 + 1 + 1 = 1 + L := by have := r.isLt; omega
+      · have heq1 : r.val + 1 + 1 = 1 + L := by have := r.isLt; omega
         rw [heq1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega : 1 < L)] at hval
         omega
   have hsucc2_ne : ∀ r : Fin L, succF (succF r) ≠ r := fun r heq ↦
     hsucc_ne_pred r (hsucc_inj (heq.trans (hpred_succ r).symm))
   let Eplus : Fin N → Set (J × J) := fun i ↦
     ⋃ r : Fin L,
-      {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.1).target ∧
-        (cycleWordPrefix G D L w r.1).symm p.1 ∈ Tm i ∧
+      {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.val).target ∧
+        (cycleWordPrefix G D L w r.val).symm p.1 ∈ Tm i ∧
         p.1 ∈ (cycleStepPair G D (w r)).source ∧
         p.2 = cycleStepPair G D (w r) p.1}
   let Eminus : Fin N → Set (J × J) := fun i ↦ Prod.swap ⁻¹' Eplus i
   have hEplus_meas : ∀ i : Fin N, MeasurableSet (Eplus i) := fun i ↦ by
     refine MeasurableSet.iUnion fun r ↦ ?_
-    have hb := cycleWordPrefix_borel G hD L w r.1
+    have hb := cycleWordPrefix_borel G hD L w r.val
     have hs := cycleStepPair_isBorelPartialBijection G hD (w r)
-    have h1 : MeasurableSet {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.1).target} :=
+    have h1 : MeasurableSet {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.val).target} :=
       measurable_fst hb.2.1
-    have h2 : MeasurableSet {p : J × J | (cycleWordPrefix G D L w r.1).symm p.1 ∈ Tm i} :=
+    have h2 : MeasurableSet {p : J × J | (cycleWordPrefix G D L w r.val).symm p.1 ∈ Tm i} :=
       (hb.2.2.2.comp measurable_fst) (hTm_meas i (Finset.mem_univ i))
     have h3 : MeasurableSet {p : J × J | p.1 ∈ (cycleStepPair G D (w r)).source} :=
       measurable_fst hs.measurableSet_source
     have h4 : MeasurableSet {p : J × J | p.2 = cycleStepPair G D (w r) p.1} :=
       measurable_snd.measurableSet_eq_of_standardBorel (hs.measurable.comp measurable_fst)
-    have heq : {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.1).target ∧
-        (cycleWordPrefix G D L w r.1).symm p.1 ∈ Tm i ∧
+    have heq : {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.val).target ∧
+        (cycleWordPrefix G D L w r.val).symm p.1 ∈ Tm i ∧
         p.1 ∈ (cycleStepPair G D (w r)).source ∧
         p.2 = cycleStepPair G D (w r) p.1} =
-        {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.1).target} ∩
-        ({p : J × J | (cycleWordPrefix G D L w r.1).symm p.1 ∈ Tm i} ∩
+        {p : J × J | p.1 ∈ (cycleWordPrefix G D L w r.val).target} ∩
+        ({p : J × J | (cycleWordPrefix G D L w r.val).symm p.1 ∈ Tm i} ∩
         ({p : J × J | p.1 ∈ (cycleStepPair G D (w r)).source} ∩
         {p : J × J | p.2 = cycleStepPair G D (w r) p.1})) := by
       ext p; simp
@@ -549,22 +553,22 @@ theorem not_finiteDimensional_circulationSubspace_of_not_isTreeing (G : Graphing
     simp only [Eplus, Set.mem_iUnion, Set.mem_ofPred_eq]
     refine ⟨?_, ?_⟩
     · rintro ⟨r, hut, hxm, hus, rfl⟩
-      let x := (cycleWordPrefix G D L w r.1).symm u
+      let x := (cycleWordPrefix G D L w r.val).symm u
       have hxS : x ∈ S := (hTm_sub i hxm).1
-      have hxs : x ∈ (cycleWordPrefix G D L w r.1).source :=
-        (cycleWordPrefix_le_source G D L w (by omega : r.1 ≤ r.1 + 1)) (hxS.1 r)
-      have huv : v x r = u := (cycleWordPrefix G D L w r.1).right_inv hut
+      have hxs : x ∈ (cycleWordPrefix G D L w r.val).source :=
+        (cycleWordPrefix_le_source G D L w (by omega : r.val ≤ r.val + 1)) (hxS.1 r)
+      have huv : v x r = u := (cycleWordPrefix G D L w r.val).right_inv hut
       have hstep := goodCycleSet_step_adj G hD w hxS r
       refine ⟨x, hxm, r, huv.symm, ?_⟩
       rw [← huv]
       exact hstep.2.1.symm
     · rintro ⟨x, hxm, r, rfl, rfl⟩
       have hxS : x ∈ S := (hTm_sub i hxm).1
-      have hxs : x ∈ (cycleWordPrefix G D L w r.1).source :=
-        (cycleWordPrefix_le_source G D L w (by omega : r.1 ≤ r.1 + 1)) (hxS.1 r)
+      have hxs : x ∈ (cycleWordPrefix G D L w r.val).source :=
+        (cycleWordPrefix_le_source G D L w (by omega : r.val ≤ r.val + 1)) (hxS.1 r)
       have hstep := goodCycleSet_step_adj G hD w hxS r
-      refine ⟨r, (cycleWordPrefix G D L w r.1).map_source hxs, ?_, hstep.1, hstep.2.1⟩
-      simpa [v, (cycleWordPrefix G D L w r.1).left_inv hxs] using hxm
+      refine ⟨r, (cycleWordPrefix G D L w r.val).map_source hxs, ?_, hstep.1, hstep.2.1⟩
+      simpa [v, (cycleWordPrefix G D L w r.val).left_inv hxs] using hxm
   have hEplus_disj_minus : ∀ i j : Fin N, Disjoint (Eplus i) (Eminus j) := by
     intro i j
     rw [Set.disjoint_iff]
@@ -836,15 +840,12 @@ theorem isTreeing_completeTwoGraphing : completeTwoGraphing.IsTreeing := by
     simp only [Graphing.mem_cycleVertexSet_iff, Set.mem_empty_iff_false, iff_false, not_exists]
     intro c hc
     have h3 : 3 ≤ c.length := hc.three_le_length
-    have hcard : ({i : ℕ | i ≤ c.length - 1} : Set ℕ).ncard ≤
-        (Set.univ : Set (Fin 2)).ncard :=
+    have hcard : (Set.Iio c.length).ncard ≤ (Set.univ : Set (Fin 2)).ncard :=
       Set.ncard_le_ncard_of_injOn c.getVert (fun _ _ ↦ Set.mem_univ _) hc.getVert_injOn'
-    have hfin1 : ({i : ℕ | i ≤ c.length - 1} : Set ℕ) = Set.Iic (c.length - 1) := rfl
-    have hcard_iic : (Set.Iic (c.length - 1)).ncard = c.length := by
-      rw [show Set.Iic (c.length - 1) = (Finset.Iic (c.length - 1) : Set ℕ) by ext; simp,
-        Set.ncard_coe_finset, Nat.card_Iic]
-      omega
-    rw [hfin1, hcard_iic, Set.ncard_univ, Nat.card_fin] at hcard
+    have hcard_iio : (Set.Iio c.length).ncard = c.length := by
+      rw [show Set.Iio c.length = (Finset.range c.length : Set ℕ) by ext; simp,
+        Set.ncard_coe_finset, Finset.card_range]
+    rw [hcard_iio, Set.ncard_univ, Nat.card_fin] at hcard
     omega
   rw [hemp, measure_empty]
 

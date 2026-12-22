@@ -46,6 +46,12 @@ the associated-digraph, weak-irreducibility, slice-sum, and extended-digirth the
   `Hypergraph.adj_self_digraph_signlessLapTensor`, `Hypergraph.egirth_digraph_signlessLapTensor`
 - `Hypergraph.exists_isWeaklyIrreducible_and_not_isWeaklyIrreducible_adjTensor`,
   `Hypergraph.exists_fin_four_threeUniform_spectralDigraph_witness`
+
+## References
+
+* Lizhu Sun, Baodong Zheng, Yimin Wei, Changjiang Bu, *Characterizations of the spectral radius
+  of nonnegative weakly irreducible tensors via digraph*, arXiv:1507.07460 (2015) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -303,7 +309,7 @@ theorem exists_isWeaklyIrreducible_and_not_isWeaklyIrreducible_adjTensor :
       induction hr with
       | refl => exact hx
       | tail _ hadj _ =>
-        obtain ⟨e, he, -, hy⟩ := hadj
+        obtain ⟨-, e, he, -, hy⟩ := hadj
         have heq : e = {0, 1} := he
         exact heq ▸ hy
     have h2 : (2 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) := hmem hrel (by simp)

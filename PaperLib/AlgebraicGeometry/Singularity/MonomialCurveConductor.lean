@@ -16,6 +16,11 @@ Building on the normalization `R = k[S]_o ↪ V = k[X]_{(X)}` from
 truncation linear map `AddSubmonoid.monomialCurveOriginTrunc : V →ₗ[k] (Fin c → k)` modulo `X^c`,
 characterizes its kernel `X^c V` and the image of `R`, proves `𝔠 = (R :_R Rbar) = X^c V ∩ R`,
 and establishes `ℓ_R(R / 𝔠) = n(S)` and `ℓ_R(Rbar / R) = g(S)`.
+
+## References
+
+* Alessio Moscariello, *On the boundedness of the type of an almost Gorenstein monomial curve in
+  $\mathbb{A}^5$*, arXiv:2208.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,15 +64,16 @@ private noncomputable def truncQuotAlgHom (k : Type u) [Field k] (c : ℕ)
     Ideal.Quotient.mkₐ k (Ideal.span {(X : k[X]) ^ c})
   IsLocalization.liftAlgHom (M := (polynomialOriginPrime k).primeCompl)
     (S := Localization.AtPrime (polynomialOriginPrime k)) (f := π) fun q ↦ by
-      have hq0 : (q : k[X]).coeff 0 ≠ 0 := fun h ↦ q.2 ((mem_polynomialOriginPrime_iff k).mpr h)
+      have hq0 : (q : k[X]).coeff 0 ≠ 0 :=
+          fun h ↦ q.property ((mem_polynomialOriginPrime_iff k).mpr h)
       have hspec := geomInv_cond k hq0 c
       let r₀ : k[X] := -C ((q : k[X]).coeff 0)⁻¹ * ((q : k[X]) - C ((q : k[X]).coeff 0))
       let u : k[X] := C ((q : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range c, r₀ ^ j
       have hr0_mem : r₀ ^ c ∈ Ideal.span {(X : k[X]) ^ c} := Ideal.mem_span_singleton.mpr hspec.2
       have hπr0 : π (r₀ ^ c) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hr0_mem
-      have hmul : π u * π q.1 = 1 := by
+      have hmul : π u * π q.val = 1 := by
         rw [← map_mul, hspec.1, map_sub, map_one, hπr0, sub_zero]
-      exact ⟨⟨π q.1, π u, by rw [mul_comm, hmul], hmul⟩, rfl⟩
+      exact ⟨⟨π q.val, π u, by rw [mul_comm, hmul], hmul⟩, rfl⟩
 
 private lemma truncQuotAlgHom_apply_algebraMap (k : Type u) [Field k] (c : ℕ)
     [(polynomialOriginPrime k).IsPrime] (p : k[X]) :
@@ -87,16 +93,16 @@ private lemma truncQuotAlgHom_apply_mk' (k : Type u) [Field k] (c : ℕ)
   let u : k[X] := C ((q : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range c, r₀ ^ j
   let π : k[X] →+* (k[X] ⧸ Ideal.span {(X : k[X]) ^ c}) :=
     Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ c})
-  have hq0 : (q : k[X]).coeff 0 ≠ 0 := fun h ↦ q.2 ((mem_polynomialOriginPrime_iff k).mpr h)
+  have hq0 : (q : k[X]).coeff 0 ≠ 0 := fun h ↦ q.property ((mem_polynomialOriginPrime_iff k).mpr h)
   have hspec := geomInv_cond k hq0 c
   have hπr0 : π (r₀ ^ c) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hspec.2)
-  have h1 : π u * π q.1 = 1 := by
+  have h1 : π u * π q.val = 1 := by
     rw [← map_mul, hspec.1, map_sub, map_one, hπr0, sub_zero]
   have hm := congrArg (truncQuotAlgHom k c)
     (IsLocalization.mk'_spec' (Localization.AtPrime (polynomialOriginPrime k)) p q)
   rw [map_mul, truncQuotAlgHom_apply_algebraMap, truncQuotAlgHom_apply_algebraMap] at hm
-  have hm' : π u * (π q.1 * truncQuotAlgHom k c (IsLocalization.mk' _ p q)) = π u * π p :=
+  have hm' : π u * (π q.val * truncQuotAlgHom k c (IsLocalization.mk' _ p q)) = π u * π p :=
     congrArg (π u * ·) hm
   rw [← mul_assoc, h1, one_mul] at hm'
   exact hm'.trans (by rw [← map_mul, mul_comm])
@@ -105,22 +111,22 @@ private noncomputable def truncQuotLinearEquiv (k : Type u) [Field k] (c : ℕ) 
     (k[X] ⧸ Ideal.span {(X : k[X]) ^ c}) ≃ₗ[k] (Fin c → k) :=
   let I : Ideal k[X] := Ideal.span {(X : k[X]) ^ c}
   let f : k[X] →ₗ[k] (Fin c → k) :=
-    { toFun := fun p i ↦ p.coeff i.1
+    { toFun := fun p i ↦ p.coeff i.val
       map_add' := fun p q ↦ by ext i; simp
       map_smul' := fun a p ↦ by ext i; simp }
   have hker : I.restrictScalars k ≤ LinearMap.ker f := fun p hp ↦ by
     have hdvd : (X : k[X]) ^ c ∣ p := Ideal.mem_span_singleton.mp hp
     ext i
-    exact (Polynomial.X_pow_dvd_iff.mp hdvd) i.1 i.2
+    exact (Polynomial.X_pow_dvd_iff.mp hdvd) i.val i.isLt
   { toFun := (I.restrictScalars k).liftQ f hker
     map_add' := ((I.restrictScalars k).liftQ f hker).map_add
     map_smul' := ((I.restrictScalars k).liftQ f hker).map_smul
-    invFun := fun v ↦ Ideal.Quotient.mk I (∑ i : Fin c, C (v i) * X ^ i.1)
+    invFun := fun v ↦ Ideal.Quotient.mk I (∑ i : Fin c, C (v i) * X ^ i.val)
     left_inv := fun z ↦ by
       obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
       refine Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (Polynomial.X_pow_dvd_iff.mpr ?_))
       intro d hd
-      change (∑ i : Fin c, C (p.coeff i.1) * X ^ i.1 - p).coeff d = 0
+      change (∑ i : Fin c, C (p.coeff i.val) * X ^ i.val - p).coeff d = 0
       rw [Polynomial.coeff_sub, Polynomial.finsetSum_coeff]
       simp only [Polynomial.coeff_C_mul_X_pow]
       rw [Finset.sum_eq_single ⟨d, hd⟩]
@@ -133,7 +139,7 @@ private noncomputable def truncQuotLinearEquiv (k : Type u) [Field k] (c : ℕ) 
         exact absurd (Finset.mem_univ _) hmem
     right_inv := fun v ↦ by
       ext j
-      change (∑ i : Fin c, C (v i) * X ^ i.1).coeff j.1 = v j
+      change (∑ i : Fin c, C (v i) * X ^ i.val).coeff j.val = v j
       rw [Polynomial.finsetSum_coeff]
       simp only [Polynomial.coeff_C_mul_X_pow]
       rw [Finset.sum_eq_single j]
@@ -158,9 +164,9 @@ theorem monomialCurveOriginTrunc_algebraMap (k : Type u) [Field k] (S : AddSubmo
     [(polynomialOriginPrime k).IsPrime] (p : k[X]) (i : Fin S.numericalConductor) :
     monomialCurveOriginTrunc k S
         (algebraMap k[X] (Localization.AtPrime (polynomialOriginPrime k)) p) i =
-      p.coeff i.1 := by
+      p.coeff i.val := by
   change (truncQuotLinearEquiv k S.numericalConductor
-    (truncQuotAlgHom k S.numericalConductor (algebraMap k[X] _ p))) i = p.coeff i.1
+    (truncQuotAlgHom k S.numericalConductor (algebraMap k[X] _ p))) i = p.coeff i.val
   rw [truncQuotAlgHom_apply_algebraMap]
   rfl
 
@@ -169,12 +175,13 @@ theorem monomialCurveOriginTrunc_mul (k : Type u) [Field k] (S : AddSubmonoid �
     [(polynomialOriginPrime k).IsPrime]
     (v₁ v₂ : Localization.AtPrime (polynomialOriginPrime k)) (i : Fin S.numericalConductor) :
     monomialCurveOriginTrunc k S (v₁ * v₂) i =
-      ∑ a : Fin (i.1 + 1),
-        monomialCurveOriginTrunc k S v₁ ⟨a.1, lt_of_lt_of_le a.2 i.2⟩ *
-          monomialCurveOriginTrunc k S v₂ ⟨i.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ := by
+      ∑ a : Fin (i.val + 1),
+        monomialCurveOriginTrunc k S v₁ ⟨a.val, lt_of_lt_of_le a.isLt i.isLt⟩ *
+          monomialCurveOriginTrunc k S v₂ ⟨i.val -
+              a.val, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ := by
   let c := S.numericalConductor
-  let pv₁ : k[X] := ∑ j : Fin c, C (monomialCurveOriginTrunc k S v₁ j) * X ^ j.1
-  let pv₂ : k[X] := ∑ j : Fin c, C (monomialCurveOriginTrunc k S v₂ j) * X ^ j.1
+  let pv₁ : k[X] := ∑ j : Fin c, C (monomialCurveOriginTrunc k S v₁ j) * X ^ j.val
+  let pv₂ : k[X] := ∑ j : Fin c, C (monomialCurveOriginTrunc k S v₂ j) * X ^ j.val
   have hv₁ : truncQuotAlgHom k c v₁ = Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ c}) pv₁ :=
     ((truncQuotLinearEquiv k c).symm_apply_apply (truncQuotAlgHom k c v₁)).symm
   have hv₂ : truncQuotAlgHom k c v₂ = Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ c}) pv₂ :=
@@ -182,7 +189,7 @@ theorem monomialCurveOriginTrunc_mul (k : Type u) [Field k] (S : AddSubmonoid �
   have hmul : truncQuotAlgHom k c (v₁ * v₂) =
       Ideal.Quotient.mk (Ideal.span {(X : k[X]) ^ c}) (pv₁ * pv₂) := by
     rw [map_mul, hv₁, hv₂, ← map_mul]
-  have hcoeff : monomialCurveOriginTrunc k S (v₁ * v₂) i = (pv₁ * pv₂).coeff i.1 := by
+  have hcoeff : monomialCurveOriginTrunc k S (v₁ * v₂) i = (pv₁ * pv₂).coeff i.val := by
     change (truncQuotLinearEquiv k c (truncQuotAlgHom k c (v₁ * v₂))) i = _
     rw [hmul]
     rfl
@@ -190,13 +197,14 @@ theorem monomialCurveOriginTrunc_mul (k : Type u) [Field k] (S : AddSubmonoid �
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b ↦ pv₁.coeff a * pv₂.coeff b),
     ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  have hpv₁ : pv₁.coeff a.1 = monomialCurveOriginTrunc k S v₁ ⟨a.1, lt_of_lt_of_le a.2 i.2⟩ := by
+  have hpv₁ : pv₁.coeff a.val =
+      monomialCurveOriginTrunc k S v₁ ⟨a.val, lt_of_lt_of_le a.isLt i.isLt⟩ := by
     have heq := (truncQuotLinearEquiv k c).right_inv (monomialCurveOriginTrunc k S v₁)
-    exact congrFun heq ⟨a.1, lt_of_lt_of_le a.2 i.2⟩
-  have hpv₂ : pv₂.coeff (i.1 - a.1) =
-      monomialCurveOriginTrunc k S v₂ ⟨i.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ := by
+    exact congrFun heq ⟨a.val, lt_of_lt_of_le a.isLt i.isLt⟩
+  have hpv₂ : pv₂.coeff (i.val - a.val) =
+      monomialCurveOriginTrunc k S v₂ ⟨i.val - a.val, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ := by
     have heq := (truncQuotLinearEquiv k c).right_inv (monomialCurveOriginTrunc k S v₂)
-    exact congrFun heq ⟨i.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩
+    exact congrFun heq ⟨i.val - a.val, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩
   rw [hpv₁, hpv₂]
 
 /-- The kernel of `monomialCurveOriginTrunc` equals `X^c V`. -/
@@ -220,7 +228,7 @@ theorem ker_monomialCurveOriginTrunc (k : Type u) [Field k] (S : AddSubmonoid �
         (truncQuotLinearEquiv k c).injective (hv0.trans (map_zero _).symm)
       obtain ⟨⟨p, q⟩, rfl⟩ := IsLocalization.mk'_surjective (polynomialOriginPrime k).primeCompl v
       have hq0_coeff : (q : k[X]).coeff 0 ≠ 0 :=
-        fun h ↦ q.2 ((mem_polynomialOriginPrime_iff k).mpr h)
+        fun h ↦ q.property ((mem_polynomialOriginPrime_iff k).mpr h)
       let r₀ : k[X] := -C ((q : k[X]).coeff 0)⁻¹ * ((q : k[X]) - C ((q : k[X]).coeff 0))
       let u : k[X] := C ((q : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range c, r₀ ^ j
       have hspec := geomInv_cond k hq0_coeff c
@@ -238,7 +246,7 @@ theorem ker_monomialCurveOriginTrunc (k : Type u) [Field k] (S : AddSubmonoid �
       apply (IsLocalization.map_units V sV).mul_left_cancel
       have hm1 : algebraMap k[X] V sV * IsLocalization.mk' V p q = algebraMap k[X] V (p * u) := by
         calc algebraMap k[X] V sV * IsLocalization.mk' V p q
-            = algebraMap k[X] V u * (algebraMap k[X] V q.1 * IsLocalization.mk' V p q) := by
+            = algebraMap k[X] V u * (algebraMap k[X] V q.val * IsLocalization.mk' V p q) := by
                 change algebraMap k[X] V (1 - r₀ ^ c) * _ = _
                 rw [← hspec.1, map_mul]; ring
           _ = algebraMap k[X] V u * algebraMap k[X] V p := by rw [IsLocalization.mk'_spec']
@@ -254,7 +262,8 @@ theorem ker_monomialCurveOriginTrunc (k : Type u) [Field k] (S : AddSubmonoid �
     rw [monomialCurveOriginTrunc_mul]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
     rw [monomialCurveOriginTrunc_algebraMap, Polynomial.coeff_X_pow,
-      ite_eq_right_iff.mpr (fun h ↦ False.elim (ne_of_lt (lt_of_lt_of_le a.2 i.2) h)), zero_mul]
+      ite_eq_right_iff.mpr (fun h ↦ False.elim (ne_of_lt
+          (lt_of_lt_of_le a.isLt i.isLt) h)), zero_mul]
 
 /-- An element `v ∈ k[X]_{(X)}` lies in the image of `k[S]_o` if and only if all of its
 coefficients at gaps `i < c(S)` (`i ∉ S`) vanish. -/
@@ -263,7 +272,7 @@ theorem mem_range_monomialCurveOriginAlgHom_iff (k : Type u) [Field k]
     [(polynomialOriginPrime k).IsPrime] [(monomialCurveOriginPrime k S).IsPrime]
     (v : Localization.AtPrime (polynomialOriginPrime k)) :
     v ∈ Set.range (monomialCurveOriginAlgHom k S) ↔
-      ∀ i : Fin S.numericalConductor, i.1 ∉ S → monomialCurveOriginTrunc k S v i = 0 := by
+      ∀ i : Fin S.numericalConductor, i.val ∉ S → monomialCurveOriginTrunc k S v i = 0 := by
   let _ := Classical.propDecidable
   let A := semigroupSubalgebra k S
   let R := Localization.AtPrime (monomialCurveOriginPrime k S)
@@ -277,26 +286,27 @@ theorem mem_range_monomialCurveOriginAlgHom_iff (k : Type u) [Field k]
       ((s : k[X]) - C (((s : A) : k[X]).coeff 0))
     let u : k[X] := C (((s : A) : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range c, r₀ ^ j
     have hr₀_mem : r₀ ∈ A :=
-      A.mul_mem (A.neg_mem (A.algebraMap_mem _)) (A.sub_mem s.1.2 (A.algebraMap_mem _))
+      A.mul_mem (A.neg_mem (A.algebraMap_mem _)) (A.sub_mem s.val.property (A.algebraMap_mem _))
     have hu_mem : u ∈ A :=
       A.mul_mem (A.algebraMap_mem _) (A.sum_mem fun j _ ↦ A.pow_mem hr₀_mem j)
-    have hau_mem : (a : k[X]) * u ∈ A := A.mul_mem a.2 hu_mem
-    let sV : (polynomialOriginPrime k).primeCompl := ⟨(s.1 : k[X]), fun h ↦
-      s.2 ((mem_monomialCurveOriginPrime_iff k S).mpr ((mem_polynomialOriginPrime_iff k).mp h))⟩
+    have hau_mem : (a : k[X]) * u ∈ A := A.mul_mem a.property hu_mem
+    let sV : (polynomialOriginPrime k).primeCompl := ⟨(s.val : k[X]), fun h ↦
+      s.property ((mem_monomialCurveOriginPrime_iff k S).mpr
+          ((mem_polynomialOriginPrime_iff k).mp h))⟩
     have hmkV : monomialCurveOriginAlgHom k S (IsLocalization.mk' R a s) =
         IsLocalization.mk' V (a : k[X]) sV := by
       apply (IsLocalization.map_units V sV).mul_left_cancel
       rw [IsLocalization.mk'_spec',
-        show algebraMap k[X] V sV.1 = monomialCurveOriginAlgHom k S (algebraMap A R s.1) from
-          (monomialCurveOriginAlgHom_apply_algebraMap k S s.1).symm,
+        show algebraMap k[X] V sV.val = monomialCurveOriginAlgHom k S (algebraMap A R s.val) from
+          (monomialCurveOriginAlgHom_apply_algebraMap k S s.val).symm,
         ← map_mul, IsLocalization.mk'_spec', monomialCurveOriginAlgHom_apply_algebraMap]
     change (truncQuotLinearEquiv k c (truncQuotAlgHom k c _)) i = 0
     rw [hmkV, truncQuotAlgHom_apply_mk' k c (a : k[X]) sV]
-    change ((a : k[X]) * u).coeff i.1 = 0
+    change ((a : k[X]) * u).coeff i.val = 0
     by_contra hne0
-    exact hi (mem_semigroupSubalgebra_iff.mp hau_mem i.1 (Polynomial.mem_support_iff.mpr hne0))
+    exact hi (mem_semigroupSubalgebra_iff.mp hau_mem i.val (Polynomial.mem_support_iff.mpr hne0))
   · let p₀ : k[X] := ∑ i : Fin c,
-      if i.1 ∈ S then C (monomialCurveOriginTrunc k S v i) * X ^ i.1 else 0
+      if i.val ∈ S then C (monomialCurveOriginTrunc k S v i) * X ^ i.val else 0
     have hp₀_mem : p₀ ∈ A := by
       refine A.sum_mem fun i _ ↦ ?_
       split_ifs with hi
@@ -347,8 +357,8 @@ theorem monomialCurveOriginTrunc_zero_of_mem_maximalIdeal (k : Type u) [Field k]
   obtain ⟨v, hv⟩ := Ideal.mem_span_singleton.mp hmem
   rw [hv, pow_one, monomialCurveOriginTrunc_mul]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
-  have ha0 : a.1 = 0 := Nat.lt_one_iff.mp a.2
-  rw [show (⟨a.1, lt_of_lt_of_le a.2 (numericalConductor_pos hS hne)⟩ :
+  have ha0 : a.val = 0 := Nat.lt_one_iff.mp a.isLt
+  rw [show (⟨a.val, lt_of_lt_of_le a.isLt (numericalConductor_pos hS hne)⟩ :
     Fin S.numericalConductor) = ⟨0, numericalConductor_pos hS hne⟩ from Fin.ext ha0]
   rw [monomialCurveOriginTrunc_algebraMap]
   simp
@@ -374,6 +384,7 @@ theorem conductor_monomialCurveOrigin_eq (k : Type u) [Field k]
     IsLocalization.algEquiv R⁰ (FractionRing R) (FractionRing V)
   have heQ_alg : ∀ x : R, eQ (algebraMap R (FractionRing R) x) =
       algebraMap V (FractionRing V) (monomialCurveOriginAlgHom k S x) := fun x ↦ eQ.commutes x
+  have heQ_mul : ∀ x y : FractionRing R, eQ (x * y) = eQ x * eQ y := eQ.map_mul'
   have hint_eq := integralClosure_monomialCurveOrigin_eq k hS hne
   dsimp only at hint_eq
   ext r
@@ -390,16 +401,19 @@ theorem conductor_monomialCurveOrigin_eq (k : Type u) [Field k]
         (hint_eq yQ).mpr ⟨v, (eQ.apply_symm_apply _).symm⟩
       obtain ⟨r', hr'⟩ := hr ⟨yQ, hy_int⟩
       refine ⟨r', IsFractionRing.injective V (FractionRing V) ?_⟩
-      have hQ := congrArg (fun z : ↥(integralClosure R (FractionRing R)) ↦ eQ z.1) hr'
+      have hQ := congrArg (fun z : ↥(integralClosure R (FractionRing R)) ↦ eQ z.val) hr'
       change eQ (algebraMap R (FractionRing R) r') =
         eQ (algebraMap R (FractionRing R) r * yQ) at hQ
-      rw [map_mul, heQ_alg, heQ_alg, eQ.apply_symm_apply, ← map_mul] at hQ
+      rw [heQ_mul, heQ_alg, heQ_alg, eQ.apply_symm_apply, ← map_mul] at hQ
       exact hQ
-    · obtain ⟨v, hv_eq⟩ := (hint_eq y.1).mp y.2
+    · obtain ⟨v, hv_eq⟩ := (hint_eq y.val).mp y.property
       obtain ⟨r', hr'⟩ := hv v
       refine ⟨r', Subtype.ext (eQ.injective ?_)⟩
       have hQ := congrArg (algebraMap V (FractionRing V)) hr'
-      rw [map_mul, ← heQ_alg, ← heQ_alg, hv_eq, ← map_mul] at hQ
+      rw [map_mul, ← heQ_alg, ← heQ_alg, hv_eq] at hQ
+      change eQ (algebraMap R (FractionRing R) r') =
+        eQ (algebraMap R (FractionRing R) r) * eQ y.val at hQ
+      rw [← heQ_mul] at hQ
       exact hQ
   rw [hcond_V]
   refine ⟨fun hr ↦ ?_, ?_⟩
@@ -408,29 +422,29 @@ theorem conductor_monomialCurveOrigin_eq (k : Type u) [Field k]
       rw [LinearMap.mem_ker]
       ext i
       by_contra hi0
-      let d := c - 1 - i.1
+      let d := c - 1 - i.val
       have hprod : monomialCurveOriginAlgHom k S r * algebraMap k[X] V (X ^ d) ∈
           Set.range (monomialCurveOriginAlgHom k S) := by
         obtain ⟨r', hr'⟩ := hr (algebraMap k[X] V (X ^ d))
         exact ⟨r', hr'⟩
       have hc1_zero := (mem_range_monomialCurveOriginAlgHom_iff k hS hne _).mp hprod
-        ⟨c - 1, Nat.sub_lt hc_pos Nat.one_pos⟩ (numericalConductor_sub_one_notMem hS hne)
+        ⟨c - 1, Nat.sub_lt hc_pos Nat.one_pos⟩ (numericalConductor_sub_one_notMem hc_pos.ne')
       rw [monomialCurveOriginTrunc_mul] at hc1_zero
       have hsum_eq : (∑ a : Fin (c - 1 + 1),
           monomialCurveOriginTrunc k S (monomialCurveOriginAlgHom k S r)
-            ⟨a.1, lt_of_lt_of_le a.2 (Nat.sub_lt hc_pos Nat.one_pos)⟩ *
+            ⟨a.val, lt_of_lt_of_le a.isLt (Nat.sub_lt hc_pos Nat.one_pos)⟩ *
           monomialCurveOriginTrunc k S (algebraMap k[X] V (X ^ d))
-            ⟨c - 1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hc_pos Nat.one_pos)⟩) =
+            ⟨c - 1 - a.val, lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hc_pos Nat.one_pos)⟩) =
           monomialCurveOriginTrunc k S (monomialCurveOriginAlgHom k S r) i := by
-        have hi_lt : i.1 < c - 1 + 1 := by omega
-        rw [Finset.sum_eq_single ⟨i.1, hi_lt⟩]
+        have hi_lt : i.val < c - 1 + 1 := by omega
+        rw [Finset.sum_eq_single ⟨i.val, hi_lt⟩]
         · rw [monomialCurveOriginTrunc_algebraMap, Polynomial.coeff_X_pow]
-          have hsub : c - 1 - i.1 = d := rfl
+          have hsub : c - 1 - i.val = d := rfl
           simp [hsub]
         · intro a _ ha
           rw [monomialCurveOriginTrunc_algebraMap, Polynomial.coeff_X_pow]
-          have ha_ne : a.1 ≠ i.1 := fun h ↦ ha (Fin.ext h)
-          have hne_d : c - 1 - a.1 ≠ d := by omega
+          have ha_ne : a.val ≠ i.val := fun h ↦ ha (Fin.ext h)
+          have hne_d : c - 1 - a.val ≠ d := by omega
           simp [hne_d]
         · intro hmem
           exact absurd (Finset.mem_univ _) hmem
@@ -461,7 +475,7 @@ theorem length_quotient_conductor_monomialCurveOrigin (k : Type u) [Field k]
   have _ : Fintype ↥S.sporadicSet := S.finite_sporadicSet.fintype
   let φ : R →ₗ[k] (↥S.sporadicSet → k) :=
     { toFun := fun r s ↦
-        monomialCurveOriginTrunc k S (monomialCurveOriginAlgHom k S r) ⟨s.1, s.2.2⟩
+        monomialCurveOriginTrunc k S (monomialCurveOriginAlgHom k S r) ⟨s.val, s.property.2⟩
       map_add' := fun r₁ r₂ ↦ by ext s; simp
       map_smul' := fun a r ↦ by ext s; simp }
   have hker : LinearMap.ker φ = 𝔠.restrictScalars k := by
@@ -475,17 +489,17 @@ theorem length_quotient_conductor_monomialCurveOrigin (k : Type u) [Field k]
     change _ ↔ monomialCurveOriginAlgHom k S r ∈
       (Ideal.span {algebraMap k[X] V (X ^ S.numericalConductor)} : Submodule V V).restrictScalars k
     rw [← hkerT, LinearMap.mem_ker, funext_iff, funext_iff]
-    refine ⟨fun h i ↦ ?_, fun h s ↦ h ⟨s.1, s.2.2⟩⟩
-    by_cases hi : i.1 ∈ S
-    · exact h ⟨i.1, hi, i.2⟩
+    refine ⟨fun h i ↦ ?_, fun h s ↦ h ⟨s.val, s.property.2⟩⟩
+    by_cases hi : i.val ∈ S
+    · exact h ⟨i.val, hi, i.isLt⟩
     · exact (mem_range_monomialCurveOriginAlgHom_iff k hS hne _).mp ⟨r, rfl⟩ i hi
   have hsurj : Function.Surjective φ := fun f ↦ by
-    let p : k[X] := ∑ s : ↥S.sporadicSet, C (f s) * X ^ s.1
+    let p : k[X] := ∑ s : ↥S.sporadicSet, C (f s) * X ^ s.val
     have hp_mem : p ∈ A := A.sum_mem fun s _ ↦
-      A.mul_mem (A.algebraMap_mem _) (X_pow_mem_semigroupSubalgebra_iff.mpr s.2.1)
+      A.mul_mem (A.algebraMap_mem _) (X_pow_mem_semigroupSubalgebra_iff.mpr s.property.1)
     refine ⟨algebraMap A R ⟨p, hp_mem⟩, funext fun s ↦ ?_⟩
     change monomialCurveOriginTrunc k S (monomialCurveOriginAlgHom k S (algebraMap A R ⟨p, hp_mem⟩))
-      ⟨s.1, s.2.2⟩ = f s
+      ⟨s.val, s.property.2⟩ = f s
     rw [monomialCurveOriginAlgHom_apply_algebraMap, monomialCurveOriginTrunc_algebraMap]
     dsimp [p]
     rw [Polynomial.finsetSum_coeff]
@@ -525,6 +539,7 @@ private noncomputable def vEquivIntegralClosure (k : Type u) [Field k]
     IsLocalization.algEquiv R⁰ (FractionRing R) (FractionRing V)
   have heQ_alg : ∀ x : R, eQ (algebraMap R (FractionRing R) x) =
       algebraMap V (FractionRing V) (monomialCurveOriginAlgHom k S x) := fun x ↦ eQ.commutes x
+  have heQ_mul : ∀ x y : FractionRing R, eQ (x * y) = eQ x * eQ y := eQ.map_mul'
   have hint_eq := integralClosure_monomialCurveOrigin_eq k hS hne
   dsimp only at hint_eq
   let eRbarInv : V →ₗ[R] ↥(integralClosure R (FractionRing R)) :=
@@ -537,17 +552,17 @@ private noncomputable def vEquivIntegralClosure (k : Type u) [Field k]
         change eQ (eQ.symm (algebraMap V (FractionRing V)
               (monomialCurveOriginAlgHom k S r * v))) =
           eQ (algebraMap R (FractionRing R) r * eQ.symm (algebraMap V (FractionRing V) v))
-        rw [eQ.apply_symm_apply, map_mul, map_mul eQ, heQ_alg, eQ.apply_symm_apply] }
+        rw [eQ.apply_symm_apply, map_mul, heQ_mul, heQ_alg, eQ.apply_symm_apply] }
   have heRbar_bij : Function.Bijective eRbarInv := by
     refine ⟨fun v₁ v₂ h ↦ IsFractionRing.injective V (FractionRing V) <| ?_, fun y ↦ ?_⟩
-    · have h1 := congrArg (fun z : ↥(integralClosure R (FractionRing R)) ↦ eQ z.1) h
+    · have h1 := congrArg (fun z : ↥(integralClosure R (FractionRing R)) ↦ eQ z.val) h
       change eQ (eQ.symm (algebraMap V (FractionRing V) v₁)) =
         eQ (eQ.symm (algebraMap V (FractionRing V) v₂)) at h1
       rwa [eQ.apply_symm_apply, eQ.apply_symm_apply] at h1
-    · obtain ⟨v, hv⟩ := (hint_eq y.1).mp y.2
+    · obtain ⟨v, hv⟩ := (hint_eq y.val).mp y.property
       refine ⟨v, Subtype.ext ?_⟩
       apply eQ.injective
-      change eQ (eQ.symm (algebraMap V (FractionRing V) v)) = eQ y.1
+      change eQ (eQ.symm (algebraMap V (FractionRing V) v)) = eQ y.val
       rw [eQ.apply_symm_apply, hv]
   refine ⟨LinearEquiv.ofBijective eRbarInv heRbar_bij, fun r ↦ ?_⟩
   apply Subtype.ext
@@ -597,7 +612,8 @@ theorem length_integralClosure_quot_one_monomialCurveOrigin (k : Type u) [Field 
   have _ : Fintype ↥S.numericalGaps := hS.finite_numericalGaps.fintype
   let ψ : V →ₗ[k] (↥S.numericalGaps → k) :=
     { toFun := fun v g ↦
-        monomialCurveOriginTrunc k S v ⟨g.1, numericalGaps_subset_Iio_numericalConductor hS g.2⟩
+        monomialCurveOriginTrunc k S v ⟨g.val, numericalGaps_subset_Iio_numericalConductor hS
+            g.property⟩
       map_add' := fun v₁ v₂ ↦ by ext g; simp
       map_smul' := fun a v ↦ by ext g; simp }
   have hker : LinearMap.ker ψ = (LinearMap.range (Algebra.linearMap R V)).restrictScalars k := by
@@ -605,13 +621,14 @@ theorem length_integralClosure_quot_one_monomialCurveOrigin (k : Type u) [Field 
     rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, LinearMap.mem_range]
     change _ ↔ v ∈ Set.range (monomialCurveOriginAlgHom k S)
     rw [mem_range_monomialCurveOriginAlgHom_iff k hS hne, funext_iff]
-    refine ⟨fun h i hi ↦ h ⟨i.1, (mem_numericalGaps S).mpr hi⟩, fun h g ↦
-      h ⟨g.1, numericalGaps_subset_Iio_numericalConductor hS g.2⟩ ((mem_numericalGaps S).mp g.2)⟩
+    refine ⟨fun h i hi ↦ h ⟨i.val, (mem_numericalGaps S).mpr hi⟩, fun h g ↦
+      h ⟨g.val, numericalGaps_subset_Iio_numericalConductor hS g.property⟩
+          ((mem_numericalGaps S).mp g.property)⟩
   have hsurj : Function.Surjective ψ := fun f ↦ by
-    let p : k[X] := ∑ g : ↥S.numericalGaps, C (f g) * X ^ g.1
+    let p : k[X] := ∑ g : ↥S.numericalGaps, C (f g) * X ^ g.val
     refine ⟨algebraMap k[X] V p, funext fun g ↦ ?_⟩
     change monomialCurveOriginTrunc k S (algebraMap k[X] V p)
-      ⟨g.1, numericalGaps_subset_Iio_numericalConductor hS g.2⟩ = f g
+      ⟨g.val, numericalGaps_subset_Iio_numericalConductor hS g.property⟩ = f g
     rw [monomialCurveOriginTrunc_algebraMap]
     dsimp [p]
     rw [Polynomial.finsetSum_coeff]

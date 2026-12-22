@@ -73,6 +73,11 @@ bounded real intervals:
   on $[a, b]$.
 - `intervalIntegral.powerMean_exp_01_evals`, `intervalIntegral.powerMean_exp_01_strictMono_witness`,
   `intervalIntegral.powerMean_const_two_01_not_strictMono`: concrete witnesses on $[0, 1]$.
+
+## References
+
+* Djemel Ziou, *Calculus of functional centrality*, arXiv:2302.06465 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

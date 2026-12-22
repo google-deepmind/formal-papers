@@ -51,6 +51,11 @@ $(\mathcal{I}_n^-(R), \mathcal{I}_n(R))$-double cosets:
   `AlgebraicGeometry.Parahoric.eq_of_iwahoriOpp_mul_toLoopGL_mul_iwahori_eq`,
   `AlgebraicGeometry.Parahoric.eq_of_transpose_mul_toLoopGL_mul_eq`: opposite Iwahori subgroup and
   Bruhat uniqueness.
+
+## References
+
+* Kam Hung Tong, *Orthogonal and symplectic orbits in the affine flag variety of type A*,
+  arXiv:2410.19442 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ theorem ext {u v : AffinePerm n} (h : ∀ i : ℤ, u i = v i) : u = v :=
 /-- Shift-equivariance of `w : AffinePerm n` by one period `n`. -/
 @[simp, grind =]
 theorem apply_add_nat (w : AffinePerm n) (i : ℤ) : w (i + (n : ℤ)) = w i + (n : ℤ) :=
-  w.2 i
+  w.property i
 
 /-- Shift-equivariance of `w : AffinePerm n` by `-n`. -/
 @[simp, grind =]
@@ -231,7 +236,7 @@ def finitePart [NeZero n] : AffinePerm n →* Equiv.Perm (Fin n) where
   map_one' := by
     ext j
     have hn : (0 : ℤ) < (n : ℤ) := Nat.cast_pos.mpr (NeZero.pos n)
-    change (Fin.ofNat n ((1 : AffinePerm n) (j : ℤ) % (n : ℤ)).toNat : ℕ) = j.1
+    change (Fin.ofNat n ((1 : AffinePerm n) (j : ℤ) % (n : ℤ)).toNat : ℕ) = j.val
     have hlt : ((1 : AffinePerm n) (j : ℤ) % (n : ℤ)).toNat < n := by
       have := Int.emod_nonneg ((1 : AffinePerm n) (j : ℤ)) hn.ne'
       have := Int.emod_lt_of_pos ((1 : AffinePerm n) (j : ℤ)) hn; omega
@@ -854,21 +859,24 @@ section LoopEmbedding
 variable {n : ℕ} [NeZero n]
 
 /-- Monomial embedding of `AffinePerm n` into the algebraic loop group `LoopGL (Fin n) R`,
-sending `w` to `permutationGL w.finitePart * diagGL (singleUnit R ∘ w.shiftVec)`. -/
+sending `w` to `permutationGL w.finitePart * GeneralLinearGroup.diagonal` composed with
+`singleUnit R ∘ w.shiftVec`. -/
 noncomputable def toLoopGL (R : Type*) [CommRing R] : AffinePerm n →* LoopGL (Fin n) R where
   toFun w :=
     TauCeti.permutationGL w.finitePart *
-      TauCeti.diagGL (fun j ↦ LaurentSeries.singleUnit R (w.shiftVec j))
+      Matrix.GeneralLinearGroup.diagonal (fun j ↦ LaurentSeries.singleUnit R (w.shiftVec j))
   map_one' := by simp [LaurentSeries.singleUnit_zero]
   map_mul' u v := by
     simp only [map_mul, shiftVec_mul, LaurentSeries.singleUnit_add]
     have hdiag :
-        TauCeti.diagGL (fun j ↦
+        Matrix.GeneralLinearGroup.diagonal (fun j ↦
           LaurentSeries.singleUnit R (u.shiftVec (v.finitePart j)) *
             LaurentSeries.singleUnit R (v.shiftVec j)) =
-          TauCeti.diagGL (fun j ↦ LaurentSeries.singleUnit R (u.shiftVec (v.finitePart j))) *
-            TauCeti.diagGL (fun j ↦ LaurentSeries.singleUnit R (v.shiftVec j)) :=
-      map_mul TauCeti.diagGL
+          Matrix.GeneralLinearGroup.diagonal
+              (fun j ↦ LaurentSeries.singleUnit R (u.shiftVec (v.finitePart j))) *
+            Matrix.GeneralLinearGroup.diagonal
+              (fun j ↦ LaurentSeries.singleUnit R (v.shiftVec j)) :=
+      map_mul Matrix.GeneralLinearGroup.diagonal
         (fun j ↦ LaurentSeries.singleUnit R (u.shiftVec (v.finitePart j)))
         (fun j ↦ LaurentSeries.singleUnit R (v.shiftVec j))
     rw [hdiag, mul_assoc (TauCeti.permutationGL u.finitePart),
@@ -881,7 +889,7 @@ noncomputable def toLoopGL (R : Type*) [CommRing R] : AffinePerm n →* LoopGL (
 theorem toLoopGL_def (R : Type*) [CommRing R] (w : AffinePerm n) :
     w.toLoopGL R =
       TauCeti.permutationGL w.finitePart *
-        TauCeti.diagGL (fun j ↦ LaurentSeries.singleUnit R (w.shiftVec j)) :=
+        Matrix.GeneralLinearGroup.diagonal (fun j ↦ LaurentSeries.singleUnit R (w.shiftVec j)) :=
   rfl
 
 /-- Matrix-entry evaluation of `w.toLoopGL R`. -/
@@ -889,9 +897,9 @@ theorem toLoopGL_def (R : Type*) [CommRing R] (w : AffinePerm n) :
 theorem coe_toLoopGL_apply (R : Type*) [CommRing R] (w : AffinePerm n) (i j : Fin n) :
     ((w.toLoopGL R : Matrix (Fin n) (Fin n) (LaurentSeries R)) i j) =
       if w.finitePart j = i then single (w.shiftVec j) (1 : R) else 0 := by
-  rw [toLoopGL_def, Matrix.GeneralLinearGroup.coe_mul, TauCeti.diagGL_coe,
-    Matrix.mul_diagonal, TauCeti.permutationGL_coe, Equiv.Perm.permMatrix,
-    PEquiv.toMatrix_toPEquiv_apply]
+  rw [toLoopGL_def, Matrix.GeneralLinearGroup.coe_mul,
+    Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal,
+    TauCeti.permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply]
   simp only [Pi.single_apply, Equiv.Perm.inv_def, Equiv.eq_symm_apply, eq_comm,
     LaurentSeries.val_singleUnit]
   split_ifs <;> simp
@@ -903,11 +911,12 @@ theorem toLoopGL_permHom (R : Type*) [CommRing R] (σ : Equiv.Perm (Fin n)) :
   rw [toLoopGL_def, finitePart_permHom, shiftVec_permHom]
   simp [LaurentSeries.singleUnit_zero]
 
-/-- Image of `translation c` under `toLoopGL R` is `TauCeti.diagGL` of monomial units. -/
+/-- Image of `translation c` under `toLoopGL R` is `Matrix.GeneralLinearGroup.diagonal` of
+monomial units. -/
 @[simp]
 theorem toLoopGL_translation (R : Type*) [CommRing R] (c : Fin n → ℤ) :
     (translation c).toLoopGL R =
-      TauCeti.diagGL (fun j ↦ LaurentSeries.singleUnit R (c j)) := by
+      Matrix.GeneralLinearGroup.diagonal (fun j ↦ LaurentSeries.singleUnit R (c j)) := by
   rw [toLoopGL_def, finitePart_translation, shiftVec_translation]; simp
 
 /-- Over a nontrivial commutative ring $R$, `AffinePerm.toLoopGL R` is injective. -/
@@ -935,7 +944,8 @@ theorem det_toLoopGL (R : Type*) [CommRing R] (w : AffinePerm n) :
       (Equiv.Perm.sign w.finitePart : LaurentSeries R) *
         single (∑ j : Fin n, w.shiftVec j) (1 : R) := by
   rw [toLoopGL_def, Matrix.GeneralLinearGroup.coe_mul, Matrix.det_mul, TauCeti.permutationGL_coe,
-    Matrix.det_permutation, Equiv.Perm.sign_inv, TauCeti.diagGL_coe, Matrix.det_diagonal]
+    Matrix.det_permutation, Equiv.Perm.sign_inv, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+    Matrix.det_diagonal]
   congr 1
   simp_rw [LaurentSeries.val_singleUnit]
   induction (Finset.univ : Finset (Fin n)) using Finset.induction_on with
@@ -1306,8 +1316,8 @@ theorem exists_iwahoriOppSubgroup_fin_two_int_witnesses :
       (arcSectionHom (TauCeti.transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ℤ)) :
         LoopGL (Fin 2) ℤ)
     let dSign : LoopGL (Fin 2) ℤ :=
-      (arcSectionHom (TauCeti.diagGL fun i : Fin 2 ↦ if i = 0 then (1 : ℤˣ) else -1) :
-        LoopGL (Fin 2) ℤ)
+      (arcSectionHom (Matrix.GeneralLinearGroup.diagonal fun i : Fin 2 ↦
+        if i = 0 then (1 : ℤˣ) else -1) : LoopGL (Fin 2) ℤ)
     bLower ∈ iwahoriOppSubgroup (Fin 2) ℤ ∧
       bLower ∉ iwahoriSubgroup (Fin 2) ℤ ∧
       bUpper ∈ iwahoriSubgroup (Fin 2) ℤ ∧
@@ -1322,14 +1332,14 @@ theorem exists_iwahoriOppSubgroup_fin_two_int_witnesses :
           ((1 : AffinePerm 2).toLoopGL ℤ : Matrix (Fin 2) (Fin 2) (LaurentSeries ℤ)) := by
   let tLow := TauCeti.transvectionUnit (by decide : (1 : Fin 2) ≠ 0) (1 : ℤ)
   let tUp := TauCeti.transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ℤ)
-  let d0 := TauCeti.diagGL fun i : Fin 2 ↦ if i = 0 then (1 : ℤˣ) else -1
+  let d0 := Matrix.GeneralLinearGroup.diagonal fun i : Fin 2 ↦ if i = 0 then (1 : ℤˣ) else -1
   let bLower : LoopGL (Fin 2) ℤ := (arcSectionHom tLow : LoopGL (Fin 2) ℤ)
   let bUpper : LoopGL (Fin 2) ℤ := (arcSectionHom tUp : LoopGL (Fin 2) ℤ)
   let dSign : LoopGL (Fin 2) ℤ := (arcSectionHom d0 : LoopGL (Fin 2) ℤ)
   have hbLow_opp : bLower ∈ iwahoriOppSubgroup (Fin 2) ℤ := by
     rw [mem_iwahoriOppSubgroup_iff]
-    refine ⟨(arcSectionHom tLow).2, ?_⟩
-    have heval : arcEvalHom ⟨bLower, (arcSectionHom tLow).2⟩ = tLow :=
+    refine ⟨(arcSectionHom tLow).property, ?_⟩
+    have heval : arcEvalHom ⟨bLower, (arcSectionHom tLow).property⟩ = tLow :=
       arcEvalHom_arcSectionHom tLow
     rw [heval]
     intro i j hji; fin_cases i <;> fin_cases j
@@ -1342,11 +1352,11 @@ theorem exists_iwahoriOppSubgroup_fin_two_int_witnesses :
     have heval : arcEvalHom ⟨bLower, harc⟩ = tLow := arcEvalHom_arcSectionHom tLow
     rw [heval] at htri
     have hzero := htri (by decide : (0 : Fin 2) < 1)
-    simp [tLow, Matrix.transvection] at hzero
+    simp [tLow] at hzero
   have hbUp_iw : bUpper ∈ iwahoriSubgroup (Fin 2) ℤ := by
     rw [mem_iwahoriSubgroup_iff]
-    refine ⟨(arcSectionHom tUp).2, ?_⟩
-    have heval : arcEvalHom ⟨bUpper, (arcSectionHom tUp).2⟩ = tUp :=
+    refine ⟨(arcSectionHom tUp).property, ?_⟩
+    have heval : arcEvalHom ⟨bUpper, (arcSectionHom tUp).property⟩ = tUp :=
       arcEvalHom_arcSectionHom tUp
     rw [heval]
     intro i j hji; fin_cases i <;> fin_cases j
@@ -1363,14 +1373,14 @@ theorem exists_iwahoriOppSubgroup_fin_two_int_witnesses :
   have hd_ne : dSign ≠ 1 := fun h ↦ by
     have h1 := congrArg (fun g : LoopGL (Fin 2) ℤ ↦
       ((g : Matrix (Fin 2) (Fin 2) (LaurentSeries ℤ)) 1 1).coeff 0) h
-    have heval : arcEvalHom ⟨dSign, (arcSectionHom d0).2⟩ = d0 := arcEvalHom_arcSectionHom d0
+    have heval : arcEvalHom ⟨dSign, (arcSectionHom d0).property⟩ = d0 := arcEvalHom_arcSectionHom d0
     have hd0 : ((dSign : Matrix (Fin 2) (Fin 2) (LaurentSeries ℤ)) 1 1).coeff 0 = -1 := by
-      rw [← coe_arcEvalHom_apply ⟨dSign, (arcSectionHom d0).2⟩ 1 1, heval]; simp [d0]
+      rw [← coe_arcEvalHom_apply ⟨dSign, (arcSectionHom d0).property⟩ 1 1, heval]; simp [d0]
     rw [hd0] at h1; simp at h1
   have hd_iw : dSign ∈ iwahoriSubgroup (Fin 2) ℤ := by
     rw [mem_iwahoriSubgroup_iff]
-    refine ⟨(arcSectionHom d0).2, ?_⟩
-    have heval : arcEvalHom ⟨dSign, (arcSectionHom d0).2⟩ = d0 := arcEvalHom_arcSectionHom d0
+    refine ⟨(arcSectionHom d0).property, ?_⟩
+    have heval : arcEvalHom ⟨dSign, (arcSectionHom d0).property⟩ = d0 := arcEvalHom_arcSectionHom d0
     rw [heval]; intro i j hji
     have hij : i ≠ j := ne_of_gt hji
     simp [d0, hij]
@@ -1396,12 +1406,12 @@ theorem exists_iwahoriOppSubgroup_fin_two_int_witnesses :
             (Matrix.GeneralLinearGroup.map PowerSeries.C d0) := rfl
       rw [he, Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.map_apply,
         Matrix.GeneralLinearGroup.map_apply, Matrix.GeneralLinearGroup.map_apply,
-        TauCeti.diagGL_coe]
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
       by_cases hij : i = j <;> simp [Matrix.diagonal, hij, Ne.symm]
     rw [htr]; exact congrArg Units.val hsym
   refine ⟨hbLow_opp, hbLow_not_iw, hbUp_iw, hbUp_not_opp, ?_, ?_, hd_ne, hd_iw, hd_eq⟩
   · intro heq; exact hbLow_not_iw (heq ▸ hbLow_opp)
-  · intro heq; exact hbUp_not_opp (heq.symm ▸ (arcSectionHom tUp).2)
+  · intro heq; exact hbUp_not_opp (heq.symm ▸ (arcSectionHom tUp).property)
 
 /-- Sharpness witness showing `[Nontrivial R]` is essential in `AffinePerm.toLoopGL_injective`,
 `AffinePerm.isSymm_toLoopGL_iff`, `eq_of_iwahoriOpp_mul_toLoopGL_mul_iwahori_eq`, and

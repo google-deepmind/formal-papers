@@ -21,6 +21,11 @@ Lipschitz globally hyperbolic (`TauCeti.Manifold.IsLipGloballyHyperbolic`).
 ## Main declarations
 
 * `TauCeti.Manifold.isLipGloballyHyperbolic_of_isCauchyTimeFunction`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

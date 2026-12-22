@@ -27,12 +27,10 @@ wedge sums involving unreduced suspensions.
 ## Main declarations
 
 - **HEP API and pointed upgrades**:
-  `TauCeti.HasHomotopyExtensionProperty.exists_extension_univ`, `.trans`, `.of_isClopen_subset`,
+  `TauCeti.HasHomotopyExtensionProperty.exists_extension_univ`, `.of_isClopen_subset`,
   `.sum`, `.pointedHomotopyEquivOfUnpointed`, `.pointedHomotopyEquivOfHomotopyEquiv`.
 - **CW subcomplex and suspension HEP**:
-  `Topology.CWComplex.Subcomplex.hasHomotopyExtensionProperty`,
-  `.hasHomotopyExtensionProperty_ofLE`,
-  `Topology.CWComplex.hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT`,
+  `Topology.CWComplex.Subcomplex.hasHomotopyExtensionProperty_ofLE`,
   `TauCeti.UnreducedSuspension.hasHomotopyExtensionProperty_poles`,
   `.hasHomotopyExtensionProperty_north`, `.hasHomotopyExtensionProperty_south`,
   `.homeomorphUnitIntervalPUnit`, `.contractibleSpace_of_contractible`, `.homeomorphCircleBool`.
@@ -46,6 +44,11 @@ wedge sums involving unreduced suspensions.
 - **Non-vacuity witnesses**: `TauCeti.UnreducedSuspension.not_simplyConnectedSpace_bool`,
   `Topology.CWComplex.twoPointGluing_bool_not_simplyConnectedSpace`,
   `Topology.CWComplex.wedgeCircles_fin_two_subcomplex_gluing_witness`.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,29 +89,17 @@ theorem exists_extension_univ {X : Type u} [TopologicalSpace X] {A : Set X}
     change φ (MappingCylinder.mkCyl inclA (σ t, a)) = H (t, a)
     rw [MappingCylinder.lift_mkCyl]; simp
 
-/-- Transitivity of the homotopy extension property along nested subsets `B ⊆ A ⊆ X`. -/
-theorem trans {X : Type u} [TopologicalSpace X] {A B : Set X}
-    (hA : HasHomotopyExtensionProperty A)
-    (hBA : HasHomotopyExtensionProperty (Subtype.val ⁻¹' B : Set A)) (hsub : B ⊆ A) :
-    HasHomotopyExtensionProperty B := by
-  rw [hasHomotopyExtensionProperty_iff]
-  intro Y _ f H hH
-  let inclB : C((Subtype.val ⁻¹' B : Set A), B) :=
-    ⟨fun b ↦ ⟨b.1.1, b.2⟩, (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _⟩
-  let inclB' : C(B, (Subtype.val ⁻¹' B : Set A)) :=
-    ⟨fun b ↦ ⟨⟨b.1, hsub b.2⟩, b.2⟩, (continuous_subtype_val.subtype_mk _).subtype_mk _⟩
-  obtain ⟨GA, hGA₀, hGAB⟩ := hBA.exists_extension (f.comp (ContinuousMap.subtypeVal A))
-    (H.comp ⟨fun p ↦ (p.1, inclB p.2), by fun_prop⟩) fun b ↦ hH ⟨b.1.1, b.2⟩
-  obtain ⟨G, hG₀, hGA⟩ := hA.exists_extension f GA fun a ↦ hGA₀ a
-  exact ⟨G, hG₀, fun t b ↦ (hGA t ⟨b.1, hsub b.2⟩).trans (hGAB t (inclB' b))⟩
-
 /-- A clopen subset of a subset with the homotopy extension property also has the homotopy
 extension property in the ambient space. -/
 theorem of_isClopen_subset {X : Type u} [TopologicalSpace X] {A B : Set X}
     (hA : HasHomotopyExtensionProperty A) (hsub : B ⊆ A)
     (hcl : IsClopen (Subtype.val ⁻¹' B : Set A)) :
-    HasHomotopyExtensionProperty B :=
-  hA.trans hcl.hasHomotopyExtensionProperty hsub
+    HasHomotopyExtensionProperty B := by
+  have hrange : Set.range (Subtype.val : A → X) = A := Subtype.range_coe
+  have himg : (Subtype.val : A → X) '' (Subtype.val ⁻¹' B) = B := by
+    rw [Subtype.image_preimage_coe, inter_eq_right.2 hsub]
+  simpa only [himg] using
+    hcl.hasHomotopyExtensionProperty.image_of_isEmbedding IsEmbedding.subtypeVal (hrange.symm ▸ hA)
 
 /-- The disjoint union `Sum.inl '' A ∪ Sum.inr '' B` in `X ⊕ Y` has the homotopy extension
 property whenever `A ⊆ X` and `B ⊆ Y` do. -/
@@ -119,11 +110,11 @@ theorem sum {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
   rw [hasHomotopyExtensionProperty_iff]
   intro Z _ f H hH
   let iA : C(A, (Sum.inl '' A ∪ Sum.inr '' B : Set (X ⊕ Y))) :=
-    ⟨fun a ↦ ⟨Sum.inl a.1, Or.inl ⟨a.1, a.2, rfl⟩⟩,
-      (continuous_inl.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun a ↦ ⟨Sum.inl a.val, Or.inl ⟨a.val, a.property, rfl⟩⟩,
+      (continuous_inl.comp continuous_subtypeVal).subtype_mk _⟩
   let iB : C(B, (Sum.inl '' A ∪ Sum.inr '' B : Set (X ⊕ Y))) :=
-    ⟨fun b ↦ ⟨Sum.inr b.1, Or.inr ⟨b.1, b.2, rfl⟩⟩,
-      (continuous_inr.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun b ↦ ⟨Sum.inr b.val, Or.inr ⟨b.val, b.property, rfl⟩⟩,
+      (continuous_inr.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨GX, hGX₀, hGXA⟩ := hA.exists_extension_univ (f.comp ⟨Sum.inl, continuous_inl⟩)
     (H.comp ⟨fun p ↦ (p.1, iA p.2), by fun_prop⟩) fun a ↦ hH (iA a)
   obtain ⟨GY, hGY₀, hGYB⟩ := hB.exists_extension_univ (f.comp ⟨Sum.inr, continuous_inr⟩)
@@ -179,7 +170,7 @@ def pointedHomotopyEquivOfUnpointed
   let Hpt : C(I × ({y₀} : Set Y), X) :=
     ⟨fun p ↦ Hgf (p.1, x₀), Hgf.continuous.comp (continuous_fst.prodMk continuous_const)⟩
   have hHpt : ∀ a : ({y₀} : Set Y), Hpt (0, a) = g₀ a := fun a ↦ by
-    rw [mem_singleton_iff.1 a.2]
+    rw [mem_singleton_iff.1 a.property]
     change Hgf (0, x₀) = g₀ y₀
     rw [Hgf.apply_zero, ContinuousMap.comp_apply, hf]
   have hdeform := hy.exists_extension_univ g₀ Hpt hHpt
@@ -236,7 +227,7 @@ def pointedHomotopyEquivOfHomotopyEquiv
     TauCeti.PointedHomotopyEquiv X x₀ Y y₀ := by
   let Hpt : C(I × ({x₀} : Set X), Y) := ⟨fun q ↦ p q.1, p.continuous.comp continuous_fst⟩
   have hdeform := hx.exists_extension_univ e.toFun Hpt fun a ↦ by
-    rw [mem_singleton_iff.1 a.2]; exact p.source
+    rw [mem_singleton_iff.1 a.property]; exact p.source
   let G := hdeform.choose
   let f : C(X, Y) := ⟨fun x ↦ G (1, x), G.continuous.comp (continuous_const.prodMk continuous_id)⟩
   have hef : e.toFun.Homotopic f :=
@@ -255,48 +246,16 @@ section CWHEP
 
 variable {X : Type u} [TopologicalSpace X] [T2Space X] {C : Set X} [CWComplex C]
 
-/-- Every subcomplex inclusion `E ⊆ C` of a Hausdorff CW complex has the homotopy extension
-property, via the relative CW structure `(C, E)`. -/
-theorem Subcomplex.hasHomotopyExtensionProperty (E : Subcomplex C) :
-    TauCeti.HasHomotopyExtensionProperty (Subtype.val ⁻¹' (E : Set X) : Set C) :=
-  @TauCeti.hasHomotopyExtensionProperty_base X _ _ C (E : Set X) E.relCWComplex
-
 /-- For nested subcomplexes `E ≤ F` of a Hausdorff CW complex `C`, the inclusion `E ⊆ F` has the
 homotopy extension property. -/
 theorem Subcomplex.hasHomotopyExtensionProperty_ofLE {E F : Subcomplex C} (h : E ≤ F) :
     TauCeti.HasHomotopyExtensionProperty (Subtype.val ⁻¹' (E : Set X) : Set F) := by
   let E' : Subcomplex (F : Set X) := RelCWComplex.Subcomplex.ofLE h
-  have hsub := Subcomplex.hasHomotopyExtensionProperty E'
+  have hsub := E'.hasHomotopyExtensionProperty
   have hset : (Subtype.val ⁻¹' (E' : Set X) : Set F) = (Subtype.val ⁻¹' (E : Set X) : Set F) := by
     ext y
     simp [E', RelCWComplex.Subcomplex.coe_ofLE]
   exact hset ▸ hsub
-
-/-- Any point `x` lying in the `0`-skeleton `skeletonLT C 1` of a Hausdorff CW complex has a
-cofibrant singleton `{x} ⊆ C`. -/
-theorem hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT {x : C}
-    (hx : (x : X) ∈ skeletonLT C 1) :
-    TauCeti.HasHomotopyExtensionProperty ({x} : Set C) := by
-  refine TauCeti.HasHomotopyExtensionProperty.of_isClopen_subset
-    (TauCeti.hasHomotopyExtensionProperty_skeletonLT (C := C) 1) ?_ ?_
-  · intro y hy
-    rw [mem_singleton_iff.1 hy]
-    exact hx
-  · have hdiff_closed : IsClosed ((skeletonLT C 1 : Set X) \ {(x : X)}) :=
-      TauCeti.isClosed_of_subset_skeletonLT_one (C := C) sdiff_subset (by simp)
-    have hpre : (Subtype.val ⁻¹' ({x} : Set C) :
-        Set (Subtype.val ⁻¹' (skeletonLT C 1 : Set X) : Set C))ᶜ =
-        (fun a : (Subtype.val ⁻¹' (skeletonLT C 1 : Set X) : Set C) ↦ (a.1 : X)) ⁻¹'
-          ((skeletonLT C 1 : Set X) \ {(x : X)}) := by
-      ext a
-      exact ⟨fun ha ↦ ⟨a.2, fun heq ↦ ha (Subtype.ext heq)⟩,
-        fun ha heq ↦ ha.2 (congrArg Subtype.val heq)⟩
-    have hopen : IsOpen (Subtype.val ⁻¹' ({x} : Set C) :
-        Set (Subtype.val ⁻¹' (skeletonLT C 1 : Set X) : Set C)) :=
-      isClosed_compl_iff.1 <| by
-        rw [hpre]
-        exact hdiff_closed.preimage (continuous_subtype_val.comp continuous_subtype_val)
-    exact ⟨isClosed_singleton.preimage continuous_subtype_val, hopen⟩
 
 end CWHEP
 
@@ -420,15 +379,15 @@ theorem hasHomotopyExtensionProperty_north (X : Type*) [TopologicalSpace X] :
   have heq : (Subtype.val ⁻¹' ({north} : Set (UnreducedSuspension X)) :
       Set ({north, south} : Set (UnreducedSuspension X))) =
       (fun a : ({north, south} : Set (UnreducedSuspension X)) ↦
-        ((height X a.1 : I) : ℝ)) ⁻¹' Iio (1 / 2 : ℝ) := by
+        ((height X a.val : I) : ℝ)) ⁻¹' Iio (1 / 2 : ℝ) := by
     ext ⟨z, hz⟩; rcases hz with rfl | rfl <;> norm_num
   have hpre : (Subtype.val ⁻¹' ({north} : Set (UnreducedSuspension X)) :
       Set ({north, south} : Set (UnreducedSuspension X))) =
       ((height X).comp (ContinuousMap.subtypeVal _)) ⁻¹' {(0 : I)} := by
     ext ⟨z, hz⟩; simp [height_eq_zero_iff]
-  exact ⟨hpre ▸ isClosed_singleton.preimage ((height X).continuous.comp continuous_subtype_val),
+  exact ⟨hpre ▸ isClosed_singleton.preimage ((height X).continuous.comp continuous_subtypeVal),
     heq ▸ isOpen_Iio.preimage
-      (continuous_subtype_val.comp ((height X).continuous.comp continuous_subtype_val))⟩
+      (continuous_subtypeVal.comp ((height X).continuous.comp continuous_subtypeVal))⟩
 
 /-- The south pole `{south}` has the homotopy extension property in `UnreducedSuspension X`. -/
 theorem hasHomotopyExtensionProperty_south (X : Type*) [TopologicalSpace X] :
@@ -448,10 +407,10 @@ def homeomorphUnitIntervalPUnit : UnreducedSuspension PUnit.{u + 1} ≃ₜ I whe
 private lemma contractibleSpace_unitInterval : ContractibleSpace I := by
   rw [contractible_iff_id_nullhomotopic]
   refine ⟨0, ⟨{
-    toFun := fun p ↦ ⟨(σ p.1 : ℝ) * (p.2 : ℝ), mul_nonneg (σ p.1).2.1 p.2.2.1,
-      (mul_le_of_le_one_left p.2.2.1 (σ p.1).2.2).trans p.2.2.2⟩
-    continuous_toFun := ((continuous_subtype_val.comp (continuous_symm.comp continuous_fst)).mul
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+    toFun := fun p ↦ ⟨(σ p.1 : ℝ) * (p.2 : ℝ), mul_nonneg (σ p.1).property.1 p.2.property.1,
+      (mul_le_of_le_one_left p.2.property.1 (σ p.1).property.2).trans p.2.property.2⟩
+    continuous_toFun := ((continuous_subtypeVal.comp (continuous_symm.comp continuous_fst)).mul
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
     map_zero_left := fun x ↦ Subtype.ext (by simp)
     map_one_left := fun x ↦ Subtype.ext (by simp) }⟩⟩
 
@@ -487,7 +446,7 @@ def homeomorphCircleBool : UnreducedSuspension Bool ≃ₜ Circle := by
     div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le,
     (div_le_one Real.pi_pos).2 (Real.arccos_le_pi _)⟩,
     ((Real.continuous_arccos.comp
-      (Complex.continuous_re.comp continuous_subtype_val)).div_const _).subtype_mk _⟩
+      (Complex.continuous_re.comp continuous_subtypeVal)).div_const _).subtype_mk _⟩
   have hθ1 : θ 1 = 0 := Subtype.ext (by
     change Real.arccos (Circle.coeHom 1).re / Real.pi = 0; simp)
   have hθneg1 : θ (-1) = 1 := Subtype.ext (by
@@ -521,8 +480,8 @@ def homeomorphCircleBool : UnreducedSuspension Bool ≃ₜ Circle := by
       ext z; simp [le_total]
     rw [← continuousOn_univ, ← hcov]
     exact h1.union_of_isClosed h2
-      (isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtype_val))
-      (isClosed_le (Complex.continuous_im.comp continuous_subtype_val) continuous_const)
+      (isClosed_le continuous_const (Complex.continuous_im.comp continuous_subtypeVal))
+      (isClosed_le (Complex.continuous_im.comp continuous_subtypeVal) continuous_const)
   refine ⟨⟨toC, g, fun z ↦ ?_, fun z ↦ ?_⟩, toC.continuous, hg_cont⟩
   · induction z using UnreducedSuspension.inductionOn with
     | north => simp [toC, g, hθ1]
@@ -530,8 +489,8 @@ def homeomorphCircleBool : UnreducedSuspension Bool ≃ₜ Circle := by
     | mk p =>
       rcases p with ⟨t, b⟩
       have harccos : Real.arccos (Real.cos (Real.pi * t)) = Real.pi * t :=
-        Real.arccos_cos (mul_nonneg Real.pi_pos.le t.2.1)
-          (mul_le_of_le_one_right Real.pi_pos.le t.2.2)
+        Real.arccos_cos (mul_nonneg Real.pi_pos.le t.property.1)
+          (mul_le_of_le_one_right Real.pi_pos.le t.property.2)
       have hθ_exp (s : ℝ) (hs : s = 1 ∨ s = -1) : θ (Circle.exp (s * (Real.pi * t))) = t := by
         ext
         change Real.arccos (Circle.coeHom (Circle.exp (s * (Real.pi * t)))).re / Real.pi = t
@@ -540,9 +499,9 @@ def homeomorphCircleBool : UnreducedSuspension Bool ≃ₜ Circle := by
       cases b
       · dsimp only [toC]; rw [desc_mk]
         change g (Circle.exp (-Real.pi * t)) = mk (t, false)
-        rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+        rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
         · simp [show t = 0 from Subtype.ext ht0.symm, g, hθ1]
-        · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+        · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
           · simp [show t = 1 from Subtype.ext ht1, g, hexp_pi, hθneg1]
           · have hsin : 0 < Real.sin (Real.pi * t) :=
               Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht0)
@@ -558,8 +517,8 @@ def homeomorphCircleBool : UnreducedSuspension Bool ≃ₜ Circle := by
       · dsimp only [toC]; rw [desc_mk]
         change g (Circle.exp (Real.pi * t)) = mk (t, true)
         have hsin : 0 ≤ Real.sin (Real.pi * t) :=
-          Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le t.2.1)
-            (mul_le_of_le_one_right Real.pi_pos.le t.2.2)
+          Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le t.property.1)
+            (mul_le_of_le_one_right Real.pi_pos.le t.property.2)
         have him : (Circle.coeHom (Circle.exp (Real.pi * t))).im = Real.sin (Real.pi * t) := by
           rw [circle_coeHom_exp, Complex.exp_ofReal_mul_I_im]
         simp only [g, him ▸ hsin, ↓reduceIte]
@@ -1124,26 +1083,27 @@ theorem isPushout_subcomplex_sup (E F : Subcomplex C) :
       (TopCat.ofHom (ContinuousMap.inclusion
         (SetLike.coe_subset_coe.2 (inf_le_right : E ⊓ F ≤ F))))) : C(↥(E ⊔ F), s.pt) :=
     let f : ↥(E ⊔ F) → s.pt := fun x ↦
-      if hx : (x : X) ∈ E then s.inl ⟨x.1, hx⟩
-      else s.inr ⟨x.1, (show (x : X) ∈ E ∨ (x : X) ∈ F from x.2).resolve_left hx⟩
+      if hx : (x : X) ∈ E then s.inl ⟨x.val, hx⟩
+      else s.inr ⟨x.val, (show (x : X) ∈ E ∨ (x : X) ∈ F from x.property).resolve_left hx⟩
     have huniv : (Subtype.val ⁻¹' (E : Set X) : Set ↥(E ⊔ F)) ∪
         (Subtype.val ⁻¹' (F : Set X) : Set ↥(E ⊔ F)) = univ := by
-      ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ show (x : X) ∈ E ∨ (x : X) ∈ F from x.2⟩
+      ext x; exact ⟨fun _ ↦ trivial, fun _ ↦ show (x : X) ∈ E ∨ (x : X) ∈ F from x.property⟩
     have hcont₁ : ContinuousOn f (Subtype.val ⁻¹' (E : Set X) : Set ↥(E ⊔ F)) :=
       continuousOn_iff_continuous_domRestrict.2 <| (s.inl.hom.continuous.comp
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _)).congr fun y ↦ by
-          change s.inl ⟨y.1.1, y.2⟩ = f y.1; dsimp only [f]
-          split_ifs with h; { rfl }; exact absurd y.2 h
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)).congr fun y ↦ by
+          change s.inl ⟨y.val.val, y.property⟩ = f y.val; dsimp only [f]
+          split_ifs with h; { rfl }; exact absurd y.property h
     have hcont₂ : ContinuousOn f (Subtype.val ⁻¹' (F : Set X) : Set ↥(E ⊔ F)) :=
       continuousOn_iff_continuous_domRestrict.2 <| (s.inr.hom.continuous.comp
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _)).congr fun y ↦ by
-          change s.inr ⟨y.1.1, y.2⟩ = f y.1; dsimp only [f]
-          split_ifs with h; { exact (ConcreteCategory.congr_hom s.condition ⟨y.1.1, h, y.2⟩).symm }
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)).congr fun y ↦ by
+          change s.inr ⟨y.val.val, y.property⟩ = f y.val; dsimp only [f]
+          split_ifs with h; { exact
+              (ConcreteCategory.congr_hom s.condition ⟨y.val.val, h, y.property⟩).symm }
           rfl
     ⟨f, by
       rw [← continuousOn_univ, ← huniv]
-      exact hcont₁.union_of_isClosed hcont₂ (E.closed.preimage continuous_subtype_val)
-        (F.closed.preimage continuous_subtype_val)⟩
+      exact hcont₁.union_of_isClosed hcont₂ (E.closed.preimage continuous_subtypeVal)
+        (F.closed.preimage continuous_subtypeVal)⟩
   refine IsPushout.of_isColimit' ⟨hw⟩ (Limits.PushoutCocone.IsColimit.mk hw
     (fun s ↦ TopCat.ofHom (descFn s))
     (fun s ↦ by
@@ -1213,7 +1173,7 @@ private lemma homotopic_const_of_joined {Y Z : Type*} [TopologicalSpace Y] [Topo
 
 /-- **Connected CW subcomplex gluing theorem:** if `E, F : Subcomplex C` are connected with
 `E ⊓ F` nonempty and both inclusions `E ⊓ F → E`, `E ⊓ F → F` null-homotopic, then for any
-`0`-cells `e₀ ∈ E` and `f₀ ∈ F`, `E ⊔ F` is homotopy equivalent to the wedge sum of `(E, e₀)`,
+basepoints `e₀ : E` and `f₀ : F`, `E ⊔ F` is homotopy equivalent to the wedge sum of `(E, e₀)`,
 `(F, f₀)`, and `(UnreducedSuspension ↥(E ⊓ F), north)`. -/
 def homotopyEquivWedgeSumOfNullhomotopicOfConnected {E F : Subcomplex C}
     [ConnectedSpace E] [ConnectedSpace F] [Nonempty ↥(E ⊓ F)]
@@ -1221,9 +1181,7 @@ def homotopyEquivWedgeSumOfNullhomotopicOfConnected {E F : Subcomplex C}
         (SetLike.coe_subset_coe.2 (inf_le_left : E ⊓ F ≤ E))).Nullhomotopic)
     (hF : (ContinuousMap.inclusion
         (SetLike.coe_subset_coe.2 (inf_le_right : E ⊓ F ≤ F))).Nullhomotopic)
-    {e₀ : E} {f₀ : F}
-    (he₀ : (e₀ : X) ∈ skeletonLT (E : Set X) 1)
-    (hf₀ : (f₀ : X) ∈ skeletonLT (F : Set X) 1) :
+    (e₀ : E) (f₀ : F) :
     ↥(E ⊔ F) ≃ₕ
       TauCeti.WedgeSum (Topology.Homotopy.TwoPointGluing.wedgeFinThree (A := ↥(E ⊓ F)) e₀ f₀) := by
   have hpcE : PathConnectedSpace E := isPathConnected_iff_pathConnectedSpace.1 <|
@@ -1233,12 +1191,12 @@ def homotopyEquivWedgeSumOfNullhomotopicOfConnected {E F : Subcomplex C}
     (isConnected_iff_isPathConnected (C := (F : Set X))).1
       (isConnected_iff_connectedSpace.2 inferInstance)
   exact homotopyEquivWedgeSumOfNullhomotopic
-    (hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT (C := (E : Set X)) he₀)
-    (hasHomotopyExtensionProperty_singleton_of_mem_skeletonLT (C := (F : Set X)) hf₀)
+    (TauCeti.hasHomotopyExtensionProperty_singleton (C := (E : Set X)) (Set.notMem_empty _))
+    (TauCeti.hasHomotopyExtensionProperty_singleton (C := (F : Set X)) (Set.notMem_empty _))
     (hE.choose_spec.trans (homotopic_const_of_joined (hpcE.joined hE.choose e₀)))
     (hF.choose_spec.trans (homotopic_const_of_joined (hpcF.joined hF.choose f₀)))
 
-/-- Existence form of `homotopyEquivWedgeSumOfNullhomotopicOfConnected`, producing `0`-cells
+/-- Existence form of `homotopyEquivWedgeSumOfNullhomotopicOfConnected`, producing basepoints
 `e₀ ∈ E` and `f₀ ∈ F` automatically when `E` and `F` are connected and `E ⊓ F` is nonempty. -/
 theorem exists_homotopyEquiv_wedgeSum_of_nullhomotopic_of_connected {E F : Subcomplex C}
     [ConnectedSpace E] [ConnectedSpace F] [Nonempty ↥(E ⊓ F)]
@@ -1248,17 +1206,9 @@ theorem exists_homotopyEquiv_wedgeSum_of_nullhomotopic_of_connected {E F : Subco
         (SetLike.coe_subset_coe.2 (inf_le_right : E ⊓ F ≤ F))).Nullhomotopic) :
     ∃ (e₀ : E) (f₀ : F), Nonempty (↥(E ⊔ F) ≃ₕ
       TauCeti.WedgeSum (Topology.Homotopy.TwoPointGluing.wedgeFinThree (A := ↥(E ⊓ F)) e₀ f₀)) := by
-  obtain ⟨xE⟩ := ‹ConnectedSpace E›.toNonempty
-  obtain ⟨xF⟩ := ‹ConnectedSpace F›.toNonempty
-  obtain ⟨e₀, -⟩ := TauCeti.exists_joined_skeletonLT (C := (E : Set X)) (n := 0)
-    (A := (skeletonLT (E : Set X) 1 : Set X)) rfl
-    (skeletonLT (E : Set X) 1).subset_complex xE
-  obtain ⟨f₀, -⟩ := TauCeti.exists_joined_skeletonLT (C := (F : Set X)) (n := 0)
-    (A := (skeletonLT (F : Set X) 1 : Set X)) rfl
-    (skeletonLT (F : Set X) 1).subset_complex xF
-  refine ⟨⟨e₀.1, (skeletonLT (E : Set X) 1).subset_complex e₀.2⟩,
-    ⟨f₀.1, (skeletonLT (F : Set X) 1).subset_complex f₀.2⟩,
-    ⟨homotopyEquivWedgeSumOfNullhomotopicOfConnected hE hF e₀.2 f₀.2⟩⟩
+  obtain ⟨e₀⟩ := ‹ConnectedSpace E›.toNonempty
+  obtain ⟨f₀⟩ := ‹ConnectedSpace F›.toNonempty
+  exact ⟨e₀, f₀, ⟨homotopyEquivWedgeSumOfNullhomotopicOfConnected hE hF e₀ f₀⟩⟩
 
 end SubcomplexGluing
 
@@ -1333,8 +1283,8 @@ private noncomputable def wedgeCircleSubcomplex (s : Fin 2) :
           simpa [closedCell_zero_eq_singleton, TauCeti.WedgeSum.map_zero_circleCWComplex,
             basePt] using hw
         exact hbase_mem
-      · have hi : i.1 = e := i.2; rw [hi]
-      · exact (TauCeti.WedgeSum.isEmpty_cell_circleCWComplex (by omega)).elim i.1)
+      · have hi : i.val = e := i.property; rw [hi]
+      · exact (TauCeti.WedgeSum.isEmpty_cell_circleCWComplex (by omega)).elim i.val)
     (by
       refine subset_antisymm (iUnion₂_subset fun n i ↦ ?_) ?_
       · rcases n with _ | _ | k
@@ -1343,8 +1293,8 @@ private noncomputable def wedgeCircleSubcomplex (s : Fin 2) :
             simpa [openCell_zero_eq_singleton, TauCeti.WedgeSum.map_zero_circleCWComplex,
               basePt] using hw
           exact hbase_mem
-        · have hi : i.1 = e := i.2; rw [hi]; exact openCell_subset_closedCell 1 e
-        · exact (TauCeti.WedgeSum.isEmpty_cell_circleCWComplex (by omega)).elim i.1
+        · have hi : i.val = e := i.property; rw [hi]; exact openCell_subset_closedCell 1 e
+        · exact (TauCeti.WedgeSum.isEmpty_cell_circleCWComplex (by omega)).elim i.val
       · rw [TauCeti.WedgeSum.closedCell_one_circleCWComplex]
         intro w hw
         by_cases hbase : w = TauCeti.WedgeSum.base basePt
@@ -1406,7 +1356,7 @@ theorem wedgeCircles_fin_two_subcomplex_gluing_witness :
       rcases TauCeti.WedgeSum.incl_eq_incl_iff.1 (hc.trans hd.symm) with ⟨h1, _⟩ | hpair
       · rw [← hc, h1, TauCeti.WedgeSum.incl_apply_self]
       · simp at hpair
-    exact (ha a.1 a.2).trans (ha b.1 b.2).symm
+    exact (ha a.val a.property).trans (ha b.val b.property).symm
   have hcE : ConnectedSpace E := isConnected_iff_connectedSpace.1 <| by
     simpa [hE_eq] using isConnected_range (TauCeti.WedgeSum.incl basePt 0).continuous
   have hcF : ConnectedSpace F := isConnected_iff_connectedSpace.1 <| by

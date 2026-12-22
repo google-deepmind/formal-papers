@@ -36,6 +36,12 @@ $\mathrm{BDF}3$, and zero-instability of $\mathrm{BDF}7$ via Rouché's theorem.
   `LinearMultistep.not_satisfiesDahlquistRootCondition_bdfUnnormRho_seven`,
   `LinearMultistep.not_isZeroStable_bdf7`: linear stability classification and $\mathrm{BDF}7$
   zero-instability.
+
+## References
+
+* Yongyong Cai, Jingrun Chen, Cheng Wang, Changjian Xie, *Convergence Analysis of A Second-order
+  Accurate, Linear Numerical Scheme for The Landau-Lifshitz Equation with Large Damping
+  Parameters*, arXiv:2111.07537 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

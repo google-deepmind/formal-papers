@@ -32,7 +32,8 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Support
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Transforms
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Complex Gaussian MIMO Channels and Instantaneous Dispersion
@@ -96,6 +97,8 @@ multiple-output (MIMO) wireless channels under standard Lean axioms:
   2005, Chapters 7–8 and Appendix A.
 * W. Yang, G. Durisi, T. Koch, and Y. Polyanskiy, *Quasi-static multiple-antenna fading channels at
   finite blocklength*, IEEE Transactions on Information Theory 60 (2014), 4232–4265.
+* Wenchi Cheng, Jingqing Wang, Zhuohui Yao, Wei Zhang, *Fundamental for Delay and Reliability
+  Guarantees for Emergency UAV*, arXiv:2604.18595 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

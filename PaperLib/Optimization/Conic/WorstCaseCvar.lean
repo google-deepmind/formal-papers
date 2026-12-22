@@ -6,6 +6,7 @@ public import PaperLib.Probability.Moments.SecondMomentMatrix
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -54,7 +55,11 @@ Conditional Value-at-Risk (`ProbabilityTheory.wcCvar`) over second-order moment 
 - `ProbabilityTheory.wcCvar_quadForm_le_sdp`, `ProbabilityTheory.wcCvar_quadForm_eq_sdp`
 - `ProbabilityTheory.exists_twoRadius_extremal_measure`,
   `ProbabilityTheory.wcCvar_inv_cov_quadForm_eq`
--/
+
+## References
+
+* Masako Kishida, *Distributionally Robust Safety Verification of Neural Networks via Worst-Case
+  CVaR*, arXiv:2509.17413 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -626,8 +631,7 @@ private lemma augQuadForm_quadLossMatrix_eq [Fintype ι] (A : Matrix ι ι ℝ) 
   rw [h1]; ring
 
 /-- **Weak duality for quadratic `WC-CVaR`**: for `S ⪰ 0`, `ε ∈ (0, 1]`, and any feasible dual
-pair `(β, N)` with `N ⪰ 0` and `N - M(β) ⪰ 0`, `WC-CVaR_{𝒫(μ, S), ε}(L) ≤ β + ε⁻¹ Tr(Ω(μ, S) N)`.
--/
+pair `(β, N)` with `N ⪰ 0` and `N - M(β) ⪰ 0`, `WC-CVaR_{𝒫(μ, S), ε}(L) ≤ β + ε⁻¹ Tr(Ω(μ, S) N)`. -/
 theorem wcCvar_quadForm_le_sdp [Fintype ι] {μ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
     (hS : S.PosSemidef) {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
     (A : Matrix ι ι ℝ) (θ : ι → ℝ) (ρ β : ℝ)
@@ -665,10 +669,6 @@ theorem wcCvar_quadForm_le_sdp [Fintype ι] {μ : EuclideanSpace ℝ ι} {S : Ma
           (integrable_quadForm_of_mem_momentAmbiguitySet hP A θ ρ) β) hint_dom hpt_le
     _ = (augmentedMomentMatrix μ S * N).trace :=
         integral_quadForm_eq_trace_augmentedMomentMatrix hP N
-
-private lemma diag_add_diag_posDef {n : Type*} [Finite n] [DecidableEq n] (t : ℝ) (ht : 0 < t) :
-    (t • (1 : Matrix n n ℝ)).PosDef :=
-  have := Fintype.ofFinite n; Matrix.PosDef.one.smul ht
 
 private lemma diag_sub_posDef_of_sum_abs_lt {n : Type*} [Fintype n] [DecidableEq n]
     {M : Matrix n n ℝ} (hM : M.IsSymm) {t : ℝ} (ht : ∑ p : n × n, |M p.1 p.2| < t) :
@@ -708,24 +708,6 @@ private lemma fromBlocks_diag_posDef {m n : Type*} [Finite m] [Finite n]
       have hd_nn : 0 ≤ (z ∘ Sum.inr) ⬝ᵥ D *ᵥ (z ∘ Sum.inr) := by
         simpa only [star_trivial] using hD.posSemidef.dotProduct_mulVec_nonneg (z ∘ Sum.inr)
       linarith
-
-private lemma fromBlocks_diag_posSemidef {m n : Type*} [Finite m] [Finite n]
-    {A : Matrix m m ℝ} {D : Matrix n n ℝ} (hA : A.PosSemidef) (hD : D.PosSemidef) :
-    (Matrix.fromBlocks A 0 0 D).PosSemidef := by
-  have := Fintype.ofFinite m; have := Fintype.ofFinite n
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun z ↦ ?_
-  · rw [Matrix.isHermitian_iff_isSymm, Matrix.IsSymm, Matrix.fromBlocks_transpose,
-      Matrix.transpose_zero, Matrix.transpose_zero, hA.isHermitian.isSymm.eq,
-      hD.isHermitian.isSymm.eq]
-  · have hquad : star z ⬝ᵥ Matrix.fromBlocks A 0 0 D *ᵥ z =
-        (z ∘ Sum.inl) ⬝ᵥ A *ᵥ (z ∘ Sum.inl) + (z ∘ Sum.inr) ⬝ᵥ D *ᵥ (z ∘ Sum.inr) := by
-      simp [dotProduct, mulVec, Fintype.sum_sum_type]
-    rw [hquad]
-    have ha_nn : 0 ≤ (z ∘ Sum.inl) ⬝ᵥ A *ᵥ (z ∘ Sum.inl) := by
-      simpa only [star_trivial] using hA.dotProduct_mulVec_nonneg (z ∘ Sum.inl)
-    have hd_nn : 0 ≤ (z ∘ Sum.inr) ⬝ᵥ D *ᵥ (z ∘ Sum.inr) := by
-      simpa only [star_trivial] using hD.dotProduct_mulVec_nonneg (z ∘ Sum.inr)
-    linarith
 
 private def symSingle {n : Type*} [DecidableEq n] (a b : n) : Matrix n n ℝ :=
   (1 / 2 : ℝ) • (Matrix.single a b 1 + Matrix.single b a 1)
@@ -784,23 +766,23 @@ private def symOfOff22 {ι : Type*} [DecidableEq ι] (y : Off22 ι → ℝ) :
 
 private lemma sum_off22_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {α : Type*} [AddCommMonoid α]
     (f : (ι ⊕ Unit) × (ι ⊕ Unit) → α) (hf : f (Sum.inr (), Sum.inr ()) = 0) :
-    (∑ p : Off22 ι, f p.1) = ∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), f p := by
+    (∑ p : Off22 ι, f p.val) = ∑ p : (ι ⊕ Unit) × (ι ⊕ Unit), f p := by
   classical
   have h1 := Fintype.sum_subtype_add_sum_subtype
     (fun p : (ι ⊕ Unit) × (ι ⊕ Unit) ↦ p ≠ (Sum.inr (), Sum.inr ())) f
   have h2 :
-      (∑ p : {p : (ι ⊕ Unit) × (ι ⊕ Unit) // ¬p ≠ (Sum.inr (), Sum.inr ())}, f p.1) = 0 := by
+      (∑ p : {p : (ι ⊕ Unit) × (ι ⊕ Unit) // ¬p ≠ (Sum.inr (), Sum.inr ())}, f p.val) = 0 := by
     refine Finset.sum_eq_zero fun p _ ↦ ?_
-    have hp : p.1 = (Sum.inr (), Sum.inr ()) := not_not.mp p.2
+    have hp : p.val = (Sum.inr (), Sum.inr ()) := not_not.mp p.property
     rw [hp, hf]
   rw [h2, add_zero] at h1
   exact h1
 
 private lemma sum_smul_symSingle_off22_eq [Fintype ι] [DecidableEq ι] (y : Off22 ι → ℝ) :
-    (∑ p : Off22 ι, y p • symSingle p.1.1 p.1.2) = symOfOff22 y := by
-  have h1 : (∑ p : Off22 ι, y p • symSingle p.1.1 p.1.2) =
-      ∑ p : Off22 ι, extendOff22 y p.1 • symSingle p.1.1 p.1.2 :=
-    Finset.sum_congr rfl fun p _ ↦ by simp [extendOff22, p.2]
+    (∑ p : Off22 ι, y p • symSingle p.val.1 p.val.2) = symOfOff22 y := by
+  have h1 : (∑ p : Off22 ι, y p • symSingle p.val.1 p.val.2) =
+      ∑ p : Off22 ι, extendOff22 y p.val • symSingle p.val.1 p.val.2 :=
+    Finset.sum_congr rfl fun p _ ↦ by simp [extendOff22, p.property]
   rw [h1, sum_off22_eq (fun p ↦ extendOff22 y p • symSingle p.1 p.2) (by simp [extendOff22])]
   exact sum_smul_symSingle_eq (extendOff22 y)
 
@@ -808,15 +790,15 @@ private def wccvarSDP [DecidableEq ι] (ε : ℝ)
     (Ω M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) :
     Optimization.SymmSDP (Off22 ι) ((ι ⊕ Unit) ⊕ (ι ⊕ Unit)) where
   cost := Matrix.fromBlocks (ε⁻¹ • Ω - e22Mat) 0 0 e22Mat
-  constraint p := Matrix.fromBlocks (symSingle p.1.1 p.1.2) 0 0 (-symSingle p.1.1 p.1.2)
-  rhs p := M₀ p.1.1 p.1.2
+  constraint p := Matrix.fromBlocks (symSingle p.val.1 p.val.2) 0 0 (-symSingle p.val.1 p.val.2)
+  rhs p := M₀ p.val.1 p.val.2
 
 private lemma wccvarSDP_isSymm [DecidableEq ι] (ε : ℝ)
     {Ω : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ} (hΩ : Ω.IsSymm)
     (M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) : (wccvarSDP ε Ω M₀).IsSymm := by
   refine ⟨?_, fun p ↦ ?_⟩
   · ext (a | a) (b | b) <;> simp [wccvarSDP, hΩ.apply, isSymm_e22Mat.apply]
-  · ext (a | a) (b | b) <;> simp [wccvarSDP, (isSymm_symSingle p.1.1 p.1.2).apply]
+  · ext (a | a) (b | b) <;> simp [wccvarSDP, (isSymm_symSingle p.val.1 p.val.2).apply]
 
 private lemma wccvarSDP_dualSlack_eq [Fintype ι] [DecidableEq ι] (ε : ℝ)
     (Ω M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) (y : Off22 ι → ℝ) :
@@ -824,7 +806,7 @@ private lemma wccvarSDP_dualSlack_eq [Fintype ι] [DecidableEq ι] (ε : ℝ)
       Matrix.fromBlocks (ε⁻¹ • Ω - (e22Mat + symOfOff22 y)) 0 0 (e22Mat + symOfOff22 y) := by
   rw [Optimization.SymmSDP.dualSlack_def]; dsimp only [wccvarSDP]
   have hsum : (∑ p : Off22 ι,
-      y p • Matrix.fromBlocks (symSingle p.1.1 p.1.2) 0 0 (-symSingle p.1.1 p.1.2)) =
+      y p • Matrix.fromBlocks (symSingle p.val.1 p.val.2) 0 0 (-symSingle p.val.1 p.val.2)) =
       Matrix.fromBlocks (symOfOff22 y) 0 0 (-symOfOff22 y) := by
     rw [← sum_smul_symSingle_off22_eq y]; ext (a | a) (b | b) <;> simp [Matrix.sum_apply]
   rw [hsum]; ext (a | a) (b | b) <;> simp [sub_sub]
@@ -839,7 +821,7 @@ private lemma wccvarSDP_primalFeasible_exists [Fintype ι] [DecidableEq ι] (ε 
       Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
     linarith
   have ht1_pd : (t • (1 : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ)).PosDef :=
-    diag_add_diag_posDef t ht_pos
+    Matrix.PosDef.one.smul ht_pos
   have htM_pd : (t • (1 : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) - M₀).PosDef :=
     diag_sub_posDef_of_sum_abs_lt hM₀ (by dsimp only [t]; linarith)
   refine ⟨Matrix.fromBlocks (t • 1) 0 0 (t • 1 - M₀),
@@ -848,8 +830,9 @@ private lemma wccvarSDP_primalFeasible_exists [Fintype ι] [DecidableEq ι] (ε 
   rw [symmTraceInner_fromBlocks_diag, Matrix.symmTraceInner_neg_left,
     symmTraceInner_symSingle, symmTraceInner_symSingle]
   simp only [Matrix.submatrix_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₂]
-  rw [ht1_pd.isHermitian.isSymm.apply p.1.2 p.1.1, htM_pd.isHermitian.isSymm.apply p.1.2 p.1.1,
-    hM₀.apply p.1.2 p.1.1]
+  rw [ht1_pd.isHermitian.isSymm.apply p.val.2 p.val.1, htM_pd.isHermitian.isSymm.apply p.val.2
+      p.val.1,
+    hM₀.apply p.val.2 p.val.1]
   simp only [Matrix.sub_apply]; ring
 
 private lemma wccvarSDP_strictlyDualFeasible [Fintype ι] [DecidableEq ι]
@@ -858,9 +841,9 @@ private lemma wccvarSDP_strictlyDualFeasible [Fintype ι] [DecidableEq ι]
     (hΩ22 : Ω (Sum.inr ()) (Sum.inr ()) = 1)
     (M₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ) :
     ∃ y₀ : Off22 ι → ℝ, (wccvarSDP ε Ω M₀).IsStrictlyDualFeasible y₀ := by
-  refine ⟨fun p ↦ Ω p.1.1 p.1.2, ?_⟩
+  refine ⟨fun p ↦ Ω p.val.1 p.val.2, ?_⟩
   rw [Optimization.SymmSDP.isStrictlyDualFeasible_iff, wccvarSDP_dualSlack_eq]
-  have hZ : e22Mat + symOfOff22 (fun p : Off22 ι ↦ Ω p.1.1 p.1.2) = Ω := by
+  have hZ : e22Mat + symOfOff22 (fun p : Off22 ι ↦ Ω p.val.1 p.val.2) = Ω := by
     ext a b
     simp only [Matrix.add_apply, e22Mat, Matrix.single_apply, symOfOff22, symOfPairs,
       Matrix.of_apply, extendOff22]
@@ -1177,7 +1160,7 @@ theorem wcCvar_quadForm_eq_sdp [Fintype ι]
         Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
       linarith
     refine ⟨0 + ε⁻¹ * (augmentedMomentMatrix μ S * (t • 1)).trace, 0, t • 1,
-      (diag_add_diag_posDef t ht_pos).posSemidef,
+      (Matrix.PosDef.one.smul ht_pos).posSemidef,
       (diag_sub_posDef_of_sum_abs_lt (isSymm_quadLossMatrix hA θ ρ 0)
         (by dsimp only [t]; linarith)).posSemidef, rfl⟩
   have hDualBdd : BddBelow DualSet :=
@@ -1277,7 +1260,7 @@ theorem wcCvar_quadForm_eq_sdp [Fintype ι]
             (by simp [extendOff22])]
           simp only [Optimization.SymmSDP.dualObjective_def, P_sdp, wccvarSDP]
           refine Finset.sum_congr rfl fun p _ ↦ ?_
-          simp [extendOff22, p.2]
+          simp [extendOff22, p.property]
         rw [show M₀ * Z = M₀ * e22Mat + M₀ * symOfOff22 y by simp [Z, Matrix.mul_add],
           Matrix.trace_add, htr_e22, htr_off]; ring
       have htr_le := trace_le_wcCvar_of_dualFeasible hε₀ hε₁ A θ ρ hZ_psd hSlack hZ22
@@ -1427,7 +1410,7 @@ theorem wcCvar_inv_cov_quadForm_eq {ι : Type*} [Fintype ι] [Nonempty ι] [Deci
       (fun x ↦ x.ofLp ⬝ᵥ S⁻¹ *ᵥ x.ofLp) ≤ d / ε := by
     let N : Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℝ := Matrix.fromBlocks S⁻¹ 0 0 (0 : Matrix Unit Unit ℝ)
     have hN_psd : N.PosSemidef :=
-      fromBlocks_diag_posSemidef hS.inv.posSemidef Matrix.PosSemidef.zero
+      hS.inv.posSemidef.fromBlocks_zero_zero Matrix.PosSemidef.zero
     have hNM_psd : (N - Matrix.fromBlocks S⁻¹ (Matrix.replicateCol Unit 0)
         (Matrix.replicateRow Unit 0) ((0 - 0 : ℝ) • (1 : Matrix Unit Unit ℝ))).PosSemidef := by
       have hzero : N - Matrix.fromBlocks S⁻¹ (Matrix.replicateCol Unit 0)

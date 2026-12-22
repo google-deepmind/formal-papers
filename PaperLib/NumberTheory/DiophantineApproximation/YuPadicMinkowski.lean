@@ -166,7 +166,7 @@ theorem exists_lattice_point_near {r : ℕ} (L : Submodule ℤ (EuclideanSpace �
   let B := e.ofZLatticeBasis ℝ L
   let m : Fin r → ℤ := fun i ↦ round (B.repr x i)
   let y : EuclideanSpace ℝ (Fin r) := ∑ i, m i • (e i : EuclideanSpace ℝ (Fin r))
-  refine ⟨y, Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (e i).2, ?_⟩
+  refine ⟨y, Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (e i).property, ?_⟩
   have hx : x = ∑ i, B.repr x i • (e i : EuclideanSpace ℝ (Fin r)) := by
     conv_lhs => rw [← B.sum_repr x]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -266,7 +266,7 @@ theorem lattice_ball_ncard_ge {r : ℕ} (hr : 0 < r)
     obtain ⟨g, hg, _⟩ :=
       ZSpan.exist_unique_vadd_mem_fundamentalDomain (e.ofZLatticeBasis ℝ L) (x + c)
     have hgL : (g : EuclideanSpace ℝ (Fin r)) ∈ L :=
-      (IsConcreteLE.le_iff.mp (Basis.ofZLatticeBasis_span ℝ L e).le) g.2
+      (le_iff_mem_imp_mem.mp (Basis.ofZLatticeBasis_span ℝ L e).le) g.property
     let y : EuclideanSpace ℝ (Fin r) := -(g : EuclideanSpace ℝ (Fin r))
     have hyL : y ∈ L := L.neg_mem hgL
     have huP : (x - y) ∈ P := by
@@ -430,7 +430,7 @@ theorem lattice_sumset_mem {r : ℕ} (L : Submodule ℤ (EuclideanSpace ℝ (Fin
   have hx_eq : x = ∑ i, n i • (e i : EuclideanSpace ℝ (Fin r)) := by
     have h := congrArg Subtype.val (e.sum_repr ⟨x, hxL⟩).symm
     simpa only [Submodule.coe_sum, SetLike.val_smul, n] using h
-  refine ⟨f, fun s ↦ ⟨Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (e i).2, ?_⟩, ?_⟩
+  refine ⟨f, fun s ↦ ⟨Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (e i).property, ?_⟩, ?_⟩
   · have hdiff : f s - ((t : ℝ)⁻¹ • x) =
         ∑ i, ((m s i : ℝ) - (n i : ℝ) / (t : ℝ)) • (e i : EuclideanSpace ℝ (Fin r)) := by
       conv_lhs => rw [hx_eq]
@@ -629,7 +629,7 @@ theorem weightedBall_minkowski_bounds {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (
     · rintro y ⟨hyR, hyL⟩
       rw [← range_latRealizeMap hhpos Λ] at hyL
       rcases hyL with ⟨x, rfl⟩
-      refine ⟨x.1, ⟨x.2, ?_⟩, rfl⟩
+      refine ⟨x.val, ⟨x.property, ?_⟩, rfl⟩
       rw [← norm_latRealizeMap hhpos Λ x]
       exact mem_closedBall_zero_iff.mp hyR
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -672,7 +672,7 @@ theorem weightedBall_minkowski_bounds {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (
       rw [← range_latRealizeMap hhpos Λ] at hm
       exact hm
     choose g hg using hpre
-    refine ⟨fun s ↦ (g s : Fin n → ℤ), fun s ↦ ⟨(g s).2, ?_⟩, ?_⟩
+    refine ⟨fun s ↦ (g s : Fin n → ℤ), fun s ↦ ⟨(g s).property, ?_⟩, ?_⟩
     · rw [← norm_latRealizeMap hhpos Λ (g s), hg s]; exact (hf s).2
     · have hsum_sub : ∑ s, g s = ⟨x, hx.1⟩ := by
         apply latRealizeMap_injective hhpos Λ
@@ -702,11 +702,11 @@ private noncomputable def splitBasis {n : ℕ} {Λ₀ Λ₁ : Submodule ℤ (Fin
     (hQ_ne : Nonempty ι₂) :
     Basis (ι₁ ⊕ ι₂) ℤ Λ₀ := by
   let Λ₁' : Submodule ℤ Λ₀ := Λ₁.comap Λ₀.subtype
-  refine Basis.mk (v := Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩) b₂) ?_ ?_
+  refine Basis.mk (v := Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩) b₂) ?_ ?_
   · rw [linearIndependent_iff']
     intro s c hc
     have hq : ∑ a ∈ s, c a • Submodule.mkQ Λ₁'
-        (Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩) b₂ a) = 0 := by
+        (Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩) b₂ a) = 0 := by
       have h := congrArg (Submodule.mkQ Λ₁') hc
       simpa only [map_sum, map_zsmul, map_zero] using h
     have hsumQ : ∑ j ∈ s.preimage Sum.inr (Set.injOn_of_injective Sum.inr_injective),
@@ -714,14 +714,14 @@ private noncomputable def splitBasis {n : ℕ} {Λ₀ Λ₁ : Submodule ℤ (Fin
       rw [← hq]
       symm
       have hdrop : ∑ a ∈ s, c a • Submodule.mkQ Λ₁'
-          (Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩) b₂ a) =
+          (Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩) b₂ a) =
           ∑ a ∈ s.filter (fun x ↦ x.isRight), c a • Submodule.mkQ Λ₁'
-            (Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩) b₂ a) := by
+            (Sum.elim (fun i ↦ ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩) b₂ a) := by
         refine (Finset.sum_subset (Finset.filter_subset _ _) fun a ha hnot ↦ ?_).symm
         rcases a with i | j
         · simp only [Sum.elim_inl]
-          have h0 : Submodule.mkQ Λ₁' ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩ = 0 :=
-            (Submodule.Quotient.mk_eq_zero Λ₁').mpr (b₁ i).2
+          have h0 : Submodule.mkQ Λ₁' ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩ = 0 :=
+            (Submodule.Quotient.mk_eq_zero Λ₁').mpr (b₁ i).property
           rw [h0, smul_zero]
         · exact (hnot (Finset.mem_filter.mpr ⟨ha, rfl⟩)).elim
       rw [hdrop]
@@ -788,7 +788,7 @@ private noncomputable def splitBasis {n : ℕ} {Λ₀ Λ₁ : Submodule ℤ (Fin
   · intro x _
     set q := Submodule.mkQ Λ₁' x
     set y := ∑ j, bQ.repr q j • b₂ j
-    have hdiff : (x - y : Λ₀).1 ∈ Λ₁ := by
+    have hdiff : (x - y : Λ₀).val ∈ Λ₁ := by
       change x - y ∈ Λ₁'
       rw [← Submodule.Quotient.mk_eq_zero]
       change Submodule.mkQ Λ₁' (x - y) = 0
@@ -799,17 +799,17 @@ private noncomputable def splitBasis {n : ℕ} {Λ₀ Λ₁ : Submodule ℤ (Fin
               Finset.sum_congr rfl fun j _ ↦ by rw [map_zsmul]; exact congrArg _ (hb₂ j)
           _ = q := bQ.sum_repr q
       rw [hyq, sub_self]
-    have h1 : (⟨(x - y : Λ₀).1, hdiff⟩ : Λ₁) =
-        ∑ i, b₁.repr ⟨(x - y : Λ₀).1, hdiff⟩ i • b₁ i := (b₁.sum_repr _).symm
-    have hx_eq : x = (∑ i, b₁.repr ⟨(x - y : Λ₀).1, hdiff⟩ i •
-          (⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩ : Λ₀)) + y := by
+    have h1 : (⟨(x - y : Λ₀).val, hdiff⟩ : Λ₁) =
+        ∑ i, b₁.repr ⟨(x - y : Λ₀).val, hdiff⟩ i • b₁ i := (b₁.sum_repr _).symm
+    have hx_eq : x = (∑ i, b₁.repr ⟨(x - y : Λ₀).val, hdiff⟩ i •
+          (⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩ : Λ₀)) + y := by
       apply Subtype.ext
       have h1val := congrArg Subtype.val h1
       simp only [Submodule.coe_sum, SetLike.val_smul] at h1val
       simp only [Submodule.coe_add, Submodule.coe_sum, SetLike.val_smul]
-      calc (x : Fin n → ℤ) = (x - y : Λ₀).1 + (y : Fin n → ℤ) := by
+      calc (x : Fin n → ℤ) = (x - y : Λ₀).val + (y : Fin n → ℤ) := by
             simp [sub_add_cancel]
-        _ = (∑ i, b₁.repr ⟨(x - y : Λ₀).1, hdiff⟩ i • (b₁ i : Fin n → ℤ)) +
+        _ = (∑ i, b₁.repr ⟨(x - y : Λ₀).val, hdiff⟩ i • (b₁ i : Fin n → ℤ)) +
               (y : Fin n → ℤ) := congrArg (· + (y : Fin n → ℤ)) h1val
     rw [hx_eq]
     refine Submodule.add_mem _ (Submodule.sum_mem _ fun i _ ↦
@@ -822,7 +822,7 @@ private theorem splitBasis_inl {n : ℕ} {Λ₀ Λ₁ : Submodule ℤ (Fin n →
     (b₁ : Basis ι₁ ℤ Λ₁) (bQ : Basis ι₂ ℤ (Λ₀ ⧸ Λ₁.comap Λ₀.subtype))
     (b₂ : ι₂ → Λ₀) (hb₂ : ∀ j, Submodule.Quotient.mk (p := Λ₁.comap Λ₀.subtype) (b₂ j) = bQ j)
     (hQ_ne : Nonempty ι₂) (i : ι₁) :
-    splitBasis hle b₁ bQ b₂ hb₂ hQ_ne (Sum.inl i) = ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩ := by
+    splitBasis hle b₁ bQ b₂ hb₂ hQ_ne (Sum.inl i) = ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩ := by
   simp [splitBasis]
 
 private theorem splitBasis_inr {n : ℕ} {Λ₀ Λ₁ : Submodule ℤ (Fin n → ℤ)} (hle : Λ₁ ≤ Λ₀)
@@ -849,8 +849,8 @@ private theorem exists_latSpan_covering_radius {n : ℕ} {h : Fin n → ℝ} (hh
   obtain ⟨z, hzL, hnear⟩ := exists_lattice_point_near (latRealize hh Λ) e (latIso hh Λ ⟨w, hw⟩)
   rw [← range_latRealizeMap hh Λ] at hzL
   rcases hzL with ⟨y, rfl⟩
-  refine ⟨y.1, y.2, ?_⟩
-  have hnorm : ‖w - weightedEmbed h y.1‖ = ‖latIso hh Λ ⟨w, hw⟩ - latRealizeMap hh Λ y‖ := by
+  refine ⟨y.val, y.property, ?_⟩
+  have hnorm : ‖w - weightedEmbed h y.val‖ = ‖latIso hh Λ ⟨w, hw⟩ - latRealizeMap hh Λ y‖ := by
     rw [latRealizeMap_eq_latIso, ← map_sub, LinearIsometryEquiv.norm_map]
     rfl
   rw [hnorm]
@@ -862,9 +862,9 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
     (hr'_pos : 0 < Module.finrank ℤ Λ₀ - Module.finrank ℤ Λ₁) :
     let r' := Module.finrank ℤ Λ₀ - Module.finrank ℤ Λ₁
     ∃ (projΛ₀ : Λ₀ →ₗ[ℤ] EuclideanSpace ℝ (Fin r')) (v : Fin r' → Λ₀),
-      (∀ x : Λ₀, projΛ₀ x = 0 ↔ x.1 ∈ Λ₁) ∧
+      (∀ x : Λ₀, projΛ₀ x = 0 ↔ x.val ∈ Λ₁) ∧
       (∀ x : Λ₀, ‖projΛ₀ x‖ =
-        ‖weightedEmbed h x.1 - (latSpan h Λ₁).starProjection (weightedEmbed h x.1)‖) ∧
+        ‖weightedEmbed h x.val - (latSpan h Λ₁).starProjection (weightedEmbed h x.val)‖) ∧
       LinearIndependent ℝ (fun j : Fin r' ↦ projΛ₀ (v j)) ∧
       LinearMap.range projΛ₀ = Submodule.span ℤ (Set.range (fun j : Fin r' ↦ projΛ₀ (v j))) ∧
       latCovolume h Λ₀ ^ 2 =
@@ -882,7 +882,7 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
     · right
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hcq
       rw [Submodule.Quotient.mk_eq_zero]
-      exact hsat x.1 x.2 c hc hcq
+      exact hsat x.val x.property c hc hcq
   have hfree : Module.Free ℤ (Λ₀ ⧸ Λ₁') := Module.free_of_finite_type_torsion_free'
   let bQ := Free.chooseBasis ℤ (Λ₀ ⧸ Λ₁')
   have hlift : ∀ j, ∃ x : Λ₀, Submodule.Quotient.mk (p := Λ₁') x = bQ j :=
@@ -900,7 +900,7 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
     have hr_eq : r₁ = r₀ := by dsimp only [r₁, r₀]; rw [hEq]
     omega
   let b₀ := splitBasis hle b₁ bQ b₂ hb₂ hQ_ne
-  have hb₀_inl : ∀ i, b₀ (Sum.inl i) = ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩ :=
+  have hb₀_inl : ∀ i, b₀ (Sum.inl i) = ⟨(b₁ i : Fin n → ℤ), hle (b₁ i).property⟩ :=
     splitBasis_inl hle b₁ bQ b₂ hb₂ hQ_ne
   have hb₀_inr : ∀ j, b₀ (Sum.inr j) = b₂ j :=
     splitBasis_inr hle b₁ bQ b₂ hb₂ hQ_ne
@@ -937,52 +937,53 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
         change weightedEmbed h (c • x) - W₁.starProjection (weightedEmbed h (c • x)) =
           c • (weightedEmbed h x - W₁.starProjection (weightedEmbed h x))
         rw [map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, map_smul, ← smul_sub, Int.cast_smul_eq_zsmul] }
-  have hproj_mem : ∀ x : Λ₀, proj x.1 ∈ Wperp := fun x ↦
-    ⟨W₀.sub_mem (mem_latSpan_of_mem x.2) (hW₁_le (Submodule.starProjection_apply_mem W₁ _)),
+  have hproj_mem : ∀ x : Λ₀, proj x.val ∈ Wperp := fun x ↦
+    ⟨W₀.sub_mem (mem_latSpan_of_mem x.property) (hW₁_le (Submodule.starProjection_apply_mem W₁ _)),
       Submodule.sub_starProjection_mem_orthogonal (K := W₁) _⟩
   let projΛ₀ : Λ₀ →ₗ[ℤ] EuclideanSpace ℝ (Fin r') :=
-    { toFun := fun x ↦ isoPerp ⟨proj x.1, hproj_mem x⟩
+    { toFun := fun x ↦ isoPerp ⟨proj x.val, hproj_mem x⟩
       map_add' := fun x y ↦ by
-        rw [← map_add]; congr 1; apply Subtype.ext; exact proj.map_add x.1 y.1
+        rw [← map_add]; congr 1; apply Subtype.ext; exact proj.map_add x.val y.val
       map_smul' := fun c x ↦ by
-        change isoPerp ⟨proj (c • x.1), _⟩ = c • isoPerp ⟨proj x.1, _⟩
+        change isoPerp ⟨proj (c • x.val), _⟩ = c • isoPerp ⟨proj x.val, _⟩
         rw [← Int.cast_smul_eq_zsmul ℝ c (isoPerp _), ← isoPerp.map_smul]
         congr 1; apply Subtype.ext
-        change proj (c • x.1) = (c : ℝ) • proj x.1
+        change proj (c • x.val) = (c : ℝ) • proj x.val
         rw [proj.map_smul, ← Int.cast_smul_eq_zsmul ℝ] }
-  have hproj_ker : ∀ x : Λ₀, projΛ₀ x = 0 ↔ x.1 ∈ Λ₁ := by
+  have hproj_ker : ∀ x : Λ₀, projΛ₀ x = 0 ↔ x.val ∈ Λ₁ := by
     intro x
     constructor
     · intro h0
-      have hp0 : proj x.1 = 0 :=
+      have hp0 : proj x.val = 0 :=
         congrArg Subtype.val (isoPerp.injective (h0.trans (map_zero isoPerp).symm))
-      have hmemW₁ : weightedEmbed h x.1 ∈ W₁ := by
-        have : weightedEmbed h x.1 = W₁.starProjection (weightedEmbed h x.1) := sub_eq_zero.mp hp0
+      have hmemW₁ : weightedEmbed h x.val ∈ W₁ := by
+        have : weightedEmbed h x.val = W₁.starProjection (weightedEmbed h x.val) :=
+            sub_eq_zero.mp hp0
         rw [this]; exact Submodule.starProjection_apply_mem W₁ _
       have hli0 : LinearIndependent ℝ (fun a ↦ weightedEmbed h (b₀ a : Fin n → ℤ)) :=
         linearIndependent_weightedEmbed hhpos (b₀.linearIndependent.map' Λ₀.subtype Λ₀.ker_subtype)
       have hxrepr := b₀.sum_repr x
       obtain ⟨c₁, hc₁⟩ : ∃ c₁ : Free.ChooseBasisIndex ℤ Λ₁ → ℝ,
-          weightedEmbed h x.1 = ∑ i, c₁ i • weightedEmbed h (b₁ i : Fin n → ℤ) := by
+          weightedEmbed h x.val = ∑ i, c₁ i • weightedEmbed h (b₁ i : Fin n → ℤ) := by
         let B₁ := latSpanBasis hhpos Λ₁ b₁
-        refine ⟨fun i ↦ B₁.repr ⟨weightedEmbed h x.1, hmemW₁⟩ i, ?_⟩
-        have h := congrArg Subtype.val (B₁.sum_repr ⟨weightedEmbed h x.1, hmemW₁⟩).symm
+        refine ⟨fun i ↦ B₁.repr ⟨weightedEmbed h x.val, hmemW₁⟩ i, ?_⟩
+        have h := congrArg Subtype.val (B₁.sum_repr ⟨weightedEmbed h x.val, hmemW₁⟩).symm
         simpa only [Submodule.coe_sum, SetLike.val_smul, B₁, latSpanBasis_apply] using h
       have h0sum : ∑ a, (Sum.elim (fun i ↦ (b₀.repr x (Sum.inl i) : ℝ) - c₁ i)
           (fun j ↦ (b₀.repr x (Sum.inr j) : ℝ)) a) • weightedEmbed h (b₀ a : Fin n → ℤ) = 0 := by
         rw [Fintype.sum_sum_type]
         simp only [Sum.elim_inl, Sum.elim_inr]
-        have hxval : weightedEmbed h x.1 =
+        have hxval : weightedEmbed h x.val =
             (∑ i, (b₀.repr x (Sum.inl i) : ℝ) • weightedEmbed h (b₁ i : Fin n → ℤ)) +
             (∑ j, (b₀.repr x (Sum.inr j) : ℝ) • weightedEmbed h (b₂ j : Fin n → ℤ)) := by
-          have hv := congrArg (fun z : Λ₀ ↦ weightedEmbed h z.1) hxrepr.symm
+          have hv := congrArg (fun z : Λ₀ ↦ weightedEmbed h z.val) hxrepr.symm
           rw [Submodule.coe_sum, map_sum, Fintype.sum_sum_type] at hv
           simpa only [hb₀_inl, hb₀_inr, SetLike.val_smul,
             map_zsmul, Int.cast_smul_eq_zsmul] using hv
         have h1 : ∑ i, ((b₀.repr x (Sum.inl i) : ℝ) - c₁ i) •
             weightedEmbed h (b₀ (Sum.inl i) : Fin n → ℤ) =
             (∑ i, (b₀.repr x (Sum.inl i) : ℝ) • weightedEmbed h (b₁ i : Fin n → ℤ)) -
-              weightedEmbed h x.1 := by
+              weightedEmbed h x.val := by
           rw [hc₁, ← Finset.sum_sub_distrib]
           refine Finset.sum_congr rfl fun i _ ↦ by rw [hb₀_inl i, sub_smul]
         have h2 : ∑ j, (b₀.repr x (Sum.inr j) : ℝ) •
@@ -994,7 +995,8 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
         have h0j := Fintype.linearIndependent_iff.mp hli0 _ h0sum (Sum.inr j)
         simp only [Sum.elim_inr] at h0j
         exact_mod_cast h0j
-      have hx1 : x = ∑ i, b₀.repr x (Sum.inl i) • (⟨(b₁ i : Fin n → ℤ), hle (b₁ i).2⟩ : Λ₀) := by
+      have hx1 : x = ∑ i, b₀.repr x (Sum.inl i) • (⟨(b₁ i : Fin n →
+          ℤ), hle (b₁ i).property⟩ : Λ₀) := by
         conv_lhs => rw [← hxrepr]
         rw [Fintype.sum_sum_type]
         have hsum0 : ∑ j, b₀.repr x (Sum.inr j) • b₀ (Sum.inr j) = 0 :=
@@ -1003,19 +1005,20 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
         exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (hb₀_inl i)
       rw [congrArg Subtype.val hx1]
       simp only [Submodule.coe_sum, SetLike.val_smul]
-      exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₁ i).2
+      exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₁ i).property
     · intro hx1
-      have hmem : weightedEmbed h x.1 ∈ W₁ := mem_latSpan_of_mem hx1
-      have hp0 : proj x.1 = 0 := by
+      have hmem : weightedEmbed h x.val ∈ W₁ := mem_latSpan_of_mem hx1
+      have hp0 : proj x.val = 0 := by
         simp [proj, Submodule.starProjection_eq_self_iff.mpr hmem]
-      have h0 : (⟨proj x.1, hproj_mem x⟩ : Wperp) = 0 := Subtype.ext hp0
-      change isoPerp ⟨proj x.1, hproj_mem x⟩ = 0
+      have h0 : (⟨proj x.val, hproj_mem x⟩ : Wperp) = 0 := Subtype.ext hp0
+      change isoPerp ⟨proj x.val, hproj_mem x⟩ = 0
       rw [h0, map_zero]
   let eqvQ : Free.ChooseBasisIndex ℤ (Λ₀ ⧸ Λ₁') ≃ Fin r' := Fintype.equivFinOfCardEq hcardQ
   let v : Fin r' → Λ₀ := fun j ↦ b₂ (eqvQ.symm j)
   have hW₁_eq : Submodule.span ℝ (Set.range fun i ↦ weightedEmbed h (b₁ i : Fin n → ℤ)) = W₁ := by
     refine le_antisymm
-      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ mem_latSpan_of_mem (b₁ i).2)) ?_
+      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ mem_latSpan_of_mem
+          (b₁ i).property)) ?_
     intro y hy
     let B₁ := latSpanBasis hhpos Λ₁ b₁
     have hsum := congrArg Subtype.val (B₁.sum_repr ⟨y, hy⟩).symm
@@ -1045,31 +1048,31 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
       (Matrix.gram ℝ (fun i ↦ weightedEmbed h (b₁ i : Fin n → ℤ))).det :=
     latCovolume_sq_eq_det_gram hhpos Λ₁ b₁
   have hfac' : latCovolume h Λ₀ ^ 2 =
-      latCovolume h Λ₁ ^ 2 * (Matrix.gram ℝ (fun j ↦ proj (b₂ j).1)).det := by
+      latCovolume h Λ₁ ^ 2 * (Matrix.gram ℝ (fun j ↦ proj (b₂ j).val)).det := by
     rw [hW₁_eq] at hfac
     change (Matrix.gram ℝ _).det =
-      (Matrix.gram ℝ _).det * (Matrix.gram ℝ (fun j ↦ proj (b₂ j).1)).det at hfac
+      (Matrix.gram ℝ _).det * (Matrix.gram ℝ (fun j ↦ proj (b₂ j).val)).det at hfac
     rwa [← hsq0, ← hsq1] at hfac
   have hgram_eq : (Matrix.gram ℝ (fun j : Fin r' ↦ projΛ₀ (v j))).det =
-      (Matrix.gram ℝ (fun j ↦ proj (b₂ j).1)).det := by
+      (Matrix.gram ℝ (fun j ↦ proj (b₂ j).val)).det := by
     have hreidx : Matrix.gram ℝ (fun j : Fin r' ↦ projΛ₀ (v j)) =
-        (Matrix.gram ℝ (fun j ↦ proj (b₂ j).1)).submatrix eqvQ.symm eqvQ.symm := by
+        (Matrix.gram ℝ (fun j ↦ proj (b₂ j).val)).submatrix eqvQ.symm eqvQ.symm := by
       ext i j
       simp only [Matrix.gram_apply, Matrix.submatrix_apply, projΛ₀, v, LinearMap.coe_mk,
         AddHom.coe_mk, LinearIsometryEquiv.inner_map_map]
       rfl
     rw [hreidx, Matrix.det_submatrix_equiv_self]
   have hliPerp : LinearIndependent ℝ (fun j : Fin r' ↦ projΛ₀ (v j)) := by
-    have hdet2_ne : (Matrix.gram ℝ (fun j ↦ proj (b₂ j).1)).det ≠ 0 := by
+    have hdet2_ne : (Matrix.gram ℝ (fun j ↦ proj (b₂ j).val)).det ≠ 0 := by
       intro h0
       rw [h0, mul_zero] at hfac'
       exact (pow_pos (latCovolume_pos hhpos Λ₀) 2).ne' hfac'
-    have hli_proj : LinearIndependent ℝ (fun j ↦ proj (b₂ j).1) :=
+    have hli_proj : LinearIndependent ℝ (fun j ↦ proj (b₂ j).val) :=
       Matrix.det_gram_ne_zero_iff_linearIndependent.mp hdet2_ne
-    have hli_sub : LinearIndependent ℝ (fun j : Fin r' ↦ proj (v j).1) :=
+    have hli_sub : LinearIndependent ℝ (fun j : Fin r' ↦ proj (v j).val) :=
       hli_proj.comp eqvQ.symm eqvQ.symm.injective
     have hli_Wperp : LinearIndependent ℝ (fun j : Fin r' ↦
-        (⟨proj (v j).1, hproj_mem (v j)⟩ : Wperp)) :=
+        (⟨proj (v j).val, hproj_mem (v j)⟩ : Wperp)) :=
       LinearIndependent.of_comp Wperp.subtype hli_sub
     exact hli_Wperp.map' isoPerp.toLinearEquiv.toLinearMap isoPerp.toLinearEquiv.ker
   have hrange : LinearMap.range projΛ₀ =
@@ -1081,7 +1084,8 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
       rw [← b₀.sum_repr x, map_sum, Fintype.sum_sum_type]
       have h1 : ∑ i, projΛ₀ (b₀.repr x (Sum.inl i) • b₀ (Sum.inl i)) = 0 :=
         Finset.sum_eq_zero fun i _ ↦ by
-          rw [map_zsmul, (hproj_ker (b₀ (Sum.inl i))).mpr (by rw [hb₀_inl i]; exact (b₁ i).2),
+          rw [map_zsmul, (hproj_ker (b₀ (Sum.inl i))).mpr (by rw [hb₀_inl i]; exact
+              (b₁ i).property),
             smul_zero]
       rw [h1, zero_add]
       refine Submodule.sum_mem _ fun j _ ↦ ?_
@@ -1095,7 +1099,7 @@ private theorem exists_proj_map {n : ℕ} {h : Fin n → ℝ} (hhpos : ∀ j, 0 
       rcases hy with ⟨j, rfl⟩
       exact ⟨v j, rfl⟩
   refine ⟨projΛ₀, v, hproj_ker, fun x ↦ ?_, hliPerp, hrange, ?_⟩
-  · change ‖isoPerp ⟨proj x.1, hproj_mem x⟩‖ = ‖proj x.1‖
+  · change ‖isoPerp ⟨proj x.val, hproj_mem x⟩‖ = ‖proj x.val‖
     rw [isoPerp.norm_map]; rfl
   · rw [hgram_eq]; exact hfac'
 
@@ -1106,9 +1110,9 @@ private theorem exists_proj_ball_ncard_ge {n : ℕ} {h : Fin n → ℝ} (hhpos :
     let r' := Module.finrank ℤ Λ₀ - Module.finrank ℤ Λ₁
     ∃ (projΛ₀ : Λ₀ →ₗ[ℤ] EuclideanSpace ℝ (Fin r')) (C₂ : ℝ),
       0 ≤ C₂ ∧
-      (∀ x : Λ₀, projΛ₀ x = 0 ↔ x.1 ∈ Λ₁) ∧
+      (∀ x : Λ₀, projΛ₀ x = 0 ↔ x.val ∈ Λ₁) ∧
       (∀ x : Λ₀, ‖projΛ₀ x‖ =
-        ‖weightedEmbed h x.1 - (latSpan h Λ₁).starProjection (weightedEmbed h x.1)‖) ∧
+        ‖weightedEmbed h x.val - (latSpan h Λ₁).starProjection (weightedEmbed h x.val)‖) ∧
       (∀ R : ℝ, C₂ ≤ R →
         unitBallVol r' * (R - C₂) ^ r' * (latCovolume h Λ₁ / latCovolume h Λ₀) ≤
           ((closedBall (0 : EuclideanSpace ℝ (Fin r')) R ∩
@@ -1244,29 +1248,29 @@ theorem quotient_sumset_ncard_ge {n : ℕ} {h : Fin n → ℝ} {δ : ℝ} (hδ :
         ∃ x ∈ sumset t (weightedBall h Λ₀ U), ∃ hx : x ∈ Λ₀, projΛ₀ ⟨x, hx⟩ = z := by
       rintro z ⟨hzR, hzL⟩
       rcases hzL with ⟨x₀, rfl⟩
-      have hw1 : W₁.starProjection (weightedEmbed h x₀.1) ∈ W₁ :=
+      have hw1 : W₁.starProjection (weightedEmbed h x₀.val) ∈ W₁ :=
         Submodule.starProjection_apply_mem W₁ _
       obtain ⟨y₁, hy₁, hnear⟩ := hC₁_cov _ hw1
-      set x : Fin n → ℤ := x₀.1 - y₁
-      have hxΛ₀ : x ∈ Λ₀ := Λ₀.sub_mem x₀.2 (hle hy₁)
+      set x : Fin n → ℤ := x₀.val - y₁
+      have hxΛ₀ : x ∈ Λ₀ := Λ₀.sub_mem x₀.property (hle hy₁)
       have hproj_eq : projΛ₀ ⟨x, hxΛ₀⟩ = projΛ₀ x₀ := by
         have hdiff : (⟨x, hxΛ₀⟩ : Λ₀) = x₀ - ⟨y₁, hle hy₁⟩ := rfl
         rw [hdiff, map_sub, (hproj_ker ⟨y₁, hle hy₁⟩).mpr hy₁, sub_zero]
       have hnorm_x : ‖weightedEmbed h x‖ ≤ (1 - ε) * (t : ℝ) * U := by
         have hdecomp : weightedEmbed h x =
-            (W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y₁) +
-              (weightedEmbed h x₀.1 - W₁.starProjection (weightedEmbed h x₀.1)) := by
+            (W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y₁) +
+              (weightedEmbed h x₀.val - W₁.starProjection (weightedEmbed h x₀.val)) := by
           simp only [x, map_sub]; abel
         calc ‖weightedEmbed h x‖
-            ≤ ‖W₁.starProjection (weightedEmbed h x₀.1) - weightedEmbed h y₁‖ +
-                ‖weightedEmbed h x₀.1 - W₁.starProjection (weightedEmbed h x₀.1)‖ := by
+            ≤ ‖W₁.starProjection (weightedEmbed h x₀.val) - weightedEmbed h y₁‖ +
+                ‖weightedEmbed h x₀.val - W₁.starProjection (weightedEmbed h x₀.val)‖ := by
               rw [hdecomp]; exact norm_add_le _ _
           _ ≤ C₁ + R := add_le_add hnear
               ((hproj_norm x₀).symm ▸ mem_closedBall_zero_iff.mp hzR)
           _ = (1 - ε) * (t : ℝ) * U := by simp [R]
       exact ⟨x, hsumset t ht ⟨hxΛ₀, hnorm_x⟩, hxΛ₀, hproj_eq⟩
     set Sball := closedBall (0 : EuclideanSpace ℝ (Fin r')) R ∩ (LinearMap.range projΛ₀ : Set _)
-    choose lift hlift_sum hlift_mem hlift_proj using fun z : Sball ↦ hlift_ball z.1 z.2
+    choose lift hlift_sum hlift_mem hlift_proj using fun z : Sball ↦ hlift_ball z.val z.property
     classical
     refine Set.ncard_le_ncard_of_injOn
       (fun z ↦ if hz : z ∈ Sball then Submodule.mkQ Λ₁ (lift ⟨z, hz⟩) else 0) ?_ ?_ hfin_quot

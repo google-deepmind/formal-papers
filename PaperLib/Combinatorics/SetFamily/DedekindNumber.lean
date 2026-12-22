@@ -20,13 +20,13 @@ permutation-averaged symmetric chain supersaturation on the central band of the 
 $\mathcal{B}_n = \mathrm{Finset}\,(\mathrm{Fin}\,n)$, and Kleitman's asymptotic formula
 $\log_2 D(n) / \binom{n}{\lfloor n / 2 \rfloor} \to 1$:
 
-1. **Definition, dualities, and elementary bounds (`\label{def:sf_dedekind_number}`,
-   `\label{prop:sf_dedekind_basic}`)**: `Finset.dedekindNumber n` counts the antichains of
+1. **Definition, dualities, and elementary bounds (
+ )**: `Finset.dedekindNumber n` counts the antichains of
    $\mathcal{B}_n$, agreeing with `Nat.card (UpperSet (Finset (Fin n)))` and
    `Nat.card (LowerSet (Finset (Fin n)))`. We prove exact values $D(0) = 2$, $D(1) = 3$, and
    $D(2) = 6$, the middle-layer lower bound $2^{\binom{n}{\lfloor n / 2 \rfloor}} \le D(n)$,
    positivity $0 < D(n)$, and strict separation $4 < 6$ at $n = 2$.
-2. **Central band and SCD supersaturation (`\label{lem:sf_dedekind_scd_supersat}`)**:
+2. **Central band and SCD supersaturation**:
    `Finset.centralBand n δ` collects subsets $A \subseteq \mathrm{Fin}\,n$ with
    $\big||A| - n / 2\big| \le \delta$. Exponential tilting bounds
    $|(\mathrm{centralBand}\,n\,\delta)^c|$ (`Finset.card_compl_centralBand_le_of_pos`),
@@ -35,7 +35,7 @@ $\log_2 D(n) / \binom{n}{\lfloor n / 2 \rfloor} \to 1$:
    ($\delta < n / 2$) spans at least $(n / 2 - \delta) \cdot \frac{|S|(|S| - N_n)}{2 N_n}$
    strict comparable pairs (`Finset.le_card_comparablePairs_of_subset_centralBand`), accompanied by
    concrete witnesses on $\mathrm{centralBand}\,3\,(1/2)$.
-3. **Kleitman's theorem (`\label{thm:sf_kleitman_dedekind}`)**: combining Hoeffding tail
+3. **Kleitman's theorem**: combining Hoeffding tail
    concentration with iterated poset containers on $\mathrm{centralBand}$ and Wallis's central
    binomial bounds yields `Finset.tendsto_logb_dedekindNumber_div_choose_half`,
    `Finset.isBigO_logb_dedekindNumber_two_pow_div_sqrt`,
@@ -61,6 +61,11 @@ $\log_2 D(n) / \binom{n}{\lfloor n / 2 \rfloor} \to 1$:
   `Finset.isBigO_logb_dedekindNumber_two_pow_div_sqrt`,
   `Finset.isLittleO_logb_dedekindNumber_two_pow_sub_two`,
   `Finset.isLittleO_logb_dedekindNumber_two_pow_sub_one`.
+
+## References
+
+* El'mira Yu. Kalimulina, *A gap theorem for non-trivial maximal intersecting families and an
+  exact weighted asymptotic*, arXiv:2607.16040 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,8 +119,8 @@ theorem card_le_dedekindNumber_of_injective_upperSet {α : Type*} {n : ℕ}
 theorem card_finset_le_dedekindNumber_of_injOn_antichain {β : Type*} {s : Finset β} {n : ℕ}
     {f : β → Order.Antichain (Finset (Fin n))} (hf : (s : Set β).InjOn f) :
     #s ≤ dedekindNumber n := by
-  have hinj : Function.Injective (fun x : ↥s ↦ f x.1) :=
-    fun x y hxy ↦ Subtype.ext (hf x.2 y.2 hxy)
+  have hinj : Function.Injective (fun x : ↥s ↦ f x.val) :=
+    fun x y hxy ↦ Subtype.ext (hf x.property y.property hxy)
   simpa using card_le_dedekindNumber_of_injective_antichain _ hinj
 
 /-- Any `Finset` injecting into `UpperSet (Finset (Fin n))` has cardinality at most
@@ -123,8 +128,8 @@ theorem card_finset_le_dedekindNumber_of_injOn_antichain {β : Type*} {s : Finse
 theorem card_finset_le_dedekindNumber_of_injOn_upperSet {β : Type*} {s : Finset β} {n : ℕ}
     {f : β → UpperSet (Finset (Fin n))} (hf : (s : Set β).InjOn f) :
     #s ≤ dedekindNumber n := by
-  have hinj : Function.Injective (fun x : ↥s ↦ f x.1) :=
-    fun x y hxy ↦ Subtype.ext (hf x.2 y.2 hxy)
+  have hinj : Function.Injective (fun x : ↥s ↦ f x.val) :=
+    fun x y hxy ↦ Subtype.ext (hf x.property y.property hxy)
   simpa using card_le_dedekindNumber_of_injective_upperSet _ hinj
 
 private noncomputable def antichainFinZeroEquivBool :
@@ -221,10 +226,10 @@ theorem two_pow_choose_half_le_dedekindNumber (n : ℕ) :
   classical
   let mid := powersetCard (n / 2) (univ : Finset (Fin n))
   let toAntichain : ↥mid.powerset → Order.Antichain (Finset (Fin n)) := fun 𝒜 ↦
-    ⟨(𝒜.1 : Set (Finset (Fin n))), by
+    ⟨(𝒜.val : Set (Finset (Fin n))), by
       intro A hA B hB hne hsub
-      have hAm := mem_powersetCard_univ.mp (mem_powerset.mp 𝒜.2 hA)
-      have hBm := mem_powersetCard_univ.mp (mem_powerset.mp 𝒜.2 hB)
+      have hAm := mem_powersetCard_univ.mp (mem_powerset.mp 𝒜.property hA)
+      have hBm := mem_powersetCard_univ.mp (mem_powerset.mp 𝒜.property hB)
       exact hne (eq_of_subset_of_card_le hsub (by omega))⟩
   have hinj : Function.Injective toAntichain := fun 𝒜₁ 𝒜₂ h ↦
     Subtype.ext (Finset.coe_injective
@@ -415,54 +420,54 @@ private lemma card_perm_map_pair_le {n : ℕ} (A' B' A B : Finset (Fin n))
     have hA_eq : A'.map π.toEmbedding = A := hπ_spec.1
     have hB_eq : B'.map π.toEmbedding = B := hπ_spec.2
     let eA : ↥A' ≃ ↥A :=
-      { toFun := fun x ↦ ⟨π x.1, hA_eq ▸ Finset.mem_map_of_mem _ x.2⟩
-        invFun := fun y ↦ ⟨π.symm y.1, by
-          have hy : y.1 ∈ A'.map π.toEmbedding := hA_eq.symm ▸ y.2
+      { toFun := fun x ↦ ⟨π x.val, hA_eq ▸ Finset.mem_map_of_mem _ x.property⟩
+        invFun := fun y ↦ ⟨π.symm y.val, by
+          have hy : y.val ∈ A'.map π.toEmbedding := hA_eq.symm ▸ y.property
           obtain ⟨z, hz, hzx⟩ := Finset.mem_map.mp hy
-          have hzeq : z = π.symm y.1 := π.eq_symm_apply.mpr hzx
+          have hzeq : z = π.symm y.val := π.eq_symm_apply.mpr hzx
           exact hzeq ▸ hz⟩
-        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.1) }
+        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.val) }
     let eBA : ↥(B' \ A') ≃ ↥(B \ A) :=
-      { toFun := fun x ↦ ⟨π x.1, Finset.mem_sdiff.mpr
-          ⟨hB_eq ▸ Finset.mem_map_of_mem _ (Finset.mem_sdiff.mp x.2).1, fun hxA ↦ by
-            have hxA' : π x.1 ∈ A'.map π.toEmbedding := hA_eq.symm ▸ hxA
+      { toFun := fun x ↦ ⟨π x.val, Finset.mem_sdiff.mpr
+          ⟨hB_eq ▸ Finset.mem_map_of_mem _ (Finset.mem_sdiff.mp x.property).1, fun hxA ↦ by
+            have hxA' : π x.val ∈ A'.map π.toEmbedding := hA_eq.symm ▸ hxA
             obtain ⟨z, hz, hzx⟩ := Finset.mem_map.mp hxA'
-            exact (Finset.mem_sdiff.mp x.2).2 (π.injective hzx ▸ hz)⟩⟩
-        invFun := fun y ↦ ⟨π.symm y.1, Finset.mem_sdiff.mpr
+            exact (Finset.mem_sdiff.mp x.property).2 (π.injective hzx ▸ hz)⟩⟩
+        invFun := fun y ↦ ⟨π.symm y.val, Finset.mem_sdiff.mpr
           ⟨by
-            have hyB : y.1 ∈ B'.map π.toEmbedding :=
-              hB_eq.symm ▸ (Finset.mem_sdiff.mp y.2).1
+            have hyB : y.val ∈ B'.map π.toEmbedding :=
+              hB_eq.symm ▸ (Finset.mem_sdiff.mp y.property).1
             obtain ⟨z, hz, hzy⟩ := Finset.mem_map.mp hyB
-            have hzeq : z = π.symm y.1 := π.eq_symm_apply.mpr hzy
+            have hzeq : z = π.symm y.val := π.eq_symm_apply.mpr hzy
             exact hzeq ▸ hz,
-          fun hxA' ↦ (Finset.mem_sdiff.mp y.2).2
-            ((congrArg (y.1 ∈ ·) hA_eq).mp
-              (Finset.mem_map.mpr ⟨π.symm y.1, hxA', π.apply_symm_apply y.1⟩))⟩⟩
-        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.1) }
+          fun hxA' ↦ (Finset.mem_sdiff.mp y.property).2
+            ((congrArg (y.val ∈ ·) hA_eq).mp
+              (Finset.mem_map.mpr ⟨π.symm y.val, hxA', π.apply_symm_apply y.val⟩))⟩⟩
+        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.val) }
     let eC : ↥(B'ᶜ) ≃ ↥(Bᶜ) :=
-      { toFun := fun x ↦ ⟨π x.1, Finset.mem_compl.mpr fun hxB ↦ by
-          have hxB' : π x.1 ∈ B'.map π.toEmbedding := hB_eq.symm ▸ hxB
+      { toFun := fun x ↦ ⟨π x.val, Finset.mem_compl.mpr fun hxB ↦ by
+          have hxB' : π x.val ∈ B'.map π.toEmbedding := hB_eq.symm ▸ hxB
           obtain ⟨z, hz, hzx⟩ := Finset.mem_map.mp hxB'
-          exact (Finset.mem_compl.mp x.2) (π.injective hzx ▸ hz)⟩
-        invFun := fun y ↦ ⟨π.symm y.1, Finset.mem_compl.mpr fun hxB' ↦
-          (Finset.mem_compl.mp y.2)
-            ((congrArg (y.1 ∈ ·) hB_eq).mp
-              (Finset.mem_map.mpr ⟨π.symm y.1, hxB', π.apply_symm_apply y.1⟩))⟩
-        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.1) }
+          exact (Finset.mem_compl.mp x.property) (π.injective hzx ▸ hz)⟩
+        invFun := fun y ↦ ⟨π.symm y.val, Finset.mem_compl.mpr fun hxB' ↦
+          (Finset.mem_compl.mp y.property)
+            ((congrArg (y.val ∈ ·) hB_eq).mp
+              (Finset.mem_map.mpr ⟨π.symm y.val, hxB', π.apply_symm_apply y.val⟩))⟩
+        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.val) }
     (eA, eBA, eC)
   have hinj : Function.Injective toTarget := by
     intro ⟨π₁, h₁⟩ ⟨π₂, h₂⟩ heq
     refine Subtype.ext (Equiv.ext fun i ↦ ?_)
     by_cases hiA : i ∈ A'
-    · have := congrArg (fun t : Target ↦ (t.1 ⟨i, hiA⟩).1) heq
+    · have := congrArg (fun t : Target ↦ (t.1 ⟨i, hiA⟩).val) heq
       exact this
     · by_cases hiB : i ∈ B'
-      · have := congrArg (fun t : Target ↦ (t.2.1 ⟨i, Finset.mem_sdiff.mpr ⟨hiB, hiA⟩⟩).1) heq
+      · have := congrArg (fun t : Target ↦ (t.2.1 ⟨i, Finset.mem_sdiff.mpr ⟨hiB, hiA⟩⟩).val) heq
         exact this
-      · have := congrArg (fun t : Target ↦ (t.2.2 ⟨i, Finset.mem_compl.mpr hiB⟩).1) heq
+      · have := congrArg (fun t : Target ↦ (t.2.2 ⟨i, Finset.mem_compl.mpr hiB⟩).val) heq
         exact this
   have hcard_le : Fintype.card ↥F ≤ Fintype.card Target :=
     Fintype.card_le_of_injective toTarget hinj
@@ -962,7 +967,7 @@ private lemma sum_range_choose_le_exp_mul (M : ℕ) {m d : ℝ} (hd : 0 < d) (hM
   have hexp1 : (1 + x) ^ M ≤ Real.exp (m / b) := by
     have h1 : (1 + x) ^ M ≤ (Real.exp x) ^ M :=
       pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp x]) M
-    have h2 : (Real.exp x) ^ M = Real.exp ((M : ℝ) * x) := by rw [← Real.exp_nat_mul, mul_comm]
+    have h2 : (Real.exp x) ^ M = Real.exp ((M : ℝ) * x) := by rw [← Real.exp_natCast_mul, mul_comm]
     have h3 : (M : ℝ) * x ≤ m / b := by
       dsimp [x]; rw [mul_one_div]; exact div_le_div_of_nonneg_right hM hb_pos.le
     exact h1.trans (h2.symm ▸ Real.exp_le_exp.mpr h3)
@@ -988,7 +993,7 @@ private lemma dedekindNumber_le_of_centralBand (n : ℕ) (δ M_cap : ℝ)
   let toPair : Order.Antichain (Finset (Fin n)) →
       Order.Antichain ↥B × ↥(Bᶜ).powerset := fun I ↦
     let IB : Order.Antichain ↥B :=
-      ⟨{x : ↥B | x.1 ∈ I}, fun x hx y hy hne hle ↦
+      ⟨{x : ↥B | x.val ∈ I}, fun x hx y hy hne hle ↦
         I.isAntichain hx hy (fun h ↦ hne (Subtype.ext h)) hle⟩
     let IBc : ↥(Bᶜ).powerset :=
       ⟨(Bᶜ).filter (· ∈ I), Finset.mem_powerset.mpr (Finset.filter_subset _ _)⟩
@@ -1000,7 +1005,7 @@ private lemma dedekindNumber_le_of_centralBand (n : ℕ) (δ M_cap : ℝ)
         (⟨A, hA⟩ : ↥B) ∈ p.1) heq)
     · have hAc : A ∈ Bᶜ := Finset.mem_compl.mpr hA
       have hiff : A ∈ (Bᶜ).filter (· ∈ I₁) ↔ A ∈ (Bᶜ).filter (· ∈ I₂) :=
-        eq_iff_iff.mp (congrArg (fun p : Order.Antichain ↥B × ↥(Bᶜ).powerset ↦ A ∈ p.2.1) heq)
+        eq_iff_iff.mp (congrArg (fun p : Order.Antichain ↥B × ↥(Bᶜ).powerset ↦ A ∈ p.2.val) heq)
       simpa [hAc] using hiff
   have hnat_le : dedekindNumber n ≤
       Nat.card (Order.Antichain ↥B) * Nat.card ↥(Bᶜ).powerset := by
@@ -1094,8 +1099,8 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (Nat.choose_pos (Nat.div_le_self n 2))
   let t : ℕ := ⌊Real.logb 2 ((n : ℝ) / ε ^ 2)⌋₊ + 1
   let α : ℕ → ℝ := fun r ↦ ((n : ℝ) / ε) / (2 : ℝ) ^ r
-  let m : Fin (t + 1) → ℝ := fun r ↦ (1 + α r.1) * (N : ℝ)
-  let d : Fin t → ℝ := fun r ↦ ((n : ℝ) / 2 - δ n) * (α r.succ.1) / 2
+  let m : Fin (t + 1) → ℝ := fun r ↦ (1 + α r.val) * (N : ℝ)
+  let d : Fin t → ℝ := fun r ↦ ((n : ℝ) / 2 - δ n) * (α r.succ.val) / 2
   let B := centralBand n (δ n)
   have hcardB : (Fintype.card ↥B : ℝ) ≤ m 0 := by
     have h1 : (Fintype.card ↥B : ℝ) ≤ (2 : ℝ) ^ n := by
@@ -1118,7 +1123,7 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
     intro r S hS
     let S' : Finset (Finset (Fin n)) := S.map (Function.Embedding.subtype _)
     have hS'_sub : S' ⊆ B := fun A hA ↦ by
-      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hA; exact x.2
+      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hA; exact x.property
     have hS'_card : #S' = #S := Finset.card_map _
     have hcp_eq : #(comparablePairs S') = #(comparablePairs S) := by
       refine Finset.card_bij (fun p hp ↦ (⟨p.1, hS'_sub (mem_comparablePairs_iff.mp hp).1⟩,
@@ -1129,23 +1134,23 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
         obtain ⟨y, hy, hyp⟩ := Finset.mem_map.mp hp.2.1
         exact ⟨by simpa [← hxp] using hx, by simpa [← hyp] using hy, hp.2.2⟩
       · intro p q _ _ hpq
-        exact Prod.ext (congrArg (fun z : ↥B × ↥B ↦ z.1.1) hpq)
-          (congrArg (fun z : ↥B × ↥B ↦ z.2.1) hpq)
+        exact Prod.ext (congrArg (fun z : ↥B × ↥B ↦ z.1.val) hpq)
+          (congrArg (fun z : ↥B × ↥B ↦ z.2.val) hpq)
       · intro q hq
         rw [mem_comparablePairs_iff] at hq
-        refine ⟨(q.1.1, q.2.1), mem_comparablePairs_iff.mpr
+        refine ⟨(q.1.val, q.2.val), mem_comparablePairs_iff.mpr
           ⟨Finset.mem_map_of_mem _ hq.1, Finset.mem_map_of_mem _ hq.2.1, hq.2.2⟩, rfl⟩
     have hsup := le_card_comparablePairs_of_subset_centralBand hgap_lt hS'_sub
     rw [hS'_card, hcp_eq] at hsup
-    have hm_spec : (1 + α r.succ.1) * (N : ℝ) < (#S : ℝ) := hS
-    have hdiff_le : α r.succ.1 * (N : ℝ) ≤ (#S : ℝ) - (N : ℝ) := by linarith
+    have hm_spec : (1 + α r.succ.val) * (N : ℝ) < (#S : ℝ) := hS
+    have hdiff_le : α r.succ.val * (N : ℝ) ≤ (#S : ℝ) - (N : ℝ) := by linarith
     have hstep : d r * (#S : ℝ) ≤ ((n : ℝ) / 2 - δ n) *
         ((#S : ℝ) * ((#S : ℝ) - (N : ℝ)) / (2 * (N : ℝ))) := by
       have hnonneg : 0 ≤ ((n : ℝ) / 2 - δ n) * (#S : ℝ) / (2 * (N : ℝ)) := by
         have : 0 ≤ (n : ℝ) / 2 - δ n := by linarith
         positivity
       have hmul := mul_le_mul_of_nonneg_left hdiff_le hnonneg
-      have hL : ((n : ℝ) / 2 - δ n) * (#S : ℝ) / (2 * (N : ℝ)) * (α r.succ.1 * (N : ℝ)) =
+      have hL : ((n : ℝ) / 2 - δ n) * (#S : ℝ) / (2 * (N : ℝ)) * (α r.succ.val * (N : ℝ)) =
           d r * (#S : ℝ) := by
         dsimp [d]
         field_simp [hN_pos.ne']
@@ -1177,9 +1182,9 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
       exact mul_le_mul_of_nonneg_right (by linarith) hN_pos.le
     exact h1.trans h2
   have hD_le := dedekindNumber_le_of_centralBand n (δ n) ((1 + ε) * (N : ℝ)) ℱ hcard_cap hℱ_cov
-  have hα_lb : ∀ r : Fin t, ε / 2 ≤ α r.succ.1 := fun r ↦ by
-    have hr_le : (r.1 : ℝ) ≤ Real.logb 2 ((n : ℝ) / ε ^ 2) := by
-      have hr_nat : r.1 ≤ ⌊Real.logb 2 ((n : ℝ) / ε ^ 2)⌋₊ := Nat.lt_succ_iff.mp r.2
+  have hα_lb : ∀ r : Fin t, ε / 2 ≤ α r.succ.val := fun r ↦ by
+    have hr_le : (r.val : ℝ) ≤ Real.logb 2 ((n : ℝ) / ε ^ 2) := by
+      have hr_nat : r.val ≤ ⌊Real.logb 2 ((n : ℝ) / ε ^ 2)⌋₊ := Nat.lt_succ_iff.mp r.isLt
       have hge1 : 1 ≤ (n : ℝ) / ε ^ 2 := by
         rw [one_le_div (by positivity)]
         have : ε ^ 2 ≤ 1 := by nlinarith
@@ -1188,10 +1193,10 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
       have hlog_nonneg : 0 ≤ Real.logb 2 ((n : ℝ) / ε ^ 2) :=
         Real.logb_nonneg (by norm_num : (1 : ℝ) < 2) hge1
       exact (Nat.cast_le (α := ℝ).mpr hr_nat).trans (Nat.floor_le hlog_nonneg)
-    have hpow_le : (2 : ℝ) ^ r.1 ≤ (n : ℝ) / ε ^ 2 := by
+    have hpow_le : (2 : ℝ) ^ r.val ≤ (n : ℝ) / ε ^ 2 := by
       have := (Real.le_logb_iff_rpow_le (by norm_num : (1 : ℝ) < 2) (by positivity)).mp hr_le
       simpa [Real.rpow_natCast] using this
-    have hpow_succ : (2 : ℝ) ^ (r.1 + 1) ≤ 2 * ((n : ℝ) / ε ^ 2) := by
+    have hpow_succ : (2 : ℝ) ^ (r.val + 1) ≤ 2 * ((n : ℝ) / ε ^ 2) := by
       rw [pow_succ, mul_comm _ (2 : ℝ)]
       linarith
     dsimp [α]
@@ -1199,7 +1204,7 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
     have hmul := mul_le_mul_of_nonneg_left hpow_succ (by positivity : 0 ≤ ε / 2)
     have hsimp : ε / 2 * (2 * ((n : ℝ) / ε ^ 2)) = (n : ℝ) / ε := by
       field_simp [hε0.ne']
-    change ε / 2 * (2 : ℝ) ^ (r.1 + 1) ≤ (n : ℝ) / ε
+    change ε / 2 * (2 : ℝ) ^ (r.val + 1) ≤ (n : ℝ) / ε
     linarith
   have hℱ_exp : (#ℱ : ℝ) ≤ Real.exp (err1 n * Real.log 2 * (N : ℝ)) := by
     let E_term : Fin t → ℝ := fun r ↦
@@ -1221,17 +1226,17 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
     have hterm_le : ∀ r : Fin t, E_term r ≤
         (4 * (2 / ε + 2)) * (2 * Real.log (n : ℝ) + Real.log (2 / ε) + 1) *
           (N : ℝ) / (n : ℝ) := fun r ↦ by
-      have hαr_lb : ε / 2 ≤ α r.succ.1 := hα_lb r
-      have hαr_ub : α r.succ.1 ≤ (n : ℝ) / ε := by
+      have hαr_lb : ε / 2 ≤ α r.succ.val := hα_lb r
+      have hαr_ub : α r.succ.val ≤ (n : ℝ) / ε := by
         dsimp [α]
         exact div_le_self (by positivity) (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2))
-      have h2d_lb : (n : ℝ) / 4 * α r.succ.1 ≤ 2 * d r + 1 := by
-        have h1 : (n : ℝ) / 4 * α r.succ.1 ≤ ((n : ℝ) / 2 - δ n) * α r.succ.1 :=
+      have h2d_lb : (n : ℝ) / 4 * α r.succ.val ≤ 2 * d r + 1 := by
+        have h1 : (n : ℝ) / 4 * α r.succ.val ≤ ((n : ℝ) / 2 - δ n) * α r.succ.val :=
           mul_le_mul_of_nonneg_right hgap (by dsimp [α]; positivity)
-        have h2 : 2 * d r = ((n : ℝ) / 2 - δ n) * α r.succ.1 := by dsimp [d]; ring
+        have h2 : 2 * d r = ((n : ℝ) / 2 - δ n) * α r.succ.val := by dsimp [d]; ring
         linarith
       have h2d_ub : 2 * d r + 1 ≤ 2 * (n : ℝ) ^ 2 / ε := by
-        have h1 : ((n : ℝ) / 2 - δ n) * α r.succ.1 ≤ 1 / 2 * ((n : ℝ) ^ 2 / ε) :=
+        have h1 : ((n : ℝ) / 2 - δ n) * α r.succ.val ≤ 1 / 2 * ((n : ℝ) ^ 2 / ε) :=
           (mul_le_mul (by linarith : (n : ℝ) / 2 - δ n ≤ (n : ℝ) / 2) hαr_ub
             (by dsimp [α]; positivity) (by positivity)).trans_eq (by ring)
         have hn2_real : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2
@@ -1241,7 +1246,7 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
           have hmul : 1 ≤ (n : ℝ) ^ 2 * (1 / ε) := by nlinarith
           rw [mul_one_div] at hmul
           linarith
-        have h3 : 2 * d r + 1 = ((n : ℝ) / 2 - δ n) * α r.succ.1 + 1 := by
+        have h3 : 2 * d r + 1 = ((n : ℝ) / 2 - δ n) * α r.succ.val + 1 := by
           dsimp [d]; ring
         have h12 : 1 / 2 * ((n : ℝ) ^ 2 / ε) + 3 / 2 * ((n : ℝ) ^ 2 / ε) =
             2 * (n : ℝ) ^ 2 / ε := by ring
@@ -1249,25 +1254,25 @@ private lemma kleitman_upper_bound_eventually {ε : ℝ} (hε0 : 0 < ε) (hε1 :
         linarith
       have hfrac_le : m r.castSucc / (2 * d r + 1) ≤
           4 * (2 / ε + 2) * ((N : ℝ) / (n : ℝ)) := by
-        have hm_eq : m r.castSucc = (1 + 2 * α r.succ.1) * (N : ℝ) := by
+        have hm_eq : m r.castSucc = (1 + 2 * α r.succ.val) * (N : ℝ) := by
           dsimp [m, α]
           rw [pow_succ, mul_comm _ (2 : ℝ)]
           field_simp
-        have hdiv_α : (1 + 2 * α r.succ.1) / α r.succ.1 ≤ 2 / ε + 2 := by
-          rw [add_div, mul_div_cancel_right₀ _ (by linarith : α r.succ.1 ≠ 0)]
-          have hinv : 1 / α r.succ.1 ≤ 2 / ε := by
+        have hdiv_α : (1 + 2 * α r.succ.val) / α r.succ.val ≤ 2 / ε + 2 := by
+          rw [add_div, mul_div_cancel_right₀ _ (by linarith : α r.succ.val ≠ 0)]
+          have hinv : 1 / α r.succ.val ≤ 2 / ε := by
             rw [one_div]
             exact ((inv_le_inv₀ (by linarith) (by positivity)).mpr hαr_lb).trans_eq (by
               rw [inv_div, div_eq_mul_inv])
           linarith
-        have hden_pos : 0 < (n : ℝ) / 4 * α r.succ.1 := by
-          have : 0 < α r.succ.1 := by linarith
+        have hden_pos : 0 < (n : ℝ) / 4 * α r.succ.val := by
+          have : 0 < α r.succ.val := by linarith
           positivity
         calc m r.castSucc / (2 * d r + 1)
-            ≤ ((1 + 2 * α r.succ.1) * (N : ℝ)) / ((n : ℝ) / 4 * α r.succ.1) := by
+            ≤ ((1 + 2 * α r.succ.val) * (N : ℝ)) / ((n : ℝ) / 4 * α r.succ.val) := by
                 rw [hm_eq]
                 exact div_le_div_of_nonneg_left (by dsimp [α]; positivity) hden_pos h2d_lb
-          _ = 4 * ((1 + 2 * α r.succ.1) / α r.succ.1) * ((N : ℝ) / (n : ℝ)) := by ring
+          _ = 4 * ((1 + 2 * α r.succ.val) / α r.succ.val) * ((N : ℝ) / (n : ℝ)) := by ring
           _ ≤ 4 * (2 / ε + 2) * ((N : ℝ) / (n : ℝ)) := by gcongr
       have hlog_le : Real.log (2 * d r + 1) + 1 ≤
           2 * Real.log (n : ℝ) + Real.log (2 / ε) + 1 := by

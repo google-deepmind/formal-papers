@@ -61,6 +61,11 @@ space `E`:
   `ProbabilityTheory.tendsto_fidi_of_dynkin_pointwise_approx`
 * `ProbabilityTheory.exists_fellerConvergence_unitInterval_witness`,
   `ProbabilityTheory.exists_fellerConvergence_unitInterval_sharpness_witness`
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,18 +368,18 @@ private lemma exists_countable_core_seq {E : Type*} [MetricSpace E] [CompactSpac
   let p : ℕ → C(E, ℝ) × C(E, ℝ) := fun l ↦ (q l : C(E, ℝ) × C(E, ℝ))
   have hp_pair : ∀ l, ∃ hl : (p l).1 ∈ D,
       (p l).2 = A ⟨(p l).1, hcore.le_domain hl⟩ := fun l ↦ by
-    obtain ⟨u, hu⟩ := (A.domRestrict D).mem_graph_iff'.mp (q l).2
+    obtain ⟨u, hu⟩ := (A.domRestrict D).mem_graph_iff'.mp (q l).property
     have h1 : (p l).1 = (u : C(E, ℝ)) := congrArg Prod.fst hu.symm
     have h2 : (p l).2 = A.domRestrict D u := congrArg Prod.snd hu.symm
-    refine ⟨h1 ▸ u.2.1, ?_⟩
-    rw [h2, LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.2.2⟩) rfl]
+    refine ⟨h1 ▸ u.property.1, ?_⟩
+    rw [h2, LinearPMap.domRestrict_apply (x := u) (y := ⟨u, u.property.2⟩) rfl]
     exact congrArg A (Subtype.ext h1.symm)
   choose hψ hp_snd using hp_pair
   have hG₀_sub_p : ((A.domRestrict D).graph : Set (C(E, ℝ) × C(E, ℝ))) ⊆
       closure (Set.range p) := fun y hy ↦ by
     have hcl : (⟨y, hy⟩ : (A.domRestrict D).graph) ∈ closure (Set.range q) :=
       denseRange_denseSeq (A.domRestrict D).graph ⟨y, hy⟩
-    have himg := image_closure_subset_closure_image continuous_subtype_val
+    have himg := image_closure_subset_closure_image continuous_subtypeVal
       (mem_image_of_mem Subtype.val hcl)
     rwa [← Set.range_comp] at himg
   have hA_sub_p : (A.graph : Set (C(E, ℝ) × C(E, ℝ))) ⊆ closure (Set.range p) :=
@@ -404,35 +409,35 @@ private lemma exists_diag_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     {ns₀ : ℕ → ℕ} (hns₀ : StrictMono ns₀) :
     ∃ θ : ℕ → ℕ, StrictMono θ ∧ ∀ α, P α (ns₀ ∘ θ) := by
   have hstep : ∀ (α : ℕ) (f : {g : ℕ → ℕ // StrictMono g}),
-      ∃ τ : ℕ → ℕ, StrictMono τ ∧ P α (ns₀ ∘ f.1 ∘ τ) := fun α f ↦
-    hextract α (ns₀ ∘ f.1) (hns₀.comp f.2)
+      ∃ τ : ℕ → ℕ, StrictMono τ ∧ P α (ns₀ ∘ f.val ∘ τ) := fun α f ↦
+    hextract α (ns₀ ∘ f.val) (hns₀.comp f.property)
   classical
   choose τ_fn hτ_mono hτ_P using hstep
   let chain : ℕ → {g : ℕ → ℕ // StrictMono g} :=
-    Nat.rec ⟨id, strictMono_id⟩ fun α f ↦ ⟨f.1 ∘ τ_fn α f, f.2.comp (hτ_mono α f)⟩
+    Nat.rec ⟨id, strictMono_id⟩ fun α f ↦ ⟨f.val ∘ τ_fn α f, f.property.comp (hτ_mono α f)⟩
   let suffix : ℕ → ℕ → ℕ → ℕ := fun α ↦
     Nat.rec id fun d s ↦ s ∘ τ_fn (α + 1 + d) (chain (α + 1 + d))
   have hsuffix_mono : ∀ α d, StrictMono (suffix α d) := fun α d ↦ by
     induction d with
     | zero => exact strictMono_id
     | succ d ih => exact ih.comp (hτ_mono _ _)
-  have hchain_eq : ∀ α d, (chain (α + 1 + d)).1 = (chain (α + 1)).1 ∘ suffix α d := fun α d ↦ by
+  have hchain_eq : ∀ α d, (chain (α + 1 + d)).val = (chain (α + 1)).val ∘ suffix α d := fun α d ↦ by
     induction d with
     | zero => rfl
     | succ d ih =>
-      change (chain (α + 1 + d)).1 ∘ τ_fn (α + 1 + d) (chain (α + 1 + d)) = _; rw [ih]; rfl
-  let θ : ℕ → ℕ := fun k ↦ (chain (k + 1)).1 k
+      change (chain (α + 1 + d)).val ∘ τ_fn (α + 1 + d) (chain (α + 1 + d)) = _; rw [ih]; rfl
+  let θ : ℕ → ℕ := fun k ↦ (chain (k + 1)).val k
   have hθ_mono : StrictMono θ := strictMono_nat_of_lt_succ fun k ↦
-    (chain (k + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self k)
+    (chain (k + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self k)
       ((hτ_mono (k + 1) (chain (k + 1))).id_le (k + 1)))
   refine ⟨θ, hθ_mono, fun α ↦ ?_⟩
   let tail : ℕ → ℕ := fun k ↦ suffix α k (k + α)
   have htail_mono : StrictMono tail := strictMono_nat_of_lt_succ fun k ↦
     hsuffix_mono α k (lt_of_lt_of_le (by omega : k + α < k + 1 + α)
       ((hτ_mono (α + 1 + k) (chain (α + 1 + k))).id_le (k + 1 + α)))
-  have hP_tail : P α ((ns₀ ∘ (chain (α + 1)).1) ∘ tail) :=
+  have hP_tail : P α ((ns₀ ∘ (chain (α + 1)).val) ∘ tail) :=
     hhered α _ tail htail_mono (hτ_P α (chain α))
-  have htail_eq : ((ns₀ ∘ (chain (α + 1)).1) ∘ tail) = fun k ↦ (ns₀ ∘ θ) (k + α) := by
+  have htail_eq : ((ns₀ ∘ (chain (α + 1)).val) ∘ tail) = fun k ↦ (ns₀ ∘ θ) (k + α) := by
     funext k; dsimp only [Function.comp_apply, tail, θ]
     have hch := congrFun (hchain_eq α k) (k + α)
     rw [← show k + α + 1 = α + 1 + k by omega] at hch
@@ -1112,7 +1117,7 @@ theorem tendsto_fidi_of_dynkin_L1_approx
           (∏ i, h' i (η N (Y N (t' i) ω))) * F (η N (Y N s ω)) =
             ∏ i, h_mod F i (η N (Y N (t' i) ω)) := fun F N ω ↦ by
         rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]; dsimp only [h_mod, s]
-        rw [Function.update_self, ContinuousMap.mul_apply, mul_assoc]
+        rw [Function.update_self, mul_apply, mul_assoc]
         congr 1; exact Finset.prod_congr rfl fun i _ ↦ by
           rw [Function.update_of_ne (Fin.castSucc_lt_last i).ne]
       have hI₀ : ∀ F : C(E, ℝ), Tendsto
@@ -1404,7 +1409,7 @@ theorem exists_fellerConvergence_unitInterval_sharpness_witness :
   let X : ℕ → ℝ≥0 → Unit → unitInterval := fun _ _ _ ↦ 1
   let S : ContractionSemigroup C(unitInterval, ℝ) := ContractionSemigroup.id C(unitInterval, ℝ)
   let ν₀ : ProbabilityMeasure unitInterval := diracProba (0 : unitInterval)
-  let h : Fin 1 → C(unitInterval, ℝ) := fun _ ↦ ⟨Subtype.val, continuous_subtype_val⟩
+  let h : Fin 1 → C(unitInterval, ℝ) := fun _ ↦ ⟨Subtype.val, continuous_subtypeVal⟩
   refine ⟨P, fun _ ↦ Measure.dirac.isProbabilityMeasure, X, S, id_unitInterval_hasCore, ν₀, h,
     fun _ ↦ measurable_const, fun ψ _ _ ↦ ⟨fun _ ↦ ψ, fun _ _ ↦ 0, fun _ _ ↦ by simp,
       fun _ _ ↦ by simp [S, id_unitInterval_generator_apply ψ _], fun _ _ ↦ by simp [X]⟩, ?_⟩

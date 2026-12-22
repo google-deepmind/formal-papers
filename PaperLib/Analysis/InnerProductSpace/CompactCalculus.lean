@@ -64,6 +64,11 @@ continuous functional calculus `cfc`, `CFC.rpow`, `CFC.sqrt`, Tikhonov resolvent
   `ContinuousLinearMap.compactFunCalc_landweberFilter_zero`,
   `ContinuousLinearMap.compactFunCalc_landweberFilter_succ`,
   `ContinuousLinearMap.one_sub_comp_compactFunCalc_landweberFilter`.
+
+## References
+
+* Gilles Germain, *The general regularisation scheme applied to conditional density estimation*,
+  arXiv:2605.09717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,8 +157,8 @@ def compactFunCalc (A : H →L[ℝ] H) (hAc : IsCompactOperator A) (hAs : IsSelf
     H →L[ℝ] H :=
   let data := eigenBasisData hAc hAs
   let b := data.2.1
-  let ν := data.2.2.1
-  let hev := data.2.2.2.2
+  let ν := data.2.2.val
+  let hev := data.2.2.property.2
   b.spectralMultiplier (fun i ↦ g (ν i))
     ⟨hg.choose, fun i ↦ hg.choose_spec (ν i) (hasEigenvalue_of_hasEigenvector (hev i))⟩
 
@@ -168,14 +173,14 @@ theorem compactFunCalc_apply_of_apply_eq_smul {A : H →L[ℝ] H} (hAc : IsCompa
   · simp
   let data := eigenBasisData hAc hAs
   let b := data.2.1
-  let ν := data.2.2.1
-  let hbcoe := data.2.2.2.1
-  let hev := data.2.2.2.2
+  let ν := data.2.2.val
+  let hbcoe := data.2.2.property.1
+  let hev := data.2.2.property.2
   have hsym : (A : H →ₗ[ℝ] H).IsSymmetric := isSelfAdjoint_iff_isSymmetric.mp hAs
   apply b.repr.injective
   ext i
   change b.repr (b.spectralMultiplier (fun j ↦ g (ν j)) _ x) i = b.repr (g μ • x) i
-  rw [b.repr_spectralMultiplier, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  rw [b.repr_spectralMultiplier, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hν : ν i = μ
   · rw [hν]
   · have hortho := hsym.orthogonalFamily_eigenspaces hν
@@ -381,7 +386,7 @@ theorem nonneg_compactFunCalc {A : H →L[ℝ] H} (hAc : IsCompactOperator A) (h
   refine ⟨isSelfAdjoint_compactFunCalc hAc hAs g hg, fun x ↦ ?_⟩
   let data := eigenBasisData hAc hAs
   exact data.2.1.inner_spectralMultiplier_self_nonneg _
-    (fun i ↦ hnn _ (hasEigenvalue_of_hasEigenvector (data.2.2.2.2 i))) x
+    (fun i ↦ hnn _ (hasEigenvalue_of_hasEigenvector (data.2.2.property.2 i))) x
 
 /-- **Operator norm bound**: if `0 ≤ C` and `|g μ| ≤ C` on all eigenvalues of `A`, then
 `‖compactFunCalc A hAc hAs g hg‖ ≤ C`. -/
@@ -392,7 +397,7 @@ theorem opNorm_compactFunCalc_le {A : H →L[ℝ] H} (hAc : IsCompactOperator A)
     ‖compactFunCalc A hAc hAs g hg‖ ≤ C := by
   let data := eigenBasisData hAc hAs
   exact data.2.1.norm_spectralMultiplier_le _ _ hC
-    fun i ↦ hbound _ (hasEigenvalue_of_hasEigenvector (data.2.2.2.2 i))
+    fun i ↦ hbound _ (hasEigenvalue_of_hasEigenvector (data.2.2.property.2 i))
 
 /-- **Operator norm bound for nonnegative `A`**: if `0 ≤ A`, `‖A‖ ≤ M`, `0 ≤ C`, and
 `∀ σ ∈ Set.Icc 0 M, |g σ| ≤ C`, then `‖compactFunCalc A hAc hAs g hg‖ ≤ C`. -/
@@ -474,10 +479,10 @@ private lemma cfcHom_apply_of_apply_eq_smul {A : H →L[ℝ] H} (hAs : IsSelfAdj
     rw [hAs.star_eq, star_trivial, hx]
   | add f₁ f₂ hf₁ hf₂ =>
     dsimp only [P] at hf₁ hf₂ ⊢
-    rw [map_add, add_apply, hf₁, hf₂, ContinuousMap.add_apply, add_smul]
+    rw [map_add, add_apply, hf₁, hf₂, add_apply, add_smul]
   | mul f₁ f₂ hf₁ hf₂ =>
     dsimp only [P] at hf₁ hf₂ ⊢
-    rw [map_mul, mul_apply_eq_comp, hf₂, map_smul, hf₁, ContinuousMap.mul_apply,
+    rw [map_mul, mul_apply_eq_comp, hf₂, map_smul, hf₁, mul_apply,
       smul_smul, mul_comm]
   | frequently f hf =>
     have hclosed : IsClosed {φ : C(spectrum ℝ A, ℝ) | cfcHom hAs φ x = φ ⟨μ, hμ⟩ • x} := by

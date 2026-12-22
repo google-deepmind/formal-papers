@@ -1,7 +1,9 @@
 module
 
+public import PaperLib.Optimization.MonotoneOperator.DouglasRachford
 public import PaperLib.Optimization.MonotoneOperator.MaximalMonotone
 public import PaperLib.Optimization.MonotoneOperator.QuasiNonexpansive
+public import PaperLib.Optimization.QuasiFejer.Averaged
 
 /-!
 # Extended Averaged Operators and Davis–Yin Three-Operator Splitting
@@ -11,17 +13,19 @@ its equivalence with cocoercivity of $\mathrm{Id} - T$, and the Davis–Yin thre
 method together with its forward-backward, Douglas–Rachford, and resolvent specializations on real
 Hilbert spaces:
 
-1. **Extended averagedness on $(0, 1]$**: `MonotoneOperator.IsAveragedIoc`, bridging `IsAveraged` on
-   $(0, 1)$, `LipschitzWith 1` at $\theta = 1$, and `IsFirmlyNonexpansive` at $\theta = 1/2$; the
-   Bauschke–Combettes characterization `isAveragedIoc_iff_isCocoercive_id_sub` equating
-   $\theta$-averagedness of $T$ with $\frac{1}{2\theta}$-cocoercivity of $\mathrm{Id} - T$;
-   quantitative contraction (`IsAveragedIoc.norm_sub_sq_add_div_le`), $1$-Lipschitzness, weak
-   demiclosedness at zero, $(1-\theta)/\theta$-strong quasi-nonexpansiveness, $2\theta$-Lipschitz
-   bound for $\mathrm{Id} - T$, and fixed-point inner-product lower bounds.
+1. **Extended averagedness on $(0, 1]$**: `MonotoneOperator.IsAveragedIoc` (defined as
+   `Optimization.IsAveragedOn θ Set.univ`), bridging `IsAveraged` on $(0, 1)$, `LipschitzWith 1`
+   at $\theta = 1$, and `IsFirmlyNonexpansive` at $\theta = 1/2$; the Bauschke–Combettes
+   characterization `isAveragedIoc_iff_isCocoercive_id_sub` equating $\theta$-averagedness of $T$
+   with $\frac{1}{2\theta}$-cocoercivity of $\mathrm{Id} - T$; quantitative contraction
+   (`IsAveragedIoc.norm_sub_sq_add_div_le`), $1$-Lipschitzness, weak demiclosedness at zero,
+   $(1-\theta)/\theta$-strong quasi-nonexpansiveness, $2\theta$-Lipschitz bound for
+   $\mathrm{Id} - T$, and fixed-point inner-product lower bounds.
 2. **Davis–Yin three-operator splitting and specializations**: `MonotoneOperator.davisYinOp`,
-   `MonotoneOperator.forwardBackwardOp`, and `MonotoneOperator.douglasRachfordOp`, with algebraic
-   reductions to forward-backward (`B = ofFun 0`), Douglas–Rachford (`C = 0`), and single-operator
-   resolvent (`B = ofFun 0` and `C = 0`).
+   `MonotoneOperator.forwardBackwardOp`, and `MonotoneOperator.douglasRachfordOp` (factored onto
+   `MonotoneOperator.drOperator` at $\lambda = 1$), with algebraic reductions to forward-backward
+   (`B = ofFun 0`), Douglas–Rachford (`C = 0`), and single-operator resolvent (`B = ofFun 0` and
+   `C = 0`).
 3. **Fixed-point characterization**: exact identification of `zeroSet (opAdd A (opAdd B (ofFun C)))`
    with `resolvent B γ '' Function.fixedPoints (davisYinOp A B C γ)` for maximally monotone
    $A, B$, arbitrary $C : H \to H$, and $\gamma > 0$, plus forward-backward and Douglas–Rachford
@@ -47,11 +51,11 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
   `IsAveragedIoc.isWeaklyDemiclosedAtZero`, `IsAveragedIoc.isStronglyQuasiNonexpansive`,
   `IsAveragedIoc.lipschitzWith_id_sub`, `IsAveragedIoc.inner_sub_fixedPt_ge`,
   `IsAveragedIoc.inner_sub_fixedPt_nonneg`
-- `resolvent_ofFun_zero`, `davisYinOp`, `davisYinOp_def`, `davisYinOp_apply`,
-  `forwardBackwardOp`, `forwardBackwardOp_def`, `forwardBackwardOp_apply`,
-  `douglasRachfordOp`, `douglasRachfordOp_def`, `douglasRachfordOp_apply`,
-  `davisYinOp_zero_mid`, `davisYinOp_zero_right`, `davisYinOp_zero_mid_right`,
-  `forwardBackwardOp_zero_right`, `douglasRachfordOp_zero_mid`
+- `davisYinOp`, `davisYinOp_def`, `davisYinOp_apply`, `forwardBackwardOp`,
+  `forwardBackwardOp_def`, `forwardBackwardOp_apply`, `douglasRachfordOp`,
+  `douglasRachfordOp_def`, `douglasRachfordOp_apply`, `davisYinOp_zero_mid`,
+  `davisYinOp_zero_right`, `davisYinOp_zero_mid_right`, `forwardBackwardOp_zero_right`,
+  `douglasRachfordOp_zero_mid`
 - `mem_zeroSet_opAdd_of_isFixedPt_davisYinOp`,
   `exists_isFixedPt_davisYinOp_of_mem_zeroSet_opAdd`,
   `zeroSet_opAdd_eq_image_fixedPoints_davisYinOp`, `isFixedPt_forwardBackwardOp_iff`,
@@ -65,21 +69,21 @@ Unless prefixed by a root namespace, declarations live in namespace `MonotoneOpe
 - `isAveragedIoc_neg_id_one`, `not_isAveragedIoc_neg_id_of_lt_one`, `not_isAveraged_neg_id`,
   `davisYinOp_zero_zero_id_eq`, `davisYinOp_zero_zero_id_two_eq_neg`,
   `not_isAveragedIoc_davisYinOp_zero_zero_id_two_of_lt_one`,
-  `not_isAveragedIoc_davisYinOp_zero_zero_id_three`,
-  `exists_nontrivial_davisYinOp_and_douglasRachfordOp_witness`
+  `not_isAveragedIoc_davisYinOp_zero_zero_id_three`
+
+## References
+
+* Radu Ioan Boț, Dang-Khoa Nguyen, *Fast Krasnosel'skii-Mann algorithm with a convergence rate
+  of the fixed point iteration of $o\left(\frac{1}{k}\right)$*, arXiv:2206.09462 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped InnerProductSpace NNReal
 
 namespace MonotoneOperator
-
-private lemma norm_le_of_sq_le_sq' {G : Type*} [SeminormedAddCommGroup G] {u v : G}
-    (h : ‖u‖ ^ 2 ≤ ‖v‖ ^ 2) : ‖u‖ ≤ ‖v‖ := by
-  have habs := sq_le_sq.mp h
-  rwa [abs_of_nonneg (norm_nonneg u), abs_of_nonneg (norm_nonneg v)] at habs
 
 /-! ### Extended Averaged Operators on `(0, 1]` and Cocoercivity Equivalence -/
 
@@ -88,49 +92,53 @@ section AveragedIoc
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Given $\theta \in \mathbb{R}$, a map $T : E \to E$ on a real inner product space is
-*$\theta$-averaged on $(0, 1]$* (`IsAveragedIoc θ T`) if $\theta \in (0, 1]$ and there exists a
-$1$-Lipschitz map $R : E \to E$ such that $T(x) = (1 - \theta) x + \theta R(x)$ for all
-$x \in E$. At $\theta = 1$ this coincides with $1$-Lipschitz continuity. -/
+*$\theta$-averaged on $(0, 1]$* (`IsAveragedIoc θ T`) if `Optimization.IsAveragedOn θ Set.univ T`,
+i.e., $\theta \in (0, 1]$ and there exists a $1$-Lipschitz map $R : E \to E$ such that
+$T(x) = (1 - \theta) x + \theta R(x)$ for all $x \in E$. At $\theta = 1$ this coincides with
+$1$-Lipschitz continuity. -/
+@[expose]
 def IsAveragedIoc (θ : ℝ) (T : E → E) : Prop :=
-  θ ∈ Set.Ioc 0 1 ∧ ∃ R : E → E, LipschitzWith 1 R ∧ ∀ x : E, T x = (1 - θ) • x + θ • R x
-
-/-- Definitional unfolding of `MonotoneOperator.IsAveragedIoc`. -/
-theorem isAveragedIoc_def (θ : ℝ) (T : E → E) :
-    IsAveragedIoc θ T =
-      (θ ∈ Set.Ioc 0 1 ∧ ∃ R : E → E, LipschitzWith 1 R ∧ ∀ x : E, T x = (1 - θ) • x + θ • R x) :=
-  rfl
+  Optimization.IsAveragedOn θ Set.univ T
 
 /-- Characterization of `MonotoneOperator.IsAveragedIoc` by $\theta \in (0, 1]$ and representation
 as $(1 - \theta)\mathrm{Id} + \theta R$ with a $1$-Lipschitz operator $R$. -/
 @[simp, grind =]
 theorem isAveragedIoc_iff {θ : ℝ} {T : E → E} :
     IsAveragedIoc θ T ↔
-      θ ∈ Set.Ioc 0 1 ∧ ∃ R : E → E, LipschitzWith 1 R ∧ ∀ x : E, T x = (1 - θ) • x + θ • R x :=
-  Iff.rfl
+      θ ∈ Set.Ioc 0 1 ∧ ∃ R : E → E, LipschitzWith 1 R ∧ ∀ x : E, T x = (1 - θ) • x + θ • R x := by
+  rw [IsAveragedIoc, Optimization.isAveragedOn_iff]
+  refine and_congr_right fun _ ↦
+    ⟨fun ⟨R, hR, hTR⟩ ↦ ⟨R, LipschitzWith.of_dist_le_mul fun x y ↦ by
+        simpa [dist_eq_norm] using hR (mem_univ x) (mem_univ y),
+      fun x ↦ hTR (mem_univ x)⟩,
+     fun ⟨R, hR, hTR⟩ ↦ ⟨R, fun x _ y _ ↦ by
+        simpa [dist_eq_norm] using hR.dist_le_mul x y,
+      fun x _ ↦ hTR x⟩⟩
+
+/-- Definitional unfolding of `MonotoneOperator.IsAveragedIoc`. -/
+theorem isAveragedIoc_def (θ : ℝ) (T : E → E) :
+    IsAveragedIoc θ T =
+      (θ ∈ Set.Ioc 0 1 ∧ ∃ R : E → E, LipschitzWith 1 R ∧ ∀ x : E, T x = (1 - θ) • x + θ • R x) :=
+  propext isAveragedIoc_iff
 
 /-- Every $\theta$-averaged operator in the open-interval sense `IsAveraged θ T`
 ($\theta \in (0, 1)$) satisfies `IsAveragedIoc θ T`. -/
 theorem isAveragedIoc_of_isAveraged {θ : ℝ} {T : E → E} (hT : IsAveraged θ T) :
-    IsAveragedIoc θ T := by
-  obtain ⟨hθ, R, hR, hTR⟩ := isAveraged_iff.mp hT
-  exact ⟨Set.Ioo_subset_Ioc_self hθ, R, hR, hTR⟩
+    IsAveragedIoc θ T :=
+  Optimization.isAveragedOn_univ_of_isAveraged hT
 
 /-- Extended averagedness at $\theta = 1$ coincides with $1$-Lipschitz continuity. -/
 theorem isAveragedIoc_one_iff {T : E → E} :
     IsAveragedIoc 1 T ↔ LipschitzWith 1 T := by
-  rw [isAveragedIoc_iff]
-  constructor
-  · rintro ⟨-, R, hR, hTR⟩
-    have heq : T = R := funext fun x ↦ by simpa using hTR x
-    rwa [heq]
-  · intro hT
-    exact ⟨⟨zero_lt_one, le_rfl⟩, T, hT, fun x ↦ by simp⟩
+  rw [IsAveragedIoc, Optimization.isAveragedOn_one_iff]
+  exact ⟨fun hT ↦ LipschitzWith.of_dist_le_mul fun x y ↦ by
+      simpa [dist_eq_norm] using hT (mem_univ x) (mem_univ y),
+    fun hT x _ y _ ↦ by simpa [dist_eq_norm] using hT.dist_le_mul x y⟩
 
 /-- For $\theta < 1$, `IsAveragedIoc θ T` coincides with `IsAveraged θ T`. -/
 theorem isAveragedIoc_iff_isAveraged_of_lt_one {θ : ℝ} {T : E → E} (hθ : θ < 1) :
-    IsAveragedIoc θ T ↔ IsAveraged θ T := by
-  rw [isAveragedIoc_iff, isAveraged_iff]
-  exact and_congr_left' ⟨fun h ↦ ⟨h.1, hθ⟩, fun h ↦ ⟨h.1, h.2.le⟩⟩
+    IsAveragedIoc θ T ↔ IsAveraged θ T :=
+  Optimization.isAveragedOn_univ_iff_isAveraged hθ
 
 /-- Every firmly nonexpansive operator satisfies `IsAveragedIoc (1 / 2) T`. -/
 theorem isAveragedIoc_of_isFirmlyNonexpansive {T : E → E} (hT : IsFirmlyNonexpansive T) :
@@ -198,7 +206,7 @@ theorem isAveragedIoc_iff_isCocoercive_id_sub {θ : ℝ} {T : E → E}
     have hmul : ‖R₀ x - R₀ y‖ ^ 2 - ‖x - y‖ ^ 2 ≤ 0 := by
       rw [hexp x y]
       exact mul_nonpos_of_nonneg_of_nonpos (by positivity) hle
-    exact norm_le_of_sq_le_sq' (sub_nonpos.mp hmul)
+    exact le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) (sub_nonpos.mp hmul)
 
 /-- If `IsAveragedIoc θ T`, then $\mathrm{Id} - T$ is $(1 / (2\theta))$-cocoercive. -/
 theorem IsAveragedIoc.isCocoercive_id_sub {θ : ℝ} {T : E → E} (hT : IsAveragedIoc θ T) :
@@ -226,13 +234,9 @@ theorem IsAveragedIoc.norm_sub_sq_add_div_le {θ : ℝ} {T : E → E}
 
 /-- Every operator satisfying `IsAveragedIoc θ T` ($\theta \in (0, 1]$) is $1$-Lipschitz. -/
 theorem IsAveragedIoc.lipschitzWith_one {θ : ℝ} {T : E → E} (hT : IsAveragedIoc θ T) :
-    LipschitzWith 1 T := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-  have h := hT.norm_sub_sq_add_div_le x y
-  have hnn : 0 ≤ (1 - θ) / θ * ‖(x - T x) - (y - T y)‖ ^ 2 :=
-    mul_nonneg (div_nonneg (sub_nonneg.mpr hT.1.2) hT.1.1.le) (sq_nonneg _)
-  exact norm_le_of_sq_le_sq' (by linarith)
+    LipschitzWith 1 T :=
+  LipschitzWith.of_dist_le_mul fun x y ↦ by
+    simpa [dist_eq_norm] using hT.isNonexpansiveOn (mem_univ x) (mem_univ y)
 
 /-- Every operator satisfying `IsAveragedIoc θ T` is weakly demiclosed at zero. -/
 theorem IsAveragedIoc.isWeaklyDemiclosedAtZero {θ : ℝ} {T : E → E} (hT : IsAveragedIoc θ T) :
@@ -279,21 +283,13 @@ end AveragedIoc
 
 section SplittingDefs
 
-/-- The resolvent of the constant zero operator `ofFun 0` is the identity map. -/
-@[simp]
-theorem resolvent_ofFun_zero {H : Type*} [AddCommMonoid H] [Module ℝ H] (γ : ℝ) (y : H) :
-    resolvent (ofFun (0 : H → H)) γ y = y := by
-  obtain ⟨u, hu, heq⟩ := resolvent_spec_of_exists (A := ofFun (0 : H → H)) (γ := γ) (y := y)
-    ⟨y, 0, rfl, by simp⟩
-  rw [mem_ofFun_iff] at hu
-  simpa [hu] using heq
-
 variable {H : Type*} [AddCommGroup H] [Module ℝ H]
 
 /-- The **Davis–Yin three-operator splitting** operator
 $T_{\mathrm{DY}}(x) := J_{\gamma A}\bigl(2 J_{\gamma B}(x) - x - \gamma C(J_{\gamma B}(x))\bigr)
 + x - J_{\gamma B}(x)$ for operators $A, B : H \to \mathcal{P}(H)$, $C : H \to H$, and
 stepsize $\gamma \in \mathbb{R}$. -/
+@[expose]
 noncomputable def davisYinOp (A B : H → Set H) (C : H → H) (γ : ℝ) (x : H) : H :=
   resolvent A γ ((2 : ℝ) • resolvent B γ x - x - γ • C (resolvent B γ x)) + x - resolvent B γ x
 
@@ -315,6 +311,7 @@ theorem davisYinOp_apply (A B : H → Set H) (C : H → H) (γ : ℝ) (x : H) :
 /-- The **forward-backward splitting** operator
 $T_{\mathrm{FB}}(x) := J_{\gamma A}(x - \gamma C(x))$ for $A : H \to \mathcal{P}(H)$, $C : H \to H$,
 and stepsize $\gamma \in \mathbb{R}$. -/
+@[expose]
 noncomputable def forwardBackwardOp (A : H → Set H) (C : H → H) (γ : ℝ) (x : H) : H :=
   resolvent A γ (x - γ • C x)
 
@@ -331,22 +328,27 @@ theorem forwardBackwardOp_apply (A : H → Set H) (C : H → H) (γ : ℝ) (x : 
 
 /-- The **Douglas–Rachford splitting** operator
 $T_{\mathrm{DR}}(x) := J_{\gamma A}(2 J_{\gamma B}(x) - x) + x - J_{\gamma B}(x)$
-for $A, B : H \to \mathcal{P}(H)$ and stepsize $\gamma \in \mathbb{R}$. -/
+for $A, B : H \to \mathcal{P}(H)$ and stepsize $\gamma \in \mathbb{R}$, factored onto
+`MonotoneOperator.drOperator A B γ 1`. -/
+@[expose]
 noncomputable def douglasRachfordOp (A B : H → Set H) (γ : ℝ) (x : H) : H :=
-  resolvent A γ ((2 : ℝ) • resolvent B γ x - x) + x - resolvent B γ x
+  drOperator A B γ 1 x
 
 /-- Definitional unfolding of `MonotoneOperator.douglasRachfordOp`. -/
 theorem douglasRachfordOp_def (A B : H → Set H) (γ : ℝ) :
     douglasRachfordOp A B γ = fun x ↦
       resolvent A γ ((2 : ℝ) • resolvent B γ x - x) + x - resolvent B γ x :=
-  rfl
+  funext fun x ↦ by
+    change drOperator A B γ 1 x = _
+    rw [drOperator_eq_add_smul_sub, one_smul]
+    abel
 
 /-- Pointwise evaluation formula for `MonotoneOperator.douglasRachfordOp`. -/
 @[simp, grind =]
 theorem douglasRachfordOp_apply (A B : H → Set H) (γ : ℝ) (x : H) :
     douglasRachfordOp A B γ x =
       resolvent A γ ((2 : ℝ) • resolvent B γ x - x) + x - resolvent B γ x :=
-  rfl
+  congrFun (douglasRachfordOp_def A B γ) x
 
 /-- Setting $B = \widehat{0}$ reduces Davis–Yin splitting to forward-backward splitting. -/
 theorem davisYinOp_zero_mid (A : H → Set H) (C : H → H) (γ : ℝ) :
@@ -477,13 +479,8 @@ $A + B$. -/
 theorem mem_zeroSet_opAdd_of_isFixedPt_douglasRachfordOp {A B : H → Set H}
     (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) {γ : ℝ} (hγ : 0 < γ) {xStar : H}
     (hx : xStar ∈ Function.fixedPoints (douglasRachfordOp A B γ)) :
-    resolvent B γ xStar ∈ zeroSet (opAdd A B) := by
-  rw [← davisYinOp_zero_right] at hx
-  have hz := mem_zeroSet_opAdd_of_isFixedPt_davisYinOp hA hB (0 : H → H) hγ hx
-  obtain ⟨u, hu, _, ⟨v, hv, _, h0, rfl⟩, hsum⟩ := mem_opAdd_iff.mp (mem_zeroSet_iff.mp hz)
-  rw [mem_ofFun_iff, Pi.zero_apply] at h0
-  rw [h0, add_zero] at hsum
-  exact mem_zeroSet_iff.mpr (mem_opAdd_iff.mpr ⟨u, hu, v, hv, hsum⟩)
+    resolvent B γ xStar ∈ zeroSet (opAdd A B) :=
+  resolvent_mem_zeroSet_opAdd_of_mem_fixedPoints_drOperator hA hB hγ one_ne_zero hx
 
 /-- Every zero $z \in \mathrm{zer}(A + B)$ is of the form $z = J_{\gamma B}(x^*)$ for some fixed
 point $x^*$ of `douglasRachfordOp A B γ`. -/
@@ -491,12 +488,9 @@ theorem exists_isFixedPt_douglasRachfordOp_of_mem_zeroSet_opAdd {A B : H → Set
     (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) {γ : ℝ} (hγ : 0 < γ) {z : H}
     (hz : z ∈ zeroSet (opAdd A B)) :
     ∃ xStar ∈ Function.fixedPoints (douglasRachfordOp A B γ), resolvent B γ xStar = z := by
-  obtain ⟨u, hu, v, hv, hsum⟩ := mem_opAdd_iff.mp (mem_zeroSet_iff.mp hz)
-  have hz' : z ∈ zeroSet (opAdd A (opAdd B (ofFun (0 : H → H)))) :=
-    mem_zeroSet_iff.mpr (mem_opAdd_iff.mpr
-      ⟨u, hu, v + 0, mem_opAdd_iff.mpr ⟨v, hv, 0, rfl, rfl⟩, by simpa using hsum⟩)
-  simpa only [davisYinOp_zero_right] using
-    exists_isFixedPt_davisYinOp_of_mem_zeroSet_opAdd hA hB (0 : H → H) hγ hz'
+  obtain ⟨xStar, hxStar, rfl⟩ :=
+    (mem_zeroSet_opAdd_iff_exists_fixedPoint_drOperator hA hB hγ one_ne_zero).mp hz
+  exact ⟨xStar, hxStar, rfl⟩
 
 /-- Douglas–Rachford fixed-point characterization:
 $\mathrm{zer}(A + B) = J_{\gamma B}(\mathrm{Fix}(T_{\mathrm{DR}}))$. -/
@@ -648,14 +642,10 @@ theorem isAveraged_forwardBackwardOp_of_lt {A : H → Set H} (hA : IsMaximalMono
 Hilbert space and $\gamma > 0$, `douglasRachfordOp A B γ` is firmly nonexpansive. -/
 theorem isFirmlyNonexpansive_douglasRachfordOp {A B : H → Set H}
     (hA : IsMaximalMonotone A) (hB : IsMaximalMonotone B) {γ : ℝ} (hγ : 0 < γ) :
-    IsFirmlyNonexpansive (douglasRachfordOp A B γ) := by
-  rw [← isFirmlyNonexpansive_sub_id_iff, isFirmlyNonexpansive_iff_isCocoercive_one,
-    isCocoercive_iff]
-  intro x y
-  have hpair := davisYinOp_sub_pairing_ineq hA hB (0 : H → H) hγ x y
-  simp only [Pi.zero_apply, sub_self, inner_zero_right, mul_zero, add_zero,
-    davisYinOp_zero_right] at hpair
-  simpa only [one_mul] using hpair
+    IsFirmlyNonexpansive (douglasRachfordOp A B γ) :=
+  isFirmlyNonexpansive_iff_isAveraged_one_half.mpr
+    (by simpa only [one_div] using isAveraged_drOperator hA hB hγ ⟨zero_lt_one, one_lt_two⟩ :
+      IsAveraged (1 / 2) (drOperator A B γ 1))
 
 /-- Every Douglas–Rachford splitting operator `douglasRachfordOp A B γ` ($\gamma > 0$) satisfies
 `IsAveragedIoc (1 / 2)`. -/
@@ -741,7 +731,7 @@ $B = \widehat{x \mapsto x - v}$ ($v \neq 0$), $C = \mathrm{Id}$ ($1$-cocoercive)
 both splitting operators enjoy their averagedness/firm-nonexpansiveness guarantees and share the
 nonzero fixed point $x^* = -v \neq 0$, which maps via $J_{\gamma B}(-v) = 0$ into
 $\mathrm{zer}(A + B + \widehat{C})$ and $\mathrm{zer}(A + B)$. -/
-theorem exists_nontrivial_davisYinOp_and_douglasRachfordOp_witness {H : Type*}
+private theorem exists_nontrivial_davisYinOp_and_douglasRachfordOp_witness {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [Nontrivial H] :
     ∃ (A B : H → Set H) (C : H → H) (xStar : H),
       IsMaximalMonotone A ∧ IsMaximalMonotone B ∧ IsCocoercive 1 C ∧

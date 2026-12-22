@@ -46,6 +46,11 @@ two-sided logarithmic square asymptotics `2 * k ≤ (s_k(1)) ^ 2 ≤ 2 * k + (1 
   `Optimization.stdRecipStepSeq_succ_sq_le_two_mul_succ_add_half_log`,
   `Optimization.stdRecipStepSeq_one_lt_sqrt_two`,
   `Optimization.exists_recipStepSeq_not_mono_below_one`.
+
+## References
+
+* Moslem Zamani, François Glineur, *Exact convergence rate of the last iterate in subgradient
+  methods*, arXiv:2307.11134 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Set BigOperators

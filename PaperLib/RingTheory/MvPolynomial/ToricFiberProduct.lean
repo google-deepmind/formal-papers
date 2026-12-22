@@ -395,11 +395,11 @@ theorem ToricRewritesInDegree.linearCombination_eq {a : ι → M} {d : ℕ} {x y
 private lemma mapDomain_apply_sum {α β N : Type*} [AddCommMonoid N] [DecidableEq β]
     (f : α → β) (x : α →₀ N) (b : β) :
     (x.mapDomain f) b = ∑ a ∈ x.support with f a = b, x a := by
-  simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_ite]
+  simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_ite, eq_comm]
 
 private def toricAddCon (a : ι → M) (d : ℕ) : AddCon (ι →₀ ℕ) where
   r := ToricRewritesInDegree a d
-  iseqv := Relation.EqvGen.is_equivalence _
+  iseqv := Relation.EqvGen.equivalence _
   add' h₁ h₂ := h₁.add h₂
 
 private lemma map_mem_toricAddCon_eq_zero {R : Type*} [CommRing R] {a : ι → M}
@@ -456,7 +456,8 @@ theorem monomial_sub_monomial_mem_boundedSubideal_iff {R : Type*} [CommRing R] [
   constructor
   · intro hmem
     let φ := AddMonoidAlgebra.mapDomainAlgHom R R (toricAddCon a d).mk'
-    have hle : ((toricHomogeneousIdeal R a hdeg).boundedSubideal d).toIdeal ≤ RingHom.ker φ := by
+    have hle : ((toricHomogeneousIdeal R a hdeg).boundedSubideal d).toIdeal ≤
+        RingHom.ker φ.toRingHom := by
       rw [HomogeneousIdeal.toIdeal_boundedSubideal, Ideal.span_le]
       rintro p ⟨k, hk, hp_hom, hp_toric⟩
       exact map_mem_toricAddCon_eq_zero hk hp_hom hp_toric
@@ -567,7 +568,7 @@ private lemma irrelevant_pow_le_span_X_pow {R : Type*} [CommRing R] [Fintype ι]
   have hsub : u - Finsupp.single i (m + 1) + Finsupp.single i (m + 1) = u := by
     ext j
     by_cases hji : j = i
-    · subst hji; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+    · subst hji; simp only [_root_.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [hji]
   have hfac : monomial u (1 : R) =
       monomial (u - Finsupp.single i (m + 1)) (1 : R) * (X i : MvPolynomial ι R) ^ (m + 1) := by
@@ -731,20 +732,20 @@ abbrev FiberProdIdx (c₁ : ι₁ → C) (c₂ : ι₂ → C) : Type _ :=
 /-- The codimension-zero toric fiber product configuration `(i, j) ↦ (a₁ i, a₂ j)`. -/
 def fiberProdConfig (a₁ : ι₁ → M₁) (a₂ : ι₂ → M₂) (c₁ : ι₁ → C) (c₂ : ι₂ → C) :
     FiberProdIdx c₁ c₂ → M₁ × M₂ :=
-  fun p ↦ (a₁ p.1.1, a₂ p.1.2)
+  fun p ↦ (a₁ p.val.1, a₂ p.val.2)
 
 /-- Definitional unfolding of `TauCeti.fiberProdConfig`. -/
 theorem fiberProdConfig_def (a₁ : ι₁ → M₁) (a₂ : ι₂ → M₂) (c₁ : ι₁ → C) (c₂ : ι₂ → C)
     (p : FiberProdIdx c₁ c₂) :
-    fiberProdConfig a₁ a₂ c₁ c₂ p = (a₁ p.1.1, a₂ p.1.2) := rfl
+    fiberProdConfig a₁ a₂ c₁ c₂ p = (a₁ p.val.1, a₂ p.val.2) := rfl
 
 @[simp, grind =]
 theorem fiberProdConfig_fst (a₁ : ι₁ → M₁) (a₂ : ι₂ → M₂) (c₁ : ι₁ → C) (c₂ : ι₂ → C)
-    (p : FiberProdIdx c₁ c₂) : (fiberProdConfig a₁ a₂ c₁ c₂ p).1 = a₁ p.1.1 := rfl
+    (p : FiberProdIdx c₁ c₂) : (fiberProdConfig a₁ a₂ c₁ c₂ p).1 = a₁ p.val.1 := rfl
 
 @[simp, grind =]
 theorem fiberProdConfig_snd (a₁ : ι₁ → M₁) (a₂ : ι₂ → M₂) (c₁ : ι₁ → C) (c₂ : ι₂ → C)
-    (p : FiberProdIdx c₁ c₂) : (fiberProdConfig a₁ a₂ c₁ c₂ p).2 = a₂ p.1.2 := rfl
+    (p : FiberProdIdx c₁ c₂) : (fiberProdConfig a₁ a₂ c₁ c₂ p).2 = a₂ p.val.2 := rfl
 
 end ToricFiberProductDefs
 
@@ -766,20 +767,20 @@ theorem fiberProdDeg_fiberProdConfig {a₁ : ι₁ → M₁} {a₂ : ι₂ → M
     {c₁ : ι₁ → C} {c₂ : ι₂ → C} {deg₁ : M₁ →+ ℕ} (hdeg₁ : ∀ i, deg₁ (a₁ i) = 1)
     (p : FiberProdIdx c₁ c₂) :
     fiberProdDeg deg₁ (fiberProdConfig a₁ a₂ c₁ c₂ p) = 1 :=
-  hdeg₁ p.1.1
+  hdeg₁ p.val.1
 
 private noncomputable def projFst {c₁ : ι₁ → C} {c₂ : ι₂ → C} (u : FiberProdIdx c₁ c₂ →₀ ℕ) :
     ι₁ →₀ ℕ :=
-  u.mapDomain (fun p ↦ p.1.1)
+  u.mapDomain (fun p ↦ p.val.1)
 
 private noncomputable def projSnd {c₁ : ι₁ → C} {c₂ : ι₂ → C} (u : FiberProdIdx c₁ c₂ →₀ ℕ) :
     ι₂ →₀ ℕ :=
-  u.mapDomain (fun p ↦ p.1.2)
+  u.mapDomain (fun p ↦ p.val.2)
 
 private lemma sum_eq_zero_iff {α : Type*} (u : α →₀ ℕ) :
     u.sum (fun _ k ↦ k) = 0 ↔ u = 0 := by
   refine ⟨fun h ↦ Finsupp.ext fun a ↦ ?_, fun h ↦ by simp [h]⟩
-  rw [Finsupp.zero_apply]; by_contra ha
+  rw [_root_.zero_apply]; by_contra ha
   have hle : u a ≤ u.sum (fun _ k ↦ k) :=
     Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr ha)
   omega
@@ -793,7 +794,7 @@ private lemma finsupp_sub_single_add {α : Type*} (u : α →₀ ℕ) {a : α}
   classical
   ext x
   by_cases hxa : x = a
-  · subst hxa; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+  · subst hxa; simp only [_root_.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
   · simp [hxa]
 
 private lemma exists_mem_support_of_mapDomain_pos {α β : Type*} (f : α → β) (u : α →₀ ℕ) (b : β)
@@ -822,7 +823,7 @@ private lemma linearCombination_fiberProdConfig_fst {a₁ : ι₁ → M₁} {a�
   change (AddMonoidHom.fst M₁ M₂) (Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) u) = _
   rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply, map_finsuppSum, projFst]
   symm
-  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.1.1)
+  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.val.1)
     (h := fun i k ↦ k • a₁ i) (fun _ ↦ zero_smul ℕ _) (fun _ _ _ ↦ add_smul _ _ _)
 
 private lemma linearCombination_fiberProdConfig_snd {a₁ : ι₁ → M₁} {a₂ : ι₂ → M₂}
@@ -832,7 +833,7 @@ private lemma linearCombination_fiberProdConfig_snd {a₁ : ι₁ → M₁} {a�
   change (AddMonoidHom.snd M₁ M₂) (Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) u) = _
   rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply, map_finsuppSum, projSnd]
   symm
-  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.1.2)
+  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.val.2)
     (h := fun j k ↦ k • a₂ j) (fun _ ↦ zero_smul ℕ _) (fun _ _ _ ↦ add_smul _ _ _)
 
 private lemma mapDomain_color_eq {a₁ : ι₁ → M₁} {c₁ : ι₁ → C}
@@ -901,23 +902,23 @@ private lemma toricRewritesInDegree_of_proj_eq {a₁ : ι₁ → M₁} {a₂ : �
         rw [hu_eq, hv_eq] at h2; simp only [projSnd, Finsupp.mapDomain_add] at h2
         exact add_right_cancel h2
       rw [hu_eq, hv_eq]; exact (ih _ _ hu'_sum h1' h2').add_right _
-    · have hi₁_pos : 0 < (v.mapDomain fun q ↦ q.1.1) i₁ := by
-        have hpos := mapDomain_pos_of_mem_support (fun q : FiberProdIdx c₁ c₂ ↦ q.1.1) u hp
+    · have hi₁_pos : 0 < (v.mapDomain fun q ↦ q.val.1) i₁ := by
+        have hpos := mapDomain_pos_of_mem_support (fun q : FiberProdIdx c₁ c₂ ↦ q.val.1) u hp
         change 0 < projFst u i₁ at hpos; rwa [h1] at hpos
-      have hj₁_pos : 0 < (v.mapDomain fun q ↦ q.1.2) j₁ := by
-        have hpos := mapDomain_pos_of_mem_support (fun q : FiberProdIdx c₁ c₂ ↦ q.1.2) u hp
+      have hj₁_pos : 0 < (v.mapDomain fun q ↦ q.val.2) j₁ := by
+        have hpos := mapDomain_pos_of_mem_support (fun q : FiberProdIdx c₁ c₂ ↦ q.val.2) u hp
         change 0 < projSnd u j₁ at hpos; rwa [h2] at hpos
       obtain ⟨⟨⟨i₁', j₂⟩, h12⟩, hq₁_supp, hq₁_fst⟩ :=
-        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.1) v i₁ hi₁_pos
+        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.1) v i₁ hi₁_pos
       obtain ⟨⟨⟨i₂, j₁'⟩, h21⟩, hq₂_supp, hq₂_snd⟩ :=
-        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.2) v j₁ hj₁_pos
+        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.2) v j₁ hj₁_pos
       dsimp only at hq₁_fst hq₂_snd; subst hq₁_fst; subst hq₂_snd
       let p12 : FiberProdIdx c₁ c₂ := ⟨(i₁', j₂), h12⟩
       let p21 : FiberProdIdx c₁ c₂ := ⟨(i₂, j₁'), h21⟩
       have h22 : c₁ i₂ = c₂ j₂ := (h21.trans h11.symm).trans h12
       let p22 : FiberProdIdx c₁ c₂ := ⟨(i₂, j₂), h22⟩
       have hne : p12 ≠ p21 := by
-        intro heq; have hj : j₂ = j₁' := congrArg (fun q : FiberProdIdx c₁ c₂ ↦ q.1.2) heq
+        intro heq; have hj : j₂ = j₁' := congrArg (fun q : FiberProdIdx c₁ c₂ ↦ q.val.2) heq
         subst hj; exact hv_p (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hq₁_supp))
       have hv_q₁ : 0 < v p12 := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hq₁_supp)
       have hv_q₂ : 0 < v p21 := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hq₂_supp)
@@ -927,12 +928,12 @@ private lemma toricRewritesInDegree_of_proj_eq {a₁ : ι₁ → M₁} {a₂ : �
         by_cases h1q : q = p12
         · subst h1q
           have h0 : Finsupp.single p21 1 p12 = 0 := Finsupp.single_eq_of_ne hne
-          simp only [w, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, h0, add_zero]
+          simp only [w, _root_.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, h0, add_zero]
           omega
         · by_cases h2q : q = p21
           · subst h2q
             have h0 : Finsupp.single p12 1 p21 = 0 := Finsupp.single_eq_of_ne hne.symm
-            simp only [w, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, h0,
+            simp only [w, _root_.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same, h0,
               zero_add]
             omega
           · simp [w, h1q, h2q]
@@ -1052,7 +1053,7 @@ private lemma lift_step_fst {a₁ : ι₁ → M₁} {a₂ : ι₂ → M₂}
   obtain ⟨u₀, v₀, r, hlin, hdu₀, hx, hy⟩ := hstep
   have hmap_u : (u₀ + r).mapDomain c₁ = (projSnd u).mapDomain c₂ := by
     rw [← hx, ← hu1, projFst, projSnd, ← Finsupp.mapDomain_comp, ← Finsupp.mapDomain_comp]
-    congr 1; funext p; exact p.2
+    congr 1; funext p; exact p.property
   have hle_u₀ : u₀.mapDomain c₁ ≤ (projSnd u).mapDomain c₂ := by
     rw [← hmap_u, Finsupp.mapDomain_add]; exact le_self_add
   obtain ⟨s₀, hs₀_le, hs₀_map⟩ := exists_le_mapDomain_eq _ _ _ rfl hle_u₀
@@ -1124,8 +1125,8 @@ private lemma lift_rewrites_fst {a₁ : ι₁ → M₁} {a₂ : ι₂ → M₂}
 
 private def swapFiberProdIdx {c₁ : ι₁ → C} {c₂ : ι₂ → C} :
     FiberProdIdx c₁ c₂ ≃ FiberProdIdx c₂ c₁ where
-  toFun p := ⟨(p.1.2, p.1.1), p.2.symm⟩
-  invFun q := ⟨(q.1.2, q.1.1), q.2.symm⟩
+  toFun p := ⟨(p.val.2, p.val.1), p.property.symm⟩
+  invFun q := ⟨(q.val.2, q.val.1), q.property.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1170,8 +1171,8 @@ theorem toricRewritesInDegree_fiberProdConfig_of_proj {a₁ : ι₁ → M₁} {a
     (hπ₁ : ∀ i, π₁ (a₁ i) = Finsupp.single (c₁ i) 1)
     (hπ₂ : ∀ j, π₂ (a₂ j) = Finsupp.single (c₂ j) 1)
     {d : ℕ} (hd : 2 ≤ d) {u v : FiberProdIdx c₁ c₂ →₀ ℕ}
-    (h1 : ToricRewritesInDegree a₁ d (u.mapDomain fun p ↦ p.1.1) (v.mapDomain fun p ↦ p.1.1))
-    (h2 : ToricRewritesInDegree a₂ d (u.mapDomain fun p ↦ p.1.2) (v.mapDomain fun p ↦ p.1.2)) :
+    (h1 : ToricRewritesInDegree a₁ d (u.mapDomain fun p ↦ p.val.1) (v.mapDomain fun p ↦ p.val.1))
+    (h2 : ToricRewritesInDegree a₂ d (u.mapDomain fun p ↦ p.val.2) (v.mapDomain fun p ↦ p.val.2)) :
     ToricRewritesInDegree (fiberProdConfig a₁ a₂ c₁ c₂) d u v := by
   obtain ⟨w₁, hw₁1, hw₁2, hu_w₁⟩ :=
     lift_rewrites_fst (a₁ := a₁) (a₂ := a₂) (c₁ := c₁) (c₂ := c₂) hπ₁ hd h1 u rfl
@@ -1223,12 +1224,12 @@ theorem boundedSubideal_fiberProdConfig_eq_self {R : Type*} [CommRing R] [Nontri
         (fiberProdDeg_fiberProdConfig hdeg₁) := by
   rw [boundedSubideal_toricHomogeneousIdeal_eq_self_iff] at h1 h2 ⊢
   intro u v hlin
-  have hlin1 : Finsupp.linearCombination ℕ a₁ (u.mapDomain fun p ↦ p.1.1) =
-      Finsupp.linearCombination ℕ a₁ (v.mapDomain fun p ↦ p.1.1) := by
+  have hlin1 : Finsupp.linearCombination ℕ a₁ (u.mapDomain fun p ↦ p.val.1) =
+      Finsupp.linearCombination ℕ a₁ (v.mapDomain fun p ↦ p.val.1) := by
     have := congrArg Prod.fst hlin
     rwa [linearCombination_fiberProdConfig_fst, linearCombination_fiberProdConfig_fst] at this
-  have hlin2 : Finsupp.linearCombination ℕ a₂ (u.mapDomain fun p ↦ p.1.2) =
-      Finsupp.linearCombination ℕ a₂ (v.mapDomain fun p ↦ p.1.2) := by
+  have hlin2 : Finsupp.linearCombination ℕ a₂ (u.mapDomain fun p ↦ p.val.2) =
+      Finsupp.linearCombination ℕ a₂ (v.mapDomain fun p ↦ p.val.2) := by
     have := congrArg Prod.snd hlin
     rwa [linearCombination_fiberProdConfig_snd, linearCombination_fiberProdConfig_snd] at this
   exact toricRewritesInDegree_fiberProdConfig_of_proj hπ₁ hπ₂ hd (h1 _ _ hlin1) (h2 _ _ hlin2)
@@ -1256,32 +1257,32 @@ theorem irrelevantSaturation_boundedSubideal_fiberProdConfig_eq
         (fiberProdDeg_fiberProdConfig hdeg₁)).irrelevantSaturation := by
   rw [irrelevantSaturation_boundedSubideal_toricHomogeneousIdeal_eq_iff] at h1 h2 ⊢
   intro r u v hlin
-  have hlin1 : Finsupp.linearCombination ℕ a₁ (u.mapDomain fun p ↦ p.1.1) =
-      Finsupp.linearCombination ℕ a₁ (v.mapDomain fun p ↦ p.1.1) := by
+  have hlin1 : Finsupp.linearCombination ℕ a₁ (u.mapDomain fun p ↦ p.val.1) =
+      Finsupp.linearCombination ℕ a₁ (v.mapDomain fun p ↦ p.val.1) := by
     have := congrArg Prod.fst hlin
     rwa [linearCombination_fiberProdConfig_fst, linearCombination_fiberProdConfig_fst] at this
-  have hlin2 : Finsupp.linearCombination ℕ a₂ (u.mapDomain fun p ↦ p.1.2) =
-      Finsupp.linearCombination ℕ a₂ (v.mapDomain fun p ↦ p.1.2) := by
+  have hlin2 : Finsupp.linearCombination ℕ a₂ (u.mapDomain fun p ↦ p.val.2) =
+      Finsupp.linearCombination ℕ a₂ (v.mapDomain fun p ↦ p.val.2) := by
     have := congrArg Prod.snd hlin
     rwa [linearCombination_fiberProdConfig_snd, linearCombination_fiberProdConfig_snd] at this
-  obtain ⟨m₁, hm₁⟩ := h1 r.1.1 _ _ hlin1
-  obtain ⟨m₂, hm₂⟩ := h2 r.1.2 _ _ hlin2
+  obtain ⟨m₁, hm₁⟩ := h1 r.val.1 _ _ hlin1
+  obtain ⟨m₂, hm₂⟩ := h2 r.val.2 _ _ hlin2
   let m := max m₁ m₂
   refine ⟨m, ?_⟩
   have hrew1 : ToricRewritesInDegree a₁ d
-      ((u + Finsupp.single r m).mapDomain fun p ↦ p.1.1)
-      ((v + Finsupp.single r m).mapDomain fun p ↦ p.1.1) := by
+      ((u + Finsupp.single r m).mapDomain fun p ↦ p.val.1)
+      ((v + Finsupp.single r m).mapDomain fun p ↦ p.val.1) := by
     rw [Finsupp.mapDomain_add, Finsupp.mapDomain_add, Finsupp.mapDomain_single]
-    have hm : Finsupp.single r.1.1 m =
-        Finsupp.single r.1.1 m₁ + Finsupp.single r.1.1 (m - m₁) := by
+    have hm : Finsupp.single r.val.1 m =
+        Finsupp.single r.val.1 m₁ + Finsupp.single r.val.1 (m - m₁) := by
       rw [← Finsupp.single_add, Nat.add_sub_of_le (le_max_left m₁ m₂)]
     rw [hm, ← add_assoc, ← add_assoc]; exact hm₁.add_right _
   have hrew2 : ToricRewritesInDegree a₂ d
-      ((u + Finsupp.single r m).mapDomain fun p ↦ p.1.2)
-      ((v + Finsupp.single r m).mapDomain fun p ↦ p.1.2) := by
+      ((u + Finsupp.single r m).mapDomain fun p ↦ p.val.2)
+      ((v + Finsupp.single r m).mapDomain fun p ↦ p.val.2) := by
     rw [Finsupp.mapDomain_add, Finsupp.mapDomain_add, Finsupp.mapDomain_single]
-    have hm : Finsupp.single r.1.2 m =
-        Finsupp.single r.1.2 m₂ + Finsupp.single r.1.2 (m - m₂) := by
+    have hm : Finsupp.single r.val.2 m =
+        Finsupp.single r.val.2 m₂ + Finsupp.single r.val.2 (m - m₂) := by
       rw [← Finsupp.single_add, Nat.add_sub_of_le (le_max_right m₁ m₂)]
     rw [hm, ← add_assoc, ← add_assoc]; exact hm₂.add_right _
   exact toricRewritesInDegree_fiberProdConfig_of_proj hπ₁ hπ₂ hd hrew1 hrew2
@@ -1406,7 +1407,7 @@ theorem segreTwoByTwoWitness :
     have h1 : Finsupp.single p11 1 p00 = 0 := Finsupp.single_eq_of_ne (by decide)
     have h2 : Finsupp.single p01 1 p00 = 0 := Finsupp.single_eq_of_ne (by decide)
     have h3 : Finsupp.single p10 1 p00 = 0 := Finsupp.single_eq_of_ne (by decide)
-    simp only [u, v, Finsupp.add_apply, Finsupp.single_eq_same, h1, h2, h3] at h00
+    simp only [u, v, _root_.add_apply, Finsupp.single_eq_same, h1, h2, h3] at h00
     omega
   have hnot_sat : (Ifp.boundedSubideal 1).irrelevantSaturation ≠ Ifp.irrelevantSaturation := by
     intro hsat

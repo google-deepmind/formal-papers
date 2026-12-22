@@ -1,8 +1,9 @@
 module
 
-public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import TauCeti.LinearAlgebra.ExteriorPower.Decomposable
+public import TauCeti.RingTheory.KoszulComplex.Basic
 
+import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 import Mathlib.LinearAlgebra.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
@@ -11,17 +12,17 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 /-!
 # Weitzenböck–Gautheron decomposability and trivector Plücker criteria on exterior powers
 
-For a module `V` over a commutative ring `R`, this module defines the dual interior product
-`exteriorPower.interiorDual R r : Module.Dual R V →ₗ[R] ⋀[R]^(r + 1) V →ₗ[R] ⋀[R]^r V` via
-`CliffordAlgebra.contractLeft` for the zero quadratic form and develops the classical quadratic
-decomposability criteria for multivectors.
+Using the dual interior product
+`TauCeti.koszulDifferential α r : ⋀[R]^(r + 1) V →ₗ[R] ⋀[R]^r V` (the restriction of
+`CliffordAlgebra.contractLeft` for the zero quadratic form on `ExteriorAlgebra R V`), this module
+develops the classical quadratic decomposability criteria for multivectors.
 
 Over a finite-dimensional vector space `V` over an arbitrary field `K` (in any characteristic) and
 for every degree `r + 1` with `2 ≤ r`, we prove the normalized Weitzenböck reconstruction formula
 and the **Weitzenböck–Gautheron decomposability criterion**: a multivector `θ ∈ ⋀[K]^(r + 1) V` is
 decomposable (`θ ∈ Set.range (exteriorPower.ιMulti K (r + 1))`) if and only if for every
 `α : Module.Dual K V`, `δ : Fin r → Module.Dual K V`, and `i : Fin r`, the quadratic exchange
-identity between the vector contraction `exteriorPower.contract` and `exteriorPower.interiorDual`
+identity between the vector contraction `exteriorPower.contract` and `TauCeti.koszulDifferential`
 vanishes. We also establish sharpness of the hypothesis `2 ≤ r` by showing that at `r = 1` the
 quadratic exchange identity holds identically for every bivector.
 
@@ -33,116 +34,67 @@ nonvanishing self-wedge, three-term bivector sums in characteristic not two, and
 
 ## Main declarations
 
-* `exteriorPower.interiorDual`, `exteriorPower.coe_interiorDual`,
-  `exteriorPower.interiorDual_ιMulti`, `exteriorPower.pairingDual_ιMulti_interiorDual`,
-  `exteriorPower.interiorDual_self`, `exteriorPower.interiorDual_comm`,
-  `exteriorPower.interiorDual_wedge_one`: dual interior contraction `V* → ⋀^(r + 1) V → ⋀^r V`,
-  its alternating deletion formula, determinant-pairing adjointness, square-zero and
-  anticommutativity laws, and graded derivation identity on `1`-vector wedges.
-* `exteriorPower.contract_wedge_interiorDual_add_eq_zero_one`: sharpness of `2 ≤ r` showing that
-  every bivector satisfies the `r = 1` Weitzenböck quadratic identity.
-* `exteriorPower.contract_wedge_interiorDual_add_eq_zero_of_mem_range_ιMulti`,
-  `exteriorPower.eq_ιMulti_of_contract_wedge_interiorDual_add_eq_zero`,
-  `exteriorPower.mem_range_ιMulti_of_contract_wedge_interiorDual_add_eq_zero`,
-  `exteriorPower.mem_range_ιMulti_iff_contract_wedge_interiorDual_add_eq_zero`: normalized
+* `exteriorPower.pairingDual_ιMulti_koszulDifferential`, `exteriorPower.koszulDifferential_comm`:
+  determinant-pairing adjointness and anticommutativity of `TauCeti.koszulDifferential`.
+* `exteriorPower.contract_wedge_koszulDifferential_add_eq_zero_one`: sharpness of `2 ≤ r` showing
+  that every bivector satisfies the `r = 1` Weitzenböck quadratic identity.
+* `exteriorPower.contract_wedge_koszulDifferential_add_eq_zero_of_mem_range_ιMulti`,
+  `exteriorPower.eq_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero`,
+  `exteriorPower.mem_range_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero`,
+  `exteriorPower.mem_range_ιMulti_iff_contract_wedge_koszulDifferential_add_eq_zero`: normalized
   Weitzenböck reconstruction and the Weitzenböck–Gautheron decomposability equivalence.
-* `exteriorPower.mem_range_ιMulti_three_iff_forall_wedge_interiorDual_eq_zero`: trivector Plücker
-  decomposability equivalence on `⋀[K]^3 V`.
+* `exteriorPower.mem_range_ιMulti_three_iff_forall_wedge_koszulDifferential_eq_zero`: trivector
+  Plücker decomposability equivalence on `⋀[K]^3 V`.
 * `exteriorPower.not_mem_range_ιMulti_two_of_wedge_self_ne_zero`,
   `exteriorPower.bivector_three_term_not_mem_range_ιMulti`,
   `exteriorPower.common_prefix_two_plane_sum_not_mem_range_ιMulti`: non-decomposability criteria
   for sums of pure wedges.
+
+## References
+
+* C. Sardón, X. Zhao, *(Quasi) Hamiltonian Systems and Non-Decomposable Poisson Geometry*,
+  arXiv:2510.08307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace exteriorPower
 
-section InteriorDual
+open TauCeti (koszulDifferential)
+
+section KoszulDifferential
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {r : ℕ}
 
-private theorem coe_ofEq_exteriorPower {m n : ℕ} (h : m = n) (θ : ⋀[R]^m V) :
-    (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· V) h) θ : ExteriorAlgebra R V) =
-      (θ : ExteriorAlgebra R V) := by
-  cases h
-  rfl
-
-variable (R r) in
-/-- The dual interior product `i_α : ⋀[R]^(r + 1) V →ₗ[R] ⋀[R]^r V` of a linear functional
-`α : Module.Dual R V` on exterior powers, obtained by restricting `CliffordAlgebra.contractLeft`
-for the zero quadratic form on `ExteriorAlgebra R V`. -/
-def interiorDual : Module.Dual R V →ₗ[R] ⋀[R]^(r + 1) V →ₗ[R] ⋀[R]^r V :=
-  LinearMap.mk₂ R
-    (fun α θ ↦ ⟨CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R V)) α θ.1,
-      TauCeti.ExteriorAlgebra.contractLeft_mem_exteriorPower α θ.2⟩)
-    (fun α₁ α₂ θ ↦ Subtype.ext <| by simp)
-    (fun c α θ ↦ Subtype.ext <| by simp)
-    (fun α θ₁ θ₂ ↦ Subtype.ext <| by simp)
-    (fun c α θ ↦ Subtype.ext <| by simp)
-
-/-- Coercion of `exteriorPower.interiorDual` to `ExteriorAlgebra R V` agrees with
-`CliffordAlgebra.contractLeft` for the zero quadratic form. -/
-@[simp, grind =]
-theorem coe_interiorDual (α : Module.Dual R V) (θ : ⋀[R]^(r + 1) V) :
-    (interiorDual R r α θ : ExteriorAlgebra R V) =
-      CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R V)) α (θ : ExteriorAlgebra R V) := by
-  rfl
-
-/-- On a pure wedge `v₀ ∧ ⋯ ∧ vᵣ`, `exteriorPower.interiorDual` expands as the alternating sum of
-single-factor deletions weighted by `α (vᵢ)`. -/
-@[simp, grind =]
-theorem interiorDual_ιMulti (α : Module.Dual R V) (v : Fin (r + 1) → V) :
-    interiorDual R r α (ιMulti R (r + 1) v) =
-      ∑ i : Fin (r + 1), ((-1 : R) ^ (i : ℕ) * α (v i)) • ιMulti R r (i.removeNth v) := by
-  ext
-  simp only [coe_interiorDual, ιMulti_apply_coe, TauCeti.ExteriorAlgebra.contractLeft_ιMulti,
-    Submodule.coe_sum, Submodule.coe_smul]
-
-/-- Adjointness of `exteriorPower.interiorDual` with left exterior multiplication by `α` under
+/-- Adjointness of `TauCeti.koszulDifferential` with left exterior multiplication by `α` under
 `exteriorPower.pairingDual`. -/
 @[simp, grind =]
-theorem pairingDual_ιMulti_interiorDual (α : Module.Dual R V) (β : Fin r → Module.Dual R V)
+theorem pairingDual_ιMulti_koszulDifferential (α : Module.Dual R V) (β : Fin r → Module.Dual R V)
     (θ : ⋀[R]^(r + 1) V) :
-    pairingDual R V r (ιMulti R r β) (interiorDual R r α θ) =
+    pairingDual R V r (ιMulti R r β) (koszulDifferential α r θ) =
       pairingDual R V (r + 1) (ιMulti R (r + 1) (Fin.cons α β)) θ := by
-  have hlin : pairingDual R V r (ιMulti R r β) ∘ₗ interiorDual R r α =
+  have hlin : pairingDual R V r (ιMulti R r β) ∘ₗ koszulDifferential α r =
       pairingDual R V (r + 1) (ιMulti R (r + 1) (Fin.cons α β)) := by
     refine linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
-    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, interiorDual_ιMulti,
-      map_sum, map_smul, smul_eq_mul, pairingDual_ιMulti_ιMulti]
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+      TauCeti.koszulDifferential_ιMulti, map_sum, map_smul, smul_eq_mul, pairingDual_ιMulti_ιMulti]
     rw [Matrix.det_succ_column_zero]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp [Matrix.submatrix, Fin.removeNth_apply]
   exact LinearMap.congr_fun hlin θ
 
-/-- Iterating `exteriorPower.interiorDual` twice with the same functional vanishes. -/
-@[simp, grind =]
-theorem interiorDual_self (α : Module.Dual R V) (θ : ⋀[R]^(r + 2) V) :
-    interiorDual R r α (interiorDual R (r + 1) α θ) = 0 := by
-  exact Subtype.ext <| CliffordAlgebra.contractLeft_contractLeft α θ.1
-
 /-- Dual interior products with two linear functionals anticommute. -/
-theorem interiorDual_comm (α β : Module.Dual R V) (θ : ⋀[R]^(r + 2) V) :
-    interiorDual R r α (interiorDual R (r + 1) β θ) =
-      -interiorDual R r β (interiorDual R (r + 1) α θ) := by
-  exact Subtype.ext <| CliffordAlgebra.contractLeft_comm α β θ.1
+theorem koszulDifferential_comm (α β : Module.Dual R V) (θ : ⋀[R]^(r + 2) V) :
+    koszulDifferential α r (koszulDifferential β (r + 1) θ) =
+      -koszulDifferential β r (koszulDifferential α (r + 1) θ) := by
+  ext
+  simp only [TauCeti.coe_koszulDifferential_apply, Submodule.coe_neg]
+  exact CliffordAlgebra.contractLeft_comm α β θ.val
 
 private theorem coe_oneEquiv_symm (v : V) :
     ((oneEquiv R V).symm v : ExteriorAlgebra R V) = ExteriorAlgebra.ι R v := by
   rw [oneEquiv_symm_apply, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_succ_apply,
     ExteriorAlgebra.ιMulti_zero_apply, mul_one]
-
-/-- Graded derivation rule for `exteriorPower.interiorDual` across left exterior multiplication by
-a `1`-vector. -/
-theorem interiorDual_wedge_one (α : Module.Dual R V) (v : V) (θ : ⋀[R]^(r + 1) V) :
-    interiorDual R (1 + r) α (wedge R V 1 (r + 1) ((oneEquiv R V).symm v) θ) =
-      α v • LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· V) (Nat.add_comm r 1)) θ -
-        wedge R V 1 r ((oneEquiv R V).symm v) (interiorDual R r α θ) := by
-  ext
-  rw [coe_interiorDual, coe_wedge, coe_oneEquiv_symm, Submodule.coe_sub, Submodule.coe_smul,
-    coe_ofEq_exteriorPower (Nat.add_comm r 1), coe_wedge, coe_oneEquiv_symm, coe_interiorDual]
-  exact CliffordAlgebra.contractLeft_ι_mul α v θ.1
 
 private theorem apply_oneEquiv (ξ : Module.Dual R V) (x : ⋀[R]^1 V) :
     ξ (oneEquiv R V x) = pairingDual R V 1 (ιMulti R 1 ![ξ]) x := by
@@ -185,19 +137,19 @@ private theorem pairingDual_ιMulti_ofEq_wedge_one (γ : Fin (r + 1) → Module.
   have h := LinearMap.congr_fun hlin η
   simpa [LinearMap.sum_apply, smul_eq_mul, mul_assoc] using h
 
-end InteriorDual
+end KoszulDifferential
 
 section WeitzenbockForward
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.IsReflexive R V]
 
 private theorem oneEquiv_symm_contract_one (δ : Fin 1 → Module.Dual R V) (θ : ⋀[R]^2 V) :
-    (oneEquiv R V).symm (contract R V 1 (ιMulti R 1 δ) θ) = interiorDual R 1 (δ 0) θ := by
+    (oneEquiv R V).symm (contract R V 1 (ιMulti R 1 δ) θ) = koszulDifferential (δ 0) 1 θ := by
   apply (oneEquiv R V).injective
   apply (Module.evalEquiv R V).injective
   ext ξ
   simp only [LinearEquiv.apply_symm_apply, Module.evalEquiv_apply, Module.Dual.eval_apply,
-    apply_contract_ιMulti, apply_oneEquiv, pairingDual_ιMulti_interiorDual]
+    apply_contract_ιMulti, apply_oneEquiv, pairingDual_ιMulti_koszulDifferential]
   have htuple : Fin.snoc δ ξ = Fin.cons (α := fun _ ↦ Module.Dual R V) (δ 0) ![ξ] := by
     ext j
     fin_cases j <;> rfl
@@ -206,20 +158,20 @@ private theorem oneEquiv_symm_contract_one (δ : Fin 1 → Module.Dual R V) (θ 
 /-- Sharpness of `2 ≤ r` in the Weitzenböck–Gautheron criterion: at `r = 1`, the quadratic
 exchange identity holds identically for every bivector `θ : ⋀[R]^2 V` (including non-decomposable
 bivectors). -/
-theorem contract_wedge_interiorDual_add_eq_zero_one (θ : ⋀[R]^2 V) (α : Module.Dual R V)
+theorem contract_wedge_koszulDifferential_add_eq_zero_one (θ : ⋀[R]^2 V) (α : Module.Dual R V)
     (δ : Fin 1 → Module.Dual R V) (i : Fin 1) :
     wedge R V 1 1 ((oneEquiv R V).symm (contract R V 1 (ιMulti R 1 δ) θ))
-        (interiorDual R 1 α θ) +
+        (koszulDifferential α 1 θ) +
       wedge R V 1 1
         ((oneEquiv R V).symm (contract R V 1 (ιMulti R 1 (Function.update δ i α)) θ))
-        (interiorDual R 1 (δ i) θ) = 0 := by
+        (koszulDifferential (δ i) 1 θ) = 0 := by
   have hi : i = 0 := Subsingleton.elim i 0
   subst hi
   rw [oneEquiv_symm_contract_one, oneEquiv_symm_contract_one, Function.update_self]
-  set x := oneEquiv R V (interiorDual R 1 (δ 0) θ)
-  set y := oneEquiv R V (interiorDual R 1 α θ)
-  have hx : interiorDual R 1 (δ 0) θ = (oneEquiv R V).symm x := by simp [x]
-  have hy : interiorDual R 1 α θ = (oneEquiv R V).symm y := by simp [y]
+  set x := oneEquiv R V (koszulDifferential (δ 0) 1 θ)
+  set y := oneEquiv R V (koszulDifferential α 1 θ)
+  have hx : koszulDifferential (δ 0) 1 θ = (oneEquiv R V).symm x := by simp [x]
+  have hy : koszulDifferential α 1 θ = (oneEquiv R V).symm y := by simp [y]
   rw [hx, hy]
   ext
   simp only [Submodule.coe_add, ZeroMemClass.coe_zero, coe_wedge, coe_oneEquiv_symm]
@@ -230,14 +182,14 @@ theorem contract_wedge_interiorDual_add_eq_zero_one (θ : ⋀[R]^2 V) (α : Modu
 
 /-- Every decomposable `(r + 1)`-vector satisfies the Weitzenböck quadratic exchange identity over
 any commutative ring. -/
-theorem contract_wedge_interiorDual_add_eq_zero_of_mem_range_ιMulti {r : ℕ} {θ : ⋀[R]^(r + 1) V}
-    (hθ : θ ∈ Set.range (ιMulti R (r + 1))) (α : Module.Dual R V) (δ : Fin r → Module.Dual R V)
-    (i : Fin r) :
+theorem contract_wedge_koszulDifferential_add_eq_zero_of_mem_range_ιMulti {r : ℕ}
+    {θ : ⋀[R]^(r + 1) V} (hθ : θ ∈ Set.range (ιMulti R (r + 1))) (α : Module.Dual R V)
+    (δ : Fin r → Module.Dual R V) (i : Fin r) :
     wedge R V 1 r ((oneEquiv R V).symm (contract R V r (ιMulti R r δ) θ))
-        (interiorDual R r α θ) +
+        (koszulDifferential α r θ) +
       wedge R V 1 r
         ((oneEquiv R V).symm (contract R V r (ιMulti R r (Function.update δ i α)) θ))
-        (interiorDual R r (δ i) θ) = 0 := by
+        (koszulDifferential (δ i) r θ) = 0 := by
   obtain ⟨v, rfl⟩ := hθ
   set θ₀ := ιMulti R (r + 1) v
   set w₁ := contract R V r (ιMulti R r δ) θ₀
@@ -246,22 +198,24 @@ theorem contract_wedge_interiorDual_add_eq_zero_of_mem_range_ιMulti {r : ℕ} {
     simpa [θ₀, w₁] using ι_contract_mul_ιMulti_eq_zero (ιMulti R r δ) v
   have hw₂ : ExteriorAlgebra.ι R w₂ * (θ₀ : ExteriorAlgebra R V) = 0 := by
     simpa [θ₀, w₂] using ι_contract_mul_ιMulti_eq_zero (ιMulti R r (Function.update δ i α)) v
-  have hc₁ : ExteriorAlgebra.ι R w₁ * (interiorDual R r α θ₀ : ExteriorAlgebra R V) =
+  have hc₁ : ExteriorAlgebra.ι R w₁ * (koszulDifferential α r θ₀ : ExteriorAlgebra R V) =
       α w₁ • (θ₀ : ExteriorAlgebra R V) := by
-    have h := CliffordAlgebra.contractLeft_ι_mul α w₁ θ₀.1
+    have h := CliffordAlgebra.contractLeft_ι_mul α w₁ θ₀.val
+    rw [← TauCeti.coe_koszulDifferential_apply α r θ₀] at h
     change CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R V)) α
         (ExteriorAlgebra.ι R w₁ * (θ₀ : ExteriorAlgebra R V)) =
       α w₁ • (θ₀ : ExteriorAlgebra R V) -
-        ExteriorAlgebra.ι R w₁ * (interiorDual R r α θ₀ : ExteriorAlgebra R V) at h
+        ExteriorAlgebra.ι R w₁ * (koszulDifferential α r θ₀ : ExteriorAlgebra R V) at h
     rw [hw₁, map_zero] at h
     exact (sub_eq_zero.mp h.symm).symm
-  have hc₂ : ExteriorAlgebra.ι R w₂ * (interiorDual R r (δ i) θ₀ : ExteriorAlgebra R V) =
+  have hc₂ : ExteriorAlgebra.ι R w₂ * (koszulDifferential (δ i) r θ₀ : ExteriorAlgebra R V) =
       δ i w₂ • (θ₀ : ExteriorAlgebra R V) := by
-    have h := CliffordAlgebra.contractLeft_ι_mul (δ i) w₂ θ₀.1
+    have h := CliffordAlgebra.contractLeft_ι_mul (δ i) w₂ θ₀.val
+    rw [← TauCeti.coe_koszulDifferential_apply (δ i) r θ₀] at h
     change CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R V)) (δ i)
         (ExteriorAlgebra.ι R w₂ * (θ₀ : ExteriorAlgebra R V)) =
       δ i w₂ • (θ₀ : ExteriorAlgebra R V) -
-        ExteriorAlgebra.ι R w₂ * (interiorDual R r (δ i) θ₀ : ExteriorAlgebra R V) at h
+        ExteriorAlgebra.ι R w₂ * (koszulDifferential (δ i) r θ₀ : ExteriorAlgebra R V) at h
     rw [hw₂, map_zero] at h
     exact (sub_eq_zero.mp h.symm).symm
   have hswap : Fin.snoc (Function.update δ i α) (δ i) =
@@ -299,12 +253,12 @@ private theorem snoc_removeNth_self {α : Type*} {r : ℕ} (β : Fin (r + 1) →
   · have h := congr_fun (Fin.cycleIcc_comp_succAbove k (Fin.last r) (Fin.le_last k)) p
     simpa [Fin.removeNth_apply, Fin.succAbove_last] using congrArg β h.symm
 
-private theorem pairingDual_removeNth_interiorDual_beta {R V : Type*} [CommRing R]
+private theorem pairingDual_removeNth_koszulDifferential_beta {R V : Type*} [CommRing R]
     [AddCommGroup V] [Module R V] {r : ℕ} {θ : ⋀[R]^(r + 1) V} {β : Fin (r + 1) → Module.Dual R V}
     (hβ : pairingDual R V (r + 1) (ιMulti R (r + 1) β) θ = 1) (p q : Fin (r + 1)) :
-    pairingDual R V r (ιMulti R r (p.removeNth β)) (interiorDual R r (β q) θ) =
+    pairingDual R V r (ιMulti R r (p.removeNth β)) (koszulDifferential (β q) r θ) =
       if p = q then (-1 : R) ^ (q : ℕ) else 0 := by
-  rw [pairingDual_ιMulti_interiorDual]
+  rw [pairingDual_ιMulti_koszulDifferential]
   by_cases hpq : p = q
   · subst hpq
     simp only [↓reduceIte]
@@ -338,7 +292,7 @@ private theorem apply_weitzenbockVec_beta {r : ℕ} {θ : ⋀[K]^(r + 1) V}
     simp only [↓reduceIte]
     rw [snoc_removeNth_self, AlternatingMap.map_perm,
       Fin.sign_cycleIcc_of_le (Fin.le_last j), Units.smul_def, map_zsmul, LinearMap.smul_apply, hβ]
-    have hle : (j : ℕ) ≤ r := Nat.lt_succ_iff.mp j.2
+    have hle : (j : ℕ) ≤ r := Nat.lt_succ_iff.mp j.isLt
     have hexp : (j : ℕ) + r + (r - (j : ℕ)) = 2 * r := by omega
     rw [Fin.val_last, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, zsmul_eq_mul,
       mul_one]
@@ -357,10 +311,10 @@ private theorem pairingDual_eq_zero_of_all_ker_or_range {r : ℕ} (hr : 2 ≤ r)
     (hβ : pairingDual K V (r + 1) (ιMulti K (r + 1) β) θ = 1)
     (hW : ∀ (α : Module.Dual K V) (δ : Fin r → Module.Dual K V) (i : Fin r),
       wedge K V 1 r ((oneEquiv K V).symm (contract K V r (ιMulti K r δ) θ))
-          (interiorDual K r α θ) +
+          (koszulDifferential α r θ) +
         wedge K V 1 r
           ((oneEquiv K V).symm (contract K V r (ιMulti K r (Function.update δ i α)) θ))
-          (interiorDual K r (δ i) θ) = 0)
+          (koszulDifferential (δ i) r θ) = 0)
     (ξ : Fin (r + 1) → Module.Dual K V) {j₀ : Fin (r + 1)}
     (hj₀ : ∀ k, ξ j₀ (weitzenbockVec θ β k) = 0)
     (hall : ∀ j, (∀ k, ξ j (weitzenbockVec θ β k) = 0) ∨ ξ j ∈ Set.range β) :
@@ -500,7 +454,8 @@ private theorem pairingDual_eq_zero_of_all_ker_or_range {r : ℕ} (hr : 2 ≤ r)
         have hterm1 :
             (∑ p : Fin (r + 1), (-1 : K) ^ (p : ℕ) *
               β p (contract K V r (ιMulti K r δ) θ) *
-              pairingDual K V r (ιMulti K r (p.removeNth β)) (interiorDual K r (ξ' 0) θ)) = 0 := by
+              pairingDual K V r (ιMulti K r (p.removeNth β))
+                (koszulDifferential (ξ' 0) r θ)) = 0 := by
           refine Finset.sum_eq_zero fun p _ ↦ ?_
           have hbp : β p (contract K V r (ιMulti K r δ) θ) = 0 := by
             rw [apply_contract_ιMulti]
@@ -546,16 +501,16 @@ private theorem pairingDual_eq_zero_of_all_ker_or_range {r : ℕ} (hr : 2 ≤ r)
         have hterm2 :
             (∑ p : Fin (r + 1), (-1 : K) ^ (p : ℕ) *
               β p (contract K V r (ιMulti K r δ') θ) *
-              pairingDual K V r (ιMulti K r (p.removeNth β)) (interiorDual K r (β q) θ)) =
+              pairingDual K V r (ιMulti K r (p.removeNth β)) (koszulDifferential (β q) r θ)) =
               pairingDual K V (r + 1) (ιMulti K (r + 1) ξ') θ := by
           rw [Finset.sum_eq_single q]
-          · rw [pairingDual_removeNth_interiorDual_beta hβ q q]
+          · rw [pairingDual_removeNth_koszulDifferential_beta hβ q q]
             simp only [↓reduceIte]
             rw [mul_right_comm, ← pow_add, ← two_mul, pow_mul]
             norm_num
             rw [hsnoc_δ']
           · intro p _ hpq
-            rw [pairingDual_removeNth_interiorDual_beta hβ p q]
+            rw [pairingDual_removeNth_koszulDifferential_beta hβ p q]
             simp [hpq]
           · simp
         rw [hterm1, zero_add, hterm2] at heq
@@ -593,7 +548,8 @@ private theorem pairingDual_eq_zero_of_all_ker_or_range {r : ℕ} (hr : 2 ≤ r)
         have hterm1 :
             (∑ p : Fin (r + 1), (-1 : K) ^ (p : ℕ) *
               γ p (contract K V r (ιMulti K r δ) θ) *
-              pairingDual K V r (ιMulti K r (p.removeNth γ)) (interiorDual K r (ξ 0) θ)) = 0 := by
+              pairingDual K V r (ιMulti K r (p.removeNth γ))
+                (koszulDifferential (ξ 0) r θ)) = 0 := by
           refine Finset.sum_eq_zero fun p _ ↦ ?_
           have hγp : γ p (contract K V r (ιMulti K r δ) θ) = 0 := by
             rw [apply_contract_ιMulti]
@@ -679,19 +635,19 @@ private theorem pairingDual_eq_zero_of_all_ker_or_range {r : ℕ} (hr : 2 ≤ r)
         have hterm2 :
             (∑ p : Fin (r + 1), (-1 : K) ^ (p : ℕ) *
               γ p (contract K V r (ιMulti K r δ') θ) *
-              pairingDual K V r (ιMulti K r (p.removeNth γ)) (interiorDual K r (β 0) θ)) =
+              pairingDual K V r (ιMulti K r (p.removeNth γ)) (koszulDifferential (β 0) r θ)) =
               pairingDual K V (r + 1) (ιMulti K (r + 1) ξ) θ := by
           rw [Finset.sum_eq_single 0]
           · have hrem0 : (0 : Fin (r + 1)).removeNth γ = (0 : Fin (r + 1)).removeNth β :=
               Fin.removeNth_update 0 (ξ (Fin.last r)) β
             rw [Fin.val_zero, pow_zero, one_mul, hrem0,
-              pairingDual_removeNth_interiorDual_beta hβ 0 0]
+              pairingDual_removeNth_koszulDifferential_beta hβ 0 0]
             simp only [↓reduceIte, Fin.val_zero, pow_zero, mul_one]
             have hγ0 : γ 0 = ξ (Fin.last r) := Function.update_self 0 _ β
             rw [hγ0, apply_contract_ιMulti]
             simp [δ', Fin.snoc_init_self]
           · intro p _ hp0
-            rw [pairingDual_ιMulti_interiorDual]
+            rw [pairingDual_ιMulti_koszulDifferential]
             have hp_succ : ∃ q : Fin r, p = q.succ := Fin.eq_succ_of_ne_zero hp0
             obtain ⟨q, rfl⟩ := hp_succ
             let j₁ : Fin (r + 1) := i₀.succ
@@ -752,10 +708,10 @@ private theorem pairingDual_eq_zero_of_exists_ker {r : ℕ} (hr : 2 ≤ r) {θ :
     (hβ : pairingDual K V (r + 1) (ιMulti K (r + 1) β) θ = 1)
     (hW : ∀ (α : Module.Dual K V) (δ : Fin r → Module.Dual K V) (i : Fin r),
       wedge K V 1 r ((oneEquiv K V).symm (contract K V r (ιMulti K r δ) θ))
-          (interiorDual K r α θ) +
+          (koszulDifferential α r θ) +
         wedge K V 1 r
           ((oneEquiv K V).symm (contract K V r (ιMulti K r (Function.update δ i α)) θ))
-          (interiorDual K r (δ i) θ) = 0)
+          (koszulDifferential (δ i) r θ) = 0)
     (ξ : Fin (r + 1) → Module.Dual K V) {j₀ : Fin (r + 1)}
     (hj₀ : ∀ k, ξ j₀ (weitzenbockVec θ β k) = 0) :
     pairingDual K V (r + 1) (ιMulti K (r + 1) ξ) θ = 0 := by
@@ -823,15 +779,15 @@ private theorem pairingDual_eq_zero_of_exists_ker {r : ℕ} (hr : 2 ≤ r) {θ :
 `θ ∈ ⋀[K]^(r + 1) V` satisfies `⟨β₀ ∧ ⋯ ∧ βᵣ, θ⟩ = 1` together with the Weitzenböck quadratic
 exchange identity, then `θ` equals the pure wedge of the signed `(r)`-contractions
 `(-1)^(k + r) • ι_{β₀ ∧ ⋯ ∧ β̂ₖ ∧ ⋯ ∧ βᵣ} θ`. -/
-theorem eq_ιMulti_of_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (hr : 2 ≤ r)
+theorem eq_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero {r : ℕ} (hr : 2 ≤ r)
     {θ : ⋀[K]^(r + 1) V} {β : Fin (r + 1) → Module.Dual K V}
     (hβ : pairingDual K V (r + 1) (ιMulti K (r + 1) β) θ = 1)
     (hW : ∀ (α : Module.Dual K V) (δ : Fin r → Module.Dual K V) (i : Fin r),
       wedge K V 1 r ((oneEquiv K V).symm (contract K V r (ιMulti K r δ) θ))
-          (interiorDual K r α θ) +
+          (koszulDifferential α r θ) +
         wedge K V 1 r
           ((oneEquiv K V).symm (contract K V r (ιMulti K r (Function.update δ i α)) θ))
-          (interiorDual K r (δ i) θ) = 0) :
+          (koszulDifferential (δ i) r θ) = 0) :
     θ = ιMulti K (r + 1)
       (fun k ↦ (-1 : K) ^ ((k : ℕ) + r) • contract K V r (ιMulti K r (k.removeNth β)) θ) := by
   change θ = ιMulti K (r + 1) (weitzenbockVec θ β)
@@ -853,7 +809,7 @@ theorem eq_ιMulti_of_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (hr : 2 
       have heq_fn :
           (fun j : Fin (r + 1) ↦ if (j : ℕ) < r + 1 then π (ξ j) else ξ j) = π ∘ ξ := by
         ext j
-        simp [j.2]
+        simp [j.isLt]
       rw [heq_fn] at htop
       exact htop.symm
     intro n
@@ -940,14 +896,14 @@ theorem eq_ιMulti_of_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (hr : 2 
 
 /-- **Weitzenböck–Gautheron sufficiency.** Over a field, if `2 ≤ r` and `θ ∈ ⋀[K]^(r + 1) V`
 satisfies the Weitzenböck quadratic exchange identity, then `θ` is decomposable. -/
-theorem mem_range_ιMulti_of_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (hr : 2 ≤ r)
+theorem mem_range_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero {r : ℕ} (hr : 2 ≤ r)
     {θ : ⋀[K]^(r + 1) V}
     (hW : ∀ (α : Module.Dual K V) (δ : Fin r → Module.Dual K V) (i : Fin r),
       wedge K V 1 r ((oneEquiv K V).symm (contract K V r (ιMulti K r δ) θ))
-          (interiorDual K r α θ) +
+          (koszulDifferential α r θ) +
         wedge K V 1 r
           ((oneEquiv K V).symm (contract K V r (ιMulti K r (Function.update δ i α)) θ))
-          (interiorDual K r (δ i) θ) = 0) :
+          (koszulDifferential (δ i) r θ) = 0) :
     θ ∈ Set.range (ιMulti K (r + 1)) := by
   classical
   let b := Module.finBasis K V
@@ -963,7 +919,7 @@ theorem mem_range_ιMulti_of_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (
       dsimp only [β]
       rw [AlternatingMap.map_update_smul, map_smul, LinearMap.smul_apply, smul_eq_mul,
         Function.update_eq_self, hc, inv_mul_cancel₀ ht]
-    exact ⟨_, (eq_ιMulti_of_contract_wedge_interiorDual_add_eq_zero hr hβ hW).symm⟩
+    exact ⟨_, (eq_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero hr hβ hW).symm⟩
   · push Not at h0
     have hθ : θ = 0 := (b.exteriorPower (r + 1)).ext_elem (by simpa using h0)
     exact ⟨0, by rw [hθ, (ιMulti K (r + 1)).map_coord_zero 0 rfl]⟩
@@ -971,17 +927,17 @@ theorem mem_range_ιMulti_of_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (
 /-- **Weitzenböck–Gautheron decomposability equivalence.** For `2 ≤ r` and a finite-dimensional
 vector space `V` over an arbitrary field `K`, an `(r + 1)`-vector `θ ∈ ⋀[K]^(r + 1) V` is
 decomposable if and only if it satisfies the Weitzenböck quadratic exchange identity. -/
-theorem mem_range_ιMulti_iff_contract_wedge_interiorDual_add_eq_zero {r : ℕ} (hr : 2 ≤ r)
+theorem mem_range_ιMulti_iff_contract_wedge_koszulDifferential_add_eq_zero {r : ℕ} (hr : 2 ≤ r)
     (θ : ⋀[K]^(r + 1) V) :
     θ ∈ Set.range (ιMulti K (r + 1)) ↔
       ∀ (α : Module.Dual K V) (δ : Fin r → Module.Dual K V) (i : Fin r),
         wedge K V 1 r ((oneEquiv K V).symm (contract K V r (ιMulti K r δ) θ))
-            (interiorDual K r α θ) +
+            (koszulDifferential α r θ) +
           wedge K V 1 r
             ((oneEquiv K V).symm (contract K V r (ιMulti K r (Function.update δ i α)) θ))
-            (interiorDual K r (δ i) θ) = 0 :=
-  ⟨contract_wedge_interiorDual_add_eq_zero_of_mem_range_ιMulti,
-    mem_range_ιMulti_of_contract_wedge_interiorDual_add_eq_zero hr⟩
+            (koszulDifferential (δ i) r θ) = 0 :=
+  ⟨contract_wedge_koszulDifferential_add_eq_zero_of_mem_range_ιMulti,
+    mem_range_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero hr⟩
 
 end WeitzenbockConverse
 
@@ -990,12 +946,12 @@ section TrivectorPlucker
 private theorem oneEquiv_symm_contract_two {R V : Type*} [CommRing R] [AddCommGroup V]
     [Module R V] [Module.IsReflexive R V] (α γ : Module.Dual R V) (θ : ⋀[R]^3 V) :
     (oneEquiv R V).symm (contract R V 2 (ιMulti R 2 ![α, γ]) θ) =
-      interiorDual R 1 γ (interiorDual R 2 α θ) := by
+      koszulDifferential γ 1 (koszulDifferential α 2 θ) := by
   apply (oneEquiv R V).injective
   apply (Module.evalEquiv R V).injective
   ext ξ
   simp only [LinearEquiv.apply_symm_apply, Module.evalEquiv_apply, Module.Dual.eval_apply,
-    apply_contract_ιMulti, apply_oneEquiv, pairingDual_ιMulti_interiorDual]
+    apply_contract_ιMulti, apply_oneEquiv, pairingDual_ιMulti_koszulDifferential]
   have htuple :
       Fin.snoc ![α, γ] ξ =
         Fin.cons (α := fun _ ↦ Module.Dual R V) α
@@ -1007,13 +963,14 @@ private theorem oneEquiv_symm_contract_two {R V : Type*} [CommRing R] [AddCommGr
 /-- **Trivector Plücker decomposability equivalence.** Over a finite-dimensional vector space `V`
 over an arbitrary field `K`, a trivector `θ ∈ ⋀[K]^3 V` is decomposable if and only if
 `(i_α θ) ∧ (i_β θ) = 0` in `⋀[K]^4 V` for all `α, β ∈ V*`. -/
-theorem mem_range_ιMulti_three_iff_forall_wedge_interiorDual_eq_zero {K V : Type*} [Field K]
+theorem mem_range_ιMulti_three_iff_forall_wedge_koszulDifferential_eq_zero {K V : Type*} [Field K]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] (θ : ⋀[K]^3 V) :
     θ ∈ Set.range (ιMulti K 3) ↔
-      ∀ α β : Module.Dual K V, wedge K V 2 2 (interiorDual K 2 α θ) (interiorDual K 2 β θ) = 0 := by
+      ∀ α β : Module.Dual K V,
+        wedge K V 2 2 (koszulDifferential α 2 θ) (koszulDifferential β 2 θ) = 0 := by
   refine ⟨fun ⟨v, hv⟩ α β ↦ ?_, fun h ↦ ?_⟩
   · subst hv
-    rw [interiorDual_ιMulti, interiorDual_ιMulti, map_sum]
+    rw [TauCeti.koszulDifferential_ιMulti, TauCeti.koszulDifferential_ιMulti, map_sum]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rw [map_smul, map_sum, LinearMap.sum_apply, smul_eq_zero]
     refine Or.inr (Finset.sum_eq_zero fun i _ ↦ ?_)
@@ -1032,37 +989,39 @@ theorem mem_range_ιMulti_three_iff_forall_wedge_interiorDual_eq_zero {K V : Typ
         fin_cases x <;> rfl
       rw [hcomp, Function.comp_apply, Function.comp_apply, hab]
     rw [(ιMulti K 4).map_eq_zero_of_eq _ heq_ab hne, smul_zero]
-  · refine mem_range_ιMulti_of_contract_wedge_interiorDual_add_eq_zero (by omega : 2 ≤ 2) ?_
+  · refine mem_range_ιMulti_of_contract_wedge_koszulDifferential_add_eq_zero (by omega : 2 ≤ 2) ?_
     have hexch (α β γ : Module.Dual K V) :
         wedge K V 1 2 ((oneEquiv K V).symm (contract K V 2 (ιMulti K 2 ![α, γ]) θ))
-            (interiorDual K 2 β θ) +
+            (koszulDifferential β 2 θ) +
           wedge K V 1 2 ((oneEquiv K V).symm (contract K V 2 (ιMulti K 2 ![β, γ]) θ))
-            (interiorDual K 2 α θ) = 0 := by
+            (koszulDifferential α 2 θ) = 0 := by
       have hmul :
-          (interiorDual K 2 α θ : ExteriorAlgebra K V) *
-            (interiorDual K 2 β θ : ExteriorAlgebra K V) = 0 := by
+          (koszulDifferential α 2 θ : ExteriorAlgebra K V) *
+            (koszulDifferential β 2 θ : ExteriorAlgebra K V) = 0 := by
         simpa [coe_wedge] using congrArg Subtype.val (h α β)
       have hc := congrArg (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm K V)) γ) hmul
       rw [map_zero, CliffordAlgebra.contractLeft_mul,
-        TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower (interiorDual K 2 α θ).2] at hc
+        TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower
+          (koszulDifferential α 2 θ).property] at hc
       have hinv : ((-1 : K) ^ 2) = 1 := by norm_num
       rw [hinv, one_smul] at hc
       set w₁ := contract K V 2 (ιMulti K 2 ![α, γ]) θ
       set w₂ := contract K V 2 (ιMulti K 2 ![β, γ]) θ
       have hw₁ :
           CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm K V)) γ
-              (interiorDual K 2 α θ : ExteriorAlgebra K V) =
+              (koszulDifferential α 2 θ : ExteriorAlgebra K V) =
             ExteriorAlgebra.ι K w₁ := by
-        rw [← coe_interiorDual, ← oneEquiv_symm_contract_two, coe_oneEquiv_symm]
+        rw [← TauCeti.coe_koszulDifferential_apply, ← oneEquiv_symm_contract_two, coe_oneEquiv_symm]
       have hw₂ :
           CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm K V)) γ
-              (interiorDual K 2 β θ : ExteriorAlgebra K V) =
+              (koszulDifferential β 2 θ : ExteriorAlgebra K V) =
             ExteriorAlgebra.ι K w₂ := by
-        rw [← coe_interiorDual, ← oneEquiv_symm_contract_two, coe_oneEquiv_symm]
+        rw [← TauCeti.coe_koszulDifferential_apply, ← oneEquiv_symm_contract_two, coe_oneEquiv_symm]
       have hcomm :
-          (interiorDual K 2 α θ : ExteriorAlgebra K V) * ExteriorAlgebra.ι K w₂ =
-            ExteriorAlgebra.ι K w₂ * (interiorDual K 2 α θ : ExteriorAlgebra K V) := by
-        have hm := ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul (interiorDual K 2 α θ).2 w₂
+          (koszulDifferential α 2 θ : ExteriorAlgebra K V) * ExteriorAlgebra.ι K w₂ =
+            ExteriorAlgebra.ι K w₂ * (koszulDifferential α 2 θ : ExteriorAlgebra K V) := by
+        have hm :=
+          ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul (koszulDifferential α 2 θ).property w₂
         rw [hinv, one_smul] at hm
         exact hm.symm
       rw [hw₁, hw₂, hcomm] at hc
@@ -1071,9 +1030,9 @@ theorem mem_range_ιMulti_three_iff_forall_wedge_interiorDual_eq_zero {K V : Typ
     intro α δ i
     set w₀ := contract K V 2 (ιMulti K 2 δ) θ
     fin_cases i
-    · change wedge K V 1 2 ((oneEquiv K V).symm w₀) (interiorDual K 2 α θ) +
+    · change wedge K V 1 2 ((oneEquiv K V).symm w₀) (koszulDifferential α 2 θ) +
         wedge K V 1 2 ((oneEquiv K V).symm (contract K V 2 (ιMulti K 2 (Function.update δ 0 α)) θ))
-          (interiorDual K 2 (δ 0) θ) = 0
+          (koszulDifferential (δ 0) 2 θ) = 0
       have hδ : δ = ![δ 0, δ 1] := by
         ext j
         fin_cases j <;> rfl
@@ -1086,8 +1045,8 @@ theorem mem_range_ιMulti_three_iff_forall_wedge_interiorDual_eq_zero {K V : Typ
       rw [hw₀, hupd]
       exact hexch (δ 0) α (δ 1)
     · set w₂' := contract K V 2 (ιMulti K 2 (Function.update δ 1 α)) θ
-      change wedge K V 1 2 ((oneEquiv K V).symm w₀) (interiorDual K 2 α θ) +
-        wedge K V 1 2 ((oneEquiv K V).symm w₂') (interiorDual K 2 (δ 1) θ) = 0
+      change wedge K V 1 2 ((oneEquiv K V).symm w₀) (koszulDifferential α 2 θ) +
+        wedge K V 1 2 ((oneEquiv K V).symm w₂') (koszulDifferential (δ 1) 2 θ) = 0
       have hswap1 : δ = ![δ 1, δ 0] ∘ Equiv.swap (0 : Fin 2) 1 := by
         ext j
         fin_cases j <;> simp
@@ -1232,7 +1191,6 @@ theorem common_prefix_two_plane_sum_not_mem_range_ιMulti {K V : Type*} [Field K
       simp [Module.Basis.span_apply]
     rw [hvj, ← LinearMap.comp_apply, hg, Module.Basis.coord_apply, Module.Basis.repr_self,
       Finsupp.single_apply]
-    exact if_congr eq_comm rfl rfl
   let F : V →ₗ[K] Fin (k + 4) → K := LinearMap.pi g
   let b := Pi.basisFun K (Fin (k + 4))
   have hFv (j : Fin (k + 4)) : F (v j) = b j := by
@@ -1282,10 +1240,7 @@ theorem common_prefix_two_plane_sum_not_mem_range_ιMulti {K V : Type*} [Field K
       (b.coord ∘ idx₁) i (u₁ j) = if i = j then 1 else 0 := by
     dsimp only [u₁, Function.comp_apply]
     rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · simp [hij, hidx₁_inj.ne (Ne.symm hij)]
+    simp [hidx₁_inj.eq_iff]
   have hlast : Fin.last (k + 1) = Fin.natAdd k (1 : Fin 2) := by
     ext
     simp
@@ -1311,7 +1266,7 @@ theorem common_prefix_two_plane_sum_not_mem_range_ιMulti {K V : Type*} [Field K
         · fin_cases p <;>
             (have := congrArg Fin.val h
              simp [idx₂₀] at this)
-      simp [hne]
+      simp [hne.symm]
     rw [contract_ιMulti]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     have hpz : pairingDual K _ (k + 1) η (ιMulti K (k + 1) (u₂ ∘ j.succAbove)) = 0 := by

@@ -234,17 +234,17 @@ theorem HasTensorRankAtMost.mono [Nonempty ι] {M : ι → Type*} [∀ i, AddCom
   classical
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   rcases hT with ⟨f, rfl⟩
-  refine ⟨fun b ↦ if h : b.1 < r₁ then f ⟨b.1, h⟩ else 0, ?_⟩
+  refine ⟨fun b ↦ if h : b.val < r₁ then f ⟨b.val, h⟩ else 0, ?_⟩
   have hzero : (⨂ₜ[R] i, (0 : M i)) = 0 := by
     have h0 : (0 : ∀ i, M i) = Function.update (0 : ∀ i, M i) i₀ 0 := by simp
     exact (congrArg (tprod R) h0).trans ((tprod R).map_update_zero 0 i₀)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hr
   rw [Fin.sum_univ_add]
   have h1 : (∑ a : Fin r₁, ⨂ₜ[R] i,
-      (if h : (Fin.castAdd k a).1 < r₁ then f ⟨(Fin.castAdd k a).1, h⟩ else 0) i) =
-      ∑ a : Fin r₁, ⨂ₜ[R] i, f a i := Finset.sum_congr rfl fun a _ ↦ by simp [a.2]
+      (if h : (Fin.castAdd k a).val < r₁ then f ⟨(Fin.castAdd k a).val, h⟩ else 0) i) =
+      ∑ a : Fin r₁, ⨂ₜ[R] i, f a i := Finset.sum_congr rfl fun a _ ↦ by simp [a.isLt]
   have h2 : (∑ b : Fin k, ⨂ₜ[R] i,
-      (if h : (Fin.natAdd r₁ b).1 < r₁ then f ⟨(Fin.natAdd r₁ b).1, h⟩ else 0) i) = 0 :=
+      (if h : (Fin.natAdd r₁ b).val < r₁ then f ⟨(Fin.natAdd r₁ b).val, h⟩ else 0) i) = 0 :=
     Finset.sum_eq_zero fun _ _ ↦ by simp [hzero]
   rw [h1, h2, add_zero]
 

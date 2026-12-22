@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.WittVector.Teichmuller
 
 import PaperLib.AlgebraicGeometry.Prismatization.CartierWittDivisor
 import Mathlib.LinearAlgebra.SModEq.Pow
+import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 /-!
 # Ghost Map Injectivity, Frobenius Lifts, and Dwork's Integrality Lemma
@@ -37,8 +38,7 @@ $g_{n + 1} \equiv g_n \pmod{p^{n + 1} \mathbb{Z}}$.
   congruences, composition with mod-$p$ identity lifts and ring-equivalence transfer, canonical
   instances, and negative witness on `Polynomial (ZMod p)`.
 - `WittVector.dworkSubring`, `WittVector.pow_succ_dvd_ghostComponent_succ_sub_apply`,
-  `WittVector.ghostMap_mem_dworkSubring`, `WittVector.mem_range_ghostMap_iff`,
-  `WittVector.ghostMap_range_eq_dworkSubring`,
+  `WittVector.ghostMap_mem_dworkSubring`, `WittVector.ghostMap_range_eq_dworkSubring`,
   `WittVector.dworkSubring_eq_of_isModPFrobeniusLift`, `WittVector.toDworkSubring`,
   `WittVector.dworkRingEquiv`: the Dwork ghost subring, unconditional image characterization,
   independence from the choice of Frobenius lift, and canonical isomorphism under $p$-regularity.
@@ -219,7 +219,7 @@ theorem IsModPFrobeniusLift.congr_ringEquiv {p : ℕ} {R S : Type*} [CommRing R]
     {σ : R →+* R} (hσ : IsModPFrobeniusLift p σ) (e : R ≃+* S) :
     IsModPFrobeniusLift p ((e : R →+* S).comp (σ.comp (e.symm : S →+* R))) where
   dvd_apply_sub_pow s := by
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom]
+    simp only [RingHom.comp_apply]
     obtain ⟨c, hc⟩ := hσ.dvd_apply_sub_pow (e.symm s)
     refine ⟨e c, ?_⟩
     have he := congrArg e hc
@@ -247,7 +247,9 @@ Frobenius lift modulo `p` on `WittVector p R`. -/
 instance instIsModPFrobeniusLiftWittFrobenius {p : ℕ} [hp : Fact p.Prime] {R : Type*}
     [CommRing R] : IsModPFrobeniusLift p (WittVector.frobenius (p := p) (R := R)) where
   dvd_apply_sub_pow x := by
-    obtain ⟨u, hx⟩ := exists_eq_teichmuller_add_verschiebung x
+    set u := x.shift 1
+    have hx : x = teichmuller p (x.coeff 0) + verschiebung u :=
+      eq_teichmuller_add_verschiebung_shift x
     rw [hx, map_add, frobenius_teichmuller_eq_pow, frobenius_verschiebung]
     set t := teichmuller p (x.coeff 0)
     obtain ⟨c, hc⟩ := exists_add_pow_prime_eq hp.out t (verschiebung u)
@@ -327,68 +329,6 @@ theorem mem_dworkSubring_iff {σ : R →+* R} {g : ℕ → R} :
     g ∈ dworkSubring p σ ↔ ∀ n : ℕ, (p : R) ^ (n + 1) ∣ g (n + 1) - σ (g n) :=
   Iff.rfl
 
-private noncomputable def dworkPrefix {σ : R →+* R} [IsModPFrobeniusLift p σ]
-    (g : ℕ → R) (hg : ∀ n : ℕ, (p : R) ^ (n + 1) ∣ g (n + 1) - σ (g n)) :
-    (n : ℕ) → {x : ℕ → R // ∀ m ≤ n, ∑ i ∈ Finset.range (m + 1),
-      (p : R) ^ i * x i ^ p ^ (m - i) = g m}
-  | 0 =>
-    ⟨fun _ ↦ g 0, fun m hm ↦ by
-      obtain rfl : m = 0 := Nat.le_zero.mp hm
-      simp⟩
-  | n + 1 =>
-    let prev := dworkPrefix g hg n
-    have hdvd : (p : R) ^ (n + 1) ∣
-        g (n + 1) - ∑ i ∈ Finset.range (n + 1), (p : R) ^ i * prev.1 i ^ p ^ (n + 1 - i) := by
-      have hσg : σ (g n) =
-          ∑ i ∈ Finset.range (n + 1), (p : R) ^ i * σ (prev.1 i) ^ p ^ (n - i) := by
-        rw [← prev.2 n le_rfl, map_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [map_mul, map_pow, map_natCast, map_pow]
-      have hsplit : g (n + 1) - ∑ i ∈ Finset.range (n + 1),
-          (p : R) ^ i * prev.1 i ^ p ^ (n + 1 - i) =
-          (g (n + 1) - σ (g n)) + ∑ i ∈ Finset.range (n + 1),
-            (p : R) ^ i * (σ (prev.1 i) ^ p ^ (n - i) - prev.1 i ^ p ^ (n + 1 - i)) := by
-        rw [hσg, Finset.sum_congr rfl fun i _ ↦ mul_sub _ _ _, Finset.sum_sub_distrib]
-        abel
-      rw [hsplit]
-      refine dvd_add (hg n) (Finset.dvd_sum fun i hi ↦ ?_)
-      have hi_le : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      rw [Nat.succ_sub hi_le, show n + 1 = i + ((n - i) + 1) by omega, pow_add]
-      exact mul_dvd_mul_left ((p : R) ^ i)
-        (IsModPFrobeniusLift.pow_succ_dvd_apply_pow_sub (p := p) (σ := σ) (prev.1 i) (n - i))
-    let c := hdvd.choose
-    ⟨Function.update prev.1 (n + 1) c, fun m hm ↦ by
-      rcases eq_or_lt_of_le hm with rfl | hlt
-      · rw [Finset.sum_range_succ, tsub_self, pow_zero, pow_one, Function.update_self]
-        have hsum : ∑ i ∈ Finset.range (n + 1),
-            (p : R) ^ i * Function.update prev.1 (n + 1) c i ^ p ^ (n + 1 - i) =
-            ∑ i ∈ Finset.range (n + 1), (p : R) ^ i * prev.1 i ^ p ^ (n + 1 - i) :=
-          Finset.sum_congr rfl fun i hi ↦ by
-            rw [Function.update_of_ne (Nat.ne_of_lt (Finset.mem_range.mp hi))]
-        rw [hsum]
-        exact (eq_add_of_sub_eq' hdvd.choose_spec).symm
-      · have hle : m ≤ n := Nat.lt_succ_iff.mp hlt
-        rw [← prev.2 m hle]
-        refine Finset.sum_congr rfl fun i hi ↦ ?_
-        have hi_lt : i < n + 1 := lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)) hlt
-        rw [Function.update_of_ne (Nat.ne_of_lt hi_lt)]⟩
-
-private theorem dworkPrefix_eq_of_le {σ : R →+* R} [IsModPFrobeniusLift p σ]
-    (g : ℕ → R) (hg : ∀ n : ℕ, (p : R) ^ (n + 1) ∣ g (n + 1) - σ (g n))
-    {k n : ℕ} (hk : k ≤ n) :
-    (dworkPrefix g hg n).1 k = (dworkPrefix g hg k).1 k := by
-  induction n with
-  | zero =>
-    obtain rfl : k = 0 := Nat.le_zero.mp hk
-    rfl
-  | succ n ih =>
-    rcases eq_or_lt_of_le hk with rfl | hlt
-    · rfl
-    · have hle : k ≤ n := Nat.lt_succ_iff.mp hlt
-      change Function.update (dworkPrefix g hg n).1 (n + 1) _ k = _
-      rw [Function.update_of_ne (Nat.ne_of_lt hlt)]
-      exact ih hle
-
 end DworkSubring
 
 section DworkIntegrality
@@ -399,49 +339,22 @@ variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 `(p : R) ^ (n + 1)` divides `ghostComponent (n + 1) x - σ (ghostComponent n x)` for all `n : ℕ`. -/
 theorem pow_succ_dvd_ghostComponent_succ_sub_apply {σ : R →+* R} [IsModPFrobeniusLift p σ]
     (x : WittVector p R) (n : ℕ) :
-    (p : R) ^ (n + 1) ∣ ghostComponent (n + 1) x - σ (ghostComponent n x) := by
-  rw [ghostComponent_apply, ghostComponent_apply, aeval_wittPolynomial, aeval_wittPolynomial,
-    Finset.sum_range_succ, tsub_self, pow_zero, pow_one, map_sum]
-  have hmap : ∑ i ∈ Finset.range (n + 1), σ ((p : R) ^ i * x.coeff i ^ p ^ (n - i)) =
-      ∑ i ∈ Finset.range (n + 1), (p : R) ^ i * σ (x.coeff i) ^ p ^ (n - i) :=
-    Finset.sum_congr rfl fun i _ ↦ by rw [map_mul, map_pow, map_natCast, map_pow]
-  rw [hmap, add_sub_right_comm, ← Finset.sum_sub_distrib]
-  refine dvd_add ?_ (dvd_mul_right _ _)
-  refine Finset.dvd_sum fun i hi ↦ ?_
-  have hi_le : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [← mul_sub, Nat.succ_sub hi_le]
-  have hdvd : (p : R) ^ ((n - i) + 1) ∣
-      x.coeff i ^ p ^ ((n - i) + 1) - σ (x.coeff i) ^ p ^ (n - i) := by
-    have hneg := IsModPFrobeniusLift.pow_succ_dvd_apply_pow_sub (p := p) (σ := σ)
-      (x.coeff i) (n - i)
-    simpa only [neg_sub] using hneg.neg_right
-  rw [show n + 1 = i + ((n - i) + 1) by omega, pow_add]
-  exact mul_dvd_mul_left ((p : R) ^ i) hdvd
+    (p : R) ^ (n + 1) ∣ ghostComponent (n + 1) x - σ (ghostComponent n x) :=
+  (TauCeti.WittVector.mem_range_ghostMap_iff σ
+    (IsModPFrobeniusLift.dvd_apply_sub_pow (p := p)) (ghostMap x)).mp ⟨x, rfl⟩ n
 
 /-- Every Witt ghost sequence `ghostMap x` lies in `dworkSubring p σ`. -/
 theorem ghostMap_mem_dworkSubring {σ : R →+* R} [IsModPFrobeniusLift p σ]
     (x : WittVector p R) : ghostMap x ∈ dworkSubring p σ :=
   pow_succ_dvd_ghostComponent_succ_sub_apply x
 
-/-- **Unconditional Dwork integrality lemma**: over any commutative ring `R` equipped with a
-Frobenius lift `σ : R →+* R` modulo `p` (with no `p`-torsion-freeness hypothesis on `R`), a
-sequence `g : ℕ → R` lies in the range of `ghostMap : WittVector p R → ℕ → R` if and only if
-`(p : R) ^ (n + 1)` divides `g (n + 1) - σ (g n)` for every `n : ℕ`. -/
-theorem mem_range_ghostMap_iff {σ : R →+* R} [IsModPFrobeniusLift p σ] {g : ℕ → R} :
-    g ∈ Set.range (ghostMap : WittVector p R → ℕ → R) ↔
-      ∀ n : ℕ, (p : R) ^ (n + 1) ∣ g (n + 1) - σ (g n) := by
-  refine ⟨fun ⟨x, hx⟩ n ↦ hx ▸ pow_succ_dvd_ghostComponent_succ_sub_apply (σ := σ) x n, fun hg ↦ ?_⟩
-  refine ⟨mk p fun k ↦ (dworkPrefix g hg k).1 k, funext fun n ↦ ?_⟩
-  rw [ghostMap_apply, ghostComponent_apply, aeval_wittPolynomial, coeff_mk,
-    ← (dworkPrefix g hg n).2 n le_rfl]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [dworkPrefix_eq_of_le g hg (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))]
-
 /-- As subrings of `ℕ → R`, the range of `ghostMap : WittVector p R →+* ℕ → R` coincides with
 `dworkSubring p σ`. -/
 theorem ghostMap_range_eq_dworkSubring {σ : R →+* R} [IsModPFrobeniusLift p σ] :
     (ghostMap (p := p) (R := R)).range = dworkSubring p σ :=
-  Subring.ext fun _ ↦ (RingHom.mem_range).trans (mem_range_ghostMap_iff (σ := σ))
+  Subring.ext fun g ↦ (RingHom.mem_range).trans
+    (TauCeti.WittVector.mem_range_ghostMap_iff σ
+      (IsModPFrobeniusLift.dvd_apply_sub_pow (p := p)) g)
 
 /-- The Dwork ghost subring `dworkSubring p σ` is independent of the choice of Frobenius lift
 `σ : R →+* R` modulo `p`. -/
@@ -474,7 +387,8 @@ commutative ring `R`. -/
 theorem toDworkSubring_surjective {σ : R →+* R} [IsModPFrobeniusLift p σ] :
     Function.Surjective (toDworkSubring p σ) := by
   rintro ⟨g, hg⟩
-  obtain ⟨x, hx⟩ := (mem_range_ghostMap_iff (σ := σ)).mpr hg
+  obtain ⟨x, hx⟩ := (TauCeti.WittVector.mem_range_ghostMap_iff σ
+    (IsModPFrobeniusLift.dvd_apply_sub_pow (p := p)) g).mpr hg
   exact ⟨x, Subtype.ext hx⟩
 
 /-- **Dwork ghost subring isomorphism**: when scalar multiplication by `(p : R)` is injective on
@@ -530,7 +444,8 @@ variable {p : ℕ} [hp : Fact p.Prime]
 theorem mem_range_ghostMap_int_iff {g : ℕ → ℤ} :
     g ∈ Set.range (ghostMap : WittVector p ℤ → ℕ → ℤ) ↔
       ∀ n : ℕ, ((p : ℤ) ^ (n + 1)) ∣ g (n + 1) - g n :=
-  mem_range_ghostMap_iff (p := p) (σ := RingHom.id ℤ)
+  TauCeti.WittVector.mem_range_ghostMap_iff (RingHom.id ℤ)
+    (IsModPFrobeniusLift.dvd_apply_sub_pow (p := p)) g
 
 /-- Canonical ring isomorphism `WittVector p ℤ ≃+* dworkSubring p (RingHom.id ℤ)`. -/
 @[expose] noncomputable def dworkIntRingEquiv :

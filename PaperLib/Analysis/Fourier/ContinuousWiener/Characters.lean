@@ -12,8 +12,11 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Contour.Cycle.Residue
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!
 # Characters and Holomorphic Functional Calculus for Continuous $L^1(V)$ Convolution Algebras
@@ -38,14 +41,17 @@ Wiener--Lévy theorem in the continuous Wiener algebra `Real.wienerSubalgebra V`
   `WithLp 1 (Unitization ℂ (L1ConvStarAlgebra V))` and automatic involution preservation.
 * `Real.spectrum_unitizationInrL`, `Real.isClosed_range_fourierTransformC₀_union_zero`:
   characterization of the unitization spectrum as `Set.range (Real.fourierTransformC₀ a) ∪ {0}`.
-* `AlgHom.map_holomorphicCalculusOn_characters`,
-  `Real.exists_l1Conv_fourierTransformC₀_comp_of_holomorphic`,
+* `Real.exists_l1Conv_fourierTransformC₀_comp_of_holomorphic`,
   `Real.exists_mem_wienerSubalgebra_holomorphic_comp`, `Real.wienerSubalgebra_holomorphicCalculus`:
-  scalar evaluation of holomorphic functional calculus and the $0$-preserving continuous
-  Wiener--Lévy theorem for `W₀(V)`.
+  the $0$-preserving continuous Wiener--Lévy theorem for `W₀(V)`.
 * `Real.expNegNormSqL1`, `Real.fourierTransformC₀_expNegNormSqL1`,
   `Real.expNegNormSqL1_fourier_pos`, `Real.expNegNormSq_inv_sub_one_mem_wienerSubalgebra`:
   explicit positive witness of a holomorphic inverse transform in `W₀(V)`.
+
+## References
+
+* E. Liflyand, A. Mirotin, *Algebras of Hausdorff Operators on the Real Line*, arXiv:2306.14000
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,66 +59,6 @@ noncomputable section
 
 open Complex Filter MeasureTheory Metric Set TopologicalSpace Topology
 open scoped Convolution ENNReal FourierTransform RealInnerProductSpace ZeroAtInfty
-
-namespace AlgHom
-
-section AlgHomCalculus
-
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
-
-/-- A continuous unital `ℂ`-algebra homomorphism commutes with the open-domain holomorphic
-functional calculus `TauCeti.holomorphicCalculusOn`: `φ (f(a)) = f (φ a)`. -/
-theorem map_holomorphicCalculusOn_characters (φ : A →ₐ[ℂ] ℂ) (hφ : Continuous φ)
-    {a : A} {U : Opens ℂ} (ha : spectrum ℂ a ⊆ U) (f : TauCeti.holomorphicFunctions U) :
-    φ (TauCeti.holomorphicCalculusOn a U ha f) =
-      f.val ⟨φ a, ha (AlgHom.apply_mem_spectrum φ a)⟩ := by
-  obtain ⟨Γ, hΓ, hnull, hw⟩ := (spectrum.isCompact a).exists_cycle_windingNumber_eq_one U.isOpen ha
-  rw [TauCeti.holomorphicCalculusOn_eq_integral a U ha f Γ hΓ hnull hw]
-  have hΓR : Γ.IsIn (_root_.resolventSet ℂ a) :=
-    TauCeti.Contour.Cycle.isIn_iff.mpr fun _ hz ↦
-      _root_.spectrum.notMem_iff.mp (TauCeti.Contour.Cycle.isIn_iff.mp hΓ hz).2
-  have hΓU : Γ.IsIn (U : Set ℂ) :=
-    TauCeti.Contour.Cycle.isIn_iff.mpr fun z hz ↦ (TauCeti.Contour.Cycle.isIn_iff.mp hΓ hz).1
-  have hcont : ContinuousOn (fun z ↦ TauCeti.HolomorphicFunctions.extend f z • _root_.resolvent a z)
-      Γ.trace :=
-    ((TauCeti.HolomorphicFunctions.differentiableOn_extend f).continuousOn.mono
-      (TauCeti.Contour.Cycle.isIn_iff.mp hΓU)).smul
-      (TauCeti.Contour.Cycle.continuousOn_resolvent hΓR)
-  let φCLM : A →L[ℂ] ℂ := { φ.toLinearMap with cont := hφ }
-  have hcomm := TauCeti.Contour.Cycle.integral_comp_comm
-    (f := fun z ↦ TauCeti.HolomorphicFunctions.extend f z • _root_.resolvent a z)
-    (fun _ hγ ↦ TauCeti.Contour.Cycle.intervalIntegrable_of_mem_support hcont hγ) φCLM
-  change φCLM ((2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
-    TauCeti.Contour.Cycle.integral
-      (fun z ↦ TauCeti.HolomorphicFunctions.extend f z • _root_.resolvent a z) Γ) = _
-  rw [map_smul, ← hcomm, smul_eq_mul]
-  have hcongr : TauCeti.Contour.Cycle.integral (fun z ↦
-      φCLM (TauCeti.HolomorphicFunctions.extend f z • _root_.resolvent a z)) Γ =
-      TauCeti.Contour.Cycle.integral
-        (fun z ↦ TauCeti.HolomorphicFunctions.extend f z / (z - φ a)) Γ := by
-    refine TauCeti.Contour.Cycle.integral_congr fun z hz ↦ ?_
-    have hzR : z ∈ _root_.resolventSet ℂ a := TauCeti.Contour.Cycle.isIn_iff.mp hΓR hz
-    have hu : (algebraMap ℂ A z - a) * _root_.resolvent a z = 1 :=
-      Ring.mul_inverse_cancel _ (_root_.spectrum.mem_resolventSet_iff.mp hzR)
-    have hprod : (z - φ a) * φ (_root_.resolvent a z) = 1 := by
-      simpa [map_mul, map_sub, AlgHomClass.commutes, map_one] using congrArg φ hu
-    have hres : φ (_root_.resolvent a z) = (z - φ a)⁻¹ :=
-      eq_inv_of_mul_eq_one_right hprod
-    change φ (TauCeti.HolomorphicFunctions.extend f z • _root_.resolvent a z) = _
-    rw [map_smul, smul_eq_mul, hres, div_eq_mul_inv]
-  have hoff : φ a ∉ Γ.trace := fun htr ↦
-    (TauCeti.Contour.Cycle.isIn_iff.mp hΓ htr).2 (AlgHom.apply_mem_spectrum φ a)
-  rw [hcongr, TauCeti.Contour.Cycle.cauchyIntegralFormula_nullHomologous U.isOpen
-      (TauCeti.HolomorphicFunctions.differentiableOn_extend f) hΓU hnull hoff,
-    hw (φ a) (AlgHom.apply_mem_spectrum φ a), mul_one,
-    TauCeti.HolomorphicFunctions.extend_apply f ⟨φ a, ha (AlgHom.apply_mem_spectrum φ a)⟩]
-  have h2pi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
-    simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  rw [← mul_assoc, inv_mul_cancel₀ h2pi, one_mul]
-
-end AlgHomCalculus
-
-end AlgHom
 
 namespace Real
 
@@ -221,7 +167,7 @@ theorem unitizationFourierChar_ne_unitizationInfChar (ξ : V) :
       (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (b := (1 : ℂ)) (by simp) 0 (0 : V)).congr
         (ae_of_all _ fun v ↦ by simp)
     refine hg0.mono (AEStronglyMeasurable.mul
-      ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).subtype_val
+      ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).subtypeVal
         |>.aestronglyMeasurable) hg0.aestronglyMeasurable) ?_
     refine ae_of_all _ fun v ↦ ?_
     rw [norm_mul, Circle.norm_coe, one_mul]
@@ -255,7 +201,7 @@ theorem unitizationFourierChar_injective :
       (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (b := (1 : ℂ)) (by simp) 0 (0 : V)).congr
         (ae_of_all _ fun v ↦ by simp)
     refine hg0.mono (AEStronglyMeasurable.mul
-      ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).subtype_val
+      ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const)).subtypeVal
         |>.aestronglyMeasurable) hg0.aestronglyMeasurable) ?_
     refine ae_of_all _ fun v ↦ ?_
     rw [norm_mul, Circle.norm_coe, one_mul]
@@ -902,7 +848,7 @@ theorem spectrum_unitizationInrL (a : L1ConvStarAlgebra V) :
 theorem isCompact_range_fourierTransformC₀_union_zero (a : L1ConvStarAlgebra V) :
     IsCompact (Set.range (fourierTransformC₀ a) ∪ {0}) := by
   rw [← spectrum_unitizationInrL a]
-  exact spectrum.isCompact _
+  exact spectrum.isCompact ℂ _
 
 /-- The set `Set.range (Real.fourierTransformC₀ a) ∪ {0}` is closed for any
 `a : L1ConvStarAlgebra V`. -/
@@ -929,9 +875,9 @@ theorem exists_l1Conv_fourierTransformC₀_comp_of_holomorphic
   let v := TauCeti.holomorphicCalculusOn u U hu F
   let b : L1ConvStarAlgebra V := WithLp.unitizationSndL ℂ (L1ConvStarAlgebra V) v
   have hvfst : (WithLp.ofLp v).fst = 0 := by
-    have hinf := AlgHom.map_holomorphicCalculusOn_characters (unitizationInfChar V)
-      continuous_unitizationInfChar hu F
-    rw [unitizationInfChar_apply] at hinf
+    have hinf := AlgHom.map_holomorphicCalculusOn (unitizationInfChar V)
+      continuous_unitizationInfChar u U hu F
+    rw [TauCeti.holomorphicCalculusOn_complex, unitizationInfChar_apply] at hinf
     simpa [u, v, hF0] using hinf
   have hv_eq : v = WithLp.unitizationInrL ℂ (L1ConvStarAlgebra V) b := by
     have hdecomp :
@@ -945,8 +891,9 @@ theorem exists_l1Conv_fourierTransformC₀_comp_of_holomorphic
   have hb : ∀ ξ : V,
       fourierTransformC₀ b ξ = F.val ⟨fourierTransformC₀ a ξ, hU (Or.inl ⟨ξ, rfl⟩)⟩ := by
     intro ξ
-    have hcomm := AlgHom.map_holomorphicCalculusOn_characters (unitizationFourierChar ξ)
-      (continuous_unitizationFourierChar ξ) hu F
+    have hcomm := AlgHom.map_holomorphicCalculusOn (unitizationFourierChar ξ)
+      (continuous_unitizationFourierChar ξ) u U hu F
+    rw [TauCeti.holomorphicCalculusOn_complex] at hcomm
     rw [← unitizationFourierChar_unitizationInrL ξ b, ← hv_eq]
     simpa [u, v, unitizationFourierChar_unitizationInrL] using hcomm
   refine ⟨b, hb, fun b' hb' ↦ fourierTransformC₀_injective (by

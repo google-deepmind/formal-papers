@@ -36,6 +36,11 @@ witnesses on `RotaBaxter.FreeComTriAlgebra ℤ (Fin 2)`, all under standard Lean
   `RotaBaxter.FreeComTriAlgebra.star_ι_zero_one_ne_one_zero`,
   `RotaBaxter.FreeComTriAlgebra.star_ι_ne_bullet_ι`: non-vacuity separation over nontrivial
   commutative semirings and concrete witnesses on `FreeComTriAlgebra ℤ (Fin 2)`.
+
+## References
+
+* Hassan Alhussein, *A New Approach to Defining Cochain Complexes for Tri-dendriform algebra*,
+  arXiv:2512.19322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +215,7 @@ theorem smul_single_one (r : R) (m : ComTriMonomial X) : r • single m (1 : R) 
 /-- $R$-linear coordinate functional $\xi_m : \mathrm{FreeComTriAlgebra}(R, X) \to_R R$ extracting
 the coefficient of `m : ComTriMonomial X`. -/
 noncomputable def coord (m : ComTriMonomial X) : FreeComTriAlgebra R X →ₗ[R] R :=
-  Finsupp.lapply m
+  FunLike.evalLinearMap R (ComTriMonomial X →₀ R) m
 
 @[simp, grind =] theorem coord_single_same (m : ComTriMonomial X) (r : R) :
     coord m (single m r) = r := Finsupp.single_eq_same
@@ -491,8 +496,8 @@ private lemma sum_map_ne_zero_of_ne_zero {α : Type*} {s : Multiset α} (hs : s 
 private lemma subsetMonomial_pure_head {n : ℕ} (H : Fin n → Multiset X)
     (hH : ∀ r : Fin n, H r ≠ 0) (I : {S : Finset (Fin n) // S.Nonempty}) :
     (comTriAlgebra R X).subsetMonomial I (fun r ↦ single ⟨H r, 0, hH r⟩ 1) =
-      single ⟨(I.1.val.map H).sum, ((Finset.univ \ I.1).val.map H).sum,
-        sum_map_ne_zero_of_ne_zero (finset_val_ne_zero_of_nonempty I.2) hH⟩ 1 := by
+      single ⟨(I.val.val.map H).sum, ((Finset.univ \ I.val).val.map H).sum,
+        sum_map_ne_zero_of_ne_zero (finset_val_ne_zero_of_nonempty I.property) hH⟩ 1 := by
   let a : Fin n → FreeComTriAlgebra R X := fun r ↦ single ⟨H r, 0, hH r⟩ 1
   have hhead : ∀ (s : Multiset (Fin n)) (hs : s ≠ 0),
       (comTriAlgebra R X).evalHeadTail (s.map a) 0 =
@@ -512,13 +517,13 @@ private lemma subsetMonomial_pure_head {n : ℕ} (H : Fin n → Multiset X)
           (comTriAlgebra R X).evalHeadTail_singleton_zero, ih hs', bullet_single_single, mul_one]
         exact congrArg (single · 1) (ComTriMonomial.ext (by simp) (by simp))
   have hfull : ∀ (t : Multiset (Fin n)),
-      (comTriAlgebra R X).evalHeadTail (I.1.val.map a) (t.map a) =
-        single ⟨(I.1.val.map H).sum, (t.map H).sum,
-          sum_map_ne_zero_of_ne_zero (finset_val_ne_zero_of_nonempty I.2) hH⟩ 1 := by
+      (comTriAlgebra R X).evalHeadTail (I.val.val.map a) (t.map a) =
+        single ⟨(I.val.val.map H).sum, (t.map H).sum,
+          sum_map_ne_zero_of_ne_zero (finset_val_ne_zero_of_nonempty I.property) hH⟩ 1 := by
     intro t; induction t using Multiset.induction_on with
     | empty =>
       simpa only [Multiset.map_zero, Multiset.sum_zero] using
-        hhead I.1.val (finset_val_ne_zero_of_nonempty I.2)
+        hhead I.val.val (finset_val_ne_zero_of_nonempty I.property)
     | cons r t' ih =>
       have hsplit : (r ::ₘ t').map a = t'.map a + {a r} + 0 := by
         rw [add_zero, add_comm, Multiset.singleton_add, Multiset.map_cons]
@@ -528,21 +533,22 @@ private lemma subsetMonomial_pure_head {n : ℕ} (H : Fin n → Multiset X)
       refine congrArg (single · 1) (ComTriMonomial.ext rfl ?_)
       simp only [ComTriMonomial.star_tail, add_zero, Multiset.map_cons, Multiset.sum_cons]; abel
   rw [ComTriAlgebra.subsetMonomial_apply_evalHeadTail]
-  exact hfull (Finset.univ \ I.1).val
+  exact hfull (Finset.univ \ I.val).val
 
 /-- Normal-form monomial $(f_\ast I,\, f_\ast(\mathrm{Fin}(n) \setminus I))$ associated to an
 embedding `f : Fin n ↪ X` and a nonempty subset `I : {S : Finset (Fin n) // S.Nonempty}`. -/
 def genSubsetMonomial {n : ℕ} (f : Fin n ↪ X)
     (I : {S : Finset (Fin n) // S.Nonempty}) : ComTriMonomial X :=
-  ⟨I.1.val.map f, (Finset.univ \ I.1).val.map f, finset_map_val_ne_zero_of_nonempty I.2 f⟩
+  ⟨I.val.val.map f, (Finset.univ \ I.val).val.map f, finset_map_val_ne_zero_of_nonempty I.property
+      f⟩
 
 @[simp, grind =] theorem genSubsetMonomial_head {n : ℕ} (f : Fin n ↪ X)
     (I : {S : Finset (Fin n) // S.Nonempty}) :
-    (genSubsetMonomial f I).head = I.1.val.map f := by rfl
+    (genSubsetMonomial f I).head = I.val.val.map f := by rfl
 
 @[simp, grind =] theorem genSubsetMonomial_tail {n : ℕ} (f : Fin n ↪ X)
     (I : {S : Finset (Fin n) // S.Nonempty}) :
-    (genSubsetMonomial f I).tail = (Finset.univ \ I.1).val.map f := by rfl
+    (genSubsetMonomial f I).tail = (Finset.univ \ I.val).val.map f := by rfl
 
 private lemma multiset_sum_map_singleton {α β : Type*} (g : α → β) (s : Multiset α) :
     (s.map fun r ↦ ({g r} : Multiset β)).sum = s.map g := by
@@ -567,7 +573,7 @@ nonempty subsets of `Fin n`. -/
 theorem genSubsetMonomial_injective {n : ℕ} (f : Fin n ↪ X) :
     Function.Injective (genSubsetMonomial f) := by
   intro I₁ I₂ h
-  have hh : I₁.1.val.map f = I₂.1.val.map f := congrArg ComTriMonomial.head h
+  have hh : I₁.val.val.map f = I₂.val.val.map f := congrArg ComTriMonomial.head h
   refine Subtype.ext (Finset.ext fun r ↦ ?_)
   simpa only [Multiset.mem_map_of_injective f.injective, Finset.mem_def] using
     (congrArg (f r ∈ ·) hh).to_iff
@@ -592,18 +598,18 @@ private lemma sum_two_pow_pos_of_nonempty {n : ℕ} {S : Finset (Fin n)} (hS : S
 `dyadicGen R x₀`. -/
 def dyadicSubsetMonomial (x₀ : X) {n : ℕ}
     (I : {S : Finset (Fin n) // S.Nonempty}) : ComTriMonomial X where
-  head := Multiset.replicate (∑ r ∈ I.1, 2 ^ r.val) x₀
-  tail := Multiset.replicate (∑ r ∈ Finset.univ \ I.1, 2 ^ r.val) x₀
-  head_ne_zero := replicate_ne_zero (sum_two_pow_pos_of_nonempty I.2) x₀
+  head := Multiset.replicate (∑ r ∈ I.val, 2 ^ r.val) x₀
+  tail := Multiset.replicate (∑ r ∈ Finset.univ \ I.val, 2 ^ r.val) x₀
+  head_ne_zero := replicate_ne_zero (sum_two_pow_pos_of_nonempty I.property) x₀
 
 @[simp, grind =] theorem dyadicSubsetMonomial_head (x₀ : X) {n : ℕ}
     (I : {S : Finset (Fin n) // S.Nonempty}) :
-    (dyadicSubsetMonomial x₀ I).head = Multiset.replicate (∑ r ∈ I.1, 2 ^ r.val) x₀ := by rfl
+    (dyadicSubsetMonomial x₀ I).head = Multiset.replicate (∑ r ∈ I.val, 2 ^ r.val) x₀ := by rfl
 
 @[simp, grind =] theorem dyadicSubsetMonomial_tail (x₀ : X) {n : ℕ}
     (I : {S : Finset (Fin n) // S.Nonempty}) :
     (dyadicSubsetMonomial x₀ I).tail =
-      Multiset.replicate (∑ r ∈ Finset.univ \ I.1, 2 ^ r.val) x₀ := by rfl
+      Multiset.replicate (∑ r ∈ Finset.univ \ I.val, 2 ^ r.val) x₀ := by rfl
 
 private lemma multiset_sum_map_replicate {α β : Type*} (k : α → ℕ) (x₀ : β) (s : Multiset α) :
     (s.map fun r ↦ Multiset.replicate (k r) x₀).sum = Multiset.replicate (s.map k).sum x₀ := by

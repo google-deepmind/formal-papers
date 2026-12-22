@@ -51,6 +51,11 @@ canonical `QuantumInformation.QuditSpace` Hilbert space.
 
 ## Formalization notes
 None.
+
+## References
+
+* Naihong Hu, Hong Ji, *Quantum MDS codes from complements of unions of finite-field subsets*,
+  arXiv:2609.09943 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,8 +178,8 @@ private def finsetSplitEquiv [DecidableEq ι] (S : Finset ι) :
 
 private lemma finsetSplitEquiv_symm_mem [DecidableEq ι] (S : Finset ι)
     (u : S → A) (v : {i : ι // i ∉ S} → A) (s : S) :
-    (finsetSplitEquiv S).symm (u, v) s.1 = u s := by
-  simp [finsetSplitEquiv, Equiv.piEquivPiSubtypeProd, s.2]
+    (finsetSplitEquiv S).symm (u, v) s.val = u s := by
+  simp [finsetSplitEquiv, Equiv.piEquivPiSubtypeProd, s.property]
 
 private lemma finsetSplitEquiv_symm_notMem [DecidableEq ι] (S : Finset ι)
     (u : S → A) (v : {i : ι // i ∉ S} → A) {i : ι} (hi : i ∉ S) :
@@ -189,12 +194,12 @@ theorem quditLocalOp_mul (S : Finset ι) [Fintype (S → A)] [Fintype (ι → A)
   let _ : Fintype ({i : ι // i ∉ S} → A) :=
     if hA : Nonempty A then
       Fintype.ofInjective (fun v i ↦ if hi : i ∉ S then v ⟨i, hi⟩ else Classical.choice hA)
-        fun v₁ v₂ h ↦ funext fun j ↦ by simpa [j.2] using congr_fun h j.1
+        fun v₁ v₂ h ↦ funext fun j ↦ by simpa [j.property] using congr_fun h j.val
     else
       have : IsEmpty A := not_nonempty_iff.mp hA
       if hS : ∃ i, i ∉ S then
         @Fintype.ofIsEmpty _ ⟨fun v ↦ isEmptyElim (v ⟨hS.choose, hS.choose_spec⟩)⟩
-      else have : IsEmpty {i : ι // i ∉ S} := ⟨fun j ↦ hS ⟨j.1, j.2⟩⟩; inferInstance
+      else have : IsEmpty {i : ι // i ∉ S} := ⟨fun j ↦ hS ⟨j.val, j.property⟩⟩; inferInstance
   ext x y
   have hsum : (quditLocalOp S M * quditLocalOp S N) x y = ∑ u : S → A, ∑ v : {i : ι // i ∉ S} → A,
       quditLocalOp S M x ((finsetSplitEquiv S).symm (u, v)) *
@@ -202,7 +207,7 @@ theorem quditLocalOp_mul (S : Finset ι) [Fintype (S → A)] [Fintype (ι → A)
     rw [Matrix.mul_apply, ← (finsetSplitEquiv S).symm.sum_comp, Fintype.sum_prod_type]
   rw [hsum, quditLocalOp_apply]; split_ifs with hxy
   · rw [Matrix.mul_apply]; symm; refine Finset.sum_congr rfl fun u _ ↦ ?_
-    let v₀ : {i : ι // i ∉ S} → A := fun j ↦ x j.1
+    let v₀ : {i : ι // i ∉ S} → A := fun j ↦ x j.val
     rw [Finset.sum_eq_single v₀]
     · have h1 : ∀ i, i ∉ S → x i = (finsetSplitEquiv S).symm (u, v₀) i := fun i hi ↦
         (finsetSplitEquiv_symm_notMem S u v₀ hi).symm
@@ -212,7 +217,8 @@ theorem quditLocalOp_mul (S : Finset ι) [Fintype (S → A)] [Fintype (ι → A)
         ite_eq_left_iff.mpr fun h ↦ absurd h2 h, funext (finsetSplitEquiv_symm_mem S u v₀)]
     · intro v _ hv
       have hnot : ¬ ∀ i, i ∉ S → x i = (finsetSplitEquiv S).symm (u, v) i := fun hall ↦ hv <|
-        funext fun j ↦ ((finsetSplitEquiv_symm_notMem S u v j.2).symm.trans (hall j.1 j.2).symm)
+        funext fun j ↦ ((finsetSplitEquiv_symm_notMem S u v j.property).symm.trans
+            (hall j.val j.property).symm)
       rw [quditLocalOp_apply, ite_eq_right_iff.mpr fun h ↦ absurd h hnot, zero_mul]
     · intro hv₀; exact absurd (Finset.mem_univ v₀) hv₀
   · symm; refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_
@@ -241,11 +247,11 @@ theorem toEuclideanLin_quditLocalOp_eq_matOp [Fintype ι] [Fintype A]
     (S : Finset ι) (M : Matrix (S → A) (S → A) ℂ) :
     Matrix.toEuclideanLin (quditLocalOp S M) =
       matOp (fun x y : ι → A ↦
-        if ∀ i ∉ S, x i = y i then M (fun i : S ↦ x i.1) (fun i : S ↦ y i.1) else 0) := by
+        if ∀ i ∉ S, x i = y i then M (fun i : S ↦ x i.val) (fun i : S ↦ y i.val) else 0) := by
   ext ψ x
   change ((WithLp.toLp 2 (quditLocalOp S M *ᵥ ψ.ofLp) : QuditSpace A ι).ofLp x) =
     ∑ y : ι → A,
-      (if ∀ i ∉ S, x i = y i then M (fun i : S ↦ x i.1) (fun i : S ↦ y i.1) else 0) * ψ.ofLp y
+      (if ∀ i ∉ S, x i = y i then M (fun i : S ↦ x i.val) (fun i : S ↦ y i.val) else 0) * ψ.ofLp y
   rw [WithLp.ofLp_toLp, Matrix.mulVec, dotProduct]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [quditLocalOp_apply]
@@ -360,7 +366,7 @@ theorem IsQuditQuantumCode.isQuantumCodeQary [DecidableEq ι] [DecidableEq A]
     obtain ⟨M, rfl⟩ := (isSupportedOn_iff_exists_quditLocalOp S E).mp hE
     have hM_op : ∀ x y : ι → A,
         opMat (Matrix.toEuclideanLin (quditLocalOp S M)) x y =
-          if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.1) (fun i ↦ y i.1) else 0 := fun x y ↦ by
+          if ∀ i ∉ S, x i = y i then M (fun i ↦ x i.val) (fun i ↦ y i.val) else 0 := fun x y ↦ by
       rw [toEuclideanLin_quditLocalOp_eq_matOp, opMat_matOp (Q := A) (ι := ι)]
     have htr : (∑ x : ι → A, opMat (Matrix.toEuclideanLin (quditLocalOp S M)) x x) =
         (Fintype.card A : ℂ) ^ (Fintype.card ι - S.card) * M.trace := by
@@ -459,9 +465,9 @@ variable {ι₁ : Type u₁} {ι₂ : Type u₂} {A₁ : Type v₁} {A₂ : Type
 
 private def subFinsetArrowEquiv (eι : ι₁ ≃ ι₂) (eA : A₁ ≃ A₂) (S₂ : Finset ι₂) :
     (S₂.map eι.symm.toEmbedding → A₁) ≃ (S₂ → A₂) where
-  toFun u₁ j₂ := eA (u₁ ⟨eι.symm j₂.1, Finset.mem_map_of_mem _ j₂.2⟩)
-  invFun u₂ j₁ := eA.symm (u₂ ⟨eι j₁.1, by
-    rcases Finset.mem_map.mp j₁.2 with ⟨k, hk, heq⟩; simpa [← heq] using hk⟩)
+  toFun u₁ j₂ := eA (u₁ ⟨eι.symm j₂.val, Finset.mem_map_of_mem _ j₂.property⟩)
+  invFun u₂ j₁ := eA.symm (u₂ ⟨eι j₁.val, by
+    rcases Finset.mem_map.mp j₁.property with ⟨k, hk, heq⟩; simpa [← heq] using hk⟩)
   left_inv u₁ := by ext j₁; simp
   right_inv u₂ := by ext j₂; simp
 
@@ -573,8 +579,8 @@ private lemma card_subtype_ne_add_one {ι : Type u} [Fintype ι] (i₀ : ι)
 private def siteInsertEquiv {ι : Type u} {A : Type v} [DecidableEq ι] (i₀ : ι) :
     A × ({i : ι // i ≠ i₀} → A) ≃ (ι → A) where
   toFun p i := if hi : i = i₀ then p.1 else p.2 ⟨i, hi⟩
-  invFun x := (x i₀, fun j ↦ x j.1)
-  left_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.2])
+  invFun x := (x i₀, fun j ↦ x j.val)
+  left_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.property])
   right_inv x := funext fun i ↦ by by_cases hi : i = i₀ <;> simp [hi]
 
 private def liftEraseFinset {ι : Type u} [DecidableEq ι] (i₀ : ι)
@@ -593,14 +599,14 @@ private lemma mem_liftEraseFinset_iff_of_ne {ι : Type u} [DecidableEq ι] {i₀
 private def liftEraseSupportEquiv {ι : Type u} {A : Type v} [DecidableEq ι] (i₀ : ι)
     (S' : Finset {i : ι // i ≠ i₀}) : (liftEraseFinset i₀ S' → A) ≃ A × (S' → A) where
   toFun u := (u ⟨i₀, Finset.mem_insert_self _ _⟩,
-    fun j ↦ u ⟨j.1.1, Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ j.2)⟩)
-  invFun p s := if hs : s.1 = i₀ then p.1
-    else p.2 ⟨⟨s.1, hs⟩, (mem_liftEraseFinset_iff_of_ne hs S').mp s.2⟩
+    fun j ↦ u ⟨j.val.val, Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ j.property)⟩)
+  invFun p s := if hs : s.val = i₀ then p.1
+    else p.2 ⟨⟨s.val, hs⟩, (mem_liftEraseFinset_iff_of_ne hs S').mp s.property⟩
   left_inv u := funext fun s ↦ by
-    by_cases hs : s.1 = i₀
+    by_cases hs : s.val = i₀
     · simp only [hs, ↓reduceDIte]; congr 1; exact Subtype.ext hs.symm
     · simp [hs]
-  right_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.1.2])
+  right_inv p := Prod.ext (by simp) (funext fun j ↦ by simp [j.val.property])
 
 private noncomputable def liftEraseMatrix {ι : Type u} {A : Type v}
     [DecidableEq ι] [DecidableEq A] (i₀ : ι) (S' : Finset {i : ι // i ≠ i₀})
@@ -639,16 +645,17 @@ private lemma quditLocalOp_liftEraseMatrix_apply {ι : Type u} {A : Type v}
       siteInsertEquiv i₀ (a, x') i = siteInsertEquiv i₀ (b, y') i) ↔
       (∀ j, j ∉ S' → x' j = y' j) :=
     ⟨fun h j hj ↦ by
-      simpa [siteInsertEquiv, j.2] using h j.1 (mt (mem_liftEraseFinset_iff_of_ne j.2 S').mp hj),
+      simpa [siteInsertEquiv, j.property] using h j.val (mt
+          (mem_liftEraseFinset_iff_of_ne j.property S').mp hj),
      fun h i hi ↦ by
       have hne : i ≠ i₀ := by rintro rfl; exact hi (Finset.mem_insert_self _ _)
       simpa [siteInsertEquiv, hne] using
         h ⟨i, hne⟩ (mt (mem_liftEraseFinset_iff_of_ne hne S').mpr hi)⟩
   have heval : ∀ (c : A) (w' : {i : ι // i ≠ i₀} → A),
-      liftEraseSupportEquiv i₀ S' (fun s ↦ siteInsertEquiv i₀ (c, w') s.1) =
-        (c, fun j : S' ↦ w' j.1) := fun c w' ↦
+      liftEraseSupportEquiv i₀ S' (fun s ↦ siteInsertEquiv i₀ (c, w') s.val) =
+        (c, fun j : S' ↦ w' j.val) := fun c w' ↦
     Prod.ext (by simp [liftEraseSupportEquiv, siteInsertEquiv])
-      (funext fun j ↦ by simp [liftEraseSupportEquiv, siteInsertEquiv, j.1.2])
+      (funext fun j ↦ by simp [liftEraseSupportEquiv, siteInsertEquiv, j.val.property])
   rw [quditLocalOp_apply, quditLocalOp_apply]; simp only [hcond]
   split_ifs with hc hab
   · simp [liftEraseMatrix, heval, hab]
@@ -719,7 +726,7 @@ theorem exists_isPureQuditQuantumCode_erase {ι : Type u} {A : Type v}
         rw [hzero, zero_mul]
       · intro hz₁; exact absurd (Finset.mem_univ z₁) hz₁
     rw [hexpand, hpure (liftEraseFinset i₀ S') hS (liftEraseMatrix i₀ S' M' z₁ z₂)
-      (b m₁).1 (b m₁).2 (b m₂).1 (b m₂).2, ← Submodule.coe_inner,
+      (b m₁).val (b m₁).property (b m₂).val (b m₂).property, ← Submodule.coe_inner,
       orthonormal_iff_ite.mp b.orthonormal, trace_liftEraseMatrix]
     have hpow : (q : ℂ) * (q ^ (liftEraseFinset i₀ S').card : ℂ)⁻¹ = (q ^ S'.card : ℂ)⁻¹ := by
       rw [card_liftEraseFinset, pow_succ, mul_inv, mul_comm (q ^ S'.card : ℂ)⁻¹, ← mul_assoc,
@@ -808,10 +815,10 @@ theorem IsPureQuditQuantumMDS.map_quditReindexEquiv
 
 private def finNeZeroEquiv {m : ℕ} (hm : 1 ≤ m) :
     {i : Fin m // i ≠ ⟨0, hm⟩} ≃ Fin (m - 1) where
-  toFun j := ⟨j.1.val - 1, by
-    have : j.1.val ≠ 0 := fun h ↦ j.2 (Fin.ext h); have := j.1.isLt; omega⟩
+  toFun j := ⟨j.val.val - 1, by
+    have : j.val.val ≠ 0 := fun h ↦ j.property (Fin.ext h); have := j.val.isLt; omega⟩
   invFun k := ⟨⟨k.val + 1, by omega⟩, fun h ↦ by have := congr_arg Fin.val h; simp at this⟩
-  left_inv j := by have : j.1.val ≠ 0 := fun h ↦ j.2 (Fin.ext h); ext; dsimp; omega
+  left_inv j := by have : j.val.val ≠ 0 := fun h ↦ j.property (Fin.ext h); ext; dsimp; omega
   right_inv _ := by ext; dsimp
 
 /-- Iterated shortening of a pure `[[n₀, k₀, d₀]]_q` quantum MDS code `ℓ < d₀` times over an

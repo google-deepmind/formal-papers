@@ -18,6 +18,7 @@ import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.NumberTheory.LFunctions.GammaFactor.Order
 
 /-!
@@ -149,17 +150,9 @@ theorem norm_logDeriv_Gamma_le :
 theorem gammaFactor_ne_zero_of_re_pos {d : AnalyticLFunctionData}
     (hR : ∀ μ ∈ d.gammaR, μ = 0 ∨ μ = 1) (hC : ∀ ν ∈ d.gammaC, ν = 0)
     {s : ℂ} (hs : 0 < s.re) : d.gammaFactor s ≠ 0 := by
-  rw [Ne, d.gammaFactor_eq_zero_iff]
-  rintro (⟨μ, hμ, n, hn⟩ | ⟨ν, hν, n, hn⟩)
-  · have hre := congrArg Complex.re hn
-    rcases hR μ hμ with rfl | rfl <;>
-      · simp only [add_re, zero_re, one_re, neg_re, mul_re, re_ofNat, im_ofNat, natCast_re,
-          natCast_im, mul_zero, sub_zero] at hre
-        linarith [Nat.cast_nonneg (α := ℝ) n]
-  · have hre := congrArg Complex.re hn
-    rw [hC ν hν] at hre
-    simp only [add_re, zero_re, neg_re, natCast_re] at hre
-    linarith [Nat.cast_nonneg (α := ℝ) n]
+  refine d.gammaFactor_ne_zero_of_forall_re_add_pos (fun μ hμ ↦ ?_) (fun ν hν ↦ ?_)
+  · rcases hR μ hμ with rfl | rfl <;> simp <;> linarith
+  · rw [hC ν hν]; simpa using hs
 
 /-- Under `gammaR ⊆ {0, 1}` and `gammaC ⊆ {0}`, `d.gammaFactor` has no poles on
 `-1 / 2 ≤ Re s` away from `s = 0`. -/
@@ -622,16 +615,14 @@ private lemma norm_Gamma_le_exp_mul_log {z : ℂ} (hz : 1 / 2 ≤ z.re) :
   have hz0 : z ≠ 0 := norm_pos_iff.mp (by linarith)
   have hG0 : 0 < ‖Complex.Gamma z‖ :=
     norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos (by linarith))
-  have harg : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
-    exact Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith)
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hz0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖z‖ ≤ 4 := by rw [div_le_iff₀ (by linarith)]; linarith
+  have hst := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith) hz0
+  have hre : (TauCeti.stirlingRemainder z).re ≤ 1 / (6 * ‖z‖) :=
+    (Complex.re_le_norm _).trans hst.le
+  rw [TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl (by linarith)))] at hre
+  have herr : 1 / (6 * ‖z‖) ≤ 4 := by rw [div_le_iff₀ (by linarith)]; linarith
   have hlog_upper : Real.log ‖Complex.Gamma z‖ ≤
       (z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2 + 4 := by
-    linarith [(abs_le.mp hst).2]
+    linarith
   have hterm1 : (z.re - 1 / 2) * Real.log ‖z‖ ≤ ‖z‖ * Real.log (2 + ‖z‖) := by
     have hre_le : z.re - 1 / 2 ≤ ‖z‖ := by linarith [Complex.re_le_norm z]
     by_cases h1 : 1 ≤ ‖z‖
@@ -667,16 +658,14 @@ private lemma norm_Gamma_le_pow_of_re_Icc {z : ℂ} (hlo : 1 / 2 ≤ z.re) (hhi 
   have hz0 : z ≠ 0 := norm_pos_iff.mp (by linarith)
   have hG0 : 0 < ‖Complex.Gamma z‖ :=
     norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos (by linarith))
-  have harg : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring]
-    exact Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith)
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hz0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖z‖ ≤ 4 := by rw [div_le_iff₀ (by linarith)]; linarith
+  have hst := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith) hz0
+  have hre : (TauCeti.stirlingRemainder z).re ≤ 1 / (6 * ‖z‖) :=
+    (Complex.re_le_norm _).trans hst.le
+  rw [TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl (by linarith)))] at hre
+  have herr : 1 / (6 * ‖z‖) ≤ 4 := by rw [div_le_iff₀ (by linarith)]; linarith
   have hlog_upper : Real.log ‖Complex.Gamma z‖ ≤
       (z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re + Real.log (2 * Real.pi) / 2 + 4 := by
-    linarith [(abs_le.mp hst).2]
+    linarith
   have hterm1 : (z.re - 1 / 2) * Real.log ‖z‖ ≤ 3 * Real.log (1 + ‖z‖) := by
     by_cases h1 : 1 ≤ ‖z‖
     · calc (z.re - 1 / 2) * Real.log ‖z‖
@@ -840,7 +829,7 @@ private lemma norm_entireCompletion_le_exp_of_two_le_re {d : AnalyticLFunctionDa
             mul_le_mul (by linarith) h2 hnn (by positivity)
         _ = 52 * (1 + ‖s‖) * Real.log (2 + ‖s‖) := by ring
     have hp := norm_multiset_prod_le (Real.exp_nonneg _) hfac
-    rw [Multiset.card_map, ← Real.exp_nat_mul] at hp
+    rw [Multiset.card_map, ← Real.exp_natCast_mul] at hp
     exact hp
   have hγC : ‖(d.gammaC.map fun ν ↦ Complex.Gammaℂ (s + ν)).prod‖ ≤
       Real.exp ((d.gammaC.card : ℝ) * (Real.log 2 + 13 * (1 + ‖s‖) * Real.log (2 + ‖s‖))) := by
@@ -851,7 +840,7 @@ private lemma norm_entireCompletion_le_exp_of_two_le_re {d : AnalyticLFunctionDa
       rw [hC ν hν, add_zero, Real.exp_add, Real.exp_log (by norm_num)]
       exact norm_Gammaℂ_le_exp_mul_log (by linarith)
     have hp := norm_multiset_prod_le (Real.exp_nonneg _) hfac
-    rw [Multiset.card_map, ← Real.exp_nat_mul] at hp
+    rw [Multiset.card_map, ← Real.exp_natCast_mul] at hp
     exact hp
   have hγ_norm : ‖d.gammaFactor s‖ ≤
       Real.exp (((d.gammaR.card : ℝ) * (52 * (1 + ‖s‖) * Real.log (2 + ‖s‖))) +
@@ -983,7 +972,7 @@ private lemma norm_entireCompletion_le_pow_of_strip {d : AnalyticLFunctionData}
           dsimp only [Kpow]; rw [pow_add]; ring
   obtain ⟨C₂, hC₂, hline2⟩ := hedge2
   have hsym_norm (s : ℂ) : ‖d.entireCompletion (1 - conj s)‖ = ‖d.entireCompletion s‖ := by
-    rw [entireCompletion_one_sub_conj hM hFE s, norm_mul, norm_mul, norm_pow, norm_neg, norm_one,
+    rw [hFE.entireCompletion_one_sub_conj hM s, norm_mul, norm_mul, norm_pow, norm_neg, norm_one,
       one_pow, one_mul, hFE.norm_rootNumber, one_mul, Complex.norm_conj]
   let g : ℂ → ℂ := fun z ↦ d.entireCompletion z / (z + 5) ^ Kpow
   have hadd5_ge (z : ℂ) (hz : -1 ≤ z.re) : (4 : ℝ) ≤ ‖z + 5‖ := by
@@ -1077,7 +1066,7 @@ theorem orderLE_entireCompletion_one {d : AnalyticLFunctionData}
   obtain ⟨C₃, hC₃, Kpow, hmid⟩ :=
     norm_entireCompletion_le_pow_of_strip hR hC hD hM hFE hFO hpole hL_bdd
   have hsym_norm (s : ℂ) : ‖d.entireCompletion (1 - conj s)‖ = ‖d.entireCompletion s‖ := by
-    rw [entireCompletion_one_sub_conj hM hFE s, norm_mul, norm_mul, norm_pow, norm_neg, norm_one,
+    rw [hFE.entireCompletion_one_sub_conj hM s, norm_mul, norm_mul, norm_pow, norm_neg, norm_one,
       one_pow, one_mul, hFE.norm_rootNumber, one_mul, Complex.norm_conj]
   set A_all : ℝ := 4 * A₁ + 2 * max (Real.log C₃) 0 + 3 * (Kpow : ℝ) + 1
   refine TauCeti.orderLE_one_of_norm_le_exp_mul_log (C := A_all) fun s ↦ ?_

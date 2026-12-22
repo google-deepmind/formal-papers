@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.Polynomial.RationalRoot
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import PaperLib.AlgebraicGeometry.AffineSurfaceFibration.PlaneEpimorphism
 
+import Mathlib.Algebra.Polynomial.Bivariate
+
 /-!
 # Polynomial Lüroth Theorem, Valuation Subring Domination, and Matrix Triangularization
 
@@ -41,107 +43,38 @@ namespace Polynomial.PlaneFibration
 
 /-! ### 1. Variable swap on `R[X][X]` and the Polynomial Lüroth Theorem -/
 
-/-- Ring homomorphism `R[X][X] →+* R[X][X]` swapping the inner and outer polynomial variables. -/
-private noncomputable def swapPolyHom (R : Type*) [CommSemiring R] : R[X][X] →+* R[X][X] :=
-  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom (Polynomial.C.comp Polynomial.C) Polynomial.X)
-    (Polynomial.C Polynomial.X)
-
-private theorem swapPolyHom_C_C {R : Type*} [CommSemiring R] (r : R) :
-    swapPolyHom R (Polynomial.C (Polynomial.C r)) = Polynomial.C (Polynomial.C r) := by
-  simp [swapPolyHom]
-
-private theorem swapPolyHom_C_X {R : Type*} [CommSemiring R] :
-    swapPolyHom R (Polynomial.C Polynomial.X) = Polynomial.X := by
-  simp [swapPolyHom]
-
-private theorem swapPolyHom_X {R : Type*} [CommSemiring R] :
-    swapPolyHom R Polynomial.X = Polynomial.C Polynomial.X := by
-  simp [swapPolyHom]
-
-private theorem swapPolyHom_C {R : Type*} [CommSemiring R] (p : R[X]) :
-    swapPolyHom R (Polynomial.C p) = p.map Polynomial.C := by
-  induction p using Polynomial.induction_on' with
-  | add a b ha hb => simp [Polynomial.map_add, ha, hb]
-  | monomial n a =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, map_mul, map_pow,
-      Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C, Polynomial.map_X,
-      swapPolyHom_C_C, swapPolyHom_C_X]
-
-private theorem swapPolyHom_map_C {R : Type*} [CommSemiring R] (p : R[X]) :
-    swapPolyHom R (p.map Polynomial.C) = Polynomial.C p := by
-  induction p using Polynomial.induction_on' with
-  | add a b ha hb => simp [Polynomial.map_add, ha, hb]
-  | monomial n a =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.map_mul, Polynomial.map_pow,
-      Polynomial.map_C, Polynomial.map_X, map_mul, map_pow, swapPolyHom_C_C, swapPolyHom_X,
-      ← map_pow, ← map_mul]
-
-private theorem swapPolyHom_comp_self (R : Type*) [CommSemiring R] :
-    (swapPolyHom R).comp (swapPolyHom R) = RingHom.id R[X][X] := by
-  apply Polynomial.ringHom_ext'
-  · apply Polynomial.ringHom_ext
-    · intro r; simp [swapPolyHom_C_C]
-    · simp [swapPolyHom_C_X, swapPolyHom_X]
-  · simp [swapPolyHom_X, swapPolyHom_C_X]
-
-/-- Ring equivalence `R[X][X] ≃+* R[X][X]` swapping the inner and outer polynomial variables. -/
-public noncomputable def swapPolyRingEquiv (R : Type*) [CommSemiring R] : R[X][X] ≃+* R[X][X] :=
-  { swapPolyHom R with
-    invFun := swapPolyHom R
-    left_inv := fun P ↦ RingHom.congr_fun (swapPolyHom_comp_self R) P
-    right_inv := fun P ↦ RingHom.congr_fun (swapPolyHom_comp_self R) P }
-
-@[simp]
-public theorem swapPolyRingEquiv_C {R : Type*} [CommSemiring R] (p : R[X]) :
-    swapPolyRingEquiv R (Polynomial.C p) = p.map Polynomial.C :=
-  swapPolyHom_C p
-
-@[simp]
-public theorem swapPolyRingEquiv_map_C {R : Type*} [CommSemiring R] (p : R[X]) :
-    swapPolyRingEquiv R (p.map Polynomial.C) = Polynomial.C p :=
-  swapPolyHom_map_C p
-
-@[simp]
-public theorem swapPolyRingEquiv_X {R : Type*} [CommSemiring R] :
-    swapPolyRingEquiv R Polynomial.X = Polynomial.C Polynomial.X :=
-  swapPolyHom_X
-
-private theorem coeff_swapPolyRingEquiv_coeff {R : Type*} [CommSemiring R] (P : R[X][X])
-    (i j : ℕ) : ((swapPolyRingEquiv R P).coeff j).coeff i = (P.coeff i).coeff j := by
+private theorem coeff_swap_coeff {R : Type*} [CommSemiring R] (P : R[X][X])
+    (i j : ℕ) : ((Polynomial.Bivariate.swap P).coeff j).coeff i = (P.coeff i).coeff j := by
   induction P using Polynomial.induction_on' generalizing i j with
   | add a b ha hb =>
     rw [map_add, Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_add,
       Polynomial.coeff_add, ha, hb]
   | monomial n p =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, swapPolyRingEquiv_C,
-      swapPolyRingEquiv_X, ← map_pow, mul_comm, Polynomial.coeff_C_mul,
-      Polynomial.coeff_map, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-      mul_comm (Polynomial.X ^ n), Polynomial.coeff_C_mul_X_pow]
-    by_cases hni : i = n
-    · simp [hni]
-    · simp [hni]
+    rw [Polynomial.Bivariate.swap_monomial, mul_comm, Polynomial.coeff_C_mul,
+      Polynomial.coeff_map, mul_comm (Polynomial.X ^ n), Polynomial.coeff_C_mul_X_pow,
+      Polynomial.coeff_monomial_apply]
+    by_cases hni : i = n <;> simp [hni]
 
 private theorem coeff_natDegree_le_swap_natDegree {R : Type*} [CommSemiring R]
-    (P : R[X][X]) (i : ℕ) : (P.coeff i).natDegree ≤ (swapPolyRingEquiv R P).natDegree := by
+    (P : R[X][X]) (i : ℕ) : (P.coeff i).natDegree ≤ (Polynomial.Bivariate.swap P).natDegree := by
   by_cases h0 : P.coeff i = 0
   · rw [h0, Polynomial.natDegree_zero]; exact Nat.zero_le _
   · set d := (P.coeff i).natDegree
     have hcd : (P.coeff i).coeff d ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr h0
-    have hsw : ((swapPolyRingEquiv R P).coeff d).coeff i ≠ 0 := by
-      rwa [coeff_swapPolyRingEquiv_coeff]
-    have hcoeff_ne : (swapPolyRingEquiv R P).coeff d ≠ 0 := fun h ↦ hsw (by rw [h]; simp)
+    have hsw : ((Polynomial.Bivariate.swap P).coeff d).coeff i ≠ 0 := by
+      rwa [coeff_swap_coeff]
+    have hcoeff_ne : (Polynomial.Bivariate.swap P).coeff d ≠ 0 := fun h ↦ hsw (by rw [h]; simp)
     exact Polynomial.le_natDegree_of_ne_zero hcoeff_ne
 
 private theorem eq_map_C_of_swap_natDegree_eq_zero {R : Type*} [CommSemiring R]
-    {P : R[X][X]} (h : (swapPolyRingEquiv R P).natDegree = 0) :
+    {P : R[X][X]} (h : (Polynomial.Bivariate.swap P).natDegree = 0) :
     ∃ r : R[X], P = r.map Polynomial.C := by
-  have hC : swapPolyRingEquiv R P = Polynomial.C ((swapPolyRingEquiv R P).coeff 0) :=
+  have hC : Polynomial.Bivariate.swap P =
+      Polynomial.C ((Polynomial.Bivariate.swap P).coeff 0) :=
     Polynomial.eq_C_of_natDegree_eq_zero h
-  refine ⟨(swapPolyRingEquiv R P).coeff 0, ?_⟩
-  have h1 := congrArg (swapPolyRingEquiv R) hC
-  have hinv : swapPolyRingEquiv R (swapPolyRingEquiv R P) = P :=
-    RingHom.congr_fun (swapPolyHom_comp_self R) P
-  rw [hinv, swapPolyRingEquiv_C] at h1
+  refine ⟨(Polynomial.Bivariate.swap P).coeff 0, ?_⟩
+  have h1 := congrArg Polynomial.Bivariate.swap hC
+  rw [Polynomial.Bivariate.swap_swap_apply, Polynomial.Bivariate.swap_C] at h1
   exact h1
 
 private theorem natDegree_sub_C_of_pos {R : Type*} [CommRing R] {p : R[X]}
@@ -159,8 +92,8 @@ private theorem natDegree_sub_C_of_pos {R : Type*} [CommRing R] {p : R[X]}
 
 private theorem natDegree_swap_map_C_sub_C {κ : Type*} [Field κ] {w : κ[X]}
     (hw : 0 < w.natDegree) :
-    (swapPolyRingEquiv κ (w.map Polynomial.C - Polynomial.C w)).natDegree = w.natDegree := by
-  rw [map_sub, swapPolyRingEquiv_map_C, swapPolyRingEquiv_C]
+    (Polynomial.Bivariate.swap (w.map Polynomial.C - Polynomial.C w)).natDegree = w.natDegree := by
+  rw [map_sub, Polynomial.Bivariate.swap_map_C, Polynomial.Bivariate.swap_C]
   have hdeg_map : (w.map (Polynomial.C : κ →+* κ[X])).natDegree = w.natDegree :=
     Polynomial.natDegree_map_eq_of_injective Polynomial.C_injective w
   have heq : (Polynomial.C w - w.map Polynomial.C : κ[X][X]) =
@@ -377,7 +310,7 @@ public theorem exists_poly_generator_of_intermediateField_ratFunc {κ : Type*} [
     have hci := congrArg (fun q : (RatFunc κ)[X] ↦ q.coeff i) hP₀_map
     simp only [Polynomial.coeff_map] at hci
     rw [hci]
-    exact ((minpoly K₀ u).coeff i).2
+    exact ((minpoly K₀ u).coeff i).property
   have hP₀_not_const : ∃ j : ℕ, 0 < (P₀.coeff j).natDegree := by
     by_contra h
     push Not at h
@@ -392,12 +325,12 @@ public theorem exists_poly_generator_of_intermediateField_ratFunc {κ : Type*} [
         simp [q]
       rw [hq_coeff]
       by_cases hi : i < P₀.natDegree + 1
-      · simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, hi,
+      · simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, hi,
           ↓reduceIte]
         exact Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero (h i))
       · have hle : P₀.natDegree < i := by omega
         have h0 : P₀.coeff i = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt hle
-        simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, hi,
+        simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, hi,
           ↓reduceIte, map_zero, h0]
     have hq_monic : q.Monic := by
       rw [hP₀_eq] at hP₀_monic
@@ -418,7 +351,7 @@ public theorem exists_poly_generator_of_intermediateField_ratFunc {κ : Type*} [
     exact hq_monic.ne_zero
       (IsFractionRing.injective κ[X] (RatFunc κ) (hq_zero.trans (map_zero _).symm))
   obtain ⟨j₀, hj₀_pos⟩ := hP₀_not_const
-  have hP₀_swap_ge : d_w ≤ (swapPolyRingEquiv κ P₀).natDegree :=
+  have hP₀_swap_ge : d_w ≤ (Polynomial.Bivariate.swap P₀).natDegree :=
     le_trans (hdw_min _ hj₀_pos (hP₀_coeff_mem j₀)) (coeff_natDegree_le_swap_natDegree P₀ j₀)
   let W_base : κ[X][X] := w.map Polynomial.C - Polynomial.C w
   let W_K0 : K₀[X] := w.map (algebraMap κ K₀) -
@@ -447,7 +380,7 @@ public theorem exists_poly_generator_of_intermediateField_ratFunc {κ : Type*} [
     rw [hrem_zero, zero_add] at hdiv
     exact hdiv.symm
   set R₀ : κ[X][X] := W_base /ₘ P₀
-  have hW_swap_deg : (swapPolyRingEquiv κ W_base).natDegree = d_w := by
+  have hW_swap_deg : (Polynomial.Bivariate.swap W_base).natDegree = d_w := by
     rw [show d_w = w.natDegree from hw_deg.symm]
     exact natDegree_swap_map_C_sub_C (hw_deg.symm ▸ hdw_pos)
   have hW_ne : W_base ≠ 0 := by
@@ -455,14 +388,14 @@ public theorem exists_poly_generator_of_intermediateField_ratFunc {κ : Type*} [
     rw [h0, map_zero, Polynomial.natDegree_zero] at hW_swap_deg
     omega
   have hR₀_ne : R₀ ≠ 0 := fun h0 ↦ hW_ne (by rw [hW_eq, h0, mul_zero])
-  have hP₀_swap_ne : swapPolyRingEquiv κ P₀ ≠ 0 :=
-    fun h0 ↦ hP₀_monic.ne_zero ((swapPolyRingEquiv κ).injective (h0.trans (map_zero _).symm))
-  have hR₀_swap_ne : swapPolyRingEquiv κ R₀ ≠ 0 :=
-    fun h0 ↦ hR₀_ne ((swapPolyRingEquiv κ).injective (h0.trans (map_zero _).symm))
-  have hdeg_add : d_w = (swapPolyRingEquiv κ P₀).natDegree +
-      (swapPolyRingEquiv κ R₀).natDegree := by
+  have hP₀_swap_ne : Polynomial.Bivariate.swap P₀ ≠ 0 :=
+    fun h0 ↦ hP₀_monic.ne_zero (Polynomial.Bivariate.swap.injective (h0.trans (map_zero _).symm))
+  have hR₀_swap_ne : Polynomial.Bivariate.swap R₀ ≠ 0 :=
+    fun h0 ↦ hR₀_ne (Polynomial.Bivariate.swap.injective (h0.trans (map_zero _).symm))
+  have hdeg_add : d_w = (Polynomial.Bivariate.swap P₀).natDegree +
+      (Polynomial.Bivariate.swap R₀).natDegree := by
     rw [← hW_swap_deg, hW_eq, map_mul, Polynomial.natDegree_mul hP₀_swap_ne hR₀_swap_ne]
-  have hR₀_swap_zero : (swapPolyRingEquiv κ R₀).natDegree = 0 := by omega
+  have hR₀_swap_zero : (Polynomial.Bivariate.swap R₀).natDegree = 0 := by omega
   obtain ⟨r, hr_eq⟩ := eq_map_C_of_swap_natDegree_eq_zero hR₀_swap_zero
   obtain ⟨c₁, c₂, hne_eval⟩ := exists_eval_ne_of_natDegree_pos (hw_deg.symm ▸ hdw_pos)
   have hdvd_eval : ∀ c : κ, r ∣ w - Polynomial.C (w.eval c) := by
@@ -605,7 +538,7 @@ public theorem exists_poly_generator_of_intermediateField_ratFunc {κ : Type*} [
       Polynomial.coeff_zero, ZeroMemClass.coe_zero, AddSubgroupClass.coe_sub] at hc0
     have hz_eq : z = (rem.coeff 0 : RatFunc κ) := (sub_eq_zero.mp hc0).symm
     rw [hz_eq]
-    exact (rem.coeff 0).2
+    exact (rem.coeff 0).property
   -- Deduce `κ[X] ∩ K₀ = κ[w]` via coprimality preservation under `comp · w`.
   refine ⟨w, hw_deg.symm ▸ hdw_pos, hw_mem, fun p ↦ ?_⟩
   constructor
@@ -788,7 +721,7 @@ private theorem dvd_C_pi_of_dvd_all_coeff {V : Type*} [CommRing V] (π : V) (p :
         ∑ n ∈ p.support, (Polynomial.monomial n (Classical.choose (h n))).coeff k :=
       map_sum (Polynomial.lcoeff V k) _ _
     rw [hsum]
-    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq']
+    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
     by_cases hk : k ∈ p.support
     · simp only [hk, ↓reduceIte]
       exact Classical.choose_spec (h k)
@@ -848,7 +781,7 @@ private theorem exists_pow_pi_mul_eq_of_dvr_poly {V K : Type*} [CommRing V] [IsD
         (Polynomial.monomial k (Classical.choose (hcoeff_mem k))).coeff i :=
       map_sum (Polynomial.lcoeff V i) _ _
     rw [hsum]
-    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq']
+    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
     by_cases hi : i ∈ p.support
     · simp only [hi, ↓reduceIte]
       exact (Classical.choose_spec (hcoeff_mem i)).symm
@@ -952,7 +885,7 @@ public theorem exists_valuationSubring_dominating_dvrPoly {V K Ω : Type*}
     apply isUnit_iff_ne_zero.mpr
     intro h0
     have hs0 : (s : V[X]) = 0 := hιV_inj (h0.trans (map_zero ιV).symm)
-    exact s.2 (hs0 ▸ P.zero_mem)
+    exact s.property (hs0 ▸ P.zero_mem)
   let R₀ := Localization.AtPrime P
   let f : R₀ →+* Ω := IsLocalization.lift hιV_unit
   obtain ⟨A, hfA, hloc⟩ := IsLocalRing.exists_factor_valuationRing f
@@ -968,7 +901,7 @@ public theorem exists_valuationSubring_dominating_dvrPoly {V K Ω : Type*}
     have hunit_iff : IsUnit pa ↔ IsUnit (algebraMap V[X] R₀ p) := by
       constructor
       · intro hu
-        apply hloc.1
+        apply hloc.map_nonunit
         convert hu using 1
         ext
         exact (hιV_eq p).symm

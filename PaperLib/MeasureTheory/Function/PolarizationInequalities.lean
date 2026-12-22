@@ -56,6 +56,8 @@ results are proved unconditionally under standard Lean axioms.
 * E. H. Lieb and M. Loss, *Analysis*, 2nd ed., Graduate Studies in Mathematics 14, American
   Mathematical Society, Providence, RI, 2001, Chapter 3, `doi:10.1090/gsm/014`,
   `ISBN 0-8218-2783-9`.
+* Christos Papadimitriou, *Integral means of solutions of the one-dimensional Poisson equation
+  with Robin boundary conditions*, arXiv:2312.12535 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

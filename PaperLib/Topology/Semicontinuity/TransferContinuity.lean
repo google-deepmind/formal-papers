@@ -57,6 +57,11 @@ global maximum attainment, while transfer continuities need not be hereditary on
   `Topology.not_isUpperPseudocontinuous_transferNonHereditary`,
   `Topology.exists_isTransferUpperContinuous_not_isUpperPseudocontinuous`: separating and
   non-hereditariness witnesses.
+
+## References
+
+* Monica Patriche, *On the maximal reduction of games*, arXiv:1303.6991 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -272,8 +277,8 @@ private lemma domRestrict_transfer_aux {f : X → β} {s : Set X} (r₁ r₂ : �
   refine forall₂_congr fun y hy ↦ imp_congr_right fun _ ↦ ?_
   rw [SetCoe.exists]
   refine exists_congr fun x' ↦ ⟨fun ⟨hx', h⟩ ↦ ⟨hx', ?_⟩, fun ⟨hx', h⟩ ↦ ⟨hx', ?_⟩⟩
-  · simpa only [nhdsWithin_eq_map_subtype_coe hy, eventually_map, domRestrict_apply] using h
-  · simpa only [nhdsWithin_eq_map_subtype_coe hy, eventually_map, domRestrict_apply] using h
+  · simpa only [nhdsWithin_eq_map_subtypeVal hy, eventually_map, domRestrict_apply] using h
+  · simpa only [nhdsWithin_eq_map_subtypeVal hy, eventually_map, domRestrict_apply] using h
 
 /-- Global transfer upper continuity of `s.domRestrict f` on `↥s` is equivalent to
 `IsTransferUpperContinuousOn f s`. -/
@@ -493,7 +498,7 @@ theorem exists_isMaxOn_iff_isTransferWeaklyUpperContinuousOn {X β : Type*}
   · intro hf
     by_contra hnomax
     have hstep : ∀ p : s, ∃ x' ∈ s, ∃ U : Set X,
-        IsOpen U ∧ p.1 ∈ U ∧ ∀ z ∈ U ∩ s, f z ≤ f x' := by
+        IsOpen U ∧ p.val ∈ U ∧ ∀ z ∈ U ∩ s, f z ≤ f x' := by
       rintro ⟨y, hy⟩
       have hny : ¬ IsMaxOn f s y := fun hmax ↦ hnomax ⟨y, hy, hmax⟩
       rw [isMaxOn_iff] at hny

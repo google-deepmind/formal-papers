@@ -10,7 +10,10 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.GroupAction.Trivial
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.ElementaryDivisors
 import TauCeti.LinearAlgebra.FreeModule.PID
@@ -181,22 +184,22 @@ attribute [local instance] TauCeti.trivialMulDistribMulAction
 
 private theorem exists_barD₂_range_retraction (G : Type u) [Group G] :
     ∃ (πRetr : (G × G →₀ ℤ) →ₗ[ℤ] Group.SchurMultiplier G),
-      (∀ z : ↥(LinearMap.ker (Group.barD₂ G)), πRetr z.1 = Group.SchurMultiplier.mk z) ∧
+      (∀ z : ↥(LinearMap.ker (Group.barD₂ G)), πRetr z.val = Group.SchurMultiplier.mk z) ∧
       (∀ y : G × G × G →₀ ℤ, πRetr (Group.barD₃ G y) = 0) ∧
       πRetr (Finsupp.single (1, 1) 1) = 0 := by
   let R₂ := LinearMap.range (Group.barD₂ G)
   have : Module.Free ℤ ↥R₂ := R₂.free_of_isPrincipalIdealRing
   obtain ⟨σ₀, hσ₀⟩ := (Module.Projective.iff_split_of_projective (Group.barD₂ G).rangeRestrict
     (LinearMap.surjective_rangeRestrict (Group.barD₂ G))).mp Module.Projective.of_free
-  have hbarD₂_σ₀ (x : R₂) : Group.barD₂ G (σ₀ x) = x.1 :=
+  have hbarD₂_σ₀ (x : R₂) : Group.barD₂ G (σ₀ x) = x.val :=
     congrArg Subtype.val (DFunLike.congr_fun hσ₀ x)
   have hone_mem : Finsupp.single (1 : G) (1 : ℤ) ∈ R₂ := ⟨Finsupp.single (1, 1) 1, by simp⟩
   let z₀ : G × G →₀ ℤ := Finsupp.single (1, 1) 1 - σ₀ ⟨Finsupp.single 1 1, hone_mem⟩
   have hz₀ : Group.barD₂ G z₀ = 0 := by simp [z₀, hbarD₂_σ₀]
   let σ : R₂ →ₗ[ℤ] (G × G →₀ ℤ) :=
     σ₀ + (LinearMap.toSpanSingleton ℤ (G × G →₀ ℤ) z₀).comp
-      ((Finsupp.lapply (R := ℤ) (1 : G)).comp R₂.subtype)
-  have hbarD₂_σ (x : R₂) : Group.barD₂ G (σ x) = x.1 := by simp [σ, hbarD₂_σ₀, hz₀]
+      ((FunLike.evalLinearMap ℤ (G →₀ ℤ) (1 : G)).comp R₂.subtype)
+  have hbarD₂_σ (x : R₂) : Group.barD₂ G (σ x) = x.val := by simp [σ, hbarD₂_σ₀, hz₀]
   have hmem (w : G × G →₀ ℤ) :
       w - σ ((Group.barD₂ G).rangeRestrict w) ∈ LinearMap.ker (Group.barD₂ G) := by
     rw [LinearMap.mem_ker, map_sub, hbarD₂_σ]; exact sub_self _
@@ -204,9 +207,9 @@ private theorem exists_barD₂_range_retraction (G : Type u) [Group G] :
     ((LinearMap.id - σ.comp (Group.barD₂ G).rangeRestrict).codRestrict
       (LinearMap.ker (Group.barD₂ G)) hmem), fun z ↦ ?_, fun y ↦ ?_, ?_⟩
   · refine congrArg Group.SchurMultiplier.mk (Subtype.ext ?_)
-    change z.1 - σ ((Group.barD₂ G).rangeRestrict z.1) = z.1
-    rw [show (Group.barD₂ G).rangeRestrict z.1 = 0 from Subtype.ext (LinearMap.mem_ker.mp z.2),
-      map_zero, sub_zero]
+    change z.val - σ ((Group.barD₂ G).rangeRestrict z.val) = z.val
+    rw [show (Group.barD₂ G).rangeRestrict z.val = 0 from
+      Subtype.ext (LinearMap.mem_ker.mp z.property), map_zero, sub_zero]
   · refine Group.SchurMultiplier.mk_eq_zero_iff.mpr ?_
     change Group.barD₃ G y - σ ((Group.barD₂ G).rangeRestrict (Group.barD₃ G y)) ∈ _
     rw [show (Group.barD₂ G).rangeRestrict (Group.barD₃ G y) = 0 from
@@ -237,7 +240,7 @@ private theorem exists_centralExtension_injective_schurTransgression (G : Type u
   let pHom : α₀.Extension →* G := TauCeti.FactorSet.rightHom α₀
   have hpHom : pHom.IsCentralExtension := ⟨TauCeti.FactorSet.rightHom_surjective α₀, by
     rw [← TauCeti.FactorSet.range_inl_eq_ker_rightHom]
-    exact α₀.inl_range_le_center TauCeti.trivialMulDistribMulAction_smul⟩
+    exact α₀.range_inl_le_center_iff.mpr TauCeti.trivialMulDistribMulAction_smul⟩
   refine ⟨α₀.Extension, inferInstance, pHom, hpHom, ?_⟩
   let s₀ : G → α₀.Extension := fun g ↦ α₀.canonicalSection g
   have hs₀ : ∀ g, pHom (s₀ g) = g := fun g ↦ by simp [pHom, s₀]
@@ -264,8 +267,8 @@ private theorem exists_centralExtension_injective_schurTransgression (G : Type u
       rw [toMul_ofMul, MonoidHom.IsCentralExtension.coe_sectionFactor]
       have hsec := congrArg (· * (α₀.canonicalSection (g₁ * g₂))⁻¹) (α₀.canonicalSection_mul g₁ g₂)
       rwa [mul_inv_cancel_right] at hsec
-    rw [DFunLike.congr_fun hchain z.1]
-    change ((Additive.toMul (inlAdd (πRetr z.1)) : ↥pHom.ker) : α₀.Extension) = _
+    rw [DFunLike.congr_fun hchain z.val]
+    change ((Additive.toMul (inlAdd (πRetr z.val)) : ↥pHom.ker) : α₀.Extension) = _
     rw [hretr_cycle z]; rfl
   exact fun x₁ x₂ h12 ↦ TauCeti.FactorSet.inl_injective α₀ (by rw [← hτ_hom x₁, ← hτ_hom x₂, h12])
 
@@ -307,7 +310,7 @@ private theorem schurTransgression_mem_commutator {A : Type u} [CommGroup A]
     rw [hab, map_mul (Group.Abelianization.of), map_mul (Group.Abelianization.of),
       map_inv (Group.Abelianization.of), ofMul_mul, ofMul_mul, ofMul_inv]; abel
   exact Additive.ofMul.injective
-    (by simpa [abKer, LinearMap.mem_ker.mp z.2] using DFunLike.congr_fun hchain z.1)
+    (by simpa [abKer, LinearMap.mem_ker.mp z.property] using DFunLike.congr_fun hchain z.val)
 
 private noncomputable def upperTriangularForm (A : Type u) [CommGroup A] (lo : LinearOrder A) :
     (A →₀ ℤ) →ₗ[ℤ] (A →₀ ℤ) →ₗ[ℤ] Wedge2 A := by
@@ -418,9 +421,10 @@ private theorem exists_heisenberg_commutator_hom (A : Type u) [CommGroup A] :
       (Ψ₀ c).right = 1 := by
     simpa using Group.Abelianization.commutator_le_ker ((TauCeti.FactorSet.rightHom αH).comp Ψ₀) hc
   refine ⟨{
-    toFun c := (Ψ₀ c.1).left, map_one' := by simp,
+    toFun c := (Ψ₀ c.val).left, map_one' := by simp,
     map_mul' c₁ c₂ := by
-      simp [hΨ₀_comm_right c₂.1 c₂.2, TauCeti.trivialMulDistribMulAction_smul] }, fun a b ↦ ?_⟩
+      simp [hΨ₀_comm_right c₂.val c₂.property, TauCeti.trivialMulDistribMulAction_smul] },
+    fun a b ↦ ?_⟩
   change (Ψ₀ ⁅q₀ (FreeGroup.of a), q₀ (FreeGroup.of b)⁆).left = _
   rw [← map_commutatorElement q₀]; change (liftFree ⁅FreeGroup.of a, FreeGroup.of b⁆).left = _
   rw [hcomm_H, FreeGroup.prod.of, FreeGroup.prod.of]; simp
@@ -813,7 +817,7 @@ noncomputable def piMultiplicativeZModAddEquiv :
     ∀ {d : ℕ} (m : Fin d → ℕ),
       (∀ i j : Fin d, i ≤ j → m j ∣ m i) →
       Wedge2 (∀ i : Fin d, Multiplicative (ZMod (m i))) ≃+
-        (∀ i : Fin d, Fin i.1 → ZMod (m i))
+        (∀ i : Fin d, Fin i.val → ZMod (m i))
   | 0, m, _ =>
       have : Subsingleton (Wedge2 (∀ i : Fin 0, Multiplicative (ZMod (m i)))) :=
         Wedge2.subsingleton_of_isCyclic
@@ -846,7 +850,7 @@ noncomputable def piMultiplicativeZModAddEquiv :
           TensorProduct ℤ
               (Additive (∀ i : Fin d, Multiplicative (ZMod (mInit i))))
               (Additive (Multiplicative (ZMod (m (Fin.last d))))) ≃+
-            (Fin (Fin.last d).1 → ZMod (m (Fin.last d))) :=
+            (Fin (Fin.last d).val → ZMod (m (Fin.last d))) :=
         (TensorProduct.congr addL addR).toAddEquiv.trans <|
           (TensorProduct.piLeft ℤ (ZMod (m (Fin.last d)))
               (fun i : Fin d ↦ ZMod (mInit i))).toAddEquiv.trans <|
@@ -857,14 +861,14 @@ noncomputable def piMultiplicativeZModAddEquiv :
       (Wedge2.mapEquiv (snocMulEquiv fun i ↦ Multiplicative (ZMod (m i)))).trans <|
         (Wedge2.prodAddEquiv _ _).trans <|
           ((dropRight.trans ih).prodCongr tensorEquiv).trans
-            (piSnocAddEquiv fun i : Fin (d + 1) ↦ Fin i.1 → ZMod (m i))
+            (piSnocAddEquiv fun i : Fin (d + 1) ↦ Fin i.val → ZMod (m i))
 
 /-- Cardinality of $\Lambda^2\bigl(\prod_{i : \mathrm{Fin}\, d}
 \mathrm{Multiplicative}(\mathbb{Z}/m(i)\mathbb{Z})\bigr)$ for positive divisibility-ordered moduli
 $m(j) \mid m(i)$ ($i \le j$): $\prod_{i : \mathrm{Fin}\, d} m(i)^i$. -/
 theorem natCard_piMultiplicativeZMod {d : ℕ} {m : Fin d → ℕ}
     (hdvd : ∀ i j : Fin d, i ≤ j → m j ∣ m i) (hpos : ∀ i : Fin d, 0 < m i) :
-    Nat.card (Wedge2 (∀ i : Fin d, Multiplicative (ZMod (m i)))) = ∏ i : Fin d, m i ^ i.1 := by
+    Nat.card (Wedge2 (∀ i : Fin d, Multiplicative (ZMod (m i)))) = ∏ i : Fin d, m i ^ i.val := by
   have : ∀ i : Fin d, NeZero (m i) := fun i ↦ ⟨(hpos i).ne'⟩
   rw [Nat.card_congr (piMultiplicativeZModAddEquiv m hdvd).toEquiv, Nat.card_pi]
   exact Finset.prod_congr rfl fun i _ ↦ by
@@ -883,7 +887,7 @@ $M\bigl(\prod_{i : \mathrm{Fin}\, d} \mathrm{Multiplicative}(\mathbb{Z}/m(i)\mat
 noncomputable def piMultiplicativeZModAddEquiv {d : ℕ} (m : Fin d → ℕ)
     (hdvd : ∀ i j : Fin d, i ≤ j → m j ∣ m i) :
     Group.SchurMultiplier (∀ i : Fin d, Multiplicative (ZMod (m i))) ≃+
-      (∀ i : Fin d, Fin i.1 → ZMod (m i)) :=
+      (∀ i : Fin d, Fin i.val → ZMod (m i)) :=
   (Wedge2.schurMultiplierAddEquiv _).trans (Wedge2.piMultiplicativeZModAddEquiv m hdvd)
 
 /-- Definitional expansion of `Group.SchurMultiplier.piMultiplicativeZModAddEquiv`. -/
@@ -899,7 +903,7 @@ $m(j) \mid m(i)$ ($i \le j$): $\prod_{i : \mathrm{Fin}\, d} m(i)^i$. -/
 theorem natCard_piMultiplicativeZMod {d : ℕ} {m : Fin d → ℕ}
     (hdvd : ∀ i j : Fin d, i ≤ j → m j ∣ m i) (hpos : ∀ i : Fin d, 0 < m i) :
     Nat.card (Group.SchurMultiplier (∀ i : Fin d, Multiplicative (ZMod (m i)))) =
-      ∏ i : Fin d, m i ^ i.1 := by
+      ∏ i : Fin d, m i ^ i.val := by
   rw [Nat.card_congr (Wedge2.schurMultiplierAddEquiv _).toEquiv]
   exact Wedge2.natCard_piMultiplicativeZMod hdvd hpos
 
@@ -1099,7 +1103,7 @@ $M(G) \simeq+ \prod_{i : \mathrm{Fin}(\mathrm{rank}(G))}
 (\mathrm{Fin}\, i \to \mathbb{Z}/p^{\alpha(i)}\mathbb{Z})$. -/
 theorem nonempty_schurMultiplier_addEquiv_pi_abelianExponents (hG : IsPGroup p G) :
     Nonempty (Group.SchurMultiplier G ≃+
-      ∀ i : Fin (Group.rank G), Fin i.1 → ZMod (p ^ hG.abelianExponents i)) := by
+      ∀ i : Fin (Group.rank G), Fin i.val → ZMod (p ^ hG.abelianExponents i)) := by
   obtain ⟨e⟩ := hG.nonempty_mulEquiv_pi_abelianExponents
   exact ⟨(Wedge2.schurMultiplierAddEquiv G).trans <|
     (Wedge2.mapEquiv e).trans (Wedge2.piMultiplicativeZModAddEquiv _
@@ -1109,7 +1113,7 @@ theorem nonempty_schurMultiplier_addEquiv_pi_abelianExponents (hG : IsPGroup p G
 $|M(G)| = p^{\sum_{i : \mathrm{Fin}(\mathrm{rank}(G))} i \cdot \alpha(i)}$. -/
 theorem natCard_schurMultiplier_eq_pow_sum_abelianExponents (hG : IsPGroup p G) :
     Nat.card (Group.SchurMultiplier G) =
-      p ^ (∑ i : Fin (Group.rank G), i.1 * hG.abelianExponents i) := by
+      p ^ (∑ i : Fin (Group.rank G), i.val * hG.abelianExponents i) := by
   have hp : p.Prime := Fact.out
   obtain ⟨e⟩ := hG.nonempty_schurMultiplier_addEquiv_pi_abelianExponents
   have : ∀ i : Fin (Group.rank G), NeZero (p ^ hG.abelianExponents i) :=
@@ -1137,64 +1141,68 @@ $2 \sum_{i : \mathrm{Fin}\, d} i \cdot \alpha(i) \le
 (d - 1)\bigl(n - (\alpha_0 - \alpha_{d - 1})\bigr)$. -/
 theorem two_mul_sum_fin_mul_le_of_antitone {d n : ℕ} (hd : 1 ≤ d) {α : Fin d → ℕ}
     (hα : Antitone α) (hsum : ∑ i : Fin d, α i = n) :
-    2 * (∑ i : Fin d, i.1 * α i) ≤
+    2 * (∑ i : Fin d, i.val * α i) ≤
       (d - 1) * (n - (α ⟨0, hd⟩ - α ⟨d - 1, by omega⟩)) := by
   let i₀ : Fin d := ⟨0, hd⟩; let iLast : Fin d := ⟨d - 1, by omega⟩; let aLast : ℕ := α iLast
-  have hlast_le (i : Fin d) : aLast ≤ α i := hα (show i.1 ≤ d - 1 by omega)
+  have hlast_le (i : Fin d) : aLast ≤ α i := hα (show i.val ≤ d - 1 by omega)
   let β : Fin d → ℕ := fun i ↦ α i - aLast
   have hα_eq (i : Fin d) : α i = β i + aLast := (Nat.sub_add_cancel (hlast_le i)).symm
   have hβ_anti : Antitone β := fun i j hij ↦ Nat.sub_le_sub_right (hα hij) aLast
   have hβ_last : β iLast = 0 := Nat.sub_self aLast
   have hpair_sum :
-      (∑ i : Fin d, 2 * (i.1 * β i + (d - 1 - i.1) * β (Fin.rev i))) =
-        4 * (∑ i : Fin d, i.1 * β i) := by
-    have hbij : (∑ i : Fin d, (d - 1 - i.1) * β (Fin.rev i)) = ∑ j : Fin d, j.1 * β j :=
+      (∑ i : Fin d, 2 * (i.val * β i + (d - 1 - i.val) * β (Fin.rev i))) =
+        4 * (∑ i : Fin d, i.val * β i) := by
+    have hbij : (∑ i : Fin d, (d - 1 - i.val) * β (Fin.rev i)) = ∑ j : Fin d, j.val * β j :=
       (Finset.sum_congr rfl fun i _ ↦ by
-        change (d - 1 - i.1) * β (Fin.rev i) = (Fin.rev i).1 * β (Fin.rev i)
+        change (d - 1 - i.val) * β (Fin.rev i) = (Fin.rev i).val * β (Fin.rev i)
         rw [Fin.val_rev]; congr 1; omega).trans
-        (Equiv.sum_comp Fin.revPerm (fun j : Fin d ↦ j.1 * β j))
+        (Equiv.sum_comp Fin.revPerm (fun j : Fin d ↦ j.val * β j))
     rw [← Finset.mul_sum, Finset.sum_add_distrib, hbij, ← two_mul]; ring
-  let g : Fin d → ℕ := fun i ↦ if i.1 = 0 ∨ i.1 = d - 1 then 0 else β i
+  let g : Fin d → ℕ := fun i ↦ if i.val = 0 ∨ i.val = d - 1 then 0 else β i
   have hpt (i : Fin d) :
-      2 * (i.1 * β i + (d - 1 - i.1) * β (Fin.rev i)) ≤ (d - 1) * (g i + g (Fin.rev i)) := by
-    by_cases hi : i.1 = 0 ∨ i.1 = d - 1
+      2 * (i.val * β i + (d - 1 - i.val) * β (Fin.rev i)) ≤ (d - 1) * (g i + g (Fin.rev i)) := by
+    by_cases hi : i.val = 0 ∨ i.val = d - 1
     · rcases hi with hi0 | hi1
       · have hrev_eq : Fin.rev i = iLast := by ext; rw [Fin.val_rev]; dsimp [iLast]; omega
         rw [hi0, zero_mul, zero_add, hrev_eq, hβ_last, mul_zero, mul_zero]; exact Nat.zero_le _
       · have hi_eq : i = iLast := by ext; exact hi1
-        rw [show d - 1 - i.1 = 0 by omega, zero_mul, add_zero, hi_eq, hβ_last, mul_zero, mul_zero]
+        rw [show d - 1 - i.val = 0 by omega, zero_mul, add_zero, hi_eq, hβ_last, mul_zero,
+          mul_zero]
         exact Nat.zero_le _
-    · have hrev_val : (Fin.rev i).1 = d - 1 - i.1 := by rw [Fin.val_rev]; omega
-      have hrev_ni : ¬ ((Fin.rev i).1 = 0 ∨ (Fin.rev i).1 = d - 1) := by omega
+    · have hrev_val : (Fin.rev i).val = d - 1 - i.val := by rw [Fin.val_rev]; omega
+      have hrev_ni : ¬ ((Fin.rev i).val = 0 ∨ (Fin.rev i).val = d - 1) := by omega
       rw [show g i = β i from ite_eq_right_iff.mpr fun h ↦ (hi h).elim,
         show g (Fin.rev i) = β (Fin.rev i) from ite_eq_right_iff.mpr fun h ↦ (hrev_ni h).elim]
       rcases le_total i (Fin.rev i) with hle | hge
-      · exact two_mul_weighted_pair_le (by have : i.1 ≤ (Fin.rev i).1 := hle; omega) (hβ_anti hle)
-      · have h := two_mul_weighted_pair_le (m := d - 1) (k := d - 1 - i.1)
-          (by have : (Fin.rev i).1 ≤ i.1 := hge; omega) (hβ_anti hge)
-        rwa [show d - 1 - (d - 1 - i.1) = i.1 by omega, add_comm ((d - 1 - i.1) * _),
+      · exact two_mul_weighted_pair_le (by have : i.val ≤ (Fin.rev i).val := hle; omega)
+          (hβ_anti hle)
+      · have h := two_mul_weighted_pair_le (m := d - 1) (k := d - 1 - i.val)
+          (by have : (Fin.rev i).val ≤ i.val := hge; omega) (hβ_anti hge)
+        rwa [show d - 1 - (d - 1 - i.val) = i.val by omega, add_comm ((d - 1 - i.val) * _),
           add_comm (β (Fin.rev i))] at h
   have hg_sum : (∑ i : Fin d, (d - 1) * (g i + g (Fin.rev i))) =
       2 * ((d - 1) * (∑ i : Fin d, g i)) := by
     rw [← Finset.mul_sum, Finset.sum_add_distrib,
       Fintype.sum_equiv Fin.revPerm (fun i ↦ g (Fin.rev i)) g (fun _ ↦ rfl), ← two_mul]; ring
-  have hβ_bound : 2 * (∑ i : Fin d, i.1 * β i) ≤ (d - 1) * (∑ i ∈ Finset.univ.erase i₀, β i) := by
+  have hβ_bound : 2 * (∑ i : Fin d, i.val * β i) ≤
+      (d - 1) * (∑ i ∈ Finset.univ.erase i₀, β i) := by
     have hsum_le := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hpt i
     rw [hpair_sum, hg_sum] at hsum_le
-    refine (show 2 * (∑ i : Fin d, i.1 * β i) ≤ (d - 1) * (∑ i : Fin d, g i) by omega).trans
+    refine (show 2 * (∑ i : Fin d, i.val * β i) ≤ (d - 1) * (∑ i : Fin d, g i) by omega).trans
       (Nat.mul_le_mul_left (d - 1) ?_)
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀),
       show g i₀ = 0 from ite_eq_left_iff.mpr fun h ↦ (h (Or.inl rfl)).elim, zero_add]
     exact Finset.sum_le_sum fun i _ ↦ by dsimp [g]; split_ifs <;> omega
-  have hexp : (∑ i : Fin d, i.1 * α i) = (∑ i : Fin d, i.1 * β i) + (∑ i : Fin d, i.1) * aLast := by
+  have hexp : (∑ i : Fin d, i.val * α i) =
+      (∑ i : Fin d, i.val * β i) + (∑ i : Fin d, i.val) * aLast := by
     rw [Finset.sum_mul, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [hα_eq i, mul_add]
-  have htri : (∑ i : Fin d, i.1) * 2 = d * (d - 1) := by
+  have htri : (∑ i : Fin d, i.val) * 2 = d * (d - 1) := by
     simpa using (congrArg (· * 2) (Fin.sum_univ_eq_sum_range id d)).trans
       (Finset.sum_range_id_mul_two d)
   have hconst_lhs :
-      2 * (∑ i : Fin d, i.1 * α i) = 2 * (∑ i : Fin d, i.1 * β i) + d * (d - 1) * aLast := by
-    rw [hexp, mul_add, ← mul_assoc, mul_comm 2 (∑ i : Fin d, i.1), htri]
+      2 * (∑ i : Fin d, i.val * α i) = 2 * (∑ i : Fin d, i.val * β i) + d * (d - 1) * aLast := by
+    rw [hexp, mul_add, ← mul_assoc, mul_comm 2 (∑ i : Fin d, i.val), htri]
   have hrhs_eq : n - (α i₀ - aLast) = (∑ i ∈ Finset.univ.erase i₀, β i) + d * aLast := by
     have hn_eq : n = β i₀ + (∑ i ∈ Finset.univ.erase i₀, β i) + d * aLast := by
       rw [← hsum, Finset.sum_congr rfl fun i _ ↦ hα_eq i, Finset.sum_add_distrib, Finset.sum_const,
@@ -1219,7 +1227,7 @@ $2 \sum_{i : \mathrm{Fin}\, d} i \cdot \alpha(i) \le
 (d - 1)\bigl(n - (\alpha_0 - \alpha_{d - 1})\bigr)$. -/
 theorem two_mul_sum_abelianExponents_le (hG : IsPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hd : 1 ≤ Group.rank G) :
-    2 * (∑ i : Fin (Group.rank G), i.1 * hG.abelianExponents i) ≤
+    2 * (∑ i : Fin (Group.rank G), i.val * hG.abelianExponents i) ≤
       (Group.rank G - 1) *
         (n - (hG.abelianExponents ⟨0, hd⟩ -
           hG.abelianExponents ⟨Group.rank G - 1, by omega⟩)) :=
@@ -1246,7 +1254,7 @@ theorem natCard_schurMultiplier_le_rpow_refined (hG : IsPGroup p G) {n : ℕ}
       Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ _)
     rw [hG.sum_abelianExponents_eq hcard] at h0_le; omega
   have hineq_real :
-      ((2 * (∑ i : Fin (Group.rank G), i.1 * hG.abelianExponents i) : ℕ) : ℝ) ≤
+      ((2 * (∑ i : Fin (Group.rank G), i.val * hG.abelianExponents i) : ℕ) : ℝ) ≤
         (((Group.rank G - 1) * (n - (a₀ - aL)) : ℕ) : ℝ) := by
     exact_mod_cast hG.two_mul_sum_abelianExponents_le hcard hd
   rw [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_mul, Nat.cast_sub hd, Nat.cast_one,
@@ -1261,7 +1269,7 @@ theorem exists_natCard_schurMultiplier_eq_pow_and_two_mul_le (hG : IsPGroup p G)
     (hcard : Nat.card G = p ^ n) :
     ∃ m : ℕ, Nat.card (Group.SchurMultiplier G) = p ^ m ∧
       2 * m ≤ (Group.rank G - 1) * n := by
-  refine ⟨∑ i : Fin (Group.rank G), i.1 * hG.abelianExponents i,
+  refine ⟨∑ i : Fin (Group.rank G), i.val * hG.abelianExponents i,
     hG.natCard_schurMultiplier_eq_pow_sum_abelianExponents, ?_⟩
   rcases Nat.eq_zero_or_pos (Group.rank G) with hd0 | hd
   · have : IsEmpty (Fin (Group.rank G)) := by rw [hd0]; infer_instance
@@ -1327,15 +1335,15 @@ theorem abelianExponents_eq_one_of_pow_eq_one (hG : IsPGroup p G)
     (hG.one_le_abelianExponents i)
 
 private noncomputable def flattenTriangularZMod (d p : ℕ) :
-    (∀ i : Fin d, Fin i.1 → ZMod p) ≃+ (Fin (d * (d - 1) / 2) → ZMod p) :=
-  let S := Σ i : Fin d, Fin i.1
+    (∀ i : Fin d, Fin i.val → ZMod p) ≃+ (Fin (d * (d - 1) / 2) → ZMod p) :=
+  let S := Σ i : Fin d, Fin i.val
   have hcardS : Fintype.card S = d * (d - 1) / 2 := by
     rw [Fintype.card_sigma]; simp only [Fintype.card_fin]
     simpa using (Fin.sum_univ_eq_sum_range id d).trans (Finset.sum_range_id d)
   let σ : S ≃ Fin (d * (d - 1) / 2) := Fintype.equivFinOfCardEq hcardS
   ({ toFun := fun f s ↦ f s.1 s.2, invFun := fun g i j ↦ g ⟨i, j⟩,
      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl } :
-      (∀ i : Fin d, Fin i.1 → ZMod p) ≃+ (S → ZMod p)).trans
+      (∀ i : Fin d, Fin i.val → ZMod p) ≃+ (S → ZMod p)).trans
     (LinearEquiv.piCongrLeft ℤ (fun _ ↦ ZMod p) σ.symm).symm.toAddEquiv
 
 /-- **Schur multiplier of an elementary abelian $p$-group (structure)**: if $G$ is a finite
@@ -1350,8 +1358,9 @@ theorem nonempty_schurMultiplier_addEquiv_elementaryAbelian (hG : IsPGroup p G) 
   have hexp1 (i : Fin (Group.rank G)) : p ^ hG.abelianExponents i = p := by
     rw [hG.abelianExponents_eq_one_of_pow_eq_one hexp i, pow_one]
   let e₁ := AddEquiv.piCongrRight fun i : Fin (Group.rank G) ↦
-    AddEquiv.piCongrRight fun _ : Fin i.1 ↦ (ZMod.ringEquivCongr (hexp1 i)).toAddEquiv
-  let e₂ : (∀ i : Fin (Group.rank G), Fin i.1 → ZMod p) ≃+ (∀ k : Fin d, Fin k.1 → ZMod p) := by
+    AddEquiv.piCongrRight fun _ : Fin i.val ↦ (ZMod.ringEquivCongr (hexp1 i)).toAddEquiv
+  let e₂ :
+      (∀ i : Fin (Group.rank G), Fin i.val → ZMod p) ≃+ (∀ k : Fin d, Fin k.val → ZMod p) := by
     cases hrank; exact AddEquiv.refl _
   exact ⟨e₀.trans (e₁.trans (e₂.trans (flattenTriangularZMod d p)))⟩
 

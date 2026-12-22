@@ -32,6 +32,11 @@ of `omega`/`deltaPath`/`tildeOmega`/`tildeDeltaPath`, finset-LCM realizations `f
   `tildeDeltaPath_eq_some_of_tildeOmega`, `tildeOmega_perm`, `tildeDeltaPath_quotient_perm`,
   `finsetTildeDeltaSource`, `finsetTildeDelta`, `finsetTildeDelta_eq_of_injective`,
   `quotientLength_finsetTildeDelta`, `finsetTildeDelta_empty`, `isFinsetLeftLcm_finsetTildeDelta`
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -220,13 +225,13 @@ private lemma extendStartPerm_conj_rev {n : ℕ} (π : Equiv.Perm (Fin n)) :
       simp [Fin.rev_last, Fin.rev_castSucc, extendStartPerm_succ, Fin.rev_succ]⟩
 
 theorem equivFin_inj {α : Type*} (I : Finset α) :
-    Function.Injective (fun i : Fin I.card ↦ ((Finset.equivFin I).symm i).1) :=
+    Function.Injective (fun i : Fin I.card ↦ ((Finset.equivFin I).symm i).val) :=
   Subtype.val_injective.comp (Finset.equivFin I).symm.injective
 
 theorem finset_enum_perm_eq {α : Type*} {n : ℕ} {I : Finset α} {xs : Fin n → α}
     (hxs : Function.Injective xs) (himg : ∀ z, z ∈ I ↔ z ∈ Set.range xs) :
     ∃ hn : n = I.card, ∃ π : Equiv.Perm (Fin I.card),
-      (fun i ↦ ((Finset.equivFin I).symm (π i)).1) = fun i ↦ xs (Fin.cast hn.symm i) := by
+      (fun i ↦ ((Finset.equivFin I).symm (π i)).val) = fun i ↦ xs (Fin.cast hn.symm i) := by
   classical
   have hn : n = I.card := by rw [← (by ext z; simp [himg] : Finset.univ.image xs = I),
     Finset.card_image_of_injective _ hxs, Finset.card_fin]
@@ -236,9 +241,9 @@ theorem finset_enum_perm_eq {α : Type*} {n : ℕ} {I : Finset α} {xs : Fin n �
       (e₀.symm.injective hij))), funext fun i ↦ congrArg Subtype.val (e₀.apply_symm_apply _)⟩
 
 theorem finset_univ_image_equivFin {α β : Type*} [DecidableEq β] (I : Finset α) (f : α → β) :
-    Finset.univ.image (fun i : Fin I.card ↦ f ((Finset.equivFin I).symm i).1) = I.image f := by
+    Finset.univ.image (fun i : Fin I.card ↦ f ((Finset.equivFin I).symm i).val) = I.image f := by
   ext z; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨_, ((Finset.equivFin I).symm i).2, hi⟩, fun ⟨x, hx, hzx⟩ ↦
+  exact ⟨fun ⟨i, hi⟩ ↦ ⟨_, ((Finset.equivFin I).symm i).property, hi⟩, fun ⟨x, hx, hzx⟩ ↦
     ⟨Finset.equivFin I ⟨x, hx⟩, by
       rwa [congrArg Subtype.val ((Finset.equivFin I).symm_apply_apply ⟨x, hx⟩)]⟩⟩
 end TupleHelpers
@@ -729,7 +734,7 @@ theorem finsetDelta_eq_of_injective [IsWeakRC star] [IsLeftInjectiveWeakRC star]
   obtain ⟨rfl, π, hπ⟩ := finset_enum_perm_eq hxs himg
   let hr₀ := deltaPath_isSome_of_injective star hdef (equivFin_inj I)
   obtain ⟨p', hp', hmap⟩ := deltaPath_quotient_perm star hR π (Option.some_get hr₀).symm
-  change deltaPath star (fun i ↦ ((Finset.equivFin I).symm (π i)).1) = _ at hp'
+  change deltaPath star (fun i ↦ ((Finset.equivFin I).symm (π i)).val) = _ at hp'
   rw [hπ] at hp'; obtain ⟨rfl, hp_eq⟩ := Sigma.mk.inj (Option.some.inj (hp'.symm.trans hp))
   cases eq_of_heq hp_eq; exact ⟨rfl, congrArg Quiver.Star.mk hmap⟩
 
@@ -1183,7 +1188,7 @@ theorem finsetTildeDelta_eq_of_injective [IsWeakLC lstar]
   obtain ⟨rfl, π, hπ⟩ := finset_enum_perm_eq hys himg
   let hr₀ := tildeDeltaPath_isSome_of_injective lstar hdef (equivFin_inj I)
   obtain ⟨p', hp', hmap⟩ := tildeDeltaPath_quotient_perm lstar hR π (Option.some_get hr₀).symm
-  change tildeDeltaPath lstar (fun i ↦ ((Finset.equivFin I).symm (π i)).1) = _ at hp'
+  change tildeDeltaPath lstar (fun i ↦ ((Finset.equivFin I).symm (π i)).val) = _ at hp'
   rw [hπ] at hp'; obtain ⟨rfl, hp_eq⟩ := Sigma.mk.inj (Option.some.inj (hp'.symm.trans hp))
   cases eq_of_heq hp_eq; exact ⟨rfl, congrArg Quiver.Costar.mk hmap⟩
 

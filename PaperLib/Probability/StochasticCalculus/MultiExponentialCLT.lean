@@ -45,6 +45,12 @@ filtered Brownian motions (`ProbabilityTheory.IsFilteredIndepPreBrownian ℱ B P
   `IsFilteredIndepPreBrownian.measure_abs_multiLocalItoIntegral_gt_le`
 * `IsFilteredIndepPreBrownian.integral_cexp_multiLocalItoIntegral_add_half_quadVar_eq_one`,
   `ProbabilityTheory.tendstoInDistribution_multiLocalItoIntegral_of_quadVar_tendsto`
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1205,16 +1211,16 @@ private lemma exists_isStoppingTime_multiItoQuadVar_le {ι Ω : Type*} [Fintype 
     ∑ i : ι, nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff (H i)) t ω
   have hcont_b (ω : Ω) :
       Continuous (fun t ↦ (ENNReal.orderIsoUnitIntervalBirational (Etot t ω) : ℝ)) :=
-    (continuous_subtype_val.comp ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous
+    (continuous_subtypeVal.comp ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous
       ).comp (continuous_finsetSum Finset.univ fun i _ ↦
         continuous_accumulatedEnergy_cutoff (H i) ω)
   let R_enn : ℝ≥0∞ := ENNReal.ofReal R
   let birat : ℝ≥0 → Ω → ℝ := fun t ω ↦ ENNReal.orderIsoUnitIntervalBirational (Etot t ω)
-  let τ : Ω → WithTop ℝ≥0 :=
-    hittingAfter birat (Set.Ici (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ)) 0
+  let τ : Ω → WithTop ℝ≥0 := fun ω ↦
+    Function.hittingAfter (birat · ω) (Set.Ici (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ)) 0
   have hτ_stop : IsStoppingTime ℱ τ :=
     Adapted.isStoppingTime_hittingAfter_of_isClosed
-      (fun t ↦ (continuous_subtype_val.comp
+      (fun t ↦ (continuous_subtypeVal.comp
         ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous).measurable.comp
         (Finset.measurable_sum Finset.univ fun i _ ↦
           (((hH i).isStronglyPredictable.finiteEnergyCutoff nnvolume).isStronglyProgressive
@@ -1228,7 +1234,8 @@ private lemma exists_isStoppingTime_multiItoQuadVar_le {ι Ω : Type*} [Fintype 
         (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) := by
       filter_upwards [self_mem_nhdsWithin] with s (hsu : s < u)
       by_contra hgt_s; push Not at hgt_s
-      exact (WithTop.coe_lt_coe.mpr hsu).not_ge (hu.trans (hittingAfter_le_of_mem bot_le hgt_s.le))
+      exact (WithTop.coe_lt_coe.mpr hsu).not_ge
+        (hu.trans (Function.hittingAfter_le_of_mem bot_le hgt_s.le))
     have hlim := le_of_tendsto
       ((hcont_b ω).continuousAt.tendsto.mono_left nhdsWithin_le_nhds) hle_lt
     change birat u ω ≤ (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) at hlim
@@ -1257,7 +1264,8 @@ private lemma exists_isStoppingTime_multiItoQuadVar_le {ι Ω : Type*} [Fintype 
     · rw [stoppedProcess_eq_of_le hT]
       exact (ENNReal.ofReal_le_ofReal_iff hR.le).mp ((hEQ T le_rfl).symm.trans_le (hle_at_hit hT))
     · have hlt := lt_of_not_ge hT
-      obtain ⟨u, hu_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq (hcont_b ω) hlt.ne_top
+      obtain ⟨u, hu_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+        (hcont_b ω).isRightContinuous hlt.ne_top
       have hu_eq' : τ ω = u := hu_eq
       rw [stoppedProcess_eq_of_ge hlt.le, show (τ ω).untopA = u by rw [hu_eq']; rfl]
       exact (ENNReal.ofReal_le_ofReal_iff hR.le).mp
@@ -1265,8 +1273,8 @@ private lemma exists_isStoppingTime_multiItoQuadVar_le {ι Ω : Type*} [Fintype 
           (hle_at_hit hu_eq'.symm.le))
   · filter_upwards [hE_eq_Q T] with ω hEQ hltR
     by_contra hge
-    obtain ⟨u, hu_mem, hb_ge⟩ :=
-      (isClosed_Ici.hittingAfter_le_iff (hcont_b ω)).mp (le_of_not_gt hge)
+    obtain ⟨u, hu_mem, hb_ge⟩ := (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+      (hcont_b ω).isRightContinuous).mp (show τ ω ≤ (T : ℝ≥0) from le_of_not_gt hge)
     change (ENNReal.orderIsoUnitIntervalBirational R_enn : ℝ) ≤ birat u ω at hb_ge
     rw [Subtype.coe_le_coe, OrderIso.le_iff_le] at hb_ge
     exact ((hb_ge.trans (Finset.sum_le_sum fun i _ ↦

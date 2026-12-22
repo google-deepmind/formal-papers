@@ -702,14 +702,14 @@ private noncomputable def restrictAutToSubstructures (hUH₁ : L₁.IsUltrahomog
     {A₂ : L₂.Substructure M} {A₁ C₁ : L₁.Substructure M} {C₂ : L₂.Substructure M}
     (hA₁_fg : A₁.FG) (hAA : (A₂ : Set M) ⊆ A₁) (hCC : (C₁ : Set M) ⊆ C₂)
     (α₁ : A₁ ↪[L₁] C₁) : A₂ ↪[L₂] C₂ :=
-  have hex : ∃ g₂ : M ≃[L₂] M, ∀ x : A₂, g₂ x = (α₁ ⟨x.1, hAA x.2⟩ : M) := by
+  have hex : ∃ g₂ : M ≃[L₂] M, ∀ x : A₂, g₂ x = (α₁ ⟨x.val, hAA x.property⟩ : M) := by
     obtain ⟨g₁, hg₁⟩ := hUH₁ A₁ hA₁_fg (C₁.subtype.comp α₁)
     obtain ⟨g₂, hg₂⟩ := haut g₁.toEquiv ⟨g₁, rfl⟩
-    exact ⟨g₂, fun x ↦ (DFunLike.congr_fun hg₂ x.1).trans
-      (DFunLike.congr_fun hg₁ ⟨x.1, hAA x.2⟩).symm⟩
+    exact ⟨g₂, fun x ↦ (DFunLike.congr_fun hg₂ x.val).trans
+      (DFunLike.congr_fun hg₁ ⟨x.val, hAA x.property⟩).symm⟩
   ((Classical.choose hex).toEmbedding.comp A₂.subtype).codRestrict C₂ fun x ↦ by
     change Classical.choose hex x ∈ C₂
-    rw [Classical.choose_spec hex x]; exact hCC (α₁ ⟨x.1, hAA x.2⟩).2
+    rw [Classical.choose_spec hex x]; exact hCC (α₁ ⟨x.val, hAA x.property⟩).property
 
 private theorem restrictAutToSubstructures_apply (hUH₁ : L₁.IsUltrahomogeneous M)
     (haut : ∀ e : M ≃ M, (∃ g₁ : M ≃[L₁] M, g₁.toEquiv = e) →
@@ -718,12 +718,12 @@ private theorem restrictAutToSubstructures_apply (hUH₁ : L₁.IsUltrahomogeneo
     (hA₁_fg : A₁.FG) (hAA : (A₂ : Set M) ⊆ A₁) (hCC : (C₁ : Set M) ⊆ C₂)
     (α₁ : A₁ ↪[L₁] C₁) (x : A₂) :
     (restrictAutToSubstructures hUH₁ haut hA₁_fg hAA hCC α₁ x : M) =
-      α₁ ⟨x.1, hAA x.2⟩ := by
-  have hex : ∃ g₂ : M ≃[L₂] M, ∀ y : A₂, g₂ y = (α₁ ⟨y.1, hAA y.2⟩ : M) := by
+      α₁ ⟨x.val, hAA x.property⟩ := by
+  have hex : ∃ g₂ : M ≃[L₂] M, ∀ y : A₂, g₂ y = (α₁ ⟨y.val, hAA y.property⟩ : M) := by
     obtain ⟨g₁, hg₁⟩ := hUH₁ A₁ hA₁_fg (C₁.subtype.comp α₁)
     obtain ⟨g₂, hg₂⟩ := haut g₁.toEquiv ⟨g₁, rfl⟩
-    exact ⟨g₂, fun y ↦ (DFunLike.congr_fun hg₂ y.1).trans
-      (DFunLike.congr_fun hg₁ ⟨y.1, hAA y.2⟩).symm⟩
+    exact ⟨g₂, fun y ↦ (DFunLike.congr_fun hg₂ y.val).trans
+      (DFunLike.congr_fun hg₁ ⟨y.val, hAA y.property⟩).symm⟩
   exact Classical.choose_spec hex x
 
 /-- **KPT-free hull-based Ramsey witness transfer**: if `M` is ultrahomogeneous in `L₁` and `L₂`
@@ -760,11 +760,11 @@ theorem ramsey_witness_transfer (hUH₁ : L₁.IsUltrahomogeneous M)
     obtain ⟨g₂, hg₂⟩ := hUH₂ A₂ hA₂_fg (B₂.subtype.comp α)
     obtain ⟨g₁, hg₁⟩ := (haut g₂.toEquiv).mpr ⟨g₂, rfl⟩
     have hagree (x : A₂) : g₁ x = (α x : M) :=
-      (DFunLike.congr_fun hg₁ x.1).trans (DFunLike.congr_fun hg₂ x).symm
+      (DFunLike.congr_fun hg₁ x.val).trans (DFunLike.congr_fun hg₂ x).symm
     have hle : A₁ ≤ B₁.comap g₁.toHom := Substructure.closure_le.mpr fun x hx ↦ by
-      change g₁ x ∈ B₁; rw [hagree ⟨x, hx⟩]; exact hBB (α ⟨x, hx⟩).2
+      change g₁ x ∈ B₁; rw [hagree ⟨x, hx⟩]; exact hBB (α ⟨x, hx⟩).property
     refine ⟨(g₁.toEmbedding.comp A₁.subtype).codRestrict B₁
-      (fun y ↦ by change g₁ y ∈ B₁; exact hle y.2), ?_⟩
+      (fun y ↦ by change g₁ y ∈ B₁; exact hle y.property), ?_⟩
     ext x
     rw [Embedding.comp_apply, restrictAutToSubstructures_apply, restrictAutToSubstructures_apply,
       Embedding.comp_apply]
@@ -993,13 +993,13 @@ theorem exists_definable_order_expansion_ramsey :
       have : Finite S := (IsLocallyFiniteStructure.of_isRelational L₂ ℚ).finite_of_fg hS_fg
       have : Finite S₁ := ‹Finite S›; exact Substructure.FG.of_finite
     let f₁ : S₁ ↪[L₁] ℚ :=
-      { toFun := fun x ↦ f ⟨x.1, x.2⟩
+      { toFun := fun x ↦ f ⟨x.val, x.property⟩
         inj' := fun _ _ h ↦ Subtype.ext (congrArg Subtype.val (f.injective h))
         map_fun' := fun fn ↦ Empty.elim fn
-        map_rel' := fun R x ↦ f.map_rel (Sum.inl R) (fun i ↦ ⟨(x i).1, (x i).2⟩) }
+        map_rel' := fun R x ↦ f.map_rel (Sum.inl R) (fun i ↦ ⟨(x i).val, (x i).property⟩) }
     obtain ⟨g₁, hg₁⟩ := hUH₁ S₁ hS₁_fg f₁
     exact ⟨Equiv.liftOfDefinable hdef_fun hdef_rel g₁,
-      Embedding.ext fun x ↦ DFunLike.congr_fun hg₁ ⟨x.1, x.2⟩⟩
+      Embedding.ext fun x ↦ DFunLike.congr_fun hg₁ ⟨x.val, x.property⟩⟩
   have hlf₁ : IsLocallyFiniteStructure L₁ ℚ := IsLocallyFiniteStructure.of_isRelational L₁ ℚ
   have hlf₂ : IsLocallyFiniteStructure L₂ ℚ := IsLocallyFiniteStructure.of_isRelational L₂ ℚ
   have hram₁ : IsRamseyClass (L₁.age ℚ) := isRamseyClass_age_rat_order

@@ -12,12 +12,11 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
-import TauCeti.Analysis.Complex.Pompeiu.Weak
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy
-import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Covering.DensityTheorem
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -207,11 +206,8 @@ theorem cauchyTransform_sub_of_memLp {p : ℝ≥0} {R : ℝ} {h₁ h₂ : ℂ �
     TauCeti.cauchyTransform (h₁ - h₂) w =
       TauCeti.cauchyTransform h₁ w - TauCeti.cauchyTransform h₂ w := by
   have : Fact (1 ≤ (p : ℝ≥0∞)) := ⟨one_le_coe_of_two_lt hp2⟩
-  have hq2 := conjExponent_lt_two_of_two_lt hp2
-  have hi1 := TauCeti.integrable_sub_inv_smul_of_memLp (p := (p : ℝ≥0∞)) hq2 h1 hs1 w
-  have hi2 := TauCeti.integrable_sub_inv_smul_of_memLp (p := (p : ℝ≥0∞)) hq2 h2 hs2 w
-  simp only [TauCeti.cauchyTransform_apply, Pi.sub_apply, smul_sub]
-  rw [integral_sub hi1 hi2, smul_sub]
+  exact congrFun
+    (TauCeti.cauchyTransform_sub_of_memLp (conjExponent_lt_two_of_two_lt hp2) h1 hs1 h2 hs2) w
 
 /-- **Global sup-norm bound for the Cauchy transform** of `h ∈ L^p(ℂ)` (`p > 2`) supported in
 `closedBall 0 R`, with a constant depending only on `(R, p)`. -/
@@ -427,14 +423,8 @@ theorem exists_smooth_approx_cauchyTransform {p : ℝ≥0} [Fact (1 ≤ (p : ℝ
 theorem continuous_cauchyTransform_of_memLp {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] {R : ℝ}
     {h : ℂ → ℂ} (hp2 : 2 < p) (hh : MemLp h (p : ℝ≥0∞) volume)
     (hsupp : Function.support h ⊆ closedBall 0 R) :
-    Continuous (TauCeti.cauchyTransform h) := by
-  obtain ⟨hn, hn_smooth, hn_supp, hunif, _⟩ :=
-    exists_smooth_approx_cauchyTransform hp2 hh hsupp
-  refine hunif.continuous (Eventually.of_forall fun n ↦ ?_).frequently
-  have hc : HasCompactSupport (hn n) :=
-    HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (max R 0 + 1)) fun z hz ↦
-      Function.notMem_support.mp fun hm ↦ hz (hn_supp n hm)
-  exact (hc.contDiff_cauchyTransform (hn_smooth n)).continuous
+    Continuous (TauCeti.cauchyTransform h) :=
+  TauCeti.continuous_cauchyTransform_of_memLp (conjExponent_lt_two_of_two_lt hp2) hh hsupp
 
 /-- **Morrey's inequality on balls** for `cauchyTransform h - L` (with any linear map `L`). -/
 theorem enorm_sub_sub_linear_cauchyTransform_le {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] {R : ℝ}
@@ -559,9 +549,12 @@ private theorem ae_tendsto_setLAverage_enorm_sub_rpow {p : ℝ≥0} {D : ℂ →
         (fun y ↦ ‖D y - L m‖ₑ ^ (p : ℝ)) y ∂volume ≠ ⊤ := by
       rw [lintegral_indicator measurableSet_ball]
       have hl := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top
-        (by exact_mod_cast (zero_lt_two.trans hp2).ne') ENNReal.coe_ne_top hmem_loc
+        (by exact_mod_cast (zero_lt_two.trans hp2).ne') ENNReal.coe_ne_top hmem_loc.eLpNorm_lt_top
       simpa [ENNReal.coe_toReal] using hl.ne
-    exact Measure.ae_tendsto_setLAverage_ball volume hmeas hfin
+    have : IsFiniteMeasure (volume.withDensity
+        ((ball (0 : ℂ) ((N : ℝ) + 1)).indicator (fun y ↦ ‖D y - L m‖ₑ ^ (p : ℝ)))) :=
+      isFiniteMeasure_withDensity hfin
+    exact IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball volume hmeas
   have hall : ∀ᵐ z : ℂ ∂volume, ∀ N m : ℕ,
       Tendsto (fun r ↦ ⨍⁻ y in ball z r,
           (ball (0 : ℂ) ((N : ℝ) + 1)).indicator (fun y ↦ ‖D y - L m‖ₑ ^ (p : ℝ)) y ∂volume)
@@ -778,7 +771,7 @@ theorem ae_hasFDerivAt_cauchyTransform_of_memLp {p : ℝ≥0} [Fact (1 ≤ (p : 
           isFiniteMeasure_restrict.mpr measure_ball_lt_top.ne
         exact (hD_mem.restrict _).sub (memLp_const _)
       have hl := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top
-        (by exact_mod_cast (zero_lt_two.trans hp2).ne') ENNReal.coe_ne_top hloc
+        (by exact_mod_cast (zero_lt_two.trans hp2).ne') ENNReal.coe_ne_top hloc.eLpNorm_lt_top
       rw [setLAverage_eq]
       exact ENNReal.rpow_ne_top_of_nonneg (one_div_nonneg.mpr hp_pos.le)
         (ENNReal.div_ne_top (by simpa [ENNReal.coe_toReal] using hl.ne) hvol0)
@@ -1037,16 +1030,8 @@ theorem isACLOn_cauchyTransform_of_memLp {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0
 theorem differentiableOn_cauchyTransform_compl_tsupport {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] {R : ℝ}
     {h : ℂ → ℂ} (hp2 : 2 < p) (hh : MemLp h (p : ℝ≥0∞) volume)
     (hsupp : Function.support h ⊆ closedBall 0 R) :
-    DifferentiableOn ℂ (TauCeti.cauchyTransform h) (tsupport h)ᶜ := by
-  have hint : Integrable h volume := integrable_of_memLp_support_closedBall hp2 hh hsupp
-  let Ω : Opens ℂ := ⟨(tsupport h)ᶜ, (isClosed_tsupport h).isOpen_compl⟩
-  have hweak := TauCeti.hasWeakConjWirtingerDerivOn_cauchyTransform hint Ω
-  have hweak0 : TauCeti.HasWeakConjWirtingerDerivOn volume Ω (TauCeti.cauchyTransform h) 0 := by
-    refine hweak.congr_ae_deriv ?_
-    change ∀ᵐ z : ℂ ∂volume.restrict ↑Ω, h z = 0
-    rw [ae_restrict_iff' Ω.isOpen.measurableSet]
-    exact Eventually.of_forall fun z hz ↦ image_eq_zero_of_notMem_tsupport hz
-  exact hweak0.differentiableOn
-    (continuous_cauchyTransform_of_memLp hp2 hh hsupp).continuousOn
+    DifferentiableOn ℂ (TauCeti.cauchyTransform h) (tsupport h)ᶜ :=
+  TauCeti.differentiableOn_cauchyTransform_compl_tsupport
+    (integrable_of_memLp_support_closedBall hp2 hh hsupp)
 
 end Complex

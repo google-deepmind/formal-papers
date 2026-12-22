@@ -136,7 +136,7 @@ public theorem exists_uniform_background_bounds [FiniteDimensional ℂ E]
       have hR_cont (k l : Fin (2 * n)) :
           ContinuousOn (fun w ↦ realifyHermitian (chartHermitian b σ (p a) w) k l) K := by
         simp only [realifyHermitian_apply]
-        by_cases hk : k.1 < n <;> by_cases hl : l.1 < n
+        by_cases hk : k.val < n <;> by_cases hl : l.val < n
         · simp only [hk, hl, ↓reduceDIte]
           exact Complex.continuous_re.comp_continuousOn (hG_cont _ _)
         · simp only [hk, hl, ↓reduceDIte]

@@ -27,6 +27,11 @@ establishes the explicit metric convergence characterizations at the endpoints a
   `TopologicalSpace.MetrizableJoin.tendsto_joinMetric_right_iff`,
   `TopologicalSpace.MetrizableJoin.tendsto_joinMetric_mid_iff`: the four-branch join metric, its
   induced `MetricSpace`, and its sequence-convergence characterizations.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +190,7 @@ lemma right_ne_mid (n₁ : N) (m : M) (s : Ioo (-1 : ℝ) 1) (n₂ : N) :
 /-- Vertical coordinate $s \in [-1, 1]$ of a point in $M \star N$. -/
 def coord : MetrizableJoin M N → ℝ
   | left _ => 1
-  | mid _ s _ => s.1
+  | mid _ s _ => s.val
   | right _ => -1
 
 @[simp, grind =] lemma coord_left (m : M) : (left m : MetrizableJoin M N).coord = 1 := by rfl
@@ -193,18 +198,18 @@ def coord : MetrizableJoin M N → ℝ
 @[simp, grind =] lemma coord_right (n : N) : (right n : MetrizableJoin M N).coord = -1 := by rfl
 
 @[simp, grind =] lemma coord_mid (m : M) (s : Ioo (-1 : ℝ) 1) (n : N) :
-    (mid m s n : MetrizableJoin M N).coord = s.1 := by rfl
+    (mid m s n : MetrizableJoin M N).coord = s.val := by rfl
 
 lemma neg_one_le_coord (p : MetrizableJoin M N) : -1 ≤ p.coord := by
   cases p with
   | left => norm_num
-  | mid _ s _ => exact s.2.1.le
+  | mid _ s _ => exact s.property.1.le
   | right => norm_num
 
 lemma coord_le_one (p : MetrizableJoin M N) : p.coord ≤ 1 := by
   cases p with
   | left => norm_num
-  | mid _ s _ => exact s.2.2.le
+  | mid _ s _ => exact s.property.2.le
   | right => norm_num
 
 /-- Left-factor projection on `M ⋆ N` using fallback `m₀ : M` on the right summand `right n`. -/
@@ -302,17 +307,17 @@ truncations `Metric.unitBoundedDist` on $M$ and $N$. -/
 def joinDist (p q : MetrizableJoin M N) : ℝ :=
   match p, q with
   | left m₁, left m₂ => unitBoundedDist m₁ m₂
-  | left m₁, mid m₂ s₂ _ => min (unitBoundedDist m₁ m₂ + (1 - s₂.1)) (3 + s₂.1)
+  | left m₁, mid m₂ s₂ _ => min (unitBoundedDist m₁ m₂ + (1 - s₂.val)) (3 + s₂.val)
   | left _, right _ => 2
-  | mid m₁ s₁ _, left m₂ => min (unitBoundedDist m₁ m₂ + (1 - s₁.1)) (3 + s₁.1)
+  | mid m₁ s₁ _, left m₂ => min (unitBoundedDist m₁ m₂ + (1 - s₁.val)) (3 + s₁.val)
   | right _, left _ => 2
   | right n₁, right n₂ => unitBoundedDist n₁ n₂
-  | right n₁, mid _ s₂ n₂ => min ((s₂.1 + 1) + unitBoundedDist n₁ n₂) (3 - s₂.1)
-  | mid _ s₁ n₁, right n₂ => min ((s₁.1 + 1) + unitBoundedDist n₁ n₂) (3 - s₁.1)
+  | right n₁, mid _ s₂ n₂ => min ((s₂.val + 1) + unitBoundedDist n₁ n₂) (3 - s₂.val)
+  | mid _ s₁ n₁, right n₂ => min ((s₁.val + 1) + unitBoundedDist n₁ n₂) (3 - s₁.val)
   | mid m₁ s₁ n₁, mid m₂ s₂ n₂ =>
-      min (min (unitBoundedDist m₁ m₂ + |s₁.1 - s₂.1| + unitBoundedDist n₁ n₂)
-          (unitBoundedDist m₁ m₂ + (1 - s₁.1) + (1 - s₂.1)))
-        (min ((s₁.1 + 1) + (s₂.1 + 1) + unitBoundedDist n₁ n₂) (4 - |s₁.1 - s₂.1|))
+      min (min (unitBoundedDist m₁ m₂ + |s₁.val - s₂.val| + unitBoundedDist n₁ n₂)
+          (unitBoundedDist m₁ m₂ + (1 - s₁.val) + (1 - s₂.val)))
+        (min ((s₁.val + 1) + (s₂.val + 1) + unitBoundedDist n₁ n₂) (4 - |s₁.val - s₂.val|))
 
 @[simp] lemma joinDist_left_left (m₁ m₂ : M) :
     joinDist (left m₁ : MetrizableJoin M N) (left m₂) = unitBoundedDist m₁ m₂ := by rfl
@@ -329,8 +334,8 @@ def joinDist (p q : MetrizableJoin M N) : ℝ :=
 @[simp] lemma joinDist_self (p : MetrizableJoin M N) : joinDist p p = 0 := by
   rcases p with m | ⟨m, s, n⟩ | n <;>
     simp only [joinDist, unitBoundedDist_self, sub_self, abs_zero, add_zero, zero_add]
-  have h1 : 0 ≤ 1 - s.1 + (1 - s.1) := by linarith [s.2.2]
-  have h2 : 0 ≤ s.1 + 1 + (s.1 + 1) := by linarith [s.2.1]
+  have h1 : 0 ≤ 1 - s.val + (1 - s.val) := by linarith [s.property.2]
+  have h2 : 0 ≤ s.val + 1 + (s.val + 1) := by linarith [s.property.1]
   rw [min_eq_left h1, min_eq_left (le_min h2 (by norm_num))]
 
 lemma joinDist_comm (p q : MetrizableJoin M N) : joinDist p q = joinDist q p := by
@@ -338,33 +343,33 @@ lemma joinDist_comm (p q : MetrizableJoin M N) : joinDist p q = joinDist q p := 
     simp only [joinDist, unitBoundedDist_comm, abs_sub_comm]
   congr 1
   · congr 1
-    rw [add_assoc, add_comm (1 - s₁.1) (1 - s₂.1), ← add_assoc]
-  · rw [add_comm (s₁.1 + 1) (s₂.1 + 1)]
+    rw [add_assoc, add_comm (1 - s₁.val) (1 - s₂.val), ← add_assoc]
+  · rw [add_comm (s₁.val + 1) (s₂.val + 1)]
 
 lemma joinDist_le_three (p q : MetrizableJoin M N) : joinDist p q ≤ 3 := by
   rcases p with m₁ | ⟨m₁, s₁, n₁⟩ | n₁ <;> rcases q with m₂ | ⟨m₂, s₂, n₂⟩ | n₂ <;>
     simp only [joinDist]
   · exact (unitBoundedDist_le_one _ _).trans (by norm_num)
-  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one m₁ m₂, s₂.2.1])
+  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one m₁ m₂, s₂.property.1])
   · norm_num
-  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one m₁ m₂, s₁.2.1])
-  · have hA : unitBoundedDist m₁ m₂ + |s₁.1 - s₂.1| + unitBoundedDist n₁ n₂ ≤
-    2 + |s₁.1 - s₂.1| := by
+  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one m₁ m₂, s₁.property.1])
+  · have hA : unitBoundedDist m₁ m₂ + |s₁.val - s₂.val| + unitBoundedDist n₁ n₂ ≤
+    2 + |s₁.val - s₂.val| := by
       linarith [unitBoundedDist_le_one m₁ m₂, unitBoundedDist_le_one n₁ n₂]
-    have h1 : min (min (unitBoundedDist m₁ m₂ + |s₁.1 - s₂.1| + unitBoundedDist n₁ n₂)
-        (unitBoundedDist m₁ m₂ + (1 - s₁.1) + (1 - s₂.1)))
-        (min (s₁.1 + 1 + (s₂.1 + 1) + unitBoundedDist n₁ n₂) (4 - |s₁.1 - s₂.1|)) ≤
-        unitBoundedDist m₁ m₂ + |s₁.1 - s₂.1| + unitBoundedDist n₁ n₂ :=
+    have h1 : min (min (unitBoundedDist m₁ m₂ + |s₁.val - s₂.val| + unitBoundedDist n₁ n₂)
+        (unitBoundedDist m₁ m₂ + (1 - s₁.val) + (1 - s₂.val)))
+        (min (s₁.val + 1 + (s₂.val + 1) + unitBoundedDist n₁ n₂) (4 - |s₁.val - s₂.val|)) ≤
+        unitBoundedDist m₁ m₂ + |s₁.val - s₂.val| + unitBoundedDist n₁ n₂ :=
       (min_le_left _ _).trans (min_le_left _ _)
-    have h2 : min (min (unitBoundedDist m₁ m₂ + |s₁.1 - s₂.1| + unitBoundedDist n₁ n₂)
-        (unitBoundedDist m₁ m₂ + (1 - s₁.1) + (1 - s₂.1)))
-        (min (s₁.1 + 1 + (s₂.1 + 1) + unitBoundedDist n₁ n₂) (4 - |s₁.1 - s₂.1|)) ≤
-        4 - |s₁.1 - s₂.1| :=
+    have h2 : min (min (unitBoundedDist m₁ m₂ + |s₁.val - s₂.val| + unitBoundedDist n₁ n₂)
+        (unitBoundedDist m₁ m₂ + (1 - s₁.val) + (1 - s₂.val)))
+        (min (s₁.val + 1 + (s₂.val + 1) + unitBoundedDist n₁ n₂) (4 - |s₁.val - s₂.val|)) ≤
+        4 - |s₁.val - s₂.val| :=
       (min_le_right _ _).trans (min_le_right _ _)
     linarith
-  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one n₁ n₂, s₁.2.2])
+  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one n₁ n₂, s₁.property.2])
   · norm_num
-  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one n₁ n₂, s₂.2.2])
+  · exact (min_le_left _ _).trans (by linarith [unitBoundedDist_le_one n₁ n₂, s₂.property.2])
   · exact (unitBoundedDist_le_one _ _).trans (by norm_num)
 
 lemma eq_of_joinDist_eq_zero {p q : MetrizableJoin M N} (h : joinDist p q = 0) : p = q := by
@@ -373,23 +378,23 @@ lemma eq_of_joinDist_eq_zero {p q : MetrizableJoin M N} (h : joinDist p q = 0) :
   · rw [unitBoundedDist_eq_zero.mp h]
   · rw [min_eq_iff] at h
     rcases h with ⟨h1, _⟩ | ⟨h2, _⟩
-    · exact False.elim (by linarith [unitBoundedDist_nonneg m₁ m₂, s₂.2.2])
-    · exact False.elim (by linarith [s₂.2.1])
+    · exact False.elim (by linarith [unitBoundedDist_nonneg m₁ m₂, s₂.property.2])
+    · exact False.elim (by linarith [s₂.property.1])
   · norm_num at h
   · rw [min_eq_iff] at h
     rcases h with ⟨h1, _⟩ | ⟨h2, _⟩
-    · exact False.elim (by linarith [unitBoundedDist_nonneg m₁ m₂, s₁.2.2])
-    · exact False.elim (by linarith [s₁.2.1])
-  · have hs₁ := s₁.2; have hs₂ := s₂.2
-    have h4 : 0 < 4 - |s₁.1 - s₂.1| := by
-      have : |s₁.1 - s₂.1| < 2 := abs_lt.mpr ⟨by linarith [hs₁.1, hs₂.2],
+    · exact False.elim (by linarith [unitBoundedDist_nonneg m₁ m₂, s₁.property.2])
+    · exact False.elim (by linarith [s₁.property.1])
+  · have hs₁ := s₁.property; have hs₂ := s₂.property
+    have h4 : 0 < 4 - |s₁.val - s₂.val| := by
+      have : |s₁.val - s₂.val| < 2 := abs_lt.mpr ⟨by linarith [hs₁.1, hs₂.2],
         by linarith [hs₁.2, hs₂.1]⟩
       linarith
-    have hB : 0 < unitBoundedDist m₁ m₂ + (1 - s₁.1) + (1 - s₂.1) := by
+    have hB : 0 < unitBoundedDist m₁ m₂ + (1 - s₁.val) + (1 - s₂.val) := by
       linarith [unitBoundedDist_nonneg m₁ m₂, hs₁.2, hs₂.2]
-    have hC : 0 < s₁.1 + 1 + (s₂.1 + 1) + unitBoundedDist n₁ n₂ := by
+    have hC : 0 < s₁.val + 1 + (s₂.val + 1) + unitBoundedDist n₁ n₂ := by
       linarith [unitBoundedDist_nonneg n₁ n₂, hs₁.1, hs₂.1]
-    have hA : unitBoundedDist m₁ m₂ + |s₁.1 - s₂.1| + unitBoundedDist n₁ n₂ = 0 := by
+    have hA : unitBoundedDist m₁ m₂ + |s₁.val - s₂.val| + unitBoundedDist n₁ n₂ = 0 := by
       rw [min_eq_iff] at h
       rcases h with ⟨h1, _⟩ | ⟨h2, _⟩
       · rw [min_eq_iff] at h1
@@ -398,25 +403,25 @@ lemma eq_of_joinDist_eq_zero {p q : MetrizableJoin M N} (h : joinDist p q = 0) :
         exact h2.elim (fun ⟨hC0, _⟩ ↦ False.elim (hC.ne' hC0))
           fun ⟨h40, _⟩ ↦ False.elim (h4.ne' h40)
     have hdn : unitBoundedDist n₁ n₂ = 0 := by
-      linarith [unitBoundedDist_nonneg m₁ m₂, abs_nonneg (s₁.1 -
-        s₂.1), unitBoundedDist_nonneg n₁ n₂]
+      linarith [unitBoundedDist_nonneg m₁ m₂, abs_nonneg (s₁.val -
+        s₂.val), unitBoundedDist_nonneg n₁ n₂]
     have hdm : unitBoundedDist m₁ m₂ = 0 := by
-      linarith [unitBoundedDist_nonneg m₁ m₂, abs_nonneg (s₁.1 -
-        s₂.1), unitBoundedDist_nonneg n₁ n₂]
-    have hds : |s₁.1 - s₂.1| = 0 := by
-      linarith [unitBoundedDist_nonneg m₁ m₂, abs_nonneg (s₁.1 -
-        s₂.1), unitBoundedDist_nonneg n₁ n₂]
+      linarith [unitBoundedDist_nonneg m₁ m₂, abs_nonneg (s₁.val -
+        s₂.val), unitBoundedDist_nonneg n₁ n₂]
+    have hds : |s₁.val - s₂.val| = 0 := by
+      linarith [unitBoundedDist_nonneg m₁ m₂, abs_nonneg (s₁.val -
+        s₂.val), unitBoundedDist_nonneg n₁ n₂]
     rw [unitBoundedDist_eq_zero.mp hdm, unitBoundedDist_eq_zero.mp hdn,
       Subtype.ext (sub_eq_zero.mp (abs_eq_zero.mp hds))]
   · rw [min_eq_iff] at h
     rcases h with ⟨h1, _⟩ | ⟨h2, _⟩
-    · exact False.elim (by linarith [unitBoundedDist_nonneg n₁ n₂, s₁.2.1])
-    · exact False.elim (by linarith [s₁.2.2])
+    · exact False.elim (by linarith [unitBoundedDist_nonneg n₁ n₂, s₁.property.1])
+    · exact False.elim (by linarith [s₁.property.2])
   · norm_num at h
   · rw [min_eq_iff] at h
     rcases h with ⟨h1, _⟩ | ⟨h2, _⟩
-    · exact False.elim (by linarith [unitBoundedDist_nonneg n₁ n₂, s₂.2.1])
-    · exact False.elim (by linarith [s₂.2.2])
+    · exact False.elim (by linarith [unitBoundedDist_nonneg n₁ n₂, s₂.property.1])
+    · exact False.elim (by linarith [s₂.property.2])
   · rw [unitBoundedDist_eq_zero.mp h]
 
 private lemma branchVal_le_triple (p q : MetrizableJoin M N) (m₁ m₂ : M) (n₁ n₂ : N)
@@ -437,16 +442,16 @@ private lemma branchVal_le_triple (p q : MetrizableJoin M N) (m₁ m₂ : M) (n�
     simp only [joinDist, coord_left, sub_self, abs_zero]
     refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
   · rcases hpM m₁' rfl with rfl; rcases hqMid m₂' s₂ n₂' rfl with ⟨rfl, rfl⟩
-    have hs := s₂.2
-    simp only [joinDist, coord_left, coord_mid, abs_of_nonneg (by linarith [hs.2] : 0 ≤ 1 - s₂.1)]
+    have hs := s₂.property
+    simp only [joinDist, coord_left, coord_mid, abs_of_nonneg (by linarith [hs.2] : 0 ≤ 1 - s₂.val)]
     refine ⟨(min_le_left _ _).trans (by linarith), (min_le_left _ _).trans (by linarith),
       (min_le_right _ _).trans (by linarith), (min_le_right _ _).trans (by linarith),
       (min_le_right _ _).trans (by linarith [hs.2])⟩
   · simp only [joinDist, coord_left, coord_right, show |(1 : ℝ) - (-1)| = 2 by norm_num]
     refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
   · rcases hpMid m₁' s₁ n₁' rfl with ⟨rfl, rfl⟩; rcases hqM m₂' rfl with rfl
-    have hs := s₁.2
-    simp only [joinDist, coord_mid, coord_left, abs_of_nonpos (by linarith [hs.2] : s₁.1 - 1 ≤ 0)]
+    have hs := s₁.property
+    simp only [joinDist, coord_mid, coord_left, abs_of_nonpos (by linarith [hs.2] : s₁.val - 1 ≤ 0)]
     refine ⟨(min_le_left _ _).trans (by linarith), (min_le_left _ _).trans (by linarith),
       (min_le_right _ _).trans (by linarith), (min_le_right _ _).trans (by linarith [hs.2]),
       (min_le_right _ _).trans (by linarith)⟩
@@ -456,24 +461,24 @@ private lemma branchVal_le_triple (p q : MetrizableJoin M N) (m₁ m₂ : M) (n�
       (min_le_left _ _).trans (min_le_right _ _),
       (min_le_right _ _).trans (min_le_left _ _), ?_, ?_⟩
     · refine (min_le_right _ _).trans ((min_le_right _ _).trans ?_)
-      rcases le_total s₁.1 s₂.1 with h | h <;>
+      rcases le_total s₁.val s₂.val with h | h <;>
         [rw [abs_of_nonpos (sub_nonpos.mpr h)]; rw [abs_of_nonneg (sub_nonneg.mpr h)]] <;> linarith
     · refine (min_le_right _ _).trans ((min_le_right _ _).trans ?_)
-      rcases le_total s₁.1 s₂.1 with h | h <;>
+      rcases le_total s₁.val s₂.val with h | h <;>
         [rw [abs_of_nonpos (sub_nonpos.mpr h)]; rw [abs_of_nonneg (sub_nonneg.mpr h)]] <;> linarith
   · rcases hpMid m₁' s₁ n₁' rfl with ⟨rfl, rfl⟩; rcases hqN n₂' rfl with rfl
-    have hs := s₁.2
+    have hs := s₁.property
     simp only [joinDist, coord_mid, coord_right,
-      abs_of_nonneg (by linarith [hs.1] : 0 ≤ s₁.1 - (-1))]
+      abs_of_nonneg (by linarith [hs.1] : 0 ≤ s₁.val - (-1))]
     refine ⟨(min_le_left _ _).trans (by linarith), (min_le_right _ _).trans (by linarith),
       (min_le_left _ _).trans (by linarith), (min_le_right _ _).trans (by linarith),
       (min_le_right _ _).trans (by linarith [hs.1])⟩
   · simp only [joinDist, coord_right, coord_left, show |(-1 : ℝ) - 1| = 2 by norm_num]
     refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
   · rcases hpN n₁' rfl with rfl; rcases hqMid m₂' s₂ n₂' rfl with ⟨rfl, rfl⟩
-    have hs := s₂.2
+    have hs := s₂.property
     simp only [joinDist, coord_right, coord_mid,
-      abs_of_nonpos (by linarith [hs.1] : -1 - s₂.1 ≤ 0)]
+      abs_of_nonpos (by linarith [hs.1] : -1 - s₂.val ≤ 0)]
     refine ⟨(min_le_left _ _).trans (by linarith), (min_le_right _ _).trans (by linarith),
       (min_le_left _ _).trans (by linarith), (min_le_right _ _).trans (by linarith [hs.1]),
       (min_le_right _ _).trans (by linarith)⟩
@@ -494,38 +499,40 @@ private lemma branchVal_eval_ge (p q : MetrizableJoin M N) (m₁ m₂ : M) (n₁
   · rcases hpM m₁' rfl with rfl; rcases hqM m₂' rfl with rfl
     right; left; simp [joinDist]
   · rcases hpM m₁' rfl with rfl; rcases hqMid m₂' s₂ n₂' rfl with ⟨rfl, rfl⟩
-    rcases min_choice (unitBoundedDist m₁' m₂' + (1 - s₂.1)) (3 + s₂.1) with h | h
+    rcases min_choice (unitBoundedDist m₁' m₂' + (1 - s₂.val)) (3 + s₂.val) with h | h
     · right; left; simp only [joinDist, coord_left, coord_mid]; linarith
     · right; right; right; left; simp only [joinDist, coord_left, coord_mid]; linarith
   · right; right; right; left; simp [joinDist]
   · rcases hpMid m₁' s₁ n₁' rfl with ⟨rfl, rfl⟩; rcases hqM m₂' rfl with rfl
-    rcases min_choice (unitBoundedDist m₁' m₂' + (1 - s₁.1)) (3 + s₁.1) with h | h
+    rcases min_choice (unitBoundedDist m₁' m₂' + (1 - s₁.val)) (3 + s₁.val) with h | h
     · right; left; simp only [joinDist, coord_mid, coord_left]; linarith
     · right; right; right; right; simp only [joinDist, coord_mid, coord_left]; linarith
   · rcases hpMid m₁' s₁ n₁' rfl with ⟨rfl, rfl⟩; rcases hqMid m₂' s₂ n₂' rfl with ⟨rfl, rfl⟩
     simp only [joinDist, coord_mid]
-    rcases min_choice (min (unitBoundedDist m₁' m₂' + |s₁.1 - s₂.1| + unitBoundedDist n₁' n₂')
-        (unitBoundedDist m₁' m₂' + (1 - s₁.1) + (1 - s₂.1)))
-        (min ((s₁.1 + 1) + (s₂.1 + 1) + unitBoundedDist n₁' n₂') (4 - |s₁.1 - s₂.1|)) with h | h
-    · rcases min_choice (unitBoundedDist m₁' m₂' + |s₁.1 - s₂.1| + unitBoundedDist n₁' n₂')
-          (unitBoundedDist m₁' m₂' + (1 - s₁.1) + (1 - s₂.1)) with h1 | h1
+    rcases min_choice (min (unitBoundedDist m₁' m₂' + |s₁.val - s₂.val| + unitBoundedDist n₁' n₂')
+        (unitBoundedDist m₁' m₂' + (1 - s₁.val) + (1 - s₂.val)))
+        (min ((s₁.val + 1) + (s₂.val + 1) +
+          unitBoundedDist n₁' n₂') (4 - |s₁.val - s₂.val|)) with h | h
+    · rcases min_choice (unitBoundedDist m₁' m₂' + |s₁.val - s₂.val| + unitBoundedDist n₁' n₂')
+          (unitBoundedDist m₁' m₂' + (1 - s₁.val) + (1 - s₂.val)) with h1 | h1
       · left; exact h.trans h1
       · right; left; exact h.trans h1
-    · rcases min_choice ((s₁.1 + 1) + (s₂.1 + 1) + unitBoundedDist n₁' n₂') (4 - |s₁.1 - s₂.1|)
+    · rcases min_choice ((s₁.val + 1) + (s₂.val + 1) +
+      unitBoundedDist n₁' n₂') (4 - |s₁.val - s₂.val|)
           with h2 | h2
       · right; right; left; exact h.trans h2
-      · rcases le_total s₁.1 s₂.1 with hs | hs
+      · rcases le_total s₁.val s₂.val with hs | hs
         · right; right; right; right
           rw [h.trans h2, abs_of_nonpos (sub_nonpos.mpr hs)]; ring
         · right; right; right; left
           rw [h.trans h2, abs_of_nonneg (sub_nonneg.mpr hs)]; ring
   · rcases hpMid m₁' s₁ n₁' rfl with ⟨rfl, rfl⟩; rcases hqN n₂' rfl with rfl
-    rcases min_choice ((s₁.1 + 1) + unitBoundedDist n₁' n₂') (3 - s₁.1) with h | h
+    rcases min_choice ((s₁.val + 1) + unitBoundedDist n₁' n₂') (3 - s₁.val) with h | h
     · right; right; left; simp only [joinDist, coord_mid, coord_right]; linarith
     · right; right; right; left; simp only [joinDist, coord_mid, coord_right]; linarith
   · right; right; right; right; simp [joinDist]
   · rcases hpN n₁' rfl with rfl; rcases hqMid m₂' s₂ n₂' rfl with ⟨rfl, rfl⟩
-    rcases min_choice ((s₂.1 + 1) + unitBoundedDist n₁' n₂') (3 - s₂.1) with h | h
+    rcases min_choice ((s₂.val + 1) + unitBoundedDist n₁' n₂') (3 - s₂.val) with h | h
     · right; right; left; simp only [joinDist, coord_right, coord_mid]; linarith
     · right; right; right; right; simp only [joinDist, coord_right, coord_mid]; linarith
   · rcases hpN n₁' rfl with rfl; rcases hqN n₂' rfl with rfl
@@ -684,7 +691,7 @@ theorem tendsto_joinMetric_left_iff {u : ℕ → MetrizableJoin M N} {m : M} :
         rw [coord_mid]
         rcases min_lt_iff.mp hk with hk1 | hk2
         · linarith [unitBoundedDist_nonneg m m']
-        · linarith [s.2.1]
+        · linarith [s.property.1]
       · rw [hu] at hk
         simp only [joinDist] at hk; norm_num at hk
     have hdecomp : ∀ᶠ k in atTop,
@@ -727,7 +734,7 @@ theorem tendsto_joinMetric_right_iff {u : ℕ → MetrizableJoin M N} {n : N} :
         rw [coord_mid]
         rcases min_lt_iff.mp hk with hk1 | hk2
         · linarith [unitBoundedDist_nonneg n n']
-        · linarith [s.2.2]
+        · linarith [s.property.2]
       · rw [coord_right]; norm_num
     have hdecomp : ∀ᶠ k in atTop,
         joinDist (right n) (u k) = ((u k).coord + 1) + unitBoundedDist n ((u k).rightProj n) :=
@@ -755,76 +762,77 @@ theorem tendsto_joinMetric_right_iff {u : ℕ → MetrizableJoin M N} {n : N} :
 theorem tendsto_joinMetric_mid_iff {u : ℕ → MetrizableJoin M N} {m : M}
     {s : Ioo (-1 : ℝ) 1} {n : N} :
     Tendsto (fun k ↦ joinDist (mid m s n : MetrizableJoin M N) (u k)) atTop (𝓝 0) ↔
-      Tendsto (fun k ↦ (u k).coord) atTop (𝓝 s.1) ∧
+      Tendsto (fun k ↦ (u k).coord) atTop (𝓝 s.val) ∧
       Tendsto (fun k ↦ (u k).leftProj m) atTop (𝓝 m) ∧
       Tendsto (fun k ↦ (u k).rightProj n) atTop (𝓝 n) := by
-  let η : ℝ := min (1 - s.1) (s.1 + 1)
-  have hη : 0 < η := lt_min (by linarith [s.2.2]) (by linarith [s.2.1])
+  let η : ℝ := min (1 - s.val) (s.val + 1)
+  have hη : 0 < η := lt_min (by linarith [s.property.2]) (by linarith [s.property.1])
   constructor
   · intro h
     have hsmall : ∀ᶠ k in atTop, joinDist (mid m s n) (u k) < min (η / 3) 1 :=
       (Metric.tendsto_nhds.mp h (min (η / 3) 1) (lt_min (by linarith) one_pos)).mono fun k hk ↦ by
         simpa [Real.dist_eq, abs_of_nonneg (joinDist_nonneg _ _)] using hk
     have hmid : ∀ᶠ k in atTop, ∃ m' s' n', u k = mid m' s' n' ∧
-        unitBoundedDist m m' + |s.1 - s'.1| + unitBoundedDist n n' < η / 3 := by
+        unitBoundedDist m m' + |s.val - s'.val| + unitBoundedDist n n' < η / 3 := by
       refine hsmall.mono fun k hk ↦ ?_
       have hk_third : joinDist (mid m s n) (u k) < η / 3 := lt_of_lt_of_le hk (min_le_left _ _)
-      have h1s : η ≤ 1 - s.1 := min_le_left _ _
-      have hs1 : η ≤ s.1 + 1 := min_le_right _ _
+      have h1s : η ≤ 1 - s.val := min_le_left _ _
+      have hs1 : η ≤ s.val + 1 := min_le_right _ _
       have hη1 : η ≤ 1 := by linarith
       rcases hu : u k with m' | ⟨m', s', n'⟩ | n'
       · rw [hu] at hk_third
         simp only [joinDist] at hk_third
         rcases min_lt_iff.mp hk_third with hkA | hkB
         · exfalso; linarith [unitBoundedDist_nonneg m m']
-        · exfalso; linarith [s.2.1]
+        · exfalso; linarith [s.property.1]
       · refine ⟨m', s', n', rfl, ?_⟩
         rw [hu] at hk_third
         simp only [joinDist] at hk_third
         rcases min_lt_iff.mp hk_third with hkL | hkR
         · rcases min_lt_iff.mp hkL with hkA | hkB
           · exact hkA
-          · exfalso; linarith [unitBoundedDist_nonneg m m', s'.2.2]
+          · exfalso; linarith [unitBoundedDist_nonneg m m', s'.property.2]
         · rcases min_lt_iff.mp hkR with hkC | hkE
-          · exfalso; linarith [unitBoundedDist_nonneg n n', s'.2.1]
+          · exfalso; linarith [unitBoundedDist_nonneg n n', s'.property.1]
           · exfalso
-            have hlt2 : |s.1 - s'.1| < 2 :=
-              abs_lt.mpr ⟨by linarith [s.2.1, s'.2.2], by linarith [s.2.2, s'.2.1]⟩
+            have hlt2 : |s.val - s'.val| < 2 :=
+              abs_lt.mpr ⟨by linarith [s.property.1, s'.property.2], by linarith [s.property.2,
+                s'.property.1]⟩
             linarith
       · rw [hu] at hk_third
         simp only [joinDist] at hk_third
         rcases min_lt_iff.mp hk_third with hkA | hkB
         · exfalso; linarith [unitBoundedDist_nonneg n n']
-        · exfalso; linarith [s.2.2]
+        · exfalso; linarith [s.property.2]
     have hEq_dist : ∀ᶠ k in atTop, ∃ m' s' n', u k = mid m' s' n' ∧
         joinDist (mid m s n) (u k) =
-          unitBoundedDist m m' + |s.1 - s'.1| + unitBoundedDist n n' := by
+          unitBoundedDist m m' + |s.val - s'.val| + unitBoundedDist n n' := by
       refine hmid.mono fun k ⟨m', s', n', hu, hA_lt⟩ ↦ ⟨m', s', n', hu, ?_⟩
       rw [hu]
       simp only [joinDist]
-      have h1s : η ≤ 1 - s.1 := min_le_left _ _
-      have hs1 : η ≤ s.1 + 1 := min_le_right _ _
+      have h1s : η ≤ 1 - s.val := min_le_left _ _
+      have hs1 : η ≤ s.val + 1 := min_le_right _ _
       have hη1 : η ≤ 1 := by linarith
-      have hss' : |s.1 - s'.1| < η / 3 := by
+      have hss' : |s.val - s'.val| < η / 3 := by
         linarith [unitBoundedDist_nonneg m m', unitBoundedDist_nonneg n n']
-      have hs_lo : -(η / 3) < s.1 - s'.1 := (abs_lt.mp hss').1
-      have hs_hi : s.1 - s'.1 < η / 3 := (abs_lt.mp hss').2
-      have hB_ge : unitBoundedDist m m' + |s.1 - s'.1| + unitBoundedDist n n' ≤
-          unitBoundedDist m m' + (1 - s.1) + (1 - s'.1) := by
+      have hs_lo : -(η / 3) < s.val - s'.val := (abs_lt.mp hss').1
+      have hs_hi : s.val - s'.val < η / 3 := (abs_lt.mp hss').2
+      have hB_ge : unitBoundedDist m m' + |s.val - s'.val| + unitBoundedDist n n' ≤
+          unitBoundedDist m m' + (1 - s.val) + (1 - s'.val) := by
         linarith [unitBoundedDist_nonneg m m']
-      have hC_ge : unitBoundedDist m m' + |s.1 - s'.1| + unitBoundedDist n n' ≤
-          (s.1 + 1) + (s'.1 + 1) + unitBoundedDist n n' := by
+      have hC_ge : unitBoundedDist m m' + |s.val - s'.val| + unitBoundedDist n n' ≤
+          (s.val + 1) + (s'.val + 1) + unitBoundedDist n n' := by
         linarith [unitBoundedDist_nonneg n n']
-      have hE_ge : unitBoundedDist m m' + |s.1 - s'.1| + unitBoundedDist n n' ≤
-        4 - |s.1 - s'.1| := by
+      have hE_ge : unitBoundedDist m m' + |s.val - s'.val| + unitBoundedDist n n' ≤
+        4 - |s.val - s'.val| := by
         linarith [unitBoundedDist_le_one m m', unitBoundedDist_le_one n n']
       rw [min_eq_left hB_ge, min_eq_left (le_min hC_ge hE_ge)]
-    have hcoord_abs : Tendsto (fun k ↦ |s.1 - (u k).coord|) atTop (𝓝 0) := by
+    have hcoord_abs : Tendsto (fun k ↦ |s.val - (u k).coord|) atTop (𝓝 0) := by
       refine squeeze_zero' (Eventually.of_forall fun _ ↦ abs_nonneg _) ?_ h
       refine hEq_dist.mono fun k ⟨m', s', n', hu, hEq⟩ ↦ ?_
       rw [hEq, hu, coord_mid]
       linarith [unitBoundedDist_nonneg m m', unitBoundedDist_nonneg n n']
-    have hcoord : Tendsto (fun k ↦ (u k).coord) atTop (𝓝 s.1) := by
+    have hcoord : Tendsto (fun k ↦ (u k).coord) atTop (𝓝 s.val) := by
       rw [Metric.tendsto_nhds] at hcoord_abs ⊢
       intro ε hε
       filter_upwards [hcoord_abs ε hε] with k hk
@@ -833,23 +841,23 @@ theorem tendsto_joinMetric_mid_iff {u : ℕ → MetrizableJoin M N} {m : M}
       refine squeeze_zero' (Eventually.of_forall fun _ ↦ unitBoundedDist_nonneg _ _) ?_ h
       refine hEq_dist.mono fun k ⟨m', s', n', hu, hEq⟩ ↦ ?_
       rw [hEq, hu, leftProj_mid]
-      linarith [abs_nonneg (s.1 - s'.1), unitBoundedDist_nonneg n n']
+      linarith [abs_nonneg (s.val - s'.val), unitBoundedDist_nonneg n n']
     have hbdn : Tendsto (fun k ↦ unitBoundedDist n ((u k).rightProj n)) atTop (𝓝 0) := by
       refine squeeze_zero' (Eventually.of_forall fun _ ↦ unitBoundedDist_nonneg _ _) ?_ h
       refine hEq_dist.mono fun k ⟨m', s', n', hu, hEq⟩ ↦ ?_
       rw [hEq, hu, rightProj_mid]
-      linarith [abs_nonneg (s.1 - s'.1), unitBoundedDist_nonneg m m']
+      linarith [abs_nonneg (s.val - s'.val), unitBoundedDist_nonneg m m']
     exact ⟨hcoord, tendsto_unitBoundedDist_zero_iff.mp hbdm,
       tendsto_unitBoundedDist_zero_iff.mp hbdn⟩
   · rintro ⟨hcoord, hm, hn⟩
     have hIoo : ∀ᶠ k in atTop, (u k).coord ∈ Ioo (-1 : ℝ) 1 :=
-      hcoord (isOpen_Ioo.mem_nhds s.2)
+      hcoord (isOpen_Ioo.mem_nhds s.property)
     have hbdm := tendsto_unitBoundedDist_zero_iff.mpr hm
     have hbdn := tendsto_unitBoundedDist_zero_iff.mpr hn
-    have hcs : Tendsto (fun k ↦ |s.1 - (u k).coord|) atTop (𝓝 0) := by
-      simpa [sub_self] using ((tendsto_const_nhds (x := s.1)).sub hcoord).abs
+    have hcs : Tendsto (fun k ↦ |s.val - (u k).coord|) atTop (𝓝 0) := by
+      simpa [sub_self] using ((tendsto_const_nhds (x := s.val)).sub hcoord).abs
     have hsum : Tendsto (fun k ↦ unitBoundedDist m ((u k).leftProj m) +
-        |s.1 - (u k).coord| + unitBoundedDist n ((u k).rightProj n)) atTop (𝓝 0) := by
+        |s.val - (u k).coord| + unitBoundedDist n ((u k).rightProj n)) atTop (𝓝 0) := by
       simpa using (hbdm.add hcs).add hbdn
     refine squeeze_zero' (Eventually.of_forall fun _ ↦ joinDist_nonneg _ _) ?_ hsum
     refine hIoo.mono fun k hk ↦ ?_

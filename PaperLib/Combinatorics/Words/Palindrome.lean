@@ -62,6 +62,11 @@ scattered palindromic subwords over an alphabet `α`:
   `List.palSubwordCount_zero_one_two_zero_lt_length`,
   `List.scatteredPalSubwordCount_zero_one_two_eq_length`,
   `List.scatteredPalSubwordCount_zero_one_two_one_zero_sub`: concrete benchmark witnesses.
+
+## References
+
+* Duaa Abdullah, Jasem Hamoud, *Dynamic and Programmatic Analysis of Fibonacci Word Density*,
+  arXiv:2504.04087 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -502,7 +507,7 @@ distinct nonempty scattered palindromic subwords (`|w| ≤ SP(w)`). -/
 theorem length_le_scatteredPalSubwordCount (w : List α) :
     w.length ≤ w.scatteredPalSubwordCount := by
   let c : Fin w.length → ℕ := fun i ↦
-    ((Finset.range i.1).filter fun j ↦ w[j]? = some w[i]).card
+    ((Finset.range i.val).filter fun j ↦ w[j]? = some w[i]).card
   let f : Fin w.length → List α := fun i ↦ List.replicate (1 + c i) w[i]
   have hf_mem : ∀ i ∈ (Finset.univ : Finset (Fin w.length)), f i ∈ w.scatteredPalSubwords := by
     intro i _
@@ -510,10 +515,10 @@ theorem length_le_scatteredPalSubwordCount (w : List α) :
     refine ⟨?_, ?_, ?_⟩
     · rw [replicate_sublist_iff]
       rw [← card_range_filter_getElem?_eq_count]
-      let S₁ := (Finset.range i.1).filter fun j ↦ w[j]? = some w[i]
+      let S₁ := (Finset.range i.val).filter fun j ↦ w[j]? = some w[i]
       let S₂ := (Finset.range w.length).filter fun j ↦ w[j]? = some w[i]
-      have hnot : i.1 ∉ S₁ := by simp [S₁]
-      have hsub : insert i.1 S₁ ⊆ S₂ := by
+      have hnot : i.val ∉ S₁ := by simp [S₁]
+      have hsub : insert i.val S₁ ⊆ S₂ := by
         intro j hj
         simp only [S₁, S₂, Finset.mem_insert, Finset.mem_filter, Finset.mem_range] at hj ⊢
         rcases hj with rfl | ⟨hji, hget⟩
@@ -535,11 +540,11 @@ theorem length_le_scatteredPalSubwordCount (w : List α) :
     have hlen := congrArg length heq
     simp only [f, length_replicate] at hlen
     have hc_eq : c i₁ = c i₂ := by omega
-    rcases lt_trichotomy i₁.1 i₂.1 with hlt | heq_val | hgt
-    · let S₁ := (Finset.range i₁.1).filter fun j ↦ w[j]? = some w[i₁]
-      let S₂ := (Finset.range i₂.1).filter fun j ↦ w[j]? = some w[i₂]
-      have hnot : i₁.1 ∉ S₁ := by simp [S₁]
-      have hsub : insert i₁.1 S₁ ⊆ S₂ := by
+    rcases lt_trichotomy i₁.val i₂.val with hlt | heq_val | hgt
+    · let S₁ := (Finset.range i₁.val).filter fun j ↦ w[j]? = some w[i₁]
+      let S₂ := (Finset.range i₂.val).filter fun j ↦ w[j]? = some w[i₂]
+      have hnot : i₁.val ∉ S₁ := by simp [S₁]
+      have hsub : insert i₁.val S₁ ⊆ S₂ := by
         intro j hj
         simp only [S₁, S₂, Finset.mem_insert, Finset.mem_filter, Finset.mem_range] at hj ⊢
         rcases hj with rfl | ⟨hji, hget⟩
@@ -552,10 +557,10 @@ theorem length_le_scatteredPalSubwordCount (w : List α) :
       change c i₁ + 1 ≤ c i₂ at hcard
       omega
     · exact Fin.ext heq_val
-    · let S₁ := (Finset.range i₂.1).filter fun j ↦ w[j]? = some w[i₂]
-      let S₂ := (Finset.range i₁.1).filter fun j ↦ w[j]? = some w[i₁]
-      have hnot : i₂.1 ∉ S₁ := by simp [S₁]
-      have hsub : insert i₂.1 S₁ ⊆ S₂ := by
+    · let S₁ := (Finset.range i₂.val).filter fun j ↦ w[j]? = some w[i₂]
+      let S₂ := (Finset.range i₁.val).filter fun j ↦ w[j]? = some w[i₁]
+      have hnot : i₂.val ∉ S₁ := by simp [S₁]
+      have hsub : insert i₂.val S₁ ⊆ S₂ := by
         intro j hj
         simp only [S₁, S₂, Finset.mem_insert, Finset.mem_filter, Finset.mem_range] at hj ⊢
         rcases hj with rfl | ⟨hji, hget⟩

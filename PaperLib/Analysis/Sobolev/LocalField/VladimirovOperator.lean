@@ -22,6 +22,11 @@ continuous Sobolev Fourier multipliers `LocalFieldAnalysis.vladimirovSobolevCLM`
 $\mathcal{D}(K^n)$, invariance of $\mathcal{H}_\infty^{\mathbb{R}}(K^n)$, non-surjectivity for
 all $n \ge 1$ and $\alpha > 0$, non-openness / discontinuous inverse via $L^2$-unit shell
 sequences, and a concrete witness on $\mathbb{Q}_2^2$. All results use standard Lean axioms.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

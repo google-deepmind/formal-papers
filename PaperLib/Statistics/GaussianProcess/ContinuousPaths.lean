@@ -52,6 +52,12 @@ and batch and rank-1 simple-kriging mean/covariance updates:
    `ProbabilityTheory.gpStepMeanCont`, `ProbabilityTheory.gpStepCovCont`,
    `ProbabilityTheory.standardBorel_continuousMap_euclidean`, and
    `ProbabilityTheory.exists_gpStepCov_degenerate_sharpness_witness`.
+
+## References
+
+* Jack M. Buckingham, Sebastian Rojas Gonzalez, Juergen Branke, *Knowledge Gradient for
+  Multi-Objective Bayesian Optimization with Decoupled Evaluations*, arXiv:2302.01310 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,14 +117,14 @@ theorem aemeasurable_continuousMap_iff (f : Ω → C(X, F)) :
   have : SeparableSpace X := TopologicalSpace.SecondCountableTopology.to_separableSpace
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense X
   have : Countable D := hD_count.to_subtype
-  let g₀ : D → Ω → F := fun d ↦ (hf d.1).mk (fun ω ↦ f ω d.1)
+  let g₀ : D → Ω → F := fun d ↦ (hf d.val).mk (fun ω ↦ f ω d.val)
   obtain ⟨S, hNS, hS_meas, hPS⟩ := exists_measurable_superset_of_null
-    (ae_iff.1 (ae_all_iff.2 fun d : D ↦ show ∀ᵐ ω ∂P, f ω d.1 = g₀ d ω from (hf d.1).ae_eq_mk))
-  have hedist_eq : ∀ h q : C(X, F), edist h q = ⨆ d : D, edist (h d.1) (q d.1) := fun h q ↦ by
+    (ae_iff.1 (ae_all_iff.2 fun d : D ↦ show ∀ᵐ ω ∂P, f ω d.val = g₀ d ω from (hf d.val).ae_eq_mk))
+  have hedist_eq : ∀ h q : C(X, F), edist h q = ⨆ d : D, edist (h d.val) (q d.val) := fun h q ↦ by
     refine le_antisymm ?_ (iSup_le fun d ↦ by
       rw [edist_dist, edist_dist]
-      exact ENNReal.ofReal_le_ofReal (ContinuousMap.dist_apply_le_dist d.1))
-    set M : ℝ≥0∞ := ⨆ d : D, edist (h d.1) (q d.1)
+      exact ENNReal.ofReal_le_ofReal (ContinuousMap.dist_apply_le_dist d.val))
+    set M : ℝ≥0∞ := ⨆ d : D, edist (h d.val) (q d.val)
     by_cases hM : M = ⊤
     · simp [hM]
     · have hM_coe : ENNReal.ofReal M.toReal = M := ENNReal.ofReal_toReal hM
@@ -126,13 +132,13 @@ theorem aemeasurable_continuousMap_iff (f : Ω → C(X, F)) :
       refine (ContinuousMap.dist_le ENNReal.toReal_nonneg).2 fun x ↦
         ((isClosed_le (h.continuous.dist q.continuous) continuous_const).closure_subset_iff.2
           fun y hy ↦ ?_) (hD_dense.closure_eq ▸ Set.mem_univ x)
-      have hle : edist (h y) (q y) ≤ M := le_iSup (fun d : D ↦ edist (h d.1) (q d.1)) ⟨y, hy⟩
+      have hle : edist (h y) (q y) ≤ M := le_iSup (fun d : D ↦ edist (h d.val) (q d.val)) ⟨y, hy⟩
       rwa [← hM_coe, edist_dist, ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg] at hle
   have : SeparableSpace C(X, F) := TopologicalSpace.SecondCountableTopology.to_separableSpace
   obtain ⟨q, hq_dense⟩ := TopologicalSpace.exists_dense_seq C(X, F)
-  let p : ℕ → ℕ → Ω → Prop := fun n k ω ↦ (⨆ d : D, edist (g₀ d ω) (q k d.1)) < (2 : ℝ≥0∞)⁻¹ ^ n
+  let p : ℕ → ℕ → Ω → Prop := fun n k ω ↦ (⨆ d : D, edist (g₀ d ω) (q k d.val)) < (2 : ℝ≥0∞)⁻¹ ^ n
   have hp_meas : ∀ n k, MeasurableSet {ω | p n k ω} := fun n k ↦ measurableSet_lt
-    (Measurable.iSup fun d ↦ ((hf d.1).measurable_mk).edist measurable_const) measurable_const
+    (Measurable.iSup fun d ↦ ((hf d.val).measurable_mk).edist measurable_const) measurable_const
   classical
   let φ : ℕ → Ω → ℕ := fun n ω ↦ if h : ∃ k, p n k ω then Nat.find h else 0
   have hφ_meas : ∀ n, Measurable (φ n) := fun n ↦ measurable_to_countable' fun k ↦ by
@@ -162,7 +168,7 @@ theorem aemeasurable_continuousMap_iff (f : Ω → C(X, F)) :
     by filter_upwards [compl_mem_ae_iff.2 hPS] with ω hω; have hω' : ω ∉ S := hω; simp [g, hω']⟩
   by_cases hω : ω ∈ S
   · simp [h_approx, g, hω]
-  · have hωN : ∀ d : D, f ω d.1 = g₀ d ω := fun d ↦ by
+  · have hωN : ∀ d : D, f ω d.val = g₀ d ω := fun d ↦ by
       by_contra hnot; exact hω (hNS fun hall ↦ hnot (hall d))
     rw [EMetric.tendsto_atTop]
     intro ε hε
@@ -200,7 +206,7 @@ private noncomputable def exists_pouCoverData (X : Type*) [MetricSpace X] [Compa
     (fun x : X ↦ Metric.ball x (1 / ((k : ℝ) + 1))) (fun _ ↦ Metric.isOpen_ball)
     (fun x _ ↦ Set.mem_iUnion.2 ⟨x, Metric.mem_ball_self (by positivity)⟩)
   let s := hsub.choose
-  let xs : Fin s.card → X := fun i ↦ (s.equivFin.symm i).1
+  let xs : Fin s.card → X := fun i ↦ (s.equivFin.symm i).val
   have hpou := exists_continuous_sum_one_of_isOpen_isCompact
     (fun i : Fin s.card ↦ Metric.isOpen_ball (x := xs i) (ε := 1 / ((k : ℝ) + 1)))
     isCompact_univ fun x hx ↦ by
@@ -246,7 +252,7 @@ private lemma tendsto_pouApproxOp {X F : Type*} [MetricSpace X] [CompactSpace X]
   have happ : pouApproxOp (C k).xs (C k).ρ g x =
       ∑ i : Fin (C k).n, (C k).ρ i x • g ((C k).xs i) := by
     dsimp [pouApproxOp, pouApproxEval]; simp
-  rw [ContinuousMap.sub_apply, happ]
+  rw [sub_apply, happ]
   conv_lhs => rw [hgx, ← Finset.sum_sub_distrib]
   calc ‖∑ i : Fin (C k).n, ((C k).ρ i x • g ((C k).xs i) - (C k).ρ i x • g x)‖
     _ ≤ ∑ i : Fin (C k).n, ‖(C k).ρ i x • g ((C k).xs i) - (C k).ρ i x • g x‖ := norm_sum_le _ _
@@ -690,7 +696,7 @@ theorem map_continuousMap [MetricSpace X] [Finite ι]
   refine ⟨⟨fun I ↦ ?_⟩, ?_, ?_⟩
   · have hcont : Continuous
         (fun γ : C(X, EuclideanSpace ℝ ι) ↦ I.restrict (flattenMultiProcess (fun x γ ↦ γ x) · γ)) :=
-      continuous_pi fun p ↦ hcoord p.1.1 p.1.2
+      continuous_pi fun p ↦ hcoord p.val.1 p.val.2
     refine ⟨hcont.aemeasurable, ?_⟩
     rw [AEMeasurable.map_map_of_aemeasurable hcont.aemeasurable hg]
     exact (h.isGaussianProcess.hasGaussianLaw I).isGaussian_map
@@ -891,8 +897,8 @@ theorem IsMultiCovarianceKernel.gpStepCov {K : X → X → Matrix ι ι ℝ}
       ext x x' i j; simp [ProbabilityTheory.gpStepCov_apply, hK.eq_zero_of_diag_zero hK0 x i]]
   · intro I
     let K_nn : Matrix Unit Unit ℝ := Matrix.of fun _ _ ↦ d
-    let K_mm : Matrix I I ℝ := Matrix.of fun p q : I ↦ flattenMultiKernel K p.1 q.1
-    let K_mn : Matrix I Unit ℝ := Matrix.of fun p _ ↦ flattenMultiKernel K p.1 (x₀, i₀)
+    let K_mm : Matrix I I ℝ := Matrix.of fun p q : I ↦ flattenMultiKernel K p.val q.val
+    let K_mn : Matrix I Unit ℝ := Matrix.of fun p _ ↦ flattenMultiKernel K p.val (x₀, i₀)
     have hK_nn_posdef : K_nn.PosDef := by
       refine Matrix.PosDef.of_dotProduct_mulVec_pos (by ext u v; rfl) fun x hx ↦ ?_
       have hx0 : x () ≠ 0 := fun h0 ↦ hx (funext fun () ↦ h0)
@@ -905,18 +911,18 @@ theorem IsMultiCovarianceKernel.gpStepCov {K : X → X → Matrix ι ι ℝ}
         (fun h ↦ absurd (Finset.mem_univ ()) h)]
       exact mul_inv_cancel₀ hd_pos.ne')
     have hschur : (Matrix.of fun p q : I ↦
-        flattenMultiKernel (ProbabilityTheory.gpStepCov K x₀ i₀ v₀) p.1 q.1) =
+        flattenMultiKernel (ProbabilityTheory.gpStepCov K x₀ i₀ v₀) p.val q.val) =
         simpleKrigingPredCov K_mm K_mn K_nn := by
       ext p q
       rw [simpleKrigingPredCov_apply, hinv]
       simp [flattenMultiKernel, ProbabilityTheory.gpStepCov, K_mm, K_mn, Matrix.mul_apply,
-        Function.swap, hK.symm q.1.1 x₀ q.1.2 i₀, div_eq_mul_inv, d]
+        Function.swap, hK.symm q.val.1 x₀ q.val.2 i₀, div_eq_mul_inv, d]
       ring
     let idx : Unit ⊕ I → (insert (x₀, i₀) I : Finset (X × ι)) :=
       Sum.elim (fun _ ↦ ⟨(x₀, i₀), Finset.mem_insert_self _ _⟩)
-        (fun p : I ↦ ⟨p.1, Finset.mem_insert_of_mem p.2⟩)
+        (fun p : I ↦ ⟨p.val, Finset.mem_insert_of_mem p.property⟩)
     let B₁ : Matrix (Unit ⊕ I) (Unit ⊕ I) ℝ := (Matrix.of fun y y' :
-      (insert (x₀, i₀) I : Finset (X × ι)) ↦ flattenMultiKernel K y.1 y'.1).submatrix idx idx
+      (insert (x₀, i₀) I : Finset (X × ι)) ↦ flattenMultiKernel K y.val y'.val).submatrix idx idx
     let B₂ : Matrix (Unit ⊕ I) (Unit ⊕ I) ℝ := Matrix.fromBlocks (Matrix.of fun _ _ ↦ v₀) 0 0 0
     have hB₂ : B₂.PosSemidef := by
       refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun z ↦ ?_
@@ -930,7 +936,7 @@ theorem IsMultiCovarianceKernel.gpStepCov {K : X → X → Matrix ι ι ℝ}
       · simp only [fromBlocks_apply₁₂, transpose_apply, Matrix.add_apply, B₁, B₂, idx, K_mn,
           Matrix.submatrix_apply, Matrix.of_apply, Sum.elim_inl, Sum.elim_inr, Matrix.zero_apply,
           add_zero]
-        exact IsCovarianceKernel.symm hK w.1 (x₀, i₀)
+        exact IsCovarianceKernel.symm hK w.val (x₀, i₀)
       · simp [B₁, B₂, idx, K_mn]
       · simp [B₁, B₂, idx, K_mm]
     rw [hschur]; exact posSemidef_simpleKrigingPredCov hK_nn_posdef
@@ -1041,13 +1047,13 @@ theorem exists_gpStepCov_degenerate_sharpness_witness :
   let K₀ : Unit → Unit → Matrix (Fin 1) (Fin 1) ℝ := fun _ _ ↦ 0
   have hK₀ : IsMultiCovarianceKernel K₀ := fun I ↦
     Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (by ext u v; rfl) fun z ↦ by
-      rw [show star z ⬝ᵥ ((Matrix.of fun p q : I ↦ flattenMultiKernel K₀ p.1 q.1) *ᵥ z) = 0 by
+      rw [show star z ⬝ᵥ ((Matrix.of fun p q : I ↦ flattenMultiKernel K₀ p.val q.val) *ᵥ z) = 0 by
         simp [dotProduct, Matrix.mulVec, K₀, flattenMultiKernel]]
   let K₁ : Unit → Unit → Matrix (Fin 1) (Fin 1) ℝ := fun _ _ ↦ Matrix.of fun _ _ ↦ 1
   have hK₁ : IsMultiCovarianceKernel K₁ := fun I ↦ by
     classical
     refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (by ext u v; rfl) fun z ↦ ?_
-    rw [show star z ⬝ᵥ ((Matrix.of fun p q : I ↦ flattenMultiKernel K₁ p.1 q.1) *ᵥ z) =
+    rw [show star z ⬝ᵥ ((Matrix.of fun p q : I ↦ flattenMultiKernel K₁ p.val q.val) *ᵥ z) =
         (∑ u : I, z u) ^ 2 by
       simp only [dotProduct, Matrix.mulVec, K₁, flattenMultiKernel, Matrix.of_apply,
         Pi.star_apply, RCLike.star_def, conj_trivial, sq, Finset.sum_mul, Finset.mul_sum,

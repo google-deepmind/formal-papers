@@ -40,6 +40,11 @@ All declarations in this module are proved using only standard Lean axioms.
   `Real.limsup_katzourakisSeries_eq_top`.
 - **Global precise Hölder regularity**: `Real.isPreciselyHolder_katzourakisSeries`,
   `Real.exists_isPreciselyHolder_even_periodic_bounded`.
+
+## References
+
+* Maria Girardi, Ralph Howard, *Continuous nowhere differentiable multivariate functions*,
+  arXiv:2510.13061 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

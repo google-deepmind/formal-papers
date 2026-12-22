@@ -7,12 +7,16 @@ import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Pi.Parseval
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
@@ -146,7 +150,7 @@ private lemma integral_hermite_succ_mul_eq_gaussianReal (k : ℕ) {g : ℝ → �
       using hp
   have hmem_poly (p : Polynomial ℤ) : Integrable (fun x : ℝ ↦ Polynomial.aeval x p)
       (gaussianReal 0 1) := by
-    have hm := TauCeti.memLp_two_eval_gaussianReal 0 1 (p.map (algebraMap ℤ ℝ))
+    have hm := TauCeti.memLp_eval_gaussianReal 0 1 (p.map (algebraMap ℤ ℝ)) (p := 2) (by norm_num)
     simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using hm.integrable one_le_two
   have hmul_int (p : Polynomial ℤ) {u : ℝ → ℝ} (hu : Continuous u) {C : ℝ} (hC : ∀ x, |u x| ≤ C) :
       Integrable (fun x : ℝ ↦ Polynomial.aeval x p * u x) (gaussianReal 0 1) := by
@@ -321,16 +325,17 @@ private lemma variance_le_half_sum_integral_fderiv_sq_of_even_pi {ι : Type*} [F
     let S : Set (ι → ℕ) := {b : ι → ℕ | b i ≠ 0}
     let e : (ι → ℕ) ≃ S :=
       { toFun := fun a ↦ ⟨inc a, by simp [S, inc]⟩
-        invFun := fun b ↦ Function.update b.1 i (b.1 i - 1)
+        invFun := fun b ↦ Function.update b.val i (b.val i - 1)
         left_inv := fun a ↦ by ext j; by_cases hji : j = i <;> simp [inc, hji]
         right_inv := fun b ↦ Subtype.ext <| by
           ext j; by_cases hji : j = i
-          · subst hji; simp only [inc, Function.update_self]; have := b.2; dsimp [S] at this; omega
+          · subst hji; simp only [inc, Function.update_self]; have :=
+            b.property; dsimp [S] at this; omega
           · simp [inc, hji] }
     have hshift : (fun a : ι → ℕ ↦ (∫ x, H a x * dg i x ∂μπ) ^ 2) =
-        fun a ↦ ((e a).1 i : ℝ) * c (e a).1 ^ 2 := by
+        fun a ↦ ((e a).val i : ℝ) * c (e a).val ^ 2 := by
       ext a; rw [hcoeff_dg i a, mul_pow, Real.sq_sqrt (by positivity)]; simp [e, inc]
-    have hcomp_sum : Summable fun b : S ↦ (b.1 i : ℝ) * c b.1 ^ 2 :=
+    have hcomp_sum : Summable fun b : S ↦ (b.val i : ℝ) * c b.val ^ 2 :=
       e.summable_iff.mp (hsum_dg.congr fun a ↦ congr_fun hshift a)
     have hind_eq : (Set.indicator S fun b : ι → ℕ ↦ (b i : ℝ) * c b ^ 2) =
         fun b ↦ (b i : ℝ) * c b ^ 2 := funext fun b ↦ by
@@ -338,7 +343,7 @@ private lemma variance_le_half_sum_integral_fderiv_sq_of_even_pi {ι : Type*} [F
     have hsum_i : Summable fun a : ι → ℕ ↦ (a i : ℝ) * c a ^ 2 :=
       hind_eq ▸ (summable_subtype_iff_indicator (s := S)).mp hcomp_sum
     refine ⟨?_, hsum_i⟩
-    rw [← hparseval_dg, hshift, e.tsum_eq (fun b : S ↦ (b.1 i : ℝ) * c b.1 ^ 2),
+    rw [← hparseval_dg, hshift, e.tsum_eq (fun b : S ↦ (b.val i : ℝ) * c b.val ^ 2),
       tsum_subtype S (fun b ↦ (b i : ℝ) * c b ^ 2), hind_eq]
   have hsum_deg (i : ι) : Summable fun a : ι → ℕ ↦ (a i : ℝ) * c a ^ 2 := (hstep_and_sum i).2
   have hsum_total : Summable fun a : ι → ℕ ↦ (∑ i, (a i : ℝ)) * c a ^ 2 := by
@@ -564,7 +569,8 @@ theorem variance_sq_eq_half_integral_deriv_sq_gaussianReal :
     variance (fun x : ℝ ↦ x ^ 2) (gaussianReal 0 1) = 2 ∧
       (1 / 2 : ℝ) * ∫ x, deriv (fun y : ℝ ↦ y ^ 2) x ^ 2 ∂gaussianReal 0 1 = 2 := by
   have hmem : MemLp (fun x : ℝ ↦ x ^ 2) 2 (gaussianReal 0 1) := by
-    have hp := TauCeti.memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2 : Polynomial ℝ)
+    have hp := TauCeti.memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2 : Polynomial ℝ) (p := 2)
+      (by norm_num)
     have heq : (fun x : ℝ ↦ (Polynomial.X ^ 2 : Polynomial ℝ).eval x) = fun x ↦ x ^ 2 := by
       ext x; simp
     rwa [heq] at hp

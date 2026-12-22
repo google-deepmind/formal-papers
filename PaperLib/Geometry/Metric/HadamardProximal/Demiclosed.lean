@@ -49,6 +49,9 @@ All results in this module are proved unconditionally under standard Lean axioms
   doi:10.1007/978-3-0348-8918-6.
 - William A. Kirk and Banchong Panyanak, *A concept of convergence in geodesic spaces*, Nonlinear
   Analysis: Theory, Methods & Applications (2008), doi:10.1016/j.na.2007.04.011.
+* Muhammad Aqeel Ahmad Khan, Hafiza Arham Maqbool, *A multi-step approximant for fixed point
+  problem and convex optimization problem in Hadamard spaces*, arXiv:1802.09717 (2018) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

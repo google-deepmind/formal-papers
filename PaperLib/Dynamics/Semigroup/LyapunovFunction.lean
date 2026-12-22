@@ -47,6 +47,12 @@ topological spaces, pseudometric spaces, metric spaces, and real normed spaces:
   `Dynamics.Semigroup.isContinuousSemigroup_planarRotationFlow`,
   `Dynamics.Semigroup.not_isGradientSystem_planarRotationFlow`: concrete witnesses and
   non-tautology counterexamples.
+
+## References
+
+* Andrea Angiuli, Jean-Pierre Fouque, Mathieu Laurière, Mengrui Zhang, *Convergence of
+  Multi-Scale Reinforcement Q-Learning Algorithms for Mean Field Game and Control Problems*,
+  arXiv:2312.06659 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

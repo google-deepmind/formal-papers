@@ -70,6 +70,11 @@ quantitative `L²` upper bounds on both `locationFisherInfo (P.map F)` and
   `InformationTheory.gaussianFisherInfoDistance_bimodalGaussianMixture_pos`,
   `InformationTheory.gaussianFisherInfoDistance_bimodalGaussianMixture_ne_top`:
   non-vacuity witnesses separating `I_G = 0`, `0 < I_G < ∞`, and `I_G = ∞`.
+
+## References
+
+* Nguyen Tien Dung, *Rates of Fisher information convergence in the central limit theorem for
+  nonlinear statistics*, arXiv:2205.14446 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

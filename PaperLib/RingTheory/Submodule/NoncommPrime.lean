@@ -65,6 +65,11 @@ $r \cdot M \subseteq N$ (i.e., $r \in N.\mathrm{colonTwoSided}$) or $m \in N$. T
   `Submodule.isNoncommPrime_firstRowRightIdeal_matrix_rat`,
   `Submodule.not_mul_mem_left_firstRowRightIdeal_matrix_rat`, `not_isPrimeModule_zmod_four`:
   concrete noncommutative witnesses over `Matrix (Fin 2) (Fin 2) ℚ` and negative witness `ZMod 4`.
+
+## References
+
+* Mete Burak Calci, Sait Halicioglu, Abdullah Harmanci, Burcu Ungor, *Prime Structures in a
+  Morita Context*, arXiv:1812.02920 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

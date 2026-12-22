@@ -20,6 +20,12 @@ $\int_U \sigma_2(DF) \psi\,dx$ on $W^{1,2}_{\mathrm{loc}}(U)$ vector fields.
 * `NormalizedPLaplace.abs_setIntegral_sigma2Matrix_powerGradient_mul_sq_le`
 * `NormalizedPLaplace.tendsto_setIntegral_sigma2Matrix_weakJacobianMatrix_mul_of_bdd`
 * `NormalizedPLaplace.tendsto_setIntegral_sigma2Matrix_weakJacobianMatrix_mul`
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -42,6 +42,12 @@ the exact `α = 1` Nečas–Babuška duality isometry `optimalTestDualEquiv`:
   `ContinuousLinearMap.optimalTestDualEquivOfFlip`,
   `ContinuousLinearMap.existsUnique_of_optimalTestNorm`,
   `ContinuousLinearMap.existsUnique_of_optimalTestNorm_of_flip`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,11 @@ proved under standard Lean axioms.
   `computableInPolyTime_decTwoSAT`, `twoSATLanguage_inP`, `twoSATLanguage_inNP`, `solveTwoSAT`,
   `length_solveTwoSAT`, `solveTwoSAT_satisfies_of_isSatisfiable`, `isSatisfiable_iff_solveTwoSAT`,
   `computableInPolyTime_solveTwoSAT`.
+
+## References
+
+* Niranjan Nair, *Halfspace separation in geodesic convexity*, arXiv:2604.16159 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,20 +303,20 @@ theorem isSatisfiable_iff_no_contradictory_cycle (Φ : TwoSATInstance) :
 (`1^k 0`) followed by four unary tokens per clause (variable index and `0`/`1` polarity bit). -/
 def encodeTwoSAT (Φ : TwoSATInstance) : List Bool :=
   encodeUnaryNat Φ.numVars ++ Φ.clauses.flatMap fun c ↦
-    encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-    encodeUnaryNat c.2.1.1 ++ encodeUnaryNat (cond c.2.2 1 0)
+    encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+    encodeUnaryNat c.2.1.val ++ encodeUnaryNat (cond c.2.2 1 0)
 
 lemma encodeTwoSAT_def (Φ : TwoSATInstance) :
     encodeTwoSAT Φ = encodeUnaryNat Φ.numVars ++ Φ.clauses.flatMap fun c ↦
-      encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-      encodeUnaryNat c.2.1.1 ++ encodeUnaryNat (cond c.2.2 1 0) := rfl
+      encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+      encodeUnaryNat c.2.1.val ++ encodeUnaryNat (cond c.2.2 1 0) := rfl
 
 /-- The number of variables of `Φ` is bounded by the bit-length of `encodeTwoSAT Φ`. -/
 theorem le_length_encodeTwoSAT (Φ : TwoSATInstance) :
     Φ.numVars ≤ (encodeTwoSAT Φ).length := by simp [encodeTwoSAT]; omega
 
 private def twoSATClauseRow {n : ℕ} (c : TwoSATClause n) : List ℕ :=
-  [c.1.1.1, cond c.1.2 1 0, c.2.1.1, cond c.2.2 1 0]
+  [c.1.1.val, cond c.1.2 1 0, c.2.1.val, cond c.2.2 1 0]
 
 private def twoSATTokens (Φ : TwoSATInstance) : List ℕ :=
   Φ.numVars :: Φ.clauses.flatMap twoSATClauseRow
@@ -449,13 +454,13 @@ private lemma computableInPolyTime_clauseToken_twoSAT (off : ℕ) :
 
 namespace TwoSATInstance
 /-- Variable index of the first literal of clause `j` in `Φ` (`0` if `j` is out of bounds). -/
-def clauseLit1Var (Φ : TwoSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.1.1.1).getD 0
+def clauseLit1Var (Φ : TwoSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.1.1.val).getD 0
 
 /-- Polarity bit of the first literal of clause `j` in `Φ` (`false` if `j` is out of bounds). -/
 def clauseLit1Pol (Φ : TwoSATInstance) (j : ℕ) : Bool := (Φ.clauses[j]?.map (·.1.2)).getD false
 
 /-- Variable index of the second literal of clause `j` in `Φ` (`0` if `j` is out of bounds). -/
-def clauseLit2Var (Φ : TwoSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.2.1.1).getD 0
+def clauseLit2Var (Φ : TwoSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.2.1.val).getD 0
 
 /-- Polarity bit of the second literal of clause `j` in `Φ` (`false` if `j` is out of bounds). -/
 def clauseLit2Pol (Φ : TwoSATInstance) (j : ℕ) : Bool := (Φ.clauses[j]?.map (·.2.2)).getD false
@@ -535,17 +540,17 @@ theorem computableInPolyTime_twoSATClauseLit2Pol :
 private def idxToLit (n i : ℕ) (hi : i < 2 * n) : TwoSATLiteral n :=
   (⟨i / 2, by omega⟩, decide (i % 2 = 1))
 
-private def litToIdx {n : ℕ} (l : TwoSATLiteral n) : ℕ := 2 * l.1.1 + if l.2 then 1 else 0
+private def litToIdx {n : ℕ} (l : TwoSATLiteral n) : ℕ := 2 * l.1.val + if l.2 then 1 else 0
 
 private lemma litToIdx_lt {n : ℕ} (l : TwoSATLiteral n) : litToIdx l < 2 * n := by
-  have := l.1.2; cases h : l.2 <;> simp [litToIdx, h]; omega
+  have := l.1.isLt; cases h : l.2 <;> simp [litToIdx, h]; omega
 
 private lemma litToIdx_neg {n : ℕ} (l : TwoSATLiteral n) :
-    litToIdx l.neg = 2 * l.1.1 + if l.2 then 0 else 1 := by
+    litToIdx l.neg = 2 * l.1.val + if l.2 then 0 else 1 := by
   cases h : l.2 <;> simp [litToIdx, TwoSATLiteral.neg, h]
 
 private lemma litToIdx_eq {n : ℕ} (l : TwoSATLiteral n) :
-    litToIdx l = 2 * l.1.1 + if l.2 then 1 else 0 := rfl
+    litToIdx l = 2 * l.1.val + if l.2 then 1 else 0 := rfl
 
 private lemma idxToLit_litToIdx {n : ℕ} (l : TwoSATLiteral n) :
     idxToLit n (litToIdx l) (litToIdx_lt l) = l := by
@@ -601,7 +606,7 @@ private lemma getD_matrix {m a b : ℕ} (f : ℕ → ℕ → Bool) (ha : a < m) 
 
 private lemma length_matrix (m : ℕ) (f : ℕ → ℕ → Bool) :
     ((List.range m).flatMap fun i ↦ (List.range m).map fun j ↦ f i j).length = m * m := by
-  simp [List.length_flatMap, List.map_const', List.sum_replicate, smul_eq_mul]
+  simp [List.length_flatMap, List.map_const', List.sum_replicate]
 
 private lemma finset_sup_bool_eq_true_iff {α : Type*} (s : Finset α) (f : α → Bool) :
     s.sup f = true ↔ ∃ w ∈ s, f w = true := by
@@ -976,18 +981,18 @@ private lemma validReachMat_solveMatrix {Φ : TwoSATInstance} (hsat : Φ.IsSatis
 /-- Completeness of `solveTwoSAT`: whenever `Φ` is satisfiable, the assignment extracted from
 `solveTwoSAT Φ` satisfies every clause of `Φ`. -/
 theorem solveTwoSAT_satisfies_of_isSatisfiable {Φ : TwoSATInstance} (hsat : Φ.IsSatisfiable) :
-    ∀ c ∈ Φ.clauses, c.Satisfies (fun v ↦ (solveTwoSAT Φ).getD v.1 false) := by
+    ∀ c ∈ Φ.clauses, c.Satisfies (fun v ↦ (solveTwoSAT Φ).getD v.val false) := by
   have hM := validReachMat_solveMatrix hsat; let M := twoSATSolveMatrix Φ
-  let τ : Fin Φ.numVars → Bool := fun v ↦ (solveTwoSAT Φ).getD v.1 false
-  have hτ : ∀ v : Fin Φ.numVars, τ v = matAt Φ.numVars M (2 * v.1) (2 * v.1 + 1) := fun v ↦ by
+  let τ : Fin Φ.numVars → Bool := fun v ↦ (solveTwoSAT Φ).getD v.val false
+  have hτ : ∀ v : Fin Φ.numVars, τ v = matAt Φ.numVars M (2 * v.val) (2 * v.val + 1) := fun v ↦ by
     dsimp only [τ, matAt]; rw [solveTwoSAT_def, List.getD_eq_getElem?_getD, List.getElem?_map]
     simp [M]
   have hforce : ∀ l : TwoSATLiteral Φ.numVars, τ l.1 ≠ l.2 →
       matAt Φ.numVars M (litToIdx l) (litToIdx l.neg) = true := fun ⟨v, b⟩ hne ↦ by
     cases b
     · simpa [litToIdx, TwoSATLiteral.neg, matAt, hτ v] using hne
-    · have hF : matAt Φ.numVars M (2 * v.1) (2 * v.1 + 1) = false := by simpa [hτ v] using hne
-      exact (hM.decided_lt v.1 v.2).elim
+    · have hF : matAt Φ.numVars M (2 * v.val) (2 * v.val + 1) = false := by simpa [hτ v] using hne
+      exact (hM.decided_lt v.val v.isLt).elim
         (fun hT ↦ by simpa [litToIdx, TwoSATLiteral.neg, matAt] using hT)
         fun hT ↦ absurd (hF.symm.trans hT) (by decide)
   have himp {l₁ l₂ : TwoSATLiteral Φ.numVars} (h : impStep Φ l₁ l₂) :
@@ -1001,12 +1006,12 @@ theorem solveTwoSAT_satisfies_of_isSatisfiable {Φ : TwoSATInstance} (hsat : Φ.
       (litToIdx_lt _) (hforce c.2 hunsat.2) (himp ⟨c, hc, Or.inr ⟨rfl, rfl⟩⟩))
   cases hb : c.1.2 <;> simp only [TwoSATLiteral.neg, litToIdx, hb, Bool.not_false, Bool.not_true,
     Bool.false_eq_true, ↓reduceIte] at h1 hback
-  · exact hM.no_cycle c.1.1.1 c.1.1.2 ⟨hback, h1⟩
-  · exact hM.no_cycle c.1.1.1 c.1.1.2 ⟨h1, hback⟩
+  · exact hM.no_cycle c.1.1.val c.1.1.isLt ⟨hback, h1⟩
+  · exact hM.no_cycle c.1.1.val c.1.1.isLt ⟨h1, hback⟩
 
 /-- `Φ` is satisfiable iff `solveTwoSAT Φ` satisfies all clauses of `Φ`. -/
 theorem isSatisfiable_iff_solveTwoSAT (Φ : TwoSATInstance) : Φ.IsSatisfiable ↔
-    ∀ c ∈ Φ.clauses, c.Satisfies (fun v ↦ (solveTwoSAT Φ).getD v.1 false) :=
+    ∀ c ∈ Φ.clauses, c.Satisfies (fun v ↦ (solveTwoSAT Φ).getD v.val false) :=
   ⟨solveTwoSAT_satisfies_of_isSatisfiable, fun h ↦ ⟨_, h⟩⟩
 
 /-- The constructive 2-SAT solver `solveTwoSAT` is computable in polynomial time. -/

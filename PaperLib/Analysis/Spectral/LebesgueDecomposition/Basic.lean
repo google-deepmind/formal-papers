@@ -4,6 +4,7 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Additivity
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 
 /-!
 # Spectral Subspaces, Projections, and Basic PVM Identities
@@ -17,10 +18,10 @@ Borel energy sets.
 
 ## Main declarations
 
-- General PVM identities (`TauCeti.ProjValMeasure`): `diag_zero`, `diag_apply_eq_zero_iff`,
-  `proj_apply_eq_self_iff_diag_compl_eq_zero`, `mem_range_proj_iff`, `diag_proj`,
-  `restrict_diag_eq_diag_proj`, `diag_add_of_forall_inner_proj_eq_zero`,
-  `proj_eq_zero_iff_forall_mem_diag_eq_zero`, `integral_apply_mem_topologicalClosure_span_proj`.
+- General PVM identities (`TauCeti.ProjValMeasure`): `diag_apply_eq_zero_iff`,
+  `proj_apply_eq_self_iff_diag_compl_eq_zero`, `mem_range_proj_iff`,
+  `restrict_diag_eq_diag_proj`, `proj_eq_zero_iff_forall_mem_diag_eq_zero`,
+  `integral_apply_mem_topologicalClosure_span_proj`.
 - Spectral subspaces (`TauCeti.ProjValMeasure`): `continuousSubspace`, `purePointSubspace`,
   `absolutelyContinuousSubspace`, `singularSubspace`, `singularContinuousSubspace`, together with
   `mem_continuousSubspace_iff_proj_singleton`, `continuousSubspace_eq_iInf_ker`, and their
@@ -40,7 +41,7 @@ private lemma measure_eq_zero_of_countable_of_forall_singleton {X : Type*} [Meas
     {μ : Measure X} {s : Set X} (hs : s.Countable) (h : ∀ x ∈ s, μ {x} = 0) : μ s = 0 := by
   have : Countable ↥s := hs.to_subtype
   have hcov : s = ⋃ x : ↥s, ({(x : X)} : Set X) := by ext; simp
-  rw [hcov]; exact measure_iUnion_null fun x ↦ h x x.2
+  rw [hcov]; exact measure_iUnion_null fun x ↦ h x x.property
 
 private lemma measure_compl_positiveSingletons_eq_zero_of_countable {X : Type*}
     [MeasurableSpace X] {μ : Measure X} {D : Set X} (hD : D.Countable) (hμ : μ Dᶜ = 0) :
@@ -61,16 +62,6 @@ section GeneralPVM
 
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-/-- The diagonal scalar measure of the zero vector is the zero measure. -/
-@[simp] theorem diag_zero (P : ProjValMeasure X H) : P.diag 0 = 0 := by
-  ext B hB; rw [← P.enorm_sq_proj_apply B hB 0]; simp
-
-/-- A diagonal scalar measure assigns zero mass to a measurable set `B` if and only if the
-corresponding spectral projection vanishes on the vector. -/
-theorem diag_apply_eq_zero_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
-    (ψ : H) : P.diag ψ B = 0 ↔ P.proj B hB ψ = 0 := by
-  rw [← P.enorm_sq_proj_apply B hB ψ, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero]
 
 private lemma diag_add_apply_eq_zero (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
     {ψ φ : H} (hψ : P.diag ψ B = 0) (hφ : P.diag φ B = 0) : P.diag (ψ + φ) B = 0 := by
@@ -93,34 +84,11 @@ theorem mem_range_proj_iff (P : ProjValMeasure X H) {B : Set X} (hB : Measurable
     ψ ∈ (P.proj B hB).range ↔ P.proj B hB ψ = ψ := by
   refine ⟨?_, fun h ↦ ⟨ψ, h⟩⟩; rintro ⟨φ, rfl⟩; exact P.proj_apply_proj B hB φ
 
-/-- Evaluating `P.diag` at a projected vector `P.proj U hU ψ` restricts `P.diag ψ` to `U`. -/
-@[simp] theorem diag_proj (P : ProjValMeasure X H) {U : Set X} (hU : MeasurableSet U) (ψ : H) :
-    P.diag (P.proj U hU ψ) = (P.diag ψ).restrict U := by
-  ext B hB
-  rw [← P.enorm_sq_proj_apply B hB (P.proj U hU ψ), ← mul_apply_eq_comp,
-    P.proj_inter B U hB hU, P.enorm_sq_proj_apply, Measure.restrict_apply hB]
-
 /-- Restricting a diagonal scalar measure `P.diag ψ` to a measurable set `U` gives the diagonal
 scalar measure at `P.proj U hU ψ`. -/
 theorem restrict_diag_eq_diag_proj (P : ProjValMeasure X H) {U : Set X} (hU : MeasurableSet U)
     (ψ : H) : (P.diag ψ).restrict U = P.diag (P.proj U hU ψ) :=
-  (P.diag_proj hU ψ).symm
-
-/-- Pythagorean additivity of diagonal scalar measures: if `P(B) u` and `P(B) v` are orthogonal for
-every measurable set `B`, then `P.diag (u + v) = P.diag u + P.diag v`. -/
-theorem diag_add_of_forall_inner_proj_eq_zero (P : ProjValMeasure X H) {u v : H}
-    (horth : ∀ (B : Set X) (hB : MeasurableSet B), ⟪P.proj B hB u, P.proj B hB v⟫_ℂ = 0) :
-    P.diag (u + v) = P.diag u + P.diag v := by
-  ext B hB
-  have hpyth : ‖P.proj B hB u + P.proj B hB v‖ ^ 2 =
-      ‖P.proj B hB u‖ ^ 2 + ‖P.proj B hB v‖ ^ 2 := by
-    simpa only [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ (horth B hB)
-  have hreal : ((P.diag (u + v) B).toReal : ℝ) = ((P.diag u + P.diag v) B).toReal := by
-    rw [add_apply, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _),
-      ← P.norm_sq_proj_apply B hB (u + v), ← P.norm_sq_proj_apply B hB u,
-      ← P.norm_sq_proj_apply B hB v, map_add, hpyth]
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top (μ := P.diag (u + v)) (s := B))
-    (ENNReal.add_ne_top.2 ⟨measure_ne_top _ _, measure_ne_top _ _⟩)).1 hreal
+  (P.diag_proj U hU ψ).symm
 
 /-- On a `P`-cyclic set `S` (whose spectral projections span a dense subspace of `H`), a measurable
 set `B` has vanishing spectral projection `P.proj B hB = 0` if and only if `P.diag v B = 0` for
@@ -167,7 +135,7 @@ theorem integral_apply_mem_topologicalClosure_span_proj (P : ProjValMeasure X H)
 end GeneralPVM
 
 /-! ### Spectral subspaces, orthogonal projections, and local purity
-(`\label{def:spectral-lebesgue-subspaces}`) -/
+-/
 
 section RealPVM
 

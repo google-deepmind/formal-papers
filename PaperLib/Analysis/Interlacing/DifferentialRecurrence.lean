@@ -46,6 +46,11 @@ Real-rootedness and interlacing tools under standard Lean axioms:
   `Polynomial.rootDeletionWeight`, `Polynomial.rootDeletionSum`,
   `Polynomial.rootDeletionSum_succ_eq`, `Polynomial.rootDeletionSum_one_eq`,
   `Polynomial.two_mul_rootDeletionSum_two_eq`
+
+## References
+
+* Jianxi Mao, *Eulerian triangle is totally positive of order 3*, arXiv:2608.29224 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section

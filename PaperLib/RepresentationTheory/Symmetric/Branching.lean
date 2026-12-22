@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.Combinatorics.Young.RimHook
 public import TauCeti.GroupTheory.Perm.SumCongr
@@ -47,6 +48,11 @@ concrete branching separation witnesses on $S_3 \downarrow S_2$.
   `TauCeti.character_res_indFDRep_finLastStabilizerSpecht`,
   `TauCeti.nonempty_iso_res_indFDRep_finLastStabilizerSpecht`: Stanley's differential-poset
   commutation relation and module isomorphism.
+
+## References
+
+* Adriano M. Garsia, Timothy J. McLarnan, *Robinson-Schensted Algorithms Obtained from Tableau
+  Recursions*, arXiv:2201.12908 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,10 +147,10 @@ instance instDecidableMemFinLastStabilizer (n : ℕ) (τ : Perm (Fin (n + 1))) :
 /-- Canonical group isomorphism $S_n \simeq^* H_n$ induced by `Equiv.Perm.finCastSuccHom n`. -/
 def finCastSuccRangeEquiv (n : ℕ) : Perm (Fin n) ≃* finLastStabilizer n where
   toFun σ := ⟨finCastSuccHom n σ, mem_finLastStabilizer_iff.mpr (finCastSuccHom_apply_last σ)⟩
-  invFun τ := restrictPermOfFixLast τ.1 (mem_finLastStabilizer_iff.mp τ.2)
+  invFun τ := restrictPermOfFixLast τ.val (mem_finLastStabilizer_iff.mp τ.property)
   left_inv σ := by ext i; simp [restrictPermOfFixLast]
   right_inv τ := Subtype.ext <| Perm.ext <| Fin.lastCases
-    ((finCastSuccHom_apply_last _).trans (mem_finLastStabilizer_iff.mp τ.2).symm)
+    ((finCastSuccHom_apply_last _).trans (mem_finLastStabilizer_iff.mp τ.property).symm)
     fun i ↦ (finCastSuccHom_apply_castSucc _ i).trans (Fin.ext rfl)
   map_mul' σ₁ σ₂ := Subtype.ext (map_mul (finCastSuccHom n) σ₁ σ₂)
 
@@ -296,12 +302,12 @@ theorem zero_rowLen_mem_addables (D : YoungDiagram) : (0, D.rowLen 0) ∈ D.adda
 \setminus \{(0, r_0(D))\}$ sending $(i, r_i(D) - 1)$ to $(i + 1, r_{i+1}(D))$. -/
 def cornersEquivAddablesEraseTop (D : YoungDiagram) :
     D.corners ≃ ↥(D.addables.erase (0, D.rowLen 0)) where
-  toFun c := ⟨(c.1.1 + 1, D.rowLen (c.1.1 + 1)), by
-    have hc : D.IsCorner c.1 := mem_corners.mp c.2
+  toFun c := ⟨(c.val.1 + 1, D.rowLen (c.val.1 + 1)), by
+    have hc : D.IsCorner c.val := mem_corners.mp c.property
     rw [Finset.mem_erase, mem_addables, isAddable_iff_rowLen]
-    refine ⟨by simp, rfl, fun i' hi' ↦ ?_⟩; obtain rfl : i' = c.1.1 := by omega
+    refine ⟨by simp, rfl, fun i' hi' ↦ ?_⟩; obtain rfl : i' = c.val.1 := by omega
     have := mem_iff_lt_rowLen.not.mp hc.below_notMem; have := hc.rowLen_eq_snd_add_one; omega⟩
-  invFun a := ⟨(a.1.1 - 1, D.rowLen (a.1.1 - 1) - 1), by
+  invFun a := ⟨(a.val.1 - 1, D.rowLen (a.val.1 - 1) - 1), by
     rcases a with ⟨⟨_ | i, j⟩, ha_mem⟩
     · obtain ⟨hane, ha_add⟩ := Finset.mem_erase.mp ha_mem
       exact (hane (Prod.ext rfl (isAddable_iff_rowLen.mp (mem_addables.mp ha_add)).1)).elim
@@ -320,13 +326,14 @@ def cornersEquivAddablesEraseTop (D : YoungDiagram) :
 /-- Underlying cell formula for `YoungDiagram.cornersEquivAddablesEraseTop`. -/
 @[simp, grind =]
 theorem coe_cornersEquivAddablesEraseTop_apply (D : YoungDiagram) (c : D.corners) :
-    (D.cornersEquivAddablesEraseTop c : ℕ × ℕ) = (c.1.1 + 1, D.rowLen (c.1.1 + 1)) := (rfl)
+    (D.cornersEquivAddablesEraseTop c : ℕ × ℕ) = (c.val.1 + 1, D.rowLen (c.val.1 + 1)) := (rfl)
 
 /-- Underlying cell formula for the inverse of `YoungDiagram.cornersEquivAddablesEraseTop`. -/
 @[simp, grind =]
 theorem coe_cornersEquivAddablesEraseTop_symm_apply (D : YoungDiagram)
     (a : ↥(D.addables.erase (0, D.rowLen 0))) :
-    (D.cornersEquivAddablesEraseTop.symm a : ℕ × ℕ) = (a.1.1 - 1, D.rowLen (a.1.1 - 1) - 1) := (rfl)
+    (D.cornersEquivAddablesEraseTop.symm a : ℕ × ℕ) =
+        (a.val.1 - 1, D.rowLen (a.val.1 - 1) - 1) := (rfl)
 
 /-- Every Young diagram $D$ satisfies $|\mathcal{A}(D)| = |\mathcal{C}(D)| + 1$. -/
 theorem card_addables_eq_card_corners_add_one (D : YoungDiagram) :
@@ -334,34 +341,17 @@ theorem card_addables_eq_card_corners_add_one (D : YoungDiagram) :
   rw [← Finset.card_erase_add_one D.zero_rowLen_mem_addables, ← Fintype.card_coe,
     ← Fintype.card_coe, Fintype.card_congr D.cornersEquivAddablesEraseTop.symm]
 
-private noncomputable def cornersEquivLowerPartitions {n : ℕ} (lam : (n + 1).Partition) :
-    (ofPartition lam).corners ≃ {mu : n.Partition // ofPartition mu ≤ ofPartition lam} :=
-  Equiv.ofBijective
-    (fun c ↦ ⟨(mem_corners.mp c.2).erasePartition, ofPartition_erasePartition _ ▸ erase_le _ _⟩)
-    ⟨fun c₁ c₂ h ↦ by
-      have hdiag := congrArg (fun x : {mu : n.Partition // _} ↦ ofPartition x.1) h
-      dsimp only at hdiag; rw [ofPartition_erasePartition, ofPartition_erasePartition] at hdiag
-      have hcard : (ofPartition lam).card = ((ofPartition lam).erase c₁.1).card + 1 := by
-        have := (mem_corners.mp c₁.2).card_erase; omega
-      exact Subtype.ext (((le_iff_existsUnique_corner_erase hcard).mp (erase_le _ _)).unique
-        ⟨c₁.2, rfl⟩ ⟨c₂.2, hdiag⟩),
-    fun ⟨mu, hle⟩ ↦ by
-      obtain ⟨c, ⟨hc_mem, hmu⟩, -⟩ := (le_iff_existsUnique_corner_erase
-        (by rw [card_ofPartition, card_ofPartition])).mp hle
-      exact ⟨⟨c, hc_mem⟩, Subtype.ext (ofPartition_injective
-        (by rw [ofPartition_erasePartition, ← hmu]))⟩⟩
-
 private noncomputable def addablesEquivUpperPartitions {n : ℕ} (mu : n.Partition) :
     (ofPartition mu).addables ≃ {lam : (n + 1).Partition // ofPartition mu ≤ ofPartition lam} :=
   Equiv.ofBijective
-    (fun c ↦ ⟨(mem_addables.mp c.2).addCellPartition,
+    (fun c ↦ ⟨(mem_addables.mp c.property).addCellPartition,
       ofPartition_addCellPartition _ ▸ le_addCell _ _⟩)
     ⟨fun c₁ c₂ h ↦ by
-      have hdiag := congrArg (fun x : {lam : (n + 1).Partition // _} ↦ ofPartition x.1) h
+      have hdiag := congrArg (fun x : {lam : (n + 1).Partition // _} ↦ ofPartition x.val) h
       dsimp only at hdiag; rw [ofPartition_addCellPartition, ofPartition_addCellPartition] at hdiag
       exact Subtype.ext (((le_iff_existsUnique_addable_addCell
-        (mem_addables.mp c₁.2).card_addCell).mp (le_addCell _ _)).unique
-        ⟨c₁.2, rfl⟩ ⟨c₂.2, hdiag⟩),
+        (mem_addables.mp c₁.property).card_addCell).mp (le_addCell _ _)).unique
+        ⟨c₁.property, rfl⟩ ⟨c₂.property, hdiag⟩),
     fun ⟨lam, hle⟩ ↦ by
       obtain ⟨c, ⟨hc_mem, hlam⟩, -⟩ := (le_iff_existsUnique_addable_addCell
         (by rw [card_ofPartition, card_ofPartition])).mp hle
@@ -381,7 +371,7 @@ theorem card_upperCovers_eq_card_lowerCovers_add_ite {m : ℕ} (mu nu : (m + 1).
   · subst hmn; simp only [and_self, ↓reduceIte]
     rw [← Fintype.card_subtype, ← Fintype.card_subtype,
       Fintype.card_congr (addablesEquivUpperPartitions mu).symm,
-      Fintype.card_congr (cornersEquivLowerPartitions mu).symm,
+      Fintype.card_congr (cornersEquivPartition (card_ofPartition mu)).symm,
       Fintype.card_coe, Fintype.card_coe, card_addables_eq_card_corners_add_one]
   · set D := ofPartition mu; set E := ofPartition nu
     have hDcard : D.card = m + 1 := card_ofPartition mu
@@ -435,7 +425,7 @@ theorem ofPartition_indiscrete_two_le_singletonSecondRow_one :
   rw [le_iff_forall_rowLen_le]; rintro (_ | i)
   · rw [rowLen_ofPartition, rowLen_ofPartition, Nat.Partition.indiscrete_parts (by omega : 2 ≠ 0),
       TauCeti.Nat.Partition.sort_parts_singletonSecondRow]; simp
-  · rw [rowLen_eq_zero_of_colLen_le ((colLen_ofPartition_indiscrete_le_one 2).trans (by omega))]
+  · rw [rowLen_eq_zero_iff.mpr ((colLen_ofPartition_indiscrete_le_one 2).trans (by omega))]
     exact Nat.zero_le _
 
 /-- In $S_3 \downarrow S_2$, the partition $(1, 1) \vdash 2$ is not contained in $(3) \vdash 3$. -/
@@ -502,7 +492,7 @@ private theorem finrank_hom_spechtModuleBaseChange {n : ℕ} (k : Type*) [Field 
 private theorem nonempty_iso_directSum_of_character_eq {k G : Type*} {α : Type} [Field k] [Group G]
     [Finite G] [CharZero k] [Fintype α] (X : FDRep k G) (Y : α → FDRep k G) (p : α → Prop)
     [DecidablePred p] (hX : ∀ g, X.character g = ∑ a : α with p a, (Y a).character g) :
-    Nonempty (X ≅ FDRep.of (Representation.directSum fun a : {a : α // p a} ↦ (Y a.1).ρ)) := by
+    Nonempty (X ≅ FDRep.of (Representation.directSum fun a : {a : α // p a} ↦ (Y a.val).ρ)) := by
   apply FDRep.nonempty_iso_of_character_eq; ext g
   rw [hX g, FDRep.character_of, Representation.char_directSum]; simp_rw [FDRep.character_ρ]
   exact Finset.sum_subtype (Finset.univ.filter p) (fun _ ↦ by simp) fun a ↦ (Y a).character g
@@ -590,7 +580,7 @@ theorem nonempty_iso_res_spechtModule_finCastSuccHom {n : ℕ} (lam : (n + 1).Pa
     Nonempty (((Action.res (FGModuleCat ℚ) (finCastSuccHom n)).obj (spechtModule (R := ℚ) lam)) ≅
       FDRep.of (Representation.directSum
         fun mu : {mu : n.Partition // ofPartition mu ≤ ofPartition lam} ↦
-          (spechtModule (R := ℚ) mu.1).ρ)) :=
+          (spechtModule (R := ℚ) mu.val).ρ)) :=
   nonempty_iso_directSum_of_character_eq (_ : FDRep ℚ _) (spechtModule (R := ℚ)) _
     (character_res_spechtModule_finCastSuccHom lam)
 
@@ -600,7 +590,7 @@ theorem nonempty_iso_res_spechtModuleBaseChange_finCastSuccHom {n : ℕ} (k : Ty
     Nonempty (((Action.res (FGModuleCat k) (finCastSuccHom n)).obj
       (spechtModuleBaseChange k lam)) ≅ FDRep.of (Representation.directSum
         fun mu : {mu : n.Partition // ofPartition mu ≤ ofPartition lam} ↦
-          (spechtModuleBaseChange k mu.1).ρ)) :=
+          (spechtModuleBaseChange k mu.val).ρ)) :=
   nonempty_iso_directSum_of_character_eq (_ : FDRep k _) (spechtModuleBaseChange k) _ fun σ ↦
     (character_res_spechtModuleBaseChange_finCastSuccHom k lam σ).trans
       (Finset.sum_congr rfl fun mu _ ↦ (character_spechtModuleBaseChange k mu σ).symm)
@@ -612,7 +602,7 @@ theorem nonempty_iso_res_spechtModuleℂ_finCastSuccHom {n : ℕ} (lam : (n + 1)
     Nonempty (((Action.res (FGModuleCat ℂ) (finCastSuccHom n)).obj (spechtModuleℂ lam)) ≅
       FDRep.of (Representation.directSum
         fun mu : {mu : n.Partition // ofPartition mu ≤ ofPartition lam} ↦
-          (spechtModuleℂ mu.1).ρ)) :=
+          (spechtModuleℂ mu.val).ρ)) :=
   nonempty_iso_directSum_of_character_eq (_ : FDRep ℂ _) spechtModuleℂ _
     (character_res_spechtModuleℂ_finCastSuccHom lam)
 
@@ -661,11 +651,16 @@ $f^\lambda = \sum_{c \in \mathcal{C}(D(\lambda))} f^{\lambda \setminus \{c\}}$. 
 theorem finrank_spechtModule_eq_sum_corners {n : ℕ} (lam : (n + 1).Partition) :
     Module.finrank ℚ (spechtModule (R := ℚ) lam) =
       ∑ c ∈ (ofPartition lam).corners.attach,
-        Module.finrank ℚ (spechtModule (R := ℚ) (mem_corners.mp c.2).erasePartition) := by
+        Module.finrank ℚ (spechtModule (R := ℚ) (mem_corners.mp c.property).erasePartition) := by
   rw [finrank_spechtModule_eq_sum_le lam,
     Finset.sum_subtype (p := (ofPartition · ≤ ofPartition lam)) _ (fun _ ↦ by simp),
     ← Finset.univ_eq_attach]
-  exact (Fintype.sum_equiv (YoungDiagram.cornersEquivLowerPartitions lam) _ _ fun _ ↦ rfl).symm
+  exact (Fintype.sum_equiv (YoungDiagram.cornersEquivPartition (card_ofPartition lam))
+    (fun c ↦ Module.finrank ℚ (spechtModule (R := ℚ) (mem_corners.mp c.property).erasePartition))
+    (fun mu ↦ Module.finrank ℚ (spechtModule (R := ℚ) mu.val)) fun c ↦
+      congrArg (fun p ↦ Module.finrank ℚ (spechtModule (R := ℚ) p))
+        (ofPartition_injective (by
+          rw [ofPartition_erasePartition, ofPartition_cornersEquivPartition_apply]))).symm
 
 /-! ### One-Box Pieri Induction Rule -/
 
@@ -803,7 +798,7 @@ S^\lambda$. -/
 theorem nonempty_iso_indFDRep_finLastStabilizerSpecht_rat {n : ℕ} (mu : n.Partition) :
     Nonempty (indFDRep (finLastStabilizerSpechtℚ mu) ≅ FDRep.of (Representation.directSum
       fun lam : {lam : (n + 1).Partition // ofPartition mu ≤ ofPartition lam} ↦
-        (spechtModule (R := ℚ) lam.1).ρ)) :=
+        (spechtModule (R := ℚ) lam.val).ρ)) :=
   nonempty_iso_directSum_of_character_eq _ (spechtModule (R := ℚ)) _
     (character_indFDRep_finLastStabilizerSpecht_rat mu)
 
@@ -812,7 +807,7 @@ theorem nonempty_iso_indFDRep_finLastStabilizerSpecht {n : ℕ} (k : Type*) [Fie
     (mu : n.Partition) :
     Nonempty (indFDRep (finLastStabilizerSpecht k mu) ≅ FDRep.of (Representation.directSum
       fun lam : {lam : (n + 1).Partition // ofPartition mu ≤ ofPartition lam} ↦
-        (spechtModuleBaseChange k lam.1).ρ)) :=
+        (spechtModuleBaseChange k lam.val).ρ)) :=
   nonempty_iso_directSum_of_character_eq _ (spechtModuleBaseChange k) _ fun π ↦
     (character_indFDRep_finLastStabilizerSpecht k mu π).trans
       (Finset.sum_congr rfl fun lam _ ↦ (character_spechtModuleBaseChange k lam π).symm)
@@ -823,7 +818,7 @@ $\mathrm{Ind}_{H_n}^{S_{n+1}} S_{\mathbb{C}}^\mu \cong \bigoplus_{\lambda \vdash
 theorem nonempty_iso_indFDRep_finLastStabilizerSpechtℂ {n : ℕ} (mu : n.Partition) :
     Nonempty (indFDRep (finLastStabilizerSpechtℂ mu) ≅ FDRep.of (Representation.directSum
       fun lam : {lam : (n + 1).Partition // ofPartition mu ≤ ofPartition lam} ↦
-        (spechtModuleℂ lam.1).ρ)) :=
+        (spechtModuleℂ lam.val).ρ)) :=
   nonempty_iso_directSum_of_character_eq _ spechtModuleℂ _
     (character_indFDRep_finLastStabilizerSpechtℂ mu)
 
@@ -844,7 +839,7 @@ $(n + 1) f^\mu = \sum_{c \in \mathcal{A}(D(\mu))} f^{\mu \cup \{c\}}$. -/
 theorem mul_finrank_spechtModule_eq_sum_addables {n : ℕ} (mu : n.Partition) :
     (n + 1) * Module.finrank ℚ (spechtModule (R := ℚ) mu) =
       ∑ c ∈ (ofPartition mu).addables.attach,
-        Module.finrank ℚ (spechtModule (R := ℚ) (mem_addables.mp c.2).addCellPartition) := by
+        Module.finrank ℚ (spechtModule (R := ℚ) (mem_addables.mp c.property).addCellPartition) := by
   rw [mul_finrank_spechtModule_eq_sum_le mu,
     Finset.sum_subtype (p := (ofPartition mu ≤ ofPartition ·)) _ (fun _ ↦ by simp),
     ← Finset.univ_eq_attach]

@@ -81,6 +81,8 @@ All results are proved under standard Lean axioms.
 
 - J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, 2000, Chapter 9 (Covering Spaces).
 - A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 1.3.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -324,7 +326,7 @@ theorem isUniformLocalHomeomorph_of_compact_equivariant {X M : Type*} [Topologic
     ∃ ε : ℝ, IsUniformLocalHomeomorph f ε := by
   classical
   by_cases hKne : K.Nonempty
-  · have hlocK : ∀ p : K, ∃ ε : ℝ, IsLocalHomeomorphAt f p ε := fun p ↦ hloc p p.2
+  · have hlocK : ∀ p : K, ∃ ε : ℝ, IsLocalHomeomorphAt f p ε := fun p ↦ hloc p p.property
     choose ε0 hε0 using hlocK
     let U0 : K → Set X := fun p ↦ (hε0 p).2.choose
     let g0 : K → M → X := fun p ↦ (hε0 p).2.choose_spec.choose
@@ -538,11 +540,11 @@ private lemma continuous_if_le_of_continuousOn {α β : Type*} [TopologicalSpace
     (hg.preimage_isClosed_of_isClosed (isClosed_le hb ha) hs)
 
 private def clampUnit (r : ℝ) (hr0 : 0 ≤ r) (t : I) : I :=
-  ⟨min (t : ℝ) r, le_min t.2.1 hr0, min_le_of_left_le t.2.2⟩
+  ⟨min (t : ℝ) r, le_min t.property.1 hr0, min_le_of_left_le t.property.2⟩
 
 private lemma continuous_clampUnit {r : ℝ} (hr0 : 0 ≤ r) :
     Continuous (clampUnit r hr0) :=
-  Continuous.subtype_mk (continuous_subtype_val.min continuous_const) _
+  Continuous.subtype_mk (continuous_subtypeVal.min continuous_const) _
 
 /-- Path lifting for uniform local homeomorphisms: every continuous path `γ : unitInterval → M`
 with initial point `f p₀ = γ 0` admits a continuous lift `gammaLift : unitInterval → X` starting
@@ -567,7 +569,7 @@ theorem exists_path_lift {X M : Type*} [TopologicalSpace X] [MetricSpace M]
       refine ⟨fun _ ↦ p₀, continuous_const, rfl, fun t ↦ ?_⟩
       have h0 : clampUnit ((0 : ℕ) / (N : ℝ)) (by positivity) t = 0 := by
         apply Subtype.ext
-        simp [clampUnit, t.2.1]
+        simp [clampUnit, t.property.1]
       rw [h0, hp₀]
     | succ k ih =>
       have hk_le : k ≤ N := Nat.le_of_succ_le hk
@@ -600,7 +602,7 @@ theorem exists_path_lift {X M : Type*} [TopologicalSpace X] [MetricSpace M]
         constructor <;> linarith [show (tk : ℝ) = (k : ℝ) / N from rfl, hN_inv]
       let η' : I → X := fun t ↦ if (t : ℝ) ≤ (k : ℝ) / N then η t else g (γ (φ t))
       have hη'_cont : Continuous η' := by
-        refine continuous_if_le_of_continuousOn continuous_subtype_val continuous_const
+        refine continuous_if_le_of_continuousOn continuous_subtypeVal continuous_const
           hη_cont.continuousOn ?_ ?_
         · exact hg_cont.comp (hγ.comp hφ_cont).continuousOn fun t ht ↦ hball t ht
         · intro t ht
@@ -636,7 +638,7 @@ theorem exists_path_lift {X M : Type*} [TopologicalSpace X] [MetricSpace M]
   have hN1 : clampUnit ((N : ℝ) / N) (by positivity) t = t := by
     apply Subtype.ext
     change min (t : ℝ) ((N : ℝ) / N) = (t : ℝ)
-    rw [div_self hN_pos.ne', min_eq_left t.2.2]
+    rw [div_self hN_pos.ne', min_eq_left t.property.2]
   have h := hgammaLift_lift t
   rwa [hN1] at h
 
@@ -704,13 +706,13 @@ theorem lift_endpoint_eq_of_homotopy {X M : Type*} [TopologicalSpace X] [T2Space
       let hk_le : k ≤ N := Nat.le_of_succ_le hk
       let τ : I → I := fun u ↦
         ⟨((k : ℝ) + (u : ℝ)) / N,
-          div_nonneg (add_nonneg (Nat.cast_nonneg k) u.2.1) hN_pos.le, by
+          div_nonneg (add_nonneg (Nat.cast_nonneg k) u.property.1) hN_pos.le, by
           rw [div_le_one hN_pos]
           have : (k : ℝ) + 1 ≤ N := by exact_mod_cast hk
-          linarith [u.2.2]⟩
+          linarith [u.property.2]⟩
       have hτ_cont : Continuous τ :=
         Continuous.subtype_mk
-          ((continuous_const.add continuous_subtype_val).div_const (N : ℝ)) _
+          ((continuous_const.add continuous_subtypeVal).div_const (N : ℝ)) _
       have hball : ∀ u : I, H (s, τ u) ∈ Metric.ball (f (η (tk k hk_le))) ε := by
         intro u
         rw [Metric.mem_ball, hlift_eq s₀ (tk k hk_le)]
@@ -721,9 +723,9 @@ theorem lift_endpoint_eq_of_homotopy {X M : Type*} [TopologicalSpace X] [T2Space
         have hdiff : (τ u : ℝ) - (tk k hk_le : ℝ) = (u : ℝ) / N := by
           change ((k : ℝ) + (u : ℝ)) / N - (k : ℝ) / N = (u : ℝ) / N
           ring
-        rw [hdiff, abs_of_nonneg (div_nonneg u.2.1 hN_pos.le)]
+        rw [hdiff, abs_of_nonneg (div_nonneg u.property.1 hN_pos.le)]
         calc
-          (u : ℝ) / N ≤ 1 / N := div_le_div_of_nonneg_right u.2.2 hN_pos.le
+          (u : ℝ) / N ≤ 1 / N := div_le_div_of_nonneg_right u.property.2 hN_pos.le
           _ < δ := hN_inv
       let ψ : I → X := fun u ↦ g k hk_le (H (s, τ u))
       have hψ_cont : Continuous ψ :=
@@ -891,14 +893,14 @@ theorem isSimplyConnectedPath_of_normedSpace (E : Type*) [NormedAddCommGroup E]
     [NormedSpace ℝ E] : IsSimplyConnectedPath E := by
   have hpc : PathConnectedSpace E :=
     ⟨⟨0⟩, fun x y ↦ ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • x + (t : ℝ) • y,
-      ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-        (continuous_subtype_val.smul continuous_const)⟩,
+      ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+        (continuous_subtypeVal.smul continuous_const)⟩,
       by simp, by simp⟩⟩⟩
   refine ⟨hpc, fun m γ ↦ ?_⟩
   refine ⟨⟨fun p ↦ (1 - (p.1 : ℝ)) • γ p.2 + (p.1 : ℝ) • m, ?_⟩, ?_, ?_, ?_, ?_⟩
-  · exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+  · exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
       (γ.continuous.comp continuous_snd)).add
-      ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+      ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
   · intro t
     simp
   · intro t
@@ -952,14 +954,14 @@ private lemma exists_piecewiseLinear_approx {W : Type*} [NormedAddCommGroup W] [
           min 1 ((t : ℝ) * N - k) • γ (pt (k + 1) hk)
       have hseg_cont : Continuous seg :=
         ((continuous_const.sub (continuous_const.min
-          ((continuous_subtype_val.mul continuous_const).sub continuous_const))).smul
+          ((continuous_subtypeVal.mul continuous_const).sub continuous_const))).smul
             continuous_const).add
           ((continuous_const.min
-            ((continuous_subtype_val.mul continuous_const).sub continuous_const)).smul
+            ((continuous_subtypeVal.mul continuous_const).sub continuous_const)).smul
             continuous_const)
       let L' : I → W := fun t ↦ if (t : ℝ) ≤ (k : ℝ) / N then L t else seg t
       have hL'_cont : Continuous L' := by
-        refine continuous_if_le_of_continuousOn continuous_subtype_val continuous_const
+        refine continuous_if_le_of_continuousOn continuous_subtypeVal continuous_const
           hL_cont.continuousOn hseg_cont.continuousOn ?_
         intro t ht
         rw [hL_ge t ht.symm.le]
@@ -986,7 +988,7 @@ private lemma exists_piecewiseLinear_approx {W : Type*} [NormedAddCommGroup W] [
         by_cases hle : (t : ℝ) ≤ (k : ℝ) / N
         · simp only [L', hle, ↓reduceIte]
           rcases Nat.eq_zero_or_pos k with rfl | hk_pos
-          · have ht0 : (t : ℝ) = 0 := le_antisymm (by simpa using hle) t.2.1
+          · have ht0 : (t : ℝ) = 0 := le_antisymm (by simpa using hle) t.property.1
             refine ⟨⟨0, hk⟩, Nat.zero_lt_succ 0, by simp [ht0], ?_, ?_⟩
             · simp [ht0, hN_pos.le]
             · have h0 : pt 0 (Nat.le_of_lt hk) = 0 := Subtype.ext (by simp [pt])
@@ -1009,14 +1011,15 @@ private lemma exists_piecewiseLinear_approx {W : Type*} [NormedAddCommGroup W] [
     rw [hL_ge 1 hN1, hptN]
   refine ⟨N, hN, L, hL_cont, hL0, hL1, ?_, ?_⟩
   · intro t
-    obtain ⟨j, _, _, _, hj_eq⟩ := (hL_le t (by simpa [div_self hN_pos.ne'] using t.2.2)).2 hN
+    obtain ⟨j, _, _, _, hj_eq⟩ := (hL_le t (by simpa [div_self hN_pos.ne'] using t.property.2)).2 hN
     refine ⟨j, ?_⟩
     rw [hj_eq]
     exact Submodule.add_mem _
       (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert _ _)))
       (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))
   · intro t
-    obtain ⟨j, _, hj1, hj2, hj_eq⟩ := (hL_le t (by simpa [div_self hN_pos.ne'] using t.2.2)).2 hN
+    obtain ⟨j, _, hj1, hj2, hj_eq⟩ :=
+        (hL_le t (by simpa [div_self hN_pos.ne'] using t.property.2)).2 hN
     let u : ℝ := (t : ℝ) * N - j
     have hu0 : 0 ≤ u := by
       have hmul : (j : ℝ) ≤ (t : ℝ) * N := (div_le_iff₀ hN_pos).mp hj1
@@ -1138,20 +1141,20 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
     isPathConnected_iff_pathConnectedSpace.mp (isPathConnected_sphere hrank 0 zero_le_one)
   refine ⟨hpc, fun m γ ↦ ?_⟩
   let γW : I → W := fun t ↦ (γ t : W)
-  have hγW_cont : Continuous γW := continuous_subtype_val.comp γ.continuous
+  have hγW_cont : Continuous γW := continuous_subtypeVal.comp γ.continuous
   obtain ⟨N, hN, L, hL_cont, hL0, hL1, hL_span, hL_dist⟩ :=
     exists_piecewiseLinear_approx γW hγW_cont (by norm_num : (0 : ℝ) < 1 / 2)
   have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hmix_ne : ∀ (s t : I), (1 - (s : ℝ)) • γW t + (s : ℝ) • L t ≠ 0 := by
     intro s t
-    have hnorm : ‖γW t‖ = 1 := mem_sphere_zero_iff_norm.mp (γ t).2
+    have hnorm : ‖γW t‖ = 1 := mem_sphere_zero_iff_norm.mp (γ t).property
     have hdiff : ‖((1 - (s : ℝ)) • γW t + (s : ℝ) • L t) - γW t‖ < 1 / 2 := by
       have heq : ((1 - (s : ℝ)) • γW t + (s : ℝ) • L t) - γW t = (s : ℝ) • (L t - γW t) := by
         module
-      rw [heq, norm_smul, Real.norm_of_nonneg s.2.1]
+      rw [heq, norm_smul, Real.norm_of_nonneg s.property.1]
       calc
         (s : ℝ) * ‖L t - γW t‖ ≤ 1 * ‖L t - γW t‖ :=
-          mul_le_mul_of_nonneg_right s.2.2 (norm_nonneg _)
+          mul_le_mul_of_nonneg_right s.property.2 (norm_nonneg _)
         _ < 1 / 2 := by simpa using hL_dist t
     intro h0
     rw [h0, zero_sub, norm_neg, hnorm] at hdiff
@@ -1164,20 +1167,20 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
       refine Continuous.subtype_mk ?_ _
       have hmix_cont : Continuous (fun p : I × I ↦
           (1 - (p.1 : ℝ)) • γW p.2 + (p.1 : ℝ) • L p.2) :=
-        ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+        ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
           (hγW_cont.comp continuous_snd)).add
-          ((continuous_subtype_val.comp continuous_fst).smul (hL_cont.comp continuous_snd))
+          ((continuous_subtypeVal.comp continuous_fst).smul (hL_cont.comp continuous_snd))
       exact (hmix_cont.norm.inv₀ fun p ↦ norm_ne_zero_iff.mpr (hmix_ne p.1 p.2)).smul hmix_cont⟩
   let β : I → Metric.sphere (0 : W) 1 := fun t ↦ H₁ (1, t)
   have hβ_cont : Continuous β := H₁.continuous.comp (continuous_const.prodMk continuous_id)
   have hβ0 : β 0 = m := by
     apply Subtype.ext
-    have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.2
+    have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.property
     have hL0m : L 0 = (m : W) := by simpa [γW, γ.source] using hL0
     simp [β, H₁, normSphere, hL0m, hm_norm]
   have hβ1 : β 1 = m := by
     apply Subtype.ext
-    have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.2
+    have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.property
     have hL1m : L 1 = (m : W) := by simpa [γW, γ.target] using hL1
     simp [β, H₁, normSphere, hL1m, hm_norm]
   let U : Fin N → Submodule ℝ W := fun j ↦
@@ -1211,7 +1214,7 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
     rw [h0]
     exact Submodule.zero_mem _
   let q : Metric.sphere (0 : W) 1 := normSphere x₀ hx₀_ne
-  have hq_norm : ‖(q : W)‖ = 1 := mem_sphere_zero_iff_norm.mp q.2
+  have hq_norm : ‖(q : W)‖ = 1 := mem_sphere_zero_iff_norm.mp q.property
   have hβ_ne_q : ∀ t : I, β t ≠ q := by
     intro t ht
     obtain ⟨j, hj⟩ := hL_span t
@@ -1234,14 +1237,14 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
     fun x ↦ by rw [norm_add_sq_real]; ring
   have hinner_cont : Continuous (fun t : I ↦ ⟪(β t : W), (q : W)⟫) := by
     simp_rw [hinner_eq]
-    exact ((((continuous_subtype_val.comp hβ_cont).add continuous_const).norm.pow 2).sub
-      ((continuous_subtype_val.comp hβ_cont).norm.pow 2) |>.sub continuous_const).div_const 2
+    exact ((((continuous_subtypeVal.comp hβ_cont).add continuous_const).norm.pow 2).sub
+      ((continuous_subtypeVal.comp hβ_cont).norm.pow 2) |>.sub continuous_const).div_const 2
   have hσβ_cont : Continuous (fun t : I ↦ stereoProj (q : W) (β t : W)) := by
     refine Continuous.smul ?_ ?_
     · refine Continuous.inv₀ (continuous_const.sub hinner_cont) fun t ↦ ?_
       exact sub_ne_zero.mpr (inner_lt_one_of_norm_eq_one_of_ne hq_norm
-        (mem_sphere_zero_iff_norm.mp (β t).2) (fun h ↦ hβ_ne_q t (Subtype.ext h))).ne'
-    · exact (continuous_subtype_val.comp hβ_cont).sub (hinner_cont.smul continuous_const)
+        (mem_sphere_zero_iff_norm.mp (β t).property) (fun h ↦ hβ_ne_q t (Subtype.ext h))).ne'
+    · exact (continuous_subtypeVal.comp hβ_cont).sub (hinner_cont.smul continuous_const)
   have hσ_orth : ∀ (s t : I),
       ⟪(1 - (s : ℝ)) • stereoProj (q : W) (β t : W) +
         (s : ℝ) • stereoProj (q : W) (m : W), (q : W)⟫ = 0 := by
@@ -1258,30 +1261,30 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
       have hv_cont : Continuous (fun p : I × I ↦
           (1 - (p.1 : ℝ)) • stereoProj (q : W) (β p.2 : W) +
             (p.1 : ℝ) • stereoProj (q : W) (m : W)) :=
-        ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+        ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
           (hσβ_cont.comp continuous_snd)).add
-          ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+          ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
       refine Continuous.smul ?_ ?_
       · refine Continuous.inv₀ ((hv_cont.norm.pow 2).add continuous_const) fun p ↦ ?_
         positivity
       · exact (continuous_const.smul hv_cont).add
           (((hv_cont.norm.pow 2).sub continuous_const).smul continuous_const)⟩
   let τ₁ : I → I := fun s ↦
-    ⟨min (2 * (s : ℝ)) 1, le_min (by linarith [s.2.1]) zero_le_one, min_le_right _ _⟩
+    ⟨min (2 * (s : ℝ)) 1, le_min (by linarith [s.property.1]) zero_le_one, min_le_right _ _⟩
   let τ₂ : I → I := fun s ↦
-    ⟨max (2 * (s : ℝ) - 1) 0, le_max_right _ _, max_le (by linarith [s.2.2]) zero_le_one⟩
+    ⟨max (2 * (s : ℝ) - 1) 0, le_max_right _ _, max_le (by linarith [s.property.2]) zero_le_one⟩
   have hτ₁_cont : Continuous τ₁ :=
-    Continuous.subtype_mk ((continuous_const.mul continuous_subtype_val).min continuous_const) _
+    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).min continuous_const) _
   have hτ₂_cont : Continuous τ₂ :=
     Continuous.subtype_mk
-      (((continuous_const.mul continuous_subtype_val).sub continuous_const).max continuous_const) _
+      (((continuous_const.mul continuous_subtypeVal).sub continuous_const).max continuous_const) _
   have hH₂_zero : ∀ t : I, H₂ (0, t) = β t := by
     intro t
     apply Subtype.ext
     change stereoInv (q : W) ((1 - (0 : ℝ)) • stereoProj (q : W) (β t : W) +
       (0 : ℝ) • stereoProj (q : W) (m : W)) = (β t : W)
     simp only [sub_zero, one_smul, zero_smul, add_zero]
-    exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp (β t).2)
+    exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp (β t).property)
       (fun h ↦ hβ_ne_q t (Subtype.ext h))
   have hH₂_one : ∀ t : I, H₂ (1, t) = m := by
     intro t
@@ -1289,7 +1292,7 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
     change stereoInv (q : W) ((1 - (1 : ℝ)) • stereoProj (q : W) (β t : W) +
       (1 : ℝ) • stereoProj (q : W) (m : W)) = (m : W)
     simp only [sub_self, zero_smul, one_smul, zero_add]
-    exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp m.2)
+    exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp m.property)
       (fun h ↦ hm_ne_q (Subtype.ext h))
   have hH₁_cont : Continuous (fun p : I × I ↦ H₁ (τ₁ p.1, p.2)) :=
     H₁.continuous.comp ((hτ₁_cont.comp continuous_fst).prodMk continuous_snd)
@@ -1298,7 +1301,7 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
   let H : C(I × I, Metric.sphere (0 : W) 1) :=
     ⟨fun p ↦ if (p.1 : ℝ) ≤ 1 / 2 then H₁ (τ₁ p.1, p.2) else H₂ (τ₂ p.1, p.2), by
       refine continuous_if_le_of_continuousOn
-        (continuous_subtype_val.comp continuous_fst) continuous_const
+        (continuous_subtypeVal.comp continuous_fst) continuous_const
         hH₁_cont.continuousOn hH₂_cont.continuousOn ?_
       intro p hp
       have h1 : τ₁ p.1 = 1 := by apply Subtype.ext; change min (2 * (p.1 : ℝ)) 1 = 1; norm_num [hp]
@@ -1312,7 +1315,7 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
     split_ifs with h
     · rw [hτ]
       apply Subtype.ext
-      have hm_norm : ‖(γ t : W)‖ = 1 := mem_sphere_zero_iff_norm.mp (γ t).2
+      have hm_norm : ‖(γ t : W)‖ = 1 := mem_sphere_zero_iff_norm.mp (γ t).property
       simp [H₁, normSphere, γW, hm_norm]
     · exfalso; norm_num at h
   · intro t
@@ -1326,7 +1329,7 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
     dsimp [H]
     split_ifs
     · apply Subtype.ext
-      have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.2
+      have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.property
       have hL0m : L 0 = (m : W) := by simpa [γW, γ.source] using hL0
       have hcomb : (1 - (τ₁ s : ℝ)) • (m : W) + (τ₁ s : ℝ) • (m : W) = (m : W) := by
         rw [← add_smul, sub_add_cancel, one_smul]
@@ -1335,13 +1338,13 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
       change stereoInv (q : W) ((1 - (τ₂ s : ℝ)) • stereoProj (q : W) (β 0 : W) +
         (τ₂ s : ℝ) • stereoProj (q : W) (m : W)) = (m : W)
       rw [hβ0, ← add_smul, sub_add_cancel, one_smul]
-      exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp m.2)
+      exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp m.property)
         (fun h ↦ hm_ne_q (Subtype.ext h))
   · intro s
     dsimp [H]
     split_ifs
     · apply Subtype.ext
-      have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.2
+      have hm_norm : ‖(m : W)‖ = 1 := mem_sphere_zero_iff_norm.mp m.property
       have hL1m : L 1 = (m : W) := by simpa [γW, γ.target] using hL1
       have hcomb : (1 - (τ₁ s : ℝ)) • (m : W) + (τ₁ s : ℝ) • (m : W) = (m : W) := by
         rw [← add_smul, sub_add_cancel, one_smul]
@@ -1350,7 +1353,7 @@ theorem isSimplyConnectedPath_sphere_of_three_le_finrank (W : Type*) [NormedAddC
       change stereoInv (q : W) ((1 - (τ₂ s : ℝ)) • stereoProj (q : W) (β 1 : W) +
         (τ₂ s : ℝ) • stereoProj (q : W) (m : W)) = (m : W)
       rw [hβ1, ← add_smul, sub_add_cancel, one_smul]
-      exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp m.2)
+      exact stereoInv_stereoProj hq_norm (mem_sphere_zero_iff_norm.mp m.property)
         (fun h ↦ hm_ne_q (Subtype.ext h))
 
 /-! ### 4. Sanity and Sharpness Witnesses -/

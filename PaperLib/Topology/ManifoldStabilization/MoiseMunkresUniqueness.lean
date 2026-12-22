@@ -104,12 +104,13 @@ theorem small_zero_of_secondCountable_chartedSpace_euclidean
       (fun x ↦ (chartAt (EuclideanSpace ℝ (Fin n)) x).open_source.mem_nhds (mem_chart_source _ x))
   have : Countable t := ht_count.to_subtype
   have : Small.{0} t := Countable.toSmall t
-  have : ∀ x : t, Small.{0} (chartAt (EuclideanSpace ℝ (Fin n)) x.1).source :=
+  have : ∀ x : t, Small.{0} (chartAt (EuclideanSpace ℝ (Fin n)) x.val).source :=
     fun x ↦ small_of_injective (β := EuclideanSpace ℝ (Fin n))
-      (f := fun y ↦ chartAt (EuclideanSpace ℝ (Fin n)) x.1 y.1)
-      fun y₁ y₂ hy ↦ Subtype.ext ((chartAt (EuclideanSpace ℝ (Fin n)) x.1).injOn y₁.2 y₂.2 hy)
+      (f := fun y ↦ chartAt (EuclideanSpace ℝ (Fin n)) x.val y.val)
+      fun y₁ y₂ hy ↦ Subtype.ext ((chartAt (EuclideanSpace ℝ
+          (Fin n)) x.val).injOn y₁.property y₂.property hy)
   refine small_of_surjective
-    (f := fun p : Σ x : t, (chartAt (EuclideanSpace ℝ (Fin n)) x.1).source ↦ p.2.1) fun y ↦ ?_
+    (f := fun p : Σ x : t, (chartAt (EuclideanSpace ℝ (Fin n)) x.val).source ↦ p.2.val) fun y ↦ ?_
   have hy : y ∈ ⋃ x ∈ t, (chartAt (EuclideanSpace ℝ (Fin n)) x).source := by
     rw [ht_cover]; exact mem_univ y
   rcases mem_iUnion₂.mp hy with ⟨x, hxt, hyx⟩
@@ -182,10 +183,10 @@ theorem smoothStructureUniqueness_of_connected {n : ℕ}
   have hmem_UM : ∀ x : M, x ∈ UM (ConnectedComponents.mk x) := fun _ ↦ mem_singleton _
   have hmem_VN : ∀ y : N, y ∈ VN (ConnectedComponents.mk (e.symm y)) :=
     fun y ↦ ⟨e.symm y, mem_singleton _, e.apply_symm_apply y⟩
-  let F : M → N := fun x ↦ (φ (ConnectedComponents.mk x) ⟨x, hmem_UM x⟩).1
+  let F : M → N := fun x ↦ (φ (ConnectedComponents.mk x) ⟨x, hmem_UM x⟩).val
   let G : N → M := fun y ↦
-    ((φ (ConnectedComponents.mk (e.symm y))).symm ⟨y, hmem_VN y⟩).1
-  have hF_apply : ∀ (c : ConnectedComponents M) (u : UM c), F u.1 = (φ c u).1 := by
+    ((φ (ConnectedComponents.mk (e.symm y))).symm ⟨y, hmem_VN y⟩).val
+  have hF_apply : ∀ (c : ConnectedComponents M) (u : UM c), F u.val = (φ c u).val := by
     rintro c ⟨x, hx⟩
     have hxc : ConnectedComponents.mk x = c := hx
     dsimp only [F]
@@ -194,7 +195,7 @@ theorem smoothStructureUniqueness_of_connected {n : ℕ}
     rw [hxc]
     intro _
     rfl
-  have hG_apply : ∀ (c : ConnectedComponents M) (v : VN c), G v.1 = ((φ c).symm v).1 := by
+  have hG_apply : ∀ (c : ConnectedComponents M) (v : VN c), G v.val = ((φ c).symm v).val := by
     rintro c ⟨y, x', hx'c, rfl⟩
     have hyc : ConnectedComponents.mk (e.symm (e x')) = c := by
       rw [e.symm_apply_apply]
@@ -207,12 +208,12 @@ theorem smoothStructureUniqueness_of_connected {n : ℕ}
     rfl
   have hGF : Function.LeftInverse G F := fun x ↦ by
     set c := ConnectedComponents.mk x
-    change G (φ c ⟨x, hmem_UM x⟩).1 = x
+    change G (φ c ⟨x, hmem_UM x⟩).val = x
     rw [hG_apply c (φ c ⟨x, hmem_UM x⟩)]
     exact congrArg Subtype.val ((φ c).symm_apply_apply ⟨x, hmem_UM x⟩)
   have hFG : Function.RightInverse G F := fun y ↦ by
     set c := ConnectedComponents.mk (e.symm y)
-    change F ((φ c).symm ⟨y, hmem_VN y⟩).1 = y
+    change F ((φ c).symm ⟨y, hmem_VN y⟩).val = y
     rw [hF_apply c ((φ c).symm ⟨y, hmem_VN y⟩)]
     exact congrArg Subtype.val ((φ c).apply_symm_apply ⟨y, hmem_VN y⟩)
   refine ⟨{
@@ -227,12 +228,12 @@ theorem smoothStructureUniqueness_of_connected {n : ℕ}
       let Ψ := hi.localInverse
       have hcomp : ContMDiffAt (𝓡 n) (𝓡 n) ∞
           ((Subtype.val : VN c → N) ∘ φ c ∘ Ψ) x₀ :=
-        (contMDiff_subtype_val.comp (φ c).contMDiff).contMDiffAt.comp x₀
+        (contMDiff_subtypeVal.comp (φ c).contMDiff).contMDiffAt.comp x₀
           hi.contMDiffAt_localInverse
       refine hcomp.congr_of_eventuallyEq ?_
       filter_upwards [hi.localInverse_open_source.mem_nhds hi.localInverse_mem_source] with x hx
       have hxeq : (Ψ x : M) = x := hi.localInverse_right_inv hx
-      change F x = (φ c (Ψ x)).1
+      change F x = (φ c (Ψ x)).val
       conv_lhs => rw [← hxeq]
       exact hF_apply c (Ψ x)
     contMDiff_invFun := fun y₀ ↦ by
@@ -242,12 +243,12 @@ theorem smoothStructureUniqueness_of_connected {n : ℕ}
       let Ψ := hi.localInverse
       have hcomp : ContMDiffAt (𝓡 n) (𝓡 n) ∞
           ((Subtype.val : UM c → M) ∘ (φ c).symm ∘ Ψ) y₀ :=
-        (contMDiff_subtype_val.comp (φ c).symm.contMDiff).contMDiffAt.comp y₀
+        (contMDiff_subtypeVal.comp (φ c).symm.contMDiff).contMDiffAt.comp y₀
           hi.contMDiffAt_localInverse
       refine hcomp.congr_of_eventuallyEq ?_
       filter_upwards [hi.localInverse_open_source.mem_nhds hi.localInverse_mem_source] with y hy
       have hyeq : (Ψ y : N) = y := hi.localInverse_right_inv hy
-      change G y = ((φ c).symm (Ψ y)).1
+      change G y = ((φ c).symm (Ψ y)).val
       conv_lhs => rw [← hyeq]
       exact hG_apply c (Ψ y)
   }⟩
@@ -299,7 +300,7 @@ theorem isEmpty_diffeomorph_lensSpace_two_sphere_three :
   have hS : Nontrivial (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     ⟨⟨v, by simp [v]⟩, ⟨-v, by simp [v]⟩, fun h ↦ by
       have h0 := congrFun (congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
-        (x.1 : Fin 4 → ℝ)) h) 0
+        (x.val : Fin 4 → ℝ)) h) 0
       simp [v] at h0
       linarith⟩
   have hhomeo := TauCeti.isEmpty_homeomorph_lensSpace_sphere_three 2 ![1, 1] le_rfl

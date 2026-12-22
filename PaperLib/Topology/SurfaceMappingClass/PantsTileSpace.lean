@@ -616,19 +616,19 @@ theorem sourceMap_eq_of_tileStep {t₁ t₂ : P.Tile} (h : P.TileStep t₁ t₂)
   | seam1 γ p x hx =>
     simp only [sourceMap]
     congr 1
-    exact ((geodesicReflection_apply_eq_self_iff (P.seam p) x.1).2
+    exact ((geodesicReflection_apply_eq_self_iff (P.seam p) x.val).2
       ((rightAngledHexagon_side_subset (P.isCCW p)).2.1 hx)).symm
   | seam3 γ p x hx =>
     simp only [sourceMap, Subgroup.coe_mul, mul_smul]
     congr 1
-    have h3 := (P.reflection_gluing p).2.1 x.1 hx
+    have h3 := (P.reflection_gluing p).2.1 x.val hx
     calc (x : ℍ) = (P.gen p 1 : PSL(2, ℝ)) • (((P.gen p 1)⁻¹ : PSL(2, ℝ)) • (x : ℍ)) := by
           simp [← mul_smul]
       _ = (P.gen p 1 : PSL(2, ℝ)) • geodesicReflection (P.seam p) (x : ℍ) := by rw [h3]
   | seam5 γ p x hx =>
     simp only [sourceMap, Subgroup.coe_mul, mul_smul]
     congr 1
-    exact ((P.reflection_gluing p).1 x.1 hx).symm
+    exact ((P.reflection_gluing p).1 x.val hx).symm
   | cuff _ _ _ _ _ _ _ _ _ _ _ _ hmap => exact hmap
 
 /-- The induced canonical projection `P.sourceProj : P.GluedSpace → ℍ`. -/
@@ -644,9 +644,9 @@ theorem continuous_sourceProj : Continuous P.sourceProj := by
   refine continuous_quot_lift _ ?_
   refine continuous_sigma fun γ ↦ continuous_sigma fun p ↦ continuous_sigma fun b ↦ ?_
   cases b
-  · exact (continuous_const_smul (γ : PSL(2, ℝ))).comp continuous_subtype_val
+  · exact (continuous_const_smul (γ : PSL(2, ℝ))).comp continuous_subtypeVal
   · exact (continuous_const_smul (γ : PSL(2, ℝ))).comp
-      ((geodesicReflection (P.seam p)).continuous.comp continuous_subtype_val)
+      ((geodesicReflection (P.seam p)).continuous.comp continuous_subtypeVal)
 
 /-! ### 3. Cuff parametrization and path-connectedness of `GluedSpace` -/
 
@@ -1058,7 +1058,7 @@ instance pathConnectedSpace_gluedSpace : PathConnectedSpace P.GluedSpace := by
     intro γ p b x y
     have hpc : IsPathConnected (P.hex p).carrier := by
       simpa using (P.hex p).toConvexPolygon.isPathConnected_carrier
-    obtain ⟨γp, hγp⟩ := hpc.joinedIn x.1 x.2 y.1 y.2
+    obtain ⟨γp, hγp⟩ := hpc.joinedIn x.val x.property y.val y.property
     let f : (P.hex p).carrier → P.GluedSpace := fun z ↦ P.mkGlued ⟨γ, p, b, z⟩
     have hf : Continuous f := by
       have hinc : Continuous (fun z : (P.hex p).carrier ↦ (⟨γ, p, b, z⟩ : P.Tile)) := by

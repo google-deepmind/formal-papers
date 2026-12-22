@@ -36,6 +36,11 @@ Theory of jumping and non-jumping Turán densities for `r`-uniform hypergraphs o
 - `TauCeti.UniformHypergraph.isJump_of_lt_factorial_div_pow`, `isJump_zero`,
   `disjoint_turanSpectrumInf_Ioo_factorial_div_pow`, `isJump_three_of_lt_two_ninths`,
   `disjoint_turanSpectrumInf_three_Ioo_two_ninths`
+
+## References
+
+* Zilong Yan, Yuejian Peng, *Non-jumping Tur\'an densities of hypergraphs*, arXiv:2112.14943
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,7 +93,7 @@ private lemma card_edges_induceFinset_eq_induce {r : ℕ} {V : Type*} [Decidable
     #(G.induceFinset U).edges = #(G.induce U).edges := by
   refine card_bij (fun e _ ↦ e.map (Embedding.subtype _))
     (fun e he ↦ mem_induce_edges_iff.mpr ⟨mem_edges_induceFinset_iff.mp he, fun v hv ↦ by
-      rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.2⟩)
+      rcases Finset.mem_map.mp hv with ⟨u, _, rfl⟩; exact u.property⟩)
     (fun _ _ _ _ h ↦ Finset.map_injective (Embedding.subtype _) h) fun f hf ↦ ?_
   rcases mem_induce_edges_iff.mp hf with ⟨hfG, hfU⟩
   have hmap : (f.subtype (· ∈ U)).map (Embedding.subtype _) = f := by
@@ -247,7 +252,7 @@ section FranklRodl
 private lemma isFree_empty_of_turanNumber_pos {r n : ℕ}
     {ℱ : Set (Σ m : ℕ, UniformHypergraph r (Fin m))} (hpos : 0 < turanNumber r ℱ n) :
     (empty r (Fin n)).IsFree ℱ := by
-  have hne : (freeHypergraphs r ℱ n).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hne : (freeHypergraphs r ℱ n).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
     rw [turanNumber_def, hemp, sup_empty] at hpos; exact Nat.not_lt_zero _ hpos
   rcases hne with ⟨G₀, hG₀⟩
   exact (mem_freeHypergraphs_iff.mp hG₀).mono_edges (by simp [edges_empty])
@@ -312,7 +317,7 @@ private lemma exists_finset_lagrangian_of_disjoint_turanSpectrumInf {r : ℕ} {�
   · have hemp : (empty r (Fin m)).IsFree (ℱ : Set _) := isFree_iff.mpr fun F hF hemb ↦ by
       rcases mem_image.mp hF with ⟨H, hH, rfl⟩
       have hHdens : 0 < (H.edgeDensity : ℝ) := lt_of_lt_of_le (by linarith) (mem_filter.mp hH).2
-      have hne : H.edges.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ by
+      have hne : H.edges.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦ by
         rw [edgeDensity_def, h0, card_empty] at hHdens; norm_num at hHdens
       rcases hne with ⟨e, he⟩; rcases embeds_iff.mp hemb with ⟨φ, hφ⟩
       have := (isHom_iff.mp (isEmbed_iff.mp hφ).2) e he; simp [edges_empty] at this
@@ -407,7 +412,7 @@ private lemma exists_perm_orderEmbedAux_of_embeds {r p n : ℕ} {F : UniformHype
   have hτinj : Injective τ := fun i₁ i₂ h ↦
     (isEmbed_iff.mp hφ).1 (by rw [← hτ_eq i₁, ← hτ_eq i₂, h])
   let σ : Equiv.Perm (Fin p) := Equiv.ofBijective τ (Finite.injective_iff_bijective.mp hτinj)
-  refine ⟨σ, S, fun x hx ↦ by rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (ψ i).2,
+  refine ⟨σ, S, fun x hx ↦ by rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (ψ i).property,
     mem_edges_orderEmbedAux_iff.mpr ⟨hScard, f, hf_img, isEmbed_iff.mpr ⟨f.injective,
       isHom_iff.mpr fun e he ↦ ?_⟩⟩⟩
   have himg : e.image f = (e.map σ.symm.toEmbedding).image φ := by
@@ -429,24 +434,24 @@ private lemma uniformBlowup_embeds_of_hasCompleteMultipartite_orderEmbedAux {r p
     ⟨σ, B, hB, hBord⟩
   let eqv : ∀ j : Fin p, Fin T ≃ ↥(B j) := fun j ↦
     (Fintype.equivFinOfCardEq (by simp [(hB j).2])).symm
-  let ψ : (Σ _ : Fin p, Fin T) → Fin n := fun x ↦ (eqv x.1 x.2).1
+  let ψ : (Σ _ : Fin p, Fin T) → Fin n := fun x ↦ (eqv x.1 x.2).val
   have hψinj : Injective ψ := fun ⟨j₁, a₁⟩ ⟨j₂, a₂⟩ hEq ↦ by
     have hj : j₁ = j₂ := by
       rcases lt_trichotomy j₁ j₂ with hlt | rfl | hgt
-      · exact False.elim ((hBord hlt _ (eqv j₁ a₁).2 _ (eqv j₂ a₂).2).ne hEq)
+      · exact False.elim ((hBord hlt _ (eqv j₁ a₁).property _ (eqv j₂ a₂).property).ne hEq)
       · rfl
-      · exact False.elim ((hBord hgt _ (eqv j₂ a₂).2 _ (eqv j₁ a₁).2).ne hEq.symm)
+      · exact False.elim ((hBord hgt _ (eqv j₂ a₂).property _ (eqv j₁ a₁).property).ne hEq.symm)
     subst hj; exact Sigma.ext rfl (heq_of_eq ((eqv j₁).injective (Subtype.ext hEq)))
   refine embeds_iff.mpr ⟨ψ, isEmbed_iff.mpr ⟨hψinj, isHom_iff.mpr fun e' he' ↦ ?_⟩⟩
   classical
   rcases mem_edges_partBlowup_iff.mp he' with ⟨hc, hc1, hmem⟩
   let g : Fin p → Fin n := fun j ↦
-    if hj : ∃ x ∈ e', x.1 = j then ψ hj.choose else (eqv j ⟨0, hT⟩).1
+    if hj : ∃ x ∈ e', x.1 = j then ψ hj.choose else (eqv j ⟨0, hT⟩).val
   have hgB : ∀ j : Fin p, g j ∈ B j := fun j ↦ by
     dsimp only [g, ψ]; split_ifs with hj
     · exact (congrArg (fun k ↦ ↑(eqv hj.choose.1 hj.choose.2) ∈ B k) hj.choose_spec.2).mp
-        (eqv hj.choose.1 hj.choose.2).2
-    · exact (eqv j ⟨0, hT⟩).2
+        (eqv hj.choose.1 hj.choose.2).property
+    · exact (eqv j ⟨0, hT⟩).property
   have hg_strict : StrictMono g := fun i j hij ↦ hBord hij _ (hgB i) _ (hgB j)
   have hg_mem : univ.image g ∈ (orderEmbedAux F G).edges := by
     have himg : univ.image g = univ.image (g ∘ σ.symm) := by
@@ -483,7 +488,7 @@ private lemma exists_blowup_family_of_lagrangian_gt {r : ℕ} {α : ℝ} (hr : 2
         m ≤ Fintype.card W ∧ B.Embeds (F.2.uniformBlowup T) ∧ α + c ≤ (B.edgeDensity : ℝ) := by
   have hF_card : ∀ F ∈ ℱ, r ≤ F.1 := fun F hF ↦ by
     have hpos : 0 < F.2.lagrangian := lt_of_le_of_lt (by positivity) (hlam F hF)
-    have hne : F.2.edges.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ by
+    have hne : F.2.edges.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦ by
       have : F.2 = empty r (Fin F.1) := UniformHypergraph.ext (by rwa [edges_empty])
       rw [this, lagrangian_empty] at hpos; exact lt_irrefl 0 hpos
     rcases hne with ⟨e, he⟩; have := card_le_univ e
@@ -496,16 +501,16 @@ private lemma exists_blowup_family_of_lagrangian_gt {r : ℕ} {α : ℝ} (hr : 2
   let c : ℝ := ((r.factorial : ℝ) * lamMin - α) / 2
   have hc : 0 < c := by dsimp [c]; linarith
   refine ⟨c, hc, hF_card, fun m _ ↦ ?_⟩
-  have hex : ∀ F : ↥ℱ, ∃ (n_F : ℕ) (y : Fin F.1.1 → ℝ),
-      m ≤ n_F ∧ F.1.2.IsOptimalWeight y ∧
-        α + c ≤ ((F.1.2.partBlowup (fun v ↦ ⌈(n_F : ℝ) * y v⌉₊)).edgeDensity : ℝ) := fun F ↦ by
-    have : Nonempty (Fin F.1.1) := ⟨⟨0, by have := hF_card F.1 F.2; omega⟩⟩
-    rcases F.1.2.exists_isOptimalWeight with ⟨y, hy⟩
+  have hex : ∀ F : ↥ℱ, ∃ (n_F : ℕ) (y : Fin F.val.1 → ℝ),
+      m ≤ n_F ∧ F.val.2.IsOptimalWeight y ∧
+        α + c ≤ ((F.val.2.partBlowup (fun v ↦ ⌈(n_F : ℝ) * y v⌉₊)).edgeDensity : ℝ) := fun F ↦ by
+    have : Nonempty (Fin F.val.1) := ⟨⟨0, by have := hF_card F.val F.property; omega⟩⟩
+    rcases F.val.2.exists_isOptimalWeight with ⟨y, hy⟩
     rcases exists_nat_le_edgeDensity_partBlowup_ceil (by omega : 1 ≤ r) hy hc with ⟨N₁, hN₁⟩
-    have hmin : (r.factorial : ℝ) * lamMin ≤ (r.factorial : ℝ) * F.1.2.lagrangian :=
-      mul_le_mul_of_nonneg_left (min'_le _ _ (mem_image_of_mem _ F.2)) (by positivity)
+    have hmin : (r.factorial : ℝ) * lamMin ≤ (r.factorial : ℝ) * F.val.2.lagrangian :=
+      mul_le_mul_of_nonneg_left (min'_le _ _ (mem_image_of_mem _ F.property)) (by positivity)
     exact ⟨max N₁ m, y, le_max_right N₁ m, hy,
-      (show α + c ≤ (r.factorial : ℝ) * F.1.2.lagrangian - c by dsimp [c]; linarith).trans
+      (show α + c ≤ (r.factorial : ℝ) * F.val.2.lagrangian - c by dsimp [c]; linarith).trans
         (hN₁ (max N₁ m) (le_max_left N₁ m))⟩
   let nFn : ↥ℱ → ℕ := fun F ↦ (hex F).choose
   let T : ℕ := 1 + univ.sup nFn
@@ -659,7 +664,7 @@ private lemma isJump_of_exists_finset_lagrangian {r : ℕ} {α : ℝ} (hr : 2 �
   classical
   rcases h with ⟨ℱ, hπ, hlam⟩
   have hα0 : 0 ≤ α := (turanDensity_nonneg r (ℱ : Set _)).trans hπ
-  have hℱne : ℱ.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h0 ↦ by
+  have hℱne : ℱ.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h0 ↦ by
     rw [h0, coe_empty, turanDensity_empty_eq_one] at hπ; linarith
   rcases exists_blowup_family_of_lagrangian_gt hr hα0 hℱne hlam with ⟨c, hc, hF_card, hblow⟩
   refine isJump_iff_induceFinset.mpr ⟨hα0, hα1, c, hc, fun ε hε m hrm ↦ ?_⟩
@@ -683,10 +688,11 @@ private lemma isJump_of_exists_finset_lagrangian {r : ℕ} {α : ℝ} (hr : 2 �
     have hch : (0 : ℝ) < (k.choose F.1 : ℝ) := by exact_mod_cast Nat.choose_pos (hps.trans hsk)
     have hℐpos : (0 : ℝ) < (#ℐ : ℝ) := Nat.cast_pos.mpr hℐne.card_pos
     exact ⟨hF_card F hF, hps, by dsimp [η]; positivity⟩
-  have hexN : ∀ P : ↥ℐ, ∃ N_P : ℕ, ∀ n ≥ N_P, ∀ H : UniformHypergraph P.1.1 (Fin n),
-      η P.1 * (n : ℝ) ^ P.1.1 ≤ (#H.edges : ℝ) → H.HasCompleteMultipartite (P.1.1 * T) := fun P ↦ by
-    rcases hP_bounds P.1 P.2 with ⟨hrp, _, hηP⟩
-    rcases exists_hasCompleteMultipartite_of_edges_ge.{0} (p := P.1.1) (t := P.1.1 * T)
+  have hexN : ∀ P : ↥ℐ, ∃ N_P : ℕ, ∀ n ≥ N_P, ∀ H : UniformHypergraph P.val.1 (Fin n),
+      η P.val * (n : ℝ) ^ P.val.1 ≤ (#H.edges : ℝ) → H.HasCompleteMultipartite (P.val.1 * T) :=
+          fun P ↦ by
+    rcases hP_bounds P.val P.property with ⟨hrp, _, hηP⟩
+    rcases exists_hasCompleteMultipartite_of_edges_ge.{0} (p := P.val.1) (t := P.val.1 * T)
       (by omega) (Nat.mul_pos (by omega) hT) hηP with ⟨N_P, hN_P⟩
     exact ⟨N_P, fun n hn H hH ↦ hN_P H (by simpa using hn) (by simpa using hH)⟩
   refine ⟨max (max k (2 * s)) (univ.sup fun P : ↥ℐ ↦ (hexN P).choose), fun n hn G hG ↦ ?_⟩
@@ -759,7 +765,7 @@ private lemma complete_self_embeds_of_mem_edges {r : ℕ} {V : Type*} [Decidable
     (by simp [(complete r (Fin r)).edge_card f hf])
   have himg : (univ : Finset (Fin r)).image (Subtype.val ∘ ψ) = e := by
     ext v; simp only [mem_image, mem_univ, true_and, comp_apply]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (ψ i).2, fun hv ↦ ⟨ψ.symm ⟨v, hv⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (ψ i).property, fun hv ↦ ⟨ψ.symm ⟨v, hv⟩, by simp⟩⟩
   rwa [hfu, himg]
 
 private lemma orderEmbedAux_complete_self_eq {r n : ℕ} (G : UniformHypergraph r (Fin n)) :

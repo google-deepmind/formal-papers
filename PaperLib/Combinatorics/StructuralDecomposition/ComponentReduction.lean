@@ -170,8 +170,8 @@ private lemma comp_bipReach {m n : ℕ}
     (hRset : ∀ i, i ∈ Rset ↔ bipRep (A.submatrix Fin.succ Fin.succ) (.inl i) = t)
     (hCset : ∀ j, j ∈ Cset ↔ bipRep (A.submatrix Fin.succ Fin.succ) (.inr j) = t)
     (u v : Fin Rset.card ⊕ Fin Cset.card) :
-    let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).1
-    let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).1
+    let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).val
+    let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).val
     BipReach ((A.submatrix (Fin.cons 0 (Fin.succ ∘ rEmb))
       (Fin.cons 0 (Fin.succ ∘ cEmb))).submatrix Fin.succ Fin.succ) u v := by
   intro rEmb cEmb
@@ -184,8 +184,8 @@ private lemma comp_bipReach {m n : ℕ}
     have hrx : bipRep D_A x = t := by
       obtain ⟨z, rfl⟩ := hx
       cases z with
-      | inl i => exact (hRset _).mp (Rset.equivFin.symm i).2
-      | inr j => exact (hCset _).mp (Cset.equivFin.symm j).2
+      | inl i => exact (hRset _).mp (Rset.equivFin.symm i).property
+      | inr j => exact (hCset _).mp (Cset.equivFin.symm j).property
     have hry : bipRep D_A y = t :=
       ((bipRep_eq_iff D_A x y).mpr ⟨[x, y], ⟨hxy, trivial⟩, rfl, rfl⟩).symm.trans hrx
     cases y with
@@ -202,12 +202,12 @@ private lemma comp_bipReach {m n : ℕ}
   rw [← bipRep_eq_iff]
   have hru : bipRep D_A (Sum.map rEmb cEmb u) = t := by
     cases u with
-    | inl i => exact (hRset _).mp (Rset.equivFin.symm i).2
-    | inr j => exact (hCset _).mp (Cset.equivFin.symm j).2
+    | inl i => exact (hRset _).mp (Rset.equivFin.symm i).property
+    | inr j => exact (hCset _).mp (Cset.equivFin.symm j).property
   have hrv : bipRep D_A (Sum.map rEmb cEmb v) = t := by
     cases v with
-    | inl i => exact (hRset _).mp (Rset.equivFin.symm i).2
-    | inr j => exact (hCset _).mp (Cset.equivFin.symm j).2
+    | inl i => exact (hRset _).mp (Rset.equivFin.symm i).property
+    | inr j => exact (hCset _).mp (Cset.equivFin.symm j).property
   rw [hru, hrv]
 
 private lemma compBlock_isTotallyUnimodular {m n : ℕ}
@@ -219,8 +219,8 @@ private lemma compBlock_isTotallyUnimodular {m n : ℕ}
     (Rset : Finset (Fin (m + 2))) (Cset : Finset (Fin (n + 2)))
     (hRset : ∀ i, i ∈ Rset ↔ bipRep (A.submatrix Fin.succ Fin.succ) (.inl i) = t)
     (hCset : ∀ j, j ∈ Cset ↔ bipRep (A.submatrix Fin.succ Fin.succ) (.inr j) = t) :
-    let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).1
-    let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).1
+    let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).val
+    let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).val
     (cfg.B.submatrix (Fin.cons 0 (Fin.succ ∘ rEmb))
       (Fin.cons 0 (Fin.succ ∘ cEmb))).IsTotallyUnimodular := by
   intro rEmb cEmb
@@ -329,8 +329,8 @@ private lemma ratioSet_not_both_signs {m n : ℕ}
   let Cset : Finset (Fin (n + 2)) := Finset.univ.filter fun j ↦ bipRep D_A (.inr j) = t₀
   have hR_pos : 0 < Rset.card :=
     Finset.card_pos.mpr ⟨f1 0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hrf1 0⟩⟩
-  let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).1
-  let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).1
+  let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).val
+  let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).val
   have hr_inj : Injective rEmb := fun a b h ↦ Rset.equivFin.symm.injective (Subtype.ext h)
   have hc_inj : Injective cEmb := fun a b h ↦ Cset.equivFin.symm.injective (Subtype.ext h)
   let f_t : Fin (Rset.card + 1) → Fin (m + 3) := Fin.cons 0 (Fin.succ ∘ rEmb)
@@ -357,11 +357,13 @@ private lemma ratioSet_not_both_signs {m n : ℕ}
   obtain ⟨Bsharp, hBsharpTU, hBsharpSign⟩ :=
     hminP.submatrix_regular f_t g_t hf_inj hg_inj hlt_sz
   have hft_ne_p : ∀ i : Fin Rset.card, (rEmb i).succ ≠ p_star := fun i h ↦ by
-    have hrc : bipRep D_A (.inl (rEmb i)) = t₀ := (Finset.mem_filter.mp (Rset.equivFin.symm i).2).2
+    have hrc : bipRep D_A (.inl (rEmb i)) = t₀ :=
+        (Finset.mem_filter.mp (Rset.equivFin.symm i).property).2
     have := hcol_star_ne (rEmb i) hrc
     rw [h, hApq_star] at this; exact one_ne_zero this
   have hgt_ne_q : ∀ j : Fin Cset.card, (cEmb j).succ ≠ q_star := fun j h ↦ by
-    have hcc : bipRep D_A (.inr (cEmb j)) = t₀ := (Finset.mem_filter.mp (Cset.equivFin.symm j).2).2
+    have hcc : bipRep D_A (.inr (cEmb j)) = t₀ :=
+        (Finset.mem_filter.mp (Cset.equivFin.symm j).property).2
     have := hrow_star_ne (cEmb j) hcc
     rw [h, hApq_star] at this; exact one_ne_zero this
   have hA_off : ∀ i j, (i ≠ 0 ∨ j ≠ 0) →
@@ -373,13 +375,13 @@ private lemma ratioSet_not_both_signs {m n : ℕ}
       | zero => exact (hij.elim (fun h ↦ h rfl) (fun h ↦ h rfl)).elim
       | succ j' =>
         have hcc : bipRep D_A (.inr (cEmb j')) = t₀ :=
-          (Finset.mem_filter.mp (Cset.equivFin.symm j').2).2
+          (Finset.mem_filter.mp (Cset.equivFin.symm j').property).2
         change A 0 (cEmb j').succ = A.binPivot p_star q_star 0 (cEmb j').succ
         rw [binPivot_apply_ne _ hp_star_ne0.symm (hgt_ne_q j'), hrow_star_ne _ hcc]
         simp
     | succ i' =>
       have hrc : bipRep D_A (.inl (rEmb i')) = t₀ :=
-        (Finset.mem_filter.mp (Rset.equivFin.symm i').2).2
+        (Finset.mem_filter.mp (Rset.equivFin.symm i').property).2
       cases j using Fin.cases with
       | zero =>
         change A (rEmb i').succ 0 = A.binPivot p_star q_star (rEmb i').succ 0
@@ -532,28 +534,28 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
   let e_t (t : V) : {a : Fin k' // rowComp (fP a) = t} ≃
       {b : Fin k' // colComp (gP b) = t} := Fintype.equivOfCardEq (heq_sub t)
   have he_symm_eq : ∀ (u₁ u₂ : V) (h : u₁ = u₂) (x : {b : Fin k' // colComp (gP b) = u₁}),
-      ((e_t u₁).symm x).1 = ((e_t u₂).symm ⟨x.1, h ▸ x.2⟩).1 := by
+      ((e_t u₁).symm x).val = ((e_t u₂).symm ⟨x.val, h ▸ x.property⟩).val := by
     rintro u _ rfl _; rfl
   have he_fwd_eq : ∀ (u₁ u₂ : V) (h : u₁ = u₂) (x : {a : Fin k' // rowComp (fP a) = u₁}),
-      (e_t u₁ x).1 = (e_t u₂ ⟨x.1, h ▸ x.2⟩).1 := by
+      (e_t u₁ x).val = (e_t u₂ ⟨x.val, h ▸ x.property⟩).val := by
     rintro u _ rfl _; rfl
   let τ : Equiv.Perm (Fin k') :=
-    { toFun := fun a ↦ (e_t (rowComp (fP a)) ⟨a, rfl⟩).1
-      invFun := fun b ↦ ((e_t (colComp (gP b))).symm ⟨b, rfl⟩).1
+    { toFun := fun a ↦ (e_t (rowComp (fP a)) ⟨a, rfl⟩).val
+      invFun := fun b ↦ ((e_t (colComp (gP b))).symm ⟨b, rfl⟩).val
       left_inv := fun a ↦ by
         dsimp only
-        have h1 : colComp (gP (e_t (rowComp (fP a)) ⟨a, rfl⟩).1) = rowComp (fP a) :=
-          (e_t (rowComp (fP a)) ⟨a, rfl⟩).2
-        rw [he_symm_eq _ _ h1 ⟨(e_t (rowComp (fP a)) ⟨a, rfl⟩).1, rfl⟩]
+        have h1 : colComp (gP (e_t (rowComp (fP a)) ⟨a, rfl⟩).val) = rowComp (fP a) :=
+          (e_t (rowComp (fP a)) ⟨a, rfl⟩).property
+        rw [he_symm_eq _ _ h1 ⟨(e_t (rowComp (fP a)) ⟨a, rfl⟩).val, rfl⟩]
         exact congrArg Subtype.val ((e_t (rowComp (fP a))).symm_apply_apply ⟨a, rfl⟩)
       right_inv := fun b ↦ by
         dsimp only
-        have h1 : rowComp (fP ((e_t (colComp (gP b))).symm ⟨b, rfl⟩).1) = colComp (gP b) :=
-          ((e_t (colComp (gP b))).symm ⟨b, rfl⟩).2
-        rw [he_fwd_eq _ _ h1 ⟨((e_t (colComp (gP b))).symm ⟨b, rfl⟩).1, rfl⟩]
+        have h1 : rowComp (fP ((e_t (colComp (gP b))).symm ⟨b, rfl⟩).val) = colComp (gP b) :=
+          ((e_t (colComp (gP b))).symm ⟨b, rfl⟩).property
+        rw [he_fwd_eq _ _ h1 ⟨((e_t (colComp (gP b))).symm ⟨b, rfl⟩).val, rfl⟩]
         exact congrArg Subtype.val ((e_t (colComp (gP b))).apply_symm_apply ⟨b, rfl⟩) }
   have hτ_lbl : ∀ a : Fin k', colComp (gP (τ a)) = rowComp (fP a) := fun a ↦
-    (e_t (rowComp (fP a)) ⟨a, rfl⟩).2
+    (e_t (rowComp (fP a)) ⟨a, rfl⟩).property
   let S' : Matrix (Unit ⊕ Fin k') (Unit ⊕ Fin k') ℤ :=
     S.submatrix id (Equiv.sumCongr (Equiv.refl Unit) τ)
   have hS'_abs : |S'.det| = |S.det| := by
@@ -566,8 +568,8 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
     (fun a b hab ↦ hS_blk a (τ b) (by rw [hτ_lbl]; exact hab))
     (fun a ↦ Finset.mem_image.mpr ⟨a, Finset.mem_univ _, rfl⟩)
   let Mdet (t : V) : ℤ :=
-    (S'.submatrix (fun x : {a : Fin k' // rowComp (fP a) = t} ↦ Sum.inr x.1)
-      (fun x : {a : Fin k' // rowComp (fP a) = t} ↦ Sum.inr x.1)).det
+    (S'.submatrix (fun x : {a : Fin k' // rowComp (fP a) = t} ↦ Sum.inr x.val)
+      (fun x : {a : Fin k' // rowComp (fP a) = t} ↦ Sum.inr x.val)).det
   let Ndet (t : V) : ℤ :=
     (S'.submatrix (Sum.map id (Subtype.val : {a : Fin k' // rowComp (fP a) = t} → _))
       (Sum.map id (Subtype.val : {a : Fin k' // rowComp (fP a) = t} → _))).det
@@ -575,12 +577,12 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
     intro t _
     let σt := {a : Fin k' // rowComp (fP a) = t}
     let efin : Fin (Fintype.card σt) ≃ σt := (Fintype.equivFin σt).symm
-    change (S'.submatrix (fun x : σt ↦ Sum.inr x.1) (fun x : σt ↦ Sum.inr x.1)).det ∈ _
+    change (S'.submatrix (fun x : σt ↦ Sum.inr x.val) (fun x : σt ↦ Sum.inr x.val)).det ∈ _
     rw [← det_submatrix_equiv_self efin]
-    have hsub : (S'.submatrix (fun x : σt ↦ Sum.inr x.1)
-          (fun x : σt ↦ Sum.inr x.1)).submatrix efin efin =
+    have hsub : (S'.submatrix (fun x : σt ↦ Sum.inr x.val)
+          (fun x : σt ↦ Sum.inr x.val)).submatrix efin efin =
         (cfg.B.submatrix Fin.succ id).submatrix
-          (fun i ↦ fP (efin i).1) (fun j ↦ (gP (τ (efin j).1)).succ) := by
+          (fun i ↦ fP (efin i).val) (fun j ↦ (gP (τ (efin j).val)).succ) := by
       ext i j; simp [S', hSss]
     rw [hsub]
     exact (isTotallyUnimodular_iff _).mp cfg.hRowTU _ _ _
@@ -601,17 +603,17 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
     rw [← det_submatrix_equiv_self eU']
     let Rset : Finset (Fin (m + 2)) := Finset.univ.filter fun i ↦ rowComp i = t'
     let Cset : Finset (Fin (n + 2)) := Finset.univ.filter fun j ↦ colComp j = t'
-    let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).1
-    let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).1
+    let rEmb : Fin Rset.card → Fin (m + 2) := fun i ↦ (Rset.equivFin.symm i).val
+    let cEmb : Fin Cset.card → Fin (n + 2) := fun j ↦ (Cset.equivFin.symm j).val
     have hTU_t := compBlock_isTotallyUnimodular hmin cfg hconn01 t' ht'_ex Rset Cset
       (fun i ↦ by simp [Rset, rowComp, D_A]) (fun j ↦ by simp [Cset, colComp, D_A])
     let rf : Fin (Fintype.card σt + 1) → Fin (Rset.card + 1) :=
       Fin.cases 0 (fun i ↦ (Rset.equivFin
-        ⟨fP (efin i).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (efin i).2⟩⟩).succ)
+        ⟨fP (efin i).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (efin i).property⟩⟩).succ)
     let cg : Fin (Fintype.card σt + 1) → Fin (Cset.card + 1) :=
       Fin.cases 0 (fun j ↦ (Cset.equivFin
-        ⟨gP (τ (efin j).1), Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, (hτ_lbl _).trans (efin j).2⟩⟩).succ)
+        ⟨gP (τ (efin j).val), Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, (hτ_lbl _).trans (efin j).property⟩⟩).succ)
     let M_orig := (cfg.B.submatrix (Fin.cons 0 (Fin.succ ∘ rEmb))
       (Fin.cons 0 (Fin.succ ∘ cEmb))).submatrix rf cg
     have hsub_eq : (S'.submatrix (Sum.map id (Subtype.val : σt → _))
@@ -623,13 +625,13 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
         cases j using Fin.cases with
         | zero => simp [M_orig, rf, cg, S', eU', hS00, cfg.h00]
         | succ j' =>
-          have hc_eq : colComp (gP (τ (efin j').1)) = t' := (hτ_lbl _).trans (efin j').2
+          have hc_eq : colComp (gP (τ (efin j').val)) = t' := (hτ_lbl _).trans (efin j').property
           simp only [submatrix_apply, eU', Equiv.coe_fn_mk, Fin.cases_zero, Fin.cases_succ,
             Sum.map_inl, Sum.map_inr, id_eq, S', Equiv.sumCongr_apply,
             hS0s, flipRow0Mat_0s, updateRow_self, Pi.smul_apply, smul_eq_mul, M_orig,
             rf, cg, Fin.cons_zero, Fin.cons_succ, Function.comp_apply, cEmb,
             Equiv.symm_apply_apply]
-          change ((ε (colComp (gP (τ (efin j').1))) : ℤ) * _) = (ε t' : ℤ) * _
+          change ((ε (colComp (gP (τ (efin j').val))) : ℤ) * _) = (ε t' : ℤ) * _
           rw [hc_eq]
       | succ i' =>
         cases j using Fin.cases with
@@ -669,14 +671,14 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
       have hcard_pos : 0 < Fintype.card σt := Fintype.card_pos_iff.mpr ⟨⟨a_wit, rfl⟩⟩
       obtain ⟨d, hd⟩ : ∃ d, Fintype.card σt = d + 1 := ⟨Fintype.card σt - 1, by omega⟩
       let efin : Fin (d + 1) ≃ σt := (finCongr hd.symm).trans (Fintype.equivFin σt).symm
-      let ft : Fin (d + 1) → Fin (m + 2) := fun i ↦ fP (efin i).1
-      let gt : Fin (d + 1) → Fin (n + 2) := fun j ↦ gP (τ (efin j).1)
+      let ft : Fin (d + 1) → Fin (m + 2) := fun i ↦ fP (efin i).val
+      let gt : Fin (d + 1) → Fin (n + 2) := fun j ↦ gP (τ (efin j).val)
       have hft_inj : Injective ft := fun a b h ↦ efin.injective (Subtype.ext (hfP_inj h))
       have hgt_inj : Injective gt := fun a b h ↦
         efin.injective (Subtype.ext (τ.injective (hgP_inj h)))
       have hM_eq : (D_B.submatrix ft gt).det = Mdet t' := by
         change (D_B.submatrix ft gt).det =
-          (S'.submatrix (fun x : σt ↦ Sum.inr x.1) (fun x : σt ↦ Sum.inr x.1)).det
+          (S'.submatrix (fun x : σt ↦ Sum.inr x.val) (fun x : σt ↦ Sum.inr x.val)).det
         rw [← det_submatrix_equiv_self efin]
         congr 1; ext i j; simp [D_B, ft, gt, S', hSss]
       let eU' : Fin (d + 2) ≃ Unit ⊕ σt :=
@@ -699,7 +701,7 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
             cases j using Fin.cases with
             | zero => simp [M0, S', eU', hS00, cfg.h00]
             | succ j' =>
-              have hc_eq : colComp (gt j') = t' := (hτ_lbl _).trans (efin j').2
+              have hc_eq : colComp (gt j') = t' := (hτ_lbl _).trans (efin j').property
               simp only [submatrix_apply, eU', Equiv.coe_fn_mk, Fin.cases_zero, Fin.cases_succ,
                 Sum.map_inl, Sum.map_inr, id_eq, S', Equiv.sumCongr_apply,
                 hS0s, flipRow0Mat_0s, updateRow_self, Pi.smul_apply, smul_eq_mul, M0,
@@ -711,8 +713,8 @@ private lemma flip_balanced_det_mem_signRange {m n k' : ℕ}
             | zero => simp [M0, ft, S', eU', hSs0]
             | succ j' => simp [M0, ft, gt, S', eU', hSss]
         rw [hsub, det_updateRow_smul, updateRow_eq_self]
-      refine ⟨d, ft, gt, hft_inj, hgt_inj, fun a ↦ (efin a).2,
-        fun b ↦ (hτ_lbl _).trans (efin b).2, ?_, ?_⟩
+      refine ⟨d, ft, gt, hft_inj, hgt_inj, fun a ↦ (efin a).property,
+        fun b ↦ (hτ_lbl _).trans (efin b).property, ?_, ?_⟩
       · rw [hM_eq]; exact hall t' ht
       · rw [hM_eq, hN_eq]
         have hε_sq : (ε t' : ℤ) * (ε t' : ℤ) = 1 := by dsimp only [ε]; split_ifs <;> decide

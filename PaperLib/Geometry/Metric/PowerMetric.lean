@@ -328,8 +328,8 @@ theorem dist_sq_quadruple_le {X : Type*} [PseudoMetricSpace X] [TauCeti.IsCATZer
     (y z p q : X) :
     dist y p ^ 2 - dist z p ^ 2 - dist y q ^ 2 + dist z q ^ 2 ≤
       2 * dist y z * dist p q := by
-  have h := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le z p y q
-  rw [dist_comm p y, dist_comm z y] at h
+  have h := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le y z p q
+  rw [dist_comm q y] at h
   linarith
 
 /-- Snowflaked triangle inequality: for $s \in (0, 1]$ on any pseudometric space,

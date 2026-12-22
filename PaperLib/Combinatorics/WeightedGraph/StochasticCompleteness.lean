@@ -52,6 +52,8 @@ weight on $\mathbb{N}$.
 - R. K. Wojciechowski, *Stochastic completeness of graphs*, Ph.D. thesis, CUNY, 2008.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021.
+* Andrea Adriani, Alberto G. Setti, *The $ L^1 $-Liouville property on graphs*, arXiv:2305.01300
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,9 +265,10 @@ private lemma exists_uFin_ge_uGlob_sub (hb : IsGraphWeight b) {m : X → ℝ} (h
     have hM : 0 < M := Finset.sum_pos (fun y _ ↦ hm y) hKne
     let ε : ℝ := (δ / 2) / M
     have hpt : ∀ y : K, ∃ S : Finset X,
-        minimalHeatKernel b m t x y.1 - ε ≤ dirichletHeatKernel b m S t x y.1 := fun y ↦ by
+        minimalHeatKernel b m t x y.val - ε ≤ dirichletHeatKernel b m S t x y.val := fun y ↦ by
       rw [minimalHeatKernel_def]
-      have hne_set : (Set.range fun S : Finset X ↦ dirichletHeatKernel b m S t x y.1).Nonempty :=
+      have hne_set :
+          (Set.range fun S : Finset X ↦ dirichletHeatKernel b m S t x y.val).Nonempty :=
         ⟨_, ∅, rfl⟩
       obtain ⟨_, ⟨S, rfl⟩, hr⟩ :=
         exists_lt_of_lt_csSup hne_set (sub_lt_self _ (div_pos (half_pos hδ) hM))
@@ -474,10 +477,10 @@ private lemma exists_seq_tendsto_wFin (hb : IsGraphWeight b) (hfin : IsLocallyFi
         Tendsto (fun n ↦ wFin b m α (S_seq n) z) atTop (nhds (wGlob b m α z)) := by
   classical
   have happrox : ∀ (z : V₀) (q : ℚ) (n : ℕ), ∃ S : Finset X,
-      0 ≤ (q : ℝ) → uGlob b m q z.1 - 1 / ((n : ℝ) + 1) ≤ uFin b m S q z.1 := fun z q n ↦ by
+      0 ≤ (q : ℝ) → uGlob b m q z.val - 1 / ((n : ℝ) + 1) ≤ uFin b m S q z.val := fun z q n ↦ by
     by_cases hq : 0 ≤ (q : ℝ)
     · obtain ⟨S, hS⟩ := exists_uFin_ge_uGlob_sub hb hm hq
-        (δ := 1 / ((n : ℝ) + 1)) (by positivity) z.1
+        (δ := 1 / ((n : ℝ) + 1)) (by positivity) z.val
       exact ⟨S, fun _ ↦ hS⟩
     · exact ⟨∅, fun hq' ↦ False.elim (hq hq')⟩
   choose S_pt hS_pt using happrox
@@ -833,7 +836,7 @@ theorem isStochasticallyComplete_iff_hasWeakOmoriYau (hb : IsGraphWeight b)
     linarith [heq x]
 
 /-- **Resolvent and weak Omori–Yau equivalences for stochastic completeness**
-(`\label{thm:wg_stochastic_completeness_tfae}`). -/
+. -/
 theorem isStochasticallyComplete_tfae (hb : IsGraphWeight b) (hfin : IsLocallyFiniteWeight b)
     {m : X → ℝ} (hm : ∀ x, 0 < m x) :
     List.TFAE

@@ -46,6 +46,11 @@ the right-arc, left-arc, and general arc properties of SRG-full operator classes
   `MonotoneOperator.not_hasLeftArcProperty_averagedClass`,
   `MonotoneOperator.not_hasRightArcProperty_neg_monotoneClass`,
   `MonotoneOperator.exists_isSRGFull_not_hasArcProperty`
+
+## References
+
+* Ernest K. Ryu, Robert Hannah, Wotao Yin, *Scaled Relative Graphs: Nonexpansive operators via
+  2D Euclidean Geometry*, arXiv:1902.09788 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +205,7 @@ theorem re_le_of_mem_leftArc {z w : ℂ} (hw : w ∈ leftArc z) : w.re ≤ z.re 
 theorem rightArc_smul_pos {α : ℝ} (hα : 0 < α) (z : ℂ) :
     rightArc (α • z) = (α • ·) '' rightArc z := by
   have harg : Complex.arg (α • z) = Complex.arg z := by
-    rw [Complex.real_smul]; exact Complex.arg_real_mul z hα
+    rw [Complex.real_smul]; exact Complex.arg_ofReal_mul hα z
   have hnorm : ‖α • z‖ = α * ‖z‖ := by
     rw [norm_smul, Real.norm_of_nonneg hα.le]
   ext w; simp only [mem_rightArc_iff, Set.mem_image, harg, hnorm]

@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Analysis.SpecialFunctions.Polygamma
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
-import PaperLib.Analysis.LaplaceTransform.WienerIkehara.Kernel
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -17,6 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
@@ -47,6 +50,11 @@ their $s$-derivatives), and closed-form special values and bridges to `HurwitzZe
   `Complex.exp_mul_lerchZeta_one_one_half_eq_log_cot`, `Complex.lerchZeta_neg_one_one_one_half`,
   `Complex.lerchZeta_neg_one_one_symm`, `Complex.lerchZeta_neg_one_eq_hurwitzZeta`,
   `Complex.lerchZeta_neg_one_two_eq_polygamma`.
+
+## References
+
+* Robert Reynolds, *A note on a generalized double series*, arXiv:2309.03342 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -468,11 +476,13 @@ private lemma lerchZetaPos_shift {z v : ℂ}
       Complex.exp (-v * t) * Complex.exp t by rw [← exp_add]; congr 1; ring]
     field_simp [exp_sub_ne_zero_of_not_mem_Ici hz ht.le]
   change (Complex.Gamma w)⁻¹ * I v = v ^ (-w) + z * ((Complex.Gamma w)⁻¹ * I (v + 1))
+  have hlap : ∫ t in Set.Ioi (0 : ℝ), (t : ℂ) ^ (w - 1) * Complex.exp (-v * t) =
+      Complex.Gamma w * v ^ (-w) := by
+    simpa [neg_mul] using Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hw hv
   rw [show I v = z * I (v + 1) + ∫ t in Set.Ioi (0 : ℝ), (t : ℂ) ^ (w - 1) * Complex.exp (-v * t)
       by linear_combination hint_diff,
-    mul_add, LaplaceTransform.integral_cpow_mul_exp_neg_mul_Ioi_complex hw hv,
-    mul_left_comm (Complex.Gamma w)⁻¹, mul_left_comm (Complex.Gamma w)⁻¹ (v ^ (-w)),
-    inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos hw), mul_one, add_comm]
+    mul_add, hlap, mul_left_comm (Complex.Gamma w)⁻¹,
+    inv_mul_cancel_left₀ (Gamma_ne_zero_of_re_pos hw), add_comm]
 
 /-! ### 3. Definition, Holomorphy, Shift, Series, and Integral of `lerchZeta` -/
 
@@ -696,7 +706,7 @@ private lemma integral_lerch_eq_tsum {z s v : ℂ} (hv : 0 < v.re)
         ((t : ℂ) ^ (s - 1) * Complex.exp (-v * t))).tsum_eq
       rw [show (fun n : ℕ ↦ (t : ℂ) ^ (s - 1) * Complex.exp (-v * t) *
           (z * Complex.exp (-(t : ℂ))) ^ n) = fun n ↦ F n t from funext fun n ↦ by
-        dsimp only [F]; rw [mul_pow, ← exp_nat_mul, mul_assoc ((t : ℂ) ^ (s - 1)),
+        dsimp only [F]; rw [mul_pow, ← exp_natCast_mul, mul_assoc ((t : ℂ) ^ (s - 1)),
           mul_left_comm (Complex.exp (-v * t)),
           show Complex.exp (-v * t) * Complex.exp (n * -(t : ℂ)) = Complex.exp (-(v + n) * t) by
             rw [← exp_add]; congr 1; ring, mul_comm (z ^ n)]] at hgeom
@@ -710,10 +720,13 @@ private lemma integral_lerch_eq_tsum {z s v : ℂ} (hv : 0 < v.re)
         ← h1, ← mul_assoc, mul_right_comm, ← exp_add]; congr 2; ring
   have hterm_int (n : ℕ) : ∫ t in Set.Ioi (0 : ℝ), F n t =
       Complex.Gamma s * ((v + n) ^ (-s) * z ^ n) := by
+    have hlap : ∫ t in Set.Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * Complex.exp (-(v + n) * t) =
+        Complex.Gamma s * (v + n) ^ (-s) := by
+      simpa only [neg_mul] using
+        Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs_pos (hvn_re n)
     rw [setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ show F n _ =
         ((_ : ℂ) ^ (s - 1) * Complex.exp (-(v + n) * _)) * z ^ n by dsimp only [F]; ring,
-      integral_mul_const, LaplaceTransform.integral_cpow_mul_exp_neg_mul_Ioi_complex hs_pos
-        (hvn_re n)]; ring
+      integral_mul_const, hlap]; ring
   rw [← setIntegral_congr_ae measurableSet_Ioi htsum_eq,
     ← MeasureTheory.integral_tsum_of_summable_integral_norm hF_int hsum_norm,
     funext hterm_int, tsum_mul_left]
@@ -880,7 +893,7 @@ private lemma lerchZeta_mul_dist_of_re_pos {q : ℕ} (hq : 0 < q) {z s v : ℂ}
       Complex.exp (-((v + r - q) * t)) / (Complex.exp ((q : ℝ) * t) - z ^ q)) := by
     dsimp only [g]; rw [ofReal_mul, ofReal_natCast,
       show ((q : ℂ) * t) ^ (w - 1) = (q : ℂ) ^ (w - 1) * (t : ℂ) ^ (w - 1) by
-        simpa using TauCeti.ofReal_mul_cpow (Nat.cast_nonneg q) (t : ℂ) (w - 1),
+        simpa using Complex.ofReal_mul_cpow (Nat.cast_nonneg q) (t : ℂ) (w - 1),
       show -(((v + r) / (q : ℂ)) - 1) * ((q : ℂ) * t) = -((v + r - q) * t) by field_simp [hq_ne]]
     ring
   have hterm : ∀ r ∈ Finset.range q, z ^ r * lerchZeta (z ^ q) w ((v + r) / q) =
@@ -920,12 +933,12 @@ private lemma lerchZeta_mul_dist_of_re_pos {q : ℕ} (hq : 0 < q) {z s v : ℂ}
       linear_combination Complex.exp (t : ℂ) * h1
     have hpow_exp : Complex.exp ((q : ℂ) * t) * (1 - (z * Complex.exp (-(t : ℂ))) ^ q) =
         Complex.exp ((q : ℂ) * t) - z ^ q := by
-      rw [mul_pow, ← exp_nat_mul, mul_sub, mul_one, mul_left_comm, ← exp_add,
+      rw [mul_pow, ← exp_natCast_mul, mul_sub, mul_one, mul_left_comm, ← exp_add,
         show (q : ℂ) * t + (q : ℂ) * -(t : ℂ) = 0 by ring, exp_zero, mul_one]
     have hterm_r (r : ℕ) : H r t = (t : ℂ) ^ (w - 1) * Complex.exp (-v * t) *
         Complex.exp ((q : ℂ) * t) * (z * Complex.exp (-(t : ℂ))) ^ r /
         (Complex.exp ((q : ℂ) * t) - z ^ q) := by
-      dsimp only [H]; rw [mul_pow, ← exp_nat_mul, ofReal_natCast,
+      dsimp only [H]; rw [mul_pow, ← exp_natCast_mul, ofReal_natCast,
         show Complex.exp (-((v + r - q) * (t : ℂ))) =
           Complex.exp (-v * t) * Complex.exp ((q : ℂ) * t) * Complex.exp (r * -(t : ℂ)) by
             rw [← exp_add, ← exp_add]; congr 1; ring]; ring
@@ -952,7 +965,7 @@ theorem lerchZeta_mul_dist {q : ℕ} (hq : 0 < q) {z s v : ℂ}
     (fun {w} hw _ ↦ lerchZeta_mul_dist_of_re_pos hq hz hzq hw) (fun {w} _ hw ih ↦ ?_) hv
   have h0_ne : ∀ n : ℕ, (w / q) + n ≠ 0 := by simpa using div_natCast_add_natCast_ne_zero hq hw 0
   have hq_pow : (q : ℂ) ^ (-s) * (w / (q : ℂ)) ^ (-s) = w ^ (-s) := by
-    have hcp := (TauCeti.ofReal_mul_cpow (Nat.cast_nonneg q) (w / (q : ℂ)) (-s)).symm
+    have hcp := (Complex.ofReal_mul_cpow (Nat.cast_nonneg q) (w / (q : ℂ)) (-s)).symm
     rwa [ofReal_natCast, show (q : ℂ) * (w / (q : ℂ)) = w by field_simp [hq_ne]] at hcp
   obtain ⟨q', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq.ne'
   simp only [Nat.succ_eq_add_one] at hq_ne hzq h0_ne hq_pow ih ⊢
@@ -1087,7 +1100,7 @@ theorem exp_mul_lerchZeta_one_one_half {θ : ℂ} (hθ : |θ.re| < Real.pi / 2) 
     have hden_eq : (1 + I * w * e t) * (1 - I * w * e t) * Complex.exp t =
         Complex.exp t - -Complex.exp (2 * I * θ) := by
       rw [← show w ^ 2 = Complex.exp (2 * I * θ) by
-          dsimp [w]; rw [← exp_nat_mul]; congr 1; push_cast; ring,
+          dsimp [w]; rw [← exp_natCast_mul]; congr 1; push_cast; ring,
         show (1 + I * w * e t) * (1 - I * w * e t) = 1 - I ^ 2 * w ^ 2 * (e t * e t) by ring, I_sq,
         show e t * e t = Complex.exp (-(t : ℂ)) by dsimp [e]; rw [← exp_add]; congr 1; ring,
         show 1 - -1 * w ^ 2 * Complex.exp (-(t : ℂ)) = 1 + w ^ 2 * Complex.exp (-(t : ℂ)) by ring,
@@ -1222,6 +1235,60 @@ theorem lerchZeta_neg_one_one_one_half : lerchZeta (-1) 1 (1 / 2) = Real.pi / 2 
         ← ofReal_tan, Real.tan_pi_div_four, ofReal_one], mul_one, log_neg_I] at h
   rw [h, show I * (-(Real.pi / 2 : ℂ) * I) = -(I ^ 2) * (Real.pi / 2 : ℂ) by ring, I_sq]; ring
 
+private lemma real_digamma_sub_digamma_eq_integral {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    Real.digamma b - Real.digamma a =
+      ∫ u in Set.Ioi (0 : ℝ), (Real.exp (-a * u) - Real.exp (-b * u)) / (1 - Real.exp (-u)) := by
+  have ha' : 0 < (a : ℂ).re := by simpa using ha
+  have hb' : 0 < (b : ℂ).re := by simpa using hb
+  have hsub : Complex.digamma b - Complex.digamma a =
+      ∫ x in Set.Ioi (1 : ℝ), ((x : ℂ) ^ (-(a : ℂ)) - (x : ℂ) ^ (-(b : ℂ))) / ((x : ℂ) - 1) := by
+    have hdiff : Complex.digamma b - Complex.digamma a =
+        (Complex.digamma b + Real.eulerMascheroniConstant) -
+          (Complex.digamma a + Real.eulerMascheroniConstant) := by ring
+    rw [hdiff, Complex.digamma_add_eulerMascheroniConstant_eq_integral hb',
+      Complex.digamma_add_eulerMascheroniConstant_eq_integral ha',
+      ← integral_sub (Complex.integrableOn_inv_sub_cpow_neg_div_sub_one hb')
+        (Complex.integrableOn_inv_sub_cpow_neg_div_sub_one ha')]
+    refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
+    ring
+  have hreal : Real.digamma b - Real.digamma a =
+      ∫ x in Set.Ioi (1 : ℝ), (x ^ (-a) - x ^ (-b)) / (x - 1) := by
+    have hcongr : (∫ x in Set.Ioi (1 : ℝ),
+          ((x : ℂ) ^ (-(a : ℂ)) - (x : ℂ) ^ (-(b : ℂ))) / ((x : ℂ) - 1)) =
+        (((∫ x in Set.Ioi (1 : ℝ), (x ^ (-a) - x ^ (-b)) / (x - 1)) : ℝ) : ℂ) := by
+      have hfun : (∫ x in Set.Ioi (1 : ℝ),
+            ((x : ℂ) ^ (-(a : ℂ)) - (x : ℂ) ^ (-(b : ℂ))) / ((x : ℂ) - 1)) =
+          ∫ x in Set.Ioi (1 : ℝ), ((((x ^ (-a) - x ^ (-b)) / (x - 1) : ℝ)) : ℂ) := by
+        refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 1 < x) ↦ ?_
+        have hx0 : 0 ≤ x := by linarith
+        rw [ofReal_div, ofReal_sub, ofReal_sub, ofReal_one, ofReal_cpow hx0, ofReal_cpow hx0,
+          ofReal_neg, ofReal_neg]
+      exact hfun.trans (by
+        simpa using integral_ofReal (𝕜 := ℂ) (μ := volume.restrict (Set.Ioi (1 : ℝ)))
+          (f := fun x : ℝ ↦ (x ^ (-a) - x ^ (-b)) / (x - 1)))
+    have hre := congrArg Complex.re (hsub.trans hcongr)
+    simpa [Complex.digamma_ofReal] using hre
+  rw [hreal]
+  have himg : Real.exp '' Set.Ioi (0 : ℝ) = Set.Ioi (1 : ℝ) := by
+    ext x
+    simp only [mem_image, mem_Ioi]
+    constructor
+    · rintro ⟨u, hu, rfl⟩; exact Real.one_lt_exp_iff.mpr hu
+    · intro hx; exact ⟨Real.log x, Real.log_pos hx, Real.exp_log (zero_lt_one.trans hx)⟩
+  rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
+    (fun u _ ↦ (Real.hasDerivAt_exp u).hasDerivWithinAt) (Real.exp_injective.injOn)]
+  refine setIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
+  rw [abs_of_pos (Real.exp_pos u), smul_eq_mul,
+    Real.rpow_def_of_pos (Real.exp_pos u), Real.rpow_def_of_pos (Real.exp_pos u), Real.log_exp]
+  have h1 : Real.exp u - 1 ≠ 0 := sub_ne_zero.mpr (Real.one_lt_exp_iff.mpr hu).ne'
+  have h2 : 1 - Real.exp (-u) ≠ 0 :=
+    sub_ne_zero.mpr (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hu)).ne'
+  have hmul : Real.exp u * (1 - Real.exp (-u)) = Real.exp u - 1 := by
+    rw [mul_sub, mul_one, ← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  rw [mul_div_assoc', div_eq_div_iff h1 h2, mul_comm u (-a), mul_comm u (-b),
+    show Real.exp u * (Real.exp (-a * u) - Real.exp (-b * u)) * (1 - Real.exp (-u)) =
+      (Real.exp (-a * u) - Real.exp (-b * u)) * (Real.exp u * (1 - Real.exp (-u))) by ring, hmul]
+
 private lemma lerchZeta_neg_one_one_ofReal {y : ℝ} (hy : 0 < y) :
     lerchZeta (-1) 1 (y : ℂ) = ((Real.digamma ((y + 1) / 2) - Real.digamma (y / 2)) / 2 : ℂ) := by
   rw [lerchZeta_eq_integral_of_not_mem_Ici neg_one_not_mem_ofReal_Ici_one
@@ -1246,7 +1313,7 @@ private lemma lerchZeta_neg_one_one_ofReal {y : ℝ} (hy : 0 < y) :
         (f := fun t : ℝ ↦ Real.exp (-y * t) / (1 + Real.exp (-t))))
   have h2 : ∫ t in Set.Ioi (0 : ℝ), Real.exp (-y * t) / (1 + Real.exp (-t)) =
       (Real.digamma ((y + 1) / 2) - Real.digamma (y / 2)) / 2 := by
-    rw [Real.digamma_sub_digamma_eq_integral (half_pos hy) (by linarith)]
+    rw [real_digamma_sub_digamma_eq_integral (half_pos hy) (by linarith)]
     have hsc := MeasureTheory.integral_comp_mul_left_Ioi' (fun u : ℝ ↦
       (Real.exp (-(y / 2) * u) - Real.exp (-((y + 1) / 2) * u)) / (1 - Real.exp (-u))) 0
       (by norm_num : (0 : ℝ) < 2)
@@ -1329,7 +1396,7 @@ theorem lerchZeta_neg_one_eq_hurwitzZeta {x : ℝ} (hx : x ∈ Set.Ioc (0 : ℝ)
     inv_mul_cancel_left₀ (Gamma_ne_zero_of_re_pos (zero_lt_one.trans hw)), mul_sub]
   have hterm (y : ℝ) (k : ℕ) : (2 : ℂ) ^ (-w) * (1 / ((k : ℂ) + y) ^ w) =
       ((2 * y : ℂ) + (2 * k : ℕ)) ^ (-w) := by
-    have hmul := (TauCeti.ofReal_mul_cpow (by norm_num : (0 : ℝ) ≤ 2) ((k : ℂ) + y) (-w)).symm
+    have hmul := (Complex.ofReal_mul_cpow (by norm_num : (0 : ℝ) ≤ 2) ((k : ℂ) + y) (-w)).symm
     rw [ofReal_ofNat] at hmul; rw [one_div, ← cpow_neg, hmul]; congr 1; push_cast; ring
   have he := ((HurwitzZeta.hasSum_hurwitzZeta_of_one_lt_re (a := x / 2)
       ⟨by linarith [hx.1], by linarith [hx.2]⟩ hw).mul_left ((2 : ℂ) ^ (-w))).congr_fun
@@ -1346,11 +1413,30 @@ theorem lerchZeta_neg_one_eq_hurwitzZeta {x : ℝ} (hx : x ∈ Set.Ioc (0 : ℝ)
 
 private lemma hasSum_quarter_polygamma_one {u : ℂ} (hu : 0 < u.re) :
     HasSum (fun k : ℕ ↦ 1 / ((2 : ℂ) * (u + k)) ^ 2) ((1 / 4 : ℂ) * Complex.polygamma 1 u) :=
-  ((Complex.hasSum_polygamma (le_refl 1) (add_natCast_ne_zero_of_re_pos hu)).mul_left
+  ((Complex.hasSum_polygamma (le_refl 1) (fun m hm ↦
+    add_natCast_ne_zero_of_re_pos hu m (by rw [hm, neg_add_cancel]))).mul_left
     (1 / 4 : ℂ)).congr_fun fun k ↦ by
     rw [Nat.factorial_one, Nat.cast_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num, mul_one,
-      one_div_mul_one_div_rev, mul_comm ((u + (k : ℂ)) ^ 2),
-      show (4 : ℂ) = (2 : ℂ) ^ 2 by norm_num, ← mul_pow]
+      show (1 + 1 : ℕ) = 2 by rfl, add_comm (k : ℂ) u, mul_pow,
+      show (2 : ℂ) ^ 2 = 4 by norm_num, one_div_mul_one_div]
+
+private lemma polygamma_one_add_one {z : ℂ} (hz : ∀ k : ℕ, z + k ≠ 0) :
+    Complex.polygamma 1 (z + 1) = Complex.polygamma 1 z - 1 / z ^ 2 := by
+  have hz' : ∀ m : ℕ, z ≠ -(m : ℂ) := fun m hm ↦ hz m (by rw [hm, neg_add_cancel])
+  have hz1' : ∀ m : ℕ, z + 1 ≠ -(m : ℂ) := fun m hm ↦
+    hz (m + 1) (by push_cast; linear_combination hm)
+  have h0 : HasSum (fun k : ℕ ↦ 1 / ((k : ℂ) + z) ^ 2) (Complex.polygamma 1 z) :=
+    (Complex.hasSum_polygamma (le_refl 1) hz').congr_fun fun k ↦ by
+      rw [Nat.factorial_one, Nat.cast_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num, mul_one,
+        show (1 + 1 : ℕ) = 2 by rfl]
+  have h1 : HasSum (fun k : ℕ ↦ 1 / ((k : ℂ) + (z + 1)) ^ 2) (Complex.polygamma 1 (z + 1)) :=
+    (Complex.hasSum_polygamma (le_refl 1) hz1').congr_fun fun k ↦ by
+      rw [Nat.factorial_one, Nat.cast_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num, mul_one,
+        show (1 + 1 : ℕ) = 2 by rfl]
+  have hshift := (hasSum_nat_add_iff' (f := fun k : ℕ ↦ 1 / ((k : ℂ) + z) ^ 2) 1).mpr h0
+  rw [Finset.sum_range_one, Nat.cast_zero, zero_add] at hshift
+  refine h1.unique (hshift.congr_fun fun k ↦ ?_)
+  push_cast; ring
 
 private lemma lerchZeta_neg_one_two_eq_polygamma_of_re_pos {w : ℂ} (hw : 0 < w.re) :
     lerchZeta (-1) 2 w = (Complex.polygamma 1 (w / 2) - Complex.polygamma 1 ((w + 1) / 2)) / 4 := by
@@ -1389,9 +1475,8 @@ theorem lerchZeta_neg_one_two_eq_polygamma {v : ℂ} (hv : ∀ n : ℕ, v + n �
     simpa using div_natCast_add_natCast_ne_zero (by norm_num : 0 < 2) hw 0
   have hw0 : w ≠ 0 := by simpa using hw 0
   rw [lerchZeta_shift neg_one_not_mem_ofReal_Ici_one hw, ih,
-    show (w + 1 + 1) / 2 = w / 2 + 1 by ring, Complex.polygamma_add_one (le_refl 1) hw2_ne,
-    cpow_neg, show w ^ (2 : ℂ) = w ^ 2 by exact_mod_cast cpow_natCast w 2,
-    pow_one (-1 : ℂ), Nat.factorial_one, Nat.cast_one, neg_mul, one_mul, div_pow,
+    show (w + 1 + 1) / 2 = w / 2 + 1 by ring, polygamma_one_add_one hw2_ne,
+    cpow_neg, show w ^ (2 : ℂ) = w ^ 2 by exact_mod_cast cpow_natCast w 2, div_pow,
     show (2 : ℂ) ^ 2 = 4 by norm_num]
   field_simp [hw0]; ring
 

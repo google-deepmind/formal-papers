@@ -49,6 +49,8 @@ Inside `namespace PaperLib.NumberTheory.SelbergZeta`:
   AMS (2002), DOI `10.1090/gsm/053`.
 - P. Buser, *Geometry and Spectra of Compact Riemann Surfaces*, Birkhäuser (2010),
   DOI `10.1007/978-0-8176-4992-0`.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

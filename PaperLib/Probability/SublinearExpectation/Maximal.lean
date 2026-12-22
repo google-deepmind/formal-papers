@@ -260,17 +260,17 @@ theorem isSublinearExpectation_iccMaximalSpaceExp {a b : ℝ} (hab : a ≤ b) :
   simpa only [iccMaximalSpaceExp_def, Set.image_univ] using
     isSublinearExpectation_sSup_image_bcf hne
 
-/-- Coordinate inclusion `v ↦ v.1` as a bounded continuous observable in `Set.Icc a b →ᵇ ℝ`. -/
+/-- Coordinate inclusion `v ↦ v.val` as a bounded continuous observable in `Set.Icc a b →ᵇ ℝ`. -/
 noncomputable def iccSubtypeValBCF (a b : ℝ) : Set.Icc a b →ᵇ ℝ :=
-  BoundedContinuousFunction.mkOfCompact ⟨Subtype.val, continuous_subtype_val⟩
+  BoundedContinuousFunction.mkOfCompact ⟨Subtype.val, continuous_subtypeVal⟩
 
 /-- Definitional equation unfolding the coercion of `iccSubtypeValBCF a b` to `Subtype.val`. -/
 theorem iccSubtypeValBCF_def (a b : ℝ) :
     (iccSubtypeValBCF a b : Set.Icc a b → ℝ) = Subtype.val := by rfl
 
-/-- Pointwise evaluation of `iccSubtypeValBCF a b` at `v : Set.Icc a b` as `v.1`. -/
+/-- Pointwise evaluation of `iccSubtypeValBCF a b` at `v : Set.Icc a b` as `v.val`. -/
 @[simp, grind =] theorem iccSubtypeValBCF_apply (a b : ℝ) (v : Set.Icc a b) :
-    iccSubtypeValBCF a b v = v.1 := by rfl
+    iccSubtypeValBCF a b v = v.val := by rfl
 
 /-- Canonical realization of `maximalExpectation a b` (`a ≤ b`) on `Set.Icc a b →ᵇ ℝ`: under the
 sublinear expectation `iccMaximalSpaceExp a b`, `iccSubtypeValBCF a b` is maximally distributed on
@@ -302,18 +302,18 @@ theorem isSublinearExpectation_iccSeqMaximalExp {a b : ℝ} (hab : a ≤ b) :
   simpa only [iccSeqMaximalExp_def, Set.image_univ] using
     isSublinearExpectation_sSup_image_bcf hne
 
-/-- `i`-th coordinate projection `ω ↦ (ω i).1` in `(ℕ → Set.Icc a b) →ᵇ ℝ`. -/
+/-- `i`-th coordinate projection `ω ↦ (ω i).val` in `(ℕ → Set.Icc a b) →ᵇ ℝ`. -/
 noncomputable def coordIccBCF (a b : ℝ) (i : ℕ) : (ℕ → Set.Icc a b) →ᵇ ℝ :=
   BoundedContinuousFunction.mkOfCompact
-    ⟨fun ω : ℕ → Set.Icc a b ↦ (ω i).1, continuous_subtype_val.comp (continuous_apply i)⟩
+    ⟨fun ω : ℕ → Set.Icc a b ↦ (ω i).val, continuous_subtypeVal.comp (continuous_apply i)⟩
 
 /-- Definitional equation unfolding the coercion of `coordIccBCF a b i`. -/
 theorem coordIccBCF_def (a b : ℝ) (i : ℕ) :
-    (coordIccBCF a b i : (ℕ → Set.Icc a b) → ℝ) = fun ω ↦ (ω i).1 := by rfl
+    (coordIccBCF a b i : (ℕ → Set.Icc a b) → ℝ) = fun ω ↦ (ω i).val := by rfl
 
-/-- Pointwise evaluation of `coordIccBCF a b i` at `ω : ℕ → Set.Icc a b` as `(ω i).1`. -/
+/-- Pointwise evaluation of `coordIccBCF a b i` at `ω : ℕ → Set.Icc a b` as `(ω i).val`. -/
 @[simp, grind =] theorem coordIccBCF_apply (a b : ℝ) (i : ℕ) (ω : ℕ → Set.Icc a b) :
-    coordIccBCF a b i ω = (ω i).1 := by rfl
+    coordIccBCF a b i ω = (ω i).val := by rfl
 
 /-- On the Tychonoff product `ℕ → Set.Icc a b` (`a ≤ b`), the coordinate projections
 `coordIccBCF a b` are sequentially sublinearly independent under `iccSeqMaximalExp a b`. -/
@@ -323,7 +323,7 @@ theorem isSeqSublinearIndep_coordIccBCF {a b : ℝ} (hab : a ≤ b) :
   have : Nonempty (ℕ → Set.Icc a b) := ⟨fun _ ↦ ⟨a, Set.left_mem_Icc.mpr hab⟩⟩
   refine isSeqSublinearIndep_iff.mpr fun k _ ↦ hε.isSublinearIndep_iff.mpr fun φ ↦ ?_
   let Ω := ℕ → Set.Icc a b
-  let Xk : Ω →ᵇ (Fin k → ℝ) := bcfTuple fun j : Fin k ↦ coordIccBCF a b j.1
+  let Xk : Ω →ᵇ (Fin k → ℝ) := bcfTuple fun j : Fin k ↦ coordIccBCF a b j.val
   let Yk : Ω →ᵇ ℝ := coordIccBCF a b k
   rw [iccSeqMaximalExp_apply, iccSeqMaximalExp_apply]
   refine le_antisymm (csSup_le (Set.range_nonempty _) ?_) (csSup_le (Set.range_nonempty _) ?_)
@@ -347,7 +347,7 @@ theorem isSeqSublinearIndep_coordIccBCF {a b : ℝ} (hab : a ≤ b) :
         (funext fun j ↦ by
           simp only [Xk, bcfTuple_apply, BoundedContinuousFunction.coe_toContinuousMap, ω'']
           rw [coordIccBCF_apply, coordIccBCF_apply,
-            ite_eq_right_iff.mpr fun hjk ↦ (Nat.ne_of_lt j.2 hjk).elim])
+            ite_eq_right_iff.mpr fun hjk ↦ (Nat.ne_of_lt j.isLt hjk).elim])
         (by
           simp only [Yk, BoundedContinuousFunction.coe_toContinuousMap, ω'']
           rw [coordIccBCF_apply, coordIccBCF_apply, ite_eq_left_iff.mpr fun hkk ↦ (hkk rfl).elim]))
@@ -361,7 +361,7 @@ theorem isMaximalDistributed_coordIccBCF {a b : ℝ} (hab : a ≤ b) (i : ℕ) :
     IsMaximalDistributed (iccSeqMaximalExp a b) a b (coordIccBCF a b i) := fun φ ↦ by
   have : Nonempty (Set.Icc a b) := ⟨⟨a, Set.left_mem_Icc.mpr hab⟩⟩
   rw [iccSeqMaximalExp_apply, maximalExpectation_apply]; congr 1; ext r
-  exact ⟨fun ⟨ω, h⟩ ↦ ⟨(ω i).1, (ω i).2, h⟩, fun ⟨v, hv, h⟩ ↦ ⟨fun _ ↦ ⟨v, hv⟩, h⟩⟩
+  exact ⟨fun ⟨ω, h⟩ ↦ ⟨(ω i).val, (ω i).property, h⟩, fun ⟨v, hv, h⟩ ↦ ⟨fun _ ↦ ⟨v, hv⟩, h⟩⟩
 
 /-- Nonnegative scalar homogeneity of maximal distributions on `Ω →ᵇ ℝ`: if `X` is maximal on
 `[a, b]` (`a ≤ b`) and `0 ≤ c`, then `c • X` is maximal on `[c * a, c * b]`. -/
@@ -492,7 +492,8 @@ theorem IsFinSeqSublinearIndep.isMaximalDistributed_sum {Ω : Type*} [Topologica
         have hc := (isFinSeqSublinearIndep_iff.mp hind k (Nat.lt_succ_self k)
           hk1).comp_continuous_left sumMap
         have heq : sumMap.comp
-            (bcfTuple fun i : Fin k ↦ X ⟨i.1, i.2.trans (Nat.lt_succ_self k)⟩).toContinuousMap =
+            (bcfTuple fun i : Fin k ↦
+              X ⟨i.val, i.isLt.trans (Nat.lt_succ_self k)⟩).toContinuousMap =
             (∑ i : Fin k, Xinit i).toContinuousMap := by
           ext ω; simp [sumMap, Xinit]; rfl
         rwa [heq] at hc
@@ -541,7 +542,8 @@ theorem IsSeqSublinearIndep.isMaximalDistributed_sum_range {Ω : Type*} [Topolog
     (hind : IsSeqSublinearIndep ε X) (hmax : ∀ i, IsMaximalDistributed ε a b (X i))
     {n : ℕ} (hn : 1 ≤ n) :
     IsMaximalDistributed ε ((n : ℝ) * a) ((n : ℝ) * b) (∑ i ∈ Finset.range n, X i) := by
-  have hfin := (hind.isFinSeqSublinearIndep n).isMaximalDistributed_sum hab (fun i ↦ hmax i.1) hn
+  have hfin := (hind.isFinSeqSublinearIndep n).isMaximalDistributed_sum hab
+    (fun i ↦ hmax i.val) hn
   rwa [Fin.sum_univ_eq_sum_range X n] at hfin
 
 /-- **Exact empirical fixed-point theorem** for countable maximal sequences `X : ℕ → Ω →ᵇ ℝ`
@@ -552,8 +554,8 @@ theorem IsSeqSublinearIndep.isMaximalDistributed_empiricalMean {Ω : Type*} [Top
     {n : ℕ} (hn : 1 ≤ n) :
     IsMaximalDistributed ε a b (bcfEmpiricalMean X n) := by
   have hfin := (hind.isFinSeqSublinearIndep n).isMaximalDistributed_empiricalMean hab
-    (fun i ↦ hmax i.1) hn
-  rwa [show ((n : ℝ)⁻¹ • ∑ i : Fin n, X i.1) = bcfEmpiricalMean X n by
+    (fun i ↦ hmax i.val) hn
+  rwa [show ((n : ℝ)⁻¹ • ∑ i : Fin n, X i.val) = bcfEmpiricalMean X n by
     rw [bcfEmpiricalMean_def, Fin.sum_univ_eq_sum_range X n]] at hfin
 
 /-- **Negative non-tautology witness for `IsMaximalDistributed`** on `Fin 2 →ᵇ ℝ`: for every

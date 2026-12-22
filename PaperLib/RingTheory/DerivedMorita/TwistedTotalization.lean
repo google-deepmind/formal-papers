@@ -32,6 +32,11 @@ induces a fully faithful `R`-linear functor `totHomotopyFunctor R V` on homotopy
   `TauCeti.homotopyCategoryToDGHomotopyCategory`.
 * `TauCeti.totHomotopyFunctor`: fully faithful `R`-linear totalization functor on homotopy
   categories.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -524,7 +529,7 @@ noncomputable def dgTwistedToCochainComplex :
     (fun {T U} n ↦ (twistCochainEquiv R T U n).toLinearMap)
     (fun n f ↦ twistCochainEquiv_dgDifferential R n f)
     (fun T ↦ by
-      rw [LinearEquiv.coe_coe, dgId_linearHomComplex]
+      rw [LinearEquiv.coe_toLinearMap, dgId_linearHomComplex]
       refine Cochain.ext _ _ fun p q hpq ↦ ?_
       obtain rfl : q = p := by omega
       rw [twistCochainEquiv_v, DGTwistedObject.dgHomEquiv_dgId, dgId_linearHomComplex]
@@ -532,7 +537,7 @@ noncomputable def dgTwistedToCochainComplex :
       rw [Cochain.ofHom_v, Cochain.ofHom_v]
       rfl)
     (fun f g h ↦ by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coe_coe]
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
       refine Cochain.ext _ _ fun x w hxw ↦ ?_
       rw [twistCochainEquiv_v, DGTwistedObject.dgHomEquiv_dgComp,
         dgComp_v R _ _ h x (x + _) w rfl (by omega),
@@ -603,7 +608,8 @@ theorem isIso_mapDGAdditiveClosure_map {C D : Type*} [DGCategory R C] [DGCategor
       funext i j
       rw [← EnrichedFunctor.dgMap_apply, EnrichedFunctor.dgMap_mapDGAdditiveClosure,
         EnrichedFunctor.dgHomEquiv_mapDGAdditiveClosureHom]
-      simp only [e, eij, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+      simp only [e, eij, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+          LinearEquiv.coe_toLinearMap,
         LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.piCongrRight_apply,
         Iso.toLinearEquiv_apply, asIso_hom, ← EnrichedFunctor.dgMap_apply]
     rw [he]
@@ -631,7 +637,8 @@ theorem isIso_mapDGTwistedObject_map {C D : Type*} [DGCategory R C] [DGCategory 
         (F.mapDGTwistedObject.obj T) (F.mapDGTwistedObject.obj U) n).injective
       rw [← EnrichedFunctor.dgMap_apply, EnrichedFunctor.dgMap_mapDGTwistedObject,
         EnrichedFunctor.dgHomEquiv_mapDGTwistedObjectHom]
-      simp only [e, e0, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+      simp only [e, e0, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+          LinearEquiv.coe_toLinearMap,
         LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, Iso.toLinearEquiv_apply, asIso_hom,
         ← EnrichedFunctor.dgMap_apply]
     rw [he]

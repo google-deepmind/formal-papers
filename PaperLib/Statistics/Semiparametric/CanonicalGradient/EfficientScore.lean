@@ -273,7 +273,7 @@ theorem eq_gradientOperator_partitionedCanonicalGradient_of_target_and_nuisance
   have hT_le : T ≤ S := by
     change semiparametricTangentSpace M P ≤ S; rw [hpart]; exact sup_le h_span h_nuis_le
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨u, huK, huv⟩ := hT_le v.2
+  obtain ⟨u, huK, huv⟩ := hT_le v.property
   have rfl_uv : u = v := Subtype.ext huv
   exact sub_eq_zero.mp (rfl_uv ▸ huK : A v - B v = 0)
 
@@ -393,7 +393,7 @@ private lemma tendsto_mean_diff_quot {P : Measure 𝒳} [IsProbabilityMeasure P]
       (ae_of_all _ fun x ↦ by rw [Real.norm_eq_abs]; exact hf_bdd x)
     have hfg_int_P : Integrable (fun x ↦ f x * g x) P :=
       (((Lp.memLp g).integrable one_le_two).norm.const_mul C).mono'
-        (hf_meas.mul g.1.measurable).aestronglyMeasurable (ae_of_all _ fun x ↦ by
+        (hf_meas.mul g.val.measurable).aestronglyMeasurable (ae_of_all _ fun x ↦ by
           rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs]
           exact mul_le_mul_of_nonneg_right (hf_bdd x) (abs_nonneg _))
     have hQ_f_μ := (integrable_toReal_rnDeriv_mul_iff hQμ).mpr hf_int_Q

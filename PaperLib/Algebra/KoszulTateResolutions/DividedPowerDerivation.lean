@@ -359,17 +359,17 @@ variable (R V N) in
 `dpDerivationSubmodule R V N` and `V →ₗ[R] N`, given by restriction along `embed R V` and
 universal divided-power extension `dpDerivation`. -/
 noncomputable def dpDerivationEquiv : dpDerivationSubmodule R V N ≃ₗ[R] (V →ₗ[R] N) where
-  toFun D := D.1.toLinearMap.comp (embed R V)
+  toFun D := D.val.toLinearMap.comp (embed R V)
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
   invFun f := ⟨dpDerivation f, isDPDerivation_dpDerivation f⟩
-  left_inv D := Subtype.ext <| (dpDerivation_unique D.2 fun _ ↦ by rfl).symm
+  left_inv D := Subtype.ext <| (dpDerivation_unique D.property fun _ ↦ by rfl).symm
   right_inv f := LinearMap.ext fun v ↦ dpDerivation_embed f v
 
 /-- Evaluation of `dpDerivationEquiv R V N` on a divided-power derivation and a vector `v`. -/
 @[simp, grind =]
 theorem dpDerivationEquiv_apply (D : dpDerivationSubmodule R V N) (v : V) :
-    dpDerivationEquiv R V N D v = D.1 (dp R 1 v) := by rfl
+    dpDerivationEquiv R V N D v = D.val (dp R 1 v) := by rfl
 
 /-- The underlying derivation of `(dpDerivationEquiv R V N).symm f` is `dpDerivation f`. -/
 @[simp, grind =]
@@ -460,7 +460,7 @@ private lemma smul_mem_range_tensorMap_subtype {a b : ℕ} {g : DividedPowerAlge
   | tmul x v =>
     simp only [TensorProduct.map_tmul, Submodule.subtype_apply, LinearMap.id_apply,
       TensorProduct.smul_tmul', smul_eq_mul]
-    exact ⟨⟨g * x.1, mul_mem_homogeneousSubmodule hg x.2⟩ ⊗ₜ[R] v, rfl⟩
+    exact ⟨⟨g * x.val, mul_mem_homogeneousSubmodule hg x.property⟩ ⊗ₜ[R] v, rfl⟩
   | add _ _ hw₁ hw₂ => rw [map_add, smul_add]; exact Submodule.add_mem _ hw₁ hw₂
 
 private lemma kaehlerDP_list_prod_mem_succ (k : ℕ) (l : List (ℕ × V))
@@ -568,7 +568,7 @@ private lemma snd_charTwoDerivFun_eq_zero_of_ne_two {n : ℕ} (hn : n ≠ 2) (v 
 
 private lemma dp_smul_quot_eq_zero {k : ℕ} (hk : k ≠ 0) (v : ZMod 2) (q : Q2) :
     dp (ZMod 2) k v • q = 0 := by
-  induction q using Quotient.inductionOn' with | h x =>
+  induction q using Quotient.inductionOn with | h x =>
   change Ideal.Quotient.mk (augmentationIdeal (ZMod 2) (ZMod 2)) (dp (ZMod 2) k v * x) = 0
   rw [Ideal.Quotient.eq_zero_iff_mem]
   exact Ideal.mul_mem_right x _ (dp_mem_augmentationIdeal hk v)
@@ -747,13 +747,13 @@ noncomputable def homogeneousZeroEquiv :
   toFun r := r • ⟨1, one_mem_homogeneousSubmodule⟩
   map_add' r s := add_smul r s _
   map_smul' r s := by rw [RingHom.id_apply, smul_eq_mul, mul_smul]
-  invFun x := augmentation R V x.1
+  invFun x := augmentation R V x.val
   left_inv r := by
     change augmentation R V (r • (1 : DividedPowerAlgebra R V)) = r
     rw [Algebra.smul_def, mul_one, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
   right_inv x := by
     apply Subtype.ext
-    have h1 := DirectSum.decompose_of_mem_same (homogeneousSubmodule (R := R) (M := V)) x.2
+    have h1 := DirectSum.decompose_of_mem_same (homogeneousSubmodule (R := R) (M := V)) x.property
     rw [coe_decompose_apply_zero, Algebra.algebraMap_eq_smul_one] at h1
     exact h1
 
@@ -771,7 +771,7 @@ theorem coe_homogeneousZeroEquiv_apply (r : R) :
 /-- The inverse of `homogeneousZeroEquiv R V` evaluates `augmentation R V`. -/
 @[simp, grind =]
 theorem homogeneousZeroEquiv_symm_apply (x : homogeneousSubmodule (R := R) (M := V) 0) :
-    (homogeneousZeroEquiv R V).symm x = augmentation R V x.1 := by rfl
+    (homogeneousZeroEquiv R V).symm x = augmentation R V x.val := by rfl
 
 end HomogeneousZero
 
@@ -871,7 +871,7 @@ noncomputable def homogeneousOneEquiv :
     (dp_mem_homogeneousSubmodule 1)
   map_add' := map_add _
   map_smul' := map_smul _
-  invFun x := degOneProj (R := R) x.1
+  invFun x := degOneProj (R := R) x.val
   left_inv v := degOneProj_dp_one (R := R) v
   right_inv x := by
     rcases x with ⟨x, hx⟩

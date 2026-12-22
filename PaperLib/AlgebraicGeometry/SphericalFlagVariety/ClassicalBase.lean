@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.AlgebraicGeometry.SphericalFlagVariety.DoubleFlagCriterion
 public import PaperLib.AlgebraicGeometry.SphericalFlagVariety.ParabolicCoord
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -84,10 +83,10 @@ theorem injective_of_linearIndependent_h {t : DynkinType} {ht : t.Valid}
     have hc : ∀ i : Fin t.rank, ((t.cartanBasis ht).repr ⟨x, hxH⟩) i = 0 :=
       (Fintype.linearIndependent_iff.mp hindep) _ hsum_f
     rw [← hsum_x]; exact Finset.sum_eq_zero fun i _ ↦ by rw [hc i, zero_smul]
-  have hroot (α : H.root) : ¬ LieAlgebra.rootSpace H α.1 ≤ I.restr H := fun hα ↦ by
+  have hroot (α : H.root) : ¬ LieAlgebra.rootSpace H α.val ≤ I.restr H := fun hα ↦ by
     have hc := hH _ (I.corootSubmodule_le hα
-      (LieAlgebra.IsKilling.coe_coroot_mem_corootSubmodule α.1))
-      (LieAlgebra.IsKilling.coroot α.1).2
+      (LieAlgebra.IsKilling.coe_coroot_mem_corootSubmodule α.val))
+      (LieAlgebra.IsKilling.coroot α.val).property
     exact H.isNonZero_coe_root α (LieAlgebra.IsKilling.coroot_eq_zero_iff.mp (Subtype.ext hc))
   have hrestr : I.restr H = ⊥ := by
     rw [LieAlgebra.IsKilling.lieIdeal_eq_inf_cartan_sup_biSup_rootSpace I, eq_bot_iff]
@@ -263,12 +262,12 @@ noncomputable def matrixSerreLieHom {t : DynkinType} {ht : t.Valid} {m : ℕ}
   let ρ : _root_.UniversalEnvelopingAlgebra ℚ (t.lieAlgebra ht) →ₐ[ℚ] Module.End ℚ (Fin m → ℚ) :=
     _root_.UniversalEnvelopingAlgebra.lift ℚ ρ_lie
   have hρ_ι : ∀ x : t.lieAlgebra ht,
-      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) = Matrix.toLin' (φ x) := fun x ↦ by
+      ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ x) = Matrix.mulVecLin (φ x) := fun x ↦ by
     simp only [ρ, _root_.UniversalEnvelopingAlgebra.lift_ι_apply, ρ_lie, LieHom.comp_apply]; rfl
   have hwt_std : ∀ a : Fin m, IsCartanWeightVector (t.lieBasis ht).h ρ (wt a) (Pi.single a 1) := by
     intro a
     refine (isCartanWeightVector_iff (t.lieBasis ht).h ρ).mpr fun i ↦ ?_
-    rw [hρ_ι, matrixSerreLieHom_h, hH_diag i, Matrix.toLin'_apply]
+    rw [hρ_ι, matrixSerreLieHom_h, hH_diag i, Matrix.mulVecLin_apply]
     ext r; simp only [Matrix.mulVec_diagonal, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
     by_cases hra : r = a
     · subst hra; simp
@@ -347,10 +346,10 @@ theorem matrixRepRat_mkMatrixChevalleyDatum {t : DynkinType} {ht : t.Valid} {m :
     conv_lhs =>
       rw [show v = ∑ k : Fin D.dim, (v : Fin m → ℚ) k • D.ratBasis k by
         simp_rw [hrat]; exact hcoord v]
-    rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_eq_single r]
+    rw [map_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single r]
     · rw [map_smul, Module.Basis.repr_self]; simp
     · intro k _ hkr
-      rw [map_smul, Module.Basis.repr_self, Finsupp.coe_smul, Pi.smul_apply,
+      rw [map_smul, Module.Basis.repr_self, FunLike.coe_smul, Pi.smul_apply,
         Finsupp.single_eq_of_ne hkr.symm, smul_zero]
     · intro h; exact (h (Finset.mem_univ r)).elim
   rw [hrepr, hrat s]
@@ -642,9 +641,9 @@ theorem finrank_parabolicNilradical (K : Type u) [Field K] [CharZero K] (J : Set
     change Submodule.span K _ = Submodule.span K _; congr 1; ext y; constructor
     · rintro ⟨γ, hγ, rfl⟩; exact ⟨.inr γ, ⟨γ, hγ, rfl⟩, by simp [b]⟩
     · rintro ⟨s, ⟨γ, hγ, rfl⟩, rfl⟩; exact ⟨γ, hγ, by simp [b]⟩
-  have hind : LinearIndependent K (fun s : Iset ↦ b s.1) :=
+  have hind : LinearIndependent K (fun s : Iset ↦ b s.val) :=
     b.linearIndependent.comp _ Subtype.val_injective
-  have hrange : Set.range (fun s : Iset ↦ b s.1) = b '' Iset := by
+  have hrange : Set.range (fun s : Iset ↦ b s.val) = b '' Iset := by
     ext y; simp [Set.mem_range, Set.mem_image]
   let bU : Module.Basis Iset K (t.parabolicNilradical ht K J).toSubmodule :=
     (Module.Basis.span hind).map (LinearEquiv.ofEq _ _ (by rw [hrange, ← hspan_eq]))
@@ -843,12 +842,12 @@ theorem mem_map_parabolicNilradical_iff_of_deg {J : Set (Fin t.rank)}
       have hzH0 : zH = 0 := D.matrixRep_injective K (hzH_mat.trans (map_zero _).symm)
       intro i
       have hi := congrArg (fun w ↦ (t.chevalleyBasisK ht K).repr w (.inl i)) hzH0
-      simp only [zH, map_sum, map_smul, Module.Basis.repr_self, Finsupp.coe_finsetSum,
-        Finsupp.coe_smul, Finset.sum_apply, Pi.smul_apply, Finsupp.single_apply, smul_eq_mul,
-        map_zero, Finsupp.coe_zero, Pi.zero_apply] at hi
+      simp only [zH, map_sum, map_smul, Module.Basis.repr_self, FunLike.coe_sum,
+        FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, Finsupp.single_apply, smul_eq_mul,
+        map_zero, FunLike.coe_zero, Pi.zero_apply] at hi
       rw [Finset.sum_eq_single i] at hi
       · simpa using hi
-      · intro j _ hji; simp [Sum.inl.injEq, hji]
+      · intro j _ hji; simp [hji.symm]
       · intro h; exact (h (Finset.mem_univ i)).elim
     exact ⟨z, (t.mem_parabolicNilradical_iff_repr ht K J z).mpr ⟨hH, hR⟩, rfl⟩
 
@@ -897,8 +896,10 @@ theorem standardParabolic_apply_eq_zero_of_deg_lt {J : Set (Fin t.rank)}
     rw [Subgroup.mem_comap, Subgroup.coe_subtype, GeneralLinear.mem_weightParabolicPoints_iff]
     intro a b hab
     have hne : a ≠ b := fun h ↦ (lt_irrefl (deg a)) (h ▸ hab)
-    rw [D.coe_torusPoints K τ, kostantTorusMatrix_apply, diagGL_apply]; simp only [hne, ↓reduceIte]
-  exact (GeneralLinear.mem_weightParabolicPoints_iff K deg _).mp (hle p.2) r s hrs
+    rw [D.coe_torusPoints K τ, kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
+    simp only [hne, ↓reduceIte]
+  exact (GeneralLinear.mem_weightParabolicPoints_iff K deg _).mp (hle p.property) r s hrs
 
 /-- Over a characteristic-zero field `K`, if `deg₀` is an antitone (`a ≤ b → deg₀ b ≤ deg₀ a`)
 integer grading positively proportional to `t.parabolicHeight ht ∅`, then every
@@ -910,7 +911,7 @@ theorem borelSubgroup_apply_eq_zero_of_lt
     (hanti : ∀ r s : Fin D.dim, r ≤ s → deg₀ s ≤ deg₀ r)
     (b : D.borelSubgroup K) {r s : Fin D.dim} (hrs : s < r) :
     ((b : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K) r s = 0 := by
-  let wB : Fin D.dim → ℤ := fun a ↦ -(a.1 : ℤ)
+  let wB : Fin D.dim → ℤ := fun a ↦ -(a.val : ℤ)
   have hle : D.borelSubgroup K ≤
       (GeneralLinear.weightParabolicPoints K wB K).comap (D.points K).subtype := by
     rw [D.borelSubgroup_le_iff K]
@@ -948,10 +949,11 @@ theorem borelSubgroup_apply_eq_zero_of_lt
     · rw [Subgroup.mem_comap, Subgroup.coe_subtype, GeneralLinear.mem_weightParabolicPoints_iff]
       intro p q hpq
       have hne : p ≠ q := fun h ↦ (lt_irrefl (wB p)) (h ▸ hpq)
-      rw [D.coe_torusPoints K τ, kostantTorusMatrix_apply, diagGL_apply]
+      rw [D.coe_torusPoints K τ, kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
       simp only [hne, ↓reduceIte]
   have hwlt : wB r < wB s := by dsimp only [wB]; omega
-  exact (GeneralLinear.mem_weightParabolicPoints_iff K wB _).mp (hle b.2) r s hwlt
+  exact (GeneralLinear.mem_weightParabolicPoints_iff K wB _).mp (hle b.property) r s hwlt
 
 /-- If a matrix `Ω` is preserved infinitesimally by all simple root generators `e_i, f_i`
 (`Xᵀ * Ω + Ω * X = 0`), then over an algebraically closed field of characteristic zero every
@@ -1154,19 +1156,21 @@ theorem sup_and_inf_eq_top_of_orthogonal_disjoint {K V : Type*} [Field K]
 noncomputable def ChevalleyDatum.traceBilin {t : DynkinType} {ht : t.Valid}
     (D : ChevalleyDatum t ht) (K : Type u) [Field K] [CharZero K] :
     LinearMap.BilinForm K (D.lieImage K) :=
-  LinearMap.mk₂ K (fun X Y : D.lieImage K ↦ (X.1 * Y.1).trace)
-    (fun X₁ X₂ Y ↦ by change ((X₁.1 + X₂.1) * Y.1).trace = _; rw [Matrix.add_mul, Matrix.trace_add])
+  LinearMap.mk₂ K (fun X Y : D.lieImage K ↦ (X.val * Y.val).trace)
+    (fun X₁ X₂ Y ↦ by
+      change ((X₁.val + X₂.val) * Y.val).trace = _; rw [Matrix.add_mul, Matrix.trace_add])
     (fun c X Y ↦ by
-      change ((c • X.1) * Y.1).trace = _; rw [Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul])
-    (fun X Y₁ Y₂ ↦ by change (X.1 * (Y₁.1 + Y₂.1)).trace = _; rw [Matrix.mul_add, Matrix.trace_add])
+      change ((c • X.val) * Y.val).trace = _; rw [Matrix.smul_mul, Matrix.trace_smul, smul_eq_mul])
+    (fun X Y₁ Y₂ ↦ by
+      change (X.val * (Y₁.val + Y₂.val)).trace = _; rw [Matrix.mul_add, Matrix.trace_add])
     (fun c X Y ↦ by
-      change (X.1 * (c • Y.1)).trace = _; rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul])
+      change (X.val * (c • Y.val)).trace = _; rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul])
 
 /-- Over a characteristic-zero field `K`, evaluation formula for `ChevalleyDatum.traceBilin`:
 `(X * Y).trace`. -/
 theorem ChevalleyDatum.traceBilin_apply {t : DynkinType} {ht : t.Valid}
     (D : ChevalleyDatum t ht) (K : Type u) [Field K] [CharZero K] (X Y : D.lieImage K) :
-    D.traceBilin K X Y = (X.1 * Y.1).trace := by simp [traceBilin]
+    D.traceBilin K X Y = (X.val * Y.val).trace := by simp [traceBilin]
 
 /-- Over a characteristic-zero field `K`, the matrix trace bilinear form
 `ChevalleyDatum.traceBilin` is symmetric. -/
@@ -1307,12 +1311,12 @@ theorem ChevalleyDatum.isLieSphericalDoubleFlag_of_nilradical_disjoint
       e ((D.adjointActionGL K g : Module.End K _) z)
     simp [mkConjGL]
   have hmk_apply : ∀ (g : D.points K) (X : D.lieImage K),
-      (mkConjGL g • X : D.lieImage K).1 =
-        ((g : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K) * X.1 *
+      (mkConjGL g • X : D.lieImage K).val =
+        ((g : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K) * X.val *
           (((g⁻¹ : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K) :
             Matrix (Fin D.dim) (Fin D.dim) K) := by
     intro g X
-    obtain ⟨z, hz⟩ := X.2
+    obtain ⟨z, hz⟩ := X.property
     have hX : X = e z := Subtype.ext hz.symm
     rw [hX, hmk_e]; exact D.matrixRep_adjointActionGL K g z
   have hpres : ∀ (g : D.points K) (X Y : D.lieImage K),
@@ -1323,10 +1327,10 @@ theorem ChevalleyDatum.isLieSphericalDoubleFlag_of_nilradical_disjoint
       ((g⁻¹ : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K)
     have hGG : Ginv * G = 1 := by
       change ((g⁻¹ * g : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K).val = 1; simp
-    have hprod : (G * X.1 * Ginv) * (G * Y.1 * Ginv) = G * (X.1 * Y.1) * Ginv := by
-      calc (G * X.1 * Ginv) * (G * Y.1 * Ginv)
-          = G * X.1 * (Ginv * G) * Y.1 * Ginv := by simp only [Matrix.mul_assoc]
-        _ = G * (X.1 * Y.1) * Ginv := by rw [hGG, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+    have hprod : (G * X.val * Ginv) * (G * Y.val * Ginv) = G * (X.val * Y.val) * Ginv := by
+      calc (G * X.val * Ginv) * (G * Y.val * Ginv)
+          = G * X.val * (Ginv * G) * Y.val * Ginv := by simp only [Matrix.mul_assoc]
+        _ = G * (X.val * Y.val) * Ginv := by rw [hGG, Matrix.mul_one]; simp only [Matrix.mul_assoc]
     rw [hprod, Matrix.trace_mul_cycle, hGG, Matrix.one_mul]
   have hdual := sup_and_inf_eq_top_of_orthogonal_disjoint (D.traceBilin K)
     (D.traceBilin_isSymm K) hnondeg
@@ -1352,7 +1356,7 @@ theorem ChevalleyDatum.isLieSphericalDoubleFlag_of_nilradical_disjoint
           (t.borelNilradical ht K).map (D.matrixRep K) := by
         refine ⟨w, hw, ?_⟩
         have h1 := congrArg Subtype.val hweq
-        change D.matrixRep K w = (mkConjGL g₁ • e u₁).1 + (mkConjGL g₂ • e u₂).1 at h1
+        change D.matrixRep K w = (mkConjGL g₁ • e u₁).val + (mkConjGL g₂ • e u₂).val at h1
         rw [hmk_apply g₁ (e u₁), hmk_apply g₂ (e u₂)] at h1; exact h1
       obtain ⟨h1, h2⟩ := hdisj _ ⟨u₁, hu₁, rfl⟩ _ ⟨u₂, hu₂, rfl⟩ hsum_mem
       exact ⟨Subtype.ext h1, Subtype.ext h2⟩)

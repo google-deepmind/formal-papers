@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial.Basic
-public import PaperLib.Optimization.Combinatorial.SpanningTree
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -14,7 +14,7 @@ axioms:
 
 1. **Connected spanning-subgraph alternating sum and spanning-tree finset**: We define the finite
    set `SimpleGraph.spanningTreeEdgeFinset` of spanning trees (identifying membership with
-   `PaperLib.SimpleGraph.IsSpanningTree`) and the connected spanning-subgraph alternating sum
+   `T ⊆ G.edgeSet` and `(fromEdgeSet T).IsTree`) and the connected spanning-subgraph alternating sum
    `SimpleGraph.connectedSpanningAlternatingSum` ($\mu(G) = \sum_{F \subseteq E(G),\, c(V, F) = 1}
    (-1)^{|F|} = [X^1] P_G(X)$), both without decidability typeclasses in their signatures.
 2. **Deletion-contraction sign alternation and spanning-tree majorant**: By edge
@@ -30,7 +30,7 @@ axioms:
 - **Spanning-tree finset and connected alternating sum**: `SimpleGraph.spanningTreeEdgeFinset`,
   `SimpleGraph.spanningTreeEdgeFinset_def`, `SimpleGraph.spanningTreeEdgeFinset_eq_filter`,
   `SimpleGraph.mem_spanningTreeEdgeFinset`,
-  `SimpleGraph.mem_spanningTreeEdgeFinset_iff_isSpanningTree`,
+  `SimpleGraph.mem_spanningTreeEdgeFinset_iff_isTree`,
   `SimpleGraph.spanningTreeEdgeFinset_of_isEmpty`, `SimpleGraph.spanningTreeEdgeFinset_of_unique`,
   `SimpleGraph.card_spanningTreeEdgeFinset_of_unique`,
   `SimpleGraph.Iso.card_spanningTreeEdgeFinset_eq`,
@@ -49,6 +49,11 @@ axioms:
   `SimpleGraph.connectedSpanningAlternatingSum_lt_card_spanningTreeEdgeFinset_top_fin_three`,
   `SimpleGraph.connectedSpanningAlternatingSum_pathGraph_three`,
   `SimpleGraph.card_spanningTreeEdgeFinset_pathGraph_three`.
+
+## References
+
+* Hong Liu, Guorui Ma, Yangrui Xiang, Zhifei Yan, *The sharp threshold for rainbow stackings of
+  random edge‐colourings*, arXiv:2606.31376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,12 +129,13 @@ private lemma isAcyclic_fromEdgeSet_of_card_eq [Fintype V] {F : Finset (Sym2 V)}
     have herase := Finset.card_erase_add_one hmem
     omega
 
-/-- Membership of `T` in `G.spanningTreeEdgeFinset` is equivalent to
-`PaperLib.SimpleGraph.IsSpanningTree G (T : Set _)`. -/
-theorem mem_spanningTreeEdgeFinset_iff_isSpanningTree [Fintype V] {G : SimpleGraph V}
+/-- Membership of `T` in `G.spanningTreeEdgeFinset` is equivalent to `T ⊆ G.edgeSet` and
+`fromEdgeSet (T : Set (Sym2 V))` being a tree. -/
+theorem mem_spanningTreeEdgeFinset_iff_isTree [Fintype V] {G : SimpleGraph V}
     {T : Finset (Sym2 V)} :
-    T ∈ G.spanningTreeEdgeFinset ↔ PaperLib.SimpleGraph.IsSpanningTree G (T : Set (Sym2 V)) := by
-  rw [mem_spanningTreeEdgeFinset, isSpanningTree_iff]
+    T ∈ G.spanningTreeEdgeFinset ↔
+      (T : Set (Sym2 V)) ⊆ G.edgeSet ∧ (fromEdgeSet (T : Set (Sym2 V))).IsTree := by
+  rw [mem_spanningTreeEdgeFinset]
   refine ⟨fun ⟨hTG, hcomp, hcard⟩ ↦ ⟨hTG, ?_⟩, fun ⟨hTG, htree⟩ ↦ ⟨hTG, ?_, ?_⟩⟩
   · have hpos : 0 < Fintype.card V := by omega
     have : Nonempty V := Fintype.card_pos_iff.mp hpos
@@ -139,8 +145,12 @@ theorem mem_spanningTreeEdgeFinset_iff_isSpanningTree [Fintype V] {G : SimpleGra
     exact ⟨hconn, isAcyclic_fromEdgeSet_of_card_eq (by omega)⟩
   · rw [spanningComponentCount_def]
     exact card_connectedComponent_eq_one_iff.mpr htree.connected
-  · have h := card_add_card_connectedComponent_of_subset_edgeSet_fintype hTG htree.isAcyclic
-    rw [card_connectedComponent_eq_one_iff.mpr htree.connected] at h
+  · have hedge : (fromEdgeSet (T : Set (Sym2 V))).edgeSet = (T : Set (Sym2 V)) := by
+      ext e
+      simp only [edgeSet_fromEdgeSet, Set.mem_sdiff, Sym2.mem_diagSet]
+      exact ⟨And.left, fun he ↦ ⟨he, G.not_isDiag_of_mem_edgeSet (hTG he)⟩⟩
+    have h := (isTree_iff_connected_and_card.mp htree).2
+    rw [hedge, Nat.card_coe_set_eq, Set.ncard_coe_finset, Nat.card_eq_fintype_card] at h
     exact h
 
 @[simp, grind =]
@@ -171,7 +181,7 @@ theorem Iso.card_spanningTreeEdgeFinset_eq [Fintype V] [Fintype W] {G : SimpleGr
   let gEdge : Sym2 W ↪ Sym2 V := ⟨Sym2.map e.symm, Sym2.map.injective e.symm.injective⟩
   refine Finset.card_bij (fun T _ ↦ T.map fEdge) ?_ ?_ ?_
   · intro T hT
-    rw [mem_spanningTreeEdgeFinset_iff_isSpanningTree] at hT ⊢
+    rw [mem_spanningTreeEdgeFinset_iff_isTree] at hT ⊢
     have hmap_sub : ((T.map fEdge : Finset (Sym2 W)) : Set (Sym2 W)) ⊆ H.edgeSet := by
       intro x hx
       rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨y, hy, rfl⟩
@@ -195,9 +205,9 @@ theorem Iso.card_spanningTreeEdgeFinset_eq [Fintype V] [Fintype W] {G : SimpleGr
   · intro T₁ _ T₂ _ heq
     exact Finset.map_injective fEdge heq
   · intro T' hT'
-    rw [mem_spanningTreeEdgeFinset_iff_isSpanningTree] at hT'
+    rw [mem_spanningTreeEdgeFinset_iff_isTree] at hT'
     refine ⟨T'.map gEdge, ?_, ?_⟩
-    · rw [mem_spanningTreeEdgeFinset_iff_isSpanningTree]
+    · rw [mem_spanningTreeEdgeFinset_iff_isTree]
       have hmap_sub : ((T'.map gEdge : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet := by
         intro x hx
         rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨y, hy, rfl⟩
@@ -258,7 +268,8 @@ theorem connectedSpanningAlternatingSum_eq_sum_filter [Fintype V] (G : SimpleGra
 /-- `G.connectedSpanningAlternatingSum` equals the linear coefficient `[X^1] P_G(X)` of the
 chromatic polynomial `G.chromaticPolynomial`. -/
 theorem connectedSpanningAlternatingSum_eq_coeff_one [Fintype V] (G : SimpleGraph V) :
-    G.connectedSpanningAlternatingSum = G.chromaticPolynomial.coeff 1 := by
+    G.connectedSpanningAlternatingSum = (_root_.PaperLib.Combinatorics.chromaticPolynomial G).coeff
+      1 := by
   classical
   rw [connectedSpanningAlternatingSum_eq_sum_filter, chromaticPolynomial_eq_sum_powerset,
     ← Polynomial.lcoeff_apply, map_sum, Finset.sum_filter]
@@ -288,8 +299,10 @@ theorem connectedSpanningAlternatingSum_of_unique [Fintype V] [Unique V] (G : Si
 theorem Iso.connectedSpanningAlternatingSum_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) :
     G.connectedSpanningAlternatingSum = H.connectedSpanningAlternatingSum := by
-  rw [connectedSpanningAlternatingSum_eq_coeff_one, connectedSpanningAlternatingSum_eq_coeff_one,
-    e.chromaticPolynomial_eq]
+  rw [G.connectedSpanningAlternatingSum_eq_coeff_one,
+    H.connectedSpanningAlternatingSum_eq_coeff_one]
+  exact congrArg (fun p : Polynomial ℤ ↦ p.coeff 1)
+    (by classical exact _root_.PaperLib.Combinatorics.chromaticPolynomial_eq e)
 
 end Definitions
 
@@ -305,8 +318,8 @@ private def contractVert {V : Type u} [DecidableEq V] {u v₀ : V} (huv : u ≠ 
 
 private lemma contractVert_coe {V : Type u} [DecidableEq V] {u v₀ : V} (huv : u ≠ v₀)
     (x : {w : V // w ≠ v₀}) :
-    contractVert huv x.1 = x := by
-  simp [contractVert, x.2]
+    contractVert huv x.val = x := by
+  simp [contractVert, x.property]
 
 private lemma contractVert_right {V : Type u} [DecidableEq V] {u v₀ : V} (huv : u ≠ v₀) :
     contractVert huv v₀ = ⟨u, huv⟩ := by
@@ -345,7 +358,7 @@ private lemma spanningComponentCount_insert_eq_image_contractVert {V : Type u} [
   rw [spanningComponentCount_eq_card, spanningComponentCount_eq_card]
   have hadj_uv₀ : H₁.Adj u v₀ :=
     (fromEdgeSet_adj _).mpr ⟨Finset.mem_coe.mpr (Finset.mem_insert_self _ _), huv⟩
-  have hreach_pi : ∀ a : V, H₁.Reachable a (π a).1 := fun a ↦ by
+  have hreach_pi : ∀ a : V, H₁.Reachable a (π a).val := fun a ↦ by
     by_cases ha : a = v₀
     · subst ha; simp only [π, contractVert_right]; exact hadj_uv₀.symm.reachable
     · simp [π, contractVert, ha]
@@ -368,7 +381,7 @@ private lemma spanningComponentCount_insert_eq_image_contractVert {V : Type u} [
         have hadj₂ : H₂.Adj (π x) (π y) := (fromEdgeSet_adj _).mpr
           ⟨Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨s(x, y), hxF₀, rfl⟩), hne'⟩
         exact hadj₂.reachable.trans ih
-  have hwalk₂ : ∀ x y : V', H₂.Reachable x y → H₁.Reachable x.1 y.1 := by
+  have hwalk₂ : ∀ x y : V', H₂.Reachable x y → H₁.Reachable x.val y.val := by
     rintro x y ⟨p⟩
     induction p with
     | nil => exact .rfl
@@ -379,7 +392,7 @@ private lemma spanningComponentCount_insert_eq_image_contractVert {V : Type u} [
       have hab : a ≠ b := by simpa [Sym2.mk_isDiag_iff] using hF₀_diag s(a, b) hdF₀
       have hadj₁ : H₁.Adj a b := (fromEdgeSet_adj _).mpr
         ⟨Finset.mem_coe.mpr (Finset.mem_insert_of_mem hdF₀), hab⟩
-      have hab₁ : H₁.Reachable (π a).1 (π b).1 :=
+      have hab₁ : H₁.Reachable (π a).val (π b).val :=
         (hreach_pi a).symm.trans (hadj₁.reachable.trans (hreach_pi b))
       change s(π a, π b) = s(x, y) at hd_eq
       rcases Sym2.eq_iff.mp hd_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -388,11 +401,11 @@ private lemma spanningComponentCount_insert_eq_image_contractVert {V : Type u} [
   refine Fintype.card_congr
     { toFun := ConnectedComponent.lift (fun a ↦ H₂.connectedComponentMk (π a))
         fun a b p _ ↦ ConnectedComponent.sound (hwalk₁ a b p.reachable)
-      invFun := ConnectedComponent.lift (fun x ↦ H₁.connectedComponentMk x.1)
+      invFun := ConnectedComponent.lift (fun x ↦ H₁.connectedComponentMk x.val)
         fun x y p _ ↦ ConnectedComponent.sound (hwalk₂ x y p.reachable)
       left_inv := fun C ↦ C.ind fun a ↦ ConnectedComponent.sound (hreach_pi a).symm
       right_inv := fun C ↦ C.ind fun x ↦ by
-        change H₂.connectedComponentMk (contractVert huv x.1) = H₂.connectedComponentMk x
+        change H₂.connectedComponentMk (contractVert huv x.val) = H₂.connectedComponentMk x
         rw [contractVert_coe] }
 
 private lemma sum_powerset_erase_empty_neg_one_pow {α : Type*} [DecidableEq α] {A : Finset α}
@@ -478,7 +491,7 @@ private lemma sum_fiber_image_neg_one_pow {α β : Type*} [DecidableEq β]
           (Finset.union_subset (hB_sub.trans Finset.subset_union_left)
             (hF₁_sub.trans Finset.subset_union_right)), ?_⟩
         rw [Finset.image_union, hF₁_eq]
-        obtain ⟨x, hxB⟩ := Finset.nonempty_iff_ne_empty.mpr hB_ne
+        obtain ⟨x, hxB⟩ := Finset.ne_empty_iff_nonempty.mp hB_ne
         have hB_img : B.image φ = {b} := by
           ext y
           simp only [Finset.mem_image, Finset.mem_singleton]
@@ -765,7 +778,7 @@ private lemma alternatingSum_bounds_aux :
           rw [Finset.mem_singleton.mp hF0, spanningComponentCount_empty] at hc1
           omega
         rw [hμ]; simp
-      · obtain ⟨e, he⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+      · obtain ⟨e, he⟩ := Finset.ne_empty_iff_nonempty.mp hempty
         induction e using Sym2.ind with | _ u v₀ =>
         have hadj : G.Adj u v₀ := mem_edgeFinset.mp he
         obtain ⟨H, hH_lt, hμ_eq, hτ_le⟩ := deletion_contraction_step G hadj

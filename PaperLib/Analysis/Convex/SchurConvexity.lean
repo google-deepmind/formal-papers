@@ -4,22 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Convex.Majorization
+public import PaperLib.Analysis.Convex.SchurConcave
 
 /-!
 # Schur-Convexity, Marshall–Olkin Criteria, and Weak Majorization Comparison
 
-Building on `PaperLib.Analysis.Convex.Majorization` (`TauCeti.incSort`, `TauCeti.decSort`,
-`TauCeti.MajorizedBy`, `TauCeti.WeaklySupermajorizedBy`, `TauCeti.WeaklySubmajorizedBy`,
-`TauCeti.IsMonotoneRobinHoodStep`, `TauCeti.exists_monotone_robinHood_chain_of_majorizedBy`,
-`TauCeti.WeaklySupermajorizedBy.exists_ge_majorizedBy`,
-`TauCeti.WeaklySubmajorizedBy.exists_le_majorizedBy`, `TauCeti.MajorizedBy.mem_of_convex`),
-this module develops Schur-convexity and Schur-concavity on `Fin n → ℝ`:
+Building on `PaperLib.Analysis.Convex.SchurConcave` (`TauCeti.IsSymmetricSet`,
+`TauCeti.IsPermInvariantOn`, `TauCeti.IsPermInvariant`, `TauCeti.IsSchurConvexOn`,
+`TauCeti.IsSchurConcaveOn`, `TauCeti.IsSchurConvex`, `TauCeti.IsSchurConcave`) and
+`PaperLib.Analysis.Convex.Majorization`, this module provides `Convex.*` compatibility aliases for
+the core Schur predicates together with coordinatewise-monotone weak-majorization bridges, pointwise
+suprema theorems (`Finset.sup'`, `⨆`), and concrete sharpness witnesses:
 
-1. **Predicates**: `Convex.IsPermInvariant`, `Convex.IsSymmetricOn`, `Convex.IsSymmetric`,
-   `Convex.IsCoordMonotoneOn`, `Convex.IsCoordAntitoneOn`, `Convex.IsSchurConvexOn`,
-   `Convex.IsSchurConcaveOn`, `Convex.IsSchurConvex`, `Convex.IsSchurConcave`.
-2. **Marshall–Olkin Proposition 3.C.2**: `Convex.IsPermInvariant.mem_of_majorizedBy`,
+1. **Predicates & compatibility aliases**: `Convex.IsPermInvariant`, `Convex.IsSymmetricOn`,
+   `Convex.IsSymmetric`, `Convex.IsCoordMonotoneOn`, `Convex.IsCoordAntitoneOn`,
+   `Convex.IsSchurConvexOn`, `Convex.IsSchurConcaveOn`, `Convex.IsSchurConvex`,
+   `Convex.IsSchurConcave`.
+2. **Marshall–Olkin Proposition 3.C.2 wrappers**: `Convex.IsPermInvariant.mem_of_majorizedBy`,
    `Convex.isSchurConvexOn_of_convexOn_of_isSymmetricOn`,
    `Convex.isSchurConcaveOn_of_concaveOn_of_isSymmetricOn`, and separable convex/concave sums.
 3. **Marshall–Olkin Theorem 3.A.8 & pointwise suprema**: monotone/antitone partial-sum bridges,
@@ -57,6 +58,11 @@ this module develops Schur-convexity and Schur-concavity on `Fin n → ℝ`:
   `Convex.exists_convexOn_not_isSchurConvex_fin2`,
   `Convex.exists_isSchurConvex_not_le_of_weaklySupermajorizedBy_fin2`,
   `Convex.exists_nonconvex_box_not_le_of_weaklySupermajorizedBy_fin2`
+
+## References
+
+* Yuhan Ye, Kaizhao Liu, *Improved Gradient Descent Lower Bounds Beyond Nesterov*,
+  arXiv:2609.02855 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,104 +77,105 @@ section Predicates
 
 variable {n : ℕ} {S : Set (Fin n → ℝ)} {F G : (Fin n → ℝ) → ℝ}
 
-/-- A set `S ⊆ ℝⁿ` is **permutation-invariant** if `x ∈ S` implies `x ∘ σ ∈ S` for every
-permutation `σ` of `Fin n`. -/
-def IsPermInvariant (S : Set (Fin n → ℝ)) : Prop :=
-  ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), x ∘ σ ∈ S
+/-- Compatibility alias for `TauCeti.IsSymmetricSet`. -/
+abbrev IsPermInvariant (S : Set (Fin n → ℝ)) : Prop :=
+  TauCeti.IsSymmetricSet S
 
 theorem isPermInvariant_def : IsPermInvariant S ↔
-    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), x ∘ σ ∈ S := by rw [IsPermInvariant]
+    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), x ∘ σ ∈ S :=
+  TauCeti.isSymmetricSet_def
 
-@[simp, grind =] theorem isPermInvariant_iff : IsPermInvariant S ↔
-    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), x ∘ σ ∈ S := isPermInvariant_def
+@[grind =]
+theorem isPermInvariant_iff : IsPermInvariant S ↔
+    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), x ∘ σ ∈ S :=
+  isPermInvariant_def
 
 theorem IsPermInvariant.comp_perm (hS : IsPermInvariant S) {x : Fin n → ℝ} (hx : x ∈ S)
-    (σ : Equiv.Perm (Fin n)) : x ∘ σ ∈ S := isPermInvariant_def.mp hS hx σ
+    (σ : Equiv.Perm (Fin n)) : x ∘ σ ∈ S :=
+  TauCeti.isSymmetricSet_def.mp hS hx σ
 
 theorem IsPermInvariant.mem_comp_perm_iff (hS : IsPermInvariant S) (x : Fin n → ℝ)
     (σ : Equiv.Perm (Fin n)) : x ∘ σ ∈ S ↔ x ∈ S :=
-  ⟨fun h ↦ by
-    have h' := hS.comp_perm h σ⁻¹
-    have heq : (x ∘ σ) ∘ ⇑σ⁻¹ = x := by ext i; simp
-    rwa [heq] at h', fun hx ↦ hS.comp_perm hx σ⟩
+  TauCeti.IsSymmetricSet.comp_perm_mem_iff hS x σ
 
 theorem IsPermInvariant.swap (hS : IsPermInvariant S) {x : Fin n → ℝ} (hx : x ∈ S)
-    (i j : Fin n) : x ∘ Equiv.swap i j ∈ S := hS.comp_perm hx (Equiv.swap i j)
+    (i j : Fin n) : x ∘ Equiv.swap i j ∈ S :=
+  TauCeti.IsSymmetricSet.swap hS hx i j
 
 theorem IsPermInvariant.incSort_mem (hS : IsPermInvariant S) {x : Fin n → ℝ} (hx : x ∈ S) :
-    incSort x ∈ S := by
-  obtain ⟨σ, hσ⟩ := exists_perm_incSort x; rw [hσ]; exact hS.comp_perm hx σ
+    incSort x ∈ S :=
+  TauCeti.IsSymmetricSet.incSort_mem hS hx
 
 theorem isPermInvariant_univ : IsPermInvariant (Set.univ : Set (Fin n → ℝ)) :=
-  isPermInvariant_def.mpr fun _ _ _ ↦ Set.mem_univ _
+  TauCeti.isSymmetricSet_univ
 
 /-- Every Cartesian power box `Set.univ.pi (fun _ ↦ I)` is permutation-invariant. -/
 theorem isPermInvariant_pi_const (I : Set ℝ) :
     IsPermInvariant (Set.univ.pi fun _ : Fin n ↦ I) :=
-  isPermInvariant_def.mpr fun _ hx σ i hi ↦ hx (σ i) hi
+  TauCeti.isSymmetricSet_pi_univ I
 
 /-- Every Cartesian power box `{x : Fin n → ℝ | ∀ i, x i ∈ I}` is permutation-invariant. -/
 theorem isPermInvariant_setOf_forall (I : Set ℝ) :
     IsPermInvariant {x : Fin n → ℝ | ∀ i, x i ∈ I} :=
-  isPermInvariant_def.mpr fun _ hx σ i ↦ hx (σ i)
+  TauCeti.isSymmetricSet_pi I
 
-/-- A function `F : (Fin n → ℝ) → ℝ` is **symmetric on `S`** if `F (x ∘ σ) = F x` whenever
-`x ∈ S` and `σ` is a permutation of `Fin n`. -/
-def IsSymmetricOn (S : Set (Fin n → ℝ)) (F : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), F (x ∘ σ) = F x
+/-- Compatibility alias for `TauCeti.IsPermInvariantOn`. -/
+abbrev IsSymmetricOn (S : Set (Fin n → ℝ)) (F : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsPermInvariantOn S F
 
 theorem isSymmetricOn_def : IsSymmetricOn S F ↔
-    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), F (x ∘ σ) = F x := by rw [IsSymmetricOn]
+    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), F (x ∘ σ) = F x :=
+  TauCeti.isPermInvariantOn_def
 
-@[simp, grind =] theorem isSymmetricOn_iff : IsSymmetricOn S F ↔
-    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), F (x ∘ σ) = F x := isSymmetricOn_def
+@[grind =]
+theorem isSymmetricOn_iff : IsSymmetricOn S F ↔
+    ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ σ : Equiv.Perm (Fin n), F (x ∘ σ) = F x :=
+  isSymmetricOn_def
 
-/-- A function `F : (Fin n → ℝ) → ℝ` is globally **symmetric** if `F (x ∘ σ) = F x` for all
-`x : Fin n → ℝ` and all permutations `σ` of `Fin n`. -/
-def IsSymmetric (F : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)), F (x ∘ σ) = F x
+/-- Compatibility alias for `TauCeti.IsPermInvariant`. -/
+abbrev IsSymmetric (F : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsPermInvariant F
 
 theorem isSymmetric_def : IsSymmetric F ↔
-    ∀ (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)), F (x ∘ σ) = F x := by rw [IsSymmetric]
+    ∀ (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)), F (x ∘ σ) = F x :=
+  TauCeti.isPermInvariant_def
 
-@[simp, grind =] theorem isSymmetric_iff : IsSymmetric F ↔
-    ∀ (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)), F (x ∘ σ) = F x := isSymmetric_def
+@[grind =]
+theorem isSymmetric_iff : IsSymmetric F ↔
+    ∀ (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)), F (x ∘ σ) = F x :=
+  isSymmetric_def
 
-theorem isSymmetricOn_univ_iff : IsSymmetricOn Set.univ F ↔ IsSymmetric F := by
-  simp [isSymmetricOn_iff, isSymmetric_iff]
+theorem isSymmetricOn_univ_iff : IsSymmetricOn Set.univ F ↔ IsSymmetric F :=
+  TauCeti.isPermInvariant_iff_isPermInvariantOn_univ.symm
 
 theorem IsSymmetric.on (hF : IsSymmetric F) (S : Set (Fin n → ℝ)) : IsSymmetricOn S F :=
-  isSymmetricOn_def.mpr fun x _ σ ↦ isSymmetric_def.mp hF x σ
+  TauCeti.IsPermInvariant.isPermInvariantOn hF S
 
 theorem IsSymmetricOn.comp_perm (hF : IsSymmetricOn S F) {x : Fin n → ℝ} (hx : x ∈ S)
-    (σ : Equiv.Perm (Fin n)) : F (x ∘ σ) = F x := isSymmetricOn_def.mp hF hx σ
+    (σ : Equiv.Perm (Fin n)) : F (x ∘ σ) = F x :=
+  TauCeti.isPermInvariantOn_def.mp hF hx σ
 
 theorem IsSymmetricOn.swap (hF : IsSymmetricOn S F) {x : Fin n → ℝ} (hx : x ∈ S)
-    (i j : Fin n) : F (x ∘ Equiv.swap i j) = F x := hF.comp_perm hx (Equiv.swap i j)
+    (i j : Fin n) : F (x ∘ Equiv.swap i j) = F x :=
+  hF.comp_perm hx (Equiv.swap i j)
 
 theorem IsSymmetricOn.incSort_eq (hF : IsSymmetricOn S F) {x : Fin n → ℝ} (hx : x ∈ S) :
-    F (incSort x) = F x := by
-  obtain ⟨σ, hσ⟩ := exists_perm_incSort x; rw [hσ]; exact hF.comp_perm hx σ
+    F (incSort x) = F x :=
+  TauCeti.IsPermInvariantOn.apply_incSort_eq hF hx
 
 theorem IsSymmetricOn.neg (hF : IsSymmetricOn S F) : IsSymmetricOn S (-F) :=
-  isSymmetricOn_def.mpr fun _ hx σ ↦ by simp [hF.comp_perm hx σ]
+  TauCeti.IsPermInvariantOn.neg hF
 
 /-- On a permutation-invariant domain, symmetry is equivalent to invariance under all
 transpositions `Equiv.swap i j`. -/
 theorem isSymmetricOn_iff_swap (hS : IsPermInvariant S) :
     IsSymmetricOn S F ↔
-      ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ i j : Fin n, F (x ∘ Equiv.swap i j) = F x := by
-  refine ⟨fun hF _ hx i j ↦ hF.swap hx i j, fun hswap ↦ isSymmetricOn_def.mpr fun x hx σ ↦ ?_⟩
-  induction σ using Equiv.Perm.swap_induction_on' with
-  | one => rfl
-  | mul_swap σ a b _ ih =>
-    have hcomp : x ∘ ⇑(σ * Equiv.swap a b) = (x ∘ ⇑σ) ∘ ⇑(Equiv.swap a b) := by
-      ext i; simp [Equiv.Perm.coe_mul]
-    rw [hcomp, hswap (hS.comp_perm hx σ) a b, ih]
+      ∀ ⦃x : Fin n → ℝ⦄, x ∈ S → ∀ i j : Fin n, F (x ∘ Equiv.swap i j) = F x :=
+  TauCeti.isPermInvariantOn_iff_swap hS
 
 theorem isSymmetricOn_sum_comp (S : Set (Fin n → ℝ)) (f : ℝ → ℝ) :
     IsSymmetricOn S (fun x ↦ ∑ i, f (x i)) :=
-  isSymmetricOn_def.mpr fun x _ σ ↦ Equiv.sum_comp σ (fun i ↦ f (x i))
+  TauCeti.isPermInvariantOn_def.mpr fun x _ σ ↦ Equiv.sum_comp σ (fun i ↦ f (x i))
 
 theorem isSymmetric_sum_comp (f : ℝ → ℝ) :
     IsSymmetric (fun x : Fin n → ℝ ↦ ∑ i, f (x i)) :=
@@ -261,121 +268,132 @@ theorem isCoordAntitoneOn_pi_const_iff_update (I : Set ℝ) :
   rw [← isCoordMonotoneOn_neg_iff, isCoordMonotoneOn_pi_const_iff_update]
   simp only [Pi.neg_apply, neg_le_neg_iff]
 
-/-- A function `F : (Fin n → ℝ) → ℝ` is **Schur-convex on `S`** if `x ≺ y` implies `F x ≤ F y`
-for all `x, y ∈ S`. -/
-def IsSchurConvexOn (S : Set (Fin n → ℝ)) (F : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F x ≤ F y
+/-- Compatibility alias for `TauCeti.IsSchurConvexOn`. -/
+abbrev IsSchurConvexOn (S : Set (Fin n → ℝ)) (F : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsSchurConvexOn S F
 
 theorem isSchurConvexOn_def : IsSchurConvexOn S F ↔
-    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F x ≤ F y := by rw [IsSchurConvexOn]
+    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F x ≤ F y := by
+  change TauCeti.IsSchurConvexOn S F ↔ _
+  rw [TauCeti.isSchurConvexOn_def]
+  exact ⟨fun h _ _ hx hy hxy ↦ h hx hy hxy, fun h _ hx _ hy hxy ↦ h hx hy hxy⟩
 
-@[simp, grind =] theorem isSchurConvexOn_iff : IsSchurConvexOn S F ↔
-    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F x ≤ F y := isSchurConvexOn_def
+@[grind =]
+theorem isSchurConvexOn_iff : IsSchurConvexOn S F ↔
+    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F x ≤ F y :=
+  isSchurConvexOn_def
 
-/-- A function `F : (Fin n → ℝ) → ℝ` is globally **Schur-convex** if `x ≺ y` implies `F x ≤ F y`
-for all `x, y : Fin n → ℝ`. -/
-def IsSchurConvex (F : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F x ≤ F y
+/-- Compatibility alias for `TauCeti.IsSchurConvex`. -/
+abbrev IsSchurConvex (F : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsSchurConvex F
 
 theorem isSchurConvex_def :
-    IsSchurConvex F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F x ≤ F y := by rw [IsSchurConvex]
+    IsSchurConvex F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F x ≤ F y :=
+  TauCeti.isSchurConvex_def
 
-@[simp, grind =] theorem isSchurConvex_iff :
-    IsSchurConvex F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F x ≤ F y := isSchurConvex_def
+@[grind =]
+theorem isSchurConvex_iff :
+    IsSchurConvex F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F x ≤ F y :=
+  isSchurConvex_def
 
-theorem isSchurConvexOn_univ_iff : IsSchurConvexOn Set.univ F ↔ IsSchurConvex F := by
-  simp [isSchurConvexOn_iff, isSchurConvex_iff]
+theorem isSchurConvexOn_univ_iff : IsSchurConvexOn Set.univ F ↔ IsSchurConvex F :=
+  TauCeti.isSchurConvex_iff_isSchurConvexOn_univ.symm
 
 theorem IsSchurConvex.on (hF : IsSchurConvex F) (S : Set (Fin n → ℝ)) : IsSchurConvexOn S F :=
-  isSchurConvexOn_def.mpr fun _ _ _ _ h ↦ isSchurConvex_def.mp hF h
+  TauCeti.IsSchurConvex.isSchurConvexOn hF S
 
 theorem IsSchurConvexOn.le_of_majorizedBy (hF : IsSchurConvexOn S F) {x y : Fin n → ℝ}
     (hx : x ∈ S) (hy : y ∈ S) (hxy : MajorizedBy x y) : F x ≤ F y :=
-  isSchurConvexOn_def.mp hF hx hy hxy
+  TauCeti.isSchurConvexOn_def.mp hF hx hy hxy
 
 theorem IsSchurConvex.le_of_majorizedBy (hF : IsSchurConvex F) {x y : Fin n → ℝ}
-    (hxy : MajorizedBy x y) : F x ≤ F y := isSchurConvex_def.mp hF hxy
+    (hxy : MajorizedBy x y) : F x ≤ F y :=
+  TauCeti.isSchurConvex_def.mp hF hxy
 
-/-- A function `F : (Fin n → ℝ) → ℝ` is **Schur-concave on `S`** if `x ≺ y` implies `F y ≤ F x`
-for all `x, y ∈ S`. -/
-def IsSchurConcaveOn (S : Set (Fin n → ℝ)) (F : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F y ≤ F x
+/-- Compatibility alias for `TauCeti.IsSchurConcaveOn`. -/
+abbrev IsSchurConcaveOn (S : Set (Fin n → ℝ)) (F : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsSchurConcaveOn S F
 
 theorem isSchurConcaveOn_def : IsSchurConcaveOn S F ↔
-    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F y ≤ F x := by rw [IsSchurConcaveOn]
+    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F y ≤ F x := by
+  change TauCeti.IsSchurConcaveOn S F ↔ _
+  rw [TauCeti.isSchurConcaveOn_def]
+  exact ⟨fun h _ _ hx hy hxy ↦ h hx hy hxy, fun h _ hx _ hy hxy ↦ h hx hy hxy⟩
 
-@[simp, grind =] theorem isSchurConcaveOn_iff : IsSchurConcaveOn S F ↔
-    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F y ≤ F x := isSchurConcaveOn_def
+@[grind =]
+theorem isSchurConcaveOn_iff : IsSchurConcaveOn S F ↔
+    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ S → y ∈ S → MajorizedBy x y → F y ≤ F x :=
+  isSchurConcaveOn_def
 
-/-- A function `F : (Fin n → ℝ) → ℝ` is globally **Schur-concave** if `x ≺ y` implies `F y ≤ F x`
-for all `x, y : Fin n → ℝ`. -/
-def IsSchurConcave (F : (Fin n → ℝ) → ℝ) : Prop :=
-  ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F y ≤ F x
+/-- Compatibility alias for `TauCeti.IsSchurConcave`. -/
+abbrev IsSchurConcave (F : (Fin n → ℝ) → ℝ) : Prop :=
+  TauCeti.IsSchurConcave F
 
 theorem isSchurConcave_def :
-    IsSchurConcave F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F y ≤ F x := by rw [IsSchurConcave]
+    IsSchurConcave F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F y ≤ F x :=
+  TauCeti.isSchurConcave_def
 
-@[simp, grind =] theorem isSchurConcave_iff :
-    IsSchurConcave F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F y ≤ F x := isSchurConcave_def
+@[grind =]
+theorem isSchurConcave_iff :
+    IsSchurConcave F ↔ ∀ ⦃x y : Fin n → ℝ⦄, MajorizedBy x y → F y ≤ F x :=
+  isSchurConcave_def
 
-theorem isSchurConcaveOn_univ_iff : IsSchurConcaveOn Set.univ F ↔ IsSchurConcave F := by
-  simp [isSchurConcaveOn_iff, isSchurConcave_iff]
+theorem isSchurConcaveOn_univ_iff : IsSchurConcaveOn Set.univ F ↔ IsSchurConcave F :=
+  TauCeti.isSchurConcave_iff_isSchurConcaveOn_univ.symm
 
 theorem IsSchurConcave.on (hF : IsSchurConcave F) (S : Set (Fin n → ℝ)) : IsSchurConcaveOn S F :=
-  isSchurConcaveOn_def.mpr fun _ _ _ _ h ↦ isSchurConcave_def.mp hF h
+  TauCeti.IsSchurConcave.isSchurConcaveOn hF S
 
 theorem IsSchurConcaveOn.le_of_majorizedBy (hF : IsSchurConcaveOn S F) {x y : Fin n → ℝ}
     (hx : x ∈ S) (hy : y ∈ S) (hxy : MajorizedBy x y) : F y ≤ F x :=
-  isSchurConcaveOn_def.mp hF hx hy hxy
+  TauCeti.isSchurConcaveOn_def.mp hF hx hy hxy
 
 theorem IsSchurConcave.le_of_majorizedBy (hF : IsSchurConcave F) {x y : Fin n → ℝ}
-    (hxy : MajorizedBy x y) : F y ≤ F x := isSchurConcave_def.mp hF hxy
+    (hxy : MajorizedBy x y) : F y ≤ F x :=
+  TauCeti.isSchurConcave_def.mp hF hxy
 
 /-- Negation duality between Schur-concavity and Schur-convexity on `S`. -/
-theorem isSchurConcaveOn_iff_neg : IsSchurConcaveOn S F ↔ IsSchurConvexOn S (-F) := by
-  simp [isSchurConcaveOn_iff, isSchurConvexOn_iff]
+theorem isSchurConcaveOn_iff_neg : IsSchurConcaveOn S F ↔ IsSchurConvexOn S (-F) :=
+  TauCeti.isSchurConcaveOn_iff_neg_isSchurConvexOn
 
-theorem isSchurConvexOn_iff_neg : IsSchurConvexOn S F ↔ IsSchurConcaveOn S (-F) := by
-  rw [isSchurConcaveOn_iff_neg, neg_neg]
+theorem isSchurConvexOn_iff_neg : IsSchurConvexOn S F ↔ IsSchurConcaveOn S (-F) :=
+  TauCeti.isSchurConvexOn_iff_neg_isSchurConcaveOn
 
-theorem isSchurConcave_iff_neg : IsSchurConcave F ↔ IsSchurConvex (-F) := by
-  simp [isSchurConcave_iff, isSchurConvex_iff]
+theorem isSchurConcave_iff_neg : IsSchurConcave F ↔ IsSchurConvex (-F) :=
+  TauCeti.isSchurConcave_iff_neg_isSchurConvex
 
-theorem isSchurConvex_iff_neg : IsSchurConvex F ↔ IsSchurConcave (-F) := by
-  rw [isSchurConcave_iff_neg, neg_neg]
+theorem isSchurConvex_iff_neg : IsSchurConvex F ↔ IsSchurConcave (-F) :=
+  TauCeti.isSchurConvex_iff_neg_isSchurConcave
 
 theorem IsSchurConvexOn.neg (hF : IsSchurConvexOn S F) : IsSchurConcaveOn S (-F) :=
-  isSchurConvexOn_iff_neg.mp hF
+  TauCeti.IsSchurConvexOn.neg hF
 
 theorem IsSchurConcaveOn.neg (hF : IsSchurConcaveOn S F) : IsSchurConvexOn S (-F) :=
-  isSchurConcaveOn_iff_neg.mp hF
+  TauCeti.IsSchurConcaveOn.neg hF
 
 theorem IsSchurConvex.neg (hF : IsSchurConvex F) : IsSchurConcave (-F) :=
-  isSchurConvex_iff_neg.mp hF
+  TauCeti.IsSchurConvex.neg hF
 
 theorem IsSchurConcave.neg (hF : IsSchurConcave F) : IsSchurConvex (-F) :=
-  isSchurConcave_iff_neg.mp hF
+  TauCeti.IsSchurConcave.neg hF
 
 /-- Every Schur-convex function on a permutation-invariant set is symmetric on that set. -/
 theorem IsSchurConvexOn.isSymmetricOn (hS : IsPermInvariant S) (hF : IsSchurConvexOn S F) :
     IsSymmetricOn S F :=
-  isSymmetricOn_def.mpr fun x hx σ ↦ le_antisymm
-    (hF.le_of_majorizedBy (hS.comp_perm hx σ) hx ((MajorizedBy.refl x).comp_perm_left σ))
-    (hF.le_of_majorizedBy hx (hS.comp_perm hx σ) ((MajorizedBy.refl x).comp_perm_right σ))
+  TauCeti.IsSchurConvexOn.isPermInvariantOn hF hS
 
 /-- Every Schur-concave function on a permutation-invariant set is symmetric on that set. -/
 theorem IsSchurConcaveOn.isSymmetricOn (hS : IsPermInvariant S) (hF : IsSchurConcaveOn S F) :
-    IsSymmetricOn S F := by simpa only [neg_neg] using (hF.neg.isSymmetricOn hS).neg
+    IsSymmetricOn S F :=
+  TauCeti.IsSchurConcaveOn.isPermInvariantOn hF hS
 
 theorem IsSchurConvexOn.add (hF : IsSchurConvexOn S F) (hG : IsSchurConvexOn S G) :
     IsSchurConvexOn S (F + G) :=
-  isSchurConvexOn_def.mpr fun _ _ hx hy hxy ↦
-    add_le_add (hF.le_of_majorizedBy hx hy hxy) (hG.le_of_majorizedBy hx hy hxy)
+  TauCeti.IsSchurConvexOn.add hF hG
 
 theorem IsSchurConvexOn.smul (hF : IsSchurConvexOn S F) {c : ℝ} (hc : 0 ≤ c) :
     IsSchurConvexOn S (fun x ↦ c * F x) :=
-  isSchurConvexOn_def.mpr fun _ _ hx hy hxy ↦
-    mul_le_mul_of_nonneg_left (hF.le_of_majorizedBy hx hy hxy) hc
+  TauCeti.IsSchurConvexOn.smul hF hc
 
 theorem IsSchurConvexOn.sup (hF : IsSchurConvexOn S F) (hG : IsSchurConvexOn S G) :
     IsSchurConvexOn S (F ⊔ G) :=
@@ -390,104 +408,61 @@ section MarshallOlkin3C2
 
 variable {n : ℕ}
 
-private lemma monotone_robinHood_chain_mem_and_le {S : Set (Fin n → ℝ)} {F : (Fin n → ℝ) → ℝ}
-    (hSperm : IsPermInvariant S) (hFconv : ConvexOn ℝ S F) (hFsymm : IsSymmetricOn S F)
-    {x y : Fin n → ℝ} (hy : y ∈ S) (hxy : MajorizedBy x y) :
-    incSort x ∈ S ∧ F (incSort x) ≤ F (incSort y) := by
-  have hy_inc : incSort y ∈ S := hSperm.incSort_mem hy
-  have hmaj : MajorizedBy (incSort x) (incSort y) := by
-    obtain ⟨σ, hσ⟩ := exists_perm_incSort x
-    obtain ⟨τ, hτ⟩ := exists_perm_incSort y
-    rw [hσ, hτ]; exact (hxy.comp_perm_left σ).comp_perm_right τ
-  obtain ⟨m, u, _, _, hu0, hulast, _, hstep⟩ :=
-    exists_monotone_robinHood_chain_of_majorizedBy (incSort_monotone x) (incSort_monotone y) hmaj
-  have hchain : ∀ k : Fin (m + 1), u k ∈ S ∧ F (u k) ≤ F (incSort y) := by
-    intro k
-    induction k using Fin.induction with
-    | zero => rw [hu0]; exact ⟨hy_inc, le_rfl⟩
-    | succ k ih =>
-      obtain ⟨huk_mem, huk_le⟩ := ih
-      obtain ⟨i, j, t, ht, heq⟩ := (hstep k).exists_convex_swap
-      have hswap : u k.castSucc ∘ Equiv.swap i j ∈ S := hSperm.swap huk_mem i j
-      have h1t : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
-      have hsum : t + (1 - t) = 1 := add_sub_cancel t 1
-      have hmem : u k.succ ∈ S := by rw [heq]; exact hFconv.1 huk_mem hswap ht.1 h1t hsum
-      have hconv_val : F (u k.succ) ≤
-          t • F (u k.castSucc) + (1 - t) • F (u k.castSucc ∘ Equiv.swap i j) := by
-        rw [heq]; exact hFconv.2 huk_mem hswap ht.1 h1t hsum
-      rw [hFsymm.swap huk_mem i j] at hconv_val
-      have hle_prev : F (u k.succ) ≤ F (u k.castSucc) := by
-        simpa only [smul_eq_mul, ← add_mul, hsum, one_mul] using hconv_val
-      exact ⟨hmem, hle_prev.trans huk_le⟩
-  simpa only [hulast] using hchain (Fin.last m)
-
 /-- **Convex permutation-invariant containment under majorization (Birkhoff–Rado):**
 if `S ⊆ ℝⁿ` is convex and permutation-invariant, `y ∈ S`, and `x ≺ y`, then `x ∈ S`. -/
 theorem IsPermInvariant.mem_of_majorizedBy {S : Set (Fin n → ℝ)}
     (hSconv : Convex ℝ S) (hSperm : IsPermInvariant S) {x y : Fin n → ℝ}
-    (hxy : MajorizedBy x y) (hy : y ∈ S) : x ∈ S := by
-  have hx_inc : incSort x ∈ S :=
-    (monotone_robinHood_chain_mem_and_le hSperm (convexOn_const (0 : ℝ) hSconv)
-      (isSymmetricOn_def.mpr fun _ _ _ ↦ rfl) hy hxy).1
-  obtain ⟨σ, hσ⟩ := exists_perm_incSort x
-  rw [hσ] at hx_inc
-  exact (hSperm.mem_comp_perm_iff x σ).mp hx_inc
+    (hxy : MajorizedBy x y) (hy : y ∈ S) : x ∈ S :=
+  hxy.mem_of_convex_of_isSymmetricSet hSconv hSperm hy
 
 /-- **Marshall–Olkin Proposition 3.C.2 (Symmetric convex implies Schur-convex):**
 every symmetric convex function on a permutation-invariant convex set `S ⊆ ℝⁿ` is
 Schur-convex on `S`. -/
 theorem isSchurConvexOn_of_convexOn_of_isSymmetricOn {S : Set (Fin n → ℝ)}
     {F : (Fin n → ℝ) → ℝ} (hSperm : IsPermInvariant S) (hFconv : ConvexOn ℝ S F)
-    (hFsymm : IsSymmetricOn S F) : IsSchurConvexOn S F := by
-  refine isSchurConvexOn_def.mpr fun _ _ hx hy hxy ↦ ?_
-  have hle := (monotone_robinHood_chain_mem_and_le hSperm hFconv hFsymm hy hxy).2
-  rwa [hFsymm.incSort_eq hx, hFsymm.incSort_eq hy] at hle
+    (hFsymm : IsSymmetricOn S F) : IsSchurConvexOn S F :=
+  hFconv.isSchurConvexOn_of_isPermInvariantOn hSperm hFsymm
 
 /-- **Marshall–Olkin Proposition 3.C.2 (Dual form):** every symmetric concave function on a
 permutation-invariant convex set `S ⊆ ℝⁿ` is Schur-concave on `S`. -/
 theorem isSchurConcaveOn_of_concaveOn_of_isSymmetricOn {S : Set (Fin n → ℝ)}
     {F : (Fin n → ℝ) → ℝ} (hSperm : IsPermInvariant S) (hFconc : ConcaveOn ℝ S F)
     (hFsymm : IsSymmetricOn S F) : IsSchurConcaveOn S F :=
-  isSchurConcaveOn_iff_neg.mpr
-    (isSchurConvexOn_of_convexOn_of_isSymmetricOn hSperm hFconc.neg hFsymm.neg)
+  hFconc.isSchurConcaveOn_of_isPermInvariantOn hSperm hFsymm
 
 /-- Globally symmetric convex functions on `Fin n → ℝ` are globally Schur-convex. -/
 theorem isSchurConvex_of_convexOn_of_isSymmetric {F : (Fin n → ℝ) → ℝ}
     (hFconv : ConvexOn ℝ Set.univ F) (hFsymm : IsSymmetric F) : IsSchurConvex F :=
   isSchurConvexOn_univ_iff.mp
-    (isSchurConvexOn_of_convexOn_of_isSymmetricOn isPermInvariant_univ hFconv (hFsymm.on Set.univ))
+    (hFconv.isSchurConvexOn_of_isPermInvariantOn isPermInvariant_univ (hFsymm.on Set.univ))
 
 /-- Globally symmetric concave functions on `Fin n → ℝ` are globally Schur-concave. -/
 theorem isSchurConcave_of_concaveOn_of_isSymmetric {F : (Fin n → ℝ) → ℝ}
     (hFconc : ConcaveOn ℝ Set.univ F) (hFsymm : IsSymmetric F) : IsSchurConcave F :=
   isSchurConcaveOn_univ_iff.mp
-    (isSchurConcaveOn_of_concaveOn_of_isSymmetricOn isPermInvariant_univ hFconc
-      (hFsymm.on Set.univ))
+    (hFconc.isSchurConcaveOn_of_isPermInvariantOn isPermInvariant_univ (hFsymm.on Set.univ))
 
 /-- Separable sums `x ↦ ∑ i, f (x i)` of a convex univariate function `f` on `I` are
 Schur-convex on the box `Set.univ.pi (fun _ ↦ I)`. -/
 theorem isSchurConvexOn_sum_comp {I : Set ℝ} {f : ℝ → ℝ} (hf : ConvexOn ℝ I f) :
     IsSchurConvexOn (Set.univ.pi fun _ : Fin n ↦ I) (fun x ↦ ∑ i, f (x i)) := by
-  have hconv : ConvexOn ℝ (Set.univ.pi fun _ : Fin n ↦ I) (fun x ↦ ∑ i, f (x i)) := by
-    refine ⟨convex_pi fun _ _ ↦ hf.1, fun x hx y hy a b ha hb hab ↦ ?_⟩
-    calc
-      ∑ i, f ((a • x + b • y) i)
-          ≤ ∑ i, (a • f (x i) + b • f (y i)) :=
-            sum_le_sum fun i _ ↦ hf.2 (hx i (Set.mem_univ i)) (hy i (Set.mem_univ i)) ha hb hab
-      _ = a • (∑ i, f (x i)) + b • (∑ i, f (y i)) := by
-            simp only [smul_eq_mul, sum_add_distrib, mul_sum]
-  exact isSchurConvexOn_of_convexOn_of_isSymmetricOn
-    (isPermInvariant_pi_const I) hconv (isSymmetricOn_sum_comp _ f)
+  have hpi : (Set.univ.pi fun _ : Fin n ↦ I) = {x : Fin n → ℝ | ∀ i, x i ∈ I} := by
+    ext x; simp
+  rw [show IsSchurConvexOn (Set.univ.pi fun _ : Fin n ↦ I) (fun x ↦ ∑ i, f (x i)) =
+      TauCeti.IsSchurConvexOn {x : Fin n → ℝ | ∀ i, x i ∈ I} (fun x ↦ ∑ i, f (x i)) by
+    rw [hpi]]
+  exact hf.isSchurConvexOn_sum
 
 /-- Separable sums `x ↦ ∑ i, f (x i)` of a concave univariate function `f` on `I` are
 Schur-concave on the box `Set.univ.pi (fun _ ↦ I)`. -/
 theorem isSchurConcaveOn_sum_comp {I : Set ℝ} {f : ℝ → ℝ} (hf : ConcaveOn ℝ I f) :
     IsSchurConcaveOn (Set.univ.pi fun _ : Fin n ↦ I) (fun x ↦ ∑ i, f (x i)) := by
-  have hneg : IsSchurConvexOn (Set.univ.pi fun _ : Fin n ↦ I) (fun x ↦ ∑ i, (-f) (x i)) :=
-    isSchurConvexOn_sum_comp hf.neg
-  refine isSchurConcaveOn_iff_neg.mpr ?_
-  convert hneg using 2 with x
-  simp [Pi.neg_apply, sum_neg_distrib]
+  have hpi : (Set.univ.pi fun _ : Fin n ↦ I) = {x : Fin n → ℝ | ∀ i, x i ∈ I} := by
+    ext x; simp
+  rw [show IsSchurConcaveOn (Set.univ.pi fun _ : Fin n ↦ I) (fun x ↦ ∑ i, f (x i)) =
+      TauCeti.IsSchurConcaveOn {x : Fin n → ℝ | ∀ i, x i ∈ I} (fun x ↦ ∑ i, f (x i)) by
+    rw [hpi]]
+  exact hf.isSchurConcaveOn_sum
 
 end MarshallOlkin3C2
 
@@ -546,19 +521,17 @@ theorem weaklySubmajorizedBy_of_antitone_of_sum_Iic_le {a b : Fin n → ℝ}
 theorem IsSchurConvexOn.le_of_weaklySupermajorizedBy_of_convex {S : Set (Fin n → ℝ)}
     {F : (Fin n → ℝ) → ℝ} (hSconv : Convex ℝ S) (hSperm : IsPermInvariant S)
     (hFschur : IsSchurConvexOn S F) (hFanti : IsCoordAntitoneOn S F) {x y : Fin n → ℝ}
-    (hx : x ∈ S) (hy : y ∈ S) (hxy : WeaklySupermajorizedBy x y) : F x ≤ F y := by
-  obtain ⟨u, hux, huy⟩ := hxy.exists_ge_majorizedBy
-  have hu : u ∈ S := hSperm.mem_of_majorizedBy hSconv huy hy
-  exact (hFanti.le_of_le hu hx hux).trans (hFschur.le_of_majorizedBy hu hy huy)
+    (hx : x ∈ S) (hy : y ∈ S) (hxy : WeaklySupermajorizedBy x y) : F x ≤ F y :=
+  TauCeti.IsSchurConvexOn.le_of_weaklySupermajorizedBy_of_antitoneOn hFschur
+    (isCoordAntitoneOn_iff_antitoneOn.mp hFanti) hSconv hSperm hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 on convex permutation-invariant sets (submajorization).** -/
 theorem IsSchurConvexOn.le_of_weaklySubmajorizedBy_of_convex {S : Set (Fin n → ℝ)}
     {F : (Fin n → ℝ) → ℝ} (hSconv : Convex ℝ S) (hSperm : IsPermInvariant S)
     (hFschur : IsSchurConvexOn S F) (hFmono : IsCoordMonotoneOn S F) {x y : Fin n → ℝ}
-    (hx : x ∈ S) (hy : y ∈ S) (hxy : WeaklySubmajorizedBy x y) : F x ≤ F y := by
-  obtain ⟨u, hxu, huy⟩ := hxy.exists_le_majorizedBy
-  have hu : u ∈ S := hSperm.mem_of_majorizedBy hSconv huy hy
-  exact (hFmono.le_of_le hx hu hxu).trans (hFschur.le_of_majorizedBy hu hy huy)
+    (hx : x ∈ S) (hy : y ∈ S) (hxy : WeaklySubmajorizedBy x y) : F x ≤ F y :=
+  TauCeti.IsSchurConvexOn.le_of_weaklySubmajorizedBy hFschur
+    (isCoordMonotoneOn_iff_monotoneOn.mp hFmono) hSconv hSperm hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 (Schur-concave + coordinatewise monotone,
 supermajorization).** -/
@@ -566,8 +539,8 @@ theorem IsSchurConcaveOn.le_of_weaklySupermajorizedBy_of_convex {S : Set (Fin n 
     {F : (Fin n → ℝ) → ℝ} (hSconv : Convex ℝ S) (hSperm : IsPermInvariant S)
     (hFconc : IsSchurConcaveOn S F) (hFmono : IsCoordMonotoneOn S F) {x y : Fin n → ℝ}
     (hx : x ∈ S) (hy : y ∈ S) (hxy : WeaklySupermajorizedBy x y) : F y ≤ F x :=
-  neg_le_neg_iff.mp
-    (hFconc.neg.le_of_weaklySupermajorizedBy_of_convex hSconv hSperm hFmono.neg hx hy hxy)
+  TauCeti.IsSchurConcaveOn.le_of_weaklySupermajorizedBy hFconc
+    (isCoordMonotoneOn_iff_monotoneOn.mp hFmono) hSconv hSperm hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 (Schur-concave + coordinatewise antitone,
 submajorization).** -/
@@ -575,30 +548,26 @@ theorem IsSchurConcaveOn.le_of_weaklySubmajorizedBy_of_convex {S : Set (Fin n �
     {F : (Fin n → ℝ) → ℝ} (hSconv : Convex ℝ S) (hSperm : IsPermInvariant S)
     (hFconc : IsSchurConcaveOn S F) (hFanti : IsCoordAntitoneOn S F) {x y : Fin n → ℝ}
     (hx : x ∈ S) (hy : y ∈ S) (hxy : WeaklySubmajorizedBy x y) : F y ≤ F x :=
-  neg_le_neg_iff.mp
-    (hFconc.neg.le_of_weaklySubmajorizedBy_of_convex hSconv hSperm hFanti.neg hx hy hxy)
+  TauCeti.IsSchurConcaveOn.le_of_weaklySubmajorizedBy_of_antitoneOn hFconc
+    (isCoordAntitoneOn_iff_antitoneOn.mp hFanti) hSconv hSperm hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 on boxes `Set.univ.pi (fun _ ↦ I)` (supermajorization).** -/
 theorem IsSchurConvexOn.le_of_weaklySupermajorizedBy {I : Set ℝ} {F : (Fin n → ℝ) → ℝ}
     (hI : Convex ℝ I) (hFschur : IsSchurConvexOn (Set.univ.pi fun _ : Fin n ↦ I) F)
     (hFanti : IsCoordAntitoneOn (Set.univ.pi fun _ : Fin n ↦ I) F) {x y : Fin n → ℝ}
     (hx : x ∈ Set.univ.pi fun _ : Fin n ↦ I) (hy : y ∈ Set.univ.pi fun _ : Fin n ↦ I)
-    (hxy : WeaklySupermajorizedBy x y) : F x ≤ F y := by
-  obtain ⟨u, hux, huy⟩ := hxy.exists_ge_majorizedBy
-  have hu : u ∈ Set.univ.pi fun _ : Fin n ↦ I := fun i _ ↦
-    huy.mem_of_convex hI (fun j ↦ hy j (Set.mem_univ j)) i
-  exact (hFanti.le_of_le hu hx hux).trans (hFschur.le_of_majorizedBy hu hy huy)
+    (hxy : WeaklySupermajorizedBy x y) : F x ≤ F y :=
+  hFschur.le_of_weaklySupermajorizedBy_of_convex (convex_pi fun _ _ ↦ hI)
+    (isPermInvariant_pi_const I) hFanti hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 on boxes `Set.univ.pi (fun _ ↦ I)` (submajorization).** -/
 theorem IsSchurConvexOn.le_of_weaklySubmajorizedBy {I : Set ℝ} {F : (Fin n → ℝ) → ℝ}
     (hI : Convex ℝ I) (hFschur : IsSchurConvexOn (Set.univ.pi fun _ : Fin n ↦ I) F)
     (hFmono : IsCoordMonotoneOn (Set.univ.pi fun _ : Fin n ↦ I) F) {x y : Fin n → ℝ}
     (hx : x ∈ Set.univ.pi fun _ : Fin n ↦ I) (hy : y ∈ Set.univ.pi fun _ : Fin n ↦ I)
-    (hxy : WeaklySubmajorizedBy x y) : F x ≤ F y := by
-  obtain ⟨u, hxu, huy⟩ := hxy.exists_le_majorizedBy
-  have hu : u ∈ Set.univ.pi fun _ : Fin n ↦ I := fun i _ ↦
-    huy.mem_of_convex hI (fun j ↦ hy j (Set.mem_univ j)) i
-  exact (hFmono.le_of_le hx hu hxu).trans (hFschur.le_of_majorizedBy hu hy huy)
+    (hxy : WeaklySubmajorizedBy x y) : F x ≤ F y :=
+  hFschur.le_of_weaklySubmajorizedBy_of_convex (convex_pi fun _ _ ↦ hI)
+    (isPermInvariant_pi_const I) hFmono hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 on boxes (Schur-concave, supermajorization).** -/
 theorem IsSchurConcaveOn.le_of_weaklySupermajorizedBy {I : Set ℝ} {F : (Fin n → ℝ) → ℝ}
@@ -606,7 +575,8 @@ theorem IsSchurConcaveOn.le_of_weaklySupermajorizedBy {I : Set ℝ} {F : (Fin n 
     (hFmono : IsCoordMonotoneOn (Set.univ.pi fun _ : Fin n ↦ I) F) {x y : Fin n → ℝ}
     (hx : x ∈ Set.univ.pi fun _ : Fin n ↦ I) (hy : y ∈ Set.univ.pi fun _ : Fin n ↦ I)
     (hxy : WeaklySupermajorizedBy x y) : F y ≤ F x :=
-  neg_le_neg_iff.mp (hFconc.neg.le_of_weaklySupermajorizedBy hI hFmono.neg hx hy hxy)
+  hFconc.le_of_weaklySupermajorizedBy_of_convex (convex_pi fun _ _ ↦ hI)
+    (isPermInvariant_pi_const I) hFmono hx hy hxy
 
 /-- **Marshall–Olkin Theorem 3.A.8 on boxes (Schur-concave, submajorization).** -/
 theorem IsSchurConcaveOn.le_of_weaklySubmajorizedBy {I : Set ℝ} {F : (Fin n → ℝ) → ℝ}
@@ -614,7 +584,8 @@ theorem IsSchurConcaveOn.le_of_weaklySubmajorizedBy {I : Set ℝ} {F : (Fin n �
     (hFanti : IsCoordAntitoneOn (Set.univ.pi fun _ : Fin n ↦ I) F) {x y : Fin n → ℝ}
     (hx : x ∈ Set.univ.pi fun _ : Fin n ↦ I) (hy : y ∈ Set.univ.pi fun _ : Fin n ↦ I)
     (hxy : WeaklySubmajorizedBy x y) : F y ≤ F x :=
-  neg_le_neg_iff.mp (hFconc.neg.le_of_weaklySubmajorizedBy hI hFanti.neg hx hy hxy)
+  hFconc.le_of_weaklySubmajorizedBy_of_convex (convex_pi fun _ _ ↦ hI)
+    (isPermInvariant_pi_const I) hFanti hx hy hxy
 
 private lemma univ_pi_const_eq (I : Set ℝ) :
     (Set.univ.pi fun _ : Fin n ↦ I) = {x : Fin n → ℝ | ∀ i, x i ∈ I} := by ext x; simp

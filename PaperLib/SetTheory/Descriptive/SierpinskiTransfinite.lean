@@ -48,6 +48,8 @@ hypothesis.
   `doi:10.1007/978-1-4615-9964-7`.
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics, Vol. 156,
   Springer, 1995, `doi:10.1007/978-1-4612-4190-4`.
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -103,7 +105,7 @@ theorem card_isGDelta_le_continuum (X : Type u) [TopologicalSpace X]
     #{G : Set X | IsGδ G} ≤ 𝔠 := by
   let O := {U : Set X | IsOpen U}
   let Φ : (ULift.{u} ℕ → O) → {G : Set X | IsGδ G} :=
-    fun f ↦ ⟨⋂ n : ℕ, (f (ULift.up n)).1, IsGδ.iInter_of_isOpen fun n ↦ (f (ULift.up n)).2⟩
+    fun f ↦ ⟨⋂ n : ℕ, (f (ULift.up n)).val, IsGδ.iInter_of_isOpen fun n ↦ (f (ULift.up n)).property⟩
   have hΦ : Function.Surjective Φ := by
     rintro ⟨G, hG⟩
     obtain ⟨U, hUo, rfl⟩ := hG.eq_iInter_nat
@@ -223,7 +225,7 @@ theorem exists_isSierpinskiSet_subset_of_continuumHypothesis
   let NullGδ : Type u := {G : Set X // IsGδ G ∧ μ G = 0}
   have hne_null : Nonempty NullGδ := ⟨⟨∅, IsGδ.empty, measure_empty⟩⟩
   have hle_null : #NullGδ ≤ #I := by
-    let g : NullGδ → {G : Set X | IsGδ G} := fun G ↦ ⟨G.1, G.2.1⟩
+    let g : NullGδ → {G : Set X | IsGδ G} := fun G ↦ ⟨G.val, G.property.1⟩
     have hg_inj : Function.Injective g :=
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {G : Set X | IsGδ G} → Set X) h)
     have hch_eq : (𝔠 : Cardinal.{u}) = Cardinal.aleph 1 :=
@@ -235,14 +237,14 @@ theorem exists_isSierpinskiSet_subset_of_continuumHypothesis
   have henum_surj : Function.Surjective enum := Function.invFun_surjective ι.injective
   -- Step 2: Select `pt α ∈ E \ forb α` by transfinite recursion along `ω₁`.
   let forb : ∀ α : I, (∀ β : I, β < α → X) → Set X :=
-    fun α prev ↦ (⋃ β : {β : I // β < α}, (enum β.1).1) ∪
-      range (fun β : {β : I // β < α} ↦ prev β.1 β.2)
+    fun α prev ↦ (⋃ β : {β : I // β < α}, (enum β.val).val) ∪
+      range (fun β : {β : I // β < α} ↦ prev β.val β.property)
   have hforb_null : ∀ (α : I) (prev : ∀ β : I, β < α → X), μ (forb α prev) = 0 := by
     intro α prev
     have : Countable {β : I // β < α} := countable_Iio_aleph_one_ord_toType α
-    have h₁ : μ (⋃ β : {β : I // β < α}, (enum β.1).1) = 0 :=
-      measure_iUnion_null fun β ↦ (enum β.1).2.2
-    have h₂ : μ (range (fun β : {β : I // β < α} ↦ prev β.1 β.2)) = 0 :=
+    have h₁ : μ (⋃ β : {β : I // β < α}, (enum β.val).val) = 0 :=
+      measure_iUnion_null fun β ↦ (enum β.val).property.2
+    have h₂ : μ (range (fun β : {β : I // β < α} ↦ prev β.val β.property)) = 0 :=
       (countable_range _).measure_zero μ
     exact measure_union_null h₁ h₂
   have hdiff_ne : ∀ (α : I) (prev : ∀ β : I, β < α → X), (E \ forb α prev).Nonempty := by
@@ -280,7 +282,7 @@ theorem exists_isSierpinskiSet_subset_of_continuumHypothesis
     rw [isSierpinskiSet_iff_isGDelta]
     intro G hG hG0
     obtain ⟨α, hα⟩ := henum_surj ⟨G, hG, hG0⟩
-    have hG_eq : (enum α).1 = G := congrArg Subtype.val hα
+    have hG_eq : (enum α).val = G := congrArg Subtype.val hα
     have hIio : Countable {β : I // β < α} := countable_Iio_aleph_one_ord_toType α
     have hIic_cnt : (Iic α).Countable := by
       have heq : Iic α = Iio α ∪ {α} := by ext β; simp [le_iff_lt_or_eq]

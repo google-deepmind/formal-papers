@@ -61,6 +61,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) by deve
   Physics, Springer-Verlag, Berlin, 1997, `doi:10.1007/978-3-642-60896-4`.
 * C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics, Vol. 155, Springer-Verlag, New York,
   1995, `doi:10.1007/978-1-4612-0783-2`.
+* Pascal Baseilhac, *Freidel-Maillet type presentations of $U_q(sl_2)$*, arXiv:2106.11715 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

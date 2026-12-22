@@ -4,7 +4,11 @@ public import PaperLib.LinearAlgebra.Matrix.Spark
 public import PaperLib.NumericalAnalysis.LinearAlgebra.SubspaceEmbedding
 public import PaperLib.Probability.Concentration.LeverageScoreSampling
 public import PaperLib.Probability.Concentration.RademacherConvex
-public import TauCeti.Probability.Distributions.Uniform.Finite
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+public import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+public import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+public import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -15,7 +19,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 Structured oblivious subspace embeddings from bounded-coherence unitary and orthogonal transforms
 over `RCLike` fields (`ℝ` and `ℂ`), following Ailon–Chazelle (2009), Tropp (2011), and Woodruff
 (2014): `IsBoundedCoherenceUnitary`, flat `dftMatrix` (`c = 1`) and `hartleyMatrix` (`c = 2`) for
-all `p : ℕ` (`[NeZero p]`), `rademacherDiag`, `uniformRowSketch`, `srftFromUnitary`, `complexSRFT`,
+all `p: ℕ` (`[NeZero p]`), `rademacherDiag`, `uniformRowSketch`, `srftFromUnitary`, `complexSRFT`,
 `realSRFT`, `srftMeasure`, Rademacher row leverage-score flattening, strict `1 - δ` oblivious
 subspace embedding bounds (with column-space and polynomial-`δ` corollaries), and `Fin 2` witnesses.
 
@@ -41,12 +45,17 @@ subspace embedding bounds (with column-space and polynomial-`δ` corollaries), a
   `Matrix.srftMeasure_realSRFT_isSubspaceEmbedding_top_fin_two_one_eq_zero`
 
 ## Source correspondence
-`\label{sec:nla_subsampled_fourier}` (`\label{def:nla_sf_bounded_coherence}`,
-`\label{prop:nla_sf_bounded_coherence_basic}`, `\label{def:nla_sf_dft_hartley}`,
-`\label{thm:nla_sf_dft_hartley_coherence}`, `\label{def:nla_sf_srft_ensemble}`,
-`\label{prop:nla_sf_srft_algebraic}`, `\label{lem:nla_sf_tropp_flattening}`,
-`\label{thm:nla_sf_master_ose}`, `\label{cor:nla_sf_srft_corollaries}`,
-`\label{prop:nla_sf_witnesses}`); Ailon–Chazelle (2009), Tropp (2011), Woodruff (2014).
+ (
+
+
+
+
+ ); Ailon–Chazelle (2009), Tropp (2011), Woodruff (2014).
+
+## References
+
+* Marco Miani, Lorenzo Beretta, Søren Hauberg, *Sketched Lanczos uncertainty score: a low-memory
+  summary of the Fisher information*, arXiv:2409.15008 (2024) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -121,11 +130,11 @@ private lemma sum_exp_ite (p : ℕ) [NeZero p] (m : ℤ) :
   intro ω; have hp : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne p)
   have hterm (k : Fin p) :
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (k : ℂ) / (p : ℂ)) = ω ^ (k : ℕ) := by
-    simp only [ω, ← Complex.exp_nat_mul]; congr 1; ring
+    simp only [ω, ← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [hterm]; rw [Fin.sum_univ_eq_sum_range (fun j ↦ ω ^ j) p]; split_ifs with hω
   · simp [hω]
   · have hpow : ω ^ p = 1 := by
-      simp only [ω, ← Complex.exp_nat_mul]
+      simp only [ω, ← Complex.exp_natCast_mul]
       rw [show (p : ℂ) * (2 * ↑Real.pi * Complex.I * (m : ℂ) / (p : ℂ)) =
         (m : ℂ) * (2 * ↑Real.pi * Complex.I) by field_simp [hp], Complex.exp_int_mul_two_pi_mul_I]
     rw [geom_sum_eq hω, hpow, sub_self, zero_div]
@@ -575,7 +584,7 @@ private lemma exists_orth_range_eq {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
   · rintro _ ⟨x, rfl⟩
     rw [show x = ∑ j : Fin d, x j • EuclideanSpace.single j 1 by
       ext j; simp [Pi.single_apply], map_sum]
-    exact Y.sum_mem fun j _ ↦ by rw [map_smul, hcol]; exact Y.smul_mem (x j) (b j).2
+    exact Y.sum_mem fun j _ ↦ by rw [map_smul, hcol]; exact Y.smul_mem (x j) (b j).property
   · intro y hy; let yY : Y := ⟨y, hy⟩
     refine ⟨WithLp.toLp 2 (fun j : Fin d ↦ (b.repr yY) j), ?_⟩
     have hval := congrArg Y.subtype (b.sum_repr yY)

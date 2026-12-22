@@ -52,9 +52,16 @@ decompositions over commutative rings and fields:
   `CommJordan.piCocycle`, `CommJordan.coordSpan`,
   `CommJordan.annihilator_inf_cocycleRadical_eq_subspaceRadical`,
   `CommJordan.exists_subspaceRadical_bot_forall_classRadical_ne_bot_rat`
+
+## References
+
+* A. S. Hegazi, H. Abdelwahab, *Construction of Nilpotent Jordan Algebras Over any Arbitrary
+  Fields*, arXiv:1301.6349 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
+
+open scoped NonUnitalAlgEquiv
 
 /-! ### 1. Nilpotency Equivalences for Commutative Non-Associative Algebras -/
 
@@ -359,7 +366,8 @@ theorem mem_annihilator_iff {θ : cocycleSubmodule R J V} {p : CentralExt θ} :
   · exact (h ⟨y, 0⟩).1.2
   · have haq := ha q.base
     have hcq := hc q.base
-    exact ⟨⟨haq.1, hcq⟩, ⟨haq.2, ((mem_cocycleSubmodule_iff.mp θ.2).1 q.base p.base).trans hcq⟩⟩
+    exact ⟨⟨haq.1, hcq⟩, ⟨haq.2,
+        ((mem_cocycleSubmodule_iff.mp θ.property).1 q.base p.base).trans hcq⟩⟩
 
 /-- The center `Z(CentralExt θ)` corresponds to `(Z(J) ∩ θ^⊥) × V`. -/
 theorem annihilator_eq (θ : cocycleSubmodule R J V) :
@@ -368,7 +376,7 @@ theorem annihilator_eq (θ : cocycleSubmodule R J V) :
         ((NonAssocAlgebra.annihilator R J ⊓
           cocycleRadical (θ : J →ₗ[R] J →ₗ[R] V)).prod ⊤) := by
   ext p
-  simp only [Submodule.mem_comap, LinearEquiv.coe_coe, toProdLinearEquiv_apply,
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, toProdLinearEquiv_apply,
     Submodule.mem_prod, Submodule.mem_top, and_true, Submodule.mem_inf]
   exact mem_annihilator_iff
 
@@ -416,7 +424,7 @@ theorem finrank_annihilator_eq (θ : cocycleSubmodule K J V)
       map_smul' := fun _ _ ↦ Subtype.ext (CentralExt.ext (smul_zero _).symm rfl) }
   let e : V ≃ₗ[K] NonAssocAlgebra.annihilator K (CentralExt θ) :=
     LinearEquiv.ofBijective f
-      ⟨fun _ _ h ↦ congrArg (fun x : NonAssocAlgebra.annihilator K (CentralExt θ) ↦ x.1.center) h,
+      ⟨fun _ _ h ↦ congrArg (fun x : NonAssocAlgebra.annihilator K (CentralExt θ) ↦ x.val.center) h,
         fun ⟨p, hp⟩ ↦ by
           rw [(annihilator_eq_ker_proj_iff θ).mpr hθ, NonAssocAlgebra.Ideal.mem_toSubmodule,
             NonAssocAlgebra.Ideal.mem_ker, proj_apply] at hp
@@ -527,10 +535,11 @@ theorem actBilin_mem_cocycleSubmodule (φ : J ≃ₙₐ[R] J) {θ : J →ₗ[R] 
 for `φ : J ≃ₙₐ[R] J`. -/
 def actCocycle (φ : J ≃ₙₐ[R] J) :
     cocycleSubmodule R J V ≃ₗ[R] cocycleSubmodule R J V where
-  toFun θ := ⟨actBilin (V := V) φ θ.1, (actBilin_mem_cocycleSubmodule φ).mpr θ.2⟩
-  invFun θ := ⟨actBilin (V := V) φ.symm θ.1, (actBilin_mem_cocycleSubmodule φ.symm).mpr θ.2⟩
-  left_inv θ := Subtype.ext <| (actBilin (V := V) φ).left_inv θ.1
-  right_inv θ := Subtype.ext <| (actBilin (V := V) φ).right_inv θ.1
+  toFun θ := ⟨actBilin (V := V) φ θ.val, (actBilin_mem_cocycleSubmodule φ).mpr θ.property⟩
+  invFun θ := ⟨actBilin (V :=
+      V) φ.symm θ.val, (actBilin_mem_cocycleSubmodule φ.symm).mpr θ.property⟩
+  left_inv θ := Subtype.ext <| (actBilin (V := V) φ).left_inv θ.val
+  right_inv θ := Subtype.ext <| (actBilin (V := V) φ).right_inv θ.val
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
 
@@ -629,7 +638,7 @@ theorem postcompBilin_mem_cocycle (ψ : V →ₗ[R] W) {θ : J →ₗ[R] J →�
 
 /-- Postcomposition of a Jordan 2-cocycle `θ ∈ Z^2(J, V)` by `ψ : V →ₗ[R] W`. -/
 def postcompCocycle (ψ : V →ₗ[R] W) (θ : cocycleSubmodule R J V) : cocycleSubmodule R J W :=
-  ⟨postcompBilin ψ θ.1, postcompBilin_mem_cocycle ψ θ.2⟩
+  ⟨postcompBilin ψ θ.val, postcompBilin_mem_cocycle ψ θ.property⟩
 
 @[simp]
 theorem postcompCocycle_coe (ψ : V →ₗ[R] W) (θ : cocycleSubmodule R J V) :
@@ -660,7 +669,7 @@ theorem comapBilin_mem_cocycle (e : B ≃ₙₐ[R] J) (θ : J →ₗ[R] J →ₗ
 
 /-- Pullback of a Jordan 2-cocycle along `e : B ≃ₙₐ[R] J`. -/
 def comapCocycle (e : B ≃ₙₐ[R] J) (θ : cocycleSubmodule R J V) : cocycleSubmodule R B V :=
-  ⟨comapBilin e θ.1, (comapBilin_mem_cocycle e θ.1).mpr θ.2⟩
+  ⟨comapBilin e θ.val, (comapBilin_mem_cocycle e θ.val).mpr θ.property⟩
 
 @[simp]
 theorem comapCocycle_coe (e : B ≃ₙₐ[R] J) (θ : cocycleSubmodule R J V) :
@@ -781,7 +790,7 @@ theorem subspaceRadical_map_actH2 (φ : J ≃ₙₐ[R] J) (W : Submodule R (H2 R
     rw [Submodule.mem_comap, mem_subspaceRadical_iff]
     intro c hc
     have hmem := mem_subspaceRadical_iff.mp hx _ (Submodule.mem_map_of_mem hc)
-    rw [LinearEquiv.coe_coe, classRadical_actH2] at hmem
+    rw [LinearEquiv.coe_toLinearMap, classRadical_actH2] at hmem
     exact hmem
   · intro x hx
     rw [mem_subspaceRadical_iff]
@@ -909,7 +918,7 @@ def CentralExt.autEquiv (θ : cocycleSubmodule R J V)
           refine CentralExt.ext (map_mul α₀ _ _) ?_
           have he := LinearMap.congr_fun (LinearMap.congr_fun hrel p.base) q.base
           simp only [actBilin_apply, LinearMap.add_apply, coboundaryBilin_apply,
-            postcompBilin_apply, LinearEquiv.coe_coe] at he
+            postcompBilin_apply, LinearEquiv.coe_toLinearMap] at he
           exact he.symm
         map_add' := fun p q ↦ CentralExt.ext (map_add α₀ _ _) (by simp [map_add]; abel)
         map_smul' := fun r p ↦ CentralExt.ext (map_smul α₀ _ _) (by simp [map_smul]) }
@@ -1069,7 +1078,7 @@ theorem hasCentralComponent_iff_not_annihilator_le_squareSubmodule {K : Type*} [
       exact eq_bot_iff.mpr (fun x hx ↦ hcomp.inf_eq_bot ▸ Submodule.mem_inf.mpr ⟨hI2 hx, hx⟩)
     exact hne hbot
   · intro hnot
-    obtain ⟨z, hzann, hzsq⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨z, hzann, hzsq⟩ := not_le_iff_exists_mem_notMem.mp hnot
     let S := NonAssocAlgebra.squareSubmodule K A
     have hq0 : S.mkQ z ≠ 0 := by
       intro h0
@@ -1195,8 +1204,8 @@ def piCocycle {s : ℕ} (η : Fin s → cocycleSubmodule R J R) :
   ⟨piBilin fun i ↦ (η i : J →ₗ[R] J →ₗ[R] R), by
     rw [mem_cocycleSubmodule_iff, isJordanCocycle_iff]
     refine ⟨fun x y ↦ funext fun i ↦ ?_, fun x y ↦ funext fun i ↦ ?_⟩
-    · exact (mem_cocycleSubmodule_iff.mp (η i).2).1 x y
-    · exact (mem_cocycleSubmodule_iff.mp (η i).2).2 x y⟩
+    · exact (mem_cocycleSubmodule_iff.mp (η i).property).1 x y
+    · exact (mem_cocycleSubmodule_iff.mp (η i).property).2 x y⟩
 
 @[simp]
 theorem coordCocycle_piCocycle {s : ℕ} (η : Fin s → cocycleSubmodule R J R) (i : Fin s) :

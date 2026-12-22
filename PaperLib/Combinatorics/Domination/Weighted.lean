@@ -67,6 +67,11 @@ Alon–Spencer minimum-degree upper bounds on finite simple graphs (`SimpleGraph
   `SimpleGraph.weightedDominationNumber_lt_minCardWeightedDominationNumber_witness`,
   `SimpleGraph.not_minCardWeightedDominationNumber_le_alonSpencer_of_neg_witness`,
   `SimpleGraph.not_minCardWeightedDominationNumber_le_alonSpencer_mul_aveWeight_witness`.
+
+## References
+
+* Lukas Dijkstra, Andrei Gagarin, Vadim Zverovich, *Weighted domination models and randomized
+  heuristics*, arXiv:2203.00799 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -883,7 +888,7 @@ theorem weightedDominationNumber_le_alonSpencer {V : Type*} [Fintype V]
         (1 - (p : ℝ)) ^ (G.minDegree + 1) ≤ (Real.exp (-(p : ℝ))) ^ (G.minDegree + 1) :=
           pow_le_pow_left₀ h1mp_nonneg h1mp_le_exp (G.minDegree + 1)
         _ = Real.exp (-(Real.log d1)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           have hcast : ((G.minDegree + 1 : ℕ) : ℝ) = d1 := by simp [d1]
           rw [hcast]

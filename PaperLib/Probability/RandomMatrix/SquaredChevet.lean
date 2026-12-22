@@ -24,6 +24,11 @@ Gaussian matrix `G ~ stdGaussianMatrix m n`.
   vanishing of `𝔼[‖S G T‖₂²]` when `S` has `0` rows.
 * `ProbabilityTheory.integral_opNorm_mul_mul_stdGaussianMatrix_sq_zero_right`:
   vanishing of `𝔼[‖S G T‖₂²]` when `T` has `0` columns.
+
+## References
+
+* Zachary Frangella, Joel A. Tropp, Madeleine Udell, *Randomized Nyström Preconditioning*,
+  arXiv:2110.02820 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -459,16 +464,16 @@ private lemma squaredChevet_cover_pointwise {r m n s : ℕ}
     (1 - 2 * (η : ℝ)) ^ 2 * ‖(S * G * T).toEuclideanLin.toContinuousLinearMap‖ ^ 2 ≤
       have : Nonempty ↥(U ×ˢ V) := (hU_ne.product hV_ne).coe_sort
       (max (Finset.univ.sup' Finset.univ_nonempty fun p : ↥(U ×ˢ V) ↦
-        ∑ q : Fin m × Fin n, ((Sᵀ *ᵥ p.1.1.ofLp) q.1 * (T *ᵥ p.1.2.ofLp) q.2) * G q.1 q.2) 0) ^
+        ∑ q : Fin m × Fin n, ((Sᵀ *ᵥ p.val.1.ofLp) q.1 * (T *ᵥ p.val.2.ofLp) q.2) * G q.1 q.2) 0) ^
         2 := by
   let I := ↥(U ×ˢ V); have : Nonempty I := (hU_ne.product hV_ne).coe_sort
   set M : ℝ := Finset.univ.sup' Finset.univ_nonempty fun p : I ↦
-    ∑ q : Fin m × Fin n, ((Sᵀ *ᵥ p.1.1.ofLp) q.1 * (T *ᵥ p.1.2.ofLp) q.2) * G q.1 q.2
+    ∑ q : Fin m × Fin n, ((Sᵀ *ᵥ p.val.1.ofLp) q.1 * (T *ᵥ p.val.2.ofLp) q.2) * G q.1 q.2
   have hle_M (u : EuclideanSpace ℝ (Fin r)) (hu : u ∈ U)
       (v : EuclideanSpace ℝ (Fin s)) (hv : v ∈ V) : ⟪u, (S * G * T).toEuclideanLin v⟫ ≤ M := by
     rw [inner_mul_mul_toEuclideanLin S G T u v]
     exact Finset.le_sup' (f := fun p : I ↦
-        ∑ q : Fin m × Fin n, ((Sᵀ *ᵥ p.1.1.ofLp) q.1 * (T *ᵥ p.1.2.ofLp) q.2) * G q.1 q.2)
+        ∑ q : Fin m × Fin n, ((Sᵀ *ᵥ p.val.1.ofLp) q.1 * (T *ᵥ p.val.2.ofLp) q.2) * G q.1 q.2)
       (Finset.mem_univ (⟨(u, v), Finset.mem_product.mpr ⟨hu, hv⟩⟩ : I))
   have hM_abs : ∀ v ∈ (V : Set _), ∀ u ∈ (U : Set _),
       |⟪u, (S * G * T).toEuclideanLin.toContinuousLinearMap v⟫| ≤ M := by
@@ -576,10 +581,10 @@ theorem integral_opNorm_mul_mul_stdGaussianMatrix_sq_le {r m n s : ℕ}
   obtain ⟨V, hV_sub, hV_cov, hV_ne, _⟩ :=
     exists_symm_finset_isCover_sphere (Nat.pos_of_ne_zero hs) hη0
   have : Nonempty ↥(U ×ˢ V) := (hU_ne.product hV_ne).coe_sort
-  have hnet := squaredChevet_cover_integral S T (fun p : ↥(U ×ˢ V) ↦ p.1.1)
-    (fun p : ↥(U ×ˢ V) ↦ p.1.2)
-    (fun p ↦ mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.2).1))
-    (fun p ↦ mem_sphere_zero_iff_norm.mp (hV_sub (Finset.mem_product.mp p.2).2)) η
+  have hnet := squaredChevet_cover_integral S T (fun p : ↥(U ×ˢ V) ↦ p.val.1)
+    (fun p : ↥(U ×ˢ V) ↦ p.val.2)
+    (fun p ↦ mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.property).1))
+    (fun p ↦ mem_sphere_zero_iff_norm.mp (hV_sub (Finset.mem_product.mp p.property).2)) η
     (squaredChevet_cover_pointwise S T hη hU_sub hU_cov hV_cov hU_ne hV_ne hU_symm)
   have h4η : (1 - (1 - 2 * (η : ℝ)) ^ 2) * Ival ≤ ε := by
     have hpos : 0 < 4 * Ival + 1 := by linarith

@@ -1207,24 +1207,25 @@ theorem padic_schwarz_approx (v : HeightOneSpectrum (𝓞 K)) {p : ℕ} (hp : p.
   choose B hB_deg hB_ord hB_interp using hpiece
   let H : Polynomial (v.adicCompletion K) :=
     ∑ s ∈ (Finset.range S).attach,
-      Q s.1 * ((B s.1 s.2).comp (Polynomial.X - Polynomial.C ((s.1 : ℤ) : v.adicCompletion K)))
+      Q s.val * ((B s.val s.property).comp (Polynomial.X -
+          Polynomial.C ((s.val : ℤ) : v.adicCompletion K)))
   have hH_coeff_zero : ∀ k, S * M ≤ k → H.coeff k = 0 := by
     intro k hk
     simp only [H, Polynomial.finsetSum_coeff]
     refine Finset.sum_eq_zero fun s _ ↦ ?_
     refine Polynomial.coeff_eq_zero_of_natDegree_lt ?_
     refine lt_of_le_of_lt Polynomial.natDegree_mul_le ?_
-    have hQdeg : (Q s.1).natDegree ≤ (S - 1) * M := by
-      have hcard : ((Finset.range S).erase s.1).card = S - 1 := by
-        rw [Finset.card_erase_of_mem s.2, Finset.card_range]
+    have hQdeg : (Q s.val).natDegree ≤ (S - 1) * M := by
+      have hcard : ((Finset.range S).erase s.val).card = S - 1 := by
+        rw [Finset.card_erase_of_mem s.property, Finset.card_range]
       simpa [Q, hcard] using
-        natDegree_prod_X_sub_C_pow ((Finset.range S).erase s.1)
+        natDegree_prod_X_sub_C_pow ((Finset.range S).erase s.val)
           (fun t ↦ ((t : ℤ) : v.adicCompletion K)) M
-    have hBdeg : ((B s.1 s.2).comp
-        (Polynomial.X - Polynomial.C ((s.1 : ℤ) : v.adicCompletion K))).natDegree < M := by
+    have hBdeg : ((B s.val s.property).comp
+        (Polynomial.X - Polynomial.C ((s.val : ℤ) : v.adicCompletion K))).natDegree < M := by
       refine lt_of_le_of_lt Polynomial.natDegree_comp_le ?_
       rw [Polynomial.natDegree_X_sub_C, mul_one]
-      exact hB_deg s.1 s.2
+      exact hB_deg s.val s.property
     have hSM_eq : (S - 1) * M + M = S * M := by
       cases S with
       | zero => omega
@@ -1234,9 +1235,10 @@ theorem padic_schwarz_approx (v : HeightOneSpectrum (𝓞 K)) {p : ℕ} (hp : p.
     intro k
     simp only [H, Polynomial.finsetSum_coeff]
     refine OrderGe.sum _ _ _ fun s _ ↦ ?_
-    refine orderGe_polynomial_mul_intPoly v (Q s.1) _ E'
-      (orderGe_prod_X_sub_int_pow v ((Finset.range S).erase s.1) (fun t ↦ (t : ℤ)) M) ?_ k
-    exact orderGe_polynomial_comp_X_sub_int v (B s.1 s.2) (s.1 : ℤ) E' (hB_ord s.1 s.2)
+    refine orderGe_polynomial_mul_intPoly v (Q s.val) _ E'
+      (orderGe_prod_X_sub_int_pow v ((Finset.range S).erase s.val) (fun t ↦ (t : ℤ)) M) ?_ k
+    exact orderGe_polynomial_comp_X_sub_int v (B s.val s.property) (s.val : ℤ) E'
+        (hB_ord s.val s.property)
   have hH_decay : HasDecay v (H : PowerSeries (v.adicCompletion K)) ρ
       ((S : ℝ) * (M : ℝ) * ρ - E') := by
     intro k

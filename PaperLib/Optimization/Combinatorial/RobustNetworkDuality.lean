@@ -6,15 +6,14 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Data.Matrix.Basic
 public import PaperLib.Optimization.Combinatorial.RobustNetworkDesign
 
-import CslibFrontier.Foundations.Geometry.Polyhedra.Polytope
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.Farkas
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.FourierMotzkin
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Geometry.Convex.Cone.Alternative
 
 /-!
 # Robust Network Design: Polyhedrality and Strong Lagrange Duality
@@ -67,6 +66,7 @@ namespace PaperLib
 namespace RobustNetwork
 
 open Finset Matrix
+open scoped Pointwise
 
 /-! ### 1. Polyhedrality of capacity sets via Fourier–Motzkin elimination -/
 
@@ -168,20 +168,70 @@ theorem isMatrixPolyhedron_nonneg : IsMatrixPolyhedron {u : E → ℝ | ∀ e, 0
   simp only [Set.mem_ofPred_eq, neg_mulVec, neg_nonpos, Pi.le_def, submatrix_id_mulVec, one_mulVec]
   exact ⟨fun h i => h (eq.symm i), fun h e => by simpa using h (eq e)⟩
 
+private lemma isConvexPolyhedron_of_matrixPolyhedron {ι : Type*} [Finite ι]
+    (M : Matrix ι E ℝ) (r : ι → ℝ) :
+    TauCeti.IsConvexPolyhedron {u : E → ℝ | M *ᵥ u ≤ r} := by
+  let g : ι → ((E → ℝ) →ᴬ[ℝ] ℝ) := fun i =>
+    (LinearMap.toContinuousLinearMap
+      ((LinearMap.proj i).comp (Matrix.mulVecLin M))).toContinuousAffineMap -
+      ContinuousAffineMap.const ℝ (E → ℝ) (r i)
+  convert TauCeti.isConvexPolyhedron_setOf_forall g using 1
+  ext u
+  simp [g, Pi.le_def]
+
+private lemma isMatrixPolyhedron_of_isConvexPolyhedron {U : Set (E → ℝ)}
+    (hU : TauCeti.IsConvexPolyhedron U) : IsMatrixPolyhedron U := by
+  classical
+  obtain ⟨m, g, rfl⟩ := TauCeti.isConvexPolyhedron_iff.mp hU
+  let M : Matrix (Fin m) E ℝ := Matrix.of fun i e => (g i).linear (Pi.single e (1 : ℝ))
+  let r : Fin m → ℝ := fun i => -(g i 0)
+  refine ⟨m, M, r, ?_⟩
+  ext u
+  simp only [Set.mem_ofPred_eq, Pi.le_def]
+  refine forall_congr' fun i => ?_
+  have hu : u = ∑ e : E, u e • Pi.single e (1 : ℝ) := by
+    ext e'; simp [Finset.sum_apply, Pi.single_apply]
+  have hgu : g i u = (M *ᵥ u) i - r i := by
+    have h1 : g i u = (g i).linear u + g i 0 := by
+      have h0 := (g i).toAffineMap.map_vadd (0 : E → ℝ) u
+      simpa only [vadd_eq_add, add_zero, ContinuousAffineMap.coe_toAffineMap] using h0
+    rw [h1]
+    conv_lhs => rw [hu]
+    simp [M, r, mulVec, dotProduct, map_sum, map_smul, smul_eq_mul, mul_comm, sub_neg_eq_add]
+  rw [hgu, sub_nonpos]
+
 /-- Projection of a finite matrix inequality system `A x + B y ≤ b` onto `y` is a matrix
-polyhedron (via Fourier–Motzkin elimination). -/
+polyhedron (via Minkowski–Weyl). -/
 theorem isMatrixPolyhedron_exists_add_mulVec_le {ι κ : Type*} [Finite ι] [Fintype κ]
     (A : Matrix ι κ ℝ) (B : Matrix ι E ℝ) (b : ι → ℝ) :
     IsMatrixPolyhedron {u : E → ℝ | ∃ x : κ → ℝ, A *ᵥ x + B *ᵥ u ≤ b} := by
-  have := Fintype.ofFinite ι
-  obtain ⟨ρ, hfin, T, -, -, hiff⟩ := Matrix.FourierMotzkin.exists_projection A B b
-  have := Fintype.ofFinite ρ
-  let e : ρ ≃ Fin (Fintype.card ρ) := Fintype.equivFin ρ
-  refine ⟨Fintype.card ρ, (T * B).submatrix e.symm id, (T *ᵥ b) ∘ e.symm, ?_⟩
-  ext u
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hiff u]
-  simp only [Pi.le_def, submatrix_id_mulVec, Function.comp_apply]
-  exact ⟨fun h i => h (e.symm i), fun h r => by simpa using h (e r)⟩
+  classical
+  let g : ι → (((κ → ℝ) × (E → ℝ)) →ᴬ[ℝ] ℝ) := fun i =>
+    (LinearMap.toContinuousLinearMap
+      (((LinearMap.proj i).comp (Matrix.mulVecLin A)).comp (LinearMap.fst ℝ (κ → ℝ) (E → ℝ)) +
+        ((LinearMap.proj i).comp (Matrix.mulVecLin B)).comp
+          (LinearMap.snd ℝ (κ → ℝ) (E → ℝ)))).toContinuousAffineMap -
+      ContinuousAffineMap.const ℝ ((κ → ℝ) × (E → ℝ)) (b i)
+  have hS : TauCeti.IsConvexPolyhedron {p : (κ → ℝ) × (E → ℝ) | A *ᵥ p.1 + B *ᵥ p.2 ≤ b} := by
+    convert TauCeti.isConvexPolyhedron_setOf_forall g using 1
+    ext p
+    simp [g, Pi.le_def]
+  obtain ⟨P, D, hPD⟩ := TauCeti.isConvexPolyhedron_iff_convexHull_add_hull.mp hS
+  let π : ((κ → ℝ) × (E → ℝ)) →ₗ[ℝ] (E → ℝ) := LinearMap.snd ℝ (κ → ℝ) (E → ℝ)
+  have himg : {u : E → ℝ | ∃ x : κ → ℝ, A *ᵥ x + B *ᵥ u ≤ b} =
+      convexHull ℝ ((P.image π : Finset (E → ℝ)) : Set (E → ℝ)) +
+        (PointedCone.hull ℝ ((D.image π : Finset (E → ℝ)) : Set (E → ℝ)) : Set (E → ℝ)) := by
+    have hproj : {u : E → ℝ | ∃ x : κ → ℝ, A *ᵥ x + B *ᵥ u ≤ b} =
+        π '' {p : (κ → ℝ) × (E → ℝ) | A *ᵥ p.1 + B *ᵥ p.2 ≤ b} := by
+      ext u; simp [π]
+    have hadd : ∀ s t : Set ((κ → ℝ) × (E → ℝ)), π '' (s + t) = π '' s + π '' t :=
+      fun _ _ => Set.image_add (m := π.toAddMonoidHom)
+    rw [hproj, hPD, hadd, Finset.coe_image, Finset.coe_image]
+    congr 1
+    · exact π.toAffineMap.image_convexHull (P : Set _)
+    · exact congrArg SetLike.coe (Submodule.map_span (π.restrictScalars NNReal) (D : Set _))
+  exact isMatrixPolyhedron_of_isConvexPolyhedron
+    (TauCeti.isConvexPolyhedron_iff_convexHull_add_hull.mpr ⟨P.image π, D.image π, himg⟩)
 
 /-- Single-demand dynamic routability defines a matrix polyhedron. -/
 theorem isMatrixPolyhedron_isDynRoutable {V H : Type*} [Finite V] [Fintype H] [DecidableEq V]
@@ -399,7 +449,7 @@ theorem isMatrixPolyhedron_dynCapSet_of_convexHull {V H : Type*} [Finite V] [Fin
   have : Finite S := hS.to_subtype
   have heq : dynCapSet N (convexHull ℝ S) =
       {u : E → ℝ | ∀ e, 0 ≤ u e} ∩
-        ⋂ d : S, {u : E → ℝ | (∀ e, 0 ≤ u e) ∧ IsDynRoutable N u d.1} := by
+        ⋂ d : S, {u : E → ℝ | (∀ e, 0 ≤ u e) ∧ IsDynRoutable N u d.val} := by
     ext u
     rw [mem_dynCapSet_iff]
     simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall]
@@ -410,7 +460,7 @@ theorem isMatrixPolyhedron_dynCapSet_of_convexHull {V H : Type*} [Finite V] [Fin
       exact ⟨hu0, convexHull_min (fun s hs => (h s hs).2) (convex_isDynRoutable N u)⟩
   rw [heq]
   exact isMatrixPolyhedron_nonneg.inter
-    (IsMatrixPolyhedron.iInter fun d => isMatrixPolyhedron_isDynRoutable N d.1)
+    (IsMatrixPolyhedron.iInter fun d => isMatrixPolyhedron_isDynRoutable N d.val)
 
 /-- **Polyhedrality of `statCapSet`**: if `D` is the convex hull of a finite set `S`, then
 `statCapSet N D` is a matrix polyhedron. -/
@@ -437,8 +487,8 @@ theorem isMatrixPolyhedron_statCapSet_of_convexHull {V H : Type*} [Finite V] [Fi
     | .inr (.inr (.inl ⟨h, v⟩)), .inr ⟨h', e⟩ =>
         if h' = h then (if N.edgeSrc e = v then (1 : ℝ) else 0) -
           (if N.edgeDst e = v then 1 else 0) else 0
-    | .inr (.inr (.inr (.inl ⟨d, e⟩))), .inl ⟨h', e'⟩ => if e' = e then d.1 h' else 0
-    | .inr (.inr (.inr (.inl ⟨d, e⟩))), .inr ⟨h', e'⟩ => if e' = e then d.1 h' else 0
+    | .inr (.inr (.inr (.inl ⟨d, e⟩))), .inl ⟨h', e'⟩ => if e' = e then d.val h' else 0
+    | .inr (.inr (.inr (.inl ⟨d, e⟩))), .inr ⟨h', e'⟩ => if e' = e then d.val h' else 0
     | .inr (.inr (.inr (.inr _))), _ => 0
   let B : Matrix ι E ℝ := Matrix.of fun i e =>
     match i with
@@ -531,15 +581,15 @@ theorem isMatrixPolyhedron_statCapSet_of_convexHull {V H : Type*} [Finite V] [Fi
       · dsimp only [κ]
         simp only [Pi.add_apply, mulVec, dotProduct, A, B, b, Matrix.of_apply,
           Fintype.sum_sum_type, Fintype.sum_prod_type, Sum.elim_inl, Sum.elim_inr]
-        have h1 : (∑ h' : H, ∑ e' : E, (if e' = e then d.1 h' else 0) * x.fwd h' e') +
-          (∑ h' : H, ∑ e' : E, (if e' = e then d.1 h' else 0) * x.bwd h' e') =
-            ∑ h' : H, d.1 h' * (x.fwd h' e + x.bwd h' e) := by
+        have h1 : (∑ h' : H, ∑ e' : E, (if e' = e then d.val h' else 0) * x.fwd h' e') +
+          (∑ h' : H, ∑ e' : E, (if e' = e then d.val h' else 0) * x.bwd h' e') =
+            ∑ h' : H, d.val h' * (x.fwd h' e + x.bwd h' e) := by
           simp only [ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
             ← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun h' _ => by ring
         have h2 : (∑ e' : E, (if e = e' then (-1 : ℝ) else 0) * u e') = -u e := by simp
         rw [h1, h2]
-        have hstat := (isStatRoutableBy_iff.mp (hx d.1 (subset_convexHull ℝ S d.2))) e
+        have hstat := (isStatRoutableBy_iff.mp (hx d.val (subset_convexHull ℝ S d.property))) e
         linarith
       · simp only [Pi.add_apply, mulVec, dotProduct, A, B, b, Matrix.of_apply,
           zero_mul, Finset.sum_const_zero, zero_add]
@@ -787,7 +837,7 @@ theorem isMatrixPolyhedron_pathCapSet_of_convexHull {V H : Type*} [Fintype H]
   have : Finite S := hS.to_subtype
   have heq : pathCapSet N paths (convexHull ℝ S) =
       {u : E → ℝ | ∀ e, 0 ≤ u e} ∩
-        ⋂ d : S, {u : E → ℝ | (∀ e, 0 ≤ u e) ∧ IsPathRoutable N paths u d.1} := by
+        ⋂ d : S, {u : E → ℝ | (∀ e, 0 ≤ u e) ∧ IsPathRoutable N paths u d.val} := by
     ext u
     rw [mem_pathCapSet_iff]
     simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall]
@@ -798,29 +848,16 @@ theorem isMatrixPolyhedron_pathCapSet_of_convexHull {V H : Type*} [Fintype H]
       exact ⟨hu0, convexHull_min (fun s hs => (h s hs).2) (convex_isPathRoutable N paths u)⟩
   rw [heq]
   exact isMatrixPolyhedron_nonneg.inter
-    (IsMatrixPolyhedron.iInter fun d => isMatrixPolyhedron_isPathRoutable N paths d.1)
+    (IsMatrixPolyhedron.iInter fun d => isMatrixPolyhedron_isPathRoutable N paths d.val)
 
 /-- Any bounded matrix polyhedron is the convex hull of a finite set (via Weyl–Minkowski). -/
 theorem exists_finite_convexHull_of_bounded_matrixPolyhedron {H : Type*} [Fintype H]
     {m : ℕ} (M : Matrix (Fin m) H ℝ) (r : Fin m → ℝ)
     (hbdd : Bornology.IsBounded {d : H → ℝ | M *ᵥ d ≤ r}) :
     ∃ S : Set (H → ℝ), S.Finite ∧ {d : H → ℝ | M *ᵥ d ≤ r} = convexHull ℝ S := by
-  let L : Set ((H → ℝ) →ᵃ[ℝ] ℝ) := Set.range fun i : Fin m =>
-    { toFun := fun d => (M *ᵥ d) i - r i
-      linear := {
-        toFun := fun d => (M *ᵥ d) i
-        map_add' := fun x y => by simp [mulVec_add]
-        map_smul' := fun a x => by simp [mulVec_smul]
-      }
-      map_vadd' := fun v p => by
-        simp only [vadd_eq_add, mulVec_add, Pi.add_apply, LinearMap.coe_mk, AddHom.coe_mk]
-        ring }
-  have hH : Cslib.Polyhedra.IsHPolytope {d : H → ℝ | M *ᵥ d ≤ r} := by
-    refine ⟨hbdd, L, Set.finite_range _, ?_⟩
-    ext d
-    simp only [Set.mem_ofPred_eq, L, Set.mem_range, forall_exists_index, forall_apply_eq_imp_iff,
-      AffineMap.coe_mk, sub_nonpos, Pi.le_def]
-  exact Cslib.Polyhedra.isHPolytope_iff_isVPolytope.mp hH
+  obtain ⟨P, hP⟩ := TauCeti.isConvexPolyhedron_and_isBounded_iff_convexHull.mp
+    ⟨isConvexPolyhedron_of_matrixPolyhedron M r, hbdd⟩
+  exact ⟨(P : Set (H → ℝ)), P.finite_toSet, hP⟩
 
 /-- Any bounded extended-formulation polyhedron `{d | ∃ ψ, A d + B ψ ≤ b}` is the convex hull of
 a finite set of points. -/
@@ -936,6 +973,45 @@ theorem minLinearCost_convex_combo {lam₁ lam₂ : E → ℝ} (h₁ : ∀ e, 0 
     (mul_le_mul_of_nonneg_left (minLinearCost_le h₁ hU0 hu) ha)
     (mul_le_mul_of_nonneg_left (minLinearCost_le h₂ hU0 hu) hb)
 
+private lemma not_exists_mulVec_le_farkas {m n : Type*} [Fintype m] [Fintype n]
+    (M : Matrix m n ℝ) (r : m → ℝ) (h : ¬∃ u : n → ℝ, M *ᵥ u ≤ r) :
+    ∃ y : m → ℝ, 0 ≤ y ∧ y ᵥ* M = 0 ∧ y ⬝ᵥ r < 0 := by
+  classical
+  let a : Option m → (n → ℝ) × ℝ := fun o => o.elim (0, 1) fun i => (M i, r i)
+  obtain ⟨w, F, hw, hsum, hF, hpos⟩ :=
+    TauCeti.exists_nonneg_sum_smul_eq_zero_and_coeff_add_dual_pos_at (K := ℝ) a none
+  rcases (hw none).lt_or_eq with hw0 | hw0
+  · refine ⟨fun i => w (some i), fun i => hw (some i), ?_, ?_⟩
+    · ext j
+      have h1 := congrFun (congrArg Prod.fst hsum) j
+      simpa [a, Fintype.sum_option, Prod.fst_sum, Finset.sum_apply, vecMul, dotProduct,
+        mul_comm] using h1
+    · have h2 := congrArg Prod.snd hsum
+      simp only [a, Fintype.sum_option, Prod.snd_add, Prod.snd_sum, Prod.smul_snd,
+        Option.elim_none, Option.elim_some, smul_eq_mul, mul_one, Prod.snd_zero] at h2
+      simp only [Pi.zero_apply] at hw0
+      change ∑ i : m, w (some i) * r i < 0
+      linarith
+  · exfalso
+    have ht : 0 < F (0, 1) := by simpa [a, ← hw0] using hpos
+    let u : n → ℝ := fun j => -(F (Pi.single j (1 : ℝ), 0)) / F (0, 1)
+    refine h ⟨u, fun i => ?_⟩
+    have hrep : (M i, r i) = (∑ j : n, M i j • (Pi.single j (1 : ℝ), (0 : ℝ))) +
+        r i • ((0 : n → ℝ), (1 : ℝ)) := by
+      refine Prod.ext (funext fun j => ?_) ?_
+      · simp [Prod.fst_sum, Finset.sum_apply, Pi.single_apply]
+      · simp [Prod.snd_sum]
+    have hFi : 0 ≤ F (M i, r i) := hF (some i)
+    rw [hrep, map_add, map_sum, map_smul] at hFi
+    have hsumF : (∑ j : n, F (M i j • (Pi.single j (1 : ℝ), (0 : ℝ)))) =
+        -(F (0, 1) * (M *ᵥ u) i) := by
+      simp only [map_smul, smul_eq_mul, mulVec, dotProduct, u, Finset.mul_sum,
+        ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      field_simp [ht.ne']
+    rw [hsumF, smul_eq_mul] at hFi
+    nlinarith
+
 /-- **Primal attainment for `minLinearCost`**: a nonnegative linear functional attains its minimum
 on any nonempty matrix polyhedron in the nonnegative orthant (via Farkas' lemma). -/
 theorem exists_eq_minLinearCost {lam : E → ℝ} (hlam : ∀ e, 0 ≤ lam e) {U : Set (E → ℝ)}
@@ -961,7 +1037,7 @@ theorem exists_eq_minLinearCost {lam : E → ℝ} (hlam : ∀ e, 0 ≤ lam e) {U
       have := hu (.inr ())
       simpa [M', r', mulVec, dotProduct] using this
     exact hno ⟨u, hMu, hlu⟩
-  obtain ⟨y, hy0, hyM', hyr'⟩ := (Matrix.not_exists_mulVec_le_iff M' r').mp hinfeas
+  obtain ⟨y, hy0, hyM', hyr'⟩ := not_exists_mulVec_le_farkas M' r' hinfeas
   let y₁ : Fin m → ℝ := fun i => y (.inl i)
   let t : ℝ := y (.inr ())
   have hy₁0 : 0 ≤ y₁ := fun i => hy0 (.inl i)
@@ -1014,7 +1090,7 @@ theorem exists_eq_minCongestion {c : E → ℝ} (hc : ∀ e, 0 < c e) {U : Set (
   have hinfeas : ¬∃ u : E → ℝ, M' *ᵥ u ≤ r' := by
     rintro ⟨u, hu⟩
     exact hno ⟨u, fun i => hu (.inl i), fun e => by simpa [M', r'] using hu (.inr e)⟩
-  obtain ⟨y, hy0, hyM', hyr'⟩ := (Matrix.not_exists_mulVec_le_iff M' r').mp hinfeas
+  obtain ⟨y, hy0, hyM', hyr'⟩ := not_exists_mulVec_le_farkas M' r' hinfeas
   let y₁ : Fin m → ℝ := fun i => y (.inl i)
   let lam : E → ℝ := fun e => y (.inr e)
   have hy₁0 : 0 ≤ y₁ := fun i => hy0 (.inl i)
@@ -1129,7 +1205,7 @@ theorem exists_dual_eq_minCongestion [Nonempty E] {c : E → ℝ} (hc : ∀ e, 0
       | _ => 0
     have hfeas : ∃ w : κ → ℝ, D *ᵥ w ≤ s := by
       by_contra hinfeas
-      obtain ⟨z, hz0, hzD, hzs⟩ := (Matrix.not_exists_mulVec_le_iff D s).mp hinfeas
+      obtain ⟨z, hz0, hzD, hzs⟩ := not_exists_mulVec_le_farkas D s hinfeas
       let α₁ : Fin m → ℝ := fun i => z (.inl i)
       let α₂ : E → ℝ := fun e => z (.inr (.inl e))
       let uPos : E → ℝ := fun e => z (.inr (.inr (.inl e)))

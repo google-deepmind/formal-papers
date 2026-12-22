@@ -49,6 +49,11 @@ determinantal identities over arbitrary commutative rings and over `ℂ`:
   `Filter.Tendsto` bridges for `{k : Fin n → ι // StrictMono k}`.
 * `Matrix.andreief_fin_two_witness`, `Matrix.andreief_tsum_geom_witness`: concrete `2 × 3` integer
   matrix witness and `ℕ` geometric series infinite Andreief witness.
+
+## References
+
+* Etienne Granet, *Wavelet representation of hardcore bosons*, arXiv:2303.17494 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,8 +143,8 @@ theorem sum_finset_det_mul_det_eq_factorial_mul_det {n : ℕ} {R ι : Type*}
       (Matrix.of fun i j ↦ f i (k j : ι)).det * (Matrix.of fun i j ↦ g (k i : ι) j).det =
       (n.factorial : R) * (Matrix.of fun i j ↦ ∑ x ∈ s, f i x * g x j).det := by
   have h := sum_univ_det_mul_det_eq_factorial_mul_det (R := R) (ι := s)
-    (fun i x ↦ f i x.1) (fun x j ↦ g x.1 j)
-  have hsum : ∀ i j, (∑ x : s, f i x.1 * g x.1 j) = ∑ x ∈ s, f i x * g x j :=
+    (fun i x ↦ f i x.val) (fun x j ↦ g x.val j)
+  have hsum : ∀ i j, (∑ x : s, f i x.val * g x.val j) = ∑ x ∈ s, f i x * g x j :=
     fun i j ↦ Finset.sum_coe_sort s (fun x ↦ f i x * g x j)
   simpa only [hsum] using h
 
@@ -183,16 +188,16 @@ noncomputable def orderEmbProdPermEquivInjective (n : ℕ) (α : Type*) [LinearO
     (Fin n ↪o α) × Equiv.Perm (Fin n) ≃ {k : Fin n → α // Function.Injective k} where
   toFun p := ⟨p.1 ∘ p.2, p.1.injective.comp p.2.injective⟩
   invFun k :=
-    let t : Finset α := Finset.univ.image k.1
+    let t : Finset α := Finset.univ.image k.val
     have ht : t.card = n :=
-      (Finset.card_image_of_injective Finset.univ k.2).trans (Finset.card_fin n)
+      (Finset.card_image_of_injective Finset.univ k.property).trans (Finset.card_fin n)
     let e : Fin n ↪o α := t.orderEmbOfFin ht
     let iso : Fin n ≃o t := t.orderIsoOfFin ht
-    let k' : Fin n → t := fun i ↦ ⟨k.1 i, Finset.mem_image_of_mem k.1 (Finset.mem_univ i)⟩
+    let k' : Fin n → t := fun i ↦ ⟨k.val i, Finset.mem_image_of_mem k.val (Finset.mem_univ i)⟩
     have hk' : Function.Bijective k' := by
       refine (Fintype.bijective_iff_injective_and_card k').mpr ⟨?_, ?_⟩
       · intro i j hij
-        exact k.2 (congrArg Subtype.val hij)
+        exact k.property (congrArg Subtype.val hij)
       · rw [Fintype.card_fin, Fintype.card_coe, ht]
     ⟨e, (Equiv.ofBijective k' hk').trans iso.toEquiv.symm⟩
   left_inv p := by
@@ -243,7 +248,7 @@ noncomputable def strictMonoProdPermEquivInjective (n : ℕ) (α : Type*) [Linea
     {k : Fin n → α // StrictMono k} × Equiv.Perm (Fin n) ≃
       {k : Fin n → α // Function.Injective k} :=
   let embEquiv : {k : Fin n → α // StrictMono k} ≃ (Fin n ↪o α) :=
-    { toFun := fun k ↦ OrderEmbedding.ofStrictMono k.1 k.2
+    { toFun := fun k ↦ OrderEmbedding.ofStrictMono k.val k.property
       invFun := fun e ↦ ⟨e, e.strictMono⟩
       left_inv := fun k ↦ by ext i; rfl
       right_inv := fun e ↦ by ext i; rfl }
@@ -254,7 +259,7 @@ permutation. -/
 @[simp, grind =]
 theorem strictMonoProdPermEquivInjective_apply {n : ℕ} {α : Type*} [LinearOrder α]
     (p : {k : Fin n → α // StrictMono k} × Equiv.Perm (Fin n)) (i : Fin n) :
-    (strictMonoProdPermEquivInjective n α p).1 i = p.1.1 (p.2 i) := by rfl
+    (strictMonoProdPermEquivInjective n α p).val i = p.1.val (p.2 i) := by rfl
 
 private lemma sum_univ_det_mul_det_eq_factorial_mul_sum_emb {n : ℕ} {R α : Type*}
     [CommRing R] [Fintype α] [LinearOrder α] (f : Fin n → α → R) (g : α → Fin n → R) :
@@ -272,14 +277,14 @@ private lemma sum_univ_det_mul_det_eq_factorial_mul_sum_emb {n : ℕ} {R α : Ty
       simpa [S] using hk
     exact det_mul_det_eq_zero_of_not_injective f g hinj
   have hsub_inj :
-      (∑ k : {k : Fin n → α // Function.Injective k}, F k.1) = ∑ k ∈ S, F k :=
+      (∑ k : {k : Fin n → α // Function.Injective k}, F k.val) = ∑ k ∈ S, F k :=
     (Finset.sum_subtype S (fun k ↦ by simp [S]) F).symm
   have hsplit : ∑ k : Fin n → α, F k =
-      ∑ k : {k : Fin n → α // Function.Injective k}, F k.1 :=
+      ∑ k : {k : Fin n → α // Function.Injective k}, F k.val :=
     hsub.trans hsub_inj.symm
   rw [hsplit, ← (orderEmbProdPermEquivInjective n α).sum_comp, Fintype.sum_prod_type]
   have hperm : ∀ e : Fin n ↪o α,
-      ∑ τ : Equiv.Perm (Fin n), F (orderEmbProdPermEquivInjective n α (e, τ)).1 =
+      ∑ τ : Equiv.Perm (Fin n), F (orderEmbProdPermEquivInjective n α (e, τ)).val =
         (n.factorial : R) * F e := by
     intro e
     change ∑ τ : Equiv.Perm (Fin n),
@@ -315,7 +320,8 @@ theorem sum_emb_det_mul_det_eq_det_sum {n : ℕ} {R ι : Type*}
         (Matrix.of fun i j ↦ ∑ x : s, F i x * G x j).det :=
     mul_left_cancel₀ hfac (h1.symm.trans h2)
   let φ : P →+* R :=
-    MvPolynomial.eval₂Hom (Int.castRingHom R) (Sum.elim (fun p ↦ f p.1 p.2.1) (fun p ↦ g p.1.1 p.2))
+    MvPolynomial.eval₂Hom (Int.castRingHom R)
+      (Sum.elim (fun p ↦ f p.1 p.2.val) (fun p ↦ g p.1.val p.2))
   have hmap := congrArg φ hP
   simp only [map_sum, map_mul, RingHom.map_det] at hmap
   have hA : ∀ k : Fin n ↪o s,
@@ -339,7 +345,7 @@ theorem sum_emb_det_mul_det_eq_det_sum {n : ℕ} {R ι : Type*}
     simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_sum, map_mul, F, G]
     have hterm : ∀ x : s,
         φ (MvPolynomial.X (Sum.inl (i, x))) * φ (MvPolynomial.X (Sum.inr (x, j))) =
-          f i x.1 * g x.1 j := by
+          f i x.val * g x.val j := by
       intro x
       dsimp only [φ]
       rw [MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_X']
@@ -374,15 +380,15 @@ def orderEmbFinsetEquivPowersetCard (n : ℕ) {ι : Type*} [LinearOrder ι] (s :
       Finset.mem_powersetCard.mpr
         ⟨fun x hx ↦ by
           obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-          exact (k i).2,
+          exact (k i).property,
         (Finset.card_image_of_injective Finset.univ
           (Subtype.coe_injective.comp k.injective)).trans (Finset.card_fin n)⟩⟩
   invFun t :=
-    have ht : t.1.card = n := (Finset.mem_powersetCard.mp t.2).2
-    have hsub : t.1 ⊆ s := (Finset.mem_powersetCard.mp t.2).1
-    ⟨⟨fun i ↦ ⟨t.1.orderEmbOfFin ht i, hsub (Finset.orderEmbOfFin_mem t.1 ht i)⟩,
-        fun i j hij ↦ (t.1.orderEmbOfFin ht).injective (Subtype.mk.inj hij)⟩,
-      fun {i j} ↦ (t.1.orderEmbOfFin ht).le_iff_le⟩
+    have ht : t.val.card = n := (Finset.mem_powersetCard.mp t.property).2
+    have hsub : t.val ⊆ s := (Finset.mem_powersetCard.mp t.property).1
+    ⟨⟨fun i ↦ ⟨t.val.orderEmbOfFin ht i, hsub (Finset.orderEmbOfFin_mem t.val ht i)⟩,
+        fun i j hij ↦ (t.val.orderEmbOfFin ht).injective (Subtype.mk.inj hij)⟩,
+      fun {i j} ↦ (t.val.orderEmbOfFin ht).le_iff_le⟩
   left_inv k := by
     ext i
     set img : Finset ι := Finset.univ.image (fun j : Fin n ↦ (k j : ι))
@@ -409,10 +415,10 @@ def orderEmbFinsetEquivPowersetCard (n : ℕ) {ι : Type*} [LinearOrder ι] (s :
 
 private lemma orderEmbFinsetEquivPowersetCard_apply_coe {n : ℕ} {ι : Type*} [LinearOrder ι]
     (s : Finset ι) (k : Fin n ↪o s)
-    (ht : (orderEmbFinsetEquivPowersetCard n s k).1.card = n) (i : Fin n) :
-    (orderEmbFinsetEquivPowersetCard n s k).1.orderEmbOfFin ht i = (k i : ι) := by
+    (ht : (orderEmbFinsetEquivPowersetCard n s k).val.card = n) (i : Fin n) :
+    (orderEmbFinsetEquivPowersetCard n s k).val.orderEmbOfFin ht i = (k i : ι) := by
   have huniq : (fun j : Fin n ↦ (k j : ι)) =
-      (orderEmbFinsetEquivPowersetCard n s k).1.orderEmbOfFin ht :=
+      (orderEmbFinsetEquivPowersetCard n s k).val.orderEmbOfFin ht :=
     Finset.orderEmbOfFin_unique ht (fun j ↦ Finset.mem_image_of_mem _ (Finset.mem_univ j))
       (fun _ _ h ↦ k.strictMono h)
   exact (congrFun huniq i).symm
@@ -435,14 +441,14 @@ theorem sum_powersetCard_det_mul_det_eq_det_sum {n : ℕ} {R ι : Type*}
         else 0) =
         ∑ t : {t : Finset ι // t ∈ Finset.powersetCard n s},
           (Matrix.of fun i j ↦
-            f i (t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2 j)).det *
+            f i (t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2 j)).det *
           (Matrix.of fun i j ↦
-            g (t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2 i) j).det := by
+            g (t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2 i) j).det := by
     rw [← Finset.sum_attach (Finset.powersetCard n s), ← Finset.univ_eq_attach]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     split_ifs with ht
     · rfl
-    · exact absurd (Finset.mem_powersetCard.mp t.2).2 ht
+    · exact absurd (Finset.mem_powersetCard.mp t.property).2 ht
   rw [hattach, ← (orderEmbFinsetEquivPowersetCard n s).sum_comp]
   simp_rw [orderEmbFinsetEquivPowersetCard_apply_coe]
   exact sum_emb_det_mul_det_eq_det_sum s f g
@@ -453,16 +459,16 @@ theorem sum_powersetCard_attach_det_mul_det_eq_det_sum {n : ℕ} {R ι : Type*}
     [CommRing R] [LinearOrder ι] (s : Finset ι) (f : Fin n → ι → R) (g : ι → Fin n → R) :
     ∑ t ∈ (Finset.powersetCard n s).attach,
       (Matrix.of fun i j ↦
-        f i (t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2 j)).det *
+        f i (t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2 j)).det *
       (Matrix.of fun i j ↦
-        g (t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2 i) j).det =
+        g (t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2 i) j).det =
       (Matrix.of fun i j ↦ ∑ x ∈ s, f i x * g x j).det := by
   rw [← sum_powersetCard_det_mul_det_eq_det_sum s f g,
     ← Finset.sum_attach (Finset.powersetCard n s)]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   split_ifs with ht
   · rfl
-  · exact absurd (Finset.mem_powersetCard.mp t.2).2 ht
+  · exact absurd (Finset.mem_powersetCard.mp t.property).2 ht
 
 end FiniteAndreief
 
@@ -621,7 +627,7 @@ theorem summable_strictMono_det_mul_det {n : ℕ} {ι : Type*} [LinearOrder ι]
     (f : Fin n → ι → ℂ) (g : ι → Fin n → ℂ)
     (hfg : ∀ i j, Summable (fun x ↦ ‖f i x * g x j‖)) :
     Summable (fun k : {k : Fin n → ι // StrictMono k} ↦
-      (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det) :=
+      (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det) :=
   (summable_det_mul_det f g hfg).comp_injective Subtype.val_injective
 
 /-- Unconditional summability over strictly increasing tuples under `ℓ²` hypotheses. -/
@@ -630,7 +636,7 @@ theorem summable_strictMono_det_mul_det_of_sq {n : ℕ} {ι : Type*} [LinearOrde
     (hf : ∀ i, Summable (fun x ↦ ‖f i x‖ ^ 2))
     (hg : ∀ j, Summable (fun x ↦ ‖g x j‖ ^ 2)) :
     Summable (fun k : {k : Fin n → ι // StrictMono k} ↦
-      (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det) :=
+      (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det) :=
   summable_strictMono_det_mul_det f g (summable_norm_mul_of_summable_norm_sq hf hg)
 
 private lemma tsum_prod_const_right {α β : Type*} [Fintype β] (h : α → ℂ)
@@ -649,7 +655,7 @@ theorem tsum_det_mul_det_eq_det_tsum {n : ℕ} {ι : Type*} [LinearOrder ι]
     (f : Fin n → ι → ℂ) (g : ι → Fin n → ℂ)
     (hfg : ∀ i j, Summable (fun x ↦ ‖f i x * g x j‖)) :
     ∑' k : {k : Fin n → ι // StrictMono k},
-      (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det =
+      (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det =
       (Matrix.of fun i j ↦ ∑' x : ι, f i x * g x j).det := by
   let D : (Fin n → ι) → ℂ :=
     fun k ↦ (Matrix.of fun i j ↦ f i (k j)).det * (Matrix.of fun i j ↦ g (k i) j).det
@@ -658,33 +664,34 @@ theorem tsum_det_mul_det_eq_det_tsum {n : ℕ} {ι : Type*} [LinearOrder ι]
     intro k hk
     by_contra hinj
     exact hk (det_mul_det_eq_zero_of_not_injective f g hinj)
-  have hinj_eq : (∑' k : Fin n → ι, D k) = ∑' k : {k : Fin n → ι // Function.Injective k}, D k.1 :=
+  have hinj_eq : (∑' k : Fin n → ι, D k) = ∑' k : {k : Fin n →
+    ι // Function.Injective k}, D k.val :=
     (tsum_subtype_eq_of_support_subset hsupp).symm
-  have hinj_sum : Summable (fun k : {k : Fin n → ι // Function.Injective k} ↦ D k.1) :=
+  have hinj_sum : Summable (fun k : {k : Fin n → ι // Function.Injective k} ↦ D k.val) :=
     hD.comp_injective Subtype.val_injective
   have hex : ∃ e : {k : Fin n → ι // StrictMono k} × Equiv.Perm (Fin n) ≃
       {k : Fin n → ι // Function.Injective k},
-      ∀ p, (e p).1 = p.1.1 ∘ p.2 :=
+      ∀ p, (e p).val = p.1.val ∘ p.2 :=
     ⟨strictMonoProdPermEquivInjective n ι, fun p ↦ funext fun i ↦
       strictMonoProdPermEquivInjective_apply p i⟩
   obtain ⟨e, he_apply⟩ := hex
   have hprod_sum :
-      Summable (fun p : {k : Fin n → ι // StrictMono k} × Equiv.Perm (Fin n) ↦ D (e p).1) :=
+      Summable (fun p : {k : Fin n → ι // StrictMono k} × Equiv.Perm (Fin n) ↦ D (e p).val) :=
     (e.summable_iff).mpr hinj_sum
   have hprod_eq : ∀ p : {k : Fin n → ι // StrictMono k} × Equiv.Perm (Fin n),
-      D (e p).1 = D p.1.1 := by
+      D (e p).val = D p.1.val := by
     intro p
     rw [he_apply p]
-    exact det_mul_det_comp_perm f g p.1.1 p.2
+    exact det_mul_det_comp_perm f g p.1.val p.2
   have hprod_sum' :
-      Summable (fun p : {k : Fin n → ι // StrictMono k} × Equiv.Perm (Fin n) ↦ D p.1.1) :=
+      Summable (fun p : {k : Fin n → ι // StrictMono k} × Equiv.Perm (Fin n) ↦ D p.1.val) :=
     hprod_sum.congr hprod_eq
   have htsum_rel :
       (∑' k : Fin n → ι, D k) =
-        (n.factorial : ℂ) * ∑' k : {k : Fin n → ι // StrictMono k}, D k.1 := by
-    rw [hinj_eq, ← e.tsum_eq (fun k : {k : Fin n → ι // Function.Injective k} ↦ D k.1)]
+        (n.factorial : ℂ) * ∑' k : {k : Fin n → ι // StrictMono k}, D k.val := by
+    rw [hinj_eq, ← e.tsum_eq (fun k : {k : Fin n → ι // Function.Injective k} ↦ D k.val)]
     simp_rw [hprod_eq]
-    rw [tsum_prod_const_right (fun k : {k : Fin n → ι // StrictMono k} ↦ D k.1) hprod_sum',
+    rw [tsum_prod_const_right (fun k : {k : Fin n → ι // StrictMono k} ↦ D k.val) hprod_sum',
       Fintype.card_perm, Fintype.card_fin]
   have hfac : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   exact mul_left_cancel₀ hfac
@@ -696,7 +703,7 @@ theorem tsum_det_mul_det_eq_det_tsum_of_sq {n : ℕ} {ι : Type*} [LinearOrder �
     (hf : ∀ i, Summable (fun x ↦ ‖f i x‖ ^ 2))
     (hg : ∀ j, Summable (fun x ↦ ‖g x j‖ ^ 2)) :
     ∑' k : {k : Fin n → ι // StrictMono k},
-      (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det =
+      (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det =
       (Matrix.of fun i j ↦ ∑' x : ι, f i x * g x j).det :=
   tsum_det_mul_det_eq_det_tsum f g (summable_norm_mul_of_summable_norm_sq hf hg)
 
@@ -712,14 +719,14 @@ noncomputable def strictMonoInFinset (n : ℕ) {ι : Type*} [LinearOrder ι] (s 
 @[simp, grind =]
 theorem mem_strictMonoInFinset {n : ℕ} {ι : Type*} [LinearOrder ι]
     (s : Finset ι) (k : {k : Fin n → ι // StrictMono k}) :
-    k ∈ strictMonoInFinset n s ↔ ∀ i : Fin n, k.1 i ∈ s := by
+    k ∈ strictMonoInFinset n s ↔ ∀ i : Fin n, k.val i ∈ s := by
   simp only [strictMonoInFinset, Finset.mem_map, Finset.mem_univ, true_and]
   constructor
   · rintro ⟨e, rfl⟩ i
-    exact (e i).2
+    exact (e i).property
   · intro hk
-    refine ⟨⟨⟨fun i ↦ ⟨k.1 i, hk i⟩, fun i j hij ↦ k.2.injective (Subtype.mk.inj hij)⟩,
-      fun {i j} ↦ k.2.le_iff_le⟩, ?_⟩
+    refine ⟨⟨⟨fun i ↦ ⟨k.val i, hk i⟩, fun i j hij ↦ k.property.injective (Subtype.mk.inj hij)⟩,
+      fun {i j} ↦ k.property.le_iff_le⟩, ?_⟩
     ext i
     rfl
 
@@ -728,7 +735,7 @@ theorem mem_strictMonoInFinset {n : ℕ} {ι : Type*} [LinearOrder ι]
 theorem sum_strictMonoInFinset_det_mul_det {n : ℕ} {R ι : Type*}
     [CommRing R] [LinearOrder ι] (s : Finset ι) (f : Fin n → ι → R) (g : ι → Fin n → R) :
     ∑ k ∈ strictMonoInFinset n s,
-      (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det =
+      (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det =
       (Matrix.of fun i j ↦ ∑ x ∈ s, f i x * g x j).det := by
   rw [strictMonoInFinset, Finset.sum_map]
   exact sum_emb_det_mul_det_eq_det_sum s f g
@@ -741,7 +748,7 @@ theorem tendsto_strictMonoInFinset_atTop (n : ℕ) (ι : Type*) [LinearOrder ι]
   rw [Filter.tendsto_atTop_atTop]
   intro T
   classical
-  refine ⟨T.biUnion fun k ↦ Finset.univ.image k.1, fun s hs k hk ↦ ?_⟩
+  refine ⟨T.biUnion fun k ↦ Finset.univ.image k.val, fun s hs k hk ↦ ?_⟩
   rw [mem_strictMonoInFinset]
   intro i
   exact hs (Finset.mem_biUnion.mpr ⟨k, hk, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)
@@ -754,7 +761,7 @@ theorem tendsto_sum_strictMonoInFinset_det_mul_det {n : ℕ} {ι : Type*} [Linea
     (hfg : ∀ i j, Summable (fun x ↦ ‖f i x * g x j‖)) :
     Filter.Tendsto
       (fun s : Finset ι ↦ ∑ k ∈ strictMonoInFinset n s,
-        (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det)
+        (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det)
       Filter.atTop
       (nhds (Matrix.of fun i j ↦ ∑' x : ι, f i x * g x j).det) := by
   rw [← tsum_det_mul_det_eq_det_tsum f g hfg]
@@ -772,13 +779,13 @@ theorem tendsto_sum_strictMonoInFinset_det_mul_det_nat {n : ℕ} {ι : Type*}
     (hfg : ∀ i j, Summable (fun x ↦ ‖f i x * g x j‖)) :
     Filter.Tendsto
       (fun m : ℕ ↦ ∑ k ∈ strictMonoInFinset n (s m),
-        (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det)
+        (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det)
       Filter.atTop
       (nhds (Matrix.of fun i j ↦ ∑' x : ι, f i x * g x j).det) := by
   have h_atTop : Filter.Tendsto s Filter.atTop Filter.atTop := by
     rw [Filter.tendsto_atTop_atTop]
     intro T
-    choose m hm using fun x : T ↦ hs x.1
+    choose m hm using fun x : T ↦ hs x.val
     refine ⟨Finset.univ.sup m, fun k hk x hx ↦ hm ⟨x, hx⟩ k ?_⟩
     exact (Finset.le_sup (Finset.mem_univ (⟨x, hx⟩ : T))).trans hk
   exact (tendsto_sum_strictMonoInFinset_det_mul_det f g hfg).comp h_atTop
@@ -801,7 +808,8 @@ theorem andreief_fin_two_witness :
         (Matrix.of fun i j ↦ f i (k j : Fin 3)).det *
           (Matrix.of fun i j ↦ g (k i : Fin 3) j).det) = 31 ∧
       (∑ k ∈ strictMonoInFinset 2 (Finset.univ : Finset (Fin 3)),
-        (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det) = 31 := by
+        (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det) =
+          31 := by
   intro f g
   have hdet : (Matrix.of fun i j ↦ ∑ x : Fin 3, f i x * g x j).det = 31 := by decide
   have huniv :
@@ -863,7 +871,7 @@ theorem andreief_tsum_geom_witness :
     (∀ i, Summable (fun x ↦ ‖f i x‖ ^ 2)) ∧
       (∀ j, Summable (fun x ↦ ‖g x j‖ ^ 2)) ∧
       (∑' k : {k : Fin 2 → ℕ // StrictMono k},
-        (Matrix.of fun i j ↦ f i (k.1 j)).det * (Matrix.of fun i j ↦ g (k.1 i) j).det) =
+        (Matrix.of fun i j ↦ f i (k.val j)).det * (Matrix.of fun i j ↦ g (k.val i) j).det) =
         (32 / 385 : ℂ) ∧
       (∑' k : Fin 2 → ℕ,
         (Matrix.of fun i j ↦ f i (k j)).det * (Matrix.of fun i j ↦ g (k i) j).det) =

@@ -55,6 +55,11 @@ Fourier-analytic distance counts, and incidence geometry.
     `PlanarDistance.inter_planarCircleAt_isotropic_zmod_five`,
     `PlanarDistance.card_inter_planarCircleAt_zero_radius_zmod_five`: concrete circle counts,
     two-point and empty intersections, and a zero-radius sharpness witness.
+
+## References
+
+* Thang Pham, Steven Senger, Dung The Tran, *The Erdos-Falconer distance problem in the tree
+  setting*, arXiv:2203.10423 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

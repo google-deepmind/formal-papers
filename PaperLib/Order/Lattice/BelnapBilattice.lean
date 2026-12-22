@@ -42,6 +42,11 @@ This module builds on the involution, De Morgan, and Kleene fixed-point hierarch
 - `KleeneThreeChain.toBelnapFour`, `KleeneThreeChain.range_toBelnapFour`,
   `KleeneThreeChain.IsDesignated`, `KleeneThreeChain.tfae_isDesignated`: paraconsistent non-gap
   embedding into `BelnapFour`, range equality, and designated-value equivalence on $\mathcal{K}_3$.
+
+## References
+
+* Marta Bílková, Sabine Frittella, Daniil Kozhemiachenko, Ondrej Majer, *Qualitative reasoning
+  in a two-layered framework*, arXiv:2210.09095 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

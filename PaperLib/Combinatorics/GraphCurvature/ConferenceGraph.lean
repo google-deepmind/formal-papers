@@ -8,6 +8,7 @@ public import PaperLib.Combinatorics.GraphCurvature.WeightedForman
 public import PaperLib.Combinatorics.SpectralGraph.StronglyRegular
 
 import PaperLib.Combinatorics.DistanceRegular.EdgeRegular
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Lin–Lu–Yau Curvature of Conference Graphs and the Conference-Graph Curvature Conjecture
@@ -39,6 +40,12 @@ concrete base-case and sharpness witnesses on `cycleGraph 5` (`β = 1`) and `cyc
   `SimpleGraph.linLuYauRicci_cycleGraph_five`,
   `SimpleGraph.not_conferenceGraphRicciConjectureAt_cycleGraph_five`,
   `SimpleGraph.linLuYauRicci_cycleGraph_four`.
+
+## References
+
+* Vincent Bonini, Conor Carroll, Uyen Dinh, Sydney Dye, Joshua Frederick, et al., *Condensed
+  Ricci Curvature of Complete and Strongly Regular Graphs*, arXiv:1907.06733 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +167,7 @@ theorem IsRegularOfDegree.linLuYauRicci_eq_of_neighborEquiv {d : ℕ} (hd : G.Is
     {u v : V} (huv : G.Adj u v)
     (σ : ↥(G.neighborFinset u \ insert v (G.neighborFinset v)) ≃
       ↥(G.neighborFinset v \ insert u (G.neighborFinset u)))
-    (hadj : ∀ x, G.Adj x.1 (σ x).1) :
+    (hadj : ∀ x, G.Adj x.val (σ x).val) :
     G.linLuYauRicci u v = (((G.neighborFinset u ∩ G.neighborFinset v).card : ℝ) + 2) / (d : ℝ) := by
   let Nu := G.neighborFinset u \ insert v (G.neighborFinset v)
   let Nv := G.neighborFinset v \ insert u (G.neighborFinset u)
@@ -209,14 +216,14 @@ theorem IsRegularOfDegree.linLuYauRicci_eq_of_neighborEquiv {d : ℕ} (hd : G.Is
   rintro _ ⟨f, hlip, hf1, rfl⟩
   rw [rwDriftLaplacian_diff_of_regular hd huv hf1, ← hcast]
   have hdiff_le : ∑ x ∈ Nu, f x - ∑ y ∈ Nv, f y ≤ (Nu.card : ℝ) := by
-    have h1 : ∑ x ∈ Nu, f x = ∑ x : Nu, f x.1 := (Finset.sum_coe_sort Nu f).symm
-    have h2 : ∑ y ∈ Nv, f y = ∑ x : Nu, f (σ x).1 := by
+    have h1 : ∑ x ∈ Nu, f x = ∑ x : Nu, f x.val := (Finset.sum_coe_sort Nu f).symm
+    have h2 : ∑ y ∈ Nv, f y = ∑ x : Nu, f (σ x).val := by
       rw [← Finset.sum_coe_sort Nv f]
-      exact (Equiv.sum_comp σ fun y : Nv ↦ f y.1).symm
+      exact (Equiv.sum_comp σ fun y : Nv ↦ f y.val).symm
     rw [h1, h2, ← Finset.sum_sub_distrib]
-    calc ∑ x : Nu, (f x.1 - f (σ x).1)
+    calc ∑ x : Nu, (f x.val - f (σ x).val)
         ≤ ∑ _x : Nu, (1 : ℝ) :=
-          Finset.sum_le_sum fun x _ ↦ (le_abs_self _).trans (hlip x.1 (σ x).1 (hadj x))
+          Finset.sum_le_sum fun x _ ↦ (le_abs_self _).trans (hlip x.val (σ x).val (hadj x))
       _ = (Nu.card : ℝ) := by simp
   exact div_le_div_of_nonneg_right (by linarith) hd_real.le
 
@@ -228,7 +235,7 @@ theorem IsSRGWith.linLuYauRicci_conference_of_neighborEquiv {β : ℕ}
     (hG : G.IsSRGWith (4 * β + 1) (2 * β) (β - 1) β) (hβ : 1 ≤ β) {u v : V} (huv : G.Adj u v)
     (σ : ↥(G.neighborFinset u \ insert v (G.neighborFinset v)) ≃
       ↥(G.neighborFinset v \ insert u (G.neighborFinset u)))
-    (hadj : ∀ x, G.Adj x.1 (σ x).1) :
+    (hadj : ∀ x, G.Adj x.val (σ x).val) :
     G.linLuYauRicci u v = 1 / 2 + 1 / (2 * (β : ℝ)) := by
   rw [hG.regular.linLuYauRicci_eq_of_neighborEquiv huv σ hadj,
     G.card_neighborFinset_inter_eq_card_commonNeighbors, hG.of_adj u v huv]
@@ -245,7 +252,7 @@ theorem IsSRGWith.half_lt_linLuYauRicci_conference_of_neighborEquiv {β : ℕ}
     (hG : G.IsSRGWith (4 * β + 1) (2 * β) (β - 1) β) (hβ : 1 ≤ β) {u v : V} (huv : G.Adj u v)
     (σ : ↥(G.neighborFinset u \ insert v (G.neighborFinset v)) ≃
       ↥(G.neighborFinset v \ insert u (G.neighborFinset u)))
-    (hadj : ∀ x, G.Adj x.1 (σ x).1) :
+    (hadj : ∀ x, G.Adj x.val (σ x).val) :
     1 / 2 < G.linLuYauRicci u v := by
   rw [hG.linLuYauRicci_conference_of_neighborEquiv hβ huv σ hadj]
   have hβ_pos : (0 : ℝ) < β := Nat.cast_pos.2 hβ
@@ -257,29 +264,6 @@ end MatchingFormula
 /-! ### 3. Open Conjecture on the Lin–Lu–Yau Curvature of Conference Graphs -/
 
 section Conjecture
-
-private lemma iso_isSRGWith {U₁ U₂ : Type*} [Fintype U₁] [Fintype U₂]
-    {G₁ : SimpleGraph U₁} {G₂ : SimpleGraph U₂} [DecidableRel G₁.Adj] [DecidableRel G₂.Adj]
-    (f : G₁ ≃g G₂) {n k ℓ μ : ℕ} (h₁ : G₁.IsSRGWith n k ℓ μ) :
-    G₂.IsSRGWith n k ℓ μ := by
-  classical
-  have hcn : ∀ u v : U₂,
-      Fintype.card (G₂.commonNeighbors u v) =
-        Fintype.card (G₁.commonNeighbors (f.symm u) (f.symm v)) := fun u v ↦ by
-    refine Fintype.card_congr
-      { toFun := fun z ↦ ⟨f.symm z.1, f.symm.map_adj_iff.mpr z.2.1, f.symm.map_adj_iff.mpr z.2.2⟩
-        invFun := fun z ↦
-          ⟨f z.1, by simpa using f.map_adj_iff.mpr z.2.1, by simpa using f.map_adj_iff.mpr z.2.2⟩
-        left_inv := fun z ↦ Subtype.ext (by simp)
-        right_inv := fun z ↦ Subtype.ext (by simp) }
-  refine ⟨(Fintype.card_congr f.toEquiv).symm.trans h₁.card, fun u ↦ ?_, fun u v huv ↦ ?_,
-    fun u v hne hnadj ↦ ?_⟩
-  · rw [← f.symm.degree_eq u]
-    exact h₁.regular (f.symm u)
-  · rw [hcn u v]
-    exact h₁.of_adj _ _ (f.symm.map_adj_iff.mpr huv)
-  · rw [hcn u v]
-    exact h₁.of_not_adj (f.symm.injective.ne hne) (mt f.symm.map_adj_iff.mp hnadj)
 
 /-- Object-level statement of the **Bonini–Carroll–Dinh–Dye–Frederick–Pearse Conference-Graph
 Curvature Conjecture** (2020) at `(G, β)`: if `G` is strongly regular with parameters
@@ -308,10 +292,10 @@ theorem Iso.conferenceGraphRicciConjectureAt_iff {V W : Type*} [Fintype V] [Fint
   constructor
   · intro hH hG x y hxy
     rw [← e.linLuYauRicci_eq x y]
-    exact hH (iso_isSRGWith e hG) (e x) (e y) (e.map_adj_iff.mpr hxy)
+    exact hH (e.isSRGWith_iff.mp hG) (e x) (e y) (e.map_adj_iff.mpr hxy)
   · intro hG hH x y hxy
     rw [← e.symm.linLuYauRicci_eq x y]
-    exact hG (iso_isSRGWith e.symm hH) (e.symm x) (e.symm y) (e.symm.map_adj_iff.mpr hxy)
+    exact hG (e.symm.isSRGWith_iff.mp hH) (e.symm x) (e.symm y) (e.symm.map_adj_iff.mpr hxy)
 
 /-- **Bonini–Carroll–Dinh–Dye–Frederick–Pearse Conference-Graph Curvature Conjecture** (*Involve*
 13 (2020), 559–576, Conjecture 1.7): for every integer `β ≥ 2` and every strongly regular
@@ -383,37 +367,6 @@ end Conjecture
 
 section Witnesses
 
-private def cycleGraphShiftIso {n : ℕ} [NeZero n] (k : Fin n) :
-    cycleGraph n ≃g cycleGraph n where
-  toEquiv :=
-    { toFun := fun i ↦ i + k
-      invFun := fun i ↦ i - k
-      left_inv := fun i ↦ add_sub_cancel_right i k
-      right_inv := fun i ↦ sub_add_cancel i k }
-  map_rel_iff' {a b} := by
-    change (cycleGraph n).Adj (a + k) (b + k) ↔ (cycleGraph n).Adj a b
-    by_cases hn : 3 ≤ n
-    · have : 2 < n := hn
-      simp [cycleGraph_adj', add_sub_add_right_eq_sub]
-    · interval_cases n
-      · exact absurd rfl (NeZero.ne 0)
-      · simp [Subsingleton.elim a b]
-      · fin_cases a <;> fin_cases b <;> fin_cases k <;> decide
-
-private def cycleGraphReflectIso (n : ℕ) [NeZero n] (hn : 3 ≤ n) :
-    cycleGraph n ≃g cycleGraph n where
-  toEquiv :=
-    { toFun := fun i ↦ 1 - i
-      invFun := fun i ↦ 1 - i
-      left_inv := fun i ↦ sub_sub_cancel 1 i
-      right_inv := fun i ↦ sub_sub_cancel 1 i }
-  map_rel_iff' {a b} := by
-    change (cycleGraph n).Adj (1 - a) (1 - b) ↔ (cycleGraph n).Adj a b
-    have : 2 < n := hn
-    have h1 : (1 - a) - (1 - b) = b - a := by abel
-    have h2 : (1 - b) - (1 - a) = a - b := by abel
-    simp only [cycleGraph_adj', h1, h2, or_comm]
-
 /-- Every edge of the `5`-cycle `cycleGraph 5` has Lin–Lu–Yau Ricci curvature `1 / 2`. -/
 theorem linLuYauRicci_cycleGraph_five {x y : Fin 5} (hxy : (cycleGraph 5).Adj x y) :
     (cycleGraph 5).linLuYauRicci x y = 1 / 2 := by
@@ -450,24 +403,27 @@ theorem linLuYauRicci_cycleGraph_five {x y : Fin 5} (hxy : (cycleGraph 5).Adj x 
     have h42 : f 4 - f 2 ≤ 2 := by linarith
     push_cast
     linarith
-  have hcases : ∀ a b : Fin 5, (cycleGraph 5).Adj a b → b = a + 1 ∨ a = b + 1 := by decide
-  rcases hcases x y hxy with rfl | rfl
-  · have hiso := (cycleGraphShiftIso x).linLuYauRicci_eq 0 1
-    have h0 : (cycleGraphShiftIso x) 0 = x := by simp [cycleGraphShiftIso]
-    have h1 : (cycleGraphShiftIso x) 1 = x + 1 := by
-      simp [cycleGraphShiftIso, add_comm]
+  rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hxy with rfl | rfl
+  · have hiso := (TauCeti.cycleGraphAddRightIso x).linLuYauRicci_eq 0 1
+    have h0 : (TauCeti.cycleGraphAddRightIso x) 0 = x := by
+      simp [TauCeti.cycleGraphAddRightIso_apply]
+    have h1 : (TauCeti.cycleGraphAddRightIso x) 1 = x + 1 := by
+      simp [TauCeti.cycleGraphAddRightIso_apply, add_comm]
     rw [h0, h1] at hiso
     exact hiso.trans hbase
   · have h10 : (cycleGraph 5).linLuYauRicci 1 0 = 1 / 2 := by
-      have heq := (cycleGraphReflectIso 5 (by decide)).linLuYauRicci_eq 0 1
-      have hr0 : (cycleGraphReflectIso 5 (by decide)) 0 = 1 := by decide
-      have hr1 : (cycleGraphReflectIso 5 (by decide)) 1 = 0 := by decide
+      have heq := (TauCeti.cycleGraphSubLeftIso (1 : Fin 5)).linLuYauRicci_eq 0 1
+      have hr0 : (TauCeti.cycleGraphSubLeftIso (1 : Fin 5)) 0 = 1 := by
+        simp [TauCeti.cycleGraphSubLeftIso_apply]
+      have hr1 : (TauCeti.cycleGraphSubLeftIso (1 : Fin 5)) 1 = 0 := by
+        simp [TauCeti.cycleGraphSubLeftIso_apply]
       rw [hr0, hr1] at heq
       exact heq.trans hbase
-    have hiso := (cycleGraphShiftIso y).linLuYauRicci_eq 1 0
-    have hy1 : (cycleGraphShiftIso y) 1 = y + 1 := by
-      simp [cycleGraphShiftIso, add_comm]
-    have hy0 : (cycleGraphShiftIso y) 0 = y := by simp [cycleGraphShiftIso]
+    have hiso := (TauCeti.cycleGraphAddRightIso y).linLuYauRicci_eq 1 0
+    have hy1 : (TauCeti.cycleGraphAddRightIso y) 1 = y + 1 := by
+      simp [TauCeti.cycleGraphAddRightIso_apply, add_comm]
+    have hy0 : (TauCeti.cycleGraphAddRightIso y) 0 = y := by
+      simp [TauCeti.cycleGraphAddRightIso_apply]
     rw [hy1, hy0] at hiso
     exact hiso.trans h10
 
@@ -505,7 +461,7 @@ theorem linLuYauRicci_cycleGraph_four {x y : Fin 4} (hxy : (cycleGraph 4).Adj x 
         invFun := fun _ ↦ ⟨3, by rw [hL]; simp⟩
         left_inv := fun ⟨a, ha⟩ ↦ by rw [hL, Finset.mem_singleton] at ha; subst ha; rfl
         right_inv := fun ⟨b, hb⟩ ↦ by rw [hR, Finset.mem_singleton] at hb; subst hb; rfl }
-    have hadj : ∀ z, (cycleGraph 4).Adj z.1 (σ z).1 := by
+    have hadj : ∀ z, (cycleGraph 4).Adj z.val (σ z).val := by
       rintro ⟨a, ha⟩
       have ha3 : a = 3 := by rwa [hL, Finset.mem_singleton] at ha
       subst ha3
@@ -513,24 +469,27 @@ theorem linLuYauRicci_cycleGraph_four {x y : Fin 4} (hxy : (cycleGraph 4).Adj x 
       decide
     rw [hreg.linLuYauRicci_eq_of_neighborEquiv h01 σ hadj, hT]
     norm_num
-  have hcases : ∀ a b : Fin 4, (cycleGraph 4).Adj a b → b = a + 1 ∨ a = b + 1 := by decide
-  rcases hcases x y hxy with rfl | rfl
-  · have hiso := (cycleGraphShiftIso x).linLuYauRicci_eq 0 1
-    have h0 : (cycleGraphShiftIso x) 0 = x := by simp [cycleGraphShiftIso]
-    have h1 : (cycleGraphShiftIso x) 1 = x + 1 := by
-      simp [cycleGraphShiftIso, add_comm]
+  rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hxy with rfl | rfl
+  · have hiso := (TauCeti.cycleGraphAddRightIso x).linLuYauRicci_eq 0 1
+    have h0 : (TauCeti.cycleGraphAddRightIso x) 0 = x := by
+      simp [TauCeti.cycleGraphAddRightIso_apply]
+    have h1 : (TauCeti.cycleGraphAddRightIso x) 1 = x + 1 := by
+      simp [TauCeti.cycleGraphAddRightIso_apply, add_comm]
     rw [h0, h1] at hiso
     exact hiso.trans hbase
   · have h10 : (cycleGraph 4).linLuYauRicci 1 0 = 1 := by
-      have heq := (cycleGraphReflectIso 4 (by decide)).linLuYauRicci_eq 0 1
-      have hr0 : (cycleGraphReflectIso 4 (by decide)) 0 = 1 := by decide
-      have hr1 : (cycleGraphReflectIso 4 (by decide)) 1 = 0 := by decide
+      have heq := (TauCeti.cycleGraphSubLeftIso (1 : Fin 4)).linLuYauRicci_eq 0 1
+      have hr0 : (TauCeti.cycleGraphSubLeftIso (1 : Fin 4)) 0 = 1 := by
+        simp [TauCeti.cycleGraphSubLeftIso_apply]
+      have hr1 : (TauCeti.cycleGraphSubLeftIso (1 : Fin 4)) 1 = 0 := by
+        simp [TauCeti.cycleGraphSubLeftIso_apply]
       rw [hr0, hr1] at heq
       exact heq.trans hbase
-    have hiso := (cycleGraphShiftIso y).linLuYauRicci_eq 1 0
-    have hy1 : (cycleGraphShiftIso y) 1 = y + 1 := by
-      simp [cycleGraphShiftIso, add_comm]
-    have hy0 : (cycleGraphShiftIso y) 0 = y := by simp [cycleGraphShiftIso]
+    have hiso := (TauCeti.cycleGraphAddRightIso y).linLuYauRicci_eq 1 0
+    have hy1 : (TauCeti.cycleGraphAddRightIso y) 1 = y + 1 := by
+      simp [TauCeti.cycleGraphAddRightIso_apply, add_comm]
+    have hy0 : (TauCeti.cycleGraphAddRightIso y) 0 = y := by
+      simp [TauCeti.cycleGraphAddRightIso_apply]
     rw [hy1, hy0] at hiso
     exact hiso.trans h10
 

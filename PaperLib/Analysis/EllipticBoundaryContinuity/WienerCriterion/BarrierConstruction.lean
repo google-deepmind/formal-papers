@@ -154,20 +154,21 @@ private lemma exists_mem_perronFamily_gt_on_compact {Ω L : Set (ESp m)} (hΩ : 
     obtain ⟨_, ⟨v, hv, rfl⟩, hvc⟩ := hlt
     exact ⟨v, hv, hvc⟩
   choose v_of hv_mem hv_gt using hex
-  let U_of : L → Set (ESp m) := fun x => Ω ∩ {y | c < v_of x.1 x.2 y}
+  let U_of : L → Set (ESp m) := fun x => Ω ∩ {y | c < v_of x.val x.property y}
   have hU_open : ∀ x : L, IsOpen (U_of x) := fun x => isOpen_iff_mem_nhds.mpr fun y hy =>
     Filter.inter_mem (hΩ.mem_nhds hy.1)
-      (((TauCeti.mem_perronFamily.1 (hv_mem x.1 x.2)).1.continuousOn.continuousAt
+      (((TauCeti.mem_perronFamily.1 (hv_mem x.val x.property)).1.continuousOn.continuousAt
         (hΩ.mem_nhds hy.1)).eventually (lt_mem_nhds hy.2))
   obtain ⟨t, ht⟩ := hL.elim_finite_subcover U_of hU_open fun x hx =>
     mem_iUnion.mpr ⟨⟨x, hx⟩, hLΩ hx, hv_gt x hx⟩
   have hfold : ∀ s : Finset L, ∃ w ∈ TauCeti.perronFamily Ω g, ∀ x ∈ s, ∀ y,
-    v_of x.1 x.2 y ≤ w y := by
+    v_of x.val x.property y ≤ w y := by
     intro s; induction s using Finset.cons_induction with
     | empty => exact ⟨fun _ => 0, h0, fun _ h => absurd h (Finset.notMem_empty _)⟩
     | cons a s _ ih =>
       obtain ⟨w, hw, hws⟩ := ih
-      exact ⟨v_of a.1 a.2 ⊔ w, TauCeti.sup_mem_perronFamily hΩ (hv_mem a.1 a.2) hw, fun x hx y =>
+      exact ⟨v_of a.val a.property ⊔ w, TauCeti.sup_mem_perronFamily hΩ
+          (hv_mem a.val a.property) hw, fun x hx y =>
         (Finset.mem_cons.mp hx).elim (fun h => h ▸ le_sup_left) fun h =>
           (hws x h y).trans le_sup_right⟩
   obtain ⟨w, hw, hwt⟩ := hfold t

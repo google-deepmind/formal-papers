@@ -36,6 +36,12 @@ centered stationary Gaussian processes under Berman's logarithmic correlation de
   `ProbabilityTheory.ornsteinUhlenbeck_pickands_piterbarg_tendsto`, and
   `ProbabilityTheory.exists_ornsteinUhlenbeck_pickands_piterbarg`: non-degenerate witnesses on the
   stationary Ornstein–Uhlenbeck process (`α = 1`, `ρ(t) = exp (-|t|)`).
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

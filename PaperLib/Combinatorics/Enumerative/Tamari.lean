@@ -132,15 +132,15 @@ theorem TamariLE.node {L L' R R' : BinaryTree Unit} (hL : TamariLE L L') (hR : T
 
 /-- Evaluation of `toPalloVec (l △ r)` on left-subtree indices `idx < l.numNodes`. -/
 theorem toPalloVec_node_apply_lt (l r : BinaryTree Unit) {idx : Fin (l △ r).numNodes}
-    (hlt : idx.1 < l.numNodes) :
-    (toPalloVec (l △ r)).1 idx = (toPalloVec l).1 ⟨idx.1, hlt⟩ := by
+    (hlt : idx.val < l.numNodes) :
+    (toPalloVec (l △ r)).val idx = (toPalloVec l).val ⟨idx.val, hlt⟩ := by
   rw [toPalloVec_node, PalloVec.val_cast_apply]
   exact PalloVec.val_igraft_of_lt (toPalloVec l) (toPalloVec r) hlt
 
 /-- Evaluation of `toPalloVec (l △ r)` at the root inorder index `idx = l.numNodes`. -/
 theorem toPalloVec_node_apply_eq (l r : BinaryTree Unit) {idx : Fin (l △ r).numNodes}
-    (heq : idx.1 = l.numNodes) :
-    (toPalloVec (l △ r)).1 idx = l.numNodes := by
+    (heq : idx.val = l.numNodes) :
+    (toPalloVec (l △ r)).val idx = l.numNodes := by
   have hh : l.numNodes + 1 + r.numNodes = (l △ r).numNodes := by
     simp [BinaryTree.numNodes, Nat.add_right_comm]
   rw [toPalloVec_node, PalloVec.val_cast_apply]
@@ -149,29 +149,29 @@ theorem toPalloVec_node_apply_eq (l r : BinaryTree Unit) {idx : Fin (l △ r).nu
 
 /-- Evaluation of `toPalloVec (l △ r)` on right-subtree indices `l.numNodes + 1 ≤ idx`. -/
 theorem toPalloVec_node_apply_gt (l r : BinaryTree Unit) {idx : Fin (l △ r).numNodes}
-    (hgt : l.numNodes + 1 ≤ idx.1) :
-    (toPalloVec (l △ r)).1 idx = (toPalloVec r).1 ⟨idx.1 - (l.numNodes + 1), by
-      have := idx.2; simp [BinaryTree.numNodes] at this; omega⟩ := by
+    (hgt : l.numNodes + 1 ≤ idx.val) :
+    (toPalloVec (l △ r)).val idx = (toPalloVec r).val ⟨idx.val - (l.numNodes + 1), by
+      have := idx.isLt; simp [BinaryTree.numNodes] at this; omega⟩ := by
   rw [toPalloVec_node, PalloVec.val_cast_apply]
   exact PalloVec.val_igraft_of_gt (toPalloVec l) (toPalloVec r) hgt
 
 private lemma toPalloVec_root_rotation_agree (A B C : BinaryTree Unit)
-    {idx : Fin ((A △ B) △ C).numNodes} (hne : idx.1 ≠ A.numNodes + 1 + B.numNodes) :
-    (PalloVec.cast (RotationStep.root A B C).numNodes_eq (toPalloVec (A △ (B △ C)))).1 idx =
-      (toPalloVec ((A △ B) △ C)).1 idx := by
+    {idx : Fin ((A △ B) △ C).numNodes} (hne : idx.val ≠ A.numNodes + 1 + B.numNodes) :
+    (PalloVec.cast (RotationStep.root A B C).numNodes_eq (toPalloVec (A △ (B △ C)))).val idx =
+      (toPalloVec ((A △ B) △ C)).val idx := by
   rw [PalloVec.val_cast_apply]
   let idx₀ := idx.cast (RotationStep.root A B C).numNodes_eq.symm
-  change (toPalloVec (A △ (B △ C))).1 idx₀ = (toPalloVec ((A △ B) △ C)).1 idx
-  have h0 : idx₀.1 = idx.1 := rfl
-  by_cases h1 : idx.1 < A.numNodes
+  change (toPalloVec (A △ (B △ C))).val idx₀ = (toPalloVec ((A △ B) △ C)).val idx
+  have h0 : idx₀.val = idx.val := rfl
+  by_cases h1 : idx.val < A.numNodes
   · rw [toPalloVec_node_apply_lt A (B △ C) (h0 ▸ h1),
       toPalloVec_node_apply_lt (A △ B) C (by simp [BinaryTree.numNodes]; omega),
       toPalloVec_node_apply_lt A B h1]; rfl
-  by_cases h2 : idx.1 = A.numNodes
+  by_cases h2 : idx.val = A.numNodes
   · rw [toPalloVec_node_apply_eq A (B △ C) (h0 ▸ h2),
       toPalloVec_node_apply_lt (A △ B) C (by simp [BinaryTree.numNodes]; omega),
       toPalloVec_node_apply_eq A B h2]
-  by_cases h3 : idx.1 < A.numNodes + 1 + B.numNodes
+  by_cases h3 : idx.val < A.numNodes + 1 + B.numNodes
   · rw [toPalloVec_node_apply_gt A (B △ C) (by rw [h0]; omega),
       toPalloVec_node_apply_lt B C (by dsimp only; rw [h0]; omega),
       toPalloVec_node_apply_lt (A △ B) C (by simp [BinaryTree.numNodes]; omega),
@@ -179,9 +179,9 @@ private lemma toPalloVec_root_rotation_agree (A B C : BinaryTree Unit)
   rw [toPalloVec_node_apply_gt A (B △ C) (by rw [h0]; omega),
     toPalloVec_node_apply_gt B C (by dsimp only; rw [h0]; omega),
     toPalloVec_node_apply_gt (A △ B) C (by simp [BinaryTree.numNodes]; omega)]
-  exact congrArg (toPalloVec C).1 (Fin.ext (by
-    change idx.1 - (A.numNodes + 1) - (B.numNodes + 1) =
-      idx.1 - ((A.numNodes + B.numNodes + 1) + 1); omega))
+  exact congrArg (toPalloVec C).val (Fin.ext (by
+    change idx.val - (A.numNodes + 1) - (B.numNodes + 1) =
+      idx.val - ((A.numNodes + B.numNodes + 1) + 1); omega))
 
 /-- Every one-step rotation strictly increases the tree bracket vector `toPalloVec`. -/
 theorem RotationStep.toPalloVec_lt {t t' : BinaryTree Unit} (h : RotationStep t t') :
@@ -192,17 +192,17 @@ theorem RotationStep.toPalloVec_lt {t t' : BinaryTree Unit} (h : RotationStep t 
     rw [PalloVec.lt_iff]
     let piv : Fin ((A △ B) △ C).numNodes :=
       ⟨A.numNodes + 1 + B.numNodes, by simp [BinaryTree.numNodes]; omega⟩
-    have hpiv1 : (PalloVec.cast hn (toPalloVec (A △ (B △ C)))).1 piv = B.numNodes := by
+    have hpiv1 : (PalloVec.cast hn (toPalloVec (A △ (B △ C)))).val piv = B.numNodes := by
       rw [PalloVec.val_cast_apply,
         toPalloVec_node_apply_gt A (B △ C)
           (by change A.numNodes + 1 ≤ A.numNodes + 1 + B.numNodes; omega),
         toPalloVec_node_apply_eq B C
           (by change A.numNodes + 1 + B.numNodes - (A.numNodes + 1) = B.numNodes; omega)]
-    have hpiv2 : (toPalloVec ((A △ B) △ C)).1 piv = A.numNodes + B.numNodes + 1 := by
+    have hpiv2 : (toPalloVec ((A △ B) △ C)).val piv = A.numNodes + B.numNodes + 1 := by
       rw [toPalloVec_node_apply_eq (A △ B) C (by simp [BinaryTree.numNodes, piv]; omega)]
       simp [BinaryTree.numNodes]
     refine ⟨fun idx ↦ ?_, piv, by rw [hpiv1, hpiv2]; omega⟩
-    by_cases h : idx.1 = A.numNodes + 1 + B.numNodes
+    by_cases h : idx.val = A.numNodes + 1 + B.numNodes
     · rw [show idx = piv from Fin.ext h, hpiv1, hpiv2]; omega
     · rw [toPalloVec_root_rotation_agree A B C h]
   | left R hstep ih =>
@@ -238,17 +238,17 @@ private lemma exists_rotationStep_of_target :
     ∀ (R A : BinaryTree Unit) (f : Fin (A △ R).numNodes → ℕ) (k' : ℕ)
       (hk' : k' < (A △ R).numNodes),
       A.numNodes < k' →
-      (∀ i : Fin (A △ R).numNodes, (toPalloVec (A △ R)).1 i ≤ f i) →
+      (∀ i : Fin (A △ R).numNodes, (toPalloVec (A △ R)).val i ≤ f i) →
       k' ≤ f ⟨k', hk'⟩ →
-      (∀ i : Fin (A △ R).numNodes, k' < i.1 → f i + (k' + 1) ≤ i.1) →
+      (∀ i : Fin (A △ R).numNodes, k' < i.val → f i + (k' + 1) ≤ i.val) →
       ∃ (t₁ : BinaryTree Unit) (hstep : RotationStep (A △ R) t₁),
-        ∀ i : Fin t₁.numNodes, (toPalloVec t₁).1 i ≤ f (i.cast hstep.numNodes_eq.symm)
+        ∀ i : Fin t₁.numNodes, (toPalloVec t₁).val i ≤ f (i.cast hstep.numNodes_eq.symm)
   | .nil, A, _, k', hk', hAk, _, _, _ => by
     simp [BinaryTree.numNodes] at hk'; omega
   | .node () B C, A, f, k', hk', hAk, hle, hfk', hgt => by
     have hpiv_lt : A.numNodes + 1 + B.numNodes < (A △ (B △ C)).numNodes := by
       simp [BinaryTree.numNodes]; omega
-    have hbpiv : (toPalloVec (A △ (B △ C))).1 ⟨A.numNodes + 1 + B.numNodes, hpiv_lt⟩ =
+    have hbpiv : (toPalloVec (A △ (B △ C))).val ⟨A.numNodes + 1 + B.numNodes, hpiv_lt⟩ =
         B.numNodes := by
       rw [toPalloVec_node_apply_gt A (B △ C)
           (by change A.numNodes + 1 ≤ A.numNodes + 1 + B.numNodes; omega),
@@ -261,10 +261,10 @@ private lemma exists_rotationStep_of_target :
       rw [hbpiv] at h2; dsimp only at h1; omega
     by_cases hab_eq : A.numNodes + 1 + B.numNodes = k'
     · refine ⟨(A △ B) △ C, .root A B C, fun idx ↦ ?_⟩
-      by_cases hidx : idx.1 = A.numNodes + 1 + B.numNodes
+      by_cases hidx : idx.val = A.numNodes + 1 + B.numNodes
       · have heq_k : idx.cast (RotationStep.root A B C).numNodes_eq.symm = ⟨k', hk'⟩ :=
-          Fin.ext (by change idx.1 = k'; omega)
-        have hval : (toPalloVec ((A △ B) △ C)).1 idx = k' := by
+          Fin.ext (by change idx.val = k'; omega)
+        have hval : (toPalloVec ((A △ B) △ C)).val idx = k' := by
           rw [toPalloVec_node_apply_eq (A △ B) C (by simp [BinaryTree.numNodes]; omega)]
           simp [BinaryTree.numNodes]; omega
         rw [hval, heq_k]; exact hfk'
@@ -275,52 +275,53 @@ private lemma exists_rotationStep_of_target :
       have hr'_lt : r' < (B △ C).numNodes := by
         have hk'_n : k' < A.numNodes + (B.numNodes + C.numNodes + 1) + 1 := hk'
         change k' - (A.numNodes + 1) < B.numNodes + C.numNodes + 1; omega
-      have hsub_lt : ∀ s : Fin (B △ C).numNodes, A.numNodes + 1 + s.1 < (A △ (B △ C)).numNodes := by
-        intro s; have hs : s.1 < B.numNodes + C.numNodes + 1 := s.2
-        change A.numNodes + 1 + s.1 < A.numNodes + (B.numNodes + C.numNodes + 1) + 1; omega
-      let fR : Fin (B △ C).numNodes → ℕ := fun s ↦ f ⟨A.numNodes + 1 + s.1, hsub_lt s⟩
+      have hsub_lt : ∀ s : Fin (B △ C).numNodes,
+          A.numNodes + 1 + s.val < (A △ (B △ C)).numNodes := by
+        intro s; have hs : s.val < B.numNodes + C.numNodes + 1 := s.isLt
+        change A.numNodes + 1 + s.val < A.numNodes + (B.numNodes + C.numNodes + 1) + 1; omega
+      let fR : Fin (B △ C).numNodes → ℕ := fun s ↦ f ⟨A.numNodes + 1 + s.val, hsub_lt s⟩
       obtain ⟨R₁, hRstep, hRle⟩ := exists_rotationStep_of_target C B fR r' hr'_lt
         (by dsimp only [r']; omega)
         (fun s ↦ by
-          have hs := hle ⟨A.numNodes + 1 + s.1, hsub_lt s⟩
+          have hs := hle ⟨A.numNodes + 1 + s.val, hsub_lt s⟩
           rw [toPalloVec_node_apply_gt A (B △ C) (by dsimp only; omega)] at hs
-          refine le_trans (le_of_eq (congrArg (toPalloVec (B △ C)).1 (Fin.ext ?_))) hs
-          change s.1 = A.numNodes + 1 + s.1 - (A.numNodes + 1); omega)
+          refine le_trans (le_of_eq (congrArg (toPalloVec (B △ C)).val (Fin.ext ?_))) hs
+          change s.val = A.numNodes + 1 + s.val - (A.numNodes + 1); omega)
         (by
-          have heq : (⟨A.numNodes + 1 + (⟨r', hr'_lt⟩ : Fin (B △ C).numNodes).1,
+          have heq : (⟨A.numNodes + 1 + (⟨r', hr'_lt⟩ : Fin (B △ C).numNodes).val,
               hsub_lt ⟨r', hr'_lt⟩⟩ : Fin (A △ (B △ C)).numNodes) = ⟨k', hk'⟩ :=
             Fin.ext (by dsimp only [r']; omega)
           dsimp only [fR]; rw [heq]; omega)
         (fun s hs ↦ by
-          have hs_gt := hgt ⟨A.numNodes + 1 + s.1, hsub_lt s⟩
+          have hs_gt := hgt ⟨A.numNodes + 1 + s.val, hsub_lt s⟩
             (by dsimp only [r'] at hs ⊢; omega)
           dsimp only [fR, r'] at hs_gt ⊢; omega)
       refine ⟨A △ R₁, .right A hRstep, fun idx ↦ ?_⟩
       let idx₀ := idx.cast (RotationStep.right A hRstep).numNodes_eq.symm
-      have h0 : idx₀.1 = idx.1 := rfl
-      by_cases hlt_a : idx.1 < A.numNodes
+      have h0 : idx₀.val = idx.val := rfl
+      by_cases hlt_a : idx.val < A.numNodes
       · have h1 := toPalloVec_node_apply_lt A R₁ (idx := idx) hlt_a
         have h2 := toPalloVec_node_apply_lt A (B △ C) (idx := idx₀) (h0 ▸ hlt_a)
-        have h12 : (toPalloVec (A △ R₁)).1 idx = (toPalloVec (A △ (B △ C))).1 idx₀ := by
+        have h12 : (toPalloVec (A △ R₁)).val idx = (toPalloVec (A △ (B △ C))).val idx₀ := by
           rw [h1, h2]; rfl
         rw [h12]; exact hle idx₀
-      · by_cases heq_a : idx.1 = A.numNodes
+      · by_cases heq_a : idx.val = A.numNodes
         · have h1 := toPalloVec_node_apply_eq A R₁ (idx := idx) heq_a
           have h2 := toPalloVec_node_apply_eq A (B △ C) (idx := idx₀) (h0 ▸ heq_a)
           rw [h1, ← h2]; exact hle idx₀
         · rw [toPalloVec_node_apply_gt A R₁ (by omega)]
-          have hs := hRle ⟨idx.1 - (A.numNodes + 1), by
-            have := idx.2; simp [BinaryTree.numNodes] at this; omega⟩
+          have hs := hRle ⟨idx.val - (A.numNodes + 1), by
+            have := idx.isLt; simp [BinaryTree.numNodes] at this; omega⟩
           dsimp only [fR] at hs
           refine hs.trans (le_of_eq (congrArg f (Fin.ext ?_)))
-          change A.numNodes + 1 + (idx.1 - (A.numNodes + 1)) = idx.1; omega
+          change A.numNodes + 1 + (idx.val - (A.numNodes + 1)) = idx.val; omega
 
 private lemma splitRoot_toPalloVec_node (A R : BinaryTree Unit) :
     PalloVec.splitRoot (PalloVec.cast (rfl : (A △ R).numNodes = (A.numNodes + R.numNodes) + 1)
       (toPalloVec (A △ R))) = ⟨A.numNodes, by omega⟩ := by
   let n := A.numNodes + R.numNodes
   let k : Fin (n + 1) := ⟨A.numNodes, by omega⟩
-  have hr : R.numNodes = n - k.1 := by dsimp [n, k]; omega
+  have hr : R.numNodes = n - k.val := by dsimp [n, k]; omega
   have heq : PalloVec.cast (rfl : (A △ R).numNodes = n + 1) (toPalloVec (A △ R)) =
       PalloVec.cast (DyckAreaVec.graft_length_eq n k)
         (PalloVec.igraft (toPalloVec A) (PalloVec.cast hr (toPalloVec R))) := by
@@ -332,7 +333,8 @@ private lemma splitRoot_toPalloVec_node (A R : BinaryTree Unit) :
 private lemma tamariLE_of_toPalloVec_le_aux :
     ∀ (n d : ℕ) (t t' : BinaryTree Unit), t'.numNodes = n → ∀ (hn : t.numNodes = t'.numNodes),
       PalloVec.cast hn (toPalloVec t) ≤ toPalloVec t' →
-      ∑ i : Fin t'.numNodes, ((toPalloVec t').1 i - (PalloVec.cast hn (toPalloVec t)).1 i) = d →
+      ∑ i : Fin t'.numNodes,
+        ((toPalloVec t').val i - (PalloVec.cast hn (toPalloVec t)).val i) = d →
       TamariLE t t' := by
   intro n; induction n using Nat.strongRecOn with
   | ind n ihn =>
@@ -344,13 +346,13 @@ private lemma tamariLE_of_toPalloVec_le_aux :
         simp at hn
       · rcases t with _ | ⟨⟨⟩, A, R⟩; · simp at hn
         have hn_num : A.numNodes + R.numNodes + 1 = A'.numNodes + R'.numNodes + 1 := hn
-        have hfix_A : (toPalloVec (A' △ R')).1 ⟨A.numNodes, by
+        have hfix_A : (toPalloVec (A' △ R')).val ⟨A.numNodes, by
             have := A.numNodes.zero_le; simp [BinaryTree.numNodes]; omega⟩ = A.numNodes := by
           refine le_antisymm ((toPalloVec (A' △ R')).le_index _) ?_
           have h := hle ⟨A.numNodes, by simp [BinaryTree.numNodes]; omega⟩
           rwa [PalloVec.val_cast_apply, toPalloVec_node_apply_eq A R rfl] at h
-        have hw'_gt : ∀ i : Fin (A' △ R').numNodes, A'.numNodes < i.1 →
-            (toPalloVec (A' △ R')).1 i + (A'.numNodes + 1) ≤ i.1 := fun i hi ↦ by
+        have hw'_gt : ∀ i : Fin (A' △ R').numNodes, A'.numNodes < i.val →
+            (toPalloVec (A' △ R')).val i + (A'.numNodes + 1) ≤ i.val := fun i hi ↦ by
           let w' := PalloVec.cast (rfl : (A' △ R').numNodes = (A'.numNodes + R'.numNodes) + 1)
             (toPalloVec (A' △ R'))
           have hg := PalloVec.val_add_splitRoot_succ_le_of_gt w'
@@ -365,35 +367,35 @@ private lemma tamariLE_of_toPalloVec_le_aux :
           rw [hfix_A] at hg; dsimp only at hg; omega
         by_cases hkk' : A.numNodes = A'.numNodes
         · have hA_le : PalloVec.cast hkk' (toPalloVec A) ≤ toPalloVec A' := fun i ↦ by
-            have hi := hle ⟨i.1, by have := i.2; simp [BinaryTree.numNodes]; omega⟩
+            have hi := hle ⟨i.val, by have := i.isLt; simp [BinaryTree.numNodes]; omega⟩
             rw [PalloVec.val_cast_apply]
             rwa [PalloVec.val_cast_apply,
-              toPalloVec_node_apply_lt A R (by change i.1 < A.numNodes; have := i.2; omega),
-              toPalloVec_node_apply_lt A' R' i.2] at hi
+              toPalloVec_node_apply_lt A R (by change i.val < A.numNodes; have := i.isLt; omega),
+              toPalloVec_node_apply_lt A' R' i.isLt] at hi
           have hR_eq : R.numNodes = R'.numNodes := by omega
           have hR_le : PalloVec.cast hR_eq (toPalloVec R) ≤ toPalloVec R' := fun j ↦ by
-            have hj := hle ⟨A'.numNodes + 1 + j.1,
-              by have := j.2; simp [BinaryTree.numNodes]; omega⟩
+            have hj := hle ⟨A'.numNodes + 1 + j.val,
+              by have := j.isLt; simp [BinaryTree.numNodes]; omega⟩
             rw [PalloVec.val_cast_apply,
               toPalloVec_node_apply_gt A R
-                (by change A.numNodes + 1 ≤ A'.numNodes + 1 + j.1; omega),
+                (by change A.numNodes + 1 ≤ A'.numNodes + 1 + j.val; omega),
               toPalloVec_node_apply_gt A' R' (by dsimp only; omega)] at hj
             rw [PalloVec.val_cast_apply]
-            refine le_trans (le_of_eq (congrArg (toPalloVec R).1 (Fin.ext ?_)))
-              (hj.trans (le_of_eq (congrArg (toPalloVec R').1 (Fin.ext ?_))))
-            · change j.1 = A'.numNodes + 1 + j.1 - (A.numNodes + 1); omega
-            · change A'.numNodes + 1 + j.1 - (A'.numNodes + 1) = j.1; omega
+            refine le_trans (le_of_eq (congrArg (toPalloVec R).val (Fin.ext ?_)))
+              (hj.trans (le_of_eq (congrArg (toPalloVec R').val (Fin.ext ?_))))
+            · change j.val = A'.numNodes + 1 + j.val - (A.numNodes + 1); omega
+            · change A'.numNodes + 1 + j.val - (A'.numNodes + 1) = j.val; omega
           exact TamariLE.node
             (ihn A'.numNodes (by subst ht'; simp [BinaryTree.numNodes]) _ A A' rfl hkk' hA_le rfl)
             (ihn R'.numNodes (by subst ht'; simp [BinaryTree.numNodes]) _ R R' rfl hR_eq hR_le rfl)
         · have hk'_lt_t : A'.numNodes < (A △ R).numNodes := by
             simp [BinaryTree.numNodes]; omega
-          let f : Fin (A △ R).numNodes → ℕ := fun i ↦ (toPalloVec (A' △ R')).1 (i.cast hn)
+          let f : Fin (A △ R).numNodes → ℕ := fun i ↦ (toPalloVec (A' △ R')).val (i.cast hn)
           obtain ⟨t₁, hstep, ht₁_le⟩ := exists_rotationStep_of_target R A f A'.numNodes hk'_lt_t
             (by omega)
             (fun i ↦ by
               have hi := hle (i.cast hn); rw [PalloVec.val_cast_apply] at hi
-              exact (le_of_eq (congrArg (toPalloVec (A △ R)).1 (Fin.ext rfl))).trans hi)
+              exact (le_of_eq (congrArg (toPalloVec (A △ R)).val (Fin.ext rfl))).trans hi)
             (by
               dsimp only [f]
               rw [toPalloVec_node_apply_eq A' R' rfl])
@@ -402,7 +404,7 @@ private lemma tamariLE_of_toPalloVec_le_aux :
           have ht₁_le' : PalloVec.cast hn₁ (toPalloVec t₁) ≤ toPalloVec (A' △ R') := fun idx ↦ by
             have hi := ht₁_le (idx.cast hn₁.symm)
             rw [PalloVec.val_cast_apply]
-            exact hi.trans (le_of_eq (congrArg (toPalloVec (A' △ R')).1 (Fin.ext rfl)))
+            exact hi.trans (le_of_eq (congrArg (toPalloVec (A' △ R')).val (Fin.ext rfl)))
           have hlt_t₁ : PalloVec.cast hn (toPalloVec (A △ R)) <
               PalloVec.cast hn₁ (toPalloVec t₁) := by
             have hcast := (PalloVec.cast hn₁).lt_iff_lt.mpr hstep.toPalloVec_lt
@@ -411,15 +413,15 @@ private lemma tamariLE_of_toPalloVec_le_aux :
           refine Relation.ReflTransGen.head hstep (ihd _ ?_ t₁ (A' △ R') ht' hn₁ ht₁_le' rfl)
           rw [← hd]
           refine Finset.sum_lt_sum (fun i _ ↦ ?_) ⟨idx₀, Finset.mem_univ idx₀, ?_⟩
-          · have h1 : (PalloVec.cast hn (toPalloVec (A △ R))).1 i ≤
-                (PalloVec.cast hn₁ (toPalloVec t₁)).1 i := hle_tt₁ i
+          · have h1 : (PalloVec.cast hn (toPalloVec (A △ R))).val i ≤
+                (PalloVec.cast hn₁ (toPalloVec t₁)).val i := hle_tt₁ i
             exact Nat.sub_le_sub_left h1 _
-          · have : (PalloVec.cast hn (toPalloVec (A △ R))).1 idx₀ <
-                (PalloVec.cast hn₁ (toPalloVec t₁)).1 idx₀ := hlt_idx₀
-            have : (PalloVec.cast hn₁ (toPalloVec t₁)).1 idx₀ ≤
-                (toPalloVec (A' △ R')).1 idx₀ := ht₁_le' idx₀
-            change _ < (toPalloVec (A' △ R')).1 idx₀ -
-              (PalloVec.cast hn (toPalloVec (A △ R))).1 idx₀
+          · have : (PalloVec.cast hn (toPalloVec (A △ R))).val idx₀ <
+                (PalloVec.cast hn₁ (toPalloVec t₁)).val idx₀ := hlt_idx₀
+            have : (PalloVec.cast hn₁ (toPalloVec t₁)).val idx₀ ≤
+                (toPalloVec (A' △ R')).val idx₀ := ht₁_le' idx₀
+            change _ < (toPalloVec (A' △ R')).val idx₀ -
+              (PalloVec.cast hn (toPalloVec (A △ R))).val idx₀
             omega
 
 /-- **Pallo's Tamari Representation Theorem**: on rooted binary trees of the same size, the
@@ -432,11 +434,13 @@ theorem tamariLE_iff_toPalloVec_le {t t' : BinaryTree Unit} (hn : t.numNodes = t
 /-- Pallo's theorem on `BinaryTree.treesOfNumNodesEq n`: $t \le_{\mathrm{Tam}} t'$ if and only if
 their Pallo bracket vectors satisfy `treesEquivPalloVec n t ≤ treesEquivPalloVec n t'`. -/
 theorem tamariLE_iff_treesEquivPalloVec_le {n : ℕ} (t t' : BinaryTree.treesOfNumNodesEq n) :
-    TamariLE t.1 t'.1 ↔ treesEquivPalloVec n t ≤ treesEquivPalloVec n t' := by
-  have hn : t.1.numNodes = t'.1.numNodes :=
-    (BinaryTree.mem_treesOfNumNodesEq.mp t.2).trans (BinaryTree.mem_treesOfNumNodesEq.mp t'.2).symm
+    TamariLE t.val t'.val ↔ treesEquivPalloVec n t ≤ treesEquivPalloVec n t' := by
+  have hn : t.val.numNodes = t'.val.numNodes :=
+    (BinaryTree.mem_treesOfNumNodesEq.mp t.property).trans
+      (BinaryTree.mem_treesOfNumNodesEq.mp t'.property).symm
   rw [tamariLE_iff_toPalloVec_le hn, treesEquivPalloVec_apply, treesEquivPalloVec_apply,
-    ← (PalloVec.cast (BinaryTree.mem_treesOfNumNodesEq.mp t'.2)).le_iff_le, PalloVec.cast_trans]
+    ← (PalloVec.cast (BinaryTree.mem_treesOfNumNodesEq.mp t'.property)).le_iff_le,
+    PalloVec.cast_trans]
 
 /-- Antisymmetry of the Tamari rotation relation on rooted binary trees. -/
 theorem TamariLE.antisymm {t t' : BinaryTree Unit} (h₁ : TamariLE t t') (h₂ : TamariLE t' t) :
@@ -451,7 +455,7 @@ theorem TamariLE.antisymm {t t' : BinaryTree Unit} (h₁ : TamariLE t t') (h₂ 
 `PalloVec n`, whose order relation is definitionally `BinaryTree.TamariLE`. -/
 scoped instance instLatticeTreesOfNumNodesEq (n : ℕ) :
     Lattice (BinaryTree.treesOfNumNodesEq n) where
-  le t t' := TamariLE t.1 t'.1
+  le t t' := TamariLE t.val t'.val
   le_refl _ := .refl
   le_trans _ _ _ := Relation.ReflTransGen.trans
   le_antisymm _ _ h₁ h₂ := Subtype.ext (TamariLE.antisymm h₁ h₂)
@@ -489,8 +493,8 @@ def treesOrderIsoPalloVec (n : ℕ) : BinaryTree.treesOfNumNodesEq n ≃o PalloV
 
 /-- At index `0`, `toDyckAreaVec (l △ r)` evaluates to `0`. -/
 theorem toDyckAreaVec_node_zero (l r : BinaryTree Unit)
-    {idx : Fin (l △ r).numNodes} (h0 : idx.1 = 0) :
-    (toDyckAreaVec (l △ r)).1 idx = 0 := by
+    {idx : Fin (l △ r).numNodes} (h0 : idx.val = 0) :
+    (toDyckAreaVec (l △ r)).val idx = 0 := by
   have hh : l.numNodes + 1 + r.numNodes = (l △ r).numNodes := by
     simp [BinaryTree.numNodes, Nat.add_right_comm]
   rw [toDyckAreaVec_node, DyckAreaVec.val_cast_apply]
@@ -499,16 +503,16 @@ theorem toDyckAreaVec_node_zero (l r : BinaryTree Unit)
 
 /-- Evaluation of `toDyckAreaVec (l △ r)` on left-subtree indices `1 ≤ idx ≤ l.numNodes`. -/
 theorem toDyckAreaVec_node_of_le (l r : BinaryTree Unit) {idx : Fin (l △ r).numNodes}
-    (h1 : 1 ≤ idx.1) (hle : idx.1 ≤ l.numNodes) :
-    (toDyckAreaVec (l △ r)).1 idx = (toDyckAreaVec l).1 ⟨idx.1 - 1, by omega⟩ + 1 := by
+    (h1 : 1 ≤ idx.val) (hle : idx.val ≤ l.numNodes) :
+    (toDyckAreaVec (l △ r)).val idx = (toDyckAreaVec l).val ⟨idx.val - 1, by omega⟩ + 1 := by
   rw [toDyckAreaVec_node, DyckAreaVec.val_cast_apply]
   exact DyckAreaVec.val_graft_of_le (toDyckAreaVec l) (toDyckAreaVec r) h1 hle
 
 /-- Evaluation of `toDyckAreaVec (l △ r)` on right-subtree indices `l.numNodes + 1 ≤ idx`. -/
 theorem toDyckAreaVec_node_of_gt (l r : BinaryTree Unit) {idx : Fin (l △ r).numNodes}
-    (hgt : l.numNodes + 1 ≤ idx.1) :
-    (toDyckAreaVec (l △ r)).1 idx = (toDyckAreaVec r).1 ⟨idx.1 - (l.numNodes + 1), by
-      have := idx.2; simp [BinaryTree.numNodes] at this; omega⟩ := by
+    (hgt : l.numNodes + 1 ≤ idx.val) :
+    (toDyckAreaVec (l △ r)).val idx = (toDyckAreaVec r).val ⟨idx.val - (l.numNodes + 1), by
+      have := idx.isLt; simp [BinaryTree.numNodes] at this; omega⟩ := by
   rw [toDyckAreaVec_node, DyckAreaVec.val_cast_apply]
   exact DyckAreaVec.val_graft_of_gt (toDyckAreaVec l) (toDyckAreaVec r) hgt
 
@@ -522,58 +526,59 @@ theorem RotationStep.toDyckAreaVec_lt {t t' : BinaryTree Unit} (h : RotationStep
     rw [DyckAreaVec.lt_iff]
     let piv : Fin ((A △ B) △ C).numNodes :=
       ⟨A.numNodes + 1, by simp [BinaryTree.numNodes]; omega⟩
-    have hpiv_lhs : (DyckAreaVec.cast hn (toDyckAreaVec (A △ (B △ C)))).1 piv = 0 := by
+    have hpiv_lhs : (DyckAreaVec.cast hn (toDyckAreaVec (A △ (B △ C)))).val piv = 0 := by
       rw [DyckAreaVec.val_cast_apply,
         toDyckAreaVec_node_of_gt A (B △ C) (by change A.numNodes + 1 ≤ A.numNodes + 1; omega),
         toDyckAreaVec_node_zero B C (by change A.numNodes + 1 - (A.numNodes + 1) = 0; omega)]
-    have hpiv_rhs : 1 ≤ (toDyckAreaVec ((A △ B) △ C)).1 piv := by
+    have hpiv_rhs : 1 ≤ (toDyckAreaVec ((A △ B) △ C)).val piv := by
       rw [toDyckAreaVec_node_of_le (A △ B) C (by dsimp [piv]; omega)
         (by simp [BinaryTree.numNodes, piv])]
       exact Nat.le_add_left 1 _
     refine ⟨fun idx ↦ ?_, piv, by omega⟩
     rw [DyckAreaVec.val_cast_apply]
     let idx₀ := idx.cast hn.symm
-    change (toDyckAreaVec (A △ (B △ C))).1 idx₀ ≤ (toDyckAreaVec ((A △ B) △ C)).1 idx
-    have h0val : idx₀.1 = idx.1 := rfl
-    by_cases h0 : idx.1 = 0
+    change (toDyckAreaVec (A △ (B △ C))).val idx₀ ≤ (toDyckAreaVec ((A △ B) △ C)).val idx
+    have h0val : idx₀.val = idx.val := rfl
+    by_cases h0 : idx.val = 0
     · rw [toDyckAreaVec_node_zero A (B △ C) (h0val ▸ h0), toDyckAreaVec_node_zero (A △ B) C h0]
-    by_cases heq_a1 : idx.1 = A.numNodes + 1
+    by_cases heq_a1 : idx.val = A.numNodes + 1
     · have hl := hpiv_lhs
       rw [← show idx = piv from Fin.ext heq_a1, DyckAreaVec.val_cast_apply] at hl
-      change (toDyckAreaVec (A △ (B △ C))).1 idx₀ = 0 at hl; omega
-    by_cases h1 : idx.1 = 1
+      change (toDyckAreaVec (A △ (B △ C))).val idx₀ = 0 at hl; omega
+    by_cases h1 : idx.val = 1
     · have ha_pos : 1 ≤ A.numNodes := by dsimp [piv] at *; omega
       rw [toDyckAreaVec_node_of_le A (B △ C) (by rw [h0val]; omega) (by rw [h0val]; omega),
         toDyckAreaVec_node_of_le (A △ B) C (by omega) (by simp [BinaryTree.numNodes]; omega),
         toDyckAreaVec_node_zero A B (by dsimp only; omega)]
-      have hu0 := (toDyckAreaVec A).le_index ⟨idx₀.1 - 1, by rw [h0val]; omega⟩
-      change (toDyckAreaVec A).1 _ ≤ idx.1 - 1 at hu0; omega
-    by_cases hle_a : idx.1 ≤ A.numNodes
+      have hu0 := (toDyckAreaVec A).le_index ⟨idx₀.val - 1, by rw [h0val]; omega⟩
+      change (toDyckAreaVec A).val _ ≤ idx.val - 1 at hu0; omega
+    by_cases hle_a : idx.val ≤ A.numNodes
     · rw [toDyckAreaVec_node_of_le A (B △ C) (by rw [h0val]; omega) (h0val ▸ hle_a),
         toDyckAreaVec_node_of_le (A △ B) C (by omega) (by simp [BinaryTree.numNodes]; omega),
         toDyckAreaVec_node_of_le A B (by dsimp only; omega) (by dsimp only; omega)]
-      let r : Fin A.numNodes := ⟨idx.1 - 2, by omega⟩
-      have hr : r.1 + 1 < A.numNodes := by dsimp only [r]; omega
+      let r : Fin A.numNodes := ⟨idx.val - 2, by omega⟩
+      have hr : r.val + 1 < A.numNodes := by dsimp only [r]; omega
       have hstep := (toDyckAreaVec A).step_le r hr
-      rw [show (⟨idx₀.1 - 1, by rw [h0val]; omega⟩ : Fin A.numNodes) = ⟨r.1 + 1, hr⟩ from
-          Fin.ext (by change idx.1 - 1 = idx.1 - 2 + 1; omega),
-        show (⟨idx.1 - 1 - 1, by omega⟩ : Fin A.numNodes) = r from
-          Fin.ext (by change idx.1 - 1 - 1 = idx.1 - 2; omega)]; omega
-    by_cases hle_ab : idx.1 ≤ A.numNodes + 1 + B.numNodes
+      rw [show (⟨idx₀.val - 1, by rw [h0val]; omega⟩ : Fin A.numNodes) = ⟨r.val + 1, hr⟩ from
+          Fin.ext (by change idx.val - 1 = idx.val - 2 + 1; omega),
+        show (⟨idx.val - 1 - 1, by omega⟩ : Fin A.numNodes) = r from
+          Fin.ext (by change idx.val - 1 - 1 = idx.val - 2; omega)]; omega
+    by_cases hle_ab : idx.val ≤ A.numNodes + 1 + B.numNodes
     · rw [toDyckAreaVec_node_of_gt A (B △ C) (by rw [h0val]; omega),
         toDyckAreaVec_node_of_le B C (by dsimp only; rw [h0val]; omega)
           (by dsimp only; rw [h0val]; omega),
         toDyckAreaVec_node_of_le (A △ B) C (by omega) (by simp [BinaryTree.numNodes]; omega),
         toDyckAreaVec_node_of_gt A B (by dsimp only; omega),
-        show (⟨idx₀.1 - (A.numNodes + 1) - 1, by rw [h0val]; omega⟩ : Fin B.numNodes) =
-          ⟨idx.1 - 1 - (A.numNodes + 1), by omega⟩ from
-          Fin.ext (by change idx.1 - (A.numNodes + 1) - 1 = idx.1 - 1 - (A.numNodes + 1); omega)]
+        show (⟨idx₀.val - (A.numNodes + 1) - 1, by rw [h0val]; omega⟩ : Fin B.numNodes) =
+          ⟨idx.val - 1 - (A.numNodes + 1), by omega⟩ from
+          Fin.ext (by
+            change idx.val - (A.numNodes + 1) - 1 = idx.val - 1 - (A.numNodes + 1); omega)]
     rw [toDyckAreaVec_node_of_gt A (B △ C) (by rw [h0val]; omega),
       toDyckAreaVec_node_of_gt B C (by dsimp only; rw [h0val]; omega),
       toDyckAreaVec_node_of_gt (A △ B) C (by simp [BinaryTree.numNodes]; omega)]
-    exact le_of_eq (congrArg (toDyckAreaVec C).1 (Fin.ext (by
-      change idx.1 - (A.numNodes + 1) - (B.numNodes + 1) =
-        idx.1 - ((A.numNodes + B.numNodes + 1) + 1); omega)))
+    exact le_of_eq (congrArg (toDyckAreaVec C).val (Fin.ext (by
+      change idx.val - (A.numNodes + 1) - (B.numNodes + 1) =
+        idx.val - ((A.numNodes + B.numNodes + 1) + 1); omega)))
   | left R hstep ih =>
     have h1 : DyckAreaVec.cast (RotationStep.left R hstep).numNodes_eq (toDyckAreaVec (_ △ R)) =
         DyckAreaVec.cast (by simp [BinaryTree.numNodes, Nat.add_right_comm])
@@ -711,14 +716,15 @@ theorem strictMono_toDyckAreaVecEquiv (n : ℕ) : StrictMono (toDyckAreaVecEquiv
   intro u v huv
   let t := (BinaryTree.treesEquivPalloVec n).symm u
   let t' := (BinaryTree.treesEquivPalloVec n).symm v
-  have htam : BinaryTree.TamariLE t.1 t'.1 :=
+  have htam : BinaryTree.TamariLE t.val t'.val :=
     (BinaryTree.tamariLE_iff_treesEquivPalloVec_le t t').mpr
       (by simpa [t, t'] using huv.le)
-  have hne : t.1 ≠ t'.1 := fun h ↦ huv.ne <| by
+  have hne : t.val ≠ t'.val := fun h ↦ huv.ne <| by
     have hsub : t = t' := Subtype.ext h
     simpa [t, t'] using congrArg (BinaryTree.treesEquivPalloVec n) hsub
   have hlt := htam.toDyckAreaVec_lt_of_ne hne
-  have hcast := (DyckAreaVec.cast (BinaryTree.mem_treesOfNumNodesEq.mp t'.2)).lt_iff_lt.mpr hlt
+  have hcast :=
+    (DyckAreaVec.cast (BinaryTree.mem_treesOfNumNodesEq.mp t'.property)).lt_iff_lt.mpr hlt
   rw [DyckAreaVec.cast_trans] at hcast
   simpa [toDyckAreaVecEquiv, t, t'] using hcast
 
@@ -808,14 +814,14 @@ theorem pentagonP4_inf_pentagonP3 : pentagonP4 ⊓ pentagonP3 = pentagonP1 := by
 
 private lemma pentagon_eq_p5_of_ge {z : PalloVec 3} (h2 : pentagonP2 ≤ z) (h3 : pentagonP3 ≤ z) :
     z = pentagonP5 := by
-  have hz0 : z.1 0 = 0 := val_zero z
-  have hz1 : z.1 1 = 1 := le_antisymm (z.le_index 1) (h3 1)
-  have hz2_ge : 1 ≤ z.1 2 := h2 2
-  have hz2_le : z.1 2 ≤ 2 := z.le_index 2
-  have hz2_ne1 : z.1 2 ≠ 1 := fun h1 ↦ by
-    have hbr := z.bracket_le (i := 2) (j := 1) (by decide) (by change 2 - z.1 2 ≤ 1; omega)
-    change 2 - z.1 2 ≤ 1 - z.1 1 at hbr; omega
-  have hz2 : z.1 2 = 2 := by omega
+  have hz0 : z.val 0 = 0 := val_zero z
+  have hz1 : z.val 1 = 1 := le_antisymm (z.le_index 1) (h3 1)
+  have hz2_ge : 1 ≤ z.val 2 := h2 2
+  have hz2_le : z.val 2 ≤ 2 := z.le_index 2
+  have hz2_ne1 : z.val 2 ≠ 1 := fun h1 ↦ by
+    have hbr := z.bracket_le (i := 2) (j := 1) (by decide) (by change 2 - z.val 2 ≤ 1; omega)
+    change 2 - z.val 2 ≤ 1 - z.val 1 at hbr; omega
+  have hz2 : z.val 2 = 2 := by omega
   ext i; fin_cases i
   · exact hz0
   · exact hz1
@@ -870,7 +876,7 @@ theorem toDyckAreaVecEquiv_pentagonP3_lt_pentagonP4 :
   let t₁ : BinaryTree Unit := .nil △ .nil
   let t₃ : BinaryTree.treesOfNumNodesEq 3 := ⟨t₁ △ t₁, by simp [t₁]⟩
   let t₄ : BinaryTree.treesOfNumNodesEq 3 := ⟨(.nil △ t₁) △ .nil, by simp [t₁]⟩
-  have ht1_p : (BinaryTree.toPalloVec t₁).1 ⟨0, by simp [t₁]⟩ = 0 := by simp [t₁]
+  have ht1_p : (BinaryTree.toPalloVec t₁).val ⟨0, by simp [t₁]⟩ = 0 := by simp [t₁]
   have hp3 : BinaryTree.treesEquivPalloVec 3 t₃ = pentagonP3 := ext fun i ↦ by
     simp only [BinaryTree.treesEquivPalloVec_apply, val_cast_apply]; fin_cases i
     · exact val_zero _

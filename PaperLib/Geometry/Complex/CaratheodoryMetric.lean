@@ -661,24 +661,25 @@ theorem exists_caratheodory_extremal_open {E : Type*} [NormedAddCommGroup E] [No
   let stepθ (j : ℕ) (α : ℕ → ℕ) := Classical.choose (hstep j α)
   have hspec (j : ℕ) (α : ℕ → ℕ) := Classical.choose_spec (Classical.choose_spec (hstep j α))
   let seq : ℕ → { α : ℕ → ℕ // StrictMono α } := Nat.rec ⟨stepθ 0 id, (hspec 0 id).1⟩
-    fun j prev ↦ ⟨prev.1 ∘ stepθ (j + 1) prev.1, prev.2.comp (hspec (j + 1) prev.1).1⟩
+    fun j prev ↦ ⟨prev.val ∘ stepθ (j + 1) prev.val, prev.property.comp (hspec (j + 1) prev.val).1⟩
   let g : ℕ → E → ℂ := fun j ↦ Nat.casesOn j (Classical.choose (Classical.choose_spec (hstep 0 id)))
-    fun m ↦ Classical.choose (Classical.choose_spec (hstep (m + 1) (seq m).1))
+    fun m ↦ Classical.choose (Classical.choose_spec (hstep (m + 1) (seq m).val))
   have hg_holo (j : ℕ) : DifferentiableOn ℂ (g j) (D j) := by cases j <;> exact (hspec _ _).2.1
-  have hg_unif (j : ℕ) : TendstoUniformlyOn (fun r ↦ h ((seq j).1 r)) (g j) atTop (D j) := by
+  have hg_unif (j : ℕ) : TendstoUniformlyOn (fun r ↦ h ((seq j).val r)) (g j) atTop (D j) := by
     cases j <;> exact (hspec _ _).2.2
   have hφ_subseq (j m : ℕ) (hjm : j ≤ m) :
-      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (seq m).1 = (seq j).1 ∘ ψ := by
+      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (seq m).val = (seq j).val ∘ ψ := by
     induction hjm with
     | refl => exact ⟨id, strictMono_id, rfl⟩
     | @step m _ ih =>
       obtain ⟨ψ₁, hψ₁, h1⟩ := ih
-      exact ⟨ψ₁ ∘ stepθ (m + 1) (seq m).1, hψ₁.comp (hspec (m + 1) (seq m).1).1,
-        by change (seq m).1 ∘ stepθ (m + 1) (seq m).1 = _; rw [h1]; rfl⟩
-  let δ : ℕ → ℕ := fun k ↦ (seq k).1 k
+      exact ⟨ψ₁ ∘ stepθ (m + 1) (seq m).val, hψ₁.comp (hspec (m + 1) (seq m).val).1,
+        by change (seq m).val ∘ stepθ (m + 1) (seq m).val = _; rw [h1]; rfl⟩
+  let δ : ℕ → ℕ := fun k ↦ (seq k).val k
   have hδ_strict : StrictMono δ := fun a b hab ↦
     let ⟨ψ, hψ, heq⟩ := hφ_subseq a b hab.le
-    ((seq a).2 hab).trans_le (((seq a).2.monotone (hψ.id_le b)).trans_eq (congrFun heq b).symm)
+    ((seq a).property hab).trans_le (((seq a).property.monotone (hψ.id_le b)).trans_eq
+        (congrFun heq b).symm)
   have hδ_tendsto (j : ℕ) (z : E) (hz : z ∈ D j) :
       Tendsto (fun k ↦ h (δ k) z) atTop (𝓝 (g j z)) := by
     refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
@@ -933,8 +934,11 @@ theorem caratheodoryDist_le_innerCaratheodoryDist [IsManifold 𝓘(ℂ, E) 1 M] 
   refine csSup_le ⟨0, fun _ ↦ 0, mdifferentiable_const,
     fun _ ↦ mem_ball_self zero_lt_one, rfl, by simp⟩ ?_
   rintro _ ⟨f, hf, hmaps, hfy, rfl⟩
+  have hf_real (t : ℝ) : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, ℂ) f (σ t) := by
+    have h := (hf (σ t)).restrictScalars ℝ
+    rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
   have hfd : DifferentiableOn ℝ (f ∘ σ) (Set.Ioo 0 1) := fun t ht ↦
-    (mdifferentiableAt_iff_differentiableAt.mp (((hf (σ t)).restrictScalars ℝ).comp t
+    (mdifferentiableAt_iff_differentiableAt.mp ((hf_real t).comp t
       (hσ_diff.mdifferentiableAt (isOpen_Ioo.mem_nhds ht)))).differentiableWithinAt
   have hbound : ∀ᵐ t ∂volume, t ∈ Set.Ioo (0 : ℝ) 1 →
       ‖deriv (f ∘ σ) t‖ ≤ caratheodoryReiffen E M (σ t) (complexCurveVelocity E M σ t) :=
@@ -945,7 +949,7 @@ theorem caratheodoryDist_le_innerCaratheodoryDist [IsManifold 𝓘(ℂ, E) 1 M] 
       rw [LinearEquiv.apply_symm_apply] at hr
       have hderiv : deriv (f ∘ σ) t = mvfderiv 𝓘(ℂ, E) f (σ t) (complexCurveVelocity E M σ t) := by
         change deriv (f ∘ σ) t = mvfderiv 𝓘(ℂ, E) f (σ t) (RestrictScalars.addEquiv ℝ ℂ _ u)
-        rw [hr, ← mvfderiv_comp_apply t ((hf (σ t)).restrictScalars ℝ)
+        rw [hr, ← mvfderiv_comp_apply t (hf_real t)
           (hσ_diff.mdifferentiableAt (isOpen_Ioo.mem_nhds ht)), mvfderiv_eq_fderiv,
           ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
           ContinuousLinearEquiv.apply_symm_apply, fderiv_apply_one_eq_deriv]

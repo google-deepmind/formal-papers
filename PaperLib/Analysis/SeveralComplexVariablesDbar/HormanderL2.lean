@@ -34,6 +34,11 @@ extension from a complex hyperplane `{0} × (ι → ℂ)`.
 * `Complex.exists_contDiff_hormander_l2_ne_zero_fin_two`,
   `Complex.exists_differentiable_hyperplane_extension_fin_one`: domain-authentic active witnesses on
   `Fin 2 → ℂ` and `ℂ × (Fin 1 → ℂ)`.
+
+## References
+
+* Siarhei Finski, *Semiclassical Ohsawa-Takegoshi extension theorem and asymptotics of the
+  orthogonal Bergman kernel*, arXiv:2109.06851 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,9 +66,9 @@ variable {ι : Type*} [Fintype ι]
 private lemma memLp_c2CompactOneForm [MeasurableSpace (ι → ℂ)] [BorelSpace (ι → ℂ)]
     {μ : Measure (ι → ℂ)} [IsFiniteMeasureOnCompacts μ]
     {φ : (ι → ℂ) → ℝ} (hφ : ContDiff ℝ 2 φ) (ψ : c2CompactOneForms ι) (j : ι) :
-    MemLp (ψ.1 j) 2 (expWeightMeasure μ φ) :=
+    MemLp (ψ.val j) 2 (expWeightMeasure μ φ) :=
   memLp_two_expWeightMeasure_of_continuous_hasCompactSupport hφ.continuous
-    (ψ.2 j).1.continuous (ψ.2 j).2
+    (ψ.property j).1.continuous (ψ.property j).2
 
 section PointwiseTestAdj
 variable [DecidableEq ι]
@@ -120,62 +125,62 @@ variable [DecidableEq ι] [MeasurableSpace (ι → ℂ)] [BorelSpace (ι → ℂ
 private noncomputable def adjToLpLinearMap (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
     {φ : (ι → ℂ) → ℝ} (hφ : ContDiff ℝ 2 φ) :
     c2CompactOneForms ι →ₗ[ℂ] Lp ℂ 2 (expWeightMeasure μ φ) where
-  toFun ψ := (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.2).toLp _
+  toFun ψ := (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.property).toLp _
   map_add' ψ₁ ψ₂ := by
     refine Lp.ext ?_
-    filter_upwards [(memLp_weightedDelBarAdjOne_of_c2Compact μ hφ (ψ₁ + ψ₂).2).coeFn_toLp,
-      Lp.coeFn_add (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₁.2 |>.toLp _)
-        (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₂.2 |>.toLp _),
-      (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₁.2).coeFn_toLp,
-      (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₂.2).coeFn_toLp] with z hz had h₁ h₂
+    filter_upwards [(memLp_weightedDelBarAdjOne_of_c2Compact μ hφ (ψ₁ + ψ₂).property).coeFn_toLp,
+      Lp.coeFn_add (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₁.property |>.toLp _)
+        (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₂.property |>.toLp _),
+      (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₁.property).coeFn_toLp,
+      (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ₂.property).coeFn_toLp] with z hz had h₁ h₂
     rw [hz, had, Pi.add_apply, h₁, h₂]
-    exact weightedDelBarAdjOne_add (fun j ↦ (ψ₁.2 j).1.differentiable (by norm_num) z)
-      (fun j ↦ (ψ₂.2 j).1.differentiable (by norm_num) z)
+    exact weightedDelBarAdjOne_add (fun j ↦ (ψ₁.property j).1.differentiable (by norm_num) z)
+      (fun j ↦ (ψ₂.property j).1.differentiable (by norm_num) z)
   map_smul' c ψ := by
     refine Lp.ext ?_
-    filter_upwards [(memLp_weightedDelBarAdjOne_of_c2Compact μ hφ (c • ψ).2).coeFn_toLp,
-      Lp.coeFn_smul c (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.2 |>.toLp _),
-      (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.2).coeFn_toLp] with z hcz hsm hz
+    filter_upwards [(memLp_weightedDelBarAdjOne_of_c2Compact μ hφ (c • ψ).property).coeFn_toLp,
+      Lp.coeFn_smul c (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.property |>.toLp _),
+      (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.property).coeFn_toLp] with z hcz hsm hz
     rw [hcz, RingHom.id_apply, hsm, Pi.smul_apply, hz]
-    exact weightedDelBarAdjOne_const_smul φ c ψ.1 z
+    exact weightedDelBarAdjOne_const_smul φ c ψ.val z
 
 private noncomputable def pairingLinearMap (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
     {φ : (ι → ℂ) → ℝ} (hφ : ContDiff ℝ 2 φ) {f : ι → (ι → ℂ) → ℂ}
     (hf_mem : ∀ j, MemLp (f j) 2 (expWeightMeasure μ φ)) :
     c2CompactOneForms ι →ₗ[ℂ] ℂ where
-  toFun ψ := ∑ j : ι, ⟪(hf_mem j).toLp (f j), (memLp_c2CompactOneForm hφ ψ j).toLp (ψ.1 j)⟫_ℂ
+  toFun ψ := ∑ j : ι, ⟪(hf_mem j).toLp (f j), (memLp_c2CompactOneForm hφ ψ j).toLp (ψ.val j)⟫_ℂ
   map_add' ψ₁ ψ₂ := by
     rw [← sum_add_distrib]
     refine sum_congr rfl fun j _ ↦ ?_
     rw [← inner_add_right]
     refine congrArg _ (Lp.ext ?_)
     filter_upwards [(memLp_c2CompactOneForm (μ := μ) hφ (ψ₁ + ψ₂) j).coeFn_toLp,
-      Lp.coeFn_add ((memLp_c2CompactOneForm (μ := μ) hφ ψ₁ j).toLp (ψ₁.1 j))
-        ((memLp_c2CompactOneForm (μ := μ) hφ ψ₂ j).toLp (ψ₂.1 j)),
+      Lp.coeFn_add ((memLp_c2CompactOneForm (μ := μ) hφ ψ₁ j).toLp (ψ₁.val j))
+        ((memLp_c2CompactOneForm (μ := μ) hφ ψ₂ j).toLp (ψ₂.val j)),
       (memLp_c2CompactOneForm (μ := μ) hφ ψ₁ j).coeFn_toLp,
       (memLp_c2CompactOneForm (μ := μ) hφ ψ₂ j).coeFn_toLp] with z h12 had h1 h2
     rw [h12, had, Pi.add_apply, h1, h2]; rfl
   map_smul' c ψ := by
     rw [RingHom.id_apply, smul_eq_mul, mul_sum]
     refine sum_congr rfl fun j _ ↦ ?_
-    change ⟪(hf_mem j).toLp (f j), (memLp_c2CompactOneForm hφ (c • ψ) j).toLp ((c • ψ).1 j)⟫_ℂ =
-      c * ⟪(hf_mem j).toLp (f j), (memLp_c2CompactOneForm hφ ψ j).toLp (ψ.1 j)⟫_ℂ
+    change ⟪(hf_mem j).toLp (f j), (memLp_c2CompactOneForm hφ (c • ψ) j).toLp ((c • ψ).val j)⟫_ℂ =
+      c * ⟪(hf_mem j).toLp (f j), (memLp_c2CompactOneForm hφ ψ j).toLp (ψ.val j)⟫_ℂ
     rw [← inner_smul_right]
     refine congrArg _ (Lp.ext ?_)
     filter_upwards [(memLp_c2CompactOneForm (μ := μ) hφ (c • ψ) j).coeFn_toLp,
-      Lp.coeFn_smul c ((memLp_c2CompactOneForm (μ := μ) hφ ψ j).toLp (ψ.1 j)),
+      Lp.coeFn_smul c ((memLp_c2CompactOneForm (μ := μ) hφ ψ j).toLp (ψ.val j)),
       (memLp_c2CompactOneForm (μ := μ) hφ ψ j).coeFn_toLp] with z hcz hsm hz
     rw [hcz, hsm, Pi.smul_apply, hz]; rfl
 
 private lemma integral_conj_entire_mul_weightedDelBarAdjOne_eq_zero
     {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure] {φ : (ι → ℂ) → ℝ} (hφ : ContDiff ℝ 2 φ)
     {h : (ι → ℂ) → ℂ} (hh : Differentiable ℂ h) (ψ : c2CompactOneForms ι) :
-    ∫ z, conj (h z) * weightedDelBarAdjOne φ ψ.1 z * Real.exp (-φ z) ∂μ = 0 := by
+    ∫ z, conj (h z) * weightedDelBarAdjOne φ ψ.val z * Real.exp (-φ z) ∂μ = 0 := by
   have hh_sm : ContDiff ℝ ∞ h := (hh.contDiff_of_finiteDimensional (n := ∞)).restrict_scalars ℝ
   rw [← sum_integral_conj_conjWirtingerDeriv_eq_weightedDelBarAdjOne (μ := μ) isOpen_univ
     (hφ.contDiffOn.of_le (by norm_num)) (hh_sm.contDiffOn.of_le (by simp))
-    (fun j ↦ ((ψ.2 j).1.of_le (by norm_num)).contDiffOn)
-    (Or.inr fun j ↦ ⟨(ψ.2 j).2, subset_univ _⟩)]
+    (fun j ↦ ((ψ.property j).1.of_le (by norm_num)).contDiffOn)
+    (Or.inr fun j ↦ ⟨(ψ.property j).2, subset_univ _⟩)]
   refine sum_eq_zero fun j _ ↦ ?_
   have h0 (z : ι → ℂ) : conjWirtingerDeriv h z (Pi.single j 1) = 0 := by
     rw [(hh z).conjWirtingerDeriv_eq_zero, zero_apply]
@@ -195,7 +200,7 @@ private lemma inner_entire_eq_zero_on_closure
       (innerSL ℂ (hh_mem.toLp h)).ker := by
     rintro _ ⟨ψ, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, coe_coe, innerSL_apply_apply]
-    change ⟪hh_mem.toLp h, (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.2).toLp _⟫_ℂ = 0
+    change ⟪hh_mem.toLp h, (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.property).toLp _⟫_ℂ = 0
     rw [inner_toLp_expWeightMeasure hφ.continuous.measurable]
     exact integral_conj_entire_mul_weightedDelBarAdjOne_eq_zero hφ hh ψ
   exact fun _ hw ↦ closure_minimal hker (innerSL ℂ (hh_mem.toLp h)).isClosed_ker hw
@@ -251,27 +256,28 @@ theorem exists_hasWeakDelBarOn_hormander_l2 {μ : Measure (ι → ℂ)} [μ.IsAd
   have he_dense : DenseRange e := fun y ↦ mem_closure_iff_nhds.2 fun U hU ↦ by
     rw [nhds_induced] at hU
     obtain ⟨W, hW_nhds, hWU⟩ := hU
-    obtain ⟨_, hw_W, ψ, rfl⟩ := mem_closure_iff_nhds.1 y.2 W hW_nhds
+    obtain ⟨_, hw_W, ψ, rfl⟩ := mem_closure_iff_nhds.1 y.property W hW_nhds
     exact ⟨e ψ, hWU hw_W, ⟨ψ, rfl⟩⟩
   let L := pairingLinearMap μ hφ hf_mem
   have hL_bound (ψ : c2CompactOneForms ι) : ‖L ψ‖ ≤ √Iφ * ‖e ψ‖ := by
-    have hL_eq : L ψ = ∑ j : ι, ∫ z, conj (f j z) * ψ.1 j z * Real.exp (-φ z) ∂μ :=
+    have hL_eq : L ψ = ∑ j : ι, ∫ z, conj (f j z) * ψ.val j z * Real.exp (-φ z) ∂μ :=
       sum_congr rfl fun j _ ↦ inner_toLp_expWeightMeasure hφ_meas (hf_mem j)
         (memLp_c2CompactOneForm hφ ψ j)
-    have he_norm : ‖e ψ‖ = √(∫ z, ‖weightedDelBarAdjOne φ ψ.1 z‖ ^ 2 * Real.exp (-φ z) ∂μ) := by
+    have he_norm : ‖e ψ‖ = √(∫ z, ‖weightedDelBarAdjOne φ ψ.val z‖ ^ 2 * Real.exp (-φ z) ∂μ) := by
       have hsq : ‖(e ψ : Lp ℂ 2 (expWeightMeasure μ φ))‖ ^ 2 =
-          ∫ z, ‖weightedDelBarAdjOne φ ψ.1 z‖ ^ 2 * Real.exp (-φ z) ∂μ :=
-        norm_toLp_expWeightMeasure_sq hφ_meas (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.2)
+          ∫ z, ‖weightedDelBarAdjOne φ ψ.val z‖ ^ 2 * Real.exp (-φ z) ∂μ :=
+        norm_toLp_expWeightMeasure_sq hφ_meas
+            (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.property)
       rw [← Real.sqrt_sq (norm_nonneg (e ψ)),
         show ‖e ψ‖ = ‖(e ψ : Lp ℂ 2 (expWeightMeasure μ φ))‖ from rfl, hsq]
     rw [hL_eq, he_norm]
     exact norm_sum_integral_le_sqrt_mul_sqrt_weightedDelBarAdjOne hφ hc hc_pos hlevi hf_mem
-      hvar_int hf_closed ψ.2
+      hvar_int hf_closed ψ.property
   let ℓ : StrongDual ℂ Vbar := L.extendOfNorm e
   have hℓ_norm : ‖ℓ‖ ≤ √Iφ :=
     LinearMap.opNorm_extendOfNorm_le he_dense (Real.sqrt_nonneg Iφ) hL_bound
   let U_sub : Vbar := (InnerProductSpace.toDual ℂ Vbar).symm ℓ
-  let U_lp : Lp ℂ 2 (expWeightMeasure μ φ) := U_sub.1
+  let U_lp : Lp ℂ 2 (expWeightMeasure μ φ) := U_sub.val
   let u : (ι → ℂ) → ℂ := (U_lp : (ι → ℂ) → ℂ)
   have hu_mem : MemLp u 2 (expWeightMeasure μ φ) := Lp.memLp U_lp
   obtain ⟨hu_meas, hu_int⟩ := (memLp_two_expWeightMeasure_iff hφ_meas).1 hu_mem
@@ -282,16 +288,16 @@ theorem exists_hasWeakDelBarOn_hormander_l2 {μ : Measure (ι → ℂ)} [μ.IsAd
       (LinearIsometryEquiv.norm_map (InnerProductSpace.toDual ℂ Vbar).symm ℓ).trans_le hℓ_norm
     exact (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans_eq (Real.sq_sqrt hIφ_nn)
   have hpair_id (ψ : c2CompactOneForms ι) :
-      ∫ z, conj (u z) * weightedDelBarAdjOne φ ψ.1 z * Real.exp (-φ z) ∂μ =
-        ∑ j : ι, ∫ z, conj (f j z) * ψ.1 j z * Real.exp (-φ z) ∂μ := by
+      ∫ z, conj (u z) * weightedDelBarAdjOne φ ψ.val z * Real.exp (-φ z) ∂μ =
+        ∑ j : ι, ∫ z, conj (f j z) * ψ.val j z * Real.exp (-φ z) ∂μ := by
     have h1 : ⟪U_sub, e ψ⟫_ℂ = L ψ :=
       (InnerProductSpace.toDual_symm_apply.trans
         (LinearMap.extendOfNorm_eq he_dense ⟨√Iφ, hL_bound⟩ ψ))
     have hLHS : ⟪U_sub, e ψ⟫_ℂ =
-        ∫ z, conj (u z) * weightedDelBarAdjOne φ ψ.1 z * Real.exp (-φ z) ∂μ := by
-      change ⟪U_lp, (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.2).toLp _⟫_ℂ = _
+        ∫ z, conj (u z) * weightedDelBarAdjOne φ ψ.val z * Real.exp (-φ z) ∂μ := by
+      change ⟪U_lp, (memLp_weightedDelBarAdjOne_of_c2Compact μ hφ ψ.property).toLp _⟫_ℂ = _
       rw [hU_eq_toLp, inner_toLp_expWeightMeasure hφ_meas]
-    have hRHS : L ψ = ∑ j : ι, ∫ z, conj (f j z) * ψ.1 j z * Real.exp (-φ z) ∂μ :=
+    have hRHS : L ψ = ∑ j : ι, ∫ z, conj (f j z) * ψ.val j z * Real.exp (-φ z) ∂μ :=
       sum_congr rfl fun j _ ↦ inner_toLp_expWeightMeasure hφ_meas (hf_mem j)
         (memLp_c2CompactOneForm hφ ψ j)
     exact hLHS.symm.trans (h1.trans hRHS)
@@ -331,7 +337,7 @@ theorem exists_hasWeakDelBarOn_hormander_l2 {μ : Measure (ι → ℂ)} [μ.IsAd
     let hh_mem : MemLp h 2 (expWeightMeasure μ φ) :=
       (memLp_two_expWeightMeasure_iff hφ_meas).2 ⟨hh.continuous.aestronglyMeasurable, hh_int⟩
     rw [← inner_toLp_expWeightMeasure hφ_meas hu_mem hh_mem, ← hU_eq_toLp,
-      ← inner_conj_symm, inner_entire_eq_zero_on_closure hφ hh hh_int U_lp U_sub.2, map_zero]
+      ← inner_conj_symm, inner_entire_eq_zero_on_closure hφ hh hh_int U_lp U_sub.property, map_zero]
   exact ⟨u, hu_meas, hu_weak, hu_int, hu_orth, hU_norm_sq, hvar_le⟩
 
 /-- **Almost-everywhere uniqueness of the Kohn canonical `L²` `∂̄`-solution.** If `φ` is continuous

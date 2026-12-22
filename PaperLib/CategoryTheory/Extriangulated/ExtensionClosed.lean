@@ -50,6 +50,11 @@ This module develops extension-closed full subcategories of an extriangulated ca
   `CategoryTheory.ExtriangulatedStructure.isDeflation_ι_of_restrictToExtensionClosed`,
   `CategoryTheory.ExtriangulatedStructure.restrictToExtensionClosed_isLinear`,
   `CategoryTheory.ExtriangulatedStructure.exists_nontrivial_restrictToExtensionClosed`.
+
+## References
+
+* Jing He, Chenbei Xie, Panyue Zhou, *Homotopy cartesian squares in extriangulated categories*,
+  arXiv:2206.11429 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

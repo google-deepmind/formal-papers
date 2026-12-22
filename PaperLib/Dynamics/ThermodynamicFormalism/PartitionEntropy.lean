@@ -970,11 +970,15 @@ theorem measurePreserving_shift_infinitePi_const {α : Type*} [MeasurableSpace �
       (Measure.infinitePi fun _ : ℕ ↦ ν) (Measure.infinitePi fun _ : ℕ ↦ ν) := by
   refine ⟨measurable_shift, Measure.eq_infinitePi (fun _ : ℕ ↦ ν) fun s t ht ↦ ?_⟩
   rw [Measure.map_apply measurable_shift
-    (MeasurableSet.pi s.countable_toSet fun i _ ↦ ht i)]
+    (MeasurableSet.pi s.countable_toSet fun i hi ↦ ht i hi)]
   have hpre : (shift α) ⁻¹' Set.pi s t = Set.pi (s.map ⟨(· + 1), add_left_injective 1⟩)
         (fun j ↦ if j = 0 then Set.univ else t (j - 1)) := by
     ext x; simp [shift_apply]
-  rw [hpre, Measure.infinitePi_pi _ (fun j _ ↦ by split_ifs <;> [exact .univ; exact ht _]),
+  rw [hpre, Measure.infinitePi_pi _ (fun j hj ↦ by
+      split_ifs with h0
+      · exact .univ
+      · obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hj
+        simpa using ht i hi),
     Finset.prod_map]
   exact Finset.prod_congr rfl fun i _ ↦ by simp
 
@@ -1024,7 +1028,7 @@ private lemma infinitePi_uniformOn_wordCylinder {α : Type*} [Fintype α] [Nonem
   have hpi : wordCylinder w =
       Set.pi (Finset.range n) (fun k ↦ if hk : k < n then {w ⟨k, hk⟩} else Set.univ) := by
     ext x; simp only [wordCylinder, Set.mem_pi, Finset.mem_coe, Finset.mem_range]
-    exact ⟨fun h k hk ↦ by simp [hk, h ⟨k, hk⟩], fun h k ↦ by simpa [k.isLt] using h k.1 k.isLt⟩
+    exact ⟨fun h k hk ↦ by simp [hk, h ⟨k, hk⟩], fun h k ↦ by simpa [k.isLt] using h k.val k.isLt⟩
   have hmeas : ∀ k ∈ Finset.range n,
       MeasurableSet (if hk : k < n then ({w ⟨k, hk⟩} : Set α) else Set.univ) := fun k hk ↦ by
     simp only [Finset.mem_range.mp hk, ↓reduceDIte]; exact measurableSet_singleton _

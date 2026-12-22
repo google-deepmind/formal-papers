@@ -70,6 +70,8 @@ solvability, all proved under standard Lean axioms.
   Vector Fields*, Springer, 1983, `doi:10.1007/978-1-4612-1140-2`.
 - Y. A. Kuznetsov, *Elements of Applied Bifurcation Theory*, Springer, 2004,
   `doi:10.1007/978-1-4757-3978-7`.
+* Souma Mazumdar, Premashis Kumar, Gautam Gangopadhyay, *Limit Cycle Analysis of 3-D Nonlinear
+  systems*, arXiv:2106.06456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,7 +6,13 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Tactic.Module
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -37,6 +43,11 @@ on arbitrary open subsets `Ω : Opens ℝ` and the complex Hilbert Sobolev scale
 * `Sobolev.HkOpen1D`, `Sobolev.hkValueL`, `Sobolev.hkValueL_injective`, `Sobolev.hkZeroEquivLp`,
   `Sobolev.hkLowerOrderL`, `Sobolev.hkLowerOrderLeL`, `Sobolev.hkDerivL`, `Sobolev.hkIterDerivL`,
   `Sobolev.inner_hkOpen1D_eq_sum`, `Sobolev.norm_sq_hkOpen1D_eq_sum`
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +70,8 @@ private lemma norm_compLp_lie_open {E F : Type*} [NormedAddCommGroup E] [NormedS
   have hsq : ‖e.toLinearIsometry.toContinuousLinearMap.compLp f‖ ^ 2 = ‖f‖ ^ 2 := by
     rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq]
     exact integral_congr_ae
-      ((e.toLinearIsometry.toContinuousLinearMap.coeFn_compLp f).mono fun x hx ↦ by simp [hx])
+      ((e.toLinearIsometry.toContinuousLinearMap.coeFn_compLp f).mono fun x hx ↦ by
+        dsimp only; rw [hx]; simp)
   have hL : 0 ≤ ‖e.toLinearIsometry.toContinuousLinearMap.compLp f‖ := norm_nonneg _
   have hR : 0 ≤ ‖f‖ := norm_nonneg _
   nlinarith
@@ -125,32 +137,32 @@ private def wkpOpenDeriv1DSpec (Ω : Opens ℝ) :
     let Lk := (iterGradInnerOpenLIE k).toLinearIsometry.toContinuousLinearMap
     let L := (iterGradInnerOpenLIE (k + 1)).toLinearIsometry.toContinuousLinearMap
     let D := L.compLp (Wkp.iteratedGradient (k + 2) u)
-    have hD : HasWeakFDerivOn (volume : Measure ℝ) Ω (Wkp.iteratedGradient k prev.1) D := by
-      have hprev : Wkp.iteratedGradient k prev.1 =
-          Lk.compLp (Wkp.iteratedGradient (k + 1) (Wkp.lowerOrder (k + 2) u)) := prev.2.2
+    have hD : HasWeakFDerivOn (volume : Measure ℝ) Ω (Wkp.iteratedGradient k prev.val) D := by
+      have hprev : Wkp.iteratedGradient k prev.val =
+          Lk.compLp (Wkp.iteratedGradient (k + 1) (Wkp.lowerOrder (k + 2) u)) := prev.property.2
       rw [hprev]
       refine (((Wkp.hasWeakFDerivOn_iteratedGradient (k + 1) u).clm_comp Lk).congr_ae
         (EventuallyEq.symm
           (Lk.coeFn_compLp (Wkp.iteratedGradient (k + 1) (Wkp.lowerOrder (k + 2) u))))
         ).congr_ae_deriv ((L.coeFn_compLp _).mono fun x hx ↦ by rw [hx]; rfl)
-    ⟨Wkp.mk k prev.1 D hD, ⟨by rw [Wkp.value_mk, prev.2.1, ← Wkp.firstOrder_succ],
-      Wkp.iteratedGradient_mk k prev.1 D hD⟩⟩
+    ⟨Wkp.mk k prev.val D hD, ⟨by rw [Wkp.value_mk, prev.property.1, ← Wkp.firstOrder_succ],
+      Wkp.iteratedGradient_mk k prev.val D hD⟩⟩
 
 private def wkpOpenDeriv1DAux (Ω : Opens ℝ) (k : ℕ)
     (u : Wkp (volume : Measure ℝ) Ω 2 (k + 1)) : Wkp (volume : Measure ℝ) Ω 2 k :=
-  (wkpOpenDeriv1DSpec Ω k u).1
+  (wkpOpenDeriv1DSpec Ω k u).val
 
 private lemma value_wkpOpenDeriv1DAux (Ω : Opens ℝ) (k : ℕ)
     (u : Wkp (volume : Measure ℝ) Ω 2 (k + 1)) :
     Wkp.value k (wkpOpenDeriv1DAux Ω k u) = W1p.gradient (Wkp.firstOrder k u) :=
-  (wkpOpenDeriv1DSpec Ω k u).2.1
+  (wkpOpenDeriv1DSpec Ω k u).property.1
 
 private lemma iteratedGradient_wkpOpenDeriv1DAux (Ω : Opens ℝ) (k : ℕ)
     (u : Wkp (volume : Measure ℝ) Ω 2 (k + 2)) :
     Wkp.iteratedGradient k (wkpOpenDeriv1DAux Ω (k + 1) u) =
       (iterGradInnerOpenLIE k).toLinearIsometry.toContinuousLinearMap.compLp
         (Wkp.iteratedGradient (k + 1) u) :=
-  (wkpOpenDeriv1DSpec Ω (k + 1) u).2.2
+  (wkpOpenDeriv1DSpec Ω (k + 1) u).property.2
 
 private lemma hasWeakLineDerivOn_wkpOpenDeriv1DAux (Ω : Opens ℝ) (k : ℕ)
     (u : Wkp (volume : Measure ℝ) Ω 2 (k + 1)) :
@@ -326,7 +338,7 @@ theorem norm_wkpOpenIterDeriv1D_self_eq_norm_iteratedGradient (Ω : Opens ℝ) :
 `‖u‖² = ∑ j : Fin (k + 1), ‖wkpOpenIterDeriv1D Ω j.1 k _ u‖²`. -/
 theorem norm_sq_wkp_eq_sum_wkpOpenIterDeriv1D (Ω : Opens ℝ) :
     ∀ (k : ℕ) (u : Wkp (volume : Measure ℝ) Ω 2 k),
-      ‖u‖ ^ 2 = ∑ j : Fin (k + 1), ‖wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) u‖ ^ 2
+      ‖u‖ ^ 2 = ∑ j : Fin (k + 1), ‖wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) u‖ ^ 2
   | 0, u => by
     rw [Fin.sum_univ_one]
     change ‖u‖ ^ 2 = ‖wkpOpenIterDeriv1D Ω 0 0 le_rfl u‖ ^ 2
@@ -339,7 +351,8 @@ theorem norm_sq_wkp_eq_sum_wkpOpenIterDeriv1D (Ω : Opens ℝ) :
     rw [Fin.sum_univ_castSucc]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    change ‖wkpOpenIterDeriv1D Ω j.1 (k + 1) (Nat.le_succ_of_le (Nat.lt_succ_iff.mp j.2)) u‖ ^ 2 = _
+    change ‖wkpOpenIterDeriv1D Ω j.val (k +
+      1) (Nat.le_succ_of_le (Nat.lt_succ_iff.mp j.isLt)) u‖ ^ 2 = _
     rw [wkpOpenIterDeriv1D_lowerOrder]
 
 theorem opNorm_wkpOpenIterDeriv1D_le (Ω : Opens ℝ) :
@@ -378,8 +391,8 @@ weak derivatives of orders `0 ≤ j ≤ k`. -/
 @[expose] def wkpOpenInner1D (Ω : Opens ℝ) (k : ℕ)
     (u v : Wkp (volume : Measure ℝ) Ω 2 k) : ℝ :=
   ∑ j : Fin (k + 1),
-    ⟪wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) u,
-      wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) v⟫_ℝ
+    ⟪wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) u,
+      wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) v⟫_ℝ
 
 private lemma wkpOpenInner1D_self (Ω : Opens ℝ) (k : ℕ)
     (u : Wkp (volume : Measure ℝ) Ω 2 k) :
@@ -1137,19 +1150,19 @@ theorem hasWeakLineDerivOn_hkIterDerivL (Ω : Opens ℝ) (j k : ℕ) (hjk : j + 
 /-- **Exact complex inner-product decomposition on `HkOpen1D Ω k`**. -/
 theorem inner_hkOpen1D_eq_sum (Ω : Opens ℝ) (k : ℕ) (f g : HkOpen1D Ω k) :
     ⟪f, g⟫_ℂ = ∑ j : Fin (k + 1),
-      ⟪hkIterDerivL Ω j.1 k (Nat.lt_succ_iff.mp j.2) f,
-        hkIterDerivL Ω j.1 k (Nat.lt_succ_iff.mp j.2) g⟫_ℂ := by
+      ⟪hkIterDerivL Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f,
+        hkIterDerivL Ω j.val k (Nat.lt_succ_iff.mp j.isLt) g⟫_ℂ := by
   have hsum : ∀ j : Fin (k + 1),
-      ⟪hkIterDerivL Ω j.1 k (Nat.lt_succ_iff.mp j.2) f,
-        hkIterDerivL Ω j.1 k (Nat.lt_succ_iff.mp j.2) g⟫_ℂ =
-      ⟨⟪wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) f.re,
-          wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) g.re⟫_ℝ +
-        ⟪wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) f.im,
-          wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) g.im⟫_ℝ,
-       ⟪wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) f.re,
-          wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) g.im⟫_ℝ -
-        ⟪wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) f.im,
-          wkpOpenIterDeriv1D Ω j.1 k (Nat.lt_succ_iff.mp j.2) g.re⟫_ℝ⟩ := fun j ↦ by
+      ⟪hkIterDerivL Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f,
+        hkIterDerivL Ω j.val k (Nat.lt_succ_iff.mp j.isLt) g⟫_ℂ =
+      ⟨⟪wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f.re,
+          wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) g.re⟫_ℝ +
+        ⟪wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f.im,
+          wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) g.im⟫_ℝ,
+       ⟪wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f.re,
+          wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) g.im⟫_ℝ -
+        ⟪wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f.im,
+          wkpOpenIterDeriv1D Ω j.val k (Nat.lt_succ_iff.mp j.isLt) g.re⟫_ℝ⟩ := fun j ↦ by
     rw [hkIterDerivL_eq_combineLp2, hkIterDerivL_eq_combineLp2, inner_combineLp2]
   apply Complex.ext
   · rw [HkOpen1D.inner_re, Complex.re_sum]
@@ -1163,7 +1176,7 @@ theorem inner_hkOpen1D_eq_sum (Ω : Opens ℝ) (k : ℕ) (f g : HkOpen1D Ω k) :
 
 /-- **Exact squared-norm decomposition on `HkOpen1D Ω k`**. -/
 theorem norm_sq_hkOpen1D_eq_sum (Ω : Opens ℝ) (k : ℕ) (f : HkOpen1D Ω k) :
-    ‖f‖ ^ 2 = ∑ j : Fin (k + 1), ‖hkIterDerivL Ω j.1 k (Nat.lt_succ_iff.mp j.2) f‖ ^ 2 := by
+    ‖f‖ ^ 2 = ∑ j : Fin (k + 1), ‖hkIterDerivL Ω j.val k (Nat.lt_succ_iff.mp j.isLt) f‖ ^ 2 := by
   rw [HkOpen1D.norm_sq_eq, norm_sq_wkp_eq_sum_wkpOpenIterDeriv1D Ω k f.re,
     norm_sq_wkp_eq_sum_wkpOpenIterDeriv1D Ω k f.im, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -1177,7 +1190,7 @@ theorem norm_hkIterDerivL_le (Ω : Opens ℝ) (j k : ℕ) (hjk : j ≤ k) (f : H
         (Finset.univ : Finset (Fin (k + 1))) :=
       Finset.mem_univ _
     exact Finset.single_le_sum (fun i _ ↦ sq_nonneg
-      ‖hkIterDerivL Ω i.1 k (Nat.lt_succ_iff.mp i.2) f‖) hmem
+      ‖hkIterDerivL Ω i.val k (Nat.lt_succ_iff.mp i.isLt) f‖) hmem
   exact le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg f) hsq
 
 end ComplexOpen1D

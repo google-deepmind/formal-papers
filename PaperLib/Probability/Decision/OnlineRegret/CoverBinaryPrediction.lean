@@ -60,8 +60,8 @@ University Press, §8.2) under standard Lean axioms:
 
 ## Source correspondence
 
-- Section `\label{sec:dec-cover-binary-pred}`:
-  - `\label{def:dec-cover-binary-regret}`: `ProbabilityTheory.binaryBit`,
+- Section:
+  - `ProbabilityTheory.binaryBit`,
     `ProbabilityTheory.binaryBit_def`, `ProbabilityTheory.binaryBit_true`,
     `ProbabilityTheory.binaryBit_false`, `ProbabilityTheory.binaryBit_not`,
     `ProbabilityTheory.binaryBit_mem_Icc`,
@@ -73,29 +73,29 @@ University Press, §8.2) under standard Lean axioms:
     `ProbabilityTheory.binaryHindsightMinLoss`, `ProbabilityTheory.binaryHindsightMinLoss_def`,
     `ProbabilityTheory.binaryHindsightMinLoss_zero`, `ProbabilityTheory.binaryPredRegret`,
     `ProbabilityTheory.binaryPredRegret_def`, `ProbabilityTheory.binaryPredRegret_zero`.
-  - `\label{prop:dec-cover-hindsight-min}`:
+  -
     `ProbabilityTheory.binaryHindsightMinLoss_eq_min_ones_zeros`,
     `ProbabilityTheory.binaryPredRegret_eq_sub_min`.
-  - `\label{def:dec-cover-achievable-loss}`: `ProbabilityTheory.IsAchievableBinaryLoss`,
+  - `ProbabilityTheory.IsAchievableBinaryLoss`,
     `ProbabilityTheory.isAchievableBinaryLoss_def`,
     `ProbabilityTheory.isAchievableBinaryLoss_iff_exists`,
     `ProbabilityTheory.dyadicCompletionAvg`, `ProbabilityTheory.dyadicCompletionAvg_def`,
     `ProbabilityTheory.dyadicCompletionAvg_zero`, `ProbabilityTheory.dyadicCompletionAvg_of_ge`,
     `ProbabilityTheory.dyadicCompletionAvg_self`, `ProbabilityTheory.dyadicCompletionAvg_congr`,
     `ProbabilityTheory.coverRealizingPredictor`, `ProbabilityTheory.coverRealizingPredictor_def`.
-  - `\label{lem:dec-cover-dyadic-martingale}`:
+  -
     `ProbabilityTheory.dyadicCompletionAvg_eq_add_div_two`,
     `ProbabilityTheory.isCausalSchedule_coverRealizingPredictor`,
     `ProbabilityTheory.integral_pi_bernoulliMeasure_half_eq`.
-  - `\label{thm:dec-cover-achievable-iff}`:
+  -
     `ProbabilityTheory.binaryPredLoss_coverRealizingPredictor`,
     `ProbabilityTheory.coverRealizingPredictor_binaryPredLoss`,
     `ProbabilityTheory.isAchievableBinaryLoss_iff`.
-  - `\label{def:dec-cover-equalizer}`: `ProbabilityTheory.coverMinimaxRegret`,
+  - `ProbabilityTheory.coverMinimaxRegret`,
     `ProbabilityTheory.coverMinimaxRegret_def`, `ProbabilityTheory.coverMinimaxRegret_zero`,
     `ProbabilityTheory.coverMinimaxRegret_one`, `ProbabilityTheory.coverBinaryPredictor`,
     `ProbabilityTheory.coverBinaryPredictor_def`.
-  - `\label{thm:dec-cover-minimax-stirling}`:
+  -
     `ProbabilityTheory.avg_binaryHindsightMinLoss_add_coverMinimaxRegret`,
     `ProbabilityTheory.coverMinimaxRegret_eq_choose`,
     `ProbabilityTheory.coverMinimaxRegret_two_mul_add_two`,
@@ -103,7 +103,7 @@ University Press, §8.2) under standard Lean axioms:
     `ProbabilityTheory.coverMinimaxRegret_ge_half`,
     `ProbabilityTheory.abs_coverMinimaxRegret_sub_sqrt_le`,
     `ProbabilityTheory.tendsto_coverMinimaxRegret_div_sqrt`.
-  - `\label{thm:dec-cover-minimax-optimality}`:
+  -
     `ProbabilityTheory.avg_binaryPredRegret_eq_coverMinimaxRegret`,
     `ProbabilityTheory.isCausalSchedule_coverBinaryPredictor`,
     `ProbabilityTheory.coverBinaryPredictor_mem_Icc`,
@@ -111,6 +111,11 @@ University Press, §8.2) under standard Lean axioms:
     `ProbabilityTheory.binaryPredRegret_coverBinaryPredictor`,
     `ProbabilityTheory.exists_seq_coverMinimaxRegret_le_binaryPredRegret`,
     `ProbabilityTheory.not_isAchievableBinaryLoss_binaryHindsightMinLoss`.
+
+## References
+
+* Siddhartha Banerjee, Alankrita Bhatt, Christina Lee Yu, *The SMART approach to
+  instance-optimal online learning*, arXiv:2402.17720 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,13 +306,13 @@ $y$ on $\{s : \mathrm{Fin}\,n \mid s < t\}$. -/
 noncomputable def dyadicCompletionAvg {n : ℕ} (φ : (Fin n → Bool) → ℝ) (t : ℕ)
     (y : Fin n → Bool) : ℝ :=
   (2 : ℝ)⁻¹ ^ (n - min t n) *
-    ∑ ε : Fin n → Bool with ∀ s : Fin n, s.1 < t → ε s = y s, φ ε
+    ∑ ε : Fin n → Bool with ∀ s : Fin n, s.val < t → ε s = y s, φ ε
 
 /-- Definitional equality for `ProbabilityTheory.dyadicCompletionAvg`. -/
 lemma dyadicCompletionAvg_def {n : ℕ} (φ : (Fin n → Bool) → ℝ) (t : ℕ) (y : Fin n → Bool) :
     dyadicCompletionAvg φ t y =
       (2 : ℝ)⁻¹ ^ (n - min t n) *
-        ∑ ε : Fin n → Bool with ∀ s : Fin n, s.1 < t → ε s = y s, φ ε := by rfl
+        ∑ ε : Fin n → Bool with ∀ s : Fin n, s.val < t → ε s = y s, φ ε := by rfl
 
 /-- At $t = 0$, `dyadicCompletionAvg` is the full uniform average over $\{0, 1\}^n$. -/
 @[simp]
@@ -319,11 +324,11 @@ lemma dyadicCompletionAvg_zero {n : ℕ} (φ : (Fin n → Bool) → ℝ) (y : Fi
 lemma dyadicCompletionAvg_of_ge {n : ℕ} (φ : (Fin n → Bool) → ℝ) {t : ℕ} (ht : n ≤ t)
     (y : Fin n → Bool) : dyadicCompletionAvg φ t y = φ y := by
   have hmin : min t n = n := Nat.min_eq_right ht
-  have hfilt : ({ε : Fin n → Bool | ∀ s : Fin n, s.1 < t → ε s = y s} : Finset (Fin n → Bool)) =
+  have hfilt : ({ε : Fin n → Bool | ∀ s : Fin n, s.val < t → ε s = y s} : Finset (Fin n → Bool)) =
       {y} := by
     ext ε
     simp only [mem_filter, mem_univ, true_and, mem_singleton]
-    exact ⟨fun h ↦ funext fun s ↦ h s (lt_of_lt_of_le s.2 ht), fun h _ _ ↦ h ▸ rfl⟩
+    exact ⟨fun h ↦ funext fun s ↦ h s (lt_of_lt_of_le s.isLt ht), fun h _ _ ↦ h ▸ rfl⟩
   rw [dyadicCompletionAvg_def, hmin, Nat.sub_self, pow_zero, one_mul, hfilt, sum_singleton]
 
 /-- At the full horizon $t = n$, `dyadicCompletionAvg` evaluates $\varphi$ at $y$. -/
@@ -335,7 +340,7 @@ lemma dyadicCompletionAvg_self {n : ℕ} (φ : (Fin n → Bool) → ℝ) (y : Fi
 /-- Prefix congruence: `dyadicCompletionAvg φ t y` depends on $y$ only through coordinates
 $s < t$. -/
 lemma dyadicCompletionAvg_congr {n : ℕ} (φ : (Fin n → Bool) → ℝ) (t : ℕ)
-    {y y' : Fin n → Bool} (h : ∀ s : Fin n, s.1 < t → y s = y' s) :
+    {y y' : Fin n → Bool} (h : ∀ s : Fin n, s.val < t → y s = y' s) :
     dyadicCompletionAvg φ t y = dyadicCompletionAvg φ t y' := by
   rw [dyadicCompletionAvg_def, dyadicCompletionAvg_def]
   congr 2; ext ε
@@ -343,23 +348,23 @@ lemma dyadicCompletionAvg_congr {n : ℕ} (φ : (Fin n → Bool) → ℝ) (t : �
   exact ⟨fun hε s hs ↦ (hε s hs).trans (h s hs), fun hε s hs ↦ (hε s hs).trans (h s hs).symm⟩
 
 private lemma fin_val_lt_of_lt_succ_of_ne {n t : ℕ} {ht : t < n} {s : Fin n}
-    (hs : s.1 < t + 1) (hne : s ≠ ⟨t, ht⟩) : s.1 < t := by
-  have hval : s.1 ≠ t := fun h ↦ hne (Fin.ext h)
+    (hs : s.val < t + 1) (hne : s ≠ ⟨t, ht⟩) : s.val < t := by
+  have hval : s.val ≠ t := fun h ↦ hne (Fin.ext h)
   omega
 
-private lemma fin_ne_of_val_lt {n t : ℕ} {ht : t < n} {s : Fin n} (hs : s.1 < t) :
+private lemma fin_ne_of_val_lt {n t : ℕ} {ht : t < n} {s : Fin n} (hs : s.val < t) :
     s ≠ ⟨t, ht⟩ :=
   fun heq ↦ hs.ne (congrArg Fin.val heq)
 
 private lemma sum_completion_step {n : ℕ} (φ : (Fin n → Bool) → ℝ) {t : ℕ} (ht : t < n)
     (y : Fin n → Bool) :
-    (∑ ε : Fin n → Bool with ∀ s : Fin n, s.1 < t → ε s = y s, φ ε) =
-      (∑ ε : Fin n → Bool with ∀ s : Fin n, s.1 < t + 1 →
+    (∑ ε : Fin n → Bool with ∀ s : Fin n, s.val < t → ε s = y s, φ ε) =
+      (∑ ε : Fin n → Bool with ∀ s : Fin n, s.val < t + 1 →
           ε s = Function.update y ⟨t, ht⟩ false s, φ ε) +
-        (∑ ε : Fin n → Bool with ∀ s : Fin n, s.1 < t + 1 →
+        (∑ ε : Fin n → Bool with ∀ s : Fin n, s.val < t + 1 →
           ε s = Function.update y ⟨t, ht⟩ true s, φ ε) := by
   rw [← sum_filter_add_sum_filter_not
-    (s := {ε : Fin n → Bool | ∀ s : Fin n, s.1 < t → ε s = y s})
+    (s := {ε : Fin n → Bool | ∀ s : Fin n, s.val < t → ε s = y s})
     (p := fun ε ↦ ε ⟨t, ht⟩ = false)]
   congr 1 <;> refine sum_congr ?_ (fun _ _ ↦ rfl) <;> ext ε <;>
     simp only [mem_filter, mem_univ, true_and]
@@ -439,25 +444,25 @@ at round $t$, forecasts $(1 + \overline{\varphi}_{t+1}(y[t \coloneqq \mathrm{fal
 \overline{\varphi}_{t+1}(y[t \coloneqq \mathrm{true}])) / 2$. -/
 noncomputable def coverRealizingPredictor {n : ℕ} (φ : (Fin n → Bool) → ℝ) (t : Fin n)
     (y : Fin n → Bool) : ℝ :=
-  (1 + dyadicCompletionAvg φ (t.1 + 1) (Function.update y t false) -
-    dyadicCompletionAvg φ (t.1 + 1) (Function.update y t true)) / 2
+  (1 + dyadicCompletionAvg φ (t.val + 1) (Function.update y t false) -
+    dyadicCompletionAvg φ (t.val + 1) (Function.update y t true)) / 2
 
 /-- Definitional equality for `ProbabilityTheory.coverRealizingPredictor`. -/
 lemma coverRealizingPredictor_def {n : ℕ} (φ : (Fin n → Bool) → ℝ) (t : Fin n)
     (y : Fin n → Bool) :
     coverRealizingPredictor φ t y =
-      (1 + dyadicCompletionAvg φ (t.1 + 1) (Function.update y t false) -
-        dyadicCompletionAvg φ (t.1 + 1) (Function.update y t true)) / 2 := by rfl
+      (1 + dyadicCompletionAvg φ (t.val + 1) (Function.update y t false) -
+        dyadicCompletionAvg φ (t.val + 1) (Function.update y t true)) / 2 := by rfl
 
 /-- Cover's realizing predictor schedule is causal for every profile $\varphi$. -/
 theorem isCausalSchedule_coverRealizingPredictor {n : ℕ} (φ : (Fin n → Bool) → ℝ) :
     IsCausalSchedule (coverRealizingPredictor φ) := by
   rw [isCausalSchedule_iff]
   intro t y y' h
-  have hupd : ∀ b : Bool, dyadicCompletionAvg φ (t.1 + 1) (Function.update y t b) =
-      dyadicCompletionAvg φ (t.1 + 1) (Function.update y' t b) := by
+  have hupd : ∀ b : Bool, dyadicCompletionAvg φ (t.val + 1) (Function.update y t b) =
+      dyadicCompletionAvg φ (t.val + 1) (Function.update y' t b) := by
     intro b
-    refine dyadicCompletionAvg_congr φ (t.1 + 1) fun s hs ↦ ?_
+    refine dyadicCompletionAvg_congr φ (t.val + 1) fun s hs ↦ ?_
     rcases eq_or_ne s t with rfl | hne
     · simp
     · have hslt : s < t := by have := Fin.val_ne_of_ne hne; omega
@@ -495,30 +500,30 @@ private lemma dyadicCompletionAvg_binaryPredLoss {n : ℕ} {a : Fin n → (Fin n
     (ha : IsCausalSchedule a) (hIcc : ∀ t y, a t y ∈ Set.Icc 0 1) {k : ℕ} (hk : k ≤ n)
     (y : Fin n → Bool) :
     dyadicCompletionAvg (binaryPredLoss a) k y =
-      (∑ s : Fin n with s.1 < k, |a s y - binaryBit (y s)|) + ((n - k : ℕ) : ℝ) / 2 := by
+      (∑ s : Fin n with s.val < k, |a s y - binaryBit (y s)|) + ((n - k : ℕ) : ℝ) / 2 := by
   have ha' := isCausalSchedule_iff.mp ha
   have hexpand : binaryPredLoss a = fun ε ↦ ∑ s : Fin n, |a s ε - binaryBit (ε s)| :=
     funext fun ε ↦ binaryPredLoss_def a ε
   rw [hexpand, dyadicCompletionAvg_finset_sum]
-  rw [← sum_filter_add_sum_filter_not univ (fun s : Fin n ↦ s.1 < k)]
-  have hpast : ∀ s : Fin n, s.1 < k →
+  rw [← sum_filter_add_sum_filter_not univ (fun s : Fin n ↦ s.val < k)]
+  have hpast : ∀ s : Fin n, s.val < k →
       dyadicCompletionAvg (fun ε ↦ |a s ε - binaryBit (ε s)|) k y =
         |a s y - binaryBit (y s)| := by
     intro s hs
-    have hcongr : (∑ ε : Fin n → Bool with ∀ r : Fin n, r.1 < k → ε r = y r,
+    have hcongr : (∑ ε : Fin n → Bool with ∀ r : Fin n, r.val < k → ε r = y r,
         |a s ε - binaryBit (ε s)|) =
-        ∑ ε : Fin n → Bool with ∀ r : Fin n, r.1 < k → ε r = y r,
+        ∑ ε : Fin n → Bool with ∀ r : Fin n, r.val < k → ε r = y r,
           |a s y - binaryBit (y s)| := by
       refine sum_congr rfl fun ε hε ↦ ?_
       have hpre := (mem_filter.mp hε).2
       have ha_eq : a s ε = a s y := ha' s ε y fun r hr ↦ hpre r (lt_trans hr hs)
       rw [ha_eq, hpre s hs]
     rw [dyadicCompletionAvg_def, hcongr, ← dyadicCompletionAvg_def, dyadicCompletionAvg_const]
-  have hfut : ∀ s : Fin n, ¬ s.1 < k →
+  have hfut : ∀ s : Fin n, ¬ s.val < k →
       dyadicCompletionAvg (fun ε ↦ |a s ε - binaryBit (ε s)|) k y = 1 / 2 := by
     intro s hs
     set F : Finset (Fin n → Bool) :=
-      {ε : Fin n → Bool | ∀ r : Fin n, r.1 < k → ε r = y r}
+      {ε : Fin n → Bool | ∀ r : Fin n, r.val < k → ε r = y r}
     let g : (Fin n → Bool) → ℝ := fun ε ↦ |a s ε - binaryBit (ε s)|
     have hbij : ∑ ε ∈ F, g (flipCoord s ε) = ∑ ε ∈ F, g ε := by
       refine sum_bij (fun ε _ ↦ flipCoord s ε) ?_ ?_ ?_ (fun _ _ ↦ rfl)
@@ -554,26 +559,26 @@ private lemma dyadicCompletionAvg_binaryPredLoss {n : ℕ} {a : Fin n → (Fin n
             simp_rw [hpair]; rfl
         _ = 1 := dyadicCompletionAvg_const 1 k y
     linarith
-  have hsum1 : (∑ s : Fin n with s.1 < k,
+  have hsum1 : (∑ s : Fin n with s.val < k,
       dyadicCompletionAvg (fun ε ↦ |a s ε - binaryBit (ε s)|) k y) =
-      ∑ s : Fin n with s.1 < k, |a s y - binaryBit (y s)| :=
+      ∑ s : Fin n with s.val < k, |a s y - binaryBit (y s)| :=
     sum_congr rfl fun s hs ↦ hpast s (mem_filter.mp hs).2
-  have hcard_fut : #{s : Fin n | ¬ s.1 < k} = n - k := by
-    have hcard_lt : #{s : Fin n | s.1 < k} = k :=
-      (card_bij (fun s _ ↦ s.1)
+  have hcard_fut : #{s : Fin n | ¬ s.val < k} = n - k := by
+    have hcard_lt : #{s : Fin n | s.val < k} = k :=
+      (card_bij (fun s _ ↦ s.val)
         (fun s hs ↦ mem_range.mpr (mem_filter.mp hs).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (mem_range.mp hj) hk⟩,
           mem_filter.mpr ⟨mem_univ _, mem_range.mp hj⟩, rfl⟩)).trans (card_range k)
-    have htot : #{s : Fin n | s.1 < k} + #{s : Fin n | ¬ s.1 < k} = n := by
+    have htot : #{s : Fin n | s.val < k} + #{s : Fin n | ¬ s.val < k} = n := by
       simpa using card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
-        (p := fun s : Fin n ↦ s.1 < k)
+        (p := fun s : Fin n ↦ s.val < k)
     omega
-  have hsum2 : (∑ s : Fin n with ¬ s.1 < k,
+  have hsum2 : (∑ s : Fin n with ¬ s.val < k,
       dyadicCompletionAvg (fun ε ↦ |a s ε - binaryBit (ε s)|) k y) = ((n - k : ℕ) : ℝ) / 2 := by
-    have hc : (∑ s : Fin n with ¬ s.1 < k,
+    have hc : (∑ s : Fin n with ¬ s.val < k,
         dyadicCompletionAvg (fun ε ↦ |a s ε - binaryBit (ε s)|) k y) =
-        ∑ s : Fin n with ¬ s.1 < k, (1 / 2 : ℝ) :=
+        ∑ s : Fin n with ¬ s.val < k, (1 / 2 : ℝ) :=
       sum_congr rfl fun s hs ↦ hfut s (mem_filter.mp hs).2
     rw [hc, sum_const, hcard_fut, nsmul_eq_mul]; ring
   rw [hsum1, hsum2]
@@ -581,35 +586,35 @@ private lemma dyadicCompletionAvg_binaryPredLoss {n : ℕ} {a : Fin n → (Fin n
 private lemma dyadicCompletionAvg_binaryPredLoss_sub {n : ℕ} {a : Fin n → (Fin n → Bool) → ℝ}
     (ha : IsCausalSchedule a) (hIcc : ∀ t y, a t y ∈ Set.Icc 0 1) (t : Fin n)
     (y : Fin n → Bool) :
-    dyadicCompletionAvg (binaryPredLoss a) (t.1 + 1) (Function.update y t false) -
-        dyadicCompletionAvg (binaryPredLoss a) (t.1 + 1) (Function.update y t true) =
+    dyadicCompletionAvg (binaryPredLoss a) (t.val + 1) (Function.update y t false) -
+        dyadicCompletionAvg (binaryPredLoss a) (t.val + 1) (Function.update y t true) =
       2 * a t y - 1 := by
   have ha' := isCausalSchedule_iff.mp ha
   set y₀ := Function.update y t false
   set y₁ := Function.update y t true
-  rw [dyadicCompletionAvg_binaryPredLoss ha hIcc (k := t.1 + 1) (by omega) y₀,
-    dyadicCompletionAvg_binaryPredLoss ha hIcc (k := t.1 + 1) (by omega) y₁]
+  rw [dyadicCompletionAvg_binaryPredLoss ha hIcc (k := t.val + 1) (by omega) y₀,
+    dyadicCompletionAvg_binaryPredLoss ha hIcc (k := t.val + 1) (by omega) y₁]
   have hsplit : ∀ z : Fin n → Bool,
-      (∑ s : Fin n with s.1 < t.1 + 1, |a s z - binaryBit (z s)|) =
-        (∑ s : Fin n with s.1 < t.1, |a s z - binaryBit (z s)|) +
+      (∑ s : Fin n with s.val < t.val + 1, |a s z - binaryBit (z s)|) =
+        (∑ s : Fin n with s.val < t.val, |a s z - binaryBit (z s)|) +
           |a t z - binaryBit (z t)| := by
     intro z
-    have hfilt : ({s : Fin n | s.1 < t.1 + 1} : Finset (Fin n)) =
-        insert t ({s : Fin n | s.1 < t.1} : Finset (Fin n)) := by
+    have hfilt : ({s : Fin n | s.val < t.val + 1} : Finset (Fin n)) =
+        insert t ({s : Fin n | s.val < t.val} : Finset (Fin n)) := by
       ext s
       simp only [mem_filter, mem_univ, true_and, mem_insert]
       constructor
       · intro hs
         rcases eq_or_ne s t with rfl | hne
         · exact Or.inl rfl
-        · exact Or.inr (by have : s.1 ≠ t.1 := Fin.val_ne_of_ne hne; omega)
+        · exact Or.inr (by have : s.val ≠ t.val := Fin.val_ne_of_ne hne; omega)
       · rintro (rfl | hs)
         · exact Nat.lt_succ_self _
         · exact Nat.lt_succ_of_lt hs
-    have hnotmem : t ∉ ({s : Fin n | s.1 < t.1} : Finset (Fin n)) := by simp [mem_filter]
+    have hnotmem : t ∉ ({s : Fin n | s.val < t.val} : Finset (Fin n)) := by simp [mem_filter]
     rw [hfilt, sum_insert hnotmem, add_comm]
-  have hpre_eq : (∑ s : Fin n with s.1 < t.1, |a s y₀ - binaryBit (y₀ s)|) =
-      ∑ s : Fin n with s.1 < t.1, |a s y₁ - binaryBit (y₁ s)| := by
+  have hpre_eq : (∑ s : Fin n with s.val < t.val, |a s y₀ - binaryBit (y₀ s)|) =
+      ∑ s : Fin n with s.val < t.val, |a s y₁ - binaryBit (y₁ s)| := by
     refine sum_congr rfl fun s hs ↦ ?_
     have hslt : s < t := (mem_filter.mp hs).2
     have ha_eq : a s y₀ = a s y₁ := ha' s y₀ y₁ fun r hr ↦ by
@@ -643,8 +648,8 @@ causal, takes values in $[0, 1]$, and achieves
 theorem binaryPredLoss_coverRealizingPredictor {n : ℕ} {φ : (Fin n → Bool) → ℝ}
     (havg : (2 : ℝ)⁻¹ ^ n * ∑ ε : Fin n → Bool, φ ε = (n : ℝ) / 2)
     (hlip : ∀ (t : Fin n) (y : Fin n → Bool),
-      |dyadicCompletionAvg φ (t.1 + 1) (Function.update y t false) -
-        dyadicCompletionAvg φ (t.1 + 1) (Function.update y t true)| ≤ 1) :
+      |dyadicCompletionAvg φ (t.val + 1) (Function.update y t false) -
+        dyadicCompletionAvg φ (t.val + 1) (Function.update y t true)| ≤ 1) :
     IsCausalSchedule (coverRealizingPredictor φ) ∧
       (∀ t y, coverRealizingPredictor φ t y ∈ Set.Icc 0 1) ∧
       ∀ y, binaryPredLoss (coverRealizingPredictor φ) y = φ y := by
@@ -655,10 +660,10 @@ theorem binaryPredLoss_coverRealizingPredictor {n : ℕ} {φ : (Fin n → Bool) 
     constructor <;> linarith
   refine ⟨isCausalSchedule_coverRealizingPredictor φ, hmem, fun y ↦ ?_⟩
   have hstep : ∀ t : Fin n, |coverRealizingPredictor φ t y - binaryBit (y t)| =
-      1 / 2 + dyadicCompletionAvg φ (t.1 + 1) y - dyadicCompletionAvg φ t.1 y := by
+      1 / 2 + dyadicCompletionAvg φ (t.val + 1) y - dyadicCompletionAvg φ t.val y := by
     intro t
     rcases hmem t y with ⟨ha0, ha1⟩
-    have hmart := dyadicCompletionAvg_eq_add_div_two φ t.2 y
+    have hmart := dyadicCompletionAvg_eq_add_div_two φ t.isLt y
     cases hyt : y t
     · have hupd : Function.update y t false = y := by
         ext s; rcases eq_or_ne s t with rfl | hne <;> simp [Function.update_of_ne, *]
@@ -675,14 +680,14 @@ theorem binaryPredLoss_coverRealizingPredictor {n : ℕ} {φ : (Fin n → Bool) 
   rw [binaryPredLoss_def]
   simp_rw [hstep]
   let f : ℕ → ℝ := fun k ↦ dyadicCompletionAvg φ k y
-  have htel : (∑ t : Fin n, (1 / 2 + f (t.1 + 1) - f t.1)) =
+  have htel : (∑ t : Fin n, (1 / 2 + f (t.val + 1) - f t.val)) =
       (n : ℝ) / 2 + (f n - f 0) := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ 1 / 2 + f (k + 1) - f k) n]
     have hrew : ∀ k : ℕ, 1 / 2 + f (k + 1) - f k = (1 / 2 : ℝ) + (f (k + 1) - f k) :=
       fun _ ↦ by ring
     simp_rw [hrew, sum_add_distrib, sum_range_sub, sum_const, card_range, nsmul_eq_mul]
     ring
-  change (∑ t : Fin n, (1 / 2 + f (t.1 + 1) - f t.1)) = φ y
+  change (∑ t : Fin n, (1 / 2 + f (t.val + 1) - f t.val)) = φ y
   rw [htel]
   dsimp only [f]
   rw [dyadicCompletionAvg_self, dyadicCompletionAvg_zero, havg]
@@ -696,8 +701,8 @@ theorem isAchievableBinaryLoss_iff {n : ℕ} {φ : (Fin n → Bool) → ℝ} :
     IsAchievableBinaryLoss φ ↔
       (2 : ℝ)⁻¹ ^ n * ∑ ε : Fin n → Bool, φ ε = (n : ℝ) / 2 ∧
         ∀ (t : Fin n) (y : Fin n → Bool),
-          |dyadicCompletionAvg φ (t.1 + 1) (Function.update y t false) -
-            dyadicCompletionAvg φ (t.1 + 1) (Function.update y t true)| ≤ 1 := by
+          |dyadicCompletionAvg φ (t.val + 1) (Function.update y t false) -
+            dyadicCompletionAvg φ (t.val + 1) (Function.update y t true)| ≤ 1 := by
   constructor
   · rintro ⟨a, ha, hIcc, hloss⟩
     have hφ : φ = binaryPredLoss a := funext fun y ↦ (hloss y).symm
@@ -1193,9 +1198,9 @@ private lemma coverBinaryPredictor_spec (n : ℕ) :
     rw [dyadicCompletionAvg_add, dyadicCompletionAvg_add, dyadicCompletionAvg_const,
       dyadicCompletionAvg_const, add_sub_add_right_eq_sub]
     set F₀ : Finset (Fin n → Bool) :=
-      {ε : Fin n → Bool | ∀ s : Fin n, s.1 < t.1 + 1 → ε s = Function.update y t false s}
+      {ε : Fin n → Bool | ∀ s : Fin n, s.val < t.val + 1 → ε s = Function.update y t false s}
     set F₁ : Finset (Fin n → Bool) :=
-      {ε : Fin n → Bool | ∀ s : Fin n, s.1 < t.1 + 1 → ε s = Function.update y t true s}
+      {ε : Fin n → Bool | ∀ s : Fin n, s.val < t.val + 1 → ε s = Function.update y t true s}
     have hbij : ∑ ε ∈ F₁, binaryHindsightMinLoss ε =
         ∑ ε ∈ F₀, binaryHindsightMinLoss (flipCoord t ε) := by
       refine (sum_bij (fun ε _ ↦ flipCoord t ε) ?_ ?_ ?_ (fun _ _ ↦ rfl)).symm
@@ -1216,16 +1221,16 @@ private lemma coverBinaryPredictor_spec (n : ℕ) :
           simp [flipCoord, ht1]
         · simpa [flipCoord, Function.update_of_ne hne.symm] using hε s hs
     rw [dyadicCompletionAvg_def, dyadicCompletionAvg_def]
-    change |(2 : ℝ)⁻¹ ^ (n - min (t.1 + 1) n) * ∑ ε ∈ F₀, binaryHindsightMinLoss ε -
-      (2 : ℝ)⁻¹ ^ (n - min (t.1 + 1) n) * ∑ ε ∈ F₁, binaryHindsightMinLoss ε| ≤ 1
+    change |(2 : ℝ)⁻¹ ^ (n - min (t.val + 1) n) * ∑ ε ∈ F₀, binaryHindsightMinLoss ε -
+      (2 : ℝ)⁻¹ ^ (n - min (t.val + 1) n) * ∑ ε ∈ F₁, binaryHindsightMinLoss ε| ≤ 1
     rw [hbij, ← mul_sub, ← sum_sub_distrib, abs_mul, abs_of_nonneg (by positivity)]
     calc
-      (2 : ℝ)⁻¹ ^ (n - min (t.1 + 1) n) *
+      (2 : ℝ)⁻¹ ^ (n - min (t.val + 1) n) *
           |∑ ε ∈ F₀, (binaryHindsightMinLoss ε - binaryHindsightMinLoss (flipCoord t ε))|
-        ≤ (2 : ℝ)⁻¹ ^ (n - min (t.1 + 1) n) *
+        ≤ (2 : ℝ)⁻¹ ^ (n - min (t.val + 1) n) *
             ∑ ε ∈ F₀, |binaryHindsightMinLoss ε - binaryHindsightMinLoss (flipCoord t ε)| :=
           mul_le_mul_of_nonneg_left (abs_sum_le_sum_abs _ _) (by positivity)
-      _ ≤ (2 : ℝ)⁻¹ ^ (n - min (t.1 + 1) n) * ∑ _ ∈ F₀, (1 : ℝ) := by
+      _ ≤ (2 : ℝ)⁻¹ ^ (n - min (t.val + 1) n) * ∑ _ ∈ F₀, (1 : ℝ) := by
           refine mul_le_mul_of_nonneg_left (sum_le_sum fun ε hε ↦ ?_) (by positivity)
           have ht0 : ε t = false := by
             have := (mem_filter.mp hε).2 t (Nat.lt_succ_self _)
@@ -1243,7 +1248,7 @@ private lemma coverBinaryPredictor_spec (n : ℕ) :
             nth_rw 1 [← hupd0]
           rw [heq_abs]
           exact abs_binaryHindsightMinLoss_update_sub_le ε t
-      _ = dyadicCompletionAvg (fun _ ↦ (1 : ℝ)) (t.1 + 1) (Function.update y t false) := rfl
+      _ = dyadicCompletionAvg (fun _ ↦ (1 : ℝ)) (t.val + 1) (Function.update y t false) := rfl
       _ = 1 := dyadicCompletionAvg_const 1 _ _
 
 /-- Cover's binary predictor is a causal schedule. -/

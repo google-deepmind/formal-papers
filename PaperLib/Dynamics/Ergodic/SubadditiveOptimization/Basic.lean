@@ -48,6 +48,12 @@ metric Borel space `(X, T)`:
   `Dynamics.uscMaximizingMeasuresOn`, `Dynamics.subadditiveLimitReal`,
   `Dynamics.maxErgodicAvgOnReal`, `Dynamics.maximizingMeasuresOnReal`,
   `Dynamics.maxErgodicAvgReal`, `Dynamics.maximizingMeasuresReal`.
+
+## References
+
+* Oliver Jenkinson, Yiwei Zhang, Hang Zhao, *The convergence-divergence criterion for the Mañé
+  cohomology lemma and Livšic theorem*, arXiv:2610.32484 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

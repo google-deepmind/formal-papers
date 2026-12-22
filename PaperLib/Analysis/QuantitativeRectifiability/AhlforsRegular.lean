@@ -90,7 +90,7 @@ private lemma exists_rectifiable_inter_pos_of_subset_ball {X : Type*} [MetricSpa
   have hUz_lt_top : μH[d] Uz < ⊤ :=
     (hE.isADRegularSetWith.upper_bound hz hr₀ hr₀_diam).trans_lt ENNReal.ofReal_lt_top
   let A : Set X := Uz \ B
-  have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div (Nat.cast_nonneg d)
+  have hae := TauCeti.ae_tendsto_hausdorffMeasure_inter_closedBall_div
     (hUz_meas.diff hB_meas).nullMeasurableSet
     (((measure_mono sdiff_subset).trans_lt hUz_lt_top).ne)
   obtain ⟨x, hxB, hxtend⟩ : ∃ x ∈ B,
@@ -229,7 +229,7 @@ theorem IsUniformlyRectifiableSetWith.countablyRectifiable {X : Type*} [MetricSp
       (fun z ↦ Metric.ball z (r₀ / 2)) (fun z _ ↦ Metric.ball_mem_nhds z (half_pos hr₀))
     have : Countable T := hT_cnt.to_subtype
     refine (TauCeti.CountablyRectifiable.iUnion fun z : T ↦
-      countablyRectifiable_inter_ball hE (hTE z.1 z.2) hr₀ hr₀_diam).mono fun y hy ↦ ?_
+      countablyRectifiable_inter_ball hE (hTE z.val z.property) hr₀ hr₀_diam).mono fun y hy ↦ ?_
     obtain ⟨z, hzT, hyz⟩ := mem_iUnion₂.mp (hT_cov hy)
     exact mem_iUnion.mpr ⟨⟨z, hzT⟩, hy, hyz⟩
 

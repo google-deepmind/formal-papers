@@ -57,6 +57,11 @@ witness constructions on `Bool`.
 * `InformationTheory.exists_bool_interactionInfoRV_neg`,
   `InformationTheory.exists_bool_interactionInfoRV_pos`: signed non-vacuity witnesses on `Bool`
   giving $-\log 2 < 0$ (XOR of two uniform independent coins) and $\log 2 > 0$ (identical copy).
+
+## References
+
+* Borja Rodríguez-Gálvez, Ragnar Thobaben, Mikael Skoglund, *A Variational Approach to Privacy
+  and Fairness*, arXiv:2006.06332 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -24,6 +24,11 @@ $\pi$-groups (`TauCeti.finiteGroupClassPi`), and general/$\pi$-Hall subgroup pre
 - `TauCeti.finiteGroupClassPi`: the `TauCeti.FiniteGroupClass` of finite $\pi$-groups.
 - `Subgroup.isPiGroup_piCore`, `Subgroup.le_piCore_iff_of_normal`,
   `Subgroup.piCore_quotient_piCore_eq_bot`: finite $\pi$-core characterization and idempotence.
+
+## References
+
+* L. A. Kurdachenko, O. O. Pypka, M. M. Semko, *Leibniz rings: some basic and structural
+  results*, arXiv:2508.17319 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -374,10 +379,10 @@ theorem IsPiGroup.pi {ι : Type*} [Finite ι] {K : ι → Type*} [∀ i, Group (
 $\pi$-subgroup. -/
 theorem IsPiGroup.comap_of_ker_isPiGroup {L : Subgroup H} (hL : IsPiGroup π L)
     (f : G →* H) (hker : IsPiGroup π f.ker) : IsPiGroup π (L.comap f) := by
-  let φ : ↥(L.comap f) →* L := (f.domRestrict (L.comap f)).codRestrict L fun x ↦ x.2
+  let φ : ↥(L.comap f) →* L := (f.domRestrict (L.comap f)).codRestrict L fun x ↦ x.property
   have hφ_ker : IsPiGroup π φ.ker := by
     let ι : φ.ker →* f.ker :=
-      { toFun := fun x ↦ ⟨x.1.1, congrArg Subtype.val x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, congrArg Subtype.val x.property⟩
         map_one' := rfl
         map_mul' := fun _ _ ↦ rfl }
     refine hker.of_injective ι fun x y hxy ↦ ?_

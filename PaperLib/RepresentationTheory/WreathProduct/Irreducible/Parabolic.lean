@@ -42,6 +42,11 @@ and dimension formulas.
   `RepresentationTheory.WreathProduct.spechtKerberFDRepOfSize`,
   `RepresentationTheory.WreathProduct.finrank_spechtKerberFDRep`:
   homogeneous wreath Specht modules, Specht–Kerber representations, and dimension formula.
+
+## References
+
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ namespace RepresentationTheory.WreathProduct
 section YoungParabolic
 
 private def finCastOfEq {m n : ℕ} (h : m = n) (k : Fin m) : Fin n :=
-  ⟨k.1, h ▸ k.2⟩
+  ⟨k.val, h ▸ k.isLt⟩
 
 private lemma sigmaMk_finCastOfEq {r : ℕ} (f : Fin r → ℕ) (p : Σ i : Fin r, Fin (f i))
     {j : Fin r} (hp : p.1 = j) :
@@ -178,27 +183,27 @@ private lemma blockSigmaEquiv_inj_snd {r : ℕ} (lam : MultiPartition r) (j : Fi
 private def youngPermToFun {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) : Fin (lam j).card :=
   finCastOfEq (congrArg (fun i ↦ (lam i).card)
-    ((σ.2 (blockSigmaEquiv lam ⟨j, k⟩)).trans (blockLabel_blockSigmaEquiv lam j k)))
-    ((blockSigmaEquiv lam).symm (σ.1 (blockSigmaEquiv lam ⟨j, k⟩))).2
+    ((σ.property (blockSigmaEquiv lam ⟨j, k⟩)).trans (blockLabel_blockSigmaEquiv lam j k)))
+    ((blockSigmaEquiv lam).symm (σ.val (blockSigmaEquiv lam ⟨j, k⟩))).2
 
 private def youngPermInvFun {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) : Fin (lam j).card :=
   finCastOfEq (congrArg (fun i ↦ (lam i).card)
-    (((youngPermSubgroup lam).inv_mem σ.2 (blockSigmaEquiv lam ⟨j, k⟩)).trans
+    (((youngPermSubgroup lam).inv_mem σ.property (blockSigmaEquiv lam ⟨j, k⟩)).trans
       (blockLabel_blockSigmaEquiv lam j k)))
-    ((blockSigmaEquiv lam).symm (σ.1⁻¹ (blockSigmaEquiv lam ⟨j, k⟩))).2
+    ((blockSigmaEquiv lam).symm (σ.val⁻¹ (blockSigmaEquiv lam ⟨j, k⟩))).2
 
 private lemma blockSigmaEquiv_youngPermToFun {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) :
-    blockSigmaEquiv lam ⟨j, youngPermToFun lam σ j k⟩ = σ.1 (blockSigmaEquiv lam ⟨j, k⟩) :=
-  blockSigmaEquiv_mk_finCastOfEq lam (σ.1 (blockSigmaEquiv lam ⟨j, k⟩))
-    ((σ.2 (blockSigmaEquiv lam ⟨j, k⟩)).trans (blockLabel_blockSigmaEquiv lam j k))
+    blockSigmaEquiv lam ⟨j, youngPermToFun lam σ j k⟩ = σ.val (blockSigmaEquiv lam ⟨j, k⟩) :=
+  blockSigmaEquiv_mk_finCastOfEq lam (σ.val (blockSigmaEquiv lam ⟨j, k⟩))
+    ((σ.property (blockSigmaEquiv lam ⟨j, k⟩)).trans (blockLabel_blockSigmaEquiv lam j k))
 
 private lemma blockSigmaEquiv_youngPermInvFun {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) :
-    blockSigmaEquiv lam ⟨j, youngPermInvFun lam σ j k⟩ = σ.1⁻¹ (blockSigmaEquiv lam ⟨j, k⟩) :=
-  blockSigmaEquiv_mk_finCastOfEq lam (σ.1⁻¹ (blockSigmaEquiv lam ⟨j, k⟩))
-    (((youngPermSubgroup lam).inv_mem σ.2 (blockSigmaEquiv lam ⟨j, k⟩)).trans
+    blockSigmaEquiv lam ⟨j, youngPermInvFun lam σ j k⟩ = σ.val⁻¹ (blockSigmaEquiv lam ⟨j, k⟩) :=
+  blockSigmaEquiv_mk_finCastOfEq lam (σ.val⁻¹ (blockSigmaEquiv lam ⟨j, k⟩))
+    (((youngPermSubgroup lam).inv_mem σ.property (blockSigmaEquiv lam ⟨j, k⟩)).trans
       (blockLabel_blockSigmaEquiv lam j k))
 
 private def youngPermRestrict {r : ℕ} (lam : MultiPartition r)
@@ -207,16 +212,16 @@ private def youngPermRestrict {r : ℕ} (lam : MultiPartition r)
   invFun := youngPermInvFun lam σ j
   left_inv k := blockSigmaEquiv_inj_snd lam j
     ((blockSigmaEquiv_youngPermInvFun lam σ j (youngPermToFun lam σ j k)).trans
-      ((congrArg (fun x ↦ σ.1⁻¹ x) (blockSigmaEquiv_youngPermToFun lam σ j k)).trans
-        (Equiv.symm_apply_apply σ.1 _)))
+      ((congrArg (fun x ↦ σ.val⁻¹ x) (blockSigmaEquiv_youngPermToFun lam σ j k)).trans
+        (Equiv.symm_apply_apply σ.val _)))
   right_inv k := blockSigmaEquiv_inj_snd lam j
     ((blockSigmaEquiv_youngPermToFun lam σ j (youngPermInvFun lam σ j k)).trans
-      ((congrArg (fun x ↦ σ.1 x) (blockSigmaEquiv_youngPermInvFun lam σ j k)).trans
-        (Equiv.apply_symm_apply σ.1 _)))
+      ((congrArg (fun x ↦ σ.val x) (blockSigmaEquiv_youngPermInvFun lam σ j k)).trans
+        (Equiv.apply_symm_apply σ.val _)))
 
 private lemma blockSigmaEquiv_youngPermRestrict {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) :
-    blockSigmaEquiv lam ⟨j, youngPermRestrict lam σ j k⟩ = σ.1 (blockSigmaEquiv lam ⟨j, k⟩) :=
+    blockSigmaEquiv lam ⟨j, youngPermRestrict lam σ j k⟩ = σ.val (blockSigmaEquiv lam ⟨j, k⟩) :=
   blockSigmaEquiv_youngPermToFun lam σ j k
 
 /-- Canonical group isomorphism
@@ -258,7 +263,7 @@ def youngPermSubgroupMulEquiv {r : ℕ} (lam : MultiPartition r) :
 theorem blockSigmaEquiv_youngPermSubgroupMulEquiv {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) :
     blockSigmaEquiv lam ⟨j, youngPermSubgroupMulEquiv lam σ j k⟩ =
-      σ.1 (blockSigmaEquiv lam ⟨j, k⟩) :=
+      σ.val (blockSigmaEquiv lam ⟨j, k⟩) :=
   blockSigmaEquiv_youngPermRestrict lam σ j k
 
 /-- Inverse action of `youngPermSubgroupMulEquiv lam σ j` in block coordinates. -/
@@ -266,7 +271,7 @@ theorem blockSigmaEquiv_youngPermSubgroupMulEquiv {r : ℕ} (lam : MultiPartitio
 theorem blockSigmaEquiv_youngPermSubgroupMulEquiv_symm {r : ℕ} (lam : MultiPartition r)
     (σ : youngPermSubgroup lam) (j : Fin r) (k : Fin (lam j).card) :
     blockSigmaEquiv lam ⟨j, (youngPermSubgroupMulEquiv lam σ j)⁻¹ k⟩ =
-      σ.1⁻¹ (blockSigmaEquiv lam ⟨j, k⟩) := by
+      σ.val⁻¹ (blockSigmaEquiv lam ⟨j, k⟩) := by
   have hinv := blockSigmaEquiv_youngPermSubgroupMulEquiv lam σ⁻¹ j k
   have hmap : youngPermSubgroupMulEquiv lam σ⁻¹ j = (youngPermSubgroupMulEquiv lam σ j)⁻¹ := by
     rw [map_inv, Pi.inv_apply]
@@ -351,13 +356,14 @@ restriction to the Young blocks. -/
 def youngParabolicMulEquiv (G : Type*) [Group G] {r : ℕ} (lam : MultiPartition r) :
     youngParabolic G lam ≃* ∀ j : Fin r, TauCeti.WreathProduct G (Fin (lam j).card) where
   toFun π j :=
-    ⟨fun k ↦ π.1.left (blockSigmaEquiv lam ⟨j, k⟩),
-      youngPermSubgroupMulEquiv lam ⟨π.1.right, (mem_youngParabolic_iff lam π.1).mp π.2⟩ j⟩
+    ⟨fun k ↦ π.val.left (blockSigmaEquiv lam ⟨j, k⟩),
+      youngPermSubgroupMulEquiv lam ⟨π.val.right,
+          (mem_youngParabolic_iff lam π.val).mp π.property⟩ j⟩
   invFun ψ :=
     ⟨⟨fun x ↦ (ψ ((blockSigmaEquiv lam).symm x).1).left ((blockSigmaEquiv lam).symm x).2,
         ((youngPermSubgroupMulEquiv lam).symm fun j ↦ (ψ j).right :
           Equiv.Perm (Fin (MultiPartition.size lam)))⟩,
-      ((youngPermSubgroupMulEquiv lam).symm fun j ↦ (ψ j).right).2⟩
+      ((youngPermSubgroupMulEquiv lam).symm fun j ↦ (ψ j).right).property⟩
   left_inv π := by
     apply Subtype.ext
     apply SemidirectProduct.ext
@@ -371,7 +377,7 @@ def youngParabolicMulEquiv (G : Type*) [Group G] {r : ℕ} (lam : MultiPartition
       rw [hp]
     · exact congrArg Subtype.val
         ((youngPermSubgroupMulEquiv lam).symm_apply_apply
-          ⟨π.1.right, (mem_youngParabolic_iff lam π.1).mp π.2⟩)
+          ⟨π.val.right, (mem_youngParabolic_iff lam π.val).mp π.property⟩)
   right_inv ψ := by
     funext j
     apply SemidirectProduct.ext
@@ -389,21 +395,22 @@ def youngParabolicMulEquiv (G : Type*) [Group G] {r : ℕ} (lam : MultiPartition
         blockSigmaEquiv_youngPermSubgroupMulEquiv_symm]
       rfl
     · exact congrFun (map_mul (youngPermSubgroupMulEquiv lam)
-        (⟨π₁.1.right, (mem_youngParabolic_iff lam π₁.1).mp π₁.2⟩ : youngPermSubgroup lam)
-        ⟨π₂.1.right, (mem_youngParabolic_iff lam π₂.1).mp π₂.2⟩) j
+        (⟨π₁.val.right, (mem_youngParabolic_iff lam π₁.val).mp π₁.property⟩ : youngPermSubgroup lam)
+        ⟨π₂.val.right, (mem_youngParabolic_iff lam π₂.val).mp π₂.property⟩) j
 
 /-- Left base coordinate of `youngParabolicMulEquiv G lam π j`. -/
 @[simp, grind =]
 theorem youngParabolicMulEquiv_apply_left {G : Type*} [Group G] {r : ℕ} (lam : MultiPartition r)
     (π : youngParabolic G lam) (j : Fin r) (k : Fin (lam j).card) :
-    (youngParabolicMulEquiv G lam π j).left k = π.1.left (blockSigmaEquiv lam ⟨j, k⟩) := (rfl)
+    (youngParabolicMulEquiv G lam π j).left k = π.val.left (blockSigmaEquiv lam ⟨j, k⟩) := (rfl)
 
 /-- Right permutation coordinate of `youngParabolicMulEquiv G lam π j`. -/
 @[simp, grind =]
 theorem youngParabolicMulEquiv_apply_right {G : Type*} [Group G] {r : ℕ} (lam : MultiPartition r)
     (π : youngParabolic G lam) (j : Fin r) :
     (youngParabolicMulEquiv G lam π j).right =
-      youngPermSubgroupMulEquiv lam ⟨π.1.right, (mem_youngParabolic_iff lam π.1).mp π.2⟩ j := (rfl)
+      youngPermSubgroupMulEquiv lam ⟨π.val.right,
+          (mem_youngParabolic_iff lam π.val).mp π.property⟩ j := (rfl)
 
 end YoungParabolic
 
@@ -556,8 +563,8 @@ noncomputable def spechtKerberFDRepOfSize {G : Type*} [Group G] {r : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
     FDRep ℂ (TauCeti.WreathProduct G (Fin n)) :=
   (Action.res (FGModuleCat ℂ)
-    (TauCeti.WreathProduct.congr (finCongr lam.2.symm)).toMonoidHom).obj
-    (spechtKerberFDRep E lam.1)
+    (TauCeti.WreathProduct.congr (finCongr lam.property.symm)).toMonoidHom).obj
+    (spechtKerberFDRep E lam.val)
 
 /-- Definitional unfolding of `RepresentationTheory.WreathProduct.spechtKerberFDRepOfSize`. -/
 theorem spechtKerberFDRepOfSize_def {G : Type*} [Group G] {r : ℕ}
@@ -565,20 +572,20 @@ theorem spechtKerberFDRepOfSize_def {G : Type*} [Group G] {r : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
     spechtKerberFDRepOfSize E n lam =
       (Action.res (FGModuleCat ℂ)
-        (TauCeti.WreathProduct.congr (finCongr lam.2.symm)).toMonoidHom).obj
-        (spechtKerberFDRep E lam.1) := (rfl)
+        (TauCeti.WreathProduct.congr (finCongr lam.property.symm)).toMonoidHom).obj
+        (spechtKerberFDRep E lam.val) := (rfl)
 
 /-- Dimension of `spechtKerberFDRepOfSize E n lam`. -/
 theorem finrank_spechtKerberFDRepOfSize {G : Type*} [Group G] {r : ℕ}
     (E : Fin r → FDRep ℂ G) (n : ℕ)
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) :
     Module.finrank ℂ (spechtKerberFDRepOfSize E n lam) =
-      (n.factorial / ∏ j : Fin r, (lam.1 j).card.factorial) *
-        ∏ j : Fin r, Module.finrank ℂ (E j) ^ (lam.1 j).card *
-          Module.finrank ℂ (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))) := by
+      (n.factorial / ∏ j : Fin r, (lam.val j).card.factorial) *
+        ∏ j : Fin r, Module.finrank ℂ (E j) ^ (lam.val j).card *
+          Module.finrank ℂ (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))) := by
   rw [spechtKerberFDRepOfSize_def]
-  change Module.finrank ℂ (spechtKerberFDRep E lam.1) = _
-  rw [finrank_spechtKerberFDRep, lam.2]
+  change Module.finrank ℂ (spechtKerberFDRep E lam.val) = _
+  rw [finrank_spechtKerberFDRep, lam.property]
 
 end Definitions
 

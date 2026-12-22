@@ -43,6 +43,11 @@ simple graphs, and the induced partial order of an acyclic orientation:
   `SimpleGraph.AcyclicOrientation.reverseOrderIso`,
   `SimpleGraph.AcyclicOrientation.rankLabeling`,
   `SimpleGraph.AcyclicOrientation.isNaturalLabeling_rankLabeling`
+
+## References
+
+* Hao Pan, Li-Lu Zhao, *Clique Numbers of Graphs and Irreducible Exact m-Covers of Z*,
+  arXiv:0804.0901 (2008) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -281,12 +286,12 @@ section Witnesses
   have hcard : (Finset.univ.filter fun y : Fin n ↦ y ≤ x).card = (x : ℕ) + 1 := by
     have hset : (Finset.univ.filter fun y : Fin n ↦ y ≤ x) =
         (Finset.range ((x : ℕ) + 1)).attach.map
-          ⟨fun k ↦ ⟨k.1, by have := Finset.mem_range.mp k.2; omega⟩,
+          ⟨fun k ↦ ⟨k.val, by have := Finset.mem_range.mp k.property; omega⟩,
             fun _ _ hab ↦ Subtype.ext (Fin.mk.inj hab)⟩ := by
       ext y
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Finset.mem_attach, Subtype.exists, Finset.mem_range]
-      exact ⟨fun hy ↦ ⟨y.1, Nat.lt_succ_of_le (Fin.le_def.mp hy), Fin.ext rfl⟩,
+      exact ⟨fun hy ↦ ⟨y.val, Nat.lt_succ_of_le (Fin.le_def.mp hy), Fin.ext rfl⟩,
         fun ⟨_, hk, h⟩ ↦ h ▸ Fin.le_def.mpr (Nat.lt_succ_iff.mp hk)⟩
     rw [hset, Finset.card_map, Finset.card_attach, Finset.card_range]
   apply Nat.cast_injective (R := ℕ∞)
@@ -389,7 +394,7 @@ orientations of `G`. -/
 def equivSubtype :
     G.AcyclicOrientation ≃ {D : Digraph V // D.IsOrientationOf G ∧ D.IsAcyclic} where
   toFun ρ := ⟨ρ.toDigraph, ρ.isOrientationOf, ρ.isAcyclic⟩
-  invFun D := ⟨D.1, D.2.1, D.2.2⟩
+  invFun D := ⟨D.val, D.property.1, D.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -398,7 +403,7 @@ def equivSubtype :
 
 @[simp, grind =] theorem equivSubtype_symm_apply
     (D : {D : Digraph V // D.IsOrientationOf G ∧ D.IsAcyclic}) :
-    ((equivSubtype G).symm D).toDigraph = D.1 := rfl
+    ((equivSubtype G).symm D).toDigraph = D.val := rfl
 
 noncomputable instance instFintype [Fintype V] : Fintype G.AcyclicOrientation := by
   classical exact Fintype.ofEquiv _ (equivSubtype G).symm

@@ -32,6 +32,11 @@ maps with `List Bool`, and a generic fixed-arity Boolean relation 3-CNF Tseitin 
   `evalGadgetClause`, `litAuxLt`, `clauseAuxLt`, `compileBoolRel`, `compileBoolRel_spec`,
   `GSpec`, `instGadgetList`, `encodeGadget`, `encode_instGadgetList`,
   `instGadgetList_isSatisfiable_iff`, `computableInPolyTime_encodeGadget`.
+
+## References
+
+* Thomas Garrison, Marijn J. H. Heule, Bernardo Subercaseaux, *PackIt! Gamified Rectangle
+  Packing*, arXiv:2403.12195 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,22 +138,22 @@ theorem exists_mem_and_not_mem_threeSATLanguage :
 (`1^k 0`) followed by six unary tokens per clause (variable index and `0`/`1` polarity bit). -/
 def encodeThreeSAT (Φ : ThreeSATInstance) : List Bool :=
   encodeUnaryNat Φ.numVars ++ Φ.clauses.flatMap fun c ↦
-    encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-    encodeUnaryNat c.2.1.1.1 ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
-    encodeUnaryNat c.2.2.1.1 ++ encodeUnaryNat (cond c.2.2.2 1 0)
+    encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+    encodeUnaryNat c.2.1.1.val ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
+    encodeUnaryNat c.2.2.1.val ++ encodeUnaryNat (cond c.2.2.2 1 0)
 
 lemma encodeThreeSAT_def (Φ : ThreeSATInstance) :
     encodeThreeSAT Φ = encodeUnaryNat Φ.numVars ++ Φ.clauses.flatMap fun c ↦
-      encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-      encodeUnaryNat c.2.1.1.1 ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
-      encodeUnaryNat c.2.2.1.1 ++ encodeUnaryNat (cond c.2.2.2 1 0) := rfl
+      encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+      encodeUnaryNat c.2.1.1.val ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
+      encodeUnaryNat c.2.2.1.val ++ encodeUnaryNat (cond c.2.2.2 1 0) := rfl
 
 /-- The number of variables of `Φ` is bounded by the bit-length of `encodeThreeSAT Φ`. -/
 theorem le_length_encodeThreeSAT (Φ : ThreeSATInstance) :
     Φ.numVars ≤ (encodeThreeSAT Φ).length := by simp [encodeThreeSAT]; omega
 
 private def clauseRow {n : ℕ} (c : ThreeSATClause n) : List ℕ :=
-  [c.1.1.1, cond c.1.2 1 0, c.2.1.1.1, cond c.2.1.2 1 0, c.2.2.1.1, cond c.2.2.2 1 0]
+  [c.1.1.val, cond c.1.2 1 0, c.2.1.1.val, cond c.2.1.2 1 0, c.2.2.1.val, cond c.2.2.2 1 0]
 
 private def threeSATTokens (Φ : ThreeSATInstance) : List ℕ :=
   Φ.numVars :: Φ.clauses.flatMap clauseRow
@@ -307,21 +312,23 @@ private lemma computableInPolyTime_clauseToken_threeSAT (off : ℕ) :
     (padd (pmul (pconst 6) psnd) (pconst off))).comp computableInPolyTime_nthUnaryToken
 
 /-- Variable index of the first literal of clause `j` in `Φ` (`0` if `j` is out of bounds). -/
-def clauseLit1Var (Φ : ThreeSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.1.1.1).getD 0
+def clauseLit1Var (Φ : ThreeSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.1.1.val).getD 0
 
 /-- Polarity bit of the first literal of clause `j` in `Φ` (`false` if `j` is out of bounds). -/
 def clauseLit1Pol (Φ : ThreeSATInstance) (j : ℕ) : Bool :=
   (Φ.clauses[j]?.map fun c ↦ c.1.2).getD false
 
 /-- Variable index of the second literal of clause `j` in `Φ` (`0` if `j` is out of bounds). -/
-def clauseLit2Var (Φ : ThreeSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.2.1.1.1).getD 0
+def clauseLit2Var (Φ : ThreeSATInstance) (j : ℕ) : ℕ :=
+    (Φ.clauses[j]?.map fun c ↦ c.2.1.1.val).getD 0
 
 /-- Polarity bit of the second literal of clause `j` in `Φ` (`false` if `j` is out of bounds). -/
 def clauseLit2Pol (Φ : ThreeSATInstance) (j : ℕ) : Bool :=
   (Φ.clauses[j]?.map fun c ↦ c.2.1.2).getD false
 
 /-- Variable index of the third literal of clause `j` in `Φ` (`0` if `j` is out of bounds). -/
-def clauseLit3Var (Φ : ThreeSATInstance) (j : ℕ) : ℕ := (Φ.clauses[j]?.map fun c ↦ c.2.2.1.1).getD 0
+def clauseLit3Var (Φ : ThreeSATInstance) (j : ℕ) : ℕ :=
+    (Φ.clauses[j]?.map fun c ↦ c.2.2.1.val).getD 0
 
 /-- Polarity bit of the third literal of clause `j` in `Φ` (`false` if `j` is out of bounds). -/
 def clauseLit3Pol (Φ : ThreeSATInstance) (j : ℕ) : Bool :=
@@ -435,8 +442,8 @@ theorem threeSATLanguage_inNP : InNP encodeThreeSAT threeSATLanguage := by
   simp only [mem_threeSATLanguage_iff, ThreeSATInstance.isSatisfiable_iff, Polynomial.eval_X,
     List.all_eq_true, List.mem_range, Bool.or_eq_true, beq_iff_eq, Function.comp_apply]
   refine ⟨fun ⟨τ, hτ⟩ ↦ ⟨(List.finRange Φ.numVars).map τ, by simpa using le_length_encodeThreeSAT Φ,
-    fun j hj ↦ ?_⟩, fun ⟨w, _, hw⟩ ↦ ⟨fun v ↦ w.getD v.1 false, fun c hc ↦ ?_⟩⟩
-  · have hget (v : Fin Φ.numVars) : ((List.finRange Φ.numVars).map τ).getD v.1 false = τ v := by
+    fun j hj ↦ ?_⟩, fun ⟨w, _, hw⟩ ↦ ⟨fun v ↦ w.getD v.val false, fun c hc ↦ ?_⟩⟩
+  · have hget (v : Fin Φ.numVars) : ((List.finRange Φ.numVars).map τ).getD v.val false = τ v := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_map]; simp
     simp only [clauseLit1Var_of_lt hj, clauseLit1Pol_of_lt hj, clauseLit2Var_of_lt hj,
       clauseLit2Pol_of_lt hj, clauseLit3Var_of_lt hj, clauseLit3Pol_of_lt hj, hget]
@@ -826,9 +833,9 @@ private lemma encode_instantiateGadget {M N : ℕ} (cs : List (GadgetClause M)) 
     (hcs : ∀ c ∈ cs, clauseAuxLt k c) (wires : Fin M → ℕ) (hw : ∀ i, wires i < N)
     (auxBase : ℕ) (hk : auxBase + k ≤ N) :
     ((instantiateGadget cs k hcs wires hw auxBase hk).flatMap fun c ↦
-      encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-      encodeUnaryNat c.2.1.1.1 ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
-      encodeUnaryNat c.2.2.1.1 ++ encodeUnaryNat (cond c.2.2.2 1 0)) =
+      encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+      encodeUnaryNat c.2.1.1.val ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
+      encodeUnaryNat c.2.2.1.val ++ encodeUnaryNat (cond c.2.2.2 1 0)) =
       encodeGadget cs wires auxBase := by
   induction cs with
   | nil => rfl
@@ -836,7 +843,7 @@ private lemma encode_instantiateGadget {M N : ℕ} (cs : List (GadgetClause M)) 
     have hc := hcs c (List.mem_cons_self ..)
     have hcs' : ∀ c' ∈ cs, clauseAuxLt k c' := fun c' m ↦ hcs c' (List.mem_cons_of_mem _ m)
     have hlit : ∀ (l : GadgetLit M) (hl : litAuxLt k l),
-        encodeUnaryNat (instantiateGadgetLit wires hw auxBase k hk l hl).1.1 ++
+        encodeUnaryNat (instantiateGadgetLit wires hw auxBase k hk l hl).1.val ++
           encodeUnaryNat (cond (instantiateGadgetLit wires hw auxBase k hk l hl).2 1 0) =
           encodeGadgetLit wires auxBase l := by rintro ⟨_ | _, _⟩ _ <;> rfl
     change _ ++ ((instantiateGadget cs k hcs' wires hw auxBase hk).flatMap _) =
@@ -888,8 +895,9 @@ lemma mem_and_lt_of_mem_zipIdx {α : Type*} {gs : List α} {p : α × ℕ}
 def instSlot {N₀ : ℕ} (B len : ℕ) (g : GSpec N₀) (s : ℕ)
     (hb : (compileBoolRel g.2.1).2 ≤ B) (hs : s < len) : List (ThreeSATClause (N₀ + len * B)) :=
   instantiateGadget (compileBoolRel g.2.1).1 (compileBoolRel g.2.1).2
-    (compileBoolRel_spec g.2.1).1 (fun i ↦ (g.2.2 i).1)
-    (fun i ↦ lt_of_lt_of_le (g.2.2 i).2 (Nat.le_add_right _ _)) (N₀ + s * B) (slot_aux_bound hb hs)
+    (compileBoolRel_spec g.2.1).1 (fun i ↦ (g.2.2 i).val)
+    (fun i ↦ lt_of_lt_of_le (g.2.2 i).isLt (Nat.le_add_right _ _)) (N₀ +
+        s * B) (slot_aux_bound hb hs)
 
 /-- Instantiates a list of Boolean constraint gadgets `gs` over `N₀` base variables into a single
 `ThreeSATInstance` with `N₀ + gs.length * B` variables. -/
@@ -904,16 +912,16 @@ theorem encode_instGadgetList {N₀ : ℕ} (B : ℕ) (gs : List (GSpec N₀))
     (hB : ∀ g ∈ gs, (compileBoolRel g.2.1).2 ≤ B) :
     encodeThreeSAT (instGadgetList B gs hB) = encodeUnaryNat (N₀ + gs.length * B) ++
       (gs.zipIdx.flatMap fun p ↦
-        encodeGadget (compileBoolRel p.1.2.1).1 (fun i ↦ (p.1.2.2 i).1) (N₀ + p.2 * B)) := by
+        encodeGadget (compileBoolRel p.1.2.1).1 (fun i ↦ (p.1.2.2 i).val) (N₀ + p.2 * B)) := by
   rw [encodeThreeSAT_def]; dsimp only [instGadgetList]; congr 1
   have haux : ∀ (L : List (GSpec N₀ × ℕ)) (hL : ∀ p ∈ L, p.1 ∈ gs ∧ p.2 < gs.length),
       ((L.pmap (fun p (h : p.1 ∈ gs ∧ p.2 < gs.length) ↦
         instSlot B gs.length p.1 p.2 (hB p.1 h.1) h.2) hL).flatten.flatMap fun c ↦
-        encodeUnaryNat c.1.1.1 ++ encodeUnaryNat (cond c.1.2 1 0) ++
-        encodeUnaryNat c.2.1.1.1 ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
-        encodeUnaryNat c.2.2.1.1 ++ encodeUnaryNat (cond c.2.2.2 1 0)) =
+        encodeUnaryNat c.1.1.val ++ encodeUnaryNat (cond c.1.2 1 0) ++
+        encodeUnaryNat c.2.1.1.val ++ encodeUnaryNat (cond c.2.1.2 1 0) ++
+        encodeUnaryNat c.2.2.1.val ++ encodeUnaryNat (cond c.2.2.2 1 0)) =
       L.flatMap fun p ↦
-        encodeGadget (compileBoolRel p.1.2.1).1 (fun i ↦ (p.1.2.2 i).1) (N₀ + p.2 * B) := by
+        encodeGadget (compileBoolRel p.1.2.1).1 (fun i ↦ (p.1.2.2 i).val) (N₀ + p.2 * B) := by
     intro L; induction L with
     | nil => intro _; rfl
     | cons p ps ih =>
@@ -928,12 +936,12 @@ theorem instGadgetList_isSatisfiable_iff {N₀ : ℕ} (B : ℕ)
       ∃ base : Fin N₀ → Bool, ∀ g ∈ gs, g.2.1 (base ∘ g.2.2) = true := by
   rw [ThreeSATInstance.isSatisfiable_iff]; dsimp only [instGadgetList]; constructor
   · rintro ⟨τ, hτ⟩
-    refine ⟨fun u ↦ τ ⟨u.1, lt_of_lt_of_le u.2 (Nat.le_add_right _ _)⟩, fun g hg ↦ ?_⟩
+    refine ⟨fun u ↦ τ ⟨u.val, lt_of_lt_of_le u.isLt (Nat.le_add_right _ _)⟩, fun g hg ↦ ?_⟩
     obtain ⟨s, hs, rfl⟩ := List.getElem_of_mem hg
     have hzip : (gs[s], s) ∈ gs.zipIdx :=
       List.mem_zipIdx_iff_getElem?.mpr (by simp [List.getElem?_eq_getElem hs])
-    exact satisfies_instantiateGadget_iff (gs[s]).2.1 (fun i ↦ ((gs[s]).2.2 i).1)
-      (fun i ↦ lt_of_lt_of_le ((gs[s]).2.2 i).2 (Nat.le_add_right _ _)) (N₀ + s * B)
+    exact satisfies_instantiateGadget_iff (gs[s]).2.1 (fun i ↦ ((gs[s]).2.2 i).val)
+      (fun i ↦ lt_of_lt_of_le ((gs[s]).2.2 i).isLt (Nat.le_add_right _ _)) (N₀ + s * B)
       (slot_aux_bound (hB gs[s] (List.getElem_mem hs)) hs) τ
       fun c hc ↦ hτ c (List.mem_flatten.mpr ⟨_, List.mem_pmap.mpr ⟨(gs[s], s), hzip, rfl⟩, hc⟩)
   · rintro ⟨base, hbase⟩; classical
@@ -943,7 +951,7 @@ theorem instGadgetList_isSatisfiable_iff {N₀ : ℕ} (B : ℕ)
     let slotAux (s : ℕ) : ℕ → Bool := if hs : s < gs.length then Classical.choose (chs s hs)
       else fun _ ↦ false
     let τ : Fin (N₀ + gs.length * B) → Bool := fun v ↦
-      if hv : v.1 < N₀ then base ⟨v.1, hv⟩ else slotAux ((v.1 - N₀) / B) ((v.1 - N₀) % B)
+      if hv : v.val < N₀ then base ⟨v.val, hv⟩ else slotAux ((v.val - N₀) / B) ((v.val - N₀) % B)
     refine ⟨τ, fun c hc ↦ ?_⟩
     rcases List.mem_flatten.mp hc with ⟨sub, hsub, hc⟩
     rcases List.mem_pmap.mp hsub with ⟨⟨g, s⟩, hzip, rfl⟩
@@ -955,15 +963,15 @@ theorem instGadgetList_isSatisfiable_iff {N₀ : ℕ} (B : ℕ)
     have hbnd := (compileBoolRel_spec (gs[s]).2.1).1 gc hgc
     have hB_s := hB gs[s] (List.getElem_mem hs)
     rw [show Classical.choose (chs s hs) = slotAux s by simp [slotAux, hs]] at hspec
-    let litInst := instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).1)
-      (fun i ↦ lt_of_lt_of_le ((gs[s]).2.2 i).2 (Nat.le_add_right _ _))
+    let litInst := instantiateGadgetLit (fun i ↦ ((gs[s]).2.2 i).val)
+      (fun i ↦ lt_of_lt_of_le ((gs[s]).2.2 i).isLt (Nat.le_add_right _ _))
       (N₀ + s * B) (compileBoolRel (gs[s]).2.1).2 (slot_aux_bound hB_s hs)
     have hlit : ∀ (l : GadgetLit (gs[s]).1) (hl : litAuxLt (compileBoolRel (gs[s]).2.1).2 l),
         evalGadgetLit (base ∘ (gs[s]).2.2) (slotAux s) l = true →
         τ (litInst l hl).1 = (litInst l hl).2 := by
       rintro ⟨i | a, p⟩ hl hev
       · dsimp only [litInst, instantiateGadgetLit, τ]
-        simp only [((gs[s]).2.2 i).2, ↓reduceDIte, Fin.eta]; simpa [evalGadgetLit] using hev
+        simp only [((gs[s]).2.2 i).isLt, ↓reduceDIte, Fin.eta]; simpa [evalGadgetLit] using hev
       · have haB : a < B := lt_of_lt_of_le hl hB_s
         have hB_pos : 0 < B := lt_of_le_of_lt (Nat.zero_le a) haB
         dsimp only [litInst, instantiateGadgetLit, τ]

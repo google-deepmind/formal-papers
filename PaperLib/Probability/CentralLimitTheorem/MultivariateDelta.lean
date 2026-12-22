@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Probability.CentralLimitTheorem.LindebergFeller
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Probability.CentralLimitTheorem.PolyaSlutsky
 import Mathlib.MeasureTheory.Measure.LevyConvergence
@@ -56,6 +57,11 @@ method together with scalar-gradient and Jacobian-matrix Gaussian specialization
   `ProbabilityTheory.exists_multivariate_clt_and_delta_witness`: scalar-gradient and
   Jacobian-matrix Gaussian delta methods, plus an active non-vacuity witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Simone Baldassarri, Gianmarco Bet, *Asymptotic normality of degree counts in a general
+  preferential attachment model*, arXiv:2102.07570 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,8 +113,9 @@ theorem tendsto_iff_forall_map_inner {J E : Type*} [NormedAddCommGroup E] [Inner
         (𝓝 (μ.map (fun x : E ↦ ⟪x, u⟫))) := by
   let X : J → E → E := fun _ ↦ id
   have hmap_id (ν : ProbabilityMeasure E) :
-      (⟨(ν : Measure E).map id, inferInstance⟩ : ProbabilityMeasure E) = ν :=
-    ProbabilityMeasure.toMeasure_injective Measure.map_id
+      ((ν : Measure E).map id).toProbabilityMeasure = ν :=
+    ProbabilityMeasure.toMeasure_injective <|
+      (Measure.coe_toProbabilityMeasure _).trans Measure.map_id
   have h_lhs : Tendsto μs l (𝓝 μ) ↔
       TendstoInDistribution X l (id : E → E) (fun i ↦ (μs i : Measure E)) (μ : Measure E) := by
     refine ⟨fun h ↦ ⟨fun _ ↦ aemeasurable_id, aemeasurable_id, ?_⟩, fun h ↦ ?_⟩
@@ -171,11 +178,9 @@ private lemma tendstoInDistribution_congr_target_law {J E Ω₁ Ω₂ : Type*} {
     [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {X : (i : J) → Ω i → E} {Z₁ : Ω₁ → E} {Z₂ : Ω₂ → E} {l : Filter J}
     (hZ₁ : AEMeasurable Z₁ P₁) (hZ₂ : AEMeasurable Z₂ P₂) (hmap : P₁.map Z₁ = P₂.map Z₂) :
-    TendstoInDistribution X l Z₁ P P₁ ↔ TendstoInDistribution X l Z₂ P P₂ := by
-  have hpm : (⟨P₁.map Z₁, inferInstance⟩ : ProbabilityMeasure E) = ⟨P₂.map Z₂, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective hmap
-  exact ⟨fun h ↦ ⟨h.forall_aemeasurable, hZ₂, hpm ▸ h.tendsto⟩,
-    fun h ↦ ⟨h.forall_aemeasurable, hZ₁, hpm.symm ▸ h.tendsto⟩⟩
+    TendstoInDistribution X l Z₁ P P₁ ↔ TendstoInDistribution X l Z₂ P P₂ :=
+  ⟨fun h ↦ h.congr_map h.forall_aemeasurable hZ₂ (.of_forall fun _ ↦ rfl) hmap,
+    fun h ↦ h.congr_map h.forall_aemeasurable hZ₁ (.of_forall fun _ ↦ rfl) hmap.symm⟩
 
 /-- **Gaussian Cramér–Wold projection characterization (`TendstoInDistribution` form)**: along a
 countably generated filter `l`, random vectors `X i : Ω i → EuclideanSpace ℝ ι` converge in
@@ -247,21 +252,7 @@ the pushforward covariance matrix `TauCeti.covMatrix (P.map X)` is symmetric pos
 semidefinite. -/
 theorem posSemidef_covMatrix_map [IsFiniteMeasure P] {X : Ω → EuclideanSpace ℝ ι}
     (hX : MemLp X 2 P) : (TauCeti.covMatrix (P.map X)).PosSemidef :=
-  TauCeti.posSemidef_covMatrix (P.map X)
-    ((memLp_map_measure_iff aestronglyMeasurable_id hX.aestronglyMeasurable.aemeasurable).mpr hX)
-
-private lemma variance_inner_right_eq_dotProduct_covMatrix_map [IsFiniteMeasure P]
-    {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) (u : EuclideanSpace ℝ ι) :
-    Var[fun ω ↦ ⟪X ω, u⟫; P] = u.ofLp ⬝ᵥ (TauCeti.covMatrix (P.map X)).mulVec u.ofLp := by
-  classical
-  have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
-  have hmap : MemLp id 2 (P.map X) := (memLp_map_measure_iff aestronglyMeasurable_id hXm).mpr hX
-  have hcomm : (fun ω ↦ ⟪X ω, u⟫) = (fun z : EuclideanSpace ℝ ι ↦ ⟪u, z⟫) ∘ X := by
-    ext ω; exact real_inner_comm u (X ω)
-  rw [hcomm, ← variance_map (by fun_prop) hXm, ← covariance_self (by fun_prop),
-    ← covarianceBilin_apply_eq_cov hmap, TauCeti.covarianceBilin_eq_covMatrix (P.map X) hmap u u]
-  simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, Matrix.toLpLin_apply,
-    Matrix.mulVec, dotProduct, mul_comm]
+  TauCeti.posSemidef_covMatrix_map hX
 
 /-- **Multivariate i.i.d. Lindeberg–Lévy central limit theorem**: for mutually independent,
 identically distributed random vectors `X : ℕ → Ω → EuclideanSpace ℝ ι` on a probability space
@@ -277,45 +268,9 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_multivariateGaussian [Decida
     (hZ : HasLaw Z (multivariateGaussian 0 (TauCeti.covMatrix (P.map (X 0)))) P') :
     TendstoInDistribution
       (fun (n : ℕ) ω ↦ (√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • ∫ ω', X 0 ω' ∂P))
-      atTop Z (fun _ ↦ P) P' := by
-  have hS : (TauCeti.covMatrix (P.map (X 0))).PosSemidef := posSemidef_covMatrix_map hLp
-  have hmeas_sum (n : ℕ) :
-      AEMeasurable (fun ω ↦ (√(n : ℝ))⁻¹ •
-        (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • ∫ ω', X 0 ω' ∂P)) P := by
-    have hsum : AEMeasurable (fun ω ↦ ∑ k ∈ Finset.range n, X k ω) P :=
-      Finset.aemeasurable_fun_sum (Finset.range n) fun k _ ↦ (hident k).aemeasurable_fst
-    exact (measurable_const_smul (√(n : ℝ))⁻¹).comp_aemeasurable
-      (hsum.sub_const ((n : ℝ) • ∫ ω', X 0 ω' ∂P))
-  rw [tendstoInDistribution_multivariateGaussian_iff hS hmeas_sum hZ]
-  intro u
-  let Y : ℕ → Ω → ℝ := fun k ω ↦ ⟪X k ω, u⟫
-  have hproj_meas : Measurable (fun z : EuclideanSpace ℝ ι ↦ ⟪z, u⟫) :=
-    (continuous_id.inner continuous_const).measurable
-  have hY_indep : iIndepFun Y P := hindep.comp (fun _ z ↦ ⟪z, u⟫) (fun _ ↦ hproj_meas)
-  have hY_ident (k : ℕ) : IdentDistrib (Y k) (Y 0) P P := (hident k).comp hproj_meas
-  have hY_Lp : MemLp (Y 0) 2 P := by
-    have h1 : Y 0 = ⇑(innerSL ℝ u) ∘ X 0 := by ext ω; exact real_inner_comm u (X 0 ω)
-    rw [h1]; exact (innerSL ℝ u).comp_memLp' hLp
-  have hY_mean : ∫ ω', Y 0 ω' ∂P = ⟪∫ ω', X 0 ω' ∂P, u⟫ := by
-    have h1 : (fun ω' ↦ Y 0 ω') = fun ω' ↦ innerSL ℝ u (X 0 ω') := by
-      ext ω'; exact real_inner_comm u (X 0 ω')
-    rw [h1, (innerSL ℝ u).integral_comp_comm (hLp.integrable one_le_two), innerSL_apply_apply,
-      real_inner_comm]
-  let vu : ℝ≥0 := NNReal.mk (u.ofLp ⬝ᵥ (TauCeti.covMatrix (P.map (X 0))).mulVec u.ofLp)
-    (hS.dotProduct_mulVec_nonneg u.ofLp)
-  have hv_eq : Var[Y 0; P].toNNReal = vu := by
-    apply NNReal.coe_injective
-    have hnn : 0 ≤ u.ofLp ⬝ᵥ (TauCeti.covMatrix (P.map (X 0))).mulVec u.ofLp :=
-      hS.dotProduct_mulVec_nonneg u.ofLp
-    rw [variance_inner_right_eq_dotProduct_covMatrix_map hLp u, Real.coe_toNNReal _ hnn]
-    rfl
-  have h1d := tendstoInDistribution_inv_sqrt_mul_sum_sub
-    (P' := gaussianReal 0 vu) (Y := id) (hv_eq ▸ HasLaw.id) hY_Lp hY_indep hY_ident
-  have hpt (n : ℕ) (ω : Ω) :
-      (√(n : ℝ))⁻¹ * (∑ k ∈ Finset.range n, Y k ω - (n : ℝ) * ∫ ω', Y 0 ω' ∂P) =
-        ⟪(√(n : ℝ))⁻¹ • (∑ k ∈ Finset.range n, X k ω - (n : ℝ) • ∫ ω', X 0 ω' ∂P), u⟫ := by
-    rw [real_inner_smul_left, inner_sub_left, sum_inner, real_inner_smul_left, hY_mean]
-  simpa only [inner_zero_left, hpt] using h1d
+      atTop Z (fun _ ↦ P) P' :=
+  tendstoInDistribution_inv_sqrt_smul_sum_sub hZ
+    (fun i j ↦ (covMatrix_map_apply hLp i j).symm) hLp hindep hident
 
 end MultivariateIIDCLT
 

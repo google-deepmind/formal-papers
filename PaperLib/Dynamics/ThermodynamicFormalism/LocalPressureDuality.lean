@@ -206,17 +206,17 @@ private noncomputable def eigenPerturbDerivCLE
     (ContinuousLinearMap.fst ℝ ℝ (B × ℝ)).prod
       (Ainv.comp (ContinuousLinearMap.snd ℝ ℝ (B × ℝ) -
         (ContinuousLinearMap.toSpanSingleton ℝ b).comp (ContinuousLinearMap.fst ℝ ℝ (B × ℝ))))
-  exact ContinuousLinearEquiv.equivOfInverse D Dinv
-    (fun ⟨dt, v⟩ ↦ by
-      apply Prod.ext
-      · rfl
-      · change Ainv (dt • b + A v - dt • b) = v
-        rw [add_sub_cancel_left, hAinvA])
-    (fun ⟨dt, w⟩ ↦ by
+  exact ContinuousLinearEquiv.ofContinuousLinearMap D Dinv
+    (ContinuousLinearMap.ext fun ⟨dt, w⟩ ↦ by
       apply Prod.ext
       · rfl
       · change dt • b + A (Ainv (w - dt • b)) = w
         rw [hAAinv, add_sub_cancel])
+    (ContinuousLinearMap.ext fun ⟨dt, v⟩ ↦ by
+      apply Prod.ext
+      · rfl
+      · change Ainv (dt • b + A v - dt • b) = v
+        rw [add_sub_cancel_left, hAinvA])
 
 private lemma simpleEigenvalue_log_derivs
     {n : WithTop ℕ∞} (hn : (2 : WithTop ℕ∞) ≤ n)
@@ -1282,8 +1282,8 @@ entropy `F x = -(x * log x + (1 - x) * log (1 - x))` and observable `I x = x`:
 with constant `1 / Real.sqrt 2`. -/
 theorem bernoulli_restrictedPressure_witness :
     let F : Set.Ioo (0 : ℝ) 1 → ℝ :=
-      fun x ↦ -(x.1 * Real.log x.1 + (1 - x.1) * Real.log (1 - x.1))
-    let I : Set.Ioo (0 : ℝ) 1 → ℝ := fun x ↦ x.1
+      fun x ↦ -(x.val * Real.log x.val + (1 - x.val) * Real.log (1 - x.val))
+    let I : Set.Ioo (0 : ℝ) 1 → ℝ := fun x ↦ x.val
     AnalyticAt ℝ (restrictedPressure F I) (1 / 2) ∧
     restrictedPressure F I (1 / 2) = Real.log 2 ∧
     deriv (restrictedPressure F I) (1 / 2) = 0 ∧
@@ -1297,8 +1297,8 @@ theorem bernoulli_restrictedPressure_witness :
   have hσ2 : 0 < deriv (deriv p) 0 := by rw [hd2]; norm_num
   have h_le_all : ∀ t : ℝ, ∀ x : Set.Ioo (0 : ℝ) 1, F x + t * I x ≤ p t := by
     intro t x
-    have hx0 : 0 < x.1 := x.2.1
-    have hx1 : 0 < 1 - x.1 := sub_pos.mpr x.2.2
+    have hx0 : 0 < x.val := x.property.1
+    have hx1 : 0 < 1 - x.val := sub_pos.mpr x.property.2
     set q : ℝ := Real.exp t / (1 + Real.exp t)
     have hden : 0 < 1 + Real.exp t := by positivity
     have hq0 : 0 < q := div_pos (Real.exp_pos t) hden
@@ -1312,17 +1312,17 @@ theorem bernoulli_restrictedPressure_witness :
       rw [Real.log_div (ne_of_gt (Real.exp_pos t)) (ne_of_gt hden), Real.log_exp]
     have hlog1q : Real.log (1 - q) = -p t := by
       rw [h1q, Real.log_div one_ne_zero (ne_of_gt hden), Real.log_one, zero_sub]
-    have hb1 : Real.log (q / x.1) ≤ q / x.1 - 1 :=
+    have hb1 : Real.log (q / x.val) ≤ q / x.val - 1 :=
       Real.log_le_sub_one_of_pos (div_pos hq0 hx0)
-    have hb2 : Real.log ((1 - q) / (1 - x.1)) ≤ (1 - q) / (1 - x.1) - 1 :=
+    have hb2 : Real.log ((1 - q) / (1 - x.val)) ≤ (1 - q) / (1 - x.val) - 1 :=
       Real.log_le_sub_one_of_pos (div_pos h1q0 hx1)
     rw [Real.log_div (ne_of_gt hq0) (ne_of_gt hx0), hlogq] at hb1
     rw [Real.log_div (ne_of_gt h1q0) (ne_of_gt hx1), hlog1q] at hb2
     have hm1 := mul_le_mul_of_nonneg_left hb1 hx0.le
     have hm2 := mul_le_mul_of_nonneg_left hb2 hx1.le
-    have hmul1 : x.1 * (q / x.1 - 1) = q - x.1 := by
+    have hmul1 : x.val * (q / x.val - 1) = q - x.val := by
       field_simp [ne_of_gt hx0]
-    have hmul2 : (1 - x.1) * ((1 - q) / (1 - x.1) - 1) = x.1 - q := by
+    have hmul2 : (1 - x.val) * ((1 - q) / (1 - x.val) - 1) = x.val - q := by
       field_simp [ne_of_gt hx1]
       ring
     rw [hmul1] at hm1

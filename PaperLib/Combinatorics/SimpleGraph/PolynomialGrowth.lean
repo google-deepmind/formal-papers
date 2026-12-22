@@ -64,6 +64,11 @@ of Campbell, Distel, Gollin, Harvey, Hendrey, Hickingbotham, Mohar, and Wood (20
   `SimpleGraph.not_hasLinearGrowthGraph_top_nat`,
   `SimpleGraph.isBalancedSeparation_pathGraph_four`,
   `SimpleGraph.not_isBalancedSeparation_completeGraph_fin_three`.
+
+## References
+
+* Andrea Munaro, *Subdivided expanders and counterexamples to the Tree Product Conjecture*,
+  arXiv:2608.04659 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

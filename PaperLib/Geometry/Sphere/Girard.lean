@@ -568,25 +568,25 @@ of the three open hemispheres bounded by the great circles through pairs of vert
 the opposite vertex. -/
 def sphericalTriangle (a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     Set (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-  Metric.openHemisphere (sphericalTriangleNormal a.1 b.1 c.1) ∩
-    Metric.openHemisphere (sphericalTriangleNormal b.1 c.1 a.1) ∩
-    Metric.openHemisphere (sphericalTriangleNormal c.1 a.1 b.1)
+  Metric.openHemisphere (sphericalTriangleNormal a.val b.val c.val) ∩
+    Metric.openHemisphere (sphericalTriangleNormal b.val c.val a.val) ∩
+    Metric.openHemisphere (sphericalTriangleNormal c.val a.val b.val)
 
 /-- Definitional unfolding of `InnerProductGeometry.sphericalTriangle`. -/
 theorem sphericalTriangle_def (a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     sphericalTriangle a b c =
-      Metric.openHemisphere (sphericalTriangleNormal a.1 b.1 c.1) ∩
-        Metric.openHemisphere (sphericalTriangleNormal b.1 c.1 a.1) ∩
-        Metric.openHemisphere (sphericalTriangleNormal c.1 a.1 b.1) :=
+      Metric.openHemisphere (sphericalTriangleNormal a.val b.val c.val) ∩
+        Metric.openHemisphere (sphericalTriangleNormal b.val c.val a.val) ∩
+        Metric.openHemisphere (sphericalTriangleNormal c.val a.val b.val) :=
   (rfl)
 
 /-- Membership in `sphericalTriangle a b c` is positivity against the three inward normals. -/
 @[simp, grind =]
 theorem mem_sphericalTriangle_iff {a b c x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} :
     x ∈ sphericalTriangle a b c ↔
-      0 < ⟪(x : EuclideanSpace ℝ (Fin 3)), sphericalTriangleNormal a.1 b.1 c.1⟫ ∧
-      0 < ⟪(x : EuclideanSpace ℝ (Fin 3)), sphericalTriangleNormal b.1 c.1 a.1⟫ ∧
-      0 < ⟪(x : EuclideanSpace ℝ (Fin 3)), sphericalTriangleNormal c.1 a.1 b.1⟫ := by
+      0 < ⟪(x : EuclideanSpace ℝ (Fin 3)), sphericalTriangleNormal a.val b.val c.val⟫ ∧
+      0 < ⟪(x : EuclideanSpace ℝ (Fin 3)), sphericalTriangleNormal b.val c.val a.val⟫ ∧
+      0 < ⟪(x : EuclideanSpace ℝ (Fin 3)), sphericalTriangleNormal c.val a.val b.val⟫ := by
   rw [sphericalTriangle_def]; simp only [Set.mem_inter_iff, Metric.mem_openHemisphere, and_assoc]
 
 /-- Every open spherical triangle is open in `S²`. -/
@@ -678,19 +678,19 @@ private lemma linearIndependent_cycle {E : Type*} [AddCommGroup E] [Module ℝ E
 
 /-- For three linearly independent points on `S²`, the open spherical triangle is nonempty. -/
 theorem sphericalTriangle_nonempty {a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![a.1, b.1, c.1]) : (sphericalTriangle a b c).Nonempty := by
-  let m : E3 := a.1 + b.1 + c.1
+    (hli : LinearIndependent ℝ ![a.val, b.val, c.val]) : (sphericalTriangle a b c).Nonempty := by
+  let m : E3 := a.val + b.val + c.val
   have hΔ := triple_product_ne_zero_of_li hli
   have hdot : ∀ u v w : E3, ⟪u + v + w, sphericalTriangleNormal u v w⟫ =
       ⟪u, WithLp.toLp 2 (v.ofLp ⨯₃ w.ofLp)⟫ ^ 2 := fun u v w ↦ by
     rw [sphericalTriangleNormal_def, real_inner_smul_right, inner_add_left, inner_add_left,
       inner_toLp_eq_dotProduct v, inner_toLp_eq_dotProduct w, dot_self_cross, dot_cross_self]; ring
-  have hm_a : 0 < ⟪m, sphericalTriangleNormal a.1 b.1 c.1⟫ := by rw [hdot]; positivity
-  have hm_b : 0 < ⟪m, sphericalTriangleNormal b.1 c.1 a.1⟫ := by
-    rw [show m = b.1 + c.1 + a.1 by dsimp only [m]; abel, hdot, ← inner_cross_eq_triple]
+  have hm_a : 0 < ⟪m, sphericalTriangleNormal a.val b.val c.val⟫ := by rw [hdot]; positivity
+  have hm_b : 0 < ⟪m, sphericalTriangleNormal b.val c.val a.val⟫ := by
+    rw [show m = b.val + c.val + a.val by dsimp only [m]; abel, hdot, ← inner_cross_eq_triple]
     positivity
-  have hm_c : 0 < ⟪m, sphericalTriangleNormal c.1 a.1 b.1⟫ := by
-    rw [show m = c.1 + a.1 + b.1 by dsimp only [m]; abel, hdot, ← inner_cross_eq_triple,
+  have hm_c : 0 < ⟪m, sphericalTriangleNormal c.val a.val b.val⟫ := by
+    rw [show m = c.val + a.val + b.val by dsimp only [m]; abel, hdot, ← inner_cross_eq_triple,
       ← inner_cross_eq_triple]; positivity
   have hmn : 0 < ‖m‖ := norm_pos_iff.mpr fun h0 ↦ by simp [h0] at hm_a
   refine ⟨⟨‖m‖⁻¹ • m, by rw [mem_sphere_zero_iff_norm, norm_smul,
@@ -700,24 +700,25 @@ theorem sphericalTriangle_nonempty {a b c : sphere (0 : EuclideanSpace ℝ (Fin 
     mul_pos (inv_pos.mpr hmn) hm_c⟩
 
 private lemma angle_sphericalTriangleNormal {a b c : sphere (0 : E3) 1}
-    (hli : LinearIndependent ℝ ![a.1, b.1, c.1]) :
-    angle (sphericalTriangleNormal b.1 c.1 a.1) (sphericalTriangleNormal c.1 a.1 b.1) =
+    (hli : LinearIndependent ℝ ![a.val, b.val, c.val]) :
+    angle (sphericalTriangleNormal b.val c.val a.val) (sphericalTriangleNormal c.val a.val b.val) =
       Real.pi - sphericalAngle b a c := by
-  let Δ := ⟪a.1, WithLp.toLp 2 (b.1.ofLp ⨯₃ c.1.ofLp)⟫
-  let u : E3 := WithLp.toLp 2 (c.1.ofLp ⨯₃ a.1.ofLp)
-  let v : E3 := WithLp.toLp 2 (a.1.ofLp ⨯₃ b.1.ofLp)
+  let Δ := ⟪a.val, WithLp.toLp 2 (b.val.ofLp ⨯₃ c.val.ofLp)⟫
+  let u : E3 := WithLp.toLp 2 (c.val.ofLp ⨯₃ a.val.ofLp)
+  let v : E3 := WithLp.toLp 2 (a.val.ofLp ⨯₃ b.val.ofLp)
   have hscale : angle (Δ • u) (Δ • v) = angle u v := by
     rcases lt_or_gt_of_ne (triple_product_ne_zero_of_li hli) with hneg | hpos
     · rw [show Δ • u = (-Δ) • (-u) by simp, show Δ • v = (-Δ) • (-v) by simp,
         angle_smul_left_of_pos _ _ (neg_pos.mpr hneg),
         angle_smul_right_of_pos _ _ (neg_pos.mpr hneg), angle_neg_neg]
     · rw [angle_smul_left_of_pos _ _ hpos, angle_smul_right_of_pos _ _ hpos]
-  rw [sphericalTriangleNormal_def b.1, sphericalTriangleNormal_def c.1, ← inner_cross_eq_triple a.1,
-    ← inner_cross_eq_triple b.1, ← inner_cross_eq_triple a.1, hscale]
-  have h1 : ∀ z : sphere (0 : E3) 1, ⟪z.1, z.1⟫ = 1 := fun z ↦ by
-    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.2, one_pow]
-  let tb : E3 := b.1 - ⟪a.1, b.1⟫ • a.1
-  let tc : E3 := c.1 - ⟪a.1, c.1⟫ • a.1
+  rw [sphericalTriangleNormal_def b.val, sphericalTriangleNormal_def c.val, ←
+      inner_cross_eq_triple a.val,
+    ← inner_cross_eq_triple b.val, ← inner_cross_eq_triple a.val, hscale]
+  have h1 : ∀ z : sphere (0 : E3) 1, ⟪z.val, z.val⟫ = 1 := fun z ↦ by
+    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.property, one_pow]
+  let tb : E3 := b.val - ⟪a.val, b.val⟫ • a.val
+  let tc : E3 := c.val - ⟪a.val, c.val⟫ • a.val
   have hcross_dot : ∀ p q r s : E3,
       ⟪WithLp.toLp 2 (p.ofLp ⨯₃ q.ofLp), WithLp.toLp 2 (r.ofLp ⨯₃ s.ofLp)⟫ =
         ⟪p, r⟫ * ⟪q, s⟫ - ⟪p, s⟫ * ⟪q, r⟫ := fun p q r s ↦ by
@@ -728,16 +729,17 @@ private lemma angle_sphericalTriangleNormal {a b c : sphere (0 : E3) 1}
   have huv : ⟪u, v⟫ = -⟪tb, tc⟫ := by
     rw [hcross_dot]
     simp only [tb, tc, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      h1 a, real_inner_comm b.1 a.1, real_inner_comm c.1 a.1, real_inner_comm c.1 b.1]; ring
+      h1 a, real_inner_comm b.val a.val, real_inner_comm c.val a.val, real_inner_comm c.val
+          b.val]; ring
   have hcross_norm : ∀ x y : sphere (0 : E3) 1,
-      ‖WithLp.toLp 2 (x.1.ofLp ⨯₃ y.1.ofLp)‖ = ‖y.1 - ⟪x.1, y.1⟫ • x.1‖ := fun x y ↦
+      ‖WithLp.toLp 2 (x.val.ofLp ⨯₃ y.val.ofLp)‖ = ‖y.val - ⟪x.val, y.val⟫ • x.val‖ := fun x y ↦
     eq_of_sq_eq_nonneg (norm_nonneg _) (norm_nonneg _) <| by
       rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hcross_dot]
       simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-        h1 x, h1 y, real_inner_comm y.1 x.1]; ring
+        h1 x, h1 y, real_inner_comm y.val x.val]; ring
   have hu_norm : ‖u‖ = ‖tc‖ := by
-    have hanti : WithLp.toLp 2 (a.1.ofLp ⨯₃ c.1.ofLp) = -u := by
-      ext i; simp [u, ← cross_anticomm c.1.ofLp a.1.ofLp]
+    have hanti : WithLp.toLp 2 (a.val.ofLp ⨯₃ c.val.ofLp) = -u := by
+      ext i; simp [u, ← cross_anticomm c.val.ofLp a.val.ofLp]
     simpa [hanti, norm_neg] using hcross_norm a c
   have hcos : Real.cos (angle u v) = Real.cos (Real.pi - sphericalAngle b a c) := by
     rw [Real.cos_pi_sub, sphericalAngle_def, cos_angle, cos_angle, huv, hu_norm, hcross_norm a b]
@@ -773,12 +775,12 @@ private lemma toSphere_volume_split_by_normal {s : Set (sphere (0 : E3) 1)}
 `a, b, c ∈ S² ⊆ EuclideanSpace ℝ (Fin 3)`, the surface measure of the open spherical triangle
 `sphericalTriangle a b c` equals its spherical excess `∠ABC + ∠BCA + ∠CAB - π`. -/
 theorem toSphere_volume_sphericalTriangle {a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![a.1, b.1, c.1]) :
+    (hli : LinearIndependent ℝ ![a.val, b.val, c.val]) :
     (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere (sphericalTriangle a b c) =
       ENNReal.ofReal (sphericalTriangleExcess a b c) := by
-  let n₁ := sphericalTriangleNormal a.1 b.1 c.1
-  let n₂ := sphericalTriangleNormal b.1 c.1 a.1
-  let n₃ := sphericalTriangleNormal c.1 a.1 b.1
+  let n₁ := sphericalTriangleNormal a.val b.val c.val
+  let n₂ := sphericalTriangleNormal b.val c.val a.val
+  let n₃ := sphericalTriangleNormal c.val a.val b.val
   have hne_of : ∀ {u v w : E3}, LinearIndependent ℝ ![u, v, w] →
       sphericalTriangleNormal u v w ≠ 0 := fun h ↦
     smul_ne_zero (triple_product_ne_zero_of_li h) (cross_ne_zero_of_li h)
@@ -831,9 +833,9 @@ theorem toSphere_volume_sphericalTriangle {a b c : sphere (0 : EuclideanSpace �
           simp only [coe_neg_sphere, inner_neg_left]
           exact ⟨⟨by linarith, by linarith⟩, by linarith⟩, neg_neg x⟩⟩
     rw [← himg, toSphere_volume_image_neg]
-  have hμL : ∀ {x y z : sphere (0 : E3) 1}, LinearIndependent ℝ ![x.1, y.1, z.1] →
-      (μ (sphericalLune (sphericalTriangleNormal y.1 z.1 x.1)
-        (sphericalTriangleNormal z.1 x.1 y.1))).toReal = 2 * sphericalAngle y x z :=
+  have hμL : ∀ {x y z : sphere (0 : E3) 1}, LinearIndependent ℝ ![x.val, y.val, z.val] →
+      (μ (sphericalLune (sphericalTriangleNormal y.val z.val x.val)
+        (sphericalTriangleNormal z.val x.val y.val))).toReal = 2 * sphericalAngle y x z :=
     fun {x y z} hx ↦ by
     have hnn : 0 ≤ sphericalAngle y x z := by rw [sphericalAngle_def]; exact angle_nonneg _ _
     rw [toSphere_volume_sphericalLune_of_ne_zero (hne_of (linearIndependent_cycle hx))
@@ -852,7 +854,7 @@ theorem toSphere_volume_sphericalTriangle {a b c : sphere (0 : EuclideanSpace �
 
 /-- Every nondegenerate spherical triangle on `S² ⊆ ℝ³` has strictly positive spherical excess. -/
 theorem sphericalTriangleExcess_pos {a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![a.1, b.1, c.1]) : 0 < sphericalTriangleExcess a b c := by
+    (hli : LinearIndependent ℝ ![a.val, b.val, c.val]) : 0 < sphericalTriangleExcess a b c := by
   have hpos :
       0 < (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere (sphericalTriangle a b c) :=
     (isOpen_sphericalTriangle a b c).measure_pos _ (sphericalTriangle_nonempty hli)
@@ -861,7 +863,7 @@ theorem sphericalTriangleExcess_pos {a b c : sphere (0 : EuclideanSpace ℝ (Fin
 
 /-- The interior angle sum of every nondegenerate spherical triangle on `S² ⊆ ℝ³` exceeds `π`. -/
 theorem pi_lt_sphericalAngle_sum {a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![a.1, b.1, c.1]) :
+    (hli : LinearIndependent ℝ ![a.val, b.val, c.val]) :
     Real.pi < sphericalAngle a b c + sphericalAngle b c a + sphericalAngle c a b := by
   have h := sphericalTriangleExcess_pos hli; rw [sphericalTriangleExcess_apply] at h; linarith
 
@@ -870,15 +872,15 @@ the sphere of radius `R` has `2`-dimensional Hausdorff measure
 `R² * sphericalTriangleExcess a b c`. -/
 theorem euclideanHausdorffMeasure_smul_sphericalTriangle
     {a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![a.1, b.1, c.1]) {R : ℝ} (hR : 0 < R) :
+    (hli : LinearIndependent ℝ ![a.val, b.val, c.val]) {R : ℝ} (hR : 0 < R) :
     (μHE[2] : Measure (EuclideanSpace ℝ (Fin 3)))
         (R • (((↑) : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → EuclideanSpace ℝ (Fin 3)) ''
           sphericalTriangle a b c)) =
       ENNReal.ofReal (R ^ 2 * sphericalTriangleExcess a b c) := by
   let A : Set E3 := ((↑) : sphere (0 : E3) 1 → E3) '' sphericalTriangle a b c
-  have hA_sub : A ⊆ Metric.sphere (0 : E3) 1 := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hA_sub : A ⊆ Metric.sphere (0 : E3) 1 := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hA_meas : MeasurableSet A :=
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).measurableSet_image.mpr
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).measurableSet_image.mpr
       (measurableSet_sphericalTriangle a b c)
   have hRA_sub : R • A ⊆ Metric.sphere (0 : E3) R := by
     rintro _ ⟨x, hx, rfl⟩
@@ -899,7 +901,7 @@ theorem euclideanHausdorffMeasure_smul_sphericalTriangle
     have hcomp := congrArg (fun ν : Measure (sphere (0 : E3) 1) ↦ ν (sphericalTriangle a b c))
       (TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure (E := E3))
     rw [finrank_euclideanSpace_fin, toSphere_volume_sphericalTriangle hli,
-      (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).comap_apply] at hcomp
+      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).comap_apply] at hcomp
     exact hcomp.symm
   rw [hrescale, hunit, ← ENNReal.ofReal_pow hR.le, ← ENNReal.ofReal_mul (sq_nonneg R)]
 
@@ -1017,46 +1019,47 @@ theorem strictMonoOn_sphericalEquilateralSide :
 `a ∈ (0, 2π / 3)` of an equilateral spherical triangle on `S²`. -/
 def sphericalEquilateralAngleSideOrderIso :
     Set.Ioo (Real.pi / 3) Real.pi ≃o Set.Ioo (0 : ℝ) (2 * Real.pi / 3) where
-  toFun α := ⟨sphericalEquilateralSide α.1, sphericalEquilateralSide_mem_Ioo α.2⟩
-  invFun a := ⟨sphericalEquilateralAngle a.1, sphericalEquilateralAngle_mem_Ioo a.2⟩
-  left_inv α := Subtype.ext (sphericalEquilateralAngle_sphericalEquilateralSide α.2)
-  right_inv a := Subtype.ext (sphericalEquilateralSide_sphericalEquilateralAngle a.2)
-  map_rel_iff' {α₁ α₂} := strictMonoOn_sphericalEquilateralSide.le_iff_le α₁.2 α₂.2
+  toFun α := ⟨sphericalEquilateralSide α.val, sphericalEquilateralSide_mem_Ioo α.property⟩
+  invFun a := ⟨sphericalEquilateralAngle a.val, sphericalEquilateralAngle_mem_Ioo a.property⟩
+  left_inv α := Subtype.ext (sphericalEquilateralAngle_sphericalEquilateralSide α.property)
+  right_inv a := Subtype.ext (sphericalEquilateralSide_sphericalEquilateralAngle a.property)
+  map_rel_iff' {α₁ α₂} := strictMonoOn_sphericalEquilateralSide.le_iff_le α₁.property α₂.property
 
 /-- Underlying value of `sphericalEquilateralAngleSideOrderIso` on an angle `α`. -/
 @[simp, grind =]
 theorem coe_sphericalEquilateralAngleSideOrderIso_apply (α : Set.Ioo (Real.pi / 3) Real.pi) :
-    (sphericalEquilateralAngleSideOrderIso α : ℝ) = sphericalEquilateralSide α.1 := (rfl)
+    (sphericalEquilateralAngleSideOrderIso α : ℝ) = sphericalEquilateralSide α.val := (rfl)
 
 /-- Underlying value of `sphericalEquilateralAngleSideOrderIso.symm` on a side length `a`. -/
 @[simp, grind =]
 theorem coe_sphericalEquilateralAngleSideOrderIso_symm_apply
     (a : Set.Ioo (0 : ℝ) (2 * Real.pi / 3)) :
-    (sphericalEquilateralAngleSideOrderIso.symm a : ℝ) = sphericalEquilateralAngle a.1 := (rfl)
+    (sphericalEquilateralAngleSideOrderIso.symm a : ℝ) = sphericalEquilateralAngle a.val := (rfl)
 
 /-- Any linearly independent equilateral triple of unit vectors in a real inner product space has
 common side length `a ∈ (0, 2π / 3)` and all three interior spherical angles equal to
 `sphericalEquilateralAngle a`. -/
 theorem sphericalAngle_eq_sphericalEquilateralAngle_of_equilateral
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {A B C : sphere (0 : E) 1} (hli : LinearIndependent ℝ ![A.1, B.1, C.1])
-    {a : ℝ} (hBC : angle B.1 C.1 = a) (hCA : angle C.1 A.1 = a) (hAB : angle A.1 B.1 = a) :
+    {A B C : sphere (0 : E) 1} (hli : LinearIndependent ℝ ![A.val, B.val, C.val])
+    {a : ℝ} (hBC : angle B.val C.val = a) (hCA : angle C.val A.val =
+        a) (hAB : angle A.val B.val = a) :
     a ∈ Set.Ioo (0 : ℝ) (2 * Real.pi / 3) ∧
       sphericalAngle B A C = sphericalEquilateralAngle a ∧
       sphericalAngle C B A = sphericalEquilateralAngle a ∧
       sphericalAngle A C B = sphericalEquilateralAngle a := by
-  have hperim := spherical_triangle_perimeter_lt_two_pi A.1 B.1 C.1 hli
-  have ha_pos : 0 < a := hBC ▸ lt_of_le_of_ne (angle_nonneg B.1 C.1) fun h0 ↦ by
-    have hBeqC : B.1 = C.1 := (inner_eq_one_iff_of_norm_eq_one
-      (mem_sphere_zero_iff_norm.mp B.2) (mem_sphere_zero_iff_norm.mp C.2)).mp <| by
-        have := cos_angle_mul_norm_mul_norm B.1 C.1
-        rw [← h0, Real.cos_zero, mem_sphere_zero_iff_norm.mp B.2,
-          mem_sphere_zero_iff_norm.mp C.2, one_mul, mul_one] at this; exact this.symm
+  have hperim := spherical_triangle_perimeter_lt_two_pi A.val B.val C.val hli
+  have ha_pos : 0 < a := hBC ▸ lt_of_le_of_ne (angle_nonneg B.val C.val) fun h0 ↦ by
+    have hBeqC : B.val = C.val := (inner_eq_one_iff_of_norm_eq_one
+      (mem_sphere_zero_iff_norm.mp B.property) (mem_sphere_zero_iff_norm.mp C.property)).mp <| by
+        have := cos_angle_mul_norm_mul_norm B.val C.val
+        rw [← h0, Real.cos_zero, mem_sphere_zero_iff_norm.mp B.property,
+          mem_sphere_zero_iff_norm.mp C.property, one_mul, mul_one] at this; exact this.symm
     exact one_ne_zero (Fintype.linearIndependent_iff.mp hli ![(0 : ℝ), 1, -1]
       (by simp [Fin.sum_univ_three, hBeqC]) 1)
   have ha_mem : a ∈ Set.Ioo (0 : ℝ) (2 * Real.pi / 3) := ⟨ha_pos, by linarith⟩
-  have hlaw := spherical_law_of_cosines A.1 B.1 C.1 (mem_sphere_zero_iff_norm.mp A.2)
-    (mem_sphere_zero_iff_norm.mp B.2) (mem_sphere_zero_iff_norm.mp C.2) hli
+  have hlaw := spherical_law_of_cosines A.val B.val C.val (mem_sphere_zero_iff_norm.mp A.property)
+    (mem_sphere_zero_iff_norm.mp B.property) (mem_sphere_zero_iff_norm.mp C.property) hli
     a a a (sphericalAngle B A C) (sphericalAngle A B C) (sphericalAngle A C B)
     hBC.symm (by rw [angle_comm, hCA]) hAB.symm rfl rfl rfl
   obtain ⟨hlo, hhi⟩ := cos_mem_Ioo_side ha_mem
@@ -1080,10 +1083,10 @@ length `sphericalEquilateralSide α` and all interior angles equal to `α`. -/
 theorem exists_equilateral_sphericalTriangle_of_angle {α : ℝ}
     (hα : α ∈ Set.Ioo (Real.pi / 3) Real.pi) :
     ∃ A B C : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      LinearIndependent ℝ ![A.1, B.1, C.1] ∧
-      angle B.1 C.1 = sphericalEquilateralSide α ∧
-      angle C.1 A.1 = sphericalEquilateralSide α ∧
-      angle A.1 B.1 = sphericalEquilateralSide α ∧
+      LinearIndependent ℝ ![A.val, B.val, C.val] ∧
+      angle B.val C.val = sphericalEquilateralSide α ∧
+      angle C.val A.val = sphericalEquilateralSide α ∧
+      angle A.val B.val = sphericalEquilateralSide α ∧
       sphericalAngle B A C = α ∧ sphericalAngle C B A = α ∧ sphericalAngle A C B = α := by
   set a := sphericalEquilateralSide α
   have ha := sphericalEquilateralSide_mem_Ioo hα
@@ -1105,7 +1108,7 @@ theorem exists_equilateral_sphericalTriangle_of_angle {α : ℝ}
   let A : sphere (0 : E3) 1 := ⟨A₀, hnorm A₀ (by simp [A₀]; linarith)⟩
   let B : sphere (0 : E3) 1 := ⟨B₀, hnorm B₀ (by simp [B₀]; nlinarith)⟩
   let C : sphere (0 : E3) 1 := ⟨C₀, hnorm C₀ (by simp [C₀]; nlinarith)⟩
-  have hli : LinearIndependent ℝ ![A.1, B.1, C.1] := by
+  have hli : LinearIndependent ℝ ![A.val, B.val, C.val] := by
     rw [Fintype.linearIndependent_iff]; intro g hg
     have hc0 : g 0 * r + g 1 * (-r / 2) + g 2 * (-r / 2) = 0 := by
       simpa [A, B, C, A₀, B₀, C₀, Fin.sum_univ_three] using congrArg (fun v : E3 ↦ v.ofLp 0) hg
@@ -1118,14 +1121,16 @@ theorem exists_equilateral_sphericalTriangle_of_angle {α : ℝ}
     have h01 : g 0 = g 1 := by nlinarith
     have hsum0 : g 0 + g 1 + g 2 = 0 := by nlinarith
     intro i; fin_cases i <;> dsimp <;> linarith
-  have hang : ∀ u v : sphere (0 : E3) 1, ⟪u.1, v.1⟫ = c → angle u.1 v.1 = a := fun u v huv ↦ by
-    rw [angle, mem_sphere_zero_iff_norm.mp u.2, mem_sphere_zero_iff_norm.mp v.2, mul_one,
+  have hang : ∀ u v : sphere (0 : E3) 1, ⟪u.val, v.val⟫ = c → angle u.val v.val = a :=
+      fun u v huv ↦ by
+    rw [angle, mem_sphere_zero_iff_norm.mp u.property, mem_sphere_zero_iff_norm.mp v.property,
+        mul_one,
       div_one, huv, Real.arccos_cos ha.1.le (by linarith [ha.2, Real.pi_pos])]
-  have hBC : angle B.1 C.1 = a := hang B C <| by
+  have hBC : angle B.val C.val = a := hang B C <| by
     rw [inner_toLp_eq_dotProduct]; simp [B, C, B₀, C₀, dotProduct, Fin.sum_univ_three]; nlinarith
-  have hCA : angle C.1 A.1 = a := hang C A <| by
+  have hCA : angle C.val A.val = a := hang C A <| by
     rw [inner_toLp_eq_dotProduct]; simp [C, A, C₀, A₀, dotProduct, Fin.sum_univ_three]; linarith
-  have hAB : angle A.1 B.1 = a := hang A B <| by
+  have hAB : angle A.val B.val = a := hang A B <| by
     rw [inner_toLp_eq_dotProduct]; simp [A, B, A₀, B₀, dotProduct, Fin.sum_univ_three]; linarith
   obtain ⟨_, hαA, hαB, hαC⟩ :=
     sphericalAngle_eq_sphericalEquilateralAngle_of_equilateral hli hBC hCA hAB
@@ -1194,35 +1199,38 @@ equilateral spherical triangle `(A, B, C)` of side `a` on `sphere (0 : E) 1`, th
 `AF = BD + DF`, `BD / 2 < DF`, and `(1 / 3) * AF < DF`. -/
 theorem spherical_equilateral_median_ratio
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {A B C : sphere (0 : E) 1} (hli : LinearIndependent ℝ ![A.1, B.1, C.1])
-    {a : ℝ} (hBC : angle B.1 C.1 = a) (hCA : angle C.1 A.1 = a) (hAB : angle A.1 B.1 = a) :
+    {A B C : sphere (0 : E) 1} (hli : LinearIndependent ℝ ![A.val, B.val, C.val])
+    {a : ℝ} (hBC : angle B.val C.val = a) (hCA : angle C.val A.val =
+        a) (hAB : angle A.val B.val = a) :
     ∃ D F : sphere (0 : E) 1,
-      angle A.1 D.1 = angle B.1 D.1 ∧ angle B.1 D.1 = angle C.1 D.1 ∧
-      angle B.1 F.1 = a / 2 ∧ angle C.1 F.1 = a / 2 ∧
-      angle B.1 D.1 ∈ Set.Ioo (0 : ℝ) (Real.pi / 2) ∧
-      angle D.1 F.1 ∈ Set.Ioo (0 : ℝ) (Real.pi / 2) ∧
-      Real.tan (angle D.1 F.1) = (1 / 2) * Real.tan (angle B.1 D.1) ∧
-      angle A.1 F.1 = angle B.1 D.1 + angle D.1 F.1 ∧
-      angle B.1 D.1 / 2 < angle D.1 F.1 ∧
-      (1 / 3 : ℝ) * angle A.1 F.1 < angle D.1 F.1 := by
+      angle A.val D.val = angle B.val D.val ∧ angle B.val D.val = angle C.val D.val ∧
+      angle B.val F.val = a / 2 ∧ angle C.val F.val = a / 2 ∧
+      angle B.val D.val ∈ Set.Ioo (0 : ℝ) (Real.pi / 2) ∧
+      angle D.val F.val ∈ Set.Ioo (0 : ℝ) (Real.pi / 2) ∧
+      Real.tan (angle D.val F.val) = (1 / 2) * Real.tan (angle B.val D.val) ∧
+      angle A.val F.val = angle B.val D.val + angle D.val F.val ∧
+      angle B.val D.val / 2 < angle D.val F.val ∧
+      (1 / 3 : ℝ) * angle A.val F.val < angle D.val F.val := by
   have ha := (sphericalAngle_eq_sphericalEquilateralAngle_of_equilateral hli hBC hCA hAB).1
   set c := Real.cos a
   obtain ⟨hc_gt, hc_lt1⟩ := cos_mem_Ioo_side ha
   have h1c : 0 < 1 - c := by linarith
   have h1pc : 0 < 1 + c := by linarith
   have h12c : 0 < 1 + 2 * c := by linarith
-  have hunit : ∀ z : sphere (0 : E) 1, ⟪z.1, z.1⟫ = 1 := fun z ↦ by
-    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.2, one_pow]
-  have hcos_eq : ∀ u v : sphere (0 : E) 1, Real.cos (angle u.1 v.1) = ⟪u.1, v.1⟫ := fun u v ↦ by
-    rw [cos_angle, mem_sphere_zero_iff_norm.mp u.2, mem_sphere_zero_iff_norm.mp v.2, mul_one,
+  have hunit : ∀ z : sphere (0 : E) 1, ⟪z.val, z.val⟫ = 1 := fun z ↦ by
+    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.property, one_pow]
+  have hcos_eq : ∀ u v : sphere (0 : E) 1, Real.cos (angle u.val v.val) = ⟪u.val, v.val⟫ :=
+      fun u v ↦ by
+    rw [cos_angle, mem_sphere_zero_iff_norm.mp u.property, mem_sphere_zero_iff_norm.mp v.property,
+        mul_one,
       div_one]
-  have hBCi : ⟪B.1, C.1⟫ = c := by rw [← hcos_eq B C, hBC]
-  have hCAi : ⟪C.1, A.1⟫ = c := by rw [← hcos_eq C A, hCA]
-  have hABi : ⟪A.1, B.1⟫ = c := by rw [← hcos_eq A B, hAB]
-  have hCBi : ⟪C.1, B.1⟫ = c := by rw [real_inner_comm, hBCi]
-  have hACi : ⟪A.1, C.1⟫ = c := by rw [real_inner_comm, hCAi]
-  have hBAi : ⟪B.1, A.1⟫ = c := by rw [real_inner_comm, hABi]
-  let sD : E := A.1 + B.1 + C.1; let sF : E := B.1 + C.1
+  have hBCi : ⟪B.val, C.val⟫ = c := by rw [← hcos_eq B C, hBC]
+  have hCAi : ⟪C.val, A.val⟫ = c := by rw [← hcos_eq C A, hCA]
+  have hABi : ⟪A.val, B.val⟫ = c := by rw [← hcos_eq A B, hAB]
+  have hCBi : ⟪C.val, B.val⟫ = c := by rw [real_inner_comm, hBCi]
+  have hACi : ⟪A.val, C.val⟫ = c := by rw [real_inner_comm, hCAi]
+  have hBAi : ⟪B.val, A.val⟫ = c := by rw [real_inner_comm, hABi]
+  let sD : E := A.val + B.val + C.val; let sF : E := B.val + C.val
   have hsD_norm : ‖sD‖ = √(3 * (1 + 2 * c)) :=
     eq_of_sq_eq_nonneg (norm_nonneg sD) (Real.sqrt_nonneg _) <| by
       rw [← real_inner_self_eq_norm_sq, Real.sq_sqrt (by linarith)]
@@ -1241,7 +1249,8 @@ theorem spherical_equilateral_median_ratio
   have hdiv_sqrt : ∀ x k : ℝ, 0 < x → 0 < k → (√(k * x))⁻¹ * x = √(x / k) := fun x k hx hk ↦
     eq_of_sq_eq_nonneg (by positivity) (Real.sqrt_nonneg _) <| by
       rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]; field_simp
-  have hDi : ∀ u : sphere (0 : E) 1, ⟪u.1, sD⟫ = 1 + 2 * c → ⟪u.1, D.1⟫ = √((1 + 2 * c) / 3) :=
+  have hDi : ∀ u : sphere (0 : E) 1, ⟪u.val, sD⟫ = 1 + 2 * c →
+      ⟪u.val, D.val⟫ = √((1 + 2 * c) / 3) :=
     fun u hu ↦ by
       simp only [D, real_inner_smul_right, hsD_norm, hu]
       exact hdiv_sqrt _ 3 h12c (by norm_num)
@@ -1253,26 +1262,26 @@ theorem spherical_equilateral_median_ratio
       ⟨by linarith [ha.1, Real.pi_pos], by linarith [ha.2, Real.pi_pos]⟩) (Real.sqrt_nonneg _) <| by
         rw [Real.sq_sqrt (by linarith)]
         have := Real.cos_two_mul (a / 2); rw [mul_div_cancel₀ _ (by norm_num)] at this; linarith
-  have hFi : ∀ u : sphere (0 : E) 1, ⟪u.1, sF⟫ = 1 + c → angle u.1 F.1 = a / 2 := fun u hu ↦
+  have hFi : ∀ u : sphere (0 : E) 1, ⟪u.val, sF⟫ = 1 + c → angle u.val F.val = a / 2 := fun u hu ↦
     Real.injOn_cos ⟨angle_nonneg _ _, angle_le_pi _ _⟩
       ⟨by linarith [ha.1], by linarith [ha.2, Real.pi_pos]⟩ <| by
         rw [hcos_eq, hcos_half]; simp only [F, real_inner_smul_right, hsF_norm, hu]
         exact hdiv_sqrt (1 + c) 2 h1pc (by norm_num)
-  have hDFi : ⟪D.1, F.1⟫ = √(2 * (1 + 2 * c) / (3 * (1 + c))) := by
-    rw [show ⟪D.1, F.1⟫ = 2 * (1 + 2 * c) / (√(2 * (1 + c)) * √(3 * (1 + 2 * c))) by
+  have hDFi : ⟪D.val, F.val⟫ = √(2 * (1 + 2 * c) / (3 * (1 + c))) := by
+    rw [show ⟪D.val, F.val⟫ = 2 * (1 + 2 * c) / (√(2 * (1 + c)) * √(3 * (1 + 2 * c))) by
       simp only [D, F, real_inner_smul_left, real_inner_smul_right, sD, sF, inner_add_left,
         inner_add_right, hABi, hACi, hunit B, hBCi, hCBi, hunit C, hsD_norm, hsF_norm]; ring]
     refine eq_of_sq_eq_nonneg (by positivity) (Real.sqrt_nonneg _) ?_
     rw [Real.sq_sqrt (by positivity), div_pow, mul_pow, mul_pow, Real.sq_sqrt (by linarith),
       Real.sq_sqrt (by linarith)]; field_simp
-  have hBD_cos : Real.cos (angle B.1 D.1) = √((1 + 2 * c) / 3) := (hcos_eq B D).trans hBDi
-  have hDF_cos : Real.cos (angle D.1 F.1) = √(2 * (1 + 2 * c) / (3 * (1 + c))) :=
+  have hBD_cos : Real.cos (angle B.val D.val) = √((1 + 2 * c) / 3) := (hcos_eq B D).trans hBDi
+  have hDF_cos : Real.cos (angle D.val F.val) = √(2 * (1 + 2 * c) / (3 * (1 + c))) :=
     (hcos_eq D F).trans hDFi
-  have hBD_sin : Real.sin (angle B.1 D.1) = √(2 * (1 - c) / 3) :=
+  have hBD_sin : Real.sin (angle B.val D.val) = √(2 * (1 - c) / 3) :=
     eq_of_sq_eq_nonneg (sin_angle_nonneg _ _) (Real.sqrt_nonneg _) <| by
       rw [Real.sq_sqrt (by linarith), eq_sub_of_add_eq (Real.sin_sq_add_cos_sq _), hBD_cos,
         Real.sq_sqrt (by linarith)]; ring
-  have hDF_sin : Real.sin (angle D.1 F.1) = √((1 - c) / (3 * (1 + c))) :=
+  have hDF_sin : Real.sin (angle D.val F.val) = √((1 - c) / (3 * (1 + c))) :=
     eq_of_sq_eq_nonneg (sin_angle_nonneg _ _) (Real.sqrt_nonneg _) <| by
       rw [Real.sq_sqrt (by positivity), eq_sub_of_add_eq (Real.sin_sq_add_cos_sq _), hDF_cos,
         Real.sq_sqrt (by positivity)]
@@ -1288,18 +1297,18 @@ theorem spherical_equilateral_median_ratio
   have hDF_Ioo := hmem_Ioo _ (angle_nonneg _ _) (angle_le_pi _ _)
     (hDF_sin ▸ Real.sqrt_pos.mpr (by positivity)) (hDF_cos ▸ Real.sqrt_pos.mpr (by positivity))
   obtain ⟨htan_alg, hcos_alg⟩ := equilateral_median_alg hc_gt hc_lt1
-  have htan_eq : Real.tan (angle D.1 F.1) = (1 / 2) * Real.tan (angle B.1 D.1) := by
+  have htan_eq : Real.tan (angle D.val F.val) = (1 / 2) * Real.tan (angle B.val D.val) := by
     rw [Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos, hDF_sin, hDF_cos, hBD_sin, hBD_cos]
     exact htan_alg
-  have hAF_eq : angle A.1 F.1 = angle B.1 D.1 + angle D.1 F.1 :=
+  have hAF_eq : angle A.val F.val = angle B.val D.val + angle D.val F.val :=
     (Real.injOn_cos ⟨by linarith [hBD_Ioo.1, hDF_Ioo.1], by linarith [hBD_Ioo.2, hDF_Ioo.2]⟩
       ⟨angle_nonneg _ _, angle_le_pi _ _⟩ <| by
         rw [Real.cos_add, hBD_cos, hDF_cos, hBD_sin, hDF_sin, hcos_eq,
-          show ⟪A.1, F.1⟫ = 2 * c / √(2 * (1 + c)) by
+          show ⟪A.val, F.val⟫ = 2 * c / √(2 * (1 + c)) by
             simp only [F, real_inner_smul_right, sF, inner_add_right, hABi, hACi, hsF_norm]
             rw [← div_eq_inv_mul]; ring]
         exact hcos_alg).symm
-  have hhalf_lt : angle B.1 D.1 / 2 < angle D.1 F.1 :=
+  have hhalf_lt : angle B.val D.val / 2 < angle D.val F.val :=
     (Real.strictMonoOn_tan.lt_iff_lt
       ⟨by linarith [hBD_Ioo.1, Real.pi_pos], by linarith [hBD_Ioo.2, Real.pi_pos]⟩
       ⟨by linarith [hDF_Ioo.1, Real.pi_pos], hDF_Ioo.2⟩).mp
@@ -1327,7 +1336,7 @@ is linearly independent, has all three interior angles `π / 2`, excess `π / 2`
 is neither empty nor all of `S²`. -/
 theorem exists_octant_sphericalTriangle_witness :
     ∃ a b c x y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      LinearIndependent ℝ ![a.1, b.1, c.1] ∧
+      LinearIndependent ℝ ![a.val, b.val, c.val] ∧
       sphericalAngle a b c = Real.pi / 2 ∧
       sphericalAngle b c a = Real.pi / 2 ∧
       sphericalAngle c a b = Real.pi / 2 ∧
@@ -1335,11 +1344,11 @@ theorem exists_octant_sphericalTriangle_witness :
       (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere (sphericalTriangle a b c) =
         ENNReal.ofReal (Real.pi / 2) ∧
       x ∈ sphericalTriangle a b c ∧ y ∉ sphericalTriangle a b c := by
-  have hli : LinearIndependent ℝ ![(eS2 0).1, (eS2 1).1, (eS2 2).1] := by
+  have hli : LinearIndependent ℝ ![(eS2 0).val, (eS2 1).val, (eS2 2).val] := by
     rw [Fintype.linearIndependent_iff]; intro g hg i
     have hi := congrArg (fun v : E3 ↦ v.ofLp i) hg
     fin_cases i <;> simpa [eS2, Fin.sum_univ_three, EuclideanSpace.single] using hi
-  have horth : ∀ i j : Fin 3, i ≠ j → ⟪(eS2 i).1, (eS2 j).1⟫ = 0 := fun i j hij ↦ by
+  have horth : ∀ i j : Fin 3, i ≠ j → ⟪(eS2 i).val, (eS2 j).val⟫ = 0 := fun i j hij ↦ by
     simp [eS2, EuclideanSpace.inner_single_right, hij.symm]
   have hang : ∀ i j k : Fin 3, i ≠ j → j ≠ k → i ≠ k →
       sphericalAngle (eS2 i) (eS2 j) (eS2 k) = Real.pi / 2 := fun i j k hij hjk hik ↦ by
@@ -1353,11 +1362,11 @@ theorem exists_octant_sphericalTriangle_witness :
   obtain ⟨x, hx⟩ := sphericalTriangle_nonempty hli
   have hnot : -eS2 0 ∉ sphericalTriangle (eS2 0) (eS2 1) (eS2 2) := fun hmem ↦ by
     have hpos := (mem_sphericalTriangle_iff.mp hmem).1
-    have hcross : WithLp.toLp 2 ((eS2 1).1.ofLp ⨯₃ (eS2 2).1.ofLp) = (eS2 0).1 := by
+    have hcross : WithLp.toLp 2 ((eS2 1).val.ofLp ⨯₃ (eS2 2).val.ofLp) = (eS2 0).val := by
       ext i; fin_cases i <;> simp [eS2, cross_apply, EuclideanSpace.single]
     rw [sphericalTriangleNormal_def, hcross, coe_neg_sphere, inner_neg_left,
       real_inner_smul_right, real_inner_self_eq_norm_sq,
-      mem_sphere_zero_iff_norm.mp (eS2 0).2] at hpos
+      mem_sphere_zero_iff_norm.mp (eS2 0).property] at hpos
     norm_num at hpos
   exact ⟨eS2 0, eS2 1, eS2 2, x, -eS2 0, hli, h1, h2, h3, hex,
     by rw [toSphere_volume_sphericalTriangle hli, hex], hx, hnot⟩
@@ -1366,13 +1375,13 @@ theorem exists_octant_sphericalTriangle_witness :
 is not equilateral (`(1, 0, 0)`, `(0, 1, 0)`, `(0, 3 / 5, 4 / 5)`). -/
 theorem exists_nonEquilateral_sphericalTriangle :
     ∃ a b c : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      LinearIndependent ℝ ![a.1, b.1, c.1] ∧ angle a.1 b.1 ≠ angle b.1 c.1 := by
+      LinearIndependent ℝ ![a.val, b.val, c.val] ∧ angle a.val b.val ≠ angle b.val c.val := by
   let c₀ : E3 := WithLp.toLp 2 ![0, (3 : ℝ) / 5, (4 : ℝ) / 5]
   let cS : sphere (0 : E3) 1 := ⟨c₀, mem_sphere_zero_iff_norm.mpr <|
     eq_of_sq_eq_nonneg (norm_nonneg c₀) zero_le_one <| by
       simp only [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs, c₀,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; norm_num⟩
-  have hli : LinearIndependent ℝ ![(eS2 0).1, (eS2 1).1, cS.1] := by
+  have hli : LinearIndependent ℝ ![(eS2 0).val, (eS2 1).val, cS.val] := by
     rw [Fintype.linearIndependent_iff]; intro g hg
     have h0 : g 0 = 0 := by
       simpa [eS2, cS, c₀, Fin.sum_univ_three, EuclideanSpace.single] using
@@ -1386,11 +1395,11 @@ theorem exists_nonEquilateral_sphericalTriangle :
     intro i; fin_cases i <;> dsimp <;> linarith
   refine ⟨eS2 0, eS2 1, cS, hli, fun heq ↦ ?_⟩
   have hcos := congrArg Real.cos heq
-  rw [cos_angle, cos_angle, mem_sphere_zero_iff_norm.mp (eS2 0).2,
-    mem_sphere_zero_iff_norm.mp (eS2 1).2, mem_sphere_zero_iff_norm.mp cS.2,
+  rw [cos_angle, cos_angle, mem_sphere_zero_iff_norm.mp (eS2 0).property,
+    mem_sphere_zero_iff_norm.mp (eS2 1).property, mem_sphere_zero_iff_norm.mp cS.property,
     mul_one, div_one, div_one] at hcos
-  have h01 : ⟪(eS2 0).1, (eS2 1).1⟫ = 0 := by simp [eS2, EuclideanSpace.inner_single_right]
-  have h1c : ⟪(eS2 1).1, cS.1⟫ = 3 / 5 := by
+  have h01 : ⟪(eS2 0).val, (eS2 1).val⟫ = 0 := by simp [eS2, EuclideanSpace.inner_single_right]
+  have h1c : ⟪(eS2 1).val, cS.val⟫ = 3 / 5 := by
     rw [inner_toLp_eq_dotProduct]; simp [eS2, cS, c₀, dotProduct, EuclideanSpace.single]
   linarith
 

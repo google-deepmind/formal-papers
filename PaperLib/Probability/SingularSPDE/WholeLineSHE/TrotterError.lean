@@ -44,9 +44,9 @@ private lemma hzdisc_interior_step_le {μ : Measure Ω} [IsProbabilityMeasure μ
       |lineHeatKernel α r₁ u₁ - lineHeatKernel α r₂ u₂| ≤ Llip * (|r₁ - r₂| + |u₁ - u₂|))
     (hZ_bd : ∀ (t : Icc (0 : ℝ) T) (y : ℝ), MemLp (fun om ↦ Z om t y) 2 μ ∧
       ∫ om, Z om t y ^ 2 ∂μ ≤ C * Real.exp (c * |y|))
-    (hZ_uc : ∀ (t₁ t₂ : Icc (0 : ℝ) T), ε ≤ t₁.1 → ε ≤ t₂.1 →
+    (hZ_uc : ∀ (t₁ t₂ : Icc (0 : ℝ) T), ε ≤ t₁.val → ε ≤ t₂.val →
       ∀ y₁ ∈ Icc (-(L + 1)) (L + 1), ∀ y₂ ∈ Icc (-(L + 1)) (L + 1),
-        |t₁.1 - t₂.1| ≤ ρ → |y₁ - y₂| ≤ ρ →
+        |t₁.val - t₂.val| ≤ ρ → |y₁ - y₂| ≤ ρ →
           ∫ om, (Z om t₁ y₁ - Z om t₂ y₂) ^ 2 ∂μ ≤ δ_cont) :
     let Zgrid : ℕ → Ω × ℝ → ℝ := fun r p ↦ Z p.1 (trotterIdxTime hT N r) p.2
     let HZdisc := trotterWalshIntegrand T α lam N m Zgrid x
@@ -64,8 +64,8 @@ private lemma hzdisc_interior_step_le {μ : Measure Ω} [IsProbabilityMeasure μ
   have hh_pos : 0 < h := trotterH_pos hT N
   have hkT : k ≤ N + 1 := hkm.le.trans hmT
   let tk : Icc (0 : ℝ) T := trotterIdxTime hT N k
-  have htk_val : tk.1 = trotterTime T N k := trotterIdxTime_val hT hkT
-  have htm_val : (trotterIdxTime hT N m).1 = trotterTime T N m := trotterIdxTime_val hT hmT
+  have htk_val : tk.val = trotterTime T N k := trotterIdxTime_val hT hkT
+  have htm_val : (trotterIdxTime hT N m).val = trotterTime T N m := trotterIdxTime_val hT hmT
   have htm_tk_ge : ε ≤ trotterTime T N m - trotterTime T N k := by
     have : trotterTime T N k ≤ trotterTime T N (k + 1) := by
       rw [trotterTime_succ]; linarith
@@ -105,7 +105,7 @@ private lemma hzdisc_interior_step_le {μ : Measure Ω} [IsProbabilityMeasure μ
     have hHc_eq : ∀ om, Hcont (s, y) om =
         lam * lineHeatKernel α (trotterTime T N m - s) (x - y) * Z om st y := by
       intro om; dsimp only [Hcont]
-      have hcond : 0 < (s, y).1 ∧ (s, y).1 ≤ (trotterIdxTime hT N m).1 :=
+      have hcond : 0 < (s, y).1 ∧ (s, y).1 ≤ (trotterIdxTime hT N m).val :=
         ⟨hs_pos, by rw [htm_val]; exact hs_le⟩
       rw [lineSheMildIntegrand_def, dite_eq_left hcond]
       exact congrArg (fun r ↦ lam * lineHeatKernel α (r - s) (x - y) * Z om st y) htm_val
@@ -261,7 +261,7 @@ private lemma hzdisc_interior_step_le {μ : Measure Ω} [IsProbabilityMeasure μ
           _ ≤ L + 1 := by linarith
       have hy_mem : y ∈ Icc (-(L + 1)) (L + 1) := ⟨by linarith [hy.1], by linarith [hy.2]⟩
       have hy'_mem : y' ∈ Icc (-(L + 1)) (L + 1) := abs_le.mp hy'_abs
-      have hdt_abs : |tk.1 - st.1| ≤ ρ := by
+      have hdt_abs : |tk.val - st.val| ≤ ρ := by
         rw [htk_val]
         have hs' := hs; rw [trotterTime_succ] at hs'
         have : |trotterTime T N k - s| ≤ Δt :=
@@ -649,7 +649,7 @@ public theorem trotter_hzdisc_err_small {μ : Measure Ω} {ℱ : Filtration ℝ 
     measurable_lineSheMildIntegrand α lam hZ.measurable (trotterIdxTime hT N m) x
   have hdiff_m : Measurable (Function.uncurry (fun z om ↦ HZdisc z om - Hcont z om)) :=
     hHZdisc_m.sub hHcont_m
-  have htm_val : (trotterIdxTime hT N m).1 = trotterTime T N m := trotterIdxTime_val hT hmT
+  have htm_val : (trotterIdxTime hT N m).val = trotterTime T N m := trotterIdxTime_val hT hmT
   have hpart := lintegral_time_partition_eq (μ := μ) (D := fun z om ↦ HZdisc z om - Hcont z om) hT
     hdiff_m fun s hs hnot y om ↦ by
       have hgt : trotterTime T N m < s := by

@@ -50,6 +50,12 @@ with initial condition $Y(0, x) = g(x)$:
 * `TaylorJet.ckTimeDeriv_linear_ode_witness`, `TaylorJet.ckTimeDeriv_linear_ode_unit_witness`,
   `TaylorJet.ckJetIter_transport_quad_witness`, `TaylorJet.ckTimeDeriv_heat_sin_witness`,
   `TaylorJet.abs_sub_eval_ckJetIter_heat_sin_witness`.
+
+## References
+
+* Marat S. Mukhametzhanov, *High Precision Differentiation Techniques for Data-Driven Solution
+  of Nonlinear PDEs by Physics-Informed Neural Networks*, arXiv:2210.00518 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

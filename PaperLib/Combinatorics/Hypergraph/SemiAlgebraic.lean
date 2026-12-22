@@ -50,6 +50,11 @@ and **robustly semi-algebraic** finite `r`-uniform hypergraphs on `TauCeti.Unifo
 - `TauCeti.UniformHypergraph.singlePairFin3`,
   `TauCeti.UniformHypergraph.exists_nontrivial_isSemiAlg_witnesses`,
   `TauCeti.UniformHypergraph.exists_nontrivial_isRobustSemiAlgWitness_witnesses`
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,7 +217,8 @@ noncomputable def semiAlgHypergraph [Fintype V] [LinearOrder V] (P : V → Fin d
     (f : Fin m → MvPolynomial (Fin r × Fin d) ℝ) (Φ : (Fin m → SignType) → Bool) :
     UniformHypergraph r V :=
   ⟨(univ.powersetCard r).attach.filter
-      (fun e ↦ Φ (semiAlgSignVec P f (e.1.orderEmbOfFin (mem_powersetCard.mp e.2).2)) = true)
+      (fun e ↦ Φ (semiAlgSignVec P f (e.val.orderEmbOfFin (mem_powersetCard.mp e.property).2)) =
+          true)
       |>.map ⟨Subtype.val, Subtype.val_injective⟩,
     fun _ he ↦ by
       rcases mem_map.mp he with ⟨⟨e, he_card⟩, _, rfl⟩
@@ -374,29 +380,30 @@ theorem IsSemiAlgOrder.mono [Fintype V] [LinearOrder V] {H : UniformHypergraph r
     (hd : d ≤ d') (hD : D ≤ D') (hm : m ≤ m') (h : H.IsSemiAlgOrder d D m) :
     H.IsSemiAlgOrder d' D' m' := by
   rcases h with ⟨P, f, Φ, hdeg, rfl⟩
-  let P' : V → Fin d' → ℝ := fun v c ↦ if hc : c.1 < d then P v ⟨c.1, hc⟩ else 0
+  let P' : V → Fin d' → ℝ := fun v c ↦ if hc : c.val < d then P v ⟨c.val, hc⟩ else 0
   let ι : Fin r × Fin d → Fin r × Fin d' := fun p ↦ (p.1, Fin.castLE hd p.2)
   let f' : Fin m' → MvPolynomial (Fin r × Fin d') ℝ :=
-    fun j ↦ if hj : j.1 < m then MvPolynomial.rename ι (f ⟨j.1, hj⟩) else 1
+    fun j ↦ if hj : j.val < m then MvPolynomial.rename ι (f ⟨j.val, hj⟩) else 1
   let Φ' : (Fin m' → SignType) → Bool := fun s ↦ Φ (fun j ↦ s (Fin.castLE hm j))
-  have heval_lt : ∀ (j : Fin m') (hj : j.1 < m) (w : Fin r → V),
-      semiAlgEval P' (MvPolynomial.rename ι (f ⟨j.1, hj⟩)) w = semiAlgEval P (f ⟨j.1, hj⟩) w := by
+  have heval_lt : ∀ (j : Fin m') (hj : j.val < m) (w : Fin r → V),
+      semiAlgEval P' (MvPolynomial.rename ι (f ⟨j.val, hj⟩)) w =
+          semiAlgEval P (f ⟨j.val, hj⟩) w := by
     intro j hj w
     simp only [semiAlgEval_def, MvPolynomial.eval_rename]
-    refine congrArg (fun g ↦ MvPolynomial.eval g (f ⟨j.1, hj⟩)) ?_
+    refine congrArg (fun g ↦ MvPolynomial.eval g (f ⟨j.val, hj⟩)) ?_
     funext p
-    simp [ι, P', p.2.2]
+    simp [ι, P', p.2.isLt]
   refine ⟨P', f', Φ', fun j ↦ ?_, ?_⟩
-  · by_cases hj : j.1 < m
+  · by_cases hj : j.val < m
     · simp only [f', hj, ↓reduceDIte]
-      exact (MvPolynomial.totalDegree_rename_le ι _).trans ((hdeg ⟨j.1, hj⟩).trans hD)
+      exact (MvPolynomial.totalDegree_rename_le ι _).trans ((hdeg ⟨j.val, hj⟩).trans hD)
     · simp [f', hj]
   · ext e; simp only [mem_semiAlgHypergraph_edges_iff]; refine exists_congr fun he ↦ ?_
     simp only [Φ']
     have hvec : (fun j : Fin m ↦ semiAlgSignVec P' f' (e.orderEmbOfFin he) (Fin.castLE hm j)) =
         semiAlgSignVec P f (e.orderEmbOfFin he) := by
       funext j
-      have hj : (Fin.castLE hm j).1 < m := j.2
+      have hj : (Fin.castLE hm j).val < m := j.isLt
       simp only [semiAlgSignVec_apply]
       have hf : f' (Fin.castLE hm j) = MvPolynomial.rename ι (f j) := by
         dsimp only [f']; split_ifs
@@ -419,30 +426,31 @@ theorem IsRobustSemiAlgOrder.mono [Fintype V] [LinearOrder V] {H : UniformHyperg
     (hd : d ≤ d') (hD : D ≤ D') (hm : m ≤ m') (h : H.IsRobustSemiAlgOrder d D m) :
     H.IsRobustSemiAlgOrder d' D' m' := by
   rcases h with ⟨P, f, Φ, hdeg, hrob, rfl⟩
-  let P' : V → Fin d' → ℝ := fun v c ↦ if hc : c.1 < d then P v ⟨c.1, hc⟩ else 0
+  let P' : V → Fin d' → ℝ := fun v c ↦ if hc : c.val < d then P v ⟨c.val, hc⟩ else 0
   let ι : Fin 2 × Fin d → Fin 2 × Fin d' := fun p ↦ (p.1, Fin.castLE hd p.2)
   let f' : Fin m' → MvPolynomial (Fin 2 × Fin d') ℝ :=
-    fun j ↦ if hj : j.1 < m then MvPolynomial.rename ι (f ⟨j.1, hj⟩) else 1
+    fun j ↦ if hj : j.val < m then MvPolynomial.rename ι (f ⟨j.val, hj⟩) else 1
   let Φ' : (Fin m' → SignType) → Bool := fun s ↦ Φ (fun j ↦ s (Fin.castLE hm j))
-  have heval_lt : ∀ (j : Fin m') (hj : j.1 < m) (w : Fin 2 → V),
-      semiAlgEval P' (MvPolynomial.rename ι (f ⟨j.1, hj⟩)) w = semiAlgEval P (f ⟨j.1, hj⟩) w := by
+  have heval_lt : ∀ (j : Fin m') (hj : j.val < m) (w : Fin 2 → V),
+      semiAlgEval P' (MvPolynomial.rename ι (f ⟨j.val, hj⟩)) w =
+          semiAlgEval P (f ⟨j.val, hj⟩) w := by
     intro j hj w; simp only [semiAlgEval_def, MvPolynomial.eval_rename]
-    refine congrArg (fun g ↦ MvPolynomial.eval g (f ⟨j.1, hj⟩)) (funext fun p ↦ ?_)
-    simp [ι, P', p.2.2]
+    refine congrArg (fun g ↦ MvPolynomial.eval g (f ⟨j.val, hj⟩)) (funext fun p ↦ ?_)
+    simp [ι, P', p.2.isLt]
   refine ⟨P', f', Φ', fun j ↦ ?_, fun j u v ↦ ?_, ?_⟩
-  · by_cases hj : j.1 < m
+  · by_cases hj : j.val < m
     · simp only [f', hj, ↓reduceDIte]
-      exact (MvPolynomial.totalDegree_rename_le ι _).trans ((hdeg ⟨j.1, hj⟩).trans hD)
+      exact (MvPolynomial.totalDegree_rename_le ι _).trans ((hdeg ⟨j.val, hj⟩).trans hD)
     · simp [f', hj]
-  · by_cases hj : j.1 < m
-    · simp only [f', hj, ↓reduceDIte, heval_lt j hj]; exact hrob ⟨j.1, hj⟩ u v
+  · by_cases hj : j.val < m
+    · simp only [f', hj, ↓reduceDIte, heval_lt j hj]; exact hrob ⟨j.val, hj⟩ u v
     · simp [f', hj, semiAlgEval_def]
   · ext e; simp only [mem_semiAlgHypergraph_edges_iff]; refine exists_congr fun he ↦ ?_
     simp only [Φ']
     have hvec : (fun j : Fin m ↦ semiAlgSignVec P' f' (e.orderEmbOfFin he) (Fin.castLE hm j)) =
         semiAlgSignVec P f (e.orderEmbOfFin he) := by
       funext j
-      have hj : (Fin.castLE hm j).1 < m := j.2
+      have hj : (Fin.castLE hm j).val < m := j.isLt
       simp only [semiAlgSignVec_apply]
       have hf : f' (Fin.castLE hm j) = MvPolynomial.rename ι (f j) := by
         dsimp only [f']; split_ifs
@@ -528,30 +536,30 @@ lemma exists_fin_strictMono_of_subtype [Fintype W] (p : W → Prop) [DecidablePr
     (σ : W ≃ Fin (Fintype.card W)) :
     ∃ (σ' : {w : W // p w} ≃ Fin (Fintype.card {w : W // p w}))
       (ι : Fin (Fintype.card {w : W // p w}) → Fin (Fintype.card W)),
-      StrictMono ι ∧ ∀ x : {w : W // p w}, ι (σ' x) = σ x.1 := by
+      StrictMono ι ∧ ∀ x : {w : W // p w}, ι (σ' x) = σ x.val := by
   let S : Finset (Fin (Fintype.card W)) :=
     univ.map ((Function.Embedding.subtype p).trans σ.toEmbedding)
   have hS_card : #S = Fintype.card {w : W // p w} := by
     simp [S]
   let iso : Fin (Fintype.card {w : W // p w}) ≃o S := S.orderIsoOfFin hS_card
-  have hmem_S : ∀ x : {w : W // p w}, σ x.1 ∈ S := fun x ↦
+  have hmem_S : ∀ x : {w : W // p w}, σ x.val ∈ S := fun x ↦
     mem_map.mpr ⟨x, mem_univ x, rfl⟩
   let eSub : {w : W // p w} ≃ S :=
-    { toFun := fun x ↦ ⟨σ x.1, hmem_S x⟩
+    { toFun := fun x ↦ ⟨σ x.val, hmem_S x⟩
       invFun := fun y ↦ by
-        have hy : ∃ x : {w : W // p w}, σ x.1 = y.1 := by
-          rcases mem_map.mp y.2 with ⟨x, _, hx⟩
+        have hy : ∃ x : {w : W // p w}, σ x.val = y.val := by
+          rcases mem_map.mp y.property with ⟨x, _, hx⟩
           exact ⟨x, hx⟩
-        exact ⟨σ.symm y.1, by
+        exact ⟨σ.symm y.val, by
           rcases hy with ⟨x, hx⟩
-          have hxeq : σ.symm y.1 = x.1 := by rw [← hx, σ.symm_apply_apply]
+          have hxeq : σ.symm y.val = x.val := by rw [← hx, σ.symm_apply_apply]
           rw [hxeq]
-          exact x.2⟩
-      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1) }
+          exact x.property⟩
+      left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val) }
   refine ⟨eSub.trans iso.symm.toEquiv, S.orderEmbOfFin hS_card,
     (S.orderEmbOfFin hS_card).strictMono, fun x ↦ ?_⟩
-  change ↑(iso (iso.symm (eSub x))) = σ x.1
+  change ↑(iso (iso.symm (eSub x))) = σ x.val
   rw [iso.apply_symm_apply]
   rfl
 
@@ -560,7 +568,7 @@ lemma map_subtype_edge_eq [Fintype W] {p : W → Prop} [DecidablePred p]
     {σ : W ≃ Fin (Fintype.card W)}
     {σ' : {w : W // p w} ≃ Fin (Fintype.card {w : W // p w})}
     {ι : Fin (Fintype.card {w : W // p w}) → Fin (Fintype.card W)}
-    (hι : StrictMono ι) (hcomm : ∀ x : {w : W // p w}, ι (σ' x) = σ x.1)
+    (hι : StrictMono ι) (hcomm : ∀ x : {w : W // p w}, ι (σ' x) = σ x.val)
     (e : Finset (Fin (Fintype.card {v : W // p v}))) :
     (e.map ⟨ι, hι.injective⟩).map σ.symm.toEmbedding =
       (e.map σ'.symm.toEmbedding).map (Function.Embedding.subtype p) := by
@@ -568,13 +576,13 @@ lemma map_subtype_edge_eq [Fintype W] {p : W → Prop} [DecidablePred p]
   simp only [mem_map, Function.Embedding.coeFn_mk, Function.Embedding.coe_subtype, Subtype.exists]
   constructor
   · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-    refine ⟨(σ'.symm i).1, (σ'.symm i).2, ⟨i, hi, rfl⟩, ?_⟩
+    refine ⟨(σ'.symm i).val, (σ'.symm i).property, ⟨i, hi, rfl⟩, ?_⟩
     have hc := hcomm (σ'.symm i)
     rw [σ'.apply_symm_apply] at hc
     rw [hc, σ.symm_apply_apply]
   · rintro ⟨w, hw, ⟨i, hi, hwi⟩, rfl⟩
     refine ⟨ι i, ⟨i, hi, rfl⟩, ?_⟩
-    have hval : (σ'.symm i).1 = w := congrArg Subtype.val hwi
+    have hval : (σ'.symm i).val = w := congrArg Subtype.val hwi
     have hx : σ'.symm i = ⟨w, hw⟩ := Subtype.ext hval
     have hc := hcomm ⟨w, hw⟩
     rw [← hx, σ'.apply_symm_apply] at hc
@@ -728,7 +736,7 @@ theorem exists_boolComb_strictNeg_of_semiAlgHypergraph [Fintype V] [LinearOrder 
     (Φ : (Fin m → SignType) → Bool) :
     ∃ (g : Fin (2 * m) → MvPolynomial (Fin r × Fin d) ℝ) (φ : (Fin (2 * m) → Bool) → Bool),
       (∀ ℓ, (g ℓ).totalDegree ≤ Finset.univ.sup (fun j ↦ (f j).totalDegree)) ∧
-      (∀ j : Fin m, g ⟨2 * j.1, by omega⟩ = f j ∧ g ⟨2 * j.1 + 1, by omega⟩ = -f j) ∧
+      (∀ j : Fin m, g ⟨2 * j.val, by omega⟩ = f j ∧ g ⟨2 * j.val + 1, by omega⟩ = -f j) ∧
       semiAlgHypergraph P f Φ =
         boolCombHypergraph
           (fun ℓ ↦ semiAlgHypergraph P (fun _ : Fin 1 ↦ g ℓ) (fun s ↦ decide (s 0 = -1))) φ := by
@@ -745,24 +753,25 @@ theorem exists_boolComb_strictNeg_of_semiAlgHypergraph [Fintype V] [LinearOrder 
       rw [hvec]
     · simp [her]
   · let g : Fin (2 * m) → MvPolynomial (Fin r × Fin d) ℝ := fun ℓ ↦
-      if hpar : ℓ.1 % 2 = 0 then f ⟨ℓ.1 / 2, by omega⟩ else -f ⟨ℓ.1 / 2, by omega⟩
+      if hpar : ℓ.val % 2 = 0 then f ⟨ℓ.val / 2, by omega⟩ else -f ⟨ℓ.val / 2, by omega⟩
     let φ : (Fin (2 * m) → Bool) → Bool := fun b ↦
-      Φ (fun j ↦ if b ⟨2 * j.1, by omega⟩ then -1 else if b ⟨2 * j.1 + 1, by omega⟩ then 1 else 0)
+      Φ (fun j ↦ if b ⟨2 * j.val, by omega⟩ then -1 else if b ⟨2 * j.val +
+          1, by omega⟩ then 1 else 0)
     have hsup : ∀ j : Fin m, (f j).totalDegree ≤ Finset.univ.sup (fun i ↦ (f i).totalDegree) :=
       fun j ↦ Finset.le_sup (f := fun i ↦ (f i).totalDegree) (mem_univ j)
     refine ⟨g, φ, fun ℓ ↦ ?_, fun j ↦ ?_, ?_⟩
     · dsimp only [g]
       split_ifs with hpar
-      · exact hsup ⟨ℓ.1 / 2, by omega⟩
-      · exact (totalDegree_neg_le _).trans (hsup ⟨ℓ.1 / 2, by omega⟩)
+      · exact hsup ⟨ℓ.val / 2, by omega⟩
+      · exact (totalDegree_neg_le _).trans (hsup ⟨ℓ.val / 2, by omega⟩)
     · constructor
-      · have h0 : (2 * j.1) % 2 = 0 := by omega
-        have hdiv : (2 * j.1) / 2 = j.1 := by omega
+      · have h0 : (2 * j.val) % 2 = 0 := by omega
+        have hdiv : (2 * j.val) / 2 = j.val := by omega
         simp only [g, h0, ↓reduceDIte]
         congr 1
         exact Fin.ext hdiv
-      · have h1 : ¬ ((2 * j.1 + 1) % 2 = 0) := by omega
-        have hdiv : (2 * j.1 + 1) / 2 = j.1 := by omega
+      · have h1 : ¬ ((2 * j.val + 1) % 2 = 0) := by omega
+        have hdiv : (2 * j.val + 1) / 2 = j.val := by omega
         simp only [g, h1, ↓reduceDIte, neg_inj]
         congr 1
         exact Fin.ext hdiv
@@ -772,52 +781,52 @@ theorem exists_boolComb_strictNeg_of_semiAlgHypergraph [Fintype V] [LinearOrder 
         simp only [her, true_and, φ]
         have hvec :
             (fun j : Fin m ↦
-              if (@decide (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.1, by omega⟩)
+              if (@decide (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.val, by omega⟩)
                     (fun s ↦ decide (s 0 = -1))).edges) (Classical.propDecidable _)) = true
               then (-1 : SignType)
               else if (@decide
-                    (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.1 + 1, by omega⟩)
+                    (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.val + 1, by omega⟩)
                       (fun s ↦ decide (s 0 = -1))).edges) (Classical.propDecidable _)) = true
               then 1 else 0) =
             semiAlgSignVec P f (e.orderEmbOfFin her) := by
           funext j
-          have h0 : (2 * j.1) % 2 = 0 := by omega
-          have hdiv0 : (2 * j.1) / 2 = j.1 := by omega
-          have h1 : ¬ ((2 * j.1 + 1) % 2 = 0) := by omega
-          have hdiv1 : (2 * j.1 + 1) / 2 = j.1 := by omega
-          have hg0 : g ⟨2 * j.1, by omega⟩ = f j := by
+          have h0 : (2 * j.val) % 2 = 0 := by omega
+          have hdiv0 : (2 * j.val) / 2 = j.val := by omega
+          have h1 : ¬ ((2 * j.val + 1) % 2 = 0) := by omega
+          have hdiv1 : (2 * j.val + 1) / 2 = j.val := by omega
+          have hg0 : g ⟨2 * j.val, by omega⟩ = f j := by
             simp only [g, h0, ↓reduceDIte]
             exact congrArg f (Fin.ext hdiv0)
-          have hg1 : g ⟨2 * j.1 + 1, by omega⟩ = -f j := by
+          have hg1 : g ⟨2 * j.val + 1, by omega⟩ = -f j := by
             simp only [g, h1, ↓reduceDIte, neg_inj]
             exact congrArg f (Fin.ext hdiv1)
-          have hmem0 : e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.1, by omega⟩)
+          have hmem0 : e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.val, by omega⟩)
                 (fun s ↦ decide (s 0 = -1))).edges ↔
               semiAlgEval P (f j) (e.orderEmbOfFin her) < 0 := by
             rw [mem_semiAlgHypergraph_edges_of_card her, decide_eq_true_eq, semiAlgSignVec_apply,
               _root_.sign_eq_neg_one_iff]
-            have heval0 : semiAlgEval P (g ⟨2 * j.1, by omega⟩) (e.orderEmbOfFin her) =
+            have heval0 : semiAlgEval P (g ⟨2 * j.val, by omega⟩) (e.orderEmbOfFin her) =
                 semiAlgEval P (f j) (e.orderEmbOfFin her) := by
-              change semiAlgEval P (g ⟨2 * j.1, by omega⟩) (e.orderEmbOfFin her) =
+              change semiAlgEval P (g ⟨2 * j.val, by omega⟩) (e.orderEmbOfFin her) =
                 semiAlgEval P (f j) (e.orderEmbOfFin her)
               rw [hg0]
             exact Iff.trans (by rw [heval0]) Iff.rfl
-          have hmem1 : e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.1 + 1, by omega⟩)
+          have hmem1 : e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.val + 1, by omega⟩)
                 (fun s ↦ decide (s 0 = -1))).edges ↔
               -semiAlgEval P (f j) (e.orderEmbOfFin her) < 0 := by
             rw [mem_semiAlgHypergraph_edges_of_card her, decide_eq_true_eq, semiAlgSignVec_apply,
               _root_.sign_eq_neg_one_iff]
-            have heval1 : semiAlgEval P (g ⟨2 * j.1 + 1, by omega⟩) (e.orderEmbOfFin her) =
+            have heval1 : semiAlgEval P (g ⟨2 * j.val + 1, by omega⟩) (e.orderEmbOfFin her) =
                 -semiAlgEval P (f j) (e.orderEmbOfFin her) := by
-              change semiAlgEval P (g ⟨2 * j.1 + 1, by omega⟩) (e.orderEmbOfFin her) =
+              change semiAlgEval P (g ⟨2 * j.val + 1, by omega⟩) (e.orderEmbOfFin her) =
                 -semiAlgEval P (f j) (e.orderEmbOfFin her)
               rw [hg1, semiAlgEval_neg]
             exact Iff.trans (by rw [heval1]) Iff.rfl
-          have hb0 : @decide (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.1, by omega⟩)
+          have hb0 : @decide (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.val, by omega⟩)
                 (fun s ↦ decide (s 0 = -1))).edges) (Classical.propDecidable _) =
               decide (semiAlgEval P (f j) (e.orderEmbOfFin her) < 0) :=
             decide_eq_decide.mpr hmem0
-          have hb1 : @decide (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.1 + 1, by omega⟩)
+          have hb1 : @decide (e ∈ (semiAlgHypergraph P (fun _ : Fin 1 ↦ g ⟨2 * j.val + 1, by omega⟩)
                 (fun s ↦ decide (s 0 = -1))).edges) (Classical.propDecidable _) =
               decide (-semiAlgEval P (f j) (e.orderEmbOfFin her) < 0) :=
             decide_eq_decide.mpr hmem1
@@ -838,15 +847,15 @@ theorem IsSemiAlgOrder.exists_isBoolComb_two_mul [Fintype V] [LinearOrder V]
     fun ℓ ↦ ?_, φ, hEq⟩
   refine ⟨P, fun _ : Fin 1 ↦ g ℓ, fun s ↦ decide (s 0 = -1), fun _ ↦ ?_, rfl⟩
   have hm : 0 < m := by
-    have hlt : ℓ.1 < 2 * m := ℓ.2
+    have hlt : ℓ.val < 2 * m := ℓ.isLt
     omega
-  let j : Fin m := ⟨ℓ.1 / 2, by omega⟩
+  let j : Fin m := ⟨ℓ.val / 2, by omega⟩
   rcases hg_pair j with ⟨hg0, hg1⟩
-  by_cases hpar : ℓ.1 % 2 = 0
-  · have hℓ : (⟨2 * j.1, by omega⟩ : Fin (2 * m)) = ℓ := Fin.ext (by dsimp [j]; omega)
+  by_cases hpar : ℓ.val % 2 = 0
+  · have hℓ : (⟨2 * j.val, by omega⟩ : Fin (2 * m)) = ℓ := Fin.ext (by dsimp [j]; omega)
     rw [← hℓ, hg0]
     exact hdeg j
-  · have hℓ : (⟨2 * j.1 + 1, by omega⟩ : Fin (2 * m)) = ℓ := Fin.ext (by dsimp [j]; omega)
+  · have hℓ : (⟨2 * j.val + 1, by omega⟩ : Fin (2 * m)) = ℓ := Fin.ext (by dsimp [j]; omega)
     rw [← hℓ, hg1]
     exact (totalDegree_neg_le _).trans (hdeg j)
 
@@ -935,12 +944,12 @@ theorem IsSemiAlgOrder.isRobustSemiAlgOrder [Fintype V] [LinearOrder V]
         exact mem_filter.mpr ⟨mem_image.mpr ⟨(j, u, v), mem_univ _, rfl⟩, abs_ne_zero.mpr hnz⟩
     rcases hε_exists with ⟨ε, hε_pos, hε_lt⟩
     let g : Fin (2 * m) → MvPolynomial (Fin 2 × Fin d) ℝ := fun ℓ ↦
-      if ℓ.1 % 2 = 0 then f ⟨ℓ.1 / 2, by omega⟩ + MvPolynomial.C ε
-      else f ⟨ℓ.1 / 2, by omega⟩ - MvPolynomial.C ε
+      if ℓ.val % 2 = 0 then f ⟨ℓ.val / 2, by omega⟩ + MvPolynomial.C ε
+      else f ⟨ℓ.val / 2, by omega⟩ - MvPolynomial.C ε
     let Φ' : (Fin (2 * m) → SignType) → Bool := fun s ↦
       Φ (fun j ↦
-        if s ⟨2 * j.1, by omega⟩ = 1 ∧ s ⟨2 * j.1 + 1, by omega⟩ = 1 then 1
-        else if s ⟨2 * j.1, by omega⟩ = -1 ∧ s ⟨2 * j.1 + 1, by omega⟩ = -1 then -1 else 0)
+        if s ⟨2 * j.val, by omega⟩ = 1 ∧ s ⟨2 * j.val + 1, by omega⟩ = 1 then 1
+        else if s ⟨2 * j.val, by omega⟩ = -1 ∧ s ⟨2 * j.val + 1, by omega⟩ = -1 then -1 else 0)
     have hnz_shift : ∀ (t : ℝ) (sgn : ℝ), (sgn = 1 ∨ sgn = -1) →
         (t ≠ 0 → ε < |t|) → t + sgn * ε ≠ 0 := by
       intro t sgn hsgn hsep
@@ -965,21 +974,21 @@ theorem IsSemiAlgOrder.isRobustSemiAlgOrder [Fintype V] [LinearOrder V]
       · rw [mem_semiAlgHypergraph_edges_of_card he, mem_semiAlgHypergraph_edges_of_card he]
         simp only [Φ']
         have hvec : (fun j : Fin m ↦
-            if semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.1, by omega⟩ = 1 ∧
-                semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.1 + 1, by omega⟩ = 1 then
+            if semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.val, by omega⟩ = 1 ∧
+                semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.val + 1, by omega⟩ = 1 then
               (1 : SignType)
-            else if semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.1, by omega⟩ = -1 ∧
-                semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.1 + 1, by omega⟩ = -1 then -1
+            else if semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.val, by omega⟩ = -1 ∧
+                semiAlgSignVec P g (e.orderEmbOfFin he) ⟨2 * j.val + 1, by omega⟩ = -1 then -1
             else 0) = semiAlgSignVec P f (e.orderEmbOfFin he) := by
           funext j
-          have hpar0 : (2 * j.1) % 2 = 0 := by omega
-          have hdiv0 : (2 * j.1) / 2 = j.1 := by omega
-          have hpar1 : ¬ ((2 * j.1 + 1) % 2 = 0) := by omega
-          have hdiv1 : (2 * j.1 + 1) / 2 = j.1 := by omega
-          have hg0 : g ⟨2 * j.1, by omega⟩ = f j + MvPolynomial.C ε := by
+          have hpar0 : (2 * j.val) % 2 = 0 := by omega
+          have hdiv0 : (2 * j.val) / 2 = j.val := by omega
+          have hpar1 : ¬ ((2 * j.val + 1) % 2 = 0) := by omega
+          have hdiv1 : (2 * j.val + 1) / 2 = j.val := by omega
+          have hg0 : g ⟨2 * j.val, by omega⟩ = f j + MvPolynomial.C ε := by
             simp only [g, hpar0, ↓reduceIte]
             exact congrArg (fun p ↦ f p + MvPolynomial.C ε) (Fin.ext hdiv0)
-          have hg1 : g ⟨2 * j.1 + 1, by omega⟩ = f j - MvPolynomial.C ε := by
+          have hg1 : g ⟨2 * j.val + 1, by omega⟩ = f j - MvPolynomial.C ε := by
             simp only [g, hpar1, ↓reduceIte]
             exact congrArg (fun p ↦ f p - MvPolynomial.C ε) (Fin.ext hdiv1)
           have hw : (e.orderEmbOfFin he : Fin 2 → V) =

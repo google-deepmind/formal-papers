@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 Multivariate Gaussian Hermite chaos identities built on `ProbabilityTheory.HasGaussianLaw`,
 `ProbabilityTheory.gaussianReal`, `Polynomial.hermite`, and `TauCeti`'s Hermite generating function
 and Gaussian polynomial integrability (`Polynomial.hasSum_hermite_generating_function`,
-`TauCeti.memLp_two_eval_gaussianReal`).
+`TauCeti.memLp_eval_gaussianReal`).
 
 ## Main declarations
 
@@ -308,7 +308,8 @@ private lemma continuous_aeval_int_poly (q : Polynomial ℤ) :
 
 private lemma memLp_two_aeval_int_poly {Y : Ω → ℝ} (hY : HasGaussianLaw Y P) (q : Polynomial ℤ) :
     MemLp (fun ω ↦ Polynomial.aeval (Y ω) q) 2 P := by
-  have hg := TauCeti.memLp_two_eval_gaussianReal P[Y] Var[Y; P].toNNReal (q.map (algebraMap ℤ ℝ))
+  have hg := TauCeti.memLp_eval_gaussianReal P[Y] Var[Y; P].toNNReal
+    (q.map (algebraMap ℤ ℝ)) (p := 2) (by norm_num)
   rw [← hY.map_eq_gaussianReal] at hg
   exact ((memLp_map_measure_iff (q.map (algebraMap ℤ ℝ)).continuous.aestronglyMeasurable
     hY.aemeasurable).mp hg).ae_eq (Filter.Eventually.of_forall fun _ ↦ by
@@ -412,11 +413,11 @@ theorem integral_exp_tilt_prod_of_isGaussian {k : ℕ} {X : Fin k → Ω → ℝ
 private abbrev StrictPair (k : ℕ) := {p : Fin k × Fin k // p.1 < p.2}
 
 private def pairDeg {k : ℕ} (w : StrictPair k → ℕ) (i : Fin k) : ℕ :=
-  (∑ p : StrictPair k, if p.1.1 = i then w p else 0) +
-    (∑ p : StrictPair k, if p.1.2 = i then w p else 0)
+  (∑ p : StrictPair k, if p.val.1 = i then w p else 0) +
+    (∑ p : StrictPair k, if p.val.2 = i then w p else 0)
 
 private def pairDegFiber (k : ℕ) (α : Fin k → ℕ) : Finset (StrictPair k → ℕ) :=
-  (Fintype.piFinset fun p : StrictPair k ↦ Finset.range (α p.1.1 + 1)).filter
+  (Fintype.piFinset fun p : StrictPair k ↦ Finset.range (α p.val.1 + 1)).filter
     fun w ↦ pairDeg w = α
 
 private lemma mem_pairDegFiber {k : ℕ} {α : Fin k → ℕ} {w : StrictPair k → ℕ} :
@@ -424,14 +425,15 @@ private lemma mem_pairDegFiber {k : ℕ} {α : Fin k → ℕ} {w : StrictPair k 
   simp only [pairDegFiber, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
     and_iff_right_iff_imp]
   intro h p
-  have h1 : w p ≤ ∑ q : StrictPair k, if q.1.1 = p.1.1 then w q else 0 := by
-    simpa using Finset.single_le_sum (f := fun q : StrictPair k ↦ if q.1.1 = p.1.1 then w q else 0)
+  have h1 : w p ≤ ∑ q : StrictPair k, if q.val.1 = p.val.1 then w q else 0 := by
+    simpa using Finset.single_le_sum (f :=
+      fun q : StrictPair k ↦ if q.val.1 = p.val.1 then w q else 0)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ p)
-  have hle : w p ≤ α p.1.1 := h ▸ h1.trans (Nat.le_add_right _ _)
+  have hle : w p ≤ α p.val.1 := h ▸ h1.trans (Nat.le_add_right _ _)
   omega
 
 private lemma prod_strictPair_pow_eq {k : ℕ} (t : Fin k → ℝ) (w : StrictPair k → ℕ) :
-    ∏ p : StrictPair k, (t p.1.1 * t p.1.2) ^ (w p) = ∏ i : Fin k, (t i) ^ (pairDeg w i) := by
+    ∏ p : StrictPair k, (t p.val.1 * t p.val.2) ^ (w p) = ∏ i : Fin k, (t i) ^ (pairDeg w i) := by
   have hcoord : ∀ idx : StrictPair k → Fin k,
       ∏ p : StrictPair k, (t (idx p)) ^ (w p) =
         ∏ i : Fin k, (t i) ^ (∑ p : StrictPair k, if idx p = i then w p else 0) := fun idx ↦ by
@@ -441,15 +443,15 @@ private lemma prod_strictPair_pow_eq {k : ℕ} (t : Fin k → ℝ) (w : StrictPa
     · simp
     · intro i _ hi; simp [hi.symm]
     · intro h; exact absurd (Finset.mem_univ _) h
-  simp only [mul_pow, Finset.prod_mul_distrib, hcoord (fun p ↦ p.1.1), hcoord (fun p ↦ p.1.2)]
+  simp only [mul_pow, Finset.prod_mul_distrib, hcoord (fun p ↦ p.val.1), hcoord (fun p ↦ p.val.2)]
   rw [← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ ↦ by rw [← pow_add, pairDeg]
 
 private lemma sum_strictPair_eq {k : ℕ} (f : Fin k → Fin k → ℝ) :
     ∑ i : Fin k, ∑ j : Fin k, (if i < j then f i j else 0) =
-      ∑ p : StrictPair k, f p.1.1 p.1.2 := by
+      ∑ p : StrictPair k, f p.val.1 p.val.2 := by
   rw [← Finset.sum_product', ← Finset.sum_filter]
-  exact (Finset.sum_bij (fun (p : StrictPair k) _ ↦ p.1) (fun p _ ↦ by simp [p.2])
+  exact (Finset.sum_bij (fun (p : StrictPair k) _ ↦ p.val) (fun p _ ↦ by simp [p.property])
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun p hp ↦ ⟨⟨p, (Finset.mem_filter.mp hp).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
@@ -544,29 +546,29 @@ private lemma hasSum_integral_hermite_series {k : ℕ} {X : Fin k → Ω → ℝ
 private lemma hasSum_exp_pairDeg_series {k : ℕ} (R : Fin k → Fin k → ℝ) (t : Fin k → ℝ) :
     HasSum (fun β : Fin k → ℕ ↦
         (∑ w ∈ pairDegFiber k β,
-          ∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)) *
+          ∏ p : StrictPair k, (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)) *
           ∏ i : Fin k, (t i) ^ (β i))
       (Real.exp (∑ i : Fin k, ∑ j : Fin k, if i < j then t i * t j * R i j else 0)) ∧
     Summable (fun β : Fin k → ℕ ↦
         |∑ w ∈ pairDegFiber k β,
-          ∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)| *
+          ∏ p : StrictPair k, (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)| *
           ∏ i : Fin k, |t i| ^ (β i)) := by
   have hexp_hasSum : ∀ p : StrictPair k,
-      HasSum (fun n : ℕ ↦ (R p.1.1 p.1.2 * (t p.1.1 * t p.1.2)) ^ n / (n.factorial : ℝ))
-        (Real.exp (t p.1.1 * t p.1.2 * R p.1.1 p.1.2)) := fun p ↦ by
-    simpa only [mul_comm (t p.1.1 * t p.1.2) (R p.1.1 p.1.2)] using
+      HasSum (fun n : ℕ ↦ (R p.val.1 p.val.2 * (t p.val.1 * t p.val.2)) ^ n / (n.factorial : ℝ))
+        (Real.exp (t p.val.1 * t p.val.2 * R p.val.1 p.val.2)) := fun p ↦ by
+    simpa only [mul_comm (t p.val.1 * t p.val.2) (R p.val.1 p.val.2)] using
       Real.exp_eq_exp_ℝ ▸
-        NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) (R p.1.1 p.1.2 * (t p.1.1 * t p.1.2))
+        NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ) (R p.val.1 p.val.2 * (t p.val.1 * t p.val.2))
   have hexp_abs : ∀ p : StrictPair k,
       Summable fun n : ℕ ↦
-        ‖(R p.1.1 p.1.2 * (t p.1.1 * t p.1.2)) ^ n / (n.factorial : ℝ)‖ := fun p ↦
+        ‖(R p.val.1 p.val.2 * (t p.val.1 * t p.val.2)) ^ n / (n.factorial : ℝ)‖ := fun p ↦
     (NormedSpace.expSeries_div_hasSum_exp (𝔸 := ℝ)
-      |R p.1.1 p.1.2 * (t p.1.1 * t p.1.2)|).summable.congr fun n ↦ by
+      |R p.val.1 p.val.2 * (t p.val.1 * t p.val.2)|).summable.congr fun n ↦ by
         rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _)]
   obtain ⟨hS, hN⟩ := hasSum_and_summable_norm_prod_fintype hexp_hasSum hexp_abs
   have hprod_hasSum : HasSum
       (fun w : StrictPair k → ℕ ↦
-        (∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)) *
+        (∏ p : StrictPair k, (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)) *
           ∏ i : Fin k, (t i) ^ (pairDeg w i))
       (Real.exp (∑ i : Fin k, ∑ j : Fin k, if i < j then t i * t j * R i j else 0)) := by
     rw [sum_strictPair_eq (fun i j ↦ t i * t j * R i j), Real.exp_sum]
@@ -575,7 +577,7 @@ private lemma hasSum_exp_pairDeg_series {k : ℕ} (R : Fin k → Fin k → ℝ) 
     exact Finset.prod_congr rfl fun _ _ ↦ by rw [mul_pow]; ring
   have hprod_abs : Summable
       (fun w : StrictPair k → ℕ ↦
-        |∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)| *
+        |∏ p : StrictPair k, (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)| *
           ∏ i : Fin k, |t i| ^ (pairDeg w i)) :=
     hN.congr fun w ↦ by
       rw [← prod_strictPair_pow_eq (fun i ↦ |t i|) w]
@@ -583,7 +585,7 @@ private lemma hasSum_exp_pairDeg_series {k : ℕ} (R : Fin k → Fin k → ℝ) 
         abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _), ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun _ _ ↦ by rw [mul_pow]; ring
   have hfib_sum : ∀ (β : Fin k → ℕ) (g : (StrictPair k → ℕ) → ℝ),
-      (∑' b : ↑(pairDeg (k := k) ⁻¹' {β}), g b.1) = ∑ w ∈ pairDegFiber k β, g w := fun β g ↦ by
+      (∑' b : ↑(pairDeg (k := k) ⁻¹' {β}), g b.val) = ∑ w ∈ pairDegFiber k β, g w := fun β g ↦ by
     have hset : (pairDeg (k := k) ⁻¹' {β}) = ↑(pairDegFiber k β) := by
       ext w; simp [mem_pairDegFiber]
     rw [tsum_congr_set_coe g hset, tsum_fintype, Finset.univ_eq_attach]
@@ -591,10 +593,12 @@ private lemma hasSum_exp_pairDeg_series {k : ℕ} (R : Fin k → Fin k → ℝ) 
   refine ⟨(hprod_hasSum.tsum_fiberwise (pairDeg (k := k))).congr_fun fun β ↦ ?_,
     (hprod_abs.hasSum.tsum_fiberwise (pairDeg (k := k))).summable.of_nonneg_of_le
       (fun _ ↦ by positivity) fun β ↦ ?_⟩
-  · rw [hfib_sum β (fun w ↦ (∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)) *
+  · rw [hfib_sum β (fun w ↦ (∏ p : StrictPair k,
+    (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)) *
       ∏ i : Fin k, (t i) ^ (pairDeg w i)), Finset.sum_mul]
     exact Finset.sum_congr rfl fun w hw ↦ by rw [mem_pairDegFiber.mp hw]
-  · rw [hfib_sum β (fun w ↦ |∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)| *
+  · rw [hfib_sum β (fun w ↦ |∏ p : StrictPair k,
+    (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)| *
       ∏ i : Fin k, |t i| ^ (pairDeg w i))]
     refine (mul_le_mul_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (by positivity)).trans_eq ?_
     rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun w hw ↦ by rw [mem_pairDegFiber.mp hw]
@@ -607,14 +611,14 @@ private lemma integral_prod_hermite_eq_sum_pairDegFiber {k : ℕ} {X : Fin k →
       (∏ i : Fin k, ((α i).factorial : ℝ)) *
         ∑ w ∈ pairDegFiber k α,
           ∏ p : StrictPair k,
-            (∫ ω, X p.1.1 ω * X p.1.2 ω ∂P) ^ (w p) / ((w p).factorial : ℝ) := by
+            (∫ ω, X p.val.1 ω * X p.val.2 ω ∂P) ^ (w p) / ((w p).factorial : ℝ) := by
   let R : Fin k → Fin k → ℝ := fun i j ↦ ∫ ω, X i ω * X j ω ∂P
   let A : (Fin k → ℕ) → ℝ := fun β ↦
     (∫ ω, ∏ i : Fin k, Polynomial.aeval (X i ω) (Polynomial.hermite (β i)) ∂P) /
       ∏ i : Fin k, ((β i).factorial : ℝ)
   let B : (Fin k → ℕ) → ℝ := fun β ↦
     ∑ w ∈ pairDegFiber k β,
-      ∏ p : StrictPair k, (R p.1.1 p.1.2) ^ (w p) / ((w p).factorial : ℝ)
+      ∏ p : StrictPair k, (R p.val.1 p.val.2) ^ (w p) / ((w p).factorial : ℝ)
   have hdiff : ∀ β, A β - B β = 0 := by
     refine eq_zero_of_tsum_mul_prod_pow_eq_zero (fun t ↦ ?_) (fun t ↦ ?_)
     · refine (((hasSum_integral_hermite_series hX t).2).add

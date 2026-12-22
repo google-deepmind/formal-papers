@@ -38,6 +38,11 @@ graph-monoid sufficiency theorem for almost-isomorphic spider unfolding trees:
 
 ## Source notes
 None.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -116,19 +121,19 @@ private def complEmptyEquiv (T : Type u) [Quiver.{v} T] :
     (e : Quiver.Equiv A B) (a : A) :
     Quiver.Equiv (ComplSubquiver ({a} : Set A)) (ComplSubquiver ({e.objEquiv a} : Set B)) where
   objEquiv :=
-    { toFun := fun x ↦ ⟨e.objEquiv x.1, fun h ↦ x.2 (e.objEquiv.injective h)⟩
-      invFun := fun y ↦ ⟨e.objEquiv.symm y.1, fun h ↦ y.2 (by
+    { toFun := fun x ↦ ⟨e.objEquiv x.val, fun h ↦ x.property (e.objEquiv.injective h)⟩
+      invFun := fun y ↦ ⟨e.objEquiv.symm y.val, fun h ↦ y.property (by
         simp only [Set.mem_singleton_iff] at h ⊢
         exact e.objEquiv.symm_apply_eq.mp h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.objEquiv.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.objEquiv.apply_symm_apply y.1) }
+      left_inv := fun x ↦ Subtype.ext (e.objEquiv.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.objEquiv.apply_symm_apply y.val) }
   homEquiv := e.homEquiv
 
 /-- Underlying vertex action of `Equiv.complSingleton`. -/
 @[simp] theorem Equiv.complSingleton_objEquiv_apply_coe {A : Type u₁} {B : Type u₂}
     [Quiver.{v₁} A] [Quiver.{v₂} B] (e : Quiver.Equiv A B) (a : A)
     (x : ComplSubquiver ({a} : Set A)) :
-    ((Equiv.complSingleton e a).objEquiv x).1 = e.objEquiv x.1 := rfl
+    ((Equiv.complSingleton e a).objEquiv x).val = e.objEquiv x.val := rfl
 
 /-- Almost isomorphism of quivers is reflexive. -/
 theorem AlmostIsomorphic.refl (T : Type u) [Quiver.{v} T] :
@@ -159,16 +164,16 @@ theorem AlmostIsomorphic.trans {T₁ : Type u₁} {T₂ : Type u₂} {T₃ : Typ
   obtain ⟨K₂', K₃, hK₂', hK₃, ⟨e₂⟩⟩ := h₂₃
   let S₁ : Finset (ComplSubquiver (K₂ : Set T₂)) :=
     K₂'.subtype fun b ↦ b ∉ (K₂ : Set T₂)
-  let A₁ : Finset T₁ := S₁.image fun b ↦ (e₁.objEquiv.symm b).1
+  let A₁ : Finset T₁ := S₁.image fun b ↦ (e₁.objEquiv.symm b).val
   let S₃ : Finset (ComplSubquiver (K₂' : Set T₂)) :=
     K₂.subtype fun b ↦ b ∉ (K₂' : Set T₂)
-  let A₃ : Finset T₃ := S₃.image fun b ↦ (e₂.objEquiv b).1
+  let A₃ : Finset T₃ := S₃.image fun b ↦ (e₂.objEquiv b).val
   let K₁' := K₁ ∪ A₁
   let K₃' := K₃ ∪ A₃
-  have hmemS₁ (b : ComplSubquiver (K₂ : Set T₂)) : b ∈ S₁ ↔ b.1 ∈ K₂' := by simp [S₁]
-  have hmemS₃ (b : ComplSubquiver (K₂' : Set T₂)) : b ∈ S₃ ↔ b.1 ∈ K₂ := by simp [S₃]
+  have hmemS₁ (b : ComplSubquiver (K₂ : Set T₂)) : b ∈ S₁ ↔ b.val ∈ K₂' := by simp [S₁]
+  have hmemS₃ (b : ComplSubquiver (K₂' : Set T₂)) : b ∈ S₃ ↔ b.val ∈ K₂ := by simp [S₃]
   have hmemA₁ (x : T₁) (hx : x ∉ (K₁ : Set T₁)) :
-      x ∈ K₁' ↔ (e₁.objEquiv ⟨x, hx⟩).1 ∈ K₂' := by
+      x ∈ K₁' ↔ (e₁.objEquiv ⟨x, hx⟩).val ∈ K₂' := by
     simp only [K₁', Finset.mem_union]
     refine ⟨?_, fun hm ↦ Or.inr (Finset.mem_image.mpr ⟨e₁.objEquiv ⟨x, hx⟩,
       (hmemS₁ _).mpr hm, congrArg Subtype.val (e₁.objEquiv.symm_apply_apply _)⟩)⟩
@@ -181,7 +186,7 @@ theorem AlmostIsomorphic.trans {T₁ : Type u₁} {T₂ : Type u₂} {T₃ : Typ
         (congrArg e₁.objEquiv heq).trans (e₁.objEquiv.apply_symm_apply b)
       exact happ ▸ (hmemS₁ b).mp hbS
   have hmemA₃ (z : T₃) (hz : z ∉ (K₃ : Set T₃)) :
-      z ∈ K₃' ↔ (e₂.objEquiv.symm ⟨z, hz⟩).1 ∈ K₂ := by
+      z ∈ K₃' ↔ (e₂.objEquiv.symm ⟨z, hz⟩).val ∈ K₂ := by
     simp only [K₃', Finset.mem_union]
     refine ⟨?_, fun hm ↦ Or.inr (Finset.mem_image.mpr ⟨e₂.objEquiv.symm ⟨z, hz⟩,
       (hmemS₃ _).mpr hm, congrArg Subtype.val (e₂.objEquiv.apply_symm_apply _)⟩)⟩
@@ -200,7 +205,7 @@ theorem AlmostIsomorphic.trans {T₁ : Type u₁} {T₂ : Type u₂} {T₃ : Typ
       by_cases hw1 : w ∈ K₁
       · exact (hu (hK₁ ⟨f⟩ hw1)).elim
       · have hw_coe : w ∉ (K₁ : Set T₁) := hw1
-        have he_mid : Nonempty ((e₁.objEquiv ⟨u, hu_coe⟩).1 ⟶ (e₁.objEquiv ⟨w, hw_coe⟩).1) :=
+        have he_mid : Nonempty ((e₁.objEquiv ⟨u, hu_coe⟩).val ⟶ (e₁.objEquiv ⟨w, hw_coe⟩).val) :=
           ⟨e₁.homEquiv (f : (⟨u, hu_coe⟩ : ComplSubquiver (K₁ : Set T₁)) ⟶ ⟨w, hw_coe⟩)⟩
         exact (hmemA₁ u hu_coe).mpr (hK₂' he_mid ((hmemA₁ w hw_coe).mp hw))
   have hpc₃ : IsPrefixClosed K₃' := fun {u w} ⟨f⟩ hw ↦ by
@@ -218,80 +223,88 @@ theorem AlmostIsomorphic.trans {T₁ : Type u₁} {T₂ : Type u₂} {T₃ : Typ
         exact (hmemA₃ u hu_coe).mpr (hK₂ ⟨e₂.homEquiv.symm hf'⟩ ((hmemA₃ w hw_coe).mp hw))
   let f₁ (x : ComplSubquiver (K₁' : Set T₁)) :
       ComplSubquiver ((K₂ ∪ K₂' : Finset T₂) : Set T₂) :=
-    have hx₁ : x.1 ∉ (K₁ : Set T₁) := fun h ↦ x.2 (Finset.mem_union_left _ h)
-    let y := e₁.objEquiv ⟨x.1, hx₁⟩
-    ⟨y.1, fun hy ↦ by
+    have hx₁ : x.val ∉ (K₁ : Set T₁) := fun h ↦ x.property (Finset.mem_union_left _ h)
+    let y := e₁.objEquiv ⟨x.val, hx₁⟩
+    ⟨y.val, fun hy ↦ by
       rcases Finset.mem_union.mp (Finset.mem_coe.mp hy) with hy2 | hy2'
-      · exact y.2 hy2
-      · exact x.2 ((hmemA₁ x.1 hx₁).mpr hy2')⟩
+      · exact y.property hy2
+      · exact x.property ((hmemA₁ x.val hx₁).mpr hy2')⟩
   let g₁ (y : ComplSubquiver ((K₂ ∪ K₂' : Finset T₂) : Set T₂)) :
       ComplSubquiver (K₁' : Set T₁) :=
-    have hy₂ : y.1 ∉ (K₂ : Set T₂) := fun h ↦ y.2 (Finset.mem_union_left _ h)
-    let x := e₁.objEquiv.symm ⟨y.1, hy₂⟩
-    ⟨x.1, fun hx ↦ by
-      have hx' := (hmemA₁ x.1 x.2).mp hx
-      have heq : (e₁.objEquiv x).1 = y.1 :=
-        congrArg Subtype.val (e₁.objEquiv.apply_symm_apply ⟨y.1, hy₂⟩)
+    have hy₂ : y.val ∉ (K₂ : Set T₂) := fun h ↦ y.property (Finset.mem_union_left _ h)
+    let x := e₁.objEquiv.symm ⟨y.val, hy₂⟩
+    ⟨x.val, fun hx ↦ by
+      have hx' := (hmemA₁ x.val x.property).mp hx
+      have heq : (e₁.objEquiv x).val = y.val :=
+        congrArg Subtype.val (e₁.objEquiv.apply_symm_apply ⟨y.val, hy₂⟩)
       rw [heq] at hx'
-      exact y.2 (Finset.mem_union_right _ hx')⟩
+      exact y.property (Finset.mem_union_right _ hx')⟩
   let eL : Quiver.Equiv (ComplSubquiver (K₁' : Set T₁))
       (ComplSubquiver ((K₂ ∪ K₂' : Finset T₂) : Set T₂)) :=
     { objEquiv :=
         { toFun := f₁
           invFun := g₁
           left_inv := fun x ↦ Subtype.ext <| by
-            have h : (e₁.objEquiv.symm ⟨(f₁ x).1, fun h ↦ (f₁ x).2 (Finset.mem_union_left _ h)⟩) =
-                e₁.objEquiv.symm (e₁.objEquiv ⟨x.1, fun h ↦ x.2 (Finset.mem_union_left _ h)⟩) :=
+            have h :
+                e₁.objEquiv.symm ⟨(f₁ x).val, fun h ↦ (f₁ x).property (Finset.mem_union_left _ h)⟩ =
+                e₁.objEquiv.symm
+                  (e₁.objEquiv ⟨x.val, fun h ↦ x.property (Finset.mem_union_left _ h)⟩) :=
               congrArg e₁.objEquiv.symm (Subtype.ext rfl)
             exact (congrArg Subtype.val h).trans
               (congrArg Subtype.val (e₁.objEquiv.symm_apply_apply _))
           right_inv := fun y ↦ Subtype.ext <| by
-            have h : (e₁.objEquiv ⟨(g₁ y).1, fun h ↦ (g₁ y).2 (Finset.mem_union_left _ h)⟩) =
-                e₁.objEquiv (e₁.objEquiv.symm ⟨y.1, fun h ↦ y.2 (Finset.mem_union_left _ h)⟩) :=
+            have h :
+                e₁.objEquiv ⟨(g₁ y).val, fun h ↦ (g₁ y).property (Finset.mem_union_left _ h)⟩ =
+                e₁.objEquiv
+                  (e₁.objEquiv.symm ⟨y.val, fun h ↦ y.property (Finset.mem_union_left _ h)⟩) :=
               congrArg e₁.objEquiv (Subtype.ext rfl)
             exact (congrArg Subtype.val h).trans
               (congrArg Subtype.val (e₁.objEquiv.apply_symm_apply _)) }
       homEquiv := fun {a b} ↦
-        e₁.homEquiv (a := ⟨a.1, fun h ↦ a.2 (Finset.mem_union_left _ h)⟩)
-          (b := ⟨b.1, fun h ↦ b.2 (Finset.mem_union_left _ h)⟩) }
+        e₁.homEquiv (a := ⟨a.val, fun h ↦ a.property (Finset.mem_union_left _ h)⟩)
+          (b := ⟨b.val, fun h ↦ b.property (Finset.mem_union_left _ h)⟩) }
   let f₂ (y : ComplSubquiver ((K₂ ∪ K₂' : Finset T₂) : Set T₂)) :
       ComplSubquiver (K₃' : Set T₃) :=
-    have hy₂' : y.1 ∉ (K₂' : Set T₂) := fun h ↦ y.2 (Finset.mem_union_right _ h)
-    let z := e₂.objEquiv ⟨y.1, hy₂'⟩
-    ⟨z.1, fun hz ↦ by
-      have hz' := (hmemA₃ z.1 (fun hz3 ↦ z.2 hz3)).mp hz
-      have heq : (e₂.objEquiv.symm z).1 = y.1 :=
-        congrArg Subtype.val (e₂.objEquiv.symm_apply_apply ⟨y.1, hy₂'⟩)
+    have hy₂' : y.val ∉ (K₂' : Set T₂) := fun h ↦ y.property (Finset.mem_union_right _ h)
+    let z := e₂.objEquiv ⟨y.val, hy₂'⟩
+    ⟨z.val, fun hz ↦ by
+      have hz' := (hmemA₃ z.val (fun hz3 ↦ z.property hz3)).mp hz
+      have heq : (e₂.objEquiv.symm z).val = y.val :=
+        congrArg Subtype.val (e₂.objEquiv.symm_apply_apply ⟨y.val, hy₂'⟩)
       rw [heq] at hz'
-      exact y.2 (Finset.mem_union_left _ hz')⟩
+      exact y.property (Finset.mem_union_left _ hz')⟩
   let g₂ (z : ComplSubquiver (K₃' : Set T₃)) :
       ComplSubquiver ((K₂ ∪ K₂' : Finset T₂) : Set T₂) :=
-    have hz₃ : z.1 ∉ (K₃ : Set T₃) := fun h ↦ z.2 (Finset.mem_union_left _ h)
-    let y := e₂.objEquiv.symm ⟨z.1, hz₃⟩
-    ⟨y.1, fun hy ↦ by
+    have hz₃ : z.val ∉ (K₃ : Set T₃) := fun h ↦ z.property (Finset.mem_union_left _ h)
+    let y := e₂.objEquiv.symm ⟨z.val, hz₃⟩
+    ⟨y.val, fun hy ↦ by
       rcases Finset.mem_union.mp (Finset.mem_coe.mp hy) with hy2 | hy2'
-      · exact z.2 ((hmemA₃ z.1 hz₃).mpr hy2)
-      · exact y.2 hy2'⟩
+      · exact z.property ((hmemA₃ z.val hz₃).mpr hy2)
+      · exact y.property hy2'⟩
   let eR : Quiver.Equiv (ComplSubquiver ((K₂ ∪ K₂' : Finset T₂) : Set T₂))
       (ComplSubquiver (K₃' : Set T₃)) :=
     { objEquiv :=
         { toFun := f₂
           invFun := g₂
           left_inv := fun y ↦ Subtype.ext <| by
-            have h : (e₂.objEquiv.symm ⟨(f₂ y).1, fun h ↦ (f₂ y).2 (Finset.mem_union_left _ h)⟩) =
-                e₂.objEquiv.symm (e₂.objEquiv ⟨y.1, fun h ↦ y.2 (Finset.mem_union_right _ h)⟩) :=
+            have h :
+                e₂.objEquiv.symm ⟨(f₂ y).val, fun h ↦ (f₂ y).property (Finset.mem_union_left _ h)⟩ =
+                e₂.objEquiv.symm
+                  (e₂.objEquiv ⟨y.val, fun h ↦ y.property (Finset.mem_union_right _ h)⟩) :=
               congrArg e₂.objEquiv.symm (Subtype.ext rfl)
             exact (congrArg Subtype.val h).trans
               (congrArg Subtype.val (e₂.objEquiv.symm_apply_apply _))
           right_inv := fun z ↦ Subtype.ext <| by
-            have h : (e₂.objEquiv ⟨(g₂ z).1, fun h ↦ (g₂ z).2 (Finset.mem_union_right _ h)⟩) =
-                e₂.objEquiv (e₂.objEquiv.symm ⟨z.1, fun h ↦ z.2 (Finset.mem_union_left _ h)⟩) :=
+            have h :
+                e₂.objEquiv ⟨(g₂ z).val, fun h ↦ (g₂ z).property (Finset.mem_union_right _ h)⟩ =
+                e₂.objEquiv
+                  (e₂.objEquiv.symm ⟨z.val, fun h ↦ z.property (Finset.mem_union_left _ h)⟩) :=
               congrArg e₂.objEquiv (Subtype.ext rfl)
             exact (congrArg Subtype.val h).trans
               (congrArg Subtype.val (e₂.objEquiv.apply_symm_apply _)) }
       homEquiv := fun {a b} ↦
-        e₂.homEquiv (a := ⟨a.1, fun h ↦ a.2 (Finset.mem_union_right _ h)⟩)
-          (b := ⟨b.1, fun h ↦ b.2 (Finset.mem_union_right _ h)⟩) }
+        e₂.homEquiv (a := ⟨a.val, fun h ↦ a.property (Finset.mem_union_right _ h)⟩)
+          (b := ⟨b.val, fun h ↦ b.property (Finset.mem_union_right _ h)⟩) }
   exact ⟨K₁', K₃', hpc₁, hpc₃, ⟨eL.comp eR⟩⟩
 
 /-- Two rooted quivers `(V₁, R₁)` and `(V₂, R₂)` have *almost isomorphic unfolding trees* if
@@ -547,10 +560,10 @@ private noncomputable def complUnionEquiv {ι : Type w} {G : ι → Type u}
     exact hx'
   let toF : ComplSubquiver (K_tot : Set (DisjointUnionQuiver G)) →
       DisjointUnionQuiver (fun i ↦ ComplSubquiver ((K i : Finset (G i)) : Set (G i))) :=
-    fun a ↦ ⟨a.1.idx, ⟨a.1.val, fun h ↦ a.2 ((hmem _ _).mpr h)⟩⟩
+    fun a ↦ ⟨a.val.idx, ⟨a.val.val, fun h ↦ a.property ((hmem _ _).mpr h)⟩⟩
   let invF : DisjointUnionQuiver (fun i ↦ ComplSubquiver ((K i : Finset (G i)) : Set (G i))) →
       ComplSubquiver (K_tot : Set (DisjointUnionQuiver G)) :=
-    fun b ↦ ⟨⟨b.idx, b.val.1⟩, fun h ↦ b.val.2 ((hmem _ _).mp h)⟩
+    fun b ↦ ⟨⟨b.idx, b.val.val⟩, fun h ↦ b.val.property ((hmem _ _).mp h)⟩
   { objEquiv :=
       { toFun := toF
         invFun := invF
@@ -584,24 +597,24 @@ private noncomputable def complReindexTransport {ι₁ : Type w₁} {ι₂ : Typ
           Set (G₂ (σ (σ.symm j)))) →
         ComplSubquiver ((Finset.map eCast.toEmbedding (K₂ (σ.symm j)) : Finset (G₂ j)) :
           Set (G₂ j)) :=
-      fun x ↦ ⟨eCast x.1, fun hx ↦ x.2 (by
+      fun x ↦ ⟨eCast x.val, fun hx ↦ x.property (by
         rcases Finset.mem_map.mp hx with ⟨y, hy, hyEq⟩
         exact (eCast.injective hyEq) ▸ hy)⟩
     let invF : ComplSubquiver ((Finset.map eCast.toEmbedding (K₂ (σ.symm j)) : Finset (G₂ j)) :
           Set (G₂ j)) →
         ComplSubquiver ((K₂ (σ.symm j) : Finset (G₂ (σ (σ.symm j)))) :
           Set (G₂ (σ (σ.symm j)))) :=
-      fun y ↦ ⟨eCast.symm y.1, fun hx ↦ y.2 (by
-        refine Finset.mem_map.mpr ⟨eCast.symm y.1, hx, eCast.apply_symm_apply y.1⟩)⟩
+      fun y ↦ ⟨eCast.symm y.val, fun hx ↦ y.property (by
+        refine Finset.mem_map.mpr ⟨eCast.symm y.val, hx, eCast.apply_symm_apply y.val⟩)⟩
     have heq : ∀ {a b : ι₂} (hab : a = b) (x y : G₂ a),
         (x ⟶ y) ≃ (cast (congrArg G₂ hab) x ⟶ cast (congrArg G₂ hab) y) := by
       rintro a _ rfl x y; exact _root_.Equiv.refl _
     { objEquiv :=
         { toFun := toF
           invFun := invF
-          left_inv := fun x ↦ Subtype.ext (eCast.left_inv x.1)
-          right_inv := fun y ↦ Subtype.ext (eCast.right_inv y.1) }
-      homEquiv := fun {x y} ↦ heq (σ.apply_symm_apply j) x.1 y.1 }
+          left_inv := fun x ↦ Subtype.ext (eCast.left_inv x.val)
+          right_inv := fun y ↦ Subtype.ext (eCast.right_inv y.val) }
+      homEquiv := fun {x y} ↦ heq (σ.apply_symm_apply j) x.val y.val }
 
 /-- Componentwise almost isomorphism over a finite index equivalence induces almost isomorphism
 of disjoint-union quivers. -/
@@ -726,7 +739,7 @@ instance instFiniteHom {n : ℕ} {G : Fin n → Type u} [∀ i, Quiver.{v} (G i)
     {m : Fin n → ℕ} (ρ : ∀ i : Fin n, Fin (m i) → G i) :
     (Σ i : Fin n, Fin (m i)) ≃ Star (MultiSpiderGraph.root : MultiSpiderGraph G ρ) where
   toFun p := ⟨.comp p.1 (ρ p.1 p.2), ULift.up ⟨p.2, rfl⟩⟩
-  invFun | ⟨.root, emp⟩ => PEmpty.elim emp | ⟨.comp i _, e⟩ => ⟨i, e.down.1⟩
+  invFun | ⟨.root, emp⟩ => PEmpty.elim emp | ⟨.comp i _, e⟩ => ⟨i, e.down.val⟩
   left_inv := fun ⟨_, _⟩ ↦ rfl
   right_inv | ⟨.root, emp⟩ => PEmpty.elim emp | ⟨.comp _ _, ⟨⟨_, rfl⟩⟩⟩ => rfl
 
@@ -858,7 +871,7 @@ noncomputable instance instFintypeHom {V : Type u} [Quiver.{v} V] [∀ a b : V, 
 def rootStarEquiv {V : Type u} [Quiver.{v} V] {m : ℕ} (γ : Fin m → V) :
     Fin m ≃ Star (SpiderGraph.root : SpiderGraph V γ) where
   toFun j := ⟨.inl (γ j), ULift.up ⟨j, rfl⟩⟩
-  invFun | ⟨.root, emp⟩ => PEmpty.elim emp | ⟨.inl _, e⟩ => e.down.1
+  invFun | ⟨.root, emp⟩ => PEmpty.elim emp | ⟨.inl _, e⟩ => e.down.val
   left_inv _ := rfl
   right_inv | ⟨.root, emp⟩ => PEmpty.elim emp | ⟨.inl _, ⟨⟨_, rfl⟩⟩⟩ => rfl
 
@@ -907,17 +920,18 @@ noncomputable def unfoldingEquivInl (V : Type u) [Quiver.{v} V] {m : ℕ} (γ : 
       (unfoldingRoot (SpiderGraph.inl u : SpiderGraph V γ)) :=
   unfoldingEquivOfStarBij (inlPrefunctor V γ) (inlPrefunctor_star_bijective V γ) u
 
-/-- If `0 < m` and `V` is strongly connected, then `(SpiderGraph V γ, SpiderGraph.root)` is a
-rooted graph. -/
-theorem isRootedGraph_of_isStronglyConnected {V : Type u} [Quiver.{v} V] {m : ℕ}
+/-- If `0 < m` and `V` is strongly connected, then `(SpiderGraph V γ, SpiderGraph.root)` is
+rooted-connected. -/
+theorem rootedConnected_of_isStronglyConnected {V : Type u} [Quiver.{v} V] {m : ℕ}
     (hm : 0 < m) (γ : Fin m → V) (hSC : IsStronglyConnected V) :
-    IsRootedGraph (SpiderGraph V γ) .root
-  | .root => ⟨.nil⟩
-  | .inl w => by
-    let j₀ : Fin m := ⟨0, hm⟩
-    obtain ⟨π⟩ := (isStronglyConnected_iff V).mp hSC (γ j₀) w
-    let e₀ : SpiderGraph.root ⟶ (SpiderGraph.inl (γ j₀) : SpiderGraph V γ) := ULift.up ⟨j₀, rfl⟩
-    exact ⟨e₀.toPath.comp ((inlPrefunctor V γ).mapPath π)⟩
+    RootedConnected (SpiderGraph.root : SpiderGraph V γ) :=
+  ⟨fun
+    | .root => ⟨.nil⟩
+    | .inl w => by
+      let j₀ : Fin m := ⟨0, hm⟩
+      obtain ⟨π⟩ := (isStronglyConnected_iff V).mp hSC (γ j₀) w
+      let e₀ : SpiderGraph.root ⟶ (SpiderGraph.inl (γ j₀) : SpiderGraph V γ) := ULift.up ⟨j₀, rfl⟩
+      exact ⟨e₀.toPath.comp ((inlPrefunctor V γ).mapPath π)⟩⟩
 
 /-- If `0 < m` and `V` is weakly connected, then `SpiderGraph V γ` is weakly connected. -/
 theorem subsingleton_weaklyConnectedComponent {V : Type u} [Quiver.{v} V] {m : ℕ}
@@ -1019,25 +1033,25 @@ private lemma pathHead_toPath_comp {V : Type u} [Quiver.{v} V] {a c : V} (f : a 
 
 private def pathHeadStar {V : Type u} [Quiver.{v} V] {R : V}
     (p : ComplSubquiver ({unfoldingRoot R} : Set (UnfoldingVertex R))) :
-    Σ' s : Star R, Path s.1 p.1.target :=
-  have hlen : 0 < p.1.path.length := by
+    Σ' s : Star R, Path s.1 p.val.target :=
+  have hlen : 0 < p.val.path.length := by
     rcases p with ⟨⟨t, π⟩, hp⟩
     cases π with
     | nil => exact (hp rfl).elim
     | cons _ _ => simp
-  let h := pathHead p.1.path hlen
+  let h := pathHead p.val.path hlen
   ⟨⟨h.1, h.2.1⟩, h.2.2⟩
 
 private lemma pathHeadStar_spec {V : Type u} [Quiver.{v} V] {R : V}
     (p : ComplSubquiver ({unfoldingRoot R} : Set (UnfoldingVertex R))) :
-    p.1.path = (pathHeadStar p).1.2.toPath.comp (pathHeadStar p).2 :=
-  pathHead_spec p.1.path _
+    p.val.path = (pathHeadStar p).1.2.toPath.comp (pathHeadStar p).2 :=
+  pathHead_spec p.val.path _
 
 private def unfoldingComplRootFwdHom {V : Type u} [Quiver.{v} V] {R : V}
     {p₁ p₂ : ComplSubquiver ({unfoldingRoot R} : Set (UnfoldingVertex R))} (e : p₁ ⟶ p₂) :
-    (⟨(pathHeadStar p₁).1, ⟨p₁.1.target, (pathHeadStar p₁).2⟩⟩ :
+    (⟨(pathHeadStar p₁).1, ⟨p₁.val.target, (pathHeadStar p₁).2⟩⟩ :
       UnfoldingForest (fun s : Star R ↦ s.1)) ⟶
-    ⟨(pathHeadStar p₂).1, ⟨p₂.1.target, (pathHeadStar p₂).2⟩⟩ := by
+    ⟨(pathHeadStar p₂).1, ⟨p₂.val.target, (pathHeadStar p₂).2⟩⟩ := by
   have h1 := pathHeadStar_spec p₁
   have h2 := pathHeadStar_spec p₂
   have hp2 : (pathHeadStar p₁).1.2.toPath.comp ((pathHeadStar p₁).2.cons e.down.arrow) =
@@ -1056,7 +1070,7 @@ private def unfoldingComplRootFwdHom {V : Type u} [Quiver.{v} V] {R : V}
         (by rw [Path.length_comp, Path.length_toPath]; omega) =
         ⟨s₂.1, s₂.2, q₂⟩ :=
       pathHead_toPath_comp _ _ _
-    have hph : (⟨s₁.1, s₁.2, q₁.cons e.down.arrow⟩ : Σ c : V, (R ⟶ c) × Path c p₂.1.target) =
+    have hph : (⟨s₁.1, s₁.2, q₁.cons e.down.arrow⟩ : Σ c : V, (R ⟶ c) × Path c p₂.val.target) =
         ⟨s₂.1, s₂.2, q₂⟩ := by
       rw [← hph₁, ← hph₂]; congr 1
     rcases s₁ with ⟨c₁, f₁⟩; rcases s₂ with ⟨c₂, f₂⟩
@@ -1066,25 +1080,25 @@ private def unfoldingComplRootFwdHom {V : Type u} [Quiver.{v} V] {R : V}
     exact Sigma.ext rfl (heq_of_eq (Prod.mk.inj hprod).1)
   refine ⟨hs, ?_⟩
   have haux : ∀ {s₁ s₂ : Star R} (hs' : s₁ = s₂)
-      (q₁ : Path s₁.1 p₁.1.target) (q₂ : Path s₂.1 p₂.1.target)
+      (q₁ : Path s₁.1 p₁.val.target) (q₂ : Path s₂.1 p₂.val.target)
       (_ : s₁.2.toPath.comp (q₁.cons e.down.arrow) = s₂.2.toPath.comp q₂),
-      (hs' ▸ (⟨p₁.1.target, q₁⟩ : UnfoldingVertex s₁.1)) ⟶ ⟨p₂.1.target, q₂⟩ := by
+      (hs' ▸ (⟨p₁.val.target, q₁⟩ : UnfoldingVertex s₁.1)) ⟶ ⟨p₂.val.target, q₂⟩ := by
     rintro s₁ _ rfl q₁ q₂ hcomp
     exact ULift.up ⟨e.down.arrow, (Path.comp_injective_right s₁.2.toPath hcomp).symm⟩
   exact haux hs (pathHeadStar p₁).2 (pathHeadStar p₂).2 hp2
 
 private def unfoldingComplRootBwdHom {V : Type u} [Quiver.{v} V] {R : V}
     {p₁ p₂ : ComplSubquiver ({unfoldingRoot R} : Set (UnfoldingVertex R))}
-    (g : (⟨(pathHeadStar p₁).1, ⟨p₁.1.target, (pathHeadStar p₁).2⟩⟩ :
+    (g : (⟨(pathHeadStar p₁).1, ⟨p₁.val.target, (pathHeadStar p₁).2⟩⟩ :
         UnfoldingForest (fun s : Star R ↦ s.1)) ⟶
-      ⟨(pathHeadStar p₂).1, ⟨p₂.1.target, (pathHeadStar p₂).2⟩⟩) : p₁ ⟶ p₂ :=
+      ⟨(pathHeadStar p₂).1, ⟨p₂.val.target, (pathHeadStar p₂).2⟩⟩) : p₁ ⟶ p₂ :=
   let ⟨h, f⟩ := g
   have hs1 := pathHeadStar_spec p₁
   have hs2 := pathHeadStar_spec p₂
   have haux : ∀ {s₁ s₂ : Star R} (h' : s₁ = s₂)
-      (q₁ : Path s₁.1 p₁.1.target) (q₂ : Path s₂.1 p₂.1.target)
-      (_ : p₁.1.path = s₁.2.toPath.comp q₁) (_ : p₂.1.path = s₂.2.toPath.comp q₂)
-      (f' : (h' ▸ (⟨p₁.1.target, q₁⟩ : UnfoldingVertex s₁.1)) ⟶ ⟨p₂.1.target, q₂⟩),
+      (q₁ : Path s₁.1 p₁.val.target) (q₂ : Path s₂.1 p₂.val.target)
+      (_ : p₁.val.path = s₁.2.toPath.comp q₁) (_ : p₂.val.path = s₂.2.toPath.comp q₂)
+      (f' : (h' ▸ (⟨p₁.val.target, q₁⟩ : UnfoldingVertex s₁.1)) ⟶ ⟨p₂.val.target, q₂⟩),
       p₁ ⟶ p₂ := by
     rintro s₁ _ rfl q₁ q₂ hs₁ hs₂ f'
     have hcons : q₂ = q₁.cons f'.down.arrow := f'.down.eq_cons
@@ -1101,7 +1115,7 @@ def unfoldingComplRootEquiv {V : Type u} [Quiver.{v} V] (R : V) :
     Quiver.Equiv (ComplSubquiver ({unfoldingRoot R} : Set (UnfoldingVertex R)))
       (UnfoldingForest (fun s : Star R ↦ s.1)) where
   objEquiv :=
-    { toFun := fun p ↦ ⟨(pathHeadStar p).1, ⟨p.1.target, (pathHeadStar p).2⟩⟩
+    { toFun := fun p ↦ ⟨(pathHeadStar p).1, ⟨p.val.target, (pathHeadStar p).2⟩⟩
       invFun := fun f ↦
         ⟨⟨f.val.target, f.idx.2.toPath.comp f.val.path⟩, fun h ↦ by
           have hlen := congrArg (fun x : UnfoldingVertex R ↦ x.path.length) h
@@ -1114,7 +1128,7 @@ def unfoldingComplRootEquiv {V : Type u} [Quiver.{v} V] (R : V) :
   homEquiv := fun {p₁ p₂} ↦
     { toFun := unfoldingComplRootFwdHom
       invFun := unfoldingComplRootBwdHom
-      left_inv := fun _ ↦ Subsingleton.elim (α := p₁.1 ⟶ p₂.1) _ _
+      left_inv := fun _ ↦ Subsingleton.elim (α := p₁.val ⟶ p₂.val) _ _
       right_inv := fun ⟨_, _⟩ ↦
         PSigma.ext rfl (heq_of_eq (Subsingleton.elim _ _)) }
 
@@ -1208,10 +1222,10 @@ private def finsuppVert {V : Type u} (x : V →₀ ℕ) : FinsuppIdx x → V :=
   Sigma.fst
 
 private instance instFiniteFinsuppIdx {V : Type u} (x : V →₀ ℕ) : Finite (FinsuppIdx x) :=
-  Finite.of_equiv (Σ v : x.support, Fin (x v.1))
+  Finite.of_equiv (Σ v : x.support, Fin (x v.val))
     { toFun := fun ⟨⟨v, _⟩, k⟩ ↦ ⟨v, k⟩
       invFun := fun ⟨v, k⟩ ↦
-        ⟨⟨v, Finsupp.mem_support_iff.mpr (Nat.ne_of_gt (Nat.zero_lt_of_lt k.2))⟩, k⟩
+        ⟨⟨v, Finsupp.mem_support_iff.mpr (Nat.ne_of_gt (Nat.zero_lt_of_lt k.isLt))⟩, k⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -1235,16 +1249,16 @@ private noncomputable def unfoldingForestSingleEquiv {V : Type u} [Quiver.{v} V]
       invFun := fun _ ↦ ⟨u, ⟨0, by simp⟩⟩
       left_inv := fun ⟨v, k⟩ ↦ by
         have hv : v = u := by
-          by_contra hne; have hk := k.2; simp [Finsupp.single_eq_of_ne hne] at hk
+          by_contra hne; have hk := k.isLt; simp [Finsupp.single_eq_of_ne hne] at hk
         subst hv
-        have hk0 : k = ⟨0, by simp⟩ := Fin.ext (by have hk := k.2; simp at hk; omega)
+        have hk0 : k = ⟨0, by simp⟩ := Fin.ext (by have hk := k.isLt; simp at hk; omega)
         rw [hk0]
       right_inv := fun () ↦ rfl }
   let θ (a : FinsuppIdx (Finsupp.single u 1)) :
       Quiver.Equiv (UnfoldingVertex (finsuppVert (Finsupp.single u 1) a)) (UnfoldingVertex u) := by
     rcases a with ⟨v, k⟩
     have hv : v = u := by
-      by_contra hne; have hk := k.2; simp [Finsupp.single_eq_of_ne hne] at hk
+      by_contra hne; have hk := k.isLt; simp [Finsupp.single_eq_of_ne hne] at hk
     subst hv
     exact (unfoldingRootCast rfl).toEquiv
   (DisjointUnionQuiver.reindexEquiv σ θ).comp (unfoldingForestUnitEquiv u)
@@ -1253,7 +1267,7 @@ private lemma finset_sum_finsupp_single_apply {V : Type u} {ι : Type w} (s : Fi
     (f : ι → V) (v : V) :
     (∑ i ∈ s, Finsupp.single (f i) 1) v = ∑ i ∈ s, Finsupp.single (f i) 1 v := by
   let ev : (V →₀ ℕ) →+ ℕ :=
-    ⟨⟨fun g ↦ g v, Finsupp.zero_apply⟩, fun g₁ g₂ ↦ Finsupp.add_apply g₁ g₂ v⟩
+    ⟨⟨fun g ↦ g v, zero_apply v⟩, fun g₁ g₂ ↦ add_apply g₁ g₂ v⟩
   exact map_sum ev _ s
 
 private lemma finset_sum_single_eq_card {V : Type u} {ι : Type w} [DecidableEq V] [Fintype ι]
@@ -1262,6 +1276,7 @@ private lemma finset_sum_single_eq_card {V : Type u} {ι : Type w} [DecidableEq 
   rw [Fintype.card_subtype, Finset.card_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private noncomputable def unfoldingForestFinsumStarEquiv {V : Type u} [Quiver.{v} V] (u : V)
     [Finite (Star u)] :
@@ -1291,7 +1306,7 @@ private lemma finAddRight {a b : ℕ} (k : Fin (a + b)) (k₂ : Fin b)
 
 private lemma gSum_sigma_eq {V : Type u} (x y : V →₀ ℕ) (a : FinsuppIdx (x + y)) :
     Sum.elim (finsuppVert x) (finsuppVert y)
-      (match finSumFinEquiv.symm (a.2.cast (Finsupp.add_apply x y a.1)) with
+      (match finSumFinEquiv.symm (a.2.cast (add_apply x y a.1)) with
         | Sum.inl k₁ => Sum.inl ⟨a.1, k₁⟩
         | Sum.inr k₂ => Sum.inr ⟨a.1, k₂⟩) = finsuppVert (x + y) a := by
   rcases a with ⟨v, k⟩
@@ -1304,18 +1319,18 @@ private noncomputable def unfoldingForestAddEquiv {V : Type u} [Quiver.{v} V] (x
         UnfoldingForest (finsuppVert (cond b x y)))) :=
   let σ : FinsuppIdx (x + y) ≃ FinsuppIdx x ⊕ FinsuppIdx y :=
     { toFun := fun a ↦
-        match finSumFinEquiv.symm (a.2.cast (Finsupp.add_apply x y a.1)) with
+        match finSumFinEquiv.symm (a.2.cast (add_apply x y a.1)) with
         | Sum.inl k₁ => Sum.inl ⟨a.1, k₁⟩
         | Sum.inr k₂ => Sum.inr ⟨a.1, k₂⟩
       invFun := fun
-        | Sum.inl ⟨v, k₁⟩ => ⟨v, (finSumFinEquiv (Sum.inl k₁)).cast (Finsupp.add_apply x y v).symm⟩
-        | Sum.inr ⟨v, k₂⟩ => ⟨v, (finSumFinEquiv (Sum.inr k₂)).cast (Finsupp.add_apply x y v).symm⟩
+        | Sum.inl ⟨v, k₁⟩ => ⟨v, (finSumFinEquiv (Sum.inl k₁)).cast (add_apply x y v).symm⟩
+        | Sum.inr ⟨v, k₂⟩ => ⟨v, (finSumFinEquiv (Sum.inr k₂)).cast (add_apply x y v).symm⟩
       left_inv := fun ⟨v, k⟩ ↦ by
-        rcases h : finSumFinEquiv.symm (k.cast (Finsupp.add_apply x y v)) with k₁ | k₂
+        rcases h : finSumFinEquiv.symm (k.cast (add_apply x y v)) with k₁ | k₂
         · dsimp only; rw [h]; dsimp only
-          rw [finAddLeft (k.cast (Finsupp.add_apply x y v)) k₁ h]; rfl
+          rw [finAddLeft (k.cast (add_apply x y v)) k₁ h]; rfl
         · dsimp only; rw [h]; dsimp only
-          rw [finAddRight (k.cast (Finsupp.add_apply x y v)) k₂ h]; rfl
+          rw [finAddRight (k.cast (add_apply x y v)) k₂ h]; rfl
       right_inv := fun
         | Sum.inl ⟨v, k₁⟩ => by simp
         | Sum.inr ⟨v, k₂⟩ => by simp }
@@ -1396,10 +1411,11 @@ private theorem almostIsomorphic_unfoldingComplRoot {V : Type u} [Quiver.{v} V]
       (ComplSubquiver (({unfoldingRoot R} : Finset (UnfoldingVertex R)) : Set (UnfoldingVertex R)))
       (ComplSubquiver ((∅ : Finset W) : Set W)) :=
     { objEquiv :=
-        { toFun := fun p ↦ (complEmptyEquiv W).objEquiv.symm (e.objEquiv ⟨p.1, hmem_s.mp p.2⟩)
+        { toFun := fun p ↦
+            (complEmptyEquiv W).objEquiv.symm (e.objEquiv ⟨p.val, hmem_s.mp p.property⟩)
           invFun := fun q ↦
             let x := e.objEquiv.symm ((complEmptyEquiv W).objEquiv q)
-            ⟨x.1, hmem_s.mpr x.2⟩
+            ⟨x.val, hmem_s.mpr x.property⟩
           left_inv := fun ⟨p, hp⟩ ↦ Subtype.ext <| by
             dsimp
             rw [(complEmptyEquiv W).objEquiv.apply_symm_apply, e.objEquiv.symm_apply_apply]
@@ -1407,7 +1423,7 @@ private theorem almostIsomorphic_unfoldingComplRoot {V : Type u} [Quiver.{v} V]
             dsimp
             rw [e.objEquiv.apply_symm_apply, (complEmptyEquiv W).objEquiv.symm_apply_apply] }
       homEquiv := fun {p₁ p₂} ↦
-        e.homEquiv (a := ⟨p₁.1, hmem_s.mp p₁.2⟩) (b := ⟨p₂.1, hmem_s.mp p₂.2⟩) }
+        e.homEquiv (a := ⟨p₁.val, hmem_s.mp p₁.property⟩) (b := ⟨p₂.val, hmem_s.mp p₂.property⟩) }
   exact ⟨{unfoldingRoot R}, ∅, hpc, isPrefixClosed_empty, ⟨eCompl⟩⟩
 
 private lemma almostIsomorphic_unfoldingForest_of_graphMonoid_mk_eq {V : Type u} [Quiver.{v} V]

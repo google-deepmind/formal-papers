@@ -93,6 +93,8 @@ problems and linear programs in finite-dimensional real inner product spaces:
   University Press, Princeton, NJ, 1970, doi:10.1515/9781400873173, ISBN 0-691-08069-0.
 - Günter M. Ziegler, *Lectures on Polytopes*, Graduate Texts in Mathematics **152**, Springer,
   New York, 1995, doi:10.1007/978-1-4613-8431-1, ISBN 9780387943657.
+* Evgeni Nurminski, Roman Tarasov, *Linear Optimization by Conical Projection*, arXiv:2309.03361
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -625,7 +627,7 @@ theorem sInf_innerPolyhedron_eq_inv_dist_sq (a : ι → E) (b : ι → ℝ)
       conicalLeastNormPoint_eq_hilbertProjection_zero hne
     have hdist : ‖0 - xStar‖ ≤ ‖0 - x‖ := by
       rw [hproj, GameTheory.norm_sub_hilbertProjection_eq_iInf]
-      have hbdd : BddBelow (Set.range fun w : ↥(innerPolyhedron a b) ↦ ‖0 - w.1‖) :=
+      have hbdd : BddBelow (Set.range fun w : ↥(innerPolyhedron a b) ↦ ‖0 - w.val‖) :=
         ⟨0, fun _ ⟨w, hw⟩ ↦ hw ▸ norm_nonneg _⟩
       exact ciInf_le hbdd ⟨x, hx⟩
     rw [zero_sub, zero_sub, norm_neg, norm_neg] at hdist
@@ -764,7 +766,7 @@ theorem exists_pos_forall_ge_hilbertProjection_eq_of_unique_min {E ι : Type*}
   classical
   let _ := Fintype.ofFinite ι
   let I : Type _ := {i : ι // inner ℝ (a i) xStar = b i}
-  let Kact : ProperCone ℝ E := ProperCone.fgSpan (fun i : I ↦ a i.1)
+  let Kact : ProperCone ℝ E := ProperCone.fgSpan (fun i : I ↦ a i.val)
   have hdual_pos : ∀ d ∈ ProperCone.innerDual (Kact : Set E), d ≠ 0 → 0 < inner ℝ (-c) d := by
     intro d hd hd0
     rw [ProperCone.mem_innerDual_fgSpan_iff] at hd
@@ -839,8 +841,8 @@ theorem exists_pos_forall_ge_hilbertProjection_eq_of_unique_min {E ι : Type*}
     ⟨hxStar, fun y hy ↦ ?_⟩
   rw [← hsum, sum_inner]
   refine Finset.sum_nonpos fun i _ ↦ ?_
-  rw [real_inner_smul_left, inner_sub_right, i.2]
-  exact mul_nonpos_of_nonneg_of_nonpos (hlam i) (sub_nonpos.mpr (hy i.1))
+  rw [real_inner_smul_left, inner_sub_right, i.property]
+  exact mul_nonpos_of_nonneg_of_nonpos (hlam i) (sub_nonpos.mpr (hy i.val))
 
 /-- Shifted right-hand side `b i - inner ℝ (a i) (x0 - θ • c)` translating the origin to
 `x0 - θ • c`. -/

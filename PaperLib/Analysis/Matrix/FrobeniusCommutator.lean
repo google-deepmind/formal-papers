@@ -8,23 +8,21 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
-import PaperLib.Analysis.Matrix.OperatorNormFrobenius
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
 /-!
-# Special Unitary Path-Connectedness, Curtis–Reiner Commutator Bounds, and Center-Ball Abelianness
+# Special Unitary Exponential, Curtis–Reiner Commutator Bounds, and Center-Ball Abelianness
 
-This module develops Lie-exponential path-connectedness of the complex special unitary group and the
+This module develops Lie-exponential surjectivity onto the complex special unitary group and the
 quantitative Frobenius-norm commutator theory of Curtis–Reiner and Sawicki–Karnas:
 
-1. **Path-connectedness of `Matrix.specialUnitaryGroup N ℂ`**: every element of `SU(N)` is the
-   matrix exponential `NormedSpace.exp H` of a traceless skew-Hermitian matrix `H` (proved via
+1. **Exponential surjectivity onto `Matrix.specialUnitaryGroup N ℂ`**: every element of `SU(N)` is
+   the matrix exponential `NormedSpace.exp H` of a traceless skew-Hermitian matrix `H` (proved via
    unitary diagonalization into the maximal torus and integer `2π`-phase adjustment on one
-   coordinate when `Nonempty N`, and trivially when `IsEmpty N`), yielding a linear path to `1` and
-   `PathConnectedSpace (specialUnitaryGroup N ℂ)`.
+   coordinate when `Nonempty N`, and trivially when `IsEmpty N`).
 2. **Curtis–Reiner Theorems 36.15 and 36.16 in Frobenius norm**:
    - Under `Matrix.Norms.Frobenius`, for normal `A` and arbitrary `X`,
      `‖A * X - X * A‖ ≤ √2 * ‖A‖ * ‖X‖` (hence `‖A * B - B * A‖ ≤ √2 * ‖A - 1‖ * ‖B - 1‖`), and
@@ -43,10 +41,7 @@ quantitative Frobenius-norm commutator theory of Curtis–Reiner and Sawicki–K
 
 ## Main declarations
 
-- `Matrix.SpecialUnitaryGroup.exp_mem_specialUnitaryGroup`,
-  `Matrix.SpecialUnitaryGroup.exists_exp_eq`, `Matrix.SpecialUnitaryGroup.joined_one`,
-  `Matrix.SpecialUnitaryGroup.pathConnectedSpace`,
-  `Matrix.SpecialUnitaryGroup.instPathConnectedSpaceSpecialUnitaryGroup`.
+- `Matrix.SpecialUnitaryGroup.exists_exp_eq`.
 - `Matrix.frobenius_norm_diagonal_commutator_le`,
   `Matrix.frobenius_norm_commutator_le_of_isStarNormal`,
   `Matrix.frobenius_norm_commutator_sub_one_le_of_isStarNormal`,
@@ -70,6 +65,11 @@ quantitative Frobenius-norm commutator theory of Curtis–Reiner and Sawicki–K
 - `Matrix.UnitaryGroup.exists_su2_commutator_witness`,
   `Matrix.UnitaryGroup.exists_finite_nonabelian_centerBall_witness`,
   `Matrix.UnitaryGroup.l2_opNorm_commutator_sharpness_fin_three`.
+
+## References
+
+* Lorenzo Mattioli, Adam Sawicki, *On the universality and membership problems for quantum
+  gates*, arXiv:2110.04210 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,23 +80,13 @@ open scoped Matrix
 
 namespace Matrix
 
-/-! ### 1. Path-Connectedness of `Matrix.specialUnitaryGroup N ℂ` -/
+/-! ### 1. Exponential Surjectivity onto `Matrix.specialUnitaryGroup N ℂ` -/
 
-section SpecialUnitaryConnectedness
+section SpecialUnitaryExponential
 
 namespace SpecialUnitaryGroup
 
 variable {N : Type*} [Fintype N] [DecidableEq N]
-
-/-- The matrix exponential of a traceless skew-Hermitian matrix lies in
-`Matrix.specialUnitaryGroup N ℂ`. -/
-theorem exp_mem_specialUnitaryGroup {H : Matrix N N ℂ} (hH : H ∈ skewAdjoint (Matrix N N ℂ))
-    (htr : H.trace = 0) : NormedSpace.exp H ∈ specialUnitaryGroup N ℂ := by
-  refine mem_specialUnitaryGroup_iff.mpr ⟨?_, ?_⟩
-  · open scoped Matrix.Norms.L2Operator in
-    let +nondep : NormedAlgebra ℚ (Matrix N N ℂ) := .restrictScalars ℚ ℂ (Matrix N N ℂ)
-    exact NormedSpace.exp_mem_unitary_of_mem_skewAdjoint hH
-  · rw [Matrix.det_exp, htr, NormedSpace.exp_zero]
 
 /-- Every matrix in `Matrix.specialUnitaryGroup N ℂ` is the matrix exponential `NormedSpace.exp H`
 of a traceless skew-Hermitian matrix `H`. -/
@@ -108,21 +98,22 @@ theorem exists_exp_eq (g : specialUnitaryGroup N ℂ) :
     ext i
     exact (hN.false i).elim
   · obtain ⟨i₀⟩ := hN
-    let gU : unitaryGroup N ℂ := ⟨(g : Matrix N N ℂ), specialUnitaryGroup_le_unitaryGroup g.2⟩
+    let gU : unitaryGroup N ℂ :=
+        ⟨(g : Matrix N N ℂ), specialUnitaryGroup_le_unitaryGroup g.property⟩
     obtain ⟨z, hz⟩ := TauCeti.exists_isConj_unitaryTorusHom gU
     obtain ⟨u, hu⟩ := isConj_iff.mp hz.symm
     choose φ hφ using fun i : N ↦ Circle.exp_surjective (z i)
     have hprod_z : (∏ i : N, z i) = 1 := by
       apply Circle.ext
-      have hdet_u : (u * TauCeti.unitaryTorusHom N z * u⁻¹ : unitaryGroup N ℂ).1.det =
+      have hdet_u : (u * TauCeti.unitaryTorusHom N z * u⁻¹ : unitaryGroup N ℂ).val.det =
           (g : Matrix N N ℂ).det := by
         simpa [gU] using congrArg (fun x : unitaryGroup N ℂ ↦ (x : Matrix N N ℂ).det) hu
-      have hdet_su : (g : Matrix N N ℂ).det = 1 := (mem_specialUnitaryGroup_iff.mp g.2).2
-      have hdet_conj : (u * TauCeti.unitaryTorusHom N z * u⁻¹ : unitaryGroup N ℂ).1.det =
+      have hdet_su : (g : Matrix N N ℂ).det = 1 := (mem_specialUnitaryGroup_iff.mp g.property).2
+      have hdet_conj : (u * TauCeti.unitaryTorusHom N z * u⁻¹ : unitaryGroup N ℂ).val.det =
           (TauCeti.unitaryTorusHom N z : Matrix N N ℂ).det := by
         simp only [Submonoid.coe_mul, Unitary.coe_star, det_mul, ← Unitary.star_eq_inv]
         have hu_det : (u : Matrix N N ℂ).det * (star (u : Matrix N N ℂ)).det = 1 := by
-          rw [← det_mul, mem_unitaryGroup_iff.mp u.2, det_one]
+          rw [← det_mul, mem_unitaryGroup_iff.mp u.property, det_one]
         calc
           (u : Matrix N N ℂ).det * (TauCeti.unitaryTorusHom N z : Matrix N N ℂ).det *
               (star (u : Matrix N N ℂ)).det
@@ -177,7 +168,7 @@ theorem exists_exp_eq (g : specialUnitaryGroup N ℂ) :
     let H : Matrix N N ℂ := (u : Matrix N N ℂ) * D * star (u : Matrix N N ℂ)
     refine ⟨H, skewAdjoint.conjugate hD_skew (u : Matrix N N ℂ), ?_, ?_⟩
     · have hu_mul : star (u : Matrix N N ℂ) * (u : Matrix N N ℂ) = 1 :=
-        mem_unitaryGroup_iff'.mp u.2
+        mem_unitaryGroup_iff'.mp u.property
       calc
         H.trace = (star (u : Matrix N N ℂ) * ((u : Matrix N N ℂ) * D)).trace := by
           simpa only [H, Matrix.mul_assoc] using
@@ -201,37 +192,9 @@ theorem exists_exp_eq (g : specialUnitaryGroup N ℂ) :
           congrArg Subtype.val hu
       rw [hconj_exp, hexp_D, hu_coe]
 
-/-- Every element of `Matrix.specialUnitaryGroup N ℂ` is joined by a continuous path to `1`. -/
-theorem joined_one (g : specialUnitaryGroup N ℂ) : Joined (1 : specialUnitaryGroup N ℂ) g := by
-  obtain ⟨H, hH, htr, hexp⟩ := exists_exp_eq g
-  have hmem (t : ℝ) : NormedSpace.exp (t • H) ∈ specialUnitaryGroup N ℂ :=
-    exp_mem_specialUnitaryGroup (skewAdjoint.smul_mem t hH) (by rw [trace_smul, htr, smul_zero])
-  have hcont : Continuous fun t : unitInterval ↦
-      (⟨NormedSpace.exp ((t : ℝ) • H), hmem t⟩ : specialUnitaryGroup N ℂ) := by
-    refine continuous_induced_rng.mpr ?_
-    open scoped Matrix.Norms.L2Operator in
-    let +nondep : NormedAlgebra ℚ (Matrix N N ℂ) := .restrictScalars ℚ ℂ (Matrix N N ℂ)
-    exact NormedSpace.exp_continuous.comp (continuous_subtype_val.smul continuous_const)
-  refine ⟨⟨⟨fun t ↦ ⟨NormedSpace.exp ((t : ℝ) • H), hmem t⟩, hcont⟩, ?_, ?_⟩⟩
-  · ext : 1
-    simp only [Set.Icc.coe_zero, zero_smul, NormedSpace.exp_zero, OneMemClass.coe_one]
-  · ext : 1
-    simp only [Set.Icc.coe_one, one_smul, hexp]
-
-/-- The complex special unitary group `Matrix.specialUnitaryGroup N ℂ` is path-connected for every
-finite index type `N`. -/
-theorem pathConnectedSpace : PathConnectedSpace (specialUnitaryGroup N ℂ) where
-  nonempty := ⟨1⟩
-  joined x y := (joined_one x).symm.trans (joined_one y)
-
-/-- Scoped `PathConnectedSpace` instance for `Matrix.specialUnitaryGroup N ℂ`. -/
-scoped instance instPathConnectedSpaceSpecialUnitaryGroup :
-    PathConnectedSpace (specialUnitaryGroup N ℂ) :=
-  pathConnectedSpace
-
 end SpecialUnitaryGroup
 
-end SpecialUnitaryConnectedness
+end SpecialUnitaryExponential
 
 /-! ### 2. Curtis–Reiner Commutator Bounds in Frobenius Norm -/
 
@@ -243,13 +206,6 @@ private lemma isStarNormal_of_mem_unitaryGroup {N : Type*} [Fintype N] [Decidabl
     {A : Matrix N N ℂ} (hA : A ∈ unitaryGroup N ℂ) : IsStarNormal A := by
   refine ⟨?_⟩
   rw [Commute, SemiconjBy, mem_unitaryGroup_iff'.mp hA, mem_unitaryGroup_iff.mp hA]
-
-private lemma frobenius_norm_sq_eq_sum_norm_sq {𝕜 m n : Type*} [SeminormedAddCommGroup 𝕜]
-    [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ i : m, ∑ j : n, ‖A i j‖ ^ 2 := by
-  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow,
-    Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)]
-  simp only [Real.rpow_two]
 
 private lemma frobenius_norm_sq_diagonal {𝕜 N : Type*} [SeminormedAddCommGroup 𝕜]
     [Fintype N] [DecidableEq N] (d : N → 𝕜) :
@@ -311,7 +267,7 @@ theorem frobenius_norm_commutator_le_of_isStarNormal {N : Type*} [Fintype N] [De
     have h1 : star U = (uInv : Matrix N N ℂ) := rfl
     have h2 : U = (uInv : Matrix N N ℂ)ᴴ := by simp [uInv, u, star_eq_conjTranspose]
     rw [h1, h2]
-    exact frobenius_norm_unitary_conj uInv M
+    exact UnitaryGroup.frobenius_norm_conj uInv M
   have hu_mul : U * star U = 1 := mem_unitaryGroup_iff.mp hU
   let X' : Matrix N N ℂ := star U * X * U
   have hcomm : star U * (A * X - X * A) * U = diagonal d * X' - X' * diagonal d := by
@@ -369,7 +325,7 @@ theorem frobenius_norm_commutator_sub_one_le_of_mem_unitaryGroup {N : Type*} [Fi
       hconjA, Matrix.mul_one]
   calc
     ‖A * B * Aᴴ * Bᴴ - 1‖ = ‖(A * B * Aᴴ * Bᴴ - 1) * (BA : Matrix N N ℂ)‖ :=
-      (frobenius_norm_mul_unitary _ BA).symm
+      (UnitaryGroup.frobenius_norm_mul_right BA _).symm
     _ = ‖A * B - B * A‖ := congrArg norm hmul
     _ ≤ Real.sqrt 2 * ‖A - 1‖ * ‖B - 1‖ :=
       frobenius_norm_commutator_sub_one_le_of_isStarNormal A B
@@ -386,7 +342,7 @@ theorem frobenius_norm_commutator_sub_one_le {N : Type*} [Fintype N] [DecidableE
       (A : Matrix N N ℂ) * (B : Matrix N N ℂ) * (A : Matrix N N ℂ)ᴴ * (B : Matrix N N ℂ)ᴴ := by
     simp [← star_eq_conjTranspose]
   rw [hcoe]
-  exact frobenius_norm_commutator_sub_one_le_of_mem_unitaryGroup A.2 B.2
+  exact frobenius_norm_commutator_sub_one_le_of_mem_unitaryGroup A.property B.property
 
 private lemma frobenius_norm_sub_one_sq_ge_two_mul_card_of_diag_zero {N : Type*}
     [Fintype N] [DecidableEq N] (B : unitaryGroup N ℂ) (S : Finset N)
@@ -396,7 +352,7 @@ private lemma frobenius_norm_sub_one_sq_ge_two_mul_card_of_diag_zero {N : Type*}
     intro i hiS
     have hBii : (B : Matrix N N ℂ) i i = 0 := hdiag i hiS
     have hrow_sum : ∑ j : N, Complex.normSq ((B : Matrix N N ℂ) i j) = 1 := by
-      have h1 := congrFun (congrFun (mem_unitaryGroup_iff.mp B.2) i) i
+      have h1 := congrFun (congrFun (mem_unitaryGroup_iff.mp B.property) i) i
       rw [Matrix.mul_apply, Matrix.one_apply_eq] at h1
       have hre := congrArg Complex.re h1
       simp only [Matrix.star_apply, Complex.star_def, Complex.mul_conj, Complex.one_re] at hre
@@ -441,8 +397,8 @@ theorem commute_of_commute_commutator {N : Type*} [Fintype N] [DecidableEq N]
   let fam : Bool → Matrix N N ℂ := fun b ↦ if b then (A : Matrix N N ℂ) else (C : Matrix N N ℂ)
   have hnorm : ∀ b, IsStarNormal (fam b) := fun b ↦ by
     cases b
-    · exact isStarNormal_of_mem_unitaryGroup C.2
-    · exact isStarNormal_of_mem_unitaryGroup A.2
+    · exact isStarNormal_of_mem_unitaryGroup C.property
+    · exact isStarNormal_of_mem_unitaryGroup A.property
   have hpair : Pairwise fun b₁ b₂ ↦ Commute (fam b₁) (fam b₂) := by
     intro b₁ b₂ hne
     have hAC : Commute (A : Matrix N N ℂ) (C : Matrix N N ℂ) := by
@@ -534,7 +490,7 @@ theorem commute_of_commute_commutator {N : Type*} [Fintype N] [DecidableEq N]
     have hγi₀ : γ i₀ ≠ 1 := (Finset.mem_filter.mp hi₀_mem).2
     exact hγi₀ (by simpa [hi₀] using hprod_S)
   have hS_ge_two : 2 ≤ S.card := by
-    have hS0 : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hS_ne_empty)
+    have hS0 : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hS_ne_empty)
     omega
   have hB'_norm_eq : ‖(B' : Matrix N N ℂ) - 1‖ = ‖(B : Matrix N N ℂ) - 1‖ := by
     let uInv : unitaryGroup N ℂ := star u
@@ -545,7 +501,7 @@ theorem commute_of_commute_commutator {N : Type*} [Fintype N] [DecidableEq N]
       simp only [B', Submonoid.coe_mul, UnitaryGroup.inv_val, Unitary.coe_star, uInv, u,
         Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, mem_unitaryGroup_iff'.mp hU]
     rw [h1]
-    exact frobenius_norm_unitary_conj uInv _
+    exact frobenius_norm_conj uInv _
   have hge4 : 4 ≤ ‖(B : Matrix N N ℂ) - 1‖ ^ 2 := by
     rw [← hB'_norm_eq]
     have h2S := frobenius_norm_sub_one_sq_ge_two_mul_card_of_diag_zero B' S fun i hiS ↦
@@ -694,8 +650,8 @@ theorem inv_mem_centerBall {K : Subgroup (unitaryGroup N ℂ)} {g : K} (hg : g �
           = ‖((g : unitaryGroup N ℂ) : Matrix N N ℂ) *
               (((g⁻¹ : K) : Matrix N N ℂ) - ((c⁻¹ : K) : Matrix N N ℂ)) *
               ((c : unitaryGroup N ℂ) : Matrix N N ℂ)‖ := by
-            rw [frobenius_norm_mul_unitary _ (c : unitaryGroup N ℂ),
-              frobenius_norm_unitary_mul (g : unitaryGroup N ℂ)]
+            rw [frobenius_norm_mul_right (c : unitaryGroup N ℂ),
+              frobenius_norm_mul_left (g : unitaryGroup N ℂ)]
       _ = ‖(c : Matrix N N ℂ) - (g : Matrix N N ℂ)‖ := congrArg norm hmul
       _ = ‖(g : Matrix N N ℂ) - (c : Matrix N N ℂ)‖ := norm_sub_rev _ _
   rwa [hnorm]
@@ -718,7 +674,7 @@ theorem conj_mem_centerBall {K : Subgroup (unitaryGroup N ℂ)} {g : K} (h : K)
       ((h : unitaryGroup N ℂ) : Matrix N N ℂ)ᴴ := by
     conv_lhs => rw [← hcc]
     simp [mul_sub, sub_mul, ← star_eq_conjTranspose]
-  rw [hcoe, frobenius_norm_unitary_conj (h : unitaryGroup N ℂ)]
+  rw [hcoe, frobenius_norm_conj (h : unitaryGroup N ℂ)]
   exact hlt
 
 /-- Conjugation invariance equivalence for `Matrix.UnitaryGroup.centerBall K`. -/
@@ -758,7 +714,7 @@ private lemma frobenius_norm_inv_mul_sub_one {K : Subgroup (unitaryGroup N ℂ)}
   calc
     ‖((c⁻¹ * g : K) : Matrix N N ℂ) - 1‖ =
         ‖((c : unitaryGroup N ℂ) : Matrix N N ℂ) * (((c⁻¹ * g : K) : Matrix N N ℂ) - 1)‖ :=
-      (frobenius_norm_unitary_mul (c : unitaryGroup N ℂ) _).symm
+      (frobenius_norm_mul_left (c : unitaryGroup N ℂ) _).symm
     _ = ‖(g : Matrix N N ℂ) - (c : Matrix N N ℂ)‖ := congrArg norm hmul
 
 /-- Pointwise central-shift commutator estimate under `Matrix.Norms.Frobenius`. -/
@@ -890,37 +846,37 @@ theorem mul_comm_of_mem_subgroup_of_mem_centerBall {K : Subgroup (unitaryGroup N
     have h1 : Real.sqrt 2 * (1 / Real.sqrt 2) = 1 :=
       mul_one_div_cancel (Real.sqrt_ne_zero'.mpr (by norm_num))
     simpa [q, h1] using hmul
-  have hg1_lt : ‖((g 1).1 : Matrix N N ℂ) - 1‖ < 1 / Real.sqrt 2 := by
+  have hg1_lt : ‖((g 1).val : Matrix N N ℂ) - 1‖ < 1 / Real.sqrt 2 := by
     have hbd := frobenius_norm_commutator_sub_one_le_of_mem_center x y hc₁ hc₂
-    change ‖((g 1).1 : Matrix N N ℂ) - 1‖ ≤
+    change ‖((g 1).val : Matrix N N ℂ) - 1‖ ≤
       q * ‖(y : Matrix N N ℂ) - (c₂ : Matrix N N ℂ)‖ at hbd
     have hle : q * ‖(y : Matrix N N ℂ) - (c₂ : Matrix N N ℂ)‖ ≤
         ‖(y : Matrix N N ℂ) - (c₂ : Matrix N N ℂ)‖ :=
       mul_le_of_le_one_left (norm_nonneg _) hq_lt.le
     exact hbd.trans_lt (hle.trans_lt hr₂)
-  have hg_step (k : ℕ) : ‖((g (k + 1)).1 : Matrix N N ℂ) - 1‖ ≤
-      q * ‖((g k).1 : Matrix N N ℂ) - 1‖ := by
+  have hg_step (k : ℕ) : ‖((g (k + 1)).val : Matrix N N ℂ) - 1‖ ≤
+      q * ‖((g k).val : Matrix N N ℂ) - 1‖ := by
     have hbd := frobenius_norm_commutator_sub_one_le_of_mem_center x (g k) hc₁ (Subgroup.one_mem _)
     simpa [hg_succ k, q] using hbd
-  have hg_pow (d k : ℕ) : ‖((g (k + d)).1 : Matrix N N ℂ) - 1‖ ≤
-      q ^ d * ‖((g k).1 : Matrix N N ℂ) - 1‖ := by
+  have hg_pow (d k : ℕ) : ‖((g (k + d)).val : Matrix N N ℂ) - 1‖ ≤
+      q ^ d * ‖((g k).val : Matrix N N ℂ) - 1‖ := by
     induction d with
     | zero => simp
     | succ d ih =>
       calc
-        ‖((g (k + (d + 1))).1 : Matrix N N ℂ) - 1‖
-            = ‖((g ((k + d) + 1)).1 : Matrix N N ℂ) - 1‖ := by ring_nf
-        _ ≤ q * ‖((g (k + d)).1 : Matrix N N ℂ) - 1‖ := hg_step (k + d)
-        _ ≤ q * (q ^ d * ‖((g k).1 : Matrix N N ℂ) - 1‖) :=
+        ‖((g (k + (d + 1))).val : Matrix N N ℂ) - 1‖
+            = ‖((g ((k + d) + 1)).val : Matrix N N ℂ) - 1‖ := by ring_nf
+        _ ≤ q * ‖((g (k + d)).val : Matrix N N ℂ) - 1‖ := hg_step (k + d)
+        _ ≤ q * (q ^ d * ‖((g k).val : Matrix N N ℂ) - 1‖) :=
           mul_le_mul_of_nonneg_left ih hq_nonneg
-        _ = q ^ (d + 1) * ‖((g k).1 : Matrix N N ℂ) - 1‖ := by ring
-  have hg_succ_lt : ∀ k : ℕ, ‖((g (k + 1)).1 : Matrix N N ℂ) - 1‖ < 1 / Real.sqrt 2 := by
+        _ = q ^ (d + 1) * ‖((g k).val : Matrix N N ℂ) - 1‖ := by ring
+  have hg_succ_lt : ∀ k : ℕ, ‖((g (k + 1)).val : Matrix N N ℂ) - 1‖ < 1 / Real.sqrt 2 := by
     intro k
     induction k with
     | zero => exact hg1_lt
     | succ k ih =>
-      have hle : q * ‖((g (k + 1)).1 : Matrix N N ℂ) - 1‖ ≤
-          ‖((g (k + 1)).1 : Matrix N N ℂ) - 1‖ :=
+      have hle : q * ‖((g (k + 1)).val : Matrix N N ℂ) - 1‖ ≤
+          ‖((g (k + 1)).val : Matrix N N ℂ) - 1‖ :=
         mul_le_of_le_one_left (norm_nonneg _) hq_lt.le
       exact (hg_step (k + 1)).trans_lt (hle.trans_lt ih)
   have hg_ball : ∀ k : ℕ, g k ∈ centerBall K := by
@@ -944,10 +900,10 @@ theorem mul_comm_of_mem_subgroup_of_mem_centerBall {K : Subgroup (unitaryGroup N
   have hnorm_le := hg_pow d (m + 1)
   rw [← hrep] at hnorm_le
   have hqpow_lt : q ^ d < 1 := pow_lt_one₀ hq_nonneg hq_lt hd_pos.ne'
-  have hnorm_zero : ‖((g (m + 1)).1 : Matrix N N ℂ) - 1‖ = 0 := by
-    nlinarith [norm_nonneg (((g (m + 1)).1 : Matrix N N ℂ) - 1)]
+  have hnorm_zero : ‖((g (m + 1)).val : Matrix N N ℂ) - 1‖ = 0 := by
+    nlinarith [norm_nonneg (((g (m + 1)).val : Matrix N N ℂ) - 1)]
   have gm_eq_one : g (m + 1) = 1 := by
-    have hmat : ((g (m + 1)).1 : Matrix N N ℂ) = 1 :=
+    have hmat : ((g (m + 1)).val : Matrix N N ℂ) = 1 :=
       sub_eq_zero.mp (norm_eq_zero.mp hnorm_zero)
     apply (Subtype.coe_injective (p := (· ∈ K)))
     apply (Subtype.coe_injective (p := (· ∈ unitaryGroup N ℂ)))
@@ -980,7 +936,7 @@ theorem mul_comm_of_mem_subgroup_of_mem_centerBall {K : Subgroup (unitaryGroup N
 theorem commute_of_mem_centerBall_of_finite {K : Subgroup (unitaryGroup N ℂ)}
     {H : Subgroup K} [Finite H] {x y : H}
     (hx : (x : K) ∈ centerBall K) (hy : (y : K) ∈ centerBall K) : x * y = y * x :=
-  Subtype.ext (mul_comm_of_mem_subgroup_of_mem_centerBall x.2 y.2 hx hy)
+  Subtype.ext (mul_comm_of_mem_subgroup_of_mem_centerBall x.property y.property hx hy)
 
 end UnitaryGroup
 
@@ -1007,12 +963,14 @@ cannot be omitted. -/
 theorem exists_su2_commutator_witness :
     let K : Subgroup (unitaryGroup (Fin 2) ℂ) :=
       (Submonoid.inclusion (specialUnitaryGroup_le_unitaryGroup (n := Fin 2) (α := ℂ))).range
-    ∃ (A B : specialUnitaryGroup (Fin 2) ℂ) (hA : (⟨A.1, specialUnitaryGroup_le_unitaryGroup A.2⟩ :
-        unitaryGroup (Fin 2) ℂ) ∈ K) (hB : (⟨B.1, specialUnitaryGroup_le_unitaryGroup B.2⟩ :
+    ∃ (A B : specialUnitaryGroup (Fin 2) ℂ) (hA :
+        (⟨A.val, specialUnitaryGroup_le_unitaryGroup A.property⟩ :
+        unitaryGroup (Fin 2) ℂ) ∈ K) (hB :
+            (⟨B.val, specialUnitaryGroup_le_unitaryGroup B.property⟩ :
         unitaryGroup (Fin 2) ℂ) ∈ K),
       A * B ≠ B * A ∧
-      ⟨⟨A.1, specialUnitaryGroup_le_unitaryGroup A.2⟩, hA⟩ ∈ centerBall K ∧
-      ⟨⟨B.1, specialUnitaryGroup_le_unitaryGroup B.2⟩, hB⟩ ∈ centerBall K ∧
+      ⟨⟨A.val, specialUnitaryGroup_le_unitaryGroup A.property⟩, hA⟩ ∈ centerBall K ∧
+      ⟨⟨B.val, specialUnitaryGroup_le_unitaryGroup B.property⟩, hB⟩ ∈ centerBall K ∧
       ‖((A * B * A⁻¹ * B⁻¹ : specialUnitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) - 1‖ ≤
         Real.sqrt 2 * ‖(A : Matrix (Fin 2) (Fin 2) ℂ) - 1‖ *
           ‖(B : Matrix (Fin 2) (Fin 2) ℂ) - 1‖ := by
@@ -1055,9 +1013,11 @@ theorem exists_su2_commutator_witness :
       norm_num [c0, s0]
   let A : specialUnitaryGroup (Fin 2) ℂ := ⟨Amat, hA_mem⟩
   let B : specialUnitaryGroup (Fin 2) ℂ := ⟨Bmat, hB_mem⟩
-  have hA_in : (⟨A.1, specialUnitaryGroup_le_unitaryGroup A.2⟩ : unitaryGroup (Fin 2) ℂ) ∈ K :=
+  have hA_in : (⟨A.val, specialUnitaryGroup_le_unitaryGroup A.property⟩ : unitaryGroup
+      (Fin 2) ℂ) ∈ K :=
     ⟨A, rfl⟩
-  have hB_in : (⟨B.1, specialUnitaryGroup_le_unitaryGroup B.2⟩ : unitaryGroup (Fin 2) ℂ) ∈ K :=
+  have hB_in : (⟨B.val, specialUnitaryGroup_le_unitaryGroup B.property⟩ : unitaryGroup
+      (Fin 2) ℂ) ∈ K :=
     ⟨B, rfl⟩
   refine ⟨A, B, hA_in, hB_in, ?_, ?_, ?_, ?_⟩
   · intro hab
@@ -1078,8 +1038,8 @@ theorem exists_su2_commutator_witness :
       simp only [Fin.sum_univ_two, B, Bmat, c0, s0]
       norm_num [Complex.normSq_apply]
     exact (sq_lt_sq₀ (norm_nonneg _) (by positivity)).mp hsq
-  · let uA : unitaryGroup (Fin 2) ℂ := ⟨A.1, specialUnitaryGroup_le_unitaryGroup A.2⟩
-    let uB : unitaryGroup (Fin 2) ℂ := ⟨B.1, specialUnitaryGroup_le_unitaryGroup B.2⟩
+  · let uA : unitaryGroup (Fin 2) ℂ := ⟨A.val, specialUnitaryGroup_le_unitaryGroup A.property⟩
+    let uB : unitaryGroup (Fin 2) ℂ := ⟨B.val, specialUnitaryGroup_le_unitaryGroup B.property⟩
     have hcoe : ((A * B * A⁻¹ * B⁻¹ : specialUnitaryGroup (Fin 2) ℂ) :
         Matrix (Fin 2) (Fin 2) ℂ) =
         ((uA * uB * uA⁻¹ * uB⁻¹ : unitaryGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) := by
@@ -1100,7 +1060,7 @@ theorem exists_finite_nonabelian_centerBall_witness :
   have hH_fin : Finite H := by
     have hsurj : Function.Surjective
         (fun x : TauCeti.SU2.binaryDihedralSubgroup 8 ↦
-          (⟨su2ToSubgroupHom x.1, ⟨x.1, x.2, rfl⟩⟩ : H)) := by
+          (⟨su2ToSubgroupHom x.val, ⟨x.val, x.property, rfl⟩⟩ : H)) := by
       rintro ⟨y, a, ha, rfl⟩
       exact ⟨⟨a, ha⟩, rfl⟩
     exact Finite.of_surjective _ hsurj
@@ -1241,7 +1201,7 @@ theorem l2_opNorm_commutator_sharpness_fin_three :
   have hω_cube : ω ^ 3 = 1 := by
     have h : 3 * (2 * Real.pi * Complex.I / 3) = 2 * Real.pi * Complex.I := by ring
     rw [show ω ^ 3 = Complex.exp (3 * (2 * Real.pi * Complex.I / 3)) from
-      (Complex.exp_nat_mul _ 3).symm, h]
+      (Complex.exp_natCast_mul 3 _).symm, h]
     exact Complex.exp_two_pi_mul_I
   have hω_re : ω.re = -1 / 2 := by
     rw [show ω = Complex.exp (((2 * Real.pi / 3 : ℝ) : ℂ) * Complex.I) from

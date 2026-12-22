@@ -995,7 +995,7 @@ theorem norm_sub_sum_single_le_of_tail_le_one (p : SmallModularSeq Φ 𝕜) (A :
   rwa [show (∑' m : ↑(A : Set ι)ᶜ,
         if (m : ι) ∈ A then (0 : ℝ≥0∞) else ENNReal.ofReal (Φ m (‖p m‖ / r))) =
       ∑' m : {m : ι // m ∉ A}, ENNReal.ofReal (Φ m (‖p m‖ / r)) by
-    rw [← e.tsum_eq]; exact tsum_congr fun m ↦ ite_eq_right (Finset.mem_coe.not.1 m.2)]
+    rw [← e.tsum_eq]; exact tsum_congr fun m ↦ ite_eq_right (Finset.mem_coe.not.1 m.property)]
 
 end TailSum
 
@@ -1029,7 +1029,7 @@ def unconditionalBasis : UnconditionalSchauderBasis ι 𝕜 (SmallModularSeq Φ 
     have htail_enn :
         ∑' m : {m : ι // m ∉ A}, ENNReal.ofReal (Φ m (‖p m‖ / (ε / 2))) ≤ 1 := by
       rw [← ENNReal.ofReal_tsum_of_nonneg
-        (fun m : {m : ι // m ∉ A} ↦ (Φ m.1).nonneg (div_nonneg (norm_nonneg _) hr.le))
+        (fun m : {m : ι // m ∉ A} ↦ (Φ m.val).nonneg (div_nonneg (norm_nonneg _) hr.le))
         (hsum.comp_injective (Subtype.val_injective (p := fun m : ι ↦ m ∉ A))),
         ← ENNReal.ofReal_one]
       exact ENNReal.ofReal_le_ofReal htail_real

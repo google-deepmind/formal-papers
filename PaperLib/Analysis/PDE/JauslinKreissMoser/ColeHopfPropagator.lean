@@ -43,6 +43,11 @@ $\mathbb{Z}^2$-periodic forced viscous Burgers solutions:
   `PDE.periodicColeHopfPropagator_pos_bounds`.
 * `PDE.exists_periodic_coleHopf_potential`.
 * `PDE.exists_unique_periodic_viscousBurgers_via_coleHopf`.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

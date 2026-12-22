@@ -68,6 +68,8 @@ This module develops three connected parts inside `namespace Matrix`:
   1999, `doi:10.1007/978-1-4612-0525-8`.
 - S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Springer, 2002,
   `doi:10.1007/978-1-4613-0041-0`, `ISBN 978-0-387-95385-4`.
+* V. A. Bovdi, V. P. Shchedryk, *Generating solutions of a linear equation and structure of
+  elements of the Zelisko group*, arXiv:2104.11439 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,11 +155,12 @@ theorem zeliskoGroup_mul_right_gl (Φ : Matrix n n R) (Q : GL n R) :
       _ = (Φ * (Q : Matrix n n R)) * ((Q⁻¹ * S * Q : GL n R) : Matrix n n R) := by
           simp only [Units.val_mul, Matrix.mul_assoc]
 
-/-- Multiplying a matrix $\Phi$ on the right by an invertible diagonal matrix `TauCeti.diagGL u`
-leaves its Zelisko group invariant, proving independence of the choice of Smith normal form. -/
+/-- Multiplying a matrix $\Phi$ on the right by an invertible diagonal matrix
+`Matrix.GeneralLinearGroup.diagonal u` leaves its Zelisko group invariant, proving independence of
+the choice of Smith normal form. -/
 theorem zeliskoGroup_mul_diagGL (Φ : Matrix n n R) (u : n → Rˣ) :
-    zeliskoGroup (Φ * (diagGL u : Matrix n n R)) = zeliskoGroup Φ :=
-  zeliskoGroup_mul_right_gl Φ (diagGL u)
+    zeliskoGroup (Φ * (Matrix.GeneralLinearGroup.diagonal u : Matrix n n R)) = zeliskoGroup Φ :=
+  zeliskoGroup_mul_right_gl Φ (Matrix.GeneralLinearGroup.diagonal u)
 
 /-- Every invertible matrix $U \in \mathrm{GL}_n(R)$ has full Zelisko group
 $\mathbf{G}_U = \mathrm{GL}_n(R)$. -/
@@ -443,7 +446,8 @@ theorem exists_zeliskoGroup_mul_lowerUnitriangular_mul_upperUnitriangular_of_cha
         Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hzero)
       have hφi_dvd_c : φ i ∣ c := hdvd (Fin.le_last i)
       exact dvd_mul_of_dvd_left (dvd_trans hφi_dvd_c hc_dvd) (φ j)
-    refine ⟨H, hH_mem, (L : GL (Fin (k + 1)) R), L.2, (U : GL (Fin (k + 1)) R), U.2, ?_⟩
+    refine ⟨H, hH_mem, (L : GL (Fin (k + 1)) R), L.property, (U : GL (Fin (k + 1)) R),
+      U.property, ?_⟩
     simp only [H]
     group
 
@@ -613,19 +617,19 @@ section BorderedCompletion
 def borderedUnitriangularMatrix {n : ℕ} (hn : 3 ≤ n) {R : Type u} [Zero R] [One R]
     (u a : Fin n → R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
-    if i.1 = n - 1 then a j
-    else if i.1 = 0 then
-      if j.1 = 0 then u ⟨n - 1, by omega⟩
-      else if j.1 = n - 1 then u ⟨0, by omega⟩
+    if i.val = n - 1 then a j
+    else if i.val = 0 then
+      if j.val = 0 then u ⟨n - 1, by omega⟩
+      else if j.val = n - 1 then u ⟨0, by omega⟩
       else 0
     else if j = i then 1
-    else if j.1 = n - 1 then u i
+    else if j.val = n - 1 then u i
     else 0
 
 private def borderedUpperShear {n : ℕ} (hn : 3 ≤ n) {R : Type u} [CommRing R]
     (u : Fin n → R) : Matrix (Fin n) (Fin n) R :=
   let last : Fin n := ⟨n - 1, by omega⟩
-  1 + ∑ k : Fin n, if 0 < k.1 ∧ k.1 < n - 1 then Matrix.single k last (u k) else 0
+  1 + ∑ k : Fin n, if 0 < k.val ∧ k.val < n - 1 then Matrix.single k last (u k) else 0
 
 private theorem borderedUpperShear_isUpperUnitriangular {n : ℕ} (hn : 3 ≤ n) {R : Type u}
     [CommRing R] (u : Fin n → R) : (borderedUpperShear hn u).IsUpperUnitriangular := by
@@ -663,14 +667,14 @@ private theorem borderedUpperShear_apply_ne_last {n : ℕ} (hn : 3 ≤ n) {R : T
 private theorem borderedUpperShear_apply_last {n : ℕ} (hn : 3 ≤ n) {R : Type u} [CommRing R]
     (u : Fin n → R) (k : Fin n) :
     borderedUpperShear hn u k ⟨n - 1, by omega⟩ =
-      if k = ⟨n - 1, by omega⟩ then 1 else if 0 < k.1 ∧ k.1 < n - 1 then u k else 0 := by
+      if k = ⟨n - 1, by omega⟩ then 1 else if 0 < k.val ∧ k.val < n - 1 then u k else 0 := by
   let last : Fin n := ⟨n - 1, by omega⟩
   change borderedUpperShear hn u k last =
-    if k = last then 1 else if 0 < k.1 ∧ k.1 < n - 1 then u k else 0
+    if k = last then 1 else if 0 < k.val ∧ k.val < n - 1 then u k else 0
   simp only [borderedUpperShear, Matrix.add_apply, Matrix.one_apply, Matrix.sum_apply]
   by_cases hkl : k = last
   · subst hkl
-    have hnmid : ¬ (0 < last.1 ∧ last.1 < n - 1) := fun hm ↦ (lt_irrefl (n - 1)) hm.2
+    have hnmid : ¬ (0 < last.val ∧ last.val < n - 1) := fun hm ↦ (lt_irrefl (n - 1)) hm.2
     simp only [ite_true, hnmid, ite_false]
     rw [Finset.sum_eq_zero, add_zero]
     intro m _
@@ -694,7 +698,7 @@ private def borderedReducedMatrix {n : ℕ} (hn : 3 ≤ n) {R : Type u} [CommRin
     (u a : Fin n → R) : Matrix (Fin n) (Fin n) R :=
   let zero : Fin n := ⟨0, by omega⟩
   let last : Fin n := ⟨n - 1, by omega⟩
-  let mid : Fin n → Prop := fun i ↦ 0 < i.1 ∧ i.1 < n - 1
+  let mid : Fin n → Prop := fun i ↦ 0 < i.val ∧ i.val < n - 1
   let corr : R := a last - ∑ k ∈ Finset.univ.filter mid, a k * u k
   Matrix.of fun i j ↦
     if i = last then if j = last then corr else a j
@@ -710,7 +714,7 @@ private theorem borderedReducedMatrix_mul_shear {n : ℕ} (hn : 3 ≤ n) {R : Ty
       borderedUnitriangularMatrix hn u a := by
   let zero : Fin n := ⟨0, by omega⟩
   let last : Fin n := ⟨n - 1, by omega⟩
-  let mid : Fin n → Prop := fun i ↦ 0 < i.1 ∧ i.1 < n - 1
+  let mid : Fin n → Prop := fun i ↦ 0 < i.val ∧ i.val < n - 1
   let corr : R := a last - ∑ k ∈ Finset.univ.filter mid, a k * u k
   have h0_ne_last : zero ≠ last := by
     intro h
@@ -769,8 +773,8 @@ private theorem borderedReducedMatrix_mul_shear {n : ℕ} (hn : 3 ≤ n) {R : Ty
           · simp [borderedReducedMatrix, zero, last, h0_ne_last, hk0, hkl]
         · intro hl
           exact absurd (Finset.mem_univ last) hl
-      · have hi0' : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
-        have hi_last' : i.1 ≠ n - 1 := fun h ↦ hi_last (Fin.ext h)
+      · have hi0' : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+        have hi_last' : i.val ≠ n - 1 := fun h ↦ hi_last (Fin.ext h)
         have hmi : mid i := ⟨Nat.pos_of_ne_zero hi0', by have := i.isLt; omega⟩
         rw [Finset.sum_eq_single i]
         · simp [borderedReducedMatrix, zero, last, hi_last, hi0, hmi,
@@ -784,20 +788,20 @@ private theorem borderedReducedMatrix_mul_shear {n : ℕ} (hn : 3 ≤ n) {R : Ty
     simp_rw [hcol]
     rw [Finset.sum_eq_single j]
     · simp only [ite_true, mul_one]
-      have hj_last' : j.1 ≠ n - 1 := fun h ↦ hij_last (Fin.ext h)
+      have hj_last' : j.val ≠ n - 1 := fun h ↦ hij_last (Fin.ext h)
       by_cases hi_last : i = last
       · subst hi_last
         simp [borderedReducedMatrix, last, hij_last, borderedUnitriangularMatrix]
-      · have hi_last' : i.1 ≠ n - 1 := fun h ↦ hi_last (Fin.ext h)
+      · have hi_last' : i.val ≠ n - 1 := fun h ↦ hi_last (Fin.ext h)
         by_cases hi0 : i = zero
         · subst hi0
           by_cases hj0 : j = zero
           · subst hj0
             simp [borderedReducedMatrix, zero, last, h0_ne_last, borderedUnitriangularMatrix, h0n]
-          · have hj0' : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+          · have hj0' : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
             simp [borderedReducedMatrix, zero, last, h0_ne_last, hj0, hij_last,
               borderedUnitriangularMatrix, h0n, hj0', hj_last']
-        · have hi0' : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h)
+        · have hi0' : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h)
           by_cases hji : j = i
           · subst hji
             simp [borderedReducedMatrix, zero, last, hi_last, hi0,
@@ -819,11 +823,11 @@ theorem det_borderedUnitriangularMatrix {n : ℕ} (hn : 3 ≤ n) {R : Type u} [C
     (borderedUnitriangularMatrix hn u a).det =
       u ⟨n - 1, by omega⟩ *
           (a ⟨n - 1, by omega⟩ -
-            ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ 0 < i.1 ∧ i.1 < n - 1), a i * u i) -
+            ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ 0 < i.val ∧ i.val < n - 1), a i * u i) -
         a ⟨0, by omega⟩ * u ⟨0, by omega⟩ := by
   let zero : Fin n := ⟨0, by omega⟩
   let last : Fin n := ⟨n - 1, by omega⟩
-  let mid : Fin n → Prop := fun i ↦ 0 < i.1 ∧ i.1 < n - 1
+  let mid : Fin n → Prop := fun i ↦ 0 < i.val ∧ i.val < n - 1
   have h0_ne_last : zero ≠ last := by
     intro h
     have := congrArg Fin.val h
@@ -841,16 +845,16 @@ theorem det_borderedUnitriangularMatrix {n : ℕ} (hn : 3 ≤ n) {R : Type u} [C
     simp [borderedReducedMatrix, last, zero, hi_last, hi0, hij]
   rw [Matrix.twoBlockTriangular_det' (borderedReducedMatrix hn u a) mid hp]
   -- Step 3: The `mid`-block is the identity matrix of determinant `1`.
-  have hmid_one : ((borderedReducedMatrix hn u a).toSquareBlockProp mid).det = 1 := by
-    have hEq : (borderedReducedMatrix hn u a).toSquareBlockProp mid = 1 := by
+  have hmid_one : ((borderedReducedMatrix hn u a).toBlock mid mid).det = 1 := by
+    have hEq : (borderedReducedMatrix hn u a).toBlock mid mid = 1 := by
       ext i j
-      have hi_last : i.1 ≠ last := fun h ↦ i.2.2.ne (congrArg Fin.val h)
-      have hi0 : i.1 ≠ zero := fun h ↦ i.2.1.ne' (congrArg Fin.val h)
+      have hi_last : i.val ≠ last := fun h ↦ i.property.2.ne (congrArg Fin.val h)
+      have hi0 : i.val ≠ zero := fun h ↦ i.property.1.ne' (congrArg Fin.val h)
       by_cases hij : i = j
       · subst hij
-        simp [toSquareBlockProp, borderedReducedMatrix, last, zero, hi_last, hi0]
-      · have hji_coe : j.1 ≠ i.1 := fun h ↦ hij (Subtype.ext h.symm)
-        simp [toSquareBlockProp, borderedReducedMatrix, last, zero, hi_last, hi0, hji_coe, hij]
+        simp [toBlock, borderedReducedMatrix, last, zero, hi_last, hi0]
+      · have hji_coe : j.val ≠ i.val := fun h ↦ hij (Subtype.ext h.symm)
+        simp [toBlock, borderedReducedMatrix, last, zero, hi_last, hi0, hji_coe, hij]
     rw [hEq, Matrix.det_one]
   rw [hmid_one, one_mul]
   -- Step 4: Reindex the complement block `{zero, last}` to `Fin 2` and expand `det_fin_two`.
@@ -858,27 +862,27 @@ theorem det_borderedUnitriangularMatrix {n : ℕ} (hn : 3 ≤ n) {R : Type u} [C
   have hnmid_last : ¬ mid last := fun h ↦ lt_irrefl (n - 1) h.2
   let e2 : Fin 2 ≃ {i : Fin n // ¬ mid i} :=
     { toFun := fun k ↦ if k = 0 then ⟨zero, hnmid0⟩ else ⟨last, hnmid_last⟩
-      invFun := fun i ↦ if i.1 = zero then 0 else 1
+      invFun := fun i ↦ if i.val = zero then 0 else 1
       left_inv := fun k ↦ by fin_cases k <;> simp [h0_ne_last.symm]
       right_inv := fun i ↦ by
-        rcases eq_or_ne i.1 zero with hi0 | hi0
+        rcases eq_or_ne i.val zero with hi0 | hi0
         · apply Subtype.ext
           simp [hi0]
-        · have hil : i.1 = last := by
-            have := i.2
+        · have hil : i.val = last := by
+            have := i.property
             simp only [mid, not_and, not_lt] at this
-            have hi_pos : 0 < i.1.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-            have hi_ge : n - 1 ≤ i.1.1 := this hi_pos
-            exact Fin.ext (Nat.le_antisymm (Nat.le_sub_one_of_lt i.1.isLt) hi_ge)
+            have hi_pos : 0 < i.val.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+            have hi_ge : n - 1 ≤ i.val.val := this hi_pos
+            exact Fin.ext (Nat.le_antisymm (Nat.le_sub_one_of_lt i.val.isLt) hi_ge)
           apply Subtype.ext
           simp [hil, h0_ne_last.symm] }
   rw [← Matrix.det_reindex_self e2.symm]
   let corr : R := a last - ∑ k ∈ Finset.univ.filter mid, a k * u k
-  have h2eq : ((borderedReducedMatrix hn u a).toSquareBlockProp (¬ mid ·)).reindex
+  have h2eq : ((borderedReducedMatrix hn u a).toBlock (¬ mid ·) (¬ mid ·)).reindex
       e2.symm e2.symm = Matrix.of ![![u last, u zero], ![a zero, corr]] := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [e2, toSquareBlockProp, borderedReducedMatrix, corr, zero, last, mid,
+      simp [e2, toBlock, borderedReducedMatrix, corr, zero, last, mid,
         h0_ne_last, h0_ne_last.symm]
   rw [h2eq, Matrix.det_fin_two]
   simp only [corr, last, zero, mid, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -899,7 +903,7 @@ theorem exists_gl_borderedUnitriangularMatrix_of_hasStableRangeOneHalf {R : Type
   obtain ⟨x, hx⟩ := h1
   let zero : Fin n := ⟨0, by omega⟩
   let last : Fin n := ⟨n - 1, by omega⟩
-  let mid : Fin n → Prop := fun i ↦ 0 < i.1 ∧ i.1 < n - 1
+  let mid : Fin n → Prop := fun i ↦ 0 < i.val ∧ i.val < n - 1
   let S : R := ∑ i ∈ Finset.univ.filter mid, x i * a i
   have h0_ne_last : zero ≠ last := by
     intro h
@@ -917,8 +921,8 @@ theorem exists_gl_borderedUnitriangularMatrix_of_hasStableRangeOneHalf {R : Type
         by_cases hil : i = last
         · exact Or.inl hil
         · right
-          have hi1 : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-          have hi2 : i.1 ≠ n - 1 := fun h ↦ hil (Fin.ext h)
+          have hi1 : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+          have hi2 : i.val ≠ n - 1 := fun h ↦ hil (Fin.ext h)
           have := i.isLt
           omega
     have h0_notin : zero ∉ insert last (Finset.univ.filter mid) := by
@@ -999,7 +1003,7 @@ theorem hasStableRangeOneHalf_iff_exists_gl_borderedUnitriangularMatrix {R : Typ
       linear_combination hyz - hx
     obtain ⟨u, hu⟩ := h 3 (le_refl 3) row hrow0 hspan
     rw [det_borderedUnitriangularMatrix] at hu
-    have hfilt : Finset.univ.filter (fun i : Fin 3 ↦ 0 < i.1 ∧ i.1 < 3 - 1) = {1} := by
+    have hfilt : Finset.univ.filter (fun i : Fin 3 ↦ 0 < i.val ∧ i.val < 3 - 1) = {1} := by
       decide
     rw [hfilt, Finset.sum_singleton] at hu
     have hval : u 2 * (a - b * u 1) - c * u 0 =

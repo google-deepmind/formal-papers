@@ -20,7 +20,7 @@ This module develops Nikiforov's convex adjacency matrix `SimpleGraph.convexAdjM
 `SimpleGraph.convexLapMatrix` ($L_\alpha(G) = \alpha D(G) + (\alpha - 1) A(G)$) of a finite simple
 graph, together with vertex-deleted principal submatrices `SimpleGraph.convexLapDeletedSubmatrix`,
 characteristic polynomials, real spectrum multisets, sorted real eigenvalues, specializations at
-$\alpha \in \{0, 1/2, 1\}$ linking to Mathlib's `SimpleGraph.lapMatrix` and PaperLib's
+$\alpha \in \{0, 1/2, 1\}$ linking to Mathlib's `SimpleGraph.lapMatrix` and TauCeti's
 `SimpleGraph.signlessLapMatrix`, graph isomorphism invariance, positive semidefiniteness for
 $\alpha \ge 1/2$, and true-twin / false-twin eigenvalue multiplicity theorems.
 
@@ -86,6 +86,11 @@ $\alpha \ge 1/2$, and true-twin / false-twin eigenvalue multiplicity theorems.
   `SimpleGraph.areTrueTwins_top_fin_two`, `SimpleGraph.not_areFalseTwins_top_fin_two`,
   `SimpleGraph.areFalseTwins_bot_fin_two`, `SimpleGraph.not_areTrueTwins_bot_fin_two`,
   `SimpleGraph.exists_neg_mem_convexLapSpectrum_of_lt_half`.
+
+## References
+
+* Nijara Konch, A. Bharali, S. Pirzada, *On the eigenvalues and energy of the $A_\alpha$-matrix
+  of graphs*, arXiv:2304.00554 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,7 +261,7 @@ theorem convexLapDeletedSubmatrix_def (G : SimpleGraph V) [DecidableRel G.Adj] (
 @[simp, grind =]
 theorem convexLapDeletedSubmatrix_apply (G : SimpleGraph V) [DecidableRel G.Adj] (α : R) (u : V)
     (x y : {x : V // x ≠ u}) :
-    G.convexLapDeletedSubmatrix α u x y = G.convexLapMatrix α x.1 y.1 := rfl
+    G.convexLapDeletedSubmatrix α u x y = G.convexLapMatrix α x.val y.val := rfl
 
 /-- `G.convexLapDeletedSubmatrix α u` is symmetric over any ring `R`. -/
 theorem isSymm_convexLapDeletedSubmatrix (G : SimpleGraph V) [DecidableRel G.Adj] (α : R) (u : V) :
@@ -290,7 +295,7 @@ theorem two_smul_convexAdjMatrix_half (G : SimpleGraph V) [DecidableRel G.Adj] :
   ext u v; by_cases h : u = v
   · subst h; simp
   · simp only [Matrix.smul_apply, smul_eq_mul, convexAdjMatrix_apply_ne G _ h,
-      signlessLapMatrix_apply_ne G ℝ h]; split_ifs <;> norm_num
+      signlessLapMatrix_apply_of_ne G h, adjMatrix_apply]; split_ifs <;> norm_num
 
 /-- Over `ℝ`, `G.convexAdjMatrix (1 / 2)` equals `(1 / 2) • G.signlessLapMatrix ℝ`. -/
 theorem convexAdjMatrix_half (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -554,10 +559,11 @@ theorem convexLapMatrix_eq_add_signlessLapMatrix (G : SimpleGraph V) [DecidableR
   by_cases h : u = v
   · subst h
     simp only [convexLapMatrix_apply_self, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-      degMatrix, Matrix.diagonal_apply_eq, signlessLapMatrix_apply_eq]
+      degMatrix, Matrix.diagonal_apply_eq, signlessLapMatrix_apply_self]
     ring
   · simp only [convexLapMatrix_apply_ne G α h, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-      degMatrix, Matrix.diagonal_apply_ne _ h, zero_add, signlessLapMatrix_apply_ne G ℝ h]
+      degMatrix, Matrix.diagonal_apply_ne _ h, zero_add, signlessLapMatrix_apply_of_ne G h,
+      adjMatrix_apply]
     split_ifs <;> ring
 
 /-- For every finite simple graph `G` (without connectedness assumptions) and every `α ≥ 1 / 2`,
@@ -571,7 +577,7 @@ theorem posSemidef_convexLapMatrix (G : SimpleGraph V) [DecidableRel G.Adj] {α 
   · rw [G.convexLapMatrix_eq_add_lapMatrix α]
     exact (hD.smul (by linarith)).add ((G.posSemidef_lapMatrix ℝ).smul (by linarith))
   · rw [G.convexLapMatrix_eq_add_signlessLapMatrix α]
-    exact hD.add (G.posSemidef_signlessLapMatrix.smul (by linarith))
+    exact hD.add ((G.posSemidef_signlessLapMatrix ℝ).smul (by linarith))
 
 /-- For every finite simple graph `G` and `α ≥ 1 / 2`, every sorted $L_\alpha$-eigenvalue is
 nonnegative. -/

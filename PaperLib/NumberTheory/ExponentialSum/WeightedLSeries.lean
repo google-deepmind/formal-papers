@@ -1,10 +1,11 @@
 module
 
-public import PaperLib.NumberTheory.ExponentialSum.MonicLSeries
+public import PaperLib.NumberTheory.ArithmeticGeometry.HasseWeilZeta
 public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 
 /-!
 # Weighted Mixed Character $L$-Series and Lagrange-Interpolation Polynomiality
@@ -31,6 +32,12 @@ coefficients above degree $|A|$ (and at degree $|A|$ when $b = 0$).
   `ZMod.coe_weightedMixedLPoly_zero_eq_of_exists_not_dvd`, `ZMod.coe_weightedMixedLPoly_eq`,
   `ZMod.coe_weightedMixedLPoly_zero_eq`: polynomial truncation and exact coercion to
   `ZMod.weightedMixedLSeries`.
+
+## References
+
+* Zhixiong Chen, Ana I. Gómez, Domingo Gómez-Pérez, Andrew Tirkel, *Correlation, Linear
+  Complexity, Maximum order Complexity on Families of binary Sequences*, arXiv:2107.11840 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,18 +93,20 @@ $\sum_{n \ge 0} \bigl(\sum_{g \in \mathcal{M}_n} w_{\chi, A, e, b}(g)\bigr) X^n
 \in \mathbb{C}\llbracket X\rrbracket$. -/
 noncomputable def weightedMixedLSeries (χ : MulChar (ZMod p) ℂ) (A : Finset (ZMod p))
     (e : ZMod p → ℕ) (b : ZMod p) : PowerSeries ℂ :=
-  monicLSeries (weightedMixedWeight χ A e b)
+  TauCeti.Polynomial.lSeries (weightedMixedWeight χ A e b)
 
 lemma weightedMixedLSeries_def (χ : MulChar (ZMod p) ℂ) (A : Finset (ZMod p))
     (e : ZMod p → ℕ) (b : ZMod p) :
-    weightedMixedLSeries χ A e b = monicLSeries (weightedMixedWeight χ A e b) := by
+    weightedMixedLSeries χ A e b =
+      TauCeti.Polynomial.lSeries (weightedMixedWeight χ A e b) := by
   unfold weightedMixedLSeries; rfl
 
 @[simp, grind =]
 theorem coeff_zero_weightedMixedLSeries (χ : MulChar (ZMod p) ℂ)
     (A : Finset (ZMod p)) (e : ZMod p → ℕ) (b : ZMod p) :
     PowerSeries.coeff 0 (weightedMixedLSeries χ A e b) = 1 := by
-  rw [weightedMixedLSeries_def, coeff_zero_monicLSeries, weightedMixedWeight_one]
+  rw [weightedMixedLSeries_def, PowerSeries.coeff_zero_eq_constantCoeff,
+    TauCeti.Polynomial.constantCoeff_lSeries, weightedMixedWeight_one]
 
 /-- Linear coefficient of `ZMod.weightedMixedLSeries`:
 `[X^1] weightedMixedLSeries χ A e b = ∑ x, χ (∏ a ∈ A, (x - a) ^ (e a)) * stdAddChar (b * x)`. -/
@@ -105,8 +114,7 @@ theorem coeff_one_weightedMixedLSeries (χ : MulChar (ZMod p) ℂ)
     (A : Finset (ZMod p)) (e : ZMod p → ℕ) (b : ZMod p) :
     PowerSeries.coeff 1 (weightedMixedLSeries χ A e b) =
       ∑ x : ZMod p, χ (∏ a ∈ A, (x - a) ^ (e a)) * (stdAddChar (b * x) : ℂ) := by
-  rw [weightedMixedLSeries_def, coeff_monicLSeries, monicPolys_one,
-    sum_image fun _ _ _ _ h ↦ by simpa using congrArg (fun g : (ZMod p)[X] ↦ g.coeff 0) h]
+  rw [weightedMixedLSeries_def, TauCeti.Polynomial.coeff_one_lSeries]
   refine sum_congr rfl fun x _ ↦ ?_
   have hnext : (X - C x : (ZMod p)[X]).nextCoeff = -x := by
     rw [nextCoeff_of_natDegree_pos (by simp), natDegree_X_sub_C]; simp
@@ -117,14 +125,66 @@ theorem coeff_one_weightedMixedLSeries (χ : MulChar (ZMod p) ℂ)
   simp only [weightedMixedWeight_def, natDegree_X_sub_C, eval_sub, eval_X, eval_C, hprod, hnext,
     neg_neg]
 
+private lemma lSeries_eq_seqZeta {w : (ZMod p)[X] → ℂ}
+    (hw : TauCeti.Polynomial.IsMonicMultiplicative w) :
+    TauCeti.Polynomial.lSeries w = PowerSeries.seqZeta (TauCeti.Polynomial.lSeriesPowerSum w) := by
+  set L := TauCeti.Polynomial.lSeries w
+  set c := TauCeti.Polynomial.lSeriesPowerSum w
+  set Z := PowerSeries.seqZeta c
+  have hL0 : PowerSeries.constantCoeff L = 1 :=
+    TauCeti.Polynomial.constantCoeff_lSeries_of_isMonicMultiplicative hw
+  have hZ0 : PowerSeries.constantCoeff Z = 1 := PowerSeries.constantCoeff_seqZeta c
+  have hL_ode : PowerSeries.X * PowerSeries.derivative L = PowerSeries.mk c * L := by
+    have hinv := TauCeti.Polynomial.X_mul_derivative_lSeries_mul_inv hw
+    have hu : PowerSeries.constantCoeff L ≠ 0 := by rw [hL0]; exact one_ne_zero
+    calc PowerSeries.X * PowerSeries.derivative L
+        = PowerSeries.X * PowerSeries.derivative L * (L⁻¹ * L) := by
+          rw [PowerSeries.inv_mul_cancel L hu, mul_one]
+      _ = PowerSeries.X * PowerSeries.derivative L * L⁻¹ * L := by ring
+      _ = PowerSeries.mk c * L := by rw [hinv]
+  have hZ_ode : PowerSeries.X * PowerSeries.derivative Z = PowerSeries.mk c * Z := by
+    have hZ := PowerSeries.mk_succ_mul_seqZeta c
+    have hXmk : PowerSeries.X * PowerSeries.mk (fun n ↦ c (n + 1)) = PowerSeries.mk c := by
+      ext n; cases n with
+      | zero => simp [c, TauCeti.Polynomial.lSeriesPowerSum_zero]
+      | succ k => simp [PowerSeries.coeff_succ_X_mul]
+    calc PowerSeries.X * PowerSeries.derivative Z
+        = PowerSeries.X * (PowerSeries.mk (fun n ↦ c (n + 1)) * Z) := by rw [hZ]
+      _ = PowerSeries.X * PowerSeries.mk (fun n ↦ c (n + 1)) * Z := by ring
+      _ = PowerSeries.mk c * Z := by rw [hXmk]
+  ext n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    cases n with
+    | zero => simpa [PowerSeries.coeff_zero_eq_constantCoeff] using hL0.trans hZ0.symm
+    | succ k =>
+      have hLHS : PowerSeries.coeff (k + 1) (PowerSeries.X * PowerSeries.derivative L) =
+          ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) L := by
+        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]; push_cast; ring
+      have hRHS : PowerSeries.coeff (k + 1) (PowerSeries.X * PowerSeries.derivative Z) =
+          ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) Z := by
+        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]; push_cast; ring
+      have hmul : PowerSeries.coeff (k + 1) (PowerSeries.mk c * L) =
+          PowerSeries.coeff (k + 1) (PowerSeries.mk c * Z) := by
+        rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+        refine sum_congr rfl fun pq hpq ↦ ?_
+        rw [mem_antidiagonal] at hpq
+        rcases eq_or_ne pq.1 0 with h0 | hne
+        · simp [h0, c, TauCeti.Polynomial.lSeriesPowerSum_zero]
+        · rw [ih pq.2 (by omega)]
+      have heq : ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) L =
+          ((k + 1 : ℕ) : ℂ) * PowerSeries.coeff (k + 1) Z := by
+        rw [← hLHS, hL_ode, hmul, ← hZ_ode, hRHS]
+      exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)) heq
+
 /-- `PowerSeries.seqZeta` representation of `ZMod.weightedMixedLSeries`. -/
 theorem weightedMixedLSeries_eq_seqZeta (χ : MulChar (ZMod p) ℂ)
     (A : Finset (ZMod p)) (e : ZMod p → ℕ) (b : ZMod p) :
     weightedMixedLSeries χ A e b =
-      PowerSeries.seqZeta (monicTraceSum (weightedMixedWeight χ A e b)) := by
+      PowerSeries.seqZeta (TauCeti.Polynomial.lSeriesPowerSum (weightedMixedWeight χ A e b)) := by
   rw [weightedMixedLSeries_def]
-  exact monicLSeries_eq_seqZeta (weightedMixedWeight_one χ A e b)
-    (fun _ _ h₁ h₂ ↦ weightedMixedWeight_mul χ A e b h₁ h₂)
+  exact lSeries_eq_seqZeta (TauCeti.Polynomial.isMonicMultiplicative_iff.mpr
+    ⟨weightedMixedWeight_one χ A e b, fun _ _ h₁ h₂ ↦ weightedMixedWeight_mul χ A e b h₁ h₂⟩)
 
 /-- Power compatibility of `χ : MulChar (ZMod p) ℂ` for nonzero exponents `m ≠ 0`. -/
 theorem mulChar_map_pow_of_ne_zero (χ : MulChar (ZMod p) ℂ) (u : ZMod p)
@@ -138,7 +198,7 @@ theorem mulChar_map_pow_of_ne_zero (χ : MulChar (ZMod p) ℂ) (u : ZMod p)
 private noncomputable def evalLowEquiv (A : Finset (ZMod p)) :
     (Fin A.card → ZMod p) ≃ (A → ZMod p) := by
   let f : (Fin A.card → ZMod p) → (A → ZMod p) :=
-    fun c a ↦ (∑ i : Fin A.card, C (c i) * X ^ (i : ℕ)).eval a.1
+    fun c a ↦ (∑ i : Fin A.card, C (c i) * X ^ (i : ℕ)).eval a.val
   have hinj : Function.Injective f := fun c₁ c₂ h ↦ by
     set P : (ZMod p)[X] := ∑ i : Fin A.card, C (c₁ i - c₂ i) * X ^ (i : ℕ)
     have hPsub : P = (∑ i : Fin A.card, C (c₁ i) * X ^ (i : ℕ)) -
@@ -153,29 +213,13 @@ private noncomputable def evalLowEquiv (A : Finset (ZMod p)) :
       have hhi : P.coeff P.natDegree = 0 := by
         simp only [P, finsetSum_coeff, coeff_C_mul_X_pow]
         exact sum_eq_zero fun j _ ↦ by
-          rw [ite_eq_right]; intro h; change P.natDegree = j.1 at h; have := j.isLt; omega
+          rw [ite_eq_right]; intro h; change P.natDegree = j.val at h; have := j.isLt; omega
       exact hhi
-    ext i; have hi := congrArg (fun g : (ZMod p)[X] ↦ g.coeff i.1) hP0
+    ext i; have hi := congrArg (fun g : (ZMod p)[X] ↦ g.coeff i.val) hP0
     simp only [P, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at hi
-    rw [sum_eq_single i (fun j _ hj ↦ by simp [show i.1 ≠ j.1 from fun e ↦ hj (Fin.ext e.symm)])
+    rw [sum_eq_single i (fun j _ hj ↦ by simp [show i.val ≠ j.val from fun e ↦ hj (Fin.ext e.symm)])
       (fun hm ↦ absurd (mem_univ _) hm)] at hi; simpa [sub_eq_zero] using hi
   exact Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, by simp⟩)
-
-private noncomputable def mkWeightedMonic (n : ℕ) (c : Fin n → ZMod p) : (ZMod p)[X] :=
-  X ^ n + ∑ i : Fin n, C (c i) * X ^ (i : ℕ)
-
-private lemma coeff_mkWeightedMonic {n : ℕ} (c : Fin n → ZMod p) (k : ℕ) :
-    (mkWeightedMonic n c).coeff k =
-      if h : k < n then c ⟨k, h⟩ else if k = n then 1 else 0 := by
-  simp only [mkWeightedMonic, coeff_add, coeff_X_pow, finsetSum_coeff, coeff_C_mul_X_pow]
-  rcases lt_trichotomy k n with hlt | rfl | hgt
-  · simp only [hlt, ↓reduceDIte, hlt.ne, ↓reduceIte, zero_add]
-    rw [sum_eq_single ⟨k, hlt⟩ (fun i _ hi ↦ by simp [show k ≠ i.1 from fun h ↦
-      hi (Fin.ext h.symm)]) (fun h ↦ absurd (mem_univ _) h)]; simp
-  · simp only [lt_irrefl, ↓reduceDIte, ↓reduceIte]
-    rw [sum_eq_zero fun i _ ↦ by simp [i.isLt.ne'], add_zero]
-  · simp only [not_lt.mpr hgt.le, ↓reduceDIte, hgt.ne', ↓reduceIte, zero_add]
-    exact sum_eq_zero fun i _ ↦ by simp [show k ≠ i.1 by omega]
 
 /-- Lagrange-interpolation vanishing of `ZMod.weightedMixedLSeries` whenever some exponent `e a`
 (`a ∈ A`) is not divisible by `orderOf χ`. -/
@@ -188,71 +232,70 @@ theorem coeff_weightedMixedLSeries_eq_zero_of_exists_not_dvd
   have hA : A.Nonempty := ⟨a₀, ha₀⟩
   have hrle : A.card ≤ n := by rcases hn with h | ⟨h, _⟩ <;> omega
   have hnpos : 0 < n := by have := hA.card_pos; omega
-  have hdeg : ∀ c : Fin n → ZMod p, (mkWeightedMonic n c).natDegree = n := fun c ↦
-    le_antisymm (natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ by
-      rw [coeff_mkWeightedMonic]; simp [not_lt.mpr hk.le, hk.ne'])
-      (le_natDegree_of_ne_zero (by rw [coeff_mkWeightedMonic]; simp))
-  have hinj : Function.Injective (mkWeightedMonic (p := p) n) := fun _ _ h ↦ funext fun ⟨k, hk⟩ ↦
-    by simpa only [coeff_mkWeightedMonic, hk, ↓reduceDIte] using
-      congrArg (fun g : (ZMod p)[X] ↦ g.coeff k) h
-  have himg : monicPolys (p := p) n = univ.image (mkWeightedMonic (p := p) n) := by
-    ext g; rw [mem_monicPolys, mem_image]
-    refine ⟨fun ⟨hm, hd⟩ ↦ ⟨fun i ↦ g.coeff i.1, mem_univ _, ?_⟩, fun ⟨c, _, hc⟩ ↦ hc ▸
-      ⟨by rw [Polynomial.Monic, leadingCoeff, hdeg, coeff_mkWeightedMonic]; simp, hdeg c⟩⟩
-    ext k; rw [coeff_mkWeightedMonic]; split_ifs with hlt heq
-    · rfl
-    · rw [heq, ← hd, hm.coeff_natDegree]
-    · exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
-  rw [weightedMixedLSeries_def, coeff_monicLSeries, himg, sum_image (fun _ _ _ _ h ↦ hinj h)]
+  rw [weightedMixedLSeries_def, TauCeti.Polynomial.coeff_lSeries_eq_sum_monicOfCoeff]
   set r := A.card
   let splitEquiv : (Fin r → ZMod p) × (Fin (n - r) → ZMod p) ≃ (Fin n → ZMod p) :=
-    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.1 < r then c₁ ⟨i.1, hi⟩ else c₂ ⟨i.1 - r, by omega⟩
-      invFun := fun c ↦ (fun i ↦ c ⟨i.1, by omega⟩, fun j ↦ c ⟨r + j.1, by omega⟩)
+    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.val < r then c₁ ⟨i.val, hi⟩ else c₂ ⟨i.val - r, by omega⟩
+      invFun := fun c ↦ (fun i ↦ c ⟨i.val, by omega⟩, fun j ↦ c ⟨r + j.val, by omega⟩)
       left_inv := fun ⟨_, _⟩ ↦ Prod.ext (funext fun i ↦ by simp [i.isLt])
-        (funext fun j ↦ by simp [show ¬ r + j.1 < r by omega])
+        (funext fun j ↦ by simp [show ¬ r + j.val < r by omega])
       right_inv := fun c ↦ funext fun i ↦ by
         dsimp only; split_ifs with hi
         · rfl
-        · exact congrArg c (Fin.ext (by change r + (i.1 - r) = i.1; omega)) }
+        · exact congrArg c (Fin.ext (by change r + (i.val - r) = i.val; omega)) }
   rw [← Equiv.sum_comp splitEquiv, Fintype.sum_prod_type_right]; refine sum_eq_zero fun c₂ _ ↦ ?_
-  set polyHi : (ZMod p)[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1)
-  have hdecomp : ∀ c₁, mkWeightedMonic n (splitEquiv (c₁, c₂)) =
+  set polyHi : (ZMod p)[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val)
+  have hdecomp : ∀ c₁, TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂)) =
       polyHi + ∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ) := fun c₁ ↦ by
     have hsplit : ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) =
-        (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1) := by
+        (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val) := by
       rw [← Equiv.sum_comp (finCongr (Nat.add_sub_of_le hrle)), Fin.sum_univ_add]; congr 1
       · exact sum_congr rfl fun i _ ↦ by simp [splitEquiv, Fin.castAdd, i.isLt]
-      · exact sum_congr rfl fun j _ ↦ by simp [splitEquiv, Fin.natAdd, show ¬ r + j.1 < r by omega]
-    rw [mkWeightedMonic, hsplit]; simp only [polyHi]; ring
+      · exact sum_congr rfl fun j _ ↦ by simp [splitEquiv, Fin.natAdd, show ¬ r +
+          j.val < r by omega]
+    have hmon : TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂)) =
+        X ^ n + ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) := by
+      rw [TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add]; congr 1
+      change (∑ i : Fin n, monomial (i : ℕ) (splitEquiv (c₁, c₂) i)) = _
+      exact sum_congr rfl fun i _ ↦ C_mul_X_pow_eq_monomial.symm
+    rw [hmon, hsplit]; simp only [polyHi]; ring
   have hadd_const : ∃ t : ℂ, ∀ c₁ : Fin r → ZMod p,
-      (stdAddChar (b * (-(mkWeightedMonic n (splitEquiv (c₁, c₂))).nextCoeff)) : ℂ) = t := by
+      (stdAddChar (b * (-(TauCeti.Polynomial.monicOfCoeff
+        (splitEquiv (c₁, c₂))).nextCoeff)) : ℂ) = t := by
     rcases hn with hlt | ⟨_, rfl⟩
     · refine ⟨(stdAddChar (b * (-c₂ ⟨n - 1 - r, by omega⟩)) : ℂ), fun c₁ ↦ ?_⟩
-      rw [nextCoeff_of_natDegree_pos (by rw [hdeg]; exact hnpos), hdeg, coeff_mkWeightedMonic]
-      simp [splitEquiv, show n - 1 < n by omega, show ¬ n - 1 < r by omega]
+      rw [nextCoeff_of_natDegree_pos
+        (by rw [TauCeti.Polynomial.natDegree_monicOfCoeff]; exact hnpos),
+        TauCeti.Polynomial.natDegree_monicOfCoeff]
+      have hcoeff : (TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂))).coeff (n - 1) =
+          splitEquiv (c₁, c₂) ⟨n - 1, by omega⟩ :=
+        TauCeti.Polynomial.coeff_monicOfCoeff (splitEquiv (c₁, c₂)) ⟨n - 1, by omega⟩
+      rw [hcoeff]
+      simp [splitEquiv, show ¬ n - 1 < r by omega]
     · exact ⟨1, fun _ ↦ by simp⟩
   obtain ⟨t, ht⟩ := hadd_const
-  have hfac : ∑ c₁, weightedMixedWeight χ A e b (mkWeightedMonic n (splitEquiv (c₁, c₂))) =
+  have hfac : ∑ c₁, weightedMixedWeight χ A e b
+        (TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂))) =
       χ ((-1 : ZMod p) ^ ((∑ a ∈ A, e a) * n)) * t *
-        ∑ c₁, χ (∏ a : A, (polyHi.eval a.1 + evalLowEquiv A c₁ a) ^ (e a.1)) := by
+        ∑ c₁, χ (∏ a : A, (polyHi.eval a.val + evalLowEquiv A c₁ a) ^ (e a.val)) := by
     rw [mul_sum]; refine sum_congr rfl fun c₁ _ ↦ ?_
-    rw [weightedMixedWeight_def, hdeg, ht c₁, map_mul,
-      show ∏ a ∈ A, ((mkWeightedMonic n (splitEquiv (c₁, c₂))).eval a) ^ (e a) =
-        ∏ a : A, (polyHi.eval a.1 + evalLowEquiv A c₁ a) ^ (e a.1) by
+    rw [weightedMixedWeight_def, TauCeti.Polynomial.natDegree_monicOfCoeff, ht c₁, map_mul,
+      show ∏ a ∈ A, ((TauCeti.Polynomial.monicOfCoeff (splitEquiv (c₁, c₂))).eval a) ^ (e a) =
+        ∏ a : A, (polyHi.eval a.val + evalLowEquiv A c₁ a) ^ (e a.val) by
         rw [← prod_coe_sort A]; exact prod_congr rfl fun a _ ↦ by rw [hdecomp c₁, eval_add]; rfl]
     ring
-  have hshift : ∑ v : A → ZMod p, χ (∏ a : A, (polyHi.eval a.1 + v a) ^ (e a.1)) =
-      ∑ v : A → ZMod p, χ (∏ a : A, (v a) ^ (e a.1)) :=
-    Equiv.sum_comp (Equiv.addLeft fun a : A ↦ polyHi.eval a.1)
-      (fun v : A → ZMod p ↦ χ (∏ a : A, (v a) ^ (e a.1)))
+  have hshift : ∑ v : A → ZMod p, χ (∏ a : A, (polyHi.eval a.val + v a) ^ (e a.val)) =
+      ∑ v : A → ZMod p, χ (∏ a : A, (v a) ^ (e a.val)) :=
+    Equiv.sum_comp (Equiv.addLeft fun a : A ↦ polyHi.eval a.val)
+      (fun v : A → ZMod p ↦ χ (∏ a : A, (v a) ^ (e a.val)))
   rw [hfac, Equiv.sum_comp (evalLowEquiv A)
-    (fun v : A → ZMod p ↦ χ (∏ a : A, (polyHi.eval a.1 + v a) ^ (e a.1))), hshift,
-    show (∑ v : A → ZMod p, χ (∏ a : A, (v a) ^ (e a.1))) =
-      ∑ v : A → ZMod p, ∏ a : A, (χ ^ (e a.1)) (v a) by
+    (fun v : A → ZMod p ↦ χ (∏ a : A, (polyHi.eval a.val + v a) ^ (e a.val))), hshift,
+    show (∑ v : A → ZMod p, χ (∏ a : A, (v a) ^ (e a.val))) =
+      ∑ v : A → ZMod p, ∏ a : A, (χ ^ (e a.val)) (v a) by
       refine sum_congr rfl fun v _ ↦ ?_
       rw [map_prod]
       exact prod_congr rfl fun a _ ↦
-        mulChar_map_pow_of_ne_zero χ (v a) (by have := he_pos a.1 a.2; omega),
+        mulChar_map_pow_of_ne_zero χ (v a) (by have := he_pos a.val a.property; omega),
     ← Fintype.prod_sum, prod_eq_zero (mem_univ (⟨a₀, ha₀⟩ : A))
       (MulChar.sum_eq_zero_of_ne_one fun h1 ↦
         ha₀_ndvd (orderOf_dvd_of_pow_eq_one h1)), mul_zero]
@@ -288,7 +331,7 @@ theorem coeff_weightedMixedLPoly (χ : MulChar (ZMod p) ℂ) (A : Finset (ZMod p
     (e : ZMod p → ℕ) (b : ZMod p) (degBound k : ℕ) :
     (weightedMixedLPoly χ A e b degBound).coeff k =
       if k ≤ degBound then PowerSeries.coeff k (weightedMixedLSeries χ A e b) else 0 := by
-  simp only [weightedMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range,
+  simp only [weightedMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range,
     Nat.lt_succ_iff]
 
 /-- Degree bound `(weightedMixedLPoly χ A e b degBound).natDegree ≤ degBound`. -/

@@ -91,6 +91,8 @@ threshold theory for Gamow's three-dimensional liquid-drop problem on `Euclidean
   DOI: 10.1137/15M1010658.
 - R. L. Frank and P. T. Nam, *Existence and nonexistence in the liquid drop model*, Calc. Var.
   Partial Differential Equations 60 (2021), Paper No. 223, DOI: 10.1007/s00526-021-02096-1.
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +156,7 @@ example {V ε c : ℝ} (hV : 0 < V) (hε : 0 < ε) (x₀ : EuclideanSpace ℝ (F
     exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by linarith) hPpos)).2 (by nlinarith)
   · simp [B, liquidDropEnergy_ball_ballRadiusOfVolume x₀ V]
 
-/-! ### 1. Continuity of the Three-Dimensional Newtonian Potential (under standard Lean axioms)-/
+/-! ### 1. Continuity of the Three-Dimensional Newtonian Potential (under standard Lean axioms) -/
 
 section NewtonianContinuity
 

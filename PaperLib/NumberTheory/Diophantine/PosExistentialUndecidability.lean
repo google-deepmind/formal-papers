@@ -55,6 +55,12 @@ together with the Matiyasevich–Robinson–Davis–Putnam undecidability reduct
   `FirstOrder.AddDvd.not_computablePred_linearDivTheory`,
   `FirstOrder.AddDvd.not_computablePred_linearDivTheory_of_sq`,
   `FirstOrder.AddDvd.not_computablePred_linearDivTheory_of_conjDefinable`.
+
+## References
+
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -916,15 +922,15 @@ private def AffineDivTemplate.IsSolvableAt {n : ℕ} (T : AffineDivTemplate n)
 
 private def liftL {n k₁ k₂ : ℕ} (f : Fin (n + k₁) → ℤ) : Fin (n + (k₁ + k₂)) → ℤ :=
   fun j ↦
-    if h : j.1 < n then f (Fin.castAdd k₁ ⟨j.1, h⟩)
-    else if h1 : j.1 < n + k₁ then f (Fin.natAdd n ⟨j.1 - n, by omega⟩)
+    if h : j.val < n then f (Fin.castAdd k₁ ⟨j.val, h⟩)
+    else if h1 : j.val < n + k₁ then f (Fin.natAdd n ⟨j.val - n, by omega⟩)
     else 0
 
 private def liftR {n k₁ k₂ : ℕ} (f : Fin (n + k₂) → ℤ) : Fin (n + (k₁ + k₂)) → ℤ :=
   fun j ↦
-    if h : j.1 < n then f (Fin.castAdd k₂ ⟨j.1, h⟩)
-    else if h1 : j.1 < n + k₁ then 0
-    else f (Fin.natAdd n ⟨j.1 - (n + k₁), by omega⟩)
+    if h : j.val < n then f (Fin.castAdd k₂ ⟨j.val, h⟩)
+    else if h1 : j.val < n + k₁ then 0
+    else f (Fin.natAdd n ⟨j.val - (n + k₁), by omega⟩)
 
 private lemma sum_liftL {R : Type*} [Ring R] {n k₁ k₂ : ℕ}
     (f : Fin (n + k₁) → ℤ) (v : Fin n → R) (w₁ : Fin k₁ → R) (w₂ : Fin k₂ → R) :
@@ -1254,23 +1260,23 @@ private lemma AffineDivTemplate.isSolvable_fixFirstVarNat_iff (T : AffineDivTemp
   rw [LinearDivSystem.isSolvable_fixFirstVarNat_iff]
   dsimp only [AffineDivTemplate.toLinearDivSystem, AffineDivTemplate.IsSolvableAt]
   have hsum : ∀ (f : Fin (1 + T.extraVars) → ℤ) (x : ℕ → R),
-      (∑ i : Fin (List.ofFn f).length, (List.ofFn f)[i] • x i.1) =
-        ∑ j : Fin (1 + T.extraVars), f j • x j.1 := fun f x ↦ by
+      (∑ i : Fin (List.ofFn f).length, (List.ofFn f)[i] • x i.val) =
+        ∑ j : Fin (1 + T.extraVars), f j • x j.val := fun f x ↦ by
     let q : Fin (1 + T.extraVars) ≃ Fin (List.ofFn f).length := finCongr List.length_ofFn.symm
     refine (Equiv.sum_comp q (fun i : Fin (List.ofFn f).length ↦
-      (List.ofFn f)[i] • x i.1)).symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-    have hj : (List.ofFn f)[(q j).1] = f j := by simp [q]
-    change (List.ofFn f)[(q j).1] • x (q j).1 = f j • x j.1
+      (List.ofFn f)[i] • x i.val)).symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+    have hj : (List.ofFn f)[(q j).val] = f j := by simp [q]
+    change (List.ofFn f)[(q j).val] • x (q j).val = f j • x j.val
     rw [hj]; rfl
   constructor
   · rintro ⟨x, hx0, heqs, hdvds⟩
-    let w : Fin T.extraVars → R := fun k ↦ x (1 + k.1)
-    have hxj : ∀ j : Fin (1 + T.extraVars), x j.1 = Fin.append ![(e : R)] w j := fun j ↦ by
+    let w : Fin T.extraVars → R := fun k ↦ x (1 + k.val)
+    have hxj : ∀ j : Fin (1 + T.extraVars), x j.val = Fin.append ![(e : R)] w j := fun j ↦ by
       refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) j
       · fin_cases i
         change x 0 = Fin.append ![(e : R)] w (Fin.castAdd T.extraVars 0)
         rw [Fin.append_left, hx0]; rfl
-      · change x (1 + k.1) = Fin.append ![(e : R)] w (Fin.natAdd 1 k)
+      · change x (1 + k.val) = Fin.append ![(e : R)] w (Fin.natAdd 1 k)
         rw [Fin.append_right]
     refine ⟨w, fun eq heq ↦ ?_, fun d hd ↦ ?_⟩
     · have h0 := heqs (List.ofFn eq.1, eq.2) (List.mem_map_of_mem heq)
@@ -1281,7 +1287,7 @@ private lemma AffineDivTemplate.isSolvable_fixFirstVarNat_iff (T : AffineDivTemp
   · rintro ⟨w, heqs, hdvds⟩
     let x : ℕ → R := fun i ↦
       if hi : i < 1 + T.extraVars then Fin.append ![(e : R)] w ⟨i, hi⟩ else 0
-    have hxj : ∀ j : Fin (1 + T.extraVars), x j.1 = Fin.append ![(e : R)] w j := fun j ↦ by
+    have hxj : ∀ j : Fin (1 + T.extraVars), x j.val = Fin.append ![(e : R)] w j := fun j ↦ by
       dsimp only [x]; split_ifs with hlt <;> [rfl; exact absurd j.isLt hlt]
     have hx0 : x 0 = (e : R) := by
       have h0 : (⟨0, by omega⟩ : Fin (1 + T.extraVars)) = Fin.castAdd T.extraVars 0 := by

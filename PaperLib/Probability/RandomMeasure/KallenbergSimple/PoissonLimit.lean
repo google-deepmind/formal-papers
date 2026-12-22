@@ -31,6 +31,8 @@ approximation, together with an active Bernoulli-grid convergence witness.
 ## References
 
 * Olav Kallenberg, *Random Measures, Theory and Applications*, Springer, 2017.
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -419,17 +421,17 @@ theorem tendsto_poissonLocallyFiniteLaw_of_tendsto_box_mean_and_void
       exact iUnion_dyadicBox hR k
     dsimp only; rw [hunion, sdiff_self, measureReal_empty]
   · let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (by simp)).symm
-    let a : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridLower R k (e j).1
-    let b : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridUpper R k (e j).1
+    let a : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridLower R k (e j).val
+    let b : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridUpper R k (e j).val
     have hunion : (⋃ j, halfOpenIocBox (a j) (b j)) = ⋃ κ ∈ S, dyadicBox R k κ := by
       ext x; simp only [Set.mem_iUnion, exists_prop]; constructor
-      · rintro ⟨j, hj⟩; exact ⟨(e j).1, (e j).2, by rw [dyadicBox_def]; exact hj⟩
+      · rintro ⟨j, hj⟩; exact ⟨(e j).val, (e j).property, by rw [dyadicBox_def]; exact hj⟩
       · rintro ⟨κ, hκS, hκ⟩
         refine ⟨e.symm ⟨κ, hκS⟩, ?_⟩
         rw [dyadicBox_def] at hκ
         simpa [a, b] using hκ
     simpa only [hunion] using hvoid S.card a b fun j i ↦
-      dyadicGridLower_lt_dyadicGridUpper hR k (e j).1 i
+      dyadicGridLower_lt_dyadicGridUpper hR k (e j).val i
 
 /-- **Restricted-domain Kallenberg simple point-process vague convergence theorem**: if random
 locally finite measures `ξ n` and a diffuse locally finite measure `Λ` are supported on a bounded
@@ -485,20 +487,20 @@ theorem tendsto_poissonLocallyFiniteLaw_of_tendsto_box_mean_and_void_on
         (by rw [← dyadicBox_def]; exact dyadicBox_subset_of_mem_dyadicInnerIndex hκ))
     (fun k S hS ↦ ?_)
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (by simp)).symm
-  let a : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridLower R k (e j).1
-  let b : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridUpper R k (e j).1
+  let a : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridLower R k (e j).val
+  let b : Fin S.card → Fin d → ℝ := fun j ↦ dyadicGridUpper R k (e j).val
   have hunion : (⋃ j, halfOpenIocBox (a j) (b j)) = ⋃ κ ∈ S, dyadicBox R k κ := by
     ext x; simp only [Set.mem_iUnion, exists_prop]; constructor
-    · rintro ⟨j, hj⟩; exact ⟨(e j).1, (e j).2, by rw [dyadicBox_def]; exact hj⟩
+    · rintro ⟨j, hj⟩; exact ⟨(e j).val, (e j).property, by rw [dyadicBox_def]; exact hj⟩
     · rintro ⟨κ, hκS, hκ⟩
       refine ⟨e.symm ⟨κ, hκS⟩, ?_⟩
       rw [dyadicBox_def] at hκ
       simpa [a, b] using hκ
   simpa only [hunion] using hvoid S.card a b
-    (fun j i ↦ dyadicGridLower_lt_dyadicGridUpper hR k (e j).1 i)
+    (fun j i ↦ dyadicGridLower_lt_dyadicGridUpper hR k (e j).val i)
     (fun j ↦ by
       rw [← dyadicBox_def]
-      exact dyadicBox_subset_of_mem_dyadicInnerIndex (hS (e j).2))
+      exact dyadicBox_subset_of_mem_dyadicInnerIndex (hS (e j).property))
 
 end GridLaplace
 
@@ -760,8 +762,7 @@ theorem tendsto_bernoulliGrid_poissonLocallyFiniteLaw (r : ℝ≥0) :
             (↑({k} : Finset (Fin (n + 1))) : Set (Fin (n + 1))).pi (fun _ ↦ {true}) := by
           ext ω; simp
         rw [hset]; dsimp only [P]; rw [Measure.pi_pi_finset]
-        simp [bernoulliMeasure_apply_of_mem_of_notMem _ (measurableSet_singleton true)
-          (Set.mem_singleton true) (by simp : false ∉ ({true} : Set Bool))]
+        simp
       simp_rw [hterm, Finset.sum_const, nsmul_eq_mul]
     change Tendsto (fun n ↦ ∫⁻ ω, (ξ n ω : Measure (Fin 1 → ℝ)) B ∂(P n)) atTop (𝓝 (Λ B))
     simp_rw [hlint]
@@ -876,7 +877,7 @@ theorem tendsto_bernoulliGrid_poissonLocallyFiniteLaw (r : ℝ≥0) :
       exact ((Real.continuous_exp.tendsto _).comp hlog_lim).congr'
         (hp_pos_ev.mono fun n ⟨_, hlt⟩ ↦ by
           dsimp only [Function.comp_apply]
-          rw [Real.exp_nat_mul, Real.exp_log (by linarith)])
+          rw [Real.exp_natCast_mul, Real.exp_log (by linarith)])
 
 end Witness
 

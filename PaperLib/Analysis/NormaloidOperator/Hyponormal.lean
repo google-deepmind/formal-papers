@@ -59,6 +59,12 @@ and `PaperLib.Analysis.Fredholm.EssentialSpectrum`:
   `ContinuousLinearMap.IsHyponormal.polarFactor_mem_ker_modulus_sub_norm`,
   `ContinuousLinearMap.IsHyponormal.isReducing_ker_modulus_sub_norm_of_finiteDimensional`,
   `ContinuousLinearMap.IsHyponormal.restrict_polarFactor_mem_unitary_of_finiteDimensional`.
+
+## References
+
+* G. Ramesh, Shanola S. Sequeira, *Representation and normality of Hyponormal operators in the
+  closure of $\mathcal{AN}$-operators*, arXiv:2208.06574 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -657,7 +663,7 @@ theorem IsHyponormal.restrict_ker_sub_eq_smul {T : H →L[𝕜] H} (hT : T.IsHyp
       μ • (1 : (T - μ • (1 : H →L[𝕜] H)).ker →L[𝕜]
         (T - μ • (1 : H →L[𝕜] H)).ker) := by
   ext x
-  exact sub_eq_zero.mp (LinearMap.mem_ker.mp x.2)
+  exact sub_eq_zero.mp (LinearMap.mem_ker.mp x.property)
 
 /-- The restriction of a hyponormal operator to any eigenspace `(T - μ • 1).ker` is normal. -/
 theorem IsHyponormal.isStarNormal_restrict_ker_sub {T : H →L[𝕜] H} (hT : T.IsHyponormal)
@@ -1027,7 +1033,7 @@ theorem IsHyponormal.restrict_polarFactor_mem_unitary_of_finiteDimensional {T : 
   let U_M : M →L[𝕜] M :=
     T.polarFactor.restrict (fun _ hx ↦ hT.polarFactor_mem_ker_modulus_sub_norm hx)
   have hnorm : ∀ x : M, ‖U_M x‖ = ‖x‖ := fun x ↦
-    T.norm_polarFactor_apply (mem_ker_orthogonal_of_mem_ker_modulus_sub_norm hpos.ne' x.2)
+    T.norm_polarFactor_apply (mem_ker_orthogonal_of_mem_ker_modulus_sub_norm hpos.ne' x.property)
   let f : M →ₗᵢ[𝕜] M := ⟨U_M.toLinearMap, hnorm⟩
   have hbij : Function.Bijective U_M :=
     ⟨f.injective, LinearMap.injective_iff_surjective.mp f.injective⟩
@@ -1053,7 +1059,7 @@ theorem IsHyponormal.restrict_hyponormalIsometry_mem_unitary_of_finiteDimensiona
       T.polarFactor.restrict (fun _ hx ↦ hT.polarFactor_mem_ker_modulus_sub_norm hx) := by
     ext x
     exact T.hyponormalIsometry_apply_of_mem_ker_orthogonal
-      (mem_ker_orthogonal_of_mem_ker_modulus_sub_norm hpos.ne' x.2)
+      (mem_ker_orthogonal_of_mem_ker_modulus_sub_norm hpos.ne' x.property)
   rw [heq]
   exact hT.restrict_polarFactor_mem_unitary_of_finiteDimensional hpos
 
@@ -1084,8 +1090,8 @@ theorem IsHyponormal.isReducing_ker_modulus_sub_norm_of_finiteDimensional {T : H
     obtain ⟨x, hx⟩ := (isUnit_iff_bijective.mp hunit).2 ⟨y, hy⟩
     have hUx : T.polarFactor (x : H) = y := congrArg Subtype.val hx
     change T.adjoint y ∈ (T.modulus - (‖T‖ : 𝕜) • (1 : H →L[𝕜] H)).ker
-    rw [← hUx, IsHyponormal.adjoint_apply_polarFactor_eq_norm_smul x.2]
-    exact (T.modulus - (‖T‖ : 𝕜) • (1 : H →L[𝕜] H)).ker.smul_mem (‖T‖ : 𝕜) x.2
+    rw [← hUx, IsHyponormal.adjoint_apply_polarFactor_eq_norm_smul x.property]
+    exact (T.modulus - (‖T‖ : 𝕜) • (1 : H →L[𝕜] H)).ker.smul_mem (‖T‖ : 𝕜) x.property
 
 /-- On the norm-attaining eigenspace `M = (T.modulus - ‖T‖ • 1).ker`, a hyponormal
 operator `T` restricts to `(‖T‖ : 𝕜)` times the restricted polar factor. -/
@@ -1095,7 +1101,7 @@ theorem IsHyponormal.restrict_eq_norm_smul_polarFactor_of_finiteDimensional {T :
       (‖T‖ : 𝕜) • T.polarFactor.restrict
         (fun _ hx ↦ hT.polarFactor_mem_ker_modulus_sub_norm hx) := by
   ext x
-  exact IsHyponormal.apply_eq_norm_smul_polarFactor x.2
+  exact IsHyponormal.apply_eq_norm_smul_polarFactor x.property
 
 /-- **Lee's theorem (normality on finite-dimensional norm-attaining eigenspace)**: if `T` is
 hyponormal and `M = (T.modulus - ‖T‖ • 1).ker` is finite-dimensional, then `T|_M` is a scalar
@@ -1247,8 +1253,8 @@ open TauCeti
 /-- The unilateral shift `S = toeplitz (fourierLp (T := 1) ∞ 1)` on `HardySpace` is quasinormal
 (hence hyponormal and `*-paranormal`). -/
 theorem isQuasinormal_toeplitz_one :
-    (toeplitz (fourierLp (T := 1) ∞ 1)).IsQuasinormal := by
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).IsQuasinormal := by
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hS_iso : Isometry S := by simpa using isometry_toeplitz_fourierLp_natCast 1
   let hS_li : HardySpace →ₗᵢ[ℂ] HardySpace :=
     ⟨S.toLinearMap, fun x ↦ hS_iso.norm_map_of_map_zero (map_zero S) x⟩
@@ -1262,14 +1268,14 @@ theorem isQuasinormal_toeplitz_one :
 
 /-- The unilateral shift on `HardySpace` is hyponormal. -/
 theorem isHyponormal_toeplitz_one :
-    (toeplitz (fourierLp (T := 1) ∞ 1)).IsHyponormal :=
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).IsHyponormal :=
   isQuasinormal_toeplitz_one.isHyponormal
 
 /-- The unilateral shift on `HardySpace` is not normal (separating quasinormal/hyponormal from
 normal). -/
 theorem not_isStarNormal_toeplitz_one :
-    ¬ IsStarNormal (toeplitz (fourierLp (T := 1) ∞ 1)) := by
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+    ¬ IsStarNormal (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   intro hN
   have h0_orth : hardyBasis 0 ∈ S.rangeᗮ := by
     rw [range_toeplitz_fourierLp_one, Submodule.orthogonal_orthogonal]
@@ -1284,8 +1290,8 @@ theorem not_isStarNormal_toeplitz_one :
 /-- `0` lies in the residual spectrum of the unilateral shift on `HardySpace` (showing the
 normality hypothesis in `residualSpectrum_eq_empty_of_isStarNormal` is sharp). -/
 theorem zero_mem_residualSpectrum_toeplitz_one :
-    (0 : ℂ) ∈ residualSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) := by
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+    (0 : ℂ) ∈ residualSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hS_iso : Isometry S := by simpa using isometry_toeplitz_fourierLp_natCast 1
   have hker : S.ker = ⊥ := LinearMap.ker_eq_bot.mpr hS_iso.injective
   have hrange_ne : S.range.topologicalClosure ≠ ⊤ := by
@@ -1306,16 +1312,16 @@ theorem zero_mem_residualSpectrum_toeplitz_one :
 
 /-- Xia's isometric factor of the unilateral shift on `HardySpace` is isometric. -/
 theorem isometry_hyponormalIsometry_toeplitz_one :
-    Isometry (toeplitz (fourierLp (T := 1) ∞ 1)).hyponormalIsometry :=
+    Isometry (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).hyponormalIsometry :=
   isHyponormal_toeplitz_one.isometry_hyponormalIsometry
 
 /-- Xia's isometric factor of the unilateral shift on `HardySpace` is not unitary (showing the
 hypothesis `T.ker = (T.adjoint).ker` in
 `IsHyponormal.mem_unitary_hyponormalIsometry_of_ker_eq_ker_adjoint` is sharp). -/
 theorem hyponormalIsometry_toeplitz_one_notMem_unitary :
-    (toeplitz (fourierLp (T := 1) ∞ 1)).hyponormalIsometry ∉
+    (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).hyponormalIsometry ∉
       unitary (HardySpace →L[ℂ] HardySpace) := by
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hS_iso : Isometry S := by simpa using isometry_toeplitz_fourierLp_natCast 1
   let hS_li : HardySpace →ₗᵢ[ℂ] HardySpace :=
     ⟨S.toLinearMap, fun x ↦ hS_iso.norm_map_of_map_zero (map_zero S) x⟩

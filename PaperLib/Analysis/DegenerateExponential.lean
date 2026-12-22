@@ -60,6 +60,12 @@ function $e_\lambda(u) = (1 + \lambda u)^{1 / \lambda}$, formalized under standa
 * `Real.exists_abs_one_add_mul_rpow_le`, `Real.tendsto_expDeg_nhdsGT_zero`.
 * `Real.expDeg_half_two`, `degFallingFactorial_one_three_half`,
   `Real.not_summable_degFallingFactorial_boundary`.
+
+## References
+
+* Artatrana Suna, Prasanta Kumar Ray, *Threshold Phenomena and Bounds in Normalized Remainders
+  of Degenerate Exponential Functions*, arXiv:2607.01268 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,11 @@ All theorems are proved under standard Lean axioms.
   ultimate vanishing case, the $n$-th root limit, and the consecutive norm ratio limit.
 - `Dynamics.perron_asymptotic_rate_diag_witness`: concrete non-vacuity witness on `Fin 2 → ℂ`
   with $A = \mathrm{diag}(2, 1/2)$, $B(n) = \mathrm{diag}(1/(n+1), 0)$, and $V_0 = (1, 1)$.
+
+## References
+
+* Mai Nam Phong, *Global behavior of positive solutions of a third order difference equations
+  system*, arXiv:2108.05534 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ private theorem exists_basis_toMatrix_isUpperTriangular
     · intro h0i
       have hb0 : b 0 = v₀ := hb 0
       have h0i_ne : (0 : Fin (m + 1)) ≠ i := Fin.ne_of_lt h0i
-      rw [hb0, hfv₀, ← hb0, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+      rw [hb0, hfv₀, ← hb0, map_smul, Module.Basis.repr_self, smul_apply,
         Finsupp.single_eq_of_ne h0i_ne.symm, smul_zero]
     · intro j' hj'i
       have hi_ne : i ≠ 0 := ne_of_gt (lt_of_le_of_lt (Fin.zero_le _) hj'i)
@@ -162,9 +167,9 @@ private theorem exists_basis_toMatrix_isUpperTriangular
         induction s using Finset.induction_on with
         | empty => simp
         | insert a s ha ih =>
-          rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
-      rw [hfw, map_add, map_sum, Finsupp.add_apply, hsum_apply]
-      simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+          rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
+      rw [hfw, map_add, map_sum, add_apply, hsum_apply]
+      simp only [map_smul, Module.Basis.repr_self, smul_apply,
         Finsupp.single_eq_of_ne (Fin.succ_ne_zero i'), smul_zero, zero_add]
       have hsum : ∑ l : Fin m, MQ l j' • Finsupp.single l.succ (1 : K) i'.succ = MQ i' j' := by
         rw [Finset.sum_eq_single i']
@@ -228,7 +233,7 @@ private theorem exists_scaled_basis_of_isUpperTriangular
     rw [Module.Basis.unitsSMul_apply, Units.smul_def, LinearMap.toMatrix_apply]
     change (u i : ℂ)⁻¹ * (b₀.repr (A *ᵥ ((u j : ℂ) • b₀ j))) i =
       (u i : ℂ)⁻¹ * ((u j : ℂ) * (b₀.repr (A *ᵥ b₀ j)) i)
-    rw [Matrix.mulVec_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [Matrix.mulVec_smul, map_smul, smul_apply, smul_eq_mul]
   refine ⟨b, ?_, ?_, ?_⟩
   · intro i j hji
     rw [hU_entry, hT_tri hji, mul_zero, mul_zero]
@@ -568,14 +573,14 @@ private theorem pituk_threshold_dichotomy
       intro s g
       induction s using Finset.induction_on with
       | empty => simp
-      | insert a s ha ih => rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+      | insert a s ha ih => rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
     have hrepr_step : b.repr ((A + B n) *ᵥ V n) i =
         ∑ j : Fin k, b.repr (V n) j * (b.repr (A *ᵥ b j) i + b.repr (B n *ᵥ b j) i) := by
       conv_lhs => rw [hV_sum]
       rw [Matrix.mulVec_sum, map_sum, hsum_eval]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Matrix.mulVec_smul, Matrix.add_mulVec, map_smul, map_add, Finsupp.smul_apply,
-        Finsupp.add_apply, smul_eq_mul, mul_comm]
+      rw [Matrix.mulVec_smul, Matrix.add_mulVec, map_smul, map_add, smul_apply,
+        add_apply, smul_eq_mul, mul_comm]
     rw [hrepr_step, Matrix.mulVec, dotProduct]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [Matrix.add_apply, U, B', LinearMap.toMatrix_apply, Matrix.mulVecLin_apply]
@@ -1045,9 +1050,9 @@ theorem perron_asymptotic_rate_diag_witness :
   refine ⟨hB, hV, ?_⟩
   rcases perron_asymptotic_rate_of_tendsto_zero A B V hB hV with hvan | ⟨lam, heig, hlim⟩
   · exact absurd hvan hnot_van
-  · have hA_eq : Matrix.mulVecLin A = Matrix.toLin' (Matrix.diagonal ![(2 : ℂ), (1 / 2 : ℂ)]) :=
+  · have hA_eq : Matrix.mulVecLin A = (Matrix.diagonal ![(2 : ℂ), (1 / 2 : ℂ)]).mulVecLin :=
       rfl
-    rw [hA_eq, hasEigenvalue_toLin'_diagonal_iff] at heig
+    rw [hA_eq, hasEigenvalue_mulVecLin_diagonal_iff] at heig
     rcases heig with ⟨i, rfl⟩
     fin_cases i
     · simpa using hlim

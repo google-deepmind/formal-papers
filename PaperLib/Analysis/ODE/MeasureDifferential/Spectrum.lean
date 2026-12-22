@@ -23,6 +23,12 @@ Dirichlet spectral theory for the measure differential eigenvalue problem
    `ODE.mdeEigenvalue_zero_mul_le_sturmForm`, `ODE.mdeEigenvalue_zero_le_sturmForm`,
    `ODE.sturmForm_eq_mdeEigenvalue_zero_iff`, `ODE.mdeEigenvalue_zero_add_one_le`,
    `ODE.mdeEigenvalue_zero_add_one_eq_iff_span_eq`.
+
+## References
+
+* Gang Meng, Yuzhou Tian, Bing Xie, Meirong Zhang, *Characterization of Maximizers for Sums of
+  the First Two Eigenvalues of Sturm-Liouville Operators*, arXiv:2603.06019 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -102,16 +108,16 @@ theorem mdeEigenvalue_courantFischerSet_nonempty (hab : a < b) (μ : RadonSigned
       (l2FormL (a := a) (b := b)).toBilinForm ⊤ m).Nonempty := by
   obtain ⟨basis, _, eigvec, _, _, _, hval, _⟩ :=
     exists_shifted_hilbertBasis_nat_mde hab μ (C := (‖μ‖ + 1) * ‖μ‖ / 2 + 1) le_rfl
-  let e : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ eigvec i.1
+  let e : Fin (m + 1) → TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := fun i ↦ eigvec i.val
   have hortho : ∀ i j : Fin (m + 1),
       (l2FormL (a := a) (b := b)).toBilinForm (e i) (e j) = if i = j then 1 else 0 := by
     intro i j
     rw [ContinuousLinearMap.toBilinForm_apply, l2FormL_apply]
     dsimp only [e]
-    rw [hval i.1, hval j.1, orthonormal_inner_eq_ite basis.orthonormal i.1 j.1]
+    rw [hval i.val, hval j.val, orthonormal_inner_eq_ite basis.orthonormal i.val j.val]
     by_cases h : i = j
     · subst h; simp
-    · have hne : i.1 ≠ j.1 := fun heq ↦ h (Fin.ext heq)
+    · have hne : i.val ≠ j.val := fun heq ↦ h (Fin.ext heq)
       simp [h, hne]
   have hli := LinearMap.BilinForm.linearIndependent_of_b_orthonormal
     (l2FormL (a := a) (b := b)).toBilinForm hortho
@@ -234,18 +240,18 @@ private lemma abstract_shifted_eigenbasis_to_courantFischer {V M : Type*}
     intro m
     rw [hshift m]
     refine LinearMap.BilinForm.courantFischer_eq_eigenvalue_of_b_orthonormal
-      hI_posDef (e := fun i : Fin (m + 1) ↦ eigvec i.1)
-      (μ := fun i : Fin (m + 1) ↦ eigval i.1) (fun i j hij ↦ hmono hij)
+      hI_posDef (e := fun i : Fin (m + 1) ↦ eigvec i.val)
+      (μ := fun i : Fin (m + 1) ↦ eigval i.val) (fun i j hij ↦ hmono hij)
       (fun i ↦ ⟨trivial, fun v _ ↦ by
         rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
           hI_apply]
-        exact heig_B i.1 v⟩)
+        exact heig_B i.val v⟩)
       (fun i j ↦ by
-        rw [ContinuousLinearMap.toBilinForm_apply, hI_apply, hval i.1, hval j.1,
-          orthonormal_inner_eq_ite basis.orthonormal i.1 j.1]
+        rw [ContinuousLinearMap.toBilinForm_apply, hI_apply, hval i.val, hval j.val,
+          orthonormal_inner_eq_ite basis.orthonormal i.val j.val]
         by_cases h : i = j
         · subst h; simp
-        · have hne : i.1 ≠ j.1 := fun heq ↦ h (Fin.ext heq)
+        · have hne : i.val ≠ j.val := fun heq ↦ h (Fin.ext heq)
           simp [h, hne])
       fun v _ hortho ↦ ?_
     have hlow := bessel_lower_bound_nat hB_nn hB_symm basis hmono hval heig_B
@@ -390,11 +396,10 @@ theorem mde_eigenspace_le_span (hab : a < b) (μ : RadonSignedMeasure (Icc a b))
       rw [h1, h2]; ring)
     (by simp [hsol.dy_left, hsol₀.dy_left]; ring)
   have hdep : z₀ • u - z • u₀ = 0 := h10RepL_injective hab (ContinuousMap.ext fun t ↦ by
-    have hpt := hzero.1 t.2
+    have hpt := hzero.1 t.property
     dsimp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hpt
-    rw [Set.projIcc_of_mem hab.le t.2] at hpt
-    simp only [map_sub, map_smul, map_zero, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-      ContinuousMap.zero_apply, smul_eq_mul]
+    rw [Set.projIcc_of_mem hab.le t.property] at hpt
+    simp only [map_sub, map_smul, map_zero, sub_apply, smul_apply, zero_apply, smul_eq_mul]
     exact hpt)
   rw [Submodule.mem_span_singleton]
   refine ⟨z / z₀, ?_⟩

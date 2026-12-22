@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
+import Mathlib.RingTheory.TwoSidedIdeal.Kernel
+
 /-!
 # Multi-Parameter Quantum Affine Space
 
@@ -205,7 +207,7 @@ theorem eq_iff_coeff {f g : QuantumAffineSpace q} :
 
 @[simp, grind =] theorem coeff_basis (α β : Fin n → ℕ) :
     coeff β (basis α : QuantumAffineSpace q) = if α = β then 1 else 0 := by
-  simp [coeff_def, basis_def, Finsupp.single_apply]
+  simp [coeff_def, basis_def, Finsupp.single_apply, eq_comm]
 
 theorem coeff_basis_self (α : Fin n → ℕ) : coeff α (basis α : QuantumAffineSpace q) = 1 := by simp
 
@@ -761,11 +763,11 @@ theorem basis_mem_grade (α : Fin n → ℕ) : (basis α : QuantumAffineSpace q)
 
 /-- Every canonical generator `gen i` has homogeneous degree `1`. -/
 theorem gen_mem_grade_one (i : Fin n) : (gen i : QuantumAffineSpace q) ∈ grade q 1 := by
-  simpa [gen_def] using basis_mem_grade q (Pi.single i 1)
+  simp [gen_def]
 
 /-- The multiplicative identity `1` has homogeneous degree `0`. -/
 theorem one_mem_grade_zero : (1 : QuantumAffineSpace q) ∈ grade q 0 := by
-  simpa [basis_zero] using basis_mem_grade q 0
+  simp
 
 /-- Every scalar `algebraMap R _ r` has homogeneous degree `0`. -/
 theorem algebraMap_mem_grade_zero (r : R) : algebraMap R (QuantumAffineSpace q) r ∈ grade q 0 :=
@@ -842,7 +844,7 @@ instance instGradedMonoid : SetLike.GradedMonoid (grade q) where
     have hαd : totalDeg α = d := by by_contra h; exact (Finsupp.mem_support_iff.mp hα) (hu α h)
     have hβe : totalDeg β = e := by by_contra h; exact (Finsupp.mem_support_iff.mp hβ) (hv β h)
     rw [smul_mul_smul_comm, basis_mul_basis, smul_smul]
-    exact Submodule.smul_mem _ _ (by simpa [totalDeg_add, hαd, hβe] using basis_mem_grade q (α + β))
+    exact Submodule.smul_mem _ _ (by simp [totalDeg_add, hαd, hβe])
 
 private theorem coe_decomposeConstr_apply (f : QuantumAffineSpace q) (d : ℕ) :
     ((((basisMonomials q).constr R fun α ↦
@@ -873,9 +875,9 @@ noncomputable instance instGradedAlgebra : GradedAlgebra (grade q) where
     (fun d y ↦ DFinsupp.ext fun k ↦ Subtype.ext <| by
       rw [DirectSum.coeAddMonoidHom_of, coe_decomposeConstr_apply]
       by_cases hdk : d = k
-      · subst hdk; simp [gradeProj_eq_self_of_mem_grade q y.2]
+      · subst hdk; simp [gradeProj_eq_self_of_mem_grade q y.property]
       · simp [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hdk),
-          gradeProj_eq_zero_of_mem_grade_ne q y.2 hdk])
+          gradeProj_eq_zero_of_mem_grade_ne q y.property hdk])
     (fun _ _ hx hy ↦ by simp only [map_add, hx, hy])
 
 @[simp, grind =] theorem coe_decompose_eq_gradeProj (f : QuantumAffineSpace q) (d : ℕ) :
@@ -902,13 +904,13 @@ noncomputable def gradeOneLinearEquiv : (Fin n → R) ≃ₗ[R] ↥(grade q 1) w
   map_smul' _ _ := Subtype.ext <| by
     simp only [Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, RingHom.id_apply,
       SetLike.val_smul]
-  invFun x i := coeff (Pi.single i 1) x.1
+  invFun x i := coeff (Pi.single i 1) x.val
   left_inv v := by exact funext (coeff_single_sum_smul_gen q v)
   right_inv x := Subtype.ext <| by
     ext α; by_cases hdeg : totalDeg α = 1
     · rcases (totalDeg_eq_one_iff α).mp hdeg with ⟨j, rfl⟩
-      exact coeff_single_sum_smul_gen q (fun i ↦ coeff (Pi.single i 1) x.1) j
-    · rw [x.2 α hdeg, map_sum]; exact Finset.sum_eq_zero fun i _ ↦ by
+      exact coeff_single_sum_smul_gen q (fun i ↦ coeff (Pi.single i 1) x.val) j
+    · rw [x.property α hdeg, map_sum]; exact Finset.sum_eq_zero fun i _ ↦ by
         have hne : (Pi.single i (1 : ℕ) : Fin n → ℕ) ≠ α := fun h ↦ hdeg (h ▸ totalDeg_single i 1)
         simp [hne]
 
@@ -916,7 +918,7 @@ noncomputable def gradeOneLinearEquiv : (Fin n → R) ≃ₗ[R] ↥(grade q 1) w
     (gradeOneLinearEquiv q v : QuantumAffineSpace q) = ∑ i : Fin n, v i • gen i := rfl
 
 @[simp, grind =] theorem gradeOneLinearEquiv_symm_apply (x : ↥(grade q 1)) (i : Fin n) :
-    (gradeOneLinearEquiv q).symm x i = coeff (Pi.single i 1) x.1 := rfl
+    (gradeOneLinearEquiv q).symm x i = coeff (Pi.single i 1) x.val := rfl
 
 /-- Canonical `R`-basis of `↥(grade q 1)` given by `⟨gen i, gen_mem_grade_one q i⟩`. -/
 noncomputable def gradeOneBasis : Module.Basis (Fin n) R ↥(grade q 1) :=
@@ -933,7 +935,7 @@ theorem gradeOneBasis_def :
     (fun h ↦ absurd (Finset.mem_univ i) h)]; simp
 
 @[simp, grind =] theorem gradeOneBasis_repr_apply (x : ↥(grade q 1)) (i : Fin n) :
-    (gradeOneBasis q).repr x i = coeff (Pi.single i 1) x.1 := by simp [gradeOneBasis_def]
+    (gradeOneBasis q).repr x i = coeff (Pi.single i 1) x.val := by simp [gradeOneBasis_def]
 end GradeSubmodule
 section GradedLift
 variable {q : Matrix (Fin n) (Fin n) R} {A : Type*} [Semiring A] [Algebra R A]

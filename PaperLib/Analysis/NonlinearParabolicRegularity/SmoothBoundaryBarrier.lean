@@ -5,6 +5,7 @@ public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -429,58 +430,58 @@ private lemma exists_smooth_defining_raw {Ω : Set (EuclideanSpace ℝ (Fin m))}
   obtain ⟨t, ht_cov⟩ := hΩ.isCompact_closure.elim_nhds_subcover'
     (fun y₀ _ ↦ ball y₀ (r_fn y₀)) (fun y₀ hy₀ ↦ ball_mem_nhds _ (hr_pos y₀ hy₀))
   let bump : closure Ω → ContDiffBump (0 : EuclideanSpace ℝ (Fin m)) := fun p ↦
-    ⟨r_fn p.1, 2 * r_fn p.1, hr_pos p.1 p.2, by linarith [hr_pos p.1 p.2]⟩
-  let b : closure Ω → EuclideanSpace ℝ (Fin m) → ℝ := fun p y ↦ (bump p) (y - p.1)
+    ⟨r_fn p.val, 2 * r_fn p.val, hr_pos p.val p.property, by linarith [hr_pos p.val p.property]⟩
+  let b : closure Ω → EuclideanSpace ℝ (Fin m) → ℝ := fun p y ↦ (bump p) (y - p.val)
   have hb_cd : ∀ p : closure Ω, ContDiff ℝ ∞ (b p) := fun p ↦
     (bump p).contDiff.comp (contDiff_id.sub contDiff_const)
   have hb_nonneg : ∀ p y, 0 ≤ b p y := fun p y ↦ (bump p).nonneg
-  have hb_one : ∀ p y, y ∈ ball p.1 (r_fn p.1) → b p y = 1 := fun p y hy ↦ by
+  have hb_one : ∀ p y, y ∈ ball p.val (r_fn p.val) → b p y = 1 := fun p y hy ↦ by
     apply (bump p).one_of_mem_closedBall
     rw [mem_closedBall, dist_zero_right, ← dist_eq_norm]
     exact (mem_ball.mp hy).le
-  have hb_tsupp : ∀ p, tsupport (b p) ⊆ closedBall p.1 (2 * r_fn p.1) := fun p ↦ by
+  have hb_tsupp : ∀ p, tsupport (b p) ⊆ closedBall p.val (2 * r_fn p.val) := fun p ↦ by
     refine closure_minimal (fun y hy ↦ ?_) isClosed_closedBall
-    have h1 : y - p.1 ∈ tsupport (bump p) := subset_tsupport _ hy
+    have h1 : y - p.val ∈ tsupport (bump p) := subset_tsupport _ hy
     rw [ContDiffBump.tsupport_eq] at h1
     simpa [mem_closedBall, dist_eq_norm, bump] using h1
-  let ρ₀ : EuclideanSpace ℝ (Fin m) → ℝ := fun y ↦ ∑ p ∈ t, b p y * (-φ_fn p.1 y)
+  let ρ₀ : EuclideanSpace ℝ (Fin m) → ℝ := fun y ↦ ∑ p ∈ t, b p y * (-φ_fn p.val y)
   refine ⟨ρ₀, ?_, ?_, ?_, ?_⟩
-  · exact ContDiff.sum fun p _ ↦ (hb_cd p).mul (hφ_smooth p.1 p.2).neg
+  · exact ContDiff.sum fun p _ ↦ (hb_cd p).mul (hφ_smooth p.val p.property).neg
   · intro y hyΩ
-    have hnonneg : ∀ p ∈ t, 0 ≤ b p y * (-φ_fn p.1 y) := fun p _ ↦ by
+    have hnonneg : ∀ p ∈ t, 0 ≤ b p y * (-φ_fn p.val y) := fun p _ ↦ by
       by_cases hb0 : b p y = 0
       · simp [hb0]
-      · have hy_cb : y ∈ closedBall p.1 (2 * r_fn p.1) :=
+      · have hy_cb : y ∈ closedBall p.val (2 * r_fn p.val) :=
           hb_tsupp p (subset_tsupport _ hb0)
-        exact mul_nonneg (hb_nonneg p y) (neg_nonneg.mpr (hφ_neg p.1 p.2 y hy_cb hyΩ).le)
+        exact mul_nonneg (hb_nonneg p y) (neg_nonneg.mpr (hφ_neg p.val p.property y hy_cb hyΩ).le)
     obtain ⟨p₀, hp₀t, hp₀_ball⟩ := mem_iUnion₂.mp (ht_cov (subset_closure hyΩ))
-    have hpos_p₀ : 0 < b p₀ y * (-φ_fn p₀.1 y) := by
+    have hpos_p₀ : 0 < b p₀ y * (-φ_fn p₀.val y) := by
       rw [hb_one p₀ y hp₀_ball, one_mul, neg_pos]
-      exact hφ_neg p₀.1 p₀.2 y (by
-        rw [mem_closedBall]; linarith [mem_ball.mp hp₀_ball, hr_pos p₀.1 p₀.2]) hyΩ
+      exact hφ_neg p₀.val p₀.property y (by
+        rw [mem_closedBall]; linarith [mem_ball.mp hp₀_ball, hr_pos p₀.val p₀.property]) hyΩ
     exact Finset.sum_pos' hnonneg ⟨p₀, hp₀t, hpos_p₀⟩
   · intro y hy_fr
     refine Finset.sum_eq_zero fun p _ ↦ ?_
     by_cases hb0 : b p y = 0
     · simp [hb0]
-    · have hy_cb : y ∈ closedBall p.1 (2 * r_fn p.1) :=
+    · have hy_cb : y ∈ closedBall p.val (2 * r_fn p.val) :=
         hb_tsupp p (subset_tsupport _ hb0)
-      rw [(hφ_fr p.1 p.2 y hy_cb hy_fr).1]; simp
+      rw [(hφ_fr p.val p.property y hy_cb hy_fr).1]; simp
   · intro y hy_fr ν' hν'
     have hterm_grad : ∀ p : closure Ω,
-        ∃ c_p : ℝ, 0 ≤ c_p ∧ (y ∈ ball p.1 (r_fn p.1) → 0 < c_p) ∧
-          gradient (fun z ↦ b p z * (-φ_fn p.1 z)) y = c_p • ν' := by
+        ∃ c_p : ℝ, 0 ≤ c_p ∧ (y ∈ ball p.val (r_fn p.val) → 0 < c_p) ∧
+          gradient (fun z ↦ b p z * (-φ_fn p.val z)) y = c_p • ν' := by
       intro p
-      by_cases hy_cb : y ∈ closedBall p.1 (2 * r_fn p.1)
-      · obtain ⟨hφ0, hgr⟩ := hφ_fr p.1 p.2 y hy_cb hy_fr
+      by_cases hy_cb : y ∈ closedBall p.val (2 * r_fn p.val)
+      · obtain ⟨hφ0, hgr⟩ := hφ_fr p.val p.property y hy_cb hy_fr
         obtain ⟨hgr_eq, hgr_pos⟩ := hgr ν' hν'
-        refine ⟨b p y * ‖gradient (φ_fn p.1) y‖,
+        refine ⟨b p y * ‖gradient (φ_fn p.val) y‖,
           mul_nonneg (hb_nonneg p y) hgr_pos.le,
           fun hyb ↦ by rw [hb_one p y hyb, one_mul]; exact hgr_pos, ?_⟩
         have hfd_b : HasFDerivAt (b p) (fderiv ℝ (b p) y) y :=
           ((hb_cd p).differentiable (by simp) y).hasFDerivAt
-        have hfd_φ : HasFDerivAt (fun z ↦ -φ_fn p.1 z) (fderiv ℝ (fun z ↦ -φ_fn p.1 z) y) y :=
-          ((hφ_smooth p.1 p.2).neg.differentiable (by simp) y).hasFDerivAt
+        have hfd_φ : HasFDerivAt (fun z ↦ -φ_fn p.val z) (fderiv ℝ (fun z ↦ -φ_fn p.val z) y) y :=
+          ((hφ_smooth p.val p.property).neg.differentiable (by simp) y).hasFDerivAt
         have hmul := hfd_b.fun_mul hfd_φ
         rw [hφ0, neg_zero, zero_smul, add_zero] at hmul
         apply ext_inner_right ℝ; intro v
@@ -488,18 +489,18 @@ private lemma exists_smooth_defining_raw {Ω : Set (EuclideanSpace ℝ (Fin m))}
           smul_apply, smul_eq_mul, mul_smul, inner_smul_left,
           ← hgr_eq, inner_neg_left, gradient, InnerProductSpace.toDual_symm_apply]
         simp
-      · have hev0 : (fun z ↦ b p z * (-φ_fn p.1 z)) =ᶠ[𝓝 y] fun _ ↦ (0 : ℝ) := by
+      · have hev0 : (fun z ↦ b p z * (-φ_fn p.val z)) =ᶠ[𝓝 y] fun _ ↦ (0 : ℝ) := by
           have hnot_tsupp : y ∉ tsupport (b p) := fun h ↦ hy_cb (hb_tsupp p h)
           filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hnot_tsupp] with z hz
           simp [hz]
         refine ⟨0, le_rfl, fun hyb ↦ absurd (by
-          rw [mem_closedBall]; linarith [mem_ball.mp hyb, hr_pos p.1 p.2]) hy_cb, ?_⟩
+          rw [mem_closedBall]; linarith [mem_ball.mp hyb, hr_pos p.val p.property]) hy_cb, ?_⟩
         rw [gradient, hev0.fderiv_eq]
         simp
     choose c_fn hc_nonneg hc_pos hc_eq using hterm_grad
-    have hsum_fd : HasFDerivAt ρ₀ (∑ p ∈ t, fderiv ℝ (fun z ↦ b p z * (-φ_fn p.1 z)) y) y :=
+    have hsum_fd : HasFDerivAt ρ₀ (∑ p ∈ t, fderiv ℝ (fun z ↦ b p z * (-φ_fn p.val z)) y) y :=
       HasFDerivAt.fun_sum fun p _ ↦
-        (((hb_cd p).mul (hφ_smooth p.1 p.2).neg).differentiable (by simp) y).hasFDerivAt
+        (((hb_cd p).mul (hφ_smooth p.val p.property).neg).differentiable (by simp) y).hasFDerivAt
     have hgrad_sum : gradient ρ₀ y = (∑ p ∈ t, c_fn p) • ν' := by
       apply ext_inner_right ℝ; intro v
       rw [gradient, InnerProductSpace.toDual_symm_apply, hsum_fd.fderiv,
@@ -798,15 +799,15 @@ theorem exists_unitGradientDefiningFn {Ω : Set (EuclideanSpace ℝ (Fin m))}
       local_grad_sq_error_le_rho hΩ hU_open hU_sub hρ_cd hρ_pos hρ_fr hρ_grad_norm_fr hy₀
   obtain ⟨t_err, ht_err_cov⟩ := hΩ.isCompact_closure.elim_nhds_subcover'
     (fun y₀ _ ↦ ball y₀ (r_loc y₀)) (fun y₀ hy₀ ↦ ball_mem_nhds _ (hr_loc_pos y₀ hy₀))
-  let C₁ : ℝ := ∑ p ∈ t_err, C_loc p.1
-  have hC₁_nonneg : 0 ≤ C₁ := Finset.sum_nonneg fun p _ ↦ hC_loc_nonneg p.1 p.2
+  let C₁ : ℝ := ∑ p ∈ t_err, C_loc p.val
+  have hC₁_nonneg : 0 ≤ C₁ := Finset.sum_nonneg fun p _ ↦ hC_loc_nonneg p.val p.property
   have hC₁_err : ∀ y ∈ closure Ω, |1 - ‖gradient ρ y‖ ^ 2| ≤ C₁ * ρ y := by
     intro y hy
     obtain ⟨p₀, hp₀t, hp₀_ball⟩ := mem_iUnion₂.mp (ht_err_cov hy)
-    have hle1 : |1 - ‖gradient ρ y‖ ^ 2| ≤ C_loc p₀.1 * ρ y :=
-      hloc_err p₀.1 p₀.2 y ⟨hy, hp₀_ball⟩
-    have hCp₀_le : C_loc p₀.1 ≤ C₁ :=
-      Finset.single_le_sum (fun p _ ↦ hC_loc_nonneg p.1 p.2) hp₀t
+    have hle1 : |1 - ‖gradient ρ y‖ ^ 2| ≤ C_loc p₀.val * ρ y :=
+      hloc_err p₀.val p₀.property y ⟨hy, hp₀_ball⟩
+    have hCp₀_le : C_loc p₀.val ≤ C₁ :=
+      Finset.single_le_sum (fun p _ ↦ hC_loc_nonneg p.val p.property) hp₀t
     exact hle1.trans (mul_le_mul_of_nonneg_right hCp₀_le (hρ_nonneg y hy))
   have hρ_cont_cl : ContinuousOn ρ (closure Ω) := hρ_cd.continuousOn.mono hU_sub
   have hgrad_cont_U : ContinuousOn (gradient ρ) U := by
@@ -838,15 +839,15 @@ theorem exists_unitGradientDefiningFn {Ω : Set (EuclideanSpace ℝ (Fin m))}
   have hr₁_ex : ∃ r₁ : ℝ, 0 < r₁ ∧ ∀ y ∈ closure Ω, ρ y ≤ r₁ → (1 / 2 : ℝ) ≤ ‖gradient ρ y‖ := by
     let K : Set (EuclideanSpace ℝ (Fin m)) := {y ∈ closure Ω | ‖gradient ρ y‖ ≤ (1 / 2 : ℝ)}
     have hK_closed : IsClosed K := by
-      have h1 : IsClosed {y : closure Ω | ‖gradient ρ y.1‖ ≤ (1 / 2 : ℝ)} :=
+      have h1 : IsClosed {y : closure Ω | ‖gradient ρ y.val‖ ≤ (1 / 2 : ℝ)} :=
         isClosed_le
           (continuous_norm.comp (continuousOn_iff_continuous_domRestrict.mp hgrad_cont_cl))
           continuous_const
-      have hK_eq : K = Subtype.val '' {y : closure Ω | ‖gradient ρ y.1‖ ≤ (1 / 2 : ℝ)} := by
+      have hK_eq : K = Subtype.val '' {y : closure Ω | ‖gradient ρ y.val‖ ≤ (1 / 2 : ℝ)} := by
         ext y; simp [K, and_comm]
       rw [hK_eq]
       exact (isCompact_iff_isCompact_univ.mp hΩ.isCompact_closure |>.of_isClosed_subset
-        h1 (subset_univ _)).image continuous_subtype_val |>.isClosed
+        h1 (subset_univ _)).image continuous_subtypeVal |>.isClosed
     have hK_compact : IsCompact K :=
       hΩ.isCompact_closure.of_isClosed_subset hK_closed (fun _ hy ↦ hy.1)
     by_cases hK_ne : K.Nonempty

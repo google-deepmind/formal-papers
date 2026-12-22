@@ -7,19 +7,27 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Basic.Real.Pointwise
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -39,7 +47,15 @@ Sobolev predicates `MemExpW1InftyPos ρ f` on `(0, ∞)` and `MemExpW1Infty ρ f
   `MeasureTheory.expSupNorm_nonneg`, `MeasureTheory.mul_norm_le_expSupNorm`,
   `MeasureTheory.expSupNorm_le`, `MeasureTheory.expSupNorm_le_iff`,
   `MeasureTheory.ExpBoundedOnIci.mono`, `MeasureTheory.ExpBoundedOnIci.add`,
-  `MeasureTheory.ExpBoundedOnIci.smul`, `MeasureTheory.ExpBoundedOnIci.mul_id_of_lt`,
+  `MeasureTheory.ExpBoundedOnIci.sub`, `MeasureTheory.ExpBoundedOnIci.smul`,
+  `MeasureTheory.expSupNorm_smul`, `MeasureTheory.ExpBoundedOnIci.mul`,
+  `MeasureTheory.expSupNorm_mul_le`, `MeasureTheory.ExpBoundedOnIci.tendsto_zero`,
+  `MeasureTheory.ExpBoundedOnIci.mul_id_of_lt`,
+  `MeasureTheory.expBoundedOnIci_exp_neg`, `MeasureTheory.expSupNorm_exp_neg`,
+  `MeasureTheory.expBoundedOnIci_cexp_neg`, `MeasureTheory.expSupNorm_cexp_neg`,
+  `MeasureTheory.ExpBoundedOnIci.integrableOn_Ioi`,
+  `MeasureTheory.norm_integral_Ioi_le_of_expBoundedOnIci`,
+  `MeasureTheory.ExpBoundedOnIci.tailIntegral`, `MeasureTheory.expSupNorm_tailIntegral_le`,
   `MeasureTheory.expSupNorm_eq_zero_of_not_expBoundedOnIci`, `MeasureTheory.expSupNorm_zero_id`.
 * `MeasureTheory.MemExpW1InftyPos`, `MeasureTheory.memExpW1InftyPos_def`,
   `MeasureTheory.memExpW1InftyPos_iff`, `MeasureTheory.MemExpW1Infty`,
@@ -50,6 +66,11 @@ Sobolev predicates `MemExpW1InftyPos ρ f` on `(0, ∞)` and `MemExpW1Infty ρ f
   `MeasureTheory.MemExpW1Infty.translate_pos`,
   `MeasureTheory.memExpW1InftyPos_of_locallyLipschitzOn`,
   `MeasureTheory.memExpW1Infty_of_locallyLipschitzOn`.
+
+## References
+
+* J. Douglas Wright, *A simple model of radiating solitary waves*, arXiv:2202.06339 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +80,7 @@ noncomputable section
 namespace MeasureTheory
 
 open Filter MeasureTheory Set TopologicalSpace intervalIntegral
-open scoped ENNReal InnerProductSpace Interval NNReal Topology
+open scoped ENNReal InnerProductSpace Interval NNReal Pointwise Topology
 
 /-! ### Section 1: Exponentially weighted half-line supremum norm -/
 
@@ -221,6 +242,198 @@ theorem expSupNorm_zero_id : expSupNorm 0 (fun t : ℝ ↦ t) = 0 := by
   have hle := hC (max C 0 + 1) (by positivity)
   simp only [zero_mul, Real.exp_zero, one_mul, Real.norm_eq_abs] at hle
   rw [abs_of_pos (by positivity : 0 < max C 0 + 1)] at hle; linarith [le_max_left C 0]
+
+/-- The image of `[0, ∞)` under `t ↦ exp (ρ * t) * ‖f t‖` is nonempty. -/
+theorem nonempty_expWeight_image (ρ : ℝ) {E : Type*} [NormedAddCommGroup E] (f : ℝ → E) :
+    ((fun t : ℝ ↦ Real.exp (ρ * t) * ‖f t‖) '' Set.Ici 0).Nonempty :=
+  ⟨Real.exp (ρ * 0) * ‖f 0‖, 0, Set.self_mem_Ici, rfl⟩
+
+/-- The zero function satisfies `ExpBoundedOnIci ρ` for every `ρ : ℝ`. -/
+theorem expBoundedOnIci_zero (ρ : ℝ) {E : Type*} [NormedAddCommGroup E] :
+    ExpBoundedOnIci ρ (0 : ℝ → E) :=
+  (expBoundedOnIci_iff ρ 0).mpr ⟨0, fun _ _ ↦ by simp⟩
+
+/-- Closure of `ExpBoundedOnIci` under pointwise subtraction. -/
+theorem ExpBoundedOnIci.sub {ρ : ℝ} {E : Type*} [NormedAddCommGroup E] {f g : ℝ → E}
+    (hf : ExpBoundedOnIci ρ f) (hg : ExpBoundedOnIci ρ g) : ExpBoundedOnIci ρ (f - g) := by
+  rw [sub_eq_add_neg]; exact hf.add hg.neg
+
+/-- Triangle inequality for subtraction in `expSupNorm` guarded by `ExpBoundedOnIci`. -/
+theorem expSupNorm_sub_le {ρ : ℝ} {E : Type*} [NormedAddCommGroup E] {f g : ℝ → E}
+    (hf : ExpBoundedOnIci ρ f) (hg : ExpBoundedOnIci ρ g) :
+    expSupNorm ρ (f - g) ≤ expSupNorm ρ f + expSupNorm ρ g := by
+  rw [sub_eq_add_neg]; simpa [expSupNorm_neg] using expSupNorm_add_le hf hg.neg
+
+/-- Homogeneity of `expSupNorm` under scalar multiplication. -/
+theorem expSupNorm_smul (ρ : ℝ) {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (c : 𝕜) (f : ℝ → E) :
+    expSupNorm ρ (c • f) = ‖c‖ * expSupNorm ρ f := by
+  rw [expSupNorm_def, expSupNorm_def]
+  have hset :
+      (fun t : ℝ ↦ Real.exp (ρ * t) * ‖(c • f) t‖) '' Set.Ici (0 : ℝ) =
+        ‖c‖ • ((fun t : ℝ ↦ Real.exp (ρ * t) * ‖f t‖) '' Set.Ici (0 : ℝ)) := by
+    ext x
+    simp only [Set.mem_image, Set.mem_smul_set, smul_eq_mul, Pi.smul_apply, norm_smul]
+    constructor
+    · rintro ⟨t, ht, rfl⟩
+      exact ⟨Real.exp (ρ * t) * ‖f t‖, ⟨t, ht, rfl⟩, by ring⟩
+    · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+      exact ⟨t, ht, by ring⟩
+  rw [hset, Real.sSup_smul_of_nonneg (norm_nonneg c), smul_eq_mul]
+
+/-- Pointwise multiplication maps `ExpBoundedOnIci ρ₁` and `ExpBoundedOnIci ρ₂` into
+`ExpBoundedOnIci (ρ₁ + ρ₂)` for any normed ring `R`. -/
+theorem ExpBoundedOnIci.mul {ρ₁ ρ₂ : ℝ} {R : Type*} [NormedRing R] {f g : ℝ → R}
+    (hf : ExpBoundedOnIci ρ₁ f) (hg : ExpBoundedOnIci ρ₂ g) :
+    ExpBoundedOnIci (ρ₁ + ρ₂) (fun t ↦ f t * g t) := by
+  refine (expBoundedOnIci_iff (ρ₁ + ρ₂) _).mpr
+    ⟨expSupNorm ρ₁ f * expSupNorm ρ₂ g, fun t ht ↦ ?_⟩
+  calc
+    Real.exp ((ρ₁ + ρ₂) * t) * ‖f t * g t‖
+        ≤ Real.exp ((ρ₁ + ρ₂) * t) * (‖f t‖ * ‖g t‖) :=
+      mul_le_mul_of_nonneg_left (norm_mul_le _ _) (Real.exp_nonneg _)
+    _ = (Real.exp (ρ₁ * t) * ‖f t‖) * (Real.exp (ρ₂ * t) * ‖g t‖) := by
+      rw [add_mul, Real.exp_add]; ring
+    _ ≤ expSupNorm ρ₁ f * expSupNorm ρ₂ g :=
+      mul_le_mul (mul_norm_le_expSupNorm hf ht) (mul_norm_le_expSupNorm hg ht)
+        (mul_nonneg (Real.exp_nonneg _) (norm_nonneg _)) (expSupNorm_nonneg ρ₁ f)
+
+/-- Submultiplicativity of `expSupNorm` across weights in a normed ring `R`. -/
+theorem expSupNorm_mul_le {ρ₁ ρ₂ : ℝ} {R : Type*} [NormedRing R] {f g : ℝ → R}
+    (hf : ExpBoundedOnIci ρ₁ f) (hg : ExpBoundedOnIci ρ₂ g) :
+    expSupNorm (ρ₁ + ρ₂) (fun t ↦ f t * g t) ≤ expSupNorm ρ₁ f * expSupNorm ρ₂ g := by
+  refine expSupNorm_le fun t ht ↦ ?_
+  calc
+    Real.exp ((ρ₁ + ρ₂) * t) * ‖f t * g t‖
+        ≤ Real.exp ((ρ₁ + ρ₂) * t) * (‖f t‖ * ‖g t‖) :=
+      mul_le_mul_of_nonneg_left (norm_mul_le _ _) (Real.exp_nonneg _)
+    _ = (Real.exp (ρ₁ * t) * ‖f t‖) * (Real.exp (ρ₂ * t) * ‖g t‖) := by
+      rw [add_mul, Real.exp_add]; ring
+    _ ≤ expSupNorm ρ₁ f * expSupNorm ρ₂ g :=
+      mul_le_mul (mul_norm_le_expSupNorm hf ht) (mul_norm_le_expSupNorm hg ht)
+        (mul_nonneg (Real.exp_pos _).le (norm_nonneg _)) (expSupNorm_nonneg ρ₁ f)
+
+/-- Every function satisfying `ExpBoundedOnIci ρ f` with `0 < ρ` decays to `0` at `+∞`. -/
+theorem ExpBoundedOnIci.tendsto_zero {ρ : ℝ} {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    (hρ : 0 < ρ) (hf : ExpBoundedOnIci ρ f) : Filter.Tendsto f Filter.atTop (nhds 0) := by
+  have hmul : Filter.Tendsto (fun t : ℝ ↦ -(ρ * t)) Filter.atTop Filter.atBot :=
+    Filter.tendsto_neg_atTop_atBot.comp (Filter.Tendsto.const_mul_atTop hρ Filter.tendsto_id)
+  have hexp :
+      Filter.Tendsto (fun t : ℝ ↦ expSupNorm ρ f * Real.exp (-(ρ * t)))
+        Filter.atTop (nhds 0) := by
+    simpa using (Real.tendsto_exp_atBot.comp hmul).const_mul (expSupNorm ρ f)
+  refine squeeze_zero_norm' ?_ hexp
+  filter_upwards [Filter.eventually_ge_atTop (0 : ℝ)] with t ht
+  exact norm_le_expSupNorm_mul_exp_neg hf ht
+
+/-- Real decaying exponentials `t ↦ Real.exp (-a * t)` satisfy `ExpBoundedOnIci ρ` whenever
+`ρ ≤ a`. -/
+theorem expBoundedOnIci_exp_neg {ρ a : ℝ} (h : ρ ≤ a) :
+    ExpBoundedOnIci ρ (fun t : ℝ ↦ Real.exp (-a * t)) := by
+  refine (expBoundedOnIci_iff ρ _).mpr ⟨1, fun t ht ↦ ?_⟩
+  rw [Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_add]
+  exact Real.exp_le_one_iff.mpr (by nlinarith)
+
+/-- The `expSupNorm` of `t ↦ Real.exp (-a * t)` equals `1` whenever `ρ ≤ a`. -/
+theorem expSupNorm_exp_neg {ρ a : ℝ} (h : ρ ≤ a) :
+    expSupNorm ρ (fun t : ℝ ↦ Real.exp (-a * t)) = 1 := by
+  apply le_antisymm
+  · refine expSupNorm_le fun t ht ↦ ?_
+    rw [Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_add]
+    exact Real.exp_le_one_iff.mpr (by nlinarith)
+  · simpa using mul_norm_le_expSupNorm (expBoundedOnIci_exp_neg h) (le_refl (0 : ℝ))
+
+/-- Complex decaying exponentials `t ↦ Complex.exp (-α * t)` satisfy `ExpBoundedOnIci ρ`
+whenever `ρ ≤ α.re`. -/
+theorem expBoundedOnIci_cexp_neg {ρ : ℝ} {α : ℂ} (h : ρ ≤ α.re) :
+    ExpBoundedOnIci ρ (fun t : ℝ ↦ Complex.exp (-α * (t : ℂ))) := by
+  refine (expBoundedOnIci_iff ρ _).mpr ⟨1, fun t ht ↦ ?_⟩
+  rw [Complex.norm_exp]
+  have hre : (-α * (t : ℂ)).re = -α.re * t := by simp
+  rw [hre, ← Real.exp_add]
+  exact Real.exp_le_one_iff.mpr (by nlinarith)
+
+/-- The `expSupNorm` of `t ↦ Complex.exp (-α * t)` equals `1` whenever `ρ ≤ α.re`. -/
+theorem expSupNorm_cexp_neg {ρ : ℝ} {α : ℂ} (h : ρ ≤ α.re) :
+    expSupNorm ρ (fun t : ℝ ↦ Complex.exp (-α * (t : ℂ))) = 1 := by
+  apply le_antisymm
+  · refine expSupNorm_le fun t ht ↦ ?_
+    rw [Complex.norm_exp]
+    have hre : (-α * (t : ℂ)).re = -α.re * t := by simp
+    rw [hre, ← Real.exp_add]
+    exact Real.exp_le_one_iff.mpr (by nlinarith)
+  · simpa using mul_norm_le_expSupNorm (expBoundedOnIci_cexp_neg h) (le_refl (0 : ℝ))
+
+/-- Any measurable function satisfying `ExpBoundedOnIci ρ f` with `0 < ρ` is Bochner integrable on
+`(t₀, ∞)` for every `t₀ ≥ 0`. -/
+theorem ExpBoundedOnIci.integrableOn_Ioi {ρ t₀ : ℝ} {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} (hρ : 0 < ρ)
+    (hf_meas : AEStronglyMeasurable f (volume.restrict (Set.Ioi t₀)))
+    (hf : ExpBoundedOnIci ρ f) (ht₀ : 0 ≤ t₀) :
+    IntegrableOn f (Set.Ioi t₀) volume := by
+  have hdom :
+      IntegrableOn (fun s : ℝ ↦ Real.exp (-ρ * s) * expSupNorm ρ f)
+        (Set.Ioi t₀) volume :=
+    (integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hρ) t₀).mul_const (expSupNorm ρ f)
+  refine hdom.mono' hf_meas ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+  have hs0 : 0 ≤ s := ht₀.trans (le_of_lt hs)
+  simpa [neg_mul, mul_comm] using norm_le_expSupNorm_mul_exp_neg hf hs0
+
+/-- Norm bound for the improper tail integral `∫ s in Set.Ioi t₀, f s` when `0 < ρ` and
+`0 ≤ t₀`. -/
+theorem norm_integral_Ioi_le_of_expBoundedOnIci {ρ t₀ : ℝ} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} (hρ : 0 < ρ) (hf : ExpBoundedOnIci ρ f) (ht₀ : 0 ≤ t₀) :
+    ‖∫ s in Set.Ioi t₀, f s‖ ≤ Real.exp (-(ρ * t₀)) / ρ * expSupNorm ρ f := by
+  by_cases hint : IntegrableOn f (Set.Ioi t₀) volume
+  · have hdom :
+        IntegrableOn (fun s : ℝ ↦ Real.exp (-ρ * s) * expSupNorm ρ f)
+          (Set.Ioi t₀) volume :=
+      (integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hρ) t₀).mul_const (expSupNorm ρ f)
+    have hle :
+        (∫ s in Set.Ioi t₀, ‖f s‖) ≤
+          ∫ s in Set.Ioi t₀, Real.exp (-ρ * s) * expSupNorm ρ f := by
+      refine integral_mono_ae hint.norm hdom ?_
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+      have hs0 : 0 ≤ s := ht₀.trans (le_of_lt hs)
+      simpa [neg_mul, mul_comm] using norm_le_expSupNorm_mul_exp_neg hf hs0
+    have heval :
+        (∫ s in Set.Ioi t₀, Real.exp (-ρ * s) * expSupNorm ρ f) =
+          Real.exp (-(ρ * t₀)) / ρ * expSupNorm ρ f := by
+      rw [integral_mul_const, integral_exp_mul_Ioi (neg_lt_zero.mpr hρ) t₀, neg_mul]
+      ring
+    exact (norm_integral_le_integral_norm _).trans (hle.trans_eq heval)
+  · rw [integral_undef hint, norm_zero]
+    exact mul_nonneg (div_nonneg (Real.exp_nonneg _) hρ.le) (expSupNorm_nonneg ρ f)
+
+/-- The tail-integral operator `t₀ ↦ ∫ s in Set.Ioi t₀, f s` preserves `ExpBoundedOnIci ρ` for
+`0 < ρ`. -/
+theorem ExpBoundedOnIci.tailIntegral {ρ : ℝ} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} (hρ : 0 < ρ) (hf : ExpBoundedOnIci ρ f) :
+    ExpBoundedOnIci ρ (fun t₀ : ℝ ↦ ∫ s in Set.Ioi t₀, f s) := by
+  refine (expBoundedOnIci_iff ρ _).mpr ⟨expSupNorm ρ f / ρ, fun t₀ ht₀ ↦ ?_⟩
+  have h := norm_integral_Ioi_le_of_expBoundedOnIci hρ hf ht₀
+  calc
+    Real.exp (ρ * t₀) * ‖∫ s in Set.Ioi t₀, f s‖
+        ≤ Real.exp (ρ * t₀) * (Real.exp (-(ρ * t₀)) / ρ * expSupNorm ρ f) :=
+      mul_le_mul_of_nonneg_left h (Real.exp_nonneg _)
+    _ = (Real.exp (ρ * t₀) * Real.exp (-(ρ * t₀))) * (expSupNorm ρ f / ρ) := by ring
+    _ = expSupNorm ρ f / ρ := by
+      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
+
+/-- Operator-norm bound for the tail integral under `ExpBoundedOnIci ρ f` when `0 < ρ`. -/
+theorem expSupNorm_tailIntegral_le {ρ : ℝ} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} (hρ : 0 < ρ) (hf : ExpBoundedOnIci ρ f) :
+    expSupNorm ρ (fun t₀ : ℝ ↦ ∫ s in Set.Ioi t₀, f s) ≤ expSupNorm ρ f / ρ := by
+  refine expSupNorm_le fun t₀ ht₀ ↦ ?_
+  have h := norm_integral_Ioi_le_of_expBoundedOnIci hρ hf ht₀
+  calc
+    Real.exp (ρ * t₀) * ‖∫ s in Set.Ioi t₀, f s‖
+        ≤ Real.exp (ρ * t₀) * (Real.exp (-(ρ * t₀)) / ρ * expSupNorm ρ f) :=
+      mul_le_mul_of_nonneg_left h (Real.exp_nonneg _)
+    _ = (Real.exp (ρ * t₀) * Real.exp (-(ρ * t₀))) * (expSupNorm ρ f / ρ) := by ring
+    _ = expSupNorm ρ f / ρ := by
+      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
 
 end ExpSupNorm
 
@@ -418,21 +631,15 @@ theorem MemExpW1Infty.congr_ae {ρ : ℝ} {f g : ℝ → ℝ}
 
 /-- The zero function belongs to `MemExpW1InftyPos ρ` for every `ρ : ℝ`. -/
 @[simp] theorem memExpW1InftyPos_zero (ρ : ℝ) : MemExpW1InftyPos ρ (0 : ℝ → ℝ) :=
-  ⟨0, by
-    have hv : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure ℝ)
-        ⟨Set.Ioi 0, isOpen_Ioi⟩ ⊤) = 0 := by rw [← TauCeti.W1p.valueL_apply, map_zero]
-    rw [hv]; exact (Lp.coeFn_zero ℝ ⊤ _).mono fun _ ht ↦ by rw [ht]; simp⟩
+  ⟨0, (TauCeti.W1p.value_zero_ae (mu := (volume : Measure ℝ))
+    (Omega := ⟨Set.Ioi 0, isOpen_Ioi⟩) (p := ⊤)).mono fun _ ht ↦ by rw [ht]; simp⟩
 
 /-- The zero function belongs to `MemExpW1Infty ρ` for every `ρ : ℝ`. -/
 @[simp] theorem memExpW1Infty_zero (ρ : ℝ) : MemExpW1Infty ρ (0 : ℝ → ℝ) :=
   ⟨0, by
-    have hv : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure ℝ) ⊤ ⊤) = 0 := by
-      rw [← TauCeti.W1p.valueL_apply, map_zero]
-    rw [hv]
-    have hz : ⇑(0 : Lp ℝ ⊤ ((volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ))) =ᵐ[volume]
-        0 := by
+    have hz : ⇑(TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure ℝ) ⊤ ⊤)) =ᵐ[volume] 0 := by
       simpa only [Opens.coe_top, Measure.restrict_univ] using
-        Lp.coeFn_zero ℝ ⊤ ((volume : Measure ℝ).restrict ((⊤ : Opens ℝ) : Set ℝ))
+        (TauCeti.W1p.value_zero_ae (mu := (volume : Measure ℝ)) (Omega := ⊤) (p := ⊤))
     exact hz.mono fun _ hx ↦ by rw [hx]; simp⟩
 
 /-- Closure of `MemExpW1InftyPos ρ` under negation. -/

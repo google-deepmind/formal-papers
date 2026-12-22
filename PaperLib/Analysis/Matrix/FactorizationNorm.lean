@@ -40,6 +40,11 @@ witnesses on nontrivial carriers.
 - `Matrix.gammaTwoNorm_le_iff_exists_posSemidef_fromBlocks`.
 - `Matrix.gammaTwoNorm_of_one_lt_l2_opNorm`, `Matrix.hadamardTwoMatrix`,
   `Matrix.gammaTwoNorm_hadamardTwoMatrix`, `Matrix.not_gammaTwoNorm_le_one_nontrivial`.
+
+## References
+
+* Marcel K. Goh, Hamed Hatami, *Block complexity and idempotent Schur multipliers*,
+  arXiv:2506.21752 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,13 +363,7 @@ private lemma continuous_maxRowEuclideanNorm {p q : Type*} [Fintype p] [Fintype 
   rw [heq]
   refine Continuous.comp NNReal.continuous_coe ?_
   refine continuous_finset_sup_fun Finset.univ _ fun i _ ↦ ?_
-  have hnorm : (fun X : Matrix p q 𝕜 ↦ ‖WithLp.toLp 2 (X i)‖₊) =
-      fun X ↦ ⟨Real.sqrt (∑ k : q, ‖X i k‖ ^ 2), Real.sqrt_nonneg _⟩ := by
-    funext X; ext; exact PiLp.norm_eq_of_L2 _
-  rw [hnorm]
-  refine Continuous.subtype_mk
-    (Continuous.sqrt (continuous_finset_sum_fun Finset.univ _ fun k _ ↦ ?_)) _
-  exact (((continuous_apply k).comp (continuous_apply i)).norm).pow 2
+  exact ((PiLp.continuous_toLp 2 (fun _ : q ↦ 𝕜)).comp (continuous_apply i)).nnNorm
 
 private lemma continuous_maxColEuclideanNorm {p q : Type*} [Fintype p] [Fintype q] :
     Continuous (maxColEuclideanNorm : Matrix p q 𝕜 → ℝ) := by

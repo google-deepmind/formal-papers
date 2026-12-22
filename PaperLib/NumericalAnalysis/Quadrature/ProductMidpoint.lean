@@ -27,6 +27,11 @@ midpoint rules on boxes $\prod_{i = 0}^{N - 1} [a_i, b_i]$:
    and coordinatewise $C^2$ error bounds on boxes and uniform cubes with constant $1/24$.
 4. **Exactness and sharpness witnesses**: complex affine exactness, separable product factoring,
    multiaffine and affine exactness, and $2$D quadratic saturation on $[0, 1]^2$.
+
+## References
+
+* Zhongzhichao Wan, Jieao Zhu, Linglong Dai, *Can Continuous Aperture MIMO Achieve Much Better
+  Performance than Discrete MIMO?*, arXiv:2301.08411 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

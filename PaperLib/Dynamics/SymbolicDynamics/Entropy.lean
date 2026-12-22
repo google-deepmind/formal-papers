@@ -3,15 +3,16 @@ module
 public import PaperLib.Dynamics.SymbolicDynamics.Subshift
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
+public import TauCeti.Dynamics.SymbolicDynamics.Basic
 
-import Mathlib.Dynamics.TopologicalEntropy.Subset
+import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
 # Word Complexity, Fekete Submultiplicativity, and Topological Entropy of Subshifts
 
 This module develops the word-complexity and Bowen--Dinaburg topological cover entropy theory of
-one-sided shift-invariant configuration sets and subshifts over finite discrete alphabets,
-corresponding.
+one-sided shift-invariant configuration sets and subshifts over finite discrete alphabets.
 
 Given any configuration set `X ⊆ ℕ → A`, the prefix block set `prefixBlocks X n` records all
 length-`n` prefixes `i : Fin n ↦ x i` of configurations `x ∈ X`, and `wordComplexity X n` denotes
@@ -19,8 +20,8 @@ its cardinality. Under shift invariance `MapsTo (shift 1) X X`, `wordComplexity 
 submultiplicative, so Fekete's lemma (`Subadditive.tendsto_lim`) yields convergence of
 `Real.log (wordComplexity X n) / n` to its infimum over `n ≥ 1` whenever `X` is nonempty.
 Equipping `A` with its discrete uniformity identifies `Dynamics.coverMincard` for the time-`0`
-coordinate entourage with `wordComplexity X n` and identifies `Dynamics.coverEntropy (shift 1) X`
-with the exponential growth rate of `wordComplexity X`.
+coordinate entourage `TauCeti.agreeOn {0}` with `wordComplexity X n` and identifies
+`Dynamics.coverEntropy (shift 1) X` with the exponential growth rate of `wordComplexity X`.
 
 ## Main declarations
 
@@ -36,15 +37,13 @@ with the exponential growth rate of `wordComplexity X`.
   configuration sets and subshifts, its monotonicity, closure invariance, submultiplicativity
   (`wordComplexity_add_le_mul`, `submultiplicative_wordComplexity`), and Fekete convergence
   (`log_wordComplexity_subadditive`, `tendsto_log_wordComplexity_div`).
-* `SymbolicDynamics.FullShift.zeroCoordEntourage`: the time-`0` coordinate entourage
-  `{(z, x) | z 0 = x 0}` on `ℕ → A` and the exact identity
-  `SymbolicDynamics.FullShift.coverMincard_shift_zeroCoordEntourage` equating
-  `Dynamics.coverMincard (shift 1) X (zeroCoordEntourage A) n` with `wordComplexity X n`.
+* `SymbolicDynamics.FullShift.coverMincard_shift_agreeOn_singleton_zero`: exact identity equating
+  `Dynamics.coverMincard (shift 1) X (TauCeti.agreeOn {0}) n` with `wordComplexity X n`.
 * `SymbolicDynamics.FullShift.coverEntropy_shift_eq_expGrowthSup_wordComplexity`,
   `SymbolicDynamics.FullShift.coverEntropy_shift_eq_sInf_log_wordComplexity`, and
   `SymbolicDynamics.FullShift.tendsto_log_wordComplexity_div_coverEntropy`: Bowen--Dinaburg
-  topological cover entropy formulas via word complexity, closure invariance, and full-shift
-  entropy `Real.log (Fintype.card A)`.
+  topological cover entropy formulas via word complexity and full-shift entropy
+  `Real.log (Fintype.card A)`.
 * `SymbolicDynamics.FullShift.Subshift.exists_wordComplexity_le_of_factor` and
   `SymbolicDynamics.FullShift.Subshift.coverEntropy_le_of_factor`: word-complexity domination and
   topological entropy monotonicity along surjective continuous shift-equivariant factor maps
@@ -55,6 +54,11 @@ with the exponential growth rate of `wordComplexity X`.
   `SymbolicDynamics.FullShift.coverEntropy_fullShift_bool_pos`: concrete separation between
   infinite zero-entropy subshifts (`p_X(n) = n + 1`, entropy `0`) and positive-entropy full shifts
   (`p(n) = 2^n`, entropy `log 2 > 0`).
+
+## References
+
+* Vicente Saavedra-Araya, *Distribution of integers with digit restrictions via Markov chains*,
+  arXiv:2411.07418 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +70,7 @@ open scoped ENNReal Topology Uniformity
 
 namespace SymbolicDynamics.FullShift
 
-/-! ### 1. Unit shift iteration and prefix blocks (`\label{def:symdyn-word-complexity}`) -/
+/-! ### 1. Unit shift iteration and prefix blocks -/
 
 section PrefixBlocks
 
@@ -76,34 +80,27 @@ variable {A : Type*}
 @[simp]
 theorem iterate_shift_one (n : ℕ) (x : ℕ → A) :
     (shift (1 : ℕ))^[n] x = shift n x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', ih, ← shift_add, add_comm]
-
-private theorem iterate_shift_one_eq (n : ℕ) :
-    (shift (1 : ℕ) : (ℕ → A) → (ℕ → A))^[n] = shift n :=
-  funext (iterate_shift_one n)
+  rw [shift_iterate, smul_eq_mul, mul_one]
 
 /-- If `X ⊆ ℕ → A` is invariant under the unit left shift `shift 1`, then `X` is invariant under
 `shift k` for every `k : ℕ`. -/
 theorem mapsTo_shift_of_mapsTo_one {X : Set (ℕ → A)} (hinv : MapsTo (shift (1 : ℕ)) X X)
     (k : ℕ) : MapsTo (shift k) X X := by
-  rw [← iterate_shift_one_eq k]
-  exact hinv.iterate k
+  simpa [shift_iterate] using hinv.iterate k
 
 /-- The set `P_n(X)` of length-`n` prefix blocks of a configuration set `X ⊆ ℕ → A`, consisting
 of all words `i : Fin n ↦ x i.1` for `x ∈ X`. -/
 def prefixBlocks (X : Set (ℕ → A)) (n : ℕ) : Set (Fin n → A) :=
-  (fun x (i : Fin n) ↦ x i.1) '' X
+  (fun x (i : Fin n) ↦ x i.val) '' X
 
 /-- Definitional expansion of `prefixBlocks`. -/
 theorem prefixBlocks_def (X : Set (ℕ → A)) (n : ℕ) :
-    prefixBlocks X n = (fun x (i : Fin n) ↦ x i.1) '' X := rfl
+    prefixBlocks X n = (fun x (i : Fin n) ↦ x i.val) '' X := rfl
 
 /-- Membership characterization for `prefixBlocks X n`. -/
 @[simp, grind =]
 theorem mem_prefixBlocks_iff {X : Set (ℕ → A)} {n : ℕ} {w : Fin n → A} :
-    w ∈ prefixBlocks X n ↔ ∃ x ∈ X, (fun i : Fin n ↦ x i.1) = w := Iff.rfl
+    w ∈ prefixBlocks X n ↔ ∃ x ∈ X, (fun i : Fin n ↦ x i.val) = w := Iff.rfl
 
 /-- The empty configuration set has no length-`n` prefix blocks. -/
 @[simp]
@@ -137,7 +134,7 @@ theorem prefixBlocks_univ [Nonempty A] (n : ℕ) :
 `X`. -/
 theorem mem_prefixBlocks_iff_exists_shift_of_mapsTo {X : Set (ℕ → A)}
     (hinv : MapsTo (shift (1 : ℕ)) X X) {n : ℕ} {w : Fin n → A} :
-    w ∈ prefixBlocks X n ↔ ∃ x ∈ X, ∃ k : ℕ, (fun i : Fin n ↦ x (k + i.1)) = w := by
+    w ∈ prefixBlocks X n ↔ ∃ x ∈ X, ∃ k : ℕ, (fun i : Fin n ↦ x (k + i.val)) = w := by
   refine ⟨fun ⟨x, hx, hxw⟩ ↦ ⟨x, hx, 0, by simpa using hxw⟩, ?_⟩
   rintro ⟨x, hx, k, rfl⟩
   exact ⟨shift k x, mapsTo_shift_of_mapsTo_one hinv k hx, rfl⟩
@@ -163,7 +160,7 @@ theorem wordComplexity_zero {X : Set (ℕ → A)} (hX : X.Nonempty) :
     wordComplexity X 0 = 1 := by
   rcases hX with ⟨x, hx⟩
   have : Unique (prefixBlocks X 0) :=
-    { default := ⟨fun i ↦ x i.1, ⟨x, hx, rfl⟩⟩
+    { default := ⟨fun i ↦ x i.val, ⟨x, hx, rfl⟩⟩
       uniq := fun ⟨_, _⟩ ↦ Subtype.ext (Subsingleton.elim _ _) }
   exact Nat.card_unique
 
@@ -230,7 +227,7 @@ theorem patternOfPrefixBlock_config_lt {n : ℕ} (w : Fin n → A) {k : ℕ} (hk
   dite_eq_left hk
 
 private theorem patternOfPrefixBlock_eq_fromConfig (x : ℕ → A) (n : ℕ) :
-    patternOfPrefixBlock (fun i : Fin n ↦ x i.1) = Pattern.fromConfig x (Finset.range n) := by
+    patternOfPrefixBlock (fun i : Fin n ↦ x i.val) = Pattern.fromConfig x (Finset.range n) := by
   refine Pattern.ext_of_support (by simp) fun k hk ↦ ?_
   rw [patternOfPrefixBlock_config_lt _ (Finset.mem_range.mp hk),
     Pattern.fromConfig_config_of_mem x (Finset.range n) hk]
@@ -239,31 +236,32 @@ private theorem patternOfPrefixBlock_eq_fromConfig (x : ℕ → A) (n : ℕ) :
 `Finset.range n`-language `LanguageOn X (Finset.range n)` when `A` has a basepoint. -/
 def prefixBlocksEquivLanguageOn (X : Set (ℕ → A)) (n : ℕ) :
     prefixBlocks X n ≃ LanguageOn X (Finset.range n) where
-  toFun w := ⟨patternOfPrefixBlock w.1, by
-    rcases w.2 with ⟨x, hx, hxw⟩
+  toFun w := ⟨patternOfPrefixBlock w.val, by
+    rcases w.property with ⟨x, hx, hxw⟩
     exact ⟨x, hx, hxw ▸ (patternOfPrefixBlock_eq_fromConfig x n).symm⟩⟩
-  invFun p := ⟨fun i ↦ p.1.config i.1, by
-    rcases p.2 with ⟨x, hx, hxp⟩
+  invFun p := ⟨fun i ↦ p.val.config i.val, by
+    rcases p.property with ⟨x, hx, hxp⟩
     exact ⟨x, hx, funext fun i ↦ hxp ▸
       (Pattern.fromConfig_config_of_mem x (Finset.range n) (Finset.mem_range.mpr i.isLt)).symm⟩⟩
-  left_inv w := Subtype.ext <| funext fun i ↦ patternOfPrefixBlock_config_lt w.1 i.isLt
+  left_inv w := Subtype.ext <| funext fun i ↦ patternOfPrefixBlock_config_lt w.val i.isLt
   right_inv p := by
     apply Subtype.ext
-    rcases p.2 with ⟨x, _, hxp⟩
-    have hsupp : p.1.support = Finset.range n := hxp ▸ Pattern.fromConfig_support x (Finset.range n)
+    rcases p.property with ⟨x, _, hxp⟩
+    have hsupp : p.val.support = Finset.range n :=
+        hxp ▸ Pattern.fromConfig_support x (Finset.range n)
     exact Pattern.ext_of_support hsupp.symm fun _ hk ↦
       patternOfPrefixBlock_config_lt _ (Finset.mem_range.mp hk)
 
 /-- Forward evaluation of `prefixBlocksEquivLanguageOn X n`. -/
 @[simp]
 theorem prefixBlocksEquivLanguageOn_apply (X : Set (ℕ → A)) (n : ℕ) (w : prefixBlocks X n) :
-    (prefixBlocksEquivLanguageOn X n w : Pattern A ℕ) = patternOfPrefixBlock w.1 := rfl
+    (prefixBlocksEquivLanguageOn X n w : Pattern A ℕ) = patternOfPrefixBlock w.val := rfl
 
 /-- Inverse coordinate evaluation of `prefixBlocksEquivLanguageOn X n`. -/
 @[simp]
 theorem prefixBlocksEquivLanguageOn_symm_apply (X : Set (ℕ → A)) (n : ℕ)
     (p : LanguageOn X (Finset.range n)) (i : Fin n) :
-    ((prefixBlocksEquivLanguageOn X n).symm p : Fin n → A) i = p.1.config i.1 := rfl
+    ((prefixBlocksEquivLanguageOn X n).symm p : Fin n → A) i = p.val.config i.val := rfl
 
 /-- Over an inhabited alphabet, `wordComplexity X n` coincides with the cardinality of
 `LanguageOn X (Finset.range n)`. -/
@@ -290,7 +288,7 @@ theorem prefixBlocks_closure (X : Set (ℕ → A)) (n : ℕ) :
   rintro _ ⟨z, hz, rfl⟩
   obtain ⟨x, hx_cyl, hxX⟩ := mem_closure_iff.mp hz (cylinder (Finset.range n) z)
     (isOpen_cylinder (Finset.range n) z) fun _ _ ↦ rfl
-  exact ⟨x, hxX, funext fun i ↦ hx_cyl i.1 (Finset.mem_range.mpr i.isLt)⟩
+  exact ⟨x, hxX, funext fun i ↦ hx_cyl i.val (Finset.mem_range.mpr i.isLt)⟩
 
 /-- Taking the topological closure in `ℕ → A` over a discrete alphabet preserves word complexity
 for every `n : ℕ`. -/
@@ -340,13 +338,13 @@ theorem wordComplexity_eq_zero_iff {X : Set (ℕ → A)} {n : ℕ} :
     wordComplexity X n = 0 ↔ X = ∅ := by
   refine ⟨fun h0 ↦ ?_, fun h ↦ h ▸ wordComplexity_empty n⟩
   by_contra hne
-  have := one_le_wordComplexity (nonempty_iff_ne_empty.mpr hne) n
+  have := one_le_wordComplexity (ne_empty_iff_nonempty.mp hne) n
   omega
 
 /-- Over a finite alphabet `A`, `0 < wordComplexity X n` if and only if `X` is nonempty. -/
 theorem wordComplexity_pos_iff {X : Set (ℕ → A)} {n : ℕ} :
     0 < wordComplexity X n ↔ X.Nonempty := by
-  rw [Nat.pos_iff_ne_zero, ne_eq, wordComplexity_eq_zero_iff, nonempty_iff_ne_empty]
+  rw [Nat.pos_iff_ne_zero, ne_eq, wordComplexity_eq_zero_iff, ← ne_empty_iff_nonempty]
 
 /-- Monotonicity of word complexity with respect to set inclusion `X ⊆ Y`. -/
 theorem wordComplexity_mono_set {X Y : Set (ℕ → A)} (hXY : X ⊆ Y) (n : ℕ) :
@@ -358,11 +356,11 @@ finite alphabet `A`. -/
 theorem wordComplexity_le_succ (X : Set (ℕ → A)) (n : ℕ) :
     wordComplexity X n ≤ wordComplexity X (n + 1) := by
   let res : prefixBlocks X (n + 1) → prefixBlocks X n := fun w ↦
-    ⟨fun i ↦ w.1 i.castSucc, by
-      rcases w.2 with ⟨x, hx, hxw⟩
+    ⟨fun i ↦ w.val i.castSucc, by
+      rcases w.property with ⟨x, hx, hxw⟩
       exact ⟨x, hx, funext fun i ↦ congrFun hxw i.castSucc⟩⟩
   exact Nat.card_le_card_of_surjective res fun ⟨_, x, hx, hxw⟩ ↦
-    ⟨⟨fun i ↦ x i.1, ⟨x, hx, rfl⟩⟩, Subtype.ext hxw⟩
+    ⟨⟨fun i ↦ x i.val, ⟨x, hx, rfl⟩⟩, Subtype.ext hxw⟩
 
 /-- `wordComplexity X` is monotone on `ℕ` for every subset `X ⊆ ℕ → A` over a finite alphabet. -/
 theorem wordComplexity_monotone (X : Set (ℕ → A)) :
@@ -375,20 +373,20 @@ shift `shift 1`, then `wordComplexity X (m + n) ≤ wordComplexity X m * wordCom
 theorem wordComplexity_add_le_mul {X : Set (ℕ → A)} (hinv : MapsTo (shift (1 : ℕ)) X X)
     (m n : ℕ) : wordComplexity X (m + n) ≤ wordComplexity X m * wordComplexity X n := by
   let split : prefixBlocks X (m + n) → prefixBlocks X m × prefixBlocks X n := fun w ↦
-    (⟨fun i ↦ w.1 ⟨i.1, by omega⟩, by
-        rcases w.2 with ⟨x, hx, hxw⟩
-        exact ⟨x, hx, funext fun i ↦ congrFun hxw ⟨i.1, by omega⟩⟩⟩,
-     ⟨fun j ↦ w.1 ⟨m + j.1, by omega⟩, by
-        rcases w.2 with ⟨x, hx, hxw⟩
+    (⟨fun i ↦ w.val ⟨i.val, by omega⟩, by
+        rcases w.property with ⟨x, hx, hxw⟩
+        exact ⟨x, hx, funext fun i ↦ congrFun hxw ⟨i.val, by omega⟩⟩⟩,
+     ⟨fun j ↦ w.val ⟨m + j.val, by omega⟩, by
+        rcases w.property with ⟨x, hx, hxw⟩
         exact ⟨shift m x, mapsTo_shift_of_mapsTo_one hinv m hx,
-          funext fun j ↦ congrFun hxw ⟨m + j.1, by omega⟩⟩⟩)
+          funext fun j ↦ congrFun hxw ⟨m + j.val, by omega⟩⟩⟩)
   have hinj : Injective split := fun w₁ w₂ h12 ↦ by
     have hfst := congrArg (Subtype.val ∘ Prod.fst) h12
     have hsnd := congrArg (Subtype.val ∘ Prod.snd) h12
     refine Subtype.ext (funext fun ⟨k, hk⟩ ↦ ?_)
     by_cases hkm : k < m
     · exact congrFun hfst ⟨k, hkm⟩
-    · have hval : w₁.1 ⟨m + (k - m), by omega⟩ = w₂.1 ⟨m + (k - m), by omega⟩ :=
+    · have hval : w₁.val ⟨m + (k - m), by omega⟩ = w₂.val ⟨m + (k - m), by omega⟩ :=
         congrFun hsnd ⟨k - m, by omega⟩
       have hfin : (⟨m + (k - m), by omega⟩ : Fin (m + n)) = ⟨k, hk⟩ := Fin.ext (by dsimp; omega)
       rwa [hfin] at hval
@@ -480,102 +478,49 @@ end FeketeUpperBound
 
 /-! ### 4. Bowen--Dinaburg topological cover entropy via word complexity -/
 
-section ZeroCoordEntourage
-
-/-- The time-`0` coordinate entourage `U_{0} = {(z, x) | z 0 = x 0}` on `ℕ → A`. -/
-def zeroCoordEntourage (A : Type*) : SetRel (ℕ → A) (ℕ → A) :=
-  {p : (ℕ → A) × (ℕ → A) | p.1 0 = p.2 0}
-
-/-- Definitional expansion of `zeroCoordEntourage`. -/
-theorem zeroCoordEntourage_def (A : Type*) :
-    zeroCoordEntourage A = {p : (ℕ → A) × (ℕ → A) | p.1 0 = p.2 0} := rfl
-
-/-- Two configurations belong to `zeroCoordEntourage A` if and only if their time-`0` symbols
-coincide. -/
-@[simp, grind =]
-theorem mem_zeroCoordEntourage_iff {A : Type*} {z x : ℕ → A} :
-    (z, x) ∈ zeroCoordEntourage A ↔ z 0 = x 0 := Iff.rfl
-
-/-- Two configurations lie in the `n`-step dynamical entourage of `zeroCoordEntourage A` under
-`shift 1` if and only if they share the same length-`n` prefix block. -/
-theorem mem_dynEntourage_shift_zeroCoordEntourage_iff {A : Type*} {n : ℕ} {z x : ℕ → A} :
-    (z, x) ∈ Dynamics.dynEntourage (shift (1 : ℕ)) (zeroCoordEntourage A) n ↔
-      (fun i : Fin n ↦ z i.1) = (fun i : Fin n ↦ x i.1) := by
-  rw [Dynamics.mem_dynEntourage, funext_iff]
-  refine ⟨fun h i ↦ ?_, fun h k hk ↦ ?_⟩
-  · simpa [mem_zeroCoordEntourage_iff, iterate_shift_one] using h i.1 i.isLt
-  · simpa [mem_zeroCoordEntourage_iff, iterate_shift_one] using h ⟨k, hk⟩
-
-/-- Over an alphabet equipped with the discrete uniformity, `zeroCoordEntourage A` belongs to the
-product uniformity `𝓤 (ℕ → A)`. -/
-theorem zeroCoordEntourage_mem_uniformity (A : Type*) [UniformSpace A] [DiscreteUniformity A] :
-    zeroCoordEntourage A ∈ 𝓤 (ℕ → A) :=
-  uniformContinuous_def.mp (Pi.uniformContinuous_proj (fun _ : ℕ ↦ A) 0)
-    SetRel.id (DiscreteUniformity.relId_mem_uniformity A)
-
-private theorem exists_finset_entourage_subset {A : Type*} [UniformSpace A] [DiscreteUniformity A]
-    {V : SetRel (ℕ → A) (ℕ → A)} (hV : V ∈ 𝓤 (ℕ → A)) :
-    ∃ F : Finset ℕ, {p : (ℕ → A) × (ℕ → A) | ∀ i ∈ F, p.1 i = p.2 i} ⊆ V := by
-  rw [Pi.uniformity, Filter.mem_iInf] at hV
-  obtain ⟨I, hIfin, W, hW, rfl⟩ := hV
-  classical
-  refine ⟨hIfin.toFinset, fun p hp ↦ Set.mem_iInter.mpr fun ⟨i, hi⟩ ↦ ?_⟩
-  have hWi := hW ⟨i, hi⟩
-  rw [DiscreteUniformity.eq_principal_setRelId, Filter.mem_comap] at hWi
-  obtain ⟨S, hS, hSsub⟩ := hWi
-  exact hSsub (Filter.mem_principal.mp hS (hp i (hIfin.mem_toFinset.mpr hi)))
-
-end ZeroCoordEntourage
-
-section GeneralUniformShift
-
-variable {A : Type*} [UniformSpace A]
-
-/-- The Bowen--Dinaburg topological cover entropy of the empty configuration set is `⊥` (`-∞`). -/
-theorem coverEntropy_shift_empty :
-    Dynamics.coverEntropy (shift (1 : ℕ)) (∅ : Set (ℕ → A)) = ⊥ :=
-  Dynamics.coverEntropy_empty
-
-/-- Topological closure preserves Bowen--Dinaburg cover entropy for `shift 1` on `ℕ → A`. -/
-@[simp]
-theorem coverEntropy_shift_closure (X : Set (ℕ → A)) :
-    Dynamics.coverEntropy (shift (1 : ℕ)) (closure X) =
-      Dynamics.coverEntropy (shift (1 : ℕ)) X :=
-  Dynamics.coverEntropy_closure (continuous_shift 1)
-
-end GeneralUniformShift
-
 section CoverMincard
 
-variable {A : Type*} [Finite A]
+variable {A : Type*}
+
+private theorem mem_dynEntourage_shift_agreeOn_singleton_zero_iff {n : ℕ} {z x : ℕ → A} :
+    (z, x) ∈ Dynamics.dynEntourage (shift (1 : ℕ))
+        (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) n ↔
+      (fun i : Fin n ↦ z i.val) = (fun i : Fin n ↦ x i.val) := by
+  rw [Dynamics.mem_dynEntourage, funext_iff]
+  refine ⟨fun h i ↦ ?_, fun h k hk ↦ ?_⟩
+  · simpa [TauCeti.mem_agreeOn, shift_iterate] using h i.val i.isLt
+  · simpa [TauCeti.mem_agreeOn, shift_iterate] using h ⟨k, hk⟩
 
 /-- **Time-`0` cover cardinality equals word complexity**: for any configuration set `X ⊆ ℕ → A`
 over a finite alphabet and every `n : ℕ`, the minimum cardinality of a
-`(zeroCoordEntourage A, n)`-dynamical cover of `X` under `shift 1` equals `wordComplexity X n`. -/
-theorem coverMincard_shift_zeroCoordEntourage (X : Set (ℕ → A)) (n : ℕ) :
-    Dynamics.coverMincard (shift (1 : ℕ)) X (zeroCoordEntourage A) n =
+`(TauCeti.agreeOn {0}, n)`-dynamical cover of `X` under `shift 1` equals `wordComplexity X n`. -/
+theorem coverMincard_shift_agreeOn_singleton_zero [Finite A] (X : Set (ℕ → A)) (n : ℕ) :
+    Dynamics.coverMincard (shift (1 : ℕ)) X
+      (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) n =
       (wordComplexity X n : ℕ∞) := by
   classical
   cases nonempty_fintype A
   apply le_antisymm
-  · choose rep hrep using fun w : prefixBlocks X n ↦ w.2
+  · choose rep hrep using fun w : prefixBlocks X n ↦ w.property
     let s₀ : Finset (ℕ → A) := Finset.univ.image rep
-    have hcov : Dynamics.IsDynCoverOf (shift (1 : ℕ)) X (zeroCoordEntourage A) n s₀ := fun x hx ↦
-      let w : prefixBlocks X n := ⟨fun i ↦ x i.1, ⟨x, hx, rfl⟩⟩
+    have hcov : Dynamics.IsDynCoverOf (shift (1 : ℕ)) X
+        (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) n s₀ := fun x hx ↦
+      let w : prefixBlocks X n := ⟨fun i ↦ x i.val, ⟨x, hx, rfl⟩⟩
       ⟨rep w, Finset.mem_coe.mpr (Finset.mem_image_of_mem rep (Finset.mem_univ w)),
-        mem_dynEntourage_shift_zeroCoordEntourage_iff.mpr (hrep w).2.symm⟩
+        mem_dynEntourage_shift_agreeOn_singleton_zero_iff.mpr (hrep w).2.symm⟩
     calc
-      Dynamics.coverMincard (shift (1 : ℕ)) X (zeroCoordEntourage A) n
+      Dynamics.coverMincard (shift (1 : ℕ)) X
+          (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) n
           ≤ (s₀.card : ℕ∞) := hcov.coverMincard_le_card
       _ ≤ ((Finset.univ : Finset (prefixBlocks X n)).card : ℕ∞) :=
         WithTop.coe_le_coe.mpr Finset.card_image_le
       _ = (wordComplexity X n : ℕ∞) := by
         rw [Finset.card_univ, ← Nat.card_eq_fintype_card, wordComplexity]
   · refine le_iInf₂ fun (s : Finset (ℕ → A)) hs ↦ WithTop.coe_le_coe.mpr ?_
-    have hsub : prefixBlocks X n ⊆ (fun z (i : Fin n) ↦ z i.1) '' (s : Set (ℕ → A)) := by
+    have hsub : prefixBlocks X n ⊆ (fun z (i : Fin n) ↦ z i.val) '' (s : Set (ℕ → A)) := by
       rintro _ ⟨x, hx, rfl⟩
       obtain ⟨z, hzs, hzx⟩ := hs hx
-      exact ⟨z, hzs, (mem_dynEntourage_shift_zeroCoordEntourage_iff.mp hzx).symm⟩
+      exact ⟨z, hzs, (mem_dynEntourage_shift_agreeOn_singleton_zero_iff.mp hzx).symm⟩
     exact (Nat.card_mono (s.finite_toSet.image _) hsub).trans <|
       (Nat.card_image_le s.finite_toSet).trans_eq <|
         (Nat.card_coe_set_eq (s : Set (ℕ → A))).trans (Set.ncard_coe_finset s)
@@ -605,33 +550,40 @@ private theorem tendsto_nat_add_div_ereal (K : ℕ) :
 theorem coverEntropy_shift_eq_expGrowthSup_wordComplexity (X : Set (ℕ → A)) :
     Dynamics.coverEntropy (shift (1 : ℕ)) X =
       ExpGrowth.expGrowthSup (fun n : ℕ ↦ (wordComplexity X n : ℝ≥0∞)) := by
-  have hU₀_eq : Dynamics.coverEntropyEntourage (shift (1 : ℕ)) X (zeroCoordEntourage A) =
+  have hU₀_eq : Dynamics.coverEntropyEntourage (shift (1 : ℕ)) X
+        (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) =
       ExpGrowth.expGrowthSup (fun n : ℕ ↦ (wordComplexity X n : ℝ≥0∞)) := by
-    simp [Dynamics.coverEntropyEntourage, coverMincard_shift_zeroCoordEntourage]
+    simp [Dynamics.coverEntropyEntourage, coverMincard_shift_agreeOn_singleton_zero]
+  rw [Dynamics.coverEntropy_eq_iSup_basis Pi.hasBasis_uniformity_of_discreteUniformity]
   apply le_antisymm
-  · refine iSup₂_le fun V hV ↦ ?_
-    obtain ⟨F, hFV⟩ := exists_finset_entourage_subset hV
-    let K : ℕ := F.sup id + 1
+  · refine iSup₂_le fun S hS ↦ ?_
+    obtain ⟨c, hc⟩ := hS.bddAbove
+    let K : ℕ := c + 1
     have hdyn : ∀ n : ℕ,
-        Dynamics.dynEntourage (shift (1 : ℕ)) (zeroCoordEntourage A) (n + K) ⊆
-          Dynamics.dynEntourage (shift (1 : ℕ)) V n := fun n p hp ↦ by
+        Dynamics.dynEntourage (shift (1 : ℕ))
+            (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) (n + K) ⊆
+          Dynamics.dynEntourage (shift (1 : ℕ))
+            (TauCeti.agreeOn S : SetRel (ℕ → A) (ℕ → A)) n := fun n p hp ↦ by
       rw [Dynamics.mem_dynEntourage] at hp ⊢
-      refine fun k hk ↦ hFV fun i hi ↦ ?_
-      have hiK : i < K := Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)
-      simpa [mem_zeroCoordEntourage_iff, iterate_shift_one, shift_apply] using
-        hp (k + i) (by omega)
+      refine fun k hk i hi ↦ ?_
+      have hiK : i < K := Nat.lt_succ_of_le (hc hi)
+      simpa [TauCeti.mem_agreeOn, shift_iterate, shift_apply] using hp (k + i) (by omega)
     have hcard : ∀ n : ℕ,
-        (Dynamics.coverMincard (shift (1 : ℕ)) X V n).toENNReal ≤
+        (Dynamics.coverMincard (shift (1 : ℕ)) X
+          (TauCeti.agreeOn S : SetRel (ℕ → A) (ℕ → A)) n).toENNReal ≤
           (wordComplexity X (n + K) : ℝ≥0∞) := fun n ↦ by
-      have hcov_mono : Dynamics.coverMincard (shift (1 : ℕ)) X V n ≤
-          Dynamics.coverMincard (shift (1 : ℕ)) X (zeroCoordEntourage A) (n + K) :=
+      have hcov_mono : Dynamics.coverMincard (shift (1 : ℕ)) X
+            (TauCeti.agreeOn S : SetRel (ℕ → A) (ℕ → A)) n ≤
+          Dynamics.coverMincard (shift (1 : ℕ)) X
+            (TauCeti.agreeOn ({0} : Set ℕ) : SetRel (ℕ → A) (ℕ → A)) (n + K) :=
         biInf_mono fun s hs ↦ hs.mono_entourage (hdyn n)
-      rw [coverMincard_shift_zeroCoordEntourage] at hcov_mono
+      rw [coverMincard_shift_agreeOn_singleton_zero] at hcov_mono
       simpa using ENat.toENNReal_mono hcov_mono
     have hmono : Monotone (fun n : ℕ ↦ (wordComplexity X n : ℝ≥0∞)) :=
       fun _ _ hmn ↦ Nat.cast_le.mpr (wordComplexity_monotone X hmn)
     calc
-      Dynamics.coverEntropyEntourage (shift (1 : ℕ)) X V
+      Dynamics.coverEntropyEntourage (shift (1 : ℕ)) X
+            (TauCeti.agreeOn S : SetRel (ℕ → A) (ℕ → A))
           ≤ ExpGrowth.expGrowthSup (fun n : ℕ ↦ (wordComplexity X (n + K) : ℝ≥0∞)) :=
         ExpGrowth.expGrowthSup_monotone hcard
       _ = (1 : EReal) * ExpGrowth.expGrowthSup (fun n : ℕ ↦ (wordComplexity X n : ℝ≥0∞)) :=
@@ -639,8 +591,7 @@ theorem coverEntropy_shift_eq_expGrowthSup_wordComplexity (X : Set (ℕ → A)) 
           one_ne_zero (EReal.coe_ne_top 1)
       _ = ExpGrowth.expGrowthSup (fun n : ℕ ↦ (wordComplexity X n : ℝ≥0∞)) := one_mul _
   · rw [← hU₀_eq]
-    exact Dynamics.coverEntropyEntourage_le_coverEntropy (shift (1 : ℕ)) X
-      (zeroCoordEntourage_mem_uniformity A)
+    exact le_iSup₂_of_le ({0} : Set ℕ) (Set.finite_singleton 0) le_rfl
 
 /-- **Bowen--Dinaburg topological cover entropy via Fekete infimum**: for a nonempty
 `shift 1`-invariant configuration set `X ⊆ ℕ → A` over a finite discrete uniform alphabet,
@@ -718,9 +669,9 @@ theorem exists_wordComplexity_le_of_factor {A B : Type*}
   · have hXne : (X : Set (ℕ → A)).Nonempty := by
       rcases hYne with ⟨y, hy⟩
       obtain ⟨x, _⟩ := hsurj ⟨y, hy⟩
-      exact ⟨x.1, x.2⟩
+      exact ⟨x.val, x.property⟩
     have hcont0 : Continuous (fun x : X ↦ (Φ x : ℕ → B) 0) :=
-      (continuous_apply 0).comp (continuous_subtype_val.comp hcont)
+      (continuous_apply 0).comp (continuous_subtypeVal.comp hcont)
     have hlocal : ∀ x : X, ∃ U : Finset ℕ,
         ∀ z : X, (∀ i ∈ U, (z : ℕ → A) i = (x : ℕ → A) i) →
           (Φ z : ℕ → B) 0 = (Φ x : ℕ → B) 0 := fun x ↦ by
@@ -741,7 +692,7 @@ theorem exists_wordComplexity_le_of_factor {A B : Type*}
     choose U hU using hlocal
     let V : X → Set X := fun x ↦ Subtype.val ⁻¹' cylinder (U x) (x : ℕ → A)
     have hVopen : ∀ x : X, IsOpen (V x) := fun x ↦
-      (isOpen_cylinder (U x) (x : ℕ → A)).preimage continuous_subtype_val
+      (isOpen_cylinder (U x) (x : ℕ → A)).preimage continuous_subtypeVal
     obtain ⟨F, hFcov⟩ := isCompact_univ.elim_finite_subcover V hVopen
       (fun x _ ↦ mem_iUnion.mpr ⟨x, fun _ _ ↦ rfl⟩)
     let W : Finset ℕ := F.biUnion U
@@ -764,24 +715,25 @@ theorem exists_wordComplexity_le_of_factor {A B : Type*}
         zero_add]
       exact one_le_wordComplexity hXne R
     · have hdet : ∀ x₁ x₂ : X,
-          (fun i : Fin (n + R) ↦ x₁.1 i.1) = (fun i : Fin (n + R) ↦ x₂.1 i.1) →
-            (fun j : Fin n ↦ (Φ x₁).1 j.1) = (fun j : Fin n ↦ (Φ x₂).1 j.1) :=
+          (fun i : Fin (n + R) ↦ x₁.val i.val) = (fun i : Fin (n + R) ↦ x₂.val i.val) →
+            (fun j : Fin n ↦ (Φ x₁).val j.val) = (fun j : Fin n ↦ (Φ x₂).val j.val) :=
         fun x₁ x₂ h12 ↦ funext fun ⟨k, hk⟩ ↦ by
           have hk0 : (Φ (X.restrictShift k x₁) : ℕ → B) 0 =
               (Φ (X.restrictShift k x₂) : ℕ → B) 0 :=
             hR0 (X.restrictShift k x₁) (X.restrictShift k x₂) fun i hi ↦
               congrFun h12 ⟨k + i, by omega⟩
           simpa [hequiv_iter k, Subshift.coe_restrictShift, shift_apply] using hk0
-      choose preX hpreX using fun w : prefixBlocks (X : Set (ℕ → A)) (n + R) ↦ w.2
+      choose preX hpreX using fun w : prefixBlocks (X : Set (ℕ → A)) (n + R) ↦ w.property
       let proj : prefixBlocks (X : Set (ℕ → A)) (n + R) → prefixBlocks (Y : Set (ℕ → B)) n :=
-        fun w ↦ ⟨fun j ↦ (Φ ⟨preX w, (hpreX w).1⟩).1 j.1,
-          ⟨(Φ ⟨preX w, (hpreX w).1⟩).1, (Φ ⟨preX w, (hpreX w).1⟩).2, rfl⟩⟩
+        fun w ↦ ⟨fun j ↦ (Φ ⟨preX w, (hpreX w).1⟩).val j.val,
+          ⟨(Φ ⟨preX w, (hpreX w).1⟩).val, (Φ ⟨preX w, (hpreX w).1⟩).property, rfl⟩⟩
       refine Nat.card_le_card_of_surjective proj ?_
       rintro ⟨_, y, hy, rfl⟩
       obtain ⟨x, hxΦ⟩ := hsurj ⟨y, hy⟩
-      let w : prefixBlocks (X : Set (ℕ → A)) (n + R) := ⟨fun i ↦ x.1 i.1, ⟨x.1, x.2, rfl⟩⟩
+      let w : prefixBlocks (X : Set (ℕ → A)) (n + R) :=
+          ⟨fun i ↦ x.val i.val, ⟨x.val, x.property, rfl⟩⟩
       refine ⟨w, Subtype.ext ?_⟩
-      change (fun j : Fin n ↦ (Φ ⟨preX w, (hpreX w).1⟩).1 j.1) = (fun j : Fin n ↦ y j.1)
+      change (fun j : Fin n ↦ (Φ ⟨preX w, (hpreX w).1⟩).val j.val) = (fun j : Fin n ↦ y j.val)
       rw [hdet ⟨preX w, (hpreX w).1⟩ x (hpreX w).2, hxΦ]
 
 /-- **Topological cover entropy inequality under a factor map**: if `Φ : X → Y` is a surjective
@@ -836,16 +788,16 @@ theorem prefixBlocks_sunnySideUpSubshift (n : ℕ) :
   simp only [mem_prefixBlocks_iff, Set.mem_ofPred_eq]
   refine ⟨?_, fun hw ↦ ?_⟩
   · rintro ⟨x, hx, rfl⟩ i j hij htrue
-    exact mem_sunnySideUpSubshift_iff.mp hx i.1 j.1 (fun h ↦ hij (Fin.ext h)) htrue
+    exact mem_sunnySideUpSubshift_iff.mp hx i.val j.val (fun h ↦ hij (Fin.ext h)) htrue
   · classical
     by_cases hex : ∃ i : Fin n, w i = true
     · obtain ⟨i₀, hi₀⟩ := hex
-      refine ⟨fun k ↦ decide (k = i₀.1), single_true_mem_sunnySideUpSubshift i₀.1,
+      refine ⟨fun k ↦ decide (k = i₀.val), single_true_mem_sunnySideUpSubshift i₀.val,
         funext fun j ↦ ?_⟩
       by_cases hji : j = i₀
       · subst hji; simp [hi₀]
       · have hjf : w j = false := Bool.eq_false_iff.mpr fun hwj ↦ hw j i₀ hji ⟨hwj, hi₀⟩
-        have hjne : j.1 ≠ i₀.1 := fun h ↦ hji (Fin.ext h)
+        have hjne : j.val ≠ i₀.val := fun h ↦ hji (Fin.ext h)
         simp [hjne, hjf]
     · push Not at hex
       exact ⟨fun _ ↦ false, const_false_mem_sunnySideUpSubshift,
@@ -862,7 +814,7 @@ def optionFinEquivPrefixBlocksSunnySideUp (n : ℕ) :
     cases o with
     | none => exact Bool.false_ne_true h₁
     | some i => exact hne ((of_decide_eq_true h₁).trans (of_decide_eq_true h₂).symm)⟩
-  invFun w := if h : ∃ i : Fin n, w.1 i = true then some (Classical.choose h) else none
+  invFun w := if h : ∃ i : Fin n, w.val i = true then some (Classical.choose h) else none
   left_inv o := by
     cases o with
     | none => simp
@@ -872,12 +824,12 @@ def optionFinEquivPrefixBlocksSunnySideUp (n : ℕ) :
       rw [dite_eq_left hex]
       exact congrArg some (of_decide_eq_true (Classical.choose_spec hex))
   right_inv w := by
-    have hw := (prefixBlocks_sunnySideUpSubshift n).subset w.2
+    have hw := (prefixBlocks_sunnySideUpSubshift n).subset w.property
     refine Subtype.ext (funext fun j ↦ ?_)
     dsimp only
-    by_cases hex : ∃ i : Fin n, w.1 i = true
+    by_cases hex : ∃ i : Fin n, w.val i = true
     · rw [dite_eq_left hex]
-      have hi₀ : w.1 (Classical.choose hex) = true := Classical.choose_spec hex
+      have hi₀ : w.val (Classical.choose hex) = true := Classical.choose_spec hex
       by_cases hji : j = Classical.choose hex
       · simp [hji, hi₀]
       · simp [hji, Bool.eq_false_iff.mpr fun hwj ↦ hw j (Classical.choose hex) hji ⟨hwj, hi₀⟩]
@@ -899,7 +851,7 @@ if one exists. -/
 theorem optionFinEquivPrefixBlocksSunnySideUp_symm_apply (n : ℕ)
     (w : prefixBlocks (sunnySideUpSubshift : Set (ℕ → Bool)) n) :
     (optionFinEquivPrefixBlocksSunnySideUp n).symm w =
-      if h : ∃ i : Fin n, w.1 i = true then some (Classical.choose h) else none := rfl
+      if h : ∃ i : Fin n, w.val i = true then some (Classical.choose h) else none := rfl
 
 /-- **Word complexity of the sunny-side-up subshift**: `sunnySideUpSubshift` has linear word
 complexity `p(n) = n + 1` for every `n : ℕ`. -/

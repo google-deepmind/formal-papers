@@ -31,6 +31,11 @@ Bogoliubov–Kubo–Mori (BKM) metric. All declarations are proved under standar
   `InformationTheory.QuantumChannel.bkmMetric_map_le`,
   `InformationTheory.QuantumChannel.relativeEntropy_replacer_fin_two_lt`,
   `InformationTheory.QuantumChannel.bkmMetric_replacer_fin_two_lt`.
+
+## References
+
+* Paula Belzig, Li Gao, Graeme Smith, Peixue Wu, *Reverse-Type Data Processing Inequality*,
+  arXiv:2411.19890 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

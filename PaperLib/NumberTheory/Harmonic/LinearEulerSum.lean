@@ -33,6 +33,11 @@ and its three level-$2$ odd-harmonic companions $T^1_{n,m}$, $O_{n,m}$, and $M_{
 - `Harmonic.linearEulerSum_add_symm`, `Harmonic.oddEulerSum_add_symm`,
   `Harmonic.linearEulerSum_dyadic_decomp`: stuffle reflection, diagonal identities, and dyadic
   parity decompositions
+
+## References
+
+* Rusen Li, *Euler sums of generalized alternating hyperharmonic numbers II*, arXiv:2108.00826
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,17 +353,17 @@ theorem tsum_genHarmonic_sub_one_div_odd_pow {n m : ℕ} (hn : 1 ≤ n) (hm : 2 
 theorem linearEulerSum_eq_multipleZetaStar {n m : ℕ} (hn : 1 ≤ n) (hm : 2 ≤ m) :
     linearEulerSum n m = MultipleZeta.multipleZetaStar [m, n] := by
   have hsum : Summable (fun z : Σ k : ℕ, MultipleZeta.BoundedAntitone 1 k ↦
-      (1 / (((((MultipleZeta.antitoneSuccEquiv 1).symm z).1 0 : ℕ) + 1 : ℝ) ^ m)) *
-        (1 / (((((MultipleZeta.antitoneSuccEquiv 1).symm z).1 1 : ℕ) + 1 : ℝ) ^ n))) := by
+      (1 / (((((MultipleZeta.antitoneSuccEquiv 1).symm z).val 0 : ℕ) + 1 : ℝ) ^ m)) *
+        (1 / (((((MultipleZeta.antitoneSuccEquiv 1).symm z).val 1 : ℕ) + 1 : ℝ) ^ n))) := by
     refine ((MultipleZeta.antitoneSuccEquiv 1).symm.summable_iff.mpr
       (MultipleZeta.summable_multipleZetaStar_pair hm hn)).congr fun z ↦ ?_
     rw [Function.comp_apply, Fin.prod_univ_two]; dsimp
   rw [linearEulerSum_def, MultipleZeta.multipleZetaStar_def]
   dsimp only [List.length_cons, List.length_nil, Nat.zero_add]
   have heq : (fun p : {f : Fin 2 → ℕ // Antitone f} ↦
-      ∏ i : Fin 2, 1 / ((p.1 i + 1 : ℝ) ^ ([m, n] : List ℕ)[i])) =
+      ∏ i : Fin 2, 1 / ((p.val i + 1 : ℝ) ^ ([m, n] : List ℕ)[i])) =
       fun p : {f : Fin 2 → ℕ // Antitone f} ↦
-        (1 / ((p.1 0 + 1 : ℝ) ^ m)) * (1 / ((p.1 1 + 1 : ℝ) ^ n)) := by
+        (1 / ((p.val 0 + 1 : ℝ) ^ m)) * (1 / ((p.val 1 + 1 : ℝ) ^ n)) := by
     ext p; rw [Fin.prod_univ_two]; simp
   rw [heq, ← (MultipleZeta.antitoneSuccEquiv 1).symm.tsum_eq,
     hsum.tsum_sigma' (fun k ↦ (hasSum_fintype _).summable)]
@@ -372,7 +377,7 @@ theorem linearEulerSum_eq_multipleZetaStar {n m : ℕ} (hn : 1 ≤ n) (hm : 2 �
     MultipleZeta.antitoneSuccEquiv_symm_apply_zero]
   have h1 : (((MultipleZeta.antitoneSuccEquiv 1).symm
       ⟨k, (MultipleZeta.boundedAntitoneSuccEquiv 0 k).symm
-        ⟨j, (MultipleZeta.boundedAntitoneZeroEquiv j.val).symm ()⟩⟩).1 1) = j.val := by
+        ⟨j, (MultipleZeta.boundedAntitoneZeroEquiv j.val).symm ()⟩⟩).val 1) = j.val := by
     simpa using MultipleZeta.antitoneSuccEquiv_symm_apply_succ 1
       ⟨k, (MultipleZeta.boundedAntitoneSuccEquiv 0 k).symm
         ⟨j, (MultipleZeta.boundedAntitoneZeroEquiv j.val).symm ()⟩⟩ 0

@@ -145,7 +145,7 @@ private lemma norm_fderiv_le_abs_deriv {g : ℝ → ℝ} (y : ℝ) : ‖fderiv �
 private lemma norm_fderiv_fderiv_le_abs_deriv_deriv {g : ℝ → ℝ} (hg : ContDiff ℝ 2 g) (y : ℝ) :
     ‖fderiv ℝ (fderiv ℝ g) y‖ ≤ |deriv (deriv g) y| := by
   set L : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) :=
-    ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)
+    ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (ContinuousLinearMap.id ℝ ℝ)
   have hL : ∀ a w : ℝ, L a w = w * a := fun a w ↦ by simp [L, smul_eq_mul]
   have heq : fderiv ℝ g = fun z ↦ L (deriv g z) := funext fun z ↦ ContinuousLinearMap.ext fun v ↦ by
     conv_lhs => rw [show v = v • (1 : ℝ) by simp]

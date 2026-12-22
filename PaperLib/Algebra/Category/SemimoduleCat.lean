@@ -33,6 +33,11 @@ for `SemimoduleCat R` and `AddCommMonCat`.
 - `AddCommMonCat.natToInt`, `AddCommMonCat.not_balanced`, `SemimoduleCat.natToInt`,
   `SemimoduleCat.not_balanced_nat`, `SemimoduleCat.exists_mono_epi_not_isIso_nat`: epimorphic
   inclusion `ℕ ↪ ℤ` and failure of balancedness.
+
+## References
+
+* James Borger, Jaiung Jun, *Facets of module theory over semirings*, arXiv:2405.18645 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +78,8 @@ theorem mono_iff_injective (f : M ⟶ N) : Mono f ↔ Function.Injective f.hom :
       smul_mem' := fun r {a} ha ↦ (map_smul f.hom r a.1).trans
         ((congrArg (r • ·) ha).trans (map_smul f.hom r a.2).symm) }
   have hcomp : (ofHom ((LinearMap.fst R M M).comp K.subtype) : of R K ⟶ M) ≫ f =
-      ofHom ((LinearMap.snd R M M).comp K.subtype) ≫ f := hom_ext (DFunLike.ext _ _ fun p ↦ p.2)
+      ofHom ((LinearMap.snd R M M).comp K.subtype) ≫ f :=
+        hom_ext (DFunLike.ext _ _ fun p ↦ p.property)
   exact congrArg (fun k : of R K ⟶ M ↦ k.hom ⟨(x, y), hxy⟩) ((cancel_mono f).mp hcomp)
 
 /-- The forgetful functor `SemimoduleCat.{v} R ⥤ Type v` preserves monomorphisms. -/
@@ -147,21 +153,21 @@ section SmallLimits
 variable {R : Type u} [Semiring R] {J : Type v} [Category.{t} J] (F : J ⥤ SemimoduleCat.{w} R)
 /-- Bijection between `(F ⋙ forget (SemimoduleCat R)).sections` and `sectionsSubmodule F`. -/
 def sectionsEquiv : (F ⋙ forget (SemimoduleCat.{w} R)).sections ≃ sectionsSubmodule F :=
-  { toFun := fun s ↦ ⟨s.1, mem_sectionsSubmodule.mpr fun f ↦ s.2 f⟩
-    invFun := fun s ↦ ⟨s.1, fun f ↦ mem_sectionsSubmodule.mp s.2 f⟩
+  { toFun := fun s ↦ ⟨s.val, mem_sectionsSubmodule.mpr fun f ↦ s.property f⟩
+    invFun := fun s ↦ ⟨s.val, fun f ↦ mem_sectionsSubmodule.mp s.property f⟩
     left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
 
 /-- Underlying family of `sectionsEquiv F s`. -/
 theorem sectionsEquiv_def (s : (F ⋙ forget (SemimoduleCat.{w} R)).sections) :
-    (sectionsEquiv F s).1 = s.1 := rfl
+    (sectionsEquiv F s).val = s.val := rfl
 
 /-- Coordinate evaluation of `sectionsEquiv F s` at `j : J`. -/
 @[simp, grind =] theorem sectionsEquiv_apply_coe (s : (F ⋙ forget (SemimoduleCat.{w} R)).sections)
-    (j : J) : (sectionsEquiv F s).1 j = s.1 j := rfl
+    (j : J) : (sectionsEquiv F s).val j = s.val j := rfl
 
 /-- Coordinate evaluation of `(sectionsEquiv F).symm s` at `j : J`. -/
 @[simp, grind =] theorem sectionsEquiv_symm_apply_coe (s : sectionsSubmodule F) (j : J) :
-    ((sectionsEquiv F).symm s).1 j = s.1 j := rfl
+    ((sectionsEquiv F).symm s).val j = s.val j := rfl
 section GivenSmallSections
 variable [Small.{w} (F ⋙ forget (SemimoduleCat.{w} R)).sections]
 /-- Smallness of `(F ⋙ forget (SemimoduleCat R)).sections` transfers to `sectionsSubmodule F`. -/
@@ -175,14 +181,14 @@ noncomputable def limitCone : Cone F where
            (Shrink.linearEquiv R (sectionsSubmodule F)).toLinearMap))
          naturality := fun _ _ u ↦ hom_ext <| DFunLike.ext _ _ fun x ↦
            (mem_sectionsSubmodule.mp
-             ((Shrink.linearEquiv R (sectionsSubmodule F)) x).2 (f := u)).symm }
+             ((Shrink.linearEquiv R (sectionsSubmodule F)) x).property (f := u)).symm }
 
 /-- Cone point of `limitCone F`. -/
 theorem limitCone_pt_def : (limitCone F).pt = of R (Shrink.{w} (sectionsSubmodule F)) := rfl
 
 /-- Evaluation of the `j`-th projection of `limitCone F`. -/
 @[simp, grind =] theorem limitCone_π_apply (j : J) (x : (limitCone F).pt) :
-    dsimp% ((limitCone F).π.app j).hom x = ((Shrink.linearEquiv R _) x).1 j := rfl
+    dsimp% ((limitCone F).π.app j).hom x = ((Shrink.linearEquiv R _) x).val j := rfl
 
 /-- Universal lift of a cone `s : Cone F` into `limitCone F`. -/
 noncomputable def limitConeLift (s : Cone F) : s.pt ⟶ (limitCone F).pt :=
@@ -196,9 +202,9 @@ noncomputable def limitConeLift (s : Cone F) : s.pt ⟶ (limitCone F).pt :=
 
 /-- Applying `Shrink.linearEquiv` to `limitConeLift F s` recovers the cone legs `(s.π.app j)`. -/
 @[simp, grind =] theorem limitConeLift_symm_apply (s : Cone F) (x : s.pt) (j : J) :
-    ((Shrink.linearEquiv R (sectionsSubmodule F)) ((limitConeLift F s).hom x)).1 j =
+    ((Shrink.linearEquiv R (sectionsSubmodule F)) ((limitConeLift F s).hom x)).val j =
       (s.π.app j).hom x :=
-  congrArg (fun z : sectionsSubmodule F ↦ z.1 j) ((Shrink.linearEquiv R _).apply_symm_apply _)
+  congrArg (fun z : sectionsSubmodule F ↦ z.val j) ((Shrink.linearEquiv R _).apply_symm_apply _)
 
 /-- `limitCone F` is a limit cone in `SemimoduleCat.{w} R`. -/
 noncomputable def limitConeIsLimit : IsLimit (limitCone F) where
@@ -223,7 +229,7 @@ noncomputable def forgetMapConeLimitConeIso :
   Cone.ext (((Shrink.linearEquiv R (sectionsSubmodule F)).toEquiv.trans
     (sectionsEquiv F).symm).trans (equivShrink.{w} _)).toIso fun j ↦ by
       ext x
-      change ((Shrink.linearEquiv R (sectionsSubmodule F)) x).1 j =
+      change ((Shrink.linearEquiv R (sectionsSubmodule F)) x).val j =
         ((equivShrink.{w} (F ⋙ forget (SemimoduleCat.{w} R)).sections).symm
           (equivShrink.{w} _ ((sectionsEquiv F).symm ((Shrink.linearEquiv R _) x)))).val j
       rw [Equiv.symm_apply_apply]
@@ -389,7 +395,7 @@ theorem nontrivial_free_obj [Nontrivial R] [Nonempty X] : Nontrivial ((free R).o
   refine ⟨⟨freeMk (R := R) x, 0, fun h ↦ one_ne_zero (α := R) ?_⟩⟩
   have hx : (Finsupp.single x (1 : R) : X →₀ R) x = (0 : X →₀ R) x :=
     congrArg (fun f : X →₀ R ↦ f x) h
-  rwa [Finsupp.single_eq_same, Finsupp.coe_zero, Pi.zero_apply] at hx
+  rwa [Finsupp.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at hx
 end FreeAdjunction
 
 section ScalarChange
@@ -664,12 +670,14 @@ def CoextendHom.ofFn (f : S → M) (hadd : ∀ s t : S, f (s + t) = f s + f t)
 
 /-- Pointwise additive commutative monoid structure on `CoextendHom φ M`. -/
 instance instAddCommMonoidCoextendHom : AddCommMonoid (CoextendHom φ M) :=
-  { zero := ⟨0⟩, add := fun α β ↦ ⟨α.toLinearMap + β.toLinearMap⟩, nsmul := fun n α ↦ ⟨n • α.1⟩
-    add_assoc := fun α β γ ↦ CoextendHom.ext (add_assoc α.1 β.1 γ.1)
-    zero_add := fun α ↦ CoextendHom.ext (zero_add α.1), add_zero := fun α ↦ CoextendHom.ext
-      (add_zero α.1), nsmul_zero := fun α ↦ CoextendHom.ext (zero_smul ℕ α.1)
-    nsmul_succ := fun n α ↦ CoextendHom.ext (succ_nsmul α.1 n)
-    add_comm := fun α β ↦ CoextendHom.ext (add_comm α.1 β.1) }
+  { zero := ⟨0⟩, add := fun α β ↦ ⟨α.toLinearMap + β.toLinearMap⟩, nsmul :=
+    fun n α ↦ ⟨n • α.toLinearMap⟩
+    add_assoc := fun α β γ ↦ CoextendHom.ext (add_assoc α.toLinearMap β.toLinearMap γ.toLinearMap)
+    zero_add := fun α ↦ CoextendHom.ext (zero_add α.toLinearMap), add_zero :=
+      fun α ↦ CoextendHom.ext
+      (add_zero α.toLinearMap), nsmul_zero := fun α ↦ CoextendHom.ext (zero_smul ℕ α.toLinearMap)
+    nsmul_succ := fun n α ↦ CoextendHom.ext (succ_nsmul α.toLinearMap n)
+    add_comm := fun α β ↦ CoextendHom.ext (add_comm α.toLinearMap β.toLinearMap) }
 
 /-- Evaluating `0 : CoextendHom φ M` at `s : S` yields `0`. -/
 @[simp, grind =] theorem CoextendHom.eval_zero (s : S) : (0 : CoextendHom φ M).eval s = 0 := rfl
@@ -705,7 +713,8 @@ def coextendScalars : SemimoduleCat.{max u₂ v} R ⥤ SemimoduleCat.{max u₂ v
   obj M := of S (CoextendHom φ M)
   map {M₁ M₂} f := ofHom (X := of S (CoextendHom φ M₁)) (Y := of S (CoextendHom φ M₂))
     { toFun := fun α ↦ ⟨f.hom.comp α.toLinearMap⟩
-      map_add' := fun α β ↦ CoextendHom.ext <| LinearMap.ext fun x ↦ map_add f.hom (α.1 x) (β.1 x)
+      map_add' := fun α β ↦ CoextendHom.ext <| LinearMap.ext fun x ↦ map_add f.hom (α.toLinearMap x)
+        (β.toLinearMap x)
       map_smul' := fun s α ↦ CoextendHom.ext_eval fun t ↦
         congrArg f.hom (CoextendHom.eval_smul s α t) |>.trans
           (CoextendHom.eval_smul s (⟨f.hom.comp α.toLinearMap⟩ : CoextendHom φ _) t).symm }

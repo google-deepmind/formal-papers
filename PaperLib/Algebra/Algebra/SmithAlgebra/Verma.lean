@@ -62,6 +62,9 @@ closed fields.
   Graduate Studies in Mathematics 94, AMS (2008), DOI:10.1090/gsm/094.
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, Graduate Texts in
   Mathematics 9, Springer (1972), DOI:10.1007/978-1-4612-6398-2.
+* Vyacheslav Futorny, Samuel A. Lopes, Eduardo M. Mendonça, *Representations of Smith algebras
+  which are free over the Cartan subalgebra*, arXiv:2308.07881 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -193,11 +196,11 @@ theorem pbwBasis_repr_eq_zero_of_mem_borelSubalgebra {a : SmithAlgebra R g}
       rw [pbwBasis_apply, pow_zero, mul_one]
     rw [hpbw, Module.Basis.repr_self, Finsupp.single_apply]
     split_ifs with heq
-    · exact (hj (congrArg (fun t : ℕ × ℕ × ℕ ↦ t.2.1) heq).symm).elim
+    · exact (hj (congrArg (fun t : ℕ × ℕ × ℕ ↦ t.2.1) heq)).elim
     · rfl
   | zero => simp
-  | add _ _ _ _ hu hv => rw [map_add, Finsupp.add_apply, hu, hv, add_zero]
-  | smul r _ _ hu => rw [map_smul, Finsupp.smul_apply, hu, smul_zero]
+  | add _ _ _ _ hu hv => rw [map_add, add_apply, hu, hv, add_zero]
+  | smul r _ _ hu => rw [map_smul, smul_apply, hu, smul_zero]
 
 /-- When `R` is nontrivial, the lowering generator `x R g` does not lie in `borelSubalgebra R g`. -/
 theorem x_notMem_borelSubalgebra [Nontrivial R] : x R g ∉ borelSubalgebra R g := by
@@ -789,7 +792,7 @@ noncomputable def pbwLinearEquiv (R : Type*) [CommRing R] (g : R[X]) (lam : R) :
       rcases hw with ⟨n, rfl⟩
       simp only [LinearMap.comp_apply, LinearMap.id_apply, bwd,
         LinearMap.coe_restrictScalars, vermaBwdS_x_pow, vermaPolyBasis_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, vermaFwd_X_pow]
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, vermaFwd_X_pow]
     | zero => simp
     | add a b _ _ ha hb =>
       simp only [map_add, LinearMap.comp_apply, LinearMap.id_apply] at ha hb ⊢
@@ -808,7 +811,7 @@ noncomputable def pbwLinearEquiv (R : Type*) [CommRing R] (g : R[X]) (lam : R) :
         one_mul]
     rw [hbn]
     simp only [LinearMap.comp_apply, LinearMap.id_apply, bwd,
-      LinearMap.coe_restrictScalars, LinearEquiv.coe_coe, vermaFwd_X_pow,
+      LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap, vermaFwd_X_pow,
       vermaBwdS_x_pow, vermaPolyBasis_apply, LinearEquiv.apply_symm_apply]
 
 /-- `pbwLinearEquiv` maps `Polynomial.X ^ n` to `x ^ n • v_λ`. -/
@@ -856,6 +859,7 @@ theorem pbwBasis_repr_x_pow_smul (R : Type*) [CommRing R] (g : R[X]) (lam : R) (
     (pbwBasis R g lam).repr (x R g ^ n • highestWeightVector R g lam) m =
       if n = m then 1 else 0 := by
   rw [← pbwBasis_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- `VermaModule R g lam` is a free `R`-module. -/
 instance instModuleFree (R : Type*) [CommRing R] (g : R[X]) (lam : R) :

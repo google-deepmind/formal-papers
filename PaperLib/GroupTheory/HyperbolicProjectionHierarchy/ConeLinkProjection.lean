@@ -115,21 +115,21 @@ theorem finite_detourSet {S : Set G} {H : κ → Subgroup G}
   let c₀ : Σ i : κ, G ⧸ H i := ⟨k, ((1 : G) : G ⧸ H k)⟩
   have hadj0 : (conedOffCayleyGraph S H).Adj (.inr c₀) (.inl (1 : G)) := rfl
   let Kset := detourSet S H k n
-  have hadj_h (h : Kset) : (conedOffCayleyGraph S H).Adj (.inr c₀) (.inl (h.1 : G)) :=
-    (conedOffCayleyGraph_adj_inr_inl S H c₀ (h.1 : G)).mpr
+  have hadj_h (h : Kset) : (conedOffCayleyGraph S H).Adj (.inr c₀) (.inl (h.val : G)) :=
+    (conedOffCayleyGraph_adj_inr_inl S H c₀ (h.val : G)).mpr
       (QuotientGroup.eq.mpr (by simp))
   let pathOf (h : Kset) : (conedOffCayleyGraph S H).Walk (.inr c₀) (.inl (1 : G)) :=
-    SimpleGraph.Walk.cons (hadj_h h) h.2.choose.reverse.toPath.1
+    SimpleGraph.Walk.cons (hadj_h h) h.property.choose.reverse.toPath.val
   have hmem (h : Kset) :
       pathOf h ∈ {q : (conedOffCayleyGraph S H).Walk (.inr c₀) (.inl (1 : G)) |
         q.IsPath ∧ q.length ≤ n + 1} := by
-    have hw := h.2.choose_spec
-    have hc₀_not_rev : Sum.inr c₀ ∉ h.2.choose.reverse.support := by
+    have hw := h.property.choose_spec
+    have hc₀_not_rev : Sum.inr c₀ ∉ h.property.choose.reverse.support := by
       rw [SimpleGraph.Walk.support_reverse, List.mem_reverse]; exact hw.2
-    have hc₀_not_tp : Sum.inr c₀ ∉ h.2.choose.reverse.toPath.1.support :=
+    have hc₀_not_tp : Sum.inr c₀ ∉ h.property.choose.reverse.toPath.val.support :=
       fun hm ↦ hc₀_not_rev (SimpleGraph.Walk.support_toPath_subset_support _ hm)
-    refine ⟨SimpleGraph.Walk.IsPath.cons h.2.choose.reverse.toPath.2 hc₀_not_tp, ?_⟩
-    have htp : h.2.choose.reverse.toPath.1.length ≤ h.2.choose.reverse.length :=
+    refine ⟨SimpleGraph.Walk.IsPath.cons h.property.choose.reverse.toPath.property hc₀_not_tp, ?_⟩
+    have htp : h.property.choose.reverse.toPath.val.length ≤ h.property.choose.reverse.length :=
       SimpleGraph.Walk.length_bypass_le_length _
     dsimp only [pathOf]
     rw [SimpleGraph.Walk.length_cons]
@@ -468,7 +468,7 @@ theorem isUndistortedWRT_of_isRipsHyperbolicWith_isFine [Finite κ]
     · exact (exists_mem_coneProj hrips.connected c₀ (z := .inl g) Sum.inl_ne_inr).choose_spec
   have hf_sub : ∀ x : H k, f (x : G) = (x : G) := fun x ↦ by
     have hx_q : ((x : G) : G ⧸ H k) = c₀.2 :=
-      QuotientGroup.eq.mpr (by simp [(H k).inv_mem x.2])
+      QuotientGroup.eq.mpr (by simp [(H k).inv_mem x.property])
     simp [f, hx_q]
   have hwalk_bound : ∀ {a b : G} (w : (SimpleGraph.mulCayley S).Walk a b),
       signedWordDist (S_H c₀.1) (toPeripheral H c₀ (coneProj_adj (hf_mem a)))

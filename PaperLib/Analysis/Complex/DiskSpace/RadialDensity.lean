@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Fourier.Hardy.DiskFunction
 
 /-!
@@ -27,6 +27,11 @@ $H^2$ Parseval (`parseval_diskHardySpace_two`, `norm_apply_le_two`), strong radi
 convergence (`tendsto_radDil`) and polynomial norm-density (`dense_span_monomial`), and the
 isometric boundary $L^p$ embedding (`boundaryLp`, `tendsto_radialSliceLp_boundaryLp`,
 `integral_boundaryLp_mul_star_fourier`, `fourierCoeff_boundaryLp_nat`).
+
+## References
+
+* Jianjun Jin, *On the Hilbert-type operators acting from function spaces into sequence spaces*,
+  arXiv:2206.07265 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,7 +54,7 @@ private lemma hp_ge_one : (1 : ℝ) ≤ p := Fact.out
 private lemma circleChar_eq_toCircle (t : AddCircle (1 : ℝ)) :
     circleChar t = (AddCircle.toCircle t : ℂ) := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [circleChar_def, fourier_apply, one_zsmul]
+  rw [circleChar_def, AddCircle.fourier_apply, one_zsmul]
 
 private lemma mul_circleChar_mem_ball {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
     (θ : AddCircle (1 : ℝ)) : (r : ℂ) * circleChar θ ∈ Metric.ball (0 : ℂ) 1 := by
@@ -85,7 +90,7 @@ private lemma lintegral_radialSlice_enorm_rpow {g : ℂ → ℂ}
 
 private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
     ∃ x : TauCeti.HardySpace, (∀ z ∈ Metric.ball (0 : ℂ) 1, x.diskFunction z = f z) ∧
-      (∀ n : ℕ, fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
+      (∀ n : ℕ, AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
         taylorCoeffCLM 2 n f) ∧ ‖x‖ = ‖f‖ := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   let c : ℕ → ℂ := fun n ↦ taylorCoeffCLM 2 n f
@@ -101,31 +106,36 @@ private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
     let gL2 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ g_r
     have hsum_abs := summable_norm_taylorCoeff_mul_pow f hr0.le hr1
-    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ)) :=
+    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ)) :=
       Summable.of_norm_bounded hsum_abs fun n ↦ by
-        rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le]
-    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ) := by
-      ext t; rw [← ContinuousMap.tsum_apply hsumm t]
+        rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg
+            hr0.le]
+    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ) := by
+      ext t; rw [tsum_apply hsumm]
       refine ((hasSum_taylorCoeffCLM_mul_pow f
         (mul_circleChar_mem_ball hr0.le hr1 t)).tsum_eq.symm).trans ?_
-      congr 1; funext n; simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_pow,
+      congr 1; funext n; simp only [_root_.smul_apply, smul_eq_mul, mul_pow,
         circleChar_pow]; ring
-    have htoLp : gL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ) := by
+    have htoLp : gL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T := 1) (k : ℤ) := by
       dsimp [gL2]; rw [hg_series, ContinuousLinearMap.map_tsum _ hsumm]
-      congr 1; funext k; simp [coe_fourierBasis]
+      congr 1; funext k; simp [AddCircle.coe_fourierBasis]
     have hsumm_L2 :
-        Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ)) :=
+        Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T := 1) (k : ℤ)) :=
       Summable.of_norm_bounded hsum_abs fun k ↦ by
-        rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
+        rw [norm_smul, (AddCircle.fourierBasis (T :=
+            1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
           Complex.norm_of_nonneg hr0.le]
-    have hcoeff : ∀ n : ℕ, fourierCoeff gL2 (n : ℤ) = c n * (r : ℂ) ^ n := fun n ↦ by
-      rw [← fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp, ← innerSL_apply_apply ℂ,
+    have hcoeff : ∀ n : ℕ, AddCircle.fourierCoeff gL2 (n : ℤ) = c n * (r : ℂ) ^ n := fun n ↦ by
+      rw [← AddCircle.fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp, ←
+          innerSL_apply_apply ℂ,
         ContinuousLinearMap.map_tsum _ hsumm_L2, tsum_eq_single n fun m hm ↦ by
           rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-            (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (n : ℤ) (m : ℤ)).trans
+            (orthonormal_iff_ite.mp
+              (AddCircle.fourierBasis (T := 1)).orthonormal (n : ℤ) (m : ℤ)).trans
               (ite_eq_right (by omega)), mul_zero],
         innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-        inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (n : ℤ)), mul_one]
+        inner_self_eq_one_of_norm_eq_one
+          ((AddCircle.fourierBasis (T := 1)).orthonormal.1 (n : ℤ)), mul_one]
     have hnorm_gL2 : ‖gL2‖ ^ 2 ≤ ‖f‖ ^ 2 := by
       rw [← Lp.integral_norm_sq_eq_norm_sq]
       calc ∫ t : AddCircle (1 : ℝ), ‖gL2 t‖ ^ 2 ∂AddCircle.haarAddCircle
@@ -135,32 +145,32 @@ private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
         _ ≤ ‖f‖ ^ 2 := by
             simpa only [radialMean_def, unitCircleMeasure_def, g_r, ContinuousMap.coe_mk,
               Real.rpow_two] using radialMean_le_norm_rpow f ⟨hr0.le, hr1⟩
-    have hsumZ : Summable (fun k : ℤ ↦ ‖fourierCoeff gL2 k‖ ^ 2) := by
-      simpa [ENNReal.toReal_ofNat, Real.rpow_two, fourierBasis_repr] using
-        (lp.memℓp ((fourierBasis (T := 1)).repr gL2)).summable (by norm_num)
+    have hsumZ : Summable (fun k : ℤ ↦ ‖AddCircle.fourierCoeff gL2 k‖ ^ 2) := by
+      simpa [ENNReal.toReal_ofNat, Real.rpow_two, AddCircle.fourierBasis_repr] using
+        (lp.memℓp ((AddCircle.fourierBasis (T := 1)).repr gL2)).summable (by norm_num)
     calc ∑ n ∈ Finset.range N, ‖c n‖ ^ 2 * r ^ (2 * n)
-        = ∑ k ∈ (Finset.range N).image Int.ofNat, ‖fourierCoeff gL2 k‖ ^ 2 := by
-          rw [Finset.sum_image (f := fun k : ℤ ↦ ‖fourierCoeff gL2 k‖ ^ 2)
+        = ∑ k ∈ (Finset.range N).image Int.ofNat, ‖AddCircle.fourierCoeff gL2 k‖ ^ 2 := by
+          rw [Finset.sum_image (f := fun k : ℤ ↦ ‖AddCircle.fourierCoeff gL2 k‖ ^ 2)
             fun _ _ _ _ h ↦ Int.ofNat.inj h]
           exact Finset.sum_congr rfl fun n _ ↦ by
             rw [Int.ofNat_eq_natCast, hcoeff n, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le,
               mul_pow, ← pow_mul, mul_comm n 2]
-      _ ≤ ∑' k : ℤ, ‖fourierCoeff gL2 k‖ ^ 2 :=
+      _ ≤ ∑' k : ℤ, ‖AddCircle.fourierCoeff gL2 k‖ ^ 2 :=
           hsumZ.sum_le_tsum _ fun _ _ ↦ sq_nonneg _
       _ = ‖gL2‖ ^ 2 := by
-          have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((fourierBasis (T := 1)).repr gL2)
+          have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((AddCircle.fourierBasis (T :=
+              1)).repr gL2)
           simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
-            fourierBasis_repr] at h; exact h.symm
+            AddCircle.fourierBasis_repr] at h; exact h.symm
       _ ≤ ‖f‖ ^ 2 := hnorm_gL2
   have hc_lp : Memℓp c 2 := memℓp_gen (by
     simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
       summable_of_sum_range_le (fun _ ↦ sq_nonneg _) hfin_le)
   let x : TauCeti.HardySpace := TauCeti.hardyBasis.repr.symm ⟨c, hc_lp⟩
   have hx_coeff : ∀ n : ℕ,
-      fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n = c n := fun n ↦ by
+      AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n = c n := fun n ↦ by
     rw [← TauCeti.hardyBasis_repr]
-    exact congrFun
-      (congrArg Subtype.val (TauCeti.hardyBasis.repr.apply_symm_apply ⟨c, hc_lp⟩)) n
+    simp only [x, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   have hx_disk : ∀ z ∈ Metric.ball (0 : ℂ) 1, x.diskFunction z = f z := fun z hz ↦ by
     rw [TauCeti.HardySpace.diskFunction_def]; simp_rw [hx_coeff]
     exact (hasSum_taylorCoeffCLM_mul_pow f hz).tsum_eq
@@ -526,8 +536,9 @@ private lemma exists_boundary_memLp_of_two_le (hp2 : 2 ≤ p) (f : DiskHardySpac
     obtain ⟨ns, -, hns_ae⟩ :=
       (tendstoInMeasure_of_tendsto_eLpNorm (p := (2 : ℝ≥0∞)) two_ne_zero
         (x.tendsto_eLpNorm_diskFunction_sub.comp hrk_tend)).exists_seq_tendsto_ae
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top
-      hbv_aesm, eLpNorm', ENNReal.toReal_ofReal hp0.le]
+    rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp0),
+      eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top
+        hbv_aesm, eLpNorm', ENNReal.toReal_ofReal hp0.le]
     have hae' : ∀ᵐ t ∂μ, ‖bv t‖ₑ ^ p ≤
         liminf (fun j ↦ ‖f ((rk (ns j) : ℂ) * circleChar t)‖ₑ ^ p) atTop := by
       dsimp [μ]; rw [unitCircleMeasure_def]; filter_upwards [hns_ae] with t ht
@@ -806,7 +817,7 @@ private lemma exists_riesz_sqrt_factorization (f : DiskHardySpace p) (hf0 : f �
       have hw : z₀ / (ρ n : ℂ) ∈ ball (0 : ℂ) 1 := by
         rw [mem_ball_zero_iff, norm_div, Complex.norm_real, Real.norm_of_nonneg (hρ_pos n).le]
         exact (div_lt_one (hρ_pos n)).mpr (hρ_mem n).1
-      have hev : Fn.1 ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
+      have hev : Fn.val ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
       rw [coe_toHInftyBanachAlg_apply,
         mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr (hρ_pos n).ne')] at hev
       exact hfz₀ hev
@@ -814,7 +825,7 @@ private lemma exists_riesz_sqrt_factorization (f : DiskHardySpace p) (hf0 : f �
     have hBn_diff := (isBoundedHolomorphicOn_bcfZeroExtend Bn).1
     have hGn_diff := (isBoundedHolomorphicOn_bcfZeroExtend Gn).1
     have hGn_mean : ∀ r ∈ Ico (0 : ℝ) 1,
-        radialMean p (bcfZeroExtend Gn.1) r ≤ ‖f‖ ^ p := fun r hr ↦ by
+        radialMean p (bcfZeroExtend Gn.val) r ≤ ‖f‖ ^ p := fun r hr ↦ by
       have hvol_eq : (volume : Measure UnitAddCircle) = μ := by
         dsimp [μ]; rw [unitCircleMeasure_def]; simp [AddCircle.volume_eq_smul_haarAddCircle]
       have hae_B := hBn_bl.isInnerElement.ae_tendsto_norm_radial_one
@@ -823,7 +834,7 @@ private lemma exists_riesz_sqrt_factorization (f : DiskHardySpace p) (hf0 : f �
       obtain ⟨hs_mem, hs_tend⟩ := tendsto_one_sub_div_add_two hr.2
       set sSeq : ℕ → ℝ := fun k ↦ 1 - (1 - r) / ((k : ℝ) + 2)
       have hae_lim : ∀ᵐ t ∂μ, Tendsto (fun k ↦
-          ‖bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
+          ‖bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
           (𝓝 (‖f ((ρ n : ℂ) * circleChar t)‖ ^ p)) := by
         filter_upwards [hae_B, hae_G] with t htB ⟨LG, htG⟩
         have htG' := (continuous_norm.tendsto LG).comp (htG.comp hs_tend)
@@ -837,19 +848,19 @@ private lemma exists_riesz_sqrt_factorization (f : DiskHardySpace p) (hf0 : f �
           ((hasRadialBoundaryLimitAt_toHInftyBanachAlg_of_continuousAt hFn_bh hFn_cont).comp
             hs_tend)
         have hprod' : Tendsto (fun k ↦
-            ‖bcfZeroExtend Fn.1 ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+            ‖bcfZeroExtend Fn.val ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
             atTop (𝓝 ‖LG‖) := hprod_lim.congr fun k ↦ by
           have hm : (sSeq k : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 :=
             circleChar_eq_toCircle t ▸
               mul_circleChar_mem_ball (hr.1.trans (hs_mem k).1.le) (hs_mem k).2 t
           dsimp only [Function.comp_def]
-          rw [← norm_mul, bcfZeroExtend_of_mem Bn.1 hm, bcfZeroExtend_of_mem Gn.1 hm,
-            bcfZeroExtend_of_mem Fn.1 hm, hFn_eq]; rfl
+          rw [← norm_mul, bcfZeroExtend_of_mem Bn.val hm, bcfZeroExtend_of_mem Gn.val hm,
+            bcfZeroExtend_of_mem Fn.val hm, hFn_eq]; rfl
         have hLG_eq : ‖LG‖ = ‖f ((ρ n : ℂ) * circleChar t)‖ := by
           rw [circleChar_eq_toCircle]; exact tendsto_nhds_unique hprod' htF
         simpa [Function.comp_def, ← circleChar_eq_toCircle, hLG_eq] using
           ((Real.continuous_rpow_const hp0.le).tendsto ‖LG‖).comp htG'
-      have hdct : Tendsto (fun k ↦ radialMean p (bcfZeroExtend Gn.1) (sSeq k)) atTop
+      have hdct : Tendsto (fun k ↦ radialMean p (bcfZeroExtend Gn.val) (sSeq k)) atTop
           (𝓝 (radialMean p f (ρ n))) := by
         simp only [radialMean_def]
         exact tendsto_integral_of_dominated_convergence (fun _ ↦ ‖Gn‖ ^ p)
@@ -864,23 +875,23 @@ private lemma exists_riesz_sqrt_factorization (f : DiskHardySpace p) (hf0 : f �
         (radialMean_le_norm_rpow f ⟨(hρ_pos n).le, (hρ_mem n).2⟩)
     obtain ⟨g_sq, hg_sq_diff, hg_sq_eq⟩ := TauCeti.exists_differentiableOn_pow_eq hsc
       isOpen_ball hGn_diff (by
-        rintro ⟨z, hz, hz0⟩; rw [bcfZeroExtend_of_mem Gn.1 hz] at hz0
+        rintro ⟨z, hz, hz0⟩; rw [bcfZeroExtend_of_mem Gn.val hz] at hz0
         exact hGn_nz ⟨z, hz⟩ hz0) (two_ne_zero : (2 : ℕ) ≠ 0)
     have h_mean_sq : ∀ r ∈ Ico (0 : ℝ) 1,
         radialMean (2 * p) g_sq r ≤ ‖f‖ ^ p := fun r hr ↦ by
-      have heq_mean : radialMean (2 * p) g_sq r = radialMean p (bcfZeroExtend Gn.1) r := by
+      have heq_mean : radialMean (2 * p) g_sq r = radialMean p (bcfZeroExtend Gn.val) r := by
         simp only [radialMean_def]; congr 1; funext θ
         rw [← hg_sq_eq (mul_circleChar_mem_ball hr.1 hr.2 θ), norm_pow, ← Real.rpow_natCast,
           ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat]
       rw [heq_mean]; exact hGn_mean r hr
     have h_mean_Bsq : ∀ r ∈ Ico (0 : ℝ) 1,
-        radialMean (2 * p) (fun z ↦ bcfZeroExtend Bn.1 z * g_sq z) r ≤ ‖f‖ ^ p :=
+        radialMean (2 * p) (fun z ↦ bcfZeroExtend Bn.val z * g_sq z) r ≤ ‖f‖ ^ p :=
       fun r hr ↦ by
         refine (integral_mono (integrable_radialSlice_norm_rpow
           (hBn_diff.mul hg_sq_diff).continuousOn (by positivity) hr.1 hr.2)
           (integrable_radialSlice_norm_rpow hg_sq_diff.continuousOn (by positivity) hr.1 hr.2)
           fun θ ↦ ?_).trans (h_mean_sq r hr)
-        change ‖bcfZeroExtend Bn.1 _ * g_sq _‖ ^ (2 * p) ≤ _; rw [norm_mul]
+        change ‖bcfZeroExtend Bn.val _ * g_sq _‖ ^ (2 * p) ≤ _; rw [norm_mul]
         exact Real.rpow_le_rpow (mul_nonneg (norm_nonneg _) (norm_nonneg _))
           (mul_le_of_le_one_left (norm_nonneg _)
             ((norm_bcfZeroExtend_le_norm Bn _).trans hBn_bl.isInnerElement.norm_le_one))
@@ -900,13 +911,13 @@ private lemma exists_riesz_sqrt_factorization (f : DiskHardySpace p) (hf0 : f �
                   rw [hv _ (mul_circleChar_mem_ball hr.1 hr.2 θ)] :
           radialMean (2 * p) h r = radialMean (2 * p) g r) ▸ hb r hr
     obtain ⟨h₁, hh₁_val, hh₁_norm⟩ :=
-      hmk_h (fun z ↦ bcfZeroExtend Bn.1 z * g_sq z) (hBn_diff.mul hg_sq_diff) h_mean_Bsq
+      hmk_h (fun z ↦ bcfZeroExtend Bn.val z * g_sq z) (hBn_diff.mul hg_sq_diff) h_mean_Bsq
     obtain ⟨h₂, hh₂_val, hh₂_norm⟩ := hmk_h g_sq hg_sq_diff h_mean_sq
     refine ⟨h₁, h₂, hh₁_norm, hh₂_norm, fun z hz ↦ ?_⟩
     rw [hh₁_val z hz, hh₂_val z hz, mul_assoc, ← sq]
-    change f ((ρ n : ℂ) * z) = bcfZeroExtend Bn.1 z * (fun w ↦ g_sq w ^ 2) z
-    rw [hg_sq_eq hz, bcfZeroExtend_of_mem Bn.1 hz, bcfZeroExtend_of_mem Gn.1 hz]
-    have hmul : (Fn.1 ⟨z, hz⟩ : ℂ) = Bn.1 ⟨z, hz⟩ * Gn.1 ⟨z, hz⟩ := by
+    change f ((ρ n : ℂ) * z) = bcfZeroExtend Bn.val z * (fun w ↦ g_sq w ^ 2) z
+    rw [hg_sq_eq hz, bcfZeroExtend_of_mem Bn.val hz, bcfZeroExtend_of_mem Gn.val hz]
+    have hmul : (Fn.val ⟨z, hz⟩ : ℂ) = Bn.val ⟨z, hz⟩ * Gn.val ⟨z, hz⟩ := by
       rw [hFn_eq]; rfl
     rw [← hmul, coe_toHInftyBanachAlg_apply]
   choose h₁ h₂ hh₁_norm hh₂_norm hh_prod using hstep
@@ -1224,16 +1235,17 @@ theorem tendsto_radialSliceLp_boundaryLp (p : ℝ) [Fact (1 ≤ p)] (f : DiskHar
 theorem integral_boundaryLp_mul_star_fourier (p : ℝ) [Fact (1 ≤ p)] (n : ℕ)
     (f : DiskHardySpace p) :
     ∫ θ, (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) θ *
-        star ((fourier (T := 1) (n : ℤ) θ : ℂ)) ∂unitCircleMeasure =
+        star ((AddCircle.fourier (T := 1) (n : ℤ) θ : ℂ)) ∂unitCircleMeasure =
       taylorCoeffCLM p n f := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   set μ := unitCircleMeasure; set q : ℝ≥0∞ := ENNReal.ofReal p
-  let χ : AddCircle (1 : ℝ) → ℂ := fun θ ↦ star ((fourier (T := 1) (n : ℤ) θ : ℂ))
+  let χ : AddCircle (1 : ℝ) → ℂ := fun θ ↦ star ((AddCircle.fourier (T := 1) (n : ℤ) θ : ℂ))
   have hq1 : (1 : ℝ≥0∞) ≤ q := ENNReal.ofReal_one ▸ ENNReal.ofReal_le_ofReal hp_ge_one
   have hχ_norm : ∀ θ : AddCircle (1 : ℝ), ‖χ θ‖ = 1 := fun θ ↦ by
-    change ‖star ((fourier (T := 1) (n : ℤ) θ : ℂ))‖ = 1
-    rw [norm_star, fourier_apply, Circle.norm_coe]
-  have hχ_cont : Continuous χ := continuous_star.comp (fourier (T := 1) (n : ℤ)).continuous
+    change ‖star ((AddCircle.fourier (T := 1) (n : ℤ) θ : ℂ))‖ = 1
+    rw [norm_star, AddCircle.fourier_apply, Circle.norm_coe]
+  have hχ_cont : Continuous χ := continuous_star.comp (AddCircle.fourier (T :=
+      1) (n : ℤ)).continuous
   have hlim_rhs : Tendsto (fun r : ℝ ↦ (r : ℂ) ^ n * taylorCoeffCLM p n f)
       (𝓝[<] (1 : ℝ)) (𝓝 (taylorCoeffCLM p n f)) := by
     simpa using ((by fun_prop : Continuous fun r : ℝ ↦
@@ -1300,18 +1312,19 @@ theorem integral_boundaryLp_mul_star_fourier (p : ℝ) [Fact (1 ≤ p)] (n : ℕ
   have hortho : ∀ k : ℕ, ∫ θ : AddCircle (1 : ℝ), circleChar θ ^ k * χ θ ∂μ =
       if k = n then 1 else 0 := fun k ↦ by
     have heq : (fun θ : AddCircle (1 : ℝ) ↦ circleChar θ ^ k * χ θ) =
-        fun θ ↦ (fourier (T := 1) ((k : ℤ) - (n : ℤ)) θ : ℂ) := funext fun θ ↦ by
-      change circleChar θ ^ k * star ((fourier (T := 1) (n : ℤ) θ : ℂ)) = _
-      rw [circleChar_pow, Complex.star_def, ← fourier_neg, sub_eq_add_neg, fourier_add]
+        fun θ ↦ (AddCircle.fourier (T := 1) ((k : ℤ) - (n : ℤ)) θ : ℂ) := funext fun θ ↦ by
+      change circleChar θ ^ k * star ((AddCircle.fourier (T := 1) (n : ℤ) θ : ℂ)) = _
+      rw [circleChar_pow, Complex.star_def, ← AddCircle.fourier_neg, sub_eq_add_neg,
+        AddCircle.fourier_add]
     rw [heq]; dsimp [μ]; rw [unitCircleMeasure_def]
     by_cases hkn : k = n
-    · subst hkn; simp [MeasureTheory.probReal_univ]
-    · have hc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ))
+    · subst hkn; simp
+    · have hc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ))
         (-((k : ℤ) - (n : ℤ)))
       rw [Pi.single_eq_of_ne (by omega)] at hc
-      have h0 : ∫ θ : AddCircle (1 : ℝ), (fourier (T := 1) ((k : ℤ) - (n : ℤ)) θ : ℂ)
+      have h0 : ∫ θ : AddCircle (1 : ℝ), (AddCircle.fourier (T := 1) ((k : ℤ) - (n : ℤ)) θ : ℂ)
           ∂AddCircle.haarAddCircle = 0 := by
-        simpa [fourierCoeff, fourier_neg, smul_eq_mul] using hc
+        simpa [AddCircle.fourierCoeff, AddCircle.fourier_neg, smul_eq_mul] using hc
       simpa [hkn] using h0
   have hsingle : ∀ k : ℕ, ∫ θ, term k θ ∂μ =
       if k = n then (r : ℂ) ^ n * taylorCoeffCLM p n f else 0 := fun k ↦ by
@@ -1323,11 +1336,12 @@ theorem integral_boundaryLp_mul_star_fourier (p : ℝ) [Fact (1 ≤ p)] (n : ℕ
 
 /-- Equivalent `fourierCoeff` formulation of `integral_boundaryLp_mul_star_fourier`. -/
 theorem fourierCoeff_boundaryLp_nat (p : ℝ) [Fact (1 ≤ p)] (n : ℕ) (f : DiskHardySpace p) :
-    fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) (n : ℤ) =
+    AddCircle.fourierCoeff (boundaryLp p f : AddCircle (1 : ℝ) → ℂ) (n : ℤ) =
       taylorCoeffCLM p n f := by
   let _ : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [← integral_boundaryLp_mul_star_fourier p n f, fourierCoeff, unitCircleMeasure_def.symm]
-  congr 1; funext θ; rw [fourier_neg, Complex.star_def, smul_eq_mul, mul_comm]
+  rw [← integral_boundaryLp_mul_star_fourier p n f, AddCircle.fourierCoeff,
+    unitCircleMeasure_def.symm]
+  congr 1; funext θ; rw [AddCircle.fourier_neg, Complex.star_def, smul_eq_mul, mul_comm]
 
 end BoundaryLp
 

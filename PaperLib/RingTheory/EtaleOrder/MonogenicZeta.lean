@@ -77,6 +77,11 @@ standard Lean axioms:
   `EtaleOrder.splitTriadicOrder`, `EtaleOrder.splitTriadicOrder_def`,
   `EtaleOrder.gen_mem_prodIntegerOrder_splitTriadic`, `EtaleOrder.span_splitTriadicOrder`,
   `EtaleOrder.natCard_quotient_splitTriadicOrder`, `EtaleOrder.monogenicZetaPoly_splitTriadicOrder`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,7 @@ private lemma natCast_cpow_eq_exp {q : ℕ} (hq : 0 < q) (z : ℂ) :
 
 private lemma natCast_cpow_nat_mul {q : ℕ} (hq : 0 < q) (m : ℕ) (z : ℂ) :
     (q : ℂ) ^ ((m : ℂ) * z) = ((q : ℂ) ^ z) ^ m := by
-  rw [natCast_cpow_eq_exp hq, natCast_cpow_eq_exp hq, ← Complex.exp_nat_mul]
+  rw [natCast_cpow_eq_exp hq, natCast_cpow_eq_exp hq, ← Complex.exp_natCast_mul]
   exact congrArg Complex.exp (by ring)
 
 private lemma natCast_cpow_neg_nat_mul {q : ℕ} (hq : 0 < q) (m : ℕ) (s : ℂ) :
@@ -612,46 +617,46 @@ variable {K : Type*} {L : ι → Type*} [Field K] [ValuativeRel K] [TopologicalS
 
 private lemma existsUnique_ideal_index_exp [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
     [Submodule.IsFullLattice K Λ.toSubmodule] (I : Ideal.finiteIndexIdeals Λ) :
-    ∃! m : ℕ, Nat.card (Λ ⧸ I.1) = (Nat.card 𝓀[K]) ^ m := by
+    ∃! m : ℕ, Nat.card (Λ ⧸ I.val) = (Nat.card 𝓀[K]) ^ m := by
   let _ : Fintype ι := Fintype.ofFinite ι
   let W : Submodule Λ (∀ i, L i) :=
     { carrier := Λ
       zero_mem' := Λ.zero_mem
       add_mem' := fun hx hy ↦ Λ.add_mem hx hy
-      smul_mem' := fun a _ hx ↦ Λ.mul_mem a.2 hx }
+      smul_mem' := fun a _ hx ↦ Λ.mul_mem a.property hx }
   have hW : W.restrictScalars 𝒪[K] = Λ.toSubmodule := Submodule.ext fun _ ↦ Iff.rfl
   let _ : Submodule.IsFullLattice K (W.restrictScalars 𝒪[K]) :=
     hW.symm ▸ (inferInstance : Submodule.IsFullLattice K Λ.toSubmodule)
   let eWL : ↥Λ ≃ₗ[Λ] W :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun y ↦ ⟨y.1, y.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun y ↦ ⟨y.val, y.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  let Isub : Submodule Λ ↥Λ := I.1
+  let Isub : Submodule Λ ↥Λ := I.val
   let J : Submodule Λ W := Isub.map eWL.toLinearMap
   have _ : Finite (W ⧸ J) :=
-    @Finite.of_equiv _ _ I.2 (Submodule.Quotient.equiv Isub J eWL rfl).toEquiv
+    @Finite.of_equiv _ _ I.property (Submodule.Quotient.equiv Isub J eWL rfl).toEquiv
   let _ : Submodule.IsFullLattice K ((J.map W.subtype).restrictScalars 𝒪[K]) :=
     isLattice_map_subtype_of_finite_quotient W J
   have hle : (J.map W.subtype).restrictScalars 𝒪[K] ≤ Λ.toSubmodule := by
-    rintro _ ⟨x, _, rfl⟩; exact x.2
-  have hmap_eq : (I.1.restrictScalars 𝒪[K]).map (LinearEquiv.refl 𝒪[K] ↥Λ).toLinearMap =
+    rintro _ ⟨x, _, rfl⟩; exact x.property
+  have hmap_eq : (I.val.restrictScalars 𝒪[K]).map (LinearEquiv.refl 𝒪[K] ↥Λ).toLinearMap =
       ((J.map W.subtype).restrictScalars 𝒪[K]).submoduleOf Λ.toSubmodule := by
     rw [show (LinearEquiv.refl 𝒪[K] ↥Λ).toLinearMap = LinearMap.id from rfl, Submodule.map_id]
     ext x
     simp only [Submodule.restrictScalars_mem, Submodule.submoduleOf, Submodule.mem_comap,
       Submodule.subtype_apply, Submodule.mem_map, J, Isub, eWL]
-    refine ⟨fun hx ↦ ⟨⟨x.1, x.2⟩, ⟨x, hx, rfl⟩, rfl⟩, fun ⟨_, ⟨z, hz, hzx⟩, hyx⟩ ↦ ?_⟩
+    refine ⟨fun hx ↦ ⟨⟨x.val, x.property⟩, ⟨x, hx, rfl⟩, rfl⟩, fun ⟨_, ⟨z, hz, hzx⟩, hyx⟩ ↦ ?_⟩
     have h : z = x := Subtype.ext ((congrArg Subtype.val hzx).trans hyx)
     exact h ▸ hz
-  let eQ : (Λ ⧸ I.1) ≃+
+  let eQ : (Λ ⧸ I.val) ≃+
       (↥Λ.toSubmodule ⧸ ((J.map W.subtype).restrictScalars 𝒪[K]).submoduleOf Λ.toSubmodule) :=
-    (Submodule.Quotient.equiv (I.1.restrictScalars 𝒪[K])
+    (Submodule.Quotient.equiv (I.val.restrictScalars 𝒪[K])
       (((J.map W.subtype).restrictScalars 𝒪[K]).submoduleOf Λ.toSubmodule)
       (LinearEquiv.refl 𝒪[K] ↥Λ) hmap_eq).toAddEquiv
-  have hcard_eq : Nat.card (Λ ⧸ I.1) =
+  have hcard_eq : Nat.card (Λ ⧸ I.val) =
       Nat.card (↥Λ.toSubmodule ⧸
         ((J.map W.subtype).restrictScalars 𝒪[K]).submoduleOf Λ.toSubmodule) :=
     Nat.card_congr eQ.toEquiv
@@ -665,18 +670,18 @@ private noncomputable def idealIndexExp [Finite ι] {Λ : Subalgebra 𝒪[K] (�
 
 private lemma natCard_quotient_eq_pow_idealIndexExp [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
     [Submodule.IsFullLattice K Λ.toSubmodule] (I : Ideal.finiteIndexIdeals Λ) :
-    Nat.card (Λ ⧸ I.1) = (Nat.card 𝓀[K]) ^ idealIndexExp I :=
+    Nat.card (Λ ⧸ I.val) = (Nat.card 𝓀[K]) ^ idealIndexExp I :=
   (existsUnique_ideal_index_exp I).choose_spec.1
 
 private lemma idealIndexExp_eq_zero_iff [Finite ι] {Λ : Subalgebra 𝒪[K] (∀ i, L i)}
     [Submodule.IsFullLattice K Λ.toSubmodule] (I : Ideal.finiteIndexIdeals Λ) :
-    idealIndexExp I = 0 ↔ I.1 = ⊤ := by
-  have _ : Finite (Λ ⧸ I.1) := I.2
+    idealIndexExp I = 0 ↔ I.val = ⊤ := by
+  have _ : Finite (Λ ⧸ I.val) := I.property
   refine ⟨fun hm0 ↦ ?_, fun htop ↦ ?_⟩
-  · have hc1 : Nat.card (Λ ⧸ I.1) = 1 := by
+  · have hc1 : Nat.card (Λ ⧸ I.val) = 1 := by
       rw [natCard_quotient_eq_pow_idealIndexExp I, hm0, pow_zero]
     exact Ideal.Quotient.subsingleton_iff.mp (Finite.card_le_one_iff_subsingleton.mp hc1.le)
-  · have hc1 : Nat.card (Λ ⧸ I.1) = 1 := by rw [htop]; exact Nat.card_unique
+  · have hc1 : Nat.card (Λ ⧸ I.val) = 1 := by rw [htop]; exact Nat.card_unique
     rw [natCard_quotient_eq_pow_idealIndexExp I] at hc1
     exact Nat.pow_right_injective Finite.one_lt_card (hc1.trans (pow_zero _).symm)
 
@@ -693,18 +698,19 @@ private lemma finite_idealIndexExp_fiber [Finite ι] (Λ : Subalgebra 𝒪[K] (�
   let N : ℕ := (Nat.card 𝓀[K]) ^ m
   let a₀ : Λ := algebraMap 𝒪[K] Λ (ϖ ^ N)
   let J₀ : Ideal Λ := Ideal.span ({a₀} : Set Λ)
-  have hJ₀_le : ∀ I : {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m}, J₀ ≤ I.1.1 := by
+  have hJ₀_le : ∀ I : {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m}, J₀ ≤ I.val.val := by
     rintro ⟨I, hm⟩
     rw [Ideal.span_singleton_le_iff_mem]
-    have _ : Finite (Λ ⧸ I.1) := I.2
-    let _ : Fintype (Λ ⧸ I.1) := Fintype.ofFinite _
-    have hcM : Fintype.card (Λ ⧸ I.1) = N := by
+    have _ : Finite (Λ ⧸ I.val) := I.property
+    let _ : Fintype (Λ ⧸ I.val) := Fintype.ofFinite _
+    have hcM : Fintype.card (Λ ⧸ I.val) = N := by
       rw [← Nat.card_eq_fintype_card, natCard_quotient_eq_pow_idealIndexExp I, hm]
     have _ : Module.Finite 𝒪[K] Λ :=
       Module.Finite.iff_fg.mpr (Submodule.IsLattice.fg K Λ.toSubmodule)
-    have _ : Module.Finite 𝒪[K] (Λ ⧸ I.1) := Module.Finite.of_surjective
-      (Submodule.mkQ (I.1.restrictScalars 𝒪[K])) (Submodule.mkQ_surjective _)
-    let Ssub : ℕ → Submodule 𝒪[K] (Λ ⧸ I.1) := fun j ↦ (ϖ ^ j) • (⊤ : Submodule 𝒪[K] (Λ ⧸ I.1))
+    have _ : Module.Finite 𝒪[K] (Λ ⧸ I.val) := Module.Finite.of_surjective
+      (Submodule.mkQ (I.val.restrictScalars 𝒪[K])) (Submodule.mkQ_surjective _)
+    let Ssub : ℕ → Submodule 𝒪[K] (Λ ⧸ I.val) :=
+      fun j ↦ (ϖ ^ j) • (⊤ : Submodule 𝒪[K] (Λ ⧸ I.val))
     have hanti : ∀ j : ℕ, Ssub (j + 1) ≤ Ssub j := fun j ↦ by
       rintro _ ⟨q, _, rfl⟩
       exact ⟨ϖ • q, Submodule.mem_top, by
@@ -715,7 +721,7 @@ private lemma finite_idealIndexExp_fiber [Finite ι] (Λ : Subalgebra 𝒪[K] (�
       Set.card_lt_card (lt_of_le_of_ne (hanti j) fun hset ↦ hne (SetLike.ext' hset))
     have hex_eq : ∃ j ≤ N, Ssub (j + 1) = Ssub j := by
       by_contra hall; push Not at hall
-      have hdec : ∀ j ≤ N + 1, Fintype.card (Ssub j) + j ≤ Fintype.card (Λ ⧸ I.1) := by
+      have hdec : ∀ j ≤ N + 1, Fintype.card (Ssub j) + j ≤ Fintype.card (Λ ⧸ I.val) := by
         intro j; induction j with
         | zero => intro _; simpa using Fintype.card_subtype_le (· ∈ Ssub 0)
         | succ j ih =>
@@ -745,11 +751,11 @@ private lemma finite_idealIndexExp_fiber [Finite ι] (Λ : Subalgebra 𝒪[K] (�
         | zero => exact le_rfl
         | succ d ih => exact (hanti (j + d)).trans ih
       simpa [Nat.add_sub_of_le hj_le, hbot] using hle_jN (N - j)
-    have hzero : Ideal.Quotient.mk I.1 a₀ = 0 := by
-      have hmemN : (ϖ ^ N) • (1 : Λ ⧸ I.1) ∈ Ssub N := ⟨1, Submodule.mem_top, rfl⟩
+    have hzero : Ideal.Quotient.mk I.val a₀ = 0 := by
+      have hmemN : (ϖ ^ N) • (1 : Λ ⧸ I.val) ∈ Ssub N := ⟨1, Submodule.mem_top, rfl⟩
       rw [hbotN, Submodule.mem_bot] at hmemN
-      have heq_smul : (ϖ ^ N) • (1 : Λ ⧸ I.1) = Ideal.Quotient.mk I.1 a₀ := by
-        change Ideal.Quotient.mk I.1 ((ϖ ^ N) • (1 : Λ)) = _
+      have heq_smul : (ϖ ^ N) • (1 : Λ ⧸ I.val) = Ideal.Quotient.mk I.val a₀ := by
+        change Ideal.Quotient.mk I.val ((ϖ ^ N) • (1 : Λ)) = _
         rw [Algebra.smul_def, mul_one]
       exact heq_smul ▸ hmemN
     exact Ideal.Quotient.eq_zero_iff_mem.mp hzero
@@ -762,25 +768,26 @@ private lemma finite_idealIndexExp_fiber [Finite ι] (Λ : Subalgebra 𝒪[K] (�
       Submodule.mem_smul_pointwise_iff_exists]
     constructor
     · rintro ⟨y, hy, rfl⟩
-      obtain ⟨b, hb⟩ := (Ideal.mem_span_singleton' (x := (⟨y.1, y.2⟩ : Λ)) (y := a₀)).mp hy
-      refine ⟨b.1, b.2, ?_⟩
-      change (uL : ∀ i, L i) * b.1 = y.1; rw [← congrArg Subtype.val hb]; ext i
-      change algebraMap K (L i) (algebraMap 𝒪[K] K (ϖ ^ N)) * b.1 i =
-        b.1 i * (algebraMap 𝒪[K] (∀ j, L j) (ϖ ^ N) i)
+      obtain ⟨b, hb⟩ :=
+        (Ideal.mem_span_singleton' (x := (⟨y.val, y.property⟩ : Λ)) (y := a₀)).mp hy
+      refine ⟨b.val, b.property, ?_⟩
+      change (uL : ∀ i, L i) * b.val = y.val; rw [← congrArg Subtype.val hb]; ext i
+      change algebraMap K (L i) (algebraMap 𝒪[K] K (ϖ ^ N)) * b.val i =
+        b.val i * (algebraMap 𝒪[K] (∀ j, L j) (ϖ ^ N) i)
       rw [← IsScalarTower.algebraMap_apply 𝒪[K] K (L i), mul_comm]; rfl
     · rintro ⟨z, hz, rfl⟩
-      have hval : (uL : ∀ i, L i) • z = ((⟨z, hz⟩ : Λ) * a₀).1 := by
+      have hval : (uL : ∀ i, L i) • z = ((⟨z, hz⟩ : Λ) * a₀).val := by
         ext i; change algebraMap K (L i) (algebraMap 𝒪[K] K (ϖ ^ N)) * z i =
           z i * (algebraMap 𝒪[K] (∀ j, L j) (ϖ ^ N) i)
         rw [← IsScalarTower.algebraMap_apply 𝒪[K] K (L i), mul_comm]; rfl
       let w : Λ := (⟨z, hz⟩ : Λ) * a₀
-      exact ⟨⟨w.1, w.2⟩,
+      exact ⟨⟨w.val, w.property⟩,
         (Ideal.mem_span_singleton' (α := Λ) (x := w) (y := a₀)).mpr ⟨(⟨z, hz⟩ : Λ), rfl⟩,
         hval.symm⟩
   let _ : Submodule.IsFullLattice K ((uL : ∀ i, L i) • Λ.toSubmodule) :=
     isLattice_unit_smul uL Λ.toSubmodule
   have hle_lat : (uL : ∀ i, L i) • Λ.toSubmodule ≤ Λ.toSubmodule := by
-    rw [← hJ₀_lat]; rintro _ ⟨y, _, rfl⟩; exact y.2
+    rw [← hJ₀_lat]; rintro _ ⟨y, _, rfl⟩; exact y.property
   obtain ⟨k₀, ⟨hcard₀, -⟩, -⟩ := existsUnique_natCard_quotient_eq_pow_length (K := K) hle_lat
   let eQ₀ : (Λ ⧸ J₀) ≃+
       (↥Λ.toSubmodule ⧸ ((uL : ∀ i, L i) • Λ.toSubmodule).submoduleOf Λ.toSubmodule) :=
@@ -796,16 +803,16 @@ private lemma finite_idealIndexExp_fiber [Finite ι] (Λ : Subalgebra 𝒪[K] (�
   have _ : Finite (Λ ⧸ J₀) :=
     Nat.finite_of_card_ne_zero (by rw [hcard_J₀]; exact (pow_pos Nat.card_pos k₀).ne')
   let toSet : {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m} → Set (Λ ⧸ J₀) :=
-    fun I ↦ (I.1.1.map (Ideal.Quotient.mk J₀) : Set (Λ ⧸ J₀))
+    fun I ↦ (I.val.val.map (Ideal.Quotient.mk J₀) : Set (Λ ⧸ J₀))
   refine Finite.of_injective toSet fun I₁ I₂ h ↦ Subtype.ext <| Subtype.ext ?_
   have h1 := congrArg (Set.preimage (Ideal.Quotient.mk J₀)) h
   have hpre : ∀ I : {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m},
-      (Ideal.Quotient.mk J₀) ⁻¹' (I.1.1.map (Ideal.Quotient.mk J₀) : Set (Λ ⧸ J₀)) =
-        (I.1.1 : Set Λ) := fun I ↦ by
+      (Ideal.Quotient.mk J₀) ⁻¹' (I.val.val.map (Ideal.Quotient.mk J₀) : Set (Λ ⧸ J₀)) =
+        (I.val.val : Set Λ) := fun I ↦ by
     ext x; simp only [Set.mem_preimage, SetLike.mem_coe, Ideal.mem_map_iff_of_surjective _
       Ideal.Quotient.mk_surjective]
     refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
-    have hsub := I.1.1.sub_mem hy (hJ₀_le I (Ideal.Quotient.eq.mp hyx)); simpa using hsub
+    have hsub := I.val.val.sub_mem hy (hJ₀_le I (Ideal.Quotient.eq.mp hyx)); simpa using hsub
   rw [hpre I₁, hpre I₂] at h1; exact SetLike.ext' h1
 
 private lemma summable_cauchy_conv_norm_poly (E : ℤ[X]) {g : ℕ → ℝ} {r : ℝ}
@@ -842,7 +849,7 @@ private lemma summable_cauchy_conv_norm_poly (E : ℤ[X]) {g : ℕ → ℝ} {r :
 private lemma exists_euler_mul_idealZeta_power_series [Fintype ι]
     (Λ : Subalgebra 𝒪[K] (∀ i, L i)) [Submodule.IsFullLattice K Λ.toSubmodule]
     (hsum_zeta : ∀ s : ℂ, 0 < s.re →
-      Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.1) : ℂ) ^ s)⁻¹)) :
+      Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.val) : ℂ) ^ s)⁻¹)) :
     ∃ b : ℕ → ℤ, b 0 = 1 ∧
       (∀ k : ℕ, 1 ≤ k →
         Summable (fun m : ℕ ↦ ‖(b m : ℝ) * (((Nat.card 𝓀[K] : ℝ) ^ k)⁻¹) ^ m‖)) ∧
@@ -877,21 +884,21 @@ private lemma exists_euler_mul_idealZeta_power_series [Fintype ι]
     have hr_pos : 0 < r := inv_pos.mpr (pow_pos hqR_pos k)
     have hk_re : 0 < (k : ℂ).re := by simp; omega
     have hterm_eq : ∀ I : Ideal.finiteIndexIdeals Λ,
-        ((Nat.card (Λ ⧸ I.1) : ℂ) ^ (k : ℂ))⁻¹ = ((r ^ idealIndexExp I : ℝ) : ℂ) := fun I ↦ by
+        ((Nat.card (Λ ⧸ I.val) : ℂ) ^ (k : ℂ))⁻¹ = ((r ^ idealIndexExp I : ℝ) : ℂ) := fun I ↦ by
       set m := idealIndexExp I
       rw [natCard_quotient_eq_pow_idealIndexExp I, ← Complex.cpow_neg,
         natCast_cpow_eq_exp (pow_pos hq_pos m)]
       have hexp : Complex.exp ((Real.log ((q ^ m : ℕ) : ℝ) : ℂ) * -(k : ℂ)) =
           ((q : ℂ) ^ (-(k : ℂ))) ^ m := by
-        rw [natCast_cpow_eq_exp hq_pos, ← Complex.exp_nat_mul, Nat.cast_pow, Real.log_pow]
+        rw [natCast_cpow_eq_exp hq_pos, ← Complex.exp_natCast_mul, Nat.cast_pow, Real.log_pow]
         push_cast; exact congrArg Complex.exp (by ring)
       rw [hexp, show (q : ℂ) ^ (-(k : ℂ)) = (r : ℂ) by
         dsimp [r]; rw [Complex.cpow_neg, Complex.cpow_natCast]; push_cast; rfl]; push_cast; rfl
     let eFib : ((m : ℕ) × {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m}) ≃
         Ideal.finiteIndexIdeals Λ := Equiv.sigmaFiberEquiv idealIndexExp
     have hfib_apply : ∀ p : (m : ℕ) × {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m},
-        ((Nat.card (Λ ⧸ (eFib p).1) : ℂ) ^ (k : ℂ))⁻¹ = ((r ^ p.1 : ℝ) : ℂ) := fun p ↦ by
-      have heq_e : eFib p = p.2.1 := rfl; rw [heq_e, hterm_eq p.2.1, p.2.2]
+        ((Nat.card (Λ ⧸ (eFib p).val) : ℂ) ^ (k : ℂ))⁻¹ = ((r ^ p.1 : ℝ) : ℂ) := fun p ↦ by
+      have heq_e : eFib p = p.2.val := rfl; rw [heq_e, hterm_eq p.2.val, p.2.property]
     have hsumC : Summable (fun p : (m : ℕ) ×
         {I : Ideal.finiteIndexIdeals Λ // idealIndexExp I = m} ↦ ((r ^ p.1 : ℝ) : ℂ)) :=
       (eFib.summable_iff.mpr (hsum_zeta (k : ℂ) hk_re)).congr hfib_apply
@@ -981,7 +988,7 @@ private lemma exists_monogenic_zeta_poly_core [Fintype ι] [Nonempty ι]
     (hn : Nat.card (prodIntegerOrder K L ⧸
         Λ.toSubmodule.submoduleOf (prodIntegerOrder K L).toSubmodule) = (Nat.card 𝓀[K]) ^ n) :
     (∀ s : ℂ, 0 < s.re →
-      Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.1) : ℂ) ^ s)⁻¹)) ∧
+      Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.val) : ℂ) ^ s)⁻¹)) ∧
     ∃ Q : ℤ[X],
       (∀ s : ℂ, 0 < s.re →
         prodEulerDenom K L s * Ideal.idealZeta Λ s =
@@ -1016,7 +1023,7 @@ private lemma exists_monogenic_zeta_poly_core [Fintype ι] [Nonempty ι]
   obtain ⟨PL, hsum_sub, heval_sub, hfeq_PL⟩ :=
     exists_submoduleZeta_laurent_and_functional_eq hΛ_le hB hOL_self hcoord_self hrel_n
   have hsum_ideal : ∀ s : ℂ, 0 < s.re →
-      Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.1) : ℂ) ^ s)⁻¹) :=
+      Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.val) : ℂ) ^ s)⁻¹) :=
     fun s hs ↦ (hzeta_eq s).1.mp (hsum_sub s hs)
   have hqC0 : (Nat.card 𝓀[K] : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos (α := 𝓀[K])).ne'
   have heval_ideal : ∀ s : ℂ, 0 < s.re →
@@ -1067,7 +1074,7 @@ theorem summable_idealZeta_of_re_pos [Finite ι] [Nonempty ι] (Λ : Subalgebra 
     {Δ : ∀ i, L i} (hΔ : Δ ∈ prodIntegerOrder K L)
     (hΛ : Λ = Algebra.adjoin 𝒪[K] ({Δ} : Set (∀ i, L i)))
     (hspan : Submodule.span K (Λ : Set (∀ i, L i)) = ⊤) {s : ℂ} (hs : 0 < s.re) :
-    Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.1) : ℂ) ^ s)⁻¹) := by
+    Summable (fun I : Ideal.finiteIndexIdeals Λ ↦ ((Nat.card (Λ ⧸ I.val) : ℂ) ^ s)⁻¹) := by
   let _ : Fintype ι := Fintype.ofFinite ι
   obtain ⟨n, ⟨hn0, -⟩, -⟩ := existsUnique_monogenic_index_pow hΔ (hΛ ▸ hspan)
   have hn : Nat.card (prodIntegerOrder K L ⧸
@@ -1242,7 +1249,7 @@ theorem monogenicZetaPoly_functional_eq_complex (Λ : Subalgebra 𝒪[K] (∀ i,
     rw [natCast_cpow_nat_mul hq_pos n s, natCast_cpow_nat_mul hq_pos n (1 - s), ← mul_pow]
     congr 1
     rw [natCast_cpow_eq_exp hq_pos, natCast_cpow_eq_exp hq_pos, natCast_cpow_eq_exp hq_pos,
-      ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul]
     conv_lhs => rw [hq_exp, ← Complex.exp_add, ← Complex.exp_add]
     exact congrArg Complex.exp (by push_cast; ring)
   calc (q : ℂ) ^ ((n : ℂ) * s) * Polynomial.aeval x (monogenicZetaPoly Λ hΔ hΛ hspan)
@@ -1350,7 +1357,7 @@ theorem gen_mem_prodIntegerOrder_splitTriadic :
     (![(3 : ℚ_[3]), 0] : Fin 2 → ℚ_[3]) ∈ prodIntegerOrder ℚ_[3] (fun _ : Fin 2 ↦ ℚ_[3]) := by
   intro i; fin_cases i
   · change (3 : ℚ_[3]) ∈ 𝒪[ℚ_[3]]
-    rw [← map_ofNat (algebraMap 𝒪[ℚ_[3]] ℚ_[3]) 3]; exact ((3 : 𝒪[ℚ_[3]])).2
+    rw [← map_ofNat (algebraMap 𝒪[ℚ_[3]] ℚ_[3]) 3]; exact (3 : 𝒪[ℚ_[3]]).property
   · exact (prodIntegerOrder ℚ_[3] (fun _ : Fin 2 ↦ ℚ_[3])).zero_mem 1
 
 /-- `EtaleOrder.splitTriadicOrder` spans $\mathbb{Q}_3 \times \mathbb{Q}_3$ over $\mathbb{Q}_3$. -/
@@ -1388,7 +1395,7 @@ theorem natCard_quotient_splitTriadicOrder :
   let π₁ : OL →ₐ[𝒪[ℚ_[3]]] (𝒪[ℚ_[3]] ⧸ I3) := (Ideal.Quotient.mkₐ 𝒪[ℚ_[3]] I3).comp
     ((Pi.evalAlgHom 𝒪[ℚ_[3]] (fun _ : Fin 2 ↦ 𝒪[ℚ_[3]]) 1).comp eOL.symm.toAlgHom)
   let EqAlg : Subalgebra 𝒪[ℚ_[3]] OL := AlgHom.equalizer π₀ π₁
-  have hmem_iff : ∀ x : OL, x.1 ∈ splitTriadicOrder ↔
+  have hmem_iff : ∀ x : OL, x.val ∈ splitTriadicOrder ↔
       Ideal.Quotient.mk I3 (eOL.symm x 0) = Ideal.Quotient.mk I3 (eOL.symm x 1) := fun x ↦ by
     constructor
     · intro hx
@@ -1407,16 +1414,16 @@ theorem natCard_quotient_splitTriadicOrder :
       exact hle_eq hy
     · intro heq_mod
       obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp heq_mod)
-      have hx_eq : x.1 = c • ![(3 : ℚ_[3]), 0] +
+      have hx_eq : x.val = c • ![(3 : ℚ_[3]), 0] +
           algebraMap 𝒪[ℚ_[3]] (Fin 2 → ℚ_[3]) (eOL.symm x 1) := by
-        have hc_val : x.1 0 - x.1 1 = 3 * (c : ℚ_[3]) := by
+        have hc_val : x.val 0 - x.val 1 = 3 * (c : ℚ_[3]) := by
           have hv := congrArg (algebraMap 𝒪[ℚ_[3]] ℚ_[3]) hc
           rw [map_sub, map_mul, map_ofNat] at hv
           rw [← prodIntegerOrderEquiv_symm_apply ℚ_[3] (fun _ : Fin 2 ↦ ℚ_[3]) x 0,
             ← prodIntegerOrderEquiv_symm_apply ℚ_[3] (fun _ : Fin 2 ↦ ℚ_[3]) x 1]; exact hv
         ext i; fin_cases i
-        · change x.1 0 = (c : ℚ_[3]) * 3 + x.1 1; linear_combination hc_val
-        · change x.1 1 = (c : ℚ_[3]) * 0 + x.1 1; ring
+        · change x.val 0 = (c : ℚ_[3]) * 3 + x.val 1; linear_combination hc_val
+        · change x.val 1 = (c : ℚ_[3]) * 0 + x.val 1; ring
       rw [hx_eq]
       exact splitTriadicOrder.add_mem
         (splitTriadicOrder.toSubmodule.smul_mem c (Algebra.self_mem_adjoin_singleton _ _))

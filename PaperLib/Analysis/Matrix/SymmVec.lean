@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.Matrix.SparsityNorm
-public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Basic
+public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 
 import PaperLib.Analysis.NormedSpace.EuclideanDual
 
@@ -9,7 +9,7 @@ import PaperLib.Analysis.NormedSpace.EuclideanDual
 # Symmetric Vectorization and Weighted $\ell_\infty$ Dual Norms
 
 Reusable matrix-norm and symmetric-vectorization infrastructure on top of
-`TauCeti.MeasureTheory.Measure.SymmetricMatrix.Basic` and
+`TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue` and
 `PaperLib.Analysis.Matrix.SparsityNorm`:
 
 1. **Entrywise maximum norm (`Matrix.entryMaxNorm`)**: the finite supremum
@@ -17,13 +17,11 @@ Reusable matrix-norm and symmetric-vectorization infrastructure on top of
    types), with nonnegativity, homogeneity, subadditivity, transpose invariance, entrywise bound
    characterization, attainment on nonempty finite types, and continuity.
 2. **Symmetric rank-one matrices and isometric vectorization (`Matrix.symmVecMulVec`,
-   `Matrix.svecEquiv`)**: the symmetric outer product $\mathbf{x}\mathbf{x}^\top$ in
-   `selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)` and the linear isometry equivalence
-   `Matrix.svecEquiv` identifying `selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)` with
-   `EuclideanSpace ℝ (TauCeti.upperTriangle n)` by scaling off-diagonal entries by $\sqrt{2}$,
-   together with its diagonal-plus-upper indexing equivalence `Matrix.upperTriangleDiagEquiv`,
-   Frobenius/trace inner-product isometry, and the quadratic-form pairing
-   $\mathbf{x}^\top Q \mathbf{x} =
+   `(TauCeti.symmetricOrthonormalBasis n).repr`)**: the symmetric outer product
+   $\mathbf{x}\mathbf{x}^\top$ in `selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)`, explicit
+   entrywise inverse formulas for `(TauCeti.symmetricOrthonormalBasis n).repr.symm`, the
+   diagonal-plus-upper indexing equivalence `Matrix.upperTriangleDiagEquiv`, and the quadratic-form
+   pairing $\mathbf{x}^\top Q \mathbf{x} =
    \langle \mathrm{svec}(\mathbf{x}\mathbf{x}^\top), \mathrm{svec}(Q) \rangle$.
 3. **Weighted $\ell_\infty$ spaces and dual norms (`WithLInfWeight`, `Matrix.weightedLInfNorm`,
    `Matrix.svecMaxWeight`)**: for strictly positive coordinate weights `w : ι → ℝ`, the normed
@@ -39,14 +37,20 @@ Reusable matrix-norm and symmetric-vectorization infrastructure on top of
 
 - `Matrix.entryMaxNorm`, `Matrix.abs_entry_le_entryMaxNorm`, `Matrix.entryMaxNorm_le_iff`,
   `Matrix.exists_abs_entry_eq_entryMaxNorm`, `Matrix.continuous_entryMaxNorm`.
-- `Matrix.upperTriangleDiagEquiv`, `Matrix.symmVecMulVec`, `Matrix.svecLinearMap`,
-  `Matrix.svecSymm`, `Matrix.svecEquiv`, `Matrix.inner_svec`, `Matrix.norm_svec`,
+- `Matrix.upperTriangleDiagEquiv`, `Matrix.symmVecMulVec`,
+  `Matrix.coe_symmetricOrthonormalBasis_repr_symm_apply`,
   `Matrix.dotProduct_svec_vecMulVec`, `Matrix.norm_svec_vecMulVec`,
   `Matrix.symmVecMulVec_ne_zero_of_sum_eq_one`.
 - `Matrix.weightedLInfNorm`, `WithLInfWeight`, `WithLInfWeight.norm_strongDual_eq_sum_inv_mul_abs`,
   `Matrix.svecMaxWeight`, `Matrix.weightedLInfNorm_svecMaxWeight_svec`,
   `Matrix.sum_inv_svecMaxWeight_mul_abs_svec`, `Matrix.svecDual`,
   `Matrix.norm_strongDual_svec_eq_entryL1Norm`, `Matrix.norm_strongDual_svec_vecMulVec_eq_one`.
+
+## References
+
+* Yandong Shi, Hayoung Choi, Yuanming Shi, Yong Zhou, *Algorithm Unrolling for Massive Access
+  via Deep Neural Network with Theoretical Guarantee*, arXiv:2106.10426 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +200,7 @@ theorem entryMaxNorm_def {ι κ : Type*} [Fintype ι] [Fintype κ] (A : Matrix �
   congr 1
   exact Finset.sup_congr (by ext p; simp) fun _ _ ↦ rfl
 
-/-! ### Diagonal-plus-upper indexing, symmetric rank-one matrices, and `Matrix.svec` -/
+/-! ### Diagonal-plus-upper indexing, symmetric rank-one matrices, and symmetric vectorization -/
 
 section SymmVec
 
@@ -207,10 +211,10 @@ def upperTriangleDiagEquiv (n : ℕ) :
     Fin n ⊕ {ij : Fin n × Fin n // ij.1 < ij.2} ≃ TauCeti.upperTriangle n where
   toFun
     | Sum.inl i => ⟨(i, i), le_rfl⟩
-    | Sum.inr ij => ⟨ij.1, ij.2.le⟩
+    | Sum.inr ij => ⟨ij.val, ij.property.le⟩
   invFun ij :=
-    if h : ij.1.1 = ij.1.2 then Sum.inl ij.1.1
-    else Sum.inr ⟨ij.1, lt_of_le_of_ne ij.2 h⟩
+    if h : ij.val.1 = ij.val.2 then Sum.inl ij.val.1
+    else Sum.inr ⟨ij.val, lt_of_le_of_ne ij.property h⟩
   left_inv
     | Sum.inl i => by simp
     | Sum.inr ⟨⟨i, j⟩, hij⟩ => by
@@ -229,7 +233,7 @@ theorem upperTriangleDiagEquiv_inl (n : ℕ) (i : Fin n) :
 
 @[simp]
 theorem upperTriangleDiagEquiv_inr (n : ℕ) (ij : {ij : Fin n × Fin n // ij.1 < ij.2}) :
-    upperTriangleDiagEquiv n (Sum.inr ij) = ⟨ij.1, ij.2.le⟩ := rfl
+    upperTriangleDiagEquiv n (Sum.inr ij) = ⟨ij.val, ij.property.le⟩ := rfl
 
 @[simp]
 theorem upperTriangleDiagEquiv_symm_diag (n : ℕ) (i : Fin n) :
@@ -261,140 +265,68 @@ theorem coe_symmVecMulVec_apply {n : ℕ} (x : Fin n → ℝ) (i j : Fin n) :
     ((symmVecMulVec x : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
       Matrix (Fin n) (Fin n) ℝ) i j = x i * x j := rfl
 
-/-- Symmetric vectorization linear map from
-`selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)` to
-`EuclideanSpace ℝ (TauCeti.upperTriangle n)`, sending diagonal entries to `A i i` and off-diagonal
-upper-triangular entries to `√2 * A i j`. -/
-def svecLinearMap {n : ℕ} :
-    selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) →ₗ[ℝ]
-      EuclideanSpace ℝ (TauCeti.upperTriangle n) where
-  toFun A := WithLp.toLp 2 fun ij : TauCeti.upperTriangle n ↦
-    if ij.1.1 = ij.1.2 then (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2
-    else √2 * (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2
-  map_add' A B := by
-    ext ij
-    simp only [PiLp.add_apply, Submodule.coe_add, Matrix.add_apply]
-    split_ifs <;> ring
-  map_smul' c A := by
-    ext ij
-    simp only [PiLp.smul_apply, Submodule.coe_smul, Matrix.smul_apply,
-      smul_eq_mul, RingHom.id_apply]
-    split_ifs <;> ring
+@[simp]
+theorem coe_symmetricOrthonormalBasis_repr_symm_diag {n : ℕ}
+    (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) (i : Fin n) :
+    (((TauCeti.symmetricOrthonormalBasis n).repr.symm v :
+        selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
+      Matrix (Fin n) (Fin n) ℝ) i i = v ⟨(i, i), le_rfl⟩ := by
+  have h := congr_arg
+    (fun u : EuclideanSpace ℝ (TauCeti.upperTriangle n) ↦ u ⟨(i, i), le_rfl⟩)
+    ((TauCeti.symmetricOrthonormalBasis n).repr.apply_symm_apply v)
+  simpa only [TauCeti.symmetricOrthonormalBasis_repr, ite_true, one_mul] using h
 
-/-- Definitional formula for `Matrix.svecLinearMap`. -/
-theorem svecLinearMap_def {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    svecLinearMap A = WithLp.toLp 2 fun ij : TauCeti.upperTriangle n ↦
-      if ij.1.1 = ij.1.2 then (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2
-      else √2 * (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2 := rfl
+theorem coe_symmetricOrthonormalBasis_repr_symm_of_lt {n : ℕ}
+    (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) {i j : Fin n} (hij : i < j) :
+    (((TauCeti.symmetricOrthonormalBasis n).repr.symm v :
+        selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
+      Matrix (Fin n) (Fin n) ℝ) i j = (1 / √2) * v ⟨(i, j), hij.le⟩ := by
+  have hrt : (√2 : ℝ) ≠ 0 := (Real.sqrt_pos.mpr zero_lt_two).ne'
+  have h := congr_arg
+    (fun u : EuclideanSpace ℝ (TauCeti.upperTriangle n) ↦ u ⟨(i, j), hij.le⟩)
+    ((TauCeti.symmetricOrthonormalBasis n).repr.apply_symm_apply v)
+  rw [TauCeti.symmetricOrthonormalBasis_repr, ite_eq_right hij.ne] at h
+  rw [← h]
+  field_simp [hrt]
 
-@[simp, grind =]
-theorem svecLinearMap_apply {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ))
-    (ij : TauCeti.upperTriangle n) :
-    svecLinearMap A ij =
-      if ij.1.1 = ij.1.2 then (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2
-      else √2 * (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2 := rfl
+theorem coe_symmetricOrthonormalBasis_repr_symm_of_gt {n : ℕ}
+    (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) {i j : Fin n} (hij : j < i) :
+    (((TauCeti.symmetricOrthonormalBasis n).repr.symm v :
+        selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
+      Matrix (Fin n) (Fin n) ℝ) i j = (1 / √2) * v ⟨(j, i), hij.le⟩ := by
+  rw [selfAdjoint.coe_apply_comm]
+  exact coe_symmetricOrthonormalBasis_repr_symm_of_lt v hij
 
-/-- Explicit inverse linear map `svecSymm` reconstructing a symmetric matrix in
-`selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)` from
-`EuclideanSpace ℝ (TauCeti.upperTriangle n)` by placing diagonal coordinates on the diagonal and
-scaling off-diagonal entries by `1 / √2`. -/
-def svecSymm {n : ℕ} :
-    EuclideanSpace ℝ (TauCeti.upperTriangle n) →ₗ[ℝ]
-      selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) where
-  toFun v :=
-    ⟨Matrix.of fun i j ↦
-      if i = j then v ⟨(i, i), le_rfl⟩
-      else if hij : i ≤ j then (1 / √2) * v ⟨(i, j), hij⟩
-      else (1 / √2) * v ⟨(j, i), le_of_not_ge hij⟩,
-      Matrix.isHermitian_iff_isSelfAdjoint.1 <| by
-        rw [Matrix.isHermitian_iff_isSymm, Matrix.IsSymm.ext_iff]
-        intro i j
-        simp only [Matrix.of_apply]
-        rcases lt_trichotomy i j with hlt | rfl | hgt
-        · rw [ite_eq_right hlt.ne, ite_eq_right hlt.ne',
-            dite_eq_right (not_le.mpr hlt), dite_eq_left hlt.le]
-        · rfl
-        · rw [ite_eq_right hgt.ne', ite_eq_right hgt.ne,
-            dite_eq_left hgt.le, dite_eq_right (not_le.mpr hgt)]⟩
-  map_add' u v := by
-    refine Subtype.ext ?_
-    ext i j
-    simp only [Submodule.coe_add, Matrix.add_apply, Matrix.of_apply, PiLp.add_apply]
-    split_ifs <;> ring
-  map_smul' c v := by
-    refine Subtype.ext ?_
-    ext i j
-    simp only [Submodule.coe_smul, Matrix.smul_apply, Matrix.of_apply, PiLp.smul_apply,
-      smul_eq_mul, RingHom.id_apply]
-    split_ifs <;> ring
-
-/-- Definitional entry formula for `Matrix.svecSymm`. -/
-theorem coe_svecSymm_apply {n : ℕ} (v : EuclideanSpace ℝ (TauCeti.upperTriangle n))
-    (i j : Fin n) :
-    ((svecSymm v : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
+/-- Explicit entrywise inverse formula for `(TauCeti.symmetricOrthonormalBasis n).repr.symm`,
+reading diagonal coordinates directly and scaling off-diagonal coordinates by `1 / √2`. -/
+theorem coe_symmetricOrthonormalBasis_repr_symm_apply {n : ℕ}
+    (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) (i j : Fin n) :
+    (((TauCeti.symmetricOrthonormalBasis n).repr.symm v :
+        selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
       Matrix (Fin n) (Fin n) ℝ) i j =
       if i = j then v ⟨(i, i), le_rfl⟩
       else if hij : i ≤ j then (1 / √2) * v ⟨(i, j), hij⟩
-      else (1 / √2) * v ⟨(j, i), le_of_not_ge hij⟩ := rfl
-
-@[simp]
-theorem coe_svecSymm_diag {n : ℕ} (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) (i : Fin n) :
-    ((svecSymm v : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-      Matrix (Fin n) (Fin n) ℝ) i i = v ⟨(i, i), le_rfl⟩ := by
-  simp [coe_svecSymm_apply]
-
-theorem coe_svecSymm_of_lt {n : ℕ} (v : EuclideanSpace ℝ (TauCeti.upperTriangle n))
-    {i j : Fin n} (hij : i < j) :
-    ((svecSymm v : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-      Matrix (Fin n) (Fin n) ℝ) i j = (1 / √2) * v ⟨(i, j), hij.le⟩ := by
-  simp [coe_svecSymm_apply, hij.ne, hij.le]
-
-theorem coe_svecSymm_of_gt {n : ℕ} (v : EuclideanSpace ℝ (TauCeti.upperTriangle n))
-    {i j : Fin n} (hij : j < i) :
-    ((svecSymm v : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-      Matrix (Fin n) (Fin n) ℝ) i j = (1 / √2) * v ⟨(j, i), hij.le⟩ := by
-  simp [coe_svecSymm_apply, hij.ne', not_le.mpr hij]
-
-/-- `Matrix.svecSymm` is left-inverse to `Matrix.svecLinearMap`. -/
-@[simp]
-theorem svecSymm_svecLinearMap {n : ℕ}
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    svecSymm (svecLinearMap A) = A := by
-  have hrt : (√2 : ℝ) ≠ 0 := (Real.sqrt_pos.mpr zero_lt_two).ne'
-  refine Subtype.ext ?_
-  ext i j
+      else (1 / √2) * v ⟨(j, i), le_of_not_ge hij⟩ := by
   rcases lt_trichotomy i j with hlt | rfl | hgt
-  · rw [coe_svecSymm_of_lt _ hlt, svecLinearMap_apply, ite_eq_right hlt.ne]
-    field_simp [hrt]
+  · rw [coe_symmetricOrthonormalBasis_repr_symm_of_lt v hlt,
+      ite_eq_right hlt.ne, dite_eq_left hlt.le]
   · simp
-  · rw [coe_svecSymm_of_gt _ hgt, svecLinearMap_apply, ite_eq_right hgt.ne,
-      selfAdjoint.coe_apply_comm A j i]
-    field_simp [hrt]
-
-/-- `Matrix.svecLinearMap` is left-inverse to `Matrix.svecSymm`. -/
-@[simp]
-theorem svecLinearMap_svecSymm {n : ℕ} (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) :
-    svecLinearMap (svecSymm v) = v := by
-  have hrt : (√2 : ℝ) ≠ 0 := (Real.sqrt_pos.mpr zero_lt_two).ne'
-  ext ⟨⟨i, j⟩, hij⟩
-  rcases eq_or_lt_of_le (show i ≤ j from hij) with rfl | hlt
-  · simp
-  · rw [svecLinearMap_apply, ite_eq_right hlt.ne, coe_svecSymm_of_lt _ hlt]
-    field_simp [hrt]
+  · rw [coe_symmetricOrthonormalBasis_repr_symm_of_gt v hgt,
+      ite_eq_right hgt.ne', dite_eq_right (not_le.mpr hgt)]
 
 private lemma sum_prod_symm_eq_diag_add_two_mul_strictUpper {n : ℕ} (f : Fin n → Fin n → ℝ)
     (hf : ∀ i j : Fin n, f j i = f i j) :
     (∑ i : Fin n, ∑ j : Fin n, f i j) =
       (∑ i : Fin n, f i i) +
-        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.1.1 ij.1.2 := by
+        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.val.1 ij.val.2 := by
   rw [show (∑ i : Fin n, ∑ j : Fin n, f i j) = ∑ p : Fin n × Fin n, f p.1 p.2 from
       (Fintype.sum_prod_type (fun p : Fin n × Fin n ↦ f p.1 p.2)).symm]
   let e : (Fin n ⊕ {ij : Fin n × Fin n // ij.1 < ij.2}) ⊕
       {ij : Fin n × Fin n // ij.1 < ij.2} ≃ Fin n × Fin n :=
     { toFun
         | Sum.inl (Sum.inl i) => (i, i)
-        | Sum.inl (Sum.inr ij) => ij.1
-        | Sum.inr ij => (ij.1.2, ij.1.1)
+        | Sum.inl (Sum.inr ij) => ij.val
+        | Sum.inr ij => (ij.val.2, ij.val.1)
       invFun p :=
         if h : p.1 = p.2 then Sum.inl (Sum.inl p.1)
         else if hlt : p.1 < p.2 then Sum.inl (Sum.inr ⟨p, hlt⟩)
@@ -411,93 +343,29 @@ private lemma sum_prod_symm_eq_diag_add_two_mul_strictUpper {n : ℕ} (f : Fin n
         · simp
         · simp [hgt.ne', not_lt.mpr hgt.le] }
   rw [← Equiv.sum_comp e, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  have hswap : (∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.1.2 ij.1.1) =
-      ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.1.1 ij.1.2 :=
-    Finset.sum_congr rfl fun ij _ ↦ hf ij.1.1 ij.1.2
+  have hswap : (∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.val.2 ij.val.1) =
+      ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, f ij.val.1 ij.val.2 :=
+    Finset.sum_congr rfl fun ij _ ↦ hf ij.val.1 ij.val.2
   simp only [e, Equiv.coe_fn_mk]
   rw [hswap, two_mul, add_assoc]
 
-private lemma inner_svecLinearMap {n : ℕ}
-    (A B : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    ⟪svecLinearMap A, svecLinearMap B⟫ = ⟪A, B⟫ := by
-  have hsq2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt zero_le_two
-  rw [PiLp.inner_apply, selfAdjoint.coe_inner, Matrix.frobenius_real_inner_eq_sum_mul]
-  let a := (A : Matrix (Fin n) (Fin n) ℝ)
-  let b := (B : Matrix (Fin n) (Fin n) ℝ)
-  have hlhs : (∑ x : TauCeti.upperTriangle n, ⟪svecLinearMap A x, svecLinearMap B x⟫) =
-      (∑ i : Fin n, a i i * b i i) +
-        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, a ij.1.1 ij.1.2 * b ij.1.1 ij.1.2 := by
-    rw [← Equiv.sum_comp (upperTriangleDiagEquiv n), Fintype.sum_sum_type]
-    congr 1
-    · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp [RCLike.inner_apply, mul_comm, a, b]
-    · rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun ⟨⟨i, j⟩, hij⟩ _ ↦ ?_
-      simp only [upperTriangleDiagEquiv_inr, svecLinearMap_apply, ite_eq_right hij.ne,
-        RCLike.inner_apply, conj_trivial, a, b]
-      calc (√2 * b i j) * (√2 * a i j) = (√2 * √2) * (a i j * b i j) := by ring
-        _ = 2 * (a i j * b i j) := by rw [hsq2]
-  rw [hlhs, sum_prod_symm_eq_diag_add_two_mul_strictUpper (fun i j ↦ a i j * b i j) fun i j ↦ by
-    simp only [a, b, selfAdjoint.coe_apply_comm]]
-
-/-- Isometric symmetric vectorization from `selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)` to
-`EuclideanSpace ℝ (TauCeti.upperTriangle n)`, sending `A` to `(A_{11}, ..., √2 A_{12}, ...)` and
-preserving the Frobenius inner product. -/
-def svecEquiv {n : ℕ} :
-    selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) ≃ₗᵢ[ℝ]
-      EuclideanSpace ℝ (TauCeti.upperTriangle n) where
-  toLinearEquiv :=
-    { toFun := svecLinearMap
-      map_add' := svecLinearMap.map_add
-      map_smul' := svecLinearMap.map_smul
-      invFun := svecSymm
-      left_inv := svecSymm_svecLinearMap
-      right_inv := svecLinearMap_svecSymm }
-  norm_map' A := by
-    change ‖svecLinearMap A‖ = ‖A‖
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq]
-    exact inner_svecLinearMap A A
-
-/-- Definitional formula for `Matrix.svecEquiv` via `Matrix.svecLinearMap`. -/
-theorem svecEquiv_def {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    svecEquiv A = svecLinearMap A := rfl
-
-@[simp, grind =]
-theorem svecEquiv_apply {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ))
-    (ij : TauCeti.upperTriangle n) :
-    svecEquiv A ij =
-      if ij.1.1 = ij.1.2 then (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2
-      else √2 * (A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2 := rfl
-
-@[simp]
-theorem svecEquiv_symm_eq {n : ℕ} (v : EuclideanSpace ℝ (TauCeti.upperTriangle n)) :
-    svecEquiv.symm v = svecSymm v := rfl
-
-/-- `Matrix.svecEquiv` is an inner-product isometry: `⟪svecEquiv A, svecEquiv B⟫ = ⟪A, B⟫`. -/
-theorem inner_svec {n : ℕ} (A B : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    ⟪svecEquiv A, svecEquiv B⟫ = ⟪A, B⟫ :=
-  inner_svecLinearMap A B
-
-/-- `Matrix.svecEquiv` is a norm isometry: `‖svecEquiv A‖ = ‖A‖`. -/
-theorem norm_svec {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    ‖svecEquiv A‖ = ‖A‖ :=
-  svecEquiv.norm_map A
-
-/-- Exact Frobenius/svec representation of the quadratic form $\mathbf{x}^\top Q \mathbf{x}$:
-`x ⬝ᵥ ((Q : Matrix (Fin n) (Fin n) ℝ) *ᵥ x) = ⟪svecEquiv (symmVecMulVec x), svecEquiv Q⟫`. -/
+/-- Exact Frobenius/svec representation of the quadratic form $\mathbf{x}^\top Q \mathbf{x}$ via
+`(TauCeti.symmetricOrthonormalBasis n).repr`. -/
 theorem dotProduct_svec_vecMulVec {n : ℕ} (x : Fin n → ℝ)
     (Q : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    x ⬝ᵥ ((Q : Matrix (Fin n) (Fin n) ℝ) *ᵥ x) = ⟪svecEquiv (symmVecMulVec x), svecEquiv Q⟫ := by
-  rw [inner_svec, selfAdjoint.coe_inner, Matrix.frobenius_real_inner_eq_sum_mul]
+    x ⬝ᵥ ((Q : Matrix (Fin n) (Fin n) ℝ) *ᵥ x) =
+      ⟪(TauCeti.symmetricOrthonormalBasis n).repr (symmVecMulVec x),
+        (TauCeti.symmetricOrthonormalBasis n).repr Q⟫ := by
+  rw [(TauCeti.symmetricOrthonormalBasis n).repr.inner_map_map,
+    selfAdjoint.coe_inner, Matrix.frobenius_real_inner_eq_sum_mul]
   simp only [dotProduct, Matrix.mulVec, coe_symmVecMulVec_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
 /-- Frobenius norm of a symmetric rank-one matrix:
-`‖svecEquiv (symmVecMulVec x)‖ = x ⬝ᵥ x`. -/
+`‖(TauCeti.symmetricOrthonormalBasis n).repr (symmVecMulVec x)‖ = x ⬝ᵥ x`. -/
 theorem norm_svec_vecMulVec {n : ℕ} (x : Fin n → ℝ) :
-    ‖svecEquiv (symmVecMulVec x)‖ = x ⬝ᵥ x := by
+    ‖(TauCeti.symmetricOrthonormalBasis n).repr (symmVecMulVec x)‖ = x ⬝ᵥ x := by
   have hnonneg : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x i)
   rw [← sq_eq_sq₀ (norm_nonneg _) hnonneg, ← real_inner_self_eq_norm_sq,
     ← dotProduct_svec_vecMulVec x (symmVecMulVec x)]
@@ -525,11 +393,12 @@ theorem symmVecMulVec_ne_zero_of_sum_eq_one {n : ℕ} {x : Fin n → ℝ} (hx : 
   simp [hx0] at hx
 
 /-- Any vector `x` with unit coordinate sum `∑ i, x i = 1` satisfies
-`svecEquiv (symmVecMulVec x) ≠ 0`. -/
+`(TauCeti.symmetricOrthonormalBasis n).repr (symmVecMulVec x) ≠ 0`. -/
 theorem svec_symmVecMulVec_ne_zero_of_sum_eq_one {n : ℕ} {x : Fin n → ℝ} (hx : ∑ i, x i = 1) :
-    svecEquiv (symmVecMulVec x) ≠ 0 := by
+    (TauCeti.symmetricOrthonormalBasis n).repr (symmVecMulVec x) ≠ 0 := by
   intro h0
-  exact symmVecMulVec_ne_zero_of_sum_eq_one hx (svecEquiv.injective (by simpa using h0))
+  exact symmVecMulVec_ne_zero_of_sum_eq_one hx
+    ((TauCeti.symmetricOrthonormalBasis n).repr.injective (by simpa using h0))
 
 end SymmVec
 
@@ -927,10 +796,10 @@ section SvecMaxWeight
 /-- Diagonal weight vector `svecMaxWeight n` on `TauCeti.upperTriangle n` equal to `1` on
 diagonal entries and `1 / √2` on off-diagonal entries. -/
 def svecMaxWeight (n : ℕ) (ij : TauCeti.upperTriangle n) : ℝ :=
-  if ij.1.1 = ij.1.2 then 1 else 1 / √2
+  if ij.val.1 = ij.val.2 then 1 else 1 / √2
 
 theorem svecMaxWeight_def (n : ℕ) (ij : TauCeti.upperTriangle n) :
-    svecMaxWeight n ij = if ij.1.1 = ij.1.2 then 1 else 1 / √2 := rfl
+    svecMaxWeight n ij = if ij.val.1 = ij.val.2 then 1 else 1 / √2 := rfl
 
 @[simp]
 theorem svecMaxWeight_diag (n : ℕ) (i : Fin n) :
@@ -954,19 +823,20 @@ instance instFactSvecMaxWeightPos (n : ℕ) :
   ⟨svecMaxWeight_pos n⟩
 
 /-- Weighted $\ell_\infty$ norm under `Matrix.svecMaxWeight n` recovers the matrix entrywise
-maximum norm: `weightedLInfNorm (svecMaxWeight n) (svecEquiv A) = entryMaxNorm (A : Matrix ...)`. -/
+maximum norm `entryMaxNorm (A : Matrix (Fin n) (Fin n) ℝ)`. -/
 @[simp]
 theorem weightedLInfNorm_svecMaxWeight_svec {n : ℕ}
     (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    weightedLInfNorm (svecMaxWeight n) (svecEquiv A) =
+    weightedLInfNorm (svecMaxWeight n) ((TauCeti.symmetricOrthonormalBasis n).repr A) =
       entryMaxNorm (A : Matrix (Fin n) (Fin n) ℝ) := by
   have hrt : (√2 : ℝ) ≠ 0 := (Real.sqrt_pos.mpr zero_lt_two).ne'
   have hcoord : ∀ ij : TauCeti.upperTriangle n,
-      |svecMaxWeight n ij * svecEquiv A ij| = |(A : Matrix (Fin n) (Fin n) ℝ) ij.1.1 ij.1.2| := by
+      |svecMaxWeight n ij * (TauCeti.symmetricOrthonormalBasis n).repr A ij| =
+        |(A : Matrix (Fin n) (Fin n) ℝ) ij.val.1 ij.val.2| := by
     intro ij
-    rw [svecMaxWeight_def, svecEquiv_apply]
+    rw [svecMaxWeight_def, TauCeti.symmetricOrthonormalBasis_repr]
     split_ifs
-    · rw [one_mul]
+    · rw [one_mul, one_mul]
     · rw [one_div, ← mul_assoc, inv_mul_cancel₀ hrt, one_mul]
   apply le_antisymm
   · rw [weightedLInfNorm_le_iff]
@@ -982,19 +852,22 @@ theorem weightedLInfNorm_svecMaxWeight_svec {n : ℕ}
       exact abs_mul_le_weightedLInfNorm _ _ _
 
 /-- Weighted $\ell_1$ dual sum under `(svecMaxWeight n)⁻¹` recovers the matrix entrywise
-$\ell_1$ norm: `∑ ij, (svecMaxWeight n ij)⁻¹ * |svecEquiv A ij| = entryL1Norm (A : Matrix ...)`. -/
+$\ell_1$ norm. -/
 theorem sum_inv_svecMaxWeight_mul_abs_svec {n : ℕ}
     (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    ∑ ij : TauCeti.upperTriangle n, (svecMaxWeight n ij)⁻¹ * |svecEquiv A ij| =
+    ∑ ij : TauCeti.upperTriangle n,
+        (svecMaxWeight n ij)⁻¹ * |(TauCeti.symmetricOrthonormalBasis n).repr A ij| =
       entryL1Norm (A : Matrix (Fin n) (Fin n) ℝ) := by
   have hsq2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt zero_le_two
   have hsqrt_nonneg : 0 ≤ √2 := Real.sqrt_nonneg 2
   let a := (A : Matrix (Fin n) (Fin n) ℝ)
   have hsym : ∀ i j : Fin n, |a j i| = |a i j| := fun i j ↦ by
     simp only [a, selfAdjoint.coe_apply_comm]
-  have hlhs : (∑ ij : TauCeti.upperTriangle n, (svecMaxWeight n ij)⁻¹ * |svecEquiv A ij|) =
+  have hlhs :
+      (∑ ij : TauCeti.upperTriangle n,
+        (svecMaxWeight n ij)⁻¹ * |(TauCeti.symmetricOrthonormalBasis n).repr A ij|) =
       (∑ i : Fin n, |a i i|) +
-        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, |a ij.1.1 ij.1.2| := by
+        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, |a ij.val.1 ij.val.2| := by
     rw [← Equiv.sum_comp (upperTriangleDiagEquiv n), Fintype.sum_sum_type]
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -1002,38 +875,39 @@ theorem sum_inv_svecMaxWeight_mul_abs_svec {n : ℕ}
     · rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun ⟨⟨i, j⟩, hij⟩ _ ↦ ?_
       simp only [upperTriangleDiagEquiv_inr, svecMaxWeight_of_lt n hij, one_div, inv_inv,
-        svecEquiv_apply, ite_eq_right hij.ne, a]
+        TauCeti.symmetricOrthonormalBasis_repr, ite_eq_right hij.ne, a]
       rw [abs_mul, abs_of_nonneg hsqrt_nonneg]
       calc √2 * (√2 * |a i j|) = (√2 * √2) * |a i j| := by ring
         _ = 2 * |a i j| := by rw [hsq2]
   have hrhs : entryL1Norm a =
       (∑ i : Fin n, |a i i|) +
-        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, |a ij.1.1 ij.1.2| := by
+        2 * ∑ ij : {ij : Fin n × Fin n // ij.1 < ij.2}, |a ij.val.1 ij.val.2| := by
     rw [entryL1Norm_def]
     exact sum_prod_symm_eq_diag_add_two_mul_strictUpper (fun i j ↦ |a i j|) hsym
   rw [hlhs, hrhs]
 
-/-- Continuous linear functional on `WithLInfWeight (svecMaxWeight n)` induced by `svecEquiv A`
-via dot product. -/
+/-- Continuous linear functional on `WithLInfWeight (svecMaxWeight n)` induced by
+`(TauCeti.symmetricOrthonormalBasis n).repr A` via dot product. -/
 def svecDual {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
     StrongDual ℝ (WithLInfWeight (svecMaxWeight n)) :=
+  let v : TauCeti.upperTriangle n → ℝ := (TauCeti.symmetricOrthonormalBasis n).repr A
   let f : WithLInfWeight (svecMaxWeight n) →ₗ[ℝ] ℝ :=
-    { toFun := fun y ↦ (svecEquiv A : TauCeti.upperTriangle n → ℝ) ⬝ᵥ y.toFun
+    { toFun := fun y ↦ v ⬝ᵥ y.toFun
       map_add' := fun x y ↦ dotProduct_add _ _ _
       map_smul' := fun c x ↦ dotProduct_smul _ _ _ }
   f.mkContinuous (entryL1Norm (A : Matrix (Fin n) (Fin n) ℝ)) fun y ↦ by
     rw [Real.norm_eq_abs]
-    calc |(svecEquiv A : TauCeti.upperTriangle n → ℝ) ⬝ᵥ y.toFun|
-        ≤ ∑ ij : TauCeti.upperTriangle n, |svecEquiv A ij * y.toFun ij| :=
+    calc |v ⬝ᵥ y.toFun|
+        ≤ ∑ ij : TauCeti.upperTriangle n, |v ij * y.toFun ij| :=
           Finset.abs_sum_le_sum_abs _ _
       _ = ∑ ij : TauCeti.upperTriangle n,
-          (svecMaxWeight n ij)⁻¹ * |svecEquiv A ij| * |svecMaxWeight n ij * y.toFun ij| := by
+          (svecMaxWeight n ij)⁻¹ * |v ij| * |svecMaxWeight n ij * y.toFun ij| := by
         refine Finset.sum_congr rfl fun ij _ ↦ ?_
         have hpos := svecMaxWeight_pos n ij
         rw [abs_mul, abs_mul, abs_of_pos hpos]
         field_simp [hpos.ne']
       _ ≤ ∑ ij : TauCeti.upperTriangle n,
-          (svecMaxWeight n ij)⁻¹ * |svecEquiv A ij| * ‖y‖ := by
+          (svecMaxWeight n ij)⁻¹ * |v ij| * ‖y‖ := by
         refine Finset.sum_le_sum fun ij _ ↦ mul_le_mul_of_nonneg_left ?_ ?_
         · exact abs_mul_le_weightedLInfNorm _ _ _
         · exact mul_nonneg (inv_nonneg.mpr (svecMaxWeight_pos n ij).le) (abs_nonneg _)
@@ -1043,12 +917,15 @@ def svecDual {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) �
 @[simp, grind =]
 theorem svecDual_apply {n : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ))
     (y : WithLInfWeight (svecMaxWeight n)) :
-    svecDual A y = (svecEquiv A : TauCeti.upperTriangle n → ℝ) ⬝ᵥ y.toFun := rfl
+    svecDual A y =
+      ((TauCeti.symmetricOrthonormalBasis n).repr A : TauCeti.upperTriangle n → ℝ) ⬝ᵥ y.toFun :=
+  rfl
 
 theorem svecDual_apply_svec {n : ℕ}
     (A B : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)) :
-    svecDual A ⟨svecEquiv B⟩ = ⟪A, B⟫ := by
-  rw [svecDual_apply, ← inner_svec A B, PiLp.inner_apply, dotProduct]
+    svecDual A ⟨(TauCeti.symmetricOrthonormalBasis n).repr B⟩ = ⟪A, B⟫ := by
+  rw [svecDual_apply, ← (TauCeti.symmetricOrthonormalBasis n).repr.inner_map_map A B,
+    PiLp.inner_apply, dotProduct]
   refine Finset.sum_congr rfl fun ij _ ↦ ?_
   simp [RCLike.inner_apply, mul_comm]
 
@@ -1060,7 +937,7 @@ theorem norm_strongDual_svec_eq_entryL1Norm {n : ℕ}
     ‖svecDual A‖ = entryL1Norm (A : Matrix (Fin n) (Fin n) ℝ) := by
   rw [WithLInfWeight.norm_strongDual_eq_sum_inv_mul_abs]
   have hsingle : ∀ ij : TauCeti.upperTriangle n,
-      svecDual A ⟨Pi.single ij 1⟩ = svecEquiv A ij := fun ij ↦ by
+      svecDual A ⟨Pi.single ij 1⟩ = (TauCeti.symmetricOrthonormalBasis n).repr A ij := fun ij ↦ by
     rw [svecDual_apply, dotProduct, Finset.sum_eq_single ij]
     · simp
     · intro ik _ hik
@@ -1086,17 +963,19 @@ end SvecMaxWeight
 
 section Witnesses
 
-/-- Concrete `Fin 2` witness verifying `svecEquiv` inner product, `entryMaxNorm`, `entryL1Norm`,
-weighted $\ell_\infty$ norm, and unit dual norm on the simplex point `![1/2, 1/2]`, versus strict
-separation `‖svecDual (symmVecMulVec ![1, 1])‖ = 4 ≠ 1` off the simplex. -/
+/-- Concrete `Fin 2` witness verifying `(TauCeti.symmetricOrthonormalBasis 2).repr` inner product,
+`entryMaxNorm`, `entryL1Norm`, weighted $\ell_\infty$ norm, and unit dual norm on the simplex point
+`![1/2, 1/2]`, versus strict separation `‖svecDual (symmVecMulVec ![1, 1])‖ = 4 ≠ 1` off the
+simplex. -/
 theorem exists_svec_weightedLInf_fin2_witness :
     ∃ (x y : Fin 2 → ℝ) (A : selfAdjoint.submodule ℝ (Matrix (Fin 2) (Fin 2) ℝ)),
       (∀ i, 0 ≤ x i) ∧ (∑ i, x i = 1) ∧
       entryMaxNorm (A : Matrix (Fin 2) (Fin 2) ℝ) = 2 ∧
-      weightedLInfNorm (svecMaxWeight 2) (svecEquiv A) = 2 ∧
+      weightedLInfNorm (svecMaxWeight 2) ((TauCeti.symmetricOrthonormalBasis 2).repr A) = 2 ∧
       entryL1Norm (A : Matrix (Fin 2) (Fin 2) ℝ) = 6 ∧
       ‖svecDual A‖ = 6 ∧
-      ⟪svecEquiv (symmVecMulVec x), svecEquiv A⟫ = 3 / 2 ∧
+      ⟪(TauCeti.symmetricOrthonormalBasis 2).repr (symmVecMulVec x),
+        (TauCeti.symmetricOrthonormalBasis 2).repr A⟫ = 3 / 2 ∧
       ‖svecDual (symmVecMulVec x)‖ = 1 ∧
       ‖svecDual (symmVecMulVec y)‖ = 4 ∧
       ‖svecDual (symmVecMulVec y)‖ ≠ 1 := by
@@ -1116,14 +995,17 @@ theorem exists_svec_weightedLInf_fin2_witness :
       refine ⟨by norm_num, fun i j ↦ ?_⟩
       fin_cases i <;> fin_cases j <;> norm_num [A]
     · simpa [A] using abs_entry_le_entryMaxNorm (A : Matrix (Fin 2) (Fin 2) ℝ) 0 1
-  have hwmax : weightedLInfNorm (svecMaxWeight 2) (svecEquiv A) = 2 := by
+  have hwmax :
+      weightedLInfNorm (svecMaxWeight 2) ((TauCeti.symmetricOrthonormalBasis 2).repr A) = 2 := by
     rw [weightedLInfNorm_svecMaxWeight_svec, hmax]
   have hl1 : entryL1Norm (A : Matrix (Fin 2) (Fin 2) ℝ) = 6 := by
     rw [entryL1Norm_def, Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
     norm_num [A]
   have hdualA : ‖svecDual A‖ = 6 := by
     rw [norm_strongDual_svec_eq_entryL1Norm, hl1]
-  have hinner : ⟪svecEquiv (symmVecMulVec x), svecEquiv A⟫ = 3 / 2 := by
+  have hinner :
+      ⟪(TauCeti.symmetricOrthonormalBasis 2).repr (symmVecMulVec x),
+        (TauCeti.symmetricOrthonormalBasis 2).repr A⟫ = 3 / 2 := by
     rw [← dotProduct_svec_vecMulVec, dotProduct, Fin.sum_univ_two]
     simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, A]
     norm_num [x]

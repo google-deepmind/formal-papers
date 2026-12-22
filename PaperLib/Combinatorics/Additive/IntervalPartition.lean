@@ -36,6 +36,11 @@ complement interval decompositions inside `Finset.Icc 1 r`.
   behavior on intervals, right shifts, and separated unions.
 * `Finset.intervalPartition_sdiff_Icc_one`, `Finset.intervalCount_sdiff_Icc_one`: explicit
   complement interval decomposition and interval count for `Finset.Icc 1 r \ s`.
+
+## References
+
+* Matt McClinton, *On the $q$-multiplicity of sums of distinct simple roots of
+  $\mathfrak{sl}_{r+1}(\mathbb{C})$*, arXiv:2603.20053 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ theorem intervalPartition_ne_nil_of_nonempty {s : Finset ℕ} (hs : s.Nonempty) 
 theorem intervalCount_pos_iff {s : Finset ℕ} :
     0 < s.intervalCount ↔ s.Nonempty := by
   rw [intervalCount_def, List.length_pos_iff, ne_eq, intervalPartition_eq_nil_iff,
-    Finset.nonempty_iff_ne_empty]
+    ← Finset.ne_empty_iff_nonempty]
 
 private lemma groupConsecutiveAux_head_fst (lo hi : ℕ) (xs : List ℕ) :
     ((groupConsecutiveAux lo hi xs).head (groupConsecutiveAux_ne_nil lo hi xs)).1 = lo := by

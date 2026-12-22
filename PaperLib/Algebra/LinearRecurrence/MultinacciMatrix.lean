@@ -56,6 +56,11 @@ over an arbitrary commutative ring $R$.
   `LinearRecurrence.inv_multinacciMatrix`, `LinearRecurrence.det_multinacciMatrix_natCast`,
   `LinearRecurrence.det_multinacciMatrix`, `LinearRecurrence.isUnit_det_multinacciMatrix`,
   `LinearRecurrence.det_multinacciMatrix_ne_zero`, `LinearRecurrence.multinacciGL`.
+
+## References
+
+* Munesh Kumari, Jagmohan Tanti, *On the role of the Fibonacci matrix as key in modified ECC*,
+  arXiv:2112.11013 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,11 +368,11 @@ theorem det_multinacciInitMatrix {n : ℕ} (hn : 0 < n) (R : Type*) [CommRing R]
   rw [multinacciInitMatrix_eq_submatrix_companionMatrix,
     Matrix.det_submatrix_equiv_self Fin.revPerm, LinearRecurrence.det_companionMatrix]
   have hc0 : E.charPoly.coeff 0 = -1 := by
-    rw [LinearRecurrence.charPoly, coeff_sub, coeff_monomial_apply, ite_eq_right hn.ne', zero_sub,
+    rw [LinearRecurrence.charPoly, coeff_sub, coeff_monomial_apply, ite_eq_right hn.ne, zero_sub,
       finsetSum_coeff, Finset.sum_eq_single ⟨0, hn⟩]
     · simp [E]
     · intro i _ hne
-      rw [coeff_monomial_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval))]
+      rw [coeff_monomial_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval.symm))]
     · intro hnot
       exact False.elim (hnot (Finset.mem_univ _))
   rw [hc0]
@@ -404,20 +409,20 @@ private lemma multinacciInitMatrix_mul_apply_succ {n : ℕ} {R : Type*} [CommRin
 row $0$ of $(F_n)^{s - i}$. -/
 private lemma multinacciInitGL_zpow_apply_eq_zero_row {n : ℕ} (hn : 0 < n) {R : Type*} [CommRing R]
     (s : ℤ) (i j : Fin n) :
-    ((multinacciInitGL n R ^ s).1) i j =
-      ((multinacciInitGL n R ^ (s - (i : ℤ))).1) ⟨0, hn⟩ j := by
+    ((multinacciInitGL n R ^ s).val) i j =
+      ((multinacciInitGL n R ^ (s - (i : ℤ))).val) ⟨0, hn⟩ j := by
   obtain ⟨m, hm⟩ := i
   induction m generalizing s with
   | zero => simp
   | succ m ih =>
-    have hstep : ((multinacciInitGL n R ^ s).1) =
-        multinacciInitMatrix n R * ((multinacciInitGL n R ^ (s - 1)).1) := by
+    have hstep : ((multinacciInitGL n R ^ s).val) =
+        multinacciInitMatrix n R * ((multinacciInitGL n R ^ (s - 1)).val) := by
       have hpow : multinacciInitGL n R ^ s =
           multinacciInitGL n R * multinacciInitGL n R ^ (s - 1) := by
         rw [← zpow_one_add, add_sub_cancel]
       exact congrArg Units.val hpow
     rw [hstep, multinacciInitMatrix_mul_apply_succ _ hm, ih (s - 1) (Nat.lt_of_succ_lt hm)]
-    refine congrArg (fun t ↦ ((multinacciInitGL n R ^ t).1) ⟨0, hn⟩ j) ?_
+    refine congrArg (fun t ↦ ((multinacciInitGL n R ^ t).val) ⟨0, hn⟩ j) ?_
     push_cast
     ring
 
@@ -427,22 +432,22 @@ $\mathrm{GL}_n(\mathbb{Z})$ (and $0$ when $n = 0$). -/
 @[expose]
 def multinacci (n : ℕ) (k : ℤ) : ℤ :=
   if hn : 0 < n then
-    ((multinacciInitGL n ℤ ^ (k - ((n : ℤ) - 1))).1) ⟨0, hn⟩ ⟨0, hn⟩
+    ((multinacciInitGL n ℤ ^ (k - ((n : ℤ) - 1))).val) ⟨0, hn⟩ ⟨0, hn⟩
   else 0
 
 /-- Defining equation for `multinacci`. -/
 theorem multinacci_def (n : ℕ) (k : ℤ) :
     multinacci n k =
       if hn : 0 < n then
-        ((multinacciInitGL n ℤ ^ (k - ((n : ℤ) - 1))).1) ⟨0, hn⟩ ⟨0, hn⟩
+        ((multinacciInitGL n ℤ ^ (k - ((n : ℤ) - 1))).val) ⟨0, hn⟩ ⟨0, hn⟩
       else 0 := rfl
 
 /-- Column $0$ of $(F_n)^s$ over $\mathbb{Z}$ gives the window of multinacci terms
 $i \mapsto t_{s + n - 1 - i}$. -/
 private lemma multinacciInitGL_int_zpow_col_zero {n : ℕ} (hn : 0 < n) (s : ℤ) (i : Fin n) :
-    ((multinacciInitGL n ℤ ^ s).1) i ⟨0, hn⟩ = multinacci n (s + (n : ℤ) - 1 - (i : ℤ)) := by
+    ((multinacciInitGL n ℤ ^ s).val) i ⟨0, hn⟩ = multinacci n (s + (n : ℤ) - 1 - (i : ℤ)) := by
   rw [multinacciInitGL_zpow_apply_eq_zero_row hn, multinacci, dite_eq_left hn]
-  refine congrArg (fun t ↦ ((multinacciInitGL n ℤ ^ t).1) ⟨0, hn⟩ ⟨0, hn⟩) ?_
+  refine congrArg (fun t ↦ ((multinacciInitGL n ℤ ^ t).val) ⟨0, hn⟩ ⟨0, hn⟩) ?_
   ring
 
 /-- Initial conditions $t_0 = t_1 = \dots = t_{n-2} = 0$ for the generalized Fibonacci sequence of
@@ -474,17 +479,17 @@ sequence of positive order $n$, valid for all $k \in \mathbb{Z}$. -/
 theorem multinacci_add_order {n : ℕ} (hn : 0 < n) (k : ℤ) :
     multinacci n (k + (n : ℤ)) = ∑ j : Fin n, multinacci n (k + (j : ℤ)) := by
   have hstep :
-      ((multinacciInitGL n ℤ ^ (k + 1)).1) ⟨0, hn⟩ ⟨0, hn⟩ =
-        ∑ r : Fin n, ((multinacciInitGL n ℤ ^ k).1) r ⟨0, hn⟩ := by
+      ((multinacciInitGL n ℤ ^ (k + 1)).val) ⟨0, hn⟩ ⟨0, hn⟩ =
+        ∑ r : Fin n, ((multinacciInitGL n ℤ ^ k).val) r ⟨0, hn⟩ := by
     have hpow : multinacciInitGL n ℤ ^ (k + 1) =
         multinacciInitGL n ℤ * multinacciInitGL n ℤ ^ k := by
       rw [← zpow_one_add, add_comm 1 k]
-    have hval : ((multinacciInitGL n ℤ ^ (k + 1)).1) =
-        multinacciInitMatrix n ℤ * ((multinacciInitGL n ℤ ^ k).1) :=
+    have hval : ((multinacciInitGL n ℤ ^ (k + 1)).val) =
+        multinacciInitMatrix n ℤ * ((multinacciInitGL n ℤ ^ k).val) :=
       congrArg Units.val hpow
     rw [hval, multinacciInitMatrix_mul_apply_zero hn]
   have hLHS :
-      ((multinacciInitGL n ℤ ^ (k + 1)).1) ⟨0, hn⟩ ⟨0, hn⟩ = multinacci n (k + (n : ℤ)) := by
+      ((multinacciInitGL n ℤ ^ (k + 1)).val) ⟨0, hn⟩ ⟨0, hn⟩ = multinacci n (k + (n : ℤ)) := by
     rw [multinacciInitGL_int_zpow_col_zero hn (k + 1) ⟨0, hn⟩]
     refine congrArg (multinacci n) (by push_cast; ring)
   rw [← hLHS, hstep]
@@ -784,8 +789,8 @@ theorem multinacciMatrix_zero {n : ℕ} (hn : 0 < n) (R : Type*) [CommRing R] :
             multinacciMatrix n R 0 ⟨mi + 1, hmi⟩ ⟨mj + 1, hmj⟩ := by
         rw [multinacciMatrix_apply, multinacciMatrix_apply]
         have hsub : n - mj = (n - (mj + 1)) + 1 := by omega
-        rw [show (⟨mj, Nat.lt_of_succ_lt hmj⟩ : Fin n).1 = mj from rfl,
-          show (⟨mj + 1, hmj⟩ : Fin n).1 = mj + 1 from rfl, hsub]
+        rw [show (⟨mj, Nat.lt_of_succ_lt hmj⟩ : Fin n).val = mj from rfl,
+          show (⟨mj + 1, hmj⟩ : Fin n).val = mj + 1 from rfl, hsub]
         let f : ℤ → R := fun t ↦ (multinacci n ((n : ℤ) - 1 - (mi : ℤ) - t) : R)
         have h1 :
             (∑ m ∈ Finset.Icc 1 (n - (mj + 1) + 1),
@@ -817,7 +822,7 @@ $k \in \mathbb{Z}$ with the $k$-th integer power of `multinacciInitGL n R` in
 $\mathrm{GL}_n(R)$. -/
 theorem multinacciMatrix_eq_multinacciInitGL_zpow {n : ℕ} (hn : 0 < n) (R : Type*) [CommRing R]
     (k : ℤ) :
-    multinacciMatrix n R k = ((multinacciInitGL n R ^ k).1) := by
+    multinacciMatrix n R k = ((multinacciInitGL n R ^ k).val) := by
   induction k using Int.induction_on with
   | zero => simp [multinacciMatrix_zero hn]
   | succ k ih =>
@@ -829,7 +834,7 @@ theorem multinacciMatrix_eq_multinacciInitGL_zpow {n : ℕ} (hn : 0 < n) (R : Ty
   | pred k ih =>
     have hmul :
         multinacciInitMatrix n R * multinacciMatrix n R (-(k : ℤ) - 1) =
-          multinacciInitMatrix n R * ((multinacciInitGL n R ^ (-(k : ℤ) - 1)).1) := by
+          multinacciInitMatrix n R * ((multinacciInitGL n R ^ (-(k : ℤ) - 1)).val) := by
       rw [multinacciInitMatrix_mul_multinacciMatrix hn, sub_add_cancel, ih]
       have hpow :
           multinacciInitGL n R ^ (-(k : ℤ)) =

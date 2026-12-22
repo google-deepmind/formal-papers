@@ -70,14 +70,14 @@ def _root_.OrderIso.lexSumSubtypeNeInrOrderIso (P : Type*) {Q : Type*} [Preorder
     (u : Q) :
     {x : P ⊕ₗ Q // x ≠ toLex (Sum.inr u)} ≃o P ⊕ₗ {y : Q // y ≠ u} where
   toFun x :=
-    match hs : ofLex x.1 with
+    match hs : ofLex x.val with
     | Sum.inl p => toLex (Sum.inl p)
     | Sum.inr q =>
-      toLex (Sum.inr ⟨q, fun hqu ↦ x.2 (by rw [← toLex_ofLex x.1, hs, hqu])⟩)
+      toLex (Sum.inr ⟨q, fun hqu ↦ x.property (by rw [← toLex_ofLex x.val, hs, hqu])⟩)
   invFun y :=
     match ofLex y with
     | Sum.inl p => ⟨toLex (Sum.inl p), by simp⟩
-    | Sum.inr q => ⟨toLex (Sum.inr q.1), by simp [q.2]⟩
+    | Sum.inr q => ⟨toLex (Sum.inr q.val), by simp [q.property]⟩
   left_inv := fun ⟨x, _⟩ ↦ by obtain ⟨_ | _, rfl⟩ := toLex.surjective x <;> rfl
   right_inv y := by obtain ⟨_ | ⟨_, _⟩, rfl⟩ := toLex.surjective y <;> rfl
   map_rel_iff' := by
@@ -99,14 +99,14 @@ lemma _root_.OrderIso.lexSumSubtypeNeInrOrderIso_apply_inr (P : Type*) {Q : Type
 @[simp, grind =]
 lemma _root_.OrderIso.lexSumSubtypeNeInrOrderIso_symm_apply_inl (P : Type*) {Q : Type*}
     [Preorder P] [Preorder Q] (u : Q) (p : P) :
-    ((OrderIso.lexSumSubtypeNeInrOrderIso P u).symm (toLex (Sum.inl p))).1 =
+    ((OrderIso.lexSumSubtypeNeInrOrderIso P u).symm (toLex (Sum.inl p))).val =
       toLex (Sum.inl p) := rfl
 
 @[simp, grind =]
 lemma _root_.OrderIso.lexSumSubtypeNeInrOrderIso_symm_apply_inr (P : Type*) {Q : Type*}
     [Preorder P] [Preorder Q] (u : Q) (q : {y : Q // y ≠ u}) :
-    ((OrderIso.lexSumSubtypeNeInrOrderIso P u).symm (toLex (Sum.inr q))).1 =
-      toLex (Sum.inr q.1) := rfl
+    ((OrderIso.lexSumSubtypeNeInrOrderIso P u).symm (toLex (Sum.inr q))).val =
+      toLex (Sum.inr q.val) := rfl
 
 /-- When $Q$ is nonempty, the maximal elements of $P \oplus_{\mathrm{lex}} Q$ are precisely the
 right injections of maximal elements of $Q$. -/
@@ -209,7 +209,7 @@ lemma _root_.OrderIso.orderIsoUnitLexSumSubtypeNe_symm_apply_inl {P : Type*} [Pa
 @[simp, grind =]
 lemma _root_.OrderIso.orderIsoUnitLexSumSubtypeNe_symm_apply_inr {P : Type*} [PartialOrder P]
     {r : P} (hr : ∀ x : P, r ≤ x) (x : {x : P // x ≠ r}) :
-    (OrderIso.orderIsoUnitLexSumSubtypeNe hr).symm (toLex (Sum.inr x)) = x.1 := rfl
+    (OrderIso.orderIsoUnitLexSumSubtypeNe hr).symm (toLex (Sum.inr x)) = x.val := rfl
 
 /-- When $t \in P$ satisfies $x \le t$ for all $x \in P$ in a partial order $P$, $P$ is
 canonically order-isomorphic to $\{x : P \mid x \ne t\} \oplus_{\mathrm{lex}} \mathrm{Unit}$. -/
@@ -257,7 +257,7 @@ lemma _root_.OrderIso.orderIsoLexSumUnitSubtypeNe_apply_of_ne {P : Type*} [Parti
 @[simp, grind =]
 lemma _root_.OrderIso.orderIsoLexSumUnitSubtypeNe_symm_apply_inl {P : Type*} [PartialOrder P]
     {t : P} (ht : ∀ x : P, x ≤ t) (x : {x : P // x ≠ t}) :
-    (OrderIso.orderIsoLexSumUnitSubtypeNe ht).symm (toLex (Sum.inl x)) = x.1 := rfl
+    (OrderIso.orderIsoLexSumUnitSubtypeNe ht).symm (toLex (Sum.inl x)) = x.val := rfl
 
 @[simp, grind =]
 lemma _root_.OrderIso.orderIsoLexSumUnitSubtypeNe_symm_apply_inr {P : Type*} [PartialOrder P]
@@ -360,7 +360,7 @@ def _root_.OrderIso.sumSubtypeNeInlOrderIso {P₁ : Type*} (P₂ : Type*) [Preor
     | ⟨Sum.inl p₁, h⟩ => Sum.inl ⟨p₁, fun hp ↦ h (congr_arg Sum.inl hp)⟩
     | ⟨Sum.inr p₂, _⟩ => Sum.inr p₂
   invFun
-    | Sum.inl p₁ => ⟨Sum.inl p₁.1, by simp [p₁.2]⟩
+    | Sum.inl p₁ => ⟨Sum.inl p₁.val, by simp [p₁.property]⟩
     | Sum.inr p₂ => ⟨Sum.inr p₂, by simp⟩
   left_inv x := by rcases x with ⟨_ | _, _⟩ <;> rfl
   right_inv := fun | Sum.inl ⟨_, _⟩ => rfl | Sum.inr _ => rfl
@@ -380,12 +380,12 @@ lemma _root_.OrderIso.sumSubtypeNeInlOrderIso_apply_inr {P₁ : Type*} (P₂ : T
 @[simp, grind =]
 lemma _root_.OrderIso.sumSubtypeNeInlOrderIso_symm_apply_inl {P₁ : Type*} (P₂ : Type*) [Preorder P₁]
     [Preorder P₂] (u₁ : P₁) (p₁ : {x : P₁ // x ≠ u₁}) :
-    ((OrderIso.sumSubtypeNeInlOrderIso P₂ u₁).symm (Sum.inl p₁)).1 = Sum.inl p₁.1 := rfl
+    ((OrderIso.sumSubtypeNeInlOrderIso P₂ u₁).symm (Sum.inl p₁)).val = Sum.inl p₁.val := rfl
 
 @[simp, grind =]
 lemma _root_.OrderIso.sumSubtypeNeInlOrderIso_symm_apply_inr {P₁ : Type*} (P₂ : Type*) [Preorder P₁]
     [Preorder P₂] (u₁ : P₁) (p₂ : P₂) :
-    ((OrderIso.sumSubtypeNeInlOrderIso P₂ u₁).symm (Sum.inr p₂)).1 = Sum.inr p₂ := rfl
+    ((OrderIso.sumSubtypeNeInlOrderIso P₂ u₁).symm (Sum.inr p₂)).val = Sum.inr p₂ := rfl
 
 /-- Removing $\mathrm{inr}\, u_2$ from the disjoint union $P_1 \oplus P_2$ yields a preorder
 canonically order-isomorphic to $P_1 \oplus \{y : P_2 \mid y \ne u_2\}$. -/
@@ -397,7 +397,7 @@ def _root_.OrderIso.sumSubtypeNeInrOrderIso (P₁ : Type*) {P₂ : Type*} [Preor
     | ⟨Sum.inr p₂, h⟩ => Sum.inr ⟨p₂, fun hp ↦ h (congr_arg Sum.inr hp)⟩
   invFun
     | Sum.inl p₁ => ⟨Sum.inl p₁, by simp⟩
-    | Sum.inr p₂ => ⟨Sum.inr p₂.1, by simp [p₂.2]⟩
+    | Sum.inr p₂ => ⟨Sum.inr p₂.val, by simp [p₂.property]⟩
   left_inv x := by rcases x with ⟨_ | _, _⟩ <;> rfl
   right_inv := fun | Sum.inl _ => rfl | Sum.inr ⟨_, _⟩ => rfl
   map_rel_iff' := by rintro ⟨_ | _, _⟩ ⟨_ | _, _⟩ <;> simp
@@ -416,12 +416,12 @@ lemma _root_.OrderIso.sumSubtypeNeInrOrderIso_apply_inr (P₁ : Type*) {P₂ : T
 @[simp, grind =]
 lemma _root_.OrderIso.sumSubtypeNeInrOrderIso_symm_apply_inl (P₁ : Type*) {P₂ : Type*} [Preorder P₁]
     [Preorder P₂] (u₂ : P₂) (p₁ : P₁) :
-    ((OrderIso.sumSubtypeNeInrOrderIso P₁ u₂).symm (Sum.inl p₁)).1 = Sum.inl p₁ := rfl
+    ((OrderIso.sumSubtypeNeInrOrderIso P₁ u₂).symm (Sum.inl p₁)).val = Sum.inl p₁ := rfl
 
 @[simp, grind =]
 lemma _root_.OrderIso.sumSubtypeNeInrOrderIso_symm_apply_inr (P₁ : Type*) {P₂ : Type*} [Preorder P₁]
     [Preorder P₂] (u₂ : P₂) (p₂ : {y : P₂ // y ≠ u₂}) :
-    ((OrderIso.sumSubtypeNeInrOrderIso P₁ u₂).symm (Sum.inr p₂)).1 = Sum.inr p₂.1 := rfl
+    ((OrderIso.sumSubtypeNeInrOrderIso P₁ u₂).symm (Sum.inr p₂)).val = Sum.inr p₂.val := rfl
 
 /-- Left injection into a disjoint union preserves and reflects maximality. -/
 @[simp, grind =]
@@ -510,14 +510,14 @@ theorem linearExtensionCount_sum (P₁ P₂ : Type*) [PartialOrder P₁] [Partia
 $P_a \oplus \Sigma_{i \in s} P_i$. -/
 noncomputable def _root_.OrderIso.sigmaConsOrderIso {ι : Type*} (P : ι → Type*)
     [∀ i, Preorder (P i)] {s : Finset ι} {a : ι} (ha : a ∉ s) :
-    (Σ i : {x // x ∈ s.cons a ha}, P i.1) ≃o P a ⊕ (Σ i : {x // x ∈ s}, P i.1) where
+    (Σ i : {x // x ∈ s.cons a ha}, P i.val) ≃o P a ⊕ (Σ i : {x // x ∈ s}, P i.val) where
   toFun x := by
     classical
-    exact if h : x.1.1 = a then Sum.inl (h ▸ x.2)
-      else Sum.inr ⟨⟨x.1.1, (mem_cons.mp x.1.2).resolve_left h⟩, x.2⟩
+    exact if h : x.1.val = a then Sum.inl (h ▸ x.2)
+      else Sum.inr ⟨⟨x.1.val, (mem_cons.mp x.1.property).resolve_left h⟩, x.2⟩
   invFun
     | Sum.inl p => ⟨⟨a, mem_cons_self a s⟩, p⟩
-    | Sum.inr ⟨i, p⟩ => ⟨⟨i.1, mem_cons.mpr (Or.inr i.2)⟩, p⟩
+    | Sum.inr ⟨i, p⟩ => ⟨⟨i.val, mem_cons.mpr (Or.inr i.property)⟩, p⟩
   left_inv x := by
     classical
     rcases x with ⟨⟨i, _⟩, _⟩
@@ -554,8 +554,9 @@ lemma _root_.OrderIso.sigmaConsOrderIso_apply_self {ι : Type*} (P : ι → Type
 
 @[simp, grind =]
 lemma _root_.OrderIso.sigmaConsOrderIso_apply_of_ne {ι : Type*} (P : ι → Type*)
-    [∀ i, Preorder (P i)] {s : Finset ι} {a : ι} (ha : a ∉ s) (i : {x // x ∈ s}) (p : P i.1) :
-    OrderIso.sigmaConsOrderIso P ha ⟨⟨i.1, mem_cons.mpr (Or.inr i.2)⟩, p⟩ = Sum.inr ⟨i, p⟩ := by
+    [∀ i, Preorder (P i)] {s : Finset ι} {a : ι} (ha : a ∉ s) (i : {x // x ∈ s}) (p : P i.val) :
+    OrderIso.sigmaConsOrderIso P ha ⟨⟨i.val, mem_cons.mpr (Or.inr i.property)⟩, p⟩ =
+        Sum.inr ⟨i, p⟩ := by
   apply (OrderIso.sigmaConsOrderIso P ha).symm.injective
   rw [(OrderIso.sigmaConsOrderIso P ha).symm_apply_apply]; rfl
 
@@ -566,14 +567,14 @@ lemma _root_.OrderIso.sigmaConsOrderIso_symm_apply_inl {ι : Type*} (P : ι → 
 
 @[simp, grind =]
 lemma _root_.OrderIso.sigmaConsOrderIso_symm_apply_inr {ι : Type*} (P : ι → Type*)
-    [∀ i, Preorder (P i)] {s : Finset ι} {a : ι} (ha : a ∉ s) (i : {x // x ∈ s}) (p : P i.1) :
+    [∀ i, Preorder (P i)] {s : Finset ι} {a : ι} (ha : a ∉ s) (i : {x // x ∈ s}) (p : P i.val) :
     (OrderIso.sigmaConsOrderIso P ha).symm (Sum.inr ⟨i, p⟩) =
-      ⟨⟨i.1, mem_cons.mpr (Or.inr i.2)⟩, p⟩ := rfl
+      ⟨⟨i.val, mem_cons.mpr (Or.inr i.property)⟩, p⟩ := rfl
 
 private def sigmaUnivOrderIso {ι : Type*} [Fintype ι] (P : ι → Type*)
     [∀ i, Preorder (P i)] :
-    (Σ i : {x // x ∈ (Finset.univ : Finset ι)}, P i.1) ≃o Σ i : ι, P i where
-  toFun x := ⟨x.1.1, x.2⟩
+    (Σ i : {x // x ∈ (Finset.univ : Finset ι)}, P i.val) ≃o Σ i : ι, P i where
+  toFun x := ⟨x.1.val, x.2⟩
   invFun x := ⟨⟨x.1, mem_univ x.1⟩, x.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -587,14 +588,15 @@ $s \subseteq \iota$, the number of linear extensions of the disjoint union $\Sig
 equals $\mathrm{multinomial}(s, |P_i|) \cdot \prod_{i \in s} e(P_i)$. -/
 theorem linearExtensionCount_sigma_finset {ι : Type*} (P : ι → Type*)
     [∀ i, PartialOrder (P i)] [∀ i, Finite (P i)] (s : Finset ι) :
-    linearExtensionCount (Σ i : {x // x ∈ s}, P i.1) =
+    linearExtensionCount (Σ i : {x // x ∈ s}, P i.val) =
       Nat.multinomial s (fun i ↦ Nat.card (P i)) * ∏ i ∈ s, linearExtensionCount (P i) := by
   induction s using Finset.cons_induction with
   | empty =>
-    have : IsEmpty (Σ i : {x // x ∈ (∅ : Finset ι)}, P i.1) := ⟨fun x ↦ notMem_empty x.1.1 x.1.2⟩
+    have : IsEmpty (Σ i : {x // x ∈ (∅ : Finset ι)}, P i.val) :=
+        ⟨fun x ↦ notMem_empty x.1.val x.1.property⟩
     rw [linearExtensionCount_of_isEmpty, Nat.multinomial_empty, Finset.prod_empty, mul_one]
   | cons a s ha ih =>
-    have hcard : Nat.card (Σ i : {x // x ∈ s}, P i.1) = ∑ i ∈ s, Nat.card (P i) := by
+    have hcard : Nat.card (Σ i : {x // x ∈ s}, P i.val) = ∑ i ∈ s, Nat.card (P i) := by
       classical
       have := fun i ↦ Fintype.ofFinite (P i)
       simp only [Nat.card_eq_fintype_card, Fintype.card_sigma]

@@ -287,13 +287,13 @@ theorem colorable_compl_iff_exists_isSpread [hQ : IsGeneralizedQuadrangle blocks
     rw [← hl j] at hxm; rw [(Finset.mem_filter.mp hxm).2]
   · rintro ⟨S, hS⟩
     choose col hcol using fun x : P ↦
-      let ⟨l, ⟨hlS, hxl⟩, _⟩ := hS x; (⟨⟨l, hlS⟩, hxl⟩ : ∃ l : S, x ∈ blocks l.1)
+      let ⟨l, ⟨hlS, hxl⟩, _⟩ := hS x; (⟨⟨l, hlS⟩, hxl⟩ : ∃ l : S, x ∈ blocks l.val)
     have hc : (collinearityGraph blocks)ᶜ.Colorable (Fintype.card S) := by
       refine (SimpleGraph.Coloring.mk col ?_).colorable
       intro x y hadj h_eq
       rw [SimpleGraph.compl_adj] at hadj
       exact hadj.2 ((collinearityGraph_adj blocks x y).mpr
-        ⟨hadj.1, (col y).1, h_eq ▸ hcol x, hcol y⟩)
+        ⟨hadj.1, (col y).val, h_eq ▸ hcol x, hcol y⟩)
     rwa [Fintype.card_coe, card_eq_of_isSpread (blocks := blocks) (s := s) (t := t) hS] at hc
 
 /-- Chromatic-number characterization of spread existence on `(collinearityGraph blocks)ᶜ`. -/
@@ -404,11 +404,11 @@ def symplecticW2Nat (v : Fin 4 → ZMod 2) : ℕ :=
 /-- Canonical bijection between `Fin 15` and nonzero vectors in `Fin 4 → ZMod 2`. -/
 def symplecticW2PointEquiv : Fin 15 ≃ {v : Fin 4 → ZMod 2 // v ≠ 0} where
   toFun x := ⟨symplecticW2Vec x, by revert x; decide⟩
-  invFun v := ⟨symplecticW2Nat v.1 - 1, by
-    have hpos : 0 < symplecticW2Nat v.1 :=
-      (by decide : ∀ w : Fin 4 → ZMod 2, w ≠ 0 → 0 < symplecticW2Nat w) v.1 v.2
-    have hle : symplecticW2Nat v.1 ≤ 15 :=
-      (by decide : ∀ w : Fin 4 → ZMod 2, symplecticW2Nat w ≤ 15) v.1
+  invFun v := ⟨symplecticW2Nat v.val - 1, by
+    have hpos : 0 < symplecticW2Nat v.val :=
+      (by decide : ∀ w : Fin 4 → ZMod 2, w ≠ 0 → 0 < symplecticW2Nat w) v.val v.property
+    have hle : symplecticW2Nat v.val ≤ 15 :=
+      (by decide : ∀ w : Fin 4 → ZMod 2, symplecticW2Nat w ≤ 15) v.val
     omega⟩
   left_inv x := by ext; dsimp; revert x; decide
   right_inv v := by rcases v with ⟨v, hv⟩; ext k; dsimp; revert v hv k; decide
@@ -501,7 +501,7 @@ theorem mem_symplecticW2Lines_iff_mem_subspace (x l : Fin 15) :
 /-- Collinearity in `symplecticW2Lines` coincides with orthogonality under `symplecticFormF2`. -/
 theorem collinear_symplecticW2Lines_iff (x y : Fin 15) :
     Collinear symplecticW2Lines x y ↔
-      symplecticFormF2 (symplecticW2PointEquiv x).1 (symplecticW2PointEquiv y).1 = 0 := by
+      symplecticFormF2 (symplecticW2PointEquiv x).val (symplecticW2PointEquiv y).val = 0 := by
   simp only [collinear_iff, mem_symplecticW2Lines, coe_symplecticW2PointEquiv_apply]
   fin_cases x <;> revert y <;> decide
 
@@ -527,7 +527,7 @@ instance instIsGeneralizedQuadrangleSymplecticW2 :
       ⟨hz.1, (collinear_symplecticW2Lines_iff x z).mp hz.2⟩)
 
 private lemma val_symm_eq {u : Fin 4 → ZMod 2} (hu0 : u ≠ 0) :
-    (symplecticW2PointEquiv (symplecticW2PointEquiv.symm ⟨u, hu0⟩)).1 = u :=
+    (symplecticW2PointEquiv (symplecticW2PointEquiv.symm ⟨u, hu0⟩)).val = u :=
   congrArg Subtype.val (symplecticW2PointEquiv.apply_symm_apply ⟨u, hu0⟩)
 
 /-- Every `symplecticW2Subspace l` is a totally isotropic plane in `Fin 4 → ZMod 2`. -/

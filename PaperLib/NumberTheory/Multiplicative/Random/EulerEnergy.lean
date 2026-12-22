@@ -34,6 +34,11 @@ law of the iterated logarithm conjecture for Steinhaus random multiplicative fun
 - `RandomMultiplicative.localEulerEnergy`, `RandomMultiplicative.puncturedLocalEulerEnergy`,
   `RandomMultiplicative.criticalChaosScale`,
   `RandomMultiplicative.SteinhausCriticalChaosLILConjecture`.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

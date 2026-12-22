@@ -81,6 +81,11 @@ convexity spaces in `PaperLib.Combinatorics.GraphConvexity.Basic` to chordal gra
   `SimpleGraph.monophonicStep_fiveVertexGem_zero_three`,
   `SimpleGraph.dist_fiveVertexGem_zero_three`,
   `SimpleGraph.geodesic_closed_fiveVertexGem_zero_three_four`
+
+## References
+
+* Marisa Gutierrez, Fábio Protti, Silvia B. Tondato, *Convex geometries over induced paths with
+  bounded length*, arXiv:2203.05588 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,16 +418,16 @@ theorem IsMonophonicConvex.mem_monophonicExt_iff_isSimplicial {S : Set V}
   refine ⟨fun ⟨hx, hSdiff⟩ ↦ ⟨hx, isSimplicial_iff.mpr fun a ha b hb hab ↦ ?_⟩,
     fun ⟨hx, hsimp⟩ ↦ ⟨hx, isMonophonicConvex_iff_forall_isInducedPath.mpr
       fun u v hu hv p hp z hz ↦ ?_⟩⟩
-  · change G.Adj a.1 b.1
-    have hxa : G.Adj x a.1 := ha
-    have hxb : G.Adj x b.1 := hb
+  · change G.Adj a.val b.val
+    have hxa : G.Adj x a.val := ha
+    have hxb : G.Adj x b.val := hb
     by_contra hnab
-    let q : G.Walk a.1 b.1 := Walk.cons hxa.symm (Walk.cons hxb .nil)
+    let q : G.Walk a.val b.val := Walk.cons hxa.symm (Walk.cons hxb .nil)
     have hq : q.IsInducedPath :=
       (Walk.isInducedPath_cons_cons_nil_iff hxa.symm hxb).mpr
         ⟨Subtype.coe_ne_coe.mpr hab, hnab⟩
     have hxmem : x ∈ S \ {x} :=
-      hSdiff ⟨a.2, hxa.ne'⟩ ⟨b.2, hxb.ne'⟩
+      hSdiff ⟨a.property, hxa.ne'⟩ ⟨b.property, hxb.ne'⟩
         (mem_monophonicInterval_iff.mpr ⟨q, hq, by simp [q]⟩)
     exact hxmem.2 rfl
   · have hpS : ∀ w ∈ p.support, w ∈ S := fun w hw ↦
@@ -461,7 +466,8 @@ theorem mem_monophonicExt_monophonicHull_isSimplicial {W : Set V} {u : V}
     (G.isMonophonicConvex_monophonicHull W).mem_monophonicExt_iff_isSimplicial.mp hu
   have hsub : W ⊆ G.monophonicHull W := G.subset_monophonicHull W
   refine ⟨huW, isSimplicial_iff.mpr fun a ha b hb hab ↦ ?_⟩
-  exact isSimplicial_iff.mp hsimpH (x := ⟨a.1, hsub a.2⟩) ha (y := ⟨b.1, hsub b.2⟩) hb
+  exact isSimplicial_iff.mp hsimpH (x := ⟨a.val, hsub a.property⟩) ha (y :=
+      ⟨b.val, hsub b.property⟩) hb
     (fun h ↦ hab (Subtype.ext (Subtype.mk.inj h)))
 
 /-- A simple graph `G` is a *monophonic convex geometry* if its monophonic convexity family
@@ -557,15 +563,15 @@ theorem IsChordal.monophonicStep_monophonicExt_eq [Finite V] (hG : G.IsChordal) 
   · intro x hx
     obtain ⟨s₁, s₂, hs₁, hs₂, p, hp, hxmem⟩ :=
       (hG.induce S).exists_isInducedPath_between_isSimplicial ⟨x, hx⟩
-    have hs₁_ext : s₁.1 ∈ G.monophonicExt S :=
-      hS.mem_monophonicExt_iff_isSimplicial.mpr ⟨s₁.2, hs₁⟩
-    have hs₂_ext : s₂.1 ∈ G.monophonicExt S :=
-      hS.mem_monophonicExt_iff_isSimplicial.mpr ⟨s₂.2, hs₂⟩
+    have hs₁_ext : s₁.val ∈ G.monophonicExt S :=
+      hS.mem_monophonicExt_iff_isSimplicial.mpr ⟨s₁.property, hs₁⟩
+    have hs₂_ext : s₂.val ∈ G.monophonicExt S :=
+      hS.mem_monophonicExt_iff_isSimplicial.mpr ⟨s₂.property, hs₂⟩
     let q := p.map (Embedding.induce S).toHom
     have hxq : x ∈ q.support := by
       rw [Walk.support_map, List.mem_map]
       exact ⟨⟨x, hx⟩, hxmem, rfl⟩
-    exact mem_monophonicStep_iff.mpr ⟨s₁.1, hs₁_ext, s₂.1, hs₂_ext,
+    exact mem_monophonicStep_iff.mpr ⟨s₁.val, hs₁_ext, s₂.val, hs₂_ext,
       mem_monophonicInterval_iff.mpr ⟨q, hp.map_embedding (Embedding.induce S), hxq⟩⟩
 
 /-- **Farber–Jamison Theorem (backward direction)**: every chordal simple graph `G` on a finite

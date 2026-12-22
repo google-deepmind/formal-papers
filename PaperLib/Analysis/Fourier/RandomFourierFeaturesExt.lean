@@ -1,164 +1,55 @@
 /-
 Copyright (c) 2026 The PaperLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import PaperLib.Analysis.Fourier.RandomFourier
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Analysis.Bochner.BochnerTheorem
 
 /-!
-# Cosine Bochner Representation and Empirical Fourier Feature Approximation
+# Empirical Fourier Feature Approximation for Shift-Invariant Kernels
 
-For a real-valued continuous shift-invariant positive-semidefinite kernel
-`f : ℝ^m × ℝ^m → ℝ` normalized by `κ(0) = 1` where `f(x, y) = κ(x - y)`, Bochner's theorem for
-normalized positive-definite functions yields a Borel probability measure `μ` on `ℝ^m` representing
-`κ` as a cosine transform `κ(z) = ∫ cos(2π ⟪q, z⟫) dμ(q)`. Compact-ball tail truncation, open-ball
-disjointification on compact sets, and integer frequency-count rounding then produce a deterministic
-empirical cosine feature map uniformly approximating `f(x, y)` to arbitrary precision `ε ∈ (0, 1)`
-on `closedBall(0, R) × closedBall(0, R)`, proved under standard Lean axioms.
+This module builds on the Bochner cosine spectral representation in
+`PaperLib.Analysis.Fourier.RandomFourier` (`MeasureTheory.IsShiftInvariantPosSemidefKernel` and
+`MeasureTheory.exists_probabilityMeasure_integral_cos_eq`) to prove uniform deterministic
+empirical cosine feature approximation on closed Euclidean balls. Compact-ball tail truncation,
+open-ball disjointification on compact sets, and integer frequency-count rounding produce an
+empirical cosine average uniformly approximating `f x y` to arbitrary precision `ε ∈ (0, 1)` on
+`Metric.closedBall 0 R × Metric.closedBall 0 R`, proved under standard Lean axioms (`propext`,
+`Classical.choice`, `Quot.sound`).
 
-## Main declarations
+## Main results
 
-* `MeasureTheory.IsShiftInvariantPosSemidefKernel`: predicate for continuous, symmetric,
-  shift-invariant, normalized (`κ 0 = 1`), positive-semidefinite real kernels on
-  `EuclideanSpace ℝ (Fin m)`, with `MeasureTheory.isShiftInvariantPosSemidefKernel_def` and
-  `MeasureTheory.isShiftInvariantPosSemidefKernel_iff`.
-* `MeasureTheory.exists_probabilityMeasure_integral_cos_eq`: real cosine Bochner representation for
-  continuous even positive-semidefinite profiles `κ : EuclideanSpace ℝ (Fin m) → ℝ` with `κ 0 = 1`.
 * `MeasureTheory.exists_cos_empirical_approx_of_shiftInvariant_posSemidef`: uniform empirical
   cosine feature approximation on `Metric.closedBall 0 R × Metric.closedBall 0 R`.
 * `MeasureTheory.isShiftInvariantPosSemidefKernel_cos_inner` and
-  `MeasureTheory.exists_nonconstant_isShiftInvariantPosSemidefKernel`: cosine inner-product kernels
-  and non-constant witness on `EuclideanSpace ℝ (Fin 2)`.
+  `MeasureTheory.exists_nonconstant_isShiftInvariantPosSemidefKernel`: single-frequency cosine
+  inner-product kernels and a non-constant witness on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* S. Bochner, *Harmonic Analysis and the Theory of Probability*, University of California Press,
+  1955 (`doi:10.1525/9780520345294`).
+* A. Rahimi and B. Recht, *Random Features for Large-Scale Kernel Machines*, Advances in Neural
+  Information Processing Systems **20** (2007), 1177–1184.
+* F. Liu, X. Huang, Y. Chen, and J. A. K. Suykens, *Random Features for Kernel Approximation: A
+  Survey on Algorithms, Theory, and Beyond*, IEEE Trans. Pattern Anal. Mach. Intell. **44** (2022),
+  7128–7148 (`doi:10.1109/tpami.2021.3097011`).
+* W. Rudin, *Fourier Analysis on Groups*, Wiley, 1990 (`doi:10.1002/9781118165621`).
+* Stanislav Budzinskiy, *When big data actually are low-rank, or entrywise approximation of
+  certain function-generated matrices*, arXiv:2407.03250 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
 
 open Function
-open scoped ComplexOrder Topology
+open scoped Topology
 
 namespace MeasureTheory
-
-/-- A real-valued kernel `f` on `EuclideanSpace ℝ (Fin m)` is a normalized continuous
-shift-invariant positive-semidefinite kernel if it is jointly continuous, admits a shift-invariant
-profile `κ` with `κ 0 = 1` and `f x y = κ (x - y)`, is symmetric, and has positive-semidefinite
-finite Gram matrices. -/
-def IsShiftInvariantPosSemidefKernel {m : ℕ}
-    (f : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m) → ℝ) : Prop :=
-  Continuous (Function.uncurry f) ∧
-  (∃ κ : EuclideanSpace ℝ (Fin m) → ℝ, κ 0 = 1 ∧ ∀ x y, f x y = κ (x - y)) ∧
-  (∀ x y, f x y = f y x) ∧
-  (∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin m)),
-    (Matrix.of fun i j ↦ f (x i) (x j)).PosSemidef)
-
-theorem isShiftInvariantPosSemidefKernel_def {m : ℕ} :
-    IsShiftInvariantPosSemidefKernel (m := m) = fun f ↦
-      Continuous (Function.uncurry f) ∧
-      (∃ κ : EuclideanSpace ℝ (Fin m) → ℝ, κ 0 = 1 ∧ ∀ x y, f x y = κ (x - y)) ∧
-      (∀ x y, f x y = f y x) ∧
-      (∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin m)),
-        (Matrix.of fun i j ↦ f (x i) (x j)).PosSemidef) := by
-  rfl
-
-@[simp, grind =]
-theorem isShiftInvariantPosSemidefKernel_iff {m : ℕ}
-    {f : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m) → ℝ} :
-    IsShiftInvariantPosSemidefKernel f ↔
-      Continuous (Function.uncurry f) ∧
-      (∃ κ : EuclideanSpace ℝ (Fin m) → ℝ, κ 0 = 1 ∧ ∀ x y, f x y = κ (x - y)) ∧
-      (∀ x y, f x y = f y x) ∧
-      (∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin m)),
-        (Matrix.of fun i j ↦ f (x i) (x j)).PosSemidef) := by
-  rfl
-
-private lemma real_quadForm_nonneg {m n : ℕ}
-    {κ : EuclideanSpace ℝ (Fin m) → ℝ}
-    (hpsd : ∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin m)),
-      (Matrix.of fun i j ↦ κ (x i - x j)).PosSemidef)
-    (a : Fin n → ℝ) (v : Fin n → EuclideanSpace ℝ (Fin m)) :
-    0 ≤ ∑ i : Fin n, ∑ j : Fin n, a i * a j * κ (v i - v j) := by
-  have h := (hpsd n v).dotProduct_mulVec_nonneg a
-  simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
-    Finset.mul_sum] at h
-  convert h using 2 with i
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  ring
-
-private lemma isPositiveDefiniteSub_ofReal_of_even_posSemidef {m : ℕ}
-    {κ : EuclideanSpace ℝ (Fin m) → ℝ}
-    (hsym : ∀ z, κ (-z) = κ z)
-    (hpsd : ∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin m)),
-      (Matrix.of fun i j ↦ κ (x i - x j)).PosSemidef) :
-    TauCeti.IsPositiveDefiniteSub (fun z ↦ (κ z : ℂ)) := by
-  refine TauCeti.isPositiveDefiniteSub_iff_forall_sum_nonneg.mpr fun n c v ↦ ?_
-  refine Complex.nonneg_iff.mpr ⟨?_, ?_⟩
-  · have hre :
-        (∑ i : Fin n, ∑ j : Fin n, c i * starRingEnd ℂ (c j) * (κ (v i - v j) : ℂ)).re =
-          (∑ i : Fin n, ∑ j : Fin n, (c i).re * (c j).re * κ (v i - v j)) +
-          (∑ i : Fin n, ∑ j : Fin n, (c i).im * (c j).im * κ (v i - v j)) := by
-      simp only [Complex.re_sum, Complex.mul_re, Complex.conj_re, Complex.conj_im,
-        Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, mul_neg, sub_neg_eq_add]
-      simp_rw [add_mul, Finset.sum_add_distrib]
-    rw [hre]
-    exact add_nonneg (real_quadForm_nonneg hpsd (fun i ↦ (c i).re) v)
-      (real_quadForm_nonneg hpsd (fun i ↦ (c i).im) v)
-  · have him :
-        (∑ i : Fin n, ∑ j : Fin n, c i * starRingEnd ℂ (c j) * (κ (v i - v j) : ℂ)).im =
-          (∑ i : Fin n, ∑ j : Fin n, (c i).im * (c j).re * κ (v i - v j)) -
-          (∑ i : Fin n, ∑ j : Fin n, (c i).re * (c j).im * κ (v i - v j)) := by
-      simp only [Complex.im_sum, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-        Complex.ofReal_re, Complex.ofReal_im, mul_zero, mul_neg, zero_add]
-      have hterm : ∀ i j : Fin n,
-          (-((c i).re * (c j).im) + (c i).im * (c j).re) * κ (v i - v j) =
-            (c i).im * (c j).re * κ (v i - v j) - (c i).re * (c j).im * κ (v i - v j) := by
-        intro i j; ring
-      simp_rw [hterm, Finset.sum_sub_distrib]
-    rw [him, eq_comm, sub_eq_zero]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hneg : κ (v j - v i) = κ (v i - v j) := by
-      rw [← neg_sub (v i) (v j), hsym]
-    rw [hneg]
-    ring
-
-/-- **Real cosine Bochner representation.** Every continuous, even, normalized (`κ 0 = 1`)
-function `κ : EuclideanSpace ℝ (Fin m) → ℝ` with positive-semidefinite finite difference Gram
-matrices is the cosine transform `z ↦ ∫ q, cos(2π ⟪q, z⟫_ℝ) dμ(q)` of a Borel probability measure
-`μ` on `EuclideanSpace ℝ (Fin m)`. -/
-theorem exists_probabilityMeasure_integral_cos_eq {m : ℕ}
-    {κ : EuclideanSpace ℝ (Fin m) → ℝ}
-    (hcont : Continuous κ) (h0 : κ 0 = 1) (hsym : ∀ z, κ (-z) = κ z)
-    (hpsd : ∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin m)),
-      (Matrix.of fun i j ↦ κ (x i - x j)).PosSemidef) :
-    ∃ μ : Measure (EuclideanSpace ℝ (Fin m)),
-      IsProbabilityMeasure μ ∧
-      ∀ z, κ z = ∫ q, Real.cos (2 * Real.pi * @inner ℝ _ _ q z) ∂μ := by
-  let F : EuclideanSpace ℝ (Fin m) → ℂ := fun z ↦ (κ z : ℂ)
-  have hF_cont : Continuous F := Complex.continuous_ofReal.comp hcont
-  have hF_pd : TauCeti.IsPositiveDefiniteSub F :=
-    isPositiveDefiniteSub_ofReal_of_even_posSemidef hsym hpsd
-  have hF0 : F 0 = 1 := by simp [F, h0]
-  obtain ⟨μ, ⟨hμ_prob, hrep⟩, -⟩ := (TauCeti.bochner_probabilityMeasure F).mp ⟨hF_cont, hF_pd, hF0⟩
-  have := hμ_prob
-  refine ⟨μ, hμ_prob, fun z ↦ ?_⟩
-  have hre_eq : κ z = RCLike.re (∫ q, TauCeti.fourierAtom z q ∂μ) := congrArg RCLike.re (hrep z)
-  have hint : Integrable (TauCeti.fourierAtom z) μ := TauCeti.integrable_fourierAtom μ z
-  rw [hre_eq, ← integral_re hint]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun q ↦ ?_)
-  change (TauCeti.fourierAtom z q).re = Real.cos (2 * Real.pi * @inner ℝ _ _ q z)
-  rw [TauCeti.fourierAtom_apply]
-  have hexp :
-      -2 * ((Real.pi : ℝ) : ℂ) * Complex.I * ((@inner ℝ _ _ q z : ℝ) : ℂ) =
-        ((-(2 * Real.pi * @inner ℝ _ _ q z) : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [hexp, Complex.exp_ofReal_mul_I_re, Real.cos_neg]
 
 private lemma exists_closedBall_compl_measureReal_lt {m : ℕ}
     (μ : Measure (EuclideanSpace ℝ (Fin m))) [IsProbabilityMeasure μ]
@@ -201,7 +92,7 @@ private lemma exists_measurable_partition_closedBall {m : ℕ}
     (fun q _ ↦ Set.mem_iUnion.mpr ⟨q, Metric.mem_ball_self hδ⟩)
   let N := s.card
   let e : Fin N ≃ s := s.equivFin.symm
-  let qpt : Fin N → EuclideanSpace ℝ (Fin m) := fun j ↦ (e j).1
+  let qpt : Fin N → EuclideanSpace ℝ (Fin m) := fun j ↦ (e j).val
   have hcover : B0 ⊆ ⋃ j : Fin N, Metric.ball (qpt j) δ := by
     intro z hz
     obtain ⟨w, hw_mem_iUnion⟩ := Set.mem_iUnion.mp (hs hz)
@@ -569,31 +460,21 @@ theorem isShiftInvariantPosSemidefKernel_cos_inner {m : ℕ}
       rw [← neg_sub y x, inner_neg_right]
     rw [hneg, Real.cos_neg]
   · intro n x
-    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ ?_
+    have hrff : ∀ a b, ProbabilityTheory.rffKernel (fun _ : Fin 1 ↦ ω) a b =
+        Real.cos (@inner ℝ _ _ ω (a - b)) := fun a b ↦ by
+      simp [ProbabilityTheory.rffKernel_def]
+    have hpsd := TauCeti.posSemidef_iff_finite_sum.mp
+      (ProbabilityTheory.posSemidef_rffKernel (fun _ : Fin 1 ↦ ω))
+    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun v ↦ ?_
     · ext i j
-      simp only [Matrix.conjTranspose_apply, Matrix.of_apply, star_trivial]
-      have hneg : @inner ℝ _ _ ω (x j - x i) = -@inner ℝ _ _ ω (x i - x j) := by
-        rw [← neg_sub (x i) (x j), inner_neg_right]
-      rw [hneg, Real.cos_neg]
-    · intro v
+      simpa [Matrix.conjTranspose_apply, hrff] using
+        ProbabilityTheory.rffKernel_symm (fun _ : Fin 1 ↦ ω) (x j) (x i)
+    · have h := hpsd.2 x v
+      refine h.trans_eq ?_
       simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
-        Finset.mul_sum]
-      have hident :
-          (∑ i : Fin n, ∑ j : Fin n, v i * (Real.cos (@inner ℝ _ _ ω (x i - x j)) * v j)) =
-            (∑ i : Fin n, v i * Real.cos (@inner ℝ _ _ ω (x i))) ^ 2 +
-              (∑ i : Fin n, v i * Real.sin (@inner ℝ _ _ ω (x i))) ^ 2 := by
-        have hcos : ∀ i j : Fin n,
-            v i * (Real.cos (@inner ℝ _ _ ω (x i - x j)) * v j) =
-              (v i * Real.cos (@inner ℝ _ _ ω (x i))) *
-                (v j * Real.cos (@inner ℝ _ _ ω (x j))) +
-              (v i * Real.sin (@inner ℝ _ _ ω (x i))) *
-                (v j * Real.sin (@inner ℝ _ _ ω (x j))) := by
-          intro i j
-          rw [inner_sub_right, Real.cos_sub]
-          ring
-        simp_rw [hcos, Finset.sum_add_distrib, sq, Finset.sum_mul, Finset.mul_sum]
-      rw [hident]
-      positivity
+        Finset.mul_sum, hrff]
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+      ring
 
 /-- Non-constant witness on `EuclideanSpace ℝ (Fin 2)` certifying that
 `IsShiftInvariantPosSemidefKernel` is inhabited by non-constant kernels. -/

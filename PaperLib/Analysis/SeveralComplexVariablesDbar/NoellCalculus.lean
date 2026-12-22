@@ -2,11 +2,18 @@ module
 
 public import PaperLib.Analysis.SeveralComplexVariablesDbar.BivariatePolynomial
 public import PaperLib.Analysis.SeveralComplexVariablesDbar.NoellStratify
-public import TauCeti.Analysis.Complex.LeviForm
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+public import TauCeti.Analysis.Complex.LeviForm.Laplacian
+public import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+public import TauCeti.Analysis.Complex.LeviForm.MeanValue
+public import TauCeti.Analysis.Complex.LeviForm.RealTrace
 
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.QuadraticLeviForm
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
+import TauCeti.Analysis.MvPolynomial.Jacobian
 
 /-!
 # Calculus and Levi-Form Helpers for Noell's Homogeneous Bumping Theorem
@@ -18,7 +25,6 @@ identities connecting radial extensions to `coneGradMatrix`.
 
 ## Main declarations
 
-* `Complex.contDiff_norm_sq_euclidean`: `C^∞` smoothness of `‖·‖ ^ 2` on `EuclideanSpace ℂ (Fin n)`.
 * `Complex.hasFDerivAt_norm_sq_complex`: real Fréchet derivative of `‖·‖ ^ 2`.
 * `Complex.hasFDerivAt_norm_even_pow_complex`: real Fréchet derivative of `‖·‖ ^ (2 * N)`.
 * `Complex.re_leviForm_scalar_comp_apply`, `Complex.re_leviForm_mul_apply`: real part of the Levi
@@ -36,17 +42,6 @@ open scoped BigOperators ContDiff NNReal ENNReal ComplexConjugate
 namespace Complex
 
 public section
-
-/-- Smoothness (`C^∞`) of the squared Euclidean norm on `EuclideanSpace ℂ (Fin n)`. -/
-theorem contDiff_norm_sq_euclidean (n : ℕ) :
-    ContDiff ℝ ∞ (fun z : EuclideanSpace ℂ (Fin n) ↦ ‖z‖ ^ 2) := by
-  have h : (fun z : EuclideanSpace ℂ (Fin n) ↦ ‖z‖ ^ 2) =
-      fun z ↦ ∑ i : Fin (2 * n), (realCoordsCLE n z i) ^ 2 :=
-    funext norm_sq_eq_sum_realCoords_sq
-  rw [h]
-  exact ContDiff.sum fun i _ ↦
-    (((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (2 * n) ↦ ℝ) i).comp
-      (realCoordsCLE n).toContinuousLinearMap).contDiff).pow 2
 
 /-- Real Fréchet derivative of `z ↦ ‖z‖ ^ 2` on any complex inner-product space. -/
 theorem hasFDerivAt_norm_sq_complex {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -194,16 +189,19 @@ theorem re_leviForm_norm_even_pow_bounds {E : Type*} [NormedAddCommGroup E]
       nlinarith
 
 private lemma re_inner_eq_dotProduct_realCoords {n : ℕ} (z v : EuclideanSpace ℂ (Fin n)) :
-    (inner ℂ z v).re = dotProduct (realCoordsCLE n z) (realCoordsCLE n v) := by
+    (inner ℂ z v).re =
+      dotProduct (TauCeti.complexPiEquivRealPi n z.ofLp)
+        (TauCeti.complexPiEquivRealPi n v.ofLp) := by
   have h1 := norm_sq_eq_sum_realCoords_sq (z + v)
   have h2 := norm_sq_eq_sum_realCoords_sq z
   have h3 := norm_sq_eq_sum_realCoords_sq v
   rw [@norm_add_sq ℂ (EuclideanSpace ℂ (Fin n)) _ _ _ z v, RCLike.re_to_complex] at h1
-  have h4 : ∑ i : Fin (2 * n), (realCoordsCLE n (z + v) i) ^ 2 =
-      (∑ i : Fin (2 * n), (realCoordsCLE n z i) ^ 2) +
-        2 * dotProduct (realCoordsCLE n z) (realCoordsCLE n v) +
-        ∑ i : Fin (2 * n), (realCoordsCLE n v i) ^ 2 := by
-    simp only [map_add, Pi.add_apply, dotProduct, Finset.mul_sum]
+  have h4 : ∑ i : Fin (2 * n), (TauCeti.complexPiEquivRealPi n (z + v).ofLp i) ^ 2 =
+      (∑ i : Fin (2 * n), (TauCeti.complexPiEquivRealPi n z.ofLp i) ^ 2) +
+        2 * dotProduct (TauCeti.complexPiEquivRealPi n z.ofLp)
+          (TauCeti.complexPiEquivRealPi n v.ofLp) +
+        ∑ i : Fin (2 * n), (TauCeti.complexPiEquivRealPi n v.ofLp i) ^ 2 := by
+    simp only [WithLp.ofLp_add, map_add, Pi.add_apply, dotProduct, Finset.mul_sum]
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   linarith
@@ -511,7 +509,7 @@ theorem contDiffOn_inv_norm_smul (n : ℕ) :
       intro w hw
       have hne : ‖w‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hw)
       exact ((Real.contDiffAt_rpow_const_of_ne (p := (-1 / 2 : ℝ)) hne).comp w
-        (contDiff_norm_sq_euclidean n).contDiffAt).contDiffWithinAt
+        (contDiff_norm_sq ℂ).contDiffAt).contDiffWithinAt
     refine hrpow.congr fun w hw ↦ ?_
     have hpos : 0 < ‖w‖ := norm_pos_iff.mpr hw
     rw [← Real.rpow_natCast ‖w‖ 2, ← Real.rpow_mul hpos.le]
@@ -565,38 +563,45 @@ theorem hasFDerivAt_inv_norm_smul_of_norm_one {n : ℕ} {z : EuclideanSpace ℂ 
   exact hsmul
 
 /-- On the unit sphere `‖z‖ = 1`, the derivative of the radially extended defining polynomial
-`w ↦ MvPolynomial.eval (realCoordsCLE n (‖w‖⁻¹ • w)) (f j)` equals row `j` of
-`(coneGradMatrix f).map (MvPolynomial.eval (realCoordsCLE n z))`. -/
+`w ↦ MvPolynomial.eval (TauCeti.complexPiEquivRealPi n (‖w‖⁻¹ • w).ofLp) (f j)` equals row `j` of
+`(coneGradMatrix f).map (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp))`. -/
 theorem fderiv_sphereEval_eq_coneGradMatrix {n : ℕ} {ι : Type*}
     (f : ι → MvPolynomial (Fin (2 * n)) ℝ) (j : ι)
     {z : EuclideanSpace ℂ (Fin n)} (hz : ‖z‖ = 1) (v : EuclideanSpace ℂ (Fin n)) :
     fderiv ℝ (fun w : EuclideanSpace ℂ (Fin n) ↦
-        MvPolynomial.eval (realCoordsCLE n (‖w‖⁻¹ • w)) (f j)) z v =
-      (((coneGradMatrix f).map (MvPolynomial.eval (realCoordsCLE n z))) *ᵥ
-        realCoordsCLE n v) j := by
+        MvPolynomial.eval (TauCeti.complexPiEquivRealPi n (‖w‖⁻¹ • w).ofLp) (f j)) z v =
+      (((coneGradMatrix f).map
+          (MvPolynomial.eval (TauCeti.complexPiEquivRealPi n z.ofLp))) *ᵥ
+        TauCeti.complexPiEquivRealPi n v.ofLp) j := by
+  let φ : EuclideanSpace ℂ (Fin n) ≃L[ℝ] (Fin (2 * n) → ℝ) :=
+    (TauCeti.complexEuclideanRealLinearIsometryEquiv n).toContinuousLinearEquiv.trans
+      (EuclideanSpace.equiv (Fin (2 * n)) ℝ)
+  have hφ (x : EuclideanSpace ℂ (Fin n)) : φ x = TauCeti.complexPiEquivRealPi n x.ofLp :=
+    TauCeti.ofLp_complexEuclideanRealLinearIsometryEquiv x
   have hz_proj : ‖z‖⁻¹ • z = z := by rw [hz, inv_one, one_smul]
   have h1 : HasFDerivAt
       ((fun y : Fin (2 * n) → ℝ ↦ MvPolynomial.eval y (f j)) ∘
-        ((realCoordsCLE n) ∘ fun w : EuclideanSpace ℂ (Fin n) ↦ ‖w‖⁻¹ • w))
+        (φ ∘ fun w : EuclideanSpace ℂ (Fin n) ↦ ‖w‖⁻¹ • w))
       ((∑ k : Fin (2 * n),
-          MvPolynomial.eval (realCoordsCLE n (‖z‖⁻¹ • z)) (MvPolynomial.pderiv k (f j)) •
+          MvPolynomial.eval (φ (‖z‖⁻¹ • z)) (MvPolynomial.pderiv k (f j)) •
             ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (2 * n) ↦ ℝ) k).comp
-        ((realCoordsCLE n).toContinuousLinearMap.comp
+        (φ.toContinuousLinearMap.comp
           (ContinuousLinearMap.id ℝ (EuclideanSpace ℂ (Fin n)) -
             (Complex.reCLM.comp ((innerSL ℂ z).restrictScalars ℝ)).smulRight z))) z :=
-    (hasFDerivAt_eval_mvPoly (f j) (realCoordsCLE n (‖z‖⁻¹ • z))).comp z
-      ((realCoordsCLE n).toContinuousLinearMap.hasFDerivAt.comp z
+    (MvPolynomial.hasFDerivAt_eval (f j) (φ (‖z‖⁻¹ • z))).comp z
+      (φ.toContinuousLinearMap.hasFDerivAt.comp z
         (hasFDerivAt_inv_norm_smul_of_norm_one hz))
   have hcomp_eq : ((fun y : Fin (2 * n) → ℝ ↦ MvPolynomial.eval y (f j)) ∘
-      ((realCoordsCLE n) ∘ fun w : EuclideanSpace ℂ (Fin n) ↦ ‖w‖⁻¹ • w)) =
-      fun w ↦ MvPolynomial.eval (realCoordsCLE n (‖w‖⁻¹ • w)) (f j) := rfl
+      (φ ∘ fun w : EuclideanSpace ℂ (Fin n) ↦ ‖w‖⁻¹ • w)) =
+      fun w ↦ MvPolynomial.eval (TauCeti.complexPiEquivRealPi n (‖w‖⁻¹ • w).ofLp) (f j) :=
+    funext fun w ↦ by simp only [Function.comp_apply, hφ]
   rw [hcomp_eq] at h1
   rw [h1.fderiv, hz_proj]
   simp only [ContinuousLinearMap.comp_apply, sum_apply, smul_apply,
     ContinuousLinearMap.proj_apply, sub_apply, ContinuousLinearMap.id_apply,
     ContinuousLinearMap.smulRight_apply, Complex.reCLM_apply,
     ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply, map_sub, map_smul,
-    ContinuousLinearEquiv.coe_coe, smul_eq_mul, re_inner_eq_dotProduct_realCoords,
+    ContinuousLinearEquiv.coe_coe, smul_eq_mul, hφ, re_inner_eq_dotProduct_realCoords,
     Matrix.mulVec, dotProduct, Matrix.map_apply, coneGradMatrix_apply, map_sum, map_mul,
     MvPolynomial.eval_X]
   simp only [sub_mul, Finset.sum_sub_distrib, Finset.sum_mul, Finset.mul_sum]
@@ -645,30 +650,6 @@ theorem phi_delta_derivs {δ C_c : ℝ} (hδ : 0 < δ) {t : ℝ} (ht : 0 ≤ t) 
     have hexp : (-1 / 4 : ℝ) - 1 = -5 / 4 := by norm_num
     rw [hexp]; ring
   exact ⟨hc2, hd1, hd2⟩
-
-/-- Operator-norm upper bound on `|(TauCeti.leviForm f x v v).re|`. -/
-theorem abs_re_leviForm_le_half_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f : E → ℝ) (x v : E) :
-    |(TauCeti.leviForm f x v v).re| ≤ (1 / 2) * ‖fderiv ℝ (fderiv ℝ f) x‖ * ‖v‖ ^ 2 := by
-  rw [TauCeti.re_leviForm_apply, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
-  have h1 : |fderiv ℝ (fderiv ℝ f) x v v| ≤ ‖fderiv ℝ (fderiv ℝ f) x‖ * ‖v‖ * ‖v‖ := by
-    rw [← Real.norm_eq_abs]
-    exact ((fderiv ℝ (fderiv ℝ f) x v).le_opNorm v).trans
-      (mul_le_mul_of_nonneg_right ((fderiv ℝ (fderiv ℝ f) x).le_opNorm v) (norm_nonneg v))
-  have h2 : |fderiv ℝ (fderiv ℝ f) x (Complex.I • v) (Complex.I • v)| ≤
-      ‖fderiv ℝ (fderiv ℝ f) x‖ * ‖v‖ * ‖v‖ := by
-    have hIv : ‖Complex.I • v‖ = ‖v‖ := by rw [norm_smul, Complex.norm_I, one_mul]
-    rw [← Real.norm_eq_abs]
-    calc ‖fderiv ℝ (fderiv ℝ f) x (Complex.I • v) (Complex.I • v)‖
-        ≤ ‖fderiv ℝ (fderiv ℝ f) x (Complex.I • v)‖ * ‖Complex.I • v‖ :=
-          (fderiv ℝ (fderiv ℝ f) x (Complex.I • v)).le_opNorm _
-      _ ≤ (‖fderiv ℝ (fderiv ℝ f) x‖ * ‖Complex.I • v‖) * ‖Complex.I • v‖ :=
-          mul_le_mul_of_nonneg_right ((fderiv ℝ (fderiv ℝ f) x).le_opNorm _) (norm_nonneg _)
-      _ = ‖fderiv ℝ (fderiv ℝ f) x‖ * ‖v‖ * ‖v‖ := by rw [hIv]
-  have htri := abs_add_le (fderiv ℝ (fderiv ℝ f) x v v)
-    (fderiv ℝ (fderiv ℝ f) x (Complex.I • v) (Complex.I • v))
-  linarith [show ‖fderiv ℝ (fderiv ℝ f) x‖ * ‖v‖ * ‖v‖ =
-    ‖fderiv ℝ (fderiv ℝ f) x‖ * ‖v‖ ^ 2 by ring]
 
 /-- Joint continuity of `(z, v) ↦ (TauCeti.leviForm f z v v).re` on `U ×ˢ univ` for `C^2` `f`. -/
 theorem re_leviForm_continuous_pair {n : ℕ} {f : EuclideanSpace ℂ (Fin n) → ℝ}

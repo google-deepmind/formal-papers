@@ -78,7 +78,7 @@ private lemma biUnion_wordCylinder_ofFn_eq_preimage {A : Type*} (m : ℕ) (F : S
     List.getElem_ofFn, mem_preimage]
   refine ⟨?_, fun hx ↦ ⟨fun i ↦ x i, hx, fun _ _ ↦ rfl⟩⟩
   rintro ⟨f, hf, hxf⟩
-  have hEq : (fun i : Fin m ↦ x i) = f := funext fun i ↦ hxf i.1 i.2
+  have hEq : (fun i : Fin m ↦ x i) = f := funext fun i ↦ hxf i.val i.isLt
   rwa [hEq]
 
 private lemma pairwise_disjoint_wordCylinder_ofFn {A : Type*} (m : ℕ) :
@@ -88,8 +88,8 @@ private lemma pairwise_disjoint_wordCylinder_ofFn {A : Type*} (m : ℕ) :
   intro x hxf hxg
   apply hfg
   funext i
-  have hf := PiNat.mem_wordCylinder_iff.mp hxf i.1 (by simp)
-  have hg := PiNat.mem_wordCylinder_iff.mp hxg i.1 (by simp)
+  have hf := PiNat.mem_wordCylinder_iff.mp hxf i.val (by simp)
+  have hg := PiNat.mem_wordCylinder_iff.mp hxg i.val (by simp)
   simp only [List.getElem_ofFn] at hf hg
   exact hf.symm.trans hg
 
@@ -105,7 +105,7 @@ theorem measurableSet_wordCylinder_cylinderMeasurableSpace {A : Type*} {m : ℕ}
     (hw : w.length = m) :
     MeasurableSet[cylinderMeasurableSpace A m] (PiNat.wordCylinder w) := by
   subst hw
-  exact MeasurableSpace.measurableSet_generateFrom ⟨fun i : Fin w.length ↦ w[i.1], by simp⟩
+  exact MeasurableSpace.measurableSet_generateFrom ⟨fun i : Fin w.length ↦ w[i.val], by simp⟩
 
 /-- Every length-`m` cylinder around `x` is measurable with respect to
 `cylinderMeasurableSpace A m`. -/
@@ -162,7 +162,7 @@ theorem cylinderMeasurableSpace_mono {A : Type*} [Countable A] :
   ext x
   simp only [PiNat.mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, mem_preimage,
     mem_ofPred_eq, Fin.val_castLE]
-  exact ⟨fun hx i ↦ hx i.1 i.2, fun hx i hi ↦ hx ⟨i, hi⟩⟩
+  exact ⟨fun hx i ↦ hx i.val i.isLt, fun hx i hi ↦ hx ⟨i, hi⟩⟩
 
 /-- The word-cylinder filtration on `ℕ → A` over a countable alphabet with measurable singletons. -/
 def cylinderFiltration (A : Type*) [Countable A] [MeasurableSpace A]
@@ -307,7 +307,7 @@ theorem integrable_cylinderDensityRatio {A : Type*} [Finite A] [MeasurableSpace 
     · intro f _ hfg
       refine Set.indicator_of_notMem (fun hxf ↦ hfg ?_) _
       funext i
-      have h1 := PiNat.mem_wordCylinder_iff.mp hxf i.1 (by simp)
+      have h1 := PiNat.mem_wordCylinder_iff.mp hxf i.val (by simp)
       simp only [List.getElem_ofFn] at h1
       exact h1.symm
     · intro hg; exact absurd (Finset.mem_univ g) hg
@@ -392,14 +392,14 @@ theorem condExp_cylinderMeasurableSpace_ae_eq {A : Type*} [Countable A] [Measura
   rw [Measure.setIntegral_toReal_rnDeriv hμν s]
   rcases (measurableSet_cylinderMeasurableSpace_iff m s).mp hs with ⟨F, rfl⟩
   have hS : (⋃ f ∈ F, PiNat.wordCylinder (List.ofFn f)) =
-      ⋃ f : F, PiNat.wordCylinder (List.ofFn f.1) := by
+      ⋃ f : F, PiNat.wordCylinder (List.ofFn f.val) := by
     ext x
     simp
   rw [hS]
   have hdisj : Pairwise (Function.onFun Disjoint fun f : F ↦
-      PiNat.wordCylinder (List.ofFn f.1)) := fun f g hfg ↦
+      PiNat.wordCylinder (List.ofFn f.val)) := fun f g hfg ↦
     pairwise_disjoint_wordCylinder_ofFn m (Subtype.coe_ne_coe.mpr hfg)
-  have hmeas : ∀ f : F, MeasurableSet (PiNat.wordCylinder (List.ofFn f.1)) := fun f ↦
+  have hmeas : ∀ f : F, MeasurableSet (PiNat.wordCylinder (List.ofFn f.val)) := fun f ↦
     PiNat.measurableSet_wordCylinder _
   rw [integral_iUnion hmeas hdisj hint.integrableOn]
   simp_rw [setIntegral_cylinderDensityRatio_wordCylinder μ ν hμν List.length_ofFn]

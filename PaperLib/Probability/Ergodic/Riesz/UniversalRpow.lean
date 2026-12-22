@@ -28,6 +28,11 @@ This module extends the principal-ideal real power calculus `idealRpow 1 · q` (
   `VectorLattice.univRpow_smul`, `VectorLattice.univRpow_orderContinuous_below`,
   `VectorLattice.univRpow_univEmbed`
 - `VectorLattice.mul_le_young_univ`, `VectorLattice.univRpow_add_le_rpow_two`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +195,7 @@ private lemma eq_principalBandProj_add_compl_ur {X : Type*} [AddCommGroup X] [La
   have hinf_abs : |d| ⊓ e = 0 :=
     (disjoint_iff_of_nonneg (abs_nonneg d) he.nonneg).mp
       (by rw [abs_of_nonneg hd0]; exact hdisj_e.symm)
-  exact sub_eq_zero.mp (he.2 hinf_abs)
+  exact sub_eq_zero.mp (he.eq_zero_of_inf_abs_eq_zero hinf_abs)
 
 private lemma isLUB_inf_nsmul_unit_ur {X : Type*} [AddCommGroup X] [Lattice X]
     [IsOrderedAddMonoid X] [Module ℝ X] [PosSMulMono ℝ X] [IsArchimedeanLatticeGroup X]
@@ -207,7 +212,8 @@ private lemma isLUB_inf_nsmul_unit_ur {X : Type*} [AddCommGroup X] [Lattice X]
     have hd_pos : 0 < d := lt_of_le_of_ne hd0 (Ne.symm hd_ne)
     have hdisj_false : ¬ Disjoint d e := fun hdisj ↦
       hd_pos.ne'
-        (he.2 ((disjoint_iff_of_nonneg (abs_nonneg d) he.nonneg).mp (by rwa [abs_of_nonneg hd0])))
+        (he.eq_zero_of_inf_abs_eq_zero ((disjoint_iff_of_nonneg (abs_nonneg d) he.nonneg).mp
+            (by rwa [abs_of_nonneg hd0])))
     rw [disjoint_iff_of_nonneg hd0 he.nonneg] at hdisj_false
     set c := d ⊓ e
     have hc0 : 0 ≤ c := le_inf hd0 he.nonneg

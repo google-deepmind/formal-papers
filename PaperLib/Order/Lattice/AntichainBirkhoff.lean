@@ -30,6 +30,11 @@ distributive lattices (`OrderIso.upperSetInfIrredOfFinite`, `OrderIso.lowerSetSu
   `existsUnique_antichain_infIrred_inf_eq`, `existsUnique_antichain_supIrred_sup_eq`: dual
   `[Finite L]` Birkhoff order-filter and order-ideal representations and canonical bijections with
   antichains of meet-irreducible and join-irreducible elements.
+
+## References
+
+* A. Mani, *On Deductive Systems of AC Semantics for Rough Sets*, arXiv:1610.02634 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,18 +92,18 @@ reflects meet-irreducibility (`InfIrred`). -/
 canonical order isomorphism between their subtypes of meet-irreducible elements. -/
 def OrderIso.infIrredCongr {L₁ L₂ : Type*} [SemilatticeInf L₁] [SemilatticeInf L₂]
     (e : L₁ ≃o L₂) : {x : L₁ // InfIrred x} ≃o {y : L₂ // InfIrred y} where
-  toFun x := ⟨e x.1, e.infIrred_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.infIrred_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.infIrred_iff.mpr x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm.infIrred_iff.mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.le_iff_le
 
 /-- Definitional unfolding of `OrderIso.infIrredCongr`. -/
 lemma OrderIso.infIrredCongr_def {L₁ L₂ : Type*} [SemilatticeInf L₁] [SemilatticeInf L₂]
-    (e : L₁ ≃o L₂) : e.infIrredCongr = ⟨⟨fun x ↦ ⟨e x.1, e.infIrred_iff.mpr x.2⟩,
-      fun y ↦ ⟨e.symm y.1, e.symm.infIrred_iff.mpr y.2⟩,
-      fun x ↦ Subtype.ext (e.symm_apply_apply x.1),
-      fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩, e.le_iff_le⟩ := rfl
+    (e : L₁ ≃o L₂) : e.infIrredCongr = ⟨⟨fun x ↦ ⟨e x.val, e.infIrred_iff.mpr x.property⟩,
+      fun y ↦ ⟨e.symm y.val, e.symm.infIrred_iff.mpr y.property⟩,
+      fun x ↦ Subtype.ext (e.symm_apply_apply x.val),
+      fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩, e.le_iff_le⟩ := rfl
 
 /-- Symmetry compatibility for `OrderIso.infIrredCongr`. -/
 lemma OrderIso.infIrredCongr_symm {L₁ L₂ : Type*} [SemilatticeInf L₁] [SemilatticeInf L₂]
@@ -107,12 +112,12 @@ lemma OrderIso.infIrredCongr_symm {L₁ L₂ : Type*} [SemilatticeInf L₁] [Sem
 /-- Underlying value of `OrderIso.infIrredCongr e` at a meet-irreducible element $x$. -/
 @[simp, grind =] theorem OrderIso.coe_infIrredCongr_apply {L₁ L₂ : Type*} [SemilatticeInf L₁]
     [SemilatticeInf L₂] (e : L₁ ≃o L₂) (x : {x : L₁ // InfIrred x}) :
-    (e.infIrredCongr x : L₂) = e x.1 := rfl
+    (e.infIrredCongr x : L₂) = e x.val := rfl
 
 /-- Underlying value of `(OrderIso.infIrredCongr e).symm` at a meet-irreducible element $y$. -/
 @[simp, grind =] theorem OrderIso.coe_infIrredCongr_symm_apply {L₁ L₂ : Type*} [SemilatticeInf L₁]
     [SemilatticeInf L₂] (e : L₁ ≃o L₂) (y : {y : L₂ // InfIrred y}) :
-    (e.infIrredCongr.symm y : L₁) = e.symm y.1 := rfl
+    (e.infIrredCongr.symm y : L₁) = e.symm y.val := rfl
 
 /-- `OrderIso.infIrredCongr` preserves the identity order isomorphism. -/
 @[simp, grind =] theorem OrderIso.infIrredCongr_refl (L : Type*) [SemilatticeInf L] :
@@ -145,18 +150,18 @@ reflects join-irreducibility (`SupIrred`). -/
 canonical order isomorphism between their subtypes of join-irreducible elements. -/
 def OrderIso.supIrredCongr {L₁ L₂ : Type*} [SemilatticeSup L₁] [SemilatticeSup L₂]
     (e : L₁ ≃o L₂) : {x : L₁ // SupIrred x} ≃o {y : L₂ // SupIrred y} where
-  toFun x := ⟨e x.1, e.supIrred_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.supIrred_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, e.supIrred_iff.mpr x.property⟩
+  invFun y := ⟨e.symm y.val, e.symm.supIrred_iff.mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.le_iff_le
 
 /-- Definitional unfolding of `OrderIso.supIrredCongr`. -/
 lemma OrderIso.supIrredCongr_def {L₁ L₂ : Type*} [SemilatticeSup L₁] [SemilatticeSup L₂]
-    (e : L₁ ≃o L₂) : e.supIrredCongr = ⟨⟨fun x ↦ ⟨e x.1, e.supIrred_iff.mpr x.2⟩,
-      fun y ↦ ⟨e.symm y.1, e.symm.supIrred_iff.mpr y.2⟩,
-      fun x ↦ Subtype.ext (e.symm_apply_apply x.1),
-      fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩, e.le_iff_le⟩ := rfl
+    (e : L₁ ≃o L₂) : e.supIrredCongr = ⟨⟨fun x ↦ ⟨e x.val, e.supIrred_iff.mpr x.property⟩,
+      fun y ↦ ⟨e.symm y.val, e.symm.supIrred_iff.mpr y.property⟩,
+      fun x ↦ Subtype.ext (e.symm_apply_apply x.val),
+      fun y ↦ Subtype.ext (e.apply_symm_apply y.val)⟩, e.le_iff_le⟩ := rfl
 
 /-- Symmetry compatibility for `OrderIso.supIrredCongr`. -/
 lemma OrderIso.supIrredCongr_symm {L₁ L₂ : Type*} [SemilatticeSup L₁] [SemilatticeSup L₂]
@@ -165,12 +170,12 @@ lemma OrderIso.supIrredCongr_symm {L₁ L₂ : Type*} [SemilatticeSup L₁] [Sem
 /-- Underlying value of `OrderIso.supIrredCongr e` at a join-irreducible element $x$. -/
 @[simp, grind =] theorem OrderIso.coe_supIrredCongr_apply {L₁ L₂ : Type*} [SemilatticeSup L₁]
     [SemilatticeSup L₂] (e : L₁ ≃o L₂) (x : {x : L₁ // SupIrred x}) :
-    (e.supIrredCongr x : L₂) = e x.1 := rfl
+    (e.supIrredCongr x : L₂) = e x.val := rfl
 
 /-- Underlying value of `(OrderIso.supIrredCongr e).symm` at a join-irreducible element $y$. -/
 @[simp, grind =] theorem OrderIso.coe_supIrredCongr_symm_apply {L₁ L₂ : Type*} [SemilatticeSup L₁]
     [SemilatticeSup L₂] (e : L₁ ≃o L₂) (y : {y : L₂ // SupIrred y}) :
-    (e.supIrredCongr.symm y : L₁) = e.symm y.1 := rfl
+    (e.supIrredCongr.symm y : L₁) = e.symm y.val := rfl
 
 /-- `OrderIso.supIrredCongr` preserves the identity order isomorphism. -/
 @[simp, grind =] theorem OrderIso.supIrredCongr_refl (L : Type*) [SemilatticeSup L] :
@@ -398,33 +403,34 @@ $L^{\mathrm{op}}$ with the upper-set lattice of meet-irreducibles of $L$. -/
 def lowerSetSupIrredDualOrderIsoUpperSetInfIrred (L : Type*) [SemilatticeInf L] :
     (LowerSet {a : Lᵒᵈ // SupIrred a})ᵒᵈ ≃o UpperSet {a : L // InfIrred a} where
   toFun I :=
-    ⟨{M | (⟨OrderDual.toDual M.1, supIrred_toDual.mpr M.2⟩ : {a : Lᵒᵈ // SupIrred a}) ∈
+    ⟨{M | (⟨OrderDual.toDual M.val, supIrred_toDual.mpr M.property⟩ : {a : Lᵒᵈ // SupIrred a}) ∈
         OrderDual.ofDual I}, fun _ _ hxy hx ↦ (OrderDual.ofDual I).lower hxy hx⟩
   invFun U := OrderDual.toDual
-    ⟨{M | (⟨OrderDual.ofDual M.1, supIrred_toDual.mp M.2⟩ : {a : L // InfIrred a}) ∈ U},
+    ⟨{M | (⟨OrderDual.ofDual M.val, supIrred_toDual.mp M.property⟩ : {a : L // InfIrred a}) ∈ U},
       fun _ _ hxy hx ↦ U.upper hxy hx⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  map_rel_iff' := ⟨fun h a ha ↦ h (a := ⟨OrderDual.ofDual a.1, supIrred_toDual.mp a.2⟩) ha,
+  map_rel_iff' := ⟨fun h a ha ↦ h (a := ⟨OrderDual.ofDual a.val, supIrred_toDual.mp a.property⟩) ha,
     fun h _ hM ↦ h hM⟩
 
 /-- Definitional unfolding of `lowerSetSupIrredDualOrderIsoUpperSetInfIrred`. -/
 lemma lowerSetSupIrredDualOrderIsoUpperSetInfIrred_def (L : Type*) [SemilatticeInf L] :
     lowerSetSupIrredDualOrderIsoUpperSetInfIrred L =
-      ⟨⟨fun I ↦ ⟨{M | (⟨OrderDual.toDual M.1, supIrred_toDual.mpr M.2⟩ :
+      ⟨⟨fun I ↦ ⟨{M | (⟨OrderDual.toDual M.val, supIrred_toDual.mpr M.property⟩ :
           {a : Lᵒᵈ // SupIrred a}) ∈ OrderDual.ofDual I},
           fun _ _ hxy hx ↦ (OrderDual.ofDual I).lower hxy hx⟩,
         fun U ↦ OrderDual.toDual
-          ⟨{M | (⟨OrderDual.ofDual M.1, supIrred_toDual.mp M.2⟩ : {a : L // InfIrred a}) ∈ U},
+          ⟨{M | (⟨OrderDual.ofDual M.val,
+            supIrred_toDual.mp M.property⟩ : {a : L // InfIrred a}) ∈ U},
             fun _ _ hxy hx ↦ U.upper hxy hx⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
-        ⟨fun h a ha ↦ h (a := ⟨OrderDual.ofDual a.1, supIrred_toDual.mp a.2⟩) ha,
+        ⟨fun h a ha ↦ h (a := ⟨OrderDual.ofDual a.val, supIrred_toDual.mp a.property⟩) ha,
           fun h _ hM ↦ h hM⟩⟩ := rfl
 
 /-- Membership characterization for `lowerSetSupIrredDualOrderIsoUpperSetInfIrred L I`. -/
 @[simp, grind =] lemma mem_lowerSetSupIrredDualOrderIsoUpperSetInfIrred_iff {L : Type*}
     [SemilatticeInf L] (I : (LowerSet {a : Lᵒᵈ // SupIrred a})ᵒᵈ) (M : {a : L // InfIrred a}) :
     M ∈ lowerSetSupIrredDualOrderIsoUpperSetInfIrred L I ↔
-      (⟨OrderDual.toDual M.1, supIrred_toDual.mpr M.2⟩ : {a : Lᵒᵈ // SupIrred a}) ∈
+      (⟨OrderDual.toDual M.val, supIrred_toDual.mpr M.property⟩ : {a : Lᵒᵈ // SupIrred a}) ∈
         OrderDual.ofDual I := Iff.rfl
 
 /-- Membership characterization for the inverse of
@@ -432,7 +438,8 @@ lemma lowerSetSupIrredDualOrderIsoUpperSetInfIrred_def (L : Type*) [SemilatticeI
 @[simp, grind =] lemma mem_ofDual_lowerSetSupIrredDualOrderIsoUpperSetInfIrred_symm_iff {L : Type*}
     [SemilatticeInf L] (U : UpperSet {a : L // InfIrred a}) (M : {a : Lᵒᵈ // SupIrred a}) :
     M ∈ OrderDual.ofDual ((lowerSetSupIrredDualOrderIsoUpperSetInfIrred L).symm U) ↔
-      (⟨OrderDual.ofDual M.1, supIrred_toDual.mp M.2⟩ : {a : L // InfIrred a}) ∈ U := Iff.rfl
+      (⟨OrderDual.ofDual M.val, supIrred_toDual.mp M.property⟩ : {a : L // InfIrred a}) ∈ U :=
+        Iff.rfl
 
 /-- **Birkhoff's Order-Filter Representation**: any finite distributive lattice $L$ with greatest
 element $\top$ is canonically order-isomorphic to `UpperSet {a : L // InfIrred a}` (ordered by
@@ -457,12 +464,12 @@ lemma OrderIso.upperSetInfIrredOfFinite_def (L : Type*) [DistribLattice L] [Orde
 if $K \le M$. -/
 @[simp, grind =] theorem OrderIso.mem_upperSetInfIrredOfFinite_iff (L : Type*) [DistribLattice L]
     [OrderTop L] [Finite L] (K : L) (M : {a : L // InfIrred a}) :
-    M ∈ OrderIso.upperSetInfIrredOfFinite L K ↔ K ≤ M.1 := Iff.rfl
+    M ∈ OrderIso.upperSetInfIrredOfFinite L K ↔ K ≤ M.val := Iff.rfl
 
 /-- Carrier set of `OrderIso.upperSetInfIrredOfFinite L K`. -/
 @[simp, grind =] theorem OrderIso.coe_upperSetInfIrredOfFinite_apply (L : Type*) [DistribLattice L]
     [OrderTop L] [Finite L] (K : L) :
-    (OrderIso.upperSetInfIrredOfFinite L K : Set {a : L // InfIrred a}) = {M | K ≤ M.1} := rfl
+    (OrderIso.upperSetInfIrredOfFinite L K : Set {a : L // InfIrred a}) = {M | K ≤ M.val} := rfl
 
 /-- The inverse of `OrderIso.upperSetInfIrredOfFinite` sends an upper set $U$ of meet-irreducible
 elements to $\inf U$. -/
@@ -472,7 +479,7 @@ elements to $\inf U$. -/
       (U : Set {a : L // InfIrred a}).toFinite.toFinset.inf Subtype.val := by
   apply (OrderIso.upperSetInfIrredOfFinite L).injective; ext M
   simp only [SetLike.mem_coe, OrderIso.apply_symm_apply, OrderIso.mem_upperSetInfIrredOfFinite_iff,
-    M.2.infPrime.finset_inf_le]
+    M.property.infPrime.finset_inf_le]
   exact ⟨fun hMU ↦ ⟨M, (Set.Finite.mem_toFinset _).mpr hMU, le_rfl⟩,
     fun ⟨P, hPU, hPM⟩ ↦ U.upper hPM ((Set.Finite.mem_toFinset _).mp hPU)⟩
 
@@ -480,7 +487,7 @@ elements to $\inf U$. -/
 bounds on $U$. -/
 theorem OrderIso.le_upperSetInfIrredOfFinite_symm_iff (L : Type*) [DistribLattice L] [OrderTop L]
     [Finite L] (a : L) (U : UpperSet {a : L // InfIrred a}) :
-    a ≤ (OrderIso.upperSetInfIrredOfFinite L).symm U ↔ ∀ x ∈ U, a ≤ x.1 := by
+    a ≤ (OrderIso.upperSetInfIrredOfFinite L).symm U ↔ ∀ x ∈ U, a ≤ x.val := by
   rw [(OrderIso.upperSetInfIrredOfFinite L).le_symm_apply]
   exact ⟨fun h x hx ↦ h hx, fun h x hx ↦ h x hx⟩
 
@@ -521,12 +528,12 @@ lemma OrderIso.upperSetInfIrred_def {L : Type*} [DistribLattice L] [Fintype L] [
 $K \le M$. -/
 @[simp, grind =] theorem OrderIso.mem_upperSetInfIrred_iff {L : Type*} [DistribLattice L]
     [Fintype L] [OrderTop L] (K : L) (M : {a : L // InfIrred a}) :
-    M ∈ OrderIso.upperSetInfIrred K ↔ K ≤ M.1 := Iff.rfl
+    M ∈ OrderIso.upperSetInfIrred K ↔ K ≤ M.val := Iff.rfl
 
 /-- Carrier set of `OrderIso.upperSetInfIrred K`. -/
 @[simp, grind =] theorem OrderIso.coe_upperSetInfIrred_apply {L : Type*} [DistribLattice L]
     [Fintype L] [OrderTop L] (K : L) :
-    (OrderIso.upperSetInfIrred K : Set {a : L // InfIrred a}) = {M | K ≤ M.1} := rfl
+    (OrderIso.upperSetInfIrred K : Set {a : L // InfIrred a}) = {M | K ≤ M.val} := rfl
 
 /-- The inverse of `OrderIso.upperSetInfIrred` sends an upper set $U$ of meet-irreducible elements
 to $\inf U$. -/
@@ -545,12 +552,12 @@ theorem OrderIso.upperSetInfIrredOfFinite_eq_upperSetInfIrred (L : Type*) [Distr
 $J \le K$. -/
 @[simp, grind =] theorem OrderIso.mem_lowerSetSupIrred_iff {L : Type*} [DistribLattice L]
     [Fintype L] [DecidablePred (SupIrred (α := L))] [OrderBot L] (K : L)
-    (J : {a : L // SupIrred a}) : J ∈ OrderIso.lowerSetSupIrred K ↔ J.1 ≤ K := Iff.rfl
+    (J : {a : L // SupIrred a}) : J ∈ OrderIso.lowerSetSupIrred K ↔ J.val ≤ K := Iff.rfl
 
 /-- Carrier set of `OrderIso.lowerSetSupIrred K`. -/
 @[simp, grind =] theorem OrderIso.coe_lowerSetSupIrred_apply {L : Type*} [DistribLattice L]
     [Fintype L] [DecidablePred (SupIrred (α := L))] [OrderBot L] (K : L) :
-    (OrderIso.lowerSetSupIrred K : Set {a : L // SupIrred a}) = {J | J.1 ≤ K} := rfl
+    (OrderIso.lowerSetSupIrred K : Set {a : L // SupIrred a}) = {J | J.val ≤ K} := rfl
 
 /-- The inverse of `OrderIso.lowerSetSupIrred` sends a lower set $I$ of join-irreducible elements
 to $\sup I$. -/
@@ -560,7 +567,7 @@ to $\sup I$. -/
       (I : Set {a : L // SupIrred a}).toFinite.toFinset.sup Subtype.val := by
   apply OrderIso.lowerSetSupIrred.injective; ext J
   simp only [SetLike.mem_coe, OrderIso.apply_symm_apply, OrderIso.mem_lowerSetSupIrred_iff,
-    J.2.supPrime.le_finset_sup]
+    J.property.supPrime.le_finset_sup]
   exact ⟨fun hJI ↦ ⟨J, (Set.Finite.mem_toFinset _).mpr hJI, le_rfl⟩,
     fun ⟨P, hPI, hJP⟩ ↦ I.lower hJP ((Set.Finite.mem_toFinset _).mp hPI)⟩
 
@@ -583,13 +590,13 @@ lemma OrderIso.lowerSetSupIrredOfFinite_def (L : Type*) [DistribLattice L] [Orde
 /-- Carrier set of `OrderIso.lowerSetSupIrredOfFinite L K`. -/
 @[simp, grind =] theorem OrderIso.coe_lowerSetSupIrredOfFinite_apply (L : Type*) [DistribLattice L]
     [OrderBot L] [Finite L] (K : L) :
-    (OrderIso.lowerSetSupIrredOfFinite L K : Set {a : L // SupIrred a}) = {J | J.1 ≤ K} := rfl
+    (OrderIso.lowerSetSupIrredOfFinite L K : Set {a : L // SupIrred a}) = {J | J.val ≤ K} := rfl
 
 /-- A join-irreducible element $J$ belongs to `OrderIso.lowerSetSupIrredOfFinite L K` if and only
 if $J \le K$. -/
 @[simp, grind =] theorem OrderIso.mem_lowerSetSupIrredOfFinite_iff (L : Type*) [DistribLattice L]
     [OrderBot L] [Finite L] (K : L) (J : {a : L // SupIrred a}) :
-    J ∈ OrderIso.lowerSetSupIrredOfFinite L K ↔ J.1 ≤ K := Iff.rfl
+    J ∈ OrderIso.lowerSetSupIrredOfFinite L K ↔ J.val ≤ K := Iff.rfl
 
 /-- The inverse of `OrderIso.lowerSetSupIrredOfFinite` sends a lower set $I$ of join-irreducible
 elements to $\sup I$. -/
@@ -603,7 +610,7 @@ elements to $\sup I$. -/
 bounds on $I$. -/
 theorem OrderIso.lowerSetSupIrredOfFinite_symm_le_iff (L : Type*) [DistribLattice L] [OrderBot L]
     [Finite L] (I : LowerSet {a : L // SupIrred a}) (a : L) :
-    (OrderIso.lowerSetSupIrredOfFinite L).symm I ≤ a ↔ ∀ x ∈ I, x.1 ≤ a := by
+    (OrderIso.lowerSetSupIrredOfFinite L).symm I ≤ a ↔ ∀ x ∈ I, x.val ≤ a := by
   rw [(OrderIso.lowerSetSupIrredOfFinite L).symm_apply_le]
   exact ⟨fun h x hx ↦ h hx, fun h x hx ↦ h x hx⟩
 
@@ -643,44 +650,44 @@ private noncomputable def upperSetEquivAntichain (α : Type*) [PartialOrder α] 
     UpperSet α ≃ {A : Finset α // IsAntichain (· ≤ ·) (A : Set α)} where
   toFun U := ⟨{x : α | Minimal (· ∈ U) x}.toFinite.toFinset, by
     rw [Set.Finite.coe_toFinset]; exact setOfPred_minimal_antichain _⟩
-  invFun A := upperClosure (A.1 : Set α)
+  invFun A := upperClosure (A.val : Set α)
   left_inv U := by
     ext x; rw [SetLike.mem_coe, mem_upperClosure, Set.Finite.coe_toFinset]
     refine ⟨fun ⟨b, hb, hbx⟩ ↦ U.upper hbx hb.prop, fun hx ↦ ?_⟩
     obtain ⟨b, hbx, hb⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ U) x hx; exact ⟨b, hb, hbx⟩
   right_inv A := by
-    ext x; simp only [Set.Finite.mem_toFinset]; exact A.2.minimal_mem_upperClosure_iff_mem
+    ext x; simp only [Set.Finite.mem_toFinset]; exact A.property.minimal_mem_upperClosure_iff_mem
 
 private noncomputable def lowerSetEquivAntichain (α : Type*) [PartialOrder α] [Finite α] :
     LowerSet α ≃ {B : Finset α // IsAntichain (· ≤ ·) (B : Set α)} where
   toFun I := ⟨{x : α | Maximal (· ∈ I) x}.toFinite.toFinset, by
     rw [Set.Finite.coe_toFinset]; exact setOfPred_maximal_antichain _⟩
-  invFun B := lowerClosure (B.1 : Set α)
+  invFun B := lowerClosure (B.val : Set α)
   left_inv I := by
     ext x; rw [SetLike.mem_coe, mem_lowerClosure, Set.Finite.coe_toFinset]
     refine ⟨fun ⟨b, hb, hxb⟩ ↦ I.lower hxb hb.prop, fun hx ↦ ?_⟩
     obtain ⟨b, hxb, hb⟩ := exists_maximal_ge_of_wellFoundedGT (· ∈ I) x hx; exact ⟨b, hb, hxb⟩
   right_inv B := by
-    ext x; simp only [Set.Finite.mem_toFinset]; exact B.2.maximal_mem_lowerClosure_iff_mem
+    ext x; simp only [Set.Finite.mem_toFinset]; exact B.property.maximal_mem_lowerClosure_iff_mem
 
 private lemma upperSetInfIrredOfFinite_symm_upperClosure {L : Type*} [DistribLattice L]
     [OrderTop L] [Finite L] (A : {A : Finset {a : L // InfIrred a} //
       IsAntichain (· ≤ ·) (A : Set {a : L // InfIrred a})}) :
-    (OrderIso.upperSetInfIrredOfFinite L).symm (upperClosure (A.1 : Set {a : L // InfIrred a})) =
-      A.1.inf Subtype.val := by
+    (OrderIso.upperSetInfIrredOfFinite L).symm (upperClosure (A.val : Set {a : L // InfIrred a})) =
+      A.val.inf Subtype.val := by
   apply (OrderIso.upperSetInfIrredOfFinite L).injective; ext M
   rw [OrderIso.apply_symm_apply, SetLike.mem_coe, mem_upperClosure, SetLike.mem_coe,
-    OrderIso.mem_upperSetInfIrredOfFinite_iff, M.2.infPrime.finset_inf_le]
+    OrderIso.mem_upperSetInfIrredOfFinite_iff, M.property.infPrime.finset_inf_le]
   simp only [Finset.mem_coe]; exact Iff.rfl
 
 private lemma lowerSetSupIrredOfFinite_symm_lowerClosure {L : Type*} [DistribLattice L]
     [OrderBot L] [Finite L] (B : {B : Finset {a : L // SupIrred a} //
       IsAntichain (· ≤ ·) (B : Set {a : L // SupIrred a})}) :
-    (OrderIso.lowerSetSupIrredOfFinite L).symm (lowerClosure (B.1 : Set {a : L // SupIrred a})) =
-      B.1.sup Subtype.val := by
+    (OrderIso.lowerSetSupIrredOfFinite L).symm (lowerClosure (B.val : Set {a : L // SupIrred a})) =
+      B.val.sup Subtype.val := by
   apply (OrderIso.lowerSetSupIrredOfFinite L).injective; ext J
   rw [OrderIso.apply_symm_apply, SetLike.mem_coe, mem_lowerClosure, SetLike.mem_coe,
-    OrderIso.mem_lowerSetSupIrredOfFinite_iff, J.2.supPrime.le_finset_sup]
+    OrderIso.mem_lowerSetSupIrredOfFinite_iff, J.property.supPrime.le_finset_sup]
   simp only [Finset.mem_coe]; exact Iff.rfl
 
 /-- Canonical bijection between a finite distributive lattice $L$ with greatest element $\top$ and
@@ -692,7 +699,7 @@ noncomputable def meetIrreducibleAntichainEquiv (L : Type*) [DistribLattice L] [
   toFun K := ⟨{x : {a : L // InfIrred a} |
       Minimal (· ∈ OrderIso.upperSetInfIrredOfFinite L K) x}.toFinite.toFinset,
     by rw [Set.Finite.coe_toFinset]; exact setOfPred_minimal_antichain _⟩
-  invFun A := A.1.inf Subtype.val
+  invFun A := A.val.inf Subtype.val
   left_inv K := by
     let e := (OrderIso.upperSetInfIrredOfFinite L).toEquiv.trans
       (upperSetEquivAntichain {a : L // InfIrred a})
@@ -701,7 +708,7 @@ noncomputable def meetIrreducibleAntichainEquiv (L : Type*) [DistribLattice L] [
     let e := (OrderIso.upperSetInfIrredOfFinite L).toEquiv.trans
       (upperSetEquivAntichain {a : L // InfIrred a})
     have h := e.right_inv A
-    change e ((OrderIso.upperSetInfIrredOfFinite L).symm (upperClosure (A.1 : Set _))) = A at h
+    change e ((OrderIso.upperSetInfIrredOfFinite L).symm (upperClosure (A.val : Set _))) = A at h
     rwa [upperSetInfIrredOfFinite_symm_upperClosure] at h
 
 /-- Definitional unfolding of `meetIrreducibleAntichainEquiv`. -/
@@ -710,7 +717,7 @@ lemma meetIrreducibleAntichainEquiv_def (L : Type*) [DistribLattice L] [OrderTop
       ⟨fun K ↦ ⟨{x : {a : L // InfIrred a} |
           Minimal (· ∈ OrderIso.upperSetInfIrredOfFinite L K) x}.toFinite.toFinset,
         by rw [Set.Finite.coe_toFinset]; exact setOfPred_minimal_antichain _⟩,
-      fun A ↦ A.1.inf Subtype.val, (meetIrreducibleAntichainEquiv L).left_inv,
+      fun A ↦ A.val.inf Subtype.val, (meetIrreducibleAntichainEquiv L).left_inv,
       (meetIrreducibleAntichainEquiv L).right_inv⟩ := rfl
 
 /-- Forward value of `meetIrreducibleAntichainEquiv` at $K \in L$ in a finite distributive lattice
@@ -735,7 +742,7 @@ elements to $\inf A$. -/
 @[simp, grind =] theorem meetIrreducibleAntichainEquiv_symm_apply {L : Type*} [DistribLattice L]
     [OrderTop L] [Finite L] (A : {A : Finset {a : L // InfIrred a} //
       IsAntichain (· ≤ ·) (A : Set {a : L // InfIrred a})}) :
-    (meetIrreducibleAntichainEquiv L).symm A = A.1.inf Subtype.val := rfl
+    (meetIrreducibleAntichainEquiv L).symm A = A.val.inf Subtype.val := rfl
 
 /-- **Birkhoff Meet-Antichain Uniqueness**: every element $K$ of a finite distributive lattice $L$
 with greatest element $\top$ is the infimum of a unique antichain of meet-irreducible elements. -/
@@ -746,12 +753,12 @@ theorem existsUnique_antichain_infIrred_inf_eq {L : Type*} [DistribLattice L] [O
   classical
   let emb : {a : L // InfIrred a} ↪ L := ⟨Subtype.val, Subtype.val_injective⟩
   let A₀ := meetIrreducibleAntichainEquiv L K
-  refine ⟨A₀.1.map emb, ⟨?_, ?_, ?_⟩, fun A ⟨hA_irr, hA_anti, hA_inf⟩ ↦ ?_⟩
-  · intro M hM; rcases Finset.mem_map.mp hM with ⟨m, _, rfl⟩; exact m.2
+  refine ⟨A₀.val.map emb, ⟨?_, ?_, ?_⟩, fun A ⟨hA_irr, hA_anti, hA_inf⟩ ↦ ?_⟩
+  · intro M hM; rcases Finset.mem_map.mp hM with ⟨m, _, rfl⟩; exact m.property
   · intro x hx y hy hne hxy
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨mx, hmx, rfl⟩
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hy) with ⟨my, hmy, rfl⟩
-    exact A₀.2 hmx hmy (fun h ↦ hne (congrArg Subtype.val h)) hxy
+    exact A₀.property hmx hmy (fun h ↦ hne (congrArg Subtype.val h)) hxy
   · rw [Finset.inf_map]
     exact (meetIrreducibleAntichainEquiv_symm_apply A₀).symm.trans
       ((meetIrreducibleAntichainEquiv L).symm_apply_apply K)
@@ -774,7 +781,7 @@ theorem existsUnique_antichain_infIrred_inf_eq {L : Type*} [DistribLattice L] [O
       simp only [A', emb, Finset.mem_map, Finset.mem_subtype, Function.Embedding.coeFn_mk,
         Subtype.exists]
       exact ⟨fun ⟨a, _, ha, hax⟩ ↦ hax ▸ ha, fun hx ↦ ⟨x, hA_irr x hx, hx, rfl⟩⟩
-    exact hmap.symm.trans (congrArg (fun C ↦ C.1.map emb) hA'_eq)
+    exact hmap.symm.trans (congrArg (fun C ↦ C.val.map emb) hA'_eq)
 
 /-- Canonical bijection between a finite distributive lattice $L$ with least element $\bot$ and
 the antichains of `{a : L // SupIrred a}`, sending $K \in L$ to the maximal join-irreducible
@@ -785,7 +792,7 @@ noncomputable def joinIrreducibleAntichainEquiv (L : Type*) [DistribLattice L] [
   toFun K := ⟨{x : {a : L // SupIrred a} |
       Maximal (· ∈ OrderIso.lowerSetSupIrredOfFinite L K) x}.toFinite.toFinset,
     by rw [Set.Finite.coe_toFinset]; exact setOfPred_maximal_antichain _⟩
-  invFun B := B.1.sup Subtype.val
+  invFun B := B.val.sup Subtype.val
   left_inv K := by
     let e := (OrderIso.lowerSetSupIrredOfFinite L).toEquiv.trans
       (lowerSetEquivAntichain {a : L // SupIrred a})
@@ -794,7 +801,7 @@ noncomputable def joinIrreducibleAntichainEquiv (L : Type*) [DistribLattice L] [
     let e := (OrderIso.lowerSetSupIrredOfFinite L).toEquiv.trans
       (lowerSetEquivAntichain {a : L // SupIrred a})
     have h := e.right_inv B
-    change e ((OrderIso.lowerSetSupIrredOfFinite L).symm (lowerClosure (B.1 : Set _))) = B at h
+    change e ((OrderIso.lowerSetSupIrredOfFinite L).symm (lowerClosure (B.val : Set _))) = B at h
     rwa [lowerSetSupIrredOfFinite_symm_lowerClosure] at h
 
 /-- Definitional unfolding of `joinIrreducibleAntichainEquiv`. -/
@@ -803,7 +810,7 @@ lemma joinIrreducibleAntichainEquiv_def (L : Type*) [DistribLattice L] [OrderBot
       ⟨fun K ↦ ⟨{x : {a : L // SupIrred a} |
           Maximal (· ∈ OrderIso.lowerSetSupIrredOfFinite L K) x}.toFinite.toFinset,
         by rw [Set.Finite.coe_toFinset]; exact setOfPred_maximal_antichain _⟩,
-      fun B ↦ B.1.sup Subtype.val, (joinIrreducibleAntichainEquiv L).left_inv,
+      fun B ↦ B.val.sup Subtype.val, (joinIrreducibleAntichainEquiv L).left_inv,
       (joinIrreducibleAntichainEquiv L).right_inv⟩ := rfl
 
 /-- Forward value of `joinIrreducibleAntichainEquiv` at $K \in L$ in a finite distributive lattice
@@ -828,7 +835,7 @@ elements to $\sup B$. -/
 @[simp, grind =] theorem joinIrreducibleAntichainEquiv_symm_apply {L : Type*} [DistribLattice L]
     [OrderBot L] [Finite L] (B : {B : Finset {a : L // SupIrred a} //
       IsAntichain (· ≤ ·) (B : Set {a : L // SupIrred a})}) :
-    (joinIrreducibleAntichainEquiv L).symm B = B.1.sup Subtype.val := rfl
+    (joinIrreducibleAntichainEquiv L).symm B = B.val.sup Subtype.val := rfl
 
 /-- **Birkhoff Join-Antichain Uniqueness**: every element $K$ of a finite distributive lattice $L$
 with least element $\bot$ is the supremum of a unique antichain of join-irreducible elements. -/
@@ -839,12 +846,12 @@ theorem existsUnique_antichain_supIrred_sup_eq {L : Type*} [DistribLattice L] [O
   classical
   let emb : {a : L // SupIrred a} ↪ L := ⟨Subtype.val, Subtype.val_injective⟩
   let B₀ := joinIrreducibleAntichainEquiv L K
-  refine ⟨B₀.1.map emb, ⟨?_, ?_, ?_⟩, fun B ⟨hB_irr, hB_anti, hB_sup⟩ ↦ ?_⟩
-  · intro J hJ; rcases Finset.mem_map.mp hJ with ⟨j, _, rfl⟩; exact j.2
+  refine ⟨B₀.val.map emb, ⟨?_, ?_, ?_⟩, fun B ⟨hB_irr, hB_anti, hB_sup⟩ ↦ ?_⟩
+  · intro J hJ; rcases Finset.mem_map.mp hJ with ⟨j, _, rfl⟩; exact j.property
   · intro x hx y hy hne hxy
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨jx, hjx, rfl⟩
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hy) with ⟨jy, hjy, rfl⟩
-    exact B₀.2 hjx hjy (fun h ↦ hne (congrArg Subtype.val h)) hxy
+    exact B₀.property hjx hjy (fun h ↦ hne (congrArg Subtype.val h)) hxy
   · rw [Finset.sup_map]
     exact (joinIrreducibleAntichainEquiv_symm_apply B₀).symm.trans
       ((joinIrreducibleAntichainEquiv L).symm_apply_apply K)
@@ -867,7 +874,7 @@ theorem existsUnique_antichain_supIrred_sup_eq {L : Type*} [DistribLattice L] [O
       simp only [B', emb, Finset.mem_map, Finset.mem_subtype, Function.Embedding.coeFn_mk,
         Subtype.exists]
       exact ⟨fun ⟨a, _, ha, hax⟩ ↦ hax ▸ ha, fun hx ↦ ⟨x, hB_irr x hx, hx, rfl⟩⟩
-    exact hmap.symm.trans (congrArg (fun C ↦ C.1.map emb) hB'_eq)
+    exact hmap.symm.trans (congrArg (fun C ↦ C.val.map emb) hB'_eq)
 
 end BirkhoffAntichainBijections
 

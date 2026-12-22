@@ -49,6 +49,12 @@ assuming `HasDelta2`, `HasFatouProperty`, or finite-valuedness. Concrete witness
   `FunctionModular.not_normedSpace_luxemburgSpace_expOrlicz_half`,
   `FunctionModular.not_normedSpace_luxemburgSpace_nakanoVar_half`,
   `FunctionModular.not_tendsto_luxemburgSpace_single_three_fourths_nakanoVar`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, Arul Joseph Gnanaprakasam, *Stability of quadratic
+  functional equation in modular spaces*, arXiv:2505.07822 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -79,13 +85,13 @@ variable {𝕜 Y : Type*} [RCLike 𝕜] [AddCommGroup Y] [Module 𝕜 Y]
   {ρ : FunctionModular 𝕜 Y} {k : ℝ}
 
 /-- Underlying ambient vector in `Y` of an element of `ρ.LuxemburgSpace k`. -/
-def val (x : LuxemburgSpace ρ k) : Y := x.toSub.1
+def val (x : LuxemburgSpace ρ k) : Y := x.toSub.val
 
 /-- Definitional unfolding of `LuxemburgSpace.val`. -/
-theorem val_def (x : LuxemburgSpace ρ k) : x.val = x.toSub.1 := by rfl
+theorem val_def (x : LuxemburgSpace ρ k) : x.val = x.toSub.val := by rfl
 
 /-- Every element of `ρ.LuxemburgSpace k` has underlying vector in `ρ.space`. -/
-theorem mem_space (x : LuxemburgSpace ρ k) : x.val ∈ ρ.space := x.toSub.2
+theorem mem_space (x : LuxemburgSpace ρ k) : x.val ∈ ρ.space := x.toSub.property
 
 /-- Construct an element of `ρ.LuxemburgSpace k` from `u : Y` and a proof `hu : u ∈ ρ.space`. -/
 def ofMem (u : Y) (hu : u ∈ ρ.space) : LuxemburgSpace ρ k := ⟨⟨u, hu⟩⟩
@@ -99,7 +105,7 @@ theorem toSub_ofMem (u : Y) (hu : u ∈ ρ.space) :
     (ofMem u hu : LuxemburgSpace ρ k).toSub = ⟨u, hu⟩ := by rfl
 
 @[simp, grind =]
-theorem val_ofSub (u : ρ.space) : (ofSub u : LuxemburgSpace ρ k).val = u.1 := by rfl
+theorem val_ofSub (u : ρ.space) : (ofSub u : LuxemburgSpace ρ k).val = u.val := by rfl
 
 @[simp, grind =]
 theorem val_ofMem (u : Y) (hu : u ∈ ρ.space) :
@@ -352,7 +358,7 @@ theorem norm_eq_luxemburgFGauge (x : LuxemburgSpace ρ k) :
 
 /-- Norm of `LuxemburgSpace.ofSub u` equals `ρ.luxemburgFGauge k u.1`. -/
 theorem norm_ofSub (u : ρ.space) :
-    ‖(ofSub u : LuxemburgSpace ρ k)‖ = ρ.luxemburgFGauge k u.1 := by rfl
+    ‖(ofSub u : LuxemburgSpace ρ k)‖ = ρ.luxemburgFGauge k u.val := by rfl
 
 /-- Norm of `LuxemburgSpace.ofMem u hu` equals `ρ.luxemburgFGauge k u`. -/
 theorem norm_ofMem (u : Y) (hu : u ∈ ρ.space) :
@@ -445,18 +451,18 @@ theorem not_normedSpace_luxemburgSpace [ρ.IsConvex] [Nontrivial ρ.space]
   rintro ⟨hns, _⟩
   have hk0 : 0 < k := IsConcaveExponent.pos
   obtain ⟨u, hu⟩ := exists_ne (0 : ρ.space)
-  have hu_pos : 0 < ρ.luxemburgNorm u.1 :=
-    (ρ.luxemburgNorm_pos_iff u.2).2 (Submodule.coe_eq_zero.not.2 hu)
+  have hu_pos : 0 < ρ.luxemburgNorm u.val :=
+    (ρ.luxemburgNorm_pos_iff u.property).2 (Submodule.coe_eq_zero.not.2 hu)
   let x : LuxemburgSpace ρ k := LuxemburgSpace.ofSub u
   set y : LuxemburgSpace ρ k := @HSMul.hSMul 𝕜 (LuxemburgSpace ρ k) (LuxemburgSpace ρ k)
     (@instHSMul _ _ hns.toModule.toSMul) (1 / 2 : 𝕜) x with hy_def
   have hsum : y + y = x := by
     have hadd := hns.toModule.add_smul (1 / 2 : 𝕜) (1 / 2 : 𝕜) x
     rw [add_halves, hns.toModule.one_smul] at hadd; exact hadd.symm
-  have hval_sum : (2 : 𝕜) • y.val = u.1 := by
+  have hval_sum : (2 : 𝕜) • y.val = u.val := by
     rw [show (2 : 𝕜) • y.val = y.val + y.val by rw [← one_add_one_eq_two, add_smul, one_smul],
       ← LuxemburgSpace.add_val, hsum, LuxemburgSpace.val_ofSub]
-  have hnorm_y_val : ρ.luxemburgNorm y.val = ρ.luxemburgNorm u.1 / 2 := by
+  have hnorm_y_val : ρ.luxemburgNorm y.val = ρ.luxemburgNorm u.val / 2 := by
     have hnorm := congrArg ρ.luxemburgNorm hval_sum
     rw [ρ.luxemburgNorm_smul, show ‖(2 : 𝕜)‖ = (2 : ℝ) by norm_num] at hnorm; linarith
   have hle : ‖y‖ ≤ ‖(1 / 2 : 𝕜)‖ * ‖x‖ := by
@@ -465,7 +471,7 @@ theorem not_normedSpace_luxemburgSpace [ρ.IsConvex] [Nontrivial ρ.space]
   clear_value y
   rw [LuxemburgSpace.norm_def, LuxemburgSpace.norm_def,
     ρ.luxemburgFGauge_eq_luxemburgNorm_rpow hk0, ρ.luxemburgFGauge_eq_luxemburgNorm_rpow hk0,
-    hnorm_y_val, LuxemburgSpace.val_ofSub, div_eq_mul_inv, mul_comm (ρ.luxemburgNorm u.1),
+    hnorm_y_val, LuxemburgSpace.val_ofSub, div_eq_mul_inv, mul_comm (ρ.luxemburgNorm u.val),
     Real.mul_rpow (by norm_num) hu_pos.le, show ‖(1 / 2 : 𝕜)‖ = (2 : ℝ)⁻¹ by norm_num] at hle
   have hpow : (2 : ℝ)⁻¹ ^ k ≤ (2 : ℝ)⁻¹ ^ (1 : ℝ) := by
     rw [Real.rpow_one]

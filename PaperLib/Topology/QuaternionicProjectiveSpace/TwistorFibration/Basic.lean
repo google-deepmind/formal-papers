@@ -4,7 +4,13 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Topology.ComplexProjectiveSpace.Basic
 public import TauCeti.Topology.QuaternionicProjectiveSpace.Basic
 
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Penrose–Calabi Twistor Coordinates, Projection, Involution, and Fibers
@@ -75,10 +81,11 @@ private lemma norm_sq_pairComplexToQuat (a b : ℂ) :
 private def complexEvenToQuaternionInv (n : ℕ) (x : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) :
     EuclideanSpace ℂ (Fin (2 * n + 2)) :=
   WithLp.toLp 2 fun i : Fin (2 * n + 2) ↦
-    if i.1 % 2 = 0 then
-      ((x.ofLp ⟨i.1 / 2, by omega⟩).re : ℂ) + Complex.I * ((x.ofLp ⟨i.1 / 2, by omega⟩).imI : ℂ)
+    if i.val % 2 = 0 then
+      ((x.ofLp ⟨i.val / 2, by omega⟩).re : ℂ) + Complex.I * ((x.ofLp ⟨i.val / 2, by omega⟩).imI : ℂ)
     else
-      ((x.ofLp ⟨i.1 / 2, by omega⟩).imJ : ℂ) - Complex.I * ((x.ofLp ⟨i.1 / 2, by omega⟩).imK : ℂ)
+      ((x.ofLp ⟨i.val / 2, by omega⟩).imJ : ℂ) -
+        Complex.I * ((x.ofLp ⟨i.val / 2, by omega⟩).imK : ℂ)
 
 /-- The right-complex coordinate `ℝ`-linear isometric equivalence
 `EuclideanSpace ℂ (Fin (2 * n + 2)) ≃ₗᵢ[ℝ] (PiLp 2 fun _ : Fin (n + 1) ↦ ℍ)` sending `z` at index
@@ -86,7 +93,7 @@ private def complexEvenToQuaternionInv (n : ℕ) (x : PiLp 2 fun _ : Fin (n + 1)
 def complexEvenToQuaternionPiLp (n : ℕ) :
     EuclideanSpace ℂ (Fin (2 * n + 2)) ≃ₗᵢ[ℝ] (PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) where
   toFun z := WithLp.toLp 2 fun k : Fin (n + 1) ↦
-    (z.ofLp ⟨2 * k.1, by omega⟩ : ℍ) + ⟨0, 0, 1, 0⟩ * (z.ofLp ⟨2 * k.1 + 1, by omega⟩ : ℍ)
+    (z.ofLp ⟨2 * k.val, by omega⟩ : ℍ) + ⟨0, 0, 1, 0⟩ * (z.ofLp ⟨2 * k.val + 1, by omega⟩ : ℍ)
   invFun := complexEvenToQuaternionInv n
   map_add' z w := PiLp.ext fun k ↦ by ext <;> simp; ring
   map_smul' r z := PiLp.ext fun k ↦ by ext <;> simp
@@ -119,14 +126,14 @@ def complexEvenToQuaternionPiLp (n : ℕ) :
     let e : Fin (n + 1) × Fin 2 ≃ Fin (2 * n + 2) := finProdFinEquiv.trans (finCongr (by ring))
     calc
       ∑ k : Fin (n + 1),
-          ‖(z.ofLp ⟨2 * k.1, by omega⟩ : ℍ) +
-            ⟨0, 0, 1, 0⟩ * (z.ofLp ⟨2 * k.1 + 1, by omega⟩ : ℍ)‖ ^ 2
+          ‖(z.ofLp ⟨2 * k.val, by omega⟩ : ℍ) +
+            ⟨0, 0, 1, 0⟩ * (z.ofLp ⟨2 * k.val + 1, by omega⟩ : ℍ)‖ ^ 2
           = ∑ k : Fin (n + 1), ∑ j : Fin 2, ‖z.ofLp (e (k, j))‖ ^ 2 := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             rw [norm_sq_pairComplexToQuat, Fin.sum_univ_two]
-            have h0 : e (k, 0) = ⟨2 * k.1, by omega⟩ :=
+            have h0 : e (k, 0) = ⟨2 * k.val, by omega⟩ :=
               Fin.ext (by simp [e, finProdFinEquiv, mul_comm])
-            have h1 : e (k, 1) = ⟨2 * k.1 + 1, by omega⟩ :=
+            have h1 : e (k, 1) = ⟨2 * k.val + 1, by omega⟩ :=
               Fin.ext (by simp [e, finProdFinEquiv, mul_comm, add_comm])
             rw [h0, h1]
       _ = ∑ p : Fin (n + 1) × Fin 2, ‖z.ofLp (e p)‖ ^ 2 :=
@@ -138,34 +145,34 @@ theorem complexEvenToQuaternionPiLp_def (n : ℕ)
     (z : EuclideanSpace ℂ (Fin (2 * n + 2))) :
     complexEvenToQuaternionPiLp n z =
       WithLp.toLp 2 fun k : Fin (n + 1) ↦
-        (z ⟨2 * k.1, by omega⟩ : ℍ) + ⟨0, 0, 1, 0⟩ * (z ⟨2 * k.1 + 1, by omega⟩ : ℍ) := by rfl
+        (z ⟨2 * k.val, by omega⟩ : ℍ) + ⟨0, 0, 1, 0⟩ * (z ⟨2 * k.val + 1, by omega⟩ : ℍ) := by rfl
 
 /-- Evaluating `complexEvenToQuaternionPiLp n z` at index `k` yields `z_{2k} + j z_{2k+1}`. -/
 @[simp, grind =]
 theorem complexEvenToQuaternionPiLp_apply (n : ℕ)
     (z : EuclideanSpace ℂ (Fin (2 * n + 2))) (k : Fin (n + 1)) :
     complexEvenToQuaternionPiLp n z k =
-      (z ⟨2 * k.1, by omega⟩ : ℍ) + ⟨0, 0, 1, 0⟩ * (z ⟨2 * k.1 + 1, by omega⟩ : ℍ) := by rfl
+      (z ⟨2 * k.val, by omega⟩ : ℍ) + ⟨0, 0, 1, 0⟩ * (z ⟨2 * k.val + 1, by omega⟩ : ℍ) := by rfl
 
 /-- Even-indexed coordinate formula for `(complexEvenToQuaternionPiLp n).symm`. -/
 @[simp, grind =]
 theorem complexEvenToQuaternionPiLp_symm_apply_even (n : ℕ)
     (x : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) (k : Fin (n + 1)) :
-    (complexEvenToQuaternionPiLp n).symm x ⟨2 * k.1, by omega⟩ =
+    (complexEvenToQuaternionPiLp n).symm x ⟨2 * k.val, by omega⟩ =
       ((x k).re : ℂ) + Complex.I * ((x k).imI : ℂ) := by
-  have h0 : (2 * k.1) % 2 = 0 := by omega
-  change (if (2 * k.1) % 2 = 0 then _ else _) = _
+  have h0 : (2 * k.val) % 2 = 0 := by omega
+  change (if (2 * k.val) % 2 = 0 then _ else _) = _
   simp [h0]
 
 /-- Odd-indexed coordinate formula for `(complexEvenToQuaternionPiLp n).symm`. -/
 @[simp, grind =]
 theorem complexEvenToQuaternionPiLp_symm_apply_odd (n : ℕ)
     (x : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) (k : Fin (n + 1)) :
-    (complexEvenToQuaternionPiLp n).symm x ⟨2 * k.1 + 1, by omega⟩ =
+    (complexEvenToQuaternionPiLp n).symm x ⟨2 * k.val + 1, by omega⟩ =
       ((x k).imJ : ℂ) - Complex.I * ((x k).imK : ℂ) := by
-  have h1 : (2 * k.1 + 1) % 2 = 1 := by omega
-  have hd1 : (⟨(2 * k.1 + 1) / 2, by omega⟩ : Fin (n + 1)) = k := Fin.ext (by dsimp; omega)
-  change (if (2 * k.1 + 1) % 2 = 0 then _ else _) = _
+  have h1 : (2 * k.val + 1) % 2 = 1 := by omega
+  have hd1 : (⟨(2 * k.val + 1) / 2, by omega⟩ : Fin (n + 1)) = k := Fin.ext (by dsimp; omega)
+  change (if (2 * k.val + 1) % 2 = 0 then _ else _) = _
   simp [h1, hd1]
 
 /-- `complexEvenToQuaternionPiLp` intertwines left complex scalar multiplication with right
@@ -219,7 +226,7 @@ section TwistorMapsAndFibers
 private def circleToUnitQuat (u : sphere (0 : ℂ) 1) : sphere (0 : ℍ) 1 :=
   ⟨(u : ℂ), by
     rw [mem_sphere_zero_iff_norm, norm_coeComplex]
-    exact mem_sphere_zero_iff_norm.1 u.2⟩
+    exact mem_sphere_zero_iff_norm.1 u.property⟩
 
 /-- The imaginary quaternion unit $\mathbf{j} = \langle 0, 0, 1, 0 \rangle$ as an element of the
 unit $3$-sphere $S^3 \subseteq \mathbb{H}$. -/
@@ -242,7 +249,7 @@ private lemma unitSphereIsometryEquiv_complexEven_smul (n : ℕ) (u : sphere (0 
   apply Subtype.ext
   rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, Sphere.coe_sphere_smul,
     Sphere.coe_op_sphere_smul, LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, unop_op]
-  exact complexEvenToQuaternionPiLp_smul n (u : ℂ) z.1
+  exact complexEvenToQuaternionPiLp_smul n (u : ℂ) z.val
 
 /-- The **twistor projection** $\pi_{\mathrm{tw}} : \mathbb{CP}^{2n+1} \to \mathbb{HP}^n$,
 descending $p_n \circ \Phi_n\rvert_{S^{4n+3}_{\mathbb{C}}}$ along
@@ -314,7 +321,7 @@ private lemma coeComplex_mul_quatJ (u : ℂ) :
 private def conjCircle (u : sphere (0 : ℂ) 1) : sphere (0 : ℂ) 1 :=
   ⟨star (u : ℂ), by
     rw [mem_sphere_zero_iff_norm, norm_star]
-    exact mem_sphere_zero_iff_norm.1 u.2⟩
+    exact mem_sphere_zero_iff_norm.1 u.property⟩
 
 private lemma twistorInvolutionSphere_smul (n : ℕ) (u : sphere (0 : ℂ) 1)
     (z : sphere (0 : EuclideanSpace ℂ (Fin (2 * n + 2))) 1) :
@@ -447,10 +454,10 @@ theorem twistorInvolution_ne_self (n : ℕ) (x : ComplexProjectiveSpace (2 * n +
     have hval := congrArg (complexEvenToQuaternionPiLp n).unitSphereIsometryEquiv hu
     rw [IsometryEquiv.apply_symm_apply, unitSphereIsometryEquiv_complexEven_smul] at hval
     set v := (complexEvenToQuaternionPiLp n).unitSphereIsometryEquiv z
-    obtain ⟨k, hk⟩ : ∃ k : Fin (n + 1), v.1 k ≠ 0 := by
+    obtain ⟨k, hk⟩ : ∃ k : Fin (n + 1), v.val k ≠ 0 := by
       by_contra! h0
       exact ne_zero_of_mem_unit_sphere v (PiLp.ext h0)
-    have hk_eq := congrArg (fun y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1 ↦ y.1 k) hval
+    have hk_eq := congrArg (fun y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1 ↦ y.val k) hval
     simp only [Sphere.coe_op_sphere_smul, PiLp.smul_apply, op_smul_eq_mul, unop_op,
       circleToUnitQuat, coe_unitQuatJ] at hk_eq
     have hu_eq : ((u : ℂ) : ℍ) = ⟨0, 0, 1, 0⟩ := mul_left_cancel₀ hk hk_eq
@@ -468,7 +475,7 @@ def complexFin2EquivQuaternion : EuclideanSpace ℂ (Fin 2) ≃ₗᵢ[ℝ] ℍ :
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun x ↦ PiLp.ext fun i ↦ by rw [Fin.fin_one_eq_zero i]
       right_inv := fun _ ↦ rfl
-      norm_map' := fun x ↦ PiLp.norm_apply_eq_norm (ι := Fin 1) x 0 }
+      norm_map' := fun x ↦ PiLp.norm_apply_eq_norm (ι := Fin 1) (by norm_num) x 0 }
 
 /-- Unfolding formula for `complexFin2EquivQuaternion`. -/
 theorem complexFin2EquivQuaternion_def (w : EuclideanSpace ℂ (Fin 2)) :
@@ -515,7 +522,7 @@ theorem complexFin2SphereHomeomorphUnitQuat_def :
 @[simp, grind =]
 theorem coe_complexFin2SphereHomeomorphUnitQuat_apply
     (w : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    (complexFin2SphereHomeomorphUnitQuat w : ℍ) = (w.1 0 : ℍ) + ⟨0, 0, 1, 0⟩ * (w.1 1 : ℍ) :=
+    (complexFin2SphereHomeomorphUnitQuat w : ℍ) = (w.val 0 : ℍ) + ⟨0, 0, 1, 0⟩ * (w.val 1 : ℍ) :=
   LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply complexFin2EquivQuaternion w
 
 /-- Coercing `complexFin2SphereHomeomorphUnitQuat.symm q` to `EuclideanSpace ℂ (Fin 2)` yields
@@ -523,7 +530,7 @@ theorem coe_complexFin2SphereHomeomorphUnitQuat_apply
 @[simp, grind =]
 theorem coe_complexFin2SphereHomeomorphUnitQuat_symm_apply (q : sphere (0 : ℍ) 1) :
     (complexFin2SphereHomeomorphUnitQuat.symm q : EuclideanSpace ℂ (Fin 2)) =
-      complexFin2EquivQuaternion.symm q.1 := by
+      complexFin2EquivQuaternion.symm q.val := by
   have h : complexFin2SphereHomeomorphUnitQuat.symm q =
       complexFin2EquivQuaternion.symm.unitSphereIsometryEquiv q := by
     apply complexFin2SphereHomeomorphUnitQuat.injective
@@ -539,7 +546,7 @@ private lemma complexFin2SphereHomeomorphUnitQuat_smul (u : sphere (0 : ℂ) 1)
   apply Subtype.ext
   rw [coe_complexFin2SphereHomeomorphUnitQuat_apply, Sphere.coe_sphere_smul,
     Metric.unitSphere.coe_mul, coe_complexFin2SphereHomeomorphUnitQuat_apply]
-  exact complexFin2EquivQuaternion_smul (u : ℂ) w.1
+  exact complexFin2EquivQuaternion_smul (u : ℂ) w.val
 
 private def twistorFiberVal {n : ℕ}
     (v : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1) :
@@ -608,10 +615,10 @@ def twistorFiberHomeomorph {n : ℕ}
       have hval := congrArg (complexEvenToQuaternionPiLp n).unitSphereIsometryEquiv hu
       rw [unitSphereIsometryEquiv_complexEven_smul, IsometryEquiv.apply_symm_apply,
         IsometryEquiv.apply_symm_apply] at hval
-      obtain ⟨k, hk⟩ : ∃ k : Fin (n + 1), v.1 k ≠ 0 := by
+      obtain ⟨k, hk⟩ : ∃ k : Fin (n + 1), v.val k ≠ 0 := by
         by_contra! h0
         exact ne_zero_of_mem_unit_sphere v (PiLp.ext h0)
-      have hk_eq := congrArg (fun y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1 ↦ y.1 k) hval
+      have hk_eq := congrArg (fun y : sphere (0 : PiLp 2 fun _ : Fin (n + 1) ↦ ℍ) 1 ↦ y.val k) hval
       simp only [Sphere.coe_op_sphere_smul, PiLp.smul_apply, op_smul_eq_mul, unop_op,
         circleToUnitQuat, mul_assoc] at hk_eq
       have hq : (complexFin2SphereHomeomorphUnitQuat w₂ : ℍ) * (u : ℍ) =

@@ -5,7 +5,10 @@ public import PaperLib.Geometry.PseudoRiemannian.Conformal.WeylCurvature
 
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
@@ -41,6 +44,11 @@ to `LinearMap.BilinForm.IsAlgebraicWeyl`, `weylQuadContract`, and `weylQuadScala
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.weylQuadContractBilin_eq_quarter_weylScalar_smul`,
   `weylQuadContractBilin_apply_eq_quarter_weylScalar_mul`,
   `metricOp_weylQuadContractBilin_eq_quarter_weylScalar_smul_id`.
+
+## References
+
+* Alfonso García-Parrado, *The $\mathcal{C}$-connection and the 4-dimensional Einstein spaces*,
+  arXiv:2409.17949 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +79,6 @@ private lemma localChartCoordCLM_frame (a : M) {y : M}
   rw [localChartCoordCLM, ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
     chartLocalFrame_def, TauCeti.Manifold.continuousLinearMapAt_localFrame (Module.finBasis ℝ E)
       hy j, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp_all
 
 private def localMetricDualFrame (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (a : M)
     (i : Fin (Module.finrank ℝ E)) (y : M) : TangentSpace I y :=

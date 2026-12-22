@@ -224,8 +224,7 @@ theorem ae_tendsto_resolventTransform_companionSampleCovariance_stdTrunc
             simp only [Yk, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
               ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
           have hT : ‖Ykᵀ‖ = ‖Yk‖ := by
-            simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
-              Matrix.l2_opNorm_conjTranspose Yk
+            simp
           have hY_sq : ‖Yk‖ * ‖Yk‖ ≤ 32 * (K_c : ℝ) := by
             have h1 := Matrix.l2_opNorm_conjTranspose_mul_self Ykᵀ
             rw [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_transpose,
@@ -749,10 +748,8 @@ theorem ae_eventually_nthEigenvalue_bulk_lower
         (Matrix.posSemidef_iff_dotProduct_mulVec.mp hP_psd).2 v
       rw [Matrix.neg_mulVec, dotProduct_neg] at hray
       linarith
-    have heq_B : hB_H.eigenvalues₀ ⟨r, hr_n⟩ = (hA_H.add hnegP_H).eigenvalues₀ ⟨r, hr_n⟩ := by
-      have h1 := hB_H.eigenvalues₀_eq_of_charpoly_eq (hA_H.add hnegP_H)
-        (congrArg Matrix.charpoly hSB_eq)
-      exact congrFun h1 ⟨r, hr_n⟩
+    have heq_B : hB_H.eigenvalues₀ ⟨r, hr_n⟩ = (hA_H.add hnegP_H).eigenvalues₀ ⟨r, hr_n⟩ :=
+      congrFun (Matrix.IsHermitian.eigenvalues₀_congr hSB_eq hB_H (hA_H.add hnegP_H)) ⟨r, hr_n⟩
     rw [hB_H.nthEigenvalue_of_lt hr_n, hA_H.nthEigenvalue_of_lt hr_n, heq_B]
     linarith
   exact hlam_B.trans_le hcomp_mono

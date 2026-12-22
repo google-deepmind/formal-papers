@@ -47,6 +47,11 @@ unconditional proofs of the `2`-uniform case (via Vizing's theorem) and tightnes
   `Hypergraph.BergeFurediConjecture.uniformHypergraph`,
   `Hypergraph.chromaticIndex_le_twoSectionMaxDegree_add_one_of_isUniform_two`,
   `Hypergraph.chromaticIndex_eq_twoSectionMaxDegree_add_one_fanoHypergraph`.
+
+## References
+
+* Thomas Murff, Xerxes D. Arsiwalla, *Upper Bounds on the Chromatic Index of Linear
+  Hypergraphs*, arXiv:2510.07494 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ lemma twoSectionMaxDegree_def (H : Hypergraph V) :
 theorem twoSectionDegree_eq_zero_of_notMem {H : Hypergraph V} {u : V} (hu : u ∉ V(H)) :
     H.twoSectionDegree u = 0 := by
   have hemp : H.neighborSet u = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun _ hw ↦
-    let ⟨_, e, he, hue, _⟩ := mem_neighborSet_iff.mp hw
+    let ⟨_, _, e, he, hue, _⟩ := mem_neighborSet_iff.mp hw
     hu (H.mem_vertexSet_of_mem_edgeSet he hue)
   rw [twoSectionDegree_def, hemp, Set.ncard_empty]
 
@@ -263,7 +268,7 @@ theorem twoSectionMaxDegree_add_one_eq_ncard_vertexSet_of_forall_mem {H : Hyperg
     ext w; simp only [mem_neighborSet_iff, Set.mem_sdiff, Set.mem_singleton_iff]
     refine ⟨fun ⟨hne', hAdj⟩ ↦ ⟨H.neighborSet_subset_vertexSet c₀ ⟨hne', hAdj⟩, hne'⟩, ?_⟩
     rintro ⟨hwV, hwc₀⟩; rw [hcov, Set.mem_sUnion] at hwV
-    obtain ⟨e, he, hwe⟩ := hwV; exact ⟨hwc₀, e, he, hc₀ e he, hwe⟩
+    obtain ⟨e, he, hwe⟩ := hwV; exact ⟨hwc₀, Ne.symm hwc₀, e, he, hc₀ e he, hwe⟩
   have hc₀_deg_add : H.twoSectionDegree c₀ + 1 = V(H).ncard := by
     rw [twoSectionDegree_def, hnbr_c₀]; exact Set.ncard_sdiff_singleton_add_one hc₀V hV
   have hmax : H.twoSectionDegree c₀ = H.twoSectionMaxDegree := by
@@ -289,9 +294,9 @@ private lemma neighborSet_toFinset_eq_biUnion {H : Hypergraph V} (hV : V(H).Fini
   · ext w
     simp only [Set.Finite.mem_toFinset, mem_neighborSet_iff, Finset.mem_biUnion,
       mem_incEdges_iff, Finset.mem_erase, Set.mem_inter_iff]
-    exact ⟨fun ⟨hwu, e, he, hue, hwe⟩ ↦
+    exact ⟨fun ⟨hwu, _, e, he, hue, hwe⟩ ↦
         ⟨e, ⟨he, hue⟩, hwu, H.mem_vertexSet_of_mem_edgeSet he hwe, hwe⟩,
-      fun ⟨e, ⟨he, hue⟩, hwu, _, hwe⟩ ↦ ⟨hwu, e, he, hue, hwe⟩⟩
+      fun ⟨e, ⟨he, hue⟩, hwu, _, hwe⟩ ↦ ⟨hwu, hwu.symm, e, he, hue, hwe⟩⟩
   · obtain ⟨heE, hue⟩ := mem_incEdges_iff.mp ((Set.Finite.mem_toFinset _).mp heI)
     have hinter : V(H) ∩ e = e := Set.inter_eq_right.mpr (H.subset_vertexSet_of_mem_edgeSet heE)
     have humem : u ∈ (hV.inter_of_left e).toFinset :=
@@ -446,11 +451,11 @@ private lemma fanoHypergraph_edges_pairwise_not_disjoint {e₁ e₂ : Finset (Fi
   have hR_card : #R = 5 := by
     rw [Finset.card_erase_of_mem he₂_er, Finset.card_erase_of_mem he₁, card_edges_fanoHypergraph]
   let φ := R.equivFin
-  let c : Finset (Fin 7) → ℕ := fun e ↦ if heR : e ∈ R then (φ ⟨e, heR⟩).1 + 1 else 0
+  let c : Finset (Fin 7) → ℕ := fun e ↦ if heR : e ∈ R then (φ ⟨e, heR⟩).val + 1 else 0
   have hcol6 : fanoHypergraph.IsEdgeColorable 6 := by
     refine ⟨c, fun e _ ↦ ?_, fun f₁ hf₁ f₂ hf₂ hfne hnd hEq ↦ ?_⟩
     · by_cases heR : e ∈ R <;> simp only [c, heR, ↓reduceDIte]
-      · have hlt := (φ ⟨e, heR⟩).2; omega
+      · have hlt := (φ ⟨e, heR⟩).isLt; omega
       · decide
     · by_cases hf₁R : f₁ ∈ R <;> by_cases hf₂R : f₂ ∈ R <;>
         simp only [c, hf₁R, hf₂R, ↓reduceDIte] at hEq
@@ -530,8 +535,8 @@ theorem isHelly_iff_forall_fin {H : Hypergraph V} :
   · intro hall ℱ hne hsub hinter
     have h1 : 1 ≤ #ℱ := Finset.one_le_card.mpr hne
     let φ : Fin ((#ℱ - 1) + 1) ≃ ℱ := (finCongr (Nat.sub_add_cancel h1)).trans ℱ.equivFin.symm
-    obtain ⟨x, hx⟩ := hall (#ℱ - 1) (fun i ↦ (φ i).1) (fun i ↦ hsub (φ i).2)
-      (fun i j ↦ hinter _ (φ i).2 _ (φ j).2)
+    obtain ⟨x, hx⟩ := hall (#ℱ - 1) (fun i ↦ (φ i).val) (fun i ↦ hsub (φ i).property)
+      (fun i j ↦ hinter _ (φ i).property _ (φ j).property)
     refine ⟨x, Set.mem_iInter₂.mpr fun e he ↦ ?_⟩
     simpa only [Equiv.apply_symm_apply] using Set.mem_iInter.mp hx (φ.symm ⟨e, he⟩)
 
@@ -647,8 +652,8 @@ theorem IsLinear.exists_mem_forall_of_isUniform_of_pairwise_inter_nonempty {k : 
     (hcard : k ^ 2 - k + 1 < ℱ.ncard) : ∃ u ∈ V(H), ∀ e ∈ ℱ, u ∈ e := by
   classical
   let toFin : ↥hfin.toFinset → Finset V :=
-    fun e ↦ (hu.finite_of_mem (hℱ (hfin.mem_toFinset.mp e.2))).toFinset
-  have hcoe : ∀ e : ↥hfin.toFinset, (toFin e : Set V) = e.1 := fun _ ↦ Set.Finite.coe_toFinset _
+    fun e ↦ (hu.finite_of_mem (hℱ (hfin.mem_toFinset.mp e.property))).toFinset
+  have hcoe : ∀ e : ↥hfin.toFinset, (toFin e : Set V) = e.val := fun _ ↦ Set.Finite.coe_toFinset _
   have hinj : Function.Injective toFin := fun e₁ e₂ hEq ↦
     Subtype.ext ((hcoe e₁).symm.trans ((congrArg SetLike.coe hEq).trans (hcoe e₂)))
   let ℱ' : Finset (Finset V) := hfin.toFinset.attach.image toFin
@@ -656,13 +661,14 @@ theorem IsLinear.exists_mem_forall_of_isUniform_of_pairwise_inter_nonempty {k : 
     { edges := ℱ'
       edge_card := fun f hf ↦ by
         rcases Finset.mem_image.mp hf with ⟨e, _, rfl⟩
-        rw [← Set.ncard_coe_finset, hcoe e]; exact hu.ncard_eq (hℱ (hfin.mem_toFinset.mp e.2)) }
+        rw [← Set.ncard_coe_finset, hcoe e]; exact hu.ncard_eq (hℱ
+            (hfin.mem_toFinset.mp e.property)) }
   have hlin₀ : H₀.IsLinear := by
     rw [TauCeti.UniformHypergraph.isLinear_iff]; intro f₁ hf₁ f₂ hf₂ hne
     rcases Finset.mem_image.mp hf₁ with ⟨e₁, _, rfl⟩
     rcases Finset.mem_image.mp hf₂ with ⟨e₂, _, rfl⟩
     refine Finset.card_le_one.mpr fun a ha b hb ↦ hlin.inter_subsingleton
-      (hℱ (hfin.mem_toFinset.mp e₁.2)) (hℱ (hfin.mem_toFinset.mp e₂.2))
+      (hℱ (hfin.mem_toFinset.mp e₁.property)) (hℱ (hfin.mem_toFinset.mp e₂.property))
       (fun hEq ↦ hne (Finset.coe_injective (by rw [hcoe e₁, hcoe e₂, hEq])))
       ⟨by rw [← hcoe e₁]; exact (Finset.mem_inter.mp ha).1,
         by rw [← hcoe e₂]; exact (Finset.mem_inter.mp ha).2⟩
@@ -671,7 +677,8 @@ theorem IsLinear.exists_mem_forall_of_isUniform_of_pairwise_inter_nonempty {k : 
   have hinter₀ : ∀ f₁ ∈ ℱ', ∀ f₂ ∈ ℱ', ¬ Disjoint f₁ f₂ := fun f₁ hf₁ f₂ hf₂ ↦ by
     rcases Finset.mem_image.mp hf₁ with ⟨e₁, _, rfl⟩
     rcases Finset.mem_image.mp hf₂ with ⟨e₂, _, rfl⟩
-    obtain ⟨v, hv₁, hv₂⟩ := hinter e₁.1 (hfin.mem_toFinset.mp e₁.2) e₂.1 (hfin.mem_toFinset.mp e₂.2)
+    obtain ⟨v, hv₁, hv₂⟩ :=
+        hinter e₁.val (hfin.mem_toFinset.mp e₁.property) e₂.val (hfin.mem_toFinset.mp e₂.property)
     exact Finset.not_disjoint_iff.mpr
       ⟨v, Finset.mem_coe.mp (by rwa [hcoe e₁]), Finset.mem_coe.mp (by rwa [hcoe e₂])⟩
   have hcard₀ : k ^ 2 - k + 1 < #ℱ' := by
@@ -713,11 +720,13 @@ private lemma image_equiv_twoSectionDegree (H : Hypergraph U) (φ : U ≃ V) (u 
   have hnbr : (H.image φ).neighborSet (φ u) = φ '' H.neighborSet u := by
     ext w; simp only [mem_neighborSet_iff, Adj, mem_edgeSet_image, Set.mem_image]
     constructor
-    · rintro ⟨hw, _, ⟨e, he, rfl⟩, ⟨x, hxe, hxEq⟩, ⟨y, hye, rfl⟩⟩
+    · rintro ⟨hw, _, _, ⟨e, he, rfl⟩, ⟨x, hxe, hxEq⟩, ⟨y, hye, rfl⟩⟩
       obtain rfl := φ.injective hxEq
-      exact ⟨y, ⟨fun hEq ↦ hw (congrArg φ hEq), e, he, hxe, hye⟩, rfl⟩
-    · rintro ⟨y, ⟨hyu, e, he, hue, hye⟩, rfl⟩
-      exact ⟨φ.injective.ne hyu, φ '' e, ⟨e, he, rfl⟩, ⟨u, hue, rfl⟩, ⟨y, hye, rfl⟩⟩
+      have hyx : y ≠ x := fun hEq ↦ hw (congrArg φ hEq)
+      exact ⟨y, ⟨hyx, hyx.symm, e, he, hxe, hye⟩, rfl⟩
+    · rintro ⟨y, ⟨hyu, _, e, he, hue, hye⟩, rfl⟩
+      exact ⟨φ.injective.ne hyu, φ.injective.ne hyu.symm,
+        φ '' e, ⟨e, he, rfl⟩, ⟨u, hue, rfl⟩, ⟨y, hye, rfl⟩⟩
   rw [twoSectionDegree_def, twoSectionDegree_def, hnbr, Set.ncard_image_of_injective _ φ.injective]
 
 private lemma image_equiv_twoSectionMaxDegree (H : Hypergraph U) (φ : U ≃ V) :
@@ -733,17 +742,17 @@ private lemma image_equiv_isEdgeColorable (H : Hypergraph U) (φ : U ≃ V) {ℓ
     (hc : H.IsEdgeColorable ℓ) : (H.image φ).IsEdgeColorable ℓ := by
   obtain ⟨c, hc⟩ := hc
   let ψ : E(H.image φ) → E(H) := fun e ↦
-    ⟨φ.symm '' e.1, by
-      rcases e.2 with ⟨f, hf, hEq⟩
-      have hback : φ.symm '' e.1 = f := by rw [← hEq]; ext x; simp
+    ⟨φ.symm '' e.val, by
+      rcases e.property with ⟨f, hf, hEq⟩
+      have hback : φ.symm '' e.val = f := by rw [← hEq]; ext x; simp
       rwa [hback]⟩
   refine ⟨fun e ↦ c (ψ e), fun {e₁ e₂} hadj hEq ↦ ?_⟩
   obtain ⟨hne, x, hx₁, hx₂⟩ := lineGraph_adj.mp hadj
   have hψ_ne : ψ e₁ ≠ ψ e₂ := fun h ↦ hne <| Subtype.ext <| by
-    have hval : φ.symm '' e₁.1 = φ.symm '' e₂.1 := congrArg Subtype.val h
-    calc e₁.1 = φ '' (φ.symm '' e₁.1) := by ext z; simp
-      _ = φ '' (φ.symm '' e₂.1) := by rw [hval]
-      _ = e₂.1 := by ext z; simp
+    have hval : φ.symm '' e₁.val = φ.symm '' e₂.val := congrArg Subtype.val h
+    calc e₁.val = φ '' (φ.symm '' e₁.val) := by ext z; simp
+      _ = φ '' (φ.symm '' e₂.val) := by rw [hval]
+      _ = e₂.val := by ext z; simp
   exact hc (lineGraph_adj.mpr ⟨hψ_ne, φ.symm x, ⟨x, hx₁, rfl⟩, ⟨x, hx₂, rfl⟩⟩) hEq
 
 private lemma image_equiv_chromaticIndex (H : Hypergraph U) (φ : U ≃ V) :
@@ -859,14 +868,15 @@ theorem chromaticIndex_le_twoSectionMaxDegree_add_one_of_isUniform_two {V : Type
   have hfinU : Finite V(H) := hV.to_subtype
   let _ : Fintype V(H) := Fintype.ofFinite V(H)
   let G : SimpleGraph V(H) := H.primalGraph.comap Subtype.val
-  have hsurj : ∀ e : E(H), ∃ q : G.edgeSet, Subtype.val '' {u : V(H) | u ∈ q.1} = e.1 := by
+  have hsurj : ∀ e : E(H), ∃ q : G.edgeSet, Subtype.val '' {u : V(H) | u ∈ q.val} = e.val := by
     intro e
-    obtain ⟨x, y, hxy, he_eq⟩ := Set.ncard_eq_two.mp (hu.ncard_eq e.2)
-    have hxV : x ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet e.2 (by simp [he_eq])
-    have hyV : y ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet e.2 (by simp [he_eq])
+    obtain ⟨x, y, hxy, he_eq⟩ := Set.ncard_eq_two.mp (hu.ncard_eq e.property)
+    have hxV : x ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet e.property (by simp [he_eq])
+    have hyV : y ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet e.property (by simp [he_eq])
     let x' : V(H) := ⟨x, hxV⟩
     let y' : V(H) := ⟨y, hyV⟩
-    have hadj : G.Adj x' y' := ⟨hxy, e.1, e.2, by simp [x', he_eq], by simp [y', he_eq]⟩
+    have hadj : G.Adj x' y' :=
+      ⟨hxy, hxy, e.val, e.property, by simp [x', he_eq], by simp [y', he_eq]⟩
     refine ⟨⟨s(x', y'), hadj⟩, Set.ext fun z ↦ ?_⟩
     simp only [Set.mem_image, Set.mem_ofPred_eq, Sym2.mem_iff, he_eq, Set.mem_insert_iff,
       Set.mem_singleton_iff]
@@ -895,16 +905,16 @@ theorem chromaticIndex_le_twoSectionMaxDegree_add_one_of_isUniform_two {V : Type
     ⟨fun e ↦ C (φ e), fun {_ _} hadj ↦ C.valid (hφ_adj hadj)⟩
   have hGmax : G.maxDegree ≤ H.twoSectionMaxDegree :=
     G.maxDegree_le_of_forall_degree_le H.twoSectionMaxDegree fun u ↦ by
-      have hdeg_eq : G.degree u = H.twoSectionDegree u.1 := by
+      have hdeg_eq : G.degree u = H.twoSectionDegree u.val := by
         rw [← G.card_neighborSet_eq_degree u, ← Nat.card_eq_fintype_card, twoSectionDegree_def,
           ← Nat.card_coe_set_eq]
         exact Nat.card_congr
-          { toFun := fun w ↦ ⟨w.1.1, mem_neighborSet_iff.mpr ⟨w.2.1.symm, w.2.2⟩⟩
-            invFun := fun w ↦ ⟨⟨w.1, H.neighborSet_subset_vertexSet u.1 w.2⟩,
-              ⟨(mem_neighborSet_iff.mp w.2).1.symm, (mem_neighborSet_iff.mp w.2).2⟩⟩
+          { toFun := fun w ↦ ⟨w.val.val, mem_neighborSet_iff.mpr ⟨w.property.1.symm, w.property.2⟩⟩
+            invFun := fun w ↦ ⟨⟨w.val, H.neighborSet_subset_vertexSet u.val w.property⟩,
+              ⟨(mem_neighborSet_iff.mp w.property).1.symm, (mem_neighborSet_iff.mp w.property).2⟩⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
-      rw [hdeg_eq]; exact H.twoSectionDegree_le_twoSectionMaxDegree hV u.1
+      rw [hdeg_eq]; exact H.twoSectionDegree_le_twoSectionMaxDegree hV u.val
   exact ((H.chromaticIndex_le_iff (H.finite_edgeSet_of_finite_vertexSet hV)).mpr hcolH).trans
     (Nat.add_le_add_right hGmax 1)
 

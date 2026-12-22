@@ -471,7 +471,7 @@ theorem theorem_6_5_walk_subset
   obtain ⟨c', hc', hc'Θ, _⟩ := π.exists_cell_cellWarp_eq_warpAt hΘ hΘ_arc
   set Z := A.vertexSet ∩ B.vertexSet
   have hsep := h𝒯.isSeparation hAB
-  have hZ_sub : Z ⊆ G.vertexSet := inter_subset_left.trans hsep.left_le.1
+  have hZ_sub : Z ⊆ G.vertexSet := inter_subset_left.trans hsep.left_le.vertexSet_subset
   have hZ_le : (A.vertexSet ∩ B.vertexSet).ncard ≤ z := hord
   let π' := π.restrictQuotient A B hsep c' hc'
   have hT' : π'.IsCentral (quotientTangle G 𝒯 Z) :=
@@ -586,8 +586,8 @@ theorem theorem_6_5_walk_subset
     refine ⟨c, hc, hcΘ, m₁, m₂, hm_ne, htilde_m, hm₁_dom'.1, hm₂_dom'.1, hm₁_dom'.2, hm₂_dom'.2,
       ?_, hm₁_card, hm₂_card, hp_ge2⟩
     intro u₀ hu₀ v₀ hv₀ W_c hW_sub
-    let W_cp := W_c.toPath.1
-    have hW_cp_path : W_cp.IsPath := W_c.toPath.2
+    let W_cp := W_c.toPath.val
+    have hW_cp_path : W_cp.IsPath := W_c.toPath.property
     have hW_cp_supp_A : {z | z ∈ W_cp.support} ⊆ A.vertexSet :=
       fun z hz => hW_sub (SimpleGraph.Walk.support_toPath_subset_support W_c hz)
     let Q_extra : PathFromTo (π.cellGraph c).skeleton (π.borderPlus m₁) (π.borderPlus m₂) :=
@@ -620,27 +620,27 @@ theorem theorem_6_5_walk_subset
     choose Q hQ_first hQ_last hQ_supp hQ_sub using hlift
     let Q_all : Fin (p + 1) →
         PathFromTo (π.cellGraph c).skeleton (π.borderPlus m₁) (π.borderPlus m₂) :=
-      fun i => if h : i.1 < p then Q ⟨i.1, h⟩ else Q_extra
+      fun i => if h : i.val < p then Q ⟨i.val, h⟩ else Q_extra
     have hQ_all_disj : Pairwise fun i j =>
         Disjoint {z | z ∈ (Q_all i).walk.support} {z | z ∈ (Q_all j).walk.support} := by
       intro i j hij
       refine Set.disjoint_left.mpr fun z hzi hzj => ?_
-      change z ∈ (if h : i.1 < p then Q ⟨i.1, h⟩ else Q_extra).walk.support at hzi
-      change z ∈ (if h : j.1 < p then Q ⟨j.1, h⟩ else Q_extra).walk.support at hzj
-      by_cases hi : i.1 < p <;> by_cases hj : j.1 < p
+      change z ∈ (if h : i.val < p then Q ⟨i.val, h⟩ else Q_extra).walk.support at hzi
+      change z ∈ (if h : j.val < p then Q ⟨j.val, h⟩ else Q_extra).walk.support at hzj
+      by_cases hi : i.val < p <;> by_cases hj : j.val < p
       · rw [dite_eq_left hi] at hzi
         rw [dite_eq_left hj] at hzj
-        have hij' : (⟨i.1, hi⟩ : Fin p) ≠ ⟨j.1, hj⟩ :=
+        have hij' : (⟨i.val, hi⟩ : Fin p) ≠ ⟨j.val, hj⟩ :=
           fun h => hij (Fin.ext (Fin.mk.inj_iff.mp h))
-        rw [hQ_supp ⟨i.1, hi⟩] at hzi
-        rw [hQ_supp ⟨j.1, hj⟩] at hzj
+        rw [hQ_supp ⟨i.val, hi⟩] at hzi
+        rw [hQ_supp ⟨j.val, hj⟩] at hzj
         exact Set.disjoint_left.mp (hP_disj hij') hzi hzj
       · rw [dite_eq_left hi] at hzi
         rw [dite_eq_right hj] at hzj
-        exact (hQ_sub ⟨i.1, hi⟩ hzi).2 (hW_cp_supp_A hzj)
+        exact (hQ_sub ⟨i.val, hi⟩ hzi).2 (hW_cp_supp_A hzj)
       · rw [dite_eq_right hi] at hzi
         rw [dite_eq_left hj] at hzj
-        exact (hQ_sub ⟨j.1, hj⟩ hzj).2 (hW_cp_supp_A hzi)
+        exact (hQ_sub ⟨j.val, hj⟩ hzj).2 (hW_cp_supp_A hzi)
       · exact hij (Fin.ext (by omega))
     have hfirst_inj : Function.Injective (fun i : Fin (p + 1) => (Q_all i).first) := by
       intro i j hEq
@@ -682,9 +682,9 @@ theorem theorem_6_5_walk_subset
       hspec_c.2.2 (by omega) (by omega) Q_all hQ_all_disj
     dsimp only [Q_all] at hfirst_i hlast_i
     split_ifs at hfirst_i hlast_i with hi
-    · exact hP_not_pair ⟨i.1, hi⟩
-        ((hQ_first ⟨i.1, hi⟩).symm.trans hfirst_i)
-        ((hQ_last ⟨i.1, hi⟩).symm.trans hlast_i)
+    · exact hP_not_pair ⟨i.val, hi⟩
+        ((hQ_first ⟨i.val, hi⟩).symm.trans hfirst_i)
+        ((hQ_last ⟨i.val, hi⟩).symm.trans hlast_i)
     · have hu₀_A : u₀ ∈ A.vertexSet := hW_cp_supp_A W_cp.start_mem_support
       exact hm₁_dom'.2 (hfirst_i ▸ hu₀_A)
 

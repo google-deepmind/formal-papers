@@ -24,6 +24,12 @@ permutation sign identities.
   `Dynamics.finRotate_symm_pow_val`, `Dynamics.sign_blockSwapPerm`,
   `Dynamics.sign_insertBlockPerm`: block-insertion permutations on `Fin (d₁ + d₂)` and their
   inverse coordinates, injectivity, cyclic rotation powers, and permutation signs.
+
+## References
+
+* Zicheng Qiu, Jie Jiang, Xiaojun Chen, *A Quasi-Newton Subspace Trust Region Algorithm for
+  Nonmonotone Variational Inequalities in Adversarial Learning over Box Constraints*,
+  arXiv:2302.05935 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

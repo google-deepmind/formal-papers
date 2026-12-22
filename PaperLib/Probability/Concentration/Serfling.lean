@@ -71,7 +71,11 @@ sharpening Hoeffding's replacement bound by the finite-population correction fac
   `ProbabilityTheory.HasLaw.measureReal_abs_sub_gt_le_of_hypergeometric`,
   `ProbabilityTheory.HasLaw.measureReal_abs_sub_ge_mul_sqrt_le_of_hypergeometric`,
   `ProbabilityTheory.HasLaw.measureReal_abs_sub_gt_mul_sqrt_le_of_hypergeometric`
-* `ProbabilityTheory.exists_nontrivial_serfling_hypergeometric_witness`
+
+## References
+
+* Jordan Chellig, Nikolaos Fountoulakis, *Majority dynamics on random graphs: the multiple
+  states case*, arXiv:2311.09078 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +390,7 @@ private lemma injTuples_mgf_le_serflingSum {α : Type*} {A : Finset α} {s : ℕ
         intro u hu
         exact Measure.ae_smul_measure (by simpa using hx u hu) _
       have hsg := ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc
-        (Finset.aemeasurable_uniformOn_finset A x) hae
+        (Set.aemeasurable_uniformOn (A : Set α) x) hae
       have hmgf := hsg.mgf_le t'
       rw [mgf, Finset.integral_uniformOn_finset, Finset.integral_uniformOn_finset] at hmgf
       simp only [smul_eq_mul, inv_mul_eq_div, NNReal.coe_pow, NNReal.coe_div, NNReal.coe_ofNat,
@@ -477,11 +481,11 @@ private lemma injTuples_card_fiber {α : Type*} [DecidableEq α] {A : Finset α}
           exact Finset.mem_image_of_mem k (Finset.mem_univ i)⟩,
         fun i j hij ↦ (mem_injTuples.mp (Finset.mem_filter.mp hk).1).1 (congrArg Subtype.val hij)⟩
       invFun := fun f ↦
-        ⟨fun i ↦ (f i).1, Finset.mem_filter.mpr ⟨mem_injTuples.mpr
-          ⟨fun i j hij ↦ f.injective (Subtype.ext hij), fun i ↦ hQA (f i).2⟩, by
+        ⟨fun i ↦ (f i).val, Finset.mem_filter.mpr ⟨mem_injTuples.mpr
+          ⟨fun i j hij ↦ f.injective (Subtype.ext hij), fun i ↦ hQA (f i).property⟩, by
           refine Finset.eq_of_subset_of_card_le (fun u hu ↦ ?_) ?_
           · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hu
-            exact (f i).2
+            exact (f i).property
           · rw [Finset.card_image_of_injective _ (fun i j hij ↦ f.injective (Subtype.ext hij)),
               Finset.card_fin, hQc]⟩⟩
       left_inv := fun ⟨k, _⟩ ↦ Subtype.ext (funext fun _ ↦ rfl)
@@ -530,7 +534,7 @@ private lemma map_image_uniformOn_injTuples {α : Type*}
     exact hcard_filter (A.powersetCard s) Subset.rfl
   apply Measure.ext
   intro T hT
-  rw [Measure.map_apply_of_aemeasurable (Finset.aemeasurable_uniformOn_finset _ _) hT,
+  rw [Measure.map_apply_of_aemeasurable (Set.aemeasurable_uniformOn _ _) hT,
     ← uniformOn_inter_self (injTuples A s).finite_toSet,
     ← uniformOn_inter_self (A.powersetCard s).finite_toSet]
   let T' : Finset (Finset α) := (A.powersetCard s).filter fun Q ↦ Q ∈ T
@@ -582,7 +586,7 @@ theorem powersetCard_hasSubgaussianMGF_sum_sub_mean {A : Finset α} {s : ℕ}
     linarith
   have hv_nonneg : 0 ≤ (b - a) ^ 2 * (s : ℝ) * (1 - ((s : ℝ) - 1) / (#A : ℝ)) / 4 := by
     positivity
-  refine ⟨fun t ↦ Finset.integrable_uniformOn_finset _ _, fun t ↦ ?_⟩
+  refine ⟨fun t ↦ Set.integrable_uniformOn _ _, fun t ↦ ?_⟩
   rw [mgf, Finset.integral_uniformOn_finset, smul_eq_mul, inv_mul_eq_div,
     Real.coe_toNNReal _ hv_nonneg]
   let _ : MeasurableSpace α := ⊤
@@ -598,8 +602,8 @@ theorem powersetCard_hasSubgaussianMGF_sum_sub_mean {A : Finset α} {s : ℕ}
         ((uniformOn (injTuples A s : Set (Fin s → α))).map
           (fun k : Fin s → α ↦ Finset.univ.image k)) := by
       rw [hmap]
-      exact Finset.integrable_uniformOn_finset _ _
-    have h1 := integral_map (Finset.aemeasurable_uniformOn_finset (injTuples A s)
+      exact Set.integrable_uniformOn _ _
+    have h1 := integral_map (Set.aemeasurable_uniformOn (injTuples A s : Set (Fin s → α))
       (fun k : Fin s → α ↦ Finset.univ.image k)) hint_map.aestronglyMeasurable
     rw [hmap, Finset.integral_uniformOn_finset, Finset.integral_uniformOn_finset] at h1
     simp only [smul_eq_mul, inv_mul_eq_div] at h1
@@ -782,7 +786,7 @@ theorem sampleWithoutReplacement_hasSubgaussianMGF_sum_sub_mean {s : ℕ}
         (1 - ((s : ℝ) - 1) / (Fintype.card κ : ℝ)) / 4))
       (uniformOn {k : Fin s → κ | Function.Injective k}) := by
     rw [← injTuples_univ_coe]
-    refine ⟨fun t ↦ Finset.integrable_uniformOn_finset _ _, fun t ↦ ?_⟩
+    refine ⟨fun t ↦ Set.integrable_uniformOn _ _, fun t ↦ ?_⟩
     rw [mgf, Finset.integral_uniformOn_finset, smul_eq_mul, inv_mul_eq_div,
       Real.coe_toNNReal _ hv_nonneg]
     have hmgf := injTuples_mgf_le hs1 (by rw [Finset.card_univ]; exact hsN) hab (fun k _ ↦ hx k) t
@@ -978,7 +982,7 @@ theorem hypergeometricMeasure_hasSubgaussianMGF {N K s : ℕ}
     · simp [hA_card]
   have hmeas_inter : AEMeasurable (fun Q : Finset (Fin N) ↦ #(Q ∩ B))
       (uniformOn (A.powersetCard s : Set (Finset (Fin N)))) :=
-    Finset.aemeasurable_uniformOn_finset _ _
+    Set.aemeasurable_uniformOn _ _
   refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
   · rw [← hmap, integrable_map_measure (by fun_prop) hmeas_inter]
     exact hcomp.integrable_exp_mul t
@@ -1253,7 +1257,7 @@ section Witnesses
 on the nontrivial carrier `Fin 4`, `hypergeometricMeasure 4 2 3` has positive mass at `1`,
 finite-population correction `1 - (s - 1) / N = 1 / 2 < 1`, and satisfies the Chernoff–Serfling tail
 bound with rate `2 * exp (-4) < 2 * exp (-2)`, strictly improving replacement Hoeffding. -/
-theorem exists_nontrivial_serfling_hypergeometric_witness :
+example :
     Nontrivial (Fin 4) ∧
       (2 : ℕ) ≤ 4 ∧ (1 : ℕ) ≤ 3 ∧ (3 : ℕ) ≤ 4 ∧
       (0 : ℝ) < (TauCeti.Probability.hypergeometricMeasure 4 2 3).real {1} ∧

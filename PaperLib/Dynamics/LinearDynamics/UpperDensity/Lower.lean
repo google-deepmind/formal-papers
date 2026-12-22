@@ -46,6 +46,11 @@ extremal separation witnesses.
   `Dynamics.lowerNaturalDensity_inter_eq_left_of_eq_one`.
 - `Dynamics.lowerNaturalDensity_even`,
   `Dynamics.exists_lowerNaturalDensity_eq_zero_and_upperNaturalDensity_eq_one`.
+
+## References
+
+* Vincent Béhani, *Linear dynamics of an operator associated to the Collatz map*,
+  arXiv:2303.03203 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

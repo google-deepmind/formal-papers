@@ -60,6 +60,11 @@ bounds the convex body `{x | ∀ ψ, ⟪x, u(ψ)⟫ ≤ h(ψ)}`.
   isoperimetric inequality and equality characterization via Wirtinger's inequality.
 * `Geometry.SupportConvexCurve.circle`, `Geometry.SupportConvexCurve.ellipse`: concrete circle and
   ellipse witnesses.
+
+## References
+
+* Misha Bialy, *Effective rigidity away from the boundary for centrally-symmetric billiards*,
+  arXiv:2209.12743 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

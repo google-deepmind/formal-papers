@@ -30,6 +30,11 @@ zero-sums, weighted zero-sum subsequences, and `A`-extremality under permutation
   `Module.IsWeightedExtremal.zero_notMem`, `Module.IsWeightedExtremal.perm`,
   `Module.WeightedEquiv.isWeightedExtremal_iff`.
 - **Concrete witness**: `List.zmod5_weightedEquiv_witness`.
+
+## References
+
+* Santanu Mondal, Krishnendu Paul, Shameek Paul, *Zero-sum constants related to the Jacobi
+  symbol*, arXiv:2111.14477 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -289,7 +294,7 @@ private lemma weightedEquiv_of_forall₂ {A : Set R} (c : Rˣ) :
   classical
   have hlen : U₁.length = U₂.length := hF.length_eq
   have hex : ∀ i : Fin U₁.length, ∃ a ∈ A, U₂[i.cast hlen] = (c : R) • (a • U₁[i]) := fun i ↦
-    forall₂_getElem_of hF i.1 i.2 (hlen ▸ i.2)
+    forall₂_getElem_of hF i.val i.isLt (hlen ▸ i.isLt)
   choose a ha hget using hex
   exact ⟨finCongr hlen, c, a, ha, fun i ↦ by simpa using hget i⟩
 

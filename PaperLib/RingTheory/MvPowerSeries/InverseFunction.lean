@@ -37,6 +37,11 @@ function theorem.
   `MvPowerSeries.implicitSolution`, `MvPowerSeries.existsUnique_implicitSolution`,
   `MvPowerSeries.originJacobian_implicitSolution`: multivariate formal implicit function theorem and
   origin Jacobian formula `J(g) = -J_Y(F)⁻¹ * J_X(F)`.
+
+## References
+
+* Mario DeFranco, *On the Jacobian Conjecture and ideal membership for degree $d$-linear maps*,
+  arXiv:2111.03771 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

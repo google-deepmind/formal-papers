@@ -42,6 +42,12 @@ and linear inequality systems in finite-dimensional coordinate spaces `n → ℝ
 - `Matrix.exists_gomory_cut_of_mem_extremePoints_notMem_intPoints`,
   `notMem_elemCGClosure_of_mem_extremePoints_notMem_intPoints`: Gomory fractional cutting-plane
   separation of non-integral extreme points.
+
+## References
+
+* Maria-Florina Balcan, Siddharth Prasad, Tuomas Sandholm, Ellen Vitercik, *Improved Sample
+  Complexity Bounds for Branch-and-Cut*, arXiv:2111.11207 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -79,8 +85,10 @@ private lemma ratCast_transpose_mulVec_real {m n : Type*} [Fintype m]
 
 private lemma isRationalPolyhedron_iInter {ι n : Type*} [Finite ι] [Finite n]
     {Q : ι → Set (n → ℝ)}
-    (hQ : ∀ i, TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (Q i)) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (⋂ i, Q i) := by
+    (hQ : ∀ i, TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (Q i)) :
+    TauCeti.IsRationalPolyhedron
+      (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) (⋂ i, Q i) := by
   classical
   let _ := Fintype.ofFinite ι
   have hfin : (⋂ i, Q i) = ⋂ i ∈ (Finset.univ : Finset ι), Q i := by simp
@@ -467,7 +475,8 @@ and integer vector `b : m → ℤ`, the elementary Chvátal–Gomory closure `A.
 polyhedron in `n → ℝ`. -/
 theorem isRationalPolyhedron_cgClosure {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n ℤ) (b : m → ℤ) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (A.cgClosure b) := by
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+      (A.cgClosure b) := by
   classical
   let A_R : Matrix m n ℝ := A.map (Int.cast : ℤ → ℝ)
   let b_R : m → ℝ := fun i ↦ (b i : ℝ)
@@ -510,28 +519,29 @@ theorem isRationalPolyhedron_cgClosure {m n : Type*} [Fintype m] [Fintype n]
       mul_le_mul_of_nonneg_right (hf i).2.le (abs_nonneg _)
     linarith
   have hex_min (d : C_fin) :
-      ∃ k : ℤ, (∃ f, validPair d.1 f ∧ ⌊f ⬝ᵥ b_R⌋ = k) ∧
-        ∀ z : ℤ, (∃ f, validPair d.1 f ∧ ⌊f ⬝ᵥ b_R⌋ = z) → k ≤ z := by
-    obtain ⟨f₀, hf₀⟩ := hmem_C_fin.mp d.2
+      ∃ k : ℤ, (∃ f, validPair d.val f ∧ ⌊f ⬝ᵥ b_R⌋ = k) ∧
+        ∀ z : ℤ, (∃ f, validPair d.val f ∧ ⌊f ⬝ᵥ b_R⌋ = z) → k ≤ z := by
+    obtain ⟨f₀, hf₀⟩ := hmem_C_fin.mp d.property
     exact Int.exists_least_of_bdd
       ⟨L, fun z ⟨f, hf, hfz⟩ ↦ hfz ▸ hL_le hf.1⟩
       ⟨⌊f₀ ⬝ᵥ b_R⌋, f₀, hf₀, rfl⟩
   choose k_min hk_mem hk_le using hex_min
   have hcg_eq : A.cgClosure b =
       A_R.halfspacePolyhedron b_R ∩
-        ⋂ d : C_fin, {x : n → ℝ | (fun j ↦ (d.1 j : ℝ)) ⬝ᵥ x ≤ (k_min d : ℝ)} := by
+        ⋂ d : C_fin, {x : n → ℝ | (fun j ↦ (d.val j : ℝ)) ⬝ᵥ x ≤ (k_min d : ℝ)} := by
     rw [A.cgClosure_eq_halfspacePolyhedron_inter_Ico b]
     ext x
     simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iInter]
     refine and_congr_right fun _ ↦ ⟨fun h d ↦ ?_, fun h f d hf hAf ↦ ?_⟩
     · obtain ⟨f, hf, hfk⟩ := hk_mem d
-      exact hfk ▸ h f d.1 hf.1 hf.2
+      exact hfk ▸ h f d.val hf.1 hf.2
     · have hd : d ∈ C_fin := hmem_C_fin.mpr ⟨f, hf, hAf⟩
       have hmin : k_min ⟨d, hd⟩ ≤ ⌊f ⬝ᵥ b_R⌋ := hk_le ⟨d, hd⟩ _ ⟨f, ⟨hf, hAf⟩, rfl⟩
       exact (h ⟨d, hd⟩).trans (Int.cast_mono hmin)
   rw [hcg_eq]
   exact (isRationalPolyhedron_int_halfspacePolyhedron A b).inter
-    (isRationalPolyhedron_iInter fun d ↦ isRationalPolyhedron_setOf_int_dotProduct_le d.1 (k_min d))
+    (isRationalPolyhedron_iInter fun d ↦ isRationalPolyhedron_setOf_int_dotProduct_le d.val
+        (k_min d))
 
 /-- **Gomory fractional cutting-plane separation.** For every integer system `A *ᵥ x ≤ b`
 (`A : Matrix m n ℤ`, `b : m → ℤ`) and every non-integral extreme point `x` of its half-space
@@ -672,8 +682,9 @@ variable {n : Type*} [Fintype n]
 /-- **Schrijver's polyhedrality theorem.** The elementary Chvátal–Gomory closure `elemCGClosure P`
 of any rational polyhedron `P : Set (n → ℝ)` is a rational polyhedron. -/
 theorem isRationalPolyhedron_elemCGClosure {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (elemCGClosure P) := by
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P) :
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+      (elemCGClosure P) := by
   obtain ⟨k, A, b, rfl⟩ := isRationalPolyhedron_iff_exists_int_matrix.mp hP
   rw [← A.cgClosure_eq_elemCGClosure b]
   exact A.isRationalPolyhedron_cgClosure b
@@ -681,8 +692,9 @@ theorem isRationalPolyhedron_elemCGClosure {P : Set (n → ℝ)}
 /-- Every iterated Chvátal–Gomory closure `iteratedCGClosure t P` of a rational polyhedron
 `P : Set (n → ℝ)` is a rational polyhedron. -/
 theorem isRationalPolyhedron_iteratedCGClosure (t : ℕ) {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) (iteratedCGClosure t P) := by
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P) :
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n)
+      (iteratedCGClosure t P) := by
   induction t with
   | zero => exact hP
   | succ t ih =>
@@ -692,8 +704,8 @@ theorem isRationalPolyhedron_iteratedCGClosure (t : ℕ) {P : Set (n → ℝ)}
 /-- **Gomory vertex separation for rational polyhedra.** Every non-integral extreme point of a
 rational polyhedron `P : Set (n → ℝ)` is strictly separated from `elemCGClosure P`. -/
 theorem notMem_elemCGClosure_of_mem_extremePoints_notMem_intPoints {P : Set (n → ℝ)}
-    (hP : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P) {x : n → ℝ}
-    (hext : x ∈ Set.extremePoints ℝ P) (hx : x ∉ intPoints n) :
+    (hP : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P)
+    {x : n → ℝ} (hext : x ∈ Set.extremePoints ℝ P) (hx : x ∉ intPoints n) :
     x ∉ elemCGClosure P := by
   obtain ⟨k, A, b, rfl⟩ := isRationalPolyhedron_iff_exists_int_matrix.mp hP
   rw [← A.cgClosure_eq_elemCGClosure b]
@@ -706,7 +718,7 @@ end SchrijverAndGomory
 section Witnesses
 
 private lemma isRationalPolyhedron_Icc_zero_half_fin_two :
-    TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt (Fin 2))
+    TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft (Fin 2))
       (Set.Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1 / 2)) := by
   have h0 : (fun _ : Fin 2 ↦ ((0 : ℚ) : ℝ)) = 0 := by ext; simp
   have hhalf : (fun _ : Fin 2 ↦ ((1 / 2 : ℚ) : ℝ)) = fun _ ↦ 1 / 2 := by ext; simp
@@ -787,7 +799,8 @@ theorem elemCGClosure_Icc_zero_half_fin_two_ne_self :
 theorem exists_nontrivial_elemCGClosure_separation :
     ∃ (n : Type) (_ : Fintype n) (P : Set (n → ℝ)) (x y : n → ℝ),
       Nontrivial (n → ℝ) ∧
-        TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt n) P ∧
+        TauCeti.IsRationalPolyhedron
+          (TauCeti.Toric.isIntegralLattice_intCast_compLeft n) P ∧
         x ∈ elemCGClosure P ∧ y ∈ P ∧ y ∉ elemCGClosure P ∧ elemCGClosure P ≠ P :=
   ⟨Fin 2, inferInstance, Set.Icc 0 (fun _ ↦ 1 / 2), 0, fun _ ↦ 1 / 2, inferInstance,
     isRationalPolyhedron_Icc_zero_half_fin_two,

@@ -42,6 +42,11 @@ and establishes Conway's Simplicity Theorem together with the dyadic half `{0 | 
   `SetTheory.PGame.birthday_half`, `SetTheory.PGame.half_add_half_equiv_one`,
   `SetTheory.Surreal.half`, `SetTheory.Surreal.half_add_half`: Conway's Simplicity Theorem and the
   dyadic half.
+
+## References
+
+* Labib Haddad, *A propos des nombres de Conway: Lettre à un ami*, arXiv:2101.11790 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -215,7 +220,7 @@ instance instIsNumericToPGame (o : Ordinal.{u}) : SetTheory.PGame.IsNumeric o.to
     (motive := fun a : Ordinal.{u} ↦ SetTheory.PGame.IsNumeric a.toPGame) o fun a ih ↦
       SetTheory.PGame.IsNumeric.mk (fun _ j ↦ isEmptyElim j) (fun i ↦ ?_) isEmptyElim
   rw [toPGame_moveLeft']
-  exact ih (toLeftMovesToPGame a i).1 (toLeftMovesToPGame a i).2
+  exact ih (toLeftMovesToPGame a i).val (toLeftMovesToPGame a i).property
 
 end Ordinal
 
@@ -281,13 +286,13 @@ theorem exists_not_isNumeric : ∃ x : PGame.{u}, ¬ IsNumeric x := ⟨star, not
 /-- The canonical setoid on numeric pre-games `{x : PGame.{u} // x.IsNumeric}` induced by Conway
 equivalence `PGame.Equiv`. -/
 def numericSetoid : Setoid {x : PGame.{u} // IsNumeric x} where
-  r a b := a.1.Equiv b.1
-  iseqv := ⟨fun a ↦ Equiv.refl a.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r a b := a.val.Equiv b.val
+  iseqv := ⟨fun a ↦ Equiv.refl a.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Two numeric pre-game subtypes are related by `numericSetoid` iff their underlying pre-games are
 Conway-equivalent. -/
 @[simp, grind =] theorem numericSetoid_r {a b : {x : PGame.{u} // IsNumeric x}} :
-    numericSetoid a b ↔ a.1.Equiv b.1 := Iff.rfl
+    numericSetoid a b ↔ a.val.Equiv b.val := Iff.rfl
 
 end SetTheory.PGame
 
@@ -311,7 +316,7 @@ theorem mk_def (x : PGame.{u}) [hx : PGame.IsNumeric x] :
 @[elab_as_elim]
 theorem ind {C : Surreal.{u} → Prop} (h : ∀ (x : PGame.{u}) [PGame.IsNumeric x], C (mk x))
     (s : Surreal.{u}) : C s :=
-  Quotient.ind (fun a ↦ @h a.1 a.2) s
+  Quotient.ind (fun a ↦ @h a.val a.property) s
 
 /-- Two numeric pre-games represent equal surreal numbers iff they are Conway-equivalent. -/
 @[simp, grind =] theorem mk_eq_mk {x y : PGame.{u}} [PGame.IsNumeric x] [PGame.IsNumeric y] :
@@ -329,12 +334,13 @@ instance instInhabited : Inhabited Surreal.{u} := ⟨0⟩
 
 /-- Addition on `Surreal.{u}` descended from disjunctive sum of numeric pre-games. -/
 instance instAdd : Add Surreal.{u} :=
-  ⟨Quotient.lift₂ (fun a b ↦ @mk (a.1 + b.1) (@PGame.instIsNumericAdd a.1 b.1 a.2 b.2))
+  ⟨Quotient.lift₂ (fun a b ↦ @mk (a.val +
+      b.val) (@PGame.instIsNumericAdd a.val b.val a.property b.property))
     fun _ _ _ _ hx hy ↦ Quotient.sound (PGame.numericSetoid_r.mpr (hx.add_congr hy))⟩
 
 /-- Negation on `Surreal.{u}` descended from negation of numeric pre-games. -/
 instance instNeg : Neg Surreal.{u} :=
-  ⟨Quotient.lift (fun a ↦ @mk (-a.1) (@PGame.instIsNumericNeg a.1 a.2))
+  ⟨Quotient.lift (fun a ↦ @mk (-a.val) (@PGame.instIsNumericNeg a.val a.property))
     fun _ _ hx ↦ Quotient.sound (PGame.numericSetoid_r.mpr hx.neg)⟩
 
 /-- Subtraction `s - t := s + -t` on `Surreal.{u}`. -/
@@ -342,7 +348,7 @@ instance instSub : Sub Surreal.{u} := ⟨fun s t ↦ s + -t⟩
 
 /-- Order relation `≤` on `Surreal.{u}` descended from Conway's inequality on numeric pre-games. -/
 instance instLE : LE Surreal.{u} :=
-  ⟨Quotient.lift₂ (fun a b ↦ a.1 ≤ b.1) fun _ _ _ _ hx hy ↦ propext (hx.le_congr hy)⟩
+  ⟨Quotient.lift₂ (fun a b ↦ a.val ≤ b.val) fun _ _ _ _ hx hy ↦ propext (hx.le_congr hy)⟩
 
 /-- `Surreal.mk` maps `(0 : PGame)` to `(0 : Surreal)`. -/
 @[simp, grind =] theorem mk_zero : mk (0 : PGame.{u}) = (0 : Surreal.{u}) := rfl
@@ -417,7 +423,7 @@ instance instNontrivial : Nontrivial Surreal.{u} := ⟨⟨0, 1, zero_ne_one⟩�
 /-- Canonical additive group homomorphism embedding `Surreal.{u}` into `Game.{u}` by forgetting
 the numeric restriction on representatives. -/
 def toGame : Surreal.{u} →+ Game.{u} where
-  toFun := Quotient.lift (fun a ↦ Game.mk a.1) fun _ _ hx ↦ Game.mk_eq_mk.mpr hx
+  toFun := Quotient.lift (fun a ↦ Game.mk a.val) fun _ _ hx ↦ Game.mk_eq_mk.mpr hx
   map_zero' := rfl
   map_add' a b := by
     induction a using ind with | h x => induction b using ind with | h y => rfl

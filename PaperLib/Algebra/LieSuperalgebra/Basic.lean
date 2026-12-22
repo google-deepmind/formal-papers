@@ -30,6 +30,11 @@ Mathlib's `LieDerivation`.
   `LieAlgebra.IsSkewSymmetricBiderivation`, `LieAlgebra.innerBiderivation`.
 - Non-vacuity and non-tautology witnesses over any nontrivial commutative ring `R` using the
   `2`-dimensional affine Lie algebra on `R × R` and `End_R(R × R)`.
+
+## References
+
+* Ameer Jaber, Rania Shaqbou'a, *Complex Intuitionistic fuzzy bracket product*, arXiv:2208.04652
+  (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -82,7 +87,7 @@ along `subGrading ℳ S`. -/
     [DirectSum.Decomposition ℳ] {S : Submodule R M} (hS : IsGradedSubmodule ℳ S) :
     DirectSum.Decomposition (subGrading ℳ S) :=
   let p (i : ZMod 2) : ↥S →ₗ[R] ↥(subGrading ℳ S i) :=
-    (((proj ℳ i).comp S.subtype).codRestrict S fun x ↦ hS i x x.2).codRestrict
+    (((proj ℳ i).comp S.subtype).codRestrict S fun x ↦ hS i x x.property).codRestrict
       (subGrading ℳ S i) fun x ↦ proj_mem ℳ i (x : M)
   DirectSum.Decomposition.ofLinearMap (subGrading ℳ S)
     ((DirectSum.lof R (ZMod 2) (fun i ↦ ↥(subGrading ℳ S i)) 0).comp (p 0) +
@@ -95,11 +100,11 @@ along `subGrading ℳ S`. -/
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy : ((y : ↥S) : M) ∈ ℳ 0 := mem_subGrading_iff.mp y.2
+      · have hy : ((y : ↥S) : M) ∈ ℳ 0 := mem_subGrading_iff.mp y.property
         rw [show p 0 y = y from Subtype.ext (Subtype.ext (proj_of_mem_same ℳ hy)),
           show p 1 y = 0 from Subtype.ext (Subtype.ext (proj_of_mem_ne ℳ hy (by decide))),
           map_zero, add_zero]
-      · have hy : ((y : ↥S) : M) ∈ ℳ 1 := mem_subGrading_iff.mp y.2
+      · have hy : ((y : ↥S) : M) ∈ ℳ 1 := mem_subGrading_iff.mp y.property
         rw [show p 0 y = 0 from Subtype.ext (Subtype.ext (proj_of_mem_ne ℳ hy (by decide))),
           show p 1 y = y from Subtype.ext (Subtype.ext (proj_of_mem_same ℳ hy)),
           map_zero, zero_add])
@@ -479,19 +484,20 @@ structure on `subGrading ℒ S`. -/
     (hbr : ∀ x ∈ S, ∀ y ∈ S, bracket ℒ x y ∈ S) :
     let _ := decompositionSubGrading ℒ hS; LieSuperalgebra R (subGrading ℒ S) :=
   let _ := decompositionSubGrading ℒ hS
-  { bracket := LinearMap.mk₂ R (fun x y ↦ ⟨bracket ℒ x y, hbr x x.2 y y.2⟩)
+  { bracket := LinearMap.mk₂ R (fun x y ↦ ⟨bracket ℒ x y, hbr x x.property y y.property⟩)
       (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
       (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
     bracket_mem_grading := fun {_ _ _ _} hx hy ↦ bracket_mem_grading (ℒ := ℒ) hx hy
     bracket_skew := fun {i j x y} hx hy ↦ Subtype.ext <| by
       change bracket ℒ (x : L) (y : L) =
-        -((koszulSign i j • (⟨bracket ℒ (y : L) (x : L), hbr _ y.2 _ x.2⟩ : ↥S) : ↥S) : L)
+        -((koszulSign i j • (⟨bracket ℒ (y : L)
+            (x : L), hbr _ y.property _ x.property⟩ : ↥S) : ↥S) : L)
       rw [coe_units_smul]; exact bracket_skew hx hy
     bracket_jacobi := fun {i j x y} z hx hy ↦ Subtype.ext <| by
       change bracket ℒ (x : L) (bracket ℒ (y : L) (z : L)) =
         bracket ℒ (bracket ℒ (x : L) (y : L)) (z : L) +
           ((koszulSign i j • (⟨bracket ℒ (y : L) (bracket ℒ (x : L) (z : L)),
-              hbr _ y.2 _ (hbr _ x.2 _ z.2)⟩ : ↥S) : ↥S) : L)
+              hbr _ y.property _ (hbr _ x.property _ z.property)⟩ : ↥S) : ↥S) : L)
       rw [coe_units_smul]; exact bracket_jacobi (z : L) hx hy }
 
 @[simp, grind =] theorem coe_subalgebra_bracket {R L : Type*} [CommRing R] [AddCommGroup L]
@@ -635,19 +641,19 @@ variable (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ] [LieSupe
 `D` is homogeneous of degree `d` and satisfies `D [x, y] = [D x, y] + (-1)^(d*i) • [x, D y]` for
 all `x ∈ ℒ i` and `y : L`. -/
 def IsLieSuperderivation (d : ZMod 2) (D : L →ₗ[R] L) : Prop :=
-  TauCeti.LinearMap.IsHomogeneous D ℒ ℒ d ∧
+  LinearMap.IsHomogeneous D ℒ ℒ d ∧
     ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → ∀ y : L,
       D (bracket ℒ x y) = bracket ℒ (D x) y + koszulSign d i • bracket ℒ x (D y)
 
 theorem isLieSuperderivation_def (d : ZMod 2) (D : L →ₗ[R] L) :
     IsLieSuperderivation ℒ d D =
-      (TauCeti.LinearMap.IsHomogeneous D ℒ ℒ d ∧
+      (LinearMap.IsHomogeneous D ℒ ℒ d ∧
         ∀ ⦃i : ZMod 2⦄ ⦃x : L⦄, x ∈ ℒ i → ∀ y : L,
           D (bracket ℒ x y) = bracket ℒ (D x) y + koszulSign d i • bracket ℒ x (D y)) := rfl
 
 @[simp, grind =] theorem isLieSuperderivation_iff {d : ZMod 2} {D : L →ₗ[R] L} :
     IsLieSuperderivation ℒ d D ↔
-      TauCeti.LinearMap.IsHomogeneous D ℒ ℒ d ∧
+      LinearMap.IsHomogeneous D ℒ ℒ d ∧
         ∀ (i : ZMod 2) (x : L), x ∈ ℒ i → ∀ y : L,
           D (bracket ℒ x y) = bracket ℒ (D x) y + koszulSign d i • bracket ℒ x (D y) :=
   ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun _ _ hx y ↦ h₂ hx y⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun _ _ hx y ↦ h₂ _ _ hx y⟩⟩
@@ -655,7 +661,7 @@ theorem isLieSuperderivation_def (d : ZMod 2) (D : L →ₗ[R] L) :
 /-- The zero endomorphism is a Lie superderivation of every parity `d : ZMod 2`. -/
 theorem isLieSuperderivation_zero (d : ZMod 2) : IsLieSuperderivation ℒ d (0 : L →ₗ[R] L) :=
   (isLieSuperderivation_iff ℒ).mpr
-    ⟨TauCeti.LinearMap.isHomogeneous_zero ℒ ℒ d, fun _ _ _ _ ↦ by simp⟩
+    ⟨LinearMap.isHomogeneous_zero ℒ ℒ d, fun _ _ _ _ ↦ by simp⟩
 end LieSuperderivation
 
 section LieSuperderivationDot
@@ -664,7 +670,7 @@ variable {ℒ : ZMod 2 → Submodule R L} [DirectSum.Decomposition ℒ] [LieSupe
 variable {d d₁ d₂ : ZMod 2} {D D₁ D₂ : L →ₗ[R] L}
 /-- Homogeneity of a Lie superderivation of parity `d`. -/
 theorem IsLieSuperderivation.isHomogeneous (hD : IsLieSuperderivation ℒ d D) :
-    TauCeti.LinearMap.IsHomogeneous D ℒ ℒ d := hD.1
+    LinearMap.IsHomogeneous D ℒ ℒ d := hD.1
 
 /-- A Lie superderivation of parity `d` maps `ℒ i` into `ℒ (i + d)`. -/
 theorem IsLieSuperderivation.map_mem (hD : IsLieSuperderivation ℒ d D) {i : ZMod 2} {x : L}
@@ -770,7 +776,7 @@ theorem disjoint_lieSuperderivationSubmodule_zero_one :
 /-- For every homogeneous element `x ∈ ℒ d`, `bracket ℒ x` is a parity-`d` Lie superderivation. -/
 theorem isLieSuperderivation_bracket {d : ZMod 2} {x : L} (hx : x ∈ ℒ d) :
     IsLieSuperderivation ℒ d (bracket ℒ x) :=
-  ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun i _ hy ↦ by
+  ⟨LinearMap.isHomogeneous_def.mpr fun i _ hy ↦ by
       rw [add_comm i d]; exact bracket_mem_grading hx hy,
     fun _ _ hy z ↦ bracket_jacobi z hx hy⟩
 
@@ -857,7 +863,7 @@ end LieAlgebra
 
 namespace LieSuperalgebra
 
-open Superalgebra TauCeti.LinearMap
+open Superalgebra LinearMap
 
 section Witnesses
 variable (R : Type*) [CommRing R]

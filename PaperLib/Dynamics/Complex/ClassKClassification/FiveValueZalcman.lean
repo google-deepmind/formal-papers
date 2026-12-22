@@ -269,7 +269,7 @@ theorem exists_unramified_root_of_card_eq_five {g : ℂ → OnePoint ℂ}
       linarith [(abs_le.mp (abs_characteristic_sub_characteristic_shift_le (a₀ := a) (r := r)
         hf)).1]
     linarith
-  choose C_fn hC_spec using fun a : s ↦ htrunc_bound a.1 a.2
+  choose C_fn hC_spec using fun a : s ↦ htrunc_bound a.val a.property
   let C_tot : ℝ := ∑ a : s, C_fn a
   have hC_tot_nn : 0 ≤ C_tot := Finset.sum_nonneg fun a _ ↦ (hC_spec a).1
   let t : Finset (WithTop ℂ) := s.image (fun a : ℂ ↦ (a : WithTop ℂ))
@@ -290,7 +290,7 @@ theorem exists_unramified_root_of_card_eq_five {g : ℂ → OnePoint ℂ}
     have hsum2 : 2 * ∑ a ∈ s, truncatedLogCounting f (a : WithTop ℂ) r ≤
         5 * characteristic f ⊤ r + C_tot := by
       rw [Finset.mul_sum, ← Finset.sum_attach s]
-      have h1 : ∑ a ∈ s.attach, 2 * truncatedLogCounting f (a.1 : WithTop ℂ) r ≤
+      have h1 : ∑ a ∈ s.attach, 2 * truncatedLogCounting f (a.val : WithTop ℂ) r ≤
           ∑ a ∈ s.attach, (characteristic f ⊤ r + C_fn a) :=
         Finset.sum_le_sum fun a _ ↦ (hC_spec a).2 r hr1
       rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_attach, hs] at h1
@@ -980,9 +980,6 @@ theorem exists_sphericalDeriv_away_zero_of_omits_le_two {aₑ : ℂ} {rₑ : ℝ
     have hU_strip_open : IsOpen U_strip :=
       (isOpen_lt continuous_const Complex.continuous_re).inter
         (isOpen_lt Complex.continuous_re continuous_const)
-    have hV_left_open : IsOpen V_left :=
-      (isOpen_lt continuous_const Complex.continuous_re).inter
-        (isOpen_lt Complex.continuous_re continuous_const)
     have hV_sub_U : V_left ⊆ U_strip := fun w hw ↦ ⟨hw.1, hw.2.trans_le (min_le_left _ _)⟩
     let F_w : ℂ → ℂ := fun w ↦ H_aff (aₑ + Complex.exp w)
     have hmap_U : ∀ w ∈ U_strip, aₑ + Complex.exp w ∈ U_nz := by
@@ -1090,13 +1087,13 @@ theorem exists_sphericalDeriv_away_zero_of_omits_le_two {aₑ : ℂ} {rₑ : ℝ
         div_self (fun h0 ↦ hFw_nz ⟨(x₁ : ℂ), hV_sub_U hx₁_V, h0⟩)]
     have hV_preconn : IsPreconnected V_left := (convex_openStrip a_st c_st).isPreconnected
     have hL_eq_V : EqOn L (fun w ↦ L_std w + c_shift) V_left :=
-      TauCeti.eqOn_of_eqOn_exp_comp hV_left_open hV_preconn (hL_diff.mono hV_sub_U)
-        (hL_std_diff.add (differentiableOn_const c_shift))
-        (hL_exp.mono hV_sub_U)
+      ContinuousOn.eqOn_of_eqOn_exp_comp (hL_diff.mono hV_sub_U).continuousOn
+        (hL_std_diff.continuousOn.add continuousOn_const) hV_preconn
         (fun w hw ↦ by
           dsimp only [Function.comp_apply]
-          rw [Complex.exp_add, hexp_shift, mul_one]
-          exact hL_std_exp hw)
+          have h1 : Complex.exp (L w) = F_w w := hL_exp (hV_sub_U hw)
+          have h2 : Complex.exp (L_std w) = F_w w := hL_std_exp hw
+          rw [h1, Complex.exp_add, hexp_shift, mul_one, h2])
         hx₁_V (by simp [c_shift])
     have hFw_per : ∀ w : ℂ, F_w (w + 2 * (Real.pi : ℂ) * Complex.I) = F_w w := fun w ↦ by
       simp [F_w, Complex.exp_add, Complex.exp_two_pi_mul_I]
@@ -1108,17 +1105,16 @@ theorem exists_sphericalDeriv_away_zero_of_omits_le_two {aₑ : ℂ} {rₑ : ℝ
       exact ⟨hre ▸ hw1, hre ▸ hw2⟩
     have hU_preconn : IsPreconnected U_strip := (convex_openStrip a_st b_st).isPreconnected
     have hL_per : ∀ w ∈ U_strip, L (w + 2 * (Real.pi : ℂ) * Complex.I) = L w :=
-      TauCeti.eqOn_of_eqOn_exp_comp hU_strip_open hU_preconn
-        (fun w hw ↦ ((hL_diff _ (hU_shift_maps w hw)).differentiableAt
-          (hU_strip_open.mem_nhds (hU_shift_maps w hw))
-          |>.comp w (differentiableAt_id.add_const _)).differentiableWithinAt)
-        hL_diff
+      ContinuousOn.eqOn_of_eqOn_exp_comp
+        (hL_diff.continuousOn.comp (continuous_id.add_const _).continuousOn hU_shift_maps)
+        hL_diff.continuousOn hU_preconn
         (fun w hw ↦ by
           dsimp only [Function.comp_apply]
-          have hexp_sh : Complex.exp (L (w + 2 * (Real.pi : ℂ) * Complex.I)) =
+          have h1 : Complex.exp (L (w + 2 * (Real.pi : ℂ) * Complex.I)) =
               F_w (w + 2 * (Real.pi : ℂ) * Complex.I) := hL_exp (hU_shift_maps w hw)
-          rw [hexp_sh, hFw_per])
-        hL_exp (hV_sub_U hx₁_V) hL_x₁_per
+          have h2 : Complex.exp (L w) = F_w w := hL_exp hw
+          rw [h1, hFw_per, h2])
+        (hV_sub_U hx₁_V) hL_x₁_per
     -- Apply Cauchy-Goursat on the rectangle `[x₁, x₂] × [0, 2π]`.
     let z_rect : ℂ := ⟨x₁, 0⟩
     let w_rect : ℂ := ⟨x₂, 2 * Real.pi⟩

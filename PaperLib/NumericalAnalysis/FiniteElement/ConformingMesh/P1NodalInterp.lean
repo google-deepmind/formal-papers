@@ -36,6 +36,12 @@ This module develops vector- and scalar-valued piecewise-affine $P_1$ nodal inte
   `FiniteElement.norm_p1NodalInterp_sub_le_on_simplex`,
   `FiniteElement.norm_p1NodalInterp_sub_le`.
 * `FiniteElement.exists_p1NodalInterp_nondegenerate`.
+
+## References
+
+* Javier de Frutos, Julia Novo, *Optimal bounds for numerical approximations of finite horizon
+  problems based on dynamic programming approach*, arXiv:2602.16574 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

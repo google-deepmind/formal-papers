@@ -55,6 +55,11 @@ This module builds on the commutative-ring Kalman reachability and unobservable 
   `Matrix.exists_controllable_fin_two_rat_witness`,
   `Matrix.exists_uncontrollable_fin_two_rat_witness`: nontrivial separation witnesses on `Fin 2`
   over `ℚ`.
+
+## References
+
+* Alexander Zuyev, Julia Kalosha, *Observer Design for a Flexible Structure with Distributed and
+  Point Sensors*, arXiv:2112.08737 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem controllabilityRank_def [Fintype k] (A : Matrix m m R) (B : Matrix m k R
 `Matrix.controllabilityMatrix A B`. -/
 theorem controllabilityRank_eq_rank [Fintype k] (A : Matrix m m R) (B : Matrix m k R) :
     controllabilityRank A B = (controllabilityMatrix A B).rank :=
-  rfl
+  Matrix.finrank_range_mulVecLin (controllabilityMatrix A B)
 
 /-- The Kalman observability matrix stacking `G, G M, …, G M^(|m| - 1)` for a pair `(M, G)` over
 a commutative ring `R`, with rows indexed by `Fin (Fintype.card m) × n`. -/
@@ -222,7 +227,8 @@ theorem controllabilityRank_replicateCol_eq_rank_controllabilityVectorMatrix
     (A : Matrix m m R) (b : m → R) :
     controllabilityRank A (replicateCol (Fin 1) b) = (controllabilityVectorMatrix A b).rank := by
   rw [controllabilityRank_def,
-    controllabilitySubspace_replicateCol_eq_range_controllabilityVectorMatrix, Matrix.rank]
+    controllabilitySubspace_replicateCol_eq_range_controllabilityVectorMatrix,
+    Matrix.finrank_range_mulVecLin]
 
 end KalmanDefinitions
 
@@ -312,7 +318,8 @@ theorem controllabilityRank_eq_card_iff_isControllable [Fintype k] (A : Matrix m
 `Matrix.observabilityMatrix M G`. -/
 theorem observabilityRank_eq_rank [Fintype n] (M : Matrix m m K) (G : Matrix n m K) :
     observabilityRank M G = (observabilityMatrix M G).rank := by
-  rw [observabilityRank_def, observabilitySubspace_def, ← Matrix.rank, Matrix.rank_transpose]
+  rw [observabilityRank_def, observabilitySubspace_def, Matrix.finrank_range_mulVecLin,
+    Matrix.rank_transpose]
 
 /-- Over a field, the observability rank of `(M, G)` is at most the state dimension
 `Fintype.card m`. -/
@@ -326,8 +333,8 @@ submodule and the observability rank sum to the state dimension `Fintype.card m`
 theorem finrank_unobservableSubmodule_add_observabilityRank [Fintype n] (M : Matrix m m K)
     (G : Matrix n m K) :
     Module.finrank K (unobservableSubmodule M G) + observabilityRank M G = Fintype.card m := by
-  rw [unobservableSubmodule_eq_ker_observabilityMatrix, observabilityRank_eq_rank, Matrix.rank,
-    add_comm]
+  rw [unobservableSubmodule_eq_ker_observabilityMatrix, observabilityRank_eq_rank,
+    ← Matrix.finrank_range_mulVecLin, add_comm]
   simpa [Module.finrank_fintype_fun_eq_card] using
     (observabilityMatrix M G).mulVecLin.finrank_range_add_finrank_ker
 
@@ -516,7 +523,8 @@ theorem exists_kalman_observable_projection {m n : ℕ} (M : Matrix (Fin m) (Fin
   have hrank : P₂.rank = r := by
     have hrange : LinearMap.range P₂.mulVecLin = ⊤ :=
       LinearMap.range_eq_top.mpr hsurj
-    rw [Matrix.rank, hrange, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+    rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_top,
+      Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
   have hP₂M : P₂ * M = M₃ * P₂ := by
     have hmul :
         Matrix.fromRows P₁ P₂ * M =

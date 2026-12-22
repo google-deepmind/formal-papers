@@ -4,11 +4,14 @@ public import PaperLib.LinearAlgebra.Quaternion.SVD
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Quaternionic Hermitian Eigenvalues, Cauchy Interlacing, and Arrow Polynomials
@@ -46,6 +49,11 @@ Schur–Horn fibers in `PaperLib.LinearAlgebra.Quaternion.Eigensteps`.
   `(quatArrow α w dn).quatToComplex`.
 * `Matrix.exists_nonneg_weights_charpoly_quatArrow_eq_iff`: unique nonnegative residue weights for
   an interlacing eigenstep and characterization of the spectral fiber in terms of block norms.
+
+## References
+
+* Tom Needham, Clayton Shonkwiler, *Admissibility and Frame Homotopy for Quaternionic Frames*,
+  arXiv:2108.02275 (2021) (source licensed under CC BY 4.0).
 -/
 
 open scoped Quaternion Matrix ComplexConjugate InnerProductSpace
@@ -57,14 +65,14 @@ private lemma unitary_conjTranspose_mul {n : ℕ} {R : Type*} [Ring R] [StarRing
   simpa [star_eq_conjTranspose] using Unitary.star_mul_self_of_mem hU
 
 private def interleaveFin (n : ℕ) : Fin n ⊕ Fin n ≃ Fin (2 * n) where
-  toFun := Sum.elim (fun i ↦ ⟨2 * i.1, by omega⟩) (fun i ↦ ⟨2 * i.1 + 1, by omega⟩)
-  invFun j := if j.1 % 2 = 0 then Sum.inl ⟨j.1 / 2, by omega⟩ else Sum.inr ⟨j.1 / 2, by omega⟩
+  toFun := Sum.elim (fun i ↦ ⟨2 * i.val, by omega⟩) (fun i ↦ ⟨2 * i.val + 1, by omega⟩)
+  invFun j := if j.val % 2 = 0 then Sum.inl ⟨j.val / 2, by omega⟩ else Sum.inr ⟨j.val / 2, by omega⟩
   left_inv s := by
     rcases s with i | i
     · simp
     · simp [Fin.ext_iff]; omega
   right_inv j := by
-    by_cases h : j.1 % 2 = 0 <;> simp only [h, ↓reduceIte, Sum.elim_inl, Sum.elim_inr] <;>
+    by_cases h : j.val % 2 = 0 <;> simp only [h, ↓reduceIte, Sum.elim_inl, Sum.elim_inr] <;>
       exact Fin.ext (by dsimp; omega)
 
 private lemma quatToComplex_diagonal_real' {n : ℕ} (d : Fin n → ℝ) :
@@ -152,7 +160,7 @@ noncomputable def quatHermitianEigenvalues {n : ℕ} (H : Matrix (Fin n) (Fin n)
     (hH : H.IsHermitian) (i : Fin n) : ℝ :=
   (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr hH)).eigenvalues
     (n := 2 * n) (by rw [finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin, two_mul])
-    ⟨2 * i.1, by omega⟩
+    ⟨2 * i.val, by omega⟩
 
 /-- Defining formula for `Matrix.quatHermitianEigenvalues`. -/
 theorem quatHermitianEigenvalues_def {n : ℕ} (H : Matrix (Fin n) (Fin n) ℍ[ℝ])
@@ -160,7 +168,7 @@ theorem quatHermitianEigenvalues_def {n : ℕ} (H : Matrix (Fin n) (Fin n) ℍ[�
     quatHermitianEigenvalues H hH i =
       (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr hH)).eigenvalues
         (n := 2 * n) (by rw [finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin, two_mul])
-        ⟨2 * i.1, by omega⟩ :=
+        ⟨2 * i.val, by omega⟩ :=
   rfl
 
 /-- `Matrix.quatHermitianEigenvalues H hH` is antitone (nonincreasing). -/
@@ -178,7 +186,7 @@ private lemma eigenvalues_quatToComplex_of_eq_unitary_mul_diagonal {n : ℕ}
     (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr hH)).eigenvalues
         (n := 2 * n) (by rw [finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin, two_mul])
         k =
-      μ ⟨k.1 / 2, by omega⟩ := by
+      μ ⟨k.val / 2, by omega⟩ := by
   let hn : Module.finrank ℂ (EuclideanSpace ℂ (Fin n ⊕ Fin n)) = 2 * n := by
     rw [finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin, two_mul]
   let hSym := isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr hH)
@@ -187,7 +195,7 @@ private lemma eigenvalues_quatToComplex_of_eq_unitary_mul_diagonal {n : ℕ}
   let L := Matrix.UnitaryGroup.toLinearIsometryEquiv ⟨M, hM⟩
   let b : OrthonormalBasis (Fin (2 * n)) ℂ (EuclideanSpace ℂ (Fin n ⊕ Fin n)) :=
     ((EuclideanSpace.basisFun (Fin n ⊕ Fin n) ℂ).map L).reindex (interleaveFin n)
-  let μ2 : Fin (2 * n) → ℝ := fun j ↦ μ ⟨j.1 / 2, by omega⟩
+  let μ2 : Fin (2 * n) → ℝ := fun j ↦ μ ⟨j.val / 2, by omega⟩
   have hμ2 : Antitone μ2 := fun _ _ hab ↦ hμ (Fin.mk_le_mk.mpr (Nat.div_le_div_right hab))
   have hHc : H.quatToComplex =
       M * diagonal (Sum.elim (fun i ↦ (μ i : ℂ)) (fun i ↦ (μ i : ℂ))) * Mᴴ := by
@@ -201,7 +209,7 @@ private lemma eigenvalues_quatToComplex_of_eq_unitary_mul_diagonal {n : ℕ}
       | inl a | inr a =>
         have hj := congrArg Fin.val ((Equiv.symm_apply_eq (interleaveFin n)).mp hs)
         dsimp [interleaveFin] at hj
-        have ha : a = ⟨j.1 / 2, by omega⟩ := Fin.ext (by dsimp; omega)
+        have ha : a = ⟨j.val / 2, by omega⟩ := Fin.ext (by dsimp; omega)
         simp [s, hs, μ2, ha]
     have hbj_ofLp : (b j).ofLp = M *ᵥ Pi.single s 1 := by
       have hbj : b j = L (EuclideanSpace.single s 1) := by
@@ -216,7 +224,7 @@ private lemma eigenvalues_quatToComplex_of_eq_unitary_mul_diagonal {n : ℕ}
       ← Matrix.mulVec_mulVec, Matrix.diagonal_mulVec_single, hsval, mul_one,
       show Pi.single s (μ2 j : ℂ) = (μ2 j : ℂ) • Pi.single s 1 from by
         ext t; by_cases ht : t = s <;> simp [ht], Matrix.mulVec_smul]
-  exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hSym hn b hμ2 heig) k
+  exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hSym hn b.toBasis hμ2 heig) k
 
 /-- If `H` is unitarily diagonalized with antitone real eigenvalues `μ`, then
 `Matrix.quatHermitianEigenvalues H hH = μ`. -/
@@ -243,13 +251,13 @@ theorem exists_unitary_mul_diagonal_quatHermitianEigenvalues {n : ℕ}
 /-- `Matrix.quatHermitianEigenvalues` depends continuously on Hermitian quaternionic matrices. -/
 theorem continuous_quatHermitianEigenvalues (n : ℕ) :
     Continuous (fun H : {H : Matrix (Fin n) (Fin n) ℍ[ℝ] // H.IsHermitian} ↦
-      quatHermitianEigenvalues H.1 H.2) := by
+      quatHermitianEigenvalues H.val H.property) := by
   refine continuous_pi fun i ↦ continuous_iff_continuousAt.mpr fun H₁ ↦ ?_
   let g : {H : Matrix (Fin n) (Fin n) ℍ[ℝ] // H.IsHermitian} →
       EuclideanSpace ℂ (Fin n ⊕ Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n ⊕ Fin n) :=
-    fun H ↦ toEuclideanCLM (𝕜 := ℂ) H.1.quatToComplex
+    fun H ↦ toEuclideanCLM (𝕜 := ℂ) H.val.quatToComplex
   have hg : Continuous g :=
-    continuous_toEuclideanCLM.comp (continuous_quatToComplex.comp continuous_subtype_val)
+    continuous_toEuclideanCLM.comp (continuous_quatToComplex.comp continuous_subtypeVal)
   rw [ContinuousAt, Metric.tendsto_nhds]
   intro ε hε
   have hg_t := (hg.continuousAt (x := H₁)).tendsto
@@ -259,10 +267,10 @@ theorem continuous_quatHermitianEigenvalues (n : ℕ) :
     rw [finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin, two_mul]
   have hweyl := LinearMap.IsSymmetric.abs_eigenvalue_sub_eigenvalue_le_norm (T := g H₂) (S := g H₁)
     (by simpa only [g, coe_toEuclideanCLM_eq_toEuclideanLin] using
-      isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr H₂.2))
+      isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr H₂.property))
     (by simpa only [g, coe_toEuclideanCLM_eq_toEuclideanLin] using
-      isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr H₁.2))
-    hn ⟨2 * i.1, by omega⟩
+      isSymmetric_toEuclideanLin_iff.mpr (isHermitian_quatToComplex_iff.mpr H₁.property))
+    hn ⟨2 * i.val, by omega⟩
   rw [Real.dist_eq, quatHermitianEigenvalues_def, quatHermitianEigenvalues_def]
   exact hweyl.trans_lt (by simpa [dist_eq_norm] using hH₂)
 
@@ -371,15 +379,15 @@ theorem quatHermitianEigenvalues_interlace_submatrix {n : ℕ}
   have hnA : Module.finrank ℂ (EuclideanSpace ℂ (Fin n ⊕ Fin n)) = 2 * n := by
     rw [finrank_euclideanSpace, Fintype.card_sum, Fintype.card_fin, two_mul]
   have hmn : 2 * n ≤ 2 * (n + 1) := by omega
-  let k : Fin (2 * n) := ⟨2 * i.1, by omega⟩
+  let k : Fin (2 * n) := ⟨2 * i.val, by omega⟩
   rw [quatHermitianEigenvalues_def, quatHermitianEigenvalues_def, quatHermitianEigenvalues_def]
   refine ⟨?_, ?_⟩
   · have hlow := hH_sym.eigenvalues_le_eigenvalues_of_isometry' hA_sym hnH hnA ι hST hmn k
     have hidx : Fin.cast (Nat.add_sub_of_le hmn) (k.addNat (2 * (n + 1) - 2 * n)) =
-        ⟨2 * i.succ.1, by omega⟩ := Fin.ext (by dsimp [k]; omega)
+        ⟨2 * i.succ.val, by omega⟩ := Fin.ext (by dsimp [k]; omega)
     rwa [hidx] at hlow
   · have hup := hH_sym.eigenvalues_le_eigenvalues_of_isometry hA_sym hnH hnA ι hST hmn k
-    have hidx : Fin.castLE hmn k = ⟨2 * i.castSucc.1, by omega⟩ := Fin.ext rfl
+    have hidx : Fin.castLE hmn k = ⟨2 * i.castSucc.val, by omega⟩ := Fin.ext rfl
     rwa [hidx] at hup
 
 /-- The sum of the canonical eigenvalues of a quaternionic Hermitian matrix equals the sum of the
@@ -480,7 +488,7 @@ theorem isHermitian_quatHermitianExtend {n : ℕ} {A : Matrix (Fin n) (Fin n) �
   apply Matrix.ext; intro i j
   rw [conjTranspose_apply]
   refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
-  · simp [Quaternion.star_coe]
+  · simp
   · simp
   · simp
   · simp only [quatHermitianExtend_castSucc_castSucc]
@@ -795,21 +803,21 @@ private lemma exists_reduced_interlacing :
     by_cases hstrict : StrictAnti α
     · exact ⟨n, α, μ, 1, hstrict, hμ, Polynomial.monic_one, rfl, hint, htrace,
         (one_mul _).symm, (one_mul _).symm⟩
-    · have hex : ∃ k : Fin n, ∃ hk : k.1 + 1 < n, α k = α ⟨k.1 + 1, hk⟩ := by
+    · have hex : ∃ k : Fin n, ∃ hk : k.val + 1 < n, α k = α ⟨k.val + 1, hk⟩ := by
         have hnot : ¬ ∀ i j : Fin n, i < j → α j < α i := hstrict
         push Not at hnot
         obtain ⟨i, j, hij, hle⟩ := hnot
-        have hij' : i.1 < j.1 := Fin.lt_def.mp hij
-        have hj_lt : j.1 < n := j.2
-        have hi1_lt : i.1 + 1 < n := lt_of_le_of_lt hij' hj_lt
-        let i1 : Fin n := ⟨i.1 + 1, hi1_lt⟩
-        have h1 : α i1 ≤ α i := hα (Fin.mk_le_mk.mpr (Nat.le_succ i.1))
+        have hij' : i.val < j.val := Fin.lt_def.mp hij
+        have hj_lt : j.val < n := j.isLt
+        have hi1_lt : i.val + 1 < n := lt_of_le_of_lt hij' hj_lt
+        let i1 : Fin n := ⟨i.val + 1, hi1_lt⟩
+        have h1 : α i1 ≤ α i := hα (Fin.mk_le_mk.mpr (Nat.le_succ i.val))
         have h2 : α i ≤ α i1 := hle.trans (hα (Fin.mk_le_mk.mpr hij'))
         exact ⟨i, hi1_lt, le_antisymm h2 h1⟩
       obtain ⟨k, hk, heq_k⟩ := hex
       obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-      have heq_k' : α k = α ⟨k.1 + 1, hk⟩ := heq_k
-      let k1 : Fin (m + 1) := ⟨k.1 + 1, hk⟩
+      have heq_k' : α k = α ⟨k.val + 1, hk⟩ := heq_k
+      let k1 : Fin (m + 1) := ⟨k.val + 1, hk⟩
       have hk1_eq : k1.castSucc = k.succ := Fin.ext rfl
       have hμ_eq : μ k.succ = α k :=
         le_antisymm (hint k).1 (hk1_eq ▸ heq_k'.symm ▸ (hint k1).2)
@@ -820,7 +828,7 @@ private lemma exists_reduced_interlacing :
       have hint' : ∀ i : Fin m, μ'' i.succ ≤ α' i ∧ α' i ≤ μ'' i.castSucc := by
         intro i
         by_cases hik : i.castSucc < k
-        · have hik' : i.1 < k.1 := Fin.lt_def.mp hik
+        · have hik' : i.val < k.val := Fin.lt_def.mp hik
           have hs1 : k.succAbove i = i.castSucc := Fin.succAbove_of_castSucc_lt k i hik
           have hs2 : k.succ.succAbove i.castSucc = i.castSucc.castSucc :=
             Fin.succAbove_of_castSucc_lt k.succ i.castSucc (Fin.mk_lt_mk.mpr (by dsimp; omega))
@@ -829,7 +837,7 @@ private lemma exists_reduced_interlacing :
           simpa only [α', μ'', Function.comp_apply, hs1, hs2, hs3, Fin.succ_castSucc] using
             hint i.castSucc
         · have hik' : k ≤ i.castSucc := not_lt.mp hik
-          have hik_nat : k.1 ≤ i.1 := Fin.le_def.mp hik'
+          have hik_nat : k.val ≤ i.val := Fin.le_def.mp hik'
           have hs1 : k.succAbove i = i.succ := Fin.succAbove_of_le_castSucc k i hik'
           have hs3 : k.succ.succAbove i.succ = i.succ.succ :=
             Fin.succAbove_of_le_castSucc k.succ i.succ (Fin.succ_le_succ_iff.mpr hik')
@@ -858,9 +866,9 @@ private lemma exists_reduced_interlacing :
         ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and, α', Function.comp_apply]
         refine ⟨fun ⟨i, hi⟩ ↦ ⟨k.succAbove i, hi⟩, fun ⟨j, hj⟩ ↦ ?_⟩
         by_cases hjk : j = k
-        · have hk1_mem : k.succAbove ⟨k.1, by omega⟩ = k1 := by
-            rw [Fin.succAbove_of_le_castSucc k ⟨k.1, by omega⟩ (Fin.le_def.mpr le_rfl)]; rfl
-          exact ⟨⟨k.1, by omega⟩, by rw [hk1_mem, ← heq_k', ← hjk, hj]⟩
+        · have hk1_mem : k.succAbove ⟨k.val, by omega⟩ = k1 := by
+            rw [Fin.succAbove_of_le_castSucc k ⟨k.val, by omega⟩ (Fin.le_def.mpr le_rfl)]; rfl
+          exact ⟨⟨k.val, by omega⟩, by rw [hk1_mem, ← heq_k', ← hjk, hj]⟩
         · obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hjk
           exact ⟨i, hj⟩
       · rw [Fin.prod_univ_succAbove (fun j ↦ Polynomial.X - Polynomial.C (μ j)) k.succ,
@@ -884,12 +892,12 @@ private lemma residue_weights_nonneg {r : ℕ} {b : Fin r → ℝ} {μ' : Fin (r
   have hdisj : Disjoint L U :=
     Finset.disjoint_left.mpr fun _ htL htU ↦
       lt_asymm (Finset.mem_filter.mp htL).2 (Finset.mem_filter.mp htU).2
-  have hL_card : L.card = s.1 := by
+  have hL_card : L.card = s.val := by
     rw [show L = Finset.Iio s from by ext; simp [L], Fin.card_Iio]
-  have hneg_L : (-1 : ℝ) ^ s.1 * ∏ t ∈ L, (b s - b t) = ∏ t ∈ L, (b t - b s) := by
+  have hneg_L : (-1 : ℝ) ^ s.val * ∏ t ∈ L, (b s - b t) = ∏ t ∈ L, (b t - b s) := by
     rw [← hL_card, ← Finset.prod_const, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun _ _ ↦ by ring
-  have hdenom_pos : 0 < (-1 : ℝ) ^ s.1 * ∏ t ∈ Finset.univ.erase s, (b s - b t) := by
+  have hdenom_pos : 0 < (-1 : ℝ) ^ s.val * ∏ t ∈ Finset.univ.erase s, (b s - b t) := by
     rw [hpart, Finset.prod_union hdisj, ← mul_assoc, hneg_L]
     exact mul_pos (Finset.prod_pos fun t ht ↦ sub_pos.mpr (hb (Finset.mem_filter.mp ht).2))
       (Finset.prod_pos fun t ht ↦ sub_pos.mpr (hb (Finset.mem_filter.mp ht).2))
@@ -900,12 +908,12 @@ private lemma residue_weights_nonneg {r : ℕ} {b : Fin r → ℝ} {μ' : Fin (r
   have hdisj' : Disjoint L' U' :=
     Finset.disjoint_left.mpr fun _ hkL hkU ↦
       not_le_of_gt (Finset.mem_filter.mp hkU).2 (Finset.mem_filter.mp hkL).2
-  have hL'_card : L'.card = s.1 + 1 := by
+  have hL'_card : L'.card = s.val + 1 := by
     rw [show L' = Finset.Iic s.castSucc from by ext; simp [L'], Fin.card_Iic]; rfl
-  have hneg_L' : (-1 : ℝ) ^ (s.1 + 1) * ∏ k ∈ L', (b s - μ' k) = ∏ k ∈ L', (μ' k - b s) := by
+  have hneg_L' : (-1 : ℝ) ^ (s.val + 1) * ∏ k ∈ L', (b s - μ' k) = ∏ k ∈ L', (μ' k - b s) := by
     rw [← hL'_card, ← Finset.prod_const, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun _ _ ↦ by ring
-  have hnum_nonneg : 0 ≤ (-1 : ℝ) ^ (s.1 + 1) * ∏ k : Fin (r + 1), (b s - μ' k) := by
+  have hnum_nonneg : 0 ≤ (-1 : ℝ) ^ (s.val + 1) * ∏ k : Fin (r + 1), (b s - μ' k) := by
     rw [hpart', Finset.prod_union hdisj', ← mul_assoc, hneg_L']
     exact mul_nonneg
       (Finset.prod_nonneg fun k hk ↦
@@ -913,10 +921,10 @@ private lemma residue_weights_nonneg {r : ℕ} {b : Fin r → ℝ} {μ' : Fin (r
       (Finset.prod_nonneg fun k hk ↦
         sub_nonneg.mpr ((hμ' (Fin.mk_le_mk.mpr
           (Nat.succ_le_of_lt (Finset.mem_filter.mp hk).2))).trans (hinter s).1))
-  have hpow_ne : ((-1 : ℝ) ^ s.1) ≠ 0 := pow_ne_zero _ (by norm_num)
+  have hpow_ne : ((-1 : ℝ) ^ s.val) ≠ 0 := pow_ne_zero _ (by norm_num)
   rw [show -(∏ t : Fin (r + 1), (b s - μ' t)) / ∏ t ∈ Finset.univ.erase s, (b s - b t) =
-      ((-1 : ℝ) ^ (s.1 + 1) * ∏ t : Fin (r + 1), (b s - μ' t)) /
-        ((-1 : ℝ) ^ s.1 * ∏ t ∈ Finset.univ.erase s, (b s - b t)) by
+      ((-1 : ℝ) ^ (s.val + 1) * ∏ t : Fin (r + 1), (b s - μ' t)) /
+        ((-1 : ℝ) ^ s.val * ∏ t ∈ Finset.univ.erase s, (b s - b t)) by
     rw [pow_succ, mul_assoc, mul_div_mul_left _ _ hpow_ne]; ring]
   exact div_nonneg hnum_nonneg hdenom_pos.le
 
@@ -1058,7 +1066,7 @@ theorem exists_nonneg_weights_charpoly_quatArrow_eq_iff {n : ℕ}
         (quatArrow α w dn).quatToComplex.charpoly =
             ∏ j : Fin (n + 1), (Polynomial.X - Polynomial.C (μ j : ℂ)) ^ 2 ↔
           ∀ a : {a : ℝ // a ∈ Finset.univ.image α},
-            ∑ i ∈ Finset.univ.filter (fun i ↦ α i = a.1), ‖w i‖ ^ 2 = c a := by
+            ∑ i ∈ Finset.univ.filter (fun i ↦ α i = a.val), ‖w i‖ ^ 2 = c a := by
   classical
   obtain ⟨r, b, μ', q, hb, hμ', hq_monic, himg, hinter, htrace_red, hprodμ, hprodα⟩ :=
     exists_reduced_interlacing hμ hα hint htrace
@@ -1066,11 +1074,11 @@ theorem exists_nonneg_weights_charpoly_quatArrow_eq_iff {n : ℕ}
   let V : Finset ℝ := Finset.univ.image α
   have hb_mem : ∀ s : Fin r, b s ∈ V := fun s ↦ by
     dsimp [V]; rw [← himg]; exact Finset.mem_image_of_mem b (Finset.mem_univ s)
-  have hb_surj : ∀ a : V, ∃ s : Fin r, b s = a.1 := fun a ↦ by
-    have ha : a.1 ∈ Finset.univ.image α := a.2; rw [← himg] at ha
+  have hb_surj : ∀ a : V, ∃ s : Fin r, b s = a.val := fun a ↦ by
+    have ha : a.val ∈ Finset.univ.image α := a.property; rw [← himg] at ha
     obtain ⟨s, _, hs⟩ := Finset.mem_image.mp ha; exact ⟨s, hs⟩
   let sOf : V → Fin r := fun a ↦ Classical.choose (hb_surj a)
-  have hsOf_spec : ∀ a : V, b (sOf a) = a.1 := fun a ↦ Classical.choose_spec (hb_surj a)
+  have hsOf_spec : ∀ a : V, b (sOf a) = a.val := fun a ↦ Classical.choose_spec (hb_surj a)
   let c : V → ℝ := fun a ↦
     -(∏ t : Fin (r + 1), (b (sOf a) - μ' t)) / ∏ t ∈ Finset.univ.erase (sOf a), (b (sOf a) - b t)
   refine ⟨c, fun a ↦ residue_weights_nonneg hb hμ' hinter (sOf a), fun w ↦ ?_⟩

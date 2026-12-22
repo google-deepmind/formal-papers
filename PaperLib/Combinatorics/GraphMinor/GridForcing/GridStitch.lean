@@ -169,7 +169,7 @@ private lemma exists_adj_ne_end_of_pos_length {H : SimpleGraph V} {u v : V}
 private lemma lift_walk_induce {H : SimpleGraph V} {S : Set V} {u v : V}
     (p : H.Walk u v) (hp : ∀ x ∈ p.support, x ∈ S) :
     ∃ q : (H.induce S).Walk ⟨u, hp u p.start_mem_support⟩ ⟨v, hp v p.end_mem_support⟩,
-      ∀ y ∈ q.support, y.1 ∈ p.support := by
+      ∀ y ∈ q.support, y.val ∈ p.support := by
   induction p with
   | nil =>
       refine ⟨Walk.nil, fun y hy ↦ ?_⟩
@@ -261,8 +261,8 @@ theorem exists_vertexDisjointPaths_of_clusterFlow [Fintype V] [DecidableEq V]
   classical
   let V_step : Finset V := Q₁ ∪ Q₂ ∪ U.biUnion id
   let G_step : SimpleGraph V_step := H.induce (V_step : Set V)
-  let A_step : Finset V_step := Finset.univ.filter fun v : V_step ↦ v.1 ∈ Q₁
-  let B_step : Finset V_step := Finset.univ.filter fun v : V_step ↦ v.1 ∈ Q₂
+  let A_step : Finset V_step := Finset.univ.filter fun v : V_step ↦ v.val ∈ Q₁
+  let B_step : Finset V_step := Finset.univ.filter fun v : V_step ↦ v.val ∈ Q₂
   have hQ₁_sub : Q₁ ⊆ V_step := fun v hv ↦ Finset.mem_union_left _ (Finset.mem_union_left _ hv)
   have hQ₂_sub : Q₂ ⊆ V_step := fun v hv ↦ Finset.mem_union_left _ (Finset.mem_union_right _ hv)
   have hU_sub : ∀ C ∈ U, C ⊆ V_step := fun C hC v hv ↦
@@ -289,7 +289,7 @@ theorem exists_vertexDisjointPaths_of_clusterFlow [Fintype V] [DecidableEq V]
       have hb_mem : (⟨b, hpV b p.end_mem_support⟩ : V_step) ∈ B_step :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbQ₂⟩
       obtain ⟨y, hyq, hyX⟩ := hno _ ha_mem _ hb_mem q
-      have hy_notS : y.1 ∉ S := (Finset.mem_sdiff.mp (hp y.1 (hq y hyq))).2
+      have hy_notS : y.val ∉ S := (Finset.mem_sdiff.mp (hp y.val (hq y hyq))).2
       exact hy_notS (Finset.mem_image.mpr ⟨y, hyX, rfl⟩)
     -- Cluster cut: put `Q₁` on the left, `Q₂` on the right, and each `C ∈ U` by majority boundary.
     let All : Finset (Finset V) := {Q₁, Q₂} ∪ U
@@ -719,9 +719,9 @@ theorem exists_vertexDisjointPaths_of_clusterFlow [Fintype V] [DecidableEq V]
     have hy_nea : y ≠ a_s i := fun h ↦ hne_a (congrArg Subtype.val h)
     have hy_neb : y ≠ b_s i := fun h ↦ hne_b (congrArg Subtype.val h)
     obtain ⟨hnotA, hnotB⟩ := hP_int i y hy_supp hy_nea hy_neb
-    have hnotQ₁ : y.1 ∉ Q₁ := fun h ↦ hnotA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-    have hnotQ₂ : y.1 ∉ Q₂ := fun h ↦ hnotB (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-    rcases Finset.mem_union.mp y.2 with h12 | hU_mem
+    have hnotQ₁ : y.val ∉ Q₁ := fun h ↦ hnotA (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+    have hnotQ₂ : y.val ∉ Q₂ := fun h ↦ hnotB (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+    rcases Finset.mem_union.mp y.property with h12 | hU_mem
     · rcases Finset.mem_union.mp h12 with h1 | h2
       · exact (hnotQ₁ h1).elim
       · exact (hnotQ₂ h2).elim
@@ -762,8 +762,8 @@ theorem exists_internalPaths_of_isEdgeWellLinked [Fintype V] [DecidableEq V]
       (Pairwise fun i j : Fin M' ↦ (P i).support.Disjoint (P j).support) := by
   classical
   let G_C : SimpleGraph C := H.induce (C : Set V)
-  let A_C : Finset C := Finset.univ.filter fun v : C ↦ v.1 ∈ A
-  let B_C : Finset C := Finset.univ.filter fun v : C ↦ v.1 ∈ B
+  let A_C : Finset C := Finset.univ.filter fun v : C ↦ v.val ∈ A
+  let B_C : Finset C := Finset.univ.filter fun v : C ↦ v.val ∈ B
   -- Helper: any subset `D ⊆ C` whose vertices each have an outside neighbor contributes at least
   -- `#D` boundary edges in `edgeBetween H E Cᶜ` for any `E ⊇ D`.
   have hbdy_card : ∀ (D E : Finset V), D ⊆ E → E ⊆ C → (∀ v ∈ D, ∃ w ∉ C, H.Adj v w) →
@@ -820,7 +820,7 @@ theorem exists_internalPaths_of_isEdgeWellLinked [Fintype V] [DecidableEq V]
       have hb_mem : (⟨b, hpC b p.end_mem_support⟩ : C) ∈ B_C :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbB⟩
       obtain ⟨y, hyq, hyX⟩ := hno _ ha_mem _ hb_mem q
-      have hy_notS : y.1 ∉ S := (Finset.mem_sdiff.mp (hp y.1 (hq y hyq))).2
+      have hy_notS : y.val ∉ S := (Finset.mem_sdiff.mp (hp y.val (hq y hyq))).2
       exact hy_notS (Finset.mem_image.mpr ⟨y, hyX, rfl⟩)
     have hcard_AS : (M : ℝ) - (#S : ℝ) ≤ (#(edgeBetween H L Cᶜ) : ℝ) := by
       have h1 : M ≤ #(A \ S) + #S := by
@@ -881,7 +881,7 @@ theorem exists_internalPaths_of_isEdgeWellLinked [Fintype V] [DecidableEq V]
   · dsimp only at hv
     rw [Walk.support_map, List.mem_map] at hv
     obtain ⟨y, -, rfl⟩ := hv
-    exact y.2
+    exact y.property
   · refine List.disjoint_left.mpr fun v hv1 hv2 ↦ ?_
     dsimp only at hv1 hv2
     rw [Walk.support_map, List.mem_map] at hv1 hv2
@@ -934,7 +934,7 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
       (∀ i : Fin R, (P i).IsPath) ∧
       (Pairwise fun i₁ i₂ : Fin R ↦ (P i₁).support.Disjoint (P i₂).support) ∧
       (∀ (i : Fin R) (j : Fin (ℓ - 1)), a i j ≤ b i j ∧ b i j ≤ (P i).length) ∧
-      (∀ (i : Fin R) (j : Fin (ℓ - 1)) (hj : j.1 + 1 < ℓ - 1), b i j < a i ⟨j.1 + 1, hj⟩) ∧
+      (∀ (i : Fin R) (j : Fin (ℓ - 1)) (hj : j.val + 1 < ℓ - 1), b i j < a i ⟨j.val + 1, hj⟩) ∧
       (∀ (i : Fin R) (j : Fin (ℓ - 1)) (idx : ℕ), idx ≤ (P i).length →
         ((P i).getVert idx ∈ C j ↔ a i j ≤ idx ∧ idx ≤ b i j)) := by
   classical
@@ -964,8 +964,8 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
     linarith
   -- Region `Past k` = all vertices in clusters `Q s` (`s < k`) and `U r` (`r < k`).
   let Past : ℕ → Finset V := fun k ↦
-    (Finset.univ.filter fun s : Fin (ℓ + 1) ↦ s.1 < k).biUnion Q ∪
-    (Finset.univ.filter fun r : Fin ℓ ↦ r.1 < k).biUnion fun r ↦ (U r).biUnion id
+    (Finset.univ.filter fun s : Fin (ℓ + 1) ↦ s.val < k).biUnion Q ∪
+    (Finset.univ.filter fun r : Fin ℓ ↦ r.val < k).biUnion fun r ↦ (U r).biUnion id
   -- Helper: distinct clusters in `π` are vertex-disjoint.
   have hdisj_Q : Pairwise fun s₁ s₂ : Fin (ℓ + 1) ↦ Disjoint (Q s₁) (Q s₂) :=
     fun s₁ s₂ hne ↦ hπ.2.1 (hQ_memπ s₁) (hQ_memπ s₂) (hQ_inj.ne hne)
@@ -984,18 +984,18 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
     intro C₂ hC₂
     have hneC : C₁ ≠ C₂ := fun heq ↦ Finset.disjoint_left.mp (hU_disj hne) hC₁ (heq ▸ hC₂)
     exact hπ.2.1 (hU_sub r₁ hC₁) (hU_sub r₂ hC₂) hneC
-  have hPast_disj_Q : ∀ (k : ℕ) (s : Fin (ℓ + 1)), k ≤ s.1 → Disjoint (Past k) (Q s) := by
+  have hPast_disj_Q : ∀ (k : ℕ) (s : Fin (ℓ + 1)), k ≤ s.val → Disjoint (Past k) (Q s) := by
     intro k s hks
     rw [Finset.disjoint_union_left]
     refine ⟨?_, ?_⟩
     · rw [Finset.disjoint_biUnion_left]
       intro s' hs'
-      have hlt : s'.1 < k := (Finset.mem_filter.mp hs').2
+      have hlt : s'.val < k := (Finset.mem_filter.mp hs').2
       exact hdisj_Q (fun heq ↦ by have := congrArg Fin.val heq; omega)
     · rw [Finset.disjoint_biUnion_left]
       intro r _
       exact (hdisj_QU_vert s r).symm
-  have hPast_disj_U : ∀ (k : ℕ) (r : Fin ℓ), k ≤ r.1 → Disjoint (Past k) ((U r).biUnion id) := by
+  have hPast_disj_U : ∀ (k : ℕ) (r : Fin ℓ), k ≤ r.val → Disjoint (Past k) ((U r).biUnion id) := by
     intro k r hkr
     rw [Finset.disjoint_union_left]
     refine ⟨?_, ?_⟩
@@ -1004,7 +1004,7 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
       exact hdisj_QU_vert s' r
     · rw [Finset.disjoint_biUnion_left]
       intro r' hr'
-      have hlt : r'.1 < k := (Finset.mem_filter.mp hr').2
+      have hlt : r'.val < k := (Finset.mem_filter.mp hr').2
       exact hdisj_UU_vert (fun heq ↦ by have := congrArg Fin.val heq; omega)
   -- Helper: extract `m ≤ Mseq 0` vertex-disjoint paths for step `r : Fin ℓ`.
   have hstep_paths : ∀ (r : Fin ℓ) (m : ℕ), m ≤ Mseq 0 →
@@ -1093,9 +1093,9 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
         (∀ i, ∃ w ∉ Q ⟨k, by omega⟩, H.Adj (t i) w) ∧
         (∀ i idx, idx < (P i).length → (P i).getVert idx ∈ Past k) ∧
         (∀ i (j : Fin (k - 1)), a i j ≤ b i j ∧ b i j < (P i).length) ∧
-        (∀ i (j : Fin (k - 1)) (hj : j.1 + 1 < k - 1), b i j < a i ⟨j.1 + 1, hj⟩) ∧
+        (∀ i (j : Fin (k - 1)) (hj : j.val + 1 < k - 1), b i j < a i ⟨j.val + 1, hj⟩) ∧
         (∀ i (j : Fin (k - 1)) idx, idx ≤ (P i).length →
-          ((P i).getVert idx ∈ Q ⟨j.1 + 1, by omega⟩ ↔ a i j ≤ idx ∧ idx ≤ b i j)) := by
+          ((P i).getVert idx ∈ Q ⟨j.val + 1, by omega⟩ ↔ a i j ≤ idx ∧ idx ≤ b i j)) := by
     intro k hk1 hkℓ
     induction k with
     | zero => omega
@@ -1301,9 +1301,9 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
               · simp only [h1, h2, ↓reduceIte]
           -- Define the updated index intervals `a_n, b_n : Fin M_next → Fin k' → ℕ`.
           let a_n : Fin M_next → Fin k' → ℕ := fun q j ↦
-            if hj : j.1 < k' - 1 then a_p (idxP q) ⟨j.1, hj⟩ else (P_p (idxP q)).length
+            if hj : j.val < k' - 1 then a_p (idxP q) ⟨j.val, hj⟩ else (P_p (idxP q)).length
           let b_n : Fin M_next → Fin k' → ℕ := fun q j ↦
-            if hj : j.1 < k' - 1 then b_p (idxP q) ⟨j.1, hj⟩
+            if hj : j.val < k' - 1 then b_p (idxP q) ⟨j.val, hj⟩
             else (P_p (idxP q)).length + (Z q).length
           have hPast_succ : ∀ v, v ∈ Past k' ∨ v ∈ Qk ∨ v ∈ (U ⟨k', by omega⟩).biUnion id →
               v ∈ Past (k' + 1) := by
@@ -1344,34 +1344,34 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
             rw [hPn_len]
             dsimp only [a_n, b_n]
             split_ifs with hj
-            · obtain ⟨h1, h2⟩ := hab_p (idxP q) ⟨j.1, hj⟩
+            · obtain ⟨h1, h2⟩ := hab_p (idxP q) ⟨j.val, hj⟩
               exact ⟨h1, by omega⟩
             · exact ⟨Nat.le_add_right _ _, by omega⟩
           · -- `b_n q j < a_n q ⟨j + 1, hj⟩`.
             intro q j hj
             dsimp only [a_n, b_n]
-            by_cases h1 : j.1 + 1 < k' - 1
-            · have h0 : j.1 < k' - 1 := by omega
+            by_cases h1 : j.val + 1 < k' - 1
+            · have h0 : j.val < k' - 1 := by omega
               simp only [h0, h1, ↓reduceDIte]
-              exact hord_p (idxP q) ⟨j.1, h0⟩ h1
-            · have h0 : j.1 < k' - 1 := by omega
+              exact hord_p (idxP q) ⟨j.val, h0⟩ h1
+            · have h0 : j.val < k' - 1 := by omega
               simp only [h0, h1, ↓reduceDIte]
-              exact (hab_p (idxP q) ⟨j.1, h0⟩).2
+              exact (hab_p (idxP q) ⟨j.val, h0⟩).2
           · -- Exact membership `(P_n q).getVert idx ∈ Q (j + 1) ↔ a_n q j ≤ idx ≤ b_n q j`.
             intro q j idx hidx
             rw [hPn_len] at hidx
             rw [hPn_getVert]
             dsimp only [a_n, b_n]
-            by_cases hj : j.1 < k' - 1
+            by_cases hj : j.val < k' - 1
             · -- Old cluster `Q (j + 1) ⊆ Past k'`.
               simp only [hj, ↓reduceDIte]
-              have hQj_past : Q ⟨j.1 + 1, by omega⟩ ⊆ Past k' := fun v hv ↦
-                Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨⟨j.1 + 1, by omega⟩,
+              have hQj_past : Q ⟨j.val + 1, by omega⟩ ⊆ Past k' := fun v hv ↦
+                Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨⟨j.val + 1, by omega⟩,
                   Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩, hv⟩)
-              have hbp_lt : b_p (idxP q) ⟨j.1, hj⟩ < (P_p (idxP q)).length :=
-                (hab_p (idxP q) ⟨j.1, hj⟩).2
+              have hbp_lt : b_p (idxP q) ⟨j.val, hj⟩ < (P_p (idxP q)).length :=
+                (hab_p (idxP q) ⟨j.val, hj⟩).2
               split_ifs with h1 h2
-              · exact hmem_p (idxP q) ⟨j.1, hj⟩ idx (by omega)
+              · exact hmem_p (idxP q) ⟨j.val, hj⟩ idx (by omega)
               · constructor
                 · intro hmem
                   exact (Finset.disjoint_left.mp hPast_Q_disj (hQj_past hmem)
@@ -1387,7 +1387,7 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
                 · intro h; omega
             · -- Newly stitched cluster `Q (j + 1) = Q k' = Qk`.
               simp only [hj, ↓reduceDIte]
-              have hQeq : Q ⟨j.1 + 1, by omega⟩ = Qk := by
+              have hQeq : Q ⟨j.val + 1, by omega⟩ = Qk := by
                 congr 1; apply Fin.ext; dsimp only; omega
               rw [hQeq]
               split_ifs with h1 h2
@@ -1418,10 +1418,10 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
       dsimp only [Mseq, c] at hge ⊢
       linarith
     exact_mod_cast hRr
-  let liftI : Fin R → Fin (Mseq (ℓ - 1)) := fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 hR_le⟩
+  let liftI : Fin R → Fin (Mseq (ℓ - 1)) := fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hR_le⟩
   have hliftI_inj : Function.Injective liftI := fun i₁ i₂ h ↦
-    Fin.ext (congrArg (fun x : Fin (Mseq (ℓ - 1)) ↦ x.1) h)
-  let C : Fin (ℓ - 1) → Finset V := fun j ↦ Q ⟨j.1 + 1, by omega⟩
+    Fin.ext (congrArg (fun x : Fin (Mseq (ℓ - 1)) ↦ x.val) h)
+  let C : Fin (ℓ - 1) → Finset V := fun j ↦ Q ⟨j.val + 1, by omega⟩
   refine ⟨C, fun i ↦ s_f (liftI i), fun i ↦ t_f (liftI i), fun i ↦ P_f (liftI i),
     fun i j ↦ a_f (liftI i) j, fun i j ↦ b_f (liftI i) j, ?_, ?_,
     fun i ↦ hPf_path (liftI i), fun i₁ i₂ hne ↦ hPf_disj (hliftI_inj.ne hne),
@@ -1432,12 +1432,12 @@ theorem exists_orderedHorizontalPaths_of_disjointClusterFlows [Fintype V] [Decid
     exact hdisj_Q (fun heq ↦ hne (Fin.ext (by
       have := congrArg Fin.val heq; dsimp only at this; omega)))
   · intro j
-    have hCj_π : C j ∈ π := hQ_memπ ⟨j.1 + 1, by omega⟩
+    have hCj_π : C j ∈ π := hQ_memπ ⟨j.val + 1, by omega⟩
     have hCj_ne : (C j).Nonempty := hπ.1 (C j) hCj_π
     have hCj_proper : C j ≠ Finset.univ := by
       intro huniv
       obtain ⟨v0, hv0⟩ := hπ.1 (Q ⟨0, by omega⟩) (hQ_memπ ⟨0, by omega⟩)
-      have hdisj0 := hdisj_Q (show (⟨0, by omega⟩ : Fin (ℓ + 1)) ≠ ⟨j.1 + 1, by omega⟩ from
+      have hdisj0 := hdisj_Q (show (⟨0, by omega⟩ : Fin (ℓ + 1)) ≠ ⟨j.val + 1, by omega⟩ from
         fun h ↦ by have := congrArg Fin.val h; dsimp only at this; omega)
       have hv0C : v0 ∈ C j := by rw [huniv]; exact Finset.mem_univ v0
       exact Finset.disjoint_left.mp hdisj0 hv0 hv0C

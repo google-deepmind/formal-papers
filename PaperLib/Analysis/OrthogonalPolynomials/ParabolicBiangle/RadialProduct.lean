@@ -25,6 +25,8 @@ under standard Lean axioms.
 * T. H. Koornwinder and A. L. Schwartz, *Product formulas and associated hypergroups for orthogonal
   polynomials on the simplex and on a parabolic biangle*, Constructive Approximation 13 (1997),
   537–567.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -149,9 +151,9 @@ theorem integral_parabolicRadial_polar1_basis
         (continuous_const.mul continuous_snd))).continuousOn).mul continuousOn_const
   set S := Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1
   have hEq_sub : Set.EqOn (S.domRestrict LHS) (S.domRestrict RHS)
-      {q : S | q.1 ∈ Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1} := fun q hq ↦ hEq_Ioo hq
+      {q : S | q.val ∈ Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1} := fun q hq ↦ hEq_Ioo hq
   have hmem_clos : (⟨(x₂, y₂), ⟨hx₂, hy₂⟩⟩ : S) ∈
-      closure {q : S | q.1 ∈ Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1} := by
+      closure {q : S | q.val ∈ Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1} := by
     rw [Metric.mem_closure_iff]; intro ε hε
     set δ := min (ε / 4) (1 / 4)
     have hδ0 : 0 < δ := lt_min (by linarith) (by norm_num)

@@ -83,6 +83,11 @@ algebra/Jacobson corner API:
   `BanachAlgebra.socle_eq_span_isMinimalIdempotent`,
   `BanachAlgebra.mem_socle_iff_mem_complexSpan_minimalIdempotent`,
   `BanachAlgebra.isEssential_socle_iff_forall_mul_eq_zero`.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,18 +107,7 @@ variable {A : Type*} [Ring A] {p : A}
 /-- The Peirce corner `hp.Corner` is nontrivial whenever the idempotent `p` is nonzero. -/
 theorem nontrivial_corner_of_ne_zero (hp : IsIdempotentElem p) (hp0 : p ≠ 0) :
     Nontrivial hp.Corner :=
-  ⟨⟨1, 0, fun h ↦ hp0 (congrArg Subtype.val h)⟩⟩
-
-private lemma compress_sub (hp : IsIdempotentElem p) (x y : A) :
-    hp.compress (x - y) = hp.compress x - hp.compress y :=
-  Subtype.ext (by simp [mul_sub, sub_mul])
-
-private lemma compress_algebraMap {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 A]
-    (hp : IsIdempotentElem p) (c : 𝕜) :
-    hp.compress (algebraMap 𝕜 A c) = algebraMap 𝕜 hp.Corner c :=
-  Subtype.ext (by
-    rw [IsIdempotentElem.val_compress, Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one,
-      smul_mul_assoc, hp.eq, IsIdempotentElem.Corner.val_algebraMap])
+  IsIdempotentElem.Corner.nontrivial hp hp0
 
 private lemma isUnit_compress_of_commute {hp : IsIdempotentElem p} {x : A}
     (hcomm : Commute p x) (hu : IsUnit x) : IsUnit (hp.compress x) := by
@@ -146,7 +140,7 @@ private lemma isUnit_compress_of_commute {hp : IsIdempotentElem p} {x : A}
 `x : hp.Corner` in `p A p` coincides with the nonzero spectrum of `x.1` in `A`. -/
 theorem spectrum_corner_sdiff_zero {𝕜 : Type*} [Field 𝕜] [Algebra 𝕜 A]
     {hp : IsIdempotentElem p} (x : hp.Corner) :
-    spectrum 𝕜 x \ {0} = spectrum 𝕜 x.1 \ {0} := by
+    spectrum 𝕜 x \ {0} = spectrum 𝕜 x.val \ {0} := by
   ext c
   simp only [Set.mem_sdiff, mem_singleton_iff, spectrum.mem_iff, and_congr_left_iff]
   intro hc
@@ -154,24 +148,21 @@ theorem spectrum_corner_sdiff_zero {𝕜 : Type*} [Field 𝕜] [Algebra 𝕜 A]
   · have hcu : IsUnit (c⁻¹ • (algebraMap 𝕜 hp.Corner c - x)) := by
       rw [Algebra.smul_def]
       exact ((Ne.isUnit (inv_ne_zero hc)).map (algebraMap 𝕜 hp.Corner)).mul hu
-    have h1 : IsUnit (1 - p + (c⁻¹ • (algebraMap 𝕜 hp.Corner c - x)).1) :=
+    have h1 : IsUnit (1 - p + (c⁻¹ • (algebraMap 𝕜 hp.Corner c - x)).val) :=
       hp.isUnit_corner_iff.mp hcu
-    have hmul : algebraMap 𝕜 A c * (1 - p + (c⁻¹ • (algebraMap 𝕜 hp.Corner c - x)).1) =
-        algebraMap 𝕜 A c - x.1 := by
+    have hmul : algebraMap 𝕜 A c * (1 - p + (c⁻¹ • (algebraMap 𝕜 hp.Corner c - x)).val) =
+        algebraMap 𝕜 A c - x.val := by
       rw [IsIdempotentElem.Corner.val_smul, IsIdempotentElem.Corner.val_sub,
         IsIdempotentElem.Corner.val_algebraMap, mul_add, ← Algebra.smul_def, ← Algebra.smul_def,
         smul_smul, mul_inv_cancel₀ hc, one_smul, Algebra.algebraMap_eq_smul_one, smul_sub]
       abel
     rw [← hmul]
     exact ((Ne.isUnit hc).map (algebraMap 𝕜 A)).mul h1
-  · have hcomm : Commute p (algebraMap 𝕜 A c - x.1) := by
+  · have hcomm : Commute p (algebraMap 𝕜 A c - x.val) := by
       simp only [Commute, SemiconjBy, mul_sub, sub_mul, Algebra.commutes,
         hp.mul_corner_val, hp.corner_val_mul]
     have h := isUnit_compress_of_commute (hp := hp) hcomm hu
-    have heq : hp.compress (algebraMap 𝕜 A c - x.1) = algebraMap 𝕜 hp.Corner c - x :=
-      Subtype.ext (by
-        simp [IsIdempotentElem.val_compress, Algebra.algebraMap_eq_smul_one, mul_sub, sub_mul,
-          hp.eq, hp.mul_corner_val, hp.corner_val_mul])
+    have heq : hp.compress (algebraMap 𝕜 A c - x.val) = algebraMap 𝕜 hp.Corner c - x := by simp
     rwa [heq] at h
 
 /-- A Peirce corner of a Jacobson-semisimple ring is Jacobson-semisimple. -/
@@ -191,33 +182,33 @@ variable {A : Type*} [NormedRing A] {p : A} {hp : IsIdempotentElem p}
 norm. -/
 scoped instance instNormedRingCorner : NormedRing hp.Corner where
   __ := (inferInstance : Ring hp.Corner)
-  norm x := ‖x.1‖
-  dist x y := dist x.1 y.1
-  dist_self x := dist_self x.1
-  dist_comm x y := dist_comm x.1 y.1
-  dist_triangle x y z := dist_triangle x.1 y.1 z.1
-  edist_dist x y := edist_dist x.1 y.1
-  dist_eq x y := dist_eq_norm_neg_add x.1 y.1
+  norm x := ‖x.val‖
+  dist x y := dist x.val y.val
+  dist_self x := dist_self x.val
+  dist_comm x y := dist_comm x.val y.val
+  dist_triangle x y z := dist_triangle x.val y.val z.val
+  edist_dist x y := edist_dist x.val y.val
+  dist_eq x y := dist_eq_norm_neg_add x.val y.val
   eq_of_dist_eq_zero h := Subtype.ext (eq_of_dist_eq_zero h)
-  norm_mul_le x y := norm_mul_le x.1 y.1
+  norm_mul_le x y := norm_mul_le x.val y.val
 
 /-- The norm on `hp.Corner` agrees with the ambient norm of its underlying element. -/
-theorem norm_corner (x : hp.Corner) : ‖x‖ = ‖x.1‖ := rfl
+theorem norm_corner (x : hp.Corner) : ‖x‖ = ‖x.val‖ := rfl
 
 /-- The inclusion `hp.Corner → A` is an isometry. -/
-theorem isometry_corner_val : Isometry (fun x : hp.Corner ↦ x.1) :=
+theorem isometry_corner_val : Isometry (fun x : hp.Corner ↦ x.val) :=
   Isometry.of_dist_eq fun _ _ ↦ rfl
 
 /-- Scoped `NormedAlgebra` structure on a Peirce corner `hp.Corner`. -/
 scoped instance instNormedAlgebraCorner {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra 𝕜 A] :
     NormedAlgebra 𝕜 hp.Corner where
   __ := (inferInstance : Algebra 𝕜 hp.Corner)
-  norm_smul_le c x := norm_smul_le c x.1
+  norm_smul_le c x := norm_smul_le c x.val
 
 /-- Scoped `CompleteSpace` structure on a Peirce corner `hp.Corner` of a complete normed ring. -/
 scoped instance instCompleteSpaceCorner [CompleteSpace A] : CompleteSpace hp.Corner := by
-  have hcl : IsClosed (Set.range (fun x : hp.Corner ↦ x.1)) := by
-    have hrange : Set.range (fun x : hp.Corner ↦ x.1) = {x : A | p * x = x ∧ x * p = x} := by
+  have hcl : IsClosed (Set.range (fun x : hp.Corner ↦ x.val)) := by
+    have hrange : Set.range (fun x : hp.Corner ↦ x.val) = {x : A | p * x = x ∧ x * p = x} := by
       ext x
       exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ ⟨hp.mul_corner_val y, hp.corner_val_mul y⟩,
         fun ⟨h1, h2⟩ ↦ ⟨⟨x, (Subsemigroup.mem_corner_iff hp).2 ⟨h1, h2⟩⟩, rfl⟩⟩
@@ -243,8 +234,8 @@ theorem isUnit_of_blockTriangular (hp : IsIdempotentElem p) {x : A} (h0 : p * x 
   obtain ⟨u₁, hu₁⟩ := hu₁; obtain ⟨u₂, hu₂⟩ := hu₂
   let u1i : hp.Corner := ↑u₁⁻¹
   let u2i : hp.one_sub.Corner := ↑u₂⁻¹
-  let v₁ : A := u1i.1
-  let v₂ : A := u2i.1
+  let v₁ : A := u1i.val
+  let v₂ : A := u2i.val
   let q : A := 1 - p
   have hq : q * q = q := hp.one_sub.eq
   have hpq : p * q = 0 := by simp [q, mul_sub, hp.eq]
@@ -270,13 +261,13 @@ theorem isUnit_of_blockTriangular (hp : IsIdempotentElem p) {x : A} (h0 : p * x 
       _ = p * x * p + (q * x * p + q * x * q) := by conv_lhs => rw [hpx, h2]
       _ = p * x * p + q * x * p + q * x * q := (add_assoc _ _ _).symm
   have hv₁q : v₁ * q = 0 := by
-    change u1i.1 * q = 0; rw [← hp.corner_val_mul u1i, mul_assoc, hpq, mul_zero]
+    change u1i.val * q = 0; rw [← hp.corner_val_mul u1i, mul_assoc, hpq, mul_zero]
   have hqv₁ : q * v₁ = 0 := by
-    change q * u1i.1 = 0; rw [← hp.mul_corner_val u1i, ← mul_assoc, hqp, zero_mul]
+    change q * u1i.val = 0; rw [← hp.mul_corner_val u1i, ← mul_assoc, hqp, zero_mul]
   have hv₂p : v₂ * p = 0 := by
-    change u2i.1 * p = 0; rw [← hp.one_sub.corner_val_mul u2i, mul_assoc, hqp, mul_zero]
+    change u2i.val * p = 0; rw [← hp.one_sub.corner_val_mul u2i, mul_assoc, hqp, mul_zero]
   have hpv₂ : p * v₂ = 0 := by
-    change p * u2i.1 = 0; rw [← hp.one_sub.mul_corner_val u2i, ← mul_assoc, hpq, zero_mul]
+    change p * u2i.val = 0; rw [← hp.one_sub.mul_corner_val u2i, ← mul_assoc, hpq, zero_mul]
   let c : A := q * x * p
   let w : A := v₁ - v₂ * c * v₁ + v₂
   refine ⟨⟨x, w, ?_, ?_⟩, rfl⟩
@@ -321,7 +312,7 @@ theorem isUnit_compress_one_sub_iff_of_blockTriangular (hp : IsIdempotentElem p)
     IsUnit (hp.one_sub.compress x) ↔ IsUnit x := by
   refine ⟨fun hu₂ ↦ isUnit_of_blockTriangular hp h0 hu₁ hu₂, fun hu ↦ ?_⟩
   obtain ⟨u₁, hu₁⟩ := hu₁; obtain ⟨u, hu⟩ := hu
-  let v₁ : A := (↑u₁⁻¹ : hp.Corner).1
+  let v₁ : A := (↑u₁⁻¹ : hp.Corner).val
   let y : A := ↑u⁻¹
   let q : A := 1 - p
   have hq : q * q = q := hp.one_sub.eq
@@ -384,9 +375,9 @@ theorem spectrum_subset_union_of_blockTriangular (hp : IsIdempotentElem p) {x : 
     rw [mul_sub p, sub_mul, h0, sub_zero, ← Algebra.commutes, mul_assoc, mul_sub, mul_one, hp.eq,
       sub_self, mul_zero]
   have h1 : IsUnit (hp.compress (algebraMap 𝕜 A c - x)) := by
-    simpa [compress_sub, compress_algebraMap] using hnot.1
+    simpa using hnot.1
   have h2 : IsUnit (hp.one_sub.compress (algebraMap 𝕜 A c - x)) := by
-    simpa [compress_sub, compress_algebraMap] using hnot.2
+    simpa using hnot.2
   exact hc (isUnit_of_blockTriangular hp hsub0 h1 h2)
 
 /-- For a block-lower-triangular element (`p * x * (1 - p) = 0`), outside `σ_{p A p}(p x p)` the
@@ -398,9 +389,9 @@ theorem mem_spectrum_compress_one_sub_iff_of_blockTriangular (hp : IsIdempotentE
     rw [mul_sub p, sub_mul, h0, sub_zero, ← Algebra.commutes, mul_assoc, mul_sub, mul_one, hp.eq,
       sub_self, mul_zero]
   have hu₁ : IsUnit (hp.compress (algebraMap 𝕜 A c - x)) := by
-    simpa [compress_sub, compress_algebraMap] using spectrum.notMem_iff.mp hc
+    simpa using spectrum.notMem_iff.mp hc
   have hiff := isUnit_compress_one_sub_iff_of_blockTriangular hp hsub0 hu₁
-  rw [compress_sub, compress_algebraMap] at hiff
+  rw [IsIdempotentElem.compress_sub, IsIdempotentElem.compress_algebraMap] at hiff
   exact not_congr hiff
 
 /-- If a nonzero element `r` annihilates `c • 1 - x` on the left, then `c ∈ spectrum 𝕜 x`. -/
@@ -422,7 +413,7 @@ theorem spectrum_eq_union_compress_of_commute (hp : IsIdempotentElem p) {x : A}
     Commute.sub_right (Algebra.commutes c p).symm hcomm
   simp only [mem_union, spectrum.mem_iff, ← not_and_or]
   refine not_congr ?_
-  simpa [compress_sub, compress_algebraMap] using isUnit_iff_compress_of_commute hp hsub
+  simpa using isUnit_iff_compress_of_commute hp hsub
 
 end Spectrum
 
@@ -523,8 +514,10 @@ theorem resolvent_mul_left_apply {a : A} {z : ℂ} (hz : z ∈ resolventSet ℂ 
 
 /-- The partial-map resolvent set of left multiplication by `a` equals `resolventSet ℂ a`. -/
 theorem resolventSet_mulLeftPMap (a : A) :
-    ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).resolventSet = resolventSet ℂ a := by
-  ext z; rw [ContinuousLinearMap.mem_resolventSet_toPMap_top_iff, resolventSet_mul_left]
+    ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).continuousResolventSet =
+      resolventSet ℂ a := by
+  ext z
+  rw [ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff, resolventSet_mul_left]
 
 /-- The partial-map spectrum of left multiplication by `a` equals `spectrum ℂ a`. -/
 theorem spectrum_mulLeftPMap (a : A) :
@@ -544,7 +537,8 @@ private lemma rieszIntegral_mulLeftPMap_apply_eq_mul {a : A} {φ : ℂ → ℂ} 
     (hC : C.IsIn (resolventSet ℂ a)) (hφ : ContinuousOn φ (Cycle.trace C)) (x : A) :
     ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).rieszIntegral φ C 1 * x =
       ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).rieszIntegral φ C x := by
-  have hCP : C.IsIn ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).resolventSet := by
+  have hCP :
+      C.IsIn ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).continuousResolventSet := by
     rwa [resolventSet_mulLeftPMap]
   have hcont : ContinuousOn (fun s ↦ φ s •
       ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).resolvent s 1) (Cycle.trace C) := by
@@ -589,7 +583,8 @@ theorem rieszIdempotent_mul_self {a : A} {W : Set ℂ} {C : Cycle}
 /-- The Riesz idempotent commutes with `a`. -/
 theorem rieszIdempotent_commute {a : A} {C : Cycle} (hC : C.IsIn (resolventSet ℂ a)) :
     Commute (rieszIdempotent a C) a := by
-  have hCP : C.IsIn ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).resolventSet := by
+  have hCP :
+      C.IsIn ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).continuousResolventSet := by
     rwa [resolventSet_mulLeftPMap]
   change rieszIdempotent a C * a = a * rieszIdempotent a C
   rw [rieszIdempotent_mul_eq_rieszProjection_apply hC]
@@ -622,7 +617,8 @@ theorem rieszIdempotent_exists_mul_right_of_windingNumber_zero {a : A} {C : Cycl
     (hC : C.IsIn (resolventSet ℂ a)) (h0tr : (0 : ℂ) ∉ Cycle.trace C)
     (h0w : Cycle.windingNumber 0 C = 0) :
     ∃ y : A, rieszIdempotent a C = y * a := by
-  have hCP : C.IsIn ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).resolventSet := by
+  have hCP :
+      C.IsIn ((ContinuousLinearMap.mul ℂ A a).toLinearMap.toPMap ⊤).continuousResolventSet := by
     rwa [resolventSet_mulLeftPMap]
   have hinv_cont : ContinuousOn (fun z : ℂ ↦ z⁻¹) (Cycle.trace C) :=
     continuousOn_inv₀.mono fun z hz hzeq ↦ h0tr (hzeq ▸ hz)
@@ -712,14 +708,14 @@ theorem isSpectralCycle_circleCycle_of_isIn {a : A} {s₀ : ℂ} {ρ : ℝ} (hρ
         rw [Cycle.trace_circleCycle, abs_of_pos hρ, Metric.mem_sphere]; exact hdist
       exact hz (Cycle.isIn_iff.mp hC htr)
     rw [heq]
-    exact (spectrum.isCompact a).inter_left Metric.isClosed_closedBall
+    exact (spectrum.isCompact ℂ a).inter_left Metric.isClosed_closedBall
   isClosed_sdiff := by
     rw [spectrum_mulLeftPMap]
     have heq : spectrum ℂ a \ (Metric.ball s₀ ρ ∩ spectrum ℂ a) =
         spectrum ℂ a ∩ (Metric.ball s₀ ρ)ᶜ := by
       ext z; simp only [Set.mem_sdiff, mem_inter_iff, mem_compl_iff]; tauto
     rw [heq]
-    exact (spectrum.isClosed a).inter Metric.isOpen_ball.isClosed_compl
+    exact (spectrum.isClosed ℂ a).inter Metric.isOpen_ball.isClosed_compl
   windingNumber_eq_one s hs :=
     Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (Metric.mem_ball.mp hs.1)
   windingNumber_eq_zero s hs := by
@@ -752,43 +748,44 @@ private lemma spectrum_compress_eq_pmap {a q : A} (hq : IsIdempotentElem q) (hqc
     {S : Submodule ℂ A} (hmem : ∀ x : A, x ∈ S ↔ q * x = x) {B : S →ₗ.[ℂ] S}
     (hdom : ∀ y : S, y ∈ B.domain) (hB : ∀ y : S, (B ⟨y, hdom y⟩ : A) = a * (y : A)) :
     spectrum ℂ (hq.compress a) = B.spectrum := by
-  have hres : resolventSet ℂ (hq.compress a) = B.resolventSet := by
+  have hres : resolventSet ℂ (hq.compress a) = B.continuousResolventSet := by
     ext z; constructor
     · rintro ⟨u, hu⟩
       let r : hq.Corner := ↑u⁻¹
-      have hr1 : (z • q - q * a * q) * r.1 = q := by
+      have hr1 : (z • q - q * a * q) * r.val = q := by
         have h := congrArg Subtype.val u.mul_inv
         rwa [IsIdempotentElem.Corner.val_mul, hu, IsIdempotentElem.Corner.val_sub,
           IsIdempotentElem.Corner.val_algebraMap, IsIdempotentElem.val_compress] at h
-      have hr2 : r.1 * (z • q - q * a * q) = q := by
+      have hr2 : r.val * (z • q - q * a * q) = q := by
         have h := congrArg Subtype.val u.inv_mul
         rwa [IsIdempotentElem.Corner.val_mul, hu, IsIdempotentElem.Corner.val_sub,
           IsIdempotentElem.Corner.val_algebraMap, IsIdempotentElem.val_compress] at h
       let RS : S →L[ℂ] S :=
-        ((ContinuousLinearMap.mul ℂ A r.1).comp S.subtypeL).codRestrict S fun y ↦ by
-          rw [hmem]; change q * (r.1 * (y : A)) = r.1 * (y : A)
+        ((ContinuousLinearMap.mul ℂ A r.val).comp S.subtypeL).codRestrict S fun y ↦ by
+          rw [hmem]; change q * (r.val * (y : A)) = r.val * (y : A)
           rw [← mul_assoc, hq.mul_corner_val]
-      refine LinearPMap.IsResolventAt.mem_resolventSet (R := RS) ⟨fun y ↦ hdom (RS y), ?_, ?_⟩
+      refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := RS)
+        ⟨fun y ↦ hdom (RS y), ?_, ?_⟩
       · intro y; apply Subtype.ext
-        have hy : q * (y : A) = (y : A) := (hmem _).mp y.2
-        change z • (r.1 * (y : A)) - (B ⟨RS y, hdom (RS y)⟩ : A) = (y : A)
-        rw [hB]; change z • (r.1 * (y : A)) - a * (r.1 * (y : A)) = (y : A)
-        have haq : q * a * q * r.1 = a * r.1 := by
-          rw [mul_assoc (q * a) q r.1, hq.mul_corner_val, hqcomm.eq, mul_assoc a q r.1,
+        have hy : q * (y : A) = (y : A) := (hmem _).mp y.property
+        change z • (r.val * (y : A)) - (B ⟨RS y, hdom (RS y)⟩ : A) = (y : A)
+        rw [hB]; change z • (r.val * (y : A)) - a * (r.val * (y : A)) = (y : A)
+        have haq : q * a * q * r.val = a * r.val := by
+          rw [mul_assoc (q * a) q r.val, hq.mul_corner_val, hqcomm.eq, mul_assoc a q r.val,
             hq.mul_corner_val]
-        calc z • (r.1 * (y : A)) - a * (r.1 * (y : A))
-            = (z • q - q * a * q) * r.1 * (y : A) := by
+        calc z • (r.val * (y : A)) - a * (r.val * (y : A))
+            = (z • q - q * a * q) * r.val * (y : A) := by
               rw [sub_mul, sub_mul, smul_mul_assoc, smul_mul_assoc, hq.mul_corner_val, haq,
                 mul_assoc]
           _ = (y : A) := by rw [hr1, hy]
       · intro x; apply Subtype.ext
-        have hx : q * ((x : S) : A) = ((x : S) : A) := (hmem _).mp x.1.2
-        change r.1 * (z • ((x : S) : A) - (B x : A)) = ((x : S) : A)
+        have hx : q * ((x : S) : A) = ((x : S) : A) := (hmem _).mp x.val.property
+        change r.val * (z • ((x : S) : A) - (B x : A)) = ((x : S) : A)
         have hBx : (B x : A) = a * ((x : S) : A) := by
-          have hx' : x = ⟨x.1, hdom x.1⟩ := Subtype.ext rfl; rw [hx', hB]
+          have hx' : x = ⟨x.val, hdom x.val⟩ := Subtype.ext rfl; rw [hx', hB]
         rw [hBx]
-        calc r.1 * (z • ((x : S) : A) - a * ((x : S) : A))
-            = r.1 * (z • q - q * a * q) * ((x : S) : A) := by
+        calc r.val * (z • ((x : S) : A) - a * ((x : S) : A))
+            = r.val * (z • q - q * a * q) * ((x : S) : A) := by
               rw [mul_assoc, sub_mul, smul_mul_assoc, hx, mul_assoc (q * a) q, hx,
                 hqcomm.eq, mul_assoc a q, hx]
           _ = ((x : S) : A) := by rw [hr2, hx]
@@ -801,28 +798,32 @@ private lemma spectrum_compress_eq_pmap {a q : A} (hq : IsIdempotentElem q) (hqc
         have hEq : (⟨T y, hresAt.mem_domain y⟩ : B.domain) = ⟨T y, hdom (T y)⟩ := Subtype.ext rfl
         rwa [hEq, hB] at h
       have hTS : ∀ y : S, (T ⟨z • (y : A) - a * (y : A), (hmem _).mpr (by
-          rw [mul_sub, mul_smul_comm, ← mul_assoc, hqcomm.eq, mul_assoc, (hmem _).mp y.2])⟩ : A) =
+          rw [mul_sub, mul_smul_comm, ← mul_assoc, hqcomm.eq, mul_assoc,
+            (hmem _).mp y.property])⟩ : A) =
           (y : A) := fun y ↦ by
         have h := congrArg Subtype.val (hresAt.apply_smul_sub ⟨y, hdom y⟩)
         have harg : (z • y - B ⟨y, hdom y⟩ : S) = ⟨z • (y : A) - a * (y : A), (hmem _).mpr (by
-            rw [mul_sub, mul_smul_comm, ← mul_assoc, hqcomm.eq, mul_assoc, (hmem _).mp y.2])⟩ :=
+            rw [mul_sub, mul_smul_comm, ← mul_assoc, hqcomm.eq, mul_assoc,
+              (hmem _).mp y.property])⟩ :=
           Subtype.ext (by change z • (y : A) - (B ⟨y, hdom y⟩ : A) = _; rw [hB])
         rwa [harg] at h
       have hRcomm : ∀ b : A, ∀ y : S,
-          (T ⟨(y : A) * b, (hmem _).mpr (by rw [← mul_assoc, (hmem _).mp y.2])⟩ : A) =
+          (T ⟨(y : A) * b, (hmem _).mpr (by rw [← mul_assoc, (hmem _).mp y.property])⟩ : A) =
           (T y : A) * b := fun b y ↦ by
-        let Tyb : S := ⟨(T y : A) * b, (hmem _).mpr (by rw [← mul_assoc, (hmem _).mp (T y).2])⟩
+        let Tyb : S :=
+          ⟨(T y : A) * b, (hmem _).mpr (by rw [← mul_assoc, (hmem _).mp (T y).property])⟩
         have hEq : z • (Tyb : A) - a * (Tyb : A) = (y : A) * b := by
           change z • ((T y : A) * b) - a * ((T y : A) * b) = (y : A) * b
           rw [← smul_mul_assoc, ← mul_assoc, ← sub_mul, hST y]
         have h := hTS Tyb
         have harg : (⟨z • (Tyb : A) - a * (Tyb : A), (hmem _).mpr (by
-            rw [hEq, ← mul_assoc, (hmem _).mp y.2])⟩ : S) =
-            ⟨(y : A) * b, (hmem _).mpr (by rw [← mul_assoc, (hmem _).mp y.2])⟩ := Subtype.ext hEq
+            rw [hEq, ← mul_assoc, (hmem _).mp y.property])⟩ : S) =
+            ⟨(y : A) * b, (hmem _).mpr (by rw [← mul_assoc, (hmem _).mp y.property])⟩ :=
+          Subtype.ext hEq
         exact (congrArg (fun u : S ↦ (T u : A)) harg).symm.trans h
       let qS : S := ⟨q, (hmem q).mpr hq.eq⟩
       let r₀ : A := (T qS : A)
-      have hr₀_l : q * r₀ = r₀ := (hmem _).mp (T qS).2
+      have hr₀_l : q * r₀ = r₀ := (hmem _).mp (T qS).property
       have hr₀_r : r₀ * q = r₀ := by
         have h := hRcomm q qS
         have harg : (⟨(qS : A) * q, (hmem _).mpr (by
@@ -1054,20 +1055,20 @@ theorem isMinimalIdempotent_iff_isSimpleModule_span {A : Type*}
     have hatom : IsAtom (Ideal.span {p}) := isSimpleModule_iff_isAtom.mp hS
     have hp0 : p ≠ 0 := fun h0 ↦ hatom.1 (by simp [h0])
     have hleft_inv : ∀ y : hp'.Corner, y ≠ 0 → ∃ z : hp'.Corner, z * y = 1 := fun y hy0 ↦ by
-      have hy_val : y.1 ≠ 0 := fun h ↦ hy0 (Subtype.ext h)
-      have hle : Ideal.span {y.1} ≤ Ideal.span {p} :=
+      have hy_val : y.val ≠ 0 := fun h ↦ hy0 (Subtype.ext h)
+      have hle : Ideal.span {y.val} ≤ Ideal.span {p} :=
         Submodule.span_le.mpr (Set.singleton_subset_iff.mpr
-          (Ideal.mem_span_singleton'.mpr ⟨y.1, hp'.corner_val_mul y⟩))
-      have hne : Ideal.span {y.1} ≠ ⊥ := fun hbot ↦
-        hy_val ((Submodule.eq_bot_iff _).mp hbot y.1 (Ideal.subset_span (mem_singleton _)))
-      have heq : Ideal.span {y.1} = Ideal.span {p} := (hatom.le_iff_eq hne).mp hle
+          (Ideal.mem_span_singleton'.mpr ⟨y.val, hp'.corner_val_mul y⟩))
+      have hne : Ideal.span {y.val} ≠ ⊥ := fun hbot ↦
+        hy_val ((Submodule.eq_bot_iff _).mp hbot y.val (Ideal.subset_span (mem_singleton _)))
+      have heq : Ideal.span {y.val} = Ideal.span {p} := (hatom.le_iff_eq hne).mp hle
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp
-        (heq ▸ Ideal.subset_span (mem_singleton p) : p ∈ Ideal.span {y.1})
+        (heq ▸ Ideal.subset_span (mem_singleton p) : p ∈ Ideal.span {y.val})
       refine ⟨hp'.compress r, Subtype.ext ?_⟩
       rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress,
         IsIdempotentElem.Corner.val_one, mul_assoc (p * r), hp'.mul_corner_val y, mul_assoc, hr, hp]
     have hdiv : ∀ {y : hp'.Corner}, IsUnit y ↔ y ≠ 0 := fun {y} ↦ by
-      have : Nontrivial hp'.Corner := nontrivial_corner_of_ne_zero hp' hp0
+      have : Nontrivial hp'.Corner := IsIdempotentElem.Corner.nontrivial hp' hp0
       refine ⟨fun hu ↦ hu.ne_zero, fun hy0 ↦ ?_⟩
       obtain ⟨z, hzy⟩ := hleft_inv y hy0
       have hz0 : z ≠ 0 := fun h0 ↦ one_ne_zero (by rw [← hzy, h0, zero_mul])

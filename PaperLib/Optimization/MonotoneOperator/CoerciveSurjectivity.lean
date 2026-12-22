@@ -69,6 +69,11 @@ under standard Lean axioms:
   `MonotoneOperator.exists_euclid2_opAdd_coercive_surjective`,
   `MonotoneOperator.surjective_convexNormalCone_closedBall_euclid2`,
   `MonotoneOperator.isMaximalMonotone_ofFun_exp_not_coercive`.
+
+## References
+
+* Petru Jebelean, *Potential systems with singular $\Phi$-Laplacian*, arXiv:2406.09090 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -527,13 +532,13 @@ $(x, u) \mapsto \langle x, u \rangle / \|x\|$ tends to $+\infty$ along the filte
 $\mathrm{gra}(A)$ by $\|x\| \to +\infty$. -/
 theorem isSetCoercive_iff_tendsto_graph {A : H → Set H} :
     IsSetCoercive A ↔
-      Tendsto (fun p : graph A ↦ ⟪p.1.1, p.1.2⟫_ℝ / ‖p.1.1‖)
-        (Filter.comap (fun p : graph A ↦ ‖p.1.1‖) atTop) atTop := by
+      Tendsto (fun p : graph A ↦ ⟪p.val.1, p.val.2⟫_ℝ / ‖p.val.1‖)
+        (Filter.comap (fun p : graph A ↦ ‖p.val.1‖) atTop) atTop := by
   rw [isSetCoercive_iff_div, Filter.tendsto_atTop]
   refine ⟨fun h M ↦ ?_, fun h M ↦ ?_⟩
   · obtain ⟨R, _, hR⟩ := h M
     rw [Filter.Eventually, Filter.mem_comap]
-    exact ⟨Set.Ici R, Filter.mem_atTop R, fun p hp ↦ hR p.2 hp⟩
+    exact ⟨Set.Ici R, Filter.mem_atTop R, fun p hp ↦ hR p.property hp⟩
   · have hM := h M
     rw [Filter.Eventually, Filter.mem_comap] at hM
     obtain ⟨S, hS, hsub⟩ := hM

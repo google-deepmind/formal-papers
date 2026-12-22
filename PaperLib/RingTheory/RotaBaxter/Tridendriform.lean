@@ -30,6 +30,11 @@ $\mathbb{Z}$.
   `Prod.not_isSymmetric_fstProjDendriformAlgebra`, `not_isZinbielOp_int_mul`,
   `not_isTridendriformTriple_int_mul`, `not_isZinbielHom_two_smul_id_dualNumber`,
   `not_isDendriformHom_two_smul_id_dualNumber`: `[Nontrivial]` positive and negative witnesses.
+
+## References
+
+* Manuel Ceballos, David A. Towers, *Abelian subalgebras and ideals of maximal dimension in
+  Zinbiel algebras*, arXiv:2202.03214 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,24 +245,24 @@ structures on $A$. -/
 def equivSymmetricDendriform :
     ZinbielAlgebra R A ≃ {D : DendriformAlgebra R A // D.IsSymmetric} where
   toFun Z := ⟨Z.toDendriformAlgebra, Z.isSymmetric_toDendriformAlgebra⟩
-  invFun D := D.2.zinbielAlgebra
+  invFun D := D.property.zinbielAlgebra
   left_inv Z := by ext x y; rfl
-  right_inv D := Subtype.ext D.2.toDendriformAlgebra_zinbielAlgebra
+  right_inv D := Subtype.ext D.property.toDendriformAlgebra_zinbielAlgebra
 
 theorem equivSymmetricDendriform_def :
     (equivSymmetricDendriform :
       ZinbielAlgebra R A ≃ {D : DendriformAlgebra R A // D.IsSymmetric}) =
       ⟨fun Z ↦ ⟨Z.toDendriformAlgebra, Z.isSymmetric_toDendriformAlgebra⟩,
-        fun D ↦ D.2.zinbielAlgebra,
+        fun D ↦ D.property.zinbielAlgebra,
         fun Z ↦ by ext x y; rfl,
-        fun D ↦ Subtype.ext D.2.toDendriformAlgebra_zinbielAlgebra⟩ := rfl
+        fun D ↦ Subtype.ext D.property.toDendriformAlgebra_zinbielAlgebra⟩ := rfl
 
 @[simp, grind =] theorem coe_equivSymmetricDendriform_apply (Z : ZinbielAlgebra R A) :
     (equivSymmetricDendriform Z : DendriformAlgebra R A) = Z.toDendriformAlgebra := rfl
 
 @[simp, grind =] theorem equivSymmetricDendriform_symm_apply
     (D : {D : DendriformAlgebra R A // D.IsSymmetric}) :
-    equivSymmetricDendriform.symm D = D.2.zinbielAlgebra := rfl
+    equivSymmetricDendriform.symm D = D.property.zinbielAlgebra := rfl
 
 end ZinbielAlgebra
 

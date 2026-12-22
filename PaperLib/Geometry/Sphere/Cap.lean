@@ -46,6 +46,11 @@ unit sphere by `Submodule.span ℝ {(p : V), (q : V)}`.
   for orthogonal unit vectors `p, q`, with `TauCeti.inner_greatCircle`, `TauCeti.dist_greatCircle`,
   `TauCeti.greatCircle_eq_iff`, `TauCeti.range_greatCircle`, `TauCeti.hasDerivAt_coe_greatCircle`,
   and `TauCeti.inner_deriv_coe_greatCircle_self`.
+
+## References
+
+* M. Mateljević, N. Mutavdžić, *The Boundary Schwarz lemma for harmonic and pluriharmonic
+  mappings and some generalisations*, arXiv:2111.02384 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -425,7 +430,7 @@ theorem neg_mem_sphereEquator {u : V} {x : sphere (0 : V) 1} :
 
 /-- Involutive antipodal negation on the equator subtype `TauCeti.sphereEquator u`. -/
 instance instInvolutiveNegSphereEquator (u : V) : InvolutiveNeg (sphereEquator u) where
-  neg q := ⟨-(q : sphere (0 : V) 1), neg_mem_sphereEquator.2 q.2⟩
+  neg q := ⟨-(q : sphere (0 : V) 1), neg_mem_sphereEquator.2 q.property⟩
   neg_neg q := Subtype.ext (neg_neg (q : sphere (0 : V) 1))
 
 /-- Coercing `-q` from `TauCeti.sphereEquator u` to `sphere (0 : V) 1` commutes with negation. -/
@@ -501,13 +506,13 @@ def sphereToEquatorIsometryEquiv (e : W ≃ₗᵢ[ℝ] (ℝ ∙ u)ᗮ) :
   toEquiv :=
     { toFun := e.sphereToEquator
       invFun q := ⟨e.symm ⟨((q : sphere (0 : V) 1) : V),
-          Submodule.mem_orthogonal_singleton_iff_inner_left.2 (mem_sphereEquator.1 q.2)⟩,
+          Submodule.mem_orthogonal_singleton_iff_inner_left.2 (mem_sphereEquator.1 q.property)⟩,
         by rw [mem_sphere_zero_iff_norm, norm_map, ← Submodule.norm_coe,
           norm_eq_of_mem_sphere]⟩
       left_inv s := Subtype.ext <| by
         have hs : (⟨((e.sphereToEquator s : sphere (0 : V) 1) : V),
             Submodule.mem_orthogonal_singleton_iff_inner_left.2
-              (mem_sphereEquator.1 (e.sphereToEquator s).2)⟩ : (ℝ ∙ u)ᗮ) = e s :=
+              (mem_sphereEquator.1 (e.sphereToEquator s).property)⟩ : (ℝ ∙ u)ᗮ) = e s :=
           Subtype.ext (coe_sphereToEquator e s)
         exact (congrArg e.symm hs).trans (e.symm_apply_apply s)
       right_inv q := Subtype.ext <| Subtype.ext <| by
@@ -533,7 +538,7 @@ theorem coe_sphereToEquatorIsometryEquiv_symm_apply (e : W ≃ₗᵢ[ℝ] (ℝ �
     (q : sphereEquator u) :
     (e.sphereToEquatorIsometryEquiv.symm q : W) =
       e.symm ⟨((q : sphere (0 : V) 1) : V),
-        Submodule.mem_orthogonal_singleton_iff_inner_left.2 (mem_sphereEquator.1 q.2)⟩ :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.2 (mem_sphereEquator.1 q.property)⟩ :=
   (rfl)
 
 /-- `LinearIsometryEquiv.sphereToEquatorIsometryEquiv` commutes with antipodal negation. -/
@@ -575,7 +580,7 @@ theorem coe_sphereToEquatorHomeomorph_apply (e : W ≃ₗᵢ[ℝ] (ℝ ∙ u)ᗮ
 theorem coe_sphereToEquatorHomeomorph_symm_apply (e : W ≃ₗᵢ[ℝ] (ℝ ∙ u)ᗮ) (q : sphereEquator u) :
     (e.sphereToEquatorHomeomorph.symm q : W) =
       e.symm ⟨((q : sphere (0 : V) 1) : V),
-        Submodule.mem_orthogonal_singleton_iff_inner_left.2 (mem_sphereEquator.1 q.2)⟩ :=
+        Submodule.mem_orthogonal_singleton_iff_inner_left.2 (mem_sphereEquator.1 q.property)⟩ :=
   (rfl)
 
 /-- `LinearIsometryEquiv.sphereToEquatorHomeomorph` commutes with antipodal negation. -/

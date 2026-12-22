@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
@@ -41,12 +42,10 @@ $a_n(T^*) = a_n(T)$ for compact operators, and the lifting/extension dualities $
   `NormedSpace.hasMetricExtensionProperty_lp_infty`: $\ell_1(I, \mathbb{K})$ has the metric
   lifting property and $\ell_\infty(I, \mathbb{K})$ has the metric extension property.
 * `ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_hasMetricLiftingProperty`,
-  `ContinuousLinearMap.singularValue_eq_kolmogorovNumber_lp_one`,
   `ContinuousLinearMap.singularValue_eq_gelfandNumber_of_hasMetricExtensionProperty`,
   `ContinuousLinearMap.singularValue_eq_gelfandNumber_lp_infty`: equality $a_n(T) = \delta_n(T)$
-  on metric-lifting domains (and arbitrary-universe $\ell_1(I, \mathbb{K})$) and
-  $a_n(T) = c_n(T)$ on metric-extending codomains (and arbitrary-universe
-  $\ell_\infty(I, \mathbb{K})$).
+  on metric-lifting domains and $a_n(T) = c_n(T)$ on metric-extending codomains (and
+  arbitrary-universe $\ell_\infty(I, \mathbb{K})$).
 * `ContinuousLinearMap.isCompactOperator_iff_forall_exists_finiteDimensional_quotient`:
   characterization of compact operators into a Banach space by arbitrarily small finite-dimensional
   quotient norms.
@@ -58,6 +57,11 @@ $a_n(T^*) = a_n(T)$ for compact operators, and the lifting/extension dualities $
 * `ContinuousLinearMap.kolmogorovNumber_precomp_eq_of_lifting_of_extension`,
   `ContinuousLinearMap.gelfandNumber_precomp_eq_of_compact_of_lifting_of_extension`: adjoint
   identities $\delta_n(T^*) = \delta_n(T)$ and $c_n(T^*) = c_n(T)$ under lifting and extension.
+
+## References
+
+* Asuman Güven Aksoy, Daniel Akech Thiong, *Equality in Degrees of Compactness: Schauder's
+  Theorem and s-numbers*, arXiv:2306.03629 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +156,7 @@ theorem isLambdaInjective_one_iff_hasMetricExtensionProperty
     refine ⟨le_rfl, inferInstance, fun X _ _ _ M hM T ↦ ?_⟩
     have : IsClosed (M : Set X) := by
       have hcomp :=
-        (completeSpace_iff_isComplete_range isometry_subtype_coe.isUniformInducing).mp hM
+        (completeSpace_iff_isComplete_range isometry_subtypeVal.isUniformInducing).mp hM
       simpa using hcomp.isClosed
     obtain ⟨S, hSext, hSnorm⟩ := hY X M T
     refine ⟨S, fun y ↦ DFunLike.congr_fun hSext y, ?_⟩
@@ -328,33 +332,20 @@ private lemma singularValue_eq_gelfandNumber_of_extend
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hlt : T.gelfandNumber n < T.gelfandNumber n + ⟨ε, hε.le⟩ := by
     exact_mod_cast (lt_add_of_pos_right (T.gelfandNumber n : ℝ) hε)
-  obtain ⟨M, hMcodim, hMnorm⟩ := T.exists_nnnorm_comp_subtypeL_lt_of_gelfandNumber_lt hlt
-  let Mbar : Submodule 𝕜 E := M.topologicalClosure
-  have hMle : M ≤ Mbar := M.le_topologicalClosure
-  have hMbar_codim : Module.rank 𝕜 (E ⧸ Mbar) ≤ n := by
-    have hsurj : Function.Surjective (Submodule.factor hMle) := Submodule.factor_surjective hMle
-    exact (LinearMap.rank_le_of_surjective _ hsurj).trans hMcodim
-  have : IsClosed (Mbar : Set E) := M.isClosed_topologicalClosure
-  have hMbar_norm : ‖T ∘L Mbar.subtypeL‖ ≤ ‖T ∘L M.subtypeL‖ := by
-    refine opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
-    have hclosed : IsClosed {z : E | ‖T z‖ ≤ ‖T ∘L M.subtypeL‖ * ‖z‖} :=
-      isClosed_le (continuous_norm.comp T.continuous)
-        (continuous_const.mul continuous_norm)
-    have hsub : (M : Set E) ⊆ {z : E | ‖T z‖ ≤ ‖T ∘L M.subtypeL‖ * ‖z‖} := fun z hz ↦ by
-      simpa using (T ∘L M.subtypeL).le_opNorm ⟨z, hz⟩
-    exact (hclosed.closure_subset_iff.mpr hsub) x.2
-  obtain ⟨S, hSext, hSnorm⟩ := hext Mbar (T ∘L Mbar.subtypeL)
+  obtain ⟨M, hMclosed, hMcodim, hMnorm⟩ := T.exists_nnnorm_comp_subtypeL_lt hlt
+  have : IsClosed (M : Set E) := hMclosed
+  obtain ⟨S, hSext, hSnorm⟩ := hext M (T ∘L M.subtypeL)
   let R : E →L[𝕜] F := T - S
-  have hker : Mbar ≤ LinearMap.ker (R : E →ₗ[𝕜] F) := by
+  have hker : M ≤ LinearMap.ker (R : E →ₗ[𝕜] F) := by
     intro x hx
     have hSx : S x = T x := DFunLike.congr_fun hSext ⟨x, hx⟩
     change T x - S x = 0
     rw [hSx, sub_self]
-  have hRfact : (Mbar.liftQ (R : E →ₗ[𝕜] F) hker).comp Mbar.mkQ = (R : E →ₗ[𝕜] F) :=
+  have hRfact : (M.liftQ (R : E →ₗ[𝕜] F) hker).comp M.mkQ = (R : E →ₗ[𝕜] F) :=
     LinearMap.ext fun _ ↦ rfl
-  have hQfd : FiniteDimensional 𝕜 (E ⧸ Mbar) := finiteDimensional_of_rank_le_nat hMbar_codim
+  have hQfd : FiniteDimensional 𝕜 (E ⧸ M) := finiteDimensional_of_rank_le_nat hMcodim
   have hRrange_eq : LinearMap.range (R : E →ₗ[𝕜] F) =
-      LinearMap.range (Mbar.liftQ (R : E →ₗ[𝕜] F) hker) := by
+      LinearMap.range (M.liftQ (R : E →ₗ[𝕜] F) hker) := by
     conv_lhs => rw [← hRfact]
     rw [LinearMap.range_comp, Submodule.range_mkQ, Submodule.map_top]
   have hRfd : FiniteDimensional 𝕜 (LinearMap.range (R : E →ₗ[𝕜] F)) := by
@@ -362,9 +353,9 @@ private lemma singularValue_eq_gelfandNumber_of_extend
     exact inferInstance
   have hRrank : R.rank ≤ n := by
     rw [LinearMap.rank, ← Module.finrank_eq_rank, hRrange_eq]
-    have h1 := LinearMap.finrank_range_le (Mbar.liftQ (R : E →ₗ[𝕜] F) hker)
-    have h2 : Module.finrank 𝕜 (E ⧸ Mbar) ≤ n := by
-      exact_mod_cast (Module.finrank_eq_rank 𝕜 (E ⧸ Mbar)).trans_le hMbar_codim
+    have h1 := LinearMap.finrank_range_le (M.liftQ (R : E →ₗ[𝕜] F) hker)
+    have h2 : Module.finrank 𝕜 (E ⧸ M) ≤ n := by
+      exact_mod_cast (Module.finrank_eq_rank 𝕜 (E ⧸ M)).trans_le hMcodim
     exact_mod_cast h1.trans h2
   have ha_le : (T.singularValue n : ℝ) ≤ ‖S‖ := by
     have h1 := T.singularValue_le_nnnorm_sub hRrank
@@ -373,8 +364,7 @@ private lemma singularValue_eq_gelfandNumber_of_extend
     exact_mod_cast h1
   have hMnorm' : ‖T ∘L M.subtypeL‖ ≤ (T.gelfandNumber n : ℝ) + ε := by exact_mod_cast hMnorm.le
   calc (T.singularValue n : ℝ) ≤ ‖S‖ := ha_le
-    _ = ‖T ∘L Mbar.subtypeL‖ := hSnorm
-    _ ≤ ‖T ∘L M.subtypeL‖ := hMbar_norm
+    _ = ‖T ∘L M.subtypeL‖ := hSnorm
     _ ≤ (T.gelfandNumber n : ℝ) + ε := hMnorm'
 
 section LiftingExtension
@@ -419,16 +409,6 @@ theorem singularValue_eq_kolmogorovNumber_of_hasMetricLiftingProperty [CompleteS
     exact hS_le.trans (hS'norm.trans (mul_le_mul_of_nonneg_left hT'_le (by positivity)))
   exact ⟨S, hSlift, hSnorm⟩
 
-/-- **Carl--Stephani Proposition 2.2.3 for `ℓ₁(I, 𝕜)` across arbitrary universes.** For any
-complete nontrivially normed field `𝕜`, index type `I`, Banach space `F`, and bounded operator
-`T : ℓ₁(I, 𝕜) →L[𝕜] F`, `aₙ(T) = δₙ(T)` for every `n : ℕ`. -/
-theorem singularValue_eq_kolmogorovNumber_lp_one [CompleteSpace 𝕜]
-    {I : Type v} {F : Type w} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
-    (T : lp (fun _ : I ↦ 𝕜) 1 →L[𝕜] F) (n : ℕ) :
-    T.singularValue n = T.kolmogorovNumber n :=
-  singularValue_eq_kolmogorovNumber_of_lift T n fun G _ _ hδ ↦
-    NormedSpace.exists_lift_lp_one 𝕜 I F G (G.mkQL ∘L T) hδ
-
 /-- **Carl--Stephani Proposition 2.3.3.** If `F` has the metric extension property and `E`, `F`
 are Banach spaces, then `aₙ(T) = cₙ(T)` for every `T : E →L[𝕜] F` and `n : ℕ`. -/
 theorem singularValue_eq_gelfandNumber_of_hasMetricExtensionProperty
@@ -443,8 +423,8 @@ theorem singularValue_eq_gelfandNumber_of_hasMetricExtensionProperty
   let jM : Mlift →L[𝕜] Mbar :=
     { toLinearMap :=
         ((ULift.moduleEquiv (R := 𝕜) (M := E)).toLinearMap.domRestrict Mlift).codRestrict Mbar
-          fun x ↦ x.2
-      cont := continuous_induced_rng.mpr (continuous_uliftDown.comp continuous_subtype_val) }
+          fun x ↦ x.property
+      cont := continuous_induced_rng.mpr (continuous_uliftDown.comp continuous_subtypeVal) }
   obtain ⟨Slift, hSext, hSnorm⟩ := hF (ULift.{u} E) Mlift (U ∘L jM)
   let upL : E →L[𝕜] ULift.{u} E :=
     { toLinearMap := ULift.moduleEquiv.symm.toLinearMap
@@ -452,10 +432,10 @@ theorem singularValue_eq_gelfandNumber_of_hasMetricExtensionProperty
   let S : E →L[𝕜] F := Slift ∘L upL
   have hSext' : S ∘L Mbar.subtypeL = U := by
     ext x
-    exact DFunLike.congr_fun hSext ⟨ULift.up x.1, x.2⟩
+    exact DFunLike.congr_fun hSext ⟨ULift.up x.val, x.property⟩
   have hSnorm_le : ‖S‖ ≤ ‖U‖ := by
     have hjM_le : ‖jM‖ ≤ 1 := opNorm_le_bound _ zero_le_one fun x ↦ by
-      change ‖x.1.down‖ ≤ 1 * ‖x.1‖; simp
+      change ‖x.val.down‖ ≤ 1 * ‖x.val‖; simp
     have hup_le : ‖upL‖ ≤ 1 := opNorm_le_bound _ zero_le_one fun x ↦ by
       change ‖ULift.up x‖ ≤ 1 * ‖x‖; simp
     calc ‖S‖ ≤ ‖Slift‖ * ‖upL‖ := opNorm_comp_le Slift upL
@@ -479,8 +459,8 @@ theorem singularValue_eq_gelfandNumber_lp_infty {𝕜 : Type u} [RCLike 𝕜]
     (T : E →L[𝕜] lp (fun _ : I ↦ 𝕜) ⊤) (n : ℕ) :
     T.singularValue n = T.gelfandNumber n := by
   refine singularValue_eq_gelfandNumber_of_extend T n fun Mbar _ U ↦ ?_
-  obtain ⟨S, hSext, hSnorm⟩ := PaperLib.NormedSpace.exists_extension_lp_infty Mbar U
-  exact ⟨S, ContinuousLinearMap.ext fun y ↦ hSext y, hSnorm⟩
+  obtain ⟨S, hSext, hSnorm⟩ := Mbar.exists_extension_lpInfty U
+  exact ⟨S, hSext, congrArg NNReal.toReal hSnorm⟩
 
 end LiftingExtension
 
@@ -557,10 +537,10 @@ theorem isCompactOperator_iff_forall_exists_finiteDimensional_quotient [Complete
       linarith
     obtain ⟨u, hut, huball⟩ := Set.mem_iUnion₂.mp
       (htcover (mem_closedBall_zero_iff.mpr hgnorm))
-    refine Set.mem_iUnion₂.mpr ⟨u.1, ⟨u, hut, rfl⟩, Metric.mem_ball.mpr ?_⟩
-    have hgu : ‖g - u.1‖ < δ := by simpa [dist_eq_norm] using Metric.mem_ball.mp huball
-    calc dist (T x) u.1 = ‖T x - u.1‖ := dist_eq_norm _ _
-      _ ≤ ‖T x - g‖ + ‖g - u.1‖ := norm_sub_le_norm_sub_add_norm_sub (T x) g u.1
+    refine Set.mem_iUnion₂.mpr ⟨u.val, ⟨u, hut, rfl⟩, Metric.mem_ball.mpr ?_⟩
+    have hgu : ‖g - u.val‖ < δ := by simpa [dist_eq_norm] using Metric.mem_ball.mp huball
+    calc dist (T x) u.val = ‖T x - u.val‖ := dist_eq_norm _ _
+      _ ≤ ‖T x - g‖ + ‖g - u.val‖ := norm_sub_le_norm_sub_add_norm_sub (T x) g u.val
       _ < δ + δ := add_lt_add hTxg hgu
       _ < ε := by simp only [δ]; linarith
 
@@ -590,7 +570,7 @@ private lemma rank_image_comap_le {𝕜 : Type u} {M N : Type*} [DivisionRing �
     (S.domRestrict (W.comap V.subtype)).codRestrict _ fun ⟨x, hx⟩ ↦ ⟨x, hx, rfl⟩
   have hφ_surj : Function.Surjective φ := fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩
   let ψ : W.comap V.subtype →ₗ[𝕜] W :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hψ_inj : Function.Injective ψ :=

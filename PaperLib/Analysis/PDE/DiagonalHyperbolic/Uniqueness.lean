@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -43,6 +44,12 @@ via characteristic Duhamel transport and iterated Volterra factorial bounds.
   `DiagonalHyperbolic.exists_exteriorConeField_ne_zero_in_trapezoidCone`,
   `DiagonalHyperbolic.exists_dampedTransportWitness_ne_zero_in_trapezoidCone`: smooth transport
   fields establishing non-vacuity and exact sharpness of the trapezoidal base radius.
+
+## References
+
+* Yuusuke Sugiyama, *Global existence and Blow-up for the 1D damped compressible Euler equations
+  with time and space dependent perturbation*, arXiv:2212.11072 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

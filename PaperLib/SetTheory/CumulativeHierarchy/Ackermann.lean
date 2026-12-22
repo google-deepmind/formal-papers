@@ -140,15 +140,15 @@ theorem lt_ackermannTower_succ (n : ℕ) : n < ackermannTower (n + 1) :=
 /-- Ackermann's binary coding map $\mathrm{ack} : \mathbb{N} \to V$, sending each $m \in \mathbb{N}$
 by strong recursion to $\{\mathrm{ack}(n) \mid n < m \text{ and } \mathrm{bit}(m, n) = 1\}$. -/
 noncomputable def ackermann (m : ℕ) : ZFSet.{u} :=
-  ZFSet.range (fun k : ULift.{u} {n : ℕ // n < m ∧ m.testBit n = true} ↦ ackermann k.down.1)
+  ZFSet.range (fun k : ULift.{u} {n : ℕ // n < m ∧ m.testBit n = true} ↦ ackermann k.down.val)
 termination_by m
-decreasing_by exact k.down.2.1
+decreasing_by exact k.down.property.1
 
 /-- Definitional unfolding of `ackermann` as the range over set binary bit positions below `m`. -/
 theorem ackermann_def (m : ℕ) :
     ackermann.{u} m =
       ZFSet.range (fun k : ULift.{u} {n : ℕ // n < m ∧ m.testBit n = true} ↦
-        ackermann.{u} k.down.1) := by
+        ackermann.{u} k.down.val) := by
   rw [ackermann]
 
 /-! ### Bit-membership equivalence, injectivity, and bitwise Boolean homomorphisms -/
@@ -163,7 +163,7 @@ private lemma lt_of_testBit_eq_true {m n : ℕ} (h : m.testBit n = true) : n < m
 theorem mem_ackermann_iff {m : ℕ} {y : ZFSet.{u}} :
     y ∈ ackermann.{u} m ↔ ∃ n : ℕ, m.testBit n = true ∧ ackermann.{u} n = y := by
   rw [ackermann_def, mem_range]
-  exact ⟨fun ⟨k, hk⟩ ↦ ⟨k.down.1, k.down.2.2, hk⟩,
+  exact ⟨fun ⟨k, hk⟩ ↦ ⟨k.down.val, k.down.property.2, hk⟩,
     fun ⟨n, hn, hy⟩ ↦ ⟨ULift.up ⟨n, lt_of_testBit_eq_true hn, hn⟩, hy⟩⟩
 
 /-- Ackermann's coding map $\mathrm{ack} : \mathbb{N} \to \mathrm{ZFSet}$ is injective. -/
@@ -354,7 +354,7 @@ Ackermann's coding map to $\mathrm{Fin}(t_k)$. -/
 noncomputable def ackermannStageEquiv (k : ℕ) :
     Fin (ackermannTower k) ≃ V_ (k : Ordinal.{u}) :=
   Equiv.ofBijective
-    (fun i ↦ ⟨ackermann.{u} i, ackermann_mem_vonNeumann_natCast_iff.2 i.2⟩)
+    (fun i ↦ ⟨ackermann.{u} i, ackermann_mem_vonNeumann_natCast_iff.2 i.isLt⟩)
     ⟨fun i j h ↦ Fin.ext (ackermann_injective (Subtype.ext_iff.1 h)),
       fun ⟨x, hx⟩ ↦ by
         obtain ⟨n, hn, rfl⟩ := mem_vonNeumann_natCast_iff_exists_ackermann.1 hx
@@ -364,7 +364,7 @@ noncomputable def ackermannStageEquiv (k : ℕ) :
 theorem ackermannStageEquiv_def (k : ℕ) :
     ackermannStageEquiv.{u} k =
       Equiv.ofBijective
-        (fun i ↦ ⟨ackermann.{u} i, ackermann_mem_vonNeumann_natCast_iff.2 i.2⟩)
+        (fun i ↦ ⟨ackermann.{u} i, ackermann_mem_vonNeumann_natCast_iff.2 i.isLt⟩)
         ⟨fun i j h ↦ Fin.ext (ackermann_injective (Subtype.ext_iff.1 h)),
           fun ⟨x, hx⟩ ↦ by
             obtain ⟨n, hn, rfl⟩ := mem_vonNeumann_natCast_iff_exists_ackermann.1 hx
@@ -375,7 +375,7 @@ theorem ackermannStageEquiv_def (k : ℕ) :
 member of $V_k$. -/
 theorem ackermannStageEquiv_apply (k : ℕ) (i : Fin (ackermannTower k)) :
     ackermannStageEquiv.{u} k i =
-      ⟨ackermann.{u} i, ackermann_mem_vonNeumann_natCast_iff.2 i.2⟩ := by
+      ⟨ackermann.{u} i, ackermann_mem_vonNeumann_natCast_iff.2 i.isLt⟩ := by
   rfl
 
 /-- Coercing `ackermannStageEquiv k i` to `ZFSet` yields `ackermann i`. -/

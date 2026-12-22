@@ -55,6 +55,11 @@ between $r = 2$ and $r = 4$.
   `BaumslagSolitar.not_isAbstractlyCommensurable_ascendingGBS_two_four`,
   `BaumslagSolitar.not_isAbstractlyCommensurable_two_four_four_sixteen`: commensurability
   witnesses and the main incommensurability theorems.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,10 +305,10 @@ def homEquiv (k : ℕ) (r : ℤ) (hr : r ≠ 0) (G : Type*) [Group G] :
       {p : G × (Fin k → G) // ∀ i : Fin k, p.2 i * p.1 * (p.2 i)⁻¹ = p.1 ^ r} where
   toFun φ := ⟨(φ (q k r hr), fun i ↦ φ (t k r hr i)), fun i ↦ by
     simpa only [map_mul, map_inv, map_zpow] using congrArg φ (conj_t_q k r hr i)⟩
-  invFun p := lift p.1.1 p.1.2 p.2
+  invFun p := lift p.val.1 p.val.2 p.property
   left_inv φ := hom_ext (by simp) fun i ↦ by simp
-  right_inv p := Subtype.ext (Prod.ext (lift_q p.1.1 p.1.2 p.2)
-    (funext fun i ↦ lift_t p.1.1 p.1.2 p.2 i))
+  right_inv p := Subtype.ext (Prod.ext (lift_q p.val.1 p.val.2 p.property)
+    (funext fun i ↦ lift_t p.val.1 p.val.2 p.property i))
 
 /-- Forward evaluation of `AscendingGBS.homEquiv`. -/
 @[simp, grind =] theorem homEquiv_apply (k : ℕ) (r : ℤ) (hr : r ≠ 0) {G : Type*} [Group G]
@@ -313,12 +318,12 @@ def homEquiv (k : ℕ) (r : ℤ) (hr : r ≠ 0) (G : Type*) [Group G] :
 /-- Evaluation of `(AscendingGBS.homEquiv k r hr G).symm p` on `q`. -/
 @[simp, grind =] theorem homEquiv_symm_apply_q (k : ℕ) (r : ℤ) (hr : r ≠ 0) {G : Type*} [Group G]
     (p : {p : G × (Fin k → G) // ∀ i : Fin k, p.2 i * p.1 * (p.2 i)⁻¹ = p.1 ^ r}) :
-    (homEquiv k r hr G).symm p (q k r hr) = p.1.1 := lift_q p.1.1 p.1.2 p.2
+    (homEquiv k r hr G).symm p (q k r hr) = p.val.1 := lift_q p.val.1 p.val.2 p.property
 
 /-- Evaluation of `(AscendingGBS.homEquiv k r hr G).symm p` on `t i`. -/
 @[simp, grind =] theorem homEquiv_symm_apply_t (k : ℕ) (r : ℤ) (hr : r ≠ 0) {G : Type*} [Group G]
     (p : {p : G × (Fin k → G) // ∀ i : Fin k, p.2 i * p.1 * (p.2 i)⁻¹ = p.1 ^ r}) (i : Fin k) :
-    (homEquiv k r hr G).symm p (t k r hr i) = p.1.2 i := lift_t p.1.1 p.1.2 p.2 i
+    (homEquiv k r hr G).symm p (t k r hr i) = p.val.2 i := lift_t p.val.1 p.val.2 p.property i
 
 /-- The generators `q` and `t i` (`i : Fin k`) generate `AscendingGBS k r hr`. -/
 @[simp] theorem closure_q_t (k : ℕ) (r : ℤ) (hr : r ≠ 0) :
@@ -332,7 +337,7 @@ def homEquiv (k : ℕ) (r : ℤ) (hr : r ≠ 0) (G : Type*) [Group G] :
     hom_ext (by simp [φ]) fun i ↦ by simp [φ]
   exact eq_top_iff.mpr fun x _ ↦ by
     have hx : (φ x : AscendingGBS k r hr) = x := DFunLike.congr_fun hcomp x
-    exact hx ▸ (φ x).2
+    exact hx ▸ (φ x).property
 
 /-- Every `AscendingGBS k r hr` is a generalized Baumslag–Solitar group. -/
 theorem isGeneralizedBaumslagSolitar (k : ℕ) (r : ℤ) (hr : r ≠ 0) :
@@ -661,7 +666,7 @@ private theorem bsMulKerFromAscendingGBS_surjective (n : ℕ) (hn : 0 < n) (r : 
     simpa only [mul_one] using ((show x ∈ Stab from hStab_top ▸ Subgroup.mem_top x) 1 h1U).1
   have hmod : bsMulModHom n (m₁ := m₁) (m₂ := m₂) (by rw [hm₁])
       (by rw [hm₂]; exact dvd_mul_right _ _) ((a m₁ m₂) ^ (-(i.val : ℤ)) * x) = 1 := by
-    rw [← hg]; exact (φ g).2
+    rw [← hg]; exact (φ g).property
   rw [map_mul, map_zpow, bsMulModHom_a, (mem_bsMulKer_iff n _ _).mp hx, mul_one] at hmod
   have hi_zmod : (i.val : ZMod n) = 0 := by
     simpa only [toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul, mul_one, toAdd_one,
@@ -689,7 +694,7 @@ noncomputable def bsMulKerMulEquiv (n : ℕ) (hn : 0 < n) (r : ℤ) (hr : r ≠ 
     {m₁ m₂ : ℤ} (hm₁ : m₁ = (n : ℤ)) (hm₂ : m₂ = (n : ℤ) * r) :
     ((bsMulKerMulEquiv n hn r hr hm₁ hm₂).symm (AscendingGBS.q n r hr) : BaumslagSolitar m₁ m₂) =
       (a m₁ m₂) ^ (n : ℤ) := by
-  change (bsMulKerFromAscendingGBS n r hr hm₁ hm₂ (AscendingGBS.q n r hr)).1 = _
+  change (bsMulKerFromAscendingGBS n r hr hm₁ hm₂ (AscendingGBS.q n r hr)).val = _
   simp [bsMulKerFromAscendingGBS]
 
 /-- Inverse evaluation of `bsMulKerMulEquiv` on `AscendingGBS.t i`. -/
@@ -697,7 +702,7 @@ noncomputable def bsMulKerMulEquiv (n : ℕ) (hn : 0 < n) (r : ℤ) (hr : r ≠ 
     {m₁ m₂ : ℤ} (hm₁ : m₁ = (n : ℤ)) (hm₂ : m₂ = (n : ℤ) * r) (i : Fin n) :
     ((bsMulKerMulEquiv n hn r hr hm₁ hm₂).symm (AscendingGBS.t n r hr i) : BaumslagSolitar m₁ m₂) =
       (a m₁ m₂) ^ (-(i.val : ℤ)) * t m₁ m₂ * (a m₁ m₂) ^ (i.val : ℤ) := by
-  change (bsMulKerFromAscendingGBS n r hr hm₁ hm₂ (AscendingGBS.t n r hr i)).1 = _
+  change (bsMulKerFromAscendingGBS n r hr hm₁ hm₂ (AscendingGBS.t n r hr i)).val = _
   simp [bsMulKerFromAscendingGBS]
 
 /-- Every `BaumslagSolitar m₁ m₂` with `m₁ = n > 0` and `m₂ = n * r` (`r ≠ 0`) is abstractly
@@ -1051,7 +1056,8 @@ private theorem vertexIndex_const (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G
   induction P with
   | nil => rfl
   | cons _ e ih =>
-    have hd := vertexIndex_eq_of_dart hk hr2 H e.1; rw [e.2.1, e.2.2] at hd; exact ih.trans hd
+    have hd := vertexIndex_eq_of_dart hk hr2 H e.val; rw [e.property.1, e.property.2] at hd; exact
+        ih.trans hd
 
 private noncomputable def hGen (H : Subgroup G[k, r, hr]) [H.FiniteIndex] (v : T[k, r, hr].V) : H :=
   ⟨(vertexGen v) ^ (vertexIndex H v : ℤ), (vertexIndex_spec H v).2.2⟩
@@ -1064,10 +1070,10 @@ private theorem hGen_zpow_injective (H : Subgroup G[k, r, hr]) [H.FiniteIndex] (
     (vertexGen_zpow_injective v hcoe)
 private theorem mem_stabilizer_H_iff (H : Subgroup G[k, r, hr]) [H.FiniteIndex] (v : T[k, r, hr].V)
     (x : H) : (x : G[k, r, hr]) • v = v ↔ ∃ n : ℤ, x = (hGen H v) ^ n := by
-  refine ⟨fun hx ↦ ?_, fun ⟨n, hn⟩ ↦ (mem_stabilizer_iff_exists_zpow v x.1).mpr
+  refine ⟨fun hx ↦ ?_, fun ⟨n, hn⟩ ↦ (mem_stabilizer_iff_exists_zpow v x.val).mpr
     ⟨(vertexIndex H v : ℤ) * n, by rw [hn, Subgroup.coe_zpow, hGen, ← zpow_mul]⟩⟩
-  obtain ⟨m, hm⟩ := (mem_stabilizer_iff_exists_zpow v x.1).mp hx
-  obtain ⟨n, rfl⟩ := (vertexGen_zpow_mem_iff H v m).mp (hm ▸ x.2)
+  obtain ⟨m, hm⟩ := (mem_stabilizer_iff_exists_zpow v x.val).mp hx
+  obtain ⟨n, rfl⟩ := (vertexGen_zpow_mem_iff H v m).mp (hm ▸ x.property)
   exact ⟨n, Subtype.ext (by simp only [hGen, Subgroup.coe_zpow, ← zpow_mul, hm])⟩
 private theorem hGen_src_of_ascending (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr])
     [H.FiniteIndex] (D : T[k, r, hr].E)
@@ -1084,9 +1090,9 @@ private theorem hGen_tgt_of_descending (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgr
     rw [bassSerreProj_rev_snd, hD]; rfl
   simpa only [src_rev, tgt_rev] using hGen_src_of_ascending hk hr2 H (T[k, r, hr].rev D) hrev
 private theorem hGen_conj (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr]) [H.FiniteIndex]
-    (h : H) (v : T[k, r, hr].V) : h * hGen H v * h⁻¹ = hGen H (h.1 • v) := by
+    (h : H) (v : T[k, r, hr].V) : h * hGen H v * h⁻¹ = hGen H (h.val • v) := by
   apply Subtype.ext; simp only [Subgroup.coe_mul, InvMemClass.coe_inv, hGen]
-  rw [vertexIndex_const hk hr2 H (h.1 • v) v, vertexGen_smul, conj_zpow]
+  rw [vertexIndex_const hk hr2 H (h.val • v) v, vertexGen_smul, conj_zpow]
 private theorem exists_common_zpow_hGen (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subgroup G[k, r, hr])
     [H.FiniteIndex] (v w : T[k, r, hr].V) :
     ∃ a b : ℤ, a ≠ 0 ∧ b ≠ 0 ∧ (hGen H v) ^ a = (hGen H w) ^ b := by
@@ -1095,11 +1101,11 @@ private theorem exists_common_zpow_hGen (hk : 1 ≤ k) (hr2 : 2 ≤ r) (H : Subg
   | nil => exact ⟨1, 1, one_ne_zero, one_ne_zero, rfl⟩
   | cons _ e ih =>
     obtain ⟨a, b, ha, hb, heq⟩ := ih
-    cases hdir : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE e.1).2
-    · have hd := hGen_tgt_of_descending hk hr2 H e.1 hdir; rw [e.2.1, e.2.2] at hd
+    cases hdir : ((𝔸[k, r, hr].bassSerrePathProj v₀[k]).mapE e.val).2
+    · have hd := hGen_tgt_of_descending hk hr2 H e.val hdir; rw [e.property.1, e.property.2] at hd
       refine ⟨a * r, b, mul_ne_zero ha hr, hb, ?_⟩
       rw [zpow_mul, heq, ← zpow_mul, mul_comm b r, zpow_mul, ← hd]
-    · have hd := hGen_src_of_ascending hk hr2 H e.1 hdir; rw [e.2.1, e.2.2] at hd
+    · have hd := hGen_src_of_ascending hk hr2 H e.val hdir; rw [e.property.1, e.property.2] at hd
       exact ⟨a, r * b, ha, mul_ne_zero hr hb, by rw [heq, hd, ← zpow_mul]⟩
 
 private def loopDart (i : Fin k) : (TauCeti.SerreGraph.rose (Fin k)).E := (i, true)
@@ -1220,25 +1226,25 @@ private theorem minSet_loopElem_ne (hk : 2 ≤ k) :
 
 private theorem path_isCommensurableConj_iff_isElliptic (hk : 2 ≤ k) (hr2 : 2 ≤ r)
     (H : Subgroup G[k, r, hr]) [H.FiniteIndex] (x : H) :
-    Group.IsCommensurableConj H x ↔ T[k, r, hr].IsElliptic x.1 := by
+    Group.IsCommensurableConj H x ↔ T[k, r, hr].IsElliptic x.val := by
   refine ⟨fun hcomm ↦ ?_, fun h_ell h ↦ ?_⟩
   · by_contra hnot
-    have hx_hyp : T[k, r, hr].IsHyperbolic x.1 := by rwa [← not_isHyperbolic_iff, not_not] at hnot
-    have hinv_H : ∀ h : H, h.1 • T[k, r, hr].minSet x.1 = T[k, r, hr].minSet x.1 := fun h ↦ by
+    have hx_hyp : T[k, r, hr].IsHyperbolic x.val := by rwa [← not_isHyperbolic_iff, not_not] at hnot
+    have hinv_H : ∀ h : H, h.val • T[k, r, hr].minSet x.val = T[k, r, hr].minSet x.val := fun h ↦ by
       obtain ⟨a, b, ha, hb, heq⟩ := hcomm h
-      have hcoe : (h.1 * x.1 * h.1⁻¹) ^ a = x.1 ^ b := by
+      have hcoe : (h.val * x.val * h.val⁻¹) ^ a = x.val ^ b := by
         simpa only [Subgroup.coe_zpow, Subgroup.coe_mul, InvMemClass.coe_inv] using
           congrArg Subtype.val heq
-      calc h.1 • T[k, r, hr].minSet x.1 = T[k, r, hr].minSet (h.1 * x.1 * h.1⁻¹) :=
+      calc h.val • T[k, r, hr].minSet x.val = T[k, r, hr].minSet (h.val * x.val * h.val⁻¹) :=
             (T[k, r, hr].minSet_conj _ _).symm
-        _ = T[k, r, hr].minSet ((h.1 * x.1 * h.1⁻¹) ^ a) :=
+        _ = T[k, r, hr].minSet ((h.val * x.val * h.val⁻¹) ^ a) :=
             ((isHyperbolic_conj_iff.mpr hx_hyp).minSet_zpow ha).symm
-        _ = T[k, r, hr].minSet (x.1 ^ b) := by rw [hcoe]
-        _ = T[k, r, hr].minSet x.1 := hx_hyp.minSet_zpow hb
-    have hmin_eq : ∀ g : H, T[k, r, hr].IsHyperbolic g.1 →
-        T[k, r, hr].minSet x.1 = T[k, r, hr].minSet g.1 := fun g hg ↦
+        _ = T[k, r, hr].minSet (x.val ^ b) := by rw [hcoe]
+        _ = T[k, r, hr].minSet x.val := hx_hyp.minSet_zpow hb
+    have hmin_eq : ∀ g : H, T[k, r, hr].IsHyperbolic g.val →
+        T[k, r, hr].minSet x.val = T[k, r, hr].minSet g.val := fun g hg ↦
       hg.eq_minSet_of_isometric_int (fun n v hv ↦ by
-        have hmem : (g ^ n : H).1 • v ∈ T[k, r, hr].minSet x.1 := by
+        have hmem : (g ^ n : H).val • v ∈ T[k, r, hr].minSet x.val := by
           rw [← hinv_H (g ^ n)]; exact Set.smul_mem_smul_set hv
         simpa only [Subgroup.coe_zpow] using hmem)
         hx_hyp.axisEquiv hx_hyp.dist_axisEquiv
@@ -1257,11 +1263,11 @@ private theorem path_isCommensurableConj_iff_isElliptic (hk : 2 ≤ k) (hr2 : 2 
     exact minSet_loopElem_ne hk (h0.symm.trans h1)
   · obtain ⟨v, hv⟩ := isElliptic_iff.mp h_ell
     obtain ⟨n, rfl⟩ := (mem_stabilizer_H_iff H v x).mp hv
-    obtain ⟨a, b, ha, hb, heq⟩ := exists_common_zpow_hGen (by omega) hr2 H (h.1 • v) v
+    obtain ⟨a, b, ha, hb, heq⟩ := exists_common_zpow_hGen (by omega) hr2 H (h.val • v) v
     refine ⟨a, b, ha, hb, ?_⟩
     calc (h * (hGen H v) ^ n * h⁻¹) ^ a
         = ((h * hGen H v * h⁻¹) ^ n) ^ a := by rw [← conj_zpow]
-      _ = ((hGen H (h.1 • v)) ^ a) ^ n := by
+      _ = ((hGen H (h.val • v)) ^ a) ^ n := by
           rw [hGen_conj (by omega) hr2 H h v, ← zpow_mul, mul_comm n a, zpow_mul]
       _ = ((hGen H v) ^ b) ^ n := by rw [heq]
       _ = ((hGen H v) ^ n) ^ b := by rw [← zpow_mul, mul_comm b n, zpow_mul]
@@ -1317,12 +1323,13 @@ private theorem path_not_hasUniqueSquareRootElliptic_two {k : ℕ} (hk : 2 ≤ k
       ⟨TauCeti.SerreGraph.Path.isReduced_toPath _ e₀, fun h ↦ hDne <| by
         have : D₁ = T[k, 2, (by decide)].rev (T[k, 2, (by decide)].rev D₀) := h
         rw [rev_rev] at this; exact this.symm⟩
-  have hfix_u : y₀.1 • u = u := by
+  have hfix_u : y₀.val • u = u := by
     have h0 := (mem_stabilizer_H_iff H (T[k, 2, (by decide)].tgt D₀) y₀).mpr ⟨m₀, rfl⟩
     have h1 := (mem_stabilizer_H_iff H (T[k, 2, (by decide)].tgt D₁) y₀).mpr ⟨m₀, hy01⟩
-    have hu := (TauCeti.SerreGraph.isConvex_iff.mp (T[k, 2, (by decide)].isConvex_fixedBy y₀.1))
-      _ (MulAction.mem_fixedBy.mpr h0) _ (MulAction.mem_fixedBy.mpr h1) _ hred e₁.1 (by simp)
-    rw [show T[k, 2, (by decide)].src e₁.1 = u from hsrc1] at hu; exact MulAction.mem_fixedBy.mp hu
+    have hu := (TauCeti.SerreGraph.isConvex_iff.mp (T[k, 2, (by decide)].isConvex_fixedBy y₀.val))
+      _ (MulAction.mem_fixedBy.mpr h0) _ (MulAction.mem_fixedBy.mpr h1) _ hred e₁.val (by simp)
+    rw [show T[k, 2, (by decide)].src e₁.val =
+        u from hsrc1] at hu; exact MulAction.mem_fixedBy.mp hu
   obtain ⟨s, hs⟩ := (mem_stabilizer_H_iff H u y₀).mp hfix_u
   refine hodd ⟨s, hGen_zpow_injective H u ?_⟩
   calc (hGen H u) ^ m₀ = x := hxu.symm
@@ -1338,23 +1345,23 @@ private theorem path_hasUniqueSquareRootElliptic_four {k : ℕ} (hk : 2 ≤ k)
   have hx1 : x ≠ 1 := fun h ↦ (by decide : (2 : ℤ) ≠ 0) (hGen_zpow_injective H vb (by
     change (hGen H vb) ^ (2 : ℤ) = (hGen H vb) ^ (0 : ℤ)
     rw [zpow_zero]; exact (zpow_natCast (hGen H vb) 2).trans h))
-  have hfix_x_v0 : x.1 • vb = vb :=
+  have hfix_x_v0 : x.val • vb = vb :=
     (mem_stabilizer_H_iff H vb x).mpr ⟨2, (zpow_natCast (hGen H vb) 2).symm⟩
   refine ⟨x, hx1, (path_isCommensurableConj_iff_isElliptic hk (by decide) H x).mpr
     (isElliptic_iff.mpr ⟨vb, hfix_x_v0⟩), y₀, rfl, fun z hz ↦ ?_⟩
-  have hz2_fix : (z.1 ^ (2 : ℤ)) • vb = vb := by
-    have hcoe : z.1 ^ (2 : ℤ) = x.1 :=
-      (zpow_natCast z.1 2).trans ((Subgroup.coe_pow H z 2).symm.trans (congrArg Subtype.val hz))
+  have hz2_fix : (z.val ^ (2 : ℤ)) • vb = vb := by
+    have hcoe : z.val ^ (2 : ℤ) = x.val :=
+      (zpow_natCast z.val 2).trans ((Subgroup.coe_pow H z 2).symm.trans (congrArg Subtype.val hz))
     rw [hcoe, hfix_x_v0]
   obtain ⟨u, hu⟩ := isElliptic_iff.mp
     ((isElliptic_zpow_iff.mp (isElliptic_iff.mpr ⟨vb, hz2_fix⟩)).resolve_right
       (by decide))
-  have hfix_x_u : x.1 • u = u := by
+  have hfix_x_u : x.val • u = u := by
     have h1 : x = z * z := by rw [← sq, hz]
     rw [(congrArg Subtype.val h1).trans (Subgroup.coe_mul _ z z), mul_smul, hu, hu]
   have hwalk : ∀ {w : T[k, 4, hr4].V} (Q : T[k, 4, hr4].Path vb w),
       (∀ e : T[k, 4, hr4].E, e ∈ TauCeti.SerreGraph.Path.darts T[k, 4, hr4].toSerreGraph Q →
-        x.1 • T[k, 4, hr4].tgt e = T[k, 4, hr4].tgt e) →
+        x.val • T[k, 4, hr4].tgt e = T[k, 4, hr4].tgt e) →
       ∃ b : ℤ, EvenTwoVal b ∧ y₀ = (hGen H w) ^ b := by
     intro w Q; induction Q with
     | nil => intro _; exact ⟨1, ⟨0, 1, by decide, by norm_num⟩, (zpow_one y₀).symm⟩
@@ -1362,13 +1369,14 @@ private theorem path_hasUniqueSquareRootElliptic_four {k : ℕ} (hk : 2 ≤ k)
       intro hQ
       obtain ⟨b, ⟨t, m, hodd, rfl⟩, hy_w1⟩ := ih fun d hd ↦
         hQ d (by rw [TauCeti.SerreGraph.Path.darts_cons]; exact List.mem_append_left _ hd)
-      have hx_w2 : x.1 • w₂ = w₂ := by
-        have hfix := hQ e.1 (by
+      have hx_w2 : x.val • w₂ = w₂ := by
+        have hfix := hQ e.val (by
           rw [TauCeti.SerreGraph.Path.darts_cons]
           exact List.mem_append_right _ (List.mem_singleton_self _))
-        rwa [e.2.2] at hfix
-      cases hdir : ((𝔸[k, 4, hr4].bassSerrePathProj v₀[k]).mapE e.1).2
-      · have hd := hGen_tgt_of_descending (by omega) (by decide) H e.1 hdir; rw [e.2.1, e.2.2] at hd
+        rwa [e.property.2] at hfix
+      cases hdir : ((𝔸[k, 4, hr4].bassSerrePathProj v₀[k]).mapE e.val).2
+      · have hd := hGen_tgt_of_descending (by omega)
+          (by decide) H e.val hdir; rw [e.property.1, e.property.2] at hd
         obtain ⟨n', hn'⟩ := (mem_stabilizer_H_iff H w₂ x).mp hx_w2
         have h2b : 2 * ((4 : ℤ) ^ t * m) = 4 * n' := hGen_zpow_injective H w₁ (by
           calc (hGen H w₁) ^ (2 * ((4 : ℤ) ^ t * m))
@@ -1379,11 +1387,12 @@ private theorem path_hasUniqueSquareRootElliptic_four {k : ℕ} (hk : 2 ≤ k)
         | zero => simp only [pow_zero, one_mul] at h2b; exact (hodd ⟨n', by omega⟩).elim
         | succ t' => exact ⟨(4 : ℤ) ^ t' * m, ⟨t', m, hodd, rfl⟩, by
             rw [hy_w1, hd, ← zpow_mul, pow_succ', mul_assoc]⟩
-      · have hd := hGen_src_of_ascending (by omega) (by decide) H e.1 hdir; rw [e.2.1, e.2.2] at hd
+      · have hd := hGen_src_of_ascending (by omega)
+          (by decide) H e.val hdir; rw [e.property.1, e.property.2] at hd
         exact ⟨4 * ((4 : ℤ) ^ t * m), ⟨t + 1, m, hodd, by rw [pow_succ', mul_assoc]⟩,
           by rw [hy_w1, hd, ← zpow_mul]⟩
   obtain ⟨b, -, hy_u⟩ := hwalk (T[k, 4, hr4].isTree.reducedPath vb u) fun e he ↦
-    MulAction.mem_fixedBy.mp ((T[k, 4, hr4].isConvex_fixedBy x.1).tgt_mem
+    MulAction.mem_fixedBy.mp ((T[k, 4, hr4].isConvex_fixedBy x.val).tgt_mem
       (MulAction.mem_fixedBy.mpr hfix_x_v0) (MulAction.mem_fixedBy.mpr hfix_x_u)
       (T[k, 4, hr4].isTree.reducedPath_isReduced vb u) he)
   obtain ⟨c, hz_u⟩ := (mem_stabilizer_H_iff H u z).mp hu
@@ -1409,8 +1418,8 @@ theorem isCommensurableConj_iff_isElliptic {k : ℕ} {r : ℤ} {hr : r ≠ 0}
       (bassSerreGTree k r hr).IsElliptic (x : AscendingGBS k r hr) := by
   let iso := pathSubgroupIso H
   let x' := iso.symm x
-  have hx'_coe : x'.1 = (pathEquiv k r hr).symm x.1 := (pathEquiv k r hr).injective (by
-    have h1 : pathEquiv k r hr x'.1 = (iso x').1 := rfl
+  have hx'_coe : x'.val = (pathEquiv k r hr).symm x.val := (pathEquiv k r hr).injective (by
+    have h1 : pathEquiv k r hr x'.val = (iso x').val := rfl
     rw [h1, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply])
   have h1 : Group.IsCommensurableConj H x ↔ Group.IsCommensurableConj _ x' := by
     have := iso.isCommensurableConj_iff x'; rwa [MulEquiv.apply_symm_apply] at this

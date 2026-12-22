@@ -49,6 +49,12 @@ standard Lean axioms.
 * `ProbabilityTheory.branchingStableLimitMeasure`: one-sided $\alpha$-stable law $D_3(\alpha)$
   with Laplace transform $e^{-\lambda^\alpha}$, identified with `stableSubMeasure (2 * α) 1` on
   $(0, 1)$ and `Measure.dirac 1` at $1$.
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 namespace ProbabilityTheory

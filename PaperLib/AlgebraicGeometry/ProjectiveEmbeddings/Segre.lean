@@ -6,6 +6,7 @@ public import PaperLib.LinearAlgebra.Projectivization.SegreVeronese
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 
 /-!
@@ -36,6 +37,11 @@ arbitrary commutative rings.
   `AlgebraicGeometry.Proj.determinantalClosedImmersion`,
   `AlgebraicGeometry.Proj.segreDeterminantalIso`: scheme-theoretic Segre closed immersion,
   twisting-sheaf pullback, and determinantal subscheme isomorphism on `Proj`.
+
+## References
+
+* Shamil Asgarli, Dragos Ghioca, Zinovy Reichstein, *Linear system of hypersurfaces passing
+  through a Galois orbit*, arXiv:2310.10361 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,15 +157,7 @@ end DeterminantalZeroLocus
 
 section SecantRank
 
-private lemma matrix_rank_add_le {K σ τ : Type*} [Field K] [Fintype τ]
-    (A B : Matrix σ τ K) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  have h1 := Submodule.finrank_mono (LinearMap.range_add_le A.mulVecLin B.mulVecLin)
-  have h2 := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  omega
-
-private lemma matrix_rank_finset_sum_le {K σ τ ι : Type*} [Field K] [Fintype τ]
+private lemma matrix_rank_finset_sum_le {K σ τ ι : Type*} [Field K] [Finite τ]
     (s : Finset ι) (f : ι → Matrix σ τ K) :
     (∑ a ∈ s, f a).rank ≤ ∑ a ∈ s, (f a).rank := by
   classical
@@ -167,20 +165,20 @@ private lemma matrix_rank_finset_sum_le {K σ τ ι : Type*} [Field K] [Fintype 
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (matrix_rank_add_le _ _).trans (Nat.add_le_add_left ih _)
+    exact (Matrix.rank_add_le _ _).trans (Nat.add_le_add_left ih _)
 
-private lemma matrix_rank_smul_le {K σ τ : Type*} [Field K] [Fintype τ]
+private lemma matrix_rank_smul_le {K σ τ : Type*} [Field K] [Finite τ]
     (c : K) (A : Matrix σ τ K) : (c • A).rank ≤ A.rank := by
   by_cases hc : c = 0
   · simp [hc]
   · rw [Matrix.rank_smul_of_mem_nonZeroDivisors A (mem_nonZeroDivisors_of_ne_zero hc)]
 
-private lemma matrix_rank_segreVec_le_one {K σ τ : Type*} [Field K] [Fintype τ]
+private lemma matrix_rank_segreVec_le_one {K σ τ : Type*} [Field K] [Finite τ]
     (v : σ → K) (w : τ → K) :
     (Matrix.of (Function.curry (segreVec K v w))).rank ≤ 1 :=
   (congrArg Matrix.rank (Matrix.ext fun _ _ ↦ rfl)).trans_le (Matrix.rank_vecMulVec_le v w)
 
-private lemma matrix_rank_mk_eq {K σ τ : Type*} [Field K] [Fintype τ]
+private lemma matrix_rank_mk_eq {K σ τ : Type*} [Field K] [Finite τ]
     {M : σ × τ → K} (hM : M ≠ 0) :
     (Matrix.of (Function.curry (mk K M hM).rep)).rank =
       (Matrix.of (Function.curry M)).rank := by
@@ -189,10 +187,11 @@ private lemma matrix_rank_mk_eq {K σ τ : Type*} [Field K] [Fintype τ]
     Matrix.ext fun i j ↦ by simpa [Units.smul_def] using (congrFun hu (i, j)).symm
   rw [hmat, Matrix.rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero u.ne_zero)]
 
-private lemma matrix_rank_rep_pos {K σ τ : Type*} [Field K] [Fintype τ]
+private lemma matrix_rank_rep_pos {K σ τ : Type*} [Field K] [Finite τ]
     (z : ℙ K (σ × τ → K)) :
     1 ≤ (Matrix.of (Function.curry z.rep)).rank := by
   classical
+  have := Fintype.ofFinite τ
   let M : Matrix σ τ K := Matrix.of (Function.curry z.rep)
   obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.mp z.rep_ne_zero
   have hcol_ne : M.mulVecLin (Pi.single j₀ 1) ≠ 0 := fun h0 ↦ hij <| by
@@ -201,6 +200,8 @@ private lemma matrix_rank_rep_pos {K σ τ : Type*} [Field K] [Fintype τ]
   have hnt : Nontrivial ↥(LinearMap.range M.mulVecLin) :=
     ⟨⟨0, ⟨M.mulVecLin (Pi.single j₀ 1), Pi.single j₀ 1, rfl⟩,
       fun h ↦ hcol_ne (congrArg Subtype.val h).symm⟩⟩
+  change 1 ≤ M.rank
+  rw [← M.finrank_range_mulVecLin]
   exact Module.finrank_pos
 
 private lemma exists_finset_sum_rep_of_mem_iSup {K V : Type*} [DivisionRing K]
@@ -222,7 +223,7 @@ private lemma exists_finset_sum_rep_of_mem_iSup {K V : Type*} [DivisionRing K]
     exact congrArg (cq • q.rep + ·) (Finset.sum_congr rfl fun p hp ↦ by
       rw [Function.update_of_ne (ne_of_mem_of_not_mem hp hqT)])
 
-variable {K σ τ : Type*} [Field K] [Fintype τ]
+variable {K σ τ : Type*} [Field K] [Finite τ]
 
 /-- **Higher `k`-Secant Matrix-Rank Stratification of the Segre Variety.**
 Over any field `K`, arbitrary row index type `σ`, and finite column index type `τ`, for every
@@ -260,10 +261,12 @@ theorem mem_secantLocus_range_segre_iff_rank_le (k : ℕ) (z : ℙ K (σ × τ �
       _ = S.card := by simp
       _ ≤ k := hcard
   · intro hrk
+    have := Fintype.ofFinite τ
     let M : Matrix σ τ K := Matrix.of (Function.curry z.rep)
     let U : Submodule K (σ → K) := LinearMap.range M.mulVecLin
     let r : ℕ := Module.finrank K U
-    have hr_pos : 0 < r := matrix_rank_rep_pos z
+    have hr_eq : r = M.rank := M.finrank_range_mulVecLin
+    have hr_pos : 0 < r := hr_eq ▸ matrix_rank_rep_pos z
     let b : Module.Basis (Fin r) K U := Module.finBasis K U
     let v : Fin r → σ → K := fun s ↦ (b s : σ → K)
     have hv_ne : ∀ s : Fin r, v s ≠ 0 := fun s hv0 ↦ b.ne_zero s (Subtype.ext hv0)
@@ -293,12 +296,12 @@ theorem mem_secantLocus_range_segre_iff_rank_le (k : ℕ) (z : ℙ K (σ × τ �
               Finset.sum_le_sum fun t _ ↦ matrix_rank_segreVec_le_one (v t) (w t)
         _ = r - 1 := by simp [Finset.card_erase_of_mem]
         _ < r := Nat.sub_lt hr_pos Nat.one_pos
-      exact lt_irrefl M.rank hrk_lt
+      exact lt_irrefl M.rank (hr_eq ▸ hrk_lt)
     let pts : Fin r → ℙ K (σ × τ → K) :=
       fun s ↦ mk K (segreVec K (v s) (w s)) (segreVec_ne_zero (hv_ne s) (hw_ne s))
     let S : Finset (ℙ K (σ × τ → K)) := Finset.univ.image pts
     rw [mem_secantLocus_iff_submodule_le]
-    refine ⟨S, ?_, Finset.card_image_le.trans ((Fintype.card_fin r).le.trans hrk), ?_⟩
+    refine ⟨S, ?_, Finset.card_image_le.trans ((Fintype.card_fin r).le.trans (hr_eq ▸ hrk)), ?_⟩
     · intro p hp
       rcases Finset.mem_image.mp hp with ⟨s, -, rfl⟩
       exact ⟨(mk K (v s) (hv_ne s), mk K (w s) (hw_ne s)), segre_mk K (hv_ne s) (hw_ne s)⟩

@@ -6,7 +6,14 @@ public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.SmallGraphs
 
 import TauCeti.Combinatorics.DenseGraphLimits.GraphonSpace.Convergence
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Degree Profiles, Regular Graphons, and Chung–Graham–Wilson Quasirandomness
@@ -195,15 +202,16 @@ theorem homDensity_starGraph (W : Graphon Ω μ) (k : ℕ) :
   have hint : Integrable
       (fun p : Ω × (Fin k → Ω) ↦
         F ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) ↦ Ω) 0).symm p))
-      (μ.prod (Measure.pi fun _ : Fin k ↦ μ)) := by
-    simpa only [fun p : Ω × (Fin k → Ω) ↦
-      MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2] using
-      Measure.integrable_comp_finCons_of_abs_le μ (measurable_prod_edgeFactor _ fun _ ↦ W) hF_bdd
+      (μ.prod (Measure.pi fun _ : Fin k ↦ μ)) :=
+    TauCeti.integrable_pi_succ (fun _ : Fin (k + 1) ↦ μ)
+      ((integrable_const (1 : ℝ)).mono'
+        (measurable_prod_edgeFactor _ fun _ ↦ W).aestronglyMeasurable
+        (ae_of_all _ fun z ↦ by simpa [Real.norm_eq_abs] using hF_bdd z))
   rw [homDensity_def]; change ∫ z, F z ∂(Measure.pi fun _ : Fin (k + 1) ↦ μ) = _
   rw [TauCeti.integral_pi_succ (fun _ : Fin (k + 1) ↦ μ), integral_prod _ hint]
   refine integral_congr_ae (ae_of_all _ fun x₀ ↦ ?_)
-  simp only [MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons, hF_eq, Fin.cons_zero,
-    Fin.cons_succ]
+  simp only [MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons, hF_eq,
+    Fin.cons_zero, Fin.cons_succ]
   rw [integral_fintype_prod_eq_pow (fun t : Ω ↦ W x₀ t), Fintype.card_fin, Graphon.degree_def]
 
 /-- The `0`-star on one vertex has homomorphism density `1` in every graphon. -/
@@ -611,7 +619,7 @@ private theorem cs_prob {α : Type*} [MeasurableSpace α] {ν : Measure α} [IsP
     (hle : ∀ x, f x ^ 2 ≤ g x) : (∫ x, f x ∂ν) ^ 2 ≤ ∫ x, g x ∂ν := by
   have hcs : (∫ x, f x ∂ν) ^ 2 ≤ ∫ x, f x ^ 2 ∂ν := by
     simpa [measureReal_def, IsProbabilityMeasure.measure_univ] using
-      TauCeti.MeasureTheory.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+      TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
         f univ (measure_ne_top ν univ) hf.integrableOn
   exact hcs.trans (integral_mono hf hg hle)
 

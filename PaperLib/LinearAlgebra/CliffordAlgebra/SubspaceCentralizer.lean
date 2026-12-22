@@ -31,6 +31,11 @@ All results are proved using only standard Lean axioms.
 * `CliffordAlgebra.centralizer_subspaceAlgebra_eq`: submodule equality expressing the centralizer
   of `subspaceAlgebra f U` as the supremum of the even part of `CliffordAlgebra (f.restrict U^⊥)`
   and the left-translate by the volume element of its odd part.
+
+## References
+
+* Nikita Arskyi, Oksana Bezushchak, *When Is a Bogolyubov Automorphism Inner?*, arXiv:2602.03993
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ private theorem mem_centralizer_subspaceAlgebra_of_exists {F V : Type*} [Field F
   have hOrtho : ∀ (x : U) (y : UOrtho),
       f.IsOrtho (subspaceIsometry f U x) (subspaceIsometry f UOrtho y) := fun x y ↦ by
     rw [subspaceIsometry_apply, subspaceIsometry_apply]
-    exact QuadraticMap.isOrtho_polarBilin.mp (y.2 x x.2)
+    exact QuadraticMap.isOrtho_polarBilin.mp (y.property x x.property)
   rw [Subalgebra.mem_centralizer_iff]
   intro g hg
   rw [subspaceAlgebra_eq_adjoin] at hg
@@ -260,7 +265,7 @@ private theorem pbwBasis_sumLex_comm_ι {F V J : Type*} [Field F] [NeZero (2 : F
     rw [← hpL_len]
     refine prod_map_ι_mul_ι_of_forall_isOrtho fun x hx ↦ ?_
     obtain ⟨j, _, rfl⟩ := List.mem_map.mp hx
-    exact (QuadraticMap.isOrtho_polarBilin.mp ((bP j).2 (v i) (v i).2)).symm
+    exact (QuadraticMap.isOrtho_polarBilin.mp ((bP j).property (v i) (v i).property)).symm
   have huL_pair : uL.Pairwise f.IsOrtho := by
     rw [List.pairwise_map]
     exact (sU.sort_nodup (· ≤ ·)).imp fun {a b} hab ↦ hv a b hab
@@ -324,7 +329,8 @@ private theorem exists_of_mem_centralizer_subspaceAlgebra {F V : Type*} [Field F
       have hui : (ui : CliffordAlgebra f) = ι f (v i) := rfl
       have hconj_a : (ui : CliffordAlgebra f) * a * (↑ui⁻¹ : CliffordAlgebra f) = a := by
         have hca :=
-          (Subalgebra.mem_centralizer_iff F).mp ha (ι f (v i)) (ι_mem_subspaceAlgebra (v i).2)
+          (Subalgebra.mem_centralizer_iff F).mp ha (ι f (v i))
+            (ι_mem_subspaceAlgebra (v i).property)
         rw [hui, hca, ← hui, mul_assoc, Units.mul_inv, mul_one]
       have hconj_B : ∀ t : Finset (Fin n ⊕ₗ J),
           (ui : CliffordAlgebra f) * B t * (↑ui⁻¹ : CliffordAlgebra f) =

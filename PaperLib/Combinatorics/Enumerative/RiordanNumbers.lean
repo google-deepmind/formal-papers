@@ -38,6 +38,11 @@ $R_n = C_n - [X^{n - 1}](1 + X + X^2)^n$ ($n \ge 1$).
   `Nat.coeff_one_add_X_add_X_sq_pow_pred_le_centralTrinomial`,
   `Nat.coeff_one_add_X_add_X_sq_pow_sub_two_add_motzkin`,
   `Nat.riordan_add_coeff_one_add_X_add_X_sq_pow_pred`, `Nat.riordan_eq_centralTrinomial_sub`.
+
+## References
+
+* Ethan Yi-Heng Liu, *On the Structure and Generators of the nth-order Chromatic Algebra*,
+  arXiv:2401.06095 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

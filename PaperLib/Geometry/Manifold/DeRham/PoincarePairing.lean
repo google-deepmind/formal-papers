@@ -5,14 +5,17 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Geometry.Manifold.DeRham.OpenCoverBootstrap
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Geometry.Manifold.DeRham.CompactlySupportedMayerVietoris
 public import TauCeti.Geometry.Manifold.DeRham.MayerVietoris
-public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.DegreeZero
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.DisjointUnion
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.MayerVietoris
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.StarConvex
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
-import PaperLib.Geometry.IndexTheory.BoxCover
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Manifold.DeRham.Euclidean
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
@@ -22,6 +25,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.OpenSubset
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 
 /-!
@@ -64,6 +68,11 @@ Poincaré duality on oriented boundaryless `C^∞` manifolds under standard Lean
   `Manifold.DeRham.exact_csMayerVietoris_cohomology`,
   `Manifold.DeRham.poincarePairing_mayerVietorisδ`: compactly supported Mayer–Vietoris connecting
   map, long exact sequences, and the signed connecting square.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -104,8 +113,8 @@ omit [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
 private theorem integralTopForm_reindex_cast {a b : ℕ} (h : a = b)
     (o : Manifold.Orientation I M (Fin a)) (φ : SmoothForm I M ℝ a) :
     integralTopForm (o.reindex (finCongr h))
-        (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) h φ).1 =
-      integralTopForm o φ.1 := by
+        (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) h φ).val =
+      integralTopForm o φ.val := by
   subst h
   rw [orientation_reindex_finCongr_refl]
   rfl
@@ -113,24 +122,25 @@ private theorem integralTopForm_reindex_cast {a b : ℕ} (h : a = b)
 omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
 private theorem roughForm_wedge_extendByZero {U W : Opens M} (h : U ≤ W) {k l : ℕ}
     (α : SmoothForm I W ℝ k) (η : compactlySupportedForms I U l) :
-    RoughForm.wedge α.1 (RoughForm.extendByZero W η.1.1) =
+    RoughForm.wedge α.val (RoughForm.extendByZero W η.val.val) =
       RoughForm.extendByZero W
-        (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).1
-          η.1.1) := by
+        (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).val
+          η.val.val) := by
   funext x
   by_cases hx : (x : M) ∈ U
   · rw [RoughForm.extendByZero_apply_of_mem _ hx]
     have hα :
-        (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).1 ⟨x.1, hx⟩ =
-          α.1 x := by
+        (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).val ⟨x.val, hx⟩ =
+          α.val x := by
       rw [SmoothForm.coe_mpullback, mpullback_inclusion_apply]
       rfl
-    have hη : RoughForm.extendByZero W η.1.1 x = η.1.1 ⟨x.1, hx⟩ :=
+    have hη : RoughForm.extendByZero W η.val.val x = η.val.val ⟨x.val, hx⟩ :=
       RoughForm.extendByZero_apply_of_mem _ hx
     ext v
-    have h1 := RoughForm.wedge_apply α.1 (RoughForm.extendByZero W η.1.1) x v
+    have h1 := RoughForm.wedge_apply α.val (RoughForm.extendByZero W η.val.val) x v
     have h2 := RoughForm.wedge_apply
-      (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).1 η.1.1 ⟨x.1, hx⟩ v
+      (SmoothForm.mpullback (Opens.inclusion h)
+          (contMDiff_inclusion h) α).val η.val.val ⟨x.val, hx⟩ v
     exact h1.trans (by rw [← hα, hη]; exact h2.symm)
   · rw [RoughForm.extendByZero_apply_of_notMem _ hx]
     ext v
@@ -141,16 +151,16 @@ omit [BoundarylessManifold I M] [SigmaCompactSpace M] in
 private theorem integralTopForm_wedge_extendByZero {k l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + l))) {U W : Opens M} (h : U ≤ W)
     (α : SmoothForm I W ℝ k) (η : compactlySupportedForms I U l) :
-    integralTopForm (o.restrict W) (RoughForm.wedge α.1 (RoughForm.extendByZero W η.1.1)) =
+    integralTopForm (o.restrict W) (RoughForm.wedge α.val (RoughForm.extendByZero W η.val.val)) =
       integralTopForm (o.restrict U)
-        (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).1
-          η.1.1) := by
+        (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).val
+          η.val.val) := by
   rw [roughForm_wedge_extendByZero h α η]
   have hcomp : IsCompact (_root_.tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ)
-      (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).1
-        η.1.1)) := by
+      (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α).val
+        η.val.val)) := by
     have hmem := SmoothForm.wedge_mem_compactlySupportedForms
-      (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α) η.2
+      (SmoothForm.mpullback (Opens.inclusion h) (contMDiff_inclusion h) α) η.property
     simpa only [mem_compactlySupportedForms, SmoothForm.coe_wedge] using hmem
   exact integralTopForm_extendByZero o h hcomp
 
@@ -170,8 +180,8 @@ theorem poincarePairing_map_eq_extendByZero {k l : ℕ}
   rw [deRhamCohomology.map_mk, compactlySupportedDeRhamCohomology.extendByZero_mk,
     poincarePairing_mk, poincarePairing_mk, closedForms.coe_mpullback,
     compactlySupportedClosedForms.coe_extendByZero]
-  exact (integralTopForm_wedge_extendByZero o h α.1
-    ⟨η.1, compactlySupportedClosedForms_le_compactlySupportedForms I l η.2⟩).symm
+  exact (integralTopForm_wedge_extendByZero o h α.val
+    ⟨η.val, compactlySupportedClosedForms_le_compactlySupportedForms I l η.property⟩).symm
 
 omit [SigmaCompactSpace M] in
 /-- Operator form of adjointness between restriction and extension by zero:
@@ -191,12 +201,12 @@ theorem poincarePairing_map_subtypeVal_eq_extendByZeroTop {k l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + l))) (U : Opens M) [SigmaCompactSpace U]
     (c : deRhamCohomology I M k) (d : compactlySupportedDeRhamCohomology I U l) :
     poincarePairing I U (o.restrict U)
-        (deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtype_val k c) d =
+        (deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtypeVal k c) d =
       poincarePairing I M o c
         (compactlySupportedDeRhamCohomology.extendByZeroTop U l d) := by
   let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
-  have : SigmaCompactSpace (⊤ : Opens M) := sigmaCompactSpace_opens I ⊤
-  have hmap : deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtype_val k c =
+  have : SigmaCompactSpace (⊤ : Opens M) := TauCeti.Manifold.sigmaCompactSpace_opens I ⊤
+  have hmap : deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtypeVal k c =
       deRhamCohomology.map (Opens.inclusion (le_top : U ≤ ⊤)) (contMDiff_inclusion _) k
         (deRhamCohomology.equivOfDiffeomorph Φ k c) := by
     rw [deRhamCohomology.equivOfDiffeomorph_apply, ← LinearMap.comp_apply,
@@ -232,7 +242,7 @@ theorem poincarePairing_map_subtypeVal_eq_extendByZeroTop {k l : ℕ}
 theorem poincarePairing_comp_map_subtypeVal {k l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + l))) (U : Opens M) [SigmaCompactSpace U] :
     (poincarePairing I U (o.restrict U)).comp
-        (deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtype_val k) =
+        (deRhamCohomology.map (Subtype.val : U → M) contMDiff_subtypeVal k) =
       (compactlySupportedDeRhamCohomology.extendByZeroTop U l).dualMap.comp
         (poincarePairing I M o) := by
   ext c d
@@ -248,18 +258,18 @@ theorem poincarePairing_const {l : ℕ} (o : Manifold.Orientation I M (Fin (0 + 
   rw [deRhamCohomology.const_eq_mk, poincarePairing_mk,
     compactlySupportedDeRhamCohomology.integral_mk]
   have hwedge : RoughForm.wedge
-      ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).1.1 ψ.1.1 =
+      ((closedFormsZeroEquiv I M).symm (LocallyConstant.const M r)).val.val ψ.val.val =
       r • (LinearEquiv.cast (R := ℝ) (M := fun q ↦ SmoothForm I M ℝ q)
-        (zero_add l).symm ψ.1).1 := by
+        (zero_add l).symm ψ.val).val := by
     ext x v
     rw [coe_closedFormsZeroEquiv_symm_apply, RoughForm.ofFunction_wedge_apply]
     simp only [LocallyConstant.coe_const, Function.const_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, SmoothForm.cast_apply]
+      smul_apply, smul_eq_mul, SmoothForm.cast_apply]
     rfl
   rw [hwedge, integralTopForm_smul]
   congr 1
   have hcast := integralTopForm_reindex_cast (zero_add l).symm
-    (o.reindex (finCongr (zero_add l))) ψ.1
+    (o.reindex (finCongr (zero_add l))) ψ.val
   rw [orientation_reindex_finCongr_comp, orientation_reindex_finCongr_refl] at hcast
   exact hcast
 
@@ -358,15 +368,8 @@ private def diffeomorphMfderivEquiv (Φ : M ≃ₘ⟮I, J⟯ N) (x : M) :
 /-- On an empty manifold, the Poincaré pairing is vacuously bijective. -/
 theorem poincarePairing_bijective_of_isEmpty [IsEmpty M] {k l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + l))) :
-    Function.Bijective (poincarePairing I M o) := by
-  have h1 : Subsingleton (deRhamCohomology I M k) :=
-    subsingleton_deRhamCohomology_of_isEmpty I k
-  have h2 : Subsingleton (compactlySupportedDeRhamCohomology I M l) :=
-    subsingleton_compactlySupportedDeRhamCohomology_of_isEmpty I l
-  have h3 : Subsingleton (Module.Dual ℝ (compactlySupportedDeRhamCohomology I M l)) :=
-    subsingleton_of_forall_eq 0 fun f ↦ LinearMap.ext fun y ↦ by
-      rw [Subsingleton.elim y 0, map_zero, LinearMap.zero_apply]
-  exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
+    Function.Bijective (poincarePairing I M o) :=
+  TauCeti.bijective_poincarePairing o
 
 /-- **Diffeomorphism invariance of Poincaré duality.** If the Poincaré pairing is bijective on `N`
 for every orientation, then it is bijective on every manifold `M` diffeomorphic to `N`. -/
@@ -478,13 +481,13 @@ theorem csMayerVietorisδ_mk (U V : Opens M) {k : ℕ}
     (η₁ : compactlySupportedForms I U k) (η₂ : compactlySupportedForms I V k)
     (hψ : compactlySupportedForms.extendByZero (le_sup_left : U ≤ U ⊔ V) k η₁ +
       compactlySupportedForms.extendByZero (le_sup_right : V ≤ U ⊔ V) k η₂ =
-      ⟨ψ.1, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.2⟩)
+      ⟨ψ.val, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.property⟩)
     (τ : compactlySupportedClosedForms I (U ⊓ V : Opens M) (k + 1))
     (hτU : compactlySupportedForms.extendByZero (inf_le_left : U ⊓ V ≤ U) (k + 1)
-      ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩ =
+      ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩ =
       compactlySupportedForms.mextDerivₗ I U k η₁)
     (hτV : -compactlySupportedForms.extendByZero (inf_le_right : U ⊓ V ≤ V) (k + 1)
-      ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩ =
+      ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩ =
       compactlySupportedForms.mextDerivₗ I V k η₂) :
     csMayerVietorisδ I U V k (compactlySupportedDeRhamCohomology.mk I k ψ) =
       compactlySupportedDeRhamCohomology.mk I (k + 1) τ := by
@@ -507,7 +510,7 @@ theorem csMayerVietorisδ_mk (U V : Opens M) {k : ℕ}
       (compactlySupportedDeRhamComplex.extendByZero (I := I)
         (le_sup_right : V ≤ U ⊔ V))).f k x₂ =
       (compactlySupportedDeRhamComplexXIso I k).inv
-        ⟨ψ.1, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.2⟩ := by
+        ⟨ψ.val, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.property⟩ := by
     conv_rhs =>
       rw [← hψ, map_add, ← hext_inv (le_sup_left : U ≤ U ⊔ V) k η₁,
         ← hext_inv (le_sup_right : V ≤ U ⊔ V) k η₂]
@@ -517,13 +520,13 @@ theorem csMayerVietorisδ_mk (U V : Opens M) {k : ℕ}
       (-compactlySupportedDeRhamComplex.extendByZero (I := I) (inf_le_right : U ⊓ V ≤ V))).f
         (k + 1)
         ((compactlySupportedDeRhamComplexXIso I (k + 1)).inv
-          ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩) =
+          ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩) =
       (compactlySupportedDeRhamComplex I U ⊞
         compactlySupportedDeRhamComplex I V).d k (k + 1) x₂ := by
     have hτV' : -((compactlySupportedDeRhamComplex.extendByZero (I := I)
           (inf_le_right : U ⊓ V ≤ V)).f (k + 1)
         ((compactlySupportedDeRhamComplexXIso I (k + 1)).inv
-          ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩)) =
+          ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩)) =
         (compactlySupportedDeRhamComplexXIso I (k + 1)).inv
           (compactlySupportedForms.mextDerivₗ I V k η₂) := by
       rw [hext_inv, ← map_neg, hτV]
@@ -535,7 +538,7 @@ theorem csMayerVietorisδ_mk (U V : Opens M) {k : ℕ}
     have h1 : ((compactlySupportedDeRhamComplex.extendByZero (I := I)
           (inf_le_left : U ⊓ V ≤ U)).f (k + 1))
         ((compactlySupportedDeRhamComplexXIso I (k + 1)).inv
-          ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩) =
+          ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩) =
         (compactlySupportedDeRhamComplexXIso I (k + 1)).inv
           (compactlySupportedForms.mextDerivₗ I U k η₁) := by
       rw [hext_inv, hτU]
@@ -562,16 +565,16 @@ theorem csMayerVietorisδ_mk_cutoff {U V : Opens M} {ρ : (U ⊔ V : Opens M) �
     (hρU : _root_.tsupport (fun x ↦ 1 - ρ x) ⊆ {x | (x : M) ∈ U}) {k : ℕ}
     (ψ : compactlySupportedClosedForms I (U ⊔ V : Opens M) k)
     (τ : compactlySupportedClosedForms I (U ⊓ V : Opens M) (k + 1))
-    (hτ : RoughForm.extendByZero (U ⊔ V) τ.1.1 =
-      mextDeriv (fun x : (U ⊔ V : Opens M) ↦ (1 - ρ x) • ψ.1.1 x)) :
+    (hτ : RoughForm.extendByZero (U ⊔ V) τ.val.val =
+      mextDeriv (fun x : (U ⊔ V : Opens M) ↦ (1 - ρ x) • ψ.val.val x)) :
     csMayerVietorisδ I U V k (compactlySupportedDeRhamCohomology.mk I k ψ) =
       compactlySupportedDeRhamCohomology.mk I (k + 1) τ := by
-  have hψc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.1.1) :=
+  have hψc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.val.val) :=
     (mem_compactlySupportedForms I).mp
-      (compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.2)
+      (compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.property)
   have hsmul_sub {f : (U ⊔ V : Opens M) → ℝ} :
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (fun x ↦ f x • ψ.1.1 x) ⊆
-        _root_.tsupport f ∩ _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.1.1 := by
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (fun x ↦ f x • ψ.val.val x) ⊆
+        _root_.tsupport f ∩ _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.val.val := by
     intro x hx
     refine ⟨?_, ?_⟩
     · by_contra hfx
@@ -579,20 +582,20 @@ theorem csMayerVietorisδ_mk_cutoff {U V : Opens M} {ρ : (U ⊔ V : Opens M) �
         ((notMem_tsupport_iff_eventuallyEq.mp hfx).mono fun y hy ↦ by
           ext v
           have hy' : f y = 0 := hy
-          change (f y • ψ.1.1 y) v = 0
-          rw [ContinuousAlternatingMap.smul_apply, hy', zero_smul]) hx
+          change (f y • ψ.val.val y) v = 0
+          rw [smul_apply, hy', zero_smul]) hx
     · by_contra hψx
       exact notMem_tsupport_iff_eventuallyEq.mpr
         ((notMem_tsupport_iff_eventuallyEq.mp hψx).mono fun y hy ↦ by
           ext v
-          have hy' : ψ.1.1 y v = 0 := DFunLike.congr_fun hy v
-          change (f y • ψ.1.1 y) v = 0
-          rw [ContinuousAlternatingMap.smul_apply, hy', smul_zero]) hx
+          have hy' : ψ.val.val y v = 0 := DFunLike.congr_fun hy v
+          change (f y • ψ.val.val y) v = 0
+          rw [smul_apply, hy', smul_zero]) hx
   let f₁ : SmoothForm I (U ⊔ V : Opens M) ℝ k :=
-    ⟨fun x ↦ (1 - ρ x) • ψ.1.1 x,
-      (ψ.1.isSmoothForm.fun_smul (contMDiff_const.sub hρ)).mem_smoothBundleForms⟩
+    ⟨fun x ↦ (1 - ρ x) • ψ.val.val x,
+      (ψ.val.isSmoothForm.fun_smul (contMDiff_const.sub hρ)).mem_smoothBundleForms⟩
   let f₂ : SmoothForm I (U ⊔ V : Opens M) ℝ k :=
-    ⟨fun x ↦ ρ x • ψ.1.1 x, (ψ.1.isSmoothForm.fun_smul hρ).mem_smoothBundleForms⟩
+    ⟨fun x ↦ ρ x • ψ.val.val x, (ψ.val.isSmoothForm.fun_smul hρ).mem_smoothBundleForms⟩
   have hf₁c : f₁ ∈ compactlySupportedForms I (U ⊔ V : Opens M) k :=
     (mem_compactlySupportedForms I).mpr
       (hψc.of_isClosed_subset (_root_.isClosed_tsupport _)
@@ -609,22 +612,22 @@ theorem csMayerVietorisδ_mk_cutoff {U V : Opens M} {ρ : (U ⊔ V : Opens M) �
       (φ := ⟨f₂, hf₂c⟩)).mpr fun x hx ↦ hρV (hsmul_sub hx).1
   have hsum : compactlySupportedForms.extendByZero (le_sup_left : U ≤ U ⊔ V) k η₁ +
       compactlySupportedForms.extendByZero (le_sup_right : V ≤ U ⊔ V) k η₂ =
-      ⟨ψ.1, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.2⟩ := by
+      ⟨ψ.val, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.property⟩ := by
     rw [hη₁, hη₂]
     apply Subtype.ext; apply Subtype.ext; funext x
-    change (1 - ρ x) • ψ.1.1 x + ρ x • ψ.1.1 x = ψ.1.1 x
+    change (1 - ρ x) • ψ.val.val x + ρ x • ψ.val.val x = ψ.val.val x
     rw [← add_smul, sub_add_cancel, one_smul]
   have hd_add : mextDerivₗ I k f₁ + mextDerivₗ I k f₂ = 0 := by
     rw [← map_add]
-    have hadd : f₁ + f₂ = ψ.1 := by
+    have hadd : f₁ + f₂ = ψ.val := by
       apply Subtype.ext; funext x
-      change (1 - ρ x) • ψ.1.1 x + ρ x • ψ.1.1 x = ψ.1.1 x
+      change (1 - ρ x) • ψ.val.val x + ρ x • ψ.val.val x = ψ.val.val x
       rw [← add_smul, sub_add_cancel, one_smul]
     rw [hadd]
-    exact (mem_closedForms_iff_mextDerivₗ_eq_zero I ψ.1).mp
-      (compactlySupportedClosedForms_le_closedForms I k ψ.2)
+    exact (mem_closedForms_iff_mextDerivₗ_eq_zero I ψ.val).mp
+      (compactlySupportedClosedForms_le_closedForms I k ψ.property)
   have hτU : compactlySupportedForms.extendByZero (inf_le_left : U ⊓ V ≤ U) (k + 1)
-      ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩ =
+      ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩ =
       compactlySupportedForms.mextDerivₗ I U k η₁ := by
     apply compactlySupportedForms.extendByZero_injective (le_sup_left : U ≤ U ⊔ V) (k + 1)
     rw [compactlySupportedForms.extendByZero_extendByZero,
@@ -634,7 +637,7 @@ theorem csMayerVietorisδ_mk_cutoff {U V : Opens M} {ρ : (U ⊔ V : Opens M) �
       mextDerivₗ_apply]
     exact hτ
   have hτV : -compactlySupportedForms.extendByZero (inf_le_right : U ⊓ V ≤ V) (k + 1)
-      ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.2⟩ =
+      ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) τ.property⟩ =
       compactlySupportedForms.mextDerivₗ I V k η₂ := by
     apply compactlySupportedForms.extendByZero_injective (le_sup_right : V ≤ U ⊔ V) (k + 1)
     rw [map_neg, compactlySupportedForms.extendByZero_extendByZero,
@@ -661,40 +664,25 @@ theorem exact_mayerVietoris_cohomology (U V : Opens M) (k : ℕ) :
       Function.Exact (F k) (G k) ∧
       Function.Exact (G k) (deRhamCohomology.mayerVietorisδ I U V k) ∧
       Function.Injective (F 0) := by
-  have hS : (ShortComplex.mk
-      (biprod.lift
-        (deRhamComplex.map (I := I) (I' := I) (Opens.inclusion (le_sup_left : U ≤ U ⊔ V))
-          (contMDiff_inclusion _))
-        (deRhamComplex.map (I := I) (I' := I) (Opens.inclusion (le_sup_right : V ≤ U ⊔ V))
-          (contMDiff_inclusion _)))
-      (biprod.desc
-        (deRhamComplex.map (I := I) (I' := I) (Opens.inclusion (inf_le_left : U ⊓ V ≤ U))
-          (contMDiff_inclusion _))
-        (-deRhamComplex.map (I := I) (I' := I) (Opens.inclusion (inf_le_right : U ⊓ V ≤ V))
-          (contMDiff_inclusion _)))
-      (mayerVietorisShortComplex I U V).zero).ShortExact :=
-    mayerVietorisShortComplex_shortExact (I := I) U V
-  have h123 := exact_biprod_homology_seq hS k
-  have hinj := injective_biprod_homology_zero hS
-  have hneg (j : ℕ) :
-      (HomologicalComplex.homologyMap
-        (-deRhamComplex.map (I := I) (I' := I)
-          (Opens.inclusion (inf_le_right : U ⊓ V ≤ V)) (contMDiff_inclusion _)) j).hom =
-      -deRhamCohomology.map (Opens.inclusion (inf_le_right : U ⊓ V ≤ V))
-        (contMDiff_inclusion _) j := by
-    rw [HomologicalComplex.homologyMap_neg, ModuleCat.hom_neg, deRhamComplex.homologyMap_map,
-      ModuleCat.hom_ofHom]
-  have hmap (A B : Opens M) (hAB : A ≤ B) (j : ℕ) :
-      (HomologicalComplex.homologyMap
-        (deRhamComplex.map (I := I) (I' := I) (Opens.inclusion hAB) (contMDiff_inclusion _))
-        j).hom =
-      deRhamCohomology.map (Opens.inclusion hAB) (contMDiff_inclusion _) j := by
-    rw [deRhamComplex.homologyMap_map, ModuleCat.hom_ofHom]
-  have hδ : (hS.δ k (k + 1) rfl).hom = deRhamCohomology.mayerVietorisδ I U V k :=
-    (congrArg ModuleCat.Hom.hom (deRhamCohomology.ofHom_mayerVietorisδ U V k)).symm
-  simp only [hδ, hmap, hneg] at h123
-  simp only [hmap] at hinj
-  exact ⟨h123.1, h123.2.1, h123.2.2, hinj⟩
+  have hF (j : ℕ) :
+      (deRhamCohomology.map (Opens.inclusion (le_sup_left : U ≤ U ⊔ V))
+          (contMDiff_inclusion _) j).prod
+        (deRhamCohomology.map (Opens.inclusion (le_sup_right : V ≤ U ⊔ V))
+          (contMDiff_inclusion _) j) =
+        deRhamCohomology.mayerVietorisToProd I U V j :=
+    LinearMap.ext fun x ↦ by simp
+  have hG (j : ℕ) :
+      (deRhamCohomology.map (Opens.inclusion (inf_le_left : U ⊓ V ≤ U))
+          (contMDiff_inclusion _) j).coprod
+        (-deRhamCohomology.map (Opens.inclusion (inf_le_right : U ⊓ V ≤ V))
+          (contMDiff_inclusion _) j) =
+        deRhamCohomology.mayerVietorisFromProd I U V j :=
+    LinearMap.ext fun x ↦ by simp [sub_eq_add_neg]
+  simpa only [hF, hG] using
+    ⟨deRhamCohomology.exact_mayerVietorisδ_toProd U V k,
+      deRhamCohomology.exact_mayerVietorisToProd_fromProd U V k,
+      deRhamCohomology.exact_mayerVietorisFromProd_δ U V k,
+      deRhamCohomology.mayerVietorisToProd_zero_injective U V⟩
 
 /-- Exactness of the compactly supported Mayer–Vietoris long exact sequence. -/
 theorem exact_csMayerVietoris_cohomology (U V : Opens M) (k : ℕ) :
@@ -712,34 +700,49 @@ theorem exact_csMayerVietoris_cohomology (U V : Opens M) (k : ℕ) :
       Function.Exact (Fc k) (Gc k) ∧
       Function.Exact (Gc k) (csMayerVietorisδ I U V k) ∧
       Function.Injective (Fc 0) := by
-  have hS : (ShortComplex.mk
-      (biprod.lift
-        (compactlySupportedDeRhamComplex.extendByZero (I := I) (inf_le_left : U ⊓ V ≤ U))
-        (-compactlySupportedDeRhamComplex.extendByZero (I := I) (inf_le_right : U ⊓ V ≤ V)))
-      (biprod.desc
-        (compactlySupportedDeRhamComplex.extendByZero (I := I) (le_sup_left : U ≤ U ⊔ V))
-        (compactlySupportedDeRhamComplex.extendByZero (I := I) (le_sup_right : V ≤ U ⊔ V)))
-      (compactlySupportedMayerVietorisShortComplex I U V).zero).ShortExact :=
-    compactlySupportedMayerVietorisShortComplex_shortExact (I := I) U V
-  have h123 := exact_biprod_homology_seq hS k
-  have hinj := injective_biprod_homology_zero hS
-  have hneg (j : ℕ) :
-      (HomologicalComplex.homologyMap
-        (-compactlySupportedDeRhamComplex.extendByZero (I := I)
-          (inf_le_right : U ⊓ V ≤ V)) j).hom =
-      -compactlySupportedDeRhamCohomology.extendByZero (I := I)
-        (inf_le_right : U ⊓ V ≤ V) j := by
-    rw [HomologicalComplex.homologyMap_neg, ModuleCat.hom_neg,
-      compactlySupportedDeRhamComplex.homologyMap_extendByZero, ModuleCat.hom_ofHom]
-  have hext (A B : Opens M) (hAB : A ≤ B) (j : ℕ) :
-      (HomologicalComplex.homologyMap
-        (compactlySupportedDeRhamComplex.extendByZero (I := I) hAB) j).hom =
-      compactlySupportedDeRhamCohomology.extendByZero (I := I) hAB j := by
-    rw [compactlySupportedDeRhamComplex.homologyMap_extendByZero, ModuleCat.hom_ofHom]
-  have hδ : (hS.δ k (k + 1) rfl).hom = csMayerVietorisδ I U V k := rfl
-  simp only [hδ, hext, hneg] at h123
-  simp only [hext, hneg] at hinj
-  exact ⟨h123.1, h123.2.1, h123.2.2, hinj⟩
+  have hFc (j : ℕ) :
+      (compactlySupportedDeRhamCohomology.extendByZero (I := I)
+          (inf_le_left : U ⊓ V ≤ U) j).prod
+        (-compactlySupportedDeRhamCohomology.extendByZero (I := I)
+          (inf_le_right : U ⊓ V ≤ V) j) =
+        compactlySupportedDeRhamCohomology.mayerVietorisToProd I U V j :=
+    LinearMap.ext fun x ↦ by simp
+  have hGc (j : ℕ) :
+      (compactlySupportedDeRhamCohomology.extendByZero (I := I)
+          (le_sup_left : U ≤ U ⊔ V) j).coprod
+        (compactlySupportedDeRhamCohomology.extendByZero (I := I)
+          (le_sup_right : V ≤ U ⊔ V) j) =
+        compactlySupportedDeRhamCohomology.mayerVietorisFromProd I U V j :=
+    LinearMap.ext fun x ↦ by simp
+  have hδ : csMayerVietorisδ I U V k =
+      compactlySupportedDeRhamCohomology.mayerVietorisδ I U V k :=
+    (congrArg ModuleCat.Hom.hom
+      (compactlySupportedDeRhamCohomology.ofHom_mayerVietorisδ U V k)).symm
+  have hinj : Function.Injective
+      (compactlySupportedDeRhamCohomology.mayerVietorisToProd I U V 0) := by
+    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+    obtain ⟨φ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I 0 x
+    have h1 : compactlySupportedDeRhamCohomology.extendByZero (I := I)
+        (inf_le_left : U ⊓ V ≤ U) 0 (compactlySupportedDeRhamCohomology.mk I 0 φ) = 0 := by
+      simpa using congrArg Prod.fst hx
+    rw [compactlySupportedDeRhamCohomology.extendByZero_mk,
+      compactlySupportedDeRhamCohomology.mk_eq_zero_iff,
+      exactCompactlySupportedForms_zero, Submodule.mem_bot] at h1
+    rw [compactlySupportedDeRhamCohomology.mk_eq_zero_iff,
+      exactCompactlySupportedForms_zero, Submodule.mem_bot]
+    have h2 : compactlySupportedForms.extendByZero (inf_le_left : U ⊓ V ≤ U) 0
+        ⟨φ.val, compactlySupportedClosedForms_le_compactlySupportedForms I 0 φ.property⟩ = 0 := by
+      apply Subtype.ext; apply Subtype.ext
+      rw [compactlySupportedForms.coe_extendByZero, Submodule.coe_zero, Submodule.coe_zero]
+      simpa only [compactlySupportedClosedForms.coe_extendByZero, Submodule.coe_zero] using
+        congrArg Subtype.val h1
+    exact congrArg Subtype.val <|
+      compactlySupportedForms.extendByZero_injective (inf_le_left : U ⊓ V ≤ U) 0
+        (h2.trans (map_zero _).symm)
+  simpa only [hFc, hGc, hδ] using
+    ⟨compactlySupportedDeRhamCohomology.exact_mayerVietorisδ_toProd U V k,
+      compactlySupportedDeRhamCohomology.exact_mayerVietorisToProd_fromProd U V k,
+      compactlySupportedDeRhamCohomology.exact_mayerVietorisFromProd_δ U V k, hinj⟩
 
 section SignedSquare
 
@@ -750,40 +753,41 @@ private theorem integralTopForm_mextDeriv_wedge_eq {k l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + l + 1))) {W : Opens M} [SigmaCompactSpace W]
     (α : SmoothForm I W ℝ k) (η : compactlySupportedForms I W l) :
     integralTopForm ((o.reindex (finCongr (by omega : k + l + 1 = k + 1 + l))).restrict W)
-        (RoughForm.wedge (mextDerivₗ I k α).1 η.1.1) =
+        (RoughForm.wedge (mextDerivₗ I k α).val η.val.val) =
       (-1 : ℝ) ^ (k + 1) *
         integralTopForm ((o.reindex (finCongr (by omega : k + l + 1 = k + (l + 1)))).restrict W)
-          (RoughForm.wedge α.1 (compactlySupportedForms.mextDerivₗ I W l η).1.1) := by
+          (RoughForm.wedge α.val (compactlySupportedForms.mextDerivₗ I W l η).val.val) := by
   have hreind (n : ℕ) (hn : k + l + 1 = n) :
       (o.reindex (finCongr hn)).restrict W = (o.restrict W).reindex (finCongr hn) := by
     subst hn
     rw [orientation_reindex_finCongr_refl, orientation_reindex_finCongr_refl]
   rw [hreind _ (by omega), hreind _ (by omega)]
-  have hleib := SmoothForm.mextDerivₗ_wedge α η.1
+  have hleib := SmoothForm.mextDerivₗ_wedge α η.val
   let φ₁ : SmoothForm I W ℝ (k + l + 1) :=
     LinearEquiv.cast (R := ℝ) (M := fun q ↦ SmoothForm I W ℝ q)
-      (show k + 1 + l = k + l + 1 by omega) (SmoothForm.wedge (mextDerivₗ I k α) η.1)
+      (show k + 1 + l = k + l + 1 by omega) (SmoothForm.wedge (mextDerivₗ I k α) η.val)
   let φ₂ : SmoothForm I W ℝ (k + l + 1) :=
     LinearEquiv.cast (R := ℝ) (M := fun q ↦ SmoothForm I W ℝ q)
-      (show k + (l + 1) = k + l + 1 by omega) (SmoothForm.wedge α (mextDerivₗ I l η.1))
+      (show k + (l + 1) = k + l + 1 by omega) (SmoothForm.wedge α (mextDerivₗ I l η.val))
   have hcs₁' : φ₁ ∈ compactlySupportedForms I W (k + l + 1) :=
     (cast_mem_compactlySupportedForms_iff I _).mpr
-      (SmoothForm.wedge_mem_compactlySupportedForms _ η.2)
+      (SmoothForm.wedge_mem_compactlySupportedForms _ η.property)
   have hcs₂' : φ₂ ∈ compactlySupportedForms I W (k + l + 1) :=
     (cast_mem_compactlySupportedForms_iff I _).mpr
       (SmoothForm.wedge_mem_compactlySupportedForms α
-        (mextDerivₗ_mem_compactlySupportedForms I η.2))
+        (mextDerivₗ_mem_compactlySupportedForms I η.property))
   have hstokes : integralTopForm (o.restrict W)
-      (mextDerivₗ I (k + l) (SmoothForm.wedge α η.1)).1 = 0 := by
+      (mextDerivₗ I (k + l) (SmoothForm.wedge α η.val)).val = 0 := by
     rw [mextDerivₗ_apply]
     exact integralTopForm_mextDeriv_eq_zero (o.restrict W)
-      ((SmoothForm.wedge α η.1).isSmoothForm.of_le (by simp))
-      ((mem_compactlySupportedForms I).mp (SmoothForm.wedge_mem_compactlySupportedForms α η.2))
+      ((SmoothForm.wedge α η.val).isSmoothForm.of_le (by simp))
+      ((mem_compactlySupportedForms I).mp
+          (SmoothForm.wedge_mem_compactlySupportedForms α η.property))
   have hadd : integralTopForm (o.restrict W)
-      (mextDerivₗ I (k + l) (SmoothForm.wedge α η.1)).1 =
-      integralTopForm (o.restrict W) φ₁.1 +
-      (-1 : ℝ) ^ k * integralTopForm (o.restrict W) φ₂.1 := by
-    have hleib' : mextDerivₗ I (k + l) (SmoothForm.wedge α η.1) =
+      (mextDerivₗ I (k + l) (SmoothForm.wedge α η.val)).val =
+      integralTopForm (o.restrict W) φ₁.val +
+      (-1 : ℝ) ^ k * integralTopForm (o.restrict W) φ₂.val := by
+    have hleib' : mextDerivₗ I (k + l) (SmoothForm.wedge α η.val) =
         φ₁ + (-1 : ℝ) ^ k • φ₂ := hleib
     rw [hleib', Submodule.coe_add,
       integralTopForm_add (o.restrict W)
@@ -793,14 +797,14 @@ private theorem integralTopForm_mextDeriv_wedge_eq {k l : ℕ}
         ((mem_compactlySupportedForms I).mp (Submodule.smul_mem _ _ hcs₂')),
       Submodule.coe_smul, integralTopForm_smul]
   have hcast (n : ℕ) (hn : k + l + 1 = n) (φ : SmoothForm I W ℝ n) :
-      integralTopForm ((o.restrict W).reindex (finCongr hn)) φ.1 =
+      integralTopForm ((o.restrict W).reindex (finCongr hn)) φ.val =
       integralTopForm (o.restrict W)
-        (LinearEquiv.cast (R := ℝ) (M := fun q ↦ SmoothForm I W ℝ q) hn.symm φ).1 := by
+        (LinearEquiv.cast (R := ℝ) (M := fun q ↦ SmoothForm I W ℝ q) hn.symm φ).val := by
     have h := integralTopForm_reindex_cast hn.symm ((o.restrict W).reindex (finCongr hn)) φ
     rw [orientation_reindex_finCongr_comp, orientation_reindex_finCongr_refl] at h
     exact h.symm
-  have hcast₁ := hcast (k + 1 + l) (by omega) (SmoothForm.wedge (mextDerivₗ I k α) η.1)
-  have hcast₂ := hcast (k + (l + 1)) (by omega) (SmoothForm.wedge α (mextDerivₗ I l η.1))
+  have hcast₁ := hcast (k + 1 + l) (by omega) (SmoothForm.wedge (mextDerivₗ I k α) η.val)
+  have hcast₂ := hcast (k + (l + 1)) (by omega) (SmoothForm.wedge α (mextDerivₗ I l η.val))
   simp only [SmoothForm.coe_wedge] at hcast₁ hcast₂
   rw [compactlySupportedForms.coe_mextDerivₗ, hcast₁, hcast₂]
   rw [hstokes] at hadd
@@ -811,25 +815,25 @@ omit [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
 private theorem integralTopForm_wedge_sub_left {k l : ℕ} {W : Opens M}
     (oW : Manifold.Orientation I W (Fin (k + l)))
     (α β : SmoothForm I W ℝ k) (τ : compactlySupportedForms I W l) :
-    integralTopForm oW (RoughForm.wedge (α - β).1 τ.1.1) =
-      integralTopForm oW (RoughForm.wedge α.1 τ.1.1) -
-        integralTopForm oW (RoughForm.wedge β.1 τ.1.1) := by
-  have hcsA := SmoothForm.wedge_mem_compactlySupportedForms α τ.2
-  have hcsB := SmoothForm.wedge_mem_compactlySupportedForms β τ.2
-  have hsub : (α - β).1 = α.1 + -β.1 := by
+    integralTopForm oW (RoughForm.wedge (α - β).val τ.val.val) =
+      integralTopForm oW (RoughForm.wedge α.val τ.val.val) -
+        integralTopForm oW (RoughForm.wedge β.val τ.val.val) := by
+  have hcsA := SmoothForm.wedge_mem_compactlySupportedForms α τ.property
+  have hcsB := SmoothForm.wedge_mem_compactlySupportedForms β τ.property
+  have hsub : (α - β).val = α.val + -β.val := by
     rw [sub_eq_add_neg, Submodule.coe_add, Submodule.coe_neg]
-  have hwnL : RoughForm.wedge (-β.1) τ.1.1 = (-SmoothForm.wedge β τ.1).1 := by
+  have hwnL : RoughForm.wedge (-β.val) τ.val.val = (-SmoothForm.wedge β τ.val).val := by
     funext x; ext v
     simp [SmoothForm.coe_wedge, RoughForm.wedge_apply]
-  have hwA : RoughForm.wedge α.1 τ.1.1 = (SmoothForm.wedge α τ.1).1 :=
-    (SmoothForm.coe_wedge α τ.1).symm
+  have hwA : RoughForm.wedge α.val τ.val.val = (SmoothForm.wedge α τ.val).val :=
+    (SmoothForm.coe_wedge α τ.val).symm
   rw [hsub, RoughForm.wedge_add_left, hwA, hwnL,
     integralTopForm_add oW
-      ((SmoothForm.wedge α τ.1).isSmoothForm.of_le (by simp))
-      ((-SmoothForm.wedge β τ.1).isSmoothForm.of_le (by simp))
+      ((SmoothForm.wedge α τ.val).isSmoothForm.of_le (by simp))
+      ((-SmoothForm.wedge β τ.val).isSmoothForm.of_le (by simp))
       ((mem_compactlySupportedForms I).mp hcsA)
       ((mem_compactlySupportedForms I).mp (Submodule.neg_mem _ hcsB)),
-    Submodule.coe_neg, ← neg_one_smul ℝ (SmoothForm.wedge β τ.1).1, integralTopForm_smul,
+    Submodule.coe_neg, ← neg_one_smul ℝ (SmoothForm.wedge β τ.val).val, integralTopForm_smul,
     SmoothForm.coe_wedge, SmoothForm.coe_wedge]
   ring
 
@@ -857,34 +861,34 @@ private theorem integralTopForm_mayerVietoris_identity {k l : ℕ}
       compactlySupportedForms.mextDerivₗ I V l η₂) :
     integralTopForm
         ((o.reindex (finCongr (by omega : k + l + 1 = (k + 1) + l))).restrict (U ⊔ V))
-        (RoughForm.wedge σ.1 ψ.1.1) =
+        (RoughForm.wedge σ.val ψ.val.val) =
       (-1 : ℝ) ^ (k + 1) *
         integralTopForm
           ((o.reindex (finCongr (by omega : k + l + 1 = k + (l + 1)))).restrict (U ⊓ V))
-          (RoughForm.wedge φ.1 τ.1.1) := by
+          (RoughForm.wedge φ.val τ.val.val) := by
   let o₁ := o.reindex (finCongr (by omega : k + l + 1 = (k + 1) + l))
   let o₂ := o.reindex (finCongr (by omega : k + l + 1 = k + (l + 1)))
   let eη₁ := compactlySupportedForms.extendByZero (le_sup_left : U ≤ U ⊔ V) l η₁
   let eη₂ := compactlySupportedForms.extendByZero (le_sup_right : V ≤ U ⊔ V) l η₂
-  have hψ_val : ψ.1.1 = RoughForm.extendByZero (U ⊔ V) η₁.1.1 +
-      RoughForm.extendByZero (U ⊔ V) η₂.1.1 := by
-    have h := congrArg (fun x : compactlySupportedForms I (U ⊔ V : Opens M) l ↦ x.1.1) hη
+  have hψ_val : ψ.val.val = RoughForm.extendByZero (U ⊔ V) η₁.val.val +
+      RoughForm.extendByZero (U ⊔ V) η₂.val.val := by
+    have h := congrArg (fun x : compactlySupportedForms I (U ⊔ V : Opens M) l ↦ x.val.val) hη
     simpa only [Submodule.coe_add, compactlySupportedForms.coe_extendByZero] using h.symm
-  have hsplit : integralTopForm (o₁.restrict (U ⊔ V)) (RoughForm.wedge σ.1 ψ.1.1) =
-      integralTopForm (o₁.restrict U) (RoughForm.wedge (mextDerivₗ I k α).1 η₁.1.1) +
-      integralTopForm (o₁.restrict V) (RoughForm.wedge (mextDerivₗ I k β).1 η₂.1.1) := by
-    have hcs₁ := SmoothForm.wedge_mem_compactlySupportedForms σ eη₁.2
-    have hcs₂ := SmoothForm.wedge_mem_compactlySupportedForms σ eη₂.2
-    have hw₁ : (SmoothForm.wedge σ eη₁.1).1 =
-        RoughForm.wedge σ.1 (RoughForm.extendByZero (U ⊔ V) η₁.1.1) := by
+  have hsplit : integralTopForm (o₁.restrict (U ⊔ V)) (RoughForm.wedge σ.val ψ.val.val) =
+      integralTopForm (o₁.restrict U) (RoughForm.wedge (mextDerivₗ I k α).val η₁.val.val) +
+      integralTopForm (o₁.restrict V) (RoughForm.wedge (mextDerivₗ I k β).val η₂.val.val) := by
+    have hcs₁ := SmoothForm.wedge_mem_compactlySupportedForms σ eη₁.property
+    have hcs₂ := SmoothForm.wedge_mem_compactlySupportedForms σ eη₂.property
+    have hw₁ : (SmoothForm.wedge σ eη₁.val).val =
+        RoughForm.wedge σ.val (RoughForm.extendByZero (U ⊔ V) η₁.val.val) := by
       rw [SmoothForm.coe_wedge, compactlySupportedForms.coe_extendByZero]
-    have hw₂ : (SmoothForm.wedge σ eη₂.1).1 =
-        RoughForm.wedge σ.1 (RoughForm.extendByZero (U ⊔ V) η₂.1.1) := by
+    have hw₂ : (SmoothForm.wedge σ eη₂.val).val =
+        RoughForm.wedge σ.val (RoughForm.extendByZero (U ⊔ V) η₂.val.val) := by
       rw [SmoothForm.coe_wedge, compactlySupportedForms.coe_extendByZero]
     rw [hψ_val, RoughForm.wedge_add_right, ← hw₁, ← hw₂,
       integralTopForm_add (o₁.restrict (U ⊔ V))
-        ((SmoothForm.wedge σ eη₁.1).isSmoothForm.of_le (by simp))
-        ((SmoothForm.wedge σ eη₂.1).isSmoothForm.of_le (by simp))
+        ((SmoothForm.wedge σ eη₁.val).isSmoothForm.of_le (by simp))
+        ((SmoothForm.wedge σ eη₂.val).isSmoothForm.of_le (by simp))
         ((mem_compactlySupportedForms I).mp hcs₁)
         ((mem_compactlySupportedForms I).mp hcs₂),
       hw₁, hw₂, integralTopForm_wedge_extendByZero o₁ le_sup_left σ η₁,
@@ -892,34 +896,34 @@ private theorem integralTopForm_mayerVietoris_identity {k l : ℕ}
   have hU := integralTopForm_mextDeriv_wedge_eq o (W := U) α η₁
   have hV := integralTopForm_mextDeriv_wedge_eq o (W := V) β η₂
   have hU' : integralTopForm (o₂.restrict U)
-      (RoughForm.wedge α.1 (compactlySupportedForms.mextDerivₗ I U l η₁).1.1) =
+      (RoughForm.wedge α.val (compactlySupportedForms.mextDerivₗ I U l η₁).val.val) =
       integralTopForm (o₂.restrict (U ⊓ V))
         (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion inf_le_left)
-          (contMDiff_inclusion _) α).1 τ.1.1) := by
+          (contMDiff_inclusion _) α).val τ.val.val) := by
     rw [← hτU, compactlySupportedForms.coe_extendByZero]
     exact integralTopForm_wedge_extendByZero o₂ inf_le_left α τ
   have hV' : integralTopForm (o₂.restrict V)
-      (RoughForm.wedge β.1 (compactlySupportedForms.mextDerivₗ I V l η₂).1.1) =
+      (RoughForm.wedge β.val (compactlySupportedForms.mextDerivₗ I V l η₂).val.val) =
       -integralTopForm (o₂.restrict (U ⊓ V))
         (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion inf_le_right)
-          (contMDiff_inclusion _) β).1 τ.1.1) := by
-    have hneg : (compactlySupportedForms.mextDerivₗ I V l η₂).1.1 =
-        -(RoughForm.extendByZero V τ.1.1) := by
-      have h := congrArg (fun x : compactlySupportedForms I V (l + 1) ↦ x.1.1) hτV
+          (contMDiff_inclusion _) β).val τ.val.val) := by
+    have hneg : (compactlySupportedForms.mextDerivₗ I V l η₂).val.val =
+        -(RoughForm.extendByZero V τ.val.val) := by
+      have h := congrArg (fun x : compactlySupportedForms I V (l + 1) ↦ x.val.val) hτV
       simpa only [Submodule.coe_neg, compactlySupportedForms.coe_extendByZero] using h.symm
-    have hwn : RoughForm.wedge β.1 (-(RoughForm.extendByZero V τ.1.1)) =
-        (-1 : ℝ) • RoughForm.wedge β.1 (RoughForm.extendByZero V τ.1.1) := by
+    have hwn : RoughForm.wedge β.val (-(RoughForm.extendByZero V τ.val.val)) =
+        (-1 : ℝ) • RoughForm.wedge β.val (RoughForm.extendByZero V τ.val.val) := by
       funext x; ext v
       simp [RoughForm.wedge_apply]
     rw [hneg, hwn, integralTopForm_smul, integralTopForm_wedge_extendByZero o₂ inf_le_right β τ]
     ring
-  have hsub : integralTopForm (o₂.restrict (U ⊓ V)) (RoughForm.wedge φ.1 τ.1.1) =
+  have hsub : integralTopForm (o₂.restrict (U ⊓ V)) (RoughForm.wedge φ.val τ.val.val) =
       integralTopForm (o₂.restrict (U ⊓ V))
         (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion inf_le_left)
-          (contMDiff_inclusion _) α).1 τ.1.1) -
+          (contMDiff_inclusion _) α).val τ.val.val) -
       integralTopForm (o₂.restrict (U ⊓ V))
         (RoughForm.wedge (SmoothForm.mpullback (Opens.inclusion inf_le_right)
-          (contMDiff_inclusion _) β).1 τ.1.1) := by
+          (contMDiff_inclusion _) β).val τ.val.val) := by
     rw [← hαβ]
     exact integralTopForm_wedge_sub_left (o₂.restrict (U ⊓ V)) _ _ τ
   rw [hsplit, hU, hV, hU', hV', hsub]
@@ -943,11 +947,11 @@ theorem poincarePairing_mayerVietorisδ {k l : ℕ}
           c (csMayerVietorisδ I U V l d) := by
   obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective I k c
   obtain ⟨ψ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I l d
-  obtain ⟨⟨α, β⟩, hαβ⟩ := SmoothForm.surjective_mayerVietoris U V φ.1
+  obtain ⟨⟨α, β⟩, hαβ⟩ := SmoothForm.surjective_mayerVietoris U V φ.val
   rw [LinearMap.coprod_apply, LinearMap.neg_apply, ← sub_eq_add_neg] at hαβ
-  obtain ⟨σ, hσU, hσV⟩ := exists_closedForms_mpullback_eq_mextDerivₗ α β (hαβ ▸ φ.2)
+  obtain ⟨σ, hσU, hσV⟩ := exists_closedForms_mpullback_eq_mextDerivₗ α β (hαβ ▸ φ.property)
   let ψ₀ : compactlySupportedForms I (U ⊔ V : Opens M) l :=
-    ⟨ψ.1, compactlySupportedClosedForms_le_compactlySupportedForms I l ψ.2⟩
+    ⟨ψ.val, compactlySupportedClosedForms_le_compactlySupportedForms I l ψ.property⟩
   obtain ⟨⟨η₁, η₂⟩, hη⟩ :=
     compactlySupportedForms.surjective_coprod_extendByZero U V ψ₀
   rw [LinearMap.coprod_apply] at hη
@@ -959,8 +963,8 @@ theorem poincarePairing_mayerVietorisδ {k l : ℕ}
       ← compactlySupportedForms.mextDerivₗ_extendByZero, ← map_add, hη]
     apply Subtype.ext
     rw [compactlySupportedForms.coe_mextDerivₗ, Submodule.coe_zero]
-    exact (mem_closedForms_iff_mextDerivₗ_eq_zero I ψ.1).mp
-      (compactlySupportedClosedForms_le_closedForms I l ψ.2)
+    exact (mem_closedForms_iff_mextDerivₗ_eq_zero I ψ.val).mp
+      (compactlySupportedClosedForms_le_closedForms I l ψ.property)
   obtain ⟨τ₀, hτ₀U, hτ₀V⟩ :=
     compactlySupportedForms.extendByZero_add_extendByZero_eq_zero_iff.mp hdη
   have hdτ₀ : compactlySupportedForms.mextDerivₗ I (U ⊓ V : Opens M) (l + 1) τ₀ = 0 :=
@@ -968,21 +972,21 @@ theorem poincarePairing_mayerVietorisδ {k l : ℕ}
       rw [map_zero, ← compactlySupportedForms.mextDerivₗ_extendByZero, hτ₀U]
       exact LinearMap.congr_fun (compactlySupportedForms.mextDerivₗ_comp_mextDerivₗ I l) η₁
   let τ : compactlySupportedClosedForms I (U ⊓ V : Opens M) (l + 1) :=
-    ⟨τ₀.1, (mem_compactlySupportedClosedForms I).mpr
-      ⟨τ₀.2, (mem_closedForms_iff_mextDerivₗ_eq_zero I τ₀.1).mpr
+    ⟨τ₀.val, (mem_compactlySupportedClosedForms I).mpr
+      ⟨τ₀.property, (mem_closedForms_iff_mextDerivₗ_eq_zero I τ₀.val).mpr
         (by simpa only [compactlySupportedForms.coe_mextDerivₗ, Submodule.coe_zero] using
           congrArg Subtype.val hdτ₀)⟩⟩
   have hτU : compactlySupportedForms.extendByZero (inf_le_left : U ⊓ V ≤ U) (l + 1)
-      ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (l + 1) τ.2⟩ =
+      ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (l + 1) τ.property⟩ =
       compactlySupportedForms.mextDerivₗ I U l η₁ := hτ₀U
   have hτV : -compactlySupportedForms.extendByZero (inf_le_right : U ⊓ V ≤ V) (l + 1)
-      ⟨τ.1, compactlySupportedClosedForms_le_compactlySupportedForms I (l + 1) τ.2⟩ =
+      ⟨τ.val, compactlySupportedClosedForms_le_compactlySupportedForms I (l + 1) τ.property⟩ =
       compactlySupportedForms.mextDerivₗ I V l η₂ := by
     rw [hτ₀V, neg_neg]
   rw [deRhamCohomology.mayerVietorisδ_mk U V φ α β hαβ σ hσU hσV,
     csMayerVietorisδ_mk U V ψ η₁ η₂ hη τ hτU hτV,
     poincarePairing_mk, poincarePairing_mk]
-  exact integralTopForm_mayerVietoris_identity o U V φ.1 α β hαβ σ.1 hσU hσV ψ₀
+  exact integralTopForm_mayerVietoris_identity o U V φ.val α β hαβ σ.val hσU hσV ψ₀
     η₁ η₂ hη τ₀ hτU hτV
 
 end SignedSquare

@@ -30,6 +30,12 @@ reconstruction on `ℕ → ℝ`.
 * `Analysis.haarMraApprox`, `Analysis.haarMraDetail`, `Analysis.haarMra_decomposition`,
   `Analysis.haarMra_signal_parseval_energy`: piecewise-constant dyadic MRA approximation and
   detail signals with exact pointwise MRA reconstruction and signal-domain Parseval identity.
+
+## References
+
+* Dennis N. Páez-Chala, Alfred Peris, *Frequency Structure of AMM Liquidity Pools: A
+  Multiresolution Analysis of Regime Transitions*, arXiv:2610.29485 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

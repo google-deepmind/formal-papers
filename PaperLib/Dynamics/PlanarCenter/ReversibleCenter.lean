@@ -54,6 +54,11 @@ reversibility, together with positive non-Hamiltonian and hypothesis-sharpness w
   `Dynamics.saddleReversibleField`, `Dynamics.not_isPlanarCenter_of_det_neg`,
   `Dynamics.weakFocusField`, `Dynamics.not_isPlanarCenter_weakFocus`: non-Hamiltonian reversible
   center and sharpness counterexamples.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -550,15 +555,15 @@ private lemma polarAngle_integral_eq {X : ℝ × ℝ → ℝ × ℝ} {γ : ℝ �
   let θ : ℝ → ℝ := polarAngle X γ a b θ₀ hab
   have hg_cont : Continuous g := by
     have hγp : Continuous (fun s ↦ γ (Set.projIcc a b hab s)) :=
-      hγ_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-        fun s ↦ (Set.projIcc a b hab s).2
+      hγ_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+        fun s ↦ (Set.projIcc a b hab s).property
     have hXp : Continuous (fun s ↦ X (γ (Set.projIcc a b hab s))) :=
-      hX_cont.comp_continuous hγp fun s ↦ ⟨_, (Set.projIcc a b hab s).2, rfl⟩
+      hX_cont.comp_continuous hγp fun s ↦ ⟨_, (Set.projIcc a b hab s).property, rfl⟩
     have h1 := ((continuous_fst.comp hγp).mul (continuous_snd.comp hXp)).sub
       ((continuous_snd.comp hγp).mul (continuous_fst.comp hXp))
     have h2 : Continuous (fun s ↦ sqSum (γ (Set.projIcc a b hab s))) :=
       ((continuous_fst.comp hγp).pow 2).add ((continuous_snd.comp hγp).pow 2)
-    exact h1.div h2 fun s ↦ (hpos _ (Set.projIcc a b hab s).2).ne'
+    exact h1.div h2 fun s ↦ (hpos _ (Set.projIcc a b hab s).property).ne'
   have hθ_deriv : ∀ t, HasDerivAt θ (g t) t := fun t ↦
     (intervalIntegral.integral_hasDerivAt_right (hg_cont.intervalIntegrable _ _)
       (hg_cont.stronglyMeasurableAtFilter _ _) hg_cont.continuousAt).const_add θ₀
@@ -760,7 +765,7 @@ private lemma periodic_orbit_of_pos_axis {X : ℝ × ℝ → ℝ × ℝ} {Ω : S
     rw [show sqSum (u₀, (0 : ℝ)) = u₀ ^ 2 by simp [sqSum]]
     have hu2 : u₀ ^ 2 < r₀ ^ 2 * Real.exp (-2 * Real.pi) := by
       rw [show r₀ ^ 2 * Real.exp (-2 * Real.pi) = (r₀ * Real.exp (-Real.pi)) ^ 2 by
-        rw [mul_pow, ← Real.exp_nat_mul]; ring_nf]
+        rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf]
       nlinarith [hu₀_pos, hu₀_lt, mul_pos hr₀ (Real.exp_pos (-Real.pi))]
     have hexp_eq : Real.exp (-2 * Real.pi) * Real.exp ((ω / 2) * T₀) =
         Real.exp (-(5 * Real.pi / 4)) := by
@@ -1085,9 +1090,9 @@ theorem isNonDegeneratePlanarCenter_skew_planarFlipY {X : ℝ × ℝ → ℝ × 
     let r₁ := r₀ * Real.exp (-Real.pi)
     have hbound1 : sqSum q * Real.exp ((ω / 2) * T₁) < r₁ ^ 2 := by
       have hr2_sq : r₂ ^ 2 = r₀ ^ 2 * Real.exp (-4 * Real.pi) := by
-        dsimp [r₂]; rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+        dsimp [r₂]; rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf
       have hr1_sq : r₁ ^ 2 = r₀ ^ 2 * Real.exp (-2 * Real.pi) := by
-        dsimp [r₁]; rw [mul_pow, ← Real.exp_nat_mul]; ring_nf
+        dsimp [r₁]; rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf
       have hexp_eq : Real.exp (-4 * Real.pi) * Real.exp ((ω / 2) * T₁) =
           Real.exp (-(5 * Real.pi / 2)) := by
         rw [← Real.exp_add]; congr 1; dsimp [T₁]; field_simp; ring

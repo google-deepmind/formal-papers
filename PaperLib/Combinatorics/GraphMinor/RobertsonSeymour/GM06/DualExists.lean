@@ -48,8 +48,8 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   have : Finite G.E := G.finite_edges.to_subtype
   let _ : Fintype G.R := Fintype.ofFinite G.R
   let _ : Fintype G.E := Fintype.ofFinite G.E
-  choose w_of hw_of_mem hw_of_uniq using fun r : G.R => hW_uniq r.1 r.2
-  have hw_in : ∀ r : G.R, w_of r ∈ r.1 := fun r => (hw_of_mem r).1
+  choose w_of hw_of_mem hw_of_uniq using fun r : G.R => hW_uniq r.val r.property
+  have hw_in : ∀ r : G.R, w_of r ∈ r.val := fun r => (hw_of_mem r).1
   have hw_W : ∀ r : G.R, w_of r ∈ W := fun r => (hw_of_mem r).2
   have hW_disj_U : Disjoint W G.U := by
     refine disjoint_left.mpr fun w hw hwU => ?_
@@ -65,7 +65,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   choose c_of hc_of using hc_exists
   -- Step 2: Parameterize each edge `e : G.E` and choose pairwise disjoint edge charts `φ_e`.
   choose γ_e hγ_cont hγ_0 hγ_1 hγ_inj hγ_img _ _ using
-    fun e : G.E => exists_edge_param_isLink G e.2
+    fun e : G.E => exists_edge_param_isLink G e.property
   let tLeft : I := ⟨1 / 4, by norm_num, by norm_num⟩
   let tMid : I := ⟨1 / 2, by norm_num, by norm_num⟩
   let tRight : I := ⟨3 / 4, by norm_num, by norm_num⟩
@@ -74,18 +74,18 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   have htLeft_lt : tLeft < tMid := by change (1 / 4 : ℝ) < 1 / 2; norm_num
   have htMid_lt : tMid < tRight := by change (1 / 2 : ℝ) < 3 / 4; norm_num
   let m_of : G.E → S := fun e => γ_e e tMid
-  have hm_mem_e : ∀ e : G.E, m_of e ∈ e.1 :=
+  have hm_mem_e : ∀ e : G.E, m_of e ∈ e.val :=
     fun e => hγ_img e ▸ mem_image_of_mem (γ_e e) htMid_Ioo
   have hm_mem_U : ∀ e : G.E, m_of e ∈ G.U :=
-    fun e => (e.2.2.1 (hm_mem_e e)).1
+    fun e => (e.property.2.1 (hm_mem_e e)).1
   have hm_not_bd : ∀ e : G.E, m_of e ∉ bd S :=
-    fun e hbd => (e.2.2.1 (hm_mem_e e)).2 (hProper ⟨hbd, hm_mem_U e⟩)
+    fun e hbd => (e.property.2.1 (hm_mem_e e)).2 (hProper ⟨hbd, hm_mem_U e⟩)
   have hm_not_W : ∀ e : G.E, m_of e ∉ W :=
     fun e hmW => disjoint_left.mp hW_disj_U hmW (hm_mem_U e)
   have hm_inj : Function.Injective m_of := by
     intro e₁ e₂ heq
     by_contra hne
-    have hdisj := disjoint_edges_of_ne G e₁.2 e₂.2 (Subtype.coe_ne_coe.mpr hne)
+    have hdisj := disjoint_edges_of_ne G e₁.property e₂.property (Subtype.coe_ne_coe.mpr hne)
     exact disjoint_left.mp hdisj (hm_mem_e e₁) (heq ▸ hm_mem_e e₂)
   let Voro : G.E → Set S := fun e =>
     ⋂ e' ∈ Finset.univ.erase e, {x : S | dist (h x) (h (m_of e)) < dist (h x) (h (m_of e'))}
@@ -116,19 +116,20 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   have hD_union_disj_U : Disjoint D_union G.U := by
     refine disjoint_left.mpr ?_
     rintro x ⟨_, ⟨r, rfl⟩, hxr⟩ hxU
-    exact region_subset r.2 (hδ_sub r hxr) hxU
+    exact region_subset r.property (hδ_sub r hxr) hxU
   let O_of : G.E → Set S := fun e =>
-    Voro e ∩ (G.V ∪ (G.U \ e.1) ∪ D_union ∪ bd S)ᶜ
+    Voro e ∩ (G.V ∪ (G.U \ e.val) ∪ D_union ∪ bd S)ᶜ
   have hO_open : ∀ e : G.E, IsOpen (O_of e) := by
     intro e
     refine (hVoro_open e).inter ?_
-    exact (((G.finite_V.isClosed.union (isClosed_U_sdiff_edge G e.2)).union hD_union_cl).union
+    exact (((G.finite_V.isClosed.union
+        (isClosed_U_sdiff_edge G e.property)).union hD_union_cl).union
       hbd_cl).isOpen_compl
   have hm_O : ∀ e : G.E, m_of e ∈ O_of e := by
     intro e
     refine ⟨hm_Voro e, ?_⟩
     rintro (((hmV | hm_sdiff) | hmD) | hmbd)
-    · exact (e.2.2.1 (hm_mem_e e)).2 hmV
+    · exact (e.property.2.1 (hm_mem_e e)).2 hmV
     · exact hm_sdiff.2 (hm_mem_e e)
     · exact disjoint_left.mp hD_union_disj_U hmD (hm_mem_U e)
     · exact hm_not_bd e hmbd
@@ -140,7 +141,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         φ '' {z | z ∈ ball (0 : ℂ) 1 ∧ z.im = 0} = γ_e e '' Ioo a b := by
     intro e
     obtain ⟨φ, a, b, hφc, hφi, ha1, ha2, hb1, hb2, hφ0, hφ_sub, hφU, hφ_real, _, _⟩ :=
-      disc_exists_edge_chart hS G hProper e.2 (hγ_cont e) (hγ_0 e) (hγ_1 e) (hγ_inj e)
+      disc_exists_edge_chart hS G hProper e.property (hγ_cont e) (hγ_0 e) (hγ_1 e) (hγ_inj e)
         (hγ_img e) htMid_Ioo htLeft_lt htMid_lt (hO_open e) (hm_O e)
     exact ⟨φ, a, b, hφc, hφi, ha1, ha2, hb1, hb2, hφ0, hφ_sub, hφU, hφ_real⟩
   choose φ_e a_e b_e hφc hφi ha1 ha2 hb1 hb2 hφ0 hφ_sub hφU hφ_real using hchart_exists
@@ -198,7 +199,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       have hx2 : stub a s ∈ Voro b.1 := hst ▸ (hstub_mem_O b t).1.1
       exact disjoint_left.mp (hVoro_disj a.1 b.1 he) hx1 hx2
   -- Region `r_of a` containing `stub a '' Ioc 0 1`.
-  have hr_exists : ∀ a : Half, ∃ r : G.R, ∀ t : I, (0 : I) < t → stub a t ∈ r.1 \ bd S := by
+  have hr_exists : ∀ a : Half, ∃ r : G.R, ∀ t : I, (0 : I) < t → stub a t ∈ r.val \ bd S := by
     intro a
     have h1_not_U : stub a 1 ∉ G.U := by
       rw [hstub_U_iff]; exact one_ne_zero
@@ -228,7 +229,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
           T a = stub a '' Icc 0 (u₀ a) ∪ A_far a) ∧
         (∀ a : Half,
           IsLine (T a) ∧
-          T a \ {m_of a.1} ⊆ (r_of a).1 \ bd S ∧
+          T a \ {m_of a.1} ⊆ (r_of a).val \ bd S ∧
           T a ∩ G.U = {m_of a.1} ∧
           T a ∩ bd S = ∅ ∧
           (∀ r : G.R, r ≠ r_of a → Disjoint (T a) (discBall h (w_of r) δ)) ∧
@@ -252,15 +253,15 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       have hT_a₀ : T a₀ = Stub a₀ := hT_out a₀ ha₀_not_F
       let E₀ : Finset Half := Finset.univ.erase a₀
       let r₀ : G.R := r_of a₀
-      let Ω : Set S := (r₀.1 \ bd S) \ ⋃ b ∈ E₀, T b
+      let Ω : Set S := (r₀.val \ bd S) \ ⋃ b ∈ E₀, T b
       have hΩ_open : IsOpen Ω := by
-        refine ((region_isOpen r₀.2).sdiff hbd_cl).sdiff ?_
+        refine ((region_isOpen r₀.property).sdiff hbd_cl).sdiff ?_
         exact E₀.finite_toSet.isClosed_biUnion fun b _ => isClosed_of_isLine (hT_all b).1
       have hΩ_bd : Disjoint Ω (bd S) := disjoint_left.mpr fun _ hx => hx.1.2
       have h0_not_Ω : stub a₀ 0 ∉ Ω := by
         rw [hstub_0]
         intro hm
-        exact region_subset r₀.2 hm.1.1 (hm_mem_U a₀.1)
+        exact region_subset r₀.property hm.1.1 (hm_mem_U a₀.1)
       have hstub_Ω : range (stub a₀) \ {stub a₀ 0} ⊆ Ω := by
         rw [hstub_0]
         rintro x ⟨hx_stub, hx_ne⟩
@@ -292,7 +293,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
           (fun b _ c _ hne => by
             rw [(hT_all b).2.2.2.2.2.2 c hne]
             split_ifs <;> simp)
-          r₀.2 h1_Ω hc₀_Ω
+          r₀.property h1_Ω hc₀_Ω
       obtain ⟨T_new, A_new, y_new, u_new, hTn_line, hyn_sph, hTn_Ω, hTn_ball,
           hun_pos, hAn_cl, hm_not_An, hTn_eq⟩ :=
         exists_truncated_spoke_of_connected hS hh hΩ_open hΩ_bd (hstub_arc a₀)
@@ -309,7 +310,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         constructor
         · rintro ⟨hxT, hxU⟩
           by_contra hne
-          exact region_subset r₀.2 (hTn_Ω ⟨hxT, hne⟩).1.1 hxU
+          exact region_subset r₀.property (hTn_Ω ⟨hxT, hne⟩).1.1 hxU
         · rintro rfl
           exact ⟨hTn_0, hm_mem_U a₀.1⟩
       have hTn_bd : T_new ∩ bd S = ∅ := by
@@ -322,10 +323,10 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         intro r hne
         refine disjoint_left.mpr fun x hxT hxD => ?_
         by_cases hxm : x = m_of a₀.1
-        · exact region_subset r.2 (hδ_sub r hxD) (hxm ▸ hm_mem_U a₀.1)
-        · have hx_r₀ : x ∈ r₀.1 := (hTn_Ω ⟨hxT, hxm⟩).1.1
-          have hx_r : x ∈ r.1 := hδ_sub r hxD
-          exact hne (Subtype.ext (region_eq_of_mem r.2 r₀.2 hx_r hx_r₀))
+        · exact region_subset r.property (hδ_sub r hxD) (hxm ▸ hm_mem_U a₀.1)
+        · have hx_r₀ : x ∈ r₀.val := (hTn_Ω ⟨hxT, hxm⟩).1.1
+          have hx_r : x ∈ r.val := hδ_sub r hxD
+          exact hne (Subtype.ext (region_eq_of_mem r.property r₀.property hx_r hx_r₀))
       have hTn_openBall : ∀ r : G.R, Disjoint T_new (discOpenBall h (w_of r) δ) := by
         intro r
         by_cases hr : r = r₀
@@ -454,7 +455,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   have hH_line : ∀ e sgn, IsLineWithEnds (H e sgn) (m_of e) (w_end e sgn) :=
     fun e sgn => Surface.IsLineWithEnds.union
       (hT_props (e, sgn)).1 (hR_line (e, sgn)) (hTR_inter (e, sgn))
-  have hH_sub_r : ∀ a : Half, H a.1 a.2 \ {m_of a.1} ⊆ (r_of a).1 := by
+  have hH_sub_r : ∀ a : Half, H a.1 a.2 \ {m_of a.1} ⊆ (r_of a).val := by
     rintro a x ⟨hxT | hxR, hne⟩
     · exact ((hT_all a).2.1 ⟨hxT, hne⟩).1
     · exact hδ_sub (r_of a) (hR_sub_D a hxR)
@@ -465,7 +466,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
     constructor
     · rintro ⟨hxH, hxU⟩
       by_contra hne
-      exact region_subset (r_of (e, sgn)).2 (hH_sub_r (e, sgn) ⟨hxH, hne⟩) hxU
+      exact region_subset (r_of (e, sgn)).property (hH_sub_r (e, sgn) ⟨hxH, hne⟩) hxU
     · rintro rfl
       exact ⟨Or.inl (IsLineWithEnds.left_mem (hT_props (e, sgn)).1), hm_mem_U e⟩
   have hH_bd : ∀ e sgn, H e sgn ∩ bd S ⊆ {w_end e sgn} := by
@@ -488,7 +489,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
     constructor
     · rintro ⟨hxH, hxW⟩
       have hne : x ≠ m_of e := fun h => hm_not_W e (h ▸ hxW)
-      have hxr : x ∈ (r_of (e, sgn)).1 := hH_sub_r (e, sgn) ⟨hxH, hne⟩
+      have hxr : x ∈ (r_of (e, sgn)).val := hH_sub_r (e, sgn) ⟨hxH, hne⟩
       exact hw_of_uniq (r_of (e, sgn)) x ⟨hxr, hxW⟩
     · rintro rfl
       exact ⟨Or.inr (IsLineWithEnds.right_mem (hR_line (e, sgn))), hw_W (r_of (e, sgn))⟩
@@ -518,9 +519,9 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         (hT_props a).2.1.1 hyb (hy_inj.ne hne)
     · rw [ite_eq_right hr, eq_empty_iff_forall_notMem]
       rintro x ⟨hxa, hxb⟩
-      have hx_ra : x ∈ (r_of a).1 := hδ_sub (r_of a) (hR_sub_D a hxa)
-      have hx_rb : x ∈ (r_of b).1 := hδ_sub (r_of b) (hR_sub_D b hxb)
-      exact hr (Subtype.ext (region_eq_of_mem (r_of a).2 (r_of b).2 hx_ra hx_rb))
+      have hx_ra : x ∈ (r_of a).val := hδ_sub (r_of a) (hR_sub_D a hxa)
+      have hx_rb : x ∈ (r_of b).val := hδ_sub (r_of b) (hR_sub_D b hxb)
+      exact hr (Subtype.ext (region_eq_of_mem (r_of a).property (r_of b).property hx_ra hx_rb))
   have hne_ft : ∀ e : G.E, (e, false) ≠ (e, true) :=
     fun _ h => Bool.false_ne_true (congrArg Prod.snd h)
   have hne_tf : ∀ e : G.E, (e, true) ≠ (e, false) :=
@@ -595,7 +596,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   have hK_U : ∀ e : G.E, (H e true ∪ H e false) ∩ G.U = {m_of e} := by
     intro e
     rw [union_inter_distrib_right, hH_U e true, hH_U e false, union_self]
-  have hedge_inter_U : ∀ e : G.E, (edgeEquiv e).1 ∩ G.U = {m_of e} := by
+  have hedge_inter_U : ∀ e : G.E, (edgeEquiv e).val ∩ G.U = {m_of e} := by
     intro e
     rw [hedge_eq e]
     ext x
@@ -606,24 +607,24 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       rwa [hK_U e, mem_singleton_iff] at this
     · rintro rfl
       exact ⟨⟨Or.inl (IsLineWithEnds.left_mem (hH_line e true)), hm_not_W e⟩, hm_mem_U e⟩
-  have hedge_inter_e : ∀ e : G.E, (edgeEquiv e).1 ∩ e.1 = {m_of e} := by
+  have hedge_inter_e : ∀ e : G.E, (edgeEquiv e).val ∩ e.val = {m_of e} := by
     intro e
     ext x
     simp only [mem_inter_iff, mem_singleton_iff]
     constructor
     · rintro ⟨hxe', hxe⟩
-      have : x ∈ (edgeEquiv e).1 ∩ G.U := ⟨hxe', (e.2.2.1 hxe).1⟩
+      have : x ∈ (edgeEquiv e).val ∩ G.U := ⟨hxe', (e.property.2.1 hxe).1⟩
       rwa [hedge_inter_U e, mem_singleton_iff] at this
     · rintro rfl
-      have : m_of e ∈ (edgeEquiv e).1 ∩ G.U := by rw [hedge_inter_U e]; rfl
+      have : m_of e ∈ (edgeEquiv e).val ∩ G.U := by rw [hedge_inter_U e]; rfl
       exact ⟨this.1, hm_mem_e e⟩
-  have he_inter_GdU : ∀ e : G.E, e.1 ∩ G_dual.U = {m_of e} := by
+  have he_inter_GdU : ∀ e : G.E, e.val ∩ G_dual.U = {m_of e} := by
     intro e
     ext x
     simp only [mem_inter_iff, mem_singleton_iff]
     constructor
     · rintro ⟨hxe, hxU⟩
-      have hxGU : x ∈ G.U := (e.2.2.1 hxe).1
+      have hxGU : x ∈ G.U := (e.property.2.1 hxe).1
       rw [hGd_U] at hxU
       rcases hxU with hxW | ⟨_, ⟨e', rfl⟩, hxK⟩
       · exact False.elim (disjoint_left.mp hW_disj_U hxW hxGU)
@@ -632,20 +633,21 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         subst this
         have he'_eq : e' = e := by
           by_contra hne
-          exact disjoint_left.mp (disjoint_edges_of_ne G e'.2 e.2 (Subtype.coe_ne_coe.mpr hne))
+          exact disjoint_left.mp (disjoint_edges_of_ne G e'.property e.property
+              (Subtype.coe_ne_coe.mpr hne))
             (hm_mem_e e') hxe
         rw [he'_eq]
     · rintro rfl
-      have : m_of e ∈ (edgeEquiv e).1 ∩ e.1 := by rw [hedge_inter_e e]; rfl
-      exact ⟨this.2, (edgeEquiv e).2.2.1 this.1 |>.1⟩
+      have : m_of e ∈ (edgeEquiv e).val ∩ e.val := by rw [hedge_inter_e e]; rfl
+      exact ⟨this.2, (edgeEquiv e).property.2.1 this.1 |>.1⟩
   -- Step 7: Prove Clause 2 (`(r' ∩ e.1).Nonempty`) using `disc_edge_subset_closure_of_incident`.
   have hedge_clause2 : ∀ e : G.E, ∀ r' ∈ G_dual.R,
-      G_dual.EdgeRegionIncident (edgeEquiv e).1 r' → (r' ∩ e.1).Nonempty := by
+      G_dual.EdgeRegionIncident (edgeEquiv e).val r' → (r' ∩ e.val).Nonempty := by
     intro e r' hr' hinc
-    have he'_sub : (edgeEquiv e).1 ⊆ closure r' :=
-      disc_edge_subset_closure_of_incident hS hGd_prop (edgeEquiv e).2 hr' hinc.2.2
-    have hm_in_e' : m_of e ∈ (edgeEquiv e).1 := by
-      have : m_of e ∈ (edgeEquiv e).1 ∩ e.1 := by rw [hedge_inter_e e]; rfl
+    have he'_sub : (edgeEquiv e).val ⊆ closure r' :=
+      disc_edge_subset_closure_of_incident hS hGd_prop (edgeEquiv e).property hr' hinc.2.2
+    have hm_in_e' : m_of e ∈ (edgeEquiv e).val := by
+      have : m_of e ∈ (edgeEquiv e).val ∩ e.val := by rw [hedge_inter_e e]; rfl
       exact this.1
     have hm_cl : m_of e ∈ closure r' := he'_sub hm_in_e'
     let B_bad : Set S :=
@@ -674,7 +676,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       have h2 : (0 : ℝ) < u₀ (e, false) := (hT_props (e, false)).2.2.2.1
       exact lt_min (half_pos h1) (half_pos h2)
     have hρ_le_one : ρ ≤ 1 := by
-      have h1 : (u₀ (e, true) : ℝ) ≤ 1 := (u₀ (e, true)).2.2
+      have h1 : (u₀ (e, true) : ℝ) ≤ 1 := (u₀ (e, true)).property.2
       exact le_trans (min_le_left _ _) (by linarith)
     -- Choose `ε_e > 0` (`ε_e ≤ ρ`) so that `φ_e e '' ball (0 : ℂ) ε_e ⊆ B_badᶜ`.
     have hpre_open : IsOpen (ball (0 : ℂ) 1 ∩ φ_e e ⁻¹' B_badᶜ) :=
@@ -736,7 +738,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
               lt_of_lt_of_le (by rwa [abs_of_nonneg him_nonneg] at him_abs)
                 (le_trans hε_le_ρ (min_le_left _ _))
             linarith
-          let t : I := ⟨2 * w.im, by linarith, le_trans ht_le_u (u₀ (e, true)).2.2⟩
+          let t : I := ⟨2 * w.im, by linarith, le_trans ht_le_u (u₀ (e, true)).property.2⟩
           refine ⟨t, ⟨unitInterval.nonneg t, ht_le_u⟩, ?_⟩
           dsimp [stub]
           congr 1
@@ -752,7 +754,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
               lt_of_lt_of_le (by rwa [abs_of_neg him_neg] at him_abs)
                 (le_trans hε_le_ρ (min_le_right _ _))
             linarith
-          let t : I := ⟨-2 * w.im, by linarith, le_trans ht_le_u (u₀ (e, false)).2.2⟩
+          let t : I := ⟨-2 * w.im, by linarith, le_trans ht_le_u (u₀ (e, false)).property.2⟩
           refine ⟨t, ⟨unitInterval.nonneg t, ht_le_u⟩, ?_⟩
           dsimp [stub]
           congr 1
@@ -779,7 +781,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         linarith
     have hq_ball1 : q ∈ ball (0 : ℂ) 1 := ball_subset_ball hε_le_one hq_ball
     have hq_im : q.im = 0 := ofReal_im q_real
-    have hq_mem_e : φ_e e q ∈ e.1 := by
+    have hq_mem_e : φ_e e q ∈ e.val := by
       have hmem_real : φ_e e q ∈ φ_e e '' {w | w ∈ ball (0 : ℂ) 1 ∧ w.im = 0} :=
         ⟨q, ⟨hq_ball1, hq_im⟩, rfl⟩
       rw [hφ_real e] at hmem_real
@@ -792,7 +794,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
     let seg : I → S := fun t => φ_e e ((1 - (t : ℝ)) • z + (t : ℝ) • q)
     have hseg_ball : ∀ t : I, (1 - (t : ℝ)) • z + (t : ℝ) • q ∈ ball (0 : ℂ) ε_e :=
       fun t => convex_ball (0 : ℂ) ε_e hz_ball hq_ball
-        (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 (t : ℝ))
+        (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 (t : ℝ))
     have hseg_cl1 : ∀ t : I, (1 - (t : ℝ)) • z + (t : ℝ) • q ∈ closedBall (0 : ℂ) 1 :=
       fun t => ball_subset_closedBall (ball_subset_ball hε_le_one (hseg_ball t))
     have hseg_cont : Continuous seg := (hφc e).comp_continuous (by fun_prop) hseg_cl1
@@ -802,8 +804,8 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       have hre0 : ((1 - (t : ℝ)) • z + (t : ℝ) • q).re = 0 :=
         (hGdU_iff_re_zero _ (hseg_ball t)).mp hU
       simp only [add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero, q] at hre0
-      have ht0 := t.2.1
-      have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+      have ht0 := t.property.1
+      have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
       rcases lt_or_gt_of_ne hz_re_ne with hneg | hpos
       · have hq_neg : q_real = -ε_e / 2 := ite_eq_right (not_lt.mpr hneg.le)
         rw [hq_neg] at hre0
@@ -828,25 +830,25 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
   -- G_dual`.
   have hw_of_inj : Function.Injective w_of := by
     intro r₁ r₂ heq
-    have hwr₁ : w_of r₁ ∈ r₁.1 := hw_in r₁
-    have hwr₂ : w_of r₁ ∈ r₂.1 := heq ▸ hw_in r₂
-    exact Subtype.ext (region_eq_of_mem r₁.2 r₂.2 hwr₁ hwr₂)
-  have hm_cl_r : ∀ a : Half, m_of a.1 ∈ closure (r_of a).1 := by
+    have hwr₁ : w_of r₁ ∈ r₁.val := hw_in r₁
+    have hwr₂ : w_of r₁ ∈ r₂.val := heq ▸ hw_in r₂
+    exact Subtype.ext (region_eq_of_mem r₁.property r₂.property hwr₁ hwr₂)
+  have hm_cl_r : ∀ a : Half, m_of a.1 ∈ closure (r_of a).val := by
     intro a
     have h0_mem : stub a 0 ∈ stub a '' closure (Ioc (0 : I) 1) :=
       ⟨0, by rw [closure_Ioc zero_ne_one]; exact ⟨le_rfl, zero_le_one⟩, rfl⟩
-    have hsub_r : stub a '' Ioc (0 : I) 1 ⊆ (r_of a).1 := by
+    have hsub_r : stub a '' Ioc (0 : I) 1 ⊆ (r_of a).val := by
       rintro _ ⟨t, ht, rfl⟩
       exact (hr_of a t ht.1).1
     rw [← hstub_0 a]
     exact closure_mono hsub_r (image_closure_subset_closure_image (hstub_arc a).1 h0_mem)
-  have hinc_r_of : ∀ a : Half, G.EdgeRegionIncident a.1.1 (r_of a).1 :=
-    fun a => ⟨a.1.2, (r_of a).2, m_of a.1, hm_mem_e a.1, hm_cl_r a⟩
+  have hinc_r_of : ∀ a : Half, G.EdgeRegionIncident a.1.val (r_of a).val :=
+    fun a => ⟨a.1.property, (r_of a).property, m_of a.1, hm_mem_e a.1, hm_cl_r a⟩
   have hall_inc_r : ∀ (e : G.E) (r : Set S), r ∈ G.R →
-      G.EdgeRegionIncident e.1 r → r = (r_of (e, true)).1 ∨ r = (r_of (e, false)).1 := by
+      G.EdgeRegionIncident e.val r → r = (r_of (e, true)).val ∨ r = (r_of (e, false)).val := by
     intro e r hr hinc
-    have he_sub : e.1 ⊆ closure r :=
-      disc_edge_subset_closure_of_incident hS hProper e.2 hr hinc.2.2
+    have he_sub : e.val ⊆ closure r :=
+      disc_edge_subset_closure_of_incident hS hProper e.property hr hinc.2.2
     have hm_cl : m_of e ∈ closure r := he_sub (hm_mem_e e)
     have hO_open1 : IsOpen (φ_e e '' ball (0 : ℂ) 1) :=
       isOpen_image_ball_of_disc hS (hφc e) (hφi e) le_rfl
@@ -862,7 +864,7 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
     let seg_r : I → S := fun t => φ_e e ((1 - (t : ℝ)) • z + (t : ℝ) • p)
     have hseg_r_ball : ∀ t : I, (1 - (t : ℝ)) • z + (t : ℝ) • p ∈ ball (0 : ℂ) 1 :=
       fun t => convex_ball (0 : ℂ) 1 hz_ball hp_ball
-        (sub_nonneg.mpr t.2.2) t.2.1 (sub_add_cancel 1 (t : ℝ))
+        (sub_nonneg.mpr t.property.2) t.property.1 (sub_add_cancel 1 (t : ℝ))
     have hseg_r_cl1 : ∀ t : I, (1 - (t : ℝ)) • z + (t : ℝ) • p ∈ closedBall (0 : ℂ) 1 :=
       fun t => ball_subset_closedBall (hseg_r_ball t)
     have hseg_r_cont : Continuous seg_r := (hφc e).comp_continuous (by fun_prop) hseg_r_cl1
@@ -872,8 +874,8 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       have him0 : ((1 - (t : ℝ)) • z + (t : ℝ) • p).im = 0 :=
         (hφU e _ (hseg_r_cl1 t)).mp hU
       simp only [add_im, real_smul, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero] at him0
-      have ht0 := t.2.1
-      have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+      have ht0 := t.property.1
+      have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
       rcases lt_or_gt_of_ne hz_im_ne with hneg | hpos
       · have hsgn_f : sgn = false := decide_eq_false (not_lt.mpr hneg.le)
         have hp_im : p.im = -1 / 2 := by
@@ -902,8 +904,9 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
     have hseg_r_sub : range seg_r ⊆ r :=
       subset_region hr (isPreconnected_range hseg_r_cont) hseg_r_disj ⟨0, by simp [seg_r]⟩ hxr
     have h1_in_r : stub (e, sgn) 1 ∈ r := hseg_r_sub ⟨1, by simp [seg_r, stub, p]⟩
-    have h1_in_rof : stub (e, sgn) 1 ∈ (r_of (e, sgn)).1 := (hr_of (e, sgn) 1 zero_lt_one).1
-    have hr_eq : r = (r_of (e, sgn)).1 := region_eq_of_mem hr (r_of (e, sgn)).2 h1_in_r h1_in_rof
+    have h1_in_rof : stub (e, sgn) 1 ∈ (r_of (e, sgn)).val := (hr_of (e, sgn) 1 zero_lt_one).1
+    have hr_eq : r = (r_of (e, sgn)).val :=
+        region_eq_of_mem hr (r_of (e, sgn)).property h1_in_r h1_in_rof
     rcases Bool.dichotomy sgn with hsgn | hsgn
     · rw [hsgn] at hr_eq
       exact Or.inr hr_eq
@@ -911,9 +914,9 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
       exact Or.inl hr_eq
   have hedge_link_iff : ∀ (e : G.E) (r₁ : Set S), r₁ ∈ G.R → ∀ (r₂ : Set S), r₂ ∈ G.R →
       ∀ w₁ ∈ r₁ ∩ G_dual.V, ∀ w₂ ∈ r₂ ∩ G_dual.V,
-        G_dual.toGraph.IsLink (edgeEquiv e).1 w₁ w₂ ↔
-          G.EdgeRegionIncident e.1 r₁ ∧ G.EdgeRegionIncident e.1 r₂ ∧
-          ∀ r ∈ G.R, G.EdgeRegionIncident e.1 r → r = r₁ ∨ r = r₂ := by
+        G_dual.toGraph.IsLink (edgeEquiv e).val w₁ w₂ ↔
+          G.EdgeRegionIncident e.val r₁ ∧ G.EdgeRegionIncident e.val r₂ ∧
+          ∀ r ∈ G.R, G.EdgeRegionIncident e.val r → r = r₁ ∨ r = r₂ := by
     intro e r₁ hr₁ r₂ hr₂ w₁ hw₁ w₂ hw₂
     have hw₁_eq : w₁ = w_of ⟨r₁, hr₁⟩ :=
       hw_of_uniq ⟨r₁, hr₁⟩ w₁ ⟨hw₁.1, hGd_V ▸ hw₁.2⟩
@@ -939,19 +942,19 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         have : w_of rf ∈ ({w_of rt, w_of rf} : Set S) :=
           mem_insert_of_mem (w_of rt) (mem_singleton (w_of rf))
         rwa [← hpair, mem_insert_iff, mem_singleton_iff] at this
-      have hr₁_mem : r₁ = rt.1 ∨ r₁ = rf.1 := by
+      have hr₁_mem : r₁ = rt.val ∨ r₁ = rf.val := by
         rcases hw₁_mem with h1 | h1
         · exact Or.inl (congrArg Subtype.val (hw_of_inj (hw₁_eq.symm.trans h1)))
         · exact Or.inr (congrArg Subtype.val (hw_of_inj (hw₁_eq.symm.trans h1)))
-      have hr₂_mem : r₂ = rt.1 ∨ r₂ = rf.1 := by
+      have hr₂_mem : r₂ = rt.val ∨ r₂ = rf.val := by
         rcases hw₂_mem with h2 | h2
         · exact Or.inl (congrArg Subtype.val (hw_of_inj (hw₂_eq.symm.trans h2)))
         · exact Or.inr (congrArg Subtype.val (hw_of_inj (hw₂_eq.symm.trans h2)))
-      have hrt_12 : rt.1 = r₁ ∨ rt.1 = r₂ := by
+      have hrt_12 : rt.val = r₁ ∨ rt.val = r₂ := by
         rcases hrt_mem with ht | ht
         · exact Or.inl (congrArg Subtype.val (hw_of_inj (ht.trans hw₁_eq)))
         · exact Or.inr (congrArg Subtype.val (hw_of_inj (ht.trans hw₂_eq)))
-      have hrf_12 : rf.1 = r₁ ∨ rf.1 = r₂ := by
+      have hrf_12 : rf.val = r₁ ∨ rf.val = r₂ := by
         rcases hrf_mem with hf | hf
         · exact Or.inl (congrArg Subtype.val (hw_of_inj (hf.trans hw₁_eq)))
         · exact Or.inr (congrArg Subtype.val (hw_of_inj (hf.trans hw₂_eq)))
@@ -975,14 +978,14 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         · exact Or.inl (hw₂_eq.trans (congrArg w_of (Subtype.ext heq)))
         · exact Or.inr (hw₂_eq.trans (congrArg w_of (Subtype.ext heq)))
       have hrt_12 : w_of rt = w₁ ∨ w_of rt = w₂ := by
-        rcases hall rt.1 rt.2 (hinc_r_of (e, true)) with heq | heq
+        rcases hall rt.val rt.property (hinc_r_of (e, true)) with heq | heq
         · exact Or.inl ((congrArg w_of (Subtype.ext heq)).trans hw₁_eq.symm)
         · exact Or.inr ((congrArg w_of (Subtype.ext heq)).trans hw₂_eq.symm)
       have hrf_12 : w_of rf = w₁ ∨ w_of rf = w₂ := by
-        rcases hall rf.1 rf.2 (hinc_r_of (e, false)) with heq | heq
+        rcases hall rf.val rf.property (hinc_r_of (e, false)) with heq | heq
         · exact Or.inl ((congrArg w_of (Subtype.ext heq)).trans hw₁_eq.symm)
         · exact Or.inr ((congrArg w_of (Subtype.ext heq)).trans hw₂_eq.symm)
-      refine ⟨(edgeEquiv e).2, hw₁.2, hw₂.2, ?_⟩
+      refine ⟨(edgeEquiv e).property, hw₁.2, hw₂.2, ?_⟩
       rw [hlink_e.2.2.2]
       ext x
       simp only [mem_insert_iff, mem_singleton_iff]
@@ -994,14 +997,15 @@ theorem exists_isDiscDualDrawing (hS : IsClosedDiscSpace S) {G : Drawing S}
         · exact hw₁_tf
         · exact hw₂_tf
   have hedge_4 : ∀ e : G.E,
-      ((edgeEquiv e).1 ∩ G.U = (edgeEquiv e).1 ∩ e.1) ∧
-      (e.1 ∩ G_dual.U = e.1 ∩ (edgeEquiv e).1) ∧
-      ((edgeEquiv e).1 ∩ e.1).ncard = 1 ∧
-      (∀ r' ∈ G_dual.R, G_dual.EdgeRegionIncident (edgeEquiv e).1 r' → (r' ∩ e.1).Nonempty) := by
+      ((edgeEquiv e).val ∩ G.U = (edgeEquiv e).val ∩ e.val) ∧
+      (e.val ∩ G_dual.U = e.val ∩ (edgeEquiv e).val) ∧
+      ((edgeEquiv e).val ∩ e.val).ncard = 1 ∧
+      (∀ r' ∈ G_dual.R, G_dual.EdgeRegionIncident (edgeEquiv e).val r' →
+          (r' ∩ e.val).Nonempty) := by
     intro e
     refine ⟨?_, ?_, ?_, hedge_clause2 e⟩
     · rw [hedge_inter_U e, hedge_inter_e e]
-    · rw [he_inter_GdU e, inter_comm e.1, hedge_inter_e e]
+    · rw [he_inter_GdU e, inter_comm e.val, hedge_inter_e e]
     · rw [hedge_inter_e e, ncard_singleton]
   have hDual_V_uniq : ∀ r ∈ G.R, ∃! w, w ∈ r ∧ w ∈ G_dual.V := by
     rwa [hGd_V]

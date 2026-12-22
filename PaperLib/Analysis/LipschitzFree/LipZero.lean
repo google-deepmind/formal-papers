@@ -8,7 +8,7 @@ public import PaperLib.Topology.MetricSpace.LipschitzSeminorm
 # Pointed Vector-Valued Lipschitz Spaces
 
 This module formalizes the real Banach space `LipZeroMap M o X` ($\mathrm{Lip}_0(M, X)$) of
-Lipschitz mappings $f : M \to X$ from a pointed pseudometric space $(M, o)$ into a real seminormed
+Lipschitz mappings $f: M \to X$ from a pointed pseudometric space $(M, o)$ into a real seminormed
 space $X$ satisfying $f(o) = 0$, equipped with the optimal Lipschitz seminorm
 `Metric.lipschitzSeminorm`.
 
@@ -38,15 +38,20 @@ non-vacuity witnesses on `ℝ`.
 
 ## Source correspondence
 
-* `\label{sec:lipschitz_free}` — `LipZeroMap`, `LipZeroMap.instNormedAddCommGroup`,
+* — `LipZeroMap`, `LipZeroMap.instNormedAddCommGroup`,
   `LipZeroMap.instCompleteSpace`.
-* `\label{def:lip_zero_map}` — `LipZeroMap`, `LipZeroMap.mkOfIsLipschitz`, `LipZeroMap.norm_def`,
+* — `LipZeroMap`, `LipZeroMap.mkOfIsLipschitz`, `LipZeroMap.norm_def`,
   `LipZeroMap.instSeminormedAddCommGroup`, `LipZeroMap.instNormedSpace`.
-* `\label{prop:lip_zero_banach}` — `LipZeroMap.norm_sub_apply_le`, `LipZeroMap.norm_apply_le`,
+* — `LipZeroMap.norm_sub_apply_le`, `LipZeroMap.norm_apply_le`,
   `LipZeroMap.eval`, `LipZeroMap.norm_eval_le`, `LipZeroMap.norm_eval_eq`,
   `LipZeroMap.instNormedAddCommGroup`, `LipZeroMap.instCompleteSpace`,
   `LipZeroMap.compLeft`, `LipZeroMap.compLeftIsometry`, `LipZeroMap.compRight`.
-* `\label{prop:lipschitz_free_witnesses}` — `LipZeroMap.idReal`, `LipZeroMap.norm_idReal`.
+* — `LipZeroMap.idReal`, `LipZeroMap.norm_idReal`.
+
+## References
+
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +78,7 @@ variable {M : Type u} [PseudoMetricSpace M] {o : M}
 
 /-- `FunLike` coercion sending a pointed Lipschitz map `f : LipZeroMap M o X` to `M → X`. -/
 instance instFunLike : FunLike (LipZeroMap M o X) M X where
-  coe f := f.val.1
+  coe f := f.val.val
   coe_injective f g h := by
     cases f
     cases g
@@ -111,12 +116,12 @@ lemma coe_mkOfLipschitzWith (f : M → X) {K : ℝ≥0} (hf : LipschitzWith K f)
 
 /-- Every `f : LipZeroMap M o X` is globally Lipschitz. -/
 theorem isLipschitz (f : LipZeroMap M o X) : IsLipschitz (f : M → X) :=
-  f.val.2.1
+  f.val.property.1
 
 /-- Every `f : LipZeroMap M o X` vanishes at the distinguished basepoint `o`. -/
 @[simp]
 theorem map_basepoint (f : LipZeroMap M o X) : f o = 0 :=
-  f.val.2.2
+  f.val.property.2
 
 /-- Every `f : LipZeroMap M o X` is continuous. -/
 theorem continuous (f : LipZeroMap M o X) : Continuous (f : M → X) :=

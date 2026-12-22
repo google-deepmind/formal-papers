@@ -81,6 +81,13 @@ positivity:
   `Matrix.one_le_interactionMultiplicity_of_partition_of_unity`,
   `Matrix.exists_fictitiousSpace_and_interactionMultiplicity_witness_fin_two`,
   `Matrix.exists_not_posDef_fictitiousSpacePrecondInv_of_not_surjective_fin_two`.
+
+## References
+
+* Niall Bootland, Victorita Dolean, Frédéric Nataf, Pierre-Henri Tournier, *A robust and
+  adaptive GenEO-type domain decomposition preconditioner for $\mathbf{H}(\mathbf{curl})$
+  problems in three-dimensional general topologies*, arXiv:2311.18783 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -803,9 +810,7 @@ theorem spectrum_fictitiousSpacePrecondInv_mul_eq_symm (R : Matrix n m ℝ) (B :
         simp only [Matrix.mul_assoc]
         rw [← Matrix.mul_assoc S⁻¹ S, nonsing_inv_mul S hdet, Matrix.one_mul]
       map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-      commutes' := fun r ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-          mul_nonsing_inv S hdet] }
+      map_smul' := fun r X ↦ by rw [Matrix.mul_smul, Matrix.smul_mul] }
   simpa only [e, S, AlgEquiv.coe_mk, Equiv.coe_fn_mk,
     conj_sqrt_fictitiousSpacePrecondInv_mul R B hA]
     using (AlgEquiv.spectrum_eq e (fictitiousSpacePrecondInv R B * A)).symm

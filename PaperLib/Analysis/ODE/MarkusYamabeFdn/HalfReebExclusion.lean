@@ -25,6 +25,11 @@ This module formalizes:
 5. Half-Reeb components for planar flows, their Poincaré-Liouville transition-flux
    contraction law under negative divergence, and index/secant obstructions for
    planar Hurwitz vector fields.
+
+## References
+
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -904,7 +909,7 @@ theorem planar_orbit_trichotomy_of_hurwitz_injective (F : ℝ × ℝ → ℝ × 
       · left
         push Not at hReg
         have hne : (omegaLimitSet γ).Nonempty := by
-          rw [Set.nonempty_iff_ne_empty]
+          rw [← Set.ne_empty_iff_nonempty]
           intro hempty
           exact hEsc ((omegaLimitSet_empty_iff_escapesToInfinity γ).mp hempty)
         have hω : omegaLimitSet γ = {p₀} := by

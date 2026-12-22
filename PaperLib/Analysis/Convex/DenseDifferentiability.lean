@@ -59,6 +59,11 @@ category theorem yields the two classical generic differentiability theorems in 
   `ConvexOn.exists_isGδ_dense_unique_subdifferential_norm_fin2_and_nonsingleton_zero`:
   concrete witnesses separating generic differentiability from singular points on `ℝ` and
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Amos Uderzo, *Marginal Analysis of Convex Optimization Problems with Set-Valued Inclusion
+  Constraints*, arXiv:2412.04155 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,19 +175,19 @@ theorem countable_not_differentiableAt_real {g : ℝ → ℝ} (hg : ConvexOn ℝ
       exact hset ▸ hl.union hr
     exact (hasDerivWithinAt_univ.mp (hasDerivWithinAt_sdiff_singleton.mp hu)).differentiableAt
   have hrat : ∀ s : S, ∃ q : ℚ,
-      derivWithin g (Iio s.1) s.1 < (q : ℝ) ∧ (q : ℝ) < derivWithin g (Ioi s.1) s.1 :=
-    fun s ↦ exists_rat_btwn (hlt s.1 s.2)
+      derivWithin g (Iio s.val) s.val < (q : ℝ) ∧ (q : ℝ) < derivWithin g (Ioi s.val) s.val :=
+    fun s ↦ exists_rat_btwn (hlt s.val s.property)
   let φ : S → ℚ := fun s ↦ (hrat s).choose
   have hinj : Function.Injective φ := fun s₁ s₂ hq ↦ by
     by_contra hne
-    have hval : s₁.1 ≠ s₂.1 := fun h ↦ hne (Subtype.ext h)
-    have horder : ∀ a b : S, a.1 < b.1 → (φ a : ℝ) < (φ b : ℝ) := fun a b hab ↦ by
-      have ha : (φ a : ℝ) < derivWithin g (Ioi a.1) a.1 := (hrat a).choose_spec.2
-      have hb : derivWithin g (Iio b.1) b.1 < (φ b : ℝ) := (hrat b).choose_spec.1
-      have h1 : derivWithin g (Ioi a.1) a.1 ≤ slope g a.1 b.1 :=
-        hg.rightDeriv_le_slope_of_mem_interior (by simp) (mem_univ b.1) hab
-      have h2 : slope g a.1 b.1 ≤ derivWithin g (Iio b.1) b.1 :=
-        hg.slope_le_leftDeriv_of_mem_interior (mem_univ a.1) (by simp) hab
+    have hval : s₁.val ≠ s₂.val := fun h ↦ hne (Subtype.ext h)
+    have horder : ∀ a b : S, a.val < b.val → (φ a : ℝ) < (φ b : ℝ) := fun a b hab ↦ by
+      have ha : (φ a : ℝ) < derivWithin g (Ioi a.val) a.val := (hrat a).choose_spec.2
+      have hb : derivWithin g (Iio b.val) b.val < (φ b : ℝ) := (hrat b).choose_spec.1
+      have h1 : derivWithin g (Ioi a.val) a.val ≤ slope g a.val b.val :=
+        hg.rightDeriv_le_slope_of_mem_interior (by simp) (mem_univ b.val) hab
+      have h2 : slope g a.val b.val ≤ derivWithin g (Iio b.val) b.val :=
+        hg.slope_le_leftDeriv_of_mem_interior (mem_univ a.val) (by simp) hab
       linarith
     rcases lt_or_gt_of_ne hval with h12 | h21
     · have := horder s₁ s₂ h12; rw [hq] at this; exact lt_irrefl _ this
@@ -222,7 +227,7 @@ theorem exists_isGδ_dense_gateauxDifferentiableAt {E : Type*} [NormedAddCommGro
     (f (x + t • v p.1) + f (x - t • v p.1) - 2 * f x) / t < 1 / ((p.2 : ℝ) + 1)}
   have hU_open : ∀ p : ℕ × ℕ, IsOpen (U p) := fun p ↦ by
     have heq : U p = ⋃ (t : {t : ℝ // 0 < t}),
-        {x : E | (f (x + t.1 • v p.1) + f (x - t.1 • v p.1) - 2 * f x) / t.1 <
+        {x : E | (f (x + t.val • v p.1) + f (x - t.val • v p.1) - 2 * f x) / t.val <
           1 / ((p.2 : ℝ) + 1)} := by
       ext x
       simp only [U, Set.mem_ofPred_eq, Set.mem_iUnion, Subtype.exists, exists_prop]
@@ -230,7 +235,7 @@ theorem exists_isGδ_dense_gateauxDifferentiableAt {E : Type*} [NormedAddCommGro
     refine isOpen_iUnion fun t ↦ isOpen_lt ?_ continuous_const
     exact (((hcont.comp (continuous_id.add continuous_const)).add
       (hcont.comp (continuous_id.sub continuous_const))).sub
-      (continuous_const.mul hcont)).div_const t.1
+      (continuous_const.mul hcont)).div_const t.val
   have hU_dense : ∀ p : ℕ × ℕ, Dense (U p) := fun p ↦ by
     rw [Metric.dense_iff]
     intro x₀ r hr

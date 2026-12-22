@@ -55,6 +55,11 @@ càdlàg under every observable `φ : S → E`.
   property, Dynkin martingale identity, and second-moment variance identity for harmonic
   observables.
 * Non-vacuity and sharpness witnesses on `Fin 2` via `Matrix.flipGeneratorFinTwo`.
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -773,17 +778,17 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [DiscreteMe
 private lemma integral_markovChainLaw_past_mul_shift (Q : Matrix S S ℝ)
     (hQ : Q.IsMarkovGenerator) (μ₀ : Measure S) [IsProbabilityMeasure μ₀]
     (n k : ℕ) (G : (Fin (n + 1) → S) → ℝ) (f : S → ℝ) :
-    ∫ y, G (fun j : Fin (n + 1) ↦ y j.1) * f (y (n + k))
+    ∫ y, G (fun j : Fin (n + 1) ↦ y j.val) * f (y (n + k))
         ∂TauCeti.Probability.markovChainLaw μ₀ (uniformizedMarkovKernel Q hQ) =
-      ∫ y, G (fun j : Fin (n + 1) ↦ y j.1) *
+      ∫ y, G (fun j : Fin (n + 1) ↦ y j.val) *
           ((Q.uniformizedChain (unifRate Q : ℝ) ^ k) *ᵥ f) (y n)
         ∂TauCeti.Probability.markovChainLaw μ₀ (uniformizedMarkovKernel Q hQ) := by
   set κ := uniformizedMarkovKernel Q hQ
   set P := TauCeti.Probability.markovChainLaw μ₀ κ
-  have hpre : Measurable (fun y : ℕ → S ↦ fun j : Fin (n + 1) ↦ y j.1) := by fun_prop
+  have hpre : Measurable (fun y : ℕ → S ↦ fun j : Fin (n + 1) ↦ y j.val) := by fun_prop
   have hpair :
       Measurable (fun y : ℕ → S ↦
-        ((fun j : Fin (n + 1) ↦ y j.1), (TauCeti.Probability.shift S)^[n] y)) :=
+        ((fun j : Fin (n + 1) ↦ y j.val), (TauCeti.Probability.shift S)^[n] y)) :=
     hpre.prodMk (TauCeti.Probability.measurable_shift_iterate n)
   set F : (Fin (n + 1) → S) × (ℕ → S) → ℝ := fun p ↦ G p.1 * f (p.2 k)
   have hF_meas : Measurable F :=
@@ -803,15 +808,15 @@ private lemma integral_markovChainLaw_past_mul_shift (Q : Matrix S S ℝ)
           (Finset.mem_univ p.1)))
     · exact ⟨0, fun p ↦ False.elim (hS ⟨p.2 k⟩)⟩
   have hshift_eval (y : ℕ → S) :
-      G (fun j : Fin (n + 1) ↦ y j.1) * f (y (n + k)) =
-        F ((fun j : Fin (n + 1) ↦ y j.1), (TauCeti.Probability.shift S)^[n] y) := by
+      G (fun j : Fin (n + 1) ↦ y j.val) * f (y (n + k)) =
+        F ((fun j : Fin (n + 1) ↦ y j.val), (TauCeti.Probability.shift S)^[n] y) := by
     simp [F, TauCeti.Probability.shift_iterate_apply, Nat.add_comm]
   simp_rw [hshift_eval]
   rw [← integral_map hpair.aemeasurable hF_meas.aestronglyMeasurable,
     Measure.markovChainLaw_map_prefix_shift_iterate_eq_compProd μ₀ κ n]
   obtain ⟨C, hC⟩ := hF_bdd
   have hF_int : Integrable F
-      ((P.map fun y (j : Fin (n + 1)) ↦ y j.1) ⊗ₘ
+      ((P.map fun y (j : Fin (n + 1)) ↦ y j.val) ⊗ₘ
         κ.markovChainKernel.comap (fun w : Fin (n + 1) → S ↦ w (Fin.last n))
           (measurable_pi_apply _)) :=
     Integrable.of_bound hF_meas.aestronglyMeasurable C (Eventually.of_forall hC)
@@ -895,15 +900,15 @@ theorem integral_mul_uniformizedCTMC_eq_exp_smul (Q : Matrix S S ℝ) (hQ : Q.Is
     let G : (Fin (n + 1) → S) → ℝ := fun u ↦
       ∏ i : Fin m, hs i (u ⟨N (ts i) w, Nat.lt_succ_of_le (hle_i i)⟩)
     have hG (y : ℕ → S) :
-        G (fun j : Fin (n + 1) ↦ y j.1) = ∏ i : Fin m, hs i (y (N (ts i) w)) := rfl
+        G (fun j : Fin (n + 1) ↦ y j.val) = ∏ i : Fin m, hs i (y (N (ts i) w)) := rfl
     rw [hnt]
     simpa only [hG] using integral_markovChainLaw_past_mul_shift Q hQ μ₀ n k G f
   rw [integral_congr_ae (Eventually.of_forall hinner_L)]
   set K : (ℕ → ℝ≥0) → ℕ := fun w ↦ N (s + Δ) w - N s w
-  set H : (ℕ → ℝ≥0) → (Iic s → ℕ) := fun w u ↦ N u.1 w
+  set H : (ℕ → ℝ≥0) → (Iic s → ℕ) := fun w u ↦ N u.val w
   have hH_meas : Measurable H :=
     measurable_pi_iff.2 fun u ↦
-      TauCeti.Probability.measurable_renewalCountNat (fun k ↦ measurable_pi_apply k) u.1
+      TauCeti.Probability.measurable_renewalCountNat (fun k ↦ measurable_pi_apply k) u.val
   have hK_meas : Measurable K :=
     (TauCeti.Probability.measurable_renewalCountNat (fun k ↦ measurable_pi_apply k) (s + Δ)).sub
       (TauCeti.Probability.measurable_renewalCountNat (fun k ↦ measurable_pi_apply k) s)

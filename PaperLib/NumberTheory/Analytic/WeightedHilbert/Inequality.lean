@@ -596,7 +596,7 @@ private lemma sum_mul_maxRightAvg_sq_le {N : ℕ} {g y : ℕ → ℝ} (hg : ∀ 
     apply le_antisymm _ (hv_nonneg ⟨0, hL_pos⟩)
     obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (by
       rw [Finset.image_orderEmbOfFin_univ V rfl]; exact h0_mem)
-    exact (v.monotone (Nat.zero_le i.1)).trans_eq hi
+    exact (v.monotone (Nat.zero_le i.val)).trans_eq hi
   have htelescope : ∀ (φ : ℝ → ℝ), φ 0 = 0 → ∀ r ∈ Finset.range N,
       φ (M r) = ∑ i ∈ Finset.range (L - 1),
         if vf (i + 1) ≤ M r then φ (vf (i + 1)) - φ (vf i) else 0 := fun φ hφ0 r hr ↦ by
@@ -605,10 +605,10 @@ private lemma sum_mul_maxRightAvg_sq_le {N : ℕ} {g y : ℕ → ℝ} (hg : ∀ 
       exact Finset.mem_insert_of_mem (Finset.mem_image_of_mem M hr))
     have hfilter : ∑ i ∈ Finset.range (L - 1),
         (if vf (i + 1) ≤ M r then φ (vf (i + 1)) - φ (vf i) else 0) =
-        ∑ i ∈ Finset.range q.1, (φ (vf (i + 1)) - φ (vf i)) := by
-      rw [← Finset.sum_subset (Finset.range_mono (Nat.le_sub_one_of_lt q.2))]
+        ∑ i ∈ Finset.range q.val, (φ (vf (i + 1)) - φ (vf i)) := by
+      rw [← Finset.sum_subset (Finset.range_mono (Nat.le_sub_one_of_lt q.isLt))]
       · refine Finset.sum_congr rfl fun i hi ↦ ?_
-        have hi_lt : i < q.1 := Finset.mem_range.mp hi
+        have hi_lt : i < q.val := Finset.mem_range.mp hi
         have hi1_lt : i + 1 < L := by omega
         have hle : vf (i + 1) ≤ M r := by
           simp only [vf, hi1_lt, ↓reduceDIte]
@@ -626,8 +626,8 @@ private lemma sum_mul_maxRightAvg_sq_le {N : ℕ} {g y : ℕ → ℝ} (hg : ∀ 
       fun m ↦ by induction m with
         | zero => simp
         | succ m ihm => rw [Finset.sum_range_succ, ihm]; ring
-    rw [hfilter, htel q.1, hv0, hφ0, sub_zero, show vf q.1 = M r by
-      have hqL : q.1 < L := q.2; simp only [vf, hqL, ↓reduceDIte]; exact hq]
+    rw [hfilter, htel q.val, hv0, hφ0, sub_zero, show vf q.val = M r by
+      have hqL : q.val < L := q.isLt; simp only [vf, hqL, ↓reduceDIte]; exact hq]
   have hlayer : ∑ r ∈ Finset.range N, g r * M r ^ 2 ≤
       2 * ∑ r ∈ Finset.range N, g r * y r * M r := by
     have hlhs : ∑ r ∈ Finset.range N, g r * M r ^ 2 =
@@ -748,16 +748,18 @@ private lemma sum_filter_gt_weighted_hilbertKernel_sq_le {ι : Type*} [Fintype �
       have hsep := hf.max_le_abs_sub hne
       rw [hidx_eq, hidx_eq, abs_of_pos (sub_pos.mpr hlt)] at hsep
       linarith [(le_max_left _ _).trans hsep, (le_max_right _ _).trans hsep]
-    have hterm_le : ∀ i : Fin K, δ (idx i) / (e i - f n) ^ 2 ≤ (a i.1)⁻¹ - (b i.1)⁻¹ := fun i ↦ by
-      have hai : 0 < a i.1 := lt_of_lt_of_le (half_pos (hf.pos n)) (ha_pos i.1 i.2)
-      have hbi : 0 < b i.1 := hai.trans (hab_lt i.1 i.2)
-      have hab_mul : a i.1 * b i.1 ≤ (e i - f n) ^ 2 := by
-        simp only [a, b, i.2, ↓reduceDIte]; nlinarith [sq_nonneg (δ (idx i))]
+    have hterm_le : ∀ i : Fin K, δ (idx i) / (e i - f n) ^ 2 ≤ (a i.val)⁻¹ - (b i.val)⁻¹ :=
+      fun i ↦ by
+      have hai : 0 < a i.val := lt_of_lt_of_le (half_pos (hf.pos n)) (ha_pos i.val i.isLt)
+      have hbi : 0 < b i.val := hai.trans (hab_lt i.val i.isLt)
+      have hab_mul : a i.val * b i.val ≤ (e i - f n) ^ 2 := by
+        simp only [a, b, i.isLt, ↓reduceDIte]; nlinarith [sq_nonneg (δ (idx i))]
       calc δ (idx i) / (e i - f n) ^ 2
-          ≤ δ (idx i) / (a i.1 * b i.1) :=
+          ≤ δ (idx i) / (a i.val * b i.val) :=
             div_le_div_of_nonneg_left (hf.pos (idx i)).le (mul_pos hai hbi) hab_mul
-        _ = (b i.1 - a i.1) / (a i.1 * b i.1) := by simp only [a, b, i.2, ↓reduceDIte]; ring
-        _ = (a i.1)⁻¹ - (b i.1)⁻¹ := by field_simp [hai.ne', hbi.ne']
+        _ = (b i.val - a i.val) / (a i.val * b i.val) := by
+          simp only [a, b, i.isLt, ↓reduceDIte]; ring
+        _ = (a i.val)⁻¹ - (b i.val)⁻¹ := by field_simp [hai.ne', hbi.ne']
     have htel : ∀ m (hm : m < K),
         ∑ j ∈ Finset.range (m + 1), ((a j)⁻¹ - (b j)⁻¹) ≤ (a 0)⁻¹ - (b m)⁻¹ := fun m ↦ by
       induction m with
@@ -773,7 +775,7 @@ private lemma sum_filter_gt_weighted_hilbertKernel_sq_le {ι : Type*} [Fintype �
         have h := htel (K - 1) (Nat.sub_lt hK_pos one_pos)
         rwa [show K - 1 + 1 = K by omega] at h
       calc ∑ i : Fin K, δ (idx i) / (e i - f n) ^ 2
-          ≤ ∑ i : Fin K, ((a i.1)⁻¹ - (b i.1)⁻¹) := Finset.sum_le_sum fun i _ ↦ hterm_le i
+          ≤ ∑ i : Fin K, ((a i.val)⁻¹ - (b i.val)⁻¹) := Finset.sum_le_sum fun i _ ↦ hterm_le i
         _ = ∑ j ∈ Finset.range K, ((a j)⁻¹ - (b j)⁻¹) :=
             Fin.sum_univ_eq_sum_range (fun j ↦ (a j)⁻¹ - (b j)⁻¹) K
         _ ≤ (a 0)⁻¹ - (b (K - 1))⁻¹ := htelK
@@ -984,7 +986,7 @@ private lemma sum_upper_weighted_offDiag_sorted_le {N : ℕ} {e d u : Fin N → 
             rw [mul_pow, mul_pow, Real.sq_sqrt hgn_pos.le]; ring
     have hsum_uf_eq : ∑ r ∈ Finset.range N, uf r ^ 2 = ∑ i : Fin N, u i ^ 2 := by
       rw [← Fin.sum_univ_eq_sum_range (fun r ↦ uf r ^ 2) N]
-      exact Finset.sum_congr rfl fun i _ ↦ by simp [uf, i.2]
+      exact Finset.sum_congr rfl fun i _ ↦ by simp [uf, i.isLt]
     have hsum_gy2 : ∑ j ∈ Finset.range M, g j * y j ^ 2 ≤ ∑ i : Fin N, u i ^ 2 := by
       calc ∑ j ∈ Finset.range M, g j * y j ^ 2
           ≤ ∑ j ∈ Finset.range M, uf (j + 1) ^ 2 := Finset.sum_le_sum fun j hj ↦ by
@@ -1018,28 +1020,28 @@ private lemma sum_upper_weighted_offDiag_sorted_le {N : ℕ} {e d u : Fin N → 
           d i * Real.sqrt (d i * d j) * hilbertKernel e i j ^ 2 * (u i * u j) =
           ∑ n ∈ Finset.range N, G n := by
         rw [← Fin.sum_univ_eq_sum_range G N]
-        exact Finset.sum_congr rfl fun i _ ↦ by simp [G, i.2]
+        exact Finset.sum_congr rfl fun i _ ↦ by simp [G, i.isLt]
       rw [hstep1, show N = M + 1 by omega, Finset.sum_range_succ]
       have hlast0 : G M = 0 := by
         have hMN : M < N := by omega
         simp only [G, hMN, ↓reduceDIte]
         exact Finset.sum_eq_zero fun j hj ↦ by
-          have hjlt : M < j.1 := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp hj).2)
-          have hj2 := j.2; omega
+          have hjlt : M < j.val := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp hj).2)
+          have hj2 := j.isLt; omega
       rw [hlast0, add_zero]
       refine Finset.sum_congr rfl fun n hn_m ↦ ?_
       have hn : n < M := Finset.mem_range.mp hn_m
       have hnN : n < N := by omega
       simp only [G, hnN, ↓reduceDIte, A, uf, df]
       rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_bij (fun j _ ↦ j.1 - 1)
+      refine Finset.sum_bij (fun j _ ↦ j.val - 1)
         (fun j hj ↦ by
-          have hjlt : n < j.1 := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp hj).2)
-          have hj2 := j.2
+          have hjlt : n < j.val := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp hj).2)
+          have hj2 := j.isLt
           exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
         (fun a ha b hb hab ↦ by
-          have ha' : n < a.1 := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp ha).2)
-          have hb' : n < b.1 := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp hb).2)
+          have ha' : n < a.val := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp ha).2)
+          have hb' : n < b.val := Fin.mk_lt_mk.mp (he.lt_iff_lt.mp (Finset.mem_filter.mp hb).2)
           exact Fin.ext (by omega))
         (fun k hk ↦ by
           have hnk : n ≤ k := (Finset.mem_Ico.mp (Finset.Icc_subset_Ico_right
@@ -1049,10 +1051,10 @@ private lemma sum_upper_weighted_offDiag_sorted_le {N : ℕ} {e d u : Fin N → 
             he (Fin.mk_lt_mk.mpr (Nat.lt_succ_of_le (Finset.mem_Icc.mp hk).1))⟩, by simp⟩)
         (fun j hj ↦ by
           have hlt : (⟨n, hnN⟩ : Fin N) < j := he.lt_iff_lt.mp (Finset.mem_filter.mp hj).2
-          have hjlt : n < j.1 := Fin.mk_lt_mk.mp hlt
-          have hj2 := j.2
-          have hj1 : j.1 - 1 + 1 < N := by omega
-          have hfin : (⟨j.1 - 1 + 1, hj1⟩ : Fin N) = j :=
+          have hjlt : n < j.val := Fin.mk_lt_mk.mp hlt
+          have hj2 := j.isLt
+          have hj1 : j.val - 1 + 1 < N := by omega
+          have hfin : (⟨j.val - 1 + 1, hj1⟩ : Fin N) = j :=
             Fin.ext (Nat.sub_add_cancel (Nat.one_le_of_lt hjlt))
           simp only [ef, hnN, hj1, ↓reduceDIte, hfin]
           rw [hilbertKernel_of_ne e (Fin.ne_of_lt hlt), Real.sqrt_mul (hd _).le,

@@ -56,6 +56,11 @@ counterpart of quantales in which multiplication distributes over arbitrary infi
   `Quantale.Coquantale.ConucleusImage`, `Quantale.Coquantale.ConucleusImage.instIsCoquantale`.
 - `Quantale.Coquantale.instIsCoquantalePUnit`,
   `Quantale.Coquantale.exists_nucleus_not_isCoquantale`.
+
+## References
+
+* Hongwei Wu, *The quantale of order-preserving maps*, arXiv:2202.08018 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -486,7 +491,7 @@ instance instInfSetCoe (T : Subcoquantale Q) : InfSet T where
 /-- Complete lattice structure on `T : Subcoquantale Q` whose `sInf`, `⊓`, and `⊤` coincide with
 those of `Q`. -/
 noncomputable instance instCompleteLatticeCoe (T : Subcoquantale Q) : CompleteLattice T where
-  inf a b := ⟨(a : Q) ⊓ b, T.inf_mem a.2 b.2⟩
+  inf a b := ⟨(a : Q) ⊓ b, T.inf_mem a.property b.property⟩
   inf_le_left _ _ := Subtype.coe_le_coe.mp inf_le_left
   inf_le_right _ _ := Subtype.coe_le_coe.mp inf_le_right
   le_inf _ _ _ ha hb := Subtype.coe_le_coe.mp (le_inf ha hb)
@@ -506,7 +511,8 @@ noncomputable instance instCompleteLatticeCoe (T : Subcoquantale Q) : CompleteLa
     ((⨅ i, f i : T) : Q) = ⨅ i, (f i : Q) := by rw [iInf, val_sInf, sInf_image, iInf_range]
 
 /-- Multiplication on `T : Subcoquantale Q` inherited from `Q`. -/
-instance instMulCoe (T : Subcoquantale Q) : Mul T where mul a b := ⟨(a : Q) * b, T.mul_mem a.2 b.2⟩
+instance instMulCoe (T : Subcoquantale Q) : Mul T where mul a b :=
+    ⟨(a : Q) * b, T.mul_mem a.property b.property⟩
 
 @[simp, norm_cast] theorem val_mul {T : Subcoquantale Q} (a b : T) :
     ((a * b : T) : Q) = (a : Q) * b := rfl

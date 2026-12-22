@@ -66,6 +66,8 @@ interpolation lemma for open-ball topologies over value quantales, proved on sta
   DOI: 10.1007/978-3-642-67678-9, MR614752.
 - G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011, ISBN: 978-3-0348-0018-1,
   DOI: 10.1007/978-3-0348-0018-1, MR2768581.
+* César López-Pastor, Tatiana Pedraza, Jesús Rodríguez-López, *Quasi-pseudometric modular spaces
+  as $\mathscr{Q}$-categories*, arXiv:2604.27588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -43,7 +43,7 @@ private lemma orthSubmodule_finrank {ι : Type*} [Fintype ι]
   classical
   let Φ : (ι → ZMod 2) →ₗ[ZMod 2] Module.Dual (ZMod 2) Z :=
     { toFun := fun w ↦
-        { toFun := fun z ↦ ∑ i : ι, w i * z.1 i
+        { toFun := fun z ↦ ∑ i : ι, w i * z.val i
           map_add' := fun x y ↦ by simp [mul_add, Finset.sum_add_distrib]
           map_smul' := fun r x ↦ by
             simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
@@ -95,14 +95,14 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
   have hM'E : M'.E = M✶.E := by
     rw [dual_ground, ofBinaryCycleSpace_ground, ofBinaryCycleSpace_ground]
   have hrk_dual : ∀ I : Set α, I ⊆ E →
-      (M.rk (E \ I) = M.rank ↔ ∀ w ∈ orthSubmodule Z, (∀ e : E, w e ≠ 0 → e.1 ∈ I) → w = 0) := by
+      (M.rk (E \ I) = M.rank ↔ ∀ w ∈ orthSubmodule Z, (∀ e : E, w e ≠ 0 → e.val ∈ I) → w = 0) := by
     intro I hIE
     let res : (E → ZMod 2) →ₗ[ZMod 2] (E → ZMod 2) :=
-      { toFun := fun z e ↦ if e.1 ∈ I then z e else 0
-        map_add' := fun x y ↦ by ext e; by_cases h : e.1 ∈ I <;> simp [h]
-        map_smul' := fun r x ↦ by ext e; by_cases h : e.1 ∈ I <;> simp [h] }
+      { toFun := fun z e ↦ if e.val ∈ I then z e else 0
+        map_add' := fun x y ↦ by ext e; by_cases h : e.val ∈ I <;> simp [h]
+        map_smul' := fun r x ↦ by ext e; by_cases h : e.val ∈ I <;> simp [h] }
     let Z_I : Submodule (ZMod 2) (E → ZMod 2) :=
-      { carrier := {w | ∀ e : E, w e ≠ 0 → e.1 ∈ I}
+      { carrier := {w | ∀ e : E, w e ≠ 0 → e.val ∈ I}
         add_mem' := fun {x y} hx hy e hne ↦ by
           by_contra hnot
           have hx0 : x e = 0 := by_contra fun h ↦ hnot (hx e h)
@@ -111,7 +111,7 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
         zero_mem' := fun _ h ↦ (h rfl).elim
         smul_mem' := fun c {x} hx e hne ↦ hx e fun h ↦ hne (by simp [h]) }
     let Z_c : Submodule (ZMod 2) (E → ZMod 2) :=
-      { carrier := {z | z ∈ Z ∧ ∀ e : E, z e ≠ 0 → e.1 ∉ I}
+      { carrier := {z | z ∈ Z ∧ ∀ e : E, z e ≠ 0 → e.val ∉ I}
         add_mem' := fun {x y} hx hy ↦ ⟨Z.add_mem hx.1 hy.1, fun e hne hI ↦ by
           have hx0 : x e = 0 := by_contra fun h ↦ hx.2 e h hI
           have hy0 : y e = 0 := by_contra fun h ↦ hy.2 e h hI
@@ -122,16 +122,16 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
     have hZc_card : Module.finrank (ZMod 2) Z_c + M.rk (E \ I) = (E \ I).ncard := by
       let _ : Fintype (E \ I : Set α) := (hEfin.subset sdiff_subset).fintype
       let resC : Z_c →ₗ[ZMod 2] ((E \ I : Set α) → ZMod 2) :=
-        { toFun := fun z x ↦ z.1 ⟨x.1, x.2.1⟩
+        { toFun := fun z x ↦ z.val ⟨x.val, x.property.1⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hresC_inj : Function.Injective resC := fun x y hxy ↦ by
         apply Subtype.ext; ext e
-        by_cases he : e.1 ∈ I
-        · have hx0 : x.1 e = 0 := by_contra fun h ↦ x.2.2 e h he
-          have hy0 : y.1 e = 0 := by_contra fun h ↦ y.2.2 e h he
+        by_cases he : e.val ∈ I
+        · have hx0 : x.val e = 0 := by_contra fun h ↦ x.property.2 e h he
+          have hy0 : y.val e = 0 := by_contra fun h ↦ y.property.2 e h he
           exact hx0.trans hy0.symm
-        · exact congr_fun hxy ⟨e.1, e.2, he⟩
+        · exact congr_fun hxy ⟨e.val, e.property, he⟩
       let Z_EI : Submodule (ZMod 2) ((E \ I : Set α) → ZMod 2) := LinearMap.range resC
       have hfr_eq : Module.finrank (ZMod 2) Z_c = Module.finrank (ZMod 2) Z_EI :=
         (LinearEquiv.ofInjective resC hresC_inj).finrank_eq
@@ -143,13 +143,13 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
         constructor
         · intro hJ z hz hsupp
           have hz_c : z ∈ Z_c := ⟨hz, fun e hne hI ↦ (hJE (hsupp e hne)).2 hI⟩
-          have hw0 := hJ (resC ⟨z, hz_c⟩) ⟨⟨z, hz_c⟩, rfl⟩ fun x hx ↦ hsupp ⟨x.1, x.2.1⟩ hx
+          have hw0 := hJ (resC ⟨z, hz_c⟩) ⟨⟨z, hz_c⟩, rfl⟩ fun x hx ↦ hsupp ⟨x.val, x.property.1⟩ hx
           exact congr_arg Subtype.val (hresC_inj (hw0.trans (map_zero resC).symm))
         · rintro hJ _ ⟨⟨z, hz⟩, rfl⟩ hsupp
-          have hsupp' : ∀ e : E, z e ≠ 0 → e.1 ∈ J := fun e hne ↦
-            hsupp ⟨e.1, e.2, fun hI ↦ hz.2 e hne hI⟩ hne
+          have hsupp' : ∀ e : E, z e ≠ 0 → e.val ∈ J := fun e hne ↦
+            hsupp ⟨e.val, e.property, fun hI ↦ hz.2 e hne hI⟩ hne
           have hz0 := hJ z hz.1 hsupp'
-          ext x; exact congr_fun hz0 ⟨x.1, x.2.1⟩
+          ext x; exact congr_fun hz0 ⟨x.val, x.property.1⟩
       have hdim := ofBinaryCycleSpace_rank_add_finrank (E := E \ I) Z_EI
       have hrr : (M ↾ (E \ I)).rank = M.rk (E \ I) := by
         obtain ⟨B, hB⟩ := M.exists_isBasis (E \ I)
@@ -172,15 +172,16 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
         LinearMap.coe_mk, AddHom.coe_mk]
       exact ⟨fun h e hne hI ↦ hne (by simpa [hI] using h e),
         fun h e ↦ by
-          by_cases hI : e.1 ∈ I
+          by_cases hI : e.val ∈ I
           · simp only [hI, ↓reduceIte]; exact by_contra fun hn ↦ h e hn hI
           · simp only [hI, ↓reduceIte]⟩
     have hfr_ker : Module.finrank (ZMod 2) (LinearMap.ker (res.domRestrict Z)) =
         Module.finrank (ZMod 2) Z_c := by
       rw [hker_res]
       exact (LinearEquiv.ofBijective
-        (Z.subtype.domRestrict (Submodule.comap Z.subtype Z_c) |>.codRestrict Z_c fun x ↦ x.2)
-        ⟨fun x y h ↦ Subtype.ext (Subtype.ext (congr_arg (fun t : Z_c ↦ t.1) h)),
+        (Z.subtype.domRestrict
+            (Submodule.comap Z.subtype Z_c) |>.codRestrict Z_c fun x ↦ x.property)
+        ⟨fun x y h ↦ Subtype.ext (Subtype.ext (congr_arg (fun t : Z_c ↦ t.val) h)),
           fun ⟨z, hz⟩ ↦ ⟨⟨⟨z, hz.1⟩, hz⟩, rfl⟩⟩).finrank_eq
     have hrn_res := LinearMap.finrank_range_add_finrank_ker (res.domRestrict Z)
     rw [hfr_ker] at hrn_res
@@ -190,18 +191,18 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
     have hZI_finrank : Module.finrank (ZMod 2) Z_I = I.ncard := by
       let _ : Fintype I := (hEfin.subset hIE).fintype
       let emb : (I → ZMod 2) →ₗ[ZMod 2] (E → ZMod 2) :=
-        { toFun := fun f e ↦ if h : e.1 ∈ I then f ⟨e.1, h⟩ else 0
-          map_add' := fun x y ↦ by ext e; by_cases h : e.1 ∈ I <;> simp [h]
-          map_smul' := fun r x ↦ by ext e; by_cases h : e.1 ∈ I <;> simp [h] }
+        { toFun := fun f e ↦ if h : e.val ∈ I then f ⟨e.val, h⟩ else 0
+          map_add' := fun x y ↦ by ext e; by_cases h : e.val ∈ I <;> simp [h]
+          map_smul' := fun r x ↦ by ext e; by_cases h : e.val ∈ I <;> simp [h] }
       have hemb_inj : Function.Injective emb := fun x y hxy ↦ by
         ext ⟨a, ha⟩; have := congr_fun hxy ⟨a, hIE ha⟩; simpa [emb, ha] using this
       have hemb_range : LinearMap.range emb = Z_I := by
         ext w; constructor
         · rintro ⟨f, rfl⟩ e hne; by_contra hI; exact hne (by simp [emb, hI])
-        · intro hw; refine ⟨fun x ↦ w ⟨x.1, hIE x.2⟩, ?_⟩
-          ext e; by_cases hI : e.1 ∈ I
+        · intro hw; refine ⟨fun x ↦ w ⟨x.val, hIE x.property⟩, ?_⟩
+          ext e; by_cases hI : e.val ∈ I
           · simp [emb, hI]
-          · change (if h : e.1 ∈ I then w ⟨e.1, hIE h⟩ else 0) = w e
+          · change (if h : e.val ∈ I then w ⟨e.val, hIE h⟩ else 0) = w e
             rw [dite_eq_right_iff.mpr fun h ↦ (hI h).elim]
             exact (by_contra fun hn ↦ hI (hw e hn)).symm
       rw [← hemb_range, (LinearEquiv.ofInjective emb hemb_inj).finrank_eq.symm,
@@ -233,7 +234,7 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
             have heI := hwI e hne
             simpa [res, heI] using this
           rw [hz'e, mul_one]
-        · by_cases he'I : e'.1 ∈ I
+        · by_cases he'I : e'.val ∈ I
           · have hz'0 : z' e' = 0 := by
               have := congr_fun hrz' e'
               simpa [res, he'I, Pi.single_eq_of_ne hne'] using this
@@ -266,7 +267,7 @@ private lemma ofBinaryCycleSpace_orth {E : Set α} [Fintype E]
         have h1 := hw_mem.1 (res z) ⟨⟨z, hz⟩, rfl⟩
         rw [← h1]
         refine Finset.sum_congr rfl fun e _ ↦ ?_
-        by_cases hI : e.1 ∈ I
+        by_cases hI : e.val ∈ I
         · simp [res, hI]
         · have hw0 : w e = 0 := by_contra fun h ↦ hI (hw_mem.2 e h)
           simp [res, hI, hw0]
@@ -310,12 +311,12 @@ theorem mem_vectorMatroid_binaryCycleSpace_iff {α κ : Type*} {E : Set α}
     (v : α → κ → ZMod 2) [Fintype (vectorMatroid (ZMod 2) v E).E]
     {z : (vectorMatroid (ZMod 2) v E).E → ZMod 2} :
     z ∈ (vectorMatroid (ZMod 2) v E).binaryCycleSpace ↔
-      ∀ j : κ, ∑ e : (vectorMatroid (ZMod 2) v E).E, z e * v e.1 j = 0 := by
+      ∀ j : κ, ∑ e : (vectorMatroid (ZMod 2) v E).E, z e * v e.val j = 0 := by
   classical
   let M := vectorMatroid (ZMod 2) v E
   have hMfin : M.Finite := ⟨Set.toFinite M.E⟩
   let Z : Submodule (ZMod 2) (M.E → ZMod 2) :=
-    { carrier := {w | ∀ j : κ, ∑ e : M.E, w e * v e.1 j = 0}
+    { carrier := {w | ∀ j : κ, ∑ e : M.E, w e * v e.val j = 0}
       add_mem' := fun {x y} hx hy j ↦ by
         simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, hx j, hy j, add_zero]
       zero_mem' := fun j ↦ by simp
@@ -331,50 +332,50 @@ theorem mem_vectorMatroid_binaryCycleSpace_iff {α κ : Type*} {E : Set α}
     rw [Fintype.linearIndependent_iff]
     constructor
     · intro hZ g hsum x
-      let w : M.E → ZMod 2 := fun e ↦ if h : e.1 ∈ I then g ⟨e.1, h⟩ else 0
+      let w : M.E → ZMod 2 := fun e ↦ if h : e.val ∈ I then g ⟨e.val, h⟩ else 0
       have hwZ : w ∈ Z := fun j ↦ by
         have hj := congr_fun hsum j
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hj
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.1 ∈ I)]
-        have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.1 ∈ I),
-            w e * v e.1 j = 0 :=
+        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.val ∈ I)]
+        have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.val ∈ I),
+            w e * v e.val j = 0 :=
           Finset.sum_eq_zero fun e he ↦ by
             have hnot := (Finset.mem_filter.mp he).2
             simp only [w, hnot, ↓reduceDIte, zero_mul]
         rw [h0, add_zero, ← hj]
-        exact Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+        exact Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-          (fun y _ ↦ ⟨⟨y.1, hIE y.2⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩, Subtype.ext rfl⟩)
+          (fun y _ ↦ ⟨⟨y.val, hIE y.property⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩, Subtype.ext rfl⟩)
           fun e he ↦ by
             have heI := (Finset.mem_filter.mp he).2
             simp only [w, heI, ↓reduceDIte]
       have hw0 := hZ w hwZ fun e he ↦ by
         by_contra hn; exact he (by simp only [w, hn, ↓reduceDIte])
-      have hx0 := congr_fun hw0 ⟨x.1, hIE x.2⟩
-      simpa only [w, x.2, ↓reduceDIte, Pi.zero_apply] using hx0
+      have hx0 := congr_fun hw0 ⟨x.val, hIE x.property⟩
+      simpa only [w, x.property, ↓reduceDIte, Pi.zero_apply] using hx0
     · intro hli w hwZ hsupp
-      let g : I → ZMod 2 := fun x ↦ w ⟨x.1, hIE x.2⟩
-      have hsum : ∑ x : I, g x • v x.1 = 0 := by
+      let g : I → ZMod 2 := fun x ↦ w ⟨x.val, hIE x.property⟩
+      have hsum : ∑ x : I, g x • v x.val = 0 := by
         ext j
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
         have hj := hwZ j
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.1 ∈ I)] at hj
-        have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.1 ∈ I),
-            w e * v e.1 j = 0 :=
+        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : M.E ↦ e.val ∈ I)] at hj
+        have h0 : ∑ e ∈ Finset.univ.filter (fun e : M.E ↦ ¬ e.val ∈ I),
+            w e * v e.val j = 0 :=
           Finset.sum_eq_zero fun e he ↦ by
             have hw0 : w e = 0 := by_contra fun hn ↦ (Finset.mem_filter.mp he).2 (hsupp e hn)
             rw [hw0, zero_mul]
         rw [h0, add_zero] at hj; rw [← hj]; symm
-        exact Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+        exact Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-          (fun y _ ↦ ⟨⟨y.1, hIE y.2⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩, Subtype.ext rfl⟩)
+          (fun y _ ↦ ⟨⟨y.val, hIE y.property⟩,
+            Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩, Subtype.ext rfl⟩)
           fun _ _ ↦ rfl
       have hg0 := hli g hsum
       ext e
-      by_cases heI : e.1 ∈ I
-      · exact hg0 ⟨e.1, heI⟩
+      by_cases heI : e.val ∈ I
+      · exact hg0 ⟨e.val, heI⟩
       · exact by_contra fun hn ↦ heI (hsupp e hn)
   have hcs := binaryCycleSpace_eq_of_ofBinaryCycleSpace_eq hEq
   rw [show (vectorMatroid (ZMod 2) v E).binaryCycleSpace = Z from hcs]; exact Iff.rfl
@@ -386,19 +387,19 @@ theorem mem_vectorMatroid_dual_binaryCycleSpace_iff {α κ : Type*} {E : Set α}
     {w : (vectorMatroid (ZMod 2) v E)✶.E → ZMod 2} :
     w ∈ (vectorMatroid (ZMod 2) v E)✶.binaryCycleSpace ↔
       ∃ c : κ → ZMod 2, ∀ e : (vectorMatroid (ZMod 2) v E)✶.E,
-        w e = ∑ j : κ, c j * v e.1 j := by
+        w e = ∑ j : κ, c j * v e.val j := by
   classical
   let M := vectorMatroid (ZMod 2) v E
   have : Finite M.E := by change Finite E; infer_instance
   let _ : Fintype M.E := Fintype.ofFinite _
   have hMbin : M.IsBinary := vectorMatroid_isRepresentableOver (ZMod 2) v E
   let T : (κ → ZMod 2) →ₗ[ZMod 2] (M.E → ZMod 2) :=
-    { toFun := fun c e ↦ ∑ j : κ, c j * v e.1 j
+    { toFun := fun c e ↦ ∑ j : κ, c j * v e.val j
       map_add' := fun x y ↦ by ext e; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun r x ↦ by ext e; simp [mul_assoc, ← Finset.mul_sum] }
   have hswap : ∀ (c : κ → ZMod 2) (z : M.E → ZMod 2),
-      (∑ e : M.E, (∑ j : κ, c j * v e.1 j) * z e) =
-        ∑ j : κ, c j * ∑ e : M.E, z e * v e.1 j := fun c z ↦ by
+      (∑ e : M.E, (∑ j : κ, c j * v e.val j) * z e) =
+        ∑ j : κ, c j * ∑ e : M.E, z e * v e.val j := fun c z ↦ by
     simp_rw [Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun e _ ↦ by ring
@@ -408,18 +409,18 @@ theorem mem_vectorMatroid_dual_binaryCycleSpace_iff {α κ : Type*} {E : Set α}
     constructor
     · intro h j
       have h1 := h (T (Pi.single j 1)) ⟨Pi.single j 1, rfl⟩
-      have hEq : ∑ e : M.E, z e * T (Pi.single j 1) e = ∑ e : M.E, z e * v e.1 j :=
+      have hEq : ∑ e : M.E, z e * T (Pi.single j 1) e = ∑ e : M.E, z e * v e.val j :=
         Finset.sum_congr rfl fun e _ ↦ by
-          have hT : T (Pi.single j 1) e = v e.1 j := by
-            change ∑ k : κ, Pi.single (M := fun _ : κ ↦ ZMod 2) j (1 : ZMod 2) k * v e.1 k =
-              v e.1 j
+          have hT : T (Pi.single j 1) e = v e.val j := by
+            change ∑ k : κ, Pi.single (M := fun _ : κ ↦ ZMod 2) j (1 : ZMod 2) k * v e.val k =
+              v e.val j
             rw [Finset.sum_eq_single j (fun k _ hk ↦ by simp [Pi.single_eq_of_ne hk])
               (fun hm ↦ (hm (Finset.mem_univ j)).elim)]
             simp
           rw [hT]
       rwa [← hEq]
     · rintro hz _ ⟨c, rfl⟩
-      have hcomm : (∑ e : M.E, z e * T c e) = ∑ e : M.E, (∑ j : κ, c j * v e.1 j) * z e :=
+      have hcomm : (∑ e : M.E, z e * T c e) = ∑ e : M.E, (∑ j : κ, c j * v e.val j) * z e :=
         Finset.sum_congr rfl fun e _ ↦ mul_comm _ _
       change (∑ e : M.E, z e * T c e) = 0
       rw [hcomm, hswap]
@@ -427,7 +428,7 @@ theorem mem_vectorMatroid_dual_binaryCycleSpace_iff {α κ : Type*} {E : Set α}
   have hle : LinearMap.range T ≤ orthSubmodule M.binaryCycleSpace := by
     rintro _ ⟨c, rfl⟩ z hz
     rw [mem_vectorMatroid_binaryCycleSpace_iff] at hz
-    change (∑ e : M.E, (∑ j : κ, c j * v e.1 j) * z e) = 0
+    change (∑ e : M.E, (∑ j : κ, c j * v e.val j) * z e) = 0
     rw [hswap]
     exact Finset.sum_eq_zero fun j _ ↦ by rw [hz j, mul_zero]
   have hfr1 := orthSubmodule_finrank (LinearMap.range T)
@@ -457,11 +458,11 @@ theorem mem_cycleMatroid_dual_binaryCycleSpace_iff {α β : Type*} [Fintype α]
     (G : Graph α β) [Finite E(G)] {w : G.cycleMatroid✶.E → ZMod 2} :
     w ∈ G.cycleMatroid✶.binaryCycleSpace ↔
       ∃ c : α → ZMod 2, ∀ e : G.cycleMatroid.E,
-        w e = ∑ v : α, c v * graphIncVec G e.1 v := by
+        w e = ∑ v : α, c v * graphIncVec G e.val v := by
   have hgen : ∀ (M : Matroid β) (hM : M = vectorMatroid (ZMod 2) (graphIncVec G) E(G))
       (w' : M✶.E → ZMod 2),
       w' ∈ M✶.binaryCycleSpace ↔
-        ∃ c : α → ZMod 2, ∀ e : M.E, w' e = ∑ v : α, c v * graphIncVec G e.1 v := by
+        ∃ c : α → ZMod 2, ∀ e : M.E, w' e = ∑ v : α, c v * graphIncVec G e.val v := by
     rintro _ rfl w'
     exact mem_vectorMatroid_dual_binaryCycleSpace_iff (graphIncVec G)
   exact hgen G.cycleMatroid (cycleMatroid_eq_vectorMatroid_zmod_two G) w

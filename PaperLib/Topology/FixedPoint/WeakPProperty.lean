@@ -73,6 +73,8 @@ Under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), this m
   Anal. Appl. **323** (2006), 1001–1006, `doi:10.1016/j.jmaa.2005.10.081`.
 * K. Goebel and W. A. Kirk, *Topics in Metric Fixed Point Theory*, Cambridge University Press,
   1990, `doi:10.1017/cbo9780511526152`, `ISBN 9780521382892`.
+* Mohamed Rossafi, Abdelkarim Kari, *Best proximity point of generalized $\theta-\phi-$proximal
+  non-self contractions*, arXiv:2309.08606 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

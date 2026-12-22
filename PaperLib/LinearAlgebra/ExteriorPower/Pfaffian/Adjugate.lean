@@ -76,15 +76,15 @@ def univ {m : ℕ} : EvenFinset (2 * m) :=
   ⟨Finset.univ, by simp⟩
 
 @[simp, grind =]
-theorem val_univ {m : ℕ} : (univ (m := m)).1 = Finset.univ := rfl
+theorem val_univ {m : ℕ} : (univ (m := m)).val = Finset.univ := rfl
 
 /-- Every index `i : Fin (2 * m)` belongs to `EvenFinset.univ`. -/
-theorem mem_univ {m : ℕ} (i : Fin (2 * m)) : i ∈ (univ (m := m)).1 :=
+theorem mem_univ {m : ℕ} (i : Fin (2 * m)) : i ∈ (univ (m := m)).val :=
   Finset.mem_univ i
 
 /-- Removing `{i, j}` from an `EvenFinset` is symmetric in `i` and `j`. -/
 theorem erasePair_comm {h : ℕ} (S : EvenFinset h) {i j : Fin h}
-    (hi : i ∈ S.1) (hj : j ∈ S.1) (hij : i ≠ j) :
+    (hi : i ∈ S.val) (hj : j ∈ S.val) (hij : i ≠ j) :
     S.erasePair hi hj hij = S.erasePair hj hi hij.symm :=
   Subtype.ext Finset.erase_right_comm
 
@@ -107,18 +107,19 @@ derivative `∂Pf / ∂X_{i, j}` at `A`. -/
 noncomputable def pfaffianAdjugate {m : ℕ} (A : Matrix (Fin (2 * m)) (Fin (2 * m)) R) :
     Matrix (Fin (2 * m)) (Fin (2 * m)) R :=
   ofStrictUpper fun e : StrictUpperIdx (2 * m) ↦
-    -((-1 : R) ^ ((e.1.2 : ℕ) - (e.1.1 : ℕ) - 1) *
+    -((-1 : R) ^ ((e.val.2 : ℕ) - (e.val.1 : ℕ) - 1) *
       A.principalSubPfaffian
-        (EvenFinset.univ.erasePair (EvenFinset.mem_univ e.1.1) (EvenFinset.mem_univ e.1.2) e.2.ne))
+        (EvenFinset.univ.erasePair (EvenFinset.mem_univ e.val.1)
+            (EvenFinset.mem_univ e.val.2) e.property.ne))
 
 /-- Definitional unfolding of `Matrix.pfaffianAdjugate` via `Matrix.ofStrictUpper`. -/
 theorem pfaffianAdjugate_def {m : ℕ} (A : Matrix (Fin (2 * m)) (Fin (2 * m)) R) :
     pfaffianAdjugate A =
       ofStrictUpper fun e : StrictUpperIdx (2 * m) ↦
-        -((-1 : R) ^ ((e.1.2 : ℕ) - (e.1.1 : ℕ) - 1) *
+        -((-1 : R) ^ ((e.val.2 : ℕ) - (e.val.1 : ℕ) - 1) *
           A.principalSubPfaffian
             (EvenFinset.univ.erasePair
-              (EvenFinset.mem_univ e.1.1) (EvenFinset.mem_univ e.1.2) e.2.ne)) :=
+              (EvenFinset.mem_univ e.val.1) (EvenFinset.mem_univ e.val.2) e.property.ne)) :=
   rfl
 
 /-- `Matrix.pfaffianAdjugate A` is always alternating (`Aᵀ = -A` and zero diagonal). -/
@@ -161,10 +162,10 @@ theorem eval_pderiv_genericPrincipalSubPfaffian_univ {m : ℕ}
   rw [eval_pderiv_genericPrincipalSubPfaffian_of_mem A EvenFinset.univ hij
       (EvenFinset.mem_univ i) (EvenFinset.mem_univ j),
     pfaffianAdjugate_apply_of_gt A hij]
-  have hfi : ((EvenFinset.univ (m := m)).1.filter (· < i)).card = (i : ℕ) := by
+  have hfi : ((EvenFinset.univ (m := m)).val.filter (· < i)).card = (i : ℕ) := by
     rw [EvenFinset.val_univ, show Finset.univ.filter (· < i) = Finset.Iio i by ext x; simp,
       Fin.card_Iio]
-  have hfj : ((EvenFinset.univ (m := m)).1.filter (· < j)).card = (j : ℕ) := by
+  have hfj : ((EvenFinset.univ (m := m)).val.filter (· < j)).card = (j : ℕ) := by
     rw [EvenFinset.val_univ, show Finset.univ.filter (· < j) = Finset.Iio j by ext x; simp,
       Fin.card_Iio]
   rw [hfi, hfj]
@@ -214,16 +215,16 @@ theorem pfaffianAdjugate_smul {m : ℕ} (c : R) (A : Matrix (Fin (2 * m)) (Fin (
           c ^ m * A.principalSubPfaffian
             (EvenFinset.univ.erasePair (EvenFinset.mem_univ a) (EvenFinset.mem_univ b) hab) := by
       set S := EvenFinset.univ.erasePair (EvenFinset.mem_univ a) (EvenFinset.mem_univ b) hab
-      have hcard : S.1.card = 2 * m := by
+      have hcard : S.val.card = 2 * m := by
         rw [EvenFinset.card_erasePair EvenFinset.univ (EvenFinset.mem_univ a)
           (EvenFinset.mem_univ b) hab, EvenFinset.val_univ, Finset.card_univ, Fintype.card_fin]
         omega
-      rw [principalSubPfaffian_eq_of_strictMono (c • A) S (S.1.orderEmbOfFin hcard).strictMono
-            (fun k ↦ Finset.orderEmbOfFin_mem S.1 hcard k) hcard,
-          principalSubPfaffian_eq_of_strictMono A S (S.1.orderEmbOfFin hcard).strictMono
-            (fun k ↦ Finset.orderEmbOfFin_mem S.1 hcard k) hcard]
-      have hsmul_sub : (c • A).submatrix (S.1.orderEmbOfFin hcard) (S.1.orderEmbOfFin hcard) =
-          c • A.submatrix (S.1.orderEmbOfFin hcard) (S.1.orderEmbOfFin hcard) := rfl
+      rw [principalSubPfaffian_eq_of_strictMono (c • A) S (S.val.orderEmbOfFin hcard).strictMono
+            (fun k ↦ Finset.orderEmbOfFin_mem S.val hcard k) hcard,
+          principalSubPfaffian_eq_of_strictMono A S (S.val.orderEmbOfFin hcard).strictMono
+            (fun k ↦ Finset.orderEmbOfFin_mem S.val hcard k) hcard]
+      have hsmul_sub : (c • A).submatrix (S.val.orderEmbOfFin hcard) (S.val.orderEmbOfFin hcard) =
+          c • A.submatrix (S.val.orderEmbOfFin hcard) (S.val.orderEmbOfFin hcard) := rfl
       rw [hsmul_sub, pfaffian_smul]
     ext i j
     simp only [Matrix.smul_apply, smul_eq_mul, Nat.add_sub_cancel]
@@ -317,14 +318,14 @@ theorem pfaffian_eq_sum_pfaffianAdjugate {m : ℕ} {A : Matrix (Fin (2 * m)) (Fi
       have hg_mono : StrictMono g := (Fin.strictMono_succAbove i).comp (Fin.strictMono_succAbove k)
       have hg_mem : ∀ r : Fin (2 * m),
           g r ∈ (EvenFinset.univ.erasePair (EvenFinset.mem_univ i)
-            (EvenFinset.mem_univ j) hji_ne.symm).1 :=
+            (EvenFinset.mem_univ j) hji_ne.symm).val :=
         fun r ↦ by
           rw [EvenFinset.val_erasePair, Finset.mem_erase, Finset.mem_erase]
           exact ⟨fun heq ↦ Fin.succAbove_ne k r (Fin.succAbove_right_injective heq),
             Fin.succAbove_ne i (k.succAbove r), EvenFinset.mem_univ _⟩
       have hcard :
           (EvenFinset.univ.erasePair (EvenFinset.mem_univ i)
-            (EvenFinset.mem_univ j) hji_ne.symm).1.card = 2 * m := by
+            (EvenFinset.mem_univ j) hji_ne.symm).val.card = 2 * m := by
         rw [EvenFinset.card_erasePair, EvenFinset.val_univ, Finset.card_univ, Fintype.card_fin]
         omega
       rw [principalSubPfaffian_eq_of_strictMono A _ hg_mono hg_mem hcard]
@@ -610,7 +611,7 @@ private def strictUpperCLM (n : ℕ) :
   { toFun := strictUpperOfMatrix
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
-    cont := continuous_pi fun e ↦ (continuous_apply e.1.2).comp (continuous_apply e.1.1) }
+    cont := continuous_pi fun e ↦ (continuous_apply e.val.2).comp (continuous_apply e.val.1) }
 
 /-- **Jacobi Fréchet differential formula for `Matrix.pfaffian`.** Over any nontrivially normed
 field `𝕜`, `M ↦ M.pfaffian` has Fréchet derivative `pfaffianDerivCLM A` at every `2m × 2m`
@@ -641,16 +642,16 @@ theorem hasFDerivAt_pfaffian {m : ℕ} (A : Matrix (Fin (2 * m)) (Fin (2 * m)) �
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.proj_apply, smul_eq_mul]
   change ∑ e : StrictUpperIdx (2 * m),
-      MvPolynomial.eval (strictUpperOfMatrix A) (MvPolynomial.pderiv e p) * H e.1.1 e.1.2 =
+      MvPolynomial.eval (strictUpperOfMatrix A) (MvPolynomial.pderiv e p) * H e.val.1 e.val.2 =
     ∑ i : Fin (2 * m), ∑ j : Fin (2 * m),
       if i < j then pfaffianAdjugate A j i * H i j else 0
   have hterm (e : StrictUpperIdx (2 * m)) :
-      MvPolynomial.eval (strictUpperOfMatrix A) (MvPolynomial.pderiv e p) * H e.1.1 e.1.2 =
-        pfaffianAdjugate A e.1.2 e.1.1 * H e.1.1 e.1.2 := by
-    rw [eval_pderiv_genericPrincipalSubPfaffian_univ A e.2]
+      MvPolynomial.eval (strictUpperOfMatrix A) (MvPolynomial.pderiv e p) * H e.val.1 e.val.2 =
+        pfaffianAdjugate A e.val.2 e.val.1 * H e.val.1 e.val.2 := by
+    rw [eval_pderiv_genericPrincipalSubPfaffian_univ A e.property]
   simp_rw [hterm]
   rw [← Fintype.sum_prod_type']
-  calc ∑ e : StrictUpperIdx (2 * m), pfaffianAdjugate A e.1.2 e.1.1 * H e.1.1 e.1.2
+  calc ∑ e : StrictUpperIdx (2 * m), pfaffianAdjugate A e.val.2 e.val.1 * H e.val.1 e.val.2
       = ∑ q ∈ Finset.univ.filter (fun q : Fin (2 * m) × Fin (2 * m) ↦ q.1 < q.2),
           pfaffianAdjugate A q.2 q.1 * H q.1 q.2 :=
         (Finset.sum_subtype

@@ -44,6 +44,12 @@ $F[X] / (f)$ otherwise (the monic $g$ of least degree with $f \mid \mathcal{L}_q
   `PaperLib.Polynomial.fqOrder_X_add_one_sq_zmod_two`,
   `PaperLib.Polynomial.not_associated_fqOrder_one_zmod_two`: concrete evaluation and sharpness
   witnesses.
+
+## References
+
+* Maithri K., Vadiraja Bhatta G. R., Indira K. P., Prasanna Poojary, *On \(\mathbb{F}_q\)-Order
+  of Polynomials and Properties of \(r\)-Primitive and \(k\)-Normal Elements over Finite
+  Fields*, arXiv:2601.09201 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -780,7 +786,7 @@ associated to `0`. -/
 theorem not_associated_fqOrder_one_zmod_two :
     ¬ Associated (fqOrder (ZMod 2) (1 : (ZMod 2)[X]))
         (PaperLib.FiniteField.fqOrder (ZMod 2) (1 : ZMod 2) * 0) := by
-  rw [fqOrder_one, mul_zero, associated_zero_iff_eq_zero]; exact one_ne_zero
+  rw [fqOrder_one, mul_zero, associated_zero_iff]; exact one_ne_zero
 
 end Witnesses
 

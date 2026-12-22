@@ -47,6 +47,11 @@ partition-regularity theorem over `ℕ+`:
   `Matrix.isPartitionRegular_iff_satisfiesColumnsCondition`,
   `Matrix.isPartitionRegular_rat_iff_satisfiesColumnsCondition`:
   Full Rado's theorem over `ℤ` and `ℚ`.
+
+## References
+
+* Aaron Robertson, *A Multidimensional Rado Theorem*, arXiv:2406.17657 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,16 +141,16 @@ private noncomputable def mpcIntFinset (p c : ℕ) {m : ℕ} (g : Fin m → ℕ+
     classical
     exact (univ : Finset (Fin m)).biUnion fun i ↦
       (Fintype.piFinset fun _ : {j : Fin m // i < j} ↦ Icc (-(p : ℤ)) p).image fun lam ↦
-        (c : ℤ) * (g i : ℤ) + ∑ j : {j : Fin m // i < j}, lam j * (g j.1 : ℤ)
+        (c : ℤ) * (g i : ℤ) + ∑ j : {j : Fin m // i < j}, lam j * (g j.val : ℤ)
 
 private lemma mpcSet_cast_subset_mpcIntFinset {p c m : ℕ} (g : Fin m → ℕ+) :
     (fun x : ℕ+ ↦ (x : ℤ)) '' mpcSet p c g ⊆ (mpcIntFinset p c g : Set ℤ) := by
   classical
   rintro _ ⟨x, ⟨i, lam, hlam, hx⟩, rfl⟩
   rw [mem_coe, mpcIntFinset, mem_biUnion]
-  refine ⟨i, mem_univ i, mem_image.mpr ⟨fun j : {j : Fin m // i < j} ↦ lam j.1,
-    Fintype.mem_piFinset.mpr fun j ↦ mem_Icc.mpr (by have := hlam j.1; omega), ?_⟩⟩
-  change (c : ℤ) * (g i : ℤ) + ∑ j : {j : Fin m // i < j}, lam j.1 * (g j.1 : ℤ) = (x : ℤ)
+  refine ⟨i, mem_univ i, mem_image.mpr ⟨fun j : {j : Fin m // i < j} ↦ lam j.val,
+    Fintype.mem_piFinset.mpr fun j ↦ mem_Icc.mpr (by have := hlam j.val; omega), ?_⟩⟩
+  change (c : ℤ) * (g i : ℤ) + ∑ j : {j : Fin m // i < j}, lam j.val * (g j.val : ℤ) = (x : ℤ)
   rw [hx]; congr 1
   exact (Finset.sum_subtype (univ.filter fun j : Fin m ↦ i < j) (p := fun j ↦ i < j)
     (fun _ ↦ by simp) fun j ↦ lam j * (g j : ℤ)).symm
@@ -179,16 +184,17 @@ theorem IsMPCSet.ncard_lt {m p c : ℕ} {S : Set ℕ+} (hp : 1 ≤ p) (hS : IsMP
     refine card_biUnion_le.trans ?_
     have h1 : ∀ i : Fin m,
         #((Fintype.piFinset fun _ : {j : Fin m // i < j} ↦ Icc (-(p : ℤ)) p).image fun lam ↦
-          (c : ℤ) * (g i : ℤ) + ∑ j : {j : Fin m // i < j}, lam j * (g j.1 : ℤ)) ≤
-          q ^ (m - 1 - i.1) := fun i ↦ by
+          (c : ℤ) * (g i : ℤ) + ∑ j : {j : Fin m // i < j}, lam j * (g j.val : ℤ)) ≤
+          q ^ (m - 1 - i.val) := fun i ↦ by
       refine card_image_le.trans ?_
-      have hsub : Fintype.card {j : Fin m // i < j} = m - 1 - i.1 := by
-        let e : {j : Fin m // i < j} ≃ Fin (m - 1 - i.1) :=
-          { toFun := fun j ↦ ⟨j.1.1 - i.1 - 1, by have := j.2; have := j.1.2; omega⟩
-            invFun := fun k ↦ ⟨⟨i.1 + 1 + k.1, by have := k.2; omega⟩,
+      have hsub : Fintype.card {j : Fin m // i < j} = m - 1 - i.val := by
+        let e : {j : Fin m // i < j} ≃ Fin (m - 1 - i.val) :=
+          { toFun := fun j ↦
+              ⟨j.val.val - i.val - 1, by have := j.property; have := j.val.isLt; omega⟩
+            invFun := fun k ↦ ⟨⟨i.val + 1 + k.val, by have := k.isLt; omega⟩,
               Fin.lt_def.mpr (by dsimp only; omega)⟩
             left_inv := fun j ↦ by
-              ext; have hj : i.1 < j.1.1 := Fin.lt_def.mp j.2; dsimp; omega
+              ext; have hj : i.val < j.val.val := Fin.lt_def.mp j.property; dsimp; omega
             right_inv := fun k ↦ by ext; dsimp; omega }
         rw [Fintype.card_congr e, Fintype.card_fin]
       rw [Fintype.card_piFinset, prod_const, card_univ, hsub, Int.card_Icc]
@@ -226,13 +232,13 @@ theorem exists_isMPCSet_subset_Icc {m p c : ℕ} (hc : 1 ≤ c) :
   let L : ℕ := p + 2
   have hL : 2 ≤ L := by omega
   let N : ℕ := max 1 ((c + 1) * L ^ m)
-  let g : Fin m → ℕ+ := fun i ↦ ⟨L ^ (m - 1 - i.1), Nat.pow_pos (by omega)⟩
+  let g : Fin m → ℕ+ := fun i ↦ ⟨L ^ (m - 1 - i.val), Nat.pow_pos (by omega)⟩
   have hpos_le : ∀ (i : Fin m) (lam : Fin m → ℤ), (∀ j, (lam j).natAbs ≤ p) →
       1 ≤ (c : ℤ) * (g i : ℤ) + ∑ j with i < j, lam j * (g j : ℤ) ∧
       (c : ℤ) * (g i : ℤ) + ∑ j with i < j, lam j * (g j : ℤ) ≤ (N : ℤ) := by
     intro i lam hlam
     have htail_abs : (∑ j with i < j, lam j * (g j : ℤ)).natAbs < (g i : ℕ) := by
-      have hi_lt : i.1 < m := i.2
+      have hi_lt : i.val < m := i.isLt
       have h1 : (∑ j with i < j, lam j * (g j : ℤ)).natAbs ≤
           p * ∑ j ∈ univ.filter (fun j : Fin m ↦ i < j), (g j : ℕ) := by
         refine (natAbs_sum_le _ _).trans ?_
@@ -241,8 +247,8 @@ theorem exists_isMPCSet_subset_Icc {m p c : ℕ} (hc : 1 ≤ c) :
           rw [Int.natAbs_mul, Int.natAbs_natCast]
           exact Nat.mul_le_mul_right _ (hlam j)
       have h2 : ∑ j ∈ univ.filter (fun j : Fin m ↦ i < j), (g j : ℕ) =
-          ∑ k ∈ range (m - 1 - i.1), L ^ k := by
-        refine Finset.sum_nbij' (fun j : Fin m ↦ m - 1 - j.1)
+          ∑ k ∈ range (m - 1 - i.val), L ^ k := by
+        refine Finset.sum_nbij' (fun j : Fin m ↦ m - 1 - j.val)
           (fun k ↦ if hk : k < m then ⟨m - 1 - k, by omega⟩ else i) ?_ ?_ ?_ ?_ ?_
         · intro j hj
           have hij : i < j := (mem_filter.mp hj).2
@@ -254,7 +260,7 @@ theorem exists_isMPCSet_subset_Icc {m p c : ℕ} (hc : 1 ≤ c) :
           · omega
         · intro j hj
           have hij : i < j := (mem_filter.mp hj).2
-          have hj_lt : j.1 < m := j.2
+          have hj_lt : j.val < m := j.isLt
           split_ifs with hkm
           · ext; dsimp only; omega
           · exfalso; omega
@@ -265,13 +271,13 @@ theorem exists_isMPCSet_subset_Icc {m p c : ℕ} (hc : 1 ≤ c) :
           · omega
         · intro _ _; rfl
       rw [h2] at h1
-      have hgeom : (L - 1) * ∑ k ∈ range (m - 1 - i.1), L ^ k = L ^ (m - 1 - i.1) - 1 :=
+      have hgeom : (L - 1) * ∑ k ∈ range (m - 1 - i.val), L ^ k = L ^ (m - 1 - i.val) - 1 :=
         sum_pow_eq_of_ge hL
       have hL1 : p ≤ L - 1 := by omega
-      have hmul : p * ∑ k ∈ range (m - 1 - i.1), L ^ k ≤ L ^ (m - 1 - i.1) - 1 :=
+      have hmul : p * ∑ k ∈ range (m - 1 - i.val), L ^ k ≤ L ^ (m - 1 - i.val) - 1 :=
         (Nat.mul_le_mul_right _ hL1).trans_eq hgeom
-      have hgi_pos : 1 ≤ L ^ (m - 1 - i.1) := Nat.one_le_pow _ L (by omega)
-      change _ < L ^ (m - 1 - i.1)
+      have hgi_pos : 1 ≤ L ^ (m - 1 - i.val) := Nat.one_le_pow _ L (by omega)
+      change _ < L ^ (m - 1 - i.val)
       omega
     have hgi_le_c : (g i : ℤ) ≤ (c : ℤ) * (g i : ℤ) := by
       exact_mod_cast (one_mul _).symm.trans_le (Nat.mul_le_mul_right (g i : ℕ) hc)
@@ -418,7 +424,7 @@ theorem IsMPCSetRamsey.mono_params {M M' P P' C m p c r : ℕ} (hMM' : M ≤ M')
     (h : IsMPCSetRamsey M P C m p c r) : IsMPCSetRamsey M' P' C m p c r := by
   intro S' hS' χ
   obtain ⟨S, hSS', hS⟩ := hS'.subset_of_le hMM' hPP'
-  obtain ⟨i, T, hTS, hT, hmono⟩ := h S hS (fun x ↦ χ ⟨x.1, hSS' x.2⟩)
+  obtain ⟨i, T, hTS, hT, hmono⟩ := h S hS (fun x ↦ χ ⟨x.val, hSS' x.property⟩)
   exact ⟨i, T, hTS.trans hSS', hT, fun x hx ↦ hmono x hx⟩
 
 /-- Exponent-shift invariance for `Combinatorics.IsMPCSetRamsey`: if `(M, P, c ^ μ) ⊨_r (m, p, c)`,
@@ -428,39 +434,39 @@ theorem IsMPCSetRamsey.pow_shift {M P m p c μ t r : ℕ} (hc : 1 ≤ c) (hμt :
     IsMPCSetRamsey M (c ^ (t - μ) * P) (c ^ t) m p c r := by
   intro S' hS' χ
   obtain ⟨S, hSS', hS⟩ := hS'.subset_pow_shift hc hμt
-  obtain ⟨i, T, hTS, hT, hmono⟩ := h S hS (fun x ↦ χ ⟨x.1, hSS' x.2⟩)
+  obtain ⟨i, T, hTS, hT, hmono⟩ := h S hS (fun x ↦ χ ⟨x.val, hSS' x.property⟩)
   exact ⟨i, T, hTS.trans hSS', hT, fun x hx ↦ hmono x hx⟩
 
 private lemma pairIdx_lt_bound {N W : ℕ} (j : Fin N) (u : Fin W) :
-    1 + j.1 * W + u.1 < 1 + N * W := by
-  have hj : j.1 + 1 ≤ N := j.2
-  have hu : u.1 < W := u.2
-  calc 1 + j.1 * W + u.1 < 1 + j.1 * W + W := by omega
-    _ = 1 + (j.1 + 1) * W := by ring
+    1 + j.val * W + u.val < 1 + N * W := by
+  have hj : j.val + 1 ≤ N := j.isLt
+  have hu : u.val < W := u.isLt
+  calc 1 + j.val * W + u.val < 1 + j.val * W + W := by omega
+    _ = 1 + (j.val + 1) * W := by ring
     _ ≤ 1 + N * W := by gcongr
 
 private lemma pairIdx_inj {N W : ℕ} {j₁ j₂ : Fin N} {u₁ u₂ : Fin W}
-    (h : 1 + j₁.1 * W + u₁.1 = 1 + j₂.1 * W + u₂.1) : j₁ = j₂ ∧ u₁ = u₂ := by
-  have h1 : j₁.1 * W + u₁.1 = j₂.1 * W + u₂.1 := by omega
-  have hu₁ : u₁.1 < W := u₁.2
-  have hu₂ : u₂.1 < W := u₂.2
-  rcases lt_trichotomy j₁.1 j₂.1 with hj | hj | hj
+    (h : 1 + j₁.val * W + u₁.val = 1 + j₂.val * W + u₂.val) : j₁ = j₂ ∧ u₁ = u₂ := by
+  have h1 : j₁.val * W + u₁.val = j₂.val * W + u₂.val := by omega
+  have hu₁ : u₁.val < W := u₁.isLt
+  have hu₂ : u₂.val < W := u₂.isLt
+  rcases lt_trichotomy j₁.val j₂.val with hj | hj | hj
   · exfalso
-    have hmul : (j₁.1 + 1) * W ≤ j₂.1 * W := Nat.mul_le_mul_right W hj
+    have hmul : (j₁.val + 1) * W ≤ j₂.val * W := Nat.mul_le_mul_right W hj
     nlinarith
   · exact ⟨Fin.ext hj, Fin.ext (by nlinarith)⟩
   · exfalso
-    have hmul : (j₂.1 + 1) * W ≤ j₁.1 * W := Nat.mul_le_mul_right W hj
+    have hmul : (j₂.val + 1) * W ≤ j₁.val * W := Nat.mul_le_mul_right W hj
     nlinarith
 
 private lemma pairIdx_lt_of_lt_fst {N W : ℕ} {j₁ j₂ : Fin N} (hj : j₁ < j₂) (u₁ u₂ : Fin W) :
-    1 + j₁.1 * W + u₁.1 < 1 + j₂.1 * W + u₂.1 := by
-  have hu₁ : u₁.1 < W := u₁.2
-  have hmul : (j₁.1 + 1) * W ≤ j₂.1 * W := Nat.mul_le_mul_right W hj
+    1 + j₁.val * W + u₁.val < 1 + j₂.val * W + u₂.val := by
+  have hu₁ : u₁.val < W := u₁.isLt
+  have hmul : (j₁.val + 1) * W ≤ j₂.val * W := Nat.mul_le_mul_right W hj
   nlinarith
 
 private def deuberPairIdx {N W : ℕ} (j : Fin N) (u : Fin W) : Fin (1 + N * W) :=
-  ⟨1 + j.1 * W + u.1, pairIdx_lt_bound j u⟩
+  ⟨1 + j.val * W + u.val, pairIdx_lt_bound j u⟩
 
 private lemma deuberPairIdx_inj {N W : ℕ} :
     Function.Injective (fun q : Fin N × Fin W ↦ deuberPairIdx q.1 q.2) := by
@@ -475,7 +481,7 @@ private lemma deuberPairIdx_pos {N W : ℕ} (j : Fin N) (u : Fin W) :
 private def deuberPhi {N W Ptail : ℕ} (c μ : ℕ) (a : Fin (1 + N * W) → ℕ+)
     (w : Fin W → Fin N → Icc (-(Ptail : ℤ)) Ptail) : ℤ :=
   (c ^ μ : ℤ) * (a ⟨0, by omega⟩ : ℤ) +
-    ∑ u : Fin W, ∑ j : Fin N, (c : ℤ) * (w u j).1 * (a (deuberPairIdx j u) : ℤ)
+    ∑ u : Fin W, ∑ j : Fin N, (c : ℤ) * (w u j).val * (a (deuberPairIdx j u) : ℤ)
 
 private lemma deuber_phi_mem {N W Ptail c μ P : ℕ} (hP : c * Ptail ≤ P)
     (a : Fin (1 + N * W) → ℕ+)
@@ -488,25 +494,25 @@ private lemma deuber_phi_mem {N W Ptail c μ P : ℕ} (hP : c * Ptail ≤ P)
   let idx₀ : Fin (1 + N * W) := ⟨0, by omega⟩
   let lam : Fin (1 + N * W) → ℤ := fun t ↦
     if ht : ∃ q : Fin N × Fin W, deuberPairIdx q.1 q.2 = t then
-      (c : ℤ) * (w ht.choose.2 ht.choose.1).1
+      (c : ℤ) * (w ht.choose.2 ht.choose.1).val
     else 0
   have hlam_bd : ∀ t : Fin (1 + N * W), (lam t).natAbs ≤ P := fun t ↦ by
     dsimp only [lam]; split_ifs with ht
     · rw [Int.natAbs_mul, Int.natAbs_natCast]
-      have hwt : (w ht.choose.2 ht.choose.1).1.natAbs ≤ Ptail := by
-        have hmem := mem_Icc.mp (w ht.choose.2 ht.choose.1).2; omega
+      have hwt : (w ht.choose.2 ht.choose.1).val.natAbs ≤ Ptail := by
+        have hmem := mem_Icc.mp (w ht.choose.2 ht.choose.1).property; omega
       exact (Nat.mul_le_mul_left c hwt).trans hP
     · simp
   have hΦ_sum : deuberPhi c μ a w =
       (c ^ μ : ℤ) * (a idx₀ : ℤ) + ∑ t with idx₀ < t, lam t * (a t : ℤ) := by
     dsimp only [deuberPhi]; congr 1
     have hsum_pair :
-        ∑ u : Fin W, ∑ j : Fin N, (c : ℤ) * (w u j).1 * (a (deuberPairIdx j u) : ℤ) =
+        ∑ u : Fin W, ∑ j : Fin N, (c : ℤ) * (w u j).val * (a (deuberPairIdx j u) : ℤ) =
           ∑ q : Fin N × Fin W,
-            (c : ℤ) * (w q.2 q.1).1 * (a (deuberPairIdx q.1 q.2) : ℤ) := by
+            (c : ℤ) * (w q.2 q.1).val * (a (deuberPairIdx q.1 q.2) : ℤ) := by
       rw [sum_comm]
       exact (Fintype.sum_prod_type
-        fun q : Fin N × Fin W ↦ (c : ℤ) * (w q.2 q.1).1 * (a (deuberPairIdx q.1 q.2) : ℤ)).symm
+        fun q : Fin N × Fin W ↦ (c : ℤ) * (w q.2 q.1).val * (a (deuberPairIdx q.1 q.2) : ℤ)).symm
     rw [hsum_pair]
     have him_sub : (univ : Finset (Fin N × Fin W)).image (fun q ↦ deuberPairIdx q.1 q.2) ⊆
         univ.filter (fun t : Fin (1 + N * W) ↦ idx₀ < t) := by
@@ -603,9 +609,9 @@ private lemma deuber_E_lam {N W c μ₀ Q₀ P : ℕ} (hc : 1 ≤ c) (hP1 : c ^ 
         have hf0 : f q = 0 := by
           dsimp only [f]; split_ifs with hw hs hu hs_lt
           · exfalso; exact hle <| Fin.lt_def.mpr <| by
-              change 1 + s.1 * W + u₀.1 < 1 + q.1.1 * W + q.2.1
-              have hs_val : q.1.1 = s.1 := congrArg Fin.val hs
-              have hlt : u₀.1 < q.2.1 := Fin.lt_def.mp hu
+              change 1 + s.val * W + u₀.val < 1 + q.1.val * W + q.2.val
+              have hs_val : q.1.val = s.val := congrArg Fin.val hs
+              have hlt : u₀.val < q.2.val := Fin.lt_def.mp hu
               rw [hs_val]; omega
           · rfl
           · exfalso; exact hle (pairIdx_lt_of_lt_fst hs_lt u₀ q.2)
@@ -729,22 +735,22 @@ private def deuberB0 {N W Ptail : ℕ} (c μ₀ : ℕ) (a : Fin (1 + N * W) → 
   let zα : Fin N → Icc (-(Ptail : ℤ)) Ptail := fun _ ↦ ⟨0, mem_Icc.mpr (by omega)⟩
   let w_out (u : Fin W) := (L.idxFun u).getD zα
   (c ^ (μ₀ + 1) : ℤ) * (a ⟨0, by omega⟩ : ℤ) +
-    ∑ u ∈ univ \ Wset, ∑ j : Fin N, (w_out u j).1 * (a (deuberPairIdx j u) : ℤ)
+    ∑ u ∈ univ \ Wset, ∑ j : Fin N, (w_out u j).val * (a (deuberPairIdx j u) : ℤ)
 
 private lemma deuber_phi_line_eq {N W Ptail c μ₀ : ℕ}
     (a : Fin (1 + N * W) → ℕ+)
     (L : Line (Fin N → Icc (-(Ptail : ℤ)) Ptail) (Fin W)) (v : Fin N → Icc (-(Ptail : ℤ)) Ptail) :
     let Wset : Finset (Fin W) := univ.filter fun u ↦ L.idxFun u = none
     deuberPhi c (μ₀ + 2) a (L v) = (c : ℤ) * deuberB0 c μ₀ a L +
-      ∑ j : Fin N, (c : ℤ) * (v j).1 * deuberFint Wset a j := by
+      ∑ j : Fin N, (c : ℤ) * (v j).val * deuberFint Wset a j := by
   classical
   intro Wset
   let zα : Fin N → Icc (-(Ptail : ℤ)) Ptail := fun _ ↦ ⟨0, mem_Icc.mpr (by omega)⟩
   let w_out (u : Fin W) := (L.idxFun u).getD zα
   dsimp only [deuberPhi, deuberB0, deuberFint]
-  have hsplit : ∑ u : Fin W, ∑ j : Fin N, (c : ℤ) * (L v u j).1 * (a (deuberPairIdx j u) : ℤ) =
-      (∑ u ∈ univ \ Wset, ∑ j : Fin N, (c : ℤ) * (w_out u j).1 * (a (deuberPairIdx j u) : ℤ)) +
-      (∑ u ∈ Wset, ∑ j : Fin N, (c : ℤ) * (v j).1 * (a (deuberPairIdx j u) : ℤ)) := by
+  have hsplit : ∑ u : Fin W, ∑ j : Fin N, (c : ℤ) * (L v u j).val * (a (deuberPairIdx j u) : ℤ) =
+      (∑ u ∈ univ \ Wset, ∑ j : Fin N, (c : ℤ) * (w_out u j).val * (a (deuberPairIdx j u) : ℤ)) +
+      (∑ u ∈ Wset, ∑ j : Fin N, (c : ℤ) * (v j).val * (a (deuberPairIdx j u) : ℤ)) := by
     rw [← Finset.sum_sdiff (subset_univ Wset)]; congr 1
     · refine sum_congr rfl fun u hu ↦ sum_congr rfl fun j _ ↦ ?_
       have hne : L.idxFun u ≠ none := fun h ↦ (mem_sdiff.mp hu).2 (mem_filter.mpr ⟨mem_univ _, h⟩)
@@ -752,13 +758,14 @@ private lemma deuber_phi_line_eq {N W Ptail c μ₀ : ℕ}
       simp [w_out, hα₀]
     · refine sum_congr rfl fun u hu ↦ sum_congr rfl fun j _ ↦ ?_
       rw [L.apply_none v u (mem_filter.mp hu).2]
-  have hW_swap : ∑ u ∈ Wset, ∑ j : Fin N, (c : ℤ) * (v j).1 * (a (deuberPairIdx j u) : ℤ) =
-      ∑ j : Fin N, (c : ℤ) * (v j).1 * ∑ u ∈ Wset, (a (deuberPairIdx j u) : ℤ) := by
+  have hW_swap : ∑ u ∈ Wset, ∑ j : Fin N, (c : ℤ) * (v j).val * (a (deuberPairIdx j u) : ℤ) =
+      ∑ j : Fin N, (c : ℤ) * (v j).val * ∑ u ∈ Wset, (a (deuberPairIdx j u) : ℤ) := by
     rw [sum_comm]; exact sum_congr rfl fun j _ ↦ (mul_sum _ _ _).symm
   have hBc : (c : ℤ) * ((c ^ (μ₀ + 1) : ℤ) * (a ⟨0, by omega⟩ : ℤ) +
-      ∑ u ∈ univ \ Wset, ∑ j : Fin N, (w_out u j).1 * (a (deuberPairIdx j u) : ℤ)) =
+      ∑ u ∈ univ \ Wset, ∑ j : Fin N, (w_out u j).val * (a (deuberPairIdx j u) : ℤ)) =
       (c ^ (μ₀ + 2) : ℤ) * (a ⟨0, by omega⟩ : ℤ) +
-        ∑ u ∈ univ \ Wset, ∑ j : Fin N, (c : ℤ) * (w_out u j).1 * (a (deuberPairIdx j u) : ℤ) := by
+        ∑ u ∈ univ \ Wset, ∑ j : Fin N, (c : ℤ) * (w_out u j).val * (a
+            (deuberPairIdx j u) : ℤ) := by
     rw [mul_add, mul_sum]; congr 1
     · rw [show μ₀ + 2 = (μ₀ + 1) + 1 from rfl, pow_succ']; ring
     · refine sum_congr rfl fun u _ ↦ ?_; rw [mul_sum]; refine sum_congr rfl fun j _ ↦ ?_; ring
@@ -791,7 +798,7 @@ private lemma deuber_extend_mpcSet {r p c μ₀ P Q₀ N W Kmax Ptail k_i k'_ii 
     obtain ⟨x₀, _, hx₀⟩ := deuber_phi_mem hP a ha_pos (L v₀)
     have hEq : (x₀ : ℤ) = (c : ℤ) * deuberB0 c μ₀ a L := by
       have h := deuber_phi_line_eq (c := c) (μ₀ := μ₀) a L v₀
-      have hz : ∑ j : Fin N, (c : ℤ) * (v₀ j).1 * deuberFint Wset a j = 0 :=
+      have hz : ∑ j : Fin N, (c : ℤ) * (v₀ j).val * deuberFint Wset a j = 0 :=
         sum_eq_zero fun j _ ↦ by simp [v₀]
       linarith
     exact Int.pos_of_mul_pos_right (hEq ▸ Int.natCast_pos.mpr x₀.pos) (by omega)
@@ -823,26 +830,26 @@ private lemma deuber_extend_mpcSet {r p c μ₀ P Q₀ N W Kmax Ptail k_i k'_ii 
         ∑ m : Fin k'_ii, lam (finCongr hk_eq m.succ) * (g' m : ℤ) := by
       refine Finset.sum_bij
         (fun (j : Fin k_i) (hj : j ∈ univ.filter fun j : Fin k_i ↦ ⟨0, hk_pos⟩ < j) ↦
-          (⟨j.1 - 1, by
-            have := Fin.lt_def.mp (mem_filter.mp hj).2; have := j.2; omega⟩ : Fin k'_ii))
+          (⟨j.val - 1, by
+            have := Fin.lt_def.mp (mem_filter.mp hj).2; have := j.isLt; omega⟩ : Fin k'_ii))
         (fun _ _ ↦ mem_univ _)
         (fun j₁ hj₁ j₂ hj₂ h ↦ by
-          have h1 : 0 < j₁.1 := Fin.lt_def.mp (mem_filter.mp hj₁).2
-          have h2 : 0 < j₂.1 := Fin.lt_def.mp (mem_filter.mp hj₂).2
-          have hv : j₁.1 - 1 = j₂.1 - 1 := Fin.ext_iff.mp h
+          have h1 : 0 < j₁.val := Fin.lt_def.mp (mem_filter.mp hj₁).2
+          have h2 : 0 < j₂.val := Fin.lt_def.mp (mem_filter.mp hj₂).2
+          have hv : j₁.val - 1 = j₂.val - 1 := Fin.ext_iff.mp h
           exact Fin.ext (by omega))
         (fun m _ ↦ ⟨finCongr hk_eq m.succ,
           mem_filter.mpr ⟨mem_univ _, Fin.lt_def.mpr (by
-            change 0 < m.1 + 1; exact Nat.zero_lt_succ _)⟩,
-          by ext; change (m.1 + 1) - 1 = m.1; omega⟩)
+            change 0 < m.val + 1; exact Nat.zero_lt_succ _)⟩,
+          by ext; change (m.val + 1) - 1 = m.val; omega⟩)
         (fun j hj ↦ by
-          have h0 : 0 < j.1 := Fin.lt_def.mp (mem_filter.mp hj).2
+          have h0 : 0 < j.val := Fin.lt_def.mp (mem_filter.mp hj).2
           have hidx : finCongr hk_eq.symm j =
-              (⟨j.1 - 1, by have := j.2; omega⟩ : Fin k'_ii).succ := by
-            ext; change j.1 = (j.1 - 1) + 1; omega
+              (⟨j.val - 1, by have := j.isLt; omega⟩ : Fin k'_ii).succ := by
+            ext; change j.val = (j.val - 1) + 1; omega
           have hj_eq : finCongr hk_eq
-              (⟨j.1 - 1, by have := j.2; omega⟩ : Fin k'_ii).succ = j := by
-            ext; change (j.1 - 1) + 1 = j.1; omega
+              (⟨j.val - 1, by have := j.isLt; omega⟩ : Fin k'_ii).succ = j := by
+            ext; change (j.val - 1) + 1 = j.val; omega
           simp only [g, Function.comp_apply, hidx, Fin.cons_succ, hj_eq])
     rw [hsum_j]; simp_rw [hcoeff_eq, ← mul_assoc, mul_sum]; rw [sum_comm]
     exact sum_congr rfl fun j _ ↦ by
@@ -852,40 +859,40 @@ private lemma deuber_extend_mpcSet {r p c μ₀ P Q₀ N W Kmax Ptail k_i k'_ii 
       ∃ (x : ℕ+) (hx : x ∈ mpcSet P (c ^ (μ₀ + 2)) a),
         (x : ℤ) = (c : ℤ) * (g idx : ℤ) + ∑ j with idx < j, lam j * (g j : ℤ) ∧ χ ⟨x, hx⟩ = i := by
     intro idx lam hlam
-    by_cases hidx0 : idx.1 = 0
+    by_cases hidx0 : idx.val = 0
     · have hidx_eq : idx = ⟨0, hk_pos⟩ := Fin.ext hidx0
       rw [hidx_eq]
       obtain ⟨v, heq⟩ := hhead_comb lam hlam
       obtain ⟨x, hx_mem, hx_val⟩ := deuber_phi_mem hP a ha_pos (L v)
       exact ⟨x, hx_mem, hx_val.trans heq.symm,
         (hχZ_eq x hx_mem).symm.trans (by rw [hx_val]; exact hL_mono v)⟩
-    · let m₀ : Fin k'_ii := ⟨idx.1 - 1, by omega⟩
+    · let m₀ : Fin k'_ii := ⟨idx.val - 1, by omega⟩
       let lam' : Fin k'_ii → ℤ := fun m ↦ lam (finCongr hk_eq m.succ)
       have hlam' : ∀ m, (lam' m).natAbs ≤ p := fun m ↦ hlam _
       have hg_eq : (c : ℤ) * (g idx : ℤ) + ∑ j with idx < j, lam j * (g j : ℤ) =
           (c : ℤ) * (g' m₀ : ℤ) + ∑ m with m₀ < m, lam' m * (g' m : ℤ) := by
         have hidx_eq : finCongr hk_eq.symm idx = m₀.succ := by
-          ext; change idx.1 = (idx.1 - 1) + 1; omega
+          ext; change idx.val = (idx.val - 1) + 1; omega
         simp only [g, Function.comp_apply, hidx_eq, Fin.cons_succ]
         congr 1
-        refine Finset.sum_nbij' (fun j : Fin k_i ↦ ⟨j.1 - 1, by omega⟩)
+        refine Finset.sum_nbij' (fun j : Fin k_i ↦ ⟨j.val - 1, by omega⟩)
           (fun m ↦ finCongr hk_eq m.succ)
           (fun j hj ↦ mem_filter.mpr ⟨mem_univ _, Fin.lt_def.mpr (by
             have hij := Fin.lt_def.mp (mem_filter.mp hj).2
-            change idx.1 - 1 < j.1 - 1; omega)⟩)
+            change idx.val - 1 < j.val - 1; omega)⟩)
           (fun m hm ↦ mem_filter.mpr ⟨mem_univ _, Fin.lt_def.mpr (by
             have hmm := Fin.lt_def.mp (mem_filter.mp hm).2
-            change idx.1 < m.1 + 1; change idx.1 - 1 < m.1 at hmm; omega)⟩)
+            change idx.val < m.val + 1; change idx.val - 1 < m.val at hmm; omega)⟩)
           (fun j hj ↦ by
             have := Fin.lt_def.mp (mem_filter.mp hj).2
-            ext; change (j.1 - 1) + 1 = j.1; omega)
-          (fun m _ ↦ by ext; change (m.1 + 1) - 1 = m.1; omega)
+            ext; change (j.val - 1) + 1 = j.val; omega)
+          (fun m _ ↦ by ext; change (m.val + 1) - 1 = m.val; omega)
           (fun j hj ↦ by
             have := Fin.lt_def.mp (mem_filter.mp hj).2
-            have hidx1 : finCongr hk_eq.symm j = (⟨j.1 - 1, by omega⟩ : Fin k'_ii).succ := by
-              ext; change j.1 = (j.1 - 1) + 1; omega
-            have hj2 : finCongr hk_eq (⟨j.1 - 1, by omega⟩ : Fin k'_ii).succ = j := by
-              ext; change (j.1 - 1) + 1 = j.1; omega
+            have hidx1 : finCongr hk_eq.symm j = (⟨j.val - 1, by omega⟩ : Fin k'_ii).succ := by
+              ext; change j.val = (j.val - 1) + 1; omega
+            have hj2 : finCongr hk_eq (⟨j.val - 1, by omega⟩ : Fin k'_ii).succ = j := by
+              ext; change (j.val - 1) + 1 = j.val; omega
             simp only [hidx1, Fin.cons_succ, lam', hj2])
       let tval : ℤ := (c : ℤ) * (g' m₀ : ℤ) + ∑ m with m₀ < m, lam' m * (g' m : ℤ)
       have hpos_t : 0 < tval := hg'_pos m₀ lam' hlam'
@@ -955,7 +962,7 @@ private lemma multicolor_deuber_aux :
         (le_sup (f := fun j ↦ c ^ (μ₀ - μ' j) * P' j) (mem_univ i₀)).trans (le_max_right _ _)
       obtain ⟨S₁, hS₁S, hS₁⟩ := hS.subset_of_le (le_sup (mem_univ i₀)) hQ
       obtain ⟨S₂, hS₂S₁, hS₂⟩ := hS₁.subset_pow_shift hc hμ_le
-      obtain ⟨i, T, hTS₂, hT, hmono⟩ := hIH' i₀ S₂ hS₂ (fun x ↦ χ ⟨x.1, hS₁S (hS₂S₁ x.2)⟩)
+      obtain ⟨i, T, hTS₂, hT, hmono⟩ := hIH' i₀ S₂ hS₂ (fun x ↦ χ ⟨x.val, hS₁S (hS₂S₁ x.property)⟩)
       exact ⟨i, T, hTS₂.trans (hS₂S₁.trans hS₁S), hT, fun x hx ↦ hmono x hx⟩
     let Kmax : ℕ := univ.sup k
     let Ptail : ℕ := Kmax * p * max (c ^ (μ₀ + 1)) (c * Q₀)
@@ -980,7 +987,7 @@ private lemma multicolor_deuber_aux :
       (le_max_right _ _).trans ((le_max_right _ _).trans (le_max_right _ _))
     obtain ⟨hS_E_sub, hS_E_is⟩ := deuber_E_subset hc hP1 hP2 _ hWset a ha_pos
     obtain ⟨i, T', hT'E, hT'_is, hT'_mono⟩ :=
-      hIH_uni i₀ _ hS_E_is (fun x ↦ χ ⟨x.1, hS_E_sub x.2⟩)
+      hIH_uni i₀ _ hS_E_is (fun x ↦ χ ⟨x.val, hS_E_sub x.property⟩)
     by_cases hii₀ : i = i₀
     · subst hii₀
       rcases hT'_is with ⟨g', hg'_pos, rfl⟩
@@ -1020,7 +1027,7 @@ theorem exists_mono_isMPCSet {κ : Type*} [Finite κ] (m p c : ℕ) (hp : 1 ≤ 
   obtain ⟨M, P, μ, _, _, hDeub⟩ := exists_isMPCSetRamsey (m := m) (p := p) (c := c) (r := r) hp hc
   obtain ⟨_, _, S, hS, -⟩ :=
     exists_isMPCSet_subset_Icc (m := M) (p := P) (c := c ^ μ) (Nat.one_le_pow μ c hc)
-  obtain ⟨j, T, _, hT, hmono⟩ := hDeub S hS (fun x ↦ e (χ x.1))
+  obtain ⟨j, T, _, hT, hmono⟩ := hDeub S hS (fun x ↦ e (χ x.val))
   exact ⟨e.symm j, T, hT, fun x hx ↦ e.injective (by simpa using hmono x hx)⟩
 
 end DeuberTheorem
@@ -1072,7 +1079,7 @@ theorem exists_blockKernelBasis_of_satisfiesColumnsCondition
       let prev := (univ.filter (· < s'.succ)).biUnion B
       obtain ⟨β, hβ⟩ := (Submodule.mem_span_range_iff_exists_fun ℚ).mp
         (show ∑ j ∈ B s'.succ, AQ.col j ∈
-            Submodule.span ℚ (Set.range fun j : prev ↦ AQ.col j.1) by
+            Submodule.span ℚ (Set.range fun j : prev ↦ AQ.col j.val) by
           convert hBtail s' using 2; ext v
           simp only [Set.mem_range, Subtype.exists, prev, mem_biUnion, mem_filter, mem_univ,
             true_and, Set.mem_ofPred_eq]
@@ -1084,7 +1091,7 @@ theorem exists_blockKernelBasis_of_satisfiesColumnsCondition
         · simpa [prev] using h
         · simp [h] at hj
       · rw [← hβ, ← sum_subset (subset_univ prev) fun j _ hj ↦ by simp [hj], ← sum_coe_sort prev]
-        exact sum_congr rfl fun j _ ↦ by simp [j.2]
+        exact sum_congr rfl fun j _ ↦ by simp [j.property]
   let α s := (hα s).choose
   let wQ s j : ℚ := (if j ∈ B s then 1 else 0) - α s j
   have hα0 {s r : Fin (t + 1)} (hsr : s ≤ r) {j} (hj : j ∈ B r) : α s j = 0 := by_contra fun h ↦

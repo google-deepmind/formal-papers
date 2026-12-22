@@ -63,6 +63,12 @@ compact-valued upper hemicontinuous correspondences. It develops:
   `MeasureTheory.erealArgmaxCorrespondence_dropAtOne_eq_empty`,
   `MeasureTheory.not_upperSemicontinuousOn_dropAtOne_graph`: nontrivial positive and negative
   witnesses on $\mathbb{R} \times [-1, 1]$.
+
+## References
+
+* Qing Jin, Angelos Georghiou, Phebe Vayanos, Grani A. Hanasusanto, *Distributionally Robust
+  Optimization with Decision-Dependent Information Discovery*, arXiv:2404.05900 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,16 +329,16 @@ theorem isCompact_erealArgmaxCorrespondence {Γ : X → Set A} {F : X → A → 
     (hcomp : IsCompact (Γ x)) (hF : UpperSemicontinuousOn (F x) (Γ x)) :
     IsCompact (erealArgmaxCorrespondence Γ F x) := by
   have hFs : UpperSemicontinuous ((Γ x).domRestrict (F x)) :=
-    upperSemicontinuousOn_iff_restrict.mpr hF
-  have h_closed_sub : IsClosed {a : ↥(Γ x) | erealCorrespondenceSup Γ F x ≤ F x a.1} := by
-    have h_eq : {a : ↥(Γ x) | erealCorrespondenceSup Γ F x ≤ F x a.1} =
+    upperSemicontinuous_restrict_iff.mpr hF
+  have h_closed_sub : IsClosed {a : ↥(Γ x) | erealCorrespondenceSup Γ F x ≤ F x a.val} := by
+    have h_eq : {a : ↥(Γ x) | erealCorrespondenceSup Γ F x ≤ F x a.val} =
         ((Γ x).domRestrict (F x) ⁻¹' Iio (erealCorrespondenceSup Γ F x))ᶜ := by
       ext a
       simp [Set.domRestrict_apply, not_lt]
     rw [h_eq]
     exact (hFs.isOpen_preimage (erealCorrespondenceSup Γ F x)).isClosed_compl
   have : CompactSpace ↥(Γ x) := isCompact_iff_compactSpace.mp hcomp
-  have h_img : Subtype.val '' {a : ↥(Γ x) | erealCorrespondenceSup Γ F x ≤ F x a.1} =
+  have h_img : Subtype.val '' {a : ↥(Γ x) | erealCorrespondenceSup Γ F x ≤ F x a.val} =
       erealArgmaxCorrespondence Γ F x := by
     ext a
     rw [mem_image]
@@ -342,7 +348,7 @@ theorem isCompact_erealArgmaxCorrespondence {Γ : X → Set A} {F : X → A → 
     rw [mem_erealArgmaxCorrespondence_iff_eq_erealCorrespondenceSup]
     exact ⟨haΓ, le_antisymm (le_erealCorrespondenceSup haΓ) hle⟩
   rw [← h_img]
-  exact h_closed_sub.isCompact.image continuous_subtype_val
+  exact h_closed_sub.isCompact.image continuous_subtypeVal
 
 /-- In a Hausdorff space $A$, if $\Gamma(x)$ is compact and $F(x, \cdot)$ is upper semicontinuous
 on $\Gamma(x)$, then the argmax fiber $\Gamma^*(x)$ is closed. -/

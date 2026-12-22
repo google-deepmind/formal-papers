@@ -64,6 +64,11 @@ and `ResiduatedLattice.IntRL` with zero typeclass diamonds.
   `Order.InvolutiveResiduatedLatticeHom`,
   `Order.InvolutiveResiduatedLatticeHom.ofMulInv`, `Order.InvolutiveResiduatedLatticeEquiv`,
   `Order.InvolutiveResiduatedLatticeEquiv.ofMulInvEquiv`.
+
+## References
+
+* Manuela Busaniche, Nikolaos Galatos, Miguel Andrés Marcos, *Twist structures and Nelson
+  conuclei*, arXiv:2107.14198 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -390,25 +395,25 @@ def invEquivCyclicDualizing :
     {inv : A → A // (∀ x : A, inv (inv x) = x) ∧ ∀ x y : A, ldiv x (inv y) = rdiv (inv x) y} ≃
       {f : A // ResiduatedLattice.IsCyclicElement f ∧ ResiduatedLattice.IsDualizingElement f} where
   toFun s :=
-    let inst : InvolutiveResiduatedLattice A := ⟨s.1, s.2.1, s.2.2⟩
-    ⟨s.1 1, @isCyclicElement_inv_one A inst, @isDualizingElement_inv_one A inst⟩
+    let inst : InvolutiveResiduatedLattice A := ⟨s.val, s.property.1, s.property.2⟩
+    ⟨s.val 1, @isCyclicElement_inv_one A inst, @isDualizingElement_inv_one A inst⟩
   invFun p :=
-    let inst := ofCyclicDualizing p.1 p.2.1 p.2.2
-    ⟨fun x ↦ ldiv x p.1, @InvolutiveResiduatedLattice.inv_inv A inst,
+    let inst := ofCyclicDualizing p.val p.property.1 p.property.2
+    ⟨fun x ↦ ldiv x p.val, @InvolutiveResiduatedLattice.inv_inv A inst,
       @InvolutiveResiduatedLattice.ldiv_inv_eq_rdiv_inv A inst⟩
   left_inv s :=
-    let inst : InvolutiveResiduatedLattice A := ⟨s.1, s.2.1, s.2.2⟩
+    let inst : InvolutiveResiduatedLattice A := ⟨s.val, s.property.1, s.property.2⟩
     Subtype.ext (funext fun x ↦ (@inv_eq_ldiv_inv_one A inst x).symm)
-  right_inv p := Subtype.ext (ResiduatedLattice.ldiv_one_left p.1)
+  right_inv p := Subtype.ext (ResiduatedLattice.ldiv_one_left p.val)
 
 @[simp, grind =] lemma invEquivCyclicDualizing_apply_coe
     (s : {inv : A → A //
       (∀ x : A, inv (inv x) = x) ∧ ∀ x y : A, ldiv x (inv y) = rdiv (inv x) y}) :
-    (invEquivCyclicDualizing A s).1 = s.1 1 := rfl
+    (invEquivCyclicDualizing A s).val = s.val 1 := rfl
 
 @[simp, grind =] lemma invEquivCyclicDualizing_symm_apply_coe
     (p : {f : A // ResiduatedLattice.IsCyclicElement f ∧ ResiduatedLattice.IsDualizingElement f})
-    (x : A) : ((invEquivCyclicDualizing A).symm p).1 x = ldiv x p.1 := rfl
+    (x : A) : ((invEquivCyclicDualizing A).symm p).val x = ldiv x p.val := rfl
 
 end ConstructorsAndDuality
 end Order.InvolutiveResiduatedLattice
@@ -547,13 +552,14 @@ forms an `InvolutiveResiduatedLattice` with unit $p$ and operations inherited fr
 def instInvolutiveResiduatedLattice (hp : IsPositiveIdempotent p) :
     InvolutiveResiduatedLattice (DoubleDivImage p) :=
   { instResiduatedLattice hp with
-    inv x := ⟨InvolutionLattice.inv x.1, inv_mem hp x.2⟩
-    inv_inv x := ext (InvolutionLattice.inv_inv x.1)
-    ldiv_inv_eq_rdiv_inv x y := ext (InvolutiveResiduatedSemigroup.ldiv_inv_eq_rdiv_inv x.1 y.1) }
+    inv x := ⟨InvolutionLattice.inv x.val, inv_mem hp x.property⟩
+    inv_inv x := ext (InvolutionLattice.inv_inv x.val)
+    ldiv_inv_eq_rdiv_inv x y :=
+        ext (InvolutiveResiduatedSemigroup.ldiv_inv_eq_rdiv_inv x.val y.val) }
 
 @[simp, grind =] lemma val_inv {hp : IsPositiveIdempotent p} (x : DoubleDivImage p) :
-    (@InvolutiveResiduatedLattice.inv _ (instInvolutiveResiduatedLattice hp) x).1 =
-      InvolutionLattice.inv x.1 := rfl
+    (@InvolutiveResiduatedLattice.inv _ (instInvolutiveResiduatedLattice hp) x).val =
+      InvolutionLattice.inv x.val := rfl
 
 end Order.ResiduatedLatticeSemigroup.DoubleDivImage
 end InvolutiveDoubleDivision

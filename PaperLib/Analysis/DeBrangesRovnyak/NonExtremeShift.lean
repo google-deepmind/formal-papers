@@ -9,6 +9,7 @@ public import PaperLib.Analysis.CowenDouglasCurvature.Rigidity
 public import PaperLib.Analysis.DeBrangesRovnyak.NonExtremeModel
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Complex.Conformal.Reflection.Basic
 
 /-!
@@ -36,6 +37,11 @@ their unitary classification via the rank-one Cowen–Douglas rigidity theorem.
   curvature $\mathcal{K}_{S_b^\dagger}(\omega) = |b'(\overline{\omega})|^2 /
   (1 - |b(\overline{\omega})|^2)^2 - (1 - |\omega|^2)^{-2}$ and unitary equivalence criterion for
   $S_b$.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,7 +149,7 @@ private lemma differentiableOn_sarasonPairEquiv_of_mem
     (hF₂ : DifferentiableOn ℂ F₂ (ball (0 : ℂ) 1))
     {g : ℂ → DeBrangesRovnyakSpace b}
     (hg : ∀ z ∈ ball (0 : ℂ) 1,
-      ((sarasonPairEquiv hab).symm (g z)).1 = WithLp.toLp 2 (F₁ z, F₂ z)) :
+      ((sarasonPairEquiv hab).symm (g z)).val = WithLp.toLp 2 (F₁ z, F₂ z)) :
     DifferentiableOn ℂ g (ball (0 : ℂ) 1) := by
   let e := WithLp.prodContinuousLinearEquiv 2 ℂ HardySpace HardySpace
   let Φ : ℂ → WithLp 2 (HardySpace × HardySpace) := fun z ↦ e.symm (F₁ z, F₂ z)
@@ -155,7 +161,7 @@ private lemma differentiableOn_sarasonPairEquiv_of_mem
     ((sarasonPairEquiv hab : SarasonPairSpace a b →L[ℂ] DeBrangesRovnyakSpace b) ∘L
       (sarasonPairSubmodule a b).orthogonalProjectionOnto).differentiable.comp_differentiableOn hΦ
   refine hG.congr fun z hz ↦ ?_
-  have hΦ_eq : Φ z = ((sarasonPairEquiv hab).symm (g z)).1 := by
+  have hΦ_eq : Φ z = ((sarasonPairEquiv hab).symm (g z)).val := by
     rw [hg z hz]
     rfl
   have hproj : (sarasonPairSubmodule a b).orthogonalProjectionOnto (Φ z) =
@@ -287,14 +293,14 @@ private lemma exists_sarasonBackwardShift_sub_smul_eq
         id_comp]
     rw [← comp_assoc, h1]
     exact (Units.oneSub (z • hardyShift) hzS_lt).mul_inv
-  let f₀ : HardySpace := R q.1.fst
-  let g₀ : HardySpace := R q.1.snd
-  have hf₀ : hardyBackwardShift f₀ - z • f₀ = q.1.fst := by
+  let f₀ : HardySpace := R q.val.fst
+  let g₀ : HardySpace := R q.val.snd
+  have hf₀ : hardyBackwardShift f₀ - z • f₀ = q.val.fst := by
     simpa only [comp_apply, sub_apply, smul_apply, one_apply_eq_self] using
-      DFunLike.congr_fun hSR q.1.fst
-  have hg₀ : hardyBackwardShift g₀ - z • g₀ = q.1.snd := by
+      DFunLike.congr_fun hSR q.val.fst
+  have hg₀ : hardyBackwardShift g₀ - z • g₀ = q.val.snd := by
     simpa only [comp_apply, sub_apply, smul_apply, one_apply_eq_self] using
-      DFunLike.congr_fun hSR q.1.snd
+      DFunLike.congr_fun hSR q.val.snd
   let v : HardySpace := ((analyticToeplitz b)†) f₀ + ((analyticToeplitz a)†) g₀
   have hv_ker : v ∈ LinearMap.ker ((hardyBackwardShift -
       z • (1 : HardySpace →L[ℂ] HardySpace)) : HardySpace →ₗ[ℂ] HardySpace) := by
@@ -323,7 +329,7 @@ private lemma exists_sarasonBackwardShift_sub_smul_eq
   let w₀ : ball (0 : ℂ) 1 := conjBall z hz
   have hγ' : γ • HardySpace.reproducingKernel w₀ = v := hγ
   have ha_nz : starRingEnd ℂ (Complex.evalHInftyDisc a w₀) ≠ 0 := fun h0 ↦
-    hab.evalHInftyDisc_ne_zero w₀ w₀.2 (by simpa using congrArg (starRingEnd ℂ) h0)
+    hab.evalHInftyDisc_ne_zero w₀ w₀.property (by simpa using congrArg (starRingEnd ℂ) h0)
   let c : ℂ := γ / starRingEnd ℂ (Complex.evalHInftyDisc a w₀)
   let g₁ : HardySpace := g₀ - c • HardySpace.reproducingKernel w₀
   have hterm_a : ((analyticToeplitz a)†) (c • HardySpace.reproducingKernel w₀) =
@@ -337,15 +343,15 @@ private lemma exists_sarasonBackwardShift_sub_smul_eq
     change v - γ • HardySpace.reproducingKernel w₀ = 0
     rw [hγ', sub_self]
   let p : SarasonPairSpace a b := ⟨WithLp.toLp 2 (f₀, g₁), hp_mem⟩
-  have hp_fst : p.1.fst = f₀ := rfl
-  have hp_snd : p.1.snd = g₁ := rfl
+  have hp_fst : p.val.fst = f₀ := rfl
+  have hp_snd : p.val.snd = g₁ := rfl
   refine ⟨p, SarasonPairSpace.ext ?_ ?_⟩
-  · calc (sarasonBackwardShift a b p - z • p).1.fst
-        = (sarasonBackwardShift a b p).1.fst - z • p.1.fst := rfl
-      _ = hardyBackwardShift p.1.fst - z • p.1.fst :=
-          congrArg (· - z • p.1.fst) (fst_sarasonBackwardShift p)
+  · calc (sarasonBackwardShift a b p - z • p).val.fst
+        = (sarasonBackwardShift a b p).val.fst - z • p.val.fst := rfl
+      _ = hardyBackwardShift p.val.fst - z • p.val.fst :=
+          congrArg (· - z • p.val.fst) (fst_sarasonBackwardShift p)
       _ = hardyBackwardShift f₀ - z • f₀ := by rw [hp_fst]
-      _ = q.1.fst := hf₀
+      _ = q.val.fst := hf₀
   · have hkw : hardyBackwardShift (HardySpace.reproducingKernel w₀) =
         z • HardySpace.reproducingKernel w₀ := by
       have h0 := hardyBackwardShift_genSzegoKernel_zero w₀
@@ -380,14 +386,14 @@ private lemma exists_sarasonBackwardShift_sub_smul_eq
         _ = hardyBackwardShift g₀ - z • g₀ :=
             sub_sub_sub_cancel_right (hardyBackwardShift g₀) (z • g₀)
               (c • (z • HardySpace.reproducingKernel w₀))
-    calc (sarasonBackwardShift a b p - z • p).1.snd
-        = (sarasonBackwardShift a b p).1.snd - z • p.1.snd := rfl
-      _ = hardyBackwardShift p.1.snd - z • p.1.snd :=
-          congrArg (· - z • p.1.snd) (snd_sarasonBackwardShift p)
+    calc (sarasonBackwardShift a b p - z • p).val.snd
+        = (sarasonBackwardShift a b p).val.snd - z • p.val.snd := rfl
+      _ = hardyBackwardShift p.val.snd - z • p.val.snd :=
+          congrArg (· - z • p.val.snd) (snd_sarasonBackwardShift p)
       _ = hardyBackwardShift g₁ - z • g₁ :=
           congrArg (fun u ↦ hardyBackwardShift u - z • u) hp_snd
       _ = hardyBackwardShift g₀ - z • g₀ := hg₁_eq
-      _ = q.1.snd := hg₀
+      _ = q.val.snd := hg₀
 
 private lemma surjective_backwardShift_sub_smul_of_not_mem_extremePoints
     (b : Complex.HInftyBanachAlg (ball (0 : ℂ) 1)) (hb : b ∈ closedBall 0 1)
@@ -429,7 +435,7 @@ theorem isCowenDouglas_backwardShift_of_not_mem_extremePoints
           Submodule.topologicalClosure_mono (Submodule.span_le.mpr ?_)
     rintro _ ⟨w, rfl⟩
     have hw_conj : starRingEnd ℂ (w : ℂ) ∈ ball (0 : ℂ) 1 :=
-      mem_ball_zero_iff.mpr (by simpa using mem_ball_zero_iff.mp w.2)
+      mem_ball_zero_iff.mpr (by simpa using mem_ball_zero_iff.mp w.property)
     refine Submodule.mem_iSup_of_mem (starRingEnd ℂ (w : ℂ))
       (Submodule.mem_iSup_of_mem hw_conj ?_)
     rw [LinearMap.mem_ker]
@@ -460,7 +466,7 @@ theorem isCowenDouglas_adjoint_forwardShift
           Submodule.topologicalClosure_mono (Submodule.span_le.mpr ?_)
     rintro _ ⟨w, rfl⟩
     have hw_conj : starRingEnd ℂ (w : ℂ) ∈ ball (0 : ℂ) 1 :=
-      mem_ball_zero_iff.mpr (by simpa using mem_ball_zero_iff.mp w.2)
+      mem_ball_zero_iff.mpr (by simpa using mem_ball_zero_iff.mp w.property)
     refine Submodule.mem_iSup_of_mem (starRingEnd ℂ (w : ℂ))
       (Submodule.mem_iSup_of_mem hw_conj ?_)
     rw [← hη.span_eq_ker hw_conj]

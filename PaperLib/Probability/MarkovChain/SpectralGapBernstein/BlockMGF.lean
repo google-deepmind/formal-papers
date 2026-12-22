@@ -39,6 +39,11 @@ hypotheses:
   `MeasureTheory.one_le_rnDerivLpNorm`.
 * `MeasureTheory.mgf_sum_markovChainLaw_stationary_le_raw`,
   `MeasureTheory.mgf_sum_markovChainLaw_stationary_le`.
+
+## References
+
+* Oleksii Kachaiev, Luc Brogat-Motte, Silvia Villa, Lorenzo Rosasco, *Markov Chain Convergence
+  in Kernel-Induced Geometry*, arXiv:2610.13916 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -865,7 +870,7 @@ private lemma exists_jiangBlockFactorization {X : Type*} [MeasurableSpace X]
         rw [norm_add_sq_real, horth]; ring
       have hw0_le : ‖ρ⁻¹ • w0‖ ≤ ‖u - meanProjL2 π u‖ := by
         let g : centeredL2 π := ⟨u - meanProjL2 π u, sub_meanProjL2_mem_centeredL2 π u⟩
-        have h1 : w0 = (centeredMarkovL2Op P hπ g).1 := by
+        have h1 : w0 = (centeredMarkovL2Op P hπ g).val := by
           have hcomp : markovL2Op P hπ (meanProjL2 π u) = meanProjL2 π u := by
             rw [← ContinuousLinearMap.comp_apply, markovL2Op_comp_meanProjL2]
           change (markovL2Op P hπ - meanProjL2 π) u = markovL2Op P hπ (u - meanProjL2 π u)

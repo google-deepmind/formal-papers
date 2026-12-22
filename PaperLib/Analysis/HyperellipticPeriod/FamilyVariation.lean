@@ -41,6 +41,11 @@ $A$-period matrix `periodA` along complex moduli families.
 - `Hyperelliptic.exists_quadraticCap_holomorphic`: local holomorphicity and desingularization of
   quadratic endpoint-cap integrals `q(w, u) = r w k₀ + u^2 * (p - r w k₀)` anchored at a collar
   point `p`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -687,7 +692,7 @@ theorem exists_quadraticCap_holomorphic {g : ℕ}
     refine ⟨‖q w₀ u₀ - r w₀ k‖,
       norm_pos_iff.mpr (sub_ne_zero.mpr (hq0_avoid u₀ hu₀ k (Finset.ne_of_mem_erase hk))),
       fun u hu ↦ isMinOn_iff.mp hmin u hu⟩
-  choose η_fn hη_pos hη_le using fun k : S_other ↦ hdist_pos k.1 k.2
+  choose η_fn hη_pos hη_le using fun k : S_other ↦ hdist_pos k.val k.property
   let η_min : ℝ := Finset.univ.inf'
     (by
       -- Wait: `S_other` has `2 * g` elements (`0` if `g = 0`! Wait: `i : Fin g` gives `1 ≤ g`!).
@@ -872,7 +877,7 @@ theorem exists_quadraticCap_holomorphic {g : ℕ}
         exact not_lt_of_ge (norm_nonneg _) hlt)
     have hexp_sq : (Complex.exp ((1 / 2 : ℂ) * L₀ u)) ^ 2 =
         ∏ k ∈ S_other, ((q w₀ u - r w₀ k) / (p - r w₀ k)) := by
-      rw [← Complex.exp_nat_mul, show (2 : ℕ) * ((1 / 2 : ℂ) * L₀ u) = L₀ u by push_cast; ring,
+      rw [← exp_natCast_mul, show (2 : ℕ) * ((1 / 2 : ℂ) * L₀ u) = L₀ u by push_cast; ring,
         hexp_L₀ u hu]
     have hprod_sq : (∏ k ∈ S_other,
         (((q w u - r w k) / (q w₀ u - r w₀ k)) ^ ((1 : ℂ) / 2) /

@@ -17,12 +17,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
 from pathlib import Path
 import re
-import threading
-
-CANONICAL_CONJECTURE_AXIOM_MODULES: frozenset[str] = frozenset()
+from typing import Any
 
 RAW_STRING_START = re.compile(r'r(#+)?"')
 MOD_SEGMENT_RE = re.compile(r"«([^»]+)»|([^.«»]+)")
@@ -38,22 +36,52 @@ LEAN_KEYWORDS = frozenset({
     "theorem", "universe", "universes", "unsafe", "variable", "variables", "where", "with",
 })
 
-_QUAL_NAME = (
-    r"(?:«[^»\r\n]+»|[A-Za-z_][A-Za-z0-9_'\u0080-\uffff]*)"
-    r"(?:\.(?:«[^»\r\n]+»|[A-Za-z_][A-Za-z0-9_'\u0080-\uffff]*))*"
+_MODULE_KW_RE = re.compile(r"^\s*(?:prelude\s+)?module\b")
+_ATTR_PREFIX = r"(?:@\[[^\]\n]*\][ \t]*)*"
+_MODIFIERS_PAT = (
+    r"(?:(?:public|private|protected|noncomputable|partial|unsafe|meta|local"
+    r"|scoped(?:\[[^\]\n]*\])?)[ \t]+)*"
 )
-_MEGA_SCOPE_OR_DECL_RE = re.compile(
-    r"^[ \t]*(?:"
-    rf"namespace[ \t]+(?P<ns>{_QUAL_NAME})"
-    rf"|(?P<sec_kw>(?:(?:public|private|noncomputable|meta)[ \t]+)*section)(?:[ \t]+(?P<sec>{_QUAL_NAME}))?(?=[ \t]*$)"
-    r"|(?P<mutual>(?:(?:public|private|noncomputable|meta)[ \t]+)*mutual)(?=[ \t]*$)"
-    rf"|(?P<end_kw>end)(?:[ \t]+(?P<end>{_QUAL_NAME}))?(?=[ \t]*$)"
-    rf"|(?:@\[[^\]\n]*\][ \t]*)*(?:(?:public|protected|private|noncomputable)[ \t]+)*megatheorem[ \t]+(?P<mega>{_QUAL_NAME})"
-    r")\b",
+_MOD_TOKEN_RE = re.compile(r"\b(?:public|private|protected|noncomputable|partial|unsafe|meta|local|scoped)\b")
+_DECL_KIND_ALT = (
+    r"structure|class[ \t]+inductive|class|inductive|coinductive|def|abbrev|irreducible_def"
+    r"|megatheorem|theorem|lemma|axiom|opaque|alias"
+    r"|instance(?:[ \t]*\([ \t]*priority[ \t]*:=[ \t]*[^)\r\n]+\))?"
+)
+_QUAL_NAME_PAT = r"(?:«[^»\r\n]+»|[^\s.«»]+)(?:\.(?:«[^»\r\n]+»|[^\s.«»]+))*"
+_DECL_NAME_PAT = (
+    r"(?:«[^»\r\n]+»|[A-Za-z_\u00a0-\uffff][A-Za-z0-9_'?!\u00a0-\uffff]*)"
+    r"(?:\.(?:«[^»\r\n]+»|[A-Za-z0-9_'?!\u00a0-\uffff]+))*"
+)
+COMMAND_RE = re.compile(
+    rf"^[ \t]{{0,4}}(?:"
+    rf"{_ATTR_PREFIX}(?P<sec_mods>(?:(?:public|private|noncomputable|meta)[ \t]+)*)section"
+    rf"(?:[ \t]+(?P<sec_name>{_QUAL_NAME_PAT}))?[ \t]*$"
+    rf"|namespace[ \t]+(?P<ns_name>{_QUAL_NAME_PAT})[ \t]*$"
+    rf"|(?P<mutual>(?:(?:public|private|noncomputable|meta)[ \t]+)*mutual)[ \t]*$"
+    rf"|end(?:[ \t]+(?P<end_name>{_QUAL_NAME_PAT}))?[ \t]*$"
+    rf"|(?P<inline_attrs>{_ATTR_PREFIX})(?P<mods>{_MODIFIERS_PAT})"
+    rf"(?P<kind>{_DECL_KIND_ALT})[ \t]+(?P<name>{_DECL_NAME_PAT}|⟨[^⟩\r\n]+⟩)(?P<rest>[^\n]*))",
     re.MULTILINE,
 )
-_DOC_SKIP_LINE_RE = re.compile(
-    r"^(?:|--.*|@\[.*\]|(?:public|protected|private|noncomputable)(?:\s+(?:public|protected|private|noncomputable))*)$"
+_ALIAS_PAIR_RE = re.compile(r"^⟨\s*([^,⟩]+?)\s*,\s*([^,⟩]+?)\s*⟩$")
+_NEXT_CMD_LINE_RE = re.compile(
+    r"^(?:@\[|(?:(?:public|private|protected|noncomputable|partial|unsafe|meta|local|scoped)\s+)*"
+    r"(?:theorem|lemma|def|abbrev|irreducible_def|structure|class|inductive|coinductive|instance"
+    r"|axiom|opaque|megatheorem|alias|example|section|namespace|end|mutual|variable|open|export"
+    r"|notation|infix[lr]?|prefix|postfix|macro|syntax|elab|attribute|set_option)\b)"
+)
+_FIELD_LINE_RE = re.compile(
+    r"^[ \t]+(?P<fmods>(?:(?:private|protected)[ \t]+)*)"
+    r"(?P<fname>«[^»\r\n]+»|[A-Za-z_\u00a0-\uffff][A-Za-z0-9_'?!\u00a0-\uffff]*)"
+    r"(?P<ftail>[ \t].*)$"
+)
+_CTOR_LINE_RE = re.compile(
+    r"^[ \t]*\|[ \t]*(?P<cname>«[^»\r\n]+»|[A-Za-z_\u00a0-\uffff][A-Za-z0-9_'?!\u00a0-\uffff]*)\b"
+)
+_PREC_MOD_LINE_RE = re.compile(
+    r"^(?:(?:public|private|protected|noncomputable|partial|unsafe|meta|local"
+    r"|scoped(?:\[[^\]\n]*\])?)(?:\s+|$))+$"
 )
 
 
@@ -183,179 +211,210 @@ def module_name_to_rel_prefix(module_name: str) -> str:
   return "/".join(s for m in MOD_SEGMENT_RE.finditer(module_name.strip()) if (s := m.group(1) or m.group(2)))
 
 
-@dataclass(frozen=True)
-class MegatheoremDecl:
-  """Live `megatheorem` declaration parsed directly from a `PaperLib/` `.lean` file."""
-
-  module: str
-  rel_path: str
-  theorem: str
-  short_name: str
-  line: int
-  docstring: str
-  conjecture_axiom: bool
-
-  @property
-  def citation(self) -> str:
-    return " ".join(self.docstring.split())
-
-
-_MEGA_CACHE_LOCK = threading.Lock()
-_MEGA_FILE_CACHE: dict[tuple[Path, int, int], tuple[MegatheoremDecl, ...]] = {}
-
-
-def _split_clean_qual_name(raw: str) -> list[str]:
-  return [s for m in MOD_SEGMENT_RE.finditer(raw.strip()) if (s := (m.group(1) or m.group(2)).strip())]
-
-
-def _extract_preceding_docstring(text: str, decl_start: int) -> str:
-  """Extract the `/-- ... -/` docstring immediately preceding `decl_start`."""
-  i = decl_start
-  while i > 0:
-    nl = text.rfind("\n", 0, i)
-    line_start = 0 if nl < 0 else nl + 1
-    raw_line = text[line_start:i]
-    if _DOC_SKIP_LINE_RE.match(raw_line.strip()):
-      i = max(nl, 0)
-      continue
-    rstripped = raw_line.rstrip()
-    if not rstripped.endswith("-/"):
-      return ""
-    close_end = line_start + len(rstripped)
-    depth, j = 1, close_end - 2
-    while j >= 1 and depth > 0:
-      pair = text[j - 1 : j + 1]
-      if pair == "-/":
-        depth, j = depth + 1, j - 2
-      elif pair == "/-":
-        depth -= 1
-        if depth == 0:
-          open_pos = j - 1
-          if text.startswith("/--", open_pos) and not text.startswith("/---", open_pos):
-            return text[open_pos + 3 : close_end - 2].strip()
-          return ""
-        j -= 2
-      else:
-        j -= 1
-    return ""
-  return ""
-
-
-def _clean_lean_name(raw: str) -> str:
-  return raw.strip().replace("«", "").replace("»", "")
-
-
-def _is_paperlib_content_module(mod: str) -> bool:
-  return mod.startswith("PaperLib.") and mod != "PaperLib.Meta" and not mod.startswith("PaperLib.Meta.")
-
-
-def make_megatheorem_axiom_name(module_name: str, theorem_fqn: str) -> str:
-  """Format the private kernel axiom name `_private.<Mod>.0.<Thm>.megatheoremAx`."""
-  return f"_private.{_clean_lean_name(module_name)}.0.{_clean_lean_name(theorem_fqn)}.megatheoremAx"
-
-
-def is_conjecture_axiom_module(module_name: str) -> bool:
-  return _clean_lean_name(module_name) in CANONICAL_CONJECTURE_AXIOM_MODULES
-
-
-def scan_megatheorems_in_text(
-    module_name: str, text: str, *, rel_path: str = ""
-) -> list[MegatheoremDecl]:
-  """Extract all live `megatheorem` declarations from a Lean module's source."""
-  clean_mod = _clean_lean_name(module_name)
-  if "megatheorem" not in text or not _is_paperlib_content_module(clean_mod):
-    return []
-  masked = strip_comments_and_strings(text, mask_strings=False)
-  if "megatheorem" not in masked:
-    return []
-
-  eff_rel = rel_path or f"{module_name_to_rel_prefix(clean_mod)}.lean"
-  is_conj = is_conjecture_axiom_module(clean_mod)
-  scope_stack: list[tuple[str, str]] = []
-  out: list[MegatheoremDecl] = []
-  for m in _MEGA_SCOPE_OR_DECL_RE.finditer(masked):
-    if (ns_raw := m.group("ns")) is not None:
-      scope_stack.extend(("ns", seg) for seg in _split_clean_qual_name(ns_raw))
-    elif m.group("mutual") is not None:
-      scope_stack.append(("mutual", ""))
-    elif m.group("end_kw") is not None:
-      if not (end_raw := m.group("end")):
-        if scope_stack:
-          scope_stack.pop()
-      else:
-        for seg in reversed(_split_clean_qual_name(end_raw)):
-          for k in range(len(scope_stack) - 1, -1, -1):
-            if scope_stack[k][1] == seg:
-              del scope_stack[k:]
-              break
-    elif m.group("sec_kw") is not None:
-      segs = _split_clean_qual_name(sec_raw) if (sec_raw := m.group("sec")) else [""]
-      scope_stack.extend(("sec", seg) for seg in segs)
-    elif (mega_raw := m.group("mega")) is not None:
-      id_segs = _split_clean_qual_name(mega_raw)
-      fqn_segs = (
-          id_segs[1:] if (id_segs and id_segs[0] == "_root_")
-          else [seg for kind, seg in scope_stack if kind == "ns" and seg] + id_segs
-      )
-      if fqn_segs:
-        thm_fqn = ".".join(fqn_segs)
-        out.append(MegatheoremDecl(
-            module=clean_mod,
-            rel_path=eff_rel,
-            theorem=thm_fqn,
-            short_name=fqn_segs[-1],
-            line=text.count("\n", 0, m.start()) + 1,
-            docstring=_extract_preceding_docstring(text, m.start()),
-            conjecture_axiom=is_conj,
-        ))
-  return out
-
-
-def scan_megatheorem_file(repo_root: Path, fpath: Path) -> tuple[MegatheoremDecl, ...]:
-  """Cached scan of a single `PaperLib/**/*.lean` file for `megatheorem`s."""
-  try:
-    st = fpath.stat()
-  except OSError:
-    return ()
-  key = (fpath.resolve(), st.st_mtime_ns, st.st_size)
-  with _MEGA_CACHE_LOCK:
-    if (cached := _MEGA_FILE_CACHE.get(key)) is not None:
-      return cached
-  try:
-    raw = fpath.read_bytes()
-  except OSError:
-    return ()
-  decls: tuple[MegatheoremDecl, ...] = ()
-  if b"megatheorem" in raw:
-    rp, rr = key[0], repo_root.resolve()
-    rel = rp.relative_to(rr).as_posix() if rp.is_relative_to(rr) else fpath.as_posix()
-    if not rel.startswith("PaperLib/") or rel.startswith("PaperLib/Meta/"):
-      return ()
-    mod = _clean_lean_name(rel_path_to_module_name(rel))
-    decls = tuple(scan_megatheorems_in_text(mod, raw.decode("utf-8", errors="replace"), rel_path=rel))
-  with _MEGA_CACHE_LOCK:
-    _MEGA_FILE_CACHE[key] = decls
-  return decls
-
-
-def scan_module_megatheorems(repo_root: Path, module_name: str) -> tuple[MegatheoremDecl, ...]:
-  """Scan a single `PaperLib.*` module's `.lean` file for live `megatheorem`s."""
-  clean_mod = _clean_lean_name(module_name)
-  if not _is_paperlib_content_module(clean_mod):
-    return ()
-  fpath = repo_root / f"{module_name_to_rel_prefix(clean_mod)}.lean"
-  return scan_megatheorem_file(repo_root, fpath) if fpath.is_file() else ()
-
-
-def scan_repo_megatheorems(repo_root: Path) -> list[MegatheoremDecl]:
-  """Scan `PaperLib/**/*.lean` for all live `megatheorem`s."""
-  pl_dir = repo_root / "PaperLib"
-  if not pl_dir.is_dir():
-    return []
-  meta_dir = (pl_dir / "Meta").resolve()
+def split_lean_name(raw: str) -> list[str]:
+  """Splits a dotted Lean identifier or module name while unwrapping `«...»`."""
   return [
-      decl
-      for p in sorted(pl_dir.rglob("*.lean"))
-      if not p.resolve().is_relative_to(meta_dir)
-      for decl in scan_megatheorem_file(repo_root, p)
+      seg.strip()
+      for m in MOD_SEGMENT_RE.finditer(raw.strip())
+      if (seg := (m.group(1) if m.group(1) is not None else m.group(2))) and seg.strip()
   ]
+
+
+def normalize_fqn(raw: str) -> str:
+  """Canonicalizes a Lean declaration or module name (unwrapping `«...»`)."""
+  return ".".join(split_lean_name(raw.strip().removeprefix("_root_.")))
+
+
+def pop_scope_end(scopes: list[Any], ns_segments: list[str], end_raw: str | None) -> None:
+  """Applies `end [Name]` to a `(tag, segs, ...)` scope stack and updates `ns_segments`."""
+  if not scopes:
+    return
+  if not end_raw:
+    scopes.pop()
+  else:
+    rem = split_lean_name(end_raw)
+    while scopes and rem:
+      top = scopes[-1]
+      tag, segs = top[0], top[1]
+      if tag == "mut":
+        scopes.pop()
+      elif not segs:
+        scopes.pop()
+        break
+      elif len(segs) <= len(rem) and rem[-len(segs) :] == segs:
+        rem = rem[: -len(segs)]
+        scopes.pop()
+      elif len(segs) > len(rem) and segs[-len(rem) :] == rem:
+        scopes[-1] = (tag, segs[: -len(rem)], *top[2:])
+        break
+      else:
+        scopes.pop()
+        break
+  ns_segments.clear()
+  for entry in scopes:
+    if entry[0] == "ns_root":
+      ns_segments.clear()
+    elif entry[0] == "ns":
+      ns_segments.extend(entry[1])
+
+
+def _qualify_name(raw_name: str, ns_segments: Sequence[str]) -> str:
+  segs = split_lean_name(raw_name)
+  is_root = raw_name.startswith(("_root_.", "«_root_».")) or segs[:1] == ["_root_"]
+  if segs[:1] == ["_root_"]:
+    segs = segs[1:]
+  return ".".join(segs if is_root else (*ns_segments, *segs)) if segs else ""
+
+
+def _preceding_mods(masked_lines: Sequence[str], line_1idx: int) -> set[str]:
+  mods: set[str] = set()
+  idx = line_1idx - 2
+  while idx >= 0:
+    st = masked_lines[idx].strip()
+    if not st:
+      break
+    if _PREC_MOD_LINE_RE.match(st):
+      mods.update(_MOD_TOKEN_RE.findall(st))
+      idx -= 1
+      continue
+    if st.startswith("@[") or st.endswith("]"):
+      idx -= 1
+      continue
+    break
+  return mods
+
+
+def _has_depth0_field_colon(ftail: str) -> bool:
+  i, n = 0, len(ftail)
+  while i < n:
+    ch = ftail[i]
+    if ch in " \t":
+      i += 1
+    elif ch in "([{⦃":
+      depth = 1
+      i += 1
+      while i < n and depth > 0:
+        if ftail[i] in "([{⦃":
+          depth += 1
+        elif ftail[i] in ")]}⦄":
+          depth -= 1
+        i += 1
+      if depth != 0:
+        return False
+    elif ch == ":":
+      return ftail[i : i + 2] not in (":=", "::")
+    else:
+      return False
+  return False
+
+
+def scan_public_declarations(src: str) -> list[tuple[str, str, int]]:
+  """Returns `[(kind, normalized_fqn, line_1idx), ...]` for non-private declarations in `src`."""
+  masked = strip_comments_and_strings(src)
+  masked_lines = masked.split("\n")
+  root_pub = not bool(_MODULE_KW_RE.match(masked))
+  scopes: list[tuple[str, list[str], bool]] = []
+  ns_segments: list[str] = []
+  decls: list[tuple[str, str, int]] = []
+
+  def _vis(mod_str: str) -> bool:
+    smods = set(_MOD_TOKEN_RE.findall(mod_str))
+    if smods & {"private", "meta"}:
+      return False
+    return True if "public" in smods else (scopes[-1][2] if scopes else root_pub)
+
+  last_pos, cur_line = 0, 1
+  for m in COMMAND_RE.finditer(masked):
+    cur_line += masked.count("\n", last_pos, m.start())
+    last_pos = m.start()
+    cur_pub = scopes[-1][2] if scopes else root_pub
+    if (ns_name := m.group("ns_name")) is not None:
+      segs = split_lean_name(ns_name)
+      if segs == ["_root_"]:
+        scopes.append(("ns_root", [], cur_pub))
+        ns_segments.clear()
+      elif segs:
+        segs = segs[1:] if segs[0] == "_root_" else segs
+        scopes.append(("ns", segs, cur_pub))
+        ns_segments.extend(segs)
+    elif (sec_mods := m.group("sec_mods")) is not None:
+      sraw = m.group("sec_name") or ""
+      scopes.append(("sec", split_lean_name(sraw) if sraw else [], _vis(sec_mods)))
+    elif (mut_mods := m.group("mutual")) is not None:
+      scopes.append(("mut", [], _vis(mut_mods)))
+    elif (kind := m.group("kind")) is None:
+      pop_scope_end(scopes, ns_segments, m.group("end_name"))
+    else:
+      mods = set(_MOD_TOKEN_RE.findall(m.group("mods") or "")) | _preceding_mods(masked_lines, cur_line)
+      if (mods & {"private", "meta"}) or (kind != "megatheorem" and "public" not in mods and not cur_pub):
+        continue
+      raw_name = m.group("name") or ""
+      if kind == "alias":
+        if raw_name.startswith("⟨"):
+          if pm := _ALIAS_PAIR_RE.match(raw_name.strip()):
+            for np in (pm.group(1).strip(), pm.group(2).strip()):
+              if np != "_" and (afqn := _qualify_name(np, ns_segments)):
+                decls.append(("alias", afqn, cur_line))
+        elif afqn := _qualify_name(raw_name, ns_segments):
+          decls.append(("alias", afqn, cur_line))
+        continue
+      if raw_name.startswith("⟨") or not (fqn := _qualify_name(raw_name, ns_segments)):
+        continue
+      norm_kind = (
+          "def" if kind == "irreducible_def"
+          else ("inductive" if kind.startswith("class") and "inductive" in kind
+                else ("instance" if kind.startswith("instance") else kind))
+      )
+      decls.append((norm_kind, fqn, cur_line))
+      if norm_kind in ("structure", "class", "inductive", "coinductive"):
+        rest = m.group("rest") or ""
+        has_where = bool(re.search(r"\bwhere\b", rest))
+        stop_line = cur_line
+        if not has_where and ":=" not in rest:
+          for lidx in range(cur_line, min(cur_line + 24, len(masked_lines))):
+            st = masked_lines[lidx].strip()
+            if not st or _NEXT_CMD_LINE_RE.match(st) or (
+                norm_kind in ("inductive", "coinductive") and st.startswith("|")
+            ):
+              break
+            stop_line = lidx + 1
+            if re.search(r"\bwhere\b", st):
+              has_where = True
+              break
+            if ":=" in st:
+              break
+        if norm_kind in ("structure", "class") and has_where:
+          raw_dl = masked_lines[cur_line - 1]
+          decl_indent = len(raw_dl) - len(raw_dl.lstrip(" \t"))
+          field_indent: int | None = None
+          for lidx in range(stop_line, min(stop_line + 80, len(masked_lines))):
+            raw_fl = masked_lines[lidx]
+            if not (st := raw_fl.strip()):
+              continue
+            cur_indent = len(raw_fl) - len(raw_fl.lstrip(" \t"))
+            if cur_indent <= decl_indent or st.startswith("deriving ") or _NEXT_CMD_LINE_RE.match(st):
+              if st.startswith("@["):
+                continue
+              break
+            if field_indent is not None and cur_indent != field_indent:
+              if cur_indent < field_indent:
+                break
+              continue
+            if (fm := _FIELD_LINE_RE.match(raw_fl)) and _has_depth0_field_colon(fm.group("ftail")):
+              fname = fm.group("fname").replace("«", "").replace("»", "")
+              if fname and fname not in LEAN_KEYWORDS:
+                if field_indent is None:
+                  field_indent = cur_indent
+                if "private" not in (fm.group("fmods") or "").split():
+                  decls.append(("field", f"{fqn}.{fname}", lidx + 1))
+        elif norm_kind in ("inductive", "coinductive"):
+          for lidx in range(stop_line, min(stop_line + 60, len(masked_lines))):
+            raw_cl = masked_lines[lidx]
+            if not (st := raw_cl.strip()):
+              continue
+            if (not raw_cl[0].isspace() and not st.startswith("|")) or _NEXT_CMD_LINE_RE.match(st) or st.startswith("deriving "):
+              break
+            if cm := _CTOR_LINE_RE.match(raw_cl):
+              if cname := cm.group("cname").replace("«", "").replace("»", ""):
+                decls.append(("constructor", f"{fqn}.{cname}", lidx + 1))
+  return decls

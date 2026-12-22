@@ -61,6 +61,11 @@ $\mathbb{Z}_p$:
 * `Finset.exists_prod_one_add_pow_mul_sub_eq`, `QuadraticAlgebra.inert_seven_neg_one_zero_witness`,
   `QuadraticAlgebra.not_inert_five_neg_one_zero_witness`,
   `QuadraticAlgebra.exists_isModIntegral_and_not_isModIntegral`
+
+## References
+
+* Kevin Calderon, *Ljunggren--Jacobsthal and Bailey-Type Congruences for Rectangular Gaussian
+  Binomial Coefficients*, arXiv:2608.00347 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

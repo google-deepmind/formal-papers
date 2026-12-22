@@ -38,6 +38,12 @@ and matrices, tailored to Runge--Kutta convolution quadrature error analysis.
   Lipschitz bounds on shifted right half-planes for polynomially bounded holomorphic kernels.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Complex Filter Metric Set TopologicalSpace Topology
@@ -131,7 +137,7 @@ theorem holomorphicCalculusOn_mulVec_of_eigenvector {s : ℕ}
     rwa [hzeq]
   have hlam₀U : spectrum ℂ lam₀ ⊆ (U : Set ℂ) := hspec_sub.trans hM
   obtain ⟨Γ, hΓ, hn, hw⟩ :=
-    (spectrum.isCompact M).exists_cycle_windingNumber_eq_one U.isOpen hM
+    (spectrum.isCompact ℂ M).exists_cycle_windingNumber_eq_one U.isOpen hM
   set f : TauCeti.holomorphicFunctions U := TauCeti.HolomorphicFunctions.of U K hK
   let Llin : Matrix (Fin s) (Fin s) ℂ →ₗ[ℂ] (Fin s → ℂ) :=
     { toFun := fun X ↦ X *ᵥ v
@@ -142,8 +148,8 @@ theorem holomorphicCalculusOn_mulVec_of_eigenvector {s : ℕ}
       simpa [Llin, mul_comm] using Matrix.linfty_opNorm_mulVec X v
   have hL_apply : ∀ X, L X = X *ᵥ v := fun _ ↦ rfl
   have hcont := continuousOn_calculusIntegrand_local f hΓ
-  have hint := fun (γ : TauCeti.Contour.PiecewiseC1ClosedCurve)
-      (hγ : γ ∈ FreeAbelianGroup.support Γ) ↦
+  have hint := fun (γ : TauCeti.Contour.AbsolutelyContinuousClosedCurve)
+      (hγ : γ ∈ FreeAddCommGroup.support Γ) ↦
     TauCeti.Contour.Cycle.intervalIntegrable_of_mem_support hcont hγ
   have hΓlam : Γ.IsIn ((U : Set ℂ) \ spectrum ℂ lam₀) :=
     TauCeti.Contour.Cycle.isIn_iff.mpr fun z hz ↦
@@ -226,7 +232,7 @@ theorem holomorphicCalculusOn_mul_eq_mul_of_intertwine {A : Type*}
     TauCeti.holomorphicCalculusOn B U hB (TauCeti.HolomorphicFunctions.of U K hK) * Q =
       Q * TauCeti.holomorphicCalculusOn M U hM (TauCeti.HolomorphicFunctions.of U K hK) := by
   obtain ⟨Γ, hΓ, hn, hw⟩ :=
-    ((spectrum.isCompact M).union (spectrum.isCompact B)).exists_cycle_windingNumber_eq_one
+    ((spectrum.isCompact ℂ M).union (spectrum.isCompact ℂ B)).exists_cycle_windingNumber_eq_one
       U.isOpen (Set.union_subset hM hB)
   have hΓM : Γ.IsIn ((U : Set ℂ) \ spectrum ℂ M) :=
     TauCeti.Contour.Cycle.isIn_iff.mpr fun z hz ↦
@@ -243,13 +249,13 @@ theorem holomorphicCalculusOn_mul_eq_mul_of_intertwine {A : Type*}
   set f : TauCeti.holomorphicFunctions U := TauCeti.HolomorphicFunctions.of U K hK
   let mulR : A →L[ℂ] A := (ContinuousLinearMap.mul ℂ A).flip Q
   let mulL : A →L[ℂ] A := ContinuousLinearMap.mul ℂ A Q
-  have hintB : ∀ γ ∈ FreeAbelianGroup.support Γ,
+  have hintB : ∀ γ ∈ FreeAddCommGroup.support Γ,
       IntervalIntegrable
         (fun t ↦ deriv γ t • (TauCeti.HolomorphicFunctions.extend f (γ t) • resolvent B (γ t)))
         MeasureTheory.volume γ.a γ.b :=
     fun γ hγ ↦ TauCeti.Contour.Cycle.intervalIntegrable_of_mem_support
       (continuousOn_calculusIntegrand_local f hΓB) hγ
-  have hintM : ∀ γ ∈ FreeAbelianGroup.support Γ,
+  have hintM : ∀ γ ∈ FreeAddCommGroup.support Γ,
       IntervalIntegrable
         (fun t ↦ deriv γ t • (TauCeti.HolomorphicFunctions.extend f (γ t) • resolvent M (γ t)))
         MeasureTheory.volume γ.a γ.b :=
@@ -493,8 +499,8 @@ theorem exists_norm_holomorphicCalculusOn_smul_le_of_compact_family {A : Type*}
   have hRres_nonneg : 0 ≤ Rres := le_max_right _ _
   have hRres : ∀ x ∈ S, ∀ ζ ∈ TauCeti.Contour.Cycle.trace Γ, ‖resolvent (M x) ζ‖ ≤ Rres :=
     fun x hx ζ hζ ↦ (hRres₀ (x, ζ) ⟨hx, hζ⟩).trans (le_max_left _ _)
-  let LΓ : ℝ := ∑ γ ∈ FreeAbelianGroup.support Γ,
-    |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖
+  let LΓ : ℝ := ∑ γ ∈ FreeAddCommGroup.support Γ,
+    |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Set.uIoc γ.a γ.b, ‖deriv γ t‖
   have hLΓ_nonneg : 0 ≤ LΓ := by
     refine Finset.sum_nonneg fun γ _ ↦ mul_nonneg (abs_nonneg _) ?_
     exact MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _
@@ -512,7 +518,7 @@ theorem exists_norm_holomorphicCalculusOn_smul_le_of_compact_family {A : Type*}
   have hwind_eq : ∀ p : ℂ, TauCeti.Contour.Cycle.windingNumber p Γ =
       TauCeti.Contour.windingNumber (Complex.rectBoundary z₀ w₀) 0 4 p := by
     intro p
-    rw [show Γ = FreeAbelianGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
+    rw [show Γ = FreeAddCommGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
       Polygon.contourCurve_def, TauCeti.Contour.Cycle.windingNumber_of_raw]
     simp only [Nat.cast_ofNat]
     rw [← Complex.rectBoundary_def]
@@ -547,7 +553,7 @@ theorem exists_norm_holomorphicCalculusOn_smul_le_of_compact_family {A : Type*}
     TauCeti.Contour.Cycle.isIn_iff.mpr fun ζ hζ ↦
       ⟨hrect_sub_Uh (htrace_sub_rect hζ), havoid x hx ζ hζ⟩
   have hΓ_null : Γ.IsNullHomologous (Uh : Set ℂ) := by
-    rw [show Γ = FreeAbelianGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
+    rw [show Γ = FreeAddCommGroup.of poly.contourCurve from Polygon.contourCycle_def poly,
       Polygon.contourCurve_def, TauCeti.Contour.Cycle.isNullHomologous_of_raw_iff]
     simp only [Nat.cast_ofNat]
     rw [← Complex.rectBoundary_def]

@@ -40,6 +40,11 @@ of graded-piece dimensions, established under standard Lean axioms.
   `MvPolynomial.finrank_weightedJacobianPiece_chainTranspose_symm`,
   `MvPolynomial.finrank_weightedJacobianPiece_chainTranspose_zero`,
   `MvPolynomial.finrank_milnorAlgebra_d4ExponentMatrix`.
+
+## References
+
+* Alexander Belavin, Vladimir Belavin, Gleb Koshevoy, *Periods of the multiple
+  Berglund–Hübsch–Krawitz mirrors*, arXiv:2012.03320 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,8 +95,9 @@ instance instDecidableIsChainMilnorExponent :
 /-- Finite-type instance on the subtype of admissible chain Milnor exponents. -/
 instance instFintypeSubtypeIsChainMilnorExponent {n : ℕ} (a : Fin n → ℕ) :
     Fintype { μ : Fin n → ℕ // IsChainMilnorExponent a μ } :=
-  Fintype.ofEquiv { f : ∀ i : Fin n, Fin (a i) // IsChainMilnorExponent a (fun i ↦ (f i).1) }
-    { toFun := fun f ↦ ⟨fun i ↦ (f.1 i).1, f.2⟩, invFun := fun μ ↦ ⟨fun i ↦ ⟨μ.1 i, μ.2.lt i⟩, μ.2⟩
+  Fintype.ofEquiv { f : ∀ i : Fin n, Fin (a i) // IsChainMilnorExponent a (fun i ↦ (f i).val) }
+    { toFun := fun f ↦ ⟨fun i ↦ (f.val i).val, f.property⟩
+      invFun := fun μ ↦ ⟨fun i ↦ ⟨μ.val i, μ.property.lt i⟩, μ.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- The zero exponent tuple $0 \in \mathbb{N}^n$ is admissible when $a_i \ge 2$ for all $i$. -/
@@ -272,16 +278,16 @@ private lemma sum_erase_pair_eq_mv {ι M : Type*} [Fintype ι] [AddCommMonoid M]
 section ChainMilnorBasis
 
 private lemma chainExponentMatrix_eq_zero {n : ℕ} (a : Fin n → ℕ) {i j : Fin n}
-    (hij : i ≠ j) (hsucc : i.1 + 1 ≠ j.1) : Matrix.chainExponentMatrix a i j = 0 := by
+    (hij : i ≠ j) (hsucc : i.val + 1 ≠ j.val) : Matrix.chainExponentMatrix a i j = 0 := by
   simp [hij, hsucc]
 
 private lemma prod_X_pow_chain_row {K : Type*} [CommSemiring K] {n : ℕ} (a : Fin n → ℕ)
     (j : Fin n) :
     (∏ k ∈ Finset.univ.erase j,
       (X k : MvPolynomial (Fin n) K) ^ Matrix.chainExponentMatrix a j k) =
-    if h : j.1 + 1 < n then X ⟨j.1 + 1, h⟩ else 1 := by
-  by_cases hlt : j.1 + 1 < n
-  · rw [dite_eq_left hlt]; let j1 : Fin n := ⟨j.1 + 1, hlt⟩
+    if h : j.val + 1 < n then X ⟨j.val + 1, h⟩ else 1 := by
+  by_cases hlt : j.val + 1 < n
+  · rw [dite_eq_left hlt]; let j1 : Fin n := ⟨j.val + 1, hlt⟩
     have hj1_ne : j1 ≠ j := fun h ↦ by have := congrArg Fin.val h; dsimp [j1] at this; omega
     rw [Finset.prod_eq_single j1 (fun k hk hkj1 ↦ by
         rw [chainExponentMatrix_eq_zero a (Finset.mem_erase.mp hk).1.symm
@@ -296,13 +302,14 @@ private lemma pderiv_invertiblePoly_chainExponentMatrix {K : Type*} [CommSemirin
     (a : Fin n → ℕ) (j : Fin n) :
     pderiv j (invertiblePoly K (Matrix.chainExponentMatrix a)) =
       C (a j : K) * (X j : MvPolynomial (Fin n) K) ^ (a j - 1) *
-          (if h : j.1 + 1 < n then X ⟨j.1 + 1, h⟩ else 1) +
-        (if hj : 0 < j.1 then
-          (X ⟨j.1 - 1, by omega⟩ : MvPolynomial (Fin n) K) ^ a ⟨j.1 - 1, by omega⟩ else 0) := by
+          (if h : j.val + 1 < n then X ⟨j.val + 1, h⟩ else 1) +
+        (if hj : 0 < j.val then
+          (X ⟨j.val - 1, by omega⟩ : MvPolynomial (Fin n) K) ^ a ⟨j.val - 1, by omega⟩
+        else 0) := by
   rw [pderiv_invertiblePoly]
   have hdiag : Matrix.chainExponentMatrix a j j = a j := by simp
-  by_cases hj0 : 0 < j.1
-  · rw [dite_eq_left hj0]; let jp : Fin n := ⟨j.1 - 1, by omega⟩
+  by_cases hj0 : 0 < j.val
+  · rw [dite_eq_left hj0]; let jp : Fin n := ⟨j.val - 1, by omega⟩
     have hjp_ne : jp ≠ j := fun h ↦ by have := congrArg Fin.val h; dsimp [jp] at this; omega
     have hprod_jp : (∏ k ∈ Finset.univ.erase j,
         (X k : MvPolynomial (Fin n) K) ^ Matrix.chainExponentMatrix a jp k) = X jp ^ a jp := by
@@ -316,7 +323,8 @@ private lemma pderiv_invertiblePoly_chainExponentMatrix {K : Type*} [CommSemirin
         Nat.cast_zero, map_zero, zero_mul]]
     rw [hdiag, prod_X_pow_chain_row, hprod_jp,
       show Matrix.chainExponentMatrix a jp j = 1 by
-        simp [Matrix.chainExponentMatrix_apply, hjp_ne, show jp.1 + 1 = j.1 by dsimp [jp]; omega]]
+        simp [Matrix.chainExponentMatrix_apply, hjp_ne,
+          show jp.val + 1 = j.val by dsimp [jp]; omega]]
     simp only [Nat.cast_one, map_one, Nat.sub_self, pow_zero, one_mul, mul_assoc, jp]
   · rw [dite_eq_right hj0, add_zero, Finset.sum_eq_single j (fun i _ hij ↦ by
       rw [chainExponentMatrix_eq_zero a hij (by omega), Nat.cast_zero, map_zero, zero_mul])
@@ -339,9 +347,9 @@ private lemma X_mul_chain_lead {K : Type*} [CommRing K] {n : ℕ} (a : Fin n →
 private lemma pderiv_chain_mem_jacobianIdeal (K : Type*) [CommRing K] {n : ℕ} (a : Fin n → ℕ)
     (j : Fin n) :
     C (a j : K) * (X j : MvPolynomial (Fin n) K) ^ (a j - 1) *
-        (if h : j.1 + 1 < n then X ⟨j.1 + 1, h⟩ else 1) +
-      (if hj : 0 < j.1 then
-        (X ⟨j.1 - 1, by omega⟩ : MvPolynomial (Fin n) K) ^ a ⟨j.1 - 1, by omega⟩ else 0) ∈
+        (if h : j.val + 1 < n then X ⟨j.val + 1, h⟩ else 1) +
+      (if hj : 0 < j.val then
+        (X ⟨j.val - 1, by omega⟩ : MvPolynomial (Fin n) K) ^ a ⟨j.val - 1, by omega⟩ else 0) ∈
       jacobianIdeal (invertiblePoly K (Matrix.chainExponentMatrix a)) := by
   simpa only [pderiv_invertiblePoly_chainExponentMatrix] using
     RingTheory.derivation_mem_jacobianIdeal (MvPolynomial.pderiv (R := K))
@@ -375,10 +383,10 @@ theorem X_pow_mul_X_succ_mem_jacobianIdeal_chain {K : Type*} [Field K] {n : ℕ}
   | t + 1, ht => by
     let kt : Fin n := ⟨t, by omega⟩; let k1 : Fin n := ⟨t + 1, by omega⟩
     have hpd := pderiv_chain_mem_jacobianIdeal K a k1
-    rw [dite_eq_left (show k1.1 + 1 < n from ht),
-      dite_eq_left (show 0 < k1.1 by dsimp [k1]; omega),
-      show (⟨k1.1 - 1, by omega⟩ : Fin n) = kt from rfl,
-      show (⟨k1.1 + 1, ht⟩ : Fin n) = ⟨t + 2, ht⟩ from rfl] at hpd
+    rw [dite_eq_left (show k1.val + 1 < n from ht),
+      dite_eq_left (show 0 < k1.val by dsimp [k1]; omega),
+      show (⟨k1.val - 1, by omega⟩ : Fin n) = kt from rfl,
+      show (⟨k1.val + 1, ht⟩ : Fin n) = ⟨t + 2, ht⟩ from rfl] at hpd
     refine cancel_lead_chain_mem (a k1) (haK k1) ?_
       (by simpa [mul_comm] using X_pow_mul_X_succ_mem_jacobianIdeal_chain ha haK t (by omega))
     rw [← X_mul_chain_lead a ha k1 (X ⟨t + 2, ht⟩), ← mul_add]
@@ -393,23 +401,23 @@ theorem X_last_pow_mem_jacobianIdeal_chain {K : Type*} [Field K] {m : ℕ}
       jacobianIdeal (invertiblePoly K (Matrix.chainExponentMatrix a)) := by
   let kl : Fin (m + 1) := Fin.last m
   have hpd := pderiv_chain_mem_jacobianIdeal K a kl
-  rw [dite_eq_right (show ¬ kl.1 + 1 < m + 1 by dsimp [kl]; omega), mul_one] at hpd
+  rw [dite_eq_right (show ¬ kl.val + 1 < m + 1 by dsimp [kl]; omega), mul_one] at hpd
   have hmul := Ideal.mul_mem_left _ (X kl) hpd
   have hpow : X kl * (C (a kl : K) * X kl ^ (a kl - 1)) = C (a kl : K) * X kl ^ a kl := by
     simpa only [mul_one] using X_mul_chain_lead a ha kl 1
   cases m with
   | zero =>
-    rw [dite_eq_right (show ¬ 0 < kl.1 by dsimp [kl]; omega), add_zero, hpow] at hmul
+    rw [dite_eq_right (show ¬ 0 < kl.val by dsimp [kl]; omega), add_zero, hpow] at hmul
     exact cancel_lead_chain_mem (a kl) (haK kl) (by rwa [add_zero]) (Ideal.zero_mem _)
   | succ r =>
-    rw [dite_eq_left (show 0 < kl.1 by dsimp [kl]; omega), mul_add, hpow,
-      show (⟨kl.1 - 1, by omega⟩ : Fin (r + 2)) = ⟨r, by omega⟩ from rfl] at hmul
+    rw [dite_eq_left (show 0 < kl.val by dsimp [kl]; omega), mul_add, hpow,
+      show (⟨kl.val - 1, by omega⟩ : Fin (r + 2)) = ⟨r, by omega⟩ from rfl] at hmul
     exact cancel_lead_chain_mem (a kl) (haK kl) hmul
       (by simpa [mul_comm, show (⟨r + 1, by omega⟩ : Fin (r + 2)) = kl from rfl] using
         X_pow_mul_X_succ_mem_jacobianIdeal_chain ha haK r (by omega))
 
 private def chainTailUpdate {m : ℕ} (a μ : Fin (m + 2) → ℕ) : Fin (m + 1) → ℕ :=
-  fun i ↦ (μ i.succ + if i = 0 then a 1 - 1 else 0) + if i.1 = 1 then 1 else 0
+  fun i ↦ (μ i.succ + if i = 0 then a 1 - 1 else 0) + if i.val = 1 then 1 else 0
 
 private def chainPass (K : Type*) [CommRing K] :
     {n : ℕ} → (Fin n → ℕ) → (Fin n → ℕ) → Option (K × (Fin n → ℕ))
@@ -490,10 +498,10 @@ private lemma isChainRelTuple_mkMilnor {K : Type*} [Field K] {n : ℕ} {a : Fin 
     let i1 : Fin n := ⟨t + 1, ht⟩
     have hpd : mkMilnor W (pderiv i1 W) = 0 := RingTheory.mkMilnor_derivation _ W i1
     rw [pderiv_invertiblePoly_chainExponentMatrix,
-      dite_eq_left (show 0 < i1.1 by dsimp [i1]; omega),
-      show (⟨i1.1 - 1, by omega⟩ : Fin n) = ⟨t, by omega⟩ from rfl,
+      dite_eq_left (show 0 < i1.val by dsimp [i1]; omega),
+      show (⟨i1.val - 1, by omega⟩ : Fin n) = ⟨t, by omega⟩ from rfl,
       map_add, map_mul, map_mul, ← algebraMap_eq, AlgHom.commutes, map_pow] at hpd
-    have hnext : mkMilnor W (if h : i1.1 + 1 < n then X ⟨i1.1 + 1, h⟩ else 1) =
+    have hnext : mkMilnor W (if h : i1.val + 1 < n then X ⟨i1.val + 1, h⟩ else 1) =
         if h : t + 2 < n then mkMilnor W (X ⟨t + 2, h⟩) else 1 := by
       split_ifs <;> first | rfl | exact map_one _
     rw [hnext, mul_assoc, ← Algebra.smul_def, map_pow] at hpd
@@ -626,7 +634,7 @@ private lemma ann_prod_of_not_isChain {K A : Type*} [Field K] [CommRing A] [Alge
 private lemma span_chainMilnor_eq_top {K : Type*} [Field K] {n : ℕ} {a : Fin n → ℕ}
     (ha : ∀ i, 2 ≤ a i) (haK : ∀ i, (a i : K) ≠ 0) :
     Submodule.span K (Set.range fun μ : { μ : Fin n → ℕ // Matrix.IsChainMilnorExponent a μ } ↦
-      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i, X i ^ μ.1 i)) = ⊤ := by
+      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i, X i ^ μ.val i)) = ⊤ := by
   let W := invertiblePoly K (Matrix.chainExponentMatrix a)
   rw [eq_top_iff]; rintro y -; obtain ⟨p, rfl⟩ := RingTheory.mkMilnor_surjective _ W y
   induction p using MvPolynomial.induction_on' with
@@ -692,15 +700,15 @@ private lemma chainPassVec_kill_head (K : Type*) [CommRing K] :
 
 private lemma chainPassVec_pderiv_succ {K : Type*} [CommRing K] :
     {n : ℕ} → {a : Fin n → ℕ} → (∀ i, 2 ≤ a i) → (r : ℕ) → (hr : r + 1 < n) → (ν : Fin n → ℕ) →
-      chainPassVec K a (fun i ↦ ν i + if i.1 = r then a ⟨r, by omega⟩ else 0) +
+      chainPassVec K a (fun i ↦ ν i + if i.val = r then a ⟨r, by omega⟩ else 0) +
         (a ⟨r + 1, hr⟩ : K) • chainPassVec K a
-          (fun i ↦ (ν i + if i.1 = r + 1 then a ⟨r + 1, hr⟩ - 1 else 0) +
-            if i.1 = r + 2 then 1 else 0) = 0
+          (fun i ↦ (ν i + if i.val = r + 1 then a ⟨r + 1, hr⟩ - 1 else 0) +
+            if i.val = r + 2 then 1 else 0) = 0
   | 0, _, _, _, hr, _ | 1, _, _, _, hr, _ => by omega
   | m + 2, a, ha, 0, hr, ν => by
-    let μ₁ : Fin (m + 2) → ℕ := fun i ↦ ν i + if i.1 = 0 then a ⟨0, by omega⟩ else 0
+    let μ₁ : Fin (m + 2) → ℕ := fun i ↦ ν i + if i.val = 0 then a ⟨0, by omega⟩ else 0
     let μ₂ : Fin (m + 2) → ℕ := fun i ↦
-      (ν i + if i.1 = 1 then a ⟨1, hr⟩ - 1 else 0) + if i.1 = 2 then 1 else 0
+      (ν i + if i.val = 1 then a ⟨1, hr⟩ - 1 else 0) + if i.val = 2 then 1 else 0
     change chainPassVec K a μ₁ + (a 1 : K) • chainPassVec K a μ₂ = 0
     have hμ₂1 : μ₂ 1 = ν 1 + (a 1 - 1) := by simp [μ₂]
     rw [chainPassVec_add_two K a μ₁, chainPassVec_add_two K a μ₂]
@@ -721,20 +729,20 @@ private lemma chainPassVec_pderiv_succ {K : Type*} [CommRing K] :
           (fun h ↦ by dsimp [μ₂]; simp), map_zero, smul_zero]
     · simp [hv0, show ¬ ν 0 + a 0 < 2 * a 0 by omega, show a 1 - 1 ≠ 0 by have := ha 1; omega]
   | p + 3, a, ha, s + 1, hr, ν => by
-    let μ₁ : Fin (p + 3) → ℕ := fun i ↦ ν i + if i.1 = s + 1 then a ⟨s + 1, by omega⟩ else 0
+    let μ₁ : Fin (p + 3) → ℕ := fun i ↦ ν i + if i.val = s + 1 then a ⟨s + 1, by omega⟩ else 0
     let μ₂ : Fin (p + 3) → ℕ := fun i ↦
-      (ν i + if i.1 = s + 2 then a ⟨s + 2, hr⟩ - 1 else 0) + if i.1 = s + 3 then 1 else 0
+      (ν i + if i.val = s + 2 then a ⟨s + 2, hr⟩ - 1 else 0) + if i.val = s + 3 then 1 else 0
     change chainPassVec K a μ₁ + (a ⟨s + 2, hr⟩ : K) • chainPassVec K a μ₂ = 0
     rw [chainPassVec_add_two K a μ₁, chainPassVec_add_two K a μ₂,
       show μ₁ 0 = ν 0 by simp [μ₁], show μ₂ 0 = ν 0 by simp [μ₂]]
     by_cases hv0 : ν 0 < a 0
     · simp only [hv0, ↓reduceIte]
       have ht1 : (fun i : Fin (p + 2) ↦ μ₁ i.succ) =
-          fun i ↦ ν i.succ + if i.1 = s then a (⟨s, by omega⟩ : Fin (p + 2)).succ else 0 :=
+          fun i ↦ ν i.succ + if i.val = s then a (⟨s, by omega⟩ : Fin (p + 2)).succ else 0 :=
         funext fun i ↦ by dsimp [μ₁]; split_ifs <;> omega
       have ht2 : (fun i : Fin (p + 2) ↦ μ₂ i.succ) = fun i ↦ (ν i.succ +
-          if i.1 = s + 1 then a (⟨s + 1, by omega⟩ : Fin (p + 2)).succ - 1 else 0) +
-          if i.1 = s + 2 then 1 else 0 :=
+          if i.val = s + 1 then a (⟨s + 1, by omega⟩ : Fin (p + 2)).succ - 1 else 0) +
+          if i.val = s + 2 then 1 else 0 :=
         funext fun i ↦ by dsimp [μ₂]; split_ifs <;> first | rfl | omega
       rw [ht1, ht2, show (⟨s + 2, hr⟩ : Fin (p + 3)) = (⟨s + 1, by omega⟩ : Fin (p + 2)).succ from
         rfl, ← map_smul, ← map_add,
@@ -760,13 +768,13 @@ private lemma chainPassVec_pderiv_succ {K : Type*} [CommRing K] :
         | succ q =>
           simp only [show μ₁ 1 = 0 by simp [μ₁, hv1], show μ₂ 1 = 0 by simp [μ₂, hv1], ↓reduceIte]
           have hupd1 : chainTailUpdate a μ₁ = fun i : Fin (p + 2) ↦ chainTailUpdate a ν i +
-              if i.1 = q + 1 then a (⟨q + 1, by omega⟩ : Fin (p + 2)).succ else 0 :=
+              if i.val = q + 1 then a (⟨q + 1, by omega⟩ : Fin (p + 2)).succ else 0 :=
             funext fun i ↦ by
               dsimp [chainTailUpdate, μ₁]; simp only [Fin.ext_iff, Fin.val_zero]
               split_ifs <;> omega
           have hupd2 : chainTailUpdate a μ₂ = fun i : Fin (p + 2) ↦ (chainTailUpdate a ν i +
-              if i.1 = q + 2 then a (⟨q + 2, by omega⟩ : Fin (p + 2)).succ - 1 else 0) +
-              if i.1 = q + 3 then 1 else 0 :=
+              if i.val = q + 2 then a (⟨q + 2, by omega⟩ : Fin (p + 2)).succ - 1 else 0) +
+              if i.val = q + 3 then 1 else 0 :=
             funext fun i ↦ by
               dsimp [chainTailUpdate, μ₂]; simp only [Fin.ext_iff, Fin.val_zero]
               split_ifs <;> first | rfl | omega
@@ -834,31 +842,31 @@ private lemma restrictChainFinsupp_single {K : Type*} [CommRing K] {n : ℕ} (a 
 private lemma monomial_mul_chainTerm {K : Type*} [CommSemiring K] {n : ℕ}
     (a ν : Fin n → ℕ) (j : Fin n) :
     monomial (Finsupp.equivFunOnFinite.symm ν) (1 : K) *
-      (C (a j : K) * X j ^ (a j - 1) * if h : j.1 + 1 < n then X ⟨j.1 + 1, h⟩ else 1) =
+      (C (a j : K) * X j ^ (a j - 1) * if h : j.val + 1 < n then X ⟨j.val + 1, h⟩ else 1) =
     (a j : K) • monomial (Finsupp.equivFunOnFinite.symm fun k ↦
-      (ν k + if k.1 = j.1 then a j - 1 else 0) + if k.1 = j.1 + 1 then 1 else 0) 1 := by
+      (ν k + if k.val = j.val then a j - 1 else 0) + if k.val = j.val + 1 then 1 else 0) 1 := by
   rw [Algebra.smul_def, algebraMap_eq, ← mul_assoc, show monomial (Finsupp.equivFunOnFinite.symm ν)
     (1 : K) * (C (a j : K) * X j ^ (a j - 1)) = C (a j : K) * monomial
       (Finsupp.equivFunOnFinite.symm fun k ↦ ν k + if k = j then a j - 1 else 0) 1 by
       rw [← monomial_equivFun_mul_X_pow]; ring, mul_assoc]; congr 1
-  by_cases h2 : j.1 + 1 < n
-  · rw [dite_eq_left h2, ← pow_one (X (R := K) (⟨j.1 + 1, h2⟩ : Fin n)),
+  by_cases h2 : j.val + 1 < n
+  · rw [dite_eq_left h2, ← pow_one (X (R := K) (⟨j.val + 1, h2⟩ : Fin n)),
       monomial_equivFun_mul_X_pow]
     congr 2; ext k; simp only [Finsupp.equivFunOnFinite_symm_apply_apply, Fin.ext_iff]
   · rw [dite_eq_right h2, mul_one]
     congr 2; ext k
     simp only [Finsupp.equivFunOnFinite_symm_apply_apply, Fin.ext_iff,
-      show k.1 ≠ j.1 + 1 by omega, ↓reduceIte, add_zero]
+      show k.val ≠ j.val + 1 by omega, ↓reduceIte, add_zero]
 
 private lemma linearIndependent_chainMilnor {K : Type*} [CommRing K] {n : ℕ} {a : Fin n → ℕ}
     (ha : ∀ i, 2 ≤ a i) : LinearIndependent K
       (fun μ : { μ : Fin n → ℕ // Matrix.IsChainMilnorExponent a μ } ↦
-        mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i, X i ^ μ.1 i)) := by
+        mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i, X i ^ μ.val i)) := by
   let g : (Fin n → ℕ) → ({ d : Fin n → ℕ // Matrix.IsChainMilnorExponent a d } →₀ K) :=
     fun μ ↦ restrictChainFinsupp K a (chainPassVec K a μ)
   refine linearIndependent_mkMilnor_of_monomialProj g (fun μ ↦ ?_) (fun ν j ↦ ?_)
   · dsimp only [g, chainPassVec]
-    rw [chainPass_of_lt K μ.2.lt, restrictChainFinsupp_single, dite_eq_left μ.2]
+    rw [chainPass_of_lt K μ.property.lt, restrictChainFinsupp_single, dite_eq_left μ.property]
   · let Φ := (basisMonomials (Fin n) K).constr K (fun e : Fin n →₀ ℕ ↦ g e)
     have hΦ_mon : ∀ τ : Fin n → ℕ, Φ (monomial (Finsupp.equivFunOnFinite.symm τ) 1) = g τ :=
       fun τ ↦ by
@@ -866,15 +874,15 @@ private lemma linearIndependent_chainMilnor {K : Type*} [CommRing K] {n : ℕ} {
           basisMonomials (Fin n) K (Finsupp.equivFunOnFinite.symm τ) by simp,
           Module.Basis.constr_basis]
         exact congrArg g (funext fun i ↦ Finsupp.equivFunOnFinite_symm_apply_apply τ i)
-    by_cases hj : 0 < j.1
-    · let r : ℕ := j.1 - 1; have hr : r + 1 < n := by dsimp [r]; omega
+    by_cases hj : 0 < j.val
+    · let r : ℕ := j.val - 1; have hr : r + 1 < n := by dsimp [r]; omega
       rw [show j = ⟨r + 1, hr⟩ from Fin.ext (by dsimp [r]; omega),
         pderiv_invertiblePoly_chainExponentMatrix,
-        dite_eq_left (show 0 < (⟨r + 1, hr⟩ : Fin n).1 by simp), mul_add, map_add,
-        show (⟨(⟨r + 1, hr⟩ : Fin n).1 - 1, by omega⟩ : Fin n) = ⟨r, by omega⟩ from rfl,
+        dite_eq_left (show 0 < (⟨r + 1, hr⟩ : Fin n).val by simp), mul_add, map_add,
+        show (⟨(⟨r + 1, hr⟩ : Fin n).val - 1, by omega⟩ : Fin n) = ⟨r, by omega⟩ from rfl,
         monomial_equivFun_mul_X_pow, monomial_mul_chainTerm,
         show (fun k : Fin n ↦ ν k + if k = ⟨r, by omega⟩ then a ⟨r, by omega⟩ else 0) =
-          fun k ↦ ν k + if k.1 = r then a ⟨r, by omega⟩ else 0 from
+          fun k ↦ ν k + if k.val = r then a ⟨r, by omega⟩ else 0 from
           funext fun k ↦ by simp only [Fin.ext_iff], map_smul, hΦ_mon, hΦ_mon]
       dsimp [g]; rw [← map_smul, add_comm, ← map_add, chainPassVec_pderiv_succ ha r hr ν, map_zero]
     · cases n with
@@ -882,11 +890,11 @@ private lemma linearIndependent_chainMilnor {K : Type*} [CommRing K] {n : ℕ} {
       | succ m =>
         obtain rfl : j = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
         rw [pderiv_invertiblePoly_chainExponentMatrix,
-          dite_eq_right (show ¬ 0 < (0 : Fin (m + 1)).1 by simp), add_zero, monomial_mul_chainTerm,
-          map_smul, hΦ_mon]
+          dite_eq_right (show ¬ 0 < (0 : Fin (m + 1)).val by simp), add_zero,
+          monomial_mul_chainTerm, map_smul, hΦ_mon]
         generalize hμ₀ : (fun k : Fin (m + 1) ↦
-          (ν k + if k.1 = (0 : Fin (m + 1)).1 then a 0 - 1 else 0) +
-            if k.1 = (0 : Fin (m + 1)).1 + 1 then 1 else 0) = μ₀
+          (ν k + if k.val = (0 : Fin (m + 1)).val then a 0 - 1 else 0) +
+            if k.val = (0 : Fin (m + 1)).val + 1 then 1 else 0) = μ₀
         have hv : ChainHeadViol a μ₀ := ⟨Nat.zero_lt_succ m,
           by subst hμ₀; simp [show (⟨0, Nat.zero_lt_succ m⟩ : Fin (m + 1)) = 0 from rfl],
           fun h1 ↦ by subst hμ₀; simp⟩
@@ -913,7 +921,7 @@ theorem chainMilnorBasis_apply {K : Type*} [Field K] {n : ℕ} {a : Fin n → �
     (ha : ∀ i, 2 ≤ a i) (haK : ∀ i, (a i : K) ≠ 0)
     (μ : { μ : Fin n → ℕ // Matrix.IsChainMilnorExponent a μ }) :
     chainMilnorBasis ha haK μ =
-      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i : Fin n, X i ^ μ.1 i) := by
+      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i : Fin n, X i ^ μ.val i) := by
   simp [chainMilnorBasis]
 
 /-- Dimension formula for the Milnor algebra of a chain invertible polynomial. -/
@@ -940,7 +948,7 @@ theorem coe_chainWeightedJacobianBasis_apply {K : Type*} [Field K] {n : ℕ} {a 
     (μ : { μ : Fin n → ℕ // Matrix.IsChainMilnorExponent a μ ∧ ∑ i, w i * μ i = m }) :
     (chainWeightedJacobianBasis ha haK hW m μ :
       MilnorAlgebra (invertiblePoly K (Matrix.chainExponentMatrix a))) =
-      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i : Fin n, X i ^ μ.1 i) :=
+      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)) (∏ i : Fin n, X i ^ μ.val i) :=
   coe_monomialWeightedJacobianBasis_apply hW (chainMilnorBasis ha haK)
     (chainMilnorBasis_apply ha haK) m μ
 
@@ -968,7 +976,7 @@ theorem chainTransposeMilnorBasis_apply {K : Type*} [Field K] {n : ℕ} {a : Fin
     (ha : ∀ i, 2 ≤ a i) (haK : ∀ i, (a i : K) ≠ 0)
     (μ : { μ : Fin n → ℕ // Matrix.IsChainMilnorExponent (a ∘ Fin.rev) (μ ∘ Fin.rev) }) :
     chainTransposeMilnorBasis ha haK μ =
-      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.1 i) :=
+      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.val i) :=
   transposeMonomialMilnorBasis_apply (Matrix.reindex_revPerm_chainExponentMatrix_transpose a)
     (fun _ ↦ Iff.rfl) (chainMilnorBasis (fun i ↦ ha (Fin.rev i)) (fun i ↦ haK (Fin.rev i)))
     (chainMilnorBasis_apply (fun i ↦ ha (Fin.rev i)) (fun i ↦ haK (Fin.rev i))) μ
@@ -993,7 +1001,7 @@ theorem coe_chainTransposeWeightedJacobianBasis_apply {K : Type*} [Field K] {n :
       Matrix.IsChainMilnorExponent (a ∘ Fin.rev) (μ ∘ Fin.rev) ∧ ∑ i, w i * μ i = m }) :
     (chainTransposeWeightedJacobianBasis ha haK hW m μ :
       MilnorAlgebra (invertiblePoly K (Matrix.chainExponentMatrix a)ᵀ)) =
-      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.1 i) :=
+      mkMilnor (invertiblePoly K (Matrix.chainExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.val i) :=
   coe_monomialWeightedJacobianBasis_apply hW (chainTransposeMilnorBasis ha haK)
     (chainTransposeMilnorBasis_apply ha haK) m μ
 
@@ -1022,20 +1030,20 @@ theorem chainWeight_eq_of_isWeightedHomogeneous {K : Type*} [CommSemiring K] [No
     fun i ↦ Finsupp.equivFunOnFinite.symm (Matrix.chainExponentMatrix a i)
   have he_inj : Function.Injective e := fun u v heq ↦ by
     by_contra hne
-    wlog hlt : u.1 < v.1 generalizing u v
+    wlog hlt : u.val < v.val generalizing u v
     · exact this v u heq.symm (Ne.symm hne)
         (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hne).symm)
     have hu := congrArg (fun f : Fin n →₀ ℕ ↦ f u) heq
     simp only [e, Finsupp.equivFunOnFinite_symm_apply_apply, Matrix.chainExponentMatrix_apply,
       ↓reduceIte, ite_eq_right (Fin.ne_of_lt hlt).symm,
-      ite_eq_right (show v.1 + 1 ≠ u.1 by omega), add_zero] at hu
+      ite_eq_right (show v.val + 1 ≠ u.val by omega), add_zero] at hu
     have := ha u; omega
   have hwt_row : ∀ k : Fin n, ∑ j : Fin n, Matrix.chainExponentMatrix a k j * w j = D := fun k ↦ by
     have hcoeff : (invertiblePoly K (Matrix.chainExponentMatrix a)).coeff (e k) = 1 := by
       rw [invertiblePoly_def]; simp_rw [prod_X_pow_eq_monomial_equivFun]
       change (∑ i : Fin n, monomial (e i) (1 : K)).coeff (e k) = 1
       rw [coeff_sum, Finset.sum_eq_single k
-        (fun i _ hik ↦ by rw [coeff_monomial, ite_eq_right (fun h ↦ hik (he_inj h))])
+        (fun i _ hik ↦ by rw [coeff_monomial, ite_eq_right (fun h ↦ hik (he_inj h.symm))])
         (fun hk ↦ False.elim (hk (Finset.mem_univ k)))]
       simp
     have hwk := hW (by rw [hcoeff]; exact one_ne_zero)
@@ -1056,7 +1064,7 @@ theorem chainWeight_eq_of_isWeightedHomogeneous {K : Type*} [CommSemiring K] [No
     have hsum := hwt_row kl
     rw [Finset.sum_eq_single kl
       (fun j _ hjl ↦ by rw [chainExponentMatrix_eq_zero a hjl.symm
-        (by simp only [kl]; have := j.2; omega), zero_mul])
+        (by simp only [kl]; have := j.isLt; omega), zero_mul])
       (fun hkl ↦ False.elim (hkl (Finset.mem_univ kl)))] at hsum
     simpa [kl] using hsum
 
@@ -1089,16 +1097,17 @@ theorem finrank_weightedJacobianPiece_chainExponentMatrix_symm {K : Type*} [Fiel
   rw [finrank_weightedJacobianPiece_chainExponentMatrix ha haK hW m,
     finrank_weightedJacobianPiece_chainExponentMatrix ha haK hW _]
   refine Nat.card_congr
-    { toFun := fun μ ↦ ⟨Matrix.chainDualExponent a μ.1,
-        Matrix.isChainMilnorExponent_chainDualExponent ha μ.2.1,
-        by have := Matrix.sum_mul_add_chainDualExponent_eq ha μ.2.1 hw_adj hw_last
-           have := μ.2.2; omega⟩
-      invFun := fun ν ↦ ⟨Matrix.chainDualExponent a ν.1,
-        Matrix.isChainMilnorExponent_chainDualExponent ha ν.2.1,
-        by have := Matrix.sum_mul_add_chainDualExponent_eq ha ν.2.1 hw_adj hw_last
-           have := ν.2.2; omega⟩
-      left_inv := fun μ ↦ Subtype.ext (Matrix.chainDualExponent_chainDualExponent ha μ.2.1)
-      right_inv := fun ν ↦ Subtype.ext (Matrix.chainDualExponent_chainDualExponent ha ν.2.1) }
+    { toFun := fun μ ↦ ⟨Matrix.chainDualExponent a μ.val,
+        Matrix.isChainMilnorExponent_chainDualExponent ha μ.property.1,
+        by have := Matrix.sum_mul_add_chainDualExponent_eq ha μ.property.1 hw_adj hw_last
+           have := μ.property.2; omega⟩
+      invFun := fun ν ↦ ⟨Matrix.chainDualExponent a ν.val,
+        Matrix.isChainMilnorExponent_chainDualExponent ha ν.property.1,
+        by have := Matrix.sum_mul_add_chainDualExponent_eq ha ν.property.1 hw_adj hw_last
+           have := ν.property.2; omega⟩
+      left_inv := fun μ ↦ Subtype.ext (Matrix.chainDualExponent_chainDualExponent ha μ.property.1)
+      right_inv := fun ν ↦
+        Subtype.ext (Matrix.chainDualExponent_chainDualExponent ha ν.property.1) }
 
 private lemma finrank_weightedJacobianPiece_zero_of_diag_ge_two {K : Type*} [Field K] {n : ℕ}
     {A : Matrix (Fin n) (Fin n) ℕ} (hdiag : ∀ i, 2 ≤ A i i) {w : Fin n → ℕ}
@@ -1127,11 +1136,11 @@ private lemma finrank_weightedJacobianPiece_zero_of_diag_ge_two {K : Type*} [Fie
     have hp0 : p = C (p.coeff 0) := by
       ext d; by_cases hd0 : d = 0
       · subst hd0; simp
-      · rw [coeff_C, ite_eq_right (Ne.symm hd0)]; by_contra hc
+      · rw [coeff_C, ite_eq_right hd0]; by_contra hc
         have hwd := hp hc; rw [Finsupp.weight_eq_sum, Finset.sum_eq_zero_iff] at hwd
         exact hd0 (Finsupp.ext fun i ↦ by
           have hi := hwd i (Finset.mem_univ i); have hwi := hw i
-          simp only [smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply] at hi ⊢
+          simp only [smul_eq_mul, FunLike.coe_zero, Pi.zero_apply] at hi ⊢
           exact (mul_eq_zero.mp hi).resolve_right (by omega))
     refine Submodule.mem_span_singleton.mpr ⟨p.coeff 0, Subtype.ext ?_⟩
     change p.coeff 0 • mkMilnor W (1 : MvPolynomial (Fin n) K) = mkMilnor W p
@@ -1181,9 +1190,9 @@ private lemma finrank_weightedJacobianPiece_chainTranspose_eq_rev {K : Type*} [F
   have hsum : ∀ μ : Fin n → ℕ, ∑ i : Fin n, w i.rev * μ i.rev = ∑ i : Fin n, w i * μ i :=
     fun μ ↦ Equiv.sum_comp Fin.revPerm (fun i : Fin n ↦ w i * μ i)
   refine Nat.card_congr
-    { toFun := fun μ ↦ ⟨μ.1 ∘ Fin.rev, μ.2.1, (hsum μ.1).trans μ.2.2⟩
-      invFun := fun ν ↦ ⟨ν.1 ∘ Fin.rev, by simpa [Function.comp_def] using ν.2.1,
-        (hsum (ν.1 ∘ Fin.rev)).symm.trans (by simpa [Function.comp_def] using ν.2.2)⟩
+    { toFun := fun μ ↦ ⟨μ.val ∘ Fin.rev, μ.property.1, (hsum μ.val).trans μ.property.2⟩
+      invFun := fun ν ↦ ⟨ν.val ∘ Fin.rev, by simpa [Function.comp_def] using ν.property.1,
+        (hsum (ν.val ∘ Fin.rev)).symm.trans (by simpa [Function.comp_def] using ν.property.2)⟩
       left_inv := fun _ ↦ Subtype.ext (by ext i; simp)
       right_inv := fun _ ↦ Subtype.ext (by ext i; simp) }
 

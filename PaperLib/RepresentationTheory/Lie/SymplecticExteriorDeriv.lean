@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RepresentationTheory.Lie.SymplecticContraction
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.OfEnd
 
 import Mathlib.Algebra.Lie.Matrix
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
@@ -9,29 +10,34 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 /-!
 # Exterior Algebra Symplectic Derivations and Bivector-Center Action
 
-This module develops matrix derivations on `ExteriorAlgebra R (stdSpace n R)`, the action of
-`LieAlgebra.Symplectic.sp (Fin n) R` in the lexicographic exterior-algebra monomial basis, the
-central symplectic pair elements `pairCenter`, and the combinatorial Lefschetz-exchange identity
-used to classify highest weight vectors in symplectic contraction kernels.
+This module develops matrix-unit derivations on `ExteriorAlgebra R (stdSpace n R)`, the action of
+`LieAlgebra.Symplectic.sp (Fin n) R` in the lexicographic exterior-algebra monomial basis via
+`ExteriorAlgebra.derivationOfEnd`, the central symplectic pair elements `pairCenter`, and the
+combinatorial Lefschetz-exchange identity used to classify highest weight vectors in symplectic
+contraction kernels.
 
 ## Main declarations
 
 * `LieAlgebra.Symplectic.lexBasis`, `LieAlgebra.Symplectic.extBasis`,
   `LieAlgebra.Symplectic.repr_extBasis_eq_zero_of_card_ne`: lexicographic basis of `stdSpace n R`
   and the induced monomial basis of `ExteriorAlgebra R (stdSpace n R)`.
-* `LieAlgebra.Symplectic.unitExtDeriv`, `LieAlgebra.Symplectic.matExtDeriv`,
-  `LieAlgebra.Symplectic.coe_sp_lie_eq_matExtDeriv`,
+* `LieAlgebra.Symplectic.unitExtDeriv`, `LieAlgebra.Symplectic.derivationOfEnd_single_mulVecLin`,
   `LieAlgebra.Symplectic.unitExtDeriv_offDiag_extBasis`,
   `LieAlgebra.Symplectic.unitExtDeriv_diag_extBasis`,
-  `LieAlgebra.Symplectic.repr_unitExtDeriv_offDiag`: degree-zero derivations on
-  `ExteriorAlgebra R (stdSpace n R)` matching the `sp (Fin n) R` Lie module action on exterior
-  powers, together with explicit matrix-entry basis actions.
+  `LieAlgebra.Symplectic.repr_unitExtDeriv_offDiag`: elementary matrix-unit derivations on
+  `ExteriorAlgebra R (stdSpace n R)` matching `ExteriorAlgebra.derivationOfEnd` on matrix units,
+  together with explicit matrix-entry basis actions.
 * `LieAlgebra.Symplectic.pairCenter`, `LieAlgebra.Symplectic.setAB`,
   `LieAlgebra.Symplectic.pureLeftWedge`, `LieAlgebra.Symplectic.lefschetzMap_pow_pureLeftWedge`,
   `LieAlgebra.Symplectic.extAlgContract_pureLeftWedge`,
   `LieAlgebra.Symplectic.coeff_pairCenter_eq_const_exchange`: central pair elements
   `e_{inl i} ∧ e_{inr i}`, isotropic-plus-paired index sets `setAB`, and constant-coefficient
   propagation under annihilation by `X_{ε_a + ε_b}`.
+
+## References
+
+* Vyacheslav Futorny, Santanu Tantubay, *Representations of Hamiltonian Lie algebras*,
+  arXiv:2503.00749 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,107 +129,30 @@ theorem unitExtDeriv_mul (p q : Fin n ⊕ Fin n) (x y : ExteriorAlgebra R (stdSp
   rw [CliffordAlgebra.involute_involute] at h
   rw [h, mul_assoc]
 
-/-- The degree-zero derivation on `ExteriorAlgebra R (stdSpace n R)` induced by an endomorphism
-matrix `A`. -/
-noncomputable def matExtDeriv (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
-    Module.End R (ExteriorAlgebra R (stdSpace n R)) :=
-  ∑ p : Fin n ⊕ Fin n, ∑ q : Fin n ⊕ Fin n, A p q • unitExtDeriv n R p q
-
-theorem matExtDeriv_add (A B : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
-    matExtDeriv n R (A + B) = matExtDeriv n R A + matExtDeriv n R B := by
-  simp only [matExtDeriv, Matrix.add_apply, add_smul, Finset.sum_add_distrib]
-
-theorem matExtDeriv_sub (A B : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
-    matExtDeriv n R (A - B) = matExtDeriv n R A - matExtDeriv n R B := by
-  simp only [matExtDeriv, Matrix.sub_apply, sub_smul, Finset.sum_sub_distrib]
-
+/-- On a matrix unit `E_{p, q}`, `ExteriorAlgebra.derivationOfEnd` agrees with `unitExtDeriv`. -/
 @[simp]
-theorem matExtDeriv_single (p q : Fin n ⊕ Fin n) :
-    matExtDeriv n R (Matrix.single p q 1) = unitExtDeriv n R p q := by
-  rw [matExtDeriv, Fintype.sum_eq_single p, Fintype.sum_eq_single q]
-  · simp
-  · intro q' hq'; simp [hq'.symm]
-  · intro p' hp'
-    refine Finset.sum_eq_zero fun q' _ ↦ ?_
-    simp [hp'.symm]
-
-@[simp]
-theorem matExtDeriv_one (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
-    matExtDeriv n R A 1 = 0 := by
-  simp [matExtDeriv, LinearMap.sum_apply]
-
-theorem matExtDeriv_mul (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R)
-    (x y : ExteriorAlgebra R (stdSpace n R)) :
-    matExtDeriv n R A (x * y) = matExtDeriv n R A x * y + x * matExtDeriv n R A y := by
-  simp only [matExtDeriv, LinearMap.sum_apply, LinearMap.smul_apply, unitExtDeriv_mul,
-    smul_add, Finset.sum_add_distrib, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc,
-    mul_smul_comm]
-
-@[simp]
-theorem matExtDeriv_ι (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) (v : stdSpace n R) :
-    matExtDeriv n R A (ExteriorAlgebra.ι R v) = ExteriorAlgebra.ι R (A *ᵥ v) := by
-  simp only [matExtDeriv, LinearMap.sum_apply, LinearMap.smul_apply, unitExtDeriv_ι, smul_smul]
-  have hmv :
-      A *ᵥ v = ∑ p : Fin n ⊕ Fin n, (∑ q : Fin n ⊕ Fin n, A p q * v q) • Pi.single p 1 := by
-    ext r
-    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-  rw [hmv, map_sum]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [LinearMap.map_smul, Finset.sum_smul]
-
-theorem matExtDeriv_ιMulti (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
-    ∀ (k : ℕ) (v : Fin k → stdSpace n R),
-      matExtDeriv n R A (ExteriorAlgebra.ιMulti R k v) =
-        ∑ i : Fin k, ExteriorAlgebra.ιMulti R k (Function.update v i (A *ᵥ v i))
-  | 0, v => by
-    have h0 : ExteriorAlgebra.ιMulti R 0 v = 1 := by simp [ExteriorAlgebra.ιMulti_apply]
-    rw [h0, matExtDeriv_one]; simp
-  | k + 1, v => by
-    have hcons : ∀ u : Fin (k + 1) → stdSpace n R,
-        ExteriorAlgebra.ιMulti R (k + 1) u =
-          ExteriorAlgebra.ι R (u 0) * ExteriorAlgebra.ιMulti R k (Fin.tail u) := by
-      intro u
-      have hu := congrArg
-        (fun z : ⋀[R]^(k + 1) (stdSpace n R) ↦ (z : ExteriorAlgebra R (stdSpace n R)))
-        (TauCeti.ExteriorAlgebra.wedgeLeft_ιMulti (u 0) k (Fin.tail u))
-      rw [Fin.cons_self_tail, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply] at hu
-      exact hu.symm
-    rw [hcons v, matExtDeriv_mul, matExtDeriv_ι, matExtDeriv_ιMulti A k (Fin.tail v),
-      Finset.mul_sum, Fin.sum_univ_succ]
+theorem derivationOfEnd_single_mulVecLin (p q : Fin n ⊕ Fin n) :
+    (ExteriorAlgebra.derivationOfEnd R (stdSpace n R)
+        (Matrix.single p q (1 : R)).mulVecLin :
+      Module.End R (ExteriorAlgebra R (stdSpace n R))) = unitExtDeriv n R p q := by
+  have h :
+      (⟨unitExtDeriv n R p q,
+          TauCeti.mem_derivationLieAlgebra.mpr (unitExtDeriv_mul n R p q)⟩ :
+        TauCeti.derivationLieAlgebra R (ExteriorAlgebra R (stdSpace n R))) =
+        ExteriorAlgebra.derivationOfEnd R (stdSpace n R)
+          (Matrix.single p q (1 : R)).mulVecLin := by
+    apply ExteriorAlgebra.eq_derivationOfEnd
+    intro v
+    change unitExtDeriv n R p q (ExteriorAlgebra.ι R v) =
+      ExteriorAlgebra.ι R ((Matrix.single p q (1 : R)).mulVecLin v)
+    rw [unitExtDeriv_ι, ← map_smul]
     congr 1
-    · rw [hcons]
-      have htail0 : Fin.tail (Function.update v 0 (A *ᵥ v 0)) = Fin.tail v := by
-        ext r; simp [Fin.tail]
-      rw [Function.update_self, htail0]
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [hcons]
-      have h0 : Function.update v j.succ (A *ᵥ v j.succ) 0 = v 0 :=
-        Function.update_of_ne (Fin.succ_ne_zero j).symm _ _
-      have htail : Fin.tail (Function.update v j.succ (A *ᵥ v j.succ)) =
-          Function.update (Fin.tail v) j (A *ᵥ Fin.tail v j) := by
-        ext r; simp [Fin.tail, Function.update_apply, Fin.succ_inj]
-      rw [h0, htail]
-
-/-- The Lie action of `X : sp (Fin n) R` on `⋀[R]^k (stdSpace n R)` agrees under inclusion into
-`ExteriorAlgebra R (stdSpace n R)` with `matExtDeriv n R X`. -/
-theorem coe_sp_lie_eq_matExtDeriv (k : ℕ) (X : sp (Fin n) R) (y : ⋀[R]^k (stdSpace n R)) :
-    ((⁅X, y⁆ : ⋀[R]^k (stdSpace n R)) : ExteriorAlgebra R (stdSpace n R)) =
-      matExtDeriv n R (X : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R)
-        (y : ExteriorAlgebra R (stdSpace n R)) := by
-  have hmem :
-      y ∈ Submodule.span R (Set.range (exteriorPower.ιMulti R k (M := stdSpace n R))) := by
-    rw [exteriorPower.ιMulti_span]; trivial
-  induction hmem using Submodule.span_induction with
-  | mem _ hy =>
-    obtain ⟨v, rfl⟩ := hy
-    rw [sp_lie_ιMulti, Submodule.coe_sum]
-    change ∑ i : Fin k, ExteriorAlgebra.ιMulti R k _ =
-      matExtDeriv n R _ (ExteriorAlgebra.ιMulti R k v)
-    exact (matExtDeriv_ιMulti n R _ k v).symm
-  | zero => simp
-  | add a b _ _ ha hb => rw [lie_add, Submodule.coe_add, ha, hb, Submodule.coe_add, map_add]
-  | smul c a _ ha =>
-    rw [lie_smul, Submodule.coe_smul_of_tower, ha, Submodule.coe_smul_of_tower, map_smul]
+    ext r
+    by_cases hrp : r = p
+    · subst hrp
+      simp [Matrix.mulVec, dotProduct, Matrix.single_apply]
+    · simp [Matrix.mulVec, dotProduct, hrp, Ne.symm hrp]
+  exact (congrArg Subtype.val h).symm
 
 /-- Action of a diagonal matrix unit derivation `unitExtDeriv n R p p` on an exterior basis
 monomial `extBasis n R S`. -/
@@ -290,24 +219,34 @@ theorem repr_unitExtDeriv_offDiag {p q : Fin n ⊕ Fin n} (hpq : p ≠ q)
     · simp
 
 theorem rootVecPosSum_eq_sum_unitExtDeriv (a b : Fin n) :
-    matExtDeriv n R (rootVecPosSum n R a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) =
+    (ExteriorAlgebra.derivationOfEnd R (stdSpace n R)
+        (rootVecPosSum n R a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R).mulVecLin :
+      Module.End R (ExteriorAlgebra R (stdSpace n R))) =
       unitExtDeriv n R (.inl a) (.inr b) + unitExtDeriv n R (.inl b) (.inr a) := by
-  rw [val_rootVecPosSum, matExtDeriv_add, matExtDeriv_single, matExtDeriv_single]
+  rw [val_rootVecPosSum, Matrix.mulVecLin_add, map_add, AddMemClass.coe_add,
+    derivationOfEnd_single_mulVecLin, derivationOfEnd_single_mulVecLin]
 
 theorem rootVecPosLong_eq_unitExtDeriv (b : Fin n) :
-    matExtDeriv n R (rootVecPosLong n R b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) =
+    (ExteriorAlgebra.derivationOfEnd R (stdSpace n R)
+        (rootVecPosLong n R b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R).mulVecLin :
+      Module.End R (ExteriorAlgebra R (stdSpace n R))) =
       unitExtDeriv n R (.inl b) (.inr b) := by
-  rw [val_rootVecPosLong, matExtDeriv_single]
+  rw [val_rootVecPosLong, derivationOfEnd_single_mulVecLin]
 
 /-- Diagonal Cartan generator action on an exterior monomial basis element. -/
 theorem cartanGenDiag_action_extBasis (m : Fin n) (S : Finset (Fin n ⊕ₗ Fin n)) :
-    matExtDeriv n R
-      ((cartanGenDiag n R m : sp (Fin n) R) : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R)
-      (extBasis n R S) =
+    (ExteriorAlgebra.derivationOfEnd R (stdSpace n R)
+        ((cartanGenDiag n R m : sp (Fin n) R) :
+          Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R).mulVecLin :
+      Module.End R (ExteriorAlgebra R (stdSpace n R))) (extBasis n R S) =
     ((if toLex (Sum.inl m) ∈ S then (1 : R) else 0) -
       if toLex (Sum.inr m) ∈ S then (1 : R) else 0) • extBasis n R S := by
-  rw [coe_cartanGenDiag, val_cartanGen, matExtDeriv_sub, LinearMap.sub_apply, matExtDeriv_single,
-    matExtDeriv_single, unitExtDeriv_diag_extBasis, unitExtDeriv_diag_extBasis]
+  have hsub (A B : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) :
+      (A - B).mulVecLin = A.mulVecLin - B.mulVecLin :=
+    map_sub (Matrix.mulVecBilin R R) A B
+  rw [coe_cartanGenDiag, val_cartanGen, hsub, map_sub,
+    AddSubgroupClass.coe_sub, LinearMap.sub_apply, derivationOfEnd_single_mulVecLin,
+    derivationOfEnd_single_mulVecLin, unitExtDeriv_diag_extBasis, unitExtDeriv_diag_extBasis]
   by_cases h1 : toLex (Sum.inl m) ∈ S <;> by_cases h2 : toLex (Sum.inr m) ∈ S <;>
     simp [h1, h2]
 
@@ -380,22 +319,13 @@ private lemma ι_mul_ι_eq_neg_swap (u v : stdSpace n R) :
     ExteriorAlgebra.ι_sq_zero, zero_add, add_zero] at h
   exact eq_neg_of_add_eq_zero_right h
 
-private lemma ι_mul_ι_mem_center (u v : stdSpace n R) :
-    ExteriorAlgebra.ι R u * ExteriorAlgebra.ι R v ∈
-      Subalgebra.center R (ExteriorAlgebra R (stdSpace n R)) := by
-  rw [Subalgebra.mem_center_iff]; intro z
-  have h1 := ExteriorAlgebra.ι_mul_eq_involute_mul v z
-  have h2 := ExteriorAlgebra.ι_mul_eq_involute_mul u
-    (CliffordAlgebra.involute (Q := (0 : QuadraticForm R (stdSpace n R))) z)
-  rw [CliffordAlgebra.involute_involute] at h2
-  rw [← mul_assoc, ← h2, mul_assoc, ← h1, ← mul_assoc]
-
 /-- The central degree-two symplectic pair element `e_{inl i} ∧ e_{inr i}` in
 `ExteriorAlgebra R (stdSpace n R)`. -/
 noncomputable def pairCenter (i : Fin n) :
     Subalgebra.center R (ExteriorAlgebra R (stdSpace n R)) :=
   ⟨ExteriorAlgebra.ι R (Pi.single (.inl i) 1) * ExteriorAlgebra.ι R (Pi.single (.inr i) 1),
-    ι_mul_ι_mem_center n R _ _⟩
+    TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even
+      (TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two _ _) even_two⟩
 
 @[simp]
 theorem coe_pairCenter (i : Fin n) :
@@ -476,7 +406,7 @@ theorem pureLeftWedge_mem_exteriorPower (A : Finset (Fin n)) :
   have h := ExteriorAlgebra.basis_eq_coe_basis (lexBasis n R)
     (⟨setAB n A ∅, hcard⟩ : Set.powersetCard (Fin n ⊕ₗ Fin n) A.card)
   change (lexBasis n R).ExteriorAlgebra (setAB n A ∅) ∈ _
-  rw [h]; exact ((lexBasis n R).exteriorPower A.card ⟨setAB n A ∅, hcard⟩).2
+  rw [h]; exact ((lexBasis n R).exteriorPower A.card ⟨setAB n A ∅, hcard⟩).property
 
 /-- Multiplying `pureLeftWedge n R A` by `∏ b ∈ B, pairCenter n R b` (with `Disjoint A B`)
 recovers `extBasis n R (setAB n A B)` up to a sign unit `u : ℤˣ`. -/
@@ -543,7 +473,7 @@ theorem lefschetzMap_pow_pureLeftWedge (A : Finset (Fin n)) (r : ℕ) :
         rw [Finset.sum_mul]; refine Finset.sum_eq_zero fun i hi ↦ ?_
         have hcomm : (pairCenter n R i : ExteriorAlgebra R (stdSpace n R)) * Z =
             (Z : ExteriorAlgebra R (stdSpace n R)) * pairCenter n R i :=
-          Subalgebra.mem_center_iff.mp Z.2 _
+          Subalgebra.mem_center_iff.mp Z.property _
         rw [← mul_assoc, hcomm, mul_assoc, pairCenter_mul_pureLeftWedge_of_mem n R hi, mul_zero]
       have hsum_coe :
           (∑ i ∈ Aᶜ, (pairCenter n R i : ExteriorAlgebra R (stdSpace n R))) =
@@ -641,9 +571,13 @@ theorem coeff_pairCenter_eq_const_exchange {K : Type*} [Field K] [CharZero K]
       (((∏ x ∈ B, pairCenter n K x :
           Subalgebra.center K (ExteriorAlgebra K (stdSpace n K))) :
         ExteriorAlgebra K (stdSpace n K)) * pureLeftWedge n K A))
-    (hv_kill : matExtDeriv n K
-      (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) v_ext = 0) :
+    (hv_kill : (ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+        (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin :
+      Module.End K (ExteriorAlgebra K (stdSpace n K))) v_ext = 0) :
     d (insert b B₀) = d (insert a B₀) := by
+  let D : TauCeti.derivationLieAlgebra K (ExteriorAlgebra K (stdSpace n K)) :=
+    ExteriorAlgebra.derivationOfEnd K (stdSpace n K)
+      (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K).mulVecLin
   let T := setAB n (insert a (insert b A)) B₀
   have hAB₀ : Disjoint A B₀ :=
     Finset.disjoint_left.mpr fun m hmA hmB ↦ Finset.mem_compl.mp (hB₀ hmB) hmA
@@ -696,19 +630,20 @@ theorem coeff_pairCenter_eq_const_exchange {K : Type*} [Field K] [CharZero K]
       (extBasis n K).repr (unitExtDeriv n K (.inl a) (.inr b) v_ext) T +
       (extBasis n K).repr (unitExtDeriv n K (.inl b) (.inr a) v_ext) T = 0 := by
     have h0 := congrArg (fun w ↦ (extBasis n K).repr w T) hv_kill
-    rwa [rootVecPosSum_eq_sum_unitExtDeriv, LinearMap.add_apply, map_add, Finsupp.add_apply,
-      map_zero, Finsupp.zero_apply] at h0
+    rwa [rootVecPosSum_eq_sum_unitExtDeriv, LinearMap.add_apply, map_add, add_apply,
+      map_zero, zero_apply] at h0
   rw [hv₁, hv₂, hv_repr (insert b B₀) hb_sub (Finset.card_insert_of_notMem hb₀),
     hv_repr (insert a B₀) ha_sub (Finset.card_insert_of_notMem ha₀)] at hsum
   have hD_pair (x : Fin n) :
-      matExtDeriv n K (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
+      (D : Module.End K (ExteriorAlgebra K (stdSpace n K)))
         (pairCenter n K x : ExteriorAlgebra K (stdSpace n K)) =
       if x = a then ExteriorAlgebra.ι K (Pi.single (.inl a) 1) *
           ExteriorAlgebra.ι K (Pi.single (.inl b) 1)
       else if x = b then ExteriorAlgebra.ι K (Pi.single (.inl b) 1) *
           ExteriorAlgebra.ι K (Pi.single (.inl a) 1)
       else 0 := by
-    rw [coe_pairCenter, matExtDeriv_mul, matExtDeriv_ι, matExtDeriv_ι]
+    rw [coe_pairCenter, TauCeti.derivationLieAlgebra.leibniz D]
+    simp only [D, ExteriorAlgebra.derivationOfEnd_ι, Matrix.mulVecLin_apply]
     have hl : (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) *ᵥ
         Pi.single (.inl x) 1 = 0 := by
       rw [val_rootVecPosSum, Matrix.add_mulVec, Matrix.mulVec_single_one, Matrix.mulVec_single_one]
@@ -728,29 +663,27 @@ theorem coeff_pairCenter_eq_const_exchange {K : Type*} [Field K] [CharZero K]
       · subst hxb; simp [hxa, hab]
       · simp [hxa, hxb, Ne.symm hxa, Ne.symm hxb]
   have hD_ab :
-      matExtDeriv n K (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
+      (D : Module.End K (ExteriorAlgebra K (stdSpace n K)))
         ((pairCenter n K a + pairCenter n K b : Subalgebra.center K _) : ExteriorAlgebra K _) =
         0 := by
     rw [Subalgebra.coe_add, map_add, hD_pair a, hD_pair b]
     simp only [↓reduceIte, hab.symm]
     rw [ι_mul_ι_eq_neg_swap, neg_add_cancel]
-  have hD_P₀ : matExtDeriv n K
-      (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) P₀ = 0 := by
+  have hD_P₀ : (D : Module.End K (ExteriorAlgebra K (stdSpace n K))) P₀ = 0 := by
     obtain ⟨u, hu⟩ := prod_pairCenter_mul_pureLeftWedge n K hAB₀
-    dsimp only [P₀]; rw [hu, Units.smul_def, map_zsmul, rootVecPosSum_eq_sum_unitExtDeriv,
+    dsimp only [D, P₀]; rw [hu, Units.smul_def, map_zsmul, rootVecPosSum_eq_sum_unitExtDeriv,
       LinearMap.add_apply, unitExtDeriv_offDiag_extBasis n K (by simp),
       unitExtDeriv_offDiag_extBasis n K (by simp)]
     have har : toLex (Sum.inr a) ∉ setAB n A B₀ := by simp [mem_setAB_inr, ha₀]
     have hbr : toLex (Sum.inr b) ∉ setAB n A B₀ := by simp [mem_setAB_inr, hb₀]
     simp [har, hbr]
-  have hkill : matExtDeriv n K (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
-      (Pb + Pa) = 0 := by
+  have hkill : (D : Module.End K (ExteriorAlgebra K (stdSpace n K))) (Pb + Pa) = 0 := by
     have hadd : Pb + Pa = ((pairCenter n K a + pairCenter n K b : Subalgebra.center K _) :
         ExteriorAlgebra K _) * P₀ := by
       dsimp only [Pb, Pa, P₀]
       rw [Finset.prod_insert hb₀, Finset.prod_insert ha₀, Subalgebra.coe_mul, Subalgebra.coe_mul,
         Subalgebra.coe_add, add_mul, mul_assoc, mul_assoc, add_comm]
-    rw [hadd, matExtDeriv_mul, hD_ab, hD_P₀, zero_mul, mul_zero, add_zero]
+    rw [hadd, TauCeti.derivationLieAlgebra.leibniz D, hD_ab, hD_P₀, zero_mul, mul_zero, add_zero]
   have hpart1 : unitExtDeriv n K (.inl a) (.inr b) Pa = 0 := by
     obtain ⟨u, hu⟩ := hv_basis (insert a B₀) ha_sub
     dsimp only [Pa]; rw [hu, Units.smul_def, map_zsmul, unitExtDeriv_offDiag_extBasis n K (by simp)]
@@ -762,9 +695,9 @@ theorem coeff_pairCenter_eq_const_exchange {K : Type*} [Field K] [CharZero K]
     have har : toLex (Sum.inr a) ∉ setAB n A (insert b B₀) := by simp [mem_setAB_inr, ha₀, hab]
     simp [har]
   have hsum_val :
-      matExtDeriv n K (rootVecPosSum n K a b : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
-        (Pb + Pa) =
+      (D : Module.End K (ExteriorAlgebra K (stdSpace n K))) (Pb + Pa) =
       unitExtDeriv n K (.inl a) (.inr b) Pb + unitExtDeriv n K (.inl b) (.inr a) Pa := by
+    dsimp only [D]
     rw [map_add, rootVecPosSum_eq_sum_unitExtDeriv]
     simp [LinearMap.add_apply, hpart1, hpart2]
   have hpsign :
@@ -772,14 +705,14 @@ theorem coeff_pairCenter_eq_const_exchange {K : Type*} [Field K] [CharZero K]
       s₂ • (extBasis n K).repr Pa (setAB n A (insert a B₀)) = 0 := by
     rw [hsum_val] at hkill
     have htot := congrArg (fun w ↦ (extBasis n K).repr w T) hkill
-    rwa [map_add, Finsupp.add_apply, hp₁, hp₂, map_zero, Finsupp.zero_apply] at htot
+    rwa [map_add, add_apply, hp₁, hp₂, map_zero, zero_apply] at htot
   set c₁ : K := s₁ • (extBasis n K).repr Pb (setAB n A (insert b B₀))
   set c₂ : K := s₂ • (extBasis n K).repr Pa (setAB n A (insert a B₀))
   have hc1_ne : c₁ ≠ 0 := by
     obtain ⟨ub, hub⟩ := hv_basis (insert b B₀) hb_sub
     have hrep_pb : (extBasis n K).repr Pb (setAB n A (insert b B₀)) = ((ub : ℤ) : K) := by
       dsimp only [Pb]
-      rw [hub, Units.smul_def, map_zsmul, Finsupp.smul_apply, Basis.repr_self,
+      rw [hub, Units.smul_def, map_zsmul, smul_apply, Basis.repr_self,
         Finsupp.single_eq_same, zsmul_one]
     have hmul_ne : ((s₁ * ub : ℤˣ) : K) ≠ 0 := by
       rcases Int.units_eq_one_or (s₁ * ub) with h | h <;> rw [h] <;> norm_num

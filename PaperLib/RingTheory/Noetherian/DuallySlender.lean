@@ -75,6 +75,8 @@ with their chain, direct-sum, and finiteness characterizations:
   Forum Mathematicum, 1997, `doi:10.1515/form.1997.9.61`.
 - Rüdiger Göbel and Jan Trlifaj, *Approximations and Endomorphism Algebras of Modules*,
   De Gruyter, 2006, `doi:10.1515/9783110199727`.
+* George M. Bergman, *An elementary result on infinite and finite direct sums of modules*,
+  arXiv:2208.06511 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,38 +140,38 @@ theorem IsDuallySlender.exists_finset_of_directSum
   have hFsmall : ∀ i, Small.{v} (F i) := fun i ↦
     small_of_surjective (f := fun x : M ↦ (⟨f x i, ⟨x, rfl⟩⟩ : F i))
       fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩
-  let E' : Shrink.{v} S → Type v := fun j ↦ Shrink.{v} (F (eι.symm j).1)
+  let E' : Shrink.{v} S → Type v := fun j ↦ Shrink.{v} (F (eι.symm j).val)
   let g₁ : M →ₗ[R] TauCeti.DirectSum.piSubmodule F :=
     f.codRestrict (TauCeti.DirectSum.piSubmodule F) fun x ↦
       (TauCeti.DirectSum.mem_piSubmodule_iff F (f x)).mpr fun i ↦ ⟨x, rfl⟩
   let g₂ : (⨁ i, F i) →ₗ[R] ⨁ j : Shrink.{v} S, E' j :=
     (DFinsupp.mapRange.linearEquiv
-      fun j ↦ (Shrink.linearEquiv R (F (eι.symm j).1)).symm).toLinearMap.comp
+      fun j ↦ (Shrink.linearEquiv R (F (eι.symm j).val)).symm).toLinearMap.comp
       ((DirectSum.lequivCongrLeft R eι).toLinearMap.comp
         (DFinsupp.subtypeDomainLinearMap R (fun i ↦ F i) (· ∈ S)))
   let g : M →ₗ[R] ⨁ j : Shrink.{v} S, E' j :=
     g₂.comp ((TauCeti.DirectSum.piSubmoduleEquiv F).symm.toLinearMap.comp g₁)
   obtain ⟨s', hs'⟩ := IsDuallySlender.exists_finset_eq_zero E' g
-  refine ⟨s'.image (fun j ↦ (eι.symm j).1), fun x i hi ↦ ?_⟩
+  refine ⟨s'.image (fun j ↦ (eι.symm j).val), fun x i hi ↦ ?_⟩
   by_cases hiS : i ∈ S
   · let j : Shrink.{v} S := eι ⟨i, hiS⟩
     have hj : j ∉ s' := fun hjs' ↦ hi (Finset.mem_image.mpr ⟨j, hjs', by
       have hsym : eι.symm j = ⟨i, hiS⟩ := eι.symm_apply_apply ⟨i, hiS⟩
       exact congrArg Subtype.val hsym⟩)
     have hgx := hs' x j hj
-    have hval : (Shrink.linearEquiv R (F (eι.symm j).1)).symm
-        ((TauCeti.DirectSum.piSubmoduleEquiv F).symm (g₁ x) (eι.symm j).1) = 0 := by
-      dsimp only [g, g₂, LinearMap.comp_apply, LinearEquiv.coe_coe] at hgx
+    have hval : (Shrink.linearEquiv R (F (eι.symm j).val)).symm
+        ((TauCeti.DirectSum.piSubmoduleEquiv F).symm (g₁ x) (eι.symm j).val) = 0 := by
+      dsimp only [g, g₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hgx
       rw [DFinsupp.mapRange.linearEquiv_apply, DFinsupp.mapRange_apply,
         DirectSum.lequivCongrLeft_apply, DFinsupp.subtypeDomainLinearMap_apply,
         DFinsupp.subtypeDomain_apply] at hgx
       exact hgx
-    have hsub : ((TauCeti.DirectSum.piSubmoduleEquiv F).symm (g₁ x) (eι.symm j).1 :
-        E (eι.symm j).1) = 0 :=
+    have hsub : ((TauCeti.DirectSum.piSubmoduleEquiv F).symm (g₁ x) (eι.symm j).val :
+        E (eι.symm j).val) = 0 :=
       congrArg Subtype.val ((map_eq_zero_iff _ (Shrink.linearEquiv R _).symm.injective).mp hval)
     rw [TauCeti.DirectSum.piSubmoduleEquiv_symm_apply] at hsub
-    have hsym : (eι.symm j).1 = i := congrArg Subtype.val (eι.symm_apply_apply ⟨i, hiS⟩)
-    change f x (eι.symm j).1 = 0 at hsub
+    have hsym : (eι.symm j).val = i := congrArg Subtype.val (eι.symm_apply_apply ⟨i, hiS⟩)
+    change f x (eι.symm j).val = 0 at hsub
     rwa [hsym] at hsub
   · have hnsupp : i ∉ (f x).support := fun hmem ↦
       hiS (Set.mem_iUnion.mpr ⟨x, hmem⟩)
@@ -196,7 +198,7 @@ theorem IsDuallySlender.not_monotone_iSup_eq_top
   have hle (x : M) {n : ℕ} (hn : N x ≤ n) : (A n).mkQ x = 0 :=
     (Submodule.Quotient.mk_eq_zero _).mpr (hmono hn (hN x))
   let fFun (x : M) : ⨁ n : ℕ, (M ⧸ A n) :=
-    DFinsupp.mk (Finset.range (N x)) fun n ↦ (A n.1).mkQ x
+    DFinsupp.mk (Finset.range (N x)) fun n ↦ (A n.val).mkQ x
   have hfFun (x : M) (n : ℕ) : fFun x n = (A n).mkQ x := by
     by_cases hn : n ∈ Finset.range (N x)
     · exact DFinsupp.mk_of_mem hn
@@ -340,7 +342,7 @@ theorem IsDuallySlender.le_biSup_of_iSupIndep
   let φ : (⨁ i, C i) →ₗ[R] M := DFinsupp.lsum ℕ fun i ↦ (C i).subtype
   have hrange : LinearMap.range φ = ⨆ i, C i := (Submodule.iSup_eq_range_dfinsupp_lsum C).symm
   have hmem : ∀ a : A, A.subtype a ∈ LinearMap.range φ := fun a ↦
-    hrange.symm ▸ hAC a.2
+    hrange.symm ▸ hAC a.property
   let g : A →ₗ[R] ⨁ i, C i :=
     A.subtype.codLift φ hC.dfinsupp_lsum_injective hmem
   obtain ⟨s, hs⟩ := IsDuallySlender.exists_finset_of_directSum g
@@ -357,7 +359,7 @@ theorem IsDuallySlender.le_biSup_of_iSupIndep
   have his : i ∈ s := by
     by_contra hins
     exact DFinsupp.mem_support_iff.mp hi (hs a i hins)
-  exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem his (g a i).2)
+  exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem his (g a i).property)
 
 end Chain
 

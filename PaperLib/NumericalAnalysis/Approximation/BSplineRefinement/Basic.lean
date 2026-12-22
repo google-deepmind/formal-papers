@@ -25,6 +25,12 @@ and open-support characterization.
   `BSpline.sum_refineCoeff_eq_one`, `BSpline.refineCoeff_unique`, `BSpline.refineCoeff_pos_iff`
 - `BSpline.exists_isSimpleOpenKnot`, `BSpline.exists_not_isSimpleOpenKnot`,
   `BSpline.exists_quadratic_dyadic_refinement_witness`
+
+## References
+
+* Kevin Dijkstra, Deepesh Toshniwal, *A characterization of linear independence of THB-splines
+  in $\mathbb{R}^n$ and application to B\'ezier projection*, arXiv:2310.16537 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +207,7 @@ theorem sum_fin_eq_activeSpan {p q : ℕ} (hpq : p ≤ q) (f : ℕ → ℝ) :
 theorem linearIndependent_basis_on_Ioo (hk : Monotone k) {q : ℕ} (hpq : p ≤ q)
     (hq : k q < k (q + 1)) :
     LinearIndependent ℝ (fun (r : Fin (p + 1)) (x : Set.Ioo (k q) (k (q + 1))) ↦
-      basis k p (q - p + r.val) x.1) := by
+      basis k p (q - p + r.val) x.val) := by
   rw [Fintype.linearIndependent_iff]; intro c hc
   refine Fintype.linearIndependent_iff.mp (linearIndependent_basisPoly hk hpq hq) c
     (Polynomial.eq_of_infinite_eval_eq _ _ ((Set.Ioo_infinite hq).mono fun x hx ↦ ?_))

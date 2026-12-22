@@ -59,6 +59,12 @@ theorem that no vertex of an isolate-free finite graph belongs to every minimum 
   `SimpleGraph.IsForcingSeq.isMinimumZeroForcingSet_neighbor_trade`,
   `SimpleGraph.exists_isMinimumZeroForcingSet_notMem`,
   `SimpleGraph.exists_ne_isMinimumZeroForcingSet`.
+
+## References
+
+* Novi H. Bong, Joshua Carlson, Bryan Curtis, Ruth Haas, Leslie Hogben, *Isomorphisms and
+  properties of TAR reconfiguration graphs for zero forcing and other $X$-set parameters*,
+  arXiv:2205.09668 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,10 +248,10 @@ theorem isZeroForcingSet_connectedComponents_iff {V : Type*} (G : SimpleGraph V)
   refine forall_congr' fun c ↦ ?_
   suffices Sigma.mk c ⁻¹' (G.connectedComponentSigmaIso '' S) = (Subtype.val : c → V) ⁻¹' S by
     rw [this]
-  ext x; refine ⟨fun ⟨v, hv, heq⟩ ↦ ?_, fun hx ↦ ⟨x.1, hx, ?_⟩⟩
+  ext x; refine ⟨fun ⟨v, hv, heq⟩ ↦ ?_, fun hx ↦ ⟨x.val, hx, ?_⟩⟩
   · have hsymm := congrArg G.connectedComponentSigmaIso.symm heq
     simp only [RelIso.symm_apply_apply, connectedComponentSigmaIso_symm_apply] at hsymm
-    change x.1 ∈ S; exact hsymm ▸ hv
+    change x.val ∈ S; exact hsymm ▸ hv
   · exact G.connectedComponentSigmaIso.symm.injective (by simp)
 
 end DisjointUnions
@@ -354,12 +360,12 @@ lemma coeff_zeroForcingPolynomial [Fintype V] (G : SimpleGraph V) (k : ℕ) :
 private def zeroForcingSetsOfCardEquiv [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) (k : ℕ) :
     G.zeroForcingSetsOfCard k ≃ H.zeroForcingSetsOfCard k where
-  toFun S := ⟨S.1.map e.toEquiv.toEmbedding, by
-    have hS := (G.mem_zeroForcingSetsOfCard k S.1).mp S.2
-    simpa [Finset.coe_map, hS.2] using (e.isZeroForcingSet_image_iff (S.1 : Set V)).mpr hS.1⟩
-  invFun T := ⟨T.1.map e.symm.toEquiv.toEmbedding, by
-    have hT := (H.mem_zeroForcingSetsOfCard k T.1).mp T.2
-    simpa [Finset.coe_map, hT.2] using (e.symm.isZeroForcingSet_image_iff (T.1 : Set W)).mpr hT.1⟩
+  toFun S := ⟨S.val.map e.toEquiv.toEmbedding, by
+    have hS := (G.mem_zeroForcingSetsOfCard k S.val).mp S.property
+    simpa [Finset.coe_map, hS.2] using (e.isZeroForcingSet_image_iff (S.val : Set V)).mpr hS.1⟩
+  invFun T := ⟨T.val.map e.symm.toEquiv.toEmbedding, by
+    have hT := (H.mem_zeroForcingSetsOfCard k T.val).mp T.property
+    simpa [Finset.coe_map, hT.2] using (e.symm.isZeroForcingSet_image_iff (T.val : Set W)).mpr hT.1⟩
   left_inv S := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext x; simp
   right_inv T := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext y; simp
 
@@ -379,22 +385,23 @@ private def zeroForcingFinsetsSumEquiv [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊕g H).zeroForcingFinsets ≃ G.zeroForcingFinsets × H.zeroForcingFinsets where
   toFun S :=
-    (⟨S.1.toLeft, (G.mem_zeroForcingFinsets _).mpr <| by
-        have h := ((isZeroForcingSet_sum_iff G H (S.1 : Set (V ⊕ W))).mp
-          (((G ⊕g H).mem_zeroForcingFinsets _).mp S.2)).1
-        rwa [show Sum.inl ⁻¹' (S.1 : Set (V ⊕ W)) = (S.1.toLeft : Set V) by ext; simp] at h⟩,
-     ⟨S.1.toRight, (H.mem_zeroForcingFinsets _).mpr <| by
-        have h := ((isZeroForcingSet_sum_iff G H (S.1 : Set (V ⊕ W))).mp
-          (((G ⊕g H).mem_zeroForcingFinsets _).mp S.2)).2
-        rwa [show Sum.inr ⁻¹' (S.1 : Set (V ⊕ W)) = (S.1.toRight : Set W) by ext; simp] at h⟩)
+    (⟨S.val.toLeft, (G.mem_zeroForcingFinsets _).mpr <| by
+        have h := ((isZeroForcingSet_sum_iff G H (S.val : Set (V ⊕ W))).mp
+          (((G ⊕g H).mem_zeroForcingFinsets _).mp S.property)).1
+        rwa [show Sum.inl ⁻¹' (S.val : Set (V ⊕ W)) = (S.val.toLeft : Set V) by ext; simp] at h⟩,
+     ⟨S.val.toRight, (H.mem_zeroForcingFinsets _).mpr <| by
+        have h := ((isZeroForcingSet_sum_iff G H (S.val : Set (V ⊕ W))).mp
+          (((G ⊕g H).mem_zeroForcingFinsets _).mp S.property)).2
+        rwa [show Sum.inr ⁻¹' (S.val : Set (V ⊕ W)) = (S.val.toRight : Set W) by ext; simp] at h⟩)
   invFun p :=
-    ⟨p.1.1.disjSum p.2.1, ((G ⊕g H).mem_zeroForcingFinsets _).mpr <| by
+    ⟨p.1.val.disjSum p.2.val, ((G ⊕g H).mem_zeroForcingFinsets _).mpr <| by
       rw [isZeroForcingSet_sum_iff,
-        show Sum.inl ⁻¹' ((p.1.1.disjSum p.2.1 : Finset (V ⊕ W)) : Set (V ⊕ W)) =
-          (p.1.1 : Set V) by ext; simp,
-        show Sum.inr ⁻¹' ((p.1.1.disjSum p.2.1 : Finset (V ⊕ W)) : Set (V ⊕ W)) =
-          (p.2.1 : Set W) by ext; simp]
-      exact ⟨(G.mem_zeroForcingFinsets _).mp p.1.2, (H.mem_zeroForcingFinsets _).mp p.2.2⟩⟩
+        show Sum.inl ⁻¹' ((p.1.val.disjSum p.2.val : Finset (V ⊕ W)) : Set (V ⊕ W)) =
+          (p.1.val : Set V) by ext; simp,
+        show Sum.inr ⁻¹' ((p.1.val.disjSum p.2.val : Finset (V ⊕ W)) : Set (V ⊕ W)) =
+          (p.2.val : Set W) by ext; simp]
+      exact ⟨(G.mem_zeroForcingFinsets _).mp p.1.property,
+          (H.mem_zeroForcingFinsets _).mp p.2.property⟩⟩
   left_inv S := Subtype.ext Finset.toLeft_disjSum_toRight
   right_inv p := Prod.ext (Subtype.ext Finset.toLeft_disjSum) (Subtype.ext Finset.toRight_disjSum)
 
@@ -433,9 +440,9 @@ theorem isZeroForcingSet_insert_image_of_deleteVertex {G : SimpleGraph V} {u : V
   · rcases ((G.deleteVertex u).mem_zeroForcingStep A y).mp hy with hyA | ⟨x, hzf⟩
     · exact G.subset_zeroForcingStep _ (Set.mem_insert_of_mem u ⟨y, hyA, rfl⟩)
     · rw [zeroForces_iff] at hzf
-      refine (G.mem_zeroForcingStep _ y.1).mpr (Or.inr ⟨x.1, (G.zeroForces_iff _ _ _).mpr
+      refine (G.mem_zeroForcingStep _ y.val).mpr (Or.inr ⟨x.val, (G.zeroForces_iff _ _ _).mpr
         ⟨Set.mem_insert_of_mem u ⟨x, hzf.1, rfl⟩,
-          fun hm ↦ (Set.mem_insert_iff.mp hm).elim y.2 fun ⟨y', hy'A, hy'eq⟩ ↦
+          fun hm ↦ (Set.mem_insert_iff.mp hm).elim y.property fun ⟨y', hy'A, hy'eq⟩ ↦
             hzf.2.1 ((Subtype.ext hy'eq) ▸ hy'A),
           (G.deleteVertex_adj u x y).mp hzf.2.2.1, fun w haw hwA ↦ ?_⟩⟩)
       have hwu : w ≠ u := fun heq ↦ hwA (Set.mem_insert_iff.mpr (Or.inl heq))
@@ -450,7 +457,7 @@ theorem IsForcingSeq.isZeroForcingSet_deleteVertex_of_notMem_map_fst {G : Simple
     (huniv : B ∪ {v | v ∈ L.map Prod.snd} = Set.univ) (huB : u ∈ B) (huF : u ∉ L.map Prod.fst) :
     (G.deleteVertex u).IsZeroForcingSet (Subtype.val ⁻¹' B) := by
   have ha_ne : ∀ i : Fin L.length, L[i].1 ≠ u := fun i heq ↦
-    huF (List.mem_map.mpr ⟨L[i], List.getElem_mem i.2, heq⟩)
+    huF (List.mem_map.mpr ⟨L[i], List.getElem_mem i.isLt, heq⟩)
   have hb_ne : ∀ i : Fin L.length, L[i].2 ≠ u := fun i heq ↦ ((G.isForcingSeq_iff B L).mp hL i).2.1
     ((mem_forcingPrefix B L i L[i].2).mpr (Or.inl (heq ▸ huB)))
   let L' : List ({v : V // v ≠ u} × {v : V // v ≠ u}) :=
@@ -458,21 +465,21 @@ theorem IsForcingSeq.isZeroForcingSet_deleteVertex_of_notMem_map_fst {G : Simple
   have hmap_snd : (L'.map Prod.snd).map Subtype.val = L.map Prod.snd :=
     List.ext_getElem (by simp [L']) fun _ _ _ ↦ by simp [L']
   have hmem_val : ∀ {l : List {v : V // v ≠ u}} {x : {v : V // v ≠ u}},
-      x ∈ l ↔ x.1 ∈ l.map Subtype.val := ⟨fun h ↦ List.mem_map_of_mem h,
+      x ∈ l ↔ x.val ∈ l.map Subtype.val := ⟨fun h ↦ List.mem_map_of_mem h,
     fun h ↦ let ⟨y, hy, heq⟩ := List.mem_map.mp h; Subtype.ext heq ▸ hy⟩
   have hpref : ∀ (k : ℕ) (x : {v : V // v ≠ u}),
-      x ∈ forcingPrefix (Subtype.val ⁻¹' B) L' k ↔ x.1 ∈ forcingPrefix B L k := fun k x ↦ by
+      x ∈ forcingPrefix (Subtype.val ⁻¹' B) L' k ↔ x.val ∈ forcingPrefix B L k := fun k x ↦ by
     simp only [mem_forcingPrefix, Set.mem_preimage]
     rw [hmem_val, List.map_take, List.map_take, hmap_snd, ← List.map_take]
   refine isZeroForcingSet_of_isForcingSeq ((isForcingSeq_iff _ _ _).mpr fun i ↦ ?_)
-    (Set.eq_univ_iff_forall.mpr fun x ↦ (huniv ▸ Set.mem_univ x.1 : x.1 ∈ B ∪ _).imp_right
+    (Set.eq_univ_iff_forall.mpr fun x ↦ (huniv ▸ Set.mem_univ x.val : x.val ∈ B ∪ _).imp_right
       fun hxL ↦ hmem_val.mpr (hmap_snd.symm ▸ hxL))
-  let i₀ : Fin L.length := ⟨i.1, by simpa [L'] using i.2⟩
+  let i₀ : Fin L.length := ⟨i.val, by simpa [L'] using i.isLt⟩
   have hfi := (G.zeroForces_iff _ _ _).mp ((G.isForcingSeq_iff B L).mp hL i₀)
   rw [show L'[i] = (⟨L[i₀].1, ha_ne i₀⟩, ⟨L[i₀].2, hb_ne i₀⟩) by simp [L', i₀], zeroForces_iff]
-  exact ⟨(hpref i.1 _).mpr hfi.1, fun hm ↦ hfi.2.1 ((hpref i.1 _).mp hm),
+  exact ⟨(hpref i.val _).mpr hfi.1, fun hm ↦ hfi.2.1 ((hpref i.val _).mp hm),
     (G.deleteVertex_adj u _ _).mpr hfi.2.2.1, fun w haw hwP ↦ Subtype.ext <|
-      hfi.2.2.2 w.1 ((G.deleteVertex_adj u _ _).mp haw) fun hm ↦ hwP ((hpref i.1 w).mpr hm)⟩
+      hfi.2.2.2 w.val ((G.deleteVertex_adj u _ _).mp haw) fun hm ↦ hwP ((hpref i.val w).mpr hm)⟩
 
 end VertexDeletion
 
@@ -517,35 +524,35 @@ theorem IsForcingSeq.isForcingSeq_forcingReversal {G : SimpleGraph V} {B : Set V
   have hnodup_fst : (L.map Prod.fst).Nodup := hL.isZGrundySeq_map_fst.nodup
   have hnodup_snd : (L.map Prod.snd).Nodup := hL.nodup_map_snd
   rw [isForcingSeq_iff]; intro k
-  have hk : k.1 < L.length := by simpa using k.2
-  let j : Fin L.length := ⟨L.length - 1 - k.1, by omega⟩
-  have hj_val : j.1 = L.length - 1 - k.1 := rfl
+  have hk : k.val < L.length := by simpa using k.isLt
+  let j : Fin L.length := ⟨L.length - 1 - k.val, by omega⟩
+  have hj_val : j.val = L.length - 1 - k.val := rfl
   have hget : (forcingReversalSeq L)[k] = (L[j].2, L[j].1) := by
-    change (forcingReversalSeq L)[k.1] = (L[j.1].2, L[j.1].1)
+    change (forcingReversalSeq L)[k.val] = (L[j.val].2, L[j.val].1)
     simp [forcingReversalSeq_def, Prod.swap, hj_val]
-  have hpref : forcingPrefix (forcingReversalSet L) (forcingReversalSeq L) k.1 =
-      {v : V | ∀ i : Fin L.length, i.1 ≤ j.1 → v ≠ L[i].1} := by
+  have hpref : forcingPrefix (forcingReversalSet L) (forcingReversalSeq L) k.val =
+      {v : V | ∀ i : Fin L.length, i.val ≤ j.val → v ≠ L[i].1} := by
     ext v; simp only [mem_forcingPrefix, mem_forcingReversalSet, Set.mem_ofPred_eq]
-    have htake : v ∈ ((forcingReversalSeq L).take k.1).map Prod.snd ↔
-        ∃ i : Fin L.length, j.1 < i.1 ∧ L[i].1 = v := by
+    have htake : v ∈ ((forcingReversalSeq L).take k.val).map Prod.snd ↔
+        ∃ i : Fin L.length, j.val < i.val ∧ L[i].1 = v := by
       simp only [List.mem_map, List.mem_take_iff_getElem, length_forcingReversalSeq]
       refine ⟨fun ⟨p, ⟨r, hr, hp⟩, hv⟩ ↦ ?_, fun ⟨i, hij, hiv⟩ ↦ ?_⟩
-      · have hrk : r < k.1 := (lt_min_iff.mp hr).1
+      · have hrk : r < k.val := (lt_min_iff.mp hr).1
         refine ⟨⟨L.length - 1 - r, by omega⟩, by simp only [hj_val]; omega, ?_⟩
         simpa [forcingReversalSeq_def, Prod.swap, ← hp] using hv
-      · have hi_lt : i.1 < L.length := i.2
-        refine ⟨(L[i].2, L[i].1), ⟨L.length - 1 - i.1, lt_min (by omega) (by omega), ?_⟩, hiv⟩
-        have hidx : L.length - 1 - (L.length - 1 - i.1) = i.1 := by omega
+      · have hi_lt : i.val < L.length := i.isLt
+        refine ⟨(L[i].2, L[i].1), ⟨L.length - 1 - i.val, lt_min (by omega) (by omega), ?_⟩, hiv⟩
+        have hidx : L.length - 1 - (L.length - 1 - i.val) = i.val := by omega
         simp [forcingReversalSeq_def, Prod.swap, hidx]
     rw [htake]; refine ⟨fun h i hij hvi ↦ ?_, fun h ↦ ?_⟩
     · rcases h with hnot | ⟨i', hlt, hi'⟩
-      · exact hnot (List.mem_map.mpr ⟨L[i], List.getElem_mem i.2, hvi.symm⟩)
-      · have heq : (L.map Prod.fst)[i.1]'(by simp) = (L.map Prod.fst)[i'.1]'(by simp) := by
+      · exact hnot (List.mem_map.mpr ⟨L[i], List.getElem_mem i.isLt, hvi.symm⟩)
+      · have heq : (L.map Prod.fst)[i.val]'(by simp) = (L.map Prod.fst)[i'.val]'(by simp) := by
           simp only [List.getElem_map]; simp only [Fin.getElem_fin] at hvi hi'
           exact hvi.symm.trans hi'.symm
-        have hinj : i.1 = i'.1 := Fin.mk.inj <|
-          (List.nodup_iff_injective_getElem.mp hnodup_fst) (a₁ := ⟨i.1, by simp⟩)
-            (a₂ := ⟨i'.1, by simp⟩) heq
+        have hinj : i.val = i'.val := Fin.mk.inj <|
+          (List.nodup_iff_injective_getElem.mp hnodup_fst) (a₁ := ⟨i.val, by simp⟩)
+            (a₂ := ⟨i'.val, by simp⟩) heq
         omega
     · by_cases hmem : v ∈ L.map Prod.fst
       · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hmem; obtain ⟨r, hr, rfl⟩ := List.getElem_of_mem hp
@@ -564,11 +571,11 @@ theorem IsForcingSeq.isForcingSeq_forcingReversal {G : SimpleGraph V} {B : Set V
     · have hfi := (G.zeroForces_iff _ _ _).mp ((G.isForcingSeq_iff B L).mp hL i)
       have hjeq : L[j].2 = L[i].2 :=
         hfi.2.2.2 L[j].2 hadj.symm fun hm ↦ hfj.2.1 (forcingPrefix_mono B L hlt_ij.le hm)
-      have heq : (L.map Prod.snd)[j.1]'(by simp) = (L.map Prod.snd)[i.1]'(by simp) := by
+      have heq : (L.map Prod.snd)[j.val]'(by simp) = (L.map Prod.snd)[i.val]'(by simp) := by
         simp only [Fin.getElem_fin] at hjeq; simpa only [List.getElem_map] using hjeq
-      have hinj : j.1 = i.1 := Fin.mk.inj <|
-        (List.nodup_iff_injective_getElem.mp hnodup_snd) (a₁ := ⟨j.1, by simp⟩)
-          (a₂ := ⟨i.1, by simp⟩) heq
+      have hinj : j.val = i.val := Fin.mk.inj <|
+        (List.nodup_iff_injective_getElem.mp hnodup_snd) (a₁ := ⟨j.val, by simp⟩)
+          (a₂ := ⟨i.val, by simp⟩) heq
       omega
 
 /-- For any forcing sequence `L` in `G`, `forcingReversalSet L` is a zero forcing set of `G`. -/
@@ -646,13 +653,13 @@ theorem IsForcingSeq.neighbor_trade {G : SimpleGraph V} {B : Set V} {v w u : V}
       hz (Set.mem_insert_iff.mpr (Or.inl (hzf₀.2.2.2 z hvz hnB)))
     exact by_contra fun hzu ↦ hz (Set.mem_insert_of_mem w ⟨hzB, hzu⟩)
   | succ k =>
-    have hpref_eq : forcingPrefix (insert w (B \ {u})) ((v, u) :: tail) (k.1 + 1) =
-        forcingPrefix B ((v, w) :: tail) (k.1 + 1) := by
+    have hpref_eq : forcingPrefix (insert w (B \ {u})) ((v, u) :: tail) (k.val + 1) =
+        forcingPrefix B ((v, w) :: tail) (k.val + 1) := by
       simpa only [forcingPrefix_def, List.take_succ_cons, List.map_cons,
         show ∀ (a : V) (l : List V), ({z | z ∈ a :: l} : Set V) = insert a {z | z ∈ l} by
           intro a l; ext; simp] using
-        insert_sdiff_union_cons_eq (T := {z | z ∈ (tail.take k.1).map Prod.snd}) (w := w) huB
-    simpa [hpref_eq] using (G.isForcingSeq_iff B ((v, w) :: tail)).mp hL ⟨k.1 + 1, by simp⟩
+        insert_sdiff_union_cons_eq (T := {z | z ∈ (tail.take k.val).map Prod.snd}) (w := w) huB
+    simpa [hpref_eq] using (G.isForcingSeq_iff B ((v, w) :: tail)).mp hL ⟨k.val + 1, by simp⟩
 
 /-- Neighbor trading preserves the terminal set of colored vertices. -/
 lemma IsForcingSeq.neighbor_trade_union_map_snd_eq {G : SimpleGraph V} {B : Set V} {v w u : V}
@@ -710,28 +717,28 @@ theorem IsForcingSeq.isMinimumZeroForcingSet_neighbor_trade [Finite V] {G : Simp
 private lemma isForcingSeq_append_local {G : SimpleGraph V} {B : Set V} {L₁ L₂ : List (V × V)}
     (h₁ : G.IsForcingSeq B L₁) (h₂ : G.IsForcingSeq (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂) :
     G.IsForcingSeq B (L₁ ++ L₂) := by
-  rw [isForcingSeq_iff] at h₁ h₂ ⊢; intro i; by_cases hi : i.1 < L₁.length
-  · rw [show forcingPrefix B (L₁ ++ L₂) i.1 = forcingPrefix B L₁ i.1 by
+  rw [isForcingSeq_iff] at h₁ h₂ ⊢; intro i; by_cases hi : i.val < L₁.length
+  · rw [show forcingPrefix B (L₁ ++ L₂) i.val = forcingPrefix B L₁ i.val by
       simp [forcingPrefix_def, List.take_append_of_le_length hi.le]]
-    simpa [List.getElem_append_left hi] using h₁ ⟨i.1, hi⟩
-  · have hlen : i.1 < L₁.length + L₂.length := List.length_append ▸ i.2
-    rw [show forcingPrefix B (L₁ ++ L₂) i.1 =
-        forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ (i.1 - L₁.length) by
+    simpa [List.getElem_append_left hi] using h₁ ⟨i.val, hi⟩
+  · have hlen : i.val < L₁.length + L₂.length := List.length_append ▸ i.isLt
+    rw [show forcingPrefix B (L₁ ++ L₂) i.val =
+        forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ (i.val - L₁.length) by
       ext v; simp only [mem_forcingPrefix, List.take_append,
         List.take_of_length_le (Nat.le_of_not_lt hi), List.map_append, List.mem_append,
         Set.mem_union, Set.mem_ofPred_eq]; tauto]
-    simpa [List.getElem_append_right (Nat.le_of_not_lt hi)] using h₂ ⟨i.1 - L₁.length, by omega⟩
+    simpa [List.getElem_append_right (Nat.le_of_not_lt hi)] using h₂ ⟨i.val - L₁.length, by omega⟩
 
 private lemma isForcingSeq_right_of_append {G : SimpleGraph V} {B : Set V} {L₁ L₂ : List (V × V)}
     (h : G.IsForcingSeq B (L₁ ++ L₂)) : G.IsForcingSeq (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ := by
   rw [isForcingSeq_iff] at h ⊢; intro j
-  have hpref : forcingPrefix B (L₁ ++ L₂) (L₁.length + j.1) =
-      forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ j.1 := by
+  have hpref : forcingPrefix B (L₁ ++ L₂) (L₁.length + j.val) =
+      forcingPrefix (B ∪ {v | v ∈ L₁.map Prod.snd}) L₂ j.val := by
     ext v; simp only [mem_forcingPrefix, List.take_append,
       List.take_of_length_le (Nat.le_add_right _ _), Nat.add_sub_cancel_left, List.map_append,
       List.mem_append, Set.mem_union, Set.mem_ofPred_eq]; tauto
-  simpa [hpref, List.getElem_append_right (Nat.le_add_right L₁.length j.1)] using
-    h ⟨L₁.length + j.1, by simp⟩
+  simpa [hpref, List.getElem_append_right (Nat.le_add_right L₁.length j.val)] using
+    h ⟨L₁.length + j.val, by simp⟩
 
 private lemma exists_split_first_adj {G : SimpleGraph V} {L : List (V × V)} {x : V}
     (hex : ∃ p ∈ L, G.Adj p.1 x) : ∃ (L₁ : List (V × V)) (a b : V) (L₂ : List (V × V)),
@@ -752,12 +759,12 @@ private lemma isForcingSeq_sdiff_of_forall_not_adj {G : SimpleGraph V} {B : Set 
     (hxSnd : x ∉ L.map Prod.snd) (hno : ∀ p ∈ L, ¬ G.Adj p.1 x) : G.IsForcingSeq (B \ {x}) L := by
   rw [isForcingSeq_iff]; intro i
   have hfi := (G.zeroForces_iff _ _ _).mp ((G.isForcingSeq_iff B L).mp hL i)
-  have hmem_i : L[i] ∈ L := List.getElem_mem i.2
-  have hpref : ∀ z : V, z ∈ forcingPrefix (B \ {x}) L i.1 ↔
-      z ∈ forcingPrefix B L i.1 ∧ z ≠ x := fun z ↦ by
+  have hmem_i : L[i] ∈ L := List.getElem_mem i.isLt
+  have hpref : ∀ z : V, z ∈ forcingPrefix (B \ {x}) L i.val ↔
+      z ∈ forcingPrefix B L i.val ∧ z ≠ x := fun z ↦ by
     simp only [mem_forcingPrefix, Set.mem_sdiff, Set.mem_singleton_iff]
     exact ⟨fun h ↦ h.elim (fun ⟨hz, hzx⟩ ↦ ⟨Or.inl hz, hzx⟩) fun htake ↦
-        ⟨Or.inr htake, fun hzx ↦ hxSnd (List.take_subset i.1 (L.map Prod.snd)
+        ⟨Or.inr htake, fun hzx ↦ hxSnd (List.take_subset i.val (L.map Prod.snd)
           (by rwa [List.map_take, hzx] at htake))⟩,
       fun ⟨hz, hzx⟩ ↦ hz.elim (fun hzB ↦ Or.inl ⟨hzB, hzx⟩) Or.inr⟩
   exact (zeroForces_iff _ _ _ _).mpr
@@ -789,17 +796,17 @@ theorem exists_isMinimumZeroForcingSet_notMem [Finite V] {G : SimpleGraph V}
         let B : Set V := insert b (B₀ \ {x})
         have hL₁_B : G.IsForcingSeq B L₁ := by
           have hL₁₀ : G.IsForcingSeq B₀ L₁ := (isForcingSeq_iff _ _ _).mpr fun j ↦ by
-            have hstep := (G.isForcingSeq_iff B₀ (L₁ ++ (a, b) :: L₂)).mp hL ⟨j.1, by simp; omega⟩
-            simp only [Fin.getElem_fin, List.getElem_append_left j.2] at hstep
-            simpa [forcingPrefix_def, List.take_append_of_le_length j.2.le] using hstep
+            have hstep := (G.isForcingSeq_iff B₀ (L₁ ++ (a, b) :: L₂)).mp hL ⟨j.val, by simp; omega⟩
+            simp only [Fin.getElem_fin, List.getElem_append_left j.isLt] at hstep
+            simpa [forcingPrefix_def, List.take_append_of_le_length j.isLt.le] using hstep
           have hL₁_diff := isForcingSeq_sdiff_of_forall_not_adj hL₁₀
             (fun hm ↦ hxF (by simp [hm])) hxSnd hno
           rw [isForcingSeq_iff] at hL₁_diff ⊢; intro j
           have hstep := (G.zeroForces_iff _ _ _).mp (hL₁_diff j)
           have hwb : L₁[j].2 ≠ b := fun heq ↦ (List.disjoint_of_nodup_append
             (by simpa using hnodup : (L₁.map Prod.snd ++ b :: L₂.map Prod.snd).Nodup))
-            (List.mem_map.mpr ⟨L₁[j], List.getElem_mem j.2, heq⟩) List.mem_cons_self
-          have hsub : forcingPrefix (B₀ \ {x}) L₁ j.1 ⊆ forcingPrefix B L₁ j.1 :=
+            (List.mem_map.mpr ⟨L₁[j], List.getElem_mem j.isLt, heq⟩) List.mem_cons_self
+          have hsub : forcingPrefix (B₀ \ {x}) L₁ j.val ⊆ forcingPrefix B L₁ j.val :=
             fun z hz ↦ hz.imp_left (Set.mem_insert_of_mem b)
           exact (G.zeroForces_iff _ _ _).mpr ⟨hsub hstep.1,
             fun hm ↦ hm.elim (fun hmB ↦ (Set.mem_insert_iff.mp hmB).elim hwb
@@ -856,7 +863,7 @@ theorem exists_ne_isMinimumZeroForcingSet [Finite V] [Nonempty V] {G : SimpleGra
     (hiso : ∀ v : V, ¬ G.IsIsolated v) :
     ∃ B₁ B₂ : Set V, B₁ ≠ B₂ ∧ G.IsMinimumZeroForcingSet B₁ ∧ G.IsMinimumZeroForcingSet B₂ := by
   obtain ⟨B₁, hB₁⟩ := G.exists_isMinimumZeroForcingSet
-  obtain ⟨x, hx⟩ : B₁.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦ not_isEmpty_of_nonempty V
+  obtain ⟨x, hx⟩ : B₁.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦ not_isEmpty_of_nonempty V
     (G.isZeroForcingSet_empty_iff.mp (h ▸ ((G.isMinimumZeroForcingSet_iff B₁).mp hB₁).1))
   obtain ⟨B₂, hB₂, hx₂⟩ := exists_isMinimumZeroForcingSet_notMem hiso x
   exact ⟨B₁, B₂, fun heq ↦ hx₂ (heq ▸ hx), hB₁, hB₂⟩

@@ -17,6 +17,11 @@ submodules, categorical complexes and cohomology (`secondaryHochschildCohomology
 triples), Connes' secondary SBI long exact sequence (`secondaryToHochschild`, `secondaryConnesB`,
 `secondaryPeriodicity`, `secondaryPeriodicityRat`), and the base-ring (`B = R`) reduction to
 ordinary Hochschild and cyclic cohomology.
+
+## References
+
+* Kylie Bennett, Elizabeth Heil, Jacob Laubacher, *Secondary Hochschild cohomology and
+  derivations*, arXiv:2302.11620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -30,12 +35,12 @@ namespace RingTheory
 private def subtypeLinearEquiv {R E₁ E₂ : Type*} [Semiring R] [AddCommMonoid E₁] [Module R E₁]
     [AddCommMonoid E₂] [Module R E₂] (e : E₁ ≃ₗ[R] E₂) (p : Submodule R E₁)
     (q : Submodule R E₂) (h : ∀ x, x ∈ p ↔ e x ∈ q) : p ≃ₗ[R] q where
-  toFun x := ⟨e x.1, (h x.1).1 x.2⟩
-  invFun y := ⟨e.symm y.1, (h _).2 (by rw [LinearEquiv.apply_symm_apply]; exact y.2)⟩
+  toFun x := ⟨e x.val, (h x.val).1 x.property⟩
+  invFun y := ⟨e.symm y.val, (h _).2 (by rw [LinearEquiv.apply_symm_apply]; exact y.property)⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 /-! ### 1. Secondary Cohomology Definitions and Basic API -/
 
@@ -319,7 +324,7 @@ def secondaryHochschildCohomologyZeroEquiv :
     (f : secondaryHochschildCocycles ε M 0) :
     (secondaryHochschildCohomologyZeroEquiv ε M
       (secondaryHochschildCohomology.mk ε M 0 f) : A →ₗ[R] M) =
-      secondaryCochainZeroEquiv R A B M f.1 := by
+      secondaryCochainZeroEquiv R A B M f.val := by
   have h := (secondaryHochschildCohomology.zeroEquiv ε M).symm_apply_apply f
   rw [secondaryHochschildCohomology.zeroEquiv_apply] at h
   simp [secondaryHochschildCohomologyZeroEquiv, subtypeLinearEquiv, h]
@@ -328,9 +333,9 @@ def secondaryHochschildCohomologyZeroEquiv :
 @[simp] theorem secondaryHochschildCohomologyZeroEquiv_symm_apply
     (g : secondaryTraceSubmodule R A M) :
     (secondaryHochschildCohomologyZeroEquiv ε M).symm g = secondaryHochschildCohomology.mk ε M 0
-      ⟨(secondaryCochainZeroEquiv R A B M).symm g.1,
+      ⟨(secondaryCochainZeroEquiv R A B M).symm g.val,
         (secondaryCochainZeroEquiv_mem_trace_iff _).1
-          (by rw [LinearEquiv.apply_symm_apply]; exact g.2)⟩ := by
+          (by rw [LinearEquiv.apply_symm_apply]; exact g.property)⟩ := by
   apply (secondaryHochschildCohomologyZeroEquiv ε M).injective; rw [LinearEquiv.apply_symm_apply]
   apply Subtype.ext; simp [secondaryHochschildCohomologyZeroEquiv_apply]
 
@@ -441,7 +446,7 @@ theorem secondaryToHochschild_def (n : ℕ) : secondaryToHochschild ε M n =
 @[simp] theorem secondaryToHochschild_mk {n : ℕ} (f : secondaryCyclicCocycles ε M n) :
     secondaryToHochschild ε M n (secondaryCyclicCohomology.mk ε M n f) =
       secondaryHochschildCohomology.mk ε M n
-        ⟨f, CocyclicCochainComplex.mem_hochschildCocycles_of_mem_cyclicCocycles f.2⟩ :=
+        ⟨f, CocyclicCochainComplex.mem_hochschildCocycles_of_mem_cyclicCocycles f.property⟩ :=
   (secondaryCocyclicComplex ε M).toHochschild_mk f
 
 /-- Connes' boundary map `B^* : HHⁿ⁺¹(A, B, ε; M) ⟶ HCⁿ(A, B, ε; M)`. -/
@@ -459,7 +464,7 @@ theorem secondaryConnesB_def (n : ℕ) : secondaryConnesB ε M n =
       secondaryCyclicCohomology.mk ε M n
         ⟨⟨(secondaryExtraDegeneracy ε M).connesB n f,
           (secondaryExtraDegeneracy ε M).connesB_mem_cyclicCochains _⟩,
-          (secondaryExtraDegeneracy ε M).connesB_mem_cyclicCocycles f.2⟩ :=
+          (secondaryExtraDegeneracy ε M).connesB_mem_cyclicCocycles f.property⟩ :=
   (secondaryExtraDegeneracy ε M).connesBMap_mk f
 
 /-- Connes' periodicity operator `S^* : HC^m(A, B, ε; M) ⟶ HC^(m+2)(A, B, ε; M)` when
@@ -598,13 +603,13 @@ def secondaryCyclicCochainBaseEquiv (n : ℕ) :
     (f : secondaryCyclicCochains (AlgebraTriple.ofBase R A) M n) :
     (secondaryCyclicCochainBaseEquiv R A M n f :
         MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) =
-      secondaryCochainBaseEquiv R A M n f.1 := by rfl
+      secondaryCochainBaseEquiv R A M n f.val := by rfl
 
 /-- The underlying secondary cochain of `(secondaryCyclicCochainBaseEquiv R A M n).symm φ`. -/
 @[simp] theorem coe_secondaryCyclicCochainBaseEquiv_symm_apply {n : ℕ}
     (φ : TauCeti.cyclicCochains R A M n) :
     ((secondaryCyclicCochainBaseEquiv R A M n).symm φ : SecondaryCochain R A R M n) =
-      (secondaryCochainBaseEquiv R A M n).symm φ.1 := by rfl
+      (secondaryCochainBaseEquiv R A M n).symm φ.val := by rfl
 
 /-- `B = R` secondary Hochschild cocycles correspond to `TauCeti.hochschildCocycles`. -/
 theorem secondaryCochainBaseEquiv_mem_hochschildCocycles_iff {n : ℕ}
@@ -636,13 +641,13 @@ def secondaryHochschildCocyclesBaseEquiv (n : ℕ) :
     (f : secondaryHochschildCocycles (AlgebraTriple.ofBase R A) M n) :
     ((secondaryHochschildCocyclesBaseEquiv R A M n f : TauCeti.hochschildCocycles R A M n) :
       MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A) M) =
-      secondaryCochainBaseEquiv R A M n f.1 := by rfl
+      secondaryCochainBaseEquiv R A M n f.val := by rfl
 
 /-- The underlying secondary cochain of `(secondaryHochschildCocyclesBaseEquiv R A M n).symm φ`. -/
 @[simp] theorem coe_secondaryHochschildCocyclesBaseEquiv_symm_apply {n : ℕ}
     (φ : TauCeti.hochschildCocycles R A M n) :
     ((secondaryHochschildCocyclesBaseEquiv R A M n).symm φ : SecondaryCochain R A R M n) =
-      (secondaryCochainBaseEquiv R A M n).symm φ.1 := by rfl
+      (secondaryCochainBaseEquiv R A M n).symm φ.val := by rfl
 
 /-- Equivalence between `B = R` secondary cyclic `n`-cocycles and `TauCeti.cyclicCocycles`. -/
 def secondaryCyclicCocyclesBaseEquiv (n : ℕ) :
@@ -654,14 +659,14 @@ def secondaryCyclicCocyclesBaseEquiv (n : ℕ) :
 @[simp] theorem coe_secondaryCyclicCocyclesBaseEquiv_apply {n : ℕ}
     (f : secondaryCyclicCocycles (AlgebraTriple.ofBase R A) M n) :
     ((secondaryCyclicCocyclesBaseEquiv R A M n f : TauCeti.cyclicCocycles R A M n) :
-      TauCeti.cyclicCochains R A M n) = secondaryCyclicCochainBaseEquiv R A M n f.1 := by rfl
+      TauCeti.cyclicCochains R A M n) = secondaryCyclicCochainBaseEquiv R A M n f.val := by rfl
 
 /-- Underlying secondary cyclic cochain of `(secondaryCyclicCocyclesBaseEquiv R A M n).symm φ`. -/
 @[simp] theorem coe_secondaryCyclicCocyclesBaseEquiv_symm_apply {n : ℕ}
     (φ : TauCeti.cyclicCocycles R A M n) :
     ((secondaryCyclicCocyclesBaseEquiv R A M n).symm φ :
       secondaryCyclicCochains (AlgebraTriple.ofBase R A) M n) =
-      (secondaryCyclicCochainBaseEquiv R A M n).symm φ.1 := by rfl
+      (secondaryCyclicCochainBaseEquiv R A M n).symm φ.val := by rfl
 
 end BaseCochains
 
@@ -817,7 +822,7 @@ def secondaryHochschildComplexBaseIso :
       (TauCeti.hochschildCochainComplexXIso R A M (n + 1)).hom).1 inferInstance
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, secondaryHochschildBaseDegreeIso,
       Iso.trans_hom, Iso.symm_hom, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     rw [TauCeti.hochschildCochainComplex_d_apply, Iso.inv_hom_id_apply,
       ← secondaryCochainBaseEquiv_coboundary,
       ← (secondaryCocyclicComplex (AlgebraTriple.ofBase R A) M).hochschildComplex_d_apply n x,
@@ -847,7 +852,7 @@ def secondaryCyclicComplexBaseIso :
       (TauCeti.cyclicCochainComplexXIso R A M (n + 1)).hom).1 inferInstance
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, secondaryCyclicBaseDegreeIso,
       Iso.trans_hom, Iso.symm_hom, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     rw [TauCeti.cyclicCochainComplex_d_apply, Iso.inv_hom_id_apply]; apply Subtype.ext
     rw [TauCeti.coe_cyclicHochschildCoboundary_apply, coe_secondaryCyclicCochainBaseEquiv_apply,
       ← secondaryCochainBaseEquiv_coboundary, ← CocyclicCochainComplex.coe_cyclicCoboundary_apply,
@@ -875,12 +880,12 @@ def secondaryHochschildCohomologyBaseIso (n : ℕ) :
       (secondaryHochschildCohomology.mk (AlgebraTriple.ofBase R A) M n f) =
       TauCeti.hochschildCohomology.mk R A M n (secondaryHochschildCocyclesBaseEquiv R A M n f) := by
   let C := secondaryCocyclicComplex (AlgebraTriple.ofBase R A) M
-  have hf : C.hochschildComplex.d n (n + 1) ((C.hochschildComplexXIso n).inv f.1) = 0 := by
+  have hf : C.hochschildComplex.d n (n + 1) ((C.hochschildComplexXIso n).inv f.val) = 0 := by
     apply (ModuleCat.mono_iff_injective (C.hochschildComplexXIso (n + 1)).hom).1 inferInstance
     rw [C.hochschildComplex_d_apply, Iso.inv_hom_id_apply,
-      CocyclicCochainComplex.mem_hochschildCocycles_iff.1 f.2, map_zero]
+      CocyclicCochainComplex.mem_hochschildCocycles_iff.1 f.property, map_zero]
   rw [CocyclicCochainComplex.hochschildCohomology.mk_eq_homologyπ f
-      (C.hochschildComplex.moduleCatCyclesMk ((C.hochschildComplexXIso n).inv f.1) (n + 1)
+      (C.hochschildComplex.moduleCatCyclesMk ((C.hochschildComplexXIso n).inv f.val) (n + 1)
         (CochainComplex.next ℕ n) hf) (by simp),
     secondaryHochschildCohomologyBaseIso, HomologicalComplex.homologyMapIso_hom,
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
@@ -919,14 +924,14 @@ def secondaryCyclicCohomologyBaseIso (n : ℕ) :
       (secondaryCyclicCohomology.mk (AlgebraTriple.ofBase R A) M n f) =
       TauCeti.cyclicCohomology.mk R A M n (secondaryCyclicCocyclesBaseEquiv R A M n f) := by
   let C := secondaryCocyclicComplex (AlgebraTriple.ofBase R A) M
-  have hf : C.cyclicComplex.d n (n + 1) ((C.cyclicComplexXIso n).inv f.1) = 0 := by
+  have hf : C.cyclicComplex.d n (n + 1) ((C.cyclicComplexXIso n).inv f.val) = 0 := by
     apply (ModuleCat.mono_iff_injective (C.cyclicComplexXIso (n + 1)).hom).1 inferInstance
     rw [C.cyclicComplex_d_apply, Iso.inv_hom_id_apply, map_zero]
     exact Subtype.ext <| by
       rw [CocyclicCochainComplex.coe_cyclicCoboundary_apply,
-        CocyclicCochainComplex.mem_cyclicCocycles_iff.1 f.2, ZeroMemClass.coe_zero]
+        CocyclicCochainComplex.mem_cyclicCocycles_iff.1 f.property, ZeroMemClass.coe_zero]
   rw [CocyclicCochainComplex.cyclicCohomology.mk_eq_homologyπ f
-      (C.cyclicComplex.moduleCatCyclesMk ((C.cyclicComplexXIso n).inv f.1) (n + 1)
+      (C.cyclicComplex.moduleCatCyclesMk ((C.cyclicComplexXIso n).inv f.val) (n + 1)
         (CochainComplex.next ℕ n) hf) (by simp),
     secondaryCyclicCohomologyBaseIso, HomologicalComplex.homologyMapIso_hom,
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
@@ -964,7 +969,7 @@ def secondaryCyclicCohomologyBaseIso (n : ℕ) :
   simp only [LinearMap.coe_comp, Function.comp_apply, ModuleCat.hom_comp,
     secondaryConnesB_mk, secondaryCyclicCohomologyBaseIso_mk,
     secondaryHochschildCohomologyBaseIso_mk, TauCeti.hochschildCohomology.connesB_mk]
-  congr 1; exact Subtype.ext (Subtype.ext (secondaryCochainBaseEquiv_connesB R A M n f.1))
+  congr 1; exact Subtype.ext (Subtype.ext (secondaryCochainBaseEquiv_connesB R A M n f.val))
 
 end BaseCyclicCohomologyIso
 

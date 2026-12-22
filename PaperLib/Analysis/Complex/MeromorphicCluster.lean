@@ -6,6 +6,8 @@ public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 
 import PaperLib.Analysis.Complex.CasoratiWeierstrass
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Topology.Homotopy.Lifting
@@ -31,6 +33,11 @@ the Riemann sphere `OnePoint ℂ`:
    `Complex.IsClassMeromorphic.singularValues_eq_closure_criticalValues_union_asymptoticValues`).
 4. **Concrete witnesses & counterexamples** (`Complex.squareSphere`, `Complex.expSphere`,
    `Complex.not_isClassMeromorphic_const`, `Complex.not_isClassMeromorphic_id_singleton_infty`).
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -428,55 +435,64 @@ private lemma isEvenlyCovered_of_isRegularValue (hf : IsClassMeromorphic E f) {v
     IsEvenlyCovered (Eᶜ.domRestrict f) v ((Eᶜ.domRestrict f) ⁻¹' {v}) := by
   obtain ⟨V, hV_open, hvV, -, hV_br⟩ := hv
   have hcf := continuousOn_iff_continuous_domRestrict.mp hf.continuousOn; choose F hF using hV_br
-  have fib_mem : ∀ x : (Eᶜ.domRestrict f) ⁻¹' {v}, x.1.1 ∈ Eᶜ ∩ f ⁻¹' V :=
-    fun x ↦ ⟨x.1.2, by change f x.1.1 ∈ V; rw [show f x.1.1 = v from x.2]; exact hvV⟩
+  have fib_mem : ∀ x : (Eᶜ.domRestrict f) ⁻¹' {v}, x.val.val ∈ Eᶜ ∩ f ⁻¹' V :=
+    fun x ↦ ⟨x.val.property, by
+      change f x.val.val ∈ V
+      rw [show f x.val.val = v from x.property]
+      exact hvV⟩
   have hdisc : DiscreteTopology ((Eᶜ.domRestrict f) ⁻¹' {v}) :=
     discreteTopology_iff_isOpen_singleton.mpr fun x ↦ by
       rw [show ({x} : Set ((Eᶜ.domRestrict f) ⁻¹' {v})) = (fun y : (Eᶜ.domRestrict f) ⁻¹' {v} ↦
-          y.1.1) ⁻¹' connectedComponentIn (Eᶜ ∩ f ⁻¹' V) x.1.1 by
+          y.val.val) ⁻¹' connectedComponentIn (Eᶜ ∩ f ⁻¹' V) x.val.val by
         ext y; simp only [mem_preimage, mem_singleton_iff]
         refine ⟨by rintro rfl; exact mem_connectedComponentIn (fib_mem _), fun hyU ↦ ?_⟩
-        have h1 := (hF x.1.1 (fib_mem x)).2.2.2.2.2 hyU
-        have h2 := (hF x.1.1 (fib_mem x)).2.2.2.2.2 (mem_connectedComponentIn (fib_mem x))
-        rw [show f y.1.1 = v from y.2] at h1; rw [show f x.1.1 = v from x.2] at h2
+        have h1 := (hF x.val.val (fib_mem x)).2.2.2.2.2 hyU
+        have h2 := (hF x.val.val (fib_mem x)).2.2.2.2.2 (mem_connectedComponentIn (fib_mem x))
+        rw [show f y.val.val = v from y.property] at h1; rw [show f x.val.val =
+            v from x.property] at h2
         exact Subtype.ext (Subtype.ext (h1.symm.trans h2))]
-      exact (hF x.1.1 (fib_mem x)).2.1.preimage (continuous_subtype_val.comp continuous_subtype_val)
+      exact (hF x.val.val (fib_mem x)).2.1.preimage
+          (continuous_subtypeVal.comp continuous_subtypeVal)
   let toFun : (Eᶜ.domRestrict f) ⁻¹' V → V × ((Eᶜ.domRestrict f) ⁻¹' {v}) := fun y ↦
-    have hFy := hF y.1.1 ⟨y.1.2, y.2⟩
-    (⟨f y.1.1, y.2⟩, ⟨⟨F y.1.1 ⟨y.1.2, y.2⟩ v, hFy.1 (hFy.2.2.2.1.mapsTo hvV)⟩, hFy.2.2.2.2.1 hvV⟩)
+    have hFy := hF y.val.val ⟨y.val.property, y.property⟩
+    (⟨f y.val.val, y.property⟩, ⟨⟨F y.val.val ⟨y.val.property, y.property⟩ v, hFy.1
+        (hFy.2.2.2.1.mapsTo hvV)⟩, hFy.2.2.2.2.1 hvV⟩)
   let invFun : V × ((Eᶜ.domRestrict f) ⁻¹' {v}) → (Eᶜ.domRestrict f) ⁻¹' V := fun wx ↦
-    have hFx := hF wx.2.1.1 (fib_mem wx.2)
-    ⟨⟨F wx.2.1.1 (fib_mem wx.2) wx.1.1, hFx.1 (hFx.2.2.2.1.mapsTo wx.1.2)⟩, by
-      change f (F wx.2.1.1 (fib_mem wx.2) wx.1.1) ∈ V; rw [hFx.2.2.2.2.1 wx.1.2]; exact wx.1.2⟩
+    have hFx := hF wx.2.val.val (fib_mem wx.2)
+    ⟨⟨F wx.2.val.val (fib_mem wx.2) wx.1.val, hFx.1 (hFx.2.2.2.1.mapsTo wx.1.property)⟩, by
+      change f (F wx.2.val.val
+          (fib_mem wx.2) wx.1.val) ∈ V; rw [hFx.2.2.2.2.1 wx.1.property]; exact wx.1.property⟩
   refine ⟨hdisc, V, hvV, hV_open, hV_open.preimage hcf, ⟨⟨toFun, invFun, fun y ↦ ?_,
     fun ⟨⟨w, hw⟩, x⟩ ↦ ?_⟩, continuous_iff_continuousAt.mpr fun y₀ ↦ ?_,
     continuous_iff_continuousAt.mpr fun ⟨⟨w₀, hw₀⟩, x₀⟩ ↦ ?_⟩, fun _ ↦ rfl⟩
-  · have hy : y.1.1 ∈ Eᶜ ∩ f ⁻¹' V := ⟨y.1.2, y.2⟩; have hc := (hF y.1.1 hy).2.2.2.1.mapsTo hvV
+  · have hy : y.val.val ∈ Eᶜ ∩ f ⁻¹' V := ⟨y.val.property, y.property⟩; have hc :=
+      (hF y.val.val hy).2.2.2.1.mapsTo hvV
     refine Subtype.ext (Subtype.ext ((hF _ (connectedComponentIn_subset _ _ hc)).2.2.2.2.2 ?_))
     rw [← connectedComponentIn_eq hc]; exact mem_connectedComponentIn hy
-  · have hFx := hF x.1.1 (fib_mem x); have hyc := hFx.2.2.2.1.mapsTo hw
+  · have hFx := hF x.val.val (fib_mem x); have hyc := hFx.2.2.2.1.mapsTo hw
     refine Prod.ext (Subtype.ext (hFx.2.2.2.2.1 hw)) (Subtype.ext (Subtype.ext ?_))
     dsimp only [toFun, invFun]
     have hinv := (hF _ (connectedComponentIn_subset _ _ hyc)).2.2.2.2.2
       (by rw [← connectedComponentIn_eq hyc]; exact mem_connectedComponentIn (fib_mem x))
-    rwa [show f x.1.1 = v from x.2] at hinv
-  · have hy₀ : y₀.1.1 ∈ Eᶜ ∩ f ⁻¹' V := ⟨y₀.1.2, y₀.2⟩
-    refine ((hcf.comp continuous_subtype_val).subtype_mk _).continuousAt.prodMk ((continuousAt_const
-      (y := (toFun y₀).2)).congr (Filter.eventually_of_mem (((hF y₀.1.1 hy₀).2.1.preimage
-        (continuous_subtype_val.comp continuous_subtype_val)).mem_nhds
+    rwa [show f x.val.val = v from x.property] at hinv
+  · have hy₀ : y₀.val.val ∈ Eᶜ ∩ f ⁻¹' V := ⟨y₀.val.property, y₀.property⟩
+    refine ((hcf.comp continuous_subtypeVal).subtype_mk _).continuousAt.prodMk ((continuousAt_const
+      (y := (toFun y₀).2)).congr (Filter.eventually_of_mem (((hF y₀.val.val hy₀).2.1.preimage
+        (continuous_subtypeVal.comp continuous_subtypeVal)).mem_nhds
         (mem_connectedComponentIn hy₀)) fun y hy ↦ Subtype.ext (Subtype.ext (by
-          have hv_in : F y₀.1.1 hy₀ v ∈ connectedComponentIn (Eᶜ ∩ f ⁻¹' V) y.1.1 := by
-            rw [← connectedComponentIn_eq (show y.1.1 ∈ connectedComponentIn _ y₀.1.1 from hy)]
-            exact (hF y₀.1.1 hy₀).2.2.2.1.mapsTo hvV
-          simpa [(hF y₀.1.1 hy₀).2.2.2.2.1 hvV] using
-            ((hF y.1.1 ⟨y.1.2, y.2⟩).2.2.2.2.2 hv_in).symm))))
-  · have heq_nhds : (fun wx : V × ((Eᶜ.domRestrict f) ⁻¹' {v}) ↦ (invFun wx).1.1) =ᶠ[
-        𝓝 (⟨w₀, hw₀⟩, x₀)] fun wx ↦ F x₀.1.1 (fib_mem x₀) wx.1.1 :=
+          have hv_in : F y₀.val.val hy₀ v ∈ connectedComponentIn (Eᶜ ∩ f ⁻¹' V) y.val.val := by
+            rw [← connectedComponentIn_eq
+                (show y.val.val ∈ connectedComponentIn _ y₀.val.val from hy)]
+            exact (hF y₀.val.val hy₀).2.2.2.1.mapsTo hvV
+          simpa [(hF y₀.val.val hy₀).2.2.2.2.1 hvV] using
+            ((hF y.val.val ⟨y.val.property, y.property⟩).2.2.2.2.2 hv_in).symm))))
+  · have heq_nhds : (fun wx : V × ((Eᶜ.domRestrict f) ⁻¹' {v}) ↦ (invFun wx).val.val) =ᶠ[
+        𝓝 (⟨w₀, hw₀⟩, x₀)] fun wx ↦ F x₀.val.val (fib_mem x₀) wx.1.val :=
       Filter.eventually_of_mem (prod_mem_nhds Filter.univ_mem ((isOpen_discrete _).mem_nhds
         (mem_singleton x₀))) fun wx hwx ↦ by simp only [invFun, mem_singleton_iff.mp hwx.2]
     exact IsInducing.subtypeVal.continuousAt_iff.mpr (IsInducing.subtypeVal.continuousAt_iff.mpr
-      ((((hF x₀.1.1 (fib_mem x₀)).2.2.1.continuousOn.continuousAt (hV_open.mem_nhds hw₀)).comp
-        ((continuous_subtype_val.comp continuous_fst).continuousAt (x := (⟨w₀, hw₀⟩, x₀)))).congr
+      ((((hF x₀.val.val (fib_mem x₀)).2.2.1.continuousOn.continuousAt (hV_open.mem_nhds hw₀)).comp
+        ((continuous_subtypeVal.comp continuous_fst).continuousAt (x := (⟨w₀, hw₀⟩, x₀)))).congr
         heq_nhds.symm))
 
 private lemma isRegularValue_of_isEvenlyCovered (hf : IsClassMeromorphic E f) {v : OnePoint ℂ}
@@ -488,8 +504,9 @@ private lemma isRegularValue_of_isEvenlyCovered (hf : IsClassMeromorphic E f) {v
   set V := (chartAt ℂ v).symm '' Metric.ball (chartAt ℂ v v) r
   refine ⟨V, isOpen_chartBall v r, mem_chartBall_self v hr, isConnected_chartBall v hr, ?_⟩
   intro z hz; set i := (H ⟨⟨z, hz.1⟩, hV_sub hz.2⟩).2
-  let F : OnePoint ℂ → OnePoint ℂ := fun w ↦ if hw : w ∈ W₀ then (H.symm (⟨w, hw⟩, i)).1.1 else z
-  have hF_apply : ∀ w (hw : w ∈ V), F w = (H.symm (⟨w, hV_sub hw⟩, i)).1.1 :=
+  let F : OnePoint ℂ → OnePoint ℂ :=
+      fun w ↦ if hw : w ∈ W₀ then (H.symm (⟨w, hw⟩, i)).val.val else z
+  have hF_apply : ∀ w (hw : w ∈ V), F w = (H.symm (⟨w, hV_sub hw⟩, i)).val.val :=
     fun _ hw ↦ dite_eq_left (hV_sub hw)
   have hFH : ∀ w (hw : w ∈ V), f (F w) = w := fun w hw ↦ by
     rw [hF_apply w hw]
@@ -497,38 +514,38 @@ private lemma isRegularValue_of_isEvenlyCovered (hf : IsClassMeromorphic E f) {v
       (hH (H.symm (⟨w, hV_sub hw⟩, i))).symm
   set U := F '' V
   have hF_cont : ContinuousOn F V := continuousOn_iff_continuous_domRestrict.mpr
-    ((continuous_subtype_val.comp (continuous_subtype_val.comp (H.symm.continuous.comp
-      ((continuous_subtype_val.subtype_mk _).prodMk continuous_const)))).congr
-      fun w ↦ (hF_apply w.1 w.2).symm)
+    ((continuous_subtypeVal.comp (continuous_subtypeVal.comp (H.symm.continuous.comp
+      ((continuous_subtypeVal.subtype_mk _).prodMk continuous_const)))).congr
+      fun w ↦ (hF_apply w.val w.property).symm)
   have hU_sub_pre : U ⊆ Eᶜ ∩ f ⁻¹' V := by rintro _ ⟨w, hw, rfl⟩; exact
-    ⟨(hF_apply w hw).symm ▸ (H.symm (⟨w, hV_sub hw⟩, i)).1.2,
+    ⟨(hF_apply w hw).symm ▸ (H.symm (⟨w, hV_sub hw⟩, i)).val.property,
       by rw [mem_preimage, hFH w hw]; exact hw⟩
   have hzU : z ∈ U := ⟨f z, hz.2, by
     rw [hF_apply (f z) hz.2, show (⟨f z, hV_sub hz.2⟩, i) = H ⟨⟨z, hz.1⟩, hV_sub hz.2⟩ from
       Prod.ext (Subtype.ext (hH ⟨⟨z, hz.1⟩, hV_sub hz.2⟩).symm) rfl, Homeomorph.symm_apply_apply]⟩
   have hpre_open := hf.continuousOn.isOpen_inter_preimage hf.isOpen_compl (isOpen_chartBall v r)
   let φ : ↥(Eᶜ ∩ f ⁻¹' V) → (Eᶜ.domRestrict f) ⁻¹' {v} := fun x ↦
-    (H ⟨⟨x.1, x.2.1⟩, hV_sub x.2.2⟩).2
+    (H ⟨⟨x.val, x.property.1⟩, hV_sub x.property.2⟩).2
   have hφ_cont : Continuous φ := continuous_snd.comp
-    (H.continuous.comp ((continuous_subtype_val.subtype_mk _).subtype_mk _))
+    (H.continuous.comp ((continuous_subtypeVal.subtype_mk _).subtype_mk _))
   have hU_eq : U = Subtype.val '' (φ ⁻¹' {i}) := by
-    ext x; refine ⟨?_, fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨f y.1, y.2.2, ?_⟩⟩
+    ext x; refine ⟨?_, fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨f y.val, y.property.2, ?_⟩⟩
     · rintro ⟨w, hw, rfl⟩; have hx := hU_sub_pre (mem_image_of_mem F hw)
       refine ⟨⟨F w, hx⟩, ?_, rfl⟩; change (H ⟨⟨F w, hx.1⟩, hV_sub hx.2⟩).2 = i
       rw [show (⟨⟨F w, hx.1⟩, hV_sub hx.2⟩ : (Eᶜ.domRestrict f) ⁻¹' W₀) =
         H.symm (⟨w, hV_sub hw⟩, i) from Subtype.ext (Subtype.ext (hF_apply w hw)),
         H.apply_symm_apply]
-    · rw [hF_apply (f y.1) y.2.2, show (⟨f y.1, hV_sub y.2.2⟩, i) =
-          H ⟨⟨y.1, y.2.1⟩, hV_sub y.2.2⟩ from
-        Prod.ext (Subtype.ext (hH ⟨⟨y.1, y.2.1⟩, hV_sub y.2.2⟩).symm) hy.symm,
+    · rw [hF_apply (f y.val) y.property.2, show (⟨f y.val, hV_sub y.property.2⟩, i) =
+          H ⟨⟨y.val, y.property.1⟩, hV_sub y.property.2⟩ from
+        Prod.ext (Subtype.ext (hH ⟨⟨y.val, y.property.1⟩, hV_sub y.property.2⟩).symm) hy.symm,
         Homeomorph.symm_apply_apply]
   have hU_open : IsOpen U :=
-    hU_eq ▸ hpre_open.isOpenMap_subtype_val _ ((isOpen_discrete _).preimage hφ_cont)
+    hU_eq ▸ hpre_open.isOpenMap_subtypeVal _ ((isOpen_discrete _).preimage hφ_cont)
   have hcompl_open : IsOpen ((Eᶜ ∩ f ⁻¹' V) \ U) :=
     (show (Eᶜ ∩ f ⁻¹' V) \ U = Subtype.val '' (φ ⁻¹' {i}ᶜ) by
       rw [hU_eq]; ext x; exact ⟨fun ⟨hx, hxU⟩ ↦ ⟨⟨x, hx⟩, fun h ↦ hxU ⟨⟨x, hx⟩, h, rfl⟩, rfl⟩,
-        fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.2, fun ⟨z, hz, hzx⟩ ↦ hy (Subtype.ext hzx ▸ hz)⟩⟩) ▸
-      hpre_open.isOpenMap_subtype_val _ ((isOpen_discrete _).preimage hφ_cont)
+        fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.property, fun ⟨z, hz, hzx⟩ ↦ hy (Subtype.ext hzx ▸ hz)⟩⟩) ▸
+      hpre_open.isOpenMap_subtypeVal _ ((isOpen_discrete _).preimage hφ_cont)
   rw [← eq_connectedComponentIn_of_clopen hzU hU_sub_pre
     ((isConnected_chartBall v hr).isPreconnected.image F hF_cont) hU_open hcompl_open]
   exact ⟨F, hf.isConformalInverseBranchOn_of_invOn (hU_sub_pre.trans inter_subset_left) hU_open
@@ -619,15 +636,9 @@ theorem IsClassMeromorphic.isCriticalPoint_iff_localMultiplicity_gt_one
     Filter.eventually_of_mem (hf.isOpen_compl.mem_nhds hz) fun _ hy ↦ hf.mdifferentiableAt hy
   set c := chartAt ℂ z; set φ : ℂ → ℂ := fun u ↦ chartAt ℂ (f z) (f (c.symm u))
   have hφa : AnalyticAt ℂ φ (c z) := TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm hmdiff
-  have hmf : ∀ v : ℂ, mfderiv 𝓘(ℂ) 𝓘(ℂ) f z v = deriv φ (c z) * v :=
-    OnePoint.mfderiv_apply_eq_of_hasDerivAt (hf.mdifferentiableAt hz) EventuallyEq.rfl
-      hφa.differentiableAt.hasDerivAt
   have hmf_zero : mfderiv 𝓘(ℂ) 𝓘(ℂ) f z = 0 ↔ deriv φ (c z) = 0 :=
-    ⟨fun h0 ↦ by
-      have h1 := hmf 1; rw [h0] at h1; change (0 : ℂ) = deriv φ (c z) * 1 at h1
-      simpa using h1.symm,
-     fun hd0 ↦ ContinuousLinearMap.ext fun (v : ℂ) ↦
-      (hmf v).trans (by change deriv φ (c z) * v = (0 : ℂ); rw [hd0, zero_mul])⟩
+    TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
+      (hf.mdifferentiableAt hz)
   have hpos := (TauCeti.RiemannSurface.localMultiplicity_pos_iff hmdiff).mpr
     (hf.not_eventuallyConst hz)
   have hone : TauCeti.RiemannSurface.localMultiplicity f z = 1 ↔ deriv φ (c z) ≠ 0 := by
@@ -797,32 +808,37 @@ private lemma isLocalHomeomorph_chart_comp_domRestrict (hf : IsClassMeromorphic 
     (hV_disj : ∀ w ∈ (chartAt ℂ v).symm '' Metric.ball (chartAt ℂ v v) r,
       w ∉ criticalValues E f) :
     let e := chartAt ℂ v; let B := Metric.ball (e v) r; let V := e.symm '' B
-    IsLocalHomeomorph (fun z : ↥(Eᶜ ∩ f ⁻¹' V) ↦ (⟨e (f z.1), chartBall_mem_ball z.2.2⟩ : ↥B)) := by
-  intro e B V; set p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B := fun z ↦ ⟨e (f z.1), chartBall_mem_ball z.2.2⟩
+    IsLocalHomeomorph (fun z : ↥(Eᶜ ∩ f ⁻¹' V) ↦ (⟨e
+        (f z.val), chartBall_mem_ball z.property.2⟩ : ↥B)) := by
+  intro e B V; set p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B :=
+      fun z ↦ ⟨e (f z.val), chartBall_mem_ball z.property.2⟩
   have hV_sub := chartBall_subset_source v r
   have hpre_open := hf.continuousOn.isOpen_inter_preimage hf.isOpen_compl (isOpen_chartBall v r)
   have hp_cont : Continuous p := Continuous.subtype_mk (e.continuousOn.comp_continuous
-    (hf.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2.1) fun z ↦ hV_sub z.2.2) _
+    (hf.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property.1) fun z ↦ hV_sub
+        z.property.2) _
   rw [isLocalHomeomorph_iff_isOpenEmbedding_restrict]; intro z
-  obtain ⟨U₀, hU₀, hinj⟩ := (hf.not_isCriticalPoint_iff_exists_injOn z.2.1).mp
-    fun hc ↦ hV_disj (f z.1) z.2.2 ⟨z.1, hc, rfl⟩
+  obtain ⟨U₀, hU₀, hinj⟩ := (hf.not_isCriticalPoint_iff_exists_injOn z.property.1).mp
+    fun hc ↦ hV_disj (f z.val) z.property.2 ⟨z.val, hc, rfl⟩
   obtain ⟨U₁, hU₁_sub, hU₁_open, hzU₁⟩ := mem_nhds_iff.mp hU₀
   have hN_open : IsOpen (Subtype.val ⁻¹' (U₁ ∩ (Eᶜ ∩ f ⁻¹' V)) : Set ↥(Eᶜ ∩ f ⁻¹' V)) :=
-    (hU₁_open.inter hpre_open).preimage continuous_subtype_val
-  refine ⟨_, hN_open.mem_nhds ⟨hzU₁, z.2⟩,
-    IsOpenEmbedding.of_continuous_injective_isOpenMap (hp_cont.comp continuous_subtype_val)
-      (fun x₁ x₂ hEq ↦ Subtype.ext (Subtype.ext (hinj (hU₁_sub x₁.2.1) (hU₁_sub x₂.2.1)
-        (e.injOn (hV_sub x₁.1.2.2) (hV_sub x₂.1.2.2) (congrArg Subtype.val hEq))))) fun M hM ↦ ?_⟩
+    (hU₁_open.inter hpre_open).preimage continuous_subtypeVal
+  refine ⟨_, hN_open.mem_nhds ⟨hzU₁, z.property⟩,
+    IsOpenEmbedding.of_continuous_injective_isOpenMap (hp_cont.comp continuous_subtypeVal)
+      (fun x₁ x₂ hEq ↦ Subtype.ext (Subtype.ext (hinj (hU₁_sub x₁.property.1)
+          (hU₁_sub x₂.property.1)
+        (e.injOn (hV_sub x₁.val.property.2) (hV_sub x₂.val.property.2)
+            (congrArg Subtype.val hEq))))) fun M hM ↦ ?_⟩
   rw [show (Subtype.val ⁻¹' (U₁ ∩ (Eᶜ ∩ f ⁻¹' V))).domRestrict p '' M =
       Subtype.val ⁻¹' (e '' (f '' (Subtype.val '' (Subtype.val '' M)))) by
-    ext b; exact ⟨fun ⟨x, hxM, h⟩ ↦ ⟨f x.1.1, ⟨x.1.1, ⟨x.1, ⟨x, hxM, rfl⟩, rfl⟩, rfl⟩,
+    ext b; exact ⟨fun ⟨x, hxM, h⟩ ↦ ⟨f x.val.val, ⟨x.val.val, ⟨x.val, ⟨x, hxM, rfl⟩, rfl⟩, rfl⟩,
       congrArg Subtype.val h⟩, fun ⟨_, ⟨_, ⟨_, ⟨x, hxM, rfl⟩, rfl⟩, rfl⟩, hb⟩ ↦
       ⟨x, hxM, Subtype.ext hb⟩⟩]
   exact (e.isOpen_image_of_subset_source
-    (hf.isOpen_image (by rintro _ ⟨_, ⟨x, -, rfl⟩, rfl⟩; exact x.1.2.1)
-      (hpre_open.isOpenMap_subtype_val _ (hN_open.isOpenMap_subtype_val M hM)))
-    (by rintro _ ⟨_, ⟨_, ⟨x, -, rfl⟩, rfl⟩, rfl⟩; exact hV_sub x.1.2.2)).preimage
-    continuous_subtype_val
+    (hf.isOpen_image (by rintro _ ⟨_, ⟨x, -, rfl⟩, rfl⟩; exact x.val.property.1)
+      (hpre_open.isOpenMap_subtypeVal _ (hN_open.isOpenMap_subtypeVal M hM)))
+    (by rintro _ ⟨_, ⟨_, ⟨x, -, rfl⟩, rfl⟩, rfl⟩; exact hV_sub x.val.property.2)).preimage
+    continuous_subtypeVal
 
 private lemma continuousOn_ite_lift {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {p : X → Y} {γ : ℝ → Y} {q : OpenPartialHomeomorph X Y} {a b : ℝ}
@@ -851,29 +867,31 @@ private lemma exists_limit_of_not_escape (hf : IsClassMeromorphic E f) {v : OneP
       w ∉ asymptoticValues E f)
     {B : Set ℂ} {V : Set (OnePoint ℂ)} (hB : B = Metric.ball (chartAt ℂ v v) r)
     (hV : V = (chartAt ℂ v).symm '' B) {p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B}
-    (hp_def : ∀ z, (p z).1 = chartAt ℂ v (f z.1)) {γR : ℝ → ↥B} (hγR_cont : Continuous γR)
+    (hp_def : ∀ z, (p z).val = chartAt ℂ v (f z.val)) {γR : ℝ → ↥B} (hγR_cont : Continuous γR)
     {T : ℝ} (hT_pos : 0 < T) {Γall : ℝ → ↥(Eᶜ ∩ f ⁻¹' V)}
     (hΓall_cont : ContinuousOn Γall (Ico 0 T)) (hΓall_lift : ∀ t ∈ Ico 0 T, p (Γall t) = γR t) :
     ∃ zstar : ↥(Eᶜ ∩ f ⁻¹' V), p zstar = γR T ∧ ∃ s : ℕ → ℝ, (∀ n, 0 ≤ s n ∧ s n < T) ∧
       Tendsto s atTop (𝓝 T) ∧ Tendsto (Γall ∘ s) atTop (𝓝 zstar) := by classical
   set e := chartAt ℂ v; have hV_sub : V ⊆ e.source := hV ▸ hB ▸ chartBall_subset_source v r
-  let η : ℝ → OnePoint ℂ := fun s ↦ (Γall (T * s)).1
+  let η : ℝ → OnePoint ℂ := fun s ↦ (Γall (T * s)).val
   have hmul_maps : MapsTo (fun s : ℝ ↦ T * s) (Ico 0 1) (Ico 0 T) := fun _ hs ↦
     ⟨mul_nonneg hT_pos.le hs.1, by nlinarith [hs.2]⟩
-  set w : OnePoint ℂ := e.symm (γR T).1; have hwV : w ∈ V := hV ▸ ⟨(γR T).1, hB ▸ (γR T).2, rfl⟩
+  set w : OnePoint ℂ := e.symm (γR T).val; have hwV : w ∈ V :=
+      hV ▸ ⟨(γR T).val, hB ▸ (γR T).property, rfl⟩
   have hmul_tend : Tendsto (fun s : ℝ ↦ T * s) (𝓝[<] 1) (𝓝 T) := by simpa only [mul_one] using
     ((continuous_const_mul T).continuousAt (x := (1 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
   have hη_lim : Tendsto (f ∘ η) (𝓝[<] 1) (𝓝 w) := ((e.continuousOn_invFun.continuousAt
-    (chartAt_onePoint_target v ▸ Filter.univ_mem)).tendsto.comp ((continuous_subtype_val.comp
+    (chartAt_onePoint_target v ▸ Filter.univ_mem)).tendsto.comp ((continuous_subtypeVal.comp
       hγR_cont).continuousAt.tendsto.comp hmul_tend)).congr'
       (Filter.eventually_of_mem (Ioo_mem_nhdsLT zero_lt_one) fun s hs ↦ by
-        have hlift : e (f (Γall (T * s)).1) = (γR (T * s)).1 := (hp_def _).symm.trans
+        have hlift : e (f (Γall (T * s)).val) = (γR (T * s)).val := (hp_def _).symm.trans
           (congrArg Subtype.val (hΓall_lift (T * s) (hmul_maps ⟨hs.1.le, hs.2⟩)))
-        change e.symm (γR (T * s)).1 = f (Γall (T * s)).1
-        rw [← hlift, e.left_inv (hV_sub (Γall (T * s)).2.2)])
+        change e.symm (γR (T * s)).val = f (Γall (T * s)).val
+        rw [← hlift, e.left_inv (hV_sub (Γall (T * s)).property.2)])
   have hnot_esc : ¬ ∀ K ⊆ Eᶜ, IsCompact K → ∀ᶠ s in 𝓝[<] 1, η s ∉ K := fun hesc ↦
-    hV_disj_asym w (hB ▸ hV ▸ hwV) ⟨η, (continuous_subtype_val.comp_continuousOn hΓall_cont).comp
-      (continuous_const_mul T).continuousOn hmul_maps, fun s _ ↦ (Γall (T * s)).2.1, hesc, hη_lim⟩
+    hV_disj_asym w (hB ▸ hV ▸ hwV) ⟨η, (continuous_subtypeVal.comp_continuousOn hΓall_cont).comp
+      (continuous_const_mul T).continuousOn hmul_maps, fun s _ ↦ (Γall
+          (T * s)).property.1, hesc, hη_lim⟩
   push Not at hnot_esc; obtain ⟨K, hKE, hKcpt, hfreq⟩ := hnot_esc
   have : NeBot (𝓝[<] (1 : ℝ) ⊓ 𝓟 {s | s ∈ Ico (0 : ℝ) 1 ∧ η s ∈ K}) :=
     Filter.frequently_iff_neBot.mp ((hfreq.and_eventually (Filter.eventually_of_mem
@@ -896,7 +914,7 @@ private lemma exists_limit_of_not_escape (hf : IsClassMeromorphic E f) {v : OneP
       (x := (1 : ℝ))).tendsto.comp
         ((hs_lt.mono_right nhdsWithin_le_nhds).comp hφ_mono.tendsto_atTop),
     IsInducing.subtypeVal.tendsto_nhds_iff.mpr hφ_tend⟩
-  change e (f zstar) = (γR T).1; rw [hfzstar]
+  change e (f zstar) = (γR T).val; rw [hfzstar]
   exact e.right_inv (by rw [chartAt_onePoint_target]; trivial)
 
 private lemma exists_path_lift_on_chartBall (hf : IsClassMeromorphic E f) {v : OnePoint ℂ} {r : ℝ}
@@ -905,7 +923,7 @@ private lemma exists_path_lift_on_chartBall (hf : IsClassMeromorphic E f) {v : O
     (hV_disj_asym : ∀ w ∈ (chartAt ℂ v).symm '' Metric.ball (chartAt ℂ v v) r,
       w ∉ asymptoticValues E f) :
     let e := chartAt ℂ v; let B := Metric.ball (e v) r; let V := e.symm '' B
-    let p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B := fun z ↦ ⟨e (f z.1), chartBall_mem_ball z.2.2⟩
+    let p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B := fun z ↦ ⟨e (f z.val), chartBall_mem_ball z.property.2⟩
     ∀ (γ : C(I, ↥B)) (z₀ : ↥(Eᶜ ∩ f ⁻¹' V)), p z₀ = γ 0 →
       ∃ Γ : C(I, ↥(Eᶜ ∩ f ⁻¹' V)), Γ 0 = z₀ ∧ p ∘ Γ = γ := by classical
   intro e B V p γ z₀ hz₀
@@ -946,16 +964,17 @@ private lemma exists_path_lift_on_chartBall (hf : IsClassMeromorphic E f) {v : O
   have hT_pos : 0 < T :=
     let ⟨b, hbS, hb0⟩ := hextend 0 h0S zero_lt_one; hb0.trans_le (le_csSup hSbdd hbS)
   have hT_le : T ≤ 1 := csSup_le ⟨0, h0S⟩ fun _ ha ↦ ha.1.2
-  choose ΓS hΓS_cont hΓS0 hΓS_lift using fun (a : S) ↦ a.2.2
-  let Γall : ℝ → ↥(Eᶜ ∩ f ⁻¹' V) := fun t ↦ if ht : ∃ a : S, t ≤ a.1 then ΓS ht.choose t else z₀
-  have hΓall_eq : ∀ a : S, EqOn Γall (ΓS a) (Icc 0 a.1) := fun a t ht ↦ by
-    have hex : ∃ b : S, t ≤ b.1 := ⟨a, ht.2⟩; simp only [Γall, dite_eq_left hex]
+  choose ΓS hΓS_cont hΓS0 hΓS_lift using fun (a : S) ↦ a.property.2
+  let Γall : ℝ → ↥(Eᶜ ∩ f ⁻¹' V) := fun t ↦ if ht : ∃ a : S, t ≤ a.val then ΓS ht.choose t else z₀
+  have hΓall_eq : ∀ a : S, EqOn Γall (ΓS a) (Icc 0 a.val) := fun a t ht ↦ by
+    have hex : ∃ b : S, t ≤ b.val := ⟨a, ht.2⟩; simp only [Γall, dite_eq_left hex]
     exact (hsep.eqOn_of_comp_eqOn hp.isLocallyInjective isPreconnected_Icc
       ((hΓS_cont hex.choose).mono (Icc_subset_Icc_right (min_le_right _ _)))
       ((hΓS_cont a).mono (Icc_subset_Icc_right (min_le_left _ _)))
       (fun s hs ↦ (hΓS_lift hex.choose s ⟨hs.1, hs.2.trans (min_le_right _ _)⟩).trans
         (hΓS_lift a s ⟨hs.1, hs.2.trans (min_le_left _ _)⟩).symm)
-      ⟨le_rfl, le_min a.2.1.1 hex.choose.2.1.1⟩ ((hΓS0 hex.choose).trans (hΓS0 a).symm))
+      ⟨le_rfl, le_min a.property.1.1 hex.choose.property.1.1⟩ ((hΓS0 hex.choose).trans
+          (hΓS0 a).symm))
       ⟨ht.1, le_min ht.2 hex.choose_spec⟩
   have hΓall_cont : ContinuousOn Γall (Ico 0 T) := fun t ht ↦ by
     obtain ⟨a, haS, hta⟩ := exists_lt_of_lt_csSup ⟨0, h0S⟩ ht.2
@@ -981,9 +1000,10 @@ private lemma exists_path_lift_on_chartBall (hf : IsClassMeromorphic E f) {v : O
   have hT1 : T = 1 := by_contra fun hne ↦
     let ⟨b, hbS, hTb⟩ := hextend T hTS (lt_of_le_of_ne hT_le hne); hTb.not_ge (le_csSup hSbdd hbS)
   rw [hT1] at hTS; obtain ⟨Γ, hΓ_cont, hΓ0, hΓ_lift⟩ := hTS.2
-  refine ⟨⟨fun t ↦ Γ t.1, hΓ_cont.comp_continuous continuous_subtype_val fun t ↦ t.2⟩, hΓ0, ?_⟩
-  ext t; change (p (Γ t.1)).1 = (γ t).1
-  rw [hΓ_lift t.1 t.2]; simp only [γR, Set.projIcc_of_mem zero_le_one t.2]
+  refine ⟨⟨fun t ↦ Γ t.val, hΓ_cont.comp_continuous continuous_subtypeVal fun t ↦ t.property⟩,
+      hΓ0, ?_⟩
+  ext t; change (p (Γ t.val)).val = (γ t).val
+  rw [hΓ_lift t.val t.property]; simp only [γR, Set.projIcc_of_mem zero_le_one t.property]
 
 private lemma existsUnique_section_chartBall {X : Type*} [TopologicalSpace X] [T2Space X]
     {c : ℂ} {r : ℝ} (hr : 0 < r) {p : X → ↥(Metric.ball c r)}
@@ -999,14 +1019,14 @@ private lemma existsUnique_section_chartBall {X : Type*} [TopologicalSpace X] [T
   refine hp.existsUnique_continuousMap_lifts (ContinuousMap.id _) (p z₀) z₀ rfl
     (fun γ hγ0 ↦ hlifts γ z₀ hγ0.symm) fun γ γ' Γ Γ' hγ0 hγ'0 hΓ0 hΓ'0 hΓl hΓ'l h1 ↦ ?_
   let H : γ.HomotopyRel γ' {0, 1} :=
-    { toFun := fun ts ↦ ⟨(1 - (ts.1 : ℝ)) • (γ ts.2).1 + (ts.1 : ℝ) • (γ' ts.2).1,
-        convex_ball c r (γ ts.2).2 (γ' ts.2).2
-          (sub_nonneg.mpr ts.1.2.2) ts.1.2.1 (sub_add_cancel _ _)⟩
+    { toFun := fun ts ↦ ⟨(1 - (ts.1 : ℝ)) • (γ ts.2).val + (ts.1 : ℝ) • (γ' ts.2).val,
+        convex_ball c r (γ ts.2).property (γ' ts.2).property
+          (sub_nonneg.mpr ts.1.property.2) ts.1.property.1 (sub_add_cancel _ _)⟩
       continuous_toFun := Continuous.subtype_mk (by fun_prop) _
       map_zero_left := fun _ ↦ Subtype.ext (by simp)
       map_one_left := fun _ ↦ Subtype.ext (by simp)
       prop' := fun t s hs ↦ Subtype.ext <| by
-        change (1 - (t : ℝ)) • (γ s).1 + (t : ℝ) • (γ' s).1 = (γ s).1
+        change (1 - (t : ℝ)) • (γ s).val + (t : ℝ) • (γ' s).val = (γ s).val
         rcases hs with rfl | rfl
         · rw [congrArg Subtype.val (hγ'0.trans hγ0.symm), ← add_smul, sub_add_cancel, one_smul]
         · rw [congrArg Subtype.val h1.symm, ← add_smul, sub_add_cancel, one_smul] }
@@ -1035,7 +1055,7 @@ theorem IsClassMeromorphic.singularValues_eq_closure_criticalValues_union_asympt
     exists_chartBall_subset (isClosed_closure.isOpen_compl.mem_nhds hv_not_cl)
   set e := chartAt ℂ v; set B := Metric.ball (e v) r; set V := e.symm '' B
   have hV_open := isOpen_chartBall v r; have hV_sub_src := chartBall_subset_source v r
-  let p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B := fun z ↦ ⟨e (f z.1), chartBall_mem_ball z.2.2⟩
+  let p : ↥(Eᶜ ∩ f ⁻¹' V) → ↥B := fun z ↦ ⟨e (f z.val), chartBall_mem_ball z.property.2⟩
   have hp : IsLocalHomeomorph p := isLocalHomeomorph_chart_comp_domRestrict hf
     (fun _ hw hc ↦ hV_sub_W hw (subset_closure (Or.inl hc)))
   choose G hG_spec hG_uniq using existsUnique_section_chartBall hr hp
@@ -1055,23 +1075,23 @@ theorem IsClassMeromorphic.singularValues_eq_closure_criticalValues_union_asympt
   have hpre_open := hf.continuousOn.isOpen_inter_preimage hf.isOpen_compl hV_open
   refine ⟨V, hV_open, mem_chartBall_self v hr, isConnected_chartBall v hr, fun z hz ↦ ?_⟩
   let zX : ↥(Eᶜ ∩ f ⁻¹' V) := ⟨z, hz⟩; let F : OnePoint ℂ → OnePoint ℂ :=
-    fun w ↦ if hw : w ∈ V then (G zX ⟨e w, chartBall_mem_ball hw⟩).1 else z
-  have hF_apply : ∀ u : ↥B, F (e.symm u.1) = (G zX u).1 := fun u ↦ by
-    dsimp only [F]; rw [dite_eq_left ⟨u.1, u.2, rfl⟩]
-    exact congrArg (fun a : ↥B ↦ (G zX a).1)
+    fun w ↦ if hw : w ∈ V then (G zX ⟨e w, chartBall_mem_ball hw⟩).val else z
+  have hF_apply : ∀ u : ↥B, F (e.symm u.val) = (G zX u).val := fun u ↦ by
+    dsimp only [F]; rw [dite_eq_left ⟨u.val, u.property, rfl⟩]
+    exact congrArg (fun a : ↥B ↦ (G zX a).val)
       (Subtype.ext (e.right_inv (by rw [chartAt_onePoint_target]; trivial)))
   set U : Set (OnePoint ℂ) := Subtype.val '' Set.range (G zX)
   have hU_eq_img : U = F '' V := by
     ext x
-    exact ⟨by rintro ⟨_, ⟨u, rfl⟩, rfl⟩; exact ⟨e.symm u.1, ⟨u.1, u.2, rfl⟩, hF_apply u⟩,
+    exact ⟨by rintro ⟨_, ⟨u, rfl⟩, rfl⟩; exact ⟨e.symm u.val, ⟨u.val, u.property, rfl⟩, hF_apply u⟩,
       by rintro ⟨_, ⟨u, huB, rfl⟩, rfl⟩; exact ⟨G zX ⟨u, huB⟩, mem_range_self _, (hF_apply _).symm⟩⟩
-  have hU_open := hpre_open.isOpenMap_subtype_val _ (hrange_open zX)
-  have hU_sub_pre : U ⊆ Eᶜ ∩ f ⁻¹' V := by rintro _ ⟨y, -, rfl⟩; exact y.2
+  have hU_open := hpre_open.isOpenMap_subtypeVal _ (hrange_open zX)
+  have hU_sub_pre : U ⊆ Eᶜ ∩ f ⁻¹' V := by rintro _ ⟨y, -, rfl⟩; exact y.property
   have hcompl_open : IsOpen ((Eᶜ ∩ f ⁻¹' V) \ U) := isOpen_iff_mem_nhds.mpr fun y ⟨hy_pre, hyU⟩ ↦ by
     let yX : ↥(Eᶜ ∩ f ⁻¹' V) := ⟨y, hy_pre⟩
-    refine Filter.mem_of_superset ((hpre_open.isOpenMap_subtype_val _ (hrange_open yX)).mem_nhds
+    refine Filter.mem_of_superset ((hpre_open.isOpenMap_subtypeVal _ (hrange_open yX)).mem_nhds
       ⟨yX, ⟨p yX, (hG_spec yX).1⟩, rfl⟩) ?_
-    rintro x ⟨xX, ⟨bx, hbx⟩, rfl⟩; refine ⟨xX.2, ?_⟩; rintro ⟨_, ⟨bz, rfl⟩, hxEq⟩
+    rintro x ⟨xX, ⟨bx, hbx⟩, rfl⟩; refine ⟨xX.property, ?_⟩; rintro ⟨_, ⟨bz, rfl⟩, hxEq⟩
     have hsec : ∀ {yX bx}, G yX bx = xX → G yX (p xX) = xX := fun {yX bx} h ↦ by
       have : bx = p xX := by rw [← h]; exact (congrFun (hG_spec yX).2 bx).symm
       rwa [← this]
@@ -1082,10 +1102,11 @@ theorem IsClassMeromorphic.singularValues_eq_closure_criticalValues_union_asympt
     (convex_ball (e v) r).isPreconnected; have hzU : z ∈ U := ⟨zX, ⟨p zX, (hG_spec zX).1⟩, rfl⟩
   rw [← eq_connectedComponentIn_of_clopen hzU hU_sub_pre
     ((show U = (Subtype.val ∘ G zX) '' Set.univ by rw [Set.image_univ, Set.range_comp]) ▸
-      isPreconnected_univ.image _ (continuous_subtype_val.comp (G zX).continuous).continuousOn)
+      isPreconnected_univ.image _ (continuous_subtypeVal.comp (G zX).continuous).continuousOn)
     hU_open hcompl_open]
-  have hfG : ∀ u : ↥B, f (G zX u).1 = e.symm u.1 := fun u ↦ ((e.left_inv (hV_sub_src
-    (G zX u).2.2)).symm).trans (congrArg e.symm (congrArg Subtype.val (congrFun (hG_spec zX).2 u)))
+  have hfG : ∀ u : ↥B, f (G zX u).val = e.symm u.val := fun u ↦ ((e.left_inv (hV_sub_src
+    (G zX u).property.2)).symm).trans (congrArg e.symm (congrArg Subtype.val (congrFun
+        (hG_spec zX).2 u)))
   exact ⟨F, hf.isConformalInverseBranchOn_of_invOn (hU_sub_pre.trans inter_subset_left) hU_open
     (fun _ hx ↦ (hU_sub_pre hx).2) (fun _ hw ↦ hU_eq_img ▸ mem_image_of_mem F hw) (by
       rintro _ ⟨u, huB, rfl⟩; rw [hF_apply ⟨u, huB⟩, hfG]) (by
@@ -1180,20 +1201,27 @@ private lemma isCriticalPoint_squareSphere_iff (z : OnePoint ℂ) :
       funext fun u ↦ by
         simp only [Function.comp_apply, squareSphere_infty, chartAt_infty, invChart_squareSphere]
         rw [invChart.right_inv (by rw [invChart_target]; trivial)]
-    have hmf := OnePoint.mfderiv_apply_eq_of_hasDerivAt
-      (isClassMeromorphic_squareSphere.mdifferentiableAt (by simp))
-      (EventuallyEq.of_eq hφ) (by simpa [chartAt_infty] using hasDerivAt_pow 2 (0 : ℂ))
-    exact iff_of_true ⟨by simp, ContinuousLinearMap.ext fun (v : ℂ) ↦
-      (hmf v).trans (by change 0 * v = (0 : ℂ); simp)⟩ (Or.inr rfl)
+    have hmf0 : mfderiv 𝓘(ℂ) 𝓘(ℂ) squareSphere ∞ = 0 := by
+      rw [TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
+        (isClassMeromorphic_squareSphere.mdifferentiableAt (by simp))]
+      have hφ' : (fun u ↦ chartAt ℂ (squareSphere ∞) (squareSphere ((chartAt ℂ ∞).symm u))) =
+          fun u : ℂ ↦ u ^ 2 := hφ
+      rw [hφ', chartAt_infty, invChart_infty]
+      simp
+    exact iff_of_true ⟨by simp, hmf0⟩ (Or.inr rfl)
   | coe c =>
-    have hmf := OnePoint.mfderiv_apply_eq_of_hasDerivAt (f := squareSphere) (x := (c : OnePoint ℂ))
-      (φ := fun u : ℂ ↦ u ^ 2) (isClassMeromorphic_squareSphere.mdifferentiableAt (by simp))
-      (EventuallyEq.of_eq (funext fun u : ℂ ↦ by simp)) (by simpa using hasDerivAt_pow 2 c)
-    rw [isCriticalPoint_iff, and_iff_right (by simp)]
-    refine ⟨fun h0 ↦ Or.inl (congrArg _ (mul_left_cancel₀ (two_ne_zero' ℂ) (by
-      have h1 := hmf 1; rw [h0] at h1; change (0 : ℂ) = 2 * c * 1 at h1; linear_combination -h1))),
-      fun h ↦ h.elim (fun hc0 ↦ ContinuousLinearMap.ext fun (v : ℂ) ↦
-        (hmf v).trans (by rw [OnePoint.coe_injective hc0]; change 2 * 0 * v = (0 : ℂ); simp))
+    have hmf0 : mfderiv 𝓘(ℂ) 𝓘(ℂ) squareSphere (c : OnePoint ℂ) = 0 ↔ (2 : ℂ) * c = 0 := by
+      rw [TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
+        (isClassMeromorphic_squareSphere.mdifferentiableAt (by simp))]
+      have hφ : (fun u ↦ chartAt ℂ (squareSphere (c : OnePoint ℂ))
+          (squareSphere ((chartAt ℂ (c : OnePoint ℂ)).symm u))) = fun u : ℂ ↦ u ^ 2 :=
+        funext fun u ↦ by simp
+      rw [hφ, chartAt_coe, affineChart_coe, (hasDerivAt_pow 2 c).deriv]
+      norm_num
+    rw [isCriticalPoint_iff, and_iff_right (by simp), hmf0, mul_eq_zero,
+      or_iff_right (two_ne_zero' ℂ)]
+    exact ⟨fun hc0 ↦ Or.inl (congrArg _ hc0),
+      fun h ↦ h.elim (fun hc0 ↦ OnePoint.coe_injective hc0)
         fun hinf ↦ absurd hinf (coe_ne_infty c)⟩
 
 /-- The critical values of `Complex.squareSphere` are `{0, ∞}`. -/
@@ -1279,11 +1307,13 @@ theorem criticalValues_expSphere : criticalValues {∞} expSphere = ∅ := by
   induction z using OnePoint.rec with
   | infty => exact hz rfl
   | coe c =>
-    have h1 := OnePoint.mfderiv_apply_eq_of_hasDerivAt (f := expSphere) (x := (c : OnePoint ℂ))
-      (φ := Complex.exp) (isClassMeromorphic_expSphere.mdifferentiableAt hz)
-      (EventuallyEq.of_eq (funext fun u : ℂ ↦ by simp)) (by simpa using Complex.hasDerivAt_exp c) 1
-    rw [hmf] at h1; change (0 : ℂ) = Complex.exp c * 1 at h1
-    exact Complex.exp_ne_zero c (by linear_combination -h1)
+    rw [TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
+      (isClassMeromorphic_expSphere.mdifferentiableAt hz)] at hmf
+    have hφ : (fun u ↦ chartAt ℂ (expSphere (c : OnePoint ℂ))
+        (expSphere ((chartAt ℂ (c : OnePoint ℂ)).symm u))) = Complex.exp :=
+      funext fun u ↦ by simp
+    rw [hφ, chartAt_coe, affineChart_coe, (Complex.hasDerivAt_exp c).deriv] at hmf
+    exact Complex.exp_ne_zero c hmf
 
 private lemma not_mem_asymptoticValues_expSphere_coe {w : ℂ} (hw0 : w ≠ 0) :
     (w : OnePoint ℂ) ∉ asymptoticValues {∞} expSphere := by

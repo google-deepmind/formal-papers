@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.DSlope
 public import PaperLib.Analysis.Complex.PositiveRealPart
 public import PaperLib.Analysis.Complex.UnivalentDistortion.AreaTheorem
 
@@ -709,7 +710,7 @@ theorem circleMoment_symmetricPairCircleMeasure (n : ℕ) :
     circleMoment symmetricPairCircleMeasure n = (1 + (-1 : ℂ) ^ n) / 2 := by
   rw [circleMoment_def, symmetricPairCircleMeasure_def]
   have hcont : Continuous fun ζ : Circle ↦ (starRingEnd ℂ (ζ : ℂ)) ^ n :=
-    (continuous_conj.comp continuous_subtype_val).pow n
+    (continuous_conj.comp continuous_subtypeVal).pow n
   have h1 : Integrable (fun ζ : Circle ↦ (starRingEnd ℂ (ζ : ℂ)) ^ n)
       ((2⁻¹ : ℝ≥0∞) • Measure.dirac (1 : Circle)) :=
     (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).smul_measure

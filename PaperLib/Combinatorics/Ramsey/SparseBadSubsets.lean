@@ -3,7 +3,7 @@ module
 public import PaperLib.Combinatorics.HypergraphRegularity.SparseRegularityKlr
 
 import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Bad-Subset and Bad-Pair Bounds for Sparse Regularity Inheritance
@@ -17,6 +17,11 @@ Deterministic bad-subset and bad-pair counting theorems of Gerke, Kohayakawa, R�
   `SimpleGraph.hasTwoSidedDensityAtScale_top_fin4`,
   `SimpleGraph.not_hasTwoSidedDensityAtScale_bot_fin4`.
 - `SimpleGraph.exists_eps_card_badOneSided_le`, `SimpleGraph.exists_eps_card_badTwoSided_le`.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -908,7 +913,7 @@ private lemma badSteps_ge_of_bLow {V : Type*} [DecidableEq V] (H : SimpleGraph V
   have hexp_z : (1 - z) ^ g_cnt ≤ Real.exp (-(g_cnt : ℝ) * z) := by
     refine (show (1 - z) ^ g_cnt ≤ (Real.exp (-z)) ^ g_cnt from
       pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-z)]) g_cnt).trans_eq ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   have hexp_θ : Real.exp (-(K : ℝ) * ((1 - θ) / θ)) ≤ θ ^ K := by
     have hθ_ge : Real.exp (-((1 - θ) / θ)) ≤ θ := by
@@ -919,7 +924,7 @@ private lemma badSteps_ge_of_bLow {V : Type*} [DecidableEq V] (H : SimpleGraph V
       rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) hθ0]
       linarith [Real.add_one_le_exp ((1 - θ) / θ)]
     exact (show Real.exp (-(K : ℝ) * ((1 - θ) / θ)) = (Real.exp (-((1 - θ) / θ))) ^ K by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf) ▸ pow_le_pow_left₀ (Real.exp_pos _).le hθ_ge K
   have hB_pos : (0 : ℝ) < (#B : ℝ) := Nat.cast_pos.mpr hBne.card_pos
   have hcomb1 : (γ ^ 2 / 4) * (#B : ℝ) * (τ : ℝ) * Real.exp (-(K : ℝ) * ((1 - θ) / θ)) ≤

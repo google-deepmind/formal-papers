@@ -6,7 +6,10 @@ public import PaperLib.NumericalAnalysis.LinearAlgebra.MatrixCompletion.Coherenc
 public import Mathlib.Analysis.Convex.Function
 
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Mode-$k$ Tensor Folding, Overlapped Tensor Trace Norm, and Thin SVD Leverage Scores
@@ -57,6 +60,11 @@ This module develops three reusable primitives in multilinear and numerical line
   `Matrix.sum_tensorLeverageScore`.
 - `Matrix.witnessOverlappedTraceNorm222`, `Matrix.not_tensorTraceNorm_eq_zero_iff_dim_zero`,
   `Matrix.exists_ne_zero_mode_unweighted_of_weight_zero`.
+
+## References
+
+* Zichang He, Bo Zhao, Zheng Zhang, *Active Sampling for Accelerated MRI with Low-Rank Tensors*,
+  arXiv:2012.12496 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +83,7 @@ variable {d : ℕ} {n : Fin d → ℕ} {R : Type*}
 coordinate `Fin (n k)` and complementary multi-index `(j : {j : Fin d // j ≠ k}) → Fin (n j)`. -/
 def modeSplitEquiv (n : Fin d → ℕ) (k : Fin d) :
     ((j : Fin d) → Fin (n j)) ≃ Fin (n k) × ((j : {j : Fin d // j ≠ k}) → Fin (n j)) where
-  toFun idx := (idx k, fun j ↦ idx j.1)
+  toFun idx := (idx k, fun j ↦ idx j.val)
   invFun p j := if h : j = k then h ▸ p.1 else p.2 ⟨j, h⟩
   left_inv idx := by
     funext j
@@ -88,12 +96,12 @@ def modeSplitEquiv (n : Fin d → ℕ) (k : Fin d) :
     apply Prod.ext
     · simp
     · funext j
-      simp [j.2]
+      simp [j.property]
 
 /-- Definitional expansion of `Matrix.modeSplitEquiv`. -/
 theorem modeSplitEquiv_def (n : Fin d → ℕ) (k : Fin d) :
     modeSplitEquiv n k =
-      { toFun := fun idx ↦ (idx k, fun j ↦ idx j.1)
+      { toFun := fun idx ↦ (idx k, fun j ↦ idx j.val)
         invFun := fun p j ↦ if h : j = k then h ▸ p.1 else p.2 ⟨j, h⟩
         left_inv := (modeSplitEquiv n k).left_inv
         right_inv := (modeSplitEquiv n k).right_inv } := rfl
@@ -105,7 +113,7 @@ theorem modeSplitEquiv_apply_fst (n : Fin d → ℕ) (k : Fin d) (idx : (j : Fin
 @[simp, grind =]
 theorem modeSplitEquiv_apply_snd (n : Fin d → ℕ) (k : Fin d) (idx : (j : Fin d) → Fin (n j))
     (j : {j : Fin d // j ≠ k}) :
-    (modeSplitEquiv n k idx).2 j = idx j.1 := rfl
+    (modeSplitEquiv n k idx).2 j = idx j.val := rfl
 
 @[simp, grind =]
 theorem modeSplitEquiv_symm_apply (n : Fin d → ℕ) (k : Fin d) (i : Fin (n k))
@@ -119,19 +127,19 @@ coordinate tensor. -/
 def modeFold (k : Fin d)
     (M : Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j)) R) :
     ((j : Fin d) → Fin (n j)) → R :=
-  fun idx ↦ M (idx k) (fun j ↦ idx j.1)
+  fun idx ↦ M (idx k) (fun j ↦ idx j.val)
 
 /-- Definitional expansion of `Matrix.modeFold`. -/
 theorem modeFold_def (k : Fin d)
     (M : Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j)) R) :
-    modeFold k M = fun idx ↦ M (idx k) (fun j ↦ idx j.1) := rfl
+    modeFold k M = fun idx ↦ M (idx k) (fun j ↦ idx j.val) := rfl
 
 /-- Entrywise evaluation of `Matrix.modeFold`. -/
 @[simp, grind =]
 theorem modeFold_apply (k : Fin d)
     (M : Matrix (Fin (n k)) ((j : {j : Fin d // j ≠ k}) → Fin (n j)) R)
     (idx : (j : Fin d) → Fin (n j)) :
-    modeFold k M idx = M (idx k) (fun j ↦ idx j.1) := rfl
+    modeFold k M idx = M (idx k) (fun j ↦ idx j.val) := rfl
 
 /-- Folding a mode-$k$ unfolded tensor recovers the original tensor:
 `modeFold k (modeUnfold k A) = A`. -/
@@ -261,7 +269,7 @@ complementary coordinates agree with `c`. -/
 @[simp, grind =]
 theorem mem_modeFiber_iff (k : Fin d) (c : (j : {j : Fin d // j ≠ k}) → Fin (n j))
     (idx : (j : Fin d) → Fin (n j)) :
-    idx ∈ modeFiber k c ↔ (fun j : {j : Fin d // j ≠ k} ↦ idx j.1) = c := by
+    idx ∈ modeFiber k c ↔ (fun j : {j : Fin d // j ≠ k} ↦ idx j.val) = c := by
   simp only [modeFiber_def, Finset.mem_image, Finset.mem_univ, true_and]
   constructor
   · rintro ⟨i, rfl⟩
@@ -618,14 +626,6 @@ end TensorTraceNorm
 
 /-! ### 3. Rectangular thin SVD and SVD-invariant normalized leverage scores -/
 
-private lemma ofLp_finset_sum {ι 𝕜 α : Type*} [RCLike 𝕜] (s : Finset α)
-    (f : α → EuclideanSpace 𝕜 ι) (i : ι) :
-    (∑ a ∈ s, f a).ofLp i = ∑ a ∈ s, (f a).ofLp i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
-
 private lemma starProjection_congr {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] {S₁ S₂ : Submodule 𝕜 E} [CompleteSpace S₁] [CompleteSpace S₂]
     (h : S₁ = S₂) : S₁.starProjection = S₂.starProjection := by
@@ -650,28 +650,28 @@ theorem exists_thinSVD (A : Matrix ι κ 𝕜) :
   have hrank_le : A.rank ≤ n := by
     rw [← PaperLib.Matrix.finrank_range_toEuclideanLin_eq_rank A]
     exact LinearMap.finrank_range_le T
-  let idx : Fin A.rank → Fin n := fun s ↦ ⟨s.1, lt_of_lt_of_le s.2 hrank_le⟩
+  let idx : Fin A.rank → Fin n := fun s ↦ ⟨s.val, lt_of_lt_of_le s.isLt hrank_le⟩
   let v := T.rightSingularBasis
   let u := T.leftSingularVector
   let U : Matrix ι (Fin A.rank) 𝕜 := Matrix.of fun i s ↦ (u (idx s)).ofLp i
   let V : Matrix κ (Fin A.rank) 𝕜 := Matrix.of fun j s ↦ (v (idx s)).ofLp j
-  let σ : Fin A.rank → ℝ := fun s ↦ T.singularValues s.1
-  have hσ_ne : ∀ s : Fin A.rank, T.singularValues s.1 ≠ 0 := by
+  let σ : Fin A.rank → ℝ := fun s ↦ T.singularValues s.val
+  have hσ_ne : ∀ s : Fin A.rank, T.singularValues s.val ≠ 0 := by
     intro s
-    have hmem : s.1 ∈ T.singularValues.support := by
+    have hmem : s.val ∈ T.singularValues.support := by
       rw [T.support_singularValues, Finset.mem_range,
         PaperLib.Matrix.finrank_range_toEuclideanLin_eq_rank A]
-      exact s.2
+      exact s.isLt
     exact Finsupp.mem_support_iff.mp hmem
   have hσ_pos : ∀ s : Fin A.rank, 0 < σ s := fun s ↦
-    lt_of_le_of_ne (T.singularValues_nonneg s.1) (hσ_ne s).symm
+    lt_of_le_of_ne (T.singularValues_nonneg s.val) (hσ_ne s).symm
   have hU : U.IsUnitaryCols := by
     rw [isUnitaryCols_iff]
     ext a b
     have hinner : ⟪u (idx a), u (idx b)⟫_𝕜 = (1 : Matrix (Fin A.rank) (Fin A.rank) 𝕜) a b := by
       rw [T.inner_leftSingularVector (idx a) (idx b), Matrix.one_apply]
       have hab : (idx a = idx b) ↔ (a = b) := by simp [idx, Fin.ext_iff]
-      have hne : T.singularValues (idx a).1 ≠ 0 := hσ_ne a
+      have hne : T.singularValues (idx a).val ≠ 0 := hσ_ne a
       simp [hab, hne]
     rw [← hinner, EuclideanSpace.inner_eq_star_dotProduct, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -691,39 +691,39 @@ theorem exists_thinSVD (A : Matrix ι κ 𝕜) :
   have hTj := T.apply_eq_sum_singularValues_smul (EuclideanSpace.single j (1 : 𝕜))
   have hAij : A i j = (T (EuclideanSpace.single j (1 : 𝕜))).ofLp i := by
     simp [T, toEuclideanLin, toLpLin_apply]
-  rw [hAij, hTj, ofLp_finset_sum]
+  rw [hAij, hTj, WithLp.ofLp_sum, Finset.sum_apply]
   have hterm :
       (∑ t : Fin n,
-        (((T.singularValues t.1 : ℝ) : 𝕜) •
+        (((T.singularValues t.val : ℝ) : 𝕜) •
           ⟪v t, EuclideanSpace.single j (1 : 𝕜)⟫_𝕜 • u t).ofLp i) =
-      ∑ t : Fin n, ((T.singularValues t.1 : ℝ) : 𝕜) *
+      ∑ t : Fin n, ((T.singularValues t.val : ℝ) : 𝕜) *
         (⟪v t, EuclideanSpace.single j (1 : 𝕜)⟫_𝕜 * (u t).ofLp i) := by
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     simp only [PiLp.smul_apply, Algebra.smul_def]
     rfl
   rw [hterm]
   have hzero : ∀ t ∈ (Finset.univ : Finset (Fin n)),
-      ((T.singularValues t.1 : ℝ) : 𝕜) *
+      ((T.singularValues t.val : ℝ) : 𝕜) *
         (⟪v t, EuclideanSpace.single j (1 : 𝕜)⟫_𝕜 * (u t).ofLp i) ≠ 0 →
-      t.1 < A.rank := by
+      t.val < A.rank := by
     intro t _ hne
     by_contra hlt
-    have hnotmem : t.1 ∉ T.singularValues.support := by
+    have hnotmem : t.val ∉ T.singularValues.support := by
       rw [T.support_singularValues, Finset.mem_range,
         PaperLib.Matrix.finrank_range_toEuclideanLin_eq_rank A]
       exact hlt
-    have hσ0 : T.singularValues t.1 = 0 := Finsupp.notMem_support_iff.mp hnotmem
+    have hσ0 : T.singularValues t.val = 0 := Finsupp.notMem_support_iff.mp hnotmem
     exact hne (by simp [hσ0])
   have hsum_sub :
-      (∑ t : Fin n, ((T.singularValues t.1 : ℝ) : 𝕜) *
+      (∑ t : Fin n, ((T.singularValues t.val : ℝ) : 𝕜) *
         (⟪v t, EuclideanSpace.single j (1 : 𝕜)⟫_𝕜 * (u t).ofLp i)) =
-      ∑ s : Fin A.rank, ((T.singularValues s.1 : ℝ) : 𝕜) *
+      ∑ s : Fin A.rank, ((T.singularValues s.val : ℝ) : 𝕜) *
         (⟪v (idx s), EuclideanSpace.single j (1 : 𝕜)⟫_𝕜 * (u (idx s)).ofLp i) := by
     rw [← Finset.sum_filter_of_ne hzero]
-    refine Finset.sum_bij (fun t ht ↦ ⟨t.1, (Finset.mem_filter.mp ht).2⟩)
+    refine Finset.sum_bij (fun t ht ↦ ⟨t.val, (Finset.mem_filter.mp ht).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-      (fun s _ ↦ ⟨idx s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.2⟩, rfl⟩)
+      (fun s _ ↦ ⟨idx s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.isLt⟩, rfl⟩)
       (fun t _ ↦ rfl)
   rw [hsum_sub, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
@@ -764,21 +764,6 @@ private lemma range_toEuclideanLin_eq_of_thinSVD [DecidableEq κ] {r : Type*} [F
     refine ⟨(V * Sinv).toEuclideanLin y, ?_⟩
     rw [← hU_eq]
     simp [toEuclideanLin, toLpLin_mul_same]
-
-private lemma rank_conjTranspose_eq (A : Matrix ι κ 𝕜) : Aᴴ.rank = A.rank := by
-  classical
-  obtain ⟨U, σ, V, hU, hV, hσ, hfact⟩ := exists_thinSVD A
-  have hAh : Aᴴ = V * (diagonal fun s : Fin A.rank ↦ (σ s : 𝕜))ᴴ * Uᴴ := by
-    have h0 := congrArg conjTranspose hfact
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
-      ← Matrix.mul_assoc] at h0
-    exact h0
-  have hS : IsUnit (diagonal fun s : Fin A.rank ↦ (σ s : 𝕜)) :=
-    isUnit_diagonal_of_ne_zero fun s ↦ by simpa using (hσ s).ne'
-  have hrange := range_toEuclideanLin_eq_of_thinSVD hU hS.star hAh
-  rw [← PaperLib.Matrix.finrank_range_toEuclideanLin_eq_rank Aᴴ, hrange,
-    PaperLib.Matrix.finrank_range_toEuclideanLin_eq_rank V,
-    hV.rank_eq_card, Fintype.card_fin]
 
 variable [DecidableEq ι] [DecidableEq κ]
 
@@ -844,7 +829,7 @@ theorem leftLeverageScore_le_card_div_rank (A : Matrix ι κ 𝕜) (i : ι) :
 /-- Upper bound `rightLeverageScore A j ≤ card κ / rank A`. -/
 theorem rightLeverageScore_le_card_div_rank (A : Matrix ι κ 𝕜) (j : κ) :
     rightLeverageScore A j ≤ (Fintype.card κ : ℝ) / (A.rank : ℝ) := by
-  simpa only [rightLeverageScore_def, rank_conjTranspose_eq] using
+  simpa only [rightLeverageScore_def, rank_conjTranspose_of_field] using
     leftLeverageScore_le_card_div_rank Aᴴ j
 
 /-- **SVD-basis invariance of left leverage scores**: for any thin SVD factorization
@@ -899,7 +884,7 @@ theorem sum_leftLeverageScore {A : Matrix ι κ 𝕜} (hA : A ≠ 0) :
     ext i j
     rw [hfact, Matrix.mul_apply]
     refine Finset.sum_eq_zero fun s _ ↦ ?_
-    exact False.elim (Nat.not_lt_zero s.1 (hr0 ▸ s.2))
+    exact False.elim (Nat.not_lt_zero s.val (hr0 ▸ s.isLt))
   have hS : IsUnit (diagonal fun s : Fin A.rank ↦ (σ s : 𝕜)) :=
     isUnit_diagonal_of_ne_zero fun s ↦ by simpa using (hσ s).ne'
   simp_rw [leftLeverageScore_eq_of_thinSVD hU hV hS hfact, ← Finset.mul_sum,

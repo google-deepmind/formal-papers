@@ -39,6 +39,11 @@ This module establishes global real-axis boundedness and integral identities for
   convergence and full-line integral `1` of `Real.airyAi`.
 * `Real.integrable_exp_mul_airyAi_of_pos`, `Real.integral_exp_mul_airyAi_of_pos`: bilateral
   Laplace transform of `Real.airyAi`.
+
+## References
+
+* Sergey A. Ponomarenko, Morteza Hajati, *Wigner picture of partially coherent accelerating
+  beams*, arXiv:2601.11416 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

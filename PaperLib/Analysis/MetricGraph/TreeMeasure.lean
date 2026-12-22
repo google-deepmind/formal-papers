@@ -62,6 +62,11 @@ trees `G : MetricGraph V BEdge Ray` (`[Fact G.IsMetricTree]`):
   `MetricGraph.segmentGraph_three_bridge_tubular_witness`,
   `MetricGraph.trivialTree_treeMeasure_witness`,
   `MetricGraph.cycleGraph_one_not_tree_metricSegment_witness`
+
+## References
+
+* Thu-Le Tran, Cao Minh Quang, Nguyen Chi Tam, Kien Trung Nguyen, *A Crawling Metric on the
+  Space of Subtrees of a Tree*, arXiv:2610.24448 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,16 +143,16 @@ private lemma measurableSet_metricSegment {X : Type*} [PseudoMetricSpace X]
   exact hclosed.measurableSet
 
 private lemma icc_mem_metricSegment_iff' {L : ℝ} {a b z : Set.Icc (0 : ℝ) L}
-    (hab : a.1 ≤ b.1) :
-    z ∈ Metric.metricSegment (Set.Icc (0 : ℝ) L) a b ↔ a.1 ≤ z.1 ∧ z.1 ≤ b.1 := by
+    (hab : a.val ≤ b.val) :
+    z ∈ Metric.metricSegment (Set.Icc (0 : ℝ) L) a b ↔ a.val ≤ z.val ∧ z.val ≤ b.val := by
   rw [Metric.mem_metricSegment_iff]
-  change dist a.1 z.1 + dist z.1 b.1 = dist a.1 b.1 ↔ _
+  change dist a.val z.val + dist z.val b.val = dist a.val b.val ↔ _
   simp only [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hab)]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
   · by_contra hlt; push Not at hlt; rw [abs_of_pos (sub_pos.mpr hlt)] at h
-    linarith [neg_le_abs (z.1 - b.1)]
+    linarith [neg_le_abs (z.val - b.val)]
   · by_contra hlt; push Not at hlt; rw [abs_of_pos (sub_pos.mpr hlt)] at h
-    linarith [neg_le_abs (a.1 - z.1)]
+    linarith [neg_le_abs (a.val - z.val)]
   · rw [abs_of_nonpos (sub_nonpos.mpr h1), abs_of_nonpos (sub_nonpos.mpr h2)]; ring
 
 private lemma segmentGraph_metricSegment_eq_image_Icc (L : ℝ) (hL : 0 < L)
@@ -159,16 +164,16 @@ private lemma segmentGraph_metricSegment_eq_image_Icc (L : ℝ) (hL : 0 < L)
   have him := e.symm.image_metricSegment
     (e ((segmentGraph L hL).edgeMap () a)) (e ((segmentGraph L hL).edgeMap () b))
   simp only [IsometryEquiv.symm_apply_apply] at him
-  have hae : (e ((segmentGraph L hL).edgeMap () a)).1 = a :=
+  have hae : (e ((segmentGraph L hL).edgeMap () a)).val = a :=
     segmentGraphIccIsometryEquiv_edgeMap L hL ha
-  have hbe : (e ((segmentGraph L hL).edgeMap () b)).1 = b :=
+  have hbe : (e ((segmentGraph L hL).edgeMap () b)).val = b :=
     segmentGraphIccIsometryEquiv_edgeMap L hL hb
   have hicc : Metric.metricSegment (Set.Icc (0 : ℝ) L)
       (e ((segmentGraph L hL).edgeMap () a)) (e ((segmentGraph L hL).edgeMap () b)) =
-      {z : Set.Icc (0 : ℝ) L | a ≤ z.1 ∧ z.1 ≤ b} := by
-    ext z; rw [icc_mem_metricSegment_iff' (by linarith : (e _).1 ≤ (e _).1), hae, hbe]; rfl
+      {z : Set.Icc (0 : ℝ) L | a ≤ z.val ∧ z.val ≤ b} := by
+    ext z; rw [icc_mem_metricSegment_iff' (by linarith : (e _).val ≤ (e _).val), hae, hbe]; rfl
   rw [← him, hicc]; ext z; constructor
-  · rintro ⟨t, ⟨ht1, ht2⟩, rfl⟩; exact ⟨t.1, ⟨ht1, ht2⟩, rfl⟩
+  · rintro ⟨t, ⟨ht1, ht2⟩, rfl⟩; exact ⟨t.val, ⟨ht1, ht2⟩, rfl⟩
   · rintro ⟨t, ⟨ht1, ht2⟩, rfl⟩; exact ⟨⟨t, ha.1.trans ht1, ht2.trans hb.2⟩, ⟨ht1, ht2⟩, rfl⟩
 
 private lemma lengthMeasure_segmentGraph_metricSegment (L : ℝ) (hL : 0 < L)
@@ -176,13 +181,13 @@ private lemma lengthMeasure_segmentGraph_metricSegment (L : ℝ) (hL : 0 < L)
     (segmentGraph L hL).lengthMeasure (Metric.metricSegment (segmentGraph L hL).Point x y) =
       ENNReal.ofReal (dist x y) := by
   let e := segmentGraphIccIsometryEquiv L hL
-  wlog hxy : (e x).1 ≤ (e y).1 generalizing x y
+  wlog hxy : (e x).val ≤ (e y).val generalizing x y
   · rw [Metric.metricSegment_comm, dist_comm]; exact this y x (le_of_not_ge hxy)
-  have hx_eq : (segmentGraph L hL).edgeMap () (e x).1 = x := e.symm_apply_apply x
-  have hy_eq : (segmentGraph L hL).edgeMap () (e y).1 = y := e.symm_apply_apply y
-  have hseg := segmentGraph_metricSegment_eq_image_Icc L hL (e x).2 (e y).2 hxy
+  have hx_eq : (segmentGraph L hL).edgeMap () (e x).val = x := e.symm_apply_apply x
+  have hy_eq : (segmentGraph L hL).edgeMap () (e y).val = y := e.symm_apply_apply y
+  have hseg := segmentGraph_metricSegment_eq_image_Icc L hL (e x).property (e y).property hxy
   rw [hx_eq, hy_eq] at hseg
-  rw [hseg, lengthMeasure_segmentGraph_image_Icc hL (e x).2.1 (e y).2.2]
+  rw [hseg, lengthMeasure_segmentGraph_image_Icc hL (e x).property.1 (e y).property.2]
   rw [← e.dist_eq x y, Subtype.dist_eq, Real.dist_eq, abs_sub_comm,
     abs_of_nonneg (sub_nonneg.mpr hxy)]
 

@@ -8,7 +8,11 @@ public import PaperLib.Probability.RandomWalk.ActivatedRandomWalk.LabeledSync
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -41,6 +45,8 @@ then the expected terminal sleeping density at the origin satisfies
 
 * L. T. Rolla and L. Tournier, *Non-fixation for biased activated random walks*, Ann. Inst. Henri
   Poincaré Probab. Stat. 54 (2018), 938–951, Proposition 2.
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -638,7 +644,7 @@ private lemma avg_finMultiWalk_sq_le {d K M : ℕ} [NeZero d] (hK : 1 ≤ K)
                   · have h0_sum : (∑ x : ↥(latticeBox d K),
                         if x.val = -S_w then (M : ℝ) else 0) = 0 :=
                       Finset.sum_eq_zero fun y _ ↦
-                        ite_eq_right fun (h : y.val = -S_w) ↦ hmem (h ▸ y.2)
+                        ite_eq_right fun (h : y.val = -S_w) ↦ hmem (h ▸ y.property)
                     rw [h0_sum]
                     positivity
         _ = (M : ℝ) * (Fintype.card α : ℝ) := by simp [mul_comm]
@@ -768,7 +774,7 @@ private lemma cesaroOrigin_le_paddedDirMultiFin {d K M T : ℕ} [NeZero d] (hK :
         rw [hfin_sum, hk_val]
         have hpos_sum := pPos_eq_sum_paddedDirMulti (K := K) (M := M) (T := T)
           (extFinDir p.1, extFinWalk p.2) (Nat.le_of_lt (Finset.mem_range.mp hsT))
-          x.2 hc.1 i.isLt (Nat.le_of_lt hkK)
+          x.property hc.1 i.isLt (Nat.le_of_lt hkK)
         rw [hpos0] at hpos_sum
         exact hpos_sum.symm
       · have hs₁' : s₁ ∈ S := hs₁

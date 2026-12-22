@@ -30,17 +30,16 @@ matrices `(A, B)` sharing a column dimension (`A : Matrix (Fin m) (Fin n) ℝ`,
   `Matrix.spectralNorm_mul_transpose_minSingularValue_le`,
   `Matrix.spectralNorm_mul_minSingularValue_le`: singular-value product and `minSingularValue` APIs.
 * `Matrix.VanLoanGSVD`, `Matrix.VanLoanGSVD.Y`, `Matrix.VanLoanGSVD.gammaMat`,
-  `Matrix.VanLoanGSVD.sigmaMat`, `Matrix.VanLoanGSVD.IsGSVD`, `Matrix.FullVanLoanGSVD`,
-  `Matrix.FullVanLoanGSVD.Y`, `Matrix.FullVanLoanGSVD.gammaRect`,
-  `Matrix.FullVanLoanGSVD.sigmaRect`, `Matrix.FullVanLoanGSVD.IsFullGSVD`,
-  `Matrix.FullVanLoanGSVD.IsFullGSVD.isUnit_Y`,
-  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_gammaRect_mul_self`,
-  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_sigmaRect_mul_self`,
-  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_gamma`,
-  `Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_sigma`,
-  `Matrix.FullVanLoanGSVD.IsFullGSVD.rank_stackRows_eq`,
-  `Matrix.FullVanLoanGSVD.toReduced`, `Matrix.FullVanLoanGSVD.IsFullGSVD.toReduced`: reduced and
-  full Van Loan GSVD structures, predicates, algebraic properties, and thin reduction.
+`Matrix.VanLoanGSVD.sigmaMat`, `Matrix.VanLoanGSVD.IsGSVD`, `Matrix.FullVanLoanGSVD`,
+`Matrix.FullVanLoanGSVD.Y`, `Matrix.FullVanLoanGSVD.gammaRect`, `Matrix.FullVanLoanGSVD.sigmaRect`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD`, `Matrix.FullVanLoanGSVD.IsFullGSVD.isUnit_Y`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_gammaRect_mul_self`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_sigmaRect_mul_self`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_gamma`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD.transpose_mul_self_eq_Y_sigma`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD.rank_stackRows_eq`, `Matrix.FullVanLoanGSVD.toReduced`,
+`Matrix.FullVanLoanGSVD.IsFullGSVD.toReduced`: reduced and full Van Loan GSVD structures,
+predicates, algebraic properties, and thin reduction.
 * `Matrix.exists_fullVanLoanGSVD`, `Matrix.exists_vanLoanGSVD`,
   `Matrix.exists_vanLoanGSVD_of_rank_eq`: unconditional existence from Paige–Saunders GSVD.
 * `Matrix.VanLoanGSVD.IsGSVD.transpose_mul_self_eq_Y_gamma`,
@@ -56,22 +55,26 @@ matrices `(A, B)` sharing a column dimension (`A : Matrix (Fin m) (Fin n) ℝ`,
   `Matrix.VanLoanGSVD.IsGSVD.Y_eq_V_mul_sigmaMat_inv`: congruence, rank, similarity,
   Moore–Penrose pseudoinverse, and `B = 1` specialization identities.
 * `Matrix.leadingCols`, `Matrix.tailCols`, `Matrix.VanLoanGSVD.gammaPrefix`,
-  `Matrix.VanLoanGSVD.gammaTail`, `Matrix.VanLoanGSVD.sigmaPrefix`,
-  `Matrix.VanLoanGSVD.sigmaTail`, `Matrix.VanLoanGSVD.truncApproxA`,
-  `Matrix.VanLoanGSVD.truncApproxB`, `Matrix.VanLoanGSVD.IsGSVD.sub_truncApproxA_eq`,
-  `Matrix.VanLoanGSVD.IsGSVD.sub_truncApproxB_eq`,
-  `Matrix.VanLoanGSVD.IsGSVD.gamma_mul_minSingularValue_Y_le_singularValue`,
-  `Matrix.VanLoanGSVD.IsGSVD.singularValue_le_gamma_mul_spectralNorm_Y`,
-  `Matrix.VanLoanGSVD.IsGSVD.singularValue_div_spectralNorm_Y_le_gamma`,
-  `Matrix.VanLoanGSVD.IsGSVD.gamma_le_singularValue_mul_spectralNorm_Y_inv`,
-  `Matrix.VanLoanGSVD.IsGSVD.gamma_mul_minSingularValue_tailColsY_le_spectralNorm_sub`,
-  `Matrix.VanLoanGSVD.IsGSVD.spectralNorm_sub_le_gamma_mul_spectralNorm_tailColsY`,
-  `Matrix.VanLoanGSVD.IsGSVD.spectralNorm_sub_le_gamma_mul_spectralNorm_Y`: truncated GSVD
-  extraction and spectral error bounds.
+`Matrix.VanLoanGSVD.gammaTail`, `Matrix.VanLoanGSVD.sigmaPrefix`, `Matrix.VanLoanGSVD.sigmaTail`,
+`Matrix.VanLoanGSVD.truncApproxA`, `Matrix.VanLoanGSVD.truncApproxB`,
+`Matrix.VanLoanGSVD.IsGSVD.sub_truncApproxA_eq`, `Matrix.VanLoanGSVD.IsGSVD.sub_truncApproxB_eq`,
+`Matrix.VanLoanGSVD.IsGSVD.gamma_mul_minSingularValue_Y_le_singularValue`,
+`Matrix.VanLoanGSVD.IsGSVD.singularValue_le_gamma_mul_spectralNorm_Y`,
+`Matrix.VanLoanGSVD.IsGSVD.singularValue_div_spectralNorm_Y_le_gamma`,
+`Matrix.VanLoanGSVD.IsGSVD.gamma_le_singularValue_mul_spectralNorm_Y_inv`,
+`Matrix.VanLoanGSVD.IsGSVD.gamma_mul_minSingularValue_tailColsY_le_spectralNorm_sub`,
+`Matrix.VanLoanGSVD.IsGSVD.spectralNorm_sub_le_gamma_mul_spectralNorm_tailColsY`,
+`Matrix.VanLoanGSVD.IsGSVD.spectralNorm_sub_le_gamma_mul_spectralNorm_Y`: truncated GSVD extraction
+and spectral error bounds.
 * `Matrix.exists_vanLoanGSVD_fin_two`, `Matrix.exists_fullVanLoanGSVD_fin_two`,
   `Matrix.exists_fullVanLoanGSVD_fin_one_two`,
   `Matrix.not_exists_vanLoanGSVD_zero_fin_one`: `Fin 2` and `m < n` non-vacuity and `Fin 1`
   sharpness.
+
+## References
+
+* Perfect Y. Gidisu, Michiel E. Hochstenbach, *A Generalized CUR decomposition for matrix
+  pairs*, arXiv:2107.03126 (2021) (CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,25 +434,25 @@ theorem FullVanLoanGSVD.Y_def {m d n : ℕ} (D : FullVanLoanGSVD m d n) : D.Y = 
 
 /-- Rectangular `m × n` diagonal matrix carrying `D.γ` on the main diagonal. -/
 def FullVanLoanGSVD.gammaRect {m d n : ℕ} (D : FullVanLoanGSVD m d n) :
-    Matrix (Fin m) (Fin n) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then D.γ j else 0
+    Matrix (Fin m) (Fin n) ℝ := Matrix.of fun i j ↦ if i.val = j.val then D.γ j else 0
 
 /-- Definitional expansion of `FullVanLoanGSVD.gammaRect`. -/
 theorem FullVanLoanGSVD.gammaRect_def {m d n : ℕ} (D : FullVanLoanGSVD m d n) :
-    D.gammaRect = Matrix.of fun i j ↦ if i.1 = j.1 then D.γ j else 0 := rfl
+    D.gammaRect = Matrix.of fun i j ↦ if i.val = j.val then D.γ j else 0 := rfl
 
 @[simp, grind =] theorem FullVanLoanGSVD.gammaRect_apply {m d n : ℕ} (D : FullVanLoanGSVD m d n)
-    (i : Fin m) (j : Fin n) : D.gammaRect i j = if i.1 = j.1 then D.γ j else 0 := rfl
+    (i : Fin m) (j : Fin n) : D.gammaRect i j = if i.val = j.val then D.γ j else 0 := rfl
 
 /-- Rectangular `d × n` diagonal matrix carrying `D.σ` on the main diagonal. -/
 def FullVanLoanGSVD.sigmaRect {m d n : ℕ} (D : FullVanLoanGSVD m d n) :
-    Matrix (Fin d) (Fin n) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then D.σ j else 0
+    Matrix (Fin d) (Fin n) ℝ := Matrix.of fun i j ↦ if i.val = j.val then D.σ j else 0
 
 /-- Definitional expansion of `FullVanLoanGSVD.sigmaRect`. -/
 theorem FullVanLoanGSVD.sigmaRect_def {m d n : ℕ} (D : FullVanLoanGSVD m d n) :
-    D.sigmaRect = Matrix.of fun i j ↦ if i.1 = j.1 then D.σ j else 0 := rfl
+    D.sigmaRect = Matrix.of fun i j ↦ if i.val = j.val then D.σ j else 0 := rfl
 
 @[simp, grind =] theorem FullVanLoanGSVD.sigmaRect_apply {m d n : ℕ} (D : FullVanLoanGSVD m d n)
-    (i : Fin d) (j : Fin n) : D.sigmaRect i j = if i.1 = j.1 then D.σ j else 0 := rfl
+    (i : Fin d) (j : Fin n) : D.sigmaRect i j = if i.val = j.val then D.σ j else 0 := rfl
 
 /-- Predicate asserting that `D : FullVanLoanGSVD m d n` is a full Van Loan GSVD of `(A, B)`. -/
 def FullVanLoanGSVD.IsFullGSVD {m d n : ℕ} (D : FullVanLoanGSVD m d n)
@@ -457,7 +460,7 @@ def FullVanLoanGSVD.IsFullGSVD {m d n : ℕ} (D : FullVanLoanGSVD m d n)
   D.U ∈ Matrix.orthogonalGroup (Fin m) ℝ ∧ D.V ∈ Matrix.orthogonalGroup (Fin d) ℝ ∧
     IsUnit D.X ∧ (∀ i, 0 ≤ D.γ i ∧ D.γ i ≤ 1) ∧ (∀ i, 0 ≤ D.σ i ∧ D.σ i ≤ 1) ∧
     (∀ i, D.γ i ^ 2 + D.σ i ^ 2 = 1) ∧ Antitone D.γ ∧ Monotone D.σ ∧
-    (∀ j : Fin n, m ≤ j.1 → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.1 → D.σ j = 0) ∧
+    (∀ j : Fin n, m ≤ j.val → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.val → D.σ j = 0) ∧
     A = D.U * D.gammaRect * D.Yᵀ ∧ B = D.V * D.sigmaRect * D.Yᵀ
 
 /-- Definitional expansion of `FullVanLoanGSVD.IsFullGSVD`. -/
@@ -467,7 +470,7 @@ theorem FullVanLoanGSVD.isFullGSVD_def {m d n : ℕ} (D : FullVanLoanGSVD m d n)
       D.V ∈ Matrix.orthogonalGroup (Fin d) ℝ ∧ IsUnit D.X ∧
       (∀ i, 0 ≤ D.γ i ∧ D.γ i ≤ 1) ∧ (∀ i, 0 ≤ D.σ i ∧ D.σ i ≤ 1) ∧
       (∀ i, D.γ i ^ 2 + D.σ i ^ 2 = 1) ∧ Antitone D.γ ∧ Monotone D.σ ∧
-      (∀ j : Fin n, m ≤ j.1 → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.1 → D.σ j = 0) ∧
+      (∀ j : Fin n, m ≤ j.val → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.val → D.σ j = 0) ∧
       A = D.U * D.gammaRect * D.Yᵀ ∧ B = D.V * D.sigmaRect * D.Yᵀ := Iff.rfl
 
 /-- Characterization of `FullVanLoanGSVD.IsFullGSVD` via orthogonal Gram equations. -/
@@ -477,29 +480,29 @@ theorem FullVanLoanGSVD.isFullGSVD_iff {m d n : ℕ} (D : FullVanLoanGSVD m d n)
     D.IsFullGSVD A B ↔ D.Uᵀ * D.U = 1 ∧ D.Vᵀ * D.V = 1 ∧ IsUnit D.X ∧
       (∀ i, 0 ≤ D.γ i ∧ D.γ i ≤ 1) ∧ (∀ i, 0 ≤ D.σ i ∧ D.σ i ≤ 1) ∧
       (∀ i, D.γ i ^ 2 + D.σ i ^ 2 = 1) ∧ Antitone D.γ ∧ Monotone D.σ ∧
-      (∀ j : Fin n, m ≤ j.1 → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.1 → D.σ j = 0) ∧
+      (∀ j : Fin n, m ≤ j.val → D.γ j = 0) ∧ (∀ j : Fin n, d ≤ j.val → D.σ j = 0) ∧
       A = D.U * D.gammaRect * D.Yᵀ ∧ B = D.V * D.sigmaRect * D.Yᵀ := by
   simp only [FullVanLoanGSVD.isFullGSVD_def, Matrix.mem_orthogonalGroup_iff']
 
 private lemma transpose_rect_diag_mul_self {p n : ℕ} (w : Fin n → ℝ)
-    (hw : ∀ j : Fin n, p ≤ j.1 → w j = 0) :
-    (Matrix.of fun (i : Fin p) (j : Fin n) ↦ if i.1 = j.1 then w j else 0)ᵀ *
-        Matrix.of (fun (i : Fin p) (j : Fin n) ↦ if i.1 = j.1 then w j else 0) =
+    (hw : ∀ j : Fin n, p ≤ j.val → w j = 0) :
+    (Matrix.of fun (i : Fin p) (j : Fin n) ↦ if i.val = j.val then w j else 0)ᵀ *
+        Matrix.of (fun (i : Fin p) (j : Fin n) ↦ if i.val = j.val then w j else 0) =
       Matrix.diagonal fun j ↦ w j ^ 2 := by
   ext a b; rw [Matrix.mul_apply, Matrix.diagonal_apply]
   by_cases hab : a = b
   · subst hab; simp only [↓reduceIte, Matrix.transpose_apply, Matrix.of_apply]
-    by_cases hap : a.1 < p
-    · rw [Finset.sum_eq_single ⟨a.1, hap⟩]
+    by_cases hap : a.val < p
+    · rw [Finset.sum_eq_single ⟨a.val, hap⟩]
       · simp [sq]
-      · intro i _ hi; simp [show i.1 ≠ a.1 from fun h ↦ hi (Fin.ext h)]
+      · intro i _ hi; simp [show i.val ≠ a.val from fun h ↦ hi (Fin.ext h)]
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [hw a (Nat.le_of_not_lt hap), zero_pow two_ne_zero]
-      exact Finset.sum_eq_zero fun i _ ↦ by simp [show i.1 ≠ a.1 by omega]
+      exact Finset.sum_eq_zero fun i _ ↦ by simp [show i.val ≠ a.val by omega]
   · simp only [hab, ↓reduceIte, Matrix.transpose_apply, Matrix.of_apply]
     exact Finset.sum_eq_zero fun i _ ↦ by
-      by_cases hia : i.1 = a.1
-      · simp [show i.1 ≠ b.1 from fun h ↦ hab (Fin.ext (hia.symm.trans h))]
+      by_cases hia : i.val = a.val
+      · simp [show i.val ≠ b.val from fun h ↦ hab (Fin.ext (hia.symm.trans h))]
       · simp [hia]
 
 private lemma transpose_mul_self_of_orth_rect {p n : ℕ} {Q : Matrix (Fin p) (Fin p) ℝ}
@@ -624,13 +627,13 @@ theorem FullVanLoanGSVD.toReduced_def {m d n : ℕ} (hnm : n ≤ m) (hnd : n ≤
 
 private lemma mul_rect_diag_eq_submatrix_mul_diagonal {p n : ℕ} (hnp : n ≤ p)
     (Q : Matrix (Fin p) (Fin p) ℝ) (w : Fin n → ℝ) :
-    Q * Matrix.of (fun (i : Fin p) (j : Fin n) ↦ if i.1 = j.1 then w j else 0) =
+    Q * Matrix.of (fun (i : Fin p) (j : Fin n) ↦ if i.val = j.val then w j else 0) =
       Q.submatrix id (Fin.castLE hnp) * Matrix.diagonal w := by
   ext i j
   rw [Matrix.mul_apply, Matrix.mul_diagonal, Finset.sum_eq_single (Fin.castLE hnp j)]
   · simp
   · intro l _ hl
-    have hne : l.1 ≠ j.1 := fun h ↦ hl (Fin.ext (by simpa using h))
+    have hne : l.val ≠ j.val := fun h ↦ hl (Fin.ext (by simpa using h))
     simp [hne]
   · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -661,19 +664,19 @@ end VanLoanStructures
 section Existence
 
 private def cyclicShiftEquiv (d n : ℕ) (hnd : n ≤ d) : Fin d ≃ Fin d where
-  toFun i := ⟨(i.1 + (d - n)) % d, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
-  invFun i := ⟨(i.1 + n) % d, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
+  toFun i := ⟨(i.val + (d - n)) % d, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
+  invFun i := ⟨(i.val + n) % d, Nat.mod_lt _ (lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
   left_inv i := Fin.ext <| by
-    dsimp only; rw [Nat.mod_add_mod, show i.1 + (d - n) + n = i.1 + d by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+    dsimp only; rw [Nat.mod_add_mod, show i.val + (d - n) + n = i.val + d by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
   right_inv i := Fin.ext <| by
-    dsimp only; rw [Nat.mod_add_mod, show i.1 + n + (d - n) = i.1 + d by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+    dsimp only; rw [Nat.mod_add_mod, show i.val + n + (d - n) = i.val + d by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
 
 private lemma cyclicShiftEquiv_add_eq_iff {d n : ℕ} (hnd : n ≤ d) (i : Fin d) (j : Fin n) :
-    (cyclicShiftEquiv d n hnd i).1 + n = j.1 + d ↔ i.1 = j.1 := by
+    (cyclicShiftEquiv d n hnd i).val + n = j.val + d ↔ i.val = j.val := by
   dsimp only [cyclicShiftEquiv, Equiv.coe_fn_mk]
-  by_cases hin : i.1 < n
+  by_cases hin : i.val < n
   · rw [Nat.mod_eq_of_lt (by omega)]; omega
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
 
@@ -681,18 +684,18 @@ private lemma padColsZero_gsvdSigmaB_eq {m n k r s : ℕ} (hk : k = n) (hk_le : 
     (β : Fin s → ℝ) :
     padColsZero hk_le (gsvdSigmaB m k r s β) =
       Matrix.of fun (i : Fin m) (j : Fin n) ↦
-        if i.1 = j.1 then
-          (if hr : j.1 < r then 1 else if h : j.1 < r + s then β ⟨j.1 - r, by omega⟩ else 0)
+        if i.val = j.val then
+          (if hr : j.val < r then 1 else if h : j.val < r + s then β ⟨j.val - r, by omega⟩ else 0)
         else 0 := by
   ext i j
-  have hjk : j.1 < k := hk.symm ▸ j.2
+  have hjk : j.val < k := hk.symm ▸ j.isLt
   simp only [padColsZero_apply, hjk, ↓reduceDIte, gsvdSigmaB_apply, Matrix.of_apply]
-  by_cases hij : i.1 = j.1
+  by_cases hij : i.val = j.val
   · simp only [hij, ↓reduceIte, true_and]
-    by_cases hjr : j.1 < r
+    by_cases hjr : j.val < r
     · simp [hjr]
-    · by_cases hjs : j.1 < r + s
-      · simp [hjr, hjs, show r ≤ j.1 by omega]
+    · by_cases hjs : j.val < r + s
+      · simp [hjr, hjs, show r ≤ j.val by omega]
       · simp [hjr, hjs]
   · simp [hij]
 
@@ -700,22 +703,22 @@ private lemma submatrix_padColsZero_gsvdSigmaC_eq {d n k r s : ℕ} (hk : k = n)
     (hnd : n ≤ d) (γ : Fin s → ℝ) :
     (padColsZero hk_le (gsvdSigmaC d k r s γ)).submatrix (cyclicShiftEquiv d n hnd) id =
       Matrix.of fun (i : Fin d) (j : Fin n) ↦
-        if i.1 = j.1 then
-          (if hr : j.1 < r then 0 else if h : j.1 < r + s then γ ⟨j.1 - r, by omega⟩ else 1)
+        if i.val = j.val then
+          (if hr : j.val < r then 0 else if h : j.val < r + s then γ ⟨j.val - r, by omega⟩ else 1)
         else 0 := by
   ext i j
-  have hjk : j.1 < k := hk.symm ▸ j.2
-  have hshift : (cyclicShiftEquiv d n hnd i).1 + k = j.1 + d ↔ i.1 = j.1 :=
+  have hjk : j.val < k := hk.symm ▸ j.isLt
+  have hshift : (cyclicShiftEquiv d n hnd i).val + k = j.val + d ↔ i.val = j.val :=
     hk ▸ cyclicShiftEquiv_add_eq_iff hnd i j
   simp only [Matrix.submatrix_apply, id_eq, padColsZero_apply, hjk, ↓reduceDIte,
     gsvdSigmaC_apply, Matrix.of_apply]
-  by_cases hij : i.1 = j.1
+  by_cases hij : i.val = j.val
   · simp only [hij, ↓reduceIte, hshift.mpr hij, and_true]
-    by_cases hjr : j.1 < r
-    · simp [hjr, show ¬ r ≤ j.1 by omega, show ¬ r + s ≤ j.1 by omega]
-    · by_cases hjs : j.1 < r + s
-      · simp [hjr, hjs, show r ≤ j.1 by omega]
-      · simp [hjr, hjs, show r + s ≤ j.1 by omega]
+    by_cases hjr : j.val < r
+    · simp [hjr, show ¬ r ≤ j.val by omega, show ¬ r + s ≤ j.val by omega]
+    · by_cases hjs : j.val < r + s
+      · simp [hjr, hjs, show r ≤ j.val by omega]
+      · simp [hjr, hjs, show r + s ≤ j.val by omega]
   · simp [hij, mt hshift.mp hij]
 
 /-- **Unconditional existence of the full Van Loan GSVD**: if `n ≤ d` and
@@ -727,9 +730,9 @@ theorem exists_fullVanLoanGSVD {m d n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
     hβ_anti, hγ_mono, hA_eq, hB_eq⟩ := exists_paigeSaundersGSVD_equivM A Bᵀ
   have hk_eq : (stackRows A Bᵀᵀ).rank = n := by simpa only [Matrix.transpose_transpose] using hrank
   let γ : Fin n → ℝ := fun j ↦
-    if hr : j.1 < r then 1 else if h : j.1 < r + s then β ⟨j.1 - r, by omega⟩ else 0
+    if hr : j.val < r then 1 else if h : j.val < r + s then β ⟨j.val - r, by omega⟩ else 0
   let σ : Fin n → ℝ := fun j ↦
-    if hr : j.1 < r then 0 else if h : j.1 < r + s then γs ⟨j.1 - r, by omega⟩ else 1
+    if hr : j.val < r then 0 else if h : j.val < r + s then γs ⟨j.val - r, by omega⟩ else 1
   let τ := cyclicShiftEquiv d n hnd
   let V : Matrix (Fin d) (Fin d) ℝ := V₀.submatrix id τ
   let D : FullVanLoanGSVD m d n := ⟨U, V, M, γ, σ⟩
@@ -756,39 +759,39 @@ theorem exists_fullVanLoanGSVD {m d n : ℕ} {A : Matrix (Fin m) (Fin n) ℝ}
     · exact (hbg _).2.2.2.2
     · norm_num
   have hγ_anti : Antitone γ := fun a b hab ↦ by
-    have hab' : a.1 ≤ b.1 := Fin.le_def.mp hab
+    have hab' : a.val ≤ b.val := Fin.le_def.mp hab
     dsimp only [γ]
-    by_cases ha1 : a.1 < r
+    by_cases ha1 : a.val < r
     · simp only [ha1, ↓reduceDIte]; exact (hγ_b b).2
-    · by_cases ha2 : a.1 < r + s
-      · have hb1 : ¬ b.1 < r := by omega
+    · by_cases ha2 : a.val < r + s
+      · have hb1 : ¬ b.val < r := by omega
         simp only [ha1, ↓reduceDIte, ha2, hb1]
         split_ifs with hb2
         · exact hβ_anti (Fin.mk_le_mk.mpr (by omega))
         · exact (hbg _).1.le
-      · have hb1 : ¬ b.1 < r := by omega
-        have hb2 : ¬ b.1 < r + s := by omega
+      · have hb1 : ¬ b.val < r := by omega
+        have hb2 : ¬ b.val < r + s := by omega
         simp [ha1, ha2, hb1, hb2]
   have hσ_mono : Monotone σ := fun a b hab ↦ by
-    have hab' : a.1 ≤ b.1 := Fin.le_def.mp hab
+    have hab' : a.val ≤ b.val := Fin.le_def.mp hab
     dsimp only [σ]
-    by_cases ha1 : a.1 < r
+    by_cases ha1 : a.val < r
     · simp only [ha1, ↓reduceDIte]; exact (hσ_b b).1
-    · by_cases ha2 : a.1 < r + s
-      · have hb1 : ¬ b.1 < r := by omega
+    · by_cases ha2 : a.val < r + s
+      · have hb1 : ¬ b.val < r := by omega
         simp only [ha1, ↓reduceDIte, ha2, hb1]
         split_ifs with hb2
         · exact hγ_mono (Fin.mk_le_mk.mpr (by omega))
         · exact (hbg _).2.2.2.1.le
-      · have hb1 : ¬ b.1 < r := by omega
-        have hb2 : ¬ b.1 < r + s := by omega
+      · have hb1 : ¬ b.val < r := by omega
+        have hb2 : ¬ b.val < r + s := by omega
         simp [ha1, ha2, hb1, hb2]
-  have hγ_zero : ∀ j : Fin n, m ≤ j.1 → γ j = 0 := fun j hj ↦ by
+  have hγ_zero : ∀ j : Fin n, m ≤ j.val → γ j = 0 := fun j hj ↦ by
     dsimp only [γ]
-    have h1 : ¬ j.1 < r := by omega
-    have h2 : ¬ j.1 < r + s := by omega
+    have h1 : ¬ j.val < r := by omega
+    have h2 : ¬ j.val < r + s := by omega
     simp [h1, h2]
-  have hσ_zero : ∀ j : Fin n, d ≤ j.1 → σ j = 0 := fun j hj ↦ by omega
+  have hσ_zero : ∀ j : Fin n, d ≤ j.val → σ j = 0 := fun j hj ↦ by omega
   have hU_mul_t : U * Uᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin m) ℝ).mp hU_mem
   have hV_mul_t : V * Vᵀ = 1 := (Matrix.mem_orthogonalGroup_iff (Fin d) ℝ).mp hV_mem
   have hM_mul_inv : M * M⁻¹ = 1 :=
@@ -1096,14 +1099,14 @@ theorem IsOrthonormalCols.leadingCols {p n k : ℕ} {Q : Matrix (Fin p) (Fin n) 
 /-- Extract the trailing `n - k` columns (`k .. n - 1`) of a `p × n` matrix when `k ≤ n`. -/
 def tailCols {p n k : ℕ} (hk : k ≤ n) (M : Matrix (Fin p) (Fin n) ℝ) :
     Matrix (Fin p) (Fin (n - k)) ℝ :=
-  M.submatrix id fun j : Fin (n - k) ↦ ⟨k + j.1, by omega⟩
+  M.submatrix id fun j : Fin (n - k) ↦ ⟨k + j.val, by omega⟩
 
 /-- Definitional expansion of `Matrix.tailCols`. -/
 theorem tailCols_def {p n k : ℕ} (hk : k ≤ n) (M : Matrix (Fin p) (Fin n) ℝ) :
-    tailCols hk M = M.submatrix id fun j : Fin (n - k) ↦ ⟨k + j.1, by omega⟩ := rfl
+    tailCols hk M = M.submatrix id fun j : Fin (n - k) ↦ ⟨k + j.val, by omega⟩ := rfl
 
 @[simp, grind =] theorem tailCols_apply {p n k : ℕ} (hk : k ≤ n) (M : Matrix (Fin p) (Fin n) ℝ)
-    (i : Fin p) (j : Fin (n - k)) : tailCols hk M i j = M i ⟨k + j.1, by omega⟩ := rfl
+    (i : Fin p) (j : Fin (n - k)) : tailCols hk M i j = M i ⟨k + j.val, by omega⟩ := rfl
 
 /-- Extracting the trailing `n - k` columns preserves `Matrix.IsOrthonormalCols`. -/
 theorem IsOrthonormalCols.tailCols {p n k : ℕ} {Q : Matrix (Fin p) (Fin n) ℝ}
@@ -1127,15 +1130,15 @@ theorem VanLoanGSVD.gammaPrefix_def {m d n k : ℕ} (D : VanLoanGSVD m d n) (hk 
 /-- Trailing `(n - k) × (n - k)` diagonal block of `D.gammaMat`. -/
 def VanLoanGSVD.gammaTail {m d n k : ℕ} (D : VanLoanGSVD m d n) (hk : k ≤ n) :
     Matrix (Fin (n - k)) (Fin (n - k)) ℝ :=
-  Matrix.diagonal fun i : Fin (n - k) ↦ D.γ ⟨k + i.1, by omega⟩
+  Matrix.diagonal fun i : Fin (n - k) ↦ D.γ ⟨k + i.val, by omega⟩
 
 /-- Definitional expansion of `VanLoanGSVD.gammaTail`. -/
 theorem VanLoanGSVD.gammaTail_def {m d n k : ℕ} (D : VanLoanGSVD m d n) (hk : k ≤ n) :
-    D.gammaTail hk = Matrix.diagonal fun i : Fin (n - k) ↦ D.γ ⟨k + i.1, by omega⟩ := rfl
+    D.gammaTail hk = Matrix.diagonal fun i : Fin (n - k) ↦ D.γ ⟨k + i.val, by omega⟩ := rfl
 
 @[simp, grind =] theorem VanLoanGSVD.gammaTail_apply {m d n k : ℕ} (D : VanLoanGSVD m d n)
     (hk : k ≤ n) (i j : Fin (n - k)) :
-    D.gammaTail hk i j = if i = j then D.γ ⟨k + i.1, by omega⟩ else 0 :=
+    D.gammaTail hk i j = if i = j then D.γ ⟨k + i.val, by omega⟩ else 0 :=
   Matrix.diagonal_apply _ i j
 
 /-- Leading `k × k` diagonal block of `D.sigmaMat`. -/
@@ -1154,15 +1157,15 @@ theorem VanLoanGSVD.sigmaPrefix_def {m d n k : ℕ} (D : VanLoanGSVD m d n) (hk 
 /-- Trailing `(n - k) × (n - k)` diagonal block of `D.sigmaMat`. -/
 def VanLoanGSVD.sigmaTail {m d n k : ℕ} (D : VanLoanGSVD m d n) (hk : k ≤ n) :
     Matrix (Fin (n - k)) (Fin (n - k)) ℝ :=
-  Matrix.diagonal fun i : Fin (n - k) ↦ D.σ ⟨k + i.1, by omega⟩
+  Matrix.diagonal fun i : Fin (n - k) ↦ D.σ ⟨k + i.val, by omega⟩
 
 /-- Definitional expansion of `VanLoanGSVD.sigmaTail`. -/
 theorem VanLoanGSVD.sigmaTail_def {m d n k : ℕ} (D : VanLoanGSVD m d n) (hk : k ≤ n) :
-    D.sigmaTail hk = Matrix.diagonal fun i : Fin (n - k) ↦ D.σ ⟨k + i.1, by omega⟩ := rfl
+    D.sigmaTail hk = Matrix.diagonal fun i : Fin (n - k) ↦ D.σ ⟨k + i.val, by omega⟩ := rfl
 
 @[simp, grind =] theorem VanLoanGSVD.sigmaTail_apply {m d n k : ℕ} (D : VanLoanGSVD m d n)
     (hk : k ≤ n) (i j : Fin (n - k)) :
-    D.sigmaTail hk i j = if i = j then D.σ ⟨k + i.1, by omega⟩ else 0 :=
+    D.sigmaTail hk i j = if i = j then D.σ ⟨k + i.val, by omega⟩ else 0 :=
   Matrix.diagonal_apply _ i j
 
 /-- Rank-at-most-`k` truncated Van Loan GSVD approximation of `A`:
@@ -1204,7 +1207,7 @@ private lemma matrix_mul_diagonal_mul_transpose_split {p q n k : ℕ} (hk : k �
     P * Matrix.diagonal w * Qᵀ =
       leadingCols hk P * Matrix.diagonal (fun l : Fin k ↦ w (Fin.castLE hk l)) *
         (leadingCols hk Q)ᵀ +
-      tailCols hk P * Matrix.diagonal (fun l : Fin (n - k) ↦ w ⟨k + l.1, by omega⟩) *
+      tailCols hk P * Matrix.diagonal (fun l : Fin (n - k) ↦ w ⟨k + l.val, by omega⟩) *
         (tailCols hk Q)ᵀ := by
   let e : Fin k ⊕ Fin (n - k) ≃ Fin n :=
     finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hk))
@@ -1214,7 +1217,7 @@ private lemma matrix_mul_diagonal_mul_transpose_split {p q n k : ℕ} (hk : k �
   rw [← Equiv.sum_comp e (fun l ↦ P i l * w l * Q j l), Fintype.sum_sum_type]
   refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun l _ ↦ ?_) (Finset.sum_congr rfl fun l _ ↦ ?_)
   · rw [show e (Sum.inl l) = Fin.castLE hk l from Fin.ext rfl]
-  · rw [show e (Sum.inr l) = ⟨k + l.1, by omega⟩ from Fin.ext rfl]
+  · rw [show e (Sum.inr l) = ⟨k + l.val, by omega⟩ from Fin.ext rfl]
 
 /-- Exact residual of the `k`-term truncated Van Loan GSVD approximation of `A`:
 `A - D.truncApproxA hk = tailCols hk D.U * D.gammaTail hk * (tailCols hk D.Y)ᵀ`. -/
@@ -1257,7 +1260,7 @@ private lemma VanLoanGSVD.IsGSVD.spectralNorm_sub_truncApproxA_eq {m d n k : ℕ
       spectralNorm (A - D.truncApproxA hk.le) =
         spectralNorm (D.gammaTail hk.le * (tailCols hk.le D.Y)ᵀ) := by
   have hne : NeZero (n - k) := ⟨by omega⟩
-  have hanti : Antitone (fun i : Fin (n - k) ↦ D.γ ⟨k + i.1, by omega⟩) := fun a b hab ↦
+  have hanti : Antitone (fun i : Fin (n - k) ↦ D.γ ⟨k + i.val, by omega⟩) := fun a b hab ↦
     h.2.2.2.2.2.2.1 (Fin.mk_le_mk.mpr (Nat.add_le_add_left (Fin.le_def.mp hab) k))
   refine ⟨by rw [VanLoanGSVD.gammaTail_def,
       spectralNorm_diagonal_of_antitone (fun i ↦ (h.2.2.2.1 _).1) hanti]; rfl, ?_⟩
@@ -1284,15 +1287,15 @@ theorem VanLoanGSVD.IsGSVD.singularValue_le_gamma_mul_spectralNorm_Y {m d n : �
 theorem VanLoanGSVD.IsGSVD.singularValue_div_spectralNorm_Y_le_gamma {m d n : ℕ}
     {D : VanLoanGSVD m d n} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
     (h : D.IsGSVD A B) (i : Fin n) : A.singularValue i / spectralNorm D.Y ≤ D.γ i :=
-  (div_le_iff₀ (spectralNorm_pos_of_isUnit (lt_of_le_of_lt (Nat.zero_le _) i.2) h.isUnit_Y)).mpr
+  (div_le_iff₀ (spectralNorm_pos_of_isUnit (lt_of_le_of_lt (Nat.zero_le _) i.isLt) h.isUnit_Y)).mpr
     (h.singularValue_le_gamma_mul_spectralNorm_Y i)
 
 /-- Upper ratio bound on `D.γ i`: `D.γ i ≤ A.singularValue i * spectralNorm D.Y⁻¹`. -/
 theorem VanLoanGSVD.IsGSVD.gamma_le_singularValue_mul_spectralNorm_Y_inv {m d n : ℕ}
     {D : VanLoanGSVD m d n} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin d) (Fin n) ℝ}
     (h : D.IsGSVD A B) (i : Fin n) : D.γ i ≤ A.singularValue i * spectralNorm D.Y⁻¹ := by
-  have hne : NeZero n := ⟨Nat.pos_iff_ne_zero.mp (lt_of_le_of_lt (Nat.zero_le _) i.2)⟩
-  have hpos := spectralNorm_pos_of_isUnit (lt_of_le_of_lt (Nat.zero_le _) i.2)
+  have hne : NeZero n := ⟨Nat.pos_iff_ne_zero.mp (lt_of_le_of_lt (Nat.zero_le _) i.isLt)⟩
+  have hpos := spectralNorm_pos_of_isUnit (lt_of_le_of_lt (Nat.zero_le _) i.isLt)
     (Matrix.isUnit_nonsing_inv_iff.mpr h.isUnit_Y)
   have hlow := h.gamma_mul_minSingularValue_Y_le_singularValue i
   rw [minSingularValue_eq_inv_spectralNorm_inv h.isUnit_Y] at hlow
@@ -1441,13 +1444,13 @@ theorem exists_fullVanLoanGSVD_fin_two :
     ext i j; rw [FullVanLoanGSVD.gammaRect_apply, VanLoanGSVD.gammaMat_apply]
     by_cases hij : i = j
     · subst hij; simp [F]
-    · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       simp [hij, hne]
   have hrect_σ : F.sigmaRect = D.sigmaMat := by
     ext i j; rw [FullVanLoanGSVD.sigmaRect_apply, VanLoanGSVD.sigmaMat_apply]
     by_cases hij : i = j
     · subst hij; simp [F]
-    · have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+    · have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
       simp [hij, hne]
   exact ⟨F, (Matrix.mem_orthogonalGroup_iff' (Fin 2) ℝ).mpr (Matrix.isOrthonormalCols_iff.mp hD.1),
     (Matrix.mem_orthogonalGroup_iff' (Fin 2) ℝ).mpr (Matrix.isOrthonormalCols_iff.mp hD.2.1),

@@ -79,6 +79,12 @@ product spaces `PiLp 2 E` and dual box domains `[0, Λ_max]^m`:
 - **Sharpness counterexamples**:
   `Optimization.exists_dualBox_clipped_gt_div_alpha`,
   `Optimization.exists_nonconvex_not_inner_gradient_sub_le`.
+
+## References
+
+* Zhaoye Pan, Haozhe Lei, Fan Zuo, Zilin Bian, Tao Li, *Distributed Online Convex Optimization
+  with Nonseparable Costs and Constraints*, arXiv:2602.10452 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

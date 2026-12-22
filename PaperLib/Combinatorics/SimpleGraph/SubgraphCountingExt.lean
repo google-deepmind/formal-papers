@@ -60,6 +60,11 @@ deterministic stack depth-first search (DFS) bitstring encoding:
   `SimpleGraph.card_activeVerts_eq_add_activeComponentCount_witness`,
   `SimpleGraph.card_connected_subgraph_rooted_cycleFour_witness`,
   `SimpleGraph.card_connected_subgraph_rooted_completeTwo_sharp`
+
+## References
+
+* Tolson Bell, Alan Frieze, *Rainbow powers of a Hamilton cycle in G n,p*, arXiv:2210.08534
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -285,10 +290,10 @@ theorem activeComponentCount_componentEdgeSet [DecidableEq V] {E : Finset (Sym2 
   have hiso : ((edgeSetGraph (componentEdgeSet E C)).induce
       (activeVerts (componentEdgeSet E C) : Set V)) ≃g C.toSimpleGraph :=
     { toFun := fun v ↦
-        let hv := mem_activeVerts_componentEdgeSet_iff.mp v.2
-        ⟨⟨v.1, hv.1⟩, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr hv.2⟩
-      invFun := fun v ↦ ⟨v.1.1, mem_activeVerts_componentEdgeSet_iff.mpr
-        ⟨v.1.2, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mp v.2⟩⟩
+        let hv := mem_activeVerts_componentEdgeSet_iff.mp v.property
+        ⟨⟨v.val, hv.1⟩, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr hv.2⟩
+      invFun := fun v ↦ ⟨v.val.val, mem_activeVerts_componentEdgeSet_iff.mpr
+        ⟨v.val.property, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mp v.property⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_rel_iff' := by
         rintro ⟨u, hu⟩ ⟨v, hv⟩
@@ -308,7 +313,7 @@ theorem card_activeVerts_le_card_add_one [DecidableEq V] {E : Finset (Sym2 V)}
     rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
   let f : ((edgeSetGraph E).induce (activeVerts E : Set V)).edgeSet →
       (edgeSetGraph E).edgeSet :=
-    fun e ↦ ⟨Sym2.map Subtype.val e.1, by
+    fun e ↦ ⟨Sym2.map Subtype.val e.val, by
       rcases e with ⟨e, he⟩; induction e using Sym2.ind; exact he⟩
   have hf : Function.Injective f := fun e₁ e₂ h ↦
     Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val h))
@@ -658,14 +663,14 @@ private lemma dfsInv_nil_eq (S : SimpleGraph V) [Fintype V] [DecidableEq V] [Dec
   apply Finset.Subset.antisymm hinv.seenE_sub; intro e he
   have hc := activeComponentCount_eq_one_iff.mp hconn
   have walk_seen : ∀ {x y : ↥(activeVerts E : Set V)},
-      ((edgeSetGraph E).induce (activeVerts E : Set V)).Walk x y → x.1 ∈ seenV → y.1 ∈ seenV :=
+      ((edgeSetGraph E).induce (activeVerts E : Set V)).Walk x y → x.val ∈ seenV → y.val ∈ seenV :=
     fun p ↦ by
       induction p with
       | nil => exact id
       | @cons a b c hadj _ ih =>
         intro ha
-        rcases hinv.exhausted a.1 ha b.1 (edgeSetGraph_adj.mp hadj).1 with h | ⟨_, hp', _⟩
-        · exact ih (hinv.verts_closed s(a.1, b.1) h b.1 (Sym2.mem_mk_right a.1 b.1))
+        rcases hinv.exhausted a.val ha b.val (edgeSetGraph_adj.mp hadj).1 with h | ⟨_, hp', _⟩
+        · exact ih (hinv.verts_closed s(a.val, b.val) h b.val (Sym2.mem_mk_right a.val b.val))
         · cases hp'
   induction e using Sym2.ind with | _ a b =>
     have ha : a ∈ activeVerts E := mem_activeVerts_iff.mpr ⟨s(a, b), he, Sym2.mem_mk_left a b⟩
@@ -729,7 +734,7 @@ private lemma encodeLoop_snd_eq (S : SimpleGraph V) [Fintype V] [DecidableEq V] 
                   False.elim (he (by subst h1 h2; exact he'))) hm_drop
 
 private def bitsToFinset (m : ℕ) (bits : List Bool) : Finset (Fin m) :=
-  Finset.univ.filter (fun i : Fin m ↦ bits[i.1]? = some true)
+  Finset.univ.filter (fun i : Fin m ↦ bits[i.val]? = some true)
 
 private def finsetToBits (m : ℕ) (A : Finset (Fin m)) : List Bool :=
   (List.finRange m).map (fun i ↦ decide (i ∈ A))
@@ -744,7 +749,7 @@ private lemma card_bitsToFinset :
       have ih := card_bitsToFinset bs m' (by simp only [List.length_cons] at hlen; omega)
       rw [bitsToFinset, Finset.card_filter, Fin.sum_univ_succ]
       simp only [Fin.val_zero, List.getElem?_cons_zero, Fin.val_succ, List.getElem?_cons_succ]
-      have hsum : (∑ x : Fin m', if bs[x.1]? = some true then 1 else 0) =
+      have hsum : (∑ x : Fin m', if bs[x.val]? = some true then 1 else 0) =
           (bitsToFinset m' bs).card := (Finset.card_filter _ _).symm
       rw [hsum, ih, List.count_cons]; cases b <;> simp [Nat.add_comm]
 
@@ -847,7 +852,7 @@ private lemma pow_div_exp_le_factorial (n : ℕ) :
         calc (1 + 1 / (k : ℝ)) ^ k
             ≤ (Real.exp (1 / (k : ℝ))) ^ k := by
               gcongr; linarith [Real.add_one_le_exp (1 / (k : ℝ))]
-          _ = Real.exp 1 := by rw [← Real.exp_nat_mul]; congr 1; field_simp
+          _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; congr 1; field_simp
       have hexp_div : (1 + 1 / (k : ℝ)) ^ k / Real.exp 1 ≤ 1 :=
         (div_le_one (Real.exp_pos 1)).mpr hexp
       have halg : ((k + 1 : ℕ) : ℝ) ^ (k + 1) / Real.exp 1 ^ (k + 1) =
@@ -970,7 +975,7 @@ theorem card_subgraph_components_le_real {V : Type*} [Fintype V] [DecidableEq V]
         (S.edgeFinset.powersetCard k).filter
           (fun E ↦ activeComponentCount E = 1 ∧ r ∈ activeVerts E)
       let fam : (R : Finset V) → (↥R → ℕ) → Finset (Finset (Sym2 V)) :=
-        fun R sz ↦ (Fintype.piFinset fun r : ↥R ↦ rooted r.1 (sz r)).image
+        fun R sz ↦ (Fintype.piFinset fun r : ↥R ↦ rooted r.val (sz r)).image
           (fun f ↦ Finset.univ.biUnion f)
       let cover : Finset (Finset (Sym2 V)) :=
         ((Finset.univ : Finset V).powersetCard c).biUnion fun R ↦
@@ -979,26 +984,26 @@ theorem card_subgraph_components_le_real {V : Type*} [Fintype V] [DecidableEq V]
         intro E hE; simp only [filt, Finset.mem_filter, Finset.mem_powersetCard] at hE
         rcases hE with ⟨⟨hES, hEt⟩, hEc⟩
         let H := (edgeSetGraph E).induce (activeVerts E : Set V)
-        let R : Finset V := Finset.univ.image (fun C : H.ConnectedComponent ↦ C.out.1)
+        let R : Finset V := Finset.univ.image (fun C : H.ConnectedComponent ↦ C.out.val)
         have hR_card : R.card = c := by
           rw [Finset.card_image_of_injective]
           · simpa [activeComponentCount_def] using hEc
           · intro C₁ C₂ heq; rw [← C₁.out_eq, ← C₂.out_eq]
             exact congrArg H.connectedComponentMk (Subtype.ext heq)
         have hr_active : ∀ r, r ∈ R → r ∈ activeVerts E := fun r hr ↦ by
-          obtain ⟨C, _, rfl⟩ := Finset.mem_image.mp hr; exact C.out.2
+          obtain ⟨C, _, rfl⟩ := Finset.mem_image.mp hr; exact C.out.property
         let compOfR : ↥R → H.ConnectedComponent :=
-          fun r ↦ H.connectedComponentMk ⟨r.1, hr_active r.1 r.2⟩
-        have hrep : ∀ r : ↥R, (compOfR r).out.1 = r.1 := fun r ↦ by
-          obtain ⟨C, _, hC⟩ := Finset.mem_image.mp r.2
+          fun r ↦ H.connectedComponentMk ⟨r.val, hr_active r.val r.property⟩
+        have hrep : ∀ r : ↥R, (compOfR r).out.val = r.val := fun r ↦ by
+          obtain ⟨C, _, hC⟩ := Finset.mem_image.mp r.property
           have hcr : compOfR r = C := by
-            have hout : (⟨r.1, hr_active r.1 r.2⟩ : ↥(activeVerts E : Set V)) = C.out :=
+            have hout : (⟨r.val, hr_active r.val r.property⟩ : ↥(activeVerts E : Set V)) = C.out :=
               Subtype.ext hC.symm
             dsimp only [compOfR]; rw [hout]; exact C.out_eq
           rw [hcr, hC]
         have hcomp_bij : Function.Bijective compOfR :=
           ⟨fun r₁ r₂ heq ↦ Subtype.ext (by rw [← hrep r₁, heq, hrep r₂]),
-            fun C ↦ ⟨⟨C.out.1, Finset.mem_image.mpr ⟨C, Finset.mem_univ C, rfl⟩⟩, C.out_eq⟩⟩
+            fun C ↦ ⟨⟨C.out.val, Finset.mem_image.mpr ⟨C, Finset.mem_univ C, rfl⟩⟩, C.out_eq⟩⟩
         let f : ↥R → Finset (Sym2 V) := fun r ↦ componentEdgeSet E (compOfR r)
         let sz : ↥R → ℕ := fun r ↦ (f r).card
         have hsum_sz : ∑ r : ↥R, sz r = t :=
@@ -1009,11 +1014,11 @@ theorem card_subgraph_components_le_real {V : Type*} [Fintype V] [DecidableEq V]
           simp only [compSizes, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc]
           exact ⟨fun r ↦ ⟨Finset.card_pos.mpr (componentEdgeSet_nonempty _),
             hsum_sz ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ r)⟩, hsum_sz⟩
-        have hf_mem : f ∈ Fintype.piFinset fun r : ↥R ↦ rooted r.1 (sz r) := by
+        have hf_mem : f ∈ Fintype.piFinset fun r : ↥R ↦ rooted r.val (sz r) := by
           rw [Fintype.mem_piFinset]; intro r
           simp only [rooted, Finset.mem_filter, Finset.mem_powersetCard]
           exact ⟨⟨componentEdgeSet_subset.trans hES, rfl⟩, activeComponentCount_componentEdgeSet _,
-            mem_activeVerts_componentEdgeSet_iff.mpr ⟨hr_active r.1 r.2, rfl⟩⟩
+            mem_activeVerts_componentEdgeSet_iff.mpr ⟨hr_active r.val r.property, rfl⟩⟩
         have hbi : Finset.univ.biUnion f = E := by
           ext e; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and]
           refine ⟨fun ⟨_, her⟩ ↦ componentEdgeSet_subset her, fun he ↦ ?_⟩
@@ -1024,12 +1029,12 @@ theorem card_subgraph_components_le_real {V : Type*} [Fintype V] [DecidableEq V]
             Finset.mem_biUnion.mpr ⟨sz, hsz_mem, Finset.mem_image.mpr ⟨f, hf_mem, hbi⟩⟩⟩
       have hcard_fam : ∀ (R : Finset V) (sz : ↥R → ℕ), sz ∈ compSizes R t →
           ((fam R sz).card : ℝ) ≤ ((Δ : ℝ) * Real.exp 1) ^ t := fun R sz hsz ↦ by
-        have hle1 : ((fam R sz).card : ℝ) ≤ ∏ r : ↥R, ((rooted r.1 (sz r)).card : ℝ) := by
+        have hle1 : ((fam R sz).card : ℝ) ≤ ∏ r : ↥R, ((rooted r.val (sz r)).card : ℝ) := by
           exact_mod_cast (Finset.card_image_le).trans_eq (Fintype.card_piFinset _)
         calc ((fam R sz).card : ℝ)
             ≤ ∏ r : ↥R, (((Δ * sz r).choose (sz r) : ℕ) : ℝ) :=
               hle1.trans (Finset.prod_le_prod₀ (fun _ _ ↦ Nat.cast_nonneg _) fun r _ ↦ by
-                exact_mod_cast card_connected_subgraph_rooted_le_choose S hΔ (sz r) r.1)
+                exact_mod_cast card_connected_subgraph_rooted_le_choose S hΔ (sz r) r.val)
           _ ≤ ∏ r : ↥R, ((Δ : ℝ) * Real.exp 1) ^ sz r :=
               Finset.prod_le_prod₀ (fun _ _ ↦ Nat.cast_nonneg _) fun r _ ↦
                 mul_choose_le_mul_exp_pow Δ (sz r)
@@ -1087,7 +1092,7 @@ theorem activeComponentCount_two_disjoint_edges :
   have h2 : (2 : Fin 4) ∈ activeVerts E :=
     mem_activeVerts_iff.mpr ⟨s(2, 3), by simp [E], Sym2.mem_mk_left 2 3⟩
   let H := (edgeSetGraph E).induce (activeVerts E : Set (Fin 4))
-  let cls : ↥(activeVerts E : Set (Fin 4)) → Bool := fun v ↦ decide (v.1.1 ≥ 2)
+  let cls : ↥(activeVerts E : Set (Fin 4)) → Bool := fun v ↦ decide (v.val.val ≥ 2)
   have hcls : ∀ (u v : ↥(activeVerts E : Set (Fin 4))) (p : H.Walk u v),
       p.IsPath → cls u = cls v := by
     intro u v p hp; induction p with
@@ -1097,9 +1102,9 @@ theorem activeComponentCount_two_disjoint_edges :
       have hstep : cls a = cls b := by
         rcases Finset.mem_insert.mp hab with h1 | h2'
         · rw [Sym2.eq_iff] at h1; rcases h1 with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-            · change a.1 = _ at ha; change b.1 = _ at hb; simp [cls, ha, hb]
+            · change a.val = _ at ha; change b.val = _ at hb; simp [cls, ha, hb]
         · rw [Finset.mem_singleton, Sym2.eq_iff] at h2'; rcases h2' with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-            · change a.1 = _ at ha; change b.1 = _ at hb; simp [cls, ha, hb]
+            · change a.val = _ at ha; change b.val = _ at hb; simp [cls, ha, hb]
       exact hstep.trans (ih hp.of_cons)
   let toBool : H.ConnectedComponent → Bool := SimpleGraph.ConnectedComponent.lift cls hcls
   let ofBool : Bool → H.ConnectedComponent := fun b ↦

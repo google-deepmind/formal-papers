@@ -3,11 +3,13 @@ module
 public import PaperLib.Analysis.LocallyConvex.OpenMapping.DeWilde
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Geometry.Convex.Cone.Dual
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Basic
 
 import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.Convex.Gauge
@@ -20,7 +22,9 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Associator
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.LinearAlgebra.TensorProduct.Map
+import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 
 /-!
 # Abstract Matrix-Ordered Operator Systems, Choi–Jamiołkowski Duality, and Arveson's Extension
@@ -30,26 +34,29 @@ Intrinsic theory of real abstract matrix-ordered operator systems on an arbitrar
 ## Main declarations
 
 - `OperatorSpace.HermitianMat`, `OperatorSpace.HermitianMat.one`, `Matrix.psdCone`,
-  `Matrix.hermitianCongr`, `OperatorSpace.hermitianMatOneEquiv`,
-  `OperatorSpace.finrank_hermitianMat`, `OperatorSpace.HermitianMat.transpose`,
-  `OperatorSpace.hermitianTraceInner`, `OperatorSpace.hermitianTransposePairing`,
-  `OperatorSpace.hermitianTransposePairingEquiv`, `Matrix.posSemidef_iff_eq_sum_congr_one`,
+  `Matrix.hermitianCongr`, `OperatorSpace.HermitianMat.transpose`,
+  `OperatorSpace.hermitianTransposePairing`, `OperatorSpace.hermitianTransposePairingEquiv`,
+  `Matrix.posSemidef_iff_eq_sum_congr_one`,
   `OperatorSpace.hermitianMat_posSemidef_iff_forall_pairing`.
 - `OperatorSpace.isT2Space_finestLocallyConvexTopology`,
   `OperatorSpace.mem_interior_finestLocallyConvexTopology_iff_algebraicCore`,
   `OperatorSpace.finestLocallyConvexTopology_eq_of_finiteDimensional`, `PointedCone.IsProperCone`,
-  `PointedCone.algDual`, `PointedCone.mem_iff_forall_algDual_nonneg`,
-  `OperatorSpace.isProperCone_psdCone`.
+  `PointedCone.mem_iff_forall_dual_eval_nonneg`, `OperatorSpace.isProperCone_psdCone`.
 - `OperatorSpace.MatrixOrder`, `OperatorSpace.matrixAmplify`,
   `OperatorSpace.MatrixOrder.IsCompletelyPositive`, `OperatorSpace.MatrixOrder.cpCone`,
   `OperatorSpace.levelOneEquiv`, `OperatorSpace.MatrixOrder.baseCone`,
   `OperatorSpace.hermitianTensorEquiv`, `OperatorSpace.matrixOpSys`,
   `OperatorSpace.boundedBlockEval`, `OperatorSpace.boundedOpSys`.
-- `OperatorSpace.dualTensorEquiv`, `OperatorSpace.MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff`,
+- `OperatorSpace.dualTensorEquiv`, `OperatorSpace.MatrixOrder.dualTensorEquiv_symm_mem_dual_iff`,
   `OperatorSpace.MatrixOrder.orderUnit_tmul_one_mem_interior`, `OperatorSpace.MatrixOrder.comap`,
   `OperatorSpace.MatrixOrder.exists_isCompletelyPositive_extension`, `OperatorSpace.minimalOpSys`,
   `OperatorSpace.isCompletelyPositive_minimalOpSys_iff`,
   `OperatorSpace.exists_kraus_of_isCompletelyPositive_matrixOpSys`.
+
+## References
+
+* Markus Dannemüller, Tim Netzer, *Lifts of Operator Systems*, arXiv:2508.15348 (2025) (source
+  licensed under CC BY 4.0).
 -/
 @[expose] public section
 noncomputable section
@@ -59,10 +66,10 @@ open scoped TensorProduct Kronecker ComplexOrder InnerProductSpace Pointwise Top
 section HermitianMatrices
 namespace OperatorSpace
 /-- The real vector space of complex `s × s` Hermitian matrices. -/
-abbrev HermitianMat (s : ℕ) := selfAdjoint (Matrix (Fin s) (Fin s) ℂ)
+abbrev HermitianMat (s : ℕ) := selfAdjoint.submodule ℝ (Matrix (Fin s) (Fin s) ℂ)
 private lemma val_finset_sum_hermitian {ι : Type*} {s : ℕ} (S : Finset ι)
     (f : ι → HermitianMat s) : (∑ k ∈ S, f k).val = ∑ k ∈ S, (f k).val :=
-  map_sum (selfAdjoint (Matrix (Fin s) (Fin s) ℂ)).subtype f S
+  map_sum (selfAdjoint.submodule ℝ (Matrix (Fin s) (Fin s) ℂ)).subtype f S
 /-- Real identity matrix in `HermitianMat s`. -/
 def HermitianMat.one (s : ℕ) : HermitianMat s := ⟨1, Matrix.isHermitian_one⟩
 lemma HermitianMat.one_def (s : ℕ) : HermitianMat.one s = ⟨1, Matrix.isHermitian_one⟩ := rfl
@@ -77,7 +84,7 @@ def psdCone (s : ℕ) : PointedCone ℝ (HermitianMat s) where
   add_mem' hA hB := hA.add hB
   smul_mem' c A hA := by
     change Matrix.PosSemidef ((c : ℝ) • A.val); rw [← Complex.coe_smul]
-    exact hA.smul (by exact_mod_cast c.2)
+    exact hA.smul (by exact_mod_cast c.val_nonneg)
 lemma psdCone_def (s : ℕ) :
     (psdCone s : Set (HermitianMat s)) = {A | A.val.PosSemidef} := rfl
 @[simp, grind =] lemma mem_psdCone {s : ℕ} {A : HermitianMat s} :
@@ -86,7 +93,7 @@ lemma psdCone_def (s : ℕ) :
 def hermitianCongr {s t : ℕ} (V : Matrix (Fin s) (Fin t) ℂ) :
     HermitianMat s →ₗ[ℝ] HermitianMat t where
   toFun A := ⟨Vᴴ * A.val * V, by
-    change (Vᴴ * A.val * V)ᴴ = Vᴴ * A.val * V; have hA : A.valᴴ = A.val := A.2
+    change (Vᴴ * A.val * V)ᴴ = Vᴴ * A.val * V; have hA : A.valᴴ = A.val := A.property
     simp [Matrix.mul_assoc, hA]⟩
   map_add' _ _ := by ext i j; simp [Matrix.mul_add, Matrix.add_mul]
   map_smul' r A := by
@@ -133,111 +140,29 @@ theorem PosSemidef.exists_vecMulVec_fin {s : ℕ} {A : HermitianMat s}
   rw [hlam, star_mul', RCLike.star_def, Complex.conj_ofReal]; ring
 end Matrix
 namespace OperatorSpace
-/-- Real linear equivalence identifying `1 × 1` complex Hermitian matrices with `ℝ`. -/
-def hermitianMatOneEquiv : HermitianMat 1 ≃ₗ[ℝ] ℝ where
-  toFun A := (A.val 0 0).re
-  invFun r := ⟨Matrix.of fun _ _ ↦ (r : ℂ), by ext i j; fin_cases i; fin_cases j; simp⟩
-  map_add' _ _ := by simp
-  map_smul' _ _ := by simp
-  left_inv A := by
-    ext i j; fin_cases i; fin_cases j
-    have h := congr_arg Complex.im (show star (A.val 0 0) = A.val 0 0 by
-      simpa using congr_fun (congr_fun A.2.star_eq 0) 0)
-    simp at h; exact Complex.ext rfl (by simp; linarith)
-  right_inv _ := by simp
-@[simp, grind =] lemma hermitianMatOneEquiv_apply (A : HermitianMat 1) :
-    hermitianMatOneEquiv A = (A.val 0 0).re := rfl
-@[simp, grind =] lemma hermitianMatOneEquiv_symm_apply (r : ℝ) :
-    (hermitianMatOneEquiv.symm r).val = Matrix.of fun _ _ ↦ (r : ℂ) := rfl
-/-- The level-one identification sends the $1 \times 1$ identity matrix to $1 \in \mathbb{R}$. -/
-lemma hermitianMatOneEquiv_one : hermitianMatOneEquiv (HermitianMat.one 1) = 1 := by simp
-private def hermitianCoordEquiv (s : ℕ) : HermitianMat s ≃ₗ[ℝ] (Fin s × Fin s → ℝ) where
-  toFun A p := if p.1 ≤ p.2 then (A.val p.1 p.2).re else (A.val p.1 p.2).im
-  invFun f := ⟨Matrix.of fun i j ↦ if i < j then ⟨f (i, j), -f (j, i)⟩
-    else if i = j then ⟨f (i, i), 0⟩ else ⟨f (j, i), f (i, j)⟩, by
-    ext i j; change star ((Matrix.of fun a b ↦ if a < b then (⟨f (a, b), -f (b, a)⟩ : ℂ)
-      else if a = b then ⟨f (a, a), 0⟩ else ⟨f (b, a), f (a, b)⟩) j i) = _
-    simp only [Matrix.of_apply]; rcases lt_trichotomy i j with hij | rfl | hji
-    · simp only [hij, not_lt.mpr hij.le, hij.ne', ↓reduceIte]; apply Complex.ext <;> simp
-    · simp only [lt_self_iff_false, ↓reduceIte]; apply Complex.ext <;> simp
-    · simp only [hji, not_lt.mpr hji.le, hji.ne', ↓reduceIte]; apply Complex.ext <;> simp⟩
-  map_add' A B := by
-    ext ⟨i, j⟩; change (if i ≤ j then (A.val i j + B.val i j).re else (A.val i j + B.val i j).im) =
-      (if i ≤ j then (A.val i j).re else (A.val i j).im) +
-      (if i ≤ j then (B.val i j).re else (B.val i j).im); split_ifs <;> simp
-  map_smul' r A := by
-    ext ⟨i, j⟩; change (if i ≤ j then (((r : ℝ) • A.val) i j).re else (((r : ℝ) • A.val) i j).im) =
-      r * (if i ≤ j then (A.val i j).re else (A.val i j).im); split_ifs <;> simp
-  left_inv A := by
-    ext i j; have hAij : star (A.val j i) = A.val i j := by
-      simpa using congr_fun (congr_fun A.2.star_eq i) j
-    have hre : (A.val j i).re = (A.val i j).re := by simpa using congr_arg Complex.re hAij
-    have him : -(A.val j i).im = (A.val i j).im := by simpa using congr_arg Complex.im hAij
-    simp only [Matrix.of_apply]; rcases lt_trichotomy i j with hij | rfl | hji
-    · exact Complex.ext (by simp [hij, hij.le]) (by simp [hij, not_le.mpr hij, him])
-    · exact Complex.ext (by simp) (by simp [show (A.val i i).im = 0 by linarith])
-    · exact Complex.ext (by simp [not_lt.mpr hji.le, hji.ne', hji.le, hre])
-        (by simp [not_lt.mpr hji.le, hji.ne', not_le.mpr hji])
-  right_inv f := by
-    ext ⟨i, j⟩; rcases lt_trichotomy i j with hij | rfl | hji
-    · simp [hij, hij.le]
-    · simp
-    · simp [not_le.mpr hji, not_lt.mpr hji.le, hji.ne']
-private def hermitianBasis (s : ℕ) : Module.Basis (Fin s × Fin s) ℝ (HermitianMat s) :=
-  (Pi.basisFun ℝ (Fin s × Fin s)).map (hermitianCoordEquiv s).symm
-scoped instance instFiniteDimensionalHermitianMat (s : ℕ) : FiniteDimensional ℝ (HermitianMat s) :=
-  (hermitianCoordEquiv s).symm.finiteDimensional
-/-- The real vector space `HermitianMat s` has dimension `s ^ 2`. -/
-theorem finrank_hermitianMat (s : ℕ) : Module.finrank ℝ (HermitianMat s) = s ^ 2 := by
-  rw [(hermitianCoordEquiv s).finrank_eq, Module.finrank_pi_fintype]; simp [sq]
 /-- Matrix transpose on `HermitianMat s` as a real linear equivalence. -/
 def HermitianMat.transpose (s : ℕ) : HermitianMat s ≃ₗ[ℝ] HermitianMat s where
   toFun A := ⟨A.valᵀ, by
-    change A.valᵀᴴ = A.valᵀ; ext i j; simpa using congr_fun (congr_fun A.2.star_eq j) i⟩
+    change A.valᵀᴴ = A.valᵀ; ext i j; simpa using congr_fun (congr_fun A.property.star_eq j) i⟩
   invFun A := ⟨A.valᵀ, by
-    change A.valᵀᴴ = A.valᵀ; ext i j; simpa using congr_fun (congr_fun A.2.star_eq j) i⟩
+    change A.valᵀᴴ = A.valᵀ; ext i j; simpa using congr_fun (congr_fun A.property.star_eq j) i⟩
   map_add' _ _ := by ext i j; simp
   map_smul' r A := by ext i j; change (((r : ℝ) • A.val)ᵀ) i j = ((r : ℝ) • A.valᵀ) i j; simp
   left_inv _ := by ext i j; simp
   right_inv _ := by ext i j; simp
 @[simp, grind =] lemma HermitianMat.val_transpose {s : ℕ} (A : HermitianMat s) :
     (HermitianMat.transpose s A).val = A.valᵀ := rfl
-/-- Real Frobenius trace inner product `(A * B).trace.re` on `HermitianMat s`. -/
-def hermitianTraceInner (s : ℕ) : HermitianMat s →ₗ[ℝ] HermitianMat s →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ (fun A B ↦ (A.val * B.val).trace.re) (fun _ _ _ ↦ by simp [Matrix.add_mul])
-    (fun r A B ↦ by
-      change (((r : ℝ) • A.val) * B.val).trace.re = r * (A.val * B.val).trace.re; simp)
-    (fun _ _ _ ↦ by simp [Matrix.mul_add])
-    (fun r A B ↦ by
-      change (A.val * ((r : ℝ) • B.val)).trace.re = r * (A.val * B.val).trace.re; simp)
-lemma hermitianTraceInner_def {s : ℕ} (A B : HermitianMat s) :
-    hermitianTraceInner s A B = (A.val * B.val).trace.re := rfl
-@[simp, grind =] lemma hermitianTraceInner_apply {s : ℕ} (A B : HermitianMat s) :
-    hermitianTraceInner s A B = (A.val * B.val).trace.re := rfl
-lemma hermitianTraceInner_symm {s : ℕ} (A B : HermitianMat s) :
-    hermitianTraceInner s A B = hermitianTraceInner s B A := by
-  simp only [hermitianTraceInner_apply]; rw [Matrix.trace_mul_comm]
-lemma hermitianTraceInner_self_eq_sum {s : ℕ} (A : HermitianMat s) :
-    hermitianTraceInner s A A = ∑ i : Fin s, ∑ j : Fin s, ‖A.val i j‖ ^ 2 := by
-  simp only [hermitianTraceInner_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [show A.val j i = star (A.val i j) by simpa using (congr_fun (congr_fun A.2.star_eq j) i).symm,
-    Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow, Complex.ofReal_re]
-/-- Nondegeneracy of `hermitianTraceInner`. -/
-theorem hermitianTraceInner_eq_zero_of_forall {s : ℕ} {A : HermitianMat s}
-    (hA : ∀ B : HermitianMat s, hermitianTraceInner s A B = 0) : A = 0 := by
-  have hsum := hA A; rw [hermitianTraceInner_self_eq_sum] at hsum; ext i j
-  have hi := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦
-    Finset.sum_nonneg fun _ _ ↦ sq_nonneg _).mp hsum i (Finset.mem_univ i)
-  exact norm_eq_zero.mp (sq_eq_zero_iff.mp
-    ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hi j (Finset.mem_univ j)))
 /-- Transposed trace pairing `(A * Bᵀ).trace.re` on `HermitianMat s`. -/
 def hermitianTransposePairing (s : ℕ) : HermitianMat s →ₗ[ℝ] HermitianMat s →ₗ[ℝ] ℝ :=
-  (hermitianTraceInner s).compl₂ (HermitianMat.transpose s).toLinearMap
+  (innerₗ (HermitianMat s)).compl₂ (HermitianMat.transpose s).toLinearMap
 lemma hermitianTransposePairing_def {s : ℕ} (A B : HermitianMat s) :
-    hermitianTransposePairing s A B = (A.val * B.valᵀ).trace.re := rfl
+    hermitianTransposePairing s A B = (A.val * B.valᵀ).trace.re := by
+  simp only [hermitianTransposePairing, LinearMap.compl₂_apply, LinearEquiv.coe_toLinearMap,
+    innerₗ_apply_apply, selfAdjoint.inner_eq_re_trace_mul, HermitianMat.val_transpose]
+  rw [Matrix.trace_mul_comm]
 @[simp, grind =] lemma hermitianTransposePairing_apply {s : ℕ} (A B : HermitianMat s) :
-    hermitianTransposePairing s A B = (A.val * B.valᵀ).trace.re := rfl
+    hermitianTransposePairing s A B = (A.val * B.valᵀ).trace.re :=
+  hermitianTransposePairing_def A B
 lemma hermitianTransposePairing_symm {s : ℕ} (A B : HermitianMat s) :
     hermitianTransposePairing s A B = hermitianTransposePairing s B A := by
   simp only [hermitianTransposePairing_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply,
@@ -246,16 +171,16 @@ lemma hermitianTransposePairing_symm {s : ℕ} (A B : HermitianMat s) :
 /-- Real linear equivalence `HermitianMat s ≃ₗ[ℝ] Module.Dual ℝ (HermitianMat s)`. -/
 def hermitianTransposePairingEquiv (s : ℕ) :
     HermitianMat s ≃ₗ[ℝ] Module.Dual ℝ (HermitianMat s) :=
-  have hinj : Function.Injective (hermitianTransposePairing s) := fun A₁ A₂ h ↦
-    sub_eq_zero.mp <| hermitianTraceInner_eq_zero_of_forall fun B ↦ by
-      have h0 := LinearMap.congr_fun h (HermitianMat.transpose s B)
-      simpa [map_sub, hermitianTransposePairing_apply, hermitianTraceInner_apply] using
-        sub_eq_zero.mpr h0
-  LinearEquiv.ofBijective (hermitianTransposePairing s)
-    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+  LinearEquiv.ofBijective (hermitianTransposePairing s) <| by
+    have hinj : Function.Injective (hermitianTransposePairing s) := fun A₁ A₂ h ↦
+      TauCeti.bijective_innerₗ.1 <| LinearMap.ext fun B ↦ by
+        have h0 := LinearMap.congr_fun h (HermitianMat.transpose s B)
+        simpa [hermitianTransposePairing, HermitianMat.transpose] using h0
+    exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       Subspace.dual_finrank_eq.symm).mp hinj⟩
 @[simp, grind =] lemma hermitianTransposePairingEquiv_apply {s : ℕ} (A B : HermitianMat s) :
-    hermitianTransposePairingEquiv s A B = (A.val * B.valᵀ).trace.re := rfl
+    hermitianTransposePairingEquiv s A B = (A.val * B.valᵀ).trace.re :=
+  hermitianTransposePairing_apply A B
 private lemma trace_mul_transpose_vecMulVec {s : ℕ} (A : Matrix (Fin s) (Fin s) ℂ) (v : Fin s → ℂ) :
     (A * (Matrix.vecMulVec (star v) v)ᵀ).trace = star v ⬝ᵥ (A *ᵥ v) := by
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply,
@@ -274,7 +199,8 @@ private lemma hermitian_dotProduct_mulVec_im_zero {s : ℕ} {A : Matrix (Fin s) 
 theorem hermitianMat_posSemidef_iff_forall_pairing {s : ℕ} (A : HermitianMat s) :
     A.val.PosSemidef ↔ ∀ B : HermitianMat s, B.val.PosSemidef →
       0 ≤ hermitianTransposePairing s A B := by
-  refine ⟨fun hA B hB ↦ ?_, fun h ↦ Matrix.PosSemidef.of_dotProduct_mulVec_nonneg A.2 fun v ↦ ?_⟩
+  refine ⟨fun hA B hB ↦ ?_, fun h ↦ Matrix.PosSemidef.of_dotProduct_mulVec_nonneg A.property fun v
+      ↦ ?_⟩
   · obtain ⟨v, hv⟩ := hB.exists_vecMulVec_fin
     have htr : (A.val * B.valᵀ).trace = ∑ k, star (star (v k)) ⬝ᵥ (A.val *ᵥ star (v k)) := by
       rw [hv, Matrix.transpose_sum, Matrix.mul_sum, Matrix.trace_sum]
@@ -286,12 +212,15 @@ theorem hermitianMat_posSemidef_iff_forall_pairing {s : ℕ} (A : HermitianMat s
   · let B : HermitianMat s := ⟨Matrix.vecMulVec (star v) v,
       (Matrix.posSemidef_vecMulVec_star_self v).isHermitian⟩
     exact Complex.nonneg_iff.mpr
-      ⟨by rw [← trace_mul_transpose_vecMulVec]; exact h B (Matrix.posSemidef_vecMulVec_star_self v),
-       (hermitian_dotProduct_mulVec_im_zero A.2 v).symm⟩
+      ⟨by
+        rw [← trace_mul_transpose_vecMulVec]
+        simpa only [hermitianTransposePairing_apply] using
+          h B (Matrix.posSemidef_vecMulVec_star_self v),
+       (hermitian_dotProduct_mulVec_im_zero A.property v).symm⟩
 private lemma one_mem_algebraicCore_psdCone (s : ℕ) (X : HermitianMat s) :
     ∃ r : ℝ, 0 < r ∧ HermitianMat.one s + r • X ∈ Matrix.psdCone s := by
   classical
-  have hX : X.val.IsHermitian := X.2; let M : ℝ := 1 + ∑ i : Fin s, |hX.eigenvalues i|
+  have hX : X.val.IsHermitian := X.property; let M : ℝ := 1 + ∑ i : Fin s, |hX.eigenvalues i|
   have hM : 0 < M := lt_of_lt_of_le one_pos
     (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _))
   refine ⟨M⁻¹, inv_pos.mpr hM, ?_⟩
@@ -432,28 +361,19 @@ lemma isProperCone_def (C : PointedCone ℝ V) :
     C.IsProperCone ↔ (∀ x, x ∈ C → -x ∈ C → x = 0) ∧
       @IsClosed V (TauCeti.finestLocallyConvexTopology V) (C : Set V) ∧
       (@interior V (TauCeti.finestLocallyConvexTopology V) (C : Set V)).Nonempty := Iff.rfl
-/-- The algebraic dual cone of `C : PointedCone ℝ V` inside `Module.Dual ℝ V`. -/
-def algDual (C : PointedCone ℝ V) : PointedCone ℝ (Module.Dual ℝ V) where
-  carrier := {f | ∀ x ∈ C, 0 ≤ f x}
-  zero_mem' _ _ := le_rfl
-  add_mem' hf hg x hx := add_nonneg (hf x hx) (hg x hx)
-  smul_mem' c _ hf x hx := mul_nonneg c.2 (hf x hx)
-lemma algDual_def (C : PointedCone ℝ V) :
-    (C.algDual : Set (Module.Dual ℝ V)) = {f | ∀ x ∈ C, 0 ≤ f x} := rfl
-@[simp, grind =] lemma mem_algDual {C : PointedCone ℝ V} {f : Module.Dual ℝ V} :
-    f ∈ C.algDual ↔ ∀ x ∈ C, 0 ≤ f x := Iff.rfl
 /-- **Bipolar / Biduality Theorem** in `finestLocallyConvexTopology`. -/
-theorem mem_iff_forall_algDual_nonneg {C : PointedCone ℝ V}
+theorem mem_iff_forall_dual_eval_nonneg {C : PointedCone ℝ V}
     (hC : @IsClosed V (TauCeti.finestLocallyConvexTopology V) (C : Set V)) (x : V) :
-    x ∈ C ↔ ∀ f ∈ C.algDual, 0 ≤ f x := by
+    x ∈ C ↔ ∀ f ∈ PointedCone.dual (Module.Dual.eval ℝ V) (C : Set V), 0 ≤ f x := by
   let _ : TopologicalSpace V := TauCeti.finestLocallyConvexTopology V
-  refine ⟨fun hx f hf ↦ hf x hx, fun h ↦ ?_⟩; by_contra hx
+  refine ⟨fun hx f hf ↦ hf hx, fun h ↦ ?_⟩; by_contra hx
   obtain ⟨f, u, hfu, hux⟩ :=
     geometric_hahn_banach_closed_point C.convex hC (show x ∉ (C : Set V) from hx)
   have hu : 0 < u := by simpa using hfu 0 C.zero_mem
   have hfx : f x ≤ 0 := by
     simpa using h (-f.toLinearMap) fun c hc ↦ by
-      simp only [LinearMap.neg_apply, neg_nonneg]; by_contra hpos; push Not at hpos
+      simp only [Module.Dual.eval_apply, LinearMap.neg_apply, neg_nonneg]
+      by_contra hpos; push Not at hpos
       have hpos' : 0 < f c := hpos
       have hlt := hfu ((u / f c) • c) (C.smul_mem (le_of_lt (div_pos hu hpos')) hc)
       rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hpos'.ne'] at hlt; exact lt_irrefl u hlt
@@ -534,11 +454,11 @@ theorem isProperCone_psdCone (s : ℕ) : (Matrix.psdCone s).IsProperCone := by
   · let _ : TopologicalSpace (HermitianMat s) := TauCeti.finestLocallyConvexTopology _
     rw [show (Matrix.psdCone s : Set (HermitianMat s)) =
         ⋂ B : {B : HermitianMat s // B.val.PosSemidef},
-          ((hermitianTransposePairing s).flip B.1) ⁻¹' Set.Ici 0 by
+          ((hermitianTransposePairing s).flip B.val) ⁻¹' Set.Ici 0 by
       ext A; simp only [SetLike.mem_coe, Matrix.mem_psdCone, Set.mem_iInter, Set.mem_preimage,
         Set.mem_Ici, LinearMap.flip_apply]; rw [hermitianMat_posSemidef_iff_forall_pairing]; simp]
     exact isClosed_iInter fun B ↦ isClosed_Ici.preimage
-      (continuous_linearMap_finestLocallyConvexTopology ((hermitianTransposePairing s).flip B.1))
+      (continuous_linearMap_finestLocallyConvexTopology ((hermitianTransposePairing s).flip B.val))
   · rw [mem_interior_finestLocallyConvexTopology_iff_algebraicCore (Matrix.psdCone s).convex]
     exact one_mem_algebraicCore_psdCone s
 end FinestLocallyConvexPsd
@@ -557,10 +477,11 @@ structure MatrixOrder (X : Type*) [AddCommGroup X] [Module ℝ X] where
     a ∈ cone s → LinearMap.lTensor X (Matrix.hermitianCongr V) a ∈ cone t
 /-- Canonical level-1 identification `(X ⊗[ℝ] HermitianMat 1) ≃ₗ[ℝ] X`. -/
 def levelOneEquiv (X : Type*) [AddCommGroup X] [Module ℝ X] : (X ⊗[ℝ] HermitianMat 1) ≃ₗ[ℝ] X :=
-  (LinearEquiv.lTensor X hermitianMatOneEquiv).trans (TensorProduct.rid ℝ X)
+  (LinearEquiv.lTensor X TauCeti.hermitianFinOneEquiv.toLinearEquiv).trans (TensorProduct.rid ℝ X)
 variable {X Y : Type*} [AddCommGroup X] [Module ℝ X] [AddCommGroup Y] [Module ℝ Y]
 @[simp, grind =] lemma levelOneEquiv_tmul (x : X) (A : HermitianMat 1) :
-    levelOneEquiv X (x ⊗ₜ[ℝ] A) = (A.val 0 0).re • x := rfl
+    levelOneEquiv X (x ⊗ₜ[ℝ] A) = (A.val 0 0).re • x := by
+  simp [levelOneEquiv]
 @[simp, grind =] lemma levelOneEquiv_symm_apply (x : X) :
     (levelOneEquiv X).symm x = x ⊗ₜ[ℝ] HermitianMat.one 1 := by
   apply (levelOneEquiv X).injective; simp
@@ -581,7 +502,7 @@ lemma matrixAmplify_comp_lTensor_congr (φ : X →ₗ[ℝ] Y) {s t : ℕ} (V : M
       (LinearMap.lTensor Y (Matrix.hermitianCongr V)).comp (matrixAmplify φ s) := by ext x A; rfl
 private lemma matrixAmplify_injective {γ : X →ₗ[ℝ] Y} (hγ : Function.Injective γ) (s : ℕ) :
     Function.Injective (matrixAmplify γ s) := by
-  let b := hermitianBasis s; intro a₁ a₂ h
+  let b := TauCeti.hermitianBasis s; intro a₁ a₂ h
   apply (TensorProduct.equivFinsuppOfBasisRight b).injective; ext p; apply hγ
   have hcomm : ∀ a : X ⊗[ℝ] HermitianMat s,
       (TensorProduct.equivFinsuppOfBasisRight b (matrixAmplify γ s a)) p =
@@ -612,7 +533,7 @@ def MatrixOrder.cpCone (S : MatrixOrder X) (T : MatrixOrder Y) : PointedCone ℝ
     change matrixAmplify ((c : ℝ) • φ) s a ∈ T.cone s
     rw [show matrixAmplify ((c : ℝ) • φ) s = (c : ℝ) • matrixAmplify φ s by
       ext x A; exact (TensorProduct.smul_tmul' (c : ℝ) (φ x) A).symm, LinearMap.smul_apply]
-    exact (T.cone s).smul_mem c.2 (hφ s a ha)
+    exact (T.cone s).smul_mem c.val_nonneg (hφ s a ha)
 lemma MatrixOrder.cpCone_def (S : MatrixOrder X) (T : MatrixOrder Y) :
     (S.cpCone T : Set (X →ₗ[ℝ] Y)) = {φ | S.IsCompletelyPositive T φ} := rfl
 @[simp, grind =] lemma MatrixOrder.mem_cpCone {S : MatrixOrder X} {T : MatrixOrder Y}
@@ -649,66 +570,72 @@ def hermitianKroneckerBilin (d s : ℕ) :
   LinearMap.mk₂ ℝ
     (fun A B ↦ ⟨(A.val ⊗ₖ B.val).reindex finProdFinEquiv finProdFinEquiv, by
       change ((A.val ⊗ₖ B.val).reindex finProdFinEquiv finProdFinEquiv)ᴴ = _
-      have hA : A.valᴴ = A.val := A.2; have hB : B.valᴴ = B.val := B.2
+      have hA : A.valᴴ = A.val := A.property; have hB : B.valᴴ = B.val := B.property
       rw [Matrix.conjTranspose_reindex, Matrix.conjTranspose_kronecker, hA, hB]⟩)
     (fun _ _ _ ↦ by ext i j; simp; ring) (fun _ _ _ ↦ by ext i j; simp; ring)
     (fun _ _ _ ↦ by ext i j; simp; ring) (fun _ _ _ ↦ by ext i j; simp; ring)
 private lemma eq_zero_of_sum_hermitianBasis_smul {M : Type*} [AddCommGroup M] [Module ℂ M]
     [Module ℝ M] [IsScalarTower ℝ ℂ M] {s : ℕ} {S : Finset (Fin s × Fin s)}
     {f : (Fin s × Fin s) → M}
-    (h : ∀ i j : Fin s, ∑ q ∈ S, (hermitianBasis s q).val i j • f q = 0)
+    (h : ∀ i j : Fin s, ∑ q ∈ S, (TauCeti.hermitianBasis s q).val i j • f q = 0)
     {p : Fin s × Fin s} (hp : p ∈ S) : f p = 0 := by
-  have hself : ∀ i j : Fin s, (∑ q ∈ S, ((hermitianBasis s q).val i j).re • f q) = 0 ∧
-      (∑ q ∈ S, ((hermitianBasis s q).val i j).im • f q) = 0 := fun i j ↦ by
+  have hself : ∀ i j : Fin s, (∑ q ∈ S, ((TauCeti.hermitianBasis s q).val i j).re • f q) = 0 ∧
+      (∑ q ∈ S, ((TauCeti.hermitianBasis s q).val i j).im • f q) = 0 := fun i j ↦ by
     have h1 := h i j; have h2 := h j i
-    have hconj : ∀ q, (hermitianBasis s q).val j i = star ((hermitianBasis s q).val i j) :=
-      fun q ↦ by simpa using (congr_fun (congr_fun (hermitianBasis s q).2.star_eq j) i).symm
+    have hconj : ∀ q,
+        (TauCeti.hermitianBasis s q).val j i = star ((TauCeti.hermitianBasis s q).val i j) :=
+      fun q ↦ by
+        simpa using (congr_fun (congr_fun (TauCeti.hermitianBasis s q).property.star_eq j) i).symm
     simp_rw [hconj] at h2
-    have hre0 : (2 : ℂ) • ∑ q ∈ S, ((hermitianBasis s q).val i j).re • f q = 0 := by
+    have hre0 : (2 : ℂ) • ∑ q ∈ S, ((TauCeti.hermitianBasis s q).val i j).re • f q = 0 := by
       rw [Finset.smul_sum]; refine (Finset.sum_congr rfl fun q _ ↦ ?_).trans
-        (show ∑ q ∈ S, ((hermitianBasis s q).val i j +
-            star ((hermitianBasis s q).val i j)) • f q = 0 by
+        (show ∑ q ∈ S, ((TauCeti.hermitianBasis s q).val i j +
+            star ((TauCeti.hermitianBasis s q).val i j)) • f q = 0 by
           simp_rw [add_smul, Finset.sum_add_distrib, h1, h2, add_zero])
-      rw [← algebraMap_smul ℂ (((hermitianBasis s q).val i j).re), smul_smul]
+      rw [← algebraMap_smul ℂ (((TauCeti.hermitianBasis s q).val i j).re), smul_smul]
       congr 1; apply Complex.ext <;> simp; ring
-    have him0 : (2 * Complex.I : ℂ) • ∑ q ∈ S, ((hermitianBasis s q).val i j).im • f q = 0 := by
+    have him0 : (2 * Complex.I : ℂ) •
+        ∑ q ∈ S, ((TauCeti.hermitianBasis s q).val i j).im • f q = 0 := by
       rw [Finset.smul_sum]; refine (Finset.sum_congr rfl fun q _ ↦ ?_).trans
-        (show ∑ q ∈ S, ((hermitianBasis s q).val i j -
-            star ((hermitianBasis s q).val i j)) • f q = 0 by
+        (show ∑ q ∈ S, ((TauCeti.hermitianBasis s q).val i j -
+            star ((TauCeti.hermitianBasis s q).val i j)) • f q = 0 by
           simp_rw [sub_smul, Finset.sum_sub_distrib, h1, h2, sub_zero])
-      rw [← algebraMap_smul ℂ (((hermitianBasis s q).val i j).im), smul_smul]
+      rw [← algebraMap_smul ℂ (((TauCeti.hermitianBasis s q).val i j).im), smul_smul]
       congr 1; apply Complex.ext <;> simp; ring
     exact ⟨(smul_eq_zero.mp hre0).resolve_left two_ne_zero,
       (smul_eq_zero.mp him0).resolve_left (mul_ne_zero two_ne_zero Complex.I_ne_zero)⟩
-  have hcoord : ∀ q, hermitianCoordEquiv s (hermitianBasis s q) = Pi.single q (1 : ℝ) := fun q ↦ by
-    simp [hermitianBasis]
+  have hcoord : ∀ q,
+      TauCeti.hermitianCoordinates s (TauCeti.hermitianBasis s q) = Pi.single q (1 : ℝ) :=
+    fun q ↦ by rw [TauCeti.hermitianBasis_apply, ContinuousLinearEquiv.apply_symm_apply]
+  rcases p with ⟨p₁, p₂⟩
   have hextract : ∀ (g : Fin s × Fin s → ℝ), (∑ q ∈ S, g q • f q = 0) →
-      (∀ q, g q = if q = p then 1 else 0) → f p = 0 := fun g hg hgt ↦ by
+      (∀ q, g q = if q = (p₁, p₂) then 1 else 0) → f (p₁, p₂) = 0 := fun g hg hgt ↦ by
     simp_rw [hgt] at hg
-    rw [Finset.sum_eq_single p (fun _ _ hqp ↦ by simp [hqp]) (fun h' ↦ absurd hp h')] at hg
+    rw [Finset.sum_eq_single (p₁, p₂) (fun _ _ hqp ↦ by simp [hqp]) (fun h' ↦ absurd hp h')] at hg
     simpa using hg
-  rcases le_or_gt p.1 p.2 with hle | hgt
-  · refine hextract _ (hself p.1 p.2).1 fun q ↦ ?_
-    have := congr_fun (hcoord q) p
-    simp only [hermitianCoordEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      hle, ↓reduceIte, Pi.single_apply] at this; simpa [eq_comm] using this
-  · refine hextract _ (hself p.1 p.2).2 fun q ↦ ?_
-    have := congr_fun (hcoord q) p
-    simp only [hermitianCoordEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      not_le.mpr hgt, ↓reduceIte, Pi.single_apply] at this; simpa [eq_comm] using this
+  rcases le_or_gt p₁ p₂ with hle | hgt
+  · refine hextract _ (hself p₁ p₂).1 fun q ↦ ?_
+    have := congr_fun (hcoord q) (p₁, p₂)
+    rw [TauCeti.hermitianCoordinates_apply_of_le s _ hle, Pi.single_apply] at this
+    simpa [eq_comm] using this
+  · refine hextract _ (hself p₂ p₁).2 fun q ↦ ?_
+    have := congr_fun (hcoord q) (p₁, p₂)
+    rw [TauCeti.hermitianCoordinates_apply_of_gt s _ hgt, Pi.single_apply] at this
+    simpa [eq_comm] using this
 /-- Canonical real linear equivalence
 `HermitianMat d ⊗[ℝ] HermitianMat s ≃ₗ[ℝ] HermitianMat (d * s)`. -/
 def hermitianTensorEquiv (d s : ℕ) :
     (HermitianMat d ⊗[ℝ] HermitianMat s) ≃ₗ[ℝ] HermitianMat (d * s) :=
   have hinj : Function.Injective (TensorProduct.lift (hermitianKroneckerBilin d s)) := by
     rw [injective_iff_map_eq_zero]; intro z hz
-    let e := TensorProduct.equivFinsuppOfBasisRight (M := HermitianMat d) (hermitianBasis s)
+    let e := TensorProduct.equivFinsuppOfBasisRight (M := HermitianMat d)
+      (TauCeti.hermitianBasis s)
     let c := e z
-    have hz_eq : z = c.sum fun p A ↦ A ⊗ₜ[ℝ] hermitianBasis s p := by
+    have hz_eq : z = c.sum fun p A ↦ A ⊗ₜ[ℝ] TauCeti.hermitianBasis s p := by
       have h := e.symm_apply_apply z
       rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at h; exact h.symm
     suffices hc : c = 0 by rw [hz_eq, hc, Finsupp.sum_zero_index]
-    ext p : 1; simp only [Finsupp.coe_zero, Pi.zero_apply]
+    ext p : 1; simp only [FunLike.coe_zero, Pi.zero_apply]
     by_cases hp : p ∈ c.support
     · ext i₁ j₁
       exact eq_zero_of_sum_hermitianBasis_smul (M := ℂ) (f := fun q ↦ (c q).val i₁ j₁)
@@ -723,10 +650,10 @@ def hermitianTensorEquiv (d s : ℕ) :
     · exact Finsupp.notMem_support_iff.mp hp
   have hdim : Module.finrank ℝ (HermitianMat d ⊗[ℝ] HermitianMat s) =
       Module.finrank ℝ (HermitianMat (d * s)) := by
-    rw [Module.finrank_tensorProduct, finrank_hermitianMat, finrank_hermitianMat,
-      finrank_hermitianMat, mul_pow]
-  LinearEquiv.ofBijective (TensorProduct.lift (hermitianKroneckerBilin d s))
-    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj⟩
+    rw [Module.finrank_tensorProduct, TauCeti.finrank_hermitianMatrix,
+      TauCeti.finrank_hermitianMatrix, TauCeti.finrank_hermitianMatrix, mul_pow]
+  LinearEquiv.ofBijective (TensorProduct.lift (hermitianKroneckerBilin d s)) <| by
+    exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj⟩
 @[simp, grind =] lemma hermitianTensorEquiv_tmul {d s : ℕ} (A : HermitianMat d)
     (B : HermitianMat s) :
     (hermitianTensorEquiv d s (A ⊗ₜ[ℝ] B)).val =
@@ -762,7 +689,7 @@ def matrixOpSys (d : ℕ) : MatrixOrder (HermitianMat d) where
   isProper s := by
     rw [show (Matrix.psdCone (d * s)).comap (hermitianTensorEquiv d s).toLinearMap =
         (Matrix.psdCone (d * s)).map (hermitianTensorEquiv d s).symm.toLinearMap by
-      ext a; simp only [PointedCone.mem_comap, PointedCone.mem_map, LinearEquiv.coe_coe]
+      ext a; simp only [PointedCone.mem_comap, PointedCone.mem_map, LinearEquiv.coe_toLinearMap]
       exact ⟨fun ha ↦ ⟨hermitianTensorEquiv d s a, ha, by simp⟩,
         fun ⟨b, hb, hba⟩ ↦ by simpa [← hba] using hb⟩]
     exact (isProperCone_psdCone (d * s)).map_linearEquiv (hermitianTensorEquiv d s).symm
@@ -823,9 +750,9 @@ private lemma boundedBlockEval_isSelfAdjoint {s : ℕ}
     intro η ξ; simp only [PiLp.inner_apply, boundedBlockEval_tmul_apply, inner_sum, sum_inner]
     rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     have hT : ContinuousLinearMap.adjoint T.val = T.val := by
-      rw [← ContinuousLinearMap.star_eq_adjoint]; exact T.2.star_eq
+      rw [← ContinuousLinearMap.star_eq_adjoint]; exact T.property.star_eq
     have hA : starRingEnd ℂ (A.val j i) = A.val i j := by
-      simpa using congr_fun (congr_fun A.2.star_eq i) j
+      simpa using congr_fun (congr_fun A.property.star_eq i) j
     rw [inner_smul_left, inner_smul_right, ← ContinuousLinearMap.adjoint_inner_left T.val, hT, hA]
   | add x y hx hy => rw [LinearMap.map_add]; exact hx.add hy
 private lemma inner_self_im_eq_zero_of_isSelfAdjoint {E : Type*} [NormedAddCommGroup E]
@@ -838,7 +765,8 @@ private lemma inner_self_im_eq_zero_of_isSelfAdjoint {E : Type*} [NormedAddCommG
   simp only [Complex.conj_im] at this; linarith
 private lemma boundedBlockEval_injective (s : ℕ) : Function.Injective (boundedBlockEval H s) := by
   intro a₁ a₂ ha
-  let e := TensorProduct.equivFinsuppOfBasisRight (M := selfAdjoint (H →L[ℂ] H)) (hermitianBasis s)
+  let e := TensorProduct.equivFinsuppOfBasisRight (M := selfAdjoint (H →L[ℂ] H))
+    (TauCeti.hermitianBasis s)
   let c₁ := e a₁; let c₂ := e a₂
   apply e.injective; ext p : 1
   by_cases hp : p ∈ c₁.support ∪ c₂.support
@@ -848,9 +776,10 @@ private lemma boundedBlockEval_injective (s : ℕ) : Function.Injective (bounded
     let ξ : PiLp 2 (fun _ : Fin s ↦ H) := WithLp.toLp 2 (Pi.single (M := fun _ : Fin s ↦ H) j v)
     have hact : ∀ (a : selfAdjoint (H →L[ℂ] H) ⊗[ℝ] HermitianMat s)
         (S : Finset (Fin s × Fin s)), (e a).support ⊆ S →
-        boundedBlockEval H s a ξ i = ∑ q ∈ S, (hermitianBasis s q).val i j • (e a q).val v := by
+        boundedBlockEval H s a ξ i =
+          ∑ q ∈ S, (TauCeti.hermitianBasis s q).val i j • (e a q).val v := by
       intro a S hS
-      have hsum_a : a = ∑ q ∈ S, e a q ⊗ₜ[ℝ] hermitianBasis s q := by
+      have hsum_a : a = ∑ q ∈ S, e a q ⊗ₜ[ℝ] TauCeti.hermitianBasis s q := by
         conv_lhs => rw [← e.symm_apply_apply a, TensorProduct.equivFinsuppOfBasisRight_symm_apply]
         exact Finset.sum_subset hS fun q _ hq ↦ by
           rw [Finsupp.notMem_support_iff.mp hq]; exact TensorProduct.zero_tmul _ _
@@ -868,12 +797,12 @@ private lemma boundedBlockEval_injective (s : ℕ) : Function.Injective (bounded
     have h1 := hact a₁ (c₁.support ∪ c₂.support) Finset.subset_union_left
     have h2 := hact a₂ (c₁.support ∪ c₂.support) Finset.subset_union_right
     have hlhs : (∑ q ∈ c₁.support ∪ c₂.support,
-        (hermitianBasis s q).val i j • ((c₁ q).val - (c₂ q).val)) v =
+        (TauCeti.hermitianBasis s q).val i j • ((c₁ q).val - (c₂ q).val)) v =
         ∑ q ∈ c₁.support ∪ c₂.support,
-          (hermitianBasis s q).val i j • ((c₁ q).val v - (c₂ q).val v) := by
+          (TauCeti.hermitianBasis s q).val i j • ((c₁ q).val v - (c₂ q).val v) := by
       rw [FunLike.coe_sum, Finset.sum_apply]; rfl
     rw [hlhs, show ∑ q ∈ c₁.support ∪ c₂.support,
-        (hermitianBasis s q).val i j • ((c₁ q).val v - (c₂ q).val v) = 0 by
+        (TauCeti.hermitianBasis s q).val i j • ((c₁ q).val v - (c₂ q).val v) = 0 by
       simp_rw [smul_sub, Finset.sum_sub_distrib, sub_eq_zero]; rw [← h1, ← h2, ha]]; rfl
   · rw [Finsupp.notMem_support_iff.mp fun h ↦ hp (Finset.mem_union_left _ h),
       Finsupp.notMem_support_iff.mp fun h ↦ hp (Finset.mem_union_right _ h)]
@@ -893,7 +822,8 @@ def boundedOpSys : MatrixOrder (selfAdjoint (H →L[ℂ] H)) where
             (((c : ℝ) * (⟪boundedBlockEval H s a ξ, ξ⟫_ℂ).re : ℝ) : ℂ) by
           rw [smul_apply, ← Complex.coe_smul, inner_smul_left, Complex.conj_ofReal, ← hξ.1]
           push_cast; rfl]
-        simp only [RCLike.re_to_complex, Complex.ofReal_re]; exact ⟨trivial, mul_nonneg c.2 hξ.2⟩ }
+        simp only [RCLike.re_to_complex, Complex.ofReal_re]
+        exact ⟨trivial, mul_nonneg c.val_nonneg hξ.2⟩ }
   isProper s := by
     refine ⟨fun a ha hna ↦ ?_, ?_, ?_⟩
     · have hle1 : (0 : PiLp 2 (fun _ : Fin s ↦ H) →L[ℂ] _) ≤ boundedBlockEval H s a :=
@@ -992,7 +922,8 @@ def dualTensorEquiv (X : Type*) [AddCommGroup X] [Module ℝ X] (s : ℕ) :
     (LinearEquiv.congrRight (hermitianTransposePairingEquiv s).symm)
 @[simp, grind =] lemma dualTensorEquiv_symm_tmul {X : Type*} [AddCommGroup X] [Module ℝ X]
     {s : ℕ} (φ : X →ₗ[ℝ] HermitianMat s) (x : X) (M : HermitianMat s) :
-    (dualTensorEquiv X s).symm φ (x ⊗ₜ[ℝ] M) = ((φ x).val * M.valᵀ).trace.re := rfl
+    (dualTensorEquiv X s).symm φ (x ⊗ₜ[ℝ] M) = ((φ x).val * M.valᵀ).trace.re :=
+  hermitianTransposePairing_apply (φ x) M
 /-- Pairing `dualTensorEquiv X s f x` with `M` via the transposed trace pairing recovers
 `f (x ⊗ₜ M)`. -/
 lemma hermitianTransposePairing_dualTensorEquiv {X : Type*} [AddCommGroup X]
@@ -1000,7 +931,7 @@ lemma hermitianTransposePairing_dualTensorEquiv {X : Type*} [AddCommGroup X]
     (M : HermitianMat s) :
     hermitianTransposePairing s (dualTensorEquiv X s f x) M = f (x ⊗ₜ[ℝ] M) := by
   have h := LinearMap.congr_fun ((dualTensorEquiv X s).symm_apply_apply f) (x ⊗ₜ[ℝ] M)
-  rw [dualTensorEquiv_symm_tmul] at h; exact h
+  rw [dualTensorEquiv_symm_tmul, ← hermitianTransposePairing_apply] at h; exact h
 /-- Evaluating `hermitianTensorEquiv s s (matrixAmplify φ s a)` on the maximally entangled vector
 `e = ∑ k, e_k ⊗ e_k` reproduces `(dualTensorEquiv X s).symm φ a`. -/
 theorem re_dotProduct_maxEntangled_eq_dualTensorEquiv_symm (X : Type*) [AddCommGroup X]
@@ -1025,7 +956,7 @@ theorem re_dotProduct_maxEntangled_eq_dualTensorEquiv_symm (X : Type*) [AddCommG
     rw [Finset.sum_eq_single j (fun _ _ hk ↦ by simp [hk.symm])
       (fun h ↦ absurd (Finset.mem_univ _) h)]; simp
   | add x y hx hy =>
-    simp only [map_add, AddSubgroup.coe_add, Matrix.add_mulVec, dotProduct_add, Complex.add_re]
+    simp only [map_add, Submodule.coe_add, Matrix.add_mulVec, dotProduct_add, Complex.add_re]
     rw [hx, hy]
 /-- Positivity of `matrixAmplify φ s a` implies `0 ≤ (dualTensorEquiv X s).symm φ a`. -/
 theorem dualTensorEquiv_symm_nonneg_of_posSemidef (X : Type*) [AddCommGroup X] [Module ℝ X]
@@ -1034,15 +965,16 @@ theorem dualTensorEquiv_symm_nonneg_of_posSemidef (X : Type*) [AddCommGroup X] [
     0 ≤ (dualTensorEquiv X s).symm φ a := by
   rw [← re_dotProduct_maxEntangled_eq_dualTensorEquiv_symm X φ a]; exact h.re_dotProduct_nonneg _
 /-- **Abstract Choi–Jamiołkowski Identification** (`(S^\vee)_s = CP(S, P^s)`). -/
-theorem MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff {X : Type*} [AddCommGroup X] [Module ℝ X]
+theorem MatrixOrder.dualTensorEquiv_symm_mem_dual_iff {X : Type*} [AddCommGroup X] [Module ℝ X]
     (S : MatrixOrder X) (s : ℕ) (φ : X →ₗ[ℝ] HermitianMat s) :
-    (dualTensorEquiv X s).symm φ ∈ (S.cone s).algDual ↔
+    (dualTensorEquiv X s).symm φ ∈
+        PointedCone.dual (Module.Dual.eval ℝ (X ⊗[ℝ] HermitianMat s)) (S.cone s : Set _) ↔
       S.IsCompletelyPositive (matrixOpSys s) φ := by
   refine ⟨fun hφ t a ha ↦ ?_, fun hcp a ha ↦
     dualTensorEquiv_symm_nonneg_of_posSemidef X φ (hcp s a ha)⟩
   rw [mem_matrixOpSys_cone]
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-    (hermitianTensorEquiv s t (matrixAmplify φ t a)).2 fun v ↦ ?_
+    (hermitianTensorEquiv s t (matrixAmplify φ t a)).property fun v ↦ ?_
   let V : Matrix (Fin t) (Fin s) ℂ := Matrix.of fun j i ↦ v (finProdFinEquiv (i, j))
   have hV_eq : ∀ b : X ⊗[ℝ] HermitianMat t,
       (star v ⬝ᵥ ((hermitianTensorEquiv s t (matrixAmplify φ t b)).val *ᵥ v)).re =
@@ -1062,11 +994,11 @@ theorem MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff {X : Type*} [AddCommGro
       rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun j₂ _ ↦ ?_
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
     | add x y hx hy =>
-      simp only [map_add, AddSubgroup.coe_add, Matrix.add_mulVec, dotProduct_add, Complex.add_re]
+      simp only [map_add, Submodule.coe_add, Matrix.add_mulVec, dotProduct_add, Complex.add_re]
       rw [hx, hy]
-  exact Complex.nonneg_iff.mpr ⟨by rw [hV_eq a]; exact hφ _ (S.congr_mem V ha),
+  exact Complex.nonneg_iff.mpr ⟨by rw [hV_eq a]; exact hφ (S.congr_mem V ha),
     (hermitian_dotProduct_mulVec_im_zero
-      (hermitianTensorEquiv s t (matrixAmplify φ t a)).2 v).symm⟩
+      (hermitianTensorEquiv s t (matrixAmplify φ t a)).property v).symm⟩
 end ChoiJamiolkowski
 /-! ### Section 6: Order Units, Pullback Operator Systems, and Arveson's Extension Theorem -/
 section PullbackAndArveson
@@ -1118,8 +1050,8 @@ theorem MatrixOrder.exists_isCompletelyPositive_extension (T : MatrixOrder Y) (�
     ∃ ψ : Y →ₗ[ℝ] HermitianMat t, T.IsCompletelyPositive (matrixOpSys t) ψ ∧ ψ.comp γ = φ := by
   let g := matrixAmplify γ t
   let f₀ : Module.Dual ℝ (Z ⊗[ℝ] HermitianMat t) := (dualTensorEquiv Z t).symm φ
-  have hf₀_nonneg : ∀ a ∈ (T.comap γ hγ_inj hγ_int).cone t, 0 ≤ f₀ a :=
-    (MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff (T.comap γ hγ_inj hγ_int) t φ).mpr hφ
+  have hf₀_nonneg : ∀ a ∈ (T.comap γ hγ_inj hγ_int).cone t, 0 ≤ f₀ a := fun a ha ↦
+    (MatrixOrder.dualTensorEquiv_symm_mem_dual_iff (T.comap γ hγ_inj hγ_int) t φ).mpr hφ ha
   let e_range : (Z ⊗[ℝ] HermitianMat t) ≃ₗ[ℝ] LinearMap.range g :=
     LinearEquiv.ofInjective g (matrixAmplify_injective hγ_inj t)
   let f_pmap : (Y ⊗[ℝ] HermitianMat t) →ₗ.[ℝ] ℝ :=
@@ -1141,8 +1073,8 @@ theorem MatrixOrder.exists_isCompletelyPositive_extension (T : MatrixOrder Y) (�
       ⟨r⁻¹ • (z₀ ⊗ₜ[ℝ] HermitianMat.one t), by simp [g]⟩⟩, hscaled⟩
   obtain ⟨F, hF_eq, hF_pos⟩ := riesz_extension (T.cone t) f_pmap hnonneg hdense
   let ψ : Y →ₗ[ℝ] HermitianMat t := dualTensorEquiv Y t F
-  refine ⟨ψ, (MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff T t ψ).mp
-      (by simpa [ψ] using hF_pos),
+  refine ⟨ψ, (MatrixOrder.dualTensorEquiv_symm_mem_dual_iff T t ψ).mp
+      (fun a ha ↦ by simpa [ψ] using hF_pos a ha),
     LinearMap.ext fun z ↦ (hermitianTransposePairingEquiv t).injective <| LinearMap.ext fun M ↦ ?_⟩
   simp only [LinearMap.comp_apply, hermitianTransposePairingEquiv_apply]
   have h1 : ((ψ (γ z)).val * M.valᵀ).trace.re = F (γ z ⊗ₜ[ℝ] M) := by
@@ -1166,25 +1098,26 @@ def minimalOpSys (C : PointedCone ℝ X) (hC : C.IsProperCone) : MatrixOrder X w
       add_mem' ha hb φ hφ := by rw [map_add]; exact add_nonneg (ha φ hφ) (hb φ hφ)
       smul_mem' r _ ha φ hφ := by
         change 0 ≤ (dualTensorEquiv X s).symm φ ((r : ℝ) • _)
-        rw [map_smul, smul_eq_mul]; exact mul_nonneg r.2 (ha φ hφ) }
+        rw [map_smul, smul_eq_mul]; exact mul_nonneg r.val_nonneg (ha φ hφ) }
   isProper s := by
     refine ⟨fun a ha hna ↦ ?_, ?_, ?_⟩
-    · let b := hermitianBasis s; let e := TensorProduct.equivFinsuppOfBasisRight (M := X) b
+    · let b := TauCeti.hermitianBasis s
+      let e := TensorProduct.equivFinsuppOfBasisRight (M := X) b
       let c := e a
       have ha_eq : a = c.sum fun p x ↦ x ⊗ₜ[ℝ] b p := by
         have h := e.symm_apply_apply a
         rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at h; exact h.symm
       have hzero_pair : ∀ (f : Module.Dual ℝ X) (B : HermitianMat s),
-          f ∈ C.algDual → B.val.PosSemidef →
+          f ∈ PointedCone.dual (Module.Dual.eval ℝ X) (C : Set X) → B.val.PosSemidef →
             (dualTensorEquiv X s).symm (f.smulRight B) a = 0 := fun f B hf hB ↦ by
         have hpos : ∀ x ∈ C, ((f.smulRight B) x).val.PosSemidef := fun x hx ↦
-          (Matrix.psdCone s).smul_mem (hf x hx) hB
+          (Matrix.psdCone s).smul_mem (hf hx) hB
         exact le_antisymm (by simpa using hna (f.smulRight B) hpos) (ha (f.smulRight B) hpos)
       suffices hc : c = 0 by rw [ha_eq, hc, Finsupp.sum_zero_index]
-      ext p; simp only [Finsupp.coe_zero, Pi.zero_apply]
+      ext p; simp only [FunLike.coe_zero, Pi.zero_apply]
       refine hC.1 (c p)
-        ((PointedCone.mem_iff_forall_algDual_nonneg hC.2.1 (c p)).mpr fun f hf ↦ ?_)
-        ((PointedCone.mem_iff_forall_algDual_nonneg hC.2.1 (-(c p))).mpr fun f hf ↦ ?_)
+        ((PointedCone.mem_iff_forall_dual_eval_nonneg hC.2.1 (c p)).mpr fun f hf ↦ ?_)
+        ((PointedCone.mem_iff_forall_dual_eval_nonneg hC.2.1 (-(c p))).mpr fun f hf ↦ ?_)
       all_goals
         have hM : ∑ q ∈ c.support, f (c q) • b q = 0 := by
           have hpair0 : ∀ B : HermitianMat s, B.val.PosSemidef →
@@ -1213,13 +1146,13 @@ def minimalOpSys (C : PointedCone ℝ X) (hC : C.IsProperCone) : MatrixOrder X w
       rw [show {a : X ⊗[ℝ] HermitianMat s | ∀ φ : X →ₗ[ℝ] HermitianMat s,
             (∀ c ∈ C, (φ c).val.PosSemidef) → 0 ≤ (dualTensorEquiv X s).symm φ a} =
           ⋂ φ : {φ : X →ₗ[ℝ] HermitianMat s // ∀ c ∈ C, (φ c).val.PosSemidef},
-            ((dualTensorEquiv X s).symm φ.1) ⁻¹' Set.Ici 0 by ext a; simp]
+            ((dualTensorEquiv X s).symm φ.val) ⁻¹' Set.Ici 0 by ext a; simp]
       exact isClosed_iInter fun φ ↦ isClosed_Ici.preimage
-        (continuous_linearMap_finestLocallyConvexTopology ((dualTensorEquiv X s).symm φ.1))
+        (continuous_linearMap_finestLocallyConvexTopology ((dualTensorEquiv X s).symm φ.val))
     · obtain ⟨e, he⟩ := hC.2.2
       exact ⟨e ⊗ₜ[ℝ] HermitianMat.one s, orderUnit_tmul_one_mem_interior_of_pos_tmul he
         fun x B hx hB φ hφ ↦ by
-          rw [dualTensorEquiv_symm_tmul]
+          rw [dualTensorEquiv_symm_tmul, ← hermitianTransposePairing_apply]
           exact (hermitianMat_posSemidef_iff_forall_pairing _).mp (hφ x hx) B hB⟩
   congr_mem {s t} V a ha φ hφ := by
     let ψ : X →ₗ[ℝ] HermitianMat s := (Matrix.hermitianCongr Vᵀ).comp φ
@@ -1245,34 +1178,34 @@ def minimalOpSys (C : PointedCone ℝ X) (hC : C.IsProperCone) : MatrixOrder X w
 @[simp] theorem baseCone_minimalOpSys (C : PointedCone ℝ X) (hC : C.IsProperCone) :
     (minimalOpSys C hC).baseCone = C := by
   ext x; rw [MatrixOrder.mem_baseCone, mem_minimalOpSys_cone,
-    PointedCone.mem_iff_forall_algDual_nonneg hC.2.1]
+    PointedCone.mem_iff_forall_dual_eval_nonneg hC.2.1]
   refine ⟨fun h f hf ↦ ?_, fun h φ hφ ↦ ?_⟩
-  · let φ : X →ₗ[ℝ] HermitianMat 1 := hermitianMatOneEquiv.symm.toLinearMap.comp f
+  · let φ : X →ₗ[ℝ] HermitianMat 1 := TauCeti.hermitianFinOneEquiv.symm.toLinearMap.comp f
     simpa [φ, dualTensorEquiv_symm_tmul, Matrix.trace, Matrix.diag] using h φ fun c hc ↦
-      Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (φ c).2 fun v ↦ by
+      Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (φ c).property fun v ↦ by
         rw [show star v ⬝ᵥ ((φ c).val *ᵥ v) = ((f c : ℝ) : ℂ) * (star (v 0) * v 0) by
           simp [dotProduct, Matrix.mulVec, φ]; ring]
-        exact mul_nonneg (by exact_mod_cast hf c hc) (star_mul_self_nonneg (v 0))
+        exact mul_nonneg (by exact_mod_cast hf hc) (star_mul_self_nonneg (v 0))
   · simpa [dualTensorEquiv_symm_tmul, Matrix.trace, Matrix.diag] using
-      h (hermitianMatOneEquiv.toLinearMap.comp φ) fun c hc ↦
-        (Complex.nonneg_iff.mp ((hφ c hc).diag_nonneg (i := 0))).1
+      h (TauCeti.hermitianFinOneEquiv.toLinearMap.comp φ) fun c hc ↦ by
+        simpa using (Complex.nonneg_iff.mp ((hφ c hc).diag_nonneg (i := 0))).1
 /-- Universal property of `minimalOpSys C hC`. -/
 theorem isCompletelyPositive_minimalOpSys_iff (C : PointedCone ℝ X) (hC : C.IsProperCone)
     {t : ℕ} (φ : X →ₗ[ℝ] HermitianMat t) :
     (minimalOpSys C hC).IsCompletelyPositive (matrixOpSys t) φ ↔
       ∀ c ∈ C, (φ c).val.PosSemidef := by
   refine ⟨fun hcp c hc ↦ ?_, fun hpos ↦
-    (MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff _ t φ).mp fun _ ha ↦ ha φ hpos⟩
+    (MatrixOrder.dualTensorEquiv_symm_mem_dual_iff _ t φ).mp fun _ ha ↦ ha φ hpos⟩
   have h1 := hcp.map_baseCone (by rwa [baseCone_minimalOpSys])
   rwa [baseCone_matrixOpSys, Matrix.mem_psdCone] at h1
 /-- Minimality of `minimalOpSys C hC` among all operator systems with base cone `C`. -/
 theorem minimalOpSys_cone_le (C : PointedCone ℝ X) (hC : C.IsProperCone)
     (S : MatrixOrder X) (hS : S.baseCone = C) (s : ℕ) :
     (minimalOpSys C hC).cone s ≤ S.cone s := fun a ha ↦
-  (PointedCone.mem_iff_forall_algDual_nonneg (S.isProper s).2.1 a).mpr fun f hf ↦ by
+  (PointedCone.mem_iff_forall_dual_eval_nonneg (S.isProper s).2.1 a).mpr fun f hf ↦ by
     let φ : X →ₗ[ℝ] HermitianMat s := dualTensorEquiv X s f
     have hcp : S.IsCompletelyPositive (matrixOpSys s) φ :=
-      (MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff S s φ).mp (by simpa [φ] using hf)
+      (MatrixOrder.dualTensorEquiv_symm_mem_dual_iff S s φ).mp (by simpa [φ] using hf)
     simpa [φ] using ha φ fun c hc ↦ by
       have h1 := hcp.map_baseCone (hS.symm ▸ hc)
       rwa [baseCone_matrixOpSys, Matrix.mem_psdCone] at h1
@@ -1309,7 +1242,7 @@ private lemma hermitianCongr_isCompletelyPositive {d t : ℕ} (V : Matrix (Fin d
       rw [reindex_mul_reindex_eq, reindex_mul_reindex_eq,
         ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
     | add x y hx hy =>
-      simp only [map_add, AddSubgroup.coe_add, hx, hy, Matrix.mul_add, Matrix.add_mul]
+      simp only [map_add, Submodule.coe_add, hx, hy, Matrix.mul_add, Matrix.add_mul]
   rw [hamp a]; exact ha.conjTranspose_mul_mul_same _
 /-- Any Kraus operator-sum map `A ↦ ∑ i, (V i)ᴴ * A * V i` is completely positive. -/
 theorem kraus_isCompletelyPositive {d t k : ℕ} (V : Fin k → Matrix (Fin d) (Fin t) ℂ) :
@@ -1325,14 +1258,14 @@ theorem exists_kraus_of_isCompletelyPositive_matrixOpSys {d t : ℕ}
         ∀ A : HermitianMat d, (φ A).val = ∑ i : Fin k, (V i)ᴴ * A.val * V i := by
   constructor
   · intro hcp
-    have hdual := (MatrixOrder.dualTensorEquiv_symm_mem_algDual_iff (matrixOpSys d) t φ).mpr hcp
+    have hdual := (MatrixOrder.dualTensorEquiv_symm_mem_dual_iff (matrixOpSys d) t φ).mpr hcp
     let f_flat : Module.Dual ℝ (HermitianMat (d * t)) :=
       ((dualTensorEquiv (HermitianMat d) t).symm φ).comp (hermitianTensorEquiv d t).symm.toLinearMap
     let C : HermitianMat (d * t) := (hermitianTransposePairingEquiv (d * t)).symm f_flat
     have hC_pair : ∀ B, hermitianTransposePairing (d * t) C B = f_flat B := fun B ↦
       LinearMap.congr_fun ((hermitianTransposePairingEquiv (d * t)).apply_symm_apply f_flat) B
     obtain ⟨v, hv⟩ := ((hermitianMat_posSemidef_iff_forall_pairing C).mpr fun B hB ↦ by
-      rw [hC_pair B]; exact hdual _ (by simpa [mem_matrixOpSys_cone] using hB)).exists_vecMulVec_fin
+      rw [hC_pair B]; exact hdual (by simpa [mem_matrixOpSys_cone] using hB)).exists_vecMulVec_fin
     let V : Fin (d * t) → Matrix (Fin d) (Fin t) ℂ :=
       fun k ↦ Matrix.of fun a b ↦ star (v k (finProdFinEquiv (a, b)))
     refine ⟨d * t, V, fun A ↦ ?_⟩
@@ -1369,7 +1302,7 @@ section ConcreteWitnesses
 /-- Witness 1: `matrixOpSys 2` has real dimension `4` and base cone `Matrix.psdCone 2`. -/
 theorem matrixOpSys_finTwo_witness :
     Module.finrank ℝ (HermitianMat 2) = 4 ∧ (matrixOpSys 2).baseCone = Matrix.psdCone 2 :=
-  ⟨by simpa using finrank_hermitianMat 2, baseCone_matrixOpSys 2⟩
+  ⟨by simpa using TauCeti.finrank_hermitianMatrix 2, baseCone_matrixOpSys 2⟩
 /-- Witness 2: `boundedOpSys (EuclideanSpace ℂ (Fin 2))` contains `1 ⊗ₜ 1` at level 1. -/
 theorem boundedOpSys_euclidean_finTwo_witness :
     let H := EuclideanSpace ℂ (Fin 2)

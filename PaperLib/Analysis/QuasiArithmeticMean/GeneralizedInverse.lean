@@ -63,6 +63,11 @@ satisfies `genInv (f ∘ g) y = genInv (Subtype.val ∘ g) (genInv f y)` on
   `Real.strictMono_iooJumpGen`, `Real.lscEnvelope_iooJumpGen_zero`,
   `Real.uscEnvelope_iooJumpGen_zero`, `Real.not_continuousAt_iooJumpGen_zero`,
   `Real.genInv_iooJumpGen_of_mem_Icc`, `Real.iooJumpGen_genInv_half_ne_half`.
+
+## References
+
+* Zsolt Páles, Paweł Pasteczka, *Hölder- and Minkowski-type inequalities for generalized
+  quasi-arithmetic means*, arXiv:2511.05411 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ variable {I : Set ℝ}
 
 private lemma exists_Ioo_subset_of_isOpen (hI : IsOpen I) (x : I) :
     ∃ r > (0 : ℝ), Ioo ((x : ℝ) - r) ((x : ℝ) + r) ⊆ I := by
-  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hI x.1 x.2
+  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp hI x.val x.property
   exact ⟨r, hr, Real.ball_eq_Ioo (x : ℝ) r ▸ hsub⟩
 
 private lemma exists_lt_gt_dist_lt (hI : IsOpen I) (x : I) {r : ℝ} (hr : 0 < r) :
@@ -88,8 +93,9 @@ private lemma exists_lt_gt_dist_lt (hI : IsOpen I) (x : I) {r : ℝ} (hr : 0 < r
   have hδ : 0 < δ := by positivity
   have hδr : δ < r := (half_lt_self (lt_min hr hr₁)).trans_le (min_le_left _ _)
   have hδr₁ : δ < r₁ := (half_lt_self (lt_min hr hr₁)).trans_le (min_le_right _ _)
-  refine ⟨⟨x.1 - δ, hsub ⟨by linarith, by linarith⟩⟩, ⟨x.1 + δ, hsub ⟨by linarith, by linarith⟩⟩,
-    show x.1 - δ < x.1 by linarith, ?_, show x.1 < x.1 + δ by linarith, ?_⟩
+  refine ⟨⟨x.val - δ, hsub ⟨by linarith, by linarith⟩⟩, ⟨x.val +
+    δ, hsub ⟨by linarith, by linarith⟩⟩,
+    show x.val - δ < x.val by linarith, ?_, show x.val < x.val + δ by linarith, ?_⟩
   · simpa only [Subtype.dist_eq, Real.dist_eq, sub_sub_cancel_left, abs_neg, abs_of_pos hδ]
       using hδr
   · simpa only [Subtype.dist_eq, Real.dist_eq, add_sub_cancel_left, abs_of_pos hδ] using hδr
@@ -230,14 +236,14 @@ theorem Monotone.isLocallyBoundedOn_univ (hI : IsOpen I) {f : I → ℝ} (hf : M
     IsLocallyBoundedOn f univ := by
   rw [isLocallyBoundedOn_real_iff]; intro x _
   obtain ⟨r, hr, hsub⟩ := exists_Ioo_subset_of_isOpen hI x
-  let a : I := ⟨x.1 - r / 2, hsub ⟨by linarith, by linarith⟩⟩
-  let b : I := ⟨x.1 + r / 2, hsub ⟨by linarith, by linarith⟩⟩
+  let a : I := ⟨x.val - r / 2, hsub ⟨by linarith, by linarith⟩⟩
+  let b : I := ⟨x.val + r / 2, hsub ⟨by linarith, by linarith⟩⟩
   refine ⟨Metric.ball x (r / 2), Metric.ball_mem_nhds x (half_pos hr), max |f a| |f b|, ?_⟩
   rintro y ⟨hy, -⟩
-  have hdist : |y.1 - x.1| < r / 2 := by
+  have hdist : |y.val - x.val| < r / 2 := by
     simpa only [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using hy
-  have hay : f a ≤ f y := hf (show x.1 - r / 2 ≤ y.1 by linarith [(abs_sub_lt_iff.mp hdist).2])
-  have hyb : f y ≤ f b := hf (show y.1 ≤ x.1 + r / 2 by linarith [(abs_sub_lt_iff.mp hdist).1])
+  have hay : f a ≤ f y := hf (show x.val - r / 2 ≤ y.val by linarith [(abs_sub_lt_iff.mp hdist).2])
+  have hyb : f y ≤ f b := hf (show y.val ≤ x.val + r / 2 by linarith [(abs_sub_lt_iff.mp hdist).1])
   exact abs_le.mpr ⟨(neg_le_neg (le_max_left _ _)).trans ((neg_abs_le _).trans hay),
     hyb.trans ((le_abs_self _).trans (le_max_right _ _))⟩
 
@@ -247,7 +253,7 @@ theorem Monotone.le_lscEnvelope_univ_of_lt {f : I → ℝ} (hf : Monotone f) {u 
   let U : Set I := Subtype.val ⁻¹' Ioi (u : ℝ)
   have hle : ∀ r ∈ f '' (U ∩ univ), f u ≤ r := by rintro _ ⟨w, ⟨hwU, -⟩, rfl⟩; exact hf hwU.le
   have hU : U ∈ lscNbhdSet univ f x :=
-    mem_lscNbhdSet_iff.mpr ⟨isOpen_Ioi.preimage continuous_subtype_val, hux, ⟨f u, hle⟩⟩
+    mem_lscNbhdSet_iff.mpr ⟨isOpen_Ioi.preimage continuous_subtypeVal, hux, ⟨f u, hle⟩⟩
   exact (le_csInf (s := f '' (U ∩ univ)) ⟨f x, x, ⟨hux, mem_univ x⟩, rfl⟩ hle).trans
     (sInf_le_lscEnvelope (mem_univ x) hU)
 
@@ -257,7 +263,7 @@ theorem Monotone.uscEnvelope_univ_le_of_lt {f : I → ℝ} (hf : Monotone f) {x 
   let U : Set I := Subtype.val ⁻¹' Iio (v : ℝ)
   have hle : ∀ r ∈ f '' (U ∩ univ), r ≤ f v := by rintro _ ⟨w, ⟨hwU, -⟩, rfl⟩; exact hf hwU.le
   have hU : U ∈ uscNbhdSet univ f x :=
-    mem_uscNbhdSet_iff.mpr ⟨isOpen_Iio.preimage continuous_subtype_val, hxv, ⟨f v, hle⟩⟩
+    mem_uscNbhdSet_iff.mpr ⟨isOpen_Iio.preimage continuous_subtypeVal, hxv, ⟨f v, hle⟩⟩
   exact (uscEnvelope_le_sSup (mem_univ x) hU).trans
     (csSup_le (s := f '' (U ∩ univ)) ⟨f x, x, ⟨hxv, mem_univ x⟩, rfl⟩ hle)
 
@@ -459,7 +465,7 @@ private lemma bddAbove_image_val_le {f : I → ℝ} (hf : StrictMono f) {u : ℝ
 private lemma sSup_image_val_le_mem [hI : I.OrdConnected] {f : I → ℝ} (hf : StrictMono f) {u : ℝ}
     (hu : u ∈ convexHull ℝ (Set.range f)) : sSup (Subtype.val '' {x : I | f x ≤ u}) ∈ I := by
   obtain ⟨a, b, hau, hub⟩ := mem_convexHull_range_iff.mp hu
-  refine hI.out a.2 b.2 ⟨le_csSup (bddAbove_image_val_le hf hu) ⟨a, hau, rfl⟩,
+  refine hI.out a.property b.property ⟨le_csSup (bddAbove_image_val_le hf hu) ⟨a, hau, rfl⟩,
     csSup_le (nonempty_image_val_le hu) ?_⟩
   rintro _ ⟨x, hx : f x ≤ u, rfl⟩; exact hf.le_iff_le.mp (hx.trans hub)
 
@@ -530,32 +536,34 @@ theorem genInv_pos_affine [Nonempty I] {f : I → ℝ} {a : ℝ} (ha : 0 < a) (b
 private lemma eq_genInv_of_monotone_leftInv [Nonempty I] [I.OrdConnected] {f : I → ℝ}
     (hf : StrictMono f) {g : convexHull ℝ (Set.range f) → I} (hg : Monotone g)
     (hleft : ∀ x : I, g ⟨f x, mem_convexHull_range_self f x⟩ = x) :
-    g = fun u ↦ genInv f u.1 := by
+    g = fun u ↦ genInv f u.val := by
   funext y; refine le_antisymm ?_ ?_
   · by_contra! hlt; obtain ⟨v, hxv, hvg⟩ := exists_between hlt
     have hgv : g y ≤ v := by
       simpa only [hleft v] using hg
-        (show y ≤ ⟨f v, mem_convexHull_range_self f v⟩ from (lt_apply_of_genInv_lt hf y.2 hxv).le)
+        (show y ≤ ⟨f v,
+          mem_convexHull_range_self f v⟩ from (lt_apply_of_genInv_lt hf y.property hxv).le)
     exact not_lt_of_ge hgv hvg
   · by_contra! hlt; obtain ⟨u, hgu, hux⟩ := exists_between hlt
     have hug : u ≤ g y := by
       simpa only [hleft u] using
-        hg (show ⟨f u, mem_convexHull_range_self f u⟩ ≤ y from apply_le_of_lt_genInv hf y.2 hux)
+        hg (show ⟨f u, mem_convexHull_range_self f u⟩ ≤
+          y from apply_le_of_lt_genInv hf y.property hux)
     exact not_lt_of_ge hug hgu
 
 /-- Uniqueness on `convexHull ℝ (Set.range f)` of a monotone left inverse of `f`. -/
 theorem eqOn_genInv_of_monotoneOn_leftInv [Nonempty I] [I.OrdConnected] {f : I → ℝ}
     (hf : StrictMono f) {g : ℝ → I} (hg : MonotoneOn g (convexHull ℝ (Set.range f)))
     (hleft : ∀ x : I, g (f x) = x) : EqOn g (genInv f) (convexHull ℝ (Set.range f)) := fun y hy ↦
-  congrFun (eq_genInv_of_monotone_leftInv hf (g := fun u : convexHull ℝ (Set.range f) ↦ g u.1)
-    (fun u v huv ↦ hg u.2 v.2 huv) hleft) ⟨y, hy⟩
+  congrFun (eq_genInv_of_monotone_leftInv hf (g := fun u : convexHull ℝ (Set.range f) ↦ g u.val)
+    (fun u v huv ↦ hg u.property v.property huv) hleft) ⟨y, hy⟩
 
 /-- Existence and uniqueness of the monotone left inverse of `f` on `convexHull ℝ (Set.range f)`. -/
 theorem existsUnique_monotoneOn_leftInv [Nonempty I] [I.OrdConnected] {f : I → ℝ}
     (hf : StrictMono f) : ∃! g : convexHull ℝ (Set.range f) → I,
       Monotone g ∧ ∀ x : I, g ⟨f x, mem_convexHull_range_self f x⟩ = x :=
-  ⟨fun u ↦ genInv f u.1,
-    ⟨fun u v huv ↦ monotoneOn_genInv hf u.2 v.2 huv, fun x ↦ genInv_apply hf x⟩,
+  ⟨fun u ↦ genInv f u.val,
+    ⟨fun u v huv ↦ monotoneOn_genInv hf u.property v.property huv, fun x ↦ genInv_apply hf x⟩,
     fun _ ⟨hg, hleft⟩ ↦ eq_genInv_of_monotone_leftInv hf hg hleft⟩
 
 /-- `genInv f` is continuous on `convexHull ℝ (Set.range f)` for strictly increasing `f : I → ℝ`. -/
@@ -566,8 +574,8 @@ theorem continuousOn_genInv [Nonempty I] [I.OrdConnected] {f : I → ℝ} (hf : 
     convex_iff_ordConnected.mp (convex_convexHull ℝ (Set.range f))
   have htop₁ : OrderTopology (convexHull ℝ (Set.range f)) := orderTopology_of_ordConnected
   have htop₂ : OrderTopology I := orderTopology_of_ordConnected
-  have hmono : Monotone (fun u : convexHull ℝ (Set.range f) ↦ genInv f u.1) :=
-    fun u v huv ↦ monotoneOn_genInv hf u.2 v.2 huv
+  have hmono : Monotone (fun u : convexHull ℝ (Set.range f) ↦ genInv f u.val) :=
+    fun u v huv ↦ monotoneOn_genInv hf u.property v.property huv
   exact hmono.continuous_of_surjective fun x ↦
     ⟨⟨f x, mem_convexHull_range_self f x⟩, genInv_apply hf x⟩
 
@@ -711,8 +719,8 @@ private lemma sSup_image_val_eq_of_subset_of_Iio_subset (hI : IsOpen I) {T₁ T�
   · obtain ⟨x₀, hx₀⟩ := hne₂; obtain ⟨w₀, hw₀⟩ := exists_lt_of_isOpen hI x₀
     by_cases hbdd₂ : BddAbove (Subtype.val '' T₂)
     · have hbdd₁ : BddAbove (Subtype.val '' T₁) := hbdd_iff.mpr hbdd₂
-      refine le_antisymm (csSup_le_csSup hbdd₂ ⟨w₀.1, w₀, hIio x₀ hx₀ hw₀, rfl⟩ (image_mono hsub))
-        (csSup_le ⟨x₀.1, x₀, hx₀, rfl⟩ ?_)
+      refine le_antisymm (csSup_le_csSup hbdd₂ ⟨w₀.val, w₀, hIio x₀ hx₀ hw₀, rfl⟩ (image_mono hsub))
+        (csSup_le ⟨x₀.val, x₀, hx₀, rfl⟩ ?_)
       exact mem_upperBounds_image_val_of_Iio_subset hI hIio fun _ hy ↦ le_csSup hbdd₁ hy
     · rw [Real.sSup_of_not_bddAbove (mt hbdd_iff.mp hbdd₂), Real.sSup_of_not_bddAbove hbdd₂]
   · rw [not_nonempty_iff_eq_empty] at hne₂; simp [eq_empty_of_subset hsub hne₂, hne₂]

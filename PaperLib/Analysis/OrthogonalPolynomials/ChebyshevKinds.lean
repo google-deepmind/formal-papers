@@ -88,6 +88,11 @@ bounds and `(n + 1)`-point alternating extrema on `[-1, 1]` for the four Jacobi 
   `Polynomial.Chebyshev.V_int_one_sq_sub_one`,
   `Polynomial.Chebyshev.W_int_one_sq_sub_one`,
   `Polynomial.Chebyshev.abs_eval_monicChebyshevT_zero_ne_two`.
+
+## References
+
+* D. A. Wolfram, *Factoring Variants of Chebyshev Polynomials with Minimal Polynomials of
+  $\cos(\frac{2\pi}{d})$*, arXiv:2106.14585 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

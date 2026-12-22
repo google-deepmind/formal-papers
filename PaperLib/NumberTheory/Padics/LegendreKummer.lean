@@ -32,6 +32,12 @@ factorials.
   `Nat.factorial_div_pow_mul_factorial_add_pow_modEq`, `Nat.factorial_div_pow_add_pow_modEq`:
   prime-power block congruences for `p`-coprime factorials, odd double factorials, and
   `p`-excised factorial quotients.
+
+## References
+
+* Christian Krattenthaler, Thomas W. Müller, *The congruence properties of Romik's sequence of
+  Taylor coefficients of Jacobi's theta function $\theta_3$*, arXiv:2304.11471 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,8 +148,8 @@ theorem factorization_factorial_add {p : ℕ} (hp : p.Prime) (a b : ℕ) :
     linarith
   have hchoose_ne : (a + b).choose a ≠ 0 := (Nat.choose_pos (Nat.le_add_right a b)).ne'
   have hab_ne : (a)! * (b)! ≠ 0 := mul_ne_zero (Nat.factorial_ne_zero a) (Nat.factorial_ne_zero b)
-  rw [hmul, Nat.factorization_mul hchoose_ne hab_ne, Finsupp.coe_add, Pi.add_apply,
-    Nat.factorization_mul (Nat.factorial_ne_zero a) (Nat.factorial_ne_zero b), Finsupp.coe_add,
+  rw [hmul, Nat.factorization_mul hchoose_ne hab_ne, FunLike.coe_add, Pi.add_apply,
+    Nat.factorization_mul (Nat.factorial_ne_zero a) (Nat.factorial_ne_zero b), FunLike.coe_add,
     Pi.add_apply, factorization_add_choose_eq_padicCarries hp a b]
   ring
 

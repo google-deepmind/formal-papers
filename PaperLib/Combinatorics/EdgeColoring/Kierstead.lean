@@ -31,6 +31,11 @@ intersection theorem on Mathlib's `SimpleGraph` and `SimpleGraph.EdgeLabeling` t
   `SimpleGraph.EdgeLabeling.IsKiersteadPath.ncard_missingColorSet_inter_le_one`: elementarity of
   `3`-vertex Kierstead paths and the four-vertex Kierstead path theorem, accompanied by a concrete
   `4`-vertex Kierstead path witness on the vertex split of `K_4`.
+
+## References
+
+* Yan Cao, Guantao Chen, Songling Shan, *An improvement to the vertex-splitting conjecture*,
+  arXiv:2103.05171 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ theorem IsKiersteadPath.edge_mem_edgeSet {G : SimpleGraph V} {e : Sym2 V}
 theorem IsKiersteadPath.edges_nodup {G : SimpleGraph V} {e : Sym2 V}
     {φ : (G.deleteEdges {e}).EdgeLabeling K} {v : List V}
     (hK : φ.IsKiersteadPath G e v) :
-    (List.ofFn fun i : Fin (v.length - 1) ↦ s(v[i.1], v[i.1 + 1])).Nodup := by
+    (List.ofFn fun i : Fin (v.length - 1) ↦ s(v[i.val], v[i.val + 1])).Nodup := by
   refine List.nodup_ofFn.mpr fun i j heq ↦ ?_
   rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, h2⟩
   · exact Fin.ext ((List.Nodup.getElem_inj_iff hK.2.1).mp h1)
@@ -995,8 +1000,8 @@ def vertexSplitTopFinFourDeleteColoring :
     (((⊤ : SimpleGraph (Fin 4)).vertexSplitGraph 0 {1} {2, 3}).deleteEdges
       {s(none, some 0)}).EdgeLabeling (Fin 3) :=
   fun e ↦
-    if e.1 = s(none, some 1) ∨ e.1 = s(some 2, some 3) then 0
-    else if e.1 = s(some 0, some 2) ∨ e.1 = s(some 1, some 3) then 1
+    if e.val = s(none, some 1) ∨ e.val = s(some 2, some 3) then 0
+    else if e.val = s(some 0, some 2) ∨ e.val = s(some 1, some 3) then 1
     else 2
 
 /-- `vertexSplitTopFinFourDeleteColoring` is a proper `3`-edge-coloring of the vertex split of

@@ -84,6 +84,9 @@ axioms.
   Springer, New York, 1980, doi:10.1007/978-1-4612-6027-1.
 * T. J. Courant, *Dirac manifolds*, Trans. Amer. Math. Soc. **319** (1990), no. 2, 631–661,
   doi:10.1090/S0002-9947-1990-0998124-1.
+* Hannes Gernandt, Friedrich Philipp, Till Preuster, Manuel Schaller, *On the equivalence of
+  geometric and descriptor representations of linear port-Hamiltonian systems*, arXiv:2305.08270
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -696,14 +699,16 @@ private def cayleySumMap (M : Submodule 𝕜 (E × E)) : M →ₗ[𝕜] E :=
 private lemma cayleySumMap_injective {M : Submodule 𝕜 (E × E)} (hM : M.IsMonotoneRelation) :
     Function.Injective (cayleySumMap M) :=
   (injective_iff_map_eq_zero (cayleySumMap M)).mpr fun x hx ↦ by
-    have hplus : x.1.1 + x.1.2 = 0 := hx
-    have hle := norm_sub_le_norm_add_of_monotone hM x.2; rw [hplus, norm_zero] at hle
-    have hminus : x.1.1 - x.1.2 = 0 := norm_le_zero_iff.mp hle
-    have h1 : (2 : 𝕜) • x.1.1 = 0 := by
-      rw [show (2 : 𝕜) • x.1.1 = (x.1.1 + x.1.2) + (x.1.1 - x.1.2) by module, hplus, hminus,
+    have hplus : x.val.1 + x.val.2 = 0 := hx
+    have hle := norm_sub_le_norm_add_of_monotone hM x.property; rw [hplus, norm_zero] at hle
+    have hminus : x.val.1 - x.val.2 = 0 := norm_le_zero_iff.mp hle
+    have h1 : (2 : 𝕜) • x.val.1 = 0 := by
+      rw [show (2 : 𝕜) • x.val.1 =
+          (x.val.1 + x.val.2) + (x.val.1 - x.val.2) by module, hplus, hminus,
         add_zero]
-    have h2 : (2 : 𝕜) • x.1.2 = 0 := by
-      rw [show (2 : 𝕜) • x.1.2 = (x.1.1 + x.1.2) - (x.1.1 - x.1.2) by module, hplus, hminus,
+    have h2 : (2 : 𝕜) • x.val.2 = 0 := by
+      rw [show (2 : 𝕜) • x.val.2 =
+          (x.val.1 + x.val.2) - (x.val.1 - x.val.2) by module, hplus, hminus,
         sub_zero]
     exact Subtype.ext (Prod.ext ((smul_eq_zero.mp h1).resolve_left two_ne_zero)
       ((smul_eq_zero.mp h2).resolve_left two_ne_zero))
@@ -792,10 +797,11 @@ private lemma finrank_eq_finrank_relDom_add_finrank_relIndet (L : Submodule 𝕜
   have hran : LinearMap.range π₁ = L.relDom := by
     rw [LinearMap.range_comp, range_subtype, L.relDom_def]
   let eKer : LinearMap.ker π₁ ≃ₗ[𝕜] L.relIndet :=
-    { toFun := fun x ↦ ⟨x.1.1.2, mem_relIndet.mpr ((show x.1.1.1 = 0 from x.2) ▸ x.1.2)⟩
-      invFun := fun y ↦ ⟨⟨(0, y.1), mem_relIndet.mp y.2⟩, rfl⟩
+    { toFun := fun x ↦ ⟨x.val.val.2, mem_relIndet.mpr ((show x.val.val.1 =
+        0 from x.property) ▸ x.val.property)⟩
+      invFun := fun y ↦ ⟨⟨(0, y.val), mem_relIndet.mp y.property⟩, rfl⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-      left_inv := fun x ↦ Subtype.ext (Subtype.ext (Prod.ext x.2.symm rfl))
+      left_inv := fun x ↦ Subtype.ext (Subtype.ext (Prod.ext x.property.symm rfl))
       right_inv := fun _ ↦ rfl }
   rw [← LinearMap.finrank_range_add_finrank_ker π₁, hran, eKer.finrank_eq]
 
@@ -877,10 +883,10 @@ private lemma exists_isMonotoneRelation_finrank_eq {M : Submodule 𝕜 (E × E)}
   let V₀ : D →ₗ[𝕜] E :=
     ((LinearMap.fst 𝕜 E E - LinearMap.snd 𝕜 E E) ∘ₗ M.subtype) ∘ₗ eD.symm.toLinearMap
   have hV₀ : ∀ u : D, ‖V₀ u‖ ≤ ‖(u : E)‖ := fun u ↦ by
-    have hu : (eD.symm u).1.1 + (eD.symm u).1.2 = (u : E) :=
+    have hu : (eD.symm u).val.1 + (eD.symm u).val.2 = (u : E) :=
       congrArg Subtype.val (eD.apply_symm_apply u)
     rw [← hu]
-    exact norm_sub_le_norm_add_of_monotone hM (eD.symm u).2
+    exact norm_sub_le_norm_add_of_monotone hM (eD.symm u).property
   -- Step 2: Extend `V₀` to a global contraction `V : E →ₗ[𝕜] E` via orthogonal projection onto `D`.
   let V : E →ₗ[𝕜] E := V₀ ∘ₗ D.orthogonalProjectionOnto.toLinearMap
   have hV : ∀ x : E, ‖V x‖ ≤ ‖x‖ := fun x ↦
@@ -894,7 +900,7 @@ private lemma exists_isMonotoneRelation_finrank_eq {M : Submodule 𝕜 (E × E)}
   have hVp : V (p.1 + p.2) = p.1 - p.2 := by
     change V₀ (D.orthogonalProjectionOnto (p.1 + p.2)) = p.1 - p.2
     rw [D.orthogonalProjectionOnto_mem_subspace_eq_self ⟨p.1 + p.2, hmemD⟩]
-    change (eD.symm ⟨p.1 + p.2, hmemD⟩).1.1 - (eD.symm ⟨p.1 + p.2, hmemD⟩).1.2 = p.1 - p.2
+    change (eD.symm ⟨p.1 + p.2, hmemD⟩).val.1 - (eD.symm ⟨p.1 + p.2, hmemD⟩).val.2 = p.1 - p.2
     rw [heD]
   exact ⟨p.1 + p.2, invCayleyMap_eq_of_apply hVp⟩
 
@@ -985,7 +991,7 @@ private lemma isMaximalMonotoneRelation_relAdj {M : Submodule 𝕜 (E × E)}
   let V : E →ₗ[𝕜] E := ((LinearMap.fst 𝕜 E E - LinearMap.snd 𝕜 E E) ∘ₗ M.subtype) ∘ₗ
     eE.symm.toLinearMap
   have hV : ∀ u : E, ‖V u‖ ≤ ‖u‖ := fun u ↦
-    (norm_sub_le_norm_add_of_monotone hM.1 (eE.symm u).2).trans_eq
+    (norm_sub_le_norm_add_of_monotone hM.1 (eE.symm u).property).trans_eq
       (congrArg norm (eE.apply_symm_apply u))
   have hMrange : M = LinearMap.range (invCayleyMap V) := by
     refine eq_of_le_of_finrank_eq (fun p hp ↦ ?_)
@@ -993,7 +999,7 @@ private lemma isMaximalMonotoneRelation_relAdj {M : Submodule 𝕜 (E × E)}
     have heE : eE.symm (p.1 + p.2) = ⟨p, hp⟩ :=
       eE.injective ((eE.apply_symm_apply (p.1 + p.2)).trans rfl)
     have hVp : V (p.1 + p.2) = p.1 - p.2 := by
-      change (eE.symm (p.1 + p.2)).1.1 - (eE.symm (p.1 + p.2)).1.2 = p.1 - p.2
+      change (eE.symm (p.1 + p.2)).val.1 - (eE.symm (p.1 + p.2)).val.2 = p.1 - p.2
       rw [heE]
     exact ⟨p.1 + p.2, invCayleyMap_eq_of_apply hVp⟩
   -- Step 2: Show the inverse Cayley image of the adjoint contraction `W = V*` equals `M.relAdj`.

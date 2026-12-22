@@ -318,14 +318,14 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- Sliding history window $(u_k, u_{k-1}, \dots, u_{k - d})$ of explicit depth $d \in \mathbb{N}$
 extracted from $u : \mathbb{N} \to X$ at step $k$. -/
-def andersonDepthWindow {X : Type*} (u : ℕ → X) (k d : ℕ) (j : Fin (d + 1)) : X := u (k - j.1)
+def andersonDepthWindow {X : Type*} (u : ℕ → X) (k d : ℕ) (j : Fin (d + 1)) : X := u (k - j.val)
 
 lemma andersonDepthWindow_def {X : Type*} (u : ℕ → X) (k d : ℕ) :
-    andersonDepthWindow u k d = fun j : Fin (d + 1) ↦ u (k - j.1) := rfl
+    andersonDepthWindow u k d = fun j : Fin (d + 1) ↦ u (k - j.val) := rfl
 
 @[simp, grind =]
 lemma andersonDepthWindow_apply {X : Type*} (u : ℕ → X) (k d : ℕ) (j : Fin (d + 1)) :
-    andersonDepthWindow u k d j = u (k - j.1) := rfl
+    andersonDepthWindow u k d j = u (k - j.val) := rfl
 
 @[simp, grind =]
 lemma andersonDepthWindow_min_eq {X : Type*} (u : ℕ → X) (m k : ℕ) :
@@ -529,12 +529,12 @@ private lemma tail_c11_one_step_quad {G : E → E} {uStar : E} {r c a Mα : ℝ}
   rcases hC with ⟨hFix, hr, hc0, hc1, ha, hLipG, hDiffG, hLipDG⟩
   have h1mc : 0 < 1 - c := sub_pos.mpr hc1
   obtain ⟨jMax, _, hjMax⟩ := Finset.exists_max_image Finset.univ
-    (fun j : Fin (d + 1) ↦ ‖andersonResidual G (u (k - j.1))‖) ⟨0, Finset.mem_univ 0⟩
+    (fun j : Fin (d + 1) ↦ ‖andersonResidual G (u (k - j.val))‖) ⟨0, Finset.mem_univ 0⟩
   let uBar : E := affineComb (andersonDepthWindow u k d) αk
   have hsub : u (k + 1) - uBar =
       affineComb (fun j ↦ andersonResidual G (andersonDepthWindow u k d j)) αk := by
     rw [hu_next, andersonStep_eq_add_smul_residual, one_smul]; dsimp only [uBar]; abel
-  refine ⟨jMax.1, (Nat.lt_succ_iff.mp jMax.2).trans hd, ?_⟩
+  refine ⟨jMax.val, (Nat.lt_succ_iff.mp jMax.isLt).trans hd, ?_⟩
   rw [show andersonResidual G (u (k + 1)) = (G (u (k + 1)) - G uBar) +
     (G uBar - affineComb (G ∘ andersonDepthWindow u k d) αk) by
       rw [andersonResidual_apply, hu_next, andersonStep_one_eq_affineComb]
@@ -599,8 +599,8 @@ private lemma tail_c11_tendsto_geom_core {G : E → E} {uStar : E} {r c a Mα : 
       c * ‖andersonResidual G (u k)‖ + a * (Mα ^ 2 + Mα) / (2 * (1 - c) ^ 2) *
         ‖andersonResidual G (u (k - j))‖ ^ 2 := fun k hk ↦ by
     obtain ⟨hm_le, hα_aff, hα_l1, hα_comb, hu_next⟩ := hStep k (by omega)
-    have hwin_K : ∀ j : Fin (mSeq k + 1), K ≤ k - j.1 := fun j ↦ by
-      have := (Nat.lt_succ_iff.mp j.2).trans (hm_le.trans (min_le_right k m)); omega
+    have hwin_K : ∀ j : Fin (mSeq k + 1), K ≤ k - j.val := fun j ↦ by
+      have := (Nat.lt_succ_iff.mp j.isLt).trans (hm_le.trans (min_le_right k m)); omega
     have huBar_ball : affineComb (andersonDepthWindow u k (mSeq k)) (α k) ∈
         Metric.closedBall uStar r := by
       rw [Metric.mem_closedBall, dist_eq_norm]
@@ -730,9 +730,9 @@ theorem tendsto_of_tail_c11
               exact ⟨(ih _ (by omega)).1, (ih _ (by omega)).2.1⟩
             · rw [show k - j = N - (N - (k - j)) by omega]
               exact ⟨hInit_ball _ (by omega), hInit_res _ (by omega)⟩
-        have hwin : ∀ j : Fin (mSeq k + 1), u (k - j.1) ∈ Metric.closedBall uStar r ∧
-            ‖andersonResidual G (u (k - j.1))‖ ≤ R₀ := fun j ↦
-          hlook j.1 ((Nat.lt_succ_iff.mp j.2).trans hm_le)
+        have hwin : ∀ j : Fin (mSeq k + 1), u (k - j.val) ∈ Metric.closedBall uStar r ∧
+            ‖andersonResidual G (u (k - j.val))‖ ≤ R₀ := fun j ↦
+          hlook j.val ((Nat.lt_succ_iff.mp j.isLt).trans hm_le)
         have hwin_dist : ∀ j : Fin (mSeq k + 1),
             ‖andersonDepthWindow u k (mSeq k) j - uStar‖ ≤ R₀ / (1 - c) := fun j ↦
           (norm_sub_fixedPt_le_div_one_sub hFix hc1 (hLipG _ (hwin j).1 uStar huStar_mem)).trans

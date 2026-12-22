@@ -1,8 +1,8 @@
 module
 
 public import PaperLib.GroupTheory.FiniteAbelian.Davenport
-public import PaperLib.GroupTheory.FiniteAbelian.InvariantFactors
 public import PaperLib.GroupTheory.FiniteAbelian.PrimaryUlm
+public import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.MvPolynomial.CommRing
@@ -71,14 +71,14 @@ variable (G : Type*) [AddCommGroup G] [Finite G]
 
 /-- The *invariant-factor zero-sum bound* $D^*(G) = 1 + \sum_{i=1}^r (d_i - 1)$ of a finite
 additive abelian group $G$, where $d(G) = [d_1, \dots, d_r]$ is
-`AddCommGroup.invariantFactors G`. -/
+`TauCeti.AddCommGroup.invariantFactors G`. -/
 noncomputable def invariantFactorDavenportBound : ℕ :=
-  1 + ((invariantFactors G).map (fun d ↦ d - 1)).sum
+  1 + ((TauCeti.AddCommGroup.invariantFactors G).map (fun d ↦ d - 1)).sum
 
 /-- Definitional unfolding of `AddCommGroup.invariantFactorDavenportBound`. -/
 theorem invariantFactorDavenportBound_def :
     invariantFactorDavenportBound G =
-      1 + ((invariantFactors G).map (fun d ↦ d - 1)).sum := by rfl
+      1 + ((TauCeti.AddCommGroup.invariantFactors G).map (fun d ↦ d - 1)).sum := by rfl
 
 /-- The invariant-factor zero-sum bound $D^*(G)$ is strictly positive. -/
 theorem invariantFactorDavenportBound_pos : 0 < invariantFactorDavenportBound G := by
@@ -92,10 +92,11 @@ theorem one_le_invariantFactorDavenportBound : 1 ≤ invariantFactorDavenportBou
 $D^*(G) \le D(G)$. -/
 theorem invariantFactorDavenportBound_le_davenportConstant :
     invariantFactorDavenportBound G ≤ davenportConstant G := by
-  obtain ⟨e⟩ := nonempty_addEquiv_invariantFactors G
-  have hd := isInvariantFactorChain_invariantFactors G
-  have : ∀ i : Fin (invariantFactors G).length, NeZero (invariantFactors G)[i] :=
-    fun i ↦ ⟨(hd.pos (List.getElem_mem i.2)).ne'⟩
+  obtain ⟨e⟩ := TauCeti.AddCommGroup.nonempty_addEquiv_invariantFactors G
+  have : ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length,
+      NeZero (TauCeti.AddCommGroup.invariantFactors G)[i] := fun i ↦
+    ⟨(Nat.zero_lt_one.trans
+      (TauCeti.AddCommGroup.one_lt_of_mem_invariantFactors (List.getElem_mem i.isLt))).ne'⟩
   rw [invariantFactorDavenportBound_def, list_sum_map_sub_one_eq_fin_sum, davenportConstant_congr e]
   exact one_add_sum_sub_one_le_davenportConstant_pi_zmod _
 
@@ -110,21 +111,23 @@ variable {G H : Type*} [AddCommGroup G] [AddCommGroup H] [Finite G] [Finite H]
 theorem invariantFactorDavenportBound_eq_one_iff :
     invariantFactorDavenportBound G = 1 ↔ Subsingleton G := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← invariantFactors_eq_nil_iff]
+  · rw [← TauCeti.AddCommGroup.invariantFactors_eq_nil_iff]
     by_contra hne
-    obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil (invariantFactors G) hne
-    have hx1 : 1 < x := (isInvariantFactorChain_invariantFactors G).one_lt hx
-    have hle : x - 1 ≤ ((invariantFactors G).map (fun d ↦ d - 1)).sum :=
+    obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil (TauCeti.AddCommGroup.invariantFactors G) hne
+    have hx1 : 1 < x := TauCeti.AddCommGroup.one_lt_of_mem_invariantFactors hx
+    have hle : x - 1 ≤ ((TauCeti.AddCommGroup.invariantFactors G).map (fun d ↦ d - 1)).sum :=
       List.le_sum_of_mem (List.mem_map_of_mem hx)
     rw [invariantFactorDavenportBound_def] at h
     omega
-  · rw [invariantFactorDavenportBound_def, invariantFactors_eq_nil_iff.mpr h]; rfl
+  · rw [invariantFactorDavenportBound_def,
+      TauCeti.AddCommGroup.invariantFactors_eq_nil_iff.mpr h]
+    rfl
 
 /-- Additive group equivalences preserve the invariant-factor zero-sum bound $D^*(G)$. -/
 theorem invariantFactorDavenportBound_congr (e : G ≃+ H) :
     invariantFactorDavenportBound G = invariantFactorDavenportBound H := by
   rw [invariantFactorDavenportBound_def, invariantFactorDavenportBound_def,
-    invariantFactors_congr e]
+    TauCeti.AddCommGroup.invariantFactors_congr e]
 
 end InvariantFactorBoundImplicit
 
@@ -136,7 +139,7 @@ theorem invariantFactorDavenportBound_zmod (n : ℕ) [NeZero n] :
   have hn : 0 < n := NeZero.pos n
   rcases eq_or_lt_of_le (Nat.succ_le_of_lt hn) with rfl | hn1
   · exact invariantFactorDavenportBound_eq_one_iff.mpr inferInstance
-  · rw [invariantFactorDavenportBound_def, invariantFactors_zmod hn1]
+  · rw [invariantFactorDavenportBound_def, TauCeti.AddCommGroup.invariantFactors_zmod hn1.ne']
     simp; omega
 
 end AddCommGroup
@@ -320,7 +323,7 @@ theorem sum_neg_one_pow_card_filter_sum_eq_zero {p : ℕ} (hp : p.Prime)
       have h1 := hP_supp (g a) hd₁
       have h2 := ih d₂ hd₂
       rw [Finset.card_insert_of_notMem ha]
-      simp only [Finsupp.coe_add, Pi.add_apply, Finset.sum_add_distrib]
+      simp only [FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib]
       omega
   let Q : MvPolynomial ι (ZMod p) := ∏ t : Fin N, P (g t)
   have hevQ : ev Q = 0 := by
@@ -348,7 +351,9 @@ theorem sum_neg_one_pow_card_filter_sum_eq_zero {p : ℕ} (hp : p.Prime)
   refine (Finset.sum_congr rfl fun S _ ↦ ?_).trans h0
   change (if ∑ t ∈ S, g t = 0 then (-1 : ZMod p) ^ S.card else 0) =
     (Finsupp.single (∑ t ∈ S, g t) ((-1 : ZMod p) ^ S.card)) 0
-  rw [Finsupp.single_apply, eq_comm]
+  by_cases hS : ∑ t ∈ S, g t = 0
+  · simp [hS]
+  · simp [hS, Finsupp.single_eq_of_ne (Ne.symm hS)]
 
 /-- **Olson's prime-power product formula**: for every prime $p$, finite index type $\iota$, and
 exponent family $e : \iota \to \mathbb{N}$ (including zero exponents),
@@ -369,7 +374,7 @@ theorem davenportConstant_pi_zmod_prime_pow {p : ℕ} (hp : p.Prime)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ by simp [h0]⟩
     by_contra hne
-    exact AddCommMonoid.isZeroSumFree_iff.mp hg S (Finset.nonempty_iff_ne_empty.mpr hne) h0
+    exact AddCommMonoid.isZeroSumFree_iff.mp hg S (Finset.ne_empty_iff_nonempty.mp hne) h0
   rw [hflt, Finset.sum_singleton, Finset.card_empty, pow_zero] at halt
   exact one_ne_zero halt
 
@@ -396,19 +401,19 @@ namespace IsAddPGroup
 
 private lemma exists_invariantFactors_eq_prime_pow {p : ℕ} (hp : p.Prime)
     {G : Type*} [AddCommGroup G] [Finite G] (hG : IsAddPGroup p G) :
-    ∃ f : Fin (AddCommGroup.invariantFactors G).length → ℕ,
-      (∀ i, 0 < f i) ∧ ∀ i, (AddCommGroup.invariantFactors G)[i] = p ^ f i := by
+    ∃ f : Fin (TauCeti.AddCommGroup.invariantFactors G).length → ℕ,
+      (∀ i, 0 < f i) ∧ ∀ i, (TauCeti.AddCommGroup.invariantFactors G)[i] = p ^ f i := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨m, hcard⟩ := IsAddPGroup.iff_card.mp hG
-  set d := AddCommGroup.invariantFactors G
-  have hd := AddCommGroup.isInvariantFactorChain_invariantFactors G
-  have hprod : d.prod = p ^ m := (AddCommGroup.prod_invariantFactors G).trans hcard
+  set d := TauCeti.AddCommGroup.invariantFactors G
+  have hprod : d.prod = p ^ m := (TauCeti.AddCommGroup.prod_invariantFactors (A := G)).trans hcard
   have hdvd : ∀ i : Fin d.length, ∃ k : ℕ, d[i] = p ^ k := fun i ↦ by
-    obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp (hprod ▸ List.dvd_prod (List.getElem_mem i.2))
+    obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp (hprod ▸ List.dvd_prod (List.getElem_mem i.isLt))
     exact ⟨k, hk⟩
   choose f hf using hdvd
   refine ⟨f, fun i ↦ ?_, hf⟩
-  have h1 : 1 < p ^ f i := hf i ▸ hd.one_lt (List.getElem_mem i.2)
+  have h1 : 1 < p ^ f i :=
+    hf i ▸ TauCeti.AddCommGroup.one_lt_of_mem_invariantFactors (List.getElem_mem i.isLt)
   by_contra h0
   simp [Nat.eq_zero_of_not_pos h0] at h1
 
@@ -418,10 +423,10 @@ theorem davenportConstant_eq_invariantFactorDavenportBound {p : ℕ} (hp : p.Pri
     {G : Type*} [AddCommGroup G] [Finite G] (hG : IsAddPGroup p G) :
     AddCommGroup.davenportConstant G = AddCommGroup.invariantFactorDavenportBound G := by
   obtain ⟨f, _, hf⟩ := exists_invariantFactors_eq_prime_pow hp hG
-  obtain ⟨eG⟩ := AddCommGroup.nonempty_addEquiv_invariantFactors G
-  have : ∀ i : Fin (AddCommGroup.invariantFactors G).length, NeZero (p ^ f i) :=
+  obtain ⟨eG⟩ := TauCeti.AddCommGroup.nonempty_addEquiv_invariantFactors G
+  have : ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, NeZero (p ^ f i) :=
     fun i ↦ ⟨pow_ne_zero (f i) hp.ne_zero⟩
-  let eG' : G ≃+ ∀ i : Fin (AddCommGroup.invariantFactors G).length, ZMod (p ^ f i) :=
+  let eG' : G ≃+ ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, ZMod (p ^ f i) :=
     eG.trans (AddEquiv.piCongrRight fun i ↦ (ZMod.ringEquivCongr (hf i)).toAddEquiv)
   rw [AddCommGroup.davenportConstant_congr eG',
     AddCommGroup.davenportConstant_pi_zmod_prime_pow hp f,
@@ -440,19 +445,19 @@ theorem invariantFactorDavenportBound_eq_one_add_sum_ulmInvariant {p : ℕ} (hp 
       1 + ∑ k ∈ Finset.range N, AddCommGroup.ulmInvariant G p k * (p ^ (k + 1) - 1) := by
   classical
   obtain ⟨f, hf_pos, hf⟩ := exists_invariantFactors_eq_prime_pow hp hG
-  obtain ⟨eG⟩ := AddCommGroup.nonempty_addEquiv_invariantFactors G
-  have : ∀ i : Fin (AddCommGroup.invariantFactors G).length, NeZero (p ^ f i) :=
+  obtain ⟨eG⟩ := TauCeti.AddCommGroup.nonempty_addEquiv_invariantFactors G
+  have : ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, NeZero (p ^ f i) :=
     fun i ↦ ⟨pow_ne_zero (f i) hp.ne_zero⟩
-  let eG' : G ≃+ ∀ i : Fin (AddCommGroup.invariantFactors G).length, ZMod (p ^ f i) :=
+  let eG' : G ≃+ ∀ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, ZMod (p ^ f i) :=
     eG.trans (AddEquiv.piCongrRight fun i ↦ (ZMod.ringEquivCongr (hf i)).toAddEquiv)
   have hval : (Nat.card G).factorization p =
-      ∑ i : Fin (AddCommGroup.invariantFactors G).length, f i := by
-    have hc : Nat.card G = ∏ i : Fin (AddCommGroup.invariantFactors G).length, p ^ f i := by
+      ∑ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, f i := by
+    have hc : Nat.card G = ∏ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, p ^ f i := by
       rw [Nat.card_congr eG'.toEquiv, Nat.card_pi]; simp
-    rw [hc, Nat.factorization_prod fun i _ ↦ NeZero.ne _, Finset.sum_apply']
+    rw [hc, Nat.factorization_prod fun i _ ↦ NeZero.ne _, sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [hp.factorization_pow, Finsupp.single_eq_same]
   have hulm (k : ℕ) : AddCommGroup.ulmInvariant G p k =
-      ∑ i : Fin (AddCommGroup.invariantFactors G).length, if f i = k + 1 then 1 else 0 := by
+      ∑ i : Fin (TauCeti.AddCommGroup.invariantFactors G).length, if f i = k + 1 then 1 else 0 := by
     rw [AddCommGroup.ulmInvariant_congr eG' p k, AddCommGroup.ulmInvariant_pi _ hp k]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simpa using AddCommGroup.ulmInvariant_zmod_prime_pow hp hp (f i) k
@@ -507,11 +512,11 @@ private lemma isAddCyclic_pi_zmod_of_injective_prime {ι : Type*} [Finite ι] {p
   classical
   let _ := Fintype.ofFinite ι
   suffices ∀ s : Finset ι,
-      Nonempty ((∀ i : {i : ι // i ∈ s}, ZMod (p i.1 ^ e i.1)) ≃+ ZMod (∏ i ∈ s, p i ^ e i)) by
+      Nonempty ((∀ i : {i : ι // i ∈ s}, ZMod (p i.val ^ e i.val)) ≃+ ZMod (∏ i ∈ s, p i ^ e i)) by
     obtain ⟨eqv⟩ := this Finset.univ
     let ueqv : (∀ i : ι, ZMod (p i ^ e i)) ≃+ ∀ i : {i : ι // i ∈ (Finset.univ : Finset ι)},
-        ZMod (p i.1 ^ e i.1) :=
-      { toFun := fun f i ↦ f i.1
+        ZMod (p i.val ^ e i.val) :=
+      { toFun := fun f i ↦ f i.val
         invFun := fun g i ↦ g ⟨i, Finset.mem_univ i⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
     exact (ueqv.trans eqv).isAddCyclic.mpr inferInstance
@@ -521,24 +526,24 @@ private lemma isAddCyclic_pi_zmod_of_injective_prime {ι : Type*} [Finite ι] {p
     rw [Finset.prod_empty]
     exact ⟨{
       toFun := fun _ ↦ 0
-      invFun := fun _ i ↦ (Finset.notMem_empty i.1 i.2).elim
-      left_inv := fun f ↦ funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim
+      invFun := fun _ i ↦ (Finset.notMem_empty i.val i.property).elim
+      left_inv := fun f ↦ funext fun i ↦ (Finset.notMem_empty i.val i.property).elim
       right_inv := fun x ↦ Subsingleton.elim _ x
       map_add' := fun _ _ ↦ rfl }⟩
   | insert a s ha ih =>
     obtain ⟨es⟩ := ih
-    let split : (∀ i : {i : ι // i ∈ insert a s}, ZMod (p i.1 ^ e i.1)) ≃+
-        ZMod (p a ^ e a) × ∀ i : {i : ι // i ∈ s}, ZMod (p i.1 ^ e i.1) :=
+    let split : (∀ i : {i : ι // i ∈ insert a s}, ZMod (p i.val ^ e i.val)) ≃+
+        ZMod (p a ^ e a) × ∀ i : {i : ι // i ∈ s}, ZMod (p i.val ^ e i.val) :=
       { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a s⟩,
-          fun i ↦ f ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
-        invFun := fun q i ↦ if hia : i.1 = a then ZMod.ringEquivCongr (by rw [hia]) q.1
-          else q.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hia⟩
+          fun i ↦ f ⟨i.val, Finset.mem_insert_of_mem i.property⟩)
+        invFun := fun q i ↦ if hia : i.val = a then ZMod.ringEquivCongr (by rw [hia]) q.1
+          else q.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hia⟩
         left_inv := fun f ↦ funext fun ⟨val, prop⟩ ↦ by
           dsimp only; split_ifs with hia
           · subst hia; simp
           · rfl
         right_inv := fun ⟨qa, qs⟩ ↦ Prod.ext (by simp) (funext fun i ↦ by
-          have hne : i.1 ≠ a := fun h ↦ ha (h ▸ i.2)
+          have hne : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
           simp [hne])
         map_add' := fun _ _ ↦ rfl }
     have hcop : (p a ^ e a).Coprime (∏ i ∈ s, p i ^ e i) :=
@@ -571,9 +576,9 @@ theorem four_mul_davenportConstant_le_three_mul_card_of_not_isAddCyclic
   have : NeZero (q ^ e j) := ⟨pow_ne_zero (e j) hq.ne_zero⟩
   let ej : ZMod (p j ^ e j) ≃+ ZMod (q ^ e j) :=
     (ZMod.ringEquivCongr (by rw [← hpij])).toAddEquiv
-  let K := ∀ t : {t : ι // t ≠ i ∧ t ≠ j}, ZMod (p t.1 ^ e t.1)
+  let K := ∀ t : {t : ι // t ≠ i ∧ t ≠ j}, ZMod (p t.val ^ e t.val)
   let decomp : (∀ t : ι, ZMod (p t ^ e t)) ≃+ (ZMod (q ^ e i) × ZMod (q ^ e j)) × K :=
-    { toFun := fun f ↦ ((f i, ej (f j)), fun t ↦ f t.1)
+    { toFun := fun f ↦ ((f i, ej (f j)), fun t ↦ f t.val)
       invFun := fun ⟨⟨xi, xj⟩, fk⟩ t ↦
         if hti : t = i then ZMod.ringEquivCongr (by rw [hti]) xi
         else if htj : t = j then ZMod.ringEquivCongr (by rw [htj]) (ej.symm xj)
@@ -587,7 +592,7 @@ theorem four_mul_davenportConstant_le_three_mul_card_of_not_isAddCyclic
           · simp [hti, htj]
       right_inv := fun ⟨⟨xi, xj⟩, fk⟩ ↦ Prod.ext
         (Prod.ext (by simp) (by simp [hij.symm]))
-        (funext fun t ↦ by simp [t.2.1, t.2.2])
+        (funext fun t ↦ by simp [t.property.1, t.property.2])
       map_add' := fun _ _ ↦ Prod.ext (Prod.ext rfl (map_add ej _ _)) rfl }
   let A := ZMod (q ^ e i) × ZMod (q ^ e j)
   have hx2 : 2 ≤ q ^ e i := le_trans hq.two_le (Nat.le_self_pow (he i).ne' q)

@@ -698,16 +698,16 @@ theorem IsRolleLeaf.mem_of_tangent_curve {n : ℕ} {U : Set (Fin n → ℝ)}
     (htang : ∀ t ∈ Ioo t₀ t₁, ∑ i : Fin n, a (γ t) i * deriv (fun s ↦ γ s i) t = 0)
     (htStar : tStar ∈ Ioo t₀ t₁) (hmem : γ tStar ∈ L) :
     ∀ t ∈ Ioo t₀ t₁, γ t ∈ L := by
-  let S : Set (Ioo t₀ t₁) := {t | γ t.1 ∈ L}
+  let S : Set (Ioo t₀ t₁) := {t | γ t.val ∈ L}
   have hS_open : IsOpen S := by
     rw [isOpen_iff_mem_nhds]
     intro t ht
-    have hev := isOpen_in_Ioo_of_tangent hL hU ha ha_nz hγ hγU htang t.2 ht
-    exact continuous_subtype_val.continuousAt.eventually hev
+    have hev := isOpen_in_Ioo_of_tangent hL hU ha ha_nz hγ hγU htang t.property ht
+    exact continuous_subtypeVal.continuousAt.eventually hev
   have hS_closed : IsClosed S := by
-    let γU : Ioo t₀ t₁ → U := fun t ↦ ⟨γ t.1, hγU t.1 t.2⟩
+    let γU : Ioo t₀ t₁ → U := fun t ↦ ⟨γ t.val, hγU t.val t.property⟩
     have hγU_cont : Continuous γU :=
-      (hγ.continuousOn.comp_continuous continuous_subtype_val fun t ↦ t.2).subtype_mk _
+      (hγ.continuousOn.comp_continuous continuous_subtypeVal fun t ↦ t.property).subtype_mk _
     exact hL.2.2.1.preimage hγU_cont
   have hS_univ : S = univ :=
     eq_univ_of_isClopen_of_isPreconnected isPreconnected_Ioo hS_closed hS_open

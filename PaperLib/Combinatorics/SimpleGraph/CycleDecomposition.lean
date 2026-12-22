@@ -35,6 +35,11 @@ decompositions of odd complete graphs and of even complete graphs minus a `1`-fa
   `SimpleGraph.walecki_odd_hasHDecomposition`, `SimpleGraph.walecki_even_cycle_decomposition`,
   `SimpleGraph.walecki_even_hasHDecomposition`, `SimpleGraph.even_four_cycle_decomposition`.
 * Concrete witnesses on `Fin 4`, `Fin 5`, and `Fin 6`.
+
+## References
+
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,10 +233,11 @@ private lemma degree_spanningCoe_of_iso [Fintype V] [Fintype W] {G : SimpleGraph
   · refine (card_neighborSet_eq_degree _ _).symm.trans
       ((Fintype.card_congr ?_).trans (card_neighborSet_eq_degree _ _))
     exact
-      { toFun := fun u ↦ let huv : K.Adj v u.1 := u.2
-          ⟨e ⟨u.1, K.edge_vert huv.symm⟩, e.map_adj_iff.mpr huv⟩
-        invFun := fun w ↦ ⟨(e.symm w.1).1, by
-          have hadj : K.coe.Adj ⟨v, hv⟩ (e.symm w.1) := by simpa using e.symm.map_adj_iff.mpr w.2
+      { toFun := fun u ↦ let huv : K.Adj v u.val := u.property
+          ⟨e ⟨u.val, K.edge_vert huv.symm⟩, e.map_adj_iff.mpr huv⟩
+        invFun := fun w ↦ ⟨(e.symm w.val).val, by
+          have hadj : K.coe.Adj ⟨v, hv⟩ (e.symm w.val) := by
+              simpa using e.symm.map_adj_iff.mpr w.property
           exact hadj⟩
         left_inv := fun u ↦ by ext; simp
         right_inv := fun w ↦ by ext; simp }
@@ -248,8 +254,8 @@ private lemma sum_degree_spanningCoe_of_iso [Fintype V] [Fintype W] {G : SimpleG
     (fun v _ hv ↦ by have hnot : v ∉ K.verts := fun h ↦ hv (Set.mem_toFinset.mpr h); simp [hnot])]
   have hbij : (∑ v ∈ K.verts.toFinset,
       if hv : v ∈ K.verts then H.degree (e ⟨v, hv⟩) else 0) = ∑ w : W, H.degree w :=
-    Finset.sum_bij' (fun v hv ↦ e ⟨v, Set.mem_toFinset.mp hv⟩) (fun w _ ↦ (e.symm w).1)
-      (fun _ _ ↦ Finset.mem_univ _) (fun w _ ↦ Set.mem_toFinset.mpr (e.symm w).2)
+    Finset.sum_bij' (fun v hv ↦ e ⟨v, Set.mem_toFinset.mp hv⟩) (fun w _ ↦ (e.symm w).val)
+      (fun _ _ ↦ Finset.mem_univ _) (fun w _ ↦ Set.mem_toFinset.mpr (e.symm w).property)
       (fun _ _ ↦ by simp) (fun _ _ ↦ by simp) (fun _ hv ↦ by simp [Set.mem_toFinset.mp hv])
   rw [hbij, H.sum_degrees_eq_twice_card_edges]
 
@@ -282,7 +288,7 @@ theorem IsHDecomposition.card_edgeFinset_eq [Fintype V] [Fintype W] [Fintype ι]
     rw [Finset.sum_comm]
     have hp : ∀ i : ι, ∑ v : V, (B i).spanningCoe.degree v = 2 * H.edgeFinset.card :=
       fun i ↦ let ⟨ei⟩ := hB.iso i; sum_degree_spanningCoe_of_iso (B i) ei
-    simp_rw [hp]; simp [Finset.sum_const, smul_eq_mul, mul_left_comm]
+    simp_rw [hp]; simp [Finset.sum_const, mul_left_comm]
   omega
 
 /-- If `G` admits an exact `k`-piece `H`-decomposition, then
@@ -356,7 +362,7 @@ private theorem isHDecomposition_of_copy_cover [Fintype V] [Fintype W] [Fintype 
     have hp : ∀ r : ι, ∑ v : V, (S r v).card = 2 * H.edgeFinset.card := fun r ↦ by
       simp_rw [S, card_neighborFinset_eq_degree]
       exact sum_degree_spanningCoe_of_iso (c r).toSubgraph (c r).isoToSubgraph.symm
-    simp_rw [hp]; simp [Finset.sum_const, smul_eq_mul, mul_left_comm]
+    simp_rw [hp]; simp [Finset.sum_const, mul_left_comm]
   have heq_deg : ∀ v : V, G.degree v = ∑ r : ι, (S r v).card := by
     have hsum_eq : ∑ v : V, G.degree v = ∑ v : V, ∑ r : ι, (S r v).card :=
       le_antisymm (Finset.sum_le_sum fun v _ ↦ hle v) (hsum_piece.trans_le hdeg)
@@ -400,7 +406,7 @@ private theorem exists_equiv_fin_prod_bool_perfectMatching :
     have hab : D.val a = b := rfl
     have hne : a ≠ b := (D.apply_ne a).symm
     let estep : {x : V // x ≠ a ∧ x ≠ b} ⊕ Bool ≃ V :=
-      { toFun := fun | .inl x => x.1 | .inr false => a | .inr true => b
+      { toFun := fun | .inl x => x.val | .inr false => a | .inr true => b
         invFun := fun y ↦
           if hya : y = a then .inr false else if hyb : y = b then .inr true else .inl ⟨y, hya, hyb⟩
         left_inv := by
@@ -1066,13 +1072,13 @@ private theorem isOneFactor_boolPairPartner (t : ℕ) :
 
 private def fourCycleFun {t : ℕ} (p : {q : Fin t × Fin t // q.1 < q.2}) (i : Fin 4) :
     Fin t × Bool :=
-  if i.val = 0 then (p.1.1, false) else if i.val = 1 then (p.1.2, false)
-  else if i.val = 2 then (p.1.1, true) else (p.1.2, true)
+  if i.val = 0 then (p.val.1, false) else if i.val = 1 then (p.val.2, false)
+  else if i.val = 2 then (p.val.1, true) else (p.val.2, true)
 
 private def fourCycleEmb {t : ℕ} (p : {q : Fin t × Fin t // q.1 < q.2}) : Fin 4 ↪ Fin t × Bool where
   toFun := fourCycleFun p
   inj' i j hij := by
-    have hne : p.1.1 ≠ p.1.2 := p.2.ne
+    have hne : p.val.1 ≠ p.val.2 := p.property.ne
     fin_cases i <;> fin_cases j <;> simp_all [fourCycleFun]
 
 @[simp] private lemma fourCycleEmb_apply {t : ℕ} (p : {q : Fin t × Fin t // q.1 < q.2})
@@ -1080,7 +1086,7 @@ private def fourCycleEmb {t : ℕ} (p : {q : Fin t × Fin t // q.1 < q.2}) : Fin
 
 private lemma map_fourCycleEmb_adj_iff {t : ℕ} (p : {q : Fin t × Fin t // q.1 < q.2})
     (u v : Fin t × Bool) :
-    ((cycleGraph 4).map (fourCycleEmb p)).Adj u v ↔ s(u.1, v.1) = s(p.1.1, p.1.2) := by
+    ((cycleGraph 4).map (fourCycleEmb p)).Adj u v ↔ s(u.1, v.1) = s(p.val.1, p.val.2) := by
   rw [(cycleGraph 4).map_adj (fourCycleEmb p) u v]
   constructor
   · rintro ⟨a, b, hab, rfl, rfl⟩
@@ -1105,7 +1111,7 @@ private def fourCycleCopy {t : ℕ} (p : {q : Fin t × Fin t // q.1 < q.2}) :
     { toFun := fourCycleEmb p
       map_rel' := by
         intro a b hab
-        have hne : p.1.1 ≠ p.1.2 := p.2.ne
+        have hne : p.val.1 ≠ p.val.2 := p.property.ne
         rw [sdiff_adj, top_adj, IsOneFactor.toSimpleGraph_adj]
         fin_cases a <;> fin_cases b <;>
           try { exact absurd hab (by decide) } <;>
@@ -1131,7 +1137,7 @@ theorem even_four_cycle_decomposition {V : Type*} [Fintype V]
       rw [Sym2.eq_iff] at hs; apply hp
       rcases hs with ⟨ha, hb⟩ | ⟨ha, hb⟩
       · exact Subtype.ext (Prod.ext ha hb)
-      · exfalso; have := p₁.2; have := p₂.2; omega
+      · exfalso; have := p₁.property; have := p₂.property; omega
     · rw [sdiff_adj, top_adj, IsOneFactor.toSimpleGraph_adj] at huv
       rcases huv with ⟨hne, hnotp⟩
       have hne1 : u.1 ≠ v.1 := fun heq ↦ by

@@ -109,7 +109,7 @@ private lemma card_dart_eq_two_mul_card_edgeFinset {V : Type*} [Fintype V]
   classical
   have h1 : Fintype.card H.Dart = ∑ v : V, H.degree v := by
     let e : H.Dart ≃ Σ v : V, H.neighborSet v :=
-      ⟨fun d ↦ ⟨d.fst, ⟨d.snd, d.adj⟩⟩, fun p ↦ ⟨(p.1, p.2.1), p.2.2⟩,
+      ⟨fun d ↦ ⟨d.fst, ⟨d.snd, d.adj⟩⟩, fun p ↦ ⟨(p.1, p.2.val), p.2.property⟩,
         fun d ↦ Dart.ext _ _ rfl, fun ⟨_, ⟨_, _⟩⟩ ↦ rfl⟩
     rw [Fintype.card_congr e, Fintype.card_sigma]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -290,7 +290,7 @@ structure SurfaceDrawing (H : SimpleGraph V) [DecidableRel H.Adj] (g : ℕ) wher
   crossings : Finset (Sym2 H.edgeFinset)
   /-- Every crossing pair consists of two distinct, vertex-disjoint edges of `H`. -/
   crossings_disjoint : ∀ c ∈ crossings, ∃ e₁ e₂ : H.edgeFinset,
-    c = s(e₁, e₂) ∧ e₁ ≠ e₂ ∧ ∀ x : V, x ∈ e₁.1 → x ∉ e₂.1
+    c = s(e₁, e₂) ∧ e₁ ≠ e₂ ∧ ∀ x : V, x ∈ e₁.val → x ∉ e₂.val
   /-- For every subset `S : Finset V`, a crossing-free spanning subgraph of `H.induce S`. -/
   uncrossedSubgraph : ∀ S : Finset V, SimpleGraph S
   /-- Each uncrossed subgraph is a spanning subgraph of `H.induce S`. -/
@@ -301,25 +301,25 @@ structure SurfaceDrawing (H : SimpleGraph V) [DecidableRel H.Adj] (g : ℕ) wher
   both edges have all endpoints inside `S`. -/
   card_sdiff_le_inducedCrossings : ∀ S : Finset V,
     Nat.card ↑((H.induce S).edgeSet \ (uncrossedSubgraph S).edgeSet) ≤
-      (crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S).card
+      (crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ S).card
 
 namespace SurfaceDrawing
 
 /-- The crossings of `D` whose both edges have all endpoints in `S : Finset V`. -/
 def inducedCrossings {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
     (D : SurfaceDrawing H g) (S : Finset V) : Finset (Sym2 H.edgeFinset) :=
-  D.crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S
+  D.crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ S
 
 lemma inducedCrossings_def {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
     (D : SurfaceDrawing H g) (S : Finset V) :
     D.inducedCrossings S =
-      D.crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S := rfl
+      D.crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ S := rfl
 
 @[simp, grind =]
 lemma mem_inducedCrossings_iff {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
     (D : SurfaceDrawing H g) (S : Finset V) {c : Sym2 H.edgeFinset} :
     c ∈ D.inducedCrossings S ↔
-      c ∈ D.crossings ∧ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S := by
+      c ∈ D.crossings ∧ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ S := by
   simp [inducedCrossings_def]
 
 @[simp, grind =]
@@ -377,18 +377,18 @@ noncomputable def induce {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
     (D : SurfaceDrawing H g) (T : Finset V) : SurfaceDrawing (H.induce T) g := by
   classical
   let mapE : (H.induce T).edgeFinset ↪ H.edgeFinset :=
-    ⟨fun e ↦ ⟨Sym2.map Subtype.val e.1, by
+    ⟨fun e ↦ ⟨Sym2.map Subtype.val e.val, by
         rcases e with ⟨e, he⟩
         induction e using Sym2.ind with | _ a b =>
-        have hadj : H.Adj a.1 b.1 := mem_edgeFinset.mp he
+        have hadj : H.Adj a.val b.val := mem_edgeFinset.mp he
         exact mem_edgeFinset.mpr hadj⟩,
       fun e₁ e₂ h ↦ Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val h))⟩
   let mapC : Sym2 (H.induce T).edgeFinset ↪ Sym2 H.edgeFinset := mapE.sym2Map
   let crT : Finset (Sym2 (H.induce T).edgeFinset) := Finset.univ.filter fun c ↦ mapC c ∈ D.crossings
   let equivS : ∀ S : Finset T, S ≃ (S.image Subtype.val : Finset V) := fun S ↦
-    { toFun := fun x ↦ ⟨x.1.1, Finset.mem_image.mpr ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val, Finset.mem_image.mpr ⟨x.val, x.property, rfl⟩⟩
       invFun := fun y ↦
-        have hy := Finset.mem_image.mp y.2
+        have hy := Finset.mem_image.mp y.property
         ⟨hy.choose, hy.choose_spec.1⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (Subtype.ext
         (Finset.mem_image.mp (Finset.mem_image.mpr ⟨x, hx, rfl⟩)).choose_spec.2)
@@ -414,11 +414,11 @@ noncomputable def induce {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
       rcases Sym2.eq_iff.mp hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact hfne (h1.symm.trans h2)
       · exact hfne (h2.symm.trans h1)
-    · have h1' : (x : V) ∈ (mapE e₁).1 := Sym2.mem_map.mpr ⟨x, hx₁, rfl⟩
-      have h2' : (x : V) ∈ (mapE e₂).1 := Sym2.mem_map.mpr ⟨x, hx₂, rfl⟩
+    · have h1' : (x : V) ∈ (mapE e₁).val := Sym2.mem_map.mpr ⟨x, hx₁, rfl⟩
+      have h2' : (x : V) ∈ (mapE e₂).val := Sym2.mem_map.mpr ⟨x, hx₂, rfl⟩
       rcases Sym2.eq_iff.mp hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · rw [h1] at h1'; rw [h2] at h2'; exact hfdisj x.1 h1' h2'
-      · rw [h1] at h1'; rw [h2] at h2'; exact hfdisj x.1 h2' h1'
+      · rw [h1] at h1'; rw [h2] at h2'; exact hfdisj x.val h1' h2'
+      · rw [h1] at h1'; rw [h2] at h2'; exact hfdisj x.val h2' h1'
   · let eqDiff :
         ↑(((H.induce T).induce S).edgeSet \ (subS S).edgeSet) ≃
         ↑((H.induce (S.image Subtype.val)).edgeSet \
@@ -427,11 +427,11 @@ noncomputable def induce {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
           induction x using Sym2.ind with | _ u v => exact hx⟩
         invFun := fun ⟨y, hy⟩ ↦ ⟨Sym2.map (equivS S).symm y, by
           induction y using Sym2.ind with | _ u v =>
-          have hu : ((equivS S).symm u).1.1 = u.1 :=
+          have hu : ((equivS S).symm u).val.val = u.val :=
             congrArg Subtype.val ((equivS S).apply_symm_apply u)
-          have hv : ((equivS S).symm v).1.1 = v.1 :=
+          have hv : ((equivS S).symm v).val.val = v.val :=
             congrArg Subtype.val ((equivS S).apply_symm_apply v)
-          refine ⟨by change H.Adj ((equivS S).symm u).1.1 ((equivS S).symm v).1.1
+          refine ⟨by change H.Adj ((equivS S).symm u).val.val ((equivS S).symm v).val.val
                      rw [hu, hv]; exact hy.1, fun hm ↦ hy.2 ?_⟩
           change (D.uncrossedSubgraph (S.image Subtype.val)).Adj
             (equivS S ((equivS S).symm u)) (equivS S ((equivS S).symm v)) at hm
@@ -443,18 +443,18 @@ noncomputable def induce {H : SimpleGraph V} [DecidableRel H.Adj] {g : ℕ}
     refine (Nat.card_congr eqDiff).le.trans
       ((D.card_sdiff_le_inducedCrossings (S.image Subtype.val)).trans ?_)
     let lhs := D.crossings.filter fun c ↦
-      ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S.image Subtype.val
+      ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ S.image Subtype.val
     let rhs := crT.filter fun c ↦
-      ∀ e : (H.induce T).edgeFinset, e ∈ c → ∀ x : T, x ∈ e.1 → x ∈ S
+      ∀ e : (H.induce T).edgeFinset, e ∈ c → ∀ x : T, x ∈ e.val → x ∈ S
     have hsub_map : lhs ⊆ rhs.map mapC := by
       intro c hc; have hcf := Finset.mem_filter.mp hc
       induction c using Sym2.ind with | _ f₁ f₂ =>
-      have hlift : ∀ f : H.edgeFinset, (∀ x : V, x ∈ f.1 → x ∈ S.image Subtype.val) →
-          ∃ e : (H.induce T).edgeFinset, mapE e = f ∧ ∀ x : T, x ∈ e.1 → x ∈ S := by
+      have hlift : ∀ f : H.edgeFinset, (∀ x : V, x ∈ f.val → x ∈ S.image Subtype.val) →
+          ∃ e : (H.induce T).edgeFinset, mapE e = f ∧ ∀ x : T, x ∈ e.val → x ∈ S := by
         intro ⟨f, hf⟩ hfin; induction f using Sym2.ind with | _ a b =>
         obtain ⟨a', ha'S, rfl⟩ := Finset.mem_image.mp (hfin a (Sym2.mem_mk_left _ _))
         obtain ⟨b', hb'S, rfl⟩ := Finset.mem_image.mp (hfin b (Sym2.mem_mk_right _ _))
-        have hadj : H.Adj a'.1 b'.1 := mem_edgeFinset.mp hf
+        have hadj : H.Adj a'.val b'.val := mem_edgeFinset.mp hf
         refine ⟨⟨s(a', b'), mem_edgeFinset.mpr hadj⟩, rfl, fun x hx ↦ ?_⟩
         rcases Sym2.mem_iff.mp hx with rfl | rfl <;> assumption
       obtain ⟨e₁, he₁, he₁S⟩ := hlift f₁ fun x hx ↦ hcf.2 f₁ (Sym2.mem_mk_left _ _) x hx
@@ -480,7 +480,8 @@ lemma card_edgeFinset_induce_le_inducedCrossings_add {H : SimpleGraph V} [Decida
   rw [Fintype.card_coe S] at heuler
   have hgen := D.graphGenus_uncrossedSubgraph_le S
   have hcr : (D.inducedCrossings S).card =
-      (D.crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S).card := rfl
+      (D.crossings.filter fun c ↦ ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val →
+          x ∈ S).card := rfl
   omega
 
 private lemma card_edgeFinset_induce_univ {W : Type*} [Fintype W] (H : SimpleGraph W)
@@ -489,7 +490,7 @@ private lemma card_edgeFinset_induce_univ {W : Type*} [Fintype W] (H : SimpleGra
   Finset.card_bij (fun e _ ↦ Sym2.map Subtype.val e)
     (fun e he ↦ by
       induction e using Sym2.ind with | _ a b =>
-      have hadj : H.Adj a.1 b.1 := mem_edgeFinset.mp he
+      have hadj : H.Adj a.val b.val := mem_edgeFinset.mp he
       exact mem_edgeFinset.mpr hadj)
     (fun _ _ _ _ h ↦ Sym2.map.injective Subtype.val_injective h)
     (fun e he ↦ by
@@ -524,7 +525,7 @@ theorem card_edgeFinset_add_six_le_crossings_add {H : SimpleGraph V} [DecidableR
   have hgen := D.graphGenus_uncrossedSubgraph_le Finset.univ
   have heq := card_edgeFinset_induce_univ H
   have hcr : (D.crossings.filter fun c ↦
-      ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ (Finset.univ : Finset V)).card =
+      ∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ (Finset.univ : Finset V)).card =
       D.crossings.card := by
     simp
   omega
@@ -633,7 +634,7 @@ theorem probabilistic_crossing_ineq {H : SimpleGraph V} [DecidableRel H.Adj] {g 
         (H.induce S).edgeFinset.card = (H.edgeFinset.filter fun e ↦ e.toFinset ⊆ S).card := fun S ↦
       Finset.card_bij (fun e _ ↦ Sym2.map Subtype.val e) (fun e he ↦ by
           induction e using Sym2.ind with | _ a b =>
-          have hadj : H.Adj a.1 b.1 := mem_edgeFinset.mp he
+          have hadj : H.Adj a.val b.val := mem_edgeFinset.mp he
           refine Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr hadj, fun x hx ↦ ?_⟩
           rw [Sym2.mem_toFinset] at hx
           rcases Sym2.mem_iff.mp hx with rfl | rfl <;> exact Subtype.coe_prop _)
@@ -654,9 +655,9 @@ theorem probabilistic_crossing_ineq {H : SimpleGraph V} [DecidableRel H.Adj] {g 
       _ = p ^ 2 * (H.edgeFinset.card : ℝ) := by simp [mul_comm]
   have hexp_C : (∑ S : Finset V, w S * ((D.inducedCrossings S).card : ℝ)) =
       p ^ 4 * (D.crossings.card : ℝ) := by
-    let verts : Sym2 H.edgeFinset → Finset V := fun c ↦ c.out.1.1.toFinset ∪ c.out.2.1.toFinset
+    let verts : Sym2 H.edgeFinset → Finset V := fun c ↦ c.out.1.val.toFinset ∪ c.out.2.val.toFinset
     have hverts_sub : ∀ c ∈ D.crossings, ∀ S : Finset V,
-        (∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.1 → x ∈ S) ↔ verts c ⊆ S := fun c _ S ↦ by
+        (∀ e : H.edgeFinset, e ∈ c → ∀ x : V, x ∈ e.val → x ∈ S) ↔ verts c ⊆ S := fun c _ S ↦ by
       have hc_eq : s(c.out.1, c.out.2) = c := Sym2.mk_fst_out_snd_out c
       refine ⟨fun h x hx ↦ ?_, fun h e he x hx ↦ ?_⟩
       · rw [Finset.mem_union, Sym2.mem_toFinset, Sym2.mem_toFinset] at hx
@@ -676,14 +677,14 @@ theorem probabilistic_crossing_ineq {H : SimpleGraph V} [DecidableRel H.Adj] {g 
     have hverts_card : ∀ c ∈ D.crossings, (verts c).card = 4 := fun c hc ↦ by
       obtain ⟨e₁, e₂, hceq, _, hdisj⟩ := D.crossings_disjoint c hc
       have hpair : s(c.out.1, c.out.2) = s(e₁, e₂) := (Sym2.mk_fst_out_snd_out c).trans hceq
-      have hdisj_out : Disjoint c.out.1.1.toFinset c.out.2.1.toFinset := by
+      have hdisj_out : Disjoint c.out.1.val.toFinset c.out.2.val.toFinset := by
         rw [Finset.disjoint_left]; intro x hx1 hx2; rw [Sym2.mem_toFinset] at hx1 hx2
         rcases Sym2.eq_iff.mp hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · rw [h1] at hx1; rw [h2] at hx2; exact hdisj x hx1 hx2
         · rw [h1] at hx1; rw [h2] at hx2; exact hdisj x hx2 hx1
       rw [Finset.card_union_of_disjoint hdisj_out,
-        Sym2.card_toFinset_of_not_isDiag _ (H.not_isDiag_of_mem_edgeFinset c.out.1.2),
-        Sym2.card_toFinset_of_not_isDiag _ (H.not_isDiag_of_mem_edgeFinset c.out.2.2)]
+        Sym2.card_toFinset_of_not_isDiag _ (H.not_isDiag_of_mem_edgeFinset c.out.1.property),
+        Sym2.card_toFinset_of_not_isDiag _ (H.not_isDiag_of_mem_edgeFinset c.out.2.property)]
     calc (∑ S : Finset V, w S * ((D.inducedCrossings S).card : ℝ))
       _ = ∑ S : Finset V, ∑ c ∈ D.crossings, if verts c ⊆ S then w S else 0 :=
           Finset.sum_congr rfl fun S _ ↦ by
@@ -863,7 +864,7 @@ $\sum_{v \in V} \bigl(C_{\mathrm{choice}}(v)^2 - C_{\mathrm{choice}}(v)\bigr)$. 
 def AdmitsFlowSurfaceDrawing (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (g : ℕ) : Prop :=
   G.graphGenus ≤ g ∧
-    ∀ choice : (∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)),
+    ∀ choice : (∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)),
       ∃ D : SurfaceDrawing (⊤ : SimpleGraph B) g,
         (D.crossings.card : ℝ) ≤
           ∑ v : V, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ choice) v ^ 2 -
@@ -873,7 +874,8 @@ lemma admitsFlowSurfaceDrawing_def (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (g : ℕ) :
     G.AdmitsFlowSurfaceDrawing B g =
       (G.graphGenus ≤ g ∧
-        ∀ choice : (∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)),
+        ∀ choice : (∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.val.out.1 : V)
+            (e.val.out.2 : V)),
           ∃ D : SurfaceDrawing (⊤ : SimpleGraph B) g,
             (D.crossings.card : ℝ) ≤
               ∑ v : V, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ choice) v ^ 2 -
@@ -884,7 +886,8 @@ lemma admitsFlowSurfaceDrawing_iff (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (g : ℕ) :
     G.AdmitsFlowSurfaceDrawing B g ↔
       G.graphGenus ≤ g ∧
-        ∀ choice : (∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)),
+        ∀ choice : (∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.val.out.1 : V)
+            (e.val.out.2 : V)),
           ∃ D : SurfaceDrawing (⊤ : SimpleGraph B) g,
             (D.crossings.card : ℝ) ≤
               ∑ v : V, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ choice) v ^ 2 -
@@ -892,12 +895,13 @@ lemma admitsFlowSurfaceDrawing_iff (G : SimpleGraph V) [DecidableRel G.Adj]
 
 private lemma indicator_congestion_sq_sub_nonneg (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet]
-    (choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) (v : V) :
+    (choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) (v : V) :
     0 ≤ vertexCongestion G B H (indicatorBoundaryFlow G B H choice) v ^ 2 -
       vertexCongestion G B H (indicatorBoundaryFlow G B H choice) v := by
   rw [vertexCongestion_indicatorBoundaryFlow]
-  let k : ℕ := (Finset.univ.filter fun e : H.edgeFinset ↦ v ∈ (choice e).1.support).card
-  have hcast : (∑ e : H.edgeFinset, if v ∈ (choice e).1.support then (1 : ℝ) else 0) = (k : ℝ) := by
+  let k : ℕ := (Finset.univ.filter fun e : H.edgeFinset ↦ v ∈ (choice e).val.support).card
+  have hcast : (∑ e : H.edgeFinset, if v ∈ (choice e).val.support then (1 : ℝ) else 0) =
+      (k : ℝ) := by
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
   rw [hcast]
   have hk_real : (k : ℝ) ≤ (k : ℝ) * (k : ℝ) := by exact_mod_cast Nat.le_mul_self k
@@ -930,8 +934,8 @@ theorem AdmitsFlowSurfaceDrawing.induce {G : SimpleGraph V} [DecidableRel G.Adj]
   let B' : Finset S := B.subtype fun x ↦ x ∈ S
   refine ⟨(isMinor_induce G S).graphGenus_le.trans hdraw.1, fun choice' ↦ ?_⟩
   let eqB : B' ≃ B :=
-    ⟨fun x ↦ ⟨x.1.1, Finset.mem_subtype.mp x.2⟩,
-      fun y ↦ ⟨⟨y.1, hBS y.2⟩, Finset.mem_subtype.mpr y.2⟩,
+    ⟨fun x ↦ ⟨x.val.val, Finset.mem_subtype.mp x.property⟩,
+      fun y ↦ ⟨⟨y.val, hBS y.property⟩, Finset.mem_subtype.mpr y.property⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   let eqE : (⊤ : SimpleGraph B').edgeFinset ≃ (⊤ : SimpleGraph B).edgeFinset :=
     { toFun := fun ⟨e, he⟩ ↦ ⟨Sym2.map eqB e, by
@@ -945,17 +949,17 @@ theorem AdmitsFlowSurfaceDrawing.induce {G : SimpleGraph V} [DecidableRel G.Adj]
       left_inv := fun ⟨e, _⟩ ↦ Subtype.ext (by induction e using Sym2.ind with | _ a b => simp)
       right_inv := fun ⟨e, _⟩ ↦ Subtype.ext (by induction e using Sym2.ind with | _ a b => simp) }
   let homS : G.induce (S : Set V) →g G := ⟨Subtype.val, fun h ↦ h⟩
-  let liftPath : ∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V) :=
+  let liftPath : ∀ e : (⊤ : SimpleGraph B).edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V) :=
     fun e ↦
       let e' := eqE.symm e
-      let w : G.Walk (e'.1.out.1.1 : V) (e'.1.out.2.1 : V) := (choice' e').1.map homS
-      have hw : w.IsPath := (choice' e').2.map Subtype.val_injective
-      have hpair : s(eqB e'.1.out.1, eqB e'.1.out.2) = s(e.1.out.1, e.1.out.2) := by
-        have h1 : Sym2.map eqB e'.1 = e.1 := congrArg Subtype.val (eqE.apply_symm_apply e)
-        have h2 : Sym2.map eqB s(e'.1.out.1, e'.1.out.2) = s(e.1.out.1, e.1.out.2) := by
+      let w : G.Walk (e'.val.out.1.val : V) (e'.val.out.2.val : V) := (choice' e').val.map homS
+      have hw : w.IsPath := (choice' e').property.map Subtype.val_injective
+      have hpair : s(eqB e'.val.out.1, eqB e'.val.out.2) = s(e.val.out.1, e.val.out.2) := by
+        have h1 : Sym2.map eqB e'.val = e.val := congrArg Subtype.val (eqE.apply_symm_apply e)
+        have h2 : Sym2.map eqB s(e'.val.out.1, e'.val.out.2) = s(e.val.out.1, e.val.out.2) := by
           rw [Sym2.mk_fst_out_snd_out, Sym2.mk_fst_out_snd_out]; exact h1
         simpa using h2
-      if h : eqB e'.1.out.1 = e.1.out.1 ∧ eqB e'.1.out.2 = e.1.out.2 then
+      if h : eqB e'.val.out.1 = e.val.out.1 ∧ eqB e'.val.out.2 = e.val.out.2 then
         ⟨w.copy (congrArg Subtype.val h.1) (congrArg Subtype.val h.2),
           (Walk.isPath_copy w _ _).mpr hw⟩
       else
@@ -963,26 +967,26 @@ theorem AdmitsFlowSurfaceDrawing.induce {G : SimpleGraph V} [DecidableRel G.Adj]
         ⟨w.reverse.copy (congrArg Subtype.val hswap.2) (congrArg Subtype.val hswap.1),
           (Walk.isPath_copy w.reverse _ _).mpr hw.reverse⟩
   have hsupp_eq : ∀ e : (⊤ : SimpleGraph B).edgeFinset, ∀ v : V,
-      v ∈ (liftPath e).1.support ↔
-        ∃ hv : v ∈ S, ⟨v, hv⟩ ∈ (choice' (eqE.symm e)).1.support := by
+      v ∈ (liftPath e).val.support ↔
+        ∃ hv : v ∈ S, ⟨v, hv⟩ ∈ (choice' (eqE.symm e)).val.support := by
     intro e v; dsimp only [liftPath]; split_ifs
     · rw [Walk.support_copy, Walk.support_map, List.mem_map]
       exact ⟨fun ⟨x, hx, hxv⟩ ↦
-          ⟨hxv ▸ x.2, by rwa [show (⟨v, _⟩ : S) = x from Subtype.ext hxv.symm]⟩,
+          ⟨hxv ▸ x.property, by rwa [show (⟨v, _⟩ : S) = x from Subtype.ext hxv.symm]⟩,
         fun ⟨hv, hmem⟩ ↦ ⟨⟨v, hv⟩, hmem, rfl⟩⟩
     · rw [Walk.support_copy, Walk.support_reverse, List.mem_reverse, Walk.support_map,
         List.mem_map]
       exact ⟨fun ⟨x, hx, hxv⟩ ↦
-          ⟨hxv ▸ x.2, by rwa [show (⟨v, _⟩ : S) = x from Subtype.ext hxv.symm]⟩,
+          ⟨hxv ▸ x.property, by rwa [show (⟨v, _⟩ : S) = x from Subtype.ext hxv.symm]⟩,
         fun ⟨hv, hmem⟩ ↦ ⟨⟨v, hv⟩, hmem, rfl⟩⟩
   obtain ⟨D, hD⟩ := hdraw.2 liftPath
   let mapC : Sym2 (⊤ : SimpleGraph B').edgeFinset ≃ Sym2 (⊤ : SimpleGraph B).edgeFinset :=
     sym2Equiv eqE
   let eqSub : ∀ T : Finset B', T ≃ T.image eqB := fun T ↦
-    { toFun := fun x ↦ ⟨eqB x.1, Finset.mem_image_of_mem eqB x.2⟩
-      invFun := fun y ↦ ⟨eqB.symm y.1, by
-        obtain ⟨a, ha, hab⟩ := Finset.mem_image.mp y.2
-        rwa [show eqB.symm y.1 = a by rw [← hab, eqB.symm_apply_apply]]⟩
+    { toFun := fun x ↦ ⟨eqB x.val, Finset.mem_image_of_mem eqB x.property⟩
+      invFun := fun y ↦ ⟨eqB.symm y.val, by
+        obtain ⟨a, ha, hab⟩ := Finset.mem_image.mp y.property
+        rwa [show eqB.symm y.val = a by rw [← hab, eqB.symm_apply_apply]]⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (eqB.symm_apply_apply _)
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (eqB.apply_symm_apply _) }
   let D' : SurfaceDrawing (⊤ : SimpleGraph B') g :=
@@ -992,13 +996,13 @@ theorem AdmitsFlowSurfaceDrawing.induce {G : SimpleGraph V} [DecidableRel G.Adj]
         obtain ⟨f₁, f₂, rfl, hfne, hfdisj⟩ := D.crossings_disjoint c₀ hc₀
         refine ⟨eqE.symm f₁, eqE.symm f₂, rfl, fun h ↦ hfne (eqE.symm.injective h),
           fun x hx1 hx2 ↦ hfdisj (eqB x) ?_ ?_⟩
-        · have h1 : eqB x ∈ Sym2.map eqB (eqE.symm f₁).1 := Sym2.mem_map.mpr ⟨x, hx1, rfl⟩
+        · have h1 : eqB x ∈ Sym2.map eqB (eqE.symm f₁).val := Sym2.mem_map.mpr ⟨x, hx1, rfl⟩
           simpa using (congrArg Subtype.val (eqE.apply_symm_apply f₁)) ▸ h1
-        · have h2 : eqB x ∈ Sym2.map eqB (eqE.symm f₂).1 := Sym2.mem_map.mpr ⟨x, hx2, rfl⟩
+        · have h2 : eqB x ∈ Sym2.map eqB (eqE.symm f₂).val := Sym2.mem_map.mpr ⟨x, hx2, rfl⟩
           simpa using (congrArg Subtype.val (eqE.apply_symm_apply f₂)) ▸ h2
       uncrossedSubgraph := fun T ↦ (D.uncrossedSubgraph (T.image eqB)).comap (eqSub T)
       uncrossedSubgraph_le := fun T u v huv heq ↦ by
-        have h : (eqSub T u).1 ≠ (eqSub T v).1 := D.uncrossedSubgraph_le (T.image eqB) huv
+        have h : (eqSub T u).val ≠ (eqSub T v).val := D.uncrossedSubgraph_le (T.image eqB) huv
         exact h (congrArg (fun x : B' ↦ eqB x) heq)
       graphGenus_uncrossedSubgraph_le := fun T ↦ by
         let iso : ((D.uncrossedSubgraph (T.image eqB)).comap (eqSub T)) ≃g
@@ -1009,7 +1013,7 @@ theorem AdmitsFlowSurfaceDrawing.induce {G : SimpleGraph V} [DecidableRel G.Adj]
           (G₁ := (⊤ : SimpleGraph B').induce T)
           (G₂ := (⊤ : SimpleGraph B).induce (T.image eqB))
           (eqSub T) (fun u v ↦ by
-            change u.1 ≠ v.1 ↔ eqB u.1 ≠ eqB v.1
+            change u.val ≠ v.val ↔ eqB u.val ≠ eqB v.val
             exact eqB.injective.ne_iff.symm) (fun _ _ ↦ Iff.rfl)]
         refine (D.card_sdiff_le_inducedCrossings (T.image eqB)).trans ?_
         refine Finset.card_le_card_of_injOn (fun c ↦ mapC.symm c) (fun c hc ↦ ?_)
@@ -1028,21 +1032,21 @@ theorem AdmitsFlowSurfaceDrawing.induce {G : SimpleGraph V} [DecidableRel G.Adj]
       vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v = 0 := fun v hv ↦ by
     rw [vertexCongestion_indicatorBoundaryFlow]
     exact Finset.sum_eq_zero fun e _ ↦ by
-      simp [show v ∉ (liftPath e).1.support from fun h ↦ hv (hsupp_eq e v |>.mp h).1]
+      simp [show v ∉ (liftPath e).val.support from fun h ↦ hv (hsupp_eq e v |>.mp h).1]
   have hcong_in : ∀ v : S,
-      vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v.1 =
+      vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v.val =
         vertexCongestion (G.induce S) B' ⊤ (indicatorBoundaryFlow (G.induce S) B' ⊤ choice') v :=
     fun v ↦ by
       rw [vertexCongestion_indicatorBoundaryFlow, vertexCongestion_indicatorBoundaryFlow]
       refine Fintype.sum_equiv eqE.symm _ _ fun e ↦ ?_
-      simp [(hsupp_eq e v.1).trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.2, h⟩⟩]
+      simp [(hsupp_eq e v.val).trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.property, h⟩⟩]
   calc ∑ v : V, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v ^ 2 -
           vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v)
     _ = ∑ v ∈ S, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v ^ 2 -
           vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v) :=
         (Finset.sum_subset (Finset.subset_univ S) fun v _ hv ↦ by rw [hcong_out v hv]; ring).symm
-    _ = ∑ v : S, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v.1 ^ 2 -
-          vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v.1) :=
+    _ = ∑ v : S, (vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v.val ^ 2 -
+          vertexCongestion G B ⊤ (indicatorBoundaryFlow G B ⊤ liftPath) v.val) :=
         (Finset.sum_coe_sort S _).symm
     _ = _ := Finset.sum_congr rfl fun v _ ↦ by rw [hcong_in v]
 
@@ -1064,7 +1068,7 @@ lemma sq_con2LowerBoundConst : con2LowerBoundConst ^ 2 = 1 / 2000 := by
 
 private lemma sum_prod_choice_eq_one' {G : SimpleGraph V} [DecidableRel G.Adj] {B : Finset V}
     {H : SimpleGraph B} [Fintype H.edgeSet] {F : BoundaryFlow G B H} (hsum : ∀ e, ∑ p, F e p = 1) :
-    (∑ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
+    (∑ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
       ∏ e : H.edgeFinset, F e (c e)) = 1 := by
   simpa only [hsum, Finset.prod_const_one] using
     (Fintype.prod_sum (fun (e : H.edgeFinset) p ↦ F e p)).symm
@@ -1072,19 +1076,20 @@ private lemma sum_prod_choice_eq_one' {G : SimpleGraph V} [DecidableRel G.Adj] {
 private lemma sum_prod_choice_indicator_pair' {G : SimpleGraph V} [DecidableRel G.Adj]
     {B : Finset V} {H : SimpleGraph B} [Fintype H.edgeSet] {F : BoundaryFlow G B H}
     (hsum : ∀ e, ∑ p, F e p = 1) {e₁ e₂ : H.edgeFinset} (hne : e₁ ≠ e₂) (v : V) :
-    (∑ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).1.support then (1 : ℝ) else 0) *
-        (if v ∈ (c e₂).1.support then (1 : ℝ) else 0))) =
-      (∑ p, if v ∈ p.1.support then F e₁ p else 0) *
-        (∑ p, if v ∈ p.1.support then F e₂ p else 0) := by
-  let g : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V) → ℝ :=
-    fun e p ↦ if e = e₁ ∨ e = e₂ then (if v ∈ p.1.support then F e p else 0) else F e p
+    (∑ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).val.support then (1 : ℝ) else 0) *
+        (if v ∈ (c e₂).val.support then (1 : ℝ) else 0))) =
+      (∑ p, if v ∈ p.val.support then F e₁ p else 0) *
+        (∑ p, if v ∈ p.val.support then F e₂ p else 0) := by
+  let g : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V) → ℝ :=
+    fun e p ↦ if e = e₁ ∨ e = e₂ then (if v ∈ p.val.support then F e p else 0) else F e p
   have hne_g : ∀ {e : H.edgeFinset} (h1 : e ≠ e₁) (h2 : e ≠ e₂) p, g e p = F e p :=
     fun h1 h2 p ↦ ite_eq_right_iff.mpr fun h ↦ (h.elim h1 h2).elim
   have he₂_mem : e₂ ∈ Finset.univ.erase e₁ := Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
-  have hpoint : ∀ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).1.support then (1 : ℝ) else 0) *
-        (if v ∈ (c e₂).1.support then (1 : ℝ) else 0)) = ∏ e : H.edgeFinset, g e (c e) := fun c ↦ by
+  have hpoint : ∀ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).val.support then (1 : ℝ) else 0) *
+        (if v ∈ (c e₂).val.support then (1 : ℝ) else 0)) = ∏ e : H.edgeFinset, g e (c e) :=
+            fun c ↦ by
     have hprod_eq : ∏ e ∈ (Finset.univ.erase e₁).erase e₂, F e (c e) =
         ∏ e ∈ (Finset.univ.erase e₁).erase e₂, g e (c e) :=
       Finset.prod_congr rfl fun e he ↦ (hne_g (Finset.mem_erase.mp (Finset.mem_erase.mp he).2).1
@@ -1109,12 +1114,12 @@ with zero $\mathrm{con}_1(F)$ error term. -/
 theorem exists_choice_offDiag_congestion_le_sq_flowCongestionTwo (G : SimpleGraph V)
     [DecidableRel G.Adj] (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet]
     {F : BoundaryFlow G B H} (hF : IsUnitHBoundaryFlow G B H F) :
-    ∃ choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
+    ∃ choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
       (∑ v : V, (vertexCongestion G B H (indicatorBoundaryFlow G B H choice) v ^ 2 -
         vertexCongestion G B H (indicatorBoundaryFlow G B H choice) v)) ≤
           flowCongestionTwo G B H F ^ 2 := by
   obtain ⟨hnn, hsum⟩ := hF
-  let w : (∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) → ℝ :=
+  let w : (∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) → ℝ :=
     fun c ↦ ∏ e : H.edgeFinset, F e (c e)
   have hw_nn : ∀ c, 0 ≤ w c := fun c ↦ Finset.prod_nonneg fun e _ ↦ hnn e (c e)
   have hw_sum : ∑ c, w c = 1 := sum_prod_choice_eq_one' hsum
@@ -1122,9 +1127,9 @@ theorem exists_choice_offDiag_congestion_le_sq_flowCongestionTwo (G : SimpleGrap
       (∑ c, w c * (vertexCongestion G B H (indicatorBoundaryFlow G B H c) v ^ 2 -
         vertexCongestion G B H (indicatorBoundaryFlow G B H c) v)) ≤
           vertexCongestion G B H F v ^ 2 := fun v ↦ by
-    let ind : (∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) →
-        H.edgeFinset → ℝ := fun c e ↦ if v ∈ (c e).1.support then 1 else 0
-    let fv : H.edgeFinset → ℝ := fun e ↦ ∑ p, if v ∈ p.1.support then F e p else 0
+    let ind : (∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) →
+        H.edgeFinset → ℝ := fun c e ↦ if v ∈ (c e).val.support then 1 else 0
+    let fv : H.edgeFinset → ℝ := fun e ↦ ∑ p, if v ∈ p.val.support then F e p else 0
     have hfv_nn : ∀ e, 0 ≤ fv e := fun e ↦ Finset.sum_nonneg fun p _ ↦ by
       split_ifs <;> [exact hnn e p; exact le_rfl]
     have hpoint_v : ∀ c,

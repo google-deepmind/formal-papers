@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.RingTheory.RotaBaxter.Basic
 public import PaperLib.RingTheory.RotaBaxter.Dendriform
 public import PaperLib.Algebra.NonAssociative.RotaBaxter.PostLie
 
@@ -15,8 +16,9 @@ Rota–Baxter splittings into post-Lie and left pre-Lie algebras (`LieRotaBaxter
 
 ## Main declarations
 
-- `RotaBaxter.IsRotaBaxterOp`, `RotaBaxter.isRotaBaxterOp_def`, `RotaBaxter.isRotaBaxterOp_iff`:
-  associative Rota–Baxter operator predicate of weight `wt`.
+- `RotaBaxter.IsRotaBaxterOp`, `RotaBaxter.isRotaBaxterOp_def`, `RotaBaxter.isRotaBaxterOp_iff`,
+  `RotaBaxter.isRotaBaxterOp_iff_isRotaBaxterOperator`: associative Rota–Baxter operator predicate
+  of weight `wt`, factored onto the canonical `IsRotaBaxterOperator` predicate.
 - `RotaBaxter.IsLieRotaBaxterOp`, `RotaBaxter.isLieRotaBaxterOp_def`,
   `RotaBaxter.isLieRotaBaxterOp_iff`: Lie Rota–Baxter operator predicate of weight `wt`.
 - `RotaBaxter.RotaBaxterDouble`, `RotaBaxter.RotaBaxterDouble.toTargetHom`,
@@ -32,9 +34,14 @@ Rota–Baxter splittings into post-Lie and left pre-Lie algebras (`LieRotaBaxter
   `RotaBaxter.exists_nontrivial_isRotaBaxterOp_zero`, `RotaBaxter.not_isRotaBaxterOp_zero_id`,
   `RotaBaxter.exists_nontrivial_isLieRotaBaxterOp_zero`,
   `RotaBaxter.not_isLieRotaBaxterOp_zero_id`: non-vacuity and separation witnesses.
+
+## References
+
+* Jun Jiang, Yunhe Sheng, *Representations and cohomologies of relative Rota-Baxter Lie algebras
+  and applications*, arXiv:2108.08294 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace RotaBaxter
 
@@ -44,14 +51,21 @@ section Predicates
 operator of weight `wt : R` if `P x * P y = P (P x * y + x * P y + wt • (x * y))`. -/
 class IsRotaBaxterOp {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
     (wt : R) (P : A →ₗ[R] A) : Prop where
-  /-- The associative Rota–Baxter identity of weight `wt`. -/
-  map_mul_rotaBaxter (x y : A) : P x * P y = P (P x * y + x * P y + wt • (x * y))
+  /-- The Rota–Baxter identity of weight `wt`, factored onto `IsRotaBaxterOperator`. -/
+  map_mul_rotaBaxter : IsRotaBaxterOperator wt P
+
+/-- Equivalence between `RotaBaxter.IsRotaBaxterOp` and the canonical `IsRotaBaxterOperator`
+predicate. -/
+theorem isRotaBaxterOp_iff_isRotaBaxterOperator {R A : Type*} [CommRing R] [NonUnitalRing A]
+    [Module R A] (wt : R) (P : A →ₗ[R] A) :
+    IsRotaBaxterOp wt P ↔ IsRotaBaxterOperator wt P :=
+  ⟨fun h ↦ h.map_mul_rotaBaxter, fun h ↦ ⟨h⟩⟩
 
 /-- Characterizing identity for `RotaBaxter.IsRotaBaxterOp`. -/
 theorem isRotaBaxterOp_def {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
     (wt : R) (P : A →ₗ[R] A) :
     IsRotaBaxterOp wt P ↔ ∀ x y : A, P x * P y = P (P x * y + x * P y + wt • (x * y)) :=
-  ⟨fun h ↦ h.map_mul_rotaBaxter, fun h ↦ ⟨h⟩⟩
+  (isRotaBaxterOp_iff_isRotaBaxterOperator wt P).trans (isRotaBaxterOperator_iff wt P)
 
 /-- Simplification characterization of `RotaBaxter.IsRotaBaxterOp wt P`. -/
 @[simp, grind =] theorem isRotaBaxterOp_iff {R A : Type*} [CommRing R] [NonUnitalRing A]
@@ -80,30 +94,32 @@ theorem isLieRotaBaxterOp_def {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra
 end Predicates
 
 /-- Type synonym equipping `A` with the Aguiar–Loday dendriform operations and double associative
-product `x *_{wt} y = x * P y + P x * y + wt • (x * y)`. -/
-def RotaBaxterDouble {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
-    (_wt : R) (_P : A →ₗ[R] A) : Type _ := A
+product `x *_{wt} y = x * P y + P x * y + wt • (x * y)`, factored onto `RotaBaxter.Double`. -/
+@[expose] def RotaBaxterDouble {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
+    (wt : R) (P : A →ₗ[R] A) : Type _ :=
+  RotaBaxter.Double wt P
 
 namespace RotaBaxterDouble
 
 /-- Canonical equivalence between `A` and `RotaBaxterDouble wt P`. -/
-def ofDouble {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
-    (wt : R) (P : A →ₗ[R] A) : A ≃ RotaBaxterDouble wt P := Equiv.refl A
+@[expose] def ofDouble {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
+    (wt : R) (P : A →ₗ[R] A) : A ≃ RotaBaxterDouble wt P :=
+  RotaBaxter.Double.ofDouble wt P
 
 section Basic
 variable {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A] {wt : R} {P : A →ₗ[R] A}
 
-/-- Additive group structure on `RotaBaxterDouble wt P` inherited from `A`. -/
-instance instAddCommGroup : AddCommGroup (RotaBaxterDouble wt P) := inferInstanceAs (AddCommGroup A)
+/-- Additive group structure on `RotaBaxterDouble wt P` inherited from `RotaBaxter.Double`. -/
+instance instAddCommGroup : AddCommGroup (RotaBaxterDouble wt P) :=
+  inferInstanceAs (AddCommGroup (RotaBaxter.Double wt P))
 
-/-- `R`-module structure on `RotaBaxterDouble wt P` inherited from `A`. -/
-instance instModule : Module R (RotaBaxterDouble wt P) := inferInstanceAs (Module R A)
+/-- `R`-module structure on `RotaBaxterDouble wt P` inherited from `RotaBaxter.Double`. -/
+instance instModule : Module R (RotaBaxterDouble wt P) :=
+  inferInstanceAs (Module R (RotaBaxter.Double wt P))
 
 /-- The double Rota–Baxter product `x *_{wt} y = x * P y + P x * y + wt • (x * y)`. -/
-instance instMul : Mul (RotaBaxterDouble wt P) where
-  mul x y := ofDouble wt P ((ofDouble wt P).symm x * P ((ofDouble wt P).symm y) +
-    P ((ofDouble wt P).symm x) * (ofDouble wt P).symm y +
-    wt • ((ofDouble wt P).symm x * (ofDouble wt P).symm y))
+instance instMul : Mul (RotaBaxterDouble wt P) :=
+  inferInstanceAs (Mul (RotaBaxter.Double wt P))
 
 /-- The equivalence `(ofDouble wt P).symm` sends `0` to `0`. -/
 @[simp, grind =] theorem symm_zero : (ofDouble wt P).symm 0 = 0 := rfl
@@ -120,23 +136,23 @@ instance instMul : Mul (RotaBaxterDouble wt P) where
 @[simp, grind =] theorem symm_mul (x y : RotaBaxterDouble wt P) :
     (ofDouble wt P).symm (x * y) = (ofDouble wt P).symm x * P ((ofDouble wt P).symm y) +
       P ((ofDouble wt P).symm x) * (ofDouble wt P).symm y +
-      wt • ((ofDouble wt P).symm x * (ofDouble wt P).symm y) := rfl
+      wt • ((ofDouble wt P).symm x * (ofDouble wt P).symm y) := by
+  have h := RotaBaxter.Double.symm_mul (w := wt) (P := P) x y
+  rw [add_comm (P _ * _)] at h
+  exact h
 
 /-- Distributive non-unital ring structure (prior to associativity) on `RotaBaxterDouble wt P`. -/
-instance instNonUnitalNonAssocRing : NonUnitalNonAssocRing (RotaBaxterDouble wt P) where
-  left_distrib x y z := (ofDouble wt P).symm.injective <| by
-    simp only [symm_mul, symm_add, map_add, mul_add, smul_add]; abel
-  right_distrib x y z := (ofDouble wt P).symm.injective <| by
-    simp only [symm_mul, symm_add, map_add, add_mul, smul_add]; abel
-  zero_mul x := (ofDouble wt P).symm.injective <| by simp
-  mul_zero x := (ofDouble wt P).symm.injective <| by simp
+instance instNonUnitalNonAssocRing : NonUnitalNonAssocRing (RotaBaxterDouble wt P) :=
+  inferInstanceAs (NonUnitalNonAssocRing (RotaBaxter.Double wt P))
 
 /-- The operator `P` transported to an `R`-linear endomorphism of `RotaBaxterDouble wt P`. -/
-def doubleEnd : RotaBaxterDouble wt P →ₗ[R] RotaBaxterDouble wt P := P
+@[expose] def doubleEnd : RotaBaxterDouble wt P →ₗ[R] RotaBaxterDouble wt P :=
+  RotaBaxter.Double.doubleEnd
 
 /-- Evaluating `doubleEnd` under `(ofDouble wt P).symm` applies `P`. -/
 @[simp, grind =] theorem symm_doubleEnd (x : RotaBaxterDouble wt P) :
-    (ofDouble wt P).symm (doubleEnd (wt := wt) (P := P) x) = P ((ofDouble wt P).symm x) := rfl
+    (ofDouble wt P).symm (doubleEnd (wt := wt) (P := P) x) = P ((ofDouble wt P).symm x) :=
+  RotaBaxter.Double.symm_doubleEnd x
 
 /-- Aguiar–Loday splitting: any associative Rota–Baxter operator `P` of weight `wt` induces a
 `DendriformRing` structure on `RotaBaxterDouble wt P`. -/
@@ -169,35 +185,35 @@ instance instDendriformRing [hP : IsRotaBaxterOp wt P] [SMulCommClass R A A] [Is
     rw [hrw, mul_assoc]
 
 /-- The double Rota–Baxter product `x *_{wt} y` is associative on `RotaBaxterDouble wt P`. -/
-instance instNonUnitalRing [IsRotaBaxterOp wt P] [SMulCommClass R A A] [IsScalarTower R A A] :
+instance instNonUnitalRing [hP : IsRotaBaxterOp wt P] [SMulCommClass R A A] [IsScalarTower R A A] :
     NonUnitalRing (RotaBaxterDouble wt P) where
   __ := (inferInstance : NonUnitalNonAssocRing (RotaBaxterDouble wt P))
-  mul_assoc x y z := by
-    have htot := mul_assoc
-      (DendriformTotal.ofTotal x : DendriformTotal (RotaBaxterDouble wt P))
-      (DendriformTotal.ofTotal y) (DendriformTotal.ofTotal z)
-    have heq : ∀ u v : RotaBaxterDouble wt P,
-        DendriformTotal.ofTotal u * DendriformTotal.ofTotal v =
-          DendriformTotal.ofTotal (u * v) := fun u v ↦
-      DendriformTotal.ofTotal.symm.injective <| (ofDouble wt P).symm.injective <| by
-        let a := (ofDouble wt P).symm u; let b := (ofDouble wt P).symm v
-        change (a * P b + wt • (a * b)) + P a * b = a * P b + P a * b + wt • (a * b); abel
-    rw [heq, heq, heq, heq] at htot; exact DendriformTotal.ofTotal.injective htot
+  mul_assoc x y z := (ofDouble wt P).symm.injective <| by
+    have ha : (ofDouble wt P).symm (x * y * z) =
+        RotaBaxter.doubleMul wt P
+          (RotaBaxter.doubleMul wt P ((ofDouble wt P).symm x) ((ofDouble wt P).symm y))
+          ((ofDouble wt P).symm z) := by
+      simp only [symm_mul, RotaBaxter.doubleMul_apply]
+      rw [add_comm ((ofDouble wt P).symm x * P ((ofDouble wt P).symm y)),
+        add_comm ((P _ * _ + _ + _) * P _)]
+    have hb : (ofDouble wt P).symm (x * (y * z)) =
+        RotaBaxter.doubleMul wt P ((ofDouble wt P).symm x)
+          (RotaBaxter.doubleMul wt P ((ofDouble wt P).symm y) ((ofDouble wt P).symm z)) := by
+      simp only [symm_mul, RotaBaxter.doubleMul_apply]
+      rw [add_comm ((ofDouble wt P).symm y * P ((ofDouble wt P).symm z)),
+        add_comm ((ofDouble wt P).symm x * P _)]
+    rw [ha, hb]
+    exact hP.map_mul_rotaBaxter.doubleMul_assoc _ _ _
 
 /-- A Rota–Baxter operator `P` of weight `wt` is a non-unital `R`-algebra homomorphism from
 `RotaBaxterDouble wt P` into `A`. -/
-def toTargetHom [hP : IsRotaBaxterOp wt P] : RotaBaxterDouble wt P →ₙₐ[R] A where
-  toFun x := P ((ofDouble wt P).symm x)
-  map_smul' r _ := map_smul P r _
-  map_zero' := map_zero P
-  map_add' _ _ := map_add P _ _
-  map_mul' x y := by
-    simp only [symm_mul]; rw [add_comm ((ofDouble wt P).symm x * P ((ofDouble wt P).symm y))]
-    exact (hP.map_mul_rotaBaxter _ _).symm
+@[expose] def toTargetHom [hP : IsRotaBaxterOp wt P] : RotaBaxterDouble wt P →ₙₐ[R] A :=
+  RotaBaxter.Double.toTargetHom hP.map_mul_rotaBaxter
 
 /-- Applying `toTargetHom` to `x` evaluates `P ((ofDouble wt P).symm x)`. -/
-@[simp, grind =] theorem toTargetHom_apply [IsRotaBaxterOp wt P] (x : RotaBaxterDouble wt P) :
-    (toTargetHom (wt := wt) (P := P) x : A) = P ((ofDouble wt P).symm x) := rfl
+@[simp, grind =] theorem toTargetHom_apply [hP : IsRotaBaxterOp wt P] (x : RotaBaxterDouble wt P) :
+    (toTargetHom (wt := wt) (P := P) x : A) = P ((ofDouble wt P).symm x) :=
+  RotaBaxter.Double.toTargetHom_apply hP.map_mul_rotaBaxter x
 end Basic
 
 section Algebra
@@ -205,16 +221,12 @@ variable {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
   [SMulCommClass R A A] [IsScalarTower R A A] {wt : R} {P : A →ₗ[R] A}
 
 /-- Left scalar-multiplication compatibility for `RotaBaxterDouble wt P`. -/
-instance instIsScalarTower : IsScalarTower R (RotaBaxterDouble wt P) (RotaBaxterDouble wt P) where
-  smul_assoc r x y := (ofDouble wt P).symm.injective <| by
-    change (ofDouble wt P).symm ((r • x) * y) = r • (ofDouble wt P).symm (x * y)
-    simp only [symm_mul, symm_smul, map_smul, smul_mul_assoc, smul_add, smul_comm wt r]
+instance instIsScalarTower : IsScalarTower R (RotaBaxterDouble wt P) (RotaBaxterDouble wt P) :=
+  inferInstanceAs (IsScalarTower R (RotaBaxter.Double wt P) (RotaBaxter.Double wt P))
 
 /-- Right scalar-multiplication compatibility for `RotaBaxterDouble wt P`. -/
-instance instSMulCommClass : SMulCommClass R (RotaBaxterDouble wt P) (RotaBaxterDouble wt P) where
-  smul_comm r x y := (ofDouble wt P).symm.injective <| by
-    change r • (ofDouble wt P).symm (x * y) = (ofDouble wt P).symm (x * (r • y))
-    simp only [symm_mul, symm_smul, map_smul, mul_smul_comm, smul_add, smul_comm wt r]
+instance instSMulCommClass : SMulCommClass R (RotaBaxterDouble wt P) (RotaBaxterDouble wt P) :=
+  inferInstanceAs (SMulCommClass R (RotaBaxter.Double wt P) (RotaBaxter.Double wt P))
 
 /-- Formula for the left dendriform product `DendriformRing.prec` on `RotaBaxterDouble wt P`. -/
 @[simp, grind =] theorem symm_prec [IsRotaBaxterOp wt P] (x y : RotaBaxterDouble wt P) :
@@ -243,16 +255,8 @@ instance instDendriformModule [IsRotaBaxterOp wt P] :
 /-- A Rota–Baxter operator `P` of weight `wt` on `A` remains a Rota–Baxter operator of weight `wt`
 on `RotaBaxterDouble wt P`. -/
 instance instIsRotaBaxterOpDoubleEnd [hP : IsRotaBaxterOp wt P] :
-    IsRotaBaxterOp wt (doubleEnd (wt := wt) (P := P)) where
-  map_mul_rotaBaxter x y := (ofDouble wt P).symm.injective <| by
-    let u := (ofDouble wt P).symm x; let v := (ofDouble wt P).symm y
-    have hrb : ∀ a b : A, P (a * P b + P a * b + wt • (a * b)) = P a * P b := fun a b ↦ by
-      rw [add_comm (a * P b)]; exact (hP.map_mul_rotaBaxter a b).symm
-    simp only [symm_mul, symm_doubleEnd, symm_add, symm_smul]
-    change P u * P (P v) + P (P u) * P v + wt • (P u * P v) =
-      P ((P u * P v + P (P u) * v + wt • (P u * v)) +
-        (u * P (P v) + P u * P v + wt • (u * P v)) + wt • (u * P v + P u * v + wt • (u * v)))
-    rw [map_add, map_add, map_smul, hrb, hrb, hrb]; abel
+    IsRotaBaxterOp wt (doubleEnd (wt := wt) (P := P)) :=
+  ⟨RotaBaxter.Double.isRotaBaxterOperator_doubleEnd hP.map_mul_rotaBaxter⟩
 end Algebra
 end RotaBaxterDouble
 
@@ -261,7 +265,7 @@ variable {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
   [SMulCommClass R A A] [IsScalarTower R A A]
 
 /-- Left deformation action `x ▷_P m = P x * m - P (x * m)` associated to `P : A →ₗ[R] A`. -/
-def rbLeftAct (P : A →ₗ[R] A) : A →ₗ[R] A →ₗ[R] A :=
+@[expose] def rbLeftAct (P : A →ₗ[R] A) : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.mk₂ R (fun x m ↦ P x * m - P (x * m))
     (fun _ _ _ ↦ by simp only [map_add, add_mul]; abel)
     (fun _ _ _ ↦ by simp only [map_smul, smul_mul_assoc, smul_sub])
@@ -274,10 +278,10 @@ theorem rbLeftAct_def (P : A →ₗ[R] A) (x : A) :
 
 /-- Evaluation formula `rbLeftAct P x m = P x * m - P (x * m)`. -/
 @[simp, grind =] theorem rbLeftAct_apply (P : A →ₗ[R] A) (x m : A) :
-    rbLeftAct P x m = P x * m - P (x * m) := rfl
+    rbLeftAct P x m = P x * m - P (x * m) := by rfl
 
 /-- Right deformation action `m ◁_P x = m * P x - P (m * x)` associated to `P : A →ₗ[R] A`. -/
-def rbRightAct (P : A →ₗ[R] A) : A →ₗ[R] A →ₗ[R] A :=
+@[expose] def rbRightAct (P : A →ₗ[R] A) : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.mk₂ R (fun m x ↦ m * P x - P (m * x))
     (fun _ _ _ ↦ by simp only [add_mul, map_add]; abel)
     (fun _ _ _ ↦ by simp only [smul_mul_assoc, map_smul, smul_sub])
@@ -290,7 +294,7 @@ theorem rbRightAct_def (P : A →ₗ[R] A) (m : A) :
 
 /-- Evaluation formula `rbRightAct P m x = m * P x - P (m * x)`. -/
 @[simp, grind =] theorem rbRightAct_apply (P : A →ₗ[R] A) (m x : A) :
-    rbRightAct P m x = m * P x - P (m * x) := rfl
+    rbRightAct P m x = m * P x - P (m * x) := by rfl
 
 /-- Left module law `(x *_{wt} y) ▷_P m = x ▷_P (y ▷_P m)` over the double Rota–Baxter product. -/
 theorem rbLeftAct_double (wt : R) (P : A →ₗ[R] A) [hP : IsRotaBaxterOp wt P] (x y m : A) :
@@ -333,13 +337,13 @@ end Bimodule
 
 /-- Type synonym equipping a Lie algebra `L` with scaled Lie bracket `wt • ⁅x, y⁆` and post-Lie
 operation `x ▷ y = ⁅P x, y⁆` induced by a Lie Rota–Baxter operator `P` of weight `wt`. -/
-def LieRotaBaxterPostLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+@[expose] def LieRotaBaxterPostLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     (_wt : R) (_P : L →ₗ[R] L) : Type _ := L
 
 namespace LieRotaBaxterPostLie
 
 /-- Canonical equivalence between `L` and `LieRotaBaxterPostLie wt P`. -/
-def ofLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+@[expose] def ofLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     (wt : R) (P : L →ₗ[R] L) : L ≃ LieRotaBaxterPostLie wt P := Equiv.refl L
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {wt : R} {P : L →ₗ[R] L}
@@ -439,7 +443,7 @@ theorem symm_subAdjacent_lie [IsLieRotaBaxterOp wt P]
 
 /-- A Lie Rota–Baxter operator `P` of weight `wt` is a Lie algebra homomorphism from
 `SubAdjacentLie (LieRotaBaxterPostLie wt P)` into `L`. -/
-def subAdjacentToTargetLieHom [hP : IsLieRotaBaxterOp wt P] :
+@[expose] def subAdjacentToTargetLieHom [hP : IsLieRotaBaxterOp wt P] :
     SubAdjacentLie (LieRotaBaxterPostLie wt P) →ₗ⁅R⁆ L where
   toFun x := P ((ofLie wt P).symm (SubAdjacentLie.ofSubAdjacent.symm x))
   map_add' _ _ := map_add P _ _
@@ -450,18 +454,18 @@ def subAdjacentToTargetLieHom [hP : IsLieRotaBaxterOp wt P] :
 @[simp, grind =] theorem subAdjacentToTargetLieHom_apply [IsLieRotaBaxterOp wt P]
     (x : SubAdjacentLie (LieRotaBaxterPostLie wt P)) :
     subAdjacentToTargetLieHom (wt := wt) (P := P) x =
-      P ((ofLie wt P).symm (SubAdjacentLie.ofSubAdjacent.symm x)) := rfl
+      P ((ofLie wt P).symm (SubAdjacentLie.ofSubAdjacent.symm x)) := by rfl
 end LieRotaBaxterPostLie
 
 /-- Type synonym equipping a Lie algebra `L` with `x * y = ⁅P x, y⁆`, which forms a left pre-Lie
 algebra whenever `P` is a Lie Rota–Baxter operator of weight `0`. -/
-def LieRotaBaxterPreLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+@[expose] def LieRotaBaxterPreLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     (_P : L →ₗ[R] L) : Type _ := L
 
 namespace LieRotaBaxterPreLie
 
 /-- Canonical equivalence between `L` and `LieRotaBaxterPreLie P`. -/
-def ofLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+@[expose] def ofLie {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     (P : L →ₗ[R] L) : L ≃ LieRotaBaxterPreLie P := Equiv.refl L
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {P : L →ₗ[R] L}
@@ -532,25 +536,25 @@ end LieRotaBaxterPreLie
 section Witnesses
 variable (R : Type*) [CommRing R]
 
-/-- First-coordinate projection `(a, b) ↦ (a, 0)` on the product algebra `R × R`. -/
-def fstProjEnd : (R × R) →ₗ[R] R × R :=
-  ⟨⟨fun p ↦ (p.1, 0), fun _ _ ↦ by ext <;> simp⟩, fun _ _ ↦ by ext <;> simp⟩
+/-- First-coordinate projection `(a, b) ↦ (a, 0)` on the product algebra `R × R`, factored onto
+`RotaBaxter.fstProjProd`. -/
+@[expose] def fstProjEnd : (R × R) →ₗ[R] R × R :=
+  RotaBaxter.fstProjProd R
 
 /-- Evaluation formula `fstProjEnd R p = (p.1, 0)`. -/
-@[simp, grind =] theorem fstProjEnd_apply (p : R × R) : fstProjEnd R p = (p.1, 0) := rfl
+@[simp, grind =] theorem fstProjEnd_apply (p : R × R) : fstProjEnd R p = (p.1, 0) :=
+  RotaBaxter.fstProjProd_apply R p
 
 /-- First-coordinate projection `(a, b) ↦ (a, 0)` on `R × R` has Rota–Baxter weight `-1`. -/
-instance instIsRotaBaxterOpFstProjEnd : IsRotaBaxterOp (-1 : R) (fstProjEnd R) where
-  map_mul_rotaBaxter x y := by
-    ext
-    · simp only [Prod.fst_mul, fstProjEnd_apply, Prod.fst_add, Prod.smul_fst, smul_eq_mul]; ring
-    · simp
+instance instIsRotaBaxterOpFstProjEnd : IsRotaBaxterOp (-1 : R) (fstProjEnd R) :=
+  ⟨RotaBaxter.isRotaBaxterOperator_fstProjProd R⟩
 
 /-- Over any nontrivial commutative ring `R`, `fstProjEnd R` is nonzero. -/
 theorem fstProjEnd_ne_zero [Nontrivial R] : fstProjEnd R ≠ 0 := fun h ↦ by
   have h1 := congrArg Prod.fst (LinearMap.congr_fun h (1, 0)); simp [fstProjEnd_apply] at h1
 
 /-- Strictly upper-triangular corner map `M ↦ M 1 0 • E_{0,1}` on `2 × 2` matrices over `R`. -/
+@[expose]
 def lowerToUpperMatrixEnd : Matrix (Fin 2) (Fin 2) R →ₗ[R] Matrix (Fin 2) (Fin 2) R where
   toFun M := Matrix.of ![![0, M 1 0], ![0, 0]]
   map_add' _ _ := by ext i j; fin_cases i <;> fin_cases j <;> simp
@@ -558,7 +562,7 @@ def lowerToUpperMatrixEnd : Matrix (Fin 2) (Fin 2) R →ₗ[R] Matrix (Fin 2) (F
 
 /-- Evaluation formula for `lowerToUpperMatrixEnd R`. -/
 @[simp, grind =] theorem lowerToUpperMatrixEnd_apply (M : Matrix (Fin 2) (Fin 2) R) :
-    lowerToUpperMatrixEnd R M = Matrix.of ![![0, M 1 0], ![0, 0]] := rfl
+    lowerToUpperMatrixEnd R M = Matrix.of ![![0, M 1 0], ![0, 0]] := by rfl
 
 /-- `lowerToUpperMatrixEnd R` has Rota–Baxter weight `0` on `Matrix (Fin 2) (Fin 2) R`. -/
 instance instIsRotaBaxterOpLowerToUpperMatrixEnd :

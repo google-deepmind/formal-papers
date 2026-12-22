@@ -42,6 +42,12 @@ under standard Lean axioms.
   `SturmLiouville.exists_nsbfSin_real_remainder_strict_bound`,
   `SturmLiouville.exists_nsbfTerm_real_remainder_bound`: $\mathrm{Re}\,\rho$-independent
   real-axis remainder estimates tending to $0$ as $N \to \infty$.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

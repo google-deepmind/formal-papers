@@ -49,6 +49,11 @@ Kneser theorem for `SimpleGraph.kneserGraph`, unconditionally under standard Lea
   `SimpleGraph.chromaticNumber_kneserGraph_fin_five_two`,
   `SimpleGraph.chromaticNumber_schrijverGraph_four_zero_guard`,
   `SimpleGraph.chromaticNumber_schrijverGraph_three_two_guard`.
+
+## References
+
+* John T. Griesmer, *Bohr topology and difference sets for some abelian groups*,
+  arXiv:1608.01014 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,32 +75,32 @@ theorem galeMomentVec_apply (d i : ℕ) (j : Fin (d + 1)) :
     galeMomentVec d i j = (-1 : ℝ) ^ i * (i : ℝ) ^ (j : ℕ) := rfl
 
 private lemma val_le_orderEmb {m n : ℕ} (e : Fin m ↪o Fin n) (a : Fin m) :
-    a.1 ≤ (e a).1 := by
+    a.val ≤ (e a).val := by
   obtain ⟨v, hv⟩ := a
   induction v with
   | zero => exact Nat.zero_le _
   | succ v ih =>
     have hv' : v < m := Nat.lt_of_succ_lt hv
     have hlt : (⟨v, hv'⟩ : Fin m) < ⟨v + 1, hv⟩ := Fin.mk_lt_mk.mpr (Nat.lt_succ_self v)
-    have helt : (e ⟨v, hv'⟩).1 < (e ⟨v + 1, hv⟩).1 := e.lt_iff_lt.mpr hlt
+    have helt : (e ⟨v, hv'⟩).val < (e ⟨v + 1, hv⟩).val := e.lt_iff_lt.mpr hlt
     exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih hv') helt)
 
 private lemma orderEmb_val_add_le {m n : ℕ} (e : Fin m ↪o Fin n) (a : Fin m) :
-    (e a).1 + (m - 1 - a.1) ≤ n - 1 := by
+    (e a).val + (m - 1 - a.val) ≤ n - 1 := by
   obtain ⟨v, hv⟩ := a
   have haux : ∀ r : ℕ, ∀ v : ℕ, (hv : v < m) → m - 1 - v = r →
-      (e ⟨v, hv⟩).1 + r ≤ n - 1 := by
+      (e ⟨v, hv⟩).val + r ≤ n - 1 := by
     intro r
     induction r with
     | zero =>
       intro v hv _
-      have hlt : (e ⟨v, hv⟩).1 < n := (e ⟨v, hv⟩).isLt
+      have hlt : (e ⟨v, hv⟩).val < n := (e ⟨v, hv⟩).isLt
       omega
     | succ r ih =>
       intro v hv hr
       have hv1 : v + 1 < m := by omega
       have hlt : (⟨v, hv⟩ : Fin m) < ⟨v + 1, hv1⟩ := Fin.mk_lt_mk.mpr (Nat.lt_succ_self v)
-      have helt : (e ⟨v, hv⟩).1 < (e ⟨v + 1, hv1⟩).1 := e.lt_iff_lt.mpr hlt
+      have helt : (e ⟨v, hv⟩).val < (e ⟨v + 1, hv1⟩).val := e.lt_iff_lt.mpr hlt
       have hih := ih (v + 1) hv1 (by omega)
       omega
   exact haux (m - 1 - v) v hv rfl
@@ -113,34 +118,34 @@ private lemma map_orderEmb_mem_cyclicallyStableFinsets {m n k : ℕ} (hm : 2 ≤
   · obtain ⟨a, haB, haeq⟩ := Finset.mem_map.mp hi0
     obtain ⟨b, hbB, hbeq⟩ := Finset.mem_map.mp hi1
     simp only [RelEmbedding.coe_toEmbedding] at haeq hbeq
-    have ha1 : (e a).1 = i := Fin.val_eq_of_eq haeq
-    have hb1 : (e b).1 = i + 1 := Fin.val_eq_of_eq hbeq
+    have ha1 : (e a).val = i := Fin.val_eq_of_eq haeq
+    have hb1 : (e b).val = i + 1 := Fin.val_eq_of_eq hbeq
     have hab : a < b := e.lt_iff_lt.mp (Fin.lt_def.mpr (by omega))
-    have hab1 : a.1 < b.1 := hab
-    have hsucc : b.1 = a.1 + 1 := by
+    have hab1 : a.val < b.val := hab
+    have hsucc : b.val = a.val + 1 := by
       by_contra hne
-      have hlt : a.1 + 1 < b.1 := by omega
-      let c : Fin m := ⟨a.1 + 1, by omega⟩
-      have hc_val : c.1 = a.1 + 1 := rfl
-      have hac : (e a).1 < (e c).1 := e.lt_iff_lt.mpr (Fin.lt_def.mpr (by omega))
-      have hcb : (e c).1 < (e b).1 := e.lt_iff_lt.mpr (Fin.lt_def.mpr (by omega))
+      have hlt : a.val + 1 < b.val := by omega
+      let c : Fin m := ⟨a.val + 1, by omega⟩
+      have hc_val : c.val = a.val + 1 := rfl
+      have hac : (e a).val < (e c).val := e.lt_iff_lt.mpr (Fin.lt_def.mpr (by omega))
+      have hcb : (e c).val < (e b).val := e.lt_iff_lt.mpr (Fin.lt_def.mpr (by omega))
       omega
-    have ha_mem : (⟨a.1, by omega⟩ : Fin m) ∈ B := by
+    have ha_mem : (⟨a.val, by omega⟩ : Fin m) ∈ B := by
       rwa [Fin.eta]
-    have hb_mem : (⟨a.1 + 1, by omega⟩ : Fin m) ∈ B := by
-      rwa [show (⟨a.1 + 1, by omega⟩ : Fin m) = b from Fin.ext hsucc.symm]
-    exact Finset.isLinearlyStable_iff.mp hB.2.1 a.1 (by omega) ⟨ha_mem, hb_mem⟩
+    have hb_mem : (⟨a.val + 1, by omega⟩ : Fin m) ∈ B := by
+      rwa [show (⟨a.val + 1, by omega⟩ : Fin m) = b from Fin.ext hsucc.symm]
+    exact Finset.isLinearlyStable_iff.mp hB.2.1 a.val (by omega) ⟨ha_mem, hb_mem⟩
   · obtain ⟨a, haB, haeq⟩ := Finset.mem_map.mp h0
     obtain ⟨b, hbB, hbeq⟩ := Finset.mem_map.mp hlast
     simp only [RelEmbedding.coe_toEmbedding] at haeq hbeq
-    have ha0 : a.1 = 0 := by
+    have ha0 : a.val = 0 := by
       have hle := val_le_orderEmb e a
-      have he0 : (e a).1 = 0 := Fin.val_eq_of_eq haeq
+      have he0 : (e a).val = 0 := Fin.val_eq_of_eq haeq
       omega
-    have hblast : b.1 = m - 1 := by
+    have hblast : b.val = m - 1 := by
       have hle := orderEmb_val_add_le e b
-      have he1 : (e b).1 = n - 1 := Fin.val_eq_of_eq hbeq
-      have hbm : b.1 < m := b.isLt
+      have he1 : (e b).val = n - 1 := Fin.val_eq_of_eq hbeq
+      have hbm : b.val < m := b.isLt
       omega
     have ha_mem : (⟨0, by omega⟩ : Fin m) ∈ B := by
       rwa [show (⟨0, by omega⟩ : Fin m) = a from Fin.ext ha0.symm]
@@ -150,44 +155,44 @@ private lemma map_orderEmb_mem_cyclicallyStableFinsets {m n k : ℕ} (hm : 2 ≤
 
 private lemma exists_cyclicallyStable_of_const_sign {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
     {f : Fin n → ℝ} (hf : (∀ i, 0 < f i) ∨ (∀ i, f i < 0)) :
-    ∃ A ∈ Finset.cyclicallyStableFinsets n k, ∀ i ∈ A, 0 < (-1 : ℝ) ^ i.1 * f i := by
+    ∃ A ∈ Finset.cyclicallyStableFinsets n k, ∀ i ∈ A, 0 < (-1 : ℝ) ^ i.val * f i := by
   have hn2 : 2 ≤ n := by omega
   rcases hf with hpos | hneg
-  · let emb : Fin k ↪ Fin n := ⟨fun j ↦ ⟨2 * j.1, by omega⟩, fun a b hab ↦
+  · let emb : Fin k ↪ Fin n := ⟨fun j ↦ ⟨2 * j.val, by omega⟩, fun a b hab ↦
       Fin.ext (by have h := Fin.val_eq_of_eq hab; dsimp at h; omega)⟩
     refine ⟨Finset.univ.map emb, Finset.mem_cyclicallyStableFinsets.mpr ⟨by simp, ?_⟩, ?_⟩
     · rw [Finset.isCyclicallyStable_iff_isLinearlyStable_and_not_endpoints hn2]
       refine ⟨Finset.isLinearlyStable_iff.mpr fun i hi ⟨hi0, hi1⟩ ↦ ?_, fun ⟨_, hlast⟩ ↦ ?_⟩
       · obtain ⟨a, _, haeq⟩ := Finset.mem_map.mp hi0
         obtain ⟨b, _, hbeq⟩ := Finset.mem_map.mp hi1
-        have h1 : 2 * a.1 = i := Fin.val_eq_of_eq haeq
-        have h2 : 2 * b.1 = i + 1 := Fin.val_eq_of_eq hbeq
+        have h1 : 2 * a.val = i := Fin.val_eq_of_eq haeq
+        have h2 : 2 * b.val = i + 1 := Fin.val_eq_of_eq hbeq
         omega
       · obtain ⟨a, _, haeq⟩ := Finset.mem_map.mp hlast
-        have h1 : 2 * a.1 = n - 1 := Fin.val_eq_of_eq haeq
-        have ha : a.1 < k := a.isLt
+        have h1 : 2 * a.val = n - 1 := Fin.val_eq_of_eq haeq
+        have ha : a.val < k := a.isLt
         omega
     · intro i hi
       obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
-      change 0 < (-1 : ℝ) ^ (2 * j.1) * f (emb j)
+      change 0 < (-1 : ℝ) ^ (2 * j.val) * f (emb j)
       rw [pow_mul, neg_one_sq, one_pow, one_mul]
       exact hpos (emb j)
-  · let emb : Fin k ↪ Fin n := ⟨fun j ↦ ⟨2 * j.1 + 1, by omega⟩, fun a b hab ↦
+  · let emb : Fin k ↪ Fin n := ⟨fun j ↦ ⟨2 * j.val + 1, by omega⟩, fun a b hab ↦
       Fin.ext (by have h := Fin.val_eq_of_eq hab; dsimp at h; omega)⟩
     refine ⟨Finset.univ.map emb, Finset.mem_cyclicallyStableFinsets.mpr ⟨by simp, ?_⟩, ?_⟩
     · rw [Finset.isCyclicallyStable_iff_isLinearlyStable_and_not_endpoints hn2]
       refine ⟨Finset.isLinearlyStable_iff.mpr fun i hi ⟨hi0, hi1⟩ ↦ ?_, fun ⟨h0, _⟩ ↦ ?_⟩
       · obtain ⟨a, _, haeq⟩ := Finset.mem_map.mp hi0
         obtain ⟨b, _, hbeq⟩ := Finset.mem_map.mp hi1
-        have h1 : 2 * a.1 + 1 = i := Fin.val_eq_of_eq haeq
-        have h2 : 2 * b.1 + 1 = i + 1 := Fin.val_eq_of_eq hbeq
+        have h1 : 2 * a.val + 1 = i := Fin.val_eq_of_eq haeq
+        have h2 : 2 * b.val + 1 = i + 1 := Fin.val_eq_of_eq hbeq
         omega
       · obtain ⟨a, _, haeq⟩ := Finset.mem_map.mp h0
-        have h1 : 2 * a.1 + 1 = 0 := Fin.val_eq_of_eq haeq
+        have h1 : 2 * a.val + 1 = 0 := Fin.val_eq_of_eq haeq
         omega
     · intro i hi
       obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
-      change 0 < (-1 : ℝ) ^ (2 * j.1 + 1) * f (emb j)
+      change 0 < (-1 : ℝ) ^ (2 * j.val + 1) * f (emb j)
       rw [pow_succ, pow_mul, neg_one_sq, one_pow, one_mul, neg_one_mul, neg_pos]
       exact hneg (emb j)
 
@@ -211,7 +216,7 @@ private lemma exists_cyclicallyStable_alternating_poly {d k : ℕ} (hk : 1 ≤ k
     ∀ {t : Fin (d + 2 * k) → ℝ}, StrictMono t →
       ∀ {P : Polynomial ℝ}, P ≠ 0 → P.natDegree ≤ d →
         ∃ A ∈ Finset.cyclicallyStableFinsets (d + 2 * k) k,
-          ∀ i ∈ A, 0 < (-1 : ℝ) ^ i.1 * P.eval (t i) := by
+          ∀ i ∈ A, 0 < (-1 : ℝ) ^ i.val * P.eval (t i) := by
   induction d with
   | zero =>
     intro t _ P hP0 hPdeg
@@ -241,10 +246,10 @@ private lemma exists_cyclicallyStable_alternating_poly {d k : ℕ} (hk : 1 ≤ k
       let m : Fin (d + 1 + 2 * k) := S.max' hS_ne
       have hm_mem : t m ≤ r := (Finset.mem_filter.mp (S.max'_mem hS_ne)).2
       let g : Fin (d + 2 * k) → Fin (d + 1 + 2 * k) :=
-        fun j ↦ if j.1 < m.1 then ⟨j.1, by omega⟩ else ⟨j.1 + 1, by omega⟩
+        fun j ↦ if j.val < m.val then ⟨j.val, by omega⟩ else ⟨j.val + 1, by omega⟩
       have hg_strict : StrictMono g := by
         intro a b hab
-        have hab1 : a.1 < b.1 := hab
+        have hab1 : a.val < b.val := hab
         dsimp [g]
         split_ifs with ha hb hb <;> simp only [Fin.mk_lt_mk] <;> omega
       let e : Fin (d + 2 * k) ↪o Fin (d + 1 + 2 * k) :=
@@ -253,30 +258,30 @@ private lemma exists_cyclicallyStable_alternating_poly {d k : ℕ} (hk : 1 ≤ k
       refine ⟨B.map e.toEmbedding,
         map_orderEmb_mem_cyclicallyStableFinsets (by omega) e hB, fun i hi ↦ ?_⟩
       obtain ⟨j, hjB, rfl⟩ := Finset.mem_map.mp hi
-      change 0 < (-1 : ℝ) ^ (e j).1 * P.eval (t (e j))
-      have hjQ : 0 < (-1 : ℝ) ^ j.1 * (-Q).eval (t (e j)) := hBpos j hjB
+      change 0 < (-1 : ℝ) ^ (e j).val * P.eval (t (e j))
+      have hjQ : 0 < (-1 : ℝ) ^ j.val * (-Q).eval (t (e j)) := hBpos j hjB
       have hPeval : P.eval (t (e j)) = (t (e j) - r) * Q.eval (t (e j)) := by
         simp [hPQ]
-      by_cases hj : j.1 < m.1
-      · have hej_val : (e j).1 = j.1 := by dsimp [e, g]; simp [hj]
+      by_cases hj : j.val < m.val
+      · have hej_val : (e j).val = j.val := by dsimp [e, g]; simp [hj]
         have hej_lt_m : e j < m := Fin.lt_def.mpr (by rw [hej_val]; exact hj)
         have hlt_r : t (e j) < r := lt_of_lt_of_le (ht hej_lt_m) hm_mem
         rw [hej_val, hPeval]
-        have hmul : (-1 : ℝ) ^ j.1 * ((t (e j) - r) * Q.eval (t (e j))) =
-            (r - t (e j)) * ((-1 : ℝ) ^ j.1 * (-Q).eval (t (e j))) := by
+        have hmul : (-1 : ℝ) ^ j.val * ((t (e j) - r) * Q.eval (t (e j))) =
+            (r - t (e j)) * ((-1 : ℝ) ^ j.val * (-Q).eval (t (e j))) := by
           simp only [Polynomial.eval_neg]
           ring
         rw [hmul]
         exact mul_pos (sub_pos.mpr hlt_r) hjQ
-      · have hej_val : (e j).1 = j.1 + 1 := by dsimp [e, g]; simp [hj]
+      · have hej_val : (e j).val = j.val + 1 := by dsimp [e, g]; simp [hj]
         have hm_lt_ej : m < e j := Fin.lt_def.mpr (by rw [hej_val]; omega)
         have hr_lt : r < t (e j) := by
           by_contra! hle
           have hmem : e j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩
           exact not_le_of_gt hm_lt_ej (S.le_max' (e j) hmem)
         rw [hej_val, hPeval]
-        have hmul : (-1 : ℝ) ^ (j.1 + 1) * ((t (e j) - r) * Q.eval (t (e j))) =
-            (t (e j) - r) * ((-1 : ℝ) ^ j.1 * (-Q).eval (t (e j))) := by
+        have hmul : (-1 : ℝ) ^ (j.val + 1) * ((t (e j) - r) * Q.eval (t (e j))) =
+            (t (e j) - r) * ((-1 : ℝ) ^ j.val * (-Q).eval (t (e j))) := by
           simp only [Polynomial.eval_neg, pow_succ]
           ring
         rw [hmul]
@@ -302,7 +307,7 @@ private lemma exists_cyclicallyStable_alternating_poly {d k : ℕ} (hk : 1 ≤ k
 theorem exists_cyclicallyStable_in_open_hemisphere {d k : ℕ} (hk : 1 ≤ k)
     {x : Fin (d + 1) → ℝ} (hx : x ≠ 0) :
     ∃ A ∈ Finset.cyclicallyStableFinsets (d + 2 * k) k,
-      ∀ i ∈ A, 0 < ∑ j : Fin (d + 1), x j * galeMomentVec d i.1 j := by
+      ∀ i ∈ A, 0 < ∑ j : Fin (d + 1), x j * galeMomentVec d i.val j := by
   let P : Polynomial ℝ := ∑ j : Fin (d + 1), Polynomial.monomial (j : ℕ) (x j)
   have hP0 : P ≠ 0 := by
     intro hP
@@ -322,12 +327,12 @@ theorem exists_cyclicallyStable_in_open_hemisphere {d k : ℕ} (hk : 1 ≤ k)
   have hPdeg : P.natDegree ≤ d := by
     refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
     exact (Polynomial.natDegree_monomial_le (x j)).trans (Nat.lt_succ_iff.mp j.isLt)
-  let t : Fin (d + 2 * k) → ℝ := fun i ↦ (i.1 : ℝ)
+  let t : Fin (d + 2 * k) → ℝ := fun i ↦ (i.val : ℝ)
   have ht : StrictMono t := Nat.strictMono_cast.comp Fin.val_strictMono
   obtain ⟨A, hA, hApos⟩ := exists_cyclicallyStable_alternating_poly hk ht hP0 hPdeg
   refine ⟨A, hA, fun i hi ↦ ?_⟩
-  have hsum : (-1 : ℝ) ^ i.1 * P.eval (t i) =
-      ∑ j : Fin (d + 1), x j * galeMomentVec d i.1 j := by
+  have hsum : (-1 : ℝ) ^ i.val * P.eval (t i) =
+      ∑ j : Fin (d + 1), x j * galeMomentVec d i.val j := by
     dsimp [P, t]
     rw [← Polynomial.coe_evalRingHom, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -347,50 +352,50 @@ section ChromaticBounds
 private def kneserGreedyColoring (n k : ℕ) (hk : 1 ≤ k) (hn : 2 * k ≤ n) :
     (kneserGraph (Fin n) k).Coloring (Fin (n - 2 * k + 2)) :=
   Coloring.mk
-    (fun A ↦ ⟨min (A.1.min' (Finset.card_pos.mp (by omega))).1 (n - 2 * k + 1), by omega⟩)
+    (fun A ↦ ⟨min (A.val.min' (Finset.card_pos.mp (by omega))).val (n - 2 * k + 1), by omega⟩)
     (fun {A B} hadj hcol ↦ by
-      have hA_ne : A.1.Nonempty := Finset.card_pos.mp (by omega)
-      have hB_ne : B.1.Nonempty := Finset.card_pos.mp (by omega)
-      have hdisj : Disjoint A.1 B.1 := (kneserGraph_adj_iff_disjoint hk A B).mp hadj
-      set mA := A.1.min' hA_ne
-      set mB := B.1.min' hB_ne
-      have hmin_eq : min mA.1 (n - 2 * k + 1) = min mB.1 (n - 2 * k + 1) := by
+      have hA_ne : A.val.Nonempty := Finset.card_pos.mp (by omega)
+      have hB_ne : B.val.Nonempty := Finset.card_pos.mp (by omega)
+      have hdisj : Disjoint A.val B.val := (kneserGraph_adj_iff_disjoint hk A B).mp hadj
+      set mA := A.val.min' hA_ne
+      set mB := B.val.min' hB_ne
+      have hmin_eq : min mA.val (n - 2 * k + 1) = min mB.val (n - 2 * k + 1) := by
         simpa [Fin.ext_iff] using congrArg Fin.val hcol
-      by_cases hmA : mA.1 ≤ n - 2 * k
-      · have h1 : min mA.1 (n - 2 * k + 1) = mA.1 := min_eq_left (by omega)
-        have hmB : mB.1 ≤ n - 2 * k := by omega
-        have h2 : min mB.1 (n - 2 * k + 1) = mB.1 := min_eq_left (by omega)
+      by_cases hmA : mA.val ≤ n - 2 * k
+      · have h1 : min mA.val (n - 2 * k + 1) = mA.val := min_eq_left (by omega)
+        have hmB : mB.val ≤ n - 2 * k := by omega
+        have h2 : min mB.val (n - 2 * k + 1) = mB.val := min_eq_left (by omega)
         have heq : mA = mB := Fin.ext (by omega)
-        have hmB_mem : mA ∈ B.1 := heq ▸ Finset.min'_mem B.1 hB_ne
-        exact Finset.disjoint_left.mp hdisj (Finset.min'_mem A.1 hA_ne) hmB_mem
-      · have hmA_ge : n - 2 * k + 1 ≤ mA.1 := by omega
-        have h1 : min mA.1 (n - 2 * k + 1) = n - 2 * k + 1 := min_eq_right hmA_ge
-        have hmB_ge : n - 2 * k + 1 ≤ mB.1 := by omega
-        let T : Finset (Fin n) := Finset.univ.filter (fun x ↦ n - 2 * k + 1 ≤ x.1)
-        have hsub : A.1 ∪ B.1 ⊆ T := by
+        have hmB_mem : mA ∈ B.val := heq ▸ Finset.min'_mem B.val hB_ne
+        exact Finset.disjoint_left.mp hdisj (Finset.min'_mem A.val hA_ne) hmB_mem
+      · have hmA_ge : n - 2 * k + 1 ≤ mA.val := by omega
+        have h1 : min mA.val (n - 2 * k + 1) = n - 2 * k + 1 := min_eq_right hmA_ge
+        have hmB_ge : n - 2 * k + 1 ≤ mB.val := by omega
+        let T : Finset (Fin n) := Finset.univ.filter (fun x ↦ n - 2 * k + 1 ≤ x.val)
+        have hsub : A.val ∪ B.val ⊆ T := by
           intro x hx
           refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
           rcases Finset.mem_union.mp hx with hxA | hxB
-          · have hxle : mA.1 ≤ x.1 := Finset.min'_le A.1 x hxA
+          · have hxle : mA.val ≤ x.val := Finset.min'_le A.val x hxA
             omega
-          · have hxle : mB.1 ≤ x.1 := Finset.min'_le B.1 x hxB
+          · have hxle : mB.val ≤ x.val := Finset.min'_le B.val x hxB
             omega
         have hTcard : T.card ≤ 2 * k - 1 := by
-          have hinj : Set.InjOn (fun x : Fin n ↦ x.1 - (n - 2 * k + 1)) (T : Set (Fin n)) := by
+          have hinj : Set.InjOn (fun x : Fin n ↦ x.val - (n - 2 * k + 1)) (T : Set (Fin n)) := by
             intro x hx y hy hxy
             dsimp only at hxy
-            have hx' : n - 2 * k + 1 ≤ x.1 := (Finset.mem_filter.mp hx).2
-            have hy' : n - 2 * k + 1 ≤ y.1 := (Finset.mem_filter.mp hy).2
+            have hx' : n - 2 * k + 1 ≤ x.val := (Finset.mem_filter.mp hx).2
+            have hy' : n - 2 * k + 1 ≤ y.val := (Finset.mem_filter.mp hy).2
             exact Fin.ext (by omega)
-          have himg : ∀ x ∈ T, x.1 - (n - 2 * k + 1) ∈ Finset.range (2 * k - 1) := by
+          have himg : ∀ x ∈ T, x.val - (n - 2 * k + 1) ∈ Finset.range (2 * k - 1) := by
             intro x hx
-            have hx' : n - 2 * k + 1 ≤ x.1 := (Finset.mem_filter.mp hx).2
-            have hxn : x.1 < n := x.isLt
+            have hx' : n - 2 * k + 1 ≤ x.val := (Finset.mem_filter.mp hx).2
+            have hxn : x.val < n := x.isLt
             rw [Finset.mem_range]
             omega
           simpa using Finset.card_le_card_of_injOn _ himg hinj
-        have hunion : (A.1 ∪ B.1).card = 2 * k := by
-          rw [Finset.card_union_of_disjoint hdisj, A.2, B.2, two_mul]
+        have hunion : (A.val ∪ B.val).card = 2 * k := by
+          rw [Finset.card_union_of_disjoint hdisj, A.property, B.property, two_mul]
         have hle := (Finset.card_le_card hsub).trans hTcard
         omega)
 
@@ -425,26 +430,26 @@ theorem chromaticNumber_schrijverGraph_le {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k
 
 private lemma hemisphereWeight_pos_iff {d n : ℕ} (y : EuclideanSpace ℝ (Fin (d + 1)))
     (A : Finset (Fin n)) :
-    0 < (∏ i ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d i.1 m)) ↔
-      ∀ i ∈ A, 0 < ∑ m : Fin (d + 1), y m * galeMomentVec d i.1 m := by
+    0 < (∏ i ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d i.val m)) ↔
+      ∀ i ∈ A, 0 < ∑ m : Fin (d + 1), y m * galeMomentVec d i.val m := by
   refine ⟨fun hprod i hi ↦ ?_,
     fun hpos ↦ Finset.prod_pos fun i hi ↦ lt_max_of_lt_right (hpos i hi)⟩
   by_contra! hle
-  have hzero : (∏ j ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d j.1 m)) = 0 :=
+  have hzero : (∏ j ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d j.val m)) = 0 :=
     Finset.prod_eq_zero hi (max_eq_left hle)
   exact lt_irrefl 0 (hzero ▸ hprod)
 
 private lemma disjoint_of_hemisphereWeight_pos {d n : ℕ} (y : EuclideanSpace ℝ (Fin (d + 1)))
     {A B : Finset (Fin n)}
-    (hA : 0 < ∏ i ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d i.1 m))
-    (hB : 0 < ∏ i ∈ B, max 0 (∑ m : Fin (d + 1), (-y) m * galeMomentVec d i.1 m)) :
+    (hA : 0 < ∏ i ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d i.val m))
+    (hB : 0 < ∏ i ∈ B, max 0 (∑ m : Fin (d + 1), (-y) m * galeMomentVec d i.val m)) :
     Disjoint A B := by
   rw [Finset.disjoint_left]
   intro i hiA hiB
   have h1 := (hemisphereWeight_pos_iff y A).mp hA i hiA
   have h2 := (hemisphereWeight_pos_iff (-y) B).mp hB i hiB
-  have hneg : (∑ m : Fin (d + 1), (-y) m * galeMomentVec d i.1 m) =
-      - ∑ m : Fin (d + 1), y m * galeMomentVec d i.1 m := by
+  have hneg : (∑ m : Fin (d + 1), (-y) m * galeMomentVec d i.val m) =
+      - ∑ m : Fin (d + 1), y m * galeMomentVec d i.val m := by
     simp only [PiLp.neg_apply, neg_mul, Finset.sum_neg_distrib]
   linarith
 
@@ -456,21 +461,21 @@ theorem not_colorable_schrijverGraph {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ 
   rw [Nat.add_sub_cancel]
   rintro ⟨c⟩
   let w : EuclideanSpace ℝ (Fin (d + 1)) → Finset (Fin (d + 2 * k)) → ℝ :=
-    fun y A ↦ ∏ i ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d i.1 m)
+    fun y A ↦ ∏ i ∈ A, max 0 (∑ m : Fin (d + 1), y m * galeMomentVec d i.val m)
   have hw_nonneg : ∀ y A, 0 ≤ w y A :=
     fun y A ↦ Finset.prod_nonneg fun _ _ ↦ le_max_left _ _
   let φ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1 → (Fin d → ℝ) :=
     fun x j ↦ ∑ A ∈ Finset.univ.filter
-      (fun A : Finset.cyclicallyStableFinsets (d + 2 * k) k ↦ c A = j.castSucc), w x.1 A.1
+      (fun A : Finset.cyclicallyStableFinsets (d + 2 * k) k ↦ c A = j.castSucc), w x.val A.val
   have hφ : Continuous φ := by
     refine continuous_pi_iff.mpr fun j ↦ continuous_finsetSum _ fun A _ ↦
       continuous_finsetProd _ fun i _ ↦ continuous_const.max (continuous_finsetSum _ fun m _ ↦ ?_)
     exact ((PiLp.continuous_apply 2 (fun _ : Fin (d + 1) ↦ ℝ) m).comp
-      continuous_subtype_val).mul continuous_const
+      continuous_subtypeVal).mul continuous_const
   obtain ⟨x, hxeq⟩ := exists_antipodal_eq_of_continuous_sphere (le_rfl : d ≤ d) hφ
-  have hsphere : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-  have hx0 : x.1 ≠ 0 := fun h ↦ by simp [h] at hsphere
-  let vx : Fin (d + 1) → ℝ := fun m ↦ x.1 m
+  have hsphere : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+  have hx0 : x.val ≠ 0 := fun h ↦ by simp [h] at hsphere
+  let vx : Fin (d + 1) → ℝ := fun m ↦ x.val m
   have hvx : vx ≠ 0 := fun h ↦ hx0 (PiLp.ext fun m ↦ congrFun h m)
   have hvnegx : -vx ≠ 0 := neg_ne_zero.mpr hvx
   by_cases hex : ∃ j : Fin d, 0 < φ x j
@@ -478,13 +483,13 @@ theorem not_colorable_schrijverGraph {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ 
     have hjneg : 0 < φ (-x) j := (congrFun hxeq j) ▸ hjx
     have hA_ex : ∃ A ∈ Finset.univ.filter
         (fun A : Finset.cyclicallyStableFinsets (d + 2 * k) k ↦ c A = j.castSucc),
-        0 < w x.1 A.1 := by
+        0 < w x.val A.val := by
       by_contra! hle
       have hsum_le : φ x j ≤ 0 := Finset.sum_nonpos fun A hA ↦ hle A hA
       linarith
     have hB_ex : ∃ B ∈ Finset.univ.filter
         (fun B : Finset.cyclicallyStableFinsets (d + 2 * k) k ↦ c B = j.castSucc),
-        0 < w (-x.1) B.1 := by
+        0 < w (-x.val) B.val := by
       by_contra! hle
       have hsum_le : φ (-x) j ≤ 0 := Finset.sum_nonpos fun B hB ↦ hle B hB
       linarith
@@ -492,7 +497,7 @@ theorem not_colorable_schrijverGraph {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ 
     obtain ⟨B, hB, hBw⟩ := hB_ex
     have hcA : c A = j.castSucc := (Finset.mem_filter.mp hA).2
     have hcB : c B = j.castSucc := (Finset.mem_filter.mp hB).2
-    have hdisj : Disjoint A.1 B.1 := disjoint_of_hemisphereWeight_pos x.1 hAw hBw
+    have hdisj : Disjoint A.val B.val := disjoint_of_hemisphereWeight_pos x.val hAw hBw
     have hadj : (schrijverGraph (d + 2 * k) k).Adj A B :=
       (schrijverGraph_adj_iff_disjoint hk A B).mpr hdisj
     exact c.valid hadj (hcA.trans hcB.symm)
@@ -501,8 +506,8 @@ theorem not_colorable_schrijverGraph {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ 
     obtain ⟨B, hB, hBpos⟩ := exists_cyclicallyStable_in_open_hemisphere hk hvnegx
     let A' : Finset.cyclicallyStableFinsets (d + 2 * k) k := ⟨A, hA⟩
     let B' : Finset.cyclicallyStableFinsets (d + 2 * k) k := ⟨B, hB⟩
-    have hAw : 0 < w x.1 A'.1 := (hemisphereWeight_pos_iff x.1 A).mpr hApos
-    have hBw : 0 < w (-x.1) B'.1 := (hemisphereWeight_pos_iff (-x.1) B).mpr fun i hi ↦ by
+    have hAw : 0 < w x.val A'.val := (hemisphereWeight_pos_iff x.val A).mpr hApos
+    have hBw : 0 < w (-x.val) B'.val := (hemisphereWeight_pos_iff (-x.val) B).mpr fun i hi ↦ by
       simpa [vx, PiLp.neg_apply, neg_mul] using hBpos i hi
     have hcA : c A' = Fin.last d := by
       cases hca : c A' using Fin.lastCases with
@@ -511,8 +516,8 @@ theorem not_colorable_schrijverGraph {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ 
         have hmem : A' ∈ Finset.univ.filter
             (fun X : Finset.cyclicallyStableFinsets (d + 2 * k) k ↦ c X = j.castSucc) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hca⟩
-        have hle : w x.1 A'.1 ≤ φ x j :=
-          Finset.single_le_sum (fun X _ ↦ hw_nonneg x.1 X.1) hmem
+        have hle : w x.val A'.val ≤ φ x j :=
+          Finset.single_le_sum (fun X _ ↦ hw_nonneg x.val X.val) hmem
         have hj0 := hex j
         linarith
     have hcB : c B' = Fin.last d := by
@@ -522,11 +527,11 @@ theorem not_colorable_schrijverGraph {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ 
         have hmem : B' ∈ Finset.univ.filter
             (fun X : Finset.cyclicallyStableFinsets (d + 2 * k) k ↦ c X = j.castSucc) :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcb⟩
-        have hle : w (-x.1) B'.1 ≤ φ (-x) j :=
-          Finset.single_le_sum (fun X _ ↦ hw_nonneg (-x.1) X.1) hmem
+        have hle : w (-x.val) B'.val ≤ φ (-x) j :=
+          Finset.single_le_sum (fun X _ ↦ hw_nonneg (-x.val) X.val) hmem
         have hj0 : φ (-x) j ≤ 0 := (congrFun hxeq j) ▸ hex j
         linarith
-    have hdisj : Disjoint A'.1 B'.1 := disjoint_of_hemisphereWeight_pos x.1 hAw hBw
+    have hdisj : Disjoint A'.val B'.val := disjoint_of_hemisphereWeight_pos x.val hAw hBw
     have hadj : (schrijverGraph (d + 2 * k) k).Adj A' B' :=
       (schrijverGraph_adj_iff_disjoint hk A' B').mpr hdisj
     exact c.valid hadj (hcA.trans hcB.symm)
@@ -634,7 +639,7 @@ theorem chromaticNumber_schrijverGraph_of_lt_two_mul {n k : ℕ} (hn : 2 ≤ n) 
     (schrijverGraph n k).chromaticNumber = 0 := by
   have hemp_set := Finset.cyclicallyStableFinsets_eq_empty_of_lt_two_mul hn h
   have hemp : IsEmpty (Finset.cyclicallyStableFinsets n k) := ⟨fun A ↦ by
-    have hA : A.1 ∈ (∅ : Finset (Finset (Fin n))) := hemp_set ▸ A.2
+    have hA : A.val ∈ (∅ : Finset (Finset (Fin n))) := hemp_set ▸ A.property
     exact Finset.notMem_empty _ hA⟩
   exact chromaticNumber_eq_zero_of_isEmpty
 

@@ -8,7 +8,8 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Complex.GrowthOrder
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Analysis.Complex.HadamardOrderTwo
 import Mathlib.Analysis.Convex.Integral
@@ -20,7 +21,8 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -115,6 +117,9 @@ decomposition and characterization theorems on `Mathlib` probability measures.
   `DOI:10.1515/9783110935981`.
 * W. Bryc, *The Normal Distribution: Characterizations with Applications*, Springer (1995),
   `DOI:10.1007/978-1-4612-2560-7`.
+* Gennadiy Feldman, *On a characterization of shifts of Haar distributions on compact open
+  subgroups of a compact Abelian group*, arXiv:2304.00417 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -690,16 +695,16 @@ theorem iIndepFun.hasGaussianLaw_of_finset_sum {Ω ι E : Type*} [MeasurableSpac
     (hsum : HasGaussianLaw (∑ j ∈ s, X j) P) {i : ι} (hi : i ∈ s) :
     HasGaussianLaw (X i) P := by
   classical
-  let subX : s → Ω → E := fun j ↦ X j.1
+  let subX : s → Ω → E := fun j ↦ X j.val
   have hsub_indep : iIndepFun subX P := hindep.precomp Subtype.val_injective
-  have hsub_meas (j : s) : AEMeasurable (subX j) P := hmeas j.1 j.2
+  have hsub_meas (j : s) : AEMeasurable (subX j) P := hmeas j.val j.property
   let i₀ : s := ⟨i, hi⟩
   have hind_pair : subX i₀ ⟂ᵢ[P] ∑ j ∈ (Finset.univ : Finset s).erase i₀, subX j :=
     (hsub_indep.indepFun_finsetSum_of_notMem₀ hsub_meas (Finset.notMem_erase i₀ _)).symm
   have hsplit : subX i₀ + (∑ j ∈ (Finset.univ : Finset s).erase i₀, subX j) = ∑ j ∈ s, X j := by
     ext ω
     simp only [Pi.add_apply, Finset.sum_apply, subX]
-    rw [Finset.add_sum_erase Finset.univ (fun j : s ↦ X j.1 ω) (Finset.mem_univ i₀)]
+    rw [Finset.add_sum_erase Finset.univ (fun j : s ↦ X j.val ω) (Finset.mem_univ i₀)]
     exact Finset.sum_coe_sort s (fun j ↦ X j ω)
   have hrest_meas : AEMeasurable (∑ j ∈ (Finset.univ : Finset s).erase i₀, subX j) P :=
     Finset.aemeasurable_sum _ fun j _ ↦ hsub_meas j

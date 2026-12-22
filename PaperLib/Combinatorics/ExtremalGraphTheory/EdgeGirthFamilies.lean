@@ -28,6 +28,9 @@ Theorem 4.3, via bipartite double covers and vertex splitting of Erdős–Sachs 
 
 * R. Jajcay, G. Kiss, and Š. Miklavič, *Edge-girth-regular graphs*,
   European J. Combin. **72** (2018), 70–82, Theorem 4.3.
+* Robert Jajcay, Jorik Jooken, István Porupsánszki, *On vertex-girth-regular graphs:
+  (Non-)existence, bounds and enumeration*, arXiv:2408.14557 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -317,7 +320,7 @@ private lemma splitBipartiteGraph_degree_inl {N m g : ℕ} {H₀ : SimpleGraph (
       { toFun := fun ⟨y, hy⟩ ↦ match y with
           | .inl _ => False.elim hy | .inr (v, _) => (eL u ⟨v, hy.1⟩).2
         invFun := fun k ↦ let p := (eL u).symm (i, k)
-          ⟨.inr (p.1, (eR p.1 ⟨u, p.2.symm⟩).1), ⟨p.2, by simp [p], rfl⟩⟩
+          ⟨.inr (p.val, (eR p.val ⟨u, p.property.symm⟩).1), ⟨p.property, by simp [p], rfl⟩⟩
         left_inv := ?_
         right_inv := fun k ↦ by dsimp; simp }
     rintro ⟨y, hy⟩; rcases y with ⟨u', i'⟩ | ⟨v, j⟩
@@ -327,7 +330,7 @@ private lemma splitBipartiteGraph_degree_inl {N m g : ℕ} {H₀ : SimpleGraph (
         have hpair : (i, (eL u ⟨v, hadj⟩).2) = eL u ⟨v, hadj⟩ := by ext <;> simp [hi]
         rw [hpair, Equiv.symm_apply_apply]
       have hsub : ∀ (p : {w // H₀.Adj u w}) (_ : p = ⟨v, hadj⟩),
-          (eR p.1 ⟨u, p.2.symm⟩).1 = j := by rintro _ rfl; exact hj
+          (eR p.val ⟨u, p.property.symm⟩).1 = j := by rintro _ rfl; exact hj
       exact Subtype.ext (congrArg Sum.inr (Prod.ext (congrArg Subtype.val hp) (hsub _ hp)))
   simpa using heq
 
@@ -399,7 +402,7 @@ private def rightNeighborEmb {N m g : ℕ} (H₀ : SimpleGraph (Fin N))
     (w : Fin N × Fin m) : Fin g ↪ Fin N × Fin g where
   toFun r :=
     let p := (eR w.1).symm (w.2, r)
-    (p.1, (eL p.1 ⟨w.1, p.2.symm⟩).1)
+    (p.val, (eL p.val ⟨w.1, p.property.symm⟩).1)
   inj' r₁ r₂ heq := by
     have hsub : (eR w.1).symm (w.2, r₁) = (eR w.1).symm (w.2, r₂) :=
       Subtype.ext (congrArg Prod.fst heq)
@@ -418,17 +421,17 @@ private lemma splitBipartiteGraph_adj_inl_inr_iff {N m g : ℕ} (H₀ : SimpleGr
     have hpair : (j, r) = eR v ⟨u, hadj.symm⟩ := by ext <;> simp [hj, r]
     have hsymm : (eR v).symm (j, r) = ⟨u, hadj.symm⟩ := by rw [hpair, Equiv.symm_apply_apply]
     refine ⟨r, Prod.ext ?_ ?_⟩
-    · change ((eR v).symm (j, r)).1 = u
+    · change ((eR v).symm (j, r)).val = u
       rw [hsymm]
     · dsimp [rightNeighborEmb]
       have hsub : ∀ (p : {u' : Fin N // H₀.Adj v u'}) (_ : p = ⟨u, hadj.symm⟩),
-          (eL p.1 ⟨v, p.2.symm⟩).1 = (eL u ⟨v, hadj⟩).1 := by
+          (eL p.val ⟨v, p.property.symm⟩).1 = (eL u ⟨v, hadj⟩).1 := by
         rintro _ rfl; rfl
       exact hsub _ hsymm
   · rintro ⟨r, hr⟩
     let p := (eR v).symm (j, r)
-    have hpx : p.1 = u := congrArg Prod.fst hr
-    have hadj : H₀.Adj u v := hpx ▸ p.2.symm
+    have hpx : p.val = u := congrArg Prod.fst hr
+    have hadj : H₀.Adj u v := hpx ▸ p.property.symm
     have hR : (eR v ⟨u, hadj.symm⟩).1 = j := by
       have h1 : eR v p = (j, r) := (eR v).apply_symm_apply (j, r)
       rw [show p = ⟨u, hadj.symm⟩ from Subtype.ext hpx] at h1
@@ -437,7 +440,7 @@ private lemma splitBipartiteGraph_adj_inl_inr_iff {N m g : ℕ} (H₀ : SimpleGr
       have h2 := congrArg Prod.snd hr; dsimp [rightNeighborEmb] at h2
       have hsub : ∀ (u' : Fin N) (_ : u' = u) (h' : H₀.Adj u' v),
           (eL u' ⟨v, h'⟩).1 = (eL u ⟨v, hadj⟩).1 := by rintro _ rfl _; rfl
-      exact (hsub p.1 hpx p.2.symm).symm.trans h2
+      exact (hsub p.val hpx p.property.symm).symm.trans h2
     exact ⟨hadj, hL, hR⟩
 
 private lemma splitBipartiteGraph_unique_right {N m g : ℕ} (H₀ : SimpleGraph (Fin N))
@@ -517,17 +520,17 @@ private lemma cycleReplaceGraph_degree {N m g : ℕ} (H₀ : SimpleGraph (Fin N)
           left_inv := fun ⟨_, _⟩ ↦ rfl
           right_inv := by rintro ⟨(_ | _), h⟩ <;> [exact False.elim h; rfl] }
     rw [hnb, card_neighborSet_eq_degree, splitBipartiteGraph_degree_inl eL eR x.1 x.2]
-  have hidx : ∀ w : R, ∃ r : Fin g, φ w.1 r = x :=
-    fun w ↦ (splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR x w.1).mp w.2
+  have hidx : ∀ w : R, ∃ r : Fin g, φ w.val r = x :=
+    fun w ↦ (splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR x w.val).mp w.property
   let r₀ : R → Fin g := fun w ↦ (hidx w).choose
-  have hr₀ : ∀ w : R, φ w.1 (r₀ w) = x := fun w ↦ (hidx w).choose_spec
+  have hr₀ : ∀ w : R, φ w.val (r₀ w) = x := fun w ↦ (hidx w).choose_spec
   have hstep_adj : ∀ (w : R) (b : Bool),
       (cycleGraph g).Adj (r₀ w) (if b then r₀ w + 1 else r₀ w - 1) := by
     intro w b
     have hmem := cycleGraph_neighborSet_of_le hg (r₀ w)
     cases b <;> · rw [← mem_neighborSet, hmem]; simp
   have hex : ∀ y : Γ.neighborSet x,
-      ∃ (w : R) (b : Bool), φ w.1 (if b then r₀ w + 1 else r₀ w - 1) = y.1 := fun ⟨y, hy⟩ ↦ by
+      ∃ (w : R) (b : Bool), φ w.val (if b then r₀ w + 1 else r₀ w - 1) = y.val := fun ⟨y, hy⟩ ↦ by
     rcases hy with ⟨w, r₁, r₂, hadj, hr₁, hr₂⟩
     have hwB : B.Adj (.inl x) (.inr w) :=
       (splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR x w).mpr ⟨r₁, hr₁⟩
@@ -541,27 +544,27 @@ private lemma cycleReplaceGraph_degree {N m g : ℕ} (H₀ : SimpleGraph (Fin N)
   have hbij : Fintype.card (R × Bool) = Fintype.card (Γ.neighborSet x) := by
     refine Fintype.card_congr
       { toFun := fun ⟨w, b⟩ ↦
-          ⟨φ w.1 (if b then r₀ w + 1 else r₀ w - 1),
-            ⟨w.1, r₀ w, _, hstep_adj w b, hr₀ w, rfl⟩⟩
+          ⟨φ w.val (if b then r₀ w + 1 else r₀ w - 1),
+            ⟨w.val, r₀ w, _, hstep_adj w b, hr₀ w, rfl⟩⟩
         invFun := fun y ↦ ((hex y).choose, (hex y).choose_spec.choose)
         left_inv := ?_
         right_inv := fun y ↦ Subtype.ext (hex y).choose_spec.choose_spec }
     rintro ⟨w₁, b₁⟩
     let y : Γ.neighborSet x :=
-      ⟨φ w₁.1 (if b₁ then r₀ w₁ + 1 else r₀ w₁ - 1),
-        ⟨w₁.1, r₀ w₁, _, hstep_adj w₁ b₁, hr₀ w₁, rfl⟩⟩
+      ⟨φ w₁.val (if b₁ then r₀ w₁ + 1 else r₀ w₁ - 1),
+        ⟨w₁.val, r₀ w₁, _, hstep_adj w₁ b₁, hr₀ w₁, rfl⟩⟩
     let w₂ := (hex y).choose
-    have heq_y : φ w₂.1 (if (hex y).choose_spec.choose then r₀ w₂ + 1 else r₀ w₂ - 1) = y.1 :=
+    have heq_y : φ w₂.val (if (hex y).choose_spec.choose then r₀ w₂ + 1 else r₀ w₂ - 1) = y.val :=
       (hex y).choose_spec.choose_spec
-    have hy_adj : Γ.Adj x y.1 := y.2
+    have hy_adj : Γ.Adj x y.val := y.property
     have hw_eq : w₂ = w₁ := Subtype.ext <|
       splitBipartiteGraph_unique_right H₀ eL eR hg hgirth hy_adj.ne
-        w₂.2 ((splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR _ _).mpr ⟨_, heq_y⟩)
-        w₁.2 ((splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR _ _).mpr ⟨_, rfl⟩)
+        w₂.property ((splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR _ _).mpr ⟨_, heq_y⟩)
+        w₁.property ((splitBipartiteGraph_adj_inl_inr_iff H₀ eL eR _ _).mpr ⟨_, rfl⟩)
     have hb_eq : (hex y).choose_spec.choose = b₁ := by
       have hr_eq : (if (hex y).choose_spec.choose then r₀ w₁ + 1 else r₀ w₁ - 1) =
           (if b₁ then r₀ w₁ + 1 else r₀ w₁ - 1) :=
-        (φ w₁.1).injective (by simpa [hw_eq, w₂, y] using heq_y)
+        (φ w₁.val).injective (by simpa [hw_eq, w₂, y] using heq_y)
       generalize (hex y).choose_spec.choose = b₂ at hr_eq ⊢
       cases b₁ <;> cases b₂ <;> simp only [Bool.false_eq_true, ↓reduceIte] at hr_eq
       · rfl
@@ -611,8 +614,8 @@ private lemma bipartite_altWalk {V₁ V₂ : Type*} {B : SimpleGraph (V₁ ⊕ V
 private lemma bipartite_cycle_of_alt_diff {V₁ V₂ : Type*} {B : SimpleGraph (V₁ ⊕ V₂)}
     {k : ℕ} (hk2 : 2 ≤ k) (v : Fin k → V₁) (w : Fin k → V₂) (hvinj : Function.Injective v)
     (hadj : ∀ t : Fin k, B.Adj (.inl (v t)) (.inr (w t)) ∧
-      B.Adj (.inl (v ⟨(t.1 + 1) % k, Nat.mod_lt _ (by omega)⟩)) (.inr (w t)))
-    (hdiff : ∀ t : Fin k, w t ≠ w ⟨(t.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) :
+      B.Adj (.inl (v ⟨(t.val + 1) % k, Nat.mod_lt _ (by omega)⟩)) (.inr (w t)))
+    (hdiff : ∀ t : Fin k, w t ≠ w ⟨(t.val + 1) % k, Nat.mod_lt _ (by omega)⟩) :
     B.egirth ≤ (2 * k : ℕ∞) := by
   let y : ℕ → V₁ := fun s ↦ v ⟨s % k, Nat.mod_lt _ (by omega)⟩
   let u : ℕ → V₂ := fun s ↦ w ⟨s % k, Nat.mod_lt _ (by omega)⟩
@@ -662,14 +665,15 @@ private lemma bipartite_const_of_alt_adj {V₁ V₂ : Type*} {B : SimpleGraph (V
     ∀ k : ℕ, (hk2 : 2 ≤ k) → (2 * k : ℕ∞) < B.egirth →
       ∀ (v : Fin k → V₁) (w : Fin k → V₂), Function.Injective v →
         (∀ t : Fin k, B.Adj (.inl (v t)) (.inr (w t)) ∧
-          B.Adj (.inl (v ⟨(t.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt t.2)⟩)) (.inr (w t))) →
+          B.Adj (.inl (v ⟨(t.val +
+              1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt t.isLt)⟩)) (.inr (w t))) →
         ∀ t : Fin k, w t = w ⟨0, by omega⟩ := by
   intro k
   induction k using Nat.strongRecOn with
   | ind k ih =>
     intro hk2 hlt v w hvinj hadj
     by_cases hdiff : ∀ t : Fin k,
-        w t ≠ w ⟨(t.1 + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt t.2)⟩
+        w t ≠ w ⟨(t.val + 1) % k, Nat.mod_lt _ (Nat.zero_lt_of_lt t.isLt)⟩
     · exact (not_lt_of_ge (bipartite_cycle_of_alt_diff hk2 v w hvinj hadj hdiff) hlt).elim
     · push Not at hdiff
       obtain ⟨t₀, ht₀⟩ := hdiff
@@ -682,20 +686,20 @@ private lemma bipartite_const_of_alt_adj {V₁ V₂ : Type*} {B : SimpleGraph (V
         let v₁ : Fin k → V₁ := fun i ↦ v (t₀ + i); let w₁ : Fin k → V₂ := fun i ↦ w (t₀ + i)
         have hv₁_inj : Function.Injective v₁ := fun _ _ h ↦ add_left_cancel (hvinj h)
         have hsucc_fin : ∀ i : Fin k,
-            (⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = i + 1 := fun i ↦ by
+            (⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = i + 1 := fun i ↦ by
           ext; simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < k)]
         have hadj₁ : ∀ i : Fin k, B.Adj (.inl (v₁ i)) (.inr (w₁ i)) ∧
             B.Adj (.inl (v₁ (i + 1))) (.inr (w₁ i)) := fun i ↦ by
           have h := hadj (t₀ + i); rwa [hsucc_fin, add_assoc] at h
         have hw₁_01 : w₁ 0 = w₁ 1 := by
           have h := ht₀; rw [hsucc_fin] at h; simpa [w₁] using h
-        let ι : Fin k' → Fin k := fun i ↦ if i.1 = 0 then ⟨0, by omega⟩ else ⟨i.1 + 1, by omega⟩
-        let v' : Fin k' → V₁ := v₁ ∘ ι; let w' : Fin k' → V₂ := fun i ↦ w₁ ⟨i.1 + 1, by omega⟩
+        let ι : Fin k' → Fin k := fun i ↦ if i.val = 0 then ⟨0, by omega⟩ else ⟨i.val + 1, by omega⟩
+        let v' : Fin k' → V₁ := v₁ ∘ ι; let w' : Fin k' → V₂ := fun i ↦ w₁ ⟨i.val + 1, by omega⟩
         have hv'_inj : Function.Injective v' := fun ⟨a, ha⟩ ⟨b, hb⟩ h ↦ by
           have hι := congrArg Fin.val (hv₁_inj h); dsimp [ι] at hι
           split_ifs at hι <;> exact Fin.ext (by dsimp at hι ⊢; omega)
         have hadj' : ∀ i : Fin k', B.Adj (.inl (v' i)) (.inr (w' i)) ∧
-            B.Adj (.inl (v' ⟨(i.1 + 1) % k', Nat.mod_lt _ (Nat.zero_lt_of_lt i.2)⟩))
+            B.Adj (.inl (v' ⟨(i.val + 1) % k', Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩))
               (.inr (w' i)) := by
           intro ⟨i, hi⟩
           by_cases hi0 : i = 0
@@ -744,13 +748,13 @@ private lemma cycleReplaceGraph_cycle_within_block {N m g : ℕ} (H₀ : SimpleG
     (hc : c.IsCycle) (hclen : c.length ≤ g) :
     ∃ w₀ : Fin N × Fin m, ∀ t : Fin c.length,
       (splitBipartiteGraph H₀ eL eR).Adj (.inl (c.getVert t)) (.inr w₀) ∧
-      (splitBipartiteGraph H₀ eL eR).Adj (.inl (c.getVert ((t.1 + 1) % c.length))) (.inr w₀) := by
+      (splitBipartiteGraph H₀ eL eR).Adj (.inl (c.getVert ((t.val + 1) % c.length))) (.inr w₀) := by
   classical
   let B := splitBipartiteGraph H₀ eL eR
   have hc3 : 3 ≤ c.length := hc.three_le_length
   have hex_w : ∀ t : Fin c.length, ∃ w : Fin N × Fin m,
       B.Adj (.inl (c.getVert t)) (.inr w) ∧
-      B.Adj (.inl (c.getVert ((t.1 + 1) % c.length))) (.inr w) := fun ⟨t, ht⟩ ↦ by
+      B.Adj (.inl (c.getVert ((t.val + 1) % c.length))) (.inr w) := fun ⟨t, ht⟩ ↦ by
     rcases c.adj_getVert_succ ht with ⟨w, r₁, r₂, _, hr₁, hr₂⟩
     have hmod : c.getVert ((t + 1) % c.length) = c.getVert (t + 1) := by
       by_cases hlast : t + 1 = c.length
@@ -762,8 +766,7 @@ private lemma cycleReplaceGraph_cycle_within_block {N m g : ℕ} (H₀ : SimpleG
   let v : Fin c.length → Fin N × Fin g := fun t ↦ c.getVert t
   let w : Fin c.length → Fin N × Fin m := fun t ↦ (hex_w t).choose
   have hvinj : Function.Injective v := fun ⟨a, ha⟩ ⟨b, hb⟩ heq ↦
-    Fin.ext (hc.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) heq)
+    Fin.ext (hc.getVert_injOn' ha hb heq)
   have hlt_B : (2 * c.length : ℕ∞) < B.egirth := lt_of_lt_of_le
     (by exact_mod_cast (by omega : 2 * c.length < 2 * g + 1))
     (egirth_splitBipartiteGraph eL eR hgirth)
@@ -820,7 +823,7 @@ private lemma mem_range_emb_of_cycle {N m g : ℕ} (H₀ : SimpleGraph (Fin N))
     (hc : c.IsCycle) {w₀ : Fin N × Fin m}
     (hw₀ : ∀ t : Fin c.length,
       (splitBipartiteGraph H₀ eL eR).Adj (.inl (c.getVert t)) (.inr w₀) ∧
-      (splitBipartiteGraph H₀ eL eR).Adj (.inl (c.getVert ((t.1 + 1) % c.length))) (.inr w₀)) :
+      (splitBipartiteGraph H₀ eL eR).Adj (.inl (c.getVert ((t.val + 1) % c.length))) (.inr w₀)) :
     ∀ z ∈ c.support, ∃ r : Fin g, cycleReplaceEmb H₀ eL eR hg hgirth w₀ r = z := fun z hz ↦ by
   obtain ⟨t, ht, _⟩ := Walk.mem_support_iff_exists_getVert.mp hz
   have hB : (splitBipartiteGraph H₀ eL eR).Adj (.inl z) (.inr w₀) := by

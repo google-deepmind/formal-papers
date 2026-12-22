@@ -5,14 +5,17 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.CStarAlgebra.PureState
+public import TauCeti.Analysis.CStarAlgebra.GNS.Universal
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 public import TauCeti.Analysis.InnerProductSpace.UltraweakTopology
 public import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 
-import PaperLib.Analysis.VonNeumannAlgebra.KaplanskyDensity
+import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
+import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
-import TauCeti.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
+import TauCeti.Analysis.Normed.Module.HahnBanach.Nonarchimedean
+import TauCeti.Analysis.VonNeumannAlgebra.Kaplansky
 
 /-!
 # Enveloping von Neumann Algebra, Non-Unital Kaplansky Density, and Normal Dual Extension
@@ -49,6 +52,11 @@ of this module in `PaperLib.Analysis.CStarAlgebra.BidualMultiplier`.
   `CStarAlgebra.eq_envelopingDualExt_of_ultraweak_continuous`,
   `CStarAlgebra.envelopingDualExt_eq_sum_of_forall_apply_eq`,
   `CStarAlgebra.norm_envelopingDualExt`.
+
+## References
+
+* Antonio M. Peralta, *A note on 2-local representations of C$^*$-algebras*, arXiv:1312.6850
+  (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -68,7 +76,7 @@ respect to `CStarAlgebra.spectralOrder A`. -/
 def EnvelopingHilbert (A : Type u) [NonUnitalCStarAlgebra A] : Type u :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  UniversalGNSSpace A
+  lp (fun φ : TauCeti.stateSpace A ↦ (TauCeti.StateSpace.toPositiveLinearMap φ).GNS) 2
 
 section EnvelopingHilbertInstances
 
@@ -79,20 +87,26 @@ noncomputable instance instNormedAddCommGroupEnvelopingHilbert :
     NormedAddCommGroup (EnvelopingHilbert A) :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  inferInstanceAs (NormedAddCommGroup (UniversalGNSSpace A))
+  inferInstanceAs
+    (NormedAddCommGroup
+      (lp (fun φ : TauCeti.stateSpace A ↦ (TauCeti.StateSpace.toPositiveLinearMap φ).GNS) 2))
 
 /-- Complex inner-product space structure on `EnvelopingHilbert A`. -/
 noncomputable instance instInnerProductSpaceEnvelopingHilbert :
     InnerProductSpace ℂ (EnvelopingHilbert A) :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  inferInstanceAs (InnerProductSpace ℂ (UniversalGNSSpace A))
+  inferInstanceAs
+    (InnerProductSpace ℂ
+      (lp (fun φ : TauCeti.stateSpace A ↦ (TauCeti.StateSpace.toPositiveLinearMap φ).GNS) 2))
 
 /-- Completeness of the universal enveloping Hilbert space `EnvelopingHilbert A`. -/
 instance instCompleteSpaceEnvelopingHilbert : CompleteSpace (EnvelopingHilbert A) :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  inferInstanceAs (CompleteSpace (UniversalGNSSpace A))
+  inferInstanceAs
+    (CompleteSpace
+      (lp (fun φ : TauCeti.stateSpace A ↦ (TauCeti.StateSpace.toPositiveLinearMap φ).GNS) 2))
 
 end EnvelopingHilbertInstances
 
@@ -107,57 +121,31 @@ noncomputable def envelopingRep :
     A →⋆ₙₐ[ℂ] (EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A) :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  gelfandNaimarkRep A
+  TauCeti.gnsUniversalRepresentation A
 
 /-- The universal enveloping representation `envelopingRep A` is injective. -/
 theorem injective_envelopingRep : Function.Injective (envelopingRep A) :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  injective_gelfandNaimarkRep A
+  TauCeti.gnsUniversalRepresentation_injective A
 
 /-- The universal enveloping representation `envelopingRep A` is an isometry. -/
 theorem isometry_envelopingRep : Isometry (envelopingRep A) :=
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  isometry_gelfandNaimarkRep A
+  TauCeti.isometry_gnsUniversalRepresentation A
 
 /-- The universal enveloping representation `envelopingRep A` preserves norms. -/
 @[simp] theorem norm_envelopingRep (a : A) : ‖envelopingRep A a‖ = ‖a‖ :=
-  NonUnitalStarAlgHom.norm_map (envelopingRep A) (injective_envelopingRep A) a
-
-/-- The universal enveloping representation `envelopingRep A` is nondegenerate. -/
-theorem isNondegenerate_envelopingRep : (envelopingRep A).IsNondegenerate := by
   let _ := CStarAlgebra.spectralOrder A
   have _ := CStarAlgebra.spectralOrderedRing A
-  rw [NonUnitalStarAlgHom.isNondegenerate_iff_forall_apply_eq_zero]
-  intro ξ hξ
-  let ξ' : UniversalGNSSpace A := ξ
-  suffices ξ' = 0 from this
-  refine lp.ext (funext fun ω ↦ ?_)
-  have hω0 : ∀ a : A, ω.1.gnsNonUnitalStarAlgHom a (ξ' ω) = 0 := fun a ↦ by
-    have ha0 : (gelfandNaimarkRep A a ξ' : UniversalGNSSpace A) = 0 := hξ a
-    have hpt : (gelfandNaimarkRep A a ξ' : UniversalGNSSpace A) ω = 0 := by
-      rw [ha0]; rfl
-    simpa [gelfandNaimarkRep_apply] using hpt
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  have hinner_zero (b : A) : ⟪ω.1.toGNS b, ξ' ω⟫_ℂ = 0 := by
-    have htend : Tendsto (fun e : A ↦ ω.1.gnsNonUnitalStarAlgHom e (ω.1.toGNS b))
-        (CStarAlgebra.approximateUnit A) (𝓝 (ω.1.toGNS b)) :=
-      ((ω.1.toGNS.continuous.tendsto b).comp (hl.tendsto_mul_right b)).congr fun e ↦ by
-        simp [PositiveLinearMap.toGNS_apply]
-    have htend_in : Tendsto (fun e : A ↦ ⟪ω.1.gnsNonUnitalStarAlgHom e (ω.1.toGNS b), ξ' ω⟫_ℂ)
-        (CStarAlgebra.approximateUnit A) (𝓝 ⟪ω.1.toGNS b, ξ' ω⟫_ℂ) :=
-      htend.inner tendsto_const_nhds
-    have hconst0 : (fun e : A ↦ ⟪ω.1.gnsNonUnitalStarAlgHom e (ω.1.toGNS b), ξ' ω⟫_ℂ) = 0 := by
-      ext e
-      rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
-        ← map_star, hω0 (star e), inner_zero_right, Pi.zero_apply]
-    exact tendsto_nhds_unique htend_in (hconst0 ▸ tendsto_const_nhds)
-  have hdense : ∀ v : ω.1.GNS, ⟪v, ξ' ω⟫_ℂ = 0 := fun v ↦
-    ω.1.denseRange_toGNS.induction_on v
-      (isClosed_eq (continuous_id.inner continuous_const) continuous_const) hinner_zero
-  simpa using inner_self_eq_zero.mp (hdense (ξ' ω))
+  TauCeti.norm_gnsUniversalRepresentation_apply A a
+
+/-- The universal enveloping representation `envelopingRep A` is nondegenerate. -/
+theorem isNondegenerate_envelopingRep : (envelopingRep A).IsNondegenerate :=
+  let _ := CStarAlgebra.spectralOrder A
+  have _ := CStarAlgebra.spectralOrderedRing A
+  TauCeti.isNondegenerate_gnsUniversalRepresentation A
 
 /-- The **enveloping von Neumann algebra** $A'' \subseteq \mathcal{B}(\mathcal{H}_u(A))$
 generated by the universal representation of `A`. -/
@@ -196,10 +184,8 @@ theorem norm_toEnveloping (a : A) : ‖toEnveloping A a‖ = ‖a‖ :=
 
 /-- For a unital $C^*$-algebra `A`, `toEnveloping A 1 = 1`. -/
 @[simp] theorem toEnveloping_one {B : Type u} [CStarAlgebra B] :
-    toEnveloping B 1 = 1 := by
-  let _ := CStarAlgebra.spectralOrder B
-  have _ := CStarAlgebra.spectralOrderedRing B
-  exact Subtype.ext (unitalGelfandNaimarkRep B).map_one'
+    toEnveloping B 1 = 1 :=
+  Subtype.ext (isNondegenerate_envelopingRep B).map_one
 
 /-- Canonical unital $\ast$-embedding $\mathcal{M}(A) \hookrightarrow A''$ of the multiplier
 algebra of `A` into the enveloping von Neumann algebra, via the multiplier extension of
@@ -439,7 +425,7 @@ private lemma closure_sot_envelopingRep_unitBall :
   refine Set.Subset.antisymm (closure_minimal (Set.image_mono ?_)
     (isClosed_sot_envelopingVonNeumann_inter_closedBall A 1)) ?_
   · rintro _ ⟨a, ha, rfl⟩
-    refine ⟨(toEnveloping A a).2, ?_⟩
+    refine ⟨(toEnveloping A a).property, ?_⟩
     rwa [Metric.mem_closedBall, dist_zero_right, norm_envelopingRep,
       ← dist_zero_right, ← Metric.mem_closedBall]
   · rintro _ ⟨x, ⟨hx_vna, hx_ball⟩, rfl⟩
@@ -499,7 +485,7 @@ theorem closure_image_toPointwiseConvergenceCLM_envelopingRep_closedBall {R : �
   · refine Set.Subset.antisymm (closure_minimal (Set.image_mono ?_)
       (isClosed_sot_envelopingVonNeumann_inter_closedBall A R)) ?_
     · rintro _ ⟨a, ha, rfl⟩
-      refine ⟨(toEnveloping A a).2, ?_⟩
+      refine ⟨(toEnveloping A a).property, ?_⟩
       rwa [Metric.mem_closedBall, dist_zero_right, norm_envelopingRep,
         ← dist_zero_right, ← Metric.mem_closedBall]
     · rintro _ ⟨x, ⟨hx_vna, hx_ball⟩, rfl⟩
@@ -547,6 +533,21 @@ private lemma isCompact_image_ultraweakOfCLM_closedBall {H : Type*}
   rw [isCompact_iff_isCompact_univ, hind.isCompact_iff, himg]
   exact ContinuousLinearMapWOT.isCompact_image_ofCLM_closedBall (0 : H →L[ℂ] H) R
 
+private lemma isClosed_image_ultraweakOfCLM_envelopingVonNeumann :
+    IsClosed (TauCeti.ContinuousLinearMapUltraweak.ofCLM ''
+      (envelopingVonNeumann A : Set (EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A))) := by
+  convert (envelopingVonNeumann A).isClosed_image_ofCLM.preimage
+    TauCeti.ContinuousLinearMapUltraweak.continuous_toWOT using 1
+  ext T
+  obtain ⟨x, rfl⟩ : ∃ x : EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A,
+      TauCeti.ContinuousLinearMapUltraweak.ofCLM x = T := ⟨T.toCLM, rfl⟩
+  have hinj : Function.Injective
+      (TauCeti.ContinuousLinearMapUltraweak.ofCLM (𝕜 := ℂ)
+        (E := EnvelopingHilbert A) (F := EnvelopingHilbert A)) :=
+    fun _ _ h ↦ congrArg TauCeti.ContinuousLinearMapUltraweak.toCLM h
+  rw [hinj.mem_set_image, Set.mem_preimage]
+  exact ContinuousLinearMapWOT.ofCLM_injective.mem_set_image.symm
+
 /-- Every closed norm ball of `envelopingVonNeumann A` is compact in the ultraweak operator
 topology. -/
 theorem isCompact_image_ultraweakOfCLM_envelopingVonNeumann_inter_closedBall (R : ℝ) :
@@ -559,7 +560,7 @@ theorem isCompact_image_ultraweakOfCLM_envelopingVonNeumann_inter_closedBall (R 
     fun _ _ h ↦ congrArg TauCeti.ContinuousLinearMapUltraweak.toCLM h
   rw [Set.image_inter hinj]
   exact (isCompact_image_ultraweakOfCLM_closedBall R).inter_left
-    (envelopingVonNeumann A).isClosed_image_ultraweakOfCLM
+    (isClosed_image_ultraweakOfCLM_envelopingVonNeumann A)
 
 /-- **Non-unital Kaplansky density theorem (ultraweak).** For `0 ≤ R`, the ultraweak closure of the
 image of the radius-`R` ball of `A` under `envelopingRep A` equals the radius-`R` ball of the
@@ -579,7 +580,7 @@ theorem closure_image_ultraweakOfCLM_envelopingRep_closedBall {R : ℝ} (hR : 0 
   refine Set.Subset.antisymm (closure_minimal (Set.image_mono ?_)
     (isCompact_image_ultraweakOfCLM_envelopingVonNeumann_inter_closedBall A R).isClosed) ?_
   · rintro _ ⟨a, ha, rfl⟩
-    refine ⟨(toEnveloping A a).2, ?_⟩
+    refine ⟨(toEnveloping A a).property, ?_⟩
     rwa [Metric.mem_closedBall, dist_zero_right, norm_envelopingRep,
       ← dist_zero_right, ← Metric.mem_closedBall]
   · rintro _ ⟨x, ⟨hx_vna, hx_ball⟩, rfl⟩
@@ -592,7 +593,7 @@ theorem closure_image_ultraweakOfCLM_envelopingRep_closedBall {R : ℝ} (hR : 0 
     have hind : IsInducing (B_us.domRestrict fun T ↦ q T.toCLM) :=
       TauCeti.ContinuousLinearMapUltrastrong.isInducing_restrict_toPointwiseConvergenceCLM (C := R)
         (by rintro _ ⟨T, hT, rfl⟩; rwa [Metric.mem_closedBall, dist_zero_right] at hT)
-    let K : Set B_us := {T : B_us | T.1.toCLM ∈ envelopingRep A '' Metric.closedBall 0 R}
+    let K : Set B_us := {T : B_us | T.val.toCLM ∈ envelopingRep A '' Metric.closedBall 0 R}
     have hfK : (B_us.domRestrict fun T ↦ q T.toCLM) '' K =
         q '' (envelopingRep A '' Metric.closedBall 0 R) := by
       ext S
@@ -606,8 +607,8 @@ theorem closure_image_ultraweakOfCLM_envelopingRep_closedBall {R : ℝ} (hR : 0 
       rw [hind.closure_eq_preimage_closure_image, Set.mem_preimage, hfK]
       exact hx_sot
     have hx_us : us x ∈ closure (us '' (envelopingRep A '' Metric.closedBall 0 R)) :=
-      map_mem_closure (f := (Subtype.val : B_us → _)) continuous_subtype_val hx_sub
-        fun T (hT : T ∈ K) ↦ ⟨T.1.toCLM, hT, rfl⟩
+      map_mem_closure (f := (Subtype.val : B_us → _)) continuous_subtypeVal hx_sub
+        fun T (hT : T ∈ K) ↦ ⟨T.val.toCLM, hT, rfl⟩
     exact map_mem_closure (f := fun T : TauCeti.ContinuousLinearMapUltrastrong ℂ _ _ ↦ uw T.toCLM)
       TauCeti.ContinuousLinearMapUltraweak.continuous_ofUltrastrong hx_us
       (by rintro _ ⟨T, hT, rfl⟩; exact ⟨T, hT, rfl⟩)
@@ -619,9 +620,9 @@ theorem closure_image_ultraweakOfCLM_envelopingRep :
     TauCeti.ContinuousLinearMapUltraweak.ofCLM ''
       (envelopingVonNeumann A : Set (EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A)) := by
   refine Set.Subset.antisymm (closure_minimal (Set.image_mono ?_)
-    (envelopingVonNeumann A).isClosed_image_ultraweakOfCLM) ?_
+    (isClosed_image_ultraweakOfCLM_envelopingVonNeumann A)) ?_
   · rintro _ ⟨a, rfl⟩
-    exact (toEnveloping A a).2
+    exact (toEnveloping A a).property
   · rintro _ ⟨x, hx_vna, rfl⟩
     have hx_ball : x ∈ Metric.closedBall 0 ‖x‖ := by simp
     have hcl := closure_image_ultraweakOfCLM_envelopingRep_closedBall A (norm_nonneg x)
@@ -642,121 +643,50 @@ section FunctionalRealization
 
 universe u
 
-private lemma exists_gns_vector_of_state {A : Type u} [NonUnitalCStarAlgebra A]
-    [PartialOrder A] [StarOrderedRing A] (ψ : A →ₚ[ℂ] ℂ)
-    (hψ_norm : ‖(PositiveContinuousLinearMap.ofClass ψ : A →L[ℂ] ℂ)‖ = 1) :
-    ∃ v : ψ.GNS, (∀ a : A, ⟪v, ψ.gnsNonUnitalStarAlgHom a v⟫_ℂ = ψ a) ∧ ‖v‖ ^ 2 = 1 := by
-  let P : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass ψ
-  have hP_norm : ‖(P : A →L[ℂ] ℂ)‖ = 1 := hψ_norm
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  have htend_one : Tendsto (fun e : A ↦ ψ e) (CStarAlgebra.approximateUnit A) (𝓝 (1 : ℂ)) := by
-    simpa [P, hP_norm] using P.tendsto_nhds_opNorm hl
-  have hcauchy : Cauchy (map ψ.toGNS (CStarAlgebra.approximateUnit A)) := by
-    refine Metric.cauchy_iff.mpr ⟨inferInstance, fun ε hε ↦ ?_⟩
-    let δ : ℝ := (ε / 2) ^ 2 / 2
-    have hmem : {e : A | dist (ψ e) 1 < δ} ∈ CStarAlgebra.approximateUnit A :=
-      (Metric.tendsto_nhds.mp htend_one) δ (by positivity)
-    obtain ⟨e₀, ⟨he₀_nn, he₀_lt⟩, hsub⟩ :=
-      (CStarAlgebra.hasBasis_approximateUnit A).mem_iff.mp hmem
-    let S : Set A := {x : A | e₀ ≤ x} ∩ Metric.closedBall 0 1
-    have hS_mem : S ∈ CStarAlgebra.approximateUnit A :=
-      (CStarAlgebra.hasBasis_approximateUnit A).mem_of_mem ⟨he₀_nn, he₀_lt⟩
-    have he₀_S : e₀ ∈ S :=
-      ⟨le_rfl, by rw [Metric.mem_closedBall, dist_zero_right]; exact he₀_lt.le⟩
-    have hdist_e₀ : ∀ x ∈ S, dist (ψ.toGNS x) (ψ.toGNS e₀) < ε / 2 := fun x hx ↦ by
-      let d : A := x - e₀
-      have hd_nn : 0 ≤ d := sub_nonneg.mpr hx.1
-      have hdx : d ≤ x := sub_le_self x he₀_nn
-      have hx_norm : ‖x‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hx.2
-      have hd_norm : ‖d‖ ≤ 1 :=
-        (CStarAlgebra.norm_le_norm_of_le_of_nonneg hdx hd_nn).trans hx_norm
-      have hd_sq : star d * d ≤ d :=
-        (IsSelfAdjoint.of_nonneg hd_nn).star_eq.symm ▸
-          CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hd_nn hd_norm
-      have hψ_le : (‖ψ.toPreGNS d‖ ^ 2 : ℂ) ≤ ψ x - ψ e₀ := by
-        rw [ψ.preGNS_norm_sq, ψ.ofPreGNS_toPreGNS, ← map_sub]
-        exact OrderHomClass.mono ψ hd_sq
-      have hre_le : ‖ψ.toPreGNS d‖ ^ 2 ≤ (ψ x - ψ e₀).re := by
-        simpa [← Complex.ofReal_pow] using (Complex.nonneg_iff.mp (sub_nonneg.mpr hψ_le)).1
-      have hnorm_diff : (ψ x - ψ e₀).re ≤ dist (ψ x) 1 + dist 1 (ψ e₀) :=
-        (Complex.re_le_norm _).trans
-          (dist_eq_norm (ψ x) (ψ e₀) ▸ dist_triangle (ψ x) 1 (ψ e₀))
-      have hlt_sq : ‖ψ.toPreGNS d‖ ^ 2 < (ε / 2) ^ 2 := by
-        have h1 : dist (ψ x) 1 < δ := hsub hx
-        have h2 : dist 1 (ψ e₀) < δ := dist_comm (ψ e₀) 1 ▸ hsub he₀_S
-        have hsum : δ + δ = (ε / 2) ^ 2 := by dsimp [δ]; ring
-        linarith
-      rw [dist_eq_norm, ← map_sub, PositiveLinearMap.toGNS_apply,
-        UniformSpace.Completion.norm_coe]
-      nlinarith [norm_nonneg (ψ.toPreGNS d)]
-    refine ⟨ψ.toGNS '' S, image_mem_map hS_mem, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    calc dist (ψ.toGNS x) (ψ.toGNS y)
-      _ ≤ dist (ψ.toGNS x) (ψ.toGNS e₀) + dist (ψ.toGNS e₀) (ψ.toGNS y) :=
-          dist_triangle _ _ _
-      _ < ε / 2 + ε / 2 :=
-          add_lt_add (hdist_e₀ x hx) (dist_comm (ψ.toGNS y) (ψ.toGNS e₀) ▸ hdist_e₀ y hy)
-      _ = ε := add_halves ε
-  obtain ⟨v, hv⟩ := cauchy_map_iff_exists_tendsto.mp hcauchy
-  have hact (a : A) : ψ.gnsNonUnitalStarAlgHom a v = ψ.toGNS a :=
-    tendsto_nhds_unique (((ψ.gnsNonUnitalStarAlgHom a).continuous.tendsto v).comp hv)
-      (((ψ.toGNS.continuous.tendsto a).comp (hl.tendsto_mul_left a)).congr fun e ↦ by
-        simp [PositiveLinearMap.toGNS_apply])
-  refine ⟨v, fun a ↦ ?_, ?_⟩
-  · rw [hact a]
-    refine tendsto_nhds_unique (hv.inner tendsto_const_nhds) ?_
-    refine (((P : A →L[ℂ] ℂ).continuous.tendsto a).comp (hl.tendsto_mul_right a)).congr' ?_
-    filter_upwards [hl.eventually_star_eq] with e he
-    change ψ (e * a) = ⟪ψ.toGNS e, ψ.toGNS a⟫_ℂ
-    simp [PositiveLinearMap.toGNS_apply, PositiveLinearMap.preGNS_inner_def, he]
-  · have hnorm_tend : Tendsto (fun e : A ↦ ‖ψ.toGNS e‖ ^ 2)
-        (CStarAlgebra.approximateUnit A) (𝓝 (‖v‖ ^ 2)) :=
-      ((continuous_norm.tendsto v).comp hv).pow 2
-    have hsq_eq (e : A) : ‖ψ.toGNS e‖ ^ 2 = ‖ψ (star e * e)‖ := by
-      rw [PositiveLinearMap.toGNS_apply, UniformSpace.Completion.norm_coe,
-        ψ.preGNS_norm_def', ψ.ofPreGNS_toPreGNS, Real.sq_sqrt (norm_nonneg _)]
-    have hle1 : ‖v‖ ^ 2 ≤ 1 := by
-      refine le_of_tendsto hnorm_tend (hl.eventually_norm.mono fun e he ↦ ?_)
-      rw [hsq_eq]
-      calc ‖ψ (star e * e)‖ ≤ ‖(P : A →L[ℂ] ℂ)‖ * ‖star e * e‖ := (P : A →L[ℂ] ℂ).le_opNorm _
-        _ = ‖e‖ ^ 2 := by rw [hP_norm, one_mul, CStarRing.norm_star_mul_self, sq]
-        _ ≤ 1 := by nlinarith [norm_nonneg e]
-    have hge1 : 1 ≤ ‖v‖ ^ 2 := by
-      have htend_sq : Tendsto (fun e : A ↦ ‖ψ e‖ ^ 2)
-          (CStarAlgebra.approximateUnit A) (𝓝 1) := by
-        simpa using ((continuous_norm.tendsto (1 : ℂ)).comp htend_one).pow 2
-      refine le_of_tendsto_of_tendsto htend_sq hnorm_tend (Eventually.of_forall fun e ↦ ?_)
-      dsimp only
-      rw [hsq_eq]
-      simpa [P, hP_norm] using P.norm_map_sq_le_opNorm_mul e
-    exact le_antisymm hle1 hge1
-
 private lemma exists_vector_eq_of_positiveLinearMap_aux {A : Type u} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] (ψ : A →ₚ[ℂ] ℂ)
     (hψ_norm : ‖(PositiveContinuousLinearMap.ofClass ψ : A →L[ℂ] ℂ)‖ = 1) (r : ℝ)
     (hr : 0 < r) :
-    ∃ ξ : UniversalGNSSpace A,
-      (∀ a : A, (r : ℂ) * ψ a = ⟪ξ, gelfandNaimarkRep A a ξ⟫_ℂ) ∧ ‖ξ‖ ^ 2 = r := by
-  let idx : StateIndex A := ⟨ψ, hψ_norm⟩
-  obtain ⟨v, hv_act, hv_norm⟩ := exists_gns_vector_of_state ψ hψ_norm
+    ∃ ξ : lp (fun φ : TauCeti.stateSpace A ↦ (TauCeti.StateSpace.toPositiveLinearMap φ).GNS) 2,
+      (∀ a : A, (r : ℂ) * ψ a = ⟪ξ, TauCeti.gnsUniversalRepresentation A a ξ⟫_ℂ) ∧
+        ‖ξ‖ ^ 2 = r := by
+  let idx : TauCeti.stateSpace A :=
+    ⟨StrongDual.toWeakDual (PositiveContinuousLinearMap.ofClass ψ : A →L[ℂ] ℂ),
+      (PositiveContinuousLinearMap.ofClass ψ).toWeakDual_mem_stateSpace_iff.mpr hψ_norm⟩
+  let P : A →P[ℂ] ℂ :=
+    { toPositiveLinearMap := TauCeti.StateSpace.toPositiveLinearMap idx
+      cont := map_continuous (TauCeti.StateSpace.toPositiveLinearMap idx) }
+  have hP_clm : (P : A →L[ℂ] ℂ) = (PositiveContinuousLinearMap.ofClass ψ : A →L[ℂ] ℂ) := by
+    ext a
+    exact TauCeti.StateSpace.toPositiveLinearMap_apply idx a
+  let v : (TauCeti.StateSpace.toPositiveLinearMap idx).GNS := P.gnsNonUnitalVector
+  have hv_act (a : A) :
+      ⟪v, (TauCeti.StateSpace.toPositiveLinearMap idx).gnsNonUnitalStarAlgHom a v⟫_ℂ = ψ a := by
+    change ⟪P.gnsNonUnitalVector, P.gnsNonUnitalStarAlgHom a P.gnsNonUnitalVector⟫_ℂ = ψ a
+    rw [P.gnsNonUnitalStarAlgHom_apply_gnsNonUnitalVector, P.inner_gnsNonUnitalVector_coe]
+    exact TauCeti.StateSpace.toPositiveLinearMap_apply idx a
+  have hv_norm : ‖v‖ ^ 2 = 1 :=
+    P.norm_gnsNonUnitalVector_sq.trans (by rw [hP_clm, hψ_norm])
   classical
-  let w : idx.1.GNS := (Real.sqrt r : ℂ) • v
-  let ξ : UniversalGNSSpace A := lp.single 2 idx w
+  let w : (TauCeti.StateSpace.toPositiveLinearMap idx).GNS := (Real.sqrt r : ℂ) • v
+  let ξ : lp (fun φ : TauCeti.stateSpace A ↦ (TauCeti.StateSpace.toPositiveLinearMap φ).GNS) 2 :=
+    lp.single 2 idx w
   refine ⟨ξ, fun a ↦ ?_, ?_⟩
-  · have hin : ⟪ξ, gelfandNaimarkRep A a ξ⟫_ℂ = ⟪w, ψ.gnsNonUnitalStarAlgHom a w⟫_ℂ := by
-      have hact_ω : ∀ ω : StateIndex A,
-          (gelfandNaimarkRep A a ξ) ω = ω.1.gnsNonUnitalStarAlgHom a (ξ ω) := fun ω ↦ rfl
+  · have hin :
+        ⟪ξ, TauCeti.gnsUniversalRepresentation A a ξ⟫_ℂ =
+          ⟪w, (TauCeti.StateSpace.toPositiveLinearMap idx).gnsNonUnitalStarAlgHom a w⟫_ℂ := by
       have hsingle_idx : ξ idx = w := by simp [ξ]
-      have hsingle_ne : ∀ ω : StateIndex A, ω ≠ idx → ξ ω = 0 := fun ω hω ↦ by
+      have hsingle_ne : ∀ ω : TauCeti.stateSpace A, ω ≠ idx → ξ ω = 0 := fun ω hω ↦ by
         simp [ξ, hω]
       rw [lp.inner_eq_tsum]
-      have hterm (ω : StateIndex A) :
-          ⟪ξ ω, (gelfandNaimarkRep A a ξ) ω⟫_ℂ =
-            if ω = idx then ⟪w, ψ.gnsNonUnitalStarAlgHom a w⟫_ℂ else 0 := by
-        rw [hact_ω ω]
+      have hterm (ω : TauCeti.stateSpace A) :
+          ⟪ξ ω, (TauCeti.gnsUniversalRepresentation A a ξ) ω⟫_ℂ =
+            if ω = idx then
+              ⟪w, (TauCeti.StateSpace.toPositiveLinearMap idx).gnsNonUnitalStarAlgHom a w⟫_ℂ
+            else 0 := by
+        rw [TauCeti.gnsUniversalRepresentation_apply_apply]
         by_cases hω : ω = idx
-        · subst hω; simp only [ite_true, hsingle_idx]; rfl
+        · subst hω; simp only [ite_true, hsingle_idx]
         · simp [hω, hsingle_ne ω hω]
       simp_rw [hterm]
       simp
@@ -770,9 +700,10 @@ private lemma exists_vector_eq_of_positiveLinearMap_aux {A : Type u} [NonUnitalC
         rw [inner_self_eq_norm_sq_to_K]; push_cast; rfl
       rw [h1, h2]
       have hsingle_idx : ξ idx = w := by simp [ξ]
-      have hsingle_ne : ∀ ω : StateIndex A, ω ≠ idx → ξ ω = 0 := fun ω hω ↦ by simp [ξ, hω]
+      have hsingle_ne : ∀ ω : TauCeti.stateSpace A, ω ≠ idx → ξ ω = 0 := fun ω hω ↦ by
+        simp [ξ, hω]
       rw [lp.inner_eq_tsum]
-      have hterm (ω : StateIndex A) : ⟪ξ ω, ξ ω⟫_ℂ = if ω = idx then ⟪w, w⟫_ℂ else 0 := by
+      have hterm (ω : TauCeti.stateSpace A) : ⟪ξ ω, ξ ω⟫_ℂ = if ω = idx then ⟪w, w⟫_ℂ else 0 := by
         by_cases hω : ω = idx
         · subst hω; simp only [ite_true, hsingle_idx]
         · simp [hω, hsingle_ne ω hω]
@@ -921,8 +852,8 @@ private lemma mem_jordanSet_of_isHermitian_norm_le_one {B : Type u} [CStarAlgebr
   have hh_sa : IsSelfAdjoint h :=
     (by simp [IsSelfAdjoint] : IsSelfAdjoint (2⁻¹ : ℂ)).smul (.add_star_self x)
   have : IsStarNormal h := hh_sa.isStarNormal
-  obtain ⟨φ, hφ_ext, hφ_norm⟩ := TauCeti.exists_mem_extremePoints_stateSpace_norm_eq h
-  have hφ : φ ∈ TauCeti.stateSpace B := hφ_ext.1
+  obtain ⟨φ, hφ, hφ_norm⟩ :=
+    TauCeti.exists_mem_stateSpace_norm_apply_eq_norm_of_isStarNormal h
   have hφ_star (b : B) : φ (star b) = star (φ b) := by
     obtain ⟨ω, -, rfl⟩ := TauCeti.mem_stateSpace_iff_exists_positiveLinearMap.mp hφ
     exact map_star ω b
@@ -1070,9 +1001,9 @@ theorem exists_positiveLinearMap_sub_of_isHermitian {A : Type u} [NonUnitalCStar
       _ = ‖g‖ := by ring
   obtain ⟨Ω₁, Ω₂, hΩ_sub, hΩ_norm⟩ := exists_positiveLinearMap_sub_unital G hG_herm
   let ω₁ : A →ₚ[ℂ] ℂ := PositiveLinearMap.mk₀ (Ω₁.toLinearMap.comp inrLi.toLinearMap)
-    fun a ha ↦ Ω₁.map_nonneg (Unitization.inr_nonneg_iff.mpr ha)
+    fun a ha ↦ Ω₁.map_nonneg ((Unitization.inr_nonneg_iff ℂ).mpr ha)
   let ω₂ : A →ₚ[ℂ] ℂ := PositiveLinearMap.mk₀ (Ω₂.toLinearMap.comp inrLi.toLinearMap)
-    fun a ha ↦ Ω₂.map_nonneg (Unitization.inr_nonneg_iff.mpr ha)
+    fun a ha ↦ Ω₂.map_nonneg ((Unitization.inr_nonneg_iff ℂ).mpr ha)
   have hω₁_le : ‖(PositiveContinuousLinearMap.ofClass ω₁ : A →L[ℂ] ℂ)‖ ≤
       ‖(PositiveContinuousLinearMap.ofClass Ω₁ : A⁺¹ →L[ℂ] ℂ)‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun a ↦ by
@@ -1155,7 +1086,7 @@ private lemma dense_range_toEnveloping_ultraweak (A : Type u) [NonUnitalCStarAlg
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨envelopingRep A a, ⟨a, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨_, ⟨a, rfl⟩, rfl⟩
   rw [himg, closure_image_ultraweakOfCLM_envelopingRep A]
-  exact ⟨x.1.toCLM, x.2, rfl⟩
+  exact ⟨x.val.toCLM, x.property, rfl⟩
 
 /-- Any two ultraweakly continuous maps on `envelopingVonNeumann A` into a Hausdorff space that
 agree on `toEnveloping A` coincide on all of `envelopingVonNeumann A`. -/
@@ -1171,13 +1102,13 @@ theorem eq_of_ultraweak_continuous_of_toEnveloping_eq (A : Type u) [NonUnitalCSt
       g₂ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (envelopingRep A a),
         VonNeumannAlgebra.subset_adjoin _ ⟨a, rfl⟩⟩)
     (x : envelopingVonNeumann A) :
-    g₁ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.2⟩ =
-      g₂ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.2⟩ := by
+    g₁ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.property⟩ =
+      g₂ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.property⟩ := by
   exact closure_minimal
     (by rintro _ ⟨a, rfl⟩; exact heq a)
     (isClosed_eq hg₁ hg₂)
     (dense_range_toEnveloping_ultraweak A
-      ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.2⟩)
+      ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.property⟩)
 
 variable {A : Type u} [NonUnitalCStarAlgebra A]
 
@@ -1217,20 +1148,20 @@ private lemma continuous_vectorMatrixCoeff_ultraweak {N : ℕ}
     Continuous fun x : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      vectorMatrixCoeff ξ η ⟨x.1.toCLM, x.2⟩ := by
+      vectorMatrixCoeff ξ η ⟨x.val.toCLM, x.property⟩ := by
   simp only [vectorMatrixCoeff_apply]
   have hterm (i : Fin N) :
       Continuous fun x : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
           (EnvelopingHilbert A) (EnvelopingHilbert A) //
           T.toCLM ∈ envelopingVonNeumann A} ↦
-        ⟪η i, x.1.toCLM (ξ i)⟫_ℂ :=
+        ⟪η i, x.val.toCLM (ξ i)⟫_ℂ :=
     (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (ξ i) (η i)).comp
-      (TauCeti.ContinuousLinearMapUltraweak.continuous_toWOT.comp continuous_subtype_val)
+      (TauCeti.ContinuousLinearMapUltraweak.continuous_toWOT.comp continuous_subtypeVal)
   classical
   refine Finset.induction_on (Finset.univ : Finset (Fin N))
     (by simpa using continuous_const) fun i s hi hs ↦ ?_
   refine (Continuous.add (hterm i) hs).congr fun x ↦ ?_
-  exact (Finset.sum_insert hi (f := fun j : Fin N ↦ ⟪η j, x.1.toCLM (ξ j)⟫_ℂ)).symm
+  exact (Finset.sum_insert hi (f := fun j : Fin N ↦ ⟪η j, x.val.toCLM (ξ j)⟫_ℂ)).symm
 
 /-- Unique ultraweakly continuous extension
 `envelopingDualExt f : StrongDual ℂ (envelopingVonNeumann A)` of a bounded linear functional
@@ -1251,7 +1182,7 @@ theorem continuous_envelopingDualExt_ultraweak (f : StrongDual ℂ A) :
     Continuous fun x : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      envelopingDualExt f ⟨x.1.toCLM, x.2⟩ := by
+      envelopingDualExt f ⟨x.val.toCLM, x.property⟩ := by
   dsimp only [envelopingDualExt]
   exact continuous_vectorMatrixCoeff_ultraweak _ _
 
@@ -1262,7 +1193,7 @@ theorem eq_envelopingDualExt_of_ultraweak_continuous (f : StrongDual ℂ A)
     {g : envelopingVonNeumann A → ℂ}
     (hg_cont : Continuous fun x : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
-        T.toCLM ∈ envelopingVonNeumann A} ↦ g ⟨x.1.toCLM, x.2⟩)
+        T.toCLM ∈ envelopingVonNeumann A} ↦ g ⟨x.val.toCLM, x.property⟩)
     (hg_ext : ∀ a : A, g (toEnveloping A a) = f a) (x : envelopingVonNeumann A) :
     g x = envelopingDualExt f x :=
   eq_of_ultraweak_continuous_of_toEnveloping_eq A hg_cont
@@ -1315,7 +1246,7 @@ theorem envelopingDualExt_eq_sum_of_forall_apply_eq {f : StrongDual ℂ A} {N : 
     · let y : envelopingVonNeumann A := ((‖x‖⁻¹ : ℝ) : ℂ) • x
       have hy_ball : (y : EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A) ∈
           (envelopingVonNeumann A : Set _) ∩ Metric.closedBall 0 1 := by
-        refine ⟨y.2, ?_⟩
+        refine ⟨y.property, ?_⟩
         rw [Metric.mem_closedBall, dist_zero_right]
         change ‖y‖ ≤ 1
         rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr hx_pos.le),
@@ -1323,10 +1254,10 @@ theorem envelopingDualExt_eq_sum_of_forall_apply_eq {f : StrongDual ℂ A} {N : 
       let U := {T : TauCeti.ContinuousLinearMapUltraweak ℂ
           (EnvelopingHilbert A) (EnvelopingHilbert A) //
           T.toCLM ∈ envelopingVonNeumann A}
-      let S₀ : Set U := {T : U | T.1.toCLM ∈ envelopingRep A '' Metric.closedBall 0 1}
+      let S₀ : Set U := {T : U | T.val.toCLM ∈ envelopingRep A '' Metric.closedBall 0 1}
       have hind : IsInducing (Subtype.val : U → _) := ⟨rfl⟩
       have hy_cl : (⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM
-          (y : EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A), y.2⟩ : U) ∈ closure S₀ := by
+          (y : EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A), y.property⟩ : U) ∈ closure S₀ := by
         rw [hind.closure_eq_preimage_closure_image, Set.mem_preimage]
         have himg : (Subtype.val : U → _) '' S₀ =
             TauCeti.ContinuousLinearMapUltraweak.ofCLM ''
@@ -1343,9 +1274,9 @@ theorem envelopingDualExt_eq_sum_of_forall_apply_eq {f : StrongDual ℂ A} {N : 
           (isClosed_le (continuous_norm.comp (continuous_envelopingDualExt_ultraweak f))
             continuous_const) hy_cl
         rintro T ⟨a, ha, haT⟩
-        have hTeq : (⟨T.1.toCLM, T.2⟩ : envelopingVonNeumann A) = toEnveloping A a :=
+        have hTeq : (⟨T.val.toCLM, T.property⟩ : envelopingVonNeumann A) = toEnveloping A a :=
           Subtype.ext haT.symm
-        change ‖envelopingDualExt f ⟨T.1.toCLM, T.2⟩‖ ≤ ‖f‖
+        change ‖envelopingDualExt f ⟨T.val.toCLM, T.property⟩‖ ≤ ‖f‖
         rw [hTeq, envelopingDualExt_toEnveloping]
         rw [Metric.mem_closedBall, dist_zero_right] at ha
         exact (f.le_opNorm a).trans (mul_le_of_le_one_right (norm_nonneg f) ha)

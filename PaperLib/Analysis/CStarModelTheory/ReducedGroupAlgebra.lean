@@ -332,7 +332,7 @@ lemma subtype_injective : Function.Injective (subtype Γ) :=
   Subtype.val_injective
 
 lemma subtype_isometry : Isometry (subtype Γ) :=
-  isometry_subtype_coe
+  isometry_subtypeVal
 
 @[simp, grind =]
 lemma norm_subtype (x : ReducedGroupCStarAlgebra Γ) : ‖subtype Γ x‖ = ‖x‖ :=
@@ -352,8 +352,7 @@ instance instNontrivial : Nontrivial (ReducedGroupCStarAlgebra Γ) := by
     simpa only [map_one, map_zero] using congrArg (subtype Γ) h10
   have heval := congrArg (fun T : L2Group Γ →L[ℂ] L2Group Γ ↦
     T (lp.single 2 (1 : Γ) (1 : ℂ)) (1 : Γ)) hsub
-  simp only [one_apply_eq_self, zero_apply, lp.coeFn_zero,
-    Pi.zero_apply, lp.single_apply_self] at heval
+  simp only [one_apply_eq_self, zero_apply, lp.single_apply_self] at heval
   exact one_ne_zero heval
 
 end ReducedGroupCStarAlgebra
@@ -380,7 +379,7 @@ theorem denseRange_canonicalQuotient : DenseRange (canonicalQuotient Γ) := by
   intro x
   rw [Metric.mem_closure_range_iff]
   intro ε hε
-  obtain ⟨y, hy, hdist⟩ := Metric.mem_closure_iff.mp x.2 ε hε
+  obtain ⟨y, hy, hdist⟩ := Metric.mem_closure_iff.mp x.property ε hε
   rcases hy with ⟨z, rfl⟩
   exact ⟨z, hdist⟩
 
@@ -491,7 +490,7 @@ theorem commute_rightRegular_of_mem_reducedGroupCStarAlgebra
     (T : ReducedGroupCStarAlgebra Γ) (k : Γ) :
     (T : L2Group Γ →L[ℂ] L2Group Γ) * (rightRegularEquiv k : L2Group Γ →L[ℂ] L2Group Γ) =
       (rightRegularEquiv k : L2Group Γ →L[ℂ] L2Group Γ) * (T : L2Group Γ →L[ℂ] L2Group Γ) := by
-  have hmem : (T : L2Group Γ →L[ℂ] L2Group Γ) ∈ closure (Set.range (leftRegularHom Γ)) := T.2
+  have hmem : (T : L2Group Γ →L[ℂ] L2Group Γ) ∈ closure (Set.range (leftRegularHom Γ)) := T.property
   refine closure_minimal ?_
     (isClosed_eq (continuous_id.mul continuous_const) (continuous_const.mul continuous_id)) hmem
   rintro _ ⟨x, rfl⟩

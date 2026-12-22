@@ -122,7 +122,7 @@ theorem spineVertex_def (n : ℕ) (i : Fin (n + 1)) : spineVertex.{u} n i =
 /-- Underlying `0`-simplex in `Δ[n]` of `spineVertex n i`. -/
 @[simp, grind =]
 theorem spineVertex_coe (n : ℕ) (i : Fin (n + 1)) :
-    (spineVertex.{u} n i).1 = stdSimplex.obj₀Equiv.symm i := rfl
+    (spineVertex.{u} n i).val = stdSimplex.obj₀Equiv.symm i := rfl
 
 /-- The `i`-th principal edge of `spineSubcomplex (m + 1)` as a `1`-simplex. -/
 @[expose]
@@ -136,7 +136,7 @@ theorem spineArrow_def {m : ℕ} (i : Fin (m + 1)) :
 /-- Underlying `1`-simplex in `Δ[m + 1]` of `spineArrow i`. -/
 @[simp, grind =]
 theorem spineArrow_coe {m : ℕ} (i : Fin (m + 1)) :
-    (spineArrow.{u} i).1 = SSet.yonedaEquiv (stdSimplex.{u}.map (mkOfSucc i)) := by
+    (spineArrow.{u} i).val = SSet.yonedaEquiv (stdSimplex.{u}.map (mkOfSucc i)) := by
   rw [spineArrow, Subcomplex.yonedaEquiv_coe, spineEdge_ι]
 
 /-- The tautological simplicial path of length `n` in `spineSubcomplex n`. -/
@@ -149,13 +149,13 @@ def spineId' (n : ℕ) : (spineSubcomplex.{u} n : SSet.{u}).Path n :=
   | m + 1 =>
     { vertex := spineVertex (m + 1), arrow := spineArrow
       arrow_src := fun i ↦ Subtype.ext <| by
-        change Δ[m + 1].δ 1 (spineArrow i).1 = (spineVertex (m + 1) i.castSucc).1
+        change Δ[m + 1].δ 1 (spineArrow i).val = (spineVertex (m + 1) i.castSucc).val
         rw [spineArrow_coe, spineVertex_coe, ← stdSimplex.yonedaEquiv_δ_comp,
           show stdSimplex.δ (1 : Fin 2) = stdSimplex.map (SimplexCategory.δ 1) from rfl,
           ← stdSimplex.map_comp, δ_one_mkOfSucc]
         exact obj₀Equiv.injective (Fin.ext rfl)
       arrow_tgt := fun i ↦ Subtype.ext <| by
-        change Δ[m + 1].δ 0 (spineArrow i).1 = (spineVertex (m + 1) i.succ).1
+        change Δ[m + 1].δ 0 (spineArrow i).val = (spineVertex (m + 1) i.succ).val
         rw [spineArrow_coe, spineVertex_coe, ← stdSimplex.yonedaEquiv_δ_comp,
           show stdSimplex.δ (0 : Fin 2) = stdSimplex.map (SimplexCategory.δ 0) from rfl,
           ← stdSimplex.map_comp, δ_zero_mkOfSucc]
@@ -252,7 +252,7 @@ private noncomputable def spineMulticofork {X : SSet.{u}} {m : ℕ} (p : X.Path 
     change Subcomplex.homOfLE hle₁ ≫ π i = Subcomplex.homOfLE hle₂ ≫ π j
     by_cases hS : S = ∅
     · ext ⟨⟨d⟩⟩ ⟨x, hx⟩; have hmem : x 0 ∈ S := (mem_face_iff _ _).mp hx 0; simp [hS] at hmem
-    · obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+    · obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp hS
       have hvi : v = i.castSucc ∨ v = i.succ := by simpa [S] using (Finset.mem_inter.mp hv).1
       have hvj : v = j.castSucc ∨ v = j.succ := by simpa [S] using (Finset.mem_inter.mp hv).2
       have hij_val : i.val < j.val := hij
@@ -422,7 +422,7 @@ private noncomputable def index (s : SpineStepIndex m) : Fin (s.dim + 2) :=
 private theorem orderEmbOfFin_index (s : SpineStepIndex m) :
     s.verts₁.orderEmbOfFin s.card_verts₁ s.index = (Fin.last (m + 1)).castSucc := by
   change ((s.verts₁.orderIsoOfFin s.card_verts₁)
-    ((s.verts₁.orderIsoOfFin s.card_verts₁).symm _)).1 = _
+    ((s.verts₁.orderIsoOfFin s.card_verts₁).symm _)).val = _
   rw [OrderIso.apply_symm_apply]
 
 private theorem δ_index_simplex₁ (s : SpineStepIndex m) :
@@ -1052,7 +1052,7 @@ theorem not_isStrictSegal_singReal : ¬ singReal.{u}.IsStrictSegal := by
   intro _
   have hΛ : Λ[2, 1] ≤ ∂Δ[2] := by
     rw [horn_eq_iSup, boundary_eq_iSup]
-    exact iSup_le fun j ↦ le_iSup (fun k : Fin 3 ↦ stdSimplex.face {k}ᶜ) j.1
+    exact iSup_le fun j ↦ le_iSup (fun k : Fin 3 ↦ stdSimplex.face {k}ᶜ) j.val
   have hhorn : Λ[2, 1].ι ≫ singRealBump.{u} =
       Λ[2, 1].ι ≫ (stdSimplex.isTerminalObj₀.from Δ[2] ≫ singRealZero.{u}) := by
     rw [← Subcomplex.homOfLE_ι hΛ, Category.assoc, Category.assoc, boundaryTwoIsPullback.w,
@@ -1065,7 +1065,7 @@ theorem not_isStrictSegal_singReal : ¬ singReal.{u}.IsStrictSegal := by
   obtain ⟨s, hs, -⟩ := IsPullback.exists_lift hpb (𝟙 Δ[2]) (stdSimplex.isTerminalObj₀.from Δ[2]) rfl
   have hmem : SSet.yonedaEquiv (𝟙 (Δ[2] : SSet.{u})) ∈
       (∂Δ[2] : (Δ[2] : SSet.{u}).Subcomplex).obj (op ⦋2⦌) := by
-    rw [← hs, SSet.yonedaEquiv_comp]; exact (s.app (op ⦋2⦌) (SSet.yonedaEquiv (𝟙 Δ[2]))).2
+    rw [← hs, SSet.yonedaEquiv_comp]; exact (s.app (op ⦋2⦌) (SSet.yonedaEquiv (𝟙 Δ[2]))).property
   exact stdSimplex.notMem_boundary 2 hmem
 
 end SSet

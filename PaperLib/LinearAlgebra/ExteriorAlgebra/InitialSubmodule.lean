@@ -34,6 +34,12 @@ submodules `initialSubmodule`, Hilbert-function invariance, and componentwise sp
   `ExteriorAlgebra.finrank_quotientPiece_initialIdeal_eq`
 - `ExteriorAlgebra.exists_isHomogeneous_not_isIdealDirectSum_initialSubmodule`,
   `ExteriorAlgebra.exists_isIdealDirectSum_not_isMonomialSubmodule_initialSubmodule`
+
+## References
+
+* Jan Snellman, *Hilbert functions over the exterior algebra and f-vectors in higher rank I:
+  Amata-Crupi monomial modules, Kozlov polytopes, and r-vectors of simplicial complexes*,
+  arXiv:2609.23605 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,7 +138,8 @@ theorem isHomogeneous_span_freeGrading [Finite ι] (d : ι → ℤ) (s : Set (ι
     refine Submodule.sum_mem _ fun p _ ↦ ?_
     have hmem : (DirectSum.decompose ℬ a q : ExteriorAlgebra R V) •
         (DirectSum.decompose G.piece y p : ι → ExteriorAlgebra R V) ∈ G.piece (q + p) :=
-      SetLike.GradedSMul.smul_mem (DirectSum.decompose ℬ a q).2 (DirectSum.decompose G.piece y p).2
+      SetLike.GradedSMul.smul_mem
+        (DirectSum.decompose ℬ a q).property (DirectSum.decompose G.piece y p).property
     by_cases hqp : q + p = j
     · subst hqp; rw [DirectSum.decompose_of_mem_same G.piece hmem]
       exact Submodule.smul_mem _ _ (ih p)
@@ -152,13 +159,13 @@ theorem coe_decompose_freeGrading_apply [Finite ι] (d : ι → ℤ) (x : ι →
   by_cases hj : j ∈ (DirectSum.decompose G.piece x).support
   · rw [Finset.sum_eq_single j _ fun hnot ↦ (hnot hj).elim]
     · exact DirectSum.decompose_of_mem_same ℬ
-        ((mem_freeGrading_piece_iff d j _).mp (DirectSum.decompose G.piece x j).2 i)
+        ((mem_freeGrading_piece_iff d j _).mp (DirectSum.decompose G.piece x j).property i)
     · intro k _ hkj; exact DirectSum.decompose_of_mem_ne ℬ
-        ((mem_freeGrading_piece_iff d k _).mp (DirectSum.decompose G.piece x k).2 i)
+        ((mem_freeGrading_piece_iff d k _).mp (DirectSum.decompose G.piece x k).property i)
         fun h ↦ hkj (sub_left_injective h)
   · rw [DFinsupp.notMem_support_iff.mp hj, ZeroMemClass.coe_zero, Pi.zero_apply]
     refine Finset.sum_eq_zero fun k hk ↦ DirectSum.decompose_of_mem_ne ℬ
-      ((mem_freeGrading_piece_iff d k _).mp (DirectSum.decompose G.piece x k).2 i)
+      ((mem_freeGrading_piece_iff d k _).mp (DirectSum.decompose G.piece x k).property i)
       fun h ↦ hj ((sub_left_injective h) ▸ hk)
 
 section FreeBasis
@@ -202,10 +209,10 @@ variable {k V ι : Type*} [Field k] [AddCommGroup V] [Module k V]
 private noncomputable def freeGradingPieceEquiv [Finite ι] (d : ι → ℤ) (j : ℤ) :
     (freeGrading k V d).piece j ≃ₗ[k]
       ∀ i : ι, (TauCeti.ExteriorAlgebra.integerGrading k V (j - d i)) where
-  toFun x i := ⟨x.1 i, (mem_freeGrading_piece_iff d j x.1).mp x.2 i⟩
+  toFun x i := ⟨x.val i, (mem_freeGrading_piece_iff d j x.val).mp x.property i⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun f := ⟨fun i ↦ (f i).1, (mem_freeGrading_piece_iff d j _).mpr fun i ↦ (f i).2⟩
+  invFun f := ⟨fun i ↦ (f i).val, (mem_freeGrading_piece_iff d j _).mpr fun i ↦ (f i).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -250,9 +257,9 @@ theorem finrank_quotient_piece_add_finrank_submodule_piece [Finite ι] [Module.F
       Module.finrank k ((freeGrading k V d).piece j) := by
   let G := freeGrading k V d
   let q : G.piece j →ₗ[k] (G.quotient M hM).piece j :=
-    { toFun := fun x ↦ ⟨M.mkQ x.1, G.mk_mem_quotient_piece M hM x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (M.mkQ.map_add x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext ((M.mkQ.restrictScalars k).map_smul r x.1) }
+    { toFun := fun x ↦ ⟨M.mkQ x.val, G.mk_mem_quotient_piece M hM x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (M.mkQ.map_add x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext ((M.mkQ.restrictScalars k).map_smul r x.val) }
   have hsurj : Function.Surjective q := by
     rintro ⟨y, hy⟩; obtain ⟨x, hx, rfl⟩ := (G.mem_quotient_piece_iff M hM).mp hy
     exact ⟨⟨x, hx⟩, rfl⟩
@@ -486,7 +493,7 @@ private noncomputable def directSumQuotientPieceEquiv (d : ι → ℤ)
       rw [TauCeti.ExteriorAlgebra.integerGrading_of_neg (not_le.mp hpos), Submodule.mem_bot] at ha
       simp [ha]
   have exPre : ∀ i (y : S i), ∃ a ∈ TauCeti.ExteriorAlgebra.integerGrading k V (j - d i),
-      Ideal.Quotient.mk (I i) a = y.1 := fun i ⟨y, hy⟩ ↦ by
+      Ideal.Quotient.mk (I i) a = y.val := fun i ⟨y, hy⟩ ↦ by
     by_cases hpos : 0 ≤ j - d i
     · simp only [S, hpos, ↓reduceIte] at hy
       obtain ⟨a, ha, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hy
@@ -495,11 +502,11 @@ private noncomputable def directSumQuotientPieceEquiv (d : ι → ℤ)
     · simp only [S, hpos, ↓reduceIte, Submodule.mem_bot] at hy
       exact ⟨0, Submodule.zero_mem _, by simp [hy]⟩
   let φ : G.piece j →ₗ[k] (∀ i : ι, S i) :=
-    { toFun := fun x i ↦ ⟨Ideal.Quotient.mk (I i) (x.1 i),
-        memS i (x.1 i) ((mem_freeGrading_piece_iff d j _).mp x.2 i)⟩
+    { toFun := fun x i ↦ ⟨Ideal.Quotient.mk (I i) (x.val i),
+        memS i (x.val i) ((mem_freeGrading_piece_iff d j _).mp x.property i)⟩
       map_add' := fun _ _ ↦ funext fun _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun r x ↦ funext fun i ↦ Subtype.ext <| by
-        change Ideal.Quotient.mk (I i) (r • x.1 i) = r • Ideal.Quotient.mk (I i) (x.1 i)
+        change Ideal.Quotient.mk (I i) (r • x.val i) = r • Ideal.Quotient.mk (I i) (x.val i)
         rw [← Ideal.Quotient.mkₐ_eq_mk k (I i), ← map_smul] }
   have hker : LinearMap.ker φ = ((M.restrictScalars k).comap (G.piece j).subtype) := by
     ext x; rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype,
@@ -508,26 +515,28 @@ private noncomputable def directSumQuotientPieceEquiv (d : ι → ℤ)
     simp only [Pi.zero_apply, Subtype.ext_iff, ZeroMemClass.coe_zero]
     exact Ideal.Quotient.eq_zero_iff_mem
   let toF : (G.quotient M hM).piece j →ₗ[k] (∀ i : ι, S i) :=
-    { toFun := fun y ↦ φ ⟨_, (Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y.2)).1⟩
+    { toFun := fun y ↦
+        φ ⟨_, (Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y.property)).1⟩
       map_add' := fun y₁ y₂ ↦ by
-        have h1 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y₁.2)
-        have h2 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y₂.2)
-        have h3 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp (y₁ + y₂).2)
+        have h1 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y₁.property)
+        have h2 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y₂.property)
+        have h3 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp (y₁ + y₂).property)
         change φ ⟨_, h3.1⟩ = φ ⟨_, h1.1⟩ + φ ⟨_, h2.1⟩
         rw [← map_add, ← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, hker]
         change Classical.choose _ - (Classical.choose _ + Classical.choose _) ∈ M
         rw [← Submodule.Quotient.eq, Submodule.Quotient.mk_add, h3.2, h1.2, h2.2]; rfl
       map_smul' := fun r y ↦ by
-        have h1 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y.2)
-        have hr := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp (r • y).2)
+        have h1 := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp y.property)
+        have hr := Classical.choose_spec ((G.mem_quotient_piece_iff M hM).mp (r • y).property)
         change φ ⟨_, hr.1⟩ = r • φ ⟨_, h1.1⟩
         rw [← map_smul, ← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, hker]
         change Classical.choose _ - r • Classical.choose _ ∈ M; rw [← Submodule.Quotient.eq, hr.2]
         have hmk : (Submodule.Quotient.mk (r • Classical.choose
-            ((G.mem_quotient_piece_iff M hM).mp y.2)) : (ι → ExteriorAlgebra k V) ⧸ M) =
-            r • Submodule.Quotient.mk (Classical.choose ((G.mem_quotient_piece_iff M hM).mp y.2)) :=
+            ((G.mem_quotient_piece_iff M hM).mp y.property)) : (ι → ExteriorAlgebra k V) ⧸ M) =
+            r • Submodule.Quotient.mk
+              (Classical.choose ((G.mem_quotient_piece_iff M hM).mp y.property)) :=
           (Submodule.Quotient.mk_smul M r _).symm
-        change (r • y).1 = _; rw [hmk, h1.2]; rfl }
+        change (r • y).val = _; rw [hmk, h1.2]; rfl }
   have htoF_mk : ∀ (x : ι → ExteriorAlgebra k V) (hx : x ∈ G.piece j),
       toF ⟨Submodule.Quotient.mk x, G.mk_mem_quotient_piece M hM hx⟩ = φ ⟨x, hx⟩ := fun x hx ↦ by
     have hy' := Classical.choose_spec
@@ -763,9 +772,9 @@ private lemma repr_basis_smul_freeBasis_eq_zero_of_lt (m : ExteriorFreeMonomialO
   by_cases hτ : Disjoint τ ρ
   · obtain ⟨u, hu⟩ := basis_smul_freeBasis_of_disjoint b (j := j) hτ
     have hlt' := m.disjoint_union_lt hτ hdisj hlt
-    rw [hu, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+    rw [hu, map_smul, Module.Basis.repr_self, smul_apply,
       Finsupp.single_eq_of_ne hlt'.ne.symm, smul_zero]
-  · rw [basis_smul_freeBasis_of_not_disjoint b hτ, map_zero, Finsupp.zero_apply]
+  · rw [basis_smul_freeBasis_of_not_disjoint b hτ, map_zero, zero_apply]
 
 /-- Multiplying a nonzero element `x` on the left by `b.ExteriorAlgebra τ` when `τ` is disjoint
 from the leading monomial's set `σ` preserves nonvanishing and shifts the leading monomial to
@@ -784,29 +793,29 @@ theorem leadingMonomial_smul_basis_of_disjoint (m : ExteriorFreeMonomialOrder κ
     exact Finset.sum_congr rfl fun q _ ↦
       smul_comm (b.ExteriorAlgebra τ) ((freeBasis b).repr x q) (freeBasis b q)
   have hcoeff : (freeBasis b).repr (b.ExteriorAlgebra τ • x) (i, τ ∪ σ) ≠ 0 := by
-    rw [hsum, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
+    rw [hsum, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
     have hmem : (i, σ) ∈ ((freeBasis b).repr x).support := hlm ▸ leadingMonomial_mem_support m b hx
     rw [Finset.sum_eq_single (i, σ)]
     · obtain ⟨u, hu⟩ := basis_smul_freeBasis_of_disjoint b (j := i) hdisj
-      rw [map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply, hu, map_smul,
-        Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul,
+      rw [map_smul, FunLike.evalAddMonoidHom_apply, smul_apply, hu, map_smul,
+        Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same, smul_eq_mul,
         smul_eq_mul, mul_one]
       have hu_ne : (u : k) ≠ 0 := by rcases Int.units_eq_one_or u with rfl | rfl <;> simp
       exact mul_ne_zero (hlm ▸ repr_leadingMonomial_ne_zero m b hx) hu_ne
     · intro ⟨j, ρ⟩ hq hne
       have hlt : m.ord.lt (j, ρ) (i, σ) :=
         hlm ▸ lt_leadingMonomial_of_mem_support_of_ne m b hx hq (hlm ▸ hne)
-      rw [map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply,
+      rw [map_smul, FunLike.evalAddMonoidHom_apply, smul_apply,
         repr_basis_smul_freeBasis_eq_zero_of_lt m b hdisj hlt, smul_zero]
     · intro hnot; exact (hnot hmem).elim
   have hne : b.ExteriorAlgebra τ • x ≠ 0 := fun h0 ↦
-    hcoeff (by rw [h0, map_zero, Finsupp.zero_apply])
+    hcoeff (by rw [h0, map_zero, zero_apply])
   refine ⟨hne, leadingMonomial_eq_of_le m b hne (Finsupp.mem_support_iff.mpr hcoeff) fun p hp ↦ ?_⟩
   by_contra hnot; have hgt : m.ord.lt (i, τ ∪ σ) p := not_le.mp hnot
   have hzero : (freeBasis b).repr (b.ExteriorAlgebra τ • x) p = 0 := by
-    rw [hsum, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
+    rw [hsum, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
     refine Finset.sum_eq_zero fun ⟨j, ρ⟩ hq ↦ ?_
-    rw [map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply]
+    rw [map_smul, FunLike.evalAddMonoidHom_apply, smul_apply]
     by_cases hτ : Disjoint τ ρ
     · obtain ⟨u, hu⟩ := basis_smul_freeBasis_of_disjoint b (j := j) hτ
       have hle : m.ord.le (j, τ ∪ ρ) (i, τ ∪ σ) := by
@@ -815,9 +824,9 @@ theorem leadingMonomial_smul_basis_of_disjoint (m : ExteriorFreeMonomialOrder κ
         · exact (m.disjoint_union_lt hτ hdisj
             (hlm ▸ lt_leadingMonomial_of_mem_support_of_ne m b hx hq (hlm ▸ heq))).le
       have hne_p : (j, τ ∪ ρ) ≠ p := (lt_of_le_of_lt hle hgt).ne
-      rw [hu, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+      rw [hu, map_smul, Module.Basis.repr_self, smul_apply,
         Finsupp.single_eq_of_ne hne_p.symm, smul_zero, smul_zero]
-    · rw [basis_smul_freeBasis_of_not_disjoint b hτ, map_zero, Finsupp.zero_apply, smul_zero]
+    · rw [basis_smul_freeBasis_of_not_disjoint b hτ, map_zero, zero_apply, smul_zero]
   exact Finsupp.mem_support_iff.mp hp hzero
 
 /-- Set of leading monomials `(i, σ) : ι × Finset κ` of nonzero elements in `M`. -/
@@ -897,7 +906,7 @@ private lemma degree_eq_of_mem_freeGrading_piece_support (b : Module.Basis κ k 
     have hsupp : σ ∈ (b.ExteriorAlgebra.repr (x i)).support :=
       Finsupp.mem_support_iff.mpr (by simpa using hσ)
     have hsum : x i = ((b.exteriorPower n).repr ⟨x i, hxi⟩).sum
-        fun s r ↦ r • b.ExteriorAlgebra s.1 := by
+        fun s r ↦ r • b.ExteriorAlgebra s.val := by
       have hs := congrArg (⋀[k]^n V).subtype
         ((b.exteriorPower n).linearCombination_repr ⟨x i, hxi⟩).symm
       rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum] at hs
@@ -905,7 +914,7 @@ private lemma degree_eq_of_mem_freeGrading_piece_support (b : Module.Basis κ k 
       rw [Submodule.coe_subtype, SetLike.val_smul, ← ExteriorAlgebra.basis_eq_coe_basis]
     have hmem_span : x i ∈ Submodule.span k (b.ExteriorAlgebra '' Set.powersetCard κ n) := by
       rw [hsum, Finsupp.sum]; exact Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _
-        (Submodule.subset_span ⟨s.1, s.2, rfl⟩)
+        (Submodule.subset_span ⟨s.val, s.property, rfl⟩)
     have hcard : σ.card = n := (b.ExteriorAlgebra.mem_span_image.mp hmem_span) hsupp
     omega
 
@@ -918,20 +927,20 @@ private lemma repr_decompose_freeGrading_eq (b : Module.Basis κ k V) (d : ι �
   have hsum : (freeBasis b).repr x q = ∑ j' ∈ (DirectSum.decompose G.piece x).support,
       (freeBasis b).repr (DirectSum.decompose G.piece x j' : ι → ExteriorAlgebra k V) q := by
     conv_lhs => rw [← DirectSum.sum_support_decompose G.piece x]
-    rw [map_sum, ← Finsupp.applyAddHom_apply, map_sum]; rfl
+    rw [map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]; rfl
   rw [hsum]; by_cases hj : j ∈ (DirectSum.decompose G.piece x).support
   · rw [Finset.sum_eq_single j _ fun hnot ↦ (hnot hj).elim]; intro j' _ hj'; by_contra hne0
     exact hj' ((degree_eq_of_mem_freeGrading_piece_support b d
-      (DirectSum.decompose G.piece x j').2 hne0).symm.trans hq)
+      (DirectSum.decompose G.piece x j').property hne0).symm.trans hq)
   · rw [DFinsupp.notMem_support_iff.mp hj, ZeroMemClass.coe_zero, map_zero,
-      Finsupp.zero_apply, eq_comm]
+      zero_apply, eq_comm]
     refine Finset.sum_eq_zero fun j' hj' ↦ ?_; by_contra hne0
     exact hj ((degree_eq_of_mem_freeGrading_piece_support b d
-      (DirectSum.decompose G.piece x j').2 hne0).symm.trans hq ▸ hj')
+      (DirectSum.decompose G.piece x j').property hne0).symm.trans hq ▸ hj')
 
 private lemma linearIndependent_echelon (m : ExteriorFreeMonomialOrder κ ι)
     (b : Module.Basis κ k V) {S : Set (ι × Finset κ)} (y : S → (ι → ExteriorAlgebra k V))
-    (hy_ne : ∀ p, y p ≠ 0) (hy_lm : ∀ p, leadingMonomial m b (y p) (hy_ne p) = p.1) :
+    (hy_ne : ∀ p, y p ≠ 0) (hy_lm : ∀ p, leadingMonomial m b (y p) (hy_ne p) = p.val) :
     LinearIndependent k y := by
   let _ := m.ord; refine linearIndependent_iff.mpr fun l hl ↦ ?_; ext p; by_contra hne0
   have hsupp : l.support.Nonempty := ⟨p, Finsupp.mem_support_iff.mpr hne0⟩
@@ -939,15 +948,15 @@ private lemma linearIndependent_echelon (m : ExteriorFreeMonomialOrder κ ι)
   have hp₀_ne : l p₀ ≠ 0 := Finsupp.mem_support_iff.mp (Finset.max'_mem _ hsupp)
   have h0' : (∑ q ∈ l.support, l q • y q) = 0 := by
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hl
-  have hcoeff0 := congrArg (fun z ↦ (freeBasis b).repr z p₀.1) h0'
-  rw [map_sum, ← Finsupp.applyAddHom_apply, map_sum, map_zero, Finsupp.zero_apply,
+  have hcoeff0 := congrArg (fun z ↦ (freeBasis b).repr z p₀.val) h0'
+  rw [map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum, map_zero, zero_apply,
     Finset.sum_eq_single p₀] at hcoeff0
-  · rw [map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul, ← hy_lm p₀] at hcoeff0
+  · rw [map_smul, FunLike.evalAddMonoidHom_apply, smul_apply, smul_eq_mul, ← hy_lm p₀] at hcoeff0
     exact (mul_ne_zero hp₀_ne (repr_leadingMonomial_ne_zero m b (hy_ne p₀))) hcoeff0
   · intro q hq hqp₀
-    have hlt : m.ord.lt q.1 p₀.1 :=
+    have hlt : m.ord.lt q.val p₀.val :=
       lt_of_le_of_ne (Finset.le_max' _ q hq) (fun h ↦ hqp₀ (Subtype.ext h))
-    rw [map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply,
+    rw [map_smul, FunLike.evalAddMonoidHom_apply, smul_apply,
       repr_eq_zero_of_leadingMonomial_lt m b (hy_ne q) (hy_lm q ▸ hlt), smul_zero]
   · intro hnot; exact (hnot (Finset.max'_mem _ hsupp)).elim
 
@@ -960,7 +969,7 @@ private lemma span_echelon_eq (m : ExteriorFreeMonomialOrder κ ι) (b : Module.
         leadingMonomial m b (z : ι → ExteriorAlgebra k V) hne ∈ Sj)
     (y : Sj → ((freeGrading k V d).submodule M hM).piece j)
     (hy_ne : ∀ p, (y p : ι → ExteriorAlgebra k V) ≠ 0)
-    (hy_lm : ∀ p, leadingMonomial m b (y p : ι → ExteriorAlgebra k V) (hy_ne p) = p.1) :
+    (hy_lm : ∀ p, leadingMonomial m b (y p : ι → ExteriorAlgebra k V) (hy_ne p) = p.val) :
     Submodule.span k (Set.range y) = ⊤ := by
   let G := freeGrading k V d; let _ := m.ord; rw [eq_top_iff]; intro z _
   let P (p : ι × Finset κ) : Prop := ∀ z : (G.submodule M hM).piece j,
@@ -983,7 +992,7 @@ private lemma span_echelon_eq (m : ExteriorFreeMonomialOrder κ ι) (b : Module.
           rintro rfl; refine Finsupp.mem_support_iff.mp hs ?_
           change (freeBasis b).repr ((z : ι → ExteriorAlgebra k V) -
             r • (y ⟨q, hq_mem⟩ : ι → ExteriorAlgebra k V)) q = 0
-          rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul]; dsimp only [r]
+          rw [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul]; dsimp only [r]
           have hdenom : (freeBasis b).repr (y ⟨q, hq_mem⟩ : ι → ExteriorAlgebra k V) q ≠ 0 := by
             have hne_lm := repr_leadingMonomial_ne_zero m b (hy_ne ⟨q, hq_mem⟩)
             rw [hy_lm ⟨q, hq_mem⟩] at hne_lm; exact hne_lm
@@ -993,7 +1002,7 @@ private lemma span_echelon_eq (m : ExteriorFreeMonomialOrder κ ι) (b : Module.
           refine Finsupp.mem_support_iff.mp hs ?_
           change (freeBasis b).repr ((z : ι → ExteriorAlgebra k V) -
             r • (y ⟨q, hq_mem⟩ : ι → ExteriorAlgebra k V)) s = 0
-          rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul,
+          rw [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
             repr_eq_zero_of_leadingMonomial_lt m b h0 hlt_qs,
             repr_eq_zero_of_leadingMonomial_lt m b (hy_ne ⟨q, hq_mem⟩)
               ((hy_lm ⟨q, hq_mem⟩).symm ▸ hlt_qs), mul_zero, sub_zero]
@@ -1038,14 +1047,14 @@ theorem finrank_submodule_piece_initialSubmodule_eq [Finite κ] (m : ExteriorFre
         obtain ⟨x, hxM, hxne, rfl⟩ := ((freeBasis b).mem_span_image.mp
           ((mem_initialSubmodule_iff m b M y).mp hyM)) hp
         let xj := (DirectSum.decompose G.piece x j : ι → ExteriorAlgebra k V)
-        have hxjG : xj ∈ G.piece j := (DirectSum.decompose G.piece x j).2
+        have hxjG : xj ∈ G.piece j := (DirectSum.decompose G.piece x j).property
         have hdeg : d (leadingMonomial m b x hxne).1 +
             ((leadingMonomial m b x hxne).2.card : ℤ) = j :=
           degree_eq_of_mem_freeGrading_piece_support b d hyG (Finsupp.mem_support_iff.mp hp)
         have hrepr_xj := repr_decompose_freeGrading_eq b d x j hdeg
         have hxj_ne : xj ≠ 0 := by
           intro h0; change (DirectSum.decompose G.piece x j : ι → ExteriorAlgebra k V) = 0 at h0
-          rw [h0, map_zero, Finsupp.zero_apply] at hrepr_xj
+          rw [h0, map_zero, zero_apply] at hrepr_xj
           exact repr_leadingMonomial_ne_zero m b hxne hrepr_xj.symm
         have hxj_lm : leadingMonomial m b xj hxj_ne = leadingMonomial m b x hxne := by
           refine leadingMonomial_eq_of_le m b hxj_ne (Finsupp.mem_support_iff.mpr ?_) fun q hq ↦ ?_
@@ -1066,7 +1075,7 @@ theorem finrank_submodule_piece_initialSubmodule_eq [Finite κ] (m : ExteriorFre
         rw [← hSj_deg p hp]; exact freeBasis_mem_freeGrading b d p.1 p.2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hex : ∀ p : Sj, ∃ y : (G.submodule M hM).piece j, ∃ hne : (y : ι → ExteriorAlgebra k V) ≠ 0,
-      leadingMonomial m b (y : ι → ExteriorAlgebra k V) hne = p.1 := by
+      leadingMonomial m b (y : ι → ExteriorAlgebra k V) hne = p.val := by
     rintro ⟨p, x, hxG, hxM, hxne, hlm⟩
     exact ⟨⟨⟨x, hxM⟩, by simpa [G.submodule_piece] using hxG⟩, hxne, hlm⟩
   let y (p : Sj) := Classical.choose (hex p)
@@ -1082,7 +1091,8 @@ theorem finrank_submodule_piece_initialSubmodule_eq [Finite κ] (m : ExteriorFre
   have hmap : (Submodule.span k (freeBasis b '' Sj)).map (freeBasis b).repr.toLinearMap =
       Finsupp.supported k k Sj := by
     rw [Submodule.map_span, Finsupp.supported_eq_span_single]; congr 1; ext v
-    simp only [Set.mem_image, LinearEquiv.coe_coe, exists_exists_and_eq_and, Module.Basis.repr_self]
+    simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and,
+      Module.Basis.repr_self]
   let eFin : Submodule.span k (freeBasis b '' Sj) ≃ₗ[k] (Sj →₀ k) :=
     ((Submodule.equivMapOfInjective (freeBasis b).repr.toLinearMap
         (freeBasis b).repr.injective _).trans
@@ -1170,7 +1180,7 @@ theorem initialSubmodule_directSumSubmodule (m : ExteriorFreeMonomialOrder κ ι
     have hxi_ne : (fun _ : Unit ↦ x i) ≠ 0 := fun h0 ↦ by
       have hc := repr_leadingMonomial_ne_zero m b hxne
       rw [hlm, freeBasis_repr_apply, show x i = 0 from congrFun h0 (),
-        map_zero, Finsupp.zero_apply] at hc; exact hc rfl
+        map_zero, zero_apply] at hc; exact hc rfl
     refine ⟨x i, (mem_directSumSubmodule_iff _ _).mp hxM i, hxi_ne,
       leadingMonomial_eq_of_le (m.restrict i) b hxi_ne ?_ fun ⟨⟨⟩, τ⟩ hτ ↦ ?_⟩
     · have hsupp' := leadingMonomial_mem_support m b hxne; rw [hlm] at hsupp'
@@ -1314,7 +1324,7 @@ theorem exists_isHomogeneous_not_isIdealDirectSum_initialSubmodule (k : Type*) [
         change (b.ExteriorAlgebra.repr 1) σ ≠ 0 at hσ
         rw [show (1 : E) = b.ExteriorAlgebra ∅ by simp [ExteriorAlgebra.basis_apply],
           Module.Basis.repr_self, Finsupp.single_apply] at hσ
-        by_contra hne; simp at hσ; exact hne hσ.symm
+        by_contra hne; exact hσ (ite_eq_right hne)
       subst hσ0; fin_cases i
       · exact ord_lt_le pot.ord
           ((ExteriorFreeMonomialOrder.pot_ord_lt_iff (0 : Fin 2) (1 : Fin 2) ∅ ∅).mpr
@@ -1452,7 +1462,7 @@ theorem exists_isIdealDirectSum_not_isMonomialSubmodule_initialSubmodule (k : Ty
             rw [Finsupp.mem_support_iff, freeBasis_repr_apply] at hσ
             change (b.ExteriorAlgebra.repr (b.ExteriorAlgebra {1})) σ ≠ 0 at hσ
             rw [Module.Basis.repr_self, Finsupp.single_apply] at hσ
-            by_contra hne; simp at hσ; exact hne hσ.symm
+            simpa using hσ
           exact hσ' ▸ ord_le_refl pot.ord ((0 : Fin 2), ({1} : Finset (Fin 2)))
         · rw [Finsupp.mem_support_iff, freeBasis_repr_apply] at hσ; simp [x] at hσ
     exact Submodule.subset_span ⟨(0, {1}), ⟨x, hxM, hxne, hlm⟩, rfl⟩

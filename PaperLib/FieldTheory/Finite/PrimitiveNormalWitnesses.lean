@@ -42,6 +42,12 @@ All results are proved under standard Lean axioms.
 - `PaperLib.FiniteField.exists_isPrimitiveRoot_and_isNormalElement_of_card_four_finrank_three`
 - `PaperLib.FiniteField.exists_isPrimitiveRoot_and_isNormalElement_of_card_three_finrank_four`
 - `PaperLib.FiniteField.exists_isPrimitiveRoot_and_isNormalElement_of_card_five_finrank_four`
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -68,16 +74,16 @@ private lemma exists_ringEquiv_commutes_of_ringEquiv
   let _ : Fintype E' := Fintype.ofFinite E'
   have hFcard : Fintype.card E = Fintype.card E' := by
     simpa only [Nat.card_eq_fintype_card] using hcard
-  let algF : Algebra F E' := RingHom.toAlgebra ((algebraMap F' E').comp φ₀.toRingHom)
-  have hsp1 : IsSplittingField F E (X ^ Fintype.card E - X) :=
+  let _ : Algebra F E' := RingHom.toAlgebra ((algebraMap F' E').comp φ₀.toRingHom)
+  have _ : IsSplittingField F E (X ^ Fintype.card E - X) :=
     FiniteField.isSplittingField_sub E F
-  have hsp2 : @IsSplittingField F E' _ _ algF (X ^ Fintype.card E - X) :=
-    hFcard ▸ @FiniteField.isSplittingField_sub E' F _ _ _ algF
+  have _ : IsSplittingField F E' (X ^ Fintype.card E - X) :=
+    hFcard ▸ FiniteField.isSplittingField_sub E' F
   let e₁ : E ≃ₐ[F] SplittingField (X ^ Fintype.card E - X : F[X]) :=
-    @IsSplittingField.algEquiv F E _ _ _ (X ^ Fintype.card E - X) hsp1
-  let e₂ : @AlgEquiv F E' (SplittingField (X ^ Fintype.card E - X : F[X])) _ _ _ algF _ :=
-    @IsSplittingField.algEquiv F E' _ _ algF (X ^ Fintype.card E - X) hsp2
-  let ψ : @AlgEquiv F E' E _ _ _ algF _ := e₂.trans e₁.symm
+    IsSplittingField.algEquiv E (X ^ Fintype.card E - X)
+  let e₂ : E' ≃ₐ[F] SplittingField (X ^ Fintype.card E - X : F[X]) :=
+    IsSplittingField.algEquiv E' (X ^ Fintype.card E - X)
+  let ψ : E' ≃ₐ[F] E := e₂.trans e₁.symm
   exact ⟨ψ.toRingEquiv, fun c ↦ ψ.commutes c⟩
 
 /-- Transfer of simultaneous primitive normal elements across a ring isomorphism `φ₀ : F ≃+* F'`

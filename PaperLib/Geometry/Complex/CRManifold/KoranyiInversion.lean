@@ -44,6 +44,8 @@ horizontal $(1, 0)$ derivative $(Z \iota_1)(p) = -\overline{u(p)} / u(p)^2$.
 - W. M. Goldman, *Complex Hyperbolic Geometry*, Oxford University Press, 1999.
 - L. Capogna, D. Danielli, S. D. Pauls, and J. T. Tyson, *An Introduction to the Heisenberg Group
   and the Sub-Riemannian Isoperimetric Problem*, Birkhäuser, 2007.
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

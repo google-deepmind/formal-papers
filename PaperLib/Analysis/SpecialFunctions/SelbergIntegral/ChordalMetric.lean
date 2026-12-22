@@ -41,6 +41,11 @@ negative-exponent radial annulus bounds.
 * `Real.realRootDist`, `Real.realPairDist`, `Real.real_root_annulus_bound_pos`,
   `Real.real_root_annulus_bound_neg`, `Real.real_pair_annulus_bound_pos`,
   `Real.real_pair_annulus_bound_neg`: $(0, 1)$-restricted root/pair distances and annulus bounds.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,9 +70,9 @@ theorem onePointChordalDist_nonneg (u v : OnePoint ℂ) : 0 ≤ onePointChordalD
 /-- `Complex.onePointChordalDist` is bounded above by $1$. -/
 theorem onePointChordalDist_le_one (u v : OnePoint ℂ) : onePointChordalDist u v ≤ 1 := by
   have hu : ‖(OnePoint.homeomorphSphere u : EuclideanSpace ℝ (Fin 3))‖ = 1 := by
-    simpa using (OnePoint.homeomorphSphere u).2
+    simpa using (OnePoint.homeomorphSphere u).property
   have hv : ‖(OnePoint.homeomorphSphere v : EuclideanSpace ℝ (Fin 3))‖ = 1 := by
-    simpa using (OnePoint.homeomorphSphere v).2
+    simpa using (OnePoint.homeomorphSphere v).property
   have h : dist (OnePoint.homeomorphSphere u : EuclideanSpace ℝ (Fin 3))
       (OnePoint.homeomorphSphere v : EuclideanSpace ℝ (Fin 3)) ≤ 2 :=
     (dist_le_norm_add_norm _ _).trans_eq (by rw [hu, hv]; norm_num)
@@ -92,7 +97,7 @@ theorem onePointChordalDist_triangle (u v w : OnePoint ℂ) :
 private lemma continuous_homeomorphSphere_coe :
     Continuous (fun z : ℂ ↦ (OnePoint.homeomorphSphere (z : OnePoint ℂ) :
       EuclideanSpace ℝ (Fin 3))) :=
-  continuous_subtype_val.comp (OnePoint.homeomorphSphere.continuous.comp OnePoint.continuous_coe)
+  continuous_subtypeVal.comp (OnePoint.homeomorphSphere.continuous.comp OnePoint.continuous_coe)
 
 /-- Measurability of `fun z : ℂ ↦ onePointChordalDist z u`. -/
 theorem measurable_chordalDist_coe (u : OnePoint ℂ) :

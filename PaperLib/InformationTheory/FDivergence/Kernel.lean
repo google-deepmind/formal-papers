@@ -31,6 +31,12 @@ distributions.
   `(r : ℝ) < q` from a strict Bernoulli $f$-divergence bound.
 * `InformationTheory.exists_bernoulli_fDiv_strictMono_witness`: explicit non-vacuity witness on
   `Bool` for `f(t) = (t - 1) ^ 2`.
+
+## References
+
+* Raghav Bongole, Amirreza Zamani, Tobias J. Oechtering, Mikael Skoglund, *Risk level dependent
+  Minimax Quantile lower bounds for Interactive Statistical Decision Making*, arXiv:2510.05808
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,13 +245,13 @@ private lemma fDiv_bernoulliMeasure_le_of_convex_comb {f : ℝ → ℝ}
       ENNReal.ofReal a * fDivIntegrand f ((r : ℝ) / (p : ℝ)) := by
     rw [hratio_t]
     have hc := fDivIntegrand_convex_comb hf hf1
-      (div_nonneg r.2.1 hp0.le) zero_le_one ha0 hb0 hab
+      (div_nonneg r.property.1 hp0.le) zero_le_one ha0 hb0 hab
     rwa [fDivIntegrand_one hf1, mul_zero, add_zero] at hc
   have h_f : fDivIntegrand f ((1 - (q : ℝ)) / (1 - (p : ℝ))) ≤
       ENNReal.ofReal a * fDivIntegrand f ((1 - (r : ℝ)) / (1 - (p : ℝ))) := by
     rw [hratio_f]
     have hc := fDivIntegrand_convex_comb hf hf1
-      (div_nonneg (sub_nonneg.mpr r.2.2) (sub_pos.mpr hp1).le) zero_le_one ha0 hb0 hab
+      (div_nonneg (sub_nonneg.mpr r.property.2) (sub_pos.mpr hp1).le) zero_le_one ha0 hb0 hab
     rwa [fDivIntegrand_one hf1, mul_zero, add_zero] at hc
   rw [fDiv_bernoulliMeasure_eq_of_pos_lt_one f hp0 hp1 q,
     fDiv_bernoulliMeasure_eq_of_pos_lt_one f hp0 hp1 r]
@@ -276,17 +282,18 @@ theorem fDiv_bernoulliMeasure_mono_left_of_le {f : ℝ → ℝ}
       fDiv f (bernoulliMeasure true false r) (bernoulliMeasure true false p) := by
   rcases eq_or_lt_of_le hpq with hpq_eq | hpq_lt
   · rw [← Subtype.ext hpq_eq, fDiv_self hf1]; exact zero_le
-  rcases eq_or_lt_of_le p.2.1 with hp0 | hp0
+  rcases eq_or_lt_of_le p.property.1 with hp0 | hp0
   · have hp_zero : p = 0 := Subtype.ext hp0.symm
-    rw [hp_zero, fDiv_of_not_ac f (not_ac_bernoulliMeasure_zero (p.2.1.trans_lt hpq_lt)),
-      fDiv_of_not_ac f (not_ac_bernoulliMeasure_zero (p.2.1.trans_lt (hpq_lt.trans_le hqr)))]
+    rw [hp_zero, fDiv_of_not_ac f (not_ac_bernoulliMeasure_zero (p.property.1.trans_lt hpq_lt)),
+      fDiv_of_not_ac f (not_ac_bernoulliMeasure_zero (p.property.1.trans_lt (hpq_lt.trans_le hqr)))]
   have hpr : 0 < (r : ℝ) - p := sub_pos.mpr (hpq_lt.trans_le hqr)
   set a : ℝ := ((q : ℝ) - p) / ((r : ℝ) - p)
   have ha0 : 0 ≤ a := div_nonneg (sub_nonneg.mpr hpq_lt.le) hpr.le
   have ha1 : a ≤ 1 := div_le_one_of_le₀ (sub_le_sub_right hqr p) hpr.le
   have hcomb : (q : ℝ) = a * (r : ℝ) + (1 - a) * (p : ℝ) := by
     dsimp [a]; field_simp [hpr.ne']; ring
-  exact fDiv_bernoulliMeasure_le_of_convex_comb hf hf1 hp0 (hpq_lt.trans_le q.2.2) ha0 ha1 hcomb
+  exact fDiv_bernoulliMeasure_le_of_convex_comb hf hf1 hp0
+      (hpq_lt.trans_le q.property.2) ha0 ha1 hcomb
 
 /-- **Left-tail antitonicity of Bernoulli $f$-divergences**: for `f` convex on `(0, ∞)`
 with `f 1 = 0` and `p, q, r : unitInterval` satisfying `(r : ℝ) ≤ q` and `(q : ℝ) ≤ p`,
@@ -299,17 +306,17 @@ theorem fDiv_bernoulliMeasure_antitone_left_of_le {f : ℝ → ℝ}
       fDiv f (bernoulliMeasure true false r) (bernoulliMeasure true false p) := by
   rcases eq_or_lt_of_le hqp with hqp_eq | hqp_lt
   · rw [Subtype.ext hqp_eq, fDiv_self hf1]; exact zero_le
-  rcases eq_or_lt_of_le p.2.2 with hp1 | hp1
+  rcases eq_or_lt_of_le p.property.2 with hp1 | hp1
   · have hp_one : p = 1 := Subtype.ext hp1
-    rw [hp_one, fDiv_of_not_ac f (not_ac_bernoulliMeasure_one (hqp_lt.trans_le p.2.2)),
-      fDiv_of_not_ac f (not_ac_bernoulliMeasure_one ((hrq.trans_lt hqp_lt).trans_le p.2.2))]
+    rw [hp_one, fDiv_of_not_ac f (not_ac_bernoulliMeasure_one (hqp_lt.trans_le p.property.2)),
+      fDiv_of_not_ac f (not_ac_bernoulliMeasure_one ((hrq.trans_lt hqp_lt).trans_le p.property.2))]
   have hrp : 0 < (p : ℝ) - r := sub_pos.mpr (hrq.trans_lt hqp_lt)
   set a : ℝ := ((p : ℝ) - q) / ((p : ℝ) - r)
   have ha0 : 0 ≤ a := div_nonneg (sub_nonneg.mpr hqp_lt.le) hrp.le
   have ha1 : a ≤ 1 := div_le_one_of_le₀ (sub_le_sub_left hrq p) hrp.le
   have hcomb : (q : ℝ) = a * (r : ℝ) + (1 - a) * (p : ℝ) := by
     dsimp [a]; field_simp [hrp.ne']; ring
-  exact fDiv_bernoulliMeasure_le_of_convex_comb hf hf1 (r.2.1.trans_lt (hrq.trans_lt hqp_lt))
+  exact fDiv_bernoulliMeasure_le_of_convex_comb hf hf1 (r.property.1.trans_lt (hrq.trans_lt hqp_lt))
     hp1 ha0 ha1 hcomb
 
 /-- **Strict upper-tail parameter inversion from Bernoulli $f$-divergence**: for `f` convex

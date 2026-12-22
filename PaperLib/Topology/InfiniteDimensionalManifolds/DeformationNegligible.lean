@@ -57,6 +57,11 @@ elementary positive and negative witnesses:
   `TopologicalSpace.not_isDeformationNegligible_singleton_half_unitInterval`,
   `TopologicalSpace.not_isDeformationNegligible_true_bool`: concrete positive and negative
   witnesses.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -229,7 +234,8 @@ action identity $H(H(x, t), s) = H(x, \min(s + t, 1))$ for all $x \in X$ and $s,
 def IsAdditiveHomotopy {X : Type*} [TopologicalSpace X] (H : C(X × unitInterval, X)) : Prop :=
   ∀ x (s t : unitInterval),
     H (H (x, t), s) =
-      H (x, ⟨min ((s : ℝ) + t) 1, le_min (add_nonneg s.2.1 t.2.1) zero_le_one, min_le_right _ _⟩)
+      H (x, ⟨min ((s : ℝ) +
+          t) 1, le_min (add_nonneg s.property.1 t.property.1) zero_le_one, min_le_right _ _⟩)
 
 /-- Definitional characterization of `TopologicalSpace.IsAdditiveHomotopy`. -/
 @[simp, grind =]
@@ -238,7 +244,7 @@ lemma isAdditiveHomotopy_iff {X : Type*} [TopologicalSpace X] (H : C(X × unitIn
       ∀ x (s t : unitInterval),
         H (H (x, t), s) =
           H (x, ⟨min ((s : ℝ) + t) 1,
-            le_min (add_nonneg s.2.1 t.2.1) zero_le_one, min_le_right _ _⟩) :=
+            le_min (add_nonneg s.property.1 t.property.1) zero_le_one, min_le_right _ _⟩) :=
   Iff.rfl
 
 /-- A subset $X$ of a topological space $M$ is *additively deformation-negligible* if $X$ is
@@ -416,7 +422,7 @@ theorem IsAbsoluteRetractForMetrizable.compl_of_isDeformationNegligible {M : Typ
     IsAbsoluteRetractForMetrizable ↥(Xᶜ) := by
   refine isAbsoluteRetractForMetrizable_of_metrizableSpace_of_extensor fun Z _ _ A hA f ↦ ?_
   obtain ⟨H, hH0, hHX⟩ := hX.exists_homotopy
-  let fM : C(A, M) := ⟨fun a ↦ (f a).1, continuous_subtype_val.comp f.continuous⟩
+  let fM : C(A, M) := ⟨fun a ↦ (f a).val, continuous_subtypeVal.comp f.continuous⟩
   obtain ⟨g, hg⟩ := hM.exists_extension hA fM
   have hφ_ex : ∃ φ : C(Z, unitInterval), ∀ z, φ z = 0 ↔ z ∈ A := by
     rcases A.eq_empty_or_nonempty with rfl | hAne
@@ -428,19 +434,19 @@ theorem IsAbsoluteRetractForMetrizable.compl_of_isDeformationNegligible {M : Typ
     intro z
     by_cases hz : z ∈ A
     · have hφ0 : φ z = 0 := (hφ z).mpr hz
-      have hga : g z = (f ⟨z, hz⟩).1 := congrArg Subtype.val (rfl) ▸
+      have hga : g z = (f ⟨z, hz⟩).val := congrArg Subtype.val (rfl) ▸
         congrArg (fun k : C(A, M) ↦ k ⟨z, hz⟩) hg
       rw [hφ0, hH0, hga]
-      exact (f ⟨z, hz⟩).2
+      exact (f ⟨z, hz⟩).property
     · have hφpos : 0 < (φ z : ℝ) := by
         have hne : φ z ≠ 0 := mt (hφ z).mp hz
-        exact lt_of_le_of_ne (φ z).2.1 (fun h0 ↦ hne (Subtype.ext h0.symm))
+        exact lt_of_le_of_ne (φ z).property.1 (fun h0 ↦ hne (Subtype.ext h0.symm))
       exact hHX (g z) (φ z) hφpos
   refine ⟨⟨fun z ↦ ⟨H (g z, φ z), hmem z⟩,
       (H.continuous.comp (g.continuous.prodMk φ.continuous)).subtype_mk _⟩, ?_⟩
   ext ⟨z, hz⟩
   have hφ0 : φ z = 0 := (hφ z).mpr hz
-  have hgz : g z = (f ⟨z, hz⟩).1 := congrArg (fun k : C(A, M) ↦ k ⟨z, hz⟩) hg
+  have hgz : g z = (f ⟨z, hz⟩).val := congrArg (fun k : C(A, M) ↦ k ⟨z, hz⟩) hg
   simp [hφ0, hH0, hgz]
 
 private lemma exists_mem_dyadic_Icc {y : ℝ} (hy_pos : 0 < y) (hy_le : y ≤ 1 / 4) :
@@ -523,13 +529,13 @@ private lemma exists_dyadic_separation_function {Z : Type*} [MetricSpace Z] {A :
   let τ : Z → ℝ := fun z ↦ ∑' n : ℕ, u n * (χ n z : ℝ)
   have hτ_bound : ∀ n z, ‖u n * (χ n z : ℝ)‖ ≤ u n := by
     intro n z
-    have hnn : 0 ≤ u n * (χ n z : ℝ) := mul_nonneg (by dsimp [u]; positivity) (χ n z).2.1
+    have hnn : 0 ≤ u n * (χ n z : ℝ) := mul_nonneg (by dsimp [u]; positivity) (χ n z).property.1
     rw [Real.norm_of_nonneg hnn]
-    exact mul_le_of_le_one_right (by dsimp [u]; positivity) (χ n z).2.2
+    exact mul_le_of_le_one_right (by dsimp [u]; positivity) (χ n z).property.2
   have hτ_summable : ∀ z, Summable fun n : ℕ ↦ u n * (χ n z : ℝ) :=
     fun z ↦ Summable.of_norm_bounded hu_sum fun n ↦ hτ_bound n z
   refine ⟨τ, continuous_tsum
-      (fun n ↦ continuous_const.mul (continuous_subtype_val.comp (χ n).continuous))
+      (fun n ↦ continuous_const.mul (continuous_subtypeVal.comp (χ n).continuous))
       hu_sum hτ_bound,
     fun z hz ↦ by
       have h0 : ∀ n, u n * (χ n z : ℝ) = 0 := fun n ↦ by
@@ -539,24 +545,24 @@ private lemma exists_dyadic_separation_function {Z : Type*} [MetricSpace Z] {A :
   · have h0_pos : 0 < u 0 * (χ 0 z : ℝ) := by
       have hne : χ 0 z ≠ 0 := mt (hχ_zero 0 z).mp hz
       have hpos : 0 < (χ 0 z : ℝ) :=
-        lt_of_le_of_ne (χ 0 z).2.1 (fun h ↦ hne (Subtype.ext h.symm))
+        lt_of_le_of_ne (χ 0 z).property.1 (fun h ↦ hne (Subtype.ext h.symm))
       exact mul_pos (by dsimp [u]; positivity) hpos
     have hle : u 0 * (χ 0 z : ℝ) ≤ τ z := by
       simpa using (hτ_summable z).sum_le_tsum ({0} : Finset ℕ)
-        (fun n _ ↦ mul_nonneg (by dsimp [u]; positivity) (χ n z).2.1)
+        (fun n _ ↦ mul_nonneg (by dsimp [u]; positivity) (χ n z).property.1)
     exact lt_of_lt_of_le h0_pos hle
   · rw [← hu_tsum]
     exact (hτ_summable z).tsum_le_tsum
-      (fun n ↦ mul_le_of_le_one_right (by dsimp [u]; positivity) (χ n z).2.2) hu_sum
+      (fun n ↦ mul_le_of_le_one_right (by dsimp [u]; positivity) (χ n z).property.2) hu_sum
   · by_contra hzW
     have h1 : (χ n z : ℝ) = 1 := by rw [hχ_one n z hzW, Set.Icc.coe_one]
     have hχ_next_pos : 0 < (χ (n + 1) z : ℝ) := by
       have hne : χ (n + 1) z ≠ 0 := mt (hχ_zero (n + 1) z).mp hz
-      exact lt_of_le_of_ne (χ (n + 1) z).2.1 (fun h ↦ hne (Subtype.ext h.symm))
+      exact lt_of_le_of_ne (χ (n + 1) z).property.1 (fun h ↦ hne (Subtype.ext h.symm))
     have hsum_pair :
         u n * (χ n z : ℝ) + u (n + 1) * (χ (n + 1) z : ℝ) ≤ τ z := by
       have hle := (hτ_summable z).sum_le_tsum ({n, n + 1} : Finset ℕ)
-        (fun k _ ↦ mul_nonneg (by dsimp [u]; positivity) (χ k z).2.1)
+        (fun k _ ↦ mul_nonneg (by dsimp [u]; positivity) (χ k z).property.1)
       rwa [Finset.sum_pair (Nat.ne_of_lt (Nat.lt_succ_self n))] at hle
     have hpos_next : 0 < u (n + 1) * (χ (n + 1) z : ℝ) :=
       mul_pos (by dsimp [u]; positivity) hχ_next_pos
@@ -577,33 +583,33 @@ theorem isAbsoluteRetractForMetrizable_of_compl_of_isDeformationNegligible {M : 
   · exact ⟨ContinuousMap.const Z x₀, by ext ⟨z, hz⟩; exact False.elim hz⟩
   obtain ⟨H, hH0, hHX⟩ := hX.exists_homotopy
   let J : Type := Set.Ioc (0 : ℝ) 1
-  let toI : J → unitInterval := fun t ↦ ⟨t.1, t.2.1.le, t.2.2⟩
-  have htoI : Continuous toI := continuous_subtype_val.subtype_mk _
+  let toI : J → unitInterval := fun t ↦ ⟨t.val, t.property.1.le, t.property.2⟩
+  have htoI : Continuous toI := continuous_subtypeVal.subtype_mk _
   let ftilde : C(↥(A ×ˢ (Set.univ : Set J)), ↥(Xᶜ)) :=
-    ⟨fun p ↦ ⟨H (f ⟨p.1.1, p.2.1⟩, toI p.1.2), hHX _ (toI p.1.2) p.1.2.2.1⟩,
+    ⟨fun p ↦ ⟨H (f ⟨p.val.1, p.property.1⟩, toI p.val.2), hHX _ (toI p.val.2) p.val.2.property.1⟩,
       (H.continuous.comp
-        ((f.continuous.comp ((continuous_fst.comp continuous_subtype_val).subtype_mk _)).prodMk
-          (htoI.comp (continuous_snd.comp continuous_subtype_val)))).subtype_mk _⟩
+        ((f.continuous.comp ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)).prodMk
+          (htoI.comp (continuous_snd.comp continuous_subtypeVal)))).subtype_mk _⟩
   obtain ⟨G, hG⟩ := hXc.exists_extension (hA.prod isClosed_univ) ftilde
-  have hG_eq : ∀ (a : ↥A) (t : J), (G (a.1, t) : M) = H (f a, toI t) := fun a t ↦
+  have hG_eq : ∀ (a : ↥A) (t : J), (G (a.val, t) : M) = H (f a, toI t) := fun a t ↦
     congrArg Subtype.val
       (congrArg (fun k : C(↥(A ×ˢ (Set.univ : Set J)), ↥(Xᶜ)) ↦
-        k ⟨(a.1, t), a.2, mem_univ t⟩) hG)
+        k ⟨(a.val, t), a.property, mem_univ t⟩) hG)
   let : MetricSpace M := metrizableSpaceMetric M
   let : MetricSpace Z := metrizableSpaceMetric Z
   let In : ℕ → Set J := fun n ↦
     {t : J | (t : ℝ) ∈ Set.Icc ((2 : ℝ) ^ (-(n + 3 : ℤ))) ((2 : ℝ) ^ (-(n + 2 : ℤ)))}
   have hex_r : ∀ (n : ℕ) (a : ↥A), ∃ r : ℝ,
       0 < r ∧ r ≤ (2 : ℝ) ^ (-n : ℤ) ∧
-        ∀ z ∈ ball a.1 r, ∀ t ∈ In n,
+        ∀ z ∈ ball a.val r, ∀ t ∈ In n,
           dist (G (z, t) : M) (H (f a, toI t)) < (2 : ℝ) ^ (-n : ℤ) := by
     intro n a
     let φ : Z × J → ℝ := fun p ↦ dist (G p : M) (H (f a, toI p.2))
     have hφ_cont : Continuous φ :=
-      (continuous_subtype_val.comp G.continuous).dist
+      (continuous_subtypeVal.comp G.continuous).dist
         (H.continuous.comp (continuous_const.prodMk (htoI.comp continuous_snd)))
     let U : Set (Z × J) := φ ⁻¹' Set.Iio ((2 : ℝ) ^ (-n : ℤ))
-    have h_sub : ({a.1} : Set Z) ×ˢ In n ⊆ U := by
+    have h_sub : ({a.val} : Set Z) ×ˢ In n ⊆ U := by
       rintro ⟨z, t⟩ ⟨hz, _⟩
       rw [mem_singleton_iff] at hz
       subst hz
@@ -612,12 +618,12 @@ theorem isAbsoluteRetractForMetrizable_of_compl_of_isDeformationNegligible {M : 
     obtain ⟨u, v, hu_open, _, hau, hInv, huv⟩ :=
       generalized_tube_lemma isCompact_singleton (isCompact_dyadic_Icc_Ioc n)
         (isOpen_Iio.preimage hφ_cont) h_sub
-    obtain ⟨δ, hδ_pos, hδ⟩ := Metric.isOpen_iff.mp hu_open a.1 (hau rfl)
+    obtain ⟨δ, hδ_pos, hδ⟩ := Metric.isOpen_iff.mp hu_open a.val (hau rfl)
     refine ⟨min δ ((2 : ℝ) ^ (-n : ℤ)), lt_min hδ_pos (by positivity), min_le_right _ _,
       fun z hz t ht ↦ ?_⟩
     exact huv ⟨hδ (mem_ball.mpr (lt_of_lt_of_le (mem_ball.mp hz) (min_le_left _ _))), hInv ht⟩
   choose r hr_pos hr_le hr_dist using hex_r
-  let W : ℕ → Set Z := fun n ↦ ⋃ a : ↥A, ball a.1 (r n a)
+  let W : ℕ → Set Z := fun n ↦ ⋃ a : ↥A, ball a.val (r n a)
   obtain ⟨τ, hτ_cont, hτ_mem_A, hτ_pos, hτ_le, hτ_mem_W⟩ :=
     exists_dyadic_separation_function hA hAne W (fun n ↦ isOpen_iUnion fun _ ↦ isOpen_ball)
       (fun n a ha ↦ mem_iUnion.mpr ⟨⟨a, ha⟩, mem_ball_self (hr_pos n ⟨a, ha⟩)⟩)
@@ -698,35 +704,35 @@ theorem isAbsoluteRetractForMetrizable_of_compl_of_isDeformationNegligible {M : 
           lt_of_lt_of_le (hr_dist n a z hza tJ ⟨hn_lo, hn_hi⟩)
             (le_trans h2pow_mono (hN.le.trans (min_le_left _ _)))
         have hda : dist a ⟨z₀, hz₀⟩ < δ₂ := by
-          change dist a.1 z₀ < δ₂
-          have hza_lt : dist z a.1 < (2 : ℝ) ^ (-n : ℤ) :=
+          change dist a.val z₀ < δ₂
+          have hza_lt : dist z a.val < (2 : ℝ) ^ (-n : ℤ) :=
             lt_of_lt_of_le (mem_ball.mp hza) (hr_le n a)
-          have hza_half : dist a.1 z < δ₂ / 2 := by
+          have hza_half : dist a.val z < δ₂ / 2 := by
             rw [dist_comm]
             exact lt_of_lt_of_le hza_lt (le_trans h2pow_mono (hN.le.trans (min_le_right _ _)))
           have hz_half : dist z z₀ < δ₂ / 2 :=
             lt_of_lt_of_le hz_ball (le_trans (min_le_right _ _) (min_le_left _ _))
-          exact lt_of_le_of_lt (dist_triangle a.1 z z₀)
+          exact lt_of_le_of_lt (dist_triangle a.val z z₀)
             (by simpa [add_halves] using add_lt_add hza_half hz_half)
         have htI_VI : toI tJ ∈ VI := by
           apply hW₀
           change (toI tJ : ℝ) ∈ W₀
           apply hη
-          rw [mem_ball, Real.dist_eq, Set.Icc.coe_zero, sub_zero, abs_of_nonneg (toI tJ).2.1]
+          rw [mem_ball, Real.dist_eq, Set.Icc.coe_zero, sub_zero, abs_of_nonneg (toI tJ).property.1]
           exact lt_of_lt_of_le hτ_lt (min_le_right _ _)
         have hd2 : dist (H (f a, toI tJ)) (f ⟨z₀, hz₀⟩) < ε / 2 :=
           mem_ball.mp (hprod ⟨hδ₂ hda, htI_VI⟩)
         exact lt_of_le_of_lt (dist_triangle _ _ _)
           (by simpa [add_halves] using add_lt_add hd1 hd2)
     · let g_aux : ↥(Aᶜ) → Z × J :=
-        fun z ↦ (z.1, ⟨τ z.1, hτ_pos z.1 z.2, (hτ_le z.1).trans (by norm_num)⟩)
+        fun z ↦ (z.val, ⟨τ z.val, hτ_pos z.val z.property, (hτ_le z.val).trans (by norm_num)⟩)
       have hg_aux_cont : Continuous g_aux :=
-        continuous_subtype_val.prodMk
-          ((hτ_cont.comp continuous_subtype_val).subtype_mk _)
+        continuous_subtypeVal.prodMk
+          ((hτ_cont.comp continuous_subtypeVal).subtype_mk _)
       have h_sub : ContinuousOn F_fun Aᶜ := by
         rw [continuousOn_iff_continuous_domRestrict]
-        exact (continuous_subtype_val.comp (G.continuous.comp hg_aux_cont)).congr fun z ↦
-          (hF_notMem z.1 z.2).symm
+        exact (continuous_subtypeVal.comp (G.continuous.comp hg_aux_cont)).congr fun z ↦
+          (hF_notMem z.val z.property).symm
       exact h_sub.continuousAt (hA.isOpen_compl.mem_nhds hz₀)
   refine ⟨⟨F_fun, hF_cont⟩, ?_⟩
   ext ⟨z, hz⟩
@@ -755,23 +761,25 @@ theorem isAbsoluteRetractForMetrizable_iff_compl_of_isAdditiveDeformationNegligi
 $(s, t) \mapsto \min(s + t, 1)$. -/
 def unitIntervalShiftHomotopy : C(unitInterval × unitInterval, unitInterval) :=
   ⟨fun p ↦ ⟨min ((p.1 : ℝ) + p.2) 1,
-      le_min (add_nonneg p.1.2.1 p.2.2.1) zero_le_one, min_le_right _ _⟩,
-    (((continuous_subtype_val.comp continuous_fst).add
-      (continuous_subtype_val.comp continuous_snd)).min continuous_const).subtype_mk _⟩
+      le_min (add_nonneg p.1.property.1 p.2.property.1) zero_le_one, min_le_right _ _⟩,
+    (((continuous_subtypeVal.comp continuous_fst).add
+      (continuous_subtypeVal.comp continuous_snd)).min continuous_const).subtype_mk _⟩
 
 /-- Definitional formula for `TopologicalSpace.unitIntervalShiftHomotopy`. -/
 lemma unitIntervalShiftHomotopy_def :
     ⇑unitIntervalShiftHomotopy =
       fun p : unitInterval × unitInterval ↦
         (⟨min ((p.1 : ℝ) + p.2) 1,
-          le_min (add_nonneg p.1.2.1 p.2.2.1) zero_le_one, min_le_right _ _⟩ : unitInterval) := by
+          le_min (add_nonneg p.1.property.1 p.2.property.1) zero_le_one, min_le_right _ _⟩ :
+              unitInterval) := by
   rfl
 
 /-- Evaluation of `TopologicalSpace.unitIntervalShiftHomotopy`. -/
 @[simp, grind =]
 lemma unitIntervalShiftHomotopy_apply (s t : unitInterval) :
     unitIntervalShiftHomotopy (s, t) =
-      ⟨min ((s : ℝ) + t) 1, le_min (add_nonneg s.2.1 t.2.1) zero_le_one, min_le_right _ _⟩ := by
+      ⟨min ((s : ℝ) +
+          t) 1, le_min (add_nonneg s.property.1 t.property.1) zero_le_one, min_le_right _ _⟩ := by
   rfl
 
 /-- Real-valued evaluation of `TopologicalSpace.unitIntervalShiftHomotopy`. -/
@@ -790,14 +798,14 @@ theorem isAdditiveHomotopy_unitIntervalShiftHomotopy :
     rcases le_total ((s : ℝ) + t) 1 with hst | hst
   · rw [min_eq_left hxt, min_eq_left hst]
     ring_nf
-  · have h1 : 1 ≤ (x : ℝ) + t + s := by linarith [x.2.1]
-    have h2 : 1 ≤ (x : ℝ) + 1 := by linarith [x.2.1]
+  · have h1 : 1 ≤ (x : ℝ) + t + s := by linarith [x.property.1]
+    have h2 : 1 ≤ (x : ℝ) + 1 := by linarith [x.property.1]
     rw [min_eq_left hxt, min_eq_right hst, min_eq_right h1, min_eq_right h2]
-  · have h1 : 1 ≤ (1 : ℝ) + s := by linarith [s.2.1]
-    have h2 : 1 ≤ (x : ℝ) + (s + t) := by linarith [s.2.1]
+  · have h1 : 1 ≤ (1 : ℝ) + s := by linarith [s.property.1]
+    have h2 : 1 ≤ (x : ℝ) + (s + t) := by linarith [s.property.1]
     rw [min_eq_right hxt, min_eq_left hst, min_eq_right h1, min_eq_right h2]
-  · have h1 : 1 ≤ (1 : ℝ) + s := by linarith [s.2.1]
-    have h2 : 1 ≤ (x : ℝ) + 1 := by linarith [x.2.1]
+  · have h1 : 1 ≤ (1 : ℝ) + s := by linarith [s.property.1]
+    have h2 : 1 ≤ (x : ℝ) + 1 := by linarith [x.property.1]
     rw [min_eq_right hxt, min_eq_right hst, min_eq_right h1, min_eq_right h2]
 
 /-- Every metrizable space $X$ in `Type u` admits a closed topological embedding into an absolute
@@ -839,11 +847,11 @@ theorem isAdditiveDeformationNegligible_prod_unitInterval_zero {X : Type*} {E : 
     refine ⟨isClosed_singleton, unitIntervalShiftHomotopy,
       isAdditiveHomotopy_unitIntervalShiftHomotopy, fun s ↦ ?_, fun s t ht hmem ↦ ?_⟩
     · ext
-      simp [s.2.2]
+      simp [s.property.2]
     · rw [Set.mem_singleton_iff, Subtype.ext_iff, coe_unitIntervalShiftHomotopy_apply,
         Set.Icc.coe_zero, min_eq_iff] at hmem
       rcases hmem with ⟨h0, _⟩ | ⟨h1, _⟩
-      · linarith [s.2.1]
+      · linarith [s.property.1]
       · norm_num at h1
   exact hzero.isClosed_prod he.isClosed_range
 
@@ -876,11 +884,11 @@ theorem isAdditiveDeformationNegligible_singleton_zero_unitInterval :
   refine ⟨isClosed_singleton, unitIntervalShiftHomotopy,
     isAdditiveHomotopy_unitIntervalShiftHomotopy, fun s ↦ ?_, fun s t ht hmem ↦ ?_⟩
   · ext
-    simp [s.2.2]
+    simp [s.property.2]
   · rw [Set.mem_singleton_iff, Subtype.ext_iff, coe_unitIntervalShiftHomotopy_apply,
       Set.Icc.coe_zero, min_eq_iff] at hmem
     rcases hmem with ⟨h0, _⟩ | ⟨h1, _⟩
-    · linarith [s.2.1]
+    · linarith [s.property.1]
     · norm_num at h1
 
 /-- Positive concrete witness: the two-point boundary $\{0, 1\}$ is deformation-negligible in
@@ -890,27 +898,27 @@ theorem isDeformationNegligible_pair_zero_one_unitInterval :
   let Hfun : unitInterval × unitInterval → unitInterval := fun p ↦
     ⟨(1 - (p.2 : ℝ)) * p.1 + (p.2 : ℝ) / 2,
       by
-        have h1 : 0 ≤ 1 - (p.2 : ℝ) := sub_nonneg.mpr p.2.2.2
-        nlinarith [p.1.2.1, p.2.2.1],
+        have h1 : 0 ≤ 1 - (p.2 : ℝ) := sub_nonneg.mpr p.2.property.2
+        nlinarith [p.1.property.1, p.2.property.1],
       by
-        have h1 : 0 ≤ 1 - (p.2 : ℝ) := sub_nonneg.mpr p.2.2.2
-        nlinarith [p.1.2.2, p.2.2.1]⟩
+        have h1 : 0 ≤ 1 - (p.2 : ℝ) := sub_nonneg.mpr p.2.property.2
+        nlinarith [p.1.property.2, p.2.property.1]⟩
   have hH_cont : Continuous Hfun :=
-    (((continuous_const.sub (continuous_subtype_val.comp continuous_snd)).mul
-      (continuous_subtype_val.comp continuous_fst)).add
-      ((continuous_subtype_val.comp continuous_snd).div_const 2)).subtype_mk _
+    (((continuous_const.sub (continuous_subtypeVal.comp continuous_snd)).mul
+      (continuous_subtypeVal.comp continuous_fst)).add
+      ((continuous_subtypeVal.comp continuous_snd).div_const 2)).subtype_mk _
   refine ⟨isClosed_singleton.union isClosed_singleton, ⟨Hfun, hH_cont⟩,
     fun s ↦ ?_, fun s t ht hmem ↦ ?_⟩
   · ext
     simp [Hfun]
-  · have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+  · have h1t : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
     rcases hmem with h0 | h1
     · have hv : (1 - (t : ℝ)) * s + (t : ℝ) / 2 = 0 := by
         simpa [Hfun] using congrArg Subtype.val h0
-      nlinarith [s.2.1]
+      nlinarith [s.property.1]
     · have hv : (1 - (t : ℝ)) * s + (t : ℝ) / 2 = 1 := by
         simpa [Hfun] using congrArg Subtype.val h1
-      nlinarith [s.2.2]
+      nlinarith [s.property.2]
 
 /-- Crossing an arbitrary topological space $M$ with $\{0\} \subseteq [0, 1]$ gives a
 deformation-negligible subset $M \times \{0\} \subseteq M \times [0, 1]$. -/
@@ -945,7 +953,7 @@ theorem not_isDeformationNegligible_singleton_half_unitInterval :
     by_contra! hge
     let g : ℝ → ℝ := fun t ↦ (H (0, Set.projIcc 0 1 zero_le_one t) : ℝ)
     have hg_cont : ContinuousOn g (Set.Icc 0 1) :=
-      (continuous_subtype_val.comp (H.continuous.comp
+      (continuous_subtypeVal.comp (H.continuous.comp
         (continuous_const.prodMk continuous_projIcc))).continuousOn
     have hg0 : g 0 = 0 := by
       simp [g, hH0]
@@ -966,7 +974,7 @@ theorem not_isDeformationNegligible_singleton_half_unitInterval :
     by_contra! hle
     let g : ℝ → ℝ := fun t ↦ (H (1, Set.projIcc 0 1 zero_le_one t) : ℝ)
     have hg_cont : ContinuousOn g (Set.Icc 0 1) :=
-      (continuous_subtype_val.comp (H.continuous.comp
+      (continuous_subtypeVal.comp (H.continuous.comp
         (continuous_const.prodMk continuous_projIcc))).continuousOn
     have hg0 : g 0 = 1 := by
       simp [g, hH0]
@@ -985,7 +993,7 @@ theorem not_isDeformationNegligible_singleton_half_unitInterval :
     exact hHX 1 tI ht_pos (Set.mem_singleton_iff.mpr (Subtype.ext ht_eq))
   let gs : ℝ → ℝ := fun s ↦ (H (Set.projIcc 0 1 zero_le_one s, 1) : ℝ)
   have hgs_cont : ContinuousOn gs (Set.Icc 0 1) :=
-    (continuous_subtype_val.comp (H.continuous.comp
+    (continuous_subtypeVal.comp (H.continuous.comp
       (continuous_projIcc.prodMk continuous_const))).continuousOn
   have hgs0 : gs 0 = (H (0, 1) : ℝ) := by
     simp [gs]
@@ -1045,21 +1053,21 @@ theorem not_isAbsoluteRetractForMetrizable_compl_singleton_half_unitInterval :
     have hv := congrArg Subtype.val (Set.mem_singleton_iff.mp h)
     norm_num [mid] at hv
   let f : C(A, ↥(({mid} : Set unitInterval)ᶜ)) :=
-    ⟨fun a ↦ if a.1 = 0 then ⟨0, h0_mem⟩ else ⟨1, h1_mem⟩, continuous_of_discreteTopology⟩
+    ⟨fun a ↦ if a.val = 0 then ⟨0, h0_mem⟩ else ⟨1, h1_mem⟩, continuous_of_discreteTopology⟩
   obtain ⟨F, hF⟩ := hAR.exists_extension hA f
   let g : ℝ → ℝ := fun t ↦ ((F (Set.projIcc 0 1 zero_le_one t) : unitInterval) : ℝ)
   have hg_cont : ContinuousOn g (Set.Icc 0 1) :=
-    (continuous_subtype_val.comp (continuous_subtype_val.comp
+    (continuous_subtypeVal.comp (continuous_subtypeVal.comp
       (F.continuous.comp continuous_projIcc))).continuousOn
   have hg0 : g 0 = 0 := by
     have h0A : (0 : unitInterval) ∈ A := Or.inl rfl
-    have heq := congrArg (fun k : C(A, ↥(({mid} : Set unitInterval)ᶜ)) ↦ (k ⟨0, h0A⟩).1) hF
+    have heq := congrArg (fun k : C(A, ↥(({mid} : Set unitInterval)ᶜ)) ↦ (k ⟨0, h0A⟩).val) hF
     have hproj : Set.projIcc 0 1 zero_le_one 0 = 0 :=
       Set.projIcc_of_mem zero_le_one ⟨le_rfl, zero_le_one⟩
     simpa [g, hproj, f] using congrArg Subtype.val heq
   have hg1 : g 1 = 1 := by
     have h1A : (1 : unitInterval) ∈ A := Or.inr rfl
-    have heq := congrArg (fun k : C(A, ↥(({mid} : Set unitInterval)ᶜ)) ↦ (k ⟨1, h1A⟩).1) hF
+    have heq := congrArg (fun k : C(A, ↥(({mid} : Set unitInterval)ᶜ)) ↦ (k ⟨1, h1A⟩).val) hF
     have hproj : Set.projIcc 0 1 zero_le_one 1 = 1 :=
       Set.projIcc_of_mem zero_le_one ⟨zero_le_one, le_rfl⟩
     have h10 : (1 : unitInterval) ≠ 0 := by
@@ -1076,7 +1084,7 @@ theorem not_isAbsoluteRetractForMetrizable_compl_singleton_half_unitInterval :
     Set.projIcc_of_mem zero_le_one ht_icc
   have ht_val : ((F tI : unitInterval) : ℝ) = 1 / 2 := by
     simpa [g, hproj] using ht_eq
-  exact (F tI).2 (Set.mem_singleton_iff.mpr (Subtype.ext ht_val))
+  exact (F tI).property (Set.mem_singleton_iff.mpr (Subtype.ext ht_val))
 
 /-- Domain-authentic nontrivial positive witness for `TopologicalSpace.IsDeformationNegligible`. -/
 theorem exists_nontrivial_isDeformationNegligible :

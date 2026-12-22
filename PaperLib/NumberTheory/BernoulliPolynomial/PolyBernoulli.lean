@@ -142,7 +142,7 @@ private lemma eval_appellSum_zero (f : ℕ → ℚ) (n : ℕ) :
   rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.finsetSum_coeff, sum_range_succ,
     sum_eq_zero fun m hm ↦ by
       rw [Polynomial.coeff_monomial, Finsupp.single_apply,
-        ite_eq_right (Nat.sub_ne_zero_of_lt (mem_range.mp hm))]]
+        ite_eq_right (Nat.sub_ne_zero_of_lt (mem_range.mp hm)).symm]]
   simp
 
 /-- Evaluating the poly-Bernoulli polynomial $B_n^{(k)}(X)$ at $0 \in \mathbb{Q}$ yields the

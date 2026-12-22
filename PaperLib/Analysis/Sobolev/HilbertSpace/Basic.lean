@@ -1,161 +1,62 @@
 module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.DomainRegularity
-public import PaperLib.Analysis.EllipticBoundarySystems.VectorSobolev
 public import PaperLib.Analysis.Sobolev.HilbertSpace.TensorHS
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
+public import TauCeti.Analysis.Sobolev.Wkp.Zero
 
 import PaperLib.Analysis.EllipticBoundarySystems.SobolevEmbeddingTools
 import PaperLib.Analysis.Sobolev.WkpReflexive
+import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Density
-import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
 
 /-!
-# Integer-Order Hilbert--Sobolev Spaces `SobolevHk`
-
+# Integer-Order Hilbert--Sobolev Spaces `SobolevHk` and `SobolevHk0`
 Constructs the canonical integer-order real Hilbert--Sobolev space $H^k(\Omega)$
-(`Sobolev.SobolevHk`) on an open subset $\Omega$ of a finite-dimensional real inner product space
-$E$:
+(`Sobolev.SobolevHk`) and its zero-trace subspace $H^k_0(\Omega)$ (`Sobolev.SobolevHk0`) on an open
+subset $\Omega$ of a finite-dimensional real inner product space $E$:
 
-* `Sobolev.Wkp.castLEL`: arbitrary-order lowering `W^{k,p}(Ω) →L[ℝ] W^{m,p}(Ω)` (`m ≤ k`).
 * `Sobolev.Wkp.iteratedGradientHSL`: weak `(j+1)`-st iterated gradient valued in `L²(Ω; HS)`.
-* `Sobolev.Wkp.lineDerivL`: weak directional derivative `W^{k+1,2}(Ω) →L[ℝ] W^{k,2}(Ω)`.
-* `Sobolev.SobolevHk`: Hilbert--Sobolev space with `InnerProductSpace ℝ`, completeness,
-  second-countability, separability, and continuous linear equivalence `toWkpCLE`/`ofWkpCLE` to
-  `Wkp volume Ω 2 k`, exact isometry at orders `0` and `1`, and explicit norm comparison bounds.
+* `Sobolev.SobolevHk` and `Sobolev.SobolevHk0`: Hilbert--Sobolev spaces with
+  `InnerProductSpace ℝ`, completeness, second-countability, separability, and continuous linear
+  equivalence `toWkpCLE`/`ofWkpCLE` to `Wkp volume Ω 2 k`, exact isometry at orders `0` and `1`,
+  explicit norm comparison bounds, infinite-dimensionality, and countable Hilbert bases
+  `SobolevHk.exists_hilbertBasis_nat`.
 * Canonical operators: `valueL`, `castLEL`, `lineDerivL`, `partialDerivL`, `laplacianL`,
   `ofContDiffOn`, `ofTestFunctionL`.
 * Smooth density up to the boundary on bounded Lipschitz domains
   (`denseRange_ofTestFunctionL`, `denseRange_ofTestFunctionL_of_isBoundedLipschitzDomain`),
   weak lower semicontinuity of the norm (`norm_le_liminf_of_tendsto_toWeakSpace`), and weak
   sequential compactness on closed balls (`exists_subseq_tendsto_toWeakSpace`).
--/
+* Finite-rank orthogonal projection identities and compact uniform convergence for
+  `HilbertBasis.projection` (`norm_projection_finset_sq`, `norm_sq_sub_projection_finset`,
+  `tendstoUniformlyOn_projection_of_isCompact`).
+
+## References
+* Huynh P.N. Le, Thuy T. Le, Loc H. Nguyen, *The Carleman convexification method for
+  Hamilton-Jacobi equations on the whole space*, arXiv:2206.09824 (2022) (source licensed under
+  CC0 1.0). -/
 
 public section
-
 noncomputable section
 
 namespace Sobolev
-
 open Bornology Filter InnerProductSpace MeasureTheory Metric Module Set TauCeti TopologicalSpace
 open scoped ContDiff Distributions ENNReal InnerProductSpace LineDeriv NNReal Topology
 
 universe u
 
-section GeneralWkpHelpers
-
-variable {E : Type u} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
-  {Omega : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-private def wkpCastEqL {a b : ℕ} (h : a = b) : Wkp mu Omega p a →L[ℝ] Wkp mu Omega p b :=
-  h ▸ ContinuousLinearMap.id ℝ (Wkp mu Omega p a)
-
-/-- Continuous linear order-lowering projection `W^{k,p}(Ω) → W^{m,p}(Ω)` for `m ≤ k`. -/
-def Wkp.castLEL {m : ℕ} : ∀ {k : ℕ}, m ≤ k → Wkp mu Omega p k →L[ℝ] Wkp mu Omega p m
-  | 0, hmk => wkpCastEqL (Nat.le_zero.mp hmk).symm
-  | k + 1, hmk =>
-      if h : m = k + 1 then wkpCastEqL h.symm
-      else (Wkp.castLEL (Nat.le_of_lt_succ (lt_of_le_of_ne hmk h))).comp
-        (Wkp.lowerOrderL (mu := mu) (Omega := Omega) (p := p) k)
-
-@[simp]
-theorem Wkp.castLEL_refl (k : ℕ) :
-    Wkp.castLEL (mu := mu) (Omega := Omega) (p := p) (le_refl k) =
-      ContinuousLinearMap.id ℝ (Wkp mu Omega p k) := by
-  cases k with
-  | zero => rfl
-  | succ _ => unfold Wkp.castLEL; simp [wkpCastEqL]
-
-/-- Lowering from `k + 1` to `m ≤ k` factors through `Wkp.lowerOrderL k`. -/
-theorem Wkp.castLEL_succ {m k : ℕ} (hmk : m ≤ k) :
-    Wkp.castLEL (mu := mu) (Omega := Omega) (p := p) (Nat.le_succ_of_le hmk) =
-      (Wkp.castLEL hmk).comp (Wkp.lowerOrderL k) := by
-  conv_lhs => unfold Wkp.castLEL
-  rw [dite_eq_right_of_eq_false (eq_false (by omega))]
-
-/-- Functorial composition of `Wkp.castLEL` across `l ≤ m ≤ k`. -/
-theorem Wkp.castLEL_comp {l m k : ℕ} (hlm : l ≤ m) (hmk : m ≤ k) :
-    (Wkp.castLEL (mu := mu) (Omega := Omega) (p := p) hlm).comp (Wkp.castLEL hmk) =
-      Wkp.castLEL (hlm.trans hmk) := by
-  induction k with
-  | zero =>
-      obtain rfl := Nat.le_zero.mp hmk; obtain rfl := Nat.le_zero.mp hlm; simp
-  | succ k ih =>
-      by_cases h : m = k + 1
-      · subst h; rw [Wkp.castLEL_refl, ContinuousLinearMap.comp_id]
-      · have hmk' : m ≤ k := Nat.le_of_lt_succ (lt_of_le_of_ne hmk h)
-        rw [Wkp.castLEL_succ hmk', Wkp.castLEL_succ (hlm.trans hmk'),
-          ← ContinuousLinearMap.comp_assoc, ih hmk']
-
-@[simp]
-theorem Wkp.value_castLEL {m k : ℕ} (hmk : m ≤ k) (u : Wkp mu Omega p k) :
-    Wkp.value m (Wkp.castLEL hmk u) = Wkp.value k u := by
-  induction k with
-  | zero => obtain rfl := Nat.le_zero.mp hmk; simp
-  | succ k ih =>
-      by_cases h : m = k + 1
-      · subst h; simp
-      · have hmk' : m ≤ k := Nat.le_of_lt_succ (lt_of_le_of_ne hmk h)
-        rw [Wkp.castLEL_succ hmk', ContinuousLinearMap.comp_apply, Wkp.lowerOrderL_apply,
-          ih hmk', Wkp.value_succ]
-
-/-- Lowering the Sobolev order does not increase the `W^{k,p}` graph norm. -/
-theorem Wkp.norm_castLEL_le {m k : ℕ} (hmk : m ≤ k) (u : Wkp mu Omega p k) :
-    ‖Wkp.castLEL hmk u‖ ≤ ‖u‖ := by
-  induction k with
-  | zero => obtain rfl := Nat.le_zero.mp hmk; simp
-  | succ k ih =>
-      by_cases h : m = k + 1
-      · subst h; simp
-      · have hmk' : m ≤ k := Nat.le_of_lt_succ (lt_of_le_of_ne hmk h)
-        rw [Wkp.castLEL_succ hmk', ContinuousLinearMap.comp_apply, Wkp.lowerOrderL_apply]
-        exact (ih hmk' _).trans (Wkp.norm_lowerOrder_le k u)
-
-/-- On Euclidean space `ℝ^d`, `Wkp.castLEL` coincides with `TauCeti.PDE.wkpCastLEL`. -/
-theorem Wkp.castLEL_eq_wkpCastLEL {d m k : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-    (hmk : m ≤ k) :
-    Wkp.castLEL (mu := volume) (Omega := Ω) (p := 2) hmk = PDE.wkpCastLEL (Ω := Ω) hmk := by
-  ext u : 1; apply Wkp.ext m; rw [Wkp.value_castLEL, PDE.value_wkpCastLEL]
-
-end GeneralWkpHelpers
-
-section ContractDir
-
-variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-private def contractDirL (v : E) :
-    (j : ℕ) → IteratedGradient E (j + 1) →L[ℝ] IteratedGradient E j
-  | 0 => LinearMap.mkContinuous
-      { toFun := fun A : E →L[ℝ] E ↦ ContinuousLinearMap.adjoint A v
-        map_add' := fun _ _ ↦ by simp
-        map_smul' := fun _ _ ↦ by simp }
-      ‖v‖ fun A ↦ by
-        calc ‖ContinuousLinearMap.adjoint A v‖
-            ≤ ‖ContinuousLinearMap.adjoint A‖ * ‖v‖ := (ContinuousLinearMap.adjoint A).le_opNorm v
-          _ = ‖v‖ * ‖A‖ := by rw [LinearIsometryEquiv.norm_map, mul_comm]
-  | j + 1 => LinearMap.mkContinuous
-      { toFun := fun A ↦ (contractDirL v j).comp A
-        map_add' := fun _ _ ↦ by ext x; simp
-        map_smul' := fun _ _ ↦ by ext x; simp }
-      ‖contractDirL v j‖ fun A ↦ ContinuousLinearMap.opNorm_comp_le (contractDirL v j) A
-
-private lemma norm_contractDirL_le (v : E) : ∀ j : ℕ, ‖contractDirL v j‖ ≤ ‖v‖
-  | 0 => LinearMap.mkContinuous_norm_le _ (norm_nonneg v) _
-  | j + 1 => (LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _).trans (norm_contractDirL_le v j)
-
-private lemma inner_contractDirL_zero (v : E) (A : E →L[ℝ] E) (h : E) :
-    ⟪contractDirL v 0 A, h⟫_ℝ = ⟪v, A h⟫_ℝ :=
-  ContinuousLinearMap.adjoint_inner_left A h v
-
-end ContractDir
-
-section WkpLineDerivAndHS
+section WkpIteratedGradientHS
 
 variable {E : Type u} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {Ω : Opens E}
@@ -167,20 +68,21 @@ def Wkp.iteratedGradientHSL {j k : ℕ} (hjk : j + 1 ≤ k) :
       Lp (IteratedGradientHS E j) 2 (volume.restrict (Ω : Set E)) :=
   (((IteratedGradientHS.toHSCLE E j).toContinuousLinearMap).compLpL 2
     (volume.restrict (Ω : Set E))).comp
-    ((Wkp.iteratedGradientL j).comp (Wkp.castLEL hjk))
+    ((Wkp.iteratedGradientL j).comp (Wkp.toOrderL hjk))
 
 /-- Definitional unfolding of `Wkp.iteratedGradientHSL`. -/
 theorem Wkp.iteratedGradientHSL_def {j k : ℕ} (hjk : j + 1 ≤ k) :
     Wkp.iteratedGradientHSL (Ω := Ω) hjk =
       (((IteratedGradientHS.toHSCLE E j).toContinuousLinearMap).compLpL 2
         (volume.restrict (Ω : Set E))).comp
-        ((Wkp.iteratedGradientL j).comp (Wkp.castLEL hjk)) := by rfl
+        ((Wkp.iteratedGradientL j).comp (Wkp.toOrderL hjk)) := by rfl
 
 private lemma wkp_iteratedGradientHSL_succ {j k : ℕ} (hjk : j + 1 ≤ k)
     (u : Wkp (volume : Measure E) Ω 2 (k + 1)) :
     Wkp.iteratedGradientHSL (Nat.le_succ_of_le hjk) u =
       Wkp.iteratedGradientHSL hjk (Wkp.lowerOrder k u) := by
-  rw [Wkp.iteratedGradientHSL_def, Wkp.iteratedGradientHSL_def, Wkp.castLEL_succ hjk,
+  rw [Wkp.iteratedGradientHSL_def, Wkp.iteratedGradientHSL_def,
+    Wkp.toOrderL_succ hjk (Nat.le_succ_of_le hjk),
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, Wkp.lowerOrderL_apply]
@@ -193,7 +95,7 @@ private lemma norm_iteratedGradient_le_iteratedGradientHSL (k : ℕ)
     (p := 2) (μ := volume.restrict (Ω : Set E)) (Wkp.iteratedGradient k u)
   filter_upwards [hae] with x hx
   rw [Wkp.iteratedGradientHSL_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    Wkp.castLEL_refl, ContinuousLinearMap.id_apply, Wkp.iteratedGradientL_apply, hx,
+    Wkp.toOrderL_self, ContinuousLinearMap.id_apply, Wkp.iteratedGradientL_apply, hx,
     ContinuousLinearEquiv.coe_coe, IteratedGradientHS.toHSCLE_apply]
   exact IteratedGradientHS.norm_le_norm_toHS (Wkp.iteratedGradient k u x)
 
@@ -210,7 +112,7 @@ private lemma norm_iteratedGradientHSL_le_iteratedGradient (k : ℕ)
       ‖L‖ * ‖Wkp.iteratedGradient k u‖ :=
     L.norm_compLp_le (Wkp.iteratedGradient k u)
   rw [Wkp.iteratedGradientHSL_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    Wkp.castLEL_refl, ContinuousLinearMap.id_apply, Wkp.iteratedGradientL_apply]
+    Wkp.toOrderL_self, ContinuousLinearMap.id_apply, Wkp.iteratedGradientL_apply]
   exact hcomp.trans (mul_le_mul_of_nonneg_right hLop (norm_nonneg _))
 
 private lemma norm_iteratedGradientHSL_zero_eq (u : Wkp (volume : Measure E) Ω 2 1) :
@@ -218,124 +120,7 @@ private lemma norm_iteratedGradientHSL_zero_eq (u : Wkp (volume : Measure E) Ω 
   le_antisymm (by simpa using norm_iteratedGradientHSL_le_iteratedGradient 0 u)
     (norm_iteratedGradient_le_iteratedGradientHSL 0 u)
 
-private lemma exists_wkpLineDeriv_succ (v : E) :
-    ∀ (k : ℕ) (w : Wkp (volume : Measure E) Ω 2 (k + 2)),
-      ∃ d : Wkp (volume : Measure E) Ω 2 (k + 1),
-        HasWeakLineDerivOn volume Ω (Wkp.value (k + 2) w) (Wkp.value (k + 1) d) v ∧
-        ‖d‖ ≤ ‖v‖ * ‖w‖ ∧
-        Wkp.iteratedGradient k d =
-          (contractDirL v k).compLpL 2 (volume.restrict (Ω : Set E))
-            (Wkp.iteratedGradient (k + 1) w)
-  | 0, w => by
-      set w₁ := Wkp.lowerOrder 1 w
-      let D := (contractDirL v 0).compLpL 2 (volume.restrict (Ω : Set E)) (Wkp.iteratedGradient 1 w)
-      let val₁ := (innerSL ℝ v).compLpL 2 (volume.restrict (Ω : Set E)) (Wkp.iteratedGradient 0 w₁)
-      have hd_fderiv : HasWeakFDerivOn volume Ω val₁ (fun x ↦ innerSL ℝ (D x)) := by
-        refine (((Wkp.hasWeakFDerivOn_iteratedGradient 0 w).clm_comp
-          (innerSL ℝ v)).congr_ae ?_).congr_ae_deriv ?_
-        · exact ((innerSL ℝ v).coeFn_compLpL _).symm
-        · filter_upwards [(contractDirL v 0).coeFn_compLpL (Wkp.iteratedGradient 1 w)] with x hx
-          ext h; rw [hx, innerSL_apply_apply, inner_contractDirL_zero,
-            ContinuousLinearMap.comp_apply, innerSL_apply_apply]
-      let d : Wkp (volume : Measure E) Ω 2 1 := W1p.mk val₁ D hd_fderiv
-      have hd_line : HasWeakLineDerivOn volume Ω (Wkp.value 2 w) (Wkp.value 1 d) v := by
-        rw [Wkp.value_one d, W1p.value_mk, Wkp.value_succ]
-        refine ((Wkp.hasWeakFDerivOn_value w₁).hasWeakLineDerivOn v).congr_ae_deriv ?_
-        filter_upwards [(innerSL ℝ v).coeFn_compLpL (Wkp.iteratedGradient 0 w₁)] with x hx
-        rw [hx, innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]
-      have hval_n : ‖Wkp.lowerOrder 0 d‖ ≤ ‖v‖ * ‖w₁‖ := by
-        rw [Wkp.lowerOrder_zero d, W1p.value_mk]
-        exact ((innerSL ℝ v).norm_compLp_le _).trans (by
-          rw [innerSL_apply_norm]
-          exact mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 0 w₁) (norm_nonneg v))
-      have hD_n : ‖Wkp.iteratedGradient 0 d‖ ≤ ‖v‖ * ‖Wkp.iteratedGradient 1 w‖ := by
-        rw [Wkp.iteratedGradient_zero d, W1p.gradient_mk]
-        exact ((contractDirL v 0).norm_compLp_le _).trans
-          (mul_le_mul_of_nonneg_right (norm_contractDirL_le v 0) (norm_nonneg _))
-      have hd_n : ‖d‖ ≤ ‖v‖ * ‖w‖ := le_of_sq_le_sq (by
-        rw [Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq 0 d, mul_pow,
-          Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq 1 w, mul_add]
-        exact add_le_add ((pow_le_pow_left₀ (norm_nonneg _) hval_n 2).trans_eq (mul_pow _ _ 2))
-          ((pow_le_pow_left₀ (norm_nonneg _) hD_n 2).trans_eq (mul_pow _ _ 2)))
-        (mul_nonneg (norm_nonneg v) (norm_nonneg w))
-      exact ⟨d, hd_line, hd_n, (Wkp.iteratedGradient_zero d).trans (W1p.gradient_mk val₁ D _)⟩
-  | k + 1, w => by
-      obtain ⟨d₀, hd₀, hd₀_n, hd₀_g⟩ := exists_wkpLineDeriv_succ v k (Wkp.lowerOrder (k + 2) w)
-      let D := (contractDirL v (k + 1)).compLpL 2 (volume.restrict (Ω : Set E))
-        (Wkp.iteratedGradient (k + 2) w)
-      have hD_weak : HasWeakFDerivOn volume Ω (Wkp.iteratedGradient k d₀) D := by
-        rw [hd₀_g]
-        refine (((Wkp.hasWeakFDerivOn_iteratedGradient (k + 1) w).clm_comp
-          (contractDirL v k)).congr_ae ((contractDirL v k).coeFn_compLpL _).symm).congr_ae_deriv ?_
-        filter_upwards [(contractDirL v (k + 1)).coeFn_compLpL
-          (Wkp.iteratedGradient (k + 2) w)] with x hx
-        rw [hx]; rfl
-      let d := Wkp.mk k d₀ D hD_weak
-      have hD_n : ‖D‖ ≤ ‖v‖ * ‖Wkp.iteratedGradient (k + 2) w‖ :=
-        ((contractDirL v (k + 1)).norm_compLp_le _).trans
-          (mul_le_mul_of_nonneg_right (norm_contractDirL_le v (k + 1)) (norm_nonneg _))
-      have hd_n : ‖d‖ ≤ ‖v‖ * ‖w‖ := le_of_sq_le_sq (by
-        rw [Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq (k + 1) d,
-          Wkp.lowerOrder_mk, Wkp.iteratedGradient_mk, mul_pow,
-          Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq (k + 2) w, mul_add]
-        exact add_le_add ((pow_le_pow_left₀ (norm_nonneg _) hd₀_n 2).trans_eq (mul_pow _ _ 2))
-          ((pow_le_pow_left₀ (norm_nonneg _) hD_n 2).trans_eq (mul_pow _ _ 2)))
-        (mul_nonneg (norm_nonneg v) (norm_nonneg w))
-      exact ⟨d, by rw [Wkp.value_mk, Wkp.value_succ (k + 2) w]; exact hd₀, hd_n,
-        Wkp.iteratedGradient_mk k d₀ D hD_weak⟩
-
-private lemma exists_wkpLineDeriv_all (v : E) :
-    ∀ (k : ℕ) (w : Wkp (volume : Measure E) Ω 2 (k + 1)),
-      ∃ d : Wkp (volume : Measure E) Ω 2 k,
-        HasWeakLineDerivOn volume Ω (Wkp.value (k + 1) w) (Wkp.value k d) v ∧ ‖d‖ ≤ ‖v‖ * ‖w‖
-  | 0, w => by
-      let d : Wkp (volume : Measure E) Ω 2 0 :=
-        (innerSL ℝ v).compLpL 2 (volume.restrict (Ω : Set E)) (Wkp.iteratedGradient 0 w)
-      refine ⟨d, ?_, ?_⟩
-      · rw [Wkp.value_zero]
-        refine ((Wkp.hasWeakFDerivOn_value w).hasWeakLineDerivOn v).congr_ae_deriv ?_
-        filter_upwards [(innerSL ℝ v).coeFn_compLpL (Wkp.iteratedGradient 0 w)] with x hx
-        rw [hx, innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]
-      · exact ((innerSL ℝ v).norm_compLp_le _).trans (by
-          rw [innerSL_apply_norm]
-          exact mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 0 w) (norm_nonneg v))
-  | k + 1, w =>
-      let ⟨d, h1, h2, _⟩ := exists_wkpLineDeriv_succ v k w
-      ⟨d, h1, h2⟩
-
-/-- Continuous linear weak directional derivative `∂_v : W^{k+1,2}(Ω) →L[ℝ] W^{k,2}(Ω)`. -/
-def Wkp.lineDerivL (v : E) (k : ℕ) :
-    Wkp (volume : Measure E) Ω 2 (k + 1) →L[ℝ] Wkp (volume : Measure E) Ω 2 k :=
-  LinearMap.mkContinuous
-    { toFun := fun w ↦ (exists_wkpLineDeriv_all v k w).choose
-      map_add' := fun w₁ w₂ ↦ by
-        have h₁₂ := (exists_wkpLineDeriv_all v k (w₁ + w₂)).choose_spec.1
-        have h₁ := (exists_wkpLineDeriv_all v k w₁).choose_spec.1
-        have h₂ := (exists_wkpLineDeriv_all v k w₂).choose_spec.1
-        refine Wkp.ext k (Lp.ext (h₁₂.ae_eq ?_))
-        rw [Wkp.value_add, Wkp.value_add]
-        exact ((h₁.add h₂).congr_ae (Lp.coeFn_add _ _).symm).congr_ae_deriv (Lp.coeFn_add _ _).symm
-      map_smul' := fun c w ↦ by
-        have hc := (exists_wkpLineDeriv_all v k (c • w)).choose_spec.1
-        have hd := (exists_wkpLineDeriv_all v k w).choose_spec.1
-        refine Wkp.ext k (Lp.ext (hc.ae_eq ?_))
-        rw [Wkp.value_smul, Wkp.value_smul]
-        exact ((hd.const_smul c).congr_ae (Lp.coeFn_smul c _).symm).congr_ae_deriv
-          (Lp.coeFn_smul c _).symm }
-    ‖v‖ fun w ↦ (exists_wkpLineDeriv_all v k w).choose_spec.2
-
-/-- `Wkp.lineDerivL v k w` is the weak `v`-directional derivative of `Wkp.value (k + 1) w`. -/
-theorem Wkp.hasWeakLineDerivOn_lineDerivL (v : E) (k : ℕ)
-    (w : Wkp (volume : Measure E) Ω 2 (k + 1)) :
-    HasWeakLineDerivOn volume Ω (Wkp.value (k + 1) w) (Wkp.value k (Wkp.lineDerivL v k w)) v :=
-  (exists_wkpLineDeriv_all v k w).choose_spec.1
-
-/-- Operator-norm bound `‖Wkp.lineDerivL v k w‖ ≤ ‖v‖ * ‖w‖`. -/
-theorem Wkp.norm_lineDerivL_le (v : E) (k : ℕ) (w : Wkp (volume : Measure E) Ω 2 (k + 1)) :
-    ‖Wkp.lineDerivL v k w‖ ≤ ‖v‖ * ‖w‖ :=
-  (exists_wkpLineDeriv_all v k w).choose_spec.2
-
-end WkpLineDerivAndHS
+end WkpIteratedGradientHS
 
 /-! ### The Integer-Order Hilbert--Sobolev Space `SobolevHk Ω k` -/
 
@@ -356,8 +141,7 @@ structure SobolevHk (Ω : Opens E) (k : ℕ) : Type u where
 
 variable {Ω : Opens E} {k : ℕ}
 
-@[simp]
-theorem SobolevHk.toWkp_ofWkp (w : Wkp (volume : Measure E) Ω 2 k) :
+@[simp] theorem SobolevHk.toWkp_ofWkp (w : Wkp (volume : Measure E) Ω 2 k) :
     (SobolevHk.ofWkp w).toWkp = w := by rfl
 
 theorem SobolevHk.ofWkp_toWkp (u : SobolevHk Ω k) :
@@ -412,8 +196,7 @@ instance (Ω : Opens E) (k : ℕ) : Module ℝ (SobolevHk Ω k) :=
     SobolevHk.ofWkp (u - v) = SobolevHk.ofWkp u - SobolevHk.ofWkp v := by rfl
 
 @[simp] theorem SobolevHk.ofWkp_smul (c : ℝ) (u : Wkp (volume : Measure E) Ω 2 k) :
-    SobolevHk.ofWkp (c • u) = c • SobolevHk.ofWkp u := by
-  apply SobolevHk.ext; rfl
+    SobolevHk.ofWkp (c • u) = c • SobolevHk.ofWkp u := by apply SobolevHk.ext; rfl
 
 /-- Hilbert--Sobolev inner product on `SobolevHk Ω k`, summing the `L²(Ω)` inner product of
 `Wkp.value k` and, for `j ∈ Finset.range k`, the `L²(Ω; IteratedGradientHS E j)` inner product of
@@ -422,18 +205,18 @@ instance (Ω : Opens E) (k : ℕ) : Inner ℝ (SobolevHk Ω k) where
   inner u v :=
     ⟪Wkp.value k u.toWkp, Wkp.value k v.toWkp⟫_ℝ +
       ∑ j ∈ (Finset.range k).attach,
-        ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) u.toWkp,
-          Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) v.toWkp⟫_ℝ
+        ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) u.toWkp,
+          Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) v.toWkp⟫_ℝ
 
 /-- `InnerProductSpace.Core` witnessing the Hilbert--Sobolev inner product on `SobolevHk Ω k`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 def SobolevHk.innerProductCore (Ω : Opens E) (k : ℕ) :
     InnerProductSpace.Core ℝ (SobolevHk Ω k) where
   inner u v :=
     ⟪Wkp.value k u.toWkp, Wkp.value k v.toWkp⟫_ℝ +
       ∑ j ∈ (Finset.range k).attach,
-        ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) u.toWkp,
-          Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) v.toWkp⟫_ℝ
+        ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) u.toWkp,
+          Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) v.toWkp⟫_ℝ
   conj_inner_symm u v := by
     simp only [RCLike.conj_to_real]
     exact congrArg₂ (· + ·) (real_inner_comm _ _)
@@ -449,8 +232,8 @@ def SobolevHk.innerProductCore (Ω : Opens E) (k : ℕ) :
       real_inner_smul_left, Finset.mul_sum, mul_add]
   definite u hu := by
     have hsum : 0 ≤ ∑ j ∈ (Finset.range k).attach,
-        ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) u.toWkp,
-          Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) u.toWkp⟫_ℝ :=
+        ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) u.toWkp,
+          Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) u.toWkp⟫_ℝ :=
       Finset.sum_nonneg fun _ _ ↦ real_inner_self_nonneg
     have hval0 : Wkp.value k u.toWkp = 0 :=
       inner_self_eq_zero.mp (le_antisymm (by linarith) real_inner_self_nonneg)
@@ -469,33 +252,37 @@ theorem SobolevHk.inner_def (u v : SobolevHk Ω k) :
     ⟪u, v⟫_ℝ =
       ⟪Wkp.value k u.toWkp, Wkp.value k v.toWkp⟫_ℝ +
         ∑ j ∈ (Finset.range k).attach,
-          ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) u.toWkp,
-            Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) v.toWkp⟫_ℝ := by
+          ⟪Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.property)) u.toWkp,
+            Wkp.iteratedGradientHSL (Nat.succ_le_of_lt
+                (Finset.mem_range.mp j.property)) v.toWkp⟫_ℝ := by
   rfl
 
 /-- Expansion of `‖u‖ ^ 2` on `SobolevHk Ω k` as a sum of squared `L²(Ω)` norms. -/
 theorem SobolevHk.norm_sq_eq (u : SobolevHk Ω k) :
     ‖u‖ ^ 2 = ‖Wkp.value k u.toWkp‖ ^ 2 +
       ∑ j ∈ (Finset.range k).attach,
-        ‖Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp j.2)) u.toWkp‖ ^ 2 := by
+        ‖Wkp.iteratedGradientHSL (Nat.succ_le_of_lt
+            (Finset.mem_range.mp j.property)) u.toWkp‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, SobolevHk.inner_def]
   simp_rw [real_inner_self_eq_norm_sq]
 
 private lemma sum_attach_range_succ {α : Type*} [AddCommMonoid α] (k : ℕ)
     (f : ∀ j, j < k + 1 → α) :
-    ∑ x ∈ (Finset.range (k + 1)).attach, f x.1 (Finset.mem_range.mp x.2) =
-      (∑ x ∈ (Finset.range k).attach, f x.1 (Nat.lt_succ_of_lt (Finset.mem_range.mp x.2))) +
+    ∑ x ∈ (Finset.range (k + 1)).attach, f x.val (Finset.mem_range.mp x.property) =
+      (∑ x ∈ (Finset.range k).attach, f x.val (Nat.lt_succ_of_lt
+          (Finset.mem_range.mp x.property))) +
         f k (Nat.lt_succ_self k) := by
-  have h1 : ∑ x ∈ (Finset.range (k + 1)).attach, f x.1 (Finset.mem_range.mp x.2) =
-      ∑ i : Fin (k + 1), f i.1 i.2 :=
-    Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_range.mp x.2⟩) (fun _ _ ↦ Finset.mem_univ _)
+  have h1 : ∑ x ∈ (Finset.range (k + 1)).attach, f x.val (Finset.mem_range.mp x.property) =
+      ∑ i : Fin (k + 1), f i.val i.isLt :=
+    Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_range.mp x.property⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg Fin.val h))
-      (fun i _ ↦ ⟨⟨i.1, Finset.mem_range.mpr i.2⟩, Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
-  have h2 : ∑ x ∈ (Finset.range k).attach, f x.1 (Nat.lt_succ_of_lt (Finset.mem_range.mp x.2)) =
-      ∑ i : Fin k, f i.1 (Nat.lt_succ_of_lt i.2) :=
-    Finset.sum_bij (fun x _ ↦ ⟨x.1, Finset.mem_range.mp x.2⟩) (fun _ _ ↦ Finset.mem_univ _)
+      (fun i _ ↦ ⟨⟨i.val, Finset.mem_range.mpr i.isLt⟩, Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
+  have h2 : ∑ x ∈ (Finset.range k).attach, f x.val (Nat.lt_succ_of_lt
+      (Finset.mem_range.mp x.property)) =
+      ∑ i : Fin k, f i.val (Nat.lt_succ_of_lt i.isLt) :=
+    Finset.sum_bij (fun x _ ↦ ⟨x.val, Finset.mem_range.mp x.property⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg Fin.val h))
-      (fun i _ ↦ ⟨⟨i.1, Finset.mem_range.mpr i.2⟩, Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
+      (fun i _ ↦ ⟨⟨i.val, Finset.mem_range.mpr i.isLt⟩, Finset.mem_attach _ _, rfl⟩) (fun _ _ ↦ rfl)
   rw [h1, h2, Fin.sum_univ_castSucc]; rfl
 
 /-- Recursive decomposition of the `SobolevHk` inner product across order `k + 1`. -/
@@ -514,7 +301,7 @@ theorem SobolevHk.inner_succ (u v : SobolevHk Ω (k + 1)) :
   rw [SobolevHk.inner_def, Wkp.value_succ, Wkp.value_succ]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hjk : j.1 + 1 ≤ k := Nat.succ_le_of_lt (Finset.mem_range.mp j.2)
+  have hjk : j.val + 1 ≤ k := Nat.succ_le_of_lt (Finset.mem_range.mp j.property)
   rw [wkp_iteratedGradientHSL_succ hjk u.toWkp, wkp_iteratedGradientHSL_succ hjk v.toWkp]
 
 /-- Recursive decomposition of `‖u‖ ^ 2` across order `k + 1`. -/
@@ -598,7 +385,7 @@ theorem SobolevHk.exists_pos_norm_bounds (Ω : Opens E) (k : ℕ) :
 /-- Continuous linear equivalence `SobolevHk Ω k ≃L[ℝ] Wkp (volume : Measure E) Ω 2 k`. -/
 def SobolevHk.toWkpCLE (Ω : Opens E) (k : ℕ) :
     SobolevHk Ω k ≃L[ℝ] Wkp (volume : Measure E) Ω 2 k :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous
       { toFun := SobolevHk.toWkp, map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
@@ -608,7 +395,7 @@ def SobolevHk.toWkpCLE (Ω : Opens E) (k : ℕ) :
         map_smul' := fun _ _ ↦ by apply SobolevHk.ext; rfl }
       (Real.sqrt (((max 1 (finrank ℝ E) : ℕ) : ℝ) ^ (k - 1)))
       fun w ↦ SobolevHk.norm_le_mul_norm_toWkp (SobolevHk.ofWkp w))
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (ContinuousLinearMap.ext fun _ ↦ rfl) (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 /-- Inverse continuous linear equivalence `Wkp (volume : Measure E) Ω 2 k ≃L[ℝ] SobolevHk Ω k`. -/
 def SobolevHk.ofWkpCLE (Ω : Opens E) (k : ℕ) :
@@ -620,12 +407,10 @@ def SobolevHk.ofWkpCLE (Ω : Opens E) (k : ℕ) :
   change (SobolevHk.toWkpCLE Ω k).toLinearEquiv u = u.toWkp; rfl
 
 @[simp] theorem SobolevHk.toWkpCLE_symm_apply (w : Wkp (volume : Measure E) Ω 2 k) :
-    (SobolevHk.toWkpCLE Ω k).symm w = SobolevHk.ofWkp w := by
-  apply SobolevHk.ext; rfl
+    (SobolevHk.toWkpCLE Ω k).symm w = SobolevHk.ofWkp w := by apply SobolevHk.ext; rfl
 
 @[simp] theorem SobolevHk.ofWkpCLE_apply (w : Wkp (volume : Measure E) Ω 2 k) :
-    SobolevHk.ofWkpCLE Ω k w = SobolevHk.ofWkp w := by
-  apply SobolevHk.ext; rfl
+    SobolevHk.ofWkpCLE Ω k w = SobolevHk.ofWkp w := by apply SobolevHk.ext; rfl
 
 @[simp] theorem SobolevHk.ofWkpCLE_symm_apply (u : SobolevHk Ω k) :
     (SobolevHk.ofWkpCLE Ω k).symm u = u.toWkp := by rfl
@@ -664,8 +449,7 @@ theorem SobolevHk.valueL_def :
     SobolevHk.valueL (Ω := Ω) (k := k) =
       (Wkp.valueL k).comp (SobolevHk.toWkpCLE Ω k).toContinuousLinearMap := by rfl
 
-@[simp]
-theorem SobolevHk.valueL_apply (u : SobolevHk Ω k) :
+@[simp] theorem SobolevHk.valueL_apply (u : SobolevHk Ω k) :
     SobolevHk.valueL u = Wkp.value k u.toWkp := by
   rw [SobolevHk.valueL_def, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     SobolevHk.toWkpCLE_apply, Wkp.valueL_apply]
@@ -685,25 +469,23 @@ theorem SobolevHk.norm_valueL_le (u : SobolevHk Ω k) :
 /-- Continuous linear order-lowering contraction `SobolevHk Ω k →L[ℝ] SobolevHk Ω m` (`m ≤ k`). -/
 def SobolevHk.castLEL (h : m ≤ k) : SobolevHk Ω k →L[ℝ] SobolevHk Ω m :=
   (SobolevHk.ofWkpCLE Ω m).toContinuousLinearMap.comp
-    ((Wkp.castLEL h).comp (SobolevHk.toWkpCLE Ω k).toContinuousLinearMap)
+    ((Wkp.toOrderL h).comp (SobolevHk.toWkpCLE Ω k).toContinuousLinearMap)
 
 /-- Definitional unfolding of `SobolevHk.castLEL`. -/
 theorem SobolevHk.castLEL_def (h : m ≤ k) :
     SobolevHk.castLEL (Ω := Ω) h =
       (SobolevHk.ofWkpCLE Ω m).toContinuousLinearMap.comp
-        ((Wkp.castLEL h).comp (SobolevHk.toWkpCLE Ω k).toContinuousLinearMap) := by rfl
+        ((Wkp.toOrderL h).comp (SobolevHk.toWkpCLE Ω k).toContinuousLinearMap) := by rfl
 
-@[simp]
-theorem SobolevHk.toWkp_castLEL (h : m ≤ k) (u : SobolevHk Ω k) :
-    (SobolevHk.castLEL h u).toWkp = Wkp.castLEL h u.toWkp := by
+@[simp] theorem SobolevHk.toWkp_castLEL (h : m ≤ k) (u : SobolevHk Ω k) :
+    (SobolevHk.castLEL h u).toWkp = Wkp.toOrderL h u.toWkp := by
   rw [SobolevHk.castLEL_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe, SobolevHk.toWkpCLE_apply,
     SobolevHk.ofWkpCLE_apply, SobolevHk.toWkp_ofWkp]
 
-@[simp]
-theorem SobolevHk.castLEL_refl (k : ℕ) :
+@[simp] theorem SobolevHk.castLEL_refl (k : ℕ) :
     SobolevHk.castLEL (Ω := Ω) (le_refl k) = ContinuousLinearMap.id ℝ (SobolevHk Ω k) := by
-  ext u : 1; apply SobolevHk.ext; simp
+  ext u : 1; apply SobolevHk.ext; simp [Wkp.toOrderL_self]
 
 /-- Functorial composition of `SobolevHk.castLEL` across `l ≤ m ≤ k`. -/
 theorem SobolevHk.castLEL_comp {l : ℕ} (hlm : l ≤ m) (hmk : m ≤ k) :
@@ -711,40 +493,39 @@ theorem SobolevHk.castLEL_comp {l : ℕ} (hlm : l ≤ m) (hmk : m ≤ k) :
       SobolevHk.castLEL (hlm.trans hmk) := by
   ext u : 1; apply SobolevHk.ext
   simpa only [ContinuousLinearMap.comp_apply, SobolevHk.toWkp_castLEL] using
-    congrArg (fun T : Wkp (volume : Measure E) Ω 2 k →L[ℝ] Wkp (volume : Measure E) Ω 2 l ↦
-      T u.toWkp) (Wkp.castLEL_comp hlm hmk)
+    Wkp.toOrderL_toOrderL hlm hmk u.toWkp
 
 theorem SobolevHk.valueL_castLEL (h : m ≤ k) (u : SobolevHk Ω k) :
     SobolevHk.valueL (SobolevHk.castLEL h u) = SobolevHk.valueL u := by
-  rw [SobolevHk.valueL_apply, SobolevHk.valueL_apply, SobolevHk.toWkp_castLEL, Wkp.value_castLEL]
+  rw [SobolevHk.valueL_apply, SobolevHk.valueL_apply, SobolevHk.toWkp_castLEL, Wkp.value_toOrderL]
 
-private lemma norm_iteratedGradientHSL_castLEL_sq {j m k : ℕ} (hjm : j + 1 ≤ m) (hmk : m ≤ k)
+private lemma norm_iteratedGradientHSL_toOrderL_sq {j m k : ℕ} (hjm : j + 1 ≤ m) (hmk : m ≤ k)
     (u : Wkp (volume : Measure E) Ω 2 k) :
-    ‖Wkp.iteratedGradientHSL hjm (Wkp.castLEL hmk u)‖ ^ 2 =
+    ‖Wkp.iteratedGradientHSL hjm (Wkp.toOrderL hmk u)‖ ^ 2 =
       ‖Wkp.iteratedGradientHSL (hjm.trans hmk) u‖ ^ 2 := by
   congr 2
   rw [Wkp.iteratedGradientHSL_def, Wkp.iteratedGradientHSL_def]
   simp only [ContinuousLinearMap.comp_apply]
-  rw [← ContinuousLinearMap.comp_apply (Wkp.castLEL hjm), Wkp.castLEL_comp]
+  rw [Wkp.toOrderL_toOrderL hjm hmk u]
 
 /-- Lowering the order in `SobolevHk` is a Hilbert-norm contraction (`‖castLEL h u‖ ≤ ‖u‖`). -/
 theorem SobolevHk.norm_castLEL_le (h : m ≤ k) (u : SobolevHk Ω k) :
     ‖SobolevHk.castLEL h u‖ ≤ ‖u‖ := by
   refine le_of_sq_le_sq ?_ (norm_nonneg u)
-  rw [SobolevHk.norm_sq_eq, SobolevHk.norm_sq_eq, SobolevHk.toWkp_castLEL, Wkp.value_castLEL]
+  rw [SobolevHk.norm_sq_eq, SobolevHk.norm_sq_eq, SobolevHk.toWkp_castLEL, Wkp.value_toOrderL]
   refine add_le_add le_rfl ?_
   let F : {j // j ∈ Finset.range k} → ℝ := fun y ↦
-    ‖Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp y.2)) u.toWkp‖ ^ 2
+    ‖Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp y.property)) u.toWkp‖ ^ 2
   let emb : {j // j ∈ Finset.range m} ↪ {j // j ∈ Finset.range k} :=
-    ⟨fun x ↦ ⟨x.1, Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp x.2) h)⟩,
+    ⟨fun x ↦ ⟨x.val, Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp x.property) h)⟩,
       fun _ _ hx ↦ Subtype.ext (Subtype.mk.inj hx)⟩
   calc ∑ x ∈ (Finset.range m).attach,
-          ‖Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp x.2))
-            (Wkp.castLEL h u.toWkp)‖ ^ 2
+          ‖Wkp.iteratedGradientHSL (Nat.succ_le_of_lt (Finset.mem_range.mp x.property))
+            (Wkp.toOrderL h u.toWkp)‖ ^ 2
       = ∑ x ∈ (Finset.range m).attach, F (emb x) :=
         Finset.sum_congr rfl fun x _ ↦
-          norm_iteratedGradientHSL_castLEL_sq
-            (Nat.succ_le_of_lt (Finset.mem_range.mp x.2)) h u.toWkp
+          norm_iteratedGradientHSL_toOrderL_sq
+            (Nat.succ_le_of_lt (Finset.mem_range.mp x.property)) h u.toWkp
     _ = ∑ y ∈ (Finset.range m).attach.map emb, F y :=
         (Finset.sum_map (Finset.range m).attach emb F).symm
     _ ≤ ∑ y ∈ (Finset.range k).attach, F y :=
@@ -763,8 +544,7 @@ theorem SobolevHk.lineDerivL_def (v : E) :
       (SobolevHk.ofWkpCLE Ω k).toContinuousLinearMap.comp
         ((Wkp.lineDerivL v k).comp (SobolevHk.toWkpCLE Ω (k + 1)).toContinuousLinearMap) := by rfl
 
-@[simp]
-theorem SobolevHk.toWkp_lineDerivL (v : E) (u : SobolevHk Ω (k + 1)) :
+@[simp] theorem SobolevHk.toWkp_lineDerivL (v : E) (u : SobolevHk Ω (k + 1)) :
     (SobolevHk.lineDerivL v u).toWkp = Wkp.lineDerivL v k u.toWkp := by
   rw [SobolevHk.lineDerivL_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe, SobolevHk.toWkpCLE_apply,
@@ -781,24 +561,17 @@ theorem SobolevHk.hasWeakLineDerivOn_lineDerivL (v : E) (u : SobolevHk Ω (k + 1
 theorem SobolevHk.castLEL_lineDerivL (h : m ≤ k) (v : E) (u : SobolevHk Ω (k + 1)) :
     SobolevHk.castLEL h (SobolevHk.lineDerivL v u) =
       SobolevHk.lineDerivL v (SobolevHk.castLEL (Nat.add_le_add_right h 1) u) := by
-  apply SobolevHk.ext_value
-  rw [SobolevHk.valueL_castLEL]
-  have h1 := SobolevHk.hasWeakLineDerivOn_lineDerivL v u
-  have h2 := SobolevHk.hasWeakLineDerivOn_lineDerivL v
-    (SobolevHk.castLEL (Nat.add_le_add_right h 1) u)
-  rw [SobolevHk.valueL_castLEL] at h2
-  exact Lp.ext (h1.ae_eq h2)
+  apply SobolevHk.ext
+  rw [SobolevHk.toWkp_castLEL, SobolevHk.toWkp_lineDerivL, SobolevHk.toWkp_lineDerivL,
+    SobolevHk.toWkp_castLEL, Wkp.toOrderL_lineDerivL]
 
 /-- Weak directional derivatives commute in `SobolevHk`. -/
 theorem SobolevHk.lineDerivL_comm (v w : E) (u : SobolevHk Ω (k + 2)) :
     SobolevHk.lineDerivL v (SobolevHk.lineDerivL w u) =
       SobolevHk.lineDerivL w (SobolevHk.lineDerivL v u) := by
-  apply SobolevHk.ext_value
-  have hw := SobolevHk.hasWeakLineDerivOn_lineDerivL w u
-  have hvw := SobolevHk.hasWeakLineDerivOn_lineDerivL v (SobolevHk.lineDerivL w u)
-  have hv := SobolevHk.hasWeakLineDerivOn_lineDerivL v u
-  have hwv := SobolevHk.hasWeakLineDerivOn_lineDerivL w (SobolevHk.lineDerivL v u)
-  exact Lp.ext (hw.comm hvw hv |>.ae_eq hwv)
+  apply SobolevHk.ext
+  rw [SobolevHk.toWkp_lineDerivL, SobolevHk.toWkp_lineDerivL, SobolevHk.toWkp_lineDerivL,
+    SobolevHk.toWkp_lineDerivL, Wkp.lineDerivL_comm]
 
 /-- On Euclidean space `ℝ^d`, the `i`-th weak partial derivative
 `∂_i : SobolevHk Ω (k + 1) →L[ℝ] SobolevHk Ω k`. -/
@@ -822,8 +595,7 @@ theorem SobolevHk.laplacianL_def {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin 
     SobolevHk.laplacianL (Ω := Ω) (k := k) =
       ∑ i : Fin d, (SobolevHk.partialDerivL i).comp (SobolevHk.partialDerivL i) := by rfl
 
-@[simp]
-theorem SobolevHk.laplacianL_apply {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+@[simp] theorem SobolevHk.laplacianL_apply {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (u : SobolevHk Ω (k + 2)) :
     SobolevHk.laplacianL u =
       ∑ i : Fin d, SobolevHk.partialDerivL i (SobolevHk.partialDerivL i u) := by
@@ -991,7 +763,7 @@ private lemma continuous_wkp_ofTestFunction_top :
   | 0 => by
       let A : 𝓓((⊤ : Opens E), ℝ) →L[ℝ]
           Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
-        TestFunction.ambientToLp 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))
+        TestFunction.ambientToLp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))
       have heq : (Wkp.ofTestFunctionₗ (mu := (volume : Measure E)) (Omega := (⊤ : Opens E))
           (p := 2) 0 : 𝓓((⊤ : Opens E), ℝ) →
             Lp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))) = A := by
@@ -1007,7 +779,7 @@ private lemma continuous_wkp_ofTestFunction_top :
         have h3 : (A φ : E → ℝ) =ᵐ[(volume : Measure E).restrict ((⊤ : Opens E) : Set E)]
             (φ : E → ℝ) :=
           TestFunction.coeFn_ambientToLp (Ω := (⊤ : Opens E)) (F := ℝ) (n := ⊤)
-            (p := 2) (ν := (volume : Measure E).restrict ((⊤ : Opens E) : Set E)) φ
+            (𝕜 := ℝ) (p := 2) (ν := (volume : Measure E).restrict ((⊤ : Opens E) : Set E)) φ
         exact h1.symm ▸ (h2.trans h3.symm)
       exact heq ▸ A.continuous
   | k + 1 => by
@@ -1020,14 +792,14 @@ private lemma continuous_wkp_ofTestFunction_top :
         exact hlow ▸ continuous_wkp_ofTestFunction_top k
       · let A : 𝓓((⊤ : Opens E), IteratedGradient E k) →L[ℝ]
             Lp (IteratedGradient E k) 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) :=
-          TestFunction.ambientToLp 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))
+          TestFunction.ambientToLp ℝ 2 ((volume : Measure E).restrict ((⊤ : Opens E) : Set E))
         have hhigh : (fun φ : 𝓓((⊤ : Opens E), ℝ) ↦
             Wkp.iteratedGradient k (Wkp.ofTestFunctionₗ (mu := volume) (p := 2) (k + 1) φ)) =
             A.comp (testFunIteratedGradientCLM k) := by
           funext φ; apply Lp.ext
           rw [Wkp.iteratedGradient_ofTestFunctionₗ, ContinuousLinearMap.comp_apply]
           filter_upwards [iteratedGradientTestFunctionLp_apply_ae (mu := volume) 2 k φ,
-            TestFunction.coeFn_ambientToLp (n := ⊤) (p := 2)
+            TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (n := ⊤) (p := 2)
               (ν := (volume : Measure E).restrict ((⊤ : Opens E) : Set E))
               (testFunIteratedGradientCLM k φ)] with x hx1 hx2
           exact hx1.trans ((testFunIteratedGradientCLM_apply k φ x).symm.trans hx2.symm)
@@ -1049,8 +821,7 @@ theorem SobolevHk.ofTestFunctionL_def (φ : 𝓓((⊤ : Opens E), ℝ)) :
   rw [SobolevHk.ofTestFunctionL]
   simp [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, SobolevHk.ofWkpCLE_apply]
 
-@[simp]
-theorem SobolevHk.toWkp_ofTestFunctionL (φ : 𝓓((⊤ : Opens E), ℝ)) :
+@[simp] theorem SobolevHk.toWkp_ofTestFunctionL (φ : 𝓓((⊤ : Opens E), ℝ)) :
     (SobolevHk.ofTestFunctionL (Ω := Ω) (k := k) φ).toWkp =
       Wkp.restrictL (le_top : Ω ≤ ⊤) k
         (Wkp.ofTestFunctionₗ (mu := volume) (Omega := (⊤ : Opens E)) (p := 2) k φ) := by
@@ -1068,8 +839,7 @@ theorem SobolevHk.valueL_ofTestFunctionL_ae (φ : 𝓓((⊤ : Opens E), ℝ)) :
   rw [SobolevHk.valueL_apply, SobolevHk.toWkp_ofTestFunctionL, hx1, Wkp.value_ofTestFunctionₗ]
   exact hx2
 
-/-- When `closure Ω` is compact, `ofTestFunctionL φ` coincides with `ofContDiffOn` on `U = univ`.
--/
+/-- When `closure Ω` is compact, `ofTestFunctionL φ` coincides with `ofContDiffOn` on `U = univ`. -/
 theorem SobolevHk.ofTestFunctionL_eq_ofContDiffOn (hK : IsCompact (closure (Ω : Set E)))
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     SobolevHk.ofTestFunctionL (Ω := Ω) (k := k) φ =
@@ -1178,8 +948,9 @@ theorem SobolevHk.norm_le_liminf_of_tendsto_toWeakSpace {v : ℕ → SobolevHk �
         inv_mul_cancel₀ hunorm_pos.ne', one_mul]
     have hpair : Tendsto (fun n ↦ ⟪w, v n⟫_ℝ) atTop (𝓝 ‖u‖) := by
       have hlin : Tendsto (fun n ↦ (innerSL ℝ w) (v n)) atTop (𝓝 ((innerSL ℝ w) u)) :=
-        ((WeakBilin.eval_continuous (topDualPairing ℝ (SobolevHk Ω k)).flip
-          (innerSL ℝ w)).tendsto (toWeakSpace ℝ (SobolevHk Ω k) u)).comp hweak
+        (LinearMap.IsWeak.continuous_eval (hB := WeakSpace.isWeak)
+          (WeakSpace.pairing ℝ (SobolevHk Ω k)) (innerSL ℝ w)).tendsto
+            (toWeakSpace ℝ (SobolevHk Ω k) u) |>.comp hweak
       simpa only [innerSL_apply_apply, hw_u] using hlin
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     have hev : ∀ᶠ n in atTop, ‖u‖ - ε ≤ ‖v n‖ := by
@@ -1219,12 +990,194 @@ theorem SobolevHk.exists_subseq_tendsto_toWeakSpace {M : ℝ} {u : ℕ → Sobol
   have hinner : ∀ w : SobolevHk Ω k,
       Tendsto (fun n ↦ ⟪w, u (φ n)⟫_ℝ) atTop (𝓝 ⟪w, u_star⟫_ℝ) := fun w ↦ by
     have hlin : Tendsto (fun n ↦ (innerSL ℝ w) (u (φ n))) atTop (𝓝 ((innerSL ℝ w) u_star)) :=
-      ((WeakBilin.eval_continuous (topDualPairing ℝ (SobolevHk Ω k)).flip
-        (innerSL ℝ w)).tendsto (toWeakSpace ℝ (SobolevHk Ω k) u_star)).comp hweak
+      (LinearMap.IsWeak.continuous_eval (hB := WeakSpace.isWeak)
+        (WeakSpace.pairing ℝ (SobolevHk Ω k)) (innerSL ℝ w)).tendsto
+          (toWeakSpace ℝ (SobolevHk Ω k) u_star) |>.comp hweak
     simpa only [innerSL_apply_apply] using hlin
   exact ⟨u_star, by rw [mem_closedBall_zero_iff]; exact hliminf.trans hliminf_le, φ, hφ, hweak,
     hinner, hliminf⟩
 
 end SobolevHkOperators
+
+/-! ### Zero-Trace Subspace `SobolevHk0` and Countable Hilbert Bases -/
+
+section SobolevHk0AndBasis
+
+variable {E : Type u} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [BorelSpace E]
+
+/-- Zero-trace Hilbert--Sobolev closed subspace $H^k_0(\Omega)$, defined as the preimage of
+`TauCeti.wkp0Submodule volume Ω 2 k` under `SobolevHk.toWkpCLE`. -/
+def SobolevHk0 (Ω : Opens E) (k : ℕ) : ClosedSubmodule ℝ (SobolevHk Ω k) where
+  toSubmodule := (TauCeti.wkp0Submodule volume Ω 2 k).toSubmodule.comap
+    (SobolevHk.toWkpCLE Ω k).toLinearMap
+  isClosed' := (TauCeti.wkp0Submodule volume Ω 2 k).isClosed.preimage
+    (SobolevHk.toWkpCLE Ω k).continuous
+
+@[simp] theorem mem_SobolevHk0_iff {Ω : Opens E} {k : ℕ} {u : SobolevHk Ω k} :
+    u ∈ SobolevHk0 Ω k ↔ u.toWkp ∈ TauCeti.wkp0Submodule volume Ω 2 k := Iff.rfl
+
+/-- On any nonempty open set `Ω` in a nontrivial finite-dimensional real inner product space `E`,
+`Wkp mu Omega 2 k` is infinite-dimensional over `ℝ`. -/
+theorem Wkp.not_finiteDimensional_of_nonempty [Nontrivial E] {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} (hOmega : (Omega : Set E).Nonempty) (k : ℕ) :
+    ¬ FiniteDimensional ℝ (Wkp mu Omega 2 k) := by
+  intro hfin
+  obtain ⟨x₀, hx₀⟩ := hOmega; obtain ⟨R, hRpos, hRsub⟩ := Metric.isOpen_iff.mp Omega.isOpen x₀ hx₀
+  obtain ⟨v, hv⟩ := exists_norm_eq (E := E) zero_le_one
+  let n : ℕ := finrank ℝ (Wkp mu Omega 2 k) + 1
+  let d : ℝ := R / (2 * (n : ℝ) + 2); have hd_pos : 0 < d := by positivity
+  let r : ℝ := d / 4; have hr_pos : 0 < r := by positivity
+  let c : Fin n → E := fun i ↦ x₀ + ((i : ℝ) * d) • v
+  let φ : ∀ i : Fin n, ContDiffBump (c i) := fun i ↦ ⟨r, 2 * r, hr_pos, by linarith⟩
+  have hball_sub (i : Fin n) : ball (c i) r ⊆ (Omega : Set E) := fun y hy ↦ hRsub <| by
+    rw [mem_ball, dist_eq_norm] at hy ⊢
+    have h1 : ‖y - x₀‖ ≤ ‖y - c i‖ + ‖((i : ℝ) * d) • v‖ := by
+      simpa [c, sub_add_eq_sub_sub] using norm_sub_le (y - c i) (-(((i : ℝ) * d) • v))
+    have h2 : ‖((i : ℝ) * d) • v‖ = (i : ℝ) * d := by
+      rw [norm_smul, hv, mul_one, Real.norm_of_nonneg (by positivity)]
+    have hid : (i : ℝ) * d ≤ (n : ℝ) * d :=
+      mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.le_of_lt i.isLt)) hd_pos.le
+    have hdR : (2 * (n : ℝ) + 2) * d = R := by dsimp [d]; field_simp
+    have h3 : r + (n : ℝ) * d < (2 * (n : ℝ) + 2) * d := by dsimp [r]; linarith
+    linarith
+  have hdisj {i j : Fin n} (hij : i ≠ j) : Disjoint (ball (c i) (2 * r)) (ball (c j) (2 * r)) := by
+    refine Metric.ball_disjoint_ball ?_
+    have hdiff : 1 ≤ |(i : ℝ) - (j : ℝ)| := by
+      have hij' : (i : ℤ) ≠ (j : ℤ) := fun h ↦ hij (Fin.ext (Int.ofNat.inj h))
+      exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr hij')
+    have hcdist : d ≤ dist (c i) (c j) := by
+      rw [dist_eq_norm, show c i - c j = (((i : ℝ) - (j : ℝ)) * d) • v by
+          simp [c, sub_mul, sub_smul], norm_smul, hv, mul_one, Real.norm_eq_abs, abs_mul,
+        abs_of_pos hd_pos]
+      nlinarith
+    dsimp [r]; linarith
+  have hex (i : Fin n) : ∃ w : Wkp mu Omega 2 k,
+      (Wkp.value k w : E → ℝ) =ᵐ[mu.restrict (Omega : Set E)] (φ i : E → ℝ) :=
+    Wkp.exists_value_ae_eq_of_contDiffOn (mu := mu) (Omega := Omega) (p := 2) k
+      ((φ i).contDiff (n := k)).contDiffOn fun m _ ↦
+      ((φ i).contDiff.continuous_iteratedFDeriv (WithTop.coe_le_coe.mpr le_top)
+        ).memLp_of_hasCompactSupport ((φ i).hasCompactSupport.iteratedFDeriv m)
+  choose w hw using hex
+  have hlin : LinearIndependent ℝ w := by
+    rw [Fintype.linearIndependent_iff]; intro a ha j
+    have horth {i : Fin n} (hij : i ≠ j) : ⟪Wkp.value k (w j), Wkp.value k (w i)⟫_ℝ = 0 := by
+      rw [L2.inner_def]; refine integral_eq_zero_of_ae ?_
+      filter_upwards [hw j, hw i] with x hxj hxi
+      change RCLike.re (Wkp.value k (w i) x * starRingEnd ℝ (Wkp.value k (w j) x)) = 0
+      rw [starRingEnd_apply, star_trivial, RCLike.re_to_real, hxj, hxi]
+      by_cases hx : x ∈ ball (c j) (2 * r)
+      · have hnot : x ∉ Function.support (φ i) := by
+          rw [(φ i).support_eq]; exact Disjoint.notMem_of_mem_left (hdisj hij.symm) hx
+        rw [Function.notMem_support.mp hnot, zero_mul]
+      · have hnot : x ∉ Function.support (φ j) := by rwa [(φ j).support_eq]
+        rw [Function.notMem_support.mp hnot, mul_zero]
+    have hne0 : Wkp.value k (w j) ≠ 0 := fun h0 ↦ by
+      have hae0 : ∀ᵐ x ∂mu.restrict (Omega : Set E), (φ j : E → ℝ) x = 0 :=
+        (hw j).symm.trans (h0 ▸ Lp.coeFn_zero ℝ 2 (mu.restrict (Omega : Set E)))
+      have hpos : 0 < (mu.restrict (Omega : Set E)) (ball (c j) r) := by
+        rw [Measure.restrict_apply isOpen_ball.measurableSet, Set.inter_eq_left.mpr (hball_sub j)]
+        exact isOpen_ball.measure_pos mu (nonempty_ball.mpr hr_pos)
+      refine hpos.ne' (measure_mono_null (fun x hx ↦ ?_) (ae_iff.mp hae0))
+      change φ j x ≠ 0; rw [(φ j).one_of_mem_closedBall (ball_subset_closedBall hx)]
+      exact one_ne_zero
+    let valLM : Wkp mu Omega 2 k →ₗ[ℝ] Lp ℝ 2 (mu.restrict (Omega : Set E)) :=
+      { toFun := Wkp.value k, map_add' := Wkp.value_add k, map_smul' := Wkp.value_smul k }
+    have hsum : ∑ i, a i • Wkp.value k (w i) = 0 := by
+      have h0 : valLM (∑ i, a i • w i) = 0 := by rw [ha, map_zero]
+      simpa only [valLM, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smul] using h0
+    have hpair : ⟪Wkp.value k (w j), ∑ i, a i • Wkp.value k (w i)⟫_ℝ = 0 := by
+      rw [hsum, inner_zero_right]
+    rw [inner_sum, Finset.sum_eq_single j
+      (fun i _ hij ↦ by rw [real_inner_smul_right, horth hij, mul_zero])
+      (fun hj ↦ absurd (Finset.mem_univ j) hj), real_inner_smul_right] at hpair
+    exact (mul_eq_zero.mp hpair).resolve_right (inner_self_ne_zero.mpr hne0)
+  have hle := hlin.fintype_card_le_finrank; simp [n] at hle
+
+/-- On any nonempty open set `Ω` in a nontrivial finite-dimensional real inner product space `E`,
+`SobolevHk Ω k` is infinite-dimensional over `ℝ`. -/
+theorem SobolevHk.not_finiteDimensional_of_nonempty [Nontrivial E] {Ω : Opens E}
+    (hΩ : (Ω : Set E).Nonempty) (k : ℕ) : ¬ FiniteDimensional ℝ (SobolevHk Ω k) :=
+  fun _ ↦ Wkp.not_finiteDimensional_of_nonempty (mu := volume) hΩ k
+    (LinearEquiv.finiteDimensional (SobolevHk.toWkpCLE Ω k).toLinearEquiv)
+
+/-- On any nonempty open set `Ω` in a nontrivial finite-dimensional real inner product space `E`,
+`SobolevHk Ω k` admits an $\mathbb{N}$-indexed Hilbert basis. -/
+theorem SobolevHk.exists_hilbertBasis_nat [Nontrivial E] {Ω : Opens E}
+    (hΩ : (Ω : Set E).Nonempty) (k : ℕ) : Nonempty (HilbertBasis ℕ ℝ (SobolevHk Ω k)) :=
+  (TauCeti.nonempty_hilbertBasis_nat_iff (𝕜 := ℝ) (E := SobolevHk Ω k)).mpr
+    ⟨inferInstance, SobolevHk.not_finiteDimensional_of_nonempty hΩ k⟩
+
+end SobolevHk0AndBasis
+
+/-! ### Finite-Rank Orthogonal Projections along a Hilbert Basis -/
+
+section HilbertBasisProjection
+
+variable {ι 𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- Squared norm of a finite-subset orthogonal projection equals the finite Parseval sum. -/
+theorem norm_projection_finset_sq (b : HilbertBasis ι 𝕜 H) (s : Finset ι) (v : H) :
+    ‖b.projection (s : Set ι) v‖ ^ 2 = ∑ k ∈ s, ‖⟪b k, v⟫_𝕜‖ ^ 2 := by
+  have h1 := b.hasSum_norm_projection_sq (s : Set ι) v
+  have hsum : ∑ i ∈ s, (s : Set ι).indicator (fun i ↦ ‖⟪b i, v⟫_𝕜‖ ^ 2) i =
+      ∑ k ∈ s, ‖⟪b k, v⟫_𝕜‖ ^ 2 :=
+    Finset.sum_congr rfl fun i hi ↦ Set.indicator_of_mem hi _
+  have h2 : HasSum (fun i ↦ (s : Set ι).indicator (fun i ↦ ‖⟪b i, v⟫_𝕜‖ ^ 2) i)
+      (∑ k ∈ s, ‖⟪b k, v⟫_𝕜‖ ^ 2) :=
+    hsum ▸ hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem hi _
+  exact h1.unique h2
+
+/-- Pythagorean identity `‖v - b.projection s v‖ ^ 2 + ‖b.projection s v‖ ^ 2 = ‖v‖ ^ 2`. -/
+theorem norm_sq_sub_projection_add_norm_projection_sq (b : HilbertBasis ι 𝕜 H) (s : Set ι)
+    (v : H) : ‖v - b.projection s v‖ ^ 2 + ‖b.projection s v‖ ^ 2 = ‖v‖ ^ 2 := by
+  have hcompl : b.projection sᶜ v = v - b.projection s v := by
+    simp [b.projection_compl]
+  have hsum := (b.hasSum_norm_projection_sq sᶜ v).add (b.hasSum_norm_projection_sq s v)
+  have hfun : (fun i ↦ sᶜ.indicator (fun i ↦ ‖⟪b i, v⟫_𝕜‖ ^ 2) i +
+      s.indicator (fun i ↦ ‖⟪b i, v⟫_𝕜‖ ^ 2) i) = fun i ↦ ‖⟪b i, v⟫_𝕜‖ ^ 2 := by
+    funext i; by_cases hi : i ∈ s <;> simp [hi]
+  rw [hfun, hcompl] at hsum
+  exact hsum.unique (b.hasSum_norm_inner_sq v)
+
+/-- Pythagorean residual identity for a finite-subset projection `b.projection (s : Set ι)`. -/
+theorem norm_sq_sub_projection_finset (b : HilbertBasis ι 𝕜 H) (s : Finset ι) (v : H) :
+    ‖v - b.projection (s : Set ι) v‖ ^ 2 + ∑ k ∈ s, ‖⟪b k, v⟫_𝕜‖ ^ 2 = ‖v‖ ^ 2 := by
+  rw [← norm_projection_finset_sq b s v, norm_sq_sub_projection_add_norm_projection_sq]
+
+/-- Uniform convergence of finite-rank orthogonal projections `b.projection (K a)` on compact
+sets along any filter `K → atTop`. -/
+theorem tendstoUniformlyOn_projection_of_isCompact {α : Type*} {l : Filter α}
+    (b : HilbertBasis ι 𝕜 H) {K : α → Finset ι} (hK : Filter.Tendsto K l Filter.atTop)
+    {W : Set H} (hW : IsCompact W) :
+    TendstoUniformlyOn (fun a x ↦ b.projection (K a : Set ι) x) id l W := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro δ hδ
+  have hδ3 : 0 < δ / 3 := by linarith
+  obtain ⟨t, -, ht_sub⟩ := hW.elim_nhds_subcover (fun g ↦ ball g (δ / 3))
+    (fun g _ ↦ ball_mem_nhds g hδ3)
+  have hev : ∀ᶠ a in l, ∀ g ∈ t, ‖b.projection (K a : Set ι) g - g‖ < δ / 3 :=
+    (Filter.eventually_all_finset t).mpr fun g _ ↦ by
+      simpa only [dist_eq_norm] using
+        Metric.tendsto_nhds.mp (b.tendsto_projection_apply hK g) (δ / 3) hδ3
+  filter_upwards [hev] with a ha f hf
+  obtain ⟨g, hgt, hfg_mem⟩ := Set.mem_iUnion₂.mp (ht_sub hf)
+  have hfg : ‖f - g‖ < δ / 3 := by simpa only [mem_ball, dist_eq_norm] using hfg_mem
+  set P := b.projection (K a : Set ι)
+  have hproj_fg : ‖P (f - g)‖ ≤ ‖f - g‖ :=
+    (P.le_opNorm (f - g)).trans (by
+      simpa only [one_mul] using
+        mul_le_mul_of_nonneg_right (b.norm_projection_le (K a : Set ι)) (norm_nonneg (f - g)))
+  have hsplit : P f - f = (P (f - g) + (P g - g)) - (f - g) := by rw [map_sub]; abel
+  rw [id_eq, dist_comm, dist_eq_norm]
+  calc
+    ‖P f - f‖
+      ≤ ‖P (f - g) + (P g - g)‖ + ‖f - g‖ := by rw [hsplit]; exact norm_sub_le _ _
+    _ ≤ ‖P (f - g)‖ + ‖P g - g‖ + ‖f - g‖ := by gcongr; exact norm_add_le _ _
+    _ ≤ ‖f - g‖ + ‖P g - g‖ + ‖f - g‖ := by gcongr
+    _ < δ / 3 + δ / 3 + δ / 3 := add_lt_add (add_lt_add hfg (ha g hgt)) hfg
+    _ = δ := by ring
+
+end HilbertBasisProjection
 
 end Sobolev

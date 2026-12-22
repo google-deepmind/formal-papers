@@ -132,7 +132,7 @@ lemma isPreconnected_polarSubsector {r₀ θ₀ δ : ℝ} (hr₀ : 0 ≤ r₀) :
       · have hrot : f (r, φ) * Complex.exp (-(θ₀ : ℂ) * Complex.I) =
             (r : ℂ) * Complex.exp ((φ : ℂ) * Complex.I) := by
           dsimp [f]; rw [mul_assoc, ← Complex.exp_add]; congr 2; push_cast; ring
-        rw [hrot, Complex.arg_real_mul _ hr_pos, Complex.arg_exp_mul_I,
+        rw [hrot, Complex.arg_ofReal_mul hr_pos, Complex.arg_exp_mul_I,
           (toIocMod_eq_self Real.two_pi_pos).mpr ⟨by linarith [hφ.1], by linarith [hφ.2]⟩]
         exact abs_lt.mpr hφ
       · exact lt_of_le_of_lt (Complex.abs_arg_le_pi _) (lt_of_not_ge hδ)
@@ -170,7 +170,7 @@ lemma rotOmega_mul_mem_polarSubsector {r₀ δ x : ℝ} (hr₀ : 0 ≤ r₀) (h�
     have hnorm : ‖ζ * (x : ℂ)‖ = x := by
       rw [norm_mul, hζn, one_mul, Complex.norm_real, Real.norm_of_nonneg hx_pos.le]
     have harg : (ζ * (x : ℂ)).arg = θ := by
-      rw [mul_comm, Complex.arg_real_mul _ hx_pos, hζe, Complex.arg_exp_mul_I]
+      rw [mul_comm, Complex.arg_ofReal_mul hx_pos, hζe, Complex.arg_exp_mul_I]
       exact (toIocMod_eq_self Real.two_pi_pos).mpr
         ⟨by linarith [(abs_le.mp hθ.le).1, Real.pi_pos],
           by linarith [(abs_le.mp hθ.le).2, Real.pi_pos]⟩
@@ -415,7 +415,7 @@ lemma posRay_phase_zero_re_ge {k : ℤ} (hk : k = 1 ∨ k = -1) {s : ℝ} (hs : 
   have hξ₀_sq : ξ₀ ^ 2 = 2 * ((s : ℂ) * e⁻¹) := by
     dsimp [ξ₀, θ, e]
     rw [mul_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by linarith),
-      ← Complex.exp_nat_mul, stokesDir_def, ← Complex.exp_neg, stokesAngle_def]
+      ← exp_natCast_mul, stokesDir_def, ← Complex.exp_neg, stokesAngle_def]
     push_cast; rw [mul_assoc]; congr 3; ring
   have hξ₀_re_ge : (1 / 2) * Real.sqrt (2 * s) ≤ ξ₀.re := by
     dsimp [ξ₀, θ]
@@ -427,7 +427,7 @@ lemma posRay_phase_zero_re_ge {k : ℤ} (hk : k = 1 ∨ k = -1) {s : ℝ} (hs : 
     nlinarith [Real.sqrt_nonneg (2 * s)]
   have hξ₀_pow5 : ξ₀ ^ 5 = -(((2 * s) ^ (5 / 2 : ℝ) : ℝ) : ℂ) := by
     dsimp [ξ₀, θ]
-    rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul]
     have hpow : (Real.sqrt (2 * s)) ^ 5 = (2 * s) ^ (5 / 2 : ℝ) := by
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]; norm_num
     have hexp : (5 : ℕ) * (((-(Real.pi * (k : ℝ) / 5) : ℝ) : ℂ) * Complex.I) =
@@ -1006,12 +1006,12 @@ theorem rotTritronquee_posAxis_asymp {R₀ : ℝ} {y₀ : ℂ → ℂ} (hR₀ : 
     have hζx_arg : |(ζ * (x : ℂ)).arg| = 2 * Real.pi / 5 := by
       rcases hζ with rfl | rfl
       · have h : (rotOmega * (x : ℂ)).arg = 2 * Real.pi / 5 := by
-          rw [mul_comm, Complex.arg_real_mul _ hx_pos, rotOmega_def, Complex.arg_exp_mul_I]
+          rw [mul_comm, Complex.arg_ofReal_mul hx_pos, rotOmega_def, Complex.arg_exp_mul_I]
           exact (toIocMod_eq_self Real.two_pi_pos).mpr
             ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
         rw [h, abs_of_pos (by positivity)]
       · have h : (starRingEnd ℂ rotOmega * (x : ℂ)).arg = -(2 * Real.pi / 5) := by
-          rw [mul_comm, Complex.arg_real_mul _ hx_pos, conj_rotOmega, Complex.arg_exp_mul_I]
+          rw [mul_comm, Complex.arg_ofReal_mul hx_pos, conj_rotOmega, Complex.arg_exp_mul_I]
           exact (toIocMod_eq_self Real.two_pi_pos).mpr
             ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
         rw [h, abs_neg, abs_of_pos (by positivity)]
@@ -1026,7 +1026,7 @@ theorem rotTritronquee_posAxis_asymp {R₀ : ℝ} {y₀ : ℂ → ℂ} (hR₀ : 
           _ = ((‖ζ * (x : ℂ)‖ * ‖q‖ : ℝ) : ℂ) *
               Complex.exp ((((ζ * (x : ℂ)).arg + q.arg : ℝ) : ℂ) * Complex.I) := by
               rw [mul_mul_mul_comm, ← Complex.exp_add, ← add_mul]; push_cast; rfl
-      rw [hw_polar, Complex.arg_real_mul _
+      rw [hw_polar, Complex.arg_ofReal_mul
           (mul_pos (norm_pos_iff.mpr hζx_ne) (norm_pos_iff.mpr hq_ne)), Complex.arg_exp_mul_I]
       exact (toIocMod_eq_self Real.two_pi_pos).mpr
         ⟨by linarith [(abs_le.mp hζx_arg.le).1, (abs_le.mp hq_arg).1, Real.pi_pos],
@@ -1135,7 +1135,7 @@ theorem rotTritronquee_posAxis_asymp {R₀ : ℝ} {y₀ : ℂ → ℂ} (hR₀ : 
         · simp; linarith [(abs_le.mp hθ_abs.le).1, Real.pi_pos]
         · simp; linarith [(abs_le.mp hθ_abs.le).2, Real.pi_pos]
       rw [Complex.cpow_def_of_ne_zero (mul_ne_zero hζ_ne (Complex.ofReal_ne_zero.mpr hx_pos.ne')),
-        hlog, hζ_eq, ← Complex.exp_nat_mul, ← Complex.exp_add]
+        hlog, hζ_eq, ← exp_natCast_mul, ← Complex.exp_add]
       have hexp_eq : (3 : ℕ) * ((θ : ℂ) * Complex.I) +
           (((Real.log x : ℝ) : ℂ) + (θ : ℂ) * Complex.I) * ((-(1 / 2 : ℝ) : ℝ) : ℂ) =
           (((Real.log x * (-(1 / 2 : ℝ)) : ℝ) : ℂ)) +

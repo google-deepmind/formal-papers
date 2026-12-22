@@ -32,6 +32,11 @@ induced-subgraph isomorphism (`SimpleGraph.isoInduceImage`), and Rubin's block l
   `SimpleGraph.exists_induce_isGoodCycle_of_not_isGallaiTree`,
   `SimpleGraph.not_isGallaiForest_of_induce_isGoodCycle`,
   `SimpleGraph.exists_induce_isGoodCycle_iff_not_isGallaiTree`.
+
+## References
+
+* Daniel W. Cranston, Reem Mahmoud, *Kempe Equivalent List Colorings*, arXiv:2112.07439 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -261,9 +266,9 @@ variable {V : Type*}
 single induced subgraph `G.induce (Subtype.val '' S)`. -/
 def isoInduceImage (G : SimpleGraph V) (U : Set V) (S : Set U) :
     (G.induce U).induce S ≃g G.induce (Subtype.val '' S) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨⟨y.1, by obtain ⟨u, _, hu⟩ := y.2; exact hu ▸ u.2⟩,
-    by obtain ⟨u, huS, hu⟩ := y.2; exact (Subtype.ext hu : u = ⟨y.1, _⟩) ▸ huS⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨⟨y.val, by obtain ⟨u, _, hu⟩ := y.property; exact hu ▸ u.property⟩,
+    by obtain ⟨u, huS, hu⟩ := y.property; exact (Subtype.ext hu : u = ⟨y.val, _⟩) ▸ huS⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -271,12 +276,12 @@ def isoInduceImage (G : SimpleGraph V) (U : Set V) (S : Set U) :
 /-- Forward evaluation of `SimpleGraph.isoInduceImage` on underlying vertices. -/
 @[simp, grind =]
 theorem coe_isoInduceImage_apply (G : SimpleGraph V) (U : Set V) (S : Set U) (x : S) :
-    (isoInduceImage G U S x : V) = x.1.1 := rfl
+    (isoInduceImage G U S x : V) = x.val.val := rfl
 
 /-- Inverse evaluation of `SimpleGraph.isoInduceImage` on underlying vertices. -/
 @[simp, grind =]
 theorem coe_isoInduceImage_symm_apply (G : SimpleGraph V) (U : Set V) (S : Set U)
-    (y : Subtype.val '' S) : (((isoInduceImage G U S).symm y : U) : V) = y.1 := rfl
+    (y : Subtype.val '' S) : (((isoInduceImage G U S).symm y : U) : V) = y.val := rfl
 
 /-- If `x` belongs to a block `B` of `G` and is not a cut vertex of `G`, then every neighbor `y`
 of `x` in `G` also belongs to `B`. -/
@@ -341,9 +346,9 @@ theorem connected_induce_compl_endblock_noncut {G : SimpleGraph V} (hconn : G.Co
   let S : Set V := (B \ {c})ᶜ; have hcS : c ∈ S := fun h ↦ h.2 rfl
   have : Nonempty S := ⟨⟨c, hcS⟩⟩; refine Connected.mk fun a b ↦ ?_
   have hto_c : ∀ x : S, (G.induce S).Reachable x ⟨c, hcS⟩ := fun x ↦
-    if hxc : x.1 = c then (Subtype.ext hxc : x = ⟨c, hcS⟩).symm ▸ Reachable.refl _
-    else let ⟨p⟩ := hconn x.1 c
-      reachable_endblock_compl_of_walk hB hc huniq (fun hxB ↦ x.2 ⟨hxB, hxc⟩) p
+    if hxc : x.val = c then (Subtype.ext hxc : x = ⟨c, hcS⟩).symm ▸ Reachable.refl _
+    else let ⟨p⟩ := hconn x.val c
+      reachable_endblock_compl_of_walk hB hc huniq (fun hxB ↦ x.property ⟨hxB, hxc⟩) p
   exact (hto_c a).trans (hto_c b).symm
 
 end EndblockAPI
@@ -835,8 +840,8 @@ theorem exists_induce_isGoodCycle_of_connected_of_not_isCutVertex {G : SimpleGra
   obtain ⟨hP₀_path, hP₀_ind⟩ := induced_of_length_eq_dist P₀ hP₀
   let P : G.Walk a c := P₀.map (Embedding.induce ({b}ᶜ : Set V)).toHom
   have hP_len : P.length = P₀.length := Walk.length_map _ _
-  have hP_getVert (i) : P.getVert i = (P₀.getVert i).1 := Walk.getVert_map _ P₀ i
-  have hP_not_b (i) : P.getVert i ≠ b := hP_getVert i ▸ (P₀.getVert i).2
+  have hP_getVert (i) : P.getVert i = (P₀.getVert i).val := Walk.getVert_map _ P₀ i
+  have hP_not_b (i) : P.getVert i ≠ b := hP_getVert i ▸ (P₀.getVert i).property
   have hP_inj : ∀ i j, i ≤ P.length → j ≤ P.length → P.getVert i = P.getVert j → i = j :=
     fun i j hi hj heq ↦ walk_getVert_inj_of_isPath hP₀_path (by omega) (by omega)
       (Subtype.ext (by simpa [hP_getVert] using heq))
@@ -947,11 +952,12 @@ theorem not_isGallaiForest_of_induce_isGoodCycle [Finite V] {G : SimpleGraph V} 
   obtain ⟨B, hB, hSB⟩ := exists_isBlock_superset hS.connected hS.not_isCutVertex
   rcases hf B hB with hcl | hodd
   · have htop : G.induce S = ⊤ := eq_top_iff.mpr fun x y hxy ↦
-      hcl (hSB x.2) (hSB y.2) (Subtype.val_injective.ne hxy)
+      hcl (hSB x.property) (hSB y.property) (Subtype.val_injective.ne hxy)
     have : Nonempty S := hS.connected.nonempty; exact hS.not_isGallaiTree (htop ▸ isGallaiTree_top)
   · obtain ⟨m, hm3, hmodd, ⟨e⟩⟩ := hodd; obtain ⟨r, rfl⟩ : ∃ r, m = r + 3 := ⟨m - 3, by omega⟩
     let φ : G.induce S ↪g cycleGraph (r + 3) :=
-      ⟨⟨fun x ↦ e ⟨x.1, hSB x.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj (e.injective h))⟩,
+      ⟨⟨fun x ↦ e ⟨x.val, hSB x.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj
+          (e.injective h))⟩,
         e.map_rel_iff⟩
     have hnbr (x : S) (y : Fin (r + 3)) (hxy : (cycleGraph (r + 3)).Adj (φ x) y) :
         y ∈ Set.range φ := by

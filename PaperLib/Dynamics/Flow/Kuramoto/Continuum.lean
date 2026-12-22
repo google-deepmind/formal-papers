@@ -99,6 +99,8 @@ natural frequency distribution $g : \mathbb{R} \to \mathbb{R}$ under standard Le
 - Hayato Chiba, "A proof of the Kuramoto conjecture for a bifurcation structure of the
   infinite-dimensional Kuramoto model", *Ergodic Theory and Dynamical Systems*, 2013.
   doi:10.1017/etds.2013.68
+* Alexander Kalloniatis, Timothy McLennan-Smith, *Calibrating Coupling for Collaboration with
+  Kuramoto*, arXiv:2311.15228 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

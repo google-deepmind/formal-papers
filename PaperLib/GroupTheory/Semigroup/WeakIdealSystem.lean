@@ -66,6 +66,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 - F. Halter-Koch, *Ideal Systems: An Introduction to Multiplicative Ideal Theory*,
   Marcel Dekker, New York, 1998, Chapter 2.
+* Laura Cossu, *Some applications of a new approach to factorization*, arXiv:2312.08145 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -53,6 +53,11 @@ trimming, classical and equitable `r`-colorability defects (`Hypergraph.colorabi
   `Hypergraph.colorable_kneserHypergraph_ncard_edgeSet`,
   `Hypergraph.chromaticNumber_kneserHypergraph_mono`: general Kneser hypergraph `KG^r(H)`.
 - `Hypergraph.equitableColorabilityDefect_mul_le`: Alon–Frankl–Lovász multiplicative composition.
+
+## References
+
+* Saeed Shaebani, *Concerning Two Conjectures of Frick and Jafari*, arXiv:2206.00836 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,7 +116,7 @@ lemma colorable_def (H : Hypergraph V) (k : ℕ) : H.Colorable k =
       ∀ e ∈ E(H), ∃ u : V(H), (u : V) ∈ e ∧ ∃ v : V(H), (v : V) ∈ e ∧ c u ≠ c v := Iff.rfl
 
 @[simp] theorem bot_colorable (k : ℕ) : (⊥ : Hypergraph V).Colorable k :=
-  ⟨fun v ↦ False.elim v.2, fun _ he ↦ False.elim he⟩
+  ⟨fun v ↦ False.elim v.property, fun _ he ↦ False.elim he⟩
 
 /-- The edgeless hypergraph `trivialOn s` is `k`-colorable whenever `0 < k`. -/
 theorem trivialOn_colorable_of_pos (s : Set V) {k : ℕ} (hk : 0 < k) : (trivialOn s).Colorable k :=
@@ -129,10 +134,10 @@ theorem Colorable.mono {H : Hypergraph V} {k₁ k₂ : ℕ} (hle : k₁ ≤ k₂
 theorem IsSubhypergraph.colorable {H₁ H₂ : Hypergraph V} {k : ℕ}
     (hsub : H₁.IsSubhypergraph H₂) (hc : H₂.Colorable k) : H₁.Colorable k := by
   obtain ⟨c, hc⟩ := hc
-  refine ⟨fun u ↦ c ⟨u.1, hsub.1 u.2⟩, fun e he ↦ ?_⟩
+  refine ⟨fun u ↦ c ⟨u.val, hsub.1 u.property⟩, fun e he ↦ ?_⟩
   obtain ⟨u, hue, v, hve, hne⟩ := hc e (hsub.2 he)
-  exact ⟨⟨u.1, H₁.mem_vertexSet_of_mem_edgeSet he hue⟩, hue,
-    ⟨v.1, H₁.mem_vertexSet_of_mem_edgeSet he hve⟩, hve, hne⟩
+  exact ⟨⟨u.val, H₁.mem_vertexSet_of_mem_edgeSet he hue⟩, hue,
+    ⟨v.val, H₁.mem_vertexSet_of_mem_edgeSet he hve⟩, hve, hne⟩
 
 /-- Subhypergraph monotonicity of `HasNonemptyEdges`. -/
 theorem HasNonemptyEdges.of_isSubhypergraph {H₁ H₂ : Hypergraph V}
@@ -170,9 +175,9 @@ theorem colorable_iff_exists_isProperColoring {H : Hypergraph V} {k : ℕ} (hk :
   · rintro ⟨c, hc⟩; classical
     refine ⟨fun x ↦ if hx : x ∈ V(H) then c ⟨x, hx⟩ else ⟨0, hk⟩, fun e he ↦ ?_⟩
     obtain ⟨u, hue, v, hve, hne⟩ := hc e he
-    exact ⟨u.1, hue, v.1, hve, by simpa [u.2, v.2] using hne⟩
+    exact ⟨u.val, hue, v.val, hve, by simpa [u.property, v.property] using hne⟩
   · rintro ⟨c, hc⟩
-    refine ⟨fun u ↦ c u.1, fun e he ↦ ?_⟩
+    refine ⟨fun u ↦ c u.val, fun e he ↦ ?_⟩
     obtain ⟨u, hue, v, hve, hne⟩ := hc e he
     exact ⟨⟨u, H.mem_vertexSet_of_mem_edgeSet he hue⟩, hue,
       ⟨v, H.mem_vertexSet_of_mem_edgeSet he hve⟩, hve, hne⟩
@@ -182,7 +187,7 @@ theorem colorable_ncard_vertexSet_of_forall_two_le_ncard {H : Hypergraph V} (hV 
     (h2 : ∀ e ∈ E(H), 2 ≤ e.ncard) : H.Colorable V(H).ncard := by
   have hcard : hV.toFinset.card = V(H).ncard := (Set.ncard_eq_toFinset_card V(H) hV).symm
   let eqv : ↥hV.toFinset ≃ Fin V(H).ncard := hV.toFinset.equivFin.trans (finCongr hcard)
-  refine ⟨fun u ↦ eqv ⟨u.1, hV.mem_toFinset.mpr u.2⟩, fun e he ↦ ?_⟩
+  refine ⟨fun u ↦ eqv ⟨u.val, hV.mem_toFinset.mpr u.property⟩, fun e he ↦ ?_⟩
   obtain ⟨u, hue, v, hve, huv⟩ := (Set.one_lt_ncard (H.finite_of_mem_edgeSet hV he)).mp (h2 e he)
   exact ⟨⟨u, H.mem_vertexSet_of_mem_edgeSet he hue⟩, hue,
     ⟨v, H.mem_vertexSet_of_mem_edgeSet he hve⟩, hve,
@@ -265,7 +270,7 @@ theorem chromaticNumber_eq_one_iff {H : Hypergraph V} :
   · intro h1
     have hE : E(H) = ∅ := colorable_one_iff.mp (chromaticNumber_le_iff_colorable.mp (by simp [h1]))
     have hne0 : H ≠ ⊥ := fun hbot ↦ by simp [hbot] at h1
-    exact ⟨Set.nonempty_iff_ne_empty.mpr fun hV ↦ hne0 (Hypergraph.ext hV hE), hE⟩
+    exact ⟨Set.ne_empty_iff_nonempty.mp fun hV ↦ hne0 (Hypergraph.ext hV hE), hE⟩
   · rintro ⟨hV, hE⟩
     have hle1 : H.chromaticNumber ≤ (1 : ℕ∞) :=
       chromaticNumber_le_iff_colorable.mpr (colorable_one_iff.mpr hE)
@@ -289,13 +294,13 @@ variable {V : Type*}
 
 private def induceToHypergraphVertexEquiv (G : SimpleGraph V) (X : Set V) :
     V((G.toHypergraph).induce X) ≃ ↥X where
-  toFun v := ⟨v.1, v.2.2⟩
-  invFun x := ⟨x.1, ⟨G.toHypergraph_vertexSet ▸ Set.mem_univ x.1, x.2⟩⟩
+  toFun v := ⟨v.val, v.property.2⟩
+  invFun x := ⟨x.val, ⟨G.toHypergraph_vertexSet ▸ Set.mem_univ x.val, x.property⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
 
 private def induceUnivGraphIso (G : SimpleGraph V) : G.induce Set.univ ≃g G where
-  toFun x := x.1
+  toFun x := x.val
   invFun v := ⟨v, Set.mem_univ v⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := rfl
@@ -309,9 +314,9 @@ private def toInduceColoring {G : SimpleGraph V} {X : Set V} {k : ℕ}
     (G.induce X).Coloring (Fin k) :=
   let eqv := induceToHypergraphVertexEquiv G X
   Coloring.mk (fun x ↦ c (eqv.symm x)) fun {x y} hadj ↦ by
-    have he : ({x.1, y.1} : Set V) ∈ E((G.toHypergraph).induce X) := by
+    have he : ({x.val, y.val} : Set V) ∈ E((G.toHypergraph).induce X) := by
       rw [Hypergraph.mem_induce_edgeSet_iff, pair_mem_toHypergraph_edgeSet_iff]
-      exact ⟨hadj, fun _ hz ↦ hz.elim (fun h ↦ h ▸ x.2) (fun h ↦ h ▸ y.2)⟩
+      exact ⟨hadj, fun _ hz ↦ hz.elim (fun h ↦ h ▸ x.property) (fun h ↦ h ▸ y.property)⟩
     obtain ⟨u, hue, v, hve, hne⟩ := hc _ he
     intro hEq
     rcases hue with hux | huy <;> rcases hve with hvx | hvy
@@ -408,10 +413,10 @@ theorem EquitablyColorable.colorable {H : Hypergraph V} {k : ℕ} (h : H.Equitab
 
 @[simp]
 theorem bot_equitablyColorable (k : ℕ) : (⊥ : Hypergraph V).EquitablyColorable k := by
-  let c : V((⊥ : Hypergraph V)) → Fin k := fun v ↦ False.elim v.2
+  let c : V((⊥ : Hypergraph V)) → Fin k := fun v ↦ False.elim v.property
   refine ⟨c, fun _ he ↦ False.elim he, fun i j ↦ ?_⟩
   have hemp : ∀ a : Fin k, {v : V((⊥ : Hypergraph V)) | c v = a} = ∅ :=
-    fun _ ↦ Set.eq_empty_iff_forall_notMem.mpr fun v _ ↦ v.2
+    fun _ ↦ Set.eq_empty_iff_forall_notMem.mpr fun v _ ↦ v.property
   rw [hemp i, hemp j]; simp
 
 /-- Spanning edge-subset monotonicity of equitable colorability. -/
@@ -532,7 +537,7 @@ theorem equitablyColorable_iff_exists_partition {H : Hypergraph V} {k : ℕ}
   · rintro ⟨X, hdisj, hunion, hcard, hnotsub⟩
     have hXsub : ∀ i : Fin k, X i ⊆ V(H) := fun i x hx ↦ by
       rw [← hunion]; exact Set.mem_iUnion.mpr ⟨i, hx⟩
-    have hv_mem : ∀ v : V(H), (v : V) ∈ ⋃ i : Fin k, X i := fun v ↦ by rw [hunion]; exact v.2
+    have hv_mem : ∀ v : V(H), (v : V) ∈ ⋃ i : Fin k, X i := fun v ↦ by rw [hunion]; exact v.property
     choose c hc using fun v : V(H) ↦ Set.mem_iUnion.mp (hv_mem v)
     have hc_iff : ∀ (v : V(H)) (i : Fin k), c v = i ↔ (v : V) ∈ X i := fun v i ↦
       ⟨fun h ↦ h ▸ hc v, fun hvi ↦ Classical.byContradiction fun hne ↦
@@ -574,22 +579,22 @@ private lemma exists_delete_singleton_equitablyColorable {H : Hypergraph V} {k :
   have hf_pos : 1 ≤ f i_max := hx₀_pos.trans (himax (c ⟨x₀, hx₀⟩) (Finset.mem_univ _))
   obtain ⟨w, hw_col⟩ := (Set.ncard_pos (Set.toFinite {v : V(H) | c v = i_max})).mp hf_pos
   have hw_col' : c w = i_max := hw_col
-  let H' := H.deleteVertices {w.1}
+  let H' := H.deleteVertices {w.val}
   have : Finite V(H') := hV.sdiff.to_subtype
-  let c' : V(H') → Fin k := fun v ↦ c ⟨v.1, v.2.1⟩
+  let c' : V(H') → Fin k := fun v ↦ c ⟨v.val, v.property.1⟩
   have hf' : ∀ j : Fin k, {v : V(H') | c' v = j}.ncard =
       if j = i_max then f i_max - 1 else f j := fun j ↦ by
     rw [← Subtype.val_injective.injOn.ncard_image]
     by_cases hj : j = i_max
     · subst hj
       have himg : Subtype.val '' {v : V(H') | c' v = j} =
-          (Subtype.val '' {v : V(H) | c v = j}) \ {w.1} := by
+          (Subtype.val '' {v : V(H) | c v = j}) \ {w.val} := by
         ext y
         simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, Set.mem_sdiff,
           Set.mem_singleton_iff, H', deleteVertices_vertexSet, c']
         exact ⟨fun ⟨_, ⟨hyV, hyw⟩, hyc, rfl⟩ ↦ ⟨⟨y, hyV, hyc, rfl⟩, hyw⟩,
           fun ⟨⟨_, hyV, hyc, rfl⟩, hyw⟩ ↦ ⟨y, ⟨hyV, hyw⟩, hyc, rfl⟩⟩
-      have hw_mem : w.1 ∈ Subtype.val '' {v : V(H) | c v = j} := ⟨w, hw_col', rfl⟩
+      have hw_mem : w.val ∈ Subtype.val '' {v : V(H) | c v = j} := ⟨w, hw_col', rfl⟩
       simp only [↓reduceIte]
       rw [himg, Set.ncard_sdiff_singleton_of_mem hw_mem, Subtype.val_injective.injOn.ncard_image]
     · have himg : Subtype.val '' {v : V(H') | c' v = j} =
@@ -601,10 +606,10 @@ private lemma exists_delete_singleton_equitablyColorable {H : Hypergraph V} {k :
           fun ⟨_, hyV, hyc, rfl⟩ ↦ ⟨y, ⟨hyV, fun h ↦ hj (hyc.symm.trans (h ▸ hw_col'))⟩, hyc, rfl⟩⟩
       simp only [hj, ↓reduceIte]
       rw [himg, Subtype.val_injective.injOn.ncard_image]
-  refine ⟨w.1, w.2, c', fun e he ↦ ?_, fun a b ↦ ?_⟩
+  refine ⟨w.val, w.property, c', fun e he ↦ ?_, fun a b ↦ ?_⟩
   · obtain ⟨u, hue, v, hve, hne⟩ := hprop e (mem_deleteVertices_edgeSet_iff.mp he).1
-    exact ⟨⟨u.1, H'.mem_vertexSet_of_mem_edgeSet he hue⟩, hue,
-      ⟨v.1, H'.mem_vertexSet_of_mem_edgeSet he hve⟩, hve, hne⟩
+    exact ⟨⟨u.val, H'.mem_vertexSet_of_mem_edgeSet he hue⟩, hue,
+      ⟨v.val, H'.mem_vertexSet_of_mem_edgeSet he hve⟩, hve, hne⟩
   · rw [encard_fiber_le_add_one_iff_ncard, hf' a, hf' b]
     have := himax a (Finset.mem_univ _)
     have := hbal_nat a b
@@ -897,7 +902,7 @@ private lemma le_colorabilityDefect_completeUniform [Fintype V] {r s : ℕ} (hr 
     have he : e ∈ E(H') := mem_deleteVertices_edgeSet_iff.mpr
       ⟨⟨A.finite_toSet.image Subtype.val,
         by rw [Subtype.val_injective.injOn.ncard_image, Set.ncard_coe_finset, hAcard]⟩,
-       Set.disjoint_left.mpr fun _ ⟨v, _, hv⟩ hvS ↦ v.2.2 (hv ▸ hvS)⟩
+       Set.disjoint_left.mpr fun _ ⟨v, _, hv⟩ hvS ↦ v.property.2 (hv ▸ hvS)⟩
     obtain ⟨u, ⟨u', hu'A, hu'eq⟩, v, ⟨v', hv'A, hv'eq⟩, hne⟩ := hprop e he
     have hcu : c u = i := (Finset.mem_filter.mp (hAsub hu'A)).2 ▸
       congrArg c (Subtype.ext hu'eq.symm)
@@ -1131,19 +1136,19 @@ private lemma colorable_kneser_aflAuxHypergraph {H : Hypergraph V} {r₁ r₂ t 
       ∀ γ : Fin t, ¬ ∀ e ∈ M, c₀ e = γ) :
     ((aflAuxHypergraph H r₂ c₀).kneserHypergraph r₁).Colorable t := by
   let F := aflAuxHypergraph H r₂ c₀
-  let colF : V(F.kneserHypergraph r₁) → Fin t := fun B ↦ B.2.2.2.choose
+  let colF : V(F.kneserHypergraph r₁) → Fin t := fun B ↦ B.property.2.2.choose
   refine ⟨colF, fun N hN ↦ ?_⟩
   obtain ⟨hNF, hNfin, hNcard, hNdisj⟩ := mem_kneserHypergraph_edgeSet_iff.mp hN
   by_contra hmono; push Not at hmono
   obtain ⟨B₀, hB₀N⟩ := (Set.ncard_pos hNfin).mp (by omega)
   let γ₀ : Fin t := colF ⟨B₀, hNF hB₀N⟩
-  have hcol_eq : ∀ b : ↥N, colF ⟨b.1, hNF b.2⟩ = γ₀ := fun b ↦
-    hmono ⟨b.1, hNF b.2⟩ b.2 ⟨B₀, hNF hB₀N⟩ hB₀N
-  let mb : ↥N → Set (Set V) := fun b ↦ (hNF b.2).2.2.choose_spec.choose
+  have hcol_eq : ∀ b : ↥N, colF ⟨b.val, hNF b.property⟩ = γ₀ := fun b ↦
+    hmono ⟨b.val, hNF b.property⟩ b.property ⟨B₀, hNF hB₀N⟩ hB₀N
+  let mb : ↥N → Set (Set V) := fun b ↦ (hNF b.property).2.2.choose_spec.choose
   have hmb_spec : ∀ b : ↥N, mb b ⊆ E(H) ∧ (mb b).Finite ∧ (mb b).ncard = r₂ ∧
-      (mb b).Pairwise Disjoint ∧ (∀ e ∈ mb b, e ⊆ b.1) ∧
-      (∀ e ∈ mb b, c₀ e = colF ⟨b.1, hNF b.2⟩) :=
-    fun b ↦ (hNF b.2).2.2.choose_spec.choose_spec
+      (mb b).Pairwise Disjoint ∧ (∀ e ∈ mb b, e ⊆ b.val) ∧
+      (∀ e ∈ mb b, c₀ e = colF ⟨b.val, hNF b.property⟩) :=
+    fun b ↦ (hNF b.property).2.2.choose_spec.choose_spec
   let _ : Fintype ↥N := hNfin.fintype
   classical
   let M_fin : Finset (Set V) := Finset.univ.biUnion fun b : ↥N ↦ (hmb_spec b).2.1.toFinset
@@ -1156,7 +1161,8 @@ private lemma colorable_kneser_aflAuxHypergraph {H : Hypergraph V} {r₁ r₂ t 
     intro e he₁ he₂
     have he₁' : e ∈ mb b₁ := ((hmb_spec b₁).2.1.mem_toFinset).mp he₁
     have he₂' : e ∈ mb b₂ := ((hmb_spec b₂).2.1.mem_toFinset).mp he₂
-    have hdisj_e : Disjoint e e := (hNdisj b₁.2 b₂.2 (fun h ↦ hbne (Subtype.ext h))).mono
+    have hdisj_e : Disjoint e e :=
+        (hNdisj b₁.property b₂.property (fun h ↦ hbne (Subtype.ext h))).mono
       ((hmb_spec b₁).2.2.2.2.1 e he₁') ((hmb_spec b₂).2.2.2.2.1 e he₂')
     exact (hne e ((hmb_spec b₁).1 he₁')).ne_empty (disjoint_self.mp hdisj_e)
   have hM_card : M_big.ncard = r₁ * r₂ := by
@@ -1173,7 +1179,7 @@ private lemma colorable_kneser_aflAuxHypergraph {H : Hypergraph V} {r₁ r₂ t 
     obtain ⟨b₂, heb₂⟩ := (hmem_big e₂).mp he₂
     by_cases hb : b₁ = b₂
     · subst hb; exact (hmb_spec b₁).2.2.2.1 heb₁ heb₂ hene
-    · exact (hNdisj b₁.2 b₂.2 (fun h ↦ hb (Subtype.ext h))).mono
+    · exact (hNdisj b₁.property b₂.property (fun h ↦ hb (Subtype.ext h))).mono
         ((hmb_spec b₁).2.2.2.2.1 e₁ heb₁) ((hmb_spec b₂).2.2.2.2.1 e₂ heb₂)
   exact hc₀ M_big hM_sub M_fin.finite_toSet hM_card hM_disj γ₀ fun e he ↦
     let ⟨b, heb⟩ := (hmem_big e).mp he
@@ -1183,7 +1189,7 @@ private lemma colorable_kneser_induce_of_not_subset {H : Hypergraph V} {r₂ t :
     (hr₂ : 2 ≤ r₂) (hne : H.HasNonemptyEdges) {c₀ : Set V → Fin t} {Y : Set V}
     (hYV : Y ⊆ V(H)) (hnotB : ∀ B ∈ E(aflAuxHypergraph H r₂ c₀), ¬ B ⊆ Y) :
     ((H.induce Y).kneserHypergraph r₂).Colorable t := by
-  refine ⟨fun e ↦ c₀ e.1, fun M hM ↦ ?_⟩
+  refine ⟨fun e ↦ c₀ e.val, fun M hM ↦ ?_⟩
   obtain ⟨hME, hMfin, hMcard, hMdisj⟩ := mem_kneserHypergraph_edgeSet_iff.mp hM
   by_contra hmono; push Not at hmono
   obtain ⟨e₀, he₀M⟩ := (Set.ncard_pos hMfin).mp (by omega)
@@ -1227,17 +1233,17 @@ private lemma equitablyColorable_induce_iUnion {H : Hypergraph V} {r₁ r₂ M :
     (H.induce (⋃ a : Fin r₁, Z a)).EquitablyColorable (r₁ * r₂) := by
   choose col_a hprop_a hbal_a using hZeq
   let U : Set V := ⋃ a : Fin r₁, Z a
-  choose idx hidx using fun v : V(H.induce U) ↦ Set.mem_iUnion.mp v.2.2
+  choose idx hidx using fun v : V(H.induce U) ↦ Set.mem_iUnion.mp v.property.2
   have hidx_iff : ∀ (v : V(H.induce U)) (a : Fin r₁), idx v = a ↔ (v : V) ∈ Z a := fun v a ↦
     ⟨fun h ↦ h ▸ hidx v, fun hva ↦ Classical.byContradiction fun hne_a ↦
       Set.disjoint_left.mp (hZdisj hne_a) (hidx v) hva⟩
   let col : V(H.induce U) → Fin (r₁ * r₂) := fun v ↦
-    finProdFinEquiv (idx v, col_a (idx v) ⟨v.1, v.2.1, hidx v⟩)
+    finProdFinEquiv (idx v, col_a (idx v) ⟨v.val, v.property.1, hidx v⟩)
   have : Finite V(H.induce U) := (hV.subset Set.inter_subset_left).to_subtype
   have hcol_eq_iff : ∀ (v : V(H.induce U)) (a : Fin r₁) (b : Fin r₂),
       col v = finProdFinEquiv (a, b) ↔
-        ∃ hvZa : v.1 ∈ Z a, col_a a ⟨v.1, v.2.1, hvZa⟩ = b := fun v a b ↦ by
-    rw [show col v = finProdFinEquiv (idx v, col_a (idx v) ⟨v.1, v.2.1, hidx v⟩) from rfl,
+        ∃ hvZa : v.val ∈ Z a, col_a a ⟨v.val, v.property.1, hvZa⟩ = b := fun v a b ↦ by
+    rw [show col v = finProdFinEquiv (idx v, col_a (idx v) ⟨v.val, v.property.1, hidx v⟩) from rfl,
       finProdFinEquiv.apply_eq_iff_eq, Prod.mk.injEq]
     refine ⟨fun ⟨ha, hb⟩ ↦ ?_, fun ⟨hvZa, hb⟩ ↦ ?_⟩
     · subst ha; exact ⟨hidx v, hb⟩
@@ -1269,12 +1275,12 @@ private lemma equitablyColorable_induce_iUnion {H : Hypergraph V} {r₁ r₂ M :
     by_cases hsub : e ⊆ Z (idx u)
     · obtain ⟨w₁, hw₁e, w₂, hw₂e, hwne⟩ :=
         hprop_a (idx u) e (mem_induce_edgeSet_iff.mpr ⟨heH, hsub⟩)
-      let x₁ : V(H.induce U) := ⟨w₁.1, w₁.2.1, Set.mem_iUnion.mpr ⟨idx u, w₁.2.2⟩⟩
-      let x₂ : V(H.induce U) := ⟨w₂.1, w₂.2.1, Set.mem_iUnion.mpr ⟨idx u, w₂.2.2⟩⟩
+      let x₁ : V(H.induce U) := ⟨w₁.val, w₁.property.1, Set.mem_iUnion.mpr ⟨idx u, w₁.property.2⟩⟩
+      let x₂ : V(H.induce U) := ⟨w₂.val, w₂.property.1, Set.mem_iUnion.mpr ⟨idx u, w₂.property.2⟩⟩
       have hx₁c : col x₁ = finProdFinEquiv (idx u, col_a (idx u) w₁) :=
-        (hcol_eq_iff x₁ (idx u) _).mpr ⟨w₁.2.2, rfl⟩
+        (hcol_eq_iff x₁ (idx u) _).mpr ⟨w₁.property.2, rfl⟩
       have hx₂c : col x₂ = finProdFinEquiv (idx u, col_a (idx u) w₂) :=
-        (hcol_eq_iff x₂ (idx u) _).mpr ⟨w₂.2.2, rfl⟩
+        (hcol_eq_iff x₂ (idx u) _).mpr ⟨w₂.property.2, rfl⟩
       exact ⟨x₁, hw₁e, x₂, hw₂e, fun hEq ↦
         hwne (congrArg Prod.snd (finProdFinEquiv.injective (hx₁c.symm.trans (hEq.trans hx₂c))))⟩
     · obtain ⟨v₀, hv₀e, hv₀n⟩ := Set.not_subset.mp hsub
@@ -1331,9 +1337,9 @@ theorem equitableColorabilityDefect_mul_le {H : Hypergraph V} {r₁ r₂ : ℕ}
       obtain ⟨u, huM, v, hvM, hne_c⟩ :=
         hc M (mem_kneserHypergraph_edgeSet_iff.mpr ⟨hME, hMfin, hMcard, hMdisj⟩)
       have hu0 : c u = γ := by
-        have h := hmono u.1 huM; simp only [c₀, u.2, ↓reduceDIte] at h; exact h
+        have h := hmono u.val huM; simp only [c₀, u.property, ↓reduceDIte] at h; exact h
       have hv0 : c v = γ := by
-        have h := hmono v.1 hvM; simp only [c₀, v.2, ↓reduceDIte] at h; exact h
+        have h := hmono v.val hvM; simp only [c₀, v.property, ↓reduceDIte] at h; exact h
       exact hne_c (hu0.trans hv0.symm)
     let F := aflAuxHypergraph H r₂ c₀
     have hF_col : (F.kneserHypergraph r₁).Colorable t :=
@@ -1347,7 +1353,7 @@ theorem equitableColorabilityDefect_mul_le {H : Hypergraph V} {r₁ r₂ : ℕ}
     let F' := F.deleteVertices S₀
     let q := V(F').ncard / r₁
     let Y : Fin r₁ → Set V := fun a ↦ Subtype.val '' {v : V(F') | c₁ v = a}
-    have hY_sub_sdiff : ∀ a : Fin r₁, Y a ⊆ V(H) \ S₀ := fun a _ ⟨v, _, hvx⟩ ↦ hvx ▸ v.2
+    have hY_sub_sdiff : ∀ a : Fin r₁, Y a ⊆ V(H) \ S₀ := fun a _ ⟨v, _, hvx⟩ ↦ hvx ▸ v.property
     have hY_sub : ∀ a : Fin r₁, Y a ⊆ V(H) := fun a ↦ (hY_sub_sdiff a).trans Set.sdiff_subset
     have hY_disj : Pairwise (Disjoint on Y) := by
       intro a₁ a₂ hne_a

@@ -32,6 +32,11 @@ under standard Lean axioms.
 - `Chebyshev.maxPsiModError_three_four_pos`,
   `Chebyshev.exists_gt_sum_Icc_maxPsiModError_of_unbounded_level`: composite-modulus non-vacuity
   witness at $q = 4$ and sharpness of the level-of-distribution bound on $Q$.
+
+## References
+
+* Yuchen Ding, *On a conjecture of R. M. Murty and V. K. Murty*, arXiv:2208.06704 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

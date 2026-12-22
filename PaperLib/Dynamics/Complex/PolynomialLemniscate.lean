@@ -3,6 +3,8 @@ module
 public import PaperLib.Dynamics.Complex.GreenFunction
 public import PaperLib.SetTheory.Descriptive.CantorEngelking
 
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
@@ -129,8 +131,8 @@ theorem image_connectedComponentIn_preimage_eval {P : ℂ[X]} (hP : 0 < P.natDeg
   have hsub_clopen : IsClopen (((↑) : W → ℂ) ⁻¹' (P.eval '' V)) :=
     ⟨(by ext ⟨_, hwW⟩; exact ⟨fun hw ↦ subset_closure hw, fun hw ↦ hcl_sub ⟨hw, hwW⟩⟩ :
         ((↑) : W → ℂ) ⁻¹' (P.eval '' V) = ((↑) : W → ℂ) ⁻¹' closure (P.eval '' V)) ▸
-        isClosed_closure.preimage continuous_subtype_val,
-      (isOpenMap_eval hP V hV_open).preimage continuous_subtype_val⟩
+        isClosed_closure.preimage continuous_subtypeVal,
+      (isOpenMap_eval hP V hV_open).preimage continuous_subtypeVal⟩
   have : PreconnectedSpace W := isPreconnected_iff_preconnectedSpace.mp hW_conn.isPreconnected
   have huniv := hsub_clopen.eq_univ ⟨⟨P.eval z, hz⟩, z, mem_connectedComponentIn hz, rfl⟩
   exact Subset.antisymm (image_subset_iff.mpr (connectedComponentIn_subset _ _)) fun w hwW ↦
@@ -238,7 +240,7 @@ private lemma exists_injective_fin_of_le_enatCard {α : Type*} {n : ℕ}
     have hle : n ≤ Fintype.card α := by simpa [ENat.card_eq_coe_fintype_card] using h
     exact ⟨fun i ↦ (Fintype.equivFin α).symm (Fin.castLE hle i),
       (Fintype.equivFin α).symm.injective.comp (Fin.castLE_injective hle)⟩
-  · exact ⟨fun i ↦ Infinite.natEmbedding α i.1,
+  · exact ⟨fun i ↦ Infinite.natEmbedding α i.val,
       (Infinite.natEmbedding α).injective.comp Fin.val_injective⟩
 
 private lemma exists_clopen_partition_of_injective_connectedComponents {X : Type*}
@@ -351,7 +353,7 @@ theorem enatCard_connectedComponents_le_of_iInter {U : ℕ → Set ℂ} {M : ℕ
     obtain ⟨P, hPc, hPm, hPd, hPv⟩ := exists_clopen_partition_of_injective_connectedComponents x
       fun i j hij ↦ hf_inj ((hx i).symm.trans (hij.trans (hx j)))
     obtain ⟨V, hVo, hVs, hVd⟩ := exists_pairwiseDisjoint_open_nhds_of_isCompact
-      (fun i ↦ (hPc i).isClosed.isCompact.image continuous_subtype_val)
+      (fun i ↦ (hPc i).isClosed.isCompact.image continuous_subtypeVal)
       (fun _ _ hij ↦ Set.disjoint_image_of_injective Subtype.val_injective (hPd hij))
     obtain ⟨n, hn⟩ := exists_subset_nhds_of_isCompact (V := fun n ↦ closure (U n))
       (fun a b ↦ ⟨max a b, closure_mono (antitone_of_closure_succ_subset hU_nest (le_max_left a b)),
@@ -364,13 +366,14 @@ theorem enatCard_connectedComponents_le_of_iInter {U : ℕ → Set ℂ} {M : ℕ
       simpa only [ENat.card_eq_coe_fintype_card, Fintype.card_fin] using
         ENat.card_le_card_of_injective
           (f := fun i : Fin (m + 1) ↦
-            ConnectedComponents.mk (⟨(x i).1, iInter_subset U n (x i).2⟩ : U n)) fun i j hij ↦
+            ConnectedComponents.mk (⟨(x i).val, iInter_subset U n
+                (x i).property⟩ : U n)) fun i j hij ↦
           by_contra fun hne ↦ disjoint_left.mp (hVd hne)
             (connectedComponentIn_subset_of_disjoint_open_cover hVo hVd (subset_closure.trans hn)
-              (iInter_subset U n (x i).2) (hVs i ⟨x i, hPm i, rfl⟩)
+              (iInter_subset U n (x i).property) (hVs i ⟨x i, hPm i, rfl⟩)
               (((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-                (iInter_subset U n (x i).2) (iInter_subset U n (x j).2)).mp hij) ▸
-                mem_connectedComponentIn (iInter_subset U n (x j).2)))
+                (iInter_subset U n (x i).property) (iInter_subset U n (x j).property)).mp hij) ▸
+                mem_connectedComponentIn (iInter_subset U n (x j).property)))
             (hVs j ⟨x j, hPm j, rfl⟩)
     exact Nat.not_succ_le_self m (Nat.cast_le.mp (hle_Un.trans (hcard n)))
 
@@ -521,7 +524,7 @@ theorem exists_components_preimage_unicriticalMap_of_notMem {d : ℕ} (hd : 1 �
       (∀ k, DifferentiableOn ℂ (s k) W) ∧ (∀ k, V k = s k '' W) ∧
       (∀ k, ∀ w ∈ W, unicriticalMap d a b (s k w) = w) ∧
       (∀ k, IsOpen (V k) ∧ IsBounded (V k) ∧ IsConnected (V k) ∧ IsConnected (V k)ᶜ) ∧
-      (∀ k, Nonempty {e : ↥(V k) ≃ₜ ↥W // ∀ x, (e x : ℂ) = unicriticalMap d a b x.1}) ∧
+      (∀ k, Nonempty {e : ↥(V k) ≃ₜ ↥W // ∀ x, (e x : ℂ) = unicriticalMap d a b x.val}) ∧
       Pairwise (Disjoint on V) ∧ ⋃ k, V k = unicriticalMap d a b ⁻¹' W := by
   have hd0 : d ≠ 0 := by omega
   have : NeZero d := ⟨hd0⟩
@@ -558,7 +561,8 @@ theorem exists_components_preimage_unicriticalMap_of_notMem {d : ℕ} (hd : 1 �
     have hzw : s k w₂ = s j w₁ := h2.trans h1.symm
     have hw12 : w₂ = w₁ := by
       have := congrArg (unicriticalMap d a b) hzw; rwa [hs_rinv k w₂ hw₂, hs_rinv j w₁ hw₁] at this
-    exact hjk (Fin.ext (hζ.pow_inj k.2 j.2 (mul_right_cancel₀ (hr_ne w₂ hw₂) (hw12 ▸ hzw))).symm)
+    exact hjk (Fin.ext (hζ.pow_inj k.isLt j.isLt (mul_right_cancel₀ (hr_ne w₂ hw₂)
+        (hw12 ▸ hzw))).symm)
   have hV_cov : ⋃ k, V k = unicriticalMap d a b ⁻¹' W :=
     Subset.antisymm (iUnion_subset fun k _ ⟨w, hw, h⟩ ↦ by
       rw [← h, mem_preimage, hs_rinv k w hw]; exact hw) fun z hz ↦ by
@@ -569,14 +573,14 @@ theorem exists_components_preimage_unicriticalMap_of_notMem {d : ℕ} (hd : 1 �
         (by rw [div_pow, hzd, div_self (pow_ne_zero d (hr_ne w hz))] : (z / r w) ^ d = 1)
       exact mem_iUnion.mpr ⟨⟨i, hi⟩, w, hz, by dsimp [s]; rw [hζi, div_mul_cancel₀ _ (hr_ne w hz)]⟩
   refine ⟨s, V, hs_diff, fun _ ↦ rfl, hs_rinv, fun k ↦ ?_, fun k ↦ ⟨⟨⟨⟨
-    fun x ↦ ⟨unicriticalMap d a b x.1, (hV_cov ▸ subset_iUnion V k) x.2⟩,
-    fun y ↦ ⟨s k y.1, ⟨y.1, y.2, rfl⟩⟩,
+    fun x ↦ ⟨unicriticalMap d a b x.val, (hV_cov ▸ subset_iUnion V k) x.property⟩,
+    fun y ↦ ⟨s k y.val, ⟨y.val, y.property, rfl⟩⟩,
     fun ⟨_, ⟨w, hw, rfl⟩⟩ ↦ Subtype.ext (by dsimp only; rw [hs_rinv k w hw]),
     fun ⟨w, hw⟩ ↦ Subtype.ext (hs_rinv k w hw)⟩,
-    ((continuous_unicriticalMap d a b).comp continuous_subtype_val).subtype_mk
-      fun x ↦ (hV_cov ▸ subset_iUnion V k) x.2,
+    ((continuous_unicriticalMap d a b).comp continuous_subtypeVal).subtype_mk
+      fun x ↦ (hV_cov ▸ subset_iUnion V k) x.property,
     (continuousOn_iff_continuous_domRestrict.mp (hs_diff k).continuousOn).subtype_mk
-      fun y ↦ ⟨y.1, y.2, rfl⟩⟩,
+      fun y ↦ ⟨y.val, y.property, rfl⟩⟩,
     fun _ ↦ rfl⟩⟩, hV_disj, hV_cov⟩
   obtain ⟨z, hz⟩ := (hV_conn k).nonempty
   refine ⟨hV_open k, (hfn ▸ Polynomial.isBounded_preimage_eval_of_isBounded hP hW_bdd).subset
@@ -601,8 +605,8 @@ theorem enatCard_connectedComponents_preimage_unicriticalMap_of_notMem_domain {d
     obtain ⟨k, hk⟩ := mem_iUnion.mp (hV_cov.symm ▸ hz); exact mem_iUnion.mpr ⟨k, hk⟩
   have hU_conn : ∀ k, IsConnected (U k) := fun k ↦ by
     have : ConnectedSpace W := isConnected_iff_connectedSpace.mp hW_conn
-    exact (by ext ⟨_, _⟩; simp [U, hV_eq k] : U k = range fun w : W ↦ (⟨s k w.1,
-      (hV_cov ▸ subset_iUnion V k) (hV_eq k ▸ mem_image_of_mem (s k) w.2)⟩ :
+    exact (by ext ⟨_, _⟩; simp [U, hV_eq k] : U k = range fun w : W ↦ (⟨s k w.val,
+      (hV_cov ▸ subset_iUnion V k) (hV_eq k ▸ mem_image_of_mem (s k) w.property)⟩ :
       unicriticalMap d a b ⁻¹' W)) ▸ isConnected_range
       ((continuousOn_iff_continuous_domRestrict.mp (hs_diff k).continuousOn).subtype_mk _)
   have _ : ∀ k, Unique (ConnectedComponents (U k)) := fun k ↦
@@ -611,7 +615,7 @@ theorem enatCard_connectedComponents_preimage_unicriticalMap_of_notMem_domain {d
     uniqueOfSubsingleton (ConnectedComponents.mk (Classical.arbitrary _))
   rw [ENat.card_congr ((ConnectedComponents.equivOfIsClopen
     (isClopen_of_pairwiseDisjoint_isOpen_iUnion (fun k ↦ (hV_props k).1.preimage
-      continuous_subtype_val) hU_disj hU_cov) hU_disj hU_cov).trans
+      continuous_subtypeVal) hU_disj hU_cov) hU_disj hU_cov).trans
     (Equiv.sigmaUnique (Fin d) _)), ENat.card_eq_coe_fintype_card, Fintype.card_fin]
 
 /-- **Unicritical Riemann–Hurwitz Case 2 ($b \notin W$)** (`Nat.card`). -/
@@ -636,7 +640,7 @@ theorem nonempty_homeomorph_connectedComponentIn_preimage_unicriticalMap_of_notM
       IsBounded (connectedComponentIn (unicriticalMap d a b ⁻¹' W) z) ∧
       IsConnected (connectedComponentIn (unicriticalMap d a b ⁻¹' W) z)ᶜ ∧
       Nonempty {e : ↥(connectedComponentIn (unicriticalMap d a b ⁻¹' W) z) ≃ₜ ↥W //
-        ∀ x, (e x : ℂ) = unicriticalMap d a b x.1} := by
+        ∀ x, (e x : ℂ) = unicriticalMap d a b x.val} := by
   obtain ⟨_, V, _, _, _, hV_props, hV_hom, hV_disj, hV_cov⟩ :=
     exists_components_preimage_unicriticalMap_of_notMem hd ha hW_open hW_conn hW_bdd hW_compl hb
   obtain ⟨k, hk⟩ := mem_iUnion.mp (hV_cov.symm ▸ hz)
@@ -684,18 +688,19 @@ theorem connectedComponentIn_preimage_unicriticalMap_props {d : ℕ} (hd : 1 ≤
 private lemma nonempty_equiv_fin_preimage_comp {d : ℕ} (hd : 1 ≤ d) {a b : ℂ} (ha : a ≠ 0)
     {U : Set ℂ} (hU_open : IsOpen U) (hU_bdd : IsBounded U)
     (hU_compl : ∀ w ∈ U, IsConnected (connectedComponentIn U w)ᶜ) (c : ConnectedComponents U)
-    (hb : b ∉ connectedComponentIn U (Quotient.out c).1) :
+    (hb : b ∉ connectedComponentIn U (Quotient.out c).val) :
     Nonempty (ConnectedComponents (unicriticalMap d a b ⁻¹'
-      connectedComponentIn U (Quotient.out c).1) ≃ Fin d) := by
+      connectedComponentIn U (Quotient.out c).val) ≃ Fin d) := by
   classical
   have hE := enatCard_connectedComponents_preimage_unicriticalMap_of_notMem_domain hd ha
-    hU_open.connectedComponentIn (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).2)
-    (hU_bdd.subset (connectedComponentIn_subset U _)) (hU_compl _ (Quotient.out c).2) hb
+    hU_open.connectedComponentIn (isConnected_connectedComponentIn_iff.mpr
+        (Quotient.out c).property)
+    (hU_bdd.subset (connectedComponentIn_subset U _)) (hU_compl _ (Quotient.out c).property) hb
   have : Finite (ConnectedComponents (unicriticalMap d a b ⁻¹'
-      connectedComponentIn U (Quotient.out c).1)) :=
+      connectedComponentIn U (Quotient.out c).val)) :=
     ENat.card_lt_top.mp (hE ▸ ENat.natCast_lt_top d)
   let _ : Fintype (ConnectedComponents (unicriticalMap d a b ⁻¹'
-      connectedComponentIn U (Quotient.out c).1)) := Fintype.ofFinite _
+      connectedComponentIn U (Quotient.out c).val)) := Fintype.ofFinite _
   exact ⟨Fintype.equivFinOfCardEq
     (Nat.cast_injective (by rwa [ENat.card_eq_coe_fintype_card] at hE))⟩
 
@@ -704,28 +709,31 @@ private noncomputable def connectedComponentsPreimageEquivSigma {d : ℕ} {a b :
     ConnectedComponents (unicriticalMap d a b ⁻¹' U) ≃
       Σ c : ConnectedComponents U,
         ConnectedComponents (unicriticalMap d a b ⁻¹'
-          connectedComponentIn U (Quotient.out c).1) := by
+          connectedComponentIn U (Quotient.out c).val) := by
   let f := unicriticalMap d a b
-  let W : ConnectedComponents U → Set ℂ := fun c ↦ connectedComponentIn U (Quotient.out c).1
+  let W : ConnectedComponents U → Set ℂ := fun c ↦ connectedComponentIn U (Quotient.out c).val
   let S : ConnectedComponents U → Set (f ⁻¹' U) := fun c ↦ ((↑) : (f ⁻¹' U) → ℂ) ⁻¹' (f ⁻¹' W c)
   have hS_disj : Pairwise (Disjoint on S) := fun c₁ c₂ hne ↦
     disjoint_left.mpr fun _ hx₁ hx₂ ↦ hne <| (Quotient.out_eq' c₁).symm.trans <|
-      ((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (F := U) (Quotient.out c₁).2
-        (Quotient.out c₂).2).mpr ((connectedComponentIn_eq hx₁).trans
+      ((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (F :=
+          U) (Quotient.out c₁).property
+        (Quotient.out c₂).property).mpr ((connectedComponentIn_eq hx₁).trans
         (connectedComponentIn_eq hx₂).symm)).trans (Quotient.out_eq' c₂)
   have hS_cov : ⋃ c, S c = univ := eq_univ_of_forall fun x ↦
-    let c : ConnectedComponents U := ConnectedComponents.mk ⟨f x.1, x.2⟩
-    mem_iUnion.mpr ⟨c, show f x.1 ∈ connectedComponentIn U (Quotient.out c).1 from
+    let c : ConnectedComponents U := ConnectedComponents.mk ⟨f x.val, x.property⟩
+    mem_iUnion.mpr ⟨c, show f x.val ∈ connectedComponentIn U (Quotient.out c).val from
       ((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (F := U)
-        (Quotient.out c).2 x.2).mp (Quotient.out_eq' c)).symm ▸ mem_connectedComponentIn x.2⟩
+        (Quotient.out c).property x.property).mp
+            (Quotient.out_eq' c)).symm ▸ mem_connectedComponentIn x.property⟩
   let hhomeo : ∀ c, S c ≃ₜ (f ⁻¹' W c) := fun c ↦
-    ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, connectedComponentIn_subset U _ y.2⟩, y.2⟩,
+    ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, connectedComponentIn_subset U _
+        y.property⟩, y.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩,
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _,
-      (continuous_subtype_val.subtype_mk _).subtype_mk _⟩
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _,
+      (continuous_subtypeVal.subtype_mk _).subtype_mk _⟩
   exact (ConnectedComponents.equivOfIsClopen (isClopen_of_pairwiseDisjoint_isOpen_iUnion
     (fun _ ↦ (hU_open.connectedComponentIn.preimage (continuous_unicriticalMap d a b)).preimage
-      continuous_subtype_val) hS_disj hS_cov) hS_disj hS_cov).trans
+      continuous_subtypeVal) hS_disj hS_cov) hS_disj hS_cov).trans
     (Equiv.sigmaCongrRight fun c ↦
       ⟨(hhomeo c).continuous.connectedComponentsMap,
         (hhomeo c).symm.continuous.connectedComponentsMap,
@@ -788,25 +796,26 @@ theorem enatCard_connectedComponents_preimage_unicriticalMap_of_mem {d : ℕ} (h
   classical
   let c₀ : ConnectedComponents U := ConnectedComponents.mk ⟨b, hb⟩
   have hconn := (preimage_unicriticalMap_of_mem hd ha hU_open.connectedComponentIn
-    (isConnected_connectedComponentIn_iff.mpr (Quotient.out c₀).2)
-    (hU_bdd.subset (connectedComponentIn_subset U _)) (hU_compl _ (Quotient.out c₀).2)
-    (((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (Quotient.out c₀).2 hb).mp
+    (isConnected_connectedComponentIn_iff.mpr (Quotient.out c₀).property)
+    (hU_bdd.subset (connectedComponentIn_subset U _)) (hU_compl _ (Quotient.out c₀).property)
+    (((ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (Quotient.out c₀).property hb).mp
       (Quotient.out_eq' c₀)) ▸ mem_connectedComponentIn hb)).2.2.1
-  have : PreconnectedSpace (unicriticalMap d a b ⁻¹' connectedComponentIn U (Quotient.out c₀).1) :=
+  have : PreconnectedSpace (unicriticalMap d a b ⁻¹' connectedComponentIn U
+      (Quotient.out c₀).val) :=
     isPreconnected_iff_preconnectedSpace.mp hconn.isPreconnected
   let e₁ : ∀ c : {c : ConnectedComponents U // c ≠ c₀},
       ConnectedComponents (unicriticalMap d a b ⁻¹'
-        connectedComponentIn U (Quotient.out c.1).1) ≃ Fin d := fun ⟨c, hc⟩ ↦
+        connectedComponentIn U (Quotient.out c.val).val) ≃ Fin d := fun ⟨c, hc⟩ ↦
     Classical.choice <| nonempty_equiv_fin_preimage_comp hd ha hU_open hU_bdd hU_compl c
       fun hmem ↦ hc <| (Quotient.out_eq' c).symm.trans <|
         (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-          (Quotient.out c).2 hb).mpr (connectedComponentIn_eq hmem)
+          (Quotient.out c).property hb).mpr (connectedComponentIn_eq hmem)
   have htotal : ConnectedComponents (unicriticalMap d a b ⁻¹' U) ≃
       Unit ⊕ ({c : ConnectedComponents U // c ≠ c₀} × Fin d) :=
     (connectedComponentsPreimageEquivSigma hU_open).trans
       ⟨fun ⟨c, x⟩ ↦ if h : c = c₀ then Sum.inl () else Sum.inr ⟨⟨c, h⟩, e₁ ⟨c, h⟩ x⟩,
         Sum.elim (fun _ ↦ ⟨c₀, ConnectedComponents.mk
-          (Classical.choice hconn.nonempty.to_subtype)⟩) fun ⟨c, k⟩ ↦ ⟨c.1, (e₁ c).symm k⟩,
+          (Classical.choice hconn.nonempty.to_subtype)⟩) fun ⟨c, k⟩ ↦ ⟨c.val, (e₁ c).symm k⟩,
         fun ⟨c, _⟩ ↦ by
           by_cases h : c = c₀
           · subst h; simp only [↓reduceDIte, Sum.elim_inl]
@@ -1046,7 +1055,7 @@ private lemma exists_riemann_coords_with_strict_radius {U : ℕ → Set ℂ} {N 
     (hU_fin : Finite (ConnectedComponents (U N))) (hU_nest : closure (U (N + 1)) ⊆ U N)
     (hUN_ne : (U N).Nonempty) :
     let W : ConnectedComponents (U N) → Set ℂ :=
-      fun c ↦ connectedComponentIn (U N) (Quotient.out c).1
+      fun c ↦ connectedComponentIn (U N) (Quotient.out c).val
     ∃ (φ ψ : ConnectedComponents (U N) → ℂ → ℂ) (r : ℝ),
       0 ≤ r ∧ r < 1 ∧ (∀ c, BijOn (φ c) (W c) (ball 0 1)) ∧
       (∀ c, DifferentiableOn ℂ (φ c) (W c)) ∧ (∀ c, DifferentiableOn ℂ (ψ c) (ball 0 1)) ∧
@@ -1057,10 +1066,10 @@ private lemma exists_riemann_coords_with_strict_radius {U : ℕ → Set ℂ} {N 
   choose φ hφ_bij hφ_diff hψ_diff hψφ _ using fun c : ConnectedComponents (U N) ↦
     TauCeti.exists_bijOn_ball_differentiableOn_invFunOn (hU_open N).connectedComponentIn
       (TauCeti.isSimplyConnected_of_filledHull_subset (hU_open N).connectedComponentIn
-        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).2)
+        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).property)
         (filledHull_eq_self_of_isBounded_of_isConnected_compl
           ((hU_bdd N).subset (connectedComponentIn_subset _ _))
-          (hU_compl N _ (Quotient.out c).2)).le)
+          (hU_compl N _ (Quotient.out c).property)).le)
       (fun heq ↦ NormedSpace.unbounded_univ ℝ ℂ
         (heq ▸ (hU_bdd N).subset (connectedComponentIn_subset _ _)))
   have hrc : ∀ c : ConnectedComponents (U N),
@@ -1072,7 +1081,7 @@ private lemma exists_riemann_coords_with_strict_radius {U : ℕ → Set ℂ} {N 
           closure (U (N + 1)) ∩ W c = closure (U (N + 1)) \ (U N \ W c)) ▸
           isClosed_closure.sdiff (isOpen_iff_mem_nhds.mpr fun z hz ↦ mem_nhds_iff.mpr
             ⟨connectedComponentIn (U N) z, fun w hw ↦ ⟨connectedComponentIn_subset _ _ hw,
-              fun hwW ↦ hz.2 <| show z ∈ connectedComponentIn (U N) (Quotient.out c).1 from
+              fun hwW ↦ hz.2 <| show z ∈ connectedComponentIn (U N) (Quotient.out c).val from
                 ((connectedComponentIn_eq hwW).trans (connectedComponentIn_eq hw).symm).symm ▸
                   mem_connectedComponentIn hz.1⟩,
               (hU_open N).connectedComponentIn, mem_connectedComponentIn hz.1⟩)) inter_subset_left
@@ -1121,14 +1130,14 @@ private lemma exists_shrinking_exhaustion_of_zero_notMem {d : ℕ} (hd : 2 ≤ d
     exists_riemann_coords_with_strict_radius hU_open hU_bdd hU_compl (hU_fin N) (hU_nest N)
       ⟨y₀, (mem_iInter.mp (hU_inter.symm ▸ hy₀)) N⟩
   let W : ConnectedComponents (U N) → Set ℂ :=
-    fun c ↦ connectedComponentIn (U N) (Quotient.out c).1
+    fun c ↦ connectedComponentIn (U N) (Quotient.out c).val
   let lam : ℝ := 2 * r / (1 + r ^ 2)
   have hlam0 : 0 ≤ lam := by dsimp [lam]; positivity
   have hlam1 : lam < 1 := by dsimp [lam]; rw [div_lt_one (by positivity)]; nlinarith
   let comp : ∀ {z}, z ∈ U N → ConnectedComponents (U N) := fun hz ↦ ConnectedComponents.mk ⟨_, hz⟩
   have hW_eq : ∀ {z} (hz : z ∈ U N), W (comp hz) = connectedComponentIn (U N) z := fun hz ↦
     (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq (F := U N)
-      (Quotient.out (comp hz)).2 hz).mp (Quotient.out_eq' (comp hz))
+      (Quotient.out (comp hz)).property hz).mp (Quotient.out_eq' (comp hz))
   have hmem_W : ∀ {z} (hz : z ∈ U N), z ∈ W (comp hz) := fun hz ↦
     hW_eq hz ▸ mem_connectedComponentIn hz
   have hcontract : ∀ {z₁ z₂ : ℂ} (hz₁ : z₁ ∈ U (N + 1)), z₂ ∈ connectedComponentIn (U (N + 1)) z₁ →
@@ -1143,8 +1152,9 @@ private lemma exists_shrinking_exhaustion_of_zero_notMem {d : ℕ} (hd : 2 ≤ d
         (hU_compl N) (hstep_mem hz₁)).1
     obtain ⟨s, V, hs_diff, hV_im, hs_rinv, hV_props, _, hV_disj, hV_cov⟩ :=
       exists_components_preimage_unicriticalMap_of_notMem hP1 ha (hU_open N).connectedComponentIn
-        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).2)
-        ((hU_bdd N).subset (connectedComponentIn_subset _ _)) (hU_compl N _ (Quotient.out c).2)
+        (isConnected_connectedComponentIn_iff.mpr (Quotient.out c).property)
+        ((hU_bdd N).subset (connectedComponentIn_subset _ _)) (hU_compl N _
+            (Quotient.out c).property)
         (fun h ↦ hbN (connectedComponentIn_subset _ _ h))
     obtain ⟨k, hk⟩ := mem_iUnion.mp
       (hV_cov.symm ▸ show z₁ ∈ unicriticalMap d a b ⁻¹' W c from hmem_W (hstep_mem hz₁))
@@ -1230,7 +1240,7 @@ theorem isCantorSet_filledJuliaSet_unicriticalPoly_of_zero_notMem {d : ℕ} (hd 
     have huK : ∀ c : ℂ, c ^ d = 1 → c * u₁ ∈ P.filledJuliaSet := fun c hc ↦ by
       have hu₁_pow : u₁ ^ d = (y - b) / a := by
         dsimp only [u₁]
-        rw [← exp_nat_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (by omega)), exp_log hyb]
+        rw [← exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (by omega)), exp_log hyb]
       rw [← P.preimage_filledJuliaSet, mem_preimage, eval_unicriticalPoly, unicriticalMap_def,
         mul_pow, hc, one_mul, hu₁_pow, mul_div_cancel₀ _ ha, sub_add_cancel]; exact hyK
     have hu₁_K : u₁ ∈ P.filledJuliaSet := by simpa using huK 1 (one_pow d)
@@ -1272,7 +1282,7 @@ theorem nonempty_homeomorph_cantorSpace_filledJuliaSet_unicriticalPoly_of_zero_n
 private lemma not_isConnected_of_isCantorSet {X : Type*} [TopologicalSpace X]
     {C : Set X} (hC : Descriptive.IsCantorSet C) : ¬ IsConnected C := fun hconn ↦ by
   obtain ⟨x, hx⟩ := hC.nonempty
-  obtain ⟨y, ⟨_, hyC⟩, hyx⟩ := accPt_iff_nhds.mp (hC.perfect.2 x hx) univ Filter.univ_mem
+  obtain ⟨y, ⟨_, hyC⟩, hyx⟩ := accPt_iff_nhds.mp (hC.perfect.preperfect x hx) univ Filter.univ_mem
   exact hyx (hC.isTotallyDisconnected C Subset.rfl hconn.isPreconnected hyC hx)
 
 /-- **Full unicritical connectedness equivalence**: $K(P)$ is connected iff $0 \in K(P)$. -/

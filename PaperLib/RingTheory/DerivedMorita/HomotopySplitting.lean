@@ -51,6 +51,11 @@ Mathlib's `[Ring R]` instances), and proves nontriviality and idempotent-splitti
   `DerivedCategory.instNontrivialEndSingleFunctorInt`,
   `DerivedCategory.exists_nontrivial_idempotent_split_singleFunctor_biprod_int`: nontriviality and
   nontrivial idempotent-splitting witnesses on `K(Mod-ℤ)` and `D(Mod-ℤ)`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,7 +182,8 @@ noncomputable instance instPreservesColimitDiscreteQuotient [HasCoproductsOfShap
       assoc, eqToHom_trans, eqToHom_refl, comp_id]
   · have hspt : Q₀.obj s.pt.as = s.pt := by cases s.pt; rfl
     obtain ⟨m₀, hm₀⟩ := Q₀.map_surjective (m ≫ eqToHom hspt.symm)
-    rw [← cancel_mono (eqToHom hspt.symm), ← hm₀, assoc, eqToHom_trans, eqToHom_refl, comp_id]
+    have htr : eqToHom hspt ≫ eqToHom hspt.symm = 𝟙 _ := by simp
+    rw [← cancel_mono (eqToHom hspt.symm), ← hm₀, assoc, htr, comp_id]
     refine quotient_map_cofan_ext hc fun j ↦ ?_
     have hmj := hm j; rw [cofan_mk_inj] at hmj
     rw [Q₀.map_comp, hm₀, ← assoc, hmj, Sigma.ι_comp_desc,
@@ -362,10 +368,10 @@ private lemma homotopyQuasiIso_isStableUnderCoproductsOfShape {C : Type u} [Cate
   have hfac : Limits.Sigma.map f = e₁.inv ≫ Q₀.map (Limits.Sigma.map g) ≫ e₂.hom :=
     Sigma.hom_ext _ _ fun j ↦ by
       have h1 : Sigma.ι X₁ j ≫ e₁.inv = eqToHom (hK₁ j).symm ≫ Q₀.map (Sigma.ι K₁ j) := by
-        simp [e₁, PreservesCoproduct.inv_hom]
+        simp [e₁]
       have h2 : Q₀.map (Sigma.ι K₂ j) ≫ e₂.hom = eqToHom (hK₂ j) ≫ Sigma.ι X₂ j := by
         rw [← cancel_mono e₂.inv, assoc, e₂.hom_inv_id, comp_id]
-        simp [e₂, PreservesCoproduct.inv_hom]
+        simp [e₂]
       rw [Limits.Sigma.ι_map, reassoc_of% h1, ← Q₀.map_comp_assoc, Limits.Sigma.ι_map,
         Q₀.map_comp_assoc, hg j, assoc, assoc, h2]; simp
   rw [hfac]

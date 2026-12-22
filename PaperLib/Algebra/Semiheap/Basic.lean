@@ -60,6 +60,11 @@ monoids (resp. groups):
   `Semiheap.IsBiunit.starMulEquiv`, `StarMul.ext`, `Semiheap.biunitEquivStarMonoid`.
 - `Heap.toGroup`, `Heap.toGroup_mul`, `Heap.toGroup_one`, `Heap.toGroup_inv`,
   `Heap.br_eq_retract_inv`, `Heap.mulEquivOfPoint`, `Heap.pointedEquivGroup`.
+
+## References
+
+* Bernard Rybołowicz, Carlos Zapata-Carratalá, *Biunit pairs in semiheaps and associated
+  semigroups*, arXiv:2209.07203 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -599,7 +604,8 @@ chosen biunit and monoid structures on `S` equipped with a `StarMul` involution.
 def biunitEquivStarMonoid (S : Type*) :
     ((s : Semiheap S) × { e : S // @IsBiunit S s.toTernar e }) ≃
       ((m : Monoid S) × (@StarMul S m.toMul)) where
-  toFun p := ⟨@IsBiunit.monoid S p.1 p.2.1 p.2.2, @IsBiunit.starMul S p.1 p.2.1 p.2.2⟩
+  toFun p := ⟨@IsBiunit.monoid S p.1 p.2.val p.2.property, @IsBiunit.starMul S p.1 p.2.val
+      p.2.property⟩
   invFun q :=
     ⟨@ofStarMul S q.1.toSemigroup q.2,
       ⟨q.1.one, @ofStarMul_isBiunit_one S q.1 q.2⟩⟩

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumericalAnalysis.QuasiMonteCarlo.IntegrationLattice
 public import PaperLib.NumericalAnalysis.QuasiMonteCarlo.UnanchoredSobolev
 public import PaperLib.Probability.GaussianTail.SzarekWerner
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -46,9 +47,14 @@ stratified `(0, m, 1)`-net variance decay theorem for functions with integrable 
   `QMC.exp_mul_abs_quantile_gaussianReal_zero_one_le`.
 - `QMC.stratifiedEstimator`, `QMC.stratifiedMeanVariance`, `QMC.owenStratifiedConst`,
   `QMC.stratifiedMeanVariance_le_of_boundary_growth`.
+
+## References
+
+* Joakim Beck, Yang Liu, Erik von Schwerin, Raúl Tempone, *Goal-Oriented Adaptive Finite Element
+  Multilevel Quasi-Monte Carlo*, arXiv:2508.02925 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -59,9 +65,9 @@ namespace QMC
 
 /-! ### Random-shift QMC and RQMC on `unitCube s` -/
 
-/-- Coordinatewise modulo-`1` random shift `x ↦ Int.fract (x j + Δ j)` on `Fin s → ℝ`. -/
-def unitCubeShift {s : ℕ} (x Δ : Fin s → ℝ) : Fin s → ℝ :=
-  fun j ↦ Int.fract (x j + Δ j)
+/-- Coordinatewise modulo-`1` random shift `x ↦ fractVec (x + Δ)` on `Fin s → ℝ`. -/
+@[expose] def unitCubeShift {s : ℕ} (x Δ : Fin s → ℝ) : Fin s → ℝ :=
+  fractVec (x + Δ)
 
 /-- Defining formula for `QMC.unitCubeShift`. -/
 lemma unitCubeShift_def {s : ℕ} (x Δ : Fin s → ℝ) :
@@ -73,17 +79,13 @@ lemma unitCubeShift_apply {s : ℕ} (x Δ : Fin s → ℝ) (j : Fin s) :
 
 /-- Every shifted point `unitCubeShift x Δ` lies in the half-open unit cube `[0, 1)^s`. -/
 lemma unitCubeShift_mem_halfOpenUnitCube {s : ℕ} (x Δ : Fin s → ℝ) :
-    unitCubeShift x Δ ∈ halfOpenUnitCube s := by
-  rw [halfOpenUnitCube_def]
-  intro j _
-  exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+    unitCubeShift x Δ ∈ halfOpenUnitCube s :=
+  fractVec_mem_halfOpenUnitCube (x + Δ)
 
 /-- Every shifted point `unitCubeShift x Δ` lies in the closed unit cube `[0, 1]^s`. -/
 lemma unitCubeShift_mem_unitCube {s : ℕ} (x Δ : Fin s → ℝ) :
-    unitCubeShift x Δ ∈ unitCube s := by
-  rw [unitCube_def]
-  intro j _
-  exact Ico_subset_Icc_self ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+    unitCubeShift x Δ ∈ unitCube s :=
+  fractVec_mem_unitCube (x + Δ)
 
 /-- `unitCubeShift x` is measurable for every fixed base point `x : Fin s → ℝ`. -/
 @[fun_prop]
@@ -150,11 +152,11 @@ def qmcEstimate {s : ℕ} (N : ℕ) (pts : ℕ → Fin s → ℝ) (f : (Fin s �
 
 /-- Defining formula for `QMC.qmcEstimate`. -/
 lemma qmcEstimate_def {s : ℕ} (N : ℕ) (pts : ℕ → Fin s → ℝ) (f : (Fin s → ℝ) → ℝ) :
-    qmcEstimate N pts f = (N : ℝ)⁻¹ * ∑ i ∈ Finset.range N, f (pts i) := rfl
+    qmcEstimate N pts f = (N : ℝ)⁻¹ * ∑ i ∈ Finset.range N, f (pts i) := by rfl
 
 @[simp, grind =]
 lemma qmcEstimate_apply {s : ℕ} (N : ℕ) (pts : ℕ → Fin s → ℝ) (f : (Fin s → ℝ) → ℝ) :
-    qmcEstimate N pts f = (N : ℝ)⁻¹ * ∑ i ∈ Finset.range N, f (pts i) := rfl
+    qmcEstimate N pts f = (N : ℝ)⁻¹ * ∑ i ∈ Finset.range N, f (pts i) := by rfl
 
 /-- `R`-replicate randomly shifted QMC (RQMC) estimator on `[0, 1]^s`. -/
 def rqmcEstimate {s : ℕ} (R N : ℕ) (pts : ℕ → ℕ → Fin s → ℝ) (shifts : ℕ → Fin s → ℝ)
@@ -166,14 +168,14 @@ lemma rqmcEstimate_def {s : ℕ} (R N : ℕ) (pts : ℕ → ℕ → Fin s → �
     (f : (Fin s → ℝ) → ℝ) :
     rqmcEstimate R N pts shifts f =
       (R : ℝ)⁻¹ * ∑ r ∈ Finset.range R,
-        qmcEstimate N (fun i ↦ unitCubeShift (pts r i) (shifts r)) f := rfl
+        qmcEstimate N (fun i ↦ unitCubeShift (pts r i) (shifts r)) f := by rfl
 
 @[simp, grind =]
 lemma rqmcEstimate_apply {s : ℕ} (R N : ℕ) (pts : ℕ → ℕ → Fin s → ℝ) (shifts : ℕ → Fin s → ℝ)
     (f : (Fin s → ℝ) → ℝ) :
     rqmcEstimate R N pts shifts f =
       (R : ℝ)⁻¹ * ∑ r ∈ Finset.range R,
-        qmcEstimate N (fun i ↦ unitCubeShift (pts r i) (shifts r)) f := rfl
+        qmcEstimate N (fun i ↦ unitCubeShift (pts r i) (shifts r)) f := by rfl
 
 private lemma integrableOn_qmcEstimate_unitCubeShift {s N : ℕ} (pts : ℕ → Fin s → ℝ)
     {f : (Fin s → ℝ) → ℝ} (hf : IntegrableOn f (unitCube s) volume) :
@@ -299,7 +301,7 @@ def stdGaussianPi (s : ℕ) : Measure (Fin s → ℝ) :=
 
 /-- Defining formula for `QMC.stdGaussianPi`. -/
 lemma stdGaussianPi_def (s : ℕ) :
-    stdGaussianPi s = Measure.pi fun _ : Fin s ↦ gaussianReal 0 1 := rfl
+    stdGaussianPi s = Measure.pi fun _ : Fin s ↦ gaussianReal 0 1 := by rfl
 
 instance instIsProbabilityMeasureStdGaussianPi (s : ℕ) :
     IsProbabilityMeasure (stdGaussianPi s) := by rw [stdGaussianPi_def]; infer_instance
@@ -311,7 +313,8 @@ def gaussianProposalPi {s : ℕ} (α : Fin s → ℝ) : Measure (Fin s → ℝ) 
 
 /-- Defining formula for `QMC.gaussianProposalPi`. -/
 lemma gaussianProposalPi_def {s : ℕ} (α : Fin s → ℝ) :
-    gaussianProposalPi α = Measure.pi fun j : Fin s ↦ gaussianReal 0 ((α j) ^ 2).toNNReal := rfl
+    gaussianProposalPi α = Measure.pi fun j : Fin s ↦ gaussianReal 0 ((α j) ^ 2).toNNReal := by
+  rfl
 
 @[simp]
 lemma gaussianProposalPi_ones (s : ℕ) :
@@ -327,11 +330,12 @@ def gaussianQuantileVec {s : ℕ} (α t : Fin s → ℝ) : Fin s → ℝ :=
 
 /-- Defining formula for `QMC.gaussianQuantileVec`. -/
 lemma gaussianQuantileVec_def {s : ℕ} (α t : Fin s → ℝ) :
-    gaussianQuantileVec α t = fun j ↦ (gaussianReal 0 ((α j) ^ 2).toNNReal).quantile (t j) := rfl
+    gaussianQuantileVec α t = fun j ↦ (gaussianReal 0 ((α j) ^ 2).toNNReal).quantile (t j) := by
+  rfl
 
 @[simp, grind =]
 lemma gaussianQuantileVec_apply {s : ℕ} (α t : Fin s → ℝ) (j : Fin s) :
-    gaussianQuantileVec α t j = (gaussianReal 0 ((α j) ^ 2).toNNReal).quantile (t j) := rfl
+    gaussianQuantileVec α t j = (gaussianReal 0 ((α j) ^ 2).toNNReal).quantile (t j) := by rfl
 
 /-- `gaussianQuantileVec α` is measurable for every scale vector `α : Fin s → ℝ`. -/
 @[fun_prop]
@@ -381,7 +385,7 @@ def gaussianProposalRatio {s : ℕ} (α y : Fin s → ℝ) : ℝ :=
 lemma gaussianProposalRatio_def {s : ℕ} (α y : Fin s → ℝ) :
     gaussianProposalRatio α y =
       ∏ j : Fin s,
-        gaussianPDFReal 0 1 (y j) / gaussianPDFReal 0 ((α j) ^ 2).toNNReal (y j) := rfl
+        gaussianPDFReal 0 1 (y j) / gaussianPDFReal 0 ((α j) ^ 2).toNNReal (y j) := by rfl
 
 /-- At `α = 1`, `gaussianProposalRatio` equals `1`. -/
 @[simp]
@@ -721,12 +725,12 @@ def stratifiedEstimator (m : ℕ) (f : ℝ → ℝ) (u : Fin (2 ^ m) → ℝ) : 
 /-- Defining formula for `QMC.stratifiedEstimator`. -/
 lemma stratifiedEstimator_def (m : ℕ) (f : ℝ → ℝ) (u : Fin (2 ^ m) → ℝ) :
     stratifiedEstimator m f u =
-      ((2 ^ m : ℝ))⁻¹ * ∑ k : Fin (2 ^ m), f (((k : ℝ) + u k) / (2 ^ m : ℝ)) := rfl
+      ((2 ^ m : ℝ))⁻¹ * ∑ k : Fin (2 ^ m), f (((k : ℝ) + u k) / (2 ^ m : ℝ)) := by rfl
 
 @[simp, grind =]
 lemma stratifiedEstimator_apply (m : ℕ) (f : ℝ → ℝ) (u : Fin (2 ^ m) → ℝ) :
     stratifiedEstimator m f u =
-      ((2 ^ m : ℝ))⁻¹ * ∑ k : Fin (2 ^ m), f (((k : ℝ) + u k) / (2 ^ m : ℝ)) := rfl
+      ((2 ^ m : ℝ))⁻¹ * ∑ k : Fin (2 ^ m), f (((k : ℝ) + u k) / (2 ^ m : ℝ)) := by rfl
 
 /-- Variance of the `2 ^ m`-interval stratified uniform estimator on `[0, 1]`. -/
 def stratifiedMeanVariance (m : ℕ) (f : ℝ → ℝ) : ℝ :=
@@ -737,7 +741,7 @@ def stratifiedMeanVariance (m : ℕ) (f : ℝ → ℝ) : ℝ :=
 lemma stratifiedMeanVariance_def (m : ℕ) (f : ℝ → ℝ) :
     stratifiedMeanVariance m f =
       variance (stratifiedEstimator m f)
-        (Measure.pi fun _ : Fin (2 ^ m) ↦ (volume : Measure ℝ).restrict (Icc (0 : ℝ) 1)) := rfl
+        (Measure.pi fun _ : Fin (2 ^ m) ↦ (volume : Measure ℝ).restrict (Icc (0 : ℝ) 1)) := by rfl
 
 /-- `stratifiedMeanVariance` is always nonnegative. -/
 lemma stratifiedMeanVariance_nonneg (m : ℕ) (f : ℝ → ℝ) : 0 ≤ stratifiedMeanVariance m f :=
@@ -786,7 +790,7 @@ theorem integral_stratifiedEstimator_eq {m : ℕ} {f : ℝ → ℝ}
       exact ⟨by positivity, (div_le_one hMpos).2 (Nat.cast_le.2 k.isLt.le)⟩
     have hb : ((k : ℝ) + 1) / (2 ^ m : ℝ) ∈ [[(0 : ℝ), 1]] := by
       rw [uIcc_of_le zero_le_one, ← hMcast]
-      exact ⟨by positivity, (div_le_one hMpos).2 (by exact_mod_cast (k.isLt : k.1 + 1 ≤ 2 ^ m))⟩
+      exact ⟨by positivity, (div_le_one hMpos).2 (by exact_mod_cast (k.isLt : k.val + 1 ≤ 2 ^ m))⟩
     have hmul : IntervalIntegrable (fun x : ℝ ↦ f ((2 ^ m : ℝ)⁻¹ * x)) volume
         (k : ℝ) ((k : ℝ) + 1) := by
       simpa [div_eq_mul_inv, hMne] using
@@ -823,7 +827,7 @@ theorem integral_stratifiedEstimator_eq {m : ℕ} {f : ℝ → ℝ}
   have hpiece : ∀ k : Fin (2 ^ m),
       (∫ u in (0 : ℝ)..1, f (((k : ℝ) + u) / (2 ^ m : ℝ))) =
         (2 ^ m : ℝ) *
-          ∫ t in ((k : ℝ) / (2 ^ m : ℝ))..(((k.1 + 1 : ℕ) : ℝ) / (2 ^ m : ℝ)), f t := fun k ↦ by
+          ∫ t in ((k : ℝ) / (2 ^ m : ℝ))..(((k.val + 1 : ℕ) : ℝ) / (2 ^ m : ℝ)), f t := fun k ↦ by
     have h1 : (fun u : ℝ ↦ f (((k : ℝ) + u) / (2 ^ m : ℝ))) =
         fun u ↦ f ((k : ℝ) / (2 ^ m : ℝ) + u / (2 ^ m : ℝ)) := funext fun u ↦ by rw [add_div]
     have hinv := intervalIntegral.inv_mul_integral_comp_add_div
@@ -855,7 +859,7 @@ def owenStratifiedConst (δ : ℝ) : ℝ :=
 
 /-- Defining formula for `QMC.owenStratifiedConst`. -/
 lemma owenStratifiedConst_def (δ : ℝ) :
-    owenStratifiedConst δ = 2 / (1 - 2 * δ) + 4 := rfl
+    owenStratifiedConst δ = 2 / (1 - 2 * δ) + 4 := by rfl
 
 /-- `owenStratifiedConst δ` is strictly positive for `δ < 1 / 2`. -/
 lemma owenStratifiedConst_pos {δ : ℝ} (hδ : δ < 1 / 2) : 0 < owenStratifiedConst δ := by
@@ -866,7 +870,7 @@ lemma owenStratifiedConst_pos {δ : ℝ} (hδ : δ < 1 / 2) : 0 < owenStratified
 private lemma stratum_mem_Ioo {M : ℕ} (hM : 0 < M) (k : Fin M) {u : ℝ} (hu : u ∈ Ioo 0 1) :
     ((k : ℝ) + u) / (M : ℝ) ∈ Ioo 0 1 := by
   have hMpos : (0 : ℝ) < M := Nat.cast_pos.2 hM
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k.1
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k.val
   have hk1 : (k : ℝ) + 1 ≤ M := by exact_mod_cast k.isLt
   exact ⟨div_pos (by linarith [hu.1]) hMpos, (div_lt_one hMpos).2 (by linarith [hu.2])⟩
 
@@ -874,7 +878,7 @@ private lemma min_one_sub_ge_div {M : ℕ} (hM : 0 < M) (k : Fin M) (u : ℝ) :
     min u (1 - u) / (M : ℝ) ≤
       min (((k : ℝ) + u) / (M : ℝ)) (1 - ((k : ℝ) + u) / (M : ℝ)) := by
   have hMpos : (0 : ℝ) < M := Nat.cast_pos.2 hM
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k.1
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k.val
   have hk1 : (k : ℝ) + 1 ≤ M := by exact_mod_cast k.isLt
   have h1 : min u (1 - u) / (M : ℝ) ≤ ((k : ℝ) + u) / (M : ℝ) :=
     div_le_div_of_nonneg_right ((min_le_left _ _).trans (by linarith)) hMpos.le
@@ -1097,22 +1101,22 @@ private lemma variance_boundary_last_le {f : ℝ → ℝ} {δ B : ℝ} (hδ1 : �
 private lemma variance_interior_le {f f' : ℝ → ℝ} {δ B : ℝ} (hδ0 : 0 < δ) (hB : 0 ≤ B)
     (hf_cont : ContinuousOn f (Ioo 0 1)) (hf_deriv : ∀ t ∈ Ioo 0 1, HasDerivAt f (f' t) t)
     (hf'_bd : ∀ t ∈ Ioo 0 1, |f' t| ≤ B * (min t (1 - t)) ^ (-1 - δ))
-    {M : ℕ} (hM : 0 < M) (k : Fin M) (hk1 : 1 ≤ k.1) (hkM : k.1 + 1 < M)
+    {M : ℕ} (hM : 0 < M) (k : Fin M) (hk1 : 1 ≤ k.val) (hkM : k.val + 1 < M)
     (hMemk : MemLp (fun u : ℝ ↦ f (((k : ℝ) + u) / (M : ℝ))) 2 (volume.restrict (Icc (0 : ℝ) 1))) :
     variance (fun u : ℝ ↦ f (((k : ℝ) + u) / (M : ℝ))) (volume.restrict (Icc (0 : ℝ) 1)) ≤
       B ^ 2 * (M : ℝ) ^ (2 * δ) *
-        (((k.1 : ℝ) ^ 2)⁻¹ + (((M - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹) := by
+        (((k.val : ℝ) ^ 2)⁻¹ + (((M - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹) := by
   have hMreal : (0 : ℝ) < M := Nat.cast_pos.2 hM
   have hprob : IsProbabilityMeasure ((volume : Measure ℝ).restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
   let Xk : ℝ → ℝ := fun u ↦ f (((k : ℝ) + u) / (M : ℝ))
   have hXk_meas := aesm_stratum hf_cont hM k
-  set a : ℝ := (k.1 : ℝ) / (M : ℝ)
-  set b : ℝ := ((k.1 : ℝ) + 1) / (M : ℝ)
+  set a : ℝ := (k.val : ℝ) / (M : ℝ)
+  set b : ℝ := ((k.val : ℝ) + 1) / (M : ℝ)
   have ha0 : 0 < a := div_pos (Nat.cast_pos.2 hk1) hMreal
   have hb1 : b < 1 := (div_lt_one hMreal).2 (by exact_mod_cast hkM)
-  set d : ℝ := min (k.1 : ℝ) ((M - 1 - k.1 : ℕ) : ℝ)
+  set d : ℝ := min (k.val : ℝ) ((M - 1 - k.val : ℕ) : ℝ)
   have hd1 : 1 ≤ d := le_min (by exact_mod_cast hk1) (by
-    have hge : 1 ≤ M - 1 - k.1 := by omega
+    have hge : 1 ≤ M - 1 - k.val := by omega
     exact_mod_cast hge)
   have hdpos : 0 < d := by linarith
   have hderiv_bd : ∀ ξ ∈ Ioo a b, |f' ξ| ≤ B * (M : ℝ) ^ (1 + δ) * d ^ (-1 - δ) := by
@@ -1122,10 +1126,11 @@ private lemma variance_interior_le {f f' : ℝ → ℝ} {δ B : ℝ} (hδ0 : 0 <
       (div_le_div_of_nonneg_right (min_le_left _ _) hMreal.le).trans hξ.1.le
     have h1ξ_ge : d / (M : ℝ) ≤ 1 - ξ := by
       have hsub : 1 - b ≤ 1 - ξ := sub_le_sub_left hξ.2.le 1
-      have hb_eq : 1 - b = ((M - 1 - k.1 : ℕ) : ℝ) / (M : ℝ) := by
-        have hcast : ((M - 1 - k.1 : ℕ) : ℝ) = (M : ℝ) - ((k.1 : ℝ) + 1) := by
-          have : (M - 1 - k.1 : ℕ) + (k.1 + 1) = M := by omega
-          have h' : ((M - 1 - k.1 : ℕ) : ℝ) + ((k.1 : ℝ) + 1) = (M : ℝ) := by exact_mod_cast this
+      have hb_eq : 1 - b = ((M - 1 - k.val : ℕ) : ℝ) / (M : ℝ) := by
+        have hcast : ((M - 1 - k.val : ℕ) : ℝ) = (M : ℝ) - ((k.val : ℝ) + 1) := by
+          have : (M - 1 - k.val : ℕ) + (k.val + 1) = M := by omega
+          have h' : ((M - 1 - k.val : ℕ) : ℝ) + ((k.val : ℝ) + 1) = (M : ℝ) := by
+              exact_mod_cast this
           linarith
         rw [hcast]; dsimp [b]; field_simp [hMreal.ne']
       exact (div_le_div_of_nonneg_right (min_le_right _ _) hMreal.le).trans (hb_eq ▸ hsub)
@@ -1179,24 +1184,24 @@ private lemma variance_interior_le {f f' : ℝ → ℝ} {δ B : ℝ} (hδ0 : 0 <
     congr 1
     · congr 1; rw [← Real.rpow_natCast, ← Real.rpow_mul hMreal.le]; congr 1; ring
     · rw [← Real.rpow_natCast, ← Real.rpow_mul hdpos.le]; congr 1; ring
-  have hd_pow : d ^ (-2 - 2 * δ) ≤ ((k.1 : ℝ) ^ 2)⁻¹ + (((M - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹ := by
+  have hd_pow : d ^ (-2 - 2 * δ) ≤ ((k.val : ℝ) ^ 2)⁻¹ + (((M - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹ := by
     have hle2 := Real.rpow_le_rpow_of_exponent_le hd1 (by linarith : -2 - 2 * δ ≤ -2)
     have hd_sq_inv : d ^ (-2 : ℝ) = (d ^ 2)⁻¹ := by
       rw [Real.rpow_neg hdpos.le, show (2 : ℝ) = (2 : ℕ) by norm_num, Real.rpow_natCast]
-    have hmin_inv : (d ^ 2)⁻¹ ≤ ((k.1 : ℝ) ^ 2)⁻¹ + (((M - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹ := by
-      rcases le_total (k.1 : ℝ) ((M - 1 - k.1 : ℕ) : ℝ) with h | h
-      · rw [show d = (k.1 : ℝ) from min_eq_left h]; exact le_add_of_nonneg_right (by positivity)
-      · rw [show d = ((M - 1 - k.1 : ℕ) : ℝ) from min_eq_right h]
+    have hmin_inv : (d ^ 2)⁻¹ ≤ ((k.val : ℝ) ^ 2)⁻¹ + (((M - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹ := by
+      rcases le_total (k.val : ℝ) ((M - 1 - k.val : ℕ) : ℝ) with h | h
+      · rw [show d = (k.val : ℝ) from min_eq_left h]; exact le_add_of_nonneg_right (by positivity)
+      · rw [show d = ((M - 1 - k.val : ℕ) : ℝ) from min_eq_right h]
         exact le_add_of_nonneg_left (by positivity)
     exact hle2.trans (hd_sq_inv ▸ hmin_inv)
   exact h1.trans ((hmono.trans_eq hconst).trans (mul_le_mul_of_nonneg_left hd_pow (by positivity)))
 
 private lemma sum_interior_inv_sq_le {M : ℕ} (intSet : Finset (Fin M))
-    (hsub : ∀ k ∈ intSet, 1 ≤ k.1 ∧ k.1 + 1 < M) :
-    ∑ k ∈ intSet, ((k.1 : ℝ) ^ 2)⁻¹ ≤ 2 ∧
-      ∑ k ∈ intSet, (((M - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹ ≤ 2 := by
+    (hsub : ∀ k ∈ intSet, 1 ≤ k.val ∧ k.val + 1 < M) :
+    ∑ k ∈ intSet, ((k.val : ℝ) ^ 2)⁻¹ ≤ 2 ∧
+      ∑ k ∈ intSet, (((M - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹ ≤ 2 := by
   refine ⟨?_, ?_⟩
-  · have himg : ∑ j ∈ intSet.image Fin.val, ((j : ℝ) ^ 2)⁻¹ = ∑ k ∈ intSet, ((k.1 : ℝ) ^ 2)⁻¹ :=
+  · have himg : ∑ j ∈ intSet.image Fin.val, ((j : ℝ) ^ 2)⁻¹ = ∑ k ∈ intSet, ((k.val : ℝ) ^ 2)⁻¹ :=
       Finset.sum_image fun a _ b _ hab ↦ Fin.ext hab
     have hsub1 : intSet.image Fin.val ⊆ Finset.Ico 1 (M + 1) := fun j hj ↦ by
       rcases Finset.mem_image.1 hj with ⟨k, hk, rfl⟩
@@ -1204,11 +1209,12 @@ private lemma sum_interior_inv_sq_le {M : ℕ} (intSet : Finset (Fin M))
     rw [← himg]
     exact (Finset.sum_le_sum_of_subset_of_nonneg hsub1 fun _ _ _ ↦ by positivity).trans
       (sum_inv_sq_le_two M)
-  · have himg : ∑ j ∈ intSet.image (fun k : Fin M ↦ M - 1 - k.1), ((j : ℝ) ^ 2)⁻¹ =
-        ∑ k ∈ intSet, (((M - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹ :=
+  · have himg : ∑ j ∈ intSet.image (fun k : Fin M ↦ M - 1 - k.val), ((j : ℝ) ^ 2)⁻¹ =
+        ∑ k ∈ intSet, (((M - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹ :=
       Finset.sum_image fun a ha b hb hab ↦ by
         have ha' := hsub a ha; have hb' := hsub b hb; exact Fin.ext (by omega)
-    have hsub2 : intSet.image (fun k : Fin M ↦ M - 1 - k.1) ⊆ Finset.Ico 1 (M + 1) := fun j hj ↦ by
+    have hsub2 : intSet.image (fun k : Fin M ↦ M - 1 - k.val) ⊆ Finset.Ico 1 (M + 1) :=
+        fun j hj ↦ by
       rcases Finset.mem_image.1 hj with ⟨k, hk, rfl⟩
       have hk' := hsub k hk; exact Finset.mem_Ico.2 ⟨by omega, by omega⟩
     rw [← himg]
@@ -1299,11 +1305,12 @@ theorem stratifiedMeanVariance_le_of_boundary_growth {f f' : ℝ → ℝ} {δ B 
       simpa [X, klast, hMcast] using variance_boundary_last_le hδ1 hf_cont hf_bd hM2
         (by simpa [X, klast, hMcast] using hX_memLp klast)
     let intSet : Finset (Fin (2 ^ m)) :=
-      Finset.univ.filter fun k : Fin (2 ^ m) ↦ 1 ≤ k.1 ∧ k.1 + 1 < 2 ^ m
-    have hint_sub : ∀ k ∈ intSet, 1 ≤ k.1 ∧ k.1 + 1 < 2 ^ m := fun k hk ↦ (Finset.mem_filter.1 hk).2
+      Finset.univ.filter fun k : Fin (2 ^ m) ↦ 1 ≤ k.val ∧ k.val + 1 < 2 ^ m
+    have hint_sub : ∀ k ∈ intSet, 1 ≤ k.val ∧ k.val + 1 < 2 ^ m :=
+        fun k hk ↦ (Finset.mem_filter.1 hk).2
     have hbd_int : ∀ k ∈ intSet, variance (X k) (volume.restrict (Icc (0 : ℝ) 1)) ≤
         B ^ 2 * (2 ^ m : ℝ) ^ (2 * δ) *
-          (((k.1 : ℝ) ^ 2)⁻¹ + (((2 ^ m - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹) := fun k hk ↦ by
+          (((k.val : ℝ) ^ 2)⁻¹ + (((2 ^ m - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹) := fun k hk ↦ by
       have hk' := hint_sub k hk
       simpa [X, hMcast] using variance_interior_le hδ0 hB hf_cont hf_deriv hf'_bd hMpos k
         hk'.1 hk'.2 (by simpa [X, hMcast] using hX_memLp k)
@@ -1323,8 +1330,8 @@ theorem stratifiedMeanVariance_le_of_boundary_growth {f f' : ℝ → ℝ} {δ B 
         · by_cases hl : k = klast
           · exact Or.inr (Or.inl hl)
           · right; right
-            have hv0 : k.1 ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
-            have hvl : k.1 ≠ 2 ^ m - 1 := fun hv ↦ hl (Fin.ext hv)
+            have hv0 : k.val ≠ 0 := fun hv ↦ h0 (Fin.ext hv)
+            have hvl : k.val ≠ 2 ^ m - 1 := fun hv ↦ hl (Fin.ext hv)
             have hlt := k.isLt; omega
       rw [huniv, Finset.sum_insert (by simp [hk_ne, hk0_not]), Finset.sum_insert hklast_not]
       ring
@@ -1335,11 +1342,11 @@ theorem stratifiedMeanVariance_le_of_boundary_growth {f f' : ℝ → ℝ} {δ B 
       calc
         ∑ k ∈ intSet, variance (X k) (volume.restrict (Icc (0 : ℝ) 1))
             ≤ ∑ k ∈ intSet, B ^ 2 * (2 ^ m : ℝ) ^ (2 * δ) *
-                (((k.1 : ℝ) ^ 2)⁻¹ + (((2 ^ m - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹) :=
+                (((k.val : ℝ) ^ 2)⁻¹ + (((2 ^ m - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹) :=
               Finset.sum_le_sum hbd_int
         _ = B ^ 2 * (2 ^ m : ℝ) ^ (2 * δ) *
-              (∑ k ∈ intSet, ((k.1 : ℝ) ^ 2)⁻¹ +
-                ∑ k ∈ intSet, (((2 ^ m - 1 - k.1 : ℕ) : ℝ) ^ 2)⁻¹) := by
+              (∑ k ∈ intSet, ((k.val : ℝ) ^ 2)⁻¹ +
+                ∑ k ∈ intSet, (((2 ^ m - 1 - k.val : ℕ) : ℝ) ^ 2)⁻¹) := by
               rw [← Finset.mul_sum, Finset.sum_add_distrib]
         _ ≤ B ^ 2 * (2 ^ m : ℝ) ^ (2 * δ) * (2 + 2) :=
               mul_le_mul_of_nonneg_left (add_le_add hsum_left hsum_right) (by positivity)

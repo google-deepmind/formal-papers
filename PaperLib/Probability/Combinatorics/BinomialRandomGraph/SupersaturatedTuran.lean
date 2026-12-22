@@ -11,9 +11,11 @@ import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Ramsey
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Counting
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # The Supersaturated Random Turán Theorem in $G(n, p)$
@@ -71,6 +73,8 @@ proves explicit base cases and hypothesis-sharpness counterexamples:
   925–992.
 - P. Erdős and M. Simonovits, *Supersaturated graphs and hypergraphs*, Combinatorica **3** (1983),
   no. 2, 181–192.
+* Noga Alon, Michael Krivelevich, Wojciech Samotij, *Largest subgraph from a hereditary property
+  in a random graph*, arXiv:2210.12754 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,13 +133,13 @@ theorem tendsto_binomialRandom_edgeSet_ncard_abs_sub_le {p : ℕ → unitInterva
     have hn2 : 2 ≤ n := by
       by_contra hlt
       have hn1 : (n : ℝ) ≤ 1 := by exact_mod_cast (by lia : n ≤ 1)
-      have hp1 : (p n : ℝ) ≤ 1 := (p n).2.2
+      have hp1 : (p n : ℝ) ≤ 1 := (p n).property.2
       have hprod : (p n : ℝ) * (n : ℝ) ^ 2 ≤ 1 := by
-        nlinarith [(p n).2.1, Nat.cast_nonneg (α := ℝ) n]
+        nlinarith [(p n).property.1, Nat.cast_nonneg (α := ℝ) n]
       linarith
     have hpn_pos : 0 < (p n : ℝ) := by
       by_contra hle
-      have hp0 : (p n : ℝ) = 0 := le_antisymm (not_lt.mp hle) (p n).2.1
+      have hp0 : (p n : ℝ) = 0 := le_antisymm (not_lt.mp hle) (p n).property.1
       simp [hp0] at hn4
       linarith
     have hc2_pos : (0 : ℝ) < (n.choose 2 : ℝ) := by
@@ -171,7 +175,7 @@ theorem tendsto_binomialRandom_edgeSet_ncard_abs_sub_le {p : ℕ → unitInterva
         _ = Var[X; G(Fin n, p n)] / c ^ 2 := ENNReal.toReal_ofReal hvar_nn
     have hvar_le : Var[X; G(Fin n, p n)] ≤ (p n : ℝ) * (n.choose 2 : ℝ) := by
       rw [variance_edgeSet_ncard_binomialRandom, Fintype.card_fin]
-      have h1 : 1 - (p n : ℝ) ≤ 1 := by linarith [(p n).2.1]
+      have h1 : 1 - (p n : ℝ) ≤ 1 := by linarith [(p n).property.1]
       nlinarith
     have hsq4 : (n : ℝ) ^ 2 ≤ 4 * (n.choose 2 : ℝ) := sq_le_four_mul_choose_two hn2
     have hpc_pos : 0 < (p n : ℝ) * (n.choose 2 : ℝ) := mul_pos hpn_pos hc2_pos
@@ -214,16 +218,16 @@ private lemma labelledCopyCount_le_factorial_mul_copyCount {V W : Type*} [Fintyp
     let F : Finset (Copy L G) := U.filter fun c : Copy L G ↦ c.toSubgraph = c₀.toSubgraph
     rw [← Fintype.card_coe F, ← Fintype.card_perm]
     let e₀ : W ≃ Set.range c₀ := Equiv.ofInjective c₀ c₀.injective
-    have hrange : ∀ c : F, Set.range c.1 = Set.range c₀ := by
+    have hrange : ∀ c : F, Set.range c.val = Set.range c₀ := by
       intro c
-      have heq : c.1.toSubgraph = c₀.toSubgraph := (Finset.mem_filter.mp c.2).2
+      have heq : c.val.toSubgraph = c₀.toSubgraph := (Finset.mem_filter.mp c.property).2
       have hv := congrArg Subgraph.verts heq
       simpa [Copy.toSubgraph] using hv
     let Φ : F → Equiv.Perm W := fun c ↦
-      ((Equiv.ofInjective c.1 c.1.injective).trans
+      ((Equiv.ofInjective c.val c.val.injective).trans
         (Equiv.subtypeEquivRight fun y ↦ by rw [hrange c])).trans e₀.symm
     refine Fintype.card_le_of_injective Φ fun c₁ c₂ hΦ ↦ Subtype.ext <| Copy.ext fun x ↦ ?_
-    have hx := congrArg (fun (π : Equiv.Perm W) ↦ (e₀ (π x)).1) hΦ
+    have hx := congrArg (fun (π : Equiv.Perm W) ↦ (e₀ (π x)).val) hΦ
     simpa [Φ, e₀] using hx
   calc
     #U = ∑ H ∈ U.image Copy.toSubgraph, #(U.filter fun c ↦ c.toSubgraph = H) :=
@@ -297,11 +301,11 @@ private lemma two_mul_edgeSet_ncard_mul_descFactorial_le_labelledCopyCount_of_nc
   let V' : G.Dart → Type _ := fun d ↦ {y : V // y ≠ d.fst ∧ y ≠ d.snd}
   let Ψ : (Σ d : G.Dart, W' ↪ V' d) → Copy L G := fun ⟨d, ι⟩ ↦
     let f : W → V := fun x ↦
-      if hx₁ : x = u₀ then d.fst else if hx₂ : x = v₀ then d.snd else (ι ⟨x, hx₁, hx₂⟩).1
+      if hx₁ : x = u₀ then d.fst else if hx₂ : x = v₀ then d.snd else (ι ⟨x, hx₁, hx₂⟩).val
     have hd_ne : d.fst ≠ d.snd := G.ne_of_adj d.adj
     have hf_u : f u₀ = d.fst := dite_eq_left rfl
     have hf_v : f v₀ = d.snd := (dite_eq_right hne₀.symm).trans (dite_eq_left rfl)
-    have hf_other : ∀ {z : W} (hz₁ : z ≠ u₀) (hz₂ : z ≠ v₀), f z = (ι ⟨z, hz₁, hz₂⟩).1 :=
+    have hf_other : ∀ {z : W} (hz₁ : z ≠ u₀) (hz₂ : z ≠ v₀), f z = (ι ⟨z, hz₁, hz₂⟩).val :=
       fun hz₁ hz₂ ↦ (dite_eq_right hz₁).trans (dite_eq_right hz₂)
     have hf_hom : ∀ {x y : W}, L.Adj x y → G.Adj (f x) (f y) := by
       intro x y hxy
@@ -316,19 +320,19 @@ private lemma two_mul_edgeSet_ncard_mul_descFactorial_le_labelledCopyCount_of_nc
         · exact hx₁.trans hy₁.symm
         · by_cases hy₂ : y = v₀
           · rw [hy₂, hf_v] at hxy; exact (hd_ne hxy).elim
-          · rw [hf_other hy₁ hy₂] at hxy; exact ((ι ⟨y, hy₁, hy₂⟩).2.1 hxy.symm).elim
+          · rw [hf_other hy₁ hy₂] at hxy; exact ((ι ⟨y, hy₁, hy₂⟩).property.1 hxy.symm).elim
       · by_cases hx₂ : x = v₀
         · rw [hx₂, hf_v] at hxy
           by_cases hy₁ : y = u₀
           · rw [hy₁, hf_u] at hxy; exact (hd_ne hxy.symm).elim
           · by_cases hy₂ : y = v₀
             · exact hx₂.trans hy₂.symm
-            · rw [hf_other hy₁ hy₂] at hxy; exact ((ι ⟨y, hy₁, hy₂⟩).2.2 hxy.symm).elim
+            · rw [hf_other hy₁ hy₂] at hxy; exact ((ι ⟨y, hy₁, hy₂⟩).property.2 hxy.symm).elim
         · rw [hf_other hx₁ hx₂] at hxy
           by_cases hy₁ : y = u₀
-          · rw [hy₁, hf_u] at hxy; exact ((ι ⟨x, hx₁, hx₂⟩).2.1 hxy).elim
+          · rw [hy₁, hf_u] at hxy; exact ((ι ⟨x, hx₁, hx₂⟩).property.1 hxy).elim
           · by_cases hy₂ : y = v₀
-            · rw [hy₂, hf_v] at hxy; exact ((ι ⟨x, hx₁, hx₂⟩).2.2 hxy).elim
+            · rw [hy₂, hf_v] at hxy; exact ((ι ⟨x, hx₁, hx₂⟩).property.2 hxy).elim
             · rw [hf_other hy₁ hy₂] at hxy
               exact congrArg Subtype.val (ι.injective (Subtype.ext hxy))
     ⟨⟨f, hf_hom⟩, hf_inj⟩
@@ -341,8 +345,8 @@ private lemma two_mul_edgeSet_ncard_mul_descFactorial_le_labelledCopyCount_of_nc
     have hd : d₁ = d₂ := Dart.ext _ _ (Prod.ext hd_fst hd_snd)
     subst hd
     refine Sigma.ext rfl (heq_of_eq <| DFunLike.ext _ _ fun x ↦ Subtype.ext ?_)
-    have hx := congrArg (fun c : Copy L G ↦ c x.1) hEq
-    simpa [Ψ, x.2.1, x.2.2] using hx
+    have hx := congrArg (fun c : Copy L G ↦ c x.val) hEq
+    simpa [Ψ, x.property.1, x.property.2] using hx
   have hcard_le : Fintype.card (Σ d : G.Dart, W' ↪ V' d) ≤ G.labelledCopyCount L := by
     rw [labelledCopyCount]
     exact Fintype.card_le_of_injective Ψ hΨ_inj
@@ -421,7 +425,7 @@ theorem supersaturated_random_turan_of_ncard_eq_one {W : Type*} [Finite W]
         (ε / 4) * (p n : ℝ) * (n : ℝ) ^ 2
           = ((ε / 4) * (p n : ℝ)) * (n : ℝ) ^ 2 := by ring
         _ ≤ ((ε / 4) * (p n : ℝ)) * (4 * (n.choose 2 : ℝ)) :=
-            mul_le_mul_of_nonneg_left hsq4 (mul_nonneg (by positivity) (p n).2.1)
+            mul_le_mul_of_nonneg_left hsq4 (mul_nonneg (by positivity) (p n).property.1)
         _ = ε * (p n : ℝ) * (n.choose 2 : ℝ) := by ring
         _ ≤ (G'.edgeSet.ncard : ℝ) := hedge'
     have hdesc_nat : n ^ (w - 2) ≤ 2 ^ (w - 2) * (n - 2).descFactorial (w - 2) :=
@@ -478,23 +482,24 @@ private lemma card_powersetCard_filter_subset {α : Type*} [Fintype α] [Decidab
   let A := (Finset.univ : Finset α).powersetCard k |>.filter fun S ↦ T ⊆ S
   let B := ((Finset.univ : Finset α) \ T).powersetCard (k - #T)
   have hbij : A ≃ B :=
-    { toFun := fun S ↦ ⟨S.1 \ T, by
-        obtain ⟨hSpow, hTS⟩ := Finset.mem_filter.mp S.2
-        have hScard : #S.1 = k := (Finset.mem_powersetCard.mp hSpow).2
+    { toFun := fun S ↦ ⟨S.val \ T, by
+        obtain ⟨hSpow, hTS⟩ := Finset.mem_filter.mp S.property
+        have hScard : #S.val = k := (Finset.mem_powersetCard.mp hSpow).2
         refine Finset.mem_powersetCard.mpr ⟨fun x hx ↦ ?_, ?_⟩
         · exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, (Finset.mem_sdiff.mp hx).2⟩
         · rw [Finset.card_sdiff_of_subset hTS, hScard]⟩
-      invFun := fun R ↦ ⟨T ∪ R.1, by
-        obtain ⟨hRsub, hRcard⟩ := Finset.mem_powersetCard.mp R.2
-        have hdisj : Disjoint T R.1 :=
+      invFun := fun R ↦ ⟨T ∪ R.val, by
+        obtain ⟨hRsub, hRcard⟩ := Finset.mem_powersetCard.mp R.property
+        have hdisj : Disjoint T R.val :=
           Finset.disjoint_left.mpr fun x hxT hxR ↦ (Finset.mem_sdiff.mp (hRsub hxR)).2 hxT
         refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, ?_⟩,
           Finset.subset_union_left⟩
         rw [Finset.card_union_of_disjoint hdisj, hRcard, Nat.add_sub_of_le hTk]⟩
-      left_inv := fun S ↦ Subtype.ext (Finset.union_sdiff_of_subset (Finset.mem_filter.mp S.2).2)
+      left_inv := fun S ↦
+        Subtype.ext (Finset.union_sdiff_of_subset (Finset.mem_filter.mp S.property).2)
       right_inv := fun R ↦ Subtype.ext <| by
-        have hRsub := (Finset.mem_powersetCard.mp R.2).1
-        have hdisj : Disjoint T R.1 :=
+        have hRsub := (Finset.mem_powersetCard.mp R.property).1
+        have hdisj : Disjoint T R.val :=
           Finset.disjoint_left.mpr fun x hxT hxR ↦ (Finset.mem_sdiff.mp (hRsub hxR)).2 hxT
         exact Finset.union_sdiff_cancel_left hdisj }
   rw [← Fintype.card_coe A, Fintype.card_congr hbij, Fintype.card_coe B,
@@ -515,12 +520,13 @@ private lemma sum_powersetCard_card_edgeFinset_induce {V : Type*} [Fintype V]
     rw [← Finset.sum_coe_sort S]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [← card_neighborFinset_eq_degree]
-    have hbij : (G.induce (S : Set V)).neighborFinset u ≃ S.filter (G.Adj u.1) :=
-      { toFun := fun v ↦ ⟨v.1.1, Finset.mem_filter.mpr ⟨v.1.2,
-          (mem_neighborFinset (G.induce (S : Set V)) u v.1).mp v.2⟩⟩
-        invFun := fun v ↦ ⟨⟨v.1, (Finset.mem_filter.mp v.2).1⟩,
-          (mem_neighborFinset (G.induce (S : Set V)) u ⟨v.1, (Finset.mem_filter.mp v.2).1⟩).mpr
-            (Finset.mem_filter.mp v.2).2⟩
+    have hbij : (G.induce (S : Set V)).neighborFinset u ≃ S.filter (G.Adj u.val) :=
+      { toFun := fun v ↦ ⟨v.val.val, Finset.mem_filter.mpr ⟨v.val.property,
+          (mem_neighborFinset (G.induce (S : Set V)) u v.val).mp v.property⟩⟩
+        invFun := fun v ↦ ⟨⟨v.val, (Finset.mem_filter.mp v.property).1⟩,
+          (mem_neighborFinset (G.induce (S : Set V)) u
+              ⟨v.val, (Finset.mem_filter.mp v.property).1⟩).mpr
+            (Finset.mem_filter.mp v.property).2⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl }
     rw [← Fintype.card_coe, Fintype.card_congr hbij, Fintype.card_coe, Finset.card_filter]
@@ -673,11 +679,11 @@ private lemma subset_averaging_labelledCopyCount_ge {W : Type*} [Fintype W]
     rw [← Set.ncard_coe_finset, coe_edgeFinset] at hSdens
     exact hcont S (Finset.mem_powersetCard.mp hSP).2 hSdens
   let pickCopy : ∀ S : D, Copy L G' := fun S ↦
-    (Copy.induce G' (S.1 : Set (Fin n))).comp (hD_cont S.1 S.2).some
-  have hpick_sub : ∀ S : D, Finset.univ.map (pickCopy S).toEmbedding ⊆ S.1 := by
+    (Copy.induce G' (S.val : Set (Fin n))).comp (hD_cont S.val S.property).some
+  have hpick_sub : ∀ S : D, Finset.univ.map (pickCopy S).toEmbedding ⊆ S.val := by
     intro S x hx
     obtain ⟨u, -, rfl⟩ := Finset.mem_map.mp hx
-    exact ((hD_cont S.1 S.2).some u).2
+    exact ((hD_cont S.val S.property).some u).property
   have hD_le_copies : #D ≤ (n - w).choose (M - w) * G'.labelledCopyCount L := by
     let U : Finset D := Finset.univ
     have hfib : ∀ c ∈ U.image pickCopy,
@@ -689,10 +695,10 @@ private lemma subset_averaging_labelledCopyCount_ge {W : Type*} [Fintype W]
       have htarget_card : #target = (n - w).choose (M - w) := by
         rw [card_powersetCard_filter_subset (hTcard.symm ▸ hM_w), Fintype.card_fin, hTcard]
       rw [← htarget_card]
-      refine Finset.card_le_card_of_injOn (fun S : D ↦ S.1) (fun S hS ↦ ?_)
+      refine Finset.card_le_card_of_injOn (fun S : D ↦ S.val) (fun S hS ↦ ?_)
         (fun S₁ _ S₂ _ h ↦ Subtype.ext h)
       have hc : pickCopy S = c := (Finset.mem_filter.mp hS).2
-      refine Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp S.2).1, ?_⟩
+      refine Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp S.property).1, ?_⟩
       simpa [T, hc] using hpick_sub S
     calc
       #D = #U := (Fintype.card_coe D).symm
@@ -956,7 +962,7 @@ theorem random_turan {W : Type*} [Finite W]
   by_contra! hgt
   have hpn_pos : 0 < (p n : ℝ) := by
     by_contra hle
-    have hp0 : (p n : ℝ) = 0 := le_antisymm (not_lt.mp hle) (p n).2.1
+    have hp0 : (p n : ℝ) = 0 := le_antisymm (not_lt.mp hle) (p n).property.1
     simp [hp0] at hprod_pos
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
   have hpos : 0 < δ * (n : ℝ) ^ Nat.card W * (p n : ℝ) ^ L.edgeSet.ncard := by positivity

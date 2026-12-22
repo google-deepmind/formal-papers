@@ -36,6 +36,12 @@ positive and negative benchmark witnesses for $\mathcal{S}^*(1/2)$.
 - `Complex.isStarlikeOfOrder_half_half_log_add_div_sub`,
   `Complex.not_isStarlikeOfOrder_half_koebeFun`:
   positive and negative witnesses for `Complex.IsStarlikeOfOrder (1 / 2)`.
+
+## References
+
+* Molla Basir Ahamed, Partha Pratim Roy, *The third Hankel determinant for inverse coefficients
+  of starlike functions of order 1/2*, arXiv:2307.02746 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

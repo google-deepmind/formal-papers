@@ -44,6 +44,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * J. Friedlander and H. Iwaniec, *Opera de Cribro* (2010), American Mathematical Society Colloquium
   Publications 57, `doi:10.1090/coll/057`.
 * G. Greaves, *Sieves in Number Theory* (2001), Springer, `doi:10.1007/978-3-662-04658-6`.
+* John B. Friedlander, *A weaker but simpler sieve inequality*, arXiv:2607.05707 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -259,10 +261,10 @@ private lemma thirteen_div_forty_eight_pow_le_exp_neg (m : ℕ) :
   have hq : (3 / 4 : ℝ) ^ 4 ≤ Real.exp (-1) := by
     have h := pow_le_pow_left₀ (by norm_num)
       (show (3 / 4 : ℝ) ≤ Real.exp (-1 / 4) by linarith [Real.add_one_le_exp (-1 / 4)]) 4
-    rwa [← Real.exp_nat_mul, show (4 : ℕ) * (-1 / 4 : ℝ) = -1 by norm_num] at h
+    rwa [← Real.exp_natCast_mul, show (4 : ℕ) * (-1 / 4 : ℝ) = -1 by norm_num] at h
   have h13 : (13 / 48 : ℝ) ≤ Real.exp (-1) := le_trans (by norm_num) hq
   have hp := pow_le_pow_left₀ (by norm_num) h13 m
-  rwa [← Real.exp_nat_mul, show (m : ℕ) * (-1 : ℝ) = -(m : ℝ) by ring] at hp
+  rwa [← Real.exp_natCast_mul, show (m : ℕ) * (-1 : ℝ) = -(m : ℝ) by ring] at hp
 
 private lemma geom_sum_le_one_div_one_sub' {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (N : ℕ) :
     ∑ j ∈ Finset.range N, r ^ j ≤ 1 / (1 - r) := by
@@ -294,7 +296,7 @@ private lemma admissible_series_le {K : ℝ} (hK : 1 ≤ K) (ms M : ℕ) :
           K ^ 5 * ((9 / 7 : ℝ) ^ 10 * ((9 / 7 : ℝ) ^ 10) ^ j) := by
       rw [show 5 * (Real.log K + 2 * Real.log (9 / 7) * (j + 1 : ℝ)) =
           (5 : ℕ) * Real.log K + ((10 + 10 * j : ℕ) : ℝ) * Real.log (9 / 7) by push_cast; ring,
-        Real.exp_add, Real.exp_nat_mul, Real.exp_log hK_pos, Real.exp_nat_mul,
+        Real.exp_add, Real.exp_natCast_mul, Real.exp_log hK_pos, Real.exp_natCast_mul,
         Real.exp_log (by norm_num), _root_.pow_add, _root_.pow_mul]
     rw [hexp, _root_.pow_add, _root_.pow_mul]
     have hj_pow : ((13 / 48 : ℝ) ^ 2) ^ j * ((9 / 7 : ℝ) ^ 10) ^ j = r ^ j := by

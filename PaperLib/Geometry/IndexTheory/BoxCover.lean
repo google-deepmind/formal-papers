@@ -89,7 +89,7 @@ theorem exact_dualMap {f : A₁ →ₗ[ℝ] A₂} {g : A₂ →ₗ[ℝ] A₃}
       simp
       rfl
     simpa only [LinearMap.dualMap_apply, LinearMap.comp_apply, Submodule.subtype_apply, ψr, ψq,
-      LinearEquiv.coe_coe, hq, Submodule.liftQ_apply] using hx
+      LinearEquiv.coe_toLinearMap, hq, Submodule.liftQ_apply] using hx
   · rintro ⟨φ, rfl⟩
     ext a
     simp [LinearMap.dualMap_apply, hex.apply_apply_eq_zero]
@@ -553,12 +553,12 @@ def diffeomorphEuclidean (B : OpenBox N) :
     exact ((EuclideanSpace.equiv (Fin N) ℝ).symm.contDiff.contDiffAt.comp x hpi).contDiffWithinAt
   refine {
     toFun := fun y ↦ ⟨fwdRaw y, hfwd_mem y⟩
-    invFun := fun x ↦ invRaw x.1
+    invFun := fun x ↦ invRaw x.val
     left_inv := fun y ↦ by
       ext i
       simpa [fwdRaw, invRaw] using logit1D_logistic1D (B.lt i) (y i)
     right_inv := fun x ↦ by
-      have hx' := (B.mem_toOpens x.1).mp x.2
+      have hx' := (B.mem_toOpens x.val).mp x.property
       apply Subtype.ext
       ext i
       simpa [fwdRaw, invRaw] using logistic1D_logit1D (hx' i).1 (hx' i).2
@@ -567,9 +567,9 @@ def diffeomorphEuclidean (B : OpenBox N) :
         hfwd_smooth.contMDiff
     contMDiff_invFun := by
       intro x
-      exact (hinv_smooth x.1 x.2).contMDiffWithinAt.comp_of_eq
-        (contMDiff_subtype_val.contMDiffAt.contMDiffWithinAt (s := Set.univ))
-        (fun y _ ↦ y.2) rfl
+      exact (hinv_smooth x.val x.property).contMDiffWithinAt.comp_of_eq
+        (contMDiff_subtypeVal.contMDiffAt.contMDiffWithinAt (s := Set.univ))
+        (fun y _ ↦ y.property) rfl
   }
 
 end OpenBox

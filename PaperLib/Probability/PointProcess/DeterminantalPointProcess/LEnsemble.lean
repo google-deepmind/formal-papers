@@ -87,6 +87,11 @@ Gram-matrix / singular-vector volume sampling on finite ground sets on top of
   `PaperLib.ProbabilityTheory.volumeSamplingMeasure_transpose_eq_projDppMeasure`,
   `PaperLib.ProbabilityTheory.toReal_volumeSamplingPMF_transpose_of_rank_eq`,
   `PaperLib.ProbabilityTheory.mem_support_volumeSamplingPMF_transpose_iff`
+
+## References
+
+* Laura Grigori, Zhipeng Xue, *Incremental Column Subset Selection via Conditional Determinantal
+  Point Processes*, arXiv:2609.20556 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,30 +161,30 @@ private lemma det_one_sub_diagonal_ite_mul [Fintype ι] [DecidableEq ι]
         · simp [Finset.mem_compl.mp hi]
       right_inv := fun i ↦ by by_cases hi : i ∈ T <;> simp [hi] }
   let M₁₁ : Matrix T T R := (1 - B).submatrix (Subtype.val : T → ι) Subtype.val
-  let M₁₂ : Matrix T ↥(Tᶜ) R := of fun i j ↦ (1 - P * B) i.1 j.1
+  let M₁₂ : Matrix T ↥(Tᶜ) R := of fun i j ↦ (1 - P * B) i.val j.val
   have hblocks : (1 - P * B).submatrix e e = fromBlocks M₁₁ M₁₂ 0 1 := by
     ext (i | i) (j | j)
-    · have hi : i.1 ∈ T := i.2
+    · have hi : i.val ∈ T := i.property
       calc ((1 - P * B).submatrix e e) (Sum.inl i) (Sum.inl j)
-          = (1 : Matrix ι ι R) i.1 j.1 - (P * B) i.1 j.1 := rfl
-        _ = (1 : Matrix ι ι R) i.1 j.1 - B i.1 j.1 := by simp [P, diagonal_mul, hi]
+          = (1 : Matrix ι ι R) i.val j.val - (P * B) i.val j.val := rfl
+        _ = (1 : Matrix ι ι R) i.val j.val - B i.val j.val := by simp [P, diagonal_mul, hi]
         _ = M₁₁ i j := rfl
     · rfl
-    · have hi : i.1 ∉ T := Finset.mem_compl.mp i.2
-      have hne : i.1 ≠ j.1 := fun h ↦ hi (h ▸ j.2)
+    · have hi : i.val ∉ T := Finset.mem_compl.mp i.property
+      have hne : i.val ≠ j.val := fun h ↦ hi (h ▸ j.property)
       calc ((1 - P * B).submatrix e e) (Sum.inr i) (Sum.inl j)
-          = (1 : Matrix ι ι R) i.1 j.1 - (P * B) i.1 j.1 := rfl
+          = (1 : Matrix ι ι R) i.val j.val - (P * B) i.val j.val := rfl
         _ = 0 := by simp [P, diagonal_mul, hi, Matrix.one_apply_ne hne]
-    · have hi : i.1 ∉ T := Finset.mem_compl.mp i.2
+    · have hi : i.val ∉ T := Finset.mem_compl.mp i.property
       have hsub : ((1 - P * B).submatrix e e) (Sum.inr i) (Sum.inr j) =
-          (1 : Matrix ι ι R) i.1 j.1 := by
+          (1 : Matrix ι ι R) i.val j.val := by
         calc ((1 - P * B).submatrix e e) (Sum.inr i) (Sum.inr j)
-            = (1 : Matrix ι ι R) i.1 j.1 - (P * B) i.1 j.1 := rfl
-          _ = (1 : Matrix ι ι R) i.1 j.1 := by simp [P, diagonal_mul, hi]
+            = (1 : Matrix ι ι R) i.val j.val - (P * B) i.val j.val := rfl
+          _ = (1 : Matrix ι ι R) i.val j.val := by simp [P, diagonal_mul, hi]
       rw [hsub, fromBlocks_apply₂₂]
       by_cases hij : i = j
       · subst hij; simp
-      · have hne : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
+      · have hne : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
         rw [Matrix.one_apply_ne hne, Matrix.one_apply_ne hij]
   change (1 - P * B).det = _
   rw [← det_submatrix_equiv_self e (1 - P * B), hblocks, det_fromBlocks_zero₂₁, det_one, mul_one,
@@ -203,14 +208,14 @@ theorem principalMinorSum_mul_card [Fintype m] [DecidableEq m] [Fintype κ] [Dec
     hYX, det_mul_eq_sum_fin_orderEmb, principalMinorSum_def]
   let equiv : (Fin k ↪o Fin M) ≃ ↥((Finset.univ : Finset (Fin M)).powersetCard k) :=
     Set.powersetCard.ofFinEmbEquiv.trans
-      { toFun := fun s ↦ ⟨s.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.2⟩⟩
-        invFun := fun s ↦ ⟨s.1, (Finset.mem_powersetCard.mp s.2).2⟩
+      { toFun := fun s ↦ ⟨s.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.property⟩⟩
+        invFun := fun s ↦ ⟨s.val, (Finset.mem_powersetCard.mp s.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [← Finset.sum_coe_sort ((Finset.univ : Finset (Fin M)).powersetCard k), ← equiv.sum_comp]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
-  have hf_map : (equiv f).1 = Finset.univ.map f.toEmbedding := rfl
-  have hpm : (X' * Y').principalMinor (equiv f).1 = ((X' * Y').submatrix f f).det := by
+  have hf_map : (equiv f).val = Finset.univ.map f.toEmbedding := rfl
+  have hpm : (X' * Y').principalMinor (equiv f).val = ((X' * Y').submatrix f f).det := by
     rw [hf_map, ← principalMinor_submatrix (X' * Y') f.toEmbedding Finset.univ, principalMinor_univ]
     rfl
   have hsub : (X' * Y').submatrix f f = X'.submatrix f id * Y'.submatrix id f := by

@@ -30,6 +30,11 @@ colorable partition matroids, and Galvin's list-coloring bridge.
   `IsUnitPartitionMatroid.isCommonChoosable_of_colorable`,
   `IsUnitPartitionMatroid.commonListChromaticNumber_eq_commonChromaticNumber`,
   `IsUnitPartitionMatroid.commonListChromaticNumber_le_of_isReduction`.
+
+## References
+
+* Bence Garami, *A note on the list chromatic number of two matroids*, arXiv:2610.07318 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ private lemma exists_list_pullback {α γ : Type*} [Nonempty γ] (E : Set α) (h
         ∀ g : γ, ∃ g' : ℕ, {e ∈ E | pull c' e = g} ⊆ {e ∈ E | c' e = g'} := by
   classical
   let U : Finset γ := hE.toFinset.biUnion L
-  let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (U.equivFin ⟨x, hx⟩).1 else 0
+  let f : γ → ℕ := fun x ↦ if hx : x ∈ U then (U.equivFin ⟨x, hx⟩).val else 0
   have hfU : Set.InjOn f (U : Set γ) := fun x hx y hy hxy ↦ by
     simp only [f, Finset.mem_coe.mp hx, Finset.mem_coe.mp hy, ↓reduceDIte] at hxy
     exact Subtype.ext_iff.mp (U.equivFin.injective (Fin.ext hxy))
@@ -123,10 +128,11 @@ private lemma encard_iUnion_fin_le {α : Type*} {n : ℕ} {f : Fin n → Set α}
 
 private lemma extend_fin_cover {α : Type*} {k m : ℕ} (hkm : k ≤ m) {E : Set α}
     {Is : Fin k → Set α} (hcov : ⋃ i, Is i = E) :
-    (⋃ i : Fin m, if hi : i.1 < k then Is ⟨i.1, hi⟩ else ∅) = E := by
+    (⋃ i : Fin m, if hi : i.val < k then Is ⟨i.val, hi⟩ else ∅) = E := by
   rw [← hcov]; ext e; simp only [mem_iUnion]
-  refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨j, hj⟩ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hkm⟩, by simpa [j.2] using hj⟩⟩
-  split_ifs at hi with hik; exacts [⟨⟨i.1, hik⟩, hi⟩, False.elim hi]
+  refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨j, hj⟩ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hkm⟩, by simpa [j.isLt]
+      using hj⟩⟩
+  split_ifs at hi with hik; exacts [⟨⟨i.val, hik⟩, hi⟩, False.elim hi]
 
 /-! ### 1. Single-Matroid Coloring and Chromatic Number -/
 section SingleColoring
@@ -173,7 +179,7 @@ theorem colorable_iff_exists_isColoring_coe (M : Matroid α) (k : ℕ) :
     M.Colorable k ↔ ∃ c : M.E → Fin k, ∀ g, M.Indep {e | ∃ he : e ∈ M.E, c ⟨e, he⟩ = g} := by
   classical
   refine ⟨fun ⟨Is, hIs, hu⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨fun g ↦ {e | ∃ he, c ⟨e, he⟩ = g}, hc, ?_⟩⟩
-  · have hex (x : M.E) : ∃ i, (x : α) ∈ Is i := mem_iUnion.mp (hu.symm ▸ x.2)
+  · have hex (x : M.E) : ∃ i, (x : α) ∈ Is i := mem_iUnion.mp (hu.symm ▸ x.property)
     exact ⟨fun x ↦ Classical.choose (hex x),
       fun g ↦ (hIs g).subset fun _ ⟨he, hce⟩ ↦ hce ▸ Classical.choose_spec (hex ⟨_, he⟩)⟩
   · ext e; simp only [mem_iUnion, mem_ofPred_eq]
@@ -189,7 +195,7 @@ theorem colorable_iff_exists_isColoring (M : Matroid α) {k : ℕ} (hk : 0 < k) 
   classical
   rw [colorable_iff_exists_isColoring_coe]
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨fun e ↦ if he : e ∈ M.E then c ⟨e, he⟩ else ⟨0, hk⟩, fun g ↦ ?_⟩,
-    fun ⟨c, hc⟩ ↦ ⟨fun x ↦ c x.1, fun g ↦ ?_⟩⟩
+    fun ⟨c, hc⟩ ↦ ⟨fun x ↦ c x.val, fun g ↦ ?_⟩⟩
   · convert hc g using 1; ext e; simp only [mem_ofPred_eq]
     exact ⟨fun ⟨he, h⟩ ↦ ⟨he, by simpa [he] using h⟩, fun ⟨he, h⟩ ↦ ⟨he, by simpa [he] using h⟩⟩
   · convert hc g using 1; ext e; simp
@@ -198,7 +204,7 @@ theorem colorable_iff_exists_isColoring (M : Matroid α) {k : ℕ} (hk : 0 < k) 
 theorem Colorable.mono (h : M.Colorable k) (hkm : k ≤ m) : M.Colorable m := by
   classical
   obtain ⟨Is, hIs, hu⟩ := h
-  refine ⟨fun i ↦ if hi : i.1 < k then Is ⟨i.1, hi⟩ else ∅, fun i ↦ ?_, extend_fin_cover hkm hu⟩
+  refine ⟨fun i ↦ if hi : i.val < k then Is ⟨i.val, hi⟩ else ∅, fun i ↦ ?_, extend_fin_cover hkm hu⟩
   dsimp only; split_ifs; exacts [hIs _, M.empty_indep]
 
 @[simp] theorem colorable_zero_iff (M : Matroid α) : M.Colorable 0 ↔ M.E = ∅ :=
@@ -220,16 +226,16 @@ theorem Loopless.colorable_ncard (M : Matroid α) [M.Finite] [M.Loopless] :
   classical
   let _ : Fintype M.E := M.ground_finite.fintype
   let e : M.E ≃ Fin M.E.ncard := Fintype.equivFinOfCardEq (by rw [ncard_eq_toFinset_card']; simp)
-  refine ⟨fun i ↦ {(e.symm i : α)}, fun i ↦ (M.isNonloop_of_loopless (e.symm i).2).indep, ?_⟩
+  refine ⟨fun i ↦ {(e.symm i : α)}, fun i ↦ (M.isNonloop_of_loopless (e.symm i).property).indep, ?_⟩
   ext x; simp only [mem_iUnion, mem_singleton_iff]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
+  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
 
 private lemma iso_colorable_mp {α β : Type*} {M : Matroid α} {N : Matroid β}
     (e : M.Iso N) {k : ℕ} (h : M.Colorable k) : N.Colorable k := by
   obtain ⟨Is, hIs, hu⟩ := h
   refine ⟨fun i ↦ e.image (Is i), fun i ↦ (e.indep_image_iff (hIs i).subset_ground).mpr (hIs i), ?_⟩
   ext y; simp only [mem_iUnion, Iso.image_def, mem_image, mem_preimage]
-  refine ⟨fun ⟨_, b, _, hby⟩ ↦ hby ▸ b.2, fun hy ↦ ?_⟩
+  refine ⟨fun ⟨_, b, _, hby⟩ ↦ hby ▸ b.property, fun hy ↦ ?_⟩
   obtain ⟨⟨a, haM⟩, ha_eq⟩ := e.toEquiv.surjective ⟨y, hy⟩
   obtain ⟨i, hi⟩ := mem_iUnion.mp (hu.symm ▸ haM)
   exact ⟨i, e.toEquiv ⟨a, haM⟩, ⟨⟨a, haM⟩, hi, rfl⟩, congrArg Subtype.val ha_eq⟩
@@ -339,7 +345,7 @@ theorem IsChoosable.isListColorable_of_le [M.Finite] [Nonempty γ] (h : M.IsChoo
 /-- Every `k`-choosable matroid is `k`-colorable. -/
 theorem IsChoosable.colorable (h : M.IsChoosable k) : M.Colorable k := by
   obtain ⟨c, hcL, hcCol⟩ := h (fun _ ↦ Finset.range k) fun _ _ ↦ Finset.card_range k
-  refine ⟨fun i ↦ {e ∈ M.E | c e = i.1}, fun i ↦ hcCol i.1, ?_⟩
+  refine ⟨fun i ↦ {e ∈ M.E | c e = i.val}, fun i ↦ hcCol i.val, ?_⟩
   ext e; simp only [mem_iUnion, mem_ofPred_eq]
   exact ⟨fun ⟨_, he, _⟩ ↦ he, fun he ↦ ⟨⟨c e, Finset.mem_range.mp (hcL e he)⟩, he, rfl⟩⟩
 
@@ -373,25 +379,25 @@ private lemma iso_isChoosable_mp {α β : Type*} {M : Matroid α} {N : Matroid �
     (e : M.Iso N) {k : ℕ} (hM : M.IsChoosable k) : N.IsChoosable k := by
   classical
   intro L hL
-  let L' : α → Finset ℕ := fun x ↦ if hx : x ∈ M.E then L (e.toEquiv ⟨x, hx⟩).1 else ∅
+  let L' : α → Finset ℕ := fun x ↦ if hx : x ∈ M.E then L (e.toEquiv ⟨x, hx⟩).val else ∅
   obtain ⟨c', hc'L, hc'col⟩ := hM L' fun x hx ↦ by
-    simp only [L', hx, ↓reduceDIte]; exact hL _ (e.toEquiv ⟨x, hx⟩).2
-  let c : β → ℕ := fun y ↦ if hy : y ∈ N.E then c' (e.toEquiv.symm ⟨y, hy⟩).1 else 0
+    simp only [L', hx, ↓reduceDIte]; exact hL _ (e.toEquiv ⟨x, hx⟩).property
+  let c : β → ℕ := fun y ↦ if hy : y ∈ N.E then c' (e.toEquiv.symm ⟨y, hy⟩).val else 0
   refine ⟨c, fun y hy ↦ ?_, fun g ↦ ?_⟩
   · simp only [c, hy, ↓reduceDIte]
-    have hx := (e.toEquiv.symm ⟨y, hy⟩).2
+    have hx := (e.toEquiv.symm ⟨y, hy⟩).property
     have hmem := hc'L _ hx; simp only [L', hx, ↓reduceDIte] at hmem
     rwa [congrArg Subtype.val (e.toEquiv.apply_symm_apply ⟨y, hy⟩)] at hmem
   · let I : Set α := {x ∈ M.E | c' x = g}
     have hIE : I ⊆ M.E := fun _ h ↦ h.1
     have himg : e.image I = {y ∈ N.E | c y = g} := by
       ext y; simp only [Iso.image_def, mem_image, mem_preimage, mem_ofPred_eq, I]
-      refine ⟨fun ⟨b, ⟨a, ⟨_, hcx⟩, hab⟩, hby⟩ ↦ ⟨hby ▸ b.2, ?_⟩, fun ⟨hyN, hcy⟩ ↦ ?_⟩
-      · have hb : (⟨y, hby ▸ b.2⟩ : N.E) = b := Subtype.ext hby.symm
-        simp only [c, hby ▸ b.2, ↓reduceDIte, hb, ← hab, Equiv.symm_apply_apply]; exact hcx
+      refine ⟨fun ⟨b, ⟨a, ⟨_, hcx⟩, hab⟩, hby⟩ ↦ ⟨hby ▸ b.property, ?_⟩, fun ⟨hyN, hcy⟩ ↦ ?_⟩
+      · have hb : (⟨y, hby ▸ b.property⟩ : N.E) = b := Subtype.ext hby.symm
+        simp only [c, hby ▸ b.property, ↓reduceDIte, hb, ← hab, Equiv.symm_apply_apply]; exact hcx
       · simp only [c, hyN, ↓reduceDIte] at hcy
         exact ⟨⟨y, hyN⟩, ⟨e.toEquiv.symm ⟨y, hyN⟩,
-          ⟨(e.toEquiv.symm ⟨y, hyN⟩).2, hcy⟩, e.toEquiv.apply_symm_apply _⟩, rfl⟩
+          ⟨(e.toEquiv.symm ⟨y, hyN⟩).property, hcy⟩, e.toEquiv.apply_symm_apply _⟩, rfl⟩
     rw [← himg]; exact (e.indep_image_iff hIE).mpr (hc'col g)
 
 /-- Matroid isomorphism existence (`IsIso`) preserves and reflects `k`-choosability. -/
@@ -475,7 +481,8 @@ theorem CommonColorable.mono (h : M₁.CommonColorable M₂ k) (hkm : k ≤ m) :
     M₁.CommonColorable M₂ m := by
   classical
   obtain ⟨hE, Is, hIs, hu⟩ := h
-  refine ⟨hE, fun i ↦ if hi : i.1 < k then Is ⟨i.1, hi⟩ else ∅, fun i ↦ ?_, extend_fin_cover hkm hu⟩
+  refine ⟨hE, fun i ↦ if hi : i.val < k then Is ⟨i.val, hi⟩ else ∅, fun i ↦ ?_, extend_fin_cover
+      hkm hu⟩
   dsimp only; split_ifs; exacts [hIs _, ⟨M₁.empty_indep, M₂.empty_indep⟩]
 
 /-- Common `k`-colorability of `(M₁, M₂)` implies `k`-colorability of `M₁`. -/
@@ -618,8 +625,8 @@ theorem IsCommonChoosable.commonColorable (h : M₁.IsCommonChoosable M₂ k) :
     M₁.CommonColorable M₂ k := by
   obtain ⟨hE, hch⟩ := h
   obtain ⟨_, c, hcL, hc₁, hc₂⟩ := hch (fun _ ↦ Finset.range k) fun _ _ ↦ Finset.card_range k
-  refine ⟨hE, fun i ↦ {e ∈ M₁.E | c e = i.1}, fun i ↦ ⟨hc₁ i.1, ?_⟩, ?_⟩
-  · convert hc₂ i.1 using 1; rw [hE]
+  refine ⟨hE, fun i ↦ {e ∈ M₁.E | c e = i.val}, fun i ↦ ⟨hc₁ i.val, ?_⟩, ?_⟩
+  · convert hc₂ i.val using 1; rw [hE]
   · ext e; simp only [mem_iUnion, mem_ofPred_eq]
     exact ⟨fun ⟨_, he, _⟩ ↦ he, fun he ↦ ⟨⟨c e, Finset.mem_range.mp (hcL e he)⟩, he, rfl⟩⟩
 
@@ -750,7 +757,7 @@ theorem commonListChromaticNumber_le_of_isReduction (h₁ : N₁.IsReduction M�
 
 /-- Helper exposing `Pairwise (Disjoint on Subtype.val)` for `IsPartitionMatroid`. -/
 lemma pairwiseDisjoint_coe_of_pairwiseDisjoint {S : Set (Set α)} (hS : S.PairwiseDisjoint id) :
-    Pairwise (Disjoint on fun B : S ↦ B.1) :=
+    Pairwise (Disjoint on fun B : S ↦ B.val) :=
   fun _ _ hne ↦ hS (Subtype.prop _) (Subtype.prop _) (Subtype.coe_ne_coe.mpr hne)
 
 /-- `M` is a *partition matroid* if it equals `partitionMatroid M.E (fun B : S ↦ B.1) d` for a
@@ -758,32 +765,32 @@ pairwise disjoint cover `S : Set (Set α)` of `M.E` and capacities `d : S → �
 def IsPartitionMatroid (M : Matroid α) : Prop :=
   ∃ (S : Set (Set α)) (hS : S.PairwiseDisjoint id) (d : S → ℕ),
     (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧
-      M = partitionMatroid M.E (fun B : S ↦ B.1) d (pairwiseDisjoint_coe_of_pairwiseDisjoint hS)
+      M = partitionMatroid M.E (fun B : S ↦ B.val) d (pairwiseDisjoint_coe_of_pairwiseDisjoint hS)
 
 lemma isPartitionMatroid_def (M : Matroid α) :
     M.IsPartitionMatroid ↔ ∃ (S : Set (Set α)) (hS : S.PairwiseDisjoint id) (d : S → ℕ),
-      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.1) d
+      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.val) d
         (pairwiseDisjoint_coe_of_pairwiseDisjoint hS) := Iff.rfl
 
 theorem isPartitionMatroid_iff {M : Matroid α} :
     M.IsPartitionMatroid ↔ ∃ (S : Set (Set α)) (hS : S.PairwiseDisjoint id) (d : S → ℕ),
-      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.1) d
+      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.val) d
         (pairwiseDisjoint_coe_of_pairwiseDisjoint hS) := Iff.rfl
 
 /-- `M` is a *unit-capacity partition matroid* if all block capacities equal `1`. -/
 def IsUnitPartitionMatroid (M : Matroid α) : Prop :=
   ∃ (S : Set (Set α)) (hS : S.PairwiseDisjoint id), (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧
-    M = partitionMatroid M.E (fun B : S ↦ B.1) (fun _ ↦ 1)
+    M = partitionMatroid M.E (fun B : S ↦ B.val) (fun _ ↦ 1)
       (pairwiseDisjoint_coe_of_pairwiseDisjoint hS)
 
 lemma isUnitPartitionMatroid_def (M : Matroid α) :
     M.IsUnitPartitionMatroid ↔ ∃ (S : Set (Set α)) (hS : S.PairwiseDisjoint id),
-      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.1) (fun _ ↦ 1)
+      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.val) (fun _ ↦ 1)
         (pairwiseDisjoint_coe_of_pairwiseDisjoint hS) := Iff.rfl
 
 theorem isUnitPartitionMatroid_iff {M : Matroid α} :
     M.IsUnitPartitionMatroid ↔ ∃ (S : Set (Set α)) (hS : S.PairwiseDisjoint id),
-      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.1) (fun _ ↦ 1)
+      (∀ B ∈ S, B ⊆ M.E) ∧ ⋃₀ S = M.E ∧ M = partitionMatroid M.E (fun B : S ↦ B.val) (fun _ ↦ 1)
         (pairwiseDisjoint_coe_of_pairwiseDisjoint hS) := Iff.rfl
 
 /-- Every unit-capacity partition matroid is a partition matroid. -/
@@ -794,7 +801,7 @@ theorem IsUnitPartitionMatroid.isPartitionMatroid (h : M.IsUnitPartitionMatroid)
 theorem IsUnitPartitionMatroid.loopless (h : M.IsUnitPartitionMatroid) : M.Loopless := by
   obtain ⟨S, _, _, hcov, hM⟩ := h
   refine loopless_iff_forall_isNonloop.mpr fun e he ↦ ?_
-  have hcov' : M.E ⊆ ⋃ B : S, B.1 := by rw [← sUnion_eq_iUnion, hcov]
+  have hcov' : M.E ⊆ ⋃ B : S, B.val := by rw [← sUnion_eq_iUnion, hcov]
   rw [← indep_singleton, hM, partitionMatroid_indep_iff_of_subset hcov']
   exact ⟨singleton_subset_iff.mpr he, fun _ ↦ (encard_le_encard inter_subset_left).trans (by simp)⟩
 
@@ -802,7 +809,7 @@ private lemma partitionMatroid_eq_blocks {ι : Type*} (E : Set α) (P : ι → S
     (hP : Pairwise (Disjoint on P)) (hcov : E ⊆ ⋃ i, P i) :
     let S : Set (Set α) := {B | ∃ i : ι, B = E ∩ P i ∧ B.Nonempty}
     ∃ (hS : S.PairwiseDisjoint id) (idx : S → ι), (∀ B ∈ S, B ⊆ E) ∧ ⋃₀ S = E ∧
-      partitionMatroid E P d hP = partitionMatroid E (fun B : S ↦ B.1) (fun B ↦ d (idx B))
+      partitionMatroid E P d hP = partitionMatroid E (fun B : S ↦ B.val) (fun B ↦ d (idx B))
         (pairwiseDisjoint_coe_of_pairwiseDisjoint hS) := by
   classical
   intro S
@@ -812,8 +819,8 @@ private lemma partitionMatroid_eq_blocks {ι : Type*} (E : Set α) (P : ι → S
   have hcovS : ⋃₀ S = E := by
     ext e; refine ⟨fun ⟨_, ⟨_, hB, _⟩, he⟩ ↦ (hB ▸ he).1, fun he ↦ ?_⟩
     obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov he); exact ⟨E ∩ P i, ⟨i, rfl, ⟨e, he, hi⟩⟩, he, hi⟩
-  let idx : S → ι := fun B ↦ Classical.choose B.2
-  have hidx (B : S) : B.1 = E ∩ P (idx B) ∧ B.1.Nonempty := Classical.choose_spec B.2
+  let idx : S → ι := fun B ↦ Classical.choose B.property
+  have hidx (B : S) : B.val = E ∩ P (idx B) ∧ B.val.Nonempty := Classical.choose_spec B.property
   refine ⟨hS, idx, fun _ ⟨_, hB, _⟩ ↦ hB ▸ inter_subset_left, hcovS,
     ext_indep rfl fun I (hIE : I ⊆ E) ↦ ?_⟩
   rw [partitionMatroid_indep_iff_of_subset hcov,
@@ -823,9 +830,9 @@ private lemma partitionMatroid_eq_blocks {ι : Type*} (E : Set α) (P : ι → S
     ((hidx B).1.symm ▸ inter_subset_right))).trans (h (idx B)), fun h i ↦ ?_⟩
   by_cases hne : (E ∩ P i).Nonempty
   · let B : S := ⟨E ∩ P i, i, rfl, hne⟩; obtain ⟨y, hyE, hyPi⟩ := hne
-    have hyB : y ∈ B.1 := ⟨hyE, hyPi⟩; rw [(hidx B).1] at hyB
+    have hyB : y ∈ B.val := ⟨hyE, hyPi⟩; rw [(hidx B).1] at hyB
     have hi_eq : idx B = i := by_contra fun hne_i ↦ (hP hne_i).le_bot ⟨hyB.2, hyPi⟩
-    have hinter : I ∩ P i = I ∩ B.1 := by
+    have hinter : I ∩ P i = I ∩ B.val := by
       ext x; exact ⟨fun ⟨a, b⟩ ↦ ⟨a, hIE a, b⟩, fun ⟨a, _, b⟩ ↦ ⟨a, b⟩⟩
     simpa [hinter, hi_eq] using h B
   · rw [Set.not_nonempty_iff_eq_empty] at hne
@@ -848,11 +855,11 @@ theorem isUnitPartitionMatroid_partitionMatroid_one {ι : Type*} (E : Set α) (P
 private lemma iso_partitionMatroid_transfer {α β : Type*} {M : Matroid α} {N : Matroid β}
     (e : M.Iso N) {S : Set (Set α)} (hS : S.PairwiseDisjoint id)
     (hsub : ∀ B ∈ S, B ⊆ M.E) (hcov : ⋃₀ S = M.E) (d : S → ℕ)
-    (hM : M = partitionMatroid M.E (fun B : S ↦ B.1) d
+    (hM : M = partitionMatroid M.E (fun B : S ↦ B.val) d
       (pairwiseDisjoint_coe_of_pairwiseDisjoint hS)) :
     ∃ (S' : Set (Set β)) (hS' : S'.PairwiseDisjoint id) (d' : S' → ℕ),
       (∀ B' ∈ S', B' ⊆ N.E) ∧ ⋃₀ S' = N.E ∧ (∀ B' : S', ∃ B : S, d' B' = d B) ∧
-        N = partitionMatroid N.E (fun B' : S' ↦ B'.1) d'
+        N = partitionMatroid N.E (fun B' : S' ↦ B'.val) d'
           (pairwiseDisjoint_coe_of_pairwiseDisjoint hS') := by
   let S' : Set (Set β) := e.image '' S
   have hS' : S'.PairwiseDisjoint id := fun _ ⟨B₁, hB₁, h₁⟩ _ ⟨B₂, hB₂, h₂⟩ hne ↦ by
@@ -867,10 +874,10 @@ private lemma iso_partitionMatroid_transfer {α β : Type*} {M : Matroid α} {N 
     obtain ⟨⟨x, hxM⟩, hx_eq⟩ := e.toEquiv.surjective ⟨y, hy⟩
     obtain ⟨B, hBS, hxB⟩ := mem_sUnion.mp (hcov.symm ▸ hxM)
     exact ⟨B, hBS, e.toEquiv ⟨x, hxM⟩, ⟨⟨x, hxM⟩, hxB, rfl⟩, congrArg Subtype.val hx_eq⟩
-  have hsymm_mem (B' : S') : e.symm.image B'.1 ∈ S := by
-    obtain ⟨B, hBS, hBeq⟩ := B'.2; rwa [← hBeq, e.symm_image_image (hsub B hBS)]
-  let d' : S' → ℕ := fun B' ↦ d ⟨e.symm.image B'.1, hsymm_mem B'⟩
-  refine ⟨S', hS', d', hsub', hcov', fun B' ↦ ⟨⟨e.symm.image B'.1, hsymm_mem B'⟩, rfl⟩,
+  have hsymm_mem (B' : S') : e.symm.image B'.val ∈ S := by
+    obtain ⟨B, hBS, hBeq⟩ := B'.property; rwa [← hBeq, e.symm_image_image (hsub B hBS)]
+  let d' : S' → ℕ := fun B' ↦ d ⟨e.symm.image B'.val, hsymm_mem B'⟩
+  refine ⟨S', hS', d', hsub', hcov', fun B' ↦ ⟨⟨e.symm.image B'.val, hsymm_mem B'⟩, rfl⟩,
     ext_indep rfl fun J (hJE : J ⊆ N.E) ↦ ?_⟩
   let I := e.symm.image J; have hIE : I ⊆ M.E := e.symm.image_subset_ground J
   rw [← e.image_symm_image hJE, e.indep_image_iff hIE]; conv_lhs => rw [hM]
@@ -878,13 +885,13 @@ private lemma iso_partitionMatroid_transfer {α β : Type*} {M : Matroid α} {N 
     partitionMatroid_indep_iff_of_subset (by rw [← sUnion_eq_iUnion, hcov']),
     and_iff_right hIE, and_iff_right (e.image_subset_ground I)]
   refine ⟨fun h B' ↦ ?_, fun h B ↦ ?_⟩
-  · rw [← e.image_symm_image (hsub' B'.1 B'.2), ← e.image_inter,
+  · rw [← e.image_symm_image (hsub' B'.val B'.property), ← e.image_inter,
       e.encard_image (inter_subset_left.trans hIE)]
-    exact h ⟨e.symm.image B'.1, hsymm_mem B'⟩
-  · have hd_eq : d' ⟨e.image B.1, B, B.2, rfl⟩ = d B := by
-      simp only [d']; congr 1; exact Subtype.ext (e.symm_image_image (hsub B.1 B.2))
+    exact h ⟨e.symm.image B'.val, hsymm_mem B'⟩
+  · have hd_eq : d' ⟨e.image B.val, B, B.property, rfl⟩ = d B := by
+      simp only [d']; congr 1; exact Subtype.ext (e.symm_image_image (hsub B.val B.property))
     rw [← hd_eq, ← e.encard_image (inter_subset_left.trans hIE), e.image_inter]
-    exact h ⟨e.image B.1, B, B.2, rfl⟩
+    exact h ⟨e.image B.val, B, B.property, rfl⟩
 
 private lemma iso_isPartitionMatroid_mp {α β : Type*} {M : Matroid α} {N : Matroid β}
     (e : M.Iso N) (hM : M.IsPartitionMatroid) : N.IsPartitionMatroid :=
@@ -918,25 +925,26 @@ theorem IsPartitionMatroid.exists_isUnitPartitionMatroid_reduction [M.Finite]
   obtain ⟨S, hS, d, hS_sub, hS_cov, hM_eq⟩ := hP
   obtain ⟨c, hc⟩ := (colorable_iff_exists_isColoring_coe M k).mp hcol
   let C : Fin k → Set α := fun i ↦ {e : α | ∃ he : e ∈ M.E, c ⟨e, he⟩ = i}
-  have hC_fin (B : S) (i : Fin k) : (C i ∩ B.1).Finite :=
-    M.ground_finite.subset (inter_subset_right.trans (hS_sub B.1 B.2))
-  have hC_ncard_le (B : S) (i : Fin k) : (C i ∩ B.1).ncard ≤ d B := by
+  have hC_fin (B : S) (i : Fin k) : (C i ∩ B.val).Finite :=
+    M.ground_finite.subset (inter_subset_right.trans (hS_sub B.val B.property))
+  have hC_ncard_le (B : S) (i : Fin k) : (C i ∩ B.val).ncard ≤ d B := by
     have hind : M.Indep (C i) := hc i; rw [hM_eq, partitionMatroid_indep_iff] at hind
     have henc := hind.2.2 B; rwa [← (hC_fin B i).cast_ncard_eq, Nat.cast_le] at henc
-  let σ : (B : S) → (i : Fin k) → ↑(C i ∩ B.1) ≃ Fin (C i ∩ B.1).ncard := fun B i ↦
-    let _ : Fintype ↑(C i ∩ B.1) := (hC_fin B i).fintype
+  let σ : (B : S) → (i : Fin k) → ↑(C i ∩ B.val) ≃ Fin (C i ∩ B.val).ncard := fun B i ↦
+    let _ : Fintype ↑(C i ∩ B.val) := (hC_fin B i).fintype
     Fintype.equivFinOfCardEq (by rw [ncard_eq_toFinset_card']; simp)
   let P : (Σ B : S, Fin (d B)) → Set α := fun p ↦
-    {e : α | ∃ (he : e ∈ M.E) (hB : e ∈ p.1.1), (σ p.1 (c ⟨e, he⟩) ⟨e, ⟨⟨he, rfl⟩, hB⟩⟩).1 = p.2.1}
+    {e : α | ∃ (he : e ∈ M.E) (hB : e ∈ p.1.val), (σ p.1 (c ⟨e, he⟩) ⟨e, ⟨⟨he, rfl⟩, hB⟩⟩).val =
+        p.2.val}
   have hP_disj : Pairwise (Disjoint on P) := fun p₁ p₂ hp ↦ disjoint_left.mpr fun e he₁ he₂ ↦ by
     obtain ⟨_, he₁B, hval₁⟩ := he₁; obtain ⟨_, he₂B, hval₂⟩ := he₂
     have hB_eq : p₁.1 = p₂.1 := Subtype.ext <|
-      by_contra fun hne ↦ (hS p₁.1.2 p₂.1.2 hne).le_bot ⟨he₁B, he₂B⟩
+      by_contra fun hne ↦ (hS p₁.1.property p₂.1.property hne).le_bot ⟨he₁B, he₂B⟩
     rcases p₁ with ⟨B₁, t₁⟩; rcases p₂ with ⟨B₂, t₂⟩; dsimp only at hB_eq he₁B he₂B hval₁ hval₂
     subst hB_eq; exact hp (congrArg (Sigma.mk B₁) (Fin.ext (hval₁.symm.trans hval₂)))
   have hP_cov : M.E ⊆ ⋃ p, P p := fun e he ↦ by
     obtain ⟨B, hBS, heB⟩ := mem_sUnion.mp (hS_cov.symm ▸ he)
-    have hlt := lt_of_lt_of_le (σ ⟨B, hBS⟩ (c ⟨e, he⟩) ⟨e, ⟨⟨he, rfl⟩, heB⟩⟩).2
+    have hlt := lt_of_lt_of_le (σ ⟨B, hBS⟩ (c ⟨e, he⟩) ⟨e, ⟨⟨he, rfl⟩, heB⟩⟩).isLt
       (hC_ncard_le ⟨B, hBS⟩ (c ⟨e, he⟩))
     exact mem_iUnion.mpr ⟨⟨⟨B, hBS⟩, ⟨_, hlt⟩⟩, he, heB, rfl⟩
   refine ⟨partitionMatroid M.E P (fun _ ↦ 1) hP_disj, ⟨rfl, fun I hI ↦ ?_⟩,
@@ -946,14 +954,14 @@ theorem IsPartitionMatroid.exists_isUnitPartitionMatroid_reduction [M.Finite]
     refine ⟨hI.1, fun B ↦ (encard_le_encard ?_).trans
       (encard_iUnion_fin_le fun t ↦ by simpa using hI.2 ⟨B, t⟩)⟩
     rintro e ⟨heI, heB⟩; have heE : e ∈ M.E := hI.1 heI
-    have hlt := lt_of_lt_of_le (σ B (c ⟨e, heE⟩) ⟨e, ⟨⟨heE, rfl⟩, heB⟩⟩).2
+    have hlt := lt_of_lt_of_le (σ B (c ⟨e, heE⟩) ⟨e, ⟨⟨heE, rfl⟩, heB⟩⟩).isLt
       (hC_ncard_le B (c ⟨e, heE⟩))
     have ht : e ∈ I ∩ P ⟨B, ⟨_, hlt⟩⟩ := ⟨heI, heE, heB, rfl⟩; exact mem_iUnion.mpr ⟨⟨_, hlt⟩, ht⟩
   · rw [partitionMatroid_indep_iff_of_subset hP_cov]
     refine ⟨fun _ h ↦ h.1, fun ⟨B, t⟩ ↦ ?_⟩; rw [Nat.cast_one, encard_le_one_iff]
     rintro x₁ x₂ ⟨⟨hx₁E, hx₁c⟩, _, hx₁B, hval₁⟩ ⟨⟨hx₂E, hx₂c⟩, _, hx₂B, hval₂⟩
-    have hσ {j : Fin k} (hj : j = i) (x : α) (h1 : x ∈ C j ∩ B.1) (h2 : x ∈ C i ∩ B.1) :
-        (σ B j ⟨x, h1⟩).1 = (σ B i ⟨x, h2⟩).1 := by subst hj; rfl
+    have hσ {j : Fin k} (hj : j = i) (x : α) (h1 : x ∈ C j ∩ B.val) (h2 : x ∈ C i ∩ B.val) :
+        (σ B j ⟨x, h1⟩).val = (σ B i ⟨x, h2⟩).val := by subst hj; rfl
     have h1 := (hσ hx₁c x₁ ⟨⟨_, rfl⟩, hx₁B⟩ ⟨⟨hx₁E, hx₁c⟩, hx₁B⟩).symm.trans hval₁
     have h2 := (hσ hx₂c x₂ ⟨⟨_, rfl⟩, hx₂B⟩ ⟨⟨hx₂E, hx₂c⟩, hx₂B⟩).symm.trans hval₂
     exact congrArg Subtype.val ((σ B i).injective (Fin.ext (h1.trans h2.symm)))
@@ -962,7 +970,7 @@ theorem IsPartitionMatroid.exists_isUnitPartitionMatroid_reduction [M.Finite]
 
 private lemma unitPartition_block_card_le {N : Matroid α} {S : Set (Set α)}
     (hS : S.PairwiseDisjoint id) (hcov : ⋃₀ S = N.E)
-    (hN : N = partitionMatroid N.E (fun B : S ↦ B.1) (fun _ ↦ 1)
+    (hN : N = partitionMatroid N.E (fun B : S ↦ B.val) (fun _ ↦ 1)
       (pairwiseDisjoint_coe_of_pairwiseDisjoint hS))
     (hcol : N.Colorable k) (Efin : Finset α)
     (p : α → Set α) (hp : ∀ e ∈ Efin, p e ∈ S ∧ e ∈ p e) (e : α) (he : e ∈ Efin) :
@@ -978,7 +986,7 @@ private lemma unitPartition_block_card_le {N : Matroid α} {S : Set (Set α)}
 
 private lemma unitPartition_indep_of_inj {N : Matroid α} {S : Set (Set α)}
     (hS : S.PairwiseDisjoint id) (hcov : ⋃₀ S = N.E)
-    (hN : N = partitionMatroid N.E (fun B : S ↦ B.1) (fun _ ↦ 1)
+    (hN : N = partitionMatroid N.E (fun B : S ↦ B.val) (fun _ ↦ 1)
       (pairwiseDisjoint_coe_of_pairwiseDisjoint hS))
     {Efin : Finset α} (hmem : ∀ e, e ∈ N.E → e ∈ Efin) {p : α → Set α}
     (hp : ∀ e ∈ Efin, p e ∈ S ∧ e ∈ p e) {c : α → ℕ}
@@ -987,10 +995,10 @@ private lemma unitPartition_indep_of_inj {N : Matroid α} {S : Set (Set α)}
   rw [hN, partitionMatroid_indep_iff_of_subset (by rw [← sUnion_eq_iUnion, hcov])]
   refine ⟨fun _ h ↦ h.1, fun B ↦ ?_⟩; rw [Nat.cast_one, encard_le_one_iff]
   rintro e₁ e₂ ⟨⟨he₁E, hc₁⟩, he₁B⟩ ⟨⟨he₂E, hc₂⟩, he₂B⟩; by_contra hne
-  have hp₁ : p e₁ = B.1 := by_contra fun hne_B ↦
-    (hS (hp e₁ (hmem e₁ he₁E)).1 B.2 hne_B).le_bot ⟨(hp e₁ (hmem e₁ he₁E)).2, he₁B⟩
-  have hp₂ : p e₂ = B.1 := by_contra fun hne_B ↦
-    (hS (hp e₂ (hmem e₂ he₂E)).1 B.2 hne_B).le_bot ⟨(hp e₂ (hmem e₂ he₂E)).2, he₂B⟩
+  have hp₁ : p e₁ = B.val := by_contra fun hne_B ↦
+    (hS (hp e₁ (hmem e₁ he₁E)).1 B.property hne_B).le_bot ⟨(hp e₁ (hmem e₁ he₁E)).2, he₁B⟩
+  have hp₂ : p e₂ = B.val := by_contra fun hne_B ↦
+    (hS (hp e₂ (hmem e₂ he₂E)).1 B.property hne_B).le_bot ⟨(hp e₂ (hmem e₂ he₂E)).2, he₂B⟩
   exact hdiff e₁ (hmem e₁ he₁E) e₂ (hmem e₂ he₂E) hne (hp₁.trans hp₂.symm) (hc₁.trans hc₂.symm)
 
 /-- **Galvin's Theorem for Unit-Capacity Partition Matroids**: if `N₁, N₂` are finite unit-capacity
@@ -1136,7 +1144,7 @@ theorem exists_loopyOn_coloring_obstruction (α : Type*) [Nontrivial α] :
       M.chromaticNumber = ⊤ ∧ M.listChromaticNumber = ⊤ := by
   obtain ⟨a, _, _⟩ := exists_pair_ne α
   let M : Matroid α := loopyOn {a}; have _ : M.Finite := ⟨finite_singleton a⟩
-  have hnot_loop : ¬ M.Loopless := by simp [M, loopyOn_isLoopless_iff, singleton_ne_empty]
+  have hnot_loop : ¬ M.Loopless := by simp [M, loopyOn_isLoopless_iff]
   have hpart : M.IsPartitionMatroid := by
     have hP : Pairwise (Disjoint on fun _ : Unit ↦ ({a} : Set α)) := fun _ _ h ↦ (h rfl).elim
     have hcov : ({a} : Set α) ⊆ ⋃ _ : Unit, ({a} : Set α) := fun x hx ↦ mem_iUnion.mpr ⟨(), hx⟩

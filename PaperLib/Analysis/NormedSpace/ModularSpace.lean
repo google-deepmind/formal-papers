@@ -42,6 +42,11 @@ normed and Banach spaces, and a concrete non-homogeneous convex modular witness 
 * `NormedSpace.prodPowerModular`: non-homogeneous mixed-power convex modular
   `|(x, y)|₁₂ = |x| + |y|²` on `ℝ × ℝ` satisfying the $\Delta_2$-condition with sharp constant
   `τ = 4`.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, Mohammed Mouniane, *Hyperstability of some functional
+  equations in modular spaces*, arXiv:2410.09082 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

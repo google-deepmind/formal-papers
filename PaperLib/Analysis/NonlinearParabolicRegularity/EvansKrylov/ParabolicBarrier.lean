@@ -1029,7 +1029,7 @@ private lemma barrier_rhs_lintegral_le {v : EuclideanSpace ℝ (Fin n) → ℝ �
         {z | 0 < v z.1 z.2}) := by
       have hs := (continuousOn_iff_continuous_domRestrict.1 hcont).measurable
         (isOpen_Ioi (a := (0 : ℝ))).measurableSet
-      have hi := (MeasurableEmbedding.subtype_coe hcl).measurableSet_image.2 hs
+      have hi := (MeasurableEmbedding.subtypeVal hcl).measurableSet_image.2 hs
       convert hi using 1
       ext z
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨z, h1⟩, h2, rfl⟩, fun ⟨⟨_, h1⟩, h2, rfl⟩ ↦ ⟨h1, h2⟩⟩

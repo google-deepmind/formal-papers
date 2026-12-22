@@ -41,6 +41,12 @@ equivalence on $H^2((0, 1))$.
   `DirichletHeat.hasSum_eigenval_sq_mul_repr_sq_of_hasDirichletZeroBC`,
   `DirichletHeat.inner_h2SecondDerivLp_value_le_of_hasDirichletZeroBC`,
   `DirichletHeat.exists_norm_h2_le_norm_value_add_norm_h2SecondDerivLp`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,10 +165,10 @@ theorem h2Rep_ae_eq_value (u : H2₀) :
 `DirichletHeat.h2Rep u x = h x.1` for all $x \in [0, 1]$. -/
 theorem h2Rep_eq_of_continuousOn (u : H2₀) {h : ℝ → ℝ} (hc : ContinuousOn h (Icc (0 : ℝ) 1))
     (hae : (Wkp.value 2 u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] h)
-    (x : Icc (0 : ℝ) 1) : h2Rep u x = h x.1 := by
+    (x : Icc (0 : ℝ) 1) : h2Rep u x = h x.val := by
   rw [h2Rep_apply]
   exact W1p.intervalRepresentativeL_apply_eq_of_continuousOn zero_lt_one (Wkp.lowerOrder 1 u)
-    hc (by rwa [Wkp.value_lowerOrder_one]) x.2
+    hc (by rwa [Wkp.value_lowerOrder_one]) x.property
 
 /-- The canonical continuous representative on $[0, 1]$ of the weak first derivative of
 $u \in H^2(0, 1)$. -/
@@ -195,16 +201,16 @@ theorem h2DerivRep_smul (c : ℝ) (u : H2₀) : h2DerivRep (c • u) = c • h2D
 derivative of `u : H2₀`, then `DirichletHeat.h2DerivRep u x = h x.1` for all $x \in [0, 1]$. -/
 theorem h2DerivRep_eq_of_continuousOn (u : H2₀) {h : ℝ → ℝ} (hc : ContinuousOn h (Icc (0 : ℝ) 1))
     (hae : (W1p.gradient (Wkp.lowerOrder 1 u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] h)
-    (x : Icc (0 : ℝ) 1) : h2DerivRep u x = h x.1 := by
+    (x : Icc (0 : ℝ) 1) : h2DerivRep u x = h x.val := by
   rw [h2DerivRep_apply, Wkp.derivIntervalRepresentativeL_def]
   refine W1p.intervalRepresentativeL_apply_eq_of_continuousOn zero_lt_one (Wkp.derivW1pL 0 1 2 u)
-    hc ?_ x.2
+    hc ?_ x.property
   rw [Wkp.value_derivW1pL]
   exact hae
 
 /-- The continuous linear weak second-derivative operator $H^2(0, 1) \to L^2((0, 1))$. -/
 def h2SecondDerivLpL : H2₀ →L[ℝ] L2₀ :=
-  (W1p.gradientL (mu := volume) (Omega := Ω₀) (p := 2)).comp (Wkp.derivW1pL 0 1 2)
+  (W1p.gradient (mu := volume) (Omega := Ω₀) (p := 2)).comp (Wkp.derivW1pL 0 1 2)
 
 /-- The weak second derivative $u'' \in L^2((0, 1))$ of $u \in H^2(0, 1)$. -/
 def h2SecondDerivLp (u : H2₀) : L2₀ := h2SecondDerivLpL u
@@ -238,9 +244,8 @@ theorem h2SecondDerivLp_smul (c : ℝ) (u : H2₀) :
 `fun x ↦ Wkp.iteratedGradient 1 u x 1`. -/
 theorem coeFn_h2SecondDerivLp (u : H2₀) :
     (h2SecondDerivLp u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)]
-      fun x ↦ Wkp.iteratedGradient 1 u x 1 := by
-  change (W1p.gradientL (Wkp.derivW1pL 0 1 2 u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] _
-  rw [W1p.gradientL_apply]; exact Wkp.gradient_derivW1pL_ae u
+      fun x ↦ Wkp.iteratedGradient 1 u x 1 :=
+  Wkp.gradient_derivW1pL_ae u
 
 /-- Weak derivative relation: `DirichletHeat.h2SecondDerivLp u` is the weak derivative on $(0, 1)$
 of `W1p.gradient (Wkp.lowerOrder 1 u)`. -/
@@ -269,27 +274,27 @@ theorem HasDirichletZeroBC.zero : HasDirichletZeroBC 0 := by
 theorem HasDirichletZeroBC.neg {u : H2₀} (hu : HasDirichletZeroBC u) :
     HasDirichletZeroBC (-u) := by
   rw [hasDirichletZeroBC_iff] at hu ⊢
-  rw [h2Rep_neg, ContinuousMap.neg_apply, ContinuousMap.neg_apply, hu.1, hu.2, neg_zero]
+  rw [h2Rep_neg, neg_apply, neg_apply, hu.1, hu.2, neg_zero]
   exact ⟨rfl, rfl⟩
 
 theorem HasDirichletZeroBC.add {u v : H2₀} (hu : HasDirichletZeroBC u)
     (hv : HasDirichletZeroBC v) : HasDirichletZeroBC (u + v) := by
   rw [hasDirichletZeroBC_iff] at hu hv ⊢
-  rw [h2Rep_add, ContinuousMap.add_apply, ContinuousMap.add_apply, hu.1, hu.2, hv.1, hv.2,
+  rw [h2Rep_add, add_apply, add_apply, hu.1, hu.2, hv.1, hv.2,
     add_zero]
   exact ⟨rfl, rfl⟩
 
 theorem HasDirichletZeroBC.sub {u v : H2₀} (hu : HasDirichletZeroBC u)
     (hv : HasDirichletZeroBC v) : HasDirichletZeroBC (u - v) := by
   rw [hasDirichletZeroBC_iff] at hu hv ⊢
-  rw [h2Rep_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply, hu.1, hu.2, hv.1, hv.2,
+  rw [h2Rep_sub, sub_apply, sub_apply, hu.1, hu.2, hv.1, hv.2,
     sub_zero]
   exact ⟨rfl, rfl⟩
 
 theorem HasDirichletZeroBC.smul (c : ℝ) {u : H2₀} (hu : HasDirichletZeroBC u) :
     HasDirichletZeroBC (c • u) := by
   rw [hasDirichletZeroBC_iff] at hu ⊢
-  rw [h2Rep_smul, ContinuousMap.smul_apply, ContinuousMap.smul_apply, hu.1, hu.2, smul_zero]
+  rw [h2Rep_smul, smul_apply, smul_apply, hu.1, hu.2, smul_zero]
   exact ⟨rfl, rfl⟩
 
 /-- A function satisfying `DirichletHeat.HasDirichletZeroBC` has zero `W1p.intervalTraceL`. -/
@@ -363,10 +368,7 @@ theorem integral_h2SecondDeriv_mul_dirichletSineMode (u : H2₀) (k : ℕ) :
     intervalIntegral.integral_congr fun x _ ↦ by
       change W1p.value (Wkp.derivW1pL 0 1 2 u) x * _ = _; rw [Wkp.value_derivW1pL]
   have hu'grad : ∫ x in (0 : ℝ)..1, W1p.gradient u' x * dirichletSineMode k x =
-      ∫ x in (0 : ℝ)..1, (h2SecondDerivLp u : ℝ → ℝ) x * dirichletSineMode k x := by
-    rw [← W1p.gradientL_apply u']
-    change ∫ x in (0 : ℝ)..1, (h2SecondDerivLpL u : ℝ → ℝ) x * dirichletSineMode k x = _
-    rw [h2SecondDerivLpL_apply]
+      ∫ x in (0 : ℝ)..1, (h2SecondDerivLp u : ℝ → ℝ) x * dirichletSineMode k x := rfl
   have hu1dd : ∫ x in (0 : ℝ)..1, W1p.value u₁ x * deriv (deriv (dirichletSineMode k)) x =
       -dirichletHeatEigenval k * ∫ x in (0 : ℝ)..1, Wkp.value 2 u x * dirichletSineMode k x := by
     rw [show (fun x ↦ W1p.value u₁ x * deriv (deriv (dirichletSineMode k)) x) =

@@ -60,6 +60,11 @@ $\overline{\mathbb{F}}_q$, and have rational locus of codimension $2$ and cardin
   `MvPolynomial.exists_irreducible_isHomogeneous_two_not_isAbsolutelyIrreducible`,
   `MvPolynomial.exists_irreducible_isHomogeneous_two_fintypeCard`: dimension-zero Lang-Weil collapse
   and conjugate-factor norm obstructions.
+
+## References
+
+* Clemens Fuchs, Sebastian Heintze, *Approximation of values of algebraic elements over the ring
+  of power sums*, arXiv:2110.09925 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ class IsAbsolutelyIrreducible {k σ : Type*} [Field k] (f : MvPolynomial σ k) :
 /-- Definitional equivalence for `MvPolynomial.IsAbsolutelyIrreducible`. -/
 theorem isAbsolutelyIrreducible_def {k σ : Type*} [Field k] (f : MvPolynomial σ k) :
     f.IsAbsolutelyIrreducible ↔ Irreducible (f.map (algebraMap k (AlgebraicClosure k))) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.irreducible_map_algebraicClosure, fun h ↦ ⟨h⟩⟩
 
 /-- Simplification characterization of `MvPolynomial.IsAbsolutelyIrreducible`. -/
 @[simp, grind =]
@@ -125,7 +130,7 @@ theorem hasNonsingularCone_def {R : Type u} {σ : Type*} [CommSemiring R]
     G.HasNonsingularCone ↔
       ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] [Algebra R Ω] (v : σ → Ω),
         v ≠ 0 → aeval v G = 0 → ∃ i : σ, aeval v (pderiv i G) ≠ 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_aeval_pderiv_ne_zero, fun h ↦ ⟨h⟩⟩
 
 /-- Simplification characterization of `MvPolynomial.HasNonsingularCone`. -/
 @[simp, grind =] theorem hasNonsingularCone_iff {R : Type u} {σ : Type*} [CommSemiring R]
@@ -195,7 +200,8 @@ theorem isAbsolutelyIrreducible_iff_exists_isAlgClosed {k : Type u} {σ : Type w
     f.IsAbsolutelyIrreducible ↔
       ∃ (Ω : Type u) (_ : Field Ω) (_ : IsAlgClosed Ω) (_ : Algebra k Ω),
         Irreducible (f.map (algebraMap k Ω)) :=
-  ⟨fun hf ↦ ⟨AlgebraicClosure k, inferInstance, inferInstance, inferInstance, hf.1⟩,
+  ⟨fun hf ↦ ⟨AlgebraicClosure k, inferInstance, inferInstance, inferInstance,
+    hf.irreducible_map_algebraicClosure⟩,
    fun ⟨Ω, _, _, _, hΩ⟩ ↦ (isAbsolutelyIrreducible_iff_of_isAlgClosed Ω).mpr hΩ⟩
 
 /-- If `f ∈ k[X_σ]` is absolutely irreducible, then `f` remains irreducible over every field
@@ -233,7 +239,7 @@ theorem isAbsolutelyIrreducible_iff_forall_field {k : Type u} {σ : Type w} [Fie
 /-- Every absolutely irreducible polynomial over `k` is irreducible in `k[X_σ]`. -/
 theorem IsAbsolutelyIrreducible.irreducible {k σ : Type*} [Field k] {f : MvPolynomial σ k}
     (hf : f.IsAbsolutelyIrreducible) : Irreducible f :=
-  irreducible_of_irreducible_map hf.1
+  irreducible_of_irreducible_map hf.irreducible_map_algebraicClosure
 
 /-- Every absolutely irreducible polynomial is nonzero. -/
 theorem IsAbsolutelyIrreducible.ne_zero {k σ : Type*} [Field k] {f : MvPolynomial σ k}
@@ -341,7 +347,7 @@ private theorem totalDegree_dehomogenize_eq {n d : ℕ} {k : Type*} [Field k] {i
   apply hi
   rw [X_dvd_iff_modMonomial_eq_zero]
   ext m
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   by_cases hm : Finsupp.single i 1 ≤ m
   · exact coeff_modMonomial_of_le _ hm
   · rw [coeff_modMonomial_of_not_le _ hm]
@@ -416,9 +422,9 @@ private theorem X_dvd_map_iff {k L σ : Type*} [Field k] [Field L] (φ : k →+*
     (G : MvPolynomial σ k) : X i ∣ G.map φ ↔ X i ∣ G := by
   refine ⟨fun h ↦ ?_, fun ⟨Q, hQ⟩ ↦ ⟨Q.map φ, by rw [hQ, map_mul, map_X]⟩⟩
   rw [X_dvd_iff_modMonomial_eq_zero] at h ⊢; ext m; apply φ.injective
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply, map_zero]
+  simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply, map_zero]
   have hm := congrArg (fun p : MvPolynomial σ L ↦ p.coeff m) h
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hm
+  simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hm
   by_cases hle : Finsupp.single i 1 ≤ m
   · rw [coeff_modMonomial_of_le _ hle, map_zero]
   · rw [coeff_modMonomial_of_not_le _ hle, ← coeff_map,
@@ -511,13 +517,13 @@ theorem totalDegree_diagonalForm {σ R : Type*} [Fintype σ] [CommSemiring R] {c
   have hne : diagonalForm c d ≠ 0 := by
     intro h0
     have hcoeff := congrArg (fun p : MvPolynomial σ R ↦ p.coeff (Finsupp.single i₀ d)) h0
-    rw [diagonalForm_def, coeff_sum, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+    rw [diagonalForm_def, coeff_sum, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
       Finset.sum_eq_single i₀] at hcoeff
     · simp only [X_pow_eq_monomial, C_mul_monomial, mul_one, coeff_monomial, ↓reduceIte] at hcoeff
       exact hi₀ hcoeff
     · intro j _ hji
       simp only [X_pow_eq_monomial, C_mul_monomial, mul_one, coeff_monomial]
-      exact ite_eq_right_iff.mpr fun h ↦ (hji ((Finsupp.single_left_inj hd0).mp h)).elim
+      exact ite_eq_right_iff.mpr fun h ↦ (hji ((Finsupp.single_left_inj hd0).mp h.symm)).elim
     · simp
   exact (isHomogeneous_diagonalForm c d).totalDegree hne
 
@@ -614,7 +620,8 @@ theorem IsAbsolutelyIrreducible.ncard_aeval_eq_zero {k σ : Type*} [Field k] [Un
     {f : MvPolynomial σ k} (hf : f.IsAbsolutelyIrreducible) (L : Type*) [Field L] [Algebra k L] :
     Nat.card {x : σ → L // aeval x f = 0} = 1 := by
   obtain ⟨x₀, hx₀, huniq⟩ := hf.existsUnique_aeval_eq_zero L
-  have : Unique {x : σ → L // aeval x f = 0} := ⟨⟨⟨x₀, hx₀⟩⟩, fun y ↦ Subtype.ext (huniq y.1 y.2)⟩
+  have : Unique {x : σ → L // aeval x f = 0} :=
+    ⟨⟨⟨x₀, hx₀⟩⟩, fun y ↦ Subtype.ext (huniq y.val y.property)⟩
   exact Nat.card_unique
 
 /-- **Univariate conjugate-factor obstruction over finite fields**: over every finite field `Fq`,
@@ -705,10 +712,10 @@ private lemma coordZeroTwoSubspace_props (Fq : Type*) [Field Fq] [Fintype Fq] {n
   have hW_set : {x : Fin n → Fq | eval x N = 0} = (W : Set (Fin n → Fq)) :=
     Set.ext fun x ↦ hzero x
   let eqvW : W ≃ₗ[Fq] (Fin (n - 2) → Fq) :=
-    { toFun := fun ⟨x, _⟩ j ↦ x ⟨j.1 + 2, by omega⟩
+    { toFun := fun ⟨x, _⟩ j ↦ x ⟨j.val + 2, by omega⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun y ↦ ⟨fun k ↦ if hk : 2 ≤ k.1 then y ⟨k.1 - 2, by omega⟩ else 0,
+      invFun := fun y ↦ ⟨fun k ↦ if hk : 2 ≤ k.val then y ⟨k.val - 2, by omega⟩ else 0,
         by simp [W, i0, i1]⟩
       left_inv := fun ⟨x, hx0, hx1⟩ ↦ by
         ext ⟨_ | _ | k, hk⟩

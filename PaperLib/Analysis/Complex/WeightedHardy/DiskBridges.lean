@@ -45,6 +45,12 @@ canonical function-value- and inner-product-preserving linear isometric equivale
   `Complex.WeightedHardySpace.integral_star_mul_eq_inner_diskBergmanTwoEquiv`:
   $A^2(\mathbb{D})$ Parseval identity, linear isometric equivalence
   $A^2(\mathbb{D}) \simeq_{\ell^2} H^2((n + 1)^{-1})$, and area-integral inner-product bridge.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Complex symmetric weighted composition operators on the
+  space $\mathcal{H}^2_2(\mathbb{D})$*, arXiv:2311.15192 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -75,7 +81,7 @@ section HardyBridge
 private lemma circleChar_eq_toCircle (t : AddCircle (1 : ℝ)) :
     PolydiscHardyCore.circleChar t = (AddCircle.toCircle t : ℂ) := by
   let h1 : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  rw [PolydiscHardyCore.circleChar_def, fourier_apply, one_zsmul]
+  rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_apply, one_zsmul]
 
 private lemma mul_circleChar_mem_ball {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
     (θ : AddCircle (1 : ℝ)) : (r : ℂ) * PolydiscHardyCore.circleChar θ ∈ ball (0 : ℂ) 1 := by
@@ -91,7 +97,7 @@ private lemma continuous_radialSlice {g : ℂ → ℂ} (hg : ContinuousOn g (bal
 
 private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
     ∃ x : TauCeti.HardySpace, (∀ z ∈ ball (0 : ℂ) 1, x.diskFunction z = f z) ∧
-      (∀ n : ℕ, fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
+      (∀ n : ℕ, AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
         DiskHardySpace.taylorCoeffCLM 2 n f) ∧ ‖x‖ = ‖f‖ := by
   let h1 : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   let c : ℕ → ℂ := fun n ↦ DiskHardySpace.taylorCoeffCLM 2 n f
@@ -107,35 +113,40 @@ private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
     let gL2 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ g_r
     have hsum_abs := DiskHardySpace.summable_norm_taylorCoeff_mul_pow f hr0.le hr1
-    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ)) :=
+    have hsumm : Summable (fun n : ℕ ↦ (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ)) :=
       Summable.of_norm_bounded hsum_abs fun n ↦ by
-        rw [norm_smul, fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le]
-    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • fourier (T := 1) (n : ℤ) := by
+        rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow, Complex.norm_of_nonneg
+            hr0.le]
+    have hg_series : g_r = ∑' n : ℕ, (c n * (r : ℂ) ^ n) • AddCircle.fourier (T := 1) (n : ℤ) := by
       ext t
-      rw [← ContinuousMap.tsum_apply hsumm t]
+      rw [tsum_apply hsumm t]
       refine ((DiskHardySpace.hasSum_taylorCoeffCLM_mul_pow f
         (mul_circleChar_mem_ball hr0.le hr1 t)).tsum_eq.symm).trans ?_
       congr 1; funext n
-      simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_pow,
+      simp only [_root_.smul_apply, smul_eq_mul, mul_pow,
         PolydiscHardyCore.circleChar_pow]
       ring
-    have htoLp : gL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ) := by
+    have htoLp : gL2 = ∑' k : ℕ, (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T := 1) (k : ℤ) := by
       dsimp [gL2]
       rw [hg_series, ContinuousLinearMap.map_tsum _ hsumm]
-      congr 1; funext k; simp [coe_fourierBasis]
+      congr 1; funext k; simp [AddCircle.coe_fourierBasis]
     have hsumm_L2 :
-        Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • fourierBasis (T := 1) (k : ℤ)) :=
+        Summable (fun k : ℕ ↦ (c k * (r : ℂ) ^ k) • AddCircle.fourierBasis (T := 1) (k : ℤ)) :=
       Summable.of_norm_bounded hsum_abs fun k ↦ by
-        rw [norm_smul, (fourierBasis (T := 1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
+        rw [norm_smul, (AddCircle.fourierBasis (T :=
+            1)).orthonormal.1 (k : ℤ), mul_one, norm_mul, norm_pow,
           Complex.norm_of_nonneg hr0.le]
-    have hcoeff : ∀ n : ℕ, fourierCoeff gL2 (n : ℤ) = c n * (r : ℂ) ^ n := fun n ↦ by
-      rw [← fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp, ← innerSL_apply_apply ℂ,
+    have hcoeff : ∀ n : ℕ, AddCircle.fourierCoeff gL2 (n : ℤ) = c n * (r : ℂ) ^ n := fun n ↦ by
+      rw [← AddCircle.fourierBasis_repr, HilbertBasis.repr_apply_apply, htoLp, ←
+          innerSL_apply_apply ℂ,
         ContinuousLinearMap.map_tsum _ hsumm_L2, tsum_eq_single n fun m hm ↦ by
           rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-            (orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal (n : ℤ) (m : ℤ)).trans
+            (orthonormal_iff_ite.mp
+              (AddCircle.fourierBasis (T := 1)).orthonormal (n : ℤ) (m : ℤ)).trans
               (ite_eq_right (by omega)), mul_zero],
         innerSL_apply_apply, inner_smul_right (𝕜 := ℂ),
-        inner_self_eq_one_of_norm_eq_one ((fourierBasis (T := 1)).orthonormal.1 (n : ℤ)), mul_one]
+        inner_self_eq_one_of_norm_eq_one
+          ((AddCircle.fourierBasis (T := 1)).orthonormal.1 (n : ℤ)), mul_one]
     have hnorm_gL2 : ‖gL2‖ ^ 2 ≤ ‖f‖ ^ 2 := by
       rw [← Lp.integral_norm_sq_eq_norm_sq]
       calc
@@ -147,23 +158,24 @@ private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
             simpa only [DiskHardySpace.radialMean_def, PolydiscHardyCore.unitCircleMeasure_def,
               g_r, ContinuousMap.coe_mk, Real.rpow_two] using
               DiskHardySpace.radialMean_le_norm_rpow f ⟨hr0.le, hr1⟩
-    have hsumZ : Summable (fun k : ℤ ↦ ‖fourierCoeff gL2 k‖ ^ 2) := by
-      simpa [ENNReal.toReal_ofNat, Real.rpow_two, fourierBasis_repr] using
-        (lp.memℓp ((fourierBasis (T := 1)).repr gL2)).summable (by norm_num)
+    have hsumZ : Summable (fun k : ℤ ↦ ‖AddCircle.fourierCoeff gL2 k‖ ^ 2) := by
+      simpa [ENNReal.toReal_ofNat, Real.rpow_two, AddCircle.fourierBasis_repr] using
+        (lp.memℓp ((AddCircle.fourierBasis (T := 1)).repr gL2)).summable (by norm_num)
     calc
       ∑ n ∈ Finset.range N, ‖c n‖ ^ 2 * r ^ (2 * n)
-          = ∑ k ∈ (Finset.range N).image Int.ofNat, ‖fourierCoeff gL2 k‖ ^ 2 := by
-            rw [Finset.sum_image (f := fun k : ℤ ↦ ‖fourierCoeff gL2 k‖ ^ 2)
+          = ∑ k ∈ (Finset.range N).image Int.ofNat, ‖AddCircle.fourierCoeff gL2 k‖ ^ 2 := by
+            rw [Finset.sum_image (f := fun k : ℤ ↦ ‖AddCircle.fourierCoeff gL2 k‖ ^ 2)
               fun _ _ _ _ h ↦ Int.ofNat.inj h]
             exact Finset.sum_congr rfl fun n _ ↦ by
               rw [Int.ofNat_eq_natCast, hcoeff n, norm_mul, norm_pow,
                 Complex.norm_of_nonneg hr0.le, mul_pow, ← pow_mul, mul_comm n 2]
-      _ ≤ ∑' k : ℤ, ‖fourierCoeff gL2 k‖ ^ 2 :=
+      _ ≤ ∑' k : ℤ, ‖AddCircle.fourierCoeff gL2 k‖ ^ 2 :=
           hsumZ.sum_le_tsum _ fun _ _ ↦ sq_nonneg _
       _ = ‖gL2‖ ^ 2 := by
-          have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((fourierBasis (T := 1)).repr gL2)
+          have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) ((AddCircle.fourierBasis (T :=
+              1)).repr gL2)
           simp only [ENNReal.toReal_ofNat, Real.rpow_two, LinearIsometryEquiv.norm_map,
-            fourierBasis_repr] at h
+            AddCircle.fourierBasis_repr] at h
           exact h.symm
       _ ≤ ‖f‖ ^ 2 := hnorm_gL2
   have hc_lp : Memℓp c 2 := memℓp_gen (by
@@ -171,10 +183,10 @@ private lemma exists_tauCetiHardySpace_eq (f : DiskHardySpace 2) :
       summable_of_sum_range_le (fun _ ↦ sq_nonneg _) hfin_le)
   let x : TauCeti.HardySpace := TauCeti.hardyBasis.repr.symm ⟨c, hc_lp⟩
   have hx_coeff : ∀ n : ℕ,
-      fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n = c n := fun n ↦ by
+      AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n = c n := fun n ↦ by
     rw [← TauCeti.hardyBasis_repr]
-    exact congrFun
-      (congrArg Subtype.val (TauCeti.hardyBasis.repr.apply_symm_apply ⟨c, hc_lp⟩)) n
+    exact congrArg (fun y : lp (fun _ : ℕ ↦ ℂ) 2 ↦ y n)
+      (TauCeti.hardyBasis.repr.apply_symm_apply ⟨c, hc_lp⟩)
   have hx_disk : ∀ z ∈ ball (0 : ℂ) 1, x.diskFunction z = f z := fun z hz ↦ by
     rw [TauCeti.HardySpace.diskFunction_def]
     simp_rw [hx_coeff]
@@ -238,35 +250,35 @@ private lemma satisfiesHardyBound_of_weighted
   let cLp : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨c, hc_mem⟩
   let x : TauCeti.HardySpace := TauCeti.hardyBasis.repr.symm cLp
   have hx_rep : ∀ n : ℕ, TauCeti.hardyBasis.repr x n = c n := fun n ↦
-    congrFun (congrArg Subtype.val (TauCeti.hardyBasis.repr.apply_symm_apply cLp)) n
+    congrArg (fun y : lp (fun _ : ℕ ↦ ℂ) 2 ↦ y n) (TauCeti.hardyBasis.repr.apply_symm_apply cLp)
   have hx_hasSum : HasSum (fun n : ℕ ↦ c n • TauCeti.hardyBasis n) x := by
     simpa only [hx_rep] using TauCeti.hardyBasis.hasSum_repr x
   have hxL2_hasSum :
-      HasSum (fun n : ℕ ↦ c n • fourierBasis (T := 1) (n : ℤ))
+      HasSum (fun n : ℕ ↦ c n • AddCircle.fourierBasis (T := 1) (n : ℤ))
         (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
     have hmap := hx_hasSum.map TauCeti.hardySubmodule.subtypeL
       TauCeti.hardySubmodule.subtypeL.continuous
     simpa only [Function.comp_def, TauCeti.hardySubmodule.subtypeL_apply, SetLike.val_smul,
       TauCeti.coe_hardyBasis] using hmap
-  have hsumm_C : Summable (fun n : ℕ ↦ c n • fourier (T := 1) (n : ℤ)) :=
+  have hsumm_C : Summable (fun n : ℕ ↦ c n • AddCircle.fourier (T := 1) (n : ℤ)) :=
     Summable.of_norm_bounded hsum_abs fun n ↦ by
-      simp only [c, norm_smul, fourier_norm, mul_one, norm_mul, norm_pow,
+      simp only [c, norm_smul, AddCircle.fourier_norm, mul_one, norm_mul, norm_pow,
         Complex.norm_of_nonneg hr.1]
       exact le_rfl
-  have hg_series : g_r = ∑' n : ℕ, c n • fourier (T := 1) (n : ℤ) := by
+  have hg_series : g_r = ∑' n : ℕ, c n • AddCircle.fourier (T := 1) (n : ℤ) := by
     ext t
-    rw [← ContinuousMap.tsum_apply hsumm_C t]
+    rw [tsum_apply hsumm_C t]
     refine ((g.hasSum_coeff_mul_pow
       (mul_circleChar_mem_ball hr.1 hr.2 t)).tsum_eq.symm).trans ?_
     congr 1; funext n
-    simp only [c, ContinuousMap.smul_apply, smul_eq_mul, mul_pow,
+    simp only [c, _root_.smul_apply, smul_eq_mul, mul_pow,
       PolydiscHardyCore.circleChar_pow]
     ring
   have hgL2_eq : gL2 = (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
-    have htoLp : gL2 = ∑' n : ℕ, c n • fourierBasis (T := 1) (n : ℤ) := by
+    have htoLp : gL2 = ∑' n : ℕ, c n • AddCircle.fourierBasis (T := 1) (n : ℤ) := by
       dsimp [gL2]
       rw [hg_series, ContinuousLinearMap.map_tsum _ hsumm_C]
-      congr 1; funext n; simp [coe_fourierBasis]
+      congr 1; funext n; simp [AddCircle.coe_fourierBasis]
     rw [htoLp, hxL2_hasSum.tsum_eq]
   calc
     DiskHardySpace.radialMean 2 g r
@@ -282,14 +294,14 @@ private lemma satisfiesHardyBound_of_weighted
       _ = ‖cLp‖ ^ 2 := by rw [LinearIsometryEquiv.norm_map]
       _ = ∑' n : ℕ, ‖c n‖ ^ 2 := by
           have h := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) cLp
-          simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
+          simpa only [ENNReal.toReal_ofNat, Real.rpow_two, cLp, lp.coe_mk] using h
       _ ≤ ∑' n : ℕ, ‖g.coeff n‖ ^ 2 * (1 : ℝ) := by
           refine Summable.tsum_le_tsum (fun n ↦ ?_) ?_ g.summable_norm_sq_mul
           · simp only [c, norm_mul, norm_pow, Complex.norm_of_nonneg hr.1, mul_pow, mul_one]
             exact mul_le_of_le_one_right (sq_nonneg _)
               (pow_le_one₀ (pow_nonneg hr.1 _) (pow_le_one₀ hr.1 hr.2.le))
           · simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
-              (lp.memℓp cLp).summable (by norm_num)
+              hc_mem.summable (by norm_num)
       _ = ‖g‖ ^ 2 := g.norm_sq_eq_tsum.symm
 
 theorem diskHardyTwo_norm_map (f : DiskHardySpace 2) :
@@ -603,7 +615,8 @@ private lemma memLp_of_weightedBergman
     MemLp g (ENNReal.ofReal 2) diskAreaMeasure := by
   have haesm : AEStronglyMeasurable g diskAreaMeasure :=
     aestronglyMeasurable_diskAreaMeasure_of_continuousOn g.continuousOn
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top haesm,
+  rw [memLp_iff_eLpNorm_of_pos (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top haesm,
     ENNReal.toReal_ofReal (by norm_num)]
   refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
   let rk : ℕ → ℝ := fun k ↦ 1 - 1 / ((k : ℝ) + 2)

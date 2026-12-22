@@ -37,6 +37,11 @@ for `TauCeti.Probability.poissonBinomialMeasure p`.
 * `ProbabilityTheory.poissonBinomialMeasure_sq_sub_mul_le`
 * `ProbabilityTheory.poissonBinomialMeasure_ratio_gap_le_of_sum_eq`
 * `ProbabilityTheory.poissonBinomialCurvature_heterogeneous_witness`
+
+## References
+
+* Evan T. R. Rosenman, Santiago Olivella, *Recalibration of Predictive Models as Approximate
+  Probabilistic Updates*, arXiv:2112.06674 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +177,7 @@ theorem poissonBinomialMeasure_real_singleton_logConcave {ι : Type*} [Fintype �
           fun n ↦ (1 - (p a : ℝ)) * polyIntCoeff (∏ j ∈ s, bernoulliFactor (p j : ℝ)) n +
             (p a : ℝ) * polyIntCoeff (∏ j ∈ s, bernoulliFactor (p j : ℝ)) (n - 1) :=
         funext fun n ↦ polyIntCoeff_mul_bernoulliFactor _ _ n
-      rw [heq]; exact isStrongLogConcaveIntSeq_bernoulliStep ih (p a).2.1 (p a).2.2
+      rw [heq]; exact isStrongLogConcaveIntSeq_bernoulliStep ih (p a).property.1 (p a).property.2
   have hspec := (hstrong Finset.univ).2 ((k + 1 : ℕ) : ℤ) ((k + 1 : ℕ) : ℤ) 1 le_rfl zero_le_one
   rw [show ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) by omega,
     show ((k + 1 : ℕ) : ℤ) + 1 = ((k + 2 : ℕ) : ℤ) by omega,
@@ -256,14 +261,14 @@ theorem poissonBinomialMeasure_real_singleton_le_of_local_mode {ι : Type*} [Fin
 private lemma prod_bernoulliFactor_eq_subtype_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
     (p : ι → unitInterval) (i : ι) :
     ∏ j : ι, bernoulliFactor (p j : ℝ) =
-      (∏ j : {j : ι // j ≠ i}, bernoulliFactor (p j.1 : ℝ)) * bernoulliFactor (p i : ℝ) := by
+      (∏ j : {j : ι // j ≠ i}, bernoulliFactor (p j.val : ℝ)) * bernoulliFactor (p i : ℝ) := by
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), mul_comm]
   exact congrArg (· * _) (Finset.prod_subtype (p := (· ≠ i)) (Finset.univ.erase i) (by simp) _)
 
 private lemma poissonBinomialMeasure_leaveOneOut_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
     (p : ι → unitInterval) (i : ι) :
     (poissonBinomialMeasure p).real {0} =
-      (1 - (p i : ℝ)) * (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.1)).real {0} := by
+      (1 - (p i : ℝ)) * (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.val)).real {0} := by
   rw [poissonBinomialMeasure_real_singleton_eq_coeff_prod,
     poissonBinomialMeasure_real_singleton_eq_coeff_prod, prod_bernoulliFactor_eq_subtype_mul p i,
     ← polyIntCoeff_ofNat, polyIntCoeff_mul_bernoulliFactor]; simp [polyIntCoeff]
@@ -272,8 +277,8 @@ private lemma poissonBinomialMeasure_leaveOneOut_succ {ι : Type*} [Fintype ι] 
     (p : ι → unitInterval) (i : ι) (k : ℕ) :
     (poissonBinomialMeasure p).real {k + 1} =
       (1 - (p i : ℝ)) *
-          (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.1)).real {k + 1} +
-        (p i : ℝ) * (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.1)).real {k} := by
+          (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.val)).real {k + 1} +
+        (p i : ℝ) * (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.val)).real {k} := by
   rw [poissonBinomialMeasure_real_singleton_eq_coeff_prod,
     poissonBinomialMeasure_real_singleton_eq_coeff_prod,
     poissonBinomialMeasure_real_singleton_eq_coeff_prod, prod_bernoulliFactor_eq_subtype_mul p i,
@@ -293,10 +298,10 @@ private lemma derivative_finset_prod {ι : Type*} [DecidableEq ι] (s : Finset �
 
 private lemma sum_mul_leaveOneOut_poissonBinomialMeasure {ι : Type*} [Fintype ι] [DecidableEq ι]
     (p : ι → unitInterval) (k : ℕ) :
-    ∑ i : ι, (p i : ℝ) * (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.1)).real {k} =
+    ∑ i : ι, (p i : ℝ) * (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.val)).real {k} =
       ((k + 1 : ℕ) : ℝ) * (poissonBinomialMeasure p).real {k + 1} := by
   have hderiv : derivative (∏ j : ι, bernoulliFactor (p j : ℝ)) =
-      ∑ i : ι, C (p i : ℝ) * (∏ j : {j : ι // j ≠ i}, bernoulliFactor (p j.1 : ℝ)) := by
+      ∑ i : ι, C (p i : ℝ) * (∏ j : {j : ι // j ≠ i}, bernoulliFactor (p j.val : ℝ)) := by
     rw [derivative_finset_prod]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [derivative_bernoulliFactor]
@@ -317,12 +322,13 @@ theorem isDiscreteMode_poissonBinomialMeasure_of_sum_eq {ι : Type*} [Fintype ι
   classical
   let a : ℕ → ℝ := fun k ↦ (poissonBinomialMeasure p).real {k}
   let a_sub : ι → ℕ → ℝ := fun i k ↦
-    (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.1)).real {k}
+    (poissonBinomialMeasure (fun j : {j : ι // j ≠ i} ↦ p j.val)).real {k}
   have hne : (Finset.univ : Finset ι).Nonempty :=
     Finset.univ_nonempty_iff.mpr (Fintype.card_pos_iff.mp (by omega))
   have hcard_sub (i : ι) : Fintype.card {j : ι // j ≠ i} = Fintype.card ι - 1 := by
     simp [Fintype.card_subtype_compl]
-  have hp_sub (i : ι) : ∀ j : {j : ι // j ≠ i}, (p j.1 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := fun j ↦ hp j.1
+  have hp_sub (i : ι) : ∀ j : {j : ι // j ≠ i}, (p j.val : ℝ) ∈ Set.Ioo (0 : ℝ) 1 :=
+      fun j ↦ hp j.val
   have hsum_id : ∑ i : ι, (p i : ℝ) * a_sub i (D - 1) = (D : ℝ) * a D := by
     simpa only [show D - 1 + 1 = D by omega, a, a_sub] using
       sum_mul_leaveOneOut_poissonBinomialMeasure p (D - 1)
@@ -342,7 +348,7 @@ theorem isDiscreteMode_poissonBinomialMeasure_of_sum_eq {ι : Type*} [Fintype ι
         have hlc : a_sub i (D - 1) * a_sub i (D + 1) ≤ a_sub i D ^ 2 := by
           simpa only [show D - 1 + 1 = D by omega, show D - 1 + 2 = D + 1 by omega, a_sub] using
             poissonBinomialMeasure_real_singleton_logConcave
-              (fun j : {j : ι // j ≠ i} ↦ p j.1) (D - 1)
+              (fun j : {j : ι // j ≠ i} ↦ p j.val) (D - 1)
         have hsub_lt : a_sub i (D - 1) < a_sub i D := by nlinarith
         nlinarith [hrecD i]
     have hstrict := Finset.sum_lt_sum_of_nonempty hne fun i _ ↦
@@ -368,7 +374,7 @@ theorem isDiscreteMode_poissonBinomialMeasure_of_sum_eq {ι : Type*} [Fintype ι
           have hlc : a_sub i (D - 2) * a_sub i D ≤ a_sub i (D - 1) ^ 2 := by
             simpa only [show D - 2 + 1 = D - 1 by omega, show D - 2 + 2 = D by omega, a_sub] using
               poissonBinomialMeasure_real_singleton_logConcave
-                (fun j : {j : ι // j ≠ i} ↦ p j.1) (D - 2)
+                (fun j : {j : ι // j ≠ i} ↦ p j.val) (D - 2)
           have hsub_lt : a_sub i D < a_sub i (D - 1) := by nlinarith
           nlinarith [hrecD i, mul_lt_mul_of_pos_left hsub_lt h1p]
     have hstrict := Finset.sum_lt_sum_of_nonempty hne fun i _ ↦
@@ -883,14 +889,14 @@ theorem poissonBinomialCurvature_heterogeneous_witness :
         1600 / (3 * poissonBinomialVar p) := by
   let q1 : unitInterval := ⟨1 / 4, by norm_num, by norm_num⟩
   let q3 : unitInterval := ⟨3 / 4, by norm_num, by norm_num⟩
-  let p : Fin (2 * 1500) → unitInterval := fun j ↦ if j.1 % 2 = 0 then q1 else q3
+  let p : Fin (2 * 1500) → unitInterval := fun j ↦ if j.val % 2 = 0 then q1 else q3
   have hp : ∀ j : Fin (2 * 1500), (p j : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := fun j ↦ by
     dsimp [p, q1, q3]; split_ifs <;> norm_num
   have hhet : ∃ i j : Fin (2 * 1500), (p i : ℝ) ≠ (p j : ℝ) :=
     ⟨⟨0, by omega⟩, ⟨1, by omega⟩, by simp [p, q1, q3]; norm_num⟩
   have hsum : ∑ j : Fin (2 * 1500), (p j : ℝ) = (1500 : ℝ) := by
     have heq : ∑ j : Fin (2 * 1500), (p j : ℝ) =
-        ∑ j : Fin (2 * 1500), (if j.1 % 2 = 0 then (1 / 4 : ℝ) else (3 / 4 : ℝ)) :=
+        ∑ j : Fin (2 * 1500), (if j.val % 2 = 0 then (1 / 4 : ℝ) else (3 / 4 : ℝ)) :=
       Finset.sum_congr rfl fun j _ ↦ by dsimp [p, q1, q3]; split_ifs <;> rfl
     rw [heq, Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ if k % 2 = 0 then (1 / 4 : ℝ) else (3 / 4 : ℝ)),
       sum_range_two_mul_ite_mod_two]; norm_num

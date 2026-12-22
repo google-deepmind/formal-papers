@@ -40,6 +40,11 @@ separation witnesses over `ℚ`.
   `Projectivization.Subspace.dualAnnihilatorOrderIso`,
   `Projectivization.Subspace.finrank_submodule_add_finrank_dualAnnihilator`: projective duality
   over fields and finite-dimensional antitone lattice isomorphism.
+
+## References
+
+* Aiden A Bruen, *The Extension of the Desargues Theorem, the Converse, Symmetry and
+  Enumeration*, arXiv:2302.03243 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ theorem coe_inter_eq_empty_iff {L M : Subspace K V} : (L : Set (ℙ K V)) ∩ M 
 /-- Two projective subspaces intersect nontrivially as point sets iff `L ⊓ M ≠ ⊥`. -/
 theorem nonempty_inter_iff_inf_ne_bot {L M : Subspace K V} :
     ((L : Set (ℙ K V)) ∩ M).Nonempty ↔ L ⊓ M ≠ ⊥ := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, coe_inter_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, coe_inter_eq_empty_iff]
 
 /-- Two projective subspaces meet in `⊥` iff their underlying submodules are disjoint. -/
 theorem inf_eq_bot_iff_disjoint_submodule {L M : Subspace K V} :
@@ -414,7 +419,7 @@ theorem nonempty_inter_projectivization_of_finrank_quotient_eq_one {H : Submodul
     rwa [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, ← LinearMap.mem_ker,
       Submodule.ker_mkQ] at hxker
   exact ⟨Projectivization.mk K (x : V) hv0, (Submodule.mk_mem_projectivization_iff H hv0).mpr hvH,
-    (mem_submodule_iff L hv0).mp (hPL x.2)⟩
+    (mem_submodule_iff L hv0).mp (hPL x.property)⟩
 
 end HyperplaneInter
 
@@ -568,14 +573,14 @@ private lemma rep_mem_of_mem_projectivization {M : Type*} [AddCommGroup M] [Modu
 private noncomputable def linearProjectionComplInv (G : V →ₗ[K] W) {C : Submodule K V}
     (hC : IsCompl (LinearMap.ker G) C)
     (y : (LinearMap.range G).projectivization) : C.projectivization :=
-  let wy : LinearMap.range G := ⟨y.1.rep, rep_mem_of_mem_projectivization y.2⟩
+  let wy : LinearMap.range G := ⟨y.val.rep, rep_mem_of_mem_projectivization y.property⟩
   let c : C := (complRangeLinearEquiv G hC).symm wy
-  have hwy : wy ≠ 0 := fun h ↦ y.1.rep_ne_zero (congr_arg Subtype.val h)
+  have hwy : wy ≠ 0 := fun h ↦ y.val.rep_ne_zero (congr_arg Subtype.val h)
   have hc0 : c ≠ 0 := fun hc ↦ hwy <| by
     simpa only [c, LinearEquiv.apply_symm_apply, map_zero] using
       congr_arg (complRangeLinearEquiv G hC) hc
   have hcV : (c : V) ≠ 0 := Subtype.coe_injective.ne hc0
-  ⟨mk K (c : V) hcV, (Submodule.mk_mem_projectivization_iff C hcV).mpr c.2⟩
+  ⟨mk K (c : V) hcV, (Submodule.mk_mem_projectivization_iff C hcV).mpr c.property⟩
 
 /-- Given `C : Submodule K V` complementary to `LinearMap.ker G`, `linearProjection G` restricts to
 an equivalence `C.projectivization ≃ (LinearMap.range G).projectivization`. -/
@@ -583,9 +588,9 @@ noncomputable def linearProjectionComplEquiv [Nonempty (ℙ K W)] (G : V →ₗ[
     {C : Submodule K V} (hC : IsCompl (LinearMap.ker G) C) :
     C.projectivization ≃ (LinearMap.range G).projectivization where
   toFun x :=
-    ⟨linearProjection G x.1, SetLike.mem_coe.mp <|
+    ⟨linearProjection G x.val, SetLike.mem_coe.mp <|
       image_linearProjection_linearProjectionDomain G ▸
-        ⟨x.1, projectivization_subset_linearProjectionDomain hC x.2, rfl⟩⟩
+        ⟨x.val, projectivization_subset_linearProjectionDomain hC x.property, rfl⟩⟩
   invFun := linearProjectionComplInv G hC
   left_inv x := by
     rcases x with ⟨x, hx⟩; induction x using ind with | h v hv =>
@@ -649,7 +654,7 @@ theorem linearProjectionComplEquiv_symm_mk [Nonempty (ℙ K W)] (G : V →ₗ[K]
 noncomputable def linearProjectionComplEquivOfSurjective [Nonempty (ℙ K W)] (G : V →ₗ[K] W)
     {C : Submodule K V} (hC : IsCompl (LinearMap.ker G) C) (hG : Function.Surjective G) :
     C.projectivization ≃ ℙ K W where
-  toFun x := linearProjection G x.1
+  toFun x := linearProjection G x.val
   invFun y := (linearProjectionComplEquiv G hC).symm ⟨y, SetLike.mem_coe.mp <| by
     have htop : ((LinearMap.range G).projectivization : Set (ℙ K W)) = Set.univ := by
       rw [LinearMap.range_eq_top.mpr hG, Submodule.projectivization.map_top, Subspace.coe_top]

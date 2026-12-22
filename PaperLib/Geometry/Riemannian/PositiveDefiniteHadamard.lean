@@ -440,8 +440,9 @@ private def traceMetricBundleForm (Q : SymMatrix n) :
 private lemma isVonNBounded_traceRiemannianMetric (P : posDefCone n) :
     Bornology.IsVonNBounded ℝ {v : TangentSpace 𝓘(ℝ, SymMatrix n) P |
       restrictOpenTangentSpaceBilinear traceMetricBundleForm (posDefCone n) P v v < 1} := by
-  refine (((traceMetricForm P.1).isVonNBounded_setOf_lt_one_of_pos fun _ hv ↦
-    traceMetricForm_pos P.2 hv).image ((NormedSpace.fromTangentSpace (P : SymMatrix n)).symm.trans
+  refine (((traceMetricForm P.val).isVonNBounded_setOf_lt_one_of_pos fun _ hv ↦
+    traceMetricForm_pos P.property hv).image ((NormedSpace.fromTangentSpace
+        (P : SymMatrix n)).symm.trans
       (tangentSpaceOpenEquiv (I := 𝓘(ℝ, SymMatrix n)) P).symm).toContinuousLinearMap).subset ?_
   intro v hv; refine ⟨NormedSpace.fromTangentSpace (P : SymMatrix n)
     (tangentSpaceOpenEquiv (I := 𝓘(ℝ, SymMatrix n)) P v), ?_, by
@@ -459,15 +460,15 @@ def traceRiemannianMetric (n : Type*) [Fintype n] [DecidableEq n] :
   inner P := restrictOpenTangentSpaceBilinear traceMetricBundleForm (posDefCone n) P
   symm P _ _ := by
     rw [restrictOpenTangentSpaceBilinear_apply, restrictOpenTangentSpaceBilinear_apply]
-    exact traceMetricForm_symm P.1 _ _
+    exact traceMetricForm_symm P.val _ _
   pos P U hU := by
     rw [restrictOpenTangentSpaceBilinear_apply]
-    exact traceMetricForm_pos P.2
+    exact traceMetricForm_pos P.property
       ((tangentSpaceOpenEquiv (I := 𝓘(ℝ, SymMatrix n)) P).map_ne_zero_iff.mpr hU)
   isVonNBounded := isVonNBounded_traceRiemannianMetric
   contMDiff P := by
     refine contMDiffAt_restrictOpenTangentSpaceBilinear (x := P) ?_; rw [contMDiffAt_section_iff]
-    refine (contDiffAt_traceMetricForm P.2.det_pos.ne').contMDiffAt.congr_of_eventuallyEq
+    refine (contDiffAt_traceMetricForm P.property.det_pos.ne').contMDiffAt.congr_of_eventuallyEq
       (Eventually.of_forall fun Q ↦ ?_)
     ext U V; dsimp only
     rw [Bundle.trivializationAt_bilinearForm_apply (x₀ := (P : SymMatrix n)) (x := Q) (by simp)]
@@ -478,13 +479,13 @@ def traceRiemannianMetric (n : Type*) [Fintype n] [DecidableEq n] :
 @[simp, grind =] theorem traceRiemannianMetric_inner {n : Type*} [Fintype n] [DecidableEq n]
     (P : posDefCone n) (U V : TangentSpace 𝓘(ℝ, SymMatrix n) P) :
     (traceRiemannianMetric n).inner P U V =
-      (P.1.val⁻¹ * (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P U).val *
-        P.1.val⁻¹ * (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P V).val).trace := by
+      (P.val.val⁻¹ * (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P U).val *
+        P.val.val⁻¹ * (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P V).val).trace := by
   rw [traceRiemannianMetric]; change restrictOpenTangentSpaceBilinear traceMetricBundleForm
     (posDefCone n) P U V = _
   rw [restrictOpenTangentSpaceBilinear_apply, tangentSpaceOpenEquiv_apply,
     tangentSpaceOpenEquiv_apply]
-  change traceMetricForm P.1 (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P U)
+  change traceMetricForm P.val (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P U)
     (tangentSpaceCastModel 𝓘(ℝ, SymMatrix n) P V) = _; rw [traceMetricForm_apply]
 
 /-- The Hadamard Riemannian manifold of real symmetric `n × n` positive definite matrices equipped
@@ -517,16 +518,16 @@ instance instIsRiemannianManifoldPosDefHadamard :
     IsRiemannianManifold 𝓘(ℝ, SymMatrix n) (PosDefHadamard n) := inferInstance
 
 /-- Underlying symmetric matrix of a point in `PosDefHadamard n`. -/
-@[expose] def PosDefHadamard.sym (P : PosDefHadamard n) : SymMatrix n := P.ofWithMetric.1
+@[expose] def PosDefHadamard.sym (P : PosDefHadamard n) : SymMatrix n := P.ofWithMetric.val
 
 /-- Underlying `n × n` matrix of a point in `PosDefHadamard n`. -/
-@[expose] def PosDefHadamard.mat (P : PosDefHadamard n) : Matrix n n ℝ := P.ofWithMetric.1.val
+@[expose] def PosDefHadamard.mat (P : PosDefHadamard n) : Matrix n n ℝ := P.ofWithMetric.val.val
 
 /-- Positive definiteness of `P.mat`. -/
-theorem PosDefHadamard.posDef (P : PosDefHadamard n) : P.mat.PosDef := P.ofWithMetric.2
+theorem PosDefHadamard.posDef (P : PosDefHadamard n) : P.mat.PosDef := P.ofWithMetric.property
 
 /-- Symmetry of `P.mat`. -/
-theorem PosDefHadamard.isSymm (P : PosDefHadamard n) : P.mat.IsSymm := P.ofWithMetric.1.isSymm
+theorem PosDefHadamard.isSymm (P : PosDefHadamard n) : P.mat.IsSymm := P.ofWithMetric.val.isSymm
 
 @[ext] theorem PosDefHadamard.ext {P Q : PosDefHadamard n} (h : P.mat = Q.mat) : P = Q :=
   WithMetric.ext (Subtype.ext (SymMatrix.ext h))
@@ -586,7 +587,7 @@ def constantField (U : SymMatrix n) (P : PosDefHadamard n) : TangentSpace J P :=
 
 private theorem contMDiff_sym :
     ContMDiff J J ω (PosDefHadamard.sym : PosDefHadamard n → SymMatrix n) :=
-  (contMDiff_subtype_val (I := J) (U := posDefCone n)).comp
+  (contMDiff_subtypeVal (I := J) (U := posDefCone n)).comp
     (WithMetric.contMDiff_ofWithMetric (g := traceRiemannianMetric n))
 
 private theorem mfderiv_sym (P : PosDefHadamard n) :
@@ -595,7 +596,7 @@ private theorem mfderiv_sym (P : PosDefHadamard n) :
         (NormedSpace.fromTangentSpace P.sym).symm).toContinuousLinearMap := by
   rw [show (PosDefHadamard.sym : PosDefHadamard n → SymMatrix n) =
       (Subtype.val : posDefCone n → SymMatrix n) ∘ WithMetric.ofWithMetric from rfl,
-    mfderiv_comp P ((contMDiff_subtype_val (I := J) (U := posDefCone n) (n := 1)
+    mfderiv_comp P ((contMDiff_subtypeVal (I := J) (U := posDefCone n) (n := 1)
       P.ofWithMetric).mdifferentiableAt one_ne_zero)
       (WithMetric.hasMFDerivAt_ofWithMetric P).mdifferentiableAt,
     mfderiv_subtype_val, (WithMetric.hasMFDerivAt_ofWithMetric P).mfderiv]
@@ -1212,8 +1213,8 @@ theorem isGeodesicCurveOnFrom_posDefGeodesic (P : PosDefHadamard n) (V : Tangent
     simp only [SymMatrix.val_add, SymMatrix.val_smul, SymMatrix.val_zero, Matrix.add_apply,
       Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] at hode ⊢; linarith
   · have hv : curveVelocityWithin J (posDefGeodesic P V) Set.univ 0 = V := by
-      have hcomp := derivWithin_extChartAt_comp_curve (I := J) ((contMDiff_posDefGeodesic P V 0
-        ).mdifferentiableAt (by simp)).mdifferentiableWithinAt uniqueDiffWithinAt_univ
+      have hcomp := derivWithin_extChartAt_comp_curve (I := J) (s := Set.univ)
+        (contMDiff_posDefGeodesic P V 0).continuousAt.continuousWithinAt
       rw [derivWithin_univ, hchart_eq 0, ((posDefGeodesic_calculus P V).2.1 0).deriv] at hcomp
       rw [← hcomp]; apply (tangentSpaceCastModel J P).injective; ext i j
       let Ppd := posDefHadamardEquivPosDefMatrix P

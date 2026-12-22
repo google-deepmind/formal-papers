@@ -2,6 +2,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -58,6 +59,11 @@ Vandermonde matrices `((s i).choose j)`.
   `Matrix.exists_not_upperBlockTriangularBy_rank_lt_witness`,
   `Matrix.binomialVandermonde_char_three_rank_lt_witness`:
   concrete non-vacuity and hypothesis-sharpness witnesses over `ℚ` and `ZMod 3`.
+
+## References
+
+* Victor G. Zakharov, *Matrix method of polynomial solutions to constant coefficient PDE's*,
+  arXiv:2111.07316 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,16 +116,16 @@ theorem isLowerBlockTriangularBy_iff [LT α] [Zero R₀] {rGroup : R → α} {cG
 `rGroup : R → α` and column grouping `cGroup : C → α`. -/
 def diagFiberBlock (rGroup : R → α) (cGroup : C → α) (M : Matrix R C R₀) (a : α) :
     Matrix {i : R // rGroup i = a} {j : C // cGroup j = a} R₀ :=
-  of fun i j ↦ M i.1 j.1
+  of fun i j ↦ M i.val j.val
 
 /-- Definitional unfolding of `Matrix.diagFiberBlock`. -/
 theorem diagFiberBlock_def (rGroup : R → α) (cGroup : C → α) (M : Matrix R C R₀) (a : α) :
-    M.diagFiberBlock rGroup cGroup a = of fun i j ↦ M i.1 j.1 := rfl
+    M.diagFiberBlock rGroup cGroup a = of fun i j ↦ M i.val j.val := rfl
 
 @[simp, grind =]
 theorem diagFiberBlock_apply (rGroup : R → α) (cGroup : C → α) (M : Matrix R C R₀) (a : α)
     (i : {i : R // rGroup i = a}) (j : {j : C // cGroup j = a}) :
-    M.diagFiberBlock rGroup cGroup a i j = M i.1 j.1 := rfl
+    M.diagFiberBlock rGroup cGroup a i j = M i.val j.val := rfl
 
 /-- Transpose duality: `Mᵀ` is lower block-triangular with respect to `(cGroup, rGroup)` if and
 only if `M` is upper block-triangular with respect to `(rGroup, cGroup)`. -/
@@ -326,15 +332,14 @@ end SquareDeterminant
 section FieldRank
 
 private lemma linearIndependent_rows_iff_rank_eq_card {K m n : Type*} [Field K]
-    [Fintype m] [Fintype n] (A : Matrix m n K) :
+    [Fintype m] [Finite n] (A : Matrix m n K) :
     LinearIndependent K A ↔ A.rank = Fintype.card m := by
   change LinearIndependent K A.row ↔ A.rank = Fintype.card m
-  rw [A.rank_eq_finrank_span_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
+  rw [← A.finrank_span_range_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 private lemma linearIndependent_cols_iff_rank_eq_card {K m n : Type*} [Field K]
     [Finite m] [Fintype n] (A : Matrix m n K) :
     LinearIndependent K Aᵀ ↔ A.rank = Fintype.card n := by
-  cases nonempty_fintype m
   rw [linearIndependent_rows_iff_rank_eq_card Aᵀ, rank_transpose]
 
 /-- **Full row rank for upper block-triangular matrices (linear-independence hypothesis).** If `M`
@@ -368,19 +373,19 @@ theorem IsUpperBlockTriangularBy.linearIndependent_rows {α R C K : Type*} [Line
     have hmin : a₀ ≤ rGroup i := Finset.min'_le _ _ hi_mem
     rw [← ha₀_eq] at hmin
     exact not_le_of_gt hlt hmin
-  let uBlock : {i : R // rGroup i = rGroup i₀} → K := fun i ↦ u i.1
+  let uBlock : {i : R // rGroup i = rGroup i₀} → K := fun i ↦ u i.val
   have huBlock_mul : uBlock ᵥ* M.diagFiberBlock rGroup cGroup (rGroup i₀) = 0 := by
     ext j
-    change ∑ i : {i : R // rGroup i = rGroup i₀}, u i.1 * M i.1 j.1 = 0
-    have hj : ∑ i : R, u i * M i j.1 = 0 := congr_fun hsub j.1
+    change ∑ i : {i : R // rGroup i = rGroup i₀}, u i.val * M i.val j.val = 0
+    have hj : ∑ i : R, u i * M i j.val = 0 := congr_fun hsub j.val
     rw [← hj, (Finset.sum_subtype (Finset.univ.filter fun i : R ↦ rGroup i = rGroup i₀)
-      (fun _ ↦ by simp) (fun i ↦ u i * M i j.1)).symm]
+      (fun _ ↦ by simp) (fun i ↦ u i * M i j.val)).symm]
     refine Finset.sum_subset (Finset.subset_univ _) fun i _ hi_not ↦ ?_
     have hne_grp : rGroup i ≠ rGroup i₀ := by
       simpa only [Finset.mem_filter, Finset.mem_univ, true_and] using hi_not
     rcases lt_or_gt_of_ne hne_grp with hlt | hgt
     · rw [hu_lt i hlt, zero_mul]
-    · rw [hM i j.1 (j.2.symm ▸ hgt), mul_zero]
+    · rw [hM i j.val (j.property.symm ▸ hgt), mul_zero]
   have hli₀ : Function.Injective (M.diagFiberBlock rGroup cGroup (rGroup i₀)).vecMul :=
     vecMul_injective_iff.mpr (hdiag (rGroup i₀))
   have huBlock_zero : uBlock = 0 := hli₀ (by simpa only [zero_vecMul] using huBlock_mul)
@@ -390,7 +395,7 @@ theorem IsUpperBlockTriangularBy.linearIndependent_rows {α R C K : Type*} [Line
 respect to `(rGroup, cGroup)` and every diagonal fiber block has linearly independent rows, then
 `M.rank = Fintype.card R`. -/
 theorem IsUpperBlockTriangularBy.rank_eq_card_rows {α R C K : Type*} [LinearOrder α]
-    [Field K] [Fintype R] [Fintype C] {rGroup : R → α} {cGroup : C → α}
+    [Field K] [Fintype R] [Finite C] {rGroup : R → α} {cGroup : C → α}
     {M : Matrix R C K} (hM : M.IsUpperBlockTriangularBy rGroup cGroup)
     (hdiag : ∀ a : α, LinearIndependent K (M.diagFiberBlock rGroup cGroup a)) :
     M.rank = Fintype.card R :=
@@ -399,7 +404,7 @@ theorem IsUpperBlockTriangularBy.rank_eq_card_rows {α R C K : Type*} [LinearOrd
 /-- **Full row rank for upper block-triangular matrices (rank hypothesis).** -/
 theorem IsUpperBlockTriangularBy.linearIndependent_rows_of_rank_eq {α R C K : Type*}
     [LinearOrder α] [Field K] [Finite R] {rGroup : R → α} {cGroup : C → α}
-    [∀ a, Fintype {i : R // rGroup i = a}] [∀ a, Fintype {j : C // cGroup j = a}]
+    [∀ a, Fintype {i : R // rGroup i = a}] [∀ a, Finite {j : C // cGroup j = a}]
     {M : Matrix R C K} (hM : M.IsUpperBlockTriangularBy rGroup cGroup)
     (hdiag : ∀ a : α,
       (M.diagFiberBlock rGroup cGroup a).rank = Fintype.card {i : R // rGroup i = a}) :
@@ -408,8 +413,8 @@ theorem IsUpperBlockTriangularBy.linearIndependent_rows_of_rank_eq {α R C K : T
 
 /-- **Full row rank equality for upper block-triangular matrices (rank hypothesis).** -/
 theorem IsUpperBlockTriangularBy.rank_eq_card_rows_of_rank_eq {α R C K : Type*}
-    [LinearOrder α] [Field K] [Fintype R] [Fintype C] {rGroup : R → α} {cGroup : C → α}
-    [∀ a, Fintype {i : R // rGroup i = a}] [∀ a, Fintype {j : C // cGroup j = a}]
+    [LinearOrder α] [Field K] [Fintype R] [Finite C] {rGroup : R → α} {cGroup : C → α}
+    [∀ a, Fintype {i : R // rGroup i = a}]
     {M : Matrix R C K} (hM : M.IsUpperBlockTriangularBy rGroup cGroup)
     (hdiag : ∀ a : α,
       (M.diagFiberBlock rGroup cGroup a).rank = Fintype.card {i : R // rGroup i = a}) :
@@ -427,7 +432,7 @@ theorem IsLowerBlockTriangularBy.linearIndependent_rows {α R C K : Type*} [Line
 
 /-- **Full row rank for lower block-triangular matrices.** -/
 theorem IsLowerBlockTriangularBy.rank_eq_card_rows {α R C K : Type*} [LinearOrder α]
-    [Field K] [Fintype R] [Fintype C] {rGroup : R → α} {cGroup : C → α}
+    [Field K] [Fintype R] [Finite C] {rGroup : R → α} {cGroup : C → α}
     {M : Matrix R C K} (hM : M.IsLowerBlockTriangularBy rGroup cGroup)
     (hdiag : ∀ a : α, LinearIndependent K (M.diagFiberBlock rGroup cGroup a)) :
     M.rank = Fintype.card R :=
@@ -436,7 +441,7 @@ theorem IsLowerBlockTriangularBy.rank_eq_card_rows {α R C K : Type*} [LinearOrd
 /-- **Full row rank for lower block-triangular matrices (rank hypothesis).** -/
 theorem IsLowerBlockTriangularBy.linearIndependent_rows_of_rank_eq {α R C K : Type*}
     [LinearOrder α] [Field K] [Finite R] {rGroup : R → α} {cGroup : C → α}
-    [∀ a, Fintype {i : R // rGroup i = a}] [∀ a, Fintype {j : C // cGroup j = a}]
+    [∀ a, Fintype {i : R // rGroup i = a}] [∀ a, Finite {j : C // cGroup j = a}]
     {M : Matrix R C K} (hM : M.IsLowerBlockTriangularBy rGroup cGroup)
     (hdiag : ∀ a : α,
       (M.diagFiberBlock rGroup cGroup a).rank = Fintype.card {i : R // rGroup i = a}) :
@@ -445,8 +450,8 @@ theorem IsLowerBlockTriangularBy.linearIndependent_rows_of_rank_eq {α R C K : T
 
 /-- **Full row rank equality for lower block-triangular matrices (rank hypothesis).** -/
 theorem IsLowerBlockTriangularBy.rank_eq_card_rows_of_rank_eq {α R C K : Type*}
-    [LinearOrder α] [Field K] [Fintype R] [Fintype C] {rGroup : R → α} {cGroup : C → α}
-    [∀ a, Fintype {i : R // rGroup i = a}] [∀ a, Fintype {j : C // cGroup j = a}]
+    [LinearOrder α] [Field K] [Fintype R] [Finite C] {rGroup : R → α} {cGroup : C → α}
+    [∀ a, Fintype {i : R // rGroup i = a}]
     {M : Matrix R C K} (hM : M.IsLowerBlockTriangularBy rGroup cGroup)
     (hdiag : ∀ a : α,
       (M.diagFiberBlock rGroup cGroup a).rank = Fintype.card {i : R // rGroup i = a}) :
@@ -564,13 +569,13 @@ theorem IsLowerBlockTriangularBy.rank_eq_card_cols_of_rank_eq {α R C K : Type*}
   (linearIndependent_cols_iff_rank_eq_card M).mp (hM.linearIndependent_cols_of_rank_eq hdiag)
 
 private lemma exists_row_embedding_linearIndependent {K m n : Type*} [Field K] [Finite m]
-    [Fintype n] (A : Matrix m n K) :
+    [Finite n] (A : Matrix m n K) :
     ∃ ι : Fin A.rank ↪ m, LinearIndependent K (A.submatrix ι id) := by
   obtain ⟨κ, f, hf_inj, hspan, hli⟩ := exists_linearIndependent' K A.row
   have : Finite κ := Finite.of_injective f hf_inj
   have : Fintype κ := Fintype.ofFinite κ
   have hcard : A.rank = Fintype.card κ := by
-    rw [A.rank_eq_finrank_span_row, ← hspan, linearIndependent_iff_card_eq_finrank_span.mp hli,
+    rw [← A.finrank_span_range_row, ← hspan, linearIndependent_iff_card_eq_finrank_span.mp hli,
       Set.finrank]
   let e : Fin A.rank ≃ κ := (Fin.castOrderIso hcard).toEquiv.trans (Fintype.equivFin κ).symm
   exact ⟨e.toEmbedding.trans ⟨f, hf_inj⟩, hli.comp e e.injective⟩
@@ -579,16 +584,15 @@ private lemma exists_row_embedding_linearIndependent {K m n : Type*} [Field K] [
 the rank of an upper block-triangular matrix is at least the sum of the ranks of its diagonal
 fiber blocks. -/
 theorem IsUpperBlockTriangularBy.sum_rank_diagFiberBlock_le {α R C K : Type*} [Fintype α]
-    [LinearOrder α] [Field K] [Finite R] [Fintype C] {rGroup : R → α} {cGroup : C → α}
-    [∀ a, Fintype {j : C // cGroup j = a}]
+    [LinearOrder α] [Field K] [Finite R] [Finite C] {rGroup : R → α} {cGroup : C → α}
     {M : Matrix R C K} (hM : M.IsUpperBlockTriangularBy rGroup cGroup) :
     ∑ a : α, (M.diagFiberBlock rGroup cGroup a).rank ≤ M.rank := by
   let r : α → ℕ := fun a ↦ (M.diagFiberBlock rGroup cGroup a).rank
   choose ι hι using fun a : α ↦
     exists_row_embedding_linearIndependent (M.diagFiberBlock rGroup cGroup a)
-  let rowMap : (Σ a : α, Fin (r a)) → R := fun p ↦ (ι p.1 p.2).1
+  let rowMap : (Σ a : α, Fin (r a)) → R := fun p ↦ (ι p.1 p.2).val
   let N : Matrix (Σ a : α, Fin (r a)) C K := M.submatrix rowMap id
-  have hgrp : rGroup ∘ rowMap = Sigma.fst := funext fun ⟨a, t⟩ ↦ (ι a t).2
+  have hgrp : rGroup ∘ rowMap = Sigma.fst := funext fun ⟨a, t⟩ ↦ (ι a t).property
   have hN_bt : N.IsUpperBlockTriangularBy Sigma.fst cGroup := hgrp ▸ hM.submatrix rowMap id
   have hN_diag : ∀ a : α, LinearIndependent K (N.diagFiberBlock Sigma.fst cGroup a) := fun a ↦ by
     let ea : {p : Σ b : α, Fin (r b) // p.1 = a} ≃ Fin (r a) := Equiv.sigmaSubtype a
@@ -604,12 +608,9 @@ theorem IsUpperBlockTriangularBy.sum_rank_diagFiberBlock_le {α R C K : Type*} [
 the rank of a lower block-triangular matrix is at least the sum of the ranks of its diagonal
 fiber blocks. -/
 theorem IsLowerBlockTriangularBy.sum_rank_diagFiberBlock_le {α R C K : Type*} [Fintype α]
-    [LinearOrder α] [Field K] [Finite R] [Fintype C] {rGroup : R → α} {cGroup : C → α}
-    [∀ a, Fintype {j : C // cGroup j = a}]
+    [LinearOrder α] [Field K] [Finite R] [Finite C] {rGroup : R → α} {cGroup : C → α}
     {M : Matrix R C K} (hM : M.IsLowerBlockTriangularBy rGroup cGroup) :
     ∑ a : α, (M.diagFiberBlock rGroup cGroup a).rank ≤ M.rank := by
-  classical
-  cases nonempty_fintype R
   calc ∑ a : α, (M.diagFiberBlock rGroup cGroup a).rank
       = ∑ a : α, (Mᵀ.diagFiberBlock cGroup rGroup a).rank :=
           Finset.sum_congr rfl fun a _ ↦ by rw [diagFiberBlock_transpose, rank_transpose]
@@ -636,8 +637,8 @@ private lemma linearIndependent_diagFiberBlock_ofSigmaBlocks_iff {α K : Type*} 
   let L : (κ a → K) ≃ₗ[K] ({q : Σ b : α, κ b // q.1 = a} → K) := LinearEquiv.funCongrLeft K K eC
   exact ⟨fun h ↦ LinearIndependent.of_comp L.toLinearMap h, fun h ↦ h.map' L.toLinearMap L.ker⟩
 
-private lemma rank_diagFiberBlock_ofSigmaBlocks {α K : Type*} [Fintype α] [DecidableEq α]
-    [Field K] {ρ κ : α → Type*} [∀ b, Fintype (κ b)]
+private lemma rank_diagFiberBlock_ofSigmaBlocks {α K : Type*}
+    [Field K] {ρ κ : α → Type*}
     (B : ∀ a b : α, Matrix (ρ a) (κ b) K) (a : α) :
     ((ofSigmaBlocks B).diagFiberBlock Sigma.fst Sigma.fst a).rank = (B a a).rank := by
   rw [← diagFiberBlock_ofSigmaBlocks_reindex B a, rank_reindex]
@@ -662,7 +663,7 @@ theorem linearIndependent_rows_ofSigmaBlocks_of_lower {α K : Type*} [Finite α]
 
 /-- **Sigma-block full row rank equality (upper).** -/
 theorem rank_ofSigmaBlocks_eq_card_rows_of_upper {α K : Type*} [Fintype α] [LinearOrder α]
-    [Field K] {ρ κ : α → Type*} [∀ a, Fintype (ρ a)] [∀ b, Fintype (κ b)]
+    [Field K] {ρ κ : α → Type*} [∀ a, Fintype (ρ a)] [∀ b, Finite (κ b)]
     {B : ∀ a b : α, Matrix (ρ a) (κ b) K} (hB : ∀ a b : α, b < a → B a b = 0)
     (hdiag : ∀ a : α, (B a a).rank = Fintype.card (ρ a)) :
     (ofSigmaBlocks B).rank = Fintype.card (Σ a, ρ a) :=
@@ -672,7 +673,7 @@ theorem rank_ofSigmaBlocks_eq_card_rows_of_upper {α K : Type*} [Fintype α] [Li
 
 /-- **Sigma-block full row rank equality (lower).** -/
 theorem rank_ofSigmaBlocks_eq_card_rows_of_lower {α K : Type*} [Fintype α] [LinearOrder α]
-    [Field K] {ρ κ : α → Type*} [∀ a, Fintype (ρ a)] [∀ b, Fintype (κ b)]
+    [Field K] {ρ κ : α → Type*} [∀ a, Fintype (ρ a)] [∀ b, Finite (κ b)]
     {B : ∀ a b : α, Matrix (ρ a) (κ b) K} (hB : ∀ a b : α, a < b → B a b = 0)
     (hdiag : ∀ a : α, (B a a).rank = Fintype.card (ρ a)) :
     (ofSigmaBlocks B).rank = Fintype.card (Σ a, ρ a) :=
@@ -736,7 +737,7 @@ theorem rank_ofSigmaBlocks_eq_card_cols_of_lower {α K : Type*} [Fintype α] [Li
 
 /-- **Sigma-block rank superadditivity lower bound (upper).** -/
 theorem sum_rank_le_rank_ofSigmaBlocks_of_upper {α K : Type*} [Fintype α] [LinearOrder α]
-    [Field K] {ρ κ : α → Type*} [∀ a, Finite (ρ a)] [∀ b, Fintype (κ b)]
+    [Field K] {ρ κ : α → Type*} [∀ a, Finite (ρ a)] [∀ b, Finite (κ b)]
     {B : ∀ a b : α, Matrix (ρ a) (κ b) K} (hB : ∀ a b : α, b < a → B a b = 0) :
     ∑ a : α, (B a a).rank ≤ (ofSigmaBlocks B).rank := by
   rw [Finset.sum_congr rfl fun a _ ↦ (rank_diagFiberBlock_ofSigmaBlocks B a).symm]
@@ -744,7 +745,7 @@ theorem sum_rank_le_rank_ofSigmaBlocks_of_upper {α K : Type*} [Fintype α] [Lin
 
 /-- **Sigma-block rank superadditivity lower bound (lower).** -/
 theorem sum_rank_le_rank_ofSigmaBlocks_of_lower {α K : Type*} [Fintype α] [LinearOrder α]
-    [Field K] {ρ κ : α → Type*} [∀ a, Finite (ρ a)] [∀ b, Fintype (κ b)]
+    [Field K] {ρ κ : α → Type*} [∀ a, Finite (ρ a)] [∀ b, Finite (κ b)]
     {B : ∀ a b : α, Matrix (ρ a) (κ b) K} (hB : ∀ a b : α, a < b → B a b = 0) :
     ∑ a : α, (B a a).rank ≤ (ofSigmaBlocks B).rank := by
   rw [Finset.sum_congr rfl fun a _ ↦ (rank_diagFiberBlock_ofSigmaBlocks B a).symm]
@@ -760,16 +761,16 @@ section BinomialVandermondeDefs
 -/
 def binomialVandermonde {ι : Type*} (s : ι → ℕ) (k : ℕ) (R : Type*) [Semiring R] :
     Matrix ι (Fin k) R :=
-  of fun i j ↦ ((s i).choose j.1 : R)
+  of fun i j ↦ ((s i).choose j.val : R)
 
 /-- Definitional unfolding of `Matrix.binomialVandermonde`. -/
 theorem binomialVandermonde_def {ι : Type*} (s : ι → ℕ) (k : ℕ) (R : Type*) [Semiring R] :
-    binomialVandermonde s k R = of fun i j ↦ ((s i).choose j.1 : R) := rfl
+    binomialVandermonde s k R = of fun i j ↦ ((s i).choose j.val : R) := rfl
 
 @[simp, grind =]
 theorem binomialVandermonde_apply {ι : Type*} (s : ι → ℕ) (k : ℕ) (R : Type*) [Semiring R]
     (i : ι) (j : Fin k) :
-    binomialVandermonde s k R i j = ((s i).choose j.1 : R) := rfl
+    binomialVandermonde s k R i j = ((s i).choose j.val : R) := rfl
 
 /-- Naturality of `binomialVandermonde` under a row reindexing `f : ι' → ι`. -/
 @[simp]
@@ -785,22 +786,22 @@ section BinomialVandermondeCommRing
 `descPochhammer R b` (`0 ≤ a, b < k`). -/
 noncomputable def descPochhammerCoeffMatrix (R : Type*) [Ring R] (k : ℕ) :
     Matrix (Fin k) (Fin k) R :=
-  of fun a b ↦ (descPochhammer R b.1).coeff a.1
+  of fun a b ↦ (descPochhammer R b.val).coeff a.val
 
 /-- Definitional unfolding of `Matrix.descPochhammerCoeffMatrix`. -/
 theorem descPochhammerCoeffMatrix_def (R : Type*) [Ring R] (k : ℕ) :
-    descPochhammerCoeffMatrix R k = of fun a b ↦ (descPochhammer R b.1).coeff a.1 := rfl
+    descPochhammerCoeffMatrix R k = of fun a b ↦ (descPochhammer R b.val).coeff a.val := rfl
 
 @[simp, grind =]
 theorem descPochhammerCoeffMatrix_apply (R : Type*) [Ring R] (k : ℕ) (a b : Fin k) :
-    descPochhammerCoeffMatrix R k a b = (descPochhammer R b.1).coeff a.1 := rfl
+    descPochhammerCoeffMatrix R k a b = (descPochhammer R b.val).coeff a.val := rfl
 
 /-- `descPochhammerCoeffMatrix R k` is upper triangular over any ring `R`. -/
 theorem isUpperTriangular_descPochhammerCoeffMatrix (R : Type*) [Ring R] (k : ℕ) :
     (descPochhammerCoeffMatrix R k).IsUpperTriangular := by
   by_cases hR : Nontrivial R
-  · exact matrixOfPolynomials_isUpperTriangular (fun b : Fin k ↦ descPochhammer R b.1)
-      fun b ↦ (TauCeti.descPochhammer_natDegree b.1).le
+  · exact matrixOfPolynomials_isUpperTriangular (fun b : Fin k ↦ descPochhammer R b.val)
+      fun b ↦ (TauCeti.descPochhammer_natDegree b.val).le
   · rw [not_nontrivial_iff_subsingleton] at hR
     exact fun _ _ _ ↦ Subsingleton.elim _ _
 
@@ -809,8 +810,8 @@ theorem isUpperTriangular_descPochhammerCoeffMatrix (R : Type*) [Ring R] (k : �
 theorem det_descPochhammerCoeffMatrix (R : Type*) [CommRing R] (k : ℕ) :
     (descPochhammerCoeffMatrix R k).det = 1 := by
   nontriviality R
-  exact det_matrixOfPolynomials (fun b : Fin k ↦ descPochhammer R b.1)
-    (fun b ↦ TauCeti.descPochhammer_natDegree b.1) (fun b ↦ TauCeti.monic_descPochhammer b.1)
+  exact det_matrixOfPolynomials (fun b : Fin k ↦ descPochhammer R b.val)
+    (fun b ↦ TauCeti.descPochhammer_natDegree b.val) (fun b ↦ TauCeti.monic_descPochhammer b.val)
 
 /-- Over any commutative ring `R`, `descPochhammerCoeffMatrix R k` is a unit in
 `Matrix (Fin k) (Fin k) R`. -/
@@ -822,10 +823,10 @@ theorem isUnit_descPochhammerCoeffMatrix (R : Type*) [CommRing R] (k : ℕ) :
 the falling-factorial (`descPochhammer`) evaluation matrix. -/
 theorem binomialVandermonde_mul_diagonal_factorial {ι R : Type*} [CommRing R] (s : ι → ℕ) (k : ℕ) :
     binomialVandermonde s k R * diagonal (fun j : Fin k ↦ ((j : ℕ).factorial : R)) =
-      of fun i (j : Fin k) ↦ (descPochhammer R j.1).eval (s i : R) := by
+      of fun i (j : Fin k) ↦ (descPochhammer R j.val).eval (s i : R) := by
   ext i j
   rw [mul_diagonal, binomialVandermonde_apply, of_apply,
-    descPochhammer_eval_eq_descFactorial R (s i) j.1,
+    descPochhammer_eval_eq_descFactorial R (s i) j.val,
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_comm]
 
 /-- Factorization of `binomialVandermonde s k R * diagonal (j !)` into the rectangular power
@@ -838,8 +839,8 @@ theorem binomialVandermonde_mul_diagonal_factorial_eq_mul_pochhammer {ι R : Typ
   nontriviality R
   ext i j
   rw [of_apply, Matrix.mul_apply, eval_eq_sum]
-  have hsupp : (descPochhammer R j.1).support ⊆ Finset.range k :=
-    supp_subset_range <| (TauCeti.descPochhammer_natDegree (R := R) j.1).trans_lt j.2
+  have hsupp : (descPochhammer R j.val).support ⊆ Finset.range k :=
+    supp_subset_range <| (TauCeti.descPochhammer_natDegree (R := R) j.val).trans_lt j.isLt
   rw [Polynomial.sum_eq_of_subset _ (fun n ↦ zero_mul ((s i : R) ^ n)) hsupp,
     ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun a _ ↦ ?_

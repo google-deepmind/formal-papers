@@ -73,6 +73,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1016/j.laa.2024.12.002`.
 * A. Kushwaha and R. Tripathi, *A note on Erdős matrices and Marcus–Ree inequality*,
   Linear Algebra Appl. **723** (2025), `doi:10.1016/j.laa.2025.07.012`.
+* Aman Kushwaha, Raghavendra Tripathi, *A note on Erdős matrices and Marcus\unicode{x2013}Ree
+  inequality*, arXiv:2503.09542 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +316,7 @@ private lemma sum_inl_le_maxtrace {α β : Type*} [Fintype α] [DecidableEq α]
     {M : Matrix α α ℝ} (hM : ∀ i j, 0 ≤ M i j) (f : α → α ⊕ β) (hf : Function.Injective f) :
     (∑ i : α, match f i with | .inl j => M i j | .inr _ => 0) ≤ maxtrace M := by
   classical
-  let g : {i : α // (f i).isLeft = true} → α := fun x ↦ (f x.1).getLeft x.2
+  let g : {i : α // (f i).isLeft = true} → α := fun x ↦ (f x.val).getLeft x.property
   have hg : Function.Injective g := by
     rintro ⟨i₁, h₁⟩ ⟨i₂, h₂⟩ heq; dsimp only [g] at heq
     apply Subtype.ext; apply hf; rw [← Sum.inl_getLeft (f i₁) h₁, ← Sum.inl_getLeft (f i₂) h₂, heq]

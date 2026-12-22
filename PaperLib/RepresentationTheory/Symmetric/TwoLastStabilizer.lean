@@ -47,6 +47,11 @@ combinatorics of the two-last point-stabilizer subgroup $S_{n-2} \le S_n$
   `Equiv.Perm.lastCycleMulEquiv`, `Equiv.Perm.twoStepCosetRep`, `Equiv.Perm.twoStepCosetEquiv`,
   `Equiv.Perm.twoStepMulEquiv`: top-down adjacent-transposition cycle transversals and two-step
   coset factorizations.
+
+## References
+
+* Armando Bellante, Martin Plávala, Alessandro Luongo, *The Generalized Skew Spectrum of
+  Graphs*, arXiv:2505.23609 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,13 +116,13 @@ theorem mem_finTwoLastStabilizer_succ_succ_iff {m : ℕ} {σ : Perm (Fin (m + 2)
 
 /-- Membership in `finTwoLastStabilizer n` as fixing all indices `x` with `n - 2 ≤ x.1`. -/
 theorem mem_finTwoLastStabilizer_iff_forall_le {n : ℕ} {σ : Perm (Fin n)} :
-    σ ∈ finTwoLastStabilizer n ↔ ∀ x : Fin n, n - 2 ≤ x.1 → σ x = x := by
+    σ ∈ finTwoLastStabilizer n ↔ ∀ x : Fin n, n - 2 ≤ x.val → σ x = x := by
   rw [mem_finTwoLastStabilizer_iff]
   refine ⟨?_, fun h ↦
     ⟨fun h2 ↦ h ⟨n - 2, by omega⟩ (by simp), fun h1 ↦ h ⟨n - 1, by omega⟩ (by simp; omega)⟩⟩
   rintro ⟨h2, h1⟩ x hx
   rcases le_or_gt 2 n with hn2 | hn2
-  · rcases (by omega : x.1 = n - 2 ∨ x.1 = n - 1) with hx2 | hx1
+  · rcases (by omega : x.val = n - 2 ∨ x.val = n - 1) with hx2 | hx1
     · rw [show x = ⟨n - 2, by omega⟩ from Fin.ext hx2]; exact h2 hn2
     · rw [show x = ⟨n - 1, by omega⟩ from Fin.ext hx1]; exact h1 (by omega)
   · have hn1 : 1 ≤ n := by have := x.isLt; omega
@@ -162,12 +167,12 @@ theorem finCastSuccTwoHom_eq_comp_finCastSuccHom (m : ℕ) (hn : 2 ≤ m + 2 := 
 @[simp, grind =]
 theorem finCastSuccTwoHom_apply_lt {n : ℕ} (hn : 2 ≤ n) (σ : Perm (Fin (n - 2)))
     (i : Fin (n - 2)) :
-    finCastSuccTwoHom n hn σ ⟨i.1, by omega⟩ = ⟨(σ i).1, by omega⟩ := by
+    finCastSuccTwoHom n hn σ ⟨i.val, by omega⟩ = ⟨(σ i).val, by omega⟩ := by
   rw [finCastSuccTwoHom_def, MonoidHom.comp_apply, MonoidHom.comp_apply]
   change (finCongr (by omega : n - 2 + 1 + 1 = n)).permCongr
-    (finCastSuccHom (n - 2 + 1) (finCastSuccHom (n - 2) σ)) ⟨i.1, by omega⟩ = _
+    (finCastSuccHom (n - 2 + 1) (finCastSuccHom (n - 2) σ)) ⟨i.val, by omega⟩ = _
   rw [Equiv.permCongr_apply,
-    show (finCongr (by omega : n - 2 + 1 + 1 = n)).symm ⟨i.1, by omega⟩ =
+    show (finCongr (by omega : n - 2 + 1 + 1 = n)).symm ⟨i.val, by omega⟩ =
       i.castSucc.castSucc from Fin.ext rfl,
     finCastSuccHom_apply_castSucc, finCastSuccHom_apply_castSucc]
   exact Fin.ext rfl
@@ -212,48 +217,48 @@ theorem finCastSuccHom_finCastSuccHom_mem_finTwoLastStabilizer (m : ℕ) (σ : P
 theorem finCastSuccTwoHom_injective {n : ℕ} (hn : 2 ≤ n) :
     Function.Injective (finCastSuccTwoHom n hn) := fun σ₁ σ₂ h ↦
   Perm.ext fun i ↦ by
-    have hi := congrArg Fin.val (Perm.congr_fun h ⟨i.1, by omega⟩)
+    have hi := congrArg Fin.val (Perm.congr_fun h ⟨i.val, by omega⟩)
     simp only [finCastSuccTwoHom_apply_lt] at hi; exact Fin.ext hi
 
 private theorem val_lt_sub_two_of_mem_finTwoLastStabilizer {n : ℕ} (hn : 2 ≤ n)
     {τ : Perm (Fin n)} (hτ : τ ∈ finTwoLastStabilizer n) (i : Fin (n - 2)) :
-    (τ ⟨i.1, by omega⟩).1 < n - 2 := by
-  have hne2 : (τ ⟨i.1, by omega⟩).1 ≠ n - 2 := fun h ↦ by
+    (τ ⟨i.val, by omega⟩).val < n - 2 := by
+  have hne2 : (τ ⟨i.val, by omega⟩).val ≠ n - 2 := fun h ↦ by
     have hval := congrArg Fin.val (τ.injective ((Fin.ext h).trans
       (finTwoLastStabilizer_apply_sub_two hn hτ).symm)); simp only at hval; omega
-  have hne1 : (τ ⟨i.1, by omega⟩).1 ≠ n - 1 := fun h ↦ by
+  have hne1 : (τ ⟨i.val, by omega⟩).val ≠ n - 1 := fun h ↦ by
     have hval := congrArg Fin.val (τ.injective ((Fin.ext h).trans
       (finTwoLastStabilizer_apply_sub_one (by omega) hτ).symm)); simp only at hval; omega
-  have hlt := (τ ⟨i.1, by omega⟩).isLt; omega
+  have hlt := (τ ⟨i.val, by omega⟩).isLt; omega
 
 private def restrictPermOfFinTwoLastStabilizer {n : ℕ} (hn : 2 ≤ n) (τ : Perm (Fin n))
     (hτ : τ ∈ finTwoLastStabilizer n) : Perm (Fin (n - 2)) where
-  toFun i := ⟨(τ ⟨i.1, by omega⟩).1, val_lt_sub_two_of_mem_finTwoLastStabilizer hn hτ i⟩
-  invFun i := ⟨(τ⁻¹ ⟨i.1, by omega⟩).1,
+  toFun i := ⟨(τ ⟨i.val, by omega⟩).val, val_lt_sub_two_of_mem_finTwoLastStabilizer hn hτ i⟩
+  invFun i := ⟨(τ⁻¹ ⟨i.val, by omega⟩).val,
     val_lt_sub_two_of_mem_finTwoLastStabilizer hn ((finTwoLastStabilizer n).inv_mem hτ) i⟩
   left_inv i := Fin.ext <| by
-    dsimp only; have hlt : (τ ⟨i.1, by omega⟩).1 < n := (τ ⟨i.1, by omega⟩).isLt
-    rw [show (⟨(τ ⟨i.1, by omega⟩).1, hlt⟩ : Fin n) = τ ⟨i.1, by omega⟩ from Fin.ext rfl,
+    dsimp only; have hlt : (τ ⟨i.val, by omega⟩).val < n := (τ ⟨i.val, by omega⟩).isLt
+    rw [show (⟨(τ ⟨i.val, by omega⟩).val, hlt⟩ : Fin n) = τ ⟨i.val, by omega⟩ from Fin.ext rfl,
       Perm.inv_def, Equiv.symm_apply_apply]
   right_inv i := Fin.ext <| by
-    dsimp only; have hlt : (τ⁻¹ ⟨i.1, by omega⟩).1 < n := (τ⁻¹ ⟨i.1, by omega⟩).isLt
-    rw [show (⟨(τ⁻¹ ⟨i.1, by omega⟩).1, hlt⟩ : Fin n) = τ⁻¹ ⟨i.1, by omega⟩ from Fin.ext rfl,
+    dsimp only; have hlt : (τ⁻¹ ⟨i.val, by omega⟩).val < n := (τ⁻¹ ⟨i.val, by omega⟩).isLt
+    rw [show (⟨(τ⁻¹ ⟨i.val, by omega⟩).val, hlt⟩ : Fin n) = τ⁻¹ ⟨i.val, by omega⟩ from Fin.ext rfl,
       Perm.inv_def, Equiv.apply_symm_apply]
 
 /-- Canonical isomorphism $S_{n-2} \simeq^* \mathrm{finTwoLastStabilizer}(n)$ for `2 ≤ n`. -/
 def finCastSuccTwoEquiv (n : ℕ) (hn : 2 ≤ n) : Perm (Fin (n - 2)) ≃* finTwoLastStabilizer n where
   toFun σ := ⟨finCastSuccTwoHom n hn σ, finCastSuccTwoHom_mem_finTwoLastStabilizer hn σ⟩
-  invFun τ := restrictPermOfFinTwoLastStabilizer hn τ.1 τ.2
+  invFun τ := restrictPermOfFinTwoLastStabilizer hn τ.val τ.property
   left_inv σ := Perm.ext fun i ↦ Fin.ext <| by simp [restrictPermOfFinTwoLastStabilizer]
   right_inv τ := Subtype.ext <| Perm.ext fun x ↦ by
-    rcases lt_or_ge x.1 (n - 2) with hx | hx
-    · rw [show x = ⟨(⟨x.1, hx⟩ : Fin (n - 2)).1, by omega⟩ from Fin.ext rfl,
+    rcases lt_or_ge x.val (n - 2) with hx | hx
+    · rw [show x = ⟨(⟨x.val, hx⟩ : Fin (n - 2)).val, by omega⟩ from Fin.ext rfl,
         finCastSuccTwoHom_apply_lt]; exact Fin.ext rfl
-    · rcases (by omega : x.1 = n - 2 ∨ x.1 = n - 1) with hx2 | hx1
+    · rcases (by omega : x.val = n - 2 ∨ x.val = n - 1) with hx2 | hx1
       · rw [show x = ⟨n - 2, by omega⟩ from Fin.ext hx2, finCastSuccTwoHom_apply_sub_two,
-          finTwoLastStabilizer_apply_sub_two hn τ.2]
+          finTwoLastStabilizer_apply_sub_two hn τ.property]
       · rw [show x = ⟨n - 1, by omega⟩ from Fin.ext hx1, finCastSuccTwoHom_apply_sub_one,
-          finTwoLastStabilizer_apply_sub_one (by omega) τ.2]
+          finTwoLastStabilizer_apply_sub_one (by omega) τ.property]
   map_mul' σ₁ σ₂ := Subtype.ext (map_mul (finCastSuccTwoHom n hn) σ₁ σ₂)
 
 @[simp, grind =]
@@ -317,7 +322,7 @@ def leftCosetEquivDistinctPair (n : ℕ) (hn : 2 ≤ n) :
         have hfix := finTwoLastStabilizer_apply_sub_one (by omega)
           (QuotientGroup.leftRel_apply.mp h)
         rw [Perm.mul_apply, Perm.inv_eq_iff_eq] at hfix; exact hfix.symm)
-  invFun p := (permOfDistinctPair hn p.1.1 p.1.2 : Perm (Fin n) ⧸ finTwoLastStabilizer n)
+  invFun p := (permOfDistinctPair hn p.val.1 p.val.2 : Perm (Fin n) ⧸ finTwoLastStabilizer n)
   left_inv q := by
     obtain ⟨σ, rfl⟩ := Quotient.exists_rep q; apply QuotientGroup.eq.mpr
     rw [mem_finTwoLastStabilizer_iff_of_two_le hn, Perm.mul_apply, Perm.mul_apply]
@@ -331,7 +336,7 @@ def leftCosetEquivDistinctPair (n : ℕ) (hn : 2 ≤ n) :
 
 @[simp]
 theorem leftCosetEquivDistinctPair_apply (n : ℕ) (hn : 2 ≤ n) (σ : Perm (Fin n)) :
-    (leftCosetEquivDistinctPair n hn (σ : Perm (Fin n) ⧸ finTwoLastStabilizer n)).1 =
+    (leftCosetEquivDistinctPair n hn (σ : Perm (Fin n) ⧸ finTwoLastStabilizer n)).val =
       (σ ⟨n - 2, by omega⟩, σ ⟨n - 1, by omega⟩) := (rfl)
 
 /-- A coset `⟦σ⟧` equals `(leftCosetEquivDistinctPair n hn).symm p` if and only if `σ` maps
@@ -339,7 +344,7 @@ theorem leftCosetEquivDistinctPair_apply (n : ℕ) (hn : 2 ≤ n) (σ : Perm (Fi
 theorem eq_leftCosetEquivDistinctPair_symm_iff (n : ℕ) (hn : 2 ≤ n) (σ : Perm (Fin n))
     (p : {p : Fin n × Fin n // p.1 ≠ p.2}) :
     (σ : Perm (Fin n) ⧸ finTwoLastStabilizer n) = (leftCosetEquivDistinctPair n hn).symm p ↔
-      σ ⟨n - 2, by omega⟩ = p.1.1 ∧ σ ⟨n - 1, by omega⟩ = p.1.2 := by
+      σ ⟨n - 2, by omega⟩ = p.val.1 ∧ σ ⟨n - 1, by omega⟩ = p.val.2 := by
   rw [Equiv.eq_symm_apply, Subtype.ext_iff, leftCosetEquivDistinctPair_apply, Prod.ext_iff]
 
 /-- Any representative `Quotient.out` of `(leftCosetEquivDistinctPair n hn).symm ⟨(a, b), hab⟩`
@@ -382,13 +387,13 @@ $\mathrm{finTwoLastStabilizer}(n) \backslash S_n / \mathrm{finTwoLastStabilizer}
 In 0-based coordinates $a = n - 4, b = n - 3, c = n - 2, d = n - 1$, these are:
 `1`, `(c d)`, `(b c)`, `(b d)`, `(b c)(c d)`, `(b d)(d c)`, and `(a c)(b d)`. -/
 def doubleCosetRep (n : ℕ) (hn : 4 ≤ n) (i : Fin 7) : Perm (Fin n) :=
-  if i.1 = 0 then 1
-  else if i.1 = 1 then Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
-  else if i.1 = 2 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩
-  else if i.1 = 3 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩
-  else if i.1 = 4 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩ *
+  if i.val = 0 then 1
+  else if i.val = 1 then Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
+  else if i.val = 2 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩
+  else if i.val = 3 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩
+  else if i.val = 4 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩ *
       Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
-  else if i.1 = 5 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩ *
+  else if i.val = 5 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩ *
       Equiv.swap ⟨n - 1, by omega⟩ ⟨n - 2, by omega⟩
   else Equiv.swap ⟨n - 4, by omega⟩ ⟨n - 2, by omega⟩ *
       Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩
@@ -396,13 +401,13 @@ def doubleCosetRep (n : ℕ) (hn : 4 ≤ n) (i : Fin 7) : Perm (Fin n) :=
 /-- Defining equation for `Equiv.Perm.doubleCosetRep`. -/
 theorem doubleCosetRep_def (n : ℕ) (hn : 4 ≤ n) (i : Fin 7) :
     doubleCosetRep n hn i =
-      if i.1 = 0 then 1
-      else if i.1 = 1 then Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
-      else if i.1 = 2 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩
-      else if i.1 = 3 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩
-      else if i.1 = 4 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩ *
+      if i.val = 0 then 1
+      else if i.val = 1 then Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
+      else if i.val = 2 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩
+      else if i.val = 3 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩
+      else if i.val = 4 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 2, by omega⟩ *
           Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
-      else if i.1 = 5 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩ *
+      else if i.val = 5 then Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩ *
           Equiv.swap ⟨n - 1, by omega⟩ ⟨n - 2, by omega⟩
       else Equiv.swap ⟨n - 4, by omega⟩ ⟨n - 2, by omega⟩ *
           Equiv.swap ⟨n - 3, by omega⟩ ⟨n - 1, by omega⟩ := (rfl)
@@ -550,19 +555,19 @@ private theorem doubleCosetIndex_doubleCosetRep (n : ℕ) (hn : 4 ≤ n) (i : Fi
 
 private theorem doubleCosetIndex_mul (n : ℕ) (hn : 4 ≤ n)
     (h₁ h₂ : finTwoLastStabilizer n) (r : Perm (Fin n)) :
-    doubleCosetIndex n ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩ (h₁.1 * r * h₂.1) =
+    doubleCosetIndex n ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩ (h₁.val * r * h₂.val) =
       doubleCosetIndex n ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩ r := by
   set c : Fin n := ⟨n - 2, by omega⟩; set d : Fin n := ⟨n - 1, by omega⟩
-  have h2c : h₂.1 c = c := finTwoLastStabilizer_apply_sub_two (by omega) h₂.2
-  have h2d : h₂.1 d = d := finTwoLastStabilizer_apply_sub_one (by omega) h₂.2
-  have h1c : h₁.1 c = c := finTwoLastStabilizer_apply_sub_two (by omega) h₁.2
-  have h1d : h₁.1 d = d := finTwoLastStabilizer_apply_sub_one (by omega) h₁.2
-  have hpc : (h₁.1 * r * h₂.1) c = h₁.1 (r c) := by simp [Perm.mul_apply, h2c]
-  have hpd : (h₁.1 * r * h₂.1) d = h₁.1 (r d) := by simp [Perm.mul_apply, h2d]
-  have eqc : ∀ x : Fin n, h₁.1 x = c ↔ x = c := fun x ↦
-    ⟨fun hx ↦ h₁.1.injective (hx.trans h1c.symm), fun hx ↦ hx ▸ h1c⟩
-  have eqd : ∀ x : Fin n, h₁.1 x = d ↔ x = d := fun x ↦
-    ⟨fun hx ↦ h₁.1.injective (hx.trans h1d.symm), fun hx ↦ hx ▸ h1d⟩
+  have h2c : h₂.val c = c := finTwoLastStabilizer_apply_sub_two (by omega) h₂.property
+  have h2d : h₂.val d = d := finTwoLastStabilizer_apply_sub_one (by omega) h₂.property
+  have h1c : h₁.val c = c := finTwoLastStabilizer_apply_sub_two (by omega) h₁.property
+  have h1d : h₁.val d = d := finTwoLastStabilizer_apply_sub_one (by omega) h₁.property
+  have hpc : (h₁.val * r * h₂.val) c = h₁.val (r c) := by simp [Perm.mul_apply, h2c]
+  have hpd : (h₁.val * r * h₂.val) d = h₁.val (r d) := by simp [Perm.mul_apply, h2d]
+  have eqc : ∀ x : Fin n, h₁.val x = c ↔ x = c := fun x ↦
+    ⟨fun hx ↦ h₁.val.injective (hx.trans h1c.symm), fun hx ↦ hx ▸ h1c⟩
+  have eqd : ∀ x : Fin n, h₁.val x = d ↔ x = d := fun x ↦
+    ⟨fun hx ↦ h₁.val.injective (hx.trans h1d.symm), fun hx ↦ hx ▸ h1d⟩
   dsimp only [doubleCosetIndex]; simp only [hpc, hpd, ne_eq, eqc, eqd]
 
 /-- **Double-coset decomposition of $S_n$ modulo $S_{n-2}$ ($n \ge 4$)**: every permutation
@@ -571,7 +576,7 @@ $\mathrm{finTwoLastStabilizer}(n) \cdot r_i \cdot \mathrm{finTwoLastStabilizer}(
 $i \in \mathrm{Fin}\, 7$. -/
 theorem exists_unique_doubleCosetRep (n : ℕ) (hn : 4 ≤ n) (σ : Perm (Fin n)) :
     ∃! i : Fin 7, ∃ h₁ h₂ : finTwoLastStabilizer n,
-      σ = h₁.1 * doubleCosetRep n hn i * h₂.1 := by
+      σ = h₁.val * doubleCosetRep n hn i * h₂.val := by
   let a : Fin n := ⟨n - 4, by omega⟩; let b : Fin n := ⟨n - 3, by omega⟩
   let c : Fin n := ⟨n - 2, by omega⟩; let d : Fin n := ⟨n - 1, by omega⟩
   have ha2 : a ≠ c := by simp [a, c, Fin.ext_iff]; omega
@@ -581,17 +586,17 @@ theorem exists_unique_doubleCosetRep (n : ℕ) (hn : 4 ≤ n) (σ : Perm (Fin n)
   have hab : a ≠ b := by simp [a, b, Fin.ext_iff]; omega
   have hcd : c ≠ d := by simp [c, d, Fin.ext_iff]; omega
   have finish : ∀ (i : Fin 7) (h₁ : finTwoLastStabilizer n),
-      (h₁.1 * doubleCosetRep n hn i) c = σ c → (h₁.1 * doubleCosetRep n hn i) d = σ d →
-      ∃ h₁' h₂' : finTwoLastStabilizer n, σ = h₁'.1 * doubleCosetRep n hn i * h₂'.1 := by
+      (h₁.val * doubleCosetRep n hn i) c = σ c → (h₁.val * doubleCosetRep n hn i) d = σ d →
+      ∃ h₁' h₂' : finTwoLastStabilizer n, σ = h₁'.val * doubleCosetRep n hn i * h₂'.val := by
     intro i h₁ hfc hfd
-    let h₂val : Perm (Fin n) := (h₁.1 * doubleCosetRep n hn i)⁻¹ * σ
+    let h₂val : Perm (Fin n) := (h₁.val * doubleCosetRep n hn i)⁻¹ * σ
     have hh₂ : h₂val ∈ finTwoLastStabilizer n :=
       (mem_finTwoLastStabilizer_iff_of_two_le (by omega)).mpr
         ⟨by rw [Perm.mul_apply, ← hfc, Perm.inv_def, Equiv.symm_apply_apply],
          by rw [Perm.mul_apply, ← hfd, Perm.inv_def, Equiv.symm_apply_apply]⟩
     exact ⟨h₁, ⟨h₂val, hh₂⟩, by simp [h₂val, mul_assoc]⟩
   have hex : ∃ i : Fin 7, ∃ h₁ h₂ : finTwoLastStabilizer n,
-      σ = h₁.1 * doubleCosetRep n hn i * h₂.1 := by
+      σ = h₁.val * doubleCosetRep n hn i * h₂.val := by
     set u := σ c; set v := σ d
     have huv : u ≠ v := fun h ↦ hcd (σ.injective h)
     by_cases huc : u = c
@@ -648,10 +653,10 @@ theorem exists_unique_doubleCosetRep (n : ℕ) (hn : 4 ≤ n) (σ : Perm (Fin n)
   obtain ⟨h₁, h₂, hi_eq⟩ := hi
   calc j = doubleCosetIndex n _ _ (doubleCosetRep n hn j) :=
         (doubleCosetIndex_doubleCosetRep n hn j).symm
-    _ = doubleCosetIndex n _ _ (h₁'.1 * doubleCosetRep n hn j * h₂'.1) :=
+    _ = doubleCosetIndex n _ _ (h₁'.val * doubleCosetRep n hn j * h₂'.val) :=
         (doubleCosetIndex_mul n hn h₁' h₂' (doubleCosetRep n hn j)).symm
     _ = doubleCosetIndex n _ _ σ := by rw [← hj]
-    _ = doubleCosetIndex n _ _ (h₁.1 * doubleCosetRep n hn i * h₂.1) := by rw [hi_eq]
+    _ = doubleCosetIndex n _ _ (h₁.val * doubleCosetRep n hn i * h₂.val) := by rw [hi_eq]
     _ = doubleCosetIndex n _ _ (doubleCosetRep n hn i) :=
         doubleCosetIndex_mul n hn h₁ h₂ (doubleCosetRep n hn i)
     _ = i := doubleCosetIndex_doubleCosetRep n hn i

@@ -53,6 +53,11 @@ $$\Delta_{a,b}(z; \eta) = z^2 + \eta(a + b)z + \eta^2 a b \bigl(1 - \mathrm{e}^{
 - `Dynamics.re_le_zero_of_mul_pos_add_pos`,
   `Dynamics.re_le_zero_of_mul_neg_add_pos_crit_nonneg`: left-half-plane spectral bounds for
   $\eta \ge 0$.
+
+## References
+
+* Isam Al-Darabsah, Sue Ann Campbell, *A Phase Model with Large Time Delayed Coupling*,
+  arXiv:1910.03435 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

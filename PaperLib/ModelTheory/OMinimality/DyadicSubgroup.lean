@@ -111,7 +111,7 @@ theorem isDyadicSubgroup_iff {R : Type*} [Field R] [LinearOrder R] {A : Set R} :
       (∀ ⦃a : R⦄, a ∈ A → a⁻¹ ∈ A) ∧ (2 : R) ∈ A ∧
       (∀ ⦃a : R⦄, a ∈ A → 1 < a → (2 : R) ≤ a) ∧
       (∀ ⦃x : R⦄, 0 < x → ∃ a ∈ A, a ≤ x ∧ x < 2 * a) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩,
+  ⟨fun h ↦ ⟨h.one_mem, h.pos, h.mul_mem, h.inv_mem, h.two_mem, h.two_le_of_one_lt, h.exists_floor⟩,
    fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7⟩⟩
 
 /-- Canonical dyadic floor map `λ_{R, A} : R → R`, choosing `a ∈ A` with `a ≤ x < 2 * a` when one
@@ -479,8 +479,8 @@ theorem IsDyadicSubgroup.exists_pow_dyadicFloor_mem_of_isAlgebraic {R : Type*} [
     have habs_pos : 0 < |(P.coeff i : R)| := abs_pos.mpr hci0
     have habs_F : |(P.coeff i : R)| ∈ F := by
       rcases le_or_gt 0 (P.coeff i : R) with hnn | hneg
-      · rw [abs_of_nonneg hnn]; exact (P.coeff i).2
-      · rw [abs_of_neg hneg]; exact neg_mem (P.coeff i).2
+      · rw [abs_of_nonneg hnn]; exact (P.coeff i).property
+      · rw [abs_of_neg hneg]; exact neg_mem (P.coeff i).property
     exact ⟨hF habs_F habs_pos, hA.dyadicFloor_mem habs_pos,
       hA.dyadicFloor_le habs_pos, hA.lt_two_mul_dyadicFloor habs_pos⟩
   obtain ⟨j, hjS, hj_max⟩ := S.exists_max_image (fun i ↦ d i * a ^ i)
@@ -648,7 +648,7 @@ theorem IsDyadicSubgroup.isDyadicClosedSubfield_algebraicClosure {R : Type*} [Fi
     (pow_pos (hA.pos (hA.dyadicFloor_mem hy_pos)) r) hr1).unique
     ⟨hy₀_pos, hy₀_R⟩ ⟨hA.pos (hA.dyadicFloor_mem hy_pos), rfl⟩
   rw [← huniq]
-  exact y₀.2
+  exact y₀.property
 
 /-- **Artin–Schreier Real-Closure Lifting for Dyadic Subfields**: a strictly monotone ring
 homomorphism `ι : F →+* R₂` on a dyadic-closed subfield `F ⊆ R₁` preserving `m`-th power
@@ -681,7 +681,7 @@ theorem IsDyadicSubgroup.lift_algebraicClosure_preserves_dyadic {R₁ R₂ : Typ
   have hg_ext : ∀ x : F, g (algebraMap F E₁ x) = ι x :=
     IsRealClosure.liftRingHom_algebraMap (R := E₁) ι hf_sq
   refine ⟨g', hg_mono, fun x ↦ hg_ext x, fun a ha ↦ ?_⟩
-  let aE : E₁ := ⟨a.1, a.2⟩
+  let aE : E₁ := ⟨a.val, a.property⟩
   have ha_pos : 0 < (a : R₁) := hA₁.pos ha
   have halg_E : IsAlgebraic F aE := Algebra.IsAlgebraic.isAlgebraic aE
   obtain ⟨P, hP0, hPa⟩ := halg_E
@@ -717,7 +717,7 @@ theorem IsDyadicSubgroup.isDyadicSubgroup_subfield {R : Type*} [Field R] [Linear
   two_le_of_one_lt _ ha h1 := hA.two_le_of_one_lt ha h1
   exists_floor x hx := by
     have hxR : (0 : R) < (x : R) := hx
-    exact ⟨⟨dyadicFloor R A x.1, hF x.2 hxR⟩, hA.dyadicFloor_mem hxR,
+    exact ⟨⟨dyadicFloor R A x.val, hF x.property hxR⟩, hA.dyadicFloor_mem hxR,
       hA.dyadicFloor_le hxR, hA.lt_two_mul_dyadicFloor hxR⟩
 
 /-- **Purity**: if `E ⊆ R` is a real closed subfield of `R` (`IsRealClosed E`), then `b ∈ A` and
@@ -736,7 +736,7 @@ theorem IsDyadicSubgroup.mem_subfield_of_pow_mem {R : Type*} [Field R] [LinearOr
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact (pow_lt_pow_left₀ hlt hy_posR.le (by omega)).ne hyR
     · exact (pow_lt_pow_left₀ hgt hb_pos.le (by omega)).ne hyR.symm
-  exact heq ▸ y.2
+  exact heq ▸ y.property
 
 /-- If `F ⊆ R₁` is dyadic-closed and `ι : F →+* R₂` is strictly monotone with `ι(F ∩ A₁) ⊆ A₂`,
 then `ι` commutes with `dyadicFloor` on `F` and reflects membership in `A₂`. -/
@@ -756,7 +756,7 @@ theorem IsDyadicSubgroup.map_mem_iff_of_strictMono {R₁ R₂ : Type*}
     rw [map_zero] at this
     linarith
   have hx_pos : (0 : R₁) < (x : R₁) := hx_posF
-  let a : F := ⟨dyadicFloor R₁ A₁ x.1, hF x.2 hx_pos⟩
+  let a : F := ⟨dyadicFloor R₁ A₁ x.val, hF x.property hx_pos⟩
   have ha_A₁ : (a : R₁) ∈ A₁ := hA₁.dyadicFloor_mem hx_pos
   have hax : a ≤ x := hA₁.dyadicFloor_le hx_pos
   have hxa : x < 2 * a := hA₁.lt_two_mul_dyadicFloor hx_pos
@@ -783,7 +783,7 @@ theorem IsDyadicSubgroup.exists_pow_iff_of_isRealClosed_subfield {R₁ R₂ : Ty
   have _ : IsStrictOrderedRing E := E.toSubring.toIsStrictOrderedRing
   constructor
   · rintro ⟨b₁, hb₁, hab₁⟩
-    have hb₁_E : b₁ ∈ E := hA₁.mem_subfield_of_pow_mem hb₁ hm (hab₁ ▸ a.2)
+    have hb₁_E : b₁ ∈ E := hA₁.mem_subfield_of_pow_mem hb₁ hm (hab₁ ▸ a.property)
     refine ⟨ι ⟨b₁, hb₁_E⟩, hmem ⟨b₁, hb₁_E⟩ hb₁, ?_⟩
     rw [← map_pow]
     exact congrArg ι (Subtype.ext hab₁)

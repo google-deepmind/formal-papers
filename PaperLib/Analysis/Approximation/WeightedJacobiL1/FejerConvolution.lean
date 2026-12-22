@@ -40,6 +40,8 @@ under standard Lean axioms.
   Springer, 2008.
 * G. Mastroianni and M. G. Russo, *Weighted Marcinkiewicz inequalities and boundedness of the
   Lagrange operator*, Constr. Approx. **32** (2010), 217–246.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

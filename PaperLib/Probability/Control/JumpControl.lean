@@ -36,6 +36,11 @@ controlled Markov jump processes.
   `ProbabilityTheory.controlledJump_hjb_verification_le`,
   `ProbabilityTheory.controlledJump_hjb_verification_eq`
 - `ProbabilityTheory.exists_nontrivial_jumpIntegralOn_eq`
+
+## References
+
+* Leonardo Baggiani, Martin Herdegen, Leandro Sanchez-Betancourt, *Competition between DEXs
+  through Dynamic Fees*, arXiv:2603.09669 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1279,7 +1284,7 @@ private lemma isProbabilityMeasure_comap_goodPoissonPath :
       (Subtype.val : PoissonPathSpace → Measure ℝ)) := by
   refine ⟨?_⟩
   have h1 := Measure.comap_preimage (Subtype.val : PoissonPathSpace → Measure ℝ)
-    ((volume : Measure ℝ).poissonLaw) Subtype.val_injective measurable_subtype_coe
+    ((volume : Measure ℝ).poissonLaw) Subtype.val_injective measurable_subtypeVal
     (nullMeasurableSet_image_subtypeVal ae_goodPoissonPath) MeasurableSet.univ
   have hcompl : ((volume : Measure ℝ).poissonLaw) {μ | GoodPoissonPath μ}ᶜ = 0 :=
     ae_iff.mp ae_goodPoissonPath
@@ -1363,53 +1368,54 @@ theorem exists_nontrivial_jumpIntegralOn_eq :
   let P₀ : Measure PoissonPathSpace := ((volume : Measure ℝ).poissonLaw).comap Subtype.val
   let ℱ₀ : Filtration ℝ inferInstance :=
     poissonRestrictionFiltration (Subtype.val : PoissonPathSpace → Measure ℝ)
-  let τ₀ : ℕ → PoissonPathSpace → ℝ := fun n ω ↦ (countingJumpTime ω.1 n).toReal
+  let τ₀ : ℕ → PoissonPathSpace → ℝ := fun n ω ↦ (countingJumpTime ω.val n).toReal
   let r₀ : ℝ → PoissonPathSpace → ℝ := fun _ _ ↦ 1
   let H₀ : ℝ → PoissonPathSpace → ℝ := fun t ω ↦ Real.exp (-max t 0) * (if τ₀ 0 ω < t then 2 else 1)
   have : IsProbabilityMeasure P₀ := isProbabilityMeasure_comap_goodPoissonPath
   have hmap : P₀.map Subtype.val = (volume : Measure ℝ).poissonLaw := by
     ext s hs
-    rw [Measure.map_apply measurable_subtype_coe hs,
-      Measure.comap_preimage Subtype.val _ Subtype.val_injective measurable_subtype_coe
+    rw [Measure.map_apply measurable_subtypeVal hs,
+      Measure.comap_preimage Subtype.val _ Subtype.val_injective measurable_subtypeVal
         (nullMeasurableSet_image_subtypeVal ae_goodPoissonPath) hs, Subtype.range_val]
     exact measure_congr (ae_goodPoissonPath.mono fun μ hμ ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, hμ⟩⟩)
   have hprm : TauCeti.Probability.IsPoissonRandomMeasure P₀ Subtype.val
       ((volume : Measure ℝ).withDensity fun _ : ℝ ↦ ENNReal.ofReal (1 : ℝ)) := by
     rw [show (volume : Measure ℝ).withDensity (fun _ : ℝ ↦ ENNReal.ofReal (1 : ℝ)) = volume by simp]
     have hbase := TauCeti.Probability.isPoissonRandomMeasure_poissonLaw (volume : Measure ℝ)
-    exact hbase.of_identDistrib measurable_subtype_coe
-      ⟨measurable_id.aemeasurable, measurable_subtype_coe.aemeasurable, by simp [hmap]⟩
-  have hseq_eq : seqCountingProcess τ₀ = fun t ω ↦ ω.1.real (Set.Ioc 0 t) :=
-    funext fun t ↦ funext fun ω ↦ good_seqCountingProcess_eq_measureReal ω.2 t
+    exact hbase.of_identDistrib measurable_subtypeVal
+      ⟨measurable_id.aemeasurable, measurable_subtypeVal.aemeasurable, by simp [hmap]⟩
+  have hseq_eq : seqCountingProcess τ₀ = fun t ω ↦ ω.val.real (Set.Ioc 0 t) :=
+    funext fun t ↦ funext fun ω ↦ good_seqCountingProcess_eq_measureReal ω.property t
   have hr₀ : IsStochasticIntensity ℱ₀ P₀ (seqCountingProcess τ₀) r₀ :=
     hseq_eq ▸ hprm.isStochasticIntensity_withDensity (fun _ _ ↦ zero_le_one)
       (fun _ _ ↦ integrableOn_const measure_Ioc_lt_top.ne)
   have hτ_adap : IsAdaptedStoppingSeq ℱ₀ τ₀ := fun n t ↦ by
     rcases lt_or_ge t 0 with ht | ht
     · have hemp : {ω : PoissonPathSpace | τ₀ n ω ≤ t} = ∅ := by
-        ext ω; exact iff_false_intro (ht.trans (good_countingJumpTime_pos ω.2 n)).not_ge
+        ext ω; exact iff_false_intro (ht.trans (good_countingJumpTime_pos ω.property n)).not_ge
       rw [hemp]; exact @MeasurableSet.empty PoissonPathSpace (ℱ₀ t)
     · have hset : {ω : PoissonPathSpace | τ₀ n ω ≤ t} =
-          {ω : PoissonPathSpace | (n + 1 : ℝ≥0∞) ≤ ω.1 (Set.Ioc 0 t)} := by
+          {ω : PoissonPathSpace | (n + 1 : ℝ≥0∞) ≤ ω.val (Set.Ioc 0 t)} := by
         ext ω
-        have hle := countingJumpTime_le_ofReal_iff ω.2.2.2.1 n ht
+        have hle := countingJumpTime_le_ofReal_iff ω.property.2.2.1 n ht
         simp only [Set.mem_ofPred_eq, τ₀]
-        refine ⟨fun h ↦ hle.mp ((ENNReal.ofReal_toReal (good_countingJumpTime_ne_top ω.2 n)) ▸
+        refine ⟨fun h ↦ hle.mp ((ENNReal.ofReal_toReal
+            (good_countingJumpTime_ne_top ω.property n)) ▸
             ENNReal.ofReal_le_ofReal h),
           fun h ↦ ?_⟩
-        have hto := (ENNReal.toReal_le_toReal (good_countingJumpTime_ne_top ω.2 n)
+        have hto := (ENNReal.toReal_le_toReal (good_countingJumpTime_ne_top ω.property n)
           ENNReal.ofReal_ne_top).mpr (hle.mpr h)
         rwa [ENNReal.toReal_ofReal ht] at hto
-      rw [hset, poissonRestrictionFiltration_apply_of_measurable measurable_subtype_coe t]
-      have hcomp : (fun ω : PoissonPathSpace ↦ ω.1 (Set.Ioc 0 t)) =
+      rw [hset, poissonRestrictionFiltration_apply_of_measurable measurable_subtypeVal t]
+      have hcomp : (fun ω : PoissonPathSpace ↦ ω.val (Set.Ioc 0 t)) =
           (fun ν : Measure ℝ ↦ ν Set.univ) ∘
-            (fun ω : PoissonPathSpace ↦ ω.1.restrict (Set.Ioc 0 t)) :=
+            (fun ω : PoissonPathSpace ↦ ω.val.restrict (Set.Ioc 0 t)) :=
         funext fun ω ↦ by simp [Measure.restrict_apply MeasurableSet.univ]
       exact measurableSet_le
         (@measurable_const ℝ≥0∞ PoissonPathSpace _ (MeasurableSpace.comap _ _) _)
         (hcomp ▸ (Measure.measurable_coe MeasurableSet.univ).comp (comap_measurable _))
-  have hτ_ord : ∀ ω, IsOrderlyJumpSeq (fun k ↦ τ₀ k ω) := fun ω ↦ good_isOrderlyJumpSeq ω.2
-  have hτ0 : ∀ ω, 0 < τ₀ 0 ω := fun ω ↦ good_countingJumpTime_pos ω.2 0
+  have hτ_ord : ∀ ω, IsOrderlyJumpSeq (fun k ↦ τ₀ k ω) := fun ω ↦ good_isOrderlyJumpSeq ω.property
+  have hτ0 : ∀ ω, 0 < τ₀ 0 ω := fun ω ↦ good_countingJumpTime_pos ω.property 0
   have hH_adap : Adapted ℱ₀ (fun u ω ↦ H₀ u ω) := fun u ↦ by
     refine (@measurable_const ℝ PoissonPathSpace _ (ℱ₀ u) _).mul ?_
     have hset : MeasurableSet[ℱ₀ u] {ω : PoissonPathSpace | τ₀ 0 ω < u} := by

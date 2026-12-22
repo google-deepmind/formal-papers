@@ -78,6 +78,11 @@ systems $\dot{x} = f(x) + g(x) u$, $y = h(x)$ on real normed vector spaces, comp
   `Dynamics.witnessNonminPhase_relDegOne`, `Dynamics.witnessMinPhase_relDegOne`,
   `Dynamics.witnessNonminPhase_normalForm_and_divergence`,
   `Dynamics.witnessMinPhase_normalForm_and_convergence`.
+
+## References
+
+* Alexey Starykh, *Nonlinear Control Synthesis for a Self-energizing Electro-Hydraulic Brake*,
+  arXiv:1005.2694 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -322,7 +327,7 @@ theorem linearIndependent_fderiv_iteratedLieDeriv
     (hrg : 1 < r → ((r - 1 : ℕ) : ℕ∞ω) ≤ ng)
     (hrh : 1 < r → (r : ℕ∞ω) ≤ nh)
     {x : E} (hx : x ∈ U) :
-    LinearIndependent ℝ (fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x) := by
+    LinearIndependent ℝ (fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc
   have hdesc : ∀ (m : ℕ) (_ : m < r), c ⟨r - 1 - m, by omega⟩ = 0 := by
@@ -335,19 +340,19 @@ theorem linearIndependent_fderiv_iteratedLieDeriv
       have heval := DFunLike.congr_fun hc (adIterated f g m x)
       simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul, zero_apply] at heval
-      have hterm : ∑ i : Fin r, c i * fderiv ℝ (iteratedLieDeriv f i.1 h) x (adIterated f g m x) =
+      have hterm : ∑ i : Fin r, c i * fderiv ℝ (iteratedLieDeriv f i.val h) x (adIterated f g m x) =
           c ⟨k, hk_lt⟩ * lieDeriv (adIterated f g m) (iteratedLieDeriv f k h) x := by
         rw [Finset.sum_eq_single ⟨k, hk_lt⟩]
         · rw [lieDeriv_def]
         · intro i _ hik
-          rcases lt_trichotomy i.1 k with hlt | heq | hgt
+          rcases lt_trichotomy i.val k with hlt | heq | hgt
           · have hzero := lieDeriv_adIterated_iteratedLieDeriv_eq_zero hr hU hf hg hh
-              hrf hrg hrh (m := m) (i := i.1) (by omega) hx
+              hrf hrg hrh (m := m) (i := i.val) (by omega) hx
             rw [← lieDeriv_def, hzero, mul_zero]
           · exact absurd (Fin.ext heq) hik
-          · have hm' : r - 1 - i.1 < m := by omega
-            have hci := ih (r - 1 - i.1) hm' (by omega)
-            have hi_eq : (⟨r - 1 - (r - 1 - i.1), by omega⟩ : Fin r) = i := by
+          · have hm' : r - 1 - i.val < m := by omega
+            have hci := ih (r - 1 - i.val) hm' (by omega)
+            have hi_eq : (⟨r - 1 - (r - 1 - i.val), by omega⟩ : Fin r) = i := by
               ext; dsimp; omega
             rw [hi_eq] at hci
             rw [hci, zero_mul]
@@ -363,9 +368,9 @@ theorem linearIndependent_fderiv_iteratedLieDeriv
         · exact (pow_ne_zero m (by norm_num : (-1 : ℝ) ≠ 0)) hpow
         · exact hr.decoupling_ne_zero hx hne
   intro i
-  have hi_eq : (⟨r - 1 - (r - 1 - i.1), by omega⟩ : Fin r) = i := by
+  have hi_eq : (⟨r - 1 - (r - 1 - i.val), by omega⟩ : Fin r) = i := by
     ext; dsimp; omega
-  simpa only [hi_eq] using hdesc (r - 1 - i.1) (by omega)
+  simpa only [hi_eq] using hdesc (r - 1 - i.val) (by omega)
 
 /-- **Dimension bound for nonlinear relative degree**: if `E` is finite-dimensional over `ℝ` and
 `U` is nonempty, then any nonlinear relative degree `r` realized on open `U` by `f, g, h` of
@@ -383,7 +388,7 @@ theorem relDeg_le_finrank [FiniteDimensional ℝ E]
   have hli := linearIndependent_fderiv_iteratedLieDeriv hr hU hf hg hh hrf hrg hrh hx
   have hdual : LinearIndependent ℝ
       ((ContinuousLinearMap.coeLM ℝ : (E →L[ℝ] ℝ) →ₗ[ℝ] Module.Dual ℝ E) ∘
-        fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x) :=
+        fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x) :=
     hli.map' _ (LinearMap.ker_eq_bot.mpr fun _ _ hxy ↦
       ContinuousLinearMap.ext fun v ↦ LinearMap.congr_fun hxy v)
   have hcard := hdual.fintype_card_le_finrank
@@ -404,13 +409,13 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem contDiffAt_of_diffeomorph
     {U : TopologicalSpace.Opens E} {V : TopologicalSpace.Opens G} {n : ℕ∞ω}
     (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, G)⟯ V) {φ : E → G}
-    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = φ x) {x : E} (hx : x ∈ U) :
+    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = φ x) {x : E} (hx : x ∈ U) :
     ContDiffAt ℝ n φ x := by
-  have hsub : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, G) n (fun u : U ↦ φ u.1) := by
+  have hsub : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, G) n (fun u : U ↦ φ u.val) := by
     have hcomp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, G) n (Subtype.val ∘ Φ) :=
-      contMDiff_subtype_val.comp Φ.contMDiff
-    have heq : (fun u : U ↦ φ u.1) = Subtype.val ∘ Φ :=
-      funext fun u ↦ (hφ u.1 u.2).symm
+      contMDiff_subtypeVal.comp Φ.contMDiff
+    have heq : (fun u : U ↦ φ u.val) = Subtype.val ∘ Φ :=
+      funext fun u ↦ (hφ u.val u.property).symm
     rwa [heq]
   exact contMDiffAt_iff_contDiffAt.mp (contMDiffAt_subtype_iff.mp (hsub ⟨x, hx⟩))
 
@@ -419,7 +424,7 @@ differentiable at every `x ∈ U`. -/
 theorem differentiableAt_of_diffeomorph
     {U : TopologicalSpace.Opens E} {V : TopologicalSpace.Opens G} {n : ℕ∞ω}
     (hn : (1 : ℕ∞ω) ≤ n) (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, G)⟯ V) {φ : E → G}
-    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = φ x) {x : E} (hx : x ∈ U) :
+    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = φ x) {x : E} (hx : x ∈ U) :
     DifferentiableAt ℝ φ x :=
   (contDiffAt_of_diffeomorph Φ hφ hx).differentiableAt (ne_of_gt (lt_of_lt_of_le zero_lt_one hn))
 
@@ -429,21 +434,21 @@ theorem differentiableAt_of_diffeomorph
 theorem fderiv_comp_diffeomorph_symm
     {U : TopologicalSpace.Opens E} {V : TopologicalSpace.Opens G} {n : ℕ∞ω}
     (hn : (1 : ℕ∞ω) ≤ n) (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, G)⟯ V) {φ : E → G} {ψ : G → E}
-    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = φ x)
-    (hψ : ∀ (y : G) (hy : y ∈ V), (Φ.symm ⟨y, hy⟩).1 = ψ y)
+    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = φ x)
+    (hψ : ∀ (y : G) (hy : y ∈ V), (Φ.symm ⟨y, hy⟩).val = ψ y)
     {x : E} (hx : x ∈ U) :
     (fderiv ℝ ψ (φ x)).comp (fderiv ℝ φ x) = ContinuousLinearMap.id ℝ E := by
   have hφ_diff : DifferentiableAt ℝ φ x := differentiableAt_of_diffeomorph hn Φ hφ hx
   have hφxV : φ x ∈ V := by
     rw [← hφ x hx]
-    exact (Φ ⟨x, hx⟩).2
+    exact (Φ ⟨x, hx⟩).property
   have hψ_diff : DifferentiableAt ℝ ψ (φ x) :=
     differentiableAt_of_diffeomorph hn Φ.symm hψ hφxV
   have hev : ψ ∘ φ =ᶠ[𝓝 x] id := by
     refine Filter.eventuallyEq_of_mem (U.isOpen.mem_nhds hx) fun z hz ↦ ?_
     have hmemV : φ z ∈ V := by
       rw [← hφ z hz]
-      exact (Φ ⟨z, hz⟩).2
+      exact (Φ ⟨z, hz⟩).property
     change ψ (φ z) = z
     rw [← hψ (φ z) hmemV]
     have hsub : (⟨φ z, hmemV⟩ : V) = Φ ⟨z, hz⟩ := Subtype.ext (hφ z hz).symm
@@ -455,8 +460,8 @@ theorem fderiv_comp_diffeomorph_symm
 theorem fderiv_diffeomorph_comp_symm
     {U : TopologicalSpace.Opens E} {V : TopologicalSpace.Opens G} {n : ℕ∞ω}
     (hn : (1 : ℕ∞ω) ≤ n) (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, G)⟯ V) {φ : E → G} {ψ : G → E}
-    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = φ x)
-    (hψ : ∀ (y : G) (hy : y ∈ V), (Φ.symm ⟨y, hy⟩).1 = ψ y)
+    (hφ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = φ x)
+    (hψ : ∀ (y : G) (hy : y ∈ V), (Φ.symm ⟨y, hy⟩).val = ψ y)
     {y : G} (hy : y ∈ V) :
     (fderiv ℝ φ (ψ y)).comp (fderiv ℝ ψ y) = ContinuousLinearMap.id ℝ G :=
   fderiv_comp_diffeomorph_symm hn Φ.symm hψ hφ hy
@@ -469,31 +474,31 @@ theorem differentiableAt_normalForm_of_diffeomorph
     {n : ℕ∞ω} (hn : (1 : ℕ∞ω) ≤ n)
     (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F × (Fin r → ℝ))⟯ V)
     {f : E → E} {h : E → ℝ} {T : E → F}
-    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x))
+    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x))
     {x : E} (hx : x ∈ U) :
-    DifferentiableAt ℝ T x ∧ ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.1 h) x := by
+    DifferentiableAt ℝ T x ∧ ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.val h) x := by
   have hpair := differentiableAt_of_diffeomorph hn Φ hΦ hx
   refine ⟨hpair.fst, fun i ↦ ?_⟩
   have hpi : DifferentiableAt ℝ (fun y ↦ normalOutputCoord f h r y i) x :=
     (differentiableAt_pi.mp hpair.snd) i
-  have heq : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.1 h :=
+  have heq : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.val h :=
     funext fun y ↦ normalOutputCoord_def f h r y i
   rwa [heq] at hpi
 
 private lemma normalOutputCoord_fderiv_add_smul
     {f g : E → E} {h : E → ℝ} {U : Set E} {r : ℕ}
     (hr : HasNonlinearRelativeDegreeOn f g h U r) {x₀ : E} (hx₀ : x₀ ∈ U) (u : ℝ)
-    (hH : ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.1 h) x₀) :
+    (hH : ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.val h) x₀) :
     fderiv ℝ (normalOutputCoord f h r) x₀ (f x₀ + u • g x₀) =
       Matrix.brunovskyA r *ᵥ normalOutputCoord f h r x₀ +
         (iteratedLieDeriv f r h x₀ + u * lieDeriv g (iteratedLieDeriv f (r - 1) h) x₀) •
           Matrix.brunovskyB r := by
   have hpi_hasFDeriv :
       HasFDerivAt (normalOutputCoord f h r)
-        (ContinuousLinearMap.pi fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.1 h) x₀) x₀ := by
+        (ContinuousLinearMap.pi fun i : Fin r ↦ fderiv ℝ (iteratedLieDeriv f i.val h) x₀) x₀ := by
     rw [hasFDerivAt_pi]
     intro i
-    have hfun : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.1 h :=
+    have hfun : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.val h :=
       funext fun y ↦ normalOutputCoord_def f h r y i
     rw [hfun]
     exact (hH i).hasFDerivAt
@@ -501,13 +506,13 @@ private lemma normalOutputCoord_fderiv_add_smul
   ext i
   simp only [ContinuousLinearMap.pi_apply, map_add, map_smul, ← lieDeriv_def, Pi.add_apply,
     Pi.smul_apply, smul_eq_mul, Matrix.brunovskyA_mulVec, Matrix.brunovskyB_apply]
-  by_cases hi : i.1 + 1 < r
-  · have hg0 : lieDeriv g (iteratedLieDeriv f i.1 h) x₀ = 0 :=
+  by_cases hi : i.val + 1 < r
+  · have hg0 : lieDeriv g (iteratedLieDeriv f i.val h) x₀ = 0 :=
       hr.lieDeriv_g_eq_zero (by omega) hx₀
-    have hne : i.1 + 1 ≠ r := by omega
+    have hne : i.val + 1 ≠ r := by omega
     rw [hg0, mul_zero, add_zero, dite_eq_left hi, ite_eq_right hne, mul_zero, add_zero,
       ← iteratedLieDeriv_succ, normalOutputCoord_def]
-  · have hir : i.1 = r - 1 := by omega
+  · have hir : i.val = r - 1 := by omega
     have hsucc : (r - 1) + 1 = r := by omega
     rw [dite_eq_right hi, hir, ite_eq_left hsucc, mul_one, zero_add, ← iteratedLieDeriv_succ,
       hsucc]
@@ -521,7 +526,7 @@ theorem hasDerivAt_normalForm_of_differentiableAt
     (hr : HasNonlinearRelativeDegreeOn f g h U r) {x : ℝ → E} {u t : ℝ}
     (hxU : x t ∈ U) (hx : HasDerivAt x (f (x t) + u • g (x t)) t)
     (hT : DifferentiableAt ℝ T (x t))
-    (hH : ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.1 h) (x t)) :
+    (hH : ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.val h) (x t)) :
     HasDerivAt (fun s ↦ T (x s)) (lieDeriv f T (x t) + u • lieDeriv g T (x t)) t ∧
       HasDerivAt (fun s ↦ normalOutputCoord f h r (x s))
         (Matrix.brunovskyA r *ᵥ normalOutputCoord f h r (x t) +
@@ -533,11 +538,11 @@ theorem hasDerivAt_normalForm_of_differentiableAt
   intro i
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.brunovskyA_mulVec,
     Matrix.brunovskyB_apply]
-  by_cases hi : i.1 + 1 < r
+  by_cases hi : i.val + 1 < r
   · have hlt := hasDerivAt_normalOutputCoord_lt hr hxU hx hi (hH i)
-    have hne : i.1 + 1 ≠ r := by omega
+    have hne : i.val + 1 ≠ r := by omega
     simpa only [dite_eq_left hi, ite_eq_right hne, mul_zero, add_zero] using hlt
-  · have hir : i.1 + 1 = r := by omega
+  · have hir : i.val + 1 = r := by omega
     have hlast := hasDerivAt_normalOutputCoord_last hx hir (hH ⟨r - 1, by omega⟩)
     simpa only [dite_eq_right hi, ite_eq_left hir, mul_one, zero_add] using hlast
 
@@ -550,7 +555,7 @@ theorem hasDerivAt_normalForm_of_diffeomorph
     (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F × (Fin r → ℝ))⟯ V)
     {f g : E → E} {h : E → ℝ} {T : E → F}
     (hr : HasNonlinearRelativeDegreeOn f g h U r)
-    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x))
+    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x))
     {x : ℝ → E} {u t : ℝ} (hxU : x t ∈ U) (hx : HasDerivAt x (f (x t) + u • g (x t)) t) :
     HasDerivAt (fun s ↦ T (x s)) (lieDeriv f T (x t) + u • lieDeriv g T (x t)) t ∧
       HasDerivAt (fun s ↦ normalOutputCoord f h r (x s))
@@ -571,11 +576,11 @@ theorem hasDerivAt_of_normalForm_diffeomorph
     (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F × (Fin r → ℝ))⟯ V)
     {f g : E → E} {h : E → ℝ} {T : E → F}
     (hr : HasNonlinearRelativeDegreeOn f g h U r)
-    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x))
+    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x))
     {s : Set ℝ} {t u : ℝ} (hs : s ∈ 𝓝 t)
     {η : ℝ → F} {z : ℝ → Fin r → ℝ} {x : ℝ → E}
     (hV : ∀ τ ∈ s, (η τ, z τ) ∈ V)
-    (hx : ∀ (τ : ℝ) (hτ : τ ∈ s), x τ = (Φ.symm ⟨(η τ, z τ), hV τ hτ⟩).1)
+    (hx : ∀ (τ : ℝ) (hτ : τ ∈ s), x τ = (Φ.symm ⟨(η τ, z τ), hV τ hτ⟩).val)
     (hη : HasDerivAt η (lieDeriv f T (x t) + u • lieDeriv g T (x t)) t)
     (hz : HasDerivAt z
       (Matrix.brunovskyA r *ᵥ z t +
@@ -585,16 +590,16 @@ theorem hasDerivAt_of_normalForm_diffeomorph
     HasDerivAt x (f (x t) + u • g (x t)) t := by
   classical
   let φ : E → F × (Fin r → ℝ) := fun y ↦ (T y, normalOutputCoord f h r y)
-  let ψ : F × (Fin r → ℝ) → E := fun p ↦ if hp : p ∈ V then (Φ.symm ⟨p, hp⟩).1 else 0
-  have hψ_eq : ∀ (p : F × (Fin r → ℝ)) (hp : p ∈ V), (Φ.symm ⟨p, hp⟩).1 = ψ p := by
+  let ψ : F × (Fin r → ℝ) → E := fun p ↦ if hp : p ∈ V then (Φ.symm ⟨p, hp⟩).val else 0
+  have hψ_eq : ∀ (p : F × (Fin r → ℝ)) (hp : p ∈ V), (Φ.symm ⟨p, hp⟩).val = ψ p := by
     intro p hp
     dsimp only [ψ]
     split_ifs
     rfl
   have ht : t ∈ s := mem_of_mem_nhds hs
   let xₜ : U := Φ.symm ⟨(η t, z t), hV t ht⟩
-  have hxt_eq : x t = xₜ.1 := hx t ht
-  have hxU : x t ∈ U := hxt_eq ▸ xₜ.2
+  have hxt_eq : x t = xₜ.val := hx t ht
+  have hxU : x t ∈ U := hxt_eq ▸ xₜ.property
   have hηz_eq : (η t, z t) = φ (x t) := by
     have hsub : (⟨(η t, z t), hV t ht⟩ : V) = Φ ⟨x t, hxU⟩ := by
       have hxt_sub : (⟨x t, hxU⟩ : U) = xₜ := Subtype.ext hxt_eq
@@ -607,7 +612,7 @@ theorem hasDerivAt_of_normalForm_diffeomorph
   have hH_pi : DifferentiableAt ℝ (normalOutputCoord f h r) (x t) := by
     rw [differentiableAt_pi]
     intro i
-    have heq : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.1 h :=
+    have heq : (fun y ↦ normalOutputCoord f h r y i) = iteratedLieDeriv f i.val h :=
       funext fun y ↦ normalOutputCoord_def f h r y i
     rw [heq]
     exact hH i
@@ -659,7 +664,7 @@ theorem hasDerivAt_iff_normalForm_diffeomorph
     (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F × (Fin r → ℝ))⟯ V)
     {f g : E → E} {h : E → ℝ} {T : E → F}
     (hr : HasNonlinearRelativeDegreeOn f g h U r)
-    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x))
+    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x))
     {s : Set ℝ} {t u : ℝ} (hs : s ∈ 𝓝 t)
     {x : ℝ → E} {η : ℝ → F} {z : ℝ → Fin r → ℝ}
     (hxU : ∀ τ ∈ s, x τ ∈ U)
@@ -686,8 +691,8 @@ theorem hasDerivAt_iff_normalForm_diffeomorph
   · rintro ⟨hη_d, hz_d⟩
     have hV : ∀ τ ∈ s, (η τ, z τ) ∈ V := fun τ hτ ↦ by
       rw [hηz τ hτ, ← hΦ (x τ) (hxU τ hτ)]
-      exact (Φ ⟨x τ, hxU τ hτ⟩).2
-    have hpull : ∀ (τ : ℝ) (hτ : τ ∈ s), x τ = (Φ.symm ⟨(η τ, z τ), hV τ hτ⟩).1 := by
+      exact (Φ ⟨x τ, hxU τ hτ⟩).property
+    have hpull : ∀ (τ : ℝ) (hτ : τ ∈ s), x τ = (Φ.symm ⟨(η τ, z τ), hV τ hτ⟩).val := by
       intro τ hτ
       have hsub : (⟨(η τ, z τ), hV τ hτ⟩ : V) = Φ ⟨x τ, hxU τ hτ⟩ :=
         Subtype.ext ((hηz τ hτ).trans (hΦ (x τ) (hxU τ hτ)).symm)
@@ -703,7 +708,7 @@ theorem hasDerivAt_normalForm_feedbackLinearizing
     (hr : HasNonlinearRelativeDegreeOn f g h U r) {x : ℝ → E} {t ν : ℝ}
     (hxU : x t ∈ U)
     (hx : HasDerivAt x (f (x t) + feedbackLinearizingInput f g h r (x t) ν • g (x t)) t)
-    (hH : ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.1 h) (x t)) :
+    (hH : ∀ i : Fin r, DifferentiableAt ℝ (iteratedLieDeriv f i.val h) (x t)) :
     HasDerivAt (fun s ↦ normalOutputCoord f h r (x s))
       (Matrix.brunovskyA r *ᵥ normalOutputCoord f h r (x t) + ν • Matrix.brunovskyB r) t := by
   have hnf := (hasDerivAt_normalForm_of_differentiableAt hr hxU hx
@@ -719,7 +724,7 @@ theorem hasDerivAt_normalForm_feedbackLinearizing_of_diffeomorph
     (Φ : U ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F × (Fin r → ℝ))⟯ V)
     {f g : E → E} {h : E → ℝ} {T : E → F}
     (hr : HasNonlinearRelativeDegreeOn f g h U r)
-    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).1 = (T x, normalOutputCoord f h r x))
+    (hΦ : ∀ (x : E) (hx : x ∈ U), (Φ ⟨x, hx⟩).val = (T x, normalOutputCoord f h r x))
     {x : ℝ → E} {t ν : ℝ} (hxU : x t ∈ U)
     (hx : HasDerivAt x (f (x t) + feedbackLinearizingInput f g h r (x t) ν • g (x t)) t) :
     HasDerivAt (fun s ↦ normalOutputCoord f h r (x s))
@@ -812,7 +817,7 @@ noncomputable def witnessNormalDiffeomorph :
 
 private lemma witnessNormalDiffeomorph_eq (f : (Fin 2 → ℝ) → (Fin 2 → ℝ)) (x : Fin 2 → ℝ)
     (hx : x ∈ (⊤ : TopologicalSpace.Opens (Fin 2 → ℝ))) :
-    (witnessNormalDiffeomorph ⟨x, hx⟩).1 =
+    (witnessNormalDiffeomorph ⟨x, hx⟩).val =
       (witnessInternalCoord x, normalOutputCoord f witnessInternalOutput 1 x) :=
   Prod.ext rfl (by ext i; fin_cases i; rfl)
 

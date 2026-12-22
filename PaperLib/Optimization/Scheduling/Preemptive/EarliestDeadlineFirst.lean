@@ -49,6 +49,11 @@ of a finite set of blocked/unavailable unit time slots $B \subset \mathbb{N}$:
 
 Corresponds to W. A. Horn, *Some simple scheduling algorithms*, Naval Research Logistics Quarterly
 21 (1974), 177–185 (Section 2, preemptive unit-slot EDF feasibility with unavailable intervals).
+
+## References
+
+* Artem Fomin, Boris Goldengorin, *An efficient model for the preemptive single machine
+  scheduling of equal-length jobs*, arXiv:2012.08152 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

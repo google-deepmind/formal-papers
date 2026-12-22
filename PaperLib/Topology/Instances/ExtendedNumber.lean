@@ -6,7 +6,7 @@ public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
 
 import Mathlib.Topology.Instances.ENNReal.ENatENNReal
-import TauCeti.Order.Filter.ENNReal
+import Mathlib.Order.Filter.ENNReal
 
 /-!
 # Extended Number Systems: Compactification, Birational Order Homeomorphism, and Regularization
@@ -33,7 +33,7 @@ half-line `ℝ≥0∞` in their canonical order topologies:
    `EReal.image_coe_birationalHomeomorphIcc_range_ennreal`).
 3. **Filter-free extended limit inequalities and Hausdorff–Baier infimal Lipschitz envelopes**:
    finite-sum `limsup` subadditivity `ENNReal.limsup_finset_sum_le` along arbitrary filters
-   (without `CountableInterFilter`, extending `ENNReal.limsup_add_le'`) with strict-inequality
+   (without `CountableInterFilter`, extending `ENNReal.limsup_add_le`) with strict-inequality
    witness `ENNReal.limsup_add_lt_add_limsup_even_odd`; finite-sum `liminf` superadditivity and
    guarded finite-sum `limsup` subadditivity on `EReal` (`EReal.sum_liminf_le_liminf_sum`,
    `EReal.limsup_finset_sum_le`); and the infimal `k`-Lipschitz envelope
@@ -388,8 +388,8 @@ private lemma birationalToIcc_birationalOfIcc (y : Icc (-1 : ℝ) 1) :
     rw [hy, birationalOfIcc_one]
     ext
     rfl
-  have hlt1 : -1 < (y : ℝ) := lt_of_le_of_ne y.2.1 (Ne.symm h1)
-  have hlt2 : (y : ℝ) < 1 := lt_of_le_of_ne y.2.2 h2
+  have hlt1 : -1 < (y : ℝ) := lt_of_le_of_ne y.property.1 (Ne.symm h1)
+  have hlt2 : (y : ℝ) < 1 := lt_of_le_of_ne y.property.2 h2
   have habs_lt : |(y : ℝ)| < 1 := abs_lt.mpr ⟨hlt1, hlt2⟩
   have hden : (0 : ℝ) < 1 - |(y : ℝ)| := by linarith
   ext
@@ -553,7 +553,7 @@ theorem image_coe_birationalHomeomorphIcc_Ici_zero :
     have h0 : (0 : ℝ) ≤ (birationalHomeomorphIcc z : ℝ) := by
       rw [← coe_birationalHomeomorphIcc_zero]
       exact Subtype.coe_le_coe.mpr (birationalOrderIsoIcc.monotone hz)
-    exact ⟨h0, (birationalHomeomorphIcc z).2.2⟩
+    exact ⟨h0, (birationalHomeomorphIcc z).property.2⟩
   · rintro ⟨hr0, hr1⟩
     let y : Icc (-1 : ℝ) 1 := ⟨r, by linarith, hr1⟩
     refine ⟨birationalHomeomorphIcc.symm y, ?_, ?_⟩
@@ -653,7 +653,7 @@ theorem limsup_finset_sum_le {ι κ : Type*} {l : Filter ι} (S : Finset κ) (u 
   | empty => simp
   | insert s₀ S hs₀ ih =>
     simp only [Finset.sum_insert hs₀]
-    exact (ENNReal.limsup_add_le' (u s₀) (fun i ↦ ∑ s ∈ S, u s i)).trans (add_le_add le_rfl ih)
+    exact (ENNReal.limsup_add_le (u s₀) (fun i ↦ ∑ s ∈ S, u s i)).trans (add_le_add le_rfl ih)
 
 /-- Concrete strict-inequality witness for `limsup` subadditivity along `Filter.atTop` on `ℕ`: the
 two alternating `0`/`1`-valued sequences sum to the constant `1`, so `limsup (u + v) = 1 < 2 =

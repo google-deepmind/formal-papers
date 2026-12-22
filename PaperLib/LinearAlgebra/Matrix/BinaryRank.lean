@@ -29,6 +29,11 @@ complement rank criterion, the Brualdi--Manber--Ross theorem, and sharpness witn
   `Matrix.rank_eq_rank_zoComplement_iff`, `Matrix.IsZeroOneRegular.rank_eq_rank_zoComplement`.
 - `Matrix.cyclicAdjFour`, `Matrix.cyclicAdjFour_rank_and_binaryRank`,
   `Matrix.zoComplement_one_fin3_zmod2_rank_ne`.
+
+## References
+
+* Ishay Haviv, Michal Parnas, *The Binary Rank of Circulant Block Matrices*, arXiv:2204.08942
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,8 +310,8 @@ private lemma exists_isOnesRectPartition_aux [Finite m] [Finite n] [One R]
   cases nonempty_fintype m; cases nonempty_fintype n
   let S : Finset (m × n) := Finset.univ.filter fun p ↦ M p.1 p.2 = 1
   let e : Fin S.card ≃ S := S.equivFin.symm
-  exact ⟨S.card, fun l ↦ {(e l).1.1}, fun l ↦ {(e l).1.2},
-    fun l _ _ h₁ h₂ ↦ h₁ ▸ h₂ ▸ (Finset.mem_filter.mp (e l).2).2,
+  exact ⟨S.card, fun l ↦ {(e l).val.1}, fun l ↦ {(e l).val.2},
+    fun l _ _ h₁ h₂ ↦ h₁ ▸ h₂ ▸ (Finset.mem_filter.mp (e l).property).2,
     fun _ _ _ _ h₁ h₂ hi₂ hj₂ ↦ e.injective (Subtype.ext (Prod.ext (h₁ ▸ hi₂) (h₂ ▸ hj₂))),
     fun i j hij ↦ ⟨e.symm ⟨(i, j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij⟩⟩,
       by simp, by simp⟩⟩
@@ -341,7 +346,7 @@ private lemma IsOnesRectPartition.of_le [One R] {M : Matrix m n R}
   · intro l₁ l₂ i j hi₁ hj₁ hi₂ hj₂; dsimp only at hi₁ hj₁ hi₂ hj₂
     split_ifs at hi₁ hj₁ with h₁
     · split_ifs at hi₂ hj₂ with h₂
-      · exact Fin.ext (congrArg (·.1) (hP.eq_of_mem hi₁ hj₁ hi₂ hj₂))
+      · exact Fin.ext (congrArg (·.val) (hP.eq_of_mem hi₁ hj₁ hi₂ hj₂))
       · exact False.elim hi₂
     · exact False.elim hi₁
   · intro i j hij; obtain ⟨l, hi, hj⟩ := hP.exists_mem hij
@@ -374,10 +379,10 @@ theorem isIsolationSet_def [Zero R] [One R] (M : Matrix m n R) (S : Finset (m ×
 theorem IsIsolationSet.card_le_binaryRank [Fintype m] [Fintype n] [Zero R] [One R] [NeZero (1 : R)]
     {M : Matrix m n R} {S : Finset (m × n)} (hS : M.IsIsolationSet S) : S.card ≤ M.binaryRank := by
   obtain ⟨A, B, hP⟩ := exists_isOnesRectPartition_binaryRank M
-  choose φ hφ using fun p : S ↦ hP.exists_mem (hS.1 p.1 p.2)
+  choose φ hφ using fun p : S ↦ hP.exists_mem (hS.1 p.val p.property)
   have hφ_inj : Function.Injective φ := fun p₁ p₂ heq ↦ by
     by_contra hne; have hp₁ := hφ p₁; have hp₂ := hφ p₂; rw [heq] at hp₁
-    rcases hS.2 p₁.1 p₁.2 p₂.1 p₂.2 (Subtype.coe_ne_coe.mpr hne) with h0 | h0 <;>
+    rcases hS.2 p₁.val p₁.property p₂.val p₂.property (Subtype.coe_ne_coe.mpr hne) with h0 | h0 <;>
       [exact one_ne_zero ((hP.apply_eq_one hp₁.1 hp₂.2).symm.trans h0);
        exact one_ne_zero ((hP.apply_eq_one hp₂.1 hp₁.2).symm.trans h0)]
   simpa using Fintype.card_le_of_injective φ hφ_inj
@@ -398,11 +403,11 @@ theorem IsOnesRectPartition.binaryRank_sub_sum_rectMatrix_add_le
   let g : Fin (d - ℓ) ≃ U := (U.equivFin.trans (finCongr hU_card)).symm
   suffices hle : (M - ∑ s : Fin ℓ, rectMatrix (A (f s)) (B (f s))).binaryRank ≤ d - ℓ by omega
   rw [binaryRank_le_iff_exists_isOnesRectPartition]
-  refine ⟨fun r ↦ A (g r).1, fun r ↦ B (g r).1, ?_,
+  refine ⟨fun r ↦ A (g r).val, fun r ↦ B (g r).val, ?_,
     fun _ _ _ _ hi₁ hj₁ hi₂ hj₂ ↦ g.injective (Subtype.ext (hP.eq_of_mem hi₁ hj₁ hi₂ hj₂)), ?_⟩
   · intro r i j hi hj; rw [Matrix.sub_apply, Matrix.sum_apply, hP.apply_eq_one hi hj]
     rw [Finset.sum_eq_zero fun s _ ↦ rectMatrix_apply_of_not_mem fun h ↦
-      (Finset.mem_sdiff.mp (g r).2).2 (hP.eq_of_mem h.1 h.2 hi hj ▸
+      (Finset.mem_sdiff.mp (g r).property).2 (hP.eq_of_mem h.1 h.2 hi hj ▸
         Finset.mem_image_of_mem f (Finset.mem_univ s)), sub_zero]
   · intro i j hij; rw [Matrix.sub_apply, Matrix.sum_apply] at hij
     have hno_s : ∀ s : Fin ℓ, ¬ (i ∈ A (f s) ∧ j ∈ B (f s)) := fun s₀ ⟨hi₀, hj₀⟩ ↦ by
@@ -617,8 +622,8 @@ theorem binaryRank_blockDiagonal' {ι : Type*} {μ ν : ι → Type*}
     have hBi_le : ∀ i : ι, (B i).binaryRank ≤ (L i).card := fun i ↦ by
       rw [binaryRank_le_iff_exists_isOnesRectPartition]
       let φ : Fin (L i).card ≃ L i := (L i).equivFin.symm
-      refine ⟨fun s ↦ {u : μ i | (⟨i, u⟩ : Σ k, μ k) ∈ A (φ s).1},
-        fun s ↦ {v : ν i | (⟨i, v⟩ : Σ k, ν k) ∈ C (φ s).1},
+      refine ⟨fun s ↦ {u : μ i | (⟨i, u⟩ : Σ k, μ k) ∈ A (φ s).val},
+        fun s ↦ {v : ν i | (⟨i, v⟩ : Σ k, ν k) ∈ C (φ s).val},
         fun _ _ _ hu hv ↦ by simpa [blockDiagonal'_apply_eq] using hP.apply_eq_one hu hv,
         fun _ _ _ _ hu₁ hv₁ hu₂ hv₂ ↦ φ.injective (Subtype.ext (hP.eq_of_mem hu₁ hv₁ hu₂ hv₂)), ?_⟩
       intro u v huv
@@ -792,7 +797,7 @@ theorem IsZeroOneRegular.zoComplement [Fintype n] [AddCommGroupWithOne R] [NeZer
 
 /-- **Ryser's Complement Rank Criterion**: over any field `K`, `M.rank = M.zoComplement.rank` iff
 the all-ones vector lies in the row space of `M` iff it lies in that of `M.zoComplement`. -/
-theorem rank_eq_rank_zoComplement_iff {K : Type*} [Field K] [Finite m] [Fintype n]
+theorem rank_eq_rank_zoComplement_iff {K : Type*} [Field K] [Finite m] [Finite n]
     (M : Matrix m n K) : M.rank = M.zoComplement.rank ↔
       ((fun _ : n ↦ (1 : K)) ∈ Submodule.span K (Set.range M.row) ↔
         (fun _ : n ↦ (1 : K)) ∈ Submodule.span K (Set.range M.zoComplement.row)) := by
@@ -811,8 +816,8 @@ theorem rank_eq_rank_zoComplement_iff {K : Type*} [Field K] [Finite m] [Fintype 
       Submodule.span K (Set.range M.zoComplement.borderOnesRow.row) :=
     le_antisymm (by simpa [zoComplement_zoComplement] using hspan_le M.zoComplement) (hspan_le M)
   have hborder : M.borderOnesRow.rank = M.zoComplement.borderOnesRow.rank := by
-    rw [M.borderOnesRow.rank_eq_finrank_span_row,
-      M.zoComplement.borderOnesRow.rank_eq_finrank_span_row, hspan_eq]
+    rw [← M.borderOnesRow.finrank_span_range_row,
+      ← M.zoComplement.borderOnesRow.finrank_span_range_row, hspan_eq]
   have hM_le := M.rank_le_rank_borderOnesRow; have hM_ub := M.rank_borderOnesRow_le_rank_succ
   have hM_iff : M.borderOnesRow.rank = M.rank ↔
       (fun _ : n ↦ (1 : K)) ∈ Submodule.span K (Set.range M.row) := M.rank_borderOnesRow_eq_rank_iff
@@ -891,8 +896,8 @@ theorem cyclicAdjFour_rank_and_binaryRank :
     have hlow := hiso.card_le_binaryRank; have hhigh := binaryRank_le_card_left cyclicAdjFour
     rw [hS_card] at hlow; rw [Fintype.card_fin] at hhigh; omega
   have hrank : cyclicAdjFour.rank = 3 := by
-    rw [cyclicAdjFour.rank_eq_finrank_span_row]
-    let f : Fin 3 → Fin 4 → ℚ := fun k ↦ cyclicAdjFour.row ⟨k.1, by omega⟩
+    rw [← cyclicAdjFour.finrank_span_range_row]
+    let f : Fin 3 → Fin 4 → ℚ := fun k ↦ cyclicAdjFour.row ⟨k.val, by omega⟩
     have hspan : Submodule.span ℚ (Set.range cyclicAdjFour.row) =
         Submodule.span ℚ (Set.range f) := by
       apply le_antisymm <;> refine Submodule.span_le.mpr ?_
@@ -906,7 +911,7 @@ theorem cyclicAdjFour_rank_and_binaryRank :
           exact add_mem
             (sub_mem (Submodule.subset_span ⟨0, rfl⟩) (Submodule.subset_span ⟨1, rfl⟩))
             (Submodule.subset_span ⟨2, rfl⟩)
-      · rintro v ⟨k, rfl⟩; exact Submodule.subset_span ⟨⟨k.1, by omega⟩, rfl⟩
+      · rintro v ⟨k, rfl⟩; exact Submodule.subset_span ⟨⟨k.val, by omega⟩, rfl⟩
     have hli : LinearIndependent ℚ f := by
       rw [Fintype.linearIndependent_iff]; intro c hc
       have h0 := congrFun hc 0; have h1 := congrFun hc 1; have h2 := congrFun hc 2

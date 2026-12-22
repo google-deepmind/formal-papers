@@ -547,7 +547,7 @@ theorem probReal_movingBoundaryPassageTime_Ico_eq_integral_flux
         · exact Or.inr hge
       · rintro (⟨h1, _⟩ | h2)
         · exact h1
-        · exact (WithTop.coe_le_coe.mpr (Subtype.mk_le_mk.mpr hs₁₂.le)).trans h2
+        · exact (WithTop.coe_le_coe.mpr (show snn₁ ≤ snn₂ from hs₁₂.le)).trans h2
     have hE_meas : MeasurableSet E :=
       (measurableSet_le measurable_const hτ_meas).inter (measurableSet_lt hτ_meas measurable_const)
     have hE₂_meas : MeasurableSet E₂ := measurableSet_le measurable_const hτ_meas

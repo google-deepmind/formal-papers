@@ -9,31 +9,33 @@ public import PaperLib.Combinatorics.SpectralGraph.LaplacianMoments
 public import PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Laplacian Eigenvalue Partial Sums, Upper Bounds, and Brouwer's Conjecture
 
 This module develops spectral infrastructure for combinatorial graph Laplacian eigenvalue partial
 sums $S_k(G) = \sum_{i < k} \mu_i(G)$ (where $\mu_0(G) \ge \mu_1(G) \ge \dots \ge \mu_{n-1}(G) = 0$
-are the decreasingly sorted eigenvalues of `G.lapMatrix ℝ`) and establishes the canonical `Prop`
-statement of Brouwer's Laplacian eigenvalue sum conjecture together with unconditional base cases
-and sharpness witnesses:
+are the decreasingly sorted eigenvalues `G.lapEigenvalues` of `G.lapMatrix ℝ`) and establishes the
+canonical `Prop` statement of Brouwer's Laplacian eigenvalue sum conjecture together with
+unconditional base cases and sharpness witnesses:
 
 1. **All-ones matrix spectrum (`Matrix`)**: symmetry, Hermitianness, positive semidefiniteness,
    rank at most `1`, trace `Fintype.card V`, and exact sorted spectrum `|V|, 0, ..., 0` for
    `Matrix.of (fun _ _ : V ↦ (1 : ℝ))`.
-2. **Edge-count upper bound on `SimpleGraph.maxLapEigenvalue`**: proves
-   `SimpleGraph.maxLapEigenvalue_le_card_edgeFinset_add_one` ($\mu_0(G) \le |E(G)| + 1$) by
+2. **Edge-count upper bound on `SimpleGraph.largestLapEigenvalue`**: proves
+   `SimpleGraph.largestLapEigenvalue_le_card_edgeFinset_add_one` ($\mu_0(G) \le |E(G)| + 1$) by
    restricting a maximum Laplacian eigenvector to a connected component, applying
-   `SimpleGraph.maxLapEigenvalue_le_card` from
+   `SimpleGraph.lapEigenvalues_le_card` from
    `PaperLib.Combinatorics.SpectralGraph.ConnectivityBounds`, and invoking the spanning-tree
    lower bound $|C| \le |E(G[C])| + 1$.
 3. **Laplacian eigenvalue partial sums (`SimpleGraph.laplacianEigenvalueSum`)**: defines
-   `SimpleGraph.laplacianEigenvalueSum` classically so consumers need no `[DecidableEq V]` or
-   `[DecidableRel G.Adj]` on the definition, proves its `Fin k` sum formula, base evaluations at
-   `0` and `1`, nonnegativity, monotonicity, full-trace and `(n - 1)`-partial-sum identities
-   $S_k(G) = 2 |E(G)|$ for $k \ge n - 1$, exact evaluations on `⊥` and `⊤` (via Weyl's additive
-   inequalities applied to `L(K_n) + J = n • I`), and graph isomorphism invariance.
+   `SimpleGraph.laplacianEigenvalueSum` classically over `SimpleGraph.lapEigenvalues` so consumers
+   need no `[DecidableEq V]` or `[DecidableRel G.Adj]` on the definition, proves its `Fin k` sum
+   formula, base evaluations at `0` and `1`, nonnegativity, monotonicity, full-trace and
+   `(n - 1)`-partial-sum identities $S_k(G) = 2 |E(G)|$ for $k \ge n - 1$, exact evaluations on
+   `⊥` and `⊤` (via Weyl's additive inequalities applied to `L(K_n) + J = n • I`), and graph
+   isomorphism invariance.
 4. **Canonical Brouwer's Conjecture predicates, unconditional base cases, and witnesses**:
    defines `SimpleGraph.SatisfiesBrouwerBound`, `SimpleGraph.SatisfiesBrouwerConjecture`, and
    `SimpleGraph.BrouwerConjecture` (A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*,
@@ -49,8 +51,8 @@ and sharpness witnesses:
   `Matrix.posSemidef_of_one_real`, `Matrix.rank_of_one_le_one`, `Matrix.trace_of_one`,
   `Matrix.eigenvalues₀_of_one_of_pos`, `Matrix.eigenvalues₀_of_one_zero`.
 - **Edge-count maximum Laplacian eigenvalue bound**:
-  `SimpleGraph.maxLapEigenvalue_le_card_edgeFinset_add_one` (reusing
-  `SimpleGraph.maxLapEigenvalue_le_card` from `ConnectivityBounds`).
+  `SimpleGraph.largestLapEigenvalue_le_card_edgeFinset_add_one` (reusing
+  `SimpleGraph.lapEigenvalues_le_card` from `ConnectivityBounds`).
 - **Laplacian eigenvalue partial sums**: `SimpleGraph.laplacianEigenvalueSum`,
   `SimpleGraph.laplacianEigenvalueSum_def`, `SimpleGraph.laplacianEigenvalueSum_eq_sum_fin`,
   `SimpleGraph.laplacianEigenvalueSum_isEmpty`, `SimpleGraph.laplacianEigenvalueSum_zero`,
@@ -79,6 +81,11 @@ and sharpness witnesses:
   `SimpleGraph.satisfiesBrouwerConjecture_top_fin_four`,
   `SimpleGraph.satisfiesBrouwerConjecture_pathGraph_three`,
   `SimpleGraph.satisfiesBrouwerConjecture_cycleGraph_four`.
+
+## References
+
+* Slobodan Filipovski, *A partial proof of the Brouwer's conjecture*, arXiv:2412.12952 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,7 +118,7 @@ theorem posSemidef_of_one_real (V : Type*) [Finite V] :
   exact sq_nonneg _
 
 /-- The all-ones real matrix `Matrix.of (fun _ _ : V ↦ (1 : ℝ))` has rank at most `1`. -/
-theorem rank_of_one_le_one (V : Type*) [Fintype V] :
+theorem rank_of_one_le_one (V : Type*) [Finite V] :
     (Matrix.of fun _ _ : V ↦ (1 : ℝ)).rank ≤ 1 := by
   rw [show (Matrix.of fun _ _ : V ↦ (1 : ℝ)) =
       Matrix.vecMulVec (fun _ : V ↦ (1 : ℝ)) (fun _ : V ↦ (1 : ℝ)) from
@@ -154,7 +161,7 @@ end AllOnesSpectrum
 
 end Matrix
 
-/-! ### 2. Edge-Count Upper Bound on `SimpleGraph.maxLapEigenvalue` -/
+/-! ### 2. Edge-Count Upper Bound on `SimpleGraph.largestLapEigenvalue` -/
 
 namespace SimpleGraph
 
@@ -163,82 +170,80 @@ section MaxLapBounds
 private lemma lapMatrix_toSimpleGraph_mulVec {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (c : G.ConnectedComponent) [Fintype c]
     [DecidableEq c] [DecidableRel c.toSimpleGraph.Adj] (u : V → ℝ) (x : c) :
-    (c.toSimpleGraph.lapMatrix ℝ *ᵥ (fun y : c ↦ u y.1)) x = (G.lapMatrix ℝ *ᵥ u) x.1 := by
+    (c.toSimpleGraph.lapMatrix ℝ *ᵥ (fun y : c ↦ u y.val)) x = (G.lapMatrix ℝ *ᵥ u) x.val := by
   classical
   rw [lapMatrix_mulVec_apply', lapMatrix_mulVec_apply']
   symm
-  refine Finset.sum_nbij' (fun y ↦ if h : y ∈ c then ⟨y, h⟩ else x) (fun y ↦ y.1)
+  refine Finset.sum_nbij' (fun y ↦ if h : y ∈ c then ⟨y, h⟩ else x) (fun y ↦ y.val)
     ?_ ?_ ?_ ?_ ?_
   · intro y hy
-    have hadj : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.property hadj
     simp only [hyc, ↓reduceDIte]
     exact (c.toSimpleGraph.mem_neighborFinset x ⟨y, hyc⟩).mpr hadj
   · intro y hy
-    exact (G.mem_neighborFinset x.1 y.1).mpr ((c.toSimpleGraph.mem_neighborFinset x y).mp hy)
+    exact (G.mem_neighborFinset x.val y.val).mpr ((c.toSimpleGraph.mem_neighborFinset x y).mp hy)
   · intro y hy
-    have hadj : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.property hadj
     simp [hyc]
   · intro y _
-    simp [y.2]
+    simp [y.property]
   · intro y hy
-    have hadj : G.Adj x.1 y := (G.mem_neighborFinset x.1 y).mp hy
-    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.2 hadj
+    have hadj : G.Adj x.val y := (G.mem_neighborFinset x.val y).mp hy
+    have hyc : y ∈ c := c.mem_supp_of_adj_mem_supp x.property hadj
     simp [hyc]
 
-/-- Edge-count upper bound: for every finite simple graph `G`,
-`G.maxLapEigenvalue ≤ (#G.edgeFinset : ℝ) + 1`. -/
-theorem maxLapEigenvalue_le_card_edgeFinset_add_one {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    G.maxLapEigenvalue ≤ (#G.edgeFinset : ℝ) + 1 := by
+/-- Edge-count upper bound: for every finite simple graph `G` on a nonempty vertex type,
+`G.largestLapEigenvalue ≤ (#G.edgeFinset : ℝ) + 1`. -/
+theorem largestLapEigenvalue_le_card_edgeFinset_add_one {V : Type*} [Fintype V] [DecidableEq V]
+    [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.largestLapEigenvalue ≤ (#G.edgeFinset : ℝ) + 1 := by
   have hedge_card : Nat.card G.edgeSet = #G.edgeFinset := by
     rw [Nat.card_eq_fintype_card, ← edgeFinset_card]
-  classical
-  by_cases hne : Nonempty V
-  · have hpos : 0 < Fintype.card V := Fintype.card_pos
-    let hH := G.isHermitian_lapMatrix ℝ
-    let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
-    let i₀ : V := e ⟨0, hpos⟩
-    let u : V → ℝ := ⇑(hH.eigenvectorBasis i₀)
-    have hu_ne : u ≠ 0 :=
-      (WithLp.ofLp_eq_zero 2).ne.2 (hH.eigenvectorBasis.orthonormal.ne_zero i₀)
-    have hu_eig : G.lapMatrix ℝ *ᵥ u = G.maxLapEigenvalue • u := by
-      have heig := hH.mulVec_eigenvectorBasis i₀
-      have hval : hH.eigenvalues i₀ = G.maxLapEigenvalue := by
-        rw [maxLapEigenvalue_def]
-        simp [hpos, i₀, e, hH.eigenvalues_apply_equivOfCardEq]
-      rwa [hval] at heig
-    obtain ⟨v₀, hv₀⟩ := Function.ne_iff.mp hu_ne
-    let c : G.ConnectedComponent := G.connectedComponentMk v₀
-    let _ : Fintype c := Fintype.ofFinite c
-    let v : c → ℝ := fun y ↦ u y.1
-    have hv_ne : v ≠ 0 := Function.ne_iff.mpr ⟨⟨v₀, rfl⟩, hv₀⟩
-    have hv_eig : c.toSimpleGraph.lapMatrix ℝ *ᵥ v = G.maxLapEigenvalue • v := by
-      ext y
-      rw [lapMatrix_toSimpleGraph_mulVec G c u y, hu_eig]
-      rfl
-    have hle_comp : G.maxLapEigenvalue ≤ c.toSimpleGraph.maxLapEigenvalue :=
-      le_maxLapEigenvalue_of_eigenvector c.toSimpleGraph hv_ne hv_eig
-    have hcomp_card : c.toSimpleGraph.maxLapEigenvalue ≤ (Fintype.card c : ℝ) :=
-      maxLapEigenvalue_le_card c.toSimpleGraph
-    have hedge_le : Nat.card c.toSimpleGraph.edgeSet ≤ Nat.card G.edgeSet := by
-      refine Nat.card_le_card_of_injective
-        (fun e ↦ ⟨Sym2.map Subtype.val e.1, ?_⟩) ?_
-      · rcases e with ⟨s, hs⟩
-        induction s using Sym2.ind with | _ x y => exact hs
-      · intro e₁ e₂ heq
-        exact Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val heq))
-    have hcard_le : Fintype.card c ≤ #G.edgeFinset + 1 := by
-      rw [← Nat.card_eq_fintype_card, ← hedge_card]
-      exact c.connected_toSimpleGraph.card_vert_le_card_edgeSet_add_one.trans
-        (Nat.add_le_add_right hedge_le 1)
-    have hcard_real : (Fintype.card c : ℝ) ≤ (#G.edgeFinset : ℝ) + 1 := by
-      exact_mod_cast hcard_le
-    exact hle_comp.trans (hcomp_card.trans hcard_real)
-  · have : IsEmpty V := not_nonempty_iff.mp hne
-    rw [maxLapEigenvalue_isEmpty]
-    positivity
+  have hpos : 0 < Fintype.card V := Fintype.card_pos
+  let hH := G.isHermitian_lapMatrix ℝ
+  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
+  let i₀ : V := e ⟨0, hpos⟩
+  let u : V → ℝ := ⇑(hH.eigenvectorBasis i₀)
+  have hu_ne : u ≠ 0 :=
+    (WithLp.ofLp_eq_zero 2).ne.2 (hH.eigenvectorBasis.orthonormal.ne_zero i₀)
+  have hu_eig : G.lapMatrix ℝ *ᵥ u = G.largestLapEigenvalue • u := by
+    have heig := hH.mulVec_eigenvectorBasis i₀
+    have hval : hH.eigenvalues i₀ = G.largestLapEigenvalue := by
+      rw [largestLapEigenvalue_def, lapEigenvalues_def]
+      exact hH.eigenvalues_apply_equivOfCardEq ⟨0, hpos⟩
+    rwa [hval] at heig
+  obtain ⟨v₀, hv₀⟩ := Function.ne_iff.mp hu_ne
+  let c : G.ConnectedComponent := G.connectedComponentMk v₀
+  have : Nonempty c := ⟨⟨v₀, rfl⟩⟩
+  let _ : Fintype c := Fintype.ofFinite c
+  let _ : DecidableRel c.toSimpleGraph.Adj := Classical.decRel _
+  let v : c → ℝ := fun y ↦ u y.val
+  have hv_ne : v ≠ 0 := Function.ne_iff.mpr ⟨⟨v₀, rfl⟩, hv₀⟩
+  have hv_eig : c.toSimpleGraph.lapMatrix ℝ *ᵥ v = G.largestLapEigenvalue • v := by
+    ext y
+    rw [lapMatrix_toSimpleGraph_mulVec G c u y, hu_eig]
+    rfl
+  have hle_comp : G.largestLapEigenvalue ≤ c.toSimpleGraph.largestLapEigenvalue :=
+    le_largestLapEigenvalue_of_eigenvector c.toSimpleGraph hv_ne hv_eig
+  have hcomp_card : c.toSimpleGraph.largestLapEigenvalue ≤ (Fintype.card c : ℝ) := by
+    rw [largestLapEigenvalue_def]
+    exact c.toSimpleGraph.lapEigenvalues_le_card _
+  have hedge_le : Nat.card c.toSimpleGraph.edgeSet ≤ Nat.card G.edgeSet := by
+    refine Nat.card_le_card_of_injective
+      (fun e ↦ ⟨Sym2.map Subtype.val e.val, ?_⟩) ?_
+    · rcases e with ⟨s, hs⟩
+      induction s using Sym2.ind with | _ x y => exact hs
+    · intro e₁ e₂ heq
+      exact Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val heq))
+  have hcard_le : Fintype.card c ≤ #G.edgeFinset + 1 := by
+    rw [← Nat.card_eq_fintype_card, ← hedge_card]
+    exact c.connected_toSimpleGraph.card_vert_le_card_edgeSet_add_one.trans
+      (Nat.add_le_add_right hedge_le 1)
+  have hcard_real : (Fintype.card c : ℝ) ≤ (#G.edgeFinset : ℝ) + 1 := by
+    exact_mod_cast hcard_le
+  exact hle_comp.trans (hcomp_card.trans hcard_real)
 
 end MaxLapBounds
 
@@ -254,15 +259,14 @@ classical decidability so callers need no `[DecidableEq V]` or `[DecidableRel G.
 noncomputable def laplacianEigenvalueSum (G : SimpleGraph V) (k : ℕ) : ℝ :=
   let _ := Classical.decEq V
   let _ := Classical.decRel G.Adj
-  ∑ i ∈ Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ (i : ℕ) < k),
-    (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i
+  ∑ i ∈ Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ (i : ℕ) < k), G.lapEigenvalues i
 
 /-- Definitional unfolding of `SimpleGraph.laplacianEigenvalueSum`. -/
 lemma laplacianEigenvalueSum_def [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (k : ℕ) :
     G.laplacianEigenvalueSum k =
       ∑ i ∈ Finset.univ.filter (fun i : Fin (Fintype.card V) ↦ (i : ℕ) < k),
-        (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i := by
+        G.lapEigenvalues i := by
   unfold laplacianEigenvalueSum
   congr!
 
@@ -270,7 +274,7 @@ lemma laplacianEigenvalueSum_def [DecidableEq V] (G : SimpleGraph V) [DecidableR
 theorem laplacianEigenvalueSum_eq_sum_fin [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {k : ℕ} (hk : k ≤ Fintype.card V) :
     G.laplacianEigenvalueSum k =
-      ∑ i : Fin k, (G.isHermitian_lapMatrix ℝ).eigenvalues₀ (Fin.castLE hk i) := by
+      ∑ i : Fin k, G.lapEigenvalues (Fin.castLE hk i) := by
   rw [laplacianEigenvalueSum_def]
   symm
   refine Finset.sum_bij (fun i _ ↦ Fin.castLE hk i)
@@ -293,12 +297,11 @@ theorem laplacianEigenvalueSum_zero (G : SimpleGraph V) : G.laplacianEigenvalueS
   rw [laplacianEigenvalueSum_def]
   simp
 
-/-- On any nonempty vertex type, `G.laplacianEigenvalueSum 1` equals `G.maxLapEigenvalue`. -/
-theorem laplacianEigenvalueSum_one [Nonempty V] (G : SimpleGraph V) :
-    G.laplacianEigenvalueSum 1 = G.maxLapEigenvalue := by
-  classical
-  rw [laplacianEigenvalueSum_def, maxLapEigenvalue_def]
-  simp only [Fintype.card_pos, ↓reduceDIte]
+/-- On any nonempty vertex type, `G.laplacianEigenvalueSum 1` equals `G.largestLapEigenvalue`. -/
+theorem laplacianEigenvalueSum_one [DecidableEq V] [Nonempty V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
+    G.laplacianEigenvalueSum 1 = G.largestLapEigenvalue := by
+  rw [laplacianEigenvalueSum_def, largestLapEigenvalue_def]
   have hfilt : (Finset.univ.filter fun i : Fin (Fintype.card V) ↦ (i : ℕ) < 1) =
       {⟨0, Fintype.card_pos⟩} := by
     ext i
@@ -311,7 +314,7 @@ theorem laplacianEigenvalueSum_nonneg (G : SimpleGraph V) (k : ℕ) :
     0 ≤ G.laplacianEigenvalueSum k := by
   classical
   rw [laplacianEigenvalueSum_def]
-  exact Finset.sum_nonneg fun i _ ↦ (G.posSemidef_lapMatrix ℝ).eigenvalues₀_nonneg i
+  exact Finset.sum_nonneg fun i _ ↦ G.lapEigenvalues_nonneg i
 
 /-- The partial sums `k ↦ G.laplacianEigenvalueSum k` are monotone nondecreasing. -/
 theorem laplacianEigenvalueSum_mono (G : SimpleGraph V) : Monotone G.laplacianEigenvalueSum := by
@@ -319,27 +322,18 @@ theorem laplacianEigenvalueSum_mono (G : SimpleGraph V) : Monotone G.laplacianEi
   intro a b hab
   rw [laplacianEigenvalueSum_def, laplacianEigenvalueSum_def]
   refine Finset.sum_le_sum_of_subset_of_nonneg (fun i hi ↦ ?_)
-    (fun i _ _ ↦ (G.posSemidef_lapMatrix ℝ).eigenvalues₀_nonneg i)
+    (fun i _ _ ↦ G.lapEigenvalues_nonneg i)
   exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le (Finset.mem_filter.mp hi).2 hab⟩
 
 /-- Whenever `Fintype.card V ≤ k`, `G.laplacianEigenvalueSum k = 2 * (#G.edgeFinset : ℝ)`. -/
 theorem laplacianEigenvalueSum_of_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ}
     (hk : Fintype.card V ≤ k) :
     G.laplacianEigenvalueSum k = 2 * (#G.edgeFinset : ℝ) := by
-  have hedge_sum : (∑ v : V, (G.degree v : ℝ)) = 2 * (#G.edgeFinset : ℝ) := by
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
   classical
   rw [laplacianEigenvalueSum_def]
   have hfilt : (Finset.univ.filter fun i : Fin (Fintype.card V) ↦ (i : ℕ) < k) = Finset.univ :=
     Finset.filter_true_of_mem fun i _ ↦ lt_of_lt_of_le i.isLt hk
-  let hH := G.isHermitian_lapMatrix ℝ
-  have htr : ∑ i : V, hH.eigenvalues i = (G.lapMatrix ℝ).trace := by
-    simpa using hH.trace_eq_sum_eigenvalues.symm
-  rw [hfilt,
-    Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V)))
-      hH.eigenvalues₀ hH.eigenvalues fun i ↦ (hH.eigenvalues_apply_equivOfCardEq i).symm,
-    htr, G.trace_lapMatrix_eq_sum_degree]
-  convert hedge_sum using 2
+  rw [hfilt, G.sum_lapEigenvalues]
 
 /-- The full Laplacian eigenvalue sum `G.laplacianEigenvalueSum (Fintype.card V)` equals
 `2 * (#G.edgeFinset : ℝ)`. -/
@@ -353,11 +347,8 @@ theorem laplacianEigenvalueSum_card_sub_one [Nonempty V] (G : SimpleGraph V) [De
     G.laplacianEigenvalueSum (Fintype.card V - 1) = 2 * (#G.edgeFinset : ℝ) := by
   classical
   let iLast : Fin (Fintype.card V) := ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
-  have hzero : (G.isHermitian_lapMatrix ℝ).eigenvalues₀ iLast = 0 := by
-    have hrev : (⟨0, Fintype.card_pos⟩ : Fin (Fintype.card V)).rev = iLast := by
-      ext; simp [iLast]
-    rw [← hrev, ← G.ascLapEigenvalue_apply]
-    exact G.ascLapEigenvalue_zero
+  have hzero : G.lapEigenvalues iLast = 0 :=
+    G.lapEigenvalues_eq_zero_of_add_one_eq (Nat.sub_add_cancel Fintype.card_pos)
   have hfilt : (Finset.univ.filter fun i : Fin (Fintype.card V) ↦ (i : ℕ) < Fintype.card V - 1) =
       Finset.univ.erase iLast := by
     ext i
@@ -365,12 +356,10 @@ theorem laplacianEigenvalueSum_card_sub_one [Nonempty V] (G : SimpleGraph V) [De
       Fin.ext_iff, iLast]
     exact ⟨ne_of_lt, fun h ↦ lt_of_le_of_ne (Nat.le_sub_one_of_lt i.isLt) h⟩
   have hfull : G.laplacianEigenvalueSum (Fintype.card V) =
-      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ iLast +
-        G.laplacianEigenvalueSum (Fintype.card V - 1) := by
+      G.lapEigenvalues iLast + G.laplacianEigenvalueSum (Fintype.card V - 1) := by
     rw [laplacianEigenvalueSum_def, laplacianEigenvalueSum_def, hfilt,
       Finset.filter_true_of_mem fun i _ ↦ i.isLt]
-    exact (Finset.add_sum_erase Finset.univ (G.isHermitian_lapMatrix ℝ).eigenvalues₀
-      (Finset.mem_univ iLast)).symm
+    exact (Finset.add_sum_erase Finset.univ G.lapEigenvalues (Finset.mem_univ iLast)).symm
   rw [hzero, zero_add] at hfull
   rw [← hfull, G.laplacianEigenvalueSum_card]
 
@@ -434,10 +423,11 @@ theorem laplacianEigenvalueSum_top {k : ℕ} (hk : k < Fintype.card V) :
     exact le_antisymm hupper hlower
   rw [laplacianEigenvalueSum_eq_sum_fin _ hk.le]
   calc
-    ∑ i : Fin k, hL.eigenvalues₀ (Fin.castLE hk.le i)
+    ∑ i : Fin k, (⊤ : SimpleGraph V).lapEigenvalues (Fin.castLE hk.le i)
         = ∑ _i : Fin k, (n : ℝ) :=
-          Finset.sum_congr rfl fun i _ ↦
-            hL_eig (Fin.castLE hk.le i) (by simp only [Fin.val_castLE]; omega)
+          Finset.sum_congr rfl fun i _ ↦ by
+            rw [lapEigenvalues_def]
+            exact hL_eig (Fin.castLE hk.le i) (by simp only [Fin.val_castLE]; omega)
     _ = (k : ℝ) * (n : ℝ) := by simp
 
 /-- Graph isomorphisms preserve `SimpleGraph.laplacianEigenvalueSum`. -/
@@ -448,18 +438,17 @@ theorem Iso.laplacianEigenvalueSum_eq {W : Type*} [Fintype W] {G : SimpleGraph V
   have hcard : Fintype.card V = Fintype.card W := Fintype.card_congr e.toEquiv
   let eqF : Fin (Fintype.card V) ≃ Fin (Fintype.card W) := finCongr hcard
   have hlist :
-      List.ofFn (G.isHermitian_lapMatrix ℝ).eigenvalues₀ =
-        List.ofFn (H.isHermitian_lapMatrix ℝ).eigenvalues₀ := by
-    rw [← (G.isHermitian_lapMatrix ℝ).sort_roots_charpoly_eq_eigenvalues₀,
+      List.ofFn G.lapEigenvalues = List.ofFn H.lapEigenvalues := by
+    rw [G.lapEigenvalues_def, H.lapEigenvalues_def,
+      ← (G.isHermitian_lapMatrix ℝ).sort_roots_charpoly_eq_eigenvalues₀,
       ← (H.isHermitian_lapMatrix ℝ).sort_roots_charpoly_eq_eigenvalues₀,
       e.charpoly_lapMatrix_eq]
-  have heig : ∀ i : Fin (Fintype.card V),
-      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ i =
-        (H.isHermitian_lapMatrix ℝ).eigenvalues₀ (eqF i) := fun i ↦ by
-    have hget := congrArg (fun l : List ℝ ↦ l[i.val]?) hlist
-    have hiW : i.val < Fintype.card W := hcard ▸ i.isLt
-    simp only [List.getElem?_ofFn, i.isLt, hiW, ↓reduceDIte, Option.some.injEq] at hget
-    exact hget.trans (congrArg (H.isHermitian_lapMatrix ℝ).eigenvalues₀ (Fin.ext rfl))
+  have heig : ∀ i : Fin (Fintype.card V), G.lapEigenvalues i = H.lapEigenvalues (eqF i) :=
+    fun i ↦ by
+      have hget := congrArg (fun l : List ℝ ↦ l[i.val]?) hlist
+      have hiW : i.val < Fintype.card W := hcard ▸ i.isLt
+      simp only [List.getElem?_ofFn, i.isLt, hiW, ↓reduceDIte, Option.some.injEq] at hget
+      exact hget.trans (congrArg H.lapEigenvalues (Fin.ext rfl))
   rw [laplacianEigenvalueSum_def, laplacianEigenvalueSum_def]
   refine Finset.sum_bij (fun i _ ↦ eqF i)
     (fun i hi ↦
@@ -597,7 +586,7 @@ theorem satisfiesBrouwerBound_one {V : Type*} [Fintype V] (G : SimpleGraph V) :
   rw [hchoose]
   by_cases hne : Nonempty V
   · rw [laplacianEigenvalueSum_one]
-    exact G.maxLapEigenvalue_le_card_edgeFinset_add_one
+    exact G.largestLapEigenvalue_le_card_edgeFinset_add_one
   · have : IsEmpty V := not_nonempty_iff.mp hne
     rw [laplacianEigenvalueSum_isEmpty]
     positivity
@@ -722,7 +711,7 @@ theorem satisfiesBrouwerConjecture_cycleGraph_four :
       norm_num
     have hsplit : (cycleGraph 4).laplacianEigenvalueSum 3 =
         (cycleGraph 4).laplacianEigenvalueSum 2 +
-          ((cycleGraph 4).isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨2, by decide⟩ := by
+          (cycleGraph 4).lapEigenvalues ⟨2, by decide⟩ := by
       have hfilt : (Finset.univ.filter fun i : Fin (Fintype.card (Fin 4)) ↦ (i : ℕ) < 3) =
           insert ⟨2, by decide⟩
             (Finset.univ.filter fun i : Fin (Fintype.card (Fin 4)) ↦ (i : ℕ) < 2) := by
@@ -734,11 +723,10 @@ theorem satisfiesBrouwerConjecture_cycleGraph_four :
         simp
       rw [laplacianEigenvalueSum_def, laplacianEigenvalueSum_def, hfilt,
         Finset.sum_insert hnmem, add_comm]
-    have heig2 : ((cycleGraph 4).isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨2, by decide⟩ = 2 := by
-      have hrev : (⟨1, by decide⟩ : Fin (Fintype.card (Fin 4))).rev = ⟨2, by decide⟩ := by
-        ext; decide
-      rw [← hrev, ← (cycleGraph 4).ascLapEigenvalue_apply,
-        ascLapEigenvalue_one_eq_algebraicConnectivity, halg]
+    have heig2 : (cycleGraph 4).lapEigenvalues ⟨2, by decide⟩ = 2 := by
+      have h2 := (cycleGraph 4).algebraicConnectivity_of_two_le (by decide)
+      rw [halg] at h2
+      exact h2.symm
     have hsum3 : (cycleGraph 4).laplacianEigenvalueSum 3 = 8 := by
       rw [show (3 : ℕ) = Fintype.card (Fin 4) - 1 from rfl,
         (cycleGraph 4).laplacianEigenvalueSum_card_sub_one, hedge]

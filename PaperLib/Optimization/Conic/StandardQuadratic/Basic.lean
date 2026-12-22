@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.Copositive
 public import PaperLib.Probability.ProbabilityMassFunction.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
@@ -41,6 +40,8 @@ minimizing a real quadratic form `x ⬝ᵥ (Q *ᵥ x)` over the standard probabi
 - `PaperLib.Optimization.stqpVal`: standard quadratic optimization infimum over `piStdSimplex ι`.
 - `PaperLib.Matrix.homogenizeQuad`: quadratic-plus-linear homogenization
   `A + vecMulVec c 1 + vecMulVec 1 c`.
+- `Matrix.IsCopositive`: copositivity predicate on square matrices over an ordered commutative
+  semiring.
 
 ## Main results
 
@@ -78,6 +79,9 @@ minimizing a real quadratic form `x ⬝ᵥ (Q *ᵥ x)` over the standard probabi
   `doi:10.1142/9789812795212`.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   `doi:10.1017/cbo9780511804441`.
+* Immanuel M. Bomze, Daniel de Vicente, *Uncertain standard quadratic optimization under
+  distributional assumptions: a chance-constrained epigraphic approach*, arXiv:2411.14884 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,6 +397,16 @@ theorem stqpVal_eq_inf'_diag_of_neg_posSemidef {ι : Type*} [Fintype ι] [Nonemp
 end PaperLib.Optimization
 
 /-! ### Copositivity and `Fin 2` witnesses -/
+
+namespace Matrix
+
+/-- A square matrix `M` over an ordered commutative semiring is *copositive* if
+`0 ≤ x ⬝ᵥ (M *ᵥ x)` for every entrywise nonnegative vector `x`. -/
+@[expose] def IsCopositive {V K : Type*} [Fintype V] [CommSemiring K] [PartialOrder K]
+    (M : Matrix V V K) : Prop :=
+  ∀ x : V → K, (∀ v, 0 ≤ x v) → 0 ≤ x ⬝ᵥ (M *ᵥ x)
+
+end Matrix
 
 namespace PaperLib.Matrix
 

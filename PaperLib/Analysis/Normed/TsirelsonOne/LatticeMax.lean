@@ -30,16 +30,16 @@ section LatticeMax
 variable {𝕜 : Type*} [RCLike 𝕜]
 
 private def shiftFin {m : ℕ} (hm : 1 ≤ m) (r : Fin m) : Fin m ≃ Fin m where
-  toFun x := ⟨(x.1 + r.1) % m, Nat.mod_lt _ (by omega)⟩
-  invFun x := ⟨(x.1 + (m - r.1)) % m, Nat.mod_lt _ (by omega)⟩
+  toFun x := ⟨(x.val + r.val) % m, Nat.mod_lt _ (by omega)⟩
+  invFun x := ⟨(x.val + (m - r.val)) % m, Nat.mod_lt _ (by omega)⟩
   left_inv x := by
     ext; dsimp only
-    rw [Nat.mod_add_mod, show x.1 + r.1 + (m - r.1) = x.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt x.2]
+    rw [Nat.mod_add_mod, show x.val + r.val + (m - r.val) = x.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt x.isLt]
   right_inv x := by
     ext; dsimp only
-    rw [Nat.mod_add_mod, show x.1 + (m - r.1) + r.1 = x.1 + m by omega,
-      Nat.add_mod_right, Nat.mod_eq_of_lt x.2]
+    rw [Nat.mod_add_mod, show x.val + (m - r.val) + r.val = x.val + m by omega,
+      Nat.add_mod_right, Nat.mod_eq_of_lt x.isLt]
 
 private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
     (v : ℕ → ℝ) (hv : ∀ n ∈ A, 0 ≤ v n) {M_max : ℝ} (hM_nn : 0 ≤ M_max)
@@ -47,7 +47,7 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
     Real.sqrt (∑ n ∈ A, (v n) ^ 2) ≤
       12 * Real.sqrt (m : ℝ) *
         ((∑ ω : A → Fin m,
-          Real.sqrt (∑ i : A, if ω i = ⟨0, hm⟩ then (v i.1) ^ 2 else 0)) /
+          Real.sqrt (∑ i : A, if ω i = ⟨0, hm⟩ then (v i.val) ^ 2 else 0)) /
           (Fintype.card (A → Fin m) : ℝ)) +
         Real.sqrt (m : ℝ) * M_max := by
   classical
@@ -58,11 +58,11 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
   by_cases hsmall : S ≤ Real.sqrt (m : ℝ) * M_max
   · have hnn : 0 ≤ 12 * Real.sqrt (m : ℝ) *
         ((∑ ω : A → Fin m,
-          Real.sqrt (∑ i : A, if ω i = ⟨0, hm⟩ then (v i.1) ^ 2 else 0)) /
+          Real.sqrt (∑ i : A, if ω i = ⟨0, hm⟩ then (v i.val) ^ 2 else 0)) /
           (Fintype.card (A → Fin m) : ℝ)) := by
       have hcard : 0 ≤ (Fintype.card (A → Fin m) : ℝ) := Nat.cast_nonneg _
       have hsum : 0 ≤ ∑ ω : A → Fin m,
-          Real.sqrt (∑ i : A, if ω i = ⟨0, hm⟩ then (v i.1) ^ 2 else 0) :=
+          Real.sqrt (∑ i : A, if ω i = ⟨0, hm⟩ then (v i.val) ^ 2 else 0) :=
         Finset.sum_nonneg fun _ _ ↦ Real.sqrt_nonneg _
       positivity
     linarith
@@ -72,18 +72,18 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
   have hN_pos_nat : 0 < N := by
     dsimp only [N]; rw [Fintype.card_fun, Fintype.card_fin]; exact Nat.pow_pos (by omega)
   have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos_nat
-  let W (ω : A → Fin m) : ℝ := ∑ i : A, if ω i = ⟨0, hm⟩ then (v i.1) ^ 2 else 0
+  let W (ω : A → Fin m) : ℝ := ∑ i : A, if ω i = ⟨0, hm⟩ then (v i.val) ^ 2 else 0
   have hW_nn (ω : A → Fin m) : 0 ≤ W ω := Finset.sum_nonneg fun _ _ ↦ by split_ifs <;> positivity
   -- Count `ω` with `ω i = 0` (`N / m`) and `ω i = 0 ∧ ω j = 0` (`N / m^2` for `i ≠ j`).
   have hcnt1 (i : A) :
       ((Finset.univ.filter fun ω : A → Fin m ↦ ω i = ⟨0, hm⟩).card : ℝ) = (N : ℝ) / (m : ℝ) := by
     have hmul : m * (Finset.univ.filter fun ω : A → Fin m ↦ ω i = ⟨0, hm⟩).card = N := by
       let e : Fin m × {ω : A → Fin m // ω i = ⟨0, hm⟩} ≃ (A → Fin m) :=
-        { toFun := fun p ↦ Function.update p.2.1 i p.1
+        { toFun := fun p ↦ Function.update p.2.val i p.1
           invFun := fun ω ↦ (ω i, ⟨Function.update ω i ⟨0, hm⟩, by simp⟩)
           left_inv := fun p ↦ Prod.ext (by simp) (Subtype.ext (by
             ext j; by_cases hj : j = i
-            · subst hj; simp [p.2.2]
+            · subst hj; simp [p.2.property]
             · simp [hj]))
           right_inv := fun ω ↦ by ext j; by_cases hj : j = i <;> simp [hj] }
       have hcard := Fintype.card_congr e
@@ -99,16 +99,16 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
         (Finset.univ.filter fun ω : A → Fin m ↦ ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩).card = N := by
       let e : (Fin m × Fin m) ×
             {ω : A → Fin m // ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩} ≃ (A → Fin m) :=
-        { toFun := fun p ↦ Function.update (Function.update p.2.1 i p.1.1) j p.1.2
+        { toFun := fun p ↦ Function.update (Function.update p.2.val i p.1.1) j p.1.2
           invFun := fun ω ↦ ((ω i, ω j),
             ⟨Function.update (Function.update ω i ⟨0, hm⟩) j ⟨0, hm⟩,
               ⟨by simp [hij], by simp⟩⟩)
           left_inv := fun p ↦ Prod.ext (Prod.ext (by simp [hij]) (by simp))
             (Subtype.ext (by
               ext k; by_cases hkj : k = j
-              · subst hkj; simp [p.2.2.2]
+              · subst hkj; simp [p.2.property.2]
               · by_cases hki : k = i
-                · subst hki; simp [hkj, p.2.2.1]
+                · subst hki; simp [hkj, p.2.property.1]
                 · simp [hkj, hki]))
           right_inv := fun ω ↦ by
             ext k; by_cases hkj : k = j
@@ -124,16 +124,16 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
         ((Finset.univ.filter fun ω : A → Fin m ↦ ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩).card : ℝ) =
         (N : ℝ) := by exact_mod_cast hmul
     rw [eq_div_iff (by positivity), mul_comm]; exact hmul_r
-  have hS_sq : S ^ 2 = ∑ i : A, (v i.1) ^ 2 := by
+  have hS_sq : S ^ 2 = ∑ i : A, (v i.val) ^ 2 := by
     rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
       ← Finset.sum_coe_sort A (fun n ↦ (v n) ^ 2)]
   set μ : ℝ := S ^ 2 / (m : ℝ)
   have hμ_pos : 0 < μ := div_pos (sq_pos_of_pos hS_pos) hm_pos
   have hEW : (∑ ω : A → Fin m, W ω) / (N : ℝ) = μ := by
     rw [show ∑ ω : A → Fin m, W ω =
-        ∑ i : A, ∑ ω : A → Fin m, if ω i = ⟨0, hm⟩ then (v i.1) ^ 2 else 0 from Finset.sum_comm]
-    have hterm (i : A) : (∑ ω : A → Fin m, if ω i = ⟨0, hm⟩ then (v i.1) ^ 2 else 0) =
-        ((N : ℝ) / (m : ℝ)) * (v i.1) ^ 2 := by
+        ∑ i : A, ∑ ω : A → Fin m, if ω i = ⟨0, hm⟩ then (v i.val) ^ 2 else 0 from Finset.sum_comm]
+    have hterm (i : A) : (∑ ω : A → Fin m, if ω i = ⟨0, hm⟩ then (v i.val) ^ 2 else 0) =
+        ((N : ℝ) / (m : ℝ)) * (v i.val) ^ 2 := by
       rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
         hcnt1 i]
     simp_rw [hterm, ← Finset.mul_sum, ← hS_sq]
@@ -142,9 +142,9 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
   have hEW2 : (∑ ω : A → Fin m, (W ω) ^ 2) / (N : ℝ) ≤ 2 * μ ^ 2 := by
     have hexp : ∑ ω : A → Fin m, (W ω) ^ 2 =
         ∑ i : A, ∑ j : A, ∑ ω : A → Fin m,
-          if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.1) ^ 2 * (v j.1) ^ 2 else 0 := by
+          if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.val) ^ 2 * (v j.val) ^ 2 else 0 := by
       have hsq (ω : A → Fin m) : (W ω) ^ 2 = ∑ i : A, ∑ j : A,
-          if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.1) ^ 2 * (v j.1) ^ 2 else 0 := by
+          if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.val) ^ 2 * (v j.val) ^ 2 else 0 := by
         rw [sq, Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
         by_cases hi : ω i = ⟨0, hm⟩ <;> by_cases hj : ω j = ⟨0, hm⟩ <;> simp [hi, hj]
@@ -153,33 +153,33 @@ private lemma avg_sqrt_subsample_ge {A : Finset ℕ} {m : ℕ} (hm : 1 ≤ m)
     rw [hexp]
     have hterm (i j : A) :
         (∑ ω : A → Fin m,
-          if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.1) ^ 2 * (v j.1) ^ 2 else 0) ≤
-          if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.1) ^ 2)
-          else ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.1) ^ 2 * (v j.1) ^ 2) := by
+          if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.val) ^ 2 * (v j.val) ^ 2 else 0) ≤
+          if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.val) ^ 2)
+          else ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.val) ^ 2 * (v j.val) ^ 2) := by
       by_cases hij : i = j
       · subst hij
         simp only [and_self, ↓reduceIte, Finset.sum_ite, Finset.sum_const_zero, add_zero,
           Finset.sum_const, nsmul_eq_mul, hcnt1 i]
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         exact mul_le_mul_of_nonneg_right
-          (pow_le_pow_left₀ (hv i.1 i.2) (hv_le i.1 i.2) 2) (sq_nonneg _)
+          (pow_le_pow_left₀ (hv i.val i.property) (hv_le i.val i.property) 2) (sq_nonneg _)
       · simp only [hij, ↓reduceIte, Finset.sum_ite, Finset.sum_const_zero, add_zero,
           Finset.sum_const, nsmul_eq_mul, hcnt2 hij]
         exact le_rfl
     have hsum_le : ∑ i : A, ∑ j : A, ∑ ω : A → Fin m,
-          (if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.1) ^ 2 * (v j.1) ^ 2 else 0) ≤
+          (if ω i = ⟨0, hm⟩ ∧ ω j = ⟨0, hm⟩ then (v i.val) ^ 2 * (v j.val) ^ 2 else 0) ≤
         ((N : ℝ) / (m : ℝ)) * M_max ^ 2 * S ^ 2 + ((N : ℝ) / (m : ℝ) ^ 2) * S ^ 4 := by
       refine (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hterm i j).trans ?_
       have hsplit (i : A) :
-          ∑ j : A, (if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.1) ^ 2)
-            else ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.1) ^ 2 * (v j.1) ^ 2)) ≤
-          ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.1) ^ 2) +
-            ∑ j : A, ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.1) ^ 2 * (v j.1) ^ 2) := by
+          ∑ j : A, (if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.val) ^ 2)
+            else ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.val) ^ 2 * (v j.val) ^ 2)) ≤
+          ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.val) ^ 2) +
+            ∑ j : A, ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.val) ^ 2 * (v j.val) ^ 2) := by
         have hpt (j : A) :
-            (if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.1) ^ 2)
-              else ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.1) ^ 2 * (v j.1) ^ 2)) ≤
-            (if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.1) ^ 2) else 0) +
-              ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.1) ^ 2 * (v j.1) ^ 2) := by
+            (if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.val) ^ 2)
+              else ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.val) ^ 2 * (v j.val) ^ 2)) ≤
+            (if i = j then ((N : ℝ) / (m : ℝ)) * (M_max ^ 2 * (v i.val) ^ 2) else 0) +
+              ((N : ℝ) / (m : ℝ) ^ 2) * ((v i.val) ^ 2 * (v j.val) ^ 2) := by
           split_ifs
           · exact le_add_of_nonneg_right (by positivity)
           · rw [zero_add]
@@ -288,7 +288,7 @@ private lemma avg_norm_partition_lincomb_le
     (u : UnconditionalSchauderBasis ℕ 𝕜 (TsirelsonSpace 𝕜)) (A : Finset ℕ) (b : ℕ → 𝕜)
     {m : ℕ} (hm : 1 ≤ m) (c : EuclideanSpace 𝕜 (Fin m)) (hc : ‖c‖ ≤ 1) :
     let y_ω (ω : A → Fin m) (r : Fin m) : TsirelsonSpace 𝕜 :=
-      ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r), b i.1 • u i.1
+      ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r), b i.val • u i.val
     (∑ ω : A → Fin m, ‖∑ r : Fin m, c.ofLp r • y_ω ω r‖) / (Fintype.card (A → Fin m) : ℝ) ≤
       4325 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, b n • u n‖ / Real.sqrt (m : ℝ) := by
   classical
@@ -342,16 +342,16 @@ private lemma avg_norm_partition_lincomb_le
         mul_zero, add_zero]
     nlinarith [sq_nonneg ‖cBar‖]
   -- Rewrite `∑ r, c r • y_ω ω r = cBar • y + ∑ i : A, (c₀ (ω i) * b i.1) • u i.1`.
-  let z₀ (ω : A → Fin m) : TsirelsonSpace 𝕜 := ∑ i : A, (c₀ (ω i) * b i.1) • u i.1
+  let z₀ (ω : A → Fin m) : TsirelsonSpace 𝕜 := ∑ i : A, (c₀ (ω i) * b i.val) • u i.val
   have hdecomp_ω (ω : A → Fin m) :
       ∑ r : Fin m, c.ofLp r • y_ω ω r = cBar • y + z₀ ω := by
-    have h1 : ∑ r : Fin m, c.ofLp r • y_ω ω r = ∑ i : A, (c.ofLp (ω i) * b i.1) • u i.1 := by
+    have h1 : ∑ r : Fin m, c.ofLp r • y_ω ω r = ∑ i : A, (c.ofLp (ω i) * b i.val) • u i.val := by
       simp only [y_ω, Finset.smul_sum, smul_smul]
       rw [← Finset.sum_fiberwise_of_maps_to (g := ω) (t := Finset.univ)
         (fun _ _ ↦ Finset.mem_univ _)]
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i hi ↦ ?_
       rw [(Finset.mem_filter.1 hi).2]
-    have h2 : cBar • y = ∑ i : A, (cBar * b i.1) • u i.1 := by
+    have h2 : cBar • y = ∑ i : A, (cBar * b i.val) • u i.val := by
       dsimp only [y]
       rw [← Finset.sum_coe_sort A (fun n ↦ b n • u n), Finset.smul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ smul_smul _ _ _
@@ -409,7 +409,7 @@ private lemma avg_norm_partition_lincomb_le
     rw [hsq_eq, ← Real.sqrt_sq (by positivity : 0 ≤ 1 / Real.sqrt (m : ℝ)),
       ← Real.sqrt_mul (sq_nonneg _), div_pow, one_pow, Real.sq_sqrt hm_pos.le]
     refine Real.sqrt_le_sqrt ?_
-    let w (i : A) : 𝕜 := b i.1 * u i.1 k
+    let w (i : A) : 𝕜 := b i.val * u i.val k
     have hz_k (ω : A → Fin m) : z₀ ω k = ∑ i : A, c₀ (ω i) * w i := by
       simp only [z₀, TsirelsonConvexified.finset_sum_apply, TsirelsonConvexified.smul_apply, w]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -752,24 +752,24 @@ theorem norm_le_latticeMax_trunc
             (mul_le_mul_of_nonneg_right (norm_coord_le_one u hu n) (norm_nonneg _))
         _ ≤ K * δ := mul_le_mul_of_nonneg_left hw_norm (by positivity)
     linarith
-  have hV_le : ∑ i : A, ‖b i.1‖ ^ 2 ≤ 4 * K * C_wl1 * δ := by
+  have hV_le : ∑ i : A, ‖b i.val‖ ^ 2 ≤ 4 * K * C_wl1 * δ := by
     rw [Finset.sum_coe_sort A (fun n ↦ ‖b n‖ ^ 2)]
     have h := hwl1 A b (by positivity : 0 ≤ 4 * K * δ) hb_le
     rw [show ∑ n ∈ A, b n • u n = y from rfl, hy_norm, mul_one] at h
     linarith
-  have hV_pos : 0 < ∑ i : A, ‖b i.1‖ ^ 2 := by
+  have hV_pos : 0 < ∑ i : A, ‖b i.val‖ ^ 2 := by
     by_contra hle; push Not at hle
-    have h0 : ∑ i : A, ‖b i.1‖ ^ 2 = 0 :=
+    have h0 : ∑ i : A, ‖b i.val‖ ^ 2 = 0 :=
       le_antisymm hle (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-    have hall : ∀ i : A, b i.1 = 0 := fun i ↦ by
-      have hsq0 : ‖b i.1‖ ^ 2 = 0 :=
+    have hall : ∀ i : A, b i.val = 0 := fun i ↦ by
+      have hsq0 : ‖b i.val‖ ^ 2 = 0 :=
         (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ sq_nonneg _)).1 h0 i (Finset.mem_univ i)
       exact norm_eq_zero.1 (sq_eq_zero_iff.1 hsq0)
     have hy0 : y = 0 := Finset.sum_eq_zero fun n hn ↦ by simp [hall ⟨n, hn⟩]
     rw [hy0, norm_zero] at hy_norm; norm_num at hy_norm
   -- Step 2: Average lower bound `𝔼_ω [‖y_ω r‖] ≥ c_low / √m` for every `r : Fin m`.
   let y_ω (ω : A → Fin m) (r : Fin m) : TsirelsonSpace 𝕜 :=
-    ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r), b i.1 • u i.1
+    ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r), b i.val • u i.val
   set N : ℕ := Fintype.card (A → Fin m)
   have hN_pos_nat : 0 < N := by
     dsimp only [N]; rw [Fintype.card_fun, Fintype.card_fin]; exact Nat.pow_pos (by omega)
@@ -783,7 +783,7 @@ theorem norm_le_latticeMax_trunc
       rw [inv_le_iff_one_le_mul₀ (by positivity)]; linarith
     let W_fun (ω : A → Fin m) (j : ℕ) : ℝ :=
       Real.sqrt (∑ i : A,
-        if ω i = ⟨0, hm1⟩ then (if Q i.1 j then ‖b i.1 * u i.1 j‖ else 0) ^ 2 else 0)
+        if ω i = ⟨0, hm1⟩ then (if Q i.val j then ‖b i.val * u i.val j‖ else 0) ^ 2 else 0)
     have hpt (j : ℕ) : S_Q j ≤
         12 * Real.sqrt (m : ℝ) * ((∑ ω : A → Fin m, W_fun ω j) / (N : ℝ)) +
           Real.sqrt (m : ℝ) * L_lat j := by
@@ -934,7 +934,7 @@ theorem norm_le_latticeMax_trunc
   have hbadLow_le (r : Fin m) : ((badLow r).card : ℝ) / (N : ℝ) < 1 / (2 * (m : ℝ)) := by
     let f (ω : A → Fin m) : ℝ := -‖y_ω ω r‖
     have hdiff (ω : A → Fin m) (i : A) (r' : Fin m) :
-        |f (Function.update ω i r') - f ω| ≤ ‖b i.1‖ := by
+        |f (Function.update ω i r') - f ω| ≤ ‖b i.val‖ := by
       have h1 : |f (Function.update ω i r') - f ω| =
           |‖y_ω (Function.update ω i r') r‖ - ‖y_ω ω r‖| := by
         dsimp only [f]; rw [show -‖y_ω (Function.update ω i r') r‖ - -‖y_ω ω r‖ =
@@ -942,7 +942,8 @@ theorem norm_le_latticeMax_trunc
       rw [h1]
       refine (abs_norm_sub_norm_le _ _).trans ?_
       have hsub : y_ω (Function.update ω i r') r - y_ω ω r =
-          (if r' = r then b i.1 • u i.1 else 0) - (if ω i = r then b i.1 • u i.1 else 0) := by
+          (if r' = r then b i.val • u i.val else 0) - (if ω i =
+              r then b i.val • u i.val else 0) := by
         simp only [y_ω, Finset.sum_filter]
         rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i]
         · simp
@@ -950,8 +951,8 @@ theorem norm_le_latticeMax_trunc
         · intro h; exact absurd (Finset.mem_univ i) h
       rw [hsub]
       by_cases h1' : r' = r <;> by_cases h2' : ω i = r <;>
-        simp [h1', h2', norm_smul, GeneralSchauderBasis.isNormalized_iff.1 hu i.1]
-    have hmc := mcdiarmid_fin_pi A hm1 f (fun i ↦ ‖b i.1‖)
+        simp [h1', h2', norm_smul, GeneralSchauderBasis.isNormalized_iff.1 hu i.val]
+    have hmc := mcdiarmid_fin_pi A hm1 f (fun i ↦ ‖b i.val‖)
       (fun _ ↦ norm_nonneg _) hdiff hτ1_pos hV_pos
     dsimp only at hmc
     have hsub : badLow r ⊆ Finset.univ.filter (fun ω ↦ τ₁ < f ω - (∑ ω', f ω') / (N : ℝ)) := by
@@ -965,12 +966,12 @@ theorem norm_le_latticeMax_trunc
       have hlow := havg_low r
       linarith [show c_low / Real.sqrt (m : ℝ) = 2 * (c_low / (2 * Real.sqrt (m : ℝ))) by ring]
     have hcard_le : ((badLow r).card : ℝ) / (N : ℝ) ≤
-        Real.exp (-2 * τ₁ ^ 2 / ∑ i : A, ‖b i.1‖ ^ 2) :=
+        Real.exp (-2 * τ₁ ^ 2 / ∑ i : A, ‖b i.val‖ ^ 2) :=
       (div_le_div_of_nonneg_right (by exact_mod_cast Finset.card_le_card hsub) hN_pos.le).trans hmc
-    have hexp_lt : Real.exp (-2 * τ₁ ^ 2 / ∑ i : A, ‖b i.1‖ ^ 2) < 1 / (2 * (m : ℝ)) := by
+    have hexp_lt : Real.exp (-2 * τ₁ ^ 2 / ∑ i : A, ‖b i.val‖ ^ 2) < 1 / (2 * (m : ℝ)) := by
       have hR2_le : R₂ ≤ C_lm := (le_max_right R₁ R₂).trans (le_max_left _ _)
-      have hlog_lt : Real.log (2 * (m : ℝ)) < 2 * τ₁ ^ 2 / ∑ i : A, ‖b i.1‖ ^ 2 := by
-        have hδ_pos_or : ∑ i : A, ‖b i.1‖ ^ 2 < 4 * K * C_wl1 * C_lm⁻¹ :=
+      have hlog_lt : Real.log (2 * (m : ℝ)) < 2 * τ₁ ^ 2 / ∑ i : A, ‖b i.val‖ ^ 2 := by
+        have hδ_pos_or : ∑ i : A, ‖b i.val‖ ^ 2 < 4 * K * C_wl1 * C_lm⁻¹ :=
           lt_of_le_of_lt hV_le (mul_lt_mul_of_pos_left hδ_lt (by positivity))
         have h1 : (2 * K * C_wl1 * (Real.log (2 * (m : ℝ)) + 1)) / τ₁ ^ 2 < C_lm := by
           dsimp only [R₂] at hR2_le; linarith
@@ -984,10 +985,11 @@ theorem norm_le_latticeMax_trunc
             (mul_lt_mul_of_pos_left h1' two_pos) (inv_pos.2 hClm_pos)
           have hEq2 : 2 * (C_lm * τ₁ ^ 2) * C_lm⁻¹ = 2 * τ₁ ^ 2 := by field_simp [hClm_pos.ne']
           linarith
-        have h3 : 2 * τ₁ ^ 2 / (4 * K * C_wl1 * C_lm⁻¹) ≤ 2 * τ₁ ^ 2 / ∑ i : A, ‖b i.1‖ ^ 2 :=
+        have h3 : 2 * τ₁ ^ 2 / (4 * K * C_wl1 * C_lm⁻¹) ≤ 2 * τ₁ ^ 2 / ∑ i : A, ‖b i.val‖ ^ 2 :=
           div_le_div_of_nonneg_left (by positivity) hV_pos hδ_pos_or.le
         linarith
-      rw [show -2 * τ₁ ^ 2 / ∑ i : A, ‖b i.1‖ ^ 2 = -(2 * τ₁ ^ 2 / ∑ i : A, ‖b i.1‖ ^ 2) by ring,
+      rw [show -2 * τ₁ ^ 2 / ∑ i : A, ‖b i.val‖ ^ 2 =
+          -(2 * τ₁ ^ 2 / ∑ i : A, ‖b i.val‖ ^ 2) by ring,
         Real.exp_neg, one_div]
       exact inv_strictAnti₀ (by positivity : (0 : ℝ) < 2 * (m : ℝ)) (by
         have := Real.exp_lt_exp.2 hlog_lt
@@ -997,7 +999,7 @@ theorem norm_le_latticeMax_trunc
       ((badNet s).card : ℝ) / (N : ℝ) < 1 / (2 * M_net) := by
     have hs_ball : ‖s‖ ≤ 1 := hSnet_ball s hs
     let g (ω : A → Fin m) : ℝ := ‖∑ r : Fin m, s.ofLp r • y_ω ω r‖
-    have hg_eq (ω : A → Fin m) : g ω = ‖∑ i : A, (s.ofLp (ω i) * b i.1) • u i.1‖ := by
+    have hg_eq (ω : A → Fin m) : g ω = ‖∑ i : A, (s.ofLp (ω i) * b i.val) • u i.val‖ := by
       dsimp only [g]; congr 1
       simp only [y_ω, Finset.smul_sum, smul_smul]
       rw [← Finset.sum_fiberwise_of_maps_to (g := ω) (t := Finset.univ)
@@ -1005,27 +1007,27 @@ theorem norm_le_latticeMax_trunc
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun i hi ↦ ?_
       rw [(Finset.mem_filter.1 hi).2]
     have hdiff (ω : A → Fin m) (i : A) (r' : Fin m) :
-        |g (Function.update ω i r') - g ω| ≤ 2 * ‖b i.1‖ := by
+        |g (Function.update ω i r') - g ω| ≤ 2 * ‖b i.val‖ := by
       rw [hg_eq, hg_eq]
       refine (abs_norm_sub_norm_le _ _).trans ?_
-      have hsub : (∑ j : A, (s.ofLp (Function.update ω i r' j) * b j.1) • u j.1) -
-          (∑ j : A, (s.ofLp (ω j) * b j.1) • u j.1) =
-          ((s.ofLp r' - s.ofLp (ω i)) * b i.1) • u i.1 := by
+      have hsub : (∑ j : A, (s.ofLp (Function.update ω i r' j) * b j.val) • u j.val) -
+          (∑ j : A, (s.ofLp (ω j) * b j.val) • u j.val) =
+          ((s.ofLp r' - s.ofLp (ω i)) * b i.val) • u i.val := by
         rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i]
         · simp [sub_mul, sub_smul]
         · intro j _ hji; simp [Function.update_of_ne hji]
         · intro h; exact absurd (Finset.mem_univ i) h
-      rw [hsub, norm_smul, norm_mul, GeneralSchauderBasis.isNormalized_iff.1 hu i.1, mul_one]
+      rw [hsub, norm_smul, norm_mul, GeneralSchauderBasis.isNormalized_iff.1 hu i.val, mul_one]
       have hsr : ‖s.ofLp r' - s.ofLp (ω i)‖ ≤ 2 := by
         have h1 : ‖s.ofLp r'‖ ≤ 1 := (PiLp.norm_apply_le s r').trans hs_ball
         have h2 : ‖s.ofLp (ω i)‖ ≤ 1 := (PiLp.norm_apply_le s (ω i)).trans hs_ball
         exact (norm_sub_le _ _).trans (by linarith)
       exact mul_le_mul_of_nonneg_right hsr (norm_nonneg _)
-    have hV2_pos : 0 < ∑ i : A, (2 * ‖b i.1‖) ^ 2 := by
-      have hEq : ∑ i : A, (2 * ‖b i.1‖) ^ 2 = 4 * ∑ i : A, ‖b i.1‖ ^ 2 := by
+    have hV2_pos : 0 < ∑ i : A, (2 * ‖b i.val‖) ^ 2 := by
+      have hEq : ∑ i : A, (2 * ‖b i.val‖) ^ 2 = 4 * ∑ i : A, ‖b i.val‖ ^ 2 := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
       rw [hEq]; positivity
-    have hmc := mcdiarmid_fin_pi A hm1 g (fun i ↦ 2 * ‖b i.1‖)
+    have hmc := mcdiarmid_fin_pi A hm1 g (fun i ↦ 2 * ‖b i.val‖)
       (fun _ ↦ by positivity) hdiff hτ2_pos hV2_pos
     dsimp only at hmc
     have havg_le := avg_norm_partition_lincomb_le u A b hm1 s hs_ball
@@ -1039,17 +1041,17 @@ theorem norm_le_latticeMax_trunc
       linarith [show 2 * (4325 * K) / Real.sqrt (m : ℝ) =
         4325 * K / Real.sqrt (m : ℝ) + 4325 * K / Real.sqrt (m : ℝ) by ring]
     have hcard_le : ((badNet s).card : ℝ) / (N : ℝ) ≤
-        Real.exp (-2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.1‖) ^ 2) :=
+        Real.exp (-2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.val‖) ^ 2) :=
       (div_le_div_of_nonneg_right (by exact_mod_cast Finset.card_le_card hsub) hN_pos.le).trans hmc
-    have hexp_lt : Real.exp (-2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.1‖) ^ 2) < 1 / (2 * M_net) := by
+    have hexp_lt : Real.exp (-2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.val‖) ^ 2) < 1 / (2 * M_net) := by
       have hR3_le : R₃ ≤ C_lm := le_max_right _ _
-      have hV2_eq : ∑ i : A, (2 * ‖b i.1‖) ^ 2 = 4 * ∑ i : A, ‖b i.1‖ ^ 2 := by
+      have hV2_eq : ∑ i : A, (2 * ‖b i.val‖) ^ 2 = 4 * ∑ i : A, ‖b i.val‖ ^ 2 := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      have hV2_lt : ∑ i : A, (2 * ‖b i.1‖) ^ 2 < 16 * K * C_wl1 * C_lm⁻¹ := by
+      have hV2_lt : ∑ i : A, (2 * ‖b i.val‖) ^ 2 < 16 * K * C_wl1 * C_lm⁻¹ := by
         rw [hV2_eq]
         have := lt_of_le_of_lt hV_le (mul_lt_mul_of_pos_left hδ_lt (by positivity))
         linarith
-      have hlog_lt : Real.log (2 * M_net) < 2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.1‖) ^ 2 := by
+      have hlog_lt : Real.log (2 * M_net) < 2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.val‖) ^ 2 := by
         have h1 : (8 * K * C_wl1 * (Real.log (2 * M_net) + 1)) / τ₂ ^ 2 < C_lm := by
           dsimp only [R₃] at hR3_le; linarith
         have h2 : Real.log (2 * M_net) + 1 < 2 * τ₂ ^ 2 / (16 * K * C_wl1 * C_lm⁻¹) := by
@@ -1063,11 +1065,11 @@ theorem norm_le_latticeMax_trunc
           have hEq2 : 2 * (C_lm * τ₂ ^ 2) * C_lm⁻¹ = 2 * τ₂ ^ 2 := by field_simp [hClm_pos.ne']
           linarith
         have h3 : 2 * τ₂ ^ 2 / (16 * K * C_wl1 * C_lm⁻¹) ≤
-            2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.1‖) ^ 2 :=
+            2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.val‖) ^ 2 :=
           div_le_div_of_nonneg_left (by positivity) hV2_pos hV2_lt.le
         linarith
-      rw [show -2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.1‖) ^ 2 =
-          -(2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.1‖) ^ 2) by ring, Real.exp_neg, one_div]
+      rw [show -2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.val‖) ^ 2 =
+          -(2 * τ₂ ^ 2 / ∑ i : A, (2 * ‖b i.val‖) ^ 2) by ring, Real.exp_neg, one_div]
       exact inv_strictAnti₀ (by positivity : (0 : ℝ) < 2 * M_net) (by
         have := Real.exp_lt_exp.2 hlog_lt
         rwa [Real.exp_log (by positivity : 0 < 2 * M_net)] at this)
@@ -1189,7 +1191,7 @@ theorem norm_le_latticeMax_trunc
     dsimp only at hpart
     have hproj_eq (r : Fin m) :
         u.proj (A_r r) z =
-          ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω₀ i = r), u.coord i.1 z • u i.1 := by
+          ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω₀ i = r), u.coord i.val z • u i.val := by
       simp only [GeneralSchauderBasis.proj_apply, A_r]
       exact Finset.sum_image fun _ _ _ _ h ↦ Subtype.ext h
     have hnorm_Q : ‖Q_lin z‖ ≤ Real.sqrt (∑ r : Fin m, ‖u.proj (A_r r) z‖ ^ 2) := by
@@ -1225,7 +1227,7 @@ theorem norm_le_latticeMax_trunc
     ext r
     change ((α / ‖y_ω ω₀ r‖ : ℝ) : 𝕜) * φ r (u.proj (A_r r) (((α : 𝕜)⁻¹) • J₀ c)) = c.ofLp r
     have hproj_J : u.proj (A_r r) (J₀ c) = c.ofLp r • y_ω ω₀ r := by
-      have hJ0_eq : J₀ c = ∑ i : A, (c.ofLp (ω₀ i) * b i.1) • u i.1 := by
+      have hJ0_eq : J₀ c = ∑ i : A, (c.ofLp (ω₀ i) * b i.val) • u i.val := by
         change ∑ s : Fin m, c.ofLp s • y_ω ω₀ s = _
         simp only [y_ω, Finset.smul_sum, smul_smul]
         rw [← Finset.sum_fiberwise_of_maps_to (g := ω₀) (t := Finset.univ)
@@ -1235,14 +1237,14 @@ theorem norm_le_latticeMax_trunc
       rw [hJ0_eq, GeneralSchauderBasis.proj_apply, Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)]
       simp only [y_ω, Finset.smul_sum, smul_smul]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hci : u.coord i.1 (∑ j : A, (c.ofLp (ω₀ j) * b j.1) • u j.1) =
-          c.ofLp r * b i.1 := by
+      have hci : u.coord i.val (∑ j : A, (c.ofLp (ω₀ j) * b j.val) • u j.val) =
+          c.ofLp r * b i.val := by
         simp only [map_sum, map_smul, smul_eq_mul]
         rw [Finset.sum_eq_single i]
-        · rw [(Finset.mem_filter.1 hi).2]; simp [u.ortho i.1 i.1]
+        · rw [(Finset.mem_filter.1 hi).2]; simp [u.ortho i.val i.val]
         · intro j _ hji
-          have hne : i.1 ≠ j.1 := fun h ↦ hji (Subtype.ext h.symm)
-          simp [u.ortho i.1 j.1, hne]
+          have hne : i.val ≠ j.val := fun h ↦ hji (Subtype.ext h.symm)
+          simp [u.ortho i.val j.val, hne]
         · intro h; exact absurd (Finset.mem_univ i) h
       rw [hci]
     rw [map_smul, hproj_J, map_smul, map_smul, hφ_val r, smul_eq_mul, smul_eq_mul]

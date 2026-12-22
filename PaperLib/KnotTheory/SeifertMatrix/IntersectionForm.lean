@@ -179,9 +179,10 @@ private theorem exists_basis_toMatrix_eq_J_pid_aux {R : Type*} [CommRing R] [IsD
             (BilinForm.toMatrix bZ (B.restrict Z)) := by
         ext (i | i) (j | j)
         · simp [BilinForm.toMatrix_apply, hbHZ_inl]
-        · simp [BilinForm.toMatrix_apply, hbHZ_inl, hbHZ_inr, (bZ j).2 (bH i) (bH i).2]
+        · simp [BilinForm.toMatrix_apply, hbHZ_inl, hbHZ_inr, (bZ j).property (bH i)
+            (bH i).property]
         · have horth : B (bZ i) (bH j) = 0 := by
-            rw [← hB.neg_eq, (bZ i).2 (bH j) (bH j).2, neg_zero]
+            rw [← hB.neg_eq, (bZ i).property (bH j) (bH j).property, neg_zero]
           simp [BilinForm.toMatrix_apply, hbHZ_inl, hbHZ_inr, horth]
         · simp [BilinForm.toMatrix_apply, hbHZ_inr]
       have hdet_HZ : IsUnit (BilinForm.toMatrix bHZ B).det :=
@@ -198,8 +199,8 @@ private theorem exists_basis_toMatrix_eq_J_pid_aux {R : Type*} [CommRing R] [IsD
       obtain ⟨m, c, hcJ⟩ := ih (Module.finrank R Z) (by omega) Z rfl (B.restrict Z) halt_Z hperf_Z
       have hc_apply (x y : Fin m ⊕ Fin m) : B (c x) (c y) = Matrix.J (Fin m) R x y := by
         simpa [BilinForm.toMatrix_apply] using congrFun (congrFun hcJ x) y
-      have hec (x : Fin m ⊕ Fin m) : B e (c x) = 0 := (c x).2 e (subset_span (by simp))
-      have hfc (x : Fin m ⊕ Fin m) : B f (c x) = 0 := (c x).2 f (subset_span (by simp))
+      have hec (x : Fin m ⊕ Fin m) : B e (c x) = 0 := (c x).property e (subset_span (by simp))
+      have hfc (x : Fin m ⊕ Fin m) : B f (c x) = 0 := (c x).property f (subset_span (by simp))
       let bHc : Basis (Fin 2 ⊕ (Fin m ⊕ Fin m)) R M :=
         (bH.prod c).map (Submodule.prodEquivOfIsCompl H Z hc)
       let b : Basis (Fin (m + 1) ⊕ Fin (m + 1)) R M := bHc.reindex (finTwoProdFinSumEquiv m)

@@ -52,6 +52,11 @@ with isotropy of `QuadraticMap.weightedSumSquares ℤ ![a, b, c]`:
 - `Int.mordell_conic_bounded_weightedSumSquares`,
   `Int.hasNontrivialConicSol_eq_true_iff_weightedSumSquares`: bridges to
   `QuadraticMap.weightedSumSquares ℤ ![a, b, c]`.
+
+## References
+
+* Alessandro Podo, Filippo Revello, *Integer solutions to the anomaly equations for a class of
+  chiral gauge theories*, arXiv:2205.03428 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

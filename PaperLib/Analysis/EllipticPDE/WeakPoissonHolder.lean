@@ -67,6 +67,12 @@ test functions `φ ∈ 𝓓(B(x₀, R), ℝ)` and boundedness `|u| ≤ Mu`, `|F|
 * `EllipticPDE.exists_c1r_of_energy_laplacian_ball`: the corresponding statement for `C¹` weak
   solutions in energy/gradient form `∫ ⟨∇u, ∇φ⟩ = ∫ F φ`.
 * `EllipticPDE.c1r_harmonic_witness_ball`: non-vacuity witness on a coordinate harmonic function.
+
+## References
+
+* Wenguo Liang, Zhengce Zhang, *Gradient estimates and Liouville-type theorems for the
+  semilinear elliptic equation involving the nonlinear gradient source*, arXiv:2609.13738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

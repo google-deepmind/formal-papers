@@ -34,6 +34,11 @@ local Euler factors:
   `Real.isLittleO_malleModel_of_lt`, `Real.isEquivalent_malleModel_iff`, `Real.gkEulerFactor`,
   `Real.gkEulerFactorAt`, `Nat.coprimeResidueAvg`: Malle asymptotic models, Granville–Koukoulopoulos
   Euler factors, and coprime residue averages
+
+## References
+
+* Xiangyu Wang, *A Short Proof of a Theorem of Pan and Zhang*, arXiv:2609.37508 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -108,24 +113,24 @@ theorem mem_squarefreePrimeSet_iff {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) 
 primes. -/
 def squarefreePrimeSetEquiv (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) :
     P.powerset ≃ squarefreePrimeSet P where
-  toFun S := ⟨∏ p ∈ S.1, p, prod_mem_squarefreePrimeSet (Finset.mem_powerset.mp S.2)⟩
-  invFun m := ⟨m.1.primeFactors,
-    Finset.mem_powerset.mpr ((mem_squarefreePrimeSet_iff hP).mp m.2).2.2⟩
+  toFun S := ⟨∏ p ∈ S.val, p, prod_mem_squarefreePrimeSet (Finset.mem_powerset.mp S.property)⟩
+  invFun m := ⟨m.val.primeFactors,
+    Finset.mem_powerset.mpr ((mem_squarefreePrimeSet_iff hP).mp m.property).2.2⟩
   left_inv S := by
-    ext p; simp [Nat.primeFactors_prod (fun q hq ↦ hP q (Finset.mem_powerset.mp S.2 hq))]
+    ext p; simp [Nat.primeFactors_prod (fun q hq ↦ hP q (Finset.mem_powerset.mp S.property hq))]
   right_inv m := Subtype.ext <|
-    Nat.prod_primeFactors_of_squarefree ((mem_squarefreePrimeSet_iff hP).mp m.2).2.1
+    Nat.prod_primeFactors_of_squarefree ((mem_squarefreePrimeSet_iff hP).mp m.property).2.1
 
 /-- Forward evaluation of `Nat.squarefreePrimeSetEquiv`. -/
 @[simp, grind =]
 theorem squarefreePrimeSetEquiv_apply {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
-    (S : P.powerset) : (squarefreePrimeSetEquiv P hP S : ℕ) = ∏ p ∈ S.1, p := rfl
+    (S : P.powerset) : (squarefreePrimeSetEquiv P hP S : ℕ) = ∏ p ∈ S.val, p := rfl
 
 /-- Inverse evaluation of `Nat.squarefreePrimeSetEquiv`. -/
 @[simp, grind =]
 theorem squarefreePrimeSetEquiv_symm_apply {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
     (m : squarefreePrimeSet P) :
-    ((squarefreePrimeSetEquiv P hP).symm m : Finset ℕ) = m.1.primeFactors := rfl
+    ((squarefreePrimeSetEquiv P hP).symm m : Finset ℕ) = m.val.primeFactors := rfl
 
 /-- On $\prod_{p \in S} p$ for $S \subseteq P$ with $P$ prime, `Nat.primeSetFactorCount` equals
 $|S|$. -/

@@ -57,6 +57,11 @@ This module develops the reusable finite-graph theory of equitable proper vertex
   `SimpleGraph.not_equitablyColorable_completeBipartiteGraph_fin_one_three_two`,
   `SimpleGraph.exists_nontrivial_equitablyColorable`,
   `SimpleGraph.exists_nontrivial_colorable_not_equitablyColorable`.
+
+## References
+
+* Yaping Mao, Zhiwei Guo, Hongjian Lai, Haixing Zhao, *On the Equitable Vertex Arboricity of
+  Graphs*, arXiv:1506.00132 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,19 +257,19 @@ private lemma colorable_of_forall_degree_lt (n : ℕ) :
         Finset.card_erase_of_mem (Finset.mem_univ u₀), Finset.card_univ, hcard]; omega
     have hdegS : ∀ x : S, (G.induce S).degree x < k := fun x ↦
       lt_of_le_of_lt (Finset.card_le_card_of_injOn Subtype.val
-        (fun y hy ↦ Finset.mem_coe.mpr ((mem_neighborFinset G x.1 y.1).mpr
+        (fun y hy ↦ Finset.mem_coe.mpr ((mem_neighborFinset G x.val y.val).mpr
           ((mem_neighborFinset (G.induce S) x y).mp hy)))
-        (fun _ _ _ _ h ↦ Subtype.ext h)) (hdeg x.1)
+        (fun _ _ _ _ h ↦ Subtype.ext h)) (hdeg x.val)
     obtain ⟨c'⟩ := ih hcardS hdegS
-    let used : Finset (Fin k) := (Finset.univ.filter fun x : S ↦ G.Adj x.1 u₀).image c'
+    let used : Finset (Fin k) := (Finset.univ.filter fun x : S ↦ G.Adj x.val u₀).image c'
     have hused_lt : #used < k :=
       Finset.card_image_le.trans_lt <| (Finset.card_le_card_of_injOn Subtype.val
-        (fun x hx ↦ Finset.mem_coe.mpr ((mem_neighborFinset G u₀ x.1).mpr
+        (fun x hx ↦ Finset.mem_coe.mpr ((mem_neighborFinset G u₀ x.val).mpr
           ((Finset.mem_filter.mp hx).2).symm))
         (fun _ _ _ _ h ↦ Subtype.ext h)).trans_lt
         ((G.card_neighborFinset_eq_degree u₀).trans_lt (hdeg u₀))
     have hcompl_ne : (Finset.univ \ used).Nonempty :=
-      Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+      Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
         have := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
         simp only [Finset.card_univ, Fintype.card_fin] at this; omega
     obtain ⟨col₀, hcol₀⟩ := hcompl_ne
@@ -457,7 +462,7 @@ private lemma exists_smaller_energy_of_not_isEquitable [Fintype V] {G : SimpleGr
           (G.card_neighborFinset_eq_degree z).trans_le (hd_le z)).trans_eq
           (by rw [Finset.sum_const, smul_eq_mul])
       have hsdiff_ne : (U \ Bad).Nonempty :=
-        Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+        Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
           have hle := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
           have hlt : fibCard j₀ * d < d * (fibCard j₀ + 1) := by nlinarith
           omega

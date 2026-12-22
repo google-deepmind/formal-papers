@@ -19,7 +19,6 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Closed Accretive Sesquilinear Forms and Kato's First Representation Theorem
-
 Foundational theory of densely defined, accretive, continuous, closed sesquilinear forms on a
 complex Hilbert space `H`, following Kato's First Representation Theorem and Ouhabaz's treatment
 of sectorial forms and associated contraction semigroups.
@@ -75,7 +74,8 @@ so the operator representation reads `a.form u ψ = ⟪(ψ : H), L u⟫_ℂ` for
   doi:10.2969/jmsj/01940508.
 * E. M. Ouhabaz, *Invariance of closed convex sets and domination criteria for semigroups*,
   Potential Anal. (1996), doi:10.1007/bf00275797.
--/
+* Anna Muranova, *$m$-sectorial discrete Laplacians and recurrence of complex-weighted graphs*,
+  arXiv:2606.16554 (2026) (CC BY 4.0). -/
 
 public section
 
@@ -503,7 +503,7 @@ theorem isCoercive_adjoint_iff (a : ClosedAccretiveForm H) (δ : ℝ) :
 /-! ### Kato's First Representation Theorem -/
 
 /-- The domain of the operator associated with `a` via Kato's First Representation Theorem. -/
-def operatorDomain (a : ClosedAccretiveForm H) : Submodule ℂ H where
+@[expose] def operatorDomain (a : ClosedAccretiveForm H) : Submodule ℂ H where
   carrier := {u : H | ∃ hu : u ∈ a.domain, ∃ v : H,
     ∀ ψ : a.domain, a.form ⟨u, hu⟩ ψ = ⟪(ψ : H), v⟫_ℂ}
   zero_mem' := ⟨a.domain.zero_mem, 0, fun ψ ↦ by
@@ -525,20 +525,20 @@ First Representation Theorem: `u ∈ D(L)` iff `u ∈ D(a)` and there exists `v 
 def operator (a : ClosedAccretiveForm H) : H →ₗ.[ℂ] H where
   domain := a.operatorDomain
   toFun :=
-    { toFun := fun u ↦ Classical.choose (Classical.choose_spec u.2)
+    { toFun := fun u ↦ Classical.choose (Classical.choose_spec u.property)
       map_add' := fun u₁ u₂ ↦ dense_eq_of_inner_right a.dense_domain fun ψ ↦ by
-        have h1 := Classical.choose_spec (Classical.choose_spec u₁.2) ψ
-        have h2 := Classical.choose_spec (Classical.choose_spec u₂.2) ψ
-        have h12 := Classical.choose_spec (Classical.choose_spec (u₁ + u₂).2) ψ
-        have hmk : (⟨((u₁ + u₂ : a.operatorDomain) : H), Classical.choose (u₁ + u₂).2⟩ : a.domain) =
-            ⟨u₁.1, Classical.choose u₁.2⟩ + ⟨u₂.1, Classical.choose u₂.2⟩ :=
+        have h1 := Classical.choose_spec (Classical.choose_spec u₁.property) ψ
+        have h2 := Classical.choose_spec (Classical.choose_spec u₂.property) ψ
+        have h12 := Classical.choose_spec (Classical.choose_spec (u₁ + u₂).property) ψ
+        have hmk : (⟨(u₁ + u₂).val, Classical.choose (u₁ + u₂).property⟩ : a.domain) =
+            ⟨u₁.val, Classical.choose u₁.property⟩ + ⟨u₂.val, Classical.choose u₂.property⟩ :=
           Subtype.ext (Submodule.coe_add u₁ u₂)
         rw [← h12, hmk, map_add, LinearMap.add_apply, h1, h2, inner_add_right]
       map_smul' := fun c u ↦ dense_eq_of_inner_right a.dense_domain fun ψ ↦ by
-        have h1 := Classical.choose_spec (Classical.choose_spec u.2) ψ
-        have hc := Classical.choose_spec (Classical.choose_spec (c • u).2) ψ
-        have hmk : (⟨((c • u : a.operatorDomain) : H), Classical.choose (c • u).2⟩ : a.domain) =
-            c • ⟨u.1, Classical.choose u.2⟩ :=
+        have h1 := Classical.choose_spec (Classical.choose_spec u.property) ψ
+        have hc := Classical.choose_spec (Classical.choose_spec (c • u).property) ψ
+        have hmk : (⟨(c • u).val, Classical.choose (c • u).property⟩ : a.domain) =
+            c • ⟨u.val, Classical.choose u.property⟩ :=
           Subtype.ext (Submodule.coe_smul c u)
         rw [← hc, RingHom.id_apply, hmk, map_smul, LinearMap.smul_apply, h1, inner_smul_right,
           smul_eq_mul] }
@@ -554,24 +554,24 @@ theorem operator_domain_le (a : ClosedAccretiveForm H) : a.operator.domain ≤ a
 `ψ ∈ D(a)`. -/
 theorem form_eq_inner_operator (a : ClosedAccretiveForm H) (u : a.operator.domain)
     (ψ : a.domain) :
-    a.form ⟨u.1, a.operator_domain_le u.2⟩ ψ = ⟪(ψ : H), a.operator u⟫_ℂ :=
-  Classical.choose_spec (Classical.choose_spec u.2) ψ
+    a.form ⟨u.val, a.operator_domain_le u.property⟩ ψ = ⟪(ψ : H), a.operator u⟫_ℂ :=
+  Classical.choose_spec (Classical.choose_spec u.property) ψ
 
 theorem operator_apply_eq (a : ClosedAccretiveForm H) (u : a.operator.domain) {v : H}
-    (hv : ∀ ψ : a.domain, a.form ⟨u.1, a.operator_domain_le u.2⟩ ψ = ⟪(ψ : H), v⟫_ℂ) :
+    (hv : ∀ ψ : a.domain, a.form ⟨u.val, a.operator_domain_le u.property⟩ ψ = ⟪(ψ : H), v⟫_ℂ) :
     a.operator u = v :=
   dense_eq_of_inner_right a.dense_domain fun ψ ↦
     (a.form_eq_inner_operator u ψ).symm.trans (hv ψ)
 
 theorem re_inner_operator_nonneg (a : ClosedAccretiveForm H) (u : a.operator.domain) :
     0 ≤ (⟪(u : H), a.operator u⟫_ℂ).re := by
-  rw [← a.form_eq_inner_operator u ⟨u.1, a.operator_domain_le u.2⟩]; exact a.accretive _
+  rw [← a.form_eq_inner_operator u ⟨u.val, a.operator_domain_le u.property⟩]; exact a.accretive _
 
 theorem re_inner_operator_ge_of_isCoercive (a : ClosedAccretiveForm H) {δ : ℝ}
     (ha : a.IsCoercive δ) (u : a.operator.domain) :
     δ * ‖(u : H)‖ ^ 2 ≤ (⟪(u : H), a.operator u⟫_ℂ).re := by
-  rw [← a.form_eq_inner_operator u ⟨u.1, a.operator_domain_le u.2⟩]
-  exact ha.2 ⟨u.1, a.operator_domain_le u.2⟩
+  rw [← a.form_eq_inner_operator u ⟨u.val, a.operator_domain_le u.property⟩]
+  exact ha.2 ⟨u.val, a.operator_domain_le u.property⟩
 
 /-! ### Lax–Milgram resolvent construction -/
 
@@ -736,7 +736,7 @@ private theorem exists_isResolventAt_of_rotated_coercive (a : ClosedAccretiveFor
           linear_combination h).symm }
     (‖ζ‖ / min c₁ c₂) hsol_bound
   have hmem : ∀ f : H, R f ∈ a.operator.domain := fun f ↦
-    ⟨(sol f).val.2, z • ((sol f).val : H) - f, fun ψ ↦ by
+    ⟨(sol f).val.property, z • ((sol f).val : H) - f, fun ψ ↦ by
       have h := hsol_var f ψ
       rw [inner_neg_right] at h
       change a.form (sol f).val ψ = ⟪(ψ : H), z • ((sol f).val : H) - f⟫_ℂ
@@ -752,24 +752,24 @@ private theorem exists_isResolventAt_of_rotated_coercive (a : ClosedAccretiveFor
         linear_combination h
     rw [hL, sub_sub_cancel]
   · exact (congrArg (fun w : FormHilbert a ↦ (w.val : H)) <|
-      hsol_uniq (z • (u : H) - a.operator u) ⟨u.1, a.operator_domain_le u.2⟩ fun ψ ↦ by
+      hsol_uniq (z • (u : H) - a.operator u) ⟨u.val, a.operator_domain_le u.property⟩ fun ψ ↦ by
         rw [a.form_eq_inner_operator u ψ, neg_sub, inner_sub_right, inner_smul_right]; ring).symm
 
 theorem neg_ofReal_mem_resolventSet_operator (a : ClosedAccretiveForm H) {lam : ℝ}
-    (hlam : 0 < lam) : -(lam : ℂ) ∈ a.operator.resolventSet := by
+    (hlam : 0 < lam) : -(lam : ℂ) ∈ a.operator.continuousResolventSet := by
   obtain ⟨_, hR⟩ := a.exists_isResolventAt_of_rotated_coercive (z := -(lam : ℂ)) (ζ := 1)
     one_pos hlam (fun _ ↦ by simp) (by simp)
-  exact hR.mem_resolventSet
+  exact hR.mem_continuousResolventSet
 
 /-- The positive-shift resolvent `(L + λ I)⁻¹ : H →L[ℂ] H` for `λ > 0`. -/
 def resolvent (a : ClosedAccretiveForm H) {lam : ℝ} (hlam : 0 < lam) : H →L[ℂ] H :=
-  -(Classical.choose ((LinearPMap.mem_resolventSet_iff).mp
+  -(Classical.choose ((LinearPMap.mem_continuousResolventSet_iff).mp
     (a.neg_ofReal_mem_resolventSet_operator hlam)))
 
 theorem isResolventAt_neg_resolvent (a : ClosedAccretiveForm H) {lam : ℝ} (hlam : 0 < lam) :
     LinearPMap.IsResolventAt a.operator (-(lam : ℂ)) (-(a.resolvent hlam)) := by
   rw [resolvent, neg_neg]
-  exact Classical.choose_spec ((LinearPMap.mem_resolventSet_iff).mp
+  exact Classical.choose_spec ((LinearPMap.mem_continuousResolventSet_iff).mp
     (a.neg_ofReal_mem_resolventSet_operator hlam))
 
 theorem resolvent_eq_neg_operator_resolvent (a : ClosedAccretiveForm H) {lam : ℝ}
@@ -956,11 +956,11 @@ theorem isMDissipative_neg_operator (a : ClosedAccretiveForm H) :
     let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
     refine (TauCeti.Semigroups.isDissipative_iff_real_inner_nonpos _).mpr fun u ↦ ?_
     have huL : (u : H) ∈ a.operator.domain :=
-      (LinearPMap.mem_restrictScalars_domain ℝ (-a.operator)).mp u.2
+      (LinearPMap.mem_restrictScalars_domain ℝ (-a.operator)).mp u.property
     rw [real_inner_eq_re_inner, RCLike.re_to_complex, LinearPMap.restrictScalars_apply,
       LinearPMap.neg_apply, inner_neg_left, Complex.neg_re, neg_nonpos, ← inner_conj_symm,
       Complex.conj_re]
-    exact a.re_inner_operator_nonneg ⟨u.1, huL⟩
+    exact a.re_inner_operator_nonneg ⟨u.val, huL⟩
   refine hdiss.isMDissipative one_pos fun f ↦
     ⟨⟨a.resolvent one_pos f,
       (LinearPMap.mem_restrictScalars_domain ℝ (-a.operator)).mpr
@@ -1020,9 +1020,9 @@ theorem operator_adjoint_eq (a : ClosedAccretiveForm H) :
 theorem inner_operator_eq_inner_adjoint_operator (a : ClosedAccretiveForm H)
     (u : a.operator.domain) (v : a.adjoint.operator.domain) :
     ⟪(v : H), a.operator u⟫_ℂ = ⟪a.adjoint.operator v, (u : H)⟫_ℂ := by
-  have h1 := a.form_eq_inner_operator u ⟨v.1, a.adjoint.operator_domain_le v.2⟩
+  have h1 := a.form_eq_inner_operator u ⟨v.val, a.adjoint.operator_domain_le v.property⟩
   have h2 := congrArg (starRingEnd ℂ)
-    (a.adjoint.form_eq_inner_operator v ⟨u.1, a.operator_domain_le u.2⟩)
+    (a.adjoint.form_eq_inner_operator v ⟨u.val, a.operator_domain_le u.property⟩)
   simp only [adjoint_form_apply, inner_conj_symm, Complex.star_def, starRingEnd_self_apply] at h2
   exact h1.symm.trans h2
 
@@ -1068,11 +1068,11 @@ theorem generator_resolvent_eq_resolvent (a : ClosedAccretiveForm H) {lam : ℝ}
       RCLike.real_smul_eq_coe_smul (K := ℂ)]
     exact a.operator_resolvent_add_smul hlam f
   · have huL : (u : H) ∈ a.operator.domain :=
-      (LinearPMap.mem_restrictScalars_domain ℝ (-a.operator)).mp u.2
+      (LinearPMap.mem_restrictScalars_domain ℝ (-a.operator)).mp u.property
     change a.resolvent hlam (lam • (u : H) - ((-a.operator).restrictScalars ℝ) u) = (u : H)
     rw [LinearPMap.restrictScalars_apply, LinearPMap.neg_apply, sub_neg_eq_add, add_comm,
       RCLike.real_smul_eq_coe_smul (K := ℂ)]
-    exact a.resolvent_operator_add_smul hlam ⟨u.1, huL⟩
+    exact a.resolvent_operator_add_smul hlam ⟨u.val, huL⟩
 
 /-- The complex Hilbert-space adjoint of `a.semigroup t` is `a.adjoint.semigroup t`. -/
 theorem adjoint_semigroup_apply (a : ClosedAccretiveForm H) (t : ℝ≥0) :
@@ -1127,23 +1127,23 @@ theorem adjoint_semigroup_apply (a : ClosedAccretiveForm H) (t : ℝ≥0) :
     refine LinearPMap.ext ?_ hgen_val
     refine le_antisymm hdom_le fun y hy ↦ ?_
     obtain ⟨x, hx⟩ := hsurj ((1 : ℝ) • y - S.hilbertAdjoint.generator ⟨y, hy⟩)
-    have hxB : x.1 ∈ S.hilbertAdjoint.generator.domain := hdom_le x.2
+    have hxB : x.val ∈ S.hilbertAdjoint.generator.domain := hdom_le x.property
     have hdom_eq : a.semigroup.hilbertAdjoint.toStronglyContinuousSemigroup.generator =
         S.hilbertAdjoint.generator := by
       rw [TauCeti.Semigroups.ContractionSemigroup.hilbertAdjoint_toStronglyContinuousSemigroup]
     let x' : a.semigroup.hilbertAdjoint.toStronglyContinuousSemigroup.generator.domain :=
-      ⟨x.1, hdom_eq.symm ▸ hxB⟩
+      ⟨x.val, hdom_eq.symm ▸ hxB⟩
     let y' : a.semigroup.hilbertAdjoint.toStronglyContinuousSemigroup.generator.domain :=
       ⟨y, hdom_eq.symm ▸ hy⟩
     have heq : (1 : ℝ) • (x' : H) -
         a.semigroup.hilbertAdjoint.toStronglyContinuousSemigroup.generator x' =
         (1 : ℝ) • (y' : H) -
         a.semigroup.hilbertAdjoint.toStronglyContinuousSemigroup.generator y' := by
-      rw [LinearPMap.congr_fun hdom_eq x'.2 hxB, LinearPMap.congr_fun hdom_eq y'.2 hy,
-        ← hgen_val x.1 x.2 hxB]
+      rw [LinearPMap.congr_fun hdom_eq x'.property hxB, LinearPMap.congr_fun hdom_eq y'.property hy,
+        ← hgen_val x.val x.property hxB]
       exact hx
-    have hxy : x.1 = y := congrArg Subtype.val (hinj heq)
-    exact hxy ▸ x.2
+    have hxy : x.val = y := congrArg Subtype.val (hinj heq)
+    exact hxy ▸ x.property
   have hsemi_eq : Sadj = S.hilbertAdjoint :=
     TauCeti.Semigroups.StronglyContinuousSemigroup.eq_of_generator_eq hgen_eq
   ext x
@@ -1258,13 +1258,13 @@ theorem isSectorialOfAngle_operator_of_isCoercive (a : ClosedAccretiveForm H) {�
         have : Real.cos α * -(‖z‖ * Real.cos z.arg) - σ * Real.sin α * -(‖z‖ * Real.sin z.arg) =
             ‖z‖ * -(Real.cos z.arg * Real.cos α - (σ * Real.sin z.arg) * Real.sin α) := by ring
         rw [this, hσ_sin])
-    exact (a.operator.mem_spectrum_iff z).mp hz hR.mem_resolventSet
+    exact (a.operator.mem_spectrum_iff z).mp hz hR.mem_continuousResolventSet
   refine (LinearPMap.isSectorialOfAngle_iff _ _).mpr
     ⟨hω0.le, hωπ, a.isClosed_operator, a.dense_operator_domain, hspec, fun θ hωθ hθπ ↦ ?_⟩
   set c : ℝ := min (Real.sin (θ - ω)) (Real.sin ω)
   have hc : 0 < c := lt_min (Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)) hsinω
   refine ⟨c⁻¹, inv_pos.mpr hc, fun z hz ↦ ?_⟩
-  have hz_res : z ∈ a.operator.resolventSet := by
+  have hz_res : z ∈ a.operator.continuousResolventSet := by
     by_contra hnot
     exact hz (Complex.closedSector_mono hωθ.le (hspec ((a.operator.mem_spectrum_iff z).mpr hnot)))
   rw [Complex.mem_closedSector_iff, not_or, not_le] at hz
@@ -1344,7 +1344,7 @@ theorem isSectorialOfAngle_operator (a : ClosedAccretiveForm H) :
       exact mul_neg_of_pos_of_neg (norm_pos_iff.mpr hz0) hcos_neg
     obtain ⟨_, hR⟩ := a.exists_isResolventAt_of_rotated_coercive (z := z) (ζ := 1)
       one_pos (neg_pos.mpr hre_neg) (fun _ ↦ by simp) (by simp)
-    exact (a.operator.mem_spectrum_iff z).mp hz hR.mem_resolventSet
+    exact (a.operator.mem_spectrum_iff z).mp hz hR.mem_continuousResolventSet
   refine (LinearPMap.isSectorialOfAngle_iff _ _).mpr
     ⟨by positivity, by linarith [Real.pi_pos], a.isClosed_operator, a.dense_operator_domain,
       hspec, fun θ hθ1 hθ2 ↦ ?_⟩
@@ -1352,7 +1352,7 @@ theorem isSectorialOfAngle_operator (a : ClosedAccretiveForm H) :
   have hc : 0 < c :=
     neg_pos.mpr (Real.cos_neg_of_pi_div_two_lt_of_lt hθ1 (by linarith [Real.pi_pos]))
   refine ⟨c⁻¹, inv_pos.mpr hc, fun z hz ↦ ?_⟩
-  have hz_res : z ∈ a.operator.resolventSet := by
+  have hz_res : z ∈ a.operator.continuousResolventSet := by
     by_contra hnot
     exact hz (Complex.closedSector_mono hθ1.le (hspec ((a.operator.mem_spectrum_iff z).mpr hnot)))
   rw [Complex.mem_closedSector_iff, not_or, not_le] at hz

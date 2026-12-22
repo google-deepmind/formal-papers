@@ -44,6 +44,8 @@ characterization of finite bounded lattices (`PaperLib.Lattice.FiniteBoundedChai
   Sublattices of Free Lattices*, Canad. J. Math. **31** (1979), 69–78, doi:10.4153/cjm-1979-008-x.
 - R. Freese, J. Ježek, and J. B. Nation, *Free Lattices*, Math. Surveys Monogr. **42**, AMS,
   1995, doi:10.1090/surv/042.
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

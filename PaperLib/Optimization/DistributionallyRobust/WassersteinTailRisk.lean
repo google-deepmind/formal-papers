@@ -48,6 +48,12 @@ constraints under 1-Wasserstein ambiguity balls:
   `ChanceConstrained.exists_piLp_norm_le_one_dotProduct_eq`,
   `ChanceConstrained.isGreatest_dotProduct_closedBall_piLp`.
 - `ChanceConstrained.isDRCVaRFeasible_univ_iff_exists_slack`.
+
+## References
+
+* Kehan Long, Yinzhuang Yi, Jorge Cortes, Nikolay Atanasov, *Safe and Stable Control Synthesis
+  for Uncertain System Models via Distributionally Robust Optimization*, arXiv:2210.01341 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

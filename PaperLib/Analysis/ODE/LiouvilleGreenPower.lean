@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Analysis.ODE.LiouvilleGreen
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.ODE.LiouvilleTransformation
+public import TauCeti.Analysis.ODE.Liouville.Green
+public import TauCeti.Analysis.ODE.Liouville.Transformation
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -37,6 +38,11 @@ perturbation for power-potential equations `w'' ± c² |x|^α w = g w` (`c > 0`,
 * `ODE.lgTransform`, `ODE.lgPotential`, `ODE.deriv_deriv_lgTransform_of_normalized`,
   `ODE.lgPowerPhase`, `ODE.lgPowerCoord`, `ODE.schwarzian_lgPowerCoord`,
   `ODE.integrableOn_lgPotential_lgPowerCoord`: Liouville pullback and algebraic power coordinate.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,75 +267,76 @@ private lemma tailPrim_exp {𝕜 : Type*} [RCLike 𝕜] {κ ξ₁ : ℝ} (hκ : 
 
 private noncomputable def recKernel {𝕜 : Type*} [RCLike 𝕜] (κ ξ₁ : ℝ) (η : ℝ → 𝕜)
     (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) : 𝕜 :=
-  ∫ s in Ioi x.1, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
+  ∫ s in Ioi x.val, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
     (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)
 
 private lemma recKernel_props {𝕜 : Type*} [RCLike 𝕜] {κ ξ₁ : ℝ} (hκ : 0 < κ) {η : ℝ → 𝕜}
     (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁)) :
-    (∀ w (x : Ici ξ₁), recKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.1 -
-      ((2 * κ)⁻¹ * Real.exp (2 * κ * x.1)) • tailPrim ξ₁ (fun s ↦ Real.exp (-2 * κ * s)) η w x.1) ∧
+    (∀ w (x : Ici ξ₁), recKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.val -
+      ((2 * κ)⁻¹ * Real.exp (2 * κ * x.val)) • tailPrim ξ₁ (fun s ↦ Real.exp
+          (-2 * κ * s)) η w x.val) ∧
     (∀ w, Continuous (recKernel κ ξ₁ η w)) ∧
-    (∀ w (x : Ici ξ₁), ‖recKernel κ ξ₁ η w x‖ ≤ (2 * κ)⁻¹ * ‖w‖ * ∫ s in Ioi x.1, ‖η s‖) ∧
+    (∀ w (x : Ici ξ₁), ‖recKernel κ ξ₁ η w x‖ ≤ (2 * κ)⁻¹ * ‖w‖ * ∫ s in Ioi x.val, ‖η s‖) ∧
     (∀ u v (x : Ici ξ₁), recKernel κ ξ₁ η u x - recKernel κ ξ₁ η v x =
       recKernel κ ξ₁ η (u - v) x) := by
   have hη_norm : IntegrableOn (fun a ↦ ‖η a‖) (Ioi ξ₁) :=
     (Iff.mp integrableOn_Ici_iff_integrableOn_Ioi hη_int).norm
-  have hker_le : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁), ∀ s > x.1,
-      ‖((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
+  have hker_le : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁), ∀ s > x.val,
+      ‖((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
         (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)‖ ≤
       ((2 * κ)⁻¹ * ‖w‖) * ‖η s‖ := fun w x s hs ↦ by
-    have hexp : Real.exp (-2 * κ * (s - x.1)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
+    have hexp : Real.exp (-2 * κ * (s - x.val)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
     rw [norm_smul, Real.norm_eq_abs, norm_mul,
       abs_of_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hexp))]
-    calc (2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1))) *
+    calc (2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val))) *
           (‖η s‖ * ‖w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
         ≤ (2 * κ)⁻¹ * 1 * (‖η s‖ * ‖w‖) := by
-          gcongr; exacts [by linarith [Real.exp_pos (-2 * κ * (s - x.1))], w.norm_coe_le_norm _]
+          gcongr; exacts [by linarith [Real.exp_pos (-2 * κ * (s - x.val))], w.norm_coe_le_norm _]
       _ = ((2 * κ)⁻¹ * ‖w‖) * ‖η s‖ := by ring
   have hint : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁), IntegrableOn
-      (fun s ↦ ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
-        (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.1) := fun w x ↦ by
+      (fun s ↦ ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
+        (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.val) := fun w x ↦ by
     have hc : ContinuousOn
-        (fun s ↦ ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
-          (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.1) :=
+        (fun s ↦ ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
+          (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) (Ioi x.val) :=
       (continuous_const.mul (continuous_const.sub (Real.continuous_exp.comp
         (continuous_const.mul (continuous_id.sub continuous_const))))).continuousOn.smul
-        ((hη_cont.mono (Ioi_subset_Ici x.2)).mul
+        ((hη_cont.mono (Ioi_subset_Ici x.property)).mul
           (w.continuous.comp (Continuous.subtype_mk (continuous_id.max continuous_const)
             fun s ↦ mem_Ici.mpr (le_max_right s ξ₁))).continuousOn)
-    refine ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul ((2 * κ)⁻¹ * ‖w‖)).mono'
+    refine ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul ((2 * κ)⁻¹ * ‖w‖)).mono'
       (hc.aestronglyMeasurable measurableSet_Ioi) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs; exact hker_le w x s hs
   have hdecomp : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁),
-      recKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.1 -
-        ((2 * κ)⁻¹ * Real.exp (2 * κ * x.1)) •
-          tailPrim ξ₁ (fun s ↦ Real.exp (-2 * κ * s)) η w x.1 := fun w x ↦ by
+      recKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.val -
+        ((2 * κ)⁻¹ * Real.exp (2 * κ * x.val)) •
+          tailPrim ξ₁ (fun s ↦ Real.exp (-2 * κ * s)) η w x.val := fun w x ↦ by
     have h1 := tailPrim_one hη_cont hη_int w; have h2 := tailPrim_exp hκ hη_cont hη_int w
     have hi1 : IntegrableOn (fun s ↦ (2 * κ)⁻¹ • ((1 : ℝ) •
-        (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))) (Ioi x.1) :=
-      IntegrableOn.congr_fun ((h1.1.mono_set (Ioi_subset_Ioi x.2)).smul (2 * κ)⁻¹)
-        (fun s hs ↦ by simp only [extProd, Pi.smul_apply, max_eq_left (x.2.trans hs.out.le)])
+        (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))) (Ioi x.val) :=
+      IntegrableOn.congr_fun ((h1.1.mono_set (Ioi_subset_Ioi x.property)).smul (2 * κ)⁻¹)
+        (fun s hs ↦ by simp only [extProd, Pi.smul_apply, max_eq_left (x.property.trans hs.out.le)])
         measurableSet_Ioi
-    have hi2 : IntegrableOn (fun s ↦ ((2 * κ)⁻¹ * Real.exp (2 * κ * x.1)) •
+    have hi2 : IntegrableOn (fun s ↦ ((2 * κ)⁻¹ * Real.exp (2 * κ * x.val)) •
         (Real.exp (-2 * κ * s) • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)))
-        (Ioi x.1) :=
+        (Ioi x.val) :=
       IntegrableOn.congr_fun
-        ((h2.1.mono_set (Ioi_subset_Ioi x.2)).smul ((2 * κ)⁻¹ * Real.exp (2 * κ * x.1)))
-        (fun s hs ↦ by simp only [extProd, Pi.smul_apply, max_eq_left (x.2.trans hs.out.le)])
+        ((h2.1.mono_set (Ioi_subset_Ioi x.property)).smul ((2 * κ)⁻¹ * Real.exp (2 * κ * x.val)))
+        (fun s hs ↦ by simp only [extProd, Pi.smul_apply, max_eq_left (x.property.trans hs.out.le)])
         measurableSet_Ioi
     dsimp only [recKernel]
-    rw [h1.2.2.2.1 x.1 x.2, h2.2.2.2.1 x.1 x.2, ← integral_smul, ← integral_smul,
+    rw [h1.2.2.2.1 x.val x.property, h2.2.2.2.1 x.val x.property, ← integral_smul, ← integral_smul,
       ← integral_sub hi1 hi2]
     refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
-    rw [show -2 * κ * (s - x.1) = 2 * κ * x.1 + (-2 * κ * s) by ring, Real.exp_add]; module
+    rw [show -2 * κ * (s - x.val) = 2 * κ * x.val + (-2 * κ * s) by ring, Real.exp_add]; module
   refine ⟨hdecomp, fun w ↦ ?_, fun w x ↦ ?_, fun u v x ↦ ?_⟩
   · rw [funext (hdecomp w)]
     exact (continuous_const.smul ((tailPrim_one hη_cont hη_int w).2.2.1.comp
-      continuous_subtype_val)).sub ((continuous_const.mul (Real.continuous_exp.comp
-        (continuous_const.mul continuous_subtype_val))).smul
-        ((tailPrim_exp hκ hη_cont hη_int w).2.2.1.comp continuous_subtype_val))
+      continuous_subtypeVal)).sub ((continuous_const.mul (Real.continuous_exp.comp
+        (continuous_const.mul continuous_subtypeVal))).smul
+        ((tailPrim_exp hκ hη_cont hη_int w).2.2.1.comp continuous_subtypeVal))
   · exact (norm_setIntegral_Ioi_le_of_norm_le
-      ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul ((2 * κ)⁻¹ * ‖w‖))
+      ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul ((2 * κ)⁻¹ * ‖w‖))
       (hker_le w x)).trans_eq (integral_const_mul _ _)
   · dsimp only [recKernel]; rw [← integral_sub (hint u x) (hint v x)]
     refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
@@ -337,15 +344,15 @@ private lemma recKernel_props {𝕜 : Type*} [RCLike 𝕜] {κ ξ₁ : ℝ} (hκ
 
 private noncomputable def domKernel {𝕜 : Type*} [RCLike 𝕜] (κ ξ₁ : ℝ) (η : ℝ → 𝕜)
     (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) : 𝕜 :=
-  (2 * κ)⁻¹ • (∫ s in Ioi x.1, η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) +
-    (2 * κ)⁻¹ • (∫ s in ξ₁..x.1,
-      Real.exp (-2 * κ * (x.1 - s)) • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))
+  (2 * κ)⁻¹ • (∫ s in Ioi x.val, η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) +
+    (2 * κ)⁻¹ • (∫ s in ξ₁..x.val,
+      Real.exp (-2 * κ * (x.val - s)) • (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))
 
 private lemma domKernel_props {𝕜 : Type*} [RCLike 𝕜] {κ ξ₁ : ℝ} (hκ : 0 < κ) {η : ℝ → 𝕜}
     (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁)) :
-    (∀ w (x : Ici ξ₁), domKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.1 +
-      ((2 * κ)⁻¹ * Real.exp (-2 * κ * x.1)) •
-        ∫ s in ξ₁..x.1, Real.exp (2 * κ * s) • extProd ξ₁ η w s) ∧
+    (∀ w (x : Ici ξ₁), domKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.val +
+      ((2 * κ)⁻¹ * Real.exp (-2 * κ * x.val)) •
+        ∫ s in ξ₁..x.val, Real.exp (2 * κ * s) • extProd ξ₁ η w s) ∧
     (∀ w, Continuous (domKernel κ ξ₁ η w)) ∧
     (∀ w (x : Ici ξ₁), ‖domKernel κ ξ₁ η w x‖ ≤ (2 * κ)⁻¹ * ‖w‖ * ∫ s in Ioi ξ₁, ‖η s‖) ∧
     (∀ u v (x : Ici ξ₁), domKernel κ ξ₁ η u x - domKernel κ ξ₁ η v x =
@@ -353,35 +360,35 @@ private lemma domKernel_props {𝕜 : Type*} [RCLike 𝕜] {κ ξ₁ : ℝ} (hκ
   have hη_norm : IntegrableOn (fun a ↦ ‖η a‖) (Ioi ξ₁) :=
     (Iff.mp integrableOn_Ici_iff_integrableOn_Ioi hη_int).norm
   have hint_tail : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁),
-      IntegrableOn (fun s ↦ η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) (Ioi x.1) :=
+      IntegrableOn (fun s ↦ η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) (Ioi x.val) :=
     fun w x ↦ by
-      have hc := (hη_cont.mono (Ioi_subset_Ici x.2)).mul
+      have hc := (hη_cont.mono (Ioi_subset_Ici x.property)).mul
         (w.continuous.comp (Continuous.subtype_mk (continuous_id.max continuous_const)
           fun s ↦ mem_Ici.mpr (le_max_right s ξ₁))).continuousOn
-      refine ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul ‖w‖).mono'
+      refine ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul ‖w‖).mono'
         (hc.aestronglyMeasurable measurableSet_Ioi) ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with s _
       rw [norm_mul, mul_comm]; gcongr; exact w.norm_coe_le_norm _
   have hint_mid : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁), IntervalIntegrable
-      (fun s ↦ Real.exp (-2 * κ * (x.1 - s)) •
-        (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) volume ξ₁ x.1 := fun w x ↦ by
-    refine ContinuousOn.intervalIntegrable ?_; rw [uIcc_of_le x.2]
+      (fun s ↦ Real.exp (-2 * κ * (x.val - s)) •
+        (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) volume ξ₁ x.val := fun w x ↦ by
+    refine ContinuousOn.intervalIntegrable ?_; rw [uIcc_of_le x.property]
     exact (Real.continuous_exp.comp
       (continuous_const.mul (continuous_const.sub continuous_id))).continuousOn.smul
       ((hη_cont.mono Icc_subset_Ici_self).mul
         (w.continuous.comp (Continuous.subtype_mk (continuous_id.max continuous_const)
           fun s ↦ mem_Ici.mpr (le_max_right s ξ₁))).continuousOn)
   have hdecomp : ∀ (w : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁),
-      domKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.1 +
-        ((2 * κ)⁻¹ * Real.exp (-2 * κ * x.1)) •
-          ∫ s in ξ₁..x.1, Real.exp (2 * κ * s) • extProd ξ₁ η w s := fun w x ↦ by
-    have h1 := (tailPrim_one hη_cont hη_int w).2.2.2.1 x.1 x.2
-    have hm : (∫ s in ξ₁..x.1, Real.exp (-2 * κ * (x.1 - s)) •
+      domKernel κ ξ₁ η w x = (2 * κ)⁻¹ • tailPrim ξ₁ (fun _ ↦ 1) η w x.val +
+        ((2 * κ)⁻¹ * Real.exp (-2 * κ * x.val)) •
+          ∫ s in ξ₁..x.val, Real.exp (2 * κ * s) • extProd ξ₁ η w s := fun w x ↦ by
+    have h1 := (tailPrim_one hη_cont hη_int w).2.2.2.1 x.val x.property
+    have hm : (∫ s in ξ₁..x.val, Real.exp (-2 * κ * (x.val - s)) •
           (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
-        Real.exp (-2 * κ * x.1) • ∫ s in ξ₁..x.1, Real.exp (2 * κ * s) • extProd ξ₁ η w s := by
+        Real.exp (-2 * κ * x.val) • ∫ s in ξ₁..x.val, Real.exp (2 * κ * s) • extProd ξ₁ η w s := by
       rw [← intervalIntegral.integral_smul]
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
-      rw [uIcc_of_le x.2] at hs; dsimp only [extProd]
+      rw [uIcc_of_le x.property] at hs; dsimp only [extProd]
       rw [congrArg η (max_eq_left hs.1), smul_smul, ← Real.exp_add]; congr 2; ring
     dsimp only [domKernel]; rw [h1, hm, smul_smul]; simp [one_smul]
   refine ⟨hdecomp, fun w ↦ ?_, fun w x ↦ ?_, fun u v x ↦ ?_⟩
@@ -394,54 +401,54 @@ private lemma domKernel_props {𝕜 : Type*} [RCLike 𝕜] {κ ξ₁ : ℝ} (hκ
           hG_cont.continuousAt).continuousAt
     rw [funext (hdecomp w)]
     exact (continuous_const.smul ((tailPrim_one hη_cont hη_int w).2.2.1.comp
-      continuous_subtype_val)).add ((continuous_const.mul (Real.continuous_exp.comp
-        (continuous_const.mul continuous_subtype_val))).smul (hc2.comp continuous_subtype_val))
-  · have hb1 : ‖∫ s in Ioi x.1, η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖ ≤
-        ∫ s in Ioi x.1, ‖w‖ * ‖η s‖ :=
+      continuous_subtypeVal)).add ((continuous_const.mul (Real.continuous_exp.comp
+        (continuous_const.mul continuous_subtypeVal))).smul (hc2.comp continuous_subtypeVal))
+  · have hb1 : ‖∫ s in Ioi x.val, η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖ ≤
+        ∫ s in Ioi x.val, ‖w‖ * ‖η s‖ :=
       norm_setIntegral_Ioi_le_of_norm_le
-        ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul ‖w‖) fun s _ ↦ by
+        ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul ‖w‖) fun s _ ↦ by
           rw [norm_mul, mul_comm]; gcongr; exact w.norm_coe_le_norm _
-    have hb2 : ‖∫ s in ξ₁..x.1, Real.exp (-2 * κ * (x.1 - s)) •
+    have hb2 : ‖∫ s in ξ₁..x.val, Real.exp (-2 * κ * (x.val - s)) •
           (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)‖ ≤
-        ∫ s in Ioc ξ₁ x.1, ‖w‖ * ‖η s‖ := by
-      rw [intervalIntegral.integral_of_le x.2]
+        ∫ s in Ioc ξ₁ x.val, ‖w‖ * ‖η s‖ := by
+      rw [intervalIntegral.integral_of_le x.property]
       refine norm_integral_le_of_norm_le ((hη_norm.mono_set Ioc_subset_Ioi_self).const_mul ‖w‖) ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
       rw [norm_smul, Real.norm_eq_abs, norm_mul, abs_of_pos (Real.exp_pos _)]
-      have hexp : Real.exp (-2 * κ * (x.1 - s)) ≤ 1 :=
+      have hexp : Real.exp (-2 * κ * (x.val - s)) ≤ 1 :=
         Real.exp_le_one_iff.mpr (by nlinarith [hs.2])
-      calc Real.exp (-2 * κ * (x.1 - s)) *
+      calc Real.exp (-2 * κ * (x.val - s)) *
             (‖η s‖ * ‖w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩‖)
           ≤ 1 * (‖η s‖ * ‖w‖) := by gcongr; exact w.norm_coe_le_norm _
         _ = ‖w‖ * ‖η s‖ := by ring
-    have hdisj : Disjoint (Ioc ξ₁ x.1) (Ioi x.1) :=
+    have hdisj : Disjoint (Ioc ξ₁ x.val) (Ioi x.val) :=
       disjoint_left.mpr fun _ hs₁ hs₂ ↦ not_lt_of_ge hs₁.2 hs₂
-    have hsplit : (∫ s in Ioc ξ₁ x.1, ‖w‖ * ‖η s‖) + (∫ s in Ioi x.1, ‖w‖ * ‖η s‖) =
+    have hsplit : (∫ s in Ioc ξ₁ x.val, ‖w‖ * ‖η s‖) + (∫ s in Ioi x.val, ‖w‖ * ‖η s‖) =
         ‖w‖ * ∫ s in Ioi ξ₁, ‖η s‖ := by
       rw [← setIntegral_union hdisj measurableSet_Ioi
         ((hη_norm.mono_set Ioc_subset_Ioi_self).const_mul ‖w‖)
-        ((hη_norm.mono_set (Ioi_subset_Ioi x.2)).const_mul ‖w‖),
-        Ioc_union_Ioi_eq_Ioi x.2, integral_const_mul]
+        ((hη_norm.mono_set (Ioi_subset_Ioi x.property)).const_mul ‖w‖),
+        Ioc_union_Ioi_eq_Ioi x.property, integral_const_mul]
     dsimp only [domKernel]; rw [← smul_add, norm_smul, Real.norm_eq_abs,
       abs_of_pos (inv_pos.mpr (by positivity : 0 < 2 * κ))]
-    calc (2 * κ)⁻¹ * ‖(∫ s in Ioi x.1, η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) +
-          (∫ s in ξ₁..x.1, Real.exp (-2 * κ * (x.1 - s)) •
+    calc (2 * κ)⁻¹ * ‖(∫ s in Ioi x.val, η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) +
+          (∫ s in ξ₁..x.val, Real.exp (-2 * κ * (x.val - s)) •
             (η s * w ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩))‖
-        ≤ (2 * κ)⁻¹ * ((∫ s in Ioc ξ₁ x.1, ‖w‖ * ‖η s‖) + ∫ s in Ioi x.1, ‖w‖ * ‖η s‖) := by
+        ≤ (2 * κ)⁻¹ * ((∫ s in Ioc ξ₁ x.val, ‖w‖ * ‖η s‖) + ∫ s in Ioi x.val, ‖w‖ * ‖η s‖) := by
           gcongr; exact (norm_add_le _ _).trans (by linarith)
       _ = (2 * κ)⁻¹ * ‖w‖ * ∫ s in Ioi ξ₁, ‖η s‖ := by rw [hsplit]; ring
   · dsimp only [domKernel]
-    have hsub1 : (∫ s in Ioi x.1, η s * (u - v) ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) =
-        (∫ s in Ioi x.1, η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
-          ∫ s in Ioi x.1, η s * v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩ := by
+    have hsub1 : (∫ s in Ioi x.val, η s * (u - v) ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) =
+        (∫ s in Ioi x.val, η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
+          ∫ s in Ioi x.val, η s * v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩ := by
       rw [← integral_sub (hint_tail u x) (hint_tail v x)]
       refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
       simp only [FunLike.coe_sub, Pi.sub_apply, mul_sub]
-    have hsub2 : (∫ s in ξ₁..x.1, Real.exp (-2 * κ * (x.1 - s)) •
+    have hsub2 : (∫ s in ξ₁..x.val, Real.exp (-2 * κ * (x.val - s)) •
           (η s * (u - v) ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
-        (∫ s in ξ₁..x.1, Real.exp (-2 * κ * (x.1 - s)) •
+        (∫ s in ξ₁..x.val, Real.exp (-2 * κ * (x.val - s)) •
           (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) -
-        ∫ s in ξ₁..x.1, Real.exp (-2 * κ * (x.1 - s)) •
+        ∫ s in ξ₁..x.val, Real.exp (-2 * κ * (x.val - s)) •
           (η s * v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) := by
       rw [← intervalIntegral.integral_sub (hint_mid u x) (hint_mid v x)]
       refine intervalIntegral.integral_congr fun s _ ↦ ?_
@@ -467,14 +474,14 @@ noncomputable def lgExpRecessiveOp (κ : ℝ) (hκ : 0 < κ) (ξ₁ : ℝ) (η :
     (continuous_const.add (hk.2.1 u)) (1 + (2 * κ)⁻¹ * ‖u‖ * ∫ s in Ioi ξ₁, ‖η s‖)
     (fun x ↦ (norm_add_le _ _).trans (add_le_add (by simp) ((hk.2.2.1 u x).trans
       (mul_le_mul_of_nonneg_left (setIntegral_mono_set hη_norm (.of_forall fun _ ↦ norm_nonneg _)
-        (Ioi_subset_Ioi x.2).eventuallySubset) (by positivity)))))
+        (Ioi_subset_Ioi x.property).eventuallySubset) (by positivity)))))
 
 /-- Pointwise defining formula for `ODE.lgExpRecessiveOp`. -/
 theorem lgExpRecessiveOp_def (κ : ℝ) (hκ : 0 < κ) (ξ₁ : ℝ) (η : ℝ → 𝕜)
     (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁))
     (u : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) :
     lgExpRecessiveOp κ hκ ξ₁ η hη_cont hη_int u x = (1 : 𝕜) +
-      ∫ s in Ioi x.1, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
+      ∫ s in Ioi x.val, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
         (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) := by
   unfold lgExpRecessiveOp recKernel; simp
 
@@ -483,7 +490,7 @@ theorem lgExpRecessiveOp_apply (κ : ℝ) (hκ : 0 < κ) (ξ₁ : ℝ) (η : ℝ
     (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁))
     (u : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) :
     lgExpRecessiveOp κ hκ ξ₁ η hη_cont hη_int u x = (1 : 𝕜) +
-      ∫ s in Ioi x.1, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
+      ∫ s in Ioi x.val, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
         (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) :=
   lgExpRecessiveOp_def κ hκ ξ₁ η hη_cont hη_int u x
 
@@ -501,9 +508,10 @@ theorem lgExpDominantOp_def (κ : ℝ) (hκ : 0 < κ) (ξ₁ : ℝ) (η : ℝ �
     (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁))
     (u : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) :
     lgExpDominantOp κ hκ ξ₁ η hη_cont hη_int u x = (1 : 𝕜) -
-      (2 * κ)⁻¹ • (∫ s in Ioi x.1, η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
-      (2 * κ)⁻¹ • (∫ s in ξ₁..x.1,
-        Real.exp (-2 * κ * (x.1 - s)) • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) := by
+      (2 * κ)⁻¹ • (∫ s in Ioi x.val, η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
+      (2 * κ)⁻¹ • (∫ s in ξ₁..x.val,
+        Real.exp (-2 * κ * (x.val -
+            s)) • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) := by
   unfold lgExpDominantOp domKernel; simp [sub_sub]
 
 @[simp, grind =]
@@ -511,9 +519,9 @@ theorem lgExpDominantOp_apply (κ : ℝ) (hκ : 0 < κ) (ξ₁ : ℝ) (η : ℝ 
     (hη_cont : ContinuousOn η (Ici ξ₁)) (hη_int : IntegrableOn η (Ici ξ₁))
     (u : Ici ξ₁ →ᵇ 𝕜) (x : Ici ξ₁) :
     lgExpDominantOp κ hκ ξ₁ η hη_cont hη_int u x = (1 : 𝕜) -
-      (2 * κ)⁻¹ • (∫ s in Ioi x.1, η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
-      (2 * κ)⁻¹ • (∫ s in ξ₁..x.1,
-        Real.exp (-2 * κ * (x.1 - s)) • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) :=
+      (2 * κ)⁻¹ • (∫ s in Ioi x.val, η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) -
+      (2 * κ)⁻¹ • (∫ s in ξ₁..x.val,
+        Real.exp (-2 * κ * (x.val - s)) • (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) :=
   lgExpDominantOp_def κ hκ ξ₁ η hη_cont hη_int u x
 
 /-- Banach contraction of `ODE.lgExpRecessiveOp` with Lipschitz constant `1 / 8`. -/
@@ -527,9 +535,9 @@ theorem contractingWith_lgExpRecessiveOp {κ ξ₁ : ℝ} (hκ : 0 < κ) {η : �
   refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
   rw [BoundedContinuousFunction.dist_le (by positivity)]; intro x
   rw [dist_eq_norm, lgExpRecessiveOp_apply, lgExpRecessiveOp_apply, add_sub_add_left_eq_sub,
-    show (∫ s in Ioi x.1, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
+    show (∫ s in Ioi x.val, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
         (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) -
-      (∫ s in Ioi x.1, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.1)))) •
+      (∫ s in Ioi x.val, ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - x.val)))) •
         (η s * v ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
       recKernel κ ξ₁ η u x - recKernel κ ξ₁ η v x from rfl, hk.2.2.2 u v x]
   have h8 : (2 * κ)⁻¹ * ∫ s in Ioi ξ₁, ‖η s‖ ≤ ↑(1 / 8 : ℝ≥0) := by
@@ -539,10 +547,11 @@ theorem contractingWith_lgExpRecessiveOp {κ ξ₁ : ℝ} (hκ : 0 < κ) {η : �
       _ ≤ 1 / 2 * (1 / 4) := by gcongr
       _ = 1 / 8 := by norm_num
   refine (hk.2.2.1 (u - v) x).trans ?_; rw [← dist_eq_norm]
-  calc (2 * κ)⁻¹ * dist u v * ∫ s in Ioi x.1, ‖η s‖
+  calc (2 * κ)⁻¹ * dist u v * ∫ s in Ioi x.val, ‖η s‖
       ≤ (2 * κ)⁻¹ * dist u v * ∫ s in Ioi ξ₁, ‖η s‖ :=
         mul_le_mul_of_nonneg_left (setIntegral_mono_set hη_norm
-          (.of_forall fun _ ↦ norm_nonneg _) (Ioi_subset_Ioi x.2).eventuallySubset) (by positivity)
+          (.of_forall fun _ ↦ norm_nonneg _) (Ioi_subset_Ioi x.property).eventuallySubset)
+              (by positivity)
     _ = ((2 * κ)⁻¹ * ∫ s in Ioi ξ₁, ‖η s‖) * dist u v := by ring
     _ ≤ ↑(1 / 8 : ℝ≥0) * dist u v := by gcongr
 
@@ -594,8 +603,8 @@ theorem exists_lgExp_recessive {κ ξ₀ ξ₁ : ℝ} (hκ : 0 < κ) (hξ₁ : �
   have hexp_W_eq_u : ∀ (ξ : ℝ) (hξ : ξ ≥ ξ₁),
       Real.exp (κ * ξ) • W ξ = u ⟨ξ, mem_Ici.mpr hξ⟩ := fun ξ hξ ↦ by
     rw [← congrArg (fun f : Ici ξ₁ →ᵇ 𝕜 ↦ f ⟨ξ, mem_Ici.mpr hξ⟩) hu_fix, lgExpRecessiveOp_apply,
-      show (∫ s in Ioi (⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).1,
-        ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - (⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).1)))) •
+      show (∫ s in Ioi (⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).val,
+        ((2 * κ)⁻¹ * (1 - Real.exp (-2 * κ * (s - (⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).val)))) •
           (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
         recKernel κ ξ₁ η u ⟨ξ, mem_Ici.mpr hξ⟩ from rfl,
       (recKernel_props hκ hη_cont₁ hη_int₁).1 u ⟨ξ, mem_Ici.mpr hξ⟩]
@@ -740,10 +749,10 @@ theorem exists_lgExp_dominant {κ ξ₀ ξ₁ : ℝ} (hκ : 0 < κ) (hξ₁ : ξ
   have hexp_W_eq_u : ∀ (ξ : ℝ) (hξ : ξ ≥ ξ₁),
       Real.exp (-κ * ξ) • W ξ = u ⟨ξ, mem_Ici.mpr hξ⟩ := fun ξ hξ ↦ by
     rw [← congrArg (fun f : Ici ξ₁ →ᵇ 𝕜 ↦ f ⟨ξ, mem_Ici.mpr hξ⟩) hu_fix, lgExpDominantOp_apply,
-      sub_sub, show (2 * κ)⁻¹ • (∫ s in Ioi (⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).1,
+      sub_sub, show (2 * κ)⁻¹ • (∫ s in Ioi (⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).val,
           η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩) +
-        (2 * κ)⁻¹ • (∫ s in ξ₁..(⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).1,
-          Real.exp (-2 * κ * ((⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).1 - s)) •
+        (2 * κ)⁻¹ • (∫ s in ξ₁..(⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).val,
+          Real.exp (-2 * κ * ((⟨ξ, mem_Ici.mpr hξ⟩ : Ici ξ₁).val - s)) •
             (η s * u ⟨max s ξ₁, mem_Ici.mpr (le_max_right s ξ₁)⟩)) =
         domKernel κ ξ₁ η u ⟨ξ, mem_Ici.mpr hξ⟩ from rfl,
       (domKernel_props hκ hη_cont₁ hη_int₁).1 u ⟨ξ, mem_Ici.mpr hξ⟩]

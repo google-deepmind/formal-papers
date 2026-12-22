@@ -50,6 +50,11 @@ internal-zero sharpness witnesses over $\mathbb{R}$.
   `Matrix.not_isTotallyNonnegOfOrder_two_lowerTriangularToeplitz_factorial`,
   `Matrix.not_isTotallyNonnegOfOrder_two_strictLowerTriangularToeplitz_factorial`,
   `Matrix.exists_isLogConcaveSeq_nonneg_not_isTotallyNonnegOfOrder_two`.
+
+## References
+
+* Levent Ali Mengütürk, *From Triangular Array Progression to Near-Log-Concave State
+  Transitions*, arXiv:2608.03956 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

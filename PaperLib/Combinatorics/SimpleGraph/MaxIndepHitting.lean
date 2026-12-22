@@ -68,6 +68,12 @@ sets), Hajnal's 1965 intersection–union inequality, and the Bollobás–Erdős
   `SimpleGraph.maxIndepHittingNum_top_fin_three`, `SimpleGraph.maxIndepHittingNum_bot_of_nonempty`,
   `SimpleGraph.maxIndepHittingNum_bot_fin_three`, `SimpleGraph.maxIndepHittingNum_empty_fin_zero`,
   `SimpleGraph.hajnal_witness_fin_four`, `SimpleGraph.exists_maxIndepHittingNum_eq_two_fin_four`.
+
+## References
+
+* Noga Alon, Ehud Friedgut, Gil Kalai, Guy Kindler, *The Success Probability in Levine’s Hat
+  Problem, and Independent Sets in Graphs*, arXiv:2208.06858 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -307,7 +313,7 @@ theorem maxIndepHittingNum_le_iff [Nonempty V] {G : SimpleGraph V} {k : ℕ} :
 /-- On a nonempty finite vertex type, `G.maxIndepHittingNum` is strictly positive. -/
 theorem maxIndepHittingNum_pos [Nonempty V] (G : SimpleGraph V) : 0 < G.maxIndepHittingNum := by
   obtain ⟨H, hH, hcard⟩ := G.exists_isMaxIndepTransversal_card_eq
-  rw [← hcard, Finset.card_pos, Finset.nonempty_iff_ne_empty]
+  rw [← hcard, Finset.card_pos, ← Finset.ne_empty_iff_nonempty]
   rintro rfl
   exact G.not_isMaxIndepTransversal_empty hH
 
@@ -760,7 +766,7 @@ theorem hajnal_witness_fin_four :
 theorem exists_maxIndepHittingNum_eq_two_fin_four :
     ∃ G : SimpleGraph (Fin 4), G.indepNum = 2 ∧ G.maxIndepHittingNum = 2 := by
   let G : SimpleGraph (Fin 4) :=
-    { Adj := fun x y ↦ (x.1 + y.1) % 2 = 1
+    { Adj := fun x y ↦ (x.val + y.val) % 2 = 1
       symm := ⟨fun x y h ↦ by omega⟩
       loopless := ⟨fun x h ↦ by omega⟩ }
   have hind02 : G.IsIndepSet (({0, 2} : Finset (Fin 4)) : Set (Fin 4)) := by
@@ -777,7 +783,7 @@ theorem exists_maxIndepHittingNum_eq_two_fin_four :
     obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
     rw [← hI.card_eq]
     by_contra! hgt
-    have hcard_lo : (I.filter fun x : Fin 4 ↦ x.1 < 2).card ≤ 1 := by
+    have hcard_lo : (I.filter fun x : Fin 4 ↦ x.val < 2).card ≤ 1 := by
       by_contra! htwo
       obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp htwo
       have hxI := (Finset.mem_filter.mp hx).1
@@ -786,7 +792,7 @@ theorem exists_maxIndepHittingNum_eq_two_fin_four :
       have hy2 := (Finset.mem_filter.mp hy).2
       have hadj : G.Adj x y := by simp only [G]; omega
       exact hI.isIndepSet hxI hyI hxy hadj
-    have hcard_hi : (I.filter fun x : Fin 4 ↦ 2 ≤ x.1).card ≤ 1 := by
+    have hcard_hi : (I.filter fun x : Fin 4 ↦ 2 ≤ x.val).card ≤ 1 := by
       by_contra! htwo
       obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp htwo
       have hxI := (Finset.mem_filter.mp hx).1
@@ -795,25 +801,25 @@ theorem exists_maxIndepHittingNum_eq_two_fin_four :
       have hy2 := (Finset.mem_filter.mp hy).2
       have hadj : G.Adj x y := by simp only [G]; omega
       exact hI.isIndepSet hxI hyI hxy hadj
-    have hdisj : Disjoint (I.filter fun x : Fin 4 ↦ x.1 < 2)
-        (I.filter fun x : Fin 4 ↦ 2 ≤ x.1) := by
+    have hdisj : Disjoint (I.filter fun x : Fin 4 ↦ x.val < 2)
+        (I.filter fun x : Fin 4 ↦ 2 ≤ x.val) := by
       rw [Finset.disjoint_left]
       intro x hx0 hx1
       have := (Finset.mem_filter.mp hx0).2
       have := (Finset.mem_filter.mp hx1).2
       omega
-    have hunion : (I.filter fun x : Fin 4 ↦ x.1 < 2) ∪
-        (I.filter fun x : Fin 4 ↦ 2 ≤ x.1) = I := by
+    have hunion : (I.filter fun x : Fin 4 ↦ x.val < 2) ∪
+        (I.filter fun x : Fin 4 ↦ 2 ≤ x.val) = I := by
       ext x
       simp only [Finset.mem_union, Finset.mem_filter]
       constructor
       · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
       · intro hx
-        by_cases hlt : x.1 < 2
+        by_cases hlt : x.val < 2
         · exact Or.inl ⟨hx, hlt⟩
         · exact Or.inr ⟨hx, Nat.le_of_not_lt hlt⟩
-    have hsplit : (I.filter fun x : Fin 4 ↦ x.1 < 2).card +
-        (I.filter fun x : Fin 4 ↦ 2 ≤ x.1).card = I.card := by
+    have hsplit : (I.filter fun x : Fin 4 ↦ x.val < 2).card +
+        (I.filter fun x : Fin 4 ↦ 2 ≤ x.val).card = I.card := by
       rw [← Finset.card_union_of_disjoint hdisj, hunion]
     omega
   have hα : G.indepNum = 2 :=

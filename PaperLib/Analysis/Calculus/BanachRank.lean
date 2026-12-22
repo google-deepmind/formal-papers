@@ -84,6 +84,9 @@ theorems for $C^r$ ($r \ge 1$) maps $H : E \to F$ between real Banach spaces:
   Springer, 1988, Theorems 2.5.14 and 2.5.15.
 * J. Blot, *On the Clarke tangent cone and constant rank in Banach spaces*, Optimization 2020,
   Proposition 3.4.
+* Ewa M. Bednarczuk, Krzysztof W. Leśniewski, Krzysztof E. Rutkowski,
+  *Mangasarian-Fromovitz-type constraint qualification and optimality conditions for smooth
+  infinite programming problems*, arXiv:2412.19642 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,13 +249,13 @@ private noncomputable def splitFstEquiv {T₀ : E →L[ℝ] F}
       have hval : (π₁ (T₀ (u : E)) : F) = 0 := by simpa [B₀] using congrArg Subtype.val hu
       rw [← hTu_eq, hval]
     have hu_E₂ : (u : E) ∈ E₂ := hE₂ker ▸ (LinearMap.mem_ker.mpr hTu_zero)
-    have hu_bot : (u : E) ∈ E₁ ⊓ E₂ := ⟨u.2, hu_E₂⟩
+    have hu_bot : (u : E) ∈ E₁ ⊓ E₂ := ⟨u.property, hu_E₂⟩
     rw [hEcompl.disjoint.eq_bot, Submodule.mem_bot] at hu_bot
     exact Subtype.ext hu_bot
   have hrange : LinearMap.range (B₀ : E₁ →ₗ[ℝ] F₁) = ⊤ := by
     rw [Submodule.eq_top_iff']
     intro w
-    have hw_rng : (w : F) ∈ LinearMap.range T₀.toLinearMap := hF₁rng ▸ w.2
+    have hw_rng : (w : F) ∈ LinearMap.range T₀.toLinearMap := hF₁rng ▸ w.property
     obtain ⟨v, hv⟩ := hw_rng
     have hE₂cl : IsClosed (E₂ : Set E) := by
       rw [hE₂ker]
@@ -260,7 +263,7 @@ private noncomputable def splitFstEquiv {T₀ : E →L[ℝ] F}
     let q₁ := complProjFst hEcompl hE₁cl hE₂cl
     let q₂ := complProjSnd hEcompl hE₁cl hE₂cl
     have hq₂_zero : T₀ (q₂ v : E) = 0 :=
-      LinearMap.mem_ker.mp (hE₂ker ▸ (q₂ v).2)
+      LinearMap.mem_ker.mp (hE₂ker ▸ (q₂ v).property)
     have hTq₁ : T₀ (q₁ v : E) = (w : F) := by
       have hsum : (q₁ v : E) + q₂ v = v := complProjFst_add_complProjSnd hEcompl hE₁cl hE₂cl v
       calc T₀ (q₁ v : E) = T₀ (q₁ v : E) + T₀ (q₂ v : E) := by rw [hq₂_zero, add_zero]
@@ -334,7 +337,7 @@ theorem exists_local_representation_of_split
     apply ContinuousLinearMap.ext
     intro x
     apply Prod.ext
-    · have hq₂x : T₀ (q₂ x : E) = 0 := LinearMap.mem_ker.mp (hE₂ker ▸ (q₂ x).2)
+    · have hq₂x : T₀ (q₂ x : E) = 0 := LinearMap.mem_ker.mp (hE₂ker ▸ (q₂ x).property)
       have hsum : (q₁ x : E) + q₂ x = x := complProjFst_add_complProjSnd hEcompl hE₁cl hE₂cl x
       have hTq₁ : T₀ (q₁ x : E) = T₀ x := by
         calc T₀ (q₁ x : E) = T₀ (q₁ x : E) + T₀ (q₂ x : E) := by rw [hq₂x, add_zero]
@@ -390,7 +393,7 @@ theorem exists_local_representation_of_split
     intro p
     have hAsymm : (A.symm p : E) = (L₁.symm p.1 : E) + (p.2 : E) := by
       simp [A, eE, complProdEquiv_apply]
-    have hp₂_ker : T₀ (p.2 : E) = 0 := LinearMap.mem_ker.mp (hE₂ker ▸ p.2.2)
+    have hp₂_ker : T₀ (p.2 : E) = 0 := LinearMap.mem_ker.mp (hE₂ker ▸ p.2.property)
     have hT₁_rng : T₀ (L₁.symm p.1 : E) ∈ F₁ :=
       (SetLike.ext_iff.mp hF₁rng _).mpr (LinearMap.mem_range_self T₀.toLinearMap _)
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, zero_apply]

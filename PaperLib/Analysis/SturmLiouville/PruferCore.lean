@@ -35,6 +35,12 @@ Prüfer polar coordinates with upward unit-speed transversality at zeros.
   `SturmLiouville.continuousOn_pruferAngle`, `SturmLiouville.pruferAngle_polar_eq`,
   `SturmLiouville.hasDerivWithinAt_pruferAngle_of_sin_eq_zero`: integral Prüfer polar
   representation and upward unit-speed crossing at zeros.
+
+## References
+
+* Y. Sh. Ilyasov, N. F. Valeev, *On an inverse spectral problem and a generalized Sturm's nodal
+  theorem for nonlinear boundary value problems*, arXiv:1809.00229 (2018) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -688,8 +694,8 @@ theorem hasDerivWithinAt_pruferAngle_of_sin_eq_zero {q : ℝ → ℝ} {lam : ℝ
   have hf1_cont := (hsol.2.1.pow 2).div ((hsol.1.pow 2).add (hsol.2.1.pow 2)) hne
   let g₁ : ℝ → ℝ := fun s ↦ f₁ (projIcc a b hab.le s)
   have hg₁_cont : Continuous g₁ := hf1_cont.comp_continuous
-    (continuous_subtype_val.comp (continuous_projIcc (a := a) (b := b) (h := hab.le)))
-    fun s ↦ (projIcc a b hab.le s).2
+    (continuous_subtypeVal.comp (continuous_projIcc (a := a) (b := b) (h := hab.le)))
+    fun s ↦ (projIcc a b hab.le s).property
   have hF₁ : HasDerivWithinAt (fun t ↦ ∫ s in a..t, f₁ s) 1 (Icc a b) t₀ := by
     have hprim := intervalIntegral.integral_hasDerivAt_right (hg₁_cont.intervalIntegrable a t₀)
       (hg₁_cont.stronglyMeasurableAtFilter volume (𝓝 t₀)) hg₁_cont.continuousAt

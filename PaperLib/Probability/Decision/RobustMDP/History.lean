@@ -30,6 +30,12 @@ and history-dependent adversaries (`rmdpSValue_le_rmdpHistValue`,
   `ProbabilityTheory.sInf_histAdversarySet_sRectExt_eq`,
   `ProbabilityTheory.sInf_histAdversarySet_eq_sInf_stationary`,
   `ProbabilityTheory.sSup_hist_collapse_of_le_sOptValue`.
+
+## References
+
+* Julien Grand-Clément, Nian Si, Shengbo Wang, *Dynamic Programming-Compatible Uncertainty Sets
+  in Robust Markov Decision Processes*, arXiv:2411.08435 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -39,7 +45,7 @@ open Finset
 
 namespace ProbabilityTheory
 
-/-! ### 1. History-Dependent Policies and Adversaries (`\label{def:rmdp-history-defs}`) -/
+/-! ### 1. History-Dependent Policies and Adversaries -/
 
 section HistPoliciesAndAdversaries
 variable {S A : Type*}
@@ -525,7 +531,7 @@ theorem exists_nonzero_rmdpHistValue_fin_two :
   have h00 := congr_fun hzero 0; simp only [Pi.zero_apply] at h00; linarith
 end TrajectoryLaws
 
-/-! ### 3. Telescoping and Stationary MDP Optimality (`\label{thm:dec-rmdp-history-mdp}`) -/
+/-! ### 3. Telescoping and Stationary MDP Optimality -/
 
 section TelescopingAndStationaryMDP
 variable {S A : Type*} [Fintype S] [Fintype A]
@@ -796,7 +802,7 @@ theorem exists_stationary_eq_sInf_histAdversarySet_sRectExt_of_isCompact
   simp_rw [rmdpHistValue_stationary, hval]
 end TelescopingAndStationaryMDP
 
-/-! ### 4. Equivalence of Stationary and History Adversaries (`\label{thm:dec-rmdp-history-adv}`) -/
+/-! ### 4. Equivalence of Stationary and History Adversaries -/
 
 section AdversaryEquivalence
 variable {S A : Type*} [Fintype S] [Fintype A]

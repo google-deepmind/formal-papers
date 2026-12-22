@@ -44,6 +44,11 @@ decision spaces `E` and parameter spaces `P`:
   `ParametricNonlinearProgram.exists_pos_quad_lower_bound_activeKernel_of_hasSSOSC`,
   `ParametricNonlinearProgram.eventually_hasSSOSC_joint_of_activeSet_superset`,
   `ParametricNonlinearProgram.eventually_hasSSOSC_joint_of_compl_slackness`.
+
+## References
+
+* Zawadi Mdoe, Dinesh Krishnamoorthy, Johannes Jäschke, *Stability Properties of the Adaptive
+  Horizon Multi-Stage MPC*, arXiv:2305.19448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,19 +312,19 @@ theorem eventually_hasLICQ_joint_of_continuousAt_fderiv {E P ιEq ιIneq : Type*
   let A := {j : ιIneq // j ∈ (Q.atParam p₀).activeSet w₀}
   let Φ : E × P → ιEq ⊕ A → StrongDual ℝ E := fun wp ↦
     Sum.elim (fun i : ιEq ↦ fderiv ℝ ((Q.atParam wp.2).eqCon i) wp.1)
-      (fun j : A ↦ fderiv ℝ ((Q.atParam wp.2).ineqCon j.1) wp.1)
+      (fun j : A ↦ fderiv ℝ ((Q.atParam wp.2).ineqCon j.val) wp.1)
   have hΦ_cont : ContinuousAt Φ (w₀, p₀) :=
     continuousAt_pi.2 fun k ↦ match k with
       | Sum.inl i => hEqDeriv i
-      | Sum.inr j => hIneqDeriv j.1
+      | Sum.inr j => hIneqDeriv j.val
   have hΦ₀ : LinearIndependent ℝ (Φ (w₀, p₀)) := (NonlinearProgram.hasLICQ_iff _ _).1 hlicq
   filter_upwards [Q.eventually_activeSet_subset hIneqCont, hΦ_cont.eventually hΦ₀.eventually]
     with wp hsub hindep
   let e : ιEq ⊕ {j : ιIneq // j ∈ (Q.atParam wp.2).activeSet wp.1} → ιEq ⊕ A :=
-    Sum.map id fun j ↦ ⟨j.1, hsub j.2⟩
+    Sum.map id fun j ↦ ⟨j.val, hsub j.property⟩
   have hcomp : Sum.elim (fun i : ιEq ↦ fderiv ℝ ((Q.atParam wp.2).eqCon i) wp.1)
       (fun j : {j : ιIneq // (Q.atParam wp.2).ineqCon j wp.1 = 0} ↦
-        fderiv ℝ ((Q.atParam wp.2).ineqCon j.1) wp.1) = Φ wp ∘ e := by
+        fderiv ℝ ((Q.atParam wp.2).ineqCon j.val) wp.1) = Φ wp ∘ e := by
     funext k; cases k <;> rfl
   rw [NonlinearProgram.hasLICQ_iff, hcomp]
   exact hindep.comp e (Function.injective_id.sumMap fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj hab))

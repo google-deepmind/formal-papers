@@ -301,11 +301,11 @@ lemma IsProjection.comp {F : NoetherianForm.{w} C} {G H I : C} {f : G ⟶ H} {g 
 def embeddingOrderIso (F : NoetherianForm.{w} C) {E G : C} {ι : E ⟶ G} {S : F.Sub G}
     (hS : F.IsConormal S) (hι : F.IsEmbeddingOf ι S) : F.Sub E ≃o Set.Iic S where
   toFun A := ⟨F.dir ι A, Set.mem_Iic.mpr ((F.dir_le_im ι A).trans hι.im_le)⟩
-  invFun B := F.inv ι B.1
+  invFun B := F.inv ι B.val
   left_inv A := F.inv_dir_of_isEmbedding (hι.isEmbedding hS) A
   right_inv B := Subtype.ext <| by
     dsimp only
-    rw [F.dir_inv, IsEmbeddingOf.im_eq hι hS, inf_eq_left.mpr B.2]
+    rw [F.dir_inv, IsEmbeddingOf.im_eq hι hS, inf_eq_left.mpr B.property]
   map_rel_iff' := by
     intro A₁ A₂
     change F.dir ι A₁ ≤ F.dir ι A₂ ↔ A₁ ≤ A₂
@@ -320,33 +320,33 @@ def embeddingOrderIso (F : NoetherianForm.{w} C) {E G : C} {ι : E ⟶ G} {S : F
 @[simp]
 lemma embeddingOrderIso_apply (F : NoetherianForm.{w} C) {E G : C} {ι : E ⟶ G} {S : F.Sub G}
     (hS : F.IsConormal S) (hι : F.IsEmbeddingOf ι S) (A : F.Sub E) :
-    (F.embeddingOrderIso hS hι A).1 = F.dir ι A :=
+    (F.embeddingOrderIso hS hι A).val = F.dir ι A :=
   rfl
 
 @[simp]
 lemma embeddingOrderIso_symm_apply (F : NoetherianForm.{w} C) {E G : C} {ι : E ⟶ G} {S : F.Sub G}
     (hS : F.IsConormal S) (hι : F.IsEmbeddingOf ι S) (B : Set.Iic S) :
-    (F.embeddingOrderIso hS hι).symm B = F.inv ι B.1 :=
+    (F.embeddingOrderIso hS hι).symm B = F.inv ι B.val :=
   rfl
 
 /-- A projection `π : G ⟶ Q` of a normal subgroup `S` induces an order isomorphism between the
 principal interval `Set.Ici S` of subgroups containing `S` and `F.Sub Q`. -/
 def projectionOrderIso (F : NoetherianForm.{w} C) {G Q : C} {π : G ⟶ Q} {S : F.Sub G}
     (hS : F.IsNormal S) (hπ : F.IsProjectionOf π S) : Set.Ici S ≃o F.Sub Q where
-  toFun A := F.dir π A.1
+  toFun A := F.dir π A.val
   invFun B := ⟨F.inv π B, Set.mem_Ici.mpr (hπ.le_ker.trans (F.ker_le_inv π B))⟩
   left_inv A := Subtype.ext <| by
     dsimp only
-    rw [F.inv_dir, IsProjectionOf.ker_eq hπ hS, sup_eq_left.mpr A.2]
+    rw [F.inv_dir, IsProjectionOf.ker_eq hπ hS, sup_eq_left.mpr A.property]
   right_inv B := F.dir_inv_of_isProjection (hπ.isProjection hS) B
   map_rel_iff' := by
     intro A₁ A₂
-    change F.dir π A₁.1 ≤ F.dir π A₂.1 ↔ A₁ ≤ A₂
+    change F.dir π A₁.val ≤ F.dir π A₂.val ↔ A₁ ≤ A₂
     constructor
     · intro h
-      have h' : F.inv π (F.dir π A₁.1) ≤ F.inv π (F.dir π A₂.1) := F.inv_mono π h
+      have h' : F.inv π (F.dir π A₁.val) ≤ F.inv π (F.dir π A₂.val) := F.inv_mono π h
       rw [F.inv_dir, F.inv_dir, IsProjectionOf.ker_eq hπ hS,
-        sup_eq_left.mpr A₁.2, sup_eq_left.mpr A₂.2] at h'
+        sup_eq_left.mpr A₁.property, sup_eq_left.mpr A₂.property] at h'
       exact h'
     · intro h
       exact F.dir_mono π h
@@ -354,13 +354,13 @@ def projectionOrderIso (F : NoetherianForm.{w} C) {G Q : C} {π : G ⟶ Q} {S : 
 @[simp]
 lemma projectionOrderIso_apply (F : NoetherianForm.{w} C) {G Q : C} {π : G ⟶ Q} {S : F.Sub G}
     (hS : F.IsNormal S) (hπ : F.IsProjectionOf π S) (A : Set.Ici S) :
-    F.projectionOrderIso hS hπ A = F.dir π A.1 :=
+    F.projectionOrderIso hS hπ A = F.dir π A.val :=
   rfl
 
 @[simp]
 lemma projectionOrderIso_symm_apply (F : NoetherianForm.{w} C) {G Q : C} {π : G ⟶ Q} {S : F.Sub G}
     (hS : F.IsNormal S) (hπ : F.IsProjectionOf π S) (B : F.Sub Q) :
-    ((F.projectionOrderIso hS hπ).symm B).1 = F.inv π B :=
+    ((F.projectionOrderIso hS hπ).symm B).val = F.inv π B :=
   rfl
 
 /-- Inverse image along an embedding `ι` of a conormal subgroup `S` preserves binary joins of
@@ -769,24 +769,26 @@ lemma dir_emb_inv_subquotientProj_le (F : NoetherianForm.{w} C) {G : C} {B A : F
 and the subgroup lattice `F.Sub (F.subquotient hBA)` of the subquotient `A / B`. -/
 noncomputable def subquotientOrderIso (F : NoetherianForm.{w} C) {G : C} {B A : F.Sub G}
     (hBA : F.NormalTo B A) : Set.Icc B A ≃o F.Sub (F.subquotient hBA) where
-  toFun T := F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T.1)
+  toFun T := F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T.val)
   invFun S :=
     ⟨F.dir (F.emb hBA.isConormal) (F.inv (F.subquotientProj hBA) S),
       Set.mem_Icc.mpr ⟨F.le_dir_emb_inv_subquotientProj hBA S,
         F.dir_emb_inv_subquotientProj_le hBA S⟩⟩
   left_inv T := Subtype.ext <| by
     dsimp only
-    exact F.dir_emb_inv_subquotientProj_dir_subquotientProj_inv_emb hBA T.2.1 T.2.2
+    exact F.dir_emb_inv_subquotientProj_dir_subquotientProj_inv_emb hBA T.property.1 T.property.2
   right_inv S := F.dir_subquotientProj_inv_emb_dir_emb_inv_subquotientProj hBA S
   map_rel_iff' := by
     intro T₁ T₂
-    change F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T₁.1) ≤
-      F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T₂.1) ↔ T₁ ≤ T₂
+    change F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T₁.val) ≤
+      F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T₂.val) ↔ T₁ ≤ T₂
     constructor
     · intro h
       have h' := F.dir_mono (F.emb hBA.isConormal) (F.inv_mono (F.subquotientProj hBA) h)
-      rwa [F.dir_emb_inv_subquotientProj_dir_subquotientProj_inv_emb hBA T₁.2.1 T₁.2.2,
-        F.dir_emb_inv_subquotientProj_dir_subquotientProj_inv_emb hBA T₂.2.1 T₂.2.2] at h'
+      rwa [F.dir_emb_inv_subquotientProj_dir_subquotientProj_inv_emb hBA T₁.property.1
+        T₁.property.2,
+        F.dir_emb_inv_subquotientProj_dir_subquotientProj_inv_emb hBA T₂.property.1 T₂.property.2]
+          at h'
     · intro h
       exact F.dir_mono _ (F.inv_mono _ h)
 
@@ -794,13 +796,13 @@ noncomputable def subquotientOrderIso (F : NoetherianForm.{w} C) {G : C} {B A : 
 lemma subquotientOrderIso_apply (F : NoetherianForm.{w} C) {G : C} {B A : F.Sub G}
     (hBA : F.NormalTo B A) (T : Set.Icc B A) :
     F.subquotientOrderIso hBA T =
-      F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T.1) :=
+      F.dir (F.subquotientProj hBA) (F.inv (F.emb hBA.isConormal) T.val) :=
   rfl
 
 @[simp]
 lemma subquotientOrderIso_symm_apply (F : NoetherianForm.{w} C) {G : C} {B A : F.Sub G}
     (hBA : F.NormalTo B A) (S : F.Sub (F.subquotient hBA)) :
-    ((F.subquotientOrderIso hBA).symm S).1 =
+    ((F.subquotientOrderIso hBA).symm S).val =
       F.dir (F.emb hBA.isConormal) (F.inv (F.subquotientProj hBA) S) :=
   rfl
 

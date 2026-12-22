@@ -56,6 +56,11 @@ Results are proved under standard Lean axioms.
   `LieAlgebra.QES.isQesAlgebraizable_one_witness`,
   `LieAlgebra.QES.not_isQesAlgebraizable_one_witness`,
   `LieAlgebra.QES.mapsTo_degreeLT_zero_sharpness`.
+
+## References
+
+* L. M. Nieto, S. Zarrinkamar, *Hidden $sl(2)-$Symmetry of the Generalized Landau-Zener Vibronic
+  Model*, arXiv:2502.21145 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

@@ -42,6 +42,11 @@ standard Lean axioms.
 * `MeasureTheory.integral_mul_sin_sub_eq_tsum`,
   `MeasureTheory.integral_rescaled_sin_eq_tsum`: cardinal-sine expansion of the finite Fourier-sine
   transform in terms of the Fourier-sine coefficients.
+
+## References
+
+* Lung-Hui Chen, *Recovering the Topology in One Point Interaction Problem on Extended Non-Local
+  Star Graphs*, arXiv:2506.22322 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace MeasureTheory
@@ -274,12 +279,12 @@ private lemma exp_neg_mul_I_sub_exp_mul_I (w : ℂ) :
   ring
 
 private lemma fourier_sub_eq_neg_two_mul_I_mul_sin {L t : ℝ} (hL : 0 < L) (k : ℤ) :
-    fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) -
-      fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) =
+    AddCircle.fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) -
+      AddCircle.fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) =
         -2 * Complex.I * Complex.sin ((k : ℂ) * Real.pi * (L - t) / L) := by
   have h2L : ((2 * L : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   have hL' : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hL.ne'
-  rw [fourier_coe_apply, fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
   have hT : ((L - -L : ℝ) : ℂ) = (2 * L : ℝ) := by push_cast; ring
   rw [hT]
   push_cast
@@ -294,42 +299,49 @@ private lemma fourier_sub_eq_neg_two_mul_I_mul_sin {L t : ℝ} (hL : 0 < L) (k :
 /-- General formula for the `k`-th complex Fourier coefficient of `oddReflect L f` on `[-L, L]`. -/
 theorem fourierCoeffOn_oddReflect {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     (hf : MemLp f 2 (volume.restrict (Ioc 0 L))) (k : ℤ) :
-    fourierCoeffOn (by linarith : -L < L) (oddReflect L f) k =
+    AddCircle.fourierCoeffOn (by linarith : -L < L) (oddReflect L f) k =
       (-Complex.I / L) * ∫ x in (0 : ℝ)..L,
         f x * Complex.sin ((k : ℂ) * Real.pi * (L - x) / L) := by
   have hab : -L < L := by linarith
   have hFact : Fact (0 < L - -L) := ⟨by linarith⟩
-  rw [fourierCoeffOn_eq_integral]
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   simp only [Complex.real_smul]
   have hmem := memLp_oddReflect hL hf
   have hint_prod : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x) volume (-L) L := by
+      (fun x : ℝ ↦ AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x)
+      volume (-L) L := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le]
-    have hcont : Continuous (fun x : ℝ ↦ fourier (-k) (x : AddCircle (L - -L))) :=
-      (map_continuous (fourier (-k))).comp (AddCircle.continuous_mk' _)
-    have hmem1 : MemLp (fun x : ℝ ↦ fourier (-k) (x : AddCircle (L - -L))) 2
+    have hcont : Continuous (fun x : ℝ ↦ AddCircle.fourier (-k) (x : AddCircle (L - -L))) :=
+      (map_continuous (AddCircle.fourier (-k))).comp (AddCircle.continuous_mk' _)
+    have hmem1 : MemLp (fun x : ℝ ↦ AddCircle.fourier (-k) (x : AddCircle (L - -L))) 2
         (volume.restrict (Ioc (-L) L)) :=
       memLp_two_of_continuous_on_Ioc hcont
     have hint1 : IntegrableOn
-        (fun x : ℝ ↦ fourier (-k) (x : AddCircle (L - -L)) * oddReflect L f x)
+        (fun x : ℝ ↦ AddCircle.fourier (-k) (x : AddCircle (L - -L)) * oddReflect L f x)
         (Ioc (-L) L) volume :=
       hmem1.integrable_mul hmem
     simpa [smul_eq_mul] using hint1
   have hint1 : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x) volume (-L) 0 :=
+      (fun x : ℝ ↦ AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x)
+      volume (-L) 0 :=
     hint_prod.mono_set (by
       rw [uIcc_of_le (by linarith), uIcc_of_le hab.le]
       exact Icc_subset_Icc_right hL.le)
   have hint2 : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x) volume 0 L :=
+      (fun x : ℝ ↦ AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x)
+      volume 0 L :=
     hint_prod.mono_set (by
       rw [uIcc_of_le hL.le, uIcc_of_le hab.le]
       exact Icc_subset_Icc_left (by linarith))
   rw [← integral_add_adjacent_intervals hint1 hint2]
-  have hleft : ∫ x in (-L)..0, fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
-      -∫ t in (0 : ℝ)..L, fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t := by
-    have hcongr : ∫ x in (-L)..0, fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
-        ∫ x in (-L)..0, -(fourier (-k) (x : AddCircle (L - -L)) * f (L + x)) := by
+  have hleft :
+      ∫ x in (-L)..0, AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
+      -∫ t in (0 : ℝ)..L,
+        AddCircle.fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t := by
+    have hcongr :
+        ∫ x in (-L)..0, AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
+        ∫ x in (-L)..0,
+          -(AddCircle.fourier (-k) (x : AddCircle (L - -L)) * f (L + x)) := by
       refine intervalIntegral.integral_congr_ae ?_
       have hae : ∀ᵐ x ∂volume, x ∈ Ioc (-L) 0 → x ≠ 0 := by
         filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with x hx _
@@ -340,40 +352,48 @@ theorem fourierCoeffOn_oddReflect {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     rw [hcongr, intervalIntegral.integral_neg]
     congr 1
     have hsub := integral_comp_add_left
-      (fun t ↦ fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t) L (a := -L) (b := 0)
+      (fun t ↦ AddCircle.fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t)
+      L (a := -L) (b := 0)
     simpa [add_sub_cancel_left, add_comm] using hsub
-  have hright : ∫ x in (0 : ℝ)..L, fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
-      ∫ t in (0 : ℝ)..L, fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t := by
-    have hcongr : ∫ x in (0 : ℝ)..L, fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
-        ∫ x in (0 : ℝ)..L, fourier (-k) (x : AddCircle (L - -L)) * f (L - x) := by
+  have hright :
+      ∫ x in (0 : ℝ)..L, AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
+      ∫ t in (0 : ℝ)..L,
+        AddCircle.fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t := by
+    have hcongr :
+        ∫ x in (0 : ℝ)..L, AddCircle.fourier (-k) (x : AddCircle (L - -L)) • oddReflect L f x =
+        ∫ x in (0 : ℝ)..L,
+          AddCircle.fourier (-k) (x : AddCircle (L - -L)) * f (L - x) := by
       refine intervalIntegral.integral_congr_ae ?_
       refine Filter.Eventually.of_forall fun x hmemx ↦ ?_
       rw [uIoc_of_le hL.le] at hmemx
       rw [oddReflect_of_pos f hmemx.1, smul_eq_mul]
     rw [hcongr]
     have hsub := integral_comp_sub_left
-      (fun t ↦ fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t) L (a := 0) (b := L)
+      (fun t ↦ AddCircle.fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t)
+      L (a := 0) (b := L)
     simpa [sub_sub_cancel] using hsub
   rw [hleft, hright, ← sub_eq_neg_add]
   have hf_int : IntervalIntegrable f volume 0 L := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hL.le]
     exact hf.integrable one_le_two
   have hint_a : IntervalIntegrable
-      (fun t ↦ fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t) volume 0 L := by
-    have hcont : Continuous (fun t : ℝ ↦ fourier (-k) ((L - t : ℝ) : AddCircle (L - -L))) :=
-      (map_continuous (fourier (-k))).comp
+      (fun t ↦ AddCircle.fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t) volume 0 L := by
+    have hcont : Continuous
+        (fun t : ℝ ↦ AddCircle.fourier (-k) ((L - t : ℝ) : AddCircle (L - -L))) :=
+      (map_continuous (AddCircle.fourier (-k))).comp
         ((AddCircle.continuous_mk' _).comp (continuous_const.sub continuous_id))
     exact hf_int.continuousOn_mul hcont.continuousOn
   have hint_b : IntervalIntegrable
-      (fun t ↦ fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t) volume 0 L := by
-    have hcont : Continuous (fun t : ℝ ↦ fourier (-k) ((t - L : ℝ) : AddCircle (L - -L))) :=
-      (map_continuous (fourier (-k))).comp
+      (fun t ↦ AddCircle.fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t) volume 0 L := by
+    have hcont : Continuous
+        (fun t : ℝ ↦ AddCircle.fourier (-k) ((t - L : ℝ) : AddCircle (L - -L))) :=
+      (map_continuous (AddCircle.fourier (-k))).comp
         ((AddCircle.continuous_mk' _).comp (continuous_id.sub continuous_const))
     exact hf_int.continuousOn_mul hcont.continuousOn
   rw [← intervalIntegral.integral_sub hint_a hint_b]
   have hcombine : ∀ t : ℝ,
-      fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t -
-        fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t =
+      AddCircle.fourier (-k) ((L - t : ℝ) : AddCircle (L - -L)) * f t -
+        AddCircle.fourier (-k) ((t - L : ℝ) : AddCircle (L - -L)) * f t =
       (-2 * Complex.I) * (f t * Complex.sin ((k : ℂ) * Real.pi * (L - t) / L)) := by
     intro t
     rw [← sub_mul, fourier_sub_eq_neg_two_mul_I_mul_sin hL k]
@@ -389,7 +409,7 @@ theorem fourierCoeffOn_oddReflect {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
 @[simp]
 theorem fourierCoeffOn_oddReflect_zero {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     (hf : MemLp f 2 (volume.restrict (Ioc 0 L))) :
-    fourierCoeffOn (by linarith : -L < L) (oddReflect L f) 0 = 0 := by
+    AddCircle.fourierCoeffOn (by linarith : -L < L) (oddReflect L f) 0 = 0 := by
   rw [fourierCoeffOn_oddReflect hL hf 0]
   simp
 
@@ -397,7 +417,7 @@ theorem fourierCoeffOn_oddReflect_zero {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
 `(-I / 2) * fourierSineCoeff L f (n + 1)`. -/
 theorem fourierCoeffOn_oddReflect_natSucc {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     (hf : MemLp f 2 (volume.restrict (Ioc 0 L))) (n : ℕ) :
-    fourierCoeffOn (by linarith : -L < L) (oddReflect L f) (n + 1 : ℕ) =
+    AddCircle.fourierCoeffOn (by linarith : -L < L) (oddReflect L f) (n + 1 : ℕ) =
       (-Complex.I / 2) * fourierSineCoeff L f (n + 1) := by
   rw [fourierCoeffOn_oddReflect hL hf (n + 1 : ℕ), fourierSineCoeff_eq_integral]
   have hL' : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hL.ne'
@@ -413,7 +433,7 @@ theorem fourierCoeffOn_oddReflect_natSucc {L : ℝ} (hL : 0 < L) {f : ℝ → �
 `(I / 2) * fourierSineCoeff L f (n + 1)`. -/
 theorem fourierCoeffOn_oddReflect_neg_natSucc {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     (hf : MemLp f 2 (volume.restrict (Ioc 0 L))) (n : ℕ) :
-    fourierCoeffOn (by linarith : -L < L) (oddReflect L f) (-(n + 1 : ℕ)) =
+    AddCircle.fourierCoeffOn (by linarith : -L < L) (oddReflect L f) (-(n + 1 : ℕ)) =
       (Complex.I / 2) * fourierSineCoeff L f (n + 1) := by
   rw [fourierCoeffOn_oddReflect hL hf (-(n + 1 : ℕ)), fourierSineCoeff_eq_integral]
   have hL' : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hL.ne'
@@ -436,7 +456,7 @@ theorem hasSum_sq_fourierSineCoeff {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     HasSum (fun n : ℕ ↦ ‖fourierSineCoeff L f (n + 1)‖ ^ 2)
       ((2 / L) * ∫ x in (0 : ℝ)..L, ‖f x‖ ^ 2) := by
   have hab : -L < L := by linarith
-  have hparseval := hasSum_sq_fourierCoeffOn hab (memLp_oddReflect hL hf)
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hab (memLp_oddReflect hL hf)
   have h2L : L - -L = 2 * L := by ring
   rw [h2L, integral_norm_sq_oddReflect hL hf, smul_eq_mul] at hparseval
   have hrhs : (2 * L)⁻¹ * (2 * ∫ x in (0 : ℝ)..L, ‖f x‖ ^ 2) =
@@ -444,17 +464,17 @@ theorem hasSum_sq_fourierSineCoeff {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     field_simp [hL.ne']
   rw [hrhs] at hparseval
   have hnat_summable : Summable
-      (fun n : ℕ ↦ ‖fourierCoeffOn hab (oddReflect L f) (n : ℤ)‖ ^ 2) :=
+      (fun n : ℕ ↦ ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (n : ℤ)‖ ^ 2) :=
     hparseval.summable.comp_injective (fun a b h ↦ by omega)
   have hpos_summable : Summable
-      (fun n : ℕ ↦ ‖fourierCoeffOn hab (oddReflect L f) (n + 1 : ℕ)‖ ^ 2) :=
+      (fun n : ℕ ↦ ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (n + 1 : ℕ)‖ ^ 2) :=
     hparseval.summable.comp_injective (fun a b h ↦ by omega)
   have hneg_summable : Summable
-      (fun n : ℕ ↦ ‖fourierCoeffOn hab (oddReflect L f) (-(n + 1 : ℕ))‖ ^ 2) :=
+      (fun n : ℕ ↦ ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (-(n + 1 : ℕ))‖ ^ 2) :=
     hparseval.summable.comp_injective (fun a b h ↦ by omega)
   have hdecomp : HasSum
-      (fun n : ℕ ↦ ‖fourierCoeffOn hab (oddReflect L f) (n + 1 : ℕ)‖ ^ 2 +
-        ‖fourierCoeffOn hab (oddReflect L f) (-(n + 1 : ℕ))‖ ^ 2)
+      (fun n : ℕ ↦ ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (n + 1 : ℕ)‖ ^ 2 +
+        ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (-(n + 1 : ℕ))‖ ^ 2)
       ((1 / 2 : ℝ) * ((2 / L) * ∫ x in (0 : ℝ)..L, ‖f x‖ ^ 2)) := by
     have hsum_eq := hparseval.tsum_eq
     rw [tsum_of_nat_of_neg_add_one hnat_summable hneg_summable,
@@ -465,8 +485,8 @@ theorem hasSum_sq_fourierSineCoeff {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ}
     rw [← hsum_eq]
     exact hpos_summable.hasSum.add hneg_summable.hasSum
   have hterm : ∀ n : ℕ,
-      ‖fourierCoeffOn hab (oddReflect L f) (n + 1 : ℕ)‖ ^ 2 +
-        ‖fourierCoeffOn hab (oddReflect L f) (-(n + 1 : ℕ))‖ ^ 2 =
+      ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (n + 1 : ℕ)‖ ^ 2 +
+        ‖AddCircle.fourierCoeffOn hab (oddReflect L f) (-(n + 1 : ℕ))‖ ^ 2 =
       (1 / 2 : ℝ) * ‖fourierSineCoeff L f (n + 1)‖ ^ 2 := by
     intro n
     rw [fourierCoeffOn_oddReflect_natSucc hL hf n, fourierCoeffOn_oddReflect_neg_natSucc hL hf n,

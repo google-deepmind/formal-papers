@@ -50,6 +50,11 @@ axioms (`[propext, Classical.choice, Quot.sound]`):
   `MetricGraph.tendsto_traceFormulaCutoff_cycleGraph`,
   `MetricGraph.exists_not_tendsto_traceFormulaCutoff_disjointTwoSegments`,
   `MetricGraph.exists_mixed_segmentGraph_spectral_ne_eulerChar`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,8 +81,8 @@ $$\chi(\mathcal{G})\,\psi(0) + \frac{\mathcal{L}}{\pi}\int_{\mathbb{R}} \psi(k)\
     ((G.totalLen / Real.pi : ℝ) : ℂ) * (∫ k : ℝ, ψ k) +
     ((1 / Real.pi : ℝ) : ℂ) *
       ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-        ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-          ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k
+        ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+          ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k
 
 /-- Definitional unfolding of `MetricGraph.traceFormulaCutoff`. -/
 theorem traceFormulaCutoff_def (G : MetricGraph V BEdge Empty) (R : ℝ) :
@@ -86,8 +91,8 @@ theorem traceFormulaCutoff_def (G : MetricGraph V BEdge Empty) (R : ℝ) :
         ((G.totalLen / Real.pi : ℝ) : ℂ) * (∫ k : ℝ, ψ k) +
         ((1 / Real.pi : ℝ) : ℂ) *
           ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-            ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-              ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k := by rfl
+            ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+              ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k := by rfl
 
 /-- Pointwise evaluation formula for `MetricGraph.traceFormulaCutoff`. -/
 @[simp, grind =]
@@ -97,8 +102,8 @@ theorem traceFormulaCutoff_apply (G : MetricGraph V BEdge Empty) (R : ℝ) (ψ :
         ((G.totalLen / Real.pi : ℝ) : ℂ) * (∫ k : ℝ, ψ k) +
         ((1 / Real.pi : ℝ) : ℂ) *
           ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-            ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-              ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k := by rfl
+            ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+              ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k := by rfl
 
 /-- Below the minimal periodic-orbit length `R < G.minOrbitLength`, the cutoff orbit sum is
 empty and `G.traceFormulaCutoff R ψ` reduces to the Weyl--Euler zero-length contribution. -/
@@ -108,7 +113,7 @@ theorem traceFormulaCutoff_of_lt_minOrbitLength (G : MetricGraph V BEdge Empty) 
       (G.eulerChar : ℂ) * ψ 0 +
         ((G.totalLen / Real.pi : ℝ) : ℂ) * (∫ k : ℝ, ψ k) := by
   have hempty : IsEmpty { p : G.PeriodicOrbit // G.orbitLength p ≤ R } :=
-    ⟨fun p ↦ not_lt_of_ge ((G.minOrbitLength_le p.1).trans p.2) hR⟩
+    ⟨fun p ↦ not_lt_of_ge ((G.minOrbitLength_le p.val).trans p.property) hR⟩
   rw [traceFormulaCutoff_apply, tsum_empty, mul_zero, add_zero]
 
 private noncomputable def waveFourierRescaleEquiv : ℝ ≃L[ℝ] ℝ :=
@@ -246,8 +251,8 @@ theorem traceFormulaCutoff_schwartzWaveFourier (G : MetricGraph V BEdge Empty) (
       (G.eulerChar : ℂ) * (∫ ℓ : ℝ, φ ℓ) +
         ((2 * G.totalLen : ℝ) : ℂ) * φ 0 +
         ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            (φ (-G.orbitLength p.1) + φ (G.orbitLength p.1)) := by
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            (φ (-G.orbitLength p.val) + φ (G.orbitLength p.val)) := by
   have hfin : Finite { p : G.PeriodicOrbit // G.orbitLength p ≤ R } :=
     G.finite_periodicOrbit_length_le R
   let _ : Fintype { p : G.PeriodicOrbit // G.orbitLength p ≤ R } := Fintype.ofFinite _
@@ -258,11 +263,11 @@ theorem traceFormulaCutoff_schwartzWaveFourier (G : MetricGraph V BEdge Empty) (
     push_cast; field_simp [hpi]
   have horb : ((1 / Real.pi : ℝ) : ℂ) *
       ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-        ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-          ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * schwartzWaveFourier φ k =
+        ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+          ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * schwartzWaveFourier φ k =
       ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-        ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-          (φ (-G.orbitLength p.1) + φ (G.orbitLength p.1)) := by
+        ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+          (φ (-G.orbitLength p.val) + φ (G.orbitLength p.val)) := by
     simp_rw [tsum_fintype, Finset.mul_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [← mul_assoc, mul_comm ((1 / Real.pi : ℝ) : ℂ), mul_assoc,
@@ -325,7 +330,7 @@ theorem kurasov_nowaczyk_trace_formula
               ∫ k : ℝ, (Real.cos (k * G.orbitMultLen α) : ℂ) * ψ k =
       (analyticOrderNatAt G.secularDet 0 : ℂ) * ψ 0 +
         ∑' r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 },
-          (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℂ) * (ψ r.1 + ψ (-r.1)) :=
+          (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℂ) * (ψ r.val + ψ (-r.val)) :=
     tendsto_nhds_unique hA hB
   let Zpos := { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 }
   let eigIdx : ℕ → Zpos := fun m ↦
@@ -336,17 +341,17 @@ theorem kurasov_nowaczyk_trace_formula
     ψ (G.kirchhoffEigenfreq (m + 1)) + ψ (-G.kirchhoffEigenfreq (m + 1))
   have hspec_sum : Summable specTerm :=
     G.summable_kirchhoffSpectralTerm_succ_of_isConnected hG ψ
-  have hfib : (∑' r : Zpos, ∑' m : eigIdx ⁻¹' {r}, specTerm m.1) = ∑' m : ℕ, specTerm m :=
+  have hfib : (∑' r : Zpos, ∑' m : eigIdx ⁻¹' {r}, specTerm m.val) = ∑' m : ℕ, specTerm m :=
     (HasSum.tsum_fiberwise hspec_sum.hasSum eigIdx).tsum_eq
   have hfib_term (r : Zpos) :
-      (∑' m : eigIdx ⁻¹' {r}, specTerm m.1) =
-        (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℂ) * (ψ r.1 + ψ (-r.1)) := by
-    have hset : eigIdx ⁻¹' {r} = { m : ℕ | G.kirchhoffEigenfreq (m + 1) = r.1 } := by
+      (∑' m : eigIdx ⁻¹' {r}, specTerm m.val) =
+        (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℂ) * (ψ r.val + ψ (-r.val)) := by
+    have hset : eigIdx ⁻¹' {r} = { m : ℕ | G.kirchhoffEigenfreq (m + 1) = r.val } := by
       ext m
       exact Subtype.ext_iff
-    have hfin_set : { m : ℕ | G.kirchhoffEigenfreq (m + 1) = r.1 }.Finite := by
+    have hfin_set : { m : ℕ | G.kirchhoffEigenfreq (m + 1) = r.val }.Finite := by
       refine Set.Finite.of_finite_image ?_ Nat.succ_injective.injOn
-      refine (G.finite_setOf_schrodingerEigval_eq (r.1 ^ 2)).subset fun j hj ↦ ?_
+      refine (G.finite_setOf_schrodingerEigval_eq (r.val ^ 2)).subset fun j hj ↦ ?_
       obtain ⟨m, hm, rfl⟩ := hj
       simp only [Set.mem_ofPred_eq, ← G.kirchhoffEigval_def, ← G.sq_kirchhoffEigenfreq]
       rw [hm]
@@ -354,26 +359,27 @@ theorem kurasov_nowaczyk_trace_formula
       rw [hset]
       exact hfin_set
     let _ : Fintype (eigIdx ⁻¹' {r}) := Fintype.ofFinite _
-    have hcard : Fintype.card (eigIdx ⁻¹' {r}) = analyticOrderNatAt G.secularDet (r.1 : ℂ) := by
+    have hcard : Fintype.card (eigIdx ⁻¹' {r}) = analyticOrderNatAt G.secularDet (r.val : ℂ) := by
       rw [← Nat.card_eq_fintype_card, hset]
-      change { m : ℕ | G.kirchhoffEigenfreq (m + 1) = r.1 }.ncard = _
-      rw [G.analyticOrderNatAt_secularDet_eq_ncard_eigenfreq hG r.2.1.ne', abs_of_pos r.2.1]
+      change { m : ℕ | G.kirchhoffEigenfreq (m + 1) = r.val }.ncard = _
+      rw [G.analyticOrderNatAt_secularDet_eq_ncard_eigenfreq hG r.property.1.ne', abs_of_pos
+          r.property.1]
     rw [tsum_fintype]
-    have hconst : ∑ m : eigIdx ⁻¹' {r}, specTerm m.1 =
-        ∑ _ : eigIdx ⁻¹' {r}, (ψ r.1 + ψ (-r.1)) := by
+    have hconst : ∑ m : eigIdx ⁻¹' {r}, specTerm m.val =
+        ∑ _ : eigIdx ⁻¹' {r}, (ψ r.val + ψ (-r.val)) := by
       refine Finset.sum_congr rfl fun m _ ↦ ?_
-      have hm_eq : G.kirchhoffEigenfreq (m.1 + 1) = r.1 := by
-        simpa [eigIdx] using congrArg Subtype.val m.2
+      have hm_eq : G.kirchhoffEigenfreq (m.val + 1) = r.val := by
+        simpa [eigIdx] using congrArg Subtype.val m.property
       dsimp [specTerm]
       rw [hm_eq]
     rw [hconst, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul]
   have hsum_zeros :
       (∑' r : Zpos,
-        (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℂ) * (ψ r.1 + ψ (-r.1))) =
+        (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℂ) * (ψ r.val + ψ (-r.val))) =
       ∑' m : ℕ, (ψ (G.kirchhoffEigenfreq (m + 1)) + ψ (-G.kirchhoffEigenfreq (m + 1))) := by
     calc (∑' r : Zpos,
-          (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℂ) * (ψ r.1 + ψ (-r.1)))
-        = ∑' r : Zpos, ∑' m : eigIdx ⁻¹' {r}, specTerm m.1 :=
+          (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℂ) * (ψ r.val + ψ (-r.val)))
+        = ∑' r : Zpos, ∑' m : eigIdx ⁻¹' {r}, specTerm m.val :=
           tsum_congr fun r ↦ (hfib_term r).symm
       _ = ∑' m : ℕ, specTerm m := hfib
   have hord0 : (G.eulerChar : ℂ) + (analyticOrderNatAt G.secularDet 0 : ℂ) = 2 := by
@@ -405,7 +411,7 @@ theorem kurasov_nowaczyk_trace_formula
       _ = (G.eulerChar : ℂ) * ψ 0 +
             ((analyticOrderNatAt G.secularDet 0 : ℂ) * ψ 0 +
               ∑' r : Zpos,
-                (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℂ) * (ψ r.1 + ψ (-r.1))) := by
+                (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℂ) * (ψ r.val + ψ (-r.val))) := by
           rw [hAB]
       _ = ((G.eulerChar : ℂ) + (analyticOrderNatAt G.secularDet 0 : ℂ)) * ψ 0 +
             ∑' m : ℕ, (ψ (G.kirchhoffEigenfreq (m + 1)) + ψ (-G.kirchhoffEigenfreq (m + 1))) := by
@@ -439,8 +445,8 @@ theorem tendsto_orbitSum_kirchhoffSpectralDist [Nonempty BEdge]
       (G.eulerChar : ℂ) * (∫ ℓ : ℝ, φ ℓ) +
         ((2 * G.totalLen : ℝ) : ℂ) * φ 0 +
         ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            (φ (-G.orbitLength p.1) + φ (G.orbitLength p.1)))
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            (φ (-G.orbitLength p.val) + φ (G.orbitLength p.val)))
       atTop (𝓝 (G.kirchhoffSpectralDist (schwartzWaveFourier φ))) := by
   refine (kurasov_nowaczyk_trace_formula G hG (schwartzWaveFourier φ)).congr fun R ↦ ?_
   exact G.traceFormulaCutoff_schwartzWaveFourier R φ
@@ -456,8 +462,8 @@ theorem kirchhoffSpectralDist_schwartzWaveFourier_of_support_subset [Nonempty BE
       (G.eulerChar : ℂ) * (∫ ℓ : ℝ, φ ℓ) +
         ((2 * G.totalLen : ℝ) : ℂ) * φ 0 +
         ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ },
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            (φ (-G.orbitLength p.1) + φ (G.orbitLength p.1)) := by
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            (φ (-G.orbitLength p.val) + φ (G.orbitLength p.val)) := by
   classical
   let S₀ : Set G.PeriodicOrbit := { p : G.PeriodicOrbit | G.orbitLength p ≤ R₀ }
   have hS₀_sub : Finite { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ } :=
@@ -476,31 +482,31 @@ theorem kirchhoffSpectralDist_schwartzWaveFourier_of_support_subset [Nonempty BE
   have hconst : ∀ᶠ R : ℝ in atTop,
       (G.eulerChar : ℂ) * (∫ ℓ : ℝ, φ ℓ) +
         ((2 * G.totalLen : ℝ) : ℂ) * φ 0 +
-        ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R }, f p.1 =
+        ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R }, f p.val =
       (G.eulerChar : ℂ) * (∫ ℓ : ℝ, φ ℓ) +
         ((2 * G.totalLen : ℝ) : ℂ) * φ 0 +
-        ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ }, f p.1 := by
+        ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ }, f p.val := by
     refine eventually_atTop.mpr ⟨R₀, fun R hR ↦ ?_⟩
     congr 1
     have hSR_sub : Finite { p : G.PeriodicOrbit // G.orbitLength p ≤ R } :=
       G.finite_periodicOrbit_length_le R
     let _ : Fintype { p : G.PeriodicOrbit // G.orbitLength p ≤ R } := Fintype.ofFinite _
     let sR : Finset G.PeriodicOrbit :=
-      Finset.univ.image (fun p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦ p.1)
+      Finset.univ.image (fun p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } ↦ p.val)
     let s0 : Finset G.PeriodicOrbit :=
-      Finset.univ.image (fun p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ } ↦ p.1)
-    have hsR : ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R }, f p.1 =
+      Finset.univ.image (fun p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ } ↦ p.val)
+    have hsR : ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R }, f p.val =
         ∑ p ∈ sR, f p := by
-      rw [tsum_fintype, ← Finset.sum_image (g := fun p : { p // _ } ↦ p.1)
+      rw [tsum_fintype, ← Finset.sum_image (g := fun p : { p // _ } ↦ p.val)
         (fun a _ b _ h ↦ Subtype.ext h)]
-    have hs0 : ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ }, f p.1 =
+    have hs0 : ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R₀ }, f p.val =
         ∑ p ∈ s0, f p := by
-      rw [tsum_fintype, ← Finset.sum_image (g := fun p : { p // _ } ↦ p.1)
+      rw [tsum_fintype, ← Finset.sum_image (g := fun p : { p // _ } ↦ p.val)
         (fun a _ b _ h ↦ Subtype.ext h)]
     rw [hsR, hs0]
     refine (Finset.sum_subset (fun p hp ↦ ?_) (fun p _ hp ↦ hf_zero p ?_)).symm
     · obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
-      exact Finset.mem_image.mpr ⟨⟨q.1, q.2.trans hR⟩, Finset.mem_univ _, rfl⟩
+      exact Finset.mem_image.mpr ⟨⟨q.val, q.property.trans hR⟩, Finset.mem_univ _, rfl⟩
     · intro hp0; apply hp
       exact Finset.mem_image.mpr ⟨⟨p, hp0⟩, Finset.mem_univ _, rfl⟩
   exact tendsto_nhds_unique (tendsto_orbitSum_kirchhoffSpectralDist G hG φ)
@@ -580,7 +586,7 @@ private lemma poisson_scaled_schwartz (c : ℝ) (hc : 0 < c) (ψ : 𝓢(ℝ, ℂ
     change ψ (c * x) = ψ (x * c); rw [mul_comm]
   have hpois := SchwartzMap.tsum_eq_tsum_fourier g 0
   simp only [zero_add] at hpois
-  have hfourier_zero (n : ℤ) : fourier n ((0 : ℝ) : UnitAddCircle) = 1 := by simp
+  have hfourier_zero (n : ℤ) : AddCircle.fourier n ((0 : ℝ) : UnitAddCircle) = 1 := by simp
   simp_rw [hfourier_zero, mul_one] at hpois
   let F : ℤ → ℂ := fun n ↦ 𝓕 (g : ℝ → ℂ) n
   have hF_sum : Summable F := by
@@ -691,7 +697,7 @@ private lemma tendsto_floor_div_atTop {step : ℝ} (hstep : 0 < step) :
 private lemma tendsto_cutoff_nat_pos {α : Type*} (e : ℕ+ ≃ α) (len : α → ℝ) (step : ℝ)
     (hstep : 0 < step) (hlen : ∀ m : ℕ+, len (e m) = (m : ℝ) * step) (F : α → ℂ)
     {S : ℂ} (hsum : HasSum (fun m : ℕ ↦ F (e ⟨m + 1, Nat.succ_pos m⟩)) S) :
-    Tendsto (fun R : ℝ ↦ ∑' p : { p : α // len p ≤ R }, F p.1) atTop (𝓝 S) := by
+    Tendsto (fun R : ℝ ↦ ∑' p : { p : α // len p ≤ R }, F p.val) atTop (𝓝 S) := by
   have ht_lim : Tendsto (fun N : ℕ ↦ ∑ m ∈ Finset.range N, F (e ⟨m + 1, Nat.succ_pos m⟩))
       atTop (𝓝 S) := hsum.tendsto_sum_nat
   refine (ht_lim.comp (tendsto_floor_div_atTop hstep)).congr'
@@ -704,21 +710,21 @@ private lemma tendsto_cutoff_nat_pos {α : Type*} (e : ℕ+ ≃ α) (len : α �
       ← Nat.le_floor_iff (div_nonneg hR hstep.le)]
     exact Nat.succ_le_iff
   let equivFin : Fin N ≃ { p : α // len p ≤ R } :=
-    { toFun := fun i ↦ ⟨e ⟨i.1 + 1, Nat.succ_pos i.1⟩, (hle_iff i.1).mpr i.2⟩
+    { toFun := fun i ↦ ⟨e ⟨i.val + 1, Nat.succ_pos i.val⟩, (hle_iff i.val).mpr i.isLt⟩
       invFun := fun p ↦
-        ⟨(e.symm p.1 : ℕ) - 1, (hle_iff ((e.symm p.1 : ℕ) - 1)).mp (by
-          have hp_pos : 0 < (e.symm p.1 : ℕ) := (e.symm p.1).pos
-          have hsub : (⟨(e.symm p.1 : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) = e.symm p.1 :=
+        ⟨(e.symm p.val : ℕ) - 1, (hle_iff ((e.symm p.val : ℕ) - 1)).mp (by
+          have hp_pos : 0 < (e.symm p.val : ℕ) := (e.symm p.val).pos
+          have hsub : (⟨(e.symm p.val : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) = e.symm p.val :=
             Subtype.ext (Nat.sub_add_cancel hp_pos)
-          simpa [hsub] using p.2)⟩
+          simpa [hsub] using p.property)⟩
       left_inv := fun i ↦ Fin.ext (by
-        have heq : e.symm (e (⟨i.1 + 1, Nat.succ_pos i.1⟩ : ℕ+)) =
-            (⟨i.1 + 1, Nat.succ_pos i.1⟩ : ℕ+) := e.symm_apply_apply _
-        change ((e.symm (e (⟨i.1 + 1, Nat.succ_pos i.1⟩ : ℕ+)) : ℕ) - 1) = i.1
+        have heq : e.symm (e (⟨i.val + 1, Nat.succ_pos i.val⟩ : ℕ+)) =
+            (⟨i.val + 1, Nat.succ_pos i.val⟩ : ℕ+) := e.symm_apply_apply _
+        change ((e.symm (e (⟨i.val + 1, Nat.succ_pos i.val⟩ : ℕ+)) : ℕ) - 1) = i.val
         rw [heq]; simp)
       right_inv := fun p ↦ Subtype.ext (by
-        have hp_pos : 0 < (e.symm p.1 : ℕ) := (e.symm p.1).pos
-        have hsub : (⟨(e.symm p.1 : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) = e.symm p.1 :=
+        have hp_pos : 0 < (e.symm p.val : ℕ) := (e.symm p.val).pos
+        have hsub : (⟨(e.symm p.val : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) = e.symm p.val :=
           Subtype.ext (Nat.sub_add_cancel hp_pos)
         simp [hsub]) }
   rw [← equivFin.tsum_eq, tsum_fintype, ← Fin.sum_univ_eq_sum_range]
@@ -797,8 +803,8 @@ theorem tendsto_traceFormulaCutoff_segmentGraph (L : ℝ) (hL : 0 < L) (ψ : �
       ψ 0 + ((L / Real.pi : ℝ) : ℂ) * (∫ k : ℝ, ψ k) +
       ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
         ((1 / Real.pi : ℝ) : ℂ) *
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k := by
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k := by
     have hfin : Finite { p : G.PeriodicOrbit // G.orbitLength p ≤ R } :=
       G.finite_periodicOrbit_length_le R
     let _ : Fintype { p : G.PeriodicOrbit // G.orbitLength p ≤ R } := Fintype.ofFinite _
@@ -809,8 +815,8 @@ theorem tendsto_traceFormulaCutoff_segmentGraph (L : ℝ) (hL : 0 < L) (ψ : �
       ψ 0 + ((L / Real.pi : ℝ) : ℂ) * (∫ k : ℝ, ψ k) +
       ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
         ((1 / Real.pi : ℝ) : ℂ) *
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k := funext hcut_eq
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k := funext hcut_eq
   rw [hcut_fn, hdist, hpois]
   have hinv_eq : (((Real.pi / L)⁻¹ : ℝ) : ℂ) = ((L / Real.pi : ℝ) : ℂ) := by
     rw [inv_div]
@@ -893,12 +899,12 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
     congr 1
     let N := Nat.floor (R / L)
     let orbFun : { p : G.PeriodicOrbit // G.orbitLength p ≤ R } → ℂ := fun p ↦
-      ((1 / Real.pi : ℝ) : ℂ) * ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-        ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k
+      ((1 / Real.pi : ℝ) : ℂ) * ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+        ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k
     have horb_sum : ((1 / Real.pi : ℝ) : ℂ) *
         ∑' p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R },
-          ((G.primLength p.1 * G.scatteringWeight p.1 : ℝ) : ℂ) *
-            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.1) : ℂ) * ψ k =
+          ((G.primLength p.val * G.scatteringWeight p.val : ℝ) : ℂ) *
+            ∫ k : ℝ, (Real.cos (k * G.orbitLength p.val) : ℂ) * ψ k =
         ∑ p : { p : G.PeriodicOrbit // G.orbitLength p ≤ R }, orbFun p := by
       rw [tsum_fintype, Finset.mul_sum]
       exact Finset.sum_congr rfl fun p _ ↦ by dsimp [orbFun]; ring
@@ -916,24 +922,24 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
         have hfl := (Nat.le_floor_iff (div_nonneg hR hL.le)).mp (Finset.mem_range.mp hm)
         exact_mod_cast hfl⟩
     let imgFwd : Finset { p : G.PeriodicOrbit // G.orbitLength p ≤ R } :=
-      (Finset.range N).attach.image fun m ↦ embFwd m.1 m.2
+      (Finset.range N).attach.image fun m ↦ embFwd m.val m.property
     let imgBwd : Finset { p : G.PeriodicOrbit // G.orbitLength p ≤ R } :=
-      (Finset.range N).attach.image fun m ↦ embBwd m.1 m.2
+      (Finset.range N).attach.image fun m ↦ embBwd m.val m.property
     have hdisj : Disjoint imgFwd imgBwd := by
       rw [Finset.disjoint_left]; intro p hp1 hp2
       obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hp1
       obtain ⟨b, _, hb⟩ := Finset.mem_image.mp hp2
-      exact (cycleOrbitFwd_ne_cycleOrbitBwd L hL (Nat.succ_pos a.1) (Nat.succ_pos b.1))
+      exact (cycleOrbitFwd_ne_cycleOrbitBwd L hL (Nat.succ_pos a.val) (Nat.succ_pos b.val))
         (congrArg Subtype.val hb).symm
     have hzero : ∀ p ∈ Finset.univ, p ∉ imgFwd ∪ imgBwd → orbFun p = 0 := by
       intro p _ hp
-      suffices hsc : G.scatteringWeight p.1 = 0 by
+      suffices hsc : G.scatteringWeight p.val = 0 by
         simp [orbFun, hsc]
-      refine scatteringWeight_cycleGraph_eq_zero L hL p.1 (fun k hk hpf ↦ hp ?_)
+      refine scatteringWeight_cycleGraph_eq_zero L hL p.val (fun k hk hpf ↦ hp ?_)
         (fun k hk hpb ↦ hp ?_)
       · apply Finset.mem_union_left
         have hlen_p : (k : ℝ) * L ≤ R := by
-          have hp2 := p.2
+          have hp2 := p.property
           rw [hpf, orbitLength_cycleOrbitFwd] at hp2
           exact hp2
         have hklt : k - 1 < N := by
@@ -948,7 +954,7 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
         omega
       · apply Finset.mem_union_right
         have hlen_p : (k : ℝ) * L ≤ R := by
-          have hp2 := p.2
+          have hp2 := p.property
           rw [hpb, orbitLength_cycleOrbitBwd] at hp2
           exact hp2
         have hklt : k - 1 < N := by
@@ -967,7 +973,7 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
         ∑ m ∈ Finset.range N, ((L / Real.pi : ℝ) : ℂ) *
           ∫ k : ℝ, (Real.cos (k * (((m : ℝ) + 1) * L)) : ℂ) * ψ k := by
       rw [Finset.sum_image (fun a _ b _ hab ↦ Subtype.ext (by
-        have heq := (cycleOrbitFwd_inj L hL (Nat.succ_pos a.1) (Nat.succ_pos b.1)).mp
+        have heq := (cycleOrbitFwd_inj L hL (Nat.succ_pos a.val) (Nat.succ_pos b.val)).mp
           (congrArg Subtype.val hab)
         omega))]
       rw [← Finset.sum_attach (Finset.range N) fun m ↦
@@ -975,12 +981,12 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       dsimp only [orbFun, embFwd]
       change ((1 / Real.pi : ℝ) : ℂ) *
-          (((cycleGraph L hL).primLength (cycleOrbitFwd L hL (m.1 + 1) (Nat.succ_pos m.1)) *
+          (((cycleGraph L hL).primLength (cycleOrbitFwd L hL (m.val + 1) (Nat.succ_pos m.val)) *
             (cycleGraph L hL).scatteringWeight
-              (cycleOrbitFwd L hL (m.1 + 1) (Nat.succ_pos m.1)) : ℝ) : ℂ) *
+              (cycleOrbitFwd L hL (m.val + 1) (Nat.succ_pos m.val)) : ℝ) : ℂ) *
           ∫ k : ℝ, (Real.cos (k *
             (cycleGraph L hL).orbitLength
-              (cycleOrbitFwd L hL (m.1 + 1) (Nat.succ_pos m.1))) : ℂ) * ψ k = _
+              (cycleOrbitFwd L hL (m.val + 1) (Nat.succ_pos m.val))) : ℂ) * ψ k = _
       rw [primLength_cycleOrbitFwd, scatteringWeight_cycleOrbitFwd, orbitLength_cycleOrbitFwd,
         mul_one, Nat.cast_add, Nat.cast_one]
       congr 1; push_cast; ring
@@ -988,7 +994,7 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
         ∑ m ∈ Finset.range N, ((L / Real.pi : ℝ) : ℂ) *
           ∫ k : ℝ, (Real.cos (k * (((m : ℝ) + 1) * L)) : ℂ) * ψ k := by
       rw [Finset.sum_image (fun a _ b _ hab ↦ Subtype.ext (by
-        have heq := (cycleOrbitBwd_inj L hL (Nat.succ_pos a.1) (Nat.succ_pos b.1)).mp
+        have heq := (cycleOrbitBwd_inj L hL (Nat.succ_pos a.val) (Nat.succ_pos b.val)).mp
           (congrArg Subtype.val hab)
         omega))]
       rw [← Finset.sum_attach (Finset.range N) fun m ↦
@@ -996,12 +1002,12 @@ theorem tendsto_traceFormulaCutoff_cycleGraph (L : ℝ) (hL : 0 < L) (ψ : 𝓢(
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       dsimp only [orbFun, embBwd]
       change ((1 / Real.pi : ℝ) : ℂ) *
-          (((cycleGraph L hL).primLength (cycleOrbitBwd L hL (m.1 + 1) (Nat.succ_pos m.1)) *
+          (((cycleGraph L hL).primLength (cycleOrbitBwd L hL (m.val + 1) (Nat.succ_pos m.val)) *
             (cycleGraph L hL).scatteringWeight
-              (cycleOrbitBwd L hL (m.1 + 1) (Nat.succ_pos m.1)) : ℝ) : ℂ) *
+              (cycleOrbitBwd L hL (m.val + 1) (Nat.succ_pos m.val)) : ℝ) : ℂ) *
           ∫ k : ℝ, (Real.cos (k *
             (cycleGraph L hL).orbitLength
-              (cycleOrbitBwd L hL (m.1 + 1) (Nat.succ_pos m.1))) : ℂ) * ψ k = _
+              (cycleOrbitBwd L hL (m.val + 1) (Nat.succ_pos m.val))) : ℂ) * ψ k = _
       rw [primLength_cycleOrbitBwd, scatteringWeight_cycleOrbitBwd, orbitLength_cycleOrbitBwd,
         mul_one, Nat.cast_add, Nat.cast_one]
       congr 1; push_cast; ring
@@ -1073,19 +1079,19 @@ theorem exists_not_tendsto_traceFormulaCutoff_disjointTwoSegments :
     simp only [Int.cast_one, one_mul, mul_zero, add_zero]
     have horb0 : ∑' p : { p : (segmentGraph 1 zero_lt_one).PeriodicOrbit //
         (segmentGraph 1 zero_lt_one).orbitLength p ≤ R },
-        (((segmentGraph 1 zero_lt_one).primLength p.1 *
-          (segmentGraph 1 zero_lt_one).scatteringWeight p.1 : ℝ) : ℂ) *
-          (φ (-(segmentGraph 1 zero_lt_one).orbitLength p.1) +
-            φ ((segmentGraph 1 zero_lt_one).orbitLength p.1)) = 0 := by
+        (((segmentGraph 1 zero_lt_one).primLength p.val *
+          (segmentGraph 1 zero_lt_one).scatteringWeight p.val : ℝ) : ℂ) *
+          (φ (-(segmentGraph 1 zero_lt_one).orbitLength p.val) +
+            φ ((segmentGraph 1 zero_lt_one).orbitLength p.val)) = 0 := by
       have hmin : (segmentGraph 1 zero_lt_one).minOrbitLength = 2 := by
         rw [minOrbitLength_segmentGraph]; norm_num
       have hterm (p : { p : (segmentGraph 1 zero_lt_one).PeriodicOrbit //
           (segmentGraph 1 zero_lt_one).orbitLength p ≤ R }) :
-          (((segmentGraph 1 zero_lt_one).primLength p.1 *
-            (segmentGraph 1 zero_lt_one).scatteringWeight p.1 : ℝ) : ℂ) *
-            (φ (-(segmentGraph 1 zero_lt_one).orbitLength p.1) +
-              φ ((segmentGraph 1 zero_lt_one).orbitLength p.1)) = 0 := by
-        obtain ⟨hp1, hp2⟩ := hφ_ge2 _ (hmin ▸ (segmentGraph 1 zero_lt_one).minOrbitLength_le p.1)
+          (((segmentGraph 1 zero_lt_one).primLength p.val *
+            (segmentGraph 1 zero_lt_one).scatteringWeight p.val : ℝ) : ℂ) *
+            (φ (-(segmentGraph 1 zero_lt_one).orbitLength p.val) +
+              φ ((segmentGraph 1 zero_lt_one).orbitLength p.val)) = 0 := by
+        obtain ⟨hp1, hp2⟩ := hφ_ge2 _ (hmin ▸ (segmentGraph 1 zero_lt_one).minOrbitLength_le p.val)
         rw [hp1, hp2, add_zero, mul_zero]
       simp_rw [hterm, tsum_zero]
     rw [horb0, add_zero]
@@ -1166,18 +1172,18 @@ theorem exists_not_tendsto_traceFormulaCutoff_disjointTwoSegments :
       rw [eulerChar_def, Fintype.card_prod]; norm_num
     have horb0 : ∑' p : { p : disjointTwoSegments.PeriodicOrbit //
         disjointTwoSegments.orbitLength p ≤ R },
-        ((disjointTwoSegments.primLength p.1 *
-          disjointTwoSegments.scatteringWeight p.1 : ℝ) : ℂ) *
-          (φ (-disjointTwoSegments.orbitLength p.1) +
-            φ (disjointTwoSegments.orbitLength p.1)) = 0 := by
+        ((disjointTwoSegments.primLength p.val *
+          disjointTwoSegments.scatteringWeight p.val : ℝ) : ℂ) *
+          (φ (-disjointTwoSegments.orbitLength p.val) +
+            φ (disjointTwoSegments.orbitLength p.val)) = 0 := by
       have hterm (p : { p : disjointTwoSegments.PeriodicOrbit //
           disjointTwoSegments.orbitLength p ≤ R }) :
-          ((disjointTwoSegments.primLength p.1 *
-            disjointTwoSegments.scatteringWeight p.1 : ℝ) : ℂ) *
-            (φ (-disjointTwoSegments.orbitLength p.1) +
-              φ (disjointTwoSegments.orbitLength p.1)) = 0 := by
+          ((disjointTwoSegments.primLength p.val *
+            disjointTwoSegments.scatteringWeight p.val : ℝ) : ℂ) *
+            (φ (-disjointTwoSegments.orbitLength p.val) +
+              φ (disjointTwoSegments.orbitLength p.val)) = 0 := by
         obtain ⟨hp1, hp2⟩ := hφ_ge2 _
-          (minOrbitLength_disjointTwoSegments ▸ disjointTwoSegments.minOrbitLength_le p.1)
+          (minOrbitLength_disjointTwoSegments ▸ disjointTwoSegments.minOrbitLength_le p.val)
         rw [hp1, hp2, add_zero, mul_zero]
       simp_rw [hterm, tsum_zero]
     rw [hchi, horb0]; norm_num
@@ -1214,18 +1220,18 @@ theorem exists_mixed_segmentGraph_spectral_ne_eulerChar :
     simp only [Int.cast_one, one_mul, mul_zero, add_zero]
     have horb0 : ∑' p : { p : (segmentGraph L hL).PeriodicOrbit //
         (segmentGraph L hL).orbitLength p ≤ R },
-        (((segmentGraph L hL).primLength p.1 *
-          (segmentGraph L hL).scatteringWeight p.1 : ℝ) : ℂ) *
-          (φ (-(segmentGraph L hL).orbitLength p.1) +
-            φ ((segmentGraph L hL).orbitLength p.1)) = 0 := by
+        (((segmentGraph L hL).primLength p.val *
+          (segmentGraph L hL).scatteringWeight p.val : ℝ) : ℂ) *
+          (φ (-(segmentGraph L hL).orbitLength p.val) +
+            φ ((segmentGraph L hL).orbitLength p.val)) = 0 := by
       have hterm (p : { p : (segmentGraph L hL).PeriodicOrbit //
           (segmentGraph L hL).orbitLength p ≤ R }) :
-          (((segmentGraph L hL).primLength p.1 *
-            (segmentGraph L hL).scatteringWeight p.1 : ℝ) : ℂ) *
-            (φ (-(segmentGraph L hL).orbitLength p.1) +
-              φ ((segmentGraph L hL).orbitLength p.1)) = 0 := by
-        have hge : 2 ≤ (segmentGraph L hL).orbitLength p.1 := by
-          have hm := (segmentGraph L hL).minOrbitLength_le p.1
+          (((segmentGraph L hL).primLength p.val *
+            (segmentGraph L hL).scatteringWeight p.val : ℝ) : ℂ) *
+            (φ (-(segmentGraph L hL).orbitLength p.val) +
+              φ ((segmentGraph L hL).orbitLength p.val)) = 0 := by
+        have hge : 2 ≤ (segmentGraph L hL).orbitLength p.val := by
+          have hm := (segmentGraph L hL).minOrbitLength_le p.val
           rw [minOrbitLength_segmentGraph] at hm; linarith
         obtain ⟨hp1, hp2⟩ := hφ_ge2 _ hge
         rw [hp1, hp2, add_zero, mul_zero]

@@ -25,6 +25,11 @@ hypotheses):
 
 * `TauCeti.Probability.IsFilteredPreBrownianReal.ae_tendsto_inv_mul_itoIntegral_zero_of_bdd`
 * `TauCeti.Probability.IsFilteredPreBrownianReal.ae_tendsto_inv_mul_localItoIntegral_zero_of_bdd`
+
+## References
+
+* Jiaxun Li, Yanni Xiao, *Analysis of a stochastic SIR model with media effects*,
+  arXiv:2309.08126 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,7 +50,7 @@ private lemma brownianIntegrable_of_bound [IsFiniteMeasure P]
     (hH : IsStronglyPredictable ℱ H) {K : ℝ} (hK : ∀ s ω, |H s ω| ≤ K) :
     BrownianIntegrable ℱ P H := by
   refine ⟨hH, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact MemLp.of_bound (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable K
     (Filter.Eventually.of_forall fun p ↦ by rw [Real.norm_eq_abs]; exact hK p.1 p.2)
 
@@ -64,9 +69,8 @@ private lemma ae_eventually_sSup_itoIntegral_lt
   have hS_lp (m : ℕ) : MemLp (S m) 2 P := hW.memLp_sSup_abs_itoIntegral hc hH (T m)
   have hS_sq_le (m : ℕ) : ∫ ω, S m ω ^ 2 ∂P ≤ 4 * K ^ 2 * (m : ℝ) ^ 2 := by
     have hdoob := hW.integral_sq_sSup_abs_itoIntegral_le hc hH (T m)
-    have hH_lp : MemLp (Function.uncurry H) 2 ((timeMeasure (T m)).prod P) := by
-      have h := hH.memLp (T m)
-      rwa [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] at h
+    have hH_lp : MemLp (Function.uncurry H) 2 ((timeMeasure (T m)).prod P) :=
+      hH.memLp_timeMeasure (T m)
     have hprod : ∫ p, (H p.1 p.2) ^ 2 ∂((timeMeasure (T m)).prod P) ≤ K ^ 2 * (m : ℝ) ^ 2 := by
       have hle : (fun p : ℝ≥0 × Ω ↦ (H p.1 p.2) ^ 2) ≤ fun _ ↦ K ^ 2 := fun p ↦ by
         calc (H p.1 p.2) ^ 2 = |H p.1 p.2| ^ 2 := (sq_abs _).symm

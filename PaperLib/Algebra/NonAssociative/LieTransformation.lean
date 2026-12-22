@@ -52,6 +52,8 @@ $a \mapsto a z - z a$. All results in this module hold unconditionally under sta
   (1949), 769–776, doi:10.1090/s0002-9904-1949-09281-9.
 - R. D. Schafer, *An Introduction to Nonassociative Algebras*, Pure and Applied Mathematics,
   Academic Press, New York, 1966.
+* M. Elhamdadi, A. Makhlouf, S. Silvestrov, E. Zappala, *The derivation problem for quandle
+  algebras*, arXiv:2106.08289 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -584,7 +586,7 @@ theorem witness_lieTransformation_octonion :
     let w₀ : TauCeti.Octonion ℚ := ⟨0, 0, 0, ![1, 0, 0]⟩
     have hCw0 : (C w₀).v 1 = (-1 : ℚ) := by
       change (x * (w₀ * y) - (x * w₀) * y).v 1 = -1
-      simp [x, y, w₀, crossProduct, dotProduct, Fin.sum_univ_three]
+      simp [x, y, w₀, dotProduct, Fin.sum_univ_three]
     have huw0 : (u * w₀ + w₀ * (-u)).v 1 = -2 * u.w 2 := by
       simp [w₀, crossProduct]
       ring

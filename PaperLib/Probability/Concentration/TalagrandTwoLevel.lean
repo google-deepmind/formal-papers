@@ -31,9 +31,12 @@ constant `2`, using the canonical quantile median predicate
 3. **Sharp two-sided median concentration (`2 * exp (-t^2 / (4 * c))`)**:
    `ProbabilityTheory.talagrand_nonuniform_product_median_upper_tail_on`,
    `ProbabilityTheory.talagrand_nonuniform_product_median_lower_tail_on`,
-   `ProbabilityTheory.talagrand_nonuniform_product_concentration_on`,
-   `ProbabilityTheory.talagrand_nonuniform_product_concentration`, and a concrete
-   `Fin 2 → Bool` witness `ProbabilityTheory.talagrand_nonuniform_product_finTwo_bool_witness`.
+   `ProbabilityTheory.talagrand_nonuniform_product_concentration_on`, their full-product and
+   existential-median specializations (`talagrand_nonuniform_product_median_upper_tail`,
+   `talagrand_nonuniform_product_median_lower_tail`,
+   `talagrand_nonuniform_product_concentration`,
+   `talagrand_nonuniform_product_concentration_exists`), and the degenerate `c = 0` boundary
+   theorem `ProbabilityTheory.talagrand_nonuniform_product_concentration_c_zero`.
 
 ## Main declarations
 
@@ -46,12 +49,18 @@ constant `2`, using the canonical quantile median predicate
 * `ProbabilityTheory.talagrand_nonuniform_product_median_upper_tail_on`
 * `ProbabilityTheory.talagrand_nonuniform_product_median_lower_tail_on`
 * `ProbabilityTheory.talagrand_nonuniform_product_concentration_on`
+* `ProbabilityTheory.talagrand_nonuniform_product_median_upper_tail`
+* `ProbabilityTheory.talagrand_nonuniform_product_median_lower_tail`
 * `ProbabilityTheory.talagrand_nonuniform_product_concentration`
-* `ProbabilityTheory.talagrand_nonuniform_product_finTwo_bool_witness`
+* `ProbabilityTheory.talagrand_nonuniform_product_concentration_exists`
+* `ProbabilityTheory.talagrand_nonuniform_product_concentration_c_zero`
 
-## Formalization Notes
+## References
 
-None.
+* Michel Talagrand, *Concentration of measure and isoperimetric inequalities in product spaces*,
+  Publications Mathématiques de l'IHÉS **81** (1995), 73–205, DOI `10.1007/bf02699376`.
+* Sandeep Silwal, *A Concentration Inequality for the Facility Location Problem*,
+  arXiv:2012.04488 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -594,7 +603,7 @@ private lemma talagrand_nonuniform_product_median_sum_le_of_lt
     congr 1; rw [div_pow, Real.sq_sqrt hc.le]; field_simp [hc.ne']
   have hE4_eq_s : E ^ 4 = Real.exp ((2 * s) ^ 2 / 4) := by
     dsimp only [E, s]
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     push_cast
     rw [mul_pow, div_pow, Real.sq_sqrt hc.le]
@@ -698,6 +707,36 @@ theorem talagrand_nonuniform_product_concentration_on
   exact talagrand_nonuniform_product_median_sum_le_of_lt μ hS_meas hsupp hf_meas hc hw_nn hdiff
     hw_sq hM hseq_pos hseq_lt
 
+/-- Upper-tail median concentration bound for a measurable function with non-uniform differences:
+$\Pr(f - M \ge t) \le 2 \exp(-t^2 / (4 c))$. -/
+theorem talagrand_nonuniform_product_median_upper_tail
+    (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {f : (∀ i, α i) → ℝ} (hf_meas : Measurable f)
+    {w : (∀ i, α i) → ι → ℝ} {c : ℝ} (hc : 0 < c)
+    (hw_nn : ∀ x i, 0 ≤ w x i)
+    (hdiff : ∀ x y, f x ≤ f y + ∑ i, Set.indicator {j | x j ≠ y j} (w x) i)
+    (hw_sq : ∀ x, ∑ i, (w x i) ^ 2 ≤ c)
+    {M t : ℝ} (hM : ((Measure.pi μ).map f).IsMedian M) (ht : 0 ≤ t) :
+    (Measure.pi μ).real {x | M + t ≤ f x} ≤ 2 * Real.exp (-(t ^ 2) / (4 * c)) :=
+  talagrand_nonuniform_product_median_upper_tail_on μ (S := fun _ ↦ Set.univ)
+    (fun _ ↦ MeasurableSet.univ) (fun _ ↦ Filter.Eventually.of_forall fun _ ↦ Set.mem_univ _)
+    hf_meas hc (fun x _ i ↦ hw_nn x i) (fun x _ y _ ↦ hdiff x y) (fun x _ ↦ hw_sq x) hM ht
+
+/-- Lower-tail median concentration bound for a measurable function with non-uniform differences:
+$\Pr(f - M \le -t) \le 2 \exp(-t^2 / (4 c))$. -/
+theorem talagrand_nonuniform_product_median_lower_tail
+    (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {f : (∀ i, α i) → ℝ} (hf_meas : Measurable f)
+    {w : (∀ i, α i) → ι → ℝ} {c : ℝ} (hc : 0 < c)
+    (hw_nn : ∀ x i, 0 ≤ w x i)
+    (hdiff : ∀ x y, f x ≤ f y + ∑ i, Set.indicator {j | x j ≠ y j} (w x) i)
+    (hw_sq : ∀ x, ∑ i, (w x i) ^ 2 ≤ c)
+    {M t : ℝ} (hM : ((Measure.pi μ).map f).IsMedian M) (ht : 0 ≤ t) :
+    (Measure.pi μ).real {x | f x ≤ M - t} ≤ 2 * Real.exp (-(t ^ 2) / (4 * c)) :=
+  talagrand_nonuniform_product_median_lower_tail_on μ (S := fun _ ↦ Set.univ)
+    (fun _ ↦ MeasurableSet.univ) (fun _ ↦ Filter.Eventually.of_forall fun _ ↦ Set.mem_univ _)
+    hf_meas hc (fun x _ i ↦ hw_nn x i) (fun x _ y _ ↦ hdiff x y) (fun x _ ↦ hw_sq x) hM ht
+
 /-- **Talagrand's non-uniform difference concentration inequality** (sharp constant `2`):
 if $f(x) \le f(y) + \sum_{i : x_i \ne y_i} w_i(x)$ on $\prod_i \Omega_i$ with $w_i(x) \ge 0$ and
 $\sum_i w_i(x)^2 \le c$ (`c > 0`), then for any median $M$ of $f$ and $t \ge 0$,
@@ -715,10 +754,84 @@ theorem talagrand_nonuniform_product_concentration
     (fun _ ↦ MeasurableSet.univ) (fun _ ↦ Filter.Eventually.of_forall fun _ ↦ Set.mem_univ _)
     hf_meas hc (fun x _ i ↦ hw_nn x i) (fun x _ y _ ↦ hdiff x y) (fun x _ ↦ hw_sq x) hM ht
 
+/-- Existential-median form of Talagrand's non-uniform difference concentration inequality:
+there exists a median `M` of `(Measure.pi μ).map f` satisfying
+`P(t ≤ |f - M|) ≤ 2 * exp (-t^2 / (4 c))` for all `t ≥ 0`. -/
+theorem talagrand_nonuniform_product_concentration_exists
+    (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {f : (∀ i, α i) → ℝ} (hf_meas : Measurable f)
+    {w : (∀ i, α i) → ι → ℝ} {c : ℝ} (hc : 0 < c)
+    (hw_nn : ∀ x i, 0 ≤ w x i)
+    (hdiff : ∀ x y, f x ≤ f y + ∑ i, Set.indicator {j | x j ≠ y j} (w x) i)
+    (hw_sq : ∀ x, ∑ i, (w x i) ^ 2 ≤ c) :
+    ∃ M : ℝ, ((Measure.pi μ).map f).IsMedian M ∧
+      ∀ {t : ℝ}, 0 ≤ t →
+        (Measure.pi μ).real {x | t ≤ |f x - M|} ≤ 2 * Real.exp (-(t ^ 2) / (4 * c)) := by
+  have : IsProbabilityMeasure ((Measure.pi μ).map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf_meas.aemeasurable).mpr inferInstance
+  refine ⟨((Measure.pi μ).map f).quantile 2⁻¹,
+    ((Measure.pi μ).map f).isMedian_quantile_half, fun ht ↦ ?_⟩
+  exact talagrand_nonuniform_product_concentration μ hf_meas hc hw_nn hdiff hw_sq
+    ((Measure.pi μ).map f).isMedian_quantile_half ht
+
+omit [∀ i, StandardBorelSpace (α i)] in
+/-- Boundary `c = 0` case of Talagrand's non-uniform difference inequality: if `w = 0`
+(`∑ w^2 ≤ 0`), then `f` is constant, any median of `(Measure.pi μ).map f` equals its value,
+and `P(t ≤ |f - M|) = 0` for all `t > 0`. -/
+theorem talagrand_nonuniform_product_concentration_c_zero
+    (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {f : (∀ i, α i) → ℝ} {w : (∀ i, α i) → ι → ℝ}
+    (hdiff : ∀ x y, f x ≤ f y + ∑ i, Set.indicator {j | x j ≠ y j} (w x) i)
+    (hw_sq : ∀ x, ∑ i, (w x i) ^ 2 ≤ 0)
+    {M t : ℝ} (hM : ((Measure.pi μ).map f).IsMedian M) (ht : 0 < t) :
+    (Measure.pi μ).real {x | t ≤ |f x - M|} = 0 := by
+  have hf_const : ∀ x y, f x = f y := fun x y ↦ by
+    have hzero : ∀ z i, w z i = 0 := fun z i ↦ by
+      have hsq : (w z i) ^ 2 = 0 :=
+        le_antisymm ((Finset.single_le_sum (fun j _ ↦ sq_nonneg (w z j))
+          (Finset.mem_univ i)).trans (hw_sq z)) (sq_nonneg _)
+      exact sq_eq_zero_iff.mp hsq
+    have hle1 := hdiff x y
+    have hle2 := hdiff y x
+    have hs1 : ∑ i, Set.indicator {j | x j ≠ y j} (w x) i = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ by simp [hzero x i]
+    have hs2 : ∑ i, Set.indicator {j | y j ≠ x j} (w y) i = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ by simp [hzero y i]
+    linarith
+  have hne : Nonempty (∀ i, α i) := by
+    by_contra h
+    have hemp : (Set.univ : Set (∀ i, α i)) = ∅ :=
+      Set.not_nonempty_iff_eq_empty.mp fun ⟨x, _⟩ ↦ h ⟨x⟩
+    have hprob := probReal_univ (μ := Measure.pi μ)
+    rw [hemp, measureReal_empty] at hprob
+    norm_num at hprob
+  obtain ⟨x₀⟩ := hne
+  have hf_meas : Measurable f := by
+    rw [show f = fun _ ↦ f x₀ from funext fun x ↦ hf_const x x₀]
+    exact measurable_const
+  have hM_eq : f x₀ = M := by
+    obtain ⟨hM1, hM2⟩ := (isMedian_map_iff (Measure.pi μ) hf_meas M).mp hM
+    have h1 : {x | f x ≤ M}.Nonempty := by
+      by_contra hem
+      rw [Set.not_nonempty_iff_eq_empty.mp hem, measureReal_empty] at hM1
+      norm_num at hM1
+    have h2 : {x | M ≤ f x}.Nonempty := by
+      by_contra hem
+      rw [Set.not_nonempty_iff_eq_empty.mp hem, measureReal_empty] at hM2
+      norm_num at hM2
+    obtain ⟨y₁, hy₁⟩ := h1
+    obtain ⟨y₂, hy₂⟩ := h2
+    have hle : f x₀ ≤ M := (hf_const x₀ y₁).symm ▸ hy₁
+    have hge : M ≤ f x₀ := (hf_const x₀ y₂).symm ▸ hy₂
+    linarith
+  have hemp : {x | t ≤ |f x - M|} = ∅ := by
+    ext x; simp [hf_const x x₀, hM_eq, ht]
+  rw [hemp, measureReal_empty]
+
 /-- Concrete non-vacuity witness for `talagrand_nonuniform_product_concentration` on
 `Fin 2 → Bool` with `f x = (if x 0 then 1 else 0) + (if x 1 then 1 else 0)`, `w x i = 1`,
 `c = 2`, and `M = 1`. -/
-theorem talagrand_nonuniform_product_finTwo_bool_witness :
+private theorem talagrand_nonuniform_product_finTwo_bool_witness :
     let ν : Measure Bool := (1 / 2 : ℝ≥0∞) • Measure.dirac false +
       (1 / 2 : ℝ≥0∞) • Measure.dirac true
     have : IsProbabilityMeasure ν := ⟨by simp [ν, ENNReal.inv_two_add_inv_two]⟩

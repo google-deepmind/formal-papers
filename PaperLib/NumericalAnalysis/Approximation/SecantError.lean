@@ -53,6 +53,12 @@ and the convex hull of the sampled nodal graph (both in `ℝ × ℝ` and in the 
 * **Sharpness and non-vacuity witnesses**:
   `NumericalAnalysis.secantError_quadratic_sharp_witness`,
   `NumericalAnalysis.secantError_uniform_three_nodes_witness`.
+
+## References
+
+* Ning Qi, Yousuf Baker, Bolun Xu, *Online Convex Optimization for Coordinated Long-Term and
+  Short-Term Isolated Microgrid Dispatch*, arXiv:2507.02636 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

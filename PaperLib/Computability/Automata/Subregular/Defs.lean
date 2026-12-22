@@ -54,6 +54,8 @@ properties under standard Lean axioms.
 * H. J. Shyr and G. Thierrin, *Ordered automata and associated languages*, Tamkang J. Math. 5
   (1974), 9–20; *Power-separating regular languages*, Math. Systems Theory 8 (1974), 90–95,
   doi:10.1007/BF01761710.
+* Bianca Truthe, *Merging two Hierarchies of Internal Contextual Grammars with Subregular
+  Selection*, arXiv:2309.08724 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

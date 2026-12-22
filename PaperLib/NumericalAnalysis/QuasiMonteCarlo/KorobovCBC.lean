@@ -26,6 +26,12 @@ prime lattice size `n ≥ 2` and every decay exponent `λ ∈ (1 / (2α), 1]`.
 - `QMC.korobov_cbc_bounds`: simultaneous two-sided Korobov CBC aliasing bounds.
 - `QMC.korobov_cbc_witness_dimTwo_nFive`: concrete `d = 2, n = 5` witness exercising the CBC
   construction, reduced-residue cardinality, strict positivity, and two-sided aliasing bounds.
+
+## References
+
+* Felix Bartel, Alexander D. Gilbert, Frances Y. Kuo, Ian H. Sloan, *Minimal Subsampled Rank-1
+  Lattices for Multivariate Approximation with Optimal Convergence Rate*, arXiv:2506.07729
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,15 +145,15 @@ private lemma card_totientFinset_zmod_fiber {n n' : ℕ} (hn : 2 ≤ n) (hdvd : 
   rcases S.eq_empty_or_nonempty with hS | ⟨c₀, hc₀⟩
   · simp [hS]
   let φ : {c : ℕ // c ∈ S} → (ZMod n)ˣ := fun c ↦
-    ZMod.unitOfCoprime c.1 (mem_totientFinset.1 (mem_filter.1 c.2).1).2.2
+    ZMod.unitOfCoprime c.val (mem_totientFinset.1 (mem_filter.1 c.property).1).2.2
   have hφ_inj : Function.Injective φ := fun a b hab ↦ Subtype.ext (by
-    have hcast : (a.1 : ZMod n) = (b.1 : ZMod n) := by simpa [φ] using congr_arg Units.val hab
+    have hcast : (a.val : ZMod n) = (b.val : ZMod n) := by simpa [φ] using congr_arg Units.val hab
     rwa [ZMod.natCast_eq_natCast_iff',
-      Nat.mod_eq_of_lt (mem_totientFinset.1 (mem_filter.1 a.2).1).2.1,
-      Nat.mod_eq_of_lt (mem_totientFinset.1 (mem_filter.1 b.2).1).2.1] at hcast)
+      Nat.mod_eq_of_lt (mem_totientFinset.1 (mem_filter.1 a.property).1).2.1,
+      Nat.mod_eq_of_lt (mem_totientFinset.1 (mem_filter.1 b.property).1).2.1] at hcast)
   let u₀ := φ ⟨c₀, hc₀⟩; let y₀ := ZMod.unitsMap hdvd u₀
   have hmap_eq : ∀ c : {c : ℕ // c ∈ S}, ZMod.unitsMap hdvd (φ c) = y₀ := fun c ↦ Units.ext (by
-    have hc1 : (c.1 : ZMod n') = r₀ := (mem_filter.1 c.2).2
+    have hc1 : (c.val : ZMod n') = r₀ := (mem_filter.1 c.property).2
     have hc0 : (c₀ : ZMod n') = r₀ := (mem_filter.1 hc₀).2
     simp only [y₀, u₀, φ, ZMod.unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.cast_natCast hdvd,
       hc1, hc0])
@@ -565,7 +571,7 @@ private lemma ennreal_avg_cbcSlice_uv_le {n : ℕ} {α lam : ℝ} {γ : Finset (
         left_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by simp [es]
         right_inv := fun ⟨h, k⟩ ↦ Prod.ext (es.symm_apply_apply h) (es.symm_apply_apply k) }
     let bOf : ({j : Fin d // j ≠ s} → ℤ) × ({j : Fin d // j ≠ s} → ℤ) → ℤ := fun hk' ↦
-      ∑ j : {j : Fin d // j ≠ s}, if j.1 < s then (hk'.2 j - hk'.1 j) * z j.1 else 0
+      ∑ j : {j : Fin d // j ≠ s}, if j.val < s then (hk'.2 j - hk'.1 j) * z j.val else 0
     have hdot_split : ∀ hk' (x y : ℤ) (c : ℕ),
         intDotPrefix s ((eProd (hk', (x, y))).2 - (eProd (hk', (x, y))).1)
           (Function.update z s (c : ℤ)) = bOf hk' + (y - x) * (c : ℤ) := fun ⟨h', k'⟩ x y c ↦ by
@@ -575,22 +581,22 @@ private lemma ennreal_avg_cbcSlice_uv_le {n : ℕ} {α lam : ℝ} {γ : Finset (
         exact sum_bij (fun j hj ↦ ⟨j, (mem_Iio.1 hj).ne⟩)
           (fun j hj ↦ mem_filter.2 ⟨mem_univ _, mem_Iio.1 hj⟩)
           (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-          (fun j hj ↦ ⟨j.1, mem_Iio.2 (mem_filter.1 hj).2, rfl⟩)
+          (fun j hj ↦ ⟨j.val, mem_Iio.2 (mem_filter.1 hj).2, rfl⟩)
           (fun j hj ↦ by simp [eProd, es, (mem_Iio.1 hj).ne])
       · simp [eProd, es]
     have hprod_split : ∀ (w : Finset (Fin d)) (x : ℤ) (f' : {j : Fin d // j ≠ s} → ℤ),
         (∏ j : Fin d, korobovCoordFactor β w j (es.symm (x, f') j)) =
         korobovCoordFactor β w s x *
-          ∏ j : {j : Fin d // j ≠ s}, korobovCoordFactor β w j.1 (f' j) := fun w x f' ↦ by
+          ∏ j : {j : Fin d // j ≠ s}, korobovCoordFactor β w j.val (f' j) := fun w x f' ↦ by
       rw [← mul_prod_erase univ _ (mem_univ s)]; congr 1
       · simp [es]
       · exact prod_bij (fun j hj ↦ ⟨j, (mem_erase.1 hj).1⟩) (fun _ _ ↦ mem_univ _)
           (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-          (fun j _ ↦ ⟨j.1, mem_erase.2 ⟨j.2, mem_univ _⟩, rfl⟩)
+          (fun j _ ↦ ⟨j.val, mem_erase.2 ⟨j.property, mem_univ _⟩, rfl⟩)
           (fun j hj ↦ by simp [es, (mem_erase.1 hj).1])
     let outW : ({j : Fin d // j ≠ s} → ℤ) × ({j : Fin d // j ≠ s} → ℤ) → ℝ≥0∞ := fun hk' ↦
-      (∏ j : {j : Fin d // j ≠ s}, korobovCoordFactor β u j.1 (hk'.1 j)) *
-      (∏ j : {j : Fin d // j ≠ s}, korobovCoordFactor β v j.1 (hk'.2 j))
+      (∏ j : {j : Fin d // j ≠ s}, korobovCoordFactor β u j.val (hk'.1 j)) *
+      (∏ j : {j : Fin d // j ≠ s}, korobovCoordFactor β v j.val (hk'.2 j))
     let inner : ℕ → (({j : Fin d // j ≠ s} → ℤ) × ({j : Fin d // j ≠ s} → ℤ)) → ℝ≥0∞ :=
       fun c hk' ↦ ∑' xy : ℤ × ℤ, if xy.2 ≠ xy.1 ∧ (n : ℤ) ∣ bOf hk' + (xy.2 - xy.1) * (c : ℤ)
         then korobovCoordFactor β u s xy.1 * korobovCoordFactor β v s xy.2 else 0
@@ -599,12 +605,12 @@ private lemma ennreal_avg_cbcSlice_uv_le {n : ℕ} {α lam : ℝ} {γ : Finset (
       dsimp only [outW]; rw [tsum_prod']
       simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, ennreal_tsum_pi_prod_cbc]
       have hpe : ∀ w : Finset (Fin d),
-          (∏ j : {j : Fin d // j ≠ s}, ∑' x : ℤ, korobovCoordFactor β w j.1 x) =
+          (∏ j : {j : Fin d // j ≠ s}, ∑' x : ℤ, korobovCoordFactor β w j.val x) =
             ENNReal.ofReal ((2 * realZeta β) ^ (w.erase s).card) := fun w ↦ by
         simp_rw [tsum_korobovCoordFactor hβ w, prod_ite, prod_const, one_pow, mul_one,
           ENNReal.ofReal_pow (by linarith [realZeta_pos hβ] : 0 ≤ 2 * realZeta β)]
-        congr 1; exact card_bij (fun j _ ↦ j.1)
-          (fun j hj ↦ mem_erase.2 ⟨j.2, (mem_filter.1 hj).2⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+        congr 1; exact card_bij (fun j _ ↦ j.val)
+          (fun j hj ↦ mem_erase.2 ⟨j.property, (mem_filter.1 hj).2⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun j hj ↦ ⟨⟨j, (mem_erase.1 hj).1⟩, mem_filter.2 ⟨mem_univ _, (mem_erase.1 hj).2⟩, rfl⟩)
       rw [hpe u, hpe v, ← ENNReal.ofReal_mul (pow_nonneg (by linarith [realZeta_pos hβ]) _)]
     have hdrop_c : ∀ c : ℕ, (∑' p : (Fin d → ℤ) × (Fin d → ℤ),
@@ -769,13 +775,13 @@ lemma cbcKorobovGenVec_mem_totientFinset {n d : ℕ} (hn : 2 ≤ n) (α : ℝ)
     (γ : Finset (Fin d) → ℝ) (s : Fin d) :
     ∃ c ∈ totientFinset n, cbcKorobovGenVec n hn d α γ s = (c : ℤ) := by
   rw [cbcKorobovGenVec,
-    cbcKorobovPrefix_stable hn α γ (Nat.succ_le_of_lt s.2) s (Nat.lt_succ_self s.1),
+    cbcKorobovPrefix_stable hn α γ (Nat.succ_le_of_lt s.isLt) s (Nat.lt_succ_self s.val),
     cbcKorobovPrefix]
-  dsimp only; simp only [s.2, ↓reduceDIte]; split_ifs
+  dsimp only; simp only [s.isLt, ↓reduceDIte]; split_ifs
   · exact ⟨1, mem_totientFinset.2 ⟨le_rfl, by omega, Nat.coprime_one_left n⟩, by simp⟩
   · let hspec := Classical.choose_spec ((totientFinset n).exists_min_image
-      (fun c ↦ cbcSlice n (korobovWeight α γ) ⟨s.1, s.2⟩
-        (Function.update (cbcKorobovPrefix n hn d α γ s.1) ⟨s.1, s.2⟩ (c : ℤ)))
+      (fun c ↦ cbcSlice n (korobovWeight α γ) ⟨s.val, s.isLt⟩
+        (Function.update (cbcKorobovPrefix n hn d α γ s.val) ⟨s.val, s.isLt⟩ (c : ℤ)))
       (totientFinset_nonempty hn))
     exact ⟨Classical.choose _, hspec.1, by simp⟩
 
@@ -784,25 +790,25 @@ private lemma cbcSlice_cbcKorobovGenVec_le {n d : ℕ} (hn : 2 ≤ n) {α : ℝ}
     cbcSlice n (korobovWeight α γ) s (cbcKorobovGenVec n hn d α γ) ≤
       cbcSlice n (korobovWeight α γ) s
         (Function.update (cbcKorobovGenVec n hn d α γ) s (c : ℤ)) := by
-  set z := cbcKorobovGenVec n hn d α γ; set zPrev := cbcKorobovPrefix n hn d α γ s.1
+  set z := cbcKorobovGenVec n hn d α γ; set zPrev := cbcKorobovPrefix n hn d α γ s.val
   have hupd : ∀ a : ℤ, cbcSlice n (korobovWeight α γ) s (Function.update z s a) =
       cbcSlice n (korobovWeight α γ) s (Function.update zPrev s a) := fun a ↦
     cbcSlice_congr_prefix n _ s fun j hj ↦ by
       rcases eq_or_lt_of_le hj with rfl | hlt
       · simp
       · rw [Function.update_of_ne hlt.ne, Function.update_of_ne hlt.ne]
-        exact cbcKorobovPrefix_stable hn α γ (le_of_lt s.2) j hlt
+        exact cbcKorobovPrefix_stable hn α γ (le_of_lt s.isLt) j hlt
   have hz : cbcSlice n (korobovWeight α γ) s z =
-      cbcSlice n (korobovWeight α γ) s (cbcKorobovPrefix n hn d α γ (s.1 + 1)) :=
+      cbcSlice n (korobovWeight α γ) s (cbcKorobovPrefix n hn d α γ (s.val + 1)) :=
     cbcSlice_congr_prefix n _ s fun j hj ↦
-      cbcKorobovPrefix_stable hn α γ (Nat.succ_le_of_lt s.2) j (Nat.lt_succ_of_le hj)
-  rw [hz, hupd (c : ℤ), cbcKorobovPrefix]; dsimp only; simp only [s.2, ↓reduceDIte]
+      cbcKorobovPrefix_stable hn α γ (Nat.succ_le_of_lt s.isLt) j (Nat.lt_succ_of_le hj)
+  rw [hz, hupd (c : ℤ), cbcKorobovPrefix]; dsimp only; simp only [s.isLt, ↓reduceDIte]
   split_ifs with hs0
   · rcases s with ⟨sv, hsv⟩; dsimp only at hs0; subst hs0
     exact le_of_eq (cbcSlice_zero_const hsv _ zPrev (mem_totientFinset.1 hc).2.2)
   · exact (Classical.choose_spec ((totientFinset n).exists_min_image
-      (fun c' ↦ cbcSlice n (korobovWeight α γ) ⟨s.1, s.2⟩
-        (Function.update zPrev ⟨s.1, s.2⟩ (c' : ℤ)))
+      (fun c' ↦ cbcSlice n (korobovWeight α γ) ⟨s.val, s.isLt⟩
+        (Function.update zPrev ⟨s.val, s.isLt⟩ (c' : ℤ)))
       (totientFinset_nonempty hn))).2 c hc
 
 /-- Lower bound on the Korobov lattice aliasing sum `𝒮_n(z)` for any generating vector `z`,

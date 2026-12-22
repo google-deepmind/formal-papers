@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.LectureErgodicTransformations.Mixing
 
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Dense-Subspace Koopman Mixing Criteria and Mod-0 Measure-Theoretic Isomorphism
@@ -60,6 +60,11 @@ This module extends `PaperLib.Analysis.LectureErgodicTransformations.Mixing` in 
   `MeasureTheory.IsStronglyMixing.of_measurableEquiv_fullMeasure`.
 - `MeasureTheory.exists_nontrivial_isMeasurablyIsomorphic`,
   `MeasureTheory.exists_nontrivial_not_isMeasurablyIsomorphic`.
+
+## References
+
+* E. Daviaud, *Hausdorff dimension OF dynamical Dophantine approximation associated with ergodic
+  mixing systems*, arXiv:2502.13051 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -812,7 +817,7 @@ private lemma extendSubtype_measurable {A : Set X} [DecidablePred (· ∈ A)]
       · simp [hx, hy]
       · simp [hx, hy]
   rw [hsub]
-  refine ((MeasurableEmbedding.subtype_coe hA).measurableSet_image.mpr (hf hU)).union ?_
+  refine ((MeasurableEmbedding.subtypeVal hA).measurableSet_image.mpr (hf hU)).union ?_
   split_ifs
   · exact hA.compl
   · exact MeasurableSet.empty
@@ -826,7 +831,7 @@ private lemma extendSubtype_measurePreserving {A : Set X} {B : Set Y} [Decidable
   let φ : X → Y := fun x ↦ if hx : x ∈ A then (e ⟨x, hx⟩ : Y) else y₀
   have hφ_meas : Measurable φ :=
     extendSubtype_measurable hA (fun x : A ↦ (e x : Y))
-      (measurable_subtype_coe.comp e.measurable) y₀
+      (measurable_subtypeVal.comp e.measurable) y₀
   refine ⟨hφ_meas, Measure.ext fun U hU ↦ ?_⟩
   rw [Measure.map_apply hφ_meas hU]
   have hpre_ae : φ ⁻¹' U =ᵐ[μ] Subtype.val '' (e ⁻¹' (Subtype.val ⁻¹' U)) := by
@@ -837,10 +842,10 @@ private lemma extendSubtype_measurePreserving {A : Set X} {B : Set Y} [Decidable
       exists_eq_right]
     exact ⟨fun h ↦ ⟨hx, h⟩, fun ⟨_, h⟩ ↦ h⟩
   have hmeas_emb_A : MeasurableEmbedding (Subtype.val : A → X) :=
-    MeasurableEmbedding.subtype_coe hA
+    MeasurableEmbedding.subtypeVal hA
   have hmeas_emb_B : MeasurableEmbedding (Subtype.val : B → Y) :=
-    MeasurableEmbedding.subtype_coe hB
-  have hU_B : MeasurableSet (Subtype.val ⁻¹' U : Set B) := measurable_subtype_coe hU
+    MeasurableEmbedding.subtypeVal hB
+  have hU_B : MeasurableSet (Subtype.val ⁻¹' U : Set B) := measurable_subtypeVal hU
   have hpre_eq : μ (φ ⁻¹' U) = (μ.comap Subtype.val) (e ⁻¹' (Subtype.val ⁻¹' U)) := by
     rw [measure_congr hpre_ae, Measure.comap_apply Subtype.val Subtype.val_injective
       (fun s hs ↦ hmeas_emb_A.measurableSet_image.mpr hs) _ (e.measurable hU_B)]
@@ -866,7 +871,7 @@ theorem IsMeasurablyIsomorphic.of_measurableEquiv_fullMeasure
     (hX'_full : μ X'ᶜ = 0) (hY'_full : ν Y'ᶜ = 0)
     (hTX' : MapsTo T X' X') (hSY' : MapsTo S Y' Y')
     (e : X' ≃ᵐ Y') (he : MeasurePreserving e (μ.comap Subtype.val) (ν.comap Subtype.val))
-    (hconj : ∀ x : X', (e ⟨T x, hTX' x.2⟩ : Y) = S (e x)) :
+    (hconj : ∀ x : X', (e ⟨T x, hTX' x.property⟩ : Y) = S (e x)) :
     IsMeasurablyIsomorphic T μ S ν := by
   classical
   by_cases hX : Nonempty X
@@ -885,10 +890,11 @@ theorem IsMeasurablyIsomorphic.of_measurableEquiv_fullMeasure
     refine ⟨φ, ψ, hφ, hψ, ?_, ?_, ?_, ?_⟩
     · filter_upwards [hX'_ae] with x hx
       change ψ (φ x) = x
-      simp only [φ, ψ, dite_eq_left, hx, (e ⟨x, hx⟩).2, Subtype.coe_eta, e.symm_apply_apply]
+      simp only [φ, ψ, dite_eq_left, hx, (e ⟨x, hx⟩).property, Subtype.coe_eta, e.symm_apply_apply]
     · filter_upwards [hY'_ae] with y hy
       change φ (ψ y) = y
-      simp only [ψ, φ, dite_eq_left, hy, (e.symm ⟨y, hy⟩).2, Subtype.coe_eta, e.apply_symm_apply]
+      simp only [ψ, φ, dite_eq_left, hy,
+          (e.symm ⟨y, hy⟩).property, Subtype.coe_eta, e.apply_symm_apply]
     · filter_upwards [hX'_ae] with x hx
       change φ (T x) = S (φ x)
       simp only [φ, dite_eq_left, hTX' hx, hx]
@@ -898,7 +904,7 @@ theorem IsMeasurablyIsomorphic.of_measurableEquiv_fullMeasure
       simp only [ψ, dite_eq_left, hSY' hy, hy]
       have h := hconj (e.symm ⟨y, hy⟩)
       simp only [e.apply_symm_apply] at h
-      have hsub : e ⟨T (e.symm ⟨y, hy⟩), hTX' (e.symm ⟨y, hy⟩).2⟩ = ⟨S y, hSY' hy⟩ :=
+      have hsub : e ⟨T (e.symm ⟨y, hy⟩), hTX' (e.symm ⟨y, hy⟩).property⟩ = ⟨S y, hSY' hy⟩ :=
         Subtype.ext h
       simpa only [e.symm_apply_apply] using
         congrArg (fun z : X' ↦ (z : X)) (congrArg e.symm hsub).symm
@@ -958,7 +964,7 @@ theorem IsStronglyMixing.of_measurableEquiv_fullMeasure
     (hX'_full : μ X'ᶜ = 0) (hY'_full : ν Y'ᶜ = 0)
     (hTX' : MapsTo T X' X')
     (e : X' ≃ᵐ Y') (he : MeasurePreserving e (μ.comap Subtype.val) (ν.comap Subtype.val))
-    (hconj : ∀ x : X', (e ⟨T x, hTX' x.2⟩ : Y) = S (e x)) :
+    (hconj : ∀ x : X', (e ⟨T x, hTX' x.property⟩ : Y) = S (e x)) :
     IsStronglyMixing S ν := by
   classical
   by_cases hY : Nonempty Y

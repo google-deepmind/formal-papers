@@ -42,6 +42,11 @@ Finite-dimensional variational geometry at infinity on top of Mathlib's `asympto
   `VariationalAnalysis.innerDirInfNormalCone_ne_singleton_zero_iff`,
   `VariationalAnalysis.innerDirInfNormalCone_inter_subset_of_isLocallyClosed`,
   `VariationalAnalysis.innerDirInfNormalCone_inter_subset`.
+
+## References
+
+* Le Ngoc Kien, Nguyen Van Tuyen, Tran Van Nghi, *Directional Subdifferentials at Infinity and
+  Its Applications*, arXiv:2510.09179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

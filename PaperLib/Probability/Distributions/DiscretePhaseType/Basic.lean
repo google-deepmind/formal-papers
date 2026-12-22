@@ -1,8 +1,11 @@
 module
 
+public import Mathlib.Dynamics.HittingTime
 public import PaperLib.LinearAlgebra.Matrix.Substochastic
 public import TauCeti.Probability.Kernel.Matrix.Basic
 public import TauCeti.Probability.Process.MarkovChain
+
+import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
 # Discrete Phase-Type Distributions: Mass Sequence, Measure, and Absorbing Markov Chain
@@ -29,13 +32,17 @@ $\mathrm{PH}(p, P)$ on a finite state space `ι` with sub-probability initial ro
   `ProbabilityTheory.absorbingTransitionMatrix_pow_none_some`,
   `ProbabilityTheory.absorbingTransitionMatrix_pow_none_none`: augmented initial PMF and
   absorbing row-stochastic transition matrix on `Option ι`.
-* `ProbabilityTheory.measurable_hittingAfter_absorbing`,
-  `ProbabilityTheory.markovChainLaw_hittingAfter_le_real`,
+* `ProbabilityTheory.markovChainLaw_hittingAfter_le_real`,
   `ProbabilityTheory.markovChainLaw_hittingAfter_eq_natCast`,
   `ProbabilityTheory.ae_hittingAfter_ne_top_markovChainLaw`,
   `ProbabilityTheory.map_toNat_hittingAfter_markovChainLaw`,
   `ProbabilityTheory.hasLaw_toNat_hittingAfter_markovChainLaw`: exact pathwise realization of
   $\mathrm{PH}(p, P)$ as the absorption hitting time of the canonical Markov chain on `Option ι`.
+
+## References
+
+* Ludwig Frank, *Moment Generating Stirling Numbers of the first kind and Applications*,
+  arXiv:2310.12607 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -397,20 +404,20 @@ private lemma toNat_withTop_eq_succ_iff (z : WithTop ℕ) (m : ℕ) :
   | coe r => rw [withTop_natCast_eq_some]; exact WithTop.coe_inj.symm
 
 private lemma hittingAfter_absorbing_le_natCast_iff {ι : Type*} (x : ℕ → Option ι) (m : ℕ) :
-    hittingAfter (fun n y ↦ y n) {none} 0 x ≤ (m : WithTop ℕ) ↔ ∃ j ≤ m, x j = none := by
-  rw [withTop_natCast_eq_some, hittingAfter_le_iff]; simp
+    Function.hittingAfter x {none} 0 ≤ (m : WithTop ℕ) ↔ ∃ j ≤ m, x j = none := by
+  rw [withTop_natCast_eq_some, Function.hittingAfter_le_iff]; simp
 
 private lemma hittingAfter_absorbing_eq_zero {ι : Type*} :
-    {x : ℕ → Option ι | hittingAfter (fun n y ↦ y n) {none} 0 x = ((0 : ℕ) : WithTop ℕ)} =
-      {x | hittingAfter (fun n y ↦ y n) {none} 0 x ≤ ((0 : ℕ) : WithTop ℕ)} := by
-  ext x; exact ⟨le_of_eq, fun h ↦ le_antisymm h (le_hittingAfter x)⟩
+    {x : ℕ → Option ι | Function.hittingAfter x {none} 0 = ((0 : ℕ) : WithTop ℕ)} =
+      {x | Function.hittingAfter x {none} 0 ≤ ((0 : ℕ) : WithTop ℕ)} := by
+  ext x; exact ⟨le_of_eq, fun h ↦ le_antisymm h (Function.start_le_hittingAfter x {none} 0)⟩
 
 private lemma hittingAfter_absorbing_eq_succ {ι : Type*} (m : ℕ) :
-    {x : ℕ → Option ι | hittingAfter (fun n y ↦ y n) {none} 0 x = ((m + 1 : ℕ) : WithTop ℕ)} =
-      {x | hittingAfter (fun n y ↦ y n) {none} 0 x ≤ ((m + 1 : ℕ) : WithTop ℕ)} \
-        {x | hittingAfter (fun n y ↦ y n) {none} 0 x ≤ (m : WithTop ℕ)} := by
+    {x : ℕ → Option ι | Function.hittingAfter x {none} 0 = ((m + 1 : ℕ) : WithTop ℕ)} =
+      {x | Function.hittingAfter x {none} 0 ≤ ((m + 1 : ℕ) : WithTop ℕ)} \
+        {x | Function.hittingAfter x {none} 0 ≤ (m : WithTop ℕ)} := by
   ext x; simp only [Set.mem_ofPred_eq, Set.mem_sdiff, withTop_natCast_eq_some]
-  cases hτ : hittingAfter (fun n y ↦ y n) {none} 0 x with
+  cases hτ : Function.hittingAfter x {none} 0 with
   | top => exact ⟨fun h ↦ absurd h WithTop.top_ne_coe, fun ⟨h, _⟩ ↦ absurd h (by simp)⟩
   | coe k => simp only [WithTop.coe_inj, WithTop.coe_le_coe]; omega
 
@@ -418,15 +425,16 @@ private lemma exists_escape_step_of_hit_not_last {ι : Type*} {n : ℕ}
     {w : Fin (n + 1) → Option ι} (hhit : ∃ i : Fin (n + 1), w i = none)
     (hlast : w (Fin.last n) ≠ none) : ∃ r : Fin n, w r.castSucc = none ∧ w r.succ ≠ none := by
   by_contra! hall; obtain ⟨i₀, hi₀⟩ := hhit
-  suffices ∀ d : ℕ, (hd : i₀.1 + d ≤ n) → w ⟨i₀.1 + d, Nat.lt_succ_of_le hd⟩ = none by
-    have hfin : (⟨i₀.1 + (n - i₀.1), Nat.lt_succ_of_le (by omega)⟩ : Fin (n + 1)) = Fin.last n := by
+  suffices ∀ d : ℕ, (hd : i₀.val + d ≤ n) → w ⟨i₀.val + d, Nat.lt_succ_of_le hd⟩ = none by
+    have hfin : (⟨i₀.val + (n - i₀.val), Nat.lt_succ_of_le (by omega)⟩ : Fin (n + 1)) =
+        Fin.last n := by
       ext; simp; omega
-    exact hlast (hfin ▸ this (n - i₀.1) (by omega))
+    exact hlast (hfin ▸ this (n - i₀.val) (by omega))
   intro d hd; induction d with
   | zero => simpa using hi₀
   | succ d ih =>
-    have hd' : i₀.1 + d < n := by omega
-    exact hall ⟨i₀.1 + d, hd'⟩ (ih hd'.le)
+    have hd' : i₀.val + d < n := by omega
+    exact hall ⟨i₀.val + d, hd'⟩ (ih hd'.le)
 
 end EscapeAndWithTopHelpers
 
@@ -435,56 +443,30 @@ section MeasurabilityOnly
 private lemma measurableSet_hittingAfter_le_absorbing {ι : Type*} [MeasurableSpace (Option ι)]
     [MeasurableSingletonClass (Option ι)] (m : ℕ) :
     MeasurableSet
-      {x : ℕ → Option ι | hittingAfter (fun n y ↦ y n) {none} 0 x ≤ (m : WithTop ℕ)} := by
-  rw [show {x : ℕ → Option ι | hittingAfter (fun n y ↦ y n) {none} 0 x ≤ (m : WithTop ℕ)} =
+      {x : ℕ → Option ι | Function.hittingAfter x {none} 0 ≤ (m : WithTop ℕ)} := by
+  rw [show {x : ℕ → Option ι | Function.hittingAfter x {none} 0 ≤ (m : WithTop ℕ)} =
       ⋃ k ∈ range (m + 1), {x : ℕ → Option ι | x k = none} by
     ext x; simp [hittingAfter_absorbing_le_natCast_iff]]
   exact MeasurableSet.biUnion (range (m + 1)).countable_toSet fun k _ ↦
     (measurable_pi_apply (X := fun _ : ℕ ↦ Option ι) k) (measurableSet_singleton (none : Option ι))
 
-/-- Measurability of the absorption hitting time `hittingAfter (fun n x ↦ x n) {none} 0` on the
-canonical path space `ℕ → Option ι`. -/
-theorem measurable_hittingAfter_absorbing (ι : Type*) [MeasurableSpace (Option ι)]
-    [MeasurableSingletonClass (Option ι)] :
-    Measurable (hittingAfter (fun n (x : ℕ → Option ι) ↦ x n) {none} 0) := by
-  let τ := hittingAfter (fun n (x : ℕ → Option ι) ↦ x n) {none} 0
-  refine measurable_to_countable' fun a ↦ ?_
-  cases a with
-  | top =>
-    rw [show τ ⁻¹' {⊤} = ⋂ k : ℕ, ({x : ℕ → Option ι | x k = none})ᶜ by
-      ext x; simp [τ, hittingAfter_eq_top_iff]]
-    exact MeasurableSet.iInter fun k ↦
-      ((measurable_pi_apply (X := fun _ : ℕ ↦ Option ι) k)
-        (measurableSet_singleton (none : Option ι))).compl
-  | coe m =>
-    rw [← withTop_natCast_eq_some m]
-    cases m with
-    | zero =>
-      change MeasurableSet {x | τ x = ((0 : ℕ) : WithTop ℕ)}
-      rw [hittingAfter_absorbing_eq_zero]; exact measurableSet_hittingAfter_le_absorbing 0
-    | succ m =>
-      change MeasurableSet {x | τ x = ((m + 1 : ℕ) : WithTop ℕ)}
-      rw [hittingAfter_absorbing_eq_succ]
-      exact (measurableSet_hittingAfter_le_absorbing (m + 1)).diff
-        (measurableSet_hittingAfter_le_absorbing m)
-
 private lemma measurable_toNat_hittingAfter_absorbing {ι : Type*} [MeasurableSpace (Option ι)]
     [MeasurableSingletonClass (Option ι)] :
-    Measurable (fun ω : ℕ → Option ι ↦
-      ENat.toNat (hittingAfter (fun n x ↦ x n) {none} 0 ω)) := by
-  let τ := hittingAfter (fun n (x : ℕ → Option ι) ↦ x n) {none} 0
+    Measurable (fun ω : ℕ → Option ι ↦ ENat.toNat (Function.hittingAfter ω {none} 0)) := by
+  let τ : (ℕ → Option ι) → WithTop ℕ := fun x ↦ Function.hittingAfter x {none} 0
+  have hτ : Measurable τ :=
+    TauCeti.Probability.measurable_hittingAfter_coord (measurableSet_singleton (none : Option ι)) 0
   refine measurable_to_nat fun ω₀ ↦ ?_
   cases ENat.toNat (τ ω₀) with
   | zero =>
     rw [show (fun ω ↦ ENat.toNat (τ ω)) ⁻¹' {0} =
         {ω | τ ω = ((0 : ℕ) : WithTop ℕ)} ∪ {ω | τ ω = ⊤} by
       ext ω; simp [toNat_withTop_eq_zero_iff]]
-    exact ((measurable_hittingAfter_absorbing ι) (measurableSet_singleton _)).union
-      ((measurable_hittingAfter_absorbing ι) (measurableSet_singleton ⊤))
+    exact (hτ (measurableSet_singleton _)).union (hτ (measurableSet_singleton ⊤))
   | succ m =>
     rw [show (fun ω ↦ ENat.toNat (τ ω)) ⁻¹' {m + 1} = {ω | τ ω = ((m + 1 : ℕ) : WithTop ℕ)} by
       ext ω; simp [toNat_withTop_eq_succ_iff]]
-    exact (measurable_hittingAfter_absorbing ι) (measurableSet_singleton _)
+    exact hτ (measurableSet_singleton _)
 
 end MeasurabilityOnly
 
@@ -498,20 +480,20 @@ variable ⦃ι : Type*⦄ [Fintype ι] [DecidableEq ι]
 private lemma markovChainLaw_hittingAfter_le_eq_eval_none (n : ℕ) :
     let μ := TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
       (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))
-    μ {ω | hittingAfter (fun k x ↦ x k) {none} 0 ω ≤ (n : WithTop ℕ)} = μ {ω | ω n = none} := by
+    μ {ω | Function.hittingAfter ω {none} 0 ≤ (n : WithTop ℕ)} = μ {ω | ω n = none} := by
   intro μ
   let ν := (phaseTypeInitPMF p hp0 hp1).toMeasure
   let κ := Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP)
-  let π : (ℕ → Option ι) → (Fin (n + 1) → Option ι) := fun x i ↦ x i.1
+  let π : (ℕ → Option ι) → (Fin (n + 1) → Option ι) := fun x i ↦ x i.val
   have hπ : Measurable π := by fun_prop
   let S₁ : Set (Fin (n + 1) → Option ι) := {w | ∃ i : Fin (n + 1), w i = none}
   let S₂ : Set (Fin (n + 1) → Option ι) := {w | w (Fin.last n) = none}
-  have hpre₁ : {ω : ℕ → Option ι | hittingAfter (fun k x ↦ x k) {none} 0 ω ≤ (n : WithTop ℕ)} =
+  have hpre₁ : {ω : ℕ → Option ι | Function.hittingAfter ω {none} 0 ≤ (n : WithTop ℕ)} =
       π ⁻¹' S₁ := by
     ext ω; simp only [Set.mem_ofPred_eq, hittingAfter_absorbing_le_natCast_iff, Set.mem_preimage,
       S₁, π]
     exact ⟨fun ⟨j, hjn, hj⟩ ↦ ⟨⟨j, Nat.lt_succ_of_le hjn⟩, hj⟩,
-      fun ⟨i, hi⟩ ↦ ⟨i.1, Nat.lt_succ_iff.mp i.2, hi⟩⟩
+      fun ⟨i, hi⟩ ↦ ⟨i.val, Nat.lt_succ_iff.mp i.isLt, hi⟩⟩
   have hsub : π ⁻¹' S₂ ⊆ π ⁻¹' S₁ := fun _ hω ↦ ⟨Fin.last n, hω⟩
   have hdiff_zero : μ ((π ⁻¹' S₁) \ (π ⁻¹' S₂)) = 0 := by
     rw [← Set.preimage_sdiff, ← Measure.map_apply hπ (MeasurableSet.of_discrete),
@@ -537,7 +519,7 @@ private lemma markovChainLaw_hittingAfter_le_eq_eval_none (n : ℕ) :
 theorem markovChainLaw_hittingAfter_le_real (n : ℕ) :
     (TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
       (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))).real
-        {ω | hittingAfter (fun k x ↦ x k) {none} 0 ω ≤ (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {none} 0 ≤ (n : WithTop ℕ)} =
       1 - (p ᵥ* P ^ n) ⬝ᵥ 1 := by
   set ν := (phaseTypeInitPMF p hp0 hp1).toMeasure
   set M := absorbingTransitionMatrix P hP
@@ -571,11 +553,11 @@ theorem markovChainLaw_hittingAfter_le_real (n : ℕ) :
 theorem markovChainLaw_hittingAfter_eq_natCast (n : ℕ) :
     TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
       (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))
-        {ω | hittingAfter (fun k x ↦ x k) {none} 0 ω = (n : WithTop ℕ)} =
+        {ω | Function.hittingAfter ω {none} 0 = (n : WithTop ℕ)} =
       ENNReal.ofReal (discretePhaseTypeProb p P n) := by
   let μ := TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
     (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))
-  suffices μ.real {ω | hittingAfter (fun k x ↦ x k) {none} 0 ω = (n : WithTop ℕ)} =
+  suffices μ.real {ω | Function.hittingAfter ω {none} 0 = (n : WithTop ℕ)} =
       discretePhaseTypeProb p P n by
     rw [← this, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top μ _)]
   cases n with
@@ -585,8 +567,8 @@ theorem markovChainLaw_hittingAfter_eq_natCast (n : ℕ) :
   | succ m =>
     have hle_m : (m : WithTop ℕ) ≤ ((m + 1 : ℕ) : WithTop ℕ) := by
       rw [withTop_natCast_eq_some, withTop_natCast_eq_some, WithTop.coe_le_coe]; omega
-    have hsub : {ω : ℕ → Option ι | hittingAfter (fun k x ↦ x k) {none} 0 ω ≤ (m : WithTop ℕ)} ⊆
-        {ω | hittingAfter (fun k x ↦ x k) {none} 0 ω ≤ ((m + 1 : ℕ) : WithTop ℕ)} :=
+    have hsub : {ω : ℕ → Option ι | Function.hittingAfter ω {none} 0 ≤ (m : WithTop ℕ)} ⊆
+        {ω | Function.hittingAfter ω {none} 0 ≤ ((m + 1 : ℕ) : WithTop ℕ)} :=
       fun _ (hω : _ ≤ (m : WithTop ℕ)) ↦ hω.trans hle_m
     rw [hittingAfter_absorbing_eq_succ,
       measureReal_sdiff hsub (measurableSet_hittingAfter_le_absorbing m),
@@ -599,10 +581,12 @@ theorem markovChainLaw_hittingAfter_eq_natCast (n : ℕ) :
 theorem ae_hittingAfter_ne_top_markovChainLaw (hρ : P.perronRoot < 1) :
     ∀ᵐ ω ∂TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
       (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP)),
-      hittingAfter (fun n x ↦ x n) {none} 0 ω ≠ ⊤ := by
+      Function.hittingAfter ω {none} 0 ≠ ⊤ := by
   let μ := TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
     (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))
-  let τ := hittingAfter (fun n (x : ℕ → Option ι) ↦ x n) {none} 0
+  let τ : (ℕ → Option ι) → WithTop ℕ := fun x ↦ Function.hittingAfter x {none} 0
+  have hτ_meas : Measurable τ :=
+    TauCeti.Probability.measurable_hittingAfter_coord (measurableSet_singleton (none : Option ι)) 0
   rw [ae_iff]; simp only [Classical.not_not]
   have hcompl : {ω | τ ω = ⊤}ᶜ = ⋃ n : ℕ, {ω | τ ω = (n : WithTop ℕ)} := by
     ext ω; simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, Set.mem_iUnion]
@@ -615,26 +599,27 @@ theorem ae_hittingAfter_ne_top_markovChainLaw (hρ : P.perronRoot < 1) :
         have heq := hm.symm.trans hn
         rw [withTop_natCast_eq_some, withTop_natCast_eq_some, WithTop.coe_inj] at heq; exact heq
   have hunion : μ {ω | τ ω = ⊤}ᶜ = 1 := by
-    rw [hcompl, measure_iUnion hdisj fun n ↦
-      measurable_hittingAfter_absorbing ι (measurableSet_singleton (n : WithTop ℕ))]
+    rw [hcompl, measure_iUnion hdisj fun n ↦ hτ_meas (measurableSet_singleton (n : WithTop ℕ))]
     dsimp only [μ, τ]; simp_rw [markovChainLaw_hittingAfter_eq_natCast hp0 hp1 hP]
     exact (ennreal_hasSum_ofReal (discretePhaseTypeProb_nonneg hp0 hp1 hP)
       (hasSum_discretePhaseTypeProb p hρ)).tsum_eq.trans ENNReal.ofReal_one
   have hadd : μ {ω | τ ω = ⊤} + μ {ω | τ ω = ⊤}ᶜ = μ Set.univ :=
-    measure_add_measure_compl (measurable_hittingAfter_absorbing ι (measurableSet_singleton ⊤))
+    measure_add_measure_compl (hτ_meas (measurableSet_singleton ⊤))
   rw [hunion, measure_univ] at hadd
   exact (ENNReal.add_right_inj ENNReal.one_ne_top).mp (by simpa using hadd)
 
-/-- Under `markovChainLaw`, the `ENat.toNat` pushforward of `hittingAfter` equals
+/-- Under `markovChainLaw`, the `ENat.toNat` pushforward of `Function.hittingAfter` equals
 `discretePhaseTypeMeasure p P hp0 hp1 hP hρ`. -/
 theorem map_toNat_hittingAfter_markovChainLaw (hρ : P.perronRoot < 1) :
     (TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
       (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))).map
-        (fun ω ↦ ENat.toNat (hittingAfter (fun n x ↦ x n) {none} 0 ω)) =
+        (fun ω ↦ ENat.toNat (Function.hittingAfter ω {none} 0)) =
       discretePhaseTypeMeasure p P hp0 hp1 hP hρ := by
   let μ := TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
     (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))
-  let τ := hittingAfter (fun n (x : ℕ → Option ι) ↦ x n) {none} 0
+  let τ : (ℕ → Option ι) → WithTop ℕ := fun x ↦ Function.hittingAfter x {none} 0
+  have hτ_meas : Measurable τ :=
+    TauCeti.Probability.measurable_hittingAfter_coord (measurableSet_singleton (none : Option ι)) 0
   have htop0 : μ {ω | τ ω = ⊤} = 0 := by
     simpa [ae_iff] using ae_hittingAfter_ne_top_markovChainLaw hp0 hp1 hP hρ
   apply Measure.ext_of_singleton; intro n
@@ -648,8 +633,7 @@ theorem map_toNat_hittingAfter_markovChainLaw (hρ : P.perronRoot < 1) :
     have hpre0 : (fun ω ↦ ENat.toNat (τ ω)) ⁻¹' {0} =
         {ω | τ ω = ((0 : ℕ) : WithTop ℕ)} ∪ {ω | τ ω = ⊤} := by
       ext ω; simp [toNat_withTop_eq_zero_iff]
-    rw [hpre0, measure_union hdisj
-        (measurable_hittingAfter_absorbing ι (measurableSet_singleton ⊤)), htop0, add_zero]
+    rw [hpre0, measure_union hdisj (hτ_meas (measurableSet_singleton ⊤)), htop0, add_zero]
     exact markovChainLaw_hittingAfter_eq_natCast hp0 hp1 hP 0
   | succ m =>
     rw [show (fun ω ↦ ENat.toNat (τ ω)) ⁻¹' {m + 1} =
@@ -658,7 +642,7 @@ theorem map_toNat_hittingAfter_markovChainLaw (hρ : P.perronRoot < 1) :
 
 /-- `HasLaw` form of the absorbing Markov chain realization. -/
 theorem hasLaw_toNat_hittingAfter_markovChainLaw (hρ : P.perronRoot < 1) :
-    HasLaw (fun ω ↦ ENat.toNat (hittingAfter (fun n x ↦ x n) {none} 0 ω))
+    HasLaw (fun ω ↦ ENat.toNat (Function.hittingAfter ω {none} 0))
       (discretePhaseTypeMeasure p P hp0 hp1 hP hρ)
       (TauCeti.Probability.markovChainLaw (phaseTypeInitPMF p hp0 hp1).toMeasure
         (Matrix.rowStochastic.toKernel (absorbingTransitionMatrix P hP))) :=

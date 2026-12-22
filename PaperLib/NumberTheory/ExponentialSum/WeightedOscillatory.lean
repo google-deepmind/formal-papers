@@ -48,6 +48,9 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * E. Landau, *Einführung in die elementare und analytische Theorie der algebraischen Zahlen und
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, 2nd ed., Oxford Univ. Press, 1986.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

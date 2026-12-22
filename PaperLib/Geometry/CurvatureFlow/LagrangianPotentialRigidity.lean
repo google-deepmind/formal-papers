@@ -6,6 +6,7 @@ import PaperLib.Geometry.CurvatureFlow.LagrangianOscillation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Nguyen–Yuan Ancient Liouville Rigidity for Bounded Convex Potential Lagrangian Flow
@@ -37,6 +38,11 @@ $\partial_t u(t, x) = \Theta(D^2_x u(t, x)) - \Theta_0$ on $(-\infty, T_0] \time
   `CurvatureFlow.nguyen_yuan_ancient_lagrangian_liouville_unique`.
 - `CurvatureFlow.nguyen_yuan_ancient_lagrangian_liouville_fin2_witness`,
   `CurvatureFlow.exists_convex_bounded_hessian_not_quadratic_fin2`.
+
+## References
+
+* Arunima Bhattacharya, Micah Warren, Daniel Weser, *A Liouville type theorem for ancient
+  Lagrangian mean curvature flows*, arXiv:2407.12733 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

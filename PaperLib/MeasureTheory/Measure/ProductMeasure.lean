@@ -80,6 +80,8 @@ s-finiteness of the second factor), we construct:
   `doi:10.1007/978-1-4684-9440-2`.
 * V. I. Bogachev, *Measure Theory*, Vols. I–II, Springer-Verlag, Berlin, 2007,
   `doi:10.1007/978-3-540-34514-5`.
+* Nicha Khenkhok, *The translation invariant product measure problem in non-sigma finite case*,
+  arXiv:2309.17247 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,7 +267,7 @@ private lemma rectFun_prod (μ : Measure X) (ν : Measure Y) (A : Set X) (B : Se
   simp only [rectFun]
   split_ifs with h
   · rcases prod_eq_empty_iff.mp h with rfl | rfl <;> simp
-  · have hne : (A ×ˢ B).Nonempty := nonempty_iff_ne_empty.mpr h
+  · have hne : (A ×ˢ B).Nonempty := ne_empty_iff_nonempty.mp h
     rw [fst_image_prod A hne.snd, snd_image_prod hne.fst B]
 
 private lemma rectFun_eq_image (μ : Measure X) (ν : Measure Y) {S : Set (X × Y)}
@@ -552,13 +554,13 @@ private lemma cldSetFun_eq_iSup_subtype (μ : Measure X) (ν : Measure Y) (E : S
     cldSetFun μ ν E =
       ⨆ (A : { A : Set X // MeasurableSet A ∧ μ A < ∞ })
         (B : { B : Set Y // MeasurableSet B ∧ ν B < ∞ }),
-        μ.caratheodoryProduct ν (E ∩ (A.1 ×ˢ B.1)) := by
+        μ.caratheodoryProduct ν (E ∩ (A.val ×ˢ B.val)) := by
   refine le_antisymm ?_ ?_
   · refine iSup_le fun A ↦ iSup_le fun B ↦ iSup_le fun hA ↦ iSup_le fun hB ↦
       iSup_le fun hμA ↦ iSup_le fun hνB ↦ ?_
     exact le_iSup_of_le ⟨A, hA, hμA⟩ (le_iSup_of_le ⟨B, hB, hνB⟩ le_rfl)
   · refine iSup_le fun A ↦ iSup_le fun B ↦ ?_
-    exact le_cldSetFun A.2.1 B.2.1 A.2.2 B.2.2
+    exact le_cldSetFun A.property.1 B.property.1 A.property.2 B.property.2
 
 private lemma cldSetFun_disjoint_union (μ : Measure X) (ν : Measure Y)
     {E₁ E₂ : Set (X × Y)} (hE₂ : MeasurableSet E₂)
@@ -573,25 +575,25 @@ private lemma cldSetFun_disjoint_union (μ : Measure X) (ν : Measure Y)
   · have hsub_pair :
         ∀ (A₁ A₂ : { A : Set X // MeasurableSet A ∧ μ A < ∞ })
           (B₁ B₂ : { B : Set Y // MeasurableSet B ∧ ν B < ∞ }),
-          μ.caratheodoryProduct ν (E₁ ∩ (A₁.1 ×ˢ B₁.1)) +
-              μ.caratheodoryProduct ν (E₂ ∩ (A₂.1 ×ˢ B₂.1)) ≤
+          μ.caratheodoryProduct ν (E₁ ∩ (A₁.val ×ˢ B₁.val)) +
+              μ.caratheodoryProduct ν (E₂ ∩ (A₂.val ×ˢ B₂.val)) ≤
             cldSetFun μ ν (E₁ ∪ E₂) := by
       intro A₁ A₂ B₁ B₂
-      have hA : MeasurableSet (A₁.1 ∪ A₂.1) := A₁.2.1.union A₂.2.1
-      have hB : MeasurableSet (B₁.1 ∪ B₂.1) := B₁.2.1.union B₂.2.1
-      have hμA : μ (A₁.1 ∪ A₂.1) < ∞ := measure_union_lt_top A₁.2.2 A₂.2.2
-      have hνB : ν (B₁.1 ∪ B₂.1) < ∞ := measure_union_lt_top B₁.2.2 B₂.2.2
-      have h1 : E₁ ∩ (A₁.1 ×ˢ B₁.1) ⊆ E₁ ∩ ((A₁.1 ∪ A₂.1) ×ˢ (B₁.1 ∪ B₂.1)) :=
+      have hA : MeasurableSet (A₁.val ∪ A₂.val) := A₁.property.1.union A₂.property.1
+      have hB : MeasurableSet (B₁.val ∪ B₂.val) := B₁.property.1.union B₂.property.1
+      have hμA : μ (A₁.val ∪ A₂.val) < ∞ := measure_union_lt_top A₁.property.2 A₂.property.2
+      have hνB : ν (B₁.val ∪ B₂.val) < ∞ := measure_union_lt_top B₁.property.2 B₂.property.2
+      have h1 : E₁ ∩ (A₁.val ×ˢ B₁.val) ⊆ E₁ ∩ ((A₁.val ∪ A₂.val) ×ˢ (B₁.val ∪ B₂.val)) :=
         inter_subset_inter_right _ (prod_mono subset_union_left subset_union_left)
-      have h2 : E₂ ∩ (A₂.1 ×ˢ B₂.1) ⊆ E₂ ∩ ((A₁.1 ∪ A₂.1) ×ˢ (B₁.1 ∪ B₂.1)) :=
+      have h2 : E₂ ∩ (A₂.val ×ˢ B₂.val) ⊆ E₂ ∩ ((A₁.val ∪ A₂.val) ×ˢ (B₁.val ∪ B₂.val)) :=
         inter_subset_inter_right _ (prod_mono subset_union_right subset_union_right)
       calc
-        μ.caratheodoryProduct ν (E₁ ∩ (A₁.1 ×ˢ B₁.1)) +
-            μ.caratheodoryProduct ν (E₂ ∩ (A₂.1 ×ˢ B₂.1))
-          ≤ μ.caratheodoryProduct ν (E₁ ∩ ((A₁.1 ∪ A₂.1) ×ˢ (B₁.1 ∪ B₂.1))) +
-              μ.caratheodoryProduct ν (E₂ ∩ ((A₁.1 ∪ A₂.1) ×ˢ (B₁.1 ∪ B₂.1))) :=
+        μ.caratheodoryProduct ν (E₁ ∩ (A₁.val ×ˢ B₁.val)) +
+            μ.caratheodoryProduct ν (E₂ ∩ (A₂.val ×ˢ B₂.val))
+          ≤ μ.caratheodoryProduct ν (E₁ ∩ ((A₁.val ∪ A₂.val) ×ˢ (B₁.val ∪ B₂.val))) +
+              μ.caratheodoryProduct ν (E₂ ∩ ((A₁.val ∪ A₂.val) ×ˢ (B₁.val ∪ B₂.val))) :=
             add_le_add (measure_mono h1) (measure_mono h2)
-        _ = μ.caratheodoryProduct ν ((E₁ ∪ E₂) ∩ ((A₁.1 ∪ A₂.1) ×ˢ (B₁.1 ∪ B₂.1))) := by
+        _ = μ.caratheodoryProduct ν ((E₁ ∪ E₂) ∩ ((A₁.val ∪ A₂.val) ×ˢ (B₁.val ∪ B₂.val))) := by
             rw [union_inter_distrib_right,
               measure_union (hd.mono inter_subset_left inter_subset_left) (hE₂.inter (hA.prod hB))]
         _ ≤ cldSetFun μ ν (E₁ ∪ E₂) := le_cldSetFun hA hB hμA hνB
@@ -809,7 +811,7 @@ theorem Measure.cldProduct_top_eq_zero (μ : Measure X) (ν : Measure Y) (hμ : 
     iSup_le fun hμA ↦ iSup_le fun _ ↦ ?_) zero_le
   have hA0 : A = ∅ := by
     by_contra hAne
-    have hne : A.Nonempty := nonempty_iff_ne_empty.mpr hAne
+    have hne : A.Nonempty := ne_empty_iff_nonempty.mp hAne
     exact absurd (OuterMeasure.top_apply hne) hμA.ne
   simp [hA0]
 

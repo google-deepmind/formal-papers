@@ -412,9 +412,9 @@ private lemma exists_qf_sentence_typesWith_eq {L₀ : Language.{0, 0}} {T : L₀
     ∃ δ : L₀[[β]].Sentence, δ.IsQF ∧ T.typesWith σ = T.typesWith δ := by
   classical
   have hfor_q : ∀ q : ↥(T.typesWith σ.not),
-      ∃ δ : L₀[[β]].Sentence, δ.IsQF ∧ T.typesWith σ ⊆ T.typesWith δ ∧ δ ∉ q.1 := by
+      ∃ δ : L₀[[β]].Sentence, δ.IsQF ∧ T.typesWith σ ⊆ T.typesWith δ ∧ δ ∉ q.val := by
     rintro ⟨q, hq⟩
-    choose δp hδp_qf hδp_in hδp_out using fun p : ↥(T.typesWith σ) ↦ hsep p.1 p.2 q hq
+    choose δp hδp_qf hδp_in hδp_out using fun p : ↥(T.typesWith σ) ↦ hsep p.val p.property q hq
     obtain ⟨F, hFcov⟩ := (_root_.CompleteType.isClosed_typesWith σ).isCompact.elim_finite_subcover
       (fun p ↦ T.typesWith (δp p)) (fun p ↦ _root_.CompleteType.isOpen_typesWith (δp p))
       (fun p hp ↦ mem_iUnion.mpr ⟨⟨p, hp⟩, hδp_in ⟨p, hp⟩⟩)

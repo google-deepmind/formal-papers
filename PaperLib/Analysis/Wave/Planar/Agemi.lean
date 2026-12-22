@@ -45,6 +45,12 @@ monotone iteration frame for blow-up of semilinear planar wave equations.
   characteristic null-coordinate integral formula over `agemiCharDomain k r t`.
 * `PlanarWave.sphericalMean_waveDuhamel2D_ge`: Agemi's spherical mean lower bound for
   `waveDuhamel2D` with nonnegative continuous sources on `ℝ² × [0, t]`.
+
+## References
+
+* Masakazu Kato, Hiroyuki Takamura, Kyouhei Wakasa, *A revisit via slicing method on a quadratic
+  semilinear wave equation in two space dimensions*, arXiv:2605.07290 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 noncomputable section
@@ -119,7 +125,7 @@ public theorem sphericalMean_sq_le {E : Type*} [NormedAddCommGroup E] [InnerProd
   have : NeZero μ := ⟨(volume : Measure E).toSphere_ne_zero⟩
   let f : sphere (0 : E) 1 → ℝ := fun θ ↦ u (x + r • (θ : E))
   have hf_cont : Continuous f :=
-    hu.comp (continuous_const.add ((continuous_const_smul r).comp continuous_subtype_val))
+    hu.comp (continuous_const.add ((continuous_const_smul r).comp continuous_subtypeVal))
   have hf_int : Integrable f μ := hf_cont.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hf2_int : Integrable (fun θ ↦ f θ ^ 2) μ :=
     (hf_cont.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
@@ -295,7 +301,7 @@ private lemma integral_toSphere_complex_eq_intervalIntegral
     rw [continuousOn_iff_continuous_domRestrict, continuous_induced_rng]
     have hcoe : (Subtype.val ∘ S.domRestrict u) = fun z : S ↦ ‖(z : ℂ)‖⁻¹ • (z : ℂ) := by
       ext z
-      have hz1 : (1 : ℝ) ≤ ‖(z : ℂ)‖ := by simpa [S] using z.2.1
+      have hz1 : (1 : ℝ) ≤ ‖(z : ℂ)‖ := by simpa [S] using z.property.1
       have hz0 : (z : ℂ) ≠ 0 := norm_ne_zero_iff.mp (by linarith)
       change (u z : ℂ) = ‖(z : ℂ)‖⁻¹ • (z : ℂ)
       dsimp only [u]
@@ -303,9 +309,9 @@ private lemma integral_toSphere_complex_eq_intervalIntegral
       · exact absurd hz hz0
       · rfl
     rw [hcoe]
-    refine (Continuous.inv₀ (continuous_norm.comp continuous_subtype_val) fun z ↦ ?_).smul
-      continuous_subtype_val
-    have hz1 : (1 : ℝ) ≤ ‖(z : ℂ)‖ := by simpa [S] using z.2.1
+    refine (Continuous.inv₀ (continuous_norm.comp continuous_subtypeVal) fun z ↦ ?_).smul
+      continuous_subtypeVal
+    have hz1 : (1 : ℝ) ≤ ‖(z : ℂ)‖ := by simpa [S] using z.property.1
     change ‖(z : ℂ)‖ ≠ 0
     linarith
   have hG_cont : ContinuousOn G S := hh.comp_continuousOn hu_cont
@@ -324,7 +330,7 @@ private lemma integral_toSphere_complex_eq_intervalIntegral
       (3 / 2 : ℝ) * ∫ θ in (-Real.pi)..Real.pi, h ⟨circleMap 0 1 θ, by simp⟩ := by
     rw [integral_indicator hS_closed.measurableSet,
       TauCeti.integral_annulus_eq_integral_circleMap (a := 1) (b := 2) zero_le_one
-        (by norm_num) hG_cont]
+        (by norm_num) (hG_cont.integrableOn_compact hS_compact)]
     have hcongr : Set.EqOn (fun r ↦ r • ∫ θ in (-Real.pi)..Real.pi, G (circleMap 0 r θ))
         (fun r ↦ r * ∫ θ in (-Real.pi)..Real.pi, h ⟨circleMap 0 1 θ, by simp⟩)
         (Set.uIcc 1 2) := by
@@ -1277,7 +1283,7 @@ public theorem sphericalMean_waveDuhamel2D_ge {k r t : ℝ} (_hk : 0 ≤ k) (htr
       refine continuousOn_of_dominated (bound := fun _ ↦ C) ?_ ?_ (integrable_const C) ?_
       · intro p hp
         exact (hv.comp_continuous ((continuous_const.add
-          ((continuous_const_smul p.1).comp continuous_subtype_val)).prodMk continuous_const)
+          ((continuous_const_smul p.1).comp continuous_subtypeVal)).prodMk continuous_const)
           fun θ ↦ ⟨mem_univ _, hp.2⟩).aestronglyMeasurable
       · intro p hp
         filter_upwards with θ

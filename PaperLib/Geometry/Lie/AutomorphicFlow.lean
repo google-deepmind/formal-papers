@@ -40,6 +40,12 @@ and matrix Lie group specializations on finite-dimensional smooth real Lie group
   `LieGroup.existsUnique_units_ode`, `LieGroup.heisenbergUpper3SecondKind`,
   `LieGroup.affGL2AutomorphicFlow`: Banach-algebra units specialization, global linear ODEs on
   `Rˣ`, Heisenberg `U_3(ℝ)` quadrature, and `aff(1) ≤ GL_2(ℝ)` witnesses.
+
+## References
+
+* L. Blanco, F. Jiménez Alburquerque, J. de Lucas, C. Sardón, *Geometry preserving numerical
+  methods for physical systems with finite-dimensional Lie algebras*, arXiv:2308.00820 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -585,27 +591,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 def secondKindPrefixProd {k : ℕ} (X : Fin k → LeftInvariantDerivation I G)
     (c : Fin k → ℝ) (i : Fin k) : G :=
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  (List.ofFn fun j : Fin i.1 =>
+  (List.ofFn fun j : Fin i.val =>
     lieExp (I := I) (G := G)
-      (c ⟨j.1, lt_trans j.isLt i.isLt⟩ • X ⟨j.1, lt_trans j.isLt i.isLt⟩)).prod
+      (c ⟨j.val, lt_trans j.isLt i.isLt⟩ • X ⟨j.val, lt_trans j.isLt i.isLt⟩)).prod
 
 /-- Defining formula for `secondKindPrefixProd`. -/
 theorem secondKindPrefixProd_def {k : ℕ} (X : Fin k → LeftInvariantDerivation I G)
     (c : Fin k → ℝ) (i : Fin k) :
     secondKindPrefixProd (I := I) (G := G) X c i =
       let _ : T2Space G := I.t2Space_of_lieGroup ∞
-      (List.ofFn fun j : Fin i.1 =>
+      (List.ofFn fun j : Fin i.val =>
         lieExp (I := I) (G := G)
-          (c ⟨j.1, lt_trans j.isLt i.isLt⟩ • X ⟨j.1, lt_trans j.isLt i.isLt⟩)).prod := rfl
+          (c ⟨j.val, lt_trans j.isLt i.isLt⟩ • X ⟨j.val, lt_trans j.isLt i.isLt⟩)).prod := rfl
 
 /-- Evaluation rule for `secondKindPrefixProd`. -/
 theorem secondKindPrefixProd_apply {k : ℕ} (X : Fin k → LeftInvariantDerivation I G)
     (c : Fin k → ℝ) (i : Fin k) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     secondKindPrefixProd (I := I) (G := G) X c i =
-      (List.ofFn fun j : Fin i.1 =>
+      (List.ofFn fun j : Fin i.val =>
         lieExp (I := I) (G := G)
-          (c ⟨j.1, lt_trans j.isLt i.isLt⟩ • X ⟨j.1, lt_trans j.isLt i.isLt⟩)).prod := rfl
+          (c ⟨j.val, lt_trans j.isLt i.isLt⟩ • X ⟨j.val, lt_trans j.isLt i.isLt⟩)).prod := rfl
 
 @[simp]
 theorem secondKindPrefixProd_zero_idx {k : ℕ} (X : Fin (k + 1) → LeftInvariantDerivation I G)
@@ -628,19 +634,20 @@ theorem secondKindPrefixProd_zero_coord {k : ℕ} (X : Fin k → LeftInvariantDe
     secondKindPrefixProd (I := I) (G := G) X 0 i = 1 := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   rw [secondKindPrefixProd_apply]
-  have hfun : (fun j : Fin i.1 =>
+  have hfun : (fun j : Fin i.val =>
       lieExp (I := I) (G := G)
-        ((0 : Fin k → ℝ) ⟨j.1, lt_trans j.isLt i.isLt⟩ •
-          X ⟨j.1, lt_trans j.isLt i.isLt⟩)) = fun _ => (1 : G) := funext fun _ => by simp
+        ((0 : Fin k → ℝ) ⟨j.val, lt_trans j.isLt i.isLt⟩ •
+          X ⟨j.val, lt_trans j.isLt i.isLt⟩)) = fun _ => (1 : G) := funext fun _ => by simp
   rw [hfun]; simp
 
 private theorem Ad_list_prod {L : List G} :
     TauCeti.Lie.Ad (I := I) L.prod =
       (L.map (TauCeti.Lie.Ad (I := I))).foldr (fun a b => b.trans a) LieEquiv.refl := by
   induction L with
-  | nil => simp
+  | nil => simp; rfl
   | cons g gs ih =>
-    simp only [List.prod_cons, List.map_cons, List.foldr_cons, TauCeti.Lie.Ad_mul, ih]
+    simp only [List.prod_cons, List.map_cons, List.foldr_cons, map_mul, ih]
+    rfl
 
 /-- Ordered product of adjoint automorphisms `∏_{j < i} Ad_{exp(c_j X_j)}` equals
 `Ad_{secondKindPrefixProd X c i}`. -/
@@ -648,9 +655,9 @@ theorem ad_secondKindPrefixProd_eq_list_prod {k : ℕ} (X : Fin k → LeftInvari
     (c : Fin k → ℝ) (i : Fin k) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     TauCeti.Lie.Ad (I := I) (secondKindPrefixProd (I := I) (G := G) X c i) =
-      (List.ofFn fun j : Fin i.1 =>
+      (List.ofFn fun j : Fin i.val =>
         TauCeti.Lie.Ad (I := I) (lieExp (I := I) (G := G)
-          (c ⟨j.1, lt_trans j.isLt i.isLt⟩ • X ⟨j.1, lt_trans j.isLt i.isLt⟩))).foldr
+          (c ⟨j.val, lt_trans j.isLt i.isLt⟩ • X ⟨j.val, lt_trans j.isLt i.isLt⟩))).foldr
         (fun a b => b.trans a) LieEquiv.refl := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   rw [secondKindPrefixProd_apply, Ad_list_prod, List.map_ofFn]; rfl
@@ -770,9 +777,9 @@ theorem continuous_weiNormanMap {k : ℕ} (X : Fin k → LeftInvariantDerivation
     simp only [secondKindPrefixProd_apply]
     exact continuous_list_prod_ofFn
       (fun j (c : Fin k → ℝ) => lieExp (I := I) (G := G)
-        (c ⟨j.1, lt_trans j.isLt i.isLt⟩ • X ⟨j.1, lt_trans j.isLt i.isLt⟩))
+        (c ⟨j.val, lt_trans j.isLt i.isLt⟩ • X ⟨j.val, lt_trans j.isLt i.isLt⟩))
       (fun j => (contMDiff_lieExp (I := I) (G := G)).continuous.comp
-        ((continuous_apply (⟨j.1, lt_trans j.isLt i.isLt⟩ : Fin k)).smul continuous_const))
+        ((continuous_apply (⟨j.val, lt_trans j.isLt i.isLt⟩ : Fin k)).smul continuous_const))
   have had : ∀ (Y : LeftInvariantDerivation I G), Continuous (fun g : G =>
       TauCeti.Lie.adjointContinuousLinearMap (I := I) g
         (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
@@ -796,7 +803,7 @@ theorem continuous_weiNormanMap {k : ℕ} (X : Fin k → LeftInvariantDerivation
         (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
           BoundarylessManifold.isInteriorPoint (X i))))
   have hterm : ∀ i : Fin k, Continuous (term i) := fun i =>
-    (ContinuousLinearMap.smulRightL ℝ (Fin k → ℝ) E
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Fin k → ℝ) E
       (ContinuousLinearMap.proj (R := ℝ) (ι := Fin k) (φ := fun _ => ℝ) i)).continuous.comp
       ((had (X i)).comp (hprefix i))
   change Continuous (fun c => ∑ i ∈ (Finset.univ : Finset (Fin k)), term i c)
@@ -923,7 +930,10 @@ theorem units_rightLogDeriv_eq {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
     (HasMFDerivAt.comp t hmR.hasMFDerivAt hmg.hasMFDerivAt)
   have hval1 : ∀ v : TangentSpace 𝓘(ℝ, R) (g t * (g t)⁻¹),
       (mfderiv 𝓘(ℝ, R) 𝓘(ℝ, R) (Units.val : Rˣ → R) (g t * (g t)⁻¹) v : R) = (v : R) := fun v => by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, Units.mvfderiv_val]; rfl
+    have h1 := mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
+      (I := 𝓘(ℝ, R)) (Units.val : Rˣ → R) (g t * (g t)⁻¹) v
+    rw [Units.mvfderiv_val, NormedSpace.fromTangentSpace_apply] at h1
+    exact h1.symm
   let v : R := rightLogDeriv (I := 𝓘(ℝ, R)) g t
   have hm_fderiv : HasFDerivAt (fun s : ℝ => ((g s * (g t)⁻¹ : Rˣ) : R))
       ((1 : ℝ →L[ℝ] ℝ).smulRight v) t := by
@@ -958,9 +968,9 @@ theorem units_weiNorman_formula {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
     (t : ℝ) (hc : ∀ i : Fin k, HasDerivAt (c i) (c' i) t) :
     let _ : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
     let g : ℝ → Rˣ := fun s => (List.ofFn fun i : Fin k => TauCeti.expUnit (c i s • X i)).prod
-    let P : Fin k → Rˣ := fun i => (List.ofFn fun j : Fin i.1 =>
-      TauCeti.expUnit (c ⟨j.1, lt_trans j.isLt i.isLt⟩ t •
-        X ⟨j.1, lt_trans j.isLt i.isLt⟩)).prod
+    let P : Fin k → Rˣ := fun i => (List.ofFn fun j : Fin i.val =>
+      TauCeti.expUnit (c ⟨j.val, lt_trans j.isLt i.isLt⟩ t •
+        X ⟨j.val, lt_trans j.isLt i.isLt⟩)).prod
     HasDerivAt (fun s : ℝ => (g s : R))
       ((∑ i : Fin k, c' i • ((P i : R) * X i * ((P i)⁻¹ : Rˣ))) * (g t : R)) t := by
   intro _ g_spec P_spec

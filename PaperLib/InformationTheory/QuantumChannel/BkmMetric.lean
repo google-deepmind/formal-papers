@@ -35,6 +35,11 @@ second-order expansion and integral representations of `Matrix.relativeEntropy`.
 - `Matrix.PosSemidef.hasDerivAt_klein_line`, `Matrix.PosSemidef.hasDerivAt_relativeEntropy_line`,
   `Matrix.PosSemidef.relativeEntropy_eq_lintegral_bkmMetric`,
   `Matrix.PosSemidef.relativeEntropy_eq_lintegral_lintegral_bkmMetric`.
+
+## References
+
+* Paula Belzig, Li Gao, Graeme Smith, Peixue Wu, *Reverse-Type Data Processing Inequality*,
+  arXiv:2411.19890 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1053,7 +1058,7 @@ private lemma relativeEntropy_isometry_conj {m : Type*} [Fintype m] [DecidableEq
 
 private lemma PosSemidef.support_isometry {σ : Matrix n n ℂ} (hσ : σ.PosSemidef) :
     let k := {i : n // 0 < hσ.1.eigenvalues i}
-    let V : Matrix n k ℂ := Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.1
+    let V : Matrix n k ℂ := Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.val
     Vᴴ * V = 1 ∧ (Vᴴ * σ * V).PosDef ∧ V * (Vᴴ * σ * V) * Vᴴ = σ ∧
       ∀ Y : Matrix n n ℂ, Y.IsHermitian → LinearMap.ker σ.mulVecLin ≤ LinearMap.ker Y.mulVecLin →
         V * (Vᴴ * Y * V) * Vᴴ = Y := by
@@ -1061,15 +1066,16 @@ private lemma PosSemidef.support_isometry {σ : Matrix n n ℂ} (hσ : σ.PosSem
   have hU'U : star U * U = 1 := Unitary.coe_star_mul_self _
   have hUU : U * star U = 1 := Unitary.coe_mul_star_self _
   have hV : Vᴴ * V = 1 := by
-    ext a b; have h := congrFun₂ hU'U a.1 b.1
+    ext a b; have h := congrFun₂ hU'U a.val b.val
     simp only [Matrix.mul_apply, star_apply, Matrix.one_apply] at h
     rw [Matrix.mul_apply, Matrix.one_apply]
-    change ∑ j, star (U j a.1) * U j b.1 = if a = b then 1 else 0; rw [h]
+    change ∑ j, star (U j a.val) * U j b.val = if a = b then 1 else 0; rw [h]
     by_cases hab : a = b <;> [simp [hab]; simp [hab, Subtype.coe_ne_coe.mpr hab]]
-  have hcompress (Y : Matrix n n ℂ) (a b : k) : (Vᴴ * Y * V) a b = (star U * Y * U) a.1 b.1 := by
+  have hcompress (Y : Matrix n n ℂ) (a b : k) : (Vᴴ * Y * V) a b =
+    (star U * Y * U) a.val b.val := by
     simp only [V, Matrix.mul_apply, conjTranspose_apply, star_apply, Matrix.of_apply]; rfl
   have hσ_pd : (Vᴴ * σ * V).PosDef := by
-    have hσ_diag : Vᴴ * σ * V = diagonal (fun j : k ↦ (hσ.1.eigenvalues j.1 : ℂ)) := by
+    have hσ_diag : Vᴴ * σ * V = diagonal (fun j : k ↦ (hσ.1.eigenvalues j.val : ℂ)) := by
       ext a b; rw [hcompress σ a b]
       have hspec : star U * σ * U = diagonal (RCLike.ofReal ∘ hσ.1.eigenvalues) := by
         conv_lhs => rw [hσ.1.spectral_theorem]
@@ -1078,7 +1084,7 @@ private lemma PosSemidef.support_isometry {σ : Matrix n n ℂ} (hσ : σ.PosSem
       rw [hspec]; by_cases hab : a = b
       · subst hab; simp [diagonal]
       · simp [diagonal, hab, Subtype.coe_ne_coe.mpr hab]
-    rw [hσ_diag, posDef_diagonal_iff]; exact fun j ↦ by exact_mod_cast j.2
+    rw [hσ_diag, posDef_diagonal_iff]; exact fun j ↦ by exact_mod_cast j.property
   have hreconstruct (Y : Matrix n n ℂ) (hY : Y.IsHermitian)
       (hker : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker Y.mulVecLin) :
       V * (Vᴴ * Y * V) * Vᴴ = Y := by
@@ -1098,20 +1104,20 @@ private lemma PosSemidef.support_isometry {σ : Matrix n n ℂ} (hσ : σ.PosSem
       rw [← Matrix.mul_assoc U (star U), hUU, Matrix.one_mul, Matrix.mul_one]
     ext i j
     have hsum_eq (g : n → ℂ) (hg : ∀ x : n, ¬ 0 < hσ.1.eigenvalues x → g x = 0) :
-        ∑ x : k, g x.1 = ∑ x : n, g x := by
+        ∑ x : k, g x.val = ∑ x : n, g x := by
       rw [← Finset.sum_subtype (Finset.univ.filter fun a : n ↦ 0 < hσ.1.eigenvalues a)
         (fun x ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ x))), Finset.sum_filter]
       refine Finset.sum_congr rfl fun x _ ↦ ?_; split_ifs with hx <;> [rfl; exact (hg x hx).symm]
     have hLHS : (V * (Vᴴ * Y * V) * Vᴴ) i j =
-        ∑ b : k, ∑ a : k, U i a.1 * W a.1 b.1 * star (U j b.1) := by
+        ∑ b : k, ∑ a : k, U i a.val * W a.val b.val * star (U j b.val) := by
       rw [Matrix.mul_apply]; refine Finset.sum_congr rfl fun b _ ↦ ?_
       rw [Matrix.mul_apply, Finset.sum_mul]; refine Finset.sum_congr rfl fun a _ ↦ ?_
-      change U i a.1 * (Vᴴ * Y * V) a b * star (U j b.1) = _; rw [hcompress Y a b]
+      change U i a.val * (Vᴴ * Y * V) a b * star (U j b.val) = _; rw [hcompress Y a b]
     have hRHS : Y i j = ∑ b : n, ∑ a : n, U i a * W a b * star (U j b) := by
       conv_lhs => rw [hYeq]
       simp only [Matrix.mul_apply, star_apply, Finset.sum_mul]
-    rw [hLHS, hRHS, hsum_eq (fun b ↦ ∑ a : k, U i a.1 * W a.1 b * star (U j b))
-      (fun b hb ↦ Finset.sum_eq_zero fun a _ ↦ by simp [hW_zero a.1 b fun h ↦ hb h.2])]
+    rw [hLHS, hRHS, hsum_eq (fun b ↦ ∑ a : k, U i a.val * W a.val b * star (U j b))
+      (fun b hb ↦ Finset.sum_eq_zero fun a _ ↦ by simp [hW_zero a.val b fun h ↦ hb h.2])]
     exact Finset.sum_congr rfl fun b _ ↦ hsum_eq (fun a ↦ U i a * W a b * star (U j b))
       (fun a ha ↦ by simp [hW_zero a b fun h ↦ ha h.1])
   exact ⟨hV, hσ_pd, hreconstruct σ hσ.1 le_rfl, hreconstruct⟩
@@ -1171,7 +1177,7 @@ theorem PosSemidef.hasDerivAt_klein_line {σ X : Matrix n n ℂ} (hσ : σ.PosSe
       Tendsto (fun t : ℝ ↦ g t / (t ^ 2 / 2)) (𝓝[≠] 0) (𝓝 (bkmMetric σ X).toReal) := by
   obtain ⟨hV, hσc, hVσ, hVrec⟩ := hσ.support_isometry
   set V : Matrix n {i : n // 0 < hσ.1.eigenvalues i} ℂ :=
-    Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.1
+    Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.val
   set σc := Vᴴ * σ * V; set Xc := Vᴴ * X * V
   have hXc : Xc.IsHermitian := isHermitian_conjTranspose_mul_mul V hX
   have hVX : V * Xc * Vᴴ = X := hVrec X hX hker
@@ -1218,7 +1224,7 @@ private lemma PosSemidef.aemeasurable_bkmMetric_segment {ρ σ : Matrix n n ℂ}
       (volume.restrict (Set.Ioo (0 : ℝ) 1)) := by
   obtain ⟨hV, hσc, hVσ, hVrec⟩ := hσ.support_isometry
   set V : Matrix n {i : n // 0 < hσ.1.eigenvalues i} ℂ :=
-    Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.1
+    Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.val
   set σc := Vᴴ * σ * V; set ρc := Vᴴ * ρ * V
   have hρc : ρc.PosSemidef := hρ.conjTranspose_mul_mul_same V
   have hVρ : V * ρc * Vᴴ = ρ := hVrec ρ hρ.1 hker
@@ -1373,7 +1379,7 @@ theorem PosSemidef.relativeEntropy_eq_lintegral_bkmMetric {ρ σ : Matrix n n �
           bkmMetric (((1 - t : ℝ) : ℂ) • σ + (t : ℂ) • ρ) (ρ - σ)) := by
   obtain ⟨hV, hσc, hVσ, hVrec⟩ := hσ.support_isometry
   set V : Matrix n {i : n // 0 < hσ.1.eigenvalues i} ℂ :=
-    Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.1
+    Matrix.of fun i j ↦ (hσ.1.eigenvectorUnitary : Matrix n n ℂ) i j.val
   set σc := Vᴴ * σ * V; set ρc := Vᴴ * ρ * V
   have hρc : ρc.PosSemidef := hρ.conjTranspose_mul_mul_same V
   have hVρ : V * ρc * Vᴴ = ρ := hVrec ρ hρ.1 hker

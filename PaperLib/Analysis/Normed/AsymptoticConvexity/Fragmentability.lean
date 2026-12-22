@@ -74,6 +74,9 @@ under standard Lean axioms. All public declarations live in
   Mathematics **233**, Springer, 2016, `doi:10.1007/978-3-319-31557-7`.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. Weis, *Analysis in Banach Spaces*, Springer, 2016,
   `doi:10.1007/978-3-319-48520-1`.
+* Florent P. Baudier, *The Kadets--Werner modification of Bourgain--Rosenthal space is
+  asymptotically midpoint uniformly convex*, arXiv:2609.21283 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -149,7 +152,7 @@ section PointOfContinuityProperty
 /-- The canonical identity map `(C, weak) → (C, norm)` on a subset `C : Set E`. -/
 @[expose] noncomputable def weakToNormSubtype {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] (C : Set E) (w : toWeakSpace ℝ E '' C) : C :=
-  ⟨(toWeakSpace ℝ E).symm w.1, by
+  ⟨(toWeakSpace ℝ E).symm w.val, by
     rcases w with ⟨_, ⟨x, hx, rfl⟩⟩
     rw [LinearEquiv.symm_apply_apply]
     exact hx⟩
@@ -159,7 +162,7 @@ section PointOfContinuityProperty
 @[simp]
 theorem coe_weakToNormSubtype {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (C : Set E) (w : toWeakSpace ℝ E '' C) :
-    ((weakToNormSubtype C w : C) : E) = (toWeakSpace ℝ E).symm w.1 :=
+    ((weakToNormSubtype C w : C) : E) = (toWeakSpace ℝ E).symm w.val :=
   rfl
 
 /-- Characterization of continuity of
@@ -168,8 +171,8 @@ theorem coe_weakToNormSubtype {E : Type*} [SeminormedAddCommGroup E] [NormedSpac
 theorem continuousAt_weakToNormSubtype_iff {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {C : Set E} (w : toWeakSpace ℝ E '' C) :
     ContinuousAt (weakToNormSubtype C) w ↔
-      ∀ ε > 0, ∃ U : Set (WeakSpace ℝ E), IsOpen U ∧ w.1 ∈ U ∧
-        ∀ y ∈ toWeakSpace ℝ E ⁻¹' U ∩ C, ‖y - (toWeakSpace ℝ E).symm w.1‖ < ε := by
+      ∀ ε > 0, ∃ U : Set (WeakSpace ℝ E), IsOpen U ∧ w.val ∈ U ∧
+        ∀ y ∈ toWeakSpace ℝ E ⁻¹' U ∩ C, ‖y - (toWeakSpace ℝ E).symm w.val‖ < ε := by
   rw [ContinuousAt, (nhds_basis_opens w).tendsto_iff Metric.nhds_basis_ball]
   refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
   · obtain ⟨V, ⟨hwV, hV⟩, hball⟩ := h ε hε
@@ -178,8 +181,8 @@ theorem continuousAt_weakToNormSubtype_iff {E : Type*} [SeminormedAddCommGroup E
     have hz := hball (⟨toWeakSpace ℝ E y, ⟨y, hyC, rfl⟩⟩ : toWeakSpace ℝ E '' C) hyU
     simpa [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] using hz
   · obtain ⟨U, hU, hwU, hball⟩ := h ε hε
-    refine ⟨Subtype.val ⁻¹' U, ⟨hwU, hU.preimage continuous_subtype_val⟩, fun z hzU ↦ ?_⟩
-    rcases z.2 with ⟨y, hyC, hyz⟩
+    refine ⟨Subtype.val ⁻¹' U, ⟨hwU, hU.preimage continuous_subtypeVal⟩, fun z hzU ↦ ?_⟩
+    rcases z.property with ⟨y, hyC, hyz⟩
     have hyU : y ∈ toWeakSpace ℝ E ⁻¹' U := by simpa [Set.mem_preimage, hyz] using hzU
     have hlt := hball y ⟨hyU, hyC⟩
     rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, coe_weakToNormSubtype,
@@ -227,8 +230,8 @@ private lemma isWeaklyFragmentable_of_hasPointOfContinuityProperty
     IsWeaklyFragmentable E C := by
   obtain ⟨w, hw⟩ := hPCP.exists_continuousAt C hCne hCbdd hCcl
   let x : E := (weakToNormSubtype C w : E)
-  have hxC : x ∈ C := (weakToNormSubtype C w).2
-  have hwx : toWeakSpace ℝ E x = w.1 := (toWeakSpace ℝ E).apply_symm_apply w.1
+  have hxC : x ∈ C := (weakToNormSubtype C w).property
+  have hwx : toWeakSpace ℝ E x = w.val := (toWeakSpace ℝ E).apply_symm_apply w.val
   intro ε hε
   obtain ⟨U, hU, hwU, hball⟩ :=
     (continuousAt_weakToNormSubtype_iff w).1 hw (ε / 2) (half_pos hε)
@@ -284,13 +287,13 @@ theorem hasPointOfContinuityProperty_iff_forall_isWeaklyFragmentable
   have hK_ne : Nonempty K := ⟨⟨j x₀, subset_closure ⟨x₀, hx₀C, rfl⟩⟩⟩
   let U : ℕ → Set K := fun n ↦
     {φ : K | ∃ V : Set (WeakDual ℝ (StrongDual ℝ E)),
-      IsOpen V ∧ φ.1 ∈ V ∧ Metric.diam (C ∩ j ⁻¹' V) ≤ 1 / ((n : ℝ) + 1)}
+      IsOpen V ∧ φ.val ∈ V ∧ Metric.diam (C ∩ j ⁻¹' V) ≤ 1 / ((n : ℝ) + 1)}
   have hU_open : ∀ n, IsOpen (U n) := fun n ↦ isOpen_iff_mem_nhds.2 fun φ ⟨V, hV, hφV, hdiam⟩ ↦
     mem_nhds_iff.2 ⟨(Subtype.val : K → _) ⁻¹' V, fun _ hψV ↦ ⟨V, hV, hψV, hdiam⟩,
-      hV.preimage continuous_subtype_val, hφV⟩
+      hV.preimage continuous_subtypeVal, hφV⟩
   have hU_dense : ∀ n, Dense (U n) := fun n ↦ dense_iff_inter_open.2 fun W hW ⟨φ₀, hφ₀W⟩ ↦ by
     obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.1 hW
-    obtain ⟨_, hy₀O, ⟨y₀, hy₀C, rfl⟩⟩ := mem_closure_iff.1 φ₀.2 O hO hφ₀W
+    obtain ⟨_, hy₀O, ⟨y₀, hy₀C, rfl⟩⟩ := mem_closure_iff.1 φ₀.property O hO hφ₀W
     let C₀ : Set E := C ∩ j ⁻¹' O
     have hC₀_ne : C₀.Nonempty := ⟨y₀, hy₀C, hy₀O⟩
     have hC₀_bdd : Bornology.IsBounded C₀ := hCbdd.subset Set.inter_subset_left
@@ -310,14 +313,14 @@ theorem hasPointOfContinuityProperty_iff_forall_isWeaklyFragmentable
     exact hdiam₀
   obtain ⟨φ, hφ⟩ := (dense_iInter_of_isOpen_nat hU_open hU_dense).nonempty
   have hV_ex : ∀ n : ℕ, ∃ V : Set (WeakDual ℝ (StrongDual ℝ E)),
-      IsOpen V ∧ φ.1 ∈ V ∧ Metric.diam (C ∩ j ⁻¹' V) ≤ 1 / ((n : ℝ) + 1) :=
+      IsOpen V ∧ φ.val ∈ V ∧ Metric.diam (C ∩ j ⁻¹' V) ≤ 1 / ((n : ℝ) + 1) :=
     fun n ↦ Set.mem_iInter.1 hφ n
   choose V hV_open hV_mem hV_diam using hV_ex
   have hc_ex : ∀ n : ℕ, ∃ c ∈ C, ∀ k ≤ n, j c ∈ V k := fun n ↦ by
     let W : Set (WeakDual ℝ (StrongDual ℝ E)) := ⋂ k ∈ Finset.Iic n, V k
     have hW_open : IsOpen W := isOpen_biInter_finset fun k _ ↦ hV_open k
-    have hφW : φ.1 ∈ W := Set.mem_iInter₂.2 fun k _ ↦ hV_mem k
-    obtain ⟨_, hcW, ⟨c, hcC, rfl⟩⟩ := mem_closure_iff.1 φ.2 W hW_open hφW
+    have hφW : φ.val ∈ W := Set.mem_iInter₂.2 fun k _ ↦ hV_mem k
+    obtain ⟨_, hcW, ⟨c, hcC, rfl⟩⟩ := mem_closure_iff.1 φ.property W hW_open hφW
     exact ⟨c, hcC, fun k hk ↦ Set.mem_iInter₂.1 hcW k (Finset.mem_Iic.2 hk)⟩
   choose c hcC hcV using hc_ex
   have hc_cauchy : CauchySeq c := Metric.cauchySeq_iff.2 fun ε hε ↦ by
@@ -329,12 +332,12 @@ theorem hasPointOfContinuityProperty_iff_forall_isWeaklyFragmentable
     exact (Metric.dist_le_diam_of_mem hbddN hcm hcn).trans_lt ((hV_diam N).trans_lt hN)
   obtain ⟨x, hx_tendsto⟩ := cauchySeq_tendsto_of_complete hc_cauchy
   have hxC : x ∈ C := hCcl.mem_of_tendsto hx_tendsto (Eventually.of_forall hcC)
-  have hjx : j x = φ.1 := by
+  have hjx : j x = φ.val := by
     refine DFunLike.ext _ _ fun f ↦ ?_
     have hj_eval : ∀ z : E, j z f = f z := fun z ↦
       inclusionInDoubleDualWeak_apply_apply ℝ E (toWeakSpace ℝ E z) f
     by_contra hne
-    let δ : ℝ := |f x - φ.1 f| / 2
+    let δ : ℝ := |f x - φ.val f| / 2
     have hδ : 0 < δ := half_pos (abs_pos.2 (sub_ne_zero.2 (by simpa [hj_eval] using hne)))
     let δ' : ℝ := δ / (2 * ‖f‖ + 2)
     have hδ' : 0 < δ' := by positivity
@@ -344,13 +347,14 @@ theorem hasPointOfContinuityProperty_iff_forall_isWeaklyFragmentable
     have hnm : n ≤ m := le_max_left n M
     have hMm : M ≤ m := le_max_right n M
     let Wf : Set (WeakDual ℝ (StrongDual ℝ E)) :=
-      {ψ : WeakDual ℝ (StrongDual ℝ E) | |ψ f - φ.1 f| < δ'}
+      {ψ : WeakDual ℝ (StrongDual ℝ E) | |ψ f - φ.val f| < δ'}
     have hWf_open : IsOpen Wf :=
-      isOpen_lt (continuous_abs.comp ((WeakBilin.eval_continuous (topDualPairing ℝ _) f).sub
-        continuous_const)) continuous_const
-    have hφWf : φ.1 ∈ Wf := by simp [Wf, hδ']
+      isOpen_lt (continuous_abs.comp
+        ((LinearMap.IsWeak.continuous_eval (WeakDual.pairing ℝ (StrongDual ℝ E)) f).sub
+          continuous_const)) continuous_const
+    have hφWf : φ.val ∈ Wf := by simp [Wf, hδ']
     obtain ⟨_, ⟨hdVn, hdWf⟩, ⟨d, hdC, rfl⟩⟩ :=
-      mem_closure_iff.1 φ.2 (V n ∩ Wf) ((hV_open n).inter hWf_open) ⟨hV_mem n, hφWf⟩
+      mem_closure_iff.1 φ.property (V n ∩ Wf) ((hV_open n).inter hWf_open) ⟨hV_mem n, hφWf⟩
     have hbddn : Bornology.IsBounded (C ∩ j ⁻¹' V n) := hCbdd.subset Set.inter_subset_left
     have hcmd : dist (c m) d < δ' :=
       (Metric.dist_le_diam_of_mem hbddn ⟨hcC m, hcV m n hnm⟩ ⟨hdC, hdVn⟩).trans_lt
@@ -366,20 +370,20 @@ theorem hasPointOfContinuityProperty_iff_forall_isWeaklyFragmentable
       refine (f.le_opNorm (c m - d)).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg f))
       rw [← dist_eq_norm]
       exact hcmd.le
-    have h3 : |f d - φ.1 f| < δ' := by
-      have hdWf' : |j d f - φ.1 f| < δ' := hdWf
+    have h3 : |f d - φ.val f| < δ' := by
+      have hdWf' : |j d f - φ.val f| < δ' := hdWf
       rwa [hj_eval d] at hdWf'
-    have htri : |f x - φ.1 f| ≤ |f x - f (c m)| + |f (c m) - f d| + |f d - φ.1 f| := by
-      have heq : f x - φ.1 f = (f x - f (c m)) + (f (c m) - f d) + (f d - φ.1 f) := by ring
+    have htri : |f x - φ.val f| ≤ |f x - f (c m)| + |f (c m) - f d| + |f d - φ.val f| := by
+      have heq : f x - φ.val f = (f x - f (c m)) + (f (c m) - f d) + (f d - φ.val f) := by ring
       rw [heq]
       exact (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
-    have hle : |f x - φ.1 f| ≤ (2 * ‖f‖ + 1) * δ' := by linarith
+    have hle : |f x - φ.val f| ≤ (2 * ‖f‖ + 1) * δ' := by linarith
     have hmul : (2 * ‖f‖ + 1) * δ' ≤ δ := by
       dsimp only [δ']
       rw [mul_div_assoc', div_le_iff₀ (by positivity)]
       nlinarith [norm_nonneg f]
-    have hlt : |f x - φ.1 f| < δ := by linarith
-    have hnonneg : 0 ≤ |f x - φ.1 f| := abs_nonneg _
+    have hlt : |f x - φ.val f| < δ := by linarith
+    have hnonneg : 0 ≤ |f x - φ.val f| := abs_nonneg _
     dsimp only [δ] at hlt
     linarith
   refine ⟨⟨toWeakSpace ℝ E x, ⟨x, hxC, rfl⟩⟩,
@@ -404,24 +408,18 @@ private noncomputable def weakHomeomorphOfContinuousLinearEquiv
     {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [SeminormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃L[ℝ] F) :
     WeakSpace ℝ E ≃ₜ WeakSpace ℝ F where
-  toFun w := toWeakSpace ℝ F (e ((toWeakSpace ℝ E).symm w))
-  invFun w := toWeakSpace ℝ E (e.symm ((toWeakSpace ℝ F).symm w))
-  left_inv w := by simp
-  right_inv w := by simp
-  continuous_toFun := by
-    refine WeakBilin.continuous_of_continuous_eval _ fun g ↦ ?_
-    have heq : ∀ w : WeakSpace ℝ E,
-        (topDualPairing ℝ F).flip (toWeakSpace ℝ F (e ((toWeakSpace ℝ E).symm w))) g =
-        (topDualPairing ℝ E).flip w (g.comp (e : E →L[ℝ] F)) := fun _ ↦ rfl
-    simp_rw [heq]
-    exact WeakBilin.eval_continuous (topDualPairing ℝ E).flip (g.comp (e : E →L[ℝ] F))
-  continuous_invFun := by
-    refine WeakBilin.continuous_of_continuous_eval _ fun f ↦ ?_
-    have heq : ∀ w : WeakSpace ℝ F,
-        (topDualPairing ℝ E).flip (toWeakSpace ℝ E (e.symm ((toWeakSpace ℝ F).symm w))) f =
-        (topDualPairing ℝ F).flip w (f.comp (e.symm : F →L[ℝ] E)) := fun _ ↦ rfl
-    simp_rw [heq]
-    exact WeakBilin.eval_continuous (topDualPairing ℝ F).flip (f.comp (e.symm : F →L[ℝ] E))
+  toFun := WeakSpace.map (e : E →L[ℝ] F)
+  invFun := WeakSpace.map (e.symm : F →L[ℝ] E)
+  left_inv w := by
+    change toWeakSpace ℝ E
+      (e.symm ((toWeakSpace ℝ F).symm (toWeakSpace ℝ F (e ((toWeakSpace ℝ E).symm w))))) = w
+    simp
+  right_inv w := by
+    change toWeakSpace ℝ F
+      (e ((toWeakSpace ℝ E).symm (toWeakSpace ℝ E (e.symm ((toWeakSpace ℝ F).symm w))))) = w
+    simp
+  continuous_toFun := (WeakSpace.map (e : E →L[ℝ] F)).continuous
+  continuous_invFun := (WeakSpace.map (e.symm : F →L[ℝ] E)).continuous
 
 /-- The Point of Continuity Property is preserved by continuous linear equivalences. -/
 theorem HasPointOfContinuityProperty.of_continuousLinearEquiv
@@ -443,7 +441,7 @@ theorem HasPointOfContinuityProperty.of_continuousLinearEquiv
   have hC₀_cl : IsClosed C₀ := hCcl.preimage e.continuous
   obtain ⟨w₀, hw₀⟩ := hE.exists_continuousAt C₀ hC₀_ne hC₀_bdd hC₀_cl
   let x₀ : E := (weakToNormSubtype C₀ w₀ : E)
-  have hx₀ : x₀ ∈ C₀ := (weakToNormSubtype C₀ w₀).2
+  have hx₀ : x₀ ∈ C₀ := (weakToNormSubtype C₀ w₀).property
   have hy₀ : e x₀ ∈ C := hx₀
   let w₁ : toWeakSpace ℝ F '' C := ⟨toWeakSpace ℝ F (e x₀), ⟨e x₀, hy₀, rfl⟩⟩
   refine ⟨w₁, (continuousAt_weakToNormSubtype_iff w₁).2 fun ε hε ↦ ?_⟩
@@ -453,8 +451,8 @@ theorem HasPointOfContinuityProperty.of_continuousLinearEquiv
     (continuousAt_weakToNormSubtype_iff w₀).1 hw₀ δ hδ
   let φ := weakHomeomorphOfContinuousLinearEquiv e
   refine ⟨φ '' U₀, φ.isOpen_image.2 hU₀, ?_, fun y ⟨hyU, hyC⟩ ↦ ?_⟩
-  · have hwx₀ : toWeakSpace ℝ E x₀ = w₀.1 := (toWeakSpace ℝ E).apply_symm_apply w₀.1
-    refine ⟨w₀.1, hw₀U₀, ?_⟩
+  · have hwx₀ : toWeakSpace ℝ E x₀ = w₀.val := (toWeakSpace ℝ E).apply_symm_apply w₀.val
+    refine ⟨w₀.val, hw₀U₀, ?_⟩
     rw [← hwx₀]
     exact congrArg (toWeakSpace ℝ F ∘ e) ((toWeakSpace ℝ E).symm_apply_apply x₀)
   · simp only [Set.mem_preimage, Set.mem_image] at hyU
@@ -495,8 +493,8 @@ private lemma exists_finset_pos_subset_of_isOpen_toWeakSpace
     ∃ (F : Finset (StrongDual ℝ E)) (r : ℝ), 0 < r ∧
       ∀ z : E, (∀ f ∈ F, |f z - f x| < r) → toWeakSpace ℝ E z ∈ U := by
   let p : SeminormFamily ℝ (WeakSpace ℝ E) (StrongDual ℝ E) :=
-    (topDualPairing ℝ E).flip.toSeminormFamily
-  have hp : WithSeminorms p := LinearMap.weakBilin_withSeminorms (topDualPairing ℝ E).flip
+    (WeakSpace.pairing ℝ E).toSeminormFamily
+  have hp : WithSeminorms p := LinearMap.IsWeak.withSeminorms (WeakSpace.pairing ℝ E)
   have hU_zero : (fun w : WeakSpace ℝ E ↦ w + toWeakSpace ℝ E x) ⁻¹' U ∈
       𝓝 (0 : WeakSpace ℝ E) := by
     refine (continuous_id.add continuous_const).continuousAt.preimage_mem_nhds ?_
@@ -509,8 +507,9 @@ private lemma exists_finset_pos_subset_of_isOpen_toWeakSpace
     simp only [Set.mem_iInter, Seminorm.mem_ball_zero]
     intro f hf
     have hval : p f (toWeakSpace ℝ E z - toWeakSpace ℝ E x) = |f z - f x| := by
-      change ‖f (z - x)‖ = _
-      rw [map_sub, Real.norm_eq_abs]
+      change ‖f ((toWeakSpace ℝ E).symm (toWeakSpace ℝ E z - toWeakSpace ℝ E x))‖ = _
+      rw [map_sub, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, map_sub,
+        Real.norm_eq_abs]
     rw [hval]
     exact hz f hf
   simpa only [Set.mem_preimage, sub_add_cancel] using hV_sub hmem
@@ -530,7 +529,7 @@ private lemma isAsymptoticallyUniformlyConvex_of_small_weaklyOpen_closedBall
   let r₀ : ℝ := min δ' t
   have hr₀_pos : 0 < r₀ := lt_min hδ'_pos ht
   refine hr₀_pos.trans_le (le_aucModulus_of_forall ht.le (min_le_right δ' t) fun x ↦ ?_)
-  have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.2
+  have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.1 x.property
   let x₀ : E := (1 - δ') • (x : E)
   have hx₀_norm : ‖x₀‖ = 1 - δ' := by
     rw [norm_smul, Real.norm_of_nonneg (by linarith), hx1, mul_one]
@@ -540,18 +539,18 @@ private lemma isAsymptoticallyUniformlyConvex_of_small_weaklyOpen_closedBall
   have hx₀_ge : 1 - δ ≤ ‖x₀‖ := by linarith
   obtain ⟨U, hU, hx₀U, hdiam⟩ := hball x₀ hx₀_ball hx₀_ge
   obtain ⟨F, r, hr, hF_sub⟩ := exists_finset_pos_subset_of_isOpen_toWeakSpace hU hx₀U
-  let Y : Submodule ℝ E := ⨅ f : F, LinearMap.ker (f.1 : E →ₗ[ℝ] ℝ)
+  let Y : Submodule ℝ E := ⨅ f : F, LinearMap.ker (f.val : E →ₗ[ℝ] ℝ)
   have hY : IsClosedFiniteCodim ℝ Y :=
-    isClosedFiniteCodim_iInf fun f ↦ isClosedFiniteCodim_ker f.1
+    isClosedFiniteCodim_iInf fun f ↦ isClosedFiniteCodim_ker f.val
   refine ⟨Y, hY, fun y ↦ ?_⟩
-  have hy1 : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.2
+  have hy1 : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.1 y.property
   let z : E := (1 - δ') • ((x : E) + t • (y : E))
   have hz_eq : z = x₀ + ((1 - δ') * t) • (y : E) := by
     simp only [z, x₀, smul_add, smul_smul]
   have hzU : z ∈ toWeakSpace ℝ E ⁻¹' U := by
     refine hF_sub z fun f hf ↦ ?_
     have hfy : f (y : E) = 0 :=
-      LinearMap.mem_ker.1 ((Submodule.mem_iInf _).1 y.1.2 ⟨f, hf⟩)
+      LinearMap.mem_ker.1 ((Submodule.mem_iInf _).1 y.val.property ⟨f, hf⟩)
     have hfz : f z = f x₀ := by
       simp only [hz_eq, map_add, map_smul, smul_eq_mul, hfy, mul_zero, add_zero]
     change |f z - f x₀| < r
@@ -586,11 +585,11 @@ private lemma small_weaklyOpen_closedBall_of_isAsymptoticallyUniformlyConvex
   intro ε hε
   by_cases hfin : FiniteDimensional ℝ E
   · refine ⟨1, zero_lt_one, fun x _ _ ↦ ?_⟩
-    let U : Set (WeakSpace ℝ E) := toWeakSpaceHomeomorph E '' Metric.ball x (ε / 2)
-    have hU : IsOpen U := (toWeakSpaceHomeomorph E).isOpen_image.2 Metric.isOpen_ball
-    have hpre : toWeakSpace ℝ E ⁻¹' U = Metric.ball x (ε / 2) := by
-      ext z
-      simp [U]
+    let U : Set (WeakSpace ℝ E) := toWeakSpace ℝ E '' Metric.ball x (ε / 2)
+    have hU : IsOpen U :=
+      NormedSpace.isOpen_toWeakSpace_image_iff_of_finiteDimensional.2 Metric.isOpen_ball
+    have hpre : toWeakSpace ℝ E ⁻¹' U = Metric.ball x (ε / 2) :=
+      Set.preimage_image_eq _ (toWeakSpace ℝ E).injective
     refine ⟨U, hU, ?_, ?_⟩
     · rw [hpre]
       exact Metric.mem_ball_self (half_pos hε)
@@ -643,7 +642,7 @@ private lemma small_weaklyOpen_closedBall_of_isAsymptoticallyUniformlyConvex
       ⋂ i : Fin k, {w : WeakSpace ℝ E | |f i ((toWeakSpace ℝ E).symm w) - f i x| < r}
     have hU : IsOpen U := isOpen_iInter_of_finite fun i ↦
       isOpen_lt (continuous_abs.comp
-        ((WeakBilin.eval_continuous (topDualPairing ℝ E).flip (f i)).sub continuous_const))
+        ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (f i)).sub continuous_const))
         continuous_const
     have hxU : x ∈ toWeakSpace ℝ E ⁻¹' U := by
       simp [U, hr]

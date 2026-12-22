@@ -4,7 +4,7 @@ public import PaperLib.LinearAlgebra.FiniteBilinearModule.Adjoint
 public import PaperLib.LinearAlgebra.FiniteBilinearModule.WeilRep
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
 
-import TauCeti.LinearAlgebra.FiniteBilinearModule.Decomposition
+import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Decomposition
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.GaussSum
 
 /-!
@@ -21,14 +21,11 @@ the quadratic phase operator `weilCongruenceU`, the quadratic Gauss-sum twist ra
 
 * `TauCeti.FiniteQuadraticModule.odd_of_pow_kill`: any module annihilated by a power of an odd
   number has odd cardinality.
-* `TauCeti.FiniteQuadraticModule.exists_isometry_pi_oddCyclic_of_odd`: Nikulin's generator
-  decomposition specialized to odd-order nondegenerate modules as an orthogonal sum of odd cyclic
-  components.
 * `TauCeti.FiniteQuadraticModule.weilCongruenceU`: unipotent upper-triangular action
   `weilCongruenceU A x f γ = expCircle (x.val • A.quadratic γ) * f γ`, with `weilCongruenceU_def`,
   `weilCongruenceU_apply`, `weilCongruenceU_add`, `weilCongruenceU_zero`, `weilCongruenceU_one`.
 * `TauCeti.FiniteQuadraticModule.weilTwistRatio`: Gauss-sum ratio
-  `(A.twist a.1.val).gaussSum / A.gaussSum`, with `weilTwistRatio_mul`, `weilTwistRatio_sq`,
+  `(A.twist a.val.val).gaussSum / A.gaussSum`, with `weilTwistRatio_mul`, `weilTwistRatio_sq`,
   `weilTwistRatio_ne_zero`, `weilTwistRatio_one`, `weilTwistRatio_neg_one`.
 * `TauCeti.FiniteQuadraticModule.weilCongruenceD`: diagonal torus operator scaling by
   `weilTwistRatio A a` and permuting by `a⁻¹`, with
@@ -38,6 +35,11 @@ the quadratic phase operator `weilCongruenceU`, the quadratic Gauss-sum twist ra
   with `weilCongruenceW_def`, `weilCongruenceW_apply`, `weilCongruenceD_mul_weilCongruenceW`,
   `weilCongruenceW_sq_eq_weilCongruenceD_neg_one`,
   `weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW`.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,98 +90,17 @@ private lemma isCoprime_zmod_val_of_isUnit {m : ℕ} (hm : 0 < m) (a : (ZMod m)�
   exact (ZMod.isUnit_intCast_iff_isCoprime ((a : ZMod m).val : ℤ) m).mp (by simp)
 
 private lemma isCoprime_p_of_zmod_pow_unit {p k : ℕ} (hp : p.Prime) (hk : 0 < k)
-    (a : (ZMod (p ^ k))ˣ) : IsCoprime (p : ℤ) (a.1.val : ℤ) := by
+    (a : (ZMod (p ^ k))ˣ) : IsCoprime (p : ℤ) (a.val.val : ℤ) := by
   have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
   exact IsCoprime.of_isCoprime_of_dvd_left (isCoprime_zmod_val_of_isUnit (pow_pos hp.pos k) a)
     (by exact_mod_cast dvd_pow_self p hk.ne')
 
-/-- Any nondegenerate finite quadratic module of odd cardinality is isometric to a finite
-orthogonal sum of odd prime-power cyclic modules `oddCyclic`. -/
-lemma exists_isometry_pi_oddCyclic_of_odd {A : FiniteQuadraticModule.{u}}
-    (hA : A.IsNondegenerate) (hodd : Odd (Nat.card A)) :
-    ∃ (α : ℕ) (m : Fin α → ℕ) (hm : ∀ i, Odd (m i)) (θ : Fin α → ℤ),
-      (∀ i, IsPrimePow (m i) ∧ IsCoprime (m i : ℤ) (θ i)) ∧
-      Nonempty (Isometry (pi fun i : Fin α ↦ oddCyclic (m i) (hm i) (θ i)) A) := by
-  obtain ⟨α, m, hm, θ, β, k', η, c, ku, d, kv, hmθ, _, ⟨e⟩⟩ :=
-    exists_isometry_prod_pi_generators A hA
-  have hβ0 : β = 0 := by
-    by_contra hne
-    have h2 : 2 ∣ Nat.card A := by
-      rw [← Nat.card_congr e.toLinearEquiv.toEquiv, Nat.card_prod, Nat.card_prod]
-      refine dvd_mul_of_dvd_right (dvd_mul_of_dvd_left ?_ _) _
-      rw [Nat.card_pi]
-      have i0 : Fin β := ⟨0, Nat.pos_of_ne_zero hne⟩
-      rw [Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ i0)]
-      refine dvd_mul_of_dvd_left ?_ _
-      rw [natCard_dyadicCyclic, pow_succ]; exact dvd_mul_left 2 _
-    exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr h2)
-  have hc0 : c = 0 := by
-    by_contra hne
-    have h2 : 2 ∣ Nat.card A := by
-      rw [← Nat.card_congr e.toLinearEquiv.toEquiv, Nat.card_prod, Nat.card_prod, Nat.card_prod]
-      refine dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left ?_ _) _) _
-      rw [Nat.card_pi]
-      have i0 : Fin c := ⟨0, Nat.pos_of_ne_zero hne⟩
-      rw [Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ i0)]
-      refine dvd_mul_of_dvd_left ?_ _
-      rw [natCard_dyadicU]
-      exact dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) _
-    exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr h2)
-  have hd0 : d = 0 := by
-    by_contra hne
-    have h2 : 2 ∣ Nat.card A := by
-      rw [← Nat.card_congr e.toLinearEquiv.toEquiv, Nat.card_prod, Nat.card_prod, Nat.card_prod]
-      refine dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right ?_ _) _) _
-      rw [Nat.card_pi]
-      have i0 : Fin d := ⟨0, Nat.pos_of_ne_zero hne⟩
-      rw [Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ i0)]
-      refine dvd_mul_of_dvd_left ?_ _
-      rw [natCard_dyadicV]; exact dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) _
-    exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr h2)
-  subst hβ0; subst hc0; subst hd0
-  exact ⟨α, m, hm, θ, hmθ, ⟨
-    { toLinearEquiv :=
-        { toFun := fun x ↦ e (x, (0, (0, 0)))
-          map_add' := fun x y ↦ by
-            rw [← map_add e]; congr 1
-            exact Prod.ext rfl (Prod.ext (add_zero 0).symm
-              (Prod.ext (add_zero 0).symm (add_zero 0).symm))
-          map_smul' := fun r x ↦ by
-            rw [← map_smul e]; congr 1
-            exact Prod.ext rfl (Prod.ext (smul_zero r).symm
-              (Prod.ext (smul_zero r).symm (smul_zero r).symm))
-          invFun := fun y ↦ (e.symm y).1
-          left_inv := fun x ↦ by dsimp only; rw [e.symm_apply_apply]
-          right_inv := fun y ↦ by
-            have h0 : ∀ z : pi fun i : Fin 0 ↦ dyadicCyclic (k' i + 1) (η i), z = 0 :=
-              fun z ↦ funext fun i ↦ Fin.elim0 i
-            have h1 : ∀ z : pi fun i : Fin 0 ↦ dyadicU (ku i + 1), z = 0 :=
-              fun z ↦ funext fun i ↦ Fin.elim0 i
-            have h2 : ∀ z : pi fun i : Fin 0 ↦ dyadicV (kv i + 1), z = 0 :=
-              fun z ↦ funext fun i ↦ Fin.elim0 i
-            have hy : e.symm y = ((e.symm y).1, (0, (0, 0))) := by
-              ext i
-              · rfl
-              · exact congrFun (h0 _) i
-              · exact congrFun (h1 _) i
-              · exact congrFun (h2 _) i
-            change e ((e.symm y).1, (0, (0, 0))) = y
-            rw [← hy, e.apply_symm_apply] }
-      map_app' := fun x ↦ by
-        rw [e.map_app]
-        change (pi fun i : Fin α ↦ oddCyclic (m i) (hm i) (θ i)).quadratic x +
-            ((pi fun i : Fin 0 ↦ dyadicCyclic (k' i + 1) (η i)).quadratic 0 +
-              ((pi fun i : Fin 0 ↦ dyadicU (ku i + 1)).quadratic 0 +
-                (pi fun i : Fin 0 ↦ dyadicV (kv i + 1)).quadratic 0)) =
-          (pi fun i : Fin α ↦ oddCyclic (m i) (hm i) (θ i)).quadratic x
-        simp only [QuadraticMap.map_zero, add_zero] }⟩⟩
-
 private noncomputable def scalePerm {A : FiniteQuadraticModule.{u}} {m : ℕ} [NeZero m]
     (hkill : ∀ x : A, m • x = 0) (a : (ZMod m)ˣ) : (A → ℂ) ≃ₗ[ℂ] (A → ℂ) where
-  toFun f x := f ((a⁻¹ : (ZMod m)ˣ).1.val • x)
+  toFun f x := f ((a⁻¹ : (ZMod m)ˣ).val.val • x)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun f x := f (a.1.val • x)
+  invFun f x := f (a.val.val • x)
   left_inv f := funext fun x ↦ by
     dsimp only
     rw [← mul_nsmul]
@@ -197,7 +118,7 @@ private noncomputable def scalePerm {A : FiniteQuadraticModule.{u}} {m : ℕ} [N
 
 private lemma scalePerm_apply {A : FiniteQuadraticModule.{u}} {m : ℕ} [NeZero m]
     (hkill : ∀ x : A, m • x = 0) (a : (ZMod m)ˣ) (f : A → ℂ) (x : A) :
-    scalePerm hkill a f x = f ((a⁻¹ : (ZMod m)ˣ).1.val • x) := rfl
+    scalePerm hkill a f x = f ((a⁻¹ : (ZMod m)ˣ).val.val • x) := rfl
 
 private lemma scalePerm_mul {A : FiniteQuadraticModule.{u}} {m : ℕ} [NeZero m]
     (hkill : ∀ x : A, m • x = 0) (a b : (ZMod m)ˣ) :
@@ -227,7 +148,7 @@ private lemma odd_prime_pow_twist_gaussSum_ratio {A : FiniteQuadraticModule.{u}}
     (((A.twist a).gaussSum / A.gaussSum) ^ 2 = 1) := by
   have : Fact p.Prime := ⟨hp⟩
   have hoddA : Odd (Nat.card A) := odd_of_pow_kill hp_odd hkill
-  obtain ⟨α, m, hm, θ, hmθ, ⟨eP⟩⟩ := exists_isometry_pi_oddCyclic_of_odd hA hoddA
+  obtain ⟨α, m, hm, θ, hmθ, ⟨eP⟩⟩ := exists_isometry_pi_oddCyclic A hA hoddA
   set P := pi fun i : Fin α ↦ oddCyclic (m i) (hm i) (θ i)
   have hm_pow : ∀ i, ∃ ei : ℕ, m i = p ^ ei := fun i ↦ by
     obtain ⟨q, ei, hq, _, hqi⟩ := (isPrimePow_nat_iff _).mp (hmθ i).1
@@ -414,11 +335,11 @@ theorem weilCongruenceU_one (A : FiniteQuadraticModule.{u}) {m : ℕ} (hm1 : 1 <
 /-- The quadratic Gauss-sum twist ratio `G(A, a • q) / G(A, q)` for `a : (ZMod (p ^ k))ˣ`. -/
 noncomputable def weilTwistRatio (A : FiniteQuadraticModule.{u}) {p k : ℕ}
     (a : (ZMod (p ^ k))ˣ) : ℂ :=
-  (A.twist (a.1.val : ℤ)).gaussSum / A.gaussSum
+  (A.twist (a.val.val : ℤ)).gaussSum / A.gaussSum
 
 /-- Definitional equation for `weilTwistRatio`. -/
 theorem weilTwistRatio_def (A : FiniteQuadraticModule.{u}) {p k : ℕ} (a : (ZMod (p ^ k))ˣ) :
-    A.weilTwistRatio a = (A.twist (a.1.val : ℤ)).gaussSum / A.gaussSum := by rfl
+    A.weilTwistRatio a = (A.twist (a.val.val : ℤ)).gaussSum / A.gaussSum := by rfl
 
 /-- Multiplicativity of `weilTwistRatio` on `(ZMod (p ^ k))ˣ`. -/
 theorem weilTwistRatio_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenerate) {p k : ℕ}
@@ -428,10 +349,10 @@ theorem weilTwistRatio_mul {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
   have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
   have h1 := (odd_prime_pow_twist_gaussSum_ratio hA hp hp_odd hkill
     (isCoprime_p_of_zmod_pow_unit hp hk a) (isCoprime_p_of_zmod_pow_unit hp hk b)).1
-  have hab : (((a * b : (ZMod (p ^ k))ˣ).1.val : ℤ) : ZMod (p ^ k)) =
-      ((a.1.val * b.1.val : ℤ) : ZMod (p ^ k)) := by
+  have hab : (((a * b : (ZMod (p ^ k))ˣ).val.val : ℤ) : ZMod (p ^ k)) =
+      ((a.val.val * b.val.val : ℤ) : ZMod (p ^ k)) := by
     push_cast; simp
-  change (A.twist ((a * b).1.val : ℤ)).gaussSum / A.gaussSum = _
+  change (A.twist ((a * b).val.val : ℤ)).gaussSum / A.gaussSum = _
   rw [twist_eq_of_int_modEq hp_odd.pow hkill hab]
   exact h1
 
@@ -458,7 +379,7 @@ theorem weilTwistRatio_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegenera
     (hp : p.Prime) (hk : 0 < k) :
     A.weilTwistRatio (1 : (ZMod (p ^ k))ˣ) = 1 := by
   have : Fact (1 < p ^ k) := ⟨one_lt_pow₀ hp.one_lt hk.ne'⟩
-  have h1 : ((1 : (ZMod (p ^ k))ˣ).1.val : ℤ) = 1 := by simp [ZMod.val_one]
+  have h1 : ((1 : (ZMod (p ^ k))ˣ).val.val : ℤ) = 1 := by simp [ZMod.val_one]
   rw [weilTwistRatio, h1, twist_one]
   have hAne : A.gaussSum ≠ 0 := by
     have hn := hA.norm_gaussSum
@@ -473,9 +394,9 @@ theorem weilTwistRatio_neg_one {A : FiniteQuadraticModule.{u}} (hA : A.IsNondege
       expCircle (-((2 : ℕ) • ZMod.toRatAddCircle 8 A.gaussSign)) := by
   have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
   have hneg :
-      (((-1 : (ZMod (p ^ k))ˣ).1.val : ℤ) : ZMod (p ^ k)) = ((-1 : ℤ) : ZMod (p ^ k)) := by
+      (((-1 : (ZMod (p ^ k))ˣ).val.val : ℤ) : ZMod (p ^ k)) = ((-1 : ℤ) : ZMod (p ^ k)) := by
     simp
-  have htw : A.twist ((-1 : (ZMod (p ^ k))ˣ).1.val : ℤ) = A.neg := by
+  have htw : A.twist ((-1 : (ZMod (p ^ k))ˣ).val.val : ℤ) = A.neg := by
     rw [twist_eq_of_int_modEq hp_odd.pow hkill hneg, A.twist_neg_one]
   have hsqrt : (√(Nat.card A) : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 Nat.card_pos))
@@ -508,7 +429,7 @@ theorem weilCongruenceD_apply {A : FiniteQuadraticModule.{u}} (hA : A.IsNondegen
     (hp : p.Prime) (hp_odd : Odd p) (hk : 0 < k) (hkill : ∀ x : A, (p ^ k) • x = 0)
     (a : (ZMod (p ^ k))ˣ) (f : A → ℂ) (x : A) :
     weilCongruenceD hA hp hp_odd hk hkill a f x =
-      A.weilTwistRatio a * f ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val • x) := by
+      A.weilTwistRatio a * f ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val • x) := by
   rw [weilCongruenceD, ← LinearEquiv.coe_toLinearMap, LinearEquiv.toLinearMap_ofLinearMap]
   rfl
 
@@ -544,14 +465,14 @@ theorem weilCongruenceD_mul_weilCongruenceU {A : FiniteQuadraticModule.{u}}
     (hA : A.IsNondegenerate) {p k : ℕ} (hp : p.Prime) (hp_odd : Odd p) (hk : 0 < k)
     (hkill : ∀ x : A, (p ^ k) • x = 0) (a : (ZMod (p ^ k))ˣ) (x : ZMod (p ^ k)) :
     weilCongruenceD hA hp hp_odd hk hkill a * A.weilCongruenceU x =
-      A.weilCongruenceU (((a⁻¹ : (ZMod (p ^ k))ˣ).1 ^ 2) * x) *
+      A.weilCongruenceU (((a⁻¹ : (ZMod (p ^ k))ˣ).val ^ 2) * x) *
         weilCongruenceD hA hp hp_odd hk hkill a := by
   have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
   ext f γ
   simp only [mul_apply_eq_comp, weilCongruenceD_apply, weilCongruenceU_apply]
-  have hq : (x.val : ℤ) • A.quadratic ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val • γ) =
-      ((((a⁻¹ : (ZMod (p ^ k))ˣ).1 ^ 2 * x).val : ℤ)) • A.quadratic γ := by
-    rw [← Nat.cast_smul_eq_nsmul ℤ ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val),
+  have hq : (x.val : ℤ) • A.quadratic ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val • γ) =
+      ((((a⁻¹ : (ZMod (p ^ k))ˣ).val ^ 2 * x).val : ℤ)) • A.quadratic γ := by
+    rw [← Nat.cast_smul_eq_nsmul ℤ ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val),
       QuadraticMap.map_smul, smul_smul]
     have hqkill : (p ^ k) • A.quadratic γ = 0 := A.nsmul_quadratic_of_odd hp_odd.pow γ (hkill γ)
     refine zsmul_eq_of_int_modEq hqkill ?_
@@ -594,8 +515,8 @@ theorem weilCongruenceD_mul_weilCongruenceW {A : FiniteQuadraticModule.{u}}
           rw [← h1, mul_one]
       _ = (A.weilTwistRatio a ^ 2) * A.weilTwistRatio a⁻¹ := by ring
       _ = A.weilTwistRatio a⁻¹ := by rw [hsq, one_mul]
-  have hwL : weilCongruenceW hA f ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val • γ) =
-      weilRep hA mpS f ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val • γ) := weilCongruenceW_apply hA f _
+  have hwL : weilCongruenceW hA f ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val • γ) =
+      weilRep hA mpS f ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val • γ) := weilCongruenceW_apply hA f _
   have hwR : weilCongruenceW hA (weilCongruenceD hA hp hp_odd hk hkill a⁻¹ f) γ =
       weilRep hA mpS (weilCongruenceD hA hp hp_odd hk hkill a⁻¹ f) γ :=
     weilCongruenceW_apply hA _ γ
@@ -607,7 +528,7 @@ theorem weilCongruenceD_mul_weilCongruenceW {A : FiniteQuadraticModule.{u}}
   have hsum : ∑ y : A, expCircle (-A.toFiniteBilinearModule.pairing γ y) *
       weilCongruenceD hA hp hp_odd hk hkill a⁻¹ f y =
       A.weilTwistRatio a⁻¹ * ∑ y : A, expCircle (-A.toFiniteBilinearModule.pairing γ y) *
-        f (a.1.val • y) := by
+        f (a.val.val • y) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
     rw [weilCongruenceD_apply, inv_inv]
@@ -615,8 +536,8 @@ theorem weilCongruenceD_mul_weilCongruenceW {A : FiniteQuadraticModule.{u}}
   rw [hsum]
   congr 1
   let e : A ≃ A :=
-    { toFun := fun y ↦ a.1.val • y
-      invFun := fun y ↦ (a⁻¹ : (ZMod (p ^ k))ˣ).1.val • y
+    { toFun := fun y ↦ a.val.val • y
+      invFun := fun y ↦ (a⁻¹ : (ZMod (p ^ k))ˣ).val.val • y
       left_inv := fun y ↦ by
         dsimp only
         rw [← mul_nsmul]
@@ -628,15 +549,15 @@ theorem weilCongruenceD_mul_weilCongruenceW {A : FiniteQuadraticModule.{u}}
         refine (nsmul_eq_of_modEq hkill ?_ y).trans (one_nsmul y)
         rw [← ZMod.natCast_eq_natCast_iff]; simp }
   refine (Fintype.sum_equiv e _ _ fun y ↦ ?_).symm
-  change expCircle (-A.toFiniteBilinearModule.pairing γ y) * f (a.1.val • y) =
+  change expCircle (-A.toFiniteBilinearModule.pairing γ y) * f (a.val.val • y) =
     expCircle (-A.toFiniteBilinearModule.pairing
-      ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val • γ) (a.1.val • y)) * f (a.1.val • y)
+      ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val • γ) (a.val.val • y)) * f (a.val.val • y)
   congr 2
-  have hp_eq : A.toFiniteBilinearModule.pairing ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val • γ)
-      (a.1.val • y) =
-      ((a⁻¹ : (ZMod (p ^ k))ˣ).1.val * a.1.val) • A.toFiniteBilinearModule.pairing γ y := by
+  have hp_eq : A.toFiniteBilinearModule.pairing ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val • γ)
+      (a.val.val • y) =
+      ((a⁻¹ : (ZMod (p ^ k))ˣ).val.val * a.val.val) • A.toFiniteBilinearModule.pairing γ y := by
     rw [A.toFiniteBilinearModule.pairing_nsmul_left,
-      A.toFiniteBilinearModule.pairing_comm γ (a.1.val • y),
+      A.toFiniteBilinearModule.pairing_comm γ (a.val.val • y),
       A.toFiniteBilinearModule.pairing_nsmul_left, A.toFiniteBilinearModule.pairing_comm y γ,
       ← mul_nsmul, mul_comm]
   rw [hp_eq, ← natCast_zsmul]
@@ -663,7 +584,7 @@ theorem weilCongruenceW_sq_eq_weilCongruenceD_neg_one {A : FiniteQuadraticModule
   rw [hw2, weilCongruenceD_apply, weilTwistRatio_neg_one hA hp hp_odd hkill]
   congr 2
   have hneg :
-      ((((-1 : (ZMod (p ^ k))ˣ)⁻¹).1.val : ℤ) : ZMod (p ^ k)) = ((-1 : ℤ) : ZMod (p ^ k)) := by
+      ((((-1 : (ZMod (p ^ k))ˣ)⁻¹).val.val : ℤ) : ZMod (p ^ k)) = ((-1 : ℤ) : ZMod (p ^ k)) := by
     simp
   have h := zsmul_eq_of_int_modEq (hkill γ) hneg
   rw [natCast_zsmul, neg_one_zsmul] at h
@@ -674,32 +595,32 @@ invertible `x : (ZMod (p ^ k))ˣ`. -/
 theorem weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW {A : FiniteQuadraticModule.{u}}
     (hA : A.IsNondegenerate) {p k : ℕ} (hp : p.Prime) (hp_odd : Odd p) (hk : 0 < k)
     (hkill : ∀ x : A, (p ^ k) • x = 0) (x : (ZMod (p ^ k))ˣ) :
-    weilCongruenceW hA * A.weilCongruenceU x.1 * weilCongruenceW hA =
-      A.weilCongruenceU (-x⁻¹.1) * weilCongruenceD hA hp hp_odd hk hkill x *
-        weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.1) := by
+    weilCongruenceW hA * A.weilCongruenceU x.val * weilCongruenceW hA =
+      A.weilCongruenceU (-x⁻¹.val) * weilCongruenceD hA hp hp_odd hk hkill x *
+        weilCongruenceW hA * A.weilCongruenceU (-x⁻¹.val) := by
   have : NeZero (p ^ k) := ⟨(pow_pos hp.pos k).ne'⟩
   cases nonempty_fintype A
   suffices h :
-      A.weilCongruenceU x⁻¹.1 * weilCongruenceW hA * A.weilCongruenceU x.1 *
-        weilCongruenceW hA * A.weilCongruenceU x⁻¹.1 =
+      A.weilCongruenceU x⁻¹.val * weilCongruenceW hA * A.weilCongruenceU x.val *
+        weilCongruenceW hA * A.weilCongruenceU x⁻¹.val =
         weilCongruenceD hA hp hp_odd hk hkill x * weilCongruenceW hA by
     have hmul := congrArg
-      (fun e ↦ A.weilCongruenceU (-x⁻¹.1) * e * A.weilCongruenceU (-x⁻¹.1)) h
+      (fun e ↦ A.weilCongruenceU (-x⁻¹.val) * e * A.weilCongruenceU (-x⁻¹.val)) h
     have hL :
-        A.weilCongruenceU (-x⁻¹.1) * (A.weilCongruenceU x⁻¹.1 * weilCongruenceW hA *
-          A.weilCongruenceU x.1 * weilCongruenceW hA * A.weilCongruenceU x⁻¹.1) *
-          A.weilCongruenceU (-x⁻¹.1) =
-          weilCongruenceW hA * A.weilCongruenceU x.1 * weilCongruenceW hA := by
-      calc A.weilCongruenceU (-x⁻¹.1) * (A.weilCongruenceU x⁻¹.1 * weilCongruenceW hA *
-            A.weilCongruenceU x.1 * weilCongruenceW hA * A.weilCongruenceU x⁻¹.1) *
-            A.weilCongruenceU (-x⁻¹.1)
-          = (A.weilCongruenceU (-x⁻¹.1) * A.weilCongruenceU x⁻¹.1) * weilCongruenceW hA *
-              A.weilCongruenceU x.1 * weilCongruenceW hA *
-              (A.weilCongruenceU x⁻¹.1 * A.weilCongruenceU (-x⁻¹.1)) := by simp only [mul_assoc]
-        _ = A.weilCongruenceU (-x⁻¹.1 + x⁻¹.1) * weilCongruenceW hA * A.weilCongruenceU x.1 *
-              weilCongruenceW hA * A.weilCongruenceU (x⁻¹.1 + -x⁻¹.1) := by
+        A.weilCongruenceU (-x⁻¹.val) * (A.weilCongruenceU x⁻¹.val * weilCongruenceW hA *
+          A.weilCongruenceU x.val * weilCongruenceW hA * A.weilCongruenceU x⁻¹.val) *
+          A.weilCongruenceU (-x⁻¹.val) =
+          weilCongruenceW hA * A.weilCongruenceU x.val * weilCongruenceW hA := by
+      calc A.weilCongruenceU (-x⁻¹.val) * (A.weilCongruenceU x⁻¹.val * weilCongruenceW hA *
+            A.weilCongruenceU x.val * weilCongruenceW hA * A.weilCongruenceU x⁻¹.val) *
+            A.weilCongruenceU (-x⁻¹.val)
+          = (A.weilCongruenceU (-x⁻¹.val) * A.weilCongruenceU x⁻¹.val) * weilCongruenceW hA *
+              A.weilCongruenceU x.val * weilCongruenceW hA *
+              (A.weilCongruenceU x⁻¹.val * A.weilCongruenceU (-x⁻¹.val)) := by simp only [mul_assoc]
+        _ = A.weilCongruenceU (-x⁻¹.val + x⁻¹.val) * weilCongruenceW hA * A.weilCongruenceU x.val *
+              weilCongruenceW hA * A.weilCongruenceU (x⁻¹.val + -x⁻¹.val) := by
               rw [← weilCongruenceU_add hp_odd.pow hkill, ← weilCongruenceU_add hp_odd.pow hkill]
-        _ = weilCongruenceW hA * A.weilCongruenceU x.1 * weilCongruenceW hA := by
+        _ = weilCongruenceW hA * A.weilCongruenceU x.val * weilCongruenceW hA := by
               rw [neg_add_cancel, add_neg_cancel, weilCongruenceU_zero, one_mul, mul_one]
     exact hL.symm.trans hmul
   ext f z
@@ -712,86 +633,86 @@ theorem weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW {A : FiniteQuadr
   simp only [weilCongruenceU_apply, hwF, weilFourier_apply_eq_sum, Finset.mul_sum]
   rw [Finset.sum_comm]
   have hinner (w : A) :
-      ∑ y : A, expCircle ((x⁻¹.1.val : ℤ) • A.quadratic z) * (A.gaussSum⁻¹ *
+      ∑ y : A, expCircle ((x⁻¹.val.val : ℤ) • A.quadratic z) * (A.gaussSum⁻¹ *
         (expCircle (-A.toFiniteBilinearModule.pairing z y) *
-          (expCircle ((x.1.val : ℤ) • A.quadratic y) *
+          (expCircle ((x.val.val : ℤ) • A.quadratic y) *
             (A.gaussSum⁻¹ * (expCircle (-A.toFiniteBilinearModule.pairing y w) *
-              (expCircle ((x⁻¹.1.val : ℤ) • A.quadratic w) * f w)))))) =
-      (A.gaussSum⁻¹ * A.gaussSum⁻¹ * (A.twist (x.1.val : ℤ)).gaussSum) *
-        (expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.1.val : ℤ) • z) w) * f w) := by
-    let shift : A := (x⁻¹.1.val : ℤ) • (z + w)
+              (expCircle ((x⁻¹.val.val : ℤ) • A.quadratic w) * f w)))))) =
+      (A.gaussSum⁻¹ * A.gaussSum⁻¹ * (A.twist (x.val.val : ℤ)).gaussSum) *
+        (expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.val.val : ℤ) • z) w) * f w) := by
+    let shift : A := (x⁻¹.val.val : ℤ) • (z + w)
     have hterm (y : A) :
-        expCircle ((x⁻¹.1.val : ℤ) • A.quadratic z) * (A.gaussSum⁻¹ *
+        expCircle ((x⁻¹.val.val : ℤ) • A.quadratic z) * (A.gaussSum⁻¹ *
           (expCircle (-A.toFiniteBilinearModule.pairing z y) *
-            (expCircle ((x.1.val : ℤ) • A.quadratic y) *
+            (expCircle ((x.val.val : ℤ) • A.quadratic y) *
               (A.gaussSum⁻¹ * (expCircle (-A.toFiniteBilinearModule.pairing y w) *
-                (expCircle ((x⁻¹.1.val : ℤ) • A.quadratic w) * f w)))))) =
+                (expCircle ((x⁻¹.val.val : ℤ) • A.quadratic w) * f w)))))) =
         (A.gaussSum⁻¹ * A.gaussSum⁻¹ *
-          (expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.1.val : ℤ) • z) w) * f w)) *
-          expCircle ((x.1.val : ℤ) • A.quadratic (y - shift)) := by
+          (expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.val.val : ℤ) • z) w) * f w)) *
+          expCircle ((x.val.val : ℤ) • A.quadratic (y - shift)) := by
       have hqkill : ∀ u : A, (p ^ k) • A.quadratic u = 0 :=
         fun u ↦ A.nsmul_quadratic_of_odd hp_odd.pow u (hkill u)
       have hpkill : ∀ u v : A, (p ^ k) • A.toFiniteBilinearModule.pairing u v = 0 := fun u v ↦ by
         rw [← map_nsmul, hkill, map_zero]
       have hquad :
-          (x.1.val : ℤ) • A.quadratic (y - shift) =
-            (x.1.val : ℤ) • A.quadratic y - A.toFiniteBilinearModule.pairing z y -
-              A.toFiniteBilinearModule.pairing y w + (x⁻¹.1.val : ℤ) • A.quadratic z +
-              (x⁻¹.1.val : ℤ) • A.quadratic w +
-              A.toFiniteBilinearModule.pairing ((x⁻¹.1.val : ℤ) • z) w := by
+          (x.val.val : ℤ) • A.quadratic (y - shift) =
+            (x.val.val : ℤ) • A.quadratic y - A.toFiniteBilinearModule.pairing z y -
+              A.toFiniteBilinearModule.pairing y w + (x⁻¹.val.val : ℤ) • A.quadratic z +
+              (x⁻¹.val.val : ℤ) • A.quadratic w +
+              A.toFiniteBilinearModule.pairing ((x⁻¹.val.val : ℤ) • z) w := by
         rw [sub_eq_add_neg, QuadraticMap.map_add A.quadratic, A.quadratic.map_neg,
           A.polar_eq_pairing, A.toFiniteBilinearModule.pairing_neg_right, smul_add, smul_add,
           smul_neg]
         have hqshift :
-            (x.1.val : ℤ) • A.quadratic shift = (x⁻¹.1.val : ℤ) • A.quadratic (z + w) := by
+            (x.val.val : ℤ) • A.quadratic shift = (x⁻¹.val.val : ℤ) • A.quadratic (z + w) := by
           dsimp [shift]
           rw [QuadraticMap.map_smul, smul_smul]
           refine zsmul_eq_of_int_modEq (hqkill (z + w)) ?_
           push_cast; simp
-        have hpshift : (x.1.val : ℤ) • A.toFiniteBilinearModule.pairing y shift =
+        have hpshift : (x.val.val : ℤ) • A.toFiniteBilinearModule.pairing y shift =
             A.toFiniteBilinearModule.pairing z y + A.toFiniteBilinearModule.pairing y w := by
           dsimp [shift]
           rw [map_zsmul (A.toFiniteBilinearModule.pairing y), ← mul_zsmul]
-          have h1 : ((x.1.val * x⁻¹.1.val : ℤ) : ZMod (p ^ k)) = ((1 : ℤ) : ZMod (p ^ k)) := by
+          have h1 : ((x.val.val * x⁻¹.val.val : ℤ) : ZMod (p ^ k)) = ((1 : ℤ) : ZMod (p ^ k)) := by
             push_cast; simp
           rw [zsmul_eq_of_int_modEq (hpkill y (z + w)) h1, one_zsmul,
             A.toFiniteBilinearModule.pairing_add_right, A.toFiniteBilinearModule.pairing_comm y z]
-        have hpzw : (x⁻¹.1.val : ℤ) • A.toFiniteBilinearModule.pairing z w =
-            A.toFiniteBilinearModule.pairing ((x⁻¹.1.val : ℤ) • z) w := by
-          rw [A.toFiniteBilinearModule.pairing_comm ((x⁻¹.1.val : ℤ) • z) w,
+        have hpzw : (x⁻¹.val.val : ℤ) • A.toFiniteBilinearModule.pairing z w =
+            A.toFiniteBilinearModule.pairing ((x⁻¹.val.val : ℤ) • z) w := by
+          rw [A.toFiniteBilinearModule.pairing_comm ((x⁻¹.val.val : ℤ) • z) w,
             map_zsmul (A.toFiniteBilinearModule.pairing w),
             A.toFiniteBilinearModule.pairing_comm z w]
         rw [hqshift, hpshift, QuadraticMap.map_add A.quadratic, A.polar_eq_pairing, smul_add,
           smul_add, hpzw]
         abel
-      calc expCircle ((x⁻¹.1.val : ℤ) • A.quadratic z) * (A.gaussSum⁻¹ *
+      calc expCircle ((x⁻¹.val.val : ℤ) • A.quadratic z) * (A.gaussSum⁻¹ *
             (expCircle (-A.toFiniteBilinearModule.pairing z y) *
-              (expCircle ((x.1.val : ℤ) • A.quadratic y) *
+              (expCircle ((x.val.val : ℤ) • A.quadratic y) *
                 (A.gaussSum⁻¹ * (expCircle (-A.toFiniteBilinearModule.pairing y w) *
-                  (expCircle ((x⁻¹.1.val : ℤ) • A.quadratic w) * f w))))))
+                  (expCircle ((x⁻¹.val.val : ℤ) • A.quadratic w) * f w))))))
           = (A.gaussSum⁻¹ * A.gaussSum⁻¹ * f w) *
-              (expCircle ((x⁻¹.1.val : ℤ) • A.quadratic z) *
+              (expCircle ((x⁻¹.val.val : ℤ) • A.quadratic z) *
                 expCircle (-A.toFiniteBilinearModule.pairing z y) *
-                expCircle ((x.1.val : ℤ) • A.quadratic y) *
+                expCircle ((x.val.val : ℤ) • A.quadratic y) *
                 expCircle (-A.toFiniteBilinearModule.pairing y w) *
-                expCircle ((x⁻¹.1.val : ℤ) • A.quadratic w)) := by ring
+                expCircle ((x⁻¹.val.val : ℤ) • A.quadratic w)) := by ring
         _ = (A.gaussSum⁻¹ * A.gaussSum⁻¹ * f w) *
-              expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.1.val : ℤ) • z) w +
-                (x.1.val : ℤ) • A.quadratic (y - shift)) := by
+              expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.val.val : ℤ) • z) w +
+                (x.val.val : ℤ) • A.quadratic (y - shift)) := by
             simp only [← AddChar.map_add_eq_mul]
             congr 2
             rw [hquad]
             abel
         _ = (A.gaussSum⁻¹ * A.gaussSum⁻¹ *
-              (expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.1.val : ℤ) • z) w) * f w)) *
-              expCircle ((x.1.val : ℤ) • A.quadratic (y - shift)) := by
+              (expCircle (-A.toFiniteBilinearModule.pairing ((x⁻¹.val.val : ℤ) • z) w) * f w)) *
+              expCircle ((x.val.val : ℤ) • A.quadratic (y - shift)) := by
             rw [AddChar.map_add_eq_mul]; ring
     simp_rw [hterm, ← Finset.mul_sum]
     rw [mul_right_comm]
     congr 1
     congr 1
-    have hgtw : (A.twist (x.1.val : ℤ)).gaussSum =
-        ∑ y : A, expCircle ((x.1.val : ℤ) • A.quadratic y) := by
+    have hgtw : (A.twist (x.val.val : ℤ)).gaussSum =
+        ∑ y : A, expCircle ((x.val.val : ℤ) • A.quadratic y) := by
       rw [gaussSum_twist_natCast, scaledGaussSum_eq_sum]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       rw [natCast_zsmul]
@@ -800,7 +721,7 @@ theorem weilCongruenceW_mul_weilCongruenceU_mul_weilCongruenceW {A : FiniteQuadr
     exact Fintype.sum_equiv e _ _ fun y ↦ rfl
   simp_rw [hinner, ← Finset.mul_sum]
   rw [weilCongruenceD_apply, hwF, weilFourier_apply_eq_sum]
-  have hrat : A.gaussSum⁻¹ * A.gaussSum⁻¹ * (A.twist (x.1.val : ℤ)).gaussSum =
+  have hrat : A.gaussSum⁻¹ * A.gaussSum⁻¹ * (A.twist (x.val.val : ℤ)).gaussSum =
       A.weilTwistRatio x * A.gaussSum⁻¹ := by
     rw [weilTwistRatio]; field_simp
   rw [hrat, mul_assoc, natCast_zsmul]

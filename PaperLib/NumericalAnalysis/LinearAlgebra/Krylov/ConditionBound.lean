@@ -65,6 +65,12 @@ $L \in M_{m \times n}(\mathbb{K})$:
 - `Matrix.exists_energyNorm_equiv_and_cg_l2_sharp_fin_two`,
   `Matrix.exists_fullRank_gram_cond_three_fin_two`,
   `Matrix.exists_rank_deficient_not_posDef_gram_fin_two`.
+
+## References
+
+* Felix Bartel, Alexander D. Gilbert, Frances Y. Kuo, Ian H. Sloan, *Minimal Subsampled Rank-1
+  Lattices for Multivariate Approximation with Optimal Convergence Rate*, arXiv:2506.07729
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +144,7 @@ theorem sub_one_div_add_one_pow_le_exp {x : ℝ} (hx : 1 ≤ x) (i : ℕ) :
   calc
     ((x - 1) / (x + 1)) ^ i ≤ Real.exp (-2 / x) ^ i :=
       pow_le_pow_left₀ hnn (sub_one_div_add_one_le_exp_neg_two_div hx) i
-    _ = Real.exp ((i : ℝ) * (-2 / x)) := (Real.exp_nat_mul (-2 / x) i).symm
+    _ = Real.exp ((i : ℝ) * (-2 / x)) := (exp_natCast_mul i (-2 / x)).symm
     _ = Real.exp (-(2 * (i : ℝ)) / x) := by congr 1; ring
 
 end Real

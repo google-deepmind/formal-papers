@@ -29,6 +29,11 @@ coordinatewise periodic subsets of `ℕ` in dilated orthant simplices
   `MeasureTheory.tendsto_coordProdCount_orthantSimplex_div_card`,
   `MeasureTheory.tendsto_card_posOrthantSimplexLattice_filter_div_card_pos`, and 1D corollaries on
   `Finset.Iic ⌊x⌋₊` and `Finset.Icc 1 ⌊x⌋₊`.
+
+## References
+
+* Boris Bukh, Ting-Wei Chao, *Sharp density bounds on the finite field Kakeya problem*,
+  arXiv:2108.00074 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -8,7 +8,8 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Topology.MetricSpace.PiNat
 import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
-import TauCeti.Probability.Ergodic.BernoulliShift
+import TauCeti.Probability.Ergodic.Bernoulli.Action
+import TauCeti.Probability.Ergodic.Bernoulli.Shift
 
 /-!
 # Shapira's Open-Cover Entropy Formula and Scale–Cover Sandwich
@@ -59,10 +60,10 @@ private lemma disjointify_on_base {S : Set X} (hS_meas : MeasurableSet S)
   classical
   let e : Fin 𝒢.card ≃ 𝒢 := (Fintype.equivFinOfCardEq (Fintype.card_coe 𝒢)).symm
   let D : Fin 𝒢.card → Set X := fun r ↦
-    (S ∩ (e r).1) \ ⋃ (j : Fin 𝒢.card) (_ : j < r), (e j).1
+    (S ∩ (e r).val) \ ⋃ (j : Fin 𝒢.card) (_ : j < r), (e j).val
   have hD_meas : ∀ r, MeasurableSet (D r) := fun r ↦
-    (hS_meas.inter (h𝒢_meas _ (e r).2)).diff
-      (MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦ h𝒢_meas _ (e j).2)
+    (hS_meas.inter (h𝒢_meas _ (e r).property)).diff
+      (MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦ h𝒢_meas _ (e j).property)
   have hD_disj : Pairwise (Disjoint on D) := fun r₁ r₂ hne ↦ by
     rcases lt_or_gt_of_ne hne with hlt | hgt
     · exact Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ hx₂.2 (Set.mem_iUnion₂.mpr ⟨r₁, hlt, hx₁.1.2⟩)
@@ -71,12 +72,12 @@ private lemma disjointify_on_base {S : Set X} (hS_meas : MeasurableSet S)
     refine Set.Subset.antisymm
       (Set.iUnion_subset fun _ ↦ Set.sdiff_subset.trans Set.inter_subset_left) fun x hxS ↦ ?_
     obtain ⟨E, hE, hxE⟩ := Set.mem_iUnion₂.mp (hS_sub hxS)
-    have hex : ∃ m : ℕ, ∃ hm : m < 𝒢.card, x ∈ (e ⟨m, hm⟩).1 :=
-      ⟨(e.symm ⟨E, hE⟩).1, (e.symm ⟨E, hE⟩).2, by simpa using hxE⟩
+    have hex : ∃ m : ℕ, ∃ hm : m < 𝒢.card, x ∈ (e ⟨m, hm⟩).val :=
+      ⟨(e.symm ⟨E, hE⟩).val, (e.symm ⟨E, hE⟩).isLt, by simpa using hxE⟩
     refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, (Nat.find_spec hex).1⟩,
       ⟨hxS, (Nat.find_spec hex).2⟩, ?_⟩
     simp only [Set.mem_iUnion, not_exists]
-    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.2, hxj⟩) hj
+    exact fun j hj hxj ↦ Nat.not_lt.mpr (Nat.find_min' hex ⟨j.isLt, hxj⟩) hj
   let Ps : Finset (Set X) := Finset.univ.image D
   refine ⟨Ps, ?_, ?_, ?_, ?_, ?_⟩
   · intro P hP
@@ -91,7 +92,7 @@ private lemma disjointify_on_base {S : Set X} (hS_meas : MeasurableSet S)
   · exact Finset.card_image_le.trans (by rw [Finset.card_univ, Fintype.card_fin])
   · intro P hP
     obtain ⟨r, -, rfl⟩ := Finset.mem_image.mp hP
-    exact ⟨(e r).1, (e r).2, Set.sdiff_subset.trans Set.inter_subset_right⟩
+    exact ⟨(e r).val, (e r).property, Set.sdiff_subset.trans Set.inter_subset_right⟩
 
 /-- **Single-stage Ornstein–Weiss / Shapira tower upgrade**:
 Given an existing `PaintedTowerFamily e 𝒰 K` on a countably separated non-atomic probability space
@@ -222,7 +223,7 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
   obtain ⟨n', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn1)
   have h𝒢_meas : ∀ E ∈ 𝒢, MeasurableSet E := fun E hE ↦ by
     obtain ⟨U, hU, rfl⟩ := mem_dynSetCover_succ_iff.mp (h𝒢_sub (Finset.mem_coe.mpr hE))
-    exact MeasurableSet.iInter fun k ↦ e.measurable.iterate k.1 (h𝒰_meas (U k) (hU k))
+    exact MeasurableSet.iInter fun k ↦ e.measurable.iterate k.val (h𝒰_meas (U k) (hU k))
   let G_u : Set X := ⋃ E ∈ 𝒢, E
   have hGu_meas : MeasurableSet G_u := MeasurableSet.biUnion (Finset.countable_toSet _) h𝒢_meas
   have hGu_ge : 2 * α ≤ μ.real G_u := by
@@ -244,46 +245,47 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
       div_le_div_of_nonneg_right hGgood_ge (by positivity)
     exact this.trans hS_ge_raw
   have hS_ret_symm : Pairwise fun i j : Fin (n' + 1) ↦
-      Disjoint ((e.symm : X → X)^[i.1] ⁻¹' S_new) ((e.symm : X → X)^[j.1] ⁻¹' S_new) := by
+      Disjoint ((e.symm : X → X)^[i.val] ⁻¹' S_new) ((e.symm : X → X)^[j.val] ⁻¹' S_new) := by
     intro i j hij
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact (this hij.symm (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hij.symm))).symm
     refine Set.disjoint_left.mpr fun z hzi hzj ↦ ?_
-    let w : X := (e.symm : X → X)^[j.1] z
+    let w : X := (e.symm : X → X)^[j.val] z
     have hw0 : w ∈ (e : X → X)^[0] ⁻¹' S_new := hzj
-    have hwd : w ∈ (e : X → X)^[j.1 - i.1] ⁻¹' S_new := by
-      change (e : X → X)^[j.1 - i.1] ((e.symm : X → X)^[j.1] z) ∈ S_new
+    have hwd : w ∈ (e : X → X)^[j.val - i.val] ⁻¹' S_new := by
+      change (e : X → X)^[j.val - i.val] ((e.symm : X → X)^[j.val] z) ∈ S_new
       have hrinv : Function.LeftInverse (e : X → X) (e.symm : X → X) := e.right_inv
-      have hstep : (e : X → X)^[j.1 - i.1] ((e.symm : X → X)^[j.1] z) =
-          (e.symm : X → X)^[i.1] z := by
-        have hj_eq : j.1 = (j.1 - i.1) + i.1 := (Nat.sub_add_cancel hlt.le).symm
-        calc (e : X → X)^[j.1 - i.1] ((e.symm : X → X)^[j.1] z)
-            = (e : X → X)^[j.1 - i.1] ((e.symm : X → X)^[(j.1 - i.1) + i.1] z) := by
+      have hstep : (e : X → X)^[j.val - i.val] ((e.symm : X → X)^[j.val] z) =
+          (e.symm : X → X)^[i.val] z := by
+        have hj_eq : j.val = (j.val - i.val) + i.val := (Nat.sub_add_cancel hlt.le).symm
+        calc (e : X → X)^[j.val - i.val] ((e.symm : X → X)^[j.val] z)
+            = (e : X → X)^[j.val - i.val] ((e.symm : X → X)^[(j.val - i.val) + i.val] z) := by
               rw [← hj_eq]
-          _ = (e : X → X)^[j.1 - i.1]
-                ((e.symm : X → X)^[j.1 - i.1] ((e.symm : X → X)^[i.1] z)) := by
+          _ = (e : X → X)^[j.val - i.val]
+                ((e.symm : X → X)^[j.val - i.val] ((e.symm : X → X)^[i.val] z)) := by
               rw [Function.iterate_add_apply]
-          _ = (e.symm : X → X)^[i.1] z := hrinv.iterate (j.1 - i.1) ((e.symm : X → X)^[i.1] z)
+          _ = (e.symm : X → X)^[i.val] z :=
+              hrinv.iterate (j.val - i.val) ((e.symm : X → X)^[i.val] z)
       rw [hstep]
       exact hzi
-    have hne_idx : (⟨0, Nat.succ_pos n'⟩ : Fin (n' + 1)) ≠ ⟨j.1 - i.1, by omega⟩ :=
+    have hne_idx : (⟨0, Nat.succ_pos n'⟩ : Fin (n' + 1)) ≠ ⟨j.val - i.val, by omega⟩ :=
       fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega
     exact Set.disjoint_left.mp (hS_ret_fwd hne_idx) hw0 hwd
   obtain ⟨Ps_new, hPs_meas, hPs_disj, hPs_union, hPs_card, hPs_subE⟩ :=
     disjointify_on_base hS_meas h𝒢_meas (hS_sub_good.trans Set.inter_subset_left)
-  choose Eof hEof hPsubE using fun (P : Ps_new) ↦ hPs_subE P.1 P.2
+  choose Eof hEof hPsubE using fun (P : Ps_new) ↦ hPs_subE P.val P.property
   choose wordNew hwordNew_mem hwordNew_eq using fun (P : Ps_new) ↦
     mem_dynSetCover_succ_iff.mp (h𝒢_sub (Finset.mem_coe.mpr (hEof P)))
-  let T_new : Set X := ⋃ j : Fin (n' + 1), (e.symm : X → X)^[j.1] ⁻¹' S_new
+  let T_new : Set X := ⋃ j : Fin (n' + 1), (e.symm : X → X)^[j.val] ⁻¹' S_new
   have hTnew_meas : MeasurableSet T_new :=
-    MeasurableSet.iUnion fun j ↦ e.symm.measurable.iterate j.1 hS_meas
-  let Kill : Fin K → Set X := fun s ↦ ⋃ i : Fin (T.height s), (e : X → X)^[i.1] ⁻¹' T_new
+    MeasurableSet.iUnion fun j ↦ e.symm.measurable.iterate j.val hS_meas
+  let Kill : Fin K → Set X := fun s ↦ ⋃ i : Fin (T.height s), (e : X → X)^[i.val] ⁻¹' T_new
   have hKill_meas : ∀ s, MeasurableSet (Kill s) := fun s ↦
-    MeasurableSet.iUnion fun i ↦ e.measurable.iterate i.1 hTnew_meas
+    MeasurableSet.iUnion fun i ↦ e.measurable.iterate i.val hTnew_meas
   let piecesTrim : Fin K → Finset (Set X) := fun s ↦ (T.pieces s).image fun P ↦ P \ Kill s
   have hTrim_orig : ∀ (s : Fin K) (P' : piecesTrim s),
-      ∃ P : T.pieces s, P'.1 = P.1 \ Kill s := fun s P' ↦ by
-    obtain ⟨P, hP, heq⟩ := Finset.mem_image.mp P'.2
+      ∃ P : T.pieces s, P'.val = P.val \ Kill s := fun s P' ↦ by
+    obtain ⟨P, hP, heq⟩ := Finset.mem_image.mp P'.property
     exact ⟨⟨P, hP⟩, heq.symm⟩
   choose origP horigP using hTrim_orig
   have hTrim_base_eq : ∀ s : Fin K, (⋃ P' ∈ piecesTrim s, P') = T.base s \ Kill s := fun s ↦ by
@@ -311,10 +313,10 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
   let word' : ∀ (s : Fin (K + 1)) (_ : pieces' s), Fin (height' s) → Set X :=
     Fin.lastCases
       (motive := fun s ↦ pieces' s → Fin (height' s) → Set X)
-      (fun P j ↦ wordNew ⟨P.1, by simpa [pieces'] using P.2⟩
-        ⟨j.1, by simpa [height'] using j.2⟩)
-      (fun s P' j ↦ T.word s (origP s ⟨P'.1, by simpa [pieces'] using P'.2⟩)
-        ⟨j.1, by simpa [height'] using j.2⟩)
+      (fun P j ↦ wordNew ⟨P.val, by simpa [pieces'] using P.property⟩
+        ⟨j.val, by simpa [height'] using j.isLt⟩)
+      (fun s P' j ↦ T.word s (origP s ⟨P'.val, by simpa [pieces'] using P'.property⟩)
+        ⟨j.val, by simpa [height'] using j.isLt⟩)
   have hword'_mem : ∀ s P j, word' s P j ∈ 𝒰 :=
     Fin.lastCases
       (fun P j ↦ by
@@ -323,50 +325,51 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
       (fun s P' j ↦ by
         simp only [word', Fin.lastCases_castSucc]
         exact T.word_mem s _ _)
-  have hpiece'_sub : ∀ s (P : pieces' s) j, P.1 ⊆ (e : X → X)^[j.1] ⁻¹' word' s P j :=
+  have hpiece'_sub : ∀ s (P : pieces' s) j, P.val ⊆ (e : X → X)^[j.val] ⁻¹' word' s P j :=
     Fin.lastCases
       (fun P j x hx ↦ by
         simp only [word', Fin.lastCases_last]
-        let P0 : Ps_new := ⟨P.1, by simpa [pieces'] using P.2⟩
+        let P0 : Ps_new := ⟨P.val, by simpa [pieces'] using P.property⟩
         have hxE : x ∈ Eof P0 := hPsubE P0 hx
         rw [hwordNew_eq P0] at hxE
-        exact Set.mem_iInter.mp hxE ⟨j.1, by simpa [height'] using j.2⟩)
+        exact Set.mem_iInter.mp hxE ⟨j.val, by simpa [height'] using j.isLt⟩)
       (fun s P' j x hx ↦ by
         simp only [word', Fin.lastCases_castSucc]
-        let P0 : piecesTrim s := ⟨P'.1, by simpa [pieces'] using P'.2⟩
-        exact T.piece_sub s (origP s P0) ⟨j.1, by simpa [height'] using j.2⟩
+        let P0 : piecesTrim s := ⟨P'.val, by simpa [pieces'] using P'.property⟩
+        exact T.piece_sub s (origP s P0) ⟨j.val, by simpa [height'] using j.isLt⟩
           ((horigP s P0 ▸ hx).1))
   have hbase'_ret : ∀ s, Pairwise fun i j : Fin (height' s) ↦
-      Disjoint ((e.symm : X → X)^[i.1] ⁻¹' (⋃ P ∈ pieces' s, P))
-               ((e.symm : X → X)^[j.1] ⁻¹' (⋃ P ∈ pieces' s, P)) :=
+      Disjoint ((e.symm : X → X)^[i.val] ⁻¹' (⋃ P ∈ pieces' s, P))
+               ((e.symm : X → X)^[j.val] ⁻¹' (⋃ P ∈ pieces' s, P)) :=
     Fin.lastCases
       (fun i j hij ↦ by
         simp only [pieces', Fin.lastCases_last, hPs_union]
-        let i0 : Fin (n' + 1) := ⟨i.1, by simpa [height'] using i.2⟩
-        let j0 : Fin (n' + 1) := ⟨j.1, by simpa [height'] using j.2⟩
+        let i0 : Fin (n' + 1) := ⟨i.val, by simpa [height'] using i.isLt⟩
+        let j0 : Fin (n' + 1) := ⟨j.val, by simpa [height'] using j.isLt⟩
         have hne0 : i0 ≠ j0 := fun h ↦ hij (Fin.ext (congrArg (Fin.val (n := n' + 1)) h))
         exact hS_ret_symm hne0)
       (fun s i j hij ↦ by
         simp only [pieces', Fin.lastCases_castSucc, hTrim_base_eq]
-        let i0 : Fin (T.height s) := ⟨i.1, by simpa [height'] using i.2⟩
-        let j0 : Fin (T.height s) := ⟨j.1, by simpa [height'] using j.2⟩
+        let i0 : Fin (T.height s) := ⟨i.val, by simpa [height'] using i.isLt⟩
+        let j0 : Fin (T.height s) := ⟨j.val, by simpa [height'] using j.isLt⟩
         have hne0 : i0 ≠ j0 := fun h ↦ hij (Fin.ext (congrArg (Fin.val (n := T.height s)) h))
         exact (T.base_returnFree s hne0).mono
           (Set.preimage_mono (Set.sdiff_subset.trans (PaintedTowerFamily.base_def T s).subset))
           (Set.preimage_mono (Set.sdiff_subset.trans (PaintedTowerFamily.base_def T s).subset)))
   have hTrim_disj_new : ∀ s : Fin K,
-      Disjoint (⋃ j : Fin (T.height s), (e.symm : X → X)^[j.1] ⁻¹' (T.base s \ Kill s)) T_new := by
+      Disjoint (⋃ j : Fin (T.height s), (e.symm : X → X)^[j.val] ⁻¹' (T.base s \ Kill s))
+        T_new := by
     intro s
     refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
     obtain ⟨j, hzj⟩ := Set.mem_iUnion.mp hz1
-    have hnotKill : (e.symm : X → X)^[j.1] z ∉ Kill s := hzj.2
+    have hnotKill : (e.symm : X → X)^[j.val] z ∉ Kill s := hzj.2
     refine hnotKill (Set.mem_iUnion.mpr ⟨j, ?_⟩)
-    change (e : X → X)^[j.1] ((e.symm : X → X)^[j.1] z) ∈ T_new
+    change (e : X → X)^[j.val] ((e.symm : X → X)^[j.val] z) ∈ T_new
     have hrinv : Function.LeftInverse (e : X → X) (e.symm : X → X) := e.right_inv
-    rwa [hrinv.iterate j.1 z]
+    rwa [hrinv.iterate j.val z]
   have htowers'_disj : Pairwise fun s₁ s₂ : Fin (K + 1) ↦
-      Disjoint (⋃ j : Fin (height' s₁), (e.symm : X → X)^[j.1] ⁻¹' (⋃ P ∈ pieces' s₁, P))
-               (⋃ j : Fin (height' s₂), (e.symm : X → X)^[j.1] ⁻¹' (⋃ P ∈ pieces' s₂, P)) := by
+      Disjoint (⋃ j : Fin (height' s₁), (e.symm : X → X)^[j.val] ⁻¹' (⋃ P ∈ pieces' s₁, P))
+               (⋃ j : Fin (height' s₂), (e.symm : X → X)^[j.val] ⁻¹' (⋃ P ∈ pieces' s₂, P)) := by
     refine Fin.lastCases ?_ ?_
     · refine Fin.lastCases (fun hne ↦ absurd rfl hne) fun s₂ _ ↦ ?_
       simp only [height', pieces', Fin.lastCases_last, Fin.lastCases_castSucc,
@@ -375,8 +378,8 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
       obtain ⟨j₁, hj₁⟩ := Set.mem_iUnion.mp hz1
       obtain ⟨j₂, hj₂⟩ := Set.mem_iUnion.mp hz2
       exact Set.disjoint_left.mp (hTrim_disj_new s₂)
-        (Set.mem_iUnion.mpr ⟨⟨j₂.1, by simpa using j₂.2⟩, hj₂⟩)
-        (Set.mem_iUnion.mpr ⟨⟨j₁.1, by simpa using j₁.2⟩, hj₁⟩)
+        (Set.mem_iUnion.mpr ⟨⟨j₂.val, by simpa using j₂.isLt⟩, hj₂⟩)
+        (Set.mem_iUnion.mpr ⟨⟨j₁.val, by simpa using j₁.isLt⟩, hj₁⟩)
     · intro s₁
       refine Fin.lastCases (fun _ ↦ ?_) (fun s₂ hne ↦ ?_)
       · simp only [height', pieces', Fin.lastCases_last, Fin.lastCases_castSucc,
@@ -385,17 +388,17 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
         obtain ⟨j₁, hj₁⟩ := Set.mem_iUnion.mp hz1
         obtain ⟨j₂, hj₂⟩ := Set.mem_iUnion.mp hz2
         exact Set.disjoint_left.mp (hTrim_disj_new s₁)
-          (Set.mem_iUnion.mpr ⟨⟨j₁.1, by simpa using j₁.2⟩, hj₁⟩)
-          (Set.mem_iUnion.mpr ⟨⟨j₂.1, by simpa using j₂.2⟩, hj₂⟩)
+          (Set.mem_iUnion.mpr ⟨⟨j₁.val, by simpa using j₁.isLt⟩, hj₁⟩)
+          (Set.mem_iUnion.mpr ⟨⟨j₂.val, by simpa using j₂.isLt⟩, hj₂⟩)
       · simp only [height', pieces', Fin.lastCases_castSucc, hTrim_base_eq]
         have hsne : s₁ ≠ s₂ := fun h ↦ hne (congrArg Fin.castSucc h)
         refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
         obtain ⟨j₁, hj₁⟩ := Set.mem_iUnion.mp hz1
         obtain ⟨j₂, hj₂⟩ := Set.mem_iUnion.mp hz2
         exact Set.disjoint_left.mp (T.towers_disj hsne)
-          (Set.mem_iUnion.mpr ⟨⟨j₁.1, by simpa using j₁.2⟩,
+          (Set.mem_iUnion.mpr ⟨⟨j₁.val, by simpa using j₁.isLt⟩,
             (PaintedTowerFamily.base_def T s₁ ▸ hj₁.1 : _ ∈ ⋃ P ∈ T.pieces s₁, P)⟩)
-          (Set.mem_iUnion.mpr ⟨⟨j₂.1, by simpa using j₂.2⟩,
+          (Set.mem_iUnion.mpr ⟨⟨j₂.val, by simpa using j₂.isLt⟩,
             (PaintedTowerFamily.base_def T s₂ ▸ hj₂.1 : _ ∈ ⋃ P ∈ T.pieces s₂, P)⟩)
   let T' : PaintedTowerFamily e 𝒰 (K + 1) :=
     { height := height'
@@ -423,17 +426,17 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
     have hpos_h : (0 : ℝ) < T'.height s := Nat.cast_pos.mpr (T'.height_pos s)
     have hdisj_r :
         ((Finset.univ : Finset (Fin (T'.height s))) : Set (Fin (T'.height s))).PairwiseDisjoint
-        (fun j : Fin (T'.height s) ↦ (e.symm : X → X)^[j.1] ⁻¹' T'.base s) :=
+        (fun j : Fin (T'.height s) ↦ (e.symm : X → X)^[j.val] ⁻¹' T'.base s) :=
       fun _ _ _ _ hne ↦ T'.base_returnFree s hne
     have hmeas_r : ∀ j ∈ (Finset.univ : Finset (Fin (T'.height s))),
-        MeasurableSet ((e.symm : X → X)^[j.1] ⁻¹' T'.base s) := fun j _ ↦
-      e.symm.measurable.iterate j.1 (T'.measurableSet_base s)
+        MeasurableSet ((e.symm : X → X)^[j.val] ⁻¹' T'.base s) := fun j _ ↦
+      e.symm.measurable.iterate j.val (T'.measurableSet_base s)
     have hbi := measureReal_biUnion_finset (μ := μ) hdisj_r hmeas_r
-    have hcongr : ∑ j : Fin (T'.height s), μ.real ((e.symm : X → X)^[j.1] ⁻¹' T'.base s) =
+    have hcongr : ∑ j : Fin (T'.height s), μ.real ((e.symm : X → X)^[j.val] ⁻¹' T'.base s) =
         (T'.height s : ℝ) * μ.real (T'.base s) := by
       have hterm : ∀ j : Fin (T'.height s),
-          μ.real ((e.symm : X → X)^[j.1] ⁻¹' T'.base s) = μ.real (T'.base s) := fun j ↦ by
-        have hpre := (hmp_symm.iterate j.1).measure_preimage
+          μ.real ((e.symm : X → X)^[j.val] ⁻¹' T'.base s) = μ.real (T'.base s) := fun j ↦ by
+        have hpre := (hmp_symm.iterate j.val).measure_preimage
           (T'.measurableSet_base s).nullMeasurableSet
         simp [Measure.real, hpre]
       rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_const, Finset.card_univ,
@@ -450,7 +453,7 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
       rw [PaintedTowerFamily.mem_tower_iff, PaintedTowerFamily.base_def]
       simp only [T', height', pieces', Fin.lastCases_last, hPs_union]
       obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hz
-      exact ⟨⟨j.1, by simp [j.2]⟩, hj⟩
+      exact ⟨⟨j.val, by simp [j.isLt]⟩, hj⟩
     have hloss_sub : (T.covered ∪ (T_new ∩ Uncov)) ⊆ T'.covered ∪ (Bdry1 ∪ Bdry2) := by
       intro z hz
       by_cases hzT' : z ∈ T'.covered
@@ -459,7 +462,7 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
       · have hz_not_new : z ∉ T_new := fun h ↦ hzT' (hTnew_sub_T' h)
         obtain ⟨s, hzs⟩ := (PaintedTowerFamily.mem_covered_iff T).mp hzOld
         obtain ⟨i, hzi⟩ := (PaintedTowerFamily.mem_tower_iff T s).mp hzs
-        let x : X := (e.symm : X → X)^[i.1] z
+        let x : X := (e.symm : X → X)^[i.val] z
         have hx_base : x ∈ T.base s := hzi
         have his_le_M : T.height s ≤ M_prev :=
           Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ s)
@@ -468,44 +471,45 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
           refine hzT' ((PaintedTowerFamily.mem_covered_iff T').mpr ⟨Fin.castSucc s, ?_⟩)
           rw [PaintedTowerFamily.mem_tower_iff, PaintedTowerFamily.base_def]
           simp only [T', height', pieces', Fin.lastCases_castSucc, hTrim_base_eq]
-          exact ⟨⟨i.1, by simp [i.2]⟩, hx_base, hnk⟩
+          exact ⟨⟨i.val, by simp [i.isLt]⟩, hx_base, hnk⟩
         obtain ⟨i', hi'⟩ := Set.mem_iUnion.mp hx_kill
         obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hi'
-        let y : X := (e.symm : X → X)^[j.1] ((e : X → X)^[i'.1] x)
+        let y : X := (e.symm : X → X)^[j.val] ((e : X → X)^[i'.val] x)
         have hyS : y ∈ S_new := hj
         have hlinv : Function.LeftInverse (e.symm : X → X) (e : X → X) := e.left_inv
         have hrinv : Function.LeftInverse (e : X → X) (e.symm : X → X) := e.right_inv
-        have hz_eq : z = (e : X → X)^[i.1] x := (hrinv.iterate i.1 z).symm
-        have hey_eq : (e : X → X)^[j.1] y = (e : X → X)^[i'.1] x :=
-          hrinv.iterate j.1 ((e : X → X)^[i'.1] x)
-        by_cases hcmp : i.1 + j.1 < i'.1
-        · let d : ℕ := i'.1 - (i.1 + j.1)
-          have hd_lt : d < M_prev := by have := i'.2; omega
+        have hz_eq : z = (e : X → X)^[i.val] x := (hrinv.iterate i.val z).symm
+        have hey_eq : (e : X → X)^[j.val] y = (e : X → X)^[i'.val] x :=
+          hrinv.iterate j.val ((e : X → X)^[i'.val] x)
+        by_cases hcmp : i.val + j.val < i'.val
+        · let d : ℕ := i'.val - (i.val + j.val)
+          have hd_lt : d < M_prev := by have := i'.isLt; omega
           have hedz : (e : X → X)^[d] z = y := by
-            have h1 : (e : X → X)^[j.1] ((e : X → X)^[d] z) = (e : X → X)^[j.1] y := by
+            have h1 : (e : X → X)^[j.val] ((e : X → X)^[d] z) = (e : X → X)^[j.val] y := by
               rw [hey_eq, hz_eq, ← Function.iterate_add_apply, ← Function.iterate_add_apply]
               congr 1; omega
-            exact (e.injective.iterate j.1) h1
+            exact (e.injective.iterate j.val) h1
           exact Or.inr (Or.inl (Set.mem_iUnion₂.mpr ⟨d, Finset.mem_range.mpr hd_lt,
             by simpa [hedz] using hyS⟩))
-        · have hge : i'.1 ≤ i.1 + j.1 := not_lt.mp hcmp
-          let m : ℕ := i.1 + j.1 - i'.1
+        · have hge : i'.val ≤ i.val + j.val := not_lt.mp hcmp
+          let m : ℕ := i.val + j.val - i'.val
           have hzm : (e.symm : X → X)^[m] z = y := by
-            have h1 : (e : X → X)^[i'.1] ((e : X → X)^[m] y) = (e : X → X)^[i'.1] z := by
-              calc (e : X → X)^[i'.1] ((e : X → X)^[m] y)
-                  = (e : X → X)^[i'.1 + m] y := (Function.iterate_add_apply _ _ _ _).symm
-                _ = (e : X → X)^[i.1 + j.1] y := by congr 1; omega
-                _ = (e : X → X)^[i.1] ((e : X → X)^[j.1] y) := Function.iterate_add_apply _ _ _ _
-                _ = (e : X → X)^[i.1] ((e : X → X)^[i'.1] x) := by rw [hey_eq]
-                _ = (e : X → X)^[i'.1] ((e : X → X)^[i.1] x) := by
+            have h1 : (e : X → X)^[i'.val] ((e : X → X)^[m] y) = (e : X → X)^[i'.val] z := by
+              calc (e : X → X)^[i'.val] ((e : X → X)^[m] y)
+                  = (e : X → X)^[i'.val + m] y := (Function.iterate_add_apply _ _ _ _).symm
+                _ = (e : X → X)^[i.val + j.val] y := by congr 1; omega
+                _ = (e : X → X)^[i.val] ((e : X → X)^[j.val] y) :=
+                    Function.iterate_add_apply _ _ _ _
+                _ = (e : X → X)^[i.val] ((e : X → X)^[i'.val] x) := by rw [hey_eq]
+                _ = (e : X → X)^[i'.val] ((e : X → X)^[i.val] x) := by
                     rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, Nat.add_comm]
-                _ = (e : X → X)^[i'.1] z := by rw [← hz_eq]
-            have hmy : (e : X → X)^[m] y = z := (e.injective.iterate i'.1) h1
+                _ = (e : X → X)^[i'.val] z := by rw [← hz_eq]
+            have hmy : (e : X → X)^[m] y = z := (e.injective.iterate i'.val) h1
             rw [← hmy, hlinv.iterate m y]
           by_cases hm_lt : m < n' + 1
           · exact absurd (Set.mem_iUnion.mpr ⟨⟨m, hm_lt⟩, by simpa [hzm] using hyS⟩) hz_not_new
           · let t : ℕ := m - (n' + 1)
-            have ht_lt : t < M_prev := by have := i.2; have := j.2; omega
+            have ht_lt : t < M_prev := by have := i.isLt; have := j.isLt; omega
             have hmt : n' + 1 + t = m := by omega
             exact Or.inr (Or.inr (Set.mem_iUnion₂.mpr ⟨t, Finset.mem_range.mpr ht_lt,
               by simpa [hmt, hzm] using hyS⟩))
@@ -531,35 +535,36 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
     have hgain_ge : (ε / 2) * ((n' + 1 : ℕ) : ℝ) * μ.real S_new ≤ μ.real (T_new ∩ Uncov) := by
       have hdisj_gu :
           ((Finset.univ : Finset (Fin (n' + 1))) : Set (Fin (n' + 1))).PairwiseDisjoint
-          (fun j : Fin (n' + 1) ↦ ((e.symm : X → X)^[j.1] ⁻¹' S_new) ∩ Uncov) :=
+          (fun j : Fin (n' + 1) ↦ ((e.symm : X → X)^[j.val] ⁻¹' S_new) ∩ Uncov) :=
         fun _ _ _ _ hne ↦ (hS_ret_symm hne).mono Set.inter_subset_left Set.inter_subset_left
       have hmeas_gu : ∀ j ∈ (Finset.univ : Finset (Fin (n' + 1))),
-          MeasurableSet (((e.symm : X → X)^[j.1] ⁻¹' S_new) ∩ Uncov) := fun j _ ↦
-        (e.symm.measurable.iterate j.1 hS_meas).inter hUncov_meas
+          MeasurableSet (((e.symm : X → X)^[j.val] ⁻¹' S_new) ∩ Uncov) := fun j _ ↦
+        (e.symm.measurable.iterate j.val hS_meas).inter hUncov_meas
       have heq_gu : (⋃ j ∈ (Finset.univ : Finset (Fin (n' + 1))),
-          ((e.symm : X → X)^[j.1] ⁻¹' S_new) ∩ Uncov) = T_new ∩ Uncov := by
+          ((e.symm : X → X)^[j.val] ⁻¹' S_new) ∩ Uncov) = T_new ∩ Uncov := by
         ext z; simp [T_new, Set.mem_iUnion]
       have hsum_rungs : μ.real (T_new ∩ Uncov) =
-          ∑ j : Fin (n' + 1), μ.real (S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov) := by
+          ∑ j : Fin (n' + 1), μ.real (S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov) := by
         have hbi := measureReal_biUnion_finset (μ := μ) hdisj_gu hmeas_gu
         rw [heq_gu] at hbi; rw [hbi]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hset_eq : ((e.symm : X → X)^[j.1] ⁻¹' S_new) ∩ Uncov =
-            (e.symm : X → X)^[j.1] ⁻¹' (S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov) := by
+        have hset_eq : ((e.symm : X → X)^[j.val] ⁻¹' S_new) ∩ Uncov =
+            (e.symm : X → X)^[j.val] ⁻¹' (S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov) := by
           ext z; simp only [Set.mem_inter_iff, Set.mem_preimage]
           have hrinv : Function.LeftInverse (e : X → X) (e.symm : X → X) := e.right_inv
-          rw [hrinv.iterate j.1 z]
-        have hpre := (hmp_symm.iterate j.1).measure_preimage
-          (hS_meas.inter (e.measurable.iterate j.1 hUncov_meas)).nullMeasurableSet
+          rw [hrinv.iterate j.val z]
+        have hpre := (hmp_symm.iterate j.val).measure_preimage
+          (hS_meas.inter (e.measurable.iterate j.val hUncov_meas)).nullMeasurableSet
         rw [hset_eq]
         simpa [Measure.real] using congrArg ENNReal.toReal hpre
       let fn : Fin (n' + 1) → X → ℝ := fun j x ↦
-        (S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov).indicator (1 : X → ℝ) x
+        (S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov).indicator (1 : X → ℝ) x
       have hfn_int : ∀ j : Fin (n' + 1), Integrable (fn j) μ := fun j ↦
-        (integrable_const (1 : ℝ)).indicator (hS_meas.inter (e.measurable.iterate j.1 hUncov_meas))
+        (integrable_const (1 : ℝ)).indicator
+          (hS_meas.inter (e.measurable.iterate j.val hUncov_meas))
       have hint_each : ∀ j : Fin (n' + 1), ∫ x, fn j x ∂μ =
-          μ.real (S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov) := fun j ↦ by
-        simp [fn, hS_meas.inter (e.measurable.iterate j.1 hUncov_meas)]
+          μ.real (S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov) := fun j ↦ by
+        simp [fn, hS_meas.inter (e.measurable.iterate j.val hUncov_meas)]
       have hptwise_ge : ∀ x : X,
           S_new.indicator (fun _ ↦ (ε / 2) * ((n' + 1 : ℕ) : ℝ)) x ≤
             ∑ j : Fin (n' + 1), fn j x := by
@@ -573,10 +578,10 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
               birkhoffSum e (Uncov.indicator (1 : X → ℝ)) (n' + 1) x := by
             rw [birkhoffSum, Finset.sum_range]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            by_cases hju : (e : X → X)^[j.1] x ∈ Uncov
-            · have hmem : x ∈ S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov := ⟨hxS, hju⟩
+            by_cases hju : (e : X → X)^[j.val] x ∈ Uncov
+            · have hmem : x ∈ S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov := ⟨hxS, hju⟩
               simp [fn, Set.indicator_of_mem hmem, Set.indicator_of_mem hju]
-            · have hmem : x ∉ S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov := fun h ↦ hju h.2
+            · have hmem : x ∉ S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov := fun h ↦ hju h.2
               simp [fn, Set.indicator_of_notMem hmem, Set.indicator_of_notMem hju]
           rw [hbirk_eq]
           have havg : (((n' + 1 : ℕ) : ℝ))⁻¹ *
@@ -586,7 +591,7 @@ private lemma PaintedTowerFamily.upgrade_step [MeasurableSpace.CountablySeparate
           rwa [← mul_assoc, mul_inv_cancel₀ hn_pos.ne', one_mul, mul_comm] at this
         · rw [Set.indicator_of_notMem hxS, Finset.sum_eq_zero]
           intro j _
-          have hmem : x ∉ S_new ∩ (e : X → X)^[j.1] ⁻¹' Uncov := fun h ↦ hxS h.1
+          have hmem : x ∉ S_new ∩ (e : X → X)^[j.val] ⁻¹' Uncov := fun h ↦ hxS h.1
           simp [fn, Set.indicator_of_notMem hmem]
       have hsum_int : ∀ s : Finset (Fin (n' + 1)),
           Integrable (fun x ↦ ∑ j ∈ s, fn j x) μ := fun s ↦ by
@@ -1082,10 +1087,11 @@ theorem exists_nontrivial_katokScaleEntropy_zero_and_pos :
       ⟨fun _ ↦ false, fun _ ↦ true, fun h ↦ by simpa using congrFun h 0⟩,
       ν, inferInstance, shift Bool, 1 / 3, by norm_num, hErgS, fun δ _ hδ1 ↦ ?_⟩
     have hball_cyl : ∀ (n : ℕ) (c : ℕ → Bool),
-        bowenBall (shift Bool) n c (1 / 3) ⊆ {x : ℕ → Bool | ∀ k : Fin n, x k.1 = c k.1} := by
+        bowenBall (shift Bool) n c (1 / 3) ⊆
+          {x : ℕ → Bool | ∀ k : Fin n, x k.val = c k.val} := by
       intro n c x hx k
-      have hd : dist ((shift Bool)^[k.1] x) ((shift Bool)^[k.1] c) < (1 / 2 : ℝ) ^ 0 :=
-        lt_trans (mem_bowenBall_iff.mp hx k.1 k.2) (by norm_num)
+      have hd : dist ((shift Bool)^[k.val] x) ((shift Bool)^[k.val] c) < (1 / 2 : ℝ) ^ 0 :=
+        lt_trans (mem_bowenBall_iff.mp hx k.val k.isLt) (by norm_num)
       have heq0 := PiNat.apply_eq_of_dist_lt hd (le_refl 0)
       have hshift_apply : ∀ (m : ℕ) (y : ℕ → Bool), (shift Bool)^[m] y 0 = y m := by
         intro m
@@ -1094,9 +1100,9 @@ theorem exists_nontrivial_katokScaleEntropy_zero_and_pos :
         | succ m ih => intro y; rw [Function.iterate_succ_apply, ih]; rfl
       simpa only [hshift_apply] using heq0
     have hcyl_meas : ∀ (n : ℕ) (c : ℕ → Bool),
-        ν {x : ℕ → Bool | ∀ k : Fin n, x k.1 = c k.1} = (1 / 2 : ℝ≥0∞) ^ n := by
+        ν {x : ℕ → Bool | ∀ k : Fin n, x k.val = c k.val} = (1 / 2 : ℝ≥0∞) ^ n := by
       intro n c
-      have hset : {x : ℕ → Bool | ∀ k : Fin n, x k.1 = c k.1} =
+      have hset : {x : ℕ → Bool | ∀ k : Fin n, x k.val = c k.val} =
           (Finset.range n : Set ℕ).pi fun k ↦ if k < n then {c k} else Set.univ := by
         ext x; simp only [Set.mem_ofPred_eq, Set.mem_pi, Finset.mem_coe, Finset.mem_range]
         exact ⟨fun h k hk ↦ by simp only [hk, ↓reduceIte, Set.mem_singleton_iff]; exact h ⟨k, hk⟩,
@@ -1133,7 +1139,7 @@ theorem exists_nontrivial_katokScaleEntropy_zero_and_pos :
         have hcov_le : 1 - δ ≤ (S.card : ℝ≥0∞) * (1 / 2 : ℝ≥0∞) ^ n := by
           calc 1 - δ ≤ ν (⋃ c ∈ S, bowenBall (shift Bool) n c (1 / 3)) := hScov.le
             _ ≤ ∑ c ∈ S, ν (bowenBall (shift Bool) n c (1 / 3)) := measure_biUnion_finset_le _ _
-            _ ≤ ∑ c ∈ S, ν {x : ℕ → Bool | ∀ k : Fin n, x k.1 = c k.1} :=
+            _ ≤ ∑ c ∈ S, ν {x : ℕ → Bool | ∀ k : Fin n, x k.val = c k.val} :=
                 Finset.sum_le_sum fun c _ ↦ measure_mono (hball_cyl n c)
             _ = ∑ _c ∈ S, (1 / 2 : ℝ≥0∞) ^ n := Finset.sum_congr rfl fun c _ ↦ hcyl_meas n c
             _ = (S.card : ℝ≥0∞) * (1 / 2 : ℝ≥0∞) ^ n := by rw [Finset.sum_const, nsmul_eq_mul]
@@ -1144,7 +1150,7 @@ theorem exists_nontrivial_katokScaleEntropy_zero_and_pos :
           have := ENNReal.toReal_mono hfin hcov_le
           simpa [ENNReal.toReal_mul, ENNReal.toReal_pow] using this
         have hpow_eq : (1 / 2 : ℝ) ^ n = (Real.exp ((n : ℝ) * Real.log 2))⁻¹ := by
-          rw [Real.exp_nat_mul, Real.exp_log zero_lt_two, one_div, inv_pow]
+          rw [Real.exp_natCast_mul, Real.exp_log zero_lt_two, one_div, inv_pow]
         rw [hpow_eq] at hreal_le
         have hexp_pos : 0 < Real.exp ((n : ℝ) * Real.log 2) := Real.exp_pos _
         have h1 : (1 - δ).toReal * Real.exp ((n : ℝ) * Real.log 2) ≤ (S.card : ℝ) := by

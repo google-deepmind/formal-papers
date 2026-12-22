@@ -25,6 +25,11 @@ matrices: every `n × n` matrix `A : Matrix (Fin n) (Fin n) ℝ` is similar over
 
 * `Matrix.exists_isSimilar_realJordanNormalMatrix`: every `n × n` real matrix is similar over `ℝ`
   to a real Jordan normal matrix with positive block sizes and positive imaginary parts.
+
+## References
+
+* Balázs Szegedy, Domonkos Czifra, Péter Kőrösi-Szabó, *Dynamic Memory Based Adaptive
+  Optimization*, arXiv:2402.15262 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -213,7 +218,7 @@ private theorem finrank_maxGenEigenspace_ofReal {n : ℕ} (A : Matrix (Fin n) (F
   let W_c := Module.End.maxGenEigenspace (A.map (algebraMap ℝ ℂ)).mulVecLin (μ : ℂ)
   let b := Module.finBasis ℝ W_r
   let v : Fin (Module.finrank ℝ W_r) → W_c := fun i ↦
-    ⟨embedRealVec (b i : Fin n → ℝ), (mem_maxGenEigenspace_ofReal_iff A μ (b i)).mpr (b i).2⟩
+    ⟨embedRealVec (b i : Fin n → ℝ), (mem_maxGenEigenspace_ofReal_iff A μ (b i)).mpr (b i).property⟩
   have hv_ind : LinearIndependent ℂ v := by
     refine Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_
     have hc' : ∑ j, c j • embedRealVec (b j : Fin n → ℝ) = 0 := by
@@ -283,7 +288,7 @@ private theorem finrank_maxGenEigenspace_star {n : ℕ} (A : Matrix (Fin n) (Fin
   let W₂ := Module.End.maxGenEigenspace (A.map (algebraMap ℝ ℂ)).mulVecLin (star γ)
   let b := Module.finBasis ℂ W₁
   let v : Fin (Module.finrank ℂ W₁) → W₂ := fun i ↦
-    ⟨conjVec (b i : Fin n → ℂ), (mem_maxGenEigenspace_star_iff A γ (b i)).mpr (b i).2⟩
+    ⟨conjVec (b i : Fin n → ℂ), (mem_maxGenEigenspace_star_iff A γ (b i)).mpr (b i).property⟩
   have hv_ind : LinearIndependent ℂ v := by
     refine Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_
     have hc' : ∑ j, c j • conjVec (b j : Fin n → ℂ) = 0 := by
@@ -364,24 +369,24 @@ private theorem finrank_realGenEigenspaceSubmodule {n : ℕ} (A : Matrix (Fin n)
   generalize (Submodule.finite_ne_bot_of_iSupIndep
     (Module.End.independent_maxGenEigenspace A.mulVecLin)).toFinset = FR at hVr_eq ⊢
   let W : FR → Submodule ℝ Vr := fun μ ↦
-    (Module.End.maxGenEigenspace A.mulVecLin μ.1).comap Vr.subtype
+    (Module.End.maxGenEigenspace A.mulVecLin μ.val).comap Vr.subtype
   have hW_indep : iSupIndep W := by
     rw [iSupIndep_def]
     intro μ
     rw [Submodule.disjoint_def]
     intro x hx1 hx2
-    have hx1' : (x : Fin n → ℝ) ∈ Module.End.maxGenEigenspace A.mulVecLin μ.1 := hx1
+    have hx1' : (x : Fin n → ℝ) ∈ Module.End.maxGenEigenspace A.mulVecLin μ.val := hx1
     have hx2' : (x : Fin n → ℝ) ∈ ⨆ (j : FR) (_ : j ≠ μ),
-        Module.End.maxGenEigenspace A.mulVecLin j.1 := by
+        Module.End.maxGenEigenspace A.mulVecLin j.val := by
       have hmap : Submodule.map Vr.subtype (⨆ (j : FR) (_ : j ≠ μ), W j) ≤
-          ⨆ (j : FR) (_ : j ≠ μ), Module.End.maxGenEigenspace A.mulVecLin j.1 := by
+          ⨆ (j : FR) (_ : j ≠ μ), Module.End.maxGenEigenspace A.mulVecLin j.val := by
         rw [Submodule.map_iSup]
         refine iSup_le fun j ↦ ?_
         rw [Submodule.map_iSup]
         refine iSup_le fun hj ↦ ?_
         exact (Submodule.map_comap_le _ _).trans
           (le_iSup_of_le j
-            (le_iSup (fun _ : j ≠ μ ↦ Module.End.maxGenEigenspace A.mulVecLin j.1) hj))
+            (le_iSup (fun _ : j ≠ μ ↦ Module.End.maxGenEigenspace A.mulVecLin j.val) hj))
       exact hmap ⟨x, hx2, rfl⟩
     have hdisj := iSupIndep_def.mp ((Module.End.independent_maxGenEigenspace A.mulVecLin).comp
       Subtype.coe_injective) μ
@@ -415,10 +420,10 @@ private theorem finrank_realGenEigenspaceSubmodule {n : ℕ} (A : Matrix (Fin n)
   rw [← hfr,
     ← Finset.sum_coe_sort FR (fun μ ↦ Module.finrank ℝ (Module.End.maxGenEigenspace A.mulVecLin μ))]
   refine Finset.sum_congr rfl fun μ _ ↦ ?_
-  have hle : Module.End.maxGenEigenspace A.mulVecLin μ.1 ≤ Vr.subtype.range := by
+  have hle : Module.End.maxGenEigenspace A.mulVecLin μ.val ≤ Vr.subtype.range := by
     rw [Submodule.range_subtype, hVr_eq]
-    exact le_iSup₂ (f := fun μ _ ↦ Module.End.maxGenEigenspace A.mulVecLin μ) μ.1 μ.2
-  have hmap : (W μ).map Vr.subtype = Module.End.maxGenEigenspace A.mulVecLin μ.1 :=
+    exact le_iSup₂ (f := fun μ _ ↦ Module.End.maxGenEigenspace A.mulVecLin μ) μ.val μ.property
+  have hmap : (W μ).map Vr.subtype = Module.End.maxGenEigenspace A.mulVecLin μ.val :=
     Submodule.map_comap_eq_of_le hle
   rw [← hmap]
   exact ((W μ).equivMapOfInjective Vr.subtype Subtype.val_injective).finrank_eq
@@ -610,11 +615,11 @@ private theorem isSimilar_realJordanNormalMatrix_of_basis {n : ℕ}
     have hrepr_sum (c : Idx → ℝ) (z₁ : Idx) :
         b.repr (∑ z', c z' • fam z') (eIdx z₁) = c z₁ := by
       rw [map_sum, hfinsupp_sum]
-      simp_rw [map_smul, ← hb_apply, b.repr_self, Finsupp.smul_apply, smul_eq_mul,
+      simp_rw [map_smul, ← hb_apply, b.repr_self, smul_apply, smul_eq_mul,
         Finsupp.single_apply]
       rw [Finset.sum_eq_single z₁]
       · simp
-      · intro z' _ hz'; simp [eIdx.injective.ne hz']
+      · intro z' _ hz'; simp [hz'.symm]
       · intro hmem; exact False.elim (hmem (Finset.mem_univ z₁))
     have hsum_inl (a₂ : Fin nr) :
         (∑ a : Fin nr, jordanNormalMatrix r lam hsum_r a a₂ • fam (Sum.inl a)) =
@@ -710,7 +715,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
       uVec j m ∈ Module.End.maxGenEigenspace (A.map (algebraMap ℝ ℂ)).mulVecLin (γc j))
     (huVec_indep : ∀ γ : ℂ, γ ∈ FC → 0 < γ.im →
       LinearIndependent ℂ
-        (fun x : Sigma (fun p : {j : Fin p_c // γc j = γ} ↦ Fin (s p.1)) ↦ uVec x.1.1 x.2)) :
+        (fun x : Sigma (fun p : {j : Fin p_c // γc j = γ} ↦ Fin (s p.val)) ↦ uVec x.1.val x.2)) :
     LinearIndependent ℝ
       (fun z : Fin nr ⊕ Σ j : Fin p_c, Fin (2 * s j) ↦
         match z with
@@ -725,17 +730,18 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
     Module.End.independent_maxGenEigenspace fC
   have hfC_top : ⨆ γ : ℂ, Module.End.maxGenEigenspace fC γ = ⊤ :=
     Module.End.iSup_maxGenEigenspace_eq_top fC
-  have hFC_indep : iSupIndep (fun γ : FC ↦ Module.End.maxGenEigenspace fC γ.1) :=
+  have hFC_indep : iSupIndep (fun γ : FC ↦ Module.End.maxGenEigenspace fC γ.val) :=
     hfC_indep.comp Subtype.coe_injective
-  have hFC_top : ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.1 = ⊤ := by
+  have hFC_top : ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.val = ⊤ := by
     rw [eq_top_iff]
     calc
       (⊤ : Submodule ℂ (Fin n → ℂ)) = ⨆ γ : ℂ, Module.End.maxGenEigenspace fC γ := hfC_top.symm
-      _ ≤ ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.1 := by
+      _ ≤ ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.val := by
         refine iSup_le fun γ ↦ ?_
         by_cases hbot : Module.End.maxGenEigenspace fC γ = ⊥
         · rw [hbot]; exact bot_le
-        · exact le_iSup (fun x : FC ↦ Module.End.maxGenEigenspace fC x.1) ⟨γ, (hFC_mem γ).mpr hbot⟩
+        · exact le_iSup (fun x : FC ↦ Module.End.maxGenEigenspace fC x.val) ⟨γ,
+            (hFC_mem γ).mpr hbot⟩
   let eC := hFC_indep.linearEquiv hFC_top
   refine Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_
   have hg_emb :
@@ -757,15 +763,16 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
     dsimp only [wr]
     rw [map_sum]
     exact Finset.sum_congr rfl fun a _ ↦ (embedRealVec.map_smul (g (Sum.inl a)) (br a)).symm
-  have hwr_iSup : wr ∈ ⨆ μ : FR, Module.End.maxGenEigenspace f μ.1 := by
+  have hwr_iSup : wr ∈ ⨆ μ : FR, Module.End.maxGenEigenspace f μ.val := by
     have hmem1 : wr ∈ ⨆ μ ∈ FR, Module.End.maxGenEigenspace f μ :=
       Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (hbr_mem a)
     have hsup_eq :
-        (⨆ μ ∈ FR, Module.End.maxGenEigenspace f μ) = ⨆ μ : FR, Module.End.maxGenEigenspace f μ.1 :=
+        (⨆ μ ∈ FR, Module.End.maxGenEigenspace f μ) =
+            ⨆ μ : FR, Module.End.maxGenEigenspace f μ.val :=
       le_antisymm
         (iSup_le fun μ ↦ iSup_le fun hμ ↦
-          le_iSup (fun x : FR ↦ Module.End.maxGenEigenspace f x.1) ⟨μ, hμ⟩)
-        (iSup_le fun μ ↦ le_iSup₂ (f := fun μ _ ↦ Module.End.maxGenEigenspace f μ) μ.1 μ.2)
+          le_iSup (fun x : FR ↦ Module.End.maxGenEigenspace f x.val) ⟨μ, hμ⟩)
+        (iSup_le fun μ ↦ le_iSup₂ (f := fun μ _ ↦ Module.End.maxGenEigenspace f μ) μ.val μ.property)
     rwa [hsup_eq] at hmem1
   rw [Submodule.mem_iSup_iff_exists_dfinsupp] at hwr_iSup
   obtain ⟨c_wr, hc_wr0⟩ := hwr_iSup
@@ -832,35 +839,35 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
     have hu0 := congrArg conjVec hcu0
     rw [conjVec_conjVec] at hu0
     exact (Submodule.mem_bot ℂ).mpr (hu0.trans (funext fun _ ↦ star_zero _))
-  have hμFC (μ : FR) : ((μ.1 : ℝ) : ℂ) ∈ FC := by
+  have hμFC (μ : FR) : ((μ.val : ℝ) : ℂ) ∈ FC := by
     rw [hFC_mem]
     intro hbot
-    apply (hFR_mem μ.1).mp μ.2
+    apply (hFR_mem μ.val).mp μ.property
     rw [eq_bot_iff]
     intro v hv
-    have hcv := (mem_maxGenEigenspace_ofReal_iff A μ.1 v).mpr hv
-    change embedRealVec v ∈ Module.End.maxGenEigenspace fC (μ.1 : ℂ) at hcv
+    have hcv := (mem_maxGenEigenspace_ofReal_iff A μ.val v).mpr hv
+    change embedRealVec v ∈ Module.End.maxGenEigenspace fC (μ.val : ℂ) at hcv
     rw [hbot] at hcv
     have hcv0 : embedRealVec v = 0 := (Submodule.mem_bot ℂ).mp hcv
     exact (Submodule.mem_bot ℝ).mpr (embedRealVec_injective (hcv0.trans (map_zero _).symm))
   have hstarFC (j : Fin p_c) : star (γc j) ∈ FC :=
     (hFC_mem _).mpr (hstar_ne_bot _ ((hFC_mem _).mp (hγc_FC j)))
-  let v_r (μ : FR) : Module.End.maxGenEigenspace fC (μ.1 : ℂ) :=
+  let v_r (μ : FR) : Module.End.maxGenEigenspace fC (μ.val : ℂ) :=
     ⟨embedRealVec (c_wr μ : Fin n → ℝ),
-      (mem_maxGenEigenspace_ofReal_iff A μ.1 _).mpr (c_wr μ).2⟩
+      (mem_maxGenEigenspace_ofReal_iff A μ.val _).mpr (c_wr μ).property⟩
   let v_pos (j : Fin p_c) (m : Fin (s j)) : Module.End.maxGenEigenspace fC (γc j) :=
     ⟨(((p_coeff j m : ℂ) + Complex.I * (q_coeff j m : ℂ)) / 2) • uVec j m,
       Submodule.smul_mem _ _ (huVec_mem j m)⟩
   let v_neg (j : Fin p_c) (m : Fin (s j)) : Module.End.maxGenEigenspace fC (star (γc j)) :=
     ⟨(((p_coeff j m : ℂ) - Complex.I * (q_coeff j m : ℂ)) / 2) • conjVec (uVec j m),
       Submodule.smul_mem _ _ ((mem_maxGenEigenspace_star_iff A (γc j) _).mpr (huVec_mem j m))⟩
-  let φ_r : Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.1 :=
-    ∑ μ : FR, DFinsupp.single ⟨(μ.1 : ℂ), hμFC μ⟩ (v_r μ)
-  let φ_pos : Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.1 :=
+  let φ_r : Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.val :=
+    ∑ μ : FR, DFinsupp.single ⟨(μ.val : ℂ), hμFC μ⟩ (v_r μ)
+  let φ_pos : Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.val :=
     ∑ j : Fin p_c, ∑ m : Fin (s j), DFinsupp.single ⟨γc j, hγc_FC j⟩ (v_pos j m)
-  let φ_neg : Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.1 :=
+  let φ_neg : Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.val :=
     ∑ j : Fin p_c, ∑ m : Fin (s j), DFinsupp.single ⟨star (γc j), hstarFC j⟩ (v_neg j m)
-  have heC_single (δ : FC) (v : Module.End.maxGenEigenspace fC δ.1) :
+  have heC_single (δ : FC) (v : Module.End.maxGenEigenspace fC δ.val) :
       eC (DFinsupp.single δ v) = (v : Fin n → ℂ) := by
     dsimp only [eC]
     rw [iSupIndep.linearEquiv_apply]
@@ -896,19 +903,19 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
     exact hg_emb
   have hφ_zero : φ_r + φ_pos + φ_neg = 0 := eC.injective (heC_φ.trans (map_zero eC).symm)
   have hsum_FR (S : Finset FR)
-      (h : FR → Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.1) (δ : FC) :
+      (h : FR → Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.val) (δ : FC) :
       (∑ i ∈ S, h i) δ = ∑ i ∈ S, h i δ := by
     induction S using Finset.induction_on with
     | empty => simp
     | insert a s ha _ => simp [Finset.sum_insert ha]
   have hsum_pc (S : Finset (Fin p_c))
-      (h : Fin p_c → Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.1) (δ : FC) :
+      (h : Fin p_c → Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.val) (δ : FC) :
       (∑ i ∈ S, h i) δ = ∑ i ∈ S, h i δ := by
     induction S using Finset.induction_on with
     | empty => simp
     | insert a s ha _ => simp [Finset.sum_insert ha]
   have hsum_s (j : Fin p_c) (S : Finset (Fin (s j)))
-      (h : Fin (s j) → Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.1) (δ : FC) :
+      (h : Fin (s j) → Π₀ δ : FC, Module.End.maxGenEigenspace fC δ.val) (δ : FC) :
       (∑ i ∈ S, h i) δ = ∑ i ∈ S, h i δ := by
     induction S using Finset.induction_on with
     | empty => simp
@@ -916,7 +923,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
   have hwr_zero : wr = 0 := by
     have hc_zero : ∀ μ : FR, (c_wr μ : Fin n → ℝ) = 0 := by
       intro μ
-      let δμ : FC := ⟨(μ.1 : ℂ), hμFC μ⟩
+      let δμ : FC := ⟨(μ.val : ℂ), hμFC μ⟩
       have hδ := DFinsupp.ext_iff.mp hφ_zero δμ
       dsimp only [φ_r, φ_pos, φ_neg] at hδ
       rw [DFinsupp.add_apply, DFinsupp.add_apply, DFinsupp.zero_apply,
@@ -928,7 +935,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
           refine Finset.sum_eq_zero fun m _ ↦ ?_
           rw [DFinsupp.single_eq_of_ne]
           intro h
-          have him := congrArg (fun x : FC ↦ x.1.im) h
+          have him := congrArg (fun x : FC ↦ x.val.im) h
           dsimp only [δμ] at him
           rw [Complex.ofReal_im] at him
           have := hγc_im j
@@ -941,7 +948,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
           refine Finset.sum_eq_zero fun m _ ↦ ?_
           rw [DFinsupp.single_eq_of_ne]
           intro h
-          have him := congrArg (fun x : FC ↦ x.1.im) h
+          have him := congrArg (fun x : FC ↦ x.val.im) h
           dsimp only [δμ] at him
           rw [Complex.star_def, Complex.conj_im, Complex.ofReal_im] at him
           have := hγc_im j
@@ -968,12 +975,12 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
       hsum_FR, hsum_pc, hsum_pc] at hδ
     have hr0 :
         ∑ μ : FR,
-          (@DFinsupp.single FC (fun δ ↦ Module.End.maxGenEigenspace fC δ.1) _ _
-            ⟨(μ.1 : ℂ), hμFC μ⟩ (v_r μ)) δγ = 0 :=
+          (@DFinsupp.single FC (fun δ ↦ Module.End.maxGenEigenspace fC δ.val) _ _
+            ⟨(μ.val : ℂ), hμFC μ⟩ (v_r μ)) δγ = 0 :=
       Finset.sum_eq_zero fun μ _ ↦ by
         rw [DFinsupp.single_eq_of_ne]
         intro h
-        have him := congrArg (fun x : FC ↦ x.1.im) h
+        have him := congrArg (fun x : FC ↦ x.val.im) h
         dsimp only [δγ] at him
         rw [Complex.ofReal_im] at him
         have := hγc_im j
@@ -986,7 +993,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
         refine Finset.sum_eq_zero fun m' _ ↦ ?_
         rw [DFinsupp.single_eq_of_ne]
         intro h
-        have him := congrArg (fun x : FC ↦ x.1.im) h
+        have him := congrArg (fun x : FC ↦ x.val.im) h
         dsimp only [δγ] at him
         rw [Complex.star_def, Complex.conj_im] at him
         have := hγc_im j'
@@ -994,9 +1001,9 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
         linarith
     rw [hr0, hneg0, zero_add, add_zero] at hδ
     have hsum_γ :
-        (∑ x : Sigma (fun p : {j' : Fin p_c // γc j' = γ} ↦ Fin (s p.1)),
-          (((p_coeff x.1.1 x.2 : ℂ) + Complex.I * (q_coeff x.1.1 x.2 : ℂ)) / 2) •
-            uVec x.1.1 x.2) = 0 := by
+        (∑ x : Sigma (fun p : {j' : Fin p_c // γc j' = γ} ↦ Fin (s p.val)),
+          (((p_coeff x.1.val x.2 : ℂ) + Complex.I * (q_coeff x.1.val x.2 : ℂ)) / 2) •
+            uVec x.1.val x.2) = 0 := by
       have hval := congrArg Subtype.val hδ
       rw [Submodule.coe_sum, Submodule.coe_zero] at hval
       rw [Fintype.sum_sigma, ← hval,
@@ -1004,7 +1011,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
       have hother :
           ∑ j' ∈ Finset.univ.filter (fun j' : Fin p_c ↦ ¬ γc j' = γ),
             ((∑ m' : Fin (s j'),
-              (@DFinsupp.single FC (fun δ ↦ Module.End.maxGenEigenspace fC δ.1) _ _
+              (@DFinsupp.single FC (fun δ ↦ Module.End.maxGenEigenspace fC δ.val) _ _
                 ⟨γc j', hγc_FC j'⟩ (v_pos j' m'))) δγ : Fin n → ℂ) = 0 := by
         refine Finset.sum_eq_zero fun j' hj' ↦ ?_
         have hne : γc j' ≠ γ := (Finset.mem_filter.mp hj').2
@@ -1016,7 +1023,7 @@ private theorem linearIndependent_realJordanBasis {n : ℕ} (A : Matrix (Fin n) 
           exact hne (congrArg Subtype.val h.symm)
       rw [hother, add_zero]
       refine Finset.sum_nbij Subtype.val
-        (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩)
+        (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_coe.mpr (Finset.mem_univ _), rfl⟩)
         (fun p _ ↦ ?_)
@@ -1071,21 +1078,22 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
   generalize hFC_def : hfinC.toFinset = FC
   have hFC_mem (γ : ℂ) : γ ∈ FC ↔ Module.End.maxGenEigenspace fC γ ≠ ⊥ := by
     simp only [← hFC_def, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  have hFC_indep : iSupIndep (fun γ : FC ↦ Module.End.maxGenEigenspace fC γ.1) :=
+  have hFC_indep : iSupIndep (fun γ : FC ↦ Module.End.maxGenEigenspace fC γ.val) :=
     hfC_indep.comp Subtype.coe_injective
-  have hFC_top : ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.1 = ⊤ := by
+  have hFC_top : ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.val = ⊤ := by
     rw [eq_top_iff]
     calc
       (⊤ : Submodule ℂ (Fin n → ℂ)) = ⨆ γ : ℂ, Module.End.maxGenEigenspace fC γ := hfC_top.symm
-      _ ≤ ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.1 := by
+      _ ≤ ⨆ γ : FC, Module.End.maxGenEigenspace fC γ.val := by
         refine iSup_le fun γ ↦ ?_
         by_cases hbot : Module.End.maxGenEigenspace fC γ = ⊥
         · rw [hbot]; exact bot_le
-        · exact le_iSup (fun x : FC ↦ Module.End.maxGenEigenspace fC x.1) ⟨γ, (hFC_mem γ).mpr hbot⟩
+        · exact le_iSup (fun x : FC ↦ Module.End.maxGenEigenspace fC x.val) ⟨γ,
+            (hFC_mem γ).mpr hbot⟩
   let eC := hFC_indep.linearEquiv hFC_top
   have hdimC : ∑ γ ∈ FC, Module.finrank ℂ (Module.End.maxGenEigenspace fC γ) = n := by
-    let ePiC : (∀ γ : FC, Module.End.maxGenEigenspace fC γ.1) ≃ₗ[ℂ]
-        (Π₀ γ : FC, Module.End.maxGenEigenspace fC γ.1) :=
+    let ePiC : (∀ γ : FC, Module.End.maxGenEigenspace fC γ.val) ≃ₗ[ℂ]
+        (Π₀ γ : FC, Module.End.maxGenEigenspace fC γ.val) :=
       { toFun := DFinsupp.equivFunOnFintype.symm
         invFun := DFinsupp.equivFunOnFintype
         left_inv := DFinsupp.equivFunOnFintype.right_inv
@@ -1211,29 +1219,29 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
       exact (finrank_maxGenEigenspace_ofReal A μ).symm
   -- Complex-conjugate-pair sector
   have hmapC (γ : Fpos) :
-      Set.MapsTo (fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.1)
-        (Module.End.maxGenEigenspace fC γ.1) (Module.End.maxGenEigenspace fC γ.1) :=
-    Module.End.mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes fC γ.1) γ.1
+      Set.MapsTo (fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.val)
+        (Module.End.maxGenEigenspace fC γ.val) (Module.End.maxGenEigenspace fC γ.val) :=
+    Module.End.mapsTo_maxGenEigenspace_of_comm (Algebra.mul_sub_algebraMap_commutes fC γ.val) γ.val
   have hnilC (γ : Fpos) :
       IsNilpotent
-        ((fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.1).restrict (hmapC γ)) :=
-    Module.End.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap fC γ.1 (hmapC γ)
+        ((fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.val).restrict (hmapC γ)) :=
+    Module.End.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap fC γ.val (hmapC γ)
   let ιC : Fpos → Type := fun γ ↦ (Module.End.exists_jordanChainBasis (hnilC γ)).choose
   let instFC : ∀ γ : Fpos, Fintype (ιC γ) :=
     fun γ ↦ (Module.End.exists_jordanChainBasis (hnilC γ)).choose_spec.choose
   let cC : ∀ γ : Fpos,
       Module.End.JordanChainBasis
-        ((fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.1).restrict (hmapC γ)) (ιC γ) :=
+        ((fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.val).restrict (hmapC γ)) (ιC γ) :=
     fun γ ↦ Classical.choice
       (Module.End.exists_jordanChainBasis (hnilC γ)).choose_spec.choose_spec
   let Ωc := Σ γ : Fpos, ιC γ
   let p_c : ℕ := Fintype.card Ωc
   let eΩc : Fin p_c ≃ Ωc := (Fintype.equivFin Ωc).symm
   let s : Fin p_c → ℕ := fun j ↦ (cC (eΩc j).1).len (eΩc j).2
-  let α : Fin p_c → ℝ := fun j ↦ (eΩc j).1.1.re
-  let β : Fin p_c → ℝ := fun j ↦ (eΩc j).1.1.im
+  let α : Fin p_c → ℝ := fun j ↦ (eΩc j).1.val.re
+  let β : Fin p_c → ℝ := fun j ↦ (eΩc j).1.val.im
   have hs_pos (j : Fin p_c) : 0 < s j := (cC (eΩc j).1).len_pos (eΩc j).2
-  have hβ_pos (j : Fin p_c) : 0 < β j := (Finset.mem_filter.mp (eΩc j).1.2).2
+  have hβ_pos (j : Fin p_c) : 0 < β j := (Finset.mem_filter.mp (eΩc j).1.property).2
   let nc : ℕ := ∑ j : Fin p_c, 2 * s j
   have hnc_eq : nc = ∑ γ ∈ Fpos, 2 * Module.finrank ℂ (Module.End.maxGenEigenspace fC γ) := by
     dsimp only [nc]
@@ -1263,21 +1271,21 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
       _ = n := hdimC
   -- Assemble combined basis of `Fin n → ℝ`
   let uVec (j : Fin p_c) (m : Fin (s j)) : Fin n → ℂ :=
-    (((cC (eΩc j).1).basis ⟨(eΩc j).2, Fin.rev m⟩ : Module.End.maxGenEigenspace fC (eΩc j).1.1) :
+    (((cC (eΩc j).1).basis ⟨(eΩc j).2, Fin.rev m⟩ : Module.End.maxGenEigenspace fC (eΩc j).1.val) :
       Fin n → ℂ)
   have huVec_act (j : Fin p_c) (m : Fin (s j)) :
       fC (uVec j m) =
-        (eΩc j).1.1 • uVec j m +
+        (eΩc j).1.val • uVec j m +
           if hm : 0 < (m : ℕ) then uVec j ⟨(m : ℕ) - 1, by have := m.isLt; omega⟩ else 0 := by
     let γ := (eΩc j).1
     let idx := (eΩc j).2
-    let fγ := (fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.1).restrict (hmapC γ)
-    let x : Module.End.maxGenEigenspace fC γ.1 := (cC γ).basis ⟨idx, Fin.rev m⟩
-    have hx_sub : (fγ x : Fin n → ℂ) = fC (x : Fin n → ℂ) - γ.1 • (x : Fin n → ℂ) := by
-      change (fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.1) (x : Fin n → ℂ) = _
+    let fγ := (fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.val).restrict (hmapC γ)
+    let x : Module.End.maxGenEigenspace fC γ.val := (cC γ).basis ⟨idx, Fin.rev m⟩
+    have hx_sub : (fγ x : Fin n → ℂ) = fC (x : Fin n → ℂ) - γ.val • (x : Fin n → ℂ) := by
+      change (fC - algebraMap ℂ (Module.End ℂ (Fin n → ℂ)) γ.val) (x : Fin n → ℂ) = _
       simp [Module.algebraMap_end_apply]
-    change fC (x : Fin n → ℂ) = γ.1 • (x : Fin n → ℂ) + _
-    rw [← add_sub_cancel (γ.1 • (x : Fin n → ℂ)) (fC (x : Fin n → ℂ)), ← hx_sub]
+    change fC (x : Fin n → ℂ) = γ.val • (x : Fin n → ℂ) + _
+    rw [← add_sub_cancel (γ.val • (x : Fin n → ℂ)) (fC (x : Fin n → ℂ)), ← hx_sub]
     congr 1
     have happ := (cC γ).apply_basis idx (Fin.rev m)
     change fγ x = _ at happ
@@ -1290,7 +1298,7 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
         simp only [Fin.val_rev, hlen_sj]
         omega
       exact congrArg (fun z ↦ (((cC γ).basis ⟨idx, z⟩ :
-        Module.End.maxGenEigenspace fC γ.1) : Fin n → ℂ)) (Fin.ext h1)
+        Module.End.maxGenEigenspace fC γ.val) : Fin n → ℂ)) (Fin.ext h1)
     · have hlt' : s j - ((m : ℕ) + 1) + 1 < s j := by simpa only [Fin.val_rev, hlen_sj] using hlt
       omega
     · have hlt' : ¬ (s j - ((m : ℕ) + 1) + 1 < s j) := by
@@ -1305,8 +1313,8 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
       if (t : ℕ) % 2 = 0 then reVec (uVec j m) else negImVec (uVec j m)
   have huVec_indep (γ : ℂ) (hγ_FC : γ ∈ FC) (hγ_im : 0 < γ.im) :
       LinearIndependent ℂ
-        (fun x : Sigma (fun p : {j : Fin p_c // (eΩc j).1.1 = γ} ↦ Fin (s p.1)) ↦
-          uVec x.1.1 x.2) := by
+        (fun x : Sigma (fun p : {j : Fin p_c // (eΩc j).1.val = γ} ↦ Fin (s p.val)) ↦
+          uVec x.1.val x.2) := by
     let γF : Fpos := ⟨γ, Finset.mem_filter.mpr ⟨hγ_FC, hγ_im⟩⟩
     let castΩc (ω : Ωc) (h : ω.1 = γF) : ιC γF := by
       rcases ω with ⟨γ', idx⟩
@@ -1319,12 +1327,12 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
         (cC γF).len (castΩc ω h) = (cC ω.1).len ω.2 := by
       rcases ω with ⟨γ', idx⟩; dsimp only at h; cases h; rfl
     have castΩc_basis (ω : Ωc) (h : ω.1 = γF) (k : Fin ((cC γF).len (castΩc ω h))) :
-        (((cC γF).basis ⟨castΩc ω h, k⟩ : Module.End.maxGenEigenspace fC γF.1) : Fin n → ℂ) =
+        (((cC γF).basis ⟨castΩc ω h, k⟩ : Module.End.maxGenEigenspace fC γF.val) : Fin n → ℂ) =
           (((cC ω.1).basis ⟨ω.2, finCongr (castΩc_len ω h) k⟩ :
-            Module.End.maxGenEigenspace fC ω.1.1) : Fin n → ℂ) := by
+            Module.End.maxGenEigenspace fC ω.1.val) : Fin n → ℂ) := by
       rcases ω with ⟨γ', idx⟩; dsimp only at h; cases h; rfl
     let φ :
-        Sigma (fun p : {j : Fin p_c // (eΩc j).1.1 = γ} ↦ Fin (s p.1)) →
+        Sigma (fun p : {j : Fin p_c // (eΩc j).1.val = γ} ↦ Fin (s p.val)) →
           Sigma (fun idx : ιC γF ↦ Fin ((cC γF).len idx)) :=
       fun ⟨⟨j, hj⟩, m⟩ ↦
         ⟨castΩc (eΩc j) (Subtype.ext hj),
@@ -1345,10 +1353,10 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
       subst hm_eq
       rfl
     have hcomp :
-        (fun x : Sigma (fun p : {j : Fin p_c // (eΩc j).1.1 = γ} ↦ Fin (s p.1)) ↦
-            uVec x.1.1 x.2) =
+        (fun x : Sigma (fun p : {j : Fin p_c // (eΩc j).1.val = γ} ↦ Fin (s p.val)) ↦
+            uVec x.1.val x.2) =
           (fun y : Sigma (fun idx : ιC γF ↦ Fin ((cC γF).len idx)) ↦
-            ((Module.End.maxGenEigenspace fC γF.1).subtype ((cC γF).basis y))) ∘ φ := by
+            ((Module.End.maxGenEigenspace fC γF.val).subtype ((cC γF).basis y))) ∘ φ := by
       funext ⟨⟨j, hj⟩, m⟩
       dsimp only [Function.comp_apply, φ, uVec, Submodule.coe_subtype]
       rw [castΩc_basis (eΩc j) (Subtype.ext hj), Equiv.apply_symm_apply]
@@ -1358,12 +1366,12 @@ public theorem exists_isSimilar_realJordanNormalMatrix {n : ℕ} (A : Matrix (Fi
     linearIndependent_realJordanBasis A hFC_mem hFR_mem
       (fun a ↦ (br a : Fin n → ℝ))
       (br.linearIndependent.map' Vr.subtype (Submodule.ker_subtype Vr))
-      (fun a ↦ by rw [← hVr_def]; exact (br a).2)
-      s (fun j ↦ (eΩc j).1.1)
-      (fun j ↦ (Finset.mem_filter.mp (eΩc j).1.2).1)
-      (fun j ↦ (Finset.mem_filter.mp (eΩc j).1.2).2)
+      (fun a ↦ by rw [← hVr_def]; exact (br a).property)
+      s (fun j ↦ (eΩc j).1.val)
+      (fun j ↦ (Finset.mem_filter.mp (eΩc j).1.property).1)
+      (fun j ↦ (Finset.mem_filter.mp (eΩc j).1.property).2)
       uVec
-      (fun j m ↦ ((cC (eΩc j).1).basis ⟨(eΩc j).2, Fin.rev m⟩).2)
+      (fun j m ↦ ((cC (eΩc j).1).basis ⟨(eΩc j).2, Fin.rev m⟩).property)
       huVec_indep
   have hcomplex_act (j : Fin p_c) (t₂ : Fin (2 * s j)) :
       f (fam (Sum.inr ⟨j, t₂⟩)) =

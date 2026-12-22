@@ -57,6 +57,11 @@ benchmarks.
   `SineCollocation.spectralFirstDerivMatrix_four_mulVec_sin`,
   `SineCollocation.cotPairKernel_eight_two_one_ne_one_two`,
   `SineCollocation.sum_alt_mul_tan_ne_sum_mul_cot_three`.
+
+## References
+
+* Xiaorong Zou, *Trigonometric Interpolation Based Approach for Second Order ODE with Mixed
+  Boundary Conditions*, arXiv:2505.07183 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ theorem rawSineMatrix_apply (m : ℕ) (i j : Fin m) :
 /-- `rawSineMatrix m` is symmetric. -/
 theorem isSymm_rawSineMatrix (m : ℕ) : (rawSineMatrix m).IsSymm :=
   Matrix.IsSymm.ext fun i j ↦ by
-    simp only [rawSineMatrix_apply, Matrix.discreteSineMode_apply, mul_comm (j.1 + 1)]
+    simp only [rawSineMatrix_apply, Matrix.discreteSineMode_apply, mul_comm (j.val + 1)]
 
 /-- `Matrix.dstOneMatrix m` is `√(2 / (m + 1)) • rawSineMatrix m`. -/
 theorem dstOneMatrix_eq_sqrt_smul_rawSineMatrix (m : ℕ) :
@@ -104,54 +109,55 @@ theorem rawSineMatrix_mul_self (m : ℕ) :
 
 /-- Unnormalized `m × m` discrete cosine matrix `cos(((i + 1)(j + 1) π) / (m + 1))`. -/
 noncomputable def rawCosineMatrix (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
-  Matrix.of fun i j ↦ Real.cos ((((i.1 + 1) * (j.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1))
+  Matrix.of fun i j ↦ Real.cos ((((i.val + 1) * (j.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1))
 
 theorem rawCosineMatrix_def (m : ℕ) :
     rawCosineMatrix m = Matrix.of fun i j ↦
-      Real.cos ((((i.1 + 1) * (j.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := rfl
+      Real.cos ((((i.val + 1) * (j.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := rfl
 
 @[simp, grind =]
 theorem rawCosineMatrix_apply (m : ℕ) (i j : Fin m) :
     rawCosineMatrix m i j =
-      Real.cos ((((i.1 + 1) * (j.1 + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := rfl
+      Real.cos ((((i.val + 1) * (j.val + 1) : ℕ) : ℝ) * Real.pi / ((m : ℝ) + 1)) := rfl
 
 /-- `rawCosineMatrix m` is symmetric. -/
 theorem isSymm_rawCosineMatrix (m : ℕ) : (rawCosineMatrix m).IsSymm :=
-  Matrix.IsSymm.ext fun i j ↦ by simp only [rawCosineMatrix_apply, mul_comm (i.1 + 1)]
+  Matrix.IsSymm.ext fun i j ↦ by simp only [rawCosineMatrix_apply, mul_comm (i.val + 1)]
 
 /-- Spectral inverse Dirichlet Laplacian `Θ_m = Q_m * diag(1 / (j + 1)²) * Q_m`. -/
 noncomputable def sineInvLaplacianMatrix (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.dstOneMatrix m *
-    Matrix.diagonal (fun j : Fin m ↦ 1 / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) *
+    Matrix.diagonal (fun j : Fin m ↦ 1 / (((j.val + 1 : ℕ) : ℝ) ^ 2)) *
     Matrix.dstOneMatrix m
 
 theorem sineInvLaplacianMatrix_def (m : ℕ) :
     sineInvLaplacianMatrix m = Matrix.dstOneMatrix m *
-      Matrix.diagonal (fun j : Fin m ↦ 1 / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) *
+      Matrix.diagonal (fun j : Fin m ↦ 1 / (((j.val + 1 : ℕ) : ℝ) ^ 2)) *
       Matrix.dstOneMatrix m := rfl
 
 @[simp, grind =]
 theorem sineInvLaplacianMatrix_apply (m : ℕ) (i k : Fin m) :
     sineInvLaplacianMatrix m i k = ∑ j : Fin m,
-      Matrix.dstOneMatrix m i j * (1 / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) * Matrix.dstOneMatrix m j k := by
+      Matrix.dstOneMatrix m i j * (1 / (((j.val +
+          1 : ℕ) : ℝ) ^ 2)) * Matrix.dstOneMatrix m j k := by
   rw [sineInvLaplacianMatrix_def, Matrix.mul_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Matrix.mul_diagonal]
 
 /-- Spectral Dirichlet Laplacian `Λ_m = Q_m * diag((j + 1)²) * Q_m`. -/
 noncomputable def sineLaplacianMatrix (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.dstOneMatrix m *
-    Matrix.diagonal (fun j : Fin m ↦ (((j.1 + 1 : ℕ) : ℝ) ^ 2)) *
+    Matrix.diagonal (fun j : Fin m ↦ (((j.val + 1 : ℕ) : ℝ) ^ 2)) *
     Matrix.dstOneMatrix m
 
 theorem sineLaplacianMatrix_def (m : ℕ) :
     sineLaplacianMatrix m = Matrix.dstOneMatrix m *
-      Matrix.diagonal (fun j : Fin m ↦ (((j.1 + 1 : ℕ) : ℝ) ^ 2)) *
+      Matrix.diagonal (fun j : Fin m ↦ (((j.val + 1 : ℕ) : ℝ) ^ 2)) *
       Matrix.dstOneMatrix m := rfl
 
 @[simp, grind =]
 theorem sineLaplacianMatrix_apply (m : ℕ) (i k : Fin m) :
     sineLaplacianMatrix m i k = ∑ j : Fin m,
-      Matrix.dstOneMatrix m i j * (((j.1 + 1 : ℕ) : ℝ) ^ 2) * Matrix.dstOneMatrix m j k := by
+      Matrix.dstOneMatrix m i j * (((j.val + 1 : ℕ) : ℝ) ^ 2) * Matrix.dstOneMatrix m j k := by
   rw [sineLaplacianMatrix_def, Matrix.mul_apply]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Matrix.mul_diagonal]
 
@@ -209,7 +215,7 @@ theorem posDef_sineInvLaplacianMatrix (m : ℕ) : (sineInvLaplacianMatrix m).Pos
       _ = Matrix.dstOneMatrix m *ᵥ (Matrix.dstOneMatrix m *ᵥ y) := by rw [hxy]
       _ = y := by rw [Matrix.mulVec_mulVec, Matrix.dstOneMatrix_mul_self, Matrix.one_mulVec]
   have h := (Matrix.PosDef.diagonal (fun j : Fin m ↦
-    show 0 < 1 / (((j.1 + 1 : ℕ) : ℝ) ^ 2) by positivity)).conjTranspose_mul_mul_same hinj
+    show 0 < 1 / (((j.val + 1 : ℕ) : ℝ) ^ 2) by positivity)).conjTranspose_mul_mul_same hinj
   simpa only [Matrix.conjTranspose_eq_transpose_of_trivial, (Matrix.isSymm_dstOneMatrix m).eq,
     ← sineInvLaplacianMatrix_def] using h
 
@@ -227,31 +233,33 @@ theorem trigAntiderivDeriv2_apply (b : ℝ) (M : ℕ) (B : Fin (M - 1) → ℝ) 
 /-- First-derivative component `ũ_M(x) = a₀ - (b / π) ∑ (B_j / j) cos(j π x / b)`. -/
 noncomputable def trigAntiderivDeriv (b : ℝ) (M : ℕ) (a₀ : ℝ) (B : Fin (M - 1) → ℝ) (x : ℝ) : ℝ :=
   a₀ - (b / Real.pi) * ∑ j : Fin (M - 1),
-    (B j / ((j.1 + 1 : ℕ) : ℝ)) * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b)
+    (B j / ((j.val + 1 : ℕ) : ℝ)) * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b)
 
 theorem trigAntiderivDeriv_def (b : ℝ) (M : ℕ) (a₀ : ℝ) (B : Fin (M - 1) → ℝ) :
     trigAntiderivDeriv b M a₀ B = fun x ↦ a₀ - (b / Real.pi) * ∑ j : Fin (M - 1),
-      (B j / ((j.1 + 1 : ℕ) : ℝ)) * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
+      (B j / ((j.val + 1 : ℕ) : ℝ)) * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
 
 @[simp, grind =]
 theorem trigAntiderivDeriv_apply (b : ℝ) (M : ℕ) (a₀ : ℝ) (B : Fin (M - 1) → ℝ) (x : ℝ) :
     trigAntiderivDeriv b M a₀ B x = a₀ - (b / Real.pi) * ∑ j : Fin (M - 1),
-      (B j / ((j.1 + 1 : ℕ) : ℝ)) * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
+      (B j / ((j.val + 1 : ℕ) : ℝ)) * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
 
 /-- Value component `ṽ_M(x) = a₁ + a₀ x - (b / π)² ∑ (B_j / j²) sin(j π x / b)`. -/
 noncomputable def trigAntiderivVal (b : ℝ) (M : ℕ) (a₀ a₁ : ℝ) (B : Fin (M - 1) → ℝ) (x : ℝ) :
     ℝ :=
   a₁ + a₀ * x - (b / Real.pi) ^ 2 * ∑ j : Fin (M - 1),
-    (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b)
+    (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b)
 
 theorem trigAntiderivVal_def (b : ℝ) (M : ℕ) (a₀ a₁ : ℝ) (B : Fin (M - 1) → ℝ) :
     trigAntiderivVal b M a₀ a₁ B = fun x ↦ a₁ + a₀ * x - (b / Real.pi) ^ 2 * ∑ j : Fin (M - 1),
-      (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
+      (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.val +
+          1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
 
 @[simp, grind =]
 theorem trigAntiderivVal_apply (b : ℝ) (M : ℕ) (a₀ a₁ : ℝ) (B : Fin (M - 1) → ℝ) (x : ℝ) :
     trigAntiderivVal b M a₀ a₁ B x = a₁ + a₀ * x - (b / Real.pi) ^ 2 * ∑ j : Fin (M - 1),
-      (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
+      (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.val +
+          1 : ℕ) : ℝ) * Real.pi * x / b) := rfl
 
 /-- `trigAntiderivDeriv2 b M B` is `C^n` on `ℝ`. -/
 theorem contDiff_trigAntiderivDeriv2 {n : WithTop ℕ∞} (b : ℝ) (M : ℕ) (B : Fin (M - 1) → ℝ) :
@@ -282,22 +290,22 @@ theorem hasDerivAt_trigAntiderivVal {b : ℝ} (hb : b ≠ 0) (M : ℕ) (a₀ a�
     simpa only [mul_one, id_eq] using h1
   have hsum : HasDerivAt
       (fun t : ℝ ↦ ∑ j : Fin (M - 1),
-        (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * t / b))
+        (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.val + 1 : ℕ) : ℝ) * Real.pi * t / b))
       (∑ j : Fin (M - 1),
-        (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) *
-          (Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) *
-            (((j.1 + 1 : ℕ) : ℝ) * Real.pi / b))) x := by
+        (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) *
+          (Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) *
+            (((j.val + 1 : ℕ) : ℝ) * Real.pi / b))) x := by
     refine HasDerivAt.fun_sum fun j _ ↦ ?_
-    have hlin : HasDerivAt (fun t : ℝ ↦ ((j.1 + 1 : ℕ) : ℝ) * Real.pi * t / b)
-        (((j.1 + 1 : ℕ) : ℝ) * Real.pi / b) x := by
+    have hlin : HasDerivAt (fun t : ℝ ↦ ((j.val + 1 : ℕ) : ℝ) * Real.pi * t / b)
+        (((j.val + 1 : ℕ) : ℝ) * Real.pi / b) x := by
       simpa only [mul_one, id_eq] using
-        (((hasDerivAt_id x).const_mul (((j.1 + 1 : ℕ) : ℝ) * Real.pi)).div_const b)
-    exact (hlin.sin).const_mul (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2))
+        (((hasDerivAt_id x).const_mul (((j.val + 1 : ℕ) : ℝ) * Real.pi)).div_const b)
+    exact (hlin.sin).const_mul (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2))
   refine (haff.sub (hsum.const_mul ((b / Real.pi) ^ 2))).congr_deriv ?_
   rw [trigAntiderivDeriv_apply, Finset.mul_sum, Finset.mul_sum]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj : ((j.1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+  have hj : ((j.val + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   field_simp [hb, hpi, hj]
 
 /-- Exact second derivative `HasDerivAt` of `trigAntiderivDeriv` when `b ≠ 0`. -/
@@ -307,21 +315,21 @@ theorem hasDerivAt_trigAntiderivDeriv {b : ℝ} (hb : b ≠ 0) (M : ℕ) (a₀ :
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   have hsum : HasDerivAt
       (fun t : ℝ ↦ ∑ j : Fin (M - 1),
-        (B j / ((j.1 + 1 : ℕ) : ℝ)) * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * t / b))
+        (B j / ((j.val + 1 : ℕ) : ℝ)) * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * t / b))
       (∑ j : Fin (M - 1),
-        (B j / ((j.1 + 1 : ℕ) : ℝ)) *
-          (-Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * x / b) *
-            (((j.1 + 1 : ℕ) : ℝ) * Real.pi / b))) x := by
+        (B j / ((j.val + 1 : ℕ) : ℝ)) *
+          (-Real.sin (((j.val + 1 : ℕ) : ℝ) * Real.pi * x / b) *
+            (((j.val + 1 : ℕ) : ℝ) * Real.pi / b))) x := by
     refine HasDerivAt.fun_sum fun j _ ↦ ?_
-    have hlin : HasDerivAt (fun t : ℝ ↦ ((j.1 + 1 : ℕ) : ℝ) * Real.pi * t / b)
-        (((j.1 + 1 : ℕ) : ℝ) * Real.pi / b) x := by
+    have hlin : HasDerivAt (fun t : ℝ ↦ ((j.val + 1 : ℕ) : ℝ) * Real.pi * t / b)
+        (((j.val + 1 : ℕ) : ℝ) * Real.pi / b) x := by
       simpa only [mul_one, id_eq] using
-        (((hasDerivAt_id x).const_mul (((j.1 + 1 : ℕ) : ℝ) * Real.pi)).div_const b)
-    exact (hlin.cos).const_mul (B j / ((j.1 + 1 : ℕ) : ℝ))
+        (((hasDerivAt_id x).const_mul (((j.val + 1 : ℕ) : ℝ) * Real.pi)).div_const b)
+    exact (hlin.cos).const_mul (B j / ((j.val + 1 : ℕ) : ℝ))
   refine ((hasDerivAt_const x a₀).sub (hsum.const_mul (b / Real.pi))).congr_deriv ?_
   rw [trigAntiderivDeriv2_apply, sinePoly_apply, zero_sub, Finset.mul_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj : ((j.1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+  have hj : ((j.val + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   field_simp [hb, hpi, hj]
 
 /-- The `k`-th half-period collocation node `k * (b / M)` on `[0, b]`. -/
@@ -350,7 +358,8 @@ theorem trigAntiderivVal_end {b : ℝ} (hb : b ≠ 0) (M : ℕ) (a₀ a₁ : ℝ
     trigAntiderivVal b M a₀ a₁ B b = a₁ + a₀ * b := by
   rw [trigAntiderivVal_apply]
   have h0 : (∑ j : Fin (M - 1),
-      (B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.1 + 1 : ℕ) : ℝ) * Real.pi * b / b)) = 0 :=
+      (B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) * Real.sin (((j.val +
+          1 : ℕ) : ℝ) * Real.pi * b / b)) = 0 :=
     Finset.sum_eq_zero fun j _ ↦ by
       rw [mul_div_cancel_right₀ _ hb, Real.sin_nat_mul_pi, mul_zero]
   rw [h0, mul_zero, sub_zero]
@@ -368,26 +377,26 @@ theorem recoverSlope_apply (b : ℝ) (M : ℕ) (V : Fin (M + 1) → ℝ) :
 
 /-- Sine harmonic coefficients `B : Fin (M - 1) → ℝ` recovered from grid values `V`. -/
 noncomputable def recoverSineCoeff (b : ℝ) (M : ℕ) (V : Fin (M + 1) → ℝ) (j : Fin (M - 1)) : ℝ :=
-  (((j.1 + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
+  (((j.val + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
     ∑ r : Fin (M - 1),
       rawSineMatrix (M - 1) j r *
-        (V 0 * (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-          V (Fin.last M) * (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.1 + 1, by omega⟩)
+        (V 0 * (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+          V (Fin.last M) * (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.val + 1, by omega⟩)
 
 theorem recoverSineCoeff_def (b : ℝ) (M : ℕ) (V : Fin (M + 1) → ℝ) (j : Fin (M - 1)) :
     recoverSineCoeff b M V j =
-      (((j.1 + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
+      (((j.val + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
         ∑ r : Fin (M - 1),
           rawSineMatrix (M - 1) j r *
-            (V 0 * (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-              V (Fin.last M) * (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.1 + 1, by omega⟩) := rfl
+            (V 0 * (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+              V (Fin.last M) * (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.val + 1, by omega⟩) := rfl
 
 private lemma trigAntiderivVal_interior_eq {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M)
     (a₀ a₁ : ℝ) (B : Fin (M - 1) → ℝ) (i : Fin (M - 1)) :
-    trigAntiderivVal b M a₀ a₁ B (halfGridNode b M (i.1 + 1)) =
-      a₁ + a₀ * halfGridNode b M (i.1 + 1) -
+    trigAntiderivVal b M a₀ a₁ B (halfGridNode b M (i.val + 1)) =
+      a₁ + a₀ * halfGridNode b M (i.val + 1) -
         (b / Real.pi) ^ 2 *
-          (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) i := by
+          (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) i := by
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   rw [trigAntiderivVal_apply]
@@ -401,23 +410,23 @@ private lemma trigAntiderivVal_interior_eq {b : ℝ} (hb : b ≠ 0) {M : ℕ} (h
 theorem trigAntiderivVal_recover_eq {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M)
     (V : Fin (M + 1) → ℝ) (k : Fin (M + 1)) :
     trigAntiderivVal b M (recoverSlope b M V) (V 0) (recoverSineCoeff b M V)
-      (halfGridNode b M k.1) = V k := by
+      (halfGridNode b M k.val) = V k := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   let w : Fin (M - 1) → ℝ := fun r ↦
-    V 0 * (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-      V (Fin.last M) * (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.1 + 1, by omega⟩
+    V 0 * (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+      V (Fin.last M) * (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.val + 1, by omega⟩
   have hrec_div : (fun j : Fin (M - 1) ↦
-      recoverSineCoeff b M V j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) =
+      recoverSineCoeff b M V j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) =
       (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) • (rawSineMatrix (M - 1) *ᵥ w) := by
     ext j
-    have hj : (((j.1 + 1 : ℕ) : ℝ) ^ 2) ≠ 0 := by positivity
+    have hj : (((j.val + 1 : ℕ) : ℝ) ^ 2) ≠ 0 := by positivity
     rw [recoverSineCoeff_def, Pi.smul_apply, smul_eq_mul]
-    change ((((j.1 + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
-        (rawSineMatrix (M - 1) *ᵥ w) j) / (((j.1 + 1 : ℕ) : ℝ) ^ 2) = _
+    change ((((j.val + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
+        (rawSineMatrix (M - 1) *ᵥ w) j) / (((j.val + 1 : ℕ) : ℝ) ^ 2) = _
     rw [mul_assoc, mul_div_cancel_left₀ _ hj]
-  rcases eq_or_ne k.1 0 with hk0 | hk0
+  rcases eq_or_ne k.val 0 with hk0 | hk0
   · have hk : k = 0 := Fin.ext hk0
     subst hk; simp
   · rcases eq_or_lt_of_le (Nat.le_of_lt_succ k.isLt) with hkM | hklt
@@ -425,8 +434,8 @@ theorem trigAntiderivVal_recover_eq {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 �
       subst hk
       rw [Fin.val_last, halfGridNode_self (by omega), trigAntiderivVal_end hb,
         recoverSlope_apply, div_mul_cancel₀ _ hb]; ring
-    · let i : Fin (M - 1) := ⟨k.1 - 1, by omega⟩
-      have hk_eq : k = ⟨i.1 + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
+    · let i : Fin (M - 1) := ⟨k.val - 1, by omega⟩
+      have hk_eq : k = ⟨i.val + 1, by omega⟩ := Fin.ext (by dsimp [i]; omega)
       rw [hk_eq, trigAntiderivVal_interior_eq hb hM, hrec_div, Matrix.mulVec_smul,
         Matrix.mulVec_mulVec, rawSineMatrix_mul_self, hm1, Matrix.smul_mulVec, Matrix.one_mulVec,
         Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, recoverSlope_apply,
@@ -439,13 +448,13 @@ theorem existsUnique_trigAntiderivVal_halfGridNode {b : ℝ} (hb : b ≠ 0) {M :
     (V : Fin (M + 1) → ℝ) :
     ∃! p : ℝ × ℝ × (Fin (M - 1) → ℝ),
       ∀ k : Fin (M + 1),
-        trigAntiderivVal b M p.1 p.2.1 p.2.2 (halfGridNode b M k.1) = V k := by
+        trigAntiderivVal b M p.1 p.2.1 p.2.2 (halfGridNode b M k.val) = V k := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
   let w : Fin (M - 1) → ℝ := fun r ↦
-    V 0 * (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-      V (Fin.last M) * (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.1 + 1, by omega⟩
+    V 0 * (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+      V (Fin.last M) * (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.val + 1, by omega⟩
   refine ⟨⟨recoverSlope b M V, V 0, recoverSineCoeff b M V⟩,
     trigAntiderivVal_recover_eq hb hM V, ?_⟩
   rintro ⟨a₀, a₁, B⟩ hB
@@ -455,23 +464,23 @@ theorem existsUnique_trigAntiderivVal_halfGridNode {b : ℝ} (hb : b ≠ 0) {M :
     have hlast := hB (Fin.last M)
     rw [Fin.val_last, halfGridNode_self (by omega), trigAntiderivVal_end hb, ha₁] at hlast
     rw [recoverSlope_apply]; field_simp [hb]; linarith
-  have hS : rawSineMatrix (M - 1) *ᵥ (fun j ↦ B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) =
+  have hS : rawSineMatrix (M - 1) *ᵥ (fun j ↦ B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) =
       (Real.pi / b) ^ 2 • w := by
     ext i
-    have hi := hB ⟨i.1 + 1, by omega⟩
+    have hi := hB ⟨i.val + 1, by omega⟩
     rw [trigAntiderivVal_interior_eq hb hM, ha₁, ha₀, recoverSlope_apply, halfGridNode_apply] at hi
     simp only [Pi.smul_apply, smul_eq_mul]; dsimp [w]
     have hlin : (b / Real.pi) ^ 2 *
-        (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) i =
-        V 0 * (((M : ℝ) - ((i.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-          V (Fin.last M) * (((i.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨i.1 + 1, by omega⟩ := by
+        (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) i =
+        V 0 * (((M : ℝ) - ((i.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+          V (Fin.last M) * (((i.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨i.val + 1, by omega⟩ := by
       field_simp [hb, hM_ne] at hi ⊢; linarith
-    calc (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) i
+    calc (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) i
         = (Real.pi / b) ^ 2 * ((b / Real.pi) ^ 2 *
-            (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2)) i) := by
+            (rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.val + 1 : ℕ) : ℝ) ^ 2)) i) := by
               field_simp [hb, hpi]
-      _ = (Real.pi / b) ^ 2 * (V 0 * (((M : ℝ) - ((i.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-            V (Fin.last M) * (((i.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨i.1 + 1, by omega⟩) := by
+      _ = (Real.pi / b) ^ 2 * (V 0 * (((M : ℝ) - ((i.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+            V (Fin.last M) * (((i.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨i.val + 1, by omega⟩) := by
               rw [hlin]
   have hB_eq : B = recoverSineCoeff b M V := by
     have hdiv := congrArg (rawSineMatrix (M - 1)).mulVec hS
@@ -480,9 +489,9 @@ theorem existsUnique_trigAntiderivVal_halfGridNode {b : ℝ} (hb : b ≠ 0) {M :
     ext j
     have hj := congrFun hdiv j
     simp only [Pi.smul_apply, smul_eq_mul] at hj
-    have hj_pos : (((j.1 + 1 : ℕ) : ℝ) ^ 2) ≠ 0 := by positivity
+    have hj_pos : (((j.val + 1 : ℕ) : ℝ) ^ 2) ≠ 0 := by positivity
     rw [recoverSineCoeff_def]
-    change B j = (((j.1 + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
+    change B j = (((j.val + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
       (rawSineMatrix (M - 1) *ᵥ w) j
     field_simp [hb, hM_ne, hj_pos] at hj ⊢; linarith
   exact Prod.ext ha₀ (Prod.ext ha₁ hB_eq)
@@ -491,16 +500,16 @@ theorem existsUnique_trigAntiderivVal_halfGridNode {b : ℝ} (hb : b ≠ 0) {M :
 theorem sineInvLaplacianMatrix_mulVec_trigAntiderivDeriv2 {b : ℝ} (hb : b ≠ 0) {M : ℕ}
     (hM : 1 ≤ M) (a₀ a₁ : ℝ) (B : Fin (M - 1) → ℝ) (i : Fin (M - 1)) :
     (sineInvLaplacianMatrix (M - 1) *ᵥ
-      fun r : Fin (M - 1) ↦ trigAntiderivDeriv2 b M B (halfGridNode b M (r.1 + 1))) i =
+      fun r : Fin (M - 1) ↦ trigAntiderivDeriv2 b M B (halfGridNode b M (r.val + 1))) i =
     (trigAntiderivVal b M a₀ a₁ B (halfGridNode b M 0) * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
-        ((M : ℝ) - ((i.1 + 1 : ℕ) : ℝ)) +
+        ((M : ℝ) - ((i.val + 1 : ℕ) : ℝ)) +
       (trigAntiderivVal b M a₀ a₁ B (halfGridNode b M M) * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
-        ((i.1 + 1 : ℕ) : ℝ) -
-      (Real.pi ^ 2 / b ^ 2) * trigAntiderivVal b M a₀ a₁ B (halfGridNode b M (i.1 + 1)) := by
+        ((i.val + 1 : ℕ) : ℝ) -
+      (Real.pi ^ 2 / b ^ 2) * trigAntiderivVal b M a₀ a₁ B (halfGridNode b M (i.val + 1)) := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-  have hz : (fun r : Fin (M - 1) ↦ trigAntiderivDeriv2 b M B (halfGridNode b M (r.1 + 1))) =
+  have hz : (fun r : Fin (M - 1) ↦ trigAntiderivDeriv2 b M B (halfGridNode b M (r.val + 1))) =
       rawSineMatrix (M - 1) *ᵥ B := by
     ext r
     simp only [trigAntiderivDeriv2_apply, sinePoly_apply, halfGridNode_apply, Matrix.mulVec,
@@ -508,8 +517,8 @@ theorem sineInvLaplacianMatrix_mulVec_trigAntiderivDeriv2 {b : ℝ} (hb : b ≠ 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [mul_comm (B j)]; congr 2; push_cast; field_simp [hb, hM_ne]
   have hTheta : sineInvLaplacianMatrix (M - 1) *ᵥ (rawSineMatrix (M - 1) *ᵥ B) =
-      rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.1 + 1 : ℕ) : ℝ) ^ 2) := by
-    let D := Matrix.diagonal (fun j : Fin (M - 1) ↦ 1 / (((j.1 + 1 : ℕ) : ℝ) ^ 2))
+      rawSineMatrix (M - 1) *ᵥ fun j ↦ B j / (((j.val + 1 : ℕ) : ℝ) ^ 2) := by
+    let D := Matrix.diagonal (fun j : Fin (M - 1) ↦ 1 / (((j.val + 1 : ℕ) : ℝ) ^ 2))
     have hmat : sineInvLaplacianMatrix (M - 1) * rawSineMatrix (M - 1) =
         rawSineMatrix (M - 1) * D := by
       rw [sineInvLaplacianMatrix_def, dstOneMatrix_eq_sqrt_smul_rawSineMatrix (M - 1), hm1]
@@ -543,27 +552,27 @@ theorem cosSinModeSum_apply (M i k : ℕ) :
         Real.sin (2 * Real.pi * (k : ℝ) * (j : ℝ) / (2 * (M : ℝ))) := rfl
 
 private lemma sum_Ico_eq_sum_fin_sub_one (M : ℕ) (f : ℕ → ℝ) :
-    (∑ r ∈ Finset.Ico 1 M, f r) = ∑ r : Fin (M - 1), f (r.1 + 1) := by
+    (∑ r ∈ Finset.Ico 1 M, f r) = ∑ r : Fin (M - 1), f (r.val + 1) := by
   rw [Finset.sum_Ico_eq_sum_range, Fin.sum_univ_eq_sum_range (fun r ↦ f (r + 1))]
   exact Finset.sum_congr rfl fun r _ ↦ by rw [add_comm 1 r]
 
 private lemma sum_fin_succ_three_parts {M : ℕ} (hM : 1 ≤ M) (g0 gM : ℝ) (gMid : ℕ → ℝ)
     (V : Fin (M + 1) → ℝ) :
     (∑ k : Fin (M + 1),
-      ((if k.1 = 0 then g0 else 0) +
-        (if 0 < k.1 ∧ k.1 < M then gMid k.1 else 0) +
-        (if k.1 = M then gM else 0)) * V k) =
-    g0 * V 0 + (∑ r : Fin (M - 1), gMid (r.1 + 1) * V ⟨r.1 + 1, by omega⟩) +
+      ((if k.val = 0 then g0 else 0) +
+        (if 0 < k.val ∧ k.val < M then gMid k.val else 0) +
+        (if k.val = M then gM else 0)) * V k) =
+    g0 * V 0 + (∑ r : Fin (M - 1), gMid (r.val + 1) * V ⟨r.val + 1, by omega⟩) +
       gM * V (Fin.last M) := by
   have hpt : ∀ k : Fin (M + 1),
-      ((if k.1 = 0 then g0 else 0) +
-        (if 0 < k.1 ∧ k.1 < M then gMid k.1 else 0) +
-        (if k.1 = M then gM else 0)) * V k =
+      ((if k.val = 0 then g0 else 0) +
+        (if 0 < k.val ∧ k.val < M then gMid k.val else 0) +
+        (if k.val = M then gM else 0)) * V k =
       (if k = 0 then g0 * V 0 else 0) +
-        (if 0 < k.1 ∧ k.1 < M then gMid k.1 * V k else 0) +
+        (if 0 < k.val ∧ k.val < M then gMid k.val * V k else 0) +
         (if k = Fin.last M then gM * V (Fin.last M) else 0) := fun k ↦ by
-    have hk0_iff : k.1 = 0 ↔ k = 0 := ⟨fun h ↦ Fin.ext h, fun h ↦ h ▸ rfl⟩
-    have hkM_iff : k.1 = M ↔ k = Fin.last M := ⟨fun h ↦ Fin.ext h, fun h ↦ h ▸ rfl⟩
+    have hk0_iff : k.val = 0 ↔ k = 0 := ⟨fun h ↦ Fin.ext h, fun h ↦ h ▸ rfl⟩
+    have hkM_iff : k.val = M ↔ k = Fin.last M := ⟨fun h ↦ Fin.ext h, fun h ↦ h ▸ rfl⟩
     by_cases hk0 : k = 0
     · subst hk0
       have h0M : (0 : ℕ) ≠ M := by omega
@@ -573,71 +582,74 @@ private lemma sum_fin_succ_three_parts {M : ℕ} (hM : 1 ≤ M) (g0 gM : ℝ) (g
       · subst hkM
         have hM0 : M ≠ 0 := by omega
         simp [hk0, hM0]
-      · have h1 : k.1 ≠ 0 := mt hk0_iff.mp hk0
-        have h2 : k.1 ≠ M := mt hkM_iff.mp hkM
-        have hmid : 0 < k.1 ∧ k.1 < M := by omega
+      · have h1 : k.val ≠ 0 := mt hk0_iff.mp hk0
+        have h2 : k.val ≠ M := mt hkM_iff.mp hkM
+        have hmid : 0 < k.val ∧ k.val < M := by omega
         simp [hk0, hkM, h1, h2, hmid]
   simp_rw [hpt, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   congr 2
   rw [← Finset.sum_filter]
-  refine (Finset.sum_bij (fun (r : Fin (M - 1)) _ ↦ (⟨r.1 + 1, by omega⟩ : Fin (M + 1)))
+  refine (Finset.sum_bij (fun (r : Fin (M - 1)) _ ↦ (⟨r.val + 1, by omega⟩ : Fin (M + 1)))
     (fun r _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩)
     (fun r₁ _ r₂ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
     (fun k hk ↦ by
-      have hk' : 0 < k.1 ∧ k.1 < M := (Finset.mem_filter.mp hk).2
-      exact ⟨⟨k.1 - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
+      have hk' : 0 < k.val ∧ k.val < M := (Finset.mem_filter.mp hk).2
+      exact ⟨⟨k.val - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
     (fun r _ ↦ rfl)).symm
 
 /-- The `(M + 1) × (M + 1)` spectral first-derivative collocation matrix on `[0, b]`. -/
 noncomputable def spectralFirstDerivMatrix (b : ℝ) (M : ℕ) :
     Matrix (Fin (M + 1)) (Fin (M + 1)) ℝ :=
   Matrix.of fun i k ↦
-    (if k.1 = 0 then
+    (if k.val = 0 then
       -(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-        ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r
+        ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r
     else 0) +
-    (if 0 < k.1 ∧ k.1 < M then (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 k.1 else 0) +
-    (if k.1 = M then
+    (if 0 < k.val ∧
+        k.val < M then (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val k.val else 0) +
+    (if k.val = M then
       (1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-        ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r
+        ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r
     else 0)
 
 theorem spectralFirstDerivMatrix_def (b : ℝ) (M : ℕ) :
     spectralFirstDerivMatrix b M = Matrix.of fun i k ↦
-      (if k.1 = 0 then
+      (if k.val = 0 then
         -(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r
+          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r
       else 0) +
-      (if 0 < k.1 ∧ k.1 < M then (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 k.1 else 0) +
-      (if k.1 = M then
+      (if 0 < k.val ∧
+          k.val < M then (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val k.val else 0) +
+      (if k.val = M then
         (1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r
+          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r
       else 0) := rfl
 
 @[simp, grind =]
 theorem spectralFirstDerivMatrix_apply (b : ℝ) (M : ℕ) (i k : Fin (M + 1)) :
     spectralFirstDerivMatrix b M i k =
-      (if k.1 = 0 then
+      (if k.val = 0 then
         -(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r
+          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r
       else 0) +
-      (if 0 < k.1 ∧ k.1 < M then (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 k.1 else 0) +
-      (if k.1 = M then
+      (if 0 < k.val ∧
+          k.val < M then (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val k.val else 0) +
+      (if k.val = M then
         (1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r
+          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r
       else 0) := rfl
 
 /-- **Exact spectral first-derivative matrix action**: `U = spectralFirstDerivMatrix b M *ᵥ V`
 whenever `b ≠ 0` and `1 ≤ M`. -/
 theorem trigAntiderivDeriv_halfGridNode_eq_mulVec {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M)
     (a₀ a₁ : ℝ) (B : Fin (M - 1) → ℝ) :
-    (fun i : Fin (M + 1) ↦ trigAntiderivDeriv b M a₀ B (halfGridNode b M i.1)) =
+    (fun i : Fin (M + 1) ↦ trigAntiderivDeriv b M a₀ B (halfGridNode b M i.val)) =
       spectralFirstDerivMatrix b M *ᵥ
-        (fun k : Fin (M + 1) ↦ trigAntiderivVal b M a₀ a₁ B (halfGridNode b M k.1)) := by
+        (fun k : Fin (M + 1) ↦ trigAntiderivVal b M a₀ a₁ B (halfGridNode b M k.val)) := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hM).ne'
   have hm1 : ((M - 1 : ℕ) : ℝ) + 1 = (M : ℝ) := by exact_mod_cast Nat.sub_add_cancel hM
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-  let V : Fin (M + 1) → ℝ := fun k ↦ trigAntiderivVal b M a₀ a₁ B (halfGridNode b M k.1)
+  let V : Fin (M + 1) → ℝ := fun k ↦ trigAntiderivVal b M a₀ a₁ B (halfGridNode b M k.val)
   have hp_eq : (⟨a₀, a₁, B⟩ : ℝ × ℝ × (Fin (M - 1) → ℝ)) =
       ⟨recoverSlope b M V, V 0, recoverSineCoeff b M V⟩ :=
     (existsUnique_trigAntiderivVal_halfGridNode hb hM V).unique (fun _ ↦ rfl)
@@ -645,37 +657,40 @@ theorem trigAntiderivDeriv_halfGridNode_eq_mulVec {b : ℝ} (hb : b ≠ 0) {M : 
   have ha₀ : a₀ = recoverSlope b M V := congrArg Prod.fst hp_eq
   have hB : B = recoverSineCoeff b M V := congrArg (fun p ↦ p.2.2) hp_eq
   ext i
-  change trigAntiderivDeriv b M a₀ B (halfGridNode b M i.1) = (spectralFirstDerivMatrix b M *ᵥ V) i
+  change trigAntiderivDeriv b M a₀ B (halfGridNode b M i.val) =
+      (spectralFirstDerivMatrix b M *ᵥ V) i
   rw [ha₀, hB, trigAntiderivDeriv_apply, recoverSlope_apply]
   let w : Fin (M - 1) → ℝ := fun r ↦
-    V 0 * (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) +
-      V (Fin.last M) * (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.1 + 1, by omega⟩
+    V 0 * (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) +
+      V (Fin.last M) * (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) - V ⟨r.val + 1, by omega⟩
   have hsum_eq : (b / Real.pi) * (∑ j : Fin (M - 1),
-      (recoverSineCoeff b M V j / ((j.1 + 1 : ℕ) : ℝ)) *
-        Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * halfGridNode b M i.1 / b)) =
+      (recoverSineCoeff b M V j / ((j.val + 1 : ℕ) : ℝ)) *
+        Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * halfGridNode b M i.val / b)) =
       (2 * Real.pi / (b * (M : ℝ))) *
-        ∑ r : Fin (M - 1), cosSinModeSum M i.1 (r.1 + 1) * w r := by
+        ∑ r : Fin (M - 1), cosSinModeSum M i.val (r.val + 1) * w r := by
     have hterm : ∀ j : Fin (M - 1),
-        (b / Real.pi) * ((recoverSineCoeff b M V j / ((j.1 + 1 : ℕ) : ℝ)) *
-          Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * halfGridNode b M i.1 / b)) =
+        (b / Real.pi) * ((recoverSineCoeff b M V j / ((j.val + 1 : ℕ) : ℝ)) *
+          Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * halfGridNode b M i.val / b)) =
         ∑ r : Fin (M - 1),
           (2 * Real.pi / (b * (M : ℝ))) *
-            (((j.1 + 1 : ℕ) : ℝ) *
-              Real.cos (2 * Real.pi * (i.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) / (2 * (M : ℝ))) *
-              Real.sin (2 * Real.pi * ((r.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) / (2 * (M : ℝ)))) *
+            (((j.val + 1 : ℕ) : ℝ) *
+              Real.cos (2 * Real.pi * (i.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) / (2 * (M : ℝ))) *
+              Real.sin (2 * Real.pi * ((r.val + 1 : ℕ) : ℝ) * ((j.val +
+                  1 : ℕ) : ℝ) / (2 * (M : ℝ)))) *
             w r := fun j ↦ by
-      have hj : ((j.1 + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-      have hcos : Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi * halfGridNode b M i.1 / b) =
-          Real.cos (2 * Real.pi * (i.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) / (2 * (M : ℝ))) := by
+      have hj : ((j.val + 1 : ℕ) : ℝ) ≠ 0 := by positivity
+      have hcos : Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi * halfGridNode b M i.val / b) =
+          Real.cos (2 * Real.pi * (i.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) / (2 * (M : ℝ))) := by
         rw [halfGridNode_apply]; congr 1; field_simp [hb, hM_ne]
       rw [recoverSineCoeff_def, hcos]
-      change (b / Real.pi) * (((((j.1 + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
-          ∑ r : Fin (M - 1), rawSineMatrix (M - 1) j r * w r) / ((j.1 + 1 : ℕ) : ℝ) *
-          Real.cos (2 * Real.pi * (i.1 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) / (2 * (M : ℝ)))) = _
+      change (b / Real.pi) * (((((j.val + 1 : ℕ) : ℝ) ^ 2) * (2 * Real.pi ^ 2 / ((M : ℝ) * b ^ 2)) *
+          ∑ r : Fin (M - 1), rawSineMatrix (M - 1) j r * w r) / ((j.val + 1 : ℕ) : ℝ) *
+          Real.cos (2 * Real.pi * (i.val : ℝ) * ((j.val + 1 : ℕ) : ℝ) / (2 * (M : ℝ)))) = _
       rw [mul_div_right_comm, Finset.mul_sum, Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       have hsin : rawSineMatrix (M - 1) j r =
-          Real.sin (2 * Real.pi * ((r.1 + 1 : ℕ) : ℝ) * ((j.1 + 1 : ℕ) : ℝ) / (2 * (M : ℝ))) := by
+          Real.sin (2 * Real.pi * ((r.val + 1 : ℕ) : ℝ) * ((j.val +
+              1 : ℕ) : ℝ) / (2 * (M : ℝ))) := by
         rw [rawSineMatrix_apply, Matrix.discreteSineMode_apply, hm1]
         congr 1; push_cast; field_simp [hM_ne]
       rw [hsin]; field_simp [hb, hM_ne, hpi, hj]
@@ -687,35 +702,36 @@ theorem trigAntiderivDeriv_halfGridNode_eq_mulVec {b : ℝ} (hb : b ≠ 0) {M : 
   rw [hsum_eq]
   have hmulvec : (spectralFirstDerivMatrix b M *ᵥ V) i =
       (-(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r) * V 0 +
+          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r) * V 0 +
         (∑ r : Fin (M - 1),
-          ((2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 (r.1 + 1)) *
-            V ⟨r.1 + 1, by omega⟩) +
+          ((2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val (r.val + 1)) *
+            V ⟨r.val + 1, by omega⟩) +
         ((1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r) * V (Fin.last M) := by
+          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r) * V
+              (Fin.last M) := by
     simpa only [Matrix.mulVec, dotProduct, spectralFirstDerivMatrix_apply] using
       sum_fin_succ_three_parts hM
         (-(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r)
+          ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r)
         ((1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r)
-        (fun k ↦ (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 k) V
+          ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r)
+        (fun k ↦ (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val k) V
   rw [hmulvec, sum_Ico_eq_sum_fin_sub_one, sum_Ico_eq_sum_fin_sub_one]
   have hsub_r : (∑ r : Fin (M - 1),
-      (((M - (r.1 + 1) : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 (r.1 + 1)) =
+      (((M - (r.val + 1) : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val (r.val + 1)) =
       ∑ r : Fin (M - 1),
-        (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) * cosSinModeSum M i.1 (r.1 + 1) :=
+        (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) * cosSinModeSum M i.val (r.val + 1) :=
     Finset.sum_congr rfl fun r _ ↦ by rw [Nat.cast_sub (by omega)]
   rw [hsub_r]
   have hsplit : (2 * Real.pi / (b * (M : ℝ))) *
-      (∑ r : Fin (M - 1), cosSinModeSum M i.1 (r.1 + 1) * w r) =
+      (∑ r : Fin (M - 1), cosSinModeSum M i.val (r.val + 1) * w r) =
       ((2 * Real.pi / (b * (M : ℝ))) * ∑ r : Fin (M - 1),
-          (((M : ℝ) - ((r.1 + 1 : ℕ) : ℝ)) / (M : ℝ)) * cosSinModeSum M i.1 (r.1 + 1)) * V 0 +
+          (((M : ℝ) - ((r.val + 1 : ℕ) : ℝ)) / (M : ℝ)) * cosSinModeSum M i.val (r.val + 1)) * V 0 +
       ((2 * Real.pi / (b * (M : ℝ))) * ∑ r : Fin (M - 1),
-          (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 (r.1 + 1)) * V (Fin.last M) -
+          (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val (r.val + 1)) * V (Fin.last M) -
       ∑ r : Fin (M - 1),
-        ((2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 (r.1 + 1)) *
-          V ⟨r.1 + 1, by omega⟩ := by
+        ((2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val (r.val + 1)) *
+          V ⟨r.val + 1, by omega⟩ := by
     simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun r _ ↦ by dsimp [w]; ring
   rw [hsplit]; ring
@@ -733,26 +749,26 @@ theorem spectralFirstDerivMatrix_mulVec_ones (b : ℝ) (M : ℕ) :
     ext i
     have hmv : (spectralFirstDerivMatrix b M *ᵥ (fun _ ↦ 1)) i =
         (-(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-            ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r) * 1 +
+            ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r) * 1 +
           (∑ r : Fin (M - 1),
-            ((2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 (r.1 + 1)) * 1) +
+            ((2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val (r.val + 1)) * 1) +
           ((1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-            ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r) * 1 := by
+            ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r) * 1 := by
       simpa only [Matrix.mulVec, dotProduct, spectralFirstDerivMatrix_apply] using
         sum_fin_succ_three_parts hM
           (-(1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-            ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r)
+            ∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r)
           ((1 / b) - (2 * Real.pi / (b * (M : ℝ))) *
-            ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r)
-          (fun k ↦ (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.1 k) (fun _ ↦ 1)
+            ∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r)
+          (fun k ↦ (2 * Real.pi / (b * (M : ℝ))) * cosSinModeSum M i.val k) (fun _ ↦ 1)
     rw [hmv, sum_Ico_eq_sum_fin_sub_one, sum_Ico_eq_sum_fin_sub_one, Pi.zero_apply]
     simp only [mul_one]
     have hcomb :
         (∑ r : Fin (M - 1),
-          (((M - (r.1 + 1) : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 (r.1 + 1)) +
+          (((M - (r.val + 1) : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val (r.val + 1)) +
         (∑ r : Fin (M - 1),
-          (((r.1 + 1 : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 (r.1 + 1)) =
-        ∑ r : Fin (M - 1), cosSinModeSum M i.1 (r.1 + 1) := by
+          (((r.val + 1 : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val (r.val + 1)) =
+        ∑ r : Fin (M - 1), cosSinModeSum M i.val (r.val + 1) := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Nat.cast_sub (by omega)]; field_simp [hM_ne]; ring
@@ -768,7 +784,7 @@ theorem det_spectralFirstDerivMatrix (b : ℝ) (M : ℕ) : (spectralFirstDerivMa
 
 /-- Affine exactness: `spectralFirstDerivMatrix b M` differentiates `halfGridNode b M` to `1`. -/
 theorem spectralFirstDerivMatrix_mulVec_halfGridNode {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 1 ≤ M) :
-    spectralFirstDerivMatrix b M *ᵥ (fun k ↦ halfGridNode b M k.1) = fun _ ↦ 1 := by
+    spectralFirstDerivMatrix b M *ᵥ (fun k ↦ halfGridNode b M k.val) = fun _ ↦ 1 := by
   simpa [trigAntiderivVal_apply, trigAntiderivDeriv_apply] using
     (trigAntiderivDeriv_halfGridNode_eq_mulVec hb hM 1 0 0).symm
 
@@ -833,15 +849,15 @@ theorem spectralFirstDerivMatrix_zero_zero {M : ℕ} (hM : 2 ≤ M) (b : ℝ) :
 
 /-- Closed-form interior row-`0` entry `(0, k)` (`0 < k < M`) of `spectralFirstDerivMatrix b M`. -/
 theorem spectralFirstDerivMatrix_zero_of_pos_of_lt {M : ℕ} (hM : 2 ≤ M) (b : ℝ)
-    {k : Fin (M + 1)} (hk0 : 0 < k.1) (hkM : k.1 < M) :
+    {k : Fin (M + 1)} (hk0 : 0 < k.val) (hkM : k.val < M) :
     spectralFirstDerivMatrix b M 0 k =
-      -(Real.pi / b) * (-1 : ℝ) ^ k.1 * Real.cot (Real.pi * (k.1 : ℝ) / (2 * (M : ℝ))) := by
+      -(Real.pi / b) * (-1 : ℝ) ^ k.val * Real.cot (Real.pi * (k.val : ℝ) / (2 * (M : ℝ))) := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_two hM).ne'
   rw [spectralFirstDerivMatrix_apply]
-  simp only [Fin.val_zero, show k.1 ≠ 0 by omega, show k.1 ≠ M by omega, hk0, hkM, and_self,
+  simp only [Fin.val_zero, show k.val ≠ 0 by omega, show k.val ≠ M by omega, hk0, hkM, and_self,
     ite_true, ite_false, zero_add, add_zero]
   rw [cosSinModeSum_zero hM hk0 hkM, pow_succ]
-  linear_combination ((-1 : ℝ) ^ k.1 * (-1) * Real.cot (Real.pi * (k.1 : ℝ) / (2 * (M : ℝ)))) *
+  linear_combination ((-1 : ℝ) ^ k.val * (-1) * Real.cot (Real.pi * (k.val : ℝ) / (2 * (M : ℝ)))) *
     scale_half_cancel b hM_ne
 
 /-- Closed-form `(0, M)`-entry of `spectralFirstDerivMatrix b M` for `2 ≤ M`. -/
@@ -870,66 +886,68 @@ theorem spectralFirstDerivMatrix_zero_last {M : ℕ} (hM : 2 ≤ M) (b : ℝ) :
 
 /-- Closed-form `(i, 0)`-entry (`0 < i < M`) of `spectralFirstDerivMatrix b M`. -/
 theorem spectralFirstDerivMatrix_of_pos_of_lt_zero {M : ℕ} (hM : 2 ≤ M) (b : ℝ)
-    {i : Fin (M + 1)} (hi0 : 0 < i.1) (hiM : i.1 < M) :
+    {i : Fin (M + 1)} (hi0 : 0 < i.val) (hiM : i.val < M) :
     spectralFirstDerivMatrix b M i 0 =
       (Real.pi / (2 * b)) *
-          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.1 + r) * cotPairKernel (2 * M) r i.1) -
+          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.val + r) * cotPairKernel (2 * M) r i.val) -
         (Real.pi / (2 * b * (M : ℝ))) *
-          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.1 + r) * (r : ℝ) * cotPairKernel (2 * M) r i.1) -
+          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.val + r) * (r : ℝ) * cotPairKernel (2 * M) r i.val) -
         1 / b := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_two hM).ne'
   rw [spectralFirstDerivMatrix_apply]
   simp only [Fin.val_zero, ite_true, lt_self_iff_false, false_and, ite_false, add_zero,
     show ¬ (0 = M) by omega]
   have hsum : (2 * Real.pi / (b * (M : ℝ))) *
-      (∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r) =
+      (∑ r ∈ Finset.Ico 1 M, (((M - r : ℕ) : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r) =
       -(Real.pi / (2 * b)) *
-          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.1 + r) * cotPairKernel (2 * M) r i.1) +
+          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.val + r) * cotPairKernel (2 * M) r i.val) +
         (Real.pi / (2 * b * (M : ℝ))) *
-          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.1 + r) * (r : ℝ) * cotPairKernel (2 * M) r i.1) := by
+          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.val +
+              r) * (r : ℝ) * cotPairKernel (2 * M) r i.val) := by
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     rcases Finset.mem_Ico.mp hr with ⟨hr0, hrM⟩
     rw [cosSinModeSum_apply, sum_mul_cos_mul_sin_eq_cotPairKernel hM hi0 hiM hr0 hrM,
       Nat.cast_sub hrM.le, pow_succ]
-    linear_combination ((-1 : ℝ) ^ (i.1 + r) * (-1) * cotPairKernel (2 * M) r i.1 / 2) *
+    linear_combination ((-1 : ℝ) ^ (i.val + r) * (-1) * cotPairKernel (2 * M) r i.val / 2) *
       scale_sub_half_cancel b (r : ℝ) hM_ne
   linarith
 
 /-- Closed-form interior `(i, k)`-entry (`0 < i < M`, `0 < k < M`) of
 `spectralFirstDerivMatrix b M`. -/
 theorem spectralFirstDerivMatrix_of_pos_of_lt_of_pos_of_lt {M : ℕ} (hM : 2 ≤ M) (b : ℝ)
-    {i k : Fin (M + 1)} (hi0 : 0 < i.1) (hiM : i.1 < M) (hk0 : 0 < k.1) (hkM : k.1 < M) :
+    {i k : Fin (M + 1)} (hi0 : 0 < i.val) (hiM : i.val < M) (hk0 : 0 < k.val) (hkM : k.val < M) :
     spectralFirstDerivMatrix b M i k =
-      -(Real.pi / (2 * b)) * (-1 : ℝ) ^ (i.1 + k.1) * cotPairKernel (2 * M) k.1 i.1 := by
+      -(Real.pi / (2 * b)) * (-1 : ℝ) ^ (i.val + k.val) * cotPairKernel (2 * M) k.val i.val := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_two hM).ne'
   rw [spectralFirstDerivMatrix_apply]
-  simp only [show k.1 ≠ 0 by omega, show k.1 ≠ M by omega, hk0, hkM, and_self, ite_true,
+  simp only [show k.val ≠ 0 by omega, show k.val ≠ M by omega, hk0, hkM, and_self, ite_true,
     ite_false, zero_add, add_zero]
   rw [cosSinModeSum_apply, sum_mul_cos_mul_sin_eq_cotPairKernel hM hi0 hiM hk0 hkM, pow_succ]
-  linear_combination ((-1 : ℝ) ^ (i.1 + k.1) * (-1) * cotPairKernel (2 * M) k.1 i.1 / 2) *
+  linear_combination ((-1 : ℝ) ^ (i.val + k.val) * (-1) * cotPairKernel (2 * M) k.val i.val / 2) *
     scale_half_cancel b hM_ne
 
 /-- Closed-form `(i, M)`-entry (`0 < i < M`) of `spectralFirstDerivMatrix b M`. -/
 theorem spectralFirstDerivMatrix_of_pos_of_lt_last {M : ℕ} (hM : 2 ≤ M) (b : ℝ)
-    {i : Fin (M + 1)} (hi0 : 0 < i.1) (hiM : i.1 < M) :
+    {i : Fin (M + 1)} (hi0 : 0 < i.val) (hiM : i.val < M) :
     spectralFirstDerivMatrix b M i (Fin.last M) =
       (Real.pi / (2 * b * (M : ℝ))) *
-          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.1 + r) * (r : ℝ) * cotPairKernel (2 * M) r i.1) +
+          (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.val + r) * (r : ℝ) * cotPairKernel (2 * M) r i.val) +
         1 / b := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_two hM).ne'
   rw [spectralFirstDerivMatrix_apply]
   simp only [Fin.val_last, show M ≠ 0 by omega, lt_self_iff_false, and_false, ite_false, ite_true,
     zero_add]
   have hsum : (2 * Real.pi / (b * (M : ℝ))) *
-      (∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.1 r) =
+      (∑ r ∈ Finset.Ico 1 M, ((r : ℝ) / (M : ℝ)) * cosSinModeSum M i.val r) =
       -(Real.pi / (2 * b * (M : ℝ))) *
-        (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.1 + r) * (r : ℝ) * cotPairKernel (2 * M) r i.1) := by
+        (∑ r ∈ Finset.Ico 1 M, (-1 : ℝ) ^ (i.val +
+            r) * (r : ℝ) * cotPairKernel (2 * M) r i.val) := by
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     rcases Finset.mem_Ico.mp hr with ⟨hr0, hrM⟩
     rw [cosSinModeSum_apply, sum_mul_cos_mul_sin_eq_cotPairKernel hM hi0 hiM hr0 hrM, pow_succ]
-    linear_combination ((-1 : ℝ) ^ (i.1 + r) * (-1) * cotPairKernel (2 * M) r i.1 *
+    linear_combination ((-1 : ℝ) ^ (i.val + r) * (-1) * cotPairKernel (2 * M) r i.val *
       ((r : ℝ) / (2 * (M : ℝ)))) * scale_half_cancel b hM_ne
   linarith
 
@@ -962,15 +980,15 @@ theorem spectralFirstDerivMatrix_last_zero {M : ℕ} (hM : 2 ≤ M) (hEven : Eve
 
 /-- Closed-form `(M, k)`-entry (`0 < k < M`) of `spectralFirstDerivMatrix b M` for even `M ≥ 2`. -/
 theorem spectralFirstDerivMatrix_last_of_pos_of_lt {M : ℕ} (hM : 2 ≤ M) (hEven : Even M) (b : ℝ)
-    {k : Fin (M + 1)} (hk0 : 0 < k.1) (hkM : k.1 < M) :
+    {k : Fin (M + 1)} (hk0 : 0 < k.val) (hkM : k.val < M) :
     spectralFirstDerivMatrix b M (Fin.last M) k =
-      (Real.pi / b) * (-1 : ℝ) ^ k.1 * Real.tan (Real.pi * (k.1 : ℝ) / (2 * (M : ℝ))) := by
+      (Real.pi / b) * (-1 : ℝ) ^ k.val * Real.tan (Real.pi * (k.val : ℝ) / (2 * (M : ℝ))) := by
   have hM_ne : (M : ℝ) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_two hM).ne'
   rw [spectralFirstDerivMatrix_apply]
-  simp only [Fin.val_last, show k.1 ≠ 0 by omega, show k.1 ≠ M by omega, hk0, hkM, and_self,
+  simp only [Fin.val_last, show k.val ≠ 0 by omega, show k.val ≠ M by omega, hk0, hkM, and_self,
     ite_true, ite_false, zero_add, add_zero]
   rw [cosSinModeSum_self_even hM hEven hk0 hkM]
-  linear_combination ((-1 : ℝ) ^ k.1 * Real.tan (Real.pi * (k.1 : ℝ) / (2 * (M : ℝ)))) *
+  linear_combination ((-1 : ℝ) ^ k.val * Real.tan (Real.pi * (k.val : ℝ) / (2 * (M : ℝ)))) *
     scale_half_cancel b hM_ne
 
 /-- Closed-form `(M, M)`-entry of `spectralFirstDerivMatrix b M` for even `M ≥ 2`. -/
@@ -1005,20 +1023,20 @@ section Benchmarks
 /-- Exact differentiation of `sin(π x / b)` by `spectralFirstDerivMatrix b M` (`b ≠ 0`, `2 ≤ M`). -/
 theorem spectralFirstDerivMatrix_mulVec_sin_mode {b : ℝ} (hb : b ≠ 0) {M : ℕ} (hM : 2 ≤ M) :
     spectralFirstDerivMatrix b M *ᵥ
-      (fun k : Fin (M + 1) ↦ Real.sin (Real.pi * halfGridNode b M k.1 / b)) =
-    fun k : Fin (M + 1) ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b M k.1 / b) := by
+      (fun k : Fin (M + 1) ↦ Real.sin (Real.pi * halfGridNode b M k.val / b)) =
+    fun k : Fin (M + 1) ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b M k.val / b) := by
   let j0 : Fin (M - 1) := ⟨0, by omega⟩
   let B : Fin (M - 1) → ℝ := Pi.single j0 (-(Real.pi / b) ^ 2)
   have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-  have hv : (fun k : Fin (M + 1) ↦ trigAntiderivVal b M 0 0 B (halfGridNode b M k.1)) =
-      fun k : Fin (M + 1) ↦ Real.sin (Real.pi * halfGridNode b M k.1 / b) := by
+  have hv : (fun k : Fin (M + 1) ↦ trigAntiderivVal b M 0 0 B (halfGridNode b M k.val)) =
+      fun k : Fin (M + 1) ↦ Real.sin (Real.pi * halfGridNode b M k.val / b) := by
     ext k; rw [trigAntiderivVal_apply, Finset.sum_eq_single j0]
     · simp only [j0, B, Pi.single_eq_same, zero_add, zero_mul, Nat.cast_one, one_pow, div_one,
         one_mul]; field_simp [hb, hpi]; ring
     · intro j _ hj; simp [B, Pi.single_eq_of_ne hj]
     · intro hj0; exact (hj0 (Finset.mem_univ j0)).elim
-  have hu : (fun k : Fin (M + 1) ↦ trigAntiderivDeriv b M 0 B (halfGridNode b M k.1)) =
-      fun k : Fin (M + 1) ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b M k.1 / b) := by
+  have hu : (fun k : Fin (M + 1) ↦ trigAntiderivDeriv b M 0 B (halfGridNode b M k.val)) =
+      fun k : Fin (M + 1) ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b M k.val / b) := by
     ext k; rw [trigAntiderivDeriv_apply, Finset.sum_eq_single j0]
     · simp only [j0, B, Pi.single_eq_same, zero_add, Nat.cast_one, div_one, one_mul]
       field_simp [hb, hpi]; ring
@@ -1030,15 +1048,15 @@ theorem spectralFirstDerivMatrix_mulVec_sin_mode {b : ℝ} (hb : b ≠ 0) {M : �
 /-- Concrete `M = 2` harmonic exactness benchmark on `sin(π x / b)`. -/
 theorem spectralFirstDerivMatrix_two_mulVec_sin {b : ℝ} (hb : b ≠ 0) :
     spectralFirstDerivMatrix b 2 *ᵥ
-      (fun k : Fin 3 ↦ Real.sin (Real.pi * halfGridNode b 2 k.1 / b)) =
-    fun k : Fin 3 ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b 2 k.1 / b) :=
+      (fun k : Fin 3 ↦ Real.sin (Real.pi * halfGridNode b 2 k.val / b)) =
+    fun k : Fin 3 ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b 2 k.val / b) :=
   spectralFirstDerivMatrix_mulVec_sin_mode hb le_rfl
 
 /-- Concrete `M = 4` harmonic exactness benchmark on `sin(π x / b)`. -/
 theorem spectralFirstDerivMatrix_four_mulVec_sin {b : ℝ} (hb : b ≠ 0) :
     spectralFirstDerivMatrix b 4 *ᵥ
-      (fun k : Fin 5 ↦ Real.sin (Real.pi * halfGridNode b 4 k.1 / b)) =
-    fun k : Fin 5 ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b 4 k.1 / b) :=
+      (fun k : Fin 5 ↦ Real.sin (Real.pi * halfGridNode b 4 k.val / b)) =
+    fun k : Fin 5 ↦ (Real.pi / b) * Real.cos (Real.pi * halfGridNode b 4 k.val / b) :=
   spectralFirstDerivMatrix_mulVec_sin_mode hb (by omega)
 
 private lemma cot_strictAnti_on_acute {x y : ℝ} (hx : 0 < x) (hxy : x < y)

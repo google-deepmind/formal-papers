@@ -56,6 +56,11 @@ product ground carrier `α × ι`:
   `Matroid.NashWilliamsFinitaryIntersectionConjectureFor.hasPackingCovering`,
   `Matroid.HasPackingCovering.of_finite`, `Matroid.hasPackingCovering_of_finite`: open-conjecture
   equivalences, conditional finitary corollaries, and unconditional finite theorems.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

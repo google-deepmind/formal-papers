@@ -38,6 +38,11 @@ trace/Nikolskii bounds, and degree-`0` / degree-`1` formulas.
   `MvPolynomial.norm_toLp_zonalHarmonic`, `MvPolynomial.norm_le_sqrt_finrank_mul_norm_toLp`,
   `MvPolynomial.abs_zonalHarmonic_apply_le`, `MvPolynomial.zonalHarmonic_zero`,
   `MvPolynomial.zonalHarmonic_one_apply`.
+
+## References
+
+* Wanting Lu, Heping Wang, *Approximation and quadrature by weighted least squares polynomials
+  on the sphere*, arXiv:2101.03658 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,8 +96,9 @@ theorem sphereEval_mem_sphericalHarmonicSubmodule {d : ℕ} {p : MvPolynomial σ
 
 /-- Finite-dimensionality of `sphericalHarmonicSubmodule σ d`. -/
 instance instFiniteDimensionalSphericalHarmonicSubmodule (d : ℕ) :
-    FiniteDimensional ℝ (sphericalHarmonicSubmodule σ d) :=
-  LinearMap.finiteDimensional_range (harmonicSphereRestriction σ d)
+    FiniteDimensional ℝ (sphericalHarmonicSubmodule σ d) := by
+  rw [sphericalHarmonicSubmodule_def]
+  exact LinearMap.finiteDimensional_range (harmonicSphereRestriction (R := ℝ) σ d)
 
 /-- Dimension of `sphericalHarmonicSubmodule σ d` on a nonempty variable set. -/
 theorem finrank_sphericalHarmonicSubmodule [Nonempty σ] (d : ℕ) :
@@ -274,7 +280,8 @@ theorem sphereEval_one_notMem_sphericalHarmonicSubmodule_one [Nonempty σ] :
   have hpt : (fun i ↦ (ptNeg : EuclideanSpace ℝ σ) i) = (-1 : ℝ) • fun i ↦ u i := by
     ext i; simp [ptNeg]
   have hodd : sphereEval p ptNeg = -sphereEval p ptPos := by
-    rw [sphereEval_apply, sphereEval_apply, hpt, (mem_harmonicSubmodule_iff.mp hp).1.eval_smul]
+    simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    rw [hpt, (mem_harmonicSubmodule_iff.mp hp).1.eval_smul]
     simp [ptPos]
   linarith
 
@@ -349,18 +356,19 @@ theorem integral_eval_mul_eval_mul_exp_neg_norm_sq [Nonempty σ] {P Q : MvPolyno
   have hn : 1 ≤ Fintype.card σ := Fintype.card_pos
   have hinner (r : ℝ) (hr : r ∈ Set.Ioi (0 : ℝ)) :
       r ^ (Module.finrank ℝ (EuclideanSpace ℝ σ) - 1) •
-        (∫ u : sphere (0 : EuclideanSpace ℝ σ) 1, eval (r • u.1) P * eval (r • u.1) Q *
-          Real.exp (-‖r • u.1‖ ^ 2) ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere) =
+        (∫ u : sphere (0 : EuclideanSpace ℝ σ) 1, eval (r • u.val) P * eval (r • u.val) Q *
+          Real.exp (-‖r • u.val‖ ^ 2) ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere) =
       (r ^ ((Fintype.card σ + a + b - 1 : ℕ) : ℝ) * Real.exp (-r ^ (2 : ℝ))) *
         ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
           sphereEval P u * sphereEval Q u ∂(volume : Measure (EuclideanSpace ℝ σ)).toSphere := by
-    have hru (u : sphere (0 : EuclideanSpace ℝ σ) 1) : eval (r • u.1) P * eval (r • u.1) Q *
-        Real.exp (-‖r • u.1‖ ^ 2) =
+    have hru (u : sphere (0 : EuclideanSpace ℝ σ) 1) : eval (r • u.val) P * eval (r • u.val) Q *
+        Real.exp (-‖r • u.val‖ ^ 2) =
         (r ^ (a + b) * Real.exp (-r ^ 2)) * (sphereEval P u * sphereEval Q u) := by
-      have hc : (r • u.1).ofLp = r • fun i ↦ u.1 i := rfl
+      have hc : (r • u.val).ofLp = r • fun i ↦ u.val i := rfl
       rw [hc, hP.eval_smul, hQ.eval_smul, sphereEval_apply, sphereEval_apply,
         norm_smul, norm_eq_of_mem_sphere u, mul_one,
-        Real.norm_of_nonneg (Set.mem_Ioi.mp hr).le, pow_add]; ring
+        Real.norm_of_nonneg (Set.mem_Ioi.mp hr).le, pow_add]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply]; ring
     rw [integral_congr_ae (ae_of_all _ hru), integral_const_mul, smul_eq_mul,
       finrank_euclideanSpace, Real.rpow_natCast, Real.rpow_two, ← mul_assoc]
     congr 1
@@ -492,7 +500,7 @@ theorem integral_sphereEval_mul_toSphere_eq_zero_of_ne {P Q : MvPolynomial σ �
   rcases isEmpty_or_nonempty σ with hσ | hσ
   · have : Subsingleton (EuclideanSpace ℝ σ) := inferInstance
     have : IsEmpty (sphere (0 : EuclideanSpace ℝ σ) 1) := ⟨fun u ↦ by
-      simpa [Subsingleton.elim u.1 0] using norm_eq_of_mem_sphere u⟩
+      simpa [Subsingleton.elim u.val 0] using norm_eq_of_mem_sphere u⟩
     exact integral_of_isEmpty
   · have hgauss := integral_eval_mul_eval_mul_exp_neg_norm_sq
       (mem_harmonicSubmodule_iff.mp hP).1 (mem_harmonicSubmodule_iff.mp hQ).1
@@ -576,18 +584,14 @@ section Completeness
 variable {σ : Type*} [Fintype σ]
 
 /-- Restricted polynomials separate points on the unit sphere for every `[Fintype σ]`. -/
-theorem sphereEval_range_separatesPoints : (sphereEval (σ := σ)).range.SeparatesPoints := by
-  intro u v huv
-  obtain ⟨i, hi⟩ : ∃ i : σ, (u : EuclideanSpace ℝ σ) i ≠ (v : EuclideanSpace ℝ σ) i := by
-    by_contra! h; exact Subtype.coe_ne_coe.mpr huv (PiLp.ext h)
-  exact ⟨sphereEval (X i), Set.mem_image_of_mem _ (AlgHom.mem_range_self _ (X i)),
-    by simpa [sphereEval_apply] using hi⟩
+theorem sphereEval_range_separatesPoints : (sphereEval (σ := σ) (R := ℝ)).range.SeparatesPoints :=
+  separatesPoints_range_sphereEval
 
 /-- **Stone–Weierstrass uniform polynomial density**: polynomial restrictions are uniformly dense in
 `C(sphere 0 1, ℝ)` for every finite index type `σ`. -/
-theorem sphereEval_range_topologicalClosure : (sphereEval (σ := σ)).range.topologicalClosure = ⊤ :=
-  ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints _
-    sphereEval_range_separatesPoints
+theorem sphereEval_range_topologicalClosure :
+    (sphereEval (σ := σ) (R := ℝ)).range.topologicalClosure = ⊤ :=
+  topologicalClosure_range_sphereEval
 
 /-- **Spherical harmonic degree reduction**: on nonempty `σ`, if `p.totalDegree ≤ D` then
 `sphereEval p ∈ ⨆ d ≤ D, sphericalHarmonicSubmodule σ d`. -/
@@ -625,7 +629,7 @@ theorem iSup_sphericalHarmonicSubmodule_eq_range_sphereEval [Nonempty σ] :
 theorem topologicalClosure_iSup_sphericalHarmonicSubmodule [Nonempty σ] :
     (⨆ d : ℕ, sphericalHarmonicSubmodule σ d).topologicalClosure = ⊤ := by
   rw [iSup_sphericalHarmonicSubmodule_eq_range_sphereEval, eq_top_iff]; rintro f -
-  have hmem : f ∈ ((sphereEval (σ := σ)).range.topologicalClosure : Set C(_, ℝ)) := by
+  have hmem : f ∈ ((sphereEval (σ := σ) (R := ℝ)).range.topologicalClosure : Set C(_, ℝ)) := by
     rw [sphereEval_range_topologicalClosure]; trivial
   rw [Subalgebra.topologicalClosure_coe] at hmem
   rwa [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
@@ -664,7 +668,8 @@ private lemma span_sigma_stdOrthonormalBasis_eq_iSup {E : Type*} [NormedAddCommG
     Submodule.span ℝ (Set.range fun a : Σ d : ℕ, Fin (Module.finrank ℝ (V d)) ↦
       (V a.1).subtypeₗᵢ (stdOrthonormalBasis ℝ (V a.1) a.2)) = ⨆ d : ℕ, V d := by
   refine le_antisymm (Submodule.span_le.mpr ?_) (iSup_le fun d f hf ↦ ?_)
-  · rintro _ ⟨⟨d, j⟩, rfl⟩; exact Submodule.mem_iSup_of_mem d (stdOrthonormalBasis ℝ (V d) j).2
+  · rintro _ ⟨⟨d, j⟩,
+    rfl⟩; exact Submodule.mem_iSup_of_mem d (stdOrthonormalBasis ℝ (V d) j).property
   · have hval := congrArg Subtype.val ((stdOrthonormalBasis ℝ (V d)).sum_repr' ⟨f, hf⟩)
     simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower] at hval
     exact hval ▸ Submodule.sum_mem _ fun j _ ↦
@@ -699,7 +704,7 @@ theorem sphericalHarmonicHilbertBasis_mem [Nonempty σ]
     (idx : Σ d : ℕ, Fin (Module.finrank ℝ (sphericalHarmonicLpSubmodule σ d))) :
     sphericalHarmonicHilbertBasis idx ∈ sphericalHarmonicLpSubmodule σ idx.1 := by
   rw [sphericalHarmonicHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact (stdOrthonormalBasis ℝ (sphericalHarmonicLpSubmodule σ idx.1) idx.2).2
+  exact (stdOrthonormalBasis ℝ (sphericalHarmonicLpSubmodule σ idx.1) idx.2).property
 
 /-- Complete pure-degree orthonormal `HilbertBasis` of `L²(volume.toSphere)`. -/
 def sphericalHarmonicToSphereHilbertBasis [Nonempty σ] :
@@ -716,7 +721,7 @@ theorem sphericalHarmonicToSphereHilbertBasis_mem [Nonempty σ]
     (idx : Σ d : ℕ, Fin (Module.finrank ℝ (sphericalHarmonicToSphereLpSubmodule σ d))) :
     sphericalHarmonicToSphereHilbertBasis idx ∈ sphericalHarmonicToSphereLpSubmodule σ idx.1 := by
   rw [sphericalHarmonicToSphereHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact (stdOrthonormalBasis ℝ (sphericalHarmonicToSphereLpSubmodule σ idx.1) idx.2).2
+  exact (stdOrthonormalBasis ℝ (sphericalHarmonicToSphereLpSubmodule σ idx.1) idx.2).property
 
 end Completeness
 
@@ -738,8 +743,8 @@ theorem zonalHarmonic_apply_eq_sum_orthonormalBasis {J : Type*} [Fintype J] (d :
     (b.sum_repr' (sphericalHarmonicEquivLp d (zonalHarmonic d ξ)))
   rw [LinearEquiv.symm_apply_apply, map_sum] at hsymm
   have heval := congrArg (fun Y : sphericalHarmonicSubmodule σ d ↦ (Y : C(_, ℝ)) η) hsymm
-  simp only [Submodule.coe_sum, ContinuousMap.sum_apply, map_smul, Submodule.coe_smul_of_tower,
-    ContinuousMap.smul_apply, smul_eq_mul] at heval
+  simp only [Submodule.coe_sum, sum_apply, map_smul, Submodule.coe_smul_of_tower,
+    smul_apply, smul_eq_mul] at heval
   rw [← heval]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [real_inner_comm, ← (sphericalHarmonicEquivLp d).apply_symm_apply (b j),
     inner_sphericalHarmonicEquivLp_zonalHarmonic, (sphericalHarmonicEquivLp d).symm_apply_apply,
@@ -803,13 +808,13 @@ theorem zonalHarmonic_map_linearIsometryEquiv (d : ℕ)
   let Zpull : sphericalHarmonicSubmodule σ d :=
     ⟨(zonalHarmonic d (U.unitSphereEquiv ξ) : C(_, ℝ)).comp
         ⟨U.unitSphereEquiv, U.isometry_unitSphereEquiv.continuous⟩,
-      comp_unitSphereEquiv_mem_sphericalHarmonicSubmodule U d (zonalHarmonic d _).2⟩
+      comp_unitSphereEquiv_mem_sphericalHarmonicSubmodule U d (zonalHarmonic d _).property⟩
   suffices hEq : Zpull = zonalHarmonic d ξ by
     simpa [Zpull] using congrArg (fun Y : sphericalHarmonicSubmodule σ d ↦ (Y : C(_, ℝ)) η) hEq
   refine eq_zonalHarmonic_of_forall_integral_mul_eq fun Y ↦ ?_
   let Ypush : sphericalHarmonicSubmodule σ d :=
     ⟨(Y : C(_, ℝ)).comp ⟨U.symm.unitSphereEquiv, U.symm.isometry_unitSphereEquiv.continuous⟩,
-      comp_unitSphereEquiv_mem_sphericalHarmonicSubmodule U.symm d Y.2⟩
+      comp_unitSphereEquiv_mem_sphericalHarmonicSubmodule U.symm d Y.property⟩
   have hsymm_app (u : sphere (0 : EuclideanSpace ℝ σ) 1) :
       U.symm.unitSphereEquiv (U.unitSphereEquiv u) = u := by ext; simp
   have hrepro := integral_zonalHarmonic_mul d (U.unitSphereEquiv ξ) Ypush
@@ -909,7 +914,7 @@ theorem zonalHarmonic_zero (ξ : sphere (0 : EuclideanSpace ℝ σ) 1) :
     ⟨1, by simpa using sphereEval_one_mem_sphericalHarmonicSubmodule_zero (σ := σ)⟩
   suffices hEq : Z₀ = zonalHarmonic 0 ξ from congrArg Subtype.val hEq.symm
   refine eq_zonalHarmonic_of_forall_integral_mul_eq fun Y ↦ ?_
-  rcases mem_sphericalHarmonicSubmodule_iff.mp Y.2 with ⟨p, hp, hYp⟩
+  rcases mem_sphericalHarmonicSubmodule_iff.mp Y.property with ⟨p, hp, hYp⟩
   have hp0 : p.IsHomogeneous 0 := (mem_harmonicSubmodule_iff.mp hp).1
   rw [← totalDegree_zero_iff_isHomogeneous, totalDegree_eq_zero_iff_eq_C] at hp0
   have hYconst (u : sphere (0 : EuclideanSpace ℝ σ) 1) :
@@ -923,26 +928,26 @@ theorem zonalHarmonic_zero (ξ : sphere (0 : EuclideanSpace ℝ σ) 1) :
 theorem zonalHarmonic_one_apply (ξ η : sphere (0 : EuclideanSpace ℝ σ) 1) :
     (zonalHarmonic 1 ξ : C(sphere (0 : EuclideanSpace ℝ σ) 1, ℝ)) η =
       (Fintype.card σ : ℝ) * ⟪(η : EuclideanSpace ℝ σ), (ξ : EuclideanSpace ℝ σ)⟫ := by
-  let q : MvPolynomial σ ℝ := C (Fintype.card σ : ℝ) * ∑ i : σ, C (ξ.1 i) * X i
+  let q : MvPolynomial σ ℝ := C (Fintype.card σ : ℝ) * ∑ i : σ, C (ξ.val i) * X i
   have hq_hom : q.IsHomogeneous 1 := (isHomogeneous_C σ _).mul (IsHomogeneous.sum _ _ _ fun i _ ↦ by
-    simpa using (isHomogeneous_C σ (ξ.1 i)).mul (isHomogeneous_X ℝ i))
+    simpa using (isHomogeneous_C σ (ξ.val i)).mul (isHomogeneous_X ℝ i))
   let Z₁ : sphericalHarmonicSubmodule σ 1 :=
     ⟨sphereEval q, sphereEval_mem_sphericalHarmonicSubmodule
       (mem_harmonicSubmodule_iff.mpr ⟨hq_hom, hq_hom.laplacian_eq_zero_of_le_one le_rfl⟩)⟩
   have hZ₁_apply (u : sphere (0 : EuclideanSpace ℝ σ) 1) :
-      (Z₁ : C(_, ℝ)) u = (Fintype.card σ : ℝ) * ⟪u.1, ξ.1⟫ := by
+      (Z₁ : C(_, ℝ)) u = (Fintype.card σ : ℝ) * ⟪u.val, ξ.val⟫ := by
     change sphereEval q u = _; rw [sphereEval_apply]
-    simp only [q, map_mul, map_sum, eval_C, eval_X, PiLp.inner_apply, RCLike.inner_apply,
-      starRingEnd_apply, star_trivial, mul_comm (ξ.1 _)]
+    simp only [q, map_mul, map_sum, eval_C, eval_X, Algebra.algebraMap_self, RingHom.id_apply,
+      PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm (ξ.val _)]
   suffices hEq : Z₁ = zonalHarmonic 1 ξ by
     rw [← congrArg (fun Y : sphericalHarmonicSubmodule σ 1 ↦ (Y : C(_, ℝ)) η) hEq, hZ₁_apply]
   refine eq_zonalHarmonic_of_forall_integral_mul_eq fun Y ↦ ?_
-  rcases mem_sphericalHarmonicSubmodule_iff.mp Y.2 with ⟨p, hp, hYp⟩
+  rcases mem_sphericalHarmonicSubmodule_iff.mp Y.property with ⟨p, hp, hYp⟩
   have hp1 : p = ∑ i : σ, p.coeff (Finsupp.single i 1) • X i := by
     rw [← homogeneousComponent_one_eq_sum p,
       homogeneousComponent_eq_self (mem_harmonicSubmodule_iff.mp hp).1]
   let v : EuclideanSpace ℝ σ := (EuclideanSpace.equiv σ ℝ).symm fun i ↦ p.coeff (Finsupp.single i 1)
-  have hY_inner (u : sphere (0 : EuclideanSpace ℝ σ) 1) : (Y : C(_, ℝ)) u = ⟪v, u.1⟫ := by
+  have hY_inner (u : sphere (0 : EuclideanSpace ℝ σ) 1) : (Y : C(_, ℝ)) u = ⟪v, u.val⟫ := by
     rw [← hYp, sphereEval_apply, hp1]; simp [v, PiLp.inner_apply, mul_comm]
   have hfin : (Module.finrank ℝ (EuclideanSpace ℝ σ) : ℝ) = Fintype.card σ :=
     mod_cast finrank_euclideanSpace (𝕜 := ℝ) (ι := σ)
@@ -950,9 +955,9 @@ theorem zonalHarmonic_one_apply (ξ η : sphere (0 : EuclideanSpace ℝ σ) 1) :
       (Z₁ : C(sphere (0 : EuclideanSpace ℝ σ) 1, ℝ)) u *
         (Y : C(sphere (0 : EuclideanSpace ℝ σ) 1, ℝ)) u ∂uniformSphereMeasure _ =
       (Fintype.card σ : ℝ) * ∫ u : sphere (0 : EuclideanSpace ℝ σ) 1,
-        ⟪(ξ : EuclideanSpace ℝ σ), u.1⟫ * ⟪v, u.1⟫ ∂uniformSphereMeasure _ := by
+        ⟪(ξ : EuclideanSpace ℝ σ), u.val⟫ * ⟪v, u.val⟫ ∂uniformSphereMeasure _ := by
     rw [← integral_const_mul]; refine integral_congr_ae (ae_of_all _ fun u ↦ ?_); dsimp only
-    rw [hZ₁_apply u, hY_inner u, real_inner_comm u.1 (ξ : EuclideanSpace ℝ σ), mul_assoc]
+    rw [hZ₁_apply u, hY_inner u, real_inner_comm u.val (ξ : EuclideanSpace ℝ σ), mul_assoc]
   rw [hint_eq, integral_inner_mul_inner_uniformSphereMeasure, hfin,
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), real_inner_comm, hY_inner]
 

@@ -63,6 +63,11 @@ standard Lean axioms.
   `LocalFieldAnalysis.Unramified.integral_coordEquiv`,
   `LocalFieldAnalysis.Unramified.unramifiedQuadratic_basis_witness`: topological equivalences,
   Haar pushforward, change of variables, and $\mathbb{Q}_2(\zeta_3)$ witness.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ $|\mathcal{U}(x)|_L = \|x\|_K^n$. -/
     have hy_mem : ∀ i : Fin n, y i ∈ 𝒪[K] := fun i ↦ by
       rw [mem_integer_iff_normalizedAbsoluteValue_le_one]
       simp only [y, Pi.smul_apply, smul_eq_mul, map_mul, map_inv₀]
-      rw [hi₀, inv_mul_le_iff₀ (zero_lt_iff.mpr hnorm0), mul_one]
+      rw [hi₀, inv_mul_le_iff₀ (pos_iff_ne_zero.mpr hnorm0), mul_one]
       exact normalizedAbsoluteValue_le_localVecNorm x i
     set yO : Fin n → 𝒪[K] := fun i ↦ ⟨y i, hy_mem i⟩
     have hyO_i0 : yO i₀ = 1 := Subtype.ext (by simp [yO, y, inv_mul_cancel₀ hxi0])

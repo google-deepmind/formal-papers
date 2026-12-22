@@ -30,6 +30,11 @@ with an active Rademacher witness.
   `ProbabilityTheory.sSup_abs_measureReal_sum_le_sub_cdf_gaussianReal_le_div`,
   `ProbabilityTheory.sSup_abs_measureReal_iid_sum_sub_cdf_gaussianReal_le`,
   `ProbabilityTheory.exists_berryEsseen_iid_witness`.
+
+## References
+
+* Jakub Onufry Wojtaszczyk, *The square negative correlation property for generalized Orlicz
+  balls*, arXiv:0803.0433 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -170,7 +175,7 @@ theorem norm_charFun_le_exp_of_integral_eq_zero {μ : Measure ℝ} [IsProbabilit
       dsimp only [g2]; rw [integral_const_mul, hint_sum_cube]; ring
     linarith
   refine le_of_sq_le_sq ?_ (Real.exp_nonneg _)
-  rw [← Real.exp_nat_mul, Nat.cast_ofNat]
+  rw [← exp_natCast_mul, Nat.cast_ofNat]
   refine (hnorm_sq.trans_le hcos_int_le).trans ?_
   let u := -(t ^ 2 * (∫ x : ℝ, x ^ 2 ∂μ)) + (4 / 3 : ℝ) * |t| ^ 3 * ∫ x : ℝ, |x| ^ 3 ∂μ
   rw [show 1 - t ^ 2 * (∫ x : ℝ, x ^ 2 ∂μ) + (4 / 3 : ℝ) * |t| ^ 3 * ∫ x : ℝ, |x| ^ 3 ∂μ =

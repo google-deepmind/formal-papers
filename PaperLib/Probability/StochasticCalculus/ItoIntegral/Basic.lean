@@ -7,6 +7,7 @@ public import TauCeti.Probability.Process.TimeMeasure
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticIntegration.Elementary
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 import TauCeti.Probability.Martingale.ContinuousLimit
@@ -41,6 +42,11 @@ filtrations without right-continuity or null-completion hypotheses, and develops
   `TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_sub_indist`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_congr_indist`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_indicator_Iic_indist`
+
+## References
+
+* Xi Wang, Victor Solo, *Geometry-preserving Numerical Scheme for Riemannian Stochastic
+  Differential Equations*, arXiv:2504.12631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,7 +531,8 @@ theorem itoIntegral_congr_indist (hW : IsFilteredPreBrownianReal ℱ W P)
     (heq : ∀ T : ℝ≥0, Function.uncurry H =ᵐ[(timeMeasure T).prod P] Function.uncurry K) :
     hW.itoIntegral H ≡ᵐ[P] hW.itoIntegral K := by
   have hK : BrownianIntegrable ℱ P K := hH.congr hK_pred fun T ↦ by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using heq T
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def] using
+      heq T
   rw [indist_iff_forall_ae_eq (hW.ae_continuous_itoIntegral hc hH)
     (hW.ae_continuous_itoIntegral hc hK)]; intro t
   have hae_hk : Function.uncurry (H - K) =ᵐ[(timeMeasure t).prod P] 0 := by

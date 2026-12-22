@@ -34,6 +34,11 @@ pair distance `pairDist : X → X → ℝ`. It also provides the diagonal null-s
   and `0 < α i + (n - 1) * θ`.
 * `MeasureTheory.measure_pi_coord_eq_null`: for a non-atomic `σ`-finite measure `μ`, the coordinate
   diagonal `{x : Fin n → X | x i = x j}` (`i ≠ j`) has `Measure.pi`-measure zero.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

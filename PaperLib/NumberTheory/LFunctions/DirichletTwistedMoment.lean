@@ -30,6 +30,11 @@ bounds needed for the twisted second moment asymptotic in
   tail bounds.
 * `DirichletCharacter.sum_filter_even_mul_inv`, `DirichletCharacter.norm_offdiag_half_le`:
   fixed-parity character orthogonality and off-diagonal residue-class sum bound.
+
+## References
+
+* Peng Gao, *Lower bounds for negative moments of Dirichlet $L$-functions to a fixed modulus*,
+  arXiv:2412.02080 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

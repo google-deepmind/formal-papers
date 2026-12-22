@@ -357,13 +357,14 @@ end BMManifold
 
 section BarvinokPataki
 
-private lemma posSemidef_spectral_factorization {ι : Type*} [Fintype ι] {X : Matrix ι ι ℝ}
+private lemma posSemidef_spectral_factorization {ι : Type*} [Finite ι] {X : Matrix ι ι ℝ}
     (hX : X.PosSemidef) :
     ∃ (r : ℕ) (U : Matrix ι (Fin r) ℝ),
       r = X.rank ∧
       U * Uᵀ = X ∧
       (∀ Δ : Matrix (Fin r) (Fin r) ℝ, U * Δ * Uᵀ = 0 → Δ = 0) := by
   classical
+  let _inst : Fintype ι := Fintype.ofFinite ι
   have hH : X.IsHermitian := hX.isHermitian
   let V : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
   have hV_mem : V ∈ Matrix.orthogonalGroup ι ℝ := hH.eigenvectorUnitary.prop
@@ -391,7 +392,7 @@ private lemma posSemidef_spectral_factorization {ι : Type*} [Fintype ι] {X : M
       fun ⟨i, hi⟩ ↦ ⟨i, hi.ne'⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let eP : P ≃ Fin (Fintype.card P) := Fintype.equivFin P
   let U : Matrix ι (Fin (Fintype.card P)) ℝ := Matrix.of fun i q ↦
-    V i (eP.symm q).1 * Real.sqrt (ev (eP.symm q).1)
+    V i (eP.symm q).val * Real.sqrt (ev (eP.symm q).val)
   have hU_UT : U * Uᵀ = X := by
     have hVd : V * diagonal ev = Matrix.of fun i x ↦ V i x * ev x := by
       ext i x; simp [mul_diagonal]
@@ -399,19 +400,19 @@ private lemma posSemidef_spectral_factorization {ι : Type*} [Fintype ι] {X : M
     ext i j
     simp only [Matrix.mul_apply, transpose_apply, U, of_apply]
     have hsumP : (∑ q : Fin (Fintype.card P),
-          V i (eP.symm q).1 * Real.sqrt (ev (eP.symm q).1) *
-            (V j (eP.symm q).1 * Real.sqrt (ev (eP.symm q).1))) =
-        ∑ p : P, V i p.1 * ev p.1 * V j p.1 := by
+          V i (eP.symm q).val * Real.sqrt (ev (eP.symm q).val) *
+            (V j (eP.symm q).val * Real.sqrt (ev (eP.symm q).val))) =
+        ∑ p : P, V i p.val * ev p.val * V j p.val := by
       rw [← eP.sum_comp]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       simp only [Equiv.symm_apply_apply]
-      have hsq : Real.sqrt (ev p.1) * Real.sqrt (ev p.1) = ev p.1 :=
-        Real.mul_self_sqrt (hev_nn p.1)
-      calc V i p.1 * Real.sqrt (ev p.1) * (V j p.1 * Real.sqrt (ev p.1))
-          = V i p.1 * (Real.sqrt (ev p.1) * Real.sqrt (ev p.1)) * V j p.1 := by ring
-        _ = V i p.1 * ev p.1 * V j p.1 := by rw [hsq]
+      have hsq : Real.sqrt (ev p.val) * Real.sqrt (ev p.val) = ev p.val :=
+        Real.mul_self_sqrt (hev_nn p.val)
+      calc V i p.val * Real.sqrt (ev p.val) * (V j p.val * Real.sqrt (ev p.val))
+          = V i p.val * (Real.sqrt (ev p.val) * Real.sqrt (ev p.val)) * V j p.val := by ring
+        _ = V i p.val * ev p.val * V j p.val := by rw [hsq]
     rw [hsumP]
-    have hsub : (∑ p : P, V i p.1 * ev p.1 * V j p.1) =
+    have hsub : (∑ p : P, V i p.val * ev p.val * V j p.val) =
         ∑ x ∈ Finset.univ with 0 < ev x, V i x * ev x * V j x :=
       (Finset.sum_subtype {x : ι | 0 < ev x} (fun _ ↦ by simp)
         (fun x ↦ V i x * ev x * V j x)).symm
@@ -428,38 +429,38 @@ private lemma posSemidef_spectral_factorization {ι : Type*} [Fintype ι] {X : M
               have hev0 : ev x = 0 := le_antisymm hx (hev_nn x)
               simp [hev0]
           rw [hz, add_zero]
-  have hUT_U : Uᵀ * U = diagonal (fun q : Fin (Fintype.card P) ↦ ev (eP.symm q).1) := by
+  have hUT_U : Uᵀ * U = diagonal (fun q : Fin (Fintype.card P) ↦ ev (eP.symm q).val) := by
     ext q₁ q₂
     simp only [Matrix.mul_apply, transpose_apply, U, of_apply, diagonal_apply]
-    have hsum : (∑ i : ι, V i (eP.symm q₁).1 * Real.sqrt (ev (eP.symm q₁).1) *
-        (V i (eP.symm q₂).1 * Real.sqrt (ev (eP.symm q₂).1))) =
-        Real.sqrt (ev (eP.symm q₁).1) * Real.sqrt (ev (eP.symm q₂).1) *
-          (Vᵀ * V) (eP.symm q₁).1 (eP.symm q₂).1 := by
+    have hsum : (∑ i : ι, V i (eP.symm q₁).val * Real.sqrt (ev (eP.symm q₁).val) *
+        (V i (eP.symm q₂).val * Real.sqrt (ev (eP.symm q₂).val))) =
+        Real.sqrt (ev (eP.symm q₁).val) * Real.sqrt (ev (eP.symm q₂).val) *
+          (Vᵀ * V) (eP.symm q₁).val (eP.symm q₂).val := by
       simp only [Matrix.mul_apply, transpose_apply, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
-    have h1 := congr_fun (congr_fun hVT_V (eP.symm q₁).1) (eP.symm q₂).1
+    have h1 := congr_fun (congr_fun hVT_V (eP.symm q₁).val) (eP.symm q₂).val
     rw [hsum, h1, Matrix.one_apply]
     by_cases hq : q₁ = q₂
     · subst hq; simp [Real.mul_self_sqrt (hev_nn _)]
-    · have hne : (eP.symm q₁).1 ≠ (eP.symm q₂).1 := fun hval ↦
+    · have hne : (eP.symm q₁).val ≠ (eP.symm q₂).val := fun hval ↦
         hq (eP.symm.injective (Subtype.ext hval))
       simp [hq, hne]
   refine ⟨Fintype.card P, U, hr_eq.symm, hU_UT, fun Δ hΔ ↦ ?_⟩
   let Dinv : Matrix (Fin (Fintype.card P)) (Fin (Fintype.card P)) ℝ :=
-    diagonal (fun q ↦ (ev (eP.symm q).1)⁻¹)
+    diagonal (fun q ↦ (ev (eP.symm q).val)⁻¹)
   have hleft : Dinv * (Uᵀ * U) = 1 := by
     rw [hUT_U, diagonal_mul_diagonal]
     ext q₁ q₂
     rw [diagonal_apply, Matrix.one_apply]
     split_ifs with h
-    · subst h; exact inv_mul_cancel₀ (eP.symm q₁).2.ne'
+    · subst h; exact inv_mul_cancel₀ (eP.symm q₁).property.ne'
     · rfl
   have hright : (Uᵀ * U) * Dinv = 1 := by
     rw [hUT_U, diagonal_mul_diagonal]
     ext q₁ q₂
     rw [diagonal_apply, Matrix.one_apply]
     split_ifs with h
-    · subst h; exact mul_inv_cancel₀ (eP.symm q₁).2.ne'
+    · subst h; exact mul_inv_cancel₀ (eP.symm q₁).property.ne'
     · rfl
   have h0 : (Dinv * Uᵀ) * (U * Δ * Uᵀ) * (U * Dinv) = 0 := by rw [hΔ]; simp
   calc Δ = 1 * Δ * 1 := by simp
@@ -616,7 +617,7 @@ theorem exists_bm_global_min_eq_sdp_of_triangle_ge {ι κ τ : Type*} [Fintype �
   obtain ⟨r, U, hr_eq, hU_UT, _⟩ := posSemidef_spectral_factorization hXs_ext.1.1
   rw [← hr_eq] at hr_le_p
   let eτ : Fin (Fintype.card τ) ≃ τ := (Fintype.equivFin τ).symm
-  let emb : Fin r → τ := fun q ↦ eτ ⟨q.1, q.2.trans_le hr_le_p⟩
+  let emb : Fin r → τ := fun q ↦ eτ ⟨q.val, q.isLt.trans_le hr_le_p⟩
   have hemb_inj : Function.Injective emb := fun q₁ q₂ h ↦ by
     have h1 := eτ.injective h
     exact Fin.ext (Fin.mk.inj h1)

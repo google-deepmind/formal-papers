@@ -16,9 +16,8 @@ import TauCeti.Analysis.Sobolev.W1p.ChainRule
 
 For a nontrivial finite-dimensional real inner product space `E` equipped with Lebesgue measure,
 order `0 < s ≤ 1`, and Sobolev-subcritical exponent `2 < q < 2^*_s`, this module proves that every
-weak solution `u ∈ HarmonicFracSobolev E hs` of
-`(-Δ)^s u + ‖x‖² u - λ u = |u|^{q - 2} u`
-belongs to `L^∞(E)` (`MemLp u.toFracSobolev.toLp ⊤ volume`).
+weak solution `u ∈ HarmonicFracSobolev E hs` of `(-Δ)^s u + ‖x‖² u - λ u = |u|^{q - 2} u` belongs
+to `L^∞(E)` (`MemLp u.toFracSobolev.toLp ⊤ volume`).
 
 ## Method
 
@@ -43,9 +42,8 @@ belongs to `L^∞(E)` (`MemLp u.toFracSobolev.toLp ⊤ volume`).
 
 ## Main declarations
 
-* `PaperLib.RealFracSobolev.memLp_top_of_isHarmonicWeakSolution`:
-  every subcritical weak solution `u ∈ HarmonicFracSobolev E hs` (`0 < s ≤ 1`) satisfies
-  `MemLp u.toFracSobolev.toLp ⊤ volume`.
+* `PaperLib.RealFracSobolev.memLp_top_of_isHarmonicWeakSolution`: every subcritical weak solution
+`u ∈ HarmonicFracSobolev E hs` (`0 < s ≤ 1`) satisfies `MemLp u.toFracSobolev.toLp ⊤ volume`.
 
 ## References
 
@@ -56,6 +54,8 @@ belongs to `L^∞(E)` (`MemLp u.toFracSobolev.toLp ⊤ volume`).
 * X. Cabré and Y. Sire, *Nonlinear equations for fractional Laplacians, I: Regularity, maximum
   principles, and Hamiltonian estimates*, Ann. Inst. H. Poincaré Anal. Non Linéaire **31** (2014),
   no. 1, 23–53, Section 4.
+* Hichem Hajaiej, Linjie Song, *Comment on the Uniqueness of the Ground State Solutions of a
+  Fractional NLS with a Harmonic Potential*, arXiv:2209.05389 (2022) (CC BY 4.0).
 -/
 
 public section
@@ -952,8 +952,7 @@ private theorem exists_moser_pair [Nontrivial E] {s : ℝ} (hs₀ : 0 < s) (hs�
   · rcases eq_or_lt_of_le hα with hα0 | hα_pos
     · let φ : RealFracSobolev E s := posPartSub hs₀ hs_lt (le_refl 0) u
       have hφ_ae : (φ.toLp : E → ℝ) =ᵐ[volume] fun x ↦ max (u.toLp x) 0 := by
-        rw [show φ.toLp = posPartSubLp (le_refl 0) u.toLp from toLp_posPartSub hs₀ hs_lt _ u]
-        filter_upwards [coeFn_posPartSubLp (le_refl 0) u.toLp] with x hx; rw [hx, sub_zero]
+        filter_upwards [posPartSub_toLp_ae hs₀ hs_lt (le_refl 0) u] with x hx; rw [hx, sub_zero]
       exact hmk_zero φ hφ_ae (fracSeminormSq_posPartSub_le_fracDirichletForm hs₀ hs_lt _ u) hα0.symm
     · set Kγ : ℝ := (2 * α + 1) * L ^ (2 * α)
       set KΓ : ℝ := Real.sqrt (2 * α + 1) * L ^ α
@@ -1126,7 +1125,8 @@ private theorem memLp_effectivePotential {s q lam : ℝ} {hs : 0 < s}
         (fun x : E ↦ |u.toFracSobolev.toLp x| ^ (q - 2)) volume :=
       ((Lp.aestronglyMeasurable u.toFracSobolev.toLp).norm.aemeasurable.pow_const
         (q - 2)).aestronglyMeasurable
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp_pos).ne'
+    rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp_pos).ne'
       ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hp_pos.le]
     have hpt : ∀ x : E, ‖|u.toFracSobolev.toLp x| ^ (q - 2)‖ₑ ^ p =
         ‖u.toFracSobolev.toLp x‖ₑ ^ (p * (q - 2)) := fun x ↦ by
@@ -1327,7 +1327,7 @@ private theorem memLp_top_posPart_of_isHarmonicWeakSolution [Nontrivial E] {s q 
   have hg_mem_qconj : MemLp g (ENNReal.ofReal qconj) volume := by
     obtain ⟨hθ0, hθ1, _, hle_enn⟩ :=
       eLpNorm_interp_le (f := g) (μ := (volume : Measure E)) hqconj_gt2.le hqconj_lt.le hqstar_gt2
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (zero_lt_two.trans hqconj_gt2))]
     exact hle_enn.trans_lt (ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg hθ0 hg_lp2.eLpNorm_lt_top.ne)
       (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.mpr hθ1) hg_mem_qstar.eLpNorm_lt_top.ne))

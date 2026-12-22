@@ -77,6 +77,8 @@ Lean axioms.
   `doi:10.1090/s0002-9947-1995-1260176-6`.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*, Oxford Univ. Press, 2000,
   `ISBN:9780198501657`.
+* Rasoul Abazari, *Statistical convergence in g-metric spaces*, arXiv:2103.05527 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

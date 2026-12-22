@@ -34,6 +34,12 @@ $c > 0$ (Gradshteyn–Ryzhik 4.222.8) in terms of the exponential integral $E_1(
 * `Real.integral_Ioi_log_one_add_mul_pow_exp_neg_pos`,
   `Real.integral_Ioi_logb_two_one_add_mul_pow_exp_neg_pos`: strict positivity witnesses on
   $(0, \infty)$.
+
+## References
+
+* S. M. S. Shahriyer, A. S. M. Badrudduza, S. Shabab, M. K. Kundu, H. Yu, *Opportunistic Relay
+  in Multicast Channels with Generalized Shadowed Fading Effects: A Physical Layer Security
+  Perspective*, arXiv:2106.08810 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

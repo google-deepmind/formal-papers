@@ -26,6 +26,12 @@ import Mathlib.Topology.Order.Compact
 Finite reduced root systems in `EuclideanSpace ℝ ι`, Weyl groups, multiplicity functions,
 positive systems, open Weyl chambers, Dunkl--Xu harmonicity, cross-orbit orthogonality,
 multiplicity-weighted rational identities, barrier equations, and types $A_1, A_{d-1}, B_d$.
+
+## References
+
+* Minh-Thang Do, Hoang-Long Ngo, Dai Taguchi, *Strong solution and approximation of
+  time-dependent radial Dunkl processes with multiplicative noise*, arXiv:2410.10457 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,10 +531,10 @@ private lemma laplacian_reflectionAlgHom [DecidableEq ι] {γ : EuclideanSpace �
   simp_rw [pderiv_reflectionAlgHom, map_sum, MvPolynomial.pderiv_C_mul, pderiv_reflectionAlgHom,
     Finset.mul_sum, sum_reflMat_bilinear hγ]
 private lemma sum_erase_eq_sum_subtype [DecidableEq ι] {M : Type*} [AddCommMonoid M]
-    (i₀ : ι) (f : ι → M) : ∑ j ∈ Finset.univ.erase i₀, f j = ∑ k : {j : ι // j ≠ i₀}, f k.1 :=
+    (i₀ : ι) (f : ι → M) : ∑ j ∈ Finset.univ.erase i₀, f j = ∑ k : {j : ι // j ≠ i₀}, f k.val :=
   Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_erase.mp hj).1⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun s _ ↦ ⟨s.1, Finset.mem_erase.mpr ⟨s.2, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+    (fun s _ ↦ ⟨s.val, Finset.mem_erase.mpr ⟨s.property, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
 private lemma rootLinearPoly_dvd_of_eval_zero {α : EuclideanSpace ℝ ι} (hα : α ≠ 0)
     {q : MvPolynomial ι ℝ}
     (hq : ∀ x : EuclideanSpace ℝ ι, ⟪α, x⟫_ℝ = 0 → MvPolynomial.eval (fun i ↦ x i) q = 0) :
@@ -536,34 +542,36 @@ private lemma rootLinearPoly_dvd_of_eval_zero {α : EuclideanSpace ℝ ι} (hα 
   obtain ⟨i₀, hi₀⟩ : ∃ i₀ : ι, α i₀ ≠ 0 := by
     by_contra h; push Not at h; exact hα (by ext i; exact h i)
   let e : ι ≃ Option {j : ι // j ≠ i₀} :=
-    { toFun := fun j ↦ if hj : j = i₀ then none else some ⟨j, hj⟩, invFun := fun o ↦ o.elim i₀ (·.1)
+    { toFun := fun j ↦ if hj : j = i₀ then none else some ⟨j, hj⟩, invFun :=
+      fun o ↦ o.elim i₀ (·.val)
       left_inv := fun j ↦ by by_cases hj : j = i₀ <;> simp [hj]
-      right_inv := fun | none => by simp | some s => by simp [s.2] }
+      right_inv := fun | none => by simp | some s => by simp [s.property] }
   let φ := (MvPolynomial.renameEquiv ℝ e).trans (MvPolynomial.optionEquivLeft ℝ {j : ι // j ≠ i₀})
   let rest : MvPolynomial {j : ι // j ≠ i₀} ℝ :=
-    ∑ j : {j : ι // j ≠ i₀}, MvPolynomial.C (-(α j.1 / α i₀)) * MvPolynomial.X j
+    ∑ j : {j : ι // j ≠ i₀}, MvPolynomial.C (-(α j.val / α i₀)) * MvPolynomial.X j
   have hφ_lin : φ (rootLinearPoly α) =
       Polynomial.C (MvPolynomial.C (α i₀)) * (Polynomial.X - Polynomial.C rest) := by
     rw [rootLinearPoly, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), map_add, map_mul, map_sum,
       sum_erase_eq_sum_subtype i₀ (fun j ↦ φ (MvPolynomial.C (α j) * MvPolynomial.X j)),
-      show ∑ k : {j : ι // j ≠ i₀}, φ (MvPolynomial.C (α k.1) * MvPolynomial.X k.1) =
-        Polynomial.C (∑ k : {j : ι // j ≠ i₀}, MvPolynomial.C (α k.1) * MvPolynomial.X k) by
-        rw [map_sum]; exact Finset.sum_congr rfl fun k _ ↦ by simp [φ, e, k.2],
+      show ∑ k : {j : ι // j ≠ i₀}, φ (MvPolynomial.C (α k.val) * MvPolynomial.X k.val) =
+        Polynomial.C (∑ k : {j : ι // j ≠ i₀}, MvPolynomial.C (α k.val) * MvPolynomial.X k) by
+        rw [map_sum]; exact Finset.sum_congr rfl fun k _ ↦ by simp [φ, e, k.property],
       mul_sub, ← Polynomial.C_mul, show MvPolynomial.C (α i₀) * rest =
-        -(∑ k : {j : ι // j ≠ i₀}, MvPolynomial.C (α k.1) * MvPolynomial.X k) by
+        -(∑ k : {j : ι // j ≠ i₀}, MvPolynomial.C (α k.val) * MvPolynomial.X k) by
         simp only [rest, Finset.mul_sum, ← mul_assoc, ← map_mul, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun _ _ ↦ ?_
         rw [← neg_mul, ← map_neg]; congr 2; field_simp [hi₀],
       map_neg, sub_neg_eq_add]; simp [φ, e]
   have heval_zero : Polynomial.eval rest (φ q) = 0 := by
     apply MvPolynomial.funext; intro y; let x : EuclideanSpace ℝ ι := WithLp.toLp 2 fun j ↦
-      if hj : j = i₀ then -(∑ k : {k : ι // k ≠ i₀}, (α k.1 / α i₀) * y k) else y ⟨j, hj⟩
+      if hj : j = i₀ then -(∑ k : {k : ι // k ≠ i₀}, (α k.val / α i₀) * y k) else y ⟨j, hj⟩
     have hinner : ⟪α, x⟫_ℝ = 0 := by
       rw [PiLp.inner_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀),
         sum_erase_eq_sum_subtype i₀ (fun j ↦ ⟪α j, x j⟫_ℝ),
-        Finset.sum_congr rfl fun k _ ↦ show ⟪α k.1, x k.1⟫_ℝ = y k * α k.1 by simp [x, k.2]]
+        Finset.sum_congr rfl fun k _ ↦ show ⟪α k.val, x k.val⟫_ℝ =
+          y k * α k.val by simp [x, k.property]]
       simp only [RCLike.inner_apply, conj_trivial, x, ↓reduceDIte, neg_mul, Finset.sum_mul]
-      simp_rw [show ∀ k : {k : ι // k ≠ i₀}, α k.1 / α i₀ * y k * α i₀ = y k * α k.1 from
+      simp_rw [show ∀ k : {k : ι // k ≠ i₀}, α k.val / α i₀ * y k * α i₀ = y k * α k.val from
         fun _ ↦ by field_simp [hi₀]]; ring
     have hbridge : ∀ p : MvPolynomial ι ℝ, MvPolynomial.eval y (Polynomial.eval rest (φ p)) =
         MvPolynomial.eval (fun j ↦ x j) p := fun p ↦ by

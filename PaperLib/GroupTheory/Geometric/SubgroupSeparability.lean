@@ -177,8 +177,8 @@ private theorem fg_map {G' : Type v} [Group G'] {H : Subgroup G} (hH : H.FG) (f 
   exact IsMulFG.of_surjective (f.subgroupMap H) (f.subgroupMap_surjective H)
 
 private def subgroupOfSymmEquiv (A B : Subgroup G) : A.subgroupOf B ≃* B.subgroupOf A where
-  toFun x := ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-  invFun y := ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+  toFun x := ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+  invFun y := ⟨⟨y.val.val, y.property⟩, y.val.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -200,7 +200,7 @@ theorem isSeparable_iff (H : Subgroup G) :
   rw [isSeparable_def, le_antisymm_iff]
   have hle : H ≤ sInf {K : Subgroup G | K.FiniteIndex ∧ H ≤ K} :=
     le_sInf fun _ ⟨_, hHK⟩ ↦ hHK
-  rw [and_iff_left hle, IsConcreteLE.le_iff]
+  rw [and_iff_left hle, le_iff_mem_imp_mem]
   refine forall_congr' fun g ↦ ?_
   simp only [Subgroup.mem_sInf, Set.mem_ofPred_eq, and_imp]
   refine ⟨fun h hg ↦ ?_, fun h hall ↦ ?_⟩
@@ -341,7 +341,7 @@ open TauCeti
 
 private def lastTreeDart {Γ : SerreGraph} {a : Γ.V} : ∀ {b : Γ.V}, Γ.Path a b → b ≠ a → Γ.E
   | _, .nil, h => (h rfl).elim
-  | _, .cons _ f, _ => f.1
+  | _, .cons _ f, _ => f.val
 
 private theorem tree_path_step {Γ : SerreGraph} (T : Γ.SpanningTree) (r : Γ.V) {e : Γ.E}
     (he : e ∈ T.darts) :
@@ -356,12 +356,12 @@ private theorem tree_path_step {Γ : SerreGraph} (T : Γ.SpanningTree) (r : Γ.V
     rcases hp : T.path r (Γ.src e) with _ | @⟨b, _, q, f⟩
     · exact (hred (hp ▸ SerreGraph.Path.isReduced_toPath Γ (Γ.dart e))).elim
     · have hprev : SerreGraph.Path.IsReduced Γ (q.cons f) := hp ▸ T.isReduced_path r (Γ.src e)
-      have hf : e = Γ.rev f.1 := by
+      have hf : e = Γ.rev f.val := by
         by_contra hne
-        have hne' : (Γ.dart e).1 ≠ Γ.rev f.1 := by rwa [Γ.dart_val]
+        have hne' : (Γ.dart e).val ≠ Γ.rev f.val := by rwa [Γ.dart_val]
         exact hred (hp ▸ (SerreGraph.Path.isReduced_cons_cons Γ q f (Γ.dart e)).mpr ⟨hprev, hne'⟩)
-      have hf' : f.1 = Γ.rev e := by simpa only [Γ.rev_rev] using congrArg Γ.rev hf.symm
-      have hb : b = Γ.tgt e := by rw [← f.2.1, hf', Γ.src_rev]
+      have hf' : f.val = Γ.rev e := by simpa only [Γ.rev_rev] using congrArg Γ.rev hf.symm
+      have hb : b = Γ.tgt e := by rw [← f.property.1, hf', Γ.src_rev]
       subst hb
       have hf_eq : f = Quiver.reverse (Γ.dart e) :=
         Subtype.ext (by rw [Γ.reverse_val, Γ.dart_val, hf'])
@@ -384,73 +384,75 @@ private theorem card_orientation_inter_spanningTree {Γ : SerreGraph} (T : Γ.Sp
     intro v hv
     rcases hp : T.path r v with _ | @⟨b, _, q, f⟩
     · exact (hv rfl).elim
-    · have hdf : lastTreeDart (q.cons f) hv = f.1 := rfl
-      have hfT : f.1 ∈ T.darts := T.mem_of_mem_darts_path (a := r) (b := v)
+    · have hdf : lastTreeDart (q.cons f) hv = f.val := rfl
+      have hfT : f.val ∈ T.darts := T.mem_of_mem_darts_path (a := r) (b := v)
         (by rw [hp, SerreGraph.Path.darts_cons]; exact List.mem_append_right _ (by simp))
       have hprev : SerreGraph.Path.IsReduced Γ (q.cons f) := hp ▸ T.isReduced_path r v
       have hq : q = T.path r b := T.eq_path hprev.of_cons fun x hx ↦
         T.mem_of_mem_darts_path (a := r) (b := v)
           (by rw [hp, SerreGraph.Path.darts_cons]; exact List.mem_append_left _ hx)
-      have hb : b = Γ.src f.1 := f.2.1.symm
-      refine ⟨hdf ▸ hfT, ?_, hdf ▸ f.2.2⟩
+      have hb : b = Γ.src f.val := f.property.1.symm
+      refine ⟨hdf ▸ hfT, ?_, hdf ▸ f.property.2⟩
       rw [Quiver.Path.length_cons, hdf, ← hb, hq]
   let φ : { v : Γ.V // v ≠ r } → ↥(O ∩ T.darts) := fun v ↦
-    toO (lastTreeDart (T.path r v.1) v.2) (hlast_spec v.1 v.2).1
+    toO (lastTreeDart (T.path r v.val) v.property) (hlast_spec v.val v.property).1
   have hfar : ∀ e : ↥(O ∩ T.darts),
-      (if (T.path r (Γ.src e.1)).length < (T.path r (Γ.tgt e.1)).length
-        then Γ.tgt e.1 else Γ.src e.1) ≠ r := fun e ↦ by
-    rcases tree_path_step T r e.2.2 with h1 | h2
-    · have hlt : (T.path r (Γ.src e.1)).length < (T.path r (Γ.tgt e.1)).length := by simp [h1]
+      (if (T.path r (Γ.src e.val)).length < (T.path r (Γ.tgt e.val)).length
+        then Γ.tgt e.val else Γ.src e.val) ≠ r := fun e ↦ by
+    rcases tree_path_step T r e.property.2 with h1 | h2
+    · have hlt : (T.path r (Γ.src e.val)).length < (T.path r (Γ.tgt e.val)).length := by simp [h1]
       rw [ite_eq_left hlt]
       intro htr
       rw [htr, T.path_self] at hlt
       exact Nat.not_lt_zero _ hlt
-    · have hlt : (T.path r (Γ.tgt e.1)).length < (T.path r (Γ.src e.1)).length := by simp [h2]
+    · have hlt : (T.path r (Γ.tgt e.val)).length < (T.path r (Γ.src e.val)).length := by simp [h2]
       rw [ite_eq_right (Nat.not_lt.mpr hlt.le)]
       intro hsr
       rw [hsr, T.path_self] at hlt
       exact Nat.not_lt_zero _ hlt
   let ψ : ↥(O ∩ T.darts) → { v : Γ.V // v ≠ r } := fun e ↦
-    ⟨if (T.path r (Γ.src e.1)).length < (T.path r (Γ.tgt e.1)).length
-      then Γ.tgt e.1 else Γ.src e.1, hfar e⟩
+    ⟨if (T.path r (Γ.src e.val)).length < (T.path r (Γ.tgt e.val)).length
+      then Γ.tgt e.val else Γ.src e.val, hfar e⟩
   let heq : ↥(O ∩ T.darts) ≃ { v : Γ.V // v ≠ r } :=
     { toFun := ψ
       invFun := φ
       left_inv := fun e ↦ Subtype.ext <| by
-        rcases tree_path_step T r e.2.2 with h1 | h2
-        · have hlt : (T.path r (Γ.src e.1)).length < (T.path r (Γ.tgt e.1)).length := by simp [h1]
-          have hψ : (ψ e).1 = Γ.tgt e.1 := ite_eq_left hlt
-          have hld : lastTreeDart (T.path r (ψ e).1) (ψ e).2 = e.1 := by
-            have : ∀ (w : Γ.V) (_ : w = Γ.tgt e.1) (hwr : w ≠ r),
-                lastTreeDart (T.path r w) hwr = e.1 := by rintro _ rfl _; simp [h1, lastTreeDart]
-            exact this (ψ e).1 hψ (ψ e).2
-          change (toO (lastTreeDart (T.path r (ψ e).1) (ψ e).2)
-            (hlast_spec (ψ e).1 (ψ e).2).1).1 = e.1
-          simp [toO, hld, e.2.1]
-        · have hlt : (T.path r (Γ.tgt e.1)).length < (T.path r (Γ.src e.1)).length := by simp [h2]
-          have hψ : (ψ e).1 = Γ.src e.1 := ite_eq_right (Nat.not_lt.mpr hlt.le)
-          have hld : lastTreeDart (T.path r (ψ e).1) (ψ e).2 = Γ.rev e.1 := by
-            have : ∀ (w : Γ.V) (_ : w = Γ.src e.1) (hwr : w ≠ r),
-                lastTreeDart (T.path r w) hwr = Γ.rev e.1 := by
+        rcases tree_path_step T r e.property.2 with h1 | h2
+        · have hlt : (T.path r (Γ.src e.val)).length < (T.path r (Γ.tgt e.val)).length := by
+            rw [h1]; exact Nat.lt_succ_self _
+          have hψ : (ψ e).val = Γ.tgt e.val := ite_eq_left hlt
+          have hld : lastTreeDart (T.path r (ψ e).val) (ψ e).property = e.val := by
+            have : ∀ (w : Γ.V) (_ : w = Γ.tgt e.val) (hwr : w ≠ r),
+                lastTreeDart (T.path r w) hwr = e.val := by rintro _ rfl _; simp [h1, lastTreeDart]
+            exact this (ψ e).val hψ (ψ e).property
+          change (toO (lastTreeDart (T.path r (ψ e).val) (ψ e).property)
+            (hlast_spec (ψ e).val (ψ e).property).1).val = e.val
+          simp [toO, hld, e.property.1]
+        · have hlt : (T.path r (Γ.tgt e.val)).length < (T.path r (Γ.src e.val)).length := by
+            rw [h2]; exact Nat.lt_succ_self _
+          have hψ : (ψ e).val = Γ.src e.val := ite_eq_right (Nat.not_lt.mpr hlt.le)
+          have hld : lastTreeDart (T.path r (ψ e).val) (ψ e).property = Γ.rev e.val := by
+            have : ∀ (w : Γ.V) (_ : w = Γ.src e.val) (hwr : w ≠ r),
+                lastTreeDart (T.path r w) hwr = Γ.rev e.val := by
               rintro _ rfl _; simp [h2, lastTreeDart]
-            exact this (ψ e).1 hψ (ψ e).2
-          have hrevO : Γ.rev e.1 ∉ O := hO.rev_notMem_of_mem Γ e.1 e.2.1
-          change (toO (lastTreeDart (T.path r (ψ e).1) (ψ e).2)
-            (hlast_spec (ψ e).1 (ψ e).2).1).1 = e.1
+            exact this (ψ e).val hψ (ψ e).property
+          have hrevO : Γ.rev e.val ∉ O := hO.rev_notMem_of_mem Γ e.val e.property.1
+          change (toO (lastTreeDart (T.path r (ψ e).val) (ψ e).property)
+            (hlast_spec (ψ e).val (ψ e).property).1).val = e.val
           simp [toO, hld, hrevO]
       right_inv := fun ⟨v, hv⟩ ↦ Subtype.ext <| by
         obtain ⟨_, hlen, htgt⟩ := hlast_spec v hv
         set d := lastTreeDart (T.path r v) hv
         by_cases hdO : d ∈ O
-        · have hφ : (φ ⟨v, hv⟩).1 = d := by simp [φ, toO, d, hdO]
-          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).1)).length <
-              (T.path r (Γ.tgt (φ ⟨v, hv⟩).1)).length
-            then Γ.tgt (φ ⟨v, hv⟩).1 else Γ.src (φ ⟨v, hv⟩).1) = v
+        · have hφ : (φ ⟨v, hv⟩).val = d := by simp [φ, toO, d, hdO]
+          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).val)).length <
+              (T.path r (Γ.tgt (φ ⟨v, hv⟩).val)).length
+            then Γ.tgt (φ ⟨v, hv⟩).val else Γ.src (φ ⟨v, hv⟩).val) = v
           rw [hφ, htgt, ite_eq_left (by omega)]
-        · have hφ : (φ ⟨v, hv⟩).1 = Γ.rev d := by simp [φ, toO, d, hdO]
-          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).1)).length <
-              (T.path r (Γ.tgt (φ ⟨v, hv⟩).1)).length
-            then Γ.tgt (φ ⟨v, hv⟩).1 else Γ.src (φ ⟨v, hv⟩).1) = v
+        · have hφ : (φ ⟨v, hv⟩).val = Γ.rev d := by simp [φ, toO, d, hdO]
+          change (if (T.path r (Γ.src (φ ⟨v, hv⟩).val)).length <
+              (T.path r (Γ.tgt (φ ⟨v, hv⟩).val)).length
+            then Γ.tgt (φ ⟨v, hv⟩).val else Γ.src (φ ⟨v, hv⟩).val) = v
           rw [hφ, Γ.src_rev, Γ.tgt_rev, htgt, ite_eq_right (by omega)] }
   have := Fintype.ofFinite Γ.V
   rw [Nat.card_congr heq]
@@ -472,7 +474,7 @@ private theorem exists_freeGroup_equiv_card_add_index {ι : Type u} [Finite ι]
     ((Λ.cosetGraph).basisEquiv T (Λ.cosetGraph).base Λ.cosetGraph_isFolded hO).trans
       (MulEquiv.subgroupCongr Λ.cosetGraph_subgroup)
   let eO : ↥O ≃ (FreeGroup ι ⧸ Λ) × ι :=
-    { toFun := fun e ↦ (e.1.1, e.1.2.1)
+    { toFun := fun e ↦ (e.val.1, e.val.2.1)
       invFun := fun p ↦ ⟨(p.1, (p.2, true)), rfl⟩
       left_inv := fun ⟨⟨_, _, b⟩, hb⟩ ↦ by cases hb; rfl
       right_inv := fun _ ↦ rfl }
@@ -618,14 +620,14 @@ theorem IsLERF.of_finiteIndex {G : Type u} [Group G] (G₀ : Subgroup G)
     let y : H ⧸ K_H → G := fun q ↦ ((rep q : H) : G)⁻¹ * g
     have hyH₀ : ∀ (q : H ⧸ K_H) (hq : y q ∈ G₀), (⟨y q, hq⟩ : G₀) ∉ H₀ := fun q _ hmem ↦ by
       have hg_eq : g = (rep q : G) * y q := by simp [y]
-      exact hgH (hg_eq ▸ H.mul_mem (rep q).2 hmem)
+      exact hgH (hg_eq ▸ H.mul_mem (rep q).property hmem)
     have hsep_q : ∀ (q : H ⧸ K_H) (hq : y q ∈ G₀),
         ∃ Lq : Subgroup G₀, Lq.FiniteIndex ∧ H₀ ≤ Lq ∧ (⟨y q, hq⟩ : G₀) ∉ Lq :=
       fun q hq ↦ (Subgroup.isSeparable_iff H₀).mp hH₀_fg.isSeparable ⟨y q, hq⟩ (hyH₀ q hq)
     have hexL₀ : ∃ L₀ : Subgroup G₀, L₀.FiniteIndex ∧ H₀ ≤ L₀ ∧
         ∀ (q : H ⧸ K_H) (hq : y q ∈ G₀), (⟨y q, hq⟩ : G₀) ∉ L₀ := by
       let Ι := { q : H ⧸ K_H // y q ∈ G₀ }
-      choose Lq hLq_fi hH₀_le hLq_notMem using fun s : Ι ↦ hsep_q s.1 s.2
+      choose Lq hLq_fi hH₀_le hLq_notMem using fun s : Ι ↦ hsep_q s.val s.property
       exact ⟨⨅ s : Ι, Lq s, Subgroup.finiteIndex_iInf hLq_fi, le_iInf hH₀_le,
         fun q hq hmem ↦ hLq_notMem ⟨q, hq⟩ (Subgroup.mem_iInf.mp hmem ⟨q, hq⟩)⟩
     obtain ⟨L₀, _, hH₀_le_L₀, hy_notMem_L₀⟩ := hexL₀
@@ -636,14 +638,14 @@ theorem IsLERF.of_finiteIndex {G : Type u} [Group G] (G₀ : Subgroup G)
     let q : H ⧸ K_H := QuotientGroup.mk ⟨h, hh⟩
     have hrel : (rep q)⁻¹ * (⟨h, hh⟩ : H) ∈ K_H :=
       QuotientGroup.eq.mp (Quotient.out_eq q)
-    have huH₀ : (⟨((rep q : G)⁻¹ * h), hrel⟩ : G₀) ∈ H₀ := H.mul_mem (H.inv_mem (rep q).2) hh
+    have huH₀ : (⟨((rep q : G)⁻¹ * h), hrel⟩ : G₀) ∈ H₀ := H.mul_mem (H.inv_mem (rep q).property) hh
     have huL : (rep q : G)⁻¹ * h ∈ L := hL_eq ▸ ⟨_, hH₀_le_L₀ huH₀, rfl⟩
     have hyL : y q ∈ L := by
       have hyeq : y q = ((rep q : G)⁻¹ * h) * n := by simp [y, mul_assoc]
       exact hyeq ▸ L.mul_mem huL (L.normalCore_le hn)
     rw [hL_eq] at hyL
     obtain ⟨z, hzL₀, hzy⟩ := hyL
-    exact hy_notMem_L₀ q (hzy ▸ z.2) ((Subtype.ext hzy : z = ⟨y q, hzy ▸ z.2⟩) ▸ hzL₀)
+    exact hy_notMem_L₀ q (hzy ▸ z.property) ((Subtype.ext hzy : z = ⟨y q, hzy ▸ z.property⟩) ▸ hzL₀)
 
 end Group
 
@@ -709,7 +711,7 @@ theorem isVirtualRetract_def (H : Subgroup G) :
 theorem isVirtualRetract_iff (H : Subgroup G) :
     H.IsVirtualRetract ↔
       ∃ (G₀ : Subgroup G), G₀.FiniteIndex ∧ ∃ (hHG₀ : H ≤ G₀) (r : G₀ →* H),
-        ∀ h : H, r ⟨h.1, hHG₀ h.2⟩ = h := by rfl
+        ∀ h : H, r ⟨h.val, hHG₀ h.property⟩ = h := by rfl
 
 /-- The improper subgroup `⊤ ≤ G` is a virtual retract of `G`. -/
 @[simp]
@@ -733,9 +735,9 @@ theorem IsVirtualRetract.isSeparable [Group.ResiduallyFinite G] {H : Subgroup G}
   have hfix : (H.subgroupOf G₀ : Set G₀) = { x : G₀ | ρ x = x } := by
     ext x
     simp only [SetLike.mem_coe, Subgroup.mem_subgroupOf, Set.mem_ofPred_eq, ρ, MonoidHom.comp_apply]
-    refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ (r x).2⟩
-    have hxeq : x = Subgroup.inclusion hHG₀ ⟨x.1, hx⟩ := rfl
-    rw [hxeq, hr ⟨x.1, hx⟩]
+    refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ (r x).property⟩
+    have hxeq : x = Subgroup.inclusion hHG₀ ⟨x.val, hx⟩ := rfl
+    rw [hxeq, hr ⟨x.val, hx⟩]
   rw [hfix]
   exact isClosed_eq (Group.continuous_profiniteTopology ρ) continuous_id
 
@@ -772,7 +774,7 @@ theorem IsLarge.of_surjective {G₁ : Type u} {G : Type v} [Group G₁] [Group G
     (q : G₁ →* G) (hq : Function.Surjective q) : IsLarge G₁ := by
   obtain ⟨H, _, π, hπ⟩ := IsLarge.exists_surjective_freeGroup_two (G := G)
   let H₁ : Subgroup G₁ := H.comap q
-  let qH : H₁ →* H := (q.comp H₁.subtype).codRestrict H fun x ↦ x.2
+  let qH : H₁ →* H := (q.comp H₁.subtype).codRestrict H fun x ↦ x.property
   have hqH : Function.Surjective qH := by
     rintro ⟨y, hy⟩
     obtain ⟨x, rfl⟩ := hq y
@@ -831,8 +833,9 @@ theorem IsLarge.exists_finiteIndexNormalSubgroup_surjective_freeGroup (G : Type 
     rw [h2]; omega
   obtain ⟨proj, hproj⟩ := surjective_freeGroup_proj hm_ge
   let toΛ : N.toSubgroup →* Λ :=
-    (π.comp (Subgroup.inclusion hNH)).codRestrict Λ fun x ↦ ⟨Subgroup.inclusion hNH x, x.2, rfl⟩
-  have htoΛ : Function.Surjective toΛ := fun ⟨_, ⟨x, hx, rfl⟩⟩ ↦ ⟨⟨x.1, hx⟩, rfl⟩
+    (π.comp (Subgroup.inclusion hNH)).codRestrict Λ fun x ↦ ⟨Subgroup.inclusion hNH x, x.property,
+      rfl⟩
+  have htoΛ : Function.Surjective toΛ := fun ⟨_, ⟨x, hx, rfl⟩⟩ ↦ ⟨⟨x.val, hx⟩, rfl⟩
   exact ⟨N, proj.comp (eΛ.toMonoidHom.comp toΛ), hproj.comp (eΛ.surjective.comp htoΛ)⟩
 
 /-- Any group `N` admitting a surjective homomorphism onto `FreeGroup (Fin n)` surjects onto every
@@ -847,7 +850,7 @@ theorem exists_surjective_of_surjective_freeGroup {N : Type u} {Γ : Type v} [Gr
   · obtain ⟨s₀, _⟩ := hSne
     have hScard_le : S.card ≤ n := hScard.trans_le hrank
     let eS : Fin S.card ≃ S := S.equivFin.symm
-    let g : Fin n → Γ := fun i ↦ if hi : i.val < S.card then (eS ⟨i.val, hi⟩).1 else s₀
+    let g : Fin n → Γ := fun i ↦ if hi : i.val < S.card then (eS ⟨i.val, hi⟩).val else s₀
     have hg_surj : Subgroup.closure (Set.range g) = ⊤ := by
       rw [eq_top_iff, ← hScl, Subgroup.closure_le]
       intro x hx

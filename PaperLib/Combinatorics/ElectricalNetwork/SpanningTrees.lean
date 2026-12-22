@@ -45,6 +45,11 @@ of distinct edges in uniform spanning trees of finite connected multigraphs (`Gr
 - `Graph.exists_nontrivial_spanningTreeSets_and_not`,
   `Graph.spanningTree_strict_negative_correlation_banana`:
   nontrivial positive, negative, and strict-separation witnesses on the 2-edge digon.
+
+## References
+
+* Nathan Albin, Joan Lind, Anna Melikyan, Pietro Poggi-Corradini, *Minimizing the determinant of
+  the graph Laplacian*, arXiv:2404.06363 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -364,13 +369,14 @@ variable {R : Type*} [CommRing R]
 
 private def deleteEdgesVertEquiv {α : Type u} {β : Type v} (G : Graph α β) (f : β) :
     V(G) ≃ V(G.deleteEdges {f}) :=
-  ⟨fun x ↦ ⟨x.1, by simp⟩, fun x ↦ ⟨x.1, by simpa using x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, by simp⟩, fun x ↦ ⟨x.val, by simpa using x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private def deleteEdgesSubEquiv {α : Type u} {β : Type v} (G : Graph α β) (f : β) (v₀ : V(G)) :
     {x : V(G) // x ≠ v₀} ≃ {x : V(G.deleteEdges {f}) // x ≠ deleteEdgesVertEquiv G f v₀} :=
-  ⟨fun x ↦ ⟨deleteEdgesVertEquiv G f x.1, fun h ↦ x.2 ((deleteEdgesVertEquiv G f).injective h)⟩,
-   fun x ↦ ⟨(deleteEdgesVertEquiv G f).symm x.1,
-     fun h ↦ x.2 ((deleteEdgesVertEquiv G f).symm.injective (by rw [h]; rfl))⟩,
+  ⟨fun x ↦ ⟨deleteEdgesVertEquiv G f x.val, fun h ↦ x.property
+      ((deleteEdgesVertEquiv G f).injective h)⟩,
+   fun x ↦ ⟨(deleteEdgesVertEquiv G f).symm x.val,
+     fun h ↦ x.property ((deleteEdgesVertEquiv G f).symm.injective (by rw [h]; rfl))⟩,
    fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma det_updateRow_single_self {n : Type*} [Fintype n] [DecidableEq n]
@@ -380,8 +386,8 @@ private lemma det_updateRow_single_self {n : Type*} [Fintype n] [DecidableEq n]
   let m := Fintype.card {x : n // x ≠ v}
   let e' : Fin m ≃ {x : n // x ≠ v} := (Fintype.equivFin {x : n // x ≠ v}).symm
   let e : Fin (m + 1) ≃ n :=
-    ⟨Fin.cases v fun i ↦ (e' i).1, fun x ↦ if hx : x = v then 0 else (e'.symm ⟨x, hx⟩).succ,
-     fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(e' j).2]) i,
+    ⟨Fin.cases v fun i ↦ (e' i).val, fun x ↦ if hx : x = v then 0 else (e'.symm ⟨x, hx⟩).succ,
+     fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(e' j).property]) i,
      fun x ↦ by by_cases hx : x = v <;> simp [hx]⟩
   let B : Matrix (Fin (m + 1)) (Fin (m + 1)) R := (A.updateRow v (Pi.single v 1)).submatrix e e
   rw [← Matrix.det_submatrix_equiv_self e (A.updateRow v (Pi.single v 1))]
@@ -394,7 +400,7 @@ private lemma det_updateRow_single_self {n : Type*} [Fintype n] [DecidableEq n]
     show B 0 0 = 1 by simp [B, e],
     show B.submatrix Fin.succ (Fin.succAbove 0) =
       (A.submatrix (Subtype.val : {x : n // x ≠ v} → n) Subtype.val).submatrix e' e' from
-      Matrix.ext fun i j ↦ by simp [B, e, updateRow_ne (e' i).2],
+      Matrix.ext fun i j ↦ by simp [B, e, updateRow_ne (e' i).property],
     Matrix.det_submatrix_equiv_self e']; simp
 
 private lemma det_add_smul_single_self {n : Type*} [Fintype n] [DecidableEq n]
@@ -429,20 +435,20 @@ noncomputable def weightedLaplacian {α : Type u} {β : Type v} (G : Graph α β
     Matrix V(G) V(G) R :=
   fun x y ↦
     @ite R (x = y) (Classical.propDecidable _)
-      (∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0)
-      (-(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0))
+      (∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0)
+      (-(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0))
 
 @[simp, grind =]
 theorem weightedLaplacian_apply_self {α : Type u} {β : Type v} (G : Graph α β) (c : β → R)
     (x : V(G)) :
     G.weightedLaplacian c x x =
-      ∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0 := by
+      ∑ᶠ e ∈ E(G), @ite R (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0 := by
   simp [weightedLaplacian]
 
 theorem weightedLaplacian_apply_of_ne {α : Type u} {β : Type v} (G : Graph α β) (c : β → R)
     {x y : V(G)} (hxy : x ≠ y) :
     G.weightedLaplacian c x y =
-      -(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0) := by
+      -(∑ᶠ e ∈ E(G), @ite R (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0) := by
   simp [weightedLaplacian, hxy]
 
 /-- The weighted Laplacian matrix is symmetric. -/
@@ -467,7 +473,7 @@ theorem reducedLaplacian_def {α : Type u} {β : Type v} (G : Graph α β) (c : 
 @[simp, grind =]
 theorem reducedLaplacian_apply {α : Type u} {β : Type v} (G : Graph α β) (c : β → R) (v₀ : V(G))
     (x y : {x : V(G) // x ≠ v₀}) :
-    G.reducedLaplacian c v₀ x y = G.weightedLaplacian c x.1 y.1 := rfl
+    G.reducedLaplacian c v₀ x y = G.weightedLaplacian c x.val y.val := rfl
 
 private noncomputable def edgeIncVec {α : Type u} (a b : α) (z : α) : R :=
   @ite R (z = a) (Classical.propDecidable _) 1 0 - @ite R (z = b) (Classical.propDecidable _) 1 0
@@ -475,9 +481,9 @@ private noncomputable def edgeIncVec {α : Type u} (a b : α) (z : α) : R :=
 private lemma edgeLaplacian_entry_eq {α : Type u} {β : Type v} (G : Graph α β) {e : β}
     {a b : α} (hab : G.IsLink e a b) (c : β → R) (x y : V(G)) :
     @ite R (x = y) (Classical.propDecidable _)
-      (@ite R (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0)
-      (-(@ite R (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0)) =
-      c e * (edgeIncVec (R := R) a b x.1 * edgeIncVec (R := R) a b y.1) := by
+      (@ite R (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0)
+      (-(@ite R (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0)) =
+      c e * (edgeIncVec (R := R) a b x.val * edgeIncVec (R := R) a b y.val) := by
   classical
   have hnl : ∀ z : α, G.IsNonloopAt e z ↔ (a ≠ b ∧ (z = a ∨ z = b)) := fun z ↦
     ⟨fun ⟨w, hwz, hzw⟩ ↦ by
@@ -493,18 +499,18 @@ private lemma edgeLaplacian_entry_eq {α : Type u} {β : Type v} (G : Graph α �
   · subst hxy; simp only [↓reduceIte, hnl, edgeIncVec]
     by_cases hneq : a = b
     · subst hneq; simp
-    · by_cases hxa : x.1 = a <;> by_cases hxb : x.1 = b <;> simp [hneq, Ne.symm hneq, hxa, hxb]
-  · have hxy' : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+    · by_cases hxa : x.val = a <;> by_cases hxb : x.val = b <;> simp [hneq, Ne.symm hneq, hxa, hxb]
+  · have hxy' : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
     simp only [hxy, ↓reduceIte, hlk, edgeIncVec]
-    by_cases hxa : x.1 = a <;> by_cases hxb : x.1 = b <;>
-      by_cases hya : y.1 = a <;> by_cases hyb : y.1 = b <;> simp_all
+    by_cases hxa : x.val = a <;> by_cases hxb : x.val = b <;>
+      by_cases hya : y.val = a <;> by_cases hyb : y.val = b <;> simp_all
 
 private lemma weightedLaplacian_eq_finsum_edge {α : Type u} {β : Type v} (G : Graph α β)
     [Finite E(G)] (c : β → R) (x y : V(G)) :
     G.weightedLaplacian c x y =
       ∑ᶠ e ∈ E(G), @ite R (x = y) (Classical.propDecidable _)
-        (@ite R (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0)
-        (-(@ite R (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0)) := by
+        (@ite R (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0)
+        (-(@ite R (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0)) := by
   by_cases hxy : x = y
   · subst hxy; simp [weightedLaplacian_apply_self]
   · rw [weightedLaplacian_apply_of_ne G c hxy]
@@ -518,7 +524,7 @@ private lemma weightedLaplacian_deleteEdges_singleton {α : Type u} {β : Type v
     G.weightedLaplacian c x y =
       (G.deleteEdges {f}).weightedLaplacian c (deleteEdgesVertEquiv G f x)
           (deleteEdgesVertEquiv G f y) +
-        c f * (edgeIncVec (R := R) u w x.1 * edgeIncVec (R := R) u w y.1) := by
+        c f * (edgeIncVec (R := R) u w x.val * edgeIncVec (R := R) u w y.val) := by
   classical
   have hEfin : E(G).Finite := Set.toFinite E(G)
   have := G.finite_edgeSet_deleteEdges {f}
@@ -529,9 +535,9 @@ private lemma weightedLaplacian_deleteEdges_singleton {α : Type u} {β : Type v
   rw [finsum_mem_insert _ (by simp) hEfin.sdiff, add_comm]
   congr 1
   · refine finsum_congr fun e ↦ finsum_congr fun he ↦ ?_
-    have hnl : (G.deleteEdges {f}).IsNonloopAt e x.1 ↔ G.IsNonloopAt e x.1 := by
+    have hnl : (G.deleteEdges {f}).IsNonloopAt e x.val ↔ G.IsNonloopAt e x.val := by
       simp [IsNonloopAt, deleteEdges_isLink, he.2]
-    have hlk : (G.deleteEdges {f}).IsLink e x.1 y.1 ↔ G.IsLink e x.1 y.1 := by
+    have hlk : (G.deleteEdges {f}).IsLink e x.val y.val ↔ G.IsLink e x.val y.val := by
       simp [deleteEdges_isLink, he.2]
     by_cases hxy : x = y
     · subst hxy; simp only [↓reduceIte]; exact if_congr hnl.symm rfl rfl
@@ -567,30 +573,31 @@ private lemma det_submatrix_reducedLaplacian_eq_contract {α : Type u} {β : Typ
     let v₀c : V(G.contractEdges {f}) :=
       ⟨G.contractProj {f} v₀, contractProj_mem_vertexSet hf.right_mem⟩
     (((G.deleteEdges {f}).reducedLaplacian c (deleteEdgesVertEquiv G f v₀')).submatrix
-        (fun x : {y : {x : V(G) // x ≠ v₀'} // y ≠ u'} ↦ deleteEdgesSubEquiv G f v₀' x.1)
-        (fun x : {y : {x : V(G) // x ≠ v₀'} // y ≠ u'} ↦ deleteEdgesSubEquiv G f v₀' x.1)).det =
+        (fun x : {y : {x : V(G) // x ≠ v₀'} // y ≠ u'} ↦ deleteEdgesSubEquiv G f v₀' x.val)
+        (fun x : {y : {x : V(G) // x ≠ v₀'} // y ≠ u'} ↦ deleteEdgesSubEquiv G f v₀' x.val)).det =
       ((G.contractEdges {f}).reducedLaplacian c v₀c).det := by
   classical
   intro v₀' u' v₀c
   let I := {y : {x : V(G) // x ≠ v₀'} // y ≠ u'}
   let J := {z : V(G.contractEdges {f}) // z ≠ v₀c}
   have hproj_iff : ∀ (x : I) (p : α),
-      (G.contractProj {f} x.1.1.1 = G.contractProj {f} p) ↔ x.1.1.1 = p := fun x p ↦ by
-    rw [contractProj_singleton_eq_iff G hf x.1.1.2]
+      (G.contractProj {f} x.val.val.val = G.contractProj {f} p) ↔ x.val.val.val = p := fun x p ↦ by
+    rw [contractProj_singleton_eq_iff G hf x.val.val.property]
     exact ⟨fun h ↦ h.elim id (fun h ↦ h.elim
-      (fun h ↦ (x.2 (Subtype.ext (Subtype.ext h.1))).elim)
-      (fun h ↦ (x.1.2 (Subtype.ext h.1)).elim)), Or.inl⟩
+      (fun h ↦ (x.property (Subtype.ext (Subtype.ext h.1))).elim)
+      (fun h ↦ (x.val.property (Subtype.ext h.1)).elim)), Or.inl⟩
   let eV : I ≃ J := Equiv.ofBijective
-    (fun x ↦ ⟨⟨G.contractProj {f} x.1.1.1, contractProj_mem_vertexSet x.1.1.2⟩,
-      fun h ↦ x.1.2 (Subtype.ext ((hproj_iff x v₀).mp (congrArg Subtype.val h)))⟩)
+    (fun x ↦ ⟨⟨G.contractProj {f} x.val.val.val, contractProj_mem_vertexSet x.val.val.property⟩,
+      fun h ↦ x.val.property (Subtype.ext ((hproj_iff x v₀).mp (congrArg Subtype.val h)))⟩)
     ⟨fun x y hxy ↦ Subtype.ext (Subtype.ext (Subtype.ext
-        ((hproj_iff x y.1.1.1).mp (congrArg (fun z : J ↦ z.1.1) hxy)))),
+        ((hproj_iff x y.val.val.val).mp (congrArg (fun z : J ↦ z.val.val) hxy)))),
      fun z ↦ by
-      obtain ⟨a, haV, haz⟩ := (by simpa using z.1.2 : ∃ a ∈ V(G), G.contractProj {f} a = z.1.1)
-      exact ⟨⟨⟨⟨a, haV⟩, fun h ↦ z.2 (Subtype.ext (haz.symm.trans (by
+      obtain ⟨a, haV, haz⟩ :=
+          (by simpa using z.val.property : ∃ a ∈ V(G), G.contractProj {f} a = z.val.val)
+      exact ⟨⟨⟨⟨a, haV⟩, fun h ↦ z.property (Subtype.ext (haz.symm.trans (by
           rw [show a = v₀ from congrArg Subtype.val h])))⟩,
-        fun h ↦ z.2 (Subtype.ext (haz.symm.trans (by
-          rw [show a = u from congrArg (fun t : {x : V(G) // x ≠ v₀'} ↦ t.1.1) h]
+        fun h ↦ z.property (Subtype.ext (haz.symm.trans (by
+          rw [show a = u from congrArg (fun t : {x : V(G) // x ≠ v₀'} ↦ t.val.val) h]
           exact (contractProj_singleton_eq_iff G hf hf.left_mem).mpr
             (Or.inr (Or.inl ⟨rfl, rfl⟩)))))⟩, Subtype.ext (Subtype.ext haz)⟩⟩
   rw [← Matrix.det_submatrix_equiv_self eV ((G.contractEdges {f}).reducedLaplacian c v₀c)]
@@ -607,9 +614,9 @@ private lemma det_submatrix_reducedLaplacian_eq_contract {α : Type u} {β : Typ
   rw [edgeLaplacian_entry_eq (G.deleteEdges {f}) ⟨hab, he.2⟩ c,
     edgeLaplacian_entry_eq (G.contractEdges {f}) hab_con c]
   have hinc : ∀ t : I, edgeIncVec (R := R) (G.contractProj {f} a) (G.contractProj {f} b)
-      (eV t).1.1 = edgeIncVec (R := R) a b t.1.1.1 := fun t ↦ by
+      (eV t).val.val = edgeIncVec (R := R) a b t.val.val.val := fun t ↦ by
     change edgeIncVec (R := R) (G.contractProj {f} a) (G.contractProj {f} b)
-      (G.contractProj {f} t.1.1.1) = _
+      (G.contractProj {f} t.val.val.val) = _
     simp only [edgeIncVec]; congr 1 <;> simp [hproj_iff]
   rw [hinc x, hinc y]; rfl
 
@@ -617,13 +624,14 @@ private lemma det_submatrix_shear_eq_contract {α : Type u} {β : Type v}
     [DecidableEq α] (G : Graph α β) [Fintype V(G)] [Finite E(G)] (c : β → R) (v₀ : V(G))
     {f : β} [Fintype V(G.contractEdges {f})] [DecidableEq (Quotient (G.contractSetoid {f}))]
     {u w : α} (hf : G.IsLink f u w) (huw : u ≠ w) {u' w' : {x : V(G) // x ≠ v₀}}
-    (hu' : u'.1.1 = u) (hw' : w'.1.1 = w) (P : Matrix {x : V(G) // x ≠ v₀} {x : V(G) // x ≠ v₀} R)
+    (hu' : u'.val.val = u) (hw' : w'.val.val =
+        w) (P : Matrix {x : V(G) // x ≠ v₀} {x : V(G) // x ≠ v₀} R)
     (hP : ∀ g x, (P *ᵥ g) x = if x = u' then g u' + g w' else g x) :
     ((P * ((G.deleteEdges {f}).reducedLaplacian c (deleteEdgesVertEquiv G f v₀)).submatrix
         (deleteEdgesSubEquiv G f v₀) (deleteEdgesSubEquiv G f v₀) * Pᵀ).submatrix
         (Subtype.val : {x : {x : V(G) // x ≠ v₀} // x ≠ w'} → _) Subtype.val).det =
       ((G.contractEdges {f}).reducedLaplacian c
-        ⟨G.contractProj {f} v₀.1, contractProj_mem_vertexSet v₀.2⟩).det := by
+        ⟨G.contractProj {f} v₀.val, contractProj_mem_vertexSet v₀.property⟩).det := by
   classical
   have hEdiff : (E(G) \ {f}).Finite := (Set.toFinite E(G)).sdiff
   have := G.finite_edgeSet_deleteEdges {f}; have := G.finite_edgeSet_contractEdges {f}
@@ -631,73 +639,78 @@ private lemma det_submatrix_shear_eq_contract {α : Type u} {β : Type v}
   let M : Matrix V' V' R := ((G.deleteEdges {f}).reducedLaplacian c
     (deleteEdgesVertEquiv G f v₀)).submatrix (deleteEdgesSubEquiv G f v₀)
     (deleteEdgesSubEquiv G f v₀)
-  have huv : u ≠ v₀.1 := fun h ↦ u'.2 (Subtype.ext (hu'.trans h))
-  have hwv : w ≠ v₀.1 := fun h ↦ w'.2 (Subtype.ext (hw'.trans h))
-  have huw' : u' ≠ w' := fun h ↦ huw ((hu'.symm.trans (congrArg (fun t : V' ↦ t.1.1) h)).trans hw')
+  have huv : u ≠ v₀.val := fun h ↦ u'.property (Subtype.ext (hu'.trans h))
+  have hwv : w ≠ v₀.val := fun h ↦ w'.property (Subtype.ext (hw'.trans h))
+  have huw' : u' ≠ w' :=
+      fun h ↦ huw ((hu'.symm.trans (congrArg (fun t : V' ↦ t.val.val) h)).trans hw')
   let I := {x : V' // x ≠ w'}
-  let v₀c : V(G.contractEdges {f}) := ⟨G.contractProj {f} v₀.1, contractProj_mem_vertexSet v₀.2⟩
+  let v₀c : V(G.contractEdges {f}) :=
+      ⟨G.contractProj {f} v₀.val, contractProj_mem_vertexSet v₀.property⟩
   let J := {z : V(G.contractEdges {f}) // z ≠ v₀c}
-  have hproj_ne : ∀ x : I, G.contractProj {f} x.1.1.1 ≠ G.contractProj {f} v₀.1 := fun x h ↦ by
-    rcases (contractProj_singleton_eq_iff G hf x.1.1.2).mp h with h1 | ⟨_, h2⟩ | ⟨_, h2⟩
-    · exact x.1.2 (Subtype.ext h1)
+  have hproj_ne : ∀ x : I, G.contractProj {f} x.val.val.val ≠ G.contractProj {f} v₀.val :=
+      fun x h ↦ by
+    rcases (contractProj_singleton_eq_iff G hf x.val.val.property).mp h with h1 | ⟨_, h2⟩ | ⟨_, h2⟩
+    · exact x.val.property (Subtype.ext h1)
     · exact hwv h2.symm
     · exact huv h2.symm
   let eV : I ≃ J := Equiv.ofBijective
-    (fun x ↦ ⟨⟨G.contractProj {f} x.1.1.1, contractProj_mem_vertexSet x.1.1.2⟩,
+    (fun x ↦ ⟨⟨G.contractProj {f} x.val.val.val, contractProj_mem_vertexSet x.val.val.property⟩,
       fun h ↦ hproj_ne x (congrArg Subtype.val h)⟩)
     ⟨fun x y hxy ↦ by
-      rcases (contractProj_singleton_eq_iff G hf x.1.1.2).mp
-        (congrArg (fun z : J ↦ z.1.1) hxy) with h1 | ⟨_, h2⟩ | ⟨h1, _⟩
+      rcases (contractProj_singleton_eq_iff G hf x.val.val.property).mp
+        (congrArg (fun z : J ↦ z.val.val) hxy) with h1 | ⟨_, h2⟩ | ⟨h1, _⟩
       · exact Subtype.ext (Subtype.ext (Subtype.ext h1))
-      · exact (y.2 (Subtype.ext (Subtype.ext (h2.trans hw'.symm)))).elim
-      · exact (x.2 (Subtype.ext (Subtype.ext (h1.trans hw'.symm)))).elim,
+      · exact (y.property (Subtype.ext (Subtype.ext (h2.trans hw'.symm)))).elim
+      · exact (x.property (Subtype.ext (Subtype.ext (h1.trans hw'.symm)))).elim,
      fun z ↦ by
-      obtain ⟨a, haV, haz⟩ := (by simpa using z.1.2 : ∃ a ∈ V(G), G.contractProj {f} a = z.1.1)
+      obtain ⟨a, haV, haz⟩ :=
+          (by simpa using z.val.property : ∃ a ∈ V(G), G.contractProj {f} a = z.val.val)
       by_cases haw : a = w
       · subst haw
         exact ⟨⟨u', huw'⟩, Subtype.ext (Subtype.ext (by
-          change G.contractProj {f} u'.1.1 = _; rw [hu']
+          change G.contractProj {f} u'.val.val = _; rw [hu']
           exact ((contractProj_singleton_eq_iff G hf hf.left_mem).mpr
             (Or.inr (Or.inl ⟨rfl, rfl⟩))).trans haz))⟩
-      · exact ⟨⟨⟨⟨a, haV⟩, fun h ↦ z.2 (Subtype.ext
-            (haz.symm.trans (congrArg (fun t : V(G) ↦ G.contractProj {f} t.1) h)))⟩,
-          fun h ↦ haw ((congrArg (fun t : V' ↦ t.1.1) h).trans hw')⟩,
+      · exact ⟨⟨⟨⟨a, haV⟩, fun h ↦ z.property (Subtype.ext
+            (haz.symm.trans (congrArg (fun t : V(G) ↦ G.contractProj {f} t.val) h)))⟩,
+          fun h ↦ haw ((congrArg (fun t : V' ↦ t.val.val) h).trans hw')⟩,
           Subtype.ext (Subtype.ext haz)⟩⟩
   rw [← Matrix.det_submatrix_equiv_self eV ((G.contractEdges {f}).reducedLaplacian c v₀c)]
   congr 1; ext x y; simp only [submatrix_apply, reducedLaplacian_apply]
   let ev : hEdiff.toFinset → V' → R := fun e t ↦
-    let ex := G.exists_isLink_of_mem_edgeSet (hEdiff.mem_toFinset.mp e.2).1
-    edgeIncVec (R := R) ex.choose ex.choose_spec.choose t.1.1
-  have hM_sum : M = ∑ e ∈ hEdiff.toFinset.attach, c e.1 • Matrix.vecMulVec (ev e) (ev e) := by
+    let ex := G.exists_isLink_of_mem_edgeSet (hEdiff.mem_toFinset.mp e.property).1
+    edgeIncVec (R := R) ex.choose ex.choose_spec.choose t.val.val
+  have hM_sum : M = ∑ e ∈ hEdiff.toFinset.attach, c e.val • Matrix.vecMulVec (ev e) (ev e) := by
     ext p q
     simp only [M, submatrix_apply, reducedLaplacian_apply, Matrix.sum_apply, Matrix.smul_apply,
       Matrix.vecMulVec_apply, smul_eq_mul]
     rw [weightedLaplacian_eq_finsum_edge (G.deleteEdges {f}) c, edgeSet_deleteEdges,
       finsum_mem_eq_finite_toFinset_sum _ hEdiff, ← Finset.sum_attach hEdiff.toFinset]
     refine Finset.sum_congr rfl fun e _ ↦ edgeLaplacian_entry_eq (G.deleteEdges {f})
-      ⟨(G.exists_isLink_of_mem_edgeSet (hEdiff.mem_toFinset.mp e.2).1).choose_spec.choose_spec,
-        (hEdiff.mem_toFinset.mp e.2).2⟩ c _ _
-  change (P * M * Pᵀ) x.1 y.1 = _
+      ⟨(G.exists_isLink_of_mem_edgeSet
+          (hEdiff.mem_toFinset.mp e.property).1).choose_spec.choose_spec,
+        (hEdiff.mem_toFinset.mp e.property).2⟩ c _ _
+  change (P * M * Pᵀ) x.val y.val = _
   rw [hM_sum, Finset.mul_sum, Finset.sum_mul, Matrix.sum_apply,
     weightedLaplacian_eq_finsum_edge (G.contractEdges {f}) c, edgeSet_contractEdges,
     finsum_mem_eq_finite_toFinset_sum _ hEdiff, ← Finset.sum_attach hEdiff.toFinset]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  have he := hEdiff.mem_toFinset.mp e.2
+  have he := hEdiff.mem_toFinset.mp e.property
   let a := (G.exists_isLink_of_mem_edgeSet he.1).choose
   let b := (G.exists_isLink_of_mem_edgeSet he.1).choose_spec.choose
-  have hab_con : (G.contractEdges {f}).IsLink e.1 (G.contractProj {f} a) (G.contractProj {f} b) :=
-    (G.contractEdges_isLink {f} e.1 _ _).mpr
+  have hab_con : (G.contractEdges {f}).IsLink e.val (G.contractProj {f} a) (G.contractProj {f} b) :=
+    (G.contractEdges_isLink {f} e.val _ _).mpr
       ⟨a, b, (G.exists_isLink_of_mem_edgeSet he.1).choose_spec.choose_spec, he.2, rfl, rfl⟩
   rw [edgeLaplacian_entry_eq (G.contractEdges {f}) hab_con c, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.vecMul_transpose, Matrix.smul_apply,
     Matrix.vecMulVec_apply, smul_eq_mul]
-  have hev : ∀ t : V', ev e t = edgeIncVec (R := R) a b t.1.1 := fun _ ↦ rfl
-  have hPvec : ∀ t : I, (P *ᵥ ev e) t.1 =
-      edgeIncVec (R := R) (G.contractProj {f} a) (G.contractProj {f} b) (eV t).1.1 := by
+  have hev : ∀ t : V', ev e t = edgeIncVec (R := R) a b t.val.val := fun _ ↦ rfl
+  have hPvec : ∀ t : I, (P *ᵥ ev e) t.val =
+      edgeIncVec (R := R) (G.contractProj {f} a) (G.contractProj {f} b) (eV t).val.val := by
     intro t; rw [hP]
-    change (if t.1 = u' then _ else _) = edgeIncVec (R := R) (G.contractProj {f} a)
-      (G.contractProj {f} b) (G.contractProj {f} t.1.1.1)
-    by_cases htu : t.1 = u'
+    change (if t.val = u' then _ else _) = edgeIncVec (R := R) (G.contractProj {f} a)
+      (G.contractProj {f} b) (G.contractProj {f} t.val.val.val)
+    by_cases htu : t.val = u'
     · have hsum_ind : ∀ p : α, (@ite R (u = p) (Classical.propDecidable _) 1 0) +
           (@ite R (w = p) (Classical.propDecidable _) 1 0) =
           @ite R (G.contractProj {f} u = G.contractProj {f} p) (Classical.propDecidable _) 1 0 :=
@@ -715,12 +728,13 @@ private lemma det_submatrix_shear_eq_contract {α : Type u} {β : Type v}
               simp [Ne.symm hup, Ne.symm hwp, hne]
       simp only [htu, ↓reduceIte, hev, hu', hw']
       simp only [edgeIncVec]; rw [← hsum_ind a, ← hsum_ind b]; ring
-    · have hpa : ∀ p : α, (G.contractProj {f} t.1.1.1 = G.contractProj {f} p) ↔ t.1.1.1 = p :=
+    · have hpa : ∀ p : α, (G.contractProj {f} t.val.val.val = G.contractProj {f} p) ↔
+        t.val.val.val = p :=
         fun p ↦ by
-          rw [contractProj_singleton_eq_iff G hf t.1.1.2]
+          rw [contractProj_singleton_eq_iff G hf t.val.val.property]
           exact ⟨fun h ↦ h.elim id (fun h ↦ h.elim
             (fun h ↦ (htu (Subtype.ext (Subtype.ext (h.1.trans hu'.symm)))).elim)
-            (fun h ↦ (t.2 (Subtype.ext (Subtype.ext (h.1.trans hw'.symm)))).elim)), Or.inl⟩
+            (fun h ↦ (t.property (Subtype.ext (Subtype.ext (h.1.trans hw'.symm)))).elim)), Or.inl⟩
       simp only [htu, ↓reduceIte, hev, edgeIncVec]; congr 1 <;> simp [hpa]
   rw [hPvec x, hPvec y]
 
@@ -731,7 +745,7 @@ private lemma det_reducedLaplacian_delete_add_contract {α : Type u} {β : Type 
     (G.reducedLaplacian c v₀).det =
       ((G.deleteEdges {f}).reducedLaplacian c (deleteEdgesVertEquiv G f v₀)).det +
         c f * ((G.contractEdges {f}).reducedLaplacian c
-          ⟨G.contractProj {f} v₀.1, contractProj_mem_vertexSet v₀.2⟩).det := by
+          ⟨G.contractProj {f} v₀.val, contractProj_mem_vertexSet v₀.property⟩).det := by
   classical
   let V' := {x : V(G) // x ≠ v₀}
   let v₀d : V(G.deleteEdges {f}) := deleteEdgesVertEquiv G f v₀
@@ -739,20 +753,20 @@ private lemma det_reducedLaplacian_delete_add_contract {α : Type u} {β : Type 
   let M : Matrix V' V' R := ((G.deleteEdges {f}).reducedLaplacian c v₀d).submatrix eDel eDel
   have hMdet : M.det = ((G.deleteEdges {f}).reducedLaplacian c v₀d).det :=
     Matrix.det_submatrix_equiv_self eDel _
-  have hcaseA : ∀ {p q : α}, G.IsLink f p q → p ≠ q → q = v₀.1 →
+  have hcaseA : ∀ {p q : α}, G.IsLink f p q → p ≠ q → q = v₀.val →
       (G.reducedLaplacian c v₀).det = M.det +
         c f * ((G.contractEdges {f}).reducedLaplacian c
-          ⟨G.contractProj {f} v₀.1, contractProj_mem_vertexSet v₀.2⟩).det := by
+          ⟨G.contractProj {f} v₀.val, contractProj_mem_vertexSet v₀.property⟩).det := by
     intro p q hfq hpq hqv; subst hqv
     let p' : V' := ⟨⟨p, hfq.left_mem⟩, fun h ↦ hpq (congrArg Subtype.val h)⟩
     have hG_eq : G.reducedLaplacian c v₀ = M + c f • Matrix.single p' p' (1 : R) := by
       ext x y
-      change G.weightedLaplacian c x.1 y.1 = (G.deleteEdges {f}).weightedLaplacian c
-        (deleteEdgesVertEquiv G f x.1) (deleteEdgesVertEquiv G f y.1) +
+      change G.weightedLaplacian c x.val y.val = (G.deleteEdges {f}).weightedLaplacian c
+        (deleteEdgesVertEquiv G f x.val) (deleteEdgesVertEquiv G f y.val) +
         c f * Matrix.single p' p' (1 : R) x y
-      rw [weightedLaplacian_deleteEdges_singleton G c hfq x.1 y.1]; congr 1
-      have hne_v : ∀ z : V', z.1.1 ≠ v₀.1 := fun z h ↦ z.2 (Subtype.ext h)
-      have hne_p : ∀ z : V', z ≠ p' → z.1.1 ≠ p := fun z hz h ↦ hz (Subtype.ext (Subtype.ext h))
+      rw [weightedLaplacian_deleteEdges_singleton G c hfq x.val y.val]; congr 1
+      have hne_v : ∀ z : V', z.val.val ≠ v₀.val := fun z h ↦ z.property (Subtype.ext h)
+      have hne_p : ∀ z : V', z ≠ p' → z.val.val ≠ p := fun z hz h ↦ hz (Subtype.ext (Subtype.ext h))
       by_cases hx : x = p' <;> by_cases hy : y = p'
       · subst hx hy; simp [edgeIncVec, Matrix.single, p', hne_v p']
       · subst hx; simp [edgeIncVec, Matrix.single, p', hne_v p', hne_v y, hne_p y hy, Ne.symm hy]
@@ -760,13 +774,13 @@ private lemma det_reducedLaplacian_delete_add_contract {α : Type u} {β : Type 
       · simp [edgeIncVec, Matrix.single, hne_v x, hne_v y, hne_p x hx, hne_p y hy, Ne.symm hx]
     rw [hG_eq, det_add_smul_single_self M p' (c f)]
     congr 2; exact det_submatrix_reducedLaplacian_eq_contract G c hfq hpq
-  by_cases hwv : w = v₀.1
+  by_cases hwv : w = v₀.val
   · rw [← hMdet]; exact hcaseA hf huw hwv
-  · by_cases huv : u = v₀.1
+  · by_cases huv : u = v₀.val
     · rw [← hMdet]; exact hcaseA hf.symm huw.symm huv
     · let u' : V' := ⟨⟨u, hf.left_mem⟩, fun h ↦ huv (congrArg Subtype.val h)⟩
       let w' : V' := ⟨⟨w, hf.right_mem⟩, fun h ↦ hwv (congrArg Subtype.val h)⟩
-      have huw' : u' ≠ w' := fun h ↦ huw (congrArg (fun t : V' ↦ t.1.1) h)
+      have huw' : u' ≠ w' := fun h ↦ huw (congrArg (fun t : V' ↦ t.val.val) h)
       let P : Matrix V' V' R := 1 + Matrix.single u' w' (1 : R)
       have hPdet : P.det = 1 := det_one_add_single_ne huw'
       have hP_mulVec : ∀ g x, (P *ᵥ g) x = if x = u' then g u' + g w' else g x := fun g x ↦ by
@@ -775,18 +789,18 @@ private lemma det_reducedLaplacian_delete_add_contract {α : Type u} {β : Type 
         simp only [Pi.add_apply, mulVec, dotProduct, Matrix.single]
         by_cases hx : x = u' <;> simp [hx, eq_comm]
       have hG_add : G.reducedLaplacian c v₀ =
-          M + c f • Matrix.vecMulVec (fun x : V' ↦ edgeIncVec (R := R) u w x.1.1)
-            (fun y : V' ↦ edgeIncVec (R := R) u w y.1.1) := by
-        ext x y; exact weightedLaplacian_deleteEdges_singleton G c hf x.1 y.1
-      have hPb : P *ᵥ (fun x : V' ↦ edgeIncVec (R := R) u w x.1.1) = -Pi.single w' (1 : R) := by
+          M + c f • Matrix.vecMulVec (fun x : V' ↦ edgeIncVec (R := R) u w x.val.val)
+            (fun y : V' ↦ edgeIncVec (R := R) u w y.val.val) := by
+        ext x y; exact weightedLaplacian_deleteEdges_singleton G c hf x.val y.val
+      have hPb : P *ᵥ (fun x : V' ↦ edgeIncVec (R := R) u w x.val.val) = -Pi.single w' (1 : R) := by
         ext x; rw [hP_mulVec]
         by_cases hxu : x = u'
         · subst hxu; simp [edgeIncVec, u', w', huw, huw.symm, huw']
         · by_cases hxw : x = w'
           · subst hxw; simp [edgeIncVec, w', huw.symm, hxu]
           · simp [edgeIncVec, hxu, hxw,
-              show x.1.1 ≠ u from fun h ↦ hxu (Subtype.ext (Subtype.ext h)),
-              show x.1.1 ≠ w from fun h ↦ hxw (Subtype.ext (Subtype.ext h))]
+              show x.val.val ≠ u from fun h ↦ hxu (Subtype.ext (Subtype.ext h)),
+              show x.val.val ≠ w from fun h ↦ hxw (Subtype.ext (Subtype.ext h))]
       have hconj : P * G.reducedLaplacian c v₀ * Pᵀ =
           P * M * Pᵀ + c f • Matrix.single w' w' (1 : R) := by
         rw [hG_add, mul_add, add_mul, Matrix.mul_smul, Matrix.smul_mul]
@@ -808,18 +822,18 @@ private lemma det_reducedLaplacian_eq_finsum_finprod_aux {β : Type v} (c : β �
     intro α _ G _ _ v₀ hcard
     have hEempty : E(G) = ∅ := (Set.ncard_eq_zero (Set.toFinite E(G))).mp hcard
     by_cases hsub : Subsingleton V(G)
-    · have : IsEmpty {x : V(G) // x ≠ v₀} := ⟨fun x ↦ x.2 (Subsingleton.elim x.1 v₀)⟩
+    · have : IsEmpty {x : V(G) // x ≠ v₀} := ⟨fun x ↦ x.property (Subsingleton.elim x.val v₀)⟩
       rw [Matrix.det_isEmpty]
-      have hGeq : G.restrict ∅ = Graph.noEdge {v₀.1} β :=
+      have hGeq : G.restrict ∅ = Graph.noEdge {v₀.val} β :=
         Graph.ext (by
           rw [vertexSet_restrict, vertexSet_noEdge]; ext z; simp only [mem_singleton_iff]
           exact ⟨fun hz ↦ congrArg Subtype.val (Subsingleton.elim (⟨z, hz⟩ : V(G)) v₀),
-            fun h ↦ h ▸ v₀.2⟩) fun _ _ _ ↦ by simp
+            fun h ↦ h ▸ v₀.property⟩) fun _ _ _ ↦ by simp
       have hst : G.spanningTreeSets = {∅} := by
         ext T; simp only [mem_spanningTreeSets_iff, hEempty, subset_empty_iff, mem_singleton_iff]
         refine ⟨fun h ↦ h.1, fun h ↦ ?_⟩; subst h
         exact ⟨rfl, (isSpanningTree_def _ _).mpr
-          ⟨G.restrict_isSpanningSubgraph ∅, hGeq ▸ isTree_noEdge_singleton v₀.1⟩⟩
+          ⟨G.restrict_isSpanningSubgraph ∅, hGeq ▸ isTree_noEdge_singleton v₀.val⟩⟩
       rw [hst, finsum_mem_singleton, finprod_mem_empty]
     · rw [not_subsingleton_iff_nontrivial] at hsub; obtain ⟨x, y, hxy⟩ := hsub.exists_pair_ne
       have : Nonempty {z : V(G) // z ≠ v₀} :=
@@ -828,7 +842,7 @@ private lemma det_reducedLaplacian_eq_finsum_finprod_aux {β : Type v} (c : β �
         ext a b; simp only [reducedLaplacian_apply, Matrix.zero_apply]
         rw [weightedLaplacian_eq_finsum_edge G c, hEempty, finsum_mem_empty]
       have hnotconn : ¬ G.Connected := fun hconn ↦ by
-        obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp (hconn.reachable x.2 y.2)
+        obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp (hconn.reachable x.property y.property)
         have hwalk : ∀ {a b : α}, G.Walk a b → a = b := fun w ↦ by
           cases w with | nil => rfl | cons a ha _ => exact (hEempty ▸ ha.edge_mem).elim
         exact hxy (Subtype.ext (hwalk p))
@@ -849,8 +863,8 @@ private lemma det_reducedLaplacian_eq_finsum_finprod_aux {β : Type v} (c : β �
     · subst huw; let eDel := deleteEdgesSubEquiv G f v₀
       have hL_eq : G.reducedLaplacian c v₀ =
           ((G.deleteEdges {f}).reducedLaplacian c v₀d).submatrix eDel eDel := by
-        ext x y; change G.weightedLaplacian c x.1 y.1 = _
-        rw [weightedLaplacian_deleteEdges_singleton G c hfuw x.1 y.1]; simp [edgeIncVec]; rfl
+        ext x y; change G.weightedLaplacian c x.val y.val = _
+        rw [weightedLaplacian_deleteEdges_singleton G c hfuw x.val y.val]; simp [edgeIncVec]; rfl
       rw [hL_eq, Matrix.det_submatrix_equiv_self eDel, ih (G.deleteEdges {f}) v₀d hdelCard,
         spanningTreeSets_deleteEdges_of_isLoopAt hfuw]
     · have hnloop : ∀ x, ¬ G.IsLoopAt f x := fun x hx ↦ by
@@ -860,7 +874,8 @@ private lemma det_reducedLaplacian_eq_finsum_finprod_aux {β : Type v} (c : β �
       let _ : Fintype V(G.contractEdges {f}) := Fintype.ofFinite _
       have hconCard : E(G.contractEdges {f}).ncard = n := by
         rw [edgeSet_contractEdges, Set.ncard_sdiff_singleton_of_mem hfE]; omega
-      let v₀c : V(G.contractEdges {f}) := ⟨G.contractProj {f} v₀.1, contractProj_mem_vertexSet v₀.2⟩
+      let v₀c : V(G.contractEdges {f}) :=
+          ⟨G.contractProj {f} v₀.val, contractProj_mem_vertexSet v₀.property⟩
       rw [det_reducedLaplacian_delete_add_contract G c v₀ hfuw huw,
         ih (G.deleteEdges {f}) v₀d hdelCard, ih (G.contractEdges {f}) v₀c hconCard]
       have hdisj : Disjoint {T ∈ G.spanningTreeSets | f ∉ T} {T ∈ G.spanningTreeSets | f ∈ T} :=
@@ -913,13 +928,13 @@ noncomputable def resistorNetwork (G : Graph α β) (c : β → ℝ) (hc : ∀ e
     ElectricalNetwork.ResistorNetwork V(G) where
   conductance x y :=
     @ite ℝ (x = y) (Classical.propDecidable _) 0
-      (∑ᶠ e ∈ E(G), @ite ℝ (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0)
+      (∑ᶠ e ∈ E(G), @ite ℝ (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0)
   conductance_nonneg x y := by
     by_cases hxy : x = y
     · simp [hxy]
     · simp only [hxy, ↓reduceIte]
       exact finsum_nonneg fun e ↦ finsum_nonneg fun he ↦ by
-        by_cases h : G.IsLink e x.1 y.1 <;> simp [h, hc e he]
+        by_cases h : G.IsLink e x.val y.val <;> simp [h, hc e he]
   conductance_symm x y := by
     by_cases hxy : x = y
     · subst hxy; rfl
@@ -936,7 +951,7 @@ theorem resistorNetwork_conductance_self (G : Graph α β) (c : β → ℝ) (hc 
 theorem resistorNetwork_conductance_of_ne (G : Graph α β) (c : β → ℝ) (hc : ∀ e ∈ E(G), 0 ≤ c e)
     {x y : V(G)} (hxy : x ≠ y) :
     (G.resistorNetwork c hc).conductance x y =
-      ∑ᶠ e ∈ E(G), @ite ℝ (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0 := by
+      ∑ᶠ e ∈ E(G), @ite ℝ (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0 := by
   simp [resistorNetwork, hxy]
 
 /-- Effective resistance between `u, v : V(G)` in a multigraph `G` with edge conductances `c`. -/
@@ -956,7 +971,7 @@ theorem resistorNetwork_connected_iff_of_pos (G : Graph α β) [Finite E(G)] (c 
   have hc : ∀ e ∈ E(G), 0 ≤ c e := fun e he ↦ (hcpos e he).le
   have hEfin : E(G).Finite := Set.toFinite E(G)
   have hadj : ∀ x y : V(G), (G.resistorNetwork c hc).supportGraph.Adj x y ↔
-      x ≠ y ∧ G.Adj x.1 y.1 := fun x y ↦ by
+      x ≠ y ∧ G.Adj x.val y.val := fun x y ↦ by
     rw [ElectricalNetwork.ResistorNetwork.supportGraph_adj]
     by_cases hxy : x = y
     · subst hxy; simp [resistorNetwork_conductance_self]
@@ -965,20 +980,21 @@ theorem resistorNetwork_connected_iff_of_pos (G : Graph α β) [Finite E(G)] (c 
       refine ⟨fun hpos ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
       · by_contra hna
         have h0 : ∑ e ∈ hEfin.toFinset,
-            @ite ℝ (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0 = 0 :=
-          Finset.sum_eq_zero fun e _ ↦ by simp [show ¬ G.IsLink e x.1 y.1 from fun h ↦ hna ⟨e, h⟩]
+            @ite ℝ (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0 = 0 :=
+          Finset.sum_eq_zero fun e _ ↦ by simp [show ¬ G.IsLink e x.val y.val from fun h ↦ hna ⟨e,
+              h⟩]
         linarith
       · exact lt_of_lt_of_le (by simp [he, hcpos e he.edge_mem])
           (Finset.single_le_sum (fun a ha ↦ by
-            by_cases h : G.IsLink a x.1 y.1 <;> simp [h, hc a (hEfin.mem_toFinset.mp ha)])
+            by_cases h : G.IsLink a x.val y.val <;> simp [h, hc a (hEfin.mem_toFinset.mp ha)])
             (hEfin.mem_toFinset.mpr he.edge_mem))
   rw [ElectricalNetwork.ResistorNetwork.connected_iff, connected_iff_forall_reachable]
-  refine ⟨fun hconn ↦ ⟨⟨hconn.nonempty.some.1, hconn.nonempty.some.2⟩, fun x y hx hy ↦ ?_⟩,
+  refine ⟨fun hconn ↦ ⟨⟨hconn.nonempty.some.val, hconn.nonempty.some.property⟩, fun x y hx hy ↦ ?_⟩,
     fun ⟨⟨v₀, hv₀⟩, hr⟩ ↦ ?_⟩
   · have hwalk : ∀ {a b : V(G)}, (G.resistorNetwork c hc).supportGraph.Walk a b →
-        G.Reachable a.1 b.1 := fun w ↦ by
+        G.Reachable a.val b.val := fun w ↦ by
       induction w with
-      | @nil a => exact Reachable.refl a.2
+      | @nil a => exact Reachable.refl a.property
       | @cons a b _ hab _ ih => obtain ⟨e, he⟩ := ((hadj a b).mp hab).2; exact he.reachable.trans ih
     obtain ⟨w⟩ := hconn.preconnected ⟨x, hx⟩ ⟨y, hy⟩; exact hwalk w
   · have : Nonempty V(G) := ⟨⟨v₀, hv₀⟩⟩
@@ -992,7 +1008,8 @@ theorem resistorNetwork_connected_iff_of_pos (G : Graph α β) [Finite E(G)] (c 
         · subst hab; exact ih he.right_mem hb
         · exact ((hadj ⟨a, ha⟩ ⟨b, he.right_mem⟩).mpr
             ⟨fun h ↦ hab (congrArg Subtype.val h), ⟨e, he⟩⟩).reachable.trans (ih he.right_mem hb)
-    obtain ⟨-, ⟨p⟩⟩ := reachable_def.mp (hr x.2 y.2); exact hwalk p x.2 y.2
+    obtain ⟨-, ⟨p⟩⟩ :=
+        reachable_def.mp (hr x.property y.property); exact hwalk p x.property y.property
 
 /-- The net-current operator of `G.resistorNetwork c hc` coincides with matrix multiplication by
 `G.weightedLaplacian c`. -/
@@ -1008,29 +1025,29 @@ theorem resistorNetwork_netCurrent_eq_mulVec_weightedLaplacian (G : Graph α β)
     rw [weightedLaplacian_apply_self, finsum_mem_eq_finite_toFinset_sum _ hEfin,
       show ∑ y : V(G), (G.resistorNetwork c hc).conductance x y =
         ∑ e ∈ hEfin.toFinset, ∑ y : V(G), @ite ℝ (x = y) (Classical.propDecidable _) 0
-            (@ite ℝ (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0) by
+            (@ite ℝ (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0) by
         rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun y _ ↦ by
           by_cases hxy : x = y
           · subst hxy; simp [resistorNetwork_conductance_self]
           · simp [resistorNetwork_conductance_of_ne G c hc hxy, hxy,
               finsum_mem_eq_finite_toFinset_sum _ hEfin]]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
-    by_cases hnl : G.IsNonloopAt e x.1
+    by_cases hnl : G.IsNonloopAt e x.val
     · obtain ⟨w, hwx, hxw⟩ := hnl
       have hxne : x ≠ ⟨w, hxw.right_mem⟩ := fun h ↦ hwx (congrArg Subtype.val h).symm
       have hsum : ∑ y : V(G), @ite ℝ (x = y) (Classical.propDecidable _) 0
-          (@ite ℝ (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0) = c e := by
+          (@ite ℝ (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0) = c e := by
         rw [Finset.sum_eq_single (⟨w, hxw.right_mem⟩ : V(G)) (fun y _ hyw ↦ by
             split_ifs with hxy hlk
             · rfl
             · exact (hyw (Subtype.ext (hxw.right_unique hlk).symm)).elim
             · rfl) (by simp)]
         simp [hxne, hxw]
-      rw [hsum]; simp [show G.IsNonloopAt e x.1 from ⟨w, hwx, hxw⟩]
+      rw [hsum]; simp [show G.IsNonloopAt e x.val from ⟨w, hwx, hxw⟩]
     · simp only [hnl, ↓reduceIte]; refine (Finset.sum_eq_zero fun y _ ↦ ?_).symm
       split_ifs with hxy hlk
       · rfl
-      · exact (hnl ⟨y.1, fun h' ↦ hxy (Subtype.ext h'.symm), hlk⟩).elim
+      · exact (hnl ⟨y.val, fun h' ↦ hxy (Subtype.ext h'.symm), hlk⟩).elim
       · rfl
   have hsplit : ∑ y : V(G), G.weightedLaplacian c x y * φ y =
       G.weightedLaplacian c x x * φ x -
@@ -1051,8 +1068,8 @@ theorem resistorNetwork_netCurrent_eq_mulVec_weightedLaplacian (G : Graph α β)
 private noncomputable def edgeQuad (G : Graph α β) [Fintype V(G)] (c : β → ℝ) (φ : V(G) → ℝ)
     (e : β) : ℝ :=
   ∑ x : V(G), ∑ y : V(G), φ x * (@ite ℝ (x = y) (Classical.propDecidable _)
-    (@ite ℝ (G.IsNonloopAt e x.1) (Classical.propDecidable _) (c e) 0)
-    (-(@ite ℝ (G.IsLink e x.1 y.1) (Classical.propDecidable _) (c e) 0))) * φ y
+    (@ite ℝ (G.IsNonloopAt e x.val) (Classical.propDecidable _) (c e) 0)
+    (-(@ite ℝ (G.IsLink e x.val y.val) (Classical.propDecidable _) (c e) 0))) * φ y
 
 private lemma dirichletEnergy_eq_sum_edgeQuad (G : Graph α β) [Fintype V(G)] [Finite E(G)]
     (c : β → ℝ) (hc : ∀ e ∈ E(G), 0 ≤ c e) (φ : V(G) → ℝ) :
@@ -1074,17 +1091,18 @@ private lemma edgeQuad_eq_sq (G : Graph α β) [Fintype V(G)] (c : β → ℝ) (
     G.edgeQuad c φ e = c e * (φ ⟨a, hab.left_mem⟩ - φ ⟨b, hab.right_mem⟩) ^ 2 := by
   classical
   have h1 : ∀ {z : α} (hz : z ∈ V(G)),
-      ∑ x : V(G), φ x * (if x.1 = z then (1 : ℝ) else 0) = φ ⟨z, hz⟩ := fun {z} hz ↦ by
+      ∑ x : V(G), φ x * (if x.val = z then (1 : ℝ) else 0) = φ ⟨z, hz⟩ := fun {z} hz ↦ by
     rw [Finset.sum_eq_single ⟨z, hz⟩ (fun y _ hy ↦ by
-      have hne : y.1 ≠ z := fun h ↦ hy (Subtype.ext h); simp [hne]) (by simp)]
+      have hne : y.val ≠ z := fun h ↦ hy (Subtype.ext h); simp [hne]) (by simp)]
     simp
-  have hinc : ∑ x : V(G), φ x * edgeIncVec (R := ℝ) a b x.1 =
+  have hinc : ∑ x : V(G), φ x * edgeIncVec (R := ℝ) a b x.val =
       φ ⟨a, hab.left_mem⟩ - φ ⟨b, hab.right_mem⟩ := by
     simp_rw [edgeIncVec, mul_sub, Finset.sum_sub_distrib]
     rw [h1 hab.left_mem, h1 hab.right_mem]
   unfold edgeQuad; simp_rw [edgeLaplacian_entry_eq G hab c]
-  calc ∑ x : V(G), ∑ y : V(G), φ x * (c e * (edgeIncVec a b x.1 * edgeIncVec a b y.1)) * φ y
-      = c e * (∑ x : V(G), φ x * edgeIncVec a b x.1) * (∑ y : V(G), φ y * edgeIncVec a b y.1) := by
+  calc ∑ x : V(G), ∑ y : V(G), φ x * (c e * (edgeIncVec a b x.val * edgeIncVec a b y.val)) * φ y
+      = c e * (∑ x : V(G), φ x * edgeIncVec a b x.val) *
+          (∑ y : V(G), φ y * edgeIncVec a b y.val) := by
         simp_rw [Finset.mul_sum, Finset.sum_mul]
         exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by ring
     _ = c e * (φ ⟨a, hab.left_mem⟩ - φ ⟨b, hab.right_mem⟩) ^ 2 := by rw [hinc]; ring
@@ -1105,21 +1123,22 @@ theorem effectiveResistance_eq_spanningTreeProb (G : Graph α β) [Fintype V(G)]
   obtain ⟨φ, ⟨hφ, hφv⟩, -⟩ :=
     ElectricalNetwork.ResistorNetwork.existsUnique_isUnitPotential_grounded hNconn u' v'
   let M := G.reducedLaplacian c1 v'
-  let φ' : {x : V(G) // x ≠ v'} → ℝ := fun x ↦ φ x.1
+  let φ' : {x : V(G) // x ≠ v'} → ℝ := fun x ↦ φ x.val
   let u'' : {x : V(G) // x ≠ v'} := ⟨u', huv'⟩
   have hMφ : M *ᵥ φ' = Pi.single u'' (1 : ℝ) := by
     ext x
-    have hmul : (M *ᵥ φ') x = (G.weightedLaplacian c1 *ᵥ φ) x.1 := by
+    have hmul : (M *ᵥ φ') x = (G.weightedLaplacian c1 *ᵥ φ) x.val := by
       simp only [M, φ', mulVec, dotProduct, reducedLaplacian_apply]
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v'), hφv, mul_zero, zero_add]
-      exact Finset.sum_nbij (fun y : {z : V(G) // z ≠ v'} ↦ y.1)
-        (fun y _ ↦ Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ y.1⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+      exact Finset.sum_nbij (fun y : {z : V(G) // z ≠ v'} ↦ y.val)
+        (fun y _ ↦ Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ y.val⟩)
+            (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun z hz ↦ ⟨⟨z, (Finset.mem_erase.mp hz).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
-    rw [hmul, ← G.resistorNetwork_netCurrent_eq_mulVec_weightedLaplacian c1 hc1 φ x.1, hφ x.1]
+    rw [hmul, ← G.resistorNetwork_netCurrent_eq_mulVec_weightedLaplacian c1 hc1 φ x.val, hφ x.val]
     by_cases hxu : x = u''
     · subst hxu; simp [u'', ElectricalNetwork.unitDemand_apply_left huv']
-    · have hxu1 : x.1 ≠ u' := fun h ↦ hxu (Subtype.ext h)
-      rw [ElectricalNetwork.unitDemand_apply_of_ne hxu1 x.2]; simp [hxu]
+    · have hxu1 : x.val ≠ u' := fun h ↦ hxu (Subtype.ext h)
+      rw [ElectricalNetwork.unitDemand_apply_of_ne hxu1 x.property]; simp [hxu]
   have hadj := congrArg (M.adjugate *ᵥ ·) hMφ
   rw [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec] at hadj
   have hu_eq := congrFun hadj u''
@@ -1132,11 +1151,13 @@ theorem effectiveResistance_eq_spanningTreeProb (G : Graph α β) [Fintype V(G)]
         Matrix {y : {x : V(G) // x ≠ v'} // y ≠ u''}
           {y : {x : V(G) // x ≠ v'} // y ≠ u''} ℝ) =
         ((G.deleteEdges {e}).reducedLaplacian c1 (deleteEdgesVertEquiv G e v')).submatrix
-          (fun x ↦ deleteEdgesSubEquiv G e v' x.1) (fun x ↦ deleteEdgesSubEquiv G e v' x.1) := by
-      ext x y; change G.weightedLaplacian c1 x.1.1 y.1.1 = _
-      rw [weightedLaplacian_deleteEdges_singleton G c1 he x.1.1 y.1.1]
-      simp [edgeIncVec, show x.1.1.1 ≠ u from fun h ↦ x.2 (Subtype.ext (Subtype.ext h)),
-        show x.1.1.1 ≠ v from fun h ↦ x.1.2 (Subtype.ext h)]; rfl
+          (fun x ↦ deleteEdgesSubEquiv G e v' x.val)
+              (fun x ↦ deleteEdgesSubEquiv G e v' x.val) := by
+      ext x y; change G.weightedLaplacian c1 x.val.val y.val.val = _
+      rw [weightedLaplacian_deleteEdges_singleton G c1 he x.val.val y.val.val]
+      simp [edgeIncVec, show x.val.val.val ≠ u from fun h ↦ x.property (Subtype.ext
+          (Subtype.ext h)),
+        show x.val.val.val ≠ v from fun h ↦ x.val.property (Subtype.ext h)]; rfl
     rw [hMsub, det_submatrix_reducedLaplacian_eq_contract G c1 he huv,
       (G.contractEdges {e}).det_reducedLaplacian_one]
   have hpos : (0 : ℝ) < (G.spanningTreeCount : ℝ) := Nat.cast_pos.mpr hG.spanningTreeCount_pos
@@ -1153,14 +1174,15 @@ theorem effectiveResistance_le_deleteEdges (G : Graph α β) [Fintype V(G)] [Fin
     (f : β) [Fintype V(G.deleteEdges {f})] (hdel : (G.deleteEdges {f}).Connected) (u v : V(G)) :
     G.effectiveResistance (fun _ ↦ 1) (fun _ _ ↦ zero_le_one) u v ≤
       (G.deleteEdges {f}).effectiveResistance (fun _ ↦ 1) (fun _ _ ↦ zero_le_one)
-        ⟨u.1, by simp⟩ ⟨v.1, by simp⟩ := by
+        ⟨u.val, by simp⟩ ⟨v.val, by simp⟩ := by
   classical
   have hEfin : E(G).Finite := Set.toFinite E(G); have := G.finite_edgeSet_deleteEdges {f}
   let c1 : β → ℝ := fun _ ↦ 1
   let eV : V(G.deleteEdges {f}) ≃ V(G) := (deleteEdgesVertEquiv G f).symm
   let Nd := (G.deleteEdges {f}).resistorNetwork c1 fun _ _ ↦ zero_le_one
   rw [effectiveResistance_def, effectiveResistance_def,
-    ← ElectricalNetwork.ResistorNetwork.effectiveResistance_map eV Nd ⟨u.1, by simp⟩ ⟨v.1, by simp⟩]
+    ← ElectricalNetwork.ResistorNetwork.effectiveResistance_map eV Nd ⟨u.val, by simp⟩ ⟨v.val, by
+        simp⟩]
   have hle : ∀ x y : V(G),
       (Nd.map eV).conductance x y ≤ (G.resistorNetwork c1 fun _ _ ↦ zero_le_one).conductance x y :=
     fun x y ↦ by
@@ -1175,10 +1197,10 @@ theorem effectiveResistance_le_deleteEdges (G : Graph α β) [Fintype V(G)] [Fin
         refine (Finset.sum_congr rfl fun a ha ↦ ?_).le.trans
           (Finset.sum_le_sum_of_subset_of_nonneg
             (fun a ha ↦ hEfin.mem_toFinset.mpr (hEfin.sdiff.mem_toFinset.mp ha).1)
-            (fun a _ _ ↦ by by_cases h : G.IsLink a x.1 y.1 <;> simp [h, c1]))
-        have hiff : (G.deleteEdges {f}).IsLink a (eV.symm x).1 (eV.symm y).1 ↔
-            G.IsLink a x.1 y.1 := by
-          change (G.deleteEdges {f}).IsLink a x.1 y.1 ↔ G.IsLink a x.1 y.1
+            (fun a _ _ ↦ by by_cases h : G.IsLink a x.val y.val <;> simp [h, c1]))
+        have hiff : (G.deleteEdges {f}).IsLink a (eV.symm x).val (eV.symm y).val ↔
+            G.IsLink a x.val y.val := by
+          change (G.deleteEdges {f}).IsLink a x.val y.val ↔ G.IsLink a x.val y.val
           simp [deleteEdges_isLink, (hEfin.sdiff.mem_toFinset.mp ha).2]
         simp only [hiff]
   have hreach : (Nd.map eV).supportGraph.Reachable u v := by
@@ -1199,10 +1221,10 @@ theorem effectiveResistance_le_deleteEdges (G : Graph α β) [Fintype V(G)] [Fin
 remain distinct. -/
 theorem effectiveResistance_contractEdges_le (G : Graph α β) [Fintype V(G)] [Finite E(G)]
     (hG : G.Connected) (f : β) [Fintype V(G.contractEdges {f})] {u v : V(G)}
-    (hne : G.contractProj {f} u.1 ≠ G.contractProj {f} v.1) :
+    (hne : G.contractProj {f} u.val ≠ G.contractProj {f} v.val) :
     (G.contractEdges {f}).effectiveResistance (fun _ ↦ 1) (fun _ _ ↦ zero_le_one)
-        ⟨G.contractProj {f} u.1, contractProj_mem_vertexSet u.2⟩
-        ⟨G.contractProj {f} v.1, contractProj_mem_vertexSet v.2⟩ ≤
+        ⟨G.contractProj {f} u.val, contractProj_mem_vertexSet u.property⟩
+        ⟨G.contractProj {f} v.val, contractProj_mem_vertexSet v.property⟩ ≤
       G.effectiveResistance (fun _ ↦ 1) (fun _ _ ↦ zero_le_one) u v := by
   classical
   have hEfin : E(G).Finite := Set.toFinite E(G); have := G.finite_edgeSet_contractEdges {f}
@@ -1210,9 +1232,9 @@ theorem effectiveResistance_contractEdges_le (G : Graph α β) [Fintype V(G)] [F
   let N := G.resistorNetwork c1 fun _ _ ↦ zero_le_one
   let Nc := (G.contractEdges {f}).resistorNetwork c1 fun _ _ ↦ zero_le_one
   let πV : V(G) → V(G.contractEdges {f}) :=
-    fun x ↦ ⟨G.contractProj {f} x.1, contractProj_mem_vertexSet x.2⟩
+    fun x ↦ ⟨G.contractProj {f} x.val, contractProj_mem_vertexSet x.property⟩
   have hucvc : πV u ≠ πV v := fun h ↦ hne (congrArg Subtype.val h)
-  have huv : u ≠ v := fun h ↦ hne (congrArg (fun t : V(G) ↦ G.contractProj {f} t.1) h)
+  have huv : u ≠ v := fun h ↦ hne (congrArg (fun t : V(G) ↦ G.contractProj {f} t.val) h)
   have hNconn : N.Connected := (G.resistorNetwork_connected_iff_of_pos c1 fun _ _ ↦ one_pos).mpr hG
   have hNcconn : Nc.Connected :=
     ((G.contractEdges {f}).resistorNetwork_connected_iff_of_pos c1 fun _ _ ↦ one_pos).mpr
@@ -1426,7 +1448,8 @@ theorem exists_nontrivial_spanningTreeSets_and_not :
   intro G; have hst := spanningTreeSets_banana_univ Bool.false_ne_true
   refine ⟨⟨false, by simp [G], true, by simp [G], Bool.false_ne_true⟩, by rw [hst]; simp, ?_, ?_⟩
   · rw [hst]; simp only [mem_insert_iff, mem_singleton_iff, not_or]
-    exact ⟨(Set.singleton_ne_empty false).symm, (Set.singleton_ne_empty true).symm⟩
+    exact ⟨(Set.singleton_nonempty false).ne_empty.symm,
+      (Set.singleton_nonempty true).ne_empty.symm⟩
   · rw [hst]; simp only [mem_insert_iff, mem_singleton_iff, not_or]
     exact ⟨fun h ↦ by have := Set.ext_iff.mp h true; simp at this,
       fun h ↦ by have := Set.ext_iff.mp h false; simp at this⟩

@@ -6,7 +6,7 @@ public import TauCeti.NumberTheory.NumericalSemigroup.Basic
 
 import PaperLib.NumberTheory.NumericalSemigroup.Apery
 import Mathlib.Algebra.Order.Chebyshev
-import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Combinatorics.Young.Corner
 
 /-!
 # Semigroup Quadratic Forms, Mixed-Hook Identities, and Cone Positivity
@@ -46,6 +46,11 @@ satisfying $Q_{a,b}(n) \ge |\mathcal{G}_{a,b}|^{-1} \|n\|_\infty^2 \ge
   `AddSubmonoid.inv_card_mul_supNorm_sq_le_semigroupQuadFormReal`,
   `AddSubmonoid.inv_card_sq_mul_sum_sq_le_semigroupQuadFormReal`: $Q_{a,b}$, the real and integral
   semigroup cones, and Huang's cone inequality under standard Lean axioms.
+
+## References
+
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -289,17 +294,18 @@ $(x, y) \mapsto a b - a x - b y$ for coprime $a, b > 0$. -/
 noncomputable def pairRectEquivGap {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hcop : a.Coprime b) :
     pairRectFinset a b ≃ pairGapFinset a b :=
   Equiv.ofBijective
-    (fun p ↦ ⟨pairRectToGap a b p.1, pairRectToGap_mem_pairGapFinset hcop p.2⟩)
-    ⟨fun p₁ p₂ h ↦ Subtype.ext (pairRectToGap_injOn hcop p₁.2 p₂.2 (congrArg Subtype.val h)),
+    (fun p ↦ ⟨pairRectToGap a b p.val, pairRectToGap_mem_pairGapFinset hcop p.property⟩)
+    ⟨fun p₁ p₂ h ↦ Subtype.ext (pairRectToGap_injOn hcop p₁.property p₂.property
+        (congrArg Subtype.val h)),
       fun g ↦ by
         obtain ⟨p, hp, hpg⟩ :=
-          exists_mem_pairRectFinset_of_notMem ha hb hcop (mem_pairGapFinset.mp g.2).2
+          exists_mem_pairRectFinset_of_notMem ha hb hcop (mem_pairGapFinset.mp g.property).2
         exact ⟨⟨p, hp⟩, Subtype.ext hpg⟩⟩
 
 @[simp, grind =]
 theorem pairRectEquivGap_apply {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hcop : a.Coprime b)
     (p : pairRectFinset a b) :
-    (pairRectEquivGap ha hb hcop p : ℕ) = a * b - a * p.1.1 - b * p.1.2 := by rfl
+    (pairRectEquivGap ha hb hcop p : ℕ) = a * b - a * p.val.1 - b * p.val.2 := by rfl
 
 /-- Coordinatewise characterization of the semigroup divisibility order on $\mathcal{G}_{a,b}$:
 for coprime $a, b$ and $(x_1, y_1), (x_2, y_2) \in \mathcal{Y}_{a,b}$,
@@ -425,86 +431,8 @@ private lemma symKernel_self {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (c : ℕ × �
     symKernel a b c c = 2 := by
   simp [symKernel, AddSubmonoid.semigroupU_zero ha hb]
 
-private def eraseCorner (L : YoungDiagram) {p : ℕ × ℕ}
-    (hp1 : (p.1 + 1, p.2) ∉ L) (hp2 : (p.1, p.2 + 1) ∉ L) : YoungDiagram where
-  cells := L.cells.erase p
-  isLowerSet := by
-    intro c₂ c₁ hle hc₂
-    rw [Finset.mem_coe, Finset.mem_erase] at hc₂ ⊢
-    have hc₁L : c₁ ∈ L := L.up_left_mem hle.1 hle.2 ((mem_cells c₂).mp hc₂.2)
-    refine ⟨?_, (mem_cells c₁).mpr hc₁L⟩
-    rintro rfl
-    rcases Prod.mk_le_mk.mp hle with ⟨hi, hj⟩
-    by_cases h1 : c₁.1 + 1 ≤ c₂.1
-    · exact hp1 (L.up_left_mem h1 hj ((mem_cells c₂).mp hc₂.2))
-    · have h2 : c₁.2 + 1 ≤ c₂.2 := by
-        have hne : c₂ ≠ c₁ := hc₂.1
-        have hpeq : c₁.1 = c₂.1 := by omega
-        have hne2 : c₁.2 ≠ c₂.2 := fun h ↦ hne (Prod.ext hpeq.symm h.symm)
-        omega
-      exact hp2 (L.up_left_mem hi h2 ((mem_cells c₂).mp hc₂.2))
-
-private lemma mem_eraseCorner_iff (L : YoungDiagram) {p : ℕ × ℕ}
-    (hp1 : (p.1 + 1, p.2) ∉ L) (hp2 : (p.1, p.2 + 1) ∉ L) (c : ℕ × ℕ) :
-    c ∈ eraseCorner L hp1 hp2 ↔ c ≠ p ∧ c ∈ L := by
-  rw [← mem_cells]
-  change c ∈ L.cells.erase p ↔ c ≠ p ∧ c ∈ L
-  rw [Finset.mem_erase, mem_cells]
-
-private lemma rowLen_eraseCorner {L : YoungDiagram} {p : ℕ × ℕ} (hp : p ∈ L)
-    (hp1 : (p.1 + 1, p.2) ∉ L) (hp2 : (p.1, p.2 + 1) ∉ L) (i : ℕ) :
-    (eraseCorner L hp1 hp2).rowLen i = if i = p.1 then p.2 else L.rowLen i := by
-  have hrow_p : L.rowLen p.1 = p.2 + 1 := by
-    have hlt := mem_iff_lt_rowLen.mp hp
-    have hge : ¬ p.2 + 1 < L.rowLen p.1 := fun h ↦ hp2 (mem_iff_lt_rowLen.mpr h)
-    omega
-  split_ifs with hi
-  · subst hi
-    have hle : p.2 ≤ (eraseCorner L hp1 hp2).rowLen p.1 := by
-      refine le_rowLen_of_forall_mem fun j hj ↦ ?_
-      rw [mem_eraseCorner_iff]
-      exact ⟨fun h ↦ by have := congrArg Prod.snd h; omega, mem_iff_lt_rowLen.mpr (by omega)⟩
-    have hnot : ¬ p.2 < (eraseCorner L hp1 hp2).rowLen p.1 := by
-      rw [← mem_iff_lt_rowLen, mem_eraseCorner_iff]; simp
-    omega
-  · apply le_antisymm
-    · refine le_rowLen_of_forall_mem fun j hj ↦ ?_
-      have hm := (mem_eraseCorner_iff L hp1 hp2 (i, j)).mp (mem_iff_lt_rowLen.mpr hj)
-      exact hm.2
-    · refine le_rowLen_of_forall_mem fun j hj ↦ ?_
-      rw [mem_eraseCorner_iff]
-      exact ⟨fun h ↦ hi (congrArg Prod.fst h), mem_iff_lt_rowLen.mpr hj⟩
-
-private lemma colLen_eraseCorner {L : YoungDiagram} {p : ℕ × ℕ} (hp : p ∈ L)
-    (hp1 : (p.1 + 1, p.2) ∉ L) (hp2 : (p.1, p.2 + 1) ∉ L) (j : ℕ) :
-    (eraseCorner L hp1 hp2).colLen j = if j = p.2 then p.1 else L.colLen j := by
-  have hcol_p : L.colLen p.2 = p.1 + 1 := by
-    have hlt := mem_iff_lt_colLen.mp hp
-    have hge : ¬ p.1 + 1 < L.colLen p.2 := fun h ↦ hp1 (mem_iff_lt_colLen.mpr h)
-    omega
-  split_ifs with hj
-  · subst hj
-    have hle : p.1 ≤ (eraseCorner L hp1 hp2).colLen p.2 := by
-      by_contra! hlt
-      have hm : ((eraseCorner L hp1 hp2).colLen p.2, p.2) ∈ eraseCorner L hp1 hp2 := by
-        rw [mem_eraseCorner_iff]
-        exact ⟨fun h ↦ by have := congrArg Prod.fst h; omega, mem_iff_lt_colLen.mpr (by omega)⟩
-      exact (lt_irrefl _) (mem_iff_lt_colLen.mp hm)
-    have hnot : ¬ p.1 < (eraseCorner L hp1 hp2).colLen p.2 := by
-      rw [← mem_iff_lt_colLen, mem_eraseCorner_iff]; simp
-    omega
-  · apply le_antisymm
-    · by_contra! hlt
-      have hm := (mem_eraseCorner_iff L hp1 hp2 (L.colLen j, j)).mp (mem_iff_lt_colLen.mpr hlt)
-      exact (lt_irrefl _) (mem_iff_lt_colLen.mp hm.2)
-    · by_contra! hlt
-      have hm : ((eraseCorner L hp1 hp2).colLen j, j) ∈ eraseCorner L hp1 hp2 := by
-        rw [mem_eraseCorner_iff]
-        exact ⟨fun h ↦ hj (congrArg Prod.snd h), mem_iff_lt_colLen.mpr hlt⟩
-      exact (lt_irrefl _) (mem_iff_lt_colLen.mp hm)
-
 private lemma exists_removable_sdiff {M L : YoungDiagram} (hML : M ≤ L) (hlt : M.card < L.card) :
-    ∃ p : ℕ × ℕ, p ∈ L ∧ p ∉ M ∧ (p.1 + 1, p.2) ∉ L ∧ (p.1, p.2 + 1) ∉ L := by
+    ∃ p : ℕ × ℕ, L.IsCorner p ∧ p ∉ M := by
   have hsub : M.cells ⊆ L.cells := cells_subset_iff.mpr hML
   have hne : (L.cells \ M.cells).Nonempty := by
     rw [Finset.sdiff_nonempty]; intro hLsub
@@ -512,16 +440,16 @@ private lemma exists_removable_sdiff {M L : YoungDiagram} (hML : M ≤ L) (hlt :
     omega
   obtain ⟨p, hp, hmax⟩ := Finset.exists_max_image (L.cells \ M.cells) (fun c ↦ c.1 + c.2) hne
   rw [Finset.mem_sdiff, mem_cells, mem_cells] at hp
-  refine ⟨p, hp.1, hp.2, ?_, ?_⟩
-  · intro hp1
-    have hp1M : (p.1 + 1, p.2) ∉ M := fun hm ↦ hp.2 (M.up_left_mem (by omega) le_rfl hm)
-    have hle := hmax (p.1 + 1, p.2) (Finset.mem_sdiff.mpr ⟨(mem_cells _).mpr hp1,
-      fun hm ↦ hp1M ((mem_cells _).mp hm)⟩)
-    omega
+  refine ⟨p, (isCorner_def L p).mpr ⟨hp.1, ?_, ?_⟩, hp.2⟩
   · intro hp2
     have hp2M : (p.1, p.2 + 1) ∉ M := fun hm ↦ hp.2 (M.up_left_mem le_rfl (by omega) hm)
     have hle := hmax (p.1, p.2 + 1) (Finset.mem_sdiff.mpr ⟨(mem_cells _).mpr hp2,
       fun hm ↦ hp2M ((mem_cells _).mp hm)⟩)
+    omega
+  · intro hp1
+    have hp1M : (p.1 + 1, p.2) ∉ M := fun hm ↦ hp.2 (M.up_left_mem (by omega) le_rfl hm)
+    have hle := hmax (p.1 + 1, p.2) (Finset.mem_sdiff.mpr ⟨(mem_cells _).mpr hp1,
+      fun hm ↦ hp1M ((mem_cells _).mp hm)⟩)
     omega
 
 private lemma hook_ind {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (z : ℤ) :
@@ -590,78 +518,55 @@ private lemma hook_row_edge {a b : ℕ} (ha : 0 < a) (hb : 0 < b) {u : ℤ} (hu 
     rw [ite_eq_right_iff]; intro ⟨_, _⟩; omega
   rw [h1, h2, hr] at h; linarith
 
-private lemma corner_rowLen {L : YoungDiagram} {p : ℕ × ℕ} (hp : p ∈ L)
-    (hp2 : (p.1, p.2 + 1) ∉ L) : L.rowLen p.1 = p.2 + 1 :=
-  have h1 := mem_iff_lt_rowLen.mp hp
-  have h2 : ¬ p.2 + 1 < L.rowLen p.1 := fun h ↦ hp2 (mem_iff_lt_rowLen.mpr h)
-  by omega
-
-private lemma corner_colLen {L : YoungDiagram} {p : ℕ × ℕ} (hp : p ∈ L)
-    (hp1 : (p.1 + 1, p.2) ∉ L) : L.colLen p.2 = p.1 + 1 :=
-  have h1 := mem_iff_lt_colLen.mp hp
-  have h2 : ¬ p.1 + 1 < L.colLen p.2 := fun h ↦ hp1 (mem_iff_lt_colLen.mpr h)
-  by omega
-
-private lemma cells_eq_insert_eraseCorner {L : YoungDiagram} {p : ℕ × ℕ} (hp : p ∈ L)
-    (hp1 : (p.1 + 1, p.2) ∉ L) (hp2 : (p.1, p.2 + 1) ∉ L) :
-    L.cells = insert p (eraseCorner L hp1 hp2).cells := by
-  ext c; rw [mem_cells, Finset.mem_insert, mem_cells, mem_eraseCorner_iff]
-  by_cases hc : c = p
-  · subst hc; simp [hp]
-  · simp [hc]
-
-private lemma notMem_eraseCorner_cells (L : YoungDiagram) {p : ℕ × ℕ}
-    (hp1 : (p.1 + 1, p.2) ∉ L) (hp2 : (p.1, p.2 + 1) ∉ L) :
-    p ∉ (eraseCorner L hp1 hp2).cells := by
-  rw [mem_cells, mem_eraseCorner_iff]; simp
-
 private lemma mixedHook_step_right {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    ∀ (n : ℕ) {M L : YoungDiagram} {p₀ : ℕ × ℕ}, p₀ ∈ L →
-      ∀ (hp₀1 : (p₀.1 + 1, p₀.2) ∉ L) (hp₀2 : (p₀.1, p₀.2 + 1) ∉ L),
-        M ≤ eraseCorner L hp₀1 hp₀2 → M.card = n →
-          (∑ c ∈ M.cells, symKernel a b p₀ c) =
-            (∑ c ∈ M.cells, mixedHookTerm a b M L c) -
-              ∑ c ∈ M.cells, mixedHookTerm a b M (eraseCorner L hp₀1 hp₀2) c
-  | 0, M, _, _, _, _, _, _, hcard => by simp [Finset.card_eq_zero.mp hcard]
-  | n + 1, M, L, p₀, hp₀, hp₀1, hp₀2, hM, hcard => by
-    set L₀ := eraseCorner L hp₀1 hp₀2
-    have hbot_lt : (⊥ : YoungDiagram).card < M.card := by
-      have : (⊥ : YoungDiagram).card = 0 := by simp [cells_bot]
-      omega
-    obtain ⟨p₁, hp₁M, _, hp₁1, hp₁2⟩ := exists_removable_sdiff bot_le hbot_lt
-    set M₀ := eraseCorner M hp₁1 hp₁2
-    have hM_cells := cells_eq_insert_eraseCorner hp₁M hp₁1 hp₁2
-    have hp₁_notMem := notMem_eraseCorner_cells M hp₁1 hp₁2
-    have hM₀_le : M₀ ≤ L₀ := fun c hc ↦ hM ((mem_eraseCorner_iff M hp₁1 hp₁2 c).mp hc).2
-    have hM₀_card : M₀.card = n := by
-      have : M₀.card + 1 = M.card := Finset.card_erase_add_one ((mem_cells p₁).mpr hp₁M)
-      omega
-    have ih := mixedHook_step_right ha hb n hp₀ hp₀1 hp₀2 hM₀_le hM₀_card
+    ∀ (n : ℕ) {M L : YoungDiagram} {p₀ : ℕ × ℕ}, L.IsCorner p₀ →
+      M ≤ L.erase p₀ → M.card = n →
+        (∑ c ∈ M.cells, symKernel a b p₀ c) =
+          (∑ c ∈ M.cells, mixedHookTerm a b M L c) -
+            ∑ c ∈ M.cells, mixedHookTerm a b M (L.erase p₀) c
+  | 0, M, _, _, _, _, hcard => by simp [Finset.card_eq_zero.mp hcard]
+  | n + 1, M, L, p₀, hp₀, hM, hcard => by
+    set L₀ := L.erase p₀
+    obtain ⟨p₁, hp₁⟩ := exists_isCorner (by omega : 0 < M.card)
+    set M₀ := M.erase p₁
+    have hM_cells : M.cells = insert p₁ M₀.cells := by
+      rw [hp₁.cells_erase, Finset.insert_erase ((mem_cells p₁).mpr hp₁.mem)]
+    have hp₁_notMem : p₁ ∉ M₀.cells := by rw [mem_cells]; exact notMem_erase
+    have hM₀_le : M₀ ≤ L₀ := (erase_le M p₁).trans hM
+    have hM₀_card : M₀.card = n := hp₁.card_erase_eq hcard
+    have ih := mixedHook_step_right ha hb n hp₀ hM₀_le hM₀_card
     change (∑ c ∈ M₀.cells, symKernel a b p₀ c) =
       (∑ c ∈ M₀.cells, mixedHookTerm a b M₀ L c) -
         ∑ c ∈ M₀.cells, mixedHookTerm a b M₀ L₀ c at ih
     rw [hM_cells, Finset.sum_insert hp₁_notMem, Finset.sum_insert hp₁_notMem,
       Finset.sum_insert hp₁_notMem]
-    have hp₁L_and : p₁ ≠ p₀ ∧ p₁ ∈ L := (mem_eraseCorner_iff L hp₀1 hp₀2 p₁).mp (hM hp₁M)
-    have hnot_dom : ¬ (p₀.1 ≤ p₁.1 ∧ p₀.2 ≤ p₁.2) := by
-      rintro ⟨h1, h2⟩
-      by_cases h1' : p₀.1 + 1 ≤ p₁.1
-      · exact hp₀1 (L.up_left_mem h1' h2 hp₁L_and.2)
-      · have heq1 : p₀.1 = p₁.1 := by omega
-        have hne2 : p₀.2 ≠ p₁.2 := fun h ↦ hp₁L_and.1 (Prod.ext heq1.symm h.symm)
-        exact hp₀2 (L.up_left_mem h1 (by omega) hp₁L_and.2)
-    have hLrow : ∀ i, L₀.rowLen i = if i = p₀.1 then p₀.2 else L.rowLen i :=
-      rowLen_eraseCorner hp₀ hp₀1 hp₀2
-    have hLcol : ∀ j, L₀.colLen j = if j = p₀.2 then p₀.1 else L.colLen j :=
-      colLen_eraseCorner hp₀ hp₀1 hp₀2
-    have hLp₀_row := corner_rowLen hp₀ hp₀2
-    have hLp₀_col := corner_colLen hp₀ hp₀1
-    have hMrow : ∀ i, M₀.rowLen i = if i = p₁.1 then p₁.2 else M.rowLen i :=
-      rowLen_eraseCorner hp₁M hp₁1 hp₁2
-    have hMcol : ∀ j, M₀.colLen j = if j = p₁.2 then p₁.1 else M.colLen j :=
-      colLen_eraseCorner hp₁M hp₁1 hp₁2
-    have hMp₁_row := corner_rowLen hp₁M hp₁2
-    have hMp₁_col := corner_colLen hp₁M hp₁1
+    have hp₁L_and : p₁ ∈ L ∧ p₁ ≠ p₀ := hp₀.mem_erase_iff.mp (hM hp₁.mem)
+    have hnot_dom : ¬ (p₀.1 ≤ p₁.1 ∧ p₀.2 ≤ p₁.2) :=
+      fun hle ↦ hp₁L_and.2 (hp₀.eq_of_le hp₁L_and.1 hle)
+    have hLp₀_row : L.rowLen p₀.1 = p₀.2 + 1 := hp₀.rowLen_eq_snd_add_one
+    have hLp₀_col : L.colLen p₀.2 = p₀.1 + 1 := hp₀.colLen_eq_fst_add_one
+    have hLrow : ∀ i, L₀.rowLen i = if i = p₀.1 then p₀.2 else L.rowLen i := fun i ↦ by
+      rw [hp₀.rowLen_erase]
+      by_cases h : i = p₀.1
+      · rw [ite_eq_left h.symm, ite_eq_left h, h, hLp₀_row, Nat.add_sub_cancel]
+      · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
+    have hLcol : ∀ j, L₀.colLen j = if j = p₀.2 then p₀.1 else L.colLen j := fun j ↦ by
+      rw [hp₀.colLen_erase]
+      by_cases h : j = p₀.2
+      · rw [ite_eq_left h.symm, ite_eq_left h, h, hLp₀_col, Nat.add_sub_cancel]
+      · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
+    have hMp₁_row : M.rowLen p₁.1 = p₁.2 + 1 := hp₁.rowLen_eq_snd_add_one
+    have hMp₁_col : M.colLen p₁.2 = p₁.1 + 1 := hp₁.colLen_eq_fst_add_one
+    have hMrow : ∀ i, M₀.rowLen i = if i = p₁.1 then p₁.2 else M.rowLen i := fun i ↦ by
+      rw [hp₁.rowLen_erase]
+      by_cases h : i = p₁.1
+      · rw [ite_eq_left h.symm, ite_eq_left h, h, hMp₁_row, Nat.add_sub_cancel]
+      · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
+    have hMcol : ∀ j, M₀.colLen j = if j = p₁.2 then p₁.1 else M.colLen j := fun j ↦ by
+      rw [hp₁.colLen_erase]
+      by_cases h : j = p₁.2
+      · rw [ite_eq_left h.symm, ite_eq_left h, h, hMp₁_col, Nat.add_sub_cancel]
+      · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
     have hsum1 : ∑ c ∈ M₀.cells,
         ((singleMixedHook a b M L c - singleMixedHook a b M L₀ c) -
           (singleMixedHook a b M₀ L c - singleMixedHook a b M₀ L₀ c)) =
@@ -815,24 +720,20 @@ private lemma sum_symKernel_self {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
         ∑ c ∈ L.cells, mixedHookTerm a b L L c
   | 0, L, hcard => by simp [Finset.card_eq_zero.mp hcard]
   | n + 1, L, hcard => by
-    have hbot_lt : (⊥ : YoungDiagram).card < L.card := by
-      have : (⊥ : YoungDiagram).card = 0 := by simp [cells_bot]
-      omega
-    obtain ⟨p₀, hp₀, _, hp₀1, hp₀2⟩ := exists_removable_sdiff bot_le hbot_lt
-    set L₀ := eraseCorner L hp₀1 hp₀2
-    have hL_cells : L.cells = insert p₀ L₀.cells := cells_eq_insert_eraseCorner hp₀ hp₀1 hp₀2
-    have hp₀_notMem : p₀ ∉ L₀.cells := notMem_eraseCorner_cells L hp₀1 hp₀2
-    have hL₀_card : L₀.card = n := by
-      have : L₀.card + 1 = L.card := Finset.card_erase_add_one ((mem_cells p₀).mpr hp₀)
-      omega
+    obtain ⟨p₀, hp₀⟩ := exists_isCorner (by omega : 0 < L.card)
+    set L₀ := L.erase p₀
+    have hL_cells : L.cells = insert p₀ L₀.cells := by
+      rw [hp₀.cells_erase, Finset.insert_erase ((mem_cells p₀).mpr hp₀.mem)]
+    have hp₀_notMem : p₀ ∉ L₀.cells := by rw [mem_cells]; exact notMem_erase
+    have hL₀_card : L₀.card = n := hp₀.card_erase_eq hcard
     have ih := sum_symKernel_self ha hb n L₀ hL₀_card
-    have hstep := mixedHook_step_right ha hb n hp₀ hp₀1 hp₀2 (le_refl L₀) hL₀_card
+    have hstep := mixedHook_step_right ha hb n hp₀ (le_refl L₀) hL₀_card
     change (∑ c ∈ L₀.cells, symKernel a b p₀ c) =
       (∑ c ∈ L₀.cells, mixedHookTerm a b L₀ L c) -
         ∑ c ∈ L₀.cells, mixedHookTerm a b L₀ L₀ c at hstep
     have hp₀_hook : mixedHookTerm a b L L p₀ = 2 := by
-      simp only [mixedHookTerm_def, singleMixedHook_def, corner_rowLen hp₀ hp₀2,
-        corner_colLen hp₀ hp₀1, Nat.cast_add, Nat.cast_one]
+      simp only [mixedHookTerm_def, singleMixedHook_def, hp₀.rowLen_eq_snd_add_one,
+        hp₀.colLen_eq_fst_add_one, Nat.cast_add, Nat.cast_one]
       split_ifs <;> omega
     have hsum_pt : (∑ c ∈ L₀.cells, mixedHookTerm a b L L c) -
         (∑ c ∈ L₀.cells, mixedHookTerm a b L₀ L c) =
@@ -842,12 +743,12 @@ private lemma sum_symKernel_self {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
       refine Finset.sum_congr rfl fun c hc ↦ ?_
       have hne : c ≠ p₀ := fun h ↦ hp₀_notMem (h ▸ hc)
       by_cases hi : c.1 = p₀.1
-      · have hj : c.2 ≠ p₀.2 := fun h ↦ hne (Prod.ext hi h)
+      · have hj : p₀.2 ≠ c.2 := fun h ↦ hne (Prod.ext hi h.symm)
         have hcol : L₀.colLen c.2 = L.colLen c.2 := by
-          rw [colLen_eraseCorner hp₀ hp₀1 hp₀2 c.2, ite_eq_right_iff.mpr (fun h ↦ absurd h hj)]
+          rw [hp₀.colLen_erase, ite_eq_right_iff.mpr (fun h ↦ absurd h hj)]
         simp only [mixedHookTerm_def, singleMixedHook_def, hcol]; ring
       · have hrow : L₀.rowLen c.1 = L.rowLen c.1 := by
-          rw [rowLen_eraseCorner hp₀ hp₀1 hp₀2 c.1, ite_eq_right_iff.mpr (fun h ↦ absurd h hi)]
+          rw [hp₀.rowLen_erase, ite_eq_right_iff.mpr (fun h ↦ absurd h.symm hi)]
         simp only [mixedHookTerm_def, singleMixedHook_def, hrow]; ring
     have hsym : ∑ c ∈ L₀.cells, symKernel a b c p₀ = ∑ c ∈ L₀.cells, symKernel a b p₀ c :=
       Finset.sum_congr rfl fun c _ ↦ symKernel_comm a b c p₀
@@ -874,15 +775,15 @@ private lemma sum_symKernel_le {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     subst heq; exact sum_symKernel_self ha hb M.card M rfl
   | d + 1, M, L, hML, hd => by
     have hlt : M.card < L.card := by omega
-    obtain ⟨p₀, hp₀, hp₀M, hp₀1, hp₀2⟩ := exists_removable_sdiff hML hlt
-    set L₀ := eraseCorner L hp₀1 hp₀2
-    have hML₀ : M ≤ L₀ := fun c hc ↦ (mem_eraseCorner_iff L hp₀1 hp₀2 c).mpr
-      ⟨fun h ↦ hp₀M (h ▸ hc), hML hc⟩
-    have hL_cells := cells_eq_insert_eraseCorner hp₀ hp₀1 hp₀2
-    have hp₀_notMem := notMem_eraseCorner_cells L hp₀1 hp₀2
-    have hL₀_card : L₀.card + 1 = L.card := Finset.card_erase_add_one ((mem_cells p₀).mpr hp₀)
+    obtain ⟨p₀, hp₀, hp₀M⟩ := exists_removable_sdiff hML hlt
+    set L₀ := L.erase p₀
+    have hML₀ : M ≤ L₀ := le_erase_of_notMem hML hp₀M
+    have hL_cells : L.cells = insert p₀ L₀.cells := by
+      rw [hp₀.cells_erase, Finset.insert_erase ((mem_cells p₀).mpr hp₀.mem)]
+    have hp₀_notMem : p₀ ∉ L₀.cells := by rw [mem_cells]; exact notMem_erase
+    have hL₀_card : L₀.card + 1 = L.card := hp₀.card_erase
     have ih := sum_symKernel_le ha hb d hML₀ (by omega)
-    have hstep := mixedHook_step_right ha hb M.card hp₀ hp₀1 hp₀2 hML₀ rfl
+    have hstep := mixedHook_step_right ha hb M.card hp₀ hML₀ rfl
     change (∑ c ∈ M.cells, symKernel a b p₀ c) =
       (∑ c ∈ M.cells, mixedHookTerm a b M L c) -
         ∑ c ∈ M.cells, mixedHookTerm a b M L₀ c at hstep
@@ -919,20 +820,19 @@ theorem two_le_sum_semigroupU_cells_self {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
         AddSubmonoid.semigroupU a b
           ((a : ℤ) * ((c'.2 : ℤ) - c.2) + (b : ℤ) * ((c'.1 : ℤ) - c.1))) := by
   rw [sum_semigroupU_cells_eq_sum_mixedHookTerm ha hb le_rfl]
-  have hbot_lt : (⊥ : YoungDiagram).card < L.card := by
+  have hpos : 0 < L.card := by
     by_contra! hle
-    have hbot0 : (⊥ : YoungDiagram).card = 0 := by simp [cells_bot]
     have hcard0 : L.cells.card = 0 := by change L.card = 0; omega
     have hempty : L.cells = ∅ := Finset.card_eq_zero.mp hcard0
     apply hL; ext c; rw [hempty, cells_bot]
-  obtain ⟨p, hp, _, hp1, hp2⟩ := exists_removable_sdiff bot_le hbot_lt
+  obtain ⟨p, hp⟩ := exists_isCorner hpos
   have hp_val : mixedHookTerm a b L L p = 2 := by
-    simp only [mixedHookTerm_def, singleMixedHook_def, corner_rowLen hp hp2,
-      corner_colLen hp hp1, Nat.cast_add, Nat.cast_one]
+    simp only [mixedHookTerm_def, singleMixedHook_def, hp.rowLen_eq_snd_add_one,
+      hp.colLen_eq_fst_add_one, Nat.cast_add, Nat.cast_one]
     split_ifs <;> omega
   calc (2 : ℤ) = mixedHookTerm a b L L p := hp_val.symm
     _ ≤ ∑ c ∈ L.cells, mixedHookTerm a b L L c :=
-      Finset.single_le_sum (fun c _ ↦ mixedHookTerm_nonneg a b L L c) ((mem_cells p).mpr hp)
+      Finset.single_le_sum (fun c _ ↦ mixedHookTerm_nonneg a b L L c) ((mem_cells p).mpr hp.mem)
 
 end YoungDiagram
 
@@ -1201,18 +1101,18 @@ theorem inv_card_mul_supNorm_sq_le_semigroupQuadFormReal {a b : ℕ} (ha : 0 < a
     have hQ0 : semigroupQuadFormReal a b n = 0 :=
       Finset.sum_eq_zero fun i hi ↦ by simp [hn0 i hi]
     simp [hsup0, hQ0]
-  · have hV_ne : V.Nonempty := Finset.nonempty_iff_ne_empty.mpr hV
+  · have hV_ne : V.Nonempty := Finset.ne_empty_iff_nonempty.mp hV
     set m := V.card
     have hm_pos : 0 < m := Finset.Nonempty.card_pos hV_ne
     have hm_le : m ≤ G.card := (Finset.card_filter_le _ _).trans Finset.card_image_le
     let e : Fin m ≃o V := V.orderIsoOfFin rfl
-    let v : Fin m → ℝ := fun r ↦ (e r).1
+    let v : Fin m → ℝ := fun r ↦ (e r).val
     let c : Fin m → ℝ := fun r ↦
       if hr : r.val = 0 then v r else v r - v ⟨r.val - 1, by omega⟩
     let I : Fin m → Finset ℕ := fun r ↦ G.filter fun g ↦ v r ≤ n (g : ℤ)
     have hc_nonneg : ∀ r : Fin m, 0 ≤ c r := fun r ↦ by
       simp only [c]; split_ifs with hr
-      · exact (Finset.mem_filter.mp (e r).2).2.le
+      · exact (Finset.mem_filter.mp (e r).property).2.le
       · exact sub_nonneg.mpr (e.strictMono (by rw [Fin.lt_def]; dsimp; omega :
           (⟨r.val - 1, by omega⟩ : Fin m) < r)).le
     have hI_sub : ∀ r : Fin m, I r ⊆ G := fun _ ↦ Finset.filter_subset _ _
@@ -1221,7 +1121,7 @@ theorem inv_card_mul_supNorm_sq_le_semigroupQuadFormReal {a b : ℕ} (ha : 0 < a
       rw [Finset.mem_filter] at hg₁ ⊢
       exact ⟨hg₂, hg₁.2.trans (hn.2.2 g₂ hg₂ g₁ hg₁.1 hle hmem)⟩
     have hI_ne : ∀ r : Fin m, (I r).Nonempty := fun r ↦ by
-      obtain ⟨g, hgG, hgn⟩ := Finset.mem_image.mp (Finset.mem_filter.mp (e r).2).1
+      obtain ⟨g, hgG, hgn⟩ := Finset.mem_image.mp (Finset.mem_filter.mp (e r).property).1
       exact ⟨g, Finset.mem_filter.mpr ⟨hgG, hgn.symm.le⟩⟩
     have hI_anti : ∀ r s : Fin m, r ≤ s → I s ⊆ I r := fun r s hrs g hg ↦ by
       rw [Finset.mem_filter] at hg ⊢
@@ -1245,7 +1145,7 @@ theorem inv_card_mul_supNorm_sq_le_semigroupQuadFormReal {a b : ℕ} (ha : 0 < a
         n (g : ℤ) = ∑ r : Fin m, c r * (if g ∈ I r then 1 else 0) := fun g hgG ↦ by
       rcases eq_or_lt_of_le (hn.2.1 g hgG) with h0 | hpos
       · have hnot : ∀ r : Fin m, g ∉ I r := fun r hmem ↦ by
-          linarith [(Finset.mem_filter.mp (e r).2).2, (Finset.mem_filter.mp hmem).2]
+          linarith [(Finset.mem_filter.mp (e r).property).2, (Finset.mem_filter.mp hmem).2]
         simp [← h0, hnot]
       · have hgV : n (g : ℤ) ∈ V := Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨g, hgG, rfl⟩, hpos⟩
         set k : Fin m := e.symm ⟨n (g : ℤ), hgV⟩
@@ -1373,7 +1273,7 @@ theorem inv_card_mul_supNorm_sq_le_semigroupQuadFormReal {a b : ℕ} (ha : 0 < a
     have hsup_eq : semigroupSupNorm a b n = v topIdx := by
       apply le_antisymm
       · rw [semigroupSupNorm_def]
-        have hv_nn : 0 ≤ v topIdx := (Finset.mem_filter.mp (e topIdx).2).2.le
+        have hv_nn : 0 ≤ v topIdx := (Finset.mem_filter.mp (e topIdx).property).2.le
         have hsup_le : (G.sup fun g ↦ (‖n (g : ℤ)‖₊ : NNReal)) ≤ Real.toNNReal (v topIdx) := by
           refine Finset.sup_le fun g hgG ↦ ?_
           have hge := hn.2.1 g hgG
@@ -1389,7 +1289,7 @@ theorem inv_card_mul_supNorm_sq_le_semigroupQuadFormReal {a b : ℕ} (ha : 0 < a
             rw [← NNReal.coe_le_coe]
             simpa [Real.norm_of_nonneg hge, Real.coe_toNNReal _ hv_nn] using hle_top
         exact (NNReal.coe_le_coe.mpr hsup_le).trans_eq (Real.coe_toNNReal _ hv_nn)
-      · obtain ⟨g, hgG, hgn⟩ := Finset.mem_image.mp (Finset.mem_filter.mp (e topIdx).2).1
+      · obtain ⟨g, hgG, hgn⟩ := Finset.mem_image.mp (Finset.mem_filter.mp (e topIdx).property).1
         simpa [hgn] using le_semigroupSupNorm n hgG
     have hcs : (∑ r : Fin m, c r) ^ 2 ≤ (m : ℝ) * ∑ r : Fin m, (c r) ^ 2 := by
       simpa using sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin m))) (f := c)

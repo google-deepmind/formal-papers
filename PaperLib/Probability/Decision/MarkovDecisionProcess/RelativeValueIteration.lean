@@ -45,6 +45,11 @@ convergence of relative value iteration (RVI) on finite state and action spaces:
   `ProbabilityTheory.isWeaklyAccessibleMDP_and_not_isUnichainMDP_communicatingNonUnichainMDP`,
   `ProbabilityTheory.periodicSwapMDP`, `ProbabilityTheory.periodicSwapCost`,
   `ProbabilityTheory.not_exists_tendsto_rviValueIter_periodicSwapMDP`
+
+## References
+
+* Mohammad Moltafet, Markus Leinonen, Marian Codreanu, Roy D. Yates, *Status Update Control and
+  Analysis under Two-Way Delay*, arXiv:2208.06177 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -460,11 +465,11 @@ theorem IsWeaklyAccessibleMDP.exists_isAvgBellmanSol [Nonempty S] {P : S → A �
   obtain ⟨w₀, hw₀, _, _⟩ := hex_Sc uniformPolicyMatrix isStochasticMatrix_uniformPolicyMatrix s₀
   have : Nonempty Sc := ⟨⟨w₀, hw₀⟩⟩
   have hex_to_Sc (z : S) (sstar : Sc) : ∃ π : Matrix S A ℝ, IsStochasticMatrix π ∧
-      ∃ m ≥ 1, 0 < ((mdpPolicyTransitionMatrix P π) ^ m) z sstar.1 := by
+      ∃ m ≥ 1, 0 < ((mdpPolicyTransitionMatrix P π) ^ m) z sstar.val := by
     let π₁ : Matrix S A ℝ := uniformPolicyMatrix
     have hπ₁ : IsStochasticMatrix π₁ := isStochasticMatrix_uniformPolicyMatrix
     obtain ⟨w, hw, k₁, hk₁⟩ := hex_Sc π₁ hπ₁ z
-    obtain ⟨π₂, hπ₂, k₂, hk₂_ge, hk₂⟩ := hSc_comm w hw sstar.1 sstar.2
+    obtain ⟨π₂, hπ₂, k₂, hk₂_ge, hk₂⟩ := hSc_comm w hw sstar.val sstar.property
     let π : Matrix S A ℝ := (1 / 2 : ℝ) • π₁ + (1 / 2 : ℝ) • π₂
     have hπ : IsStochasticMatrix π := ⟨fun u a ↦ add_nonneg
         (mul_nonneg (by norm_num) (hπ₁.nonneg u a)) (mul_nonneg (by norm_num) (hπ₂.nonneg u a)),
@@ -490,10 +495,10 @@ theorem IsWeaklyAccessibleMDP.exists_isAvgBellmanSol [Nonempty S] {P : S → A �
       (lt_of_lt_of_le (mul_pos (by positivity) hk₁)
         (pow_le_pow_of_mul_le hM₁.nonneg hMπ.nonneg (by norm_num) hle₁ k₁ z w))
       (lt_of_lt_of_le (mul_pos (by positivity) hk₂)
-        (pow_le_pow_of_mul_le hM₂.nonneg hMπ.nonneg (by norm_num) hle₂ k₂ w sstar.1))⟩
+        (pow_le_pow_of_mul_le hM₂.nonneg hMπ.nonneg (by norm_num) hle₂ k₂ w sstar.val))⟩
   choose π_to hπ_to m_to _ hpos_to using fun p : S × Sc ↦ hex_to_Sc p.1 p.2
   obtain ⟨B₁_raw, hB₁_raw⟩ := (Set.finite_range fun p : S × Sc ↦
-    (m_to p : ℝ) * M / ((mdpPolicyTransitionMatrix P (π_to p)) ^ m_to p) p.1 p.2.1).bddAbove
+    (m_to p : ℝ) * M / ((mdpPolicyTransitionMatrix P (π_to p)) ^ m_to p) p.1 p.2.val).bddAbove
   let B₁ := max B₁_raw 0
   choose w_fr hw_fr k_fr hpos_fr using fun p : (S → A) × S ↦
     hex_Sc (deterministicPolicyMatrix p.1) (isStochasticMatrix_deterministicPolicyMatrix p.1) p.2
@@ -518,7 +523,7 @@ theorem IsWeaklyAccessibleMDP.exists_isAvgBellmanSol [Nonempty S] {P : S → A �
     obtain ⟨zmin, _, hzmin⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (V n)
     have hle_max (u : S) : V n u ≤ V n zmax := hzmax ▸ Finset.le_sup' (V n) (Finset.mem_univ u)
     have hge_min (u : S) : V n zmin ≤ V n u := hzmin ▸ Finset.inf'_le (V n) (Finset.mem_univ u)
-    have hupper (sstar : Sc) : V n zmax - V n sstar.1 ≤ B₁ := by
+    have hupper (sstar : Sc) : V n zmax - V n sstar.val ≤ B₁ := by
       let p : S × Sc := (zmax, sstar)
       let Q := (mdpPolicyTransitionMatrix P (π_to p)) ^ m_to p
       have hQ : IsStochasticMatrix Q :=
@@ -528,35 +533,36 @@ theorem IsWeaklyAccessibleMDP.exists_isAvgBellmanSol [Nonempty S] {P : S → A �
         (hQ.nonneg zmax w) (mdpOptimalValue_nonneg_and_le hP hc'₀ hc'M (hγ₀ n) (hγ₁ n) w).1
       have hpow_le : γ n ^ m_to p * (Q *ᵥ V n) zmax ≤ (Q *ᵥ V n) zmax :=
         mul_le_of_le_one_left hQV_nn (pow_le_one₀ (hγ₀ n) (hγ₁ n).le)
-      have hrow_diff : Q zmax sstar.1 * (V n zmax - V n sstar.1) ≤ V n zmax - (Q *ᵥ V n) zmax := by
+      have hrow_diff : Q zmax sstar.val * (V n zmax - V n sstar.val) ≤
+          V n zmax - (Q *ᵥ V n) zmax := by
         have hid : V n zmax - (Q *ᵥ V n) zmax = ∑ w, Q zmax w * (V n zmax - V n w) := by
           simp only [Matrix.mulVec, dotProduct, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul,
             hQ.row_sum zmax, one_mul]
         exact hid ▸ Finset.single_le_sum (fun w _ ↦ mul_nonneg (hQ.nonneg zmax w)
-          (sub_nonneg.mpr (hle_max w))) (Finset.mem_univ sstar.1)
-      have hmul_le : Q zmax sstar.1 * (V n zmax - V n sstar.1) ≤ (m_to p : ℝ) * M := by
+          (sub_nonneg.mpr (hle_max w))) (Finset.mem_univ sstar.val)
+      have hmul_le : Q zmax sstar.val * (V n zmax - V n sstar.val) ≤ (m_to p : ℝ) * M := by
         change V n zmax ≤ _ at hiter; linarith
       exact ((le_div_iff₀' (hpos_to p)).mpr hmul_le).trans
         ((hB₁_raw (Set.mem_range_self p)).trans (le_max_left _ _))
     let dn := mdpGreedyRule P c' (γ n)
     let p₂ : (S → A) × S := (dn, zmin)
     let wstar : Sc := ⟨w_fr p₂, hw_fr p₂⟩
-    have hlower : V n wstar.1 - V n zmin ≤ B₂ := by
+    have hlower : V n wstar.val - V n zmin ≤ B₂ := by
       let k := k_fr p₂
       let Qd := (mdpPolicyTransitionMatrix P (deterministicPolicyMatrix dn)) ^ k
       have hQd : IsStochasticMatrix Qd := (isStochasticMatrix_mdpPolicyTransitionMatrix hP
         (isStochasticMatrix_deterministicPolicyMatrix dn)).pow k
       have hiter := step_iter_le_mdpOptimalValue_greedy hP hc'₀ (hγ₀ n) (hγ₁ n) k zmin
       change γ n ^ k * (Qd *ᵥ V n) zmin ≤ V n zmin at hiter
-      have hrow_diff : V n zmin + Qd zmin wstar.1 * (V n wstar.1 - V n zmin) ≤
+      have hrow_diff : V n zmin + Qd zmin wstar.val * (V n wstar.val - V n zmin) ≤
           (Qd *ᵥ V n) zmin := by
         have hid : (Qd *ᵥ V n) zmin - V n zmin = ∑ w, Qd zmin w * (V n w - V n zmin) := by
           simp only [Matrix.mulVec, dotProduct, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul,
             hQd.row_sum zmin, one_mul]
         have hle := hid ▸ Finset.single_le_sum (fun w _ ↦ mul_nonneg (hQd.nonneg zmin w)
-          (sub_nonneg.mpr (hge_min w))) (Finset.mem_univ wstar.1)
+          (sub_nonneg.mpr (hge_min w))) (Finset.mem_univ wstar.val)
         linarith
-      have hmul₁ : γ n ^ k * (Qd zmin wstar.1 * (V n wstar.1 - V n zmin)) ≤
+      have hmul₁ : γ n ^ k * (Qd zmin wstar.val * (V n wstar.val - V n zmin)) ≤
           (1 - γ n ^ k) * V n zmin := by
         linarith [mul_le_mul_of_nonneg_left hrow_diff (pow_nonneg (hγ₀ n) k)]
       have hbds_zmin := mdpOptimalValue_nonneg_and_le hP hc'₀ hc'M (hγ₀ n) (hγ₁ n) zmin
@@ -565,9 +571,9 @@ theorem IsWeaklyAccessibleMDP.exists_isAvgBellmanSol [Nonempty S] {P : S → A �
           mul_le_mul_of_nonneg_right (one_sub_pow_le_mul (hγ₀ n) (hγ₁ n).le k) hbds_zmin.1
         _ = (k : ℝ) * ((1 - γ n) * V n zmin) := by ring
         _ ≤ (k : ℝ) * M := mul_le_mul_of_nonneg_left hbds_zmin.2 (Nat.cast_nonneg k)
-      have hhalf_le : ((1 / 2 : ℝ) ^ k * Qd zmin wstar.1) * (V n wstar.1 - V n zmin) ≤
+      have hhalf_le : ((1 / 2 : ℝ) ^ k * Qd zmin wstar.val) * (V n wstar.val - V n zmin) ≤
           (k : ℝ) * M := by
-        have hdiff_nn := mul_nonneg (hQd.nonneg zmin wstar.1) (sub_nonneg.mpr (hge_min wstar.1))
+        have hdiff_nn := mul_nonneg (hQd.nonneg zmin wstar.val) (sub_nonneg.mpr (hge_min wstar.val))
         linarith [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (hγ_half n) k)
           hdiff_nn]
       exact ((le_div_iff₀' (mul_pos (by positivity) (hpos_fr p₂))).mpr hhalf_le).trans
@@ -1089,7 +1095,7 @@ theorem tendsto_rviValueIter_of_bellmanGreedy_unichain [Nonempty S] [Nonempty A]
     obtain ⟨J₀, hJ₀⟩ := Filter.eventually_atTop.mp (Filter.eventually_all.mpr hall)
     exact ⟨J₀, fun j hj s hs ↦ hJ₀ j hj s hs⟩
   obtain ⟨J₀, hJ₀⟩ := hex_J₀
-  have hex_js : ∀ s : Kset, ∃ j ≥ J₀, s.1 ∈ Smin (j + 1) := fun ⟨s, hs⟩ ↦ by
+  have hex_js : ∀ s : Kset, ∃ j ≥ J₀, s.val ∈ Smin (j + 1) := fun ⟨s, hs⟩ ↦ by
     obtain ⟨k, hk_ge, hk_mem⟩ := (hs.and_eventually (eventually_ge_atTop (J₀ + 1))).exists
     exact ⟨k - 1, by omega, by rwa [Nat.sub_add_cancel (by omega)]⟩
   choose js hjs_ge hjs_mem using hex_js

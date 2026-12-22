@@ -213,37 +213,6 @@ def IsUltraweakDense (M : VonNeumannAlgebra H) (S : Set M) : Prop :=
 theorem isUltraweakDense_iff {M : VonNeumannAlgebra H} {S : Set M} :
     M.IsUltraweakDense S ↔ Dense (Ultraweak.toElem ⁻¹' S : Set (Ultraweak M)) := Iff.rfl
 
-/-- Convert a unitary continuous linear map on a Hilbert space into a linear isometric
-equivalence. -/
-noncomputable def unitaryCLMToLIE {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [CompleteSpace E] (u : unitary (E →L[ℂ] E)) : E ≃ₗᵢ[ℂ] E where
-  toFun := ⇑(u : E →L[ℂ] E)
-  invFun := ⇑(star (u : E →L[ℂ] E))
-  map_add' := map_add (u : E →L[ℂ] E)
-  map_smul' := map_smul (u : E →L[ℂ] E)
-  left_inv x := by
-    change (star (u : E →L[ℂ] E) * (u : E →L[ℂ] E)) x = x
-    rw [(Unitary.mem_iff.mp u.2).1, one_apply_eq_self]
-  right_inv x := by
-    change ((u : E →L[ℂ] E) * star (u : E →L[ℂ] E)) x = x
-    rw [(Unitary.mem_iff.mp u.2).2, one_apply_eq_self]
-  norm_map' x := by
-    change ‖(u : E →L[ℂ] E) x‖ = ‖x‖
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [← inner_self_eq_norm_sq (𝕜 := ℂ), ← inner_self_eq_norm_sq (𝕜 := ℂ),
-      ← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
-      ← mul_apply_eq_comp, (Unitary.mem_iff.mp u.2).1, one_apply_eq_self]
-
-/-- Euclidean-division bijection `ℕ ≃ Fin m × ℕ` for `0 < m`. -/
-def interleaveFinNat {m : ℕ} (hm : 0 < m) : ℕ ≃ Fin m × ℕ where
-  toFun n := (⟨n % m, Nat.mod_lt n hm⟩, n / m)
-  invFun p := p.1.1 + m * p.2
-  left_inv n := Nat.mod_add_div n m
-  right_inv := fun ⟨⟨j, hj⟩, _⟩ ↦ by
-    ext <;> dsimp
-    · rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
-    · rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt hj, zero_add]
-
 private lemma exists_standardRep_cstar {A : Type u} [CStarAlgebra A] [PartialOrder A]
     [StarOrderedRing A] {σ : A →ₚ[ℂ] ℂ} (hσ : σ.IsTracialState) :
     ∃ (K : Type u) (_ : NormedAddCommGroup K) (_ : InnerProductSpace ℂ K) (_ : CompleteSpace K)
@@ -319,8 +288,8 @@ private lemma exists_single_ampliation_bound_rep {M : VonNeumannAlgebra H} (τ :
   let m := 2 * s.card
   let sc : ℂ := (√(C : ℝ) : ℂ)
   let v : Fin m → lp (fun _ : ℕ ↦ H) 2 := fun j ↦
-    let idx : Fin s.card := ⟨j.1 / 2, Nat.div_lt_of_lt_mul (by omega)⟩
-    sc • (if j.1 % 2 = 0 then (e idx).1.1 else (e idx).1.2)
+    let idx : Fin s.card := ⟨j.val / 2, Nat.div_lt_of_lt_mul (by omega)⟩
+    sc • (if j.val % 2 = 0 then (e idx).val.1 else (e idx).val.2)
   have hsum_bound : ∀ x : M, ‖L x Ω‖ ^ 2 ≤
       ∑ j : Fin m, ‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) (v j)‖ ^ 2 := fun x ↦ by
     have hx_norm : ‖L x Ω‖ ^ 2 ≤ ‖τ (star x * x)‖ := by
@@ -370,38 +339,41 @@ private lemma exists_single_ampliation_bound_rep {M : VonNeumannAlgebra H} (τ :
           norm_nonneg (lp.ampliation ℕ 2 (x : H →L[ℂ] H) p.2)]
       linarith [mul_le_mul_of_nonneg_left (hcs.trans hab) C.coe_nonneg]
     let f2 : Fin s.card × Fin 2 ≃ Fin m :=
-      { toFun := fun q ↦ ⟨2 * q.1.1 + q.2.1, by omega⟩
-        invFun := fun j ↦ (⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩)
+      { toFun := fun q ↦ ⟨2 * q.1.val + q.2.val, by omega⟩
+        invFun := fun j ↦ (⟨j.val / 2, by omega⟩, ⟨j.val % 2, by omega⟩)
         left_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ by ext <;> dsimp <;> omega
         right_inv := fun ⟨_, _⟩ ↦ by ext; dsimp; omega }
     calc ‖L x Ω‖ ^ 2 ≤ ∑ p ∈ s, (C : ℝ) *
             ‖⟪p.2, lp.ampliation ℕ 2 ((star x * x : M) : H →L[ℂ] H) p.1⟫_ℂ‖ := by
           rw [← Finset.mul_sum]; exact hstep1
       _ = ∑ i : Fin s.card, (C : ℝ) *
-            ‖⟪(e i).1.2, lp.ampliation ℕ 2 ((star x * x : M) : H →L[ℂ] H) (e i).1.1⟫_ℂ‖ := by
+            ‖⟪(e i).val.2, lp.ampliation ℕ 2 ((star x * x : M) : H →L[ℂ] H) (e i).val.1⟫_ℂ‖ := by
           rw [← Finset.sum_coe_sort s]; exact (Equiv.sum_comp e _).symm
       _ ≤ ∑ i : Fin s.card,
-            (‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) (sc • (e i).1.1)‖ ^ 2 +
-              ‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) (sc • (e i).1.2)‖ ^ 2) :=
-          Finset.sum_le_sum fun i _ ↦ h_each (e i).1
+            (‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) (sc • (e i).val.1)‖ ^ 2 +
+              ‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) (sc • (e i).val.2)‖ ^ 2) :=
+          Finset.sum_le_sum fun i _ ↦ h_each (e i).val
       _ = ∑ j : Fin m, ‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) (v j)‖ ^ 2 := by
           rw [← Equiv.sum_comp f2, Fintype.sum_prod_type]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Fin.sum_univ_two]
-          have hf0_val : (f2 (i, 0)).1 = 2 * i.1 := by simp [f2]
-          have hf1_val : (f2 (i, 1)).1 = 2 * i.1 + 1 := by simp [f2]
-          have hidx0 : (⟨(f2 (i, 0)).1 / 2, Nat.div_lt_of_lt_mul (f2 (i, 0)).2⟩ : Fin s.card) = i :=
+          have hf0_val : (f2 (i, 0)).val = 2 * i.val := by simp [f2]
+          have hf1_val : (f2 (i, 1)).val = 2 * i.val + 1 := by simp [f2]
+          have hidx0 : (⟨(f2 (i, 0)).val / 2, Nat.div_lt_of_lt_mul (f2
+              (i, 0)).isLt⟩ : Fin s.card) = i :=
             Fin.ext (by dsimp; rw [hf0_val]; omega)
-          have hidx1 : (⟨(f2 (i, 1)).1 / 2, Nat.div_lt_of_lt_mul (f2 (i, 1)).2⟩ : Fin s.card) = i :=
+          have hidx1 : (⟨(f2 (i, 1)).val / 2, Nat.div_lt_of_lt_mul (f2
+              (i, 1)).isLt⟩ : Fin s.card) = i :=
             Fin.ext (by dsimp; rw [hf1_val]; omega)
-          have hmod1 : (2 * i.1 + 1) % 2 ≠ 0 := by omega
-          have h0 : v (f2 (i, 0)) = sc • (e i).1.1 := by
+          have hmod1 : (2 * i.val + 1) % 2 ≠ 0 := by omega
+          have h0 : v (f2 (i, 0)) = sc • (e i).val.1 := by
             dsimp only [v]; rw [hidx0]; simp only [hf0_val, Nat.mul_mod_right, ↓reduceIte]
-          have h1 : v (f2 (i, 1)) = sc • (e i).1.2 := by
+          have h1 : v (f2 (i, 1)) = sc • (e i).val.2 := by
             dsimp only [v]; rw [hidx1]; simp only [hf1_val, hmod1, ↓reduceIte]
           rw [h0, h1]
   by_cases hm : 0 < m
-  · let eqv := interleaveFinNat hm
+  · have : NeZero m := ⟨hm.ne'⟩
+    let eqv : ℕ ≃ Fin m × ℕ := (Nat.divModEquiv m).trans (Equiv.prodComm ℕ (Fin m))
     have hmem : Memℓp (fun n : ℕ ↦ v (eqv n).1 (eqv n).2) 2 := by
       rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
       refine (eqv.summable_iff (f := fun p : Fin m × ℕ ↦ ‖v p.1 p.2‖ ^ (2 : ℝ≥0∞).toReal)).mpr ?_
@@ -418,7 +390,7 @@ private lemma exists_single_ampliation_bound_rep {M : VonNeumannAlgebra H} (τ :
       have hlhs' : ‖lp.ampliation ℕ 2 (x : H →L[ℂ] H) ψ‖ ^ 2 =
           ∑' n : ℕ, ‖(x : H →L[ℂ] H) (v (eqv n).1 (eqv n).2)‖ ^ 2 := by
         rw [hlhs]
-        exact tsum_congr fun n ↦ by rw [lp.ampliation_apply_apply]
+        exact tsum_congr fun n ↦ by rw [lp.ampliation_apply_apply]; rfl
       rw [hlhs', eqv.tsum_eq (fun p : Fin m × ℕ ↦ ‖(x : H →L[ℂ] H) (v p.1 p.2)‖ ^ 2)]
       have hprod : Summable (fun p : Fin m × ℕ ↦ ‖(x : H →L[ℂ] H) (v p.1 p.2)‖ ^ 2) := by
         rw [summable_prod_of_nonneg fun _ ↦ sq_nonneg _]
@@ -540,7 +512,7 @@ theorem exists_ampliation_intertwining {M : VonNeumannAlgebra H} (τ : M →ₚ[
       ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right]
   have hinter_unitary : ∀ u : unitary M,
       lp.ampliation ℕ 2 ((u : M) : H →L[ℂ] H) ∘L Vclm = Vclm ∘L L (u : M) := fun u ↦ by
-    obtain ⟨hl, hr⟩ := Unitary.mem_iff.mp u.2
+    obtain ⟨hl, hr⟩ := Unitary.mem_iff.mp u.property
     let H_amp := lp (fun _ : ℕ ↦ H) 2
     have hu1 : lp.ampliation ℕ 2 ((u : M) : H →L[ℂ] H) ∈ unitary (H_amp →L[ℂ] H_amp) :=
       Unitary.mem_iff.mpr
@@ -553,8 +525,8 @@ theorem exists_ampliation_intertwining {M : VonNeumannAlgebra H} (τ : M →ₚ[
     have hu2 : L (u : M) ∈ unitary (K →L[ℂ] K) :=
       Unitary.mem_iff.mpr ⟨by rw [← map_star, ← map_mul, hl, map_one],
                            by rw [← map_star, ← map_mul, hr, map_one]⟩
-    let e₁ : H_amp ≃ₗᵢ[ℂ] H_amp := unitaryCLMToLIE ⟨_, hu1⟩
-    let e₂ : K ≃ₗᵢ[ℂ] K := unitaryCLMToLIE ⟨_, hu2⟩
+    let e₁ : H_amp ≃ₗᵢ[ℂ] H_amp := Unitary.linearIsometryEquiv ⟨_, hu1⟩
+    let e₂ : K ≃ₗᵢ[ℂ] K := Unitary.linearIsometryEquiv ⟨_, hu2⟩
     have hconj_W : (e₁ : H_amp →L[ℂ] H_amp) ∘L (W†) ∘L (e₂.symm : K →L[ℂ] K) = W† := by
       have he1 : (e₁ : H_amp →L[ℂ] H_amp) = lp.ampliation ℕ 2 ((u : M) : H →L[ℂ] H) := rfl
       have he2 : (e₂.symm : K →L[ℂ] K) = L (star (u : M)) := by rw [map_star]; rfl
@@ -625,17 +597,18 @@ theorem leftRep_double_commutant_of_isUltraweakContinuousFunctional
     rwa [Metric.mem_closedBall, dist_zero_right] at hb
   have hind_wot := ContinuousLinearMapUltraweak.isInducing_restrict_toWOT hB_norm
   let f_uw : B_uw → (K →WOT[ℂ] K) := fun A ↦
-    have hmemM : A.1.toCLM ∈ M := by rcases A.2 with ⟨T₀, ⟨hM, _⟩, hA⟩; simpa [← hA] using hM
-    ContinuousLinearMapWOT.ofCLM (L ⟨A.1.toCLM, hmemM⟩)
+    have hmemM : A.val.toCLM ∈ M := by
+        rcases A.property with ⟨T₀, ⟨hM, _⟩, hA⟩; simpa [← hA] using hM
+    ContinuousLinearMapWOT.ofCLM (L ⟨A.val.toCLM, hmemM⟩)
   have hf_cont : Continuous f_uw := by
     refine ContinuousLinearMapWOT.continuous_iff.mpr fun χ₂ χ₁ ↦ ?_
     have hsub : Continuous (fun A : B_uw ↦ Ultraweak.ofElem
-        (⟨A.1.toCLM, by rcases A.2 with ⟨T₀, ⟨hM, _⟩, hA⟩; simpa [← hA] using hM⟩ : M)) :=
-      Ultraweak.isInducing_toUltraweakCLM.continuous_iff.mpr continuous_subtype_val
+        (⟨A.val.toCLM, by rcases A.property with ⟨T₀, ⟨hM, _⟩, hA⟩; simpa [← hA] using hM⟩ : M)) :=
+      Ultraweak.isInducing_toUltraweakCLM.continuous_iff.mpr continuous_subtypeVal
     exact (continuous_ultraweak_inner_rep τ hτ L Ω hinner hdense χ₁ χ₂).comp hsub
   let g_wot : B_uw → B_wot := fun A ↦
-    ⟨ContinuousLinearMapWOT.ofCLM A.1.toCLM, by
-      rcases A.2 with ⟨T₀, hT₀, hA⟩; exact ⟨T₀, hT₀, by simp [← hA]⟩⟩
+    ⟨ContinuousLinearMapWOT.ofCLM A.val.toCLM, by
+      rcases A.property with ⟨T₀, hT₀, hA⟩; exact ⟨T₀, hT₀, by simp [← hA]⟩⟩
   have hg_bij : Function.Bijective g_wot :=
     ⟨fun _ _ h ↦ Subtype.ext (ContinuousLinearMapUltraweak.toCLM_injective
       (ContinuousLinearMapWOT.ofCLM_injective (Subtype.ext_iff.mp h))),
@@ -662,7 +635,7 @@ theorem leftRep_double_commutant_of_isUltraweakContinuousFunctional
       rw [hL_norm] at hx
       have hx_ball : (x : H →L[ℂ] H) ∈ Metric.closedBall 0 1 := by
         rwa [Metric.mem_closedBall, dist_zero_right]
-      exact ⟨⟨.ofCLM x.1, x.1, ⟨x.2, hx_ball⟩, rfl⟩, rfl⟩
+      exact ⟨⟨.ofCLM x.val, x.val, ⟨x.property, hx_ball⟩, rfl⟩, rfl⟩
     · rintro ⟨⟨_, T₀, ⟨hM, hn⟩, rfl⟩, rfl⟩
       have hn' : ‖(⟨T₀, hM⟩ : M)‖ ≤ 1 := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hn
@@ -672,7 +645,7 @@ theorem leftRep_double_commutant_of_isUltraweakContinuousFunctional
     himg_eq ▸ (hB_uw_cpt.image hf_cont).isClosed
   have hball_eq : ((S : Set (K →L[ℂ] K)).centralizer.centralizer ∩ Metric.closedBall 0 1) =
       ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1) := by
-    have hcl := S.closure_image_ofCLM_inter_closedBall
+    have hcl := S.closure_image_ofCLM_inter_closedBall 1
     rw [hclosed_ball.closure_eq] at hcl
     exact (Set.image_injective.mpr ContinuousLinearMapWOT.ofCLM_injective) hcl.symm
   refine Set.Subset.antisymm ?_ Set.subset_centralizer_centralizer

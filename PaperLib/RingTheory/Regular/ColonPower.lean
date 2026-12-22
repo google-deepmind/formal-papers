@@ -79,31 +79,31 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
 private lemma mem_ofList_smul_top_of_getElem_smul_sum_mem
     {rs : List R} (hqr : IsWeaklyQuasiRegular M rs) (i : Fin rs.length) {j : ℕ}
     {w : {α : Fin rs.length →₀ ℕ // α.degree = j} → M}
-    (hw : rs[i] • ∑ α, evalMonomial rs α.1 • w α ∈
+    (hw : rs[i] • ∑ α, evalMonomial rs α.val • w α ∈
       (Ideal.ofList rs ^ (j + 2)) • (⊤ : Submodule R M)) :
     ∀ α, w α ∈ Ideal.ofList rs • (⊤ : Submodule R M) := by
   classical
   let emb_shift : {α : Fin rs.length →₀ ℕ // α.degree = j} ↪ (Fin rs.length →₀ ℕ) :=
-    ⟨fun α ↦ α.1 + Finsupp.single i 1, fun _ _ h12 ↦ Subtype.ext (add_right_cancel h12)⟩
+    ⟨fun α ↦ α.val + Finsupp.single i 1, fun _ _ h12 ↦ Subtype.ext (add_right_cancel h12)⟩
   let mf : (Fin rs.length →₀ ℕ) →₀ M :=
     (Finsupp.equivFunOnFinite.symm w).embDomain emb_shift
   have hsupp : ∀ β ∈ mf.support, β.degree = j + 1 := fun β hβ ↦ by
     rw [Finsupp.support_embDomain, Finset.mem_map] at hβ
     obtain ⟨α, -, rfl⟩ := hβ
-    change (α.1 + Finsupp.single i 1).degree = j + 1
-    rw [map_add, α.2, Finsupp.degree_single]
+    change (α.val + Finsupp.single i 1).degree = j + 1
+    rw [map_add, α.property, Finsupp.degree_single]
   have hsum_mf : mf.sum (fun β x ↦ evalMonomial rs β • x) =
-      rs[i] • ∑ α, evalMonomial rs α.1 • w α := by
+      rs[i] • ∑ α, evalMonomial rs α.val • w α := by
     rw [Finsupp.sum_embDomain, Finsupp.sum_fintype _ _ (fun _ ↦ smul_zero _), Finset.smul_sum]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    change evalMonomial rs (α.1 + Finsupp.single i 1) • w α =
-      rs[i] • (evalMonomial rs α.1 • w α)
+    change evalMonomial rs (α.val + Finsupp.single i 1) • w α =
+      rs[i] • (evalMonomial rs α.val • w α)
     rw [evalMonomial_add, evalMonomial_single, pow_one, mul_comm, mul_smul]
   intro α
   have happ : mf (emb_shift α) = w α := by simp [mf]
   have hdeg : (emb_shift α).degree = j + 1 := by
-    change (α.1 + Finsupp.single i 1).degree = j + 1
-    rw [map_add, α.2, Finsupp.degree_single]
+    change (α.val + Finsupp.single i 1).degree = j + 1
+    rw [map_add, α.property, Finsupp.degree_single]
   exact happ ▸ isWeaklyQuasiRegular_def.mp hqr (j + 1) mf hsupp (hsum_mf ▸ hw) (emb_shift α) hdeg
 
 /-- If `rs` is weakly `M`-quasi-regular and `rs[i] • m ∈ (Ideal.ofList rs ^ (k + 1)) • ⊤` for some
@@ -124,7 +124,7 @@ theorem IsWeaklyQuasiRegular.mem_ofList_pow_smul_top_of_getElem_smul_mem
     obtain ⟨w, -, hw_eq⟩ := (mem_ofList_pow_smul_iff_exists_sum rs j ⊤ m).mp
       (ih (Nat.le_of_succ_le hjk))
     have hsmul : rs[i] • ∑ α : {α : Fin rs.length →₀ ℕ // α.degree = j},
-        evalMonomial rs α.1 • w α ∈ (Ideal.ofList rs ^ (j + 2)) • (⊤ : Submodule R M) := by
+        evalMonomial rs α.val • w α ∈ (Ideal.ofList rs ^ (j + 2)) • (⊤ : Submodule R M) := by
       rw [hw_eq]
       exact Submodule.smul_mono_left (Ideal.pow_le_pow_right (by omega)) hm
     have hw_mem := mem_ofList_smul_top_of_getElem_smul_sum_mem hqr i hsmul

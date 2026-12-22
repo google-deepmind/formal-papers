@@ -31,6 +31,11 @@ circuit–cocircuit parity for binary matroids together with $U_{2,4}$ (`Matroid
 - `Matroid.not_isBinary_unif_two_four`, `Matroid.not_isBinary_of_unif_two_four_minor`,
   `Matroid.isRepresentableOver_unif_two_four_zmod_three`,
   `Matroid.isRepresentableOver_unif_two_four_rat`: non-binarity and representations of `unif 2 4`.
+
+## References
+
+* Himadri Shekhar Chakraborty, Tsuyoshi Miezaki, Chong Zheng, *Weighted Tutte-Grothendieck
+  polynomials of graphs*, arXiv:2203.14366 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem vectorMatroid_indep_iff_linearIndepOn {v : α → V} {E I : Set α} :
 theorem vectorMatroid_congr {v₁ v₂ : α → V} {E : Set α} (h : EqOn v₁ v₂ E) :
     vectorMatroid K v₁ E = vectorMatroid K v₂ E :=
   ext_indep rfl fun I hIE ↦ by
-    have hfun : (fun x : I ↦ v₁ x) = fun x : I ↦ v₂ x := funext fun x ↦ h (hIE x.2)
+    have hfun : (fun x : I ↦ v₁ x) = fun x : I ↦ v₂ x := funext fun x ↦ h (hIE x.property)
     rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, hfun]
 
 /-- Composing `v` with an injective `K`-linear map leaves `vectorMatroid K v E` unchanged. -/
@@ -135,7 +140,7 @@ private lemma span_image_isBasis' {v : α → V} {E I X : Set α}
 
 private noncomputable def submoduleBasisOfSpanEq {v : α → V} {I : Set α} {S : Submodule K V}
     (hli : LinearIndepOn K v I) (hspan : span K (v '' I) = S) : Module.Basis I K S :=
-  let bvec : I → S := fun x ↦ ⟨v x, hspan ▸ subset_span (mem_image_of_mem v x.2)⟩
+  let bvec : I → S := fun x ↦ ⟨v x, hspan ▸ subset_span (mem_image_of_mem v x.property)⟩
   have hcomp : S.subtype ∘ bvec = fun x : I ↦ v x := rfl
   Module.Basis.mk (LinearIndependent.of_comp S.subtype (by rw [hcomp]; exact hli))
     fun ⟨u, hu⟩ _ ↦ by
@@ -183,10 +188,10 @@ theorem IsRepresentableOver.of_vectorMatroid {K : Type*} [DivisionRing K]
   refine ⟨v', hM.trans <| ext_indep rfl fun I hIE ↦ ?_⟩
   rw [vectorMatroid_ground] at hIE
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
-  let fI : I → S := fun x ↦ ⟨v x, subset_span (mem_image_of_mem v (hIE x.2))⟩
+  let fI : I → S := fun x ↦ ⟨v x, subset_span (mem_image_of_mem v (hIE x.property))⟩
   have hvI : (fun x : I ↦ v x) = S.subtype ∘ fI := rfl
   have hv'I : (fun x : I ↦ v' x) = φ ∘ fI := funext fun x ↦ by
-    simp only [v', hIE x.2, ↓reduceDIte, comp_apply, fI]
+    simp only [v', hIE x.property, ↓reduceDIte, comp_apply, fI]
   rw [hvI, hv'I, LinearMap.linearIndependent_iff S.subtype S.ker_subtype,
     LinearMap.linearIndependent_iff φ (LinearMap.ker_eq_bot.mpr hφ_inj)]
 
@@ -223,7 +228,7 @@ theorem isRepresentableOver_freeOn (K : Type*) [DivisionRing K] (E : Set α) :
   refine iff_of_true hIE ?_
   have hvI : (fun x : I ↦ v x) =
       (Finsupp.basisSingleOne : Module.Basis E K (E →₀ K)) ∘ Set.inclusion hIE :=
-    funext fun x ↦ by simp [v, hIE x.2]
+    funext fun x ↦ by simp [v, hIE x.property]
   rw [hvI]
   exact (Finsupp.basisSingleOne (R := K) (ι := E)).linearIndependent.comp
     (Set.inclusion hIE) (Set.inclusion_injective hIE)
@@ -353,20 +358,23 @@ private lemma isRepresentableOver_of_iso {K : Type*} [DivisionRing K] {M : Matro
     {N : Matroid β} (e : M.Iso N) (hM : M.IsRepresentableOver K) : N.IsRepresentableOver K := by
   classical
   obtain ⟨E, V, _, _, v, rfl⟩ := exists_eq_vectorMatroid hM
-  let w : β → V := fun b ↦ if hb : b ∈ N.E then v (e.toEquiv.symm ⟨b, hb⟩).1 else 0
+  let w : β → V := fun b ↦ if hb : b ∈ N.E then v (e.toEquiv.symm ⟨b, hb⟩).val else 0
   refine IsRepresentableOver.of_vectorMatroid (v := w) (ext_indep rfl fun J hJN ↦ ?_)
   rw [← e.symm.indep_image_iff hJN]
   have himgE : e.symm.image J ⊆ E := e.symm.image_subset_ground J
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right himgE, and_iff_right hJN]
   let g : J ≃ ↑(e.symm.image J) :=
-    { toFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.1, hJN y.2⟩).1, by
+    { toFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.val, hJN y.property⟩).val, by
         rw [Iso.image_def, Iso.symm_toEquiv]
-        exact ⟨e.toEquiv.symm ⟨y.1, hJN y.2⟩, ⟨⟨y.1, hJN y.2⟩, y.2, rfl⟩, rfl⟩⟩
-      invFun := fun x ↦ ⟨(e.toEquiv ⟨x.1, himgE x.2⟩).1, by
-        obtain ⟨_, ⟨⟨b, hbN⟩, hbJ, rfl⟩, hval⟩ := x.2
-        have hsub : (⟨x.1, himgE x.2⟩ : (vectorMatroid K v E).E) = e.toEquiv.symm ⟨b, hbN⟩ :=
+        exact ⟨e.toEquiv.symm ⟨y.val, hJN y.property⟩, ⟨⟨y.val, hJN y.property⟩, y.property, rfl⟩,
+            rfl⟩⟩
+      invFun := fun x ↦ ⟨(e.toEquiv ⟨x.val, himgE x.property⟩).val, by
+        obtain ⟨_, ⟨⟨b, hbN⟩, hbJ, rfl⟩, hval⟩ := x.property
+        have hsub : (⟨x.val, himgE x.property⟩ : (vectorMatroid K v E).E) =
+            e.toEquiv.symm ⟨b, hbN⟩ :=
           Subtype.ext hval.symm
-        have hb_eq : (e.toEquiv ⟨x.1, himgE x.2⟩).1 = b := by rw [hsub, Equiv.apply_symm_apply]
+        have hb_eq : (e.toEquiv ⟨x.val, himgE x.property⟩).val = b := by
+            rw [hsub, Equiv.apply_symm_apply]
         exact hb_eq ▸ hbJ⟩
       left_inv := fun _ ↦ by
         apply Subtype.ext; simp only
@@ -375,7 +383,7 @@ private lemma isRepresentableOver_of_iso {K : Type*} [DivisionRing K] {M : Matro
         apply Subtype.ext; simp only
         exact congr_arg Subtype.val (e.toEquiv.symm_apply_apply _) }
   have hw_comp : (fun y : J ↦ w y) = (fun x : ↑(e.symm.image J) ↦ v x) ∘ g :=
-    funext fun y ↦ by simp [w, hJN y.2, g]
+    funext fun y ↦ by simp [w, hJN y.property, g]
   rw [hw_comp, linearIndependent_equiv g]
 
 /-- Bundled matroid isomorphisms preserve linear representability over any division ring `K`. -/
@@ -416,12 +424,12 @@ theorem IsRepresentableOver.disjointSum {K : Type*} [DivisionRing K] {M N : Matr
   have hdisj : Disjoint (I ∩ E₁) (I ∩ E₂) := hE.mono inter_subset_right inter_subset_right
   have h₁ : LinearIndepOn K v₁ (I ∩ E₁) ↔ LinearIndepOn K u (I ∩ E₁) := by
     have hu₁ : (fun x : ↑(I ∩ E₁) ↦ u x) = LinearMap.inl K V₁ V₂ ∘ fun x : ↑(I ∩ E₁) ↦ v₁ x :=
-      funext fun x ↦ by simp [u, x.2.2]
+      funext fun x ↦ by simp [u, x.property.2]
     exact (LinearMap.linearIndependent_iff (LinearMap.inl K V₁ V₂)
       (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)).symm.trans (by rw [← hu₁]; rfl)
   have h₂ : LinearIndepOn K v₂ (I ∩ E₂) ↔ LinearIndepOn K u (I ∩ E₂) := by
     have hu₂ : (fun x : ↑(I ∩ E₂) ↦ u x) = LinearMap.inr K V₁ V₂ ∘ fun x : ↑(I ∩ E₂) ↦ v₂ x :=
-      funext fun x ↦ by simp [u, Set.disjoint_left.mp hE.symm x.2.2]
+      funext fun x ↦ by simp [u, Set.disjoint_left.mp hE.symm x.property.2]
     exact (LinearMap.linearIndependent_iff (LinearMap.inr K V₁ V₂)
       (LinearMap.ker_eq_bot.mpr LinearMap.inr_injective)).symm.trans (by rw [← hu₂]; rfl)
   rw [h₁, h₂]
@@ -475,17 +483,17 @@ variable {α : Type*}
 private lemma sum_restrict_sdiff_eq {K V : Type*} [Semiring K] [AddCommMonoid V] [Module K V]
     {E J : Set α} [Fintype E] [Fintype ↑(E \ J)]
     (v : α → V) (g : E → K) (hg : ∀ e : E, (e : α) ∈ J → g e = 0) :
-    ∑ y : ↑(E \ J), g ⟨y.1, y.2.1⟩ • v y = ∑ e : E, g e • v e := by
+    ∑ y : ↑(E \ J), g ⟨y.val, y.property.1⟩ • v y = ∑ e : E, g e • v e := by
   classical
   rw [← Finset.sum_filter_add_sum_filter_not (s := (Finset.univ : Finset E))
     (p := fun e : E ↦ (e : α) ∈ J)]
   have hzero : ∑ x ∈ Finset.univ.filter (fun e : E ↦ (e : α) ∈ J), g x • v x = 0 :=
     Finset.sum_eq_zero fun e he ↦ by rw [hg e (Finset.mem_filter.mp he).2, zero_smul]
   rw [hzero, zero_add]
-  exact Finset.sum_bij (fun (y : ↑(E \ J)) _ ↦ (⟨y.1, y.2.1⟩ : E))
-    (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2.2⟩)
+  exact Finset.sum_bij (fun (y : ↑(E \ J)) _ ↦ (⟨y.val, y.property.1⟩ : E))
+    (fun y _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property.2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-    (fun e he ↦ ⟨⟨e.1, e.2, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, rfl⟩)
+    (fun e he ↦ ⟨⟨e.val, e.property, (Finset.mem_filter.mp he).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
 
 private noncomputable def evalPiLinear (K : Type*) [Field K] {V : Type*} [AddCommGroup V]
@@ -551,10 +559,11 @@ theorem IsRepresentableOver.dual {K : Type*} [Field K] {M : Matroid α} [M.Finit
     let L' : (↑(E \ J) → K) →ₗ[K] V := evalPiLinear K v (E \ J)
     have hkerL' : M.rk (E \ J) + Module.finrank K ↥(LinearMap.ker L') = (E \ J).ncard := by
       rw [hMv']; exact rk_add_finrank_ker_evalPiLinear sdiff_subset
-    have hcoann_mem (g : W) : g ∈ Φ.dualCoannihilator ↔ ∀ e : E, (e : α) ∈ J → g.1 e = 0 := by
+    have hcoann_mem (g : W) : g ∈ Φ.dualCoannihilator ↔ ∀ e : E, (e : α) ∈ J → g.val e = 0 := by
       rw [Submodule.mem_dualCoannihilator]
       refine ⟨fun hg e heJ ↦ ?_, fun hg φ hφ ↦ ?_⟩
-      · have hw_eq : w (e : α) = (LinearMap.proj (R := K) e).comp W.subtype := by simp [w, e.2]
+      · have hw_eq : w (e : α) = (LinearMap.proj (R := K) e).comp W.subtype := by
+          simp [w, e.property]
         have hz := hg (w (e : α)) (subset_span (mem_image_of_mem w heJ))
         rwa [hw_eq] at hz
       · refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ h1 h2 ↦ by simp [h1, h2])
@@ -564,26 +573,28 @@ theorem IsRepresentableOver.dual {K : Type*} [Field K] {M : Matroid α} [M.Finit
         have hw_eq : w a = (LinearMap.proj (R := K) ⟨a, haE⟩).comp W.subtype := by simp [w, haE]
         rw [hw_eq]; exact hg ⟨a, haE⟩ haJ
     let extZero (f : ↑(E \ J) → K) : E → K :=
-      fun e ↦ if h : (e : α) ∈ J then 0 else f ⟨e.1, e.2, h⟩
+      fun e ↦ if h : (e : α) ∈ J then 0 else f ⟨e.val, e.property, h⟩
     have hext_zero (f : ↑(E \ J) → K) (e : E) (heJ : (e : α) ∈ J) : extZero f e = 0 := by
       simp [extZero, heJ]
     have hext_L (f : ↑(E \ J) → K) : L (extZero f) = L' f := by
       rw [evalPiLinear_apply, evalPiLinear_apply,
         ← sum_restrict_sdiff_eq v (extZero f) (hext_zero f)]
-      exact Finset.sum_congr rfl fun y _ ↦ by simp [extZero, y.2.2]
+      exact Finset.sum_congr rfl fun y _ ↦ by simp [extZero, y.property.2]
     have hcoann_eq_ker :
         Module.finrank K ↥Φ.dualCoannihilator = Module.finrank K ↥(LinearMap.ker L') :=
       LinearEquiv.finrank_eq
-        { toFun := fun g ↦ ⟨fun y ↦ g.1.1 ⟨y.1, y.2.1⟩, by
+        { toFun := fun g ↦ ⟨fun y ↦ g.val.val ⟨y.val, y.property.1⟩, by
             rw [LinearMap.mem_ker, evalPiLinear_apply,
-              sum_restrict_sdiff_eq v g.1.1 ((hcoann_mem g.1).mp g.2), ← evalPiLinear_apply]
-            exact g.1.2⟩
+              sum_restrict_sdiff_eq v g.val.val
+                  ((hcoann_mem g.val).mp g.property), ← evalPiLinear_apply]
+            exact g.val.property⟩
           invFun := fun f ↦
-            ⟨⟨extZero f.1, by rw [LinearMap.mem_ker, hext_L]; exact f.2⟩,
-              (hcoann_mem _).mpr (hext_zero f.1)⟩
+            ⟨⟨extZero f.val, by rw [LinearMap.mem_ker, hext_L]; exact f.property⟩,
+              (hcoann_mem _).mpr (hext_zero f.val)⟩
           left_inv := fun g ↦ by
-            ext e; by_cases heJ : (e : α) ∈ J <;> simp [extZero, heJ, (hcoann_mem g.1).mp g.2 e]
-          right_inv := fun f ↦ by ext y; simp [extZero, y.2.2]
+            ext e; by_cases heJ : (e : α) ∈ J <;> simp [extZero, heJ,
+                (hcoann_mem g.val).mp g.property e]
+          right_inv := fun f ↦ by ext y; simp [extZero, y.property.2]
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
     have hdual_rk : M✶.rk J + M.rank = M.rk (E \ J) + J.ncard := M.dual_rk_add_rank hJE
@@ -654,20 +665,20 @@ private lemma sum_circuit_eq_zero_of_vectorMatroid_zmod_two {V : Type*} [AddComm
   have hsum_s' : ∑ x ∈ s', v x = 0 := sum_filter_ne_zero_eq_zero hsum
   have hs'_univ : s' = Finset.univ := Finset.eq_univ_iff_forall.mpr fun y ↦ by
     by_contra hy
-    let f : s' → ↑(C \ {y.1}) := fun z ↦
-      ⟨z.1.1, z.1.2, fun h ↦ hy ((Subtype.ext h : z.1 = y) ▸ z.2)⟩
+    let f : s' → ↑(C \ {y.val}) := fun z ↦
+      ⟨z.val.val, z.val.property, fun h ↦ hy ((Subtype.ext h : z.val = y) ▸ z.property)⟩
     have hf_inj : Injective f := fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
-    have hli : LinearIndependent (ZMod 2) (fun z : s' ↦ v z.1.1) :=
-      (hC.sdiff_singleton_indep y.2).2.comp f hf_inj
-    have h0 : ∑ z : s', (1 : ZMod 2) • v z.1.1 = 0 := by
-      simpa [one_smul, Finset.sum_attach s' (fun x : C ↦ v x.1)] using hsum_s'
+    have hli : LinearIndependent (ZMod 2) (fun z : s' ↦ v z.val.val) :=
+      (hC.sdiff_singleton_indep y.property).2.comp f hf_inj
+    have h0 : ∑ z : s', (1 : ZMod 2) • v z.val.val = 0 := by
+      simpa [one_smul, Finset.sum_attach s' (fun x : C ↦ v x.val)] using hsum_s'
     exact one_ne_zero (linearIndependent_iff'.mp hli Finset.univ (fun _ ↦ 1) h0
       ⟨x₀, Finset.mem_filter.mpr ⟨hx₀s, hx₀_ne⟩⟩ (Finset.mem_univ _))
   rw [hs'_univ] at hsum_s'
   rw [← hsum_s']
   exact Finset.sum_bij (fun a ha ↦ (⟨a, hCfin.mem_toFinset.mp ha⟩ : C))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.mk.inj h)
-    (fun x _ ↦ ⟨x.1, hCfin.mem_toFinset.mpr x.2, rfl⟩) (fun _ _ ↦ rfl)
+    (fun x _ ↦ ⟨x.val, hCfin.mem_toFinset.mpr x.property, rfl⟩) (fun _ _ ↦ rfl)
 
 /-- **Circuit–Cocircuit Parity in Arbitrary Binary Matroids**: in every binary matroid `M`
 (including infinite binary matroids), the intersection `C ∩ K` of any circuit `C` and any cocircuit
@@ -744,7 +755,7 @@ private lemma fundCocircuit_indicator_eval {M : Matroid α} [M.Finite] {B K' : S
           if (b : α) ∈ K' then (if e ∈ M.fundCocircuit b B then (1 : ZMod 2) else 0) else 0) =
         ∑ b : B, if b = ⟨e, heB⟩ then (if e ∈ K' then (1 : ZMod 2) else 0) else 0 :=
       Finset.sum_congr rfl fun b _ ↦ by
-        have hinter := M.fundCocircuit_inter_eq b.2
+        have hinter := M.fundCocircuit_inter_eq b.property
         have hmem_iff : e ∈ M.fundCocircuit b B ↔ b = ⟨e, heB⟩ :=
           ⟨fun hem ↦ Subtype.ext (mem_singleton_iff.mp (hinter ▸ ⟨hem, heB⟩)).symm,
             fun h ↦ by subst h; exact M.mem_fundCocircuit _ _⟩
@@ -762,7 +773,7 @@ private lemma fundCocircuit_indicator_eval {M : Matroid α} [M.Finite] {B K' : S
         (if (b : α) ∈ K' then if e ∈ M.fundCocircuit b B then (1 : ZMod 2) else 0 else 0) =
           if (b : α) ∈ (M.fundCircuit e B \ {e}) ∩ K' then 1 else 0 := by
       simp only [hB.mem_fundCocircuit_iff_mem_fundCircuit]
-      have hb_ne_e : (b : α) ≠ e := fun h ↦ heB (h ▸ b.2)
+      have hb_ne_e : (b : α) ≠ e := fun h ↦ heB (h ▸ b.property)
       by_cases hbK : (b : α) ∈ K' <;> by_cases hbC : (b : α) ∈ M.fundCircuit e B <;>
         simp [hbK, hbC, hb_ne_e]
     simp_rw [hrewrite, Finset.sum_boole]
@@ -818,7 +829,7 @@ theorem isBinary_iff_forall_isCircuit_isCocircuit_even {M : Matroid α} [M.Finit
       have hx₀_supp : x₀ ∈ supp := Finset.mem_filter.mpr ⟨hx₀s, hx₀_ne⟩
       have hsum_v : ∑ x ∈ supp, v x = 0 := sum_filter_ne_zero_eq_zero hsum
       let S : Set α := (↑) '' (supp : Set I)
-      have hSI : S ⊆ I := by rintro _ ⟨x, -, rfl⟩; exact x.2
+      have hSI : S ⊆ I := by rintro _ ⟨x, -, rfl⟩; exact x.property
       obtain ⟨K', hK', hK'S⟩ := (hI.subset hSI).exists_isCocircuit_inter_eq_mem ⟨x₀, hx₀_supp, rfl⟩
       let φ (u : B → ZMod 2) : ZMod 2 := ∑ b : B, if (b : α) ∈ K' then u b else 0
       have hφ_zero : ∑ x ∈ supp, φ (v x) = 0 := by
@@ -830,7 +841,8 @@ theorem isBinary_iff_forall_isCircuit_isCocircuit_even {M : Matroid α} [M.Finit
             ∑ x ∈ supp, if x = x₀ then (1 : ZMod 2) else 0 :=
           Finset.sum_congr rfl fun x hx ↦ by
             have hvx : φ (v x) = if (x : α) ∈ K' then 1 else 0 :=
-              fundCocircuit_indicator_eval hB heven hK' (hIE x.2) v fun b ↦ by simp [v, hIE x.2]
+              fundCocircuit_indicator_eval hB heven hK'
+                  (hIE x.property) v fun b ↦ by simp [v, hIE x.property]
             have hiff : (x : α) ∈ K' ↔ x = x₀ :=
               ⟨fun hxK' ↦ Subtype.ext (mem_singleton_iff.mp (hK'S ▸ ⟨hxK', ⟨x, hx, rfl⟩⟩)),
                 fun h ↦ h ▸ (hK'S.symm.subset rfl).1⟩
@@ -853,14 +865,14 @@ theorem isBinary_iff_forall_isCircuit_isCocircuit_even {M : Matroid α} [M.Finit
             (fun _ _ _ _ h ↦ Subtype.ext h)
             (fun a ha ↦ ⟨⟨a, hCI (hCfin.mem_toFinset.mp ha)⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hCfin.mem_toFinset.mp ha⟩, rfl⟩)
-            (fun x _ ↦ by simp [v, hIE x.2])
+            (fun x _ ↦ by simp [v, hIE x.property])
         rw [hsum_eq, Finset.sum_boole]
         have hcard : (hCfin.toFinset.filter (· ∈ M.fundCocircuit b B)).card =
             (C ∩ M.fundCocircuit b B).ncard := by
           rw [ncard_eq_toFinset_card _ (hCfin.subset inter_subset_left)]; congr 1; ext a; simp
         rw [hcard]
         exact even_iff_natCast_zmod_two_eq_zero.mp
-          (heven hC (M.fundCocircuit_isCocircuit b.2 hB))
+          (heven hC (M.fundCocircuit_isCocircuit b.property hB))
       exact one_ne_zero (linearIndependent_iff'.mp hli sC (fun _ ↦ 1) hsum0
         ⟨e₀, hCI he₀C⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, he₀C⟩))
 

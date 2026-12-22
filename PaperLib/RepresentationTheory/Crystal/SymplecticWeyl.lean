@@ -35,6 +35,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * `DemazureString.isReduced_typeCWord_iff_isReduced_typeBWord`,
   `DemazureString.wordProd_typeCWord_eq_longestWeyl_iff`: equivalence of reducedness and
   longest-word presentations between types `B_m` and `C_m`.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ theorem exists_longest_extension_of_isReduced {ι X Y : Type*} [AddCommGroup X] 
 theorem typeBWord_eq_of_support_list (m : ℕ)
     (l : List (typeBSimplyConnectedBase m).support) :
     ∃ ω : List (Fin m), l = typeBWord m ω := by
-  refine ⟨l.map (fun s ↦ ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩), ?_⟩
+  refine ⟨l.map (fun s ↦ ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩), ?_⟩
   rw [typeBWord_def, List.map_map]
   refine List.ext_getElem (by simp) fun k hk₁ hk₂ ↦ ?_
   apply Subtype.ext
@@ -81,7 +86,7 @@ theorem typeBWord_eq_of_support_list (m : ℕ)
 theorem typeCWord_eq_of_support_list (m : ℕ)
     (l : List (typeCSimplyConnectedBase m).support) :
     ∃ ω : List (Fin m), l = typeCWord m ω := by
-  refine ⟨l.map (fun s ↦ ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩), ?_⟩
+  refine ⟨l.map (fun s ↦ ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩), ?_⟩
   rw [typeCWord_def, List.map_map]
   refine List.ext_getElem (by simp) fun k hk₁ hk₂ ↦ ?_
   apply Subtype.ext
@@ -92,25 +97,26 @@ private lemma coxeterMatrixOfBase_typeB_eq (m : ℕ)
     (i j : (typeBSimplyConnectedBase m).support) :
     coxeterMatrixOfBase (typeBSimplyConnectedRootDatum m) (typeBSimplyConnectedBase m) i j =
       CoxeterMatrix.B m
-        ⟨i.1.1, mem_typeBSimplyConnectedBase_support.mp i.2⟩
-        ⟨j.1.1, mem_typeBSimplyConnectedBase_support.mp j.2⟩ := by
+        ⟨i.val.val, mem_typeBSimplyConnectedBase_support.mp i.property⟩
+        ⟨j.val.val, mem_typeBSimplyConnectedBase_support.mp j.property⟩ := by
   let eB : (typeBSimplyConnectedBase m).support ≃ Fin (DynkinType.B m).rank :=
-    { toFun := fun s ↦ ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩
+    { toFun := fun s ↦ ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩
       invFun := typeBSimpleSupport m
       left_inv := fun s ↦ Subtype.ext (Fin.ext
         ((congrArg Fin.val (coe_typeBSimpleSupport m
-          ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩)).trans (typeBSimpleIndex_val _)))
+          ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩)).trans
+              (typeBSimpleIndex_val _)))
       right_inv := fun k ↦ Fin.ext
         ((congrArg Fin.val (coe_typeBSimpleSupport m k)).trans (typeBSimpleIndex_val k)) }
   have hcm := coxeterMatrixOfBase_eq_coxeterMatrix_reindex
     (P := typeBSimplyConnectedRootDatum m) (b := typeBSimplyConnectedBase m) (t := .B m) eB
     fun s t ↦ by
       have hp : (typeBSimplyConnectedBase m).cartanMatrix s t =
-          (typeBSimplyConnectedRootDatum m).pairing s.1 t.1 := by
+          (typeBSimplyConnectedRootDatum m).pairing s.val t.val := by
         simpa [RootPairing.Base.cartanMatrix] using
           (typeBSimplyConnectedBase m).algebraMap_cartanMatrixIn_apply ℤ s t
-      let es : Fin m := ⟨(eB s).1, (eB s).2⟩
-      let et : Fin m := ⟨(eB t).1, (eB t).2⟩
+      let es : Fin m := ⟨(eB s).val, (eB s).isLt⟩
+      let et : Fin m := ⟨(eB t).val, (eB t).isLt⟩
       have hs : (s : Fin (2 * m ^ 2)) = typeBSimpleIndex m es :=
         Fin.ext (typeBSimpleIndex_val es).symm
       have ht : (t : Fin (2 * m ^ 2)) = typeBSimpleIndex m et :=
@@ -124,25 +130,26 @@ private lemma coxeterMatrixOfBase_typeC_eq (m : ℕ)
     (i j : (typeCSimplyConnectedBase m).support) :
     coxeterMatrixOfBase (typeCSimplyConnectedRootDatum m) (typeCSimplyConnectedBase m) i j =
       CoxeterMatrix.B m
-        ⟨i.1.1, mem_support_typeCSimplyConnectedBase.mp i.2⟩
-        ⟨j.1.1, mem_support_typeCSimplyConnectedBase.mp j.2⟩ := by
+        ⟨i.val.val, mem_support_typeCSimplyConnectedBase.mp i.property⟩
+        ⟨j.val.val, mem_support_typeCSimplyConnectedBase.mp j.property⟩ := by
   let eC : (typeCSimplyConnectedBase m).support ≃ Fin (DynkinType.C m).rank :=
-    { toFun := fun s ↦ ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩
+    { toFun := fun s ↦ ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩
       invFun := typeCSimpleSupport m
       left_inv := fun s ↦ Subtype.ext (Fin.ext
         ((congrArg Fin.val (coe_typeCSimpleSupport m
-          ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩)).trans (typeCSimpleIndex_val _)))
+          ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩)).trans
+              (typeCSimpleIndex_val _)))
       right_inv := fun k ↦ Fin.ext
         ((congrArg Fin.val (coe_typeCSimpleSupport m k)).trans (typeCSimpleIndex_val k)) }
   have hcm := coxeterMatrixOfBase_eq_coxeterMatrix_reindex
     (P := typeCSimplyConnectedRootDatum m) (b := typeCSimplyConnectedBase m) (t := .C m) eC
     fun s t ↦ by
       have hp : (typeCSimplyConnectedBase m).cartanMatrix s t =
-          (typeCSimplyConnectedRootDatum m).pairing s.1 t.1 := by
+          (typeCSimplyConnectedRootDatum m).pairing s.val t.val := by
         simpa [RootPairing.Base.cartanMatrix] using
           (typeCSimplyConnectedBase m).algebraMap_cartanMatrixIn_apply ℤ s t
-      let es : Fin m := ⟨(eC s).1, (eC s).2⟩
-      let et : Fin m := ⟨(eC t).1, (eC t).2⟩
+      let es : Fin m := ⟨(eC s).val, (eC s).isLt⟩
+      let et : Fin m := ⟨(eC t).val, (eC t).isLt⟩
       have hs : (s : Fin (2 * m ^ 2)) = typeCSimpleIndex m es :=
         Fin.ext (typeCSimpleIndex_val es).symm
       have ht : (t : Fin (2 * m ^ 2)) = typeCSimpleIndex m et :=
@@ -158,7 +165,7 @@ private noncomputable def typeBToCHom (m : ℕ) :
   (weylCoxeterSystem (typeBSimplyConnectedRootDatum m) (typeBSimplyConnectedBase m)).lift
     ⟨fun s ↦
       (weylCoxeterSystem (typeCSimplyConnectedRootDatum m) (typeCSimplyConnectedBase m)).simple
-        (typeCSimpleSupport m ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩),
+        (typeCSimpleSupport m ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩),
      fun s t ↦ by
       dsimp only
       have hM :
@@ -166,14 +173,17 @@ private noncomputable def typeBToCHom (m : ℕ) :
             (typeBSimplyConnectedBase m)).M s t =
           (coxeterMatrixOfBase (typeCSimplyConnectedRootDatum m)
             (typeCSimplyConnectedBase m)).M
-              (typeCSimpleSupport m ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩)
-              (typeCSimpleSupport m ⟨t.1.1, mem_typeBSimplyConnectedBase_support.mp t.2⟩) := by
+              (typeCSimpleSupport m ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩)
+              (typeCSimpleSupport m ⟨t.val.val, mem_typeBSimplyConnectedBase_support.mp
+                  t.property⟩) := by
         rw [coxeterMatrixOfBase_typeB_eq, coxeterMatrixOfBase_typeC_eq]
-        have hs : (typeCSimpleSupport m ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩).1.1 =
-            s.1.1 :=
+        have hs : (typeCSimpleSupport m ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp
+            s.property⟩).val.val =
+            s.val.val :=
           (congrArg Fin.val (coe_typeCSimpleSupport m _)).trans (typeCSimpleIndex_val _)
-        have ht : (typeCSimpleSupport m ⟨t.1.1, mem_typeBSimplyConnectedBase_support.mp t.2⟩).1.1 =
-            t.1.1 :=
+        have ht : (typeCSimpleSupport m ⟨t.val.val, mem_typeBSimplyConnectedBase_support.mp
+            t.property⟩).val.val =
+            t.val.val :=
           (congrArg Fin.val (coe_typeCSimpleSupport m _)).trans (typeCSimpleIndex_val _)
         congr 2
         · exact hs.symm
@@ -188,7 +198,7 @@ private noncomputable def typeCToBHom (m : ℕ) :
   (weylCoxeterSystem (typeCSimplyConnectedRootDatum m) (typeCSimplyConnectedBase m)).lift
     ⟨fun s ↦
       (weylCoxeterSystem (typeBSimplyConnectedRootDatum m) (typeBSimplyConnectedBase m)).simple
-        (typeBSimpleSupport m ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩),
+        (typeBSimpleSupport m ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩),
      fun s t ↦ by
       dsimp only
       have hM :
@@ -196,14 +206,17 @@ private noncomputable def typeCToBHom (m : ℕ) :
             (typeCSimplyConnectedBase m)).M s t =
           (coxeterMatrixOfBase (typeBSimplyConnectedRootDatum m)
             (typeBSimplyConnectedBase m)).M
-              (typeBSimpleSupport m ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩)
-              (typeBSimpleSupport m ⟨t.1.1, mem_support_typeCSimplyConnectedBase.mp t.2⟩) := by
+              (typeBSimpleSupport m ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩)
+              (typeBSimpleSupport m ⟨t.val.val, mem_support_typeCSimplyConnectedBase.mp
+                  t.property⟩) := by
         rw [coxeterMatrixOfBase_typeC_eq, coxeterMatrixOfBase_typeB_eq]
-        have hs : (typeBSimpleSupport m ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩).1.1 =
-            s.1.1 :=
+        have hs : (typeBSimpleSupport m ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp
+            s.property⟩).val.val =
+            s.val.val :=
           (congrArg Fin.val (coe_typeBSimpleSupport m _)).trans (typeBSimpleIndex_val _)
-        have ht : (typeBSimpleSupport m ⟨t.1.1, mem_support_typeCSimplyConnectedBase.mp t.2⟩).1.1 =
-            t.1.1 :=
+        have ht : (typeBSimpleSupport m ⟨t.val.val, mem_support_typeCSimplyConnectedBase.mp
+            t.property⟩).val.val =
+            t.val.val :=
           (congrArg Fin.val (coe_typeBSimpleSupport m _)).trans (typeBSimpleIndex_val _)
         congr 2
         · exact hs.symm
@@ -220,8 +233,8 @@ private lemma typeBToCHom_simple (m : ℕ) (i : Fin m) :
         (typeCSimplyConnectedBase m)).simple (typeCSimpleSupport m i) := by
   dsimp only [typeBToCHom]
   erw [CoxeterSystem.lift_apply_simple]
-  have hfin : (⟨(typeBSimpleSupport m i).1.1,
-      mem_typeBSimplyConnectedBase_support.mp (typeBSimpleSupport m i).2⟩ : Fin m) = i :=
+  have hfin : (⟨(typeBSimpleSupport m i).val.val,
+      mem_typeBSimplyConnectedBase_support.mp (typeBSimpleSupport m i).property⟩ : Fin m) = i :=
     Fin.ext (by simp [coe_typeBSimpleSupport, typeBSimpleIndex_val])
   rw [hfin]
 
@@ -233,8 +246,8 @@ private lemma typeCToBHom_simple (m : ℕ) (i : Fin m) :
         (typeBSimplyConnectedBase m)).simple (typeBSimpleSupport m i) := by
   dsimp only [typeCToBHom]
   erw [CoxeterSystem.lift_apply_simple]
-  have hfin : (⟨(typeCSimpleSupport m i).1.1,
-      mem_support_typeCSimplyConnectedBase.mp (typeCSimpleSupport m i).2⟩ : Fin m) = i :=
+  have hfin : (⟨(typeCSimpleSupport m i).val.val,
+      mem_support_typeCSimplyConnectedBase.mp (typeCSimpleSupport m i).property⟩ : Fin m) = i :=
     Fin.ext (by simp [coe_typeCSimpleSupport, typeCSimpleIndex_val])
   rw [hfin]
 
@@ -250,7 +263,8 @@ noncomputable def typeBWeylEquivTypeC (m : ℕ) :
     have hcomp : (typeCToBHom m).comp (typeBToCHom m) = MonoidHom.id _ := by
       refine (weylCoxeterSystem (typeBSimplyConnectedRootDatum m)
         (typeBSimplyConnectedBase m)).ext_simple fun s ↦ ?_
-      have hs : s = typeBSimpleSupport m ⟨s.1.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩ :=
+      have hs : s = typeBSimpleSupport m ⟨s.val.val, mem_typeBSimplyConnectedBase_support.mp
+          s.property⟩ :=
         Subtype.ext (Fin.ext (by simp [coe_typeBSimpleSupport, typeBSimpleIndex_val]))
       rw [MonoidHom.comp_apply, MonoidHom.id_apply, hs, typeBToCHom_simple, typeCToBHom_simple]
     exact DFunLike.congr_fun hcomp x
@@ -258,7 +272,8 @@ noncomputable def typeBWeylEquivTypeC (m : ℕ) :
     have hcomp : (typeBToCHom m).comp (typeCToBHom m) = MonoidHom.id _ := by
       refine (weylCoxeterSystem (typeCSimplyConnectedRootDatum m)
         (typeCSimplyConnectedBase m)).ext_simple fun s ↦ ?_
-      have hs : s = typeCSimpleSupport m ⟨s.1.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩ :=
+      have hs : s = typeCSimpleSupport m ⟨s.val.val, mem_support_typeCSimplyConnectedBase.mp
+          s.property⟩ :=
         Subtype.ext (Fin.ext (by simp [coe_typeCSimpleSupport, typeCSimpleIndex_val]))
       rw [MonoidHom.comp_apply, MonoidHom.id_apply, hs, typeCToBHom_simple, typeBToCHom_simple]
     exact DFunLike.congr_fun hcomp y

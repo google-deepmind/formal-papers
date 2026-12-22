@@ -63,7 +63,7 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G]
 /-- View a continuous character `γ : PontryaginDual G` as a continuous map `G → ℂ`. -/
 @[expose] def toContinuousMapℂ (γ : PontryaginDual G) : C(G, ℂ) where
   toFun x := (γ x : ℂ)
-  continuous_toFun := continuous_subtype_val.comp (ContinuousMapClass.map_continuous γ)
+  continuous_toFun := continuous_subtypeVal.comp (ContinuousMapClass.map_continuous γ)
 
 @[simp, grind =]
 theorem toContinuousMapℂ_apply (γ : PontryaginDual G) (x : G) :
@@ -87,7 +87,7 @@ theorem toContinuousMapℂ_inv (γ : PontryaginDual G) :
 /-- The `⋆`-subalgebra of `C(G, ℂ)` spanned by a subgroup `E ≤ PontryaginDual G`. -/
 @[expose] def charSpan (E : Subgroup (PontryaginDual G)) : StarSubalgebra ℂ C(G, ℂ) where
   toSubalgebra :=
-    { carrier := Submodule.span ℂ (Set.range fun γ : E ↦ toContinuousMapℂ γ.1)
+    { carrier := Submodule.span ℂ (Set.range fun γ : E ↦ toContinuousMapℂ γ.val)
       mul_mem' := by
         intro f g hf hg
         induction hf using Submodule.span_induction with
@@ -215,40 +215,40 @@ theorem subgroup_eq_top_of_separatesPoints (E : Subgroup (PontryaginDual G))
   let Φ : C(G, ℂ) → ℂ := fun f ↦ ∫ x, f x * star (χ x : ℂ) ∂(TauCeti.haarProb G)
   have hΦ_cont : Continuous Φ := by
     let gχ : C(G, ℂ) := ⟨fun x ↦ star (χ x : ℂ),
-      continuous_star.comp (continuous_subtype_val.comp (ContinuousMapClass.map_continuous χ))⟩
+      continuous_star.comp (continuous_subtypeVal.comp (ContinuousMapClass.map_continuous χ))⟩
     have hcont := (TauCeti.continuous_integral_continuousMap (μ := TauCeti.haarProb G)).comp
       (continuous_id.mul (continuous_const (y := gχ)))
     exact hcont
   have hΦ_span : ∀ f ∈ ((charSpan E : StarSubalgebra ℂ C(G, ℂ)) : Set C(G, ℂ)), Φ f = 0 :=
     fun f hf ↦ by
-      have hf' : f ∈ Submodule.span ℂ (Set.range fun γ : E ↦ toContinuousMapℂ γ.1) := hf
+      have hf' : f ∈ Submodule.span ℂ (Set.range fun γ : E ↦ toContinuousMapℂ γ.val) := hf
       clear hf
       induction hf' using Submodule.span_induction with
       | mem _ hfx =>
         obtain ⟨γ, rfl⟩ := hfx
-        have hne : γ.1 * χ⁻¹ ≠ 1 := fun h ↦ hχ (mul_inv_eq_one.mp h ▸ γ.2)
-        have hint := integral_haarProb_eq_ite (γ.1 * χ⁻¹)
+        have hne : γ.val * χ⁻¹ ≠ 1 := fun h ↦ hχ (mul_inv_eq_one.mp h ▸ γ.property)
+        have hint := integral_haarProb_eq_ite (γ.val * χ⁻¹)
         rw [ite_eq_right_iff.mpr fun h ↦ (hne h).elim] at hint
-        have heq : (fun x : G ↦ toContinuousMapℂ γ.1 x * star (χ x : ℂ)) =
-            fun x : G ↦ ((γ.1 * χ⁻¹) x : ℂ) := by
+        have heq : (fun x : G ↦ toContinuousMapℂ γ.val x * star (χ x : ℂ)) =
+            fun x : G ↦ ((γ.val * χ⁻¹) x : ℂ) := by
           ext x
-          change ((γ.1 x : Circle) : ℂ) * star ((χ x : Circle) : ℂ) =
-            ((γ.1 x * (χ x)⁻¹ : Circle) : ℂ)
+          change ((γ.val x : Circle) : ℂ) * star ((χ x : Circle) : ℂ) =
+            ((γ.val x * (χ x)⁻¹ : Circle) : ℂ)
           rw [Circle.coe_mul, Circle.coe_inv_eq_conj]; rfl
-        change ∫ x, toContinuousMapℂ γ.1 x * star (χ x : ℂ) ∂(TauCeti.haarProb G) = 0
+        change ∫ x, toContinuousMapℂ γ.val x * star (χ x : ℂ) ∂(TauCeti.haarProb G) = 0
         rw [heq]; exact hint
       | zero => simp [Φ]
       | add f g _ _ hf hg =>
-        simp only [Φ, ContinuousMap.add_apply, add_mul] at hf hg ⊢
+        simp only [Φ, add_apply, add_mul] at hf hg ⊢
         let gχ : C(G, ℂ) := ⟨fun x ↦ star (χ x : ℂ),
-          continuous_star.comp (continuous_subtype_val.comp (ContinuousMapClass.map_continuous χ))⟩
+          continuous_star.comp (continuous_subtypeVal.comp (ContinuousMapClass.map_continuous χ))⟩
         have hfi : Integrable (fun x ↦ f x * star (χ x : ℂ)) (TauCeti.haarProb G) :=
           ContinuousMap.integrable (f * gχ) (TauCeti.haarProb G)
         have hgi : Integrable (fun x ↦ g x * star (χ x : ℂ)) (TauCeti.haarProb G) :=
           ContinuousMap.integrable (g * gχ) (TauCeti.haarProb G)
         rw [integral_add hfi hgi, hf, hg, add_zero]
       | smul c f _ hf =>
-        simp only [Φ, ContinuousMap.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul] at hf ⊢
+        simp only [Φ, smul_apply, smul_eq_mul, mul_assoc, integral_const_mul] at hf ⊢
         rw [hf, mul_zero]
   have hmem_clos : toContinuousMapℂ χ ∈
       closure ((charSpan E : StarSubalgebra ℂ C(G, ℂ)) : Set C(G, ℂ)) := by
@@ -410,11 +410,11 @@ theorem exists_character_apply_ne {x y : G} (hxy : x ≠ y) :
 /-- Every continuous character on a closed subgroup `H ≤ G` extends to `G`. -/
 theorem exists_extend_of_isClosed {H : Subgroup G} (hH : IsClosed (H : Set G))
     (ψ : PontryaginDual H) :
-    ∃ γ : PontryaginDual G, γ.comp ⟨H.subtype, continuous_subtype_val⟩ = ψ := by
+    ∃ γ : PontryaginDual G, γ.comp ⟨H.subtype, continuous_subtypeVal⟩ = ψ := by
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
   let _ : MeasurableSpace H := borel H
   have _ : BorelSpace H := ⟨rfl⟩
-  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtype_val⟩
+  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
   let E : Subgroup (PontryaginDual H) := Subgroup.map (PontryaginDual.map ι).toMonoidHom ⊤
   have hE : E = ⊤ := subgroup_eq_top_of_separatesPoints E fun x y hxy ↦ by
     obtain ⟨γ, hγ⟩ := exists_character_apply_ne (G := G) (Subtype.coe_injective.ne hxy)
@@ -469,10 +469,10 @@ theorem finite_le_norm_l1FourierTransform [MeasurableSpace G] [BorelSpace G]
       q ∈ Submodule.span ℂ (Set.range fun γ : PontryaginDual G ↦ toContinuousMapℂ γ) := by
     intro q hq
     have hq' : q ∈ Submodule.span ℂ (Set.range fun γ : (⊤ : Subgroup (PontryaginDual G)) ↦
-        toContinuousMapℂ γ.1) := hq
+        toContinuousMapℂ γ.val) := hq
     clear hq
     induction hq' using Submodule.span_induction with
-    | mem _ hx => obtain ⟨γ, rfl⟩ := hx; exact Submodule.subset_span ⟨γ.1, rfl⟩
+    | mem _ hx => obtain ⟨γ, rfl⟩ := hx; exact Submodule.subset_span ⟨γ.val, rfl⟩
     | zero => exact Submodule.zero_mem _
     | add _ _ _ _ ha hb => exact Submodule.add_mem _ ha hb
     | smul c _ _ ha => exact Submodule.smul_mem _ c ha
@@ -481,7 +481,7 @@ theorem finite_le_norm_l1FourierTransform [MeasurableSpace G] [BorelSpace G]
     intro χ hχ
     have hp_eq : ∀ x, p x = ∑ γ ∈ c.support, c γ * (γ x : ℂ) := fun x ↦ by
       rw [← hc]
-      simp [Finsupp.sum, ContinuousMap.coe_sum, ContinuousMap.coe_smul, smul_eq_mul]
+      simp [Finsupp.sum, smul_eq_mul]
     simp_rw [hp_eq, Finset.sum_mul]
     rw [integral_finsetSum]
     · refine Finset.sum_eq_zero fun γ hγ ↦ ?_
@@ -505,7 +505,7 @@ theorem finite_le_norm_l1FourierTransform [MeasurableSpace G] [BorelSpace G]
     (ContinuousMap.integrable (p * toContinuousMapℂ χ⁻¹) (TauCeti.haarProb G)).congr
       (ae_of_all _ fun x ↦ by simp)
   have hχ_meas : AEStronglyMeasurable (fun x : G ↦ star (χ x : ℂ)) (TauCeti.haarProb G) :=
-    (continuous_star.comp (continuous_subtype_val.comp
+    (continuous_star.comp (continuous_subtypeVal.comp
       (ContinuousMapClass.map_continuous χ))).aestronglyMeasurable
   have hf_int : Integrable (fun x ↦ f x * star (χ x : ℂ)) (TauCeti.haarProb G) :=
     (hf.bdd_mul hχ_meas (ae_of_all _ fun x ↦ (by simp : ‖star (χ x : ℂ)‖ ≤ 1))).congr
@@ -659,7 +659,7 @@ theorem continuous_charMul (γ : PontryaginDual G) :
     Continuous (fun ν : WeakDual ℂ C(G, ℂ) ↦
       StrongDual.toWeakDual (charMul γ (WeakDual.toStrongDual ν))) :=
   WeakDual.continuous_of_continuous_eval fun f ↦
-    WeakDual.eval_continuous (PontryaginDual.toContinuousMapℂ γ * f)
+    WeakDual.continuous_eval continuous_id (PontryaginDual.toContinuousMapℂ γ * f)
 
 end CharMulAPI
 
@@ -680,10 +680,10 @@ theorem eq_of_fourierStieltjes_eq {μ ν : StrongDual ℂ C(G, ℂ)}
     (PontryaginDual.charSpan_top_closure_eq_univ (G := G)) ▸ Set.mem_univ f
   refine closure_minimal (fun g hg ↦ ?_) (isClosed_eq μ.continuous ν.continuous) hmem
   have hg' : g ∈ Submodule.span ℂ (Set.range fun γ : (⊤ : Subgroup (PontryaginDual G)) ↦
-      PontryaginDual.toContinuousMapℂ γ.1) := hg
+      PontryaginDual.toContinuousMapℂ γ.val) := hg
   clear hg
   induction hg' using Submodule.span_induction with
-  | mem _ hx => obtain ⟨γ, rfl⟩ := hx; simpa [fourierStieltjes] using h γ.1⁻¹
+  | mem _ hx => obtain ⟨γ, rfl⟩ := hx; simpa [fourierStieltjes] using h γ.val⁻¹
   | zero => simp
   | add _ _ _ _ ha hb => change μ _ = ν _; rw [map_add, map_add, ha, hb]
   | smul c _ _ ha => change μ _ = ν _; rw [map_smul, map_smul, ha]
@@ -717,7 +717,7 @@ instance isProbabilityMeasure_subgroupHaarMeasure {H : Subgroup G} (hH : IsClose
     IsProbabilityMeasure (subgroupHaarMeasure hH) := by
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
   rw [subgroupHaarMeasure]
-  exact (Measure.isProbabilityMeasure_map_iff continuous_subtype_val.aemeasurable).mpr inferInstance
+  exact (Measure.isProbabilityMeasure_map_iff continuous_subtypeVal.aemeasurable).mpr inferInstance
 
 /-- The pushforward Haar measure of a closed subgroup `H ≤ G` is regular. -/
 instance regular_subgroupHaarMeasure {H : Subgroup G} (hH : IsClosed (H : Set G)) :
@@ -728,26 +728,26 @@ instance regular_subgroupHaarMeasure {H : Subgroup G} (hH : IsClosed (H : Set G)
     exact Measure.Regular.smul (ENNReal.inv_ne_top.mpr (NeZero.ne _))
   have houter : (subgroupHaarMeasure hH).OuterRegular := by
     refine ⟨fun A hA r hr ↦ ?_⟩
-    rw [subgroupHaarMeasure, Measure.map_apply continuous_subtype_val.measurable hA] at hr
+    rw [subgroupHaarMeasure, Measure.map_apply continuous_subtypeVal.measurable hA] at hr
     obtain ⟨V, hAV, hVopen, hVr⟩ := hH_reg.toOuterRegular.outerRegular
-      (hA.preimage continuous_subtype_val.measurable) r hr
+      (hA.preimage continuous_subtypeVal.measurable) r hr
     obtain ⟨W, hWopen, hWV⟩ := isOpen_induced_iff.mp hVopen
     refine ⟨W ∪ (H : Set G)ᶜ, fun x hx ↦ ?_, hWopen.union hH.isOpen_compl, ?_⟩
     · by_cases hxH : x ∈ (H : Set G)
       · left; exact (Set.ext_iff.mp hWV ⟨x, hxH⟩).mpr (hAV hx)
       · right; exact hxH
-    · rw [subgroupHaarMeasure, Measure.map_apply continuous_subtype_val.measurable
+    · rw [subgroupHaarMeasure, Measure.map_apply continuous_subtypeVal.measurable
         (hWopen.union hH.isOpen_compl).measurableSet]
       have hpre : Subtype.val ⁻¹' (W ∪ (H : Set G)ᶜ) = V := by
         ext ⟨x, hxH⟩; simp [← hWV, hxH]
       rwa [hpre]
   refine ⟨fun U hU r hr ↦ ?_⟩
   rw [subgroupHaarMeasure,
-    Measure.map_apply continuous_subtype_val.measurable hU.measurableSet] at hr
-  obtain ⟨K, hKU, hKcomp, hKr⟩ := hH_reg.innerRegular (hU.preimage continuous_subtype_val) r hr
-  refine ⟨Subtype.val '' K, Set.image_subset_iff.mpr hKU, hKcomp.image continuous_subtype_val, ?_⟩
-  rw [subgroupHaarMeasure, Measure.map_apply continuous_subtype_val.measurable
-    (hKcomp.image continuous_subtype_val).measurableSet]
+    Measure.map_apply continuous_subtypeVal.measurable hU.measurableSet] at hr
+  obtain ⟨K, hKU, hKcomp, hKr⟩ := hH_reg.innerRegular (hU.preimage continuous_subtypeVal) r hr
+  refine ⟨Subtype.val '' K, Set.image_subset_iff.mpr hKU, hKcomp.image continuous_subtypeVal, ?_⟩
+  rw [subgroupHaarMeasure, Measure.map_apply continuous_subtypeVal.measurable
+    (hKcomp.image continuous_subtypeVal).measurableSet]
   exact hKr.trans_le (measure_mono (Set.subset_preimage_image Subtype.val K))
 
 /-- The normalized Haar functional `m_H : StrongDual ℂ C(G, ℂ)` of a closed subgroup `H ≤ G`. -/
@@ -764,9 +764,9 @@ theorem subgroupHaarFunctional_apply {H : Subgroup G} (hH : IsClosed (H : Set G)
 omit [T2Space G] in
 theorem subgroupHaarFunctional_apply_eq_haarProb {H : Subgroup G} (hH : IsClosed (H : Set G))
     [CompactSpace H] (f : C(G, ℂ)) :
-    subgroupHaarFunctional hH f = ∫ x : H, f x.1 ∂(TauCeti.haarProb H) := by
+    subgroupHaarFunctional hH f = ∫ x : H, f x.val ∂(TauCeti.haarProb H) := by
   rw [subgroupHaarFunctional_apply, subgroupHaarMeasure,
-    integral_map continuous_subtype_val.aemeasurable f.continuous.aestronglyMeasurable]
+    integral_map continuous_subtypeVal.aemeasurable f.continuous.aestronglyMeasurable]
 
 @[simp]
 theorem totalVariationMeasure_subgroupHaarFunctional {H : Subgroup G} (hH : IsClosed (H : Set G)) :
@@ -784,12 +784,12 @@ theorem fourierStieltjes_charMul_subgroupHaarFunctional {H : Subgroup G} (hH : I
   classical
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
   rw [fourierStieltjes_charMul, fourierStieltjes_apply, subgroupHaarFunctional_apply_eq_haarProb]
-  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtype_val⟩
+  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
   let ψ : PontryaginDual H := (γ * χ⁻¹).comp ι
-  have heq : (fun x : H ↦ (PontryaginDual.toContinuousMapℂ (γ⁻¹ * χ)⁻¹ x.1 : ℂ)) =
+  have heq : (fun x : H ↦ (PontryaginDual.toContinuousMapℂ (γ⁻¹ * χ)⁻¹ x.val : ℂ)) =
       fun x : H ↦ (ψ x : ℂ) := by
     ext x
-    change (((γ⁻¹ * χ)⁻¹ x.1 : Circle) : ℂ) = ((γ * χ⁻¹) x.1 : ℂ)
+    change (((γ⁻¹ * χ)⁻¹ x.val : Circle) : ℂ) = ((γ * χ⁻¹) x.val : ℂ)
     rw [mul_inv_rev, inv_inv, mul_comm]
   simp_rw [heq, PontryaginDual.integral_haarProb_eq_ite ψ]
   congr 1
@@ -996,7 +996,7 @@ theorem addFourierStieltjes_apply (μ : StrongDual ℂ C(G, ℂ))
     (γ : Additive (PontryaginDual (Multiplicative G))) :
     addFourierStieltjes μ γ =
       μ ⟨fun x ↦ star ((Additive.toMul γ (Multiplicative.ofAdd x) : Circle) : ℂ),
-        continuous_star.comp (continuous_subtype_val.comp
+        continuous_star.comp (continuous_subtypeVal.comp
           (ContinuousMapClass.map_continuous (Additive.toMul γ)))⟩ := by
   rw [addFourierStieltjes, fourierStieltjes_apply, strongDualToMultiplicative_apply]
   congr 1; ext x

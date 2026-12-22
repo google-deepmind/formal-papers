@@ -61,6 +61,11 @@ centralizer upgrade for commuting Jordan left centralizers:
   `PaperLib.AddMonoidHom.isCommutingJordanLeftCentralizer_exteriorNonUnitalProj`,
   `PaperLib.AddMonoidHom.not_isLeftCentralizer_exteriorNonUnitalProj`,
   `PaperLib.AddMonoidHom.not_isRightCentralizer_exteriorNonUnitalProj`
+
+## References
+
+* Sk Aziz, Om Prakash, Arindam Ghosh, *Commuting Jordan derivations over a Ring with
+  idempotents*, arXiv:2412.09300 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,7 +509,7 @@ theorem not_isPrimeRing_exteriorNonUnitalSubring : ¬ IsPrimeRing exteriorNonUni
     simp [u3, exteriorElem] at hval
   have hsand : ∀ r : exteriorNonUnitalSubring, u3 * r * u3 = 0 := by
     intro r
-    rcases r.2 with ⟨α, β, γ, hr⟩
+    rcases r.property with ⟨α, β, γ, hr⟩
     apply Subtype.ext
     have hr' : (r : Matrix (Fin 4) (Fin 4) ℚ) = exteriorElem α β γ := hr
     change exteriorElem 0 0 1 * (r : Matrix (Fin 4) (Fin 4) ℚ) * exteriorElem 0 0 1 = 0
@@ -534,7 +539,7 @@ theorem exteriorNonUnitalProj_def (M : exteriorNonUnitalSubring) :
       (M : Matrix (Fin 4) (Fin 4) ℚ) 0 3 • Matrix.single 0 3 1 := by rfl
 
 private lemma exteriorNonUnitalSubring_sq_zero (M : exteriorNonUnitalSubring) : M * M = 0 := by
-  rcases M.2 with ⟨α, β, γ, hM⟩
+  rcases M.property with ⟨α, β, γ, hM⟩
   apply Subtype.ext
   have hM' : (M : Matrix (Fin 4) (Fin 4) ℚ) = exteriorElem α β γ := hM
   change (M : Matrix (Fin 4) (Fin 4) ℚ) * (M : Matrix (Fin 4) (Fin 4) ℚ) = 0
@@ -543,7 +548,7 @@ private lemma exteriorNonUnitalSubring_sq_zero (M : exteriorNonUnitalSubring) : 
 
 private lemma exteriorNonUnitalProj_mul_eq_zero (M N : exteriorNonUnitalSubring) :
     exteriorNonUnitalProj M * N = 0 ∧ N * exteriorNonUnitalProj M = 0 := by
-  rcases N.2 with ⟨α, β, γ, hN⟩
+  rcases N.property with ⟨α, β, γ, hN⟩
   have hN' : (N : Matrix (Fin 4) (Fin 4) ℚ) = exteriorElem α β γ := hN
   have hproj : (exteriorNonUnitalProj M : Matrix (Fin 4) (Fin 4) ℚ) =
       exteriorElem 0 0 ((M : Matrix (Fin 4) (Fin 4) ℚ) 0 3) := by

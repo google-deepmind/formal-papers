@@ -43,6 +43,12 @@ lower bounds, and `[Nontrivial]` witnesses on `ℝ`.
   `gammaMeasure_Icc_ge`, `gammaMeasure_Icc_pos`, `IsGammaProcess.smallBall_lower_bound`,
   `IsGammaProcess.smallBall_pos`.
 - Witnesses on `ℝ`: `exists_isGammaProcess_real`, `not_isGammaProcess_const_real`.
+
+## References
+
+* Claudia Kirch, Alexander Meier, Renate Meyer, Yifu Tang, *Asymptotic considerations in a
+  Bayesian linear model with nonparametrically modelled time series innovations*,
+  arXiv:2409.16207 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

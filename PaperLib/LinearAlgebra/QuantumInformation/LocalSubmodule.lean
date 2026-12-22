@@ -24,6 +24,12 @@ decompositions and canonical coordinate projections under standard Lean axioms.
   `QuantumInformation.strictlyLocalProj`, `QuantumInformation.localPartAt`: basis strings anchored
   at site `i` of exact span `k`, the corresponding operator submodules, and canonical coordinate
   projections.
+
+## References
+
+* Shunsuke Sengoku, Haruki Watanabe, *Absence of nontrivial local conserved quantities in a
+  class of $U(1)$-symmetric spin-1 chains*, arXiv:2608.17548 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -40,7 +46,7 @@ private lemma repr_sum_apply {ι σ τ R β : Type*} [Fintype ι] [DecidableEq �
     (f : β → Matrix (ι → σ) (ι → σ) R) (α : ι → Option τ) :
     (piKroneckerBasis b).repr (∑ x ∈ s, f x) α =
       ∑ x ∈ s, (piKroneckerBasis b).repr (f x) α := by
-  change (Finsupp.lapply α (R := R)) ((piKroneckerBasis b).repr (∑ x ∈ s, f x)) = _
+  change (FunLike.evalLinearMap R _ α) ((piKroneckerBasis b).repr (∑ x ∈ s, f x)) = _
   rw [map_sum, map_sum]
   rfl
 
@@ -55,12 +61,12 @@ noncomputable def supportSubmodule {ι σ τ R : Type*} [Fintype ι] [DecidableE
   carrier := {X | ∀ α, (piKroneckerBasis b).repr X α ≠ 0 → stringSupport α ⊆ s}
   zero_mem' α hnz := by simp at hnz
   add_mem' {X Y} hX hY α hnz := by
-    rw [map_add, Finsupp.add_apply] at hnz
+    rw [map_add, add_apply] at hnz
     by_cases h : (piKroneckerBasis b).repr X α = 0
     · rw [h, zero_add] at hnz; exact hY α hnz
     · exact hX α h
   smul_mem' c {X} hX α hnz := by
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at hnz
+    rw [map_smul, smul_apply, smul_eq_mul] at hnz
     exact hX α (right_ne_zero_of_mul hnz)
 
 @[simp]
@@ -137,9 +143,8 @@ theorem subsystemLift_mem_supportSubmodule {ι σ τ R : Type*} [Fintype ι] [De
   rw [subsystemLift_eq_piKronecker_update, piKroneckerBasis_repr_piKronecker] at hnz
   apply hnz
   refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
-  rw [Function.update_of_ne hji, ← hb_one, Module.Basis.repr_self, Finsupp.single_apply]
-  have hne : (none : Option τ) ≠ α j := Ne.symm ((mem_stringSupport_iff α j).mp hj)
-  simp [hne]
+  rw [Function.update_of_ne hji, ← hb_one, Module.Basis.repr_self]
+  exact Finsupp.single_eq_of_ne ((mem_stringSupport_iff α j).mp hj)
 
 /-- Operators supported on disjoint subsets of sites commute. -/
 theorem commute_of_mem_supportSubmodule_disjoint {ι σ τ R : Type*} [Fintype ι] [DecidableEq ι]
@@ -316,12 +321,12 @@ noncomputable def strictlyLocalSubmodule {N : ℕ} [NeZero N] {σ τ R : Type*}
   carrier := {X | ∀ α, (piKroneckerBasis b).repr X α ≠ 0 → stringLen α = k}
   zero_mem' α hnz := by simp at hnz
   add_mem' {X Y} hX hY α hnz := by
-    rw [map_add, Finsupp.add_apply] at hnz
+    rw [map_add, add_apply] at hnz
     by_cases h : (piKroneckerBasis b).repr X α = 0
     · rw [h, zero_add] at hnz; exact hY α hnz
     · exact hX α h
   smul_mem' c {X} hX α hnz := by
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at hnz
+    rw [map_smul, smul_apply, smul_eq_mul] at hnz
     exact hX α (right_ne_zero_of_mul hnz)
 
 @[simp]
@@ -341,12 +346,12 @@ noncomputable def strictlyLocalAtSubmodule {N : ℕ} [NeZero N] {σ τ R : Type*
   carrier := {X | ∀ α, (piKroneckerBasis b).repr X α ≠ 0 → IsStringAt N k i α}
   zero_mem' α hnz := by simp at hnz
   add_mem' {X Y} hX hY α hnz := by
-    rw [map_add, Finsupp.add_apply] at hnz
+    rw [map_add, add_apply] at hnz
     by_cases h : (piKroneckerBasis b).repr X α = 0
     · rw [h, zero_add] at hnz; exact hY α hnz
     · exact hX α h
   smul_mem' c {X} hX α hnz := by
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul] at hnz
+    rw [map_smul, smul_apply, smul_eq_mul] at hnz
     exact hX α (right_ne_zero_of_mul hnz)
 
 @[simp]
@@ -433,7 +438,7 @@ private lemma repr_basisFilterProj_of_pos {ι σ τ R : Type*} [Fintype ι] [Dec
   rw [repr_sum_apply, Finset.sum_eq_single α]
   · simp
   · intro β _ hβ
-    rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hβ.symm,
+    rw [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hβ.symm,
       smul_zero]
   · intro hnot
     exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ α, hP⟩) hnot
@@ -448,7 +453,7 @@ private lemma repr_basisFilterProj_of_neg {ι σ τ R : Type*} [Fintype ι] [Dec
   rw [repr_sum_apply]
   refine Finset.sum_eq_zero fun β hβ ↦ ?_
   have hne : α ≠ β := fun h ↦ hP (h ▸ (Finset.mem_filter.mp hβ).2)
-  rw [map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hne,
+  rw [map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_eq_of_ne hne,
     smul_zero]
 
 /-- Linear projection onto `strictlyLocalSubmodule b k` retaining product-basis strings of exact
@@ -530,7 +535,7 @@ theorem strictlyLocalProj_eq_zero_of_opLen_lt {N : ℕ} [NeZero N] {σ τ R : Ty
     strictlyLocalProj b k X = 0 := by
   apply (piKroneckerBasis b).repr.injective
   ext α
-  simp only [map_zero, Finsupp.zero_apply]
+  simp only [map_zero, zero_apply]
   by_cases h : stringLen α = k
   · rw [repr_strictlyLocalProj_of_eq b k X h]
     by_contra hnz
@@ -636,7 +641,7 @@ theorem opLen_sub_strictlyLocalProj_le {N : ℕ} [NeZero N] {σ τ R : Type*}
     opLen b (Q - strictlyLocalProj b k Q) ≤ k - 1 := by
   rw [opLen_le_iff]
   intro α hnz
-  rw [map_sub, Finsupp.sub_apply] at hnz
+  rw [map_sub, sub_apply] at hnz
   by_cases h : stringLen α = k
   · rw [repr_strictlyLocalProj_of_eq b k Q h, sub_self] at hnz; exact absurd rfl hnz
   · rw [repr_strictlyLocalProj_of_ne b k Q h, sub_zero] at hnz

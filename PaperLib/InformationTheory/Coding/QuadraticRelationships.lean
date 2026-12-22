@@ -6,6 +6,8 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.Algebra.BigOperators.Finset.Pairs
+public import TauCeti.LinearAlgebra.Matrix.UpperEntries
 
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -25,14 +27,14 @@ This module formalizes the code of quadratic relationships `quadraticRelCode F v
   across every field characteristic (including characteristic $2$), proves the rank-$\le 2$
   characterization for $4 \times 4$ Pfaffians (`Matrix.IsAlternating.pfaffian`), and constructs
   the rank-$2$ Pfaffian ideals `pfaffian2Ideal` ($\mathcal{P}_2(\mathbf{M})$) and
-  `pfaffian2PlusIdeal` ($\mathcal{P}_2^+(\mathbf{M})$) under standard Lean axioms.
+  `pfaffian2PlusIdeal` ($\mathcal{P}_2^+(\mathbf{M})$) under standard Lean axioms, reusing
+  `TauCeti.upperTriangle` and `TauCeti.FinStrictUpper` for index types.
 
 ## Main declarations
 
-* `InformationTheory.UpperTriIndex`, `InformationTheory.card_upperTriIndex`: unordered index pairs
-  `i ≤ j` in `Fin k` of cardinality `choose (k + 1) 2`.
 * `InformationTheory.quadraticRelEvalMap`, `InformationTheory.quadraticRelCode`: the code of
-  quadratic relationships $\mathscr{C}_{\mathrm{rel}}(\mathcal{V})$.
+  quadratic relationships $\mathscr{C}_{\mathrm{rel}}(\mathcal{V})$ indexed by
+  `TauCeti.upperTriangle k`.
 * `InformationTheory.quadraticRelForm`, `InformationTheory.relMatrix`,
   `InformationTheory.dotProduct_relMatrix_mulVec`, `InformationTheory.relMatrixLinearMap`,
   `InformationTheory.quadraticRelMatrixCode`: quadratic form $Q_{\mathbf{c}}$, symmetric polar-form
@@ -43,9 +45,8 @@ This module formalizes the code of quadratic relationships `quadraticRelCode F v
   `InformationTheory.finrank_quadraticRelCode`, `InformationTheory.finrank_quadraticRelMatrixCode`:
   congruence invariance under $\mathrm{GL}_k(\mathbb{F})$ basis change and the exact dimension
   formula in arbitrary characteristic.
-* `InformationTheory.StrictUpperIndex`, `InformationTheory.card_strictUpperIndex`,
-  `InformationTheory.coordsOfSkew`, `InformationTheory.ofStrictUpperLinearMap`: strictly
-  upper-triangular coordinates `i < j` of cardinality `choose s 2` and linear isomorphism with
+* `InformationTheory.coordsOfSkew`, `InformationTheory.ofStrictUpperLinearMap`: strictly
+  upper-triangular coordinates over `TauCeti.FinStrictUpper s` and linear isomorphism with
   alternating matrices via `Matrix.ofStrictUpper`.
 * `Matrix.IsAlternating.pfaffian_two_eq_zero_iff_rank_le_two`: rank-$\le 2$ characterization of
   the $4 \times 4$ Pfaffian `Matrix.IsAlternating.pfaffian`.
@@ -56,6 +57,11 @@ This module formalizes the code of quadratic relationships `quadraticRelCode F v
   $\mathcal{P}_2^+(\mathbf{M})$.
 * `InformationTheory.finrank_quadraticRelMatrixCode_rs_witness`: concrete non-vacuity witness on a
   $4$-dimensional Reed–Solomon evaluation code over $\mathbb{F}_5$.
+
+## References
+
+* Rocco Mora, *On the matrix code of quadratic relationships for a Goppa code*, arXiv:2310.20497
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,51 +78,11 @@ open TauCeti
 
 section QuadraticRel
 
-/-- Ordered index pairs `(i, j) : Fin k × Fin k` with `i ≤ j`, indexing quadratic monomials
-in `k` basis vectors. -/
-abbrev UpperTriIndex (k : ℕ) : Type := {p : Fin k × Fin k // p.1 ≤ p.2}
-
-/-- There are `Nat.choose (k + 1) 2` unordered pairs `i ≤ j` in `Fin k`. -/
-@[simp]
-theorem card_upperTriIndex (k : ℕ) :
-    Fintype.card (UpperTriIndex k) = Nat.choose (k + 1) 2 := by
-  classical
-  induction k with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.choose_succ_succ, add_comm (Nat.choose (n + 1) 1) (Nat.choose (n + 1) 2),
-      ← ih, Nat.choose_one_right]
-    let e : UpperTriIndex (n + 1) ≃ UpperTriIndex n ⊕ Fin (n + 1) :=
-      { toFun := fun ⟨⟨i, j⟩, hij⟩ ↦
-          if hj : (j : ℕ) < n then
-            Sum.inl ⟨⟨⟨i, lt_of_le_of_lt hij hj⟩, ⟨j, hj⟩⟩, hij⟩
-          else
-            Sum.inr i
-        invFun := Sum.elim
-          (fun ⟨⟨i, j⟩, hij⟩ ↦ ⟨⟨i.castSucc, j.castSucc⟩, hij⟩)
-          (fun i ↦ ⟨⟨i, Fin.last n⟩, Fin.le_last i⟩)
-        left_inv := by
-          rintro ⟨⟨i, j⟩, hij⟩
-          by_cases hj : (j : ℕ) < n
-          · simp [hj]
-          · have hjlast : j = Fin.last n := by
-              ext
-              simp only [Fin.val_last]
-              have hjlt : (j : ℕ) < n + 1 := j.isLt
-              omega
-            subst hjlast
-            simp
-        right_inv := by
-          rintro (⟨⟨i, j⟩, hij⟩ | i)
-          · simp [j.isLt]
-          · simp }
-    rw [Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
-
-/-- Linear map evaluating a tuple `c : UpperTriIndex k → F` on the pairwise Schur products
+/-- Linear map evaluating a tuple `c : upperTriangle k → F` on the pairwise Schur products
 `v i * v j` (`i ≤ j`). -/
 def quadraticRelEvalMap (F : Type*) [CommSemiring F] {ι : Type*} {k : ℕ}
-    (v : Fin k → ι → F) : (UpperTriIndex k → F) →ₗ[F] (ι → F) where
-  toFun c := ∑ p : UpperTriIndex k, c p • (v p.1.1 * v p.1.2)
+    (v : Fin k → ι → F) : (upperTriangle k → F) →ₗ[F] (ι → F) where
+  toFun c := ∑ p : upperTriangle k, c p • (v p.val.1 * v p.val.2)
   map_add' c₁ c₂ := by
     ext i
     simp [add_mul, Finset.sum_add_distrib]
@@ -130,13 +96,13 @@ def quadraticRelEvalMap (F : Type*) [CommSemiring F] {ι : Type*} {k : ℕ}
 /-- Evaluation formula for `quadraticRelEvalMap`. -/
 @[simp, grind =]
 theorem quadraticRelEvalMap_apply (F : Type*) [CommSemiring F] {ι : Type*} {k : ℕ}
-    (v : Fin k → ι → F) (c : UpperTriIndex k → F) :
-    quadraticRelEvalMap F v c = ∑ p : UpperTriIndex k, c p • (v p.1.1 * v p.1.2) := (rfl)
+    (v : Fin k → ι → F) (c : upperTriangle k → F) :
+    quadraticRelEvalMap F v c = ∑ p : upperTriangle k, c p • (v p.val.1 * v p.val.2) := (rfl)
 
 /-- The **code of quadratic relationships** `quadraticRelCode F v`
 ($\mathscr{C}_{\mathrm{rel}}(\mathcal{V})$) for an indexed family `v : Fin k → ι → F`. -/
 def quadraticRelCode (F : Type*) [Field F] {ι : Type*} {k : ℕ}
-    (v : Fin k → ι → F) : LinearCode F (UpperTriIndex k) :=
+    (v : Fin k → ι → F) : LinearCode F (upperTriangle k) :=
   LinearMap.ker (quadraticRelEvalMap F v)
 
 /-- Defining equation for `quadraticRelCode`. -/
@@ -145,11 +111,11 @@ theorem quadraticRelCode_def (F : Type*) [Field F] {ι : Type*} {k : ℕ}
     quadraticRelCode F v = LinearMap.ker (quadraticRelEvalMap F v) := (rfl)
 
 /-- Membership in `quadraticRelCode F v` means
-`∑ p : UpperTriIndex k, c p • (v p.1.1 * v p.1.2) = 0`. -/
+`∑ p : upperTriangle k, c p • (v p.1.1 * v p.1.2) = 0`. -/
 @[simp, grind =]
 theorem mem_quadraticRelCode_iff (F : Type*) [Field F] {ι : Type*} {k : ℕ}
-    {v : Fin k → ι → F} {c : UpperTriIndex k → F} :
-    c ∈ quadraticRelCode F v ↔ ∑ p : UpperTriIndex k, c p • (v p.1.1 * v p.1.2) = 0 :=
+    {v : Fin k → ι → F} {c : upperTriangle k → F} :
+    c ∈ quadraticRelCode F v ↔ ∑ p : upperTriangle k, c p • (v p.val.1 * v p.val.2) = 0 :=
   LinearMap.mem_ker
 
 end QuadraticRel
@@ -159,28 +125,28 @@ end QuadraticRel
 section MatrixCode
 
 /-- The quadratic form `Q_c(x) = ∑_{i ≤ j} c_{i,j} x_i x_j` attached to
-`c : UpperTriIndex k → F`. -/
+`c : upperTriangle k → F`. -/
 def quadraticRelForm (F : Type*) [CommSemiring F] {k : ℕ}
-    (c : UpperTriIndex k → F) (x : Fin k → F) : F :=
-  ∑ p : UpperTriIndex k, c p * x p.1.1 * x p.1.2
+    (c : upperTriangle k → F) (x : Fin k → F) : F :=
+  ∑ p : upperTriangle k, c p * x p.val.1 * x p.val.2
 
 /-- Defining equation for `quadraticRelForm`. -/
 theorem quadraticRelForm_def (F : Type*) [CommSemiring F] {k : ℕ}
-    (c : UpperTriIndex k → F) (x : Fin k → F) :
-    quadraticRelForm F c x = ∑ p : UpperTriIndex k, c p * x p.1.1 * x p.1.2 := (rfl)
+    (c : upperTriangle k → F) (x : Fin k → F) :
+    quadraticRelForm F c x = ∑ p : upperTriangle k, c p * x p.val.1 * x p.val.2 := (rfl)
 
 /-- The **polar-form matrix** `relMatrix F c : Matrix (Fin k) (Fin k) F` ($\mathbf{M}_{\mathbf{c}}$)
-associated with `c : UpperTriIndex k → F`: off-diagonal `(i, j)` gets `c_{min i j, max i j}` and
+associated with `c : upperTriangle k → F`: off-diagonal `(i, j)` gets `c_{min i j, max i j}` and
 diagonal `(i, i)` gets `2 * c_{i, i}`. -/
 def relMatrix (F : Type*) [CommRing F] {k : ℕ}
-    (c : UpperTriIndex k → F) : Matrix (Fin k) (Fin k) F :=
+    (c : upperTriangle k → F) : Matrix (Fin k) (Fin k) F :=
   Matrix.of fun i j ↦
     if hlt : i < j then c ⟨(i, j), hlt.le⟩
     else if hgt : j < i then c ⟨(j, i), hgt.le⟩
     else 2 * c ⟨(i, i), le_rfl⟩
 
 /-- Defining equation for `relMatrix`. -/
-theorem relMatrix_def (F : Type*) [CommRing F] {k : ℕ} (c : UpperTriIndex k → F) :
+theorem relMatrix_def (F : Type*) [CommRing F] {k : ℕ} (c : upperTriangle k → F) :
     relMatrix F c = Matrix.of fun i j ↦
       if hlt : i < j then c ⟨(i, j), hlt.le⟩
       else if hgt : j < i then c ⟨(j, i), hgt.le⟩
@@ -189,26 +155,26 @@ theorem relMatrix_def (F : Type*) [CommRing F] {k : ℕ} (c : UpperTriIndex k �
 /-- Strict upper-triangular entry of `relMatrix F c`. -/
 @[simp]
 theorem relMatrix_apply_of_lt (F : Type*) [CommRing F] {k : ℕ}
-    (c : UpperTriIndex k → F) {i j : Fin k} (hij : i < j) :
+    (c : upperTriangle k → F) {i j : Fin k} (hij : i < j) :
     relMatrix F c i j = c ⟨(i, j), hij.le⟩ := by
   simp [relMatrix_def, hij]
 
 /-- Strict lower-triangular entry of `relMatrix F c`. -/
 @[simp]
 theorem relMatrix_apply_of_gt (F : Type*) [CommRing F] {k : ℕ}
-    (c : UpperTriIndex k → F) {i j : Fin k} (hji : j < i) :
+    (c : upperTriangle k → F) {i j : Fin k} (hji : j < i) :
     relMatrix F c i j = c ⟨(j, i), hji.le⟩ := by
   simp [relMatrix_def, not_lt.mpr hji.le, hji]
 
 /-- Diagonal entry of `relMatrix F c`. -/
 @[simp]
 theorem relMatrix_apply_diag (F : Type*) [CommRing F] {k : ℕ}
-    (c : UpperTriIndex k → F) (i : Fin k) :
+    (c : upperTriangle k → F) (i : Fin k) :
     relMatrix F c i i = 2 * c ⟨(i, i), le_rfl⟩ := by
   simp [relMatrix_def]
 
 /-- Every polar-form matrix `relMatrix F c` is symmetric. -/
-theorem relMatrix_isSymm (F : Type*) [CommRing F] {k : ℕ} (c : UpperTriIndex k → F) :
+theorem relMatrix_isSymm (F : Type*) [CommRing F] {k : ℕ} (c : upperTriangle k → F) :
     (relMatrix F c).IsSymm := by
   ext i j
   rcases lt_trichotomy i j with hij | rfl | hji
@@ -218,70 +184,70 @@ theorem relMatrix_isSymm (F : Type*) [CommRing F] {k : ℕ} (c : UpperTriIndex k
 
 /-- Over a ring of characteristic `2`, every polar-form matrix has zero diagonal. -/
 theorem relMatrix_diag_eq_zero_of_charP_two (F : Type*) [CommRing F] [CharP F 2] {k : ℕ}
-    (c : UpperTriIndex k → F) (i : Fin k) :
+    (c : upperTriangle k → F) (i : Fin k) :
     relMatrix F c i i = 0 := by
   have h2 : (2 : F) = 0 := CharP.cast_eq_zero F 2
   rw [relMatrix_apply_diag, h2, zero_mul]
 
 private lemma upperTri_swap_inj {k : ℕ} {q₁ q₂ : Fin k × Fin k}
     {hq₁ : q₁.2 ≤ q₁.1} {hq₂ : q₂.2 ≤ q₂.1}
-    (h : (⟨(q₁.2, q₁.1), hq₁⟩ : UpperTriIndex k) = ⟨(q₂.2, q₂.1), hq₂⟩) : q₁ = q₂ :=
+    (h : (⟨(q₁.2, q₁.1), hq₁⟩ : upperTriangle k) = ⟨(q₂.2, q₂.1), hq₂⟩) : q₁ = q₂ :=
   Prod.ext (congrArg Prod.snd (congrArg Subtype.val h))
     (congrArg Prod.fst (congrArg Subtype.val h))
 
 private theorem sum_filter_gt_eq_upperTri {R : Type*} [AddCommMonoid R] {k : ℕ}
-    (f : UpperTriIndex k → R) (g : Fin k × Fin k → R)
+    (f : upperTriangle k → R) (g : Fin k × Fin k → R)
     (hg : ∀ q : Fin k × Fin k, (hq : q.2 < q.1) → g q = f ⟨(q.2, q.1), hq.le⟩) :
     (∑ q ∈ Finset.univ.filter fun q : Fin k × Fin k ↦ q.2 < q.1, g q) =
-      ∑ p : UpperTriIndex k, if p.1.1 = p.1.2 then 0 else f p := by
+      ∑ p : upperTriangle k, if p.val.1 = p.val.2 then 0 else f p := by
   have hsplit :
-      (∑ p : UpperTriIndex k, if p.1.1 = p.1.2 then (0 : R) else f p) =
-        ∑ p ∈ Finset.univ.filter (fun p : UpperTriIndex k ↦ p.1.1 < p.1.2), f p := by
+      (∑ p : upperTriangle k, if p.val.1 = p.val.2 then (0 : R) else f p) =
+        ∑ p ∈ Finset.univ.filter (fun p : upperTriangle k ↦ p.val.1 < p.val.2), f p := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    by_cases heq : p.1.1 = p.1.2
+    by_cases heq : p.val.1 = p.val.2
     · simp [heq]
-    · simp [heq, lt_of_le_of_ne p.2 heq]
+    · simp [heq, lt_of_le_of_ne p.property heq]
   rw [hsplit]
   refine Finset.sum_bij (fun q hq ↦ ⟨(q.2, q.1), (Finset.mem_filter.1 hq).2.le⟩)
     (fun q hq ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hq).2⟩)
     (fun _ _ _ _ h ↦ upperTri_swap_inj h)
-    (fun p hp ↦ ⟨(p.1.2, p.1.1),
+    (fun p hp ↦ ⟨(p.val.2, p.val.1),
       Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩, rfl⟩)
     (fun q hq ↦ hg q (Finset.mem_filter.1 hq).2)
 
 private theorem sum_filter_le_eq_upperTri {R : Type*} [AddCommMonoid R] {k : ℕ}
-    (f : UpperTriIndex k → R) (g : Fin k × Fin k → R)
+    (f : upperTriangle k → R) (g : Fin k × Fin k → R)
     (hg : ∀ q : Fin k × Fin k, (hq : q.1 ≤ q.2) → g q = f ⟨q, hq⟩) :
     (∑ q ∈ Finset.univ.filter fun q : Fin k × Fin k ↦ q.1 ≤ q.2, g q) =
-      ∑ p : UpperTriIndex k, f p :=
+      ∑ p : upperTriangle k, f p :=
   Finset.sum_bij (fun q hq ↦ ⟨q, (Finset.mem_filter.1 hq).2⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun p _ ↦ ⟨p.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, p.2⟩, rfl⟩)
+    (fun p _ ↦ ⟨p.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, p.property⟩, rfl⟩)
     (fun q hq ↦ hg q (Finset.mem_filter.1 hq).2)
 
 /-- **Polar-form bilinear identity**: for all `w, z : Fin k → F`,
 `w ⬝ᵥ (relMatrix F c *ᵥ z)` equals
 `quadraticRelForm F c (w + z) - quadraticRelForm F c w - quadraticRelForm F c z`. -/
 theorem dotProduct_relMatrix_mulVec (F : Type*) [CommRing F] {k : ℕ}
-    (c : UpperTriIndex k → F) (w z : Fin k → F) :
+    (c : upperTriangle k → F) (w z : Fin k → F) :
     w ⬝ᵥ (relMatrix F c *ᵥ z) =
       quadraticRelForm F c (w + z) - quadraticRelForm F c w - quadraticRelForm F c z := by
   classical
   simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, quadraticRelForm_def, Pi.add_apply,
     ← Finset.sum_sub_distrib]
   have hrhs :
-      ∑ p : UpperTriIndex k, (c p * (w p.1.1 + z p.1.1) * (w p.1.2 + z p.1.2) -
-          c p * w p.1.1 * w p.1.2 - c p * z p.1.1 * z p.1.2) =
-        ∑ p : UpperTriIndex k, if p.1.1 = p.1.2 then w p.1.1 * ((2 * c p) * z p.1.1)
-          else w p.1.1 * (c p * z p.1.2) + w p.1.2 * (c p * z p.1.1) :=
+      ∑ p : upperTriangle k, (c p * (w p.val.1 + z p.val.1) * (w p.val.2 + z p.val.2) -
+          c p * w p.val.1 * w p.val.2 - c p * z p.val.1 * z p.val.2) =
+        ∑ p : upperTriangle k, if p.val.1 = p.val.2 then w p.val.1 * ((2 * c p) * z p.val.1)
+          else w p.val.1 * (c p * z p.val.2) + w p.val.2 * (c p * z p.val.1) :=
     Finset.sum_congr rfl fun p _ ↦ by split_ifs with heq <;> [rw [heq]; skip] <;> ring
-  have hgt := sum_filter_gt_eq_upperTri (k := k) (fun p ↦ w p.1.2 * (c p * z p.1.1))
+  have hgt := sum_filter_gt_eq_upperTri (k := k) (fun p ↦ w p.val.2 * (c p * z p.val.1))
     (fun q ↦ w q.1 * (relMatrix F c q.1 q.2 * z q.2))
     (fun q hq ↦ by rw [relMatrix_apply_of_gt F c hq])
   have hle := sum_filter_le_eq_upperTri (k := k)
-    (fun p ↦ if p.1.1 = p.1.2 then w p.1.1 * ((2 * c p) * z p.1.1)
-      else w p.1.1 * (c p * z p.1.2))
+    (fun p ↦ if p.val.1 = p.val.2 then w p.val.1 * ((2 * c p) * z p.val.1)
+      else w p.val.1 * (c p * z p.val.2))
     (fun q ↦ w q.1 * (relMatrix F c q.1 q.2 * z q.2))
     (fun q hle_q ↦ by
       by_cases heq : q.1 = q.2
@@ -289,8 +255,8 @@ theorem dotProduct_relMatrix_mulVec (F : Type*) [CommRing F] {k : ℕ}
       · simp [heq, relMatrix_apply_of_lt F c (lt_of_le_of_ne hle_q heq)])
   have hlhs :
       (∑ i : Fin k, ∑ j : Fin k, w i * (relMatrix F c i j * z j)) =
-        ∑ p : UpperTriIndex k, if p.1.1 = p.1.2 then w p.1.1 * ((2 * c p) * z p.1.1)
-          else w p.1.1 * (c p * z p.1.2) + w p.1.2 * (c p * z p.1.1) := by
+        ∑ p : upperTriangle k, if p.val.1 = p.val.2 then w p.val.1 * ((2 * c p) * z p.val.1)
+          else w p.val.1 * (c p * z p.val.2) + w p.val.2 * (c p * z p.val.1) := by
     rw [← Fintype.sum_prod_type',
       ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun q : Fin k × Fin k ↦ q.1 ≤ q.2)]
     have hnotle :
@@ -303,10 +269,10 @@ theorem dotProduct_relMatrix_mulVec (F : Type*) [CommRing F] {k : ℕ}
     exact Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> ring
   exact hlhs.trans hrhs.symm
 
-/-- Linear map sending quadratic relation coefficients `c : UpperTriIndex k → F` to the
+/-- Linear map sending quadratic relation coefficients `c : upperTriangle k → F` to the
 symmetric polar-form matrix `relMatrix F c`. -/
 def relMatrixLinearMap (F : Type*) [CommRing F] (k : ℕ) :
-    (UpperTriIndex k → F) →ₗ[F] Matrix (Fin k) (Fin k) F where
+    (upperTriangle k → F) →ₗ[F] Matrix (Fin k) (Fin k) F where
   toFun := relMatrix F
   map_add' c₁ c₂ := by
     ext i j
@@ -324,7 +290,7 @@ def relMatrixLinearMap (F : Type*) [CommRing F] (k : ℕ) :
 /-- Evaluation formula for `relMatrixLinearMap`. -/
 @[simp]
 theorem relMatrixLinearMap_apply (F : Type*) [CommRing F] (k : ℕ)
-    (c : UpperTriIndex k → F) :
+    (c : upperTriangle k → F) :
     relMatrixLinearMap F k c = relMatrix F c := (rfl)
 
 /-- The **matrix code of quadratic relationships** `quadraticRelMatrixCode F v`
@@ -381,21 +347,21 @@ theorem congruenceLinearMap_apply (F : Type*) [CommRing F] {k : ℕ}
     congruenceLinearMap F P M = Pᵀ * M * P := (rfl)
 
 private def pullbackRelCoeffs {F : Type*} [CommRing F] {k : ℕ}
-    (P : Matrix (Fin k) (Fin k) F) (c : UpperTriIndex k → F) : UpperTriIndex k → F :=
+    (P : Matrix (Fin k) (Fin k) F) (c : upperTriangle k → F) : upperTriangle k → F :=
   fun q ↦
-    if q.1.1 = q.1.2 then ∑ p : UpperTriIndex k, c p * P p.1.1 q.1.1 * P p.1.2 q.1.1
+    if q.val.1 = q.val.2 then ∑ p : upperTriangle k, c p * P p.val.1 q.val.1 * P p.val.2 q.val.1
     else
-      ∑ p : UpperTriIndex k,
-        c p * (P p.1.1 q.1.1 * P p.1.2 q.1.2 + P p.1.1 q.1.2 * P p.1.2 q.1.1)
+      ∑ p : upperTriangle k,
+        c p * (P p.val.1 q.val.1 * P p.val.2 q.val.2 + P p.val.1 q.val.2 * P p.val.2 q.val.1)
 
 private theorem relMatrix_pullbackRelCoeffs {F : Type*} [CommRing F] {k : ℕ}
-    (P : Matrix (Fin k) (Fin k) F) (c : UpperTriIndex k → F) :
+    (P : Matrix (Fin k) (Fin k) F) (c : upperTriangle k → F) :
     relMatrix F (pullbackRelCoeffs P c) = Pᵀ * relMatrix F c * P := by
   ext r s
   have hmul : (Pᵀ * relMatrix F c * P) r s =
-      ∑ p : UpperTriIndex k,
-        if p.1.1 = p.1.2 then 2 * c p * P p.1.1 r * P p.1.1 s
-        else c p * (P p.1.1 r * P p.1.2 s + P p.1.2 r * P p.1.1 s) := by
+      ∑ p : upperTriangle k,
+        if p.val.1 = p.val.2 then 2 * c p * P p.val.1 r * P p.val.1 s
+        else c p * (P p.val.1 r * P p.val.2 s + P p.val.2 r * P p.val.1 s) := by
     have hmul_assoc : (Pᵀ * relMatrix F c * P) r s =
         ∑ q : Fin k × Fin k, P q.1 r * relMatrix F c q.1 q.2 * P q.2 s := by
       simp only [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
@@ -411,12 +377,12 @@ private theorem relMatrix_pullbackRelCoeffs {F : Type*} [CommRing F] {k : ℕ}
       ext q
       simp [not_le]
     have hgt := sum_filter_gt_eq_upperTri (k := k)
-      (fun p ↦ c p * (P p.1.2 r * P p.1.1 s))
+      (fun p ↦ c p * (P p.val.2 r * P p.val.1 s))
       (fun q ↦ P q.1 r * relMatrix F c q.1 q.2 * P q.2 s)
       (fun q hq ↦ by rw [relMatrix_apply_of_gt F c hq]; ring)
     have hle := sum_filter_le_eq_upperTri (k := k)
-      (fun p ↦ if p.1.1 = p.1.2 then 2 * c p * P p.1.1 r * P p.1.1 s
-        else c p * (P p.1.1 r * P p.1.2 s))
+      (fun p ↦ if p.val.1 = p.val.2 then 2 * c p * P p.val.1 r * P p.val.1 s
+        else c p * (P p.val.1 r * P p.val.2 s))
       (fun q ↦ P q.1 r * relMatrix F c q.1 q.2 * P q.2 s)
       (fun q hle_q ↦ by
         by_cases heq : q.1 = q.2
@@ -444,7 +410,7 @@ private theorem relMatrix_pullbackRelCoeffs {F : Type*} [CommRing F] {k : ℕ}
 private theorem pullbackRelCoeffs_mem_quadraticRelCode {F : Type*} [Field F] {ι : Type*} {k : ℕ}
     {v w : Fin k → ι → F} {P : Matrix (Fin k) (Fin k) F}
     (hw : Matrix.of w = P * Matrix.of v)
-    {d : UpperTriIndex k → F} (hd : d ∈ quadraticRelCode F w) :
+    {d : upperTriangle k → F} (hd : d ∈ quadraticRelCode F w) :
     pullbackRelCoeffs P d ∈ quadraticRelCode F v := by
   rw [mem_quadraticRelCode_iff] at hd ⊢
   have hw_row : ∀ q : Fin k, w q = ∑ i : Fin k, P q i • v i := by
@@ -452,59 +418,59 @@ private theorem pullbackRelCoeffs_mem_quadraticRelCode {F : Type*} [Field F] {ι
     simpa [Matrix.mul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
       congrFun (congrFun hw q) x
   have hexpand :
-      (∑ q : UpperTriIndex k, d q • (w q.1.1 * w q.1.2)) =
-        ∑ p : UpperTriIndex k, pullbackRelCoeffs P d p • (v p.1.1 * v p.1.2) := by
+      (∑ q : upperTriangle k, d q • (w q.val.1 * w q.val.2)) =
+        ∑ p : upperTriangle k, pullbackRelCoeffs P d p • (v p.val.1 * v p.val.2) := by
     ext x
     simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
-    have hsub : ∀ q : UpperTriIndex k,
-        d q * (w q.1.1 x * w q.1.2 x) =
-          ∑ i : Fin k, ∑ j : Fin k, d q * P q.1.1 i * P q.1.2 j * (v i x * v j x) := by
+    have hsub : ∀ q : upperTriangle k,
+        d q * (w q.val.1 x * w q.val.2 x) =
+          ∑ i : Fin k, ∑ j : Fin k, d q * P q.val.1 i * P q.val.2 j * (v i x * v j x) := by
       intro q
-      rw [hw_row q.1.1, hw_row q.1.2]
+      rw [hw_row q.val.1, hw_row q.val.2]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      calc d q * ((∑ i : Fin k, P q.1.1 i * v i x) * (∑ j : Fin k, P q.1.2 j * v j x))
-          = ∑ i : Fin k, d q * (P q.1.1 i * v i x * ∑ j : Fin k, P q.1.2 j * v j x) := by
+      calc d q * ((∑ i : Fin k, P q.val.1 i * v i x) * (∑ j : Fin k, P q.val.2 j * v j x))
+          = ∑ i : Fin k, d q * (P q.val.1 i * v i x * ∑ j : Fin k, P q.val.2 j * v j x) := by
             rw [Finset.sum_mul, Finset.mul_sum]
-        _ = ∑ i : Fin k, ∑ j : Fin k, d q * P q.1.1 i * P q.1.2 j * (v i x * v j x) :=
+        _ = ∑ i : Fin k, ∑ j : Fin k, d q * P q.val.1 i * P q.val.2 j * (v i x * v j x) :=
             Finset.sum_congr rfl fun i _ ↦ by
               rw [Finset.mul_sum, Finset.mul_sum]
               exact Finset.sum_congr rfl fun j _ ↦ by ring
     simp_rw [hsub]
     rw [Finset.sum_comm]
     have hswap :
-        (∑ i : Fin k, ∑ q : UpperTriIndex k, ∑ j : Fin k,
-            d q * P q.1.1 i * P q.1.2 j * (v i x * v j x)) =
-          ∑ r : Fin k × Fin k, ∑ q : UpperTriIndex k,
-            d q * P q.1.1 r.1 * P q.1.2 r.2 * (v r.1 x * v r.2 x) := by
+        (∑ i : Fin k, ∑ q : upperTriangle k, ∑ j : Fin k,
+            d q * P q.val.1 i * P q.val.2 j * (v i x * v j x)) =
+          ∑ r : Fin k × Fin k, ∑ q : upperTriangle k,
+            d q * P q.val.1 r.1 * P q.val.2 r.2 * (v r.1 x * v r.2 x) := by
       have hs1 : ∀ i : Fin k,
-          (∑ q : UpperTriIndex k, ∑ j : Fin k, d q * P q.1.1 i * P q.1.2 j * (v i x * v j x)) =
-            ∑ j : Fin k, ∑ q : UpperTriIndex k,
-              d q * P q.1.1 i * P q.1.2 j * (v i x * v j x) :=
+          (∑ q : upperTriangle k, ∑ j : Fin k, d q * P q.val.1 i * P q.val.2 j * (v i x * v j x)) =
+            ∑ j : Fin k, ∑ q : upperTriangle k,
+              d q * P q.val.1 i * P q.val.2 j * (v i x * v j x) :=
         fun _ ↦ Finset.sum_comm
       simp_rw [hs1]
       rw [← Fintype.sum_prod_type']
     have hpart :
         (∑ r : Fin k × Fin k,
-          (∑ q : UpperTriIndex k, d q * P q.1.1 r.1 * P q.1.2 r.2 * (v r.1 x * v r.2 x))) =
+          (∑ q : upperTriangle k, d q * P q.val.1 r.1 * P q.val.2 r.2 * (v r.1 x * v r.2 x))) =
           (∑ r ∈ Finset.univ.filter fun r : Fin k × Fin k ↦ r.1 ≤ r.2,
-            ∑ q : UpperTriIndex k, d q * P q.1.1 r.1 * P q.1.2 r.2 * (v r.1 x * v r.2 x)) +
+            ∑ q : upperTriangle k, d q * P q.val.1 r.1 * P q.val.2 r.2 * (v r.1 x * v r.2 x)) +
           (∑ r ∈ Finset.univ.filter fun r : Fin k × Fin k ↦ r.2 < r.1,
-            ∑ q : UpperTriIndex k, d q * P q.1.1 r.1 * P q.1.2 r.2 * (v r.1 x * v r.2 x)) := by
+            ∑ q : upperTriangle k, d q * P q.val.1 r.1 * P q.val.2 r.2 * (v r.1 x * v r.2 x)) := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin k × Fin k ↦ r.1 ≤ r.2)]
       congr 2
       ext r
       simp [not_le]
     have hgt := sum_filter_gt_eq_upperTri (k := k)
-      (fun p ↦ (∑ q : UpperTriIndex k, d q * (P q.1.1 p.1.2 * P q.1.2 p.1.1)) *
-        (v p.1.1 x * v p.1.2 x))
-      (fun r ↦ ∑ q : UpperTriIndex k, d q * P q.1.1 r.1 * P q.1.2 r.2 * (v r.1 x * v r.2 x))
+      (fun p ↦ (∑ q : upperTriangle k, d q * (P q.val.1 p.val.2 * P q.val.2 p.val.1)) *
+        (v p.val.1 x * v p.val.2 x))
+      (fun r ↦ ∑ q : upperTriangle k, d q * P q.val.1 r.1 * P q.val.2 r.2 * (v r.1 x * v r.2 x))
       (fun r _ ↦ by
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun q _ ↦ by ring)
     have hle := sum_filter_le_eq_upperTri (k := k)
-      (fun p ↦ (∑ q : UpperTriIndex k, d q * (P q.1.1 p.1.1 * P q.1.2 p.1.2)) *
-        (v p.1.1 x * v p.1.2 x))
-      (fun r ↦ ∑ q : UpperTriIndex k, d q * P q.1.1 r.1 * P q.1.2 r.2 * (v r.1 x * v r.2 x))
+      (fun p ↦ (∑ q : upperTriangle k, d q * (P q.val.1 p.val.1 * P q.val.2 p.val.2)) *
+        (v p.val.1 x * v p.val.2 x))
+      (fun r ↦ ∑ q : upperTriangle k, d q * P q.val.1 r.1 * P q.val.2 r.2 * (v r.1 x * v r.2 x))
       (fun r _ ↦ by
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun q _ ↦ by ring)
@@ -632,15 +598,17 @@ theorem finrank_quadraticRelCode (F : Type*) [Field F] {ι : Type*} {k : ℕ}
       Nat.choose (k + 1) 2 -
         Module.finrank F (LinearCode.schurSquare (Submodule.span F (Set.range v))) := by
   classical
+  have hcard : Fintype.card (upperTriangle k) = Nat.choose (k + 1) 2 := by
+    rw [TauCeti.card_upperTriangle, Nat.choose_two_right, Nat.add_sub_cancel, mul_comm]
   have h := (quadraticRelEvalMap F v).finrank_range_add_finrank_ker
-  rw [Module.finrank_fintype_fun_eq_card, card_upperTriIndex,
+  rw [Module.finrank_fintype_fun_eq_card, hcard,
     range_quadraticRelEvalMap_eq_schurSquare, ← quadraticRelCode_def] at h
   have hfin : Module.finrank F
       (LinearCode.schurSquare (Submodule.span F (Set.range v))) ≤ Nat.choose (k + 1) 2 := by
     rw [← range_quadraticRelEvalMap_eq_schurSquare]
     calc Module.finrank F (LinearMap.range (quadraticRelEvalMap F v))
-        ≤ Module.finrank F (UpperTriIndex k → F) := LinearMap.finrank_range_le _
-      _ = Nat.choose (k + 1) 2 := by rw [Module.finrank_fintype_fun_eq_card, card_upperTriIndex]
+        ≤ Module.finrank F (upperTriangle k → F) := LinearMap.finrank_range_le _
+      _ = Nat.choose (k + 1) 2 := by rw [Module.finrank_fintype_fun_eq_card, hcard]
   omega
 
 private theorem linearIndependent_sq_of_charP_two {F ι : Type*} [Field F] [CharP F 2]
@@ -687,28 +655,28 @@ theorem finrank_quadraticRelMatrixCode_eq_finrank_quadraticRelCode (F : Type*) [
     set d := c₁ - c₂
     by_cases h2 : (2 : F) = 0
     · have : CharP F 2 := (CharP.charP_iff_prime_eq_zero Nat.prime_two).2 h2
-      have hoff : ∀ p : UpperTriIndex k, p.1.1 < p.1.2 → d p = 0 := by
+      have hoff : ∀ p : upperTriangle k, p.val.1 < p.val.2 → d p = 0 := by
         intro p hp
-        have h := congrFun (congrFun hsub_mat p.1.1) p.1.2
+        have h := congrFun (congrFun hsub_mat p.val.1) p.val.2
         simpa [relMatrix_apply_of_lt F d hp] using h
       rw [mem_quadraticRelCode_iff] at hsub_mem
       have hdiag_sum : ∑ i : Fin k, d ⟨(i, i), le_rfl⟩ • (v i * v i) = 0 := by
         rw [← hsub_mem]
         have hdiag_only :
-            (∑ p : UpperTriIndex k, d p • (v p.1.1 * v p.1.2)) =
-              ∑ p ∈ Finset.univ.filter fun p : UpperTriIndex k ↦ p.1.1 = p.1.2,
-                d p • (v p.1.1 * v p.1.2) := by
+            (∑ p : upperTriangle k, d p • (v p.val.1 * v p.val.2)) =
+              ∑ p ∈ Finset.univ.filter fun p : upperTriangle k ↦ p.val.1 = p.val.2,
+                d p • (v p.val.1 * v p.val.2) := by
           rw [Finset.sum_filter]
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           split_ifs with hp
           · rfl
-          · rw [hoff p (lt_of_le_of_ne p.2 hp), zero_smul]
+          · rw [hoff p (lt_of_le_of_ne p.property hp), zero_smul]
         rw [hdiag_only]
         exact Finset.sum_bij (fun i _ ↦ ⟨(i, i), le_rfl⟩)
           (fun _ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩)
           (fun _ _ _ _ h ↦ congrArg Prod.fst (congrArg Subtype.val h))
           (fun p hp ↦ by
-            have heq : p.1.1 = p.1.2 := (Finset.mem_filter.1 hp).2
+            have heq : p.val.1 = p.val.2 := (Finset.mem_filter.1 hp).2
             obtain ⟨⟨i, j⟩, hij⟩ := p
             dsimp only at heq; subst heq
             exact ⟨i, Finset.mem_univ i, rfl⟩)
@@ -717,22 +685,22 @@ theorem finrank_quadraticRelMatrixCode_eq_finrank_quadraticRelCode (F : Type*) [
       have hdiag : ∀ i : Fin k, d ⟨(i, i), le_rfl⟩ = 0 :=
         Fintype.linearIndependent_iff.1 hli_sq (fun i ↦ d ⟨(i, i), le_rfl⟩) hdiag_sum
       ext p
-      by_cases heq : p.1.1 = p.1.2
+      by_cases heq : p.val.1 = p.val.2
       · obtain ⟨⟨i, j⟩, hij⟩ := p
         dsimp only at heq
         subst heq
         exact hdiag i
-      · exact hoff p (lt_of_le_of_ne p.2 heq)
+      · exact hoff p (lt_of_le_of_ne p.property heq)
     · ext p
-      by_cases heq : p.1.1 = p.1.2
+      by_cases heq : p.val.1 = p.val.2
       · obtain ⟨⟨i, j⟩, hij⟩ := p
         dsimp only at heq
         subst heq
         have h := congrFun (congrFun hsub_mat i) i
         rw [relMatrix_apply_diag, Matrix.zero_apply, mul_eq_zero] at h
         exact h.resolve_left h2
-      · have hlt : p.1.1 < p.1.2 := lt_of_le_of_ne p.2 heq
-        have h := congrFun (congrFun hsub_mat p.1.1) p.1.2
+      · have hlt : p.val.1 < p.val.2 := lt_of_le_of_ne p.property heq
+        have h := congrFun (congrFun hsub_mat p.val.1) p.val.2
         simpa [relMatrix_apply_of_lt F d hlt] using h
   exact (LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).symm.finrank_eq
 
@@ -768,64 +736,21 @@ theorem isAlternating_of_mem_quadraticRelMatrixCode (F : Type*) [Field F] [CharP
 
 section PfaffianIdeals
 
-/-- Strictly upper-triangular index pairs `(i, j) : Fin s × Fin s` with `i < j`, indexing the
-`Nat.choose s 2` independent coordinates of an alternating `s × s` matrix. -/
-abbrev StrictUpperIndex (s : ℕ) : Type := {p : Fin s × Fin s // p.1 < p.2}
-
-/-- There are `Nat.choose s 2` strictly upper-triangular pairs `i < j` in `Fin s`. -/
-@[simp]
-theorem card_strictUpperIndex (s : ℕ) :
-    Fintype.card (StrictUpperIndex s) = Nat.choose s 2 := by
-  classical
-  induction s with
-  | zero => simp
-  | succ n ih =>
-    rw [Nat.choose_succ_succ, add_comm (Nat.choose n 1) (Nat.choose n 2), ← ih,
-      Nat.choose_one_right]
-    let e : StrictUpperIndex (n + 1) ≃ StrictUpperIndex n ⊕ Fin n :=
-      { toFun := fun ⟨⟨i, j⟩, hij⟩ ↦
-          if hj : (j : ℕ) < n then
-            Sum.inl ⟨⟨⟨i, lt_trans hij hj⟩, ⟨j, hj⟩⟩, hij⟩
-          else
-            Sum.inr ⟨i, by
-              have hjlt : (j : ℕ) < n + 1 := j.isLt
-              have hij' : (i : ℕ) < (j : ℕ) := hij
-              omega⟩
-        invFun := Sum.elim
-          (fun ⟨⟨i, j⟩, hij⟩ ↦ ⟨⟨i.castSucc, j.castSucc⟩, hij⟩)
-          (fun i ↦ ⟨⟨i.castSucc, Fin.last n⟩, Fin.castSucc_lt_last i⟩)
-        left_inv := by
-          rintro ⟨⟨i, j⟩, hij⟩
-          by_cases hj : (j : ℕ) < n
-          · simp [hj]
-          · have hjlast : j = Fin.last n := by
-              ext
-              have hjlt : (j : ℕ) < n + 1 := j.isLt
-              simp only [Fin.val_last]
-              omega
-            subst hjlast
-            simp
-        right_inv := by
-          rintro (⟨⟨i, j⟩, hij⟩ | i)
-          · simp [j.isLt]
-          · simp }
-    rw [Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
-
 /-- Extract the strictly upper-triangular coordinate vector of an `s × s` matrix. -/
 def coordsOfSkew {R : Type*} {s : ℕ} (M : Matrix (Fin s) (Fin s) R) :
-    StrictUpperIndex s → R :=
-  fun p ↦ M p.1.1 p.1.2
+    FinStrictUpper s → R :=
+  fun p ↦ M p.val.1 p.val.2
 
 /-- Evaluation of `coordsOfSkew M`. -/
 @[simp]
 theorem coordsOfSkew_apply {R : Type*} {s : ℕ} (M : Matrix (Fin s) (Fin s) R)
-    (p : StrictUpperIndex s) :
-    coordsOfSkew M p = M p.1.1 p.1.2 := (rfl)
+    (p : FinStrictUpper s) :
+    coordsOfSkew M p = M p.val.1 p.val.2 := (rfl)
 
 /-- Recovering strictly upper-triangular coordinates from `Matrix.ofStrictUpper v`. -/
 @[simp]
 theorem coordsOfSkew_ofStrictUpper {R : Type*} [AddGroup R] {s : ℕ}
-    (v : StrictUpperIndex s → R) :
+    (v : FinStrictUpper s → R) :
     coordsOfSkew (Matrix.ofStrictUpper v) = v := by
   ext p
   exact Matrix.ofStrictUpper_apply_of_lt v p
@@ -836,10 +761,10 @@ theorem ofStrictUpper_coordsOfSkew {R : Type*} [AddGroup R] {s : ℕ}
     Matrix.ofStrictUpper (coordsOfSkew M) = M :=
   hM.ofStrictUpper_eq
 
-/-- `R`-linear map `(StrictUpperIndex s → R) →ₗ[R] Matrix (Fin s) (Fin s) R` induced by
+/-- `R`-linear map `(FinStrictUpper s → R) →ₗ[R] Matrix (Fin s) (Fin s) R` induced by
 `Matrix.ofStrictUpper`. -/
 def ofStrictUpperLinearMap (R : Type*) [CommRing R] (s : ℕ) :
-    (StrictUpperIndex s → R) →ₗ[R] Matrix (Fin s) (Fin s) R where
+    (FinStrictUpper s → R) →ₗ[R] Matrix (Fin s) (Fin s) R where
   toFun := Matrix.ofStrictUpper
   map_add' v₁ v₂ := Matrix.ofStrictUpper_add v₁ v₂
   map_smul' a v := by
@@ -852,7 +777,7 @@ def ofStrictUpperLinearMap (R : Type*) [CommRing R] (s : ℕ) :
 /-- Evaluation formula for `ofStrictUpperLinearMap`. -/
 @[simp]
 theorem ofStrictUpperLinearMap_apply (R : Type*) [CommRing R] (s : ℕ)
-    (v : StrictUpperIndex s → R) :
+    (v : FinStrictUpper s → R) :
     ofStrictUpperLinearMap R s v = Matrix.ofStrictUpper v := (rfl)
 
 end PfaffianIdeals
@@ -988,9 +913,9 @@ open TauCeti
 section Ideals
 
 /-- The **generic alternating/skew-symmetric `s × s` matrix** over
-`MvPolynomial (StrictUpperIndex s) R`. -/
+`MvPolynomial (FinStrictUpper s) R`. -/
 def genericSkewMatrix (R : Type*) [CommRing R] (s : ℕ) :
-    Matrix (Fin s) (Fin s) (MvPolynomial (StrictUpperIndex s) R) :=
+    Matrix (Fin s) (Fin s) (MvPolynomial (FinStrictUpper s) R) :=
   Matrix.ofStrictUpper MvPolynomial.X
 
 /-- `genericSkewMatrix R s` is alternating. -/
@@ -1012,7 +937,7 @@ theorem map_aeval_genericSkewMatrix {R K : Type*} [CommRing R] [CommRing K] [Alg
 /-- The **rank-2 Pfaffian ideal** `pfaffian2Ideal R s` ($\mathcal{P}_2(\mathbf{M})$), generated by
 the $4 \times 4$ principal Pfaffians of `genericSkewMatrix R s`. -/
 def pfaffian2Ideal (R : Type*) [CommRing R] (s : ℕ) :
-    Ideal (MvPolynomial (StrictUpperIndex s) R) :=
+    Ideal (MvPolynomial (FinStrictUpper s) R) :=
   Ideal.span (Set.range fun f : Fin (2 * 2) ↪o Fin s ↦
     ((isAlternating_genericSkewMatrix R s).submatrix f).pfaffian)
 
@@ -1022,7 +947,7 @@ theorem pfaffian2Ideal_def (R : Type*) [CommRing R] (s : ℕ) :
       ((isAlternating_genericSkewMatrix R s).submatrix f).pfaffian) := (rfl)
 
 private lemma aeval_submatrix_pfaffian {F K : Type*} [Field F] [Field K] [Algebra F K]
-    {s : ℕ} (x : StrictUpperIndex s → K) (f : Fin (2 * 2) ↪o Fin s) :
+    {s : ℕ} (x : FinStrictUpper s → K) (f : Fin (2 * 2) ↪o Fin s) :
     MvPolynomial.aeval x (((isAlternating_genericSkewMatrix F s).submatrix f).pfaffian) =
       ((Matrix.isAlternating_ofStrictUpper x).submatrix f).pfaffian := by
   have hsub : ((genericSkewMatrix F s).submatrix f f).map (MvPolynomial.aeval x) =
@@ -1042,11 +967,11 @@ private lemma aeval_submatrix_pfaffian {F K : Type*} [Field F] [Field K] [Algebr
     fun a b ↦ congrFun (congrFun hsub a) b
   simp only [hentry]
 
-/-- A coordinate vector `x : StrictUpperIndex s → K` lies in the zero locus of `pfaffian2Ideal F s`
+/-- A coordinate vector `x : FinStrictUpper s → K` lies in the zero locus of `pfaffian2Ideal F s`
 if and only if every $4 \times 4$ principal submatrix of `Matrix.ofStrictUpper x` has vanishing
 Pfaffian (equivalently, rank at most `2`). -/
 theorem mem_zeroLocus_pfaffian2Ideal_iff {F K : Type*} [Field F] [Field K] [Algebra F K]
-    {s : ℕ} {x : StrictUpperIndex s → K} :
+    {s : ℕ} {x : FinStrictUpper s → K} :
     x ∈ MvPolynomial.zeroLocus K (pfaffian2Ideal F s) ↔
       ∀ f : Fin (2 * 2) ↪o Fin s,
         ((Matrix.isAlternating_ofStrictUpper x).submatrix f).pfaffian = 0 := by
@@ -1097,7 +1022,7 @@ theorem mem_zeroLocus_linearSubspaceIdeal_iff {F K σ : Type*} [Field F] [Field 
         Submodule.euclideanDual_antitone hsub hxx
       rw [Submodule.euclideanDual_euclideanDual] at hxx'
       exact hxW hxx'
-    rw [IsConcreteLE.not_le_iff_exists] at hnot
+    rw [not_le_iff_exists_mem_notMem] at hnot
     obtain ⟨y, hyW, hyx⟩ := hnot
     rw [Submodule.mem_euclideanDual_span] at hyx
     push Not at hyx
@@ -1189,8 +1114,8 @@ theorem exists_linearIndependent_span_linearSubspaceIdeal {F σ : Type*} [Field 
     rw [Finset.sum_eq_single s] at hcoeff
     · simpa using hcoeff
     · intro t _ hts
-      have hne : Finsupp.single t (1 : ℕ) ≠ Finsupp.single s (1 : ℕ) := fun h ↦
-        hts ((Finsupp.single_left_injective (by norm_num : (1 : ℕ) ≠ 0)) h)
+      have hne : Finsupp.single s (1 : ℕ) ≠ Finsupp.single t (1 : ℕ) := fun h ↦
+        hts.symm ((Finsupp.single_left_injective (by norm_num : (1 : ℕ) ≠ 0)) h)
       simp [hne]
     · intro hs
       exact absurd (Finset.mem_univ s) hs
@@ -1227,13 +1152,13 @@ theorem exists_linearIndependent_span_linearSubspaceIdeal {F σ : Type*} [Field 
     · rintro _ ⟨i, rfl⟩
       exact Ideal.subset_span ⟨(b i : σ → F), fun w hw ↦ by
         rw [dotProduct_comm]
-        exact Submodule.mem_euclideanDual.1 (b i).2 w hw, rfl⟩
+        exact Submodule.mem_euclideanDual.1 (b i).property w hw, rfl⟩
 
-/-- The coordinate subspace `quadraticRelMatrixCoordSubspace F v` inside `StrictUpperIndex k → F`
+/-- The coordinate subspace `quadraticRelMatrixCoordSubspace F v` inside `FinStrictUpper k → F`
 whose alternating matrices `Matrix.ofStrictUpper x` belong to `quadraticRelMatrixCode F v`
 (isomorphic to `quadraticRelMatrixCode F v` in characteristic `2`). -/
 def quadraticRelMatrixCoordSubspace (F : Type*) [Field F] {ι : Type*} {k : ℕ}
-    (v : Fin k → ι → F) : Submodule F (StrictUpperIndex k → F) :=
+    (v : Fin k → ι → F) : Submodule F (FinStrictUpper k → F) :=
   (quadraticRelMatrixCode F v).comap (ofStrictUpperLinearMap F k)
 
 /-- Defining equation for `quadraticRelMatrixCoordSubspace`. -/
@@ -1245,7 +1170,7 @@ theorem quadraticRelMatrixCoordSubspace_def (F : Type*) [Field F] {ι : Type*}
 /-- Membership in `quadraticRelMatrixCoordSubspace F v`. -/
 @[simp, grind =]
 theorem mem_quadraticRelMatrixCoordSubspace_iff (F : Type*) [Field F]
-    {ι : Type*} {k : ℕ} {v : Fin k → ι → F} {x : StrictUpperIndex k → F} :
+    {ι : Type*} {k : ℕ} {v : Fin k → ι → F} {x : FinStrictUpper k → F} :
     x ∈ quadraticRelMatrixCoordSubspace F v ↔
       Matrix.ofStrictUpper x ∈ quadraticRelMatrixCode F v :=
   Submodule.mem_comap
@@ -1277,7 +1202,7 @@ theorem finrank_quadraticRelMatrixCoordSubspace (F : Type*) [Field F] [CharP F 2
 /-- The **augmented rank-2 Pfaffian ideal** `pfaffian2PlusIdeal F v` ($\mathcal{P}_2^+(\mathbf{M})$)
 associated with `v : Fin k → ι → F` over a field `F`. -/
 def pfaffian2PlusIdeal (F : Type*) [Field F] {ι : Type*} {k : ℕ}
-    (v : Fin k → ι → F) : Ideal (MvPolynomial (StrictUpperIndex k) F) :=
+    (v : Fin k → ι → F) : Ideal (MvPolynomial (FinStrictUpper k) F) :=
   pfaffian2Ideal F k ⊔ linearSubspaceIdeal (quadraticRelMatrixCoordSubspace F v)
 
 /-- Defining equation for `pfaffian2PlusIdeal`. -/
@@ -1286,11 +1211,11 @@ theorem pfaffian2PlusIdeal_def (F : Type*) [Field F] {ι : Type*} {k : ℕ}
     pfaffian2PlusIdeal F v =
       pfaffian2Ideal F k ⊔ linearSubspaceIdeal (quadraticRelMatrixCoordSubspace F v) := (rfl)
 
-/-- Over any field extension `K / F`, `x : StrictUpperIndex k → K` lies in the zero locus of
+/-- Over any field extension `K / F`, `x : FinStrictUpper k → K` lies in the zero locus of
 `pfaffian2PlusIdeal F v` iff `x ∈ LinearCode.extendScalars K (quadraticRelMatrixCoordSubspace F v)`
 and every $4 \times 4$ principal submatrix of `Matrix.ofStrictUpper x` has vanishing Pfaffian. -/
 theorem mem_zeroLocus_pfaffian2PlusIdeal_iff {F K ι : Type*} [Field F] [Field K]
-    [Algebra F K] {k : ℕ} {v : Fin k → ι → F} {x : StrictUpperIndex k → K} :
+    [Algebra F K] {k : ℕ} {v : Fin k → ι → F} {x : FinStrictUpper k → K} :
     x ∈ MvPolynomial.zeroLocus K (pfaffian2PlusIdeal F v) ↔
       x ∈ LinearCode.extendScalars K (quadraticRelMatrixCoordSubspace F v) ∧
         ∀ f : Fin (2 * 2) ↪o Fin k,
@@ -1330,7 +1255,7 @@ end Ideals
 
 section RSWitness
 
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+local instance instFactPrimeFiveQuadraticRelationships : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 /-- Concrete non-vacuity witness: for the standard Vandermonde basis `v` of the `[5, 4]_5`
 Reed–Solomon evaluation code over `ZMod 5`, the matrix code of quadratic relationships has

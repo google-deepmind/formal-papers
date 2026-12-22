@@ -40,6 +40,11 @@ and gives concrete class-$2$ and disconnected-target sharpness witnesses on `ℝ
   `Descriptive.eq_const_of_isBaireClass_of_preconnectedSpace_bool`,
   `Descriptive.isSelivanovSigma0_preimage_boolIndicator_singleton_zero`,
   `Descriptive.not_isBaireClass_boolIndicator_singleton_zero`.
+
+## References
+
+* Connor Paul Wilson, *On the Baire class of $n$-dimensional boundary functions*,
+  arXiv:2101.12580 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter Function Metric Set TopologicalSpace Topology
@@ -125,7 +130,7 @@ public theorem _root_.Continuous.comp_isBaireClass {g : Y → Z} {f : X → Y} {
 /-- Restricting the domain of an `IsBaireClass ξ` map to any subset preserves `IsBaireClass ξ`. -/
 public theorem IsBaireClass.domRestrict {f : X → Y} {ξ : Ordinal.{z}}
     (hf : IsBaireClass ξ f) (s : Set X) : IsBaireClass ξ (s.domRestrict f) :=
-  hf.comp_continuous continuous_subtype_val
+  hf.comp_continuous continuous_subtypeVal
 
 @[simp, grind =] public theorem _root_.Homeomorph.isBaireClass_comp_iff (e : Y ≃ₜ Z)
     {ξ : Ordinal.{z}} {f : X → Y} : IsBaireClass ξ (e ∘ f) ↔ IsBaireClass ξ f :=
@@ -714,10 +719,11 @@ public theorem isBaireClass_of_forall_isOpen_isSelivanovSigma0_preimage {X : Typ
         ∀ τ ∈ W N, ∀ x ∈ treeLeaf D_cell N τ, gN x = sample τ := by
     obtain ⟨K, hK⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_ne_zero.mpr ⟨[], hnil_W N⟩)
     let e : Fin (K + 1) ≃ {τ // τ ∈ W N} := (Finset.equivFinOfCardEq hK).symm
-    let P_fin : Fin (K + 1) → Set X := fun i ↦ treeLeaf D_cell N (e i).1
-    let z_fin : Fin (K + 1) → Y := fun i ↦ sample (e i).1
+    let P_fin : Fin (K + 1) → Set X := fun i ↦ treeLeaf D_cell N (e i).val
+    let z_fin : Fin (K + 1) → Y := fun i ↦ sample (e i).val
     have hP_disj : Pairwise (Disjoint on P_fin) := fun i₁ i₂ hne ↦
-      treeLeaf_disjoint D_cell N (e i₁).2 (e i₂).2 fun heq ↦ hne (e.injective (Subtype.ext heq))
+      treeLeaf_disjoint D_cell N (e i₁).property (e i₂).property fun heq ↦ hne (e.injective
+          (Subtype.ext heq))
     have hP_cov : ⋃ i, P_fin i = univ := eq_univ_of_forall fun x ↦ by
       obtain ⟨τ, hτW, -, hxτ⟩ :=
         treeLeaf_cov_sub D_cell N N [] (hnil_W N) (Nat.sub_le N _) x (mem_univ x)
@@ -729,7 +735,7 @@ public theorem isBaireClass_of_forall_isOpen_isSelivanovSigma0_preimage {X : Typ
       congrArg z_fin (by_contra fun hne ↦
         disjoint_left.mp (hP_disj hne) (Classical.choose_spec (hex_fin x)) hx)
     refine ⟨gN, isBaireClass_of_finite_isSelivanovDelta0_partition (hγ_bounds N).1
-      (fun i ↦ hleaf_delta N (e i).2) hP_disj hP_cov hgN_val, fun τ hτW x hxτ ↦ ?_⟩
+      (fun i ↦ hleaf_delta N (e i).property) hP_disj hP_cov hgN_val, fun τ hτW x hxτ ↦ ?_⟩
     simpa [z_fin] using hgN_val (e.symm ⟨τ, hτW⟩) x (by simpa [P_fin] using hxτ)
   choose g hg_baire hg_val using hf_step
   refine .limit (le_trans (by norm_num) hξ) γ g (fun N ↦ (hγ_bounds N).2) hg_baire fun x ↦ ?_
@@ -819,10 +825,10 @@ public theorem isBaireClass_of_forall_isOpen_exists_isSelivanovSigma0_subset_pre
   refine isBaireClass_of_forall_isOpen_isSelivanovSigma0_preimage hξ fun W hW ↦ ?_
   let I : Set (Set Y) := {U ∈ B | closure U ⊆ W}
   have _ : Countable I := (hBc.mono (sep_subset B _)).to_subtype
-  choose T hT hUsub hTsub using fun U : I ↦ hf U.1 (hBbasis.isOpen U.2.1)
+  choose T hT hUsub hTsub using fun U : I ↦ hf U.val (hBbasis.isOpen U.property.1)
   have hW_eq : f ⁻¹' W = ⋃ U : I, T U := by
     refine Subset.antisymm (fun x hx ↦ ?_) (iUnion_subset fun U ↦
-      (hTsub U).trans (preimage_mono U.2.2))
+      (hTsub U).trans (preimage_mono U.property.2))
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hW (f x) hx
     obtain ⟨U, hUB, hfxU, hUball⟩ :=
       hBbasis.exists_subset_of_mem_open (mem_ball_self (half_pos hε)) isOpen_ball

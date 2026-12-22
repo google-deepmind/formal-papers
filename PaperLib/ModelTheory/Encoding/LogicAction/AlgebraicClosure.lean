@@ -69,6 +69,12 @@ orbit-completion expansions preserving the permutation automorphism group and al
   `PaperLib.FirstOrder.Language.isRUltrahomogeneous_orbitExpanded`: canonical orbit-completion
   expansion, exact automorphism-group and `autAcl` preservation, and unconditional
   $R$-ultrahomogeneity.
+
+## References
+
+* Clinton Conley, Colin Jahel, Aristotelis Panagiotopoulos, *Quasi-invariant measures
+  concentrating on countable structures*, arXiv:2408.07454 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -95,9 +101,9 @@ theorem exists_disjoint_smul_of_infinite_orbit_on {Γ Δ : Set Ω}
   classical
   by_contra! hndisj
   let s : Finset (Ω × Ω) := (hΓ.prod hΔ).toFinset.filter fun p ↦ ∃ g : G, g • p.1 = p.2
-  let g₀ : s → G := fun p ↦ (Finset.mem_filter.mp p.2).2.choose
-  have hg₀ (p : s) : g₀ p • p.1.1 = p.1.2 := (Finset.mem_filter.mp p.2).2.choose_spec
-  let H : s → Subgroup G := fun p ↦ stabilizer G p.1.1
+  let g₀ : s → G := fun p ↦ (Finset.mem_filter.mp p.property).2.choose
+  have hg₀ (p : s) : g₀ p • p.val.1 = p.val.2 := (Finset.mem_filter.mp p.property).2.choose_spec
+  let H : s → Subgroup G := fun p ↦ stabilizer G p.val.1
   have hcovers : ⋃ p ∈ (Finset.univ : Finset s), g₀ p • (H p : Set G) = Set.univ := by
     refine Set.eq_univ_iff_forall.mpr fun g ↦ ?_
     obtain ⟨_, ⟨x, hxΓ, rfl⟩, hyΔ⟩ := Set.not_disjoint_iff.mp (hndisj g)
@@ -110,10 +116,11 @@ theorem exists_disjoint_smul_of_infinite_orbit_on {Γ Δ : Set Ω}
     exact (hg₀ p).symm
   obtain ⟨p, -, hfi⟩ := Subgroup.exists_finiteIndex_of_leftCoset_cover hcovers
   have : Finite (G ⧸ H p) := @Subgroup.finite_quotient_of_finiteIndex _ _ (H p) hfi
-  have hpΓ : p.1.1 ∈ Γ :=
-    (Set.mem_prod.mp ((Set.Finite.mem_toFinset (hΓ.prod hΔ)).mp (Finset.mem_filter.mp p.2).1)).1
-  exact hinf p.1.1 hpΓ <| Set.finite_coe_iff.mp <|
-    Finite.of_equiv (G ⧸ H p) (orbitEquivQuotientStabilizer G p.1.1).symm
+  have hpΓ : p.val.1 ∈ Γ :=
+    (Set.mem_prod.mp ((Set.Finite.mem_toFinset (hΓ.prod hΔ)).mp
+        (Finset.mem_filter.mp p.property).1)).1
+  exact hinf p.val.1 hpΓ <| Set.finite_coe_iff.mp <|
+    Finite.of_equiv (G ⧸ H p) (orbitEquivQuotientStabilizer G p.val.1).symm
 
 /-- **Neumann's separation lemma** (global infinite-orbit form): if every `G`-orbit on `Ω` is
 infinite, then any two finite subsets `Γ, Δ ⊆ Ω` can be separated by some `g : G`. -/
@@ -136,8 +143,8 @@ namespace FixingSubgroupCompl
 /-- Scoped action of pointwise stabilizers on the complement `{x : Ω // x ∉ s}`. -/
 scoped instance instSMulFixingSubgroupCompl {s : Set Ω} :
     SMul (fixingSubgroup G s) {x : Ω // x ∉ s} where
-  smul g x := ⟨(g : G) • x.1, fun hgx ↦ x.2 <| by
-    have hinv := (mem_fixingSubgroup_iff G).mp g⁻¹.2 ((g : G) • x.1) hgx
+  smul g x := ⟨(g : G) • x.val, fun hgx ↦ x.property <| by
+    have hinv := (mem_fixingSubgroup_iff G).mp g⁻¹.property ((g : G) • x.val) hgx
     rw [Subgroup.coe_inv, inv_smul_smul] at hinv; exact hinv.symm ▸ hgx⟩
 
 @[scoped simp] theorem fixingSubgroupCompl_coe_smul {s : Set Ω} (g : fixingSubgroup G s)
@@ -245,7 +252,7 @@ scoped instance instMulAction : MulAction (M ≃[L] M) M where
 
 @[scoped simp] theorem autOrbit_eq_orbit (A : Set M) (b : M) :
     autOrbit L A b = MulAction.orbit (autFixingSubgroup L A) b := by
-  ext y; exact ⟨fun ⟨g, hg, hy⟩ ↦ ⟨⟨g, hg⟩, hy⟩, fun ⟨g, hy⟩ ↦ ⟨g.1, g.2, hy⟩⟩
+  ext y; exact ⟨fun ⟨g, hg, hy⟩ ↦ ⟨⟨g, hg⟩, hy⟩, fun ⟨g, hy⟩ ↦ ⟨g.val, g.property, hy⟩⟩
 
 theorem mem_autAcl_iff_finite_orbit {A : Set M} {b : M} :
     b ∈ autAcl L A ↔ (MulAction.orbit (autFixingSubgroup L A) b).Finite := by
@@ -293,20 +300,22 @@ theorem autAcl_union_of_finite {A B : Set M} (hB : B.Finite) (hBA : B ⊆ autAcl
   have hKeq : K = ⨅ b : B, MulAction.stabilizer GA (b : M) := by
     ext g
     rw [Subgroup.mem_subgroupOf, mem_autFixingSubgroup_iff, Subgroup.mem_iInf]
-    refine ⟨fun hg b ↦ MulAction.mem_stabilizer_iff.mpr (hg b.1 (Or.inr b.2)), fun hg x hx ↦ ?_⟩
+    refine ⟨fun hg b ↦ MulAction.mem_stabilizer_iff.mpr (hg b.val
+        (Or.inr b.property)), fun hg x hx ↦ ?_⟩
     rcases hx with hxA | hxB
-    · exact mem_autFixingSubgroup_iff.mp g.2 x hxA
+    · exact mem_autFixingSubgroup_iff.mp g.property x hxA
     · exact MulAction.mem_stabilizer_iff.mp (hg ⟨x, hxB⟩)
   have hstab_fi (b : B) : (MulAction.stabilizer GA (b : M)).FiniteIndex := by
     have : Finite (MulAction.orbit GA (b : M)) :=
-      (AutAction.mem_autAcl_iff_finite_orbit.mp (hBA b.2)).to_subtype
+      (AutAction.mem_autAcl_iff_finite_orbit.mp (hBA b.property)).to_subtype
     have : Finite (GA ⧸ MulAction.stabilizer GA (b : M)) :=
       Finite.of_equiv _ (MulAction.orbitEquivQuotientStabilizer GA (b : M))
     exact Subgroup.finiteIndex_of_finite_quotient
   have : K.FiniteIndex := hKeq ▸ Subgroup.finiteIndex_iInf hstab_fi
   have : Finite (GA ⧸ K) := Subgroup.finite_quotient_of_finiteIndex
   have horbK : (MulAction.orbit K c).Finite :=
-    hc.subset <| by rintro _ ⟨k, rfl⟩; exact ⟨⟨k.1.1, Subgroup.mem_subgroupOf.mp k.2⟩, rfl⟩
+    hc.subset <| by rintro _ ⟨k, rfl⟩; exact ⟨⟨k.val.val, Subgroup.mem_subgroupOf.mp k.property⟩,
+        rfl⟩
   have : Finite (MulAction.orbit K c) := horbK.to_subtype
   refine (Set.finite_range fun p : (GA ⧸ K) × MulAction.orbit K c ↦
     (Quotient.out p.1 : GA) • (p.2 : M)).subset ?_
@@ -353,8 +362,8 @@ theorem finitaryAutAcl_idempotent (S : Set M) :
   classical
   refine Set.Subset.antisymm (fun x hx ↦ ?_) subset_finitaryAutAcl
   obtain ⟨F, hFS, hxF⟩ := mem_finitaryAutAcl_iff.mp hx
-  have hpick : ∀ u : F, ∃ A : Finset M, (A : Set M) ⊆ S ∧ u.1 ∈ autAcl L (A : Set M) :=
-    fun u ↦ mem_finitaryAutAcl_iff.mp (hFS u.2)
+  have hpick : ∀ u : F, ∃ A : Finset M, (A : Set M) ⊆ S ∧ u.val ∈ autAcl L (A : Set M) :=
+    fun u ↦ mem_finitaryAutAcl_iff.mp (hFS u.property)
   let A : Finset M := Finset.univ.biUnion fun u : F ↦ (hpick u).choose
   have hAS : (A : Set M) ⊆ S := by
     intro y hy
@@ -463,24 +472,26 @@ theorem exists_disjoint_image_of_disjoint_autAcl_empty (hemp : (autAcl L (∅ : 
     fun x hfin ↦ by
       have himg : Subtype.val '' MulAction.orbit
           (fixingSubgroup (M ≃[L] M) (autAcl L (∅ : Set M))) x =
-          autOrbit L (autAcl L (∅ : Set M)) x.1 := by
+          autOrbit L (autAcl L (∅ : Set M)) x.val := by
         ext y
-        exact ⟨by rintro ⟨_, ⟨g, rfl⟩, rfl⟩; exact ⟨g.1,
-            (AutAction.autFixingSubgroup_eq_fixingSubgroup (L := L) (M := M) _).symm ▸ g.2, rfl⟩,
+        exact ⟨by rintro ⟨_, ⟨g, rfl⟩, rfl⟩; exact ⟨g.val,
+            (AutAction.autFixingSubgroup_eq_fixingSubgroup (L := L) (M :=
+                M) _).symm ▸ g.property, rfl⟩,
           by rintro ⟨g, hg, rfl⟩
              have hg' : g ∈ fixingSubgroup (M ≃[L] M) (autAcl L (∅ : Set M)) :=
                AutAction.autFixingSubgroup_eq_fixingSubgroup (L := L) (M := M) _ ▸ hg
              exact ⟨(⟨g, hg'⟩ : fixingSubgroup (M ≃[L] M) (autAcl L (∅ : Set M))) • x,
                ⟨⟨g, hg'⟩, rfl⟩, rfl⟩⟩
-      exact infinite_orbit_of_not_mem_autAcl_empty hemp x.2 (himg ▸ hfin.image Subtype.val)
+      exact infinite_orbit_of_not_mem_autAcl_empty hemp x.property (himg ▸ hfin.image Subtype.val)
   obtain ⟨g, hdisj⟩ := PaperLib.MulAction.exists_disjoint_smul_of_forall_infinite_orbit hinf
     (hΓ.preimage Subtype.val_injective.injOn) (hΔ.preimage Subtype.val_injective.injOn)
-  refine ⟨g.1, (AutAction.autFixingSubgroup_eq_fixingSubgroup (L := L) (M := M) _).symm ▸ g.2,
+  refine ⟨g.val, (AutAction.autFixingSubgroup_eq_fixingSubgroup (L := L) (M :=
+      M) _).symm ▸ g.property,
     Set.disjoint_left.mpr ?_⟩
   rintro _ ⟨x, hxΓ, rfl⟩ hxΔ
   let xc : C := ⟨x, Set.disjoint_left.mp hΓE hxΓ⟩
   have hmem : g • xc ∈ g • ((Subtype.val : C → M) ⁻¹' Γ) := Set.mem_smul_set.mpr ⟨xc, hxΓ, rfl⟩
-  exact Set.disjoint_left.mp hdisj hmem (show (g • xc).1 ∈ Δ from hxΔ)
+  exact Set.disjoint_left.mp hdisj hmem (show (g • xc).val ∈ Δ from hxΔ)
 end AutAclProperties
 
 section AutAclInvariance
@@ -549,7 +560,7 @@ theorem hasNoAlgebraicity_iff_forall_tuple :
   let a : Fin (Fintype.card s) → M := fun i ↦ (e i : M)
   have hrange : Set.range a = (s : Set M) := by
     ext x; simp only [a, Set.mem_range, Finset.mem_coe]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
   simpa [tupleAutAcl_def, hrange] using h a
 
 /-- Under `HasNoAlgebraicity`, every function symbol evaluation stays inside the range of its
@@ -643,14 +654,14 @@ theorem hasNoAlgebraicity_order_of_dlo (M : Type w) [Language.order.Structure M]
       by_cases h₁ : (y₁ : M) = b
       · have h₂ : (y₂ : M) ≠ b := fun h ↦ lt_irrefl b (by rwa [h₁, h] at hy)
         simp only [f₀, h₁, h₂, ↓reduceIte]
-        exact (hcut y₂.1 (y₂.2.resolve_left h₂)).2.mpr (h₁ ▸ hy)
+        exact (hcut y₂.val (y₂.property.resolve_left h₂)).2.mpr (h₁ ▸ hy)
       · by_cases h₂ : (y₂ : M) = b
         · simp only [f₀, h₁, h₂, ↓reduceIte]
-          exact (hcut y₁.1 (y₁.2.resolve_left h₁)).1.mpr (h₂ ▸ hy)
+          exact (hcut y₁.val (y₁.property.resolve_left h₁)).1.mpr (h₂ ▸ hy)
         · simp only [f₀, h₁, h₂, ↓reduceIte]; exact hy
     obtain ⟨g, hg⟩ := hUH S Substructure.FG.of_finite
       (StrongHomClass.toEmbedding (OrderEmbedding.ofStrictMono f₀ hf₀))
-    have hg_apply (y : S) : g y.1 = f₀ y := (DFunLike.congr_fun hg y).symm
+    have hg_apply (y : S) : g y.val = f₀ y := (DFunLike.congr_fun hg y).symm
     have hgfix : g ∈ autFixingSubgroup Language.order (s : Set M) :=
       mem_autFixingSubgroup_iff.mpr fun x hx ↦ by
         have hxb : x ≠ b := fun h ↦ hbs (h ▸ hx)
@@ -713,18 +724,18 @@ private noncomputable def infiniteBaseSharpStruct :
     | .isBlock n, x => ∃ u : Fin (2 ^ (n + 1)), x 0 = Sum.inr ⟨n, u⟩
     | .succInt, x => ∃ z : ℤ, x 0 = Sum.inl z ∧ x 1 = Sum.inl (z + 1)
     | .succBlock n, x => ∃ u : Fin (2 ^ (n + 1)), x 0 = Sum.inr ⟨n, u⟩ ∧
-        x 1 = Sum.inr ⟨n, ⟨(u.1 + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩⟩
+        x 1 = Sum.inr ⟨n, ⟨(u.val + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩⟩
     | .modEq n, x => ∃ (z : ℤ) (u : Fin (2 ^ (n + 1))),
-        x 0 = Sum.inl z ∧ x 1 = Sum.inr ⟨n, u⟩ ∧ (u.1 : ℤ) = z % (2 ^ (n + 1) : ℤ)
+        x 0 = Sum.inl z ∧ x 1 = Sum.inr ⟨n, u⟩ ∧ (u.val : ℤ) = z % (2 ^ (n + 1) : ℤ)
 
 private def infiniteBaseSharpShift1 : InfiniteBaseSharpCarrier → InfiniteBaseSharpCarrier
   | Sum.inl z => Sum.inl (z + 1)
-  | Sum.inr ⟨n, u⟩ => Sum.inr ⟨n, ⟨(u.1 + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩⟩
+  | Sum.inr ⟨n, u⟩ => Sum.inr ⟨n, ⟨(u.val + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩⟩
 
 private def infiniteBaseSharpShift1Inv : InfiniteBaseSharpCarrier → InfiniteBaseSharpCarrier
   | Sum.inl z => Sum.inl (z - 1)
   | Sum.inr ⟨n, u⟩ =>
-      Sum.inr ⟨n, ⟨(u.1 + (2 ^ (n + 1) - 1)) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩⟩
+      Sum.inr ⟨n, ⟨(u.val + (2 ^ (n + 1) - 1)) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩⟩
 
 private lemma mod_succ_mod_pred {u m : ℕ} (hm : 1 ≤ m) (hu : u < m) :
     ((u + 1) % m + (m - 1)) % m = u := by
@@ -747,13 +758,13 @@ private noncomputable def infiniteBaseSharpAut1 :
       · simp [infiniteBaseSharpShift1, infiniteBaseSharpShift1Inv]
       · simp only [infiniteBaseSharpShift1, infiniteBaseSharpShift1Inv, Sum.inr.injEq,
           Sigma.mk.injEq, heq_eq_eq, true_and, Fin.ext_iff]
-        exact mod_succ_mod_pred Nat.one_le_two_pow u.2
+        exact mod_succ_mod_pred Nat.one_le_two_pow u.isLt
     right_inv := fun x ↦ by
       rcases x with z | ⟨n, u⟩
       · simp [infiniteBaseSharpShift1, infiniteBaseSharpShift1Inv]
       · simp only [infiniteBaseSharpShift1, infiniteBaseSharpShift1Inv, Sum.inr.injEq,
           Sigma.mk.injEq, heq_eq_eq, true_and, Fin.ext_iff]
-        exact mod_pred_mod_succ Nat.one_le_two_pow u.2
+        exact mod_pred_mod_succ Nat.one_le_two_pow u.isLt
     map_fun' := fun f _ ↦ Empty.elim f
     map_rel' := fun {m} R x ↦ by
       cases R with
@@ -773,7 +784,7 @@ private noncomputable def infiniteBaseSharpAut1 :
               Sum.inr.injEq, Sigma.mk.injEq] at hu
           rcases hu with ⟨rfl, _⟩; exact ⟨u0, h0⟩
         · rintro ⟨u, hu⟩
-          exact ⟨⟨(u.1 + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩,
+          exact ⟨⟨(u.val + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩,
             by simp [infiniteBaseSharpShift1, hu]⟩
       | succInt =>
         constructor
@@ -796,10 +807,10 @@ private noncomputable def infiniteBaseSharpAut1 :
           simp only [heq_eq_eq, Fin.ext_iff] at hu0' hu1'
           refine ⟨u0, h0, ?_⟩; rw [h1]; congr 2; ext
           have hpow : 1 ≤ 2 ^ (n + 1) := Nat.one_le_two_pow
-          rw [← mod_succ_mod_pred hpow u1.2, hu1', ← hu0']
+          rw [← mod_succ_mod_pred hpow u1.isLt, hu1', ← hu0']
           exact mod_succ_mod_pred hpow (Nat.mod_lt _ (by positivity))
         · rintro ⟨u, hu0, hu1⟩
-          refine ⟨⟨(u.1 + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩,
+          refine ⟨⟨(u.val + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩,
             by simp [infiniteBaseSharpShift1, hu0], by simp [infiniteBaseSharpShift1, hu1]⟩
       | modEq n =>
         constructor
@@ -810,29 +821,29 @@ private noncomputable def infiniteBaseSharpAut1 :
           rcases hu1 with ⟨hn1, hu1'⟩; subst n1
           simp only [heq_eq_eq, Fin.ext_iff] at hu1'
           refine ⟨z0, u1, h0, h1, ?_⟩
-          have hm : (u1.1 : ℤ) < (2 ^ (n + 1) : ℤ) := by exact_mod_cast u1.2
-          have hu1z : ((u1.1 : ℤ) + 1) % (2 ^ (n + 1) : ℤ) =
+          have hm : (u1.val : ℤ) < (2 ^ (n + 1) : ℤ) := by exact_mod_cast u1.isLt
+          have hu1z : ((u1.val : ℤ) + 1) % (2 ^ (n + 1) : ℤ) =
               (z0 + 1) % (2 ^ (n + 1) : ℤ) := by
             have := congrArg (fun t : ℕ ↦ (t : ℤ)) hu1'
             push_cast [Int.natCast_emod] at this
             simpa [hz0] using this.trans hmod
-          calc (u1.1 : ℤ)
-              = (u1.1 : ℤ) % (2 ^ (n + 1) : ℤ) :=
+          calc (u1.val : ℤ)
+              = (u1.val : ℤ) % (2 ^ (n + 1) : ℤ) :=
                 (Int.emod_eq_of_lt (by positivity) hm).symm
-            _ = ((u1.1 : ℤ) + 1 - 1) % (2 ^ (n + 1) : ℤ) := by ring_nf
-            _ = (((u1.1 : ℤ) + 1) % (2 ^ (n + 1) : ℤ) - 1 % (2 ^ (n + 1) : ℤ)) %
+            _ = ((u1.val : ℤ) + 1 - 1) % (2 ^ (n + 1) : ℤ) := by ring_nf
+            _ = (((u1.val : ℤ) + 1) % (2 ^ (n + 1) : ℤ) - 1 % (2 ^ (n + 1) : ℤ)) %
                   (2 ^ (n + 1) : ℤ) := Int.sub_emod _ _ _
             _ = ((z0 + 1) % (2 ^ (n + 1) : ℤ) - 1 % (2 ^ (n + 1) : ℤ)) %
                   (2 ^ (n + 1) : ℤ) := by rw [hu1z]
             _ = (z0 + 1 - 1) % (2 ^ (n + 1) : ℤ) := (Int.sub_emod _ _ _).symm
             _ = z0 % (2 ^ (n + 1) : ℤ) := by ring_nf
         · rintro ⟨z, u, hz0, hu1, hmod⟩
-          refine ⟨z + 1, ⟨(u.1 + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩,
+          refine ⟨z + 1, ⟨(u.val + 1) % 2 ^ (n + 1), Nat.mod_lt _ (by positivity)⟩,
             by simp [infiniteBaseSharpShift1, hz0], by simp [infiniteBaseSharpShift1, hu1], ?_⟩
           push_cast [Int.natCast_emod]
-          have hu_lt : (u.1 : ℤ) < (2 ^ (n + 1) : ℤ) := by exact_mod_cast u.2
-          have hadd : ((u.1 : ℤ) + 1) % (2 ^ (n + 1) : ℤ) =
-              ((u.1 : ℤ) % (2 ^ (n + 1) : ℤ) + 1 % (2 ^ (n + 1) : ℤ)) % (2 ^ (n + 1) : ℤ) :=
+          have hu_lt : (u.val : ℤ) < (2 ^ (n + 1) : ℤ) := by exact_mod_cast u.isLt
+          have hadd : ((u.val : ℤ) + 1) % (2 ^ (n + 1) : ℤ) =
+              ((u.val : ℤ) % (2 ^ (n + 1) : ℤ) + 1 % (2 ^ (n + 1) : ℤ)) % (2 ^ (n + 1) : ℤ) :=
             Int.add_emod _ _ _
           rw [hadd, Int.emod_eq_of_lt (by positivity) hu_lt, hmod, ← Int.add_emod] }
 
@@ -921,12 +932,13 @@ theorem exists_infinite_autAcl_empty_strict_subset :
     ext x; rcases x with z | ⟨n, u⟩
     · simp [hzl z, hk_eq]
     · obtain ⟨z', u', hz', hu', hmod⟩ := (g.map_rel (InfiniteBaseSharpRel.modEq n)
-        ![Sum.inl (u.1 : ℤ), Sum.inr ⟨n, u⟩]).mpr
-        ⟨(u.1 : ℤ), u, rfl, rfl, (Int.emod_eq_of_lt (by positivity) (by exact_mod_cast u.2)).symm⟩
-      change g (Sum.inl (u.1 : ℤ)) = Sum.inl z' at hz'
+        ![Sum.inl (u.val : ℤ), Sum.inr ⟨n, u⟩]).mpr
+        ⟨(u.val : ℤ), u, rfl, rfl, (Int.emod_eq_of_lt (by positivity)
+            (by exact_mod_cast u.isLt)).symm⟩
+      change g (Sum.inl (u.val : ℤ)) = Sum.inl z' at hz'
       change g (Sum.inr ⟨n, u⟩) = Sum.inr ⟨n, u'⟩ at hu'
-      rw [hzl (u.1 : ℤ), hk_eq, add_zero] at hz'; obtain rfl := Sum.inl.inj hz'
-      rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast u.2)] at hmod
+      rw [hzl (u.val : ℤ), hk_eq, add_zero] at hz'; obtain rfl := Sum.inl.inj hz'
+      rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast u.isLt)] at hmod
       rw [hu', show u' = u from Fin.ext (by exact_mod_cast hmod)]; rfl
   have he_acl_univ : autAcl infiniteBaseSharpLang
       (autAcl infiniteBaseSharpLang (∅ : Set InfiniteBaseSharpCarrier)) = Set.univ :=
@@ -1062,8 +1074,9 @@ theorem isUltrahomogeneous_iff_sameQFType :
         (fun _ hy ↦ by obtain ⟨i, rfl⟩ := hy; exact ⟨Term.var i, rfl⟩)
         (fun {_} F xs hxs ↦ ⟨Term.func F (fun j ↦ (hxs j).choose),
           by simp [Term.realize, fun j ↦ (hxs j).choose_spec]⟩)
-    let chosenTerm : S → L.Term (Fin n) := fun x ↦ (hex_mem x.1 x.2).choose
-    have hchosen (x : S) : (chosenTerm x).realize a = x.1 := (hex_mem x.1 x.2).choose_spec
+    let chosenTerm : S → L.Term (Fin n) := fun x ↦ (hex_mem x.val x.property).choose
+    have hchosen (x : S) : (chosenTerm x).realize a = x.val :=
+        (hex_mem x.val x.property).choose_spec
     let f₀ : S → M := fun x ↦ (chosenTerm x).realize b
     have hf₀_term (t : L.Term (Fin n)) (htS : t.realize a ∈ S) :
         f₀ ⟨t.realize a, htS⟩ = t.realize b :=
@@ -1075,18 +1088,18 @@ theorem isUltrahomogeneous_iff_sameQFType :
           exact (hterm_eq (chosenTerm x) (chosenTerm y)).mpr hxy
         map_fun' := fun {k} F xs ↦ by
           let t : L.Term (Fin n) := Term.func F (fun j ↦ chosenTerm (xs j))
-          have ht_a : t.realize a = (Structure.funMap F xs : S).1 := by
+          have ht_a : t.realize a = (Structure.funMap F xs : S).val := by
             change Structure.funMap F (fun j ↦ (chosenTerm (xs j)).realize a) =
               Structure.funMap F (Subtype.val ∘ xs)
             exact congrArg (Structure.funMap F) (funext fun j ↦ hchosen (xs j))
-          have hmem : t.realize a ∈ S := ht_a ▸ (Structure.funMap F xs : S).2
+          have hmem : t.realize a ∈ S := ht_a ▸ (Structure.funMap F xs : S).property
           have hval : (⟨t.realize a, hmem⟩ : S) = Structure.funMap F xs := Subtype.ext ht_a
           rw [← hval, hf₀_term t hmem]; rfl
         map_rel' := fun {k} R xs ↦ by
-          have hxs_a : (fun j ↦ (chosenTerm (xs j)).realize a) = (fun j ↦ (xs j).1) :=
+          have hxs_a : (fun j ↦ (chosenTerm (xs j)).realize a) = (fun j ↦ (xs j).val) :=
             funext fun j ↦ hchosen (xs j)
           change Structure.RelMap R (fun j ↦ (chosenTerm (xs j)).realize b) ↔
-            Structure.RelMap R (fun j ↦ (xs j).1)
+            Structure.RelMap R (fun j ↦ (xs j).val)
           rw [← hxs_a]; exact (hterm_rel R (fun j ↦ chosenTerm (xs j))).symm }
     obtain ⟨g, hg⟩ := hUH S (Substructure.fg_closure (Set.finite_range a)) emb
     refine ⟨g, funext fun i ↦ ?_⟩
@@ -1096,7 +1109,8 @@ theorem isUltrahomogeneous_iff_sameQFType :
   · obtain ⟨s, rfl⟩ := hSfg
     let C := Substructure.closure L (s : Set M)
     let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
-    let aS : Fin (Fintype.card s) → C := fun i ↦ ⟨(e i).1, Substructure.subset_closure (e i).2⟩
+    let aS : Fin (Fintype.card s) → C :=
+        fun i ↦ ⟨(e i).val, Substructure.subset_closure (e i).property⟩
     let a : Fin (Fintype.card s) → M := C.subtype ∘ aS
     let b : Fin (Fintype.card s) → M := f ∘ aS
     have hqf : SameQFType L a b := fun φ hφ ↦ by
@@ -1118,7 +1132,7 @@ theorem isUltrahomogeneous_iff_sameQFType :
           have hval : (⟨Structure.funMap F xs, hmem⟩ : C) = Structure.funMap F xsS := rfl
           rw [hval, f.map_fun F xsS, g.map_fun F xs]
           exact congrArg (Structure.funMap F) (funext fun j ↦ (ih j).choose_spec))
-    exact (hp x.1 x.2).choose_spec
+    exact (hp x.val x.property).choose_spec
 
 /-- Isomorphism transfer for `IsUltrahomogeneous`. -/
 theorem Equiv.isUltrahomogeneous_iff (e : M ≃[L] N) :
@@ -1379,11 +1393,11 @@ theorem aut_eq_orbitExpanded (σ : _root_.Equiv.Perm M) :
 @[expose] def fixingSubgroupOrbitExpandedEquiv (A : Set M) :
     autFixingSubgroup L A ≃*
       autFixingSubgroup (orbitLanguage L M) (M := OrbitExpanded L M) A where
-  toFun g := ⟨autEquivOrbitExpanded L M g.1, g.2⟩
-  invFun h := ⟨(autEquivOrbitExpanded L M).symm h.1, h.2⟩
-  left_inv g := Subtype.ext ((autEquivOrbitExpanded L M).symm_apply_apply g.1)
-  right_inv h := Subtype.ext ((autEquivOrbitExpanded L M).apply_symm_apply h.1)
-  map_mul' g₁ g₂ := Subtype.ext (map_mul (autEquivOrbitExpanded L M) g₁.1 g₂.1)
+  toFun g := ⟨autEquivOrbitExpanded L M g.val, g.property⟩
+  invFun h := ⟨(autEquivOrbitExpanded L M).symm h.val, h.property⟩
+  left_inv g := Subtype.ext ((autEquivOrbitExpanded L M).symm_apply_apply g.val)
+  right_inv h := Subtype.ext ((autEquivOrbitExpanded L M).apply_symm_apply h.val)
+  map_mul' g₁ g₂ := Subtype.ext (map_mul (autEquivOrbitExpanded L M) g₁.val g₂.val)
 
 /-- Group isomorphism between pointwise tuple stabilizers in `M ≃[L] M` and in
 `OrbitExpanded L M ≃[orbitLanguage L M] OrbitExpanded L M`. -/

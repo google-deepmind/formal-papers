@@ -46,6 +46,11 @@ pointwise linear-algebraic and spectral comparison calculus without installing a
   `UnitAddTorus (Fin 3)`.
 
 All results hold under standard Lean axioms.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -792,7 +797,7 @@ private lemma trace_sq_of_orthonormalEigenbasis (x : M)
   rw [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, Matrix.trace]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearMap.comp_apply,
-    OrthonormalBasis.coe_toBasis, hA, map_smul, hA, smul_smul, map_smul, Finsupp.smul_apply,
+    OrthonormalBasis.coe_toBasis, hA, map_smul, hA, smul_smul, map_smul, smul_apply,
     smul_eq_mul, OrthonormalBasis.coe_toBasis_repr_apply, b.repr_self]
   simp [sq]
 

@@ -1358,11 +1358,12 @@ theorem not_exists_starAutonomous_nonposIntRL :
   let botCand : ResiduatedLattice.NonposIntRL := S.neg topEl
   have hbelow : ∀ y : ResiduatedLattice.NonposIntRL, botCand ≤ y := by
     intro y
-    have hy : S.neg y ≤ topEl := (S.neg y).2
+    have hy : S.neg y ≤ topEl := (S.neg y).property
     simpa [botCand, S.neg_neg] using S.neg_anti hy
-  let smaller : ResiduatedLattice.NonposIntRL := ⟨botCand.1 - 1, by have h := botCand.2; omega⟩
-  have hle : botCand.1 ≤ smaller.1 := hbelow smaller
-  have hval : botCand.1 ≤ botCand.1 - 1 := hle
+  let smaller : ResiduatedLattice.NonposIntRL := ⟨botCand.val - 1, by
+    have h := botCand.property; omega⟩
+  have hle : botCand.val ≤ smaller.val := hbelow smaller
+  have hval : botCand.val ≤ botCand.val - 1 := hle
   omega
 
 end ResiduatedCommPomonoid

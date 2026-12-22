@@ -13,14 +13,17 @@ public import Mathlib.Analysis.Normed.Algebra.TrivSqZeroExt
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Semicontinuity.Defs
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.LinearAlgebra.Basis.Defs
-import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Normed.Algebra.Jacobson
+import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.Topology.Algebra.Ring.MaximalIdeals
 
 /-!
 # Spectral Variation, Vesentini Maximum Principle, and Zemánek's Radical Theorem
@@ -28,9 +31,8 @@ import Mathlib.Topology.Semicontinuity.Basic
 Foundational spectral-variation and Jacobson-radical theory for complex unital Banach algebras:
 upper semicontinuity of `gelfandRadius` and `spectralRadius ℂ`, the Vesentini maximum principle,
 Liouville's spectral theorem, unit and quasinilpotent characterizations of `Ring.jacobson`,
-closedness of maximal left ideals, the Gelfand–Mazur Schur lemma and Jacobson density on `A ⧸ M`,
-Zemánek's characterization of the radical, and concrete witnesses on `ℂ`, `TrivSqZeroExt ℂ ℂ`, and
-`Matrix (Fin 2) (Fin 2) ℂ`.
+the Gelfand–Mazur Schur lemma and Jacobson density on `A ⧸ M`, Zemánek's characterization of the
+radical, and concrete witnesses on `ℂ`, `TrivSqZeroExt ℂ ℂ`, and `Matrix (Fin 2) (Fin 2) ℂ`.
 
 ## Main declarations
 
@@ -41,17 +43,20 @@ Zemánek's characterization of the radical, and concrete witnesses on `ℂ`, `Tr
   `BanachAlgebra.spectralRadius_le_of_forall_mem_frontier_le`.
 * `BanachAlgebra.gelfandRadius_eq_of_differentiable_of_le`,
   `BanachAlgebra.spectralRadius_eq_of_differentiable_of_le`.
-* `BanachAlgebra.mem_jacobson_iff_forall_isUnit_one_sub_mul`,
-  `BanachAlgebra.mem_jacobson_iff_forall_isUnit_one_sub_mul_right`,
-  `BanachAlgebra.mem_jacobson_iff_forall_isQuasinilpotent_mul`,
+* `BanachAlgebra.mem_jacobson_iff_forall_isQuasinilpotent_mul`,
   `BanachAlgebra.mem_jacobson_iff_forall_isUnit_add`.
-* `BanachAlgebra.isClosed_of_isMaximal`, `BanachAlgebra.exists_smul_eq_of_isMaximal`,
+* `BanachAlgebra.exists_smul_eq_of_isMaximal`,
   `BanachAlgebra.exists_sub_algebraMap_mem_of_mul_mem_isMaximal`,
   `BanachAlgebra.exists_smul_eq_of_linearIndependent_quotient`,
   `BanachAlgebra.exists_smul_eq_zero_and_eq_of_linearIndependent_quotient`.
 * `BanachAlgebra.mem_jacobson_iff_forall_isQuasinilpotent_add`.
 * `BanachAlgebra.mem_jacobson_complex_iff`, `BanachAlgebra.inr_one_mem_jacobson_trivSqZeroExt`,
   `BanachAlgebra.exists_isQuasinilpotent_notMem_jacobson_matrix_fin_two`.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +97,7 @@ theorem upperSemicontinuous_spectralRadius {A : Type*} [NormedRing A] [NormedAlg
   intro a y hy
   induction y with
   | top =>
-    exact Eventually.of_forall fun b ↦ (spectralRadius_le_nnNorm b).trans_lt ENNReal.coe_lt_top
+    exact Eventually.of_forall fun b ↦ (spectralRadius_le_eNorm ℂ b).trans_lt ENNReal.coe_lt_top
   | coe r =>
     rw [spectrum.spectralRadius_eq_gelfandRadius, ← ENNReal.ofReal_coe_nnreal] at hy
     have hr : 0 < (r : ℝ) := by
@@ -121,21 +126,21 @@ theorem gelfandRadius_le_of_forall_mem_frontier_le {f : ℂ → A} {U : Set ℂ}
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   set R : ℝ := M + ε
   have hR : 0 < R := by linarith
-  have hcov : ∀ w : frontier U, ∃ n : ℕ+, ∃ V : Set ℂ, IsOpen V ∧ w.1 ∈ V ∧
+  have hcov : ∀ w : frontier U, ∃ n : ℕ+, ∃ V : Set ℂ, IsOpen V ∧ w.val ∈ V ∧
       ∀ ζ ∈ V ∩ closure U, ‖f ζ ^ (n : ℕ)‖ < R ^ (n : ℕ) := by
     intro w
-    have hlt : gelfandRadius (f w.1) < R := (hb w.1 w.2).trans_lt (by linarith)
-    obtain ⟨n, hn⟩ := ((tendsto_gelfandRadius' (f w.1)).eventually (gt_mem_nhds hlt)).exists
-    have hpow_lt : ‖f w.1 ^ (n : ℕ)‖ < R ^ (n : ℕ) := by
+    have hlt : gelfandRadius (f w.val) < R := (hb w.val w.property).trans_lt (by linarith)
+    obtain ⟨n, hn⟩ := ((tendsto_gelfandRadius' (f w.val)).eventually (gt_mem_nhds hlt)).exists
+    have hpow_lt : ‖f w.val ^ (n : ℕ)‖ < R ^ (n : ℕ) := by
       have hpos : (0 : ℝ) < (n : ℕ) := Nat.cast_pos.mpr n.pos
       have h1 := Real.rpow_lt_rpow (by positivity) hn hpos
       rwa [← Real.rpow_mul (norm_nonneg _), inv_mul_cancel₀ hpos.ne', Real.rpow_one,
         Real.rpow_natCast] at h1
     have hev := (((hf.continuousOn.pow (n : ℕ)).norm).continuousWithinAt
-      (frontier_subset_closure w.2)).eventually (gt_mem_nhds hpow_lt)
+      (frontier_subset_closure w.property)).eventually (gt_mem_nhds hpow_lt)
     rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at hev
     obtain ⟨δ, hδ, hball⟩ := hev
-    exact ⟨n, Metric.ball w.1 δ, Metric.isOpen_ball, Metric.mem_ball_self hδ,
+    exact ⟨n, Metric.ball w.val δ, Metric.isOpen_ball, Metric.mem_ball_self hδ,
       fun ζ hζ ↦ hball hζ.1 hζ.2⟩
   choose n_of V hV_open hV_mem hV_lt using hcov
   have hK : IsCompact (frontier U) :=
@@ -284,64 +289,6 @@ end Liouville
 
 section RadicalCharacterizations
 
-/-- Algebraic characterization of the Jacobson radical in any unital ring: `x ∈ Ring.jacobson A`
-if and only if `1 - y * x` is a two-sided unit for every `y : A`. -/
-theorem mem_jacobson_iff_forall_isUnit_one_sub_mul {A : Type*} [Ring A] {x : A} :
-    x ∈ Ring.jacobson A ↔ ∀ y : A, IsUnit (1 - y * x) := by
-  rw [← Ideal.jacobson_bot, Ideal.mem_jacobson_iff]
-  constructor
-  · intro hx y
-    have hleft : ∀ r : A, ∃ z : A, z * (1 - r * x) = 1 := fun r ↦ by
-      obtain ⟨z, hz⟩ := hx (-r)
-      refine ⟨z, sub_eq_zero.mp ?_⟩
-      calc z * (1 - r * x) - 1 = z * (-r) * x + z - 1 := by
-            simp only [mul_sub, mul_one, mul_neg, mul_assoc, neg_mul]; abel
-        _ = 0 := Ideal.mem_bot.mp hz
-    obtain ⟨z, hz⟩ := hleft y
-    have hz_eq : 1 - (-z * y) * x = z := by
-      have h1 : z - z * y * x = 1 := by simpa [mul_sub, mul_assoc] using hz
-      calc 1 - (-z * y) * x = (z - z * y * x) + z * y * x := by
-            rw [h1]; simp only [neg_mul, sub_neg_eq_add]
-        _ = z := by abel
-    obtain ⟨w, hw⟩ := hleft (-z * y)
-    rw [hz_eq] at hw
-    have hw_eq : w = 1 - y * x := by
-      calc w = w * (z * (1 - y * x)) := by rw [hz, mul_one]
-        _ = (w * z) * (1 - y * x) := (mul_assoc w z _).symm
-        _ = 1 - y * x := by rw [hw, one_mul]
-    exact ⟨⟨1 - y * x, z, hw_eq ▸ hw, hz⟩, rfl⟩
-  · intro hx y
-    obtain ⟨u, hu⟩ := hx (-y)
-    refine ⟨(↑u⁻¹ : A), Ideal.mem_bot.mpr ?_⟩
-    have h1 : (↑u⁻¹ : A) * (1 + y * x) = 1 := by
-      rw [← (show (u : A) = 1 + y * x by simpa [neg_mul, sub_neg_eq_add] using hu), Units.inv_mul]
-    calc (↑u⁻¹ : A) * y * x + (↑u⁻¹ : A) - 1 = (↑u⁻¹ : A) * (1 + y * x) - 1 := by
-          simp only [mul_add, mul_one, mul_assoc]; abel
-      _ = 0 := by rw [h1, sub_self]
-
-/-- Right-multiplication characterization of the Jacobson radical in any unital ring:
-`x ∈ Ring.jacobson A` if and only if `1 - x * y` is a two-sided unit for every `y : A`. -/
-theorem mem_jacobson_iff_forall_isUnit_one_sub_mul_right {A : Type*} [Ring A] {x : A} :
-    x ∈ Ring.jacobson A ↔ ∀ y : A, IsUnit (1 - x * y) := by
-  rw [mem_jacobson_iff_forall_isUnit_one_sub_mul]
-  have hjac : ∀ a b : A, IsUnit (1 - a * b) → IsUnit (1 - b * a) := by
-    rintro a b ⟨u, hu⟩
-    refine ⟨⟨1 - b * a, 1 + b * (↑u⁻¹ : A) * a, ?_, ?_⟩, rfl⟩
-    · have hu2 : (↑u⁻¹ : A) - a * b * (↑u⁻¹ : A) = 1 := by
-        simpa [sub_mul, hu] using (congrArg (· * (↑u⁻¹ : A)) hu.symm).trans (Units.mul_inv u)
-      calc (1 - b * a) * (1 + b * (↑u⁻¹ : A) * a)
-          = 1 - b * a + b * ((↑u⁻¹ : A) - a * b * (↑u⁻¹ : A)) * a := by
-            simp only [sub_mul, mul_add, mul_sub, one_mul, mul_one, mul_assoc]
-        _ = 1 := by rw [hu2]; simp
-    · have hu2 : (↑u⁻¹ : A) - (↑u⁻¹ : A) * a * b = 1 := by
-        simpa [mul_sub, mul_assoc, hu] using
-          (congrArg ((↑u⁻¹ : A) * ·) hu.symm).trans (Units.inv_mul u)
-      calc (1 + b * (↑u⁻¹ : A) * a) * (1 - b * a)
-          = 1 - b * a + b * ((↑u⁻¹ : A) - (↑u⁻¹ : A) * a * b) * a := by
-            simp only [add_mul, mul_sub, sub_mul, one_mul, mul_one, mul_assoc]; abel
-        _ = 1 := by rw [hu2]; simp
-  exact ⟨fun h y ↦ hjac y x (h y), fun h y ↦ hjac x y (h y)⟩
-
 section BanachRadical
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
@@ -350,28 +297,16 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 for every `y : A`. -/
 theorem mem_jacobson_iff_forall_isQuasinilpotent_mul {x : A} :
     x ∈ Ring.jacobson A ↔ ∀ y : A, IsQuasinilpotent (y * x) := by
-  rw [mem_jacobson_iff_forall_isUnit_one_sub_mul]
-  refine ⟨fun hx y ↦ isQuasinilpotent_iff_spectrum_subset_singleton_zero.mpr fun c hc ↦ ?_,
-    fun hx y ↦ (hx y).isUnit_one_sub⟩
-  by_contra hc0
-  rw [spectrum.mem_iff] at hc
-  apply hc
-  have hmul : algebraMap ℂ A c - y * x = algebraMap ℂ A c * (1 - (c⁻¹ • y) * x) := by
-    rw [mul_sub, mul_one, ← mul_assoc, ← Algebra.smul_def, smul_smul, mul_inv_cancel₀ hc0, one_smul]
-  rw [hmul]
-  exact ((Units.mk0 c hc0).isUnit.map (algebraMap ℂ A)).mul (hx (c⁻¹ • y))
+  simp_rw [TauCeti.Ring.mem_jacobson_iff_forall_gelfandRadius_mul_eq_zero, isQuasinilpotent_iff]
 
 /-- In a complex Banach algebra, `x ∈ Ring.jacobson A` if and only if `x + y` is a unit whenever
 `y` is a unit. -/
 theorem mem_jacobson_iff_forall_isUnit_add {x : A} :
     x ∈ Ring.jacobson A ↔ ∀ y : A, IsUnit y → IsUnit (x + y) := by
   constructor
-  · rintro hx _ ⟨u, rfl⟩
-    have hfac : x + (u : A) = (u : A) * (1 - (-(↑u⁻¹ : A)) * x) := by
-      rw [mul_sub, mul_one, neg_mul, mul_neg, sub_neg_eq_add, ← mul_assoc, Units.mul_inv,
-        one_mul, add_comm]
-    rw [hfac]
-    exact u.isUnit.mul ((mem_jacobson_iff_forall_isUnit_one_sub_mul.mp hx) (-(↑u⁻¹ : A)))
+  · intro hx y hy
+    rw [add_comm]
+    exact (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson hx).mpr hy
   · intro hx
     have hunit_qn : ∀ u : Aˣ, IsQuasinilpotent ((u : A) * x) := fun u ↦
       isQuasinilpotent_iff_spectrum_subset_singleton_zero.mpr fun c hc ↦ by
@@ -421,17 +356,6 @@ end RadicalCharacterizations
 
 section MaximalIdealsAndDensity
 
-/-- Every maximal left ideal of a complete normed ring is closed. -/
-theorem isClosed_of_isMaximal {A : Type*} [NormedRing A] [CompleteSpace A]
-    {M : Ideal A} (hM : M.IsMaximal) : IsClosed (M : Set A) := by
-  have hsub : (M : Set A) ⊆ nonunits A := fun x hx ⟨u, hu⟩ ↦
-    hM.ne_top ((Ideal.eq_top_iff_one M).mpr (by simpa [← hu] using M.mul_mem_left (↑u⁻¹ : A) hx))
-  have hcl_sub : closure (M : Set A) ⊆ nonunits A := closure_minimal hsub nonunits.isClosed
-  have hne_top : M.topologicalClosure ≠ ⊤ := fun htop ↦
-    hcl_sub (show (1 : A) ∈ (M.topologicalClosure : Set A) by rw [htop]; trivial) isUnit_one
-  have heq : M.topologicalClosure = M := (hM.eq_of_le hne_top M.le_topologicalClosure).symm
-  simpa [heq] using M.isClosed_topologicalClosure
-
 private lemma norm_quotient_le_of_mk {A : Type*} [NormedRing A] {M : Ideal A}
     (f : A ⧸ M → A ⧸ M) (C : ℝ) (hC : 0 ≤ C)
     (hf : ∀ r : A, ‖f (Submodule.Quotient.mk r)‖ ≤ C * ‖r‖) (x : A ⧸ M) :
@@ -470,7 +394,7 @@ private noncomputable def endToCLM {M : Ideal A}
 `A`-linear endomorphism of `A ⧸ M` is scalar multiplication by some `c : ℂ`. -/
 theorem exists_smul_eq_of_isMaximal {M : Ideal A} (hM : M.IsMaximal)
     (φ : Module.End A (A ⧸ M)) : ∃ c : ℂ, ∀ x : A ⧸ M, φ x = c • x := by
-  have hclosed : IsClosed (M : Set A) := isClosed_of_isMaximal hM
+  have hclosed : IsClosed (M : Set A) := Ideal.isClosed_of_isMaximal_of_isOpen_isUnit Units.isOpen M
   have hsimple : IsSimpleModule A (A ⧸ M) :=
     isSimpleModule_iff_isCoatom.mpr (Ideal.isMaximal_def.mp hM)
   let S : Subalgebra ℂ ((A ⧸ M) →L[ℂ] (A ⧸ M)) :=
@@ -499,10 +423,10 @@ theorem exists_smul_eq_of_isMaximal {M : Ideal A} (hM : M.IsMaximal)
   have hS_complete : CompleteSpace S := hS_closed.completeSpace_coe
   have hS_nontriv : Nontrivial S := ⟨⟨1, 0, fun h ↦ by
     have h1 : (Submodule.Quotient.mk (1 : A) : A ⧸ M) = 0 :=
-      congrArg (fun T : S ↦ T.1 (Submodule.Quotient.mk 1)) h
+      congrArg (fun T : S ↦ T.val (Submodule.Quotient.mk 1)) h
     exact hM.ne_top ((Ideal.eq_top_iff_one M).mpr ((Submodule.Quotient.mk_eq_zero M).mp h1))⟩⟩
   have hS_div : ∀ {T : S}, IsUnit T ↔ T ≠ 0 := fun {T} ↦ ⟨IsUnit.ne_zero, fun hT0 ↦ by
-    let ψ : Module.End A (A ⧸ M) := ⟨⟨T.1, T.1.map_add⟩, T.2⟩
+    let ψ : Module.End A (A ⧸ M) := ⟨⟨T.val, T.val.map_add⟩, T.property⟩
     have hψ0 : ψ ≠ 0 := fun h ↦ hT0 <| Subtype.ext <| ContinuousLinearMap.ext fun x ↦
       congrArg (fun f : Module.End A (A ⧸ M) ↦ f x) h
     let eψ := LinearEquiv.ofBijective ψ (LinearMap.bijective_of_ne_zero hψ0)
@@ -511,7 +435,7 @@ theorem exists_smul_eq_of_isMaximal {M : Ideal A} (hM : M.IsMaximal)
       Subtype.ext <| ContinuousLinearMap.ext eψ.symm_apply_apply⟩, rfl⟩⟩
   let eGM : ℂ ≃ₐ[ℂ] S := NormedRing.algEquivComplexOfComplete hS_div
   let Tφ : S := ⟨endToCLM φ, fun a x ↦ φ.map_smul a x⟩
-  exact ⟨eGM.symm Tφ, fun x ↦ (congrArg (fun T : S ↦ T.1 x) (eGM.apply_symm_apply Tφ)).symm⟩
+  exact ⟨eGM.symm Tφ, fun x ↦ (congrArg (fun T : S ↦ T.val x) (eGM.apply_symm_apply Tφ)).symm⟩
 
 /-- Idealizer form of the Gelfand–Mazur Schur lemma: if `M` is a maximal left ideal of a complex
 Banach algebra `A` and `b : A` satisfies `m * b ∈ M` for all `m ∈ M`, then
@@ -615,18 +539,19 @@ theorem mem_jacobson_iff_forall_isQuasinilpotent_add {a : A} :
     by_contra hc0
     rw [spectrum.mem_iff] at hc
     apply hc
-    obtain ⟨u, hu⟩ := hq.isUnit_smul_sub hc0
-    have hfac : algebraMap ℂ A c - (a + q) = (u : A) * (1 - (↑u⁻¹ : A) * a) := by
-      rw [mul_sub, mul_one, ← mul_assoc, Units.mul_inv, one_mul, hu]; abel
+    have hfac : algebraMap ℂ A c - (a + q) = (algebraMap ℂ A c - q) + (-a) := by abel
     rw [hfac]
-    exact u.isUnit.mul ((mem_jacobson_iff_forall_isUnit_one_sub_mul.mp ha) (↑u⁻¹ : A))
+    exact (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson ((Ring.jacobson A).neg_mem ha)).mpr
+      (hq.isUnit_smul_sub hc0)
   · intro hadd
     have ha_qn : IsQuasinilpotent a := by simpa using hadd 0 isQuasinilpotent_zero
     by_contra ha_not
     rw [Ring.jacobson_eq_sInf_isMaximal, Submodule.mem_sInf] at ha_not
     push Not at ha_not
     obtain ⟨M : Ideal A, hM, haM⟩ := ha_not
-    have hclosed : IsClosed (M : Set A) := isClosed_of_isMaximal hM
+    have : M.IsMaximal := hM
+    have hclosed : IsClosed (M : Set A) :=
+      Ideal.isClosed_of_isMaximal_of_isOpen_isUnit Units.isOpen M
     let v : A ⧸ M := Submodule.Quotient.mk (1 : A)
     have hmk : ∀ b : A, b • v = Submodule.Quotient.mk b := fun b ↦ by
       change Submodule.Quotient.mk (b * 1) = Submodule.Quotient.mk b; rw [mul_one]
@@ -722,13 +647,10 @@ theorem inr_one_mem_jacobson_trivSqZeroExt :
     TrivSqZeroExt.inr (1 : ℂ) ∈ Ring.jacobson (TrivSqZeroExt ℂ ℂ) ∧
       TrivSqZeroExt.inl (1 : ℂ) ∉ Ring.jacobson (TrivSqZeroExt ℂ ℂ) := by
   constructor
-  · rw [mem_jacobson_iff_forall_isUnit_one_sub_mul]
-    intro y
-    exact (IsNilpotent.isQuasinilpotent ⟨2, by rw [sq]; ext <;> simp⟩).isUnit_one_sub
-  · rw [mem_jacobson_iff_forall_isUnit_one_sub_mul]
-    intro h
-    have hu := h (1 : TrivSqZeroExt ℂ ℂ)
-    rw [one_mul, TrivSqZeroExt.inl_one, sub_self] at hu
+  · exact TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ⟨2, by rw [sq]; ext <;> simp⟩
+  · intro h
+    have hu := (TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp h) (-1)
+    rw [neg_mul, one_mul, TrivSqZeroExt.inl_one, add_neg_cancel] at hu
     exact not_isUnit_zero hu
 
 open scoped Matrix.Norms.Operator in

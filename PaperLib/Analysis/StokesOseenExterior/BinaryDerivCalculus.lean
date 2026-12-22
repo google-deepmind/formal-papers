@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.StokesOseenExterior.BoxIntegralRepresentation
 public import PaperLib.Analysis.StokesOseenExterior.KyedMarcinkiewicz
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
@@ -10,8 +11,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 # Binary Multi-Index Derivative Calculus on Open Sets
 
 This module develops (under standard Lean axioms) calculus rules for `complexMultiIndexPartialDeriv`
-along binary
-multi-indices `binIdx S` on arbitrary open subsets of $\mathbb{R}^d$:
+along binary multi-indices `binIdx S` (factored onto `indMultiIndex S`) on arbitrary open subsets
+of $\mathbb{R}^d$, with directional complex derivatives `cPartialDeriv` factored onto
+`complexMultiIndexPartialDeriv (unitMultiIndex j)`:
 
 1. **Open-set locality, smoothness, and insertion**: on any open set $U \subseteq \mathbb{R}^d$,
    binary derivatives depend only on values on $U$, preserve $C^\infty$ smoothness, and satisfy
@@ -38,18 +40,20 @@ open scoped ContDiff ENNReal FourierTransform NNReal SchwartzMap Topology Comple
 
 section BinaryDerivCalculus
 
-/-- Binary multi-index supported on a finite coordinate set $S \subseteq \mathrm{Fin}\,d$. -/
+/-- Binary multi-index supported on a finite coordinate set $S \subseteq \mathrm{Fin}\,d$,
+factored onto `indMultiIndex`. -/
 def binIdx {d : ℕ} (S : Finset (Fin d)) : Fin d → ℕ :=
-  fun i ↦ if i ∈ S then 1 else 0
+  indMultiIndex S
 
 /-- Definitional unfolding of `binIdx`. -/
 lemma binIdx_apply {d : ℕ} (S : Finset (Fin d)) (i : Fin d) :
-    binIdx S i = if i ∈ S then 1 else 0 := by rfl
+    binIdx S i = if i ∈ S then 1 else 0 :=
+  indMultiIndex_apply S i
 
 /-- The empty binary multi-index is zero. -/
 @[simp]
-lemma binIdx_empty (d : ℕ) : binIdx (∅ : Finset (Fin d)) = 0 := by
-  ext i; simp [binIdx_apply]
+lemma binIdx_empty (d : ℕ) : binIdx (∅ : Finset (Fin d)) = 0 :=
+  indMultiIndex_empty d
 
 /-- Every binary multi-index `α` equals `binIdx S` for its support `S = {i | α i = 1}`. -/
 lemma eq_binIdx_of_isBinaryMultiIndex {d : ℕ} {α : Fin d → ℕ} (hα : IsBinaryMultiIndex α) :
@@ -62,15 +66,51 @@ lemma eq_binIdx_of_isBinaryMultiIndex {d : ℕ} {α : Fin d → ℕ} (hα : IsBi
   · have h0 : α i = 0 := by omega
     simp [h0]
 
-/-- Directional complex partial derivative along coordinate $j \in \mathrm{Fin}\,d$. -/
+/-- Directional complex partial derivative along coordinate $j \in \mathrm{Fin}\,d$, factored onto
+`complexMultiIndexPartialDeriv (unitMultiIndex j)` at differentiable points. -/
 def cPartialDeriv {d : ℕ} (j : Fin d) (f : EuclideanSpace ℝ (Fin d) → ℂ)
-    (x : EuclideanSpace ℝ (Fin d)) : ℂ :=
-  fderiv ℝ f x (EuclideanSpace.single j 1)
+    (x : EuclideanSpace ℝ (Fin d)) : ℂ := by
+  classical
+  exact if DifferentiableAt ℝ f x then complexMultiIndexPartialDeriv (unitMultiIndex j) f x else 0
+
+/-- At differentiable points, `cPartialDeriv j f x` agrees with
+`complexMultiIndexPartialDeriv (unitMultiIndex j) f x`. -/
+lemma cPartialDeriv_eq_complexMultiIndexPartialDeriv {d : ℕ} (j : Fin d)
+    {f : EuclideanSpace ℝ (Fin d) → ℂ} {x : EuclideanSpace ℝ (Fin d)}
+    (hf : DifferentiableAt ℝ f x) :
+    cPartialDeriv j f x = complexMultiIndexPartialDeriv (unitMultiIndex j) f x := by
+  classical
+  simp [cPartialDeriv, hf]
 
 /-- Definitional unfolding of `cPartialDeriv`. -/
 lemma cPartialDeriv_def {d : ℕ} (j : Fin d) (f : EuclideanSpace ℝ (Fin d) → ℂ)
     (x : EuclideanSpace ℝ (Fin d)) :
-    cPartialDeriv j f x = fderiv ℝ f x (EuclideanSpace.single j 1) := by rfl
+    cPartialDeriv j f x = fderiv ℝ f x (EuclideanSpace.single j 1) := by
+  classical
+  by_cases hf : DifferentiableAt ℝ f x
+  · rw [cPartialDeriv_eq_complexMultiIndexPartialDeriv j hf]
+    have hre : (complexMultiIndexPartialDeriv (unitMultiIndex j) f x).re =
+        (fderiv ℝ f x (EuclideanSpace.single j 1)).re := by
+      have hcomp : HasFDerivAt (fun y ↦ Complex.reCLM (f y))
+          (Complex.reCLM.comp (fderiv ℝ f x)) x :=
+        Complex.reCLM.hasFDerivAt.comp x hf.hasFDerivAt
+      rw [complexMultiIndexPartialDeriv_re, multiIndexPartialDerivEuc_unitMultiIndex,
+        partialDerivEuc_apply]
+      change fderiv ℝ (fun y ↦ Complex.reCLM (f y)) x (EuclideanSpace.single j 1) =
+        Complex.reCLM (fderiv ℝ f x (EuclideanSpace.single j 1))
+      rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
+    have him : (complexMultiIndexPartialDeriv (unitMultiIndex j) f x).im =
+        (fderiv ℝ f x (EuclideanSpace.single j 1)).im := by
+      have hcomp : HasFDerivAt (fun y ↦ Complex.imCLM (f y))
+          (Complex.imCLM.comp (fderiv ℝ f x)) x :=
+        Complex.imCLM.hasFDerivAt.comp x hf.hasFDerivAt
+      rw [complexMultiIndexPartialDeriv_im, multiIndexPartialDerivEuc_unitMultiIndex,
+        partialDerivEuc_apply]
+      change fderiv ℝ (fun y ↦ Complex.imCLM (f y)) x (EuclideanSpace.single j 1) =
+        Complex.imCLM (fderiv ℝ f x (EuclideanSpace.single j 1))
+      rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
+    exact Complex.ext hre him
+  · simp [cPartialDeriv, hf, fderiv_zero_of_not_differentiableAt hf]
 
 private lemma partialDerivEuc_congr_on {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : IsOpen U) {f g : EuclideanSpace ℝ (Fin d) → ℝ} (hfg : EqOn f g U) (j : Fin d) :
@@ -88,16 +128,9 @@ private lemma cPartialDeriv_congr_on {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin
   rw [cPartialDeriv_def, cPartialDeriv_def, hev.fderiv_eq]
 
 private lemma contDiffOn_partialDerivEuc {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
-    (hU : IsOpen U) {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : ContDiffOn ℝ ∞ f U) (j : Fin d) :
+    (hU : IsOpen U) {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ContDiffOn ℝ ∞ f U) (j : Fin d) :
     ContDiffOn ℝ ∞ (partialDerivEuc j f) U := by
-  intro x hx
-  have hca : ContDiffAt ℝ ∞ f x := hf.contDiffAt (hU.mem_nhds hx)
-  have hfd : ContDiffAt ℝ ∞ (fderiv ℝ f) x := hca.fderiv_right (by simp)
-  exact (hfd.clm_apply contDiffAt_const).contDiffWithinAt
-
-private lemma contDiffOn_cPartialDeriv {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
-    (hU : IsOpen U) {f : EuclideanSpace ℝ (Fin d) → ℂ} (hf : ContDiffOn ℝ ∞ f U) (j : Fin d) :
-    ContDiffOn ℝ ∞ (cPartialDeriv j f) U := by
   intro x hx
   have hca : ContDiffAt ℝ ∞ f x := hf.contDiffAt (hU.mem_nhds hx)
   have hfd : ContDiffAt ℝ ∞ (fderiv ℝ f) x := hca.fderiv_right (by simp)
@@ -115,35 +148,15 @@ private lemma partialDerivEuc_comm_on {d : ℕ} {U : Set (EuclideanSpace ℝ (Fi
   change fderiv ℝ (fun y ↦ fderiv ℝ f y (EuclideanSpace.single j 1)) x
       (EuclideanSpace.single i 1) =
     fderiv ℝ (fun y ↦ fderiv ℝ f y (EuclideanSpace.single i 1)) x (EuclideanSpace.single j 1)
-  simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_fun_const, Pi.zero_apply,
+  simp only [fderiv_clm_apply hd (differentiableAt_const _), fderiv_fun_const,
     ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.flip_apply]
   exact (h2.isSymmSndFDerivAt (by norm_num)).eq _ _
 
-private lemma cPartialDeriv_re_eq {d : ℕ} (j : Fin d) {f : EuclideanSpace ℝ (Fin d) → ℂ}
-    {x : EuclideanSpace ℝ (Fin d)} (hf : DifferentiableAt ℝ f x) :
-    (cPartialDeriv j f x).re = partialDerivEuc j (fun y ↦ (f y).re) x := by
-  have hcomp : HasFDerivAt (fun y ↦ Complex.reCLM (f y))
-      (Complex.reCLM.comp (fderiv ℝ f x)) x :=
-    Complex.reCLM.hasFDerivAt.comp x hf.hasFDerivAt
-  change Complex.reCLM (fderiv ℝ f x (EuclideanSpace.single j 1)) =
-    fderiv ℝ (fun y ↦ Complex.reCLM (f y)) x (EuclideanSpace.single j 1)
-  rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
-
-private lemma cPartialDeriv_im_eq {d : ℕ} (j : Fin d) {f : EuclideanSpace ℝ (Fin d) → ℂ}
-    {x : EuclideanSpace ℝ (Fin d)} (hf : DifferentiableAt ℝ f x) :
-    (cPartialDeriv j f x).im = partialDerivEuc j (fun y ↦ (f y).im) x := by
-  have hcomp : HasFDerivAt (fun y ↦ Complex.imCLM (f y))
-      (Complex.imCLM.comp (fderiv ℝ f x)) x :=
-    Complex.imCLM.hasFDerivAt.comp x hf.hasFDerivAt
-  change Complex.imCLM (fderiv ℝ f x (EuclideanSpace.single j 1)) =
-    fderiv ℝ (fun y ↦ Complex.imCLM (f y)) x (EuclideanSpace.single j 1)
-  rw [hcomp.fderiv, ContinuousLinearMap.comp_apply]
-
 private lemma foldBin_congr_set {d : ℕ} {S₁ S₂ : Finset (Fin d)} :
     ∀ (l : List (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ),
-      (∀ i ∈ l, binIdx S₁ i = binIdx S₂ i) →
-      l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S₁ i] h) f =
-        l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S₂ i] h) f
+      (∀ i ∈ l, indMultiIndex S₁ i = indMultiIndex S₂ i) →
+      l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S₁ i] h) f =
+        l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S₂ i] h) f
   | [], _, _ => rfl
   | a :: tl, f, h => by
       rw [List.foldl_cons, List.foldl_cons, h a List.mem_cons_self]
@@ -152,13 +165,13 @@ private lemma foldBin_congr_set {d : ℕ} {S₁ S₂ : Finset (Fin d)} :
 private lemma foldBin_congr_on {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : IsOpen U) (S : Finset (Fin d)) :
     ∀ (l : List (Fin d)) {f g : EuclideanSpace ℝ (Fin d) → ℝ}, EqOn f g U →
-      EqOn (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) f)
-        (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) g) U
+      EqOn (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h) f)
+        (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h) g) U
   | [], _, _, hfg => hfg
   | a :: tl, f, g, hfg => by
       rw [List.foldl_cons, List.foldl_cons]
       refine foldBin_congr_on hU S tl ?_
-      rw [binIdx_apply]
+      rw [indMultiIndex_apply]
       split_ifs
       · simpa using partialDerivEuc_congr_on hU hfg a
       · simpa using hfg
@@ -166,12 +179,12 @@ private lemma foldBin_congr_on {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
 private lemma foldBin_contDiffOn {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : IsOpen U) (S : Finset (Fin d)) :
     ∀ (l : List (Fin d)) {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContDiffOn ℝ ∞ f U →
-      ContDiffOn ℝ ∞ (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) f) U
+      ContDiffOn ℝ ∞ (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h) f) U
   | [], _, hf => hf
   | a :: tl, f, hf => by
       rw [List.foldl_cons]
       refine foldBin_contDiffOn hU S tl ?_
-      rw [binIdx_apply]
+      rw [indMultiIndex_apply]
       split_ifs
       · simpa using contDiffOn_partialDerivEuc hU hf a
       · simpa using hf
@@ -179,19 +192,19 @@ private lemma foldBin_contDiffOn {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))
 private lemma foldBin_comm_partialDerivEuc {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : IsOpen U) (S : Finset (Fin d)) (j : Fin d) :
     ∀ (l : List (Fin d)) {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContDiffOn ℝ ∞ f U →
-      EqOn (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) (partialDerivEuc j f))
-        (partialDerivEuc j (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) f)) U
+      EqOn (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h) (partialDerivEuc j f))
+        (partialDerivEuc j (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h) f)) U
   | [], _, _ => Set.eqOn_refl _ _
   | a :: tl, f, hf => by
       rw [List.foldl_cons, List.foldl_cons]
-      have hcd : ContDiffOn ℝ ∞ ((partialDerivEuc a)^[binIdx S a] f) U := by
-        rw [binIdx_apply]
+      have hcd : ContDiffOn ℝ ∞ ((partialDerivEuc a)^[indMultiIndex S a] f) U := by
+        rw [indMultiIndex_apply]
         split_ifs
         · simpa using contDiffOn_partialDerivEuc hU hf a
         · simpa using hf
-      have hswap : EqOn ((partialDerivEuc a)^[binIdx S a] (partialDerivEuc j f))
-          (partialDerivEuc j ((partialDerivEuc a)^[binIdx S a] f)) U := by
-        rw [binIdx_apply]
+      have hswap : EqOn ((partialDerivEuc a)^[indMultiIndex S a] (partialDerivEuc j f))
+          (partialDerivEuc j ((partialDerivEuc a)^[indMultiIndex S a] f)) U := by
+        rw [indMultiIndex_apply]
         split_ifs
         · simpa using partialDerivEuc_comm_on hU hf a j
         · exact Set.eqOn_refl _ _
@@ -201,29 +214,31 @@ private lemma foldBin_insert {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}
     (hU : IsOpen U) {S : Finset (Fin d)} {j : Fin d} (hj : j ∉ S) :
     ∀ (l : List (Fin d)) {f : EuclideanSpace ℝ (Fin d) → ℝ},
       l.Nodup → j ∈ l → ContDiffOn ℝ ∞ f U →
-      EqOn (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx (insert j S) i] h) f)
-        (partialDerivEuc j (l.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) f)) U
+      EqOn (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex (insert j S) i] h) f)
+        (partialDerivEuc j (l.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h) f)) U
   | [], _, _, hmem, _ => absurd hmem List.not_mem_nil
   | a :: tl, f, hnd, hmem, hf => by
       rw [List.nodup_cons] at hnd
       rw [List.foldl_cons, List.foldl_cons]
       rcases List.mem_cons.1 hmem with rfl | htl
-      · have h1 : binIdx (insert j S) j = 1 := by simp [binIdx_apply]
-        have h0 : binIdx S j = 0 := by simp [binIdx_apply, hj]
+      · have h1 : indMultiIndex (insert j S) j = 1 := by simp [indMultiIndex_apply]
+        have h0 : indMultiIndex S j = 0 := by simp [indMultiIndex_apply, hj]
         rw [h1, h0, Function.iterate_one, Function.iterate_zero_apply]
-        have hset : tl.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx (insert j S) i] h)
+        have hset : tl.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex (insert j S) i] h)
             (partialDerivEuc j f) =
-            tl.foldl (fun h i ↦ (partialDerivEuc i)^[binIdx S i] h) (partialDerivEuc j f) :=
+            tl.foldl (fun h i ↦ (partialDerivEuc i)^[indMultiIndex S i] h)
+              (partialDerivEuc j f) :=
           foldBin_congr_set tl _ fun i hi ↦ by
             have hne : i ≠ j := fun h ↦ hnd.1 (h ▸ hi)
-            simp [binIdx_apply, hne]
+            simp [indMultiIndex_apply, hne]
         rw [hset]
         exact foldBin_comm_partialDerivEuc hU S j tl hf
       · have hne : a ≠ j := fun h ↦ hnd.1 (h ▸ htl)
-        have ha : binIdx (insert j S) a = binIdx S a := by simp [binIdx_apply, hne]
+        have ha : indMultiIndex (insert j S) a = indMultiIndex S a := by
+          simp [indMultiIndex_apply, hne]
         rw [ha]
-        have hcd : ContDiffOn ℝ ∞ ((partialDerivEuc a)^[binIdx S a] f) U := by
-          rw [binIdx_apply]
+        have hcd : ContDiffOn ℝ ∞ ((partialDerivEuc a)^[indMultiIndex S a] f) U := by
+          rw [indMultiIndex_apply]
           split_ifs
           · simpa using contDiffOn_partialDerivEuc hU hf a
           · simpa using hf
@@ -247,16 +262,18 @@ lemma complexMultiIndexPartialDeriv_binIdx_contDiffOn {d : ℕ}
     {U : Set (EuclideanSpace ℝ (Fin d))} (hU : IsOpen U) (S : Finset (Fin d))
     {f : EuclideanSpace ℝ (Fin d) → ℂ} (hf : ContDiffOn ℝ ∞ f U) :
     ContDiffOn ℝ ∞ (complexMultiIndexPartialDeriv (binIdx S) f) U := by
-  have hre : ContDiffOn ℝ ∞ (multiIndexPartialDerivEuc (binIdx S) (fun y ↦ (f y).re)) U := by
+  have hre :
+      ContDiffOn ℝ ∞ (multiIndexPartialDerivEuc (indMultiIndex S) (fun y ↦ (f y).re)) U := by
     rw [multiIndexPartialDerivEuc_def]
     exact foldBin_contDiffOn hU S (List.finRange d) (Complex.reCLM.contDiff.comp_contDiffOn hf)
-  have him : ContDiffOn ℝ ∞ (multiIndexPartialDerivEuc (binIdx S) (fun y ↦ (f y).im)) U := by
+  have him :
+      ContDiffOn ℝ ∞ (multiIndexPartialDerivEuc (indMultiIndex S) (fun y ↦ (f y).im)) U := by
     rw [multiIndexPartialDerivEuc_def]
     exact foldBin_contDiffOn hU S (List.finRange d) (Complex.imCLM.contDiff.comp_contDiffOn hf)
   have heq : complexMultiIndexPartialDeriv (binIdx S) f =
-      fun y ↦ (multiIndexPartialDerivEuc (binIdx S) (fun z ↦ (f z).re) y : ℂ) +
-        Complex.I * (multiIndexPartialDerivEuc (binIdx S) (fun z ↦ (f z).im) y : ℂ) := by
-    ext y; exact complexMultiIndexPartialDeriv_def (binIdx S) f y
+      fun y ↦ (multiIndexPartialDerivEuc (indMultiIndex S) (fun z ↦ (f z).re) y : ℂ) +
+        Complex.I * (multiIndexPartialDerivEuc (indMultiIndex S) (fun z ↦ (f z).im) y : ℂ) := by
+    ext y; exact complexMultiIndexPartialDeriv_def (indMultiIndex S) f y
   rw [heq]
   exact (Complex.ofRealCLM.contDiff.comp_contDiffOn hre).add
     (contDiffOn_const.mul (Complex.ofRealCLM.contDiff.comp_contDiffOn him))
@@ -272,23 +289,28 @@ lemma complexMultiIndexPartialDeriv_binIdx_insert {d : ℕ}
   have hSdiff : DifferentiableAt ℝ (complexMultiIndexPartialDeriv (binIdx S) f) x :=
     (hScd.contDiffAt (hU.mem_nhds hx)).differentiableAt (by simp)
   apply Complex.ext
-  · rw [cPartialDeriv_re_eq j hSdiff, complexMultiIndexPartialDeriv_re]
+  · rw [cPartialDeriv_eq_complexMultiIndexPartialDeriv j hSdiff,
+      complexMultiIndexPartialDeriv_re, complexMultiIndexPartialDeriv_re,
+      multiIndexPartialDerivEuc_unitMultiIndex]
     have hfun : (fun y ↦ (complexMultiIndexPartialDeriv (binIdx S) f y).re) =
-        multiIndexPartialDerivEuc (binIdx S) (fun y ↦ (f y).re) := by
-      ext y; exact complexMultiIndexPartialDeriv_re (binIdx S) f y
+        multiIndexPartialDerivEuc (indMultiIndex S) (fun y ↦ (f y).re) := by
+      ext y; exact complexMultiIndexPartialDeriv_re (indMultiIndex S) f y
     rw [hfun, multiIndexPartialDerivEuc_def, multiIndexPartialDerivEuc_def]
     exact foldBin_insert hU hj (List.finRange d) (List.nodup_finRange d) (List.mem_finRange j)
       (Complex.reCLM.contDiff.comp_contDiffOn hf) hx
-  · rw [cPartialDeriv_im_eq j hSdiff, complexMultiIndexPartialDeriv_im]
+  · rw [cPartialDeriv_eq_complexMultiIndexPartialDeriv j hSdiff,
+      complexMultiIndexPartialDeriv_im, complexMultiIndexPartialDeriv_im,
+      multiIndexPartialDerivEuc_unitMultiIndex]
     have hfun : (fun y ↦ (complexMultiIndexPartialDeriv (binIdx S) f y).im) =
-        multiIndexPartialDerivEuc (binIdx S) (fun y ↦ (f y).im) := by
-      ext y; exact complexMultiIndexPartialDeriv_im (binIdx S) f y
+        multiIndexPartialDerivEuc (indMultiIndex S) (fun y ↦ (f y).im) := by
+      ext y; exact complexMultiIndexPartialDeriv_im (indMultiIndex S) f y
     rw [hfun, multiIndexPartialDerivEuc_def, multiIndexPartialDerivEuc_def]
     exact foldBin_insert hU hj (List.finRange d) (List.nodup_finRange d) (List.mem_finRange j)
       (Complex.imCLM.contDiff.comp_contDiffOn hf) hx
 
 private lemma cPartialDeriv_add {d : ℕ} (j : Fin d) {f g : EuclideanSpace ℝ (Fin d) → ℂ}
-    {x : EuclideanSpace ℝ (Fin d)} (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
+    {x : EuclideanSpace ℝ (Fin d)} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) :
     cPartialDeriv j (fun y ↦ f y + g y) x = cPartialDeriv j f x + cPartialDeriv j g x := by
   rw [cPartialDeriv_def, cPartialDeriv_def, cPartialDeriv_def, fderiv_fun_add hf hg]
   rfl
@@ -300,7 +322,7 @@ private lemma cPartialDeriv_finset_sum {d : ℕ} {ι : Type*} (j : Fin d) (s : F
   classical
   induction s using Finset.induction_on with
   | empty =>
-      simp only [Finset.sum_empty, cPartialDeriv_def, fderiv_fun_const, Pi.zero_apply]
+      simp only [Finset.sum_empty, cPartialDeriv_def, fderiv_fun_const]
       rfl
   | @insert a s ha ih =>
       simp only [Finset.sum_insert ha]
@@ -332,14 +354,16 @@ private lemma differentiableAt_finset_prod_c {d : ℕ} {ι : Type*} (A : Finset 
         (ih fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
 
 private lemma cPartialDeriv_mul {d : ℕ} (j : Fin d) {f g : EuclideanSpace ℝ (Fin d) → ℂ}
-    {x : EuclideanSpace ℝ (Fin d)} (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
+    {x : EuclideanSpace ℝ (Fin d)} (hf : DifferentiableAt ℝ f x)
+    (hg : DifferentiableAt ℝ g x) :
     cPartialDeriv j (fun y ↦ f y * g y) x =
       cPartialDeriv j f x * g x + f x * cPartialDeriv j g x := by
   have h := hf.hasFDerivAt.fun_mul hg.hasFDerivAt
   rw [cPartialDeriv_def, cPartialDeriv_def, cPartialDeriv_def, h.fderiv]
   change f x * fderiv ℝ g x (EuclideanSpace.single j 1) +
       g x * fderiv ℝ f x (EuclideanSpace.single j 1) =
-    fderiv ℝ f x (EuclideanSpace.single j 1) * g x + f x * fderiv ℝ g x (EuclideanSpace.single j 1)
+    fderiv ℝ f x (EuclideanSpace.single j 1) * g x +
+      f x * fderiv ℝ g x (EuclideanSpace.single j 1)
   ring
 
 private lemma cPartialDeriv_pow_inv {d : ℕ} (j : Fin d) (n : ℕ)
@@ -366,7 +390,8 @@ private lemma cPartialDeriv_coord {d : ℕ} (j k : Fin d) {h : ℝ → ℂ} {h' 
     cPartialDeriv j (fun y ↦ h (y k)) x = if j = k then h' else 0 := by
   let proj : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ := EuclideanSpace.proj k
   have hcomp := hh.hasFDerivAt.comp x proj.hasFDerivAt
-  rw [cPartialDeriv_def, show (fun y : EuclideanSpace ℝ (Fin d) ↦ h (y k)) = h ∘ proj from rfl,
+  rw [cPartialDeriv_def,
+    show (fun y : EuclideanSpace ℝ (Fin d) ↦ h (y k)) = h ∘ proj from rfl,
     hcomp.fderiv, ContinuousLinearMap.comp_apply]
   change (EuclideanSpace.single j (1 : ℝ) k) • h' = if j = k then h' else 0
   by_cases hjk : j = k
@@ -380,7 +405,7 @@ private lemma cPartialDeriv_prod_coord_of_notMem {d : ℕ} (j : Fin d) (A : Fins
   classical
   induction A using Finset.induction_on with
   | empty =>
-      simp only [Finset.prod_empty, cPartialDeriv_def, fderiv_fun_const, Pi.zero_apply]
+      simp only [Finset.prod_empty, cPartialDeriv_def, fderiv_fun_const]
       rfl
   | @insert a A ha ih =>
       have hja : j ≠ a := fun h ↦ hj (h ▸ Finset.mem_insert_self a A)
@@ -388,7 +413,8 @@ private lemma cPartialDeriv_prod_coord_of_notMem {d : ℕ} (j : Fin d) (A : Fins
       have hfa : DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin d) ↦ f a (y a)) x :=
         (hf a (Finset.mem_insert_self a A)).comp x
           (EuclideanSpace.proj (𝕜 := ℝ) a).differentiableAt
-      have hfA : DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin d) ↦ ∏ k ∈ A, f k (y k)) x :=
+      have hfA :
+          DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin d) ↦ ∏ k ∈ A, f k (y k)) x :=
         differentiableAt_finset_prod_c A (fun k y ↦ f k (y k)) fun k hk ↦
           (hf k (Finset.mem_insert_of_mem hk)).comp x
             (EuclideanSpace.proj (𝕜 := ℝ) k).differentiableAt
@@ -479,8 +505,8 @@ lemma complexMultiIndexPartialDeriv_binIdx_prod_coord {d : ℕ} (S : Finset (Fin
   have hh'_cd : ∀ k, ContDiff ℝ ∞ (h' k) := fun k ↦ by
     have heq : h' k = deriv (h k) := funext fun t ↦ (hh' k t).deriv.symm
     rw [heq]; exact (contDiff_infty_iff_deriv.1 (hh k)).2
-  have hprod_cd : ContDiffOn ℝ ∞ (fun y : EuclideanSpace ℝ (Fin d) ↦ ∏ k : Fin d, h k (y k))
-      univ :=
+  have hprod_cd :
+      ContDiffOn ℝ ∞ (fun y : EuclideanSpace ℝ (Fin d) ↦ ∏ k : Fin d, h k (y k)) univ :=
     (contDiff_prod fun k _ ↦
       (hh k).comp (EuclideanSpace.proj (𝕜 := ℝ) k).contDiff).contDiffOn
   induction S using Finset.induction_on generalizing x with
@@ -609,15 +635,16 @@ lemma prod_le_prod_real {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
           (fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi))) hps hga
 
 /-- Subset monotonicity of finite real products whose factors are at least $1$. -/
-lemma prod_le_prod_of_subset_one_le_real {ι : Type*} {s t : Finset ι} (hst : s ⊆ t) {f : ι → ℝ}
-    (hf : ∀ i ∈ t, 1 ≤ f i) :
+lemma prod_le_prod_of_subset_one_le_real {ι : Type*} {s t : Finset ι} (hst : s ⊆ t)
+    {f : ι → ℝ} (hf : ∀ i ∈ t, 1 ≤ f i) :
     ∏ i ∈ s, f i ≤ ∏ i ∈ t, f i := by
   classical
   have hunion : t = s ∪ (t \ s) := (Finset.union_sdiff_of_subset hst).symm
   rw [hunion, Finset.prod_union disjoint_sdiff_self_right]
   have h1 : 1 ≤ ∏ i ∈ t \ s, f i := by
     simpa only [Finset.prod_const_one] using
-      prod_le_prod_real (t \ s) (fun _ _ ↦ zero_le_one) (fun i hi ↦ hf i (Finset.sdiff_subset hi))
+      prod_le_prod_real (t \ s) (fun _ _ ↦ zero_le_one)
+        (fun i hi ↦ hf i (Finset.sdiff_subset hi))
   have hs0 : 0 ≤ ∏ i ∈ s, f i :=
     Finset.prod_nonneg fun i hi ↦ zero_le_one.trans (hf i (hst hi))
   nlinarith
@@ -643,13 +670,15 @@ lemma norm_prod_abs_complexMultiIndexPartialDeriv_binIdx_separable_le {d : ℕ}
   classical
   let D : EuclideanSpace ℝ (Fin d) → ℂ := fun y ↦ ∑ k : Fin d, g k (y k)
   have hD_pos : 0 < ‖D x‖ := norm_pos_iff.2 (hD_ne x hx)
-  have hN_cd : ContDiffOn ℝ ∞ (fun y : EuclideanSpace ℝ (Fin d) ↦ ∏ k : Fin d, h k (y k)) U :=
+  have hN_cd :
+      ContDiffOn ℝ ∞ (fun y : EuclideanSpace ℝ (Fin d) ↦ ∏ k : Fin d, h k (y k)) U :=
     (contDiff_prod fun k _ ↦
       (hh k).comp (EuclideanSpace.proj (𝕜 := ℝ) k).contDiff).contDiffOn
   have hD_inv_cd : ContDiffOn ℝ ∞ (fun y ↦ (D y)⁻¹) U :=
     (ContDiff.sum fun k _ ↦
       (hg k).comp (EuclideanSpace.proj (𝕜 := ℝ) k).contDiff).contDiffOn.inv hD_ne
-  have hprod_abs : (∏ k : Fin d, |x k| ^ ((0 : ℝ) + (binIdx S k : ℝ))) = ∏ k ∈ S, |x k| := by
+  have hprod_abs :
+      (∏ k : Fin d, |x k| ^ ((0 : ℝ) + (binIdx S k : ℝ))) = ∏ k ∈ S, |x k| := by
     rw [← Finset.prod_subset (Finset.subset_univ S)]
     · refine Finset.prod_congr rfl fun k hk ↦ ?_
       simp [binIdx_apply, hk]
@@ -677,7 +706,8 @@ lemma norm_prod_abs_complexMultiIndexPartialDeriv_binIdx_separable_le {d : ℕ}
       rw [← Finset.prod_union disjoint_sdiff_self_right, Finset.union_sdiff_of_subset hTsub]
     rw [hsplit_abs, complexMultiIndexPartialDeriv_binIdx_prod_coord T hh hh' x,
       complexMultiIndexPartialDeriv_binIdx_inv_sum_coord hU (S \ T) hg hg' hD_ne hx]
-    have hnum_eq : (∏ k ∈ T, |x k|) * ‖∏ k : Fin d, if k ∈ T then h' k (x k) else h k (x k)‖ =
+    have hnum_eq :
+        (∏ k ∈ T, |x k|) * ‖∏ k : Fin d, if k ∈ T then h' k (x k) else h k (x k)‖ =
         ∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖ := by
       rw [norm_prod]
       have h1 : (∏ k ∈ T, |x k|) = ∏ k : Fin d, if k ∈ T then |x k| else 1 := by
@@ -696,7 +726,8 @@ lemma norm_prod_abs_complexMultiIndexPartialDeriv_binIdx_separable_le {d : ℕ}
       have hpow : (∏ k ∈ S \ T, (‖D x‖)⁻¹) = (‖D x‖ ^ (S \ T).card)⁻¹ := by
         rw [Finset.prod_const, inv_pow]
       have hcomb : (∏ k ∈ S \ T, |x k|) * (∏ k ∈ S \ T, ‖g' k (x k)‖) *
-          (‖D x‖ ^ (S \ T).card)⁻¹ = ∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖) := by
+          (‖D x‖ ^ (S \ T).card)⁻¹ =
+          ∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖) := by
         rw [← hpow, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun k _ ↦ by ring
       calc (∏ k ∈ S \ T, |x k|) *
@@ -708,15 +739,17 @@ lemma norm_prod_abs_complexMultiIndexPartialDeriv_binIdx_separable_le {d : ℕ}
         _ = _ := by rw [hcomb]
     have hfac : ((S \ T).card.factorial : ℝ) ≤ (d.factorial : ℝ) := by
       exact_mod_cast Nat.factorial_le (by simpa using Finset.card_le_univ (S \ T))
-    have hGprod : (∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖)) ≤ ∏ k : Fin d, B k := by
+    have hGprod :
+        (∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖)) ≤ ∏ k : Fin d, B k := by
       calc (∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖))
           ≤ ∏ k ∈ S \ T, B k := prod_le_prod_real (S \ T)
               (fun k _ ↦ div_nonneg (mul_nonneg (abs_nonneg _) (norm_nonneg _)) hD_pos.le)
               (fun k _ ↦ (div_le_iff₀ hD_pos).2 (hG k x hx))
         _ ≤ ∏ k : Fin d, B k := prod_le_prod_of_subset_one_le_real
               (Finset.subset_univ _) (fun k _ ↦ hB k)
-    have hnum_le : (∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖) * ‖D x‖⁻¹ ≤
-        A := by
+    have hnum_le :
+        (∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖) *
+          ‖D x‖⁻¹ ≤ A := by
       rw [← div_eq_mul_inv, div_le_iff₀ hD_pos]
       exact hN T x hx
     calc ((∏ k ∈ T, |x k|) * ∏ k ∈ S \ T, |x k|) *
@@ -728,11 +761,13 @@ lemma norm_prod_abs_complexMultiIndexPartialDeriv_binIdx_separable_le {d : ℕ}
               ‖(-1 : ℂ) ^ (S \ T).card * ((S \ T).card.factorial : ℂ) *
                 (∏ k ∈ S \ T, g' k (x k)) * (D x ^ ((S \ T).card + 1))⁻¹‖) := by ring
       _ = ((S \ T).card.factorial : ℝ) *
-            ((∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖) * ‖D x‖⁻¹) *
+            ((∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖) *
+              ‖D x‖⁻¹) *
             (∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖)) := by
           rw [hnum_eq, hden_eq]; ring
       _ ≤ (d.factorial : ℝ) * A * ∏ k : Fin d, B k := by
-          have h1 : 0 ≤ (∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖) *
+          have h1 : 0 ≤
+              (∏ k : Fin d, if k ∈ T then |x k| * ‖h' k (x k)‖ else ‖h k (x k)‖) *
               ‖D x‖⁻¹ := mul_nonneg (Finset.prod_nonneg fun k _ ↦ by
                 split_ifs <;> positivity) (inv_nonneg.2 hD_pos.le)
           have h2 : 0 ≤ ∏ k ∈ S \ T, (|x k| * ‖g' k (x k)‖ / ‖D x‖) :=
@@ -766,7 +801,8 @@ lemma satisfiesLizorkinSymbolBound_zero_of_binIdx {d : ℕ} {B : ℝ} (hB : 0 �
       (∏ k : Fin d, |ξ k| ^ ((0 : ℝ) + (binIdx S k : ℝ))) *
         ‖complexMultiIndexPartialDeriv (binIdx S) m ξ‖ ≤ B) :
     SatisfiesLizorkinSymbolBound d 0 B m := by
-  refine satisfiesLizorkinSymbolBound_iff.2 ⟨le_rfl, zero_lt_one, hB, ?_, hcd.of_le (by simp), ?_⟩
+  refine satisfiesLizorkinSymbolBound_iff.2
+    ⟨le_rfl, zero_lt_one, hB, ?_, hcd.of_le (by simp), ?_⟩
   · intro φ
     exact (𝓕 φ).integrable.bdd_mul hmeas hbdd
   · intro α hα ξ hξ
@@ -774,6 +810,5 @@ lemma satisfiesLizorkinSymbolBound_zero_of_binIdx {d : ℕ} {B : ℝ} (hB : 0 �
     exact hbin _ ξ hξ
 
 end BinaryDerivCalculus
-
 
 end TauCeti.PDE

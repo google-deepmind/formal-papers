@@ -32,6 +32,11 @@ replacement for codimension-filtered grid complexes in `Fin n → ℝ`.
   `cubeGridCell_eq_biUnion_subdivide`, `exists_finset_cubeGridCell_cubeSet`,
   `exists_finset_cubeGridCell_of_biUnion_boundary`, `exists_finset_cubeGridCell_subdivide`,
   `Metric.exists_isPartitionOn_cubeGridBoundary`.
+
+## References
+
+* Yan Wu, Jingming Zhu, Taras Radul, *On metric spaces with given transfinite asymptotic
+  dimensions*, arXiv:2007.07416 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,9 +91,10 @@ theorem isPartitionOn_iff_isPartition_subtype (S L A B : Set X) :
   constructor
   · rintro ⟨U, W, hUo, hWo, hAU, hBW, hUW, rfl⟩
     refine ⟨sdiff_subset, (Subtype.val : S → X) ⁻¹' U, (Subtype.val : S → X) ⁻¹' W,
-      hUo.preimage continuous_subtype_val, hWo.preimage continuous_subtype_val,
-      fun x hx ↦ hAU ⟨x.2, hx⟩, fun x hx ↦ hBW ⟨x.2, hx⟩,
-      Set.disjoint_left.mpr fun x hxU hxW ↦ Set.disjoint_left.mp hUW ⟨x.2, hxU⟩ ⟨x.2, hxW⟩,
+      hUo.preimage continuous_subtypeVal, hWo.preimage continuous_subtypeVal,
+      fun x hx ↦ hAU ⟨x.property, hx⟩, fun x hx ↦ hBW ⟨x.property, hx⟩,
+      Set.disjoint_left.mpr fun x hxU hxW ↦ Set.disjoint_left.mp hUW ⟨x.property, hxU⟩
+          ⟨x.property, hxW⟩,
       by ext x; simp⟩
   · rintro ⟨hLS, U', W', hUo', hWo', hAU', hBW', hUW', hL'⟩
     obtain ⟨U, hUo, rfl⟩ := isOpen_induced_iff.mp hUo'
@@ -240,8 +246,8 @@ theorem isEpsPartitionOn_iff_isEpsPartition_subtype (ε : ℝ) (S L A B : Set X)
           ((Subtype.val : S → X) ⁻¹' B) := by
   rw [isEpsPartitionOn_def, isEpsPartition_def, isPartitionOn_iff_isPartition_subtype]
   exact ⟨fun ⟨⟨hLS, hpart⟩, hA, hB⟩ ↦
-      ⟨hLS, hpart, fun x hx a ha ↦ hA x.1 hx a.1 ⟨a.2, ha⟩,
-        fun x hx b hb ↦ hB x.1 hx b.1 ⟨b.2, hb⟩⟩,
+      ⟨hLS, hpart, fun x hx a ha ↦ hA x.val hx a.val ⟨a.property, ha⟩,
+        fun x hx b hb ↦ hB x.val hx b.val ⟨b.property, hb⟩⟩,
     fun ⟨hLS, hpart, hA, hB⟩ ↦
       ⟨⟨hLS, hpart⟩, fun x hx a ⟨haS, haA⟩ ↦ hA ⟨x, hLS hx⟩ hx ⟨a, haS⟩ haA,
         fun x hx b ⟨hbS, hbB⟩ ↦ hB ⟨x, hLS hx⟩ hx ⟨b, hbS⟩ hbB⟩⟩
@@ -516,7 +522,7 @@ theorem exists_mem_cubeSet_of_forall_isPartitionOn {B : ℝ} (hB : 0 < B) (n : �
     ⟨le_min hB.le (le_max_left 0 _), min_le_left B _⟩
   let f : C(cubeSet B n, cubeSet B n) :=
     ⟨hT_maps.restrict T (cubeSet B n) (cubeSet B n),
-      (hT_cont.comp continuous_subtype_val).subtype_mk _⟩
+      (hT_cont.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨⟨x, hx_cube⟩, hfx⟩ := TauCeti.brouwerFixedPoint_compactConvex
     (isCompact_cubeSet B n) (convex_cubeSet B n) (cubeSet_nonempty hB.le n) f
   have hx_fix : ∀ k : Fin n, min B (max 0 (x k - d k x)) = x k := fun k ↦
@@ -587,19 +593,19 @@ end CubesAndEngelking
 
 namespace Metric
 
-private noncomputable def faceEmbed {n : ℕ} (k : Fin n) (val : ℝ) (y : Fin k.1 → ℝ) :
+private noncomputable def faceEmbed {n : ℕ} (k : Fin n) (val : ℝ) (y : Fin k.val → ℝ) :
     Fin n → ℝ :=
-  fun j ↦ if h : j.1 < k.1 then y ⟨j.1, h⟩ else if j = k then val else 0
+  fun j ↦ if h : j.val < k.val then y ⟨j.val, h⟩ else if j = k then val else 0
 
 private lemma continuous_faceEmbed {n : ℕ} (k : Fin n) (val : ℝ) : Continuous (faceEmbed k val) :=
   continuous_pi fun j ↦ by
     dsimp only [faceEmbed]; split_ifs with h1 _
-    · exact continuous_apply (⟨j.1, h1⟩ : Fin k.1)
+    · exact continuous_apply (⟨j.val, h1⟩ : Fin k.val)
     · exact continuous_const
     · exact continuous_const
 
 private lemma faceEmbed_mem_cubeSet {B : ℝ} (hB : 0 ≤ B) {n : ℕ} (k : Fin n) {val : ℝ}
-    (hval : 0 ≤ val ∧ val ≤ B) {y : Fin k.1 → ℝ} (hy : y ∈ cubeSet B k.1) :
+    (hval : 0 ≤ val ∧ val ≤ B) {y : Fin k.val → ℝ} (hy : y ∈ cubeSet B k.val) :
     faceEmbed k val y ∈ cubeSet B n := fun j ↦ by
   dsimp only [faceEmbed]; split_ifs <;> [exact hy _; exact hval; exact ⟨le_rfl, hB⟩]
 
@@ -609,47 +615,49 @@ private lemma exists_mem_iterated_face {B : ℝ} (hB : 0 < B) {n : ℕ} (k : Fin
     (hUW : ∀ i, Disjoint (U i) (W i)) (val : ℝ) (hval : 0 ≤ val ∧ val ≤ B)
     (L : Fin (n + 1) → Set (Fin n → ℝ)) (hL₀ : L 0 = cubeSet B n)
     (hLsucc : ∀ i : Fin n, L i.succ = L i.castSucc \ (U i ∪ W i)) :
-    ∃ y ∈ cubeSet B k.1, faceEmbed k val y ∈ L k.castSucc := by
-  let U' : Fin k.1 → Set (Fin k.1 → ℝ) := fun r ↦ faceEmbed k val ⁻¹' U ⟨r.1, lt_trans r.2 k.2⟩
-  let W' : Fin k.1 → Set (Fin k.1 → ℝ) := fun r ↦ faceEmbed k val ⁻¹' W ⟨r.1, lt_trans r.2 k.2⟩
-  let M : ℕ → Set (Fin k.1 → ℝ) := fun m ↦ Nat.rec (cubeSet B k.1)
-    (fun j prev ↦ if hj : j < k.1 then prev \ (U' ⟨j, hj⟩ ∪ W' ⟨j, hj⟩) else prev) m
-  let Mf : Fin (k.1 + 1) → Set (Fin k.1 → ℝ) := fun j ↦ M j.1
-  have hMf_succ : ∀ r : Fin k.1, Mf r.succ = Mf r.castSucc \ (U' r ∪ W' r) := fun r ↦ by
-    change M (r.1 + 1) = M r.1 \ (U' r ∪ W' r); simp only [M, r.2, ↓reduceDIte]
-  have hMf_part : ∀ r : Fin k.1,
-      IsPartitionOn (Mf r.castSucc) (Mf r.succ) (cubeFacePos B k.1 r) (cubeFaceNeg B k.1 r) :=
+    ∃ y ∈ cubeSet B k.val, faceEmbed k val y ∈ L k.castSucc := by
+  let U' : Fin k.val → Set (Fin k.val → ℝ) :=
+      fun r ↦ faceEmbed k val ⁻¹' U ⟨r.val, lt_trans r.isLt k.isLt⟩
+  let W' : Fin k.val → Set (Fin k.val → ℝ) :=
+      fun r ↦ faceEmbed k val ⁻¹' W ⟨r.val, lt_trans r.isLt k.isLt⟩
+  let M : ℕ → Set (Fin k.val → ℝ) := fun m ↦ Nat.rec (cubeSet B k.val)
+    (fun j prev ↦ if hj : j < k.val then prev \ (U' ⟨j, hj⟩ ∪ W' ⟨j, hj⟩) else prev) m
+  let Mf : Fin (k.val + 1) → Set (Fin k.val → ℝ) := fun j ↦ M j.val
+  have hMf_succ : ∀ r : Fin k.val, Mf r.succ = Mf r.castSucc \ (U' r ∪ W' r) := fun r ↦ by
+    change M (r.val + 1) = M r.val \ (U' r ∪ W' r); simp only [M, r.isLt, ↓reduceDIte]
+  have hMf_part : ∀ r : Fin k.val,
+      IsPartitionOn (Mf r.castSucc) (Mf r.succ) (cubeFacePos B k.val r) (cubeFaceNeg B k.val r) :=
     fun r ↦ ⟨U' r, W' r, (hUo _).preimage (continuous_faceEmbed k val),
       (hWo _).preimage (continuous_faceEmbed k val),
       fun y ⟨_, hy⟩ ↦ hFU _ ⟨faceEmbed_mem_cubeSet hB.le k hval hy.1,
-        by simp [faceEmbed, r.2, hy.2]⟩,
+        by simp [faceEmbed, r.isLt, hy.2]⟩,
       fun y ⟨_, hy⟩ ↦ hFW _ ⟨faceEmbed_mem_cubeSet hB.le k hval hy.1,
-        by simp [faceEmbed, r.2, hy.2]⟩,
+        by simp [faceEmbed, r.isLt, hy.2]⟩,
       ((hUW _).preimage (faceEmbed k val)).mono inter_subset_right inter_subset_right, hMf_succ r⟩
-  obtain ⟨y, hy⟩ := exists_mem_cubeSet_of_forall_isPartitionOn hB k.1 Mf rfl hMf_part
-  have hy_sub : ∀ m : ℕ, ∀ hm : m ≤ k.1, y ∈ M m →
-      faceEmbed k val y ∈ L ⟨m, (lt_of_le_of_lt hm k.2).trans_le (Nat.le_succ n)⟩ := fun m ↦ by
+  obtain ⟨y, hy⟩ := exists_mem_cubeSet_of_forall_isPartitionOn hB k.val Mf rfl hMf_part
+  have hy_sub : ∀ m : ℕ, ∀ hm : m ≤ k.val, y ∈ M m →
+      faceEmbed k val y ∈ L ⟨m, (lt_of_le_of_lt hm k.isLt).trans_le (Nat.le_succ n)⟩ := fun m ↦ by
     induction m with
     | zero =>
       intro _ hy0; change faceEmbed k val y ∈ L 0; rw [hL₀]
       exact faceEmbed_mem_cubeSet hB.le k hval hy0
     | succ m ih =>
       intro hm hym
-      have hm_lt : m < k.1 := hm
+      have hm_lt : m < k.val := hm
       have hym' : y ∈ M m \ (U' ⟨m, hm_lt⟩ ∪ W' ⟨m, hm_lt⟩) := by
         simpa only [M, hm_lt, ↓reduceDIte] using hym
-      have hLprev : faceEmbed k val y ∈ L (⟨m, lt_trans hm_lt k.2⟩ : Fin n).castSucc :=
+      have hLprev : faceEmbed k val y ∈ L (⟨m, lt_trans hm_lt k.isLt⟩ : Fin n).castSucc :=
         ih (Nat.le_of_lt hm_lt) hym'.1
-      change faceEmbed k val y ∈ L (⟨m, lt_trans hm_lt k.2⟩ : Fin n).succ
-      rw [hLsucc ⟨m, lt_trans hm_lt k.2⟩]
+      change faceEmbed k val y ∈ L (⟨m, lt_trans hm_lt k.isLt⟩ : Fin n).succ
+      rw [hLsucc ⟨m, lt_trans hm_lt k.isLt⟩]
       exact ⟨hLprev, hym'.2⟩
-  have hy_cube : y ∈ cubeSet B k.1 := by
-    have hrec : ∀ m : ℕ, M m ⊆ cubeSet B k.1 := fun m ↦ by
+  have hy_cube : y ∈ cubeSet B k.val := by
+    have hrec : ∀ m : ℕ, M m ⊆ cubeSet B k.val := fun m ↦ by
       induction m with
       | zero => exact Subset.rfl
       | succ m ih => dsimp only [M]; split_ifs <;> [exact sdiff_subset.trans ih; exact ih]
-    exact hrec k.1 hy
-  exact ⟨y, hy_cube, hy_sub k.1 le_rfl hy⟩
+    exact hrec k.val hy
+  exact ⟨y, hy_cube, hy_sub k.val le_rfl hy⟩
 
 /-- **Iterated $\varepsilon$-partition theorem on `[0, B]^n`**: if $0 < B$,
 $0 < \varepsilon < B / 6$, and $(\mathcal{U}_k)_{k \in \mathrm{Fin}\,n}$ are $\varepsilon$-disjoint
@@ -678,10 +686,10 @@ theorem exists_iterated_epsPartitionOn_cubeSet {B ε : ℝ} (hB : 0 < B) (hε : 
       (cubeFacePos B n k) (cubeFaceNeg B n k) hε (by positivity) (hBdd k) (hDisj k) (hsep k)
   let Lnat : ℕ → Set (Fin n → ℝ) := fun m ↦ Nat.rec (cubeSet B n)
     (fun j prev ↦ if hj : j < n then prev \ (U ⟨j, hj⟩ ∪ W ⟨j, hj⟩) else prev) m
-  let L : Fin (n + 1) → Set (Fin n → ℝ) := fun j ↦ Lnat j.1
+  let L : Fin (n + 1) → Set (Fin n → ℝ) := fun j ↦ Lnat j.val
   have hL₀ : L 0 = cubeSet B n := rfl
   have hLsucc : ∀ k : Fin n, L k.succ = L k.castSucc \ (U k ∪ W k) := fun k ↦ by
-    change Lnat (k.1 + 1) = Lnat k.1 \ (U k ∪ W k); simp only [Lnat, k.2, ↓reduceDIte]
+    change Lnat (k.val + 1) = Lnat k.val \ (U k ∪ W k); simp only [Lnat, k.isLt, ↓reduceDIte]
   have hLsub : ∀ j : Fin (n + 1), L j ⊆ cubeSet B n := fun ⟨m, hm⟩ ↦ by
     induction m with
     | zero => exact Subset.rfl
@@ -868,9 +876,9 @@ theorem exists_isOpen_inter_eq_cubeGridCellRelInt {n r : ℕ} {h : ℝ} (hh : 0 
     {x : Fin n → ℝ | ∀ j ∉ q.1, (q.2 j : ℝ) * h < x j ∧ x j < ((q.2 j : ℝ) + 1) * h}
   have hB_open : IsOpen B := by
     have heq : B = ⋂ j : {j : Fin n // j ∉ q.1},
-        (fun x : Fin n → ℝ ↦ x j.1) ⁻¹'
-          Set.Ioo ((q.2 j.1 : ℝ) * h) (((q.2 j.1 : ℝ) + 1) * h) := by ext; simp [B]
-    exact heq ▸ isOpen_iInter_of_finite fun j ↦ isOpen_Ioo.preimage (continuous_apply j.1)
+        (fun x : Fin n → ℝ ↦ x j.val) ⁻¹'
+          Set.Ioo ((q.2 j.val : ℝ) * h) (((q.2 j.val : ℝ) + 1) * h) := by ext; simp [B]
+    exact heq ▸ isOpen_iInter_of_finite fun j ↦ isOpen_Ioo.preimage (continuous_apply j.val)
   let F : Set (Fin n → ℝ) := ⋃ p ∈ 𝒬.erase q, cubeGridCell h p.1 p.2
   have hF_closed : IsClosed F := isClosed_biUnion_finset fun p _ ↦ isClosed_cubeGridCell h p.1 p.2
   refine ⟨B \ F, hB_open.sdiff hF_closed, ?_⟩
@@ -1113,11 +1121,11 @@ theorem exists_isPartitionOn_cubeGridBoundary {n r : ℕ} {h ε : ℝ} (hh : 0 <
     exact Set.mem_iUnion₂.mpr ⟨q, hqℳ, cubeGridCellBoundary_subset_cubeGridCell h q.1 q.2 hxq⟩
   obtain ⟨U₀, W₀, hU₀o, hW₀o, hAU₀, hBW₀, hUW₀, hLeq⟩ := hL.isPartitionOn
   choose V hVo hKV using fun q : {q // q ∈ 𝒬} ↦
-    exists_isOpen_inter_eq_cubeGridCellRelInt hh 𝒬 hcard q.2
-  let Ω : Set (Fin n → ℝ) := ⋃ q : ℳ, V ⟨q.1, hℳ_sub q.2⟩
+    exists_isOpen_inter_eq_cubeGridCellRelInt hh 𝒬 hcard q.property
+  let Ω : Set (Fin n → ℝ) := ⋃ q : ℳ, V ⟨q.val, hℳ_sub q.property⟩
   have hKΩ : K ∩ Ω = ⋃ q ∈ ℳ, cubeGridCellRelInt h q.1 q.2 := by
     ext x; simp only [Set.mem_inter_iff, Set.mem_iUnion, exists_prop, Ω]
-    exact ⟨fun ⟨hxK, q, hxV⟩ ↦ ⟨q.1, q.2, hKV ⟨q.1, hℳ_sub q.2⟩ ▸ ⟨hxK, hxV⟩⟩,
+    exact ⟨fun ⟨hxK, q, hxV⟩ ↦ ⟨q.val, q.property, hKV ⟨q.val, hℳ_sub q.property⟩ ▸ ⟨hxK, hxV⟩⟩,
       fun ⟨q, hqℳ, hxq⟩ ↦ let h := hKV ⟨q, hℳ_sub hqℳ⟩ ▸ hxq; ⟨h.1, ⟨q, hqℳ⟩, h.2⟩⟩
   let U : Set (Fin n → ℝ) := (U₀ \ M) ∪ Ω
   let W : Set (Fin n → ℝ) := W₀ \ M

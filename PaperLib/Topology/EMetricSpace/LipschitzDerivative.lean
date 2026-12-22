@@ -44,6 +44,12 @@ the theory of the local Lipschitz derivative `TauCeti.localLipschitzDeriv`
 - `TauCeti.localLipschitzConstant_id_real`, `TauCeti.localLipschitzDeriv_id_real`,
   `TauCeti.localLipschitzConstant_sqrt_abs_zero`, `TauCeti.localLipschitzDeriv_sqrt_abs_zero`,
   `TauCeti.localLipschitzDeriv_sqrt_abs_one_lt_top`: nontrivial real-line witnesses.
+
+## References
+
+* Oleksandr V. Maslyuchenko, Ziemowit M. Wójcicki, *Classification of Lipschitz derivatives in
+  terms of semicontinuity and the Baire limit functions*, arXiv:2509.20849 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,7 +559,7 @@ theorem localLipschitzDeriv_add_le (f g : X → E) (x : X) :
   rw [localLipschitzDeriv_eq_limsup_prod, localLipschitzDeriv_eq_limsup_prod,
     localLipschitzDeriv_eq_limsup_prod]
   refine (limsup_le_limsup (Eventually.of_forall fun p ↦ ?_)).trans
-    (ENNReal.limsup_add_le' _ _)
+    (ENNReal.limsup_add_le _ _)
   simp only [Pi.add_apply, ← ENNReal.add_div]
   exact ENNReal.div_le_div_right (edist_add_add_le _ _ _ _) _
 

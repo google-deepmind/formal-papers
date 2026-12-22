@@ -46,6 +46,12 @@ Tambara functors, commutative-group lattice bridges, and Catalan enumeration on 
   `AlgebraicTopology.LatticeTransferSystem.finDecompEquiv`,
   `AlgebraicTopology.LatticeTransferSystem.natCard_fin`,
   `AlgebraicTopology.LatticeTransferSystem.finThreeNonSaturated`.
+
+## References
+
+* Kristen Mazur, Angelica M. Osorno, Constanze Roitzheim, Rekha Santhanam, Danika Van Niel, et
+  al., *Uniquely compatible transfer systems for cyclic groups of order $p^rq^s$*,
+  arXiv:2401.13523 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +90,7 @@ section Basic
 variable {G : Type*} [Group G]
 
 /-- Underlying binary transfer relation `K → H` on `Subgroup G`. -/
-@[expose] def rel (T : TransferSystem G) : Subgroup G → Subgroup G → Prop := T.1
+@[expose] def rel (T : TransferSystem G) : Subgroup G → Subgroup G → Prop := T.val
 
 /-- Constructor packaging a relation on `Subgroup G` and the five transfer-system axioms. -/
 def mk (rel : Subgroup G → Subgroup G → Prop)
@@ -104,23 +110,23 @@ def mk (rel : Subgroup G → Subgroup G → Prop)
   Subtype.ext (funext fun K ↦ funext fun H ↦ propext (h K H))
 
 /-- Every admissible transfer `K → H` refines subgroup inclusion `K ≤ H`. -/
-theorem le_of_rel (T : TransferSystem G) {K H : Subgroup G} : T.rel K H → K ≤ H := T.2.1
+theorem le_of_rel (T : TransferSystem G) {K H : Subgroup G} : T.rel K H → K ≤ H := T.property.1
 
 /-- Reflexivity: `H → H` for every subgroup `H` of `G`. -/
-theorem refl (T : TransferSystem G) (H : Subgroup G) : T.rel H H := T.2.2.1 H
+theorem refl (T : TransferSystem G) (H : Subgroup G) : T.rel H H := T.property.2.1 H
 
 /-- Transitivity: `L → K` and `K → H` compose to `L → H`. -/
 theorem trans (T : TransferSystem G) {L K H : Subgroup G} :
-    T.rel L K → T.rel K H → T.rel L H := T.2.2.2.1
+    T.rel L K → T.rel K H → T.rel L H := T.property.2.2.1
 
 /-- Restriction along intersections: `K → H` restricts to `K ⊓ L → H ⊓ L`. -/
 theorem res (T : TransferSystem G) {K H : Subgroup G} (L : Subgroup G) :
-    T.rel K H → T.rel (K ⊓ L) (H ⊓ L) := T.2.2.2.2.1 L
+    T.rel K H → T.rel (K ⊓ L) (H ⊓ L) := T.property.2.2.2.1 L
 
 /-- Conjugation invariance: `K → H` maps to `g K g⁻¹ → g H g⁻¹` for every `g : G`. -/
 theorem conj (T : TransferSystem G) {K H : Subgroup G} (g : G) : T.rel K H →
     T.rel (K.map (MulAut.conj g).toMonoidHom) (H.map (MulAut.conj g).toMonoidHom) :=
-  T.2.2.2.2.2 g
+  T.property.2.2.2.2 g
 
 /-- Mutual transfers between two subgroups force equality. -/
 theorem antisymm {T : TransferSystem G} {K H : Subgroup G}
@@ -454,7 +460,7 @@ section Basic
 variable {L : Type*} [SemilatticeInf L]
 
 /-- Underlying binary transfer relation `x → y` on `L`. -/
-@[expose] def rel (T : LatticeTransferSystem L) : L → L → Prop := T.1
+@[expose] def rel (T : LatticeTransferSystem L) : L → L → Prop := T.val
 
 /-- Constructor packaging a relation on `L` and the four lattice transfer-system axioms. -/
 def mk (rel : L → L → Prop) (le_of_rel : ∀ {x y : L}, rel x y → x ≤ y)
@@ -471,18 +477,18 @@ def mk (rel : L → L → Prop) (le_of_rel : ∀ {x y : L}, rel x y → x ≤ y)
   Subtype.ext (funext fun x ↦ funext fun y ↦ propext (h x y))
 
 /-- Every transfer `x → y` refines the order `x ≤ y`. -/
-theorem le_of_rel (T : LatticeTransferSystem L) {x y : L} : T.rel x y → x ≤ y := T.2.1
+theorem le_of_rel (T : LatticeTransferSystem L) {x y : L} : T.rel x y → x ≤ y := T.property.1
 
 /-- Reflexivity: `x → x` for every `x : L`. -/
-theorem refl (T : LatticeTransferSystem L) (x : L) : T.rel x x := T.2.2.1 x
+theorem refl (T : LatticeTransferSystem L) (x : L) : T.rel x x := T.property.2.1 x
 
 /-- Transitivity: `x → y` and `y → z` compose to `x → z`. -/
 theorem trans (T : LatticeTransferSystem L) {x y z : L} :
-    T.rel x y → T.rel y z → T.rel x z := T.2.2.2.1
+    T.rel x y → T.rel y z → T.rel x z := T.property.2.2.1
 
 /-- Closure under restriction: `x → y` restricts to `x ⊓ z → y ⊓ z`. -/
 theorem res (T : LatticeTransferSystem L) {x y : L} (z : L) :
-    T.rel x y → T.rel (x ⊓ z) (y ⊓ z) := T.2.2.2.2 z
+    T.rel x y → T.rel (x ⊓ z) (y ⊓ z) := T.property.2.2.2 z
 
 /-- Mutual transfers in `LatticeTransferSystem L` force equality. -/
 theorem antisymm {T : LatticeTransferSystem L} {x y : L}
@@ -904,10 +910,10 @@ bijectively to transfer systems on `Fin (n + 1)` via restriction along `Fin.succ
 def finPivotEquiv (n : ℕ) :
     { T : LatticeTransferSystem (Fin (n + 2)) // T.rel 0 (Fin.last (n + 1)) } ≃
       LatticeTransferSystem (Fin (n + 1)) where
-  toFun T := mk (fun a b ↦ T.1.rel a.succ b.succ)
-    (fun h ↦ Fin.succ_le_succ_iff.mp (T.1.le_of_rel h)) (fun a ↦ T.1.refl a.succ) T.1.trans
+  toFun T := mk (fun a b ↦ T.val.rel a.succ b.succ)
+    (fun h ↦ Fin.succ_le_succ_iff.mp (T.val.le_of_rel h)) (fun a ↦ T.val.refl a.succ) T.val.trans
     (fun c h ↦ by
-      rw [(fin_succ_mono n).map_inf, (fin_succ_mono n).map_inf]; exact T.1.res c.succ h)
+      rw [(fin_succ_mono n).map_inf, (fin_succ_mono n).map_inf]; exact T.val.res c.succ h)
   invFun T' :=
     ⟨mk (fun x y ↦ x = 0 ∨ ∃ a b : Fin (n + 1), x = a.succ ∧ y = b.succ ∧ T'.rel a b)
        (by rintro x y (rfl | ⟨a, b, rfl, rfl, h⟩)
@@ -937,10 +943,10 @@ def finPivotEquiv (n : ℕ) :
     simp only [mk_rel, Fin.succ_ne_zero, false_or, Fin.succ_inj]
     exact ⟨fun ⟨_, _, rfl, rfl, h⟩ ↦ h, fun h ↦ ⟨a, b, rfl, rfl, h⟩⟩
 
-private def lowerEmb {n : ℕ} (i : Fin (n + 2)) (a : Fin i) : Fin (n + 2) := ⟨a.1 + 1, by omega⟩
+private def lowerEmb {n : ℕ} (i : Fin (n + 2)) (a : Fin i) : Fin (n + 2) := ⟨a.val + 1, by omega⟩
 
 private def upperEmb {n : ℕ} (i : Fin (n + 2)) (c : Fin (n + 1 - i)) : Fin (n + 2) :=
-  ⟨i.1 + 1 + c.1, by omega⟩
+  ⟨i.val + 1 + c.val, by omega⟩
 
 private lemma lowerEmb_injective {n : ℕ} (i : Fin (n + 2)) : Function.Injective (lowerEmb i) :=
   fun _ _ h ↦ Fin.ext (by simpa [lowerEmb] using congrArg Fin.val h)
@@ -958,14 +964,14 @@ private lemma upperEmb_mono {n : ℕ} (i : Fin (n + 2)) : Monotone (upperEmb i) 
 
 private lemma exists_lowerEmb {n : ℕ} {i x : Fin (n + 2)} (hx0 : x ≠ 0) (hxi : x ≤ i) :
     ∃ a : Fin i, x = lowerEmb i a := by
-  have hxpos : 0 < x.1 := Nat.pos_of_ne_zero fun h ↦ hx0 (Fin.ext h)
-  exact ⟨⟨x.1 - 1, by have := Fin.le_iff_val_le_val.mp hxi; omega⟩,
+  have hxpos : 0 < x.val := Nat.pos_of_ne_zero fun h ↦ hx0 (Fin.ext h)
+  exact ⟨⟨x.val - 1, by have := Fin.le_iff_val_le_val.mp hxi; omega⟩,
     Fin.ext (by dsimp [lowerEmb]; omega)⟩
 
 private lemma exists_upperEmb {n : ℕ} {i x : Fin (n + 2)} (hxi : ¬ x ≤ i) :
     ∃ c : Fin (n + 1 - i), x = upperEmb i c := by
-  have hix : i.1 < x.1 := Nat.lt_of_not_ge (mt Fin.le_iff_val_le_val.mpr hxi)
-  exact ⟨⟨x.1 - (i.1 + 1), by omega⟩, Fin.ext (by dsimp [upperEmb]; omega)⟩
+  have hix : i.val < x.val := Nat.lt_of_not_ge (mt Fin.le_iff_val_le_val.mpr hxi)
+  exact ⟨⟨x.val - (i.val + 1), by omega⟩, Fin.ext (by dsimp [upperEmb]; omega)⟩
 
 private noncomputable def pivot {n : ℕ}
     (T : LatticeTransferSystem (Fin (n + 2))) : Fin (n + 2) := by
@@ -1049,7 +1055,7 @@ private def assemble {n : ℕ} (i : Fin (n + 2))
             · obtain ⟨e, rfl⟩ := exists_lowerEmb hz0 hzi
               rw [← (lowerEmb_mono i).map_inf, ← (lowerEmb_mono i).map_inf]
               exact Or.inr (Or.inl ⟨a ⊓ e, b ⊓ e, rfl, rfl, T₁.res e hab⟩)
-            · have hiz : i.1 < z.1 := Nat.lt_of_not_ge (mt Fin.le_iff_val_le_val.mpr hzi)
+            · have hiz : i.val < z.val := Nat.lt_of_not_ge (mt Fin.le_iff_val_le_val.mpr hzi)
               rw [inf_eq_left.mpr (Fin.le_iff_val_le_val.mpr (by dsimp [lowerEmb]; omega)),
                 inf_eq_left.mpr (Fin.le_iff_val_le_val.mpr (by dsimp [lowerEmb]; omega))]
               exact Or.inr (Or.inl ⟨a, b, rfl, rfl, hab⟩)
@@ -1167,7 +1173,7 @@ private theorem natCard_fin_aux (k : ℕ) :
     | n + 2 =>
       rw [Nat.card_congr (finDecompEquiv n), Nat.card_sigma, catalan_succ (n + 1)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Nat.card_prod, ih i.1 (by omega), ih (n + 1 - i.1) (by omega)]
+      rw [Nat.card_prod, ih i.val (by omega), ih (n + 1 - i.val) (by omega)]
 
 /-- The number of transfer systems on the finite chain `Fin (n + 1)` equals the `(n + 1)`-st
 Catalan number `catalan (n + 1)`. -/
@@ -1188,7 +1194,7 @@ theorem natCard_fin_three : Nat.card (LatticeTransferSystem (Fin 3)) = 5 :=
 
 /-- Explicit non-saturated transfer system on `Fin 3` with nontrivial transfers `0 → 1` and
 `0 → 2`, omitting `1 → 2`. -/
-def finThreeNonSaturated : LatticeTransferSystem (Fin 3) := ((finPivotEquiv 1).symm ⊥).1
+def finThreeNonSaturated : LatticeTransferSystem (Fin 3) := ((finPivotEquiv 1).symm ⊥).val
 
 @[simp] theorem finThreeNonSaturated_rel_iff {x y : Fin 3} :
     finThreeNonSaturated.rel x y ↔ x = 0 ∨ x = y := by

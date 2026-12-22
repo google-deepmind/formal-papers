@@ -556,7 +556,7 @@ theorem IsHallCritical.mem_of_notMem {t : ι → Finset α} {D S : Finset ι} {f
   have himem : i ∈ univ \ S := mem_sdiff.mpr ⟨mem_univ i, hiS⟩
   rw [← hB, mem_map] at himem
   obtain ⟨j, _, rfl⟩ := himem
-  exact hi j.2
+  exact hi j.property
 
 /-- Every index `i ∉ D` omitted by a maximum-size partial injective transversal `(D, f)` lies in
 `hallCore t`. -/

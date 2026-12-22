@@ -559,7 +559,7 @@ def IsForbiddenPair (spec : ∀ u : V, IsRegularVertex u → Star u) :
   | l₁@(.arrow _ _), l₂@(.ghost _ _) =>
     ∃ (u : V) (hu : IsRegularVertex u) (i j : Fin (w (spec u hu).2 : ℕ)),
       l₁ = .arrow (spec u hu).2 i ∧ l₂ = .ghost (spec u hu).2 j
-  | .ghost _ i, .arrow _ j => i.1 = 0 ∧ j.1 = 0
+  | .ghost _ i, .arrow _ j => i.val = 0 ∧ j.val = 0
   | _, _ => False
 
 /-- Characterization of `IsForbiddenPair`. -/
@@ -569,7 +569,7 @@ theorem isForbiddenPair_iff (spec : ∀ u : V, IsRegularVertex u → Star u) (l�
         l₁ = .arrow (spec u hu).2 i ∧ l₂ = .ghost (spec u hu).2 j) ∨
       (∃ (a₁ b₁ a₂ b₂ : V) (e : a₁ ⟶ b₁) (f : a₂ ⟶ b₂)
         (i : Fin (w e : ℕ)) (j : Fin (w f : ℕ)),
-        l₁ = .ghost e i ∧ l₂ = .arrow f j ∧ i.1 = 0 ∧ j.1 = 0) := by
+        l₁ = .ghost e i ∧ l₂ = .arrow f j ∧ i.val = 0 ∧ j.val = 0) := by
   cases l₁ <;> cases l₂ <;> simp [IsForbiddenPair]
 
 @[simp] theorem not_isForbiddenPair_arrow_arrow
@@ -588,7 +588,7 @@ theorem isForbiddenPair_iff (spec : ∀ u : V, IsRegularVertex u → Star u) (l�
     (spec : ∀ u : V, IsRegularVertex u → Star u) {a₁ b₁ a₂ b₂ : V}
     (e : a₁ ⟶ b₁) (i : Fin (w e : ℕ)) (f : a₂ ⟶ b₂) (j : Fin (w f : ℕ)) :
     IsForbiddenPair spec (DLetter.ghost (w := w) e i) (DLetter.arrow (w := w) f j) ↔
-      i.1 = 0 ∧ j.1 = 0 := by rfl
+      i.val = 0 ∧ j.val = 0 := by rfl
 
 private theorem arrow_eq_spec_arrow {spec : ∀ u : V, IsRegularVertex u → Star u}
     {a b u : V} {e : a ⟶ b} {i : Fin (w e : ℕ)} {hu : IsRegularVertex u}
@@ -651,7 +651,7 @@ theorem isRightProtected_def (spec : ∀ u : V, IsRegularVertex u → Star u) (l
 
 /-- Every real arrow copy `e_i` with `1 ≤ i.1` is left-protected. -/
 theorem isLeftProtected_arrow_of_pos (spec : ∀ u : V, IsRegularVertex u → Star u)
-    {a b : V} (e : a ⟶ b) {i : Fin (w e : ℕ)} (hi : 1 ≤ i.1) :
+    {a b : V} (e : a ⟶ b) {i : Fin (w e : ℕ)} (hi : 1 ≤ i.val) :
     IsLeftProtected spec (DLetter.arrow (w := w) e i) := by
   intro l' hforb
   cases l' with
@@ -660,7 +660,7 @@ theorem isLeftProtected_arrow_of_pos (spec : ∀ u : V, IsRegularVertex u → St
 
 /-- Every ghost arrow copy `e_i^*` with `1 ≤ i.1` is right-protected. -/
 theorem isRightProtected_ghost_of_pos (spec : ∀ u : V, IsRegularVertex u → Star u)
-    {a b : V} (e : a ⟶ b) {i : Fin (w e : ℕ)} (hi : 1 ≤ i.1) :
+    {a b : V} (e : a ⟶ b) {i : Fin (w e : ℕ)} (hi : 1 ≤ i.val) :
     IsRightProtected spec (DLetter.ghost (w := w) e i) := by
   intro l' hforb
   cases l' with

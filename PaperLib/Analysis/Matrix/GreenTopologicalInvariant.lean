@@ -59,6 +59,11 @@ $$N_3[G] = \frac{1}{6 (2\pi)^2} \int_{-\infty}^{\infty} \int_{(0, 2\pi]^2}
 - `Matrix.greenTopologicalInvariant_fromBlocks`, `Matrix.greenTopologicalInvariant_blockDiagonal`:
   direct-sum additivity.
 - `Matrix.greenTopologicalInvariant_const`: vanishing for constant Hamiltonians.
+
+## References
+
+* Xi Wu, *Topological invariant of multilayer Haldane models with irregular stackings*,
+  arXiv:2302.00307 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,9 +556,9 @@ private lemma inv_conj_unitary {ι : Type*} [Fintype ι] [DecidableEq ι]
     ((U : Matrix ι ι ℂ) * A * star (U : Matrix ι ι ℂ))⁻¹ =
       (U : Matrix ι ι ℂ) * A⁻¹ * star (U : Matrix ι ι ℂ) := by
   have hU1 : (U : Matrix ι ι ℂ) * star (U : Matrix ι ι ℂ) = 1 :=
-    Unitary.mul_star_self_of_mem U.2
+    Unitary.mul_star_self_of_mem U.property
   have hU2 : star (U : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem U.2
+    Unitary.star_mul_self_of_mem U.property
   by_cases hA : IsUnit A.det
   · refine Matrix.inv_eq_right_inv ?_
     calc ((U : Matrix ι ι ℂ) * A * star (U : Matrix ι ι ℂ)) *
@@ -580,9 +585,9 @@ theorem greenTopologicalInvariant_conj {ι : Type*} [Fintype ι] [DecidableEq ι
         (fun p ↦ (U : Matrix ι ι ℂ) * H p * star (U : Matrix ι ι ℂ)) =
       greenTopologicalInvariant H := by
   have hU1 : (U : Matrix ι ι ℂ) * star (U : Matrix ι ι ℂ) = 1 :=
-    Unitary.mul_star_self_of_mem U.2
+    Unitary.mul_star_self_of_mem U.property
   have hU2 : star (U : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem U.2
+    Unitary.star_mul_self_of_mem U.property
   have hG : ∀ ω p,
       matsubaraGreen (fun q ↦ (U : Matrix ι ι ℂ) * H q * star (U : Matrix ι ι ℂ)) ω p =
         (U : Matrix ι ι ℂ) * matsubaraGreen H ω p * star (U : Matrix ι ι ℂ) := by

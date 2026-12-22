@@ -33,6 +33,11 @@ groups built on `MeasureTheory.IsUnimodularGroup` from
 - `MeasureTheory.isUnimodularGroup_prod_iff`
 - `MeasureTheory.isUnimodularGroup_of_isCocompact_isUnimodularGroup`
 - `MeasureTheory.isUnimodularGroup_of_discreteTopology`
+
+## References
+
+* Nicola Cavallucci, *GH-convergence of CAT$(0)$-spaces: stability of the Euclidean factor*,
+  arXiv:2309.14762 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -318,7 +323,7 @@ theorem isUnimodularGroup_of_isCocompact_isUnimodularGroup {G : Type*} [Group G]
   have hslice_comp : ∀ g : G, HasCompactSupport fun h : H ↦ ψ ((h : G) * g) := fun g ↦
     HasCompactSupport.intro'
       (hemb.isCompact_preimage (hψ_comp.mul (isCompact_singleton (x := g⁻¹))))
-      ((hψ_comp.mul (isCompact_singleton (x := g⁻¹))).isClosed.preimage continuous_subtype_val)
+      ((hψ_comp.mul (isCompact_singleton (x := g⁻¹))).isClosed.preimage continuous_subtypeVal)
       fun h hh ↦ image_eq_zero_of_notMem_tsupport fun hmem ↦
         hh ⟨(h : G) * g, hmem, g⁻¹, rfl, by group⟩
   let Ψ : G → ℝ := fun g ↦ ∫ h : H, ψ ((h : G) * g) ∂μH
@@ -327,7 +332,7 @@ theorem isUnimodularGroup_of_isCocompact_isUnimodularGroup {G : Type*} [Group G]
     refine (continuousOn_integral_of_compact_support (μ := μH)
       (f := fun g (h : H) ↦ ψ ((h : G) * g))
       (hemb.isCompact_preimage (hψ_comp.mul hU_comp.inv))
-      (hψ_cont.comp ((continuous_subtype_val.comp continuous_snd).mul continuous_fst)).continuousOn
+      (hψ_cont.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst)).continuousOn
       fun g h hg hh ↦ image_eq_zero_of_notMem_tsupport fun hmem ↦
         hh ⟨(h : G) * g, hmem, g⁻¹, Set.mem_inv.mpr (by simpa using hg), by group⟩).continuousAt
       hU_nhds
@@ -337,12 +342,12 @@ theorem isUnimodularGroup_of_isCocompact_isUnimodularGroup {G : Type*} [Group G]
     dsimp only [Ψ]
     rw [hfun, TauCeti.integral_mul_right_eq_modularCharacter_smul
       (f := fun h : H ↦ ψ ((h : G) * g))
-      (hψ_cont.comp (continuous_subtype_val.mul continuous_const)) (hslice_comp g) h₀,
+      (hψ_cont.comp (continuous_subtypeVal.mul continuous_const)) (hslice_comp g) h₀,
       hH_uni h₀, NNReal.coe_one, one_smul]
   have hΨ_pos : ∀ g : G, 0 < Ψ g := fun g ↦ by
     obtain ⟨x, hxH, k, hkKT, hxk⟩ := Set.mem_mul.mp (hKT_cover ▸ Set.mem_univ g)
     have hfg_cont : Continuous fun h : H ↦ ψ ((h : G) * g) :=
-      hψ_cont.comp (continuous_subtype_val.mul continuous_const)
+      hψ_cont.comp (continuous_subtypeVal.mul continuous_const)
     refine (integral_pos_iff_support_of_nonneg (fun h : H ↦ hψ_nn ((h : G) * g))
       (hfg_cont.integrable_of_hasCompactSupport (hslice_comp g))).mpr
       (hfg_cont.isOpen_support.measure_pos μH ⟨⟨x⁻¹, H.inv_mem hxH⟩, ?_⟩)
@@ -380,11 +385,11 @@ theorem isUnimodularGroup_of_isCocompact_isUnimodularGroup {G : Type*} [Group G]
       _ = ∫ h : H, (∫ x, ψ (x * g₀) * ψ ((h : G) * x) ∂μG) ∂μH :=
           integral_integral_swap_of_hasCompactSupport
             ((htr_cont.comp continuous_fst).mul
-              (hψ_cont.comp ((continuous_subtype_val.comp continuous_snd).mul continuous_fst)))
+              (hψ_cont.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst)))
             (HasCompactSupport.intro'
               (htr_comp.prod (hemb.isCompact_preimage (hψ_comp.mul htr_comp.inv)))
               ((isClosed_tsupport _).prod
-                ((hψ_comp.mul htr_comp.inv).isClosed.preimage continuous_subtype_val))
+                ((hψ_comp.mul htr_comp.inv).isClosed.preimage continuous_subtypeVal))
               fun ⟨x, h⟩ hxh ↦ by
                 by_cases hx : x ∈ tsupport (fun x : G ↦ ψ (x * g₀))
                 · simp [image_eq_zero_of_notMem_tsupport (f := ψ) fun hm ↦
@@ -395,14 +400,14 @@ theorem isUnimodularGroup_of_isCocompact_isUnimodularGroup {G : Type*} [Group G]
           congr with h; rw [← integral_mul_left_eq_self _ (h : G)⁻¹]; congr with x; simp [mul_assoc]
       _ = ∫ x, (∫ h : H, ψ ((h : G)⁻¹ * x * g₀) * ψ x ∂μH) ∂μG :=
           (integral_integral_swap_of_hasCompactSupport
-            ((hψ_cont.comp (((continuous_subtype_val.comp continuous_snd).inv.mul
+            ((hψ_cont.comp (((continuous_subtypeVal.comp continuous_snd).inv.mul
               continuous_fst).mul continuous_const)).mul (hψ_cont.comp continuous_fst))
             (HasCompactSupport.intro'
               (hψ_comp.prod (hemb.isCompact_preimage
                 (hψ_comp.mul ((isCompact_singleton (x := g₀)).mul hψ_comp.inv))))
               ((isClosed_tsupport _).prod
                 ((hψ_comp.mul ((isCompact_singleton (x := g₀)).mul hψ_comp.inv)).isClosed.preimage
-                  continuous_subtype_val)) fun ⟨x, h⟩ hxh ↦ by
+                  continuous_subtypeVal)) fun ⟨x, h⟩ hxh ↦ by
                 by_cases hx : x ∈ tsupport ψ
                 · simp [image_eq_zero_of_notMem_tsupport (f := ψ) fun hm ↦ hxh ⟨hx, ⟨x, hx,
                     g₀ * ((h : G)⁻¹ * x * g₀)⁻¹, ⟨g₀, rfl, ((h : G)⁻¹ * x * g₀)⁻¹,
@@ -413,7 +418,7 @@ theorem isUnimodularGroup_of_isCocompact_isUnimodularGroup {G : Type*} [Group G]
           have huni : ∀ h : ↥H, Measure.modularCharacter h = 1 := hH_uni
           simpa [Ψ, mul_assoc, huni] using TauCeti.integral_inv_eq_integral_modularCharacter_smul
             (μ := μH) (f := fun h : H ↦ ψ ((h : G) * (x * g₀)))
-            (hψ_cont.comp (continuous_subtype_val.mul continuous_const)) (hslice_comp (x * g₀))
+            (hψ_cont.comp (continuous_subtypeVal.mul continuous_const)) (hslice_comp (x * g₀))
   have hupp : ∫ x, ψ x * Ψ (x * g₀) ∂μG ≤ M * ∫ x, ψ x ∂μG := by
     rw [← integral_const_mul]
     exact integral_mono_of_nonneg (ae_of_all _ fun x ↦ mul_nonneg (hψ_nn x) (hΨ_pos (x * g₀)).le)

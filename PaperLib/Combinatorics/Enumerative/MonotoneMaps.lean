@@ -40,6 +40,12 @@ duality for order-preserving maps on finite chains (`Fin n →o α`) on top of
   `OrderHom.card_subtype_monotone_pointedBot_fin_dom`,
   `OrderHom.card_subtype_monotone_pointedZero_fin_fin`,
   `OrderHom.card_subtype_monotone_fin_fin_symm`, `OrderHom.card_pointedZero_fin_three_two`.
+
+## References
+
+* Stefan Nickel, Justo Puerto, Simon Ramoser, Alberto Torrejon, *Revisiting transportation
+  problems under Monge costs with applications to the Discrete Ordered Median Problem*,
+  arXiv:2602.15151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +60,7 @@ section PointedBot
 def equivSubtypeMonotone {α β : Type*} [Preorder α] [Preorder β] :
     (α →o β) ≃ {f : α → β // Monotone f} where
   toFun f := ⟨f, f.monotone⟩
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -69,7 +75,7 @@ theorem coe_equivSubtypeMonotone_apply {α β : Type*} [Preorder α] [Preorder �
 @[simp, grind =]
 theorem equivSubtypeMonotone_symm_apply {α β : Type*} [Preorder α] [Preorder β]
     (f : {f : α → β // Monotone f}) :
-    equivSubtypeMonotone.symm f = ⟨f.1, f.2⟩ := by rfl
+    equivSubtypeMonotone.symm f = ⟨f.val, f.property⟩ := by rfl
 
 private theorem monotone_finCons_bot {α : Type*} [Preorder α] [OrderBot α] {k : ℕ}
     (g : Fin k →o α) : Monotone (Fin.cons (⊥ : α) g) := by
@@ -85,11 +91,11 @@ private theorem monotone_finCons_bot {α : Type*} [Preorder α] [OrderBot α] {k
 and prepending `⊥` via `Fin.cons`. -/
 def pointedBotFinSuccEquiv (α : Type*) [Preorder α] [OrderBot α] (k : ℕ) :
     {f : Fin (k + 1) →o α // f 0 = ⊥} ≃ (Fin k →o α) where
-  toFun f := ⟨fun i ↦ f.1 i.succ, fun _ _ h ↦ f.1.monotone (Fin.succ_le_succ_iff.mpr h)⟩
+  toFun f := ⟨fun i ↦ f.val i.succ, fun _ _ h ↦ f.val.monotone (Fin.succ_le_succ_iff.mpr h)⟩
   invFun g := ⟨⟨Fin.cons ⊥ g, monotone_finCons_bot g⟩, rfl⟩
   left_inv f := Subtype.ext <| DFunLike.ext _ _ fun x ↦ by
     induction x using Fin.cases with
-    | zero => exact f.2.symm
+    | zero => exact f.property.symm
     | succ _ => rfl
   right_inv _ := DFunLike.ext _ _ fun _ ↦ rfl
 
@@ -97,13 +103,13 @@ def pointedBotFinSuccEquiv (α : Type*) [Preorder α] [OrderBot α] (k : ℕ) :
 @[simp, grind =]
 theorem pointedBotFinSuccEquiv_apply {α : Type*} [Preorder α] [OrderBot α] {k : ℕ}
     (f : {f : Fin (k + 1) →o α // f 0 = ⊥}) (i : Fin k) :
-    pointedBotFinSuccEquiv α k f i = f.1 i.succ := by rfl
+    pointedBotFinSuccEquiv α k f i = f.val i.succ := by rfl
 
 /-- Evaluating `(OrderHom.pointedBotFinSuccEquiv α k).symm g` prepends `⊥` via `Fin.cons`. -/
 @[simp, grind =]
 theorem pointedBotFinSuccEquiv_symm_apply {α : Type*} [Preorder α] [OrderBot α] {k : ℕ}
     (g : Fin k →o α) (x : Fin (k + 1)) :
-    ((pointedBotFinSuccEquiv α k).symm g).1 x = (Fin.cons ⊥ g : Fin (k + 1) → α) x := by rfl
+    ((pointedBotFinSuccEquiv α k).symm g).val x = (Fin.cons ⊥ g : Fin (k + 1) → α) x := by rfl
 
 /-- Equivalence `{f : Fin n →o α // f ⟨0, hn⟩ = ⊥} ≃ (Fin (n - 1) →o α)` for any `0 < n`. -/
 def pointedBotFinEquiv (α : Type*) [Preorder α] [OrderBot α] {n : ℕ} (hn : 0 < n) :
@@ -120,20 +126,20 @@ theorem pointedBotFinEquiv_succ (α : Type*) [Preorder α] [OrderBot α] (k : �
 and `{f : Fin n → α // Monotone f ∧ f ⟨0, hn⟩ = ⊥}`. -/
 def pointedBotSubtypeEquiv (α : Type*) [Preorder α] [OrderBot α] {n : ℕ} (hn : 0 < n) :
     {f : Fin n →o α // f ⟨0, hn⟩ = ⊥} ≃ {f : Fin n → α // Monotone f ∧ f ⟨0, hn⟩ = ⊥} where
-  toFun f := ⟨f.1, f.1.monotone, f.2⟩
-  invFun f := ⟨⟨f.1, f.2.1⟩, f.2.2⟩
+  toFun f := ⟨f.val, f.val.monotone, f.property⟩
+  invFun f := ⟨⟨f.val, f.property.1⟩, f.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem coe_pointedBotSubtypeEquiv_apply {α : Type*} [Preorder α] [OrderBot α] {n : ℕ}
     (hn : 0 < n) (f : {f : Fin n →o α // f ⟨0, hn⟩ = ⊥}) :
-    (pointedBotSubtypeEquiv α hn f : Fin n → α) = f.1 := by rfl
+    (pointedBotSubtypeEquiv α hn f : Fin n → α) = f.val := by rfl
 
 @[simp, grind =]
 theorem pointedBotSubtypeEquiv_symm_apply {α : Type*} [Preorder α] [OrderBot α] {n : ℕ}
     (hn : 0 < n) (f : {f : Fin n → α // Monotone f ∧ f ⟨0, hn⟩ = ⊥}) :
-    ((pointedBotSubtypeEquiv α hn).symm f).1 = ⟨f.1, f.2.1⟩ := by rfl
+    ((pointedBotSubtypeEquiv α hn).symm f).val = ⟨f.val, f.property.1⟩ := by rfl
 
 end PointedBot
 
@@ -143,17 +149,17 @@ section GaloisChainDuality
 
 private def pointedZeroRightAdjointFun {n g : ℕ} (hn : 0 < n)
     (f : {f : Fin n →o Fin (g + 1) // f ⟨0, hn⟩ = 0}) (h : Fin g) : Fin n :=
-  (Finset.univ.filter fun l : Fin n ↦ f.1 l ≤ h.castSucc).max'
-    ⟨⟨0, hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2.trans_le (Fin.zero_le _)⟩⟩
+  (Finset.univ.filter fun l : Fin n ↦ f.val l ≤ h.castSucc).max'
+    ⟨⟨0, hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.property.trans_le (Fin.zero_le _)⟩⟩
 
 private theorem pointedZeroRightAdjointFun_le_iff {n g : ℕ} (hn : 0 < n)
     (f : {f : Fin n →o Fin (g + 1) // f ⟨0, hn⟩ = 0}) (l : Fin n) (h : Fin g) :
-    f.1 l ≤ h.castSucc ↔ l ≤ pointedZeroRightAdjointFun hn f h := by
+    f.val l ≤ h.castSucc ↔ l ≤ pointedZeroRightAdjointFun hn f h := by
   refine ⟨fun hle ↦ Finset.le_max' _ l (Finset.mem_filter.mpr ⟨Finset.mem_univ l, hle⟩),
     fun hle ↦ ?_⟩
-  have hmem := Finset.max'_mem (Finset.univ.filter fun l' : Fin n ↦ f.1 l' ≤ h.castSucc)
-    ⟨⟨0, hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2.trans_le (Fin.zero_le _)⟩⟩
-  exact (f.1.monotone hle).trans (Finset.mem_filter.mp hmem).2
+  have hmem := Finset.max'_mem (Finset.univ.filter fun l' : Fin n ↦ f.val l' ≤ h.castSucc)
+    ⟨⟨0, hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.property.trans_le (Fin.zero_le _)⟩⟩
+  exact (f.val.monotone hle).trans (Finset.mem_filter.mp hmem).2
 
 private def pointedZeroRightAdjoint {n g : ℕ} (hn : 0 < n)
     (f : {f : Fin n →o Fin (g + 1) // f ⟨0, hn⟩ = 0}) : Fin g →o Fin n where
@@ -230,13 +236,14 @@ def pointedZeroFinEquiv (n g : ℕ) (hn : 0 < n) :
 theorem pointedZeroFinEquiv_apply {n g : ℕ} (hn : 0 < n)
     (f : {f : Fin n →o Fin (g + 1) // f ⟨0, hn⟩ = 0}) (h : Fin g) :
     pointedZeroFinEquiv n g hn f h =
-      (Finset.univ.filter fun l : Fin n ↦ f.1 l ≤ h.castSucc).max'
-        ⟨⟨0, hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.2.trans_le (Fin.zero_le _)⟩⟩ := by
+      (Finset.univ.filter fun l : Fin n ↦ f.val l ≤ h.castSucc).max'
+        ⟨⟨0, hn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, f.property.trans_le
+            (Fin.zero_le _)⟩⟩ := by
   rfl
 
 /-- Explicit `Finset.min'` formula for `((OrderHom.pointedZeroFinEquiv n g hn).symm φ).1 l`. -/
 theorem pointedZeroFinEquiv_symm_apply {n g : ℕ} (hn : 0 < n) (φ : Fin g →o Fin n) (l : Fin n) :
-    ((pointedZeroFinEquiv n g hn).symm φ).1 l =
+    ((pointedZeroFinEquiv n g hn).symm φ).val l =
       (Finset.univ.filter fun y : Fin (g + 1) ↦ ∀ h : Fin g, y ≤ h.castSucc → l ≤ φ h).min'
         ⟨Fin.last g, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, fun h hh ↦ absurd hh (Fin.castSucc_lt_last h).not_ge⟩⟩ := by
@@ -246,26 +253,26 @@ theorem pointedZeroFinEquiv_symm_apply {n g : ℕ} (hn : 0 < n) (φ : Fin g →o
 `f.1 l ≤ h.castSucc ↔ l ≤ pointedZeroFinEquiv n g hn f h`. -/
 theorem pointedZeroFinEquiv_le_iff {n g : ℕ} (hn : 0 < n)
     (f : {f : Fin n →o Fin (g + 1) // f ⟨0, hn⟩ = 0}) (l : Fin n) (h : Fin g) :
-    f.1 l ≤ h.castSucc ↔ l ≤ pointedZeroFinEquiv n g hn f h := by
+    f.val l ≤ h.castSucc ↔ l ≤ pointedZeroFinEquiv n g hn f h := by
   exact pointedZeroRightAdjointFun_le_iff hn f l h
 
 /-- Dual strict-inequality form of the Galois connection for `OrderHom.pointedZeroFinEquiv`:
 `pointedZeroFinEquiv n g hn f h < l ↔ h.castSucc < f.1 l`. -/
 theorem lt_pointedZeroFinEquiv_iff {n g : ℕ} (hn : 0 < n)
     (f : {f : Fin n →o Fin (g + 1) // f ⟨0, hn⟩ = 0}) (l : Fin n) (h : Fin g) :
-    pointedZeroFinEquiv n g hn f h < l ↔ h.castSucc < f.1 l := by
+    pointedZeroFinEquiv n g hn f h < l ↔ h.castSucc < f.val l := by
   rw [← not_le, ← not_le, pointedZeroFinEquiv_le_iff]
 
 /-- Galois connection characterization of `(OrderHom.pointedZeroFinEquiv n g hn).symm`. -/
 theorem pointedZeroFinEquiv_symm_le_iff {n g : ℕ} (hn : 0 < n) (φ : Fin g →o Fin n)
     (l : Fin n) (h : Fin g) :
-    ((pointedZeroFinEquiv n g hn).symm φ).1 l ≤ h.castSucc ↔ l ≤ φ h := by
+    ((pointedZeroFinEquiv n g hn).symm φ).val l ≤ h.castSucc ↔ l ≤ φ h := by
   exact pointedZeroLeftAdjointFun_le_iff φ l h
 
 /-- Dual strict-inequality characterization of `(OrderHom.pointedZeroFinEquiv n g hn).symm`. -/
 theorem lt_pointedZeroFinEquiv_symm_iff {n g : ℕ} (hn : 0 < n) (φ : Fin g →o Fin n)
     (l : Fin n) (h : Fin g) :
-    h.castSucc < ((pointedZeroFinEquiv n g hn).symm φ).1 l ↔ φ h < l := by
+    h.castSucc < ((pointedZeroFinEquiv n g hn).symm φ).val l ↔ φ h < l := by
   rw [← not_le, ← not_le, pointedZeroFinEquiv_symm_le_iff]
 
 /-- `Nat.card` formula for `{f : Fin n →o α // f ⟨0, hn⟩ = ⊥}` when `0 < n`. -/

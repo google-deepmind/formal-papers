@@ -51,6 +51,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   J. Math. Phys. 38 (1997), 1069–1146.
 * S. N. M. Ruijsenaars, *On Barnes' multiple zeta and gamma functions*, Adv. Math. 156 (2000),
   107–132.
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +208,7 @@ private theorem exp_div_mul_pow_eq_one_iff {z u v : ℂ} (hu : u ≠ 0) (k : ℕ
     Complex.exp (2 * Real.pi * Complex.I * z / u) *
         Complex.exp (2 * Real.pi * Complex.I * v / u) ^ k = 1 ↔
       ∃ m : ℤ, z + (k : ℂ) * v = (m : ℂ) * u := by
-  rw [← Complex.exp_nat_mul, ← Complex.exp_add,
+  rw [← exp_natCast_mul, ← Complex.exp_add,
     show 2 * Real.pi * Complex.I * z / u + (k : ℂ) * (2 * Real.pi * Complex.I * v / u) =
       2 * Real.pi * Complex.I * (z + (k : ℂ) * v) / u by field_simp [hu],
     Complex.exp_eq_one_iff]

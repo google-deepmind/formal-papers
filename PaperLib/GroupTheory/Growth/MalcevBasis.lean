@@ -82,7 +82,7 @@ private lemma exists_isoFilt_quotient_equiv {G : Type*} [Group G] [Group.FG G] [
         rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]
         simpa [commutatorElement_def, mul_assoc] using isoFilt_antitone (by omega)
           (commutator_isoFilt_le k k
-            (Subgroup.commutator_mem_commutator (inv_mem y.2) (inv_mem x.2))) }
+            (Subgroup.commutator_mem_commutator (inv_mem y.property) (inv_mem x.property))) }
   have : Group.FG ↥(isoFilt G k) := (Group.fg_iff_subgroup_fg (isoFilt G k)).mpr <|
     Subgroup.wellFoundedGT_iff_forall_fg.mp Subgroup.wellFoundedGT_of_fg_of_isNilpotent _
   have : Group.FG Qk := Group.fg_of_surjective (QuotientGroup.mk'_surjective K)
@@ -91,7 +91,7 @@ private lemma exists_isoFilt_quotient_equiv {G : Type*} [Group G] [Group.FG G] [
       QuotientGroup.induction_on q (fun x hx ↦ by
         have h1 : (QuotientGroup.mk (x ^ m) : ↥(isoFilt G k) ⧸ K) = 1 := by
           rw [QuotientGroup.mk_pow]; exact hx
-        have hxpow : x.1 ^ m ∈ isoFilt G (k + 1) := by
+        have hxpow : x.val ^ m ∈ isoFilt G (k + 1) := by
           simpa [K, Subgroup.mem_subgroupOf] using (QuotientGroup.eq_one_iff (x ^ m)).mp h1
         exact (QuotientGroup.eq_one_iff x).mpr
           (((Group.lowerCentralSeriesOne G (k + 1)).powSaturated_isolator hxpow).resolve_left
@@ -100,7 +100,8 @@ private lemma exists_isoFilt_quotient_equiv {G : Type*} [Group G] [Group.FG G] [
   let φ : Group.LowerCentralFactor G k →* Qk :=
     QuotientGroup.lift
       ((Group.lowerCentralSeriesOne G (k + 1)).subgroupOf (Group.lowerCentralSeriesOne G k))
-      { toFun := fun x ↦ QuotientGroup.mk ⟨x.1, (Group.lowerCentralSeriesOne G k).le_isolator x.2⟩
+      { toFun := fun x ↦ QuotientGroup.mk ⟨x.val,
+          (Group.lowerCentralSeriesOne G k).le_isolator x.property⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
       fun _ hx ↦ (QuotientGroup.eq_one_iff _).mpr
         ((Group.lowerCentralSeriesOne G (k + 1)).le_isolator hx)
@@ -131,8 +132,8 @@ private lemma exists_isoFilt_quotient_equiv {G : Type*} [Group G] [Group.FG G] [
       AddCommGroup.torsionFreeRank_eq_zero_of_isAddTorsion fun a ↦ ?_
     obtain ⟨q, hq⟩ := QuotientGroup.mk_surjective (Additive.toMul a)
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨m, hm, hxm⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp x.2
-    let w : Group.LowerCentralFactor G k := QuotientGroup.mk ⟨x.1 ^ m, hxm⟩
+    obtain ⟨m, hm, hxm⟩ := Subgroup.mem_isolator_iff_exists_pow_mem.mp x.property
+    let w : Group.LowerCentralFactor G k := QuotientGroup.mk ⟨x.val ^ m, hxm⟩
     have hqm : (QuotientGroup.mk x : Qk) ^ m = φ w := by
       rw [← QuotientGroup.mk_pow]; exact congrArg QuotientGroup.mk (Subtype.ext (by simp))
     refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr
@@ -257,7 +258,7 @@ private lemma exists_malcevSystem_aux {G : Type*} [Group G] [Group.FG G]
       ∃ (g : Fin (rk (k'.val + 1)) → G)
         (φ : ↥(isoFilt G (k'.val + 1)) →* (Fin (rk (k'.val + 1)) → Multiplicative ℤ))
         (hg : ∀ j, g j ∈ isoFilt G (k'.val + 1)),
-        (∀ x : ↥(isoFilt G (k'.val + 1)), φ x = 1 ↔ x.1 ∈ isoFilt G (k'.val + 2)) ∧
+        (∀ x : ↥(isoFilt G (k'.val + 1)), φ x = 1 ↔ x.val ∈ isoFilt G (k'.val + 2)) ∧
         (∀ j, φ ⟨g j, hg j⟩ = Pi.mulSingle j (Multiplicative.ofAdd 1)) := by
     have : ((isoFilt G (k'.val + 2)).subgroupOf (isoFilt G (k'.val + 1))).Normal :=
       (Subgroup.instNormalIsolatorOfIsLocallyNilpotent
@@ -270,14 +271,14 @@ private lemma exists_malcevSystem_aux {G : Type*} [Group G] [Group.FG G]
       (QuotientGroup.mk_surjective _).choose_spec
     let φ : ↥(isoFilt G (k'.val + 1)) →* (Fin (rk (k'.val + 1)) → Multiplicative ℤ) :=
       eI.toMonoidHom.comp (QuotientGroup.mk' _)
-    refine ⟨fun j ↦ (lift_b j).1, φ, fun j ↦ (lift_b j).2, fun x ↦ ?_, fun j ↦ ?_⟩
+    refine ⟨fun j ↦ (lift_b j).val, φ, fun j ↦ (lift_b j).property, fun x ↦ ?_, fun j ↦ ?_⟩
     · dsimp only [φ]
       rw [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
         map_eq_one_iff eI eI.injective, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
         Subgroup.mem_subgroupOf]
     · dsimp only [φ]
       rw [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-        QuotientGroup.mk'_apply, show (⟨(lift_b j).1, (lift_b j).2⟩ :
+        QuotientGroup.mk'_apply, show (⟨(lift_b j).val, (lift_b j).property⟩ :
           ↥(isoFilt G (k'.val + 1))) = lift_b j from rfl, hlift_spec, MulEquiv.apply_symm_apply]
   choose g φ hg_mem hφ_ker hφ_gen using hlayer
   let B : List (G × ℕ) := (List.finRange r).flatMap fun k' ↦
@@ -459,7 +460,7 @@ private lemma exists_malcevSystem_aux {G : Type*} [Group G] [Group.FG G]
     let p_sub : ↥(isoFilt G (k'.val + 1)) :=
       ((List.finRange (rk (k'.val + 1))).map fun j ↦
         (⟨g k' j, hg_mem k' j⟩ : ↥(isoFilt G (k'.val + 1))) ^ e (idx k' j)).prod
-    have hp_val : p_sub.1 = blockProd k' e := by
+    have hp_val : p_sub.val = blockProd k' e := by
       change (isoFilt G (k'.val + 1)).subtype p_sub = _
       dsimp only [p_sub, blockProd]
       rw [map_list_prod, List.map_map]

@@ -70,6 +70,11 @@ the $k = 2$ mean-motion resonance model in action-angle and canonical Cartesian 
   `Dynamics.andoyerSeparatrix_two_circles_inter_iff`, `Dynamics.andoyerRegime_classification`:
   three-regime classification, figure-8 homoclinic separatrix, and vesica-piscis two-circle
   separatrix factorization.
+
+## References
+
+* Konstantin Batygin, Yuri Batygin, *Chaotic dynamics driven by particle-core interactions*,
+  arXiv:2111.09843 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

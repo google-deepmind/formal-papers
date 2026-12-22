@@ -110,14 +110,6 @@ private lemma map_sup_pillow {α β : Type*} [DecidableEq β]
   exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ hσ.elim (fun h ↦ Or.inl ⟨σ, h, hEq⟩) (fun h ↦ Or.inr ⟨σ, h, hEq⟩),
     fun h ↦ h.elim (fun ⟨σ, h, hEq⟩ ↦ ⟨σ, Or.inl h, hEq⟩) (fun ⟨σ, h, hEq⟩ ↦ ⟨σ, Or.inr h, hEq⟩)⟩
 
-private lemma map_eq_of_eqOn_pillow {α β : Type*} [DecidableEq β]
-    {K : PreAbstractSimplicialComplex α} {f g : α → β}
-    (h : ∀ v : α, ({v} : Finset α) ∈ K → f v = g v) : K.map f = K.map g :=
-  SetLike.ext fun _ ↦ by
-    rw [mem_map_iff, mem_map_iff]
-    exact exists_congr fun _ ↦ and_congr_right fun hσ ↦ by
-      rw [image_congr fun x hx ↦ h x (singleton_mem_of_mem hσ hx)]
-
 private lemma finite_faces_sup_pillow {κ : Type*} {X Y : PreAbstractSimplicialComplex κ}
     (hX : X.faces.Finite) (hY : Y.faces.Finite) : (X ⊔ Y).faces.Finite :=
   (hX.union hY).subset fun _ h ↦ mem_sup.mp h
@@ -196,22 +188,10 @@ private lemma pillowProp_map_equiv {κ : Type*} [DecidableEq κ] {m' : ℕ}
   obtain ⟨hdis', hR'_not, hinter', hbdry'⟩ :=
     pillow_hypotheses_map e.symm.injective hdis hR_not hinter hbdry
   rw [hS_symm] at hdis' hinter' hbdry'
-  have hM'_man : (M.map e.symm).IsCombinatorialManifold k := by
-    cases k with
-    | zero => omega
-    | succ n =>
-      refine isCombinatorialManifold_succ_iff.mpr fun w hw ↦ ?_
-      obtain ⟨σ, hσM, hEq⟩ := mem_map_iff.mp hw
-      obtain ⟨v, hvσ, hvw⟩ := mem_image.mp (hEq.symm ▸ mem_singleton_self w)
-      subst hvw
-      have hlk := isCombinatorialManifold_succ_iff.mp hMm (singleton_mem_of_mem hσM hvσ)
-      rw [← image_singleton e.symm v, ← map_link e.symm e.symm.injective]
-      exact hlk.imp (fun hs ↦ (isCombinatorialSphere_map_iff e.symm.injective).mpr hs)
-        (fun hb ↦
-          (PaperLib.PreAbstractSimplicialComplex.isCombinatorialBall_map_iff
-            e.symm.injective).mpr hb)
+  have hM'_man : (M.map e.symm).IsCombinatorialManifold k :=
+    (isCombinatorialManifold_map_iff e.symm.injective).mpr hMm
   have hse := (h k (M.map e.symm) (W₀.image e.symm) (R₀.image e.symm)
-    hM'_man ((finite_faces_map_iff_of_injective _ e.symm.injective).mpr hMf)
+    hM'_man ((finite_faces_map_iff_of_injOn _ e.symm.injective.injOn).mpr hMf)
     (image_subset_image hRW)
     (by rwa [card_image_of_injective _ e.symm.injective])
     (by rwa [card_image_of_injective _ e.symm.injective,
@@ -472,7 +452,7 @@ private lemma pillowProp_of_stellarSubdivision {κ : Type*} [DecidableEq κ] [In
     rw [map_stellarSubdivision (Equiv.swap u u') (Equiv.swap u u').injective,
       Equiv.swap_apply_left,
       show S.map (Equiv.swap u u') = S from
-        (map_eq_of_eqOn_pillow (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
+        (map_congr (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
           (fun e : x = u ↦ hu (e ▸ hx)) (fun e : x = u' ↦ hu'S (e ▸ hx))).trans map_id,
       show τ.image (Equiv.swap u u') = τ from
         (image_congr (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
@@ -1361,18 +1341,17 @@ theorem IsCombinatorialBall.sup_disjJoin_isCombinatorialSphere {ι : Type*} [Dec
   let f : ι → ℕ ⊕ ι := Sum.inr
   have hf : Function.Injective f := Sum.inr_injective
   have hB' : IsCombinatorialBall (B.map f) k :=
-    (PaperLib.PreAbstractSimplicialComplex.isCombinatorialBall_map_iff hf).mpr hB
+    (isCombinatorialBall_map_iff hf).mpr hB
   obtain ⟨hdis', hR'_not, hinter', hbdry'⟩ :=
     pillow_hypotheses_map hf hdis hR_not hinter hbdry
   have hse :=
-    (PaperLib.PreAbstractSimplicialComplex.IsCombinatorialBall.isCombinatorialManifold
-      hB').stellarEquivalent_sup_disjJoin_sphere
+    hB'.isCombinatorialManifold.stellarEquivalent_sup_disjJoin_sphere
     hB'.finite_faces ((isCombinatorialSphere_map_iff hf).mpr hS) (image_subset_image hRW)
     (by rwa [card_image_of_injective _ hf])
     (by rwa [card_image_of_injective _ hf, card_image_of_injective _ hf])
     (by rwa [card_image_of_injective _ hf])
     hdis' hR'_not hinter' hbdry'
-  refine (PaperLib.PreAbstractSimplicialComplex.isCombinatorialBall_map_iff hf).mp ?_
+  refine (isCombinatorialBall_map_iff hf).mp ?_
   rw [map_sup_pillow, map_disjJoin, map_simplex]
   exact hB'.of_stellarEquivalentUpToRelabeling hse.symm.stellarEquivalentUpToRelabeling
 

@@ -54,6 +54,12 @@ Hilbert space `QubitSpace n = EuclideanSpace ℂ (Fin n → Bool)`:
   `QuantumInformation.heisenbergSpinOp_mul_self`, `QuantumInformation.twoQubitTripletState`,
   `QuantumInformation.twoQubitSingletState`: Heisenberg spin-exchange operator, Pauli permutation
   identity, quadratic eigenvalue polynomial, and triplet/singlet spectral decomposition.
+
+## References
+
+* Parameshwar R. Pasnoori, *Beyond Integrability Preserving Renormalization-Group Protocol in
+  Non-Hermitian Hamiltonians with Time-Dependent Interaction Strengths*, arXiv:2608.19519 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

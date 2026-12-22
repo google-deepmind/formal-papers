@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.FiniteAbelian.Davenport
+public import Mathlib.Algebra.Group.TypeTags.Finite
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
@@ -76,6 +77,11 @@ base subset $S_0$).
   `CommGroup.exists_nonempty_subprod_eq_one_of_davenportConstant_le`,
   `CommGroup.pow_le_card_nonempty_subprod_eq_one`,
   `CommGroup.rpow_le_card_subprod_eq_of_subset`.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -467,7 +473,7 @@ private lemma norm_one_add_root_of_unity_le {z : ℂ} {L : ℕ} (hL : 2 ≤ L) (
     simpa [hz_norm, θ] using Complex.norm_mul_exp_arg_mul_I z
   have hexpL : Complex.exp (((L : ℝ) * θ : ℂ) * Complex.I) = 1 := by
     have h1 : Complex.exp ((L : ℂ) * ((θ : ℂ) * Complex.I)) = 1 := by
-      rw [Complex.exp_nat_mul, hz_exp, hzL]
+      rw [Complex.exp_natCast_mul, hz_exp, hzL]
     simpa [mul_assoc] using h1
   obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hexpL
   have hk_real : (L : ℝ) * θ = (k : ℝ) * (2 * Real.pi) := by
@@ -524,7 +530,7 @@ private lemma norm_one_add_root_of_unity_le {z : ℂ} {L : ℕ} (hL : 2 ≤ L) (
       _ = -(4 / (L : ℝ) ^ 2) + 1 := by ring
       _ ≤ Real.exp (-(4 / (L : ℝ) ^ 2)) := Real.add_one_le_exp _
       _ = Real.exp (-2 / (L : ℝ) ^ 2) ^ 2 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 1
         push_cast
         ring
@@ -578,7 +584,7 @@ private lemma norm_prod_one_add_char_le {H : Type*} [AddCommGroup H] [Fintype H]
       _ = ((2 : ℝ) ^ B.card * (2 : ℝ) ^ Gset.card) *
           (Real.exp (-2 / (L : ℝ) ^ 2)) ^ B.card := by rw [mul_pow]; ring
       _ = (2 : ℝ) ^ I.card * Real.exp (-2 * (B.card : ℝ) / (L : ℝ) ^ 2) := by
-        rw [← pow_add, hcard_eq, ← Real.exp_nat_mul]
+        rw [← pow_add, hcard_eq, ← Real.exp_natCast_mul]
         congr 2
         ring
   have hTB : ((L : ℝ) ^ 2 / 2) * Real.log (2 * Fintype.card H) ≤ (B.card : ℝ) := by
@@ -684,10 +690,10 @@ private lemma fourier_dense_case {H : Type*} [AddCommGroup H] [Fintype H] [Nontr
   · subst hJ₁0
     have hJ₂_mem := Finset.mem_filter.mp hJ₂
     exact ⟨J₂, Finset.mem_powerset.mp hJ₂_mem.1,
-      Finset.nonempty_iff_ne_empty.mpr hne12.symm, hJ₂_mem.2⟩
+      Finset.ne_empty_iff_nonempty.mp hne12.symm, hJ₂_mem.2⟩
   · have hJ₁_mem := Finset.mem_filter.mp hJ₁
     exact ⟨J₁, Finset.mem_powerset.mp hJ₁_mem.1,
-      Finset.nonempty_iff_ne_empty.mpr hJ₁0, hJ₁_mem.2⟩
+      Finset.ne_empty_iff_nonempty.mp hJ₁0, hJ₁_mem.2⟩
 
 private lemma bakerSchmidt_aux {ι : Type*} :
     ∀ (n : ℕ) {H : Type*} [AddCommGroup H] [Fintype H], Fintype.card H = n →
@@ -1073,7 +1079,7 @@ theorem not_exists_nontrivial_subgroup_subprod_const_one
         (∀ j ∈ J, Function.const ι (1 : G) j ∈ H) ∧ ∏ j ∈ J, Function.const ι (1 : G) j = h := by
   rintro ⟨H, hHnt, hHrep⟩
   obtain ⟨h, hh1⟩ := exists_ne (1 : H)
-  obtain ⟨J, -, -, -, hJprod⟩ := hHrep (h : G) h.2
+  obtain ⟨J, -, -, -, hJprod⟩ := hHrep (h : G) h.property
   simp only [Function.const_apply, Finset.prod_const_one] at hJprod
   exact hh1 (Subtype.ext hJprod.symm)
 
@@ -1162,31 +1168,6 @@ private lemma choose_sub_mul_pow_le {M r : ℕ} (hrM : r ≤ M) :
       _ ≤ (M.choose r * r ^ j) * r := Nat.mul_le_mul_right _ ih'
       _ = M.choose r * r ^ (j + 1) := by ring
 
-private lemma card_powersetCard_filter_subset {α : Type*} [DecidableEq α] {P' T : Finset α}
-    (hTP' : T ⊆ P') {r : ℕ} (hTr : T.card ≤ r) :
-    ((P'.powersetCard r).filter fun U ↦ T ⊆ U).card = (P'.card - T.card).choose (r - T.card) := by
-  have hbij : ((P'.powersetCard r).filter fun U ↦ T ⊆ U).card =
-      ((P' \ T).powersetCard (r - T.card)).card := by
-    refine Finset.card_bij (fun U _ ↦ U \ T) ?_ ?_ ?_
-    · intro U hU
-      rcases Finset.mem_filter.mp hU with ⟨hUpow, hTU⟩
-      rcases Finset.mem_powersetCard.mp hUpow with ⟨hUP', hUcard⟩
-      rw [Finset.mem_powersetCard]
-      exact ⟨Finset.sdiff_subset_sdiff hUP' subset_rfl,
-        by rw [Finset.card_sdiff_of_subset hTU, hUcard]⟩
-    · intro U₁ hU₁ U₂ hU₂ heq
-      have hT₁ := (Finset.mem_filter.mp hU₁).2
-      have hT₂ := (Finset.mem_filter.mp hU₂).2
-      rw [← Finset.union_sdiff_of_subset hT₁, heq, Finset.union_sdiff_of_subset hT₂]
-    · intro V hV
-      rcases Finset.mem_powersetCard.mp hV with ⟨hVP', hVcard⟩
-      have hdisj : Disjoint T V := Finset.disjoint_sdiff.mono_right hVP'
-      refine ⟨T ∪ V, ?_, Finset.union_sdiff_cancel_left hdisj⟩
-      rw [Finset.mem_filter, Finset.mem_powersetCard]
-      exact ⟨⟨Finset.union_subset hTP' (hVP'.trans Finset.sdiff_subset),
-        by rw [Finset.card_union_of_disjoint hdisj, hVcard]; omega⟩, Finset.subset_union_left⟩
-  rw [hbij, Finset.card_powersetCard, Finset.card_sdiff_of_subset hTP']
-
 namespace CommGroup
 
 /-- Every $r$-element finset $U$ in a finite abelian group $G$ with $D(G) \le r$ contains a
@@ -1205,16 +1186,16 @@ theorem exists_nonempty_subprod_eq_one_of_davenportConstant_le
   have hsdiff_lt : (U \ T).card < davenportConstant G := by
     by_contra! hge
     let e := (U \ T).equivFin.symm
-    let g : Fin (U \ T).card → G := fun i ↦ f (e i).1
+    let g : Fin (U \ T).card → G := fun i ↦ f (e i).val
     have hnot : ¬ CommMonoid.IsOneProdFree g := not_isOneProdFree_of_davenportConstant_le hge g
     obtain ⟨S, hSne, hSprod⟩ := CommMonoid.not_isOneProdFree_iff.mp hnot
     let emb : Fin (U \ T).card ↪ α :=
-      ⟨fun i ↦ (e i).1, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
+      ⟨fun i ↦ (e i).val, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
     let W := S.map emb
     have hW_sub : W ⊆ U \ T := by
       intro x hx
       rcases Finset.mem_map.mp hx with ⟨i, _, rfl⟩
-      exact (e i).2
+      exact (e i).property
     have hdisj : Disjoint T W := Finset.disjoint_sdiff.mono_right hW_sub
     have hW_prod : ∏ x ∈ W, f x = 1 := by
       rw [Finset.prod_map]
@@ -1272,7 +1253,7 @@ theorem pow_le_card_nonempty_subprod_eq_one
       _ ≤ ∑ _T ∈ calT', (M - k).choose (r - k) := by
         refine Finset.sum_le_sum fun T hT ↦ ?_
         rcases Finset.mem_filter.mp hT with ⟨hTpow, hkT, hTr, -⟩
-        rw [card_powersetCard_filter_subset (Finset.mem_powerset.mp hTpow) hTr]
+        rw [Finset.card_filter_powersetCard_subset T P' r (Finset.mem_powerset.mp hTpow) hTr]
         exact choose_sub_antitone hrP' hkT.le hTr
       _ = calT'.card * (M - k).choose (r - k) := by simp
       _ ≤ calT.card * (M - k).choose (r - k) := Nat.mul_le_mul_right _ (Finset.card_le_card hsub)

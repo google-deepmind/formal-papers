@@ -42,6 +42,8 @@ and polarity-indexed bounded-formula translation (`interpTable`), proving:
   Cambridge University Press, `doi:10.1017/cbo9780511551574`.
 - Herbert B. Enderton (2001), *A Mathematical Introduction to Logic*, 2nd ed., Academic Press,
   `doi:10.1016/c2009-0-22107-6`.
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,6 +484,7 @@ private lemma domAndTermListInfCode_ofFn {L : Language.{0, 0}} [ComputableLangua
         relabelVars (fun _ : Fin 1 ↦ (Sum.inr i : δ ⊕ Fin r)) domFormula ⊓
           relabelVars (gItem i) (hfs i))) := by
   rw [encodeBoundedFormula_listInf, domAndTermListInfCode, List.length_ofFn, List.map_ofFn]
+  dsimp only
   congr 1
   refine List.ext_getElem (by simp) fun idx h₁ h₂ ↦ ?_
   simp only [List.getElem_map, List.getElem_range, List.getElem_ofFn, Function.comp_apply]

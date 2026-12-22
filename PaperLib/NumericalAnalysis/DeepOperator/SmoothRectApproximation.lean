@@ -30,6 +30,12 @@ This module lifts the rectangular single-hidden-layer $C^{1,1}$ and $C^{0,1}$ th
 - `DeepOperator.exists_deepONet_c01_approx_compact`
 - `DeepOperator.exists_deepONet_c11_bilinear_witness`
 - `DeepOperator.not_exists_deepONet_c11_affine_approx`
+
+## References
+
+* Maxence Lamarque, Luke Bhan, Rafael Vazquez, Miroslav Krstic, *Gain Scheduling with a Neural
+  Operator for a Transport PDE with Nonlinear Recirculation*, arXiv:2401.02511 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,8 +127,8 @@ private lemma exists_finset_ball_cover' {α : Type*} [PseudoMetricSpace α]
     (fun _ _ ↦ Metric.isOpen_ball)
     (fun x hx ↦ Set.mem_iUnion₂.mpr ⟨x, hx, Metric.mem_ball_self hr⟩)
   let e := ht_fin.toFinset.equivFin
-  refine ⟨ht_fin.toFinset.card, fun j ↦ (e.symm j).1, fun j ↦ ?_, fun y hy ↦ ?_⟩
-  · have hmem := (e.symm j).2
+  refine ⟨ht_fin.toFinset.card, fun j ↦ (e.symm j).val, fun j ↦ ?_, fun y hy ↦ ?_⟩
+  · have hmem := (e.symm j).property
     rw [Set.Finite.mem_toFinset] at hmem
     exact ht_sub hmem
   · obtain ⟨x₀, hx₀t, hyb⟩ := Set.mem_iUnion₂.mp (ht_cov hy)
@@ -175,7 +181,7 @@ private lemma exists_sensor_partition_approx_rect {d_x d_u : ℕ}
     intro x
     obtain ⟨m, hm_ball⟩ := Set.mem_iUnion.mp (hu_cov hu)
     obtain ⟨n, hn_ball⟩ := Set.mem_iUnion.mp (hu_cov hv)
-    obtain ⟨k, hk_ball⟩ := Set.mem_iUnion.mp (hX_cov x.2)
+    obtain ⟨k, hk_ball⟩ := Set.mem_iUnion.mp (hX_cov x.property)
     rw [Metric.mem_ball] at hm_ball hn_ball hk_ball
     let sk : X := ⟨sensors k, hsensors_mem k⟩
     have hu_osc : dist (u x) (u sk) < δ / 3 := by
@@ -526,11 +532,11 @@ private lemma continuousOn_extRect {a b c d : ℝ} (F : C(rectBox a b c d, ℝ))
     ContinuousOn (Function.uncurry (extRect F)) (Icc a b ×ˢ Icc c d) := by
   rw [continuousOn_iff_continuous_domRestrict]
   have hmap : Continuous (fun p : (Icc a b ×ˢ Icc c d : Set (ℝ × ℝ)) ↦
-      (⟨rectPt p.1.1 p.1.2, rectPt_mem_rectBox p.2.1 p.2.2⟩ : rectBox a b c d)) :=
+      (⟨rectPt p.val.1 p.val.2, rectPt_mem_rectBox p.property.1 p.property.2⟩ : rectBox a b c d)) :=
     Continuous.subtype_mk ((contDiff_rectPt (n := 0)).continuous.comp
-      ((continuous_fst.prodMk continuous_snd).comp continuous_subtype_val)) _
+      ((continuous_fst.prodMk continuous_snd).comp continuous_subtypeVal)) _
   have heq : (Icc a b ×ˢ Icc c d : Set (ℝ × ℝ)).domRestrict (Function.uncurry (extRect F)) =
-      fun p ↦ F ⟨rectPt p.1.1 p.1.2, rectPt_mem_rectBox p.2.1 p.2.2⟩ := by
+      fun p ↦ F ⟨rectPt p.val.1 p.val.2, rectPt_mem_rectBox p.property.1 p.property.2⟩ := by
     ext ⟨⟨x, ν⟩, hx, hν⟩
     exact Subtype.val_injective.extend_apply (⇑F) 0
       ⟨rectPt x ν, rectPt_mem_rectBox hx hν⟩

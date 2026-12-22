@@ -57,6 +57,11 @@ continued-fraction system `(ℝ, gaussMeasure, gaussMap)`:
   `GenContFract.ae_tendsto_birkhoffAverage_iterate_two_gaussMap_of_ac`.
 - `GenContFract.gaussMeasure_real_cfDigit_ge_le`,
   `GenContFract.gaussMeasure_real_cfDigit_ge_le_four`.
+
+## References
+
+* Ying Wai Lee, *Quantitative longest-run laws for partial quotients*, arXiv:2602.11462 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,12 +195,12 @@ section CylinderPsiMixing
 `n` continued-fraction digits `cfDigit · 1, …, cfDigit · n`. -/
 @[instance_reducible]
 noncomputable def digitSigmaAlgebra (n : ℕ) : MeasurableSpace ℝ :=
-  ⨆ i : Fin n, MeasurableSpace.comap (fun x : ℝ ↦ cfDigit x (i.1 + 1)) inferInstance
+  ⨆ i : Fin n, MeasurableSpace.comap (fun x : ℝ ↦ cfDigit x (i.val + 1)) inferInstance
 
 /-- Definitional unfolding of `GenContFract.digitSigmaAlgebra`. -/
 theorem digitSigmaAlgebra_def (n : ℕ) :
     digitSigmaAlgebra n =
-      ⨆ i : Fin n, MeasurableSpace.comap (fun x : ℝ ↦ cfDigit x (i.1 + 1)) inferInstance := rfl
+      ⨆ i : Fin n, MeasurableSpace.comap (fun x : ℝ ↦ cfDigit x (i.val + 1)) inferInstance := rfl
 
 /-- At horizon `0`, `digitSigmaAlgebra 0` is the trivial $\sigma$-algebra `⊥`. -/
 @[simp, grind =]
@@ -207,43 +212,43 @@ theorem digitSigmaAlgebra_mono : Monotone digitSigmaAlgebra := by
   intro m n hmn
   rw [digitSigmaAlgebra_def, digitSigmaAlgebra_def, iSup_le_iff]
   intro i
-  exact le_iSup_of_le ⟨i.1, i.2.trans_le hmn⟩ le_rfl
+  exact le_iSup_of_le ⟨i.val, i.isLt.trans_le hmn⟩ le_rfl
 
 /-- Every `digitSigmaAlgebra n` is a sub-$\sigma$-algebra of the Borel $\sigma$-algebra on `ℝ`. -/
 theorem digitSigmaAlgebra_le (n : ℕ) :
     digitSigmaAlgebra n ≤ (inferInstance : MeasurableSpace ℝ) := by
   rw [digitSigmaAlgebra_def, iSup_le_iff]
   intro i
-  exact (measurable_cfDigit (i.1 + 1)).comap_le (m₁ := (inferInstance : MeasurableSpace ℝ))
+  exact (measurable_cfDigit (i.val + 1)).comap_le (m₁ := (inferInstance : MeasurableSpace ℝ))
 
 /-- For `1 ≤ j ≤ n`, `x ↦ cfDigit x j` is measurable with respect to `digitSigmaAlgebra n`. -/
 theorem measurable_cfDigit_digitSigmaAlgebra {n j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n) :
     Measurable[digitSigmaAlgebra n] (fun x : ℝ ↦ cfDigit x j) := by
-  have hj_eq : j = (⟨j - 1, by omega⟩ : Fin n).1 + 1 := by simp; omega
+  have hj_eq : j = (⟨j - 1, by omega⟩ : Fin n).val + 1 := by simp; omega
   rw [hj_eq]
   exact Measurable.mono (measurable_iff_comap_le.mpr (le_iSup (fun i : Fin n ↦
-    MeasurableSpace.comap (fun x : ℝ ↦ cfDigit x (i.1 + 1)) inferInstance)
+    MeasurableSpace.comap (fun x : ℝ ↦ cfDigit x (i.val + 1)) inferInstance)
     ⟨j - 1, by omega⟩)) le_rfl le_rfl
 
 /-- Atomic word event `{x : ℝ | ∀ i : Fin n, cfDigit x (i.1 + 1) = w i}` of length `n`. -/
 noncomputable def digitAtom (n : ℕ) (w : Fin n → ℕ) : Set ℝ :=
-  {x : ℝ | ∀ i : Fin n, cfDigit x (i.1 + 1) = w i}
+  {x : ℝ | ∀ i : Fin n, cfDigit x (i.val + 1) = w i}
 
 /-- Definitional unfolding of `GenContFract.digitAtom`. -/
 theorem digitAtom_def (n : ℕ) (w : Fin n → ℕ) :
-    digitAtom n w = {x : ℝ | ∀ i : Fin n, cfDigit x (i.1 + 1) = w i} := rfl
+    digitAtom n w = {x : ℝ | ∀ i : Fin n, cfDigit x (i.val + 1) = w i} := rfl
 
 @[simp, grind =]
 theorem mem_digitAtom_iff {n : ℕ} {w : Fin n → ℕ} {x : ℝ} :
-    x ∈ digitAtom n w ↔ ∀ i : Fin n, cfDigit x (i.1 + 1) = w i := Iff.rfl
+    x ∈ digitAtom n w ↔ ∀ i : Fin n, cfDigit x (i.val + 1) = w i := Iff.rfl
 
 /-- Every `digitAtom n w` is Borel measurable. -/
 theorem measurableSet_digitAtom (n : ℕ) (w : Fin n → ℕ) : MeasurableSet (digitAtom n w) := by
-  have heq : digitAtom n w = ⋂ i : Fin n, (fun x : ℝ ↦ cfDigit x (i.1 + 1)) ⁻¹' {w i} := by
+  have heq : digitAtom n w = ⋂ i : Fin n, (fun x : ℝ ↦ cfDigit x (i.val + 1)) ⁻¹' {w i} := by
     ext x; simp [digitAtom]
   rw [heq]
   exact MeasurableSet.iInter fun i ↦ (measurableSet_singleton _).preimage
-    (measurable_cfDigit (i.1 + 1))
+    (measurable_cfDigit (i.val + 1))
 
 /-- Distinct words `w₁ ≠ w₂` produce disjoint atoms `digitAtom n w₁` and `digitAtom n w₂`. -/
 theorem pairwise_disjoint_digitAtom (n : ℕ) :
@@ -255,7 +260,7 @@ theorem pairwise_disjoint_digitAtom (n : ℕ) :
 
 private lemma digitSigmaAlgebra_eq_comap (n : ℕ) :
     digitSigmaAlgebra n =
-      MeasurableSpace.comap (fun x (i : Fin n) ↦ cfDigit x (i.1 + 1)) ⊤ := by
+      MeasurableSpace.comap (fun x (i : Fin n) ↦ cfDigit x (i.val + 1)) ⊤ := by
   have hpi : (⊤ : MeasurableSpace (Fin n → ℕ)) =
       ⨆ i : Fin n, MeasurableSpace.comap (Function.eval i) inferInstance := by
     refine le_antisymm ?_ le_top
@@ -292,7 +297,7 @@ private lemma gaussMeasure_digitAtom_eq_zero_of_exists_zero {n : ℕ} {w : Fin n
     · right
       have hnot : ¬ Irrational x := by
         intro hirr
-        have h1 := (irrational_iff_forall_one_le_cfDigit hx01).mp hirr (i.1 + 1) (by omega)
+        have h1 := (irrational_iff_forall_one_le_cfDigit hx01).mp hirr (i.val + 1) (by omega)
         rw [hx i, hi] at h1; omega
       obtain ⟨q, hq⟩ := exists_rat_of_not_irrational hnot
       exact ⟨q, hq.symm⟩
@@ -326,15 +331,15 @@ private lemma gaussMeasure_digitAtom_eq_cylinder {n : ℕ} {w : Fin n → ℕ}
           constructor
           · intro hd k hk1 hkn
             simp only [wordToSeq, hk1, hkn, and_self, ↓reduceDIte]
-            have hk_eq : k = (⟨k - 1, by omega⟩ : Fin n).1 + 1 := by simp; omega
-            calc cfDigit x k = cfDigit x ((⟨k - 1, by omega⟩ : Fin n).1 + 1) := by rw [← hk_eq]
+            have hk_eq : k = (⟨k - 1, by omega⟩ : Fin n).val + 1 := by simp; omega
+            calc cfDigit x k = cfDigit x ((⟨k - 1, by omega⟩ : Fin n).val + 1) := by rw [← hk_eq]
               _ = w ⟨k - 1, by omega⟩ := hd ⟨k - 1, by omega⟩
           · intro hc i
-            have hc' := hc (i.1 + 1) (by omega) i.2
+            have hc' := hc (i.val + 1) (by omega) i.isLt
             dsimp only [wordToSeq] at hc'
             split_ifs at hc' with hif
             · simpa using hc'
-            · exact absurd ⟨by omega, i.2⟩ hif
+            · exact absurd ⟨by omega, i.isLt⟩ hif
         rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> [exact h2 (heq.mp h1); exact h2 (heq.mpr h1)]
       · right; obtain ⟨q, hq⟩ := exists_rat_of_not_irrational hirr; exact ⟨q, hq.symm⟩
     · left
@@ -718,62 +723,62 @@ theorem abs_gaussMeasure_real_digitSigmaAlgebra_inter_preimage_sub_le (n k : ℕ
   let E : Set ℝ := gaussMap^[n + k] ⁻¹' B
   have hE : MeasurableSet E := hB.preimage (measurable_gaussMap.iterate (n + k))
   let term : T → ℝ := fun w ↦
-    gaussMeasure.real (digitAtom n w.1 ∩ E) -
-      gaussMeasure.real (digitAtom n w.1) * gaussMeasure.real B
-  have h_union_eq : (⋃ w ∈ T, digitAtom n w) = ⋃ w : T, digitAtom n w.1 := by
+    gaussMeasure.real (digitAtom n w.val ∩ E) -
+      gaussMeasure.real (digitAtom n w.val) * gaussMeasure.real B
+  have h_union_eq : (⋃ w ∈ T, digitAtom n w) = ⋃ w : T, digitAtom n w.val := by
     ext x; simp
-  have h_inter_eq : (⋃ w ∈ T, digitAtom n w) ∩ E = ⋃ w : T, (digitAtom n w.1 ∩ E) := by
+  have h_inter_eq : (⋃ w ∈ T, digitAtom n w) ∩ E = ⋃ w : T, (digitAtom n w.val ∩ E) := by
     ext x; simp [and_comm]
-  have hsum_A : HasSum (fun w : T ↦ gaussMeasure.real (digitAtom n w.1))
+  have hsum_A : HasSum (fun w : T ↦ gaussMeasure.real (digitAtom n w.val))
       (gaussMeasure.real (⋃ w ∈ T, digitAtom n w)) := by
     rw [h_union_eq]
     exact hasSum_measureReal_iUnion
       (fun _ _ hne ↦ pairwise_disjoint_digitAtom n (Subtype.coe_ne_coe.mpr hne))
-      (fun w ↦ measurableSet_digitAtom n w.1)
-  have hsum_AE : HasSum (fun w : T ↦ gaussMeasure.real (digitAtom n w.1 ∩ E))
+      (fun w ↦ measurableSet_digitAtom n w.val)
+  have hsum_AE : HasSum (fun w : T ↦ gaussMeasure.real (digitAtom n w.val ∩ E))
       (gaussMeasure.real ((⋃ w ∈ T, digitAtom n w) ∩ E)) := by
     rw [h_inter_eq]
     exact hasSum_measureReal_iUnion
       (fun _ _ hne ↦ (pairwise_disjoint_digitAtom n (Subtype.coe_ne_coe.mpr hne)).mono
         inter_subset_left inter_subset_left)
-      (fun w ↦ (measurableSet_digitAtom n w.1).inter hE)
+      (fun w ↦ (measurableSet_digitAtom n w.val).inter hE)
   have hsum_diff : HasSum term
       (gaussMeasure.real ((⋃ w ∈ T, digitAtom n w) ∩ E) -
         gaussMeasure.real (⋃ w ∈ T, digitAtom n w) * gaussMeasure.real B) :=
     hsum_AE.sub (hsum_A.mul_right (gaussMeasure.real B))
   have hterm_le : ∀ w : T, |term w| ≤
-      (12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real B) * gaussMeasure.real (digitAtom n w.1) := by
+      (12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real B) * gaussMeasure.real (digitAtom n w.val) := by
     intro w
-    by_cases hw : ∀ i : Fin n, 1 ≤ w.1 i
-    · have h1 : gaussMeasure.real (digitAtom n w.1 ∩ E) =
-          gaussMeasure.real (cylinder (wordToSeq w.1) n ∩ E) := by
+    by_cases hw : ∀ i : Fin n, 1 ≤ w.val i
+    · have h1 : gaussMeasure.real (digitAtom n w.val ∩ E) =
+          gaussMeasure.real (cylinder (wordToSeq w.val) n ∩ E) := by
         simp only [measureReal_def, gaussMeasure_digitAtom_eq_cylinder hw E]
-      have h2 : gaussMeasure.real (digitAtom n w.1) =
-          gaussMeasure.real (cylinder (wordToSeq w.1) n) := by
+      have h2 : gaussMeasure.real (digitAtom n w.val) =
+          gaussMeasure.real (cylinder (wordToSeq w.val) n) := by
         have h := gaussMeasure_digitAtom_eq_cylinder hw univ
         simpa only [inter_univ, measureReal_def] using congrArg ENNReal.toReal h
-      rw [show term w = gaussMeasure.real (cylinder (wordToSeq w.1) n ∩ E) -
-          gaussMeasure.real (cylinder (wordToSeq w.1) n) * gaussMeasure.real B by
+      rw [show term w = gaussMeasure.real (cylinder (wordToSeq w.val) n ∩ E) -
+          gaussMeasure.real (cylinder (wordToSeq w.val) n) * gaussMeasure.real B by
         dsimp only [term]; rw [h1, h2]]
       rw [h2]
-      calc |gaussMeasure.real (cylinder (wordToSeq w.1) n ∩ E) -
-              gaussMeasure.real (cylinder (wordToSeq w.1) n) * gaussMeasure.real B|
-          ≤ 12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real (cylinder (wordToSeq w.1) n) *
+      calc |gaussMeasure.real (cylinder (wordToSeq w.val) n ∩ E) -
+              gaussMeasure.real (cylinder (wordToSeq w.val) n) * gaussMeasure.real B|
+          ≤ 12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real (cylinder (wordToSeq w.val) n) *
               gaussMeasure.real B :=
             abs_gaussMeasure_real_cylinder_inter_preimage_sub_le
               (fun j _ _ ↦ wordToSeq_pos hw j) k hB
         _ = (12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real B) *
-              gaussMeasure.real (cylinder (wordToSeq w.1) n) := by ring
+              gaussMeasure.real (cylinder (wordToSeq w.val) n) := by ring
     · push Not at hw
-      have hw0 : ∃ i : Fin n, w.1 i = 0 := let ⟨i, hi⟩ := hw; ⟨i, by omega⟩
-      have hzero : gaussMeasure (digitAtom n w.1) = 0 :=
+      have hw0 : ∃ i : Fin n, w.val i = 0 := let ⟨i, hi⟩ := hw; ⟨i, by omega⟩
+      have hzero : gaussMeasure (digitAtom n w.val) = 0 :=
         gaussMeasure_digitAtom_eq_zero_of_exists_zero hw0
-      have hzero_inter : gaussMeasure (digitAtom n w.1 ∩ E) = 0 :=
+      have hzero_inter : gaussMeasure (digitAtom n w.val ∩ E) = 0 :=
         measure_mono_null inter_subset_left hzero
       simp [term, measureReal_def, hzero, hzero_inter]
   have hsum_maj : HasSum
       (fun w : T ↦ (12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real B) *
-        gaussMeasure.real (digitAtom n w.1))
+        gaussMeasure.real (digitAtom n w.val))
       ((12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real B) *
         gaussMeasure.real (⋃ w ∈ T, digitAtom n w)) :=
     hsum_A.mul_left _
@@ -785,7 +790,7 @@ theorem abs_gaussMeasure_real_digitSigmaAlgebra_inter_preimage_sub_le (n k : ℕ
     _ ≤ ∑' w : T, ‖term w‖ :=
         norm_tsum_le_tsum_norm (by simpa only [Real.norm_eq_abs] using hsum_abs)
     _ ≤ ∑' w : T, (12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real B) *
-          gaussMeasure.real (digitAtom n w.1) := by
+          gaussMeasure.real (digitAtom n w.val) := by
         simpa only [Real.norm_eq_abs] using hsum_abs.tsum_le_tsum hterm_le hsum_maj.summable
     _ = 12 * (23 / 24 : ℝ) ^ k * gaussMeasure.real (⋃ w ∈ T, digitAtom n w) *
           gaussMeasure.real B := by rw [hsum_maj.tsum_eq]; ring
@@ -922,7 +927,7 @@ private lemma exists_lipschitzOnWith_integral_abs_sub_lt {g : ℝ → ℝ}
       (∫ x, |g x - u x| ∂gaussMeasure) < ε := by
   obtain ⟨v, hv_int, hv_mem⟩ :=
     hg.exists_boundedContinuous_integral_sub_le (by positivity : 0 < ε / 2)
-  let vI : C(I, ℝ) := v.toContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩
+  let vI : C(I, ℝ) := v.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩
   have hbern := (ContinuousMap.tendsto_iff_tendstoUniformly.mp
     (bernsteinApproximation_uniform vI))
   rw [Metric.tendstoUniformly_iff] at hbern
@@ -930,7 +935,7 @@ private lemma exists_lipschitzOnWith_integral_abs_sub_lt {g : ℝ → ℝ}
   have hm' := hm m le_rfl
   let coeff : Fin (m + 1) → ℝ := fun k ↦ vI (bernstein.z k)
   let u : ℝ → ℝ := fun x ↦
-    ∑ k : Fin (m + 1), coeff k * ((m.choose k.1 : ℝ) * x ^ k.1 * (1 - x) ^ (m - k.1))
+    ∑ k : Fin (m + 1), coeff k * ((m.choose k.val : ℝ) * x ^ k.val * (1 - x) ^ (m - k.val))
   have hu_eq : ∀ x ∈ Icc (0 : ℝ) 1, |u x - v x| < ε / 4 := fun x hx ↦ by
     let xI : I := ⟨x, hx⟩
     have h1 : u x = bernsteinApproximation m vI xI := by
@@ -942,26 +947,26 @@ private lemma exists_lipschitzOnWith_integral_abs_sub_lt {g : ℝ → ℝ}
     rw [h1, ← h2, ← Real.dist_eq, dist_comm]
     exact hm' xI
   have hu_lip : ∃ K : ℝ≥0, LipschitzOnWith K u (Icc 0 1) := by
-    choose L hL using fun k : Fin (m + 1) ↦ bernstein_real_lipschitzOnWith m k.1
+    choose L hL using fun k : Fin (m + 1) ↦ bernstein_real_lipschitzOnWith m k.val
     refine ⟨∑ k : Fin (m + 1), Real.toNNReal |coeff k| * L k, ?_⟩
     rw [lipschitzOnWith_iff_dist_le_mul]
     intro x hx y hy
     rw [Real.dist_eq, Real.dist_eq]
     dsimp only [u]
     rw [← Finset.sum_sub_distrib]
-    calc |∑ k : Fin (m + 1), (coeff k * ((m.choose k.1 : ℝ) * x ^ k.1 * (1 - x) ^ (m - k.1)) -
-            coeff k * ((m.choose k.1 : ℝ) * y ^ k.1 * (1 - y) ^ (m - k.1)))|
-        ≤ ∑ k : Fin (m + 1), |coeff k * ((m.choose k.1 : ℝ) * x ^ k.1 * (1 - x) ^ (m - k.1)) -
-            coeff k * ((m.choose k.1 : ℝ) * y ^ k.1 * (1 - y) ^ (m - k.1))| :=
+    calc |∑ k : Fin (m + 1), (coeff k * ((m.choose k.val : ℝ) * x ^ k.val * (1 - x) ^ (m - k.val)) -
+            coeff k * ((m.choose k.val : ℝ) * y ^ k.val * (1 - y) ^ (m - k.val)))|
+        ≤ ∑ k : Fin (m + 1), |coeff k * ((m.choose k.val : ℝ) * x ^ k.val * (1 - x) ^ (m - k.val)) -
+            coeff k * ((m.choose k.val : ℝ) * y ^ k.val * (1 - y) ^ (m - k.val))| :=
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ k : Fin (m + 1), (|coeff k| * (L k : ℝ)) * |x - y| := by
           refine Finset.sum_le_sum fun k _ ↦ ?_
-          have hk_d : |(m.choose k.1 : ℝ) * x ^ k.1 * (1 - x) ^ (m - k.1) -
-              (m.choose k.1 : ℝ) * y ^ k.1 * (1 - y) ^ (m - k.1)| ≤ (L k : ℝ) * |x - y| := by
+          have hk_d : |(m.choose k.val : ℝ) * x ^ k.val * (1 - x) ^ (m - k.val) -
+              (m.choose k.val : ℝ) * y ^ k.val * (1 - y) ^ (m - k.val)| ≤ (L k : ℝ) * |x - y| := by
             simpa only [Real.dist_eq] using (hL k).dist_le_mul x hx y hy
           rw [← mul_sub, abs_mul]
-          calc |coeff k| * |(m.choose k.1 : ℝ) * x ^ k.1 * (1 - x) ^ (m - k.1) -
-                  (m.choose k.1 : ℝ) * y ^ k.1 * (1 - y) ^ (m - k.1)|
+          calc |coeff k| * |(m.choose k.val : ℝ) * x ^ k.val * (1 - x) ^ (m - k.val) -
+                  (m.choose k.val : ℝ) * y ^ k.val * (1 - y) ^ (m - k.val)|
               ≤ |coeff k| * ((L k : ℝ) * |x - y|) :=
                 mul_le_mul_of_nonneg_left hk_d (abs_nonneg _)
             _ = (|coeff k| * (L k : ℝ)) * |x - y| := by ring
@@ -1099,17 +1104,17 @@ theorem tendsto_iSup_abs_measureReal_sub_tailSigmaAlgebra {μ : Measure ℝ} [Is
     (hμ : μ ≪ gaussMeasure) :
     Tendsto
       (fun n : ℕ ↦ ⨆ A : {A : Set ℝ // MeasurableSet[tailSigmaAlgebra n] A},
-        |μ.real A.1 - gaussMeasure.real A.1|)
+        |μ.real A.val - gaussMeasure.real A.val|)
       atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
   obtain ⟨N₀, hN₀⟩ := tendsto_measureReal_preimage_iterate_gaussMap_uniform hμ (ε / 2) (half_pos hε)
   refine ⟨N₀ + 1, fun n hn ↦ ?_⟩
   have hnonneg : 0 ≤ ⨆ A : {A : Set ℝ // MeasurableSet[tailSigmaAlgebra n] A},
-      |μ.real A.1 - gaussMeasure.real A.1| := Real.iSup_nonneg fun _ ↦ abs_nonneg _
+      |μ.real A.val - gaussMeasure.real A.val| := Real.iSup_nonneg fun _ ↦ abs_nonneg _
   rw [Real.dist_eq, sub_zero, abs_of_nonneg hnonneg]
   have hle : (⨆ A : {A : Set ℝ // MeasurableSet[tailSigmaAlgebra n] A},
-      |μ.real A.1 - gaussMeasure.real A.1|) ≤ ε / 2 := by
+      |μ.real A.val - gaussMeasure.real A.val|) ≤ ε / 2 := by
     refine ciSup_le fun ⟨A, hA⟩ ↦ ?_
     have hA_comap : MeasurableSet[MeasurableSpace.comap (gaussMap^[n - 1]) inferInstance] A :=
       (tailSigmaAlgebra_le_comap_iterate_gaussMap n) _ hA
@@ -1128,7 +1133,7 @@ theorem tendsto_iSup_abs_measureReal_sub_tailSigmaAlgebra_of_ac_volume {μ : Mea
     [IsProbabilityMeasure μ] (hμ : μ ≪ volume.restrict (Icc (0 : ℝ) 1)) :
     Tendsto
       (fun n : ℕ ↦ ⨆ A : {A : Set ℝ // MeasurableSet[tailSigmaAlgebra n] A},
-        |μ.real A.1 - gaussMeasure.real A.1|)
+        |μ.real A.val - gaussMeasure.real A.val|)
       atTop (𝓝 0) :=
   tendsto_iSup_abs_measureReal_sub_tailSigmaAlgebra
     ((absolutelyContinuous_gaussMeasure_iff_volume_restrict_Icc μ).mpr hμ)
@@ -1144,20 +1149,21 @@ theorem forall_abs_measureReal_sub_lt_of_tailSigmaAlgebra {μ : Measure ℝ} [Is
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim ε hε
   refine ⟨N, fun n hn A hA ↦ ?_⟩
   have hbdd : BddAbove (Set.range fun S : {S : Set ℝ // MeasurableSet[tailSigmaAlgebra n] S} ↦
-      |μ.real S.1 - gaussMeasure.real S.1|) := by
+      |μ.real S.val - gaussMeasure.real S.val|) := by
     refine ⟨2, ?_⟩
     rintro _ ⟨S, rfl⟩
-    have h1 : μ.real S.1 ≤ 1 := (measureReal_mono (subset_univ _)).trans_eq probReal_univ
-    have h2 : gaussMeasure.real S.1 ≤ 1 := (measureReal_mono (subset_univ _)).trans_eq probReal_univ
-    have hnn1 : 0 ≤ μ.real S.1 := measureReal_nonneg
-    have hnn2 : 0 ≤ gaussMeasure.real S.1 := measureReal_nonneg
+    have h1 : μ.real S.val ≤ 1 := (measureReal_mono (subset_univ _)).trans_eq probReal_univ
+    have h2 : gaussMeasure.real S.val ≤ 1 :=
+        (measureReal_mono (subset_univ _)).trans_eq probReal_univ
+    have hnn1 : 0 ≤ μ.real S.val := measureReal_nonneg
+    have hnn2 : 0 ≤ gaussMeasure.real S.val := measureReal_nonneg
     rw [abs_le]; constructor <;> linarith
   have hle : |μ.real A - gaussMeasure.real A| ≤
       ⨆ S : {S : Set ℝ // MeasurableSet[tailSigmaAlgebra n] S},
-        |μ.real S.1 - gaussMeasure.real S.1| :=
+        |μ.real S.val - gaussMeasure.real S.val| :=
     le_ciSup hbdd ⟨A, hA⟩
   have hnonneg : 0 ≤ ⨆ S : {S : Set ℝ // MeasurableSet[tailSigmaAlgebra n] S},
-      |μ.real S.1 - gaussMeasure.real S.1| := Real.iSup_nonneg fun _ ↦ abs_nonneg _
+      |μ.real S.val - gaussMeasure.real S.val| := Real.iSup_nonneg fun _ ↦ abs_nonneg _
   have hd := hN n hn
   rw [Real.dist_eq, sub_zero, abs_of_nonneg hnonneg] at hd
   exact hle.trans_lt hd

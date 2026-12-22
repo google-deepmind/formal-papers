@@ -3,7 +3,10 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Edge-Irregular Vertex Labelings and Edge Irregularity Strength
@@ -58,6 +61,11 @@ Al-Mushayt, and Bača (*Appl. Math. Comput.* 243, 2014, pp. 608–610) on canoni
   `SimpleGraph.edgeIrregularityStrength_top_fin_three`,
   `SimpleGraph.edgeIrregularityStrength_top_fin_four`,
   `SimpleGraph.lt_edgeIrregularityStrength_top_fin_four`.
+
+## References
+
+* Umme Salma, H. M. Nagesh, Narahari N, *On edge irregularity strength of cycle-star graphs*,
+  arXiv:2405.12263 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,17 +367,17 @@ via distinct powers of two `v ↦ 2 ^ (equivFin V v)`. -/
 theorem edgeIrregularLabelable_two_pow {V : Type*} [Finite V] (G : SimpleGraph V) :
     G.EdgeIrregularLabelable (2 ^ Nat.card V) := by
   let e : V ≃ Fin (Nat.card V) := Finite.equivFin V
-  have he_inj : Function.Injective (fun v ↦ (e v).1) := Fin.val_injective.comp e.injective
-  refine ⟨fun v ↦ 2 ^ (e v).1, ⟨Nat.one_le_two_pow, fun v ↦ ⟨Nat.one_le_two_pow,
+  have he_inj : Function.Injective (fun v ↦ (e v).val) := Fin.val_injective.comp e.injective
+  refine ⟨fun v ↦ 2 ^ (e v).val, ⟨Nat.one_le_two_pow, fun v ↦ ⟨Nat.one_le_two_pow,
     Nat.pow_le_pow_right (by decide) (e v).isLt.le⟩⟩, ?_⟩
   intro e₁ he₁ e₂ he₂ hweq
   induction e₁ using Sym2.ind with
   | _ u₁ v₁ =>
     induction e₂ using Sym2.ind with
     | _ u₂ v₂ =>
-      have hne₁ : (e u₁).1 ≠ (e v₁).1 :=
+      have hne₁ : (e u₁).val ≠ (e v₁).val :=
         fun h ↦ G.ne_of_adj (G.mem_edgeSet.mp he₁) (he_inj h)
-      have hne₂ : (e u₂).1 ≠ (e v₂).1 :=
+      have hne₂ : (e u₂).val ≠ (e v₂).val :=
         fun h ↦ G.ne_of_adj (G.mem_edgeSet.mp he₂) (he_inj h)
       simp only [edgeWeight_mk] at hweq
       rcases two_pow_add_two_pow_sym2_eq hne₁ hne₂ hweq with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
@@ -575,7 +583,7 @@ theorem edgeIrregularityStrength_starGraph {V : Type*} [Fintype V] (r : V)
   have hScard : Fintype.card {v : V // v ∈ S} = m := by
     simp [S, m]
   let τ : {v : V // v ∈ S} ≃ Fin m := Fintype.equivFinOfCardEq hScard
-  let φ : V → ℕ := fun v ↦ if hv : v ∈ S then (τ ⟨v, hv⟩).1 + 1 else 1
+  let φ : V → ℕ := fun v ↦ if hv : v ∈ S then (τ ⟨v, hv⟩).val + 1 else 1
   have hφr : φ r = 1 := by simp [φ, S]
   refine ⟨φ, ⟨by omega, fun v ↦ ?_⟩, ?_⟩
   · by_cases hv : v ∈ S
@@ -589,15 +597,15 @@ theorem edgeIrregularityStrength_starGraph {V : Type*} [Fintype V] (r : V)
     obtain ⟨u₂, hu₂, rfl⟩ := exists_eq_mk_of_mem_edgeSet_starGraph r he₂
     have hu₁S : u₁ ∈ S := Finset.mem_erase.mpr ⟨hu₁, Finset.mem_univ u₁⟩
     have hu₂S : u₂ ∈ S := Finset.mem_erase.mpr ⟨hu₂, Finset.mem_univ u₂⟩
-    have hφ₁ : φ u₁ = (τ ⟨u₁, hu₁S⟩).1 + 1 := by simp [φ, hu₁S]
-    have hφ₂ : φ u₂ = (τ ⟨u₂, hu₂S⟩).1 + 1 := by simp [φ, hu₂S]
+    have hφ₁ : φ u₁ = (τ ⟨u₁, hu₁S⟩).val + 1 := by simp [φ, hu₁S]
+    have hφ₂ : φ u₂ = (τ ⟨u₂, hu₂S⟩).val + 1 := by simp [φ, hu₂S]
     simp only [edgeWeight_mk, hφr, hφ₁, hφ₂] at hweq
     have hτ : τ ⟨u₁, hu₁S⟩ = τ ⟨u₂, hu₂S⟩ := Fin.ext (by omega)
     have hu : u₁ = u₂ := congrArg Subtype.val (τ.injective hτ)
     rw [hu]
 
 private lemma exists_succ_of_mem_edgeSet_pathGraph {n : ℕ} {e : Sym2 (Fin n)}
-    (he : e ∈ (pathGraph n).edgeSet) : ∃ a b : Fin n, a.1 + 1 = b.1 ∧ e = s(a, b) := by
+    (he : e ∈ (pathGraph n).edgeSet) : ∃ a b : Fin n, a.val + 1 = b.val ∧ e = s(a, b) := by
   induction e using Sym2.ind with
   | _ u v =>
     rcases pathGraph_adj.mp ((pathGraph n).mem_edgeSet.mp he) with huv | hvu
@@ -625,7 +633,7 @@ theorem edgeIrregularityStrength_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     omega
   refine le_antisymm (edgeIrregularityStrength_le ?_) hlo
   rw [hk_val]
-  refine ⟨fun i ↦ i.1 / 2 + 1, ⟨by omega, fun i ↦ ?_⟩, ?_⟩
+  refine ⟨fun i ↦ i.val / 2 + 1, ⟨by omega, fun i ↦ ?_⟩, ?_⟩
   · dsimp only
     have := i.isLt
     exact ⟨by omega, by omega⟩
@@ -633,8 +641,8 @@ theorem edgeIrregularityStrength_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     obtain ⟨a₁, b₁, hab₁, rfl⟩ := exists_succ_of_mem_edgeSet_pathGraph he₁
     obtain ⟨a₂, b₂, hab₂, rfl⟩ := exists_succ_of_mem_edgeSet_pathGraph he₂
     simp only [edgeWeight_mk] at hweq
-    have ha : a₁.1 = a₂.1 := by omega
-    have hb : b₁.1 = b₂.1 := by omega
+    have ha : a₁.val = a₂.val := by omega
+    have hb : b₁.val = b₂.val := by omega
     rw [Fin.ext ha, Fin.ext hb]
 
 /-- Every finite tree `G` on `2 ≤ Fintype.card V` vertices of maximum degree at most `2` is
@@ -705,9 +713,9 @@ private lemma not_edgeIrregularLabelable_top_fin_four_four :
     have := hφ.isVertexLabeling.one_le v
     exact hinj (by omega)
   have hgsurj : Function.Surjective g := Finite.surjective_of_injective hginj
-  have hex : ∀ m : Fin 4, ∃ i : Fin 4, φ i = m.1 + 1 := fun m ↦ by
+  have hex : ∀ m : Fin 4, ∃ i : Fin 4, φ i = m.val + 1 := fun m ↦ by
     obtain ⟨i, hi⟩ := hgsurj m
-    have hval : φ i - 1 = m.1 := congrArg Fin.val hi
+    have hval : φ i - 1 = m.val := congrArg Fin.val hi
     have := hφ.isVertexLabeling.one_le i
     exact ⟨i, by omega⟩
   obtain ⟨a, ha⟩ := hex 0

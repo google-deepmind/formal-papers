@@ -87,6 +87,9 @@ problems into multiparametric quadratic programs (`PaperLib.Optimization.mpqpObj
 - P. Tøndel, T. A. Johansen, A. Bemporad, *An algorithm for multi-parametric quadratic programming
   and explicit MPC solutions*, Automatica **39** (2003), no. 3, 489–497,
   DOI `10.1016/S0005-1098(02)00250-9`.
+* Marsalis Gibson, Yiling You, Alexandre Bayen, *Parallel Network Flow Allocation in Repeated
+  Routing Games via LQR Optimal Control*, arXiv:2112.14888 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -114,15 +117,15 @@ lemma unstackControl_def (T : ℕ) (z : Fin T × nu → ℝ) :
 /-- Extract the first `T` stages of an infinite control sequence `u : ℕ → nu → ℝ` into a stacked
 control vector `Fin T × nu → ℝ`. -/
 def stackControl (T : ℕ) (u : ℕ → nu → ℝ) : Fin T × nu → ℝ :=
-  fun p ↦ u p.1.1 p.2
+  fun p ↦ u p.1.val p.2
 
 /-- Definitional unfolding of `PaperLib.Optimization.stackControl`. -/
 lemma stackControl_def (T : ℕ) (u : ℕ → nu → ℝ) :
-    stackControl T u = fun p ↦ u p.1.1 p.2 := by rfl
+    stackControl T u = fun p ↦ u p.1.val p.2 := by rfl
 
 @[simp, grind =]
 lemma stackControl_apply (T : ℕ) (u : ℕ → nu → ℝ) (t : Fin T) (j : nu) :
-    stackControl T u (t, j) = u t.1 j := by rfl
+    stackControl T u (t, j) = u t.val j := by rfl
 
 @[simp, grind =]
 lemma unstackControl_apply_of_lt {T : ℕ} (z : Fin T × nu → ℝ) {t : ℕ} (ht : t < T) :
@@ -136,7 +139,7 @@ lemma unstackControl_apply_of_ge {T : ℕ} (z : Fin T × nu → ℝ) {t : ℕ} (
 
 @[grind =]
 lemma unstackControl_fin (T : ℕ) (z : Fin T × nu → ℝ) (t : Fin T) :
-    unstackControl T z t.1 = fun j ↦ z (t, j) := by
+    unstackControl T z t.val = fun j ↦ z (t, j) := by
   simp
 
 @[simp, grind =]
@@ -172,48 +175,49 @@ variable {nx nu : Type*} [Fintype nx] [DecidableEq nx]
 /-- Free-response state prediction matrix $\Phi \in \mathbb{R}^{(\mathrm{Fin}(T+1) \times n_x)
 \times n_x}$ with block row $t$ equal to $A^t$. -/
 def lqrPredState (A : Matrix nx nx ℝ) (T : ℕ) : Matrix (Fin (T + 1) × nx) nx ℝ :=
-  Matrix.of fun p j ↦ (A ^ p.1.1) p.2 j
+  Matrix.of fun p j ↦ (A ^ p.1.val) p.2 j
 
 /-- Definitional unfolding of `PaperLib.Optimization.lqrPredState`. -/
 lemma lqrPredState_def (A : Matrix nx nx ℝ) (T : ℕ) :
-    lqrPredState A T = Matrix.of fun p j ↦ (A ^ p.1.1) p.2 j := by rfl
+    lqrPredState A T = Matrix.of fun p j ↦ (A ^ p.1.val) p.2 j := by rfl
 
 @[simp, grind =]
 lemma lqrPredState_apply (A : Matrix nx nx ℝ) (T : ℕ) (t : Fin (T + 1)) (i j : nx) :
-    lqrPredState A T (t, i) j = (A ^ t.1) i j := by rfl
+    lqrPredState A T (t, i) j = (A ^ t.val) i j := by rfl
 
 /-- Forced-response state prediction matrix $\Gamma \in \mathbb{R}^{(\mathrm{Fin}(T+1) \times n_x)
 \times (\mathrm{Fin}\,T \times n_u)}$ with block $(t, k)$ equal to $A^{t - 1 - k} B$ for $k < t$
 and $0$ otherwise. -/
 def lqrPredInput (A : Matrix nx nx ℝ) (B : Matrix nx nu ℝ) (T : ℕ) :
     Matrix (Fin (T + 1) × nx) (Fin T × nu) ℝ :=
-  Matrix.of fun p q ↦ if q.1.1 < p.1.1 then (A ^ (p.1.1 - 1 - q.1.1) * B) p.2 q.2 else 0
+  Matrix.of fun p q ↦ if q.1.val < p.1.val then (A ^ (p.1.val - 1 - q.1.val) * B) p.2 q.2 else 0
 
 /-- Definitional unfolding of `PaperLib.Optimization.lqrPredInput`. -/
 lemma lqrPredInput_def (A : Matrix nx nx ℝ) (B : Matrix nx nu ℝ) (T : ℕ) :
     lqrPredInput A B T =
-      Matrix.of fun p q ↦ if q.1.1 < p.1.1 then (A ^ (p.1.1 - 1 - q.1.1) * B) p.2 q.2 else 0 := by
+      Matrix.of fun p q ↦ if q.1.val < p.1.val then (A ^ (p.1.val - 1 -
+          q.1.val) * B) p.2 q.2 else 0 := by
   rfl
 
 @[simp, grind =]
 lemma lqrPredInput_apply (A : Matrix nx nx ℝ) (B : Matrix nx nu ℝ) (T : ℕ)
     (t : Fin (T + 1)) (i : nx) (k : Fin T) (j : nu) :
     lqrPredInput A B T (t, i) (k, j) =
-      if k.1 < t.1 then (A ^ (t.1 - 1 - k.1) * B) i j else 0 := by rfl
+      if k.val < t.val then (A ^ (t.val - 1 - k.val) * B) i j else 0 := by rfl
 
 /-- Evaluation of the free-response prediction `lqrPredState A T *ᵥ x₀` at stage `t` equals
 `(A ^ t.1) *ᵥ x₀`. -/
 theorem lqrPredState_mulVec_apply (A : Matrix nx nx ℝ) (T : ℕ) (x₀ : nx → ℝ)
     (t : Fin (T + 1)) (i : nx) :
-    (lqrPredState A T *ᵥ x₀) (t, i) = ((A ^ t.1) *ᵥ x₀) i := by rfl
+    (lqrPredState A T *ᵥ x₀) (t, i) = ((A ^ t.val) *ᵥ x₀) i := by rfl
 
 /-- Evaluation of the forced-response prediction `lqrPredInput A B T *ᵥ z` at stage `t` equals
 the discrete convolution sum over `k < t`. -/
 theorem lqrPredInput_mulVec_apply [Fintype nu] (A : Matrix nx nx ℝ) (B : Matrix nx nu ℝ) (T : ℕ)
     (z : Fin T × nu → ℝ) (t : Fin (T + 1)) (i : nx) :
     (lqrPredInput A B T *ᵥ z) (t, i) =
-      ∑ k : Fin T, if k.1 < t.1 then
-        ((A ^ (t.1 - 1 - k.1) * B) *ᵥ unstackControl T z k.1) i
+      ∑ k : Fin T, if k.val < t.val then
+        ((A ^ (t.val - 1 - k.val) * B) *ᵥ unstackControl T z k.val) i
       else 0 := by
   simp only [mulVec, dotProduct, Fintype.sum_prod_type, lqrPredInput_apply, unstackControl_fin]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -224,7 +228,7 @@ theorem lqrPredInput_mulVec_apply [Fintype nu] (A : Matrix nx nx ℝ) (B : Matri
 `lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z`. -/
 theorem controlTrajectory_eq_lqrPred [Fintype nu] (A : Matrix nx nx ℝ) (B : Matrix nx nu ℝ)
     (T : ℕ) (x₀ : nx → ℝ) (z : Fin T × nu → ℝ) (t : Fin (T + 1)) (i : nx) :
-    Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1 i =
+    Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val i =
       (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (t, i) := by
   rcases t with ⟨t, ht⟩
   induction t generalizing i with
@@ -247,45 +251,47 @@ theorem controlTrajectory_eq_lqrPred [Fintype nu] (A : Matrix nx nx ℝ) (B : Ma
         funext fun j ↦ lqrPredState_mulVec_apply A T x₀ t' j
       rw [heq, mulVec_mulVec, ← pow_succ']
     have hA_inp : (A *ᵥ fun j ↦ (lqrPredInput A B T *ᵥ z) (t', j)) i =
-        ∑ k : Fin T, if k.1 < t then ((A ^ (t - k.1) * B) *ᵥ unstackControl T z k.1) i else 0 := by
+        ∑ k : Fin T, if k.val < t then ((A ^ (t -
+            k.val) * B) *ᵥ unstackControl T z k.val) i else 0 := by
       have heq : (fun j ↦ (lqrPredInput A B T *ᵥ z) (t', j)) =
           ∑ k : Fin T,
-            if k.1 < t then (A ^ (t - 1 - k.1) * B) *ᵥ unstackControl T z k.1 else 0 := by
+            if k.val < t then (A ^ (t - 1 - k.val) * B) *ᵥ unstackControl T z k.val else 0 := by
         ext j; rw [lqrPredInput_mulVec_apply, Finset.sum_apply]
         exact Finset.sum_congr rfl fun k _ ↦ by split_ifs <;> rfl
-      rw [heq, show A *ᵥ ∑ k : Fin T, (if k.1 < t then
-          (A ^ (t - 1 - k.1) * B) *ᵥ unstackControl T z k.1 else 0) =
-          ∑ k : Fin T, A *ᵥ (if k.1 < t then
-            (A ^ (t - 1 - k.1) * B) *ᵥ unstackControl T z k.1 else 0)
+      rw [heq, show A *ᵥ ∑ k : Fin T, (if k.val < t then
+          (A ^ (t - 1 - k.val) * B) *ᵥ unstackControl T z k.val else 0) =
+          ∑ k : Fin T, A *ᵥ (if k.val < t then
+            (A ^ (t - 1 - k.val) * B) *ᵥ unstackControl T z k.val else 0)
         from map_sum A.mulVecLin _ _, Finset.sum_apply]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       split_ifs with hk
       · rw [mulVec_mulVec, ← Matrix.mul_assoc, ← pow_succ',
-          show t - 1 - k.1 + 1 = t - k.1 by omega]
+          show t - 1 - k.val + 1 = t - k.val by omega]
       · simp
     have hsingle : (B *ᵥ unstackControl T z t) i =
-        ∑ k : Fin T, if k.1 = t then ((A ^ (t - k.1) * B) *ᵥ unstackControl T z k.1) i else 0 := by
+        ∑ k : Fin T, if k.val =
+            t then ((A ^ (t - k.val) * B) *ᵥ unstackControl T z k.val) i else 0 := by
       rw [Finset.sum_eq_single (⟨t, htT⟩ : Fin T)]
       · simp
-      · intro k _ hne; simp [show k.1 ≠ t from fun h ↦ hne (Fin.ext h)]
+      · intro k _ hne; simp [show k.val ≠ t from fun h ↦ hne (Fin.ext h)]
       · exact fun h ↦ (h (Finset.mem_univ _)).elim
     rw [hA_state, hA_inp, hsingle, Pi.add_apply, lqrPredState_mulVec_apply,
       lqrPredInput_mulVec_apply, add_assoc, ← Finset.sum_add_distrib]
     congr 1
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [Nat.add_sub_cancel]
-    by_cases hlt : k.1 < t
+    by_cases hlt : k.val < t
     · simp [hlt, Nat.ne_of_lt hlt, Nat.lt_succ_of_lt hlt]
-    · by_cases heq : k.1 = t
+    · by_cases heq : k.val = t
       · simp [heq]
-      · simp [hlt, heq, show ¬ k.1 < t + 1 by omega]
+      · simp [hlt, heq, show ¬ k.val < t + 1 by omega]
 
 /-- Specialization of `controlTrajectory_eq_lqrPred` at zero initial state `x₀ = 0`:
 `(lqrPredInput A B T *ᵥ z) (t, i) = controlTrajectory A B 0 (unstackControl T z) t.1 i`. -/
 theorem lqrPredInput_mulVec_eq_controlTrajectory [Fintype nu] (A : Matrix nx nx ℝ)
     (B : Matrix nx nu ℝ) (T : ℕ) (z : Fin T × nu → ℝ) (t : Fin (T + 1)) (i : nx) :
     (lqrPredInput A B T *ᵥ z) (t, i) =
-      Matrix.controlTrajectory A B 0 (unstackControl T z) t.1 i := by
+      Matrix.controlTrajectory A B 0 (unstackControl T z) t.val i := by
   simpa using (controlTrajectory_eq_lqrPred A B T 0 z t i).symm
 
 end PredictionMatrices
@@ -300,19 +306,19 @@ variable {nx nu : Type*}
 `Fin (T + 1) × nx`. -/
 def lqrBlockStateCost (Q Qf : Matrix nx nx ℝ) (T : ℕ) :
     Matrix (Fin (T + 1) × nx) (Fin (T + 1) × nx) ℝ :=
-  Matrix.of fun p q ↦ if p.1 = q.1 then (if p.1.1 < T then Q p.2 q.2 else Qf p.2 q.2) else 0
+  Matrix.of fun p q ↦ if p.1 = q.1 then (if p.1.val < T then Q p.2 q.2 else Qf p.2 q.2) else 0
 
 /-- Definitional unfolding of `PaperLib.Optimization.lqrBlockStateCost`. -/
 lemma lqrBlockStateCost_def (Q Qf : Matrix nx nx ℝ) (T : ℕ) :
     lqrBlockStateCost Q Qf T =
       Matrix.of fun p q ↦
-        if p.1 = q.1 then (if p.1.1 < T then Q p.2 q.2 else Qf p.2 q.2) else 0 := by rfl
+        if p.1 = q.1 then (if p.1.val < T then Q p.2 q.2 else Qf p.2 q.2) else 0 := by rfl
 
 @[simp, grind =]
 lemma lqrBlockStateCost_apply (Q Qf : Matrix nx nx ℝ) (T : ℕ)
     (t s : Fin (T + 1)) (i j : nx) :
     lqrBlockStateCost Q Qf T (t, i) (s, j) =
-      if t = s then (if t.1 < T then Q i j else Qf i j) else 0 := by rfl
+      if t = s then (if t.val < T then Q i j else Qf i j) else 0 := by rfl
 
 /-- Block-diagonal input cost matrix $\bar{R} = \mathrm{blkdiag}(R, \dots, R)$ on `Fin T × nu`. -/
 def lqrBlockInputCost (R : Matrix nu nu ℝ) (T : ℕ) : Matrix (Fin T × nu) (Fin T × nu) ℝ :=
@@ -331,7 +337,7 @@ theorem isSymm_lqrBlockStateCost {Q Qf : Matrix nx nx ℝ} (hQ : Q.IsSymm) (hQf 
     (T : ℕ) : (lqrBlockStateCost Q Qf T).IsSymm := by
   ext ⟨t, i⟩ ⟨s, j⟩; simp only [transpose_apply, lqrBlockStateCost_apply]
   by_cases hts : t = s
-  · subst hts; by_cases ht : t.1 < T
+  · subst hts; by_cases ht : t.val < T
     · simpa [ht] using congrFun (congrFun hQ.eq i) j
     · simpa [ht] using congrFun (congrFun hQf.eq i) j
   · simp [hts, Ne.symm hts]
@@ -350,11 +356,11 @@ theorem dotProduct_lqrBlockStateCost_mulVec [Fintype nx] (Q Qf : Matrix nx nx �
     (X : Fin (T + 1) × nx → ℝ) :
     X ⬝ᵥ (lqrBlockStateCost Q Qf T *ᵥ X) =
       ∑ t : Fin (T + 1),
-        (fun i ↦ X (t, i)) ⬝ᵥ ((if t.1 < T then Q else Qf) *ᵥ fun i ↦ X (t, i)) := by
+        (fun i ↦ X (t, i)) ⬝ᵥ ((if t.val < T then Q else Qf) *ᵥ fun i ↦ X (t, i)) := by
   simp only [dotProduct, mulVec, Fintype.sum_prod_type, lqrBlockStateCost_apply]
   refine Finset.sum_congr rfl fun t _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   congr 1; rw [Finset.sum_eq_single t]
-  · exact Finset.sum_congr rfl fun j _ ↦ by by_cases ht : t.1 < T <;> simp [ht]
+  · exact Finset.sum_congr rfl fun j _ ↦ by by_cases ht : t.val < T <;> simp [ht]
   · intro s _ hst; simp [Ne.symm hst]
   · exact fun h ↦ (h (Finset.mem_univ t)).elim
 
@@ -626,7 +632,7 @@ variable {nx nu cu cx : Type*} [Fintype nx] [DecidableEq nx] [Fintype nu]
 
 private lemma lqrBlockControlCon_mulVec_apply (Au : Matrix cu nu ℝ) (T : ℕ)
     (z : Fin T × nu → ℝ) (t : Fin T) (i : cu) :
-    (lqrBlockControlCon Au T *ᵥ z) (t, i) = (Au *ᵥ unstackControl T z t.1) i := by
+    (lqrBlockControlCon Au T *ᵥ z) (t, i) = (Au *ᵥ unstackControl T z t.val) i := by
   simp only [mulVec, dotProduct, Fintype.sum_prod_type, lqrBlockControlCon_apply,
     unstackControl_fin]
   rw [Finset.sum_eq_single t]
@@ -683,18 +689,18 @@ theorem mpqpObj_condensedLQR_eq_lqrFiniteCost (A : Matrix nx nx ℝ) (B : Matrix
   have hstate_sum :
       (∑ t : Fin T,
           (fun i ↦ (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (t.castSucc, i)) ⬝ᵥ
-            ((if t.castSucc.1 < T then Q else Qf) *ᵥ
+            ((if t.castSucc.val < T then Q else Qf) *ᵥ
               fun i ↦ (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (t.castSucc, i))) =
-        ∑ t : Fin T, Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1 ⬝ᵥ
-          (Q *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1) := by
+        ∑ t : Fin T, Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val ⬝ᵥ
+          (Q *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val) := by
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     have htraj : (fun i ↦ (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (t.castSucc, i)) =
-        Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1 :=
+        Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val :=
       funext fun i ↦ (controlTrajectory_eq_lqrPred A B T x₀ z t.castSucc i).symm
-    simp only [Fin.val_castSucc, t.2, ↓reduceIte, htraj]
+    simp only [Fin.val_castSucc, t.isLt, ↓reduceIte, htraj]
   have hstate_last :
       (fun i ↦ (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (Fin.last T, i)) ⬝ᵥ
-          ((if (Fin.last T).1 < T then Q else Qf) *ᵥ
+          ((if (Fin.last T).val < T then Q else Qf) *ᵥ
             fun i ↦ (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (Fin.last T, i)) =
         Matrix.controlTrajectory A B x₀ (unstackControl T z) T ⬝ᵥ
           (Qf *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) T) := by
@@ -704,7 +710,7 @@ theorem mpqpObj_condensedLQR_eq_lqrFiniteCost (A : Matrix nx nx ℝ) (B : Matrix
     simp only [Fin.val_last, lt_self_iff_false, ↓reduceIte, htraj]
   have hinput_sum :
       (∑ t : Fin T, (fun j ↦ z (t, j)) ⬝ᵥ (R *ᵥ fun j ↦ z (t, j))) =
-        ∑ t : Fin T, unstackControl T z t.1 ⬝ᵥ (R *ᵥ unstackControl T z t.1) :=
+        ∑ t : Fin T, unstackControl T z t.val ⬝ᵥ (R *ᵥ unstackControl T z t.val) :=
     Finset.sum_congr rfl fun t _ ↦ by rw [unstackControl_fin]
   rw [hstate_sum, hstate_last, hinput_sum, add_right_comm, ← Finset.sum_add_distrib,
     Fin.sum_univ_eq_sum_range (fun k ↦
@@ -720,18 +726,19 @@ theorem isMPQPFeasible_condensedLQR_iff (A : Matrix nx nx ℝ) (B : Matrix nx nu
     (x₀ : nx → ℝ) (z : Fin T × nu → ℝ) :
     IsMPQPFeasible (condensedLQRConG A B Au Ax T) (condensedLQRConW bu bx T)
       (condensedLQRConS A Ax T) x₀ z ↔
-      (∀ t : Fin T, Au *ᵥ unstackControl T z t.1 ≤ bu) ∧
-      (∀ t : Fin (T + 1), Ax *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1 ≤ bx) := by
+      (∀ t : Fin T, Au *ᵥ unstackControl T z t.val ≤ bu) ∧
+      (∀ t : Fin (T + 1), Ax *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val ≤
+          bx) := by
   rw [isMPQPFeasible_iff, Sum.forall]
   have hinl : (∀ p : Fin T × cu,
       (condensedLQRConG A B Au Ax T *ᵥ z) (Sum.inl p) ≤
         condensedLQRConW bu bx T (Sum.inl p) +
           (condensedLQRConS (cu := cu) A Ax T *ᵥ x₀) (Sum.inl p)) ↔
-      ∀ t : Fin T, Au *ᵥ unstackControl T z t.1 ≤ bu := by
+      ∀ t : Fin T, Au *ᵥ unstackControl T z t.val ≤ bu := by
     rw [Prod.forall]; refine forall_congr' fun t ↦ ?_
     rw [Pi.le_def]; refine forall_congr' fun i ↦ ?_
     have hG : (condensedLQRConG A B Au Ax T *ᵥ z) (Sum.inl (t, i)) =
-        (Au *ᵥ unstackControl T z t.1) i := lqrBlockControlCon_mulVec_apply Au T z t i
+        (Au *ᵥ unstackControl T z t.val) i := lqrBlockControlCon_mulVec_apply Au T z t i
     have hS : (condensedLQRConS (cu := cu) A Ax T *ᵥ x₀) (Sum.inl (t, i)) = 0 := by
       simp [mulVec, dotProduct]
     rw [hG, hS, condensedLQRConW_apply_inl, add_zero]
@@ -739,7 +746,7 @@ theorem isMPQPFeasible_condensedLQR_iff (A : Matrix nx nx ℝ) (B : Matrix nx nu
       (condensedLQRConG A B Au Ax T *ᵥ z) (Sum.inr p) ≤
         condensedLQRConW bu bx T (Sum.inr p) +
           (condensedLQRConS (cu := cu) A Ax T *ᵥ x₀) (Sum.inr p)) ↔
-      ∀ t : Fin (T + 1), Ax *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1 ≤ bx := by
+      ∀ t : Fin (T + 1), Ax *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val ≤ bx := by
     rw [Prod.forall]; refine forall_congr' fun t ↦ ?_
     rw [Pi.le_def]; refine forall_congr' fun i ↦ ?_
     have hG : (condensedLQRConG A B Au Ax T *ᵥ z) (Sum.inr (t, i)) =
@@ -752,11 +759,11 @@ theorem isMPQPFeasible_condensedLQR_iff (A : Matrix nx nx ℝ) (B : Matrix nx nu
         simp [mulVec, dotProduct, Finset.sum_neg_distrib]
       rw [heq, ← mulVec_mulVec]
     have htraj : (fun j ↦ (lqrPredState A T *ᵥ x₀ + lqrPredInput A B T *ᵥ z) (t, j)) =
-        Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1 :=
+        Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val :=
       funext fun j ↦ (controlTrajectory_eq_lqrPred A B T x₀ z t j).symm
     have hsum : (lqrBlockStateCon Ax T *ᵥ (lqrPredState A T *ᵥ x₀)) (t, i) +
         (lqrBlockStateCon Ax T *ᵥ (lqrPredInput A B T *ᵥ z)) (t, i) =
-        (Ax *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.1) i := by
+        (Ax *ᵥ Matrix.controlTrajectory A B x₀ (unstackControl T z) t.val) i := by
       rw [← Pi.add_apply, ← mulVec_add, lqrBlockStateCon_mulVec_apply, htraj]
     rw [hG, hS, condensedLQRConW_apply_inr]; constructor <;> intro h <;> linarith
   exact and_congr hinl hinr
@@ -852,17 +859,17 @@ theorem injective_mulVec_lqrPredInput (A : Matrix nx nx ℝ) {B : Matrix nx nu �
     rw [mulVec_sub, h, sub_self]
   suffices hz : z₁ - z₂ = 0 from sub_eq_zero.mp hz
   have htraj : ∀ t : Fin (T + 1),
-      Matrix.controlTrajectory A B 0 (unstackControl T (z₁ - z₂)) t.1 = 0 := fun t ↦ by
+      Matrix.controlTrajectory A B 0 (unstackControl T (z₁ - z₂)) t.val = 0 := fun t ↦ by
     ext i
     rw [← lqrPredInput_mulVec_eq_controlTrajectory A B T (z₁ - z₂) t i, hsub]
     rfl
   ext ⟨t, j⟩
-  have hsucc : Matrix.controlTrajectory A B 0 (unstackControl T (z₁ - z₂)) (t.1 + 1) = 0 :=
-    htraj ⟨t.1 + 1, Nat.succ_lt_succ t.2⟩
-  have hcurr : Matrix.controlTrajectory A B 0 (unstackControl T (z₁ - z₂)) t.1 = 0 :=
-    htraj ⟨t.1, Nat.lt_succ_of_lt t.2⟩
+  have hsucc : Matrix.controlTrajectory A B 0 (unstackControl T (z₁ - z₂)) (t.val + 1) = 0 :=
+    htraj ⟨t.val + 1, Nat.succ_lt_succ t.isLt⟩
+  have hcurr : Matrix.controlTrajectory A B 0 (unstackControl T (z₁ - z₂)) t.val = 0 :=
+    htraj ⟨t.val, Nat.lt_succ_of_lt t.isLt⟩
   rw [Matrix.controlTrajectory_succ, hcurr, mulVec_zero, zero_add] at hsucc
-  have hu : unstackControl T (z₁ - z₂) t.1 = 0 :=
+  have hu : unstackControl T (z₁ - z₂) t.val = 0 :=
     hB (hsucc.trans (mulVec_zero B).symm)
   simpa [unstackControl_fin] using congrFun hu j
 

@@ -48,6 +48,12 @@ the triangular domain $\mathcal{T} = \{(\sigma, y) : 0 \le y \le \sigma \le 1\}$
   `BacksteppingKernel.isBacksteppingKernelIntegralSol_backsteppingKernel`,
   `BacksteppingKernel.IsBacksteppingKernelIntegralSol.eqOn`: triangular backstepping kernel,
   boundary trace at $y = 0$, and unique integral solvability on $\mathcal{T}$.
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -690,11 +696,11 @@ private def weightedCharOp {G : ℝ → ℝ} {F : ℝ → ℝ → ℝ}
         retractCharSimplex_mem))).continuousOn
   have hOp : ContinuousOn (backsteppingCharOp G F u_v) backsteppingCharSimplex :=
     continuousOn_backsteppingCharOp hG hF hu_v
-  ⟨fun q ↦ Real.exp (-M * (2 * q.1.1 + q.1.2)) * backsteppingCharOp G F u_v q.1,
+  ⟨fun q ↦ Real.exp (-M * (2 * q.val.1 + q.val.2)) * backsteppingCharOp G F u_v q.val,
     (Real.continuous_exp.comp
       ((continuous_const.mul
-        ((continuous_const.mul (continuous_fst.comp continuous_subtype_val)).add
-        (continuous_snd.comp continuous_subtype_val))))).mul
+        ((continuous_const.mul (continuous_fst.comp continuous_subtypeVal)).add
+        (continuous_snd.comp continuous_subtypeVal))))).mul
       (continuousOn_iff_continuous_domRestrict.mp hOp)⟩
 
 private instance instCompactSpaceBacksteppingCharSimplex :
@@ -838,15 +844,15 @@ theorem continuousOn_backsteppingCharKernel {G : ℝ → ℝ} {F : ℝ → ℝ �
     (hF : ContinuousOn (Function.uncurry F) backsteppingTriangle) :
     ContinuousOn (backsteppingCharKernel G F) backsteppingCharSimplex := by
   have hcont_sub : Continuous (fun q : backsteppingCharSimplex ↦
-      Real.exp (bieleckiWeightM hG hF * (2 * q.1.1 + q.1.2)) *
+      Real.exp (bieleckiWeightM hG hF * (2 * q.val.1 + q.val.2)) *
         backsteppingCharFixed hG hF q) :=
     (Real.continuous_exp.comp (continuous_const.mul ((continuous_const.mul
-      (continuous_fst.comp continuous_subtype_val)).add
-      (continuous_snd.comp continuous_subtype_val)))).mul
+      (continuous_fst.comp continuous_subtypeVal)).add
+      (continuous_snd.comp continuous_subtypeVal)))).mul
       (backsteppingCharFixed hG hF).continuous
   rw [continuousOn_iff_continuous_domRestrict]
   refine hcont_sub.congr fun q ↦ ?_
-  rw [Set.domRestrict_apply, backsteppingCharKernel_eq_of_mem hG hF q.2]
+  rw [Set.domRestrict_apply, backsteppingCharKernel_eq_of_mem hG hF q.property]
 
 /-- Existence: `backsteppingCharKernel G F` satisfies `IsBacksteppingCharKernelSol G F` whenever
 `G` is continuous on `[0, 1]` and `F` is continuous on `backsteppingTriangle`. -/
@@ -886,10 +892,10 @@ theorem IsBacksteppingCharKernelSol.eqOn {G : ℝ → ℝ} {F : ℝ → ℝ → 
       EqOn u (backsteppingCharKernel G F) backsteppingCharSimplex := fun {u} hu ↦ by
     set M := bieleckiWeightM hG hF
     let v : C(backsteppingCharSimplex, ℝ) :=
-      ⟨fun q ↦ Real.exp (-M * (2 * q.1.1 + q.1.2)) * u q.1,
+      ⟨fun q ↦ Real.exp (-M * (2 * q.val.1 + q.val.2)) * u q.val,
         (Real.continuous_exp.comp (continuous_const.mul ((continuous_const.mul
-          (continuous_fst.comp continuous_subtype_val)).add
-          (continuous_snd.comp continuous_subtype_val)))).mul
+          (continuous_fst.comp continuous_subtypeVal)).add
+          (continuous_snd.comp continuous_subtypeVal)))).mul
           (continuousOn_iff_continuous_domRestrict.mp hu.1)⟩
     have hv_fix : Function.IsFixedPt (weightedCharOp hG hF M) v := by
       ext ⟨q, hq⟩

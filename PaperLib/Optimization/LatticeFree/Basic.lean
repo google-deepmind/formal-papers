@@ -11,21 +11,21 @@ import Mathlib.Analysis.LocallyConvex.Separation
 Foundational theory of $S$-free convex sets and maximal $S$-free convex sets on real topological
 vector spaces and finite-dimensional coordinate spaces `Fin n → ℝ`:
 
-1. **Core predicates and invariance** (`\label{def:lf-basic}`): `IsLatticeFreeOn`,
+1. **Core predicates and invariance**: `IsLatticeFreeOn`,
    `IsMaximalLatticeFreeConvex`, monotonicity/antitonicity, translation invariance, linear
    equivalence invariance, and closedness of maximal $S$-free convex sets in finite-dimensional
    real normed spaces.
-2. **Lovász polyhedral facet characterization** (`\label{thm:geoCGF}` part 2):
+2. **Lovász polyhedral facet characterization** ( part 2):
    `isMaximalLatticeFreeConvex_halfspaceInter_of_facet_points`,
    `isMaximalLatticeFreeConvex_affineLattice_iff_polyhedron_facets`, and
    `exists_isIrredundantHalfspaceRep_of_isMaximalLatticeFreeConvex`.
-3. **Lineality rationality and orthogonal slice polytopality** (`\label{thm:corner-rays}`
+3. **Lineality rationality and orthogonal slice polytopality** (
    structural part): `recessionCone_eq_linealitySubmodule_of_maximalLatticeFree`,
    `span_int_inter_linealitySubmodule`, `span_rational_inter_linealitySubmodule`,
    `exists_rational_basis_linealitySubmodule`,
    `isBounded_orthogonalSlice_of_maximalLatticeFree`, and
    `isPolytope_orthogonalSlice_of_maximalLatticeFree`.
-4. **Bounded lattice perturbation stability** (`\label{prop:lf-lattice-perturbation}`):
+4. **Bounded lattice perturbation stability**:
    `exists_pos_perturbed_halfspaceInter_inter_affineLattice_subset`.
 5. **Nontrivial separation witnesses on `Fin 2 → ℝ`**.
 
@@ -320,48 +320,49 @@ private lemma exists_nat_mul_sub_intCastVec_norm_lt {n : ℕ} (r : Fin n → ℝ
   have hm_ge : T ≤ (m : ℝ) := by
     have := Nat.le_ceil (max T 0); have := le_max_left T 0; dsimp only [m]; push_cast; linarith
   let f : Fin (N ^ n + 1) → (Fin n → Fin N) := fun k j ↦
-    ⟨⌊(N : ℝ) * Int.fract (((k.1 * m : ℕ) : ℝ) * r j)⌋₊,
+    ⟨⌊(N : ℝ) * Int.fract (((k.val * m : ℕ) : ℝ) * r j)⌋₊,
       (Nat.floor_lt (mul_nonneg hN_pos.le (Int.fract_nonneg _))).mpr
-        (by nlinarith [Int.fract_lt_one (((k.1 * m : ℕ) : ℝ) * r j)])⟩
+        (by nlinarith [Int.fract_lt_one (((k.val * m : ℕ) : ℝ) * r j)])⟩
   have hcard : Fintype.card (Fin n → Fin N) < Fintype.card (Fin (N ^ n + 1)) := by
     simp [Fintype.card_pi, Fintype.card_fin]
   obtain ⟨k₁, k₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
-  obtain ⟨a, b, hab, hfab⟩ : ∃ (a b : Fin (N ^ n + 1)), a.1 < b.1 ∧ f a = f b :=
+  obtain ⟨a, b, hab, hfab⟩ : ∃ (a b : Fin (N ^ n + 1)), a.val < b.val ∧ f a = f b :=
     (lt_or_gt_of_ne (Fin.val_ne_of_ne hne)).elim (fun h ↦ ⟨k₁, k₂, h, heq⟩)
       (fun h ↦ ⟨k₂, k₁, h, heq.symm⟩)
-  let q : ℕ := (b.1 - a.1) * m
-  have hba : 1 ≤ b.1 - a.1 := Nat.sub_pos_of_lt hab
+  let q : ℕ := (b.val - a.val) * m
+  have hba : 1 ≤ b.val - a.val := Nat.sub_pos_of_lt hab
   have hq1 : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (Nat.succ_ne_zero _))
-  refine ⟨q, fun j ↦ ⌊((b.1 * m : ℕ) : ℝ) * r j⌋ - ⌊((a.1 * m : ℕ) : ℝ) * r j⌋, hq1,
+  refine ⟨q, fun j ↦ ⌊((b.val * m : ℕ) : ℝ) * r j⌋ - ⌊((a.val * m : ℕ) : ℝ) * r j⌋, hq1,
     hm_ge.trans (by exact_mod_cast Nat.le_mul_of_pos_left m hba),
     (pi_norm_lt_iff hε).mpr fun j ↦ ?_⟩
-  have hq_cast : (q : ℝ) = ((b.1 * m : ℕ) : ℝ) - ((a.1 * m : ℕ) : ℝ) := by
-    have hsub : (b.1 - a.1) * m + a.1 * m = b.1 * m := by
+  have hq_cast : (q : ℝ) = ((b.val * m : ℕ) : ℝ) - ((a.val * m : ℕ) : ℝ) := by
+    have hsub : (b.val - a.val) * m + a.val * m = b.val * m := by
       rw [← Nat.add_mul, Nat.sub_add_cancel hab.le]
-    have hcast : ((q : ℕ) : ℝ) + ((a.1 * m : ℕ) : ℝ) = ((b.1 * m : ℕ) : ℝ) := by exact_mod_cast hsub
+    have hcast : ((q : ℕ) : ℝ) + ((a.val * m : ℕ) : ℝ) = ((b.val * m : ℕ) : ℝ) := by
+        exact_mod_cast hsub
     linarith
   have hcoord : ((q : ℝ) • r - intCastVec fun j ↦
-      ⌊((b.1 * m : ℕ) : ℝ) * r j⌋ - ⌊((a.1 * m : ℕ) : ℝ) * r j⌋) j =
-      Int.fract (((b.1 * m : ℕ) : ℝ) * r j) - Int.fract (((a.1 * m : ℕ) : ℝ) * r j) := by
+      ⌊((b.val * m : ℕ) : ℝ) * r j⌋ - ⌊((a.val * m : ℕ) : ℝ) * r j⌋) j =
+      Int.fract (((b.val * m : ℕ) : ℝ) * r j) - Int.fract (((a.val * m : ℕ) : ℝ) * r j) := by
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, intCastVec_apply, Int.cast_sub, Int.fract,
       hq_cast]; ring
   rw [Real.norm_eq_abs, hcoord]
-  set xa := (N : ℝ) * Int.fract (((a.1 * m : ℕ) : ℝ) * r j)
-  set xb := (N : ℝ) * Int.fract (((b.1 * m : ℕ) : ℝ) * r j)
+  set xa := (N : ℝ) * Int.fract (((a.val * m : ℕ) : ℝ) * r j)
+  set xb := (N : ℝ) * Int.fract (((b.val * m : ℕ) : ℝ) * r j)
   have hf_eq : ⌊xa⌋₊ = ⌊xb⌋₊ := by simpa [f, xa, xb] using congrArg Fin.val (congrFun hfab j)
   have hdiff_lt : |xb - xa| < 1 := by
-    have ha1 := Nat.floor_le (mul_nonneg hN_pos.le (Int.fract_nonneg (((a.1 * m : ℕ) : ℝ) * r j)))
+    have ha1 := Nat.floor_le (mul_nonneg hN_pos.le (Int.fract_nonneg (((a.val * m : ℕ) : ℝ) * r j)))
     have ha2 := Nat.lt_floor_add_one xa
-    have hb1 := Nat.floor_le (mul_nonneg hN_pos.le (Int.fract_nonneg (((b.1 * m : ℕ) : ℝ) * r j)))
+    have hb1 := Nat.floor_le (mul_nonneg hN_pos.le (Int.fract_nonneg (((b.val * m : ℕ) : ℝ) * r j)))
     have hb2 := Nat.lt_floor_add_one xb
     rw [hf_eq] at ha1 ha2; exact abs_lt.mpr ⟨by linarith, by linarith⟩
-  have hmul : |xb - xa| = (N : ℝ) * |Int.fract (((b.1 * m : ℕ) : ℝ) * r j) -
-      Int.fract (((a.1 * m : ℕ) : ℝ) * r j)| := by
-    rw [show xb - xa = (N : ℝ) * (Int.fract (((b.1 * m : ℕ) : ℝ) * r j) -
-      Int.fract (((a.1 * m : ℕ) : ℝ) * r j)) by dsimp only [xa, xb]; ring,
+  have hmul : |xb - xa| = (N : ℝ) * |Int.fract (((b.val * m : ℕ) : ℝ) * r j) -
+      Int.fract (((a.val * m : ℕ) : ℝ) * r j)| := by
+    rw [show xb - xa = (N : ℝ) * (Int.fract (((b.val * m : ℕ) : ℝ) * r j) -
+      Int.fract (((a.val * m : ℕ) : ℝ) * r j)) by dsimp only [xa, xb]; ring,
       abs_mul, abs_of_pos hN_pos]
-  have hlt_inv : |Int.fract (((b.1 * m : ℕ) : ℝ) * r j) -
-      Int.fract (((a.1 * m : ℕ) : ℝ) * r j)| < (N : ℝ)⁻¹ := by
+  have hlt_inv : |Int.fract (((b.val * m : ℕ) : ℝ) * r j) -
+      Int.fract (((a.val * m : ℕ) : ℝ) * r j)| < (N : ℝ)⁻¹ := by
     rw [← one_div, lt_div_iff₀ hN_pos]; linarith
   exact hlt_inv.trans hN_inv
 
@@ -658,7 +659,7 @@ private lemma exists_pos_orthProj_norm_ge_of_maximal_zero {n : ℕ} {K : Set (Fi
   have hvO : v ∈ dotOrthogonal L :=
     (dotOrthogonal L).isClosed_of_finiteDimensional.mem_of_tendsto hφ_tend
       (Eventually.of_forall fun k ↦
-        (dotOrthogonal L).smul_mem _ (orthProj L (intCastVec (z (φ k)))).2)
+        (dotOrthogonal L).smul_mem _ (orthProj L (intCastVec (z (φ k)))).property)
   have hv_line : ∀ t : ℝ, t • v ∈ closure ((L : Set (Fin n → ℝ)) +
       affineLattice (0 : Fin n → ℝ)) := fun t ↦ by
     rw [Metric.mem_closure_iff]; intro ε hε
@@ -774,8 +775,8 @@ private lemma exists_pos_dist_ge_of_finite_disjoint_isClosed {W : Type*} [Metric
   classical
   rcases B.eq_empty_or_nonempty with rfl | hBne
   · exact ⟨1, zero_lt_one, fun _ hz ↦ False.elim hz⟩
-  · have hr : ∀ z : B, ∃ r : ℝ, 0 < r ∧ ∀ x ∈ K, r ≤ dist z.1 x := fun z ↦ by
-      obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hK.isOpen_compl z.1 (hdisj z.1 z.2)
+  · have hr : ∀ z : B, ∃ r : ℝ, 0 < r ∧ ∀ x ∈ K, r ≤ dist z.val x := fun z ↦ by
+      obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hK.isOpen_compl z.val (hdisj z.val z.property)
       exact ⟨r, hr, fun x hx ↦ by_contra fun hlt ↦
         hball (by simpa [Metric.mem_ball, dist_comm] using not_le.mp hlt) hx⟩
     choose r hr_pos hr_le using hr
@@ -814,9 +815,9 @@ private lemma isConvexPolyhedron_of_compact_maximal_discrete {W : Type*} [Normed
   classical
   have hF0_fin : (P ∩ Λ).Finite := hΛ_fin P hP_comp.isBounded
   have hsep_y : ∀ y : (P ∩ Λ : Set W),
-      ∃ f : StrongDual ℝ W, f ≠ 0 ∧ (∀ x ∈ P, f x ≤ f y.1) := fun y ↦ by
+      ∃ f : StrongDual ℝ W, f ≠ 0 ∧ (∀ x ∈ P, f x ≤ f y.val) := fun y ↦ by
     obtain ⟨f, hf_lt⟩ := geometric_hahn_banach_open_point hP_max.convex.interior isOpen_interior
-      (Set.disjoint_right.mp hP_max.isLatticeFreeOn y.2.2)
+      (Set.disjoint_right.mp hP_max.isLatticeFreeOn y.property.2)
     obtain ⟨x₀, hx₀⟩ := hP_int
     refine ⟨f, fun h0 ↦ by have := hf_lt x₀ hx₀; simp [h0] at this, fun x hx ↦ ?_⟩
     have hcl : x ∈ closure (interior P) := by
@@ -825,11 +826,11 @@ private lemma isConvexPolyhedron_of_compact_maximal_discrete {W : Type*} [Normed
     exact (isClosed_le f.continuous continuous_const).closure_subset_iff.mpr
       (fun z hz ↦ (hf_lt z hz).le) hcl
   choose f hf_ne hf_le using hsep_y
-  let Q : Set W := ⋂ y : (P ∩ Λ : Set W), (f y).supportingHalfspace (f y y.1)
+  let Q : Set W := ⋂ y : (P ∩ Λ : Set W), (f y).supportingHalfspace (f y y.val)
   have hQ_poly : TauCeti.IsConvexPolyhedron Q := by
     let _ := hF0_fin.fintype
     rw [show Q = {x : W | ∀ y : (P ∩ Λ : Set W),
-      ((f y).toContinuousAffineMap - ContinuousAffineMap.const ℝ W (f y y.1)) x ≤ 0} by
+      ((f y).toContinuousAffineMap - ContinuousAffineMap.const ℝ W (f y y.val)) x ≤ 0} by
       ext x; simp [Q]]
     exact TauCeti.isConvexPolyhedron_setOf_forall _
   have hP_sub_Q : P ⊆ Q := fun x hx ↦ Set.mem_iInter.mpr fun y ↦ hf_le y x hx
@@ -935,10 +936,11 @@ private lemma isConvexPolyhedron_of_maximal_zero {n : ℕ} {K : Set (Fin n → �
     ⟨fun hy ↦ interior_maximal (hK_eq_pre ▸ Set.preimage_mono interior_subset)
         (isOpen_interior.preimage π.continuous)
         (by
-          have hpy : π (y : Fin n → ℝ) = y := Subtype.ext (orthProj_apply_mem_dotOrthogonal L y.2)
+          have hpy : π (y : Fin n → ℝ) = y :=
+              Subtype.ext (orthProj_apply_mem_dotOrthogonal L y.property)
           change π (y : Fin n → ℝ) ∈ interior P_W; rwa [hpy]),
       fun hy ↦ interior_maximal (Set.preimage_mono interior_subset)
-        (isOpen_interior.preimage continuous_subtype_val) hy⟩
+        (isOpen_interior.preimage continuous_subtypeVal) hy⟩
   have hPW_int_ne : (interior P_W).Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hint
     refine ⟨π x₀, (hPW_int_iff (π x₀)).mpr ?_⟩
@@ -968,25 +970,27 @@ private lemma isConvexPolyhedron_of_maximal_zero {n : ℕ} {K : Set (Fin n → �
           interior_maximal hsub_ball Metric.isOpen_ball (Metric.mem_ball_self hr)
         have hsub_int : ((↑) : W → Fin n → ℝ) ⁻¹' interior K' ⊆ interior Q :=
           interior_maximal (fun y hy ↦ by
-            have hpy : π (y : Fin n → ℝ) = y := Subtype.ext (orthProj_apply_mem_dotOrthogonal L y.2)
+            have hpy : π (y : Fin n → ℝ) = y :=
+                Subtype.ext (orthProj_apply_mem_dotOrthogonal L y.property)
             simpa [K', hpy] using interior_subset hy)
-            (isOpen_interior.preimage continuous_subtype_val)
+            (isOpen_interior.preimage continuous_subtypeVal)
         exact Set.disjoint_left.mp hQlf (hsub_int hπz_intK') ⟨z, hz_lat, rfl⟩
       have hK'_eq : K' = K := hmax.eq_of_subset (hQconv.linear_preimage π.toLinearMap) hK'_lf
         (hK_eq_pre ▸ Set.preimage_mono hsubQ)
       ext y
-      have hpy : π (y : Fin n → ℝ) = y := Subtype.ext (orthProj_apply_mem_dotOrthogonal L y.2)
+      have hpy : π (y : Fin n → ℝ) = y :=
+          Subtype.ext (orthProj_apply_mem_dotOrthogonal L y.property)
       rw [show y ∈ Q ↔ (y : Fin n → ℝ) ∈ K' by simp [K', hpy], hK'_eq]; rfl
   have hP_ne : (K ∩ (W : Set (Fin n → ℝ))).Nonempty :=
-    let ⟨y, hy⟩ := hPW_int_ne; ⟨y.1, interior_subset ((hPW_int_iff y).mp hy), y.2⟩
+    let ⟨y, hy⟩ := hPW_int_ne; ⟨y.val, interior_subset ((hPW_int_iff y).mp hy), y.property⟩
   have hP_bdd : Bornology.IsBounded (K ∩ (W : Set (Fin n → ℝ))) :=
     isBounded_inter_dotOrthogonal hmax.convex hmax.isClosed hP_ne
       (recessionCone_eq_linealitySubmodule_of_maximal_zero hmax).subset
   have hPW_comp : IsCompact P_W := by
     have himg : ((↑) : W → Fin n → ℝ) '' P_W = K ∩ (W : Set (Fin n → ℝ)) := by
       ext x; simp only [Set.mem_image, Set.mem_inter_iff, SetLike.mem_coe, P_W, Set.mem_preimage]
-      exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨hy, y.2⟩, fun ⟨hxK, hxW⟩ ↦ ⟨⟨x, hxW⟩, hxK, rfl⟩⟩
-    exact (Isometry.isClosedEmbedding isometry_subtype_coe).isCompact_iff.mpr <|
+      exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨hy, y.property⟩, fun ⟨hxK, hxW⟩ ↦ ⟨⟨x, hxW⟩, hxK, rfl⟩⟩
+    exact (Isometry.isClosedEmbedding isometry_subtypeVal).isCompact_iff.mpr <|
       himg ▸ Metric.isCompact_of_isClosed_isBounded
         (hmax.isClosed.inter W.isClosed_of_finiteDimensional) hP_bdd
   have hPW_poly : TauCeti.IsConvexPolyhedron P_W :=
@@ -1015,7 +1019,7 @@ private lemma facet_inter_affineLattice_zero_nonempty {m n : ℕ} {a : Fin m →
   let P₁ : Set (Fin n → ℝ) := halfspaceInter a c₁ ∩ (W : Set (Fin n → ℝ))
   have hP₁_ne : P₁.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hirr.2.1
-    refine ⟨π x₀, mem_halfspaceInter_iff.mpr fun j ↦ ?_, (π x₀).2⟩
+    refine ⟨π x₀, mem_halfspaceInter_iff.mpr fun j ↦ ?_, (π x₀).property⟩
     rw [ha_orth j x₀]
     by_cases hj : j = i₀
     · subst hj; simp [c₁]; linarith [hx₀ j]
@@ -1059,9 +1063,9 @@ private lemma facet_inter_affineLattice_zero_nonempty {m n : ℕ} {a : Fin m →
       have hfin_ne : (Finset.univ : Finset S1').Nonempty :=
         let ⟨y, hy⟩ := hSne; ⟨⟨y, hy⟩, Finset.mem_univ _⟩
       obtain ⟨y₀, _, hy₀_min⟩ := Finset.exists_min_image (Finset.univ : Finset S1')
-        (fun y : S1' ↦ a i₀ ⬝ᵥ (y.1 : Fin n → ℝ) - c i₀) hfin_ne
-      exact ⟨min 1 (a i₀ ⬝ᵥ (y₀.1 : Fin n → ℝ) - c i₀),
-        lt_min zero_lt_one (sub_pos.mpr (hS1'_gt y₀.1 y₀.2)), min_le_left _ _, fun y hy ↦
+        (fun y : S1' ↦ a i₀ ⬝ᵥ (y.val : Fin n → ℝ) - c i₀) hfin_ne
+      exact ⟨min 1 (a i₀ ⬝ᵥ (y₀.val : Fin n → ℝ) - c i₀),
+        lt_min zero_lt_one (sub_pos.mpr (hS1'_gt y₀.val y₀.property)), min_le_left _ _, fun y hy ↦
         (min_le_right _ _).trans (hy₀_min ⟨y, hy⟩ (Finset.mem_univ _))⟩
   obtain ⟨ε, hε_pos, hε_le1, hε_le⟩ := hε_ex
   let cε : Fin m → ℝ := Function.update c i₀ (c i₀ + ε)
@@ -1084,7 +1088,7 @@ private lemma facet_inter_affineLattice_zero_nonempty {m n : ℕ} {a : Fin m →
         by_cases hji : j = i₀
         · subst hji; simp only [cε, c₁, Function.update_self] at hj ⊢; linarith
         · simp only [cε, c₁, Function.update_of_ne hji] at hj ⊢; exact hj.le,
-        (π z).2⟩, ⟨z, hz_lat, rfl⟩⟩, fun j hji ↦ by
+        (π z).property⟩, ⟨z, hz_lat, rfl⟩⟩, fun j hji ↦ by
       rw [ha_orth j z]; simpa [cε, hji] using hz_int j⟩
     have hle := hε_le (π z) hπz_S1'; rw [ha_orth i₀ z] at hle
     have hlt : a i₀ ⬝ᵥ z < c i₀ + ε := by simpa [cε] using hz_int i₀
@@ -1250,7 +1254,7 @@ theorem exists_rational_basis_linealitySubmodule {n : ℕ} {b : Fin n → ℝ} {
     hspanB.trans (span_int_inter_linealitySubmodule hmax hint)
   have hfinB : B.Finite := hlinB.setFinite
   let _ := hfinB.fintype
-  let v : B → L := fun x ↦ ⟨x.1, hspanBL ▸ Submodule.subset_span x.2⟩
+  let v : B → L := fun x ↦ ⟨x.val, hspanBL ▸ Submodule.subset_span x.property⟩
   have hv_span : Submodule.span ℝ (Set.range v) = ⊤ := by
     rw [eq_top_iff]; rintro ⟨x, hxL⟩ _
     have hx_map : x ∈ (Submodule.span ℝ (Set.range v)).map L.subtype := by
@@ -1262,11 +1266,11 @@ theorem exists_rational_basis_linealitySubmodule {n : ℕ} {b : Fin n → ℝ} {
   have hcardB : Fintype.card B = Module.finrank ℝ L :=
     (Module.finrank_eq_card_basis (Module.Basis.mk (hlinB.of_comp L.subtype) hv_span.ge)).symm
   let e : Fin (Module.finrank ℝ L) ≃ B := (Fintype.equivFinOfCardEq hcardB).symm
-  let u : Fin (Module.finrank ℝ L) → Fin n → ℝ := fun i ↦ (e i).1
-  refine ⟨u, hlinB.comp e e.injective, ?_, fun i ↦ (hBS (e i).2).2⟩
+  let u : Fin (Module.finrank ℝ L) → Fin n → ℝ := fun i ↦ (e i).val
+  refine ⟨u, hlinB.comp e e.injective, ?_, fun i ↦ (hBS (e i).property).2⟩
   have hrange : Set.range u = B := by
     ext x; simp only [Set.mem_range, u]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
   rw [hrange, hspanBL]
 
 /-- For any maximal `(b + ℤ^n)`-free convex set `K`, its recession cone equals its lineality
@@ -1303,7 +1307,7 @@ private lemma isConvexPolyhedron_dotOrthogonal {n : ℕ} (L : Submodule ℝ (Fin
   have heq : (dotOrthogonal L : Set (Fin n → ℝ)) = halfspaceInter a 0 := by
     ext x; simp only [SetLike.mem_coe, mem_dotOrthogonal_iff, mem_halfspaceInter_iff,
       Pi.zero_apply, Sum.forall, a, Sum.elim_inl, Sum.elim_inr, neg_dotProduct, neg_nonpos]
-    refine ⟨fun hx ↦ ⟨fun i ↦ (hx (B i) (B i).2).le, fun i ↦ (hx (B i) (B i).2).ge⟩,
+    refine ⟨fun hx ↦ ⟨fun i ↦ (hx (B i) (B i).property).le, fun i ↦ (hx (B i) (B i).property).ge⟩,
       fun ⟨hle, hge⟩ v hv ↦ ?_⟩
     have hv_eq : v = ∑ i : Fin d, B.repr ⟨v, hv⟩ i • (B i : Fin n → ℝ) := by
       have h := congrArg Subtype.val (B.sum_repr ⟨v, hv⟩).symm

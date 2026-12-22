@@ -81,6 +81,9 @@ and concrete positive and negative witnesses.
   *Spectra of Graphs*,
   Universitext, Springer, 2012,
   DOI `10.1007/978-1-4614-1939-6`, ISBN `978-1-4614-1938-9`.
+* Alexander L. Gavrilyuk, Vladislav V. Kabanov, *Strongly regular graphs decomposable into a
+  divisible design graph and a Hoffman coclique*, arXiv:2306.08369 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -908,7 +911,7 @@ private lemma card_commonNeighbors_cycleSix (u w : Fin 6) :
 design graph. -/
 theorem isDivisibleDesignGraphWith_cycleGraph_six :
     IsDivisibleDesignGraphWith (cycleGraph 6)
-      (fun i : Fin 6 ↦ (⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) 6 2 1 0 2 3 where
+      (fun i : Fin 6 ↦ (⟨i.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) 6 2 1 0 2 3 where
   card := by simp
   ne_top := mt cycleGraph_eq_top_iff.mp (by decide)
   ne_bot hbot := by
@@ -930,7 +933,7 @@ theorem isDivisibleDesignGraphWith_cycleGraph_six :
 /-- Positive witness: `cycleGraph 6` with vertex parity is a proper `(6, 2, 1, 0; 2, 3)` DDG. -/
 theorem isProperDDG_cycleGraph_six :
     IsProperDDG (cycleGraph 6)
-      (fun i : Fin 6 ↦ (⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) 6 2 1 0 2 3 :=
+      (fun i : Fin 6 ↦ (⟨i.val % 2, Nat.mod_lt _ (by decide)⟩ : Fin 2)) 6 2 1 0 2 3 :=
   ⟨isDivisibleDesignGraphWith_cycleGraph_six, by decide⟩
 
 /-- Positive witness: `cycleGraph 6` is a `(6, 2, 1, 0)` Deza graph. -/

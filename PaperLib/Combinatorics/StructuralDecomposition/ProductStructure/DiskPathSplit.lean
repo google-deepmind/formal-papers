@@ -22,6 +22,11 @@ This module proves the algebraic Jordan path-splitting theorem for combinatorial
     forward darts of `P`,
   - `bdyDarts M D₂.faces` consists of the other boundary arc of `D` together with the reverse darts
     `P.map Dart.symm`.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,15 +52,15 @@ theorem Disk.faces_eq_singleton_of_all_bdy {M : PlanarMap T} (D : Disk M) {f : F
     D.faces = {f} := by
   classical
   let G := Subgroup.closure ({faceOn M D.faces, intSwap M D.faces} : Set (Perm (DartIn M D.faces)))
-  have hinv : ∀ g ∈ G, ∀ a : DartIn M D.faces, faceOf M a.1 = f → faceOf M (g a).1 = f := by
+  have hinv : ∀ g ∈ G, ∀ a : DartIn M D.faces, faceOf M a.val = f → faceOf M (g a).val = f := by
     intro g hg
     induction hg using Subgroup.closure_induction with
     | mem s hs =>
       rcases hs with rfl | rfl
       · intro a ha; rw [faceOn_apply_val, faceOf_facePerm, ha]
       · intro a ha
-        have hab : a.1 ∈ bdyDarts M D.faces := hbdy a.1 ha
-        rw [intSwap_apply_of_bdy M D.faces a ((mem_bdyDarts_iff M D.faces a.1).mp hab).2]
+        have hab : a.val ∈ bdyDarts M D.faces := hbdy a.val ha
+        rw [intSwap_apply_of_bdy M D.faces a ((mem_bdyDarts_iff M D.faces a.val).mp hab).2]
         exact ha
     | one => intro a ha; exact ha
     | mul g₁ g₂ _ _ ih₁ ih₂ => intro a ha; exact ih₁ _ (ih₂ _ ha)
@@ -63,7 +68,7 @@ theorem Disk.faces_eq_singleton_of_all_bdy {M : PlanarMap T} (D : Disk M) {f : F
       intro a ha
       -- Since `g₁` preserves `{a | faceOf a = f}` and `DartIn M D.faces` is finite,
       -- `g₁⁻¹` does too.
-      let S : Finset (DartIn M D.faces) := Finset.univ.filter fun x ↦ faceOf M x.1 = f
+      let S : Finset (DartIn M D.faces) := Finset.univ.filter fun x ↦ faceOf M x.val = f
       have hss : S.image g₁ ⊆ S := by
         intro y hy
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
@@ -93,7 +98,7 @@ theorem Disk.faces_eq_singleton_of_all_bdy {M : PlanarMap T} (D : Disk M) {f : F
     have hq : (⟦ag⟧ : MulAction.orbitRel.Quotient G (DartIn M D.faces)) = ⟦a₀⟧ :=
       Subsingleton.elim _ _
     obtain ⟨⟨γ, hγ⟩, hγa⟩ := Quotient.exact hq
-    have : faceOf M (γ a₀).1 = f := hinv γ hγ a₀ hd₀_face
+    have : faceOf M (γ a₀).val = f := hinv γ hγ a₀ hd₀_face
     have hEq : γ a₀ = ag := hγa
     rw [hEq] at this
     exact hdg_face.symm.trans this
@@ -273,42 +278,42 @@ private theorem dartEulerChar_deleteInvolution_split {X : Type*} [Fintype X] [De
 tail `v ∈ bdyVerts`, then following `psi M D.faces` forward from `a` hits the unique boundary dart
 with tail `v` before hitting any dart with a different tail. -/
 private theorem exists_pow_psi_bdy_with_fst {M : PlanarMap T} (D : Disk M)
-    {a : DartIn M D.faces} (ha_int : a.1 ∈ intDarts M D.faces)
-    (hv : a.1.fst ∈ bdyVerts M D.faces) :
-    ∃ (b : DartIn M D.faces) (m : ℕ), 0 < m ∧ b.1 ∈ bdyDarts M D.faces ∧ b.1.fst = a.1.fst ∧
+    {a : DartIn M D.faces} (ha_int : a.val ∈ intDarts M D.faces)
+    (hv : a.val.fst ∈ bdyVerts M D.faces) :
+    ∃ (b : DartIn M D.faces) (m : ℕ), 0 < m ∧ b.val ∈ bdyDarts M D.faces ∧ b.val.fst = a.val.fst ∧
       ((psi M D.faces) ^ m) a = b ∧
-      ∀ j, 0 < j → j < m → (((psi M D.faces) ^ j) a).1 ∈ intDarts M D.faces := by
+      ∀ j, 0 < j → j < m → (((psi M D.faces) ^ j) a).val ∈ intDarts M D.faces := by
   classical
-  obtain ⟨db, hdb_bdy, hdb_fst⟩ := (mem_bdyVerts_iff M D.faces a.1.fst).mp hv
-  have hsc : M.rot.SameCycle a.1 db := M.sameCycle_of_fst_eq a.1 db hdb_fst.symm
+  obtain ⟨db, hdb_bdy, hdb_fst⟩ := (mem_bdyVerts_iff M D.faces a.val.fst).mp hv
+  have hsc : M.rot.SameCycle a.val db := M.sameCycle_of_fst_eq a.val db hdb_fst.symm
   obtain ⟨n, hn⟩ := hsc.exists_nat_pow_eq
-  have hex : ∃ m : ℕ, (((psi M D.faces) ^ m) a).1 ∈ bdyDarts M D.faces := by
+  have hex : ∃ m : ℕ, (((psi M D.faces) ^ m) a).val ∈ bdyDarts M D.faces := by
     by_contra hno; push Not at hno
-    have hpow : ∀ k : ℕ, (((psi M D.faces) ^ k) a).1 = (M.rot ^ k) a.1 := by
+    have hpow : ∀ k : ℕ, (((psi M D.faces) ^ k) a).val = (M.rot ^ k) a.val := by
       intro k; induction k with
       | zero => simp
       | succ k ih =>
         rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
-        have hint : faceOf M (((psi M D.faces) ^ k) a).1.symm ∈ D.faces := by
+        have hint : faceOf M (((psi M D.faces) ^ k) a).val.symm ∈ D.faces := by
           by_contra hns
-          exact hno k ((mem_bdyDarts_iff M D.faces _).mpr ⟨(((psi M D.faces) ^ k) a).2, hns⟩)
+          exact hno k ((mem_bdyDarts_iff M D.faces _).mpr ⟨(((psi M D.faces) ^ k) a).property, hns⟩)
         rw [psi_apply_of_int M D.faces _ hint, ih]
     exact hno n (by rw [hpow n, hn]; exact hdb_bdy)
   set m := Nat.find hex
-  have hm_bdy : (((psi M D.faces) ^ m) a).1 ∈ bdyDarts M D.faces := Nat.find_spec hex
+  have hm_bdy : (((psi M D.faces) ^ m) a).val ∈ bdyDarts M D.faces := Nat.find_spec hex
   have hm_pos : 0 < m := by
     by_contra h0
     have hm0 : m = 0 := by omega
     rw [hm0, pow_zero, Perm.one_apply] at hm_bdy
-    exact ((mem_bdyDarts_iff M D.faces a.1).mp hm_bdy).2
-      ((mem_intDarts_iff M D.faces a.1).mp ha_int).2
-  have hmid : ∀ j, j < m → (((psi M D.faces) ^ j) a).1 ∈ intDarts M D.faces := by
+    exact ((mem_bdyDarts_iff M D.faces a.val).mp hm_bdy).2
+      ((mem_intDarts_iff M D.faces a.val).mp ha_int).2
+  have hmid : ∀ j, j < m → (((psi M D.faces) ^ j) a).val ∈ intDarts M D.faces := by
     intro j hj
     have hnb := Nat.find_min hex hj
-    refine (mem_intDarts_iff M D.faces _).mpr ⟨(((psi M D.faces) ^ j) a).2, ?_⟩
+    refine (mem_intDarts_iff M D.faces _).mpr ⟨(((psi M D.faces) ^ j) a).property, ?_⟩
     by_contra hns
-    exact hnb ((mem_bdyDarts_iff M D.faces _).mpr ⟨(((psi M D.faces) ^ j) a).2, hns⟩)
-  have hfst : ∀ j ≤ m, (((psi M D.faces) ^ j) a).1.fst = a.1.fst := by
+    exact hnb ((mem_bdyDarts_iff M D.faces _).mpr ⟨(((psi M D.faces) ^ j) a).property, hns⟩)
+  have hfst : ∀ j ≤ m, (((psi M D.faces) ^ j) a).val.fst = a.val.fst := by
     intro j hj; induction j with
     | zero => simp
     | succ j ih =>
@@ -323,15 +328,15 @@ iterates of `psi M D.faces` lies in `B`. -/
 private lemma pow_psi_mem_segment_of_cycle_split {M : PlanarMap T} (D : Disk M)
     {a b : DartIn M D.faces} {B A : List (DartIn M D.faces)}
     (hC : IsCycleList (psi M D.faces) (a :: B ++ b :: A))
-    (ha_int : a.1 ∈ intDarts M D.faces)
-    (hne : b.1.fst ≠ a.1.fst)
+    (ha_int : a.val ∈ intDarts M D.faces)
+    (hne : b.val.fst ≠ a.val.fst)
     {b_out : DartIn M D.faces} {m : ℕ} (hm_pos : 0 < m)
     (hbout_pow : ((psi M D.faces) ^ m) a = b_out)
-    (hmid : ∀ j : ℕ, 0 < j → j < m → (((psi M D.faces) ^ j) a).1 ∈ intDarts M D.faces) :
+    (hmid : ∀ j : ℕ, 0 < j → j < m → (((psi M D.faces) ^ j) a).val ∈ intDarts M D.faces) :
     b_out ∈ B := by
   let L := a :: B ++ b :: A
   have hL_len : L.length = 1 + B.length + 1 + A.length := by simp [L]; omega
-  have hpow_fst : ∀ r, r ≤ m → (((psi M D.faces) ^ r) a).1.fst = a.1.fst := by
+  have hpow_fst : ∀ r, r ≤ m → (((psi M D.faces) ^ r) a).val.fst = a.val.fst := by
     intro r hr
     induction r with
     | zero => simp
@@ -339,7 +344,7 @@ private lemma pow_psi_mem_segment_of_cycle_split {M : PlanarMap T} (D : Disk M)
       rw [pow_succ', Perm.mul_apply]
       by_cases hr0 : r = 0
       · subst hr0
-        have h0i := ((mem_intDarts_iff M D.faces a.1).mp ha_int).2
+        have h0i := ((mem_intDarts_iff M D.faces a.val).mp ha_int).2
         rw [pow_zero, Perm.one_apply, psi_apply_of_int M D.faces a h0i, M.rot_fst]
       · have hri := ((mem_intDarts_iff M D.faces _).mp (hmid r (by omega) (by omega))).2
         rw [psi_apply_of_int M D.faces _ hri, M.rot_fst]
@@ -358,7 +363,7 @@ private lemma pow_psi_mem_segment_of_cycle_split {M : PlanarMap T} (D : Disk M)
           have h0 : L[0]'(by omega) = a := rfl
           rw [← h0, hstep]
           congr 1
-        have hfst1 : (L[1]'(by omega)).1.fst = a.1.fst := by
+        have hfst1 : (L[1]'(by omega)).val.fst = a.val.fst := by
           rw [← hψ1]; exact hpow_fst 1 hj2
         have hB_pos : 0 < B.length := by
           by_contra h0
@@ -382,7 +387,7 @@ private lemma pow_psi_mem_segment_of_cycle_split {M : PlanarMap T} (D : Disk M)
         have hψj : ((psi M D.faces) ^ (j' + 1 + 1)) a = L[j' + 1 + 1]'(by omega) := by
           rw [pow_succ', Perm.mul_apply, hjval', ← hget, hstep]
           congr 1
-        have hfstj : (L[j' + 1 + 1]'(by omega)).1.fst = a.1.fst := by
+        have hfstj : (L[j' + 1 + 1]'(by omega)).val.fst = a.val.fst := by
           rw [← hψj]; exact hpow_fst (j' + 1 + 1) hj2
         have hj_lt_B : j' + 1 < B.length := by
           by_contra hge
@@ -410,23 +415,23 @@ private lemma mk_orbit_disk {M : PlanarMap T} (h2 : T.IsVertexConnected 2) (D : 
     (C_s : List (DartIn M D.faces))
     (hKsub : ∀ f ∈ K_s, f ∈ D.faces)
     (hKiff : ∀ a : DartIn M D.faces,
-      faceOf M a.1 ∈ K_s ↔ (⟦a⟧ : MulAction.orbitRel.Quotient Gk (DartIn M D.faces)) = q_s)
+      faceOf M a.val ∈ K_s ↔ (⟦a⟧ : MulAction.orbitRel.Quotient Gk (DartIn M D.faces)) = q_s)
     (hKne : K_s.Nonempty) (hbdy_ne : (bdyDarts M K_s).Nonempty)
     (hCs : IsCycleList (faceOn M D.faces * αk) C_s)
-    (hbdy_Cs : ∀ d ∈ bdyDarts M K_s, ∃ a ∈ C_s, a.1 = d)
+    (hbdy_Cs : ∀ d ∈ bdyDarts M K_s, ∃ a ∈ C_s, a.val = d)
     (hbdy_inj : ∀ d₁ d₂ : T.Dart,
       d₁ ∈ bdyDarts M K_s → d₂ ∈ bdyDarts M K_s → d₁.fst = d₂.fst → d₁ = d₂)
     (hα_emb : ∀ x : DartIn M K_s,
-      (⟨(intSwap M K_s x).1, hKsub _ (intSwap M K_s x).2⟩ : DartIn M D.faces) =
-        αk ⟨x.1, hKsub _ x.2⟩) :
+      (⟨(intSwap M K_s x).val, hKsub _ (intSwap M K_s x).property⟩ : DartIn M D.faces) =
+        αk ⟨x.val, hKsub _ x.property⟩) :
     ∃ D_s : Disk M, D_s.faces = K_s := by
   classical
-  let emb : DartIn M K_s → DartIn M D.faces := fun x ↦ ⟨x.1, hKsub _ x.2⟩
+  let emb : DartIn M K_s → DartIn M D.faces := fun x ↦ ⟨x.val, hKsub _ x.property⟩
   have hemb_inj : Function.Injective emb := fun _ _ h ↦
-    Subtype.ext (congrArg (fun z : DartIn M D.faces ↦ z.1) h)
+    Subtype.ext (congrArg (fun z : DartIn M D.faces ↦ z.val) h)
   have hemb_q : ∀ x : DartIn M K_s,
       (⟦emb x⟧ : MulAction.orbitRel.Quotient Gk (DartIn M D.faces)) = q_s :=
-    fun x ↦ (hKiff (emb x)).mp x.2
+    fun x ↦ (hKiff (emb x)).mp x.property
   have hρ_emb : ∀ x : DartIn M K_s, emb (faceOn M K_s x) = faceOn M D.faces (emb x) := fun x ↦
     Subtype.ext ((faceOn_apply_val M K_s x).trans (faceOn_apply_val M D.faces (emb x)).symm)
   have hψ_emb : ∀ x : DartIn M K_s, emb (psi M K_s x) = (faceOn M D.faces * αk) (emb x) := by
@@ -471,10 +476,10 @@ private lemma mk_orbit_disk {M : PlanarMap T} (h2 : T.IsVertexConnected 2) (D : 
     rw [dartEulerChar_eq_two_mul_orbits_of_isPlanarMap (isPlanarMap_faceOn_intSwap h2 K_s), hdual]
     norm_num
   have hbdy_sc : ∀ a b : DartIn M K_s,
-      a.1 ∈ bdyDarts M K_s → b.1 ∈ bdyDarts M K_s → (psi M K_s).SameCycle a b := by
+      a.val ∈ bdyDarts M K_s → b.val ∈ bdyDarts M K_s → (psi M K_s).SameCycle a b := by
     intro a b ha hb
-    obtain ⟨xa, hxaC, hxa⟩ := hbdy_Cs a.1 ha
-    obtain ⟨xb, hxbC, hxb⟩ := hbdy_Cs b.1 hb
+    obtain ⟨xa, hxaC, hxa⟩ := hbdy_Cs a.val ha
+    obtain ⟨xb, hxbC, hxb⟩ := hbdy_Cs b.val hb
     have hxa' : emb a = xa := Subtype.ext hxa.symm
     have hxb' : emb b = xb := Subtype.ext hxb.symm
     obtain ⟨n, hn⟩ := (hCs.sameCycle_of_mem hxaC hxbC).exists_nat_pow_eq
@@ -505,7 +510,7 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
         αk z = intSwap M D.faces z) ∧
       IsCycleList (psi M D.faces)
         (X₁ ++ [hP.rev (P.length - 1) (by omega)] ++ X₂ ++ [hP.fwd 0 hk]) ∧
-      (∀ a : DartIn M D.faces, a.1.fst ∈ bdyVerts M D.faces →
+      (∀ a : DartIn M D.faces, a.val.fst ∈ bdyVerts M D.faces →
         a ∈ X₁ ++ [hP.rev (P.length - 1) (by omega)] ++ X₂ ++ [hP.fwd 0 hk]) ∧
       (∀ x ∈ X₁, x ∈ U) ∧
       (∀ x ∈ X₂, x ∈ W) ∧
@@ -617,18 +622,18 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
   obtain ⟨b₀_bdy, hb₀_bdy⟩ := D.bdy_nonempty
   set x₀ : X := ⟨b₀_bdy, ((mem_bdyDarts_iff M D.faces b₀_bdy).mp hb₀_bdy).1⟩
   obtain ⟨C₀, hC₀, hx₀C₀⟩ := exists_isCycleList (ψ 0) x₀
-  have hmemC₀_of_bdy : ∀ a : X, a.1.fst ∈ bdyVerts M D.faces → a ∈ C₀ := by
+  have hmemC₀_of_bdy : ∀ a : X, a.val.fst ∈ bdyVerts M D.faces → a ∈ C₀ := by
     intro a ha
     have hsc : (psi M D.faces).SameCycle a x₀ :=
       D.psi_sameCycle_bdy_of_fst_bdyVerts (a := a) (b := x₀) ha hb₀_bdy
     rw [← hψ0] at hsc
     exact hC₀.mem_of_sameCycle hx₀C₀ hsc.symm
-  have hmemC₀_iff : ∀ a : X, a ∈ C₀ → a.1.fst ∈ bdyVerts M D.faces := by
+  have hmemC₀_iff : ∀ a : X, a ∈ C₀ → a.val.fst ∈ bdyVerts M D.faces := by
     intro a ha
     by_contra hnb
-    have ha_int : a.1.fst ∈ intVerts M D.faces :=
-      (mem_intVerts_iff M D.faces a.1.fst).mpr
-        ⟨(mem_vertsOf_iff M D.faces a.1.fst).mpr ⟨a.1, a.2, rfl⟩, hnb⟩
+    have ha_int : a.val.fst ∈ intVerts M D.faces :=
+      (mem_intVerts_iff M D.faces a.val.fst).mpr
+        ⟨(mem_vertsOf_iff M D.faces a.val.fst).mpr ⟨a.val, a.property, rfl⟩, hnb⟩
     have hsc := hC₀.sameCycle_of_mem ha hx₀C₀
     rw [hψ0] at hsc
     exact (psi_not_mem_bdy_of_intVerts ha_int hsc).2 hb₀_bdy
@@ -643,19 +648,20 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
       ∃ Y₁ Y₂ : List X,
         IsCycleList (ψ 0) (Y₁ ++ [hP.fwd r hrk] ++ Y₂ ++ [hP.rev (r - 1) (by omega)]) ∧
         ∀ z : X, z ∈ Y₁ ++ [hP.fwd r hrk] ++ Y₂ ++ [hP.rev (r - 1) (by omega)] ↔
-          z.1.fst = hP.vert r (le_of_lt hrk) := by
+          z.val.fst = hP.vert r (le_of_lt hrk) := by
     intro r hr0 hrk
     have hv_int : hP.vert r (le_of_lt hrk) ∈ intVerts M D.faces := by
       rw [hP.vert_eq_fst hrk]; exact hP.internal_int r hr0 hrk
     obtain ⟨L, hL, hmemL⟩ := exists_isCycleList (ψ 0) (hP.fwd r hrk)
-    have hL_iff : ∀ z : X, z ∈ L ↔ z.1.fst = hP.vert r (le_of_lt hrk) := by
+    have hL_iff : ∀ z : X, z ∈ L ↔ z.val.fst = hP.vert r (le_of_lt hrk) := by
       intro z
       constructor
       · intro hz
         have hsc := hL.sameCycle_of_mem hmemL hz
         -- `ψ 0` acts as `M.rot` on all darts with tail in `intVerts`, preserving `.fst`.
         obtain ⟨m, hm⟩ := hsc.exists_nat_pow_eq
-        have hfst_pow : ∀ n : ℕ, (((ψ 0) ^ n) (hP.fwd r hrk)).1.fst = hP.vert r (le_of_lt hrk) := by
+        have hfst_pow : ∀ n : ℕ, (((ψ 0) ^ n) (hP.fwd r hrk)).val.fst =
+            hP.vert r (le_of_lt hrk) := by
           intro n; induction n with
           | zero =>
             rw [pow_zero, Perm.one_apply]
@@ -663,8 +669,8 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
           | succ n ih =>
             rw [pow_succ', Perm.mul_apply]
             have hint := mem_intDarts_of_fst_intVerts (ih.symm ▸ hv_int)
-            have hstep : (ψ 0 (((ψ 0) ^ n) (hP.fwd r hrk))).1.fst =
-                (((ψ 0) ^ n) (hP.fwd r hrk)).1.fst := by
+            have hstep : (ψ 0 (((ψ 0) ^ n) (hP.fwd r hrk))).val.fst =
+                (((ψ 0) ^ n) (hP.fwd r hrk)).val.fst := by
               have hψ0' : ψ 0 (((ψ 0) ^ n) (hP.fwd r hrk)) =
                   psi M D.faces (((ψ 0) ^ n) (hP.fwd r hrk)) := by
                 rw [hψ0]
@@ -673,8 +679,8 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
             exact hstep.trans ih
         rw [← hm, hfst_pow m]
       · intro hzfst
-        have hfst_eq : (hP.fwd r hrk).1.fst = z.1.fst := by
-          change P[r].fst = z.1.fst
+        have hfst_eq : (hP.fwd r hrk).val.fst = z.val.fst := by
+          change P[r].fst = z.val.fst
           rw [← hP.vert_eq_fst hrk, hzfst]
         have hsc : (psi M D.faces).SameCycle (hP.fwd r hrk) z :=
           psi_sameCycle_intVerts (hP.internal_int r hr0 hrk) hfst_eq
@@ -695,12 +701,12 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
         IsCycleList (ψ j) (U ++ [hP.rev (k - 1) (by omega)] ++ W ++ [hP.fwd j hj]) ∧
         TauCeti.dartEulerChar ρ (α j) = 2 ∧
         (∀ z : X, z ∈ U ++ [hP.rev (k - 1) (by omega)] ++ W ++ [hP.fwd j hj] ↔
-          z.1.fst ∈ bdyVerts M D.faces ∨
-            ∃ r : ℕ, ∃ hr0 : 0 < r, ∃ hrj : r ≤ j, z.1.fst = hP.vert r (by omega)) ∧
+          z.val.fst ∈ bdyVerts M D.faces ∨
+            ∃ r : ℕ, ∃ hr0 : 0 < r, ∃ hrj : r ≤ j, z.val.fst = hP.vert r (by omega)) ∧
         (∀ x ∈ X₁, x ∈ U) ∧ (∀ x ∈ X₂, x ∈ W) ∧
         (∀ r (hr : r < j), hP.rev r (by omega) ∈ U ∧ hP.fwd r (by omega) ∈ W) ∧
-        (∀ z : X, z ∈ U → z.1 ∈ bdyDarts M D.faces → z ∈ X₁) ∧
-        (∀ z : X, z ∈ W → z.1 ∈ bdyDarts M D.faces → z ∈ X₂) := by
+        (∀ z : X, z ∈ U → z.val ∈ bdyDarts M D.faces → z ∈ X₁) ∧
+        (∀ z : X, z ∈ W → z.val ∈ bdyDarts M D.faces → z ∈ X₂) := by
     intro j
     induction j with
     | zero =>
@@ -721,7 +727,7 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
       have hVj : IsCycleList (ψ j)
           (Y₁ ++ [hP.fwd (j + 1) hj] ++ Y₂ ++ [hP.rev j (by omega)]) := by
         refine hV0.congr fun z hz ↦ ?_
-        have hzfst : z.1.fst = hP.vert (j + 1) (le_of_lt hj) := (hmemV z).mp hz
+        have hzfst : z.val.fst = hP.vert (j + 1) (le_of_lt hj) := (hmemV z).mp hz
         change ρ (α j z) = ρ (α₀ z)
         congr 1
         rw [hα_apply j z]
@@ -738,7 +744,7 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
       have hdisj : ∀ z, z ∈ U ++ [hP.rev (k - 1) (by omega)] ++ W ++ [hP.fwd j (by omega)] →
           z ∉ Y₁ ++ [hP.fwd (j + 1) hj] ++ Y₂ ++ [hP.rev j (by omega)] := by
         intro z hzC hzV
-        have hzfst : z.1.fst = hP.vert (j + 1) (le_of_lt hj) := (hmemV z).mp hzV
+        have hzfst : z.val.fst = hP.vert (j + 1) (le_of_lt hj) := (hmemV z).mp hzV
         rcases (hmemC z).mp hzC with hbdy | ⟨r, hr0, hrj, hreq⟩
         · have hv_int : hP.vert (j + 1) (le_of_lt hj) ∈ intVerts M D.faces := by
             rw [hP.vert_eq_fst hj]; exact hP.internal_int (j + 1) (Nat.succ_pos j) hj
@@ -834,7 +840,7 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
           have hv_int : hP.vert (j + 1) (le_of_lt hj) ∈ intVerts M D.faces := by
             rw [hP.vert_eq_fst hj]; exact hP.internal_int (j + 1) (Nat.succ_pos j) hj
           exact ((mem_intVerts_iff M D.faces _).mp hv_int).2
-            (hzfst ▸ (mem_bdyVerts_iff M D.faces _).mpr ⟨z.1, hzbdy, rfl⟩)
+            (hzfst ▸ (mem_bdyVerts_iff M D.faces _).mpr ⟨z.val, hzbdy, rfl⟩)
         · exfalso
           have hint := intDarts_symm (hP.mem_int P[j] (List.getElem_mem (by omega)))
           exact ((mem_bdyDarts_iff M D.faces _).mp hzbdy).2
@@ -853,7 +859,7 @@ private lemma splitAlongPath_cutData {M : PlanarMap T} (h2 : T.IsVertexConnected
           have hv_int : hP.vert (j + 1) (le_of_lt hj) ∈ intVerts M D.faces := by
             rw [hP.vert_eq_fst hj]; exact hP.internal_int (j + 1) (Nat.succ_pos j) hj
           exact ((mem_intVerts_iff M D.faces _).mp hv_int).2
-            (hzfst ▸ (mem_bdyVerts_iff M D.faces _).mpr ⟨z.1, hzbdy, rfl⟩)
+            (hzfst ▸ (mem_bdyVerts_iff M D.faces _).mpr ⟨z.val, hzbdy, rfl⟩)
   -- Final step `j = k - 1`: split `C` into `C_L` and `C_R`.
   obtain ⟨U, W, hC, heu, hmemC, hX₁U, hX₂W, hpath, hUbdy, hWbdy⟩ := hmerge (k - 1) (by omega)
   set C_L : List X := U ++ [hP.rev (k - 1) (by omega)]
@@ -1035,17 +1041,17 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
     omega
   -- Define `K₁` and `K₂` as the face sets of the two orbits.
   let K₁ : Finset (Face M) := D.faces.filter fun f ↦
-    ∃ a : X, (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q₁ ∧ faceOf M a.1 = f
+    ∃ a : X, (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q₁ ∧ faceOf M a.val = f
   let K₂ : Finset (Face M) := D.faces.filter fun f ↦
-    ∃ a : X, (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q₂ ∧ faceOf M a.1 = f
-  have hmemK₁ : ∀ a : X, faceOf M a.1 ∈ K₁ ↔
+    ∃ a : X, (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q₂ ∧ faceOf M a.val = f
+  have hmemK₁ : ∀ a : X, faceOf M a.val ∈ K₁ ↔
       (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q₁ := by
     intro a
-    simp only [K₁, Finset.mem_filter, a.2, true_and]
+    simp only [K₁, Finset.mem_filter, a.property, true_and]
     constructor
     · rintro ⟨b, hb, hfb⟩
       obtain ⟨n, hn⟩ := ((faceOf_eq_iff M).mp hfb).exists_nat_pow_eq
-      have hpow : ∀ m : ℕ, ((ρ ^ m) b).1 = (M.facePerm ^ m) b.1 := by
+      have hpow : ∀ m : ℕ, ((ρ ^ m) b).val = (M.facePerm ^ m) b.val := by
         intro m; induction m with
         | zero => simp
         | succ m ih => rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply,
@@ -1055,14 +1061,14 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
         Quotient.sound ⟨⟨ρ ^ n, Gk.pow_mem (Subgroup.subset_closure (by simp)) n⟩, hba⟩
       exact hq.trans hb
     · intro ha; exact ⟨a, ha, rfl⟩
-  have hmemK₂ : ∀ a : X, faceOf M a.1 ∈ K₂ ↔
+  have hmemK₂ : ∀ a : X, faceOf M a.val ∈ K₂ ↔
       (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q₂ := by
     intro a
-    simp only [K₂, Finset.mem_filter, a.2, true_and]
+    simp only [K₂, Finset.mem_filter, a.property, true_and]
     constructor
     · rintro ⟨b, hb, hfb⟩
       obtain ⟨n, hn⟩ := ((faceOf_eq_iff M).mp hfb).exists_nat_pow_eq
-      have hpow : ∀ m : ℕ, ((ρ ^ m) b).1 = (M.facePerm ^ m) b.1 := by
+      have hpow : ∀ m : ℕ, ((ρ ^ m) b).val = (M.facePerm ^ m) b.val := by
         intro m; induction m with
         | zero => simp
         | succ m ih => rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply,
@@ -1197,9 +1203,9 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
     have hbout_X₁ : b_out ∈ X₁ :=
       pow_psi_mem_segment_of_cycle_split D hrot (hP.mem_int P[0] (List.getElem_mem hk))
         hP.endpoints_ne.symm hm_pos hbout_pow hmid
-    have hbout_eq : b_out.1 = b :=
-      D.bdy_fst_inj b_out.1 b hbout_bdy (Finset.mem_filter.mp hb).1 (hbout_fst.trans hfst.symm)
-    have hbout_K₂ : faceOf M b_out.1 ∈ K₂ :=
+    have hbout_eq : b_out.val = b :=
+      D.bdy_fst_inj b_out.val b hbout_bdy (Finset.mem_filter.mp hb).1 (hbout_fst.trans hfst.symm)
+    have hbout_K₂ : faceOf M b_out.val ∈ K₂ :=
       (hmemK₂ b_out).mpr (hCL_orb b_out (List.mem_append_left _ (hX₁U b_out hbout_X₁)))
     rw [hbout_eq] at hbout_K₂
     exact Finset.disjoint_left.mp hdisjK (Finset.mem_filter.mp hb).2 hbout_K₂
@@ -1219,9 +1225,9 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
       pow_psi_mem_segment_of_cycle_split D hrot
         (intDarts_symm (hP.mem_int P[k - 1] (List.getElem_mem (by omega))))
         hP.endpoints_ne hm_pos hbout_pow hmid
-    have hbout_eq : b_out.1 = b :=
-      D.bdy_fst_inj b_out.1 b hbout_bdy (Finset.mem_filter.mp hb).1 (hbout_fst.trans hfst.symm)
-    have hbout_K₁ : faceOf M b_out.1 ∈ K₁ :=
+    have hbout_eq : b_out.val = b :=
+      D.bdy_fst_inj b_out.val b hbout_bdy (Finset.mem_filter.mp hb).1 (hbout_fst.trans hfst.symm)
+    have hbout_K₁ : faceOf M b_out.val ∈ K₁ :=
       (hmemK₁ b_out).mpr (hCR_orb b_out (List.mem_append_left _ (hX₂W b_out hbout_X₂)))
     rw [hbout_eq] at hbout_K₁
     exact Finset.disjoint_left.mp hdisjK hbout_K₁ (Finset.mem_filter.mp hb).2
@@ -1229,66 +1235,66 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
   have hmk_disk : ∀ (K_s : Finset (Face M)) (q_s : MulAction.orbitRel.Quotient Gk X)
       (C_s : List X),
       (∀ f ∈ K_s, f ∈ D.faces) →
-      (∀ a : X, faceOf M a.1 ∈ K_s ↔ (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q_s) →
+      (∀ a : X, faceOf M a.val ∈ K_s ↔ (⟦a⟧ : MulAction.orbitRel.Quotient Gk X) = q_s) →
       K_s.Nonempty → (bdyDarts M K_s).Nonempty →
       IsCycleList ψk C_s →
-      (∀ d ∈ bdyDarts M K_s, ∃ a ∈ C_s, a.1 = d) →
+      (∀ d ∈ bdyDarts M K_s, ∃ a ∈ C_s, a.val = d) →
       (∀ d₁ d₂ : T.Dart,
         d₁ ∈ bdyDarts M K_s → d₂ ∈ bdyDarts M K_s → d₁.fst = d₂.fst → d₁ = d₂) →
       ∃ D_s : Disk M, D_s.faces = K_s := by
     intro K_s q_s C_s hKsub hKiff hKne hbdy_ne hCs hbdy_Cs hbdy_inj
     refine mk_orbit_disk h2 D αk K_s Gk rfl q_s C_s hKsub hKiff hKne hbdy_ne hCs hbdy_Cs
       hbdy_inj fun x ↦ ?_
-    let emb : DartIn M K_s → X := fun z ↦ ⟨z.1, hKsub _ z.2⟩
+    let emb : DartIn M K_s → X := fun z ↦ ⟨z.val, hKsub _ z.property⟩
     have hemb_q : ∀ z : DartIn M K_s, (⟦emb z⟧ : MulAction.orbitRel.Quotient Gk X) = q_s :=
-      fun z ↦ (hKiff (emb z)).mp z.2
+      fun z ↦ (hKiff (emb z)).mp z.property
     apply Subtype.ext
-    by_cases hsymm : faceOf M x.1.symm ∈ K_s
+    by_cases hsymm : faceOf M x.val.symm ∈ K_s
     · rw [intSwap_apply_of_int M K_s x hsymm]
-      have hD_s : faceOf M x.1.symm ∈ D.faces := hKsub _ hsymm
+      have hD_s : faceOf M x.val.symm ∈ D.faces := hKsub _ hsymm
       have hnot_cut : ¬ ∃ r : ℕ, ∃ hr : r < k, emb x = hP.fwd r hr ∨ emb x = hP.rev r hr := by
         rintro ⟨r, hr, h1 | h2'⟩
-        · have h1' : x.1 = P[r] := congrArg (fun z : X ↦ z.1) h1
+        · have h1' : x.val = P[r] := congrArg (fun z : X ↦ z.val) h1
           have hq1 : q_s = q₁ := (hemb_q x).symm.trans (by
             rw [h1]; exact hCR_orb _ (hfwd_CR r hr))
           have hq2 : (⟦hP.rev r hr⟧ : MulAction.orbitRel.Quotient Gk X) = q_s := by
             rw [← hKiff (hP.rev r hr)]
             change faceOf M P[r].symm ∈ K_s; rw [← h1']; exact hsymm
           exact hq_ne (hq1.symm.trans (hq2.symm.trans (hCL_orb _ (hrev_CL r hr))))
-        · have h2'' : x.1 = P[r].symm := congrArg (fun z : X ↦ z.1) h2'
+        · have h2'' : x.val = P[r].symm := congrArg (fun z : X ↦ z.val) h2'
           have hq2 : q_s = q₂ := (hemb_q x).symm.trans (by
             rw [h2']; exact hCL_orb _ (hrev_CL r hr))
           have hq1 : (⟦hP.fwd r hr⟧ : MulAction.orbitRel.Quotient Gk X) = q_s := by
             rw [← hKiff (hP.fwd r hr)]
             change faceOf M P[r] ∈ K_s
-            have : x.1.symm = P[r] := by rw [h2'', Dart.symm_symm]
+            have : x.val.symm = P[r] := by rw [h2'', Dart.symm_symm]
             rw [← this]; exact hsymm
           exact hq_ne ((hq1.trans hq2).symm.trans (hCR_orb _ (hfwd_CR r hr))).symm
       rw [hαk_other (emb x) hnot_cut]
       exact (intSwap_apply_of_int M D.faces (emb x) hD_s).symm
     · rw [intSwap_apply_of_bdy M K_s x hsymm]
-      by_cases hD_s : faceOf M x.1.symm ∈ D.faces
+      by_cases hD_s : faceOf M x.val.symm ∈ D.faces
       · have hcut : ∃ r : ℕ, ∃ hr : r < k, emb x = hP.fwd r hr ∨ emb x = hP.rev r hr := by
           by_contra hno
           have hsame : αk (emb x) = α₀ (emb x) := hαk_other (emb x) hno
-          have hα₀_s : α₀ (emb x) = ⟨x.1.symm, hD_s⟩ :=
+          have hα₀_s : α₀ (emb x) = ⟨x.val.symm, hD_s⟩ :=
             Subtype.ext (intSwap_apply_of_int M D.faces (emb x) hD_s)
-          have hqeq' : (⟦(⟨x.1.symm, hD_s⟩ : X)⟧ : MulAction.orbitRel.Quotient Gk X) = q_s := by
+          have hqeq' : (⟦(⟨x.val.symm, hD_s⟩ : X)⟧ : MulAction.orbitRel.Quotient Gk X) = q_s := by
             rw [← hα₀_s, ← hsame]
             have hstep : (⟦αk (emb x)⟧ : MulAction.orbitRel.Quotient Gk X) = ⟦emb x⟧ :=
               Quotient.sound ⟨⟨αk, Subgroup.subset_closure (by simp)⟩, rfl⟩
             exact hstep.trans (hemb_q x)
-          exact hsymm ((hKiff ⟨x.1.symm, hD_s⟩).mpr hqeq')
-        change (emb x).1 = (αk (emb x)).1
+          exact hsymm ((hKiff ⟨x.val.symm, hD_s⟩).mpr hqeq')
+        change (emb x).val = (αk (emb x)).val
         rcases hcut with ⟨r, hr, h1 | h2'⟩
         · rw [h1, (hαk_cut r hr).1]
         · rw [h2', (hαk_cut r hr).2]
       · by_cases hcut : ∃ r : ℕ, ∃ hr : r < k, emb x = hP.fwd r hr ∨ emb x = hP.rev r hr
-        · change (emb x).1 = (αk (emb x)).1
+        · change (emb x).val = (αk (emb x)).val
           rcases hcut with ⟨r, hr, h1 | h2'⟩
           · rw [h1, (hαk_cut r hr).1]
           · rw [h2', (hαk_cut r hr).2]
-        · change (emb x).1 = (αk (emb x)).1
+        · change (emb x).val = (αk (emb x)).val
           rw [hαk_other (emb x) hcut]
           exact (intSwap_apply_of_bdy M D.faces (emb x) hD_s).symm ▸ rfl
   -- Assemble `D₁` and `D₂`.
@@ -1296,7 +1302,7 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
     ⟨P[0], (hbdy₁_iff P[0]).mpr (Or.inr (List.getElem_mem hk))⟩
   have hD₂_bdy_ne : (bdyDarts M K₂).Nonempty :=
     ⟨P[0].symm, (hbdy₂_iff P[0].symm).mpr (Or.inr (by simp))⟩
-  have hD₁_Cs : ∀ d ∈ bdyDarts M K₁, ∃ a ∈ C_R, a.1 = d := by
+  have hD₁_Cs : ∀ d ∈ bdyDarts M K₁, ∃ a ∈ C_R, a.val = d := by
     intro d hd
     rcases (hbdy₁_iff d).mp hd with hdB | hdP
     · obtain ⟨hd_bdy, hd1⟩ := Finset.mem_filter.mp hdB
@@ -1309,19 +1315,19 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
         have hq2 := hCL_orb a (List.mem_append_left _ (hX₁U a haX₁))
         exact hq_ne (((hmemK₁ a).mp hd1).symm.trans hq2)
       · exfalso
-        have hd_eq : d = P[k - 1].symm := congrArg (fun z : X ↦ z.1) harev
+        have hd_eq : d = P[k - 1].symm := congrArg (fun z : X ↦ z.val) harev
         have hint := intDarts_symm (hP.mem_int P[k - 1] (List.getElem_mem (by omega)))
         exact ((mem_bdyDarts_iff M D.faces d).mp hd_bdy).2
           (hd_eq ▸ ((mem_intDarts_iff M D.faces _).mp hint).2)
       · exact ⟨a, List.mem_append_left _ (hX₂W a haX₂), rfl⟩
       · exfalso
-        have hd_eq : d = P[0] := congrArg (fun z : X ↦ z.1) hafwd
+        have hd_eq : d = P[0] := congrArg (fun z : X ↦ z.val) hafwd
         have hint := hP.mem_int P[0] (List.getElem_mem hk)
         exact ((mem_bdyDarts_iff M D.faces d).mp hd_bdy).2
           (hd_eq ▸ ((mem_intDarts_iff M D.faces _).mp hint).2)
     · obtain ⟨r, hr, rfl⟩ := List.getElem_of_mem hdP
       exact ⟨hP.fwd r hr, hfwd_CR r hr, rfl⟩
-  have hD₂_Cs : ∀ d ∈ bdyDarts M K₂, ∃ a ∈ C_L, a.1 = d := by
+  have hD₂_Cs : ∀ d ∈ bdyDarts M K₂, ∃ a ∈ C_L, a.val = d := by
     intro d hd
     rcases (hbdy₂_iff d).mp hd with hdB | hdP
     · obtain ⟨hd_bdy, hd2⟩ := Finset.mem_filter.mp hdB
@@ -1332,7 +1338,7 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
       rcases haC₀ with ((haX₁ | harev) | haX₂) | hafwd
       · exact ⟨a, List.mem_append_left _ (hX₁U a haX₁), rfl⟩
       · exfalso
-        have hd_eq : d = P[k - 1].symm := congrArg (fun z : X ↦ z.1) harev
+        have hd_eq : d = P[k - 1].symm := congrArg (fun z : X ↦ z.val) harev
         have hint := intDarts_symm (hP.mem_int P[k - 1] (List.getElem_mem (by omega)))
         exact ((mem_bdyDarts_iff M D.faces d).mp hd_bdy).2
           (hd_eq ▸ ((mem_intDarts_iff M D.faces _).mp hint).2)
@@ -1340,7 +1346,7 @@ theorem Disk.splitAlongPath {M : PlanarMap T} (h2 : T.IsVertexConnected 2)
         have hq1 := hCR_orb a (List.mem_append_left _ (hX₂W a haX₂))
         exact hq_ne (hq1.symm.trans ((hmemK₂ a).mp hd2))
       · exfalso
-        have hd_eq : d = P[0] := congrArg (fun z : X ↦ z.1) hafwd
+        have hd_eq : d = P[0] := congrArg (fun z : X ↦ z.val) hafwd
         have hint := hP.mem_int P[0] (List.getElem_mem hk)
         exact ((mem_bdyDarts_iff M D.faces d).mp hd_bdy).2
           (hd_eq ▸ ((mem_intDarts_iff M D.faces _).mp hint).2)

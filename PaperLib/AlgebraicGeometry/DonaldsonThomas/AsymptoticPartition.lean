@@ -49,6 +49,11 @@ orbifold Donaldson–Thomas topological vertices over `MvPowerSeries.FormalSerie
   `AlgebraicGeometry.dtZnVertex`, `AlgebraicGeometry.z2z2Coloring`,
   `AlgebraicGeometry.dtZ2Z2Vertex`, `AlgebraicGeometry.z2z2CycleEquiv`,
   `AlgebraicGeometry.renameFormalSeriesFieldEquiv_dtZ2Z2Vertex_cycle`.
+
+## References
+
+* Yijie Lin, *On the 1-leg Donaldson-Thomas $\mathbb{Z}_2\times\mathbb{Z}_2$-vertex*,
+  arXiv:2512.24196 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -617,7 +622,7 @@ private lemma finset_sum_single_apply {α G : Type*} [DecidableEq G] (s : Finset
   induction s using Finset.induction with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.filter_insert]
+    rw [Finset.sum_insert ha, add_apply, ih, Finset.filter_insert]
     split_ifs with h <;> simp [h, ha, add_comm]
 /-- Multidegree `G →₀ ℕ` of extra-cell colors of `π` under `K : (ℕ × ℕ × ℕ) → G`. -/
 noncomputable def extraColorFinsupp {G : Type*} (K : (ℕ × ℕ × ℕ) → G)
@@ -651,7 +656,7 @@ noncomputable def renormCount {G : Type*} (K : (ℕ × ℕ × ℕ) → G)
 /-- Evaluation of `renormCount` as a `finsum` over `{x ∈ π // K x = g}`. -/
 theorem renormCount_eq_finsum {G : Type*} (K : (ℕ × ℕ × ℕ) → G)
     (π : Asymptotic3DPartition ξ μ ν) (g : G) :
-    π.renormCount K g = ∑ᶠ x : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g}, boxWeight ξ μ ν x.1 := by
+    π.renormCount K g = ∑ᶠ x : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g}, boxWeight ξ μ ν x.val := by
   classical
   let s := (doubleTripleLegFinset ξ μ ν ∪ π.extraCells).filter fun x ↦ K x = g
   have hs_mem {x : ℕ × ℕ × ℕ} (hx : x ∈ s) : x ∈ π ∧ K x = g := by
@@ -660,17 +665,17 @@ theorem renormCount_eq_finsum {G : Type*} (K : (ℕ × ℕ × ℕ) → G)
       Finset.mem_coe.mpr hmem
     rw [π.coe_doubleTripleLegFinset_union_extraCells] at hset; exact ⟨hset.1, hcol⟩
   let sSub : Finset {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g} :=
-    s.attach.image fun x ↦ ⟨x.1, hs_mem x.2⟩
+    s.attach.image fun x ↦ ⟨x.val, hs_mem x.property⟩
   have hsupp : Function.support
-      (fun x : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g} ↦ boxWeight ξ μ ν x.1) ⊆
+      (fun x : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g} ↦ boxWeight ξ μ ν x.val) ⊆
       (sSub : Set {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g}) := fun ⟨x, hxπ, hxg⟩ hx ↦ by
     rw [Function.mem_support] at hx; rw [Finset.mem_coe, Finset.mem_image]
     have hxs : x ∈ s := Finset.mem_filter.mpr ⟨by
       rw [← Finset.mem_coe, π.coe_doubleTripleLegFinset_union_extraCells]; exact ⟨hxπ, hx⟩, hxg⟩
     exact ⟨⟨x, hxs⟩, Finset.mem_attach _ _, rfl⟩
   have hinj : Set.InjOn (fun x : {x : ℕ × ℕ × ℕ // x ∈ s} ↦
-      (⟨x.1, hs_mem x.2⟩ : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g})) ↑s.attach :=
-    fun x₁ _ x₂ _ h ↦ Subtype.ext (congrArg (fun u : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g} ↦ u.1) h)
+      (⟨x.val, hs_mem x.property⟩ : {x : ℕ × ℕ × ℕ // x ∈ π ∧ K x = g})) ↑s.attach :=
+    fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun u : {x // x ∈ π ∧ K x = g} ↦ u.val) h)
   rw [finsum_eq_sum_of_support_subset _ hsupp, show sSub = s.attach.image _ from rfl,
     Finset.sum_image hinj, Finset.sum_attach, renormCount]
 /-- Explicit finite-sum formula for `(⊥ : Asymptotic3DPartition ξ μ ν).renormCount K g`. -/
@@ -763,7 +768,7 @@ theorem coords_lt_of_mem_extraCells {π : Asymptotic3DPartition ξ μ ν} {N : �
       ⟨π.mem_of_le (y := (i, j, k)) ⟨Nat.sub_le i m, le_rfl, le_rfl⟩ hπ, ?_⟩
     rw [mem_legUnion]; dsimp only; rintro (h1 | h2 | h3)
     · exact hnot (Or.inl h1)
-    · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)] at h2; omega
+    · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)] at h2; omega
     · have := ν.rowLen_anti 0 j (Nat.zero_le j); omega
   · by_contra hge; have hj := not_lt.mp hge
     have := le_max_left (ξ.rowLen 0) (ν.colLen 0); have := le_max_right (ξ.rowLen 0) (ν.colLen 0)
@@ -774,7 +779,7 @@ theorem coords_lt_of_mem_extraCells {π : Asymptotic3DPartition ξ μ ν} {N : �
     rw [mem_legUnion]; dsimp only; rintro (h1 | h2 | h3)
     · have := ξ.rowLen_anti 0 k (Nat.zero_le k); omega
     · exact hnot (Or.inr (Or.inl h2))
-    · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)] at h3; omega
+    · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)] at h3; omega
   · by_contra hge; have hk := not_lt.mp hge
     have := le_max_left (ξ.colLen 0) (μ.rowLen 0); have := le_max_right (ξ.colLen 0) (μ.rowLen 0)
     refine not_le_card_extraCells_of_ray hcard (fun m ↦ (i, j, k - m)) (fun m₁ hm₁ m₂ hm₂ hm ↦ by
@@ -782,7 +787,7 @@ theorem coords_lt_of_mem_extraCells {π : Asymptotic3DPartition ξ μ ν} {N : �
       have := congrArg (fun p ↦ p.2.2) hm; dsimp only at this; omega) fun m hm ↦
       ⟨π.mem_of_le (y := (i, j, k)) ⟨le_rfl, le_rfl, Nat.sub_le k m⟩ hπ, ?_⟩
     rw [mem_legUnion]; dsimp only; rintro (h1 | h2 | h3)
-    · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)] at h1; omega
+    · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)] at h1; omega
     · have := μ.rowLen_anti 0 i (Nat.zero_le i); omega
     · exact hnot (Or.inr (Or.inr h3))
 /-- **Finiteness of bounded-extra-volume asymptotic partitions**. -/
@@ -794,8 +799,8 @@ theorem finite_card_extraCells_le (ξ μ ν : YoungDiagram) (N : ℕ) :
   have : Finite {π : Asymptotic3DPartition ξ μ ν | π.extraCells.card ≤ N} :=
     Finite.of_injective
       (fun (π : {π : Asymptotic3DPartition ξ μ ν | π.extraCells.card ≤ N}) ↦
-        (⟨π.1.extraCells, Finset.mem_powerset.mpr fun x hx ↦ by
-          obtain ⟨h1, h2, h3⟩ := coords_lt_of_mem_extraCells π.2 hx
+        (⟨π.val.extraCells, Finset.mem_powerset.mpr fun x hx ↦ by
+          obtain ⟨h1, h2, h3⟩ := coords_lt_of_mem_extraCells π.property hx
           exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr h1,
             Finset.mem_product.mpr ⟨Finset.mem_range.mpr h2, Finset.mem_range.mpr h3⟩⟩⟩ :
           B.powerset))
@@ -896,7 +901,7 @@ private lemma colHeight_sliceRay_eq_zero_of_le (π : Asymptotic3DPartition ξ μ
   · rw [mem_legUnion] at hleg; dsimp only at hleg; rcases hleg with h1 | h2 | h3
     · have := le_max_left (ξ.rowLen 0) (ν.colLen 0); omega
     · have := le_max_left (μ.colLen 0) (ν.rowLen 0)
-      rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)] at h2; omega
+      rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)] at h2; omega
     · exact ν.not_memBCY_sliceRay m r (YoungDiagram.memBCY_iff.mpr h3)
   · have hlt := (coords_lt_of_mem_extraCells le_rfl (mem_extraCells.mpr ⟨h0, hleg⟩)).1; omega
 /-- **The $m$-th diagonal slice** $\eta_{-m}(\pi)$ of `π : Asymptotic3DPartition ξ μ ν` outside
@@ -904,15 +909,16 @@ private lemma colHeight_sliceRay_eq_zero_of_le (π : Asymptotic3DPartition ξ μ
 noncomputable def diagSlice (π : Asymptotic3DPartition ξ μ ν) (m : ℤ) : YoungDiagram :=
   let R := max (max (ξ.rowLen 0) (ν.colLen 0)) (max (μ.colLen 0) (ν.rowLen 0)) + π.extraCells.card
   YoungDiagram.ofRowLensFin
-    (fun r : Fin R ↦ π.colHeight (ν.sliceRay m r.1).1 (ν.sliceRay m r.1).2)
+    (fun r : Fin R ↦ π.colHeight (ν.sliceRay m r.val).1 (ν.sliceRay m r.val).2)
     (fun r₁ _ hr ↦ colHeight_anti (Nat.add_le_add_left hr _) (Nat.add_le_add_left hr _)
-      (ν.not_memBCY_sliceRay m r₁.1))
+      (ν.not_memBCY_sliceRay m r₁.val))
 @[simp, grind =] theorem rowLen_diagSlice (π : Asymptotic3DPartition ξ μ ν) (m : ℤ) (r : ℕ) :
     (π.diagSlice m).rowLen r = π.colHeight (ν.sliceRay m r).1 (ν.sliceRay m r).2 := by
   let R := max (max (ξ.rowLen 0) (ν.colLen 0)) (max (μ.colLen 0) (ν.rowLen 0)) + π.extraCells.card
-  have hanti : Antitone (fun u : Fin R ↦ π.colHeight (ν.sliceRay m u.1).1 (ν.sliceRay m u.1).2) :=
+  have hanti :
+      Antitone (fun u : Fin R ↦ π.colHeight (ν.sliceRay m u.val).1 (ν.sliceRay m u.val).2) :=
     fun r₁ _ hr ↦ colHeight_anti (Nat.add_le_add_left hr _) (Nat.add_le_add_left hr _)
-      (ν.not_memBCY_sliceRay m r₁.1)
+      (ν.not_memBCY_sliceRay m r₁.val)
   change (YoungDiagram.ofRowLensFin _ hanti).rowLen r = _
   by_cases hr : r < R
   · exact YoungDiagram.rowLen_ofRowLensFin _ hanti ⟨r, hr⟩
@@ -966,7 +972,7 @@ theorem isDiagSliceChain_diagSlice (π : Asymptotic3DPartition ξ μ ν) :
       · rw [mem_legUnion] at hleg; dsimp only at hleg; rcases hleg with h1 | h2 | h3
         · rw [YoungDiagram.rowLen_transpose]
           exact YoungDiagram.mem_iff_lt_colLen.mp (YoungDiagram.mem_iff_lt_rowLen.mpr h1)
-        · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le hμ0] at h2; omega
+        · rw [YoungDiagram.rowLen_eq_zero_iff.mpr hμ0] at h2; omega
         · have := ν.rowLen_anti 0 r (Nat.zero_le r); omega
       · have hlt := (coords_lt_of_mem_extraCells le_rfl (mem_extraCells.mpr ⟨hk, hleg⟩)).1
         dsimp only at hlt; omega
@@ -984,7 +990,7 @@ theorem isDiagSliceChain_diagSlice (π : Asymptotic3DPartition ξ μ ν) :
       · rw [mem_legUnion] at hleg; dsimp only at hleg; rcases hleg with h1 | h2 | h3
         · have := ξ.rowLen_anti 0 k (Nat.zero_le k); omega
         · exact h2
-        · rw [YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)] at h3; omega
+        · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)] at h3; omega
       · have hlt := (coords_lt_of_mem_extraCells le_rfl (mem_extraCells.mpr ⟨hk, hleg⟩)).2.1
         dsimp only at hlt; omega
     · exact fun hk ↦ π.leg2_subset ((mem_legCylinder2 (x := (r, (-m).toNat + r, k))).mpr hk)
@@ -1150,7 +1156,7 @@ signed-interlacing chains `IsDiagSliceChain ξ μ ν`. -/
 noncomputable def diagSliceEquiv (ξ μ ν : YoungDiagram) :
     Asymptotic3DPartition ξ μ ν ≃ {η : ℤ → YoungDiagram // IsDiagSliceChain ξ μ ν η} where
   toFun π := ⟨π.diagSlice, π.isDiagSliceChain_diagSlice⟩
-  invFun η := ofDiagSliceChain η.1 η.2
+  invFun η := ofDiagSliceChain η.val η.property
   left_inv π := by
     ext ⟨i, j, k⟩
     change ((i, j, k) ∈ sliceChainCells ν π.diagSlice) ↔ (i, j, k) ∈ π
@@ -1161,9 +1167,9 @@ noncomputable def diagSliceEquiv (ξ μ ν : YoungDiagram) :
   right_inv η := Subtype.ext <| funext fun m ↦ YoungDiagram.rowLen_injective <| funext fun r ↦ by
     rw [rowLen_diagSlice]
     exact colHeight_eq_of_mem_iff (ν.not_memBCY_sliceRay m r)
-      (mem_sliceChainCells_sliceRay ν η.1 m r)
+      (mem_sliceChainCells_sliceRay ν η.val m r)
 @[simp] theorem diagSliceEquiv_apply (π : Asymptotic3DPartition ξ μ ν) (m : ℤ) :
-    (diagSliceEquiv ξ μ ν π).1 m = π.diagSlice m := by rfl
+    (diagSliceEquiv ξ μ ν π).val m = π.diagSlice m := by rfl
 end DiagonalSlicing
 
 end Asymptotic3DPartition

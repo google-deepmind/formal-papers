@@ -11,6 +11,7 @@ public import PaperLib.Analysis.Fredholm.EssentialSpectrum
 public import TauCeti.Analysis.Fourier.Hardy.Multiplier
 public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -90,6 +91,9 @@ convergent iteration.
   composition operators on H²*, *Acta Sci. Math. (Szeged)* **82**, 221–234.
 - Joel H. Shapiro (1993), *Composition Operators and Classical Function Theory*, Springer,
   `doi:10.1007/978-1-4612-0887-7`.
+* Jessica Doctor, Timothy Hodges, Scott Kaschner, Alexander McFarland, Derek Thompson, *Spectra
+  of Weighted Composition Operators with Quadratic Symbols*, arXiv:2111.07853 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,9 +189,10 @@ private lemma sum_norm_sq_taylor_le_circleAverage {f : ℂ → ℂ}
           mul_zero]]
     rw [innerSL_apply_apply, inner_smul_right (𝕜 := ℂ) (E := HardySpace),
       inner_self_eq_one_of_norm_eq_one (hardyBasis.orthonormal.1 n), mul_one]
-  let g : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • fourier (n : ℤ)
+  let g : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • AddCircle.fourier (n : ℤ)
   have hg_sum : Summable g :=
-    Summable.of_norm_bounded hsum_abs fun n ↦ by rw [norm_smul, fourier_norm, mul_one, hnorm_c]
+    Summable.of_norm_bounded hsum_abs fun n ↦ by rw [norm_smul, AddCircle.fourier_norm, mul_one,
+        hnorm_c]
   have hu_coe : (u : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ (∑' n : ℕ, g n) := by
     rw [← hardySubmodule.subtypeL_apply, ContinuousLinearMap.map_tsum _ hu_sum,
@@ -203,9 +208,9 @@ private lemma sum_norm_sq_taylor_le_circleAverage {f : ℂ → ℂ}
       rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0,
         Circle.norm_coe, mul_one]
       exact hr1
-    refine (ContinuousMap.tsum_apply hg_sum t).symm.trans
+    refine (tsum_apply hg_sum t).trans
       ((tsum_congr fun n ↦ ?_).trans (Complex.taylorSeries_eq_on_ball' hrt hf))
-    simp only [g, c, b, sub_zero, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply,
+    simp only [g, c, b, sub_zero, smul_apply, smul_eq_mul, AddCircle.fourier_apply,
       natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow, div_eq_inv_mul]
     ring
   have hu_norm : ‖u‖ ^ 2 = Real.circleAverage (fun z ↦ ‖f z‖ ^ 2) 0 r := by
@@ -288,10 +293,11 @@ private lemma diskFunction_analyticToeplitzFun (ψ : ℂ → ℂ)
     hψ.1.mul x.differentiableOn_diskFunction
   rw [diskFunction_def]
   have hcoeff : ∀ n : ℕ,
-      fourierCoeff ((analyticToeplitzFun ψ hψ x : HardySpace) :
+      AddCircle.fourierCoeff ((analyticToeplitzFun ψ hψ x : HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) =
       iteratedDeriv n (ψ * x.diskFunction) 0 / (n.factorial : ℂ) := fun n ↦ by
     rw [← hardyBasis_repr, analyticToeplitzFun, LinearIsometryEquiv.apply_symm_apply]
+    rfl
   simp_rw [hcoeff]
   simpa only [sub_zero, div_eq_inv_mul, Pi.mul_apply] using
     Complex.taylorSeries_eq_on_ball' hz hmul_diff
@@ -450,7 +456,7 @@ theorem adjoint_analyticToeplitz_reproducingKernel {ψ : ℂ → ℂ}
       starRingEnd ℂ (ψ w) • reproducingKernel w := by
   refine ext_inner_right ℂ fun x ↦ ?_
   rw [ContinuousLinearMap.adjoint_inner_left, inner_reproducingKernel,
-    diskFunction_analyticToeplitz hψ x w.2,
+    diskFunction_analyticToeplitz hψ x w.property,
     inner_smul_left (𝕜 := ℂ) (E := HardySpace), RingHomCompTriple.comp_apply, RingHom.id_apply,
     inner_reproducingKernel]
 
@@ -492,7 +498,7 @@ theorem norm_analyticToeplitz_eq {ψ : ℂ → ℂ}
 `TauCeti.toeplitz (fourierLp ∞ 1)` on `HardySpace`. -/
 theorem analyticToeplitz_id_eq_toeplitz_fourierLp_one :
     analyticToeplitz (fun z : ℂ ↦ z) Complex.isBoundedHolomorphicOn_id_ball =
-      TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) := by
+      TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) := by
   refine ContinuousLinearMap.ext_on
     (Submodule.dense_iff_topologicalClosure_eq_top.2 hardyBasis.dense_span) ?_
   rintro _ ⟨n, rfl⟩
@@ -507,9 +513,9 @@ private lemma diskFunction_toeplitz_apply
     {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     (TauCeti.toeplitz a x).diskFunction z =
       (TauCeti.toeplitz a (hardyBasis 0)).diskFunction z * x.diskFunction z := by
-  let S : HardySpace →L[ℂ] HardySpace := TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)
+  let S : HardySpace →L[ℂ] HardySpace := TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hS1 : ∀ y : HardySpace, (S y).diskFunction z = z * y.diskFunction z := fun y ↦ by
-    change (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1) y).diskFunction z = _
+    change (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) y).diskFunction z = _
     rw [← analyticToeplitz_id_eq_toeplitz_fourierLp_one, diskFunction_analyticToeplitz _ y hz]
   have hS_pow : ∀ (n : ℕ) (y : HardySpace),
       ((S ^ n) y).diskFunction z = z ^ n * y.diskFunction z := fun n ↦ by
@@ -687,7 +693,7 @@ theorem adjoint_weightedCompositionOp_reproducingKernel {ψ : ℂ → ℂ}
     (hφdiff : DifferentiableOn ℂ φ (ball 0 1)) (hφmaps : MapsTo φ (ball 0 1) (ball 0 1))
     (w : ball (0 : ℂ) 1) :
     (weightedCompositionOp ψ hψ φ hφdiff hφmaps).adjoint (reproducingKernel w) =
-      starRingEnd ℂ (ψ w) • reproducingKernel ⟨φ w, hφmaps w.2⟩ := by
+      starRingEnd ℂ (ψ w) • reproducingKernel ⟨φ w, hφmaps w.property⟩ := by
   rw [weightedCompositionOp_def, ContinuousLinearMap.adjoint_comp,
     ContinuousLinearMap.comp_apply, adjoint_analyticToeplitz_reproducingKernel, map_smul,
     adjoint_compositionOp_reproducingKernel]
@@ -1333,7 +1339,7 @@ theorem cowenKoThompsonTian_uci_spectra {ψ : ℂ → ℂ}
   ⟨closure_mono (pointSpectrum_smul_compositionOp_subset_approximatePointSpectrum hψ hφdiff
       hφmaps huci hcont hψa),
     closure_minimal (ContinuousLinearMap.approximatePointSpectrum_subset_spectrum _)
-      (spectrum.isClosed _),
+      (spectrum.isClosed ℂ _),
     spectrum_weightedCompositionOp_subset hψ hφdiff hφmaps huci hcont⟩
 
 /-- **Spectral equality under dense point spectrum**: if `φ^[n] → a` uniformly on `ball 0 1`,

@@ -62,6 +62,11 @@ square blocks `Matrix.prodBlock A i j : Matrix ι ι 𝕜`, this module develops
   `Matrix.l2_opNorm_inv_le_inv_sqrt_of_pos_le_blockDomMargin`,
   `Matrix.l2_opNorm_inv_le_of_pos_le_blockDomMargin`,
   `Matrix.IsHermitian.l2_opNorm_inv_le_of_pos_le_blockRowDomMargin`.
+
+## References
+
+* Ernesto Araya, Hemant Tyagi, *Matching correlated VAR time series*, arXiv:2511.18553 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -759,7 +764,7 @@ theorem blockL2SumNorm_nonneg (x : α × ι → 𝕜) : 0 ≤ blockL2SumNorm x :
   refine le_antisymm ?_ (blockL2MaxNorm_nonneg 0)
   rw [blockL2MaxNorm_def]
   exact (NNReal.coe_le_coe.mpr (Finset.sup_le (a := (0 : ℝ≥0)) fun i _ ↦
-    le_of_eq <| Subtype.ext <| by
+    NNReal.coe_le_coe.mp <| le_of_eq <| by
       change ‖blockSlice (0 : α × ι → 𝕜) i‖ = 0
       rw [show blockSlice (0 : α × ι → 𝕜) i = 0 from rfl, norm_zero])).trans_eq NNReal.coe_zero
 
@@ -784,8 +789,8 @@ private lemma blockL2MaxNorm_le_iff (x : α × ι → 𝕜) {R : ℝ} :
   refine ⟨fun h ↦ ⟨(blockL2MaxNorm_nonneg x).trans h,
       fun i ↦ (norm_blockSlice_le_blockL2MaxNorm x i).trans h⟩, fun ⟨hR, hi⟩ ↦ ?_⟩
   rw [blockL2MaxNorm_def]
-  exact NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦
-    show (_ : ℝ≥0) ≤ ⟨R, hR⟩ from Subtype.mk_le_mk.mpr (hi i))
+  refine NNReal.coe_le_coe.mpr (Finset.sup_le (a := (⟨R, hR⟩ : ℝ≥0)) fun i _ ↦ ?_)
+  exact NNReal.coe_le_coe.mp (hi i)
 
 @[simp, grind =] theorem blockL2MaxNorm_smul (c : 𝕜) (x : α × ι → 𝕜) :
     blockL2MaxNorm (c • x) = ‖c‖ * blockL2MaxNorm x := by

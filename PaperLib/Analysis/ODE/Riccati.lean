@@ -42,6 +42,11 @@ Weyl–Cartan invariance of `Field.crossRatio` of any four solutions with Möbiu
   `ODE.isRiccatiSol_neg_tanh`, `ODE.crossRatio_inv_add_const_Ici`,
   `ODE.not_isRiccatiSol_zero_zero_one_id`: domain-authentic blowup, global, and cross-ratio
   witnesses.
+
+## References
+
+* Bjørn Jensen, *A novel isospectral deformation chain in supersymmetric quantum mechanics*,
+  arXiv:1208.1243 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

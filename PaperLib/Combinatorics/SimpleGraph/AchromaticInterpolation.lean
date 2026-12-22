@@ -30,6 +30,11 @@ chromatic-achromatic interval.
   `SimpleGraph.achromaticNumber_cycleGraph_four`,
   `SimpleGraph.achromaticNumber_pathGraph_four`,
   `SimpleGraph.achromaticNumber_top_fin_three`.
+
+## References
+
+* Mirko Horňák, *The achromatic number of $K_6\square K_q$ equals $2q+3$ if $q\ge41$ is odd*,
+  arXiv:2009.06955 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,22 +179,25 @@ private lemma completeColorable_iff_exists_indepPartition {V : Type*} [Finite V]
   · rintro ⟨P, hcomp, hcard⟩
     let e : P.parts ≃ Fin n := Fintype.equivFinOfCardEq (by simpa using hcard)
     let partOf (v : V) : P.parts := ⟨(P.cover v).choose, (P.cover v).choose_spec.1⟩
-    have hmem : ∀ v : V, v ∈ (partOf v).1 := fun v ↦ (P.cover v).choose_spec.2
+    have hmem : ∀ v : V, v ∈ (partOf v).val := fun v ↦ (P.cover v).choose_spec.2
     have hpart_eq : ∀ {v : V} {C : Finset V} (hC : C ∈ P.parts), v ∈ C →
-        partOf v = ⟨C, hC⟩ := fun hC hv ↦ Subtype.ext (P.eq_of_mem (partOf _).2 hC (hmem _) hv)
+        partOf v = ⟨C, hC⟩ :=
+          fun hC hv ↦ Subtype.ext (P.eq_of_mem (partOf _).property hC (hmem _) hv)
     let c : G.Coloring (Fin n) := Coloring.mk (fun v ↦ e (partOf v)) fun {u v} hadj hcol ↦
-      P.indep (partOf u).1 (partOf u).2 (hmem u) (e.injective hcol ▸ hmem v)
+      P.indep (partOf u).val (partOf u).property (hmem u) (e.injective hcol ▸ hmem v)
         (G.ne_of_adj hadj) hadj
     refine ⟨c, fun a ↦ ?_, fun a b hab ↦ ?_⟩
-    · obtain ⟨v, hv⟩ := P.nonempty (e.symm a).1 (e.symm a).2
+    · obtain ⟨v, hv⟩ := P.nonempty (e.symm a).val (e.symm a).property
       exact ⟨v, by
-        change e (partOf v) = a; rw [hpart_eq (e.symm a).2 hv]; exact e.apply_symm_apply a⟩
-    · have hne : (e.symm a).1 ≠ (e.symm b).1 :=
+        change e (partOf v) = a; rw [hpart_eq (e.symm a).property hv]; exact e.apply_symm_apply a⟩
+    · have hne : (e.symm a).val ≠ (e.symm b).val :=
         fun h ↦ hab <| by simpa using congrArg e (Subtype.ext h)
-      obtain ⟨u, hu, v, hv, hadj⟩ := hcomp _ (e.symm a).2 _ (e.symm b).2 hne
+      obtain ⟨u, hu, v, hv, hadj⟩ := hcomp _ (e.symm a).property _ (e.symm b).property hne
       exact ⟨u, v, hadj,
-        by change e (partOf u) = a; rw [hpart_eq (e.symm a).2 hu]; exact e.apply_symm_apply a,
-        by change e (partOf v) = b; rw [hpart_eq (e.symm b).2 hv]; exact e.apply_symm_apply b⟩
+        by change e (partOf u) =
+          a; rw [hpart_eq (e.symm a).property hu]; exact e.apply_symm_apply a,
+        by change e (partOf v) =
+          b; rw [hpart_eq (e.symm b).property hv]; exact e.apply_symm_apply b⟩
 
 private lemma IndepPartition.disjoint_erase_subset {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     (P : IndepPartition G) {C A : Finset V} (hC : C ∈ P.parts) (hAC : A ⊆ C) :
@@ -535,13 +543,14 @@ private lemma finish_with_anchor {V : Type*} [Finite V] {G : SimpleGraph V} {r m
     · exact hP.1 S₁ (hR_sub h₁R) S₂ (hR_sub h₂R) hneS
   obtain ⟨P', hP'_comp, hP'_pot, hP'_coarse⟩ := exists_complete_coarsening g P₀
   let φ : T → P'.parts := fun S ↦
-    ⟨(hP'_coarse S.1 (hT_sub S.2)).choose, (hP'_coarse S.1 (hT_sub S.2)).choose_spec.1⟩
+    ⟨(hP'_coarse S.val (hT_sub S.property)).choose,
+      (hP'_coarse S.val (hT_sub S.property)).choose_spec.1⟩
   have hφ_inj : Function.Injective φ := fun S₁ S₂ heq ↦ by
     by_contra hne
-    exact not_hasEdge_of_isIndepSet (P'.indep _ (φ S₁).2)
-      (hP'_coarse S₁.1 (hT_sub S₁.2)).choose_spec.2
-      (congrArg Subtype.val heq ▸ (hP'_coarse S₂.1 (hT_sub S₂.2)).choose_spec.2)
-      (hT_edges S₁.1 S₁.2 S₂.1 S₂.2 fun h ↦ hne (Subtype.ext h))
+    exact not_hasEdge_of_isIndepSet (P'.indep _ (φ S₁).property)
+      (hP'_coarse S₁.val (hT_sub S₁.property)).choose_spec.2
+      (congrArg Subtype.val heq ▸ (hP'_coarse S₂.val (hT_sub S₂.property)).choose_spec.2)
+      (hT_edges S₁.val S₁.property S₂.val S₂.property fun h ↦ hne (Subtype.ext h))
   have hcard_le : T.card ≤ P'.parts.card := by simpa using Fintype.card_le_of_injective φ hφ_inj
   have hm_pred_le : m - 1 ≤ P'.parts.card :=
     (Nat.sub_le_sub_right hP.2.1 1).trans (hT_card.trans hcard_le)
@@ -734,12 +743,12 @@ theorem completeColorable_pred_of_colorable {V : Type*} [Finite V] {G : SimpleGr
   by_contra hnot
   obtain ⟨g⟩ := hr
   obtain ⟨P, hP⟩ := exists_optimal_complete_partition g hm
-  let rep : P.parts → Fin r := fun C ↦ g (P.nonempty C.1 C.2).choose
+  let rep : P.parts → Fin r := fun C ↦ g (P.nonempty C.val C.property).choose
   have hcard_lt : Fintype.card (Fin r) < Fintype.card P.parts := by
     simpa using lt_of_lt_of_le hrm hP.2.1
   obtain ⟨C₁p, C₂p, hne_p, hcol_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt rep hcard_lt
-  let C₁ := C₁p.1; let C₂ := C₂p.1
-  have h₁ : C₁ ∈ P.parts := C₁p.2; have h₂ : C₂ ∈ P.parts := C₂p.2
+  let C₁ := C₁p.val; let C₂ := C₂p.val
+  have h₁ : C₁ ∈ P.parts := C₁p.property; have h₂ : C₂ ∈ P.parts := C₂p.property
   have hne : C₁ ≠ C₂ := fun h ↦ hne_p (Subtype.ext h)
   let j : Fin r := rep C₁p
   let A₁ := C₁.filter (fun v ↦ g v = j); let B₁ := C₁.filter (fun v ↦ g v ≠ j)

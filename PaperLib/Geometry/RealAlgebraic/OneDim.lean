@@ -5,6 +5,7 @@ public import TauCeti.Geometry.RealAlgebraic.Nash.Basic
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Function
 
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.Geometry.RealAlgebraic.Nash.Implicit
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Components
@@ -84,7 +85,7 @@ theorem IsFiniteUnionOfPointsAndIntervals.exists_isLUB {M : Type*} [LinearOrder 
   let bOf : ∀ I, I ∈ ℐne → M := fun I hImem ↦
     Exists.choose (hI_ub I (hℐ.mem_toFinset.mp (Finset.mem_filter.mp hImem).1)
       (Finset.mem_filter.mp hImem).2)
-  let E : Finset M := hP.toFinset ∪ ℐne.attach.image fun x ↦ bOf x.1 x.2
+  let E : Finset M := hP.toFinset ∪ ℐne.attach.image fun x ↦ bOf x.val x.property
   have hE_ne : E.Nonempty := by
     rcases hne with ⟨x, hxP | ⟨I, hImem, hxI⟩⟩
     · exact ⟨x, Finset.mem_union_left _ (hP.mem_toFinset.mpr hxP)⟩
@@ -559,9 +560,9 @@ private lemma cad_continuity_step {D : Set ℝ} {f : ℝ → ℝ}
     obtain ⟨g, hg_cont, hgE⟩ := h𝒞.exists_continuous_cons_mem hE.1
     have hf_on : ContinuousOn f (emb ⁻¹' (Fin.tail '' E)) := by
       rw [continuousOn_iff_continuous_domRestrict]
-      refine (hg_cont.comp (Continuous.subtype_mk (hemb.comp continuous_subtype_val)
-        fun s ↦ s.2)).congr fun s ↦ ?_
-      simpa using (hE.2 (hgE ⟨emb s.1, s.2⟩)).2.symm
+      refine (hg_cont.comp (Continuous.subtype_mk (hemb.comp continuous_subtypeVal)
+        fun s ↦ s.property)).congr fun s ↦ ?_
+      simpa using (hE.2 (hgE ⟨emb s.val, s.property⟩)).2.symm
     exact (hf_on.mono interior_subset).continuousAt (isOpen_interior.mem_nhds htInt)
   exact ⟨U, hU_open, iUnion₂_subset fun E hE ↦ interior_subset.trans (hE_base_sub E hE),
     hDU_fin, hU_semi, hf_cont⟩
@@ -586,7 +587,7 @@ private lemma deriv_eval_bivarMvPoly (P : (MvPolynomial (Fin 1) ℝ)[X]) (x : Fi
       (P.derivative.map (MvPolynomial.eval x)).eval y := by
   have hfun : (fun t ↦ MvPolynomial.eval (Sum.elim x (fun _ ↦ t)) (bivarMvPoly P)) =
       fun t ↦ (P.map (MvPolynomial.eval x)).eval t := by ext t; rw [eval_bivarMvPoly]; simp
-  rw [hfun, (P.map (MvPolynomial.eval x)).hasDerivAt y |>.deriv, Polynomial.derivative_map]
+  rw [hfun, Polynomial.deriv, Polynomial.derivative_map]
 
 private lemma finite_not_isNashAt_of_poly_relation (f : ℝ → ℝ) :
     ∀ (d : ℕ) (U : Set ℝ) (P : (MvPolynomial (Fin 1) ℝ)[X]),
@@ -603,7 +604,7 @@ private lemma finite_not_isNashAt_of_poly_relation (f : ℝ → ℝ) :
     · subst hd0
       have hU_empty : U = ∅ := by
         by_contra hne
-        obtain ⟨t₀, ht₀⟩ := nonempty_iff_ne_empty.mpr hne
+        obtain ⟨t₀, ht₀⟩ := ne_empty_iff_nonempty.mp hne
         have hp_eq : P = Polynomial.C (P.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hPdeg
         have hc0_ne : P.coeff 0 ≠ 0 := fun hc0 ↦ hP0 (by rw [hp_eq, hc0, map_zero])
         obtain ⟨x, hxU, hx_ne⟩ := ((P.coeff 0).dense_setOf_eval_ne_zero hc0_ne

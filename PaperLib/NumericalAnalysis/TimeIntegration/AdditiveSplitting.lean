@@ -82,6 +82,8 @@ Vabishchevich. All results in this module are proved unconditionally under stand
 - W. Hundsdorfer and J. G. Verwer, *Numerical Solution of Time-Dependent
   Advection-Diffusion-Reaction Equations*, Springer-Verlag, Berlin, 2003,
   doi:10.1007/978-3-662-09017-6.
+* Petr N. Vabishchevich, *Decoupling technology for systems of evolutionary equations*,
+  arXiv:2408.13553 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -584,14 +586,15 @@ full-step state `w^n`. -/
 @[expose] def IsComponentwiseSplittingScheme {p : ℕ} (A_comp : Fin p → (E →L[ℝ] E))
     (τ σ : ℝ) (w : ℕ → E) : Prop :=
   ∀ (n : ℕ) (α : Fin p),
-    IsWeightedTwoLevelStep 1 (A_comp α) τ σ (w (n * p + α.1)) (w (n * p + α.1 + 1))
+    IsWeightedTwoLevelStep 1 (A_comp α) τ σ (w (n * p + α.val)) (w (n * p + α.val + 1))
 
 /-- Equivalence characterization of `IsComponentwiseSplittingScheme`. -/
 theorem isComponentwiseSplittingScheme_def {p : ℕ} (A_comp : Fin p → (E →L[ℝ] E))
     (τ σ : ℝ) (w : ℕ → E) :
     IsComponentwiseSplittingScheme A_comp τ σ w ↔
       ∀ (n : ℕ) (α : Fin p),
-        IsWeightedTwoLevelStep 1 (A_comp α) τ σ (w (n * p + α.1)) (w (n * p + α.1 + 1)) := Iff.rfl
+        IsWeightedTwoLevelStep 1 (A_comp α) τ σ (w (n * p + α.val)) (w (n * p + α.val + 1)) :=
+            Iff.rfl
 
 /-- Single full-step norm contraction `‖w ((n + 1) * p)‖ ≤ ‖w (n * p)‖` for the componentwise
 splitting scheme. -/

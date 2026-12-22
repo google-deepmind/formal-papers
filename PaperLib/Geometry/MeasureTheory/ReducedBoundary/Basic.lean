@@ -1,7 +1,10 @@
 module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Real
@@ -237,8 +240,8 @@ theorem not_hasLocallyFinitePerimeterOn_harmonicAlternatingIntervals :
   have hpt_mono : Monotone pt := fun i j hij ↦ by
     rcases eq_or_lt_of_le hij with rfl | hlt
     · exact le_rfl
-    have _hi : (i : ℕ) < 2 * K := hm ▸ i.2
-    have _hj : (j : ℕ) < 2 * K := hm ▸ j.2
+    have _hi : (i : ℕ) < 2 * K := hm ▸ i.isLt
+    have _hj : (j : ℕ) < 2 * K := hm ▸ j.isLt
     have hidx : ((2 * M + 2 * K - (j : ℕ) : ℕ) : ℝ) < ((2 * M + 2 * K - (i : ℕ) : ℕ) : ℝ) := by
       exact_mod_cast (by omega : 2 * M + 2 * K - (j : ℕ) < 2 * M + 2 * K - (i : ℕ))
     dsimp only [pt]
@@ -267,7 +270,7 @@ theorem not_hasLocallyFinitePerimeterOn_harmonicAlternatingIntervals :
       (Odd (i : ℕ) → pt i ∉ harmonicAlternatingIntervals) ∧
       Tendsto (fun r ↦ ⨍ y in closedBall (pt i) r, ‖u y - u (pt i)‖) (𝓝[>] 0) (𝓝 0) := by
     set idx : ℕ := 2 * M + 2 * K - (i : ℕ)
-    have hi_lt : (i : ℕ) < 2 * K := hm ▸ i.2
+    have hi_lt : (i : ℕ) < 2 * K := hm ▸ i.isLt
     have hxi_Ioo := hpt_in i
     rcases Nat.even_or_odd (i : ℕ) with heven | hodd
     · have h_ev := heven

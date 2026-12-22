@@ -44,6 +44,8 @@ exact row-multiplicity tracking along bumping paths.
 * D. E. Knuth, *Permutations, matrices, and generalized Young tableaux*, Pacific J. Math. 34
   (1970), 709--727.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1 and Appendix A.2.
+* Bruce E. Sagan, Alexander N. Wilson, *Centralizers in the plactic monoid*, arXiv:2410.20460
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -69,6 +69,8 @@ in the homomorphism preorder (`G' → G` and `G ↛ G'`) with `G' ↛ H`.
   Series B 46(2):133--141, 1989, doi:10.1016/0095-8956(89)90039-7.
 * P. Hell and J. Nešetřil, *Graphs and Homomorphisms*, Oxford University Press, 2004,
   ISBN 978-0-19-852817-3 (Section 3.7).
+* Alexey Barsukov, Mamadou Moustapha Kanté, *Generalisations of Matrix Partitions : Complexity
+  and Obstructions*, arXiv:2107.13809 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,17 +119,17 @@ theorem Hom.mapHyperedge_injective {G : RelStruct ar Bool V} {H : RelStruct ar B
 
 /-- Cyclic successor index `(j + 1) mod m` in `Fin m`. -/
 @[expose] def cycleNext {m : ℕ} (j : Fin m) : Fin m :=
-  ⟨(j.1 + 1) % m, Nat.mod_lt _ (Nat.pos_of_ne_zero (Fin.pos j).ne')⟩
+  ⟨(j.val + 1) % m, Nat.mod_lt _ (Nat.pos_of_ne_zero (Fin.pos j).ne')⟩
 
-@[simp] theorem cycleNext_val {m : ℕ} (j : Fin m) : (cycleNext j).1 = (j.1 + 1) % m := rfl
+@[simp] theorem cycleNext_val {m : ℕ} (j : Fin m) : (cycleNext j).val = (j.val + 1) % m := rfl
 
 /-- For `m ≥ 2`, `cycleNext j ≠ j` for every `j : Fin m`. -/
 theorem cycleNext_ne_self {m : ℕ} (hm : 2 ≤ m) (j : Fin m) : cycleNext j ≠ j := by
   intro heq
-  have hval : (j.1 + 1) % m = j.1 := congrArg Fin.val heq
-  by_cases hlast : j.1 + 1 < m
+  have hval : (j.val + 1) % m = j.val := congrArg Fin.val heq
+  by_cases hlast : j.val + 1 < m
   · rw [Nat.mod_eq_of_lt hlast] at hval; omega
-  · have : j.1 + 1 = m := by omega
+  · have : j.val + 1 = m := by omega
     rw [this, Nat.mod_self] at hval; omega
 
 /-- A Boolean relational structure `G` contains an **incidence cycle** (Berge cycle) of length `m`
@@ -148,7 +150,7 @@ repeated vertex (self-loops); for `m ≥ 2` it captures classical Berge cycles o
 
 /-- Every active tuple appearing in an incidence cycle has arity at least `2`. -/
 theorem two_le_arity_of_ne_fin {k : ℕ} (p q : Fin k) (hpq : p ≠ q) : 2 ≤ k := by
-  have : p.1 ≠ q.1 := fun h ↦ hpq (Fin.ext h)
+  have : p.val ≠ q.val := fun h ↦ hpq (Fin.ext h)
   omega
 
 /-- A length-`1` incidence cycle is equivalently an active tuple with a repeated coordinate. -/
@@ -447,7 +449,7 @@ private theorem card_tuples_fixing_two {W : Type*} [Fintype W] [DecidableEq W] {
       Finset.card_fin]
     omega
   let T : Finset (Fin k → W) := Finset.univ.filter fun t : Fin k → W ↦ t p = u ∧ t q = v
-  let restrict : T → (S → W) := fun t s ↦ t.1 s.1
+  let restrict : T → (S → W) := fun t s ↦ t.val s.val
   have hinj : Injective restrict := by
     rintro ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩ heq
     have h₁ : t₁ p = u ∧ t₁ q = v := (Finset.mem_filter.mp ht₁).2
@@ -537,11 +539,11 @@ private theorem not_hasIncidenceCycle_one_liftStruct {σ : FinSignature} (G : Fi
 
 /-- A candidate short cycle of length `2 ≤ m < L` in the `N`-lift of `G`. -/
 private abbrev ShortCycle {σ : FinSignature} (G : FinRelStruct σ Bool) (N L : ℕ) : Type :=
-  Σ m : { m : Fin L // 2 ≤ m.1 },
-    { d : (Fin m.1.1 → Fin G.numVerts × Fin N) × (Fin m.1.1 → LiftCand G N) //
+  Σ m : { m : Fin L // 2 ≤ m.val },
+    { d : (Fin m.val.val → Fin G.numVerts × Fin N) × (Fin m.val.val → LiftCand G N) //
       Injective d.1 ∧ Injective d.2 ∧
-      ∀ j : Fin m.1.1, d.1 j ∈ Set.range (d.2 j).1.2 ∧
-        d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).1.2 }
+      ∀ j : Fin m.val.val, d.1 j ∈ Set.range (d.2 j).val.2 ∧
+        d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).val.2 }
 
 private noncomputable instance instFintypeShortCycle {σ : FinSignature} (G : FinRelStruct σ Bool)
     (N L : ℕ) : Fintype (ShortCycle G N L) := by
@@ -554,26 +556,26 @@ private noncomputable instance instDecidableEqShortCycle {σ : FinSignature}
 
 private def shortCycleActive {σ : FinSignature} {G : FinRelStruct σ Bool} {N L : ℕ}
     (c : ShortCycle G N L) (ω : LiftCand G N → Bool) : Bool :=
-  decide (∀ j : Fin c.1.1.1, ω (c.2.1.2 j) = true)
+  decide (∀ j : Fin c.1.val.val, ω (c.2.val.2 j) = true)
 
 /-- First edge of a `ShortCycle`, deleted in the alteration step. -/
 private def shortCycleFirstEdge {σ : FinSignature} {G : FinRelStruct σ Bool} {N L : ℕ}
     (c : ShortCycle G N L) : LiftCand G N :=
-  c.2.1.2 ⟨0, by have := c.1.2; omega⟩
+  c.2.val.2 ⟨0, by have := c.1.property; omega⟩
 
 /-- Marked candidate edge joining prescribed vertices `u` and `v` at distinct positions `p ≠ q`. -/
 private abbrev MarkedEdge {σ : FinSignature} (G : FinRelStruct σ Bool) (N : ℕ)
     (u v : Fin G.numVerts × Fin N) : Type :=
-  { z : Σ e : LiftCand G N, Fin (σ.arity e.1.1) × Fin (σ.arity e.1.1) //
-    z.2.1 ≠ z.2.2 ∧ z.1.1.2 z.2.1 = u ∧ z.1.1.2 z.2.2 = v }
+  { z : Σ e : LiftCand G N, Fin (σ.arity e.val.1) × Fin (σ.arity e.val.1) //
+    z.2.1 ≠ z.2.2 ∧ z.1.val.2 z.2.1 = u ∧ z.1.val.2 z.2.2 = v }
 
 /-- Sum of edge probabilities `M / N^(ar - 1)` over all marked candidate edges between two fixed
 vertices `u, v` is at most `B * M / N`. -/
 private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ Bool) {N M : ℕ}
     (hN : 1 ≤ N) (u v : Fin G.numVerts × Fin N) :
-    let p : LiftCand G N → ℚ := fun e ↦ (M : ℚ) / ((N : ℚ) ^ (σ.arity e.1.1 - 1))
+    let p : LiftCand G N → ℚ := fun e ↦ (M : ℚ) / ((N : ℚ) ^ (σ.arity e.val.1 - 1))
     let B : ℕ := ∑ i : Fin σ.numRels, (σ.arity i) ^ 2 * G.numVerts ^ (σ.arity i - 2)
-    (∑ z : MarkedEdge G N u v, p z.1.1) ≤ (B : ℚ) * (M : ℚ) / (N : ℚ) := by
+    (∑ z : MarkedEdge G N u v, p z.val.1) ≤ (B : ℚ) * (M : ℚ) / (N : ℚ) := by
   classical
   intro p B
   have hNpos : (0 : ℚ) < (N : ℚ) := Nat.cast_pos.mpr hN
@@ -581,13 +583,13 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
     if h2 : 2 ≤ σ.arity i then
       ∑ pq : { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 },
         ∑ _t ∈ Finset.univ.filter
-            (fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦ t pq.1.1 = u ∧ t pq.1.2 = v),
+            (fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦ t pq.val.1 = u ∧ t pq.val.2 = v),
           (M : ℚ) / ((N : ℚ) ^ (σ.arity i - 1))
     else 0
-  have hsplit : (∑ z : MarkedEdge G N u v, p z.1.1) ≤ ∑ i : Fin σ.numRels, fiberSum i := by
-    have hpart : (∑ z : MarkedEdge G N u v, p z.1.1) =
+  have hsplit : (∑ z : MarkedEdge G N u v, p z.val.1) ≤ ∑ i : Fin σ.numRels, fiberSum i := by
+    have hpart : (∑ z : MarkedEdge G N u v, p z.val.1) =
         ∑ i : Fin σ.numRels,
-          ∑ z ∈ Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.1.1.1.1 = i), p z.1.1 := by
+          ∑ z ∈ Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.val.1.val.1 = i), p z.val.1 := by
       rw [← Finset.sum_biUnion]
       · refine Finset.sum_congr (by ext z; simp) fun _ _ ↦ rfl
       · intro i₁ _ i₂ _ hne
@@ -598,8 +600,8 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
     refine Finset.sum_le_sum fun i _ ↦ ?_
     by_cases h2 : 2 ≤ σ.arity i
     · simp only [fiberSum, h2, ↓reduceDIte, Finset.sum_const, nsmul_eq_mul]
-      have hconst : ∀ z ∈ Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.1.1.1.1 = i),
-          p z.1.1 = (M : ℚ) / ((N : ℚ) ^ (σ.arity i - 1)) := by
+      have hconst : ∀ z ∈ Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.val.1.val.1 = i),
+          p z.val.1 = (M : ℚ) / ((N : ℚ) ^ (σ.arity i - 1)) := by
         intro z hz
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
         simp only [p, hz]
@@ -607,10 +609,10 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
       exact_mod_cast (by
         let F : Finset (MarkedEdge G N u v) :=
-          Finset.univ.filter fun z : MarkedEdge G N u v ↦ z.1.1.1.1 = i
+          Finset.univ.filter fun z : MarkedEdge G N u v ↦ z.val.1.val.1 = i
         let Target := Σ pq : { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 },
           (Finset.univ.filter fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦
-            t pq.1.1 = u ∧ t pq.1.2 = v)
+            t pq.val.1 = u ∧ t pq.val.2 = v)
         let emb : F → Target :=
           fun ⟨⟨⟨⟨⟨j, t⟩, _⟩, p₀, q₀⟩, hpq, hp, hq⟩, hz⟩ ↦ by
             have hj : j = i := (Finset.mem_filter.mp hz).2
@@ -633,16 +635,16 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
           _ = ∑ pq : { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 },
                 (Finset.univ.filter
                   (fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦
-                    t pq.1.1 = u ∧ t pq.1.2 = v)).card := by
+                    t pq.val.1 = u ∧ t pq.val.2 = v)).card := by
               rw [Fintype.card_sigma]
               exact Finset.sum_congr rfl fun pq _ ↦ Fintype.card_coe _ :
-          (Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.1.1.1.1 = i)).card ≤ _)
+          (Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.val.1.val.1 = i)).card ≤ _)
     · simp only [fiberSum, h2, ↓reduceDIte]
-      have hempty : Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.1.1.1.1 = i) = ∅ := by
+      have hempty : Finset.univ.filter (fun z : MarkedEdge G N u v ↦ z.val.1.val.1 = i) = ∅ := by
         ext z
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
         rintro rfl
-        exact h2 z.1.1.2.1
+        exact h2 z.val.1.property.1
       rw [hempty, Finset.sum_empty]
   refine hsplit.trans ?_
   have hB : (B : ℚ) * (M : ℚ) / (N : ℚ) =
@@ -657,16 +659,16 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
         (∑ pq : { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 },
           (Finset.univ.filter
             (fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦
-              t pq.1.1 = u ∧ t pq.1.2 = v)).card) ≤
+              t pq.val.1 = u ∧ t pq.val.2 = v)).card) ≤
         (σ.arity i) ^ 2 * (G.numVerts * N) ^ (σ.arity i - 2) := by
       have hstep : ∀ pq : { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 },
           (Finset.univ.filter
             (fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦
-              t pq.1.1 = u ∧ t pq.1.2 = v)).card ≤
+              t pq.val.1 = u ∧ t pq.val.2 = v)).card ≤
           (G.numVerts * N) ^ (σ.arity i - 2) := by
         intro pq
         simpa [Fintype.card_prod, Fintype.card_fin] using
-          card_tuples_fixing_two pq.1.1 pq.1.2 pq.2 u v
+          card_tuples_fixing_two pq.val.1 pq.val.2 pq.property u v
       have hpq_card : Fintype.card { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 } ≤
           (σ.arity i) ^ 2 := by
         calc Fintype.card { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 }
@@ -681,7 +683,7 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
         (∑ pq : { pq : Fin (σ.arity i) × Fin (σ.arity i) // pq.1 ≠ pq.2 },
           ((Finset.univ.filter
             (fun t : Fin (σ.arity i) → Fin G.numVerts × Fin N ↦
-              t pq.1.1 = u ∧ t pq.1.2 = v)).card : ℚ)) ≤
+              t pq.val.1 = u ∧ t pq.val.2 = v)).card : ℚ)) ≤
         (σ.arity i : ℚ) ^ 2 * (G.numVerts : ℚ) ^ (σ.arity i - 2) *
           (N : ℚ) ^ (σ.arity i - 2) := by
       have : ((σ.arity i) ^ 2 * (G.numVerts * N) ^ (σ.arity i - 2) : ℚ) =
@@ -704,7 +706,7 @@ private theorem sum_markedEdge_prob_le {σ : FinSignature} (G : FinRelStruct σ 
 `L * (g * B + 1) ^ L * M ^ L`. -/
 private theorem expected_shortCycles_le {σ : FinSignature} (G : FinRelStruct σ Bool)
     {N M L : ℕ} (hN : 1 ≤ N) (hM : 1 ≤ M) :
-    let p : LiftCand G N → ℚ := fun e ↦ (M : ℚ) / ((N : ℚ) ^ (σ.arity e.1.1 - 1))
+    let p : LiftCand G N → ℚ := fun e ↦ (M : ℚ) / ((N : ℚ) ^ (σ.arity e.val.1 - 1))
     let B : ℕ := ∑ i : Fin σ.numRels, (σ.arity i) ^ 2 * G.numVerts ^ (σ.arity i - 2)
     let C₀ : ℕ := L * (G.numVerts * B + 1) ^ L
     (∑ ω : LiftCand G N → Bool,
@@ -717,7 +719,7 @@ private theorem expected_shortCycles_le {σ : FinSignature} (G : FinRelStruct σ
   have hswap : (∑ ω : LiftCand G N → Bool,
       bernWt p ω * ((Finset.univ.filter fun c : ShortCycle G N L ↦
         shortCycleActive c ω = true).card : ℚ)) =
-      ∑ c : ShortCycle G N L, ∏ j : Fin c.1.1.1, p (c.2.1.2 j) := by
+      ∑ c : ShortCycle G N L, ∏ j : Fin c.1.val.val, p (c.2.val.2 j) := by
     have hcard : ∀ ω : LiftCand G N → Bool,
         bernWt p ω * ((Finset.univ.filter fun c : ShortCycle G N L ↦
           shortCycleActive c ω = true).card : ℚ) =
@@ -727,100 +729,102 @@ private theorem expected_shortCycles_le {σ : FinSignature} (G : FinRelStruct σ
     simp_rw [hcard]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    let S : Finset (LiftCand G N) := Finset.univ.image c.2.1.2
+    let S : Finset (LiftCand G N) := Finset.univ.image c.2.val.2
     have hact : ∀ ω, (shortCycleActive c ω = true) ↔ (∀ e ∈ S, ω e = true) := by
       intro ω; simp [shortCycleActive, S]
     simp_rw [hact, sum_bernWt_all_true p S]
-    exact Finset.prod_image fun j₁ _ j₂ _ h ↦ c.2.2.2.1 h
+    exact Finset.prod_image fun j₁ _ j₂ _ h ↦ c.2.property.2.1 h
   rw [hswap, Fintype.sum_sigma]
-  have hterm : ∀ m : { m : Fin L // 2 ≤ m.1 },
-      (∑ d : { d : (Fin m.1.1 → Fin G.numVerts × Fin N) × (Fin m.1.1 → LiftCand G N) //
+  have hterm : ∀ m : { m : Fin L // 2 ≤ m.val },
+      (∑ d : { d : (Fin m.val.val → Fin G.numVerts × Fin N) × (Fin m.val.val → LiftCand G N) //
           Injective d.1 ∧ Injective d.2 ∧
-          ∀ j : Fin m.1.1, d.1 j ∈ Set.range (d.2 j).1.2 ∧
-            d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).1.2 },
-        ∏ j : Fin m.1.1, p (d.1.2 j)) ≤
+          ∀ j : Fin m.val.val, d.1 j ∈ Set.range (d.2 j).val.2 ∧
+            d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).val.2 },
+        ∏ j : Fin m.val.val, p (d.val.2 j)) ≤
       ((G.numVerts * B + 1 : ℕ) : ℚ) ^ L * (M : ℚ) ^ L := by
     intro m
-    let FullM := Σ x : Fin m.1.1 → Fin G.numVerts × Fin N,
-      ∀ j : Fin m.1.1, MarkedEdge G N (x j) (x (RelStruct.cycleNext j))
-    let liftD : { d : (Fin m.1.1 → Fin G.numVerts × Fin N) × (Fin m.1.1 → LiftCand G N) //
+    let FullM := Σ x : Fin m.val.val → Fin G.numVerts × Fin N,
+      ∀ j : Fin m.val.val, MarkedEdge G N (x j) (x (RelStruct.cycleNext j))
+    let liftD : { d : (Fin m.val.val → Fin G.numVerts × Fin N) × (Fin m.val.val → LiftCand G N) //
         Injective d.1 ∧ Injective d.2 ∧
-        ∀ j : Fin m.1.1, d.1 j ∈ Set.range (d.2 j).1.2 ∧
-          d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).1.2 } → FullM := fun d ↦
-      ⟨d.1.1, fun j ↦ by
-        let pj := (d.2.2.2 j).1.choose
-        let qj := (d.2.2.2 j).2.choose
-        have hpj : (d.1.2 j).1.2 pj = d.1.1 j := (d.2.2.2 j).1.choose_spec
-        have hqj : (d.1.2 j).1.2 qj = d.1.1 (RelStruct.cycleNext j) := (d.2.2.2 j).2.choose_spec
+        ∀ j : Fin m.val.val, d.1 j ∈ Set.range (d.2 j).val.2 ∧
+          d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).val.2 } → FullM := fun d ↦
+      ⟨d.val.1, fun j ↦ by
+        let pj := (d.property.2.2 j).1.choose
+        let qj := (d.property.2.2 j).2.choose
+        have hpj : (d.val.2 j).val.2 pj = d.val.1 j := (d.property.2.2 j).1.choose_spec
+        have hqj : (d.val.2 j).val.2 qj = d.val.1 (RelStruct.cycleNext j) :=
+            (d.property.2.2 j).2.choose_spec
         have hne : pj ≠ qj := by
           intro heq
-          have : d.1.1 j = d.1.1 (RelStruct.cycleNext j) := by rw [← hpj, heq, hqj]
-          exact RelStruct.cycleNext_ne_self m.2 j (d.2.1 this).symm
-        exact ⟨⟨d.1.2 j, pj, qj⟩, hne, hpj, hqj⟩⟩
+          have : d.val.1 j = d.val.1 (RelStruct.cycleNext j) := by rw [← hpj, heq, hqj]
+          exact RelStruct.cycleNext_ne_self m.property j (d.property.1 this).symm
+        exact ⟨⟨d.val.2 j, pj, qj⟩, hne, hpj, hqj⟩⟩
     have hlift_inj : Injective liftD := by
       rintro ⟨⟨x₁, e₁⟩, h₁⟩ ⟨⟨x₂, e₂⟩, h₂⟩ heq
       rcases Sigma.mk.inj heq with ⟨rfl, hme⟩
       have hme' := eq_of_heq hme
-      have he : e₁ = e₂ := funext fun j ↦ congrArg (fun z : MarkedEdge G N _ _ ↦ z.1.1)
+      have he : e₁ = e₂ := funext fun j ↦ congrArg (fun z : MarkedEdge G N _ _ ↦ z.val.1)
         (congrFun hme' j)
       subst he; rfl
-    let CycM := { d : (Fin m.1.1 → Fin G.numVerts × Fin N) × (Fin m.1.1 → LiftCand G N) //
+    let CycM := { d : (Fin m.val.val → Fin G.numVerts × Fin N) × (Fin m.val.val → LiftCand G N) //
         Injective d.1 ∧ Injective d.2 ∧
-        ∀ j : Fin m.1.1, d.1 j ∈ Set.range (d.2 j).1.2 ∧
-          d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).1.2 }
-    have hle_full : (∑ d : CycM, ∏ j : Fin m.1.1, p (d.1.2 j)) ≤
-        ∑ z : FullM, ∏ j : Fin m.1.1, p (z.2 j).1.1 := by
+        ∀ j : Fin m.val.val, d.1 j ∈ Set.range (d.2 j).val.2 ∧
+          d.1 (RelStruct.cycleNext j) ∈ Set.range (d.2 j).val.2 }
+    have hle_full : (∑ d : CycM, ∏ j : Fin m.val.val, p (d.val.2 j)) ≤
+        ∑ z : FullM, ∏ j : Fin m.val.val, p (z.2 j).val.1 := by
       let img := Finset.univ.image liftD
-      have himg : (∑ d : CycM, ∏ j : Fin m.1.1, p (d.1.2 j)) =
-          ∑ z ∈ img, ∏ j : Fin m.1.1, p (z.2 j).1.1 :=
-        (Finset.sum_image (f := fun z : FullM ↦ ∏ j : Fin m.1.1, p (z.2 j).1.1)
+      have himg : (∑ d : CycM, ∏ j : Fin m.val.val, p (d.val.2 j)) =
+          ∑ z ∈ img, ∏ j : Fin m.val.val, p (z.2 j).val.1 :=
+        (Finset.sum_image (f := fun z : FullM ↦ ∏ j : Fin m.val.val, p (z.2 j).val.1)
           fun _ _ _ _ h ↦ hlift_inj h).symm
       rw [himg]
       exact Finset.sum_le_univ_sum_of_nonneg fun z ↦ Finset.prod_nonneg fun j _ ↦ by positivity
     refine hle_full.trans ?_
     rw [Fintype.sum_sigma]
-    have hx_bound : ∀ x : Fin m.1.1 → Fin G.numVerts × Fin N,
-        (∑ f : ∀ j : Fin m.1.1, MarkedEdge G N (x j) (x (RelStruct.cycleNext j)),
-          ∏ j : Fin m.1.1, p (f j).1.1) ≤ ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.1.1 := by
+    have hx_bound : ∀ x : Fin m.val.val → Fin G.numVerts × Fin N,
+        (∑ f : ∀ j : Fin m.val.val, MarkedEdge G N (x j) (x (RelStruct.cycleNext j)),
+          ∏ j : Fin m.val.val, p (f j).val.1) ≤ ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.val.val := by
       intro x
       rw [← Fintype.prod_sum
-        (f := fun j (z : MarkedEdge G N (x j) (x (RelStruct.cycleNext j))) ↦ p z.1.1)]
-      calc (∏ j : Fin m.1.1, ∑ z : MarkedEdge G N (x j) (x (RelStruct.cycleNext j)), p z.1.1)
-          ≤ ∏ _j : Fin m.1.1, ((B : ℚ) * (M : ℚ) / (N : ℚ)) := by
-            have h0 : ∀ j : Fin m.1.1,
-                (0 : ℚ) ≤ ∑ z : MarkedEdge G N (x j) (x (RelStruct.cycleNext j)), p z.1.1 :=
+        (f := fun j (z : MarkedEdge G N (x j) (x (RelStruct.cycleNext j))) ↦ p z.val.1)]
+      calc (∏ j : Fin m.val.val, ∑ z : MarkedEdge G N (x j) (x (RelStruct.cycleNext j)), p z.val.1)
+          ≤ ∏ _j : Fin m.val.val, ((B : ℚ) * (M : ℚ) / (N : ℚ)) := by
+            have h0 : ∀ j : Fin m.val.val,
+                (0 : ℚ) ≤ ∑ z : MarkedEdge G N (x j) (x (RelStruct.cycleNext j)), p z.val.1 :=
               fun _ ↦ Finset.sum_nonneg fun _ _ ↦
                 div_nonneg (Nat.cast_nonneg _) (pow_nonneg (Nat.cast_nonneg _) _)
             refine Finset.induction_on Finset.univ (by simp) fun j s hjs ih ↦ ?_
             rw [Finset.prod_insert hjs, Finset.prod_insert hjs]
             exact mul_le_mul (sum_markedEdge_prob_le G hN (x j) (x (RelStruct.cycleNext j)))
               ih (Finset.prod_nonneg fun k _ ↦ h0 k) (by positivity)
-        _ = ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.1.1 := by simp [div_pow]
-    calc (∑ x : Fin m.1.1 → Fin G.numVerts × Fin N,
-            ∑ f : ∀ j : Fin m.1.1, MarkedEdge G N (x j) (x (RelStruct.cycleNext j)),
-              ∏ j : Fin m.1.1, p (f j).1.1)
-        ≤ ∑ _x : Fin m.1.1 → Fin G.numVerts × Fin N,
-            ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.1.1 := Finset.sum_le_sum fun x _ ↦ hx_bound x
-      _ = ((G.numVerts : ℚ) * (N : ℚ)) ^ m.1.1 * ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.1.1 := by
+        _ = ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.val.val := by simp [div_pow]
+    calc (∑ x : Fin m.val.val → Fin G.numVerts × Fin N,
+            ∑ f : ∀ j : Fin m.val.val, MarkedEdge G N (x j) (x (RelStruct.cycleNext j)),
+              ∏ j : Fin m.val.val, p (f j).val.1)
+        ≤ ∑ _x : Fin m.val.val → Fin G.numVerts × Fin N,
+            ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.val.val := Finset.sum_le_sum fun x _ ↦ hx_bound x
+      _ = ((G.numVerts : ℚ) * (N : ℚ)) ^ m.val.val * ((B : ℚ) * (M : ℚ) / (N : ℚ)) ^ m.val.val := by
           simp [Fintype.card_prod, Fintype.card_fin]
-      _ = ((G.numVerts * B : ℕ) : ℚ) ^ m.1.1 * (M : ℚ) ^ m.1.1 := by
-          have hNp : (N : ℚ) ^ m.1.1 ≠ 0 := pow_ne_zero _ hNpos.ne'
+      _ = ((G.numVerts * B : ℕ) : ℚ) ^ m.val.val * (M : ℚ) ^ m.val.val := by
+          have hNp : (N : ℚ) ^ m.val.val ≠ 0 := pow_ne_zero _ hNpos.ne'
           rw [mul_pow, div_pow, mul_pow, Nat.cast_mul, mul_pow]
           field_simp [hNp]
       _ ≤ ((G.numVerts * B + 1 : ℕ) : ℚ) ^ L * (M : ℚ) ^ L := by
-          have hmL : m.1.1 ≤ L := m.1.2.le
-          have h1 : ((G.numVerts * B : ℕ) : ℚ) ^ m.1.1 ≤ ((G.numVerts * B + 1 : ℕ) : ℚ) ^ L := by
-            exact_mod_cast (Nat.pow_le_pow_left (Nat.le_succ _) m.1.1).trans
+          have hmL : m.val.val ≤ L := m.val.isLt.le
+          have h1 : ((G.numVerts * B : ℕ) : ℚ) ^ m.val.val ≤
+              ((G.numVerts * B + 1 : ℕ) : ℚ) ^ L := by
+            exact_mod_cast (Nat.pow_le_pow_left (Nat.le_succ _) m.val.val).trans
               (Nat.pow_le_pow_right (Nat.succ_pos _) hmL)
-          have h2 : (M : ℚ) ^ m.1.1 ≤ (M : ℚ) ^ L := by
+          have h2 : (M : ℚ) ^ m.val.val ≤ (M : ℚ) ^ L := by
             exact_mod_cast Nat.pow_le_pow_right hM hmL
           exact mul_le_mul h1 h2 (by positivity) (by positivity)
-  have hcard_m : Fintype.card { m : Fin L // 2 ≤ m.1 } ≤ L :=
+  have hcard_m : Fintype.card { m : Fin L // 2 ≤ m.val } ≤ L :=
     (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin L)
-  calc _ ≤ ∑ _m : { m : Fin L // 2 ≤ m.1 },
+  calc _ ≤ ∑ _m : { m : Fin L // 2 ≤ m.val },
             ((G.numVerts * B + 1 : ℕ) : ℚ) ^ L * (M : ℚ) ^ L :=
         Finset.sum_le_sum fun m _ ↦ hterm m
-    _ = (Fintype.card { m : Fin L // 2 ≤ m.1 } : ℚ) *
+    _ = (Fintype.card { m : Fin L // 2 ≤ m.val } : ℚ) *
           (((G.numVerts * B + 1 : ℕ) : ℚ) ^ L * (M : ℚ) ^ L) := by simp
     _ ≤ (L : ℚ) * (((G.numVerts * B + 1 : ℕ) : ℚ) ^ L * (M : ℚ) ^ L) :=
         mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard_m) (by positivity)
@@ -837,7 +841,7 @@ private theorem exists_bad_liftCand_finset {σ : FinSignature} {G H : FinRelStru
         G.struct.interp i (Prod.fst ∘ t) = true → H.struct.interp i (φ ∘ t) = true) :
     ∃ (i : Fin σ.numRels) (S : Finset (LiftCand G N)),
       2 ≤ σ.arity i ∧
-      (∀ e ∈ S, e.1.1 = i ∧ H.struct.interp e.1.1 (φ ∘ e.1.2) = false) ∧
+      (∀ e ∈ S, e.val.1 = i ∧ H.struct.interp e.val.1 (φ ∘ e.val.2) = false) ∧
       ((N : ℚ) / ((4 * H.numVerts * K : ℕ) : ℚ)) ^ σ.arity i ≤ (S.card : ℚ) := by
   classical
   have hh1 : 1 ≤ H.numVerts := by omega
@@ -885,7 +889,7 @@ private theorem exists_bad_liftCand_finset {σ : FinSignature} {G H : FinRelStru
     exact Nat.le_of_mul_le_mul_right (h1.trans h2) (by omega)
   let pick (v : Fin G.numVerts) (idx : Fin (k * m₀)) : Fin N :=
     ((Finset.univ.filter fun a : Fin N ↦ φ (v, a) = f v).sort (· ≤ ·)).get
-      ⟨idx.1, by rw [Finset.length_sort]; exact idx.2.trans_le (hm₀_mul v)⟩
+      ⟨idx.val, by rw [Finset.length_sort]; exact idx.isLt.trans_le (hm₀_mul v)⟩
   have hpick_color : ∀ v idx, φ (v, pick v idx) = f v := by
     intro v idx
     have hmem : pick v idx ∈ ((Finset.univ.filter fun a : Fin N ↦ φ (v, a) = f v).sort (· ≤ ·)) :=
@@ -897,43 +901,43 @@ private theorem exists_bad_liftCand_finset {σ : FinSignature} {G H : FinRelStru
     have hnodup := (Finset.univ.filter fun a : Fin N ↦ φ (v, a) = f v).sort_nodup (· ≤ ·)
     have := (List.Nodup.get_inj_iff hnodup).mp heq
     exact Fin.ext (by simpa using congrArg Fin.val this)
-  have hbound : ∀ (s : Fin k) (c : Fin m₀), s.1 * m₀ + c.1 < k * m₀ := fun s c ↦ by
-    calc s.1 * m₀ + c.1 < s.1 * m₀ + m₀ := Nat.add_lt_add_left c.2 _
-      _ = (s.1 + 1) * m₀ := by ring
-      _ ≤ k * m₀ := Nat.mul_le_mul_right m₀ s.2
+  have hbound : ∀ (s : Fin k) (c : Fin m₀), s.val * m₀ + c.val < k * m₀ := fun s c ↦ by
+    calc s.val * m₀ + c.val < s.val * m₀ + m₀ := Nat.add_lt_add_left c.isLt _
+      _ = (s.val + 1) * m₀ := by ring
+      _ ≤ k * m₀ := Nat.mul_le_mul_right m₀ s.isLt
   let mkCand (α : Fin k → Fin m₀) : LiftCand G N :=
     let t' : Fin k → Fin G.numVerts × Fin N := fun s ↦
-      (t s, pick (t s) ⟨s.1 * m₀ + (α s).1, hbound s (α s)⟩)
+      (t s, pick (t s) ⟨s.val * m₀ + (α s).val, hbound s (α s)⟩)
     have hinj : Injective t' := by
       intro s₁ s₂ heq
       have htv : t s₁ = t s₂ := congrArg Prod.fst heq
-      have hpa : pick (t s₁) ⟨s₁.1 * m₀ + (α s₁).1, hbound s₁ (α s₁)⟩ =
-          pick (t s₂) ⟨s₂.1 * m₀ + (α s₂).1, hbound s₂ (α s₂)⟩ := congrArg Prod.snd heq
-      have hidx : s₁.1 * m₀ + (α s₁).1 = s₂.1 * m₀ + (α s₂).1 := by
-        have hpa' : pick (t s₁) ⟨s₁.1 * m₀ + (α s₁).1, hbound s₁ (α s₁)⟩ =
-            pick (t s₁) ⟨s₂.1 * m₀ + (α s₂).1, hbound s₂ (α s₂)⟩ := by
+      have hpa : pick (t s₁) ⟨s₁.val * m₀ + (α s₁).val, hbound s₁ (α s₁)⟩ =
+          pick (t s₂) ⟨s₂.val * m₀ + (α s₂).val, hbound s₂ (α s₂)⟩ := congrArg Prod.snd heq
+      have hidx : s₁.val * m₀ + (α s₁).val = s₂.val * m₀ + (α s₂).val := by
+        have hpa' : pick (t s₁) ⟨s₁.val * m₀ + (α s₁).val, hbound s₁ (α s₁)⟩ =
+            pick (t s₁) ⟨s₂.val * m₀ + (α s₂).val, hbound s₂ (α s₂)⟩ := by
           rw [← htv] at hpa; exact hpa
         exact congrArg Fin.val (hpick_inj (t s₁) hpa')
       have hm₀_pos : 0 < m₀ :=
         Nat.div_pos ((by nlinarith : 2 * H.numVerts * k ≤ 4 * H.numVerts * K).trans hNK)
           (by positivity)
-      have hs_eq : s₁.1 = s₂.1 := by
-        have h1 : (s₁.1 * m₀ + (α s₁).1) / m₀ = s₁.1 := by
-          rw [mul_comm s₁.1 m₀, Nat.mul_add_div hm₀_pos, Nat.div_eq_of_lt (α s₁).2, add_zero]
-        have h2 : (s₂.1 * m₀ + (α s₂).1) / m₀ = s₂.1 := by
-          rw [mul_comm s₂.1 m₀, Nat.mul_add_div hm₀_pos, Nat.div_eq_of_lt (α s₂).2, add_zero]
+      have hs_eq : s₁.val = s₂.val := by
+        have h1 : (s₁.val * m₀ + (α s₁).val) / m₀ = s₁.val := by
+          rw [mul_comm s₁.val m₀, Nat.mul_add_div hm₀_pos, Nat.div_eq_of_lt (α s₁).isLt, add_zero]
+        have h2 : (s₂.val * m₀ + (α s₂).val) / m₀ = s₂.val := by
+          rw [mul_comm s₂.val m₀, Nat.mul_add_div hm₀_pos, Nat.div_eq_of_lt (α s₂).isLt, add_zero]
         rw [← h1, hidx, h2]
       exact Fin.ext hs_eq
     ⟨⟨i, t'⟩, hi2, hinj, htG⟩
   have hmk_inj : Injective mkCand := by
     intro α₁ α₂ heq
     have hsig := congrArg Subtype.val heq
-    have ht_eq : (mkCand α₁).1.2 = (mkCand α₂).1.2 := eq_of_heq (Sigma.mk.inj hsig).2
+    have ht_eq : (mkCand α₁).val.2 = (mkCand α₂).val.2 := eq_of_heq (Sigma.mk.inj hsig).2
     ext s
-    have hps : pick (t s) ⟨s.1 * m₀ + (α₁ s).1, hbound s (α₁ s)⟩ =
-        pick (t s) ⟨s.1 * m₀ + (α₂ s).1, hbound s (α₂ s)⟩ :=
+    have hps : pick (t s) ⟨s.val * m₀ + (α₁ s).val, hbound s (α₁ s)⟩ =
+        pick (t s) ⟨s.val * m₀ + (α₂ s).val, hbound s (α₂ s)⟩ :=
       congrArg Prod.snd (congrFun ht_eq s)
-    have hidx : s.1 * m₀ + (α₁ s).1 = s.1 * m₀ + (α₂ s).1 :=
+    have hidx : s.val * m₀ + (α₁ s).val = s.val * m₀ + (α₂ s).val :=
       congrArg Fin.val (hpick_inj (t s) hps)
     exact Nat.add_left_cancel hidx
   let S : Finset (LiftCand G N) := Finset.univ.image mkCand
@@ -941,7 +945,7 @@ private theorem exists_bad_liftCand_finset {σ : FinSignature} {G H : FinRelStru
   · intro e he
     rcases Finset.mem_image.mp he with ⟨α, _, rfl⟩
     refine ⟨rfl, ?_⟩
-    have hcomp : φ ∘ (mkCand α).1.2 = f ∘ t := funext fun s ↦ hpick_color (t s) _
+    have hcomp : φ ∘ (mkCand α).val.2 = f ∘ t := funext fun s ↦ hpick_color (t s) _
     rw [hcomp]; exact htH_false
   · have hScard : S.card = m₀ ^ k := by
       rw [Finset.card_image_of_injective _ hmk_inj, Finset.card_univ, Fintype.card_fun,
@@ -992,14 +996,14 @@ theorem exists_highGirth_hom_and_not_hom {σ : FinSignature} (G H : FinRelStruct
   have hg1 : 1 ≤ G.numVerts := by
     by_contra hg0
     have hg : G.numVerts = 0 := by omega
-    refine hGH ⟨⟨fun v ↦ (Nat.not_lt_zero v.1 (hg ▸ v.2)).elim, fun i t ↦ ?_⟩⟩
+    refine hGH ⟨⟨fun v ↦ (Nat.not_lt_zero v.val (hg ▸ v.isLt)).elim, fun i t ↦ ?_⟩⟩
     by_cases hi : σ.arity i ≤ 1
-    · have hcomp : (fun v : Fin G.numVerts ↦ (Nat.not_lt_zero v.1 (hg ▸ v.2)).elim) ∘ t =
-          f₀ ∘ t := funext fun s ↦ (Nat.not_lt_zero (t s).1 (hg ▸ (t s).2)).elim
+    · have hcomp : (fun v : Fin G.numVerts ↦ (Nat.not_lt_zero v.val (hg ▸ v.isLt)).elim) ∘ t =
+          f₀ ∘ t := funext fun s ↦ (Nat.not_lt_zero (t s).val (hg ▸ (t s).isLt)).elim
       rw [Bool.le_iff_imp, hcomp]
       intro ht
       exact f₀.map_bool (by simp [RelStruct.unaryPart, hi, ht])
-    · have hv := (t ⟨0, by omega⟩).2
+    · have hv := (t ⟨0, by omega⟩).isLt
       omega
   have hh1 : 1 ≤ H.numVerts := by
     have v₀ : Fin G.numVerts := ⟨0, hg1⟩
@@ -1025,7 +1029,7 @@ theorem exists_highGirth_hom_and_not_hom {σ : FinSignature} (G H : FinRelStruct
       have htrue : G'.struct.interp i₀ id = true := by simp [G']
       have hmap := φ.map_bool htrue
       have hφ : φ ∘ id = (fun _ ↦ ⟨0, hh1⟩) ∘ t₀ :=
-        funext fun s ↦ Fin.ext (by have := (φ s).2; omega)
+        funext fun s ↦ Fin.ext (by have := (φ s).isLt; omega)
       rw [hφ] at hmap
       exact htH hmap
     · intro m _
@@ -1081,14 +1085,14 @@ theorem exists_highGirth_hom_and_not_hom {σ : FinSignature} (G H : FinRelStruct
         _ ≤ denom * (h * g + 2 * C₀ + 2) := Nat.mul_le_mul_left _ (by omega)
         _ ≤ M := by omega
     exact ((h1.trans h2).trans h3).trans hMN
-  let p : LiftCand G N → ℚ := fun e ↦ (M : ℚ) / ((N : ℚ) ^ (σ.arity e.1.1 - 1))
+  let p : LiftCand G N → ℚ := fun e ↦ (M : ℚ) / ((N : ℚ) ^ (σ.arity e.val.1 - 1))
   have hp0 : ∀ e, 0 ≤ p e := fun e ↦ by positivity
   have hp1 : ∀ e, p e ≤ 1 := fun e ↦ by
-    have h1 : 1 ≤ σ.arity e.1.1 - 1 := by have := e.2.1; omega
-    have hle : M ≤ N ^ (σ.arity e.1.1 - 1) := calc
+    have h1 : 1 ≤ σ.arity e.val.1 - 1 := by have := e.property.1; omega
+    have hle : M ≤ N ^ (σ.arity e.val.1 - 1) := calc
       M ≤ N := hMN
       _ = N ^ 1 := (pow_one N).symm
-      _ ≤ N ^ (σ.arity e.1.1 - 1) := Nat.pow_le_pow_right hN1 h1
+      _ ≤ N ^ (σ.arity e.val.1 - 1) := Nat.pow_le_pow_right hN1 h1
     exact div_le_one_of_le₀ (by exact_mod_cast hle) (by positivity)
   set D : ℕ := 2 * C₀ * M ^ L with hD_eq
   clear_value D
@@ -1119,7 +1123,7 @@ theorem exists_highGirth_hom_and_not_hom {σ : FinSignature} (G H : FinRelStruct
         G.struct.interp i (Prod.fst ∘ t) = true → H.struct.interp i (φ ∘ t) = true }
   let colSurvives (φ : ValidCol) (ω : LiftCand G N → Bool) : Prop :=
     (Finset.univ.filter fun e : LiftCand G N ↦
-      ω e = true ∧ H.struct.interp e.1.1 (φ.1 ∘ e.1.2) = false).card ≤ D
+      ω e = true ∧ H.struct.interp e.val.1 (φ.val ∘ e.val.2) = false).card ≤ D
   let badCol (ω : LiftCand G N → Bool) : Prop := ∃ φ : ValidCol, colSurvives φ ω
   let dExp : ℕ := h * g * N + D + 2
   have hprob_col :
@@ -1135,7 +1139,7 @@ theorem exists_highGirth_hom_and_not_hom {σ : FinSignature} (G H : FinRelStruct
           (2 : ℚ) ^ D * (1 / 2 : ℚ) ^ dExp := by
       intro φ
       obtain ⟨i, S, hi2, hSbad, hScard⟩ :=
-        exists_bad_liftCand_finset hGH hh2 hK2 hK hNK φ.1 φ.2
+        exists_bad_liftCand_finset hGH hh2 hK2 hK hNK φ.val φ.property
       let q : ℚ := (M : ℚ) / ((N : ℚ) ^ (σ.arity i - 1))
       have hSq : ∀ e ∈ S, p e = q := fun e he ↦ by simp [p, q, (hSbad e he).1]
       have hmono : ∀ ω, colSurvives φ ω → (S.filter fun e ↦ ω e = true).card ≤ D := by
@@ -1301,14 +1305,14 @@ theorem exists_highGirth_hom_and_not_hom {σ : FinSignature} (G H : FinRelStruct
       exact φ.map_bool hs⟩
     refine hncol ⟨hφ_val, ?_⟩
     have hsub : (Finset.univ.filter fun e : LiftCand G N ↦
-        ω₀ e = true ∧ H.struct.interp e.1.1 (φ ∘ e.1.2) = false) ⊆ del := by
+        ω₀ e = true ∧ H.struct.interp e.val.1 (φ ∘ e.val.2) = false) ⊆ del := by
       intro e he
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
       by_contra hndel
       have hω' : ω' e = true := by simp [ω', he.1, hndel]
-      have hs : S'.interp e.1.1 e.1.2 = true := by
-        have hnot1 : ¬ σ.arity e.1.1 ≤ 1 := by have := e.2.1; omega
-        simp [S', liftStruct, hnot1, e.2.2.1, e.2.2.2, hω']
+      have hs : S'.interp e.val.1 e.val.2 = true := by
+        have hnot1 : ¬ σ.arity e.val.1 ≤ 1 := by have := e.property.1; omega
+        simp [S', liftStruct, hnot1, e.property.2.1, e.property.2.2, hω']
       have htrue := φ.map_bool hs
       rw [he.2] at htrue
       exact Bool.false_ne_true htrue
@@ -1441,7 +1445,7 @@ non-`K₂`-colorable cover. -/
 private example :
     let C3 : FinRelStruct FinSignature.dirGraphSig Bool :=
       { numVerts := 3
-        struct := { interp := fun _ t ↦ decide ((t 0).1 + 1 = (t 1).1 ∨ (t 0 = 2 ∧ t 1 = 0)) } }
+        struct := { interp := fun _ t ↦ decide ((t 0).val + 1 = (t 1).val ∨ (t 0 = 2 ∧ t 1 = 0)) } }
     let K2 : FinRelStruct FinSignature.dirGraphSig Bool :=
       { numVerts := 2
         struct := { interp := fun _ t ↦ decide (t 0 ≠ t 1) } }

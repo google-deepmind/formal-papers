@@ -129,10 +129,10 @@ section MagnusUnits
 private def invOneList {ι R : Type*} [Ring R] (f : WordSeries ι R) : List ι → R
   | [] => 1
   | a :: w => -(Finset.range (w.length + 1)).attach.sum fun p ↦
-      coeff (FreeMonoid.of a * FreeMonoid.ofList (w.take p.1)) f * invOneList f (w.drop p.1)
+      coeff (FreeMonoid.of a * FreeMonoid.ofList (w.take p.val)) f * invOneList f (w.drop p.val)
 termination_by w => w.length
 decreasing_by
-  have hp := Finset.mem_range.mp p.2; simp only [List.length_cons, List.length_drop]; omega
+  have hp := Finset.mem_range.mp p.property; simp only [List.length_cons, List.length_drop]; omega
 
 /-- Explicit formal inverse series for any word series $f \in R\langle\langle \iota \rangle\rangle$
 with constant coefficient $1$, defined recursively by $f^{-1}(\varepsilon) = 1$ and
@@ -231,7 +231,7 @@ noncomputable abbrev MagnusUnitGroup (ι : Type*) : Subgroup (WordSeries ι ℤ)
 @[simp, grind =] theorem constantCoeff_coe_magnusUnitSubgroup {ι R : Type*} [Ring R]
     (u : magnusUnitSubgroup ι R) :
     constantCoeff ((u : (WordSeries ι R)ˣ) : WordSeries ι R) = 1 :=
-  mem_magnusUnitSubgroup_iff.mp u.2
+  mem_magnusUnitSubgroup_iff.mp u.property
 
 @[simp, grind =] theorem coeff_one_coe_magnusUnitSubgroup {ι R : Type*} [Ring R]
     (u : magnusUnitSubgroup ι R) :

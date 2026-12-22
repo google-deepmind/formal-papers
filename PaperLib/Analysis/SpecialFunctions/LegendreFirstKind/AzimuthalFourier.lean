@@ -40,6 +40,11 @@ coefficient uniqueness on $\mathbb{R}$.
   expansions for negative integer powers $(\cosh\eta - \cos\psi)^{-q}$ and $(z - \cos\psi)^{-q}$
   ($q \ge 1$, $z > 1$) via Euler's hypergeometric transformation.
 * `Real.eq_of_hasSum_cos_mul`: uniqueness of absolutely summable Fourier cosine coefficients.
+
+## References
+
+* Howard S. Cohl, *Fourier expansions for a logarithmic fundamental solution of the polyharmonic
+  equation*, arXiv:1202.1811 (2012) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -117,7 +122,7 @@ private lemma exp_neg_add_I_mul_pow (η ψ : ℝ) (k : ℕ) :
     (Complex.exp (-(η : ℂ) + (ψ : ℂ) * Complex.I)) ^ k =
       ((exp (-(k : ℝ) * η) * cos ((k : ℝ) * ψ) : ℝ) : ℂ) +
       ((exp (-(k : ℝ) * η) * sin ((k : ℝ) * ψ) : ℝ) : ℂ) * Complex.I := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have hexp : (k : ℂ) * (-(η : ℂ) + (ψ : ℂ) * Complex.I) =
       ((-(k : ℝ) * η : ℝ) : ℂ) + (((k : ℝ) * ψ : ℝ) : ℂ) * Complex.I := by
     push_cast; ring
@@ -292,7 +297,7 @@ theorem summable_inv_cosh_sub_cos_norm {η : ℝ} (hη : 0 < η) (ψ : ℝ) :
   refine ((summable_geometric_of_lt_one (exp_pos (-η)).le
     (exp_neg_lt_one hη)).mul_left (2 / sinh η)).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
   rw [Real.norm_eq_abs, abs_div, abs_mul, abs_mul, abs_of_pos (neumannFactor_pos n),
-    abs_of_pos (exp_pos _), abs_of_pos hsh, ← exp_nat_mul,
+    abs_of_pos (exp_pos _), abs_of_pos hsh, ← exp_natCast_mul,
     show (n : ℝ) * -η = -(n : ℝ) * η by ring]
   calc neumannFactor n * |cos ((n : ℝ) * ψ)| * exp (-(n : ℝ) * η) / sinh η
       ≤ (2 * 1 * exp (-(n : ℝ) * η)) / sinh η := by
@@ -428,9 +433,9 @@ private lemma cpow_mul_cpow_conj_of_re_pos {z : ℂ} (hz : 0 < z.re) (ν : ℂ) 
   rw [Complex.cpow_def_of_ne_zero hz_ne, Complex.cpow_def_of_ne_zero hconj_ne,
     Complex.cpow_def_of_ne_zero hnorm_ne, ← Complex.exp_add, ← add_mul, hlog]
 
-private lemma cpow_ofReal_mul_ofReal {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (ν : ℂ) :
+private lemma cpow_ofReal_mul_ofReal {a b : ℝ} (ha : 0 < a) (_hb : 0 < b) (ν : ℂ) :
     (a : ℂ) ^ ν * (b : ℂ) ^ ν = ((a * b : ℝ) : ℂ) ^ ν := by
-  rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg ha.le hb.le ν]
+  rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow ha.le]
 
 private lemma cpow_two_mul_half_nat (a : ℝ) (ha : 0 < a) (n : ℕ) :
     ((a ^ 2 : ℝ) : ℂ) ^ ((n : ℂ) / 2) = (a : ℂ) ^ n := by
@@ -608,7 +613,7 @@ private lemma hasSum_cosh_sub_cos_cpow_binomial (ν : ℂ) {η : ℝ} (hη : 0 <
     dsimp only [f, binomTerm, w]
     have hwj : Complex.exp (-(η : ℂ) + (ψ : ℂ) * Complex.I) ^ j =
         (r : ℂ) ^ j * Complex.exp ((j : ℂ) * (ψ : ℂ) * Complex.I) := by
-      rw [← Complex.exp_nat_mul, mul_add, Complex.exp_add, Complex.exp_nat_mul,
+      rw [← Complex.exp_natCast_mul, mul_add, Complex.exp_add, Complex.exp_natCast_mul,
         ← Complex.ofReal_neg, ← Complex.ofReal_exp]
       congr 2; ring
     rw [hwj]; ring
@@ -618,8 +623,8 @@ private lemma hasSum_cosh_sub_cos_cpow_binomial (ν : ℂ) {η : ℝ} (hη : 0 <
     dsimp only [g, binomTerm]
     have hwj : (starRingEnd ℂ w) ^ k =
         (r : ℂ) ^ k * Complex.exp (-((k : ℂ) * (ψ : ℂ) * Complex.I)) := by
-      rw [hconj_w, ← Complex.exp_nat_mul, sub_eq_add_neg, mul_add, Complex.exp_add,
-        Complex.exp_nat_mul, ← Complex.ofReal_neg, ← Complex.ofReal_exp]
+      rw [hconj_w, ← Complex.exp_natCast_mul, sub_eq_add_neg, mul_add, Complex.exp_add,
+        Complex.exp_natCast_mul, ← Complex.ofReal_neg, ← Complex.ofReal_exp]
       congr 2; ring
     rw [hwj]; ring
   have hnorm_f : Summable (fun j ↦ ‖f j‖) := hc_norm.congr fun j ↦ by
@@ -670,7 +675,7 @@ private lemma coth_add_one_div_sub_one (η : ℝ) (hη : 0 < η) :
   have hsh : Real.sinh η ≠ 0 := (Real.sinh_pos_iff.mpr hη).ne'
   have hsub : Real.cosh η - Real.sinh η ≠ 0 := by
     rw [Real.cosh_sub_sinh]; exact (Real.exp_pos (-η)).ne'
-  rw [Real.coth_def]
+  rw [Real.coth_eq_cosh_div_sinh]
   field_simp [hsh, hsub]
   rw [Real.cosh_add_sinh, Real.cosh_sub_sinh, sq, ← mul_assoc, ← Real.exp_add, neg_add_cancel,
     Real.exp_zero, one_mul]
@@ -682,7 +687,7 @@ private lemma coth_sub_one_div_add_one (η : ℝ) (hη : 0 < η) :
 private lemma coth_add_one_div_two (η : ℝ) (hη : 0 < η) :
     (Real.coth η + 1) / 2 = (Real.exp η / 2) / Real.sinh η := by
   have hsh : Real.sinh η ≠ 0 := (Real.sinh_pos_iff.mpr hη).ne'
-  rw [Real.coth_def]; field_simp [hsh]; rw [Real.cosh_add_sinh]
+  rw [Real.coth_eq_cosh_div_sinh]; field_simp [hsh]; rw [Real.cosh_add_sinh]
 
 private lemma assocLegendreFirst_coth_eq_binomial_sum {ν : ℂ}
     (hν : ∀ k : ℕ, ν ≠ -((k + 1 : ℕ) : ℂ)) {η : ℝ} (hη : 0 < η) (n : ℕ) :
@@ -842,7 +847,7 @@ theorem norm_cosh_sub_cos_cpow_term_le {R : ℝ} {ν : ℂ} (hν_norm : ‖ν‖
   have hs_lt : s < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   have hr_pos : 0 < r := Real.exp_pos _
   have hr_lt : r < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hη)
-  have hs_sq : s ^ 2 = r := by dsimp [s, r]; rw [← Real.exp_nat_mul]; congr 1; ring
+  have hs_sq : s ^ 2 = r := by dsimp [s, r]; rw [← Real.exp_natCast_mul]; congr 1; ring
   have hbin_s := hasSum_real_binomial_neg R hs_pos.le hs_lt
   have hbin_r := hasSum_real_binomial_neg R hr_pos.le hr_lt
   have hterm_s : ∀ j : ℕ, (ascPochhammer ℝ j).eval R / (j ! : ℝ) * s ^ j ≤ (1 - s) ^ (-R) :=
@@ -1057,7 +1062,7 @@ theorem hasSum_cosh_sub_cos_rpow {ν : ℝ} (hν : ∀ k : ℕ, ν ≠ -((k + 1 
   have hP : Complex.assocLegendreFirst (ν : ℂ) (n : ℂ) (coth η : ℂ) =
       ((assocLegendreFirst ν (n : ℝ) (coth η) : ℝ) : ℂ) := by
     simpa only [Complex.ofReal_natCast] using
-      (ofReal_assocLegendreFirst ν (n : ℝ) (one_lt_coth_of_pos hη)).symm
+      (ofReal_assocLegendreFirst ν (n : ℝ) (Real.coth_gt_one hη)).symm
   have hpoch : (ascPochhammer ℂ n).eval ((ν : ℂ) + 1) =
       (((ascPochhammer ℝ n).eval (ν + 1) : ℝ) : ℂ) := by
     rw [← Complex.ofReal_one, ← Complex.ofReal_add, ascPochhammer_ofReal_eq]
@@ -1089,7 +1094,7 @@ theorem cosh_sub_cos_pow (p : ℕ) {η : ℝ} (hη : 0 < η) (ψ : ℝ) :
         assocLegendreFirst (p : ℝ) (n : ℝ) (coth η)) = 0 := by
     intro n hn
     rw [mem_range, not_lt] at hn
-    rw [assocLegendreFirst_natCast_eq_zero_of_lt hn (one_lt_coth_of_pos hη), mul_zero, mul_zero]
+    rw [assocLegendreFirst_natCast_eq_zero_of_lt hn (Real.coth_gt_one hη), mul_zero, mul_zero]
   have hsum : ∑' n : ℕ, (sinh η) ^ (p : ℝ) *
       ((-1 : ℝ) ^ n * neumannFactor n * cos ((n : ℝ) * ψ) /
         (ascPochhammer ℝ n).eval ((p : ℝ) + 1) *
@@ -1132,7 +1137,7 @@ theorem sub_cos_pow (p : ℕ) {z : ℝ} (hz : 1 < z) (ψ : ℝ) :
   have hη : 0 < η := arcosh_pos hz
   have hcosh : cosh η = z := cosh_arcosh hz.le
   have hsinh : sinh η = √(z ^ 2 - 1) := sinh_arcosh hz.le
-  have hcoth : coth η = z / √(z ^ 2 - 1) := by rw [coth_def, hcosh, hsinh]
+  have hcoth : coth η = z / √(z ^ 2 - 1) := by rw [coth_eq_cosh_div_sinh, hcosh, hsinh]
   have hz2 : 0 < z ^ 2 - 1 := by nlinarith
   have hpow : (sinh η) ^ p = (z ^ 2 - 1) ^ ((p : ℝ) / 2) := by
     rw [hsinh, sqrt_eq_rpow, ← rpow_natCast ((z ^ 2 - 1) ^ (1 / 2 : ℝ)) p, ← rpow_mul hz2.le]
@@ -1205,7 +1210,7 @@ theorem hasSum_inv_cosh_sub_cos_pow {q : ℕ} (hq : 1 ≤ q) {η : ℝ} (hη : 0
         (1 - r ^ 2) ^ (2 * (q : ℝ) - 1) *
           ordinaryHypergeometric ((n : ℝ) + q) (q : ℝ) ((n : ℝ) + 1) (r ^ 2) := by
     convert heuler using 2 <;> ring_nf
-  have hP_series := hasSum_assocLegendreFirst ((q - 1 : ℕ) : ℝ) (-(n : ℝ)) (one_lt_coth_of_pos hη)
+  have hP_series := hasSum_assocLegendreFirst ((q - 1 : ℕ) : ℝ) (-(n : ℝ)) (Real.coth_gt_one hη)
   have hcoth1 : ((coth η + 1) / (coth η - 1)) ^ (-(n : ℝ) / 2) = r ^ n := by
     rw [coth_add_one_div_sub_one η hη, ← rpow_natCast (exp η) 2, ← rpow_mul (exp_pos η).le]
     push_cast
@@ -1317,7 +1322,7 @@ theorem hasSum_inv_sub_cos_pow {q : ℕ} (hq : 1 ≤ q) {z : ℝ} (hz : 1 < z) (
   have hη : 0 < η := arcosh_pos hz
   have hcosh : cosh η = z := cosh_arcosh hz.le
   have hsinh : sinh η = √(z ^ 2 - 1) := sinh_arcosh hz.le
-  have hcoth : coth η = z / √(z ^ 2 - 1) := by rw [coth_def, hcosh, hsinh]
+  have hcoth : coth η = z / √(z ^ 2 - 1) := by rw [coth_eq_cosh_div_sinh, hcosh, hsinh]
   have hz2 : 0 < z ^ 2 - 1 := by nlinarith
   have hpow : (sinh η) ^ (-(q : ℝ)) = (z ^ 2 - 1) ^ (-(q : ℝ) / 2) := by
     rw [hsinh, sqrt_eq_rpow, ← rpow_mul hz2.le]; congr 1; ring
@@ -1357,9 +1362,9 @@ private lemma tsum_int_split (F : ℤ → ℂ) (hF : Summable F) :
 
 private lemma fourier_two_pi_pair (ψ : ℝ) (d : ℕ → ℝ) (k : ℕ) :
     let c : ℤ → ℂ := fun m ↦ if m = 0 then (d 0 : ℂ) else ((d m.natAbs / 2 : ℝ) : ℂ)
-    fourier (T := 2 * Real.pi) ((k + 1 : ℕ) : ℤ) (ψ : AddCircle (2 * Real.pi)) •
+    AddCircle.fourier (T := 2 * Real.pi) ((k + 1 : ℕ) : ℤ) (ψ : AddCircle (2 * Real.pi)) •
         c ((k + 1 : ℕ) : ℤ) +
-      fourier (T := 2 * Real.pi) (-((k + 1 : ℕ) : ℤ)) (ψ : AddCircle (2 * Real.pi)) •
+      AddCircle.fourier (T := 2 * Real.pi) (-((k + 1 : ℕ) : ℤ)) (ψ : AddCircle (2 * Real.pi)) •
         c (-((k + 1 : ℕ) : ℤ)) =
       ((d (k + 1) * cos (((k + 1 : ℕ) : ℝ) * ψ) : ℝ) : ℂ) := by
   intro c
@@ -1368,7 +1373,8 @@ private lemma fourier_two_pi_pair (ψ : ℝ) (d : ℕ → ℝ) (k : ℕ) :
   have hkne' : -(((k + 1 : ℕ) : ℤ)) ≠ 0 := by omega
   rw [ite_eq_right_iff.mpr fun h ↦ absurd h hkne,
     ite_eq_right_iff.mpr fun h ↦ absurd h hkne', Int.natAbs_natCast, Int.natAbs_neg,
-    Int.natAbs_natCast, smul_eq_mul, smul_eq_mul, fourier_coe_apply, fourier_coe_apply]
+    Int.natAbs_natCast, smul_eq_mul, smul_eq_mul, AddCircle.fourier_coe_apply,
+    AddCircle.fourier_coe_apply]
   have h2pi : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 := by
     exact_mod_cast (mul_ne_zero two_ne_zero Real.pi_ne_zero)
   have harg1 : 2 * (Real.pi : ℂ) * Complex.I * (((k + 1 : ℕ) : ℤ) : ℂ) * (ψ : ℂ) /
@@ -1427,13 +1433,14 @@ theorem eq_of_hasSum_cos_mul {a b : ℕ → ℝ} (ha : Summable (fun n ↦ |a n|
       linarith [abs_nonneg (d (k + 1))]
   have hc_norm : Summable (fun k : ℤ ↦ ‖c k‖) := Summable.of_nat_of_neg hc_pos hc_neg
   have hhas : ∀ x : AddCircle (2 * Real.pi),
-      HasSum (fun k : ℤ ↦ fourier (T := 2 * Real.pi) k x • c k) (0 : ℂ) := by
+      HasSum (fun k : ℤ ↦ AddCircle.fourier (T := 2 * Real.pi) k x • c k) (0 : ℂ) := by
     intro x
     induction x using QuotientAddGroup.induction_on with
     | H ψ =>
-      let f : ℤ → ℂ := fun k ↦ fourier (T := 2 * Real.pi) k (ψ : AddCircle (2 * Real.pi)) • c k
+      let f : ℤ → ℂ := fun k ↦
+        AddCircle.fourier (T := 2 * Real.pi) k (ψ : AddCircle (2 * Real.pi)) • c k
       have hf_summ : Summable f := hc_norm.of_norm_bounded fun k ↦ by
-        dsimp only [f]; rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+        dsimp only [f]; rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
       have hpos_summ_C : Summable (fun k : ℕ ↦ ((d k * cos ((k : ℝ) * ψ) : ℝ) : ℂ)) :=
         Complex.ofRealCLM.summable (hd_cos_summ ψ)
       have hf_sum : ∑' k : ℤ, f k = 0 := by
@@ -1450,9 +1457,9 @@ theorem eq_of_hasSum_cos_mul {a b : ℕ → ℝ} (ha : Summable (fun n ↦ |a n|
         rw [hf0, hsum_tail, ← hpos_summ_C.tsum_eq_zero_add, htsum_C, hd_cos ψ,
           Complex.ofReal_zero]
       exact hf_sum ▸ hf_summ.hasSum
-  have hcoeff := fourierCoeff_eq_of_hasSum_of_summable_norm hhas hc_norm
+  have hcoeff := AddCircle.fourierCoeff_eq_of_hasSum_of_summable_norm hhas hc_norm
   have hzero : c (n : ℤ) = 0 := by
-    rw [← hcoeff, fourierCoeff_const (0 : ℂ), Pi.single_apply]
+    rw [← hcoeff, AddCircle.fourierCoeff_const (0 : ℂ), Pi.single_apply]
     split_ifs <;> rfl
   dsimp only [c] at hzero
   cases n with

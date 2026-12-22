@@ -285,8 +285,8 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
           (Sum.elim
             (fun p ↦ jetCoeffPoly n m N D σ (Y.F p.1) p.2)
             (Sum.elim
-              (fun j ↦ if j.1 < kΔ.1 then jetCoeffPoly n m N D σ (fiberJacDet Y.H) j else 0)
-              (fun p ↦ if p.2.1 < (kG p.1).1 then
+              (fun j ↦ if j.val < kΔ.val then jetCoeffPoly n m N D σ (fiberJacDet Y.H) j else 0)
+              (fun p ↦ if p.2.val < (kG p.1).val then
                 jetCoeffPoly n m N D σ (Gext p.1) p.2 else 0)))))
   let posFam (pat : Pattern) : ιQ → MvPolynomial (Fin M ⊕ Fin R) ℝ :=
     let σ := signVal pat.1
@@ -302,8 +302,8 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
           (fun l ↦ if κ l = 2 then 1 - (cVar l) ^ 2 else 1)
           (Sum.elim
             (fun _ ↦ MvPolynomial.C sΔ *
-              jetCoeffPoly n m N D σ (fiberJacDet Y.H) ⟨kΔ.1, by omega⟩)
-            (fun idx ↦ jetCoeffPoly n m N D σ (Gext idx) ⟨(kG idx).1, by omega⟩))))
+              jetCoeffPoly n m N D σ (fiberJacDet Y.H) ⟨kΔ.val, by omega⟩)
+            (fun idx ↦ jetCoeffPoly n m N D σ (Gext idx) ⟨(kG idx).val, by omega⟩))))
   let W (pat : Pattern) : Set (Fin M → ℝ) :=
     {w | (∀ i : ιP, evalExpPoly hr (eqFam pat i) w = 0) ∧
       (∀ j : ιQ, 0 < evalExpPoly hr (posFam pat j) w)}
@@ -375,14 +375,14 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
     have hF_zero : ∀ (a : Fin Y.q) (k : Fin (D + 1)),
         evalExpPoly hr (jetCoeffPoly n m N D σ (Y.F a) k) w = 0 := fun a k ↦
       hwW.1 (Sum.inr (Sum.inr (Sum.inr (Sum.inl (a, k)))))
-    have hΔ_prev : ∀ j : Fin (D + 1), j.1 < kΔ.1 →
+    have hΔ_prev : ∀ j : Fin (D + 1), j.val < kΔ.val →
         evalExpPoly hr (jetCoeffPoly n m N D σ (fiberJacDet Y.H) j) w = 0 := fun j hj ↦ by
       have h := hwW.1 (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl j)))))
       dsimp only [eqFam, Sum.elim_inr, Sum.elim_inl] at h
-      have hj' : j.1 < pat.2.2.1.1 := hj
+      have hj' : j.val < pat.2.2.1.val := hj
       simpa only [hj', ↓reduceIte] using h
     have hΔ_ne : evalExpPoly hr
-        (jetCoeffPoly n m N D σ (fiberJacDet Y.H) ⟨kΔ.1, by omega⟩) w ≠ 0 := by
+        (jetCoeffPoly n m N D σ (fiberJacDet Y.H) ⟨kΔ.val, by omega⟩) w ≠ 0 := by
       have hpos := hwW.2 (Sum.inr (Sum.inr (Sum.inr (Sum.inl ()))))
       simp only [posFam, Sum.elim_inr, Sum.elim_inl, evalExpPoly_def, map_mul,
         MvPolynomial.eval_C] at hpos
@@ -398,14 +398,14 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
     have hGext_pos : ∀ idx : Fin (Y.r + m), ∀ᶠ t in 𝓝[>] (0 : ℝ),
         0 < evalExpPoly le_rfl (Gext idx)
           (Fin.append (Fin.snoc x (s₀ + σ * t ^ N)) (yStar t)) := fun idx ↦ by
-      have hprev : ∀ j : Fin (D + 1), j.1 < (kG idx).1 →
+      have hprev : ∀ j : Fin (D + 1), j.val < (kG idx).val →
           evalExpPoly hr (jetCoeffPoly n m N D σ (Gext idx) j) w = 0 := fun j hj ↦ by
         have h := hwW.1 (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (idx, j))))))
         dsimp only [eqFam, Sum.elim_inr] at h
-        have hj' : j.1 < (pat.2.2.2.1 idx).1 := hj
+        have hj' : j.val < (pat.2.2.2.1 idx).val := hj
         simpa only [hj', ↓reduceIte] using h
       have hpos : 0 < evalExpPoly hr
-          (jetCoeffPoly n m N D σ (Gext idx) ⟨(kG idx).1, by omega⟩) w :=
+          (jetCoeffPoly n m N D σ (Gext idx) ⟨(kG idx).val, by omega⟩) w :=
         hwW.2 (Sum.inr (Sum.inr (Sum.inr (Sum.inr idx))))
       simpa only [hx_eq, hs_eq] using
         eventually_pos_of_lift_jetCoeffPoly_pos hN hD_newton σ (Gext idx) w hlift_norm
@@ -521,25 +521,25 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
       simp only [Set.mem_image, Set.mem_ofPred_eq, Bpat, W, Wx]
       constructor
       · rintro ⟨u, hu, rfl⟩
-        let v : Fin (m + m * D) → ℝ := fun a ↦ u ⟨a.1 + 1, by omega⟩
+        let v : Fin (m + m * D) → ℝ := fun a ↦ u ⟨a.val + 1, by omega⟩
         refine ⟨v, ?_⟩
         have heq : Fin.append (Fin.snoc x (u 0)) v ∘ eProj = Fin.append x u ∘ eTot := by
           ext idx
           simp only [Function.comp_apply]
-          by_cases h1 : idx.1 < n
-          · have ha : eProj idx = Fin.castAdd (m + m * D) (⟨idx.1, h1⟩ : Fin n).castSucc :=
+          by_cases h1 : idx.val < n
+          · have ha : eProj idx = Fin.castAdd (m + m * D) (⟨idx.val, h1⟩ : Fin n).castSucc :=
               Fin.ext rfl
-            have hb : eTot idx = Fin.castAdd ((1 + m) + m * D) ⟨idx.1, h1⟩ := Fin.ext rfl
+            have hb : eTot idx = Fin.castAdd ((1 + m) + m * D) ⟨idx.val, h1⟩ := Fin.ext rfl
             rw [ha, hb, Fin.append_left, Fin.append_left, Fin.snoc_castSucc]
-          · by_cases h2 : idx.1 = n
+          · by_cases h2 : idx.val = n
             · have ha : eProj idx = Fin.castAdd (m + m * D) (Fin.last n) :=
                 Fin.ext (by simp [eProj, h2])
               have hb : eTot idx = Fin.natAdd n (0 : Fin ((1 + m) + m * D)) :=
                 Fin.ext (by simp [eTot, h2])
               rw [ha, hb, Fin.append_left, Fin.append_right, Fin.snoc_last]
-            · have ha : eProj idx = Fin.natAdd (n + 1) ⟨idx.1 - (n + 1), by omega⟩ :=
+            · have ha : eProj idx = Fin.natAdd (n + 1) ⟨idx.val - (n + 1), by omega⟩ :=
                 Fin.ext (by simp [eProj]; omega)
-              have hb : eTot idx = Fin.natAdd n ⟨idx.1 - n, by omega⟩ :=
+              have hb : eTot idx = Fin.natAdd n ⟨idx.val - n, by omega⟩ :=
                 Fin.ext (by simp [eTot]; omega)
               rw [ha, hb, Fin.append_right, Fin.append_right]
               dsimp only [v]
@@ -547,29 +547,29 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
         rwa [heq]
       · rintro ⟨v, hv⟩
         let u : Fin ((1 + m) + m * D) → ℝ := fun a ↦
-          if h0 : a.1 = 0 then s else v ⟨a.1 - 1, by omega⟩
+          if h0 : a.val = 0 then s else v ⟨a.val - 1, by omega⟩
         refine ⟨u, ?_, by simp [u]⟩
         have heq : Fin.append x u ∘ eTot = Fin.append (Fin.snoc x s) v ∘ eProj := by
           ext idx
           simp only [Function.comp_apply]
-          by_cases h1 : idx.1 < n
-          · have ha : eTot idx = Fin.castAdd ((1 + m) + m * D) ⟨idx.1, h1⟩ := Fin.ext rfl
-            have hb : eProj idx = Fin.castAdd (m + m * D) (⟨idx.1, h1⟩ : Fin n).castSucc :=
+          by_cases h1 : idx.val < n
+          · have ha : eTot idx = Fin.castAdd ((1 + m) + m * D) ⟨idx.val, h1⟩ := Fin.ext rfl
+            have hb : eProj idx = Fin.castAdd (m + m * D) (⟨idx.val, h1⟩ : Fin n).castSucc :=
               Fin.ext rfl
             rw [ha, hb, Fin.append_left, Fin.append_left, Fin.snoc_castSucc]
-          · by_cases h2 : idx.1 = n
+          · by_cases h2 : idx.val = n
             · have ha : eTot idx = Fin.natAdd n (0 : Fin ((1 + m) + m * D)) :=
                 Fin.ext (by simp [eTot, h2])
               have hb : eProj idx = Fin.castAdd (m + m * D) (Fin.last n) :=
                 Fin.ext (by simp [eProj, h2])
               rw [ha, hb, Fin.append_right, Fin.append_left, Fin.snoc_last]
               simp [u]
-            · have ha : eTot idx = Fin.natAdd n ⟨idx.1 - n, by omega⟩ :=
+            · have ha : eTot idx = Fin.natAdd n ⟨idx.val - n, by omega⟩ :=
                 Fin.ext (by simp [eTot]; omega)
-              have hb : eProj idx = Fin.natAdd (n + 1) ⟨idx.1 - (n + 1), by omega⟩ :=
+              have hb : eProj idx = Fin.natAdd (n + 1) ⟨idx.val - (n + 1), by omega⟩ :=
                 Fin.ext (by simp [eProj]; omega)
               rw [ha, hb, Fin.append_right, Fin.append_right]
-              have hne0 : idx.1 - n ≠ 0 := by omega
+              have hne0 : idx.val - n ≠ 0 := by omega
               simp only [u, hne0, ↓reduceDIte]
               congr 1
         rwa [heq]
@@ -674,7 +674,7 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
       exists_jetCoeffPoly_ne_zero_of_eventually_ge_pow hN hD_E σ (fiberJacDet Y.H) w hcTail
         (by simpa only [hw_x, hw_s] using hΔ_bd)
     let valΔ : ℝ :=
-      evalExpPoly hr (jetCoeffPoly n m N D σ (fiberJacDet Y.H) ⟨kΔ.1, by omega⟩) w
+      evalExpPoly hr (jetCoeffPoly n m N D σ (fiberJacDet Y.H) ⟨kΔ.val, by omega⟩) w
     let bΔ : Bool := decide (0 < valΔ)
     have hbΔ_pos : 0 < signVal bΔ * valΔ := by
       by_cases hv : 0 < valΔ
@@ -682,9 +682,9 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
       · have hneg : valΔ < 0 := lt_of_le_of_ne (not_lt.mp hv) hkΔ_ne
         dsimp only [bΔ, signVal]; rw [decide_eq_false hv]; simp; linarith
     have hkG_ex : ∀ idx : Fin (Y.r + m), ∃ k : Fin (E + 1),
-        (∀ j : Fin (D + 1), j.1 < k.1 →
+        (∀ j : Fin (D + 1), j.val < k.val →
           evalExpPoly hr (jetCoeffPoly n m N D σ (Gext idx) j) w = 0) ∧
-        0 < evalExpPoly hr (jetCoeffPoly n m N D σ (Gext idx) ⟨k.1, by omega⟩) w := by
+        0 < evalExpPoly hr (jetCoeffPoly n m N D σ (Gext idx) ⟨k.val, by omega⟩) w := by
       intro idx
       refine Fin.addCases (fun b ↦ ?_) (fun l ↦ ?_) idx
       · refine exists_jetCoeffPoly_pos_of_eventually_pos_ge_pow hN hD_E σ
@@ -710,18 +710,18 @@ private theorem exists_frontier_capture_smoothCurvePiece {n m : ℕ} (Y : Smooth
     have hweq : Fin.append (Fin.snoc x s₀) v ∘ eProj = w := by
       ext idx
       simp only [Function.comp_apply]
-      by_cases h1 : idx.1 < n
-      · have ha : eProj idx = Fin.castAdd (m + m * D) (⟨idx.1, h1⟩ : Fin n).castSucc :=
+      by_cases h1 : idx.val < n
+      · have ha : eProj idx = Fin.castAdd (m + m * D) (⟨idx.val, h1⟩ : Fin n).castSucc :=
           Fin.ext rfl
         rw [ha, Fin.append_left, Fin.snoc_castSucc, ← hw_x]
         congr 1
-      · by_cases h2 : idx.1 = n
+      · by_cases h2 : idx.val = n
         · have ha : eProj idx = Fin.castAdd (m + m * D) (Fin.last n) :=
             Fin.ext (by simp [eProj, h2])
           rw [ha, Fin.append_left, Fin.snoc_last, ← hw_s]
           change w (Fin.castAdd (m * D) (Fin.castAdd m (Fin.last n))) = w idx
           congr 1; exact Fin.ext h2.symm
-        · have ha : eProj idx = Fin.natAdd (n + 1) ⟨idx.1 - (n + 1), by omega⟩ :=
+        · have ha : eProj idx = Fin.natAdd (n + 1) ⟨idx.val - (n + 1), by omega⟩ :=
             Fin.ext (by simp [eProj]; omega)
           rw [ha, Fin.append_right]
           dsimp only [v]

@@ -1,37 +1,32 @@
 module
 
-public import PaperLib.Combinatorics.SimpleGraph.ThresholdGraph
-public import PaperLib.Combinatorics.StructuralDecomposition.Split
+public import PaperLib.Combinatorics.SimpleGraph.ThresholdDecomposition
 
-import PaperLib.Combinatorics.StructuralDecomposition.Cograph
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.Linarith
 
 /-!
 # Threshold Graph Creation Sequences, Characterization, and Block-Run Normal Forms
 
-This module develops the binary creation-sequence model for finite threshold graphs on canonical
-`SimpleGraph` carriers, proving the Chvátal–Hammer forbidden-induced-subgraph characterization,
-connectivity and canonical creation-sequence uniqueness, exact enumeration of unlabeled connected
-threshold graphs, positive block-run normal forms, and `[Nontrivial]` separation witnesses on
-`Fin 4`:
+This module develops the binary `List Bool` creation-sequence model for finite threshold graphs on
+canonical `SimpleGraph` carriers (building on
+`PaperLib.Combinatorics.SimpleGraph.ThresholdDecomposition`), proving connectivity and canonical
+creation-sequence uniqueness, exact enumeration of unlabeled connected threshold graphs, positive
+block-run normal forms, and `[Nontrivial]` separation witnesses on `Fin 4`:
 
 1. **Creation threshold graphs & exponential weights (`def:sg_creation_threshold`)**:
-   - `SimpleGraph.creationThresholdGraph` on `Fin b.length` for `b : List Bool`, with decidable
-     adjacency, `creationThresholdGraph_def`, and `@[simp, grind =] creationThresholdGraph_adj`.
+   - `SimpleGraph.creationThresholdGraph` on `Fin b.length` for `b : List Bool`, wrapping
+     `SimpleGraph.thresholdSeqGraph`, with decidable adjacency, `creationThresholdGraph_def`, and
+     `@[simp, grind =] creationThresholdGraph_adj`.
    - Realization as a weighted threshold graph with exponential weights
      `if b[i.1] then (2 ^ (i : ℕ) : ℝ) else -(2 ^ (i : ℕ) : ℝ)` at threshold `0`
      (`SimpleGraph.creationThresholdGraph_eq_weightedThresholdGraph`,
      `SimpleGraph.isThresholdGraph_creationThresholdGraph`).
 2. **Chvátal–Hammer characterization (`thm:sg_chvatal_hammer`)**:
-   - Necessary exclusion of `pathGraph 4`, `cycleGraph 4`, and `twoK2Graph`
+   - Exclusion of `pathGraph 4`, `cycleGraph 4`, and `twoK2Graph`
      (`SimpleGraph.isEmpty_pathGraph_four_of_isThresholdGraph`,
      `SimpleGraph.isEmpty_cycleGraph_four_of_isThresholdGraph`,
-     `SimpleGraph.isEmpty_twoK2Graph_of_isThresholdGraph`,
-     `SimpleGraph.not_isThresholdGraph_twoK2Graph`).
-   - Structural dichotomy (`SimpleGraph.exists_isolated_or_isUniversal_of_isEmpty_forbidden`)
-     combining Földes–Hammer split partitioning (`isSplit_of_isEmpty_twoK2_c4_c5`) with
-     `P₄`-free neighborhood comparability on the independent set.
+     `SimpleGraph.isEmpty_twoK2Graph_of_isThresholdGraph`) and the extreme-vertex dichotomy
+     (`SimpleGraph.exists_isolated_or_isUniversal_of_isEmpty_forbidden`).
    - Equivalence of `IsThresholdGraph`, `{P₄, C₄, 2K₂}`-freeness, and isomorphism to
      `creationThresholdGraph b` with initial `false` on finite vertex types
      (`SimpleGraph.exists_creationThresholdGraph_iso_of_isEmpty_forbidden`,
@@ -56,8 +51,8 @@ threshold graphs, positive block-run normal forms, and `[Nontrivial]` separation
      `SimpleGraph.iso_creationThresholdGraph_blockBinaryString_iff`), and block-run realizations of
      `completeCreationSeq` and `starCreationSeq`.
 5. **Concrete `[Nontrivial]` separation witnesses (`prop:sg_threshold_creation_witnesses`)**:
-   - Explicit isomorphism `diamondGraph ≃g creationThresholdGraph [false, false, true, true]`,
-     non-isomorphism of `0011` (`diamondGraph`) and `0101`, and `not_isThresholdGraph_twoK2Graph`.
+   - Explicit isomorphism `diamondGraph ≃g creationThresholdGraph [false, false, true, true]` and
+     non-isomorphism of `0011` (`diamondGraph`) and `0101`.
 
 ## Main declarations
 
@@ -67,7 +62,6 @@ threshold graphs, positive block-run normal forms, and `[Nontrivial]` separation
 - `SimpleGraph.isEmpty_pathGraph_four_of_isThresholdGraph`,
   `SimpleGraph.isEmpty_cycleGraph_four_of_isThresholdGraph`,
   `SimpleGraph.isEmpty_twoK2Graph_of_isThresholdGraph`,
-  `SimpleGraph.not_isThresholdGraph_twoK2Graph`,
   `SimpleGraph.exists_isolated_or_isUniversal_of_isEmpty_forbidden`
 - `SimpleGraph.exists_creationThresholdGraph_iso_of_isEmpty_forbidden`,
   `SimpleGraph.isThresholdGraph_iff_isEmpty_forbidden`,
@@ -83,9 +77,14 @@ threshold graphs, positive block-run normal forms, and `[Nontrivial]` separation
   `SimpleGraph.iso_creationThresholdGraph_blockBinaryString_iff`
 - `SimpleGraph.diamondGraphIsoCreationThreshold`,
   `SimpleGraph.not_nonempty_iso_creationThresholdGraph_0011_0101`
+
+## References
+
+* Santanu Mandal, Ranjit Mehatari, *On the Seidel spectrum of threshold graphs*,
+  arXiv:2101.03364 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -96,65 +95,48 @@ section CreationThreshold
 /-- The creation threshold graph associated with a binary creation sequence `b : List Bool`:
 vertices are `Fin b.length`, and distinct vertices `u ≠ v` are adjacent if and only if the later
 creation bit `b[max u.1 v.1]` equals `true`. -/
-def creationThresholdGraph (b : List Bool) : SimpleGraph (Fin b.length) where
-  Adj u v := u ≠ v ∧ b[max u.1 v.1]'(max_lt u.isLt v.isLt) = true
-  symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa only [max_comm] using h.2⟩⟩
-  loopless := ⟨fun _ h ↦ h.1 rfl⟩
+@[expose]
+def creationThresholdGraph (b : List Bool) : SimpleGraph (Fin b.length) :=
+  thresholdSeqGraph (fun i : Fin b.length ↦ b[i.val])
 
 /-- Decidable adjacency instance for `SimpleGraph.creationThresholdGraph`. -/
 instance instDecidableRelCreationThresholdGraph (b : List Bool) :
     DecidableRel (creationThresholdGraph b).Adj :=
-  fun u v ↦ inferInstanceAs
-    (Decidable (u ≠ v ∧ b[max u.1 v.1]'(max_lt u.isLt v.isLt) = true))
+  inferInstanceAs (DecidableRel (thresholdSeqGraph (fun i : Fin b.length ↦ b[i.val])).Adj)
 
 /-- Definitional expansion of `SimpleGraph.creationThresholdGraph`. -/
 lemma creationThresholdGraph_def (b : List Bool) :
     creationThresholdGraph b =
       { Adj := fun u v : Fin b.length ↦
-          u ≠ v ∧ b[max u.1 v.1]'(max_lt u.isLt v.isLt) = true
+          u ≠ v ∧ b[max u.val v.val]'(max_lt u.isLt v.isLt) = true
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by simpa only [max_comm] using h.2⟩⟩
-        loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := rfl
+        loopless := ⟨fun _ h ↦ h.1 rfl⟩ } := by
+  ext u v
+  simp only [creationThresholdGraph, thresholdSeqGraph_adj, ne_eq]
+  exact and_congr_right fun _ ↦ by simp
 
 /-- Adjacency characterization of `SimpleGraph.creationThresholdGraph`. -/
 @[simp, grind =]
 theorem creationThresholdGraph_adj {b : List Bool} {u v : Fin b.length} :
     (creationThresholdGraph b).Adj u v ↔
-      u ≠ v ∧ b[max u.1 v.1]'(max_lt u.isLt v.isLt) = true := Iff.rfl
-
-private lemma creationThresholdGraph_adj_of_lt {b : List Bool} {u v : Fin b.length} (h : u < v) :
-    (creationThresholdGraph b).Adj u v ↔ b[v.1] = true := by
-  have hmax : max u.1 v.1 = v.1 := max_eq_right (le_of_lt (Fin.lt_def.mp h))
-  simp [creationThresholdGraph_adj, ne_of_lt h, hmax]
-
-private lemma exp_weight_pos_iff {b : List Bool} {u v : Fin b.length} (h : u < v) :
-    0 < (if b[u.1] then (2 ^ (u : ℕ) : ℝ) else -(2 ^ (u : ℕ) : ℝ)) +
-        (if b[v.1] then (2 ^ (v : ℕ) : ℝ) else -(2 ^ (v : ℕ) : ℝ)) ↔
-      b[v.1] = true := by
-  have hpow : (2 ^ (u : ℕ) : ℝ) < (2 ^ (v : ℕ) : ℝ) := by
-    exact_mod_cast Nat.pow_lt_pow_right (by omega : 1 < 2) (Fin.lt_def.mp h)
-  have hpos : (0 : ℝ) < 2 ^ (u : ℕ) := by positivity
-  cases hu : b[u.1] <;> cases hv : b[v.1] <;> simp <;> linarith
+      u ≠ v ∧ b[max u.val v.val]'(max_lt u.isLt v.isLt) = true := by
+  simp only [creationThresholdGraph, thresholdSeqGraph_adj, ne_eq]
+  exact and_congr_right fun _ ↦ by simp
 
 /-- Every creation threshold graph `creationThresholdGraph b` is realized as a real-weighted
 threshold graph at threshold `0` using exponential weights `± 2 ^ i`. -/
 theorem creationThresholdGraph_eq_weightedThresholdGraph (b : List Bool) :
     creationThresholdGraph b =
       weightedThresholdGraph
-        (fun i : Fin b.length ↦ if b[i.1] then (2 ^ (i : ℕ) : ℝ) else -(2 ^ (i : ℕ) : ℝ)) 0 := by
-  ext u v
-  rcases lt_trichotomy u v with hlt | rfl | hgt
-  · rw [creationThresholdGraph_adj_of_lt hlt, weightedThresholdGraph_adj]
-    simp [ne_of_lt hlt, exp_weight_pos_iff hlt]
-  · simp
-  · rw [adj_comm, creationThresholdGraph_adj_of_lt hgt, weightedThresholdGraph_adj,
-      and_iff_right (ne_of_gt hgt), add_comm, exp_weight_pos_iff hgt]
+        (fun i : Fin b.length ↦ if b[i.val] then (2 ^ (i : ℕ) : ℝ) else -(2 ^ (i : ℕ) : ℝ)) 0 := by
+  simpa [creationThresholdGraph, Nat.cast_pow, Nat.cast_ofNat] using
+    thresholdSeqGraph_eq_weightedThresholdGraph (fun i : Fin b.length ↦ b[i.val])
 
 /-- Every creation threshold graph `creationThresholdGraph b` is a threshold graph. -/
 @[simp]
 theorem isThresholdGraph_creationThresholdGraph (b : List Bool) :
-    (creationThresholdGraph b).IsThresholdGraph := by
-  rw [creationThresholdGraph_eq_weightedThresholdGraph b]
-  exact isThresholdGraph_weightedThresholdGraph _ _
+    (creationThresholdGraph b).IsThresholdGraph :=
+  isThresholdGraph_thresholdSeqGraph (fun i : Fin b.length ↦ b[i.val])
 
 end CreationThreshold
 
@@ -165,52 +147,17 @@ section ForbiddenAndCharacterization
 /-- No threshold graph contains `pathGraph 4` as an induced subgraph. -/
 theorem isEmpty_pathGraph_four_of_isThresholdGraph {V : Type*} {G : SimpleGraph V}
     (hG : G.IsThresholdGraph) : IsEmpty (pathGraph 4 ↪g G) :=
-  ⟨fun f ↦ not_isThresholdGraph_pathGraph_four (f.isThresholdGraph hG)⟩
+  hG.isEmpty_pathGraph_four_embedding
 
 /-- No threshold graph contains `cycleGraph 4` as an induced subgraph. -/
 theorem isEmpty_cycleGraph_four_of_isThresholdGraph {V : Type*} {G : SimpleGraph V}
     (hG : G.IsThresholdGraph) : IsEmpty (cycleGraph 4 ↪g G) :=
-  ⟨fun f ↦ not_isThresholdGraph_cycleGraph_four (f.isThresholdGraph hG)⟩
-
-/-- The `4`-vertex graph `twoK2Graph` (`2K₂`) is not a threshold graph. -/
-private theorem not_isThresholdGraph_twoK2Graph : ¬ twoK2Graph.IsThresholdGraph := by
-  rw [isThresholdGraph_iff]
-  rintro ⟨w, t, h⟩
-  have h01 : t < w (.inl 0) + w (.inl 1) :=
-    (weightedThresholdGraph_adj.mp (h ▸ (by decide : twoK2Graph.Adj (.inl 0) (.inl 1)))).2
-  have h23 : t < w (.inr 0) + w (.inr 1) :=
-    (weightedThresholdGraph_adj.mp (h ▸ (by decide : twoK2Graph.Adj (.inr 0) (.inr 1)))).2
-  have hn02 : ¬ (t < w (.inl 0) + w (.inr 0)) := fun hlt ↦
-    (by decide : ¬ twoK2Graph.Adj (.inl 0) (.inr 0)) (h.symm ▸ ⟨by decide, hlt⟩)
-  have hn13 : ¬ (t < w (.inl 1) + w (.inr 1)) := fun hlt ↦
-    (by decide : ¬ twoK2Graph.Adj (.inl 1) (.inr 1)) (h.symm ▸ ⟨by decide, hlt⟩)
-  linarith
+  hG.isEmpty_cycleGraph_four_embedding
 
 /-- No threshold graph contains `twoK2Graph` (`2K₂`) as an induced subgraph. -/
 theorem isEmpty_twoK2Graph_of_isThresholdGraph {V : Type*} {G : SimpleGraph V}
     (hG : G.IsThresholdGraph) : IsEmpty (twoK2Graph ↪g G) :=
-  ⟨fun f ↦ not_isThresholdGraph_twoK2Graph (f.isThresholdGraph hG)⟩
-
-private lemma isEmpty_cycleGraph_five_of_isEmpty_pathGraph_four {V : Type*} {G : SimpleGraph V}
-    (hP4 : IsEmpty (pathGraph 4 ↪g G)) : IsEmpty (cycleGraph 5 ↪g G) :=
-  ⟨fun f ↦ not_isCograph_cycleGraph_five (f.isCograph (isCograph_iff.mpr hP4))⟩
-
-private lemma neighborSet_subset_or_subset_of_isSplitPartition_of_isCograph {V : Type*}
-    {G : SimpleGraph V} {K I : Set V} (hKI : G.IsSplitPartition K I)
-    (hP4 : IsEmpty (pathGraph 4 ↪g G)) {x y : V} (hx : x ∈ I) (hy : y ∈ I) :
-    G.neighborSet x ⊆ G.neighborSet y ∨ G.neighborSet y ⊆ G.neighborSet x := by
-  by_contra! hncmp
-  obtain ⟨a, hax, hay⟩ := Set.not_subset.mp hncmp.1
-  obtain ⟨b, hby, hbx⟩ := Set.not_subset.mp hncmp.2
-  rw [mem_neighborSet] at hax hay hby hbx
-  have haK : a ∈ K :=
-    (hKI.mem_or_mem a).resolve_right fun haI ↦ hKI.isIndepSet hx haI hax.ne hax
-  have hbK : b ∈ K :=
-    (hKI.mem_or_mem b).resolve_right fun hbI ↦ hKI.isIndepSet hy hbI hby.ne hby
-  have hab : G.Adj a b := hKI.isClique haK hbK fun h ↦ hay (h ▸ hby)
-  have hnxy : ¬ G.Adj x y := fun h ↦ hKI.isIndepSet hx hy (fun h' ↦ hay (h' ▸ hax)) h
-  exact (isCograph_iff_forall_four.mp (isCograph_iff.mpr hP4)) x a b y
-    ⟨hax, hab, hby.symm, hbx, hnxy, fun h ↦ hay h.symm⟩
+  hG.isEmpty_twoK2Graph_embedding
 
 /-- Structural dichotomy for finite `{P₄, C₄, 2K₂}`-free graphs: every finite nonempty simple
 graph excluding induced `pathGraph 4`, `cycleGraph 4`, and `twoK2Graph` possesses either an
@@ -219,184 +166,20 @@ theorem exists_isolated_or_isUniversal_of_isEmpty_forbidden {V : Type*} [Finite 
     {G : SimpleGraph V} (hP4 : IsEmpty (pathGraph 4 ↪g G)) (hC4 : IsEmpty (cycleGraph 4 ↪g G))
     (h2K2 : IsEmpty (twoK2Graph ↪g G)) :
     ∃ v : V, G.IsIsolated v ∨ G.IsUniversal v := by
-  cases nonempty_fintype V; classical
-  have hC5 : IsEmpty (cycleGraph 5 ↪g G) := isEmpty_cycleGraph_five_of_isEmpty_pathGraph_four hP4
-  obtain ⟨K, I, hKI⟩ := isSplit_of_isEmpty_twoK2_c4_c5 h2K2 hC4 hC5
-  by_cases hI : I = ∅
-  · obtain ⟨v₀⟩ := ‹Nonempty V›
-    have hK_univ : K = Set.univ := by rw [hKI.eq_compl_left, hI, Set.compl_empty]
-    exact ⟨v₀, .inr fun w hvw ↦
-      hKI.isClique (hK_univ ▸ Set.mem_univ v₀) (hK_univ ▸ Set.mem_univ w) hvw⟩
-  · have hIfin : I.toFinset.Nonempty :=
-      let ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hI; ⟨x, Set.mem_toFinset.mpr hx⟩
-    obtain ⟨x₀, hx₀_mem, hx₀_min⟩ :=
-      Finset.exists_min_image I.toFinset (fun x ↦ (G.neighborFinset x).card) hIfin
-    have hx₀I : x₀ ∈ I := Set.mem_toFinset.mp hx₀_mem
-    have hsub : ∀ y ∈ I, G.neighborSet x₀ ⊆ G.neighborSet y := fun y hyI ↦ by
-      rcases neighborSet_subset_or_subset_of_isSplitPartition_of_isCograph hKI hP4 hx₀I hyI with
-        h | h
-      · exact h
-      · have hfin_eq := Finset.eq_of_subset_of_card_le
-          (fun z hz ↦ (mem_neighborFinset _ _ _).mpr (h ((mem_neighborFinset _ _ _).mp hz)))
-          (hx₀_min y (Set.mem_toFinset.mpr hyI))
-        exact fun z hz ↦ (mem_neighborFinset _ _ _).mp
-          (hfin_eq ▸ (mem_neighborFinset _ _ _).mpr hz)
-    by_cases hne : (G.neighborSet x₀).Nonempty
-    · obtain ⟨k, hk⟩ := hne
-      have hkK : k ∈ K :=
-        (hKI.mem_or_mem k).resolve_right fun hkI ↦ hKI.isIndepSet hx₀I hkI hk.ne hk
-      refine ⟨k, .inr fun w hkw ↦ ?_⟩
-      rcases hKI.mem_or_mem w with hwK | hwI
-      · exact hKI.isClique hkK hwK hkw
-      · exact (hsub w hwI hk).symm
-    · rw [Set.not_nonempty_iff_eq_empty, G.neighborSet_eq_empty] at hne
-      exact ⟨x₀, .inl hne⟩
+  rcases exists_isolated_or_universal_of_free hP4 hC4 h2K2 with ⟨v, hv⟩ | ⟨v, hv⟩
+  · exact ⟨v, .inl fun _ h ↦ hv _ h⟩
+  · exact ⟨v, .inr fun _ hne ↦ hv _ hne.symm⟩
 
-private noncomputable def isoInduceComplSumBot {V : Type*} {G : SimpleGraph V} {v₀ : V}
-    (hv₀ : G.IsIsolated v₀) :
-    G ≃g (G.induce ({v₀}ᶜ : Set V)) ⊕g (⊥ : SimpleGraph Unit) := by
-  classical
-  refine
-    { toEquiv :=
-        { toFun := fun v ↦ if hv : v = v₀ then .inr () else .inl ⟨v, hv⟩
-          invFun := Sum.elim Subtype.val (fun _ ↦ v₀)
-          left_inv := fun v ↦ by by_cases hv : v = v₀ <;> simp [hv]
-          right_inv := by
-            rintro (⟨v, hv⟩ | ⟨⟩)
-            · simp [Set.mem_compl_singleton_iff.mp hv]
-            · simp }
-      map_rel_iff' := fun {x y} ↦ ?_ }
-  dsimp only [Equiv.coe_fn_mk]
-  by_cases hx : x = v₀ <;> by_cases hy : y = v₀
-  · subst hx hy; simp
-  · subst hx; simp only [↓reduceDIte, hy]
-    exact ⟨fun h ↦ (not_adj_sum_inl_inr _ _ h.symm).elim, fun h ↦ absurd h (hv₀ y)⟩
-  · subst hy; simp only [hx, ↓reduceDIte, not_adj_sum_inl_inr, false_iff]
-    exact fun h ↦ hv₀ x h.symm
-  · simp [hx, hy]
-
-private noncomputable def isoInduceComplJoinBot {V : Type*} {G : SimpleGraph V} {v₀ : V}
-    (hv₀ : G.IsUniversal v₀) :
-    G ≃g (G.induce ({v₀}ᶜ : Set V)).join (⊥ : SimpleGraph Unit) := by
-  classical
-  refine
-    { toEquiv :=
-        { toFun := fun v ↦ if hv : v = v₀ then .inr () else .inl ⟨v, hv⟩
-          invFun := Sum.elim Subtype.val (fun _ ↦ v₀)
-          left_inv := fun v ↦ by by_cases hv : v = v₀ <;> simp [hv]
-          right_inv := by
-            rintro (⟨v, hv⟩ | ⟨⟩)
-            · simp [Set.mem_compl_singleton_iff.mp hv]
-            · simp }
-      map_rel_iff' := fun {x y} ↦ ?_ }
-  dsimp only [Equiv.coe_fn_mk]
-  by_cases hx : x = v₀ <;> by_cases hy : y = v₀
-  · subst hx hy; simp
-  · subst hx; simp [hy, hv₀ (Ne.symm hy)]
-  · subst hy; simp [hx, (hv₀ (Ne.symm hx)).symm]
-  · simp [hx, hy]
-
-private def creationThresholdGraphAppendEquiv (b : List Bool) (a : Bool) :
-    Fin b.length ⊕ Unit ≃ Fin (b ++ [a]).length where
-  toFun
-    | .inl i => ⟨i.1, Nat.lt_succ_of_lt i.isLt |>.trans_eq (by simp)⟩
-    | .inr () => ⟨b.length, by simp⟩
-  invFun j := if hj : j.1 < b.length then .inl ⟨j.1, hj⟩ else .inr ()
-  left_inv := by rintro (i | ⟨⟩) <;> simp
-  right_inv j := by
-    by_cases hj : j.1 < b.length
-    · simp [hj]
-    · have hlt : j.1 < b.length + 1 := by simpa using j.isLt
-      have hj_eq : j.1 = b.length := by omega
-      simp [Fin.ext_iff, hj_eq]
-
-private lemma creationThresholdGraphAppendEquiv_map_iff (b : List Bool) (a : Bool)
-    (x y : Fin b.length ⊕ Unit) :
-    (creationThresholdGraph (b ++ [a])).Adj
-        (creationThresholdGraphAppendEquiv b a x)
-        (creationThresholdGraphAppendEquiv b a y) ↔
-      match x, y with
-      | .inl i, .inl j => (creationThresholdGraph b).Adj i j
-      | .inl _, .inr () => a = true
-      | .inr (), .inl _ => a = true
-      | .inr (), .inr () => False := by
-  rcases x with i | ⟨⟩ <;> rcases y with j | ⟨⟩
-  · simp only [creationThresholdGraphAppendEquiv, Equiv.coe_fn_mk, creationThresholdGraph_adj,
-      ne_eq, Fin.ext_iff]
-    rw [List.getElem_append_left (max_lt i.isLt j.isLt)]
-  · have hne : (⟨i.1, Nat.lt_succ_of_lt i.isLt |>.trans_eq (by simp)⟩ :
-        Fin (b ++ [a]).length) ≠ ⟨b.length, by simp⟩ :=
-      Fin.ne_of_val_ne (by dsimp; exact Nat.ne_of_lt i.isLt)
-    simp [creationThresholdGraphAppendEquiv, creationThresholdGraph_adj, hne]
-  · have hne : (⟨b.length, by simp⟩ : Fin (b ++ [a]).length) ≠
-        ⟨j.1, Nat.lt_succ_of_lt j.isLt |>.trans_eq (by simp)⟩ :=
-      Fin.ne_of_val_ne (by dsimp; exact Nat.ne_of_gt j.isLt)
-    simp [creationThresholdGraphAppendEquiv, creationThresholdGraph_adj, hne]
-  · simp [creationThresholdGraphAppendEquiv]
-
-private def creationThresholdGraphAppendIso (b : List Bool) (a : Bool)
-    (G : SimpleGraph (Fin b.length ⊕ Unit))
-    (hG : ∀ x y, G.Adj x y ↔ match x, y with
-      | .inl i, .inl j => (creationThresholdGraph b).Adj i j
-      | .inl _, .inr () => a = true
-      | .inr (), .inl _ => a = true
-      | .inr (), .inr () => False) :
-    G ≃g creationThresholdGraph (b ++ [a]) where
-  toEquiv := creationThresholdGraphAppendEquiv b a
-  map_rel_iff' {x y} := (creationThresholdGraphAppendEquiv_map_iff b a x y).trans (hG x y).symm
-
-private def isoJoinCongr {V₁ V₂ W₁ W₂ : Type*} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
-    {H₁ : SimpleGraph W₁} {H₂ : SimpleGraph W₂} (e₁ : G₁ ≃g G₂) (e₂ : H₁ ≃g H₂) :
-    G₁.join H₁ ≃g G₂.join H₂ where
-  toEquiv := Equiv.sumCongr e₁.toEquiv e₂.toEquiv
-  map_rel_iff' {x y} := by
-    rcases x with u | u <;> rcases y with v | v <;> simp [e₁.map_adj_iff, e₂.map_adj_iff]
-
-private lemma exists_creationThresholdGraph_iso_aux :
-    ∀ n : ℕ, ∀ {V : Type*} [Fintype V] {G : SimpleGraph V}, Fintype.card V = n →
-      IsEmpty (pathGraph 4 ↪g G) → IsEmpty (cycleGraph 4 ↪g G) →
-      IsEmpty (twoK2Graph ↪g G) →
-      ∃ b : List Bool, (∀ h : 0 < b.length, b[0] = false) ∧
-        Nonempty (G ≃g creationThresholdGraph b)
-  | 0, V, _, _, hcard, _, _, _ => by
-    have hV : IsEmpty V := Fintype.card_eq_zero_iff.mp hcard
-    have hFin : IsEmpty (Fin ([] : List Bool).length) := Fin.isEmpty
-    exact ⟨[], fun h ↦ absurd h (Nat.not_lt_zero _),
-      ⟨{ toEquiv := Equiv.equivOfIsEmpty V (Fin ([] : List Bool).length)
-         map_rel_iff' := fun {x} ↦ IsEmpty.elim hV x }⟩⟩
-  | 1, V, _, _, hcard, _, _, _ => by
-    have heqv : Nonempty (V ≃ Fin [false].length) :=
-      ⟨Fintype.equivOfCardEq (by simpa using hcard)⟩
-    obtain ⟨eqv⟩ := heqv
-    have hsub : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp (by omega)
-    exact ⟨[false], fun _ ↦ rfl, ⟨{
-      toEquiv := eqv
-      map_rel_iff' := fun {x y} ↦ by obtain rfl : x = y := Subsingleton.elim x y; simp }⟩⟩
-  | m + 2, V, _, G, hcard, hP4, hC4, h2K2 => by
-    classical
-    have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
-    obtain ⟨v₀, hv₀⟩ := exists_isolated_or_isUniversal_of_isEmpty_forbidden hP4 hC4 h2K2
-    let U : Set V := {v₀}ᶜ
-    have hcardU : Fintype.card U = m + 1 := by
-      have h1 : Fintype.card U = Fintype.card V - 1 := by
-        simpa [U] using Fintype.card_compl_set ({v₀} : Set V)
-      omega
-    obtain ⟨b', hb'0, ⟨e'⟩⟩ := exists_creationThresholdGraph_iso_aux (m + 1) hcardU
-      ⟨fun f ↦ hP4.false ((Embedding.induce U).comp f)⟩
-      ⟨fun f ↦ hC4.false ((Embedding.induce U).comp f)⟩
-      ⟨fun f ↦ h2K2.false ((Embedding.induce U).comp f)⟩
-    have hlen' : 0 < b'.length := by
-      have hcard' : Fintype.card U = b'.length := by simpa using Fintype.card_congr e'.toEquiv
-      omega
-    rcases hv₀ with hiso | huniv
-    · refine ⟨b' ++ [false], fun _ ↦ ?_, ⟨(isoInduceComplSumBot hiso).trans
-        ((Iso.sumCongr e' Iso.refl).trans (creationThresholdGraphAppendIso b' false _ ?_))⟩⟩
-      · rw [List.getElem_append_left hlen']; exact hb'0 hlen'
-      · rintro (i | ⟨⟩) (j | ⟨⟩) <;> simp
-    · refine ⟨b' ++ [true], fun _ ↦ ?_, ⟨(isoInduceComplJoinBot huniv).trans
-        ((isoJoinCongr e' Iso.refl).trans (creationThresholdGraphAppendIso b' true _ ?_))⟩⟩
-      · rw [List.getElem_append_left hlen']; exact hb'0 hlen'
-      · rintro (i | ⟨⟩) (j | ⟨⟩) <;> simp
+private def thresholdSeqGraphIsoCreation {n : ℕ} (b : Fin n → Bool) :
+    thresholdSeqGraph b ≃g creationThresholdGraph (List.ofFn b) where
+  toEquiv := finCongr (List.length_ofFn (f := b)).symm
+  map_rel_iff' {u v} := by
+    simp only [creationThresholdGraph_adj, thresholdSeqGraph_adj, ne_eq, Fin.ext_iff,
+      finCongr_apply, Fin.val_cast, List.getElem_ofFn]
+    refine and_congr_right fun _ ↦ ?_
+    have hmax : (⟨max u.val v.val, max_lt u.isLt v.isLt⟩ : Fin n) = max u v :=
+      Fin.ext (by rcases le_total u v with h | h <;> simp [h])
+    rw [hmax]
 
 /-- **Chvátal–Hammer (forbidden subgraphs to creation sequence)**: every finite `{P₄, C₄, 2K₂}`-
 free simple graph is isomorphic to `creationThresholdGraph b` for a binary creation sequence `b`
@@ -407,19 +190,20 @@ theorem exists_creationThresholdGraph_iso_of_isEmpty_forbidden {V : Type*} [Fini
     ∃ b : List Bool, (∀ h : 0 < b.length, b[0] = false) ∧
       Nonempty (G ≃g creationThresholdGraph b) := by
   cases nonempty_fintype V
-  exact exists_creationThresholdGraph_iso_aux (Fintype.card V) rfl hP4 hC4 h2K2
+  have hforb : IsEmpty (pathGraph 4 ↪g G) ∧ IsEmpty (cycleGraph 4 ↪g G) ∧
+      IsEmpty (twoK2Graph ↪g G) := ⟨hP4, hC4, h2K2⟩
+  obtain ⟨b, hb0, ⟨e⟩⟩ := ((tfae_isThresholdGraph G).out 2 4).mp hforb
+  refine ⟨List.ofFn b, fun h ↦ ?_, ⟨e.trans (thresholdSeqGraphIsoCreation b)⟩⟩
+  rw [List.getElem_ofFn]
+  exact hb0 (by simpa using h)
 
 /-- **Chvátal–Hammer Forbidden-Subgraph Characterization**: a finite simple graph `G` is a
 threshold graph if and only if none of `pathGraph 4`, `cycleGraph 4`, or `twoK2Graph` embeds into
 `G` as an induced subgraph. -/
 theorem isThresholdGraph_iff_isEmpty_forbidden {V : Type*} [Finite V] {G : SimpleGraph V} :
     G.IsThresholdGraph ↔
-      IsEmpty (pathGraph 4 ↪g G) ∧ IsEmpty (cycleGraph 4 ↪g G) ∧ IsEmpty (twoK2Graph ↪g G) := by
-  refine ⟨fun hG ↦ ⟨isEmpty_pathGraph_four_of_isThresholdGraph hG,
-      isEmpty_cycleGraph_four_of_isThresholdGraph hG,
-      isEmpty_twoK2Graph_of_isThresholdGraph hG⟩, fun ⟨hP4, hC4, h2K2⟩ ↦ ?_⟩
-  obtain ⟨b, _, ⟨e⟩⟩ := exists_creationThresholdGraph_iso_of_isEmpty_forbidden hP4 hC4 h2K2
-  exact e.isThresholdGraph_iff.mpr (isThresholdGraph_creationThresholdGraph b)
+      IsEmpty (pathGraph 4 ↪g G) ∧ IsEmpty (cycleGraph 4 ↪g G) ∧ IsEmpty (twoK2Graph ↪g G) :=
+  isThresholdGraph_iff_forbidden
 
 /-- **Chvátal–Hammer Creation-Sequence Characterization**: a finite simple graph `G` is a threshold
 graph if and only if it is isomorphic to `creationThresholdGraph b` for some binary creation
@@ -429,10 +213,13 @@ theorem isThresholdGraph_iff_exists_creationThresholdGraph {V : Type*} [Finite V
     G.IsThresholdGraph ↔
       ∃ b : List Bool, (∀ h : 0 < b.length, b[0] = false) ∧
         Nonempty (G ≃g creationThresholdGraph b) := by
+  cases nonempty_fintype V
   refine ⟨fun hG ↦ ?_, fun ⟨b, _, ⟨e⟩⟩ ↦
     e.isThresholdGraph_iff.mpr (isThresholdGraph_creationThresholdGraph b)⟩
-  obtain ⟨hP4, hC4, h2K2⟩ := isThresholdGraph_iff_isEmpty_forbidden.mp hG
-  exact exists_creationThresholdGraph_iso_of_isEmpty_forbidden hP4 hC4 h2K2
+  obtain ⟨b, hb0, ⟨e⟩⟩ := hG.exists_iso_thresholdSeqGraph
+  refine ⟨List.ofFn b, fun h ↦ ?_, ⟨e.trans (thresholdSeqGraphIsoCreation b)⟩⟩
+  rw [List.getElem_ofFn]
+  exact hb0 (by simpa using h)
 
 /-- **Chvátal–Hammer Three-Way Equivalence**: on any finite vertex type `V`, being a threshold
 graph, excluding induced `P₄`, `C₄`, and `2K₂`, and being isomorphic to a creation threshold graph
@@ -470,9 +257,9 @@ theorem connected_creationThresholdGraph_iff {b : List Bool} (hb : 0 < b.length)
       obtain ⟨w, hw⟩ := exists_adj_iff_not_isIsolated.mpr
         (hconn.preconnected.not_isIsolated vLast)
       rw [creationThresholdGraph_adj] at hw
-      have hmax : max vLast.1 w.1 = b.length - 1 :=
+      have hmax : max vLast.val w.val = b.length - 1 :=
         max_eq_left (by have := w.isLt; dsimp [vLast]; omega)
-      have hget : b[max vLast.1 w.1]'(max_lt vLast.isLt w.isLt) =
+      have hget : b[max vLast.val w.val]'(max_lt vLast.isLt w.isLt) =
           b[b.length - 1]'(Nat.sub_lt hb Nat.zero_lt_one) := by congr 1
       exact hget ▸ hw.2
   · rintro (h1 | hlast)
@@ -482,11 +269,11 @@ theorem connected_creationThresholdGraph_iff {b : List Bool} (hb : 0 < b.length)
       exact .of_subsingleton
     · let vLast : Fin b.length := ⟨b.length - 1, Nat.sub_lt hb Nat.zero_lt_one⟩
       refine Connected.of_isUniversal (v := vLast) fun w hne ↦ ?_
-      have hmax : max vLast.1 w.1 = b.length - 1 :=
+      have hmax : max vLast.val w.val = b.length - 1 :=
         max_eq_left (by have := w.isLt; dsimp [vLast]; omega)
-      have hget : b[max vLast.1 w.1]'(max_lt vLast.isLt w.isLt) =
+      have hget : b[max vLast.val w.val]'(max_lt vLast.isLt w.isLt) =
           b[b.length - 1]'(Nat.sub_lt hb Nat.zero_lt_one) := by congr 1
-      exact ⟨hne, hget ▸ hlast⟩
+      exact creationThresholdGraph_adj.mpr ⟨hne, hget ▸ hlast⟩
 
 private def isoSwapOfIsIsolated {V : Type*} [DecidableEq V] {G : SimpleGraph V} (u₁ u₂ : V)
     (h₁ : G.IsIsolated u₁) (h₂ : G.IsIsolated u₂) : G ≃g G where
@@ -536,44 +323,46 @@ private def creationThresholdGraphInitIsoOfFix {a₁ a₂ : List Bool} {x : Bool
     (hlen : a₁.length = a₂.length)
     (hfix : e ⟨a₁.length, by simp⟩ = ⟨a₂.length, by simp⟩) :
     creationThresholdGraph a₁ ≃g creationThresholdGraph a₂ :=
-  have castLt {l : List Bool} (i : Fin l.length) : i.1 < (l ++ [x]).length := by
+  have castLt {l : List Bool} (i : Fin l.length) : i.val < (l ++ [x]).length := by
     rw [List.length_append, List.length_singleton]; exact Nat.lt_succ_of_lt i.isLt
-  have himg {i : Fin a₁.length} : (e ⟨i.1, castLt i⟩).1 < a₂.length := by
-    have hlt : (e ⟨i.1, castLt i⟩).1 < a₂.length + 1 := by simpa using (e ⟨i.1, castLt i⟩).isLt
-    have hne : e ⟨i.1, castLt i⟩ ≠ e ⟨a₁.length, by simp⟩ :=
+  have himg {i : Fin a₁.length} : (e ⟨i.val, castLt i⟩).val < a₂.length := by
+    have hlt : (e ⟨i.val, castLt i⟩).val < a₂.length + 1 := by
+        simpa using (e ⟨i.val, castLt i⟩).isLt
+    have hne : e ⟨i.val, castLt i⟩ ≠ e ⟨a₁.length, by simp⟩ :=
       e.injective.ne (Fin.ne_of_val_ne (by dsimp; exact Nat.ne_of_lt i.isLt))
     rw [hfix] at hne
-    have hval_ne : (e ⟨i.1, castLt i⟩).1 ≠ a₂.length := fun h ↦ hne (Fin.ext h)
+    have hval_ne : (e ⟨i.val, castLt i⟩).val ≠ a₂.length := fun h ↦ hne (Fin.ext h)
     omega
   have hsymm_fix : e.symm ⟨a₂.length, by simp⟩ = ⟨a₁.length, by simp⟩ :=
     e.symm_apply_eq.mpr hfix.symm
-  have hsymm_img {j : Fin a₂.length} : (e.symm ⟨j.1, castLt j⟩).1 < a₁.length := by
-    have hlt : (e.symm ⟨j.1, castLt j⟩).1 < a₁.length + 1 := by
-      simpa using (e.symm ⟨j.1, castLt j⟩).isLt
-    have hne : e.symm ⟨j.1, castLt j⟩ ≠ e.symm ⟨a₂.length, by simp⟩ :=
+  have hsymm_img {j : Fin a₂.length} : (e.symm ⟨j.val, castLt j⟩).val < a₁.length := by
+    have hlt : (e.symm ⟨j.val, castLt j⟩).val < a₁.length + 1 := by
+      simpa using (e.symm ⟨j.val, castLt j⟩).isLt
+    have hne : e.symm ⟨j.val, castLt j⟩ ≠ e.symm ⟨a₂.length, by simp⟩ :=
       e.symm.injective.ne (Fin.ne_of_val_ne (by dsimp; exact Nat.ne_of_lt j.isLt))
     rw [hsymm_fix] at hne
-    have hval_ne : (e.symm ⟨j.1, castLt j⟩).1 ≠ a₁.length := fun h ↦ hne (Fin.ext h)
+    have hval_ne : (e.symm ⟨j.val, castLt j⟩).val ≠ a₁.length := fun h ↦ hne (Fin.ext h)
     omega
-  { toFun := fun i ↦ ⟨(e ⟨i.1, castLt i⟩).1, himg⟩
-    invFun := fun j ↦ ⟨(e.symm ⟨j.1, castLt j⟩).1, hsymm_img⟩
+  { toFun := fun i ↦ ⟨(e ⟨i.val, castLt i⟩).val, himg⟩
+    invFun := fun j ↦ ⟨(e.symm ⟨j.val, castLt j⟩).val, hsymm_img⟩
     left_inv := fun i ↦ Fin.ext <| by
       dsimp only
-      have h : (⟨(e ⟨i.1, castLt i⟩).1, castLt ⟨(e ⟨i.1, castLt i⟩).1, himg⟩⟩ :
-          Fin (a₂ ++ [x]).length) = e ⟨i.1, castLt i⟩ := Fin.ext rfl
+      have h : (⟨(e ⟨i.val, castLt i⟩).val, castLt ⟨(e ⟨i.val, castLt i⟩).val, himg⟩⟩ :
+          Fin (a₂ ++ [x]).length) = e ⟨i.val, castLt i⟩ := Fin.ext rfl
       rw [h, e.symm_apply_apply]
     right_inv := fun j ↦ Fin.ext <| by
       dsimp only
-      have h : (⟨(e.symm ⟨j.1, castLt j⟩).1, castLt ⟨(e.symm ⟨j.1, castLt j⟩).1, hsymm_img⟩⟩ :
-          Fin (a₁ ++ [x]).length) = e.symm ⟨j.1, castLt j⟩ := Fin.ext rfl
+      have h : (⟨(e.symm ⟨j.val, castLt j⟩).val, castLt ⟨(e.symm ⟨j.val, castLt j⟩).val,
+          hsymm_img⟩⟩ :
+          Fin (a₁ ++ [x]).length) = e.symm ⟨j.val, castLt j⟩ := Fin.ext rfl
       rw [h, e.apply_symm_apply]
     map_rel_iff' := fun {i₁ i₂} ↦ by
       have hadj : (creationThresholdGraph (a₂ ++ [x])).Adj
-            (e ⟨i₁.1, castLt i₁⟩) (e ⟨i₂.1, castLt i₂⟩) ↔
-          (creationThresholdGraph (a₁ ++ [x])).Adj ⟨i₁.1, castLt i₁⟩ ⟨i₂.1, castLt i₂⟩ :=
+            (e ⟨i₁.val, castLt i₁⟩) (e ⟨i₂.val, castLt i₂⟩) ↔
+          (creationThresholdGraph (a₁ ++ [x])).Adj ⟨i₁.val, castLt i₁⟩ ⟨i₂.val, castLt i₂⟩ :=
         e.map_adj_iff
       change (creationThresholdGraph a₂).Adj
-          ⟨(e ⟨i₁.1, castLt i₁⟩).1, himg⟩ ⟨(e ⟨i₂.1, castLt i₂⟩).1, himg⟩ ↔
+          ⟨(e ⟨i₁.val, castLt i₁⟩).val, himg⟩ ⟨(e ⟨i₂.val, castLt i₂⟩).val, himg⟩ ↔
         (creationThresholdGraph a₁).Adj i₁ i₂
       simp only [creationThresholdGraph_adj, ne_eq, Fin.ext_iff] at hadj ⊢
       rw [List.getElem_append_left (max_lt i₁.isLt i₂.isLt),
@@ -627,12 +416,12 @@ private lemma creationThresholdGraph_eq_of_iso_aux :
     have hex_fix : ∃ e' : creationThresholdGraph (a₁ ++ [x₁]) ≃g
         creationThresholdGraph (a₂ ++ [x₁]), e' v₁ = v₂ := by
       rcases Bool.dichotomy x₁ with hx | hx
-      · have hiso {a : List Bool} (v : Fin (a ++ [false]).length) (hv : v.1 = a.length) :
+      · have hiso {a : List Bool} (v : Fin (a ++ [false]).length) (hv : v.val = a.length) :
             (creationThresholdGraph (a ++ [false])).IsIsolated v := fun w ↦ by
           rw [creationThresholdGraph_adj]; rintro ⟨_, hget⟩
-          have hw : w.1 < a.length + 1 := by simpa using w.isLt
-          have hmax : max v.1 w.1 = a.length := by rw [hv]; exact max_eq_left (by omega)
-          have hget' : (a ++ [false])[max v.1 w.1]'(max_lt v.isLt w.isLt) =
+          have hw : w.val < a.length + 1 := by simpa using w.isLt
+          have hmax : max v.val w.val = a.length := by rw [hv]; exact max_eq_left (by omega)
+          have hget' : (a ++ [false])[max v.val w.val]'(max_lt v.isLt w.isLt) =
               (a ++ [false])[a.length]'(by simp) := by congr 1
           rw [hget', List.getElem_append_right le_rfl] at hget; simp at hget
         have ha₁f : a₁ ++ [x₁] = a₁ ++ [false] := by rw [hx]
@@ -648,12 +437,12 @@ private lemma creationThresholdGraph_eq_of_iso_aux :
         refine ⟨(creationThresholdGraphCongr ha₁f).trans
           ((eCast'.trans sw).trans (creationThresholdGraphCongr ha₂f).symm), ?_⟩
         simp [creationThresholdGraphCongr, v₁, v₁', v₂, v₂', sw, isoSwapOfIsIsolated]
-      · have huniv {a : List Bool} (v : Fin (a ++ [true]).length) (hv : v.1 = a.length) :
+      · have huniv {a : List Bool} (v : Fin (a ++ [true]).length) (hv : v.val = a.length) :
             (creationThresholdGraph (a ++ [true])).IsUniversal v := fun w hne ↦ by
           rw [creationThresholdGraph_adj]
-          have hw : w.1 < a.length + 1 := by simpa using w.isLt
-          have hmax : max v.1 w.1 = a.length := by rw [hv]; exact max_eq_left (by omega)
-          have hget' : (a ++ [true])[max v.1 w.1]'(max_lt v.isLt w.isLt) =
+          have hw : w.val < a.length + 1 := by simpa using w.isLt
+          have hmax : max v.val w.val = a.length := by rw [hv]; exact max_eq_left (by omega)
+          have hget' : (a ++ [true])[max v.val w.val]'(max_lt v.isLt w.isLt) =
               (a ++ [true])[a.length]'(by simp) := by congr 1
           exact ⟨hne, by rw [hget', List.getElem_append_right le_rfl]; simp⟩
         have ha₁t : a₁ ++ [x₁] = a₁ ++ [true] := by rw [hx]
@@ -687,6 +476,7 @@ theorem creationThresholdGraph_iso_iff {b₁ b₂ : List Bool}
 
 /-- Canonical binary creation sequence of length `n` for the complete graph `Kₙ`: `[]` when `n = 0`,
 and `false` followed by `n - 1` copies of `true` when `n ≥ 1`. -/
+@[expose]
 def completeCreationSeq : ℕ → List Bool
   | 0 => []
   | n + 1 => false :: List.replicate n true
@@ -710,19 +500,20 @@ theorem creationThresholdGraph_completeCreationSeq (n : ℕ) :
     ext u v
     simp only [creationThresholdGraph_adj, top_adj, ne_eq, and_iff_left_iff_imp]
     intro hne
-    have hpos : 0 < max u.1 v.1 := by
+    have hpos : 0 < max u.val v.val := by
       by_contra h0
-      have hmax0 : max u.1 v.1 = 0 := by omega
-      exact hne (Fin.ext (by omega : u.1 = v.1))
-    have hlt : max u.1 v.1 - 1 < m := by have := u.isLt; have := v.isLt; simp at *; omega
-    obtain ⟨k, hk⟩ : ∃ k, max u.1 v.1 = k + 1 := ⟨max u.1 v.1 - 1, by omega⟩
-    have hget : (completeCreationSeq (m + 1))[max u.1 v.1]'(max_lt u.isLt v.isLt) =
+      have hmax0 : max u.val v.val = 0 := by omega
+      exact hne (Fin.ext (by omega : u.val = v.val))
+    have hlt : max u.val v.val - 1 < m := by have := u.isLt; have := v.isLt; simp at *; omega
+    obtain ⟨k, hk⟩ : ∃ k, max u.val v.val = k + 1 := ⟨max u.val v.val - 1, by omega⟩
+    have hget : (completeCreationSeq (m + 1))[max u.val v.val]'(max_lt u.isLt v.isLt) =
         (false :: List.replicate m true)[k + 1]'(by simp; omega) := by
       simp [completeCreationSeq, hk]
     rw [hget, List.getElem_cons_succ, List.getElem_replicate]
 
 /-- Canonical binary creation sequence of length `n` for the star graph `K_{1, n - 1}`: `[]` when
 `n = 0`, `[false]` when `n = 1`, and `n - 1` copies of `false` followed by `true` when `n ≥ 2`. -/
+@[expose]
 def starCreationSeq : ℕ → List Bool
   | 0 => []
   | 1 => [false]
@@ -744,19 +535,19 @@ private lemma creationThresholdGraph_replicate_false_snoc_true (m : ℕ) :
   ext u v
   simp only [creationThresholdGraph_adj, starGraph_adj, ne_eq, Fin.ext_iff]
   refine and_congr_right fun hne ↦ ?_
-  have hu : u.1 < m + 1 := Nat.lt_of_lt_of_eq u.isLt (by simp)
-  have hv : v.1 < m + 1 := Nat.lt_of_lt_of_eq v.isLt (by simp)
-  by_cases hum : u.1 = m
-  · have hget : (List.replicate m false ++ [true])[max u.1 v.1]'(max_lt u.isLt v.isLt) =
+  have hu : u.val < m + 1 := Nat.lt_of_lt_of_eq u.isLt (by simp)
+  have hv : v.val < m + 1 := Nat.lt_of_lt_of_eq v.isLt (by simp)
+  by_cases hum : u.val = m
+  · have hget : (List.replicate m false ++ [true])[max u.val v.val]'(max_lt u.isLt v.isLt) =
         (List.replicate m false ++ [true])[m]'(by simp) := by
       congr 1; rw [hum]; exact max_eq_left (by omega)
     rw [hget, List.getElem_append_right (by simp)]; simp [hum]
-  · by_cases hvm : v.1 = m
-    · have hget : (List.replicate m false ++ [true])[max u.1 v.1]'(max_lt u.isLt v.isLt) =
+  · by_cases hvm : v.val = m
+    · have hget : (List.replicate m false ++ [true])[max u.val v.val]'(max_lt u.isLt v.isLt) =
           (List.replicate m false ++ [true])[m]'(by simp) := by
         congr 1; rw [hvm]; exact max_eq_right (by omega)
       rw [hget, List.getElem_append_right (by simp)]; simp [hvm]
-    · have hmax : max u.1 v.1 < m := by omega
+    · have hmax : max u.val v.val < m := by omega
       rw [List.getElem_append_left (by simpa using hmax), List.getElem_replicate]
       simp [hum, hvm]
 
@@ -774,6 +565,7 @@ theorem creationThresholdGraph_starCreationSeq {n : ℕ} (hn : 1 ≤ n) :
 
 /-- Explicit isomorphism `creationThresholdGraph (starCreationSeq n) ≃g starGraph ⟨n - 1, _⟩` onto
 `Fin n` for `1 ≤ n`. -/
+@[expose]
 def creationThresholdGraphStarIso {n : ℕ} (hn : 1 ≤ n) :
     creationThresholdGraph (starCreationSeq n) ≃g starGraph (⟨n - 1, by omega⟩ : Fin n) where
   toEquiv := finCongr (length_starCreationSeq n)
@@ -785,16 +577,17 @@ def creationThresholdGraphStarIso {n : ℕ} (hn : 1 ≤ n) :
     simp [Fin.ext_iff]
 
 /-- Setoid of graph isomorphism on connected threshold graphs over `Fin n`. -/
+@[expose]
 def connectedThresholdIsoSetoid (n : ℕ) :
     Setoid {G : SimpleGraph (Fin n) // G.IsThresholdGraph ∧ G.Connected} where
-  r G H := Nonempty (G.1 ≃g H.1)
+  r G H := Nonempty (G.val ≃g H.val)
   iseqv := ⟨fun _ ↦ ⟨Iso.refl⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
 
 /-- Logical characterization of equivalence in `SimpleGraph.connectedThresholdIsoSetoid`. -/
 @[simp]
 theorem connectedThresholdIsoSetoid_r_iff {n : ℕ}
     (G H : {G : SimpleGraph (Fin n) // G.IsThresholdGraph ∧ G.Connected}) :
-    (connectedThresholdIsoSetoid n).r G H ↔ Nonempty (G.1 ≃g H.1) := Iff.rfl
+    (connectedThresholdIsoSetoid n).r G H ↔ Nonempty (G.val ≃g H.val) := Iff.rfl
 
 /-- Finiteness of the isomorphism quotient of connected threshold graphs on `Fin n`. -/
 instance instFiniteQuotientConnectedThresholdIsoSetoid (n : ℕ) :
@@ -803,6 +596,7 @@ instance instFiniteQuotientConnectedThresholdIsoSetoid (n : ℕ) :
 
 /-- Equivalence between isomorphism classes of connected threshold graphs on `Fin n` (`2 ≤ n`) and
 functions `Fin (n - 2) → Bool`. -/
+@[expose]
 noncomputable def connectedThresholdQuotientEquivFun (n : ℕ) (hn : 2 ≤ n) :
     Quotient (connectedThresholdIsoSetoid n) ≃ (Fin (n - 2) → Bool) := by
   let seq (f : Fin (n - 2) → Bool) : List Bool := false :: (List.ofFn f ++ [true])
@@ -828,10 +622,10 @@ noncomputable def connectedThresholdQuotientEquivFun (n : ℕ) (hn : 2 ≤ n) :
     fun f ↦ Quotient.mk (connectedThresholdIsoSetoid n) (toGraph f)
   have hbij : Function.Bijective Φ := by
     refine ⟨fun f₁ f₂ heq ↦ ?_, fun q ↦ ?_⟩
-    · obtain ⟨e⟩ := (Quotient.exact heq : Nonempty ((toGraph f₁).1 ≃g (toGraph f₂).1))
-      let e₁ : (toGraph f₁).1 ≃g creationThresholdGraph (seq f₁) :=
+    · obtain ⟨e⟩ := (Quotient.exact heq : Nonempty ((toGraph f₁).val ≃g (toGraph f₂).val))
+      let e₁ : (toGraph f₁).val ≃g creationThresholdGraph (seq f₁) :=
         ⟨finCongr (hseq_len f₁).symm, Iff.rfl⟩
-      let e₂ : (toGraph f₂).1 ≃g creationThresholdGraph (seq f₂) :=
+      let e₂ : (toGraph f₂).val ≃g creationThresholdGraph (seq f₂) :=
         ⟨finCongr (hseq_len f₂).symm, Iff.rfl⟩
       have hb : seq f₁ = seq f₂ := (creationThresholdGraph_iso_iff
         (b₁ := seq f₁) (b₂ := seq f₂) (fun _ ↦ rfl) (fun _ ↦ rfl)).mp
@@ -840,15 +634,16 @@ noncomputable def connectedThresholdQuotientEquivFun (n : ℕ) (hn : 2 ≤ n) :
       exact List.ofFn_inj.mp hb
     · induction q using Quotient.inductionOn with
       | h G =>
-        obtain ⟨b, hb0, ⟨e⟩⟩ := isThresholdGraph_iff_exists_creationThresholdGraph.mp G.2.1
+        obtain ⟨b, hb0, ⟨e⟩⟩ := isThresholdGraph_iff_exists_creationThresholdGraph.mp G.property.1
         have hlen : b.length = n := by simpa using Fintype.card_congr e.symm.toEquiv
         have hbpos : 0 < b.length := by omega
         have hblast : b[b.length - 1]'(Nat.sub_lt hbpos Nat.zero_lt_one) = true := by
-          rcases (connected_creationThresholdGraph_iff hbpos).mp (e.connected_iff.mp G.2.2) with
+          rcases (connected_creationThresholdGraph_iff hbpos).mp
+              (e.connected_iff.mp G.property.2) with
             h1 | hlast
           · omega
           · exact hlast
-        let f : Fin (n - 2) → Bool := fun i ↦ b[i.1 + 1]'(by omega)
+        let f : Fin (n - 2) → Bool := fun i ↦ b[i.val + 1]'(by omega)
         have hb_eq : b = seq f := by
           apply List.ext_getElem (by rw [hseq_len f, hlen])
           intro i hi₁ hi₂
@@ -868,18 +663,18 @@ noncomputable def connectedThresholdQuotientEquivFun (n : ℕ) (hn : 2 ≤ n) :
               congr 1; omega
             rw [hcons, List.getElem_append_right le_rfl, hget, hblast]; simp
         refine ⟨f, Quotient.sound ?_⟩
-        change Nonempty ((toGraph f).1 ≃g G.1)
-        let e₁ : (toGraph f).1 ≃g creationThresholdGraph (seq f) :=
+        change Nonempty ((toGraph f).val ≃g G.val)
+        let e₁ : (toGraph f).val ≃g creationThresholdGraph (seq f) :=
           ⟨finCongr (hseq_len f).symm, Iff.rfl⟩
         let eCast : creationThresholdGraph (seq f) ≃g creationThresholdGraph b :=
           { toEquiv := finCongr (congrArg List.length hb_eq.symm)
             map_rel_iff' := fun {u v} ↦ by
               simp only [creationThresholdGraph_adj, Fin.ext_iff, ne_eq]
               refine and_congr_right fun _ ↦ ?_
-              have hget : b[max ((finCongr (congrArg List.length hb_eq.symm)) u).1
-                  ((finCongr (congrArg List.length hb_eq.symm)) v).1]'
+              have hget : b[max ((finCongr (congrArg List.length hb_eq.symm)) u).val
+                  ((finCongr (congrArg List.length hb_eq.symm)) v).val]'
                     (max_lt ((finCongr _ u).isLt) ((finCongr _ v).isLt)) =
-                  (seq f)[max u.1 v.1]'(max_lt u.isLt v.isLt) := by
+                  (seq f)[max u.val v.val]'(max_lt u.isLt v.isLt) := by
                 rw [← Option.some_inj, ← List.getElem?_eq_getElem, ← List.getElem?_eq_getElem]
                 simp [hb_eq]
               rw [hget] }
@@ -909,6 +704,7 @@ section BlockRunNormalForm
 
 /-- Binary creation sequence assembled from `k` alternating blocks of `s i` `false` bits and
 `t i` `true` bits: `(List.finRange k).flatMap (fun i ↦ List.replicate (s i) false ++ ...)`. -/
+@[expose]
 def blockBinaryString {k : ℕ} (s t : Fin k → ℕ) : List Bool :=
   (List.finRange k).flatMap fun i ↦ List.replicate (s i) false ++ List.replicate (t i) true
 
@@ -1239,18 +1035,18 @@ theorem creationThresholdGraph_blockBinaryString_star {n : ℕ} (hn : 2 ≤ n) :
       List.replicate (m + 2 - 1) false ++ [true] := by simp [blockBinaryString_succ]
   have hstar := creationThresholdGraph_replicate_false_snoc_true (m + 2 - 1)
   ext u v
-  have hu : u.1 < (List.replicate (m + 2 - 1) false ++ [true]).length :=
+  have hu : u.val < (List.replicate (m + 2 - 1) false ++ [true]).length :=
     Nat.lt_of_lt_of_eq u.isLt (congrArg List.length hseq)
-  have hv : v.1 < (List.replicate (m + 2 - 1) false ++ [true]).length :=
+  have hv : v.val < (List.replicate (m + 2 - 1) false ++ [true]).length :=
     Nat.lt_of_lt_of_eq v.isLt (congrArg List.length hseq)
   have hiff := congrArg
     (fun G : SimpleGraph (Fin (List.replicate (m + 2 - 1) false ++ [true]).length) ↦
-      G.Adj ⟨u.1, hu⟩ ⟨v.1, hv⟩)
+      G.Adj ⟨u.val, hu⟩ ⟨v.val, hv⟩)
     hstar
   simpa only [creationThresholdGraph_adj, starGraph_adj, ne_eq, Fin.ext_iff,
-    show (blockBinaryString (fun _ : Fin 1 ↦ m + 2 - 1) (fun _ : Fin 1 ↦ 1))[max u.1 v.1]'
+    show (blockBinaryString (fun _ : Fin 1 ↦ m + 2 - 1) (fun _ : Fin 1 ↦ 1))[max u.val v.val]'
         (max_lt u.isLt v.isLt) =
-      (List.replicate (m + 2 - 1) false ++ [true])[max u.1 v.1]'(max_lt hu hv) from by
+      (List.replicate (m + 2 - 1) false ++ [true])[max u.val v.val]'(max_lt hu hv) from by
         congr 1] using iff_of_eq hiff
 
 end BlockRunNormalForm
@@ -1261,11 +1057,13 @@ section Witnesses
 
 /-- Explicit graph isomorphism exhibiting `diamondGraph` as `creationThresholdGraph [false, false,
 true, true]` via swapping `1` and `3`. -/
+@[expose]
 def diamondGraphIsoCreationThreshold :
-    diamondGraph ≃g creationThresholdGraph [false, false, true, true] where
-  toEquiv :=
-    (Equiv.swap (1 : Fin 4) 3).trans (finCongr (by decide : 4 = [false, false, true, true].length))
-  map_rel_iff' {u v} := by fin_cases u <;> fin_cases v <;> decide
+    diamondGraph ≃g creationThresholdGraph [false, false, true, true] :=
+  diamondGraphIsoThresholdSeqGraph.trans
+    { toEquiv := (Equiv.swap (2 : Fin 4) 3).trans
+        (finCongr (by decide : 4 = [false, false, true, true].length))
+      map_rel_iff' {u v} := by fin_cases u <;> fin_cases v <;> decide }
 
 /-- Block-run representation `![2] ![2]` of `[false, false, true, true]`. -/
 theorem blockBinaryString_two_two :

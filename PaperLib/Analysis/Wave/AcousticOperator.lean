@@ -149,21 +149,21 @@ def acousticWaveOpDist {n : ℕ}
     {A : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ}
     {b : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     {c : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hA : ∀ i j : Fin n, ContDiff ℝ ∞ (fun x ↦ A x i j))
-    (hb : ∀ i : Fin n, ContDiff ℝ ∞ (fun x ↦ b x i))
-    (hc : ContDiff ℝ ∞ c)
+    (_hA : ∀ i j : Fin n, ContDiff ℝ ∞ (fun x ↦ A x i j))
+    (_hb : ∀ i : Fin n, ContDiff ℝ ∞ (fun x ↦ b x i))
+    (_hc : ContDiff ℝ ∞ c)
     (U : 𝓓'((⊤ : Opens (Spacetime n)), ℂ)) : 𝓓'((⊤ : Opens (Spacetime n)), ℂ) :=
   ∂_{(spacetimeBasisTime (n := n))} (∂_{(spacetimeBasisTime (n := n))} U) -
     ∑ i : Fin n, ∑ j : Fin n,
-      Distribution.smulLeftCLM
-        ((hA i j).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ A x i j) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
         (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U)) -
     ∑ i : Fin n,
-      Distribution.smulLeftCLM
-        ((hb i).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ b x i) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
         (∂_{spacetimeBasisSpatial i} U) -
-    Distribution.smulLeftCLM
-      (hc.comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+    Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+      (c ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
       U
 
 /-- Pointwise evaluation of `PaperLib.acousticWaveOpDist` on a real test function. -/
@@ -178,15 +178,15 @@ theorem acousticWaveOpDist_apply {n : ℕ}
     acousticWaveOpDist hA hb hc U φ =
       (∂_{(spacetimeBasisTime (n := n))} (∂_{(spacetimeBasisTime (n := n))} U)) φ -
         ∑ i : Fin n, ∑ j : Fin n,
-          (Distribution.smulLeftCLM
-            ((hA i j).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+          (Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+            ((fun x ↦ A x i j) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
             (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U))) φ -
         ∑ i : Fin n,
-          (Distribution.smulLeftCLM
-            ((hb i).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+          (Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+            ((fun x ↦ b x i) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
             (∂_{spacetimeBasisSpatial i} U)) φ -
-        (Distribution.smulLeftCLM
-          (hc.comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff) U) φ := by
+        (Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+          (c ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ) U) φ := by
   rw [acousticWaveOpDist]
   simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply]
 
@@ -283,17 +283,6 @@ theorem acousticWaveOpClassical_apply {n : ℕ}
       deriv (fun s ↦ deriv (fun r ↦ u (toLp 2 (q.fst, r))) s) q.snd -
         TauCeti.PDE.nonDivergenceOp A b c (fun y ↦ u (toLp 2 (y, q.snd))) q.fst := rfl
 
-private lemma dsupport_lineDerivOp_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {Ω : Opens E} (T : 𝓓'(Ω, ℂ)) (v : E) :
-    dsupport (⇑(∂_{v} T : 𝓓'(Ω, ℂ))) ⊆ dsupport T := by
-  rw [← compl_subset_compl]
-  intro x hx
-  rw [mem_compl_iff, notMem_dsupport_iff] at hx ⊢
-  obtain ⟨s, hTs, hs_open, hxs⟩ := hx
-  refine ⟨s, fun φ hφ ↦ ?_, hs_open, hxs⟩
-  rw [lineDerivOp_apply_apply, map_neg, neg_eq_zero]
-  exact hTs (∂_{v} φ) ((TestFunction.tsupport_lineDerivOp_subset φ v).trans hφ)
-
 private lemma dsupport_sub_subset' {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {Ω : Opens E} (T₁ T₂ : 𝓓'(Ω, ℂ)) :
     dsupport (⇑(T₁ - T₂ : 𝓓'(Ω, ℂ))) ⊆ dsupport T₁ ∪ dsupport T₂ := by
@@ -306,7 +295,7 @@ private lemma dsupport_sub_subset' {E : Type*} [NormedAddCommGroup E] [NormedSpa
   simp [h1 φ (hφ.trans inter_subset_left), h2 φ (hφ.trans inter_subset_right)]
 
 private lemma dsupport_sum_subset' {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {Ω : Opens E} (s : Finset ι) (T : ι → 𝓓'(Ω, ℂ))
+    {Ω : Opens E} (s : Finset ι) (T : ι → 𝓓'(Ω, ℂ))
     {S : Set E} (hS : ∀ i ∈ s, dsupport (T i) ⊆ S) :
     dsupport (⇑(∑ i ∈ s, T i : 𝓓'(Ω, ℂ))) ⊆ S := by
   classical
@@ -336,25 +325,26 @@ theorem dsupport_acousticWaveOpDist_subset {n : ℕ}
   rw [acousticWaveOpDist]
   have h1 : dsupport ⇑(∂_{(spacetimeBasisTime (n := n))} (∂_{(spacetimeBasisTime (n := n))} U) :
       𝓓'((⊤ : Opens (Spacetime n)), ℂ)) ⊆ dsupport U :=
-    (dsupport_lineDerivOp_subset _ _).trans (dsupport_lineDerivOp_subset _ _)
+    (Distribution.dsupport_lineDerivOp_subset _).trans (Distribution.dsupport_lineDerivOp_subset _)
   have h2 : dsupport ⇑(∑ i : Fin n, ∑ j : Fin n,
-      Distribution.smulLeftCLM
-        ((hA i j).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ A x i j) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
         (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U))) ⊆ dsupport U :=
     dsupport_sum_subset' Finset.univ _ fun i _ ↦
       dsupport_sum_subset' Finset.univ _ fun j _ ↦
         (Distribution.dsupport_smulLeftCLM_subset_inter _ _).trans <|
           Set.inter_subset_right.trans <|
-            (dsupport_lineDerivOp_subset _ _).trans (dsupport_lineDerivOp_subset _ _)
+            (Distribution.dsupport_lineDerivOp_subset _).trans
+              (Distribution.dsupport_lineDerivOp_subset _)
   have h3 : dsupport ⇑(∑ i : Fin n,
-      Distribution.smulLeftCLM
-        ((hb i).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ b x i) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
         (∂_{spacetimeBasisSpatial i} U)) ⊆ dsupport U :=
     dsupport_sum_subset' Finset.univ _ fun i _ ↦
       (Distribution.dsupport_smulLeftCLM_subset_inter _ _).trans <|
-        Set.inter_subset_right.trans (dsupport_lineDerivOp_subset _ _)
-  have h4 : dsupport ⇑(Distribution.smulLeftCLM
-      (hc.comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff) U) ⊆ dsupport U :=
+        Set.inter_subset_right.trans (Distribution.dsupport_lineDerivOp_subset _)
+  have h4 : dsupport ⇑(Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+      (c ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ) U) ⊆ dsupport U :=
     (Distribution.dsupport_smulLeftCLM_subset_inter _ _).trans Set.inter_subset_right
   refine (dsupport_sub_subset' _ _).trans (Set.union_subset ?_ h4)
   refine (dsupport_sub_subset' _ _).trans (Set.union_subset ?_ h3)
@@ -383,27 +373,31 @@ theorem waveFrontSet_acousticWaveOpDist_subset {n : ℕ}
     (Distribution.waveFrontSet_lineDerivOp_subset _ _).trans
       (Distribution.waveFrontSet_lineDerivOp_subset _ _)
   have h2 : (∑ i : Fin n, ∑ j : Fin n,
-      Distribution.smulLeftCLM
-        ((hA i j).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ A x i j) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
         (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U))).waveFrontSet ⊆
       U.waveFrontSet :=
     waveFrontSet_sum_subset_set Finset.univ _ fun i _ ↦
       waveFrontSet_sum_subset_set Finset.univ _ fun j _ ↦
-        (Distribution.waveFrontSet_smulLeftCLM_subset _ _).trans <|
+        (Distribution.waveFrontSet_smulLeftCLM_subset _
+          ((hA i j).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)).trans <|
           Set.inter_subset_left.trans <|
             (Distribution.waveFrontSet_lineDerivOp_subset _ _).trans
               (Distribution.waveFrontSet_lineDerivOp_subset _ _)
   have h3 : (∑ i : Fin n,
-      Distribution.smulLeftCLM
-        ((hb i).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ b x i) ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
         (∂_{spacetimeBasisSpatial i} U)).waveFrontSet ⊆ U.waveFrontSet :=
     waveFrontSet_sum_subset_set Finset.univ _ fun i _ ↦
-      (Distribution.waveFrontSet_smulLeftCLM_subset _ _).trans <|
+      (Distribution.waveFrontSet_smulLeftCLM_subset _
+        ((hb i).comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)).trans <|
         Set.inter_subset_left.trans (Distribution.waveFrontSet_lineDerivOp_subset _ _)
-  have h4 : (Distribution.smulLeftCLM
-      (hc.comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff) U).waveFrontSet ⊆
+  have h4 : (Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+      (c ∘ WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ) U).waveFrontSet ⊆
       U.waveFrontSet :=
-    (Distribution.waveFrontSet_smulLeftCLM_subset _ _).trans Set.inter_subset_left
+    (Distribution.waveFrontSet_smulLeftCLM_subset _
+      (hc.comp (WithLp.fstL 2 ℝ (EuclideanSpace ℝ (Fin n)) ℝ).contDiff)).trans
+      Set.inter_subset_left
   refine (Distribution.waveFrontSet_sub_subset _ _).trans (Set.union_subset ?_ h4)
   refine (Distribution.waveFrontSet_sub_subset _ _).trans (Set.union_subset ?_ h3)
   exact (Distribution.waveFrontSet_sub_subset _ _).trans (Set.union_subset h1 h2)
@@ -635,10 +629,12 @@ theorem acousticWaveOpDist_apply_of_eq_integral_contDiffOn {n : ℕ}
         hline1 w (∂_{v} ψ) ((TestFunction.tsupport_lineDerivOp_subset ψ v).trans hψ),
         integral_smul_lineDeriv_eq_neg_of_contDiffOn volume hW (hline_cinf w) v hψ,
         Complex.ofReal_neg, neg_neg]
-  have hsmul_supp : ∀ {g : Spacetime n → ℝ} (hg : ContDiff ℝ ∞ g),
-      tsupport (TestFunction.smulLeftCLM hg φ) ⊆ W := fun {g} hg ↦ by
-    have heq : (⇑(TestFunction.smulLeftCLM hg φ) : Spacetime n → ℝ) = fun z ↦ g z * φ z :=
-      funext fun z ↦ by simp [TestFunction.smulLeftCLM_apply]
+  have hsmul_supp : ∀ {g : Spacetime n → ℝ} (_ : ContDiff ℝ ∞ g),
+      tsupport (TestFunction.smulLeftCLM (⊤ : Opens (Spacetime n)) ℝ (⊤ : ℕ∞) g φ) ⊆ W :=
+    fun {g} hg ↦ by
+    have heq : (⇑(TestFunction.smulLeftCLM (⊤ : Opens (Spacetime n)) ℝ (⊤ : ℕ∞) g φ) :
+        Spacetime n → ℝ) = fun z ↦ g z * φ z :=
+      funext fun z ↦ by simp [TestFunction.smulLeftCLM_apply_apply hg]
     rw [heq]
     exact tsupport_mul_subset_right.trans hφ
   have ht_term : (∂_{(spacetimeBasisTime (n := n))}
@@ -647,38 +643,44 @@ theorem acousticWaveOpDist_apply_of_eq_integral_contDiffOn {n : ℕ}
         spacetimeBasisTime : ℝ) : ℂ) :=
     hline2 spacetimeBasisTime spacetimeBasisTime φ hφ
   have hA_term : ∀ i j : Fin n,
-      Distribution.smulLeftCLM ((hA i j).comp (WithLp.fstL 2 ℝ (En n) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ A x i j) ∘ WithLp.fstL 2 ℝ (En n) ℝ)
         (∂_{spacetimeBasisSpatial i} (∂_{spacetimeBasisSpatial j} U)) φ =
       ((∫ z : Spacetime n, φ z * (A z.fst i j *
         lineDeriv ℝ (fun y ↦ lineDeriv ℝ u y (spacetimeBasisSpatial j)) z
           (spacetimeBasisSpatial i)) : ℝ) : ℂ) := fun i j ↦ by
-    rw [Distribution.smulLeftCLM_apply,
-      hline2 (spacetimeBasisSpatial i) (spacetimeBasisSpatial j) _ (hsmul_supp _)]
+    have hg := (hA i j).comp (WithLp.fstL 2 ℝ (En n) ℝ).contDiff
+    rw [Distribution.smulLeftCLM_apply_apply,
+      hline2 (spacetimeBasisSpatial i) (spacetimeBasisSpatial j) _ (hsmul_supp hg)]
     congr 1
     refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
-    simp only [TestFunction.smulLeftCLM_apply]
+    simp only [TestFunction.smulLeftCLM_apply_apply hg]
     change (A z.fst i j • φ z) * _ = _
     rw [smul_eq_mul]
     ring
   have hb_term : ∀ i : Fin n,
-      Distribution.smulLeftCLM ((hb i).comp (WithLp.fstL 2 ℝ (En n) ℝ).contDiff)
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        ((fun x ↦ b x i) ∘ WithLp.fstL 2 ℝ (En n) ℝ)
         (∂_{spacetimeBasisSpatial i} U) φ =
       ((∫ z : Spacetime n, φ z * (b z.fst i * lineDeriv ℝ u z (spacetimeBasisSpatial i)) : ℝ) :
         ℂ) := fun i ↦ by
-    rw [Distribution.smulLeftCLM_apply, hline1 (spacetimeBasisSpatial i) _ (hsmul_supp _)]
+    have hg := (hb i).comp (WithLp.fstL 2 ℝ (En n) ℝ).contDiff
+    rw [Distribution.smulLeftCLM_apply_apply, hline1 (spacetimeBasisSpatial i) _ (hsmul_supp hg)]
     congr 1
     refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
-    simp only [TestFunction.smulLeftCLM_apply]
+    simp only [TestFunction.smulLeftCLM_apply_apply hg]
     change (b z.fst i • φ z) * _ = _
     rw [smul_eq_mul]
     ring
   have hc_term :
-      Distribution.smulLeftCLM (hc.comp (WithLp.fstL 2 ℝ (En n) ℝ).contDiff) U φ =
+      Distribution.smulLeftCLM (⊤ : Opens (Spacetime n)) ℂ ⊤
+        (c ∘ WithLp.fstL 2 ℝ (En n) ℝ) U φ =
       ((∫ z : Spacetime n, φ z * (c z.fst * u z) : ℝ) : ℂ) := by
-    rw [Distribution.smulLeftCLM_apply, hU_real _ (hsmul_supp _)]
+    have hg := hc.comp (WithLp.fstL 2 ℝ (En n) ℝ).contDiff
+    rw [Distribution.smulLeftCLM_apply_apply, hU_real _ (hsmul_supp hg)]
     congr 1
     refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
-    simp only [TestFunction.smulLeftCLM_apply]
+    simp only [TestFunction.smulLeftCLM_apply_apply hg]
     change (c z.fst • φ z) * u z = _
     rw [smul_eq_mul]
     ring

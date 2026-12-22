@@ -64,6 +64,12 @@ functions, establishing:
 - `Asymptotics.max_zero_neg_log_isDeHaanAtZero`,
   `Asymptotics.tendsto_laplace_max_zero_neg_log`,
   `Asymptotics.not_isDeHaanAtZero_floor_log_div`.
+
+## References
+
+* Pierpaolo De Blasi, Ramsés H. Mena, Igor Prünster, *Asymptotic behavior of the number of
+  distinct values in a sample from the geometric stick-breaking process*, arXiv:2101.07607
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

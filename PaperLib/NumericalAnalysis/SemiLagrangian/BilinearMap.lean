@@ -89,6 +89,12 @@ interpolation, and bilinear Lagrangian cell-deformation geometry on `ℝ × ℝ`
   `NumericalAnalysis.exists_positive_bilinearDeformMap_witness`,
   `NumericalAnalysis.exists_three_corners_pos_fourth_neg_witness`,
   `NumericalAnalysis.exists_folding_zero_volume_bilinearDeformMap_witness`.
+
+## References
+
+* Nanyi Zheng, Xiaofeng Cai, Jing-Mei Qiu, Jianxian Qiu, *Non-splitting Eulerian-Lagrangian WENO
+  schemes for two-dimensional nonlinear convection-diffusion equations*, arXiv:2406.01479 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

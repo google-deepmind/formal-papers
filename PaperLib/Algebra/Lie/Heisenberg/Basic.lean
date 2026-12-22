@@ -32,6 +32,12 @@ table, and explicit Lie algebra isomorphism with `TauCeti.heisenberg R` at `n = 
   freeness, finiteness, and rank `2 * n + 1`.
 * `LieAlgebra.Heisenberg.oneIdxEquiv`, `LieAlgebra.Heisenberg.oneEquivTauCeti`: canonical index
   equivalence and Lie algebra isomorphism `Heisenberg 1 R ≃ₗ⁅R⁆ TauCeti.heisenberg R`.
+
+## References
+
+* Yang Yang, Xiaomin Tang, Abror Khudoyberdiyev, *Transposed Poisson structures on Schrodinger
+  algebra in (n+1)-dimensional space-time*, arXiv:2303.08180 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -131,22 +137,22 @@ variable {n : ℕ} {R : Type*} [CommRing R]
 
 @[simp]
 theorem val_inl_inl (X : Heisenberg n R) : X.val (Sum.inl ()) (Sum.inl ()) = 0 :=
-  (mem_heisenberg_iff.mp X.2).1
+  (mem_heisenberg_iff.mp X.property).1
 
 @[simp]
 theorem val_inr_inl_inl (X : Heisenberg n R) (i : Fin n) :
     X.val (Sum.inr (Sum.inl i)) (Sum.inl ()) = 0 :=
-  (mem_heisenberg_iff.mp X.2).2.1 i
+  (mem_heisenberg_iff.mp X.property).2.1 i
 
 @[simp]
 theorem val_inr_inl_inr_inl (X : Heisenberg n R) (i j : Fin n) :
     X.val (Sum.inr (Sum.inl i)) (Sum.inr (Sum.inl j)) = 0 :=
-  (mem_heisenberg_iff.mp X.2).2.2.1 i j
+  (mem_heisenberg_iff.mp X.property).2.2.1 i j
 
 @[simp]
 theorem val_inr_inr (X : Heisenberg n R) (b : Unit ⊕ Fin n ⊕ Unit) :
     X.val (Sum.inr (Sum.inr ())) b = 0 :=
-  (mem_heisenberg_iff.mp X.2).2.2.2 b
+  (mem_heisenberg_iff.mp X.property).2.2.2 b
 
 end Entries
 
@@ -281,8 +287,8 @@ theorem lie_of (u₁ u₂ v₁ v₂ : Fin n → R) (c₁ c₂ : R) :
         (M.val * N.val) (Sum.inr (Sum.inl i)) (Sum.inr (Sum.inr ())) = 0 := fun M N ↦ by
       simp [Matrix.mul_apply, Fintype.sum_sum_type]
     simp [LieRing.of_associative_ring_bracket, hmul]
-  · have h₁ : (of u₁ v₁ c₁).val ∈ (heisenbergSubmodule : Submodule R _) := (of u₁ v₁ c₁).2
-    have h₂ : (of u₂ v₂ c₂).val ∈ (heisenbergSubmodule : Submodule R _) := (of u₂ v₂ c₂).2
+  · have h₁ : (of u₁ v₁ c₁).val ∈ (heisenbergSubmodule : Submodule R _) := (of u₁ v₁ c₁).property
+    have h₂ : (of u₂ v₂ c₂).val ∈ (heisenbergSubmodule : Submodule R _) := (of u₂ v₂ c₂).property
     simp only [LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, Matrix.sub_apply,
       val_of_inl_inr_inr]
     rw [mul_apply_inl_inr_inr_of_mem h₁ h₂, mul_apply_inl_inr_inr_of_mem h₂ h₁,

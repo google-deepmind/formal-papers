@@ -35,9 +35,15 @@ isomorphisms `pauliQubitGroup 1 ≃* pauliGroupOne` and `pauliQubitGroup 2 ≃* 
   `QuantumInformation.coe_pauliQubitGroupTwoMulEquiv_symm_apply`: canonical group isomorphisms
   linking `pauliQubitGroup 1` with `pauliGroupOne` and `pauliQubitGroup 2` with `pauliGroupTwo`,
   together with explicit index-conjugation and generator-image evaluation lemmas.
+
+## References
+
+* Fabio Bagarello, Yanga Bavuma, Francesco G. Russo, *On the Pauli group on 2-qubits in
+  dynamical systems with pseudofermions*, arXiv:2308.05185 (2023) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix MatrixGroups
 
@@ -47,6 +53,7 @@ section MultiQubitPauliGroup
 
 /-- Tensor-product $n$-qubit Pauli matrix $i^k \bigotimes_{i=0}^{n-1} P_{x_i, z_i}$ indexed by
 computational-basis bitstrings `Fin n → Bool`. -/
+@[expose]
 noncomputable def pauliNMat {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
     Matrix (Fin n → Bool) (Fin n → Bool) ℂ :=
   Matrix.of fun a b ↦
@@ -58,6 +65,12 @@ lemma pauliNMat_def {n : ℕ} (k : ZMod 4) (x z a b : Fin n → Bool) :
     pauliNMat k x z a b = pauliPhase k *
       ∏ i : Fin n, pauliBitMat (x i) (z i) (finTwoEquiv.symm (a i)) (finTwoEquiv.symm (b i)) :=
   rfl
+
+/-- Scalar factorization of `pauliNMat k x z` as `pauliPhase k • pauliNMat 0 x z`. -/
+lemma pauliNMat_eq_phase_smul {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
+    pauliNMat k x z = pauliPhase k • pauliNMat 0 x z := by
+  ext a b
+  simp [pauliNMat_def]
 
 @[simp]
 lemma pauliNMat_zero_false_false {n : ℕ} :
@@ -140,6 +153,7 @@ lemma pauliNMat_mem_unitaryGroup {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
     pauliNMat_zero_false_false]
 
 /-- $n$-qubit Pauli matrix packaged in `Matrix.unitaryGroup (Fin n → Bool) ℂ`. -/
+@[expose]
 noncomputable def pauliNUnitary {n : ℕ} (k : ZMod 4) (x z : Fin n → Bool) :
     Matrix.unitaryGroup (Fin n → Bool) ℂ :=
   ⟨pauliNMat k x z, pauliNMat_mem_unitaryGroup k x z⟩
@@ -270,6 +284,7 @@ lemma pauliNUnitary_injective {n : ℕ} :
 
 /-- The $n$-qubit Pauli group $P_n \le \mathrm{U}(2^n)$ on computational-basis bitstrings
 `Fin n → Bool`. -/
+@[expose]
 noncomputable def pauliQubitGroup (n : ℕ) : Subgroup (Matrix.unitaryGroup (Fin n → Bool) ℂ) where
   carrier := Set.range
     (fun p : ZMod 4 × (Fin n → Bool) × (Fin n → Bool) ↦ pauliNUnitary p.1 p.2.1 p.2.2)
@@ -294,6 +309,7 @@ theorem mem_pauliQubitGroup_iff {n : ℕ} {U : Matrix.unitaryGroup (Fin n → Bo
   ⟨fun ⟨⟨k, x, z⟩, h⟩ ↦ ⟨k, x, z, h.symm⟩, fun ⟨k, x, z, h⟩ ↦ ⟨⟨k, x, z⟩, h.symm⟩⟩
 
 /-- Canonical bijection `ZMod 4 × (Fin n → Bool) × (Fin n → Bool) ≃ ↥(pauliQubitGroup n)`. -/
+@[expose]
 noncomputable def equivPauliQubitGroup (n : ℕ) :
     ZMod 4 × (Fin n → Bool) × (Fin n → Bool) ≃ ↥(pauliQubitGroup n) :=
   Equiv.ofBijective
@@ -332,6 +348,7 @@ theorem isPGroup_pauliQubitGroup (n : ℕ) : IsPGroup 2 ↥(pauliQubitGroup n) :
     rw [natCard_pauliQubitGroup, pow_mul, show (2 : ℕ) ^ 2 = 4 from rfl])
 
 /-- Site-$i$ Pauli-$X$ unitary generator in `Matrix.unitaryGroup (Fin n → Bool) ℂ`. -/
+@[expose]
 noncomputable def pauliSiteX {n : ℕ} (i : Fin n) : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
   pauliNUnitary 0 (Function.update (fun _ ↦ false) i true) (fun _ ↦ false)
 
@@ -340,6 +357,7 @@ lemma pauliSiteX_def {n : ℕ} (i : Fin n) :
   rfl
 
 /-- Site-$i$ Pauli-$Y$ unitary generator in `Matrix.unitaryGroup (Fin n → Bool) ℂ`. -/
+@[expose]
 noncomputable def pauliSiteY {n : ℕ} (i : Fin n) : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
   pauliNUnitary 0 (Function.update (fun _ ↦ false) i true)
     (Function.update (fun _ ↦ false) i true)
@@ -351,6 +369,7 @@ lemma pauliSiteY_def {n : ℕ} (i : Fin n) :
   rfl
 
 /-- Site-$i$ Pauli-$Z$ unitary generator in `Matrix.unitaryGroup (Fin n → Bool) ℂ`. -/
+@[expose]
 noncomputable def pauliSiteZ {n : ℕ} (i : Fin n) : Matrix.unitaryGroup (Fin n → Bool) ℂ :=
   pauliNUnitary 0 (fun _ ↦ false) (Function.update (fun _ ↦ false) i true)
 
@@ -582,37 +601,38 @@ lemma reindex_singleQubitIndexEquiv_pauliNMat (k : ZMod 4) (x z : Fin 1 → Bool
 
 /-- Canonical group isomorphism `↥(pauliQubitGroup 1) ≃* ↥pauliGroupOne` acting by
 conjugating matrix indices via `singleQubitIndexEquiv`. -/
+@[expose]
 noncomputable def pauliQubitGroupOneMulEquiv : ↥(pauliQubitGroup 1) ≃* ↥pauliGroupOne where
   toFun U := ⟨⟨Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv
-      (U.1 : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ), by
-    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.2
+      (U.val : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ), by
+    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.property
     have hmat : Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv
-          (U.1 : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) = pauliOneMat k (x 0) (z 0) := by
+          (U.val : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) = pauliOneMat k (x 0) (z 0) := by
       rw [← reindex_singleQubitIndexEquiv_pauliNMat k x z]
       exact congrArg (fun u : Matrix.unitaryGroup (Fin 1 → Bool) ℂ ↦
-        Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv u.1) hU
+        Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv u.val) hU
     rw [hmat]
     exact pauliOneMat_mem_unitaryGroup k (x 0) (z 0)⟩, by
-    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.2
+    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.property
     have hmat : Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv
-          (U.1 : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) = pauliOneMat k (x 0) (z 0) := by
+          (U.val : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) = pauliOneMat k (x 0) (z 0) := by
       rw [← reindex_singleQubitIndexEquiv_pauliNMat k x z]
       exact congrArg (fun u : Matrix.unitaryGroup (Fin 1 → Bool) ℂ ↦
-        Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv u.1) hU
+        Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv u.val) hU
     rw [mem_pauliGroupOne_iff]
     exact ⟨k, x 0, z 0, Subtype.ext hmat⟩⟩
   invFun V := ⟨⟨(Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv).symm
-      (V.1 : Matrix (Fin 2) (Fin 2) ℂ), by
-    obtain ⟨k, x, z, hV⟩ := mem_pauliGroupOne_iff.mp V.2
+      (V.val : Matrix (Fin 2) (Fin 2) ℂ), by
+    obtain ⟨k, x, z, hV⟩ := mem_pauliGroupOne_iff.mp V.property
     have hmat : (Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv).symm
-          (V.1 : Matrix (Fin 2) (Fin 2) ℂ) = pauliNMat k (fun _ ↦ x) (fun _ ↦ z) := by
+          (V.val : Matrix (Fin 2) (Fin 2) ℂ) = pauliNMat k (fun _ ↦ x) (fun _ ↦ z) := by
       rw [(Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv).symm_apply_eq,
         reindex_singleQubitIndexEquiv_pauliNMat, hV, coe_pauliOneUnitary]
     rw [hmat]
     exact pauliNMat_mem_unitaryGroup k (fun _ ↦ x) (fun _ ↦ z)⟩, by
-    obtain ⟨k, x, z, hV⟩ := mem_pauliGroupOne_iff.mp V.2
+    obtain ⟨k, x, z, hV⟩ := mem_pauliGroupOne_iff.mp V.property
     have hmat : (Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv).symm
-          (V.1 : Matrix (Fin 2) (Fin 2) ℂ) = pauliNMat k (fun _ ↦ x) (fun _ ↦ z) := by
+          (V.val : Matrix (Fin 2) (Fin 2) ℂ) = pauliNMat k (fun _ ↦ x) (fun _ ↦ z) := by
       rw [(Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv).symm_apply_eq,
         reindex_singleQubitIndexEquiv_pauliNMat, hV, coe_pauliOneUnitary]
     rw [mem_pauliQubitGroup_iff]
@@ -629,7 +649,7 @@ noncomputable def pauliQubitGroupOneMulEquiv : ↥(pauliQubitGroup 1) ≃* ↥pa
 lemma coe_pauliQubitGroupOneMulEquiv_apply (U : ↥(pauliQubitGroup 1)) :
     ((pauliQubitGroupOneMulEquiv U : ↥pauliGroupOne) : Matrix (Fin 2) (Fin 2) ℂ) =
       Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv
-        (U.1 : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) :=
+        (U.val : Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) :=
   rfl
 
 /-- Inverse matrix action of `pauliQubitGroupOneMulEquiv`. -/
@@ -638,7 +658,7 @@ lemma coe_pauliQubitGroupOneMulEquiv_symm_apply (V : ↥pauliGroupOne) :
     ((pauliQubitGroupOneMulEquiv.symm V : ↥(pauliQubitGroup 1)) :
         Matrix (Fin 1 → Bool) (Fin 1 → Bool) ℂ) =
       (Matrix.reindexRingEquiv ℂ singleQubitIndexEquiv).symm
-        (V.1 : Matrix (Fin 2) (Fin 2) ℂ) :=
+        (V.val : Matrix (Fin 2) (Fin 2) ℂ) :=
   rfl
 
 /-- Evaluation of `pauliQubitGroupOneMulEquiv` on `pauliNUnitary k x z`. -/
@@ -686,6 +706,7 @@ lemma pauliQubitGroupOneMulEquiv_pauliSiteZ :
   exact reindex_singleQubitIndexEquiv_pauliNMat 0 _ _
 
 /-- Canonical bijection between two-qubit bitstrings `Fin 2 → Bool` and `Fin 4`. -/
+@[expose]
 def twoQubitIndexEquiv : (Fin 2 → Bool) ≃ Fin 4 :=
   (({ toFun := fun f ↦ (f 0, f 1)
       invFun := fun p ↦ ![p.1, p.2]
@@ -737,36 +758,37 @@ lemma reindex_twoQubitIndexEquiv_pauliNMat (k : ZMod 4) (x z : Fin 2 → Bool) :
 
 /-- Canonical group isomorphism `↥(pauliQubitGroup 2) ≃* ↥pauliGroupTwo` acting by
 conjugating matrix indices via `twoQubitIndexEquiv`. -/
+@[expose]
 noncomputable def pauliQubitGroupTwoMulEquiv : ↥(pauliQubitGroup 2) ≃* ↥pauliGroupTwo where
   toFun U := ⟨⟨Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv
-      (U.1 : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ), by
-    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.2
+      (U.val : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ), by
+    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.property
     have hmat : Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv
-          (U.1 : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) =
+          (U.val : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) =
         PaperLib.Matrix.kroneckerReindex (pauliOneMat k (x 0) (z 0))
           (pauliOneMat 0 (x 1) (z 1)) := by
       rw [← reindex_twoQubitIndexEquiv_pauliNMat k x z]
       exact congrArg (fun u : Matrix.unitaryGroup (Fin 2 → Bool) ℂ ↦
-        Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv u.1) hU
+        Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv u.val) hU
     rw [hmat, Matrix.det_kroneckerReindex, pauliOneMat_det_sq, pauliOneMat_det_sq, one_mul]⟩, by
-    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.2
+    obtain ⟨k, x, z, hU⟩ := mem_pauliQubitGroup_iff.mp U.property
     have hmat : Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv
-          (U.1 : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) =
+          (U.val : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) =
         PaperLib.Matrix.kroneckerReindex (pauliOneMat k (x 0) (z 0))
           (pauliOneMat 0 (x 1) (z 1)) := by
       rw [← reindex_twoQubitIndexEquiv_pauliNMat k x z]
       exact congrArg (fun u : Matrix.unitaryGroup (Fin 2 → Bool) ℂ ↦
-        Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv u.1) hU
+        Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv u.val) hU
     exact mem_pauliGroupTwo_iff.mpr
       ⟨⟨pauliOneUnitary k (x 0) (z 0), pauliOneUnitary_mem_pauliGroupOne _ _ _⟩,
         ⟨pauliOneUnitary 0 (x 1) (z 1), pauliOneUnitary_mem_pauliGroupOne _ _ _⟩, hmat⟩⟩
   invFun g := ⟨⟨(Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv).symm
-      (g.1 : Matrix (Fin 4) (Fin 4) ℂ), by
-    obtain ⟨U, V, hUV⟩ := mem_pauliGroupTwo_iff.mp g.2
-    obtain ⟨k₁, x₁, z₁, hkU⟩ := mem_pauliGroupOne_iff.mp U.2
-    obtain ⟨k₂, x₂, z₂, hkV⟩ := mem_pauliGroupOne_iff.mp V.2
+      (g.val : Matrix (Fin 4) (Fin 4) ℂ), by
+    obtain ⟨U, V, hUV⟩ := mem_pauliGroupTwo_iff.mp g.property
+    obtain ⟨k₁, x₁, z₁, hkU⟩ := mem_pauliGroupOne_iff.mp U.property
+    obtain ⟨k₂, x₂, z₂, hkV⟩ := mem_pauliGroupOne_iff.mp V.property
     have hmat : (Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv).symm
-          (g.1 : Matrix (Fin 4) (Fin 4) ℂ) = pauliNMat (k₁ + k₂) ![x₁, x₂] ![z₁, z₂] := by
+          (g.val : Matrix (Fin 4) (Fin 4) ℂ) = pauliNMat (k₁ + k₂) ![x₁, x₂] ![z₁, z₂] := by
       rw [(Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv).symm_apply_eq,
         reindex_twoQubitIndexEquiv_pauliNMat, hUV, hkU, hkV, coe_pauliOneUnitary,
         coe_pauliOneUnitary]
@@ -776,11 +798,11 @@ noncomputable def pauliQubitGroupTwoMulEquiv : ↥(pauliQubitGroup 2) ≃* ↥pa
         mul_comm (pauliPhase k₁) (pauliPhase k₂)]
     rw [hmat]
     exact pauliNMat_mem_unitaryGroup _ _ _⟩, by
-    obtain ⟨U, V, hUV⟩ := mem_pauliGroupTwo_iff.mp g.2
-    obtain ⟨k₁, x₁, z₁, hkU⟩ := mem_pauliGroupOne_iff.mp U.2
-    obtain ⟨k₂, x₂, z₂, hkV⟩ := mem_pauliGroupOne_iff.mp V.2
+    obtain ⟨U, V, hUV⟩ := mem_pauliGroupTwo_iff.mp g.property
+    obtain ⟨k₁, x₁, z₁, hkU⟩ := mem_pauliGroupOne_iff.mp U.property
+    obtain ⟨k₂, x₂, z₂, hkV⟩ := mem_pauliGroupOne_iff.mp V.property
     have hmat : (Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv).symm
-          (g.1 : Matrix (Fin 4) (Fin 4) ℂ) = pauliNMat (k₁ + k₂) ![x₁, x₂] ![z₁, z₂] := by
+          (g.val : Matrix (Fin 4) (Fin 4) ℂ) = pauliNMat (k₁ + k₂) ![x₁, x₂] ![z₁, z₂] := by
       rw [(Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv).symm_apply_eq,
         reindex_twoQubitIndexEquiv_pauliNMat, hUV, hkU, hkV, coe_pauliOneUnitary,
         coe_pauliOneUnitary]
@@ -801,7 +823,7 @@ noncomputable def pauliQubitGroupTwoMulEquiv : ↥(pauliQubitGroup 2) ≃* ↥pa
 lemma coe_pauliQubitGroupTwoMulEquiv_apply (U : ↥(pauliQubitGroup 2)) :
     ((pauliQubitGroupTwoMulEquiv U : SL(4, ℂ)) : Matrix (Fin 4) (Fin 4) ℂ) =
       Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv
-        (U.1 : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) :=
+        (U.val : Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) :=
   rfl
 
 /-- Inverse matrix action of `pauliQubitGroupTwoMulEquiv`. -/
@@ -810,7 +832,7 @@ lemma coe_pauliQubitGroupTwoMulEquiv_symm_apply (g : ↥pauliGroupTwo) :
     ((pauliQubitGroupTwoMulEquiv.symm g : ↥(pauliQubitGroup 2)) :
         Matrix (Fin 2 → Bool) (Fin 2 → Bool) ℂ) =
       (Matrix.reindexRingEquiv ℂ twoQubitIndexEquiv).symm
-        (g.1 : Matrix (Fin 4) (Fin 4) ℂ) :=
+        (g.val : Matrix (Fin 4) (Fin 4) ℂ) :=
   rfl
 
 /-- Evaluation of `pauliQubitGroupTwoMulEquiv` on `pauliNUnitary k x z`. -/

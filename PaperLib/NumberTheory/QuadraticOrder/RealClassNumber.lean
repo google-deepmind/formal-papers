@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import PaperLib.NumberTheory.QuadraticOrder.ConductorLattice.Discriminant
 public import PaperLib.NumberTheory.QuadraticOrder.PellUnits.PellFour
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.Narrow.Equivalence
@@ -9,17 +10,16 @@ import PaperLib.NumberTheory.QuadraticOrder.PellUnits.NarrowPicard
 import PaperLib.NumberTheory.QuadraticOrder.PellUnits.OrderUnits
 import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 import TauCeti.NumberTheory.NumberField.Units.Regulator.Basic
-import TauCeti.NumberTheory.NumberField.Units.Torsion
 
 /-!
 # Analytic Class Number Formula for Real Quadratic Orders
 
 This module develops the fundamental positive-norm Pell unit `ε_d > 1` for every positive
-nonsquare integer `d`, proves Dirichlet's analytic class number formula for real quadratic number
-fields `2 h_K R_K = √D_K L(1, χ_{D_K})`, and establishes the general narrow class number formula
-for arbitrary real quadratic orders of positive nonsquare discriminant `d ≡ 0, 1 (mod 4)`:
+nonsquare integer `d` and establishes the general narrow class number formula for arbitrary real
+quadratic orders of positive nonsquare discriminant `d ≡ 0, 1 (mod 4)`:
 `h⁺(d) log ε_d = √d L(1, χ_d) = √d L(1, χ_D) ∏_{p ∣ f} (1 - χ_D(p) / p)`,
 both in terms of `NarrowPic (numberFieldOrder d hd)` and in terms of `SL(2, ℤ)`-proper equivalence
 classes of primitive binary quadratic forms of discriminant `d`.
@@ -37,8 +37,6 @@ classes of primitive binary quadratic forms of discriminant `d`.
   `TauCeti.QuadraticOrder.posPellFour_eq_pow_fundamentalPellUnit`:
   the fundamental positive-norm Pell unit `ε_d = (t_0 + u_0 √d) / 2` and its generator property
   for all positive `+4` Pell solutions.
-* `TauCeti.NumberField.real_quadratic_classNumber_formula`:
-  `2 h_K R_K = √D_K L(1, χ_{D_K})` for any real quadratic field `K`.
 * `TauCeti.QuadraticOrder.LFunction_kroneckerChar_one_eq_mul_prod`,
   `TauCeti.QuadraticOrder.card_narrowPic_mul_log_fundamentalPellUnit_eq`,
   `TauCeti.QuadraticOrder.narrowClassNumber_mul_log_fundamentalPellUnit_eq`,
@@ -49,6 +47,11 @@ classes of primitive binary quadratic forms of discriminant `d`.
   `TauCeti.QuadraticOrder.fundamentalPellUnit_twelve`,
   `TauCeti.QuadraticOrder.fundamentalPellUnit_twenty`:
   concrete benchmark evaluations of `fundamentalPellUnit`.
+
+## References
+
+* Malik Amir, Yang-Hui He, Kyu-Hwan Lee, Thomas Oliver, Eldar Sultanow, *Machine Learning Class
+  Numbers of Real Quadratic Fields*, arXiv:2209.09283 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -183,24 +186,25 @@ def negOnePosPellFour (d : ℤ) : Pell.PosPellFourGroup d :=
   ⟨(-2, 0), by rw [Pell.isPosSignedPellFourSol_iff]; norm_num⟩
 
 private noncomputable def posPellFourRealVal (d : ℤ) (p : Pell.PosPellFourGroup d) : ℝ :=
-  ((p.1.1 : ℝ) + (p.1.2 : ℝ) * Real.sqrt (d : ℝ)) / 2
+  ((p.val.1 : ℝ) + (p.val.2 : ℝ) * Real.sqrt (d : ℝ)) / 2
 
 private lemma posPellFourRealVal_one (d : ℤ) : posPellFourRealVal d 1 = 1 := by
   simp [posPellFourRealVal]
 
 private lemma posPellFourRealVal_mul {d : ℤ} (hd0 : 0 ≤ d) (p q : Pell.PosPellFourGroup d) :
     posPellFourRealVal d (p * q) = posPellFourRealVal d p * posPellFourRealVal d q := by
-  obtain ⟨hU, hV⟩ := p.2.isSignedPellFourSol.brahmagupta_dvd q.2.isSignedPellFourSol
-  have eU : 2 * (((p.1.1 * q.1.1 + d * p.1.2 * q.1.2) / 2 : ℤ) : ℝ) =
-      (p.1.1 : ℝ) * (q.1.1 : ℝ) + (d : ℝ) * (p.1.2 : ℝ) * (q.1.2 : ℝ) := by
+  obtain ⟨hU, hV⟩ :=
+    p.property.isSignedPellFourSol.brahmagupta_dvd q.property.isSignedPellFourSol
+  have eU : 2 * (((p.val.1 * q.val.1 + d * p.val.2 * q.val.2) / 2 : ℤ) : ℝ) =
+      (p.val.1 : ℝ) * (q.val.1 : ℝ) + (d : ℝ) * (p.val.2 : ℝ) * (q.val.2 : ℝ) := by
     exact_mod_cast Int.mul_ediv_cancel' hU
-  have eV : 2 * (((p.1.1 * q.1.2 + q.1.1 * p.1.2) / 2 : ℤ) : ℝ) =
-      (p.1.1 : ℝ) * (q.1.2 : ℝ) + (q.1.1 : ℝ) * (p.1.2 : ℝ) := by
+  have eV : 2 * (((p.val.1 * q.val.2 + q.val.1 * p.val.2) / 2 : ℤ) : ℝ) =
+      (p.val.1 : ℝ) * (q.val.2 : ℝ) + (q.val.1 : ℝ) * (p.val.2 : ℝ) := by
     exact_mod_cast Int.mul_ediv_cancel' hV
   have hsq : Real.sqrt (d : ℝ) ^ 2 = (d : ℝ) := Real.sq_sqrt (by exact_mod_cast hd0)
   simp only [posPellFourRealVal, Pell.PosPellFourGroup.fst_mul, Pell.PosPellFourGroup.snd_mul]
   linear_combination (eU + eV * Real.sqrt (d : ℝ) -
-    (p.1.2 : ℝ) * (q.1.2 : ℝ) * hsq) / 4
+    (p.val.2 : ℝ) * (q.val.2 : ℝ) * hsq) / 4
 
 private lemma posPellFourRealVal_inv {d : ℤ} (hd0 : 0 ≤ d) (p : Pell.PosPellFourGroup d) :
     posPellFourRealVal d p⁻¹ = (posPellFourRealVal d p)⁻¹ := by
@@ -225,51 +229,54 @@ private lemma posPellFourRealVal_zpow {d : ℤ} (hd0 : 0 ≤ d) (p : Pell.PosPel
 private lemma posPellFourRealVal_injective {d : ℤ} (hpos : 0 < d) (hns : ¬ IsSquare d) :
     Function.Injective (posPellFourRealVal d) := by
   intro p q h
-  have hlin : ((p.1.1 - q.1.1 : ℤ) : ℝ) = -((p.1.2 - q.1.2 : ℤ) : ℝ) * Real.sqrt (d : ℝ) := by
+  have hlin : ((p.val.1 - q.val.1 : ℤ) : ℝ) =
+      -((p.val.2 - q.val.2 : ℤ) : ℝ) * Real.sqrt (d : ℝ) := by
     simp only [posPellFourRealVal] at h
     push_cast
     linarith
-  have hu : p.1.2 = q.1.2 := by
+  have hu : p.val.2 = q.val.2 := by
     by_contra hne
-    have hsub_ne : (p.1.2 - q.1.2 : ℤ) ≠ 0 := sub_ne_zero.mpr hne
-    have hsq_r : ((p.1.1 - q.1.1 : ℤ) : ℝ) ^ 2 = ((p.1.2 - q.1.2 : ℤ) : ℝ) ^ 2 * (d : ℝ) := by
+    have hsub_ne : (p.val.2 - q.val.2 : ℤ) ≠ 0 := sub_ne_zero.mpr hne
+    have hsq_r : ((p.val.1 - q.val.1 : ℤ) : ℝ) ^ 2 =
+        ((p.val.2 - q.val.2 : ℤ) : ℝ) ^ 2 * (d : ℝ) := by
       rw [hlin, mul_pow, neg_sq, Real.sq_sqrt (by exact_mod_cast hpos.le)]
-    have hsq_z : (p.1.1 - q.1.1) ^ 2 = (p.1.2 - q.1.2) ^ 2 * d := by exact_mod_cast hsq_r
+    have hsq_z : (p.val.1 - q.val.1) ^ 2 = (p.val.2 - q.val.2) ^ 2 * d := by exact_mod_cast hsq_r
     have hsq_q : IsSquare (d : ℚ) := by
-      refine ⟨((p.1.1 - q.1.1 : ℚ) / (p.1.2 - q.1.2 : ℚ)), ?_⟩
-      have hsub_q : ((p.1.2 - q.1.2 : ℤ) : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hsub_ne
-      have hsq_q' : ((p.1.1 - q.1.1 : ℤ) : ℚ) ^ 2 = ((p.1.2 - q.1.2 : ℤ) : ℚ) ^ 2 * (d : ℚ) := by
+      refine ⟨((p.val.1 - q.val.1 : ℚ) / (p.val.2 - q.val.2 : ℚ)), ?_⟩
+      have hsub_q : ((p.val.2 - q.val.2 : ℤ) : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hsub_ne
+      have hsq_q' : ((p.val.1 - q.val.1 : ℤ) : ℚ) ^ 2 =
+          ((p.val.2 - q.val.2 : ℤ) : ℚ) ^ 2 * (d : ℚ) := by
         exact_mod_cast hsq_z
       push_cast at hsub_q hsq_q'
       field_simp [hsub_q]
       linarith
     exact hns (Rat.isSquare_intCast_iff.mp hsq_q)
-  have ht : p.1.1 = q.1.1 := by
+  have ht : p.val.1 = q.val.1 := by
     rw [hu, sub_self, Int.cast_zero, neg_zero, zero_mul] at hlin
     exact sub_eq_zero.mp (Int.cast_eq_zero.mp hlin)
   exact Pell.PosPellFourGroup.ext ht hu
 
 private lemma pos_coords_of_one_lt_posPellFourRealVal {d : ℤ} (hpos : 0 < d)
     {p : Pell.PosPellFourGroup d} (hgt : 1 < posPellFourRealVal d p) :
-    0 < p.1.1 ∧ 0 < p.1.2 := by
+    0 < p.val.1 ∧ 0 < p.val.2 := by
   have hinv : posPellFourRealVal d p⁻¹ < 1 := by
     rw [posPellFourRealVal_inv hpos.le]
     exact inv_lt_one_of_one_lt₀ hgt
   have hinv_pos : 0 < posPellFourRealVal d p⁻¹ := by
     rw [posPellFourRealVal_inv hpos.le]
     exact inv_pos.mpr (lt_trans zero_lt_one hgt)
-  have hsum : (p.1.1 : ℝ) = posPellFourRealVal d p + posPellFourRealVal d p⁻¹ := by
+  have hsum : (p.val.1 : ℝ) = posPellFourRealVal d p + posPellFourRealVal d p⁻¹ := by
     simp only [posPellFourRealVal, Pell.PosPellFourGroup.fst_inv, Pell.PosPellFourGroup.snd_inv,
       Int.cast_neg]
     ring
-  have hdiff : (p.1.2 : ℝ) * Real.sqrt (d : ℝ) =
+  have hdiff : (p.val.2 : ℝ) * Real.sqrt (d : ℝ) =
       posPellFourRealVal d p - posPellFourRealVal d p⁻¹ := by
     simp only [posPellFourRealVal, Pell.PosPellFourGroup.fst_inv, Pell.PosPellFourGroup.snd_inv,
       Int.cast_neg]
     ring
-  have ht : (0 : ℝ) < p.1.1 := by linarith
-  have hu_mul : 0 < (p.1.2 : ℝ) * Real.sqrt (d : ℝ) := by linarith
-  have hu : (0 : ℝ) < p.1.2 :=
+  have ht : (0 : ℝ) < p.val.1 := by linarith
+  have hu_mul : 0 < (p.val.2 : ℝ) * Real.sqrt (d : ℝ) := by linarith
+  have hu : (0 : ℝ) < p.val.2 :=
     pos_of_mul_pos_left hu_mul (Real.sqrt_nonneg (d : ℝ))
   exact ⟨by exact_mod_cast ht, by exact_mod_cast hu⟩
 
@@ -277,23 +284,23 @@ private lemma fundamentalPellUnit_le_of_one_lt {d : ℤ} (hpos : 0 < d) (hns : �
     {p : Pell.PosPellFourGroup d} (hgt : 1 < posPellFourRealVal d p) :
     fundamentalPellUnit d ≤ posPellFourRealVal d p := by
   obtain ⟨ht, hu⟩ := pos_coords_of_one_lt_posPellFourRealVal hpos hgt
-  have hsol : HasPosPellFourSol d p.1.2.toNat := by
-    refine ⟨by omega, p.1.1.toNat, by omega, ?_⟩
+  have hsol : HasPosPellFourSol d p.val.2.toNat := by
+    refine ⟨by omega, p.val.1.toNat, by omega, ?_⟩
     rw [Int.toNat_of_nonneg ht.le, Int.toNat_of_nonneg hu.le]
-    exact Pell.isPosSignedPellFourSol_iff.mp p.2
-  have hu_le : fundamentalPellU d ≤ p.1.2.toNat := fundamentalPellU_le hpos hns hsol
-  have hu_le_z : (fundamentalPellU d : ℤ) ≤ p.1.2 := by omega
-  have ht_sq_le : (fundamentalPellT d : ℤ) ^ 2 ≤ p.1.1 ^ 2 := by
+    exact Pell.isPosSignedPellFourSol_iff.mp p.property
+  have hu_le : fundamentalPellU d ≤ p.val.2.toNat := fundamentalPellU_le hpos hns hsol
+  have hu_le_z : (fundamentalPellU d : ℤ) ≤ p.val.2 := by omega
+  have ht_sq_le : (fundamentalPellT d : ℤ) ^ 2 ≤ p.val.1 ^ 2 := by
     have h1 := fundamentalPellT_sq_sub_mul_sq hpos hns
-    have h2 := Pell.isPosSignedPellFourSol_iff.mp p.2
+    have h2 := Pell.isPosSignedPellFourSol_iff.mp p.property
     have hu0 : (0 : ℤ) ≤ fundamentalPellU d := Nat.cast_nonneg _
-    have hu_sq : (fundamentalPellU d : ℤ) ^ 2 ≤ p.1.2 ^ 2 := by nlinarith
+    have hu_sq : (fundamentalPellU d : ℤ) ^ 2 ≤ p.val.2 ^ 2 := by nlinarith
     nlinarith
-  have ht_le_z : (fundamentalPellT d : ℤ) ≤ p.1.1 := by
+  have ht_le_z : (fundamentalPellT d : ℤ) ≤ p.val.1 := by
     have ht0 : (0 : ℤ) ≤ fundamentalPellT d := Nat.cast_nonneg _
     nlinarith
-  have ht_le_r : (fundamentalPellT d : ℝ) ≤ p.1.1 := by exact_mod_cast ht_le_z
-  have hu_le_r : (fundamentalPellU d : ℝ) ≤ p.1.2 := by exact_mod_cast hu_le_z
+  have ht_le_r : (fundamentalPellT d : ℝ) ≤ p.val.1 := by exact_mod_cast ht_le_z
+  have hu_le_r : (fundamentalPellU d : ℝ) ≤ p.val.2 := by exact_mod_cast hu_le_z
   have hsq_nn : 0 ≤ Real.sqrt (d : ℝ) := Real.sqrt_nonneg _
   rw [fundamentalPellUnit_def, posPellFourRealVal]
   nlinarith
@@ -367,11 +374,11 @@ theorem posPellFourGroup_eq_zpow_or_neg_zpow {d : ℤ} (hpos : 0 < d) (hns : ¬ 
     ext
     · change ((-2) * (-2) + d * 0 * 0) / 2 = 2; norm_num
     · change ((-2) * 0 + (-2) * 0) / 2 = 0; norm_num
-  have hpos_case : ∀ q : Pell.PosPellFourGroup d, 0 < q.1.1 → ∃ n : ℤ, q = p₀ ^ n := by
+  have hpos_case : ∀ q : Pell.PosPellFourGroup d, 0 < q.val.1 → ∃ n : ℤ, q = p₀ ^ n := by
     intro q hqt
-    rcases lt_trichotomy q.1.2 0 with hqu | hqu | hqu
-    · have hqinv_sol : q⁻¹.1.1 ^ 2 - d * q⁻¹.1.2 ^ 2 = 4 :=
-        Pell.isPosSignedPellFourSol_iff.mp q⁻¹.2
+    rcases lt_trichotomy q.val.2 0 with hqu | hqu | hqu
+    · have hqinv_sol : q⁻¹.val.1 ^ 2 - d * q⁻¹.val.2 ^ 2 = 4 :=
+        Pell.isPosSignedPellFourSol_iff.mp q⁻¹.property
       obtain ⟨k, ⟨_, hk⟩, _⟩ := posPellFour_eq_pow_fundamentalPellUnit hpos hns hqt
         (by simpa using neg_pos.mpr hqu) hqinv_sol
       refine ⟨-(k : ℤ), ?_⟩
@@ -380,27 +387,27 @@ theorem posPellFourGroup_eq_zpow_or_neg_zpow {d : ℤ} (hpos : 0 < d) (hns : ¬ 
       have hk' : posPellFourRealVal d q⁻¹ = posPellFourRealVal d p₀ ^ k := hk
       rw [posPellFourRealVal_inv hpos.le] at hk'
       rw [← inv_inv (posPellFourRealVal d q), hk']
-    · have ht2 : q.1.1 = 2 := by
-        have hqsol := Pell.isPosSignedPellFourSol_iff.mp q.2
+    · have ht2 : q.val.1 = 2 := by
+        have hqsol := Pell.isPosSignedPellFourSol_iff.mp q.property
         rw [hqu] at hqsol
         nlinarith
       refine ⟨0, ?_⟩
       rw [zpow_zero]
       exact Pell.PosPellFourGroup.ext ht2 hqu
     · obtain ⟨k, ⟨_, hk⟩, _⟩ := posPellFour_eq_pow_fundamentalPellUnit hpos hns hqt hqu
-        (Pell.isPosSignedPellFourSol_iff.mp q.2)
+        (Pell.isPosSignedPellFourSol_iff.mp q.property)
       refine ⟨(k : ℤ), ?_⟩
       apply posPellFourRealVal_injective hpos hns
       rw [posPellFourRealVal_zpow hpos.le, zpow_natCast]
       exact hk
-  have hp_ne : p.1.1 ≠ 0 := by
+  have hp_ne : p.val.1 ≠ 0 := by
     intro h0
-    have hpsol := Pell.isPosSignedPellFourSol_iff.mp p.2
+    have hpsol := Pell.isPosSignedPellFourSol_iff.mp p.property
     rw [h0] at hpsol
-    nlinarith [sq_nonneg p.1.2]
+    nlinarith [sq_nonneg p.val.2]
   rcases hp_ne.lt_or_gt with hlt | hgt
-  · have hq_pos : 0 < (negOnePosPellFour d * p).1.1 := by
-      change 0 < ((-2) * p.1.1 + d * 0 * p.1.2) / 2
+  · have hq_pos : 0 < (negOnePosPellFour d * p).val.1 := by
+      change 0 < ((-2) * p.val.1 + d * 0 * p.val.2) / 2
       omega
     obtain ⟨n, hn⟩ := hpos_case (negOnePosPellFour d * p) hq_pos
     refine ⟨n, Or.inr ?_⟩
@@ -412,51 +419,13 @@ theorem posPellFourGroup_eq_zpow_or_neg_zpow {d : ℤ} (hpos : 0 < d) (hns : ¬ 
 
 end TauCeti.QuadraticOrder
 
-/-! ### Real quadratic field analytic class number formula -/
-
-namespace TauCeti.NumberField
-
-open _root_.NumberField _root_.NumberField.InfinitePlace
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr)
-
-/-- **Analytic class number formula for a real quadratic field.** If `K` is a real quadratic number
-field (`[K : ℚ] = 2`, `0 < discr K`), then `2 h_K R_K = √(discr K) L(1, χ_{discr K})`. -/
-theorem real_quadratic_classNumber_formula {K : Type*} [Field K] [NumberField K]
-    (hK : Module.finrank ℚ K = 2) (hpos : 0 < _root_.NumberField.discr K) :
-    2 * (_root_.NumberField.classNumber K : ℂ) * (_root_.NumberField.Units.regulator K : ℂ) =
-      (Real.sqrt (_root_.NumberField.discr K : ℝ) : ℂ) *
-        DirichletCharacter.LFunction
-          ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-            (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
-  have heven : Even (nrComplexPlaces K) :=
-    (even_nrComplexPlaces_iff_zero_lt_discr K).mpr hpos
-  have hdeg := card_add_two_mul_card_eq_rank K
-  rw [hK] at hdeg
-  obtain ⟨m, hm⟩ := heven
-  have hrc : nrComplexPlaces K = 0 := by omega
-  have hrr : nrRealPlaces K = 2 := by omega
-  have htor : _root_.NumberField.Units.torsionOrder K = 2 := by
-    rw [TauCeti.NumberField.Units.torsionOrder_eq_of_finrank_eq_two hK]
-    have h4 : _root_.NumberField.discr K ≠ -4 := by omega
-    have h3 : _root_.NumberField.discr K ≠ -3 := by omega
-    simp [h4, h3]
-  have habs : |(_root_.NumberField.discr K : ℝ)| = (_root_.NumberField.discr K : ℝ) :=
-    abs_of_pos (by exact_mod_cast hpos)
-  have hsqrt_ne : (Real.sqrt (_root_.NumberField.discr K : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (by exact_mod_cast hpos)).ne'
-  rw [← dedekindZeta_residue_eq_LFunction_one hK, dedekindZeta_residue_def, hrr, hrc, htor, habs]
-  push_cast
-  field_simp [hsqrt_ne]
-
-end TauCeti.NumberField
-
 /-! ### General real quadratic order narrow class number formula -/
 
 namespace TauCeti.QuadraticOrder
 
 open _root_.NumberField _root_.NumberField.InfinitePlace
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.NumberFieldOrder
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr)
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar)
 
 /-- The real embedding `a + b ω ↦ a + b √d` of `QuadraticAlgebra ℚ (d : ℚ) 0` for `d ≥ 0`. -/
 private noncomputable def posRealAlgHom {d : ℤ} (hd0 : 0 ≤ d) :
@@ -522,7 +491,7 @@ private lemma mem_normUnits_ker_iff {K : Type*} [Field K] (u : (𝓞 K)ˣ) :
 private lemma closure_fundamentalUnit_sup_torsion_eq_inf_normOne
     (d : ℤ) (hpos : 0 < d) (hd : d % 4 = 0 ∨ d % 4 = 1) [Fact (¬ IsSquare d)] :
     Subgroup.closure ({(toSubalgebraUnitsToRingOfIntegers d hd
-        (posPellFourMulEquivNormOneUnits d hd (fundamentalPellFourElem hpos Fact.out)).1)} :
+        (posPellFourMulEquivNormOneUnits d hd (fundamentalPellFourElem hpos Fact.out)).val)} :
         Set (𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))ˣ) ⊔
       _root_.NumberField.Units.torsion (QuadraticAlgebra ℚ (d : ℚ) 0) =
       (Units.map ((numberFieldOrder d hd).toRingOfIntegers.val :
@@ -537,7 +506,7 @@ private lemma closure_fundamentalUnit_sup_torsion_eq_inf_normOne
   have hw : (posInfinitePlace hpos.le).IsReal := isReal_posInfinitePlace hpos.le
   let p₀ : Pell.PosPellFourGroup d := fundamentalPellFourElem hpos hns
   let ε₀ : normOneUnits d hd := posPellFourMulEquivNormOneUnits d hd p₀
-  let u₀ : (𝓞 K)ˣ := toSubalgebraUnitsToRingOfIntegers d hd ε₀.1
+  let u₀ : (𝓞 K)ˣ := toSubalgebraUnitsToRingOfIntegers d hd ε₀.val
   set U : Subgroup (𝓞 K)ˣ :=
     (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range
   set N1 : Subgroup (𝓞 K)ˣ := (TauCeti.Algebra.normUnits ℤ : (𝓞 K)ˣ →* ℤˣ).ker
@@ -568,13 +537,17 @@ private lemma closure_fundamentalUnit_sup_torsion_eq_inf_normOne
     rw [_root_.Algebra.norm_eq_of_algEquiv] at hcoe
     exact hcoe
   have hu₀_mem_UN : u₀ ∈ U ⊓ N1 := by
-    refine ⟨hU_eq ▸ ⟨ε₀.1, rfl⟩, (mem_normUnits_ker_iff u₀).mpr ?_⟩
+    refine ⟨hU_eq ▸ ⟨ε₀.val, rfl⟩, (mem_normUnits_ker_iff u₀).mpr ?_⟩
     rw [hnorm_coe]
-    exact (mem_normOneUnits_iff d hd ε₀.1).mp ε₀.2
+    exact (mem_normOneUnits_iff d hd ε₀.val).mp ε₀.property
   apply le_antisymm
   · refine sup_le ((Subgroup.closure_le _).mpr (Set.singleton_subset_iff.mpr hu₀_mem_UN)) ?_
     intro x hx
-    rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal hw ⟨x, hx⟩ with h1 | h1
+    have hnr : 0 < nrRealPlaces K := Nat.pos_of_ne_zero fun h0 ↦
+      not_isReal_iff_isComplex.mpr ((isTotallyComplex_iff K).mp (nrRealPlaces_eq_zero_iff.mp h0) _)
+        hw
+    rcases _root_.NumberField.Units.torsion_eq_one_or_neg_one_of_nrRealPlaces_pos hnr ⟨x, hx⟩
+      with h1 | h1
     · change x = 1 at h1; rw [h1]; exact one_mem _
     · change x = -1 at h1; rw [h1]; exact ⟨hneg1_mem_U, hneg1_mem_N1⟩
   · rintro u ⟨huU, huN1⟩
@@ -593,14 +566,14 @@ private lemma closure_fundamentalUnit_sup_torsion_eq_inf_normOne
       rw [coe_posPellFourMulEquivNormOneUnits_apply]
       ext <;> simp [negOnePosPellFour, QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
     obtain ⟨n, hn | hn⟩ := posPellFourGroup_eq_zpow_or_neg_zpow hpos hns p
-    · have hε_eq : ε = ε₀.1 ^ n := by
+    · have hε_eq : ε = ε₀.val ^ n := by
         have := congrArg (fun x : normOneUnits d hd ↦ (x : (toSubalgebra d hd)ˣ))
           (by rw [← hp_map, hn, map_zpow] : posPellFourMulEquivNormOneUnits d hd p₀ ^ n = ε')
         simpa [ε₀] using this.symm
       rw [hε_eq, map_zpow]
       exact Subgroup.mem_sup_left
         (Subgroup.zpow_mem _ (Subgroup.subset_closure (Set.mem_singleton _)) n)
-    · have hε_eq : ε = (-1) * ε₀.1 ^ n := by
+    · have hε_eq : ε = (-1) * ε₀.val ^ n := by
         have := congrArg (fun x : normOneUnits d hd ↦ (x : (toSubalgebra d hd)ˣ))
           (by rw [← hp_map, hn, map_mul, map_zpow] :
             posPellFourMulEquivNormOneUnits d hd (negOnePosPellFour d) *
@@ -638,7 +611,7 @@ private theorem card_narrowPic_mul_log_eq_two_mul_card_pic_mul_index_mul_regulat
     nlinarith
   let p₀ : Pell.PosPellFourGroup d := fundamentalPellFourElem hpos hns
   let ε₀ : normOneUnits d hd := posPellFourMulEquivNormOneUnits d hd p₀
-  let u₀ : (𝓞 K)ˣ := toSubalgebraUnitsToRingOfIntegers d hd ε₀.1
+  let u₀ : (𝓞 K)ˣ := toSubalgebraUnitsToRingOfIntegers d hd ε₀.val
   have hu₀_coe : ((u₀ : 𝓞 K) : K) =
       ⟨(fundamentalPellT d : ℚ) / 2, (fundamentalPellU d : ℚ) / 2⟩ := by
     rw [coe_toSubalgebraUnitsToRingOfIntegers]
@@ -724,7 +697,6 @@ theorem LFunction_kroneckerChar_one_eq_mul_prod
     apply Int.cast_injective (α := ℂ)
     have hx := congrArg (fun χ : DirichletCharacter ℂ D.natAbs ↦ χ x) (hchar_D.symm.trans h1)
     rw [MulChar.ringHomComp_apply, Int.coe_castRingHom] at hx
-    dsimp only at hx
     by_cases hu : IsUnit x
     · rw [hx, MulChar.one_apply hu, MulChar.one_apply hu, Int.cast_one]
     · rw [hx, MulChar.map_nonunit _ hu, MulChar.map_nonunit _ hu, Int.cast_zero]
@@ -764,10 +736,11 @@ theorem card_narrowPic_mul_log_fundamentalPellUnit_eq
       (Real.sqrt (d : ℝ) : ℂ) *
         (DirichletCharacter.LFunction
             ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-              (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 *
+              (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+                (Int.castRingHom ℂ)) 1 *
           ∏ p ∈ d.conductorPart.primeFactors,
             (1 - ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-              (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) / (p : ℂ))) := by
+              (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) / (p : ℂ))) := by
   intro K hK
   let O := numberFieldOrder d hd
   let f : ℕ := d.conductorPart
@@ -792,18 +765,28 @@ theorem card_narrowPic_mul_log_fundamentalPellUnit_eq
       (_root_.NumberField.classNumber K : ℂ) * (f : ℂ) *
         ∏ p ∈ f.primeFactors,
           (1 - ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-            (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) / (p : ℂ)) := by
+            (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) / (p : ℂ)) := by
     rw [hO_eq]
     have hpic := card_pic_intAddMulOrder_eq (F := ℂ) hK f
     have hI : ((Units.map ((intAddMulOrder K f).toRingOfIntegers.val :
         (intAddMulOrder K f).toRingOfIntegers →* 𝓞 K)).range.index : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (unitIndex_intAddMulOrder_pos f).ne'
+      Nat.cast_ne_zero.mpr (intAddMulOrder K f).index_range_unitsMap_ne_zero
     have hcl : Nat.card (ClassGroup (𝓞 K)) = _root_.NumberField.classNumber K :=
       Nat.card_eq_fintype_card
     rw [hpic, hcl]
     field_simp [hI]
   -- Step 3: 2 × classNumber × regulator = √(discr K) × L(1, χ_D).
-  have hstep3 := TauCeti.NumberField.real_quadratic_classNumber_formula hK hD_pos
+  have hstep3 : 2 * (_root_.NumberField.classNumber K : ℂ) *
+        (_root_.NumberField.Units.regulator K : ℂ) =
+      (Real.sqrt (_root_.NumberField.discr K : ℝ) : ℂ) *
+        DirichletCharacter.LFunction
+          ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
+            (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+              (Int.castRingHom ℂ)) 1 := by
+    have : IsTotallyReal K := IsTotallyReal.of_zero_lt_discr hD_pos (by omega)
+    have h := TauCeti.NumberField.classNumber_mul_regulator_eq_LFunction_one hK
+    rw [abs_of_pos (by exact_mod_cast hD_pos : (0 : ℝ) < _root_.NumberField.discr K)] at h
+    linear_combination 2 * h
   -- Step 4: f * √(discr K) = √d.
   have hsqrt : (f : ℂ) * (Real.sqrt (_root_.NumberField.discr K : ℝ) : ℂ) =
       (Real.sqrt (d : ℝ) : ℂ) := by
@@ -824,14 +807,17 @@ theorem card_narrowPic_mul_log_fundamentalPellUnit_eq
           (_root_.NumberField.Units.regulator K : ℂ))) *
           ∏ p ∈ f.primeFactors,
             (1 - ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-              (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) / (p : ℂ)) := by rw [hstep2]; ring
+              (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) / (p : ℂ)) := by
+        rw [hstep2]; ring
     _ = ((f : ℂ) * (Real.sqrt (_root_.NumberField.discr K : ℝ) : ℂ)) *
           (DirichletCharacter.LFunction
               ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-                (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 *
+                (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+                  (Int.castRingHom ℂ)) 1 *
             ∏ p ∈ f.primeFactors,
               (1 - ((fundamentalDiscriminantChar (_root_.NumberField.discr K)
-                (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) / (p : ℂ))) := by rw [hstep3]; ring
+                (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) / (p : ℂ))) := by
+        rw [hstep3]; ring
     _ = _ := by rw [hsqrt]
 
 /-- **Analytic narrow class number formula for primitive binary quadratic forms (factored form).**

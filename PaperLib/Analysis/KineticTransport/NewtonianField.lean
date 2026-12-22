@@ -4,12 +4,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.KineticTransport.CoulombField
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Trace
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Hessian
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -23,7 +33,7 @@ Newtonian force kernel and field on `EuclideanSpace ℝ (Fin d)` in kinetic tran
 Vlasov--Poisson theory:
 
 1. **General-$d$ repulsive Newtonian kernel and field**: `newtonianForceKernel` and `newtonianField`
-   (matching `-∇(TauCeti.newtonianKernel d)` for `d ≠ 2` and `coulombField` at `d = 3`).
+   (matching `-∇(TauCeti.newtonianKernel d)` for `d ≠ 2`).
 2. **$L^p \cap L^q \to L^\infty$ splitting estimates** (`1 ≤ p < d < q ≤ ∞`): scale-invariant
    bounds `‖newtonianField d ρ x‖ ≤ C ‖ρ‖_p^θ ‖ρ‖_q^{1-θ}` with `θ = p(q - d)/(d(q - p))` for
    finite `q > d`, and `p/d` for `q = ∞`.
@@ -31,8 +41,8 @@ Vlasov--Poisson theory:
    splitting, differentiability of `newtonianField d ρ`, and logarithmic gradient bounds.
 4. **Pointwise divergence `div(E_d[ρ]) = ρ` and whole-space integration by parts** (`d ≥ 2`):
    orthonormal sum and `LinearMap.trace` identities, plus `∫ ⟪E_d[ρ], ∇φ⟫ = -∫ ρ φ`.
-5. **Non-vacuity and scaling-sharpness witnesses**: unit-ball witness (`d ≥ 2`), dilation
-   covariance, and exponent sharpness.
+5. **Dilation covariance and internal witnesses**: dilation covariance `newtonianField_comp_smul`
+   and private unit-ball / exponent-sharpness witnesses.
 
 ## Main declarations
 
@@ -53,12 +63,15 @@ Vlasov--Poisson theory:
 * `KineticTransport.sum_inner_fderiv_newtonianField_eq`,
   `KineticTransport.trace_fderiv_newtonianField_eq`,
   `KineticTransport.integral_inner_newtonianField_gradient_eq_neg_integral_mul`
-* `KineticTransport.newtonianField_indicator_unitBall_witness`,
-  `KineticTransport.newtonianField_comp_smul`,
-  `KineticTransport.newtonianField_exponent_sharpness_witness`
+* `KineticTransport.newtonianField_comp_smul`
+
+## References
+
+* Stephen Pankavich, *Scattering and Asymptotic Behavior of Solutions to the Vlasov-Poisson
+  System in High Dimension*, arXiv:2201.09464 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -85,7 +98,8 @@ private lemma inv_mul_unitBall_pos {d : ℕ} (hd : 1 ≤ d) :
 section NewtonianKernel
 
 /-- The $d$-dimensional repulsive Newtonian force kernel `K_d(z) = (d ω_d)⁻¹ ‖z‖⁻ᵈ z`. -/
-def newtonianForceKernel (d : ℕ) (z : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
+@[expose] def newtonianForceKernel (d : ℕ) (z : EuclideanSpace ℝ (Fin d)) :
+    EuclideanSpace ℝ (Fin d) :=
   ((d : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1))⁻¹ • (‖z‖ ^ (-(d : ℝ))) • z
 
 /-- Definitional unfolding of `newtonianForceKernel`. -/
@@ -105,15 +119,6 @@ theorem newtonianForceKernel_smul {d : ℕ} {r : ℝ} (hr : 0 < r) (z : Euclidea
   rw [newtonianForceKernel_def, newtonianForceKernel_def, norm_smul, Real.norm_of_nonneg hr.le,
     Real.mul_rpow hr.le (norm_nonneg z), show (1 : ℝ) - d = -(d : ℝ) + 1 by ring,
     Real.rpow_add hr, Real.rpow_one]; simp only [smul_smul]; congr 1; ring
-
-/-- In dimension `3`, `newtonianForceKernel 3` agrees with `coulombForceKernel`. -/
-theorem newtonianForceKernel_three_eq_coulombForceKernel :
-    newtonianForceKernel 3 = coulombForceKernel := funext fun z ↦ by
-  have hvol : volume.real (ball (0 : E 3) 1) = 4 * Real.pi / 3 := by
-    rw [Measure.real_def, EuclideanSpace.volume_ball_fin_three]; simp only [one_pow,
-      ENNReal.ofReal_one, one_mul]; rw [ENNReal.toReal_ofReal (by positivity)]; ring
-  rw [newtonianForceKernel_def, coulombForceKernel_def, hvol]
-  norm_num [show (3 : ℝ) * (4 * Real.pi / 3) = 4 * Real.pi by ring]
 
 /-- Exact Euclidean norm `‖K_d(z)‖ = (d ω_d)⁻¹ ‖z‖^(1 - d)` away from the origin. -/
 theorem norm_newtonianForceKernel_of_ne_zero {d : ℕ} {z : EuclideanSpace ℝ (Fin d)} (hz : z ≠ 0) :
@@ -186,7 +191,7 @@ theorem norm_fderiv_newtonianForceKernel_le {d : ℕ} {z : EuclideanSpace ℝ (F
     (((-(d : ℝ) * ‖z‖ ^ (-(d : ℝ) - 2)) • innerSL ℝ z).smulRight z)]
 
 /-- The $d$-dimensional repulsive Newtonian force field `E_d[ρ](x) = ∫ ρ(y) K_d(x - y) dy`. -/
-def newtonianField (d : ℕ) (ρ : EuclideanSpace ℝ (Fin d) → ℝ)
+@[expose] def newtonianField (d : ℕ) (ρ : EuclideanSpace ℝ (Fin d) → ℝ)
     (x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   ∫ y, ρ y • newtonianForceKernel d (x - y)
 
@@ -210,11 +215,6 @@ theorem newtonianField_add {d : ℕ} {ρ₁ ρ₂ : EuclideanSpace ℝ (Fin d) �
     (h₂ : Integrable (fun y ↦ ρ₂ y • newtonianForceKernel d (x - y))) :
     newtonianField d (fun y ↦ ρ₁ y + ρ₂ y) x = newtonianField d ρ₁ x + newtonianField d ρ₂ x := by
   simp_rw [newtonianField_def, add_smul]; exact integral_add h₁ h₂
-
-/-- In dimension `3`, `newtonianField 3` agrees with `coulombField`. -/
-theorem newtonianField_three_eq_coulombField : newtonianField 3 = coulombField := by
-  ext ρ x
-  simp [newtonianField_def, coulombField_def, newtonianForceKernel_three_eq_coulombForceKernel]
 
 /-- Pointwise Bochner-integral norm bound for `newtonianField`. -/
 theorem norm_newtonianField_le_integral {d : ℕ} (hd : 2 ≤ d) {ρ : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -804,7 +804,7 @@ private lemma hasFDerivAt_newtonianField_split {d : ℕ} (hd : 2 ≤ d) {ρ : E 
       ((hnear_int.const_mul M_inf).mono' (hF_meas x) (ae_of_all _ fun z ↦ by
         rw [norm_smul, Real.norm_eq_abs]
         exact mul_le_mul_of_nonneg_right (hM (x - z)) (norm_nonneg _)))
-      ((ContinuousLinearMap.smulRightL ℝ (E d) (E d)).aestronglyMeasurable_comp₂
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E d) (E d)).aestronglyMeasurable_comp₂
         ((measurable_fderiv ℝ ρ).comp (measurable_const.sub measurable_id)).aestronglyMeasurable
         hg_meas.aestronglyMeasurable)
       (ae_of_all _ fun z x' _ ↦ by
@@ -1257,7 +1257,7 @@ section Witnesses
 
 /-- **Non-vacuity witness for `newtonianField` in dimension `d ≥ 2`**:
 `ρ = 1_{B_1(0)} ∈ L¹(ℝ^d) ∩ L^∞(ℝ^d)` generates `newtonianField d ρ (2 e₀) ≠ 0`. -/
-theorem newtonianField_indicator_unitBall_witness {d : ℕ} (hd : 2 ≤ d) :
+private theorem newtonianField_indicator_unitBall_witness {d : ℕ} (hd : 2 ≤ d) :
     let ρ : EuclideanSpace ℝ (Fin d) → ℝ :=
       (ball (0 : EuclideanSpace ℝ (Fin d)) 1).indicator (fun _ ↦ (1 : ℝ))
     MemLp ρ 1 volume ∧ MemLp ρ ⊤ volume ∧
@@ -1309,7 +1309,7 @@ theorem newtonianField_comp_smul {d : ℕ} {r : ℝ} (hr : 0 < r)
     ← Real.rpow_add hr, ← Real.rpow_neg_one]; congr 1; ring
 
 /-- **Scaling-sharpness witness for the $L^p \cap L^q \to L^\infty$ Newtonian field bound**. -/
-theorem newtonianField_exponent_sharpness_witness {d : ℕ} (hd : 2 ≤ d) {p q θ : ℝ}
+private theorem newtonianField_exponent_sharpness_witness {d : ℕ} (hd : 2 ≤ d) {p q θ : ℝ}
     (hp1 : 1 ≤ p) (hpd : p < d) (hdq : (d : ℝ) < q) (hbound : ∃ C > (0 : ℝ),
       ∀ (ρ : EuclideanSpace ℝ (Fin d) → ℝ) (x : EuclideanSpace ℝ (Fin d)),
         MemLp ρ (ENNReal.ofReal p) volume → MemLp ρ (ENNReal.ofReal q) volume →
@@ -1339,7 +1339,8 @@ theorem newtonianField_exponent_sharpness_witness {d : ℕ} (hd : 2 ≤ d) {p q 
     rw [show (fun x : E d ↦ ρ₀ (r⁻¹⁻¹ • x)) = fun y ↦ ρ₀ (r • y) by simp,
       finrank_euclideanSpace_fin, ENNReal.toReal_ofReal hs.le, abs_inv, abs_of_pos hr,
       Real.inv_rpow hr.le, ← Real.rpow_neg hr.le, ← neg_div] at hlp
-    exact ⟨memLp_iff.mpr (hlp ▸ ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hmem₀ s).eLpNorm_lt_top),
+    exact ⟨(memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hs)).mpr
+        (hlp ▸ ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hmem₀ s).eLpNorm_lt_top),
       by rw [hlp, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]⟩
   set Ap : ℝ := (eLpNorm ρ₀ (ENNReal.ofReal p) volume).toReal; have hAp : 0 < Ap := hnorm_pos hp0
   set Aq : ℝ := (eLpNorm ρ₀ (ENNReal.ofReal q) volume).toReal; have hAq : 0 < Aq := hnorm_pos hq0

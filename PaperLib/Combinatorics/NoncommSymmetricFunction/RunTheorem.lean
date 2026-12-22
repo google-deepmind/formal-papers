@@ -34,6 +34,11 @@ $\Phi : \mathrm{NSym}(F) \to_F F\llbracket X \rrbracket$ yielding the power-seri
   `NSym.coeff_invOfUnit_egf_eq_sum_betaCount`.
 - **Witnesses**: `NSym.runComposition_witness`, `NSym.exists_betaCount_pos`,
   `NSym.runTheorem_witness_egf`.
+
+## References
+
+* David Galvin, John Engbers, Clifford Smyth, *Reciprocals of thinned exponential series*,
+  arXiv:2303.14057 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -474,6 +479,7 @@ private lemma repr_basisR_apply (b M : List ℕ+) :
     ((basisR ℤ).repr (RBasis b) : List ℕ+ →₀ ℤ) M = if b = M then 1 else 0 := by
   classical
   rw [← basisR_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 private lemma repr_basisR_sum {ι : Type*} (s : Finset ι) (f : ι → NSym ℤ) (M : List ℕ+) :
     ((basisR ℤ).repr (∑ x ∈ s, f x) : List ℕ+ →₀ ℤ) M =
@@ -508,7 +514,7 @@ private lemma coarsens_cons_iff {a : ℕ+} {L M : List ℕ+} (hL : L ≠ []) :
     rw [RBasis_mul (List.cons_ne_nil a []) hN_ne, List.singleton_append]
   have hrepr := congrArg (fun f : NSym ℤ ↦ ((basisR ℤ).repr f : List ℕ+ →₀ ℤ) M) hid
   rw [repr_basisR_HBasis, repr_basisR_sum] at hrepr
-  simp_rw [map_add, Finsupp.coe_add, Pi.add_apply, repr_basisR_apply] at hrepr
+  simp_rw [map_add, FunLike.coe_add, Pi.add_apply, repr_basisR_apply] at hrepr
   constructor
   · intro hM; rw [ite_eq_left (mem_coarsenings_iff.mpr hM)] at hrepr
     by_contra hnot; push Not at hnot
@@ -926,10 +932,10 @@ private lemma eq_sum_repr_basisR {R : Type*} [CommRing R] (x : NSym R) (S : Fins
 `toWordSeries : NSym R →ₐ[R] TauCeti.WordSeries ℕ+ R` is injective. -/
 theorem toWordSeries_injective {R : Type*} [CommRing R] :
     Function.Injective (toWordSeries (R := R)) := by
-  rw [RingHom.injective_iff_ker_eq_bot, RingHom.ker_eq_bot_iff_eq_zero]
+  rw [injective_iff_map_eq_zero]
   intro f hf; classical
   refine (basisR R).repr.injective (Finsupp.ext fun L ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   let wL := FreeMonoid.ofList (blockWitnessWord L)
   have hwL_rc : runComposition wL = L := by
     rw [runComposition_ofList, runCompositionList_blockWitnessWord]

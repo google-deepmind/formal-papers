@@ -32,6 +32,12 @@ real-valued $q \in L^2(0, L)$.
   `SturmLiouville.wronskian_isCaratheodorySol_const`,
   `SturmLiouville.phiSol_mul_sinDeriv_sub_phiDeriv_mul_sinSol`,
   `SturmLiouville.cauchySol_neg_rho`, `SturmLiouville.cauchySol_im_eq_zero_of_sq_im_eq_zero`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

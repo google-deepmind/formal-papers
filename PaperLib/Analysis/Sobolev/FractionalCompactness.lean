@@ -782,10 +782,10 @@ theorem exists_finset_weightedL1_cover_of_fractionalDirichlet
     (half_pos hε_net)
   let C_active : Finset (Lp ℝ 2 ν) := hcenters_fin.toFinset.filter fun y ↦
     ∃ f, ∃ hf : f ∈ Sub, dist ((hcut_lp f hf).toLp (fun x ↦ f x * radialCutoff R x)) y < ε_net / 2
-  let pick : {y // y ∈ C_active} → E → ℝ := fun y ↦ ((Finset.mem_filter.mp y.2).2).choose
+  let pick : {y // y ∈ C_active} → E → ℝ := fun y ↦ ((Finset.mem_filter.mp y.property).2).choose
   have hpick_spec : ∀ y : {y // y ∈ C_active}, ∃ hf : pick y ∈ Sub,
-      dist ((hcut_lp (pick y) hf).toLp (fun x ↦ pick y x * radialCutoff R x)) y.1 < ε_net / 2 :=
-    fun y ↦ ((Finset.mem_filter.mp y.2).2).choose_spec
+      dist ((hcut_lp (pick y) hf).toLp (fun x ↦ pick y x * radialCutoff R x)) y.val < ε_net / 2 :=
+    fun y ↦ ((Finset.mem_filter.mp y.property).2).choose_spec
   refine ⟨Finset.univ.image pick, ?_, ?_⟩
   · intro g hg; obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hg
     exact mem_sep_iff.mp (hpick_spec y).1

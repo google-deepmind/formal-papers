@@ -30,6 +30,11 @@ $(X; X)_\infty^2 (X^2; X^2)_\infty^4 = Q_1(X^2) Q_1(X^8) - 2 X Q_1(X^2) Q_A(X^4)
   $Q_A(X) Q_1(X^2) = (X; X)_\infty^2 (X^2; X^2)_\infty^4$.
 * `PowerSeries.pentagonalSeries_sq_mul_expand_two_pow_four_eq`: expansion of
   $(X; X)_\infty^2 (X^2; X^2)_\infty^4$ in terms of `quintupleOneSeries` and `quintupleAltSeries`.
+
+## References
+
+* James A. Sellers, *Elementary Proofs and Generalizations of Recent Congruences of Thejitha and
+  Fathima*, arXiv:2510.01572 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ private lemma coeff_laurent_finset_sum {ι : Type*} (s : Finset ι) (f : ι → 
   | empty => simp
   | insert a t ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma coeff_laurent_mul_eq_zero {p q : LaurentPolynomial ℤ} {m₁ m₂ r : ℤ}
     (hp : ∀ a, a < m₁ → p.coeff a = 0) (hq : ∀ b, b < m₂ → q.coeff b = 0)
@@ -274,7 +279,7 @@ private lemma goodPoly_mul {P Q : Polynomial (DualNumber (LaurentPolynomial ℤ)
   · rw [TrivSqZeroExt.fst_mul]
     exact coeff_laurent_mul_eq_zero (fun a ha ↦ (hP ij.1 a ha).1)
       (fun b hb ↦ (hQ ij.2 b hb).1) (by omega)
-  · rw [DualNumber.snd_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  · rw [DualNumber.snd_mul, AddMonoidAlgebra.coeff_add, add_apply,
       coeff_laurent_mul_eq_zero (fun a ha ↦ (hP ij.1 a ha).1)
         (fun b hb ↦ (hQ ij.2 b hb).2) (by omega),
       coeff_laurent_mul_eq_zero (fun a ha ↦ (hP ij.1 a ha).2)

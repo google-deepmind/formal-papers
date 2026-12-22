@@ -32,6 +32,11 @@ real-rooted if and only if the family admits a common positive-leading real-root
 - `Polynomial.isCompatiblePair_quad_witness`, `Polynomial.not_brandenInterlaces_quad_witness`,
   `Polynomial.not_isCompatiblePair_one_X_sq`, `Polynomial.not_isCompatiblePair_neg_opposite`:
   nontrivial compatibility and sharpness witnesses.
+
+## References
+
+* Jian Ding, Lingen Ding, *A common interleaver for two antichain polynomials on $[k]$$\times$
+  $P_{n,s}$*, arXiv:2609.25717 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -534,55 +539,55 @@ private lemma continuous_coeff_finset_prod {α ι : Type*} [TopologicalSpace α]
 private lemma exists_unit_sphere_factorization {d : ℕ} {p : ℝ[X]} (hp : p.Splits)
     (hdeg : p.natDegree ≤ d) :
     ∃ (c : ℝ) (v : Fin d → Metric.sphere (0 : ℝ × ℝ) 1),
-      p = C c * ∏ i : Fin d, (C (v i).1.1 * X - C (v i).1.2) := by
+      p = C c * ∏ i : Fin d, (C (v i).val.1 * X - C (v i).val.2) := by
   set l : List ℝ := p.roots.toList
   have hlen : l.length ≤ d := by
     rw [Multiset.length_toList, ← hp.natDegree_eq_card_roots]; exact hdeg
-  let nrm : Fin d → ℝ := fun i ↦ if h : i.1 < l.length then ‖((1 : ℝ), l[i.1])‖ else 1
+  let nrm : Fin d → ℝ := fun i ↦ if h : i.val < l.length then ‖((1 : ℝ), l[i.val])‖ else 1
   have hnrm_pos : ∀ i : Fin d, 0 < nrm i := fun i ↦ by
     dsimp only [nrm]; split_ifs with h
     · exact norm_pos_iff.mpr (by simp)
     · exact zero_lt_one
   let v : Fin d → Metric.sphere (0 : ℝ × ℝ) 1 := fun i ↦
-    if h : i.1 < l.length then
-      ⟨(nrm i)⁻¹ • ((1 : ℝ), l[i.1]), by
+    if h : i.val < l.length then
+      ⟨(nrm i)⁻¹ • ((1 : ℝ), l[i.val]), by
         rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
           abs_of_pos (inv_pos.mpr (hnrm_pos i))]
-        have hdef : nrm i = ‖((1 : ℝ), l[i.1])‖ := by simp [nrm, h]
+        have hdef : nrm i = ‖((1 : ℝ), l[i.val])‖ := by simp [nrm, h]
         rw [← hdef, inv_mul_cancel₀ (hnrm_pos i).ne']⟩
     else ⟨((0 : ℝ), (-1 : ℝ)), by rw [mem_sphere_zero_iff_norm, Prod.norm_def]; norm_num⟩
   refine ⟨p.leadingCoeff * ∏ i : Fin d, nrm i, v, ?_⟩
   rw [map_mul, mul_assoc, map_prod, ← Finset.prod_mul_distrib]
-  have hfactor : ∀ i : Fin d, C (nrm i) * (C (v i).1.1 * X - C (v i).1.2) =
-      if h : i.1 < l.length then X - C l[i.1] else 1 := fun i ↦ by
-    by_cases h : i.1 < l.length
+  have hfactor : ∀ i : Fin d, C (nrm i) * (C (v i).val.1 * X - C (v i).val.2) =
+      if h : i.val < l.length then X - C l[i.val] else 1 := fun i ↦ by
+    by_cases h : i.val < l.length
     · simp only [v, h, ↓reduceDIte, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one]
       rw [mul_sub, ← mul_assoc, ← C_mul, ← C_mul, mul_inv_cancel₀ (hnrm_pos i).ne',
         ← mul_assoc, mul_inv_cancel₀ (hnrm_pos i).ne', one_mul, C_1, one_mul]
     · simp [v, nrm, h]
   simp_rw [hfactor]
-  have hprod_eq : (∏ i : Fin d, if h : i.1 < l.length then (X - C l[i.1] : ℝ[X]) else 1) =
+  have hprod_eq : (∏ i : Fin d, if h : i.val < l.length then (X - C l[i.val] : ℝ[X]) else 1) =
       (l.map (X - C ·)).prod := by
     rw [Finset.prod_dite, Finset.prod_const_one, mul_one]
-    trans ∏ j : Fin l.length, (X - C l[j.1] : ℝ[X])
-    · refine Finset.prod_bij (fun x _ ↦ ⟨x.1.1, (Finset.mem_filter.mp x.2).2⟩)
+    trans ∏ j : Fin l.length, (X - C l[j.val] : ℝ[X])
+    · refine Finset.prod_bij (fun x _ ↦ ⟨x.val.val, (Finset.mem_filter.mp x.property).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Subtype.ext (Fin.ext (Fin.mk.inj h)))
-        (fun j _ ↦ ⟨⟨⟨j.1, lt_of_lt_of_le j.2 hlen⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩⟩, by simp, Fin.ext rfl⟩)
+        (fun j _ ↦ ⟨⟨⟨j.val, lt_of_lt_of_le j.isLt hlen⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩⟩, by simp, Fin.ext rfl⟩)
         (fun _ _ ↦ rfl)
     · rw [← List.prod_ofFn]; exact congrArg List.prod (List.ext_getElem (by simp) (by simp))
   rw [hprod_eq, ← Multiset.prod_coe, ← Multiset.map_coe, Multiset.coe_toList, ← hp.eq_prod_roots]
 
 private lemma linear_ne_zero_of_mem_sphere {u : Metric.sphere (0 : ℝ × ℝ) 1} :
-    (C u.1.1 * X - C u.1.2 : ℝ[X]) ≠ 0 := by
+    (C u.val.1 * X - C u.val.2 : ℝ[X]) ≠ 0 := by
   intro h
   have h1 := congrArg (fun q : ℝ[X] ↦ q.coeff 1) h
   have h0 := congrArg (fun q : ℝ[X] ↦ q.coeff 0) h
   simp only [coeff_sub, coeff_C_mul, coeff_X_one, mul_one, coeff_C_succ, sub_zero,
     coeff_zero, coeff_X_zero, mul_zero, coeff_C_zero, zero_sub, neg_eq_zero] at h1 h0
-  have hu : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-  have hzero : u.1 = (0 : ℝ × ℝ) := Prod.ext h1 h0
+  have hu : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+  have hzero : u.val = (0 : ℝ × ℝ) := Prod.ext h1 h0
   rw [hzero, norm_zero] at hu; norm_num at hu
 
 private lemma natDegree_linear_le_one (a b : ℝ) : (C a * X - C b : ℝ[X]).natDegree ≤ 1 :=
@@ -923,20 +928,20 @@ private lemma pencil_root_count_local_bounds {p q : ℝ[X]} (a B : ℝ) (D : ℕ
     (isCompact_univ (X := Fin D → Metric.sphere (0 : ℝ × ℝ) 1)).isSeqCompact
       (fun n ↦ Set.mem_univ (v n))
   let Q : (Fin D → Metric.sphere (0 : ℝ × ℝ) 1) → ℝ[X] :=
-    fun u ↦ ∏ i : Fin D, (C (u i).1.1 * X - C (u i).1.2)
+    fun u ↦ ∏ i : Fin D, (C (u i).val.1 * X - C (u i).val.2)
   have hQ_cont : ∀ k, Continuous fun u ↦ (Q u).coeff k := by
     refine continuous_coeff_finset_prod Finset.univ
-      (fun i (u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1) ↦ C (u i).1.1 * X - C (u i).1.2)
+      (fun i (u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1) ↦ C (u i).val.1 * X - C (u i).val.2)
       fun i _ k ↦ ?_
-    have hfst : Continuous fun u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1 ↦ (u i).1.1 :=
-      continuous_fst.comp (continuous_subtype_val.comp (continuous_apply i))
-    have hsnd : Continuous fun u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1 ↦ (u i).1.2 :=
-      continuous_snd.comp (continuous_subtype_val.comp (continuous_apply i))
+    have hfst : Continuous fun u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1 ↦ (u i).val.1 :=
+      continuous_fst.comp (continuous_subtypeVal.comp (continuous_apply i))
+    have hsnd : Continuous fun u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1 ↦ (u i).val.2 :=
+      continuous_snd.comp (continuous_subtypeVal.comp (continuous_apply i))
     rcases k with _ | _ | k
     · simpa [coeff_sub, coeff_C_mul, coeff_X_zero, coeff_C_zero] using hsnd.neg
     · simpa [coeff_sub, coeff_C_mul, coeff_X_one, coeff_C_succ] using hfst
     · have hzero : (fun u : Fin D → Metric.sphere (0 : ℝ × ℝ) 1 ↦
-          (C (u i).1.1 * X - C (u i).1.2 : ℝ[X]).coeff (k + 2)) = fun _ ↦ 0 := by
+          (C (u i).val.1 * X - C (u i).val.2 : ℝ[X]).coeff (k + 2)) = fun _ ↦ 0 := by
         ext u; simp [coeff_C_succ]
       rw [hzero]; exact continuous_const
   have hQ_lim : ∀ k, Tendsto (fun n ↦ (Q (v (φ n))).coeff k) atTop (𝓝 ((Q w).coeff k)) :=
@@ -971,7 +976,7 @@ private lemma pencil_root_count_local_bounds {p q : ℝ[X]} (a B : ℝ) (D : ℕ
     · have hlt : D < k := not_le.mp hk
       have hdegQ : (C c₀ * Q w).natDegree ≤ D :=
         (natDegree_C_mul_le c₀ (Q w)).trans <| (natDegree_prod_le Finset.univ _).trans <| by
-          calc ∑ i : Fin D, (C (w i).1.1 * X - C (w i).1.2 : ℝ[X]).natDegree
+          calc ∑ i : Fin D, (C (w i).val.1 * X - C (w i).val.2 : ℝ[X]).natDegree
               ≤ ∑ _i : Fin D, 1 := Finset.sum_le_sum fun i _ ↦ natDegree_linear_le_one _ _
             _ = D := by simp
       rw [coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt (hP_deg t₀ ht₀) hlt),
@@ -981,8 +986,8 @@ private lemma pencil_root_count_local_bounds {p q : ℝ[X]} (a B : ℝ) (D : ℕ
     dsimp only [P] at h; rw [h, h0, C_0, zero_mul])
   have hc_ne : ∀ n, c (φ n) ≠ 0 := fun n h0 ↦ hP_ne (t_ (φ n)) (ht_mem (φ n)) (by
     have h := hv (φ n); rw [h, h0, C_0, zero_mul])
-  let L₀ : Fin D → ℝ[X] := fun i ↦ C (w i).1.1 * X - C (w i).1.2
-  let Lₙ : ℕ → Fin D → ℝ[X] := fun n i ↦ C (v (φ n) i).1.1 * X - C (v (φ n) i).1.2
+  let L₀ : Fin D → ℝ[X] := fun i ↦ C (w i).val.1 * X - C (w i).val.2
+  let Lₙ : ℕ → Fin D → ℝ[X] := fun n i ↦ C (v (φ n) i).val.1 * X - C (v (φ n) i).val.2
   have hroots_t₀ : (P t₀).roots = ∑ i : Fin D, (L₀ i).roots := by
     rw [hPt₀_eq]
     exact roots_C_mul_finset_prod Finset.univ hc₀_ne L₀ fun i _ ↦ linear_ne_zero_of_mem_sphere
@@ -1009,30 +1014,30 @@ private lemma pencil_root_count_local_bounds {p q : ℝ[X]} (a B : ℝ) (D : ℕ
     intro i
     have hvi : Tendsto (fun n ↦ v (φ n) i) atTop (𝓝 (w i)) :=
       (tendsto_pi_nhds.mp hφ_tendsto) i
-    have hα_lim : Tendsto (fun n ↦ (v (φ n) i).1.1) atTop (𝓝 (w i).1.1) :=
-      (continuous_fst.comp continuous_subtype_val).continuousAt.tendsto.comp hvi
-    have hβ_lim : Tendsto (fun n ↦ (v (φ n) i).1.2) atTop (𝓝 (w i).1.2) :=
-      (continuous_snd.comp continuous_subtype_val).continuousAt.tendsto.comp hvi
-    by_cases hα0 : (w i).1.1 = 0
-    · have hw_norm : ‖(w i).1‖ = 1 := mem_sphere_zero_iff_norm.mp (w i).2
-      have hβ0_abs : |(w i).1.2| = 1 := by
+    have hα_lim : Tendsto (fun n ↦ (v (φ n) i).val.1) atTop (𝓝 (w i).val.1) :=
+      (continuous_fst.comp continuous_subtypeVal).continuousAt.tendsto.comp hvi
+    have hβ_lim : Tendsto (fun n ↦ (v (φ n) i).val.2) atTop (𝓝 (w i).val.2) :=
+      (continuous_snd.comp continuous_subtypeVal).continuousAt.tendsto.comp hvi
+    by_cases hα0 : (w i).val.1 = 0
+    · have hw_norm : ‖(w i).val‖ = 1 := mem_sphere_zero_iff_norm.mp (w i).property
+      have hβ0_abs : |(w i).val.2| = 1 := by
         rw [Prod.norm_def, hα0, norm_zero, max_eq_right (norm_nonneg _),
           Real.norm_eq_abs] at hw_norm
         exact hw_norm
       have hL0_roots : (L₀ i).roots = 0 := by simp [L₀, hα0]
       set M : ℝ := |a| + |B| + 1
       have hM_pos : 0 < M := by positivity
-      have hβ_big : ∀ᶠ n in atTop, 1 / 2 < |(v (φ n) i).1.2| :=
+      have hβ_big : ∀ᶠ n in atTop, 1 / 2 < |(v (φ n) i).val.2| :=
         (continuous_abs.continuousAt.tendsto.comp hβ_lim).eventually
           (Ioi_mem_nhds (by linarith [hβ0_abs]))
-      have hα_small : ∀ᶠ n in atTop, |(v (φ n) i).1.1| < 1 / (2 * M) := by
+      have hα_small : ∀ᶠ n in atTop, |(v (φ n) i).val.1| < 1 / (2 * M) := by
         have hlim := continuous_abs.continuousAt.tendsto.comp hα_lim
         rw [hα0, abs_zero] at hlim; exact hlim.eventually (Iio_mem_nhds (by positivity))
       filter_upwards [hβ_big, hα_small] with n hβn hαn
       have hcnt_n : ((Lₙ n i).roots.filter fun r ↦ a < r).card = 0 := by
-        by_cases hαn0 : (v (φ n) i).1.1 = 0
+        by_cases hαn0 : (v (φ n) i).val.1 = 0
         · simp [Lₙ, hαn0]
-        · set r : ℝ := (v (φ n) i).1.2 / (v (φ n) i).1.1
+        · set r : ℝ := (v (φ n) i).val.2 / (v (φ n) i).val.1
           have hr_eq : (Lₙ n i).roots = {r} := roots_linear_eq_singleton hαn0
           have hr_mem : r ∈ (P (t_ (φ n))).roots := by
             rw [hroots_n n]
@@ -1041,9 +1046,9 @@ private lemma pencil_root_count_local_bounds {p q : ℝ[X]} (a B : ℝ) (D : ℕ
             rw [hr_eq]; exact Multiset.mem_singleton_self r
           have hr_lt_B : r < B := hP_lt_B (t_ (φ n)) (ht_mem (φ n)) r hr_mem
           have hr_abs : M < |r| := by
-            rw [show |r| = |(v (φ n) i).1.2| / |(v (φ n) i).1.1| from abs_div _ _,
+            rw [show |r| = |(v (φ n) i).val.2| / |(v (φ n) i).val.1| from abs_div _ _,
               lt_div_iff₀ (abs_pos.mpr hαn0)]
-            have h1 : M * |(v (φ n) i).1.1| < M * (1 / (2 * M)) :=
+            have h1 : M * |(v (φ n) i).val.1| < M * (1 / (2 * M)) :=
               mul_lt_mul_of_pos_left hαn hM_pos
             have h2 : M * (1 / (2 * M)) = 1 / 2 := by field_simp [hM_pos.ne']
             linarith
@@ -1054,10 +1059,10 @@ private lemma pencil_root_count_local_bounds {p q : ℝ[X]} (a B : ℝ) (D : ℕ
             · rw [abs_of_neg hr0] at hr_abs; linarith [neg_le_abs a, abs_nonneg B]
           rw [hr_eq]; exact hfilt0 r hr_le_a
       simp [hL0_roots, hcnt_n]
-    · set r₀ : ℝ := (w i).1.2 / (w i).1.1
+    · set r₀ : ℝ := (w i).val.2 / (w i).val.1
       have hL0_roots : (L₀ i).roots = {r₀} := roots_linear_eq_singleton hα0
-      have hα_ne : ∀ᶠ n in atTop, (v (φ n) i).1.1 ≠ 0 := hα_lim.eventually_ne hα0
-      have hr_lim : Tendsto (fun n ↦ (v (φ n) i).1.2 / (v (φ n) i).1.1) atTop (𝓝 r₀) :=
+      have hα_ne : ∀ᶠ n in atTop, (v (φ n) i).val.1 ≠ 0 := hα_lim.eventually_ne hα0
+      have hr_lim : Tendsto (fun n ↦ (v (φ n) i).val.2 / (v (φ n) i).val.1) atTop (𝓝 r₀) :=
         hβ_lim.div hα_lim hα0
       rcases lt_trichotomy r₀ a with hlt | rfl | hgt
       · filter_upwards [hα_ne, hr_lim.eventually (Iio_mem_nhds hlt)] with n hαn hrn

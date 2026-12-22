@@ -42,6 +42,12 @@ foundational algebraic and analytic API:
   univariate coordinate-axis reduction to `Hypergeometric.generalized` and `(x, y)` symmetry.
 * `Hypergeometric.srivastavaF3Term_neg_natCast_eq_zero`,
   `Hypergeometric.srivastavaF3_polynomial_upper`: polynomial truncation when `a j₀ = -(M : K)`.
+
+## References
+
+* M. A. Pathan, M. I. Qureshi, Javid Majid, *Analytical expression for the exact curved surface
+  area of a frustum of hemiellipsoid, through hypergeometric function approach*,
+  arXiv:2210.07964 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

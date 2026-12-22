@@ -64,6 +64,8 @@ cardinality $|X|$, proved unconditionally under standard Lean axioms (`propext`,
   New Series 12, Oxford University Press, ISBN 0-19-851194-9.
 * A. H. Clifford and G. B. Preston, *The Algebraic Theory of Semigroups*, Vol. II (1967),
   Mathematical Surveys 7, American Mathematical Society, Ch. 8.
+* Craig Miller, *The $\mathcal{R}$-height of semigroups and their bi-ideals*, arXiv:2204.03377
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -115,23 +117,23 @@ variable {X : Type*}
 /-- Evaluation of `Semigroup.BaerLevi.mk'`. -/
 @[simp, grind =] theorem mk'_apply (f : X → X) (hinj : Function.Injective f)
     (hcard : Cardinal.mk ↑(Set.range f)ᶜ = Cardinal.mk X) (x : X) :
-    (mk' f hinj hcard).1.unop x = f x := rfl
+    (mk' f hinj hcard).val.unop x = f x := rfl
 
 /-- Extensionality for `Semigroup.BaerLevi X`: elements agreeing pointwise on `X` are equal. -/
-@[ext] theorem ext {a b : BaerLevi X} (h : ∀ x : X, a.1.unop x = b.1.unop x) : a = b :=
+@[ext] theorem ext {a b : BaerLevi X} (h : ∀ x : X, a.val.unop x = b.val.unop x) : a = b :=
   Subtype.ext (EndRight.ext h)
 
 /-- Multiplication in `BaerLevi X` acts in diagram order:
 `(a * b).1.unop x = b.1.unop (a.1.unop x)`. -/
 @[simp, grind =] theorem apply_mul (a b : BaerLevi X) (x : X) :
-    (a * b).1.unop x = b.1.unop (a.1.unop x) := rfl
+    (a * b).val.unop x = b.val.unop (a.val.unop x) := rfl
 
 /-- Underlying map injectivity for elements of `Semigroup.BaerLevi X`. -/
-theorem injective (a : BaerLevi X) : Function.Injective a.1.unop := a.2.1
+theorem injective (a : BaerLevi X) : Function.Injective a.val.unop := a.property.1
 
 /-- Range-complement cardinality equality for elements of `Semigroup.BaerLevi X`. -/
 theorem mk_compl_range (a : BaerLevi X) :
-    Cardinal.mk ↑(Set.range a.1.unop)ᶜ = Cardinal.mk X := a.2.2
+    Cardinal.mk ↑(Set.range a.val.unop)ᶜ = Cardinal.mk X := a.property.2
 
 end BasicAPI
 
@@ -174,7 +176,7 @@ noncomputable instance instNontrivial : Nontrivial (BaerLevi X) :=
   let e : X ≃ X ⊕ X := Classical.choice nonempty_equiv_sum_self
   ⟨⟨equivInl e, equivInr e, fun h ↦ by
     have x₀ : X := Classical.arbitrary X
-    have h0 := congrArg (fun u : BaerLevi X ↦ u.1.unop x₀) h
+    have h0 := congrArg (fun u : BaerLevi X ↦ u.val.unop x₀) h
     change e.symm (Sum.inl x₀) = e.symm (Sum.inr x₀) at h0
     cases e.symm.injective h0⟩⟩
 
@@ -184,36 +186,36 @@ theorem isRightSimple : IsRightSimple (BaerLevi X) := by
   refine isRightSimple_iff_forall_exists_mul.mpr fun a b ↦ ?_
   -- Step 1: Choose bijections routing `(Set.range a.1.unop)ᶜ` into half of `(Set.range b.1.unop)ᶜ`.
   let e₂ : X ≃ X ⊕ X := Classical.choice nonempty_equiv_sum_self
-  let eA : ↑(Set.range a.1.unop)ᶜ ≃ X := Classical.choice (Cardinal.eq.mp a.mk_compl_range)
-  let eB : X ≃ ↑(Set.range b.1.unop)ᶜ :=
+  let eA : ↑(Set.range a.val.unop)ᶜ ≃ X := Classical.choice (Cardinal.eq.mp a.mk_compl_range)
+  let eB : X ≃ ↑(Set.range b.val.unop)ᶜ :=
     (Classical.choice (Cardinal.eq.mp b.mk_compl_range)).symm
-  let φ : ↑(Set.range a.1.unop)ᶜ → ↑(Set.range b.1.unop)ᶜ :=
+  let φ : ↑(Set.range a.val.unop)ᶜ → ↑(Set.range b.val.unop)ᶜ :=
     fun y ↦ eB (e₂.symm (Sum.inl (eA y)))
   have hφ_inj : Function.Injective φ := fun y₁ y₂ h ↦
     eA.injective (Sum.inl.inj (e₂.symm.injective (eB.injective h)))
   -- Step 2: Patch `b.1.unop ∘ a.1.unop⁻¹` on `Set.range a.1.unop` with `φ` off it, and prove
   -- injectivity.
   let γ : X → X := fun y ↦
-    if hy : y ∈ Set.range a.1.unop then b.1.unop (Classical.choose hy) else (φ ⟨y, hy⟩).1
-  have hγ_mem {z : X} : γ (a.1.unop z) = b.1.unop z := by
-    have hz : a.1.unop z ∈ Set.range a.1.unop := ⟨z, rfl⟩
-    change (if hy : a.1.unop z ∈ Set.range a.1.unop then b.1.unop (Classical.choose hy)
-      else (φ ⟨a.1.unop z, hy⟩).1) = b.1.unop z
+    if hy : y ∈ Set.range a.val.unop then b.val.unop (Classical.choose hy) else (φ ⟨y, hy⟩).val
+  have hγ_mem {z : X} : γ (a.val.unop z) = b.val.unop z := by
+    have hz : a.val.unop z ∈ Set.range a.val.unop := ⟨z, rfl⟩
+    change (if hy : a.val.unop z ∈ Set.range a.val.unop then b.val.unop (Classical.choose hy)
+      else (φ ⟨a.val.unop z, hy⟩).val) = b.val.unop z
     rw [dite_eq_left hz]
-    exact congrArg b.1.unop (a.injective (Classical.choose_spec hz))
-  have hγ_not_mem {y : X} (hy : y ∉ Set.range a.1.unop) : γ y = (φ ⟨y, hy⟩).1 :=
+    exact congrArg b.val.unop (a.injective (Classical.choose_spec hz))
+  have hγ_not_mem {y : X} (hy : y ∉ Set.range a.val.unop) : γ y = (φ ⟨y, hy⟩).val :=
     dite_eq_right hy
   have hγ_inj : Function.Injective γ := fun y₁ y₂ heq ↦ by
-    by_cases h₁ : y₁ ∈ Set.range a.1.unop <;> by_cases h₂ : y₂ ∈ Set.range a.1.unop
+    by_cases h₁ : y₁ ∈ Set.range a.val.unop <;> by_cases h₂ : y₂ ∈ Set.range a.val.unop
     · obtain ⟨z₁, rfl⟩ := h₁
       obtain ⟨z₂, rfl⟩ := h₂
       rw [hγ_mem, hγ_mem] at heq
-      exact congrArg a.1.unop (b.injective heq)
+      exact congrArg a.val.unop (b.injective heq)
     · rw [hγ_not_mem h₂] at heq
-      exact False.elim ((φ ⟨y₂, h₂⟩).2 ⟨Classical.choose h₁,
+      exact False.elim ((φ ⟨y₂, h₂⟩).property ⟨Classical.choose h₁,
         (dite_eq_left h₁).symm.trans heq⟩)
     · rw [hγ_not_mem h₁] at heq
-      exact False.elim ((φ ⟨y₁, h₁⟩).2 ⟨Classical.choose h₂,
+      exact False.elim ((φ ⟨y₁, h₁⟩).property ⟨Classical.choose h₂,
         ((dite_eq_left h₂).symm.trans heq.symm)⟩)
     · rw [hγ_not_mem h₁, hγ_not_mem h₂] at heq
       exact congrArg Subtype.val (hφ_inj (Subtype.ext heq))
@@ -221,15 +223,15 @@ theorem isRightSimple : IsRightSimple (BaerLevi X) := by
   -- `a * mk' γ = b`.
   have hγ_card : Cardinal.mk ↑(Set.range γ)ᶜ = Cardinal.mk X := by
     refine le_antisymm (Cardinal.mk_subtype_le _) ?_
-    let ι : X → ↑(Set.range γ)ᶜ := fun x ↦ ⟨(eB (e₂.symm (Sum.inr x))).1, by
+    let ι : X → ↑(Set.range γ)ᶜ := fun x ↦ ⟨(eB (e₂.symm (Sum.inr x))).val, by
       rintro ⟨y, hy⟩
-      by_cases hyr : y ∈ Set.range a.1.unop
-      · exact (eB (e₂.symm (Sum.inr x))).2 ⟨Classical.choose hyr,
+      by_cases hyr : y ∈ Set.range a.val.unop
+      · exact (eB (e₂.symm (Sum.inr x))).property ⟨Classical.choose hyr,
           (dite_eq_left hyr).symm.trans hy⟩
       · rw [hγ_not_mem hyr] at hy
         cases e₂.symm.injective (eB.injective (Subtype.ext hy))⟩
     refine Cardinal.mk_le_of_injective (f := ι) fun x₁ x₂ h ↦ ?_
-    have hsub : (ι x₁).1 = (ι x₂).1 := congrArg Subtype.val h
+    have hsub : (ι x₁).val = (ι x₂).val := congrArg Subtype.val h
     exact Sum.inr.inj (e₂.symm.injective (eB.injective (Subtype.ext hsub)))
   exact ⟨mk' γ hγ_inj hγ_card, ext fun _ ↦ hγ_mem⟩
 
@@ -238,9 +240,9 @@ omit [Infinite X] in
 theorem not_exists_isIdempotentElem [Nonempty X] :
     ¬ ∃ e : BaerLevi X, IsIdempotentElem e := by
   rintro ⟨e, he⟩
-  have hid : ∀ x : X, e.1.unop x = x := fun x ↦
-    e.injective (congrArg (fun u : BaerLevi X ↦ u.1.unop x) he.eq)
-  have hcompl : (Set.range e.1.unop)ᶜ = ∅ := by
+  have hid : ∀ x : X, e.val.unop x = x := fun x ↦
+    e.injective (congrArg (fun u : BaerLevi X ↦ u.val.unop x) he.eq)
+  have hcompl : (Set.range e.val.unop)ᶜ = ∅ := by
     ext x
     exact ⟨fun hx ↦ hx ⟨x, hid x⟩, False.elim⟩
   have hzero : Cardinal.mk X = 0 := by
@@ -253,8 +255,8 @@ theorem not_isLeftSimple : ¬ IsLeftSimple (BaerLevi X) := by
   let e : X ≃ X ⊕ X := Classical.choice nonempty_equiv_sum_self
   obtain ⟨c, hc⟩ := isLeftSimple_iff_forall_exists_mul.mp hL (equivInl e) (equivInr e)
   have x₀ : X := Classical.arbitrary X
-  have hx := congrArg (fun u : BaerLevi X ↦ u.1.unop x₀) hc
-  change e.symm (Sum.inl (c.1.unop x₀)) = e.symm (Sum.inr x₀) at hx
+  have hx := congrArg (fun u : BaerLevi X ↦ u.val.unop x₀) hc
+  change e.symm (Sum.inl (c.val.unop x₀)) = e.symm (Sum.inr x₀) at hx
   cases e.symm.injective hx
 
 end InfiniteStructure
@@ -268,7 +270,7 @@ section NatWitness
   mk' (fun n ↦ 2 * n) (fun x y h ↦ by dsimp only at h; omega) <|
     Cardinal.mk_congr <| Equiv.symm
       { toFun := fun n ↦ ⟨2 * n + 1, fun ⟨k, hk⟩ ↦ by dsimp only at hk; omega⟩
-        invFun := fun y ↦ (y.1 - 1) / 2
+        invFun := fun y ↦ (y.val - 1) / 2
         left_inv := fun n ↦ by dsimp only; omega
         right_inv := fun ⟨m, hm⟩ ↦ Subtype.ext <| by
           have hnot : ¬ ∃ k : ℕ, 2 * k = m := hm
@@ -281,7 +283,7 @@ section NatWitness
   mk' (fun n ↦ 2 * n + 1) (fun x y h ↦ by dsimp only at h; omega) <|
     Cardinal.mk_congr <| Equiv.symm
       { toFun := fun n ↦ ⟨2 * n, fun ⟨k, hk⟩ ↦ by dsimp only at hk; omega⟩
-        invFun := fun y ↦ y.1 / 2
+        invFun := fun y ↦ y.val / 2
         left_inv := fun n ↦ by dsimp only; omega
         right_inv := fun ⟨m, hm⟩ ↦ Subtype.ext <| by
           have hnot : ¬ ∃ k : ℕ, 2 * k + 1 = m := hm
@@ -290,14 +292,14 @@ section NatWitness
           · exact absurd ⟨m / 2, by omega⟩ hnot }
 
 /-- Evaluation of `Semigroup.BaerLevi.evenShift`. -/
-@[simp, grind =] theorem evenShift_apply (n : ℕ) : evenShift.1.unop n = 2 * n := rfl
+@[simp, grind =] theorem evenShift_apply (n : ℕ) : evenShift.val.unop n = 2 * n := rfl
 
 /-- Evaluation of `Semigroup.BaerLevi.oddShift`. -/
-@[simp, grind =] theorem oddShift_apply (n : ℕ) : oddShift.1.unop n = 2 * n + 1 := rfl
+@[simp, grind =] theorem oddShift_apply (n : ℕ) : oddShift.val.unop n = 2 * n + 1 := rfl
 
 /-- `evenShift` and `oddShift` are distinct elements of `BaerLevi ℕ`. -/
 theorem evenShift_ne_oddShift : evenShift ≠ oddShift := fun h ↦ by
-  have h0 := congrArg (fun u : BaerLevi ℕ ↦ u.1.unop 0) h
+  have h0 := congrArg (fun u : BaerLevi ℕ ↦ u.val.unop 0) h
   rw [evenShift_apply, oddShift_apply] at h0
   omega
 

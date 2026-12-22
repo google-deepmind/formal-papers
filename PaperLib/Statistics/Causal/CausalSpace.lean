@@ -54,6 +54,11 @@ coordinate cylinder sub-$\sigma$-algebras `MeasureTheory.cylinderEvents S`.
   `ProbabilityTheory.CausalSpace.isGlobalSource_intervene`: local and global sources and the
   fundamental theorem of causal spaces showing that intervening on $\mathscr{H}_U$ leaves $K_U$
   invariant and makes $\mathscr{H}_U$ a global source of the intervened causal space.
+
+## References
+
+* Junhyung Park, Fanny Yang, Thomas Icard, *Counterfactual Spaces*, arXiv:2601.00507 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +101,7 @@ theorem mem_of_measurableSet_cylinderEvents {S : Set T} {A : Set (∀ t, E t)}
     (hω : ∀ s ∈ S, ω₁ s = ω₂ s) : ω₁ ∈ A ↔ ω₂ ∈ A := by
   rw [cylinderEvents_eq_comap_domRestrict] at hA
   rcases hA with ⟨B, _, rfl⟩
-  have heq : S.domRestrict ω₁ = S.domRestrict ω₂ := funext fun s ↦ hω s.1 s.2
+  have heq : S.domRestrict ω₁ = S.domRestrict ω₂ := funext fun s ↦ hω s.val s.property
   simp [heq]
 
 /-- Membership of a patched configuration `patchConfig S ω ω'` in a `cylinderEvents S`-measurable
@@ -490,12 +495,12 @@ theorem interveneObs_dirac (C : CausalSpace E) (U : Set T) (ω : ∀ t, E t) :
   exact @lintegral_dirac' _ (cylinderEvents U) ω _ ((C.kernel U).measurable_coe hA)
 
 private lemma measurableSet_preimage_domRestrict_cylinderEvents (R : Set T) (S : Set R)
-    {A : Set (∀ r : R, E r.1)}
-    (hA : MeasurableSet[cylinderEvents (X := fun r : R ↦ E r.1) S] A) :
+    {A : Set (∀ r : R, E r.val)}
+    (hA : MeasurableSet[cylinderEvents (X := fun r : R ↦ E r.val) S] A) :
     MeasurableSet[cylinderEvents (X := E) (Subtype.val '' S)] (R.domRestrict ⁻¹' A) := by
-  have hm : @Measurable (∀ t, E t) (∀ r : R, E r.1)
+  have hm : @Measurable (∀ t, E t) (∀ r : R, E r.val)
       (cylinderEvents (X := E) (Subtype.val '' S))
-      (cylinderEvents (X := fun r : R ↦ E r.1) S) R.domRestrict := by
+      (cylinderEvents (X := fun r : R ↦ E r.val) S) R.domRestrict := by
     rw [measurable_cylinderEvents_iff]
     intro r hr
     exact measurable_cylinderEvent_apply ⟨r, hr, rfl⟩
@@ -504,11 +509,11 @@ private lemma measurableSet_preimage_domRestrict_cylinderEvents (R : Set T) (S :
 /-- **Coordinate marginalization** of a causal space `C` onto any subset `R : Set T` of
 coordinates, pushing `C.obs` and `C.kernel (Subtype.val '' S)` forward along `R.domRestrict`. -/
 noncomputable def marginalize (C : CausalSpace E) (R : Set T) :
-    CausalSpace (fun r : R ↦ E r.1) :=
+    CausalSpace (fun r : R ↦ E r.val) :=
   let ω₀ : ∀ t, E t := Classical.choice C.nonempty_space
-  let extFn : (∀ r : R, E r.1) → ∀ t, E t := fun x t ↦ by
+  let extFn : (∀ r : R, E r.val) → ∀ t, E t := fun x t ↦ by
     classical exact if ht : t ∈ R then x ⟨t, ht⟩ else ω₀ t
-  let hrm : Measurable (R.domRestrict : (∀ t, E t) → ∀ r : R, E r.1) :=
+  let hrm : Measurable (R.domRestrict : (∀ t, E t) → ∀ r : R, E r.val) :=
     (measurable_restrict_cylinderEvents R).mono cylinderEvents_le_pi le_rfl
   { obs := C.obs.map R.domRestrict
     isProbabilityMeasure_obs :=
@@ -516,12 +521,12 @@ noncomputable def marginalize (C : CausalSpace E) (R : Set T) :
     kernel := fun S ↦
       (@Kernel.comap (∀ t, E t) (∀ t, E t)
         (cylinderEvents (X := E) (Subtype.val '' S)) MeasurableSpace.pi
-        (∀ r : R, E r.1) (cylinderEvents (X := fun r : R ↦ E r.1) S)
+        (∀ r : R, E r.val) (cylinderEvents (X := fun r : R ↦ E r.val) S)
         (C.kernel (Subtype.val '' S)) extFn (by
           rw [measurable_cylinderEvents_iff]
           rintro t ⟨r, hrS, rfl⟩
-          have heq : (fun x : ∀ r' : R, E r'.1 ↦ extFn x r.1) = fun x ↦ x r := by
-            funext x; dsimp [extFn]; simp [r.2]
+          have heq : (fun x : ∀ r' : R, E r'.val ↦ extFn x r.val) = fun x ↦ x r := by
+            funext x; dsimp [extFn]; simp [r.property]
           rw [heq]
           exact measurable_cylinderEvent_apply hrS)).map R.domRestrict
     isMarkovKernel_kernel := fun S ↦ Kernel.IsMarkovKernel.map _ hrm
@@ -536,7 +541,7 @@ noncomputable def marginalize (C : CausalSpace E) (R : Set T) :
       rw [C.kernel_inter_eq_indicator_mul (Subtype.val '' S) _ hpreA (hrm hB)]
       have hmem : extFn x ∈ R.domRestrict ⁻¹' A ↔ x ∈ A := by
         have hres : R.domRestrict (extFn x) = x := by
-          funext r; dsimp [Set.domRestrict, extFn]; simp [r.2]
+          funext r; dsimp [Set.domRestrict, extFn]; simp [r.property]
         simp [hres]
       by_cases hx : x ∈ A
       · simp [hx, hmem.mpr hx]
@@ -550,16 +555,16 @@ theorem marginalize_obs (C : CausalSpace E) (R : Set T) :
 /-- Extension-independence of `(C.marginalize R).kernel S x`: for any `ω : ∀ t, E t` agreeing with
 `x` on `S`, `(C.marginalize R).kernel S x = (C.kernel (Subtype.val '' S) ω).map R.domRestrict`. -/
 theorem marginalize_kernel_apply (C : CausalSpace E) (R : Set T) (S : Set R)
-    (x : ∀ r : R, E r.1) (ω : ∀ t, E t) (hω : ∀ r ∈ S, ω r.1 = x r) :
+    (x : ∀ r : R, E r.val) (ω : ∀ t, E t) (hω : ∀ r ∈ S, ω r.val = x r) :
     (C.marginalize R).kernel S x = (C.kernel (Subtype.val '' S) ω).map R.domRestrict := by
-  have hrm : Measurable (R.domRestrict : (∀ t, E t) → ∀ r : R, E r.1) :=
+  have hrm : Measurable (R.domRestrict : (∀ t, E t) → ∀ r : R, E r.val) :=
     (measurable_restrict_cylinderEvents R).mono cylinderEvents_le_pi le_rfl
   dsimp [marginalize]
   rw [Kernel.map_apply _ hrm, Kernel.comap_apply]
   congr 1
   refine C.kernel_congr ?_
   rintro t ⟨r, hrS, rfl⟩
-  rw [dite_eq_left r.2, hω r hrS]
+  rw [dite_eq_left r.property, hω r hrS]
 end InterventionsAndMarginalization
 
 /-! ### 4. Unconditional and Conditional Causal Effects and Causal Independence -/

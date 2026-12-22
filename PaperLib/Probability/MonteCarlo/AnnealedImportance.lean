@@ -118,6 +118,12 @@ probability distributions (`ProbabilityTheory.IsProbDist`):
   `ProbabilityTheory.twoStateIsing_metropolisSweep_witness`,
   `ProbabilityTheory.twoStateIsing_ais_witness`,
   `ProbabilityTheory.twoStateIsing_crn_witness`.
+
+## References
+
+* Ragavi Krishnamoorthy, Florian Gerhardt, Johannes Knaute, Thomas Klir, Stefan Raimund Maschek,
+  et al., *Certified decoding of quantum LDPC codes*, arXiv:2608.25545 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

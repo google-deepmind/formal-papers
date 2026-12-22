@@ -40,6 +40,11 @@ bi-Lipschitz extension from `ℤ²`.
 - `EuclideanSpace.exists_separatedNet_lattice_reduction`,
   `EuclideanSpace.exists_separatedNet_extension_of_lattice_extension`: planar separated-net-to-`ℤ²`
   bi-Lipschitz reduction and conditional extension transfer under standard Lean axioms.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

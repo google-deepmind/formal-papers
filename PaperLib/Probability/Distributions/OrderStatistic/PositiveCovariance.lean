@@ -57,6 +57,12 @@ theorems for order statistics `TauCeti.orderStatistic` of independent real sampl
 ## Formalization notes
 
 None.
+
+## References
+
+* Qingchao Li, Mohammed El-Hajjar, Ibrahim Hemadeh, Arman Shojaeifard, Alain A. M. Mourad, et
+  al., *Reconfigurable Intelligent Surfaces Relying on Non-Diagonal Phase Shift Matrices*,
+  arXiv:2203.08184 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,7 +331,7 @@ theorem covariance_orderStatistic_fin_two_uniformMeasure_pos :
     0 < cov[TauCeti.orderStatistic 0, TauCeti.orderStatistic 1;
       Measure.pi fun _ : Fin 2 ↦ TauCeti.Probability.uniformMeasure 0 1] := by
   have hvar : 0 < Var[id; TauCeti.Probability.uniformMeasure 0 1] := by
-    rw [TauCeti.Probability.variance_id_uniformMeasure zero_lt_one]; norm_num
+    rw [TauCeti.Probability.variance_id_uniformMeasure zero_le_one]; norm_num
   exact covariance_orderStatistic_fin_two_pos memLp_id_uniformMeasure_zero_one hvar
 
 /-- Exact covariance value `1 / 36` for the minimum and maximum of two independent

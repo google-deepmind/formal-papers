@@ -257,7 +257,7 @@ abbrev InterpretedDomain (M : Type w) [L.Structure M] : Type w := I.domSet M
 
 /-- The binary relation $E_I(M)$ defined on `I.InterpretedDomain M` by `I.eqFormula`. -/
 def EquivRel (M : Type w) [L.Structure M] (x y : I.InterpretedDomain M) : Prop :=
-  I.eqFormula.Realize (Fin.cases x.1 (fun _ ↦ y.1)) default
+  I.eqFormula.Realize (Fin.cases x.val (fun _ ↦ y.val)) default
 
 /-- The `Setoid` on `I.InterpretedDomain M` induced by an equivalence proof for `I.EquivRel M`. -/
 def interpretedSetoid (M : Type w) [L.Structure M] (heq : Equivalence (I.EquivRel M)) :
@@ -339,7 +339,7 @@ variable (I : L.SyntacticInterpretation L')
 
 /-- `I.EquivRel M x y` holds iff `I.eqFormula` holds at `(x.1, y.1)`. -/
 @[simp, grind =] lemma equivRel_iff (x y : I.InterpretedDomain M) :
-    I.EquivRel M x y ↔ I.eqFormula.Realize (Fin.cases x.1 (fun _ ↦ y.1)) default := Iff.rfl
+    I.EquivRel M x y ↔ I.eqFormula.Realize (Fin.cases x.val (fun _ ↦ y.val)) default := Iff.rfl
 
 variable [L'.Structure N]
 /-- Unfolds `I.Interprets M N π` into surjectivity and definability of equality, functions, and
@@ -385,7 +385,7 @@ lemma Interprets.relFormula_iff {π : M → N} (hI : I.Interprets M N π)
 /-- Under `I.Interprets M N π`, `I.EquivRel M x y` holds iff `π x.1 = π y.1`. -/
 lemma Interprets.equivRel_iff {π : M → N} (hI : I.Interprets M N π)
     (x y : I.InterpretedDomain M) :
-    I.EquivRel M x y ↔ π x.1 = π y.1 := hI.eqFormula_iff x.2 y.2
+    I.EquivRel M x y ↔ π x.val = π y.val := hI.eqFormula_iff x.property y.property
 
 /-- Under `hI : I.Interprets M N π`, `I.EquivRel M` is an equivalence relation on
 `I.InterpretedDomain M`. -/
@@ -400,13 +400,13 @@ theorem Interprets.equivalence_equivRel {π : M → N} (hI : I.Interprets M N π
 lemma Interprets.quotientMk_eq_iff {π : M → N} (hI : I.Interprets M N π)
     (x y : I.InterpretedDomain M) :
     I.quotientMk hI.equivalence_equivRel x = I.quotientMk hI.equivalence_equivRel y ↔
-      π x.1 = π y.1 := Quotient.eq.trans (hI.equivRel_iff x y)
+      π x.val = π y.val := Quotient.eq.trans (hI.equivRel_iff x y)
 
 /-- The canonical bijection between `I.InterpretedQuotient M hI.equivalence_equivRel` and $N$. -/
 noncomputable def Interprets.quotientEquiv {π : M → N} (hI : I.Interprets M N π) :
     I.InterpretedQuotient M hI.equivalence_equivRel ≃ N :=
   Equiv.ofBijective
-    (Quotient.lift (fun x : I.InterpretedDomain M ↦ π x.1)
+    (Quotient.lift (fun x : I.InterpretedDomain M ↦ π x.val)
       (fun x y hxy ↦ (hI.equivRel_iff x y).mp hxy))
     ⟨Quotient.ind₂ fun x y hxy ↦ (hI.quotientMk_eq_iff x y).mpr hxy,
      fun b ↦ by
@@ -416,12 +416,12 @@ noncomputable def Interprets.quotientEquiv {π : M → N} (hI : I.Interprets M N
 /-- `hI.quotientEquiv` maps the equivalence class of `x` to `π x.1`. -/
 @[simp, grind =] lemma Interprets.quotientEquiv_mk {π : M → N} (hI : I.Interprets M N π)
     (x : I.InterpretedDomain M) :
-    hI.quotientEquiv (I.quotientMk hI.equivalence_equivRel x) = π x.1 := rfl
+    hI.quotientEquiv (I.quotientMk hI.equivalence_equivRel x) = π x.val := rfl
 
 /-- The inverse of `hI.quotientEquiv` maps `π x.1` to the equivalence class of `x`. -/
 @[simp] lemma Interprets.quotientEquiv_symm_apply {π : M → N} (hI : I.Interprets M N π)
     (x : I.InterpretedDomain M) :
-    hI.quotientEquiv.symm (π x.1) = I.quotientMk hI.equivalence_equivRel x :=
+    hI.quotientEquiv.symm (π x.val) = I.quotientMk hI.equivalence_equivRel x :=
   hI.quotientEquiv.symm_apply_eq.mpr rfl
 
 /-- The induced $L'$-structure on `I.InterpretedQuotient M hI.equivalence_equivRel` transported
@@ -446,12 +446,12 @@ noncomputable def Interprets.quotientIso {π : M → N} (hI : I.Interprets M N �
 @[simp, grind =] lemma Interprets.quotientIso_apply {π : M → N} (hI : I.Interprets M N π)
     (x : I.InterpretedDomain M) :
     @Language.Equiv.toEquiv L' _ N hI.quotientStructure _ hI.quotientIso
-      (I.quotientMk hI.equivalence_equivRel x) = π x.1 := rfl
+      (I.quotientMk hI.equivalence_equivRel x) = π x.val := rfl
 
 /-- The inverse of `hI.quotientIso` maps `π x.1` to the equivalence class of `x`. -/
 @[simp] lemma Interprets.quotientIso_symm_apply {π : M → N} (hI : I.Interprets M N π)
     (x : I.InterpretedDomain M) :
-    (@Language.Equiv.toEquiv L' _ N hI.quotientStructure _ hI.quotientIso).symm (π x.1) =
+    (@Language.Equiv.toEquiv L' _ N hI.quotientStructure _ hI.quotientIso).symm (π x.val) =
       I.quotientMk hI.equivalence_equivRel x := hI.quotientEquiv_symm_apply x
 
 /-- If `hI : I.Interprets M N π`, then the associated coordinate interpretation
@@ -867,12 +867,12 @@ theorem realize_translateFormula_iff (I : L.SyntacticInterpretation L') {π : M 
 theorem realize_translateFormula_quotient_iff (I : L.SyntacticInterpretation L') {π : M → N}
     (hI : I.Interprets M N π) (b : Bool) {k : ℕ} (φ : L'.BoundedFormula α k)
     (v : α → I.InterpretedDomain M) (xs : Fin k → I.InterpretedDomain M) :
-    (I.translateFormula b φ).Realize (fun a ↦ (v a).1) (fun j ↦ (xs j).1) ↔
+    (I.translateFormula b φ).Realize (fun a ↦ (v a).val) (fun j ↦ (xs j).val) ↔
       @BoundedFormula.Realize L' (I.InterpretedQuotient M hI.equivalence_equivRel)
         hI.quotientStructure α k φ (fun a ↦ I.quotientMk hI.equivalence_equivRel (v a))
         (fun j ↦ I.quotientMk hI.equivalence_equivRel (xs j)) := by
   let : L'.Structure (I.InterpretedQuotient M hI.equivalence_equivRel) := hI.quotientStructure
-  rw [I.realize_translateFormula_iff hI φ b (fun a ↦ (v a).2) (fun j ↦ (xs j).2)]
+  rw [I.realize_translateFormula_iff hI φ b (fun a ↦ (v a).property) (fun j ↦ (xs j).property)]
   exact StrongHomClass.realize_boundedFormula hI.quotientIso φ
     (v := fun a ↦ I.quotientMk hI.equivalence_equivRel (v a))
     (xs := fun j ↦ I.quotientMk hI.equivalence_equivRel (xs j))

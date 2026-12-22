@@ -196,7 +196,7 @@ theorem planarTwoRayCone_le_iff {u v : Fin 2 → ℝ} {C : PointedCone ℝ (Fin 
 theorem mem_planarTwoRayCone_iff_exists {u v x : Fin 2 → ℝ} :
     x ∈ planarTwoRayCone u v ↔ ∃ s t : ℝ, 0 ≤ s ∧ 0 ≤ t ∧ x = s • u + t • v := by
   rw [planarTwoRayCone_def, PointedCone.hull, Submodule.mem_span_pair]
-  exact ⟨fun ⟨a, b, h⟩ ↦ ⟨a.1, b.1, a.2, b.2, by simpa using h.symm⟩,
+  exact ⟨fun ⟨a, b, h⟩ ↦ ⟨a.val, b.val, a.val_nonneg, b.val_nonneg, by simpa using h.symm⟩,
     fun ⟨s, t, hs, ht, h⟩ ↦ ⟨⟨s, hs⟩, ⟨t, ht⟩, by simpa using h.symm⟩⟩
 
 @[simp] lemma planarTwoRayCone_self (u : Fin 2 → ℝ) :
@@ -532,10 +532,11 @@ private lemma subsingleton_addUnits_of_salient {u v : Fin 2 → ℤ}
       ConvexCone ℝ (Fin 2 → ℝ)).Salient) :
     Subsingleton (AddUnits (planarTwoRayMonoid u v)) := by
   rw [AddCommMonoid.subsingleton_addUnits_iff]; intro x y hxy; ext1
-  have hneg : -intCastVec x.1 = intCastVec y.1 := by
+  have hneg : -intCastVec x.val = intCastVec y.val := by
     rw [← map_neg]; congr 1; exact (eq_neg_of_add_eq_zero_right (congrArg Subtype.val hxy)).symm
   by_contra hx0
-  exact hsal (intCastVec x.1) x.2 (mt intCastVec_eq_zero_iff.mp hx0) (hneg.symm ▸ y.2)
+  exact hsal (intCastVec x.val) x.property (mt intCastVec_eq_zero_iff.mp hx0)
+      (hneg.symm ▸ y.property)
 
 /-- Every element of `planarTwoRayMonoid u v` has nonnegative coordinates when `u, v ∈ ℕ²`. -/
 lemma coord_nonneg_of_mem_planarTwoRayMonoid {u v w : Fin 2 → ℤ}
@@ -550,12 +551,12 @@ theorem hasPositiveGrading_planarTwoRayMonoid_of_nonneg {u v : Fin 2 → ℤ}
     (hu : ∀ c, 0 ≤ u c) (hv : ∀ c, 0 ≤ v c) :
     AddCommMonoid.HasPositiveGrading (planarTwoRayMonoid u v) := by
   let δ : planarTwoRayMonoid u v →+ ℤ :=
-    { toFun := fun w ↦ w.1 0 + w.1 1, map_zero' := by simp,
+    { toFun := fun w ↦ w.val 0 + w.val 1, map_zero' := by simp,
       map_add' := fun a b ↦ by simp only [AddSubmonoid.coe_add, Pi.add_apply]; ring }
   refine ⟨⟨δ, fun w hw ↦ ?_⟩⟩
-  have h0 := coord_nonneg_of_mem_planarTwoRayMonoid hu hv w.2 0
-  have h1 := coord_nonneg_of_mem_planarTwoRayMonoid hu hv w.2 1
-  change 0 < w.1 0 + w.1 1; by_contra hle; apply hw; ext i; fin_cases i <;> simp <;> omega
+  have h0 := coord_nonneg_of_mem_planarTwoRayMonoid hu hv w.property 0
+  have h1 := coord_nonneg_of_mem_planarTwoRayMonoid hu hv w.property 1
+  change 0 < w.val 0 + w.val 1; by_contra hle; apply hw; ext i; fin_cases i <;> simp <;> omega
 
 /-- For `u, v ∈ ℕ²`, `planarTwoRayMonoid u v` is pointed. -/
 theorem subsingleton_addUnits_planarTwoRayMonoid_of_nonneg {u v : Fin 2 → ℤ}
@@ -789,7 +790,7 @@ private lemma closure_preimage_eq_top {M : Type*} [AddCommMonoid M] {P : AddSubm
       fun hz ↦ ⟨⟨z, (hS ▸ AddSubmonoid.subset_closure) hz⟩, hz, rfl⟩⟩
   rw [eq_top_iff]; intro y _
   have hy : (y : M) ∈ (AddSubmonoid.closure {x : P | (x : M) ∈ S}).map P.subtype := by
-    rw [AddMonoidHom.map_mclosure, himg, hS]; exact y.2
+    rw [AddMonoidHom.map_mclosure, himg, hS]; exact y.property
   obtain ⟨z, hz, hzy⟩ := AddSubmonoid.mem_map.mp hy; exact (Subtype.ext hzy) ▸ hz
 
 /-- An element `w : planarTwoRayMonoid u v` lies in `twoRayHilbertFinset u v` iff `w` is
@@ -810,25 +811,25 @@ theorem mem_twoRayHilbertFinset_iff_addIrreducible {u v : Fin 2 → ℤ}
     refine ⟨fun h ↦ hw0 (congrArg Subtype.val h), fun a b hab ↦ ?_⟩
     rw [isAddUnit_iff_eq_zero, isAddUnit_iff_eq_zero]
     by_contra! hne; obtain ⟨ha0, hb0⟩ := hne
-    have hab' : w.1 = a.1 + b.1 := congrArg Subtype.val hab
-    have h0 : w.1 0 = a.1 0 + b.1 0 := congrFun hab' 0
-    have h1 : w.1 1 = a.1 1 + b.1 1 := congrFun hab' 1
+    have hab' : w.val = a.val + b.val := congrArg Subtype.val hab
+    have h0 : w.val 0 = a.val 0 + b.val 0 := congrFun hab' 0
+    have h1 : w.val 1 = a.val 1 + b.val 1 := congrFun hab' 1
     have hw_le := ((mem_twoRayConeBox_iff_of_nonneg hu hv).mp hwB).2
-    have haB : a.1 ∈ twoRayConeBox u v := (mem_twoRayConeBox_iff_of_nonneg hu hv).mpr
-      ⟨a.2, by linarith [coord_nonneg_of_mem_planarTwoRayMonoid hu hv b.2 0],
-        by linarith [coord_nonneg_of_mem_planarTwoRayMonoid hu hv b.2 1]⟩
-    have ha_new : a.1 ≠ w.1 := fun h ↦ hb0 (Subtype.ext (add_eq_left.mp (h.symm ▸ hab').symm))
-    exact hirr a.1 haB (fun h ↦ ha0 (Subtype.ext h)) ha_new
-      ((show w.1 - a.1 = b.1 by rw [hab']; abel).symm ▸ b.2)
+    have haB : a.val ∈ twoRayConeBox u v := (mem_twoRayConeBox_iff_of_nonneg hu hv).mpr
+      ⟨a.property, by linarith [coord_nonneg_of_mem_planarTwoRayMonoid hu hv b.property 0],
+        by linarith [coord_nonneg_of_mem_planarTwoRayMonoid hu hv b.property 1]⟩
+    have ha_new : a.val ≠ w.val := fun h ↦ hb0 (Subtype.ext (add_eq_left.mp (h.symm ▸ hab').symm))
+    exact hirr a.val haB (fun h ↦ ha0 (Subtype.ext h)) ha_new
+      ((show w.val - a.val = b.val by rw [hab']; abel).symm ▸ b.property)
   · rintro ⟨hw0, hirr⟩
     have htop := closure_preimage_eq_top (closure_twoRayConeBox_eq_planarTwoRayMonoid hu hv)
-    have hwB : w.1 ∈ twoRayConeBox u v :=
+    have hwB : w.val ∈ twoRayConeBox u v :=
       addIrreducible_subset_of_addSubmonoidClosure_eq_top htop
         ⟨by simpa [isAddUnit_iff_eq_zero] using hw0, hirr⟩
     refine ⟨hwB, fun h ↦ hw0 (Subtype.ext h), fun a haB ha0 haw hsub ↦ ?_⟩
     have ha_mem := ((mem_twoRayConeBox_iff_of_nonneg hu hv).mp haB).1
-    have hsplit : w = (⟨a, ha_mem⟩ : planarTwoRayMonoid u v) + ⟨w.1 - a, hsub⟩ :=
-      Subtype.ext (show w.1 = a + (w.1 - a) by abel)
+    have hsplit : w = (⟨a, ha_mem⟩ : planarTwoRayMonoid u v) + ⟨w.val - a, hsub⟩ :=
+      Subtype.ext (show w.val = a + (w.val - a) by abel)
     rcases hirr hsplit with ha_u | hb_u
     · exact ha0 (congrArg Subtype.val (isAddUnit_iff_eq_zero.mp ha_u))
     · exact haw (sub_eq_zero.mp (congrArg Subtype.val (isAddUnit_iff_eq_zero.mp hb_u))).symm

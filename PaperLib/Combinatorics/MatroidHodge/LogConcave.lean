@@ -21,6 +21,11 @@ slope monotonicity, unimodality, and Cauchy convolution stability over ordered r
   `IsLogConcaveFin.isUnimodalFin`.
 - `Polynomial.HasLogConcaveCoeffsAt.mul`, `Polynomial.HasUltraLogConcaveCoeffsAt.mul_linear`,
   `Polynomial.hasUltraLogConcaveCoeffsAt_prod_linear`.
+
+## References
+
+* Himadri Shekhar Chakraborty, Tsuyoshi Miezaki, Chong Zheng, *Weighted Tutte-Grothendieck
+  polynomials of graphs*, arXiv:2203.14366 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,7 +343,7 @@ theorem isUltraLogConcaveFin_choose (R : Type*) [CommSemiring R] [Preorder R] (d
 theorem hasNoInternalZerosFin_choose (R : Type*) [Semiring R] [PartialOrder R]
     [IsStrictOrderedRing R] (d : ℕ) :
     HasNoInternalZerosFin (fun i : Fin (d + 1) ↦ (d.choose i : R)) :=
-  hasNoInternalZerosFin_of_pos fun i ↦ by exact_mod_cast Nat.choose_pos (Nat.lt_succ_iff.mp i.2)
+  hasNoInternalZerosFin_of_pos fun i ↦ by exact_mod_cast Nat.choose_pos (Nat.lt_succ_iff.mp i.isLt)
 
 /-- Separation witness: $(1, 1, 1) : \mathrm{Fin}\, 3 \to \mathbb{Z}$ is log-concave. -/
 theorem isLogConcaveFin_ones_fin3 : IsLogConcaveFin (![1, 1, 1] : Fin 3 → ℤ) := by
@@ -527,26 +532,26 @@ theorem IsLogConcaveFin.isUnimodalFin {n : ℕ} (hn : 0 < n) {a : Fin n → R}
   have hm_eq : a m = M := (Finset.mem_filter.mp (Finset.min'_mem S hS_ne)).2
   refine ⟨m, IsModeOfFin.of_adjacent (fun i hi him ↦ ?_) (fun j hj hmj ↦ ?_)⟩
   · by_contra hnot
-    have hlt : a ⟨i.1 + 1, hi⟩ < a i := not_le.mp hnot
-    have hdesc : ∀ r : ℕ, i.1 ≤ r → (hr : r < m.1) → a ⟨r + 1, by omega⟩ ≤ a i := by
+    have hlt : a ⟨i.val + 1, hi⟩ < a i := not_le.mp hnot
+    have hdesc : ∀ r : ℕ, i.val ≤ r → (hr : r < m.val) → a ⟨r + 1, by omega⟩ ≤ a i := by
       intro r hir hrm
       induction r, hir using Nat.le_induction with
       | base => exact hlt.le
       | succ t hit ih =>
         exact (hlc.le_of_lt_succ ha0 hnoz (Nat.le_succ_of_le hit) (by omega) hlt).trans
           (ih (by omega))
-    have hlast := hdesc (m.1 - 1) (by omega) (by omega)
-    rw [show (⟨m.1 - 1 + 1, by omega⟩ : Fin n) = m from
+    have hlast := hdesc (m.val - 1) (by omega) (by omega)
+    rw [show (⟨m.val - 1 + 1, by omega⟩ : Fin n) = m from
       Fin.ext (by simp only; omega), hm_eq] at hlast
     exact (lt_of_le_of_ne (hle_M i) fun heq ↦
       not_le_of_gt him (Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, heq⟩))).not_ge
       hlast
   · rcases eq_or_lt_of_le (ha0 m) with hm0 | hmpos
     · exact ((hle_M _).trans (hm_eq ▸ hm0.symm.le)).trans (ha0 j)
-    · have hm1_lt : m.1 + 1 < n := by omega
-      rcases eq_or_lt_of_le (ha0 ⟨m.1 + 1, hm1_lt⟩) with hm1_0 | hm1_pos
+    · have hm1_lt : m.val + 1 < n := by omega
+      rcases eq_or_lt_of_le (ha0 ⟨m.val + 1, hm1_lt⟩) with hm1_0 | hm1_pos
       · exact hlc.le_of_lt_succ ha0 hnoz hmj hj (hm1_0 ▸ hmpos)
-      · exact hlc.le_of_le_succ_of_pos ha0 hnoz hmj hj (hm_eq ▸ hle_M ⟨m.1 + 1, hm1_lt⟩) hm1_pos
+      · exact hlc.le_of_le_succ_of_pos ha0 hnoz hmj hj (hm_eq ▸ hle_M ⟨m.val + 1, hm1_lt⟩) hm1_pos
 
 /-- Sharpness witness: $(1, 0, 0, 1) : \mathrm{Fin}\, 4 \to \mathbb{Z}$ is log-concave. -/
 theorem isLogConcaveFin_gap_fin4 : IsLogConcaveFin (![1, 0, 0, 1] : Fin 4 → ℤ) := by

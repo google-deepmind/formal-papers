@@ -35,6 +35,11 @@ loops/coloops, embeddings/isomorphisms, and graph disjoint unions and 1-sums.
   `Graph.cycleMatroid_oneSum`, `Graph.basePolytope_cycleMatroid_disjointUnion`,
   `Graph.basePolytope_cycleMatroid_oneSum`.
 * **Witness**: `Matroid.unif_one_two_basePolytope_witnesses`.
+
+## References
+
+* Xiangying Chen, *An axiomatization of matroids and oriented matroids as conditional
+  independence models*, arXiv:2303.06668 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,7 +307,7 @@ theorem basePolytope_sum (M : Matroid α) (P : Matroid β) :
   by rw [basePolytope_sum]; rfl
 
 private lemma basePolytope_restrictSubtype_ground (M : Matroid α) (x : α → ℝ) :
-    (fun a : M.E ↦ x a.1) ∈ (M.restrictSubtype M.E).basePolytope ↔
+    (fun a : M.E ↦ x a.val) ∈ (M.restrictSubtype M.E).basePolytope ↔
       Set.indicator M.E x ∈ M.basePolytope := by
   classical
   let emb : M.E ↪ α := Function.Embedding.subtype (· ∈ M.E)
@@ -319,8 +324,8 @@ private lemma basePolytope_restrictSubtype_ground (M : Matroid α) (x : α → �
   have hmem : Set.indicator M.E x ∈ M.basePolytope ↔
       ((Set.indicator M.E x) ∘ emb) ∈ (M.restrictSubtype M.E).basePolytope ∧
         ∀ b ∉ Set.range emb, Set.indicator M.E x b = 0 := by rw [h1]; rfl
-  rw [hmem, show (Set.indicator M.E x) ∘ emb = fun a : M.E ↦ x a.1 by
-      ext a; simp [Set.indicator, emb, a.2],
+  rw [hmem, show (Set.indicator M.E x) ∘ emb = fun a : M.E ↦ x a.val by
+      ext a; simp [Set.indicator, emb, a.property],
     and_iff_left fun b hb ↦ by simp [Set.indicator, show b ∉ M.E from fun h ↦ hb ⟨⟨b, h⟩, rfl⟩]]
 
 /-- Coordinate-splitting characterization of the base polytope of a disjoint direct sum
@@ -332,14 +337,14 @@ theorem basePolytope_disjointSum (M N : Matroid α) (hd : Disjoint M.E N.E) :
   have hrng : Set.range (Function.Embedding.sumSet hd) = M.E ∪ N.E := by
     ext a
     exact ⟨fun ⟨u, hu⟩ ↦ by cases u with
-      | inl v => exact Or.inl (hu ▸ v.2)
-      | inr v => exact Or.inr (hu ▸ v.2),
+      | inl v => exact Or.inl (hu ▸ v.property)
+      | inr v => exact Or.inr (hu ▸ v.property),
       fun h ↦ h.elim (fun ha ↦ ⟨Sum.inl ⟨a, ha⟩, rfl⟩) (fun ha ↦ ⟨Sum.inr ⟨a, ha⟩, rfl⟩)⟩
   rw [show M.disjointSum N hd = ((M.restrictSubtype M.E).sum (N.restrictSubtype N.E)).mapEmbedding
       (Function.Embedding.sumSet hd) from rfl, basePolytope_mapEmbedding]
   ext x; simp only [Set.mem_ofPred_eq, mem_basePolytope_sum_iff, hrng]
-  rw [show (x ∘ Function.Embedding.sumSet hd) ∘ Sum.inl = fun a : M.E ↦ x a.1 from rfl,
-    show (x ∘ Function.Embedding.sumSet hd) ∘ Sum.inr = fun a : N.E ↦ x a.1 from rfl,
+  rw [show (x ∘ Function.Embedding.sumSet hd) ∘ Sum.inl = fun a : M.E ↦ x a.val from rfl,
+    show (x ∘ Function.Embedding.sumSet hd) ∘ Sum.inr = fun a : N.E ↦ x a.val from rfl,
     basePolytope_restrictSubtype_ground M x, basePolytope_restrictSubtype_ground N x, and_assoc]
 
 /-- Membership characterization for the base polytope of `M.disjointSum N hd`. -/

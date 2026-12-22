@@ -58,6 +58,11 @@ an arbitrary field `K`:
 - `Matrix.brunovskyBlocksA`, `Matrix.brunovskyBlocksB`, `Matrix.kroneckerIndices_brunovskyBlocks`,
   `Matrix.hermiteIndices_brunovskyBlocks`, `Matrix.isControllable_brunovskyBlocks`,
   `Matrix.exists_kroneckerIndices_ne_hermiteIndices_fin_three_rat`.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +189,8 @@ theorem linearIndependent_greedyPivotSet (v : ι → V) :
   have h2 : v m = -(g m)⁻¹ • ∑ q ∈ t.erase m, g q • v q := by
     calc v m = (g m)⁻¹ • (g m • v m) := by rw [smul_smul, inv_mul_cancel₀ hm_ne, one_smul]
       _ = -(g m)⁻¹ • ∑ q ∈ t.erase m, g q • v q := by rw [h1, smul_neg, neg_smul]
-  refine (mem_greedyPivotSet.mp m.2) (h2 ▸ Submodule.smul_mem _ _ (Submodule.sum_mem _ fun q hq ↦
+  refine (mem_greedyPivotSet.mp m.property) (h2 ▸ Submodule.smul_mem _ _
+      (Submodule.sum_mem _ fun q hq ↦
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨q, Subtype.coe_lt_coe.mpr
       (lt_of_le_of_ne (t.le_max' q (Finset.mem_of_mem_erase hq))
         (Finset.mem_erase.mp hq).1), rfl⟩)))
@@ -210,7 +216,7 @@ private lemma eq_zero_of_sum_smul_greedyPivotSet_mem_span_pred {v : ι → V} {c
       ← Finset.sum_subset (Finset.coe_subset.mp fun r hr ↦ (ht hr).1)
         (fun r _ hr ↦ by simp [hr]),
       ← Finset.sum_attach t (fun r ↦ (if hr : r ∈ t then d ⟨r, hr⟩ else 0) • v r)]
-    exact Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
+    exact Finset.sum_congr rfl fun r _ ↦ by simp [r.property]
   have hdiff : ∑ r ∈ (greedyPivotSet K v).attach, (c r - dExt r) • v r = 0 := by
     simp_rw [sub_smul, Finset.sum_sub_distrib,
       Finset.sum_attach (greedyPivotSet K v) (fun r ↦ c r • v r), hsum_d, hd, sub_self]
@@ -381,9 +387,9 @@ private def kroneckerPivotEquiv (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin 
   toFun p :=
     ⟨toLex (⟨(p.2 : ℕ), Nat.lt_of_lt_of_le p.2.isLt (kroneckerIndices_le A B p.1)⟩, p.1),
       Submodule.mem_greedyPivotSet.mpr ((isKroneckerPivot_iff_val_lt A B _ p.1).mpr p.2.isLt)⟩
-  invFun q := ⟨(ofLex q.1).2, ⟨((ofLex q.1).1 : ℕ),
-    (isKroneckerPivot_iff_val_lt A B (ofLex q.1).1 (ofLex q.1).2).mp
-      (Submodule.mem_greedyPivotSet.mp q.2)⟩⟩
+  invFun q := ⟨(ofLex q.val).2, ⟨((ofLex q.val).1 : ℕ),
+    (isKroneckerPivot_iff_val_lt A B (ofLex q.val).1 (ofLex q.val).2).mp
+      (Submodule.mem_greedyPivotSet.mp q.property)⟩⟩
   left_inv p := by rcases p with ⟨j, l⟩; rfl
   right_inv q := by rcases q with ⟨p, hp⟩; rfl
 
@@ -522,9 +528,9 @@ private def hermitePivotEquiv (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n)
   toFun p :=
     ⟨toLex (p.1, ⟨(p.2 : ℕ), Nat.lt_of_lt_of_le p.2.isLt (hermiteIndices_le A B p.1)⟩),
       Submodule.mem_greedyPivotSet.mpr ((isHermitePivot_iff_val_lt A B p.1 _).mpr p.2.isLt)⟩
-  invFun q := ⟨(ofLex q.1).1, ⟨((ofLex q.1).2 : ℕ),
-    (isHermitePivot_iff_val_lt A B (ofLex q.1).1 (ofLex q.1).2).mp
-      (Submodule.mem_greedyPivotSet.mp q.2)⟩⟩
+  invFun q := ⟨(ofLex q.val).1, ⟨((ofLex q.val).2 : ℕ),
+    (isHermitePivot_iff_val_lt A B (ofLex q.val).1 (ofLex q.val).2).mp
+      (Submodule.mem_greedyPivotSet.mp q.property)⟩⟩
   left_inv p := by rcases p with ⟨j, l⟩; rfl
   right_inv q := by rcases q with ⟨p, hp⟩; rfl
 
@@ -618,22 +624,22 @@ private lemma basisMatrix_inv_mulVec_eq_zero_of_mem_span {ι : Type*} [LinearOrd
     {v : ι → Fin n → K} {κ : Fin m → ℕ} (hsum : ∑ j, κ j = n)
     (epiv : (Σ j : Fin m, Fin (κ j)) ≃ Submodule.greedyPivotSet K v)
     {V : Matrix (Fin n) (Fin n) K} (hVdet : IsUnit V.det)
-    (hcol : ∀ p, V.col (blockFinEquiv κ hsum p) = v (epiv p).1)
+    (hcol : ∀ p, V.col (blockFinEquiv κ hsum p) = v (epiv p).val)
     {w : Fin n → K} {p₀ : ι} (hw : w ∈ Submodule.span K (v '' {q : ι | q < p₀}))
-    {p : Σ j : Fin m, Fin (κ j)} (hp : p₀ ≤ (epiv p).1) :
+    {p : Σ j : Fin m, Fin (κ j)} (hp : p₀ ≤ (epiv p).val) :
     (V⁻¹ *ᵥ w) (blockFinEquiv κ hsum p) = 0 := by
   let e := blockFinEquiv κ hsum
   let c : ι → K := fun q ↦
     if hq : q ∈ Submodule.greedyPivotSet K v then (V⁻¹ *ᵥ w) (e (epiv.symm ⟨q, hq⟩)) else 0
   have hsum_c : ∑ q ∈ Submodule.greedyPivotSet K v, c q • v q = w := by
     have h1 : ∑ q ∈ Submodule.greedyPivotSet K v, c q • v q =
-        ∑ q : Submodule.greedyPivotSet K v, (V⁻¹ *ᵥ w) (e (epiv.symm q)) • v q.1 := by
+        ∑ q : Submodule.greedyPivotSet K v, (V⁻¹ *ᵥ w) (e (epiv.symm q)) • v q.val := by
       rw [← Finset.sum_coe_sort (Submodule.greedyPivotSet K v)]
       refine Finset.sum_congr rfl fun q _ ↦ ?_; dsimp only [c]; split_ifs with hq
       · rfl
-      · exact absurd q.2 hq
+      · exact absurd q.property hq
     rw [h1, ← Equiv.sum_comp epiv]
-    have h2 : ∑ a : Σ j, Fin (κ j), (V⁻¹ *ᵥ w) (e (epiv.symm (epiv a))) • v (epiv a).1 =
+    have h2 : ∑ a : Σ j, Fin (κ j), (V⁻¹ *ᵥ w) (e (epiv.symm (epiv a))) • v (epiv a).val =
         ∑ a : Σ j, Fin (κ j), (V⁻¹ *ᵥ w) (e a) • V.col (e a) :=
       Finset.sum_congr rfl fun a _ ↦ by rw [epiv.symm_apply_apply, hcol a]
     rw [h2, Equiv.sum_comp e (fun col ↦ (V⁻¹ *ᵥ w) col • V.col col)]
@@ -641,10 +647,10 @@ private lemma basisMatrix_inv_mulVec_eq_zero_of_mem_span {ι : Type*} [LinearOrd
       ext r; simp [Matrix.mulVec, dotProduct, Finset.sum_apply, mul_comm]
     rw [hmul, mulVec_mulVec, mul_nonsing_inv V hVdet, one_mulVec]
   have hzero := Submodule.eq_zero_of_sum_smul_greedyPivotSet_mem_span_Iio
-    (hsum_c.symm ▸ hw) (epiv p).2 hp
+    (hsum_c.symm ▸ hw) (epiv p).property hp
   dsimp only [c] at hzero; split_ifs at hzero with hq
   · simpa only [Subtype.coe_eta, Equiv.symm_apply_apply] using hzero
-  · exact absurd (epiv p).2 hq
+  · exact absurd (epiv p).property hq
 
 /-- The `n × n` Kronecker basis matrix whose `e ⟨j, l⟩`-th column is `A ^ l *ᵥ B.col j`,
 where `e := blockFinEquiv (kroneckerIndices A B) hsum`. -/
@@ -907,7 +913,7 @@ variable {K : Type*} [Field K] {n m : ℕ}
 private lemma pow_add_mul_mulVec_sub_mem_span {A : Matrix (Fin n) (Fin n) K}
     {B : Matrix (Fin n) (Fin m) K} (F : Matrix (Fin m) (Fin n) K) (k : ℕ) (j : Fin m) :
     (A + B * F) ^ k *ᵥ B.col j - A ^ k *ᵥ B.col j ∈
-      Submodule.span K (Set.range fun q : {r : ℕ // r < k} × Fin m ↦ A ^ q.1.1 *ᵥ B.col q.2) := by
+      Submodule.span K (Set.range fun q : {r : ℕ // r < k} × Fin m ↦ A ^ q.1.val *ᵥ B.col q.2) := by
   induction k generalizing j with
   | zero => simp
   | succ k ih =>
@@ -947,7 +953,7 @@ private lemma isKroneckerPivot_add_mul_iff (A : Matrix (Fin n) (Fin n) K)
     have hdiff := pow_add_mul_mulVec_sub_mem_span (A := M) (B := B) G
       ((ofLex q).1 : ℕ) (ofLex q).2
     have hsub : Submodule.span K (Set.range fun t : {r : ℕ // r < ((ofLex q).1 : ℕ)} × Fin m ↦
-          M ^ t.1.1 *ᵥ B.col t.2) ≤ Submodule.span K (v M '' S) := by
+          M ^ t.1.val *ᵥ B.col t.2) ≤ Submodule.span K (v M '' S) := by
       refine Submodule.span_le.mpr ?_; rintro _ ⟨⟨⟨r, hr⟩, s⟩, rfl⟩
       obtain ⟨hrn, hrS⟩ := hS q hqS r s hr
       exact Submodule.subset_span ⟨toLex (⟨r, hrn⟩, s), hrS, rfl⟩

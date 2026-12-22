@@ -177,11 +177,11 @@ theorem isStronglyProgressiveOn_indicator_le_stop [NormedAddCommGroup E]
     IsStronglyProgressiveOn ℱ T (fun s ω ↦ if s ≤ τ ω then Φ s ω else 0) := by
   intro t ht
   let mP : MeasurableSpace (Iic t × Ω) := Subtype.instMeasurableSpace.prod (ℱ t)
-  have hgt_meas : @MeasurableSet (Iic t × Ω) mP {p : Iic t × Ω | τ p.2 < p.1.1} := by
+  have hgt_meas : @MeasurableSet (Iic t × Ω) mP {p : Iic t × Ω | τ p.2 < p.1.val} := by
     let Q := {q : ℚ // 0 ≤ (q : ℝ) ∧ Real.toNNReal (q : ℝ) ≤ t}
-    have heq : {p : Iic t × Ω | τ p.2 < p.1.1} =
-        ⋃ q : Q, {s : Iic t | (q.1 : ℝ) < (s.1 : ℝ)} ×ˢ
-          {ω : Ω | τ ω ≤ Real.toNNReal (q.1 : ℝ)} := by
+    have heq : {p : Iic t × Ω | τ p.2 < p.1.val} =
+        ⋃ q : Q, {s : Iic t | (q.val : ℝ) < (s.val : ℝ)} ×ˢ
+          {ω : Ω | τ ω ≤ Real.toNNReal (q.val : ℝ)} := by
       ext ⟨s, ω⟩
       simp only [mem_ofPred_eq, mem_iUnion, mem_prod]
       constructor
@@ -189,7 +189,7 @@ theorem isStronglyProgressiveOn_indicator_le_stop [NormedAddCommGroup E]
         obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (NNReal.coe_lt_coe.mpr hlt)
         have hq0 : 0 ≤ (q : ℝ) := (NNReal.coe_nonneg _).trans hq1.le
         have hqt : Real.toNNReal (q : ℝ) ≤ t :=
-          (Real.toNNReal_le_iff_le_coe.mpr hq2.le).trans s.2
+          (Real.toNNReal_le_iff_le_coe.mpr hq2.le).trans s.property
         refine ⟨⟨q, hq0, hqt⟩, hq2, ?_⟩
         rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ hq0]
         exact hq1.le
@@ -200,18 +200,18 @@ theorem isStronglyProgressiveOn_indicator_le_stop [NormedAddCommGroup E]
         exact h1.trans_lt hqs
     rw [heq]
     refine MeasurableSet.iUnion fun q ↦ ?_
-    have hs_meas : MeasurableSet {s : Iic t | (q.1 : ℝ) < (s.1 : ℝ)} :=
-      (isOpen_Ioi.preimage (NNReal.continuous_coe.comp continuous_subtype_val)).measurableSet
-    have hω_meas : MeasurableSet[ℱ t] {ω : Ω | τ ω ≤ Real.toNNReal (q.1 : ℝ)} :=
-      ℱ.mono q.2.2 _ (hτ_stop _ (q.2.2.trans ht))
+    have hs_meas : MeasurableSet {s : Iic t | (q.val : ℝ) < (s.val : ℝ)} :=
+      (isOpen_Ioi.preimage (NNReal.continuous_coe.comp continuous_subtypeVal)).measurableSet
+    have hω_meas : MeasurableSet[ℱ t] {ω : Ω | τ ω ≤ Real.toNNReal (q.val : ℝ)} :=
+      ℱ.mono q.property.2 _ (hτ_stop _ (q.property.2.trans ht))
     exact hs_meas.prod hω_meas
-  have hle_meas : @MeasurableSet (Iic t × Ω) mP {p : Iic t × Ω | p.1.1 ≤ τ p.2} := by
-    have heq : {p : Iic t × Ω | p.1.1 ≤ τ p.2} = {p : Iic t × Ω | τ p.2 < p.1.1}ᶜ := by
+  have hle_meas : @MeasurableSet (Iic t × Ω) mP {p : Iic t × Ω | p.1.val ≤ τ p.2} := by
+    have heq : {p : Iic t × Ω | p.1.val ≤ τ p.2} = {p : Iic t × Ω | τ p.2 < p.1.val}ᶜ := by
       ext p; simp [not_lt]
     rw [heq]; exact hgt_meas.compl
-  have heq_fn : (fun p : Iic t × Ω ↦ if p.1.1 ≤ τ p.2 then Φ p.1.1 p.2 else 0) =
-      {p : Iic t × Ω | p.1.1 ≤ τ p.2}.indicator (fun p : Iic t × Ω ↦ Φ p.1.1 p.2) := by
-    funext p; by_cases h : p.1.1 ≤ τ p.2 <;> simp [h]
+  have heq_fn : (fun p : Iic t × Ω ↦ if p.1.val ≤ τ p.2 then Φ p.1.val p.2 else 0) =
+      {p : Iic t × Ω | p.1.val ≤ τ p.2}.indicator (fun p : Iic t × Ω ↦ Φ p.1.val p.2) := by
+    funext p; by_cases h : p.1.val ≤ τ p.2 <;> simp [h]
   rw [heq_fn]
   exact (hΦ t ht).indicator hle_meas
 
@@ -472,7 +472,7 @@ theorem IsCylindricalHSWienerIntegral.stopped
   rcases eq_or_lt_of_le (bot_le : (0 : ℝ≥0) ≤ T) with hT0 | hTpos
   · cases hT0
     have hJ_zero : J = 0 := by
-      funext t ω; simp [J, le_zero_iff.mp (hτ_le ω), hI.eval_zero ω]
+      funext t ω; simp [J, nonpos_iff_eq_zero.mp (hτ_le ω), hI.eval_zero ω]
     change IsCylindricalHSWienerIntegral ℱ P β e 0 Φτ J
     rw [hJ_zero]
     refine (isCylindricalHSWienerIntegral_zero (H := E) hβ.isCylindricalPreBrownian e 0

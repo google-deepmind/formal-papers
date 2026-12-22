@@ -3,9 +3,9 @@ module
 public import Mathlib.Analysis.Complex.ValueDistribution.CharacteristicFunction
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 
-import PaperLib.Analysis.MeromorphicDifference.Valiron
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 
 /-!
 # Complex Rational Functions and the Bivariate Valiron--Mohon'ko Theorem
@@ -152,6 +152,67 @@ private lemma le_meromorphicOrderAt_finset_sum {ι : Type*} (s : Finset ι)
       (meromorphicOrderAt_add (hg a (Finset.mem_insert_self a t))
         (MeromorphicAt.fun_sum fun i hi ↦ hg i (Finset.mem_insert_of_mem hi)))
 
+private lemma norm_poly_eval_le (p : ℂ[X]) {M : ℕ} (hM : p.natDegree ≤ M) (z : ℂ) :
+    ‖p.eval z‖ ≤ (∑ j ∈ p.support, ‖p.coeff j‖) * max 1 ‖z‖ ^ M := by
+  rw [eval_eq_sum, sum_def]; refine (norm_sum_le _ _).trans ?_; rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun j hj ↦ ?_; rw [norm_mul, norm_pow]
+  exact mul_le_mul_of_nonneg_left ((pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) j).trans
+    (pow_le_pow_right₀ (le_max_left 1 ‖z‖) ((le_natDegree_of_mem_supp j hj).trans hM)))
+    (norm_nonneg _)
+
+private lemma posLog_div_eq_log_max_sub_log {u v : ℝ} (hu : 0 ≤ u) (hv : 0 < v) :
+    posLog (u / v) = log (max u v) - log v := by
+  rcases le_total u v with h | h
+  · rw [max_eq_right h, sub_self, posLog_eq_zero_iff, abs_of_nonneg (div_nonneg hu hv.le)]
+    exact (div_le_one hv).mpr h
+  · rw [max_eq_left h,
+      posLog_eq_log (by rw [abs_of_nonneg (div_nonneg hu hv.le)]; exact (one_le_div hv).mpr h),
+      log_div (hv.trans_le h).ne' hv.ne']
+
+private lemma homogeneous_characteristic_div {A B : ℂ → ℂ} (hA : Meromorphic A)
+    (hB : Meromorphic B) (hBord : ∀ z, meromorphicOrderAt B z ≠ ⊤) {r : ℝ} (hr : r ≠ 0) :
+    CircleIntegrable (fun z ↦ log (max ‖A z‖ ‖B z‖)) 0 r ∧
+    characteristic (fun z ↦ A z / B z) ⊤ r = circleAverage (fun z ↦ log (max ‖A z‖ ‖B z‖)) 0 r +
+      ((divisor (fun z ↦ A z / B z) univ)⁻ - divisor B univ).logCounting r -
+      log ‖meromorphicTrailingCoeffAt B 0‖ := by
+  have hABm : Meromorphic (fun z ↦ A z / B z) := hA.fun_div hB
+  have hcod : (fun z ↦ log (max ‖A z‖ ‖B z‖)) =ᶠ[codiscreteWithin (sphere (0 : ℂ) |r|)]
+      fun z ↦ posLog ‖A z / B z‖ + log ‖B z‖ := by
+    filter_upwards [codiscreteWithin_setOfPred_ne_zero hB.meromorphicOn fun z _ ↦ hBord z]
+      with z hBz
+    rw [norm_div, posLog_div_eq_log_max_sub_log (norm_nonneg _) (norm_pos_iff.mpr hBz)]; ring
+  have hBlog : CircleIntegrable (fun z ↦ log ‖B z‖) 0 r :=
+    (hB.meromorphicOn (s := sphere (0 : ℂ) |r|)).circleIntegrable_log_norm
+  refine ⟨(circleIntegrable_fun_add hABm.meromorphicOn.circleIntegrable_posLog_norm
+      hBlog).congr_codiscreteWithin hcod.symm, ?_⟩
+  have havg : circleAverage (fun z ↦ log (max ‖A z‖ ‖B z‖)) 0 r =
+      proximity (fun z ↦ A z / B z) ⊤ r + circleAverage (fun z ↦ log ‖B z‖) 0 r := by
+    rw [circleAverage_congr_codiscreteWithin hcod hr,
+      circleAverage_fun_add hABm.meromorphicOn.circleIntegrable_posLog_norm hBlog, proximity_top]
+  have hjensen : circleAverage (fun z ↦ log ‖B z‖) 0 r =
+      (divisor B univ).logCounting r + log ‖meromorphicTrailingCoeffAt B 0‖ := by
+    linarith [Function.locallyFinsuppWithin.logCounting_divisor_eq_circleAverage_sub_const hB hr]
+  have hcnt : ((divisor (fun z ↦ A z / B z) univ)⁻ - divisor B univ).logCounting r =
+      logCounting (fun z ↦ A z / B z) ⊤ r - (divisor B univ).logCounting r := by
+    rw [map_sub, Pi.sub_apply, logCounting_top]
+  simp only [characteristic, Pi.add_apply]; linarith
+
+private lemma negPart_div_sub_divisor_apply {A B : ℂ → ℂ} (hA : Meromorphic A) (hB : Meromorphic B)
+    (hAord : ∀ z, meromorphicOrderAt A z ≠ ⊤) (hBord : ∀ z, meromorphicOrderAt B z ≠ ⊤) (z : ℂ) :
+    ((divisor (fun w ↦ A w / B w) univ)⁻ - divisor B univ) z =
+      -min (divisor A univ z) (divisor B univ z) := by
+  have hABm : Meromorphic (fun w ↦ A w / B w) := hA.fun_div hB
+  lift meromorphicOrderAt A z to ℤ using hAord z with a ha
+  lift meromorphicOrderAt B z to ℤ using hBord z with b hb
+  have hdiv : meromorphicOrderAt (fun w ↦ A w / B w) z = ((a - b : ℤ) : WithTop ℤ) := by
+    rw [meromorphicOrderAt_div' (hA z) (hB z), ← ha, ← hb]; norm_cast
+  rw [Function.locallyFinsuppWithin.coe_sub, Pi.sub_apply,
+    Function.locallyFinsuppWithin.negPart_apply, negPart_def,
+    divisor_apply hABm.meromorphicOn (mem_univ z), divisor_apply hA.meromorphicOn (mem_univ z),
+    divisor_apply hB.meromorphicOn (mem_univ z), hdiv, ← ha, ← hb]
+  change max (-(a - b)) 0 - b = -min a b
+  rcases le_total a b with h | h <;> [rw [min_eq_left h]; rw [min_eq_right h]] <;> omega
+
 /-! ### Section 1: Complex Evaluation of `RatFunc ℂ` -/
 
 /-- Evaluate a univariate complex rational function `r : RatFunc ℂ` at `z : ℂ` via its canonical
@@ -290,70 +351,6 @@ theorem evalRatFunc_injective_codiscrete {r₁ r₂ : RatFunc ℂ}
       (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r₂))]
   simpa [map_mul] using congr_arg (algebraMap ℂ[X] (RatFunc ℂ)) (sub_eq_zero.mp hp0)
 
-/-- The Nevanlinna characteristic of any rational function `evalRatFunc r` is `O(Real.log)`. -/
-theorem isBigO_characteristic_evalRatFunc_log (r : RatFunc ℂ) :
-    characteristic (evalRatFunc r) ⊤ =O[atTop] Real.log := by
-  by_cases hr : r = 0
-  · subst hr
-    rw [show evalRatFunc 0 = (0 : ℂ → ℂ) from funext evalRatFunc_zero, characteristic_zero]
-    exact isBigO_zero log atTop
-  · have hne : ¬ ∃ w : ℂ, (id : ℂ → ℂ) =ᶠ[codiscrete ℂ] fun _ ↦ w := by
-      rw [← isBigO_characteristic_top_one_iff Meromorphic.id]
-      exact not_isBigO_characteristic_id_top_one
-    have hid : characteristic (id : ℂ → ℂ) ⊤ =ᶠ[atTop] log := by
-      filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-      have hdiv : (divisor (id : ℂ → ℂ) univ)⁻ = 0 := negPart_eq_zero.mpr fun z ↦ by
-        rw [divisor_apply Meromorphic.id.meromorphicOn (mem_univ z)]
-        exact WithTop.untop₀_nonneg.mpr analyticAt_id.meromorphicOrderAt_nonneg
-      have hprox : proximity (id : ℂ → ℂ) ⊤ R = log R := by
-        rw [proximity_top]; refine circleAverage_const_on_circle fun z hz ↦ ?_
-        rw [mem_sphere_zero_iff_norm, abs_of_nonneg (zero_le_one.trans hR)] at hz
-        simp only [id_eq, hz,
-          posLog_eq_log (by rw [abs_of_nonneg (zero_le_one.trans hR)]; exact hR)]
-      simp [characteristic, hprox, logCounting_top, hdiv]
-    have hOlog := (isBigO_characteristic_polynomial_div_comp_sub_of_coprime
-      (RatFunc.num_ne_zero hr) (RatFunc.denom_ne_zero r) (RatFunc.isCoprime_num_denom r)
-      Meromorphic.id hne).trans isLittleO_const_log_atTop.isBigO
-    rw [show (fun z ↦ r.num.eval (id z) / r.denom.eval (id z)) = evalRatFunc r from rfl] at hOlog
-    have hmain : (fun R ↦ (max r.num.natDegree r.denom.natDegree : ℝ) *
-        characteristic (id : ℂ → ℂ) ⊤ R) =O[atTop] log :=
-      (isBigO_const_mul_self (max r.num.natDegree r.denom.natDegree : ℝ) log atTop).congr'
-        (hid.symm.mono fun R hR ↦ by dsimp; rw [hR]) EventuallyEq.rfl
-    exact (hOlog.add hmain).congr_left fun R ↦ by ring
-
-private lemma isBigO_characteristic_poly_inv_log (p : ℂ[X]) :
-    characteristic (fun z ↦ (p.eval z)⁻¹) ⊤ =O[atTop] log := by
-  have heq : (fun z ↦ (p.eval z)⁻¹) =ᶠ[codiscrete ℂ]
-      evalRatFunc (algebraMap ℂ[X] (RatFunc ℂ) p)⁻¹ := by
-    filter_upwards [evalRatFunc_inv_eventuallyEq (algebraMap ℂ[X] (RatFunc ℂ) p)] with z hz
-    rw [hz, evalRatFunc_algebraMap]
-  refine (isBigO_characteristic_evalRatFunc_log (algebraMap ℂ[X] (RatFunc ℂ) p)⁻¹).congr'
-    ?_ EventuallyEq.rfl
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with r hr
-  exact characteristic_congr_codiscrete heq.symm (by linarith)
-
-/-- The proximity function `proximity (evalRatFunc r) ⊤` is `O(Real.log)`. -/
-theorem isBigO_proximity_evalRatFunc_log (r : RatFunc ℂ) :
-    proximity (evalRatFunc r) ⊤ =O[atTop] Real.log :=
-  (IsBigO.of_bound 1 <| by
-    filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-    rw [one_mul, Real.norm_of_nonneg (proximity_nonneg R),
-      Real.norm_of_nonneg (characteristic_nonneg hR)]
-    simp only [characteristic, Pi.add_apply]
-    linarith [logCounting_nonneg (f := evalRatFunc r) (e := ⊤) hR]
-  ).trans (isBigO_characteristic_evalRatFunc_log r)
-
-/-- The pole logarithmic counting function `logCounting (evalRatFunc r) ⊤` is `O(Real.log)`. -/
-theorem isBigO_logCounting_evalRatFunc_log (r : RatFunc ℂ) :
-    logCounting (evalRatFunc r) ⊤ =O[atTop] Real.log :=
-  (IsBigO.of_bound 1 <| by
-    filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-    have h1 : 0 ≤ proximity (evalRatFunc r) ⊤ R := proximity_nonneg R
-    rw [one_mul, Real.norm_of_nonneg (logCounting_nonneg hR),
-      Real.norm_of_nonneg (characteristic_nonneg hR)]
-    simp only [characteristic, Pi.add_apply]; linarith
-  ).trans (isBigO_characteristic_evalRatFunc_log r)
-
 /-- A rational function `r : RatFunc ℂ` is constant if it lies in the range of `RatFunc.C`. -/
 def IsConstRatFunc (r : RatFunc ℂ) : Prop := r ∈ Set.range (RatFunc.C : ℂ → RatFunc ℂ)
 
@@ -446,14 +443,6 @@ theorem not_isRationalFunction_sin : ¬ IsRationalFunction Complex.sin := by
     (mul_right_cancel₀ pi_ne_zero (Complex.ofReal_injective hmn)))
     ((finite_zeros_evalRatFunc hr0).subset hsub)
 
-/-- Every rational function has Nevanlinna characteristic `O(Real.log)`. -/
-theorem IsRationalFunction.isBigO_characteristic_log {g : ℂ → ℂ} (hg : IsRationalFunction g) :
-    characteristic g ⊤ =O[atTop] Real.log := by
-  obtain ⟨r, hr⟩ := hg
-  refine (isBigO_characteristic_evalRatFunc_log r).congr' ?_ EventuallyEq.rfl
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
-  exact characteristic_congr_codiscrete hr.symm (by linarith)
-
 /-! ### Section 2: Evaluation of Bivariate Polynomials `Polynomial (RatFunc ℂ)` -/
 
 /-- Evaluate a polynomial `P : Polynomial (RatFunc ℂ)` at `f : ℂ → ℂ` and `z : ℂ`. -/
@@ -489,7 +478,7 @@ theorem evalRatPoly_X_sub_C (c : RatFunc ℂ) (f : ℂ → ℂ) (z : ℂ) :
   have hsub : (X - C c).support ⊆ {0, 1} := fun i hi ↦ by
     simp only [mem_support_iff, coeff_sub, coeff_X, coeff_C] at hi
     simp only [Finset.mem_insert, Finset.mem_singleton]
-    by_contra h01; push Not at h01; exact hi (by simp [h01.1, h01.2.symm])
+    by_contra h01; push Not at h01; exact hi (by simp [h01.1, h01.2])
   rw [evalRatPoly_eq_sum_of_subset hsub, Finset.sum_pair (by norm_num : (0 : ℕ) ≠ 1)]
   simp [evalRatFunc_neg, sub_eq_add_neg, add_comm]
 
@@ -604,13 +593,8 @@ private lemma exists_norm_evalPoly2_le (H : Polynomial ℂ[X]) {d : ℕ} (hd : H
     (mul_le_mul_of_nonneg_right (le_max_right 1 S) (by positivity)) (by positivity))
   rw [Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_le_sum fun i hi ↦ ?_; rw [norm_mul, norm_pow]
-  have hcoeff : ‖(H.coeff i).eval z‖ ≤
-      (∑ j ∈ (H.coeff i).support, ‖(H.coeff i).coeff j‖) * max 1 ‖z‖ ^ M := by
-    rw [eval_eq_sum, sum_def]; refine (norm_sum_le _ _).trans ?_; rw [Finset.sum_mul]
-    refine Finset.sum_le_sum fun j hj ↦ ?_; rw [norm_mul, norm_pow]
-    exact mul_le_mul_of_nonneg_left ((pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) j).trans
-      (pow_le_pow_right₀ (le_max_left 1 ‖z‖) ((le_natDegree_of_mem_supp j hj).trans
-        (Finset.le_sup (f := fun i ↦ (H.coeff i).natDegree) hi)))) (norm_nonneg _)
+  have hcoeff := norm_poly_eval_le (H.coeff i)
+    (Finset.le_sup (f := fun i ↦ (H.coeff i).natDegree) hi) z
   exact mul_le_mul hcoeff ((pow_le_pow_left₀ (norm_nonneg _) (le_max_right 1 ‖f z‖) i).trans
       (pow_le_pow_right₀ (le_max_left 1 ‖f z‖) ((le_natDegree_of_mem_supp i hi).trans hd)))
     (pow_nonneg (norm_nonneg _) i)
@@ -704,61 +688,6 @@ private lemma exists_clear_denom_pair (P Q : Polynomial (RatFunc ℂ)) :
     dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun k ↦ (Q.coeff k).denom) hj) _
   exact ⟨D, P₁, Q₁, hD0, hP1, hQ1, hP2, hQ2, hP3, hQ3⟩
 
-private lemma posLog_div_eq_log_max_sub_log {u v : ℝ} (hu : 0 ≤ u) (hv : 0 < v) :
-    posLog (u / v) = log (max u v) - log v := by
-  rcases le_total u v with h | h
-  · rw [max_eq_right h, sub_self, posLog_eq_zero_iff, abs_of_nonneg (div_nonneg hu hv.le)]
-    exact (div_le_one hv).mpr h
-  · rw [max_eq_left h,
-      posLog_eq_log (by rw [abs_of_nonneg (div_nonneg hu hv.le)]; exact (one_le_div hv).mpr h),
-      log_div (hv.trans_le h).ne' hv.ne']
-
-private lemma homogeneous_characteristic_div {A B : ℂ → ℂ} (hA : Meromorphic A)
-    (hB : Meromorphic B) (hBord : ∀ z, meromorphicOrderAt B z ≠ ⊤) {r : ℝ} (hr : r ≠ 0) :
-    CircleIntegrable (fun z ↦ log (max ‖A z‖ ‖B z‖)) 0 r ∧
-    characteristic (fun z ↦ A z / B z) ⊤ r = circleAverage (fun z ↦ log (max ‖A z‖ ‖B z‖)) 0 r +
-      ((divisor (fun z ↦ A z / B z) univ)⁻ - divisor B univ).logCounting r -
-      log ‖meromorphicTrailingCoeffAt B 0‖ := by
-  have hABm : Meromorphic (fun z ↦ A z / B z) := hA.fun_div hB
-  have hcod : (fun z ↦ log (max ‖A z‖ ‖B z‖)) =ᶠ[codiscreteWithin (sphere (0 : ℂ) |r|)]
-      fun z ↦ posLog ‖A z / B z‖ + log ‖B z‖ := by
-    filter_upwards [codiscreteWithin_setOfPred_ne_zero hB.meromorphicOn fun z _ ↦ hBord z]
-      with z hBz
-    rw [norm_div, posLog_div_eq_log_max_sub_log (norm_nonneg _) (norm_pos_iff.mpr hBz)]; ring
-  have hBlog : CircleIntegrable (fun z ↦ log ‖B z‖) 0 r :=
-    (hB.meromorphicOn (s := sphere (0 : ℂ) |r|)).circleIntegrable_log_norm
-  refine ⟨(circleIntegrable_fun_add hABm.meromorphicOn.circleIntegrable_posLog_norm
-      hBlog).congr_codiscreteWithin hcod.symm, ?_⟩
-  have havg : circleAverage (fun z ↦ log (max ‖A z‖ ‖B z‖)) 0 r =
-      proximity (fun z ↦ A z / B z) ⊤ r + circleAverage (fun z ↦ log ‖B z‖) 0 r := by
-    rw [circleAverage_congr_codiscreteWithin hcod hr,
-      circleAverage_fun_add hABm.meromorphicOn.circleIntegrable_posLog_norm hBlog, proximity_top]
-  have hjensen : circleAverage (fun z ↦ log ‖B z‖) 0 r =
-      (divisor B univ).logCounting r + log ‖meromorphicTrailingCoeffAt B 0‖ := by
-    have h1 := characteristic_sub_characteristic_inv_of_ne_zero hB hr
-    have h2 := congr_fun (characteristic_sub_characteristic_inv hB) r
-    simp only [Pi.sub_apply] at h2; linarith
-  have hcnt : ((divisor (fun z ↦ A z / B z) univ)⁻ - divisor B univ).logCounting r =
-      logCounting (fun z ↦ A z / B z) ⊤ r - (divisor B univ).logCounting r := by
-    rw [map_sub, Pi.sub_apply, logCounting_top]
-  simp only [characteristic, Pi.add_apply]; linarith
-
-private lemma negPart_div_sub_divisor_apply {A B : ℂ → ℂ} (hA : Meromorphic A) (hB : Meromorphic B)
-    (hAord : ∀ z, meromorphicOrderAt A z ≠ ⊤) (hBord : ∀ z, meromorphicOrderAt B z ≠ ⊤) (z : ℂ) :
-    ((divisor (fun w ↦ A w / B w) univ)⁻ - divisor B univ) z =
-      -min (divisor A univ z) (divisor B univ z) := by
-  have hABm : Meromorphic (fun w ↦ A w / B w) := hA.fun_div hB
-  lift meromorphicOrderAt A z to ℤ using hAord z with a ha
-  lift meromorphicOrderAt B z to ℤ using hBord z with b hb
-  have hdiv : meromorphicOrderAt (fun w ↦ A w / B w) z = ((a - b : ℤ) : WithTop ℤ) := by
-    rw [meromorphicOrderAt_div' (hA z) (hB z), ← ha, ← hb]; norm_cast
-  rw [Function.locallyFinsuppWithin.coe_sub, Pi.sub_apply,
-    Function.locallyFinsuppWithin.negPart_apply, negPart_def,
-    divisor_apply hABm.meromorphicOn (mem_univ z), divisor_apply hA.meromorphicOn (mem_univ z),
-    divisor_apply hB.meromorphicOn (mem_univ z), hdiv, ← ha, ← hb]
-  change max (-(a - b)) 0 - b = -min a b
-  rcases le_total a b with h | h <;> [rw [min_eq_left h]; rw [min_eq_right h]] <;> omega
-
 private lemma valiron_bivariate_upper {f : ℂ → ℂ} (hf : Meromorphic f)
     {P₁ Q₁ : Polynomial ℂ[X]} {d : ℕ} (hPd : P₁.natDegree ≤ d) (hQd : Q₁.natDegree ≤ d)
     (hAord : ∀ z, meromorphicOrderAt (evalPoly2 P₁ f) z ≠ ⊤)
@@ -816,6 +745,74 @@ private lemma valiron_bivariate_upper {f : ℂ → ℂ} (hf : Meromorphic f)
     (by rw [map_nsmul, Pi.smul_apply, nsmul_eq_mul, ← logCounting_top])
   simp only [characteristic, Pi.add_apply] at hhom ⊢; linarith
 
+/-- The Nevanlinna characteristic of any rational function `evalRatFunc r` is `O(Real.log)`. -/
+theorem isBigO_characteristic_evalRatFunc_log (r : RatFunc ℂ) :
+    characteristic (evalRatFunc r) ⊤ =O[atTop] Real.log := by
+  by_cases hr : r = 0
+  · subst hr
+    rw [show evalRatFunc 0 = (0 : ℂ → ℂ) from funext evalRatFunc_zero, characteristic_zero]
+    exact isBigO_zero log atTop
+  · have hC : ∀ p : ℂ[X], evalPoly2 (C p) id = fun w ↦ p.eval w := fun p ↦
+      funext fun _ ↦ by simp [evalPoly2]
+    have hord : ∀ {p : ℂ[X]}, p ≠ 0 → ∀ z, meromorphicOrderAt (evalPoly2 (C p) id) z ≠ ⊤ :=
+      fun {p} hp z ↦ by rw [hC]; exact meromorphicOrderAt_poly_ne_top hp z
+    obtain ⟨Ku, Mu, _, hup⟩ := valiron_bivariate_upper (f := id) Meromorphic.id
+      (P₁ := C r.num) (Q₁ := C r.denom) (d := 0) (by simp) (by simp)
+      (hord (RatFunc.num_ne_zero hr)) (hord (RatFunc.denom_ne_zero r))
+    set D₀ := log Ku - log ‖meromorphicTrailingCoeffAt (fun w ↦ r.denom.eval w) 0‖
+    refine IsBigO.of_bound ((Mu : ℝ) + |D₀|) ?_
+    filter_upwards [eventually_ge_atTop (exp 1)] with R hR
+    have hR1 : 1 ≤ R := (one_le_exp zero_le_one).trans hR
+    have hlog1 : 1 ≤ log R := by rw [← log_exp 1]; exact log_le_log (exp_pos 1) hR
+    have hbd := hup R hR1
+    rw [hC r.num, hC r.denom, Nat.cast_zero, zero_mul, sub_zero] at hbd
+    rw [Real.norm_of_nonneg (characteristic_nonneg hR1),
+      Real.norm_of_nonneg (zero_le_one.trans hlog1)]
+    have hD := (le_abs_self D₀).trans (le_mul_of_one_le_right (abs_nonneg _) hlog1)
+    change characteristic (fun z ↦ r.num.eval z / r.denom.eval z) ⊤ R ≤ _
+    dsimp only [D₀] at hD ⊢; linarith
+
+private lemma isBigO_characteristic_poly_inv_log (p : ℂ[X]) :
+    characteristic (fun z ↦ (p.eval z)⁻¹) ⊤ =O[atTop] log := by
+  have heq : (fun z ↦ (p.eval z)⁻¹) =ᶠ[codiscrete ℂ]
+      evalRatFunc (algebraMap ℂ[X] (RatFunc ℂ) p)⁻¹ := by
+    filter_upwards [evalRatFunc_inv_eventuallyEq (algebraMap ℂ[X] (RatFunc ℂ) p)] with z hz
+    rw [hz, evalRatFunc_algebraMap]
+  refine (isBigO_characteristic_evalRatFunc_log (algebraMap ℂ[X] (RatFunc ℂ) p)⁻¹).congr'
+    ?_ EventuallyEq.rfl
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with r hr
+  exact characteristic_congr_codiscrete heq.symm (by linarith)
+
+/-- The proximity function `proximity (evalRatFunc r) ⊤` is `O(Real.log)`. -/
+theorem isBigO_proximity_evalRatFunc_log (r : RatFunc ℂ) :
+    proximity (evalRatFunc r) ⊤ =O[atTop] Real.log :=
+  (IsBigO.of_bound 1 <| by
+    filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
+    rw [one_mul, Real.norm_of_nonneg (proximity_nonneg R),
+      Real.norm_of_nonneg (characteristic_nonneg hR)]
+    simp only [characteristic, Pi.add_apply]
+    linarith [logCounting_nonneg (f := evalRatFunc r) (e := ⊤) hR]
+  ).trans (isBigO_characteristic_evalRatFunc_log r)
+
+/-- The pole logarithmic counting function `logCounting (evalRatFunc r) ⊤` is `O(Real.log)`. -/
+theorem isBigO_logCounting_evalRatFunc_log (r : RatFunc ℂ) :
+    logCounting (evalRatFunc r) ⊤ =O[atTop] Real.log :=
+  (IsBigO.of_bound 1 <| by
+    filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
+    have h1 : 0 ≤ proximity (evalRatFunc r) ⊤ R := proximity_nonneg R
+    rw [one_mul, Real.norm_of_nonneg (logCounting_nonneg hR),
+      Real.norm_of_nonneg (characteristic_nonneg hR)]
+    simp only [characteristic, Pi.add_apply]; linarith
+  ).trans (isBigO_characteristic_evalRatFunc_log r)
+
+/-- Every rational function has Nevanlinna characteristic `O(Real.log)`. -/
+theorem IsRationalFunction.isBigO_characteristic_log {g : ℂ → ℂ} (hg : IsRationalFunction g) :
+    characteristic g ⊤ =O[atTop] Real.log := by
+  obtain ⟨r, hr⟩ := hg
+  refine (isBigO_characteristic_evalRatFunc_log r).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
+  exact characteristic_congr_codiscrete hr.symm (by linarith)
+
 /-- Transcendental meromorphic functions are algebraically independent over `RatFunc ℂ`: if
 `Real.log =o[Filter.atTop] characteristic f ⊤` and `P ≠ 0`, then `evalRatPoly P f` does not
 vanish on a codiscrete subset of `ℂ`. -/
@@ -841,7 +838,7 @@ theorem evalRatPoly_ne_zero_of_isLittleO_log {P : Polynomial (RatFunc ℂ)} (hP 
       by_cases hkd : k = d
       · subst hkd; dsimp only [a]; simp
       · rw [coeff_eq_zero_of_natDegree_lt (by omega),
-          Finsupp.single_apply, ite_eq_right_iff.mpr fun h ↦ absurd h.symm hkd, sub_zero, neg_zero]
+          Finsupp.single_apply, ite_eq_right hkd, sub_zero, neg_zero]
     have hEq_fd : (f ^ d) =ᶠ[codiscrete ℂ] fun z ↦ evalPoly2 R₁ f z / evalPoly2 (C a) f z := by
       filter_upwards [hP₁0, poly_eval_ne_zero_codiscrete ha0] with z h0 haz
       have hval : evalPoly2 P₁ f z = a.eval z * f z ^ d - evalPoly2 R₁ f z := by

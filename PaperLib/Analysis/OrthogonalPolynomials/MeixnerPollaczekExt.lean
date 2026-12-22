@@ -1,11 +1,11 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.MeixnerPollaczek
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.SlitContinuation
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import PaperLib.Analysis.SpecialFunctions.BarnesIntegral
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import PaperLib.MeasureTheory.Integral.OrthogonalSeries
 import Mathlib.Analysis.Analytic.Binomial
@@ -23,27 +23,33 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Meixner–Pollaczek Polynomials
+# Meixner–Pollaczek Polynomials: Generating Functions and Continuous Orthogonality
 
-Algebraic, hypergeometric, generating-function, and continuous orthogonality theory of the
-**Meixner–Pollaczek polynomials** `Polynomial.meixnerPollaczekPoly` in `ℂ[X]`:
+Generating-function, hypergeometric, weight-integrability, and continuous `L²` orthogonality theory
+for the **Meixner–Pollaczek polynomials** `Polynomial.meixnerPollaczek` in `ℂ[X]`:
 $$P_n^{(\lambda)}(X; \phi) = \frac{e^{i n \phi}}{n!} \sum_{k=0}^n \binom{n}{k} (-1)^k
   (2\lambda + k)_{n - k} (1 - e^{-2 i \phi})^k (\lambda + i X)_k.$$
 
 ## Main declarations
-* `Polynomial.meixnerPollaczekPoly` (`_def`, `_zero`, `_one`, `degree_..._le`, `natDegree_..._le`,
-  `coeff_..._self`, `degree_...`, `natDegree_...`, `leadingCoeff_...`, `eval_...`,
-  `eval_..._eq_terminatingGeneralized`, `eval_..._eq_generalized`, `eval_..._eq_sum_pochhammer`,
-  `conj_eval_..._ofReal`, `im_eval_..._ofReal`).
-* `Polynomial.hasSum_meixnerPollaczekPoly_genFun`, `..._confluent_genFun`,
-  `..._hypergeometric_genFun`.
+* `Polynomial.eval_meixnerPollaczek_eq_generalized`,
+  `Polynomial.eval_meixnerPollaczek_eq_sum_pochhammer`.
+* `Polynomial.hasSum_meixnerPollaczek_genFun`,
+  `Polynomial.hasSum_meixnerPollaczek_confluent_genFun`,
+  `Polynomial.hasSum_meixnerPollaczek_hypergeometric_genFun`.
 * `Polynomial.meixnerPollaczekWeight` (`_def`, `_apply`, `_nonneg`, `_pos`, `continuous_...`,
   `integrable_exp_abs_mul_...`, `integrable_...`, `integrable_poly_mul_...`, `integral_...`),
-  `Polynomial.integral_meixnerPollaczekPoly_mul` (`_of_ne`, `_sq`, `integral_norm_sq_...`), and
-  witnesses `meixnerPollaczekPoly_witness_one`, `integral_meixnerPollaczekWeight_witness`,
-  `integral_meixnerPollaczekPoly_sq_witness`.
+  `Polynomial.integral_meixnerPollaczek_mul` (`_of_ne`, `_sq`, `integral_norm_sq_...`).
+* `Polynomial.meixnerPollaczekPoly` and its compatibility corollaries forwarding to
+  `Polynomial.meixnerPollaczek`.
+
+## References
+
+* Michael A. Baeder, Howard S. Cohl, Hans Volkmer, *Generalizations of generating functions for
+  higher continuous hypergeometric orthogonal polynomials in the Askey scheme*, arXiv:1405.1918
+  (2014) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -59,26 +65,6 @@ local notation "pochC" => ascPochhammer ℂ
 local notation "pochR" => ascPochhammer ℝ
 
 /-! ### Private Algebraic & Power-Series Helpers -/
-private lemma poch_split {R : Type*} [CommSemiring R] (w : R) {k n : ℕ} (hk : k ≤ n) :
-    (ascPochhammer R k).eval w * (ascPochhammer R (n - k)).eval (w + (k : R)) = (ascPochhammer R
-    n).eval w := by
-  have h := Hypergeometric.ascPochhammer_eval_add k (n - k) w
-  rwa [Nat.add_sub_of_le hk, eq_comm] at h
-
-private lemma natDeg_poch_I (a : ℂ) (k : ℕ) : ((pochC k).comp (C a + C I * X)).natDegree = k := by
-  rw [natDegree_comp, ascPochhammer_natDegree, add_comm (C a), natDegree_add_C, natDegree_C_mul_X
-    I Complex.I_ne_zero, mul_one]
-
-private lemma lc_poch_I (a : ℂ) (k : ℕ) :
-    ((pochC k).comp (C a + C I * X)).leadingCoeff = I ^ k := by
-  have hd : (C a + C I * X).natDegree = 1 := by
-    rw [add_comm, natDegree_add_C, natDegree_C_mul_X I Complex.I_ne_zero]
-  have hl : (C a + C I * X).leadingCoeff = I := by
-    rw [leadingCoeff, hd, coeff_add, coeff_C, ite_eq_right_iff.mpr (fun h ↦ absurd h
-      Nat.one_ne_zero), zero_add, coeff_C_mul, coeff_X_one, mul_one]
-  rw [leadingCoeff_comp (by rw [hd]; exact Nat.one_ne_zero),
-    (monic_ascPochhammer ℂ k).leadingCoeff, one_mul, hl, ascPochhammer_natDegree]
-
 private lemma choose_div {K : Type*} [Field K] [CharZero K] {n k : ℕ} (hkn : k ≤ n) : (n.choose k
     : K) = (n ! : K) / ((k ! : K) * ((n - k)! : K)) := by
   have hc : ((n.choose k * k ! * (n - k)! : ℕ) : K) = (n ! : K) := by
@@ -144,142 +130,22 @@ private lemma hasFPowerSeries_of_ball {𝕜 : Type*} [RCLike 𝕜] {f : 𝕜 →
   exact (hsum y (by linarith)).congr_fun fun n ↦ by
     rw [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
 
-/-! ### Section 1: Definition, Low Degrees, Degree, and Representations -/
-/-- The `n`-th Meixner–Pollaczek polynomial $P_n^{(\lambda)}(X; \phi) \in \mathbb{C}[X]$ defined
-in pole-free rising-Pochhammer form for all complex parameters `lam phi : ℂ`. -/
-def meixnerPollaczekPoly (lam phi : ℂ) (n : ℕ) : ℂ[X] :=
-  C (expC (I * (n : ℂ) * phi) / (n ! : ℂ)) * ∑ k ∈ range (n + 1), C ((n.choose k : ℂ) * (-1 : ℂ) ^
-    k * (pochC (n - k)).eval (2 * lam + (k : ℂ)) * (1 - expC (-2 * I * phi)) ^ k) * (pochC k).comp
-    (C lam + C I * X)
+/-! ### Section 1: Hypergeometric and Cauchy–Binomial Representations -/
 
-/-- Definitional expansion of `Polynomial.meixnerPollaczekPoly`. -/
-theorem meixnerPollaczekPoly_def (lam phi : ℂ) (n : ℕ) : meixnerPollaczekPoly lam phi n = C
-    (Complex.exp (I * (n : ℂ) * phi) / (n ! : ℂ)) * ∑ k ∈ range (n + 1), C ((n.choose k : ℂ) * (-1
-    : ℂ) ^ k * (ascPochhammer ℂ (n - k)).eval (2 * lam + (k : ℂ)) * (1 - Complex.exp (-2 * I *
-    phi)) ^ k) * (ascPochhammer ℂ k).comp (C lam + C I * X) := by rfl
-
-/-- The degree-`0` Meixner–Pollaczek polynomial is `1`. -/
-@[simp, grind =] theorem meixnerPollaczekPoly_zero (lam phi : ℂ) : meixnerPollaczekPoly lam phi 0
-    = 1 := by rw [meixnerPollaczekPoly_def, range_one, sum_singleton]; simp
-
-private lemma neg_I_exp_sin (phi : ℂ) : -I * expC (I * phi) * (1 - expC (-2 * I * phi)) = 2 *
-    Complex.sin phi := by
-  rw [Complex.sin, mul_assoc (-I), mul_sub, mul_one, ← Complex.exp_add,
-    show I * phi + -2 * I * phi = -phi * I by ring, show I * phi = phi * I by ring]; ring
-
-/-- The degree-`1` Meixner–Pollaczek polynomial is `2 λ cos phi + 2 sin phi · X`. -/
-theorem meixnerPollaczekPoly_one (lam phi : ℂ) : meixnerPollaczekPoly lam phi 1 = C (2 * lam *
-    Complex.cos phi) + C (2 * Complex.sin phi) * X := by
-  rw [meixnerPollaczekPoly_def, sum_range_succ, sum_range_one]
-  simp only [Nat.choose_zero_right, Nat.choose_self, Nat.cast_one, Nat.cast_zero, Nat.sub_zero,
-    Nat.sub_self, pow_zero, pow_one, Nat.factorial_one, div_one, ascPochhammer_zero,
-    ascPochhammer_one, eval_one, eval_X, one_comp, X_comp, add_zero, mul_one, one_mul]
-  have hcos_c : expC (I * phi) * (1 + expC (-2 * I * phi)) = 2 * Complex.cos phi := by
-    rw [Complex.cos, mul_add, ← Complex.exp_add, show I * phi + -2 * I * phi = -phi * I by ring,
-      show I * phi = phi * I by ring]; ring
-  have hcos : C (expC (I * phi)) * C (2 * lam) - C (expC (I * phi)) * C (1 - expC (-2 * I * phi))
-    * C lam = C (2 * lam * Complex.cos phi) := by
-    simp only [← map_mul, ← map_sub]; congr 1; linear_combination lam * hcos_c
-  have hsin : -C (expC (I * phi)) * C (1 - expC (-2 * I * phi)) * C I =
-      C (2 * Complex.sin phi) := by
-    rw [neg_mul, neg_mul, ← map_mul, ← map_mul, ← map_neg]; congr 1
-    linear_combination neg_I_exp_sin phi
-  simp only [map_mul, map_neg, map_one] at hcos hsin ⊢; linear_combination hcos + hsin * X
-
-/-- The degree of `meixnerPollaczekPoly lam phi n` is at most `n`. -/
-theorem degree_meixnerPollaczekPoly_le (lam phi : ℂ) (n : ℕ) :
-    (meixnerPollaczekPoly lam phi n).degree ≤ n := by
-  rw [meixnerPollaczekPoly_def]
-  have hsum : (∑ k ∈ range (n + 1), C ((n.choose k : ℂ) * (-1 : ℂ) ^ k * (pochC (n - k)).eval (2 *
-    lam + (k : ℂ)) * (1 - expC (-2 * I * phi)) ^ k) * (pochC k).comp (C lam + C I * X)).degree ≤
-    (n : WithBot ℕ) := by
-    refine (degree_sum_le (range (n + 1)) _).trans (Finset.sup_le fun k hk ↦ ?_)
-    refine (degree_mul_le _ _).trans ((add_le_add degree_C_le
-      (degree_le_natDegree.trans (by rw [natDeg_poch_I]))).trans ?_)
-    simpa using WithBot.coe_le_coe.mpr (Nat.lt_succ_iff.mp (mem_range.mp hk))
-  exact (degree_mul_le _ _).trans ((add_le_add degree_C_le hsum).trans (by simp))
-
-/-- The `natDegree` of `meixnerPollaczekPoly lam phi n` is at most `n`. -/
-theorem natDegree_meixnerPollaczekPoly_le (lam phi : ℂ) (n : ℕ) : (meixnerPollaczekPoly lam phi
-    n).natDegree ≤ n :=
-  natDegree_le_iff_degree_le.mpr (degree_meixnerPollaczekPoly_le lam phi n)
-
-/-- The `X ^ n`-coefficient of `meixnerPollaczekPoly lam phi n` is `(2 * sin phi) ^ n / n!`. -/
-theorem coeff_meixnerPollaczekPoly_self (lam phi : ℂ) (n : ℕ) : (meixnerPollaczekPoly lam phi
-    n).coeff n = (2 * Complex.sin phi) ^ n / (n ! : ℂ) := by
-  rw [meixnerPollaczekPoly_def, coeff_C_mul, finsetSum_coeff, sum_eq_single n]
-  · simp only [coeff_C_mul, Nat.choose_self, Nat.cast_one, Nat.sub_self, ascPochhammer_zero,
-    eval_one, mul_one, one_mul]
-    have hc := lc_poch_I lam n; rw [leadingCoeff, natDeg_poch_I] at hc
-    rw [hc, div_mul_eq_mul_div]; congr 1
-    rw [show expC (I * (n : ℂ) * phi) = expC (I * phi) ^ n by
-        rw [← Complex.exp_nat_mul]; congr 1; ring, ← neg_I_exp_sin phi, mul_pow, mul_pow,
-          neg_eq_neg_one_mul, mul_pow]; ring
-  · intro k hk hkn; rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt (by
-      rw [natDeg_poch_I]; exact lt_of_le_of_ne (Nat.lt_succ_iff.mp (mem_range.mp hk)) hkn),
-        mul_zero]
-  · simp
-
-/-- When `Complex.sin phi ≠ 0`, `meixnerPollaczekPoly lam phi n` has exact degree `n`. -/
-theorem degree_meixnerPollaczekPoly (lam : ℂ) {phi : ℂ} (n : ℕ) (hphi : Complex.sin phi ≠ 0) :
-    (meixnerPollaczekPoly lam phi n).degree = n := by
-  refine le_antisymm (degree_meixnerPollaczekPoly_le lam phi n) (le_degree_of_ne_zero ?_)
-  rw [coeff_meixnerPollaczekPoly_self]
-  exact div_ne_zero (pow_ne_zero n (mul_ne_zero two_ne_zero hphi)) (Nat.cast_ne_zero.mpr
-    n.factorial_ne_zero)
-
-/-- When `Complex.sin phi ≠ 0`, `meixnerPollaczekPoly lam phi n` has exact `natDegree` `n`. -/
-theorem natDegree_meixnerPollaczekPoly (lam : ℂ) {phi : ℂ} (n : ℕ) (hphi : Complex.sin phi ≠ 0) :
-    (meixnerPollaczekPoly lam phi n).natDegree = n :=
-  natDegree_eq_of_degree_eq_some (degree_meixnerPollaczekPoly lam n hphi)
-
-/-- When `Complex.sin phi ≠ 0`, the leading coefficient of `meixnerPollaczekPoly lam phi n` is `(2
-* sin phi) ^ n / n!`. -/
-theorem leadingCoeff_meixnerPollaczekPoly (lam : ℂ) {phi : ℂ} (n : ℕ) (hphi : Complex.sin phi ≠ 0)
-    : (meixnerPollaczekPoly lam phi n).leadingCoeff = (2 * Complex.sin phi) ^ n / (n ! : ℂ) := by
-  rw [leadingCoeff, natDegree_meixnerPollaczekPoly lam n hphi, coeff_meixnerPollaczekPoly_self]
-
-/-- Pointwise evaluation formula for `meixnerPollaczekPoly lam phi n`. -/
-theorem eval_meixnerPollaczekPoly (lam phi x : ℂ) (n : ℕ) : (meixnerPollaczekPoly lam phi n).eval
-    x = (Complex.exp (I * (n : ℂ) * phi) / (n ! : ℂ)) * ∑ k ∈ range (n + 1), (n.choose k : ℂ) *
-    (-1 : ℂ) ^ k * (ascPochhammer ℂ (n - k)).eval (2 * lam + (k : ℂ)) * (1 - Complex.exp (-2 * I *
-    phi)) ^ k * (ascPochhammer ℂ k).eval (lam + I * x) := by
-  rw [meixnerPollaczekPoly_def, eval_mul, eval_C]; congr 1; rw [← coe_evalRingHom, map_sum]
-  exact sum_congr rfl fun k _ ↦ by
-    rw [coe_evalRingHom, eval_mul, eval_C, eval_comp, eval_add, eval_mul, eval_C, eval_C, eval_X]
-
-/-- Terminating `₂F₁` representation of `meixnerPollaczekPoly` when `(2 * lam)_n ≠ 0`. -/
-theorem eval_meixnerPollaczekPoly_eq_terminatingGeneralized {lam : ℂ} (phi x : ℂ) {n : ℕ} (h2lam :
-    (ascPochhammer ℂ n).eval (2 * lam) ≠ 0) : (meixnerPollaczekPoly lam phi n).eval x =
-    (ascPochhammer ℂ n).eval (2 * lam) / (n ! : ℂ) * Complex.exp (I * (n : ℂ) * phi) *
-    Hypergeometric.terminatingGeneralized n ![-(n : ℂ), lam + I * x] ![2 * lam] (1 - Complex.exp
-    (-2 * I * phi)) := by
-  rw [eval_meixnerPollaczekPoly, Hypergeometric.terminatingGeneralized_def, mul_sum, mul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hs := poch_split (2 * lam) (Nat.lt_succ_iff.mp (mem_range.mp hk))
-  have hck := left_ne_zero_of_mul (hs.symm ▸ h2lam)
-  have hkf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
-  have hnf : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-  have hneg : (pochC k).eval (-(n : ℂ)) = (-1 : ℂ) ^ k * (k ! : ℂ) * (n.choose k : ℂ) := by
-    rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
-      Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
-  rw [Hypergeometric.generalizedCoeff_def, Fin.prod_univ_two, Fin.prod_univ_one]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]; rw [hneg, ← hs]; field_simp [hck, hkf,
-    hnf]
-
-/-- Full `Hypergeometric.generalized` `₂F₁` representation of `meixnerPollaczekPoly` whenever `(2
-* lam)_n ≠ 0`. -/
-theorem eval_meixnerPollaczekPoly_eq_generalized {lam : ℂ} (phi x : ℂ) {n : ℕ} (h2lam :
-    (ascPochhammer ℂ n).eval (2 * lam) ≠ 0) : (meixnerPollaczekPoly lam phi n).eval x =
-    (ascPochhammer ℂ n).eval (2 * lam) / (n ! : ℂ) * Complex.exp (I * (n : ℂ) * phi) *
-    Hypergeometric.generalized ![-(n : ℂ), lam + I * x] ![2 * lam] (1 - Complex.exp (-2 * I *
-    phi)) := by
-  rw [eval_meixnerPollaczekPoly_eq_terminatingGeneralized phi x h2lam,
+/-- Full `Hypergeometric.generalized` `₂F₁` representation of `meixnerPollaczek` whenever
+`(2 * lam)_n ≠ 0`. -/
+theorem eval_meixnerPollaczek_eq_generalized (lam phi x : ℂ) (n : ℕ)
+    (h2lam : (ascPochhammer ℂ n).eval (2 * lam) ≠ 0) :
+    (meixnerPollaczek lam phi n).eval x =
+      (ascPochhammer ℂ n).eval (2 * lam) / (n ! : ℂ) * Complex.exp (I * (n : ℂ) * phi) *
+        Hypergeometric.generalized ![-(n : ℂ), lam + I * x] ![2 * lam]
+          (1 - Complex.exp (-2 * I * phi)) := by
+  rw [eval_meixnerPollaczek_eq_terminatingGeneralized lam phi x n h2lam,
     Hypergeometric.terminatingGeneralized_eq_generalized (i₀ := 0) (ha := rfl)]
 
-/-- **Cauchy–binomial representation** of `meixnerPollaczekPoly` for all complex parameters. -/
-theorem eval_meixnerPollaczekPoly_eq_sum_pochhammer (lam phi x : ℂ) (n : ℕ) :
-    (meixnerPollaczekPoly lam phi n).eval x = ∑ k ∈ range (n + 1), (ascPochhammer ℂ k).eval (lam -
+/-- **Cauchy–binomial representation** of `meixnerPollaczek` for all complex parameters. -/
+theorem eval_meixnerPollaczek_eq_sum_pochhammer (lam phi x : ℂ) (n : ℕ) :
+    (meixnerPollaczek lam phi n).eval x = ∑ k ∈ range (n + 1), (ascPochhammer ℂ k).eval (lam -
     I * x) / (k ! : ℂ) * ((ascPochhammer ℂ (n - k)).eval (lam + I * x) / ((n - k)! : ℂ)) *
     Complex.exp (I * phi * (2 * (k : ℂ) - (n : ℂ))) := by
   let a : ℂ := lam + I * x; let b : ℂ := lam - I * x; let z : ℂ := 1 - expC (-2 * I * phi)
@@ -294,13 +160,12 @@ theorem eval_meixnerPollaczekPoly_eq_sum_pochhammer (lam phi x : ℂ) (n : ℕ) 
     have h1z : 1 - z = expC (-2 * I * phi) := by dsimp only [z]; ring
     have he : expC (I * (n : ℂ) * phi) * expC (-2 * I * phi) ^ m = expC (I * phi * (2 * ((n - m :
       ℕ) : ℂ) - (n : ℂ))) := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add, Nat.cast_sub hmn]; congr 1; ring
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add, Nat.cast_sub hmn]; congr 1; ring
     have hmf : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
     have hnmf : ((n - m)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (n - m).factorial_ne_zero
     have hnf : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
     rw [Nat.sub_sub_self hmn, h1z, ← he, choose_div hmn]; field_simp [hmf, hnmf, hnf]
-  change (meixnerPollaczekPoly lam phi n).eval x = _
-  rw [hrhs, eval_meixnerPollaczekPoly]; congr 1
+  rw [hrhs, eval_meixnerPollaczek]; congr 1
   have hex : (∑ m ∈ range (n + 1), (n.choose m : ℂ) * (pochC (n - m)).eval b * (pochC m).eval a *
     (1 - z) ^ m) = ∑ m ∈ range (n + 1), ∑ j ∈ range (m + 1), (n.choose m : ℂ) * (m.choose j : ℂ) *
     (-1 : ℂ) ^ j * z ^ j * (pochC (n - m)).eval b * (pochC m).eval a := by
@@ -318,46 +183,112 @@ theorem eval_meixnerPollaczekPoly_eq_sum_pochhammer (lam phi x : ℂ) (n : ℕ) 
     have hch : (n.choose (j + r) : ℂ) * ((j + r).choose j : ℂ) = (n.choose j : ℂ) * ((n -
       j).choose r : ℂ) := by
       exact_mod_cast (by rw [Nat.choose_mul (Nat.le_add_right j r), Nat.add_sub_cancel_left])
-    rw [Hypergeometric.ascPochhammer_eval_add j r a, show n - (j + r) = n - j - r by omega]
+    rw [TauCeti.ascPochhammer_add_eval a j r, show n - (j + r) = n - j - r by omega]
     linear_combination (-1 : ℂ) ^ j * z ^ j * (pochC (n - j - r)).eval b * (pochC j).eval a *
       (pochC r).eval (a + (j : ℂ)) * hch
   rw [hin, ← ascPochhammer_eval_add_eq_sum (a + (j : ℂ)) b (n - j), show a + (j : ℂ) + b = 2 * lam
     + (j : ℂ) by dsimp only [a, b]; ring]; dsimp only [a, z]; ring
 
+/-- Compatibility alias for `Polynomial.meixnerPollaczek`. -/
+@[expose] def meixnerPollaczekPoly (lam phi : ℂ) (n : ℕ) : ℂ[X] :=
+  meixnerPollaczek lam phi n
+
+/-- Definitional expansion of `Polynomial.meixnerPollaczekPoly`. -/
+theorem meixnerPollaczekPoly_def (lam phi : ℂ) (n : ℕ) : meixnerPollaczekPoly lam phi n = C
+    (Complex.exp (I * (n : ℂ) * phi) / (n ! : ℂ)) * ∑ k ∈ range (n + 1), C ((n.choose k : ℂ) * (-1
+    : ℂ) ^ k * (ascPochhammer ℂ (n - k)).eval (2 * lam + (k : ℂ)) * (1 - Complex.exp (-2 * I *
+    phi)) ^ k) * (ascPochhammer ℂ k).comp (C lam + C I * X) :=
+  meixnerPollaczek_def lam phi n
+
+/-- The degree-`0` Meixner–Pollaczek polynomial is `1`. -/
+@[simp, grind =] theorem meixnerPollaczekPoly_zero (lam phi : ℂ) :
+    meixnerPollaczekPoly lam phi 0 = 1 :=
+  meixnerPollaczek_zero lam phi
+
+/-- The degree-`1` Meixner–Pollaczek polynomial is `2 λ cos phi + 2 sin phi · X`. -/
+theorem meixnerPollaczekPoly_one (lam phi : ℂ) : meixnerPollaczekPoly lam phi 1 = C (2 * lam *
+    Complex.cos phi) + C (2 * Complex.sin phi) * X :=
+  meixnerPollaczek_one lam phi
+
+/-- The degree of `meixnerPollaczekPoly lam phi n` is at most `n`. -/
+theorem degree_meixnerPollaczekPoly_le (lam phi : ℂ) (n : ℕ) :
+    (meixnerPollaczekPoly lam phi n).degree ≤ n :=
+  degree_meixnerPollaczek_le lam phi n
+
+/-- The `natDegree` of `meixnerPollaczekPoly lam phi n` is at most `n`. -/
+theorem natDegree_meixnerPollaczekPoly_le (lam phi : ℂ) (n : ℕ) :
+    (meixnerPollaczekPoly lam phi n).natDegree ≤ n :=
+  natDegree_meixnerPollaczek_le lam phi n
+
+/-- The `X ^ n`-coefficient of `meixnerPollaczekPoly lam phi n` is `(2 * sin phi) ^ n / n!`. -/
+theorem coeff_meixnerPollaczekPoly_self (lam phi : ℂ) (n : ℕ) :
+    (meixnerPollaczekPoly lam phi n).coeff n = (2 * Complex.sin phi) ^ n / (n ! : ℂ) :=
+  coeff_meixnerPollaczek_self lam phi n
+
+/-- When `Complex.sin phi ≠ 0`, `meixnerPollaczekPoly lam phi n` has exact degree `n`. -/
+theorem degree_meixnerPollaczekPoly (lam : ℂ) {phi : ℂ} (n : ℕ) (hphi : Complex.sin phi ≠ 0) :
+    (meixnerPollaczekPoly lam phi n).degree = n :=
+  degree_meixnerPollaczek lam hphi n
+
+/-- When `Complex.sin phi ≠ 0`, `meixnerPollaczekPoly lam phi n` has exact `natDegree` `n`. -/
+theorem natDegree_meixnerPollaczekPoly (lam : ℂ) {phi : ℂ} (n : ℕ) (hphi : Complex.sin phi ≠ 0) :
+    (meixnerPollaczekPoly lam phi n).natDegree = n :=
+  natDegree_meixnerPollaczek lam hphi n
+
+/-- When `Complex.sin phi ≠ 0`, the leading coefficient of `meixnerPollaczekPoly lam phi n` is `(2
+* sin phi) ^ n / n!`. -/
+theorem leadingCoeff_meixnerPollaczekPoly (lam : ℂ) {phi : ℂ} (n : ℕ) (hphi : Complex.sin phi ≠ 0)
+    : (meixnerPollaczekPoly lam phi n).leadingCoeff = (2 * Complex.sin phi) ^ n / (n ! : ℂ) :=
+  leadingCoeff_meixnerPollaczek lam hphi n
+
+/-- Pointwise evaluation formula for `meixnerPollaczekPoly lam phi n`. -/
+theorem eval_meixnerPollaczekPoly (lam phi x : ℂ) (n : ℕ) : (meixnerPollaczekPoly lam phi n).eval
+    x = (Complex.exp (I * (n : ℂ) * phi) / (n ! : ℂ)) * ∑ k ∈ range (n + 1), (n.choose k : ℂ) *
+    (-1 : ℂ) ^ k * (ascPochhammer ℂ (n - k)).eval (2 * lam + (k : ℂ)) * (1 - Complex.exp (-2 * I *
+    phi)) ^ k * (ascPochhammer ℂ k).eval (lam + I * x) :=
+  eval_meixnerPollaczek lam phi x n
+
+/-- Terminating `₂F₁` representation of `meixnerPollaczekPoly` when `(2 * lam)_n ≠ 0`. -/
+theorem eval_meixnerPollaczekPoly_eq_terminatingGeneralized {lam : ℂ} (phi x : ℂ) {n : ℕ} (h2lam :
+    (ascPochhammer ℂ n).eval (2 * lam) ≠ 0) : (meixnerPollaczekPoly lam phi n).eval x =
+    (ascPochhammer ℂ n).eval (2 * lam) / (n ! : ℂ) * Complex.exp (I * (n : ℂ) * phi) *
+    Hypergeometric.terminatingGeneralized n ![-(n : ℂ), lam + I * x] ![2 * lam] (1 - Complex.exp
+    (-2 * I * phi)) :=
+  eval_meixnerPollaczek_eq_terminatingGeneralized lam phi x n h2lam
+
+/-- Full `Hypergeometric.generalized` `₂F₁` representation of `meixnerPollaczekPoly` whenever `(2
+* lam)_n ≠ 0`. -/
+theorem eval_meixnerPollaczekPoly_eq_generalized {lam : ℂ} (phi x : ℂ) {n : ℕ} (h2lam :
+    (ascPochhammer ℂ n).eval (2 * lam) ≠ 0) : (meixnerPollaczekPoly lam phi n).eval x =
+    (ascPochhammer ℂ n).eval (2 * lam) / (n ! : ℂ) * Complex.exp (I * (n : ℂ) * phi) *
+    Hypergeometric.generalized ![-(n : ℂ), lam + I * x] ![2 * lam] (1 - Complex.exp (-2 * I *
+    phi)) :=
+  eval_meixnerPollaczek_eq_generalized lam phi x n h2lam
+
+/-- **Cauchy–binomial representation** of `meixnerPollaczekPoly` for all complex parameters. -/
+theorem eval_meixnerPollaczekPoly_eq_sum_pochhammer (lam phi x : ℂ) (n : ℕ) :
+    (meixnerPollaczekPoly lam phi n).eval x = ∑ k ∈ range (n + 1), (ascPochhammer ℂ k).eval (lam -
+    I * x) / (k ! : ℂ) * ((ascPochhammer ℂ (n - k)).eval (lam + I * x) / ((n - k)! : ℂ)) *
+    Complex.exp (I * phi * (2 * (k : ℂ) - (n : ℂ))) :=
+  eval_meixnerPollaczek_eq_sum_pochhammer lam phi x n
+
 /-- For real parameters `lam phi x : ℝ`, `meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n` evaluated at
 `(x : ℂ)` is invariant under complex conjugation. -/
 theorem conj_eval_meixnerPollaczekPoly_ofReal (lam phi x : ℝ) (n : ℕ) : conj
     ((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ)) = (meixnerPollaczekPoly (lam : ℂ)
-    (phi : ℂ) n).eval (x : ℂ) := by
-  have hcp : ∀ (w : ℂ) (k : ℕ), conj ((pochC k).eval w) = (pochC k).eval (conj w) := by
-    intro w k; induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, map_mul, ih, map_add, map_natCast]
-  rw [eval_meixnerPollaczekPoly_eq_sum_pochhammer, map_sum]
-  have hr := sum_range_reflect (fun k ↦ (pochC k).eval ((lam : ℂ) - I * (x : ℂ)) / (k ! : ℂ) *
-    ((pochC (n - k)).eval ((lam : ℂ) + I * (x : ℂ)) / ((n - k)! : ℂ)) * expC (I * (phi : ℂ) * (2 *
-    (k : ℂ) - (n : ℂ)))) (n + 1)
-  simp only [Nat.add_sub_cancel] at hr; rw [← hr]; refine sum_congr rfl fun k hk ↦ ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hce : conj (expC (I * (phi : ℂ) * (2 * (k : ℂ) - (n : ℂ)))) = expC (I * (phi : ℂ) * (2 *
-    ((n - k : ℕ) : ℂ) - (n : ℂ))) := by
-    rw [← Complex.exp_conj, Nat.cast_sub hkn]; congr 1
-    simp only [map_mul, map_sub, map_ofNat, map_natCast, Complex.conj_I, Complex.conj_ofReal]
-    ring
-  simp only [map_mul, map_div₀, map_natCast, hcp, hce, Nat.sub_sub_self hkn, map_sub, map_add,
-    Complex.conj_ofReal, Complex.conj_I, neg_mul, sub_neg_eq_add, ← sub_eq_add_neg]; ring
+    (phi : ℂ) n).eval (x : ℂ) :=
+  conj_eval_meixnerPollaczek lam phi x n
 
 /-- For real `lam phi x : ℝ`, `(meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ)` has zero
 imaginary part. -/
 @[simp] theorem im_eval_meixnerPollaczekPoly_ofReal (lam phi x : ℝ) (n : ℕ) :
     ((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ)).im = 0 :=
-  Complex.conj_eq_iff_im.mp (conj_eval_meixnerPollaczekPoly_ofReal lam phi x n)
+  im_eval_meixnerPollaczek_eq_zero lam phi x n
 
 /-! ### Section 2: Generating Functions `(9.7.11)`, `(9.7.12)`, and `(9.7.13)` -/
-/-- **Standard generating function** for `meixnerPollaczekPoly` on `‖t‖ < 1`. -/
-theorem hasSum_meixnerPollaczekPoly_genFun (lam : ℂ) (phi : ℝ) (x : ℂ) {t : ℂ} (ht : ‖t‖ < 1) :
-    HasSum (fun n : ℕ ↦ (meixnerPollaczekPoly lam (phi : ℂ) n).eval x * t ^ n) ((1 - Complex.exp
+/-- **Standard generating function** for `meixnerPollaczek` on `‖t‖ < 1`. -/
+theorem hasSum_meixnerPollaczek_genFun (lam : ℂ) (phi : ℝ) (x : ℂ) {t : ℂ} (ht : ‖t‖ < 1) :
+    HasSum (fun n : ℕ ↦ (meixnerPollaczek lam (phi : ℂ) n).eval x * t ^ n) ((1 - Complex.exp
     (I * (phi : ℂ)) * t) ^ (-lam + I * x) * (1 - Complex.exp (-I * (phi : ℂ)) * t) ^ (-lam - I *
     x)) := by
   have ht1 : ‖expC (I * (phi : ℂ)) * t‖ < 1 := by
@@ -372,24 +303,31 @@ theorem hasSum_meixnerPollaczekPoly_genFun (lam : ℂ) (phi : ℝ) (x : ℂ) {t 
   have hp := hasSum_sum_range_mul_of_summable_norm (summable_norm_iff.mpr hf.summable)
     (summable_norm_iff.mpr hg.summable)
   rw [hf.tsum_eq, hg.tsum_eq] at hp; refine hp.congr_fun fun n ↦ ?_
-  rw [eval_meixnerPollaczekPoly_eq_sum_pochhammer, sum_mul]; refine sum_congr rfl fun k hk ↦ ?_
+  rw [eval_meixnerPollaczek_eq_sum_pochhammer, sum_mul]; refine sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
   have he : expC (I * (phi : ℂ)) ^ k * expC (-I * (phi : ℂ)) ^ (n - k) = expC (I * (phi : ℂ) * (2
     * (k : ℂ) - (n : ℂ))) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, Nat.cast_sub hkn]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add, Nat.cast_sub hkn]
     congr 1; ring
   rw [mul_pow, mul_pow, ← he, ← show t ^ k * t ^ (n - k) = t ^ n by
     rw [← pow_add, Nat.add_sub_of_le hkn]]; ring
+
+/-- Compatibility wrapper for `hasSum_meixnerPollaczek_genFun` using `meixnerPollaczekPoly`. -/
+theorem hasSum_meixnerPollaczekPoly_genFun (lam : ℂ) (phi : ℝ) (x : ℂ) {t : ℂ} (ht : ‖t‖ < 1) :
+    HasSum (fun n : ℕ ↦ (meixnerPollaczekPoly lam (phi : ℂ) n).eval x * t ^ n) ((1 - Complex.exp
+    (I * (phi : ℂ)) * t) ^ (-lam + I * x) * (1 - Complex.exp (-I * (phi : ℂ)) * t) ^ (-lam - I *
+    x)) :=
+  hasSum_meixnerPollaczek_genFun lam phi x ht
 
 private lemma poch_ne_zero {u : ℂ} (hu : ∀ k : ℕ, u + (k : ℂ) ≠ 0) (m : ℕ) :
     (pochC m).eval u ≠ 0 := by
   rw [ne_eq, ascPochhammer_eval_eq_zero_iff]; rintro ⟨k, _, hk⟩
   exact hu k (by linear_combination hk)
 
-/-- **Confluent hypergeometric generating function** for `meixnerPollaczekPoly` whenever `2 * lam
+/-- **Confluent hypergeometric generating function** for `meixnerPollaczek` whenever `2 * lam
 + k ≠ 0` (`∀ k : ℕ`). -/
-theorem hasSum_meixnerPollaczekPoly_confluent_genFun {lam : ℂ} (phi : ℝ) (x t : ℂ) (h2lam : ∀ k :
-    ℕ, 2 * lam + (k : ℂ) ≠ 0) : HasSum (fun n : ℕ ↦ (meixnerPollaczekPoly lam (phi : ℂ) n).eval x
+theorem hasSum_meixnerPollaczek_confluent_genFun {lam : ℂ} (phi : ℝ) (x t : ℂ) (h2lam : ∀ k :
+    ℕ, 2 * lam + (k : ℂ) ≠ 0) : HasSum (fun n : ℕ ↦ (meixnerPollaczek lam (phi : ℂ) n).eval x
     / ((ascPochhammer ℂ n).eval (2 * lam) * Complex.exp (I * (n : ℂ) * (phi : ℂ))) * t ^ n)
     (Complex.exp t * Complex.kummerM (lam + I * x) (2 * lam) ((Complex.exp (-2 * I * (phi : ℂ)) -
     1) * t)) := by
@@ -401,7 +339,7 @@ theorem hasSum_meixnerPollaczekPoly_confluent_genFun {lam : ℂ} (phi : ℝ) (x 
   have hp := hasSum_sum_range_mul_of_summable_norm (summable_norm_iff.mpr hg.summable)
     (summable_norm_iff.mpr hf.summable)
   rw [hg.tsum_eq, hf.tsum_eq, mul_comm (Complex.kummerM _ _ _)] at hp
-  refine hp.congr_fun fun n ↦ ?_; rw [eval_meixnerPollaczekPoly]
+  refine hp.congr_fun fun n ↦ ?_; rw [eval_meixnerPollaczek]
   have h2ne := poch_ne_zero h2lam
   have hnf : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
   have hpr : ∀ S : ℂ, (expC (I * (n : ℂ) * (phi : ℂ)) / (n ! : ℂ) * S) / ((pochC n).eval (2 * lam)
@@ -410,7 +348,11 @@ theorem hasSum_meixnerPollaczekPoly_confluent_genFun {lam : ℂ} (phi : ℝ) (x 
     have hcn := h2ne n; have hex := Complex.exp_ne_zero (I * (n : ℂ) * (phi : ℂ))
     field_simp [hex, hnf, hcn]
   rw [hpr, sum_div, sum_mul]; refine sum_congr rfl fun k hk ↦ ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk); have hs := poch_split (2 * lam) hkn
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  have hs : (pochC k).eval (2 * lam) * (pochC (n - k)).eval (2 * lam + (k : ℂ)) =
+      (pochC n).eval (2 * lam) := by
+    have h := TauCeti.ascPochhammer_add_eval (2 * lam) k (n - k)
+    rwa [Nat.add_sub_of_le hkn, eq_comm] at h
   have hkf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
   have hnkf : ((n - k)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (n - k).factorial_ne_zero
   have hck := h2ne k; have hcnk := right_ne_zero_of_mul (hs.symm ▸ h2ne n)
@@ -419,6 +361,15 @@ theorem hasSum_meixnerPollaczekPoly_confluent_genFun {lam : ℂ} (phi : ℝ) (x 
       ℂ))) by ring, mul_pow, mul_pow]
   rw [hz, choose_div hkn, ← hs, ← show t ^ k * t ^ (n - k) = t ^ n by
     rw [← pow_add, Nat.add_sub_of_le hkn]]; field_simp [hnf, hkf, hnkf, hck, hcnk]
+
+/-- Compatibility wrapper for `hasSum_meixnerPollaczek_confluent_genFun` using
+`meixnerPollaczekPoly`. -/
+theorem hasSum_meixnerPollaczekPoly_confluent_genFun {lam : ℂ} (phi : ℝ) (x t : ℂ) (h2lam : ∀ k :
+    ℕ, 2 * lam + (k : ℂ) ≠ 0) : HasSum (fun n : ℕ ↦ (meixnerPollaczekPoly lam (phi : ℂ) n).eval x
+    / ((ascPochhammer ℂ n).eval (2 * lam) * Complex.exp (I * (n : ℂ) * (phi : ℂ))) * t ^ n)
+    (Complex.exp t * Complex.kummerM (lam + I * x) (2 * lam) ((Complex.exp (-2 * I * (phi : ℂ)) -
+    1) * t)) :=
+  hasSum_meixnerPollaczek_confluent_genFun phi x t h2lam
 
 private lemma norm_one_sub_exp_le (phi : ℝ) : ‖1 - expC (-2 * I * (phi : ℂ))‖ ≤ 2 :=
   (norm_sub_le _ _).trans_eq (by
@@ -480,7 +431,7 @@ private lemma summable_mp_hg_double {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : �
 
 private lemma hasSum_mp_hg_small {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ} (ht : ‖t‖ < 1 / 4) (h2lam :
     ∀ k : ℕ, 2 * lam + (k : ℂ) ≠ 0) : HasSum (fun n : ℕ ↦ (pochC n).eval γ / (pochC n).eval (2 *
-    lam) * ((meixnerPollaczekPoly lam (phi : ℂ) n).eval x / expC (I * (n : ℂ) * (phi : ℂ))) * t ^
+    lam) * ((meixnerPollaczek lam (phi : ℂ) n).eval x / expC (I * (n : ℂ) * (phi : ℂ))) * t ^
     n) ((1 - t) ^ (-γ) * Hypergeometric.generalizedSlit ![γ, lam + I * x] ![2 * lam] ((1 - expC
     (-2 * I * (phi : ℂ))) * t / (t - 1))) := by
   let α : ℂ := 1 - expC (-2 * I * (phi : ℂ)); let w : ℂ := α * t / (t - 1)
@@ -488,18 +439,22 @@ private lemma hasSum_mp_hg_small {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ} 
     k)! : ℂ)) * (-1 : ℂ) ^ k * α ^ k * (pochC k).eval (lam + I * x) * t ^ n
   have ha := summable_mp_hg_double γ x phi ht h2lam
   have hrow : ∀ n : ℕ, ∑ k ∈ range (n + 1), a n k = (pochC n).eval γ / (pochC n).eval (2 * lam) *
-    ((meixnerPollaczekPoly lam (phi : ℂ) n).eval x / expC (I * (n : ℂ) * (phi : ℂ))) * t ^ n :=
+    ((meixnerPollaczek lam (phi : ℂ) n).eval x / expC (I * (n : ℂ) * (phi : ℂ))) * t ^ n :=
     fun n ↦ by
     have h2ne := poch_ne_zero h2lam
     have hnf : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-    rw [eval_meixnerPollaczekPoly]
+    rw [eval_meixnerPollaczek]
     have hpr : ∀ S : ℂ, (pochC n).eval γ / (pochC n).eval (2 * lam) * ((expC (I * (n : ℂ) *
         (phi : ℂ)) / (n ! : ℂ) * S) / expC (I * (n : ℂ) * (phi : ℂ))) * t ^ n = (pochC n).eval γ /
         ((pochC n).eval (2 * lam) * (n ! : ℂ)) * S * t ^ n := fun S ↦ by
       have hcn := h2ne n; have hex := Complex.exp_ne_zero (I * (n : ℂ) * (phi : ℂ))
       field_simp [hex, hnf, hcn]
     rw [hpr, mul_sum, sum_mul]; refine sum_congr rfl fun k hk ↦ ?_
-    have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk); have hs := poch_split (2 * lam) hkn
+    have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+    have hs : (pochC k).eval (2 * lam) * (pochC (n - k)).eval (2 * lam + (k : ℂ)) =
+        (pochC n).eval (2 * lam) := by
+      have h := TauCeti.ascPochhammer_add_eval (2 * lam) k (n - k)
+      rwa [Nat.add_sub_of_le hkn, eq_comm] at h
     have hkf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
     have hnkf : ((n - k)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (n - k).factorial_ne_zero
     have hck := h2ne k; have hcnk := right_ne_zero_of_mul (hs.symm ▸ h2ne n)
@@ -520,7 +475,7 @@ private lemma hasSum_mp_hg_small {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ} 
       * x) / ((k ! : ℂ) * (pochC k).eval (2 * lam)) * (-1 : ℂ) ^ k * α ^ k * t ^ k) * ((pochC
       m).eval (γ + (k : ℂ)) / (m ! : ℂ) * t ^ m) := by
       ext m; dsimp only [a]
-      rw [Nat.add_sub_cancel_left, Hypergeometric.ascPochhammer_eval_add k m γ, pow_add]; ring
+      rw [Nat.add_sub_cancel_left, TauCeti.ascPochhammer_add_eval γ k m, pow_add]; ring
     rw [hm, tsum_mul_left, (hasSum_one_sub_neg (γ + (k : ℂ)) ht1).tsum_eq]
     have hcp : (1 - t) ^ (-(γ + (k : ℂ))) = (1 - t) ^ (-γ) * ((1 - t) ^ k)⁻¹ := by
       rw [show -(γ + (k : ℂ)) = -γ + -(k : ℂ) by ring, Complex.cpow_add _ _ h1t]
@@ -537,17 +492,17 @@ private lemma hasSum_mp_hg_small {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ} 
     ← Hypergeometric.generalizedSlit_eq_generalized _ hbp hw] at hhs
   exact hhs.congr_fun fun n ↦ (hrow n).symm
 
-/-- **Gauss hypergeometric generating function** for `meixnerPollaczekPoly` on `‖t‖ < 1` for `phi :
+/-- **Gauss hypergeometric generating function** for `meixnerPollaczek` on `‖t‖ < 1` for `phi :
 ℝ` and `2 * lam + k ≠ 0` (`∀ k : ℕ`). -/
-theorem hasSum_meixnerPollaczekPoly_hypergeometric_genFun {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ}
+theorem hasSum_meixnerPollaczek_hypergeometric_genFun {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ}
     (ht : ‖t‖ < 1) (h2lam : ∀ k : ℕ, 2 * lam + (k : ℂ) ≠ 0) :
     HasSum (fun n : ℕ ↦ (ascPochhammer ℂ n).eval γ / (ascPochhammer ℂ n).eval (2 * lam) *
-    ((meixnerPollaczekPoly lam (phi : ℂ) n).eval x / Complex.exp (I * (n : ℂ) * (phi : ℂ))) * t ^
+    ((meixnerPollaczek lam (phi : ℂ) n).eval x / Complex.exp (I * (n : ℂ) * (phi : ℂ))) * t ^
     n) ((1 - t) ^ (-γ) * Hypergeometric.generalizedSlit ![γ, lam + I * x] ![2 * lam] ((1 -
     Complex.exp (-2 * I * (phi : ℂ))) * t / (t - 1))) := by
   let F : ℂ → ℂ := fun z ↦ (1 - z) ^ (-γ) * Hypergeometric.generalizedSlit ![γ, lam + I * x] ![2 *
     lam] ((1 - expC (-2 * I * (phi : ℂ))) * z / (z - 1))
-  let c : ℕ → ℂ := fun n ↦ (pochC n).eval γ / (pochC n).eval (2 * lam) * ((meixnerPollaczekPoly
+  let c : ℕ → ℂ := fun n ↦ (pochC n).eval γ / (pochC n).eval (2 * lam) * ((meixnerPollaczek
     lam (phi : ℂ) n).eval x / expC (I * (n : ℂ) * (phi : ℂ)))
   have hbp : ∀ j : Fin 1, ∀ m : ℕ, (![2 * lam] : Fin 1 → ℂ) j + (m : ℂ) ≠ 0 := fun j m ↦ by
     fin_cases j; exact h2lam m
@@ -580,6 +535,16 @@ theorem hasSum_meixnerPollaczekPoly_hypergeometric_genFun {lam : ℂ} (γ x : �
       linarith)
   simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using hc.hasSum
     htm
+
+/-- Compatibility wrapper for `hasSum_meixnerPollaczek_hypergeometric_genFun` using
+`meixnerPollaczekPoly`. -/
+theorem hasSum_meixnerPollaczekPoly_hypergeometric_genFun {lam : ℂ} (γ x : ℂ) (phi : ℝ) {t : ℂ}
+    (ht : ‖t‖ < 1) (h2lam : ∀ k : ℕ, 2 * lam + (k : ℂ) ≠ 0) :
+    HasSum (fun n : ℕ ↦ (ascPochhammer ℂ n).eval γ / (ascPochhammer ℂ n).eval (2 * lam) *
+    ((meixnerPollaczekPoly lam (phi : ℂ) n).eval x / Complex.exp (I * (n : ℂ) * (phi : ℂ))) * t ^
+    n) ((1 - t) ^ (-γ) * Hypergeometric.generalizedSlit ![γ, lam + I * x] ![2 * lam] ((1 -
+    Complex.exp (-2 * I * (phi : ℂ))) * t / (t - 1))) :=
+  hasSum_meixnerPollaczek_hypergeometric_genFun γ x phi ht h2lam
 
 /-! ### Section 3: Weight, Exponential Moments, and the Cauchy–Meixner–Pollaczek Integral -/
 /-- The Meixner–Pollaczek orthogonality weight on `ℝ`: `w(x; lam, phi) = exp ((2 * phi - π) * x) *
@@ -978,7 +943,7 @@ private lemma poch_nonneg {w : ℝ} (hw : 0 ≤ w) (k : ℕ) : 0 ≤ (pochR k).e
   | zero => simp
   | succ k ih => rw [ascPochhammer_succ_eval]; exact mul_nonneg ih (by positivity)
 
-private lemma norm_mp_le {lam : ℝ} (hlam : 0 ≤ lam) (phi x : ℝ) (m : ℕ) : ‖(meixnerPollaczekPoly
+private lemma norm_mp_le {lam : ℝ} (hlam : 0 ≤ lam) (phi x : ℝ) (m : ℕ) : ‖(meixnerPollaczek
     (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)‖ ≤ (pochR m).eval (2 * lam + 2 * |x|) / (m ! : ℝ) := by
   have hp : ∀ (y : ℝ) (k : ℕ), ‖(pochC k).eval ((lam : ℂ) + I * (y : ℂ))‖ ≤ (pochR k).eval (lam +
     |y|) := by
@@ -993,7 +958,7 @@ private lemma norm_mp_le {lam : ℝ} (hlam : 0 ≤ lam) (phi x : ℝ) (m : ℕ) 
           rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity), norm_mul,
             Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]; ring)
       exact mul_le_mul ih ht (norm_nonneg _) (poch_nonneg (by positivity) k)
-  rw [eval_meixnerPollaczekPoly_eq_sum_pochhammer]
+  rw [eval_meixnerPollaczek_eq_sum_pochhammer]
   refine (norm_sum_le _ _).trans ((sum_le_sum fun k hk ↦ ?_).trans_eq (by
     rw [← sum_div, ← ascPochhammer_eval_add_eq_sum (lam + |x|) (lam + |x|) m]; congr 2; ring))
   have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
@@ -1032,14 +997,14 @@ private lemma rpow_neg_split (lam x : ℝ) {a : ℝ} (ha : 0 < a) : a ^ (-(2 * l
   rw [show -(2 * lam + 2 * |x|) = -2 * lam + (-2 * |x|) by ring, Real.rpow_add ha]
   congr 1; rw [Real.rpow_def_of_pos ha]; congr 1; ring
 
-private lemma mp_ofReal_eq_re (lam phi x : ℝ) (m : ℕ) : (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ)
-    m).eval (x : ℂ) = (((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)).re : ℂ) := by
-  have h := (Complex.re_add_im ((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ))).symm
-  rwa [im_eval_meixnerPollaczekPoly_ofReal lam phi x m, Complex.ofReal_zero, zero_mul, add_zero]
+private lemma mp_ofReal_eq_re (lam phi x : ℝ) (m : ℕ) : (meixnerPollaczek (lam : ℂ) (phi : ℂ)
+    m).eval (x : ℂ) = (((meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)).re : ℂ) := by
+  have h := (Complex.re_add_im ((meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ))).symm
+  rwa [im_eval_meixnerPollaczek_eq_zero lam phi x m, Complex.ofReal_zero, zero_mul, add_zero]
     at h
 
 private lemma hasSum_mp_genFun_real (lam phi x : ℝ) {r : ℝ} (hr : |r| < 1) :
-    HasSum (fun m : ℕ ↦ ((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)).re * r ^ m)
+    HasSum (fun m : ℕ ↦ ((meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)).re * r ^ m)
       (‖1 - (r : ℂ) * expC (I * (phi : ℂ))‖ ^ (-2 * lam) *
         expR (-2 * (1 - (r : ℂ) * expC (I * (phi : ℂ))).arg * x)) := by
   let u : ℂ := 1 - (r : ℂ) * expC (I * (phi : ℂ))
@@ -1056,7 +1021,7 @@ private lemma hasSum_mp_genFun_real (lam phi x : ℝ) {r : ℝ} (hr : |r| < 1) :
   have huc : conj u = 1 - expC (-I * (phi : ℂ)) * (r : ℂ) := by
     dsimp only [u]; rw [map_sub, map_one, map_mul, Complex.conj_ofReal, ← Complex.exp_conj]
     simp only [map_mul, Complex.conj_I, Complex.conj_ofReal]; ring
-  have hgen := hasSum_meixnerPollaczekPoly_genFun (lam : ℂ) phi (x : ℂ) (t := (r : ℂ)) (by
+  have hgen := hasSum_meixnerPollaczek_genFun (lam : ℂ) phi (x : ℂ) (t := (r : ℂ)) (by
     rwa [Complex.norm_real, Real.norm_eq_abs])
   have hval : (1 - expC (I * (phi : ℂ)) * (r : ℂ)) ^ (-(lam : ℂ) + I * (x : ℂ)) * (1 - expC (-I *
     (phi : ℂ)) * (r : ℂ)) ^ (-(lam : ℂ) - I * (x : ℂ)) = ((‖u‖ ^ (-2 * lam) * expR (-2 * u.arg *
@@ -1076,8 +1041,8 @@ private lemma hasSum_mp_genFun_real (lam phi x : ℝ) {r : ℝ} (hr : |r| < 1) :
     congr 3; ring
   have hre := Complex.reCLM.hasSum hgen; rw [hval, Complex.reCLM_apply, Complex.ofReal_re] at hre
   refine hre.congr_fun fun m ↦ ?_
-  have hp : (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) * (r : ℂ) ^ m =
-    ((((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)).re * r ^ m : ℝ) : ℂ) := by
+  have hp : (meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) * (r : ℂ) ^ m =
+    ((((meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ)).re * r ^ m : ℝ) : ℂ) := by
     conv_lhs => rw [mp_ofReal_eq_re]
     rw [← Complex.ofReal_pow, ← Complex.ofReal_mul]
   change _ = Complex.reCLM _; rw [hp, Complex.reCLM_apply, Complex.ofReal_re]
@@ -1116,17 +1081,17 @@ private lemma mp_polar_sin (phi r s : ℝ) : ‖1 - (r : ℂ) * expC (I * (phi :
 
 private lemma hasSum_int_mp_mul {lam phi t c C : ℝ} (hlam : 0 < lam) (ht : |t| < 1) (hc : (-2 *
     Real.log (1 - |t|)) + c < π - |2 * phi - π|) {g : ℝ → ℝ} (hgc : Continuous g) (hg : ∀ x : ℝ,
-    |g x| ≤ C * expR (c * |x|)) : HasSum (fun k : ℕ ↦ (∫ x : ℝ, ((meixnerPollaczekPoly (lam : ℂ)
+    |g x| ≤ C * expR (c * |x|)) : HasSum (fun k : ℕ ↦ (∫ x : ℝ, ((meixnerPollaczek (lam : ℂ)
     (phi : ℂ) k).eval (x : ℂ)).re * g x * meixnerPollaczekWeight lam phi x) * t ^ k) (∫ x : ℝ, (‖1
     - (t : ℂ) * expC (I * (phi : ℂ))‖ ^ (-2 * lam) * expR (-2 * (1 - (t : ℂ) * expC (I * (phi :
     ℂ))).arg * x)) * g x * meixnerPollaczekWeight lam phi x) := by
-  let P : ℕ → ℝ → ℝ := fun k x ↦ ((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) k).eval (x : ℂ)).re
+  let P : ℕ → ℝ → ℝ := fun k x ↦ ((meixnerPollaczek (lam : ℂ) (phi : ℂ) k).eval (x : ℂ)).re
   let b : ℕ → ℝ → ℝ := fun k x ↦ ((pochR k).eval (2 * lam + 2 * |x|) / (k ! : ℝ) * |t| ^ k) * (C *
     expR (c * |x|) * meixnerPollaczekWeight lam phi x)
   have h1t : 0 < 1 - |t| := by linarith
   have hm : ∀ k : ℕ, AEStronglyMeasurable (fun x : ℝ ↦ (P k x * t ^ k) * g x *
     meixnerPollaczekWeight lam phi x) volume := fun k ↦ ((((Complex.continuous_re.comp
-    ((meixnerPollaczekPoly _ _ k).continuous.comp Complex.continuous_ofReal)).mul
+    ((meixnerPollaczek _ _ k).continuous.comp Complex.continuous_ofReal)).mul
     continuous_const).mul hgc).mul (continuous_meixnerPollaczekWeight hlam
     phi)).aestronglyMeasurable
   have hbl : ∀ k : ℕ, ∀ᵐ x : ℝ ∂volume, ‖(P k x * t ^ k) * g x * meixnerPollaczekWeight lam phi x‖
@@ -1206,15 +1171,15 @@ private lemma integral_mp_genFun_mul {lam phi r s : ℝ} (hlam : 0 < lam) (hphi 
     _ = 2 * π * Real.Gamma (2 * lam) * ((2 * Real.sin phi) ^ (2 * lam))⁻¹ * ((1 - r * s) ^ (2 *
       lam))⁻¹ := by rw [hcb, mul_inv]; ring
 
-/-- **Continuous orthogonality and squared norm** of `meixnerPollaczekPoly`: for `0 < lam`, `phi ∈
+/-- **Continuous orthogonality and squared norm** of `meixnerPollaczek`: for `0 < lam`, `phi ∈
 (0, π)`, and `m n : ℕ`, `∫ x : ℝ, P_m^(lam)(x; phi) * P_n^(lam)(x; phi) * w(x; lam, phi) = if m =
 n then 2 * π * Γ(n + 2 * lam) / ((2 * sin phi) ^ (2 * lam) * n!) else 0`. -/
-theorem integral_meixnerPollaczekPoly_mul {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo 0
-    Real.pi) (m n : ℕ) : ∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) *
-    (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) * (meixnerPollaczekWeight lam phi x
+theorem integral_meixnerPollaczek_mul {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo 0
+    Real.pi) (m n : ℕ) : ∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) *
+    (meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) * (meixnerPollaczekWeight lam phi x
     : ℂ) = if m = n then ((2 * Real.pi * Real.Gamma ((n : ℝ) + 2 * lam) / ((2 * Real.sin phi) ^ (2
     * lam) * (n ! : ℝ)) : ℝ) : ℂ) else 0 := by
-  let P : ℕ → ℝ → ℝ := fun k x ↦ ((meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) k).eval (x : ℂ)).re
+  let P : ℕ → ℝ → ℝ := fun k x ↦ ((meixnerPollaczek (lam : ℂ) (phi : ℂ) k).eval (x : ℂ)).re
   let u : ℝ → ℂ := fun t ↦ 1 - (t : ℂ) * expC (I * (phi : ℂ))
   let G : ℝ → ℝ → ℝ := fun t x ↦ ‖u t‖ ^ (-2 * lam) * expR (-2 * (u t).arg * x)
   let η₀ : ℝ := π - |2 * phi - π|; have hη₀ : 0 < η₀ := sub_pos.mpr (abs_two_sub_pi_lt hphi)
@@ -1264,7 +1229,7 @@ theorem integral_meixnerPollaczekPoly_mul {lam phi : ℝ} (hlam : 0 < lam) (hphi
       obtain ⟨hsh, _, hsl⟩ := hδ (by simpa [Real.dist_eq] using hs); obtain ⟨Cj, hCj⟩ := hP_exp j
       have ha := hasSum_int_mp_mul (t := s) (c := η₀ / 3) (g := P j) hlam (by linarith) (by
         change (-2 * Real.log (1 - |s|)) + η₀ / 3 < η₀; linarith) (Complex.continuous_re.comp
-        ((meixnerPollaczekPoly _ _ j).continuous.comp Complex.continuous_ofReal)) hCj
+        ((meixnerPollaczek _ _ j).continuous.comp Complex.continuous_ofReal)) hCj
       have hl : (∫ x : ℝ, G s x * P j x * meixnerPollaczekWeight lam phi x) = J_s j s :=
         integral_congr_ae (Eventually.of_forall fun x ↦ by dsimp only [G, u]; ring)
       rw [show (∫ x : ℝ, (‖1 - (s : ℂ) * expC (I * (phi : ℂ))‖ ^ (-2 * lam) * expR (-2 * (1 - (s :
@@ -1307,13 +1272,13 @@ theorem integral_meixnerPollaczekPoly_mul {lam phi : ℝ} (hlam : 0 < lam) (hphi
         by_cases hmk : m = k <;> simp [hmk, Ne.symm]) n
   have hpi : Integrable (fun x : ℝ ↦ P m x * P n x * meixnerPollaczekWeight lam phi x) :=
     (Complex.reCLM.integrable_comp (integrable_poly_mul_meixnerPollaczekWeight hlam hphi
-    (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m * meixnerPollaczekPoly (lam : ℂ) (phi : ℂ)
+    (meixnerPollaczek (lam : ℂ) (phi : ℂ) m * meixnerPollaczek (lam : ℂ) (phi : ℂ)
     n))).congr (Eventually.of_forall fun x ↦ by
       dsimp only [Function.comp_def, Complex.reCLM_apply]
       rw [eval_mul, mp_ofReal_eq_re lam phi x m, mp_ofReal_eq_re lam phi x n, ←
         Complex.ofReal_mul, ← Complex.ofReal_mul, Complex.ofReal_re])
-  have hic : (∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) *
-    (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) * (meixnerPollaczekWeight lam phi x
+  have hic : (∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) *
+    (meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) * (meixnerPollaczekWeight lam phi x
     : ℂ)) = ((I_r m n : ℝ) : ℂ) := by
     change _ = Complex.ofRealCLM (I_r m n); rw [← Complex.ofRealCLM.integral_comp_comm hpi]
     refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
@@ -1334,37 +1299,60 @@ theorem integral_meixnerPollaczekPoly_mul {lam phi : ℝ} (hlam : 0 < lam) (hphi
     have hmf : (m ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero; field_simp [hd1, hmf]
   · simp
 
+/-- Compatibility wrapper for `integral_meixnerPollaczek_mul` using `meixnerPollaczekPoly`. -/
+theorem integral_meixnerPollaczekPoly_mul {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo 0
+    Real.pi) (m n : ℕ) : ∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) m).eval (x : ℂ) *
+    (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) * (meixnerPollaczekWeight lam phi x
+    : ℂ) = if m = n then ((2 * Real.pi * Real.Gamma ((n : ℝ) + 2 * lam) / ((2 * Real.sin phi) ^ (2
+    * lam) * (n ! : ℝ)) : ℝ) : ℂ) else 0 :=
+  integral_meixnerPollaczek_mul hlam hphi m n
+
 /-- Distinct Meixner–Pollaczek polynomials (`m ≠ n`) are orthogonal with respect to
 `meixnerPollaczekWeight lam phi` on `ℝ` for `0 < lam` and `phi ∈ (0, π)`. -/
+theorem integral_meixnerPollaczek_mul_of_ne {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈
+    Set.Ioo 0 Real.pi) {m n : ℕ} (hmn : m ≠ n) : ∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi :
+    ℂ) m).eval (x : ℂ) * (meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) *
+    (meixnerPollaczekWeight lam phi x : ℂ) = 0 := by
+  rw [integral_meixnerPollaczek_mul hlam hphi m n, ite_eq_right_iff.mpr fun h ↦ absurd h hmn]
+
+/-- Compatibility wrapper for `integral_meixnerPollaczek_mul_of_ne` using
+`meixnerPollaczekPoly`. -/
 theorem integral_meixnerPollaczekPoly_mul_of_ne {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈
     Set.Ioo 0 Real.pi) {m n : ℕ} (hmn : m ≠ n) : ∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi :
     ℂ) m).eval (x : ℂ) * (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) *
-    (meixnerPollaczekWeight lam phi x : ℂ) = 0 := by
-  rw [integral_meixnerPollaczekPoly_mul hlam hphi m n, ite_eq_right_iff.mpr fun h ↦ absurd h hmn]
+    (meixnerPollaczekWeight lam phi x : ℂ) = 0 :=
+  integral_meixnerPollaczek_mul_of_ne hlam hphi hmn
 
-/-- Exact squared-integral norm of `meixnerPollaczekPoly` against `meixnerPollaczekWeight lam phi`
+/-- Exact squared-integral norm of `meixnerPollaczek` against `meixnerPollaczekWeight lam phi`
 on `ℝ` for `0 < lam` and `phi ∈ (0, π)`. -/
+theorem integral_meixnerPollaczek_sq {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo 0
+    Real.pi) (n : ℕ) : ∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) ^ 2 *
+    (meixnerPollaczekWeight lam phi x : ℂ) = ((2 * Real.pi * Real.Gamma ((n : ℝ) + 2 * lam) / ((2
+    * Real.sin phi) ^ (2 * lam) * (n ! : ℝ)) : ℝ) : ℂ) := by
+  simpa only [sq, ite_true] using integral_meixnerPollaczek_mul hlam hphi n n
+
+/-- Compatibility wrapper for `integral_meixnerPollaczek_sq` using `meixnerPollaczekPoly`. -/
 theorem integral_meixnerPollaczekPoly_sq {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo 0
     Real.pi) (n : ℕ) : ∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) ^ 2 *
     (meixnerPollaczekWeight lam phi x : ℂ) = ((2 * Real.pi * Real.Gamma ((n : ℝ) + 2 * lam) / ((2
-    * Real.sin phi) ^ (2 * lam) * (n ! : ℝ)) : ℝ) : ℂ) := by
-  simpa only [sq, ite_true] using integral_meixnerPollaczekPoly_mul hlam hphi n n
+    * Real.sin phi) ^ (2 * lam) * (n ! : ℝ)) : ℝ) : ℂ) :=
+  integral_meixnerPollaczek_sq hlam hphi n
 
-/-- Real `L²` norm-squared evaluation for `meixnerPollaczekPoly` against `meixnerPollaczekWeight
+/-- Real `L²` norm-squared evaluation for `meixnerPollaczek` against `meixnerPollaczekWeight
 lam phi` on `ℝ` for `0 < lam` and `phi ∈ (0, π)`. -/
-theorem integral_norm_sq_meixnerPollaczekPoly {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo
-    0 Real.pi) (n : ℕ) : ∫ x : ℝ, ‖(meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ)‖ ^ 2
+theorem integral_norm_sq_meixnerPollaczek {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo
+    0 Real.pi) (n : ℕ) : ∫ x : ℝ, ‖(meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ)‖ ^ 2
     * meixnerPollaczekWeight lam phi x = 2 * Real.pi * Real.Gamma ((n : ℝ) + 2 * lam) / ((2 *
     Real.sin phi) ^ (2 * lam) * (n ! : ℝ)) := by
-  have hsq := congrArg Complex.re (integral_meixnerPollaczekPoly_sq hlam hphi n)
+  have hsq := congrArg Complex.re (integral_meixnerPollaczek_sq hlam hphi n)
   rw [Complex.ofReal_re] at hsq
   have hcm := Complex.reCLM.integral_comp_comm (integrable_poly_mul_meixnerPollaczekWeight hlam
-    hphi (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n ^ 2))
-  have hlhs : (∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) ^ 2 *
-    (meixnerPollaczekWeight lam phi x : ℂ)).re = ∫ x : ℝ, ‖(meixnerPollaczekPoly (lam : ℂ) (phi :
+    hphi (meixnerPollaczek (lam : ℂ) (phi : ℂ) n ^ 2))
+  have hlhs : (∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) ^ 2 *
+    (meixnerPollaczekWeight lam phi x : ℂ)).re = ∫ x : ℝ, ‖(meixnerPollaczek (lam : ℂ) (phi :
     ℂ) n).eval (x : ℂ)‖ ^ 2 * meixnerPollaczekWeight lam phi x := by
-    have he1 : (∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) ^ 2 *
-      (meixnerPollaczekWeight lam phi x : ℂ)) = ∫ x : ℝ, (meixnerPollaczekPoly (lam : ℂ) (phi : ℂ)
+    have he1 : (∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi : ℂ) n).eval (x : ℂ) ^ 2 *
+      (meixnerPollaczekWeight lam phi x : ℂ)) = ∫ x : ℝ, (meixnerPollaczek (lam : ℂ) (phi : ℂ)
       n ^ 2).eval (x : ℂ) * (meixnerPollaczekWeight lam phi x : ℂ) := integral_congr_ae
       (Eventually.of_forall fun x ↦ by dsimp only; rw [eval_pow])
     rw [he1, ← Complex.reCLM_apply, ← hcm]
@@ -1374,29 +1362,35 @@ theorem integral_norm_sq_meixnerPollaczekPoly {lam phi : ℝ} (hlam : 0 < lam) (
       Complex.ofReal_re, Complex.norm_real, Real.norm_eq_abs, sq_abs]
   exact hlhs.symm.trans hsq
 
+/-- Compatibility wrapper for `integral_norm_sq_meixnerPollaczek` using
+`meixnerPollaczekPoly`. -/
+theorem integral_norm_sq_meixnerPollaczekPoly {lam phi : ℝ} (hlam : 0 < lam) (hphi : phi ∈ Set.Ioo
+    0 Real.pi) (n : ℕ) : ∫ x : ℝ, ‖(meixnerPollaczekPoly (lam : ℂ) (phi : ℂ) n).eval (x : ℂ)‖ ^ 2
+    * meixnerPollaczekWeight lam phi x = 2 * Real.pi * Real.Gamma ((n : ℝ) + 2 * lam) / ((2 *
+    Real.sin phi) ^ (2 * lam) * (n ! : ℝ)) :=
+  integral_norm_sq_meixnerPollaczek hlam hphi n
+
 /-! ### Section 4: Concrete Evaluation Witnesses -/
 /-- Concrete polynomial witness at `lam = 1`, `phi = π / 2`, `n = 1`: `P₁⁽¹⁾(X; π/2) = 2 * X`. -/
-theorem meixnerPollaczekPoly_witness_one :
-    meixnerPollaczekPoly 1 ((Real.pi / 2 : ℝ) : ℂ) 1 = 2 * X := by
-  rw [meixnerPollaczekPoly_one, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two,
+example : meixnerPollaczek 1 ((Real.pi / 2 : ℝ) : ℂ) 1 = 2 * X := by
+  rw [meixnerPollaczek_one, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two,
     Real.sin_pi_div_two]; simp [map_ofNat]
 
 /-- Concrete weight-integral witness at `lam = 1`, `phi = π / 2`: `∫ x : ℝ, meixnerPollaczekWeight
 1 (π / 2) x = π / 2`. -/
-theorem integral_meixnerPollaczekWeight_witness : ∫ x : ℝ, meixnerPollaczekWeight 1 (Real.pi / 2)
-    x = Real.pi / 2 := by
+example : ∫ x : ℝ, meixnerPollaczekWeight 1 (Real.pi / 2) x = Real.pi / 2 := by
   rw [integral_meixnerPollaczekWeight one_pos ⟨by positivity, by linarith [Real.pi_pos]⟩,
     Real.sin_pi_div_two]; norm_num [Real.Gamma_two]; ring
 
 /-- Concrete squared-norm witness at `lam = 1`, `phi = π / 2`, `n = 1`: `∫ x : ℝ, P_1^(1)(x; π /
 2) ^ 2 * meixnerPollaczekWeight 1 (π / 2) x = π`. -/
-theorem integral_meixnerPollaczekPoly_sq_witness :
-    ∫ x : ℝ, (meixnerPollaczekPoly 1 ((Real.pi / 2 : ℝ) : ℂ) 1).eval (x : ℂ) ^ 2 *
+example :
+    ∫ x : ℝ, (meixnerPollaczek 1 ((Real.pi / 2 : ℝ) : ℂ) 1).eval (x : ℂ) ^ 2 *
       (meixnerPollaczekWeight 1 (Real.pi / 2) x : ℂ) = (Real.pi : ℂ) := by
   have hphi : π / 2 ∈ Set.Ioo 0 π := ⟨by positivity, by linarith [Real.pi_pos]⟩
   have hG3 : Real.Gamma 3 = 2 := by
     rw [show (3 : ℝ) = 2 + 1 by norm_num, Real.Gamma_add_one two_ne_zero, Real.Gamma_two]; ring
-  have h := integral_meixnerPollaczekPoly_sq (lam := 1) one_pos hphi 1
+  have h := integral_meixnerPollaczek_sq (lam := 1) one_pos hphi 1
   rw [Complex.ofReal_one] at h; rw [h, Real.sin_pi_div_two]; congr 1; norm_num [hG3]; ring
 
 end Polynomial

@@ -1107,7 +1107,7 @@ private noncomputable def dartToFree {G T : SimpleGraph V} {u v : V} (h : G.Adj 
     FreeGroup ((G.coTree T).edgeSet) := by
   classical exact if hT : T.Adj u v then 1 else
     let e : (G.coTree T).edgeSet := ⟨s(u, v), (coTree_adj G T u v).mpr ⟨h, hT⟩⟩
-    if u = e.1.out.1 then FreeGroup.of e else (FreeGroup.of e)⁻¹
+    if u = e.val.out.1 then FreeGroup.of e else (FreeGroup.of e)⁻¹
 
 private lemma dartToFree_of_tree {G T : SimpleGraph V} {u v : V} (h : G.Adj u v) (hT : T.Adj u v) :
     dartToFree (T := T) h = 1 := by classical simp [dartToFree, hT]
@@ -1122,10 +1122,10 @@ private lemma dartToFree_mul_symm {G T : SimpleGraph V} {u v : V} (h : G.Adj u v
     let e' : (G.coTree T).edgeSet := ⟨s(v, u), (coTree_adj G T v u).mpr ⟨h.symm, hT'⟩⟩
     have he_eq : e = e' := Subtype.ext Sym2.eq_swap
     simp only [dartToFree, hT, hT', ↓reduceDIte]
-    change (if u = e.1.out.1 then FreeGroup.of e else (FreeGroup.of e)⁻¹) *
-      (if v = e'.1.out.1 then FreeGroup.of e' else (FreeGroup.of e')⁻¹) = 1
+    change (if u = e.val.out.1 then FreeGroup.of e else (FreeGroup.of e)⁻¹) *
+      (if v = e'.val.out.1 then FreeGroup.of e' else (FreeGroup.of e')⁻¹) = 1
     simp only [← he_eq]
-    rcases Sym2.eq_iff.mp (Sym2.mk_fst_out_snd_out e.1) with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
+    rcases Sym2.eq_iff.mp (Sym2.mk_fst_out_snd_out e.val) with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
       simp [h1, h.ne, h.ne.symm]
 
 private noncomputable def walkToFree {G T : SimpleGraph V} :
@@ -1174,10 +1174,10 @@ private lemma toFreeFun_mk (G T : SimpleGraph V) {x : V} (w : G.Walk x x) :
 
 private noncomputable def chordLoop {G T : SimpleGraph V} (hTG : T ≤ G) (hT : T.IsTree)
     (x : V) (e : (G.coTree T).edgeSet) : G.Walk x x :=
-  have he : (G.coTree T).Adj e.1.out.1 e.1.out.2 := by
-    rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]; exact e.2
-  ((hT.uniquePath x e.1.out.1).mapLe hTG).append
-    (.cons he.1 ((hT.uniquePath x e.1.out.2).mapLe hTG).reverse)
+  have he : (G.coTree T).Adj e.val.out.1 e.val.out.2 := by
+    rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]; exact e.property
+  ((hT.uniquePath x e.val.out.1).mapLe hTG).append
+    (.cons he.1 ((hT.uniquePath x e.val.out.2).mapLe hTG).reverse)
 
 private lemma chordLoop_eq {G T : SimpleGraph V} (hTG : T ≤ G) (hT : T.IsTree)
     {x u v a z : V} (hu : u = a) (hv : v = z) (hadj : G.Adj u v) (h : G.Adj a z) :
@@ -1223,9 +1223,9 @@ noncomputable def RelFundamentalGroup.coTreeMulEquiv {G T : SimpleGraph V}
               (D := fun _ ↦ False) (Hom.ofLE hTG) fun _ hc ↦ hc.elim
             simpa [Walk.map_append, Walk.mapLe, Walk.reverse_mapLe] using hG.symm
           · let e : (G.coTree T).edgeSet := ⟨s(a, z), (coTree_adj G T a z).mpr ⟨h, hTadj⟩⟩
-            have hout : s(e.1.out.1, e.1.out.2) = s(a, z) := Sym2.mk_fst_out_snd_out _
+            have hout : s(e.val.out.1, e.val.out.2) = s(a, z) := Sym2.mk_fst_out_snd_out _
             simp only [dartToFree, hTadj, ↓reduceDIte]; split_ifs with ha
-            · have hz : z = e.1.out.2 := (Sym2.eq_iff.mp hout).elim
+            · have hz : z = e.val.out.2 := (Sym2.eq_iff.mp hout).elim
                 (fun h' ↦ h'.2.symm) fun h' ↦ (h.ne (ha.trans h'.1)).elim
               change fromFree (FreeGroup.of e) = _; dsimp only [fromFree]
               rw [FreeGroup.lift_apply_of]
@@ -1246,17 +1246,17 @@ noncomputable def RelFundamentalGroup.coTreeMulEquiv {G T : SimpleGraph V}
         simpa [← Walk.append_assoc, Walk.cons_append] using hcan
     simpa [hto_mk, hT.uniquePath_self, Walk.mapLe] using hwalk w
   · ext e
-    have he : (G.coTree T).Adj e.1.out.1 e.1.out.2 := by
-      rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]; exact e.2
-    have hnotT : ¬T.Adj e.1.out.1 e.1.out.2 := ((coTree_adj G T _ _).mp he).2
+    have he : (G.coTree T).Adj e.val.out.1 e.val.out.2 := by
+      rw [← mem_edgeSet, Sym2.mk_fst_out_snd_out]; exact e.property
+    have hnotT : ¬T.Adj e.val.out.1 e.val.out.2 := ((coTree_adj G T _ _).mp he).2
     have hd : dartToFree (T := T) he.1 = FreeGroup.of e := by
       classical
       let e' : (G.coTree T).edgeSet :=
-        ⟨s(e.1.out.1, e.1.out.2), (coTree_adj G T _ _).mpr ⟨he.1, hnotT⟩⟩
-      have he_eq : e' = e := Subtype.ext (Sym2.mk_fst_out_snd_out e.1)
+        ⟨s(e.val.out.1, e.val.out.2), (coTree_adj G T _ _).mpr ⟨he.1, hnotT⟩⟩
+      have he_eq : e' = e := Subtype.ext (Sym2.mk_fst_out_snd_out e.val)
       simp only [dartToFree, hnotT, ↓reduceDIte]
-      change (if e.1.out.1 = e'.1.out.1 then FreeGroup.of e' else (FreeGroup.of e')⁻¹) = _
-      simp [congrArg (fun z : (G.coTree T).edgeSet ↦ z.1.out.1) he_eq.symm, he_eq]
+      change (if e.val.out.1 = e'.val.out.1 then FreeGroup.of e' else (FreeGroup.of e')⁻¹) = _
+      simp [congrArg (fun z : (G.coTree T).edgeSet ↦ z.val.out.1) he_eq.symm, he_eq]
     rw [MonoidHom.comp_apply]; dsimp only [fromFree]; rw [FreeGroup.lift_apply_of, hto_mk]
     simp only [chordLoop, walkToFree_append, walkToFree, walkToFree_reverse, walkToFree_mapLe,
       inv_one, one_mul, mul_one, hd, MonoidHom.id_apply]

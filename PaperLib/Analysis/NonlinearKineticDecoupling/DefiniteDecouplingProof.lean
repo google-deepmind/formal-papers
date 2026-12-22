@@ -503,7 +503,7 @@ private lemma posDef_single_cell_decoupling {m : ℕ} (hm : 1 ≤ m) {ε p M A K
   intro M₁ lam₀
   by_cases h𝓣j_empty : 𝓣_j = ∅
   · rw [h𝓣j_empty, Finset.sum_empty, eLpNorm_zero]; exact bot_le
-  obtain ⟨c_star, hc_star⟩ := Finset.nonempty_iff_ne_empty.mpr h𝓣j_empty
+  obtain ⟨c_star, hc_star⟩ := Finset.ne_empty_iff_nonempty.mp h𝓣j_empty
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
   have hp0 : 0 < p := by linarith
   have hp1 : 1 ≤ p := by linarith
@@ -728,7 +728,7 @@ private lemma posDef_single_cell_decoupling {m : ℕ} (hm : 1 ≤ m) {ε p M A K
     · simp only [F_τ, hF, Finset.card_empty, Nat.cast_zero]
       exact mul_nonneg (pow_nonneg (by linarith [Real.sqrt_nonneg (m : ℝ)]) m)
         (pow_nonneg (inv_nonneg.mpr hlam₀_pos.le) m)
-    obtain ⟨c₀, hc₀⟩ := Finset.nonempty_iff_ne_empty.mpr hF
+    obtain ⟨c₀, hc₀⟩ := Finset.ne_empty_iff_nonempty.mp hF
     have hc₀_Tj : c₀ ∈ 𝓣_j := (Finset.mem_filter.mp hc₀).1
     have hc₀_τ : τ_map c₀ = τ := (Finset.mem_filter.mp hc₀).2
     obtain ⟨x₀, hx₀_inter, _, hx₀_τ⟩ := hτ_map c₀ hc₀_Tj

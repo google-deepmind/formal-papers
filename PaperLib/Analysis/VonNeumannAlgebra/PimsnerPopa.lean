@@ -42,6 +42,12 @@ quasi-bases on $M_n(\mathbb{C})$ and $M_2(\mathbb{C})$.
   `Matrix.isRightQuasiBasis_diagonalQuasiBasis_and_span_eq_top`: scaled matrix-unit quasi-bases of
   index $n^2$ on $M_n(\mathbb{C})$ and index-$2$ diagonal quasi-basis on $D_2(\mathbb{C}) \subseteq
   M_2(\mathbb{C})$.
+
+## References
+
+* Indrajit Ghosh, Sumit Kumar, *Kadison-Kastler Distance and Interior Angle for Masas:
+  Connections with Entropy and Probabilistic Index*, arXiv:2609.38206 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -265,9 +271,9 @@ theorem basicConstructionSpan_eq_adjoin_of_sum_eq_one (hbc : N.IsBasicConstructi
     rintro _ ⟨x, y, rfl⟩
     exact (StarAlgebra.adjoin ℂ ((M : Set M₁) ∪ {e₁})).mul_mem
       ((StarAlgebra.adjoin ℂ ((M : Set M₁) ∪ {e₁})).mul_mem
-        (StarAlgebra.subset_adjoin ℂ _ (Or.inl x.2))
+        (StarAlgebra.subset_adjoin ℂ _ (Or.inl x.property))
         (StarAlgebra.subset_adjoin ℂ _ (Or.inr rfl)))
-      (StarAlgebra.subset_adjoin ℂ _ (Or.inl y.2))
+      (StarAlgebra.subset_adjoin ℂ _ (Or.inl y.property))
   · refine StarAlgebra.adjoin_le ?_
     rintro z (hzM | rfl)
     · rw [SetLike.mem_coe, hS_mem]
@@ -349,7 +355,7 @@ theorem sum_dualQuasiBasis_mul_expectation (hbc : N.IsBasicConstruction M E e₁
               rw [hbc.covariance_left (star (u j) * a)]
         rw [dualQuasiBasis_apply, star_smul, Complex.star_def, Complex.conj_ofReal,
           smul_mul_assoc ((Real.sqrt β : ℝ) : ℂ) (star ((u j : M₁) * e₁)), map_smul, harg,
-          hEM.map_mul_proj_mul (E (star (u j) * a)).2 b.2, smul_smul, smul_mul_assoc,
+          hEM.map_mul_proj_mul (E (star (u j) * a)).property b.property, smul_smul, smul_mul_assoc,
           mul_smul_comm, smul_smul, hsq_inv, one_smul]
         rw [mul_assoc (u j : M₁) e₁, ← mul_assoc e₁, ← hbc.covariance_right (star (u j) * a)]
         simp only [MulMemClass.coe_mul, mul_assoc]
@@ -397,7 +403,7 @@ theorem exists_basicConstructionSpan_ne_top_and_not_isRightQuasiBasis :
   let u : Fin 1 → B := fun _ ↦ 1
   refine ⟨B, B, LinearMap.id, 1, E_M, u, ?_, ?_, fun x ↦ by simp [u], by simp [u], ?_, ?_⟩
   · exact ⟨le_rfl, StarSubalgebra.isConditionalExpectation_iff _ _ |>.mpr
-      ⟨rfl, fun x ↦ x.2, fun _ ↦ rfl, fun _ _ _ _ _ ↦ rfl⟩,
+      ⟨rfl, fun x ↦ x.property, fun _ ↦ rfl, fun _ _ _ _ _ ↦ rfl⟩,
       ⟨mul_one 1, star_one _⟩, fun a _ ↦ by simp, fun x ↦ by simp,
       fun x hx ↦ Subtype.ext (by simpa using hx)⟩
   · refine StarSubalgebra.isMarkovPullDown_iff _ _ _ _ |>.mpr
@@ -417,7 +423,7 @@ theorem exists_basicConstructionSpan_ne_top_and_not_isRightQuasiBasis :
     have hle : B.basicConstructionSpan 1 ≤ B.toSubmodule := by
       rw [StarSubalgebra.basicConstructionSpan_def, Submodule.span_le]
       rintro _ ⟨x, y, rfl⟩
-      simpa using mul_mem x.2 y.2
+      simpa using mul_mem x.property y.property
     rcases StarSubalgebra.mem_bot.mp (hle (htop ▸ Submodule.mem_top : ((1 : ℂ), (0 : ℂ)) ∈ _)) with
       ⟨c, hc⟩
     exact one_ne_zero ((by simpa using congrArg Prod.fst hc : c = 1).symm.trans

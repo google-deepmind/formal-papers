@@ -10,7 +10,7 @@ import Mathlib.Analysis.Fourier.PoissonSummation
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Sinc Quadrature on Horizontal Analytic Strips and the Balakrishnan Resolvent Kernel
@@ -231,7 +231,7 @@ private lemma summable_exp_neg_mul {a : ℝ} (ha : 0 < a) :
     Summable (fun j : ℕ ↦ Real.exp (-a * (j : ℝ))) :=
   (summable_geometric_of_lt_one (Real.exp_pos _).le
     (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ha))).congr fun j ↦ by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Every function satisfying `HasBiExpStripDecay g d α_neg α_pos C` with $0 \le d$, $\alpha_- > 0$,
 and $\alpha_+ > 0$ has summable grid samples $l \mapsto g(l k)$ for every $k > 0$. -/
@@ -434,7 +434,7 @@ private lemma hasSum_exp_neg_two_pi_mul_div {y k : ℝ} (hy : 0 < y) (hk : 0 < k
     rw [show -2 * Real.pi * y / k = -(2 * Real.pi * y / k) by ring]
     exact neg_lt_zero.mpr (by positivity))
   have h_eq : (fun j : ℕ ↦ Real.exp (-2 * Real.pi * (j + 1 : ℕ) * y / k)) = fun j ↦ r * r ^ j := by
-    ext j; dsimp [r]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
+    ext j; dsimp [r]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast; ring
   have h_val : r * (1 - r)⁻¹ = Real.exp (-Real.pi * y / k) / (2 * Real.sinh (Real.pi * y / k)) := by
     dsimp [r]; rw [← div_eq_mul_inv, Real.sinh_eq]
     have hyk : 0 < Real.pi * y / k := by positivity
@@ -514,9 +514,10 @@ private lemma norm_integral_sub_sincQuadInf_le_substrip {g : ℂ → ℂ} {d α_
     (locally_summable_biExp_rescale hg hd0 hα_neg hα_pos hC hk) h_fsum 0
   have h_lhs : (∑' n : ℤ, f (0 + (n : ℝ))) = (k : ℂ) * ∑' l : ℤ, g (l * k) := by
     simp only [zero_add, f, ContinuousMap.coe_mk, tsum_mul_left, ofReal_intCast]
-  have h_rhs : (∑' n : ℤ, 𝓕 (f : ℝ → ℂ) n * fourier n ((0 : ℝ) : UnitAddCircle)) =
+  have h_rhs : (∑' n : ℤ, 𝓕 (f : ℝ → ℂ) n * AddCircle.fourier n ((0 : ℝ) : UnitAddCircle)) =
       ∑' n : ℤ, 𝓕 (f : ℝ → ℂ) n := tsum_congr fun n ↦ by
-    rw [show ((0 : ℝ) : UnitAddCircle) = 0 from QuotientAddGroup.mk_zero _, fourier_eval_zero,
+    rw [show ((0 : ℝ) : UnitAddCircle) =
+      0 from QuotientAddGroup.mk_zero _, AddCircle.fourier_eval_zero,
       mul_one]
   have h_zero : 𝓕 (f : ℝ → ℂ) ((0 : ℤ) : ℝ) = ∫ x : ℝ, g x := by
     rw [Int.cast_zero, show (f : ℝ → ℂ) = fun u : ℝ ↦ (k : ℂ) * g (u * k) from rfl,
@@ -1054,7 +1055,7 @@ private lemma exp_div_two_sinh_pi_half_le {k k₀ : ℝ} (hk0 : 0 < k) (hkk₀ :
     exact neg_lt_zero.mpr (by positivity))
   have h_geom := ((hasSum_geometric_of_lt_one (Real.exp_pos _).le hr1).mul_left r).congr_fun
     fun j : ℕ ↦ (show Real.exp (-2 * Real.pi * (j + 1 : ℕ) * (Real.pi / 2) / k) = r * r ^ j by
-      dsimp [r]; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring)
+      dsimp [r]; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast; ring)
   rw [← h_eq, h_geom.tsum_eq, ← div_eq_mul_inv]
   have hexp_le : r ≤ Real.exp (-Real.pi ^ 2 / k₀) := Real.exp_le_exp.mpr (by
     rw [show -Real.pi ^ 2 / k = -(Real.pi ^ 2 / k) by ring,

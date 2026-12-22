@@ -44,6 +44,11 @@ the negative infinitesimal generator $-G$ to be sectorial of angle $\pi/2 - \alp
   `hasGrowthBound_unitaryPhaseSemigroup`, `isSectorialOfAngle_unitaryPhaseSemigroup_pi_div_two`,
   `not_isSectorialOfAngle_unitaryPhaseSemigroup`, and
   `not_isBoundedAnalyticExtension_unitaryPhaseSemigroup`.
+
+## References
+
+* Anna Muranova, *$m$-sectorial discrete Laplacians and recurrence of complex-weighted graphs*,
+  arXiv:2606.16554 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,8 +213,8 @@ theorem resolvent_neg_complexGenerator_apply_eq_neg_integral
       -∫ t in Set.Ioi (0 : ℝ), Complex.exp (z * (t : ℂ)) • S.realOperator t x := by
   have hzre : 0 < (-z).re := by
     rw [Complex.neg_re, neg_pos]; exact notMem_closedSector_pi_div_two_iff.mp hz
-  have hmem : -z ∈ (S.complexGenerator hS).resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb hzre
+  have hmem : -z ∈ (S.complexGenerator hS).continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb hzre
   have hneg : (-S.complexGenerator hS).resolvent z = -(S.complexGenerator hS).resolvent (-z) := by
     simpa only [neg_neg] using LinearPMap.resolvent_neg hmem
   rw [hneg, _root_.neg_apply,
@@ -224,14 +229,15 @@ theorem isSectorialOfAngle_neg_complexGenerator_pi_div_two
     (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M) :
     (-S.complexGenerator hS).IsSectorialOfAngle (Real.pi / 2) := by
-  have hres_of_re : ∀ z : ℂ, z.re < 0 → z ∈ (-S.complexGenerator hS).resolventSet := by
+  have hres_of_re :
+      ∀ z : ℂ, z.re < 0 → z ∈ (-S.complexGenerator hS).continuousResolventSet := by
     intro z hz
-    have hmem : -z ∈ (S.complexGenerator hS).resolventSet :=
-      S.mem_resolventSet_complexGenerator hS hb (by simpa [Complex.neg_re] using hz)
-    simpa only [neg_neg] using LinearPMap.mem_resolventSet_neg_iff.mpr hmem
+    have hmem : -z ∈ (S.complexGenerator hS).continuousResolventSet :=
+      S.mem_continuousResolventSet_complexGenerator hS hb (by simpa [Complex.neg_re] using hz)
+    simpa only [neg_neg] using LinearPMap.mem_continuousResolventSet_neg_iff.mpr hmem
   rw [LinearPMap.isSectorialOfAngle_iff]
   refine ⟨by positivity, by linarith [Real.pi_pos],
-    LinearPMap.isClosed_of_mem_resolventSet (hres_of_re (-1) (by simp)),
+    LinearPMap.isClosed_of_mem_continuousResolventSet (hres_of_re (-1) (by simp)),
     by simpa only [LinearPMap.neg_domain, S.complexGenerator_domain hS] using
       S.dense_complexDomain hS,
     fun z hz ↦ by
@@ -254,7 +260,7 @@ theorem isSectorialOfAngle_neg_complexGenerator_pi_div_two
   have hnorm_res : ‖(-S.complexGenerator hS).resolvent z‖ ≤ M / (-z).re := by
     rw [show (-S.complexGenerator hS).resolvent z = -(S.complexGenerator hS).resolvent (-z) by
       simpa only [neg_neg] using LinearPMap.resolvent_neg
-        (S.mem_resolventSet_complexGenerator hS hb hre_neg), norm_neg]
+        (S.mem_continuousResolventSet_complexGenerator hS hb hre_neg), norm_neg]
     simpa only [sub_zero] using S.norm_resolvent_complexGenerator_le hS hb hre_neg
   have hre_lb : (-Real.cos θ) * ‖z‖ ≤ (-z).re := by
     rw [Complex.neg_re, ← Complex.norm_mul_cos_arg z]; nlinarith [norm_nonneg z]
@@ -840,7 +846,7 @@ private lemma isResolventAt_rotLaplaceOp
     change ((-1 : ℂ) * Complex.exp ((β : ℂ) * Complex.I)).re < 0
     rw [neg_one_mul, Complex.neg_re, Complex.exp_ofReal_mul_I_re, neg_lt_zero, ← Real.cos_abs]
     exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg β, Real.pi_pos], hβ.trans hα⟩
-  have hm1_res : (-1 : ℂ) ∈ A.resolventSet := by
+  have hm1_res : (-1 : ℂ) ∈ A.continuousResolventSet := by
     simpa only [Complex.ofReal_one] using hA_half.neg_ofReal_mem_resolventSet zero_lt_one
   let R₀ : X →L[ℂ] X := A.resolvent (-1)
   have han : AnalyticOnNhd ℂ (rotLaplaceOp T_ext β) (rotHalfPlane β) :=
@@ -895,7 +901,7 @@ private lemma resolvent_bound_on_compl_closedSector
     (hbound : ∀ w ∈ Complex.openSector α, ‖T_ext w‖ ≤ M)
     {θ : ℝ} (hθ_lo : Real.pi / 2 - α < θ) :
     ∃ K > 0, ∀ z : ℂ, z ∉ Complex.closedSector θ →
-      z ∈ (-S.complexGenerator hS).resolventSet ∧
+      z ∈ (-S.complexGenerator hS).continuousResolventSet ∧
         ‖z • (-S.complexGenerator hS).resolvent z‖ ≤ K := by
   let θ' : ℝ := min θ (Real.pi / 2)
   have hθ'_lo : Real.pi / 2 - α < θ' := lt_min hθ_lo (by linarith [hT.pos])
@@ -921,13 +927,13 @@ private lemma resolvent_bound_on_compl_closedSector
         (by linarith [hβ_lt.trans hα]) (by linarith))
   have hsolve (σ : ℝ) (hσ : |σ| < α)
       (hlb : c * ‖z‖ ≤ -(z * Complex.exp ((σ : ℂ) * Complex.I)).re) :
-      z ∈ (-S.complexGenerator hS).resolventSet ∧
+      z ∈ (-S.complexGenerator hS).continuousResolventSet ∧
         ‖z • (-S.complexGenerator hS).resolvent z‖ ≤ (M + 1) / c := by
     have hz_mem : z ∈ rotHalfPlane σ := by
       change (z * Complex.exp ((σ : ℂ) * Complex.I)).re < 0
       linarith [mul_pos hc_pos (norm_pos_iff.mpr hz0)]
     have hisres := isResolventAt_rotLaplaceOp hT hα hM hbound hσ hz_mem
-    refine ⟨hisres.mem_resolventSet, ?_⟩
+    refine ⟨hisres.mem_continuousResolventSet, ?_⟩
     rw [LinearPMap.resolvent_eq_of_isResolventAt hisres, norm_smul]
     have hmc : ‖z‖ * (M / (c * ‖z‖)) = M / c := by
       field_simp [(norm_pos_iff.mpr hz0).ne', hc_pos.ne']

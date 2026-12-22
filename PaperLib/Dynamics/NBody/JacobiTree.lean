@@ -22,6 +22,11 @@ modules, normed spaces, and inner-product spaces, building on `BinaryTreeShape` 
   `sum_norm_sq_div_two_mul_mass_eq_jacobi`, `prod_jacobiReducedMass`, `treeReducedMass`,
   `smithReducedMass`, `massWeightedJacobiCoord`, `massWeightedJacobiMomentum`,
   `caterpillarFourTree`, `balancedFourTree`.
+
+## References
+
+* Zhongqi Liang, Jesús Pérez-Ríos, *Classical Grand Angular Momentum in N-Body Problems*,
+  arXiv:2405.05233 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ noncomputable def leafEquivOfNodup {t : BinaryTreeShape α} (hd : t.leafLabels.N
 
 @[simp, grind =] theorem leafLabel_leafEquivOfNodup_symm {t : BinaryTreeShape α}
     (hd : t.leafLabels.Nodup) (x : {x : α // x ∈ t.leafLabels}) :
-    t.leafLabel ((t.leafEquivOfNodup hd).symm x) = x.1 :=
+    t.leafLabel ((t.leafEquivOfNodup hd).symm x) = x.val :=
   congrArg Subtype.val ((t.leafEquivOfNodup hd).apply_symm_apply x)
 
 /-- Equivalence `t.LeafNode ≃ Fin N` when `t` enumerates `Fin N` without repetition. -/

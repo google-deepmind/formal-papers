@@ -32,6 +32,9 @@ commutativity of the backward and forward Volterra integral operators, and deriv
 * W. J. Anderson, *Continuous-Time Markov Chains: An Applications-Oriented Approach*,
   Springer, 1991, Sections 2.2–2.3.
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Section 2.8.
+* R. Loeffen, P. Patie, J. Wang, *Fluctuation theory of continuous-time skip-free downward
+  Markov chains with applications to branching processes with immigration*, arXiv:2208.14425
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

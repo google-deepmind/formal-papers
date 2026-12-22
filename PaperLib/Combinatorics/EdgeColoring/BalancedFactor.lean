@@ -1,37 +1,41 @@
 module
 
+public import PaperLib.Combinatorics.EdgeColoring.BalancedMatching
 public import PaperLib.Combinatorics.SimpleGraph.HFactor
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
 
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Data.Nat.Cast.Field
 
 /-!
-# Color-Balanced Edge Labelings, Factor Deviation, and Balanced Factors
+# Factor Deviation and Balanced $K_2$-Factor Formulations
 
-This module develops subgraph color counts, balanced edge labelings, and $L^1$ factor deviation for
-`SimpleGraph.EdgeLabeling`, formulates the Pardey–Rautenbach balanced perfect matching conjecture
-in both $1$-factor and $K_2$-factor forms, and proves concrete $1$-color and $K_4$ exact-balance
-base cases and witnesses.
+This module builds on the canonical colour-balanced edge-labeling and matching-discrepancy
+framework in `PaperLib.Combinatorics.EdgeColoring.BalancedMatching` (which provides
+`SimpleGraph.EdgeLabeling.subgraphColorCount`, `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`,
+and `SimpleGraph.EdgeLabeling.PardeyRautenbachConjecture`), develops the $L^1$ color-count factor
+deviation `SimpleGraph.EdgeLabeling.factorDeviation`, bridges `1`-factors / $K_2$-factors with
+`SimpleGraph.Subgraph.IsPerfectMatching` and `matchingDiscrepancy`, derives the $1$-factor and
+$K_2$-factor equivalences of the Pardey–Rautenbach conjecture, and establishes $1$-color and
+$K_4$ exact-balance witnesses.
 
 ## Main declarations
 
-- **Subgraph color counts**: `SimpleGraph.EdgeLabeling.subgraphColorCount`,
-  `SimpleGraph.EdgeLabeling.subgraphColorCount_def`,
-  `SimpleGraph.EdgeLabeling.subgraphColorCount_eq_card_edgeFinset`,
-  `SimpleGraph.EdgeLabeling.sum_subgraphColorCount_eq_ncard`.
-- **Balanced edge labelings**: `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`,
-  `SimpleGraph.EdgeLabeling.isEdgeCountBalanced_def`,
-  `SimpleGraph.EdgeLabeling.isEdgeCountBalanced_iff`,
-  `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced.ncard_labelGraph_eq`,
-  `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced.card_mul_ncard_eq`.
-- **Factor deviation**: `SimpleGraph.EdgeLabeling.factorDeviation`,
+- **Factor deviation & matching-discrepancy bridge**:
+  `SimpleGraph.EdgeLabeling.factorDeviation`,
   `SimpleGraph.EdgeLabeling.factorDeviation_def`,
   `SimpleGraph.EdgeLabeling.factorDeviation_nonneg`,
   `SimpleGraph.EdgeLabeling.factorDeviation_eq_zero_iff`,
-  `SimpleGraph.EdgeLabeling.factorDeviation_eq_of_isSpanningHFactor`.
-- **Conjecture & witnesses**: `SimpleGraph.BalancedPerfectMatchingConjecture` (Pardey &
-  Rautenbach, *Discrete Math.* 345 (2022), 112701),
+  `SimpleGraph.EdgeLabeling.factorDeviation_eq_of_isSpanningHFactor`,
+  `SimpleGraph.EdgeLabeling.factorDeviation_spanningCoe_eq_matchingDiscrepancy`.
+- **`1`-factor / perfect-matching bridge**:
+  `SimpleGraph.Subgraph.IsPerfectMatching.isKFactor_one_spanningCoe`,
+  `SimpleGraph.isKFactor_one_iff_exists_isPerfectMatching`.
+- **Conjecture & witnesses**: `SimpleGraph.BalancedPerfectMatchingConjecture` (consolidated onto
+  `SimpleGraph.EdgeLabeling.PardeyRautenbachConjecture`; Pardey & Rautenbach,
+  *Discrete Math.* 345 (2022), 112701),
+  `SimpleGraph.balancedPerfectMatchingConjecture_iff_pardeyRautenbachConjecture`,
   `SimpleGraph.balancedPerfectMatchingConjecture_def`,
   `SimpleGraph.balancedPerfectMatchingConjecture_iff`,
   `SimpleGraph.balancedPerfectMatchingConjecture_iff_isSpanningHFactor`,
@@ -39,6 +43,15 @@ base cases and witnesses.
   `SimpleGraph.EdgeLabeling.factorDeviation_eq_zero_of_isSpanningHFactor_fin_one`,
   `SimpleGraph.exists_isKFactor_one_factorDeviation_eq_zero_fin_one`,
   `SimpleGraph.witness_balanced_top_fin_four`.
+
+## References
+
+- J. Pardey and D. Rautenbach, *Almost color-balanced perfect matchings in color-balanced complete
+  graphs*, Discrete Math. 345 (2022), no. 2, 112701.
+- L. Lovász and M. D. Plummer, *Matching Theory*, AMS Chelsea Publishing, 2009.
+- N. Alon and J. H. Spencer, *The Probabilistic Method*, 3rd ed., Wiley, 2008.
+* Agnijo Banerjee, Lawrence Hollom, *Uniformly balanced $H$-factors in multicoloured complete
+  graphs*, arXiv:2601.18789 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,103 +62,9 @@ namespace SimpleGraph
 
 namespace EdgeLabeling
 
-section BalanceAndDeviation
+section FactorDeviation
 
 variable {V W K : Type*} {G : SimpleGraph V}
-
-/-- The number of edges of `F : SimpleGraph V` assigned label `i : K` under `C : G.EdgeLabeling K`,
-defined as `(F ⊓ C.labelGraph i).edgeSet.ncard`. -/
-noncomputable def subgraphColorCount (C : G.EdgeLabeling K) (F : SimpleGraph V) (i : K) : ℕ :=
-  (F ⊓ C.labelGraph i).edgeSet.ncard
-
-/-- Definitional expansion of `SimpleGraph.EdgeLabeling.subgraphColorCount`. -/
-theorem subgraphColorCount_def (C : G.EdgeLabeling K) (F : SimpleGraph V) (i : K) :
-    C.subgraphColorCount F i = (F ⊓ C.labelGraph i).edgeSet.ncard := by
-  rfl
-
-/-- On finite edge sets, `C.subgraphColorCount F i` equals `#(F ⊓ C.labelGraph i).edgeFinset`. -/
-@[simp]
-theorem subgraphColorCount_eq_card_edgeFinset (C : G.EdgeLabeling K) (F : SimpleGraph V) (i : K)
-    [Fintype (F ⊓ C.labelGraph i).edgeSet] :
-    C.subgraphColorCount F i = #(F ⊓ C.labelGraph i).edgeFinset := by
-  rw [subgraphColorCount_def, ← coe_edgeFinset, Set.ncard_coe_finset]
-
-/-- For any spanning subgraph `F ≤ G` on a finite vertex type `V`, summing
-`C.subgraphColorCount F i` over a finite label type `K` recovers `F.edgeSet.ncard`. -/
-theorem sum_subgraphColorCount_eq_ncard [Finite V] [Fintype K]
-    (C : G.EdgeLabeling K) {F : SimpleGraph V} (hFG : F ≤ G) :
-    ∑ i : K, C.subgraphColorCount F i = F.edgeSet.ncard := by
-  classical
-  let s : Finset (Sym2 V) := (Set.toFinite F.edgeSet).toFinset
-  let t : K → Finset (Sym2 V) := fun i ↦ (Set.toFinite (F ⊓ C.labelGraph i).edgeSet).toFinset
-  have hbi : s = Finset.univ.biUnion t := by
-    ext e
-    simp only [s, t, Set.Finite.mem_toFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
-      edgeSet_inf, Set.mem_inter_iff]
-    constructor
-    · intro he
-      have heG : e ∈ G.edgeSet := edgeSet_mono hFG he
-      rw [← C.iSup_labelGraph, edgeSet_iSup, Set.mem_iUnion] at heG
-      obtain ⟨i, hi⟩ := heG
-      exact ⟨i, he, hi⟩
-    · rintro ⟨i, he, -⟩
-      exact he
-  have hdisj : ((Finset.univ : Finset K) : Set K).Pairwise (fun i j ↦ Disjoint (t i) (t j)) := by
-    intro i _ j _ hij
-    rw [Finset.disjoint_left]
-    intro e hi hj
-    simp only [t, Set.Finite.mem_toFinset, edgeSet_inf, Set.mem_inter_iff] at hi hj
-    exact Set.disjoint_left.mp (disjoint_edgeSet.mpr (C.pairwise_disjoint_labelGraph hij))
-      hi.2 hj.2
-  have hcard : #s = ∑ i : K, #(t i) := by
-    rw [hbi, Finset.card_biUnion hdisj]
-  have hncard_s : F.edgeSet.ncard = #s := by
-    rw [← Set.ncard_coe_finset s]
-    congr 1
-    simp [s]
-  have hncard_t : ∀ i : K, C.subgraphColorCount F i = #(t i) := fun i ↦ by
-    rw [subgraphColorCount_def, ← Set.ncard_coe_finset (t i)]
-    congr 1
-    simp [t]
-  rw [hncard_s, hcard]
-  exact Finset.sum_congr rfl fun i _ ↦ hncard_t i
-
-/-- An edge labeling `C : G.EdgeLabeling K` is **balanced** if all color classes
-`C.labelGraph i` have equal `Set.ncard` edge counts. -/
-def IsEdgeCountBalanced (C : G.EdgeLabeling K) : Prop :=
-  ∀ i j : K, (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard
-
-/-- Definitional expansion of `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`. -/
-theorem isEdgeCountBalanced_def (C : G.EdgeLabeling K) :
-    C.IsEdgeCountBalanced =
-      (∀ i j : K, (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard) := by
-  rfl
-
-/-- Logical characterization of `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`. -/
-@[simp, grind =]
-theorem isEdgeCountBalanced_iff {C : G.EdgeLabeling K} :
-    C.IsEdgeCountBalanced ↔
-      ∀ i j : K, (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard := by
-  rfl
-
-/-- Any two color classes of a balanced edge labeling have equal `Set.ncard` edge counts. -/
-theorem IsEdgeCountBalanced.ncard_labelGraph_eq {C : G.EdgeLabeling K}
-    (hC : C.IsEdgeCountBalanced) (i j : K) :
-    (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard :=
-  hC i j
-
-/-- In a balanced edge labeling of a finite graph with a finite label set `K`, every color class
-`C.labelGraph i` satisfies `Fintype.card K * (C.labelGraph i).edgeSet.ncard = G.edgeSet.ncard`. -/
-theorem IsEdgeCountBalanced.card_mul_ncard_eq [Finite V] [Fintype K] {C : G.EdgeLabeling K}
-    (hC : C.IsEdgeCountBalanced) (i : K) :
-    Fintype.card K * (C.labelGraph i).edgeSet.ncard = G.edgeSet.ncard := by
-  have hsum := C.sum_subgraphColorCount_eq_ncard (F := G) le_rfl
-  have hterm : ∀ j : K, C.subgraphColorCount G j = (C.labelGraph i).edgeSet.ncard := fun j ↦ by
-    rw [subgraphColorCount_def, inf_eq_right.mpr C.labelGraph_le]
-    exact hC j i
-  rw [Finset.sum_congr rfl (fun j _ ↦ hterm j), Finset.sum_const, Finset.card_univ,
-    smul_eq_mul] at hsum
-  exact hsum
 
 /-- The $L^1$ color-count deviation of a subgraph `F : SimpleGraph V` under a finite-palette edge
 labeling `C : G.EdgeLabeling K`. -/
@@ -190,31 +109,90 @@ theorem factorDeviation_eq_of_isSpanningHFactor [Fintype V] [Fintype W] [Fintype
     rw [Nat.cast_mul, Nat.cast_div hdvd (Nat.cast_ne_zero.mpr hWpos.ne')]
     ring
 
-end BalanceAndDeviation
+/-- For a perfect matching `M` of a finite graph of order `2 * k * n` under a `k`-element palette
+(`0 < k`), the `L¹` factor deviation `C.factorDeviation M.spanningCoe` equals the real-cast
+matching discrepancy `(C.matchingDiscrepancy M n : ℝ)`. -/
+theorem factorDeviation_spanningCoe_eq_matchingDiscrepancy [Fintype V] [DecidableRel G.Adj]
+    [Fintype K] [DecidableEq K] (C : G.EdgeLabeling K) {M : G.Subgraph} [DecidableRel M.Adj]
+    {k n : ℕ} (hV : Fintype.card V = 2 * k * n) (hK : Fintype.card K = k) (hk : 0 < k)
+    (hM : M.IsPerfectMatching) :
+    C.factorDeviation M.spanningCoe = (C.matchingDiscrepancy M n : ℝ) := by
+  have hcard : 2 * #M.spanningCoe.edgeFinset = Fintype.card V :=
+    card_edgeFinset_spanningCoe_of_isPerfectMatching hM
+  rw [hV, mul_assoc] at hcard
+  have hedge : M.spanningCoe.edgeSet.ncard = k * n := by
+    rw [← coe_edgeFinset, Set.ncard_coe_finset]
+    omega
+  have hdiv : (M.spanningCoe.edgeSet.ncard : ℝ) / Fintype.card K = (n : ℝ) := by
+    rw [hedge, hK, Nat.cast_mul]
+    exact mul_div_cancel_left₀ (n : ℝ) (Nat.cast_ne_zero.mpr hk.ne')
+  rw [factorDeviation_def, matchingDiscrepancy_cast_real]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [subgraphColorCount_spanningCoe_eq_subgraphEdgeCount, hdiv]
+
+end FactorDeviation
 
 end EdgeLabeling
 
 section Conjecture
 
+open scoped SimpleGraph.EdgeLabeling
+
+/-- A perfect matching `M : G.Subgraph` induces a `1`-factor `M.spanningCoe` of `G`. -/
+theorem Subgraph.IsPerfectMatching.isKFactor_one_spanningCoe {V : Type*} {G : SimpleGraph V}
+    {M : G.Subgraph} (hM : M.IsPerfectMatching) :
+    G.IsKFactor M.spanningCoe 1 := by
+  rw [isKFactor_iff]
+  refine ⟨M.spanningCoe_le, fun v ↦ ?_⟩
+  obtain ⟨w, hw, huniq⟩ := (Subgraph.isPerfectMatching_iff.mp hM) v
+  have hns : M.spanningCoe.neighborSet v = {w} := by
+    ext u
+    simp only [Set.mem_singleton_iff]
+    exact ⟨fun hu ↦ huniq u hu, fun hu ↦ hu ▸ hw⟩
+  rw [hns, Set.encard_singleton, Nat.cast_one]
+
+/-- A spanning subgraph `F` is a `1`-factor of `G` if and only if `F = M.spanningCoe` for some
+perfect matching `M : G.Subgraph`. -/
+theorem isKFactor_one_iff_exists_isPerfectMatching {V : Type*} {G F : SimpleGraph V} :
+    G.IsKFactor F 1 ↔ ∃ M : G.Subgraph, M.IsPerfectMatching ∧ M.spanningCoe = F := by
+  constructor
+  · intro hF
+    rw [isKFactor_iff] at hF
+    let M : G.Subgraph :=
+      { verts := Set.univ
+        Adj := F.Adj
+        adj_sub := fun h ↦ hF.1 h
+        edge_vert := fun _ ↦ Set.mem_univ _
+        symm := F.symm }
+    refine ⟨M, ?_, by ext u v; exact Iff.rfl⟩
+    rw [Subgraph.isPerfectMatching_iff]
+    intro v
+    obtain ⟨w, hw⟩ := Set.encard_eq_one.mp (hF.2 v)
+    refine ⟨w, ?_, fun u hu ↦ ?_⟩
+    · have hmem : w ∈ F.neighborSet v := hw ▸ Set.mem_singleton w
+      exact (mem_neighborSet F v w).mp hmem
+    · have hmem : u ∈ F.neighborSet v := (mem_neighborSet F v u).mpr hu
+      rw [hw, Set.mem_singleton_iff] at hmem
+      exact hmem
+  · rintro ⟨M, hM, rfl⟩
+    exact hM.isKFactor_one_spanningCoe
+
 /-- **Pardey–Rautenbach Balanced Perfect Matching Conjecture** (Pardey & Rautenbach,
 *Discrete Math.* 345 (2022), 112701): there exists a constant `C ≥ 0` such that for all positive
 integers `k, n` and every balanced `k`-edge-labeling `c` of the complete graph on `2 * k * n`
-vertices, there exists a `1`-factor `M` of `K_{2kn}` with `c.factorDeviation M ≤ C * k ^ 2`. -/
-def BalancedPerfectMatchingConjecture : Prop :=
-  ∃ C : ℝ, 0 ≤ C ∧ ∀ (k n : ℕ), 0 < k → 0 < n →
-    ∀ c : TopEdgeLabeling (Fin (2 * k * n)) (Fin k), c.IsEdgeCountBalanced →
-    ∃ M : SimpleGraph (Fin (2 * k * n)),
-      (⊤ : SimpleGraph (Fin (2 * k * n))).IsKFactor M 1 ∧ c.factorDeviation M ≤ C * (k : ℝ) ^ 2
+vertices, there exists a `1`-factor `M` of `K_{2kn}` with `c.factorDeviation M ≤ C * k ^ 2`.
 
-/-- Definitional expansion of `SimpleGraph.BalancedPerfectMatchingConjecture`. -/
-theorem balancedPerfectMatchingConjecture_def :
-    BalancedPerfectMatchingConjecture =
-      (∃ C : ℝ, 0 ≤ C ∧ ∀ (k n : ℕ), 0 < k → 0 < n →
-        ∀ c : TopEdgeLabeling (Fin (2 * k * n)) (Fin k), c.IsEdgeCountBalanced →
-        ∃ M : SimpleGraph (Fin (2 * k * n)),
-          (⊤ : SimpleGraph (Fin (2 * k * n))).IsKFactor M 1 ∧
-          c.factorDeviation M ≤ C * (k : ℝ) ^ 2) := by
-  rfl
+Consolidated onto `SimpleGraph.EdgeLabeling.PardeyRautenbachConjecture`. -/
+def BalancedPerfectMatchingConjecture : Prop :=
+  EdgeLabeling.PardeyRautenbachConjecture.{0, 0}
+
+/-- `SimpleGraph.BalancedPerfectMatchingConjecture` is equivalent to the universe-polymorphic
+`SimpleGraph.EdgeLabeling.PardeyRautenbachConjecture.{u, v}`. -/
+theorem balancedPerfectMatchingConjecture_iff_pardeyRautenbachConjecture.{u, v} :
+    BalancedPerfectMatchingConjecture ↔ EdgeLabeling.PardeyRautenbachConjecture.{u, v} := by
+  rw [BalancedPerfectMatchingConjecture,
+    EdgeLabeling.pardeyRautenbachConjecture_iff_fin.{0, 0},
+    EdgeLabeling.pardeyRautenbachConjecture_iff_fin.{u, v}]
 
 /-- Logical characterization of `SimpleGraph.BalancedPerfectMatchingConjecture`. -/
 @[simp, grind =]
@@ -225,7 +203,42 @@ theorem balancedPerfectMatchingConjecture_iff :
         ∃ M : SimpleGraph (Fin (2 * k * n)),
           (⊤ : SimpleGraph (Fin (2 * k * n))).IsKFactor M 1 ∧
           c.factorDeviation M ≤ C * (k : ℝ) ^ 2 := by
-  rfl
+  classical
+  rw [BalancedPerfectMatchingConjecture, EdgeLabeling.pardeyRautenbachConjecture_iff_fin.{0, 0}]
+  constructor
+  · rintro ⟨C, hC⟩
+    refine ⟨(C : ℝ), Nat.cast_nonneg C, fun k n hk hn c hc ↦ ?_⟩
+    obtain ⟨M, hM, hdisc⟩ := hC n k hn hk c
+      ((EdgeLabeling.isColorBalanced_iff_isEdgeCountBalanced c).mpr hc)
+    refine ⟨M.spanningCoe, hM.isKFactor_one_spanningCoe, ?_⟩
+    rw [EdgeLabeling.factorDeviation_spanningCoe_eq_matchingDiscrepancy c
+      (Fintype.card_fin _) (Fintype.card_fin _) hk hM]
+    exact_mod_cast hdisc
+  · rintro ⟨C, _, hC⟩
+    refine ⟨Nat.ceil C, fun n k hn hk c hc ↦ ?_⟩
+    obtain ⟨F, hF, hdev⟩ := hC k n hk hn c
+      ((EdgeLabeling.isColorBalanced_iff_isEdgeCountBalanced c).mp hc)
+    obtain ⟨M, hM, rfl⟩ := isKFactor_one_iff_exists_isPerfectMatching.mp hF
+    refine ⟨M, hM, fun [DecidableRel M.Adj] ↦ ?_⟩
+    have hreal : (c.matchingDiscrepancy M n : ℝ) ≤ ((Nat.ceil C * k ^ 2 : ℕ) : ℝ) := by
+      calc (c.matchingDiscrepancy M n : ℝ)
+          = c.factorDeviation M.spanningCoe :=
+            (EdgeLabeling.factorDeviation_spanningCoe_eq_matchingDiscrepancy c
+              (Fintype.card_fin _) (Fintype.card_fin _) hk hM).symm
+        _ ≤ C * (k : ℝ) ^ 2 := hdev
+        _ ≤ (Nat.ceil C : ℝ) * (k : ℝ) ^ 2 := by gcongr; exact Nat.le_ceil C
+        _ = ((Nat.ceil C * k ^ 2 : ℕ) : ℝ) := by push_cast; ring
+    exact_mod_cast hreal
+
+/-- Definitional expansion of `SimpleGraph.BalancedPerfectMatchingConjecture`. -/
+theorem balancedPerfectMatchingConjecture_def :
+    BalancedPerfectMatchingConjecture =
+      (∃ C : ℝ, 0 ≤ C ∧ ∀ (k n : ℕ), 0 < k → 0 < n →
+        ∀ c : TopEdgeLabeling (Fin (2 * k * n)) (Fin k), c.IsEdgeCountBalanced →
+        ∃ M : SimpleGraph (Fin (2 * k * n)),
+          (⊤ : SimpleGraph (Fin (2 * k * n))).IsKFactor M 1 ∧
+          c.factorDeviation M ≤ C * (k : ℝ) ^ 2) :=
+  propext balancedPerfectMatchingConjecture_iff
 
 /-- `K₂`-factor formulation of `SimpleGraph.BalancedPerfectMatchingConjecture`, using
 `SimpleGraph.IsSpanningHFactor` instead of `SimpleGraph.IsKFactor _ 1`. -/
@@ -241,6 +254,8 @@ theorem balancedPerfectMatchingConjecture_iff_isSpanningHFactor :
 end Conjecture
 
 section Witnesses
+
+open scoped SimpleGraph.EdgeLabeling
 
 /-- Under any `1`-color edge labeling (`[Unique K]`), every spanning subgraph `F ≤ G` has exact
 zero `factorDeviation`. -/
@@ -279,79 +294,19 @@ theorem exists_isKFactor_one_factorDeviation_eq_zero_fin_one (n : ℕ) (hn : 0 <
   have hM : (⊤ : SimpleGraph (Fin (2 * 1 * n))).IsKFactor M 1 := hH.isKFactor ⟨0, hpos⟩
   exact ⟨M, hM, c.factorDeviation_eq_zero_of_unique hM.le⟩
 
-/-- Positive balanced witness on `K₄`: partitioning the `6` edges of `⊤ : SimpleGraph (Fin 4)` into
-a triangle `{0,1,2}` (color `0`) and a star at `3` (color `1`) yields a balanced `2`-coloring
-admitting a `K₂`-factor with exact zero deviation. -/
+/-- Positive balanced witness on `K₄`: `k4BalancedLabeling` and `k4BalancedMatching.spanningCoe`
+yield a balanced `2`-coloring admitting a `K₂`-factor with exact zero deviation. -/
 theorem witness_balanced_top_fin_four :
     ∃ (c : TopEdgeLabeling (Fin 4) (Fin 2)) (M : SimpleGraph (Fin 4)),
       c.IsEdgeCountBalanced ∧
       (⊤ : SimpleGraph (Fin 4)).IsSpanningHFactor M (⊤ : SimpleGraph (Fin 2)) ∧
       c.factorDeviation M = 0 := by
-  let c : TopEdgeLabeling (Fin 4) (Fin 2) :=
-    EdgeLabeling.mk (fun u v _ ↦ if u = 3 ∨ v = 3 then (1 : Fin 2) else 0)
-      (fun u v _ ↦ by simp [or_comm])
-  let μ : Fin 4 → Fin 4 := fun i ↦
-    if i = 0 then 1 else if i = 1 then 0 else if i = 2 then 3 else 2
-  have hμ : (⊤ : SimpleGraph (Fin 4)).IsOneFactor μ := by
-    rw [isOneFactor_iff]
-    refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩ <;> fin_cases i <;> decide
-  let M := hμ.toSimpleGraph
-  have hMK : (⊤ : SimpleGraph (Fin 4)).IsKFactor M 1 := hμ.isKFactor_toSimpleGraph
-  have hMH : (⊤ : SimpleGraph (Fin 4)).IsSpanningHFactor M (⊤ : SimpleGraph (Fin 2)) :=
-    isSpanningHFactor_top_fin_two_iff_isKFactor_one.mpr hMK
-  have hc0 : (c.labelGraph 0).edgeSet.ncard = 3 := by
-    rw [← coe_edgeFinset, Set.ncard_coe_finset]
-    have hmem : (c.labelGraph 0).edgeFinset = {s(0, 1), s(0, 2), s(1, 2)} := by
-      ext e
-      induction e using Sym2.ind with | _ u v
-      rw [mem_edgeFinset, mem_edgeSet, TopEdgeLabeling.labelGraph_adj]
-      fin_cases u <;> fin_cases v <;> simp [c, EdgeLabeling.get_mk]
-    rw [hmem]
-    decide
-  have hc1 : (c.labelGraph 1).edgeSet.ncard = 3 := by
-    rw [← coe_edgeFinset, Set.ncard_coe_finset]
-    have hmem : (c.labelGraph 1).edgeFinset = {s(0, 3), s(1, 3), s(2, 3)} := by
-      ext e
-      induction e using Sym2.ind with | _ u v
-      rw [mem_edgeFinset, mem_edgeSet, TopEdgeLabeling.labelGraph_adj]
-      fin_cases u <;> fin_cases v <;> simp [c, EdgeLabeling.get_mk]
-    rw [hmem]
-    decide
-  have hbal : c.IsEdgeCountBalanced := by
-    rw [EdgeLabeling.isEdgeCountBalanced_iff]
-    intro i j
-    fin_cases i <;> fin_cases j <;> simp [hc0, hc1]
-  have hM0 : c.subgraphColorCount M 0 = 1 := by
-    classical
-    rw [EdgeLabeling.subgraphColorCount_eq_card_edgeFinset]
-    have hmem : (M ⊓ c.labelGraph 0).edgeFinset = {s(0, 1)} := by
-      ext e
-      induction e using Sym2.ind with | _ u v
-      rw [mem_edgeFinset, mem_edgeSet, inf_adj, IsOneFactor.toSimpleGraph_adj,
-        TopEdgeLabeling.labelGraph_adj, Finset.mem_singleton, Sym2.eq_iff]
-      fin_cases u <;> fin_cases v <;> simp [μ, c, EdgeLabeling.get_mk]
-    simp [hmem]
-  have hM1 : c.subgraphColorCount M 1 = 1 := by
-    classical
-    rw [EdgeLabeling.subgraphColorCount_eq_card_edgeFinset]
-    have hmem : (M ⊓ c.labelGraph 1).edgeFinset = {s(2, 3)} := by
-      ext e
-      induction e using Sym2.ind with | _ u v
-      rw [mem_edgeFinset, mem_edgeSet, inf_adj, IsOneFactor.toSimpleGraph_adj,
-        TopEdgeLabeling.labelGraph_adj, Finset.mem_singleton, Sym2.eq_iff]
-      fin_cases u <;> fin_cases v <;> simp [μ, c, EdgeLabeling.get_mk]
-    simp [hmem]
-  have hMtot : M.edgeSet.ncard = 2 := by
-    have hsum := c.sum_subgraphColorCount_eq_ncard hMK.le
-    rw [Fin.sum_univ_two, hM0, hM1] at hsum
-    exact hsum.symm
-  have hdev : c.factorDeviation M = 0 := by
-    rw [EdgeLabeling.factorDeviation_eq_zero_iff]
-    intro i
-    fin_cases i
-    · norm_num [hM0, hMtot]
-    · norm_num [hM1, hMtot]
-  exact ⟨c, M, hbal, hMH, hdev⟩
+  obtain ⟨_, hbal, -, hpm, hdisc, -⟩ := witness_k4_colorBalanced_perfectMatching
+  refine ⟨k4BalancedLabeling, k4BalancedMatching.spanningCoe,
+    (EdgeLabeling.isColorBalanced_iff_isEdgeCountBalanced _).mp hbal,
+    isSpanningHFactor_top_fin_two_iff_isKFactor_one.mpr hpm.isKFactor_one_spanningCoe, ?_⟩
+  rw [EdgeLabeling.factorDeviation_spanningCoe_eq_matchingDiscrepancy k4BalancedLabeling
+    (k := 2) (n := 1) (by decide) (by decide) (by decide) hpm, hdisc, Nat.cast_zero]
 
 end Witnesses
 

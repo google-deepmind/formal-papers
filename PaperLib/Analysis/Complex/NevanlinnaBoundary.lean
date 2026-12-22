@@ -75,6 +75,8 @@ boundary-value analysis of Pick/Herglotz–Nevanlinna functions:
   Springer, 1974, Chapter II.
 * R. Schilling, R. Song, Z. Vondraček, *Bernstein Functions: Theory and Applications*,
   2nd ed., de Gruyter, 2012, Chapter 6.
+* Paata Ivanisvili, *The Hayman--Wu constant is $π^2$*, arXiv:2608.12844 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

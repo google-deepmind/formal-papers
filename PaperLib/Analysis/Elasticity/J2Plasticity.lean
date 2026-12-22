@@ -82,6 +82,12 @@ Elastoplasticity theory built on
   `Elasticity.posDef_acousticTensor_j2TangentTensor_of_pos`,
   `Elasticity.frobenius_inner_j2TangentTensor_perfectPlastic_eq_zero_iff`,
   `Elasticity.exists_j2ReturnMap_yielding_witness_fin_three`.
+
+## References
+
+* I. B. C. M. Rocha, P. Kerfriden, F. P. van der Meer, *Machine learning of evolving
+  physics-based material models for multiscale solid mechanics*, arXiv:2301.13547 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

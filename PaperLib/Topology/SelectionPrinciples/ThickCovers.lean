@@ -43,6 +43,11 @@ on $\mathbb{N}$, the subcover selection principle $\binom{\mathcal{F}}{\mathcal{
   `Topology.hasSubcoverSelection_omegaOpenCovers_tOpenCovers_of_countable`,
   `Topology.not_hasSubcoverSelection_omegaOpenCovers_gammaOpenCovers_univ_real`: subcover
   selection principle, bridge to property $(\gamma)$, and negative witness on `Set.univ : Set ℝ`.
+
+## References
+
+* Dominic van der Zypen, *${Ω\choose T}\neq {Ω\choose Γ}$*, arXiv:2509.00032 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -56,6 +56,11 @@ recursive diagonal-pivot determinant factorization for tridiagonal matrices:
   `Matrix.det_symmetricMaxMatrix_eq_prod_range_tridiagonalPivot_of_eq_one_or_neg_one`
 * `Matrix.symmetricMaxMatrix_witness_fin_six`,
   `Matrix.det_tridiagonalMatrix_pivot_zero_sharpness`
+
+## References
+
+* Santanu Mandal, Ranjit Mehatari, *On the Seidel spectrum of threshold graphs*,
+  arXiv:2101.03364 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

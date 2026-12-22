@@ -62,6 +62,8 @@ commutation.
   Phys. **11** (1977), 169–188, doi:10.1016/0034-4877(77)90059-3.
 - V. Gorini, A. Kossakowski, and E. C. G. Sudarshan, *Completely positive dynamical semigroups
   of N-level systems*, J. Math. Phys. **17** (1976), 821–825, doi:10.1063/1.522979.
+* Robert Salzmann, *Quantitative Quantum Zeno and Strong Damping Limits in Strong Topology*,
+  arXiv:2409.06469 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,9 +386,9 @@ def unitaryConjLIE (U : unitary (H →L[ℂ] H)) : TraceClassEnd H ≃ₗᵢ[ℂ
       map_add' := map_add _
       map_smul' := map_smul _
       invFun := unitaryConjCLM (ContinuousLinearMap.adjoint (U : H →L[ℂ] H))
-      left_inv ρ := DFunLike.congr_fun (unitaryConjCLM_adjoint_comp_of_mem_unitary U.2) ρ
-      right_inv ρ := DFunLike.congr_fun (unitaryConjCLM_comp_adjoint_of_mem_unitary U.2) ρ }
-  norm_map' := norm_unitaryConjCLM_apply_of_mem_unitary U.2
+      left_inv ρ := DFunLike.congr_fun (unitaryConjCLM_adjoint_comp_of_mem_unitary U.property) ρ
+      right_inv ρ := DFunLike.congr_fun (unitaryConjCLM_comp_adjoint_of_mem_unitary U.property) ρ }
+  norm_map' := norm_unitaryConjCLM_apply_of_mem_unitary U.property
 
 /-- Definitional evaluation of `PaperLib.OperatorIdeal.unitaryConjLIE` on `TraceClassEnd H`. -/
 theorem unitaryConjLIE_def (U : unitary (H →L[ℂ] H)) (ρ : TraceClassEnd H) :

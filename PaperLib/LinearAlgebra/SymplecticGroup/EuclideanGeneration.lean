@@ -28,6 +28,11 @@ lifting of Euclidean row reduction on even coordinates, and head-tail block stab
   `Matrix.GeneralLinearGroup.exists_mem_symplecticElemSubgroup_int_of_stdSymplectic`,
   `Matrix.GeneralLinearGroup.exists_not_mem_symplecticElemSubgroup_rat_poly`:
   positive witnesses over `Polynomial ℚ` and `ℤ`, and a negative witness over `Polynomial ℚ`.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

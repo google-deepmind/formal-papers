@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.Topology.Sets.Opens
 
@@ -50,7 +51,7 @@ theorem isSmoothEllipticCoeff_one {n : ℕ} (_hn : 2 ≤ n) :
     · rw [one_mul, Matrix.one_mulVec]
       simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
         abs_real_inner_le_norm η ξ
-  entry_bounded i j := hasBoundedDerivs_const _
+  entry_bounded i j := const_mem_smoothBoundedDerivatives _
 
 theorem abs_det_fderiv_flattenFwd_eq_one {n : ℕ} (hn : 2 ≤ n)
     (e : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))
@@ -104,12 +105,13 @@ theorem bounded_derivs_flattenInv {n : ℕ} (hn : 2 ≤ n)
   obtain ⟨L, hL⟩ := isChangeOfVariables_flattenInv hn e hg hg_cs i
   exact ⟨L, fun x ↦ (hL ⊤ ⊤ (mapsTo_univ _ _)).norm_iteratedFDeriv_le i hi le_rfl x (mem_univ x)⟩
 
-theorem hasBoundedDerivs_invJac_flattenFwd {n : ℕ} (hn : 2 ≤ n)
+theorem invJac_flattenFwd_mem_smoothBoundedDerivatives {n : ℕ} (hn : 2 ≤ n)
     (e : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))
     {g : EuclideanSpace ℝ (Fin (n - 1)) → ℝ} (hg : ContDiff ℝ ∞ g) (hg_cs : HasCompactSupport g)
     (i j : Fin n) :
-    HasBoundedDerivs (fun x ↦
-      ((Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ (flattenFwd hn e g) x))⁻¹ i j) := by
+    (fun x ↦
+      ((Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ (flattenFwd hn e g) x))⁻¹ i j) ∈
+      smoothBoundedDerivatives ℝ (EuclideanSpace ℝ (Fin n)) ℝ := by
   let Φ := flattenFwd hn e g
   let Ψ := flattenInv hn e g
   let b := EuclideanSpace.basisFun (Fin n) ℝ
@@ -127,9 +129,10 @@ theorem hasBoundedDerivs_invJac_flattenFwd {n : ℕ} (hn : 2 ≤ n)
       Matrix.toEuclideanCLM_apply_apply]
     simp [b, EuclideanSpace.basisFun_apply, Φ]
   rw [heq]
-  exact (hasBoundedDerivs_inner_fderiv_of_bounded_derivs hΨ_cd
-    (bounded_derivs_flattenInv hn e hg hg_cs) (b j) (b i)).comp_of_bounded_derivs
-    hΦ_cd (bounded_derivs_flattenFwd hn e hg hg_cs)
+  exact comp_mem_smoothBoundedDerivatives_of_bounded_derivs hΦ_cd
+    (bounded_derivs_flattenFwd hn e hg hg_cs)
+    (inner_fderiv_mem_smoothBoundedDerivatives_of_bounded_derivs hΨ_cd
+      (bounded_derivs_flattenInv hn e hg hg_cs) (b j) (b i))
 
 theorem isSmoothEllipticCoeff_pullbackPrincipal_flattenFwd {n : ℕ} (hn : 2 ≤ n)
     (e : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))
@@ -169,17 +172,18 @@ theorem isSmoothEllipticCoeff_pullbackPrincipal_flattenFwd {n : ℕ} (hn : 2 ≤
     (fun x _ ↦ (abs_det_fderiv_flattenFwd_eq_one hn e hg hg_cs x).ge)
   refine ⟨_, _, ⟨hell, fun i j ↦ ?_⟩⟩
   have hentry : (fun x ↦ pullbackPrincipal Φ (fun _ ↦ 1) x i j) =
-      fun x ↦ ∑ k : Fin n,
+      ∑ k : Fin n, fun x ↦
         ((Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ Φ x))⁻¹ i k *
         ((Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (fderiv ℝ Φ x))⁻¹ j k := by
     funext x
-    rw [pullbackPrincipal_apply, abs_det_fderiv_flattenFwd_eq_one hn e hg hg_cs x, one_smul,
-      mul_one, Matrix.mul_apply]
+    rw [Finset.sum_apply, pullbackPrincipal_apply,
+      abs_det_fderiv_flattenFwd_eq_one hn e hg hg_cs x, one_smul, mul_one, Matrix.mul_apply]
     simp only [Matrix.transpose_apply]
   rw [hentry]
-  exact HasBoundedDerivs.sum Finset.univ fun k _ ↦
-    (hasBoundedDerivs_invJac_flattenFwd hn e hg hg_cs i k).mul
-      (hasBoundedDerivs_invJac_flattenFwd hn e hg hg_cs j k)
+  exact Submodule.sum_mem _ fun k _ ↦
+    (ContinuousLinearMap.mul ℝ ℝ).mem_smoothBoundedDerivatives_of_bilinear
+      (invJac_flattenFwd_mem_smoothBoundedDerivatives hn e hg hg_cs i k)
+      (invJac_flattenFwd_mem_smoothBoundedDerivatives hn e hg hg_cs j k)
 
 /-! ### Section 2: `W^{k,2}` domain transfer and energy-form bridge -/
 
@@ -191,8 +195,8 @@ theorem energyFormH1_one_eq_integral_inner_gradient {n : ℕ}
   rw [energyFormH1_zero_zero_eq_setIntegral]
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
   dsimp only
-  rw [matrixBilinearForm_apply, Matrix.one_mulVec]
-  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  rw [matrixBilinearForm_apply, Matrix.one_mulVec, EuclideanSpace.inner_eq_star_dotProduct,
+    star_trivial]
 
 /-- Transfer a `W^{k,2}(U)` function vanishing a.e. off a closed set `K` to `W^{k,2}(W)` whenever
 `W ∩ K ⊆ U`, extending by zero off `U ∩ W`. -/
@@ -363,7 +367,7 @@ theorem isDomainDivSol_zero {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n))) 
   refine ⟨fun _ ↦ zero_mem _, fun v _ ↦ ?_⟩
   have hL : ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))),
       ⟪W1p.gradient (0 : W1p volume Ω 2) x, W1p.gradient v x⟫_ℝ ∂volume = 0 := by
-    have hg0 : W1p.gradient (0 : W1p volume Ω 2) = 0 := by rw [← W1p.gradientL_apply, map_zero]
+    have hg0 : W1p.gradient (0 : W1p volume Ω 2) = 0 := map_zero _
     rw [hg0]
     refine integral_eq_zero_of_ae ?_
     filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ (Fin n)) 2
@@ -383,7 +387,7 @@ theorem isDomainDivSol_zero {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n))) 
   have hF0 : ∀ j : Fin n, ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))),
       W1p.value (0 : W1p volume Ω 2) x *
         ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ ∂volume = 0 := fun j ↦ by
-    have hv0 : W1p.value (0 : W1p volume Ω 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+    have hv0 : W1p.value (0 : W1p volume Ω 2) = 0 := map_zero _
     rw [hv0]
     refine integral_eq_zero_of_ae ?_
     filter_upwards [Lp.coeFn_zero ℝ 2
@@ -417,19 +421,22 @@ private theorem exists_cutoff_isDomainDivSol {n : ℕ} {Ω : Opens (EuclideanSpa
         Wkp.value k fζ x = 0 ∧ ∀ j, Wkp.value (k + 1) (Gζ j) x = 0) ∧
       IsDomainDivSol Ω isDir (Wkp.value k fζ) (fun j ↦ Wkp.firstOrder k (Gζ j)) uζ := by
   let b := EuclideanSpace.basisFun (Fin n) ℝ
-  have hζ_bd : HasBoundedDerivs ζ := HasBoundedDerivs.of_hasCompactSupport hζ_cd hζ_cs
-  obtain ⟨M₀, hM₀0, hM₀⟩ := hζ_bd.bound_zero
-  obtain ⟨M₁, hM₁0, hM₁⟩ := hζ_bd.bound_nonneg 1
-  let M : ℝ := max M₀ M₁
-  have hM0 : 0 ≤ M := hM₀0.trans (le_max_left _ _)
-  have hζM : ∀ x ∈ (Ω : Set _), |ζ x| ≤ M := fun x _ ↦ (hM₀ x).trans (le_max_left _ _)
-  have hgζM : ∀ x ∈ (Ω : Set _), ‖∇ ζ x‖ ≤ M := fun x _ ↦ by
+  have hζ_bd : ζ ∈ smoothBoundedDerivatives ℝ (EuclideanSpace ℝ (Fin n)) ℝ :=
+    mem_smoothBoundedDerivatives_of_hasCompactSupport hζ_cd hζ_cs
+  obtain ⟨M', hM'⟩ := (bddDerivOn_of_mem_smoothBoundedDerivatives hζ_bd 1 (Ω : Set _)).exists_bound
+  let M : ℝ := max M' 0
+  have hM0 : 0 ≤ M := le_max_right _ _
+  have hζM : ∀ x ∈ (Ω : Set _), |ζ x| ≤ M := fun x hx ↦ by
+    rw [← Real.norm_eq_abs, ← norm_iteratedFDeriv_zero (𝕜 := ℝ)]
+    exact (hM' 0 (Nat.zero_le 1) x hx).trans (le_max_left _ _)
+  have hgζM : ∀ x ∈ (Ω : Set _), ‖∇ ζ x‖ ≤ M := fun x hx ↦ by
     rw [gradient, LinearIsometryEquiv.norm_map, ← norm_iteratedFDeriv_one]
-    exact (hM₁ x).trans (le_max_right _ _)
+    exact (hM' 1 le_rfl x hx).trans (le_max_left _ _)
   let u := Wkp.firstOrder k U
   let uζ : W1p volume Ω 2 := W1p.contDiffSMul ζ hζ_cd hM0 hζM hgζM u
   -- Construct `fζ ∈ W^{k,2}(Ω)` and `Gζ j ∈ W^{k+1,2}(Ω)`.
-  obtain ⟨ζf, hζf⟩ := exists_wkp_mul_of_hasBoundedDerivs hζ_bd k f
+  obtain ⟨ζf, hζf⟩ := Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+    (bddDerivOn_of_mem_smoothBoundedDerivatives hζ_bd k _) f
   have hD : ∀ j : Fin n, ∃ Dj : Wkp volume Ω 2 k,
       Wkp.value k Dj =ᵐ[volume.restrict (Ω : Set _)] fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ := by
     intro j
@@ -440,14 +447,18 @@ private theorem exists_cutoff_isDomainDivSol {n : ℕ} {Ω : Opens (EuclideanSpa
     refine ⟨Dj, (h2.ae_eq h1).mono fun x hx ↦ ?_⟩
     simpa [innerSL_apply_apply] using hx
   choose D hD using hD
-  have hdζ : ∀ j : Fin n, HasBoundedDerivs (fun x ↦ fderiv ℝ ζ x (b j)) :=
-    fun j ↦ hζ_bd.fderiv_apply (b j)
-  choose T_F hT_F using fun j ↦
-    exists_wkp_mul_of_hasBoundedDerivs (hdζ j) k (Wkp.lowerOrder k (F j))
-  choose T_u hT_u using fun j ↦ exists_wkp_mul_of_hasBoundedDerivs (hdζ j) k (D j)
+  have hdζ : ∀ j : Fin n,
+      (fun x ↦ fderiv ℝ ζ x (b j)) ∈ smoothBoundedDerivatives ℝ (EuclideanSpace ℝ (Fin n)) ℝ :=
+    fun j ↦ fderiv_apply_mem_smoothBoundedDerivatives hζ_bd (b j)
+  choose T_F hT_F using fun j ↦ Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+    (bddDerivOn_of_mem_smoothBoundedDerivatives (hdζ j) k _) (Wkp.lowerOrder k (F j))
+  choose T_u hT_u using fun j ↦ Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+    (bddDerivOn_of_mem_smoothBoundedDerivatives (hdζ j) k _) (D j)
   let fζ : Wkp volume Ω 2 k := ζf + (∑ j : Fin n, T_F j) - ∑ j : Fin n, T_u j
-  choose G1 hG1 using fun j ↦ exists_wkp_mul_of_hasBoundedDerivs hζ_bd (k + 1) (F j)
-  choose G2 hG2 using fun j ↦ exists_wkp_mul_of_hasBoundedDerivs (hdζ j) (k + 1) U
+  choose G1 hG1 using fun j ↦ Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+    (bddDerivOn_of_mem_smoothBoundedDerivatives hζ_bd (k + 1) _) (F j)
+  choose G2 hG2 using fun j ↦ Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+    (bddDerivOn_of_mem_smoothBoundedDerivatives (hdζ j) (k + 1) _) U
   let Gζ : Fin n → Wkp volume Ω 2 (k + 1) := fun j ↦ G1 j + G2 j
   -- Pointwise a.e. formulas for `fζ` and `Gζ`.
   have hfζ_ae : Wkp.value k fζ =ᵐ[volume.restrict (Ω : Set _)] fun x ↦
@@ -645,7 +656,7 @@ private theorem exists_wkp_of_isDomainDivSol_interior {n : ℕ} (hn : 2 ≤ n)
     have hKc : Wc ≤ Ωint := inf_le_left
     have h0 : W1p.restrictL hKc uI = 0 := by
       refine W1p.ext_value (Lp.ext ?_)
-      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := map_zero _
       rw [hv0]
       have h1 := Wkp.value_restrictL_ae hKc 1 u_int
       rw [hu_int_0] at h1
@@ -656,13 +667,13 @@ private theorem exists_wkp_of_isDomainDivSol_interior {n : ℕ} (hn : 2 ≤ n)
     have hgrad0 : W1p.gradient uI =ᵐ[volume.restrict (Wc : Set _)] 0 := by
       have hg := W1p.gradient_restrictL_ae hKc uI
       rw [h0] at hg
-      have hg0 : W1p.gradient (0 : W1p volume Wc 2) = 0 := by rw [← W1p.gradientL_apply, map_zero]
+      have hg0 : W1p.gradient (0 : W1p volume Wc 2) = 0 := map_zero _
       rw [hg0] at hg
       exact hg.symm.trans (Lp.coeFn_zero _ 2 _)
     have hval0 : W1p.value uI =ᵐ[volume.restrict (Wc : Set _)] 0 := by
       have hv := W1p.value_restrictL_ae hKc uI
       rw [h0] at hv
-      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := map_zero _
       rw [hv0] at hv
       exact hv.symm.trans (Lp.coeFn_zero _ 2 _)
     rw [ae_restrict_iff' Ωint.isOpen.measurableSet]
@@ -777,9 +788,9 @@ private theorem exists_wkp_of_isDomainDivSol_interior {n : ℕ} (hn : 2 ≤ n)
   let uH : W1p volume H 2 := W1p.compL (· + (-s)) ENNReal.ofNat_ne_top (hcov_H 1).differentiableOn
     (hcov_H 1).injOn (hcov_H 1).mapsTo (hcov_H 1).norm_fderiv_le (hcov_H 1).pos
     (hcov_H 1).le_abs_det uI
-  let fH : Wkp volume H 2 k := Wkp.compL (hcov_H k) ENNReal.ofNat_ne_top f_int
+  let fH : Wkp volume H 2 k := Wkp.compL (hcov_H k) f_int
   let FH : Fin n → Wkp volume H 2 (k + 1) :=
-    fun j ↦ Wkp.compL (hcov_H (k + 1)) ENNReal.ofNat_ne_top (F_int j)
+    fun j ↦ Wkp.compL (hcov_H (k + 1)) (F_int j)
   have hsol_H : IsHalfSpaceDivSol hn false (fun _ ↦ 1) (Wkp.value k fH)
       (fun j ↦ Wkp.firstOrder k (FH j)) uH := by
     refine (isHalfSpaceDivSol_iff hn _ _ _ _ _).mpr ⟨fun h ↦ Bool.noConfusion h, fun v _ ↦ ?_⟩
@@ -820,7 +831,7 @@ private theorem exists_wkp_of_isDomainDivSol_interior {n : ℕ} (hn : 2 ≤ n)
       rw [hw_comp] at h
       rw [← h]
       refine integral_congr_ae ?_
-      filter_upwards [Wkp.value_compL_ae (hcov_H k) ENNReal.ofNat_ne_top f_int] with y hy
+      filter_upwards [Wkp.value_compL_ae (hcov_H k) f_int] with y hy
       rw [hy, pullbackDensity_apply]
       have hfd : fderiv ℝ (· + (-s)) y = ContinuousLinearMap.id ℝ _ := by simp [fderiv_add_const]
       rw [hfd]
@@ -842,26 +853,26 @@ private theorem exists_wkp_of_isDomainDivSol_interior {n : ℕ} (hn : 2 ≤ n)
         (hcov_H 1).injOn (hcov_H 1).mapsTo (hcov_H 1).norm_fderiv_le (hcov_H 1).pos
         (hcov_H 1).le_abs_det w
       rw [hw_comp] at hgv
-      filter_upwards [hgv, Wkp.value_compL_ae (hcov_H (k + 1)) ENNReal.ofNat_ne_top (F_int j)]
+      filter_upwards [hgv, Wkp.value_compL_ae (hcov_H (k + 1)) (F_int j)]
         with y hgy hFy
       have hfd : fderiv ℝ (· + (-s)) y = ContinuousLinearMap.id ℝ _ := by simp [fderiv_add_const]
       rw [hfd] at hgy
       simp only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] at hgy
-      simp [Wkp.value_firstOrder, FH, hFy, hgy, ContinuousLinearMap.det]
+      simp [Wkp.value_firstOrder, FH, hgy, hFy, ContinuousLinearMap.det]
     rw [hf_cov]
     congr 1
     exact Finset.sum_congr rfl fun j _ ↦ hF_cov j
   obtain ⟨UH, hUH⟩ := exists_wkp_of_isHalfSpaceDivSol hn false (isSmoothEllipticCoeff_one hn) k
     fH FH uH hsol_H
   have hcov_Ω := Wkp.IsChangeOfVariables.add_const (k := k + 2) (U := Ω) (V := H) s hmaps_Ω
-  refine ⟨Wkp.compL hcov_Ω ENNReal.ofNat_ne_top UH, ?_⟩
+  refine ⟨Wkp.compL hcov_Ω UH, ?_⟩
   refine W1p.ext_value (Lp.ext ?_)
   have huH_val := W1p.value_compL_ae (· + (-s)) ENNReal.ofNat_ne_top (hcov_H 1).differentiableOn
     (hcov_H 1).injOn (hcov_H 1).mapsTo (hcov_H 1).norm_fderiv_le (hcov_H 1).pos
     (hcov_H 1).le_abs_det uI
   have hUH_val : Wkp.value (k + 2) UH = W1p.value uH := by
     rw [← Wkp.value_firstOrder (k + 1) UH, hUH]
-  filter_upwards [Wkp.value_compL_ae hcov_Ω ENNReal.ofNat_ne_top UH,
+  filter_upwards [Wkp.value_compL_ae hcov_Ω UH,
     hcov_Ω.ae_comp (show Wkp.value (k + 2) UH =ᵐ[volume.restrict (H : Set _)]
       fun y ↦ W1p.value uI (y + (-s)) by rw [hUH_val]; exact huH_val),
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hΩ_le) hu_int_val,
@@ -914,17 +925,20 @@ private theorem exists_wkp_of_isDomainDivSol_flattened {n : ℕ} (hn : 2 ≤ n)
   have hcov_Φk1 : Wkp.IsChangeOfVariables (k + 1) H Ωi Φ LΦ 1 := hcov_Φ.mono (by omega)
   let uH : W1p volume H 2 := W1p.compL Φ ENNReal.ofNat_ne_top hcov_Φ1.differentiableOn
     hcov_Φ1.injOn hcov_Φ1.mapsTo hcov_Φ1.norm_fderiv_le hcov_Φ1.pos hcov_Φ1.le_abs_det uI
-  let fH : Wkp volume H 2 k := Wkp.compL hcov_Φk ENNReal.ofNat_ne_top f_i
+  let fH : Wkp volume H 2 k := Wkp.compL hcov_Φk f_i
   let c_mat : Fin n → Fin n → EuclideanSpace ℝ (Fin n) → ℝ :=
     fun m j y ↦ ⟪b m, fderiv ℝ Ψ (Φ y) (b j)⟫_ℝ
-  have hc_bd : ∀ m j : Fin n, HasBoundedDerivs (c_mat m j) := fun m j ↦
-    (hasBoundedDerivs_inner_fderiv_of_bounded_derivs hΨ_cd
-      (bounded_derivs_flattenInv hn e hg hg_cs) (b j) (b m)).comp_of_bounded_derivs hΦ_cd
+  have hc_bd : ∀ m j : Fin n,
+      c_mat m j ∈ smoothBoundedDerivatives ℝ (EuclideanSpace ℝ (Fin n)) ℝ := fun m j ↦
+    comp_mem_smoothBoundedDerivatives_of_bounded_derivs hΦ_cd
       (bounded_derivs_flattenFwd hn e hg hg_cs)
+      (inner_fderiv_mem_smoothBoundedDerivatives_of_bounded_derivs hΨ_cd
+        (bounded_derivs_flattenInv hn e hg hg_cs) (b j) (b m))
   let F_comp : Fin n → Wkp volume H 2 (k + 1) :=
-    fun j ↦ Wkp.compL hcov_Φk1 ENNReal.ofNat_ne_top (F_i j)
+    fun j ↦ Wkp.compL hcov_Φk1 (F_i j)
   choose G_term hG_term using fun m j ↦
-    exists_wkp_mul_of_hasBoundedDerivs (hc_bd m j) (k + 1) (F_comp j)
+    Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+      (bddDerivOn_of_mem_smoothBoundedDerivatives (hc_bd m j) (k + 1) _) (F_comp j)
   let GH : Fin n → Wkp volume H 2 (k + 1) := fun m ↦ ∑ j : Fin n, G_term m j
   have hGH_ae : ∀ m : Fin n, Wkp.value (k + 1) (GH m) =ᵐ[volume.restrict (H : Set _)]
       fun y ↦ ∑ j : Fin n, c_mat m j y * Wkp.value (k + 1) (F_i j) (Φ y) := fun m ↦ by
@@ -933,7 +947,7 @@ private theorem exists_wkp_of_isDomainDivSol_flattened {n : ℕ} (hn : 2 ≤ n)
     rw [hval]
     filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ fun j ↦ Wkp.value (k + 1) (G_term m j),
       ae_all_iff.mpr fun j ↦ hG_term m j,
-      ae_all_iff.mpr fun j ↦ Wkp.value_compL_ae hcov_Φk1 ENNReal.ofNat_ne_top (F_i j)]
+      ae_all_iff.mpr fun j ↦ Wkp.value_compL_ae hcov_Φk1 (F_i j)]
       with y h1 h2 h3
     rw [h1]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -990,7 +1004,7 @@ private theorem exists_wkp_of_isDomainDivSol_flattened {n : ℕ} (hn : 2 ≤ n)
         rw [hw_comp] at h
         rw [← h]
         refine integral_congr_ae ?_
-        filter_upwards [Wkp.value_compL_ae hcov_Φk ENNReal.ofNat_ne_top f_i] with y hy
+        filter_upwards [Wkp.value_compL_ae hcov_Φk f_i] with y hy
         rw [hy, pullbackDensity_apply, abs_det_fderiv_flattenFwd_eq_one hn e hg hg_cs y, one_mul]
       have hgw_ae : (fun y ↦ W1p.gradient w (Φ y)) =ᵐ[volume.restrict (H : Set _)]
           fun y ↦ (fderiv ℝ Ψ (Φ y)).adjoint (W1p.gradient v y) := by
@@ -1009,20 +1023,21 @@ private theorem exists_wkp_of_isDomainDivSol_flattened {n : ℕ} (hn : 2 ≤ n)
           have h1 : MemLp (fun y ↦ Wkp.value (k + 1) (F_i j) (Φ y)) 2
               (volume.restrict (H : Set _)) :=
             (Lp.memLp (Wkp.value (k + 1) (F_comp j))).ae_eq
-              (Wkp.value_compL_ae hcov_Φk1 ENNReal.ofNat_ne_top (F_i j))
+              (Wkp.value_compL_ae hcov_Φk1 (F_i j))
           have h2 : MemLp (fun y ↦ ⟪W1p.gradient w (Φ y), b j⟫_ℝ) 2
               (volume.restrict (H : Set _)) := by
             have h2' : MemLp (fun y ↦ ∑ m : Fin n, c_mat m j y * ⟪W1p.gradient v y, b m⟫_ℝ) 2
                 (volume.restrict (H : Set _)) :=
               memLp_finsetSum Finset.univ fun m _ ↦
-                ((hc_bd m j).memLp_top _).mul ((Lp.memLp (W1p.gradient v)).inner_const (b m))
+                (memLp_top_of_mem_smoothBoundedDerivatives (hc_bd m j) _).mul
+                  ((Lp.memLp (W1p.gradient v)).inner_const (b m))
             refine h2'.ae_eq ?_
             filter_upwards [hgw_ae] with y hy
             rw [hy, ContinuousLinearMap.adjoint_inner_left]
             have hexp := b.sum_inner_mul_inner (W1p.gradient v y) (fderiv ℝ Ψ (Φ y) (b j))
             rw [← hexp]
             refine Finset.sum_congr rfl fun m _ ↦ ?_
-            simp only [c_mat, mul_comm]
+            exact mul_comm _ _
           exact h1.integrable_mul h2
         have hint_R : ∀ m : Fin n, Integrable (fun y ↦ Wkp.value (k + 1) (GH m) y *
             ⟪W1p.gradient v y, b m⟫_ℝ) (volume.restrict (H : Set _)) := fun m ↦
@@ -1055,7 +1070,7 @@ private theorem exists_wkp_of_isDomainDivSol_flattened {n : ℕ} (hn : 2 ≤ n)
           have hexp := b.sum_inner_mul_inner (W1p.gradient v y) (fderiv ℝ Ψ (Φ y) (b j))
           rw [← hexp]
           refine Finset.sum_congr rfl fun m _ ↦ ?_
-          simp only [c_mat, mul_comm]
+          exact mul_comm _ _
         calc ∑ j : Fin n, Wkp.value (k + 1) (F_i j) (Φ y) * ⟪W1p.gradient w (Φ y), b j⟫_ℝ
             = ∑ j : Fin n, ∑ m : Fin n,
                 c_mat m j y * Wkp.value (k + 1) (F_i j) (Φ y) * ⟪W1p.gradient v y, b m⟫_ℝ := by
@@ -1071,13 +1086,13 @@ private theorem exists_wkp_of_isDomainDivSol_flattened {n : ℕ} (hn : 2 ≤ n)
       rw [hf_cov, hF_cov]
   obtain ⟨lam, Lam, ha⟩ := isSmoothEllipticCoeff_pullbackPrincipal_flattenFwd hn e hg hg_cs
   obtain ⟨UH, hUH⟩ := exists_wkp_of_isHalfSpaceDivSol hn isDir ha k fH GH uH hsol_H
-  let U_Ωi : Wkp volume Ωi 2 (k + 2) := Wkp.compL hcov_Ψ ENNReal.ofNat_ne_top UH
+  let U_Ωi : Wkp volume Ωi 2 (k + 2) := Wkp.compL hcov_Ψ UH
   refine ⟨U_Ωi, ?_⟩
   have hUH_val : Wkp.value (k + 2) UH = W1p.value uH := by
     rw [← Wkp.value_firstOrder (k + 1) UH, hUH]
   have huH_val := W1p.value_compL_ae Φ ENNReal.ofNat_ne_top hcov_Φ1.differentiableOn
     hcov_Φ1.injOn hcov_Φ1.mapsTo hcov_Φ1.norm_fderiv_le hcov_Φ1.pos hcov_Φ1.le_abs_det uI
-  filter_upwards [Wkp.value_compL_ae hcov_Ψ ENNReal.ofNat_ne_top UH,
+  filter_upwards [Wkp.value_compL_ae hcov_Ψ UH,
     hcov_Ψ.ae_comp (show Wkp.value (k + 2) UH =ᵐ[volume.restrict (H : Set _)]
       fun y ↦ W1p.value uI (Φ y) by rw [hUH_val]; exact huH_val)] with x h1 h2
   rw [h1, h2]
@@ -1156,7 +1171,7 @@ private theorem exists_wkp_of_isDomainDivSol_chart {n : ℕ} (hn : 2 ≤ n)
     have hKc : Wc ≤ Ωi := inf_le_left
     have h0 : W1p.restrictL hKc uI = 0 := by
       refine W1p.ext_value (Lp.ext ?_)
-      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := map_zero _
       rw [hv0]
       have h1 := Wkp.value_restrictL_ae hKc 1 u_i
       rw [hu_i_0] at h1
@@ -1167,13 +1182,13 @@ private theorem exists_wkp_of_isDomainDivSol_chart {n : ℕ} (hn : 2 ≤ n)
     have hgrad0 : W1p.gradient uI =ᵐ[volume.restrict (Wc : Set _)] 0 := by
       have hg := W1p.gradient_restrictL_ae hKc uI
       rw [h0] at hg
-      have hg0 : W1p.gradient (0 : W1p volume Wc 2) = 0 := by rw [← W1p.gradientL_apply, map_zero]
+      have hg0 : W1p.gradient (0 : W1p volume Wc 2) = 0 := map_zero _
       rw [hg0] at hg
       exact hg.symm.trans (Lp.coeFn_zero _ 2 _)
     have hval0 : W1p.value uI =ᵐ[volume.restrict (Wc : Set _)] 0 := by
       have hv := W1p.value_restrictL_ae hKc uI
       rw [h0] at hv
-      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+      have hv0 : W1p.value (0 : W1p volume Wc 2) = 0 := map_zero _
       rw [hv0] at hv
       exact hv.symm.trans (Lp.coeFn_zero _ 2 _)
     rw [ae_restrict_iff' Ωi.isOpen.measurableSet]

@@ -109,15 +109,16 @@ theorem nnHolderNorm_valueHolderL_le_interpolate {α : ℝ≥0} {E F : Type*}
               simpa only [timeExtension_def, HolderSpace.toBoundedContinuousFunction_apply] using
                 (timeDerivL u).toBoundedContinuousFunction.norm_coe_le_norm
                   (slabMk x₂ (projIcc s t₁ hst₁.le r)))
-            (convex_Icc s t₁) τ₂.2 τ₁.2
+            (convex_Icc s t₁) τ₂.property τ₁.property
           simpa [timeExtension_of_mem, dist_eq_norm, Real.norm_eq_abs] using hmvt
         have hdx : dist x₁ x₂ ≤ dist (slabMk x₁ τ₁) (slabMk x₂ τ₂) := by
           simpa [Subtype.dist_eq] using
             dist_space_le (slabMk x₁ τ₁ : ParabolicSpaceTime E) (slabMk x₂ τ₂)
         have hdt : |(τ₁ : ℝ) - τ₂| ≤ dist (slabMk x₁ τ₁) (slabMk x₂ τ₂) := by
-          simpa [Subtype.dist_eq] using
-            abs_time_sub_le_dist_of_dist_le_one (slabMk x₁ τ₁ : ParabolicSpaceTime E)
-              (slabMk x₂ τ₂) (by simpa [Subtype.dist_eq] using hd)
+          have hsq : |(τ₁ : ℝ) - τ₂| ≤ dist (slabMk x₁ τ₁) (slabMk x₂ τ₂) ^ 2 := by
+            simpa [Subtype.dist_eq] using
+              abs_time_sub_le_dist_sq (slabMk x₁ τ₁ : ParabolicSpaceTime E) (slabMk x₂ τ₂)
+          nlinarith [dist_nonneg (x := slabMk x₁ τ₁) (y := slabMk x₂ τ₂)]
         have hU_parts : ‖spatialFDerivL u‖ + ‖(timeDerivL u).toBoundedContinuousFunction‖ ≤ U := by
           linarith [(timeDerivL u).norm_toBoundedContinuousFunction_le, norm_eq u,
             norm_nonneg (valueL u), norm_nonneg (spatialSecondFDerivL u)]
@@ -159,7 +160,7 @@ private lemma cylinder_osc_lower_bound {α : ℝ≥0} {E : Type*} [NormedAddComm
         ⟨by linarith [hs.1], by linarith [hs.2]⟩⟩) := by
   set x₀ := (p : ParabolicSpaceTime E).space
   set t_sharp := (p : ParabolicSpaceTime E).time
-  have ht_sharp_u : t_sharp ≤ t₁ := (mem_Icc.1 (mem_slab.1 p.2)).2
+  have ht_sharp_u : t_sharp ≤ t₁ := (mem_Icc.1 (mem_slab.1 p.property)).2
   set t_star := min t_sharp (t₁ - σ)
   let q : slab (E := E) t₀ t₁ := slabMk x ⟨s + t_star, ⟨by linarith [hs.1], by linarith [hs.2]⟩⟩
   have hdx : dist x x₀ ≤ √σ := mem_closedBall.1 hx
@@ -265,7 +266,7 @@ private lemma sum_mul_fderiv_fderiv_add_fderiv_norm_sub_sq
     have hD2 : fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ ι ↦ y) x = 0 := by
       have hid : (fderiv ℝ fun y : EuclideanSpace ℝ ι ↦ y) =
           fun _ ↦ ContinuousLinearMap.id ℝ _ := funext fun _ ↦ fderiv_fun_id
-      rw [hid, fderiv_fun_const]; rfl
+      rw [hid, fderiv_fun_const]
     simp [hD2]
   simp only [h1, h2]
   simp [EuclideanSpace.inner_single_left, Matrix.trace, Finset.mul_sum, mul_comm]
@@ -400,8 +401,8 @@ private lemma cylinder_barrier_supersolution {t₀ t₁ σ lam Lam K t_star M₀
       (A := Matrix.of fun i j ↦ a i j q) (f := fun _ ↦ M₀ - μ₀ * s) (x := x) contDiffAt_const
       hsq_cd coef_sq v_q
     rw [← hΦ_slice] at hlin
-    simp only [Matrix.of_apply, fderiv_fun_const, Pi.zero_apply, fderiv_zero, _root_.zero_apply,
-      mul_zero, Finset.sum_const_zero, add_zero, zero_add] at hlin
+    simp only [Matrix.of_apply, fderiv_fun_const, _root_.zero_apply, mul_zero,
+      Finset.sum_const_zero, add_zero, zero_add] at hlin
     rw [hlin]
     congr 1
     simpa [Matrix.of_apply] using sum_mul_fderiv_fderiv_add_fderiv_norm_sub_sq
@@ -477,7 +478,7 @@ private lemma point_euclideanParabolicOperatorL_le_cylinder_barrier
       (le_add_of_nonneg_right (by positivity))
   · set x₀ := (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space
     set t_sharp := (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time
-    obtain ⟨ht_sharp_l, _⟩ := mem_Icc.1 (mem_slab.1 p.2)
+    obtain ⟨ht_sharp_l, _⟩ := mem_Icc.1 (mem_slab.1 p.property)
     set t_star := min t_sharp (t₁ - σ)
     have ht_star_l : t₀ ≤ t_star := le_min ht_sharp_l (by linarith)
     have ht_star_u : t_star + σ ≤ t₁ := by linarith [min_le_right t_sharp (t₁ - σ)]

@@ -12,6 +12,8 @@ import PaperLib.Analysis.EllipticBoundaryContinuity.CapacitaryPotential
 import PaperLib.Analysis.EllipticBoundaryContinuity.StampacchiaRegularity.HolderContinuity
 import PaperLib.Analysis.EllipticBoundaryContinuity.StampacchiaRegularity.OscillationUpgrade
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.Classical
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 
@@ -416,28 +418,11 @@ section HarmonicApprox
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
 
-private lemma energyFormH1_one_comm {Omega : Opens (EuclideanSpace ℝ ι)}
-    (u v : W1p mu Omega 2) :
-    energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 u v =
-      energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 v u := by
-  rw [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral]
-  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-  simp [dotProduct_comm]
-
-private lemma energyFormH1_one_self_nonneg {Omega : Opens (EuclideanSpace ℝ ι)}
-    (u : W1p mu Omega 2) :
-    0 ≤ energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 u u :=
-  (by positivity : 0 ≤ (1 : ℝ) * ‖W1p.gradient u‖ ^ 2).trans
-    (mul_norm_gradient_sq_le_energyFormH1_self (uniformlyEllipticOn_const_one_one _)
-      aestronglyMeasurable_const u)
-
 private lemma energyFormH1_one_self_le_norm_sq {Omega : Opens (EuclideanSpace ℝ ι)}
     (u : W1p mu Omega 2) :
-    energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 u u ≤ ‖u‖ ^ 2 :=
-  (energyFormH1_self_le_mul_norm_gradient_sq (uniformlyEllipticOn_const_one_one _)
-    aestronglyMeasurable_const u).trans <| by
-    rw [one_mul]
-    exact pow_le_pow_left₀ (norm_nonneg _) (W1p.norm_gradient_le u) 2
+    energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 u u ≤ ‖u‖ ^ 2 := by
+  rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq]
+  exact pow_le_pow_left₀ (norm_nonneg _) (W1p.norm_gradient_le u) 2
 
 /-- On each exhaustion domain `D_m`, construct a weak `W^{1,2}_0(D_m)` correction `w_m` and
 continuous harmonic representative `h_m` agreeing with `g` on `frontier D_m`. -/
@@ -500,8 +485,10 @@ private lemma exists_harmonic_approx_on_dyadicExhaustion [Nonempty ι]
         (W1p.ofTestFunctionₗ mu D 2 φ) = 0 := by
     intro φ
     rw [energyFormH1_add_left hcoeff_D]
-    have h1 := energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient (A := 1)
-      ((hg_cd.of_le (by simp)).contDiffOn) hgD_ae φ
+    have hg2 : ContDiffOn ℝ 2 g D := (hg_cd.of_le (by simp)).contDiffOn
+    have h1 := ContDiffOn.energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient
+      (a := fun _ ↦ (1 : Matrix ι ι ℝ)) (hg2.of_le one_le_two)
+      (fun _ ↦ hg2.matrixBilinearForm_gradient _) hgD_ae φ
     have h2 : energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 (w_m : W1p mu D 2)
         (W1p.ofTestFunctionₗ mu D 2 φ) =
         ∫ x in D, f x * W1p.value (W1p.ofTestFunctionₗ mu D 2 φ) x ∂mu :=
@@ -522,7 +509,7 @@ private lemma exists_harmonic_approx_on_dyadicExhaustion [Nonempty ι]
     have hsub := w1p0Submodule_subset_of_isClosed hcl (fun φ ↦ by
       change energyFormH1L hcoeff_D _ _ = 0
       rw [energyFormH1L_apply]
-      exact hharm_test φ) v.2
+      exact hharm_test φ) v.property
     change energyFormH1L hcoeff_D _ _ = 0 at hsub
     rwa [energyFormH1L_apply] at hsub
   let h_m : EuclideanSpace ℝ ι → ℝ := fun x ↦ g x + w_mc x
@@ -583,10 +570,13 @@ private lemma energyFormH1_one_le_of_orth
     energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 d d ≤
       energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 (d + e) (d + e) := by
   have hed0 : energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 e d = 0 :=
-    (energyFormH1_one_comm e d).trans horth
+    (energyFormH1_one_zero_zero_comm e d).trans horth
+  have he0 : 0 ≤ energyFormH1 (fun _ ↦ (1 : Matrix ι ι ℝ)) 0 0 e e := by
+    rw [energyFormH1_one_zero_zero_eq_inner]
+    exact real_inner_self_nonneg
   rw [energyFormH1_add_left hcoeff, energyFormH1_add_right hcoeff,
     energyFormH1_add_right hcoeff, horth, hed0, add_zero, zero_add]
-  linarith [energyFormH1_one_self_nonneg e]
+  linarith
 
 /-- Energy projection convergence in `W^{1,2}_0(Omega)`: the dyadic Galerkin approximations
 converge in `W^{1,2}` norm to the weak solution `u - gw`. -/
@@ -639,7 +629,7 @@ private lemma tendsto_harmonic_approx_norm_zero [Nonempty ι]
   rw [Metric.tendsto_atTop]
   intro ε hε
   have hz_cl : (z : W1p mu Omega 2) ∈ closure (Set.range (W1p.ofTestFunctionₗ mu Omega 2)) := by
-    rw [← coe_w1p0Submodule]; exact z.2
+    rw [← coe_w1p0Submodule]; exact z.property
   obtain ⟨_, ⟨φ, rfl⟩, hφ_dist⟩ :=
     Metric.mem_closure_iff.mp hz_cl (Real.sqrt c₀ * ε / 2) (by positivity)
   obtain ⟨M_φ, hM_φ⟩ := exists_subset_dyadicExhaustion_of_isCompact

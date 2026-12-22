@@ -54,6 +54,11 @@ sequence extraction on top of `WellQuasiOrdered` and `WellQuasiOrderedLE` from
   `Sigma.instWellQuasiOrderedLE`: Ramsey chain extraction and product/sum/sigma closure.
 - `Order.exists_minimal_isBadSeq`, `Order.exists_minimal_measure_isBadSeq`: Nash-Williams minimal
   bad sequence lemmas.
+
+## References
+
+* Iosif Petrakis, *Constructive Combinatorics of Dickson's Lemma*, arXiv:2204.11298 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,12 +252,12 @@ theorem _root_.WellQuasiOrdered.exists_strictMono_subseq {r : α → α → Prop
     Set.exists_strictMono_tuple_color (α := Bool) (n := 2)
       (fun v ↦ decide (r (f (v 0)) (f (v 1))))
   have hpair {m n : ℕ} (hmn : m < n) : decide (r (f (φ m)) (f (φ n))) = b := by
-    let v : Fin 2 → ℕ := fun k ↦ if k.1 = 0 then m else n
+    let v : Fin 2 → ℕ := fun k ↦ if k.val = 0 then m else n
     have hv : StrictMono v := fun i j hij ↦ by
-      have hij' : i.1 < j.1 := hij
-      have hj2 : j.1 < 2 := j.2
-      have hi0 : i.1 = 0 := by omega
-      have hj1 : j.1 ≠ 0 := by omega
+      have hij' : i.val < j.val := hij
+      have hj2 : j.val < 2 := j.isLt
+      have hi0 : i.val = 0 := by omega
+      have hj1 : j.val ≠ 0 := by omega
       simpa only [v, hi0, hj1, ↓reduceIte] using hmn
     exact hφ_color v hv
   let g : ℕ ↪o ℕ := OrderEmbedding.ofStrictMono φ hφ_mono
@@ -338,20 +343,20 @@ theorem exists_minimal_isBadSeq {s lt : β → β → Prop} (hwf : WellFounded l
   let Bad := {g : ℕ → β // IsBadSeq s g}
   let cand (n : ℕ) (g : ℕ → β) : Set β :=
     {x : β | ∃ h : ℕ → β, IsBadSeq s h ∧ (∀ k < n, h k = g k) ∧ h n = x}
-  have hcand (n : ℕ) (g : Bad) : (cand n g.1).Nonempty :=
-    ⟨g.1 n, g.1, g.2, fun _ _ ↦ rfl, rfl⟩
-  have hmin_mem (n : ℕ) (g : Bad) : hwf.min (cand n g.1) (hcand n g) ∈ cand n g.1 :=
-    hwf.min_mem (cand n g.1) (hcand n g)
+  have hcand (n : ℕ) (g : Bad) : (cand n g.val).Nonempty :=
+    ⟨g.val n, g.val, g.property, fun _ _ ↦ rfl, rfl⟩
+  have hmin_mem (n : ℕ) (g : Bad) : hwf.min (cand n g.val) (hcand n g) ∈ cand n g.val :=
+    hwf.min_mem (cand n g.val) (hcand n g)
   let step (n : ℕ) (g : Bad) : Bad :=
     ⟨Classical.choose (hmin_mem n g), (Classical.choose_spec (hmin_mem n g)).1⟩
-  have hstep_lt (n : ℕ) (g : Bad) {k : ℕ} (hk : k < n) : (step n g).1 k = g.1 k :=
+  have hstep_lt (n : ℕ) (g : Bad) {k : ℕ} (hk : k < n) : (step n g).val k = g.val k :=
     (Classical.choose_spec (hmin_mem n g)).2.1 k hk
-  have hstep_eq (n : ℕ) (g : Bad) : (step n g).1 n = hwf.min (cand n g.1) (hcand n g) :=
+  have hstep_eq (n : ℕ) (g : Bad) : (step n g).val n = hwf.min (cand n g.val) (hcand n g) :=
     (Classical.choose_spec (hmin_mem n g)).2.2
   let g₀ : Bad := ⟨Classical.choose hbad, Classical.choose_spec hbad⟩
   let G : ℕ → Bad := Nat.rec g₀ step
-  let f (n : ℕ) : β := (G (n + 1)).1 n
-  have hG {k m : ℕ} (hkm : k < m) : (G m).1 k = f k := by
+  let f (n : ℕ) : β := (G (n + 1)).val n
+  have hG {k m : ℕ} (hkm : k < m) : (G m).val k = f k := by
     induction m with
     | zero => exact absurd hkm (Nat.not_lt_zero k)
     | succ m ih =>
@@ -360,10 +365,10 @@ theorem exists_minimal_isBadSeq {s lt : β → β → Prop} (hwf : WellFounded l
       · rfl
   refine ⟨f, fun m n hmn hs ↦ ?_, fun n h hpre hlt hhbad ↦ ?_⟩
   · rw [← hG (Nat.lt_succ_of_lt hmn), ← hG (Nat.lt_succ_self n)] at hs
-    exact (G (n + 1)).2 hmn hs
-  · have hmem : h n ∈ cand n (G n).1 :=
+    exact (G (n + 1)).property hmn hs
+  · have hmem : h n ∈ cand n (G n).val :=
       ⟨h, hhbad, fun k hk ↦ (hpre k hk).trans (hG hk).symm, rfl⟩
-    have hfn : f n = hwf.min (cand n (G n).1) (hcand n (G n)) := hstep_eq n (G n)
+    have hfn : f n = hwf.min (cand n (G n).val) (hcand n (G n)) := hstep_eq n (G n)
     rw [hfn] at hlt
     exact hwf.notMem_of_lt_min hlt hmem
 

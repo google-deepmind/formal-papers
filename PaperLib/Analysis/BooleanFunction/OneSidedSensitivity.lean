@@ -227,16 +227,16 @@ theorem cubeExpect_subcubeMerge {ι : Type*} [Fintype ι] [DecidableEq ι]
 agrees with flipping $j.1 \in \iota$ in the merged configuration. -/
 theorem subcubeMerge_flipCoord_left {ι : Type*} [Fintype ι] [DecidableEq ι]
     (J : Finset ι) (j : ↥J) (w : ↥J → Bool) (u : ↥(Jᶜ) → Bool) :
-    subcubeMerge J (flipCoord j w) u = flipCoord j.1 (subcubeMerge J w u) := by
+    subcubeMerge J (flipCoord j w) u = flipCoord j.val (subcubeMerge J w u) := by
   ext i
   by_cases hi : i ∈ J
-  · by_cases hij : i = j.1
+  · by_cases hij : i = j.val
     · subst hij
-      have hsub : (⟨j.1, hi⟩ : ↥J) = j := Subtype.ext rfl
+      have hsub : (⟨j.val, hi⟩ : ↥J) = j := Subtype.ext rfl
       simp [subcubeMerge_def, hi, hsub]
     · have hsub : (⟨i, hi⟩ : ↥J) ≠ j := fun h ↦ hij (congr_arg Subtype.val h)
       simp [subcubeMerge_def, hi, flipCoord_of_ne w hsub, flipCoord_of_ne _ hij]
-  · have hij : i ≠ j.1 := fun h ↦ hi (h ▸ j.2)
+  · have hij : i ≠ j.val := fun h ↦ hi (h ▸ j.property)
     simp [subcubeMerge_def, hi, flipCoord_of_ne _ hij]
 
 private lemma oneSidedSensitivity_subcubeMerge {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -253,14 +253,14 @@ private lemma oneSidedSensitivity_subcubeMerge {ι : Type*} [Fintype ι] [Decida
     refine ⟨?_, ?_⟩
     · rintro ⟨j, hj, rfl⟩
       rw [subcubeMerge_flipCoord_left] at hj
-      exact ⟨hj, j.2⟩
+      exact ⟨hj, j.property⟩
     · rintro ⟨h1, hiJ⟩
       refine ⟨⟨i, hiJ⟩, ?_, rfl⟩
       rwa [subcubeMerge_flipCoord_left]
   rw [← hmap, Finset.card_map]
 
 private def projFinset {ι : Type*} [DecidableEq ι] (K T : Finset ι) : Finset ↥K :=
-  Finset.univ.filter (fun k : ↥K ↦ k.1 ∈ T)
+  Finset.univ.filter (fun k : ↥K ↦ k.val ∈ T)
 
 private lemma walshChar_subcubeMerge {ι : Type*} [Fintype ι] [DecidableEq ι]
     (J T : Finset ι) (w : Ω[↥J]) (u : Ω[↥(Jᶜ)]) :
@@ -276,14 +276,16 @@ private lemma walshChar_subcubeMerge {ι : Type*} [Fintype ι] [DecidableEq ι]
   · refine Finset.prod_bij (fun i hi ↦ ⟨i, (Finset.mem_inter.mp hi).2⟩)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_inter.mp hi).1⟩)
       (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun k hk ↦ ⟨k.1, Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hk).2, k.2⟩, Subtype.ext rfl⟩)
+      (fun k hk ↦ ⟨k.val, Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hk).2, k.property⟩,
+          Subtype.ext rfl⟩)
       (fun i hi ↦ ?_)
     have hiJ : i ∈ J := (Finset.mem_inter.mp hi).2
     simp [subcubeMerge_def, hiJ]
   · refine Finset.prod_bij (fun i hi ↦ ⟨i, (Finset.mem_inter.mp hi).2⟩)
       (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_inter.mp hi).1⟩)
       (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun k hk ↦ ⟨k.1, Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hk).2, k.2⟩, Subtype.ext rfl⟩)
+      (fun k hk ↦ ⟨k.val, Finset.mem_inter.mpr ⟨(Finset.mem_filter.mp hk).2, k.property⟩,
+          Subtype.ext rfl⟩)
       (fun i hi ↦ ?_)
     have hiJc : i ∈ Jᶜ := (Finset.mem_inter.mp hi).2
     have hniJ : i ∉ J := Finset.mem_compl.mp hiJc
@@ -291,7 +293,7 @@ private lemma walshChar_subcubeMerge {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private lemma projFinset_eq_singleton_iff {ι : Type*} [DecidableEq ι]
     (J T : Finset ι) (j₀ : ↥J) :
-    projFinset J T = {j₀} ↔ T ∩ J = {j₀.1} := by
+    projFinset J T = {j₀} ↔ T ∩ J = {j₀.val} := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · ext i
     simp only [Finset.mem_inter, Finset.mem_singleton]
@@ -302,14 +304,14 @@ private lemma projFinset_eq_singleton_iff {ι : Type*} [DecidableEq ι]
       exact congr_arg Subtype.val hm
     · subst hi
       have hm : j₀ ∈ projFinset J T := by rw [h]; exact Finset.mem_singleton_self j₀
-      exact ⟨(Finset.mem_filter.mp hm).2, j₀.2⟩
+      exact ⟨(Finset.mem_filter.mp hm).2, j₀.property⟩
   · ext k
     simp only [projFinset, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     refine ⟨fun hkT ↦ Subtype.ext ?_, fun hk ↦ ?_⟩
-    · have hm : k.1 ∈ T ∩ J := Finset.mem_inter.mpr ⟨hkT, k.2⟩
+    · have hm : k.val ∈ T ∩ J := Finset.mem_inter.mpr ⟨hkT, k.property⟩
       rwa [h, Finset.mem_singleton] at hm
     · subst hk
-      have hm : k.1 ∈ T ∩ J := by rw [h]; exact Finset.mem_singleton_self k.1
+      have hm : k.val ∈ T ∩ J := by rw [h]; exact Finset.mem_singleton_self k.val
       exact (Finset.mem_inter.mp hm).1
 
 private lemma eq_of_inter_eq_and_projFinset_compl_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -333,9 +335,9 @@ private lemma cubeExpect_fourierWeight_one_subcubeMerge {ι : Type*} [Fintype ι
   have hsingle : ∀ j₀ : ↥J,
       cubeExpect (fun u : Ω[↥(Jᶜ)] ↦
         fourierCoeff (fun w : Ω[↥J] ↦ h (subcubeMerge J w u)) {j₀} ^ 2) =
-      ∑ T ∈ Finset.univ.filter (fun T : Finset ι ↦ T ∩ J = {j₀.1}), fourierCoeff h T ^ 2 := by
+      ∑ T ∈ Finset.univ.filter (fun T : Finset ι ↦ T ∩ J = {j₀.val}), fourierCoeff h T ^ 2 := by
     intro j₀
-    let ℱ : Finset (Finset ι) := Finset.univ.filter (fun T : Finset ι ↦ T ∩ J = {j₀.1})
+    let ℱ : Finset (Finset ι) := Finset.univ.filter (fun T : Finset ι ↦ T ∩ J = {j₀.val})
     have hfc_u : ∀ u : Ω[↥(Jᶜ)],
         fourierCoeff (fun w : Ω[↥J] ↦ h (subcubeMerge J w u)) {j₀} =
           ∑ T ∈ ℱ, fourierCoeff h T * walshChar (projFinset (Jᶜ) T) u := fun u ↦ by
@@ -380,7 +382,7 @@ private lemma cubeExpect_fourierWeight_one_subcubeMerge {ι : Type*} [Fintype ι
     ext T
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_filter,
       Finset.card_eq_one]
-    refine ⟨fun ⟨j₀, hj₀⟩ ↦ ⟨j₀.1, hj₀⟩, fun ⟨i, hi⟩ ↦ ?_⟩
+    refine ⟨fun ⟨j₀, hj₀⟩ ↦ ⟨j₀.val, hj₀⟩, fun ⟨i, hi⟩ ↦ ?_⟩
     have hiJ : i ∈ J := by
       have hm : i ∈ T ∩ J := by rw [hi]; exact Finset.mem_singleton_self i
       exact (Finset.mem_inter.mp hm).2
@@ -738,7 +740,7 @@ theorem one_eighth_boolVar_le_cubeExpect_sqrt_oneSidedSensitivity {ι : Type*} [
         simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_filter, true_and, true_iff]
         by_cases hT : T = ∅
         · exact Or.inl hT
-        · exact Or.inr (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hT))
+        · exact Or.inr (Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hT))
       conv_lhs => arg 1; rw [hsplit, Finset.sum_insert (by simp)]
       ring
     rw [hvar_eq, ← Finset.sum_biUnion]

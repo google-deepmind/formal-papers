@@ -87,10 +87,10 @@ private def mkStandardSimplex {ι : Type*} {σ : Finset ι} (v : ι →₀ ℝ)
 
 private lemma isQuotientMap_sigmaFaceInclusion {ι : Type*}
     (K : _root_.AbstractSimplicialComplex ι) :
-    IsQuotientMap (fun p : Σ σ : Face K, StandardSimplex σ.1 ↦ faceInclusion K p.1 p.2) := by
+    IsQuotientMap (fun p : Σ σ : Face K, StandardSimplex σ.val ↦ faceInclusion K p.1 p.2) := by
   rw [isQuotientMap_iff_isClosed]
   refine ⟨fun x ↦ ?_, fun s ↦ ?_⟩
-  · refine ⟨⟨carrier K x, ⟨x.1, mem_convexHull_carrier K x⟩⟩, ?_⟩
+  · refine ⟨⟨carrier K x, ⟨x.val, mem_convexHull_carrier K x⟩⟩, ?_⟩
     exact Subtype.ext (faceInclusion_val K (carrier K x) _)
   · rw [isClosed_iff_faceInclusion, isClosed_sigma_iff]
     rfl
@@ -99,7 +99,7 @@ private lemma continuous_prod_realization_iff {ι Z Y : Type*}
     (K : _root_.AbstractSimplicialComplex ι) [TopologicalSpace Z] [LocallyCompactSpace Z]
     [TopologicalSpace Y] {g : Z × Realization K → Y} :
     Continuous g ↔ ∀ σ : Face K,
-      Continuous fun p : Z × StandardSimplex σ.1 ↦ g (p.1, faceInclusion K σ p.2) := by
+      Continuous fun p : Z × StandardSimplex σ.val ↦ g (p.1, faceInclusion K σ p.2) := by
   refine ⟨fun hg σ ↦ hg.comp (continuous_fst.prodMk ((continuous_faceInclusion K σ).comp
     continuous_snd)), fun h ↦ (isQuotientMap_sigmaFaceInclusion K).continuous_lift_prod_right ?_⟩
   rw [← ((Homeomorph.prodComm _ _).trans Homeomorph.sigmaProdDistrib).symm.comp_continuous_iff',
@@ -116,12 +116,12 @@ variable {P : Type u} {Q : Type v} [PartialOrder P] [PartialOrder Q]
 realization of `orderComplex P`. -/
 private def cumulLT [DecidableRel ((· < ·) : P → P → Prop)]
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (p : P) : ℝ :=
-  ∑ p' ∈ x.1.support.filter (· < p), x.1 p'
+  ∑ p' ∈ x.val.support.filter (· < p), x.val p'
 
 /-- The cumulative barycentric weight weakly below `p` (adding `x.1 p` to `cumulLT x p`). -/
 private def cumulLE [DecidableRel ((· < ·) : P → P → Prop)]
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (p : P) : ℝ :=
-  cumulLT x p + x.1 p
+  cumulLT x p + x.val p
 
 /-- The weight placed on `f p` at homotopy parameter `t`. -/
 private def wF [DecidableRel ((· < ·) : P → P → Prop)] (t : unitInterval)
@@ -142,10 +142,10 @@ private lemma cumulLE_le_one [DecidableRel ((· < ·) : P → P → Prop)]
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (p : P) :
     cumulLE x p ≤ 1 := by
   classical
-  have hsum : ∑ p' ∈ x.1.support, x.1 p' = 1 := Realization.sum_eq_one _ x
-  by_cases hp : p ∈ x.1.support
-  · have hnot : p ∉ x.1.support.filter (· < p) := by simp
-    have hsub : insert p (x.1.support.filter (· < p)) ⊆ x.1.support := by
+  have hsum : ∑ p' ∈ x.val.support, x.val p' = 1 := Realization.sum_eq_one _ x
+  by_cases hp : p ∈ x.val.support
+  · have hnot : p ∉ x.val.support.filter (· < p) := by simp
+    have hsub : insert p (x.val.support.filter (· < p)) ⊆ x.val.support := by
       intro q hq
       rcases Finset.mem_insert.1 hq with rfl | hq'
       · exact hp
@@ -154,8 +154,8 @@ private lemma cumulLE_le_one [DecidableRel ((· < ·) : P → P → Prop)]
     rw [Finset.sum_insert hnot, hsum] at hle
     unfold cumulLE cumulLT
     linarith
-  · have h0 : x.1 p = 0 := Finsupp.notMem_support_iff.1 hp
-    have hle := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset (· < p) x.1.support)
+  · have h0 : x.val p = 0 := Finsupp.notMem_support_iff.1 hp
+    have hle := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset (· < p) x.val.support)
       fun q _ _ ↦ Realization.nonneg _ x q
     rw [hsum] at hle
     unfold cumulLE cumulLT
@@ -165,13 +165,13 @@ private lemma cumulLE_le_cumulLT_of_lt [DecidableRel ((· < ·) : P → P → Pr
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P))
     {p₁ p₂ : P} (h : p₂ < p₁) : cumulLE x p₂ ≤ cumulLT x p₁ := by
   classical
-  have hfilt : x.1.support.filter (· < p₂) ⊆ x.1.support.filter (· < p₁) := by
+  have hfilt : x.val.support.filter (· < p₂) ⊆ x.val.support.filter (· < p₁) := by
     intro q hq
     rcases Finset.mem_filter.1 hq with ⟨hq1, hq2⟩
     exact Finset.mem_filter.2 ⟨hq1, lt_trans hq2 h⟩
-  by_cases hp₂ : p₂ ∈ x.1.support
-  · have hnot : p₂ ∉ x.1.support.filter (· < p₂) := by simp
-    have hsub : insert p₂ (x.1.support.filter (· < p₂)) ⊆ x.1.support.filter (· < p₁) := by
+  by_cases hp₂ : p₂ ∈ x.val.support
+  · have hnot : p₂ ∉ x.val.support.filter (· < p₂) := by simp
+    have hsub : insert p₂ (x.val.support.filter (· < p₂)) ⊆ x.val.support.filter (· < p₁) := by
       intro q hq
       rcases Finset.mem_insert.1 hq with rfl | hq'
       · exact Finset.mem_filter.2 ⟨hp₂, h⟩
@@ -180,7 +180,7 @@ private lemma cumulLE_le_cumulLT_of_lt [DecidableRel ((· < ·) : P → P → Pr
     rw [Finset.sum_insert hnot] at hle
     unfold cumulLE cumulLT
     linarith
-  · have h0 : x.1 p₂ = 0 := Finsupp.notMem_support_iff.1 hp₂
+  · have h0 : x.val p₂ = 0 := Finsupp.notMem_support_iff.1 hp₂
     have hle := Finset.sum_le_sum_of_subset_of_nonneg hfilt fun q _ _ ↦ Realization.nonneg _ x q
     unfold cumulLE cumulLT
     linarith
@@ -195,15 +195,15 @@ private lemma wG_nonneg [DecidableRel ((· < ·) : P → P → Prop)] (t : unitI
 
 private lemma wF_add_wG [DecidableRel ((· < ·) : P → P → Prop)] (t : unitInterval)
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (p : P) :
-    wF t x p + wG t x p = x.1 p := by
-  have hx : 0 ≤ x.1 p := Realization.nonneg _ x p
+    wF t x p + wG t x p = x.val p := by
+  have hx : 0 ≤ x.val p := Realization.nonneg _ x p
   unfold wF wG cumulLE
   rcases le_total (t : ℝ) (cumulLT x p) with h1 | h1
-  · have hmin : min (t : ℝ) (cumulLT x p + x.1 p) = (t : ℝ) := min_eq_left (by linarith)
+  · have hmin : min (t : ℝ) (cumulLT x p + x.val p) = (t : ℝ) := min_eq_left (by linarith)
     have hmax : max (t : ℝ) (cumulLT x p) = cumulLT x p := max_eq_right h1
     rw [hmin, hmax, max_eq_left (by linarith), max_eq_right (by linarith)]
     ring
-  · rcases le_total (t : ℝ) (cumulLT x p + x.1 p) with h2 | h2
+  · rcases le_total (t : ℝ) (cumulLT x p + x.val p) with h2 | h2
     · rw [min_eq_left h2, max_eq_left h1, max_eq_right (by linarith), max_eq_right (by linarith)]
       ring
     · rw [min_eq_right h2, max_eq_left h1, max_eq_right (by linarith), max_eq_left (by linarith)]
@@ -221,7 +221,7 @@ private lemma wF_zero [DecidableRel ((· < ·) : P → P → Prop)]
 
 private lemma wG_zero [DecidableRel ((· < ·) : P → P → Prop)]
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (p : P) :
-    wG 0 x p = x.1 p := by
+    wG 0 x p = x.val p := by
   have h := wF_add_wG 0 x p
   rw [wF_zero] at h
   linarith
@@ -238,13 +238,14 @@ private lemma wG_one [DecidableRel ((· < ·) : P → P → Prop)]
 
 private lemma wF_one [DecidableRel ((· < ·) : P → P → Prop)]
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (p : P) :
-    wF 1 x p = x.1 p := by
+    wF 1 x p = x.val p := by
   have h := wF_add_wG 1 x p
   rw [wG_one] at h
   linarith
 
 private lemma wF_eq_zero_of_eq_zero [DecidableRel ((· < ·) : P → P → Prop)] (t : unitInterval)
-    (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) {p : P} (hp : x.1 p = 0) :
+    (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) {p : P} (hp : x.val p =
+      0) :
     wF t x p = 0 := by
   have h := wF_add_wG t x p
   have hF := wF_nonneg t x p
@@ -252,7 +253,8 @@ private lemma wF_eq_zero_of_eq_zero [DecidableRel ((· < ·) : P → P → Prop)
   linarith
 
 private lemma wG_eq_zero_of_eq_zero [DecidableRel ((· < ·) : P → P → Prop)] (t : unitInterval)
-    (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) {p : P} (hp : x.1 p = 0) :
+    (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) {p : P} (hp : x.val p =
+      0) :
     wG t x p = 0 := by
   have h := wF_add_wG t x p
   have hF := wF_nonneg t x p
@@ -286,17 +288,17 @@ private lemma lt_cumulLE_of_wG_pos [DecidableRel ((· < ·) : P → P → Prop)]
 private def orderHomotopyVec [DecidableRel ((· < ·) : P → P → Prop)] (f g : P →o Q)
     (t : unitInterval) (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
     Q →₀ ℝ :=
-  ∑ p ∈ x.1.support, (wF t x p • Finsupp.single (f p) 1 + wG t x p • Finsupp.single (g p) 1)
+  ∑ p ∈ x.val.support, (wF t x p • Finsupp.single (f p) 1 + wG t x p • Finsupp.single (g p) 1)
 
 private lemma orderHomotopyVec_apply [DecidableRel ((· < ·) : P → P → Prop)] [DecidableEq Q]
     (f g : P →o Q) (t : unitInterval)
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) (q : Q) :
     orderHomotopyVec f g t x q =
-      ∑ p ∈ x.1.support,
+      ∑ p ∈ x.val.support,
         (wF t x p * (if f p = q then 1 else 0) + wG t x p * (if g p = q then 1 else 0)) := by
   unfold orderHomotopyVec
-  rw [Finset.sum_apply']
-  simp [Finsupp.single_apply]
+  rw [sum_apply]
+  simp [Finsupp.single_apply, eq_comm]
 
 private lemma orderHomotopyVec_nonneg [DecidableRel ((· < ·) : P → P → Prop)]
     (f g : P →o Q) (t : unitInterval)
@@ -324,9 +326,9 @@ private lemma orderHomotopyVec_sum_eq_one [DecidableRel ((· < ·) : P → P →
       rw [Finset.sum_insert ha, Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), ih,
         Finset.sum_insert ha]
   rw [hsum_finset]
-  have hterm : ∀ p ∈ x.1.support,
+  have hterm : ∀ p ∈ x.val.support,
       (wF t x p • Finsupp.single (f p) (1 : ℝ) + wG t x p • Finsupp.single (g p) (1 : ℝ)).sum
-        (fun _ r ↦ r) = x.1 p := fun p _ ↦ by
+        (fun _ r ↦ r) = x.val p := fun p _ ↦ by
     rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
       Finsupp.sum_smul_index' (fun _ ↦ rfl), Finsupp.sum_smul_index' (fun _ ↦ rfl),
       Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
@@ -339,12 +341,12 @@ private lemma exists_witness_of_mem_support_orderHomotopyVec
     [DecidableRel ((· < ·) : P → P → Prop)] (f g : P →o Q) (t : unitInterval)
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) {q : Q}
     (hq : q ∈ (orderHomotopyVec f g t x).support) :
-    ∃ p ∈ x.1.support, (f p = q ∧ 0 < wF t x p) ∨ (g p = q ∧ 0 < wG t x p) := by
+    ∃ p ∈ x.val.support, (f p = q ∧ 0 < wF t x p) ∨ (g p = q ∧ 0 < wG t x p) := by
   classical
   have hpos : 0 < orderHomotopyVec f g t x q :=
     lt_of_le_of_ne (orderHomotopyVec_nonneg f g t x q) (Ne.symm (Finsupp.mem_support_iff.1 hq))
   rw [orderHomotopyVec_apply] at hpos
-  have hex : ∃ p ∈ x.1.support,
+  have hex : ∃ p ∈ x.val.support,
       0 < wF t x p * (if f p = q then 1 else 0) + wG t x p * (if g p = q then 1 else 0) := by
     by_contra hall
     push Not at hall
@@ -375,7 +377,7 @@ private lemma orderHomotopyVec_support_mem [DecidableRel ((· < ·) : P → P �
   rw [TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff']
   refine ⟨?_, fun q₁ hq₁ q₂ hq₂ ↦ ?_⟩
   · -- Step 1: Nonemptiness follows from unit coordinate sum.
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hsum := orderHomotopyVec_sum_eq_one f g t x
     rw [Finsupp.sum, hemp, Finset.sum_empty] at hsum
@@ -415,22 +417,22 @@ private lemma orderHomotopyVec_support_mem [DecidableRel ((· < ·) : P → P �
 
 private lemma orderHomotopyVec_zero [DecidableRel ((· < ·) : P → P → Prop)]
     (f g : P →o Q) (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
-    orderHomotopyVec f g 0 x = Finsupp.mapDomain g x.1 := by
+    orderHomotopyVec f g 0 x = Finsupp.mapDomain g x.val := by
   unfold orderHomotopyVec
-  have hterm : ∀ p ∈ x.1.support,
+  have hterm : ∀ p ∈ x.val.support,
       wF 0 x p • Finsupp.single (f p) (1 : ℝ) + wG 0 x p • Finsupp.single (g p) (1 : ℝ) =
-        Finsupp.single (g p) (x.1 p) := fun p _ ↦ by
+        Finsupp.single (g p) (x.val p) := fun p _ ↦ by
     rw [wF_zero, wG_zero, zero_smul, zero_add, Finsupp.smul_single, smul_eq_mul, mul_one]
   rw [Finset.sum_congr rfl hterm]
   rfl
 
 private lemma orderHomotopyVec_one [DecidableRel ((· < ·) : P → P → Prop)]
     (f g : P →o Q) (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P)) :
-    orderHomotopyVec f g 1 x = Finsupp.mapDomain f x.1 := by
+    orderHomotopyVec f g 1 x = Finsupp.mapDomain f x.val := by
   unfold orderHomotopyVec
-  have hterm : ∀ p ∈ x.1.support,
+  have hterm : ∀ p ∈ x.val.support,
       wF 1 x p • Finsupp.single (f p) (1 : ℝ) + wG 1 x p • Finsupp.single (g p) (1 : ℝ) =
-        Finsupp.single (f p) (x.1 p) := fun p _ ↦ by
+        Finsupp.single (f p) (x.val p) := fun p _ ↦ by
     rw [wF_one, wG_one, zero_smul, add_zero, Finsupp.smul_single, smul_eq_mul, mul_one]
   rw [Finset.sum_congr rfl hterm]
   rfl
@@ -455,7 +457,7 @@ private def orderComplexRestrict (τ : Finset Q) : _root_.AbstractSimplicialComp
     change ({q} : Finset ↥(τ : Set Q)).map ⟨Subtype.val, Subtype.val_injective⟩ ∈
       TauCeti.AbstractSimplicialComplex.orderComplex Q
     rw [Finset.map_singleton]
-    exact (TauCeti.AbstractSimplicialComplex.orderComplex Q).singleton_mem q.1
+    exact (TauCeti.AbstractSimplicialComplex.orderComplex Q).singleton_mem q.val
 
 private lemma orderComplexRestrict_faces_finite (τ : Finset Q) :
     (orderComplexRestrict (Q := Q) τ).faces.Finite :=
@@ -473,8 +475,8 @@ private def orderComplexRestrictIncl [DecidableEq Q] (τ : Finset Q) :
 
 private lemma cumulLT_eq_sum_of_support_subset [DecidableRel ((· < ·) : P → P → Prop)]
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P))
-    {σ : Finset P} (hσ : x.1.support ⊆ σ) (p : P) :
-    cumulLT x p = ∑ p' ∈ σ.filter (· < p), x.1 p' := by
+    {σ : Finset P} (hσ : x.val.support ⊆ σ) (p : P) :
+    cumulLT x p = ∑ p' ∈ σ.filter (· < p), x.val p' := by
   unfold cumulLT
   refine Finset.sum_subset (Finset.filter_subset_filter _ hσ) fun p' hp' hnot ↦ ?_
   rw [Finset.mem_filter] at hp' hnot
@@ -483,13 +485,13 @@ private lemma cumulLT_eq_sum_of_support_subset [DecidableRel ((· < ·) : P → 
 private lemma orderHomotopyVec_apply_eq_sum_of_support_subset
     [DecidableRel ((· < ·) : P → P → Prop)] [DecidableEq Q] (f g : P →o Q) (t : unitInterval)
     (x : Realization (TauCeti.AbstractSimplicialComplex.orderComplex P))
-    {σ : Finset P} (hσ : x.1.support ⊆ σ) (q : Q) :
+    {σ : Finset P} (hσ : x.val.support ⊆ σ) (q : Q) :
     orderHomotopyVec f g t x q =
       ∑ p ∈ σ,
         (wF t x p * (if f p = q then 1 else 0) + wG t x p * (if g p = q then 1 else 0)) := by
   rw [orderHomotopyVec_apply]
   refine Finset.sum_subset hσ fun p _ hnot ↦ ?_
-  have h0 : x.1 p = 0 := Finsupp.notMem_support_iff.1 hnot
+  have h0 : x.val p = 0 := Finsupp.notMem_support_iff.1 hnot
   rw [wF_eq_zero_of_eq_zero t x h0, wG_eq_zero_of_eq_zero t x h0]
   ring
 
@@ -501,7 +503,7 @@ private def orderHomotopyFun [DecidableRel ((· < ·) : P → P → Prop)]
     ⟨(orderHomotopyVec f g p.1 p.2).support, orderHomotopyVec_support_mem hfg p.1 p.2,
       (mkStandardSimplex (orderHomotopyVec f g p.1 p.2)
         (orderHomotopyVec_nonneg f g p.1 p.2)
-        (orderHomotopyVec_sum_eq_one f g p.1 p.2) Finset.Subset.rfl).2⟩⟩
+        (orderHomotopyVec_sum_eq_one f g p.1 p.2) Finset.Subset.rfl).property⟩⟩
 
 private lemma continuous_orderHomotopyFun [DecidableRel ((· < ·) : P → P → Prop)]
     {f g : P →o Q} (hfg : f ≤ g) :
@@ -510,17 +512,17 @@ private lemma continuous_orderHomotopyFun [DecidableRel ((· < ·) : P → P →
   rw [continuous_prod_realization_iff]
   intro σ
   -- Step 1: Restrict image support to the finite vertex set `τ := f(σ) ∪ g(σ)`.
-  let τ : Finset Q := σ.1.image f ∪ σ.1.image g
+  let τ : Finset Q := σ.val.image f ∪ σ.val.image g
   let Kτ : _root_.AbstractSimplicialComplex ↥(τ : Set Q) := orderComplexRestrict τ
-  have hsupp_τ : ∀ (t : unitInterval) (z : StandardSimplex σ.1),
+  have hsupp_τ : ∀ (t : unitInterval) (z : StandardSimplex σ.val),
       (orderHomotopyVec f g t (faceInclusion _ σ z)).support ⊆ τ := fun t z q hq ↦ by
     obtain ⟨p, hp, hcase⟩ := exists_witness_of_mem_support_orderHomotopyVec f g t _ hq
     rw [faceInclusion_val] at hp
-    have hpσ : p ∈ σ.1 := StandardSimplex.support_subset z hp
+    have hpσ : p ∈ σ.val := StandardSimplex.support_subset z hp
     rcases hcase with ⟨rfl, _⟩ | ⟨rfl, _⟩
     · exact Finset.mem_union_left _ (Finset.mem_image_of_mem f hpσ)
     · exact Finset.mem_union_right _ (Finset.mem_image_of_mem g hpσ)
-  let liftVec (p : unitInterval × StandardSimplex σ.1) : ↥(τ : Set Q) →₀ ℝ :=
+  let liftVec (p : unitInterval × StandardSimplex σ.val) : ↥(τ : Set Q) →₀ ℝ :=
     Finsupp.comapDomain Subtype.val (orderHomotopyVec f g p.1 (faceInclusion _ σ p.2))
       Subtype.val_injective.injOn
   have hmap_lift : ∀ p, Finsupp.mapDomain Subtype.val (liftVec p) =
@@ -538,7 +540,7 @@ private lemma continuous_orderHomotopyFun [DecidableRel ((· < ·) : P → P →
     · intro hne
       exact ⟨⟨q, hsupp_τ p.1 p.2 (Finsupp.mem_support_iff.2 hne)⟩, hne, rfl⟩
   -- Step 2: Factor through the finite subcomplex realization `|Kτ|`.
-  let Φ : unitInterval × StandardSimplex σ.1 → Realization Kτ := fun p ↦
+  let Φ : unitInterval × StandardSimplex σ.val → Realization Kτ := fun p ↦
     ⟨liftVec p, mem_realization_iff.2 ⟨(liftVec p).support, by
         change (liftVec p).support.map ⟨Subtype.val, Subtype.val_injective⟩ ∈
           TauCeti.AbstractSimplicialComplex.orderComplex Q
@@ -546,14 +548,14 @@ private lemma continuous_orderHomotopyFun [DecidableRel ((· < ·) : P → P →
         exact orderHomotopyVec_support_mem hfg p.1 _,
       (mkStandardSimplex (liftVec p)
         (fun q ↦ by
-          change 0 ≤ orderHomotopyVec f g p.1 (faceInclusion _ σ p.2) q.1
-          exact orderHomotopyVec_nonneg f g p.1 _ q.1)
+          change 0 ≤ orderHomotopyVec f g p.1 (faceInclusion _ σ p.2) q.val
+          exact orderHomotopyVec_nonneg f g p.1 _ q.val)
         (by
           have h1 := orderHomotopyVec_sum_eq_one f g p.1 (faceInclusion _ σ p.2)
           rw [← hmap_lift p, Finsupp.sum_mapDomain_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)] at h1
           exact h1)
-        Finset.Subset.rfl).2⟩⟩
-  have hfactor : (fun p : unitInterval × StandardSimplex σ.1 ↦
+        Finset.Subset.rfl).property⟩⟩
+  have hfactor : (fun p : unitInterval × StandardSimplex σ.val ↦
       orderHomotopyFun hfg (p.1, faceInclusion _ σ p.2)) =
       (orderComplexRestrictIncl τ).realizationMap ∘ Φ := by
     funext p
@@ -566,37 +568,37 @@ private lemma continuous_orderHomotopyFun [DecidableRel ((· < ·) : P → P →
   rw [(isClosedEmbedding_realization_coe (K := Kτ)
     (orderComplexRestrict_faces_finite τ)).isEmbedding.continuous_iff]
   refine continuous_pi fun q ↦ ?_
-  have hcoord_z : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.1 ↦ p.2.1 p' :=
+  have hcoord_z : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.val ↦ p.2.val p' :=
     fun p' ↦ (continuous_apply p').comp
-      ((continuous_induced_dom (f := fun y : StandardSimplex σ.1 ↦ (y.1 : P → ℝ))).comp
+      ((continuous_induced_dom (f := fun y : StandardSimplex σ.val ↦ (y.val : P → ℝ))).comp
         continuous_snd)
-  have hcumulLT : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.1 ↦
+  have hcumulLT : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.val ↦
       cumulLT (faceInclusion _ σ p.2) p' := fun p' ↦ by
-    refine (continuous_finsetSum (σ.1.filter (· < p')) fun p'' _ ↦ hcoord_z p'').congr fun p ↦ ?_
+    refine (continuous_finsetSum (σ.val.filter (· < p')) fun p'' _ ↦ hcoord_z p'').congr fun p ↦ ?_
     rw [cumulLT_eq_sum_of_support_subset (faceInclusion _ σ p.2)
       (by simpa [faceInclusion_val] using StandardSimplex.support_subset p.2) p']
     exact Finset.sum_congr rfl fun p'' _ ↦ by rw [faceInclusion_val]
-  have hcumulLE : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.1 ↦
+  have hcumulLE : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.val ↦
       cumulLE (faceInclusion _ σ p.2) p' := fun p' ↦
     (hcumulLT p').add ((hcoord_z p').congr fun p ↦ (congrFun (congrArg DFunLike.coe
       (faceInclusion_val _ σ p.2)) p').symm)
-  have ht : Continuous fun p : unitInterval × StandardSimplex σ.1 ↦ (p.1 : ℝ) :=
-    continuous_subtype_val.comp continuous_fst
-  have hwF : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.1 ↦
+  have ht : Continuous fun p : unitInterval × StandardSimplex σ.val ↦ (p.1 : ℝ) :=
+    continuous_subtypeVal.comp continuous_fst
+  have hwF : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.val ↦
       wF p.1 (faceInclusion _ σ p.2) p' := fun p' ↦
     continuous_const.max ((ht.min (hcumulLE p')).sub (hcumulLT p'))
-  have hwG : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.1 ↦
+  have hwG : ∀ p' : P, Continuous fun p : unitInterval × StandardSimplex σ.val ↦
       wG p.1 (faceInclusion _ σ p.2) p' := fun p' ↦
     continuous_const.max ((hcumulLE p').sub (ht.max (hcumulLT p')))
-  have hsum_cont : Continuous fun p : unitInterval × StandardSimplex σ.1 ↦
-      ∑ p' ∈ σ.1, (wF p.1 (faceInclusion _ σ p.2) p' * (if f p' = q.1 then 1 else 0) +
-        wG p.1 (faceInclusion _ σ p.2) p' * (if g p' = q.1 then 1 else 0)) :=
+  have hsum_cont : Continuous fun p : unitInterval × StandardSimplex σ.val ↦
+      ∑ p' ∈ σ.val, (wF p.1 (faceInclusion _ σ p.2) p' * (if f p' = q.val then 1 else 0) +
+        wG p.1 (faceInclusion _ σ p.2) p' * (if g p' = q.val then 1 else 0)) :=
     continuous_finsetSum _ fun p' _ ↦
       ((hwF p').mul continuous_const).add ((hwG p').mul continuous_const)
   refine hsum_cont.congr fun p ↦ ?_
-  change ∑ p' ∈ σ.1, _ = orderHomotopyVec f g p.1 (faceInclusion _ σ p.2) q.1
+  change ∑ p' ∈ σ.val, _ = orderHomotopyVec f g p.1 (faceInclusion _ σ p.2) q.val
   exact (orderHomotopyVec_apply_eq_sum_of_support_subset f g p.1 (faceInclusion _ σ p.2)
-    (by simpa [faceInclusion_val] using StandardSimplex.support_subset p.2) q.1).symm
+    (by simpa [faceInclusion_val] using StandardSimplex.support_subset p.2) q.val).symm
 
 end MonotoneHomotopy
 
@@ -644,10 +646,10 @@ theorem contractibleSpace_realization_orderComplex_of_zigzag
     ext x p
     rw [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
       TauCeti.AbstractSimplicialComplex.coe_orderComplexMap, ContinuousMap.const_apply, vertex_val]
-    change Finsupp.mapDomain (fun _ : P ↦ p₀) x.1 p = Finsupp.single p₀ (1 : ℝ) p
-    rw [Finsupp.mapDomain, Finsupp.sum, Finset.sum_apply']
+    change Finsupp.mapDomain (fun _ : P ↦ p₀) x.val p = Finsupp.single p₀ (1 : ℝ) p
+    rw [Finsupp.mapDomain, Finsupp.sum, sum_apply]
     simp only [Finsupp.single_apply]
-    by_cases hp : p₀ = p
+    by_cases hp : p = p₀
     · subst hp
       simp only [ite_true]
       exact Realization.sum_eq_one _ x
@@ -758,35 +760,36 @@ theorem not_contractibleSpace_realization_orderComplex_singleton_antichain :
   intro hC
   let P := {s : Finset (Fin 2) // s.card = 1}
   let L := TauCeti.AbstractSimplicialComplex.orderComplex P
-  have hsub : ∀ σ : Face L, Subsingleton (StandardSimplex σ.1) := by
+  have hsub : ∀ σ : Face L, Subsingleton (StandardSimplex σ.val) := by
     intro σ
-    obtain ⟨hne, hchain⟩ := (TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff').1 σ.2
+    obtain ⟨hne, hchain⟩ := (TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff').1 σ.property
     obtain ⟨a₀, ha₀⟩ := hne
-    have hσeq : σ.1 = {a₀} := by
+    have hσeq : σ.val = {a₀} := by
       ext b
       simp only [Finset.mem_singleton]
       refine ⟨fun hb ↦ ?_, fun hba ↦ hba ▸ ha₀⟩
       rcases hchain b hb a₀ ha₀ with hba | hab
-      · exact Subtype.ext (Finset.eq_of_subset_of_card_le hba (by rw [b.2, a₀.2]))
-      · exact (Subtype.ext (Finset.eq_of_subset_of_card_le hab (by rw [a₀.2, b.2]))).symm
+      · exact Subtype.ext (Finset.eq_of_subset_of_card_le hba (by rw [b.property, a₀.property]))
+      · exact (Subtype.ext (Finset.eq_of_subset_of_card_le hab (by rw [a₀.property,
+        b.property]))).symm
     refine ⟨fun x y ↦ Subtype.ext (Finsupp.ext fun p ↦ ?_)⟩
-    have hxsupp : x.1.support ⊆ {a₀} := hσeq ▸ StandardSimplex.support_subset x
-    have hysupp : y.1.support ⊆ {a₀} := hσeq ▸ StandardSimplex.support_subset y
+    have hxsupp : x.val.support ⊆ {a₀} := hσeq ▸ StandardSimplex.support_subset x
+    have hysupp : y.val.support ⊆ {a₀} := hσeq ▸ StandardSimplex.support_subset y
     by_cases hp : p = a₀
     · subst hp
-      have hxs : x.1 p = 1 := by
+      have hxs : x.val p = 1 := by
         have hsum := StandardSimplex.sum_eq_one x
-        rw [Finsupp.sum_of_support_subset x.1 hxsupp _ (fun _ _ ↦ rfl),
+        rw [Finsupp.sum_of_support_subset x.val hxsupp _ (fun _ _ ↦ rfl),
           Finset.sum_singleton] at hsum
         exact hsum
-      have hys : y.1 p = 1 := by
+      have hys : y.val p = 1 := by
         have hsum := StandardSimplex.sum_eq_one y
-        rw [Finsupp.sum_of_support_subset y.1 hysupp _ (fun _ _ ↦ rfl),
+        rw [Finsupp.sum_of_support_subset y.val hysupp _ (fun _ _ ↦ rfl),
           Finset.sum_singleton] at hsum
         exact hsum
       rw [hxs, hys]
-    · have hxn : p ∉ x.1.support := fun hm ↦ hp (Finset.mem_singleton.mp (hxsupp hm))
-      have hyn : p ∉ y.1.support := fun hm ↦ hp (Finset.mem_singleton.mp (hysupp hm))
+    · have hxn : p ∉ x.val.support := fun hm ↦ hp (Finset.mem_singleton.mp (hxsupp hm))
+      have hyn : p ∉ y.val.support := fun hm ↦ hp (Finset.mem_singleton.mp (hysupp hm))
       rw [Finsupp.notMem_support_iff.mp hxn, Finsupp.notMem_support_iff.mp hyn]
   have hdisc : DiscreteTopology (Realization L) := by
     rw [discreteTopology_iff_forall_isClosed]
@@ -802,7 +805,7 @@ theorem not_contractibleSpace_realization_orderComplex_singleton_antichain :
   have hclopen : IsClopen ({vertex L a} : Set (Realization L)) :=
     ⟨isClosed_discrete _, isOpen_discrete _⟩
   have huniv : ({vertex L a} : Set (Realization L)) = Set.univ :=
-    (isClopen_iff.1 hclopen).resolve_left (Set.singleton_ne_empty _)
+    (isClopen_iff.1 hclopen).resolve_left (Set.singleton_nonempty _).ne_empty
   have hbmem : vertex L b ∈ ({vertex L a} : Set (Realization L)) := by
     rw [huniv]
     exact Set.mem_univ _

@@ -66,6 +66,11 @@ corresponding rescaled enclosures for $x - H \ln x = u - H \ln u$ ($0 < H < u$, 
   `Real.lvRatioApprox₁_one_lt_lvRatio_one`, `Real.not_strictAntiOn_lvSubRoot_Ioi_zero`,
   `Real.not_strictAntiOn_lvRatio_Ioi_zero`: rescaled bounds, asymptotic limits at $+\infty$,
   concrete numerical witnesses, and endpoint/domain sharpness results.
+
+## References
+
+* Niklas L. P. Lundström, Gunnar J. Söderbacka, *Estimates of size of cycle in a predator-prey
+  system II*, arXiv:2311.16735 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1355,7 +1360,7 @@ theorem lvSubRoot_two_bounds :
     have hgt : 2.7182818283 < exp 1 := exp_one_gt_d9
     have hsq : (4 : ℝ) ^ 2 < exp (3 / 2 : ℝ) ^ 2 := by
       have hid : exp (3 / 2 : ℝ) ^ 2 = exp 1 ^ 3 := by
-        rw [← exp_nat_mul, ← exp_nat_mul]
+        rw [← exp_natCast_mul, ← exp_natCast_mul]
         norm_num
       have hsq1 : (2.7 : ℝ) ^ 2 < exp 1 ^ 2 := by nlinarith
       have hcube : (2.7 : ℝ) ^ 3 < exp 1 ^ 3 := by nlinarith [exp_pos 1]

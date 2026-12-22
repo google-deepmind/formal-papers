@@ -85,6 +85,9 @@ example, and a boundary-necessity counterexample.
   `doi:10.1016/s0377-0427(00)00509-4`.
 * Randall J. LeVeque, *Finite Difference Methods for Ordinary and Partial Differential Equations*,
   SIAM, 2007, `doi:10.1137/1.9780898717839`.
+* Selçuk Kutluay, Nuri Murat Yağmurlu, Ali Sercan Karakaş, *A Robust Septic Hermite Collocation
+  technique for Dirichlet Boundary Condition Heat Conduction Equation*, arXiv:2312.05042 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

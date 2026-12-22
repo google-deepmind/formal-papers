@@ -47,6 +47,11 @@ quantitative Turán number recurrences on canonical `Mathlib` and `PaperLib` car
   `SimpleGraph.turanNumber_le_mono_add_real`, `SimpleGraph.turanNumber_ge_choose_real`,
   `SimpleGraph.turanNumber_le_add_choose_real`, `SimpleGraph.turanNumber_le_add_self`,
   `SimpleGraph.turanNumber_ge_sub_self`, `SimpleGraph.turanNumber_pred_add_mul_le`.
+
+## References
+
+* Dániel Korándi, Alexander Roberts, Alex Scott, *Exact stability for Tur\'an's Theorem*,
+  arXiv:2004.10685 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -335,14 +340,14 @@ theorem cliqueFree_blowup_of_cliqueFree {H : SimpleGraph W} {sizes : W → ℕ} 
   intro C hC
   have hinj : Set.InjOn Sigma.fst (C : Set (Σ w : W, Fin (sizes w))) := fun x hx y hy hxy ↦ by
     by_contra hne
-    have hadj : H.Adj x.1 y.1 := hC.1 hx hy hne
+    have hadj : H.Adj x.1 y.1 := hC.isClique hx hy hne
     exact H.loopless.irrefl y.1 (hxy ▸ hadj)
   refine hH (C.image Sigma.fst) ⟨fun x hx y hy hne ↦ ?_, ?_⟩
   · rw [Finset.mem_coe, Finset.mem_image] at hx hy
     obtain ⟨a, ha, rfl⟩ := hx
     obtain ⟨b, hb, rfl⟩ := hy
-    exact hC.1 ha hb (fun hab ↦ hne (congrArg Sigma.fst hab))
-  · rw [Finset.card_image_of_injOn hinj, hC.2]
+    exact hC.isClique ha hb (fun hab ↦ hne (congrArg Sigma.fst hab))
+  · rw [Finset.card_image_of_injOn hinj, hC.card_eq]
 
 /-- Double-counting formula for edges of a blow-up `H.blowup sizes`. -/
 theorem two_mul_card_edgeFinset_blowup [Fintype W]

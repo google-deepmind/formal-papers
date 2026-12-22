@@ -570,12 +570,12 @@ noncomputable instance instLocallyFiniteLatticeGraph (d : ℕ) : (latticeGraph d
   fun x ↦
   Fintype.ofEquiv (Fin d × Bool)
     { toFun := fun p ↦ ⟨x + latticeSignedBasis d p, ⟨p, rfl⟩⟩
-      invFun := fun y ↦ Classical.choose y.2
+      invFun := fun y ↦ Classical.choose y.property
       left_inv := fun p ↦ by
         have hspec := Classical.choose_spec (show ∃ q : Fin d × Bool,
           x + latticeSignedBasis d p = x + latticeSignedBasis d q from ⟨p, rfl⟩)
         exact (latticeSignedBasis_injective d (add_left_cancel hspec)).symm
-      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.2).symm }
+      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.property).symm }
 
 /-- Explicit `neighborFinset` of `latticeGraph d` at `x`: the image of `Finset.univ` under
 `p ↦ x + latticeSignedBasis d p`. -/

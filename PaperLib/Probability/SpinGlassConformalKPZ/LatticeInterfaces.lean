@@ -204,8 +204,8 @@ def IsPercolationExplorationInterface (δ : ℝ) (V : Set ℂ) (a b : ℂ) (η :
     γ.IsChain (fun e₁ e₂ ↦ ‖e₁ - e₂‖ = δ / Real.sqrt 3) ∧
     ∀ i : Fin (γ.length - 1), ∃ vPlus vMinus : ℂ, vPlus ∈ V ∧ vMinus ∈ V ∧
       ‖vPlus - vMinus‖ = δ ∧ η vPlus = true ∧ η vMinus = false ∧
-      pathStepMidpoint γ i.1 = (vPlus + vMinus) / 2 ∧
-      vMinus - vPlus = Complex.I * ((Real.sqrt 3 : ℝ) : ℂ) * (γ.getD (i.1 + 1) 0 - γ.getD i.1 0)
+      pathStepMidpoint γ i.val = (vPlus + vMinus) / 2 ∧
+      vMinus - vPlus = Complex.I * ((Real.sqrt 3 : ℝ) : ℂ) * (γ.getD (i.val + 1) 0 - γ.getD i.val 0)
 
 @[simp, grind =]
 theorem isPercolationExplorationInterface_iff (δ : ℝ) (V : Set ℂ) (a b : ℂ) (η : ℂ → Bool)
@@ -215,9 +215,9 @@ theorem isPercolationExplorationInterface_iff (δ : ℝ) (V : Set ℂ) (a b : �
         γ.IsChain (fun e₁ e₂ ↦ ‖e₁ - e₂‖ = δ / Real.sqrt 3) ∧
         ∀ i : Fin (γ.length - 1), ∃ vPlus vMinus : ℂ, vPlus ∈ V ∧ vMinus ∈ V ∧
           ‖vPlus - vMinus‖ = δ ∧ η vPlus = true ∧ η vMinus = false ∧
-          pathStepMidpoint γ i.1 = (vPlus + vMinus) / 2 ∧
+          pathStepMidpoint γ i.val = (vPlus + vMinus) / 2 ∧
           vMinus - vPlus =
-            Complex.I * ((Real.sqrt 3 : ℝ) : ℂ) * (γ.getD (i.1 + 1) 0 - γ.getD i.1 0) := Iff.rfl
+            Complex.I * ((Real.sqrt 3 : ℝ) : ℂ) * (γ.getD (i.val + 1) 0 - γ.getD i.val 0) := Iff.rfl
 
 /-- Positive witness: when $\eta(0) = \mathrm{true}$ and $\eta(1) = \mathrm{false}$ on
 $V = \{0, 1\}$, the downward dual hexagon edge from $\frac{1}{2} + \frac{i}{2\sqrt{3}}$ to
@@ -245,7 +245,7 @@ theorem isPercolationExplorationInterface_of_spin_zero_one {η : ℂ → Bool}
         ((1 / Real.sqrt 3 : ℝ) : ℂ) * I := by push_cast; ring
     rw [hsub, norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs,
       abs_of_pos (by positivity)]
-  · have hi : i.1 = 0 := Nat.lt_one_iff.mp i.2
+  · have hi : i.val = 0 := Nat.lt_one_iff.mp i.isLt
     refine ⟨0, 1, Or.inl rfl, Or.inr rfl, by simp, h0, h1, by rw [hi]; simp, ?_⟩
     rw [hi]; simp only [List.getD_cons_zero, List.getD_cons_succ]
     have hs3ne : ((Real.sqrt 3 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs3.ne'
@@ -957,11 +957,11 @@ theorem dobrushinBoundarySpinConfig_def (plusArc : Set (ℤ × ℤ)) (p : ℤ ×
 /-- Nearest-neighbor ferromagnetic coupling matrix $J_{p, q} = \mathbf{1}_{p \sim q}$ on a finite
 sublattice $V \subseteq \mathbb{Z}^2$. -/
 def dobrushinCouplingMatrix (V : Finset (ℤ × ℤ)) : Matrix V V ℝ :=
-  Matrix.of fun p q ↦ if q.1 ∈ squareLatticeNeighbors p.1 then 1 else 0
+  Matrix.of fun p q ↦ if q.val ∈ squareLatticeNeighbors p.val then 1 else 0
 
 theorem dobrushinCouplingMatrix_def (V : Finset (ℤ × ℤ)) :
     dobrushinCouplingMatrix V =
-      Matrix.of fun p q ↦ if q.1 ∈ squareLatticeNeighbors p.1 then 1 else 0 :=
+      Matrix.of fun p q ↦ if q.val ∈ squareLatticeNeighbors p.val then 1 else 0 :=
   rfl
 
 /-- The square-lattice nearest-neighbor coupling matrix is ferromagnetic. -/
@@ -974,12 +974,12 @@ theorem isFerromagnetic_dobrushinCouplingMatrix (V : Finset (ℤ × ℤ)) :
 $h_p = \sum_{q \in \partial_{\mathrm{ext}} V,\, q \sim p} \mathrm{isingSpin}(\tau(q))$ induced on
 $p \in V$ by Dobrushin boundary conditions along `plusArc`. -/
 def dobrushinBoundaryField (V : Finset (ℤ × ℤ)) (plusArc : Set (ℤ × ℤ)) (p : V) : ℝ :=
-  ∑ q ∈ (squareLatticeNeighbors p.1).filter (· ∉ V),
+  ∑ q ∈ (squareLatticeNeighbors p.val).filter (· ∉ V),
     isingSpin (dobrushinBoundarySpinConfig plusArc q)
 
 theorem dobrushinBoundaryField_def (V : Finset (ℤ × ℤ)) (plusArc : Set (ℤ × ℤ)) (p : V) :
     dobrushinBoundaryField V plusArc p =
-      ∑ q ∈ (squareLatticeNeighbors p.1).filter (· ∉ V),
+      ∑ q ∈ (squareLatticeNeighbors p.val).filter (· ∉ V),
         isingSpin (dobrushinBoundarySpinConfig plusArc q) := rfl
 
 /-- Finite-volume planar Ising Gibbs measure on $V \subseteq \mathbb{Z}^2$ at inverse temperature
@@ -1053,7 +1053,7 @@ theorem pastedDobrushinSpinConfig_def (V : Finset (ℤ × ℤ)) (plusArc : Set (
   simp [pastedDobrushinSpinConfig_def, hp]
 
 theorem restrict_pastedDobrushinSpinConfig (V : Finset (ℤ × ℤ)) (plusArc : Set (ℤ × ℤ))
-    (σ : V → Bool) : (fun p : V ↦ pastedDobrushinSpinConfig V plusArc σ p.1) = σ := by
+    (σ : V → Bool) : (fun p : V ↦ pastedDobrushinSpinConfig V plusArc σ p.val) = σ := by
   funext ⟨p, hp⟩; simp [hp]
 
 /-- Edge-simple non-self-crossing dual/medial Ising domain-wall interface from `a` to `b`
@@ -1067,18 +1067,18 @@ def IsIsingDomainWallInterface (δ : ℝ) (V : Finset (ℤ × ℤ)) (plusArc : S
       (pPlus ∈ V ∨ pMinus ∈ V) ∧ pMinus ∈ squareLatticeNeighbors pPlus ∧
       pastedDobrushinSpinConfig V plusArc σ pPlus = true ∧
       pastedDobrushinSpinConfig V plusArc σ pMinus = false ∧
-      pathStepMidpoint γ i.1 =
+      pathStepMidpoint γ i.val =
         (squareLatticePoint δ pPlus + squareLatticePoint δ pMinus) / 2 ∧
       squareLatticePoint δ pMinus - squareLatticePoint δ pPlus =
-        Complex.I * (γ.getD (i.1 + 1) 0 - γ.getD i.1 0)) ∧
+        Complex.I * (γ.getD (i.val + 1) 0 - γ.getD i.val 0)) ∧
     ∀ i : Fin (γ.length - 2),
-      let d₁ := γ.getD (i.1 + 1) 0 - γ.getD i.1 0
-      let d₂ := γ.getD (i.1 + 2) 0 - γ.getD (i.1 + 1) 0
+      let d₁ := γ.getD (i.val + 1) 0 - γ.getD i.val 0
+      let d₂ := γ.getD (i.val + 2) 0 - γ.getD (i.val + 1) 0
       d₂ = Complex.I * d₁ →
         ∀ pPlus pMinus : ℤ × ℤ,
           let q := (pPlus.1 - (pPlus.2 - pMinus.2), pPlus.2 + (pPlus.1 - pMinus.1))
           squareLatticePoint δ pMinus - squareLatticePoint δ pPlus = Complex.I * d₁ →
-          pathStepMidpoint γ i.1 =
+          pathStepMidpoint γ i.val =
             (squareLatticePoint δ pPlus + squareLatticePoint δ pMinus) / 2 →
           (pPlus ∈ V ∨ q ∈ V) → pastedDobrushinSpinConfig V plusArc σ q = true
 
@@ -1092,18 +1092,18 @@ theorem isIsingDomainWallInterface_iff (δ : ℝ) (V : Finset (ℤ × ℤ)) (plu
           (pPlus ∈ V ∨ pMinus ∈ V) ∧ pMinus ∈ squareLatticeNeighbors pPlus ∧
           pastedDobrushinSpinConfig V plusArc σ pPlus = true ∧
           pastedDobrushinSpinConfig V plusArc σ pMinus = false ∧
-          pathStepMidpoint γ i.1 =
+          pathStepMidpoint γ i.val =
             (squareLatticePoint δ pPlus + squareLatticePoint δ pMinus) / 2 ∧
           squareLatticePoint δ pMinus - squareLatticePoint δ pPlus =
-            Complex.I * (γ.getD (i.1 + 1) 0 - γ.getD i.1 0)) ∧
+            Complex.I * (γ.getD (i.val + 1) 0 - γ.getD i.val 0)) ∧
         ∀ i : Fin (γ.length - 2),
-          let d₁ := γ.getD (i.1 + 1) 0 - γ.getD i.1 0
-          let d₂ := γ.getD (i.1 + 2) 0 - γ.getD (i.1 + 1) 0
+          let d₁ := γ.getD (i.val + 1) 0 - γ.getD i.val 0
+          let d₂ := γ.getD (i.val + 2) 0 - γ.getD (i.val + 1) 0
           d₂ = Complex.I * d₁ →
             ∀ pPlus pMinus : ℤ × ℤ,
               let q := (pPlus.1 - (pPlus.2 - pMinus.2), pPlus.2 + (pPlus.1 - pMinus.1))
               squareLatticePoint δ pMinus - squareLatticePoint δ pPlus = Complex.I * d₁ →
-              pathStepMidpoint γ i.1 =
+              pathStepMidpoint γ i.val =
                 (squareLatticePoint δ pPlus + squareLatticePoint δ pMinus) / 2 →
               (pPlus ∈ V ∨ q ∈ V) → pastedDobrushinSpinConfig V plusArc σ q = true :=
   Iff.rfl
@@ -1115,14 +1115,14 @@ left). -/
 theorem isIsingDomainWallInterface_two_site :
     IsIsingDomainWallInterface 1 {(0, 0), (1, 0)} {(0, 0)}
       ((1 / 2 : ℂ) + (1 / 2 : ℂ) * I) ((1 / 2 : ℂ) - (1 / 2 : ℂ) * I)
-      (fun x ↦ decide (x.1 = (0, 0)))
+      (fun x ↦ decide (x.val = (0, 0)))
       [(1 / 2 : ℂ) + (1 / 2 : ℂ) * I, (1 / 2 : ℂ) - (1 / 2 : ℂ) * I] := by
   refine ⟨zero_lt_one, List.nodup_singleton _, List.cons_ne_nil _ _, rfl, rfl, ?_, fun i ↦ ?_,
     fun i ↦ i.elim0⟩
   · simp only [List.isChain_cons_cons, List.isChain_singleton, and_true]
     rw [show ((1 / 2 : ℂ) + (1 / 2 : ℂ) * I) - ((1 / 2 : ℂ) - (1 / 2 : ℂ) * I) = I by ring,
       Complex.norm_I]
-  · have hi : i.1 = 0 := Nat.lt_one_iff.mp i.2
+  · have hi : i.val = 0 := Nat.lt_one_iff.mp i.isLt
     refine ⟨(0, 0), (1, 0), Or.inl (by simp), by simp, by simp, by simp,
       by rw [hi]; simp [squareLatticePoint_def], ?_⟩
     rw [hi]; simp only [List.getD_cons_zero, List.getD_cons_succ, squareLatticePoint_def]

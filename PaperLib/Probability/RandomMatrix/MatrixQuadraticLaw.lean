@@ -64,6 +64,12 @@ their positivity locus:
   `PaperLib.ProbabilityTheory.HasLaw.cdf_quadForm_shifted_wishart`
 - `PaperLib.ProbabilityTheory.setOf_pos_cdf_gammaMeasure_eq_Ioi`,
   `PaperLib.ProbabilityTheory.strictMonoOn_cdf_gammaMeasure_pos`
+
+## References
+
+* Immanuel M. Bomze, Daniel de Vicente, *Uncertain standard quadratic optimization under
+  distributional assumptions: a chance-constrained epigraphic approach*, arXiv:2411.14884 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +96,7 @@ theorem iIndepFun.hasLaw_finset_sum_gaussianReal
   classical
   have hP : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have hsub : iIndepFun (fun i : s ↦ X i) P := hindep.precomp Subtype.val_injective
-  have hsublaw : ∀ i : s, HasLaw (X i) (gaussianReal (m i) (v i)) P := fun i ↦ hX i i.2
+  have hsublaw : ∀ i : s, HasLaw (X i) (gaussianReal (m i) (v i)) P := fun i ↦ hX i i.property
   have key : ∀ t : Finset s,
       HasLaw (∑ i ∈ t, X (i : ι)) (gaussianReal (∑ i ∈ t, m (i : ι)) (∑ i ∈ t, v (i : ι))) P := by
     intro t
@@ -221,7 +227,7 @@ theorem isHermitian_goeMatrixFromUpper {n : ℕ}
 
 /-- Reconstructing a symmetric matrix from its upper-triangular entries recovers the matrix. -/
 theorem goeMatrixFromUpper_eq_self {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHermitian) :
-    goeMatrixFromUpper (fun u ↦ A u.1.1 u.1.2) = A := by
+    goeMatrixFromUpper (fun u ↦ A u.val.1 u.val.2) = A := by
   ext i j
   rcases le_total i j with hij | hij
   · exact goeMatrixFromUpper_apply_of_le _ hij
@@ -247,13 +253,13 @@ theorem measurable_goeMatrixFromUpper {n : ℕ} : Measurable (goeMatrixFromUpper
 Gaussian laws under `PaperLib.ProbabilityTheory.goeMatrixFromUpper`. -/
 noncomputable def goeMatrixMeasure (n : ℕ) : Measure (Matrix (Fin n) (Fin n) ℝ) :=
   (Measure.pi fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-    gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)).map goeMatrixFromUpper
+    gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)).map goeMatrixFromUpper
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.goeMatrixMeasure`. -/
 theorem goeMatrixMeasure_def (n : ℕ) :
     goeMatrixMeasure n =
       (Measure.pi fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-        gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)).map goeMatrixFromUpper := by
+        gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)).map goeMatrixFromUpper := by
   rfl
 
 /-- `PaperLib.ProbabilityTheory.goeMatrixMeasure n` is a probability measure for every `n : ℕ`. -/
@@ -272,7 +278,7 @@ def IsGOEMatrix {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     (G : Ω → Matrix (Fin n) (Fin n) ℝ) (P : Measure Ω) : Prop :=
   IsProbabilityMeasure P ∧
     (∀ᵐ ω ∂P, (G ω).IsHermitian) ∧
-    iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.1.1 u.1.2) P ∧
+    iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.val.1 u.val.2) P ∧
     (∀ i, HasLaw (fun ω ↦ G ω i i) (gaussianReal 0 2) P) ∧
     (∀ i j, i < j → HasLaw (fun ω ↦ G ω i j) (gaussianReal 0 1) P)
 
@@ -282,7 +288,7 @@ theorem isGOEMatrix_def {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     IsGOEMatrix G P =
       (IsProbabilityMeasure P ∧
         (∀ᵐ ω ∂P, (G ω).IsHermitian) ∧
-        iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.1.1 u.1.2) P ∧
+        iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.val.1 u.val.2) P ∧
         (∀ i, HasLaw (fun ω ↦ G ω i i) (gaussianReal 0 2) P) ∧
         (∀ i j, i < j → HasLaw (fun ω ↦ G ω i j) (gaussianReal 0 1) P)) := by
   rfl
@@ -293,7 +299,7 @@ theorem isGOEMatrix_iff {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     IsGOEMatrix G P ↔
       IsProbabilityMeasure P ∧
         (∀ᵐ ω ∂P, (G ω).IsHermitian) ∧
-        iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.1.1 u.1.2) P ∧
+        iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.val.1 u.val.2) P ∧
         (∀ i, HasLaw (fun ω ↦ G ω i i) (gaussianReal 0 2) P) ∧
         (∀ i j, i < j → HasLaw (fun ω ↦ G ω i j) (gaussianReal 0 1) P) := by
   rfl
@@ -306,7 +312,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {n : ℕ} {G : Ω → Matrix (Fin n) 
 /-- Convenience constructor for `PaperLib.ProbabilityTheory.IsGOEMatrix` from pointwise symmetry
 `∀ ω, (G ω).IsHermitian`. -/
 theorem IsGOEMatrix.of_forall (hP : IsProbabilityMeasure P) (hHerm : ∀ ω, (G ω).IsHermitian)
-    (hindep : iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.1.1 u.1.2) P)
+    (hindep : iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.val.1 u.val.2) P)
     (hdiag : ∀ i, HasLaw (fun ω ↦ G ω i i) (gaussianReal 0 2) P)
     (hoff : ∀ i j, i < j → HasLaw (fun ω ↦ G ω i j) (gaussianReal 0 1) P) :
     IsGOEMatrix G P := by
@@ -327,7 +333,7 @@ theorem IsGOEMatrix.ae_apply_symm (hG : IsGOEMatrix G P) (i j : Fin n) :
 
 /-- The upper-triangular entries of a GOE matrix are mutually independent. -/
 theorem IsGOEMatrix.iIndepFun_upper (hG : IsGOEMatrix G P) :
-    iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.1.1 u.1.2) P :=
+    iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦ fun ω ↦ G ω u.val.1 u.val.2) P :=
   hG.2.2.1
 
 /-- Diagonal entries of a GOE matrix have law `gaussianReal 0 2`. -/
@@ -378,11 +384,11 @@ theorem IsGOEMatrix.integral_apply (hG : IsGOEMatrix G P) (i j : Fin n) :
 `PaperLib.ProbabilityTheory.goeMatrixMeasure n`. -/
 theorem IsGOEMatrix.hasLaw_goeMatrixMeasure (hG : IsGOEMatrix G P) :
     HasLaw G (goeMatrixMeasure n) P := by
-  have hpi : HasLaw (fun ω u ↦ G ω u.1.1 u.1.2)
+  have hpi : HasLaw (fun ω u ↦ G ω u.val.1 u.val.2)
       (Measure.pi fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-        gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)) P :=
-    hG.iIndepFun_upper.hasLaw_pi fun u ↦ hG.hasLaw_apply u.1.1 u.1.2
-  have hcomp : HasLaw (fun ω ↦ goeMatrixFromUpper (fun u ↦ G ω u.1.1 u.1.2))
+        gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)) P :=
+    hG.iIndepFun_upper.hasLaw_pi fun u ↦ hG.hasLaw_apply u.val.1 u.val.2
+  have hcomp : HasLaw (fun ω ↦ goeMatrixFromUpper (fun u ↦ G ω u.val.1 u.val.2))
       (goeMatrixMeasure n) P :=
     (hasLaw_map measurable_goeMatrixFromUpper.aemeasurable).comp hpi
   exact hcomp.congr (hG.ae_isHermitian.mono fun ω hω ↦ (goeMatrixFromUpper_eq_self hω).symm)
@@ -408,34 +414,34 @@ theorem isGOEMatrix_id_goeMatrixMeasure (n : ℕ) :
     IsGOEMatrix id (goeMatrixMeasure n) := by
   let μπ : Measure ({p : Fin n × Fin n // p.1 ≤ p.2} → ℝ) :=
     Measure.pi fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-      gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)
+      gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)
   have haeHerm : ∀ᵐ A ∂goeMatrixMeasure n, A.IsHermitian := by
     rw [goeMatrixMeasure_def,
       ae_map_iff measurable_goeMatrixFromUpper.aemeasurable (measurableSet_isHermitian n)]
     exact Filter.Eventually.of_forall fun x ↦ isHermitian_goeMatrixFromUpper x
   let extract : Matrix (Fin n) (Fin n) ℝ → ({p : Fin n × Fin n // p.1 ≤ p.2} → ℝ) :=
-    fun A u ↦ A u.1.1 u.1.2
+    fun A u ↦ A u.val.1 u.val.2
   have hextract_meas : Measurable extract :=
-    measurable_pi_iff.mpr fun u ↦ (measurable_pi_apply u.1.2).comp (measurable_pi_apply u.1.1)
+    measurable_pi_iff.mpr fun u ↦ (measurable_pi_apply u.val.2).comp (measurable_pi_apply u.val.1)
   have hcomp : extract ∘ goeMatrixFromUpper = id := by
     funext x u
-    exact goeMatrixFromUpper_apply_of_le x u.2
+    exact goeMatrixFromUpper_apply_of_le x u.property
   have hmap_extract : (goeMatrixMeasure n).map extract = μπ := by
     rw [goeMatrixMeasure_def, Measure.map_map hextract_meas measurable_goeMatrixFromUpper,
       hcomp, Measure.map_id]
   have hlaw_u : ∀ u : {p : Fin n × Fin n // p.1 ≤ p.2},
-      HasLaw (fun A : Matrix (Fin n) (Fin n) ℝ ↦ A u.1.1 u.1.2)
-        (gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)) (goeMatrixMeasure n) := by
+      HasLaw (fun A : Matrix (Fin n) (Fin n) ℝ ↦ A u.val.1 u.val.2)
+        (gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)) (goeMatrixMeasure n) := by
     intro u
     have hev := (measurePreserving_eval (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-      gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)) u).hasLaw
+      gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)) u).hasLaw
     have hex : HasLaw extract μπ (goeMatrixMeasure n) :=
       ⟨hextract_meas.aemeasurable, hmap_extract⟩
     exact hev.comp hex
   have hindep : iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-      fun A : Matrix (Fin n) (Fin n) ℝ ↦ A u.1.1 u.1.2) (goeMatrixMeasure n) := by
+      fun A : Matrix (Fin n) (Fin n) ℝ ↦ A u.val.1 u.val.2) (goeMatrixMeasure n) := by
     rw [iIndepFun_iff_map_fun_eq_pi_map fun u ↦ (hlaw_u u).aemeasurable]
-    rw [show (fun (A : Matrix (Fin n) (Fin n) ℝ) u ↦ A u.1.1 u.1.2) = extract from rfl,
+    rw [show (fun (A : Matrix (Fin n) (Fin n) ℝ) u ↦ A u.val.1 u.val.2) = extract from rfl,
       hmap_extract]
     exact congrArg Measure.pi (funext fun u ↦ (hlaw_u u).map_eq.symm)
   refine ⟨inferInstance, haeHerm, hindep, fun i ↦ ?_, fun i j hij ↦ ?_⟩
@@ -453,32 +459,32 @@ theorem hasLaw_goeMatrixMeasure_iff_isGOEMatrix {Ω : Type*} [MeasurableSpace Ω
     rw [← hG.map_eq] at hid
     exact ae_of_ae_map hG.aemeasurable hid.ae_isHermitian
   let extract : Matrix (Fin n) (Fin n) ℝ → ({p : Fin n × Fin n // p.1 ≤ p.2} → ℝ) :=
-    fun A u ↦ A u.1.1 u.1.2
+    fun A u ↦ A u.val.1 u.val.2
   have hextract_meas : Measurable extract :=
-    measurable_pi_iff.mpr fun u ↦ (measurable_pi_apply u.1.2).comp (measurable_pi_apply u.1.1)
+    measurable_pi_iff.mpr fun u ↦ (measurable_pi_apply u.val.2).comp (measurable_pi_apply u.val.1)
   have hlaw_u : ∀ u : {p : Fin n × Fin n // p.1 ≤ p.2},
-      HasLaw (fun ω ↦ G ω u.1.1 u.1.2)
-        (gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)) P := fun u ↦
-    (hid.hasLaw_apply u.1.1 u.1.2).comp hG
+      HasLaw (fun ω ↦ G ω u.val.1 u.val.2)
+        (gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)) P := fun u ↦
+    (hid.hasLaw_apply u.val.1 u.val.2).comp hG
   have hindep : iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-      fun ω ↦ G ω u.1.1 u.1.2) P := by
+      fun ω ↦ G ω u.val.1 u.val.2) P := by
     rw [iIndepFun_iff_map_fun_eq_pi_map fun u ↦ (hlaw_u u).aemeasurable]
     have hcomp : HasLaw (extract ∘ G) ((goeMatrixMeasure n).map extract) P :=
       (hasLaw_map hextract_meas.aemeasurable).comp hG
     have hpi : (goeMatrixMeasure n).map extract =
         Measure.pi fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-          gaussianReal 0 (goeEntryVariance u.1.1 u.1.2) := by
+          gaussianReal 0 (goeEntryVariance u.val.1 u.val.2) := by
       have hid_map := hid.iIndepFun_upper.map_fun_eq_pi_map
         fun (u : {p : Fin n × Fin n // p.1 ≤ p.2}) ↦
-          (hid.hasLaw_apply u.1.1 u.1.2).aemeasurable
+          (hid.hasLaw_apply u.val.1 u.val.2).aemeasurable
       have hcongr : Measure.pi (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-            (goeMatrixMeasure n).map fun A ↦ A u.1.1 u.1.2) =
+            (goeMatrixMeasure n).map fun A ↦ A u.val.1 u.val.2) =
           Measure.pi (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-            gaussianReal 0 (goeEntryVariance u.1.1 u.1.2)) :=
+            gaussianReal 0 (goeEntryVariance u.val.1 u.val.2)) :=
         congrArg Measure.pi (funext fun (u : {p : Fin n × Fin n // p.1 ≤ p.2}) ↦
-          (hid.hasLaw_apply u.1.1 u.1.2).map_eq)
+          (hid.hasLaw_apply u.val.1 u.val.2).map_eq)
       exact hid_map.trans hcongr
-    rw [show (fun ω u ↦ G ω u.1.1 u.1.2) = extract ∘ G from rfl, hcomp.map_eq, hpi]
+    rw [show (fun ω u ↦ G ω u.val.1 u.val.2) = extract ∘ G from rfl, hcomp.map_eq, hpi]
     exact congrArg Measure.pi (funext fun (u : {p : Fin n × Fin n // p.1 ≤ p.2}) ↦
       (hlaw_u u).map_eq.symm)
   refine ⟨inferInstance, hae, hindep, fun i ↦ ?_, fun i j hij ↦ ?_⟩
@@ -554,13 +560,15 @@ private lemma iIndepFun_comp_disjoint_blocks {Ω α γ : Type*} [MeasurableSpace
       have hA_u : MeasurableSet A_u := (hg u) (hsets u (Finset.mem_insert_self u S))
       let A_S : Set (T → ℝ) :=
         ⋂ v : S, {z : T → ℝ |
-          g v.1 (fun a : B v.1 ↦ z ⟨a.1, Finset.mem_biUnion.mpr ⟨v.1, v.2, a.2⟩⟩) ∈ sets v.1}
+          g v.val (fun a : B v.val ↦ z ⟨a.val, Finset.mem_biUnion.mpr ⟨v.val, v.property,
+            a.property⟩⟩) ∈ sets v.val}
       have hA_S : MeasurableSet A_S := by
         refine MeasurableSet.iInter fun v ↦ ?_
         have hcomp : Measurable (fun z : T → ℝ ↦
-            g v.1 (fun a : B v.1 ↦ z ⟨a.1, Finset.mem_biUnion.mpr ⟨v.1, v.2, a.2⟩⟩)) :=
-          (hg v.1).comp (measurable_pi_iff.mpr fun a ↦ measurable_pi_apply _)
-        exact hcomp (hS_meas v.1 v.2)
+            g v.val (fun a : B v.val ↦ z ⟨a.val, Finset.mem_biUnion.mpr ⟨v.val, v.property,
+              a.property⟩⟩)) :=
+          (hg v.val).comp (measurable_pi_iff.mpr fun a ↦ measurable_pi_apply _)
+        exact hcomp (hS_meas v.val v.property)
       have hpre_u : (fun ω (a : B u) ↦ X a ω) ⁻¹' A_u =
           (fun ω ↦ g u (fun a : B u ↦ X a ω)) ⁻¹' sets u := rfl
       have hpre_S : (fun ω (a : T) ↦ X a ω) ⁻¹' A_S =
@@ -580,27 +588,27 @@ theorem isGOEMatrix_symmetrizedGaussianMatrix {Ω : Type*} [MeasurableSpace Ω] 
     IsGOEMatrix (fun ω ↦ symmetrizedGaussianMatrix (R ω)) P := by
   have hP : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   let B : {p : Fin n × Fin n // p.1 ≤ p.2} → Finset (Fin n × Fin n) :=
-    fun u ↦ {u.1, (u.1.2, u.1.1)}
+    fun u ↦ {u.val, (u.val.2, u.val.1)}
   have hB : ∀ u v : {p : Fin n × Fin n // p.1 ≤ p.2}, u ≠ v → Disjoint (B u) (B v) := by
     intro u v huv
     rw [Finset.disjoint_left]
     intro p hpu hpv
     have hmin_max : ∀ w : {p : Fin n × Fin n // p.1 ≤ p.2}, p ∈ B w →
-        w.1 = (min p.1 p.2, max p.1 p.2) := by
+        w.val = (min p.1 p.2, max p.1 p.2) := by
       intro w hpw
       simp only [B, Finset.mem_insert, Finset.mem_singleton] at hpw
       rcases hpw with rfl | rfl
-      · ext <;> simp [min_eq_left w.2, max_eq_right w.2]
-      · ext <;> simp [min_eq_right w.2, max_eq_left w.2]
+      · ext <;> simp [min_eq_left w.property, max_eq_right w.property]
+      · ext <;> simp [min_eq_right w.property, max_eq_left w.property]
     exact huv (Subtype.ext ((hmin_max u hpu).trans (hmin_max v hpv).symm))
   let g : ∀ u : {p : Fin n × Fin n // p.1 ≤ p.2}, (B u → ℝ) → ℝ :=
     fun u z ↦ (1 / Real.sqrt 2) *
-      (z ⟨u.1, Finset.mem_insert_self _ _⟩ +
-        z ⟨(u.1.2, u.1.1), Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩)
+      (z ⟨u.val, Finset.mem_insert_self _ _⟩ +
+        z ⟨(u.val.2, u.val.1), Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩)
   have hg : ∀ u, Measurable (g u) := fun u ↦
     measurable_const.mul ((measurable_pi_apply _).add (measurable_pi_apply _))
   have hindep_upper : iIndepFun (fun u : {p : Fin n × Fin n // p.1 ≤ p.2} ↦
-      fun ω ↦ symmetrizedGaussianMatrix (R ω) u.1.1 u.1.2) P := by
+      fun ω ↦ symmetrizedGaussianMatrix (R ω) u.val.1 u.val.2) P := by
     simpa only [g, symmetrizedGaussianMatrix_apply] using
       iIndepFun_comp_disjoint_blocks hindep (fun p ↦ (hR p.1 p.2).aemeasurable) B hB g hg
   refine IsGOEMatrix.of_forall hP (fun ω ↦ isHermitian_symmetrizedGaussianMatrix (R ω))
@@ -653,45 +661,47 @@ theorem isGOEMatrix_symmetrizedGaussianMatrix_pi (n : ℕ) :
 private lemma sum_upper_eq_sum_prod_of_symm {n : ℕ} (f : Fin n → Fin n → ℝ)
     (hf : ∀ i j, f j i = f i j) :
     ∑ u : {p : Fin n × Fin n // p.1 ≤ p.2},
-        (if u.1.1 = u.1.2 then f u.1.1 u.1.2 else 2 * f u.1.1 u.1.2) =
+        (if u.val.1 = u.val.2 then f u.val.1 u.val.2 else 2 * f u.val.1 u.val.2) =
       ∑ i : Fin n, ∑ j : Fin n, f i j := by
   classical
   let U := {p : Fin n × Fin n // p.1 ≤ p.2}
   have hsplit_rhs : ∑ i : Fin n, ∑ j : Fin n, f i j =
-      (∑ u : U, f u.1.1 u.1.2) +
-        ∑ p : {p : Fin n × Fin n // ¬ (p.1 ≤ p.2)}, f p.1.1 p.1.2 := by
+      (∑ u : U, f u.val.1 u.val.2) +
+        ∑ p : {p : Fin n × Fin n // ¬ (p.1 ≤ p.2)}, f p.val.1 p.val.2 := by
     rw [← Fintype.sum_prod_type']
     exact (Fintype.sum_subtype_add_sum_subtype (fun p : Fin n × Fin n ↦ p.1 ≤ p.2)
       fun p ↦ f p.1 p.2).symm
-  have hsplit_lhs : ∑ u : U, (if u.1.1 = u.1.2 then f u.1.1 u.1.2 else 2 * f u.1.1 u.1.2) =
-      (∑ u : U, f u.1.1 u.1.2) +
-        ∑ u : U, (if u.1.1 = u.1.2 then 0 else f u.1.1 u.1.2) := by
+  have hsplit_lhs : ∑ u : U, (if u.val.1 =
+    u.val.2 then f u.val.1 u.val.2 else 2 * f u.val.1 u.val.2) =
+      (∑ u : U, f u.val.1 u.val.2) +
+        ∑ u : U, (if u.val.1 = u.val.2 then 0 else f u.val.1 u.val.2) := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    by_cases h : u.1.1 = u.1.2 <;> simp [h, two_mul]
-  let e : {u : U // u.1.1 ≠ u.1.2} ≃ {p : Fin n × Fin n // ¬ (p.1 ≤ p.2)} :=
-    { toFun := fun u ↦ ⟨(u.1.1.2, u.1.1.1), not_le_of_gt (lt_of_le_of_ne u.1.2 u.2)⟩
-      invFun := fun p ↦ ⟨⟨(p.1.2, p.1.1), (not_le.mp p.2).le⟩, (not_le.mp p.2).ne⟩
+    by_cases h : u.val.1 = u.val.2 <;> simp [h, two_mul]
+  let e : {u : U // u.val.1 ≠ u.val.2} ≃ {p : Fin n × Fin n // ¬ (p.1 ≤ p.2)} :=
+    { toFun := fun u ↦ ⟨(u.val.val.2, u.val.val.1),
+      not_le_of_gt (lt_of_le_of_ne u.val.property u.property)⟩
+      invFun := fun p ↦ ⟨⟨(p.val.2, p.val.1), (not_le.mp p.property).le⟩, (not_le.mp p.property).ne⟩
       left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
-  have htail : ∑ u : U, (if u.1.1 = u.1.2 then 0 else f u.1.1 u.1.2) =
-      ∑ p : {p : Fin n × Fin n // ¬ (p.1 ≤ p.2)}, f p.1.1 p.1.2 := by
-    have hite : ∑ u : U, (if u.1.1 = u.1.2 then 0 else f u.1.1 u.1.2) =
-        ∑ u : {u : U // u.1.1 ≠ u.1.2}, f u.1.1.1 u.1.1.2 := by
-      have hsum := Fintype.sum_subtype_add_sum_subtype (fun u : U ↦ u.1.1 = u.1.2)
-        fun u ↦ if u.1.1 = u.1.2 then (0 : ℝ) else f u.1.1 u.1.2
+  have htail : ∑ u : U, (if u.val.1 = u.val.2 then 0 else f u.val.1 u.val.2) =
+      ∑ p : {p : Fin n × Fin n // ¬ (p.1 ≤ p.2)}, f p.val.1 p.val.2 := by
+    have hite : ∑ u : U, (if u.val.1 = u.val.2 then 0 else f u.val.1 u.val.2) =
+        ∑ u : {u : U // u.val.1 ≠ u.val.2}, f u.val.val.1 u.val.val.2 := by
+      have hsum := Fintype.sum_subtype_add_sum_subtype (fun u : U ↦ u.val.1 = u.val.2)
+        fun u ↦ if u.val.1 = u.val.2 then (0 : ℝ) else f u.val.1 u.val.2
       rw [← hsum]
-      have h1 : ∑ u : {u : U // u.1.1 = u.1.2},
-          (if u.1.1.1 = u.1.1.2 then (0 : ℝ) else f u.1.1.1 u.1.1.2) = 0 :=
-        Finset.sum_eq_zero fun u _ ↦ ite_eq_left u.2
-      have h2 : ∑ u : {u : U // ¬ (u.1.1 = u.1.2)},
-          (if u.1.1.1 = u.1.1.2 then (0 : ℝ) else f u.1.1.1 u.1.1.2) =
-          ∑ u : {u : U // u.1.1 ≠ u.1.2}, f u.1.1.1 u.1.1.2 :=
-        Finset.sum_congr rfl fun u _ ↦ ite_eq_right u.2
+      have h1 : ∑ u : {u : U // u.val.1 = u.val.2},
+          (if u.val.val.1 = u.val.val.2 then (0 : ℝ) else f u.val.val.1 u.val.val.2) = 0 :=
+        Finset.sum_eq_zero fun u _ ↦ ite_eq_left u.property
+      have h2 : ∑ u : {u : U // ¬ (u.val.1 = u.val.2)},
+          (if u.val.val.1 = u.val.val.2 then (0 : ℝ) else f u.val.val.1 u.val.val.2) =
+          ∑ u : {u : U // u.val.1 ≠ u.val.2}, f u.val.val.1 u.val.val.2 :=
+        Finset.sum_congr rfl fun u _ ↦ ite_eq_right u.property
       rw [h1, zero_add, h2]
     rw [hite]
     refine Fintype.sum_equiv e _ _ fun u ↦ ?_
-    exact (hf u.1.1.1 u.1.1.2).symm
+    exact (hf u.val.val.1 u.val.val.2).symm
   rw [hsplit_lhs, hsplit_rhs, htail]
 
 /-- Quadratic-form law for a real GOE matrix: for any `G` satisfying `IsGOEMatrix G P` and any
@@ -702,19 +712,19 @@ theorem IsGOEMatrix.hasLaw_quadForm {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
     HasLaw (fun ω ↦ x ⬝ᵥ (G ω *ᵥ x))
       (gaussianReal 0 (NNReal.mk (2 * (x ⬝ᵥ x) ^ 2) (by positivity))) P := by
   let U := {p : Fin n × Fin n // p.1 ≤ p.2}
-  let c : U → ℝ := fun u ↦ if u.1.1 = u.1.2 then x u.1.1 ^ 2 else 2 * x u.1.1 * x u.1.2
+  let c : U → ℝ := fun u ↦ if u.val.1 = u.val.2 then x u.val.1 ^ 2 else 2 * x u.val.1 * x u.val.2
   have hsum_law := iIndepFun.hasLaw_sum_const_mul_gaussianReal hG.iIndepFun_upper c
-    fun u ↦ hG.hasLaw_apply u.1.1 u.1.2
+    fun u ↦ hG.hasLaw_apply u.val.1 u.val.2
   have hmean : (∑ u : U, c u * 0) = 0 := by simp
-  have hvar : (∑ u : U, NNReal.mk (c u ^ 2) (sq_nonneg _) * goeEntryVariance u.1.1 u.1.2) =
+  have hvar : (∑ u : U, NNReal.mk (c u ^ 2) (sq_nonneg _) * goeEntryVariance u.val.1 u.val.2) =
       NNReal.mk (2 * (x ⬝ᵥ x) ^ 2) (by positivity) := by
     apply NNReal.coe_injective
     simp only [NNReal.coe_sum, NNReal.coe_mul, NNReal.coe_mk]
-    have hterm : ∀ u : U, c u ^ 2 * (goeEntryVariance u.1.1 u.1.2 : ℝ) =
-        if u.1.1 = u.1.2 then 2 * (x u.1.1 ^ 2 * x u.1.2 ^ 2)
-        else 2 * (2 * (x u.1.1 ^ 2 * x u.1.2 ^ 2)) := by
+    have hterm : ∀ u : U, c u ^ 2 * (goeEntryVariance u.val.1 u.val.2 : ℝ) =
+        if u.val.1 = u.val.2 then 2 * (x u.val.1 ^ 2 * x u.val.2 ^ 2)
+        else 2 * (2 * (x u.val.1 ^ 2 * x u.val.2 ^ 2)) := by
       intro u
-      by_cases h : u.1.1 = u.1.2
+      by_cases h : u.val.1 = u.val.2
       · simp only [c, h, ↓reduceIte, goeEntryVariance_self, NNReal.coe_ofNat]
         ring
       · simp only [c, h, ↓reduceIte, goeEntryVariance_of_ne h, NNReal.coe_one, mul_one]
@@ -736,7 +746,7 @@ theorem IsGOEMatrix.hasLaw_quadForm {Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
   dsimp only
   rw [hquad, ← sum_upper_eq_sum_prod_of_symm (fun i j ↦ x i * G ω i j * x j) hsym]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  by_cases h : u.1.1 = u.1.2
+  by_cases h : u.val.1 = u.val.2
   · simp only [c, h, ↓reduceIte]
     ring
   · simp only [c, h, ↓reduceIte]

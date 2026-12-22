@@ -26,9 +26,14 @@ $\beta = 0, \alpha \to 1^-$.
 
 T. M. Apostol, *Modular Functions and Dirichlet Series in Number Theory*, 2nd ed., Springer, 1990,
 Chapter 3, Theorem 3.4
-(`\label{subsec:mf-iseki-functional-equation}`: `\label{def:mf-iseki-lambda-three}`,
-`\label{def:mf-iseki-g0-three}`, `\label{prop:mf-tsum-log-inv}`,
-`\label{thm:mf-iseki-functional-eq}`).
+(:
+
+ ).
+
+## References
+
+* Maher Me'meh, Ali Saraeb, *A generalization of Iseki Formula and the transformation of $θ_1(z,
+  τ)$*, arXiv:2209.01131 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,9 +171,9 @@ private lemma continuousOn_tsum_log_one_sub_exp {f : ℂ → ℂ} (hf : Continuo
         (continuousOn_const.mul (continuousOn_iff_continuous_domRestrict.mp hf).continuousOn)))
       fun w _ ↦ ?_
     rw [sub_eq_add_neg]; exact Complex.mem_slitPlane_of_norm_lt_one
-      (by rw [norm_neg]; exact norm_exp_neg_two_pi_nat_mul_lt_one n (hf_re w w.2))
+      (by rw [norm_neg]; exact norm_exp_neg_two_pi_nat_mul_lt_one n (hf_re w w.property))
   · have hz_le : ‖Complex.exp (-2 * Real.pi * ((n : ℂ) + 1) * f w)‖ ≤ r ^ (n + 1) := by
-      dsimp [r]; rw [Complex.norm_exp, ← Real.exp_nat_mul, Real.exp_le_exp,
+      dsimp [r]; rw [Complex.norm_exp, ← Real.exp_natCast_mul, Real.exp_le_exp,
         (show (-2 * (Real.pi : ℂ) * ((n : ℂ) + 1) * f w).re =
           -2 * Real.pi * ((n : ℝ) + 1) * (f w).re by simp [mul_assoc])]
       have hw_re : c ≤ (f w).re := le_of_lt (hU_sub w hwU)
@@ -186,7 +191,7 @@ private lemma summable_norm_exp_neg_two_pi_mul {z : ℂ} (hz : 0 < z.re) :
     rw [Real.exp_lt_one_iff]; exact neg_two_pi_mul_neg hz
   refine ((summable_geometric_of_lt_one (Real.exp_pos _).le hr).mul_left
     (Real.exp (-2 * Real.pi * z.re))).congr fun n ↦ ?_
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1
   rw [(show (-2 * (Real.pi : ℂ) * ((n : ℂ) + 1) * z).re =
     -2 * Real.pi * ((n : ℝ) + 1) * z.re by simp [mul_assoc])]; ring
 
@@ -265,7 +270,7 @@ theorem tsum_log_one_sub_exp_inv_eq {w : ℂ} (hw : 0 < w.re) :
         filter_upwards [(((continuousOn_iff_continuous_domRestrict.mp hg_cont).continuousAt
           (x := u₀)).sub continuousAt_const).norm.eventually
             (gt_mem_nhds (show ‖U.domRestrict g u₀ - U.domRestrict g u₀‖ < 1 by simp))] with u hu
-        obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp (hexp_eq u u.2)
+        obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp (hexp_eq u u.property)
         have hgu : g u = (n : ℂ) := by
           dsimp [g]; rw [hn, add_sub_cancel_left, mul_div_cancel_right₀ _ Complex.two_pi_I_ne_zero]
         simp only [Pi.sub_apply, Set.domRestrict_apply, hgu, hu₀', sub_zero,
@@ -326,7 +331,7 @@ private lemma norm_sum_exp_two_pi_I_Ico_le {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ
         rw [← Nat.add_assoc, sum_Ico_succ_top (by omega), ih,
           show exp (2 * Real.pi * I * (((M + d : ℕ) : ℂ) + 1) * θ) =
             exp (2 * Real.pi * I * ((M : ℂ) + 1) * θ) * q ^ d by
-            rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring]
+            rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring]
         field_simp [sub_ne_zero.mpr hq1.symm]; ring
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hMK
     rw [hgeom d, norm_div, norm_mul, Complex.norm_exp,
@@ -547,10 +552,10 @@ private lemma partial_fraction_exp_neg_two_pi (m : ℕ) {α : ℝ} (hα0 : 0 < �
       (by dsimp [f]; fun_prop)⟩
   let c : ℤ → ℂ := fun k ↦ if k = 0 then (1 - q) * (1 / (twopi * m' * w) + 1 / 2)
     else (1 - q) * (Complex.I * m' * w / (twopi * (k : ℂ) * (m' * w + Complex.I * k)))
-  have hcoeff : ∀ k : ℤ, fourierCoeff F k = c k := by
-    intro k; change fourierCoeff (AddCircle.liftIco 1 0 f) k = c k
-    rw [fourierCoeff_liftIco_eq, fourierCoeffOn_eq_integral]
-    simp only [zero_add, sub_zero, div_one, fourier_coe_apply, smul_eq_mul]; norm_num
+  have hcoeff : ∀ k : ℤ, AddCircle.fourierCoeff F k = c k := by
+    intro k; change AddCircle.fourierCoeff (AddCircle.liftIco 1 0 f) k = c k
+    rw [AddCircle.fourierCoeff_liftIco_eq, AddCircle.fourierCoeffOn_eq_integral]
+    simp only [zero_add, sub_zero, div_one, AddCircle.fourier_coe_apply, smul_eq_mul]; norm_num
     have hint_lin : ∀ a b : ℝ → ℂ, Continuous a → Continuous b →
         (∫ x in (0 : ℝ)..1, (a x - (q - 1) * b x)) =
           (∫ x in (0 : ℝ)..1, a x) - (q - 1) * (∫ x in (0 : ℝ)..1, b x) := fun a b ha hb ↦ by
@@ -601,7 +606,7 @@ private lemma partial_fraction_exp_neg_two_pi (m : ℕ) {α : ℝ} (hα0 : 0 < �
       have hI3 : Complex.I ^ 3 = -Complex.I := by rw [pow_succ, Complex.I_sq]; ring
       dsimp only [α_k, β_k, twopi, twopiI]; field_simp [h2pi0, hk_ne, hden_ne]; ring_nf
       simp only [hI3]; ring
-  have hc_summable : Summable (fourierCoeff F) := by
+  have hc_summable : Summable (AddCircle.fourierCoeff F) := by
     rw [summable_congr hcoeff, summable_int_iff_summable_nat_and_neg]
     let B : ℝ := ‖1 - q‖ * ‖m' * w‖ / Real.pi
     have hside : ∀ s : ℤ, s = 1 ∨ s = -1 →
@@ -641,7 +646,7 @@ private lemma partial_fraction_exp_neg_two_pi (m : ℕ) {α : ℝ} (hα0 : 0 < �
       field_simp [Real.pi_ne_zero]
     exact ⟨(summable_nat_add_iff 1).mp (by simpa using hside 1 (Or.inl rfl)),
       (summable_nat_add_iff 1).mp (by simpa [neg_add_rev] using hside (-1) (Or.inr rfl))⟩
-  have hfourier := has_pointwise_sum_fourier_series_of_summable hc_summable (α : UnitAddCircle)
+  have hfourier := AddCircle.hasSum_fourier_series_apply_of_summable hc_summable (α : UnitAddCircle)
   rw [show F (α : UnitAddCircle) = f α from
     AddCircle.liftIco_coe_apply (f := f) (a := 0) (p := 1) (x := α) ⟨hα0.le, by linarith⟩]
     at hfourier
@@ -649,11 +654,12 @@ private lemma partial_fraction_exp_neg_two_pi (m : ℕ) {α : ℝ} (hα0 : 0 < �
   rw [show (1 - q)⁻¹ * f α = Complex.exp (-twopi * m' * α * w) / (1 - q) + (α : ℂ) by
     dsimp [f]; field_simp [h1q_ne]; ring] at hscaled
   have hsplit := hscaled.nat_add_neg; rw [← hasSum_nat_add_iff' 1, Finset.sum_range_one] at hsplit
-  have hterm0 : (1 - q)⁻¹ * (c 0 • fourier 0 (α : UnitAddCircle)) =
+  have hterm0 : (1 - q)⁻¹ * (c 0 • AddCircle.fourier 0 (α : UnitAddCircle)) =
       1 / (twopi * m' * w) + 1 / 2 := by
-    rw [fourier_coe_apply]; dsimp [c]
+    rw [AddCircle.fourier_coe_apply]; dsimp [c]
     simp only [Int.cast_zero, mul_zero, zero_mul, div_one, Complex.exp_zero]; field_simp [h1q_ne]
-  simp only [Nat.cast_zero, neg_zero, hterm0] at hsplit
+  simp only [Nat.cast_zero, neg_zero] at hsplit
+  rw [hterm0] at hsplit
   rw [show Complex.exp (-twopi * m' * α * w) / (1 - q) + (α : ℂ) + (1 / (twopi * m' * w) + 1 / 2) -
         ((1 / (twopi * m' * w) + 1 / 2) + (1 / (twopi * m' * w) + 1 / 2)) =
       Complex.exp (-2 * Real.pi * ((m : ℂ) + 1) * α * w) /
@@ -661,7 +667,7 @@ private lemma partial_fraction_exp_neg_two_pi (m : ℕ) {α : ℝ} (hα0 : 0 < �
         1 / (2 * Real.pi * ((m : ℂ) + 1) * w) + (bernoulliFun 1 α : ℂ) by
       dsimp [m', q, twopi]; rw [bernoulliFun_one]; push_cast; ring] at hsplit
   refine hsplit.congr_fun fun n ↦ ?_
-  rw [fourier_coe_apply, fourier_coe_apply]; dsimp [c, m', twopi]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]; dsimp [c, m', twopi]
   rw [ite_eq_right (by omega : ((n : ℤ) + 1) ≠ 0), ite_eq_right (by omega : (-((n : ℤ) + 1)) ≠ 0)]
   simp only [Int.cast_add, Int.cast_natCast, Int.cast_one, Int.cast_neg, div_one]
   congr 1 <;> field_simp [h1q_ne]
@@ -977,7 +983,7 @@ private lemma isekiDoubleTerm_hasSum_and_tail {α β : ℝ} (hα0 : 0 < α) (hα
 private lemma norm_exp_shift_eq (a b : ℝ) (w : ℂ) (n : ℕ) :
     ‖exp (-2 * Real.pi * (((n : ℂ) + a) * w + I * b))‖ =
       Real.exp (-2 * Real.pi * a * w.re) * Real.exp (-2 * Real.pi * w.re) ^ n := by
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; simp [mul_assoc]; ring
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; simp [mul_assoc]; ring
 
 private lemma summable_neg_log_one_sub_exp_shift {a b : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 < w.re) :
     Summable fun n : ℕ ↦ -log (1 - exp (-2 * Real.pi * (((n : ℂ) + a) * w + I * b))) := by
@@ -1037,7 +1043,7 @@ private lemma hasSum_lambert_shift {a b : ℝ} (ha : 0 < a) {w : ℂ} (hw : 0 < 
     rw [← div_eq_mul_inv] at hgeom_eq
     refine (tsum_congr fun n ↦ ?_).trans (hgeom_eq.trans (by ring))
     dsimp [z]
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
     congr 2; push_cast; ring
   have hsum_m : Summable (lambertShiftTerm a b w) := hprod.prod_symm.prod.congr hterm
   refine hsum_m.hasSum_iff.mpr ?_

@@ -61,6 +61,12 @@ $T$ in `EuclideanSpace ℝ (Fin 2)`:
   `Quadrature.hammerStroudQuadratic_isExactOn_polyFun2`,
   `Quadrature.hammerStroudQuadratic_not_isExactOn_polyFun2_three`,
   `Quadrature.hammerStroudCubic`, `Quadrature.hammerStroudCubic_isExactOn_polyFun2`.
+
+## References
+
+* Salah Eddargani, Carla Manni, Hendrik Speleers, *Quadrature rules for splines of high
+  smoothness on uniformly refined triangles*, arXiv:2412.06678 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -1100,7 +1106,8 @@ private lemma comp_coordMap_mem_polyFun2 {d : ℕ}
       ((MvPolynomial.totalDegree_add _ _).trans <| max_le (by simp) (hdegC _ 0))
       (hdegC _ 1)
   refine SimplexSpline.mem_polyFun2_iff.mpr
-    ⟨MvPolynomial.aeval f P, MvPolynomial.aeval_mem_restrictTotalDegree hfdeg hP, ?_⟩
+    ⟨MvPolynomial.aeval f P,
+      MvPolynomial.aeval_mem_restrictTotalDegree P (fun k _ ↦ hfdeg k) hP, ?_⟩
   ext u
   rw [SimplexSpline.polyEval2_apply, SimplexSpline.polyEval2_apply]
   have hcomp :

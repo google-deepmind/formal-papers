@@ -32,6 +32,11 @@ Hausdorff dimension formulas on `(0, 1)` for continued-fraction partial quotient
 * `GenContFract.dimH_luczakForallSet`, `GenContFract.dimH_luczakLimsupSet`.
 * `GenContFract.fastKhintchineSet`, `GenContFract.fastKhintchineSet_def`,
   `GenContFract.mem_fastKhintchineSet_iff`, `GenContFract.dimH_fastKhintchineSet`.
+
+## References
+
+* Lulu Fang, Lei Shang, Min Wu, *On upper and lower fast Knintchine spectra of continued
+  fractions*, arXiv:2110.00787 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,9 +134,9 @@ private lemma cfDigit_le_prefixProd {x : ℝ} (ha1 : ∀ k, 1 ≤ k → 1 ≤ cf
     (Finset.mem_Icc.mpr ⟨hn, le_rfl⟩)
 
 private lemma prefixProd_eq_tuple {x : ℝ} (m : ℕ) :
-    (∏ i : Fin m, ((cfDigit x (i.1 + 1) : ℕ) : ℝ)) = prefixProd x m := by
-  have hnat : (∏ i : Fin m, cfDigit x (i.1 + 1)) = ∏ j ∈ Finset.Icc 1 m, cfDigit x j := by
-    refine Finset.prod_bij (fun i _ ↦ i.1 + 1)
+    (∏ i : Fin m, ((cfDigit x (i.val + 1) : ℕ) : ℝ)) = prefixProd x m := by
+  have hnat : (∏ i : Fin m, cfDigit x (i.val + 1)) = ∏ j ∈ Finset.Icc 1 m, cfDigit x j := by
+    refine Finset.prod_bij (fun i _ ↦ i.val + 1)
       (fun i _ ↦ Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
       (fun _ _ _ _ h ↦ Fin.ext (by omega))
       (fun j hj ↦ have hj' := Finset.mem_Icc.mp hj
@@ -267,7 +272,7 @@ private lemma rankin_geom_layer_bound {A c t u' γ : ℝ} (hA : 1 < A) (hc : 1 <
       linarith [Real.add_one_le_exp (6 * Real.exp 1 * u' / γ)]
     have hexpm : (6 * Real.exp 1 * u' / γ) ^ m ≤
         Real.exp ((m : ℝ) * (6 * Real.exp 1 * u' / γ)) :=
-      (pow_le_pow_left₀ (by positivity) hexp1 m).trans_eq (Real.exp_nat_mul _ m).symm
+      (pow_le_pow_left₀ (by positivity) hexp1 m).trans_eq (Real.exp_natCast_mul m _).symm
     have hexp_arg : (m : ℝ) * (6 * Real.exp 1 * u' / γ) ≤ (γ / 4) * c ^ m * Real.log A := by
       have hdiv4 : (m : ℝ) * (6 * Real.exp 1 * u' / γ) =
           (γ / 4) * ((24 * Real.exp 1 * u' / γ ^ 2) * (m : ℝ)) := by field_simp [hγ.ne']; ring
@@ -278,7 +283,7 @@ private lemma rankin_geom_layer_bound {A c t u' γ : ℝ} (hA : 1 < A) (hc : 1 <
     have hexp1 : (m : ℝ) ≤ Real.exp (m : ℝ) := by linarith [Real.add_one_le_exp (m : ℝ)]
     have hexpm : (m : ℝ) ^ m ≤ Real.exp ((m : ℝ) ^ 2) := by
       refine (pow_le_pow_left₀ hm_pos.le hexp1 m).trans_eq ?_
-      rw [← Real.exp_nat_mul, sq]
+      rw [← Real.exp_natCast_mul, sq]
     have hexp_arg : (m : ℝ) ^ 2 ≤ (γ / 4) * c ^ m * Real.log A := by
       have hdiv4 : (m : ℝ) ^ 2 = (γ / 4) * ((4 / γ) * (m : ℝ) ^ 2) := by field_simp [hγ.ne']
       rw [hdiv4]; nlinarith
@@ -390,10 +395,10 @@ private lemma dimH_jumpSet_le {A c t u' γ : ℝ} (hA : 1 < A) (hc : 1 < c)
     have hm_ge : k + K₀ ≤ m := by omega
     have hj_prev' : prefixProd x m < A ^ (u' * c ^ m) := hj_prev
     have hj_cur' : A ^ c ^ (m + 1) ≤ prefixProd x (m + 1) := hjm ▸ hj_cur
-    let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+    let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.val + 1)
     have hσ_mem : σ ∈ Nat.boundedProdTuples ⌊A ^ (u' * c ^ m)⌋₊ m := by
       rw [Nat.mem_boundedProdTuples_floor_iff (by positivity)]
-      refine ⟨fun i ↦ ha1 (i.1 + 1) (by omega), ?_⟩
+      refine ⟨fun i ↦ ha1 (i.val + 1) (by omega), ?_⟩
       rw [prefixProd_eq_tuple]
       exact hj_prev'.le
     have hdigit_ge : A ^ ((c - u') * c ^ m) ≤ (cfDigit x (m + 1) : ℝ) := by
@@ -591,7 +596,7 @@ private lemma dimH_superExpSet_le {c t γ : ℝ} (hc : 1 < c) (ht0 : 0 < t) (h2t
     · have hj_cur1 : D ^ c ^ 1 ≤ prefixProd x 1 := by simpa [← hj_eq] using hj_cur
       have hdigit1 : D ^ c ≤ (cfDigit x 1 : ℝ) := by simpa [prefixProd] using hj_cur1
       have hceil1 : ⌈D ^ c⌉₊ ≤ cfDigit x 1 := Nat.ceil_le.mpr hdigit1
-      have hfun : (fun i : Fin 0 ↦ cfDigit x (i.1 + 1)) = Fin.elim0 :=
+      have hfun : (fun i : Fin 0 ↦ cfDigit x (i.val + 1)) = Fin.elim0 :=
         funext fun i ↦ Fin.elim0 i
       refine Set.mem_iUnion.mpr ⟨none, ?_⟩
       have hmem := mem_cylinderTailUnion_of_irrational hx hirr (ha1 1 le_rfl) hceil1
@@ -608,10 +613,10 @@ private lemma dimH_superExpSet_le {c t γ : ℝ} (hc : 1 < c) (ht0 : 0 < t) (h2t
         change D ^ c ^ j ≤ prefixProd x j at hj_cur
         rw [hjm] at hj_cur
         exact hj_cur
-      let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+      let σ : Fin m → ℕ := fun i ↦ cfDigit x (i.val + 1)
       have hσ_mem : σ ∈ Nat.boundedProdTuples ⌊D ^ (1 * c ^ m)⌋₊ m := by
         rw [Nat.mem_boundedProdTuples_floor_iff (by positivity)]
-        refine ⟨fun i ↦ ha1 (i.1 + 1) (by omega), ?_⟩
+        refine ⟨fun i ↦ ha1 (i.val + 1) (by omega), ?_⟩
         rw [prefixProd_eq_tuple]
         exact hj_prev.le
       have hdigit_ge : D ^ ((c - 1) * c ^ m) ≤ (cfDigit x (m + 1) : ℝ) := by
@@ -1234,10 +1239,10 @@ private lemma dimH_fastKhintchineSet_le {ψ : ℕ → ℝ}
         linarith
       have ha1 : ∀ j, 1 ≤ j → 1 ≤ cfDigit x j :=
         (irrational_iff_forall_one_le_cfDigit (Ioo_subset_Ico_self hx)).mp hirr
-      let σ : Fin (nSeq k) → ℕ := fun i ↦ cfDigit x (i.1 + 1)
+      let σ : Fin (nSeq k) → ℕ := fun i ↦ cfDigit x (i.val + 1)
       have hσ_mem : σ ∈ I k := by
         rw [Nat.mem_boundedProdTuples_floor_iff (by positivity)]
-        refine ⟨fun i ↦ ha1 (i.1 + 1) (by omega), ?_⟩
+        refine ⟨fun i ↦ ha1 (i.val + 1) (by omega), ?_⟩
         have hprod_eq : (∏ i : Fin (nSeq k), (σ i : ℝ)) =
             Real.exp (∑ j ∈ Finset.Icc 1 (nSeq k), Real.log (cfDigit x j)) := by
           rw [prefixProd_eq_tuple]

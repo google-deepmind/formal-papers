@@ -42,6 +42,11 @@ $O\bigl(x^{\max(\lambda_{\mathrm{err}}, \nu)} (\log(x + 1))^{\mu'}\bigr)$.
   `ArithmeticFunction.batemanGrosswaldCoeff_zeta_two`,
   `ArithmeticFunction.batemanGrosswaldCoeff_zeta_two_ne_zero`,
   `ArithmeticFunction.isBigO_sum_Icc_sigma_one_sub`
+
+## References
+
+* Michiel Horikx, Marta Pieropan, *On $m$-fullness in number fields*, arXiv:2610.12543 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,8 +176,10 @@ private lemma exists_norm_sum_Icc_le_of_isBigO {b : ℕ → ℂ} {ν : ℝ} (hν
     (hb : (fun x : ℝ ↦ ∑ n ∈ Icc 1 ⌊x⌋₊, ‖b n‖) =O[atTop] fun x : ℝ ↦ x ^ ν) :
     ∃ C_B : ℝ, 0 ≤ C_B ∧ ∀ t : ℝ, 1 ≤ t → ∑ k ∈ Icc 1 ⌊t⌋₊, ‖b k‖ ≤ C_B * t ^ ν := by
   have hprinc : (fun t : ℝ ↦ ∑ n ∈ Icc 1 ⌊t⌋₊, ‖b n‖) =O[𝓟 (Set.Ici 1)] fun t : ℝ ↦ t ^ ν :=
-    hb.isBigO_principal_Ici zero_lt_one
-      (fun t ht ↦ by rw [Real.norm_of_nonneg (by positivity)]; exact Real.one_le_rpow ht hν)
+    hb.isBigO_principal_Ici
+      (fun _ ↦ ⟨1, zero_lt_one, fun t ht ↦ by
+        rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans ht.1) _)]
+        exact Real.one_le_rpow ht.1 hν⟩)
       fun T ↦ ⟨∑ n ∈ Icc 1 ⌊max T 1⌋₊, ‖b n‖, fun t ht ↦ by
         rw [Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _)]
         exact sum_le_sum_of_subset_of_nonneg
@@ -199,10 +206,12 @@ private lemma exists_norm_rem_le_of_isBigO {ι : Type*} [Fintype ι] (a : ℕ �
     mul_nonneg (Real.rpow_nonneg (by linarith) _)
       (Real.rpow_nonneg (Real.log_nonneg (by linarith)) _)
   have hprinc : R =O[𝓟 (Set.Ici 1)] g := by
-    refine ha.isBigO_principal_Ici (Real.rpow_pos_of_pos hlog2 μ) (fun y hy ↦ ?_) fun T ↦ ?_
-    · rw [Real.norm_of_nonneg (hg_nn hy)]
-      nlinarith [Real.one_le_rpow hy hlam, Real.rpow_nonneg hlog2.le μ,
-        Real.rpow_le_rpow hlog2.le (Real.log_le_log zero_lt_two (by linarith : (2 : ℝ) ≤ y + 1)) hμ]
+    refine ha.isBigO_principal_Ici
+      (fun _ ↦ ⟨Real.log 2 ^ μ, Real.rpow_pos_of_pos hlog2 μ, fun y hy ↦ ?_⟩) fun T ↦ ?_
+    · rw [Real.norm_of_nonneg (hg_nn hy.1)]
+      nlinarith [Real.one_le_rpow hy.1 hlam, Real.rpow_nonneg hlog2.le μ,
+        Real.rpow_le_rpow hlog2.le
+          (Real.log_le_log zero_lt_two (by linarith [hy.1] : (2 : ℝ) ≤ y + 1)) hμ]
     · let T' : ℝ := max T 1
       refine ⟨(∑ n ∈ Icc 1 ⌊T'⌋₊, ‖a n‖) + ∑ i : ι, ‖α i‖ * T' ^ |(lam i).re|, fun y hy ↦ ?_⟩
       have hy_pos : 0 < y := by linarith [hy.1]

@@ -60,6 +60,8 @@ conjugate horizontal chord on `ℂ`, proved unconditionally under standard Lean 
   `doi:10.1007/978-3-642-66282-9`.
 * Karl E. Gustafson and Duggirala K. M. Rao, *Numerical Range: The Field of Values of Linear
   Operators and Matrices*, Springer, New York, 1997, `doi:10.1007/978-1-4613-8498-4`.
+* Thomas Ransford, Dashdondog Tsedenbayar, *Contractivity of M\"obius functions of operators*,
+  arXiv:2409.14125 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -116,8 +118,8 @@ theorem numericalRange_mono {A B : E →ₗ.[𝕜] E} (h : A ≤ B) :
     numericalRange A ⊆ numericalRange B := by
   intro z hz
   obtain ⟨x, hx, rfl⟩ := mem_numericalRange_iff.mp hz
-  refine mem_numericalRange_iff.mpr ⟨⟨x, h.1 x.2⟩, hx, ?_⟩
-  rw [← h.2 (x := x) (y := ⟨x, h.1 x.2⟩) rfl]
+  refine mem_numericalRange_iff.mpr ⟨⟨x, h.1 x.property⟩, hx, ?_⟩
+  rw [← h.2 (x := x) (y := ⟨x, h.1 x.property⟩) rfl]
 
 /-- The numerical range of the zero-domain operator `⊥` is empty. -/
 @[simp]

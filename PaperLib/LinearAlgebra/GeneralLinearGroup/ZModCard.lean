@@ -43,6 +43,12 @@ finite general linear groups $\mathrm{GL}_r(\mathbb{Z}/d\mathbb{Z})$:
 - `Matrix.GeneralLinearGroup.natCard_zmod_zero_dim`,
   `Matrix.GeneralLinearGroup.natCard_zmod_four_two`,
   `Matrix.GeneralLinearGroup.natCard_zmod_six_two`: concrete evaluations.
+
+## References
+
+* Tanmay Singal, Che Chiang, Eugene Hsu, Eunsang Kim, Hsi-Sheng Goan, et al., *Counting
+  stabiliser codes for arbitrary dimension*, arXiv:2209.01449 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -145,7 +151,7 @@ theorem map_zmodCastHom_surjective {r p m : ℕ} [Fact p.Prime] (hm : 1 ≤ m) :
     rw [← hcomp]
     exact hdet_unit.ne_zero
   have hA_det_unit : IsUnit A.det :=
-    (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (m + 1) (Nat.succ_pos m) A.det).mpr hdet_ne
+    (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (m + 1) (Nat.succ_ne_zero m) A.det).mpr hdet_ne
   refine ⟨Matrix.GeneralLinearGroup.mk'' A hA_det_unit, ?_⟩
   ext i j
   rw [Matrix.GeneralLinearGroup.map_apply]
@@ -173,7 +179,7 @@ private lemma mulCastHom_entry_mul_eq_zero {r p m : ℕ} (hm : 1 ≤ m)
   have hI_sq :
       RingHom.ker (ZMod.castHom (pow_dvd_pow p (Nat.le_succ m)) (ZMod (p ^ m))) ^ 2 = ⊥ :=
     ZMod.ker_castHom_sq_eq_bot (p ^ m) (pow_succ' p m).symm (dvd_pow_self p hm_ne)
-  refine Matrix.mul_eq_zero_of_sq_eq_bot hI_sq (fun i j ↦ ?_) (fun i j ↦ ?_)
+  refine Matrix.mul_eq_zero_of_mul_eq_bot (by rwa [← sq]) (fun i j ↦ ?_) (fun i j ↦ ?_)
   · exact ZMod.castHom_mulCastHom (p ^ m) (pow_succ' p m).symm (A i j)
   · exact ZMod.castHom_mulCastHom (p ^ m) (pow_succ' p m).symm (B i j)
 
@@ -240,8 +246,8 @@ def kerMapZModCastHomEquiv {r p m : ℕ} [Fact p.Prime] (hm : 1 ≤ m) :
     let μ := ZMod.mulCastHom (p ^ m) (pow_succ' p m).symm
     let D : Matrix (Fin r) (Fin r) (ZMod (p ^ (m + 1))) :=
       ((g : GL (Fin r) (ZMod (p ^ (m + 1)))) : Matrix (Fin r) (Fin r) (ZMod (p ^ (m + 1)))) - 1
-    have hg_ker : Matrix.GeneralLinearGroup.map (n := Fin r) φ g.1 = 1 :=
-      (MonoidHom.mem_ker.mp g.2)
+    have hg_ker : Matrix.GeneralLinearGroup.map (n := Fin r) φ g.val = 1 :=
+      (MonoidHom.mem_ker.mp g.property)
     have hD_map : D.map φ = 0 := by
       ext i j
       have hentry := congrArg (fun M : GL (Fin r) (ZMod (p ^ m)) ↦ M i j) hg_ker

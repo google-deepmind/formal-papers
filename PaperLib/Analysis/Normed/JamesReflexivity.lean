@@ -56,6 +56,11 @@ hyperplanes, and reflexivity of Banach spaces over `ℝ` and `ℂ`:
 
 All results in this module are proved strictly under standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Asuman G. Aksoy, Qidi Peng, *On a theorem of Nikol'skii*, arXiv:2509.16344 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -865,13 +870,14 @@ theorem surjective_inclusionInDoubleDual_of_forall_isNormAttaining_of_separableS
   -- Apply Simons's inequality on A = closedBall 0 1 in E'' with boundary B = J (closedBall 0 1)
   let A := Metric.closedBall (0 : StrongDual 𝕜 (StrongDual 𝕜 E)) 1
   have : Nonempty A := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-  let B : Set A := {ψ : A | ∃ x : E, ‖x‖ ≤ 1 ∧ ψ.1 = inclusionInDoubleDual 𝕜 E x}
-  let g : ℕ → A → ℝ := fun n ψ ↦ RCLike.re (ψ.1 (f n))
+  let B : Set A := {ψ : A | ∃ x : E, ‖x‖ ≤ 1 ∧ ψ.val = inclusionInDoubleDual 𝕜 E x}
+  let g : ℕ → A → ℝ := fun n ψ ↦ RCLike.re (ψ.val (f n))
   have hbound : ∀ n (ψ : A), |g n ψ| ≤ 1 := fun n ψ ↦ by
-    have hψ : ‖ψ.1‖ ≤ 1 := by simpa only [dist_zero_right] using Metric.mem_closedBall.mp ψ.2
-    calc |RCLike.re (ψ.1 (f n))|
-        ≤ ‖ψ.1 (f n)‖ := RCLike.abs_re_le_norm _
-      _ ≤ ‖ψ.1‖ * ‖f n‖ := ψ.1.le_opNorm _
+    have hψ : ‖ψ.val‖ ≤ 1 := by
+        simpa only [dist_zero_right] using Metric.mem_closedBall.mp ψ.property
+    calc |RCLike.re (ψ.val (f n))|
+        ≤ ‖ψ.val (f n)‖ := RCLike.abs_re_le_norm _
+      _ ≤ ‖ψ.val‖ * ‖f n‖ := ψ.val.le_opNorm _
       _ ≤ 1 * 1 := mul_le_mul hψ (hf_norm n) (norm_nonneg _) zero_le_one
       _ = 1 := one_mul 1
   have hboundary : ∀ w : ℕ → ℝ, (∀ n, 0 ≤ w n) → HasSum w 1 →
@@ -910,13 +916,14 @@ theorem surjective_inclusionInDoubleDual_of_forall_isNormAttaining_of_separableS
       exact hnorm.le.trans hx_le
     let b : A := ⟨inclusionInDoubleDual 𝕜 E x, hJx_mem⟩
     refine ⟨b, ⟨x, hx_le, rfl⟩, fun a ↦ ?_⟩
-    have ha_norm : ‖a.1‖ ≤ 1 := by simpa only [dist_zero_right] using Metric.mem_closedBall.mp a.2
-    rw [← hre_eval a.1, ← hre_eval b.1]
-    have hb_eq : RCLike.re (b.1 F) = ‖F‖ := by
+    have ha_norm : ‖a.val‖ ≤ 1 := by
+        simpa only [dist_zero_right] using Metric.mem_closedBall.mp a.property
+    rw [← hre_eval a.val, ← hre_eval b.val]
+    have hb_eq : RCLike.re (b.val F) = ‖F‖ := by
       simpa [b, dual_def] using hx_re
     rw [hb_eq]
-    calc RCLike.re (a.1 F) ≤ ‖a.1 F‖ := RCLike.re_le_norm _
-      _ ≤ ‖a.1‖ * ‖F‖ := a.1.le_opNorm F
+    calc RCLike.re (a.val F) ≤ ‖a.val F‖ := RCLike.re_le_norm _
+      _ ≤ ‖a.val‖ * ‖F‖ := a.val.le_opNorm F
       _ ≤ 1 * ‖F‖ := mul_le_mul_of_nonneg_right ha_norm (norm_nonneg F)
       _ = ‖F‖ := one_mul _
   have hconv : ∀ (s : Finset ℕ) (t : ℕ → ℝ), (∀ i ∈ s, 0 ≤ t i) → ∑ i ∈ s, t i = 1 →

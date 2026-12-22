@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.Probability.Distributions.Bernoulli
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Mean-Squared $(L_0, L_1)$-Smoothness and Exponential Moment Growth
@@ -43,6 +43,12 @@ quadratic exponential increment estimate of Chen et al. (2023).
 - **Non-vacuity & sharpness witnesses**:
   `Optimization.exists_isMeanSquaredRelaxedGradLipschitz_bernoulli_witness`,
   `Optimization.exists_isMeanSquaredRelaxedGradLipschitz_exp_witness`.
+
+## References
+
+* Sarit Khirirat, Abdurakhmon Sadiev, Yury Demidovich, Peter Richtárik, *Better LMO-based
+  Momentum Methods with Second-Order Information*, arXiv:2512.13227 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ theorem exp_sub_one_sq_le_four_thirds_mul_sq_exp_twelve_sq {u : ℝ} (hu : 0 ≤
   calc (Real.exp u - 1) ^ 2
       ≤ ((24 / 23 : ℝ) * u * Real.exp (6 * u ^ 2)) ^ 2 := hsq
     _ = (24 / 23 : ℝ) ^ 2 * (u ^ 2 * Real.exp (12 * u ^ 2)) := by
-        rw [mul_pow, mul_pow, ← Real.exp_nat_mul]; ring_nf
+        rw [mul_pow, mul_pow, ← Real.exp_natCast_mul]; ring_nf
     _ ≤ (4 / 3 : ℝ) * (u ^ 2 * Real.exp (12 * u ^ 2)) :=
         mul_le_mul_of_nonneg_right hconst (mul_nonneg (sq_nonneg u) (Real.exp_pos _).le)
     _ = (4 / 3 : ℝ) * u ^ 2 * Real.exp (12 * u ^ 2) := by ring
@@ -355,7 +361,7 @@ theorem isMeanSquaredRelaxedGradLipschitz_of_const (e : E ≃L[ℝ] F) {μ : Mea
         segment ℝ x y)) = fun ω ↦ ‖NonsmoothOptimization.dualOfInner e (c ω)‖ := by
       ext ω
       have hne : (segment ℝ x y).Nonempty := ⟨x, left_mem_segment ℝ x y⟩
-      simp [hne.image_const, csSup_singleton]
+      simp [hne.image_const]
     simpa [hseg] using hLp
   · simp only [sub_self, NonsmoothOptimization.dualOfInner_zero, norm_zero, ne_eq,
       OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, integral_zero]
@@ -774,8 +780,9 @@ theorem norm_l2_le_mul_exp [IsProbabilityMeasure μ]
         exact hs (Icc_subset_Icc_right ht.2 hsI))
     rw [(hφ_ac.mono hsub).integral_deriv_eq_sub, intervalIntegral.integral_const_mul] at hle_int
     linarith
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont (by positivity) hint_ineq 1
-    (right_mem_Icc.2 zero_le_one)
+  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc (by positivity)
+    (ae_restrict_of_forall_mem measurableSet_Icc hint_ineq) (right_mem_Icc.2 zero_le_one)
+    (hint_ineq 1 (right_mem_Icc.2 zero_le_one))
   simpa [φ, u, γ] using hgron
 
 /-- **Chen et al. Proposition 5.3 (quadratic exponential increment bound).** Under
@@ -1081,7 +1088,7 @@ theorem exists_isMeanSquaredRelaxedGradLipschitz_exp_witness :
     have hexp_u : 1 + u ≤ Real.exp u := by linarith [Real.add_one_le_exp u]
     have hexp_t : (1 + u) ^ 3 ≤ Real.exp t := by
       have hpow : (1 + u) ^ 3 ≤ (Real.exp u) ^ 3 := pow_le_pow_left₀ (by positivity) hexp_u 3
-      rwa [← Real.exp_nat_mul, show (3 : ℕ) * u = t by norm_num [t]] at hpow
+      rwa [← Real.exp_natCast_mul, show (3 : ℕ) * u = t by norm_num [t]] at hpow
     have hgt : |ℒ₀| * t < Real.exp t - 1 := by
       have h1 : (1 + u) ^ 3 - 1 = 3 * u + 3 * u ^ 2 + u ^ 3 := by ring
       have h2 : |ℒ₀| * t < 3 * u + 3 * u ^ 2 + u ^ 3 := by

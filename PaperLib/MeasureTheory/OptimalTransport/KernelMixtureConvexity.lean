@@ -104,6 +104,9 @@ witnesses on `ℝ`. All results are proved unconditionally under standard Lean a
   `doi:10.1007/978-3-540-34514-5`.
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press, Princeton, NJ, 1970,
   `doi:10.1515/9781400873173`.
+* Berk Bozkurt, Aditya Mahajan, Ashutosh Nayyar, Yi Ouyang, *Sub-optimality bounds for certainty
+  equivalent policies in partially observed systems*, arXiv:2602.02814 (2026) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

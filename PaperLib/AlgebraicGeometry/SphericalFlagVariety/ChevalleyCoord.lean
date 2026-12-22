@@ -79,7 +79,7 @@ theorem hopfIdeal_le_of_points_le {K : Type u} [Field K] [IsAlgClosed K] [CharZe
   apply TauCeti.HopfIdeal.le_of_quotientPointsSubgroup_le (K := K)
   intro q hq
   have hg : GeneralLinear.pointsMulEquiv n q ∈ GeneralLinear.hopfIdealPointsSubgroup n I K :=
-    h (GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup n J K q hq)
+    h ((GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff n J K q).mpr hq)
   rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply] at hg
   exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr hg
 
@@ -118,7 +118,7 @@ theorem differential_standardComodule_apply {K : Type u} [Field K] {n : ℕ}
     (GeneralLinear.rid_lTensor_comp_standardCoact K n
       ((Bialgebra.CounitAlgebra.algEquivSelf K
         (GeneralLinear.coordinateHopfAlgebra K n) K).toLinearMap ∘ₗ d.toLinearMap)) w
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe] at h
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap] at h
   have hcomp : LinearMap.tensorComponent
       ((Bialgebra.CounitAlgebra.algEquivSelf K
         (GeneralLinear.coordinateHopfAlgebra K n) K).toLinearMap ∘ₗ d.toLinearMap)
@@ -456,8 +456,8 @@ theorem hopfIdealPointsSubgroup_coordIdeal :
           (D.coordIdeal K) (CommAlgCat.of K K) pK) := by
       rw [← hpt]; exact (eq_of_heq (by simpa only [hp_id] using hpZ)).symm
     rw [hg_eq]
-    exact GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup D.dim (D.coordIdeal K) K _
-      (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ (D.coordIdeal K)
+    exact (GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff D.dim (D.coordIdeal K) K
+      _).mpr (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ (D.coordIdeal K)
         (CommAlgCat.of K K) pK)
 
 omit [CharZero K] in
@@ -491,7 +491,7 @@ theorem closure_simpleRootSubgroupPoints_eq_top [IsAlgClosed K] :
   intro g _
   have hg : (g : Matrix.GeneralLinearGroup (Fin D.dim) K) ∈
       GeneralLinear.hopfIdealPointsSubgroup D.dim (D.coordIdeal K) K := by
-    rw [D.hopfIdealPointsSubgroup_coordIdeal K]; exact g.2
+    rw [D.hopfIdealPointsSubgroup_coordIdeal K]; exact g.property
   rw [D.coordIdeal_eq_commonKernel K, GeneralLinear.mem_hopfIdealPointsSubgroup_iff (R := K)] at hg
   let q := (GeneralLinear.pointsMulEquiv (R := K) (A := K) D.dim).symm
     (g : Matrix.GeneralLinearGroup (Fin D.dim) K)
@@ -673,9 +673,9 @@ theorem toMatrix_ratBasis_eq_map_toMatrix_basis (f : Module.End ℤ D.lattice)
     change ((D.basis.repr (f (D.basis s)) k • D.basis k : D.lattice) : D.carrier) = _
     rw [AddSubgroup.coe_zsmul, Int.cast_smul_eq_zsmul ℚ, D.ratBasis_apply]
   rw [hsum, map_sum]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+  simp only [FunLike.coe_sum, Finset.sum_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
     Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- `D.matrixRepRat` sends each root generator to the `ℤ → ℚ` cast of its Kostant matrix. -/
 theorem matrixRepRat_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :
@@ -705,11 +705,11 @@ theorem matrixRepRat_h (j : Fin t.rank) :
   ext r s
   rw [D.matrixRepRat_apply, LinearMap.toMatrix_apply, D.ratBasis_apply, Matrix.diagonal_apply]
   have hwt := (isCartanWeightVector_iff _ _).mp (D.isCartanWeightVector_basis s) j
-  rw [hwt, map_smul, Finsupp.coe_smul, Pi.smul_apply, ← D.ratBasis_apply,
+  rw [hwt, map_smul, FunLike.coe_smul, Pi.smul_apply, ← D.ratBasis_apply,
     Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul]
   by_cases hrs : r = s
   · subst hrs; simp
-  · simp [hrs, Ne.symm hrs]
+  · simp [hrs]
 
 variable (K : Type u) [Field K] [CharZero K]
 
@@ -1279,7 +1279,7 @@ theorem tangentLieSubalgebra_eq_lieImage [IsAlgClosed K] :
           induction (Comodule.coact (R := K) (C := D.coordRing K) (bW j))
             using TensorProduct.inductionOn with
           | tmul v c => simp [map_smul, mul_comm]
-          | add a b ha hb => simp only [map_add, Finsupp.coe_add, Pi.add_apply, ha, hb]
+          | add a b ha hb => simp only [map_add, FunLike.coe_add, Pi.add_apply, ha, hb]
         have hval := congrArg (fun x : N_sub ↦ (x : Fin D.dim → K)) hbase
         have hsum_coe : ((∑ i : Fin m, C i j • bW i : N_sub) : Fin D.dim → K) =
             ∑ i : Fin m, C i j • (bW i : Fin D.dim → K) := by

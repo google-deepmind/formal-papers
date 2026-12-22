@@ -64,6 +64,8 @@ This module works with `PaperLib.CuspForm.bergmanKernel`,
   (2004).
 * X. Ma and G. Marinescu, *Holomorphic Morse Inequalities and Bergman Kernels*, Progr. Math.
   **254**, Birkhäuser (2007).
+* Bingrong Huang, Stephen Lester, Igor Wigman, Nadav Yesha, *On the supremum of random cusp
+  forms*, arXiv:2508.16813 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,7 +286,10 @@ private def upperHalfPlaneDensity (z : ℍ) : ℝ≥0 :=
 
 private lemma measurable_upperHalfPlaneDensity : Measurable upperHalfPlaneDensity := by
   refine Measurable.pow_const (.div measurable_const ?_) 2
-  exact UpperHalfPlane.continuous_im.measurable.subtype_mk
+  have h : (fun z : ℍ ↦ NNReal.mk z.im z.im_pos.le) = fun z : ℍ ↦ Real.toNNReal z.im :=
+    funext fun z ↦ NNReal.coe_inj.mp (Real.coe_toNNReal z.im z.im_pos.le).symm
+  rw [h]
+  exact UpperHalfPlane.continuous_im.measurable.real_toNNReal
 
 private lemma upperHalfPlaneDensity_coe (z : ℍ) :
     (upperHalfPlaneDensity z : ℝ) = z.im ^ (-2 : ℝ) := by

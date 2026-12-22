@@ -33,6 +33,12 @@ span `unitaryLieSubmodule H`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Peter T. J. Bradshaw, Marcus Gouveia, Jonte R. Hance, *How to unitarily map between any two
+  pure states with a single closed-form exponential*, arXiv:2604.16285 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -121,9 +127,9 @@ theorem unitaryLieSubalgebraEquivSkewHermitian_apply {n : ℕ}
 private noncomputable def skewHermitianEquivFun (n : ℕ) :
     QuantumInformation.skewHermitianLieSubalgebra n ≃ₗ[ℝ] (Fin n × Fin n → ℝ) where
   toFun A p :=
-    if p.1 < p.2 then (A.1 p.1 p.2).re
-    else if p.2 < p.1 then -(A.1 p.1 p.2).im
-    else -(A.1 p.1 p.1).im / 2
+    if p.1 < p.2 then (A.val p.1 p.2).re
+    else if p.2 < p.1 then -(A.val p.1 p.2).im
+    else -(A.val p.1 p.1).im / 2
   invFun f :=
     ⟨Matrix.of fun r s ↦
         if r < s then (f (r, s) : ℂ) - Complex.I * (f (s, r) : ℂ)
@@ -167,13 +173,13 @@ private noncomputable def skewHermitianEquivFun (n : ℕ) :
       simp [hkj, hnot, Complex.real_smul]
   left_inv A := by
     ext r s
-    have hA : A.1ᴴ = -A.1 := QuantumInformation.mem_skewHermitianLieSubalgebra_iff.mp A.2
-    have hsr : starRingEnd ℂ (A.1 s r) = -A.1 r s :=
+    have hA : A.valᴴ = -A.val := QuantumInformation.mem_skewHermitianLieSubalgebra_iff.mp A.property
+    have hsr : starRingEnd ℂ (A.val s r) = -A.val r s :=
       congrArg (fun M : Matrix (Fin n) (Fin n) ℂ ↦ M r s) hA
-    have hre : (A.1 s r).re = -(A.1 r s).re := by
+    have hre : (A.val s r).re = -(A.val r s).re := by
       have := congrArg Complex.re hsr
       simpa using this
-    have him : (A.1 s r).im = (A.1 r s).im := by
+    have him : (A.val s r).im = (A.val r s).im := by
       have := congrArg Complex.im hsr
       simp only [Complex.conj_im, Complex.neg_im, neg_inj] at this
       exact this
@@ -182,7 +188,7 @@ private noncomputable def skewHermitianEquivFun (n : ℕ) :
       apply Complex.ext
       · simp [hrs, hnot]
       · simp [hrs, hnot, him]
-    · have hrr : (A.1 r r).re = 0 := by linarith
+    · have hrr : (A.val r r).re = 0 := by linarith
       apply Complex.ext
       · simp [hrr]
       · simp

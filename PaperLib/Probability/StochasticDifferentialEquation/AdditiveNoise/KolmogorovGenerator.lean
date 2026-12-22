@@ -180,7 +180,7 @@ theorem IsStandardBrownianVec.identDistrib_nonneg {Ω₁ Ω₂ : Type*}
     hW₂.coord_indep.map_fun_eq_pi_map fun i ↦ (hc₂ i).aemeasurable]
   congr 1; funext i
   have hres_m : ∀ I : Finset ℝ≥0, Measurable (I.restrict : (ℝ≥0 → ℝ) → (I → ℝ)) := fun I ↦
-    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+    measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
   have hlim₁ : IsProjectiveLimit (P₁.map fun a (t : ℝ≥0) ↦ W₁ t a i)
       BrownianReal.projectiveFamily := fun I ↦ by
     rw [Measure.map_map (hres_m I) (hc₁ i)]
@@ -619,28 +619,28 @@ private lemma isStandardBrownianVec_concat {Ω₁ Ω₂ : Type*}
       refine ⟨fun I ↦ ?_⟩
       let J₁ : Finset ℝ≥0 := I.image fun t ↦ min t h'
       let L₁ : (J₁ → ℝ) →ₗ[ℝ] (I → ℝ) :=
-        { toFun := fun f t ↦ f ⟨min t.1 h', Finset.mem_image_of_mem _ t.2⟩
+        { toFun := fun f t ↦ f ⟨min t.val h', Finset.mem_image_of_mem _ t.property⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
-      have h1 : HasGaussianLaw (fun p (t : I) ↦ B₁ (min t.1 h') p) (P₁.prod P₂) :=
+      have h1 : HasGaussianLaw (fun p (t : I) ↦ B₁ (min t.val h') p) (P₁.prod P₂) :=
         (hB₁.isGaussianProcess.hasGaussianLaw J₁).map_fun L₁.toContinuousLinearMap
       let J₂ : Finset ℝ≥0 := I.image fun t ↦ t - h'
       let L₂ : (J₂ → ℝ) →ₗ[ℝ] (I → ℝ) :=
-        { toFun := fun f t ↦ f ⟨t.1 - h', Finset.mem_image_of_mem _ t.2⟩
+        { toFun := fun f t ↦ f ⟨t.val - h', Finset.mem_image_of_mem _ t.property⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
-      have h2 : HasGaussianLaw (fun p (t : I) ↦ B₂ (t.1 - h') p) (P₁.prod P₂) :=
+      have h2 : HasGaussianLaw (fun p (t : I) ↦ B₂ (t.val - h') p) (P₁.prod P₂) :=
         (hB₂.isGaussianProcess.hasGaussianLaw J₂).map_fun L₂.toContinuousLinearMap
-      have hm_1 : Measurable (fun a₁ (t : I) ↦ W₁ ((min t.1 h' : ℝ≥0) : ℝ) a₁ i) :=
+      have hm_1 : Measurable (fun a₁ (t : I) ↦ W₁ ((min t.val h' : ℝ≥0) : ℝ) a₁ i) :=
         measurable_pi_iff.mpr fun t ↦
           (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).measurable.comp
-            (hW₁.measurable_eval ((min t.1 h' : ℝ≥0) : ℝ))
-      have hm_2 : Measurable (fun a₂ (t : I) ↦ W₂ ((t.1 - h' : ℝ≥0) : ℝ) a₂ i) :=
+            (hW₁.measurable_eval ((min t.val h' : ℝ≥0) : ℝ))
+      have hm_2 : Measurable (fun a₂ (t : I) ↦ W₂ ((t.val - h' : ℝ≥0) : ℝ) a₂ i) :=
         measurable_pi_iff.mpr fun t ↦
           (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).measurable.comp
-            (hW₂.measurable_eval ((t.1 - h' : ℝ≥0) : ℝ))
-      have hind : IndepFun (fun p : Ω₁ × Ω₂ ↦ fun t : I ↦ B₁ (min t.1 h') p)
-          (fun p : Ω₁ × Ω₂ ↦ fun t : I ↦ B₂ (t.1 - h') p) (P₁.prod P₂) :=
+            (hW₂.measurable_eval ((t.val - h' : ℝ≥0) : ℝ))
+      have hind : IndepFun (fun p : Ω₁ × Ω₂ ↦ fun t : I ↦ B₁ (min t.val h') p)
+          (fun p : Ω₁ × Ω₂ ↦ fun t : I ↦ B₂ (t.val - h') p) (P₁.prod P₂) :=
         indepFun_prod (μ := P₁) (ν := P₂) hm_1 hm_2
       exact (iIndepFun.hasGaussianLaw_fun_add h1 h2 hind).congr
         (.of_forall fun p ↦ by ext t; rfl)
@@ -819,14 +819,15 @@ theorem IsStandardBrownianVec.continuous_uncurry_integral_pathwiseFlow
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_of_dominated (bound := fun _ ↦ M₀)
     (fun p ↦ (hφ₀.measurable.comp
-      (IsStandardBrownianVec.measurable_pathwiseFlow hW hφ₁ B p.1.2 p.2.1)).aestronglyMeasurable)
+      (IsStandardBrownianVec.measurable_pathwiseFlow hW hφ₁ B p.val.2
+          p.property.1)).aestronglyMeasurable)
     (fun _ ↦ .of_forall fun _ ↦ by rw [Real.norm_eq_abs]; exact hφ₀_bd _)
     (integrable_const M₀) (.of_forall fun a ↦ ?_)
   have hBw : Continuous (fun s ↦ Matrix.toEuclideanLin B (W s a)) :=
     (Matrix.toEuclideanLin B).continuous_of_finiteDimensional.comp (hW.continuous_path a)
   exact hφ₀.comp ((continuous_uncurry_pathwiseFlow hφ₁ hBw).comp
-    ((continuous_snd.comp continuous_subtype_val).prodMk
-      (continuous_fst.comp continuous_subtype_val)))
+    ((continuous_snd.comp continuous_subtypeVal).prodMk
+      (continuous_fst.comp continuous_subtypeVal)))
 
 /-- Pointwise second Fréchet derivative chain rule
 `D²(g ∘ f)(x)(u, w) = D²g(f x)(Df(x) u, Df(x) w) + Dg(f x)(D²f(x)(u, w))`. -/
@@ -1029,7 +1030,7 @@ theorem IsStandardBrownianVec.aestronglyMeasurable_fderiv_fderiv_comp_pathwiseFl
     funext fun a ↦ (hrebuild_eq _).symm
   rw [heq]
   exact Finset.aestronglyMeasurable_fun_sum Finset.univ fun i _ ↦
-    (ContinuousLinearMap.smulRightL ℝ (Euc(d)) (Euc(d) →L[ℝ] ℝ)
+    (StrongDual.smulRightL ℝ (Euc(d)) (Euc(d) →L[ℝ] ℝ)
       (EuclideanSpace.proj i)).continuous.comp_aestronglyMeasurable (hmeas_coord i)
 
 /-- **First spatial Fréchet derivative under the expectation**: for `C¹` bounded `φ₀` with

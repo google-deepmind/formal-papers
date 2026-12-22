@@ -52,6 +52,11 @@ This module extends the canonical circular-descent API (`Equiv.Perm.IsCircDescen
   `finRotate n`.
 * `Equiv.Perm.circDescentCount_conj_witness_fin4`, `Equiv.Perm.circDescentCount_fin_one_sharpness`,
   `Equiv.Perm.descentCount_finRotate_pow_sharpness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Yisca Kares, *The range of the des statistic for conjugacy classes in $S_n$*, arXiv:2505.22828
+  (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -144,7 +149,7 @@ variable {n : ℕ}
 
 private lemma cyclePerm_ne_self {m : ℕ} (i : Fin (m + 2)) : cyclePerm (m + 2) i ≠ i := by
   rw [cyclePerm_def]
-  exact mem_support.mp (by rw [support_finRotate]; exact Finset.mem_univ i)
+  exact mem_supportFinset_iff.mp (by rw [supportFinset_finRotate]; exact Finset.mem_univ i)
 
 /-- On `Fin (n + 2)`, the preimage `σ⁻¹ (Fin.last (n + 1))` of the maximum value is always a
 circular descent of `σ`. -/

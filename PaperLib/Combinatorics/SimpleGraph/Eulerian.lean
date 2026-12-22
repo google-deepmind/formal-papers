@@ -94,6 +94,11 @@ trails on simple graphs (`SimpleGraph V`), together with concrete separation wit
 - `rem:sg_witnesses_and_sharpness`: `SimpleGraph.eulerian_witness_cycleGraph_four`,
   `SimpleGraph.eulerian_witness_top_fin_four`, `SimpleGraph.eulerian_witness_pathGraph_four`,
   `SimpleGraph.eulerian_witness_sum_cycleGraph_three`.
+
+## References
+
+* Mateja Šajna, Andrew Wagner, *Covering hypergraphs are eulerian*, arXiv:2101.04561 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -303,8 +308,9 @@ theorem sum_degree_eq_two_mul_ncard_induce_add_ncard_between [Fintype V] {G : Si
   rw [ncard_between_compl_edgeSet_eq_card_interedges, ← coe_edgeFinset, Set.ncard_coe_finset]
   have hind : 2 * (G.induce (S : Set V)).edgeFinset.card = (G.interedges S S).card := by
     rw [(G.induce (S : Set V)).two_mul_card_edgeFinset]
-    refine Finset.card_bij (fun p _ ↦ (p.1.1, p.2.1))
-      (fun p hp ↦ G.mk_mem_interedges_iff.mpr ⟨p.1.2, p.2.2, (Finset.mem_filter.mp hp).2⟩)
+    refine Finset.card_bij (fun p _ ↦ (p.1.val, p.2.val))
+      (fun p hp ↦ G.mk_mem_interedges_iff.mpr ⟨p.1.property, p.2.property,
+          (Finset.mem_filter.mp hp).2⟩)
       (fun _ _ _ _ h ↦ Prod.ext (Subtype.ext (Prod.mk.inj h).1) (Subtype.ext (Prod.mk.inj h).2))
       fun p hp ↦ ?_
     obtain ⟨hp1, hp2, hadj⟩ := G.mem_interedges_iff.mp hp
@@ -423,7 +429,7 @@ private lemma exists_isCycle_of_ne_bot_of_forall_even_degree [Fintype V] {G : Si
   obtain ⟨⟨v, hv_supp⟩, hle⟩ := (hacyc.induce G.support).exists_degree_le_one
   have hdeg_eq : (G.induce G.support).degree ⟨v, hv_supp⟩ = G.degree v := by
     rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun z _ ↦ z.1) (fun z hz ↦ ?_) (fun _ _ _ _ ↦ Subtype.ext)
+    refine Finset.card_bij (fun z _ ↦ z.val) (fun z hz ↦ ?_) (fun _ _ _ _ ↦ Subtype.ext)
       fun w hw ↦ ?_
     · rw [SimpleGraph.mem_neighborFinset] at hz ⊢; exact hz
     · rw [SimpleGraph.mem_neighborFinset] at hw
@@ -573,7 +579,7 @@ theorem exists_closed_isEulerian_iff [Fintype V] [DecidableEq V] {G : SimpleGrap
   · classical
     by_cases hempty : G.edgeSet = ∅
     · obtain rfl : G = ⊥ := edgeSet_eq_empty.mp hempty
-      exact ⟨Walk.nil, Walk.isEulerian_of_bot Walk.nil⟩
+      exact ⟨Walk.nil, Walk.IsEulerian.of_bot Walk.nil⟩
     · have hu_act : ¬ G.IsIsolated u := hu.resolve_left hempty
       have hne_bot : G ≠ ⊥ := mt edgeSet_eq_empty.mpr hempty
       let P : ℕ → Prop := fun n ↦ ∃ (v : V) (t : G.Walk v v), t.IsTrail ∧ t.length = n
@@ -655,7 +661,7 @@ theorem exists_vertex_closed_isEulerian_iff [Fintype V] [DecidableEq V] {G : Sim
   by_cases hempty : G.edgeSet = ∅
   · obtain ⟨p, hp⟩ := exists_closed_isEulerian_iff.mpr ⟨hact, heven, .inl hempty⟩
     exact ⟨v₀, p, hp⟩
-  · obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+  · obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hempty
     induction e using Sym2.ind with | _ u v =>
       have hu : ¬ G.IsIsolated u := fun h ↦ h v (G.mem_edgeSet.mp he)
       obtain ⟨p, hp⟩ := exists_closed_isEulerian_iff.mpr ⟨hact, heven, .inr hu⟩

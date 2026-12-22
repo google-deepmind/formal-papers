@@ -31,6 +31,12 @@ Open-domain two-dimensional stochastic calculus for pairs of continuous Brownian
   `ito_formula_spacetime_contDiffOn_predictable`, `ito_product_rule_predictable`,
   `sq_sub_zero_eq_two_localItoIntegral_add_time`,
   `not_ito_product_rule_without_cross_variation`.
+
+## References
+
+* Dimitra C. Antonopoulou, Marina Bitsaki, Georgia Karali, *The multi-dimensional Stochastic
+  Stefan Financial Model for a portfolio of assets*, arXiv:2012.13432 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -143,6 +149,130 @@ private lemma measurableSet_predictable_Iic_prod {Ω : Type*} {mΩ : MeasurableS
   rw [heq]
   exact (measurableSet_predictable_singleton_bot_prod MeasurableSet.univ).union
     (measurableSet_predictable_Ioc_prod 0 T MeasurableSet.univ)
+
+private lemma locallyBrownianIntegrable_bivariate_continuous_mul
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {g : ℝ × ℝ → ℝ} (hg : Continuous g)
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P
+      (fun s ω ↦ g (predictableLeftSample X s ω, predictableLeftSample Y s ω) * σ s ω) := by
+  have hpredX := isStronglyPredictable_predictableLeftSample fun t ↦ (hX_ad t).stronglyMeasurable
+  have hpredY := isStronglyPredictable_predictableLeftSample fun t ↦ (hY_ad t).stronglyMeasurable
+  have hg_pred : IsStronglyPredictable ℱ
+      (fun s ω ↦ g (predictableLeftSample X s ω, predictableLeftSample Y s ω)) := by
+    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    exact hg.stronglyMeasurable.comp_measurable (hpredX.measurable.prodMk hpredY.measurable)
+  exact hσ.mul_continuous_predictable hg_pred (by
+    filter_upwards [hX_cont, hY_cont] with ω hcX hcY
+    exact (hg.comp (hcX.prodMk hcY)).congr fun s ↦ by
+      dsimp only [Function.comp_apply]
+      rw [predictableLeftSample_eq_of_continuous hcX s,
+        predictableLeftSample_eq_of_continuous hcY s])
+
+private lemma locallyBrownianIntegrable_bivariate_continuousOn_mul_on
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {V : Set (ℝ × ℝ)} (hV : IsOpen V) {g : ℝ × ℝ → ℝ} (hg : ContinuousOn g V)
+    {T : ℝ≥0} (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hXY_mem : ∀ᵐ ω ∂P, ∀ t ≤ T, (X t ω, Y t ω) ∈ V) (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P (fun s ω ↦ (Iic T).indicator
+      (fun _ ↦ V.indicator g (predictableLeftSample X s ω, predictableLeftSample Y s ω) *
+        σ s ω) s) := by
+  classical
+  have hpredX := isStronglyPredictable_predictableLeftSample fun t ↦ (hX_ad t).stronglyMeasurable
+  have hpredY := isStronglyPredictable_predictableLeftSample fun t ↦ (hY_ad t).stronglyMeasurable
+  let H (s : ℝ≥0) (ω : Ω) : ℝ :=
+    (Iic T).indicator (fun _ ↦ V.indicator g
+      (predictableLeftSample X s ω, predictableLeftSample Y s ω)) s
+  have hH_pred : IsStronglyPredictable ℱ H := by
+    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    have hsm : StronglyMeasurable[ℱ.predictable] (fun p : ℝ≥0 × Ω ↦
+        V.indicator g (predictableLeftSample X p.1 p.2, predictableLeftSample Y p.1 p.2)) :=
+      ((measurable_indicator_of_isOpen_continuousOn hV hg).comp
+        (hpredX.measurable.prodMk hpredY.measurable)).stronglyMeasurable
+    have hH_eq : Function.uncurry H = (Iic T ×ˢ (Set.univ : Set Ω)).indicator
+        (fun p : ℝ≥0 × Ω ↦ V.indicator g
+          (predictableLeftSample X p.1 p.2, predictableLeftSample Y p.1 p.2)) := by
+      ext ⟨s, ω⟩; by_cases hs : s ≤ T <;> simp [Function.uncurry, H, hs]
+    change StronglyMeasurable[ℱ.predictable] (Function.uncurry H)
+    rw [hH_eq]; exact hsm.indicator (measurableSet_predictable_Iic_prod ℱ T)
+  have hprod_eq : (fun s ω ↦ (Iic T).indicator (fun _ ↦
+      V.indicator g (predictableLeftSample X s ω, predictableLeftSample Y s ω) * σ s ω) s) =
+      fun s ω ↦ H s ω * σ s ω := by
+    ext s ω; by_cases hs : s ≤ T <;> simp [H, hs]
+  rw [hprod_eq]; refine ⟨hH_pred.mul hσ.isStronglyPredictable, ?_⟩
+  filter_upwards [hX_cont, hY_cont, hXY_mem, hσ.ae_memLp] with ω hcX hcY hmemω hσlp S
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
+    (hg.comp (hcX.prodMk hcY).continuousOn fun s hs ↦ hmemω s hs.2)
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+  have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using
+      hσlp S
+  refine (hmem'.const_mul C).mono
+    (((hH_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
+      (measurable_id.prodMk measurable_const)).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_Ioc).mono fun s _ ↦ ?_)
+  rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hC0]
+  refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+  dsimp only [H]; by_cases hs : s ≤ T
+  · rw [indicator_of_mem (show s ∈ Iic T from hs),
+      predictableLeftSample_eq_of_continuous hcX s,
+      predictableLeftSample_eq_of_continuous hcY s, indicator_of_mem (hmemω s hs)]
+    simpa [Real.norm_eq_abs] using hC s ⟨zero_le, hs⟩
+  · rw [indicator_of_notMem (show s ∉ Iic T from hs), abs_zero]; exact hC0
+
+private lemma locallyBrownianIntegrable_partial_fst_comp_mul
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F)
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P
+      (fun s ω ↦ deriv (fun u ↦ F (u, predictableLeftSample Y s ω))
+        (predictableLeftSample X s ω) * σ s ω) :=
+  locallyBrownianIntegrable_bivariate_continuous_mul
+    (contDiff_partial1 (n := 1) hF).continuous hX_ad hX_cont hY_ad hY_cont hσ
+
+private lemma locallyBrownianIntegrable_partial_snd_comp_mul
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F)
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P
+      (fun s ω ↦ deriv (fun v ↦ F (predictableLeftSample X s ω, v))
+        (predictableLeftSample Y s ω) * σ s ω) :=
+  locallyBrownianIntegrable_bivariate_continuous_mul
+    (contDiff_partial2 (n := 1) hF).continuous hX_ad hX_cont hY_ad hY_cont hσ
+
+private lemma locallyBrownianIntegrable_partial_fst_comp_mul_on
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {V : Set (ℝ × ℝ)} (hV : IsOpen V) {F : ℝ × ℝ → ℝ}
+    (hF : ContDiffOn ℝ 2 F V) {T : ℝ≥0}
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hXY_mem : ∀ᵐ ω ∂P, ∀ t ≤ T, (X t ω, Y t ω) ∈ V) (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P (fun s ω ↦ (Iic T).indicator
+      (fun _ ↦ V.indicator (fun p : ℝ × ℝ ↦ deriv (fun u ↦ F (u, p.2)) p.1)
+        (predictableLeftSample X s ω, predictableLeftSample Y s ω) * σ s ω) s) :=
+  locallyBrownianIntegrable_bivariate_continuousOn_mul_on hV
+    (contDiffOn_partial_fst (n := 1) hV hF).continuousOn hX_ad hX_cont hY_ad hY_cont hXY_mem hσ
+
+private lemma locallyBrownianIntegrable_partial_snd_comp_mul_on
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
+    {X Y σ : ℝ≥0 → Ω → ℝ} {V : Set (ℝ × ℝ)} (hV : IsOpen V) {F : ℝ × ℝ → ℝ}
+    (hF : ContDiffOn ℝ 2 F V) {T : ℝ≥0}
+    (hX_ad : Adapted ℱ X) (hX_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ X t ω))
+    (hY_ad : Adapted ℱ Y) (hY_cont : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
+    (hXY_mem : ∀ᵐ ω ∂P, ∀ t ≤ T, (X t ω, Y t ω) ∈ V) (hσ : LocallyBrownianIntegrable ℱ P σ) :
+    LocallyBrownianIntegrable ℱ P (fun s ω ↦ (Iic T).indicator
+      (fun _ ↦ V.indicator (fun p : ℝ × ℝ ↦ deriv (fun v ↦ F (p.1, v)) p.2)
+        (predictableLeftSample X s ω, predictableLeftSample Y s ω) * σ s ω) s) :=
+  locallyBrownianIntegrable_bivariate_continuousOn_mul_on hV
+    (contDiffOn_partial_snd (n := 1) hV hF).continuousOn hX_ad hX_cont hY_ad hY_cont hXY_mem hσ
 
 private lemma locallyBrownianIntegrable_sum_indicator_on
     {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}

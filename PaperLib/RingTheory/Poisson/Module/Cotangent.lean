@@ -101,7 +101,8 @@ theorem lmul'_tensorBiderivation (D : Derivation R P P) (u : P ⊗[R] P) :
 theorem tensorBiderivation_mem_kaehlerIdeal (D : Derivation R P P) {u : P ⊗[R] P}
     (hu : u ∈ KaehlerDifferential.ideal R P) :
     D.tensorBiderivation u ∈ KaehlerDifferential.ideal R P := by
-  rw [RingHom.mem_ker] at hu ⊢; exact (D.lmul'_tensorBiderivation u).trans (by rw [hu, map_zero])
+  simp only [RingHom.mem_ker, AlgHom.coe_toRingHom] at hu ⊢
+  exact (D.lmul'_tensorBiderivation u).trans (by rw [hu, map_zero])
 
 /-- `D.tensorBiderivation` preserves `KaehlerDifferential.ideal R P ^ 2`. -/
 theorem tensorBiderivation_mem_kaehlerIdeal_sq (D : Derivation R P P) {u : P ⊗[R] P}
@@ -158,10 +159,11 @@ private noncomputable def lieDerivativeEndo (D : Derivation R P P) : Module.End 
         (q := I.restrictScalars R) fun _ hx ↦ D.tensorBiderivation_mem_kaehlerIdeal hx)
   (((I • (⊤ : Submodule (P ⊗[R] P) I)).restrictScalars R).liftQ fI fun x hx ↦ by
     rw [LinearMap.mem_ker]
-    change I.toCotangent ⟨D.tensorBiderivation x.1, D.tensorBiderivation_mem_kaehlerIdeal x.2⟩ = 0
+    change I.toCotangent ⟨D.tensorBiderivation x.val, D.tensorBiderivation_mem_kaehlerIdeal
+        x.property⟩ = 0
     rw [Ideal.toCotangent_eq_zero]; apply D.tensorBiderivation_mem_kaehlerIdeal_sq; rw [pow_two]
     exact Submodule.smul_induction_on ((Submodule.restrictScalars_mem _ _ _).mp hx)
-      (fun a ha b _ ↦ Ideal.mul_mem_mul ha b.2) (fun _ _ h₁ h₂ ↦ add_mem h₁ h₂)) ∘ₗ
+      (fun a ha b _ ↦ Ideal.mul_mem_mul ha b.property) (fun _ _ h₁ h₂ ↦ add_mem h₁ h₂)) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv R
       (I • (⊤ : Submodule (P ⊗[R] P) I))).symm.toLinearMap
 
@@ -169,7 +171,7 @@ private lemma lieDerivativeEndo_fromIdeal (D : Derivation R P P)
     (x : KaehlerDifferential.ideal R P) :
     lieDerivativeEndo D (KaehlerDifferential.fromIdeal R P x) =
       KaehlerDifferential.fromIdeal R P
-        ⟨D.tensorBiderivation x.1, D.tensorBiderivation_mem_kaehlerIdeal x.2⟩ := rfl
+        ⟨D.tensorBiderivation x.val, D.tensorBiderivation_mem_kaehlerIdeal x.property⟩ := rfl
 
 variable (R P) in
 /-- The Lie derivative `D ↦ L_D` on `Ω[P⁄R]` along `R`-derivations `D : Derivation R P P`,
@@ -190,13 +192,13 @@ noncomputable def lieDerivative : Derivation R P P →ₗ⁅R⁆ Module.End R Ω
         lieDerivativeEndo D₂ (lieDerivativeEndo D₁ (KaehlerDifferential.fromIdeal R P x))
     simp only [lieDerivativeEndo_fromIdeal, ← map_sub]; congr 1; ext
     simpa only [Submodule.coe_sub, Derivation.commutator_apply] using
-      Derivation.congr_fun (D₁.tensorBiderivation_commutator D₂) x.1
+      Derivation.congr_fun (D₁.tensorBiderivation_commutator D₂) x.val
 
 /-- Evaluation of `lieDerivative` on a representative from `KaehlerDifferential.ideal R P`. -/
 theorem lieDerivative_fromIdeal (D : Derivation R P P) (x : KaehlerDifferential.ideal R P) :
     lieDerivative R P D (KaehlerDifferential.fromIdeal R P x) =
       KaehlerDifferential.fromIdeal R P
-        ⟨D.tensorBiderivation x.1, D.tensorBiderivation_mem_kaehlerIdeal x.2⟩ := by rfl
+        ⟨D.tensorBiderivation x.val, D.tensorBiderivation_mem_kaehlerIdeal x.property⟩ := by rfl
 
 /-- The Lie derivative commutes with the universal Kähler differential: `L_D (d f) = d (D f)`. -/
 @[simp, grind =]
@@ -215,13 +217,13 @@ theorem lieDerivative_smul (D : Derivation R P P) (a : P) (ω : Ω[P⁄R]) :
   have hsmul : ∀ (c : P) (y : KaehlerDifferential.ideal R P),
       c • KaehlerDifferential.fromIdeal R P y =
         KaehlerDifferential.fromIdeal R P
-          ⟨(c ⊗ₜ[R] (1 : P)) * y.1, Ideal.mul_mem_left _ _ y.2⟩ := fun c y ↦ by
+          ⟨(c ⊗ₜ[R] (1 : P)) * y.val, Ideal.mul_mem_left _ _ y.property⟩ := fun c y ↦ by
     rw [← algebraMap_smul (P ⊗[R] P) c (KaehlerDifferential.fromIdeal R P y), ← map_smul]; congr 1
   rw [hsmul a x, lieDerivative_fromIdeal, hsmul (D a) x, lieDerivative_fromIdeal, hsmul a,
     ← map_add]; congr 1; ext
-  change D.tensorBiderivation ((a ⊗ₜ[R] 1) * x.1) =
-    (D a ⊗ₜ[R] 1) * x.1 + (a ⊗ₜ[R] 1) * D.tensorBiderivation x.1
-  rw [D.tensorBiderivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm x.1,
+  change D.tensorBiderivation ((a ⊗ₜ[R] 1) * x.val) =
+    (D a ⊗ₜ[R] 1) * x.val + (a ⊗ₜ[R] 1) * D.tensorBiderivation x.val
+  rw [D.tensorBiderivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm x.val,
     Derivation.tensorBiderivation_tmul, D.map_one_eq_zero, TensorProduct.tmul_zero, add_zero,
     add_comm]
 
@@ -561,84 +563,89 @@ variable {hB : B.IsPoissonBracket}
 /-- Additive group structure on `hB.CotangentLieRinehart` inherited from `Ω[P⁄R]`. -/
 noncomputable instance instAddCommGroup : AddCommGroup hB.CotangentLieRinehart where
   zero := ⟨0⟩
-  add x y := ⟨x.1 + y.1⟩
-  neg x := ⟨-x.1⟩
-  sub x y := ⟨x.1 - y.1⟩
-  nsmul n x := ⟨n • x.1⟩
-  zsmul z x := ⟨z • x.1⟩
-  add_assoc x y z := CotangentLieRinehart.ext (add_assoc x.1 y.1 z.1)
-  zero_add x := CotangentLieRinehart.ext (zero_add x.1)
-  add_zero x := CotangentLieRinehart.ext (add_zero x.1)
-  neg_add_cancel x := CotangentLieRinehart.ext (neg_add_cancel x.1)
-  add_comm x y := CotangentLieRinehart.ext (add_comm x.1 y.1)
-  sub_eq_add_neg x y := CotangentLieRinehart.ext (sub_eq_add_neg x.1 y.1)
-  nsmul_zero x := CotangentLieRinehart.ext (zero_smul ℕ x.1)
-  nsmul_succ n x := CotangentLieRinehart.ext (succ_nsmul x.1 n)
-  zsmul_zero' x := CotangentLieRinehart.ext (zero_smul ℤ x.1)
-  zsmul_succ' n x := CotangentLieRinehart.ext (SubNegMonoid.zsmul_succ' n x.1)
-  zsmul_neg' n x := CotangentLieRinehart.ext (SubNegMonoid.zsmul_neg' n x.1)
+  add x y := ⟨x.ofCotangent + y.ofCotangent⟩
+  neg x := ⟨-x.ofCotangent⟩
+  sub x y := ⟨x.ofCotangent - y.ofCotangent⟩
+  nsmul n x := ⟨n • x.ofCotangent⟩
+  zsmul z x := ⟨z • x.ofCotangent⟩
+  add_assoc x y z := CotangentLieRinehart.ext (add_assoc x.ofCotangent y.ofCotangent z.ofCotangent)
+  zero_add x := CotangentLieRinehart.ext (zero_add x.ofCotangent)
+  add_zero x := CotangentLieRinehart.ext (add_zero x.ofCotangent)
+  neg_add_cancel x := CotangentLieRinehart.ext (neg_add_cancel x.ofCotangent)
+  add_comm x y := CotangentLieRinehart.ext (add_comm x.ofCotangent y.ofCotangent)
+  sub_eq_add_neg x y := CotangentLieRinehart.ext (sub_eq_add_neg x.ofCotangent y.ofCotangent)
+  nsmul_zero x := CotangentLieRinehart.ext (zero_smul ℕ x.ofCotangent)
+  nsmul_succ n x := CotangentLieRinehart.ext (succ_nsmul x.ofCotangent n)
+  zsmul_zero' x := CotangentLieRinehart.ext (zero_smul ℤ x.ofCotangent)
+  zsmul_succ' n x := CotangentLieRinehart.ext (SubNegMonoid.zsmul_succ' n x.ofCotangent)
+  zsmul_neg' n x := CotangentLieRinehart.ext (SubNegMonoid.zsmul_neg' n x.ofCotangent)
 
 /-- Module structure on `hB.CotangentLieRinehart` over any commutative ring `S` acting on `P`
 compatibly with `R` (covering both `S = R` and `S = P` without diamonds when `R = P`). -/
 noncomputable instance instModule {S : Type*} [CommRing S] [Algebra S P] [SMulCommClass R S P] :
     Module S hB.CotangentLieRinehart where
-  smul s x := ⟨s • x.1⟩
-  one_smul x := CotangentLieRinehart.ext (one_smul S x.1)
-  mul_smul s₁ s₂ x := CotangentLieRinehart.ext (mul_smul s₁ s₂ x.1)
+  smul s x := ⟨s • x.ofCotangent⟩
+  one_smul x := CotangentLieRinehart.ext (one_smul S x.ofCotangent)
+  mul_smul s₁ s₂ x := CotangentLieRinehart.ext (mul_smul s₁ s₂ x.ofCotangent)
   smul_zero s := CotangentLieRinehart.ext (smul_zero s)
-  smul_add s x y := CotangentLieRinehart.ext (smul_add s x.1 y.1)
-  add_smul s₁ s₂ x := CotangentLieRinehart.ext (add_smul s₁ s₂ x.1)
-  zero_smul x := CotangentLieRinehart.ext (zero_smul S x.1)
+  smul_add s x y := CotangentLieRinehart.ext (smul_add s x.ofCotangent y.ofCotangent)
+  add_smul s₁ s₂ x := CotangentLieRinehart.ext (add_smul s₁ s₂ x.ofCotangent)
+  zero_smul x := CotangentLieRinehart.ext (zero_smul S x.ofCotangent)
 
 /-- Scalar tower `IsScalarTower R P hB.CotangentLieRinehart` inherited from `Ω[P⁄R]`. -/
 instance instIsScalarTower : IsScalarTower R P hB.CotangentLieRinehart :=
-  ⟨fun r p x ↦ CotangentLieRinehart.ext (smul_assoc r p x.1)⟩
+  ⟨fun r p x ↦ CotangentLieRinehart.ext (smul_assoc r p x.ofCotangent)⟩
 
 /-- Lie ring structure on `hB.CotangentLieRinehart` given by `hB.koszulBracket`. -/
 noncomputable instance instLieRing : LieRing hB.CotangentLieRinehart where
-  bracket x y := ⟨hB.koszulBracket x.1 y.1⟩
+  bracket x y := ⟨hB.koszulBracket x.ofCotangent y.ofCotangent⟩
   add_lie x y z := CotangentLieRinehart.ext <| by
-    change hB.koszulBracket (x.1 + y.1) z.1 = hB.koszulBracket x.1 z.1 + hB.koszulBracket y.1 z.1
+    change hB.koszulBracket (x.ofCotangent + y.ofCotangent) z.ofCotangent =
+      hB.koszulBracket x.ofCotangent z.ofCotangent + hB.koszulBracket y.ofCotangent z.ofCotangent
     simp
   lie_add x y z := CotangentLieRinehart.ext <| by
-    change hB.koszulBracket x.1 (y.1 + z.1) = hB.koszulBracket x.1 y.1 + hB.koszulBracket x.1 z.1
+    change hB.koszulBracket x.ofCotangent (y.ofCotangent + z.ofCotangent) =
+      hB.koszulBracket x.ofCotangent y.ofCotangent + hB.koszulBracket x.ofCotangent z.ofCotangent
     simp
-  lie_self x := CotangentLieRinehart.ext (hB.koszulBracket_self x.1)
-  leibniz_lie x y z := CotangentLieRinehart.ext (hB.koszulBracket_leibniz_lie x.1 y.1 z.1)
+  lie_self x := CotangentLieRinehart.ext (hB.koszulBracket_self x.ofCotangent)
+  leibniz_lie x y z :=
+    CotangentLieRinehart.ext
+      (hB.koszulBracket_leibniz_lie x.ofCotangent y.ofCotangent z.ofCotangent)
 
 /-- Lie `R`-algebra structure on `hB.CotangentLieRinehart`. -/
 noncomputable instance instLieAlgebra : LieAlgebra R hB.CotangentLieRinehart where
-  lie_smul r x y := CotangentLieRinehart.ext (map_smul (hB.koszulBracket x.1) r y.1)
+  lie_smul r x y :=
+    CotangentLieRinehart.ext (map_smul (hB.koszulBracket x.ofCotangent) r y.ofCotangent)
 
 /-- Lie ring module action of `hB.CotangentLieRinehart` on `P` via `hB.cotangentAnchor`. -/
 noncomputable instance instLieRingModule : LieRingModule hB.CotangentLieRinehart P where
-  bracket x a := hB.cotangentAnchor x.1 a
-  add_lie x y a := by change hB.cotangentAnchor (x.1 + y.1) a = _; simp
-  lie_add x a b := map_add (hB.cotangentAnchor x.1) a b
+  bracket x a := hB.cotangentAnchor x.ofCotangent a
+  add_lie x y a := by change hB.cotangentAnchor (x.ofCotangent + y.ofCotangent) a = _; simp
+  lie_add x a b := map_add (hB.cotangentAnchor x.ofCotangent) a b
   leibniz_lie x y a := by
-    change hB.cotangentAnchor x.1 (hB.cotangentAnchor y.1 a) =
-      hB.cotangentAnchor (hB.koszulBracket x.1 y.1) a +
-        hB.cotangentAnchor y.1 (hB.cotangentAnchor x.1 a)
+    change hB.cotangentAnchor x.ofCotangent (hB.cotangentAnchor y.ofCotangent a) =
+      hB.cotangentAnchor (hB.koszulBracket x.ofCotangent y.ofCotangent) a +
+        hB.cotangentAnchor y.ofCotangent (hB.cotangentAnchor x.ofCotangent a)
     rw [hB.cotangentAnchor_koszulBracket, Derivation.commutator_apply, sub_add_cancel]
 
 /-- `R`-linear Lie module compatibility of `hB.CotangentLieRinehart` acting on `P`. -/
 instance instLieModule : LieModule R hB.CotangentLieRinehart P where
   smul_lie r x a := by
-    change hB.cotangentAnchor (r • x.1) a = r • hB.cotangentAnchor x.1 a
+    change hB.cotangentAnchor (r • x.ofCotangent) a = r • hB.cotangentAnchor x.ofCotangent a
     rw [LinearMap.map_smul_of_tower, _root_.smul_apply]
-  lie_smul r x a := (hB.cotangentAnchor x.1).map_smul r a
+  lie_smul r x a := (hB.cotangentAnchor x.ofCotangent).map_smul r a
 
 /-- `hB.CotangentLieRinehart` is a `LieRinehartRing` over `P`. -/
 instance instLieRinehartRing : LieRinehartRing P hB.CotangentLieRinehart where
   lie_smul_eq_mul' a b x := by
-    change hB.cotangentAnchor (a • x.1) b = a * hB.cotangentAnchor x.1 b
+    change hB.cotangentAnchor (a • x.ofCotangent) b = a * hB.cotangentAnchor x.ofCotangent b
     rw [LinearMap.map_smul, _root_.smul_apply, smul_eq_mul]
   leibniz_mul_right' x a b := by
-    change hB.cotangentAnchor x.1 (a * b) =
-      a • hB.cotangentAnchor x.1 b + hB.cotangentAnchor x.1 a * b
-    rw [(hB.cotangentAnchor x.1).leibniz, smul_eq_mul, smul_eq_mul, mul_comm b]
+    change hB.cotangentAnchor x.ofCotangent (a * b) =
+      a • hB.cotangentAnchor x.ofCotangent b + hB.cotangentAnchor x.ofCotangent a * b
+    rw [(hB.cotangentAnchor x.ofCotangent).leibniz, smul_eq_mul, smul_eq_mul, mul_comm b]
   leibniz_smul_right' x y a :=
-    CotangentLieRinehart.ext (hB.koszulBracket_leibniz_smul_right x.1 y.1 a)
+    CotangentLieRinehart.ext (hB.koszulBracket_leibniz_smul_right x.ofCotangent y.ofCotangent a)
 
 /-- `hB.CotangentLieRinehart` is a Mathlib `LieRinehartAlgebra R P` over `P`. -/
 instance instLieRinehartAlgebra : LieRinehartAlgebra R P hB.CotangentLieRinehart where

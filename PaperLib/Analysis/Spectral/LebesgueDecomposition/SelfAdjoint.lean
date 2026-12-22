@@ -31,6 +31,11 @@ separation witnesses.
   `mulIndicator_def`, `mulIndicator_diag`, `isPurelyAbsolutelyContinuousOn_mulIndicator_volume`,
   `nontrivial_lp_two_volume_real`, `not_isPurelyAtomicOn_mulIndicator_volume_univ`,
   `exists_isPurelyAbsolutelyContinuousOn_and_not_isPurelyAtomicOn`.
+
+## References
+
+* Robert Salzmann, *Quantitative Quantum Zeno and Strong Damping Limits in Strong Topology*,
+  arXiv:2409.06469 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -41,7 +46,7 @@ open MeasureTheory Filter Set Topology
 open scoped InnerProductSpace ENNReal
 
 /-! ### Real spectral measure and eigenspaces of bounded self-adjoint operators
-(`\label{prop:self-adjoint-real-spectral-measure}`) -/
+-/
 
 namespace ContinuousLinearMap
 
@@ -54,14 +59,14 @@ obtained by pushing `T.spectralPVM` forward from `spectrum ℂ T` along the real
 def realSpectralPVM (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) : TauCeti.ProjValMeasure ℝ H :=
   have := hT.isStarNormal
   T.spectralPVM.map (fun z : spectrum ℂ T ↦ (z : ℂ).re)
-    (Complex.continuous_re.measurable.comp measurable_subtype_coe)
+    (Complex.continuous_re.measurable.comp measurable_subtypeVal)
 
 /-- Definitional equality for `T.realSpectralPVM hT` for self-adjoint `T`. -/
 theorem realSpectralPVM_def (T : H →L[ℂ] H) (hT : IsSelfAdjoint T) :
     have := hT.isStarNormal
     T.realSpectralPVM hT =
       T.spectralPVM.map (fun z : spectrum ℂ T ↦ (z : ℂ).re)
-        (Complex.continuous_re.measurable.comp measurable_subtype_coe) := (rfl)
+        (Complex.continuous_re.measurable.comp measurable_subtypeVal) := (rfl)
 
 /-- Spectral projections of `T.realSpectralPVM hT` are pullbacks of `T.spectralPVM` projections
 along the real-part map on `spectrum ℂ T`. -/
@@ -70,7 +75,7 @@ along the real-part map on `spectrum ℂ T`. -/
     have := hT.isStarNormal
     (T.realSpectralPVM hT).proj B hB =
       T.spectralPVM.proj ((fun z : spectrum ℂ T ↦ (z : ℂ).re) ⁻¹' B)
-        ((Complex.continuous_re.measurable.comp measurable_subtype_coe) hB) := by
+        ((Complex.continuous_re.measurable.comp measurable_subtypeVal) hB) := by
   have := hT.isStarNormal; rw [realSpectralPVM_def, TauCeti.ProjValMeasure.map_proj]
 
 /-- Diagonal scalar measures of `T.realSpectralPVM hT` are pushforwards of `T.diagMeasure` along
@@ -89,7 +94,7 @@ theorem integral_realSpectralPVM (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
     (T.realSpectralPVM hT).integral f =
       T.borelCalculus (TauCeti.BoundedBorelFunction.compStarAlgHom'
         (fun z : spectrum ℂ T ↦ (z : ℂ).re)
-        (Complex.continuous_re.measurable.comp measurable_subtype_coe) f) := by
+        (Complex.continuous_re.measurable.comp measurable_subtypeVal) f) := by
   have := hT.isStarNormal
   rw [realSpectralPVM_def, TauCeti.ProjValMeasure.integral_map, T.integral_spectralPVM]
 
@@ -97,7 +102,8 @@ private lemma preimage_re_singleton_spectrum (T : H →L[ℂ] H) (hT : IsSelfAdj
     ((fun z : spectrum ℂ T ↦ (z : ℂ).re) ⁻¹' {μ}) =
       {z : spectrum ℂ T | (z : ℂ) = (μ : ℂ)} := by
   ext z; simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-  exact ⟨fun h ↦ by rw [hT.mem_spectrum_eq_re z.2, h], fun h ↦ by simpa using congrArg Complex.re h⟩
+  exact ⟨fun h ↦ by rw [hT.mem_spectrum_eq_re z.property, h],
+    fun h ↦ by simpa using congrArg Complex.re h⟩
 
 /-- For a bounded self-adjoint operator `T` and any real scalar `μ : ℝ`, the eigenspace
 `ker (T - μ • id)` coincides with the range of the singleton spectral projection
@@ -108,21 +114,21 @@ theorem ker_sub_smul_eq_range_realSpectralPVM_singleton (T : H →L[ℂ] H) (hT 
       ((T.realSpectralPVM hT).proj {μ} (measurableSet_singleton μ)).range := by
   have := hT.isStarNormal
   have hκ : Measurable (fun z : spectrum ℂ T ↦ (z : ℂ).re) :=
-    Complex.continuous_re.measurable.comp measurable_subtype_coe
+    Complex.continuous_re.measurable.comp measurable_subtypeVal
   ext ψ
   rw [LinearMap.mem_ker, (T.realSpectralPVM hT).mem_range_proj_iff (measurableSet_singleton μ),
     (T.realSpectralPVM hT).proj_apply_eq_self_iff_diag_compl_eq_zero (measurableSet_singleton μ)]
   let φ : TauCeti.BoundedBorelFunction (spectrum ℂ T) :=
-    TauCeti.BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ T)) -
-      algebraMap ℂ _ (μ : ℂ)
+    T.spectrumId - algebraMap ℂ _ (μ : ℂ)
   have hφ_calc : T.spectralPVM.integral φ = T - (μ : ℂ) • ContinuousLinearMap.id ℂ H := by
-    rw [T.integral_spectralPVM, map_sub, T.borelCalculus_restrict_id,
+    rw [T.integral_spectralPVM, map_sub, T.borelCalculus_spectrumId,
       Algebra.algebraMap_eq_smul_one, map_smul, map_one, ContinuousLinearMap.one_def]
   change (T - (μ : ℂ) • ContinuousLinearMap.id ℂ H) ψ = 0 ↔ _
   rw [← hφ_calc, T.spectralPVM.integral_apply_eq_zero_iff φ ψ]
   have hset : {z : spectrum ℂ T | φ z ≠ 0} =
       ((fun z : spectrum ℂ T ↦ (z : ℂ).re) ⁻¹' ({μ} : Set ℝ)ᶜ) := by
-    rw [preimage_compl, preimage_re_singleton_spectrum T hT μ]; ext z; simp [φ, sub_eq_zero]
+    rw [preimage_compl, preimage_re_singleton_spectrum T hT μ]
+    ext z; simp [φ, sub_eq_zero, T.spectrumId_apply]
   rw [realSpectralPVM_def, TauCeti.ProjValMeasure.map_diag,
     Measure.map_apply hκ (measurableSet_singleton μ).compl, Filter.EventuallyEq, ae_iff]
   simp only [Pi.zero_apply]; rw [hset]
@@ -152,22 +158,19 @@ private lemma integral_realSpectralPVM_cutoff_eq_self (T : H →L[ℂ] H) (hT : 
   rw [T.integral_realSpectralPVM hT g]
   have hcomp : TauCeti.BoundedBorelFunction.compStarAlgHom'
       (fun z : spectrum ℂ T ↦ (z : ℂ).re)
-      (Complex.continuous_re.measurable.comp measurable_subtype_coe) g =
-      TauCeti.BoundedBorelFunction.ofContinuousMap
-        ((ContinuousMap.id ℂ).restrict (spectrum ℂ T)) := by
+      (Complex.continuous_re.measurable.comp measurable_subtypeVal) g =
+      T.spectrumId := by
     ext z
     by_cases hH : Nontrivial H
     · have hnorm : |(z : ℂ).re| ≤ ‖T‖ :=
-        (Complex.abs_re_le_norm (z : ℂ)).trans (spectrum.norm_le_norm_of_mem z.2)
+        (Complex.abs_re_le_norm (z : ℂ)).trans (spectrum.norm_le_norm_of_mem z.property)
       have hzIcc : (z : ℂ).re ∈ Icc (-‖T‖) ‖T‖ := abs_le.1 hnorm
-      rw [TauCeti.BoundedBorelFunction.compStarAlgHom'_apply,
-        TauCeti.BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-        ContinuousMap.id_apply]
+      rw [TauCeti.BoundedBorelFunction.compStarAlgHom'_apply, T.spectrumId_apply]
       dsimp only [g]; rw [TauCeti.BoundedBorelFunction.ofFunction_apply]
-      simpa only [f₀, indicator_of_mem hzIcc] using (hT.mem_spectrum_eq_re z.2).symm
+      simpa only [f₀, indicator_of_mem hzIcc] using (hT.mem_spectrum_eq_re z.property).symm
     · have : Subsingleton H := not_nontrivial_iff_subsingleton.1 hH
-      exact False.elim (by simpa [spectrum.of_subsingleton] using z.2)
-  rw [hcomp, T.borelCalculus_restrict_id]
+      exact False.elim (by simpa [spectrum.of_subsingleton] using z.property)
+  rw [hcomp, T.borelCalculus_spectrumId]
 
 /-- Polynomial cyclicity of a subset `S ⊆ H` for a bounded self-adjoint operator `T` implies
 spectral-projection cyclicity of `S` for `T.realSpectralPVM hT`. -/

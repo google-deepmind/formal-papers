@@ -560,7 +560,8 @@ theorem IsBallHardyAtom.integrable_mul_of_top {b a : X → ℝ}
     (ha : IsBallHardyAtom μ ∞ a) : Integrable (fun x ↦ b x * a x) μ := by
   obtain ⟨_, c, r, hr, hB0, hBtop, hsupp, _, hnorm⟩ := isBallHardyAtom_top_iff.1 ha
   exact integrable_mul_of_support_ball (memLp_one_iff_integrable.2 (hb c hr hBtop))
-    (((eLpNorm_restrict_le a ∞ μ (ball c r)).trans hnorm).trans_lt (ENNReal.inv_lt_top.2 hB0))
+    ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      (((eLpNorm_restrict_le a ∞ μ (ball c r)).trans hnorm).trans_lt (ENNReal.inv_lt_top.2 hB0)))
     hsupp
 
 /-- Universal `(1, ∞)`-atomic pairing bound `‖∫ x, b x * a x ∂μ‖ₑ ≤ TauCeti.bmoSeminorm b μ`. -/
@@ -636,8 +637,8 @@ theorem enorm_integral_mul_le_bmoSeminorm_mul_eAtomicHardyNorm {b f : X → ℝ}
             rw [show (fun x ↦ lam k * a k x) = lam k • a k from rfl, eLpNorm_const_smul]
         _ ≤ eLpNorm b ∞ μ * (‖lam k‖ₑ * 1) := by gcongr; exact (hdec.2.1 k).eLpNorm_one_le le_top
         _ = ENNReal.ofReal ((eLpNorm b ∞ μ).toReal * |lam k|) := by
-            rw [mul_one, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hb.ne,
-              Real.eNorm_eq_ofReal_abs]
+            rw [mul_one, ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+              ENNReal.ofReal_toReal hb.eLpNorm_ne_top, Real.eNorm_eq_ofReal_abs]
     have hg_sum : Summable (fun k ↦ ∫ x, ‖g k x‖ ∂μ) :=
       Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hg_norm
         (hdec.1.mul_left _)
@@ -688,8 +689,9 @@ theorem exists_enorm_integral_mul_le_bmoSeminorm_of_isBallHardyAtom (ι : Type*)
     set B := ball c r; set bB := ⨍ y in B, b y ∂μ
     have hb_memLp : MemLp b p (μ.restrict B) := hb.memLp_restrict_ball hp_ne_top c r
     have ha_memLp : MemLp a q (μ.restrict B) :=
-      ((eLpNorm_restrict_le a q μ B).trans hnorm).trans_lt
-        (ENNReal.rpow_ne_top_of_nonneg' hB0 hBtop.ne).lt_top
+      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hq)).2 <|
+        ((eLpNorm_restrict_le a q μ B).trans hnorm).trans_lt
+          (ENNReal.rpow_ne_top_of_nonneg' hB0 hBtop.ne).lt_top
     have hba_int := integrable_mul_of_support_ball hb_memLp ha_memLp hsupp
     refine ⟨hba_int, ?_⟩
     rw [integral_mul_eq_setIntegral_sub_setAverage hba_int.integrableOn ha_int hsupp hmean]
@@ -839,7 +841,8 @@ theorem two_inv_mul_setLAverage_eq_ofReal_integral_bmoTestingAtom {μ : Measure 
   have ha_eq : bmoTestingAtom μ b c r =
       fun x ↦ (2 * μ.real B)⁻¹ * (s x - B.indicator (fun _ ↦ sB) x) := rfl
   have ha_memLp : MemLp (bmoTestingAtom μ b c r) ∞ (μ.restrict B) :=
-    ((eLpNorm_restrict_le _ ∞ μ B).trans ha_norm).trans_lt (ENNReal.inv_lt_top.2 hB0')
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+      ((eLpNorm_restrict_le _ ∞ μ B).trans ha_norm).trans_lt (ENNReal.inv_lt_top.2 hB0')
   have hba_on : IntegrableOn (fun x ↦ b x * bmoTestingAtom μ b c r x) B μ :=
     (memLp_one_iff_integrable.2 hb).integrable_mul ha_memLp
   have habs_int : IntegrableOn (fun x ↦ b x - bB) B μ := hb.sub (integrableOn_const hBtop.ne)

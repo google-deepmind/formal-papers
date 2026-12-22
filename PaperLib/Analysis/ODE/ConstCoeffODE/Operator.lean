@@ -85,6 +85,8 @@ polynomials over arbitrary semirings, the canonical `C^N(I)` function space on s
 * S. L. Campbell, C. D. Meyer Jr., and N. J. Rose, *Applications of the Drazin Inverse to Linear
   Systems of Differential Equations with Singular Constant Coefficients*, SIAM J. Appl. Math.
   **31** (1976), 411–425, `doi:10.1137/0131035`.
+* Ali Hasan Ali, Zsolt Páles, *Hermite-type interpolation in terms of exponential polynomials*,
+  arXiv:2412.07925 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

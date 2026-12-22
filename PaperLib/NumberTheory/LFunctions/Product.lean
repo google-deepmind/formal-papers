@@ -478,7 +478,7 @@ theorem HasDirichletAgreement.mul_of_LSeriesSummable {d₁ d₂ : AnalyticLFunct
   degree_pos := by rw [degree_mul]; exact add_pos hd₁.degree_pos hd₂.degree_pos
   completed_eq s hs := by
     rw [mul_completed_apply, hd₁.completed_eq s hs, hd₂.completed_eq s hs, mul_conductor,
-      PNat.mul_coe, Nat.cast_mul, Complex.natCast_mul_natCast_cpow, gammaFactor_mul,
+      PNat.mul_coe, Nat.cast_mul, Complex.natCast_mul_cpow, gammaFactor_mul,
       mul_coeff, LSeries_convolution' (hs₁ s hs) (hs₂ s hs)]; ring
 
 /-- Direct product closure of `HasDirichletAgreement` for records with average coefficient
@@ -499,7 +499,7 @@ theorem HasFunctionalEquation.mul {d₁ d₂ : AnalyticLFunctionData}
     rw [mul_rootNumber, norm_mul, h₁.norm_rootNumber, h₂.norm_rootNumber, mul_one]
   polarOrder_one_sub_conj s := by simp [h₁.polarOrder_one_sub_conj s, h₂.polarOrder_one_sub_conj s]
   completed_eq s hs hs' := by
-    simp only [mul_polarOrder, Finsupp.add_apply, Nat.add_eq_zero_iff] at hs hs'
+    simp only [mul_polarOrder, add_apply, Nat.add_eq_zero_iff] at hs hs'
     rw [mul_completed_apply, h₁.completed_eq s hs.1 hs'.1, h₂.completed_eq s hs.2 hs'.2,
       mul_rootNumber, dual_mul, mul_completed_apply]; ring
 
@@ -514,7 +514,7 @@ private theorem noncancellation_left_of_hasMeromorphicContinuation_mul
   have hp : (d₁ * d₂).polarOrder p ≠ 0 := by simp [hp₁, hp₂]
   have hord := hmul.meromorphicOrderAt_eq p hp
   rw [mul_completed, meromorphicOrderAt_mul (h₁.meromorphic p) (h₂.meromorphic p),
-    h₂.meromorphicOrderAt_eq p hp₂, mul_polarOrder, Finsupp.add_apply, hp₁, zero_add] at hord
+    h₂.meromorphicOrderAt_eq p hp₂, mul_polarOrder, add_apply, hp₁, zero_add] at hord
   have hord0 : meromorphicOrderAt d₁.completed p = 0 := by
     simpa [add_assoc] using congrArg (· + (d₂.polarOrder p : WithTop ℤ)) hord
   exact (h₁.analyticAt p hp₁).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mp hord0
@@ -537,7 +537,7 @@ theorem hasMeromorphicContinuation_mul_iff {d₁ d₂ : AnalyticLFunctionData}
         meromorphicOrderAt_eq := fun p hp ↦ ?_
         analyticAt := fun p hp ↦ ?_ }
     · rw [mul_completed, meromorphicOrderAt_mul (h₁.meromorphic p) (h₂.meromorphic p),
-        mul_polarOrder, Finsupp.add_apply]
+        mul_polarOrder, add_apply]
       by_cases hp₁ : d₁.polarOrder p = 0
       · have hp₂ : d₂.polarOrder p ≠ 0 := by simpa [hp₁] using hp
         have ho₁ : meromorphicOrderAt d₁.completed p = 0 :=
@@ -551,7 +551,7 @@ theorem hasMeromorphicContinuation_mul_iff {d₁ d₂ : AnalyticLFunctionData}
         · rw [h₁.meromorphicOrderAt_eq p hp₁, h₂.meromorphicOrderAt_eq p hp₂]
           norm_cast
           omega
-    · simp only [mul_polarOrder, Finsupp.add_apply, Nat.add_eq_zero_iff] at hp
+    · simp only [mul_polarOrder, add_apply, Nat.add_eq_zero_iff] at hp
       exact (h₁.analyticAt p hp.1).mul (h₂.analyticAt p hp.2)
 
 /-- When `d₂` is entire (`d₂.polarOrder = 0`), `d₁ * d₂` has meromorphic continuation with exact
@@ -874,7 +874,7 @@ noncomputable def mulSameWeight (T₁ T₂ : NormalizationTranslation)
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have ⟨hp₁, hp₂⟩ := Nat.ne_zero_of_mem_divisorsAntidiagonal hp
     rw [T₁.coeff_eq p.1 hp₁, T₂.coeff_eq p.2 hp₂, ← hw, div_mul_div_comm,
-      ← Complex.natCast_mul_natCast_cpow, ← Nat.cast_mul, (Nat.mem_divisorsAntidiagonal.mp hp).1]
+      ← Complex.natCast_mul_cpow, ← Nat.cast_mul, (Nat.mem_divisorsAntidiagonal.mp hp).1]
   analytic_coeff_zero := by simp
   conductor_eq := by simp
   gammaR_eq := by simp [hw, Multiset.map_add]
@@ -883,7 +883,7 @@ noncomputable def mulSameWeight (T₁ T₂ : NormalizationTranslation)
   completed_eq s := by
     rw [AnalyticLFunctionData.mul_completed_apply, T₁.completed_eq, T₂.completed_eq, ← hw,
       ArithmeticLFunctionData.toAnalyticLFunctionData_mul, AnalyticLFunctionData.mul_conductor,
-      PNat.mul_coe, Nat.cast_mul, Complex.natCast_mul_natCast_cpow,
+      PNat.mul_coe, Nat.cast_mul, Complex.natCast_mul_cpow,
       AnalyticLFunctionData.mul_completed_apply]; ring
   polarOrder_eq p := by simp [hw]
 

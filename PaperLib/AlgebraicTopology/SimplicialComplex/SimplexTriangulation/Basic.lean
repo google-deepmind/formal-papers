@@ -31,6 +31,12 @@ bijections $\pi \in \mathfrak{S}_3$.
 - `Geometry.canonicalSpernerLabelling2D`,
   `Geometry.isSpernerLabelling_canonicalSpernerLabelling2D`: canonical Sperner labelling valid on
   every finite triangulation of $\Delta^2$.
+
+## References
+
+* Luis Ángel Calvo Pascual, Susana Merchán Rubira, Diego de Pereda Sebastián, Javier Rodrigo
+  Hitos, *Continuous Envy-Free Allocation via Reciprocal Preference Matrices: An Alternative to
+  Sperner-Based Discretization*, arXiv:2610.38880 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,14 +46,14 @@ universe u
 /-- Extraction of the Bourbaki simple-node index `i : Fin n` from a simple root `p` in the support
 of `diagonalRootBase n`. -/
 def diagonalSimpleNode (n : ℕ) (p : (diagonalRootBase.{u} n).support) : Fin n :=
-  ⟨p.1.1.1.down.val, by
-    obtain ⟨i, hi⟩ := (mem_diagonalRootBase_support n p.1).mp p.2
-    have h1 := congrArg (fun q : DiagonalRootIndex (n + 1) ↦ q.1.1.down.val) hi.symm
-    exact (by simpa using h1 : p.1.1.1.down.val = i.val).trans_lt i.isLt⟩
+  ⟨p.val.val.1.down.val, by
+    obtain ⟨i, hi⟩ := (mem_diagonalRootBase_support n p.val).mp p.property
+    have h1 := congrArg (fun q : DiagonalRootIndex (n + 1) ↦ q.val.1.down.val) hi.symm
+    exact (by simpa using h1 : p.val.val.1.down.val = i.val).trans_lt i.isLt⟩
 
 /-- Defining coordinate projection for `TauCeti.GeneralLinear.diagonalSimpleNode`. -/
 theorem diagonalSimpleNode_def (n : ℕ) (p : (diagonalRootBase.{u} n).support) :
-    (diagonalSimpleNode n p).val = p.1.1.1.down.val := (rfl)
+    (diagonalSimpleNode n p).val = p.val.val.1.down.val := (rfl)
 
 /-- `diagonalSimpleNode` recovers the Bourbaki index `i : Fin n` from
 `diagonalSimpleRootIndex n i`. -/
@@ -66,8 +66,8 @@ theorem diagonalSimpleNode_def (n : ℕ) (p : (diagonalRootBase.{u} n).support) 
 /-- Applying `diagonalSimpleRootIndex` to `diagonalSimpleNode n p` recovers `p.1`. -/
 @[simp, grind =] theorem diagonalSimpleRootIndex_diagonalSimpleNode (n : ℕ)
     (p : (diagonalRootBase.{u} n).support) :
-    diagonalSimpleRootIndex n (diagonalSimpleNode n p) = p.1 := by
-  obtain ⟨i, hi⟩ := (mem_diagonalRootBase_support n p.1).mp p.2
+    diagonalSimpleRootIndex n (diagonalSimpleNode n p) = p.val := by
+  obtain ⟨i, hi⟩ := (mem_diagonalRootBase_support n p.val).mp p.property
   have hp : p = ⟨diagonalSimpleRootIndex n i,
       (mem_diagonalRootBase_support n _).mpr ⟨i, rfl⟩⟩ := Subtype.ext hi.symm
   rw [hp, diagonalSimpleNode_diagonalSimpleRootIndex]
@@ -86,7 +86,7 @@ def diagonalSimpleSupportEquiv (n : ℕ) : (diagonalRootBase.{u} n).support ≃ 
 
 /-- Underlying root-index value of `(diagonalSimpleSupportEquiv n).symm i`. -/
 @[simp, grind =] theorem diagonalSimpleSupportEquiv_symm_apply_coe (n : ℕ) (i : Fin n) :
-    ((diagonalSimpleSupportEquiv.{u} n).symm i).1 = diagonalSimpleRootIndex n i := (rfl)
+    ((diagonalSimpleSupportEquiv.{u} n).symm i).val = diagonalSimpleRootIndex n i := (rfl)
 
 /-- The **standard vector crystal** `B_{n+1}` on the ordered alphabet `Fin (n + 1)` over the
 diagonal split-torus root datum of `GL_{n+1}`. -/
@@ -105,7 +105,7 @@ noncomputable def standardCrystal (n : ℕ) :
     split_ifs at h with ha; obtain rfl := Option.some.inj h.symm; subst ha
     rw [← diagonalSimpleRootIndex_diagonalSimpleNode n p,
       diagonalRootDatum_root_diagonalSimpleRootIndex]
-    ext ⟨c⟩; simp [Finsupp.single_apply, eq_comm]
+    ext ⟨c⟩; simp [Finsupp.single_apply]
   ε_eq_zero_iff {p a} := by split_ifs <;> simp
   ε_of_e_eq_some {p a b} h := by
     have hne := (diagonalSimpleNode n p).castSucc_lt_succ.ne
@@ -113,8 +113,8 @@ noncomputable def standardCrystal (n : ℕ) :
   φ_eq_zero_iff {p a} := by split_ifs <;> simp
   φ_sub_ε p a := by
     have hpair : (diagonalRootDatum.{u} (n + 1)).toLinearMap
-        (Finsupp.single (ULift.up a) 1) ((diagonalRootDatum.{u} (n + 1)).coroot p.1) =
-        (diagonalRootDatum.{u} (n + 1)).coroot' p.1 (Finsupp.single (ULift.up a) 1) := rfl
+        (Finsupp.single (ULift.up a) 1) ((diagonalRootDatum.{u} (n + 1)).coroot p.val) =
+        (diagonalRootDatum.{u} (n + 1)).coroot' p.val (Finsupp.single (ULift.up a) 1) := rfl
     rw [hpair, diagonalRootDatum_coroot'_apply, ← diagonalSimpleRootIndex_diagonalSimpleNode n p]
     simp only [diagonalSimpleRootIndex_fst, diagonalSimpleRootIndex_snd, Finsupp.single_apply,
       ULift.up_inj]
@@ -153,7 +153,7 @@ the multiplicity `(w.count a : ℤ)` of `a` in `w`. -/
     (w : List (Fin (n + 1))) (a : Fin (n + 1)) :
     (standardCrystal.{u} n).wordCrystal.wt w (ULift.up a) = (w.count a : ℤ) := by
   induction w with | nil => simp | cons x u ih =>
-    simp only [NormalCrystal.wordCrystal_wt_cons, standardCrystal_wt, Finsupp.add_apply,
+    simp only [NormalCrystal.wordCrystal_wt_cons, standardCrystal_wt, add_apply,
       Finsupp.single_apply, ULift.up_inj, ih, List.count_cons, beq_iff_eq]
     split_ifs with h <;> subst_vars <;> omega
 

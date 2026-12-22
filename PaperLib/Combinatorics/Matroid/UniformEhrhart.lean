@@ -39,6 +39,11 @@ matroids `Matroid.unif k n` and `Matroid.unifOn E k` on finite ground sets.
 - `Matroid.coeff_unifEhrhartPoly_pos`, `Matroid.isEhrhartPositive_unif`,
   `Matroid.isEhrhartPositive_unifOn`: strict positivity of every coefficient in degree `< n` and
   Ehrhart positivity of all uniform matroids `unif k n` and `unifOn E k` on finite ground sets.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -204,45 +209,45 @@ private lemma ehrhartCount_unif_eq_card_filter {k n : ℕ} (hk : 1 ≤ k) (hkn :
   have hS_equiv :
       S ≃ ((unifSumFinset k n t).filter fun x ↦ ∀ r : Fin n, x r ≤ t) :=
     { toFun := fun z ↦
-        ⟨fun r ↦ (z.1 r).toNat, Finset.mem_filter.mpr ⟨mem_unifSumFinset_iff.mpr ?_, ?_⟩⟩
-      invFun := fun x ↦ ⟨fun r ↦ (x.1 r : ℤ), ?_⟩
-      left_inv := fun z ↦ Subtype.ext <| funext fun r ↦ Int.toNat_of_nonneg (z.2.1 r)
-      right_inv := fun x ↦ Subtype.ext <| funext fun r ↦ Int.toNat_natCast (x.1 r) }
+        ⟨fun r ↦ (z.val r).toNat, Finset.mem_filter.mpr ⟨mem_unifSumFinset_iff.mpr ?_, ?_⟩⟩
+      invFun := fun x ↦ ⟨fun r ↦ (x.val r : ℤ), ?_⟩
+      left_inv := fun z ↦ Subtype.ext <| funext fun r ↦ Int.toNat_of_nonneg (z.property.1 r)
+      right_inv := fun x ↦ Subtype.ext <| funext fun r ↦ Int.toNat_natCast (x.val r) }
   · rw [← Nat.card_coe_set_eq, Nat.card_congr hS_equiv, Nat.card_eq_fintype_card,
       Fintype.card_coe]
-  · obtain ⟨h0, hsum, _⟩ := z.2
+  · obtain ⟨h0, hsum, _⟩ := z.property
     rw [hrank] at hsum
-    have hz : ((∑ r : Fin n, (z.1 r).toNat : ℕ) : ℤ) = ((k * t : ℕ) : ℤ) := by
+    have hz : ((∑ r : Fin n, (z.val r).toNat : ℕ) : ℤ) = ((k * t : ℕ) : ℤ) := by
       rw [Nat.cast_sum, Finset.sum_congr rfl fun r _ ↦ Int.toNat_of_nonneg (h0 r), hsum]
       push_cast; ring
     exact Int.ofNat.inj hz
   · intro r
-    obtain ⟨h0, _, hrk⟩ := z.2
+    obtain ⟨h0, _, hrk⟩ := z.property
     have hr := hrk {r}
     have hrk1 : (unif k n).rk ({r} : Set (Fin n)) = 1 := by
       rw [unif_rk_eq, Set.ncard_singleton, min_eq_left hk]
     simp only [Finset.sum_singleton, Finset.coe_singleton, hrk1, Nat.cast_one, mul_one] at hr
-    have hle : ((z.1 r).toNat : ℤ) ≤ (t : ℤ) := by
+    have hle : ((z.val r).toNat : ℤ) ≤ (t : ℤ) := by
       rwa [Int.toNat_of_nonneg (h0 r)]
     exact Int.ofNat_le.mp hle
-  · have hx_mem := Finset.mem_filter.mp x.2
-    have hx_sum : ∑ r : Fin n, x.1 r = k * t := mem_unifSumFinset_iff.mp hx_mem.1
-    have hx_le : ∀ r : Fin n, x.1 r ≤ t := hx_mem.2
-    refine ⟨fun r ↦ Nat.cast_nonneg (x.1 r), ?_, fun T ↦ ?_⟩
+  · have hx_mem := Finset.mem_filter.mp x.property
+    have hx_sum : ∑ r : Fin n, x.val r = k * t := mem_unifSumFinset_iff.mp hx_mem.1
+    have hx_le : ∀ r : Fin n, x.val r ≤ t := hx_mem.2
+    refine ⟨fun r ↦ Nat.cast_nonneg (x.val r), ?_, fun T ↦ ?_⟩
     · rw [hrank, ← Nat.cast_sum, hx_sum]
       push_cast; ring
     · rw [unif_rk_eq, Set.ncard_coe_finset]
       rcases le_total T.card k with hTk | hkT
       · rw [min_eq_left hTk]
         calc
-          ∑ r ∈ T, (x.1 r : ℤ) ≤ ∑ _r ∈ T, (t : ℤ) :=
+          ∑ r ∈ T, (x.val r : ℤ) ≤ ∑ _r ∈ T, (t : ℤ) :=
             Finset.sum_le_sum fun r _ ↦ Int.ofNat_le.mpr (hx_le r)
           _ = (t * T.card : ℤ) := by
             rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
       · rw [min_eq_right hkT]
         calc
-          ∑ r ∈ T, (x.1 r : ℤ) ≤ ∑ r : Fin n, (x.1 r : ℤ) :=
-            Finset.sum_le_univ_sum_of_nonneg fun r ↦ Nat.cast_nonneg (x.1 r)
+          ∑ r ∈ T, (x.val r : ℤ) ≤ ∑ r : Fin n, (x.val r : ℤ) :=
+            Finset.sum_le_univ_sum_of_nonneg fun r ↦ Nat.cast_nonneg (x.val r)
           _ = (t * k : ℤ) := by
             rw [← Nat.cast_sum, hx_sum]; push_cast; ring
 
@@ -270,28 +275,29 @@ private lemma card_unifSumFinset_filter_ge {k n t : ℕ} (hk : 1 ≤ k) (hkn : k
         ((unifSumFinset k n t).filter fun x ↦ ∀ r ∈ I, t + 1 ≤ x r) ≃ Sym (Fin n) m :=
       { toFun := fun x ↦
           ⟨Finset.univ.sum fun r ↦
-              Multiset.replicate (if r ∈ I then x.1 r - (t + 1) else x.1 r) r, by
+              Multiset.replicate (if r ∈ I then x.val r - (t + 1) else x.val r) r, by
             rw [Multiset.card_sum]
             simp only [Multiset.card_replicate]
-            have hmem := Finset.mem_filter.mp x.2
+            have hmem := Finset.mem_filter.mp x.property
             have hsum := mem_unifSumFinset_iff.mp hmem.1
             have hge := hmem.2
             have hsub_sum :
-                (∑ r : Fin n, if r ∈ I then x.1 r - (t + 1) else x.1 r) +
+                (∑ r : Fin n, if r ∈ I then x.val r - (t + 1) else x.val r) +
                     I.card * (t + 1) =
-                  ∑ r : Fin n, x.1 r := by
+                  ∑ r : Fin n, x.val r := by
               have hs1 := Finset.sum_sdiff (Finset.subset_univ I)
-                (f := fun r ↦ if r ∈ I then x.1 r - (t + 1) else x.1 r)
-              have hs2 := Finset.sum_sdiff (Finset.subset_univ I) (f := x.1)
-              have hI1 : ∑ r ∈ I, (if r ∈ I then x.1 r - (t + 1) else x.1 r) =
-                  ∑ r ∈ I, (x.1 r - (t + 1)) :=
+                (f := fun r ↦ if r ∈ I then x.val r - (t + 1) else x.val r)
+              have hs2 := Finset.sum_sdiff (Finset.subset_univ I) (f := x.val)
+              have hI1 : ∑ r ∈ I, (if r ∈ I then x.val r - (t + 1) else x.val r) =
+                  ∑ r ∈ I, (x.val r - (t + 1)) :=
                 Finset.sum_congr rfl fun r hr ↦ by simp [hr]
               have hI2 : ∑ r ∈ Finset.univ \ I,
-                  (if r ∈ I then x.1 r - (t + 1) else x.1 r) =
-                  ∑ r ∈ Finset.univ \ I, x.1 r :=
+                  (if r ∈ I then x.val r - (t + 1) else x.val r) =
+                  ∑ r ∈ Finset.univ \ I, x.val r :=
                 Finset.sum_congr rfl fun r hr ↦ by
                   simp [(Finset.mem_sdiff.mp hr).2]
-              have haddI : (∑ r ∈ I, (x.1 r - (t + 1))) + I.card * (t + 1) = ∑ r ∈ I, x.1 r := by
+              have haddI : (∑ r ∈ I, (x.val r - (t + 1))) + I.card * (t + 1) =
+                  ∑ r ∈ I, x.val r := by
                 have hc : I.card * (t + 1) = ∑ _r ∈ I, (t + 1) := by
                   rw [Finset.sum_const, smul_eq_mul]
                 rw [hc, ← Finset.sum_add_distrib]
@@ -299,40 +305,41 @@ private lemma card_unifSumFinset_filter_ge {k n t : ℕ} (hk : 1 ≤ k) (hkn : k
               linarith
             omega⟩
         invFun := fun s ↦
-          ⟨fun r ↦ if r ∈ I then Multiset.count r s.1 + (t + 1) else Multiset.count r s.1,
+          ⟨fun r ↦ if r ∈ I then Multiset.count r s.val + (t + 1) else Multiset.count r s.val,
             Finset.mem_filter.mpr ⟨mem_unifSumFinset_iff.mpr (by
-              have hcard : ∑ r : Fin n, Multiset.count r s.1 = m := by
+              have hcard : ∑ r : Fin n, Multiset.count r s.val = m := by
                 calc
-                  ∑ r : Fin n, Multiset.count r s.1
-                      = ∑ r ∈ s.1.toFinset, Multiset.count r s.1 :=
+                  ∑ r : Fin n, Multiset.count r s.val
+                      = ∑ r ∈ s.val.toFinset, Multiset.count r s.val :=
                         (Finset.sum_subset (Finset.subset_univ _) fun r _ hr ↦
                           Multiset.count_eq_zero.mpr (by simpa using hr)).symm
-                  _ = Multiset.card s.1 := Multiset.toFinset_sum_count_eq s.1
-                  _ = m := s.2
+                  _ = Multiset.card s.val := Multiset.toFinset_sum_count_eq s.val
+                  _ = m := s.property
               have hs1 := Finset.sum_sdiff (Finset.subset_univ I)
                 (f := fun r ↦
-                  if r ∈ I then Multiset.count r s.1 + (t + 1) else Multiset.count r s.1)
+                  if r ∈ I then Multiset.count r s.val + (t + 1) else Multiset.count r s.val)
               have hs2 := Finset.sum_sdiff (Finset.subset_univ I)
-                (f := fun r ↦ Multiset.count r s.1)
+                (f := fun r ↦ Multiset.count r s.val)
               have h1 :
                   ∑ r ∈ I,
-                      (if r ∈ I then Multiset.count r s.1 + (t + 1) else Multiset.count r s.1) =
-                    (∑ r ∈ I, Multiset.count r s.1) + I.card * (t + 1) := by
+                      (if r ∈ I then Multiset.count r s.val + (t + 1) else Multiset.count r s.val) =
+                    (∑ r ∈ I, Multiset.count r s.val) + I.card * (t + 1) := by
                 calc
-                  ∑ r ∈ I, (if r ∈ I then Multiset.count r s.1 + (t + 1) else Multiset.count r s.1)
-                      = ∑ r ∈ I, (Multiset.count r s.1 + (t + 1)) :=
+                  ∑ r ∈ I, (if r ∈ I then Multiset.count r s.val + (t +
+                      1) else Multiset.count r s.val)
+                      = ∑ r ∈ I, (Multiset.count r s.val + (t + 1)) :=
                         Finset.sum_congr rfl fun r hr ↦ by simp only [hr, ↓reduceIte]
-                  _ = (∑ r ∈ I, Multiset.count r s.1) + I.card * (t + 1) := by
+                  _ = (∑ r ∈ I, Multiset.count r s.val) + I.card * (t + 1) := by
                         rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul]
               have h2 :
                   ∑ r ∈ Finset.univ \ I,
-                      (if r ∈ I then Multiset.count r s.1 + (t + 1) else Multiset.count r s.1) =
-                    ∑ r ∈ Finset.univ \ I, Multiset.count r s.1 :=
+                      (if r ∈ I then Multiset.count r s.val + (t + 1) else Multiset.count r s.val) =
+                    ∑ r ∈ Finset.univ \ I, Multiset.count r s.val :=
                 Finset.sum_congr rfl fun r hr ↦ by simp [(Finset.mem_sdiff.mp hr).2]
               linarith),
               fun r hr ↦ by simp only [hr, ↓reduceIte]; omega⟩⟩
         left_inv := fun x ↦ Subtype.ext <| funext fun r ↦ by
-          have hge := (Finset.mem_filter.mp x.2).2
+          have hge := (Finset.mem_filter.mp x.property).2
           simp only [Multiset.count_sum', Multiset.count_replicate]
           rw [Finset.sum_eq_single r (fun b _ hbr ↦ by simp [hbr])
             (fun hr ↦ absurd (Finset.mem_univ r) hr)]
@@ -1108,7 +1115,7 @@ theorem isEhrhartPositive_unifOn {α : Type*} [Finite α] (E : Set α) (k : ℕ)
       rw [unifOn_indep_iff, unif_indep_iff]
       have hIsub : ((Subtype.val : (unifOn E k).E → α) '' I) ⊆ E := by
         rintro _ ⟨x, _, rfl⟩
-        exact (unifOn_ground E k).subset x.2
+        exact (unifOn_ground E k).subset x.property
       have hcard1 : ((Subtype.val : (unifOn E k).E → α) '' I).encard = I.encard :=
         Subtype.val_injective.encard_image I
       have hcard2 :

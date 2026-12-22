@@ -82,6 +82,11 @@ carriers:
   `SimpleGraph.not_isEternalDominatingSet_of_card_eq_two_cycleGraph_five`,
   `SimpleGraph.eternalDominationNumber_cycleGraph_five`,
   `SimpleGraph.eternalDomination_cycleGraph_five_separation`.
+
+## References
+
+* Tom Adamczewski, William F. Klostermeyer, *A Counterexample to an Eternal Domination
+  Conjecture*, arXiv:2609.11500 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,11 +337,11 @@ lemma IsLegalAttackSeq.take {σ : List V → Finset V} {rs : List V} (h : IsLega
   intro i
   have hi_len : (i : ℕ) < rs.length := Nat.lt_of_lt_of_le i.isLt (List.length_take_le' n rs)
   have hi_n : (i : ℕ) < n := (Nat.lt_min.mp (by simpa [List.length_take] using i.isLt)).1
-  have h1 : (rs.take n)[i] = rs[i.1] := List.getElem_take
-  have h2 : (rs.take n).take i.1 = rs.take i.1 := by
+  have h1 : (rs.take n)[i] = rs[i.val] := List.getElem_take
+  have h2 : (rs.take n).take i.val = rs.take i.val := by
     rw [List.take_take, Nat.min_eq_left hi_n.le]
   rw [h1, h2]
-  exact h ⟨i.1, hi_len⟩
+  exact h ⟨i.val, hi_len⟩
 
 lemma isLegalAttackSeq_append_singleton_iff (σ : List V → Finset V) (rs : List V) (r : V) :
     IsLegalAttackSeq σ (rs ++ [r]) ↔ IsLegalAttackSeq σ rs ∧ r ∉ σ rs := by
@@ -345,10 +350,10 @@ lemma isLegalAttackSeq_append_singleton_iff (σ : List V → Finset V) (rs : Lis
     refine ⟨?_, ?_⟩
     · intro i
       have hi : (i : ℕ) < (rs ++ [r]).length := by simp
-      have hget : (rs ++ [r])[i.1] = rs[i] := List.getElem_append_left i.isLt
-      have htake : (rs ++ [r]).take i.1 = rs.take i.1 :=
+      have hget : (rs ++ [r])[i.val] = rs[i] := List.getElem_append_left i.isLt
+      have htake : (rs ++ [r]).take i.val = rs.take i.val :=
         List.take_append_of_le_length i.isLt.le
-      simpa [hget, htake] using h ⟨i.1, hi⟩
+      simpa [hget, htake] using h ⟨i.val, hi⟩
     · have hi : rs.length < (rs ++ [r]).length := by simp
       have hget : (rs ++ [r])[rs.length] = r := by simp
       have htake : (rs ++ [r]).take rs.length = rs := List.take_left
@@ -356,12 +361,12 @@ lemma isLegalAttackSeq_append_singleton_iff (σ : List V → Finset V) (rs : Lis
   · rintro ⟨hrs, hr⟩ i
     have hi_le : (i : ℕ) < rs.length + 1 := by simpa using i.isLt
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hi_le) with hlt | heq
-    · have hget : (rs ++ [r])[i] = rs[i.1] := List.getElem_append_left hlt
-      have htake : (rs ++ [r]).take i.1 = rs.take i.1 := List.take_append_of_le_length hlt.le
+    · have hget : (rs ++ [r])[i] = rs[i.val] := List.getElem_append_left hlt
+      have htake : (rs ++ [r]).take i.val = rs.take i.val := List.take_append_of_le_length hlt.le
       rw [hget, htake]
-      exact hrs ⟨i.1, hlt⟩
+      exact hrs ⟨i.val, hlt⟩
     · have hget : (rs ++ [r])[i] = r := by simp [heq]
-      have htake : (rs ++ [r]).take i.1 = rs := by simp [heq]
+      have htake : (rs ++ [r]).take i.val = rs := by simp [heq]
       rw [hget, htake]
       exact hr
 
@@ -434,13 +439,13 @@ lemma isLegalAttackSeq_playPrefix_iff (σ : List V → Finset V) (r : ℕ → V)
   rw [isLegalAttackSeq_iff]
   refine ⟨fun h j ↦ ?_, fun h j ↦ ?_⟩
   · have hj : (j : ℕ) < (playPrefix r n).length := by simp [j.isLt]
-    have h1 := h ⟨j.1, hj⟩
-    change (playPrefix r n)[j.1] ∉ σ ((playPrefix r n).take j.1) at h1
-    rwa [getElem_playPrefix, take_playPrefix r n j.1 j.isLt.le] at h1
+    have h1 := h ⟨j.val, hj⟩
+    change (playPrefix r n)[j.val] ∉ σ ((playPrefix r n).take j.val) at h1
+    rwa [getElem_playPrefix, take_playPrefix r n j.val j.isLt.le] at h1
   · have hj : (j : ℕ) < n := by simpa using j.isLt
-    change (playPrefix r n)[j.1] ∉ σ ((playPrefix r n).take j.1)
-    rw [getElem_playPrefix, take_playPrefix r n j.1 hj.le]
-    exact h ⟨j.1, hj⟩
+    change (playPrefix r n)[j.val] ∉ σ ((playPrefix r n).take j.val)
+    rw [getElem_playPrefix, take_playPrefix r n j.val hj.le]
+    exact h ⟨j.val, hj⟩
 
 /-- Infinite-play characterization of a winning eternal domination strategy: `σ []` dominates with
 cardinality `k`, and along every infinite sequence `r : ℕ → V`, as long as attacks up to turn `n`
@@ -532,13 +537,13 @@ private noncomputable def extendValidPlay (σ : List V → Finset V)
   | 0 => ⟨rs, hrs⟩
   | n + 1 =>
     let prev := extendValidPlay σ hopen rs hrs n
-    ⟨prev.1 ++ [Classical.choose (hopen prev.1 prev.2)],
-      prev.2.append_singleton (Classical.choose_spec (hopen prev.1 prev.2))⟩
+    ⟨prev.val ++ [Classical.choose (hopen prev.val prev.property)],
+      prev.property.append_singleton (Classical.choose_spec (hopen prev.val prev.property))⟩
 
 private lemma extendValidPlay_length (σ : List V → Finset V)
     (hopen : ∀ rs : List V, IsLegalAttackSeq σ rs → ∃ v : V, v ∉ σ rs)
     (rs : List V) (hrs : IsLegalAttackSeq σ rs) (m : ℕ) :
-    (extendValidPlay σ hopen rs hrs m).1.length = rs.length + m := by
+    (extendValidPlay σ hopen rs hrs m).val.length = rs.length + m := by
   induction m with
   | zero => simp [extendValidPlay]
   | succ m ih => simp [extendValidPlay, ih, Nat.add_assoc]
@@ -546,11 +551,11 @@ private lemma extendValidPlay_length (σ : List V → Finset V)
 private lemma extendValidPlay_getElem_lt (σ : List V → Finset V)
     (hopen : ∀ rs : List V, IsLegalAttackSeq σ rs → ∃ v : V, v ∉ σ rs)
     (rs : List V) (hrs : IsLegalAttackSeq σ rs) (m i : ℕ) (hi : i < rs.length) :
-    (extendValidPlay σ hopen rs hrs m).1[i]'(by rw [extendValidPlay_length]; omega) = rs[i] := by
+    (extendValidPlay σ hopen rs hrs m).val[i]'(by rw [extendValidPlay_length]; omega) = rs[i] := by
   induction m with
   | zero => rfl
   | succ m ih =>
-    have hlen : i < (extendValidPlay σ hopen rs hrs m).1.length := by
+    have hlen : i < (extendValidPlay σ hopen rs hrs m).val.length := by
       rw [extendValidPlay_length]; omega
     simp only [extendValidPlay]
     rw [List.getElem_append_left hlen, ih]
@@ -558,15 +563,15 @@ private lemma extendValidPlay_getElem_lt (σ : List V → Finset V)
 private lemma extendValidPlay_getElem_add (σ : List V → Finset V)
     (hopen : ∀ rs : List V, IsLegalAttackSeq σ rs → ∃ v : V, v ∉ σ rs)
     (rs : List V) (hrs : IsLegalAttackSeq σ rs) (m k : ℕ) (hkm : k < m) :
-    (extendValidPlay σ hopen rs hrs m).1[rs.length + k]'(by
+    (extendValidPlay σ hopen rs hrs m).val[rs.length + k]'(by
         rw [extendValidPlay_length]; omega) =
-      Classical.choose (hopen (extendValidPlay σ hopen rs hrs k).1
-        (extendValidPlay σ hopen rs hrs k).2) := by
+      Classical.choose (hopen (extendValidPlay σ hopen rs hrs k).val
+        (extendValidPlay σ hopen rs hrs k).property) := by
   induction m with
   | zero => omega
   | succ m ih =>
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hkm) with hlt | rfl
-    · have hlen : rs.length + k < (extendValidPlay σ hopen rs hrs m).1.length := by
+    · have hlen : rs.length + k < (extendValidPlay σ hopen rs hrs m).val.length := by
         rw [extendValidPlay_length]; omega
       simp only [extendValidPlay]
       rw [List.getElem_append_left hlen, ih hlt]
@@ -586,7 +591,7 @@ theorem isWinningEternalDomStrategy_iff_forall_infinite_play [Fintype V] (G : Si
   constructor
   · intro h r hvalid n
     have hinf := (isWinningEternalDomStrategy_iff_infinite G k σ).mp h
-    have hstep := hinf.2 r n fun j ↦ hvalid j.1
+    have hstep := hinf.2 r n fun j ↦ hvalid j.val
     exact ⟨hstep.1, hstep.2 (hvalid n)⟩
   · intro h rs hrs
     have extend_spec : ∀ (l : List V) (hl : IsLegalAttackSeq σ l),
@@ -595,13 +600,13 @@ theorem isWinningEternalDomStrategy_iff_forall_infinite_play [Fintype V] (G : Si
       let f := extendValidPlay σ hopen l hl
       let r : ℕ → V := fun n ↦
         if hn : n < l.length then l[n]
-        else Classical.choose (hopen (f (n - l.length)).1 (f (n - l.length)).2)
+        else Classical.choose (hopen (f (n - l.length)).val (f (n - l.length)).property)
       have hplay_le : ∀ n : ℕ, n ≤ l.length → playPrefix r n = l.take n := by
         intro n hn
         refine List.ext_getElem (by simp [hn]) fun i hi1 hi2 ↦ ?_
         have hi_len : i < l.length := by simp at hi1; omega
         simp [getElem_playPrefix, r, hi_len]
-      have hplay_ge : ∀ m : ℕ, playPrefix r (l.length + m) = (f m).1 := by
+      have hplay_ge : ∀ m : ℕ, playPrefix r (l.length + m) = (f m).val := by
         intro m
         refine List.ext_getElem (by simp [extendValidPlay_length, f]) fun i hi1 hi2 ↦ ?_
         rw [getElem_playPrefix r (l.length + m) i hi1]
@@ -621,14 +626,15 @@ theorem isWinningEternalDomStrategy_iff_forall_infinite_play [Fintype V] (G : Si
         exact hl ⟨n, hn⟩
       · have hn_ge : l.length ≤ n := Nat.le_of_not_lt hn
         have heq : l.length + (n - l.length) = n := Nat.add_sub_of_le hn_ge
-        have hget : r n = Classical.choose (hopen (f (n - l.length)).1 (f (n - l.length)).2) := by
+        have hget : r n =
+            Classical.choose (hopen (f (n - l.length)).val (f (n - l.length)).property) := by
           simp only [r, hn, ↓reduceDIte]
-        have hpre_n : playPrefix r n = (f (n - l.length)).1 :=
+        have hpre_n : playPrefix r n = (f (n - l.length)).val :=
           calc
             playPrefix r n = playPrefix r (l.length + (n - l.length)) := by rw [heq]
-            _ = (f (n - l.length)).1 := hplay_ge (n - l.length)
+            _ = (f (n - l.length)).val := hplay_ge (n - l.length)
         rw [hget, hpre_n]
-        exact Classical.choose_spec (hopen (f (n - l.length)).1 (f (n - l.length)).2)
+        exact Classical.choose_spec (hopen (f (n - l.length)).val (f (n - l.length)).property)
     obtain ⟨rseq, hrseq_valid, hrseq_pre⟩ := extend_spec rs hrs
     have hdom := (h rseq hrseq_valid rs.length).1
     rw [hrseq_pre] at hdom
@@ -926,15 +932,15 @@ theorem IsCliquePartition.eternalDominationNumber_le [Fintype V] {G : SimpleGrap
   let Idx := {i : Fin k // (P i).Nonempty}
   let guardSet (f : Idx → V) : Finset V := Finset.univ.image f
   have hP_prop := (PaperLib.SimpleGraph.isCliquePartition_iff G P).mp hP
-  have inj_of_mem : ∀ {f : Idx → V}, (∀ i : Idx, f i ∈ P i.1) → Function.Injective f := by
+  have inj_of_mem : ∀ {f : Idx → V}, (∀ i : Idx, f i ∈ P i.val) → Function.Injective f := by
     intro f hf i j hij
     by_contra hne
-    have hne1 : i.1 ≠ j.1 := fun h ↦ hne (Subtype.ext h)
-    have hdisj := hP_prop.2.1 i.1 j.1 hne1
+    have hne1 : i.val ≠ j.val := fun h ↦ hne (Subtype.ext h)
+    have hdisj := hP_prop.2.1 i.val j.val hne1
     exact Set.disjoint_left.mp hdisj (hf i) (hij ▸ hf j)
-  let ℱ : Set (Finset V) := {D | ∃ f : Idx → V, (∀ i : Idx, f i ∈ P i.1) ∧ guardSet f = D}
+  let ℱ : Set (Finset V) := {D | ∃ f : Idx → V, (∀ i : Idx, f i ∈ P i.val) ∧ guardSet f = D}
   have hℱ_ne : ℱ.Nonempty := by
-    choose f₀ hf₀ using fun i : Idx ↦ i.2
+    choose f₀ hf₀ using fun i : Idx ↦ i.property
     exact ⟨guardSet f₀, f₀, hf₀, rfl⟩
   have hℱ : G.IsEternalDominatingFamily (Fintype.card Idx) ℱ := by
     refine ⟨hℱ_ne, ?_, ?_⟩
@@ -953,7 +959,7 @@ theorem IsCliquePartition.eternalDominationNumber_le [Fintype V] {G : SimpleGrap
       obtain ⟨i₀, hrP⟩ := Set.mem_iUnion.mp hr_mem
       let i₀' : Idx := ⟨i₀, r, hrP⟩
       let f' : Idx → V := Function.update f i₀' r
-      have hf' : ∀ i : Idx, f' i ∈ P i.1 := fun i ↦ by
+      have hf' : ∀ i : Idx, f' i ∈ P i.val := fun i ↦ by
         by_cases hi : i = i₀'
         · subst hi; simpa [f'] using hrP
         · simp [f', hi, hf i]

@@ -25,6 +25,11 @@ $E$ is a second-countable pseudometric Borel space.
   `ProbabilityTheory.SkorokhodSpace.isCadlag_indicator_Ici_fin_two`,
   `ProbabilityTheory.SkorokhodSpace.exists_not_continuous_skorokhodSpace_fin_two`,
   `ProbabilityTheory.SkorokhodSpace.not_isCadlag_indicator_Ioi_fin_two`.
+
+## References
+
+* Jean-Yves Le Boudec, *The Stationary Behaviour of Fluid Limits of Reversible Processes is
+  Concentrated on Stationary Points*, arXiv:1009.5021 (2010) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,8 +181,8 @@ theorem measurable_eval_of_secondCountable {E : Type*} [PseudoMetricSpace E]
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense E
   have : Countable D := hD_count.to_subtype
   refine measurable_of_isOpen fun V hV ↦ ?_
-  have hV_eq : V = ⋃ (z : D) (q : {q : ℚ // 0 < q}) (_ : Metric.closedBall z.1 (q.1 : ℝ) ⊆ V),
-      Metric.closedBall z.1 (q.1 : ℝ) := by
+  have hV_eq : V = ⋃ (z : D) (q : {q : ℚ // 0 < q}) (_ : Metric.closedBall z.val (q.val : ℝ) ⊆ V),
+      Metric.closedBall z.val (q.val : ℝ) := by
     refine Subset.antisymm (fun y hy ↦ ?_) (iUnion₂_subset fun _ _ ↦ iUnion_subset fun hsub ↦ hsub)
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hV y hy
     obtain ⟨q, hq_pos, hq_lt⟩ := exists_rat_btwn (half_pos hε)
@@ -198,7 +203,7 @@ theorem measurable_eval_of_secondCountable {E : Type*} [PseudoMetricSpace E]
   rw [preimage_iUnion]
   refine MeasurableSet.iUnion fun q ↦ ?_
   rw [preimage_iUnion]
-  exact MeasurableSet.iUnion fun _ ↦ measurableSet_eval_preimage_closedBall t z.1 (q.1 : ℝ)
+  exact MeasurableSet.iUnion fun _ ↦ measurableSet_eval_preimage_closedBall t z.val (q.val : ℝ)
 
 /-- Composition of an almost-everywhere measurable path-valued map `f : Ω → SkorokhodSpace E` into
 a second-countable pseudometric Borel space with coordinate evaluation at $t \in \mathbb{R}_{\ge 0}$

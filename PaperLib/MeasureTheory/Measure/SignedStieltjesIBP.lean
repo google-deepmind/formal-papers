@@ -80,6 +80,8 @@ results are proved unconditionally under standard Lean axioms (`propext`, `Class
   `doi:10.1007/978-3-540-34514-5`, `ISBN 978-3-540-34513-8`.
 * E. Hewitt, *Integration by Parts for Stieltjes Integrals*, Amer. Math. Monthly **67** (1960),
   419–423, `doi:10.1080/00029890.1960.11989522`.
+* Beso Chikvinidze, Michael Mania, Revaz Tevzadze, *Functional Equations for the Stochastic
+  Exponential*, arXiv:2112.14189 (2021) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -106,13 +108,13 @@ private lemma lsmul_real_flip_eq :
   ext; simp
 
 private lemma measurableSet_subinterval_le (T s : ℝ) :
-    MeasurableSet {x : Icc (0 : ℝ) T | x.1 ≤ s} :=
-  measurableSet_le continuous_subtype_val.measurable measurable_const
+    MeasurableSet {x : Icc (0 : ℝ) T | x.val ≤ s} :=
+  measurableSet_le continuous_subtypeVal.measurable measurable_const
 
 private lemma measurableSet_subinterval_Ioc (T a b : ℝ) :
-    MeasurableSet {x : Icc (0 : ℝ) T | a < x.1 ∧ x.1 ≤ b} :=
-  (measurableSet_lt measurable_const continuous_subtype_val.measurable).inter
-    (measurableSet_le continuous_subtype_val.measurable measurable_const)
+    MeasurableSet {x : Icc (0 : ℝ) T | a < x.val ∧ x.val ≤ b} :=
+  (measurableSet_lt measurable_const continuous_subtypeVal.measurable).inter
+    (measurableSet_le continuous_subtypeVal.measurable measurable_const)
 
 /-! ### 1. Cumulative distribution functions of `RadonSignedMeasure (Icc 0 T)` -/
 
@@ -122,28 +124,28 @@ namespace RadonSignedMeasure
 Borel measure `μ` on `[0, T]`. Equals `0` for `s < 0` and `μ Set.univ` for `T ≤ s`. -/
 @[expose]
 def cdfIcc (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) (s : ℝ) : ℝ :=
-  μ {x : Icc (0 : ℝ) T | x.1 ≤ s}
+  μ {x : Icc (0 : ℝ) T | x.val ≤ s}
 
 /-- Definitional unfolding of `cdfIcc T μ s`. -/
 theorem cdfIcc_def (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) (s : ℝ) :
-    cdfIcc T μ s = μ {x : Icc (0 : ℝ) T | x.1 ≤ s} := rfl
+    cdfIcc T μ s = μ {x : Icc (0 : ℝ) T | x.val ≤ s} := rfl
 
 /-- Below the left endpoint `0`, `cdfIcc T μ` vanishes identically. -/
 @[simp, grind =]
 theorem cdfIcc_of_lt_zero (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) {s : ℝ}
     (hs : s < 0) : cdfIcc T μ s = 0 := by
-  have hempty : {x : Icc (0 : ℝ) T | x.1 ≤ s} = ∅ := by
+  have hempty : {x : Icc (0 : ℝ) T | x.val ≤ s} = ∅ := by
     ext x; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
-    linarith [x.2.1]
+    linarith [x.property.1]
   rw [cdfIcc_def, hempty, ← coe_toSignedMeasure, VectorMeasure.empty]
 
 /-- At or above the right endpoint `T`, `cdfIcc T μ` equals the total mass `μ Set.univ`. -/
 @[simp, grind =]
 theorem cdfIcc_of_le (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) {s : ℝ}
     (hs : T ≤ s) : cdfIcc T μ s = μ Set.univ := by
-  have huniv : {x : Icc (0 : ℝ) T | x.1 ≤ s} = Set.univ := by
+  have huniv : {x : Icc (0 : ℝ) T | x.val ≤ s} = Set.univ := by
     ext x; simp only [mem_ofPred_eq, mem_univ, iff_true]
-    exact x.2.2.trans hs
+    exact x.property.2.trans hs
   rw [cdfIcc_def, huniv]
 
 /-- The cumulative distribution function of the zero signed measure is zero. -/
@@ -174,23 +176,23 @@ theorem cdfIcc_smul (T c : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) (s :
 `ρ.real {x | x.1 ≤ s}`. -/
 @[simp]
 theorem cdfIcc_ofMeasure (T : ℝ) (ρ : Measure (Icc (0 : ℝ) T)) [IsFiniteMeasure ρ] (s : ℝ) :
-    cdfIcc T (ofMeasure ρ) s = ρ.real {x : Icc (0 : ℝ) T | x.1 ≤ s} := by
+    cdfIcc T (ofMeasure ρ) s = ρ.real {x : Icc (0 : ℝ) T | x.val ≤ s} := by
   rw [cdfIcc_def, ofMeasure_apply (measurableSet_subinterval_le T s)]
 
 /-- For a Dirac point mass at `x`, `cdfIcc T (dirac x) s` is the step function `1` if `x.1 ≤ s`
 and `0` otherwise. -/
 @[simp]
 theorem cdfIcc_dirac (T : ℝ) (x : Icc (0 : ℝ) T) (s : ℝ) :
-    cdfIcc T (dirac x) s = if x.1 ≤ s then 1 else 0 := by
+    cdfIcc T (dirac x) s = if x.val ≤ s then 1 else 0 := by
   classical
   rw [cdfIcc_def, dirac_apply x (measurableSet_subinterval_le T s)]
-  by_cases hx : x.1 ≤ s <;> simp [hx]
+  by_cases hx : x.val ≤ s <;> simp [hx]
 
 /-- Jordan-decomposition expression for `cdfIcc T μ`. -/
 theorem cdfIcc_eq_posPart_sub_negPart (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) (s : ℝ) :
     cdfIcc T μ s =
-      μ.toSignedMeasure.toJordanDecomposition.posPart.real {x : Icc (0 : ℝ) T | x.1 ≤ s} -
-        μ.toSignedMeasure.toJordanDecomposition.negPart.real {x : Icc (0 : ℝ) T | x.1 ≤ s} := by
+      μ.toSignedMeasure.toJordanDecomposition.posPart.real {x : Icc (0 : ℝ) T | x.val ≤ s} -
+        μ.toSignedMeasure.toJordanDecomposition.negPart.real {x : Icc (0 : ℝ) T | x.val ≤ s} := by
   rw [cdfIcc_def, ← coe_toSignedMeasure]
   exact μ.toSignedMeasure.apply_eq_posPart_real_sub_negPart_real
     (measurableSet_subinterval_le T s)
@@ -198,9 +200,9 @@ theorem cdfIcc_eq_posPart_sub_negPart (T : ℝ) (μ : RadonSignedMeasure (Icc (0
 /-- For `a ≤ b`, the increment `cdfIcc T μ b - cdfIcc T μ a` equals `μ {x | a < x.1 ∧ x.1 ≤ b}`. -/
 theorem cdfIcc_sub_eq_Ioc (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) {a b : ℝ}
     (hab : a ≤ b) :
-    cdfIcc T μ b - cdfIcc T μ a = μ {x : Icc (0 : ℝ) T | a < x.1 ∧ x.1 ≤ b} := by
-  have hunion : {x : Icc (0 : ℝ) T | x.1 ≤ a} ∪ {x : Icc (0 : ℝ) T | a < x.1 ∧ x.1 ≤ b} =
-      {x : Icc (0 : ℝ) T | x.1 ≤ b} := by
+    cdfIcc T μ b - cdfIcc T μ a = μ {x : Icc (0 : ℝ) T | a < x.val ∧ x.val ≤ b} := by
+  have hunion : {x : Icc (0 : ℝ) T | x.val ≤ a} ∪ {x : Icc (0 : ℝ) T | a < x.val ∧ x.val ≤ b} =
+      {x : Icc (0 : ℝ) T | x.val ≤ b} := by
     ext x
     simp only [mem_union, mem_ofPred_eq]
     constructor
@@ -208,19 +210,19 @@ theorem cdfIcc_sub_eq_Ioc (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) 
       · exact h.trans hab
       · exact h
     · intro h
-      rcases le_or_gt x.1 a with hxa | hax
+      rcases le_or_gt x.val a with hxa | hax
       · exact Or.inl hxa
       · exact Or.inr ⟨hax, h⟩
-  have hdisj : Disjoint {x : Icc (0 : ℝ) T | x.1 ≤ a}
-      {x : Icc (0 : ℝ) T | a < x.1 ∧ x.1 ≤ b} := by
+  have hdisj : Disjoint {x : Icc (0 : ℝ) T | x.val ≤ a}
+      {x : Icc (0 : ℝ) T | a < x.val ∧ x.val ≤ b} := by
     rw [disjoint_left]
     intro x hx1 hx2
     exact not_lt.mpr hx1 hx2.1
-  have hadd : μ {x : Icc (0 : ℝ) T | x.1 ≤ b} =
-      μ {x : Icc (0 : ℝ) T | x.1 ≤ a} + μ {x : Icc (0 : ℝ) T | a < x.1 ∧ x.1 ≤ b} := by
-    change μ.toSignedMeasure {x : Icc (0 : ℝ) T | x.1 ≤ b} =
-      μ.toSignedMeasure {x : Icc (0 : ℝ) T | x.1 ≤ a} +
-        μ.toSignedMeasure {x : Icc (0 : ℝ) T | a < x.1 ∧ x.1 ≤ b}
+  have hadd : μ {x : Icc (0 : ℝ) T | x.val ≤ b} =
+      μ {x : Icc (0 : ℝ) T | x.val ≤ a} + μ {x : Icc (0 : ℝ) T | a < x.val ∧ x.val ≤ b} := by
+    change μ.toSignedMeasure {x : Icc (0 : ℝ) T | x.val ≤ b} =
+      μ.toSignedMeasure {x : Icc (0 : ℝ) T | x.val ≤ a} +
+        μ.toSignedMeasure {x : Icc (0 : ℝ) T | a < x.val ∧ x.val ≤ b}
     rw [← hunion]
     exact VectorMeasure.of_union hdisj (measurableSet_subinterval_le T a)
       (measurableSet_subinterval_Ioc T a b)
@@ -229,8 +231,8 @@ theorem cdfIcc_sub_eq_Ioc (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : ℝ) T)) 
 
 private theorem boundedVariationOn_measureReal_Iic {T : ℝ} (ρ : Measure (Icc (0 : ℝ) T))
     [IsFiniteMeasure ρ] :
-    BoundedVariationOn (fun s ↦ ρ.real {x : Icc (0 : ℝ) T | x.1 ≤ s}) univ := by
-  have hmono : MonotoneOn (fun s ↦ ρ.real {x : Icc (0 : ℝ) T | x.1 ≤ s}) univ := by
+    BoundedVariationOn (fun s ↦ ρ.real {x : Icc (0 : ℝ) T | x.val ≤ s}) univ := by
+  have hmono : MonotoneOn (fun s ↦ ρ.real {x : Icc (0 : ℝ) T | x.val ≤ s}) univ := by
     intro a _ b _ hab
     exact measureReal_mono fun _ hx ↦ le_trans hx hab
   refine hmono.boundedVariationOn (C := ρ.real Set.univ) fun s _ ↦ ?_
@@ -253,8 +255,8 @@ theorem boundedVariationOn_cdfIcc (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : �
 
 private theorem continuousWithinAt_measureReal_Iic {T : ℝ} (ρ : Measure (Icc (0 : ℝ) T))
     [IsFiniteMeasure ρ] (s : ℝ) :
-    ContinuousWithinAt (fun t ↦ ρ.real {x : Icc (0 : ℝ) T | x.1 ≤ t}) (Ici s) s := by
-  let F : ℝ → ℝ := fun t ↦ ρ.real {x : Icc (0 : ℝ) T | x.1 ≤ t}
+    ContinuousWithinAt (fun t ↦ ρ.real {x : Icc (0 : ℝ) T | x.val ≤ t}) (Ici s) s := by
+  let F : ℝ → ℝ := fun t ↦ ρ.real {x : Icc (0 : ℝ) T | x.val ≤ t}
   have hF_mono : Monotone F := fun a b hab ↦ measureReal_mono fun _ hx ↦ le_trans hx hab
   let u : ℕ → ℝ := fun n ↦ s + 1 / ((n : ℝ) + 1)
   have hu_anti : Antitone u := by
@@ -265,8 +267,8 @@ private theorem continuousWithinAt_measureReal_Iic {T : ℝ} (ρ : Measure (Icc 
     dsimp [u]
     have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
     linarith
-  have hinter : (⋂ n : ℕ, {x : Icc (0 : ℝ) T | x.1 ≤ u n}) =
-      {x : Icc (0 : ℝ) T | x.1 ≤ s} := by
+  have hinter : (⋂ n : ℕ, {x : Icc (0 : ℝ) T | x.val ≤ u n}) =
+      {x : Icc (0 : ℝ) T | x.val ≤ s} := by
     ext x
     simp only [mem_iInter, mem_ofPred_eq]
     constructor
@@ -278,8 +280,8 @@ private theorem continuousWithinAt_measureReal_Iic {T : ℝ} (ρ : Measure (Icc 
       linarith
     · intro hx n
       exact hx.trans (hu_gt n).le
-  have hmeas_tendsto : Tendsto (fun n : ℕ ↦ ρ {x : Icc (0 : ℝ) T | x.1 ≤ u n}) atTop
-      (𝓝 (ρ {x : Icc (0 : ℝ) T | x.1 ≤ s})) := by
+  have hmeas_tendsto : Tendsto (fun n : ℕ ↦ ρ {x : Icc (0 : ℝ) T | x.val ≤ u n}) atTop
+      (𝓝 (ρ {x : Icc (0 : ℝ) T | x.val ≤ s})) := by
     rw [← hinter]
     exact tendsto_measure_iInter_atTop
       (fun n ↦ (measurableSet_subinterval_le T (u n)).nullMeasurableSet)
@@ -309,8 +311,8 @@ theorem continuousWithinAt_cdfIcc (T : ℝ) (μ : RadonSignedMeasure (Icc (0 : �
     ContinuousWithinAt (cdfIcc T μ) (Ici s) s := by
   have hdiff : ContinuousWithinAt
       (fun t ↦ μ.toSignedMeasure.toJordanDecomposition.posPart.real
-        {x : Icc (0 : ℝ) T | x.1 ≤ t} -
-        μ.toSignedMeasure.toJordanDecomposition.negPart.real {x : Icc (0 : ℝ) T | x.1 ≤ t})
+        {x : Icc (0 : ℝ) T | x.val ≤ t} -
+        μ.toSignedMeasure.toJordanDecomposition.negPart.real {x : Icc (0 : ℝ) T | x.val ≤ t})
       (Ici s) s :=
     (continuousWithinAt_measureReal_Iic _ s).sub (continuousWithinAt_measureReal_Iic _ s)
   exact hdiff.congr (fun t _ ↦ cdfIcc_eq_posPart_sub_negPart T μ t)
@@ -335,7 +337,7 @@ theorem vectorMeasureIcc_cdfIcc_eq_restrict_map {T : ℝ} (hT : 0 ≤ T)
       cdfIcc_sub_eq_Ioc T μ hx.1,
       VectorMeasure.restrict_apply _ measurableSet_Ioc measurableSet_Ioc,
       Ioc_inter_Ioc, max_self, min_eq_left hx.2,
-      VectorMeasure.map_apply _ continuous_subtype_val.measurable measurableSet_Ioc]
+      VectorMeasure.map_apply _ continuous_subtypeVal.measurable measurableSet_Ioc]
     rfl
 
 /-- Equivalently, `hG.vectorMeasureIcc hT` is the pushforward of `μ.toSignedMeasure` restricted to
@@ -344,15 +346,15 @@ theorem vectorMeasureIcc_cdfIcc_eq_map_restrict {T : ℝ} (hT : 0 ≤ T)
     (μ : RadonSignedMeasure (Icc (0 : ℝ) T))
     (hG : BoundedVariationOn (cdfIcc T μ) (Icc 0 T)) :
     hG.vectorMeasureIcc hT =
-      (μ.toSignedMeasure.restrict {x : Icc (0 : ℝ) T | 0 < x.1}).map
+      (μ.toSignedMeasure.restrict {x : Icc (0 : ℝ) T | 0 < x.val}).map
         (Subtype.val : Icc (0 : ℝ) T → ℝ) := by
   rw [vectorMeasureIcc_cdfIcc_eq_restrict_map hT μ hG,
-    VectorMeasure.restrict_map _ continuous_subtype_val.measurable measurableSet_Ioc]
+    VectorMeasure.restrict_map _ continuous_subtypeVal.measurable measurableSet_Ioc]
   have hpre : (Subtype.val : Icc (0 : ℝ) T → ℝ) ⁻¹' Ioc 0 T =
-      {x : Icc (0 : ℝ) T | 0 < x.1} := by
+      {x : Icc (0 : ℝ) T | 0 < x.val} := by
     ext x
     simp only [mem_preimage, mem_Ioc, mem_ofPred_eq, and_iff_left_iff_imp]
-    exact fun _ ↦ x.2.2
+    exact fun _ ↦ x.property.2
   rw [hpre]
 
 /-- Pairing `μ : RadonSignedMeasure (Icc (0 : ℝ) T)` with a continuous function `f` splits into
@@ -362,55 +364,55 @@ theorem toContinuousMapDual_eq_cdfIcc_zero_add_setIntegral {T : ℝ} (hT : 0 ≤
     (μ : RadonSignedMeasure (Icc (0 : ℝ) T))
     (hG : BoundedVariationOn (cdfIcc T μ) (Icc 0 T))
     {f : ℝ → ℝ} (hf : ContinuousOn f (Icc 0 T)) :
-    μ.toContinuousMapDual ⟨fun x ↦ f x.1, hf.domRestrict⟩ =
+    μ.toContinuousMapDual ⟨fun x ↦ f x.val, hf.domRestrict⟩ =
       f 0 * cdfIcc T μ 0 + ∫ᵛ s in Ioc 0 T, f s ∂• (hG.vectorMeasureIcc hT) := by
   -- Step 1: Rewrite the dual pairing as a full vector integral against `μ.toSignedMeasure`.
-  let fIcc : C(Icc (0 : ℝ) T, ℝ) := ⟨fun x ↦ f x.1, hf.domRestrict⟩
+  let fIcc : C(Icc (0 : ℝ) T, ℝ) := ⟨fun x ↦ f x.val, hf.domRestrict⟩
   have hf_int : μ.toSignedMeasure.Integrable fIcc := by
     have hfin : IsFiniteMeasure μ.toSignedMeasure.variation := by
       rw [← SignedMeasure.totalVariation_eq_variation]; infer_instance
     exact fIcc.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hdual : μ.toContinuousMapDual fIcc = ∫ᵛ x, f x.1 ∂• μ.toSignedMeasure := by
+  have hdual : μ.toContinuousMapDual fIcc = ∫ᵛ x, f x.val ∂• μ.toSignedMeasure := by
     rw [toContinuousMapDual_apply, lsmul_real_eq_mul]
     exact (VectorMeasure.integral_mul_eq_integral_posPart_sub_integral_negPart
       μ.toSignedMeasure hf_int).symm
   -- Step 2: Partition `[0, T] = {0} ⊔ {x | 0 < x.1}` and evaluate both pieces.
   let x₀ : Icc (0 : ℝ) T := ⟨0, left_mem_Icc.mpr hT⟩
-  let posSet : Set (Icc (0 : ℝ) T) := {x | 0 < x.1}
+  let posSet : Set (Icc (0 : ℝ) T) := {x | 0 < x.val}
   have hposMeas : MeasurableSet posSet :=
-    measurableSet_lt measurable_const continuous_subtype_val.measurable
+    measurableSet_lt measurable_const continuous_subtypeVal.measurable
   have hdisj : Disjoint ({x₀} : Set (Icc (0 : ℝ) T)) posSet := by
     rw [disjoint_singleton_left]
     simp [posSet, x₀]
   have huniv : ({x₀} : Set (Icc (0 : ℝ) T)) ∪ posSet = Set.univ := by
     ext x
     simp only [mem_union, mem_singleton_iff, mem_ofPred_eq, mem_univ, iff_true, posSet]
-    rcases eq_or_lt_of_le x.2.1 with h0 | hpos
+    rcases eq_or_lt_of_le x.property.1 with h0 | hpos
     · exact Or.inl (Subtype.ext h0.symm)
     · exact Or.inr hpos
-  have hsplit : ∫ᵛ x, f x.1 ∂• μ.toSignedMeasure =
-      ∫ᵛ x in ({x₀} : Set (Icc (0 : ℝ) T)), f x.1 ∂• μ.toSignedMeasure +
-        ∫ᵛ x in posSet, f x.1 ∂• μ.toSignedMeasure := by
+  have hsplit : ∫ᵛ x, f x.val ∂• μ.toSignedMeasure =
+      ∫ᵛ x in ({x₀} : Set (Icc (0 : ℝ) T)), f x.val ∂• μ.toSignedMeasure +
+        ∫ᵛ x in posSet, f x.val ∂• μ.toSignedMeasure := by
     rw [← VectorMeasure.setIntegral_univ, ← huniv]
     exact VectorMeasure.setIntegral_union hdisj (measurableSet_singleton x₀) hposMeas
       hf_int.integrableOn hf_int.integrableOn
-  have hsing_eq : ({x₀} : Set (Icc (0 : ℝ) T)) = {x : Icc (0 : ℝ) T | x.1 ≤ 0} := by
+  have hsing_eq : ({x₀} : Set (Icc (0 : ℝ) T)) = {x : Icc (0 : ℝ) T | x.val ≤ 0} := by
     ext x
     simp only [mem_singleton_iff, mem_ofPred_eq, Subtype.ext_iff, x₀]
-    exact ⟨fun h ↦ h.le, fun h ↦ le_antisymm h x.2.1⟩
-  have hzero_term : ∫ᵛ x in ({x₀} : Set (Icc (0 : ℝ) T)), f x.1 ∂• μ.toSignedMeasure =
+    exact ⟨fun h ↦ h.le, fun h ↦ le_antisymm h x.property.1⟩
+  have hzero_term : ∫ᵛ x in ({x₀} : Set (Icc (0 : ℝ) T)), f x.val ∂• μ.toSignedMeasure =
       f 0 * cdfIcc T μ 0 := by
     rw [VectorMeasure.integral_singleton, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
       cdfIcc_def, hsing_eq, coe_toSignedMeasure]
   -- Step 3: Pull the Stieltjes integral back along the closed embedding `Subtype.val`.
   have hmap : ∫ᵛ s in Ioc 0 T, f s ∂• (hG.vectorMeasureIcc hT) =
-      ∫ᵛ x in posSet, f x.1 ∂• μ.toSignedMeasure := by
+      ∫ᵛ x in posSet, f x.val ∂• μ.toSignedMeasure := by
     rw [hG.vectorMeasureIcc_restrict hT, vectorMeasureIcc_cdfIcc_eq_restrict_map hT μ hG]
     change ∫ᵛ s in Ioc 0 T, f s ∂• (μ.toSignedMeasure.map Subtype.val) = _
     have hpre : (Subtype.val : Icc (0 : ℝ) T → ℝ) ⁻¹' Ioc 0 T = posSet := by
       ext x
       simp only [mem_preimage, mem_Ioc, mem_ofPred_eq, posSet, and_iff_left_iff_imp]
-      exact fun _ ↦ x.2.2
+      exact fun _ ↦ x.property.2
     rw [(IsClosed.isClosedEmbedding_subtypeVal isClosed_Icc).setIntegral_map_vectorMeasure
       measurableSet_Ioc, hpre]
   rw [hdual, hsplit, hzero_term, hmap]
@@ -430,7 +432,7 @@ theorem toContinuousMapDual_eq_cdfIcc_zero_add_setIntegral_extend {T : ℝ} (hT 
     exact Subtype.val_injective.extend_apply f 0 ⟨x, hx⟩
   have hg_cont : ContinuousOn g (Icc 0 T) :=
     (f.continuous.Icc_extend'.continuousOn).congr hg_eq
-  have hf_eq : (⟨fun x : Icc (0 : ℝ) T ↦ g x.1, hg_cont.domRestrict⟩ :
+  have hf_eq : (⟨fun x : Icc (0 : ℝ) T ↦ g x.val, hg_cont.domRestrict⟩ :
       C(Icc (0 : ℝ) T, ℝ)) = f := by
     ext x
     exact Subtype.val_injective.extend_apply f 0 x
@@ -448,7 +450,7 @@ theorem signedRieszMarkovEquiv_apply_eq_cdfIcc_zero_add_setIntegral {T : ℝ} (h
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hG : BoundedVariationOn (RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ)) (Icc 0 T))
     {f : ℝ → ℝ} (hf : ContinuousOn f (Icc 0 T)) :
-    Λ ⟨fun x ↦ f x.1, hf.domRestrict⟩ =
+    Λ ⟨fun x ↦ f x.val, hf.domRestrict⟩ =
       f 0 * RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) 0 +
         ∫ᵛ s in Ioc 0 T, f s ∂• (hG.vectorMeasureIcc hT) := by
   have h := RadonSignedMeasure.toContinuousMapDual_eq_cdfIcc_zero_add_setIntegral hT
@@ -474,14 +476,14 @@ namespace RadonSignedMeasure
 private theorem posPart_gt_eq_zero_of_support_Icc {T t : ℝ}
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0) :
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0) :
     (signedRieszMarkovEquiv Λ).toSignedMeasure.toJordanDecomposition.posPart
-      {x : Icc (0 : ℝ) T | t < x.1} = 0 := by
+      {x : Icc (0 : ℝ) T | t < x.val} = 0 := by
   -- Step 1: Isolate `{x | t < x.1} \ S` on a Hahn carrier `S` for `(signedRieszMarkovEquiv Λ)`.
   let μ := signedRieszMarkovEquiv Λ
   let j := μ.toSignedMeasure.toJordanDecomposition
-  let U : Set (Icc (0 : ℝ) T) := {x | t < x.1}
-  have hU_open : IsOpen U := isOpen_lt continuous_const continuous_subtype_val
+  let U : Set (Icc (0 : ℝ) T) := {x | t < x.val}
+  have hU_open : IsOpen U := isOpen_lt continuous_const continuous_subtypeVal
   obtain ⟨S, hS, hSpos, hSneg⟩ := j.mutuallySingular
   have hU_eq : j.posPart U = j.posPart (U ∩ Sᶜ) := by
     conv_lhs => rw [← Set.inter_union_compl U S]
@@ -506,7 +508,7 @@ private theorem posPart_gt_eq_zero_of_support_Icc {T t : ℝ}
   -- Step 3: Build a Urysohn bump `φ` equal to `1` on `C₁` and vanishing outside `U \ C₂`.
   obtain ⟨φ, hφ1, _, hφsupp, hφ01⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
     hC₁comp (hU_open.sdiff hC₂comp.isClosed) hC₁open
-  have hφ_vanish : ∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0 := fun x hx ↦
+  have hφ_vanish : ∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0 := fun x hx ↦
     image_eq_zero_of_notMem_tsupport fun hm ↦ not_lt.mpr hx (hφsupp hm).1
   have hΛφ : Λ φ = 0 := hsupp φ hφ_vanish
   rw [signedRieszMarkovEquiv_apply_integral Λ φ] at hΛφ
@@ -553,12 +555,12 @@ private theorem posPart_gt_eq_zero_of_support_Icc {T t : ℝ}
 theorem totalVariation_gt_eq_zero_of_support_Icc {T t : ℝ}
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0) :
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0) :
     (signedRieszMarkovEquiv Λ).toSignedMeasure.totalVariation
-      {x : Icc (0 : ℝ) T | t < x.1} = 0 := by
+      {x : Icc (0 : ℝ) T | t < x.val} = 0 := by
   have hpos := posPart_gt_eq_zero_of_support_Icc Λ hsupp
   have hneg_supp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → (-Λ) φ = 0 := fun φ hφ ↦ by
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → (-Λ) φ = 0 := fun φ hφ ↦ by
     rw [_root_.neg_apply, hsupp φ hφ, neg_zero]
   have hneg := posPart_gt_eq_zero_of_support_Icc (-Λ) hneg_supp
   have hneg_equiv : signedRieszMarkovEquiv (-Λ) = -signedRieszMarkovEquiv Λ :=
@@ -572,10 +574,10 @@ on `{x : Icc (0 : ℝ) T | t < x.1}`. -/
 theorem abs_gt_eq_zero_of_support_Icc {T t : ℝ}
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0) :
-    |signedRieszMarkovEquiv Λ| {x : Icc (0 : ℝ) T | t < x.1} = 0 := by
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0) :
+    |signedRieszMarkovEquiv Λ| {x : Icc (0 : ℝ) T | t < x.val} = 0 := by
   rw [abs_eq_totalVariation, ofMeasure_apply
-    (measurableSet_lt measurable_const continuous_subtype_val.measurable), measureReal_def,
+    (measurableSet_lt measurable_const continuous_subtypeVal.measurable), measureReal_def,
     totalVariation_gt_eq_zero_of_support_Icc Λ hsupp, ENNReal.toReal_zero]
 
 /-- Under the support localization hypothesis on `[0, t]`, `signedRieszMarkovEquiv Λ` vanishes on
@@ -583,8 +585,8 @@ theorem abs_gt_eq_zero_of_support_Icc {T t : ℝ}
 theorem apply_gt_eq_zero_of_support_Icc {T t : ℝ}
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0) :
-    signedRieszMarkovEquiv Λ {x : Icc (0 : ℝ) T | t < x.1} = 0 := by
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0) :
+    signedRieszMarkovEquiv Λ {x : Icc (0 : ℝ) T | t < x.val} = 0 := by
   rw [← coe_toSignedMeasure]
   exact SignedMeasure.null_of_totalVariation_zero _
     (totalVariation_gt_eq_zero_of_support_Icc Λ hsupp)
@@ -594,11 +596,11 @@ is constant on `[t, ∞)`: for all `s` with `t ≤ s`, `cdfIcc T μ s = cdfIcc T
 theorem cdfIcc_eq_of_support_Icc {T t : ℝ}
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0)
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0)
     {s : ℝ} (hts : t ≤ s) :
     cdfIcc T (signedRieszMarkovEquiv Λ) s = cdfIcc T (signedRieszMarkovEquiv Λ) t := by
   have hnull : (signedRieszMarkovEquiv Λ).toSignedMeasure.totalVariation
-      {x : Icc (0 : ℝ) T | t < x.1 ∧ x.1 ≤ s} = 0 :=
+      {x : Icc (0 : ℝ) T | t < x.val ∧ x.val ≤ s} = 0 :=
     measure_mono_null (fun _ hx ↦ hx.1) (totalVariation_gt_eq_zero_of_support_Icc Λ hsupp)
   have hdiff : cdfIcc T (signedRieszMarkovEquiv Λ) s -
       cdfIcc T (signedRieszMarkovEquiv Λ) t = 0 := by
@@ -610,7 +612,7 @@ theorem cdfIcc_eq_of_support_Icc {T t : ℝ}
 theorem cdfIcc_T_eq_apply_one (T : ℝ) (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ)) :
     cdfIcc T (signedRieszMarkovEquiv Λ) T = Λ 1 := by
   have h1 := signedRieszMarkovEquiv_apply_integral Λ (1 : C(Icc (0 : ℝ) T, ℝ))
-  simp only [ContinuousMap.one_apply, integral_const, smul_eq_mul, mul_one] at h1
+  simp only [one_apply, integral_const, smul_eq_mul, mul_one] at h1
   rw [cdfIcc_of_le T _ le_rfl, ← coe_toSignedMeasure,
     (signedRieszMarkovEquiv Λ).toSignedMeasure.apply_eq_posPart_real_sub_negPart_real
       MeasurableSet.univ]
@@ -622,7 +624,7 @@ when `t ≤ T`). -/
 theorem cdfIcc_eq_zero_of_support_Icc_of_apply_one {T t : ℝ}
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0)
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0)
     (h1 : Λ 1 = 0) {s : ℝ} (hts : t ≤ s) :
     cdfIcc T (signedRieszMarkovEquiv Λ) s = 0 := by
   rw [cdfIcc_eq_of_support_Icc Λ hsupp hts]
@@ -797,8 +799,8 @@ theorem setIntegral_Ioc_stieltjes_ibp {a b : ℝ} (hab : a ≤ b) {f G : ℝ →
   -- Step 1: Constantly extend `f` and `G` off `[a, b]` to invoke global BV integration by parts.
   let fExt : ℝ → ℝ := Set.IccExtend hab (f ∘ Subtype.val)
   let GExt : ℝ → ℝ := Set.IccExtend hab (G ∘ Subtype.val)
-  have hfExt : BoundedVariationOn fExt univ := hf.IccExtend hab
-  have hGExt : BoundedVariationOn GExt univ := hG.IccExtend hab
+  have hfExt : BoundedVariationOn fExt univ := (TauCeti.boundedVariationOn_IccExtend_iff hab).mpr hf
+  have hGExt : BoundedVariationOn GExt univ := (TauCeti.boundedVariationOn_IccExtend_iff hab).mpr hG
   have hfExt_cont : Continuous fExt := hf_cont.domRestrict.comp continuous_projIcc
   have hGExt_rc : ∀ x, ContinuousWithinAt GExt (Ici x) x := fun x ↦
     TauCeti.continuousWithinAt_IccExtend_Ici hab fun hx ↦ hG_rc x (Ico_subset_Icc_self hx)
@@ -873,7 +875,7 @@ against any continuous bounded-variation `f` on `[0, T]`. -/
 theorem signedRieszMarkovEquiv_apply_ibp {T : ℝ} (hT : 0 ≤ T)
     (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ)) {f : ℝ → ℝ}
     (hf : BoundedVariationOn f (Icc 0 T)) (hf_cont : ContinuousOn f (Icc 0 T)) :
-    Λ ⟨fun x ↦ f x.1, hf_cont.domRestrict⟩ =
+    Λ ⟨fun x ↦ f x.val, hf_cont.domRestrict⟩ =
       f 0 * RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) T +
         ∫ᵛ s in Ioc 0 T, (RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) T -
           RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) s) ∂•
@@ -891,10 +893,10 @@ theorem signedRieszMarkovEquiv_apply_ibp {T : ℝ} (hT : 0 ≤ T)
 theorem signedRieszMarkovEquiv_apply_ibp_of_support_Icc {T t : ℝ}
     (ht : t ∈ Icc 0 T) (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0)
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0)
     {f : ℝ → ℝ} (hf : BoundedVariationOn f (Icc 0 T))
     (hf_cont : ContinuousOn f (Icc 0 T)) :
-    Λ ⟨fun x ↦ f x.1, hf_cont.domRestrict⟩ =
+    Λ ⟨fun x ↦ f x.val, hf_cont.domRestrict⟩ =
       f 0 * RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) t +
         ∫ᵛ s in Ioc 0 t, (RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) t -
           RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) s) ∂•
@@ -916,7 +918,8 @@ theorem signedRieszMarkovEquiv_apply_ibp_of_support_Icc {T t : ℝ}
   have hg_int_0t : (hf.vectorMeasureIcc hT).IntegrableOn g (Ioc 0 t) := by
     have hfin : IsFiniteMeasure ((hf.vectorMeasureIcc hT).restrict (Ioc 0 t)).variation := by
       rw [VectorMeasure.variation_restrict measurableSet_Ioc]; infer_instance
-    have hbv := (RadonSignedMeasure.boundedVariationOn_cdfIcc T μ (Icc 0 T)).IccExtend hT
+    have hbv := (TauCeti.boundedVariationOn_IccExtend_iff hT).mpr
+      (RadonSignedMeasure.boundedVariationOn_cdfIcc T μ (Icc 0 T))
     have hsub_int : ((hf.vectorMeasureIcc hT).restrict (Ioc 0 t)).Integrable
         (fun x ↦ RadonSignedMeasure.cdfIcc T μ t -
           Set.IccExtend hT (RadonSignedMeasure.cdfIcc T μ ∘ Subtype.val) x) :=
@@ -950,10 +953,10 @@ vanishes on constants (`Λ 1 = 0`). -/
 theorem signedRieszMarkovEquiv_apply_ibp_of_support_Icc_of_apply_one {T t : ℝ}
     (ht : t ∈ Icc 0 T) (Λ : StrongDual ℝ C(Icc (0 : ℝ) T, ℝ))
     (hsupp : ∀ φ : C(Icc (0 : ℝ) T, ℝ),
-      (∀ x : Icc (0 : ℝ) T, x.1 ≤ t → φ x = 0) → Λ φ = 0)
+      (∀ x : Icc (0 : ℝ) T, x.val ≤ t → φ x = 0) → Λ φ = 0)
     (h1 : Λ 1 = 0) {f : ℝ → ℝ} (hf : BoundedVariationOn f (Icc 0 T))
     (hf_cont : ContinuousOn f (Icc 0 T)) :
-    Λ ⟨fun x ↦ f x.1, hf_cont.domRestrict⟩ =
+    Λ ⟨fun x ↦ f x.val, hf_cont.domRestrict⟩ =
       -∫ᵛ s in Ioc 0 t, RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) s ∂•
         ((hf.mono (Icc_subset_Icc_right ht.2)).vectorMeasureIcc ht.1) := by
   have hGt : RadonSignedMeasure.cdfIcc T (signedRieszMarkovEquiv Λ) t = 0 :=
@@ -985,19 +988,19 @@ theorem stieltjes_ibp_dirac_half_witness :
     let G := RadonSignedMeasure.cdfIcc 1 μ
     let hG := RadonSignedMeasure.boundedVariationOn_cdfIcc 1 μ (Icc 0 1)
     let hf : BoundedVariationOn id (Icc (0 : ℝ) 1) := BoundedVariationOn.id_Icc 0 1
-    μ.toContinuousMapDual ⟨fun x ↦ x.1, continuous_subtype_val⟩ = 1 / 2 ∧
+    μ.toContinuousMapDual ⟨fun x ↦ x.val, continuous_subtypeVal⟩ = 1 / 2 ∧
       (∫ᵛ s in Ioc (0 : ℝ) 1, id s ∂• (hG.vectorMeasureIcc zero_le_one)) = 1 / 2 ∧
       ((0 : ℝ) * (G 1 - G 0) +
         ∫ᵛ s in Ioc (0 : ℝ) 1, (G 1 - G s) ∂• (hf.vectorMeasureIcc zero_le_one)) = 1 / 2 := by
   intro p μ G hG hf
-  have hdual : μ.toContinuousMapDual ⟨fun x ↦ x.1, continuous_subtype_val⟩ = 1 / 2 := by
+  have hdual : μ.toContinuousMapDual ⟨fun x ↦ x.val, continuous_subtypeVal⟩ = 1 / 2 := by
     rw [RadonSignedMeasure.toContinuousMapDual_dirac]; rfl
   have hid_cont : ContinuousOn id (Icc (0 : ℝ) 1) := continuousOn_id
   have h1 := RadonSignedMeasure.toContinuousMapDual_eq_cdfIcc_zero_add_setIntegral
     zero_le_one μ hG hid_cont
   have hG0 : G 0 = 0 := by simp [G, μ, p]
   have hstieltjes : ∫ᵛ s in Ioc (0 : ℝ) 1, id s ∂• (hG.vectorMeasureIcc zero_le_one) = 1 / 2 := by
-    have h1' : μ.toContinuousMapDual ⟨fun x ↦ x.1, continuous_subtype_val⟩ =
+    have h1' : μ.toContinuousMapDual ⟨fun x ↦ x.val, continuous_subtypeVal⟩ =
         0 * G 0 + ∫ᵛ s in Ioc (0 : ℝ) 1, id s ∂• (hG.vectorMeasureIcc zero_le_one) := h1
     rw [hdual, hG0, mul_zero, zero_add] at h1'
     exact h1'.symm
@@ -1012,7 +1015,7 @@ against `f(s) = s`. -/
 theorem stieltjes_ibp_lebesgue_unitInterval_witness :
     let ρ : Measure (Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
     have : IsFiniteMeasure ρ := ⟨by
-      rw [MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtype_coe measurableSet_Icc),
+      rw [MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtypeVal measurableSet_Icc),
         image_univ, Subtype.range_coe, Real.volume_Icc]
       simp⟩
     let μ := RadonSignedMeasure.ofMeasure ρ
@@ -1026,12 +1029,12 @@ theorem stieltjes_ibp_lebesgue_unitInterval_witness :
         ∫ᵛ s in Ioc (0 : ℝ) 1, (G 1 - G s) ∂• (hf.vectorMeasureIcc zero_le_one)) = 1 / 2 := by
   intro ρ _hfin μ G hG hf
   have hemb : MeasurableEmbedding (Subtype.val : Icc (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hG_eq : ∀ s ∈ Icc (0 : ℝ) 1, G s = s := fun s hs ↦ by
     dsimp [G, μ]
     rw [RadonSignedMeasure.cdfIcc_ofMeasure, measureReal_def,
       MeasurableEmbedding.comap_apply hemb]
-    have him : (Subtype.val : Icc (0 : ℝ) 1 → ℝ) '' {x : Icc (0 : ℝ) 1 | x.1 ≤ s} =
+    have him : (Subtype.val : Icc (0 : ℝ) 1 → ℝ) '' {x : Icc (0 : ℝ) 1 | x.val ≤ s} =
         Icc (0 : ℝ) s := by
       ext y; simp only [mem_image, mem_ofPred_eq, Subtype.exists, mem_Icc]
       constructor

@@ -54,6 +54,11 @@ $K$:
   `Digraph.IsModallySaturated.of_finite`, `SetRel.bisimilarBetween_iff_modalEquiv_of_finite`,
   `SetRel.bisimilar_iff_modalEquiv_of_finite`, `Digraph.bisimilar_iff_modalEquiv_of_finite`:
   first-order $\aleph_0$-saturation implies modal saturation and finite-carrier corollaries.
+
+## References
+
+* Xinyu Wang, *First-Order Modal $\xi$-Calculus: On the Aspects of Application and
+  Bisimulation*, arXiv:2110.07689 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,7 +168,7 @@ theorem IsImageFinite.isModallySaturated {R : SetRel W W} (hR : R.IsImageFinite)
   by_contra hnot
   simp only [ModalFormula.satisfiableIn_iff] at hnot
   push Not at hnot
-  choose f hf_mem hf_not using fun u : R.succ w ↦ hnot u.1 u.2
+  choose f hf_mem hf_not using fun u : R.succ w ↦ hnot u.val u.property
   let _ : Fintype (R.succ w) := (hR w).fintype
   let s : Finset (ModalFormula K) := Finset.univ.image f
   have hs : (s : Set (ModalFormula K)) ⊆ Δ := by
@@ -716,7 +721,7 @@ theorem IsModallySaturated.of_isLambdaSaturated_aleph0 {R : SetRel W W} {V : K �
     PaperLib.SetRel.toKripkeStructure R V
   intro w Δ hfin
   let a : PUnit.{w + 1} → W := fun _ ↦ w
-  have ha : #(PUnit.{w + 1}) < ℵ₀ := Cardinal.lt_aleph0_of_finite _
+  have ha : #(PUnit.{w + 1}) < ℵ₀ := mk_lt_aleph0 _
   let p : Set ((PaperLib.FirstOrder.Language.kripkeLanguage K).Formula (PUnit.{w + 1} ⊕ Unit)) :=
     {θ | ∃ s : Finset (ModalFormula K), (s : Set (ModalFormula K)) ⊆ Δ ∧
       ∀ x : W, x ∈ R.succ w → (∀ φ ∈ s, φ.Satisfies R V x) →

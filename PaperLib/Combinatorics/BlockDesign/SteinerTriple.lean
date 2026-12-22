@@ -64,7 +64,7 @@ class IsSteinerTriple {V : Type*} (blocks : Finset (Finset V)) : Prop where
 @[simp, grind =] lemma isSteinerTriple_iff {V : Type*} (blocks : Finset (Finset V)) :
     IsSteinerTriple blocks ↔
       (∀ B ∈ blocks, #B = 3) ∧ ∀ ⦃x y : V⦄, x ≠ y → ∃! B, B ∈ blocks ∧ x ∈ B ∧ y ∈ B :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.card_eq_three, h.existsUnique_block⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 namespace SteinerTriple
 
@@ -296,7 +296,7 @@ class IsSubsystem (blocks : Finset (Finset V)) (Z : Set V) : Prop where
 /-- Explicit characterization of `SteinerTriple.IsSubsystem`. -/
 @[simp, grind =] lemma isSubsystem_iff (blocks : Finset (Finset V)) (Z : Set V) :
     IsSubsystem blocks Z ↔ ∀ ⦃x : V⦄, x ∈ Z → ∀ ⦃y : V⦄, y ∈ Z → third blocks x y ∈ Z :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.third_mem, fun h ↦ ⟨h⟩⟩
 
 /-- `∅` is a subsystem with respect to `blocks`. -/
 instance isSubsystem_empty (blocks : Finset (Finset V)) : IsSubsystem blocks (∅ : Set V) :=
@@ -548,20 +548,20 @@ def ofMap (e : X ≃ Y) (blocks : Finset (Finset X)) : Iso blocks (map e blocks)
 /-- Bijection between block subtypes induced by `SteinerTriple.Iso`. -/
 def blocksEquiv {blocks₁ : Finset (Finset X)} {blocks₂ : Finset (Finset Y)}
     (f : Iso blocks₁ blocks₂) : blocks₁ ≃ blocks₂ where
-  toFun B := ⟨B.1.map f.toEquiv.toEmbedding, f.map_mem.mpr B.2⟩
-  invFun B := ⟨B.1.map f.toEquiv.symm.toEmbedding, f.symm_map_mem.mpr B.2⟩
+  toFun B := ⟨B.val.map f.toEquiv.toEmbedding, f.map_mem.mpr B.property⟩
+  invFun B := ⟨B.val.map f.toEquiv.symm.toEmbedding, f.symm_map_mem.mpr B.property⟩
   left_inv B := Subtype.ext (by ext x; simp)
   right_inv B := Subtype.ext (by ext y; simp)
 
 /-- Forward block action of `SteinerTriple.Iso.blocksEquiv`. -/
 @[simp] lemma blocksEquiv_apply_coe {blocks₁ : Finset (Finset X)} {blocks₂ : Finset (Finset Y)}
     (f : Iso blocks₁ blocks₂) (B : blocks₁) :
-    (f.blocksEquiv B : Finset Y) = B.1.map f.toEquiv.toEmbedding := rfl
+    (f.blocksEquiv B : Finset Y) = B.val.map f.toEquiv.toEmbedding := rfl
 
 /-- Inverse block action of `SteinerTriple.Iso.blocksEquiv`. -/
 @[simp] lemma blocksEquiv_symm_apply_coe {blocks₁ : Finset (Finset X)}
     {blocks₂ : Finset (Finset Y)} (f : Iso blocks₁ blocks₂) (B : blocks₂) :
-    (f.blocksEquiv.symm B : Finset X) = B.1.map f.toEquiv.symm.toEmbedding := rfl
+    (f.blocksEquiv.symm B : Finset X) = B.val.map f.toEquiv.symm.toEmbedding := rfl
 
 /-- Isomorphic block families have equal cardinality. -/
 lemma card_blocks_eq {blocks₁ : Finset (Finset X)} {blocks₂ : Finset (Finset Y)}
@@ -654,12 +654,13 @@ omit [Fintype X] in
 theorem configurationIsSteinerTwoDesign (blocks : Finset (Finset X))
     [hS : IsSteinerTriple blocks] : Configuration.IsSteinerTwoDesign X blocks 3 := by
   rw [Configuration.isSteinerTwoDesign_iff]
-  refine ⟨fun β ↦ (Finset.pointCount_blockSubtype blocks β).trans (hS.card_eq_three β.1 β.2),
+  refine ⟨fun β ↦ (Finset.pointCount_blockSubtype blocks β).trans
+      (hS.card_eq_three β.val β.property),
     fun {p₁ p₂} hne ↦ ?_, by decide⟩
   rw [Configuration.pairLineCount_def, Nat.card_eq_one_iff_exists]
   obtain ⟨B, ⟨hB, hp₁, hp₂⟩, huniq⟩ := hS.existsUnique_block hne
   exact ⟨⟨⟨B, hB⟩, hp₁, hp₂⟩, fun ⟨C, hc₁, hc₂⟩ ↦
-    Subtype.ext (Subtype.ext (huniq C.1 ⟨C.2, hc₁, hc₂⟩))⟩
+    Subtype.ext (Subtype.ext (huniq C.val ⟨C.property, hc₁, hc₂⟩))⟩
 
 /-- In a finite Steiner triple design, `2 * #(blocksContaining blocks x) = Fintype.card X - 1`. -/
 theorem two_mul_card_blocksContaining [DecidableEq X] (blocks : Finset (Finset X))

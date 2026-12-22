@@ -52,9 +52,9 @@ def cellularSideRel {face : Type} (sides : face → ℕ) (hsides : ∀ f, 3 ≤ 
   ∃ (d : Σ f : face, Fin (sides f)) (s : I),
     have _ : NeZero (sides d.1) := ⟨by have := hsides d.1; omega⟩
     have _ : NeZero (sides (opp d).1) := ⟨by have := hsides (opp d).1; omega⟩
-    p.1 = d.1 ∧ p.2.1 = regularPolyParam (sides d.1) d.2 s ∧
+    p.1 = d.1 ∧ p.2.val = regularPolyParam (sides d.1) d.2 s ∧
     q.1 = (opp d).1 ∧
-    q.2.1 = regularPolyParam (sides (opp d).1) (opp d).2 (orientParam (sideSign d) s)
+    q.2.val = regularPolyParam (sides (opp d).1) (opp d).2 (orientParam (sideSign d) s)
 
 theorem cellularSideRel_symm {face : Type} {sides : face → ℕ} {hsides : ∀ f, 3 ≤ sides f}
     {opp : Equiv.Perm (Σ f : face, Fin (sides f))}

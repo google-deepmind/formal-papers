@@ -49,6 +49,11 @@ $\mathbb{Z}$ and $\mathbb{Z}/m\mathbb{Z}$.
 - **Witnesses**: `WeightedGraph.isCoveringWith_cayleyWeight_int_zmod2`,
   `WeightedGraph.not_isSymmWeight_cayleyWeight_zmod3`,
   `WeightedGraph.exists_addChar_eigenvalue_normLaplacian_zmod3`.
+
+## References
+
+* Jay Jorgenson, Anders Karlsson, Lejla Smajlović, *The resolvent kernel on the discrete circle
+  and twisted cosecant sums*, arXiv:2305.00202 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -298,7 +303,7 @@ theorem isCoveringWith_cayleyWeight_addMonoidHom (g : ι → G) (α : ι → ℝ
       exact (hnot hmem).elim
   · rw [ite_eq_right_iff.mpr fun h ↦ (hi h).elim]
     refine Finset.sum_eq_zero fun x _ ↦ ite_eq_right_iff.mpr fun hxy ↦ False.elim <| hi ?_
-    have hφx : φ (x : G) = u := x.2
+    have hφx : φ (x : G) = u := x.property
     rw [← hxy, map_sub, hφx]
 
 /-- Any surjective additive group homomorphism $\varphi : G \to+ H$ induces a Chung–Yau covering
@@ -341,7 +346,7 @@ lemma setCayleyWeight_of_notMem {S : Finset G} {α : G → ℝ} {x y : G} (h : x
 /-- Every subset-indexed Cayley weight coincides with the generator-indexed Cayley weight over the
 subtype `S`. -/
 theorem setCayleyWeight_eq_cayleyWeight (S : Finset G) (α : G → ℝ) (x y : G) :
-    setCayleyWeight S α x y = cayleyWeight (Subtype.val : S → G) (fun s ↦ α s.1) x y := by
+    setCayleyWeight S α x y = cayleyWeight (Subtype.val : S → G) (fun s ↦ α s.val) x y := by
   classical
   rw [setCayleyWeight_apply, cayleyWeight_apply]
   by_cases h : x - y ∈ S
@@ -355,19 +360,20 @@ theorem setCayleyWeight_eq_cayleyWeight (S : Finset G) (α : G → ℝ) (x y : G
     symm
     refine Finset.sum_eq_zero fun s _ ↦ ite_eq_right_iff.mpr fun hEq ↦ False.elim <| h ?_
     rw [hEq]
-    exact s.2
+    exact s.property
 
 /-- Every vertex slice of `setCayleyWeight S α` has finite support and is therefore summable. -/
 theorem summable_setCayleyWeight (S : Finset G) (α : G → ℝ) (x : G) :
     Summable (setCayleyWeight S α x) := by
   simpa only [funext (setCayleyWeight_eq_cayleyWeight S α x)] using
-    summable_cayleyWeight (Subtype.val : S → G) (fun s ↦ α s.1) x
+    summable_cayleyWeight (Subtype.val : S → G) (fun s ↦ α s.val) x
 
 /-- Unconditional weighted degree of `setCayleyWeight S α`: every vertex has weighted degree
 $\sum_{s \in S} \alpha(s)$. -/
 @[simp, grind =] theorem weightedDegree_setCayleyWeight (S : Finset G) (α : G → ℝ) (x : G) :
     weightedDegree (setCayleyWeight S α) x = ∑ s ∈ S, α s := by
-  have hslice : setCayleyWeight S α x = cayleyWeight (Subtype.val : S → G) (fun s ↦ α s.1) x :=
+  have hslice : setCayleyWeight S α x =
+      cayleyWeight (Subtype.val : S → G) (fun s ↦ α s.val) x :=
     funext (setCayleyWeight_eq_cayleyWeight S α x)
   rw [weightedDegree_def, hslice, ← weightedDegree_def, weightedDegree_cayleyWeight,
     Finset.sum_coe_sort]
@@ -517,7 +523,7 @@ theorem normAdjOp_cayleyLpOfFun_addChar (g : ι → G) (α : ι → ℝ)
       ((∑ i : ι, (α i : ℂ) * χ (-g i)) / (∑ i : ι, α i : ℂ)) •
         cayleyLpOfFun (fun x ↦ χ x) := by
   ext x
-  rw [normAdjOp_apply_cayleyWeight g α hw hdeg, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  rw [normAdjOp_apply_cayleyWeight g α hw hdeg, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     cayleyLpOfFun_apply, div_mul_eq_mul_div]
   simp only [cayleyLpOfFun_apply]
   rw [← cayleyAdjFun_apply g α (fun y ↦ χ y) x, cayleyAdjFun_addChar]

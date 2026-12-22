@@ -43,6 +43,11 @@ lattice Voronoi codes `A_r = L ∩ (r • Ω(Q))`, their canonical quotient iden
   `PaperLib.InformationTheory.voronoiDecode_mem_voronoiCode`,
   `PaperLib.InformationTheory.voronoiCodeMatrixEquiv`,
   `PaperLib.InformationTheory.voronoiDecode_voronoiEncode_eq_iff`
+
+## References
+
+* Iris Kaplan, Or Ordentlich, *High-Rate Nested-Lattice Quantized Matrix Multiplication with
+  Small Lookup Tables*, arXiv:2505.13164 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -507,7 +512,7 @@ def voronoiCodeRep {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     have hsmul : (r : ℝ) • Q ((r : ℝ)⁻¹ • (v : E)) ∈ L := by
       simpa [Nat.cast_smul_eq_nsmul] using L.nsmul_mem hQv r
     rw [mem_voronoiCode_iff_quantizerRegion hr, scaleQuantizer_apply]
-    refine ⟨L.sub_mem v.2 hsmul, ?_⟩
+    refine ⟨L.sub_mem v.property hsmul, ?_⟩
     rw [mem_quantizerRegion_iff, smul_sub, inv_smul_smul₀ hr]
     exact mem_quantizerRegion_iff.mp (hQ.sub_map_mem_quantizerRegion _)⟩
 
@@ -530,18 +535,18 @@ def voronoiCodeQuotientEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
       rw [show (v₁ : E) = (v₂ : E) + (r : ℝ) • (w : E) by rw [← hv_diff]; abel,
         smul_add, inv_smul_smul₀ hr]
     ext
-    simp only [voronoiCodeRep, scaleQuantizer_apply, harg, hQ.map_add_mem _ w.2, smul_add]
+    simp only [voronoiCodeRep, scaleQuantizer_apply, harg, hQ.map_add_mem _ w.property, smul_add]
     calc (v₁ : E) - ((r : ℝ) • Q ((r : ℝ)⁻¹ • (v₂ : E)) + (r : ℝ) • (w : E))
         = ((v₁ : E) - (v₂ : E)) + (v₂ : E) - (r : ℝ) • Q ((r : ℝ)⁻¹ • (v₂ : E)) -
             (r : ℝ) • (w : E) := by abel
       _ = (r : ℝ) • (w : E) + (v₂ : E) - (r : ℝ) • Q ((r : ℝ)⁻¹ • (v₂ : E)) -
             (r : ℝ) • (w : E) := by rw [hv_diff]
       _ = (v₂ : E) - (r : ℝ) • Q ((r : ℝ)⁻¹ • (v₂ : E)) := by abel
-  invFun y := Submodule.Quotient.mk ⟨y.1, (mem_voronoiCode_iff.mp y.2).1⟩
+  invFun y := Submodule.Quotient.mk ⟨y.val, (mem_voronoiCode_iff.mp y.property).1⟩
   left_inv q := by
     induction q using Submodule.Quotient.induction_on with
     | H v =>
-      change Submodule.Quotient.mk ⟨(voronoiCodeRep L hQ r v).1, _⟩ = Submodule.Quotient.mk v
+      change Submodule.Quotient.mk ⟨(voronoiCodeRep L hQ r v).val, _⟩ = Submodule.Quotient.mk v
       rw [Submodule.Quotient.eq, ZLattice.mem_smul_submoduleOf_iff]
       refine ⟨⟨-Q ((r : ℝ)⁻¹ • (v : E)), L.neg_mem (hQ.map_mem _)⟩, ?_⟩
       ext
@@ -549,11 +554,11 @@ def voronoiCodeQuotientEquiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
         scaleQuantizer_apply, ← Nat.cast_smul_eq_nsmul (R := ℝ), smul_neg, sub_sub_cancel_left]
   right_inv y := by
     have hr : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne r)
-    change voronoiCodeRep L hQ r ⟨y.1, _⟩ = y
+    change voronoiCodeRep L hQ r ⟨y.val, _⟩ = y
     ext
     simp only [voronoiCodeRep, scaleQuantizer_apply]
-    have hyreg : (r : ℝ)⁻¹ • y.1 ∈ quantizerRegion Q :=
-      (mem_voronoiCode_iff_quantizerRegion hr).mp y.2 |>.2
+    have hyreg : (r : ℝ)⁻¹ • y.val ∈ quantizerRegion Q :=
+      (mem_voronoiCode_iff_quantizerRegion hr).mp y.property |>.2
     rw [mem_quantizerRegion_iff.mp hyreg, smul_zero, sub_zero]
 
 @[simp]
@@ -568,7 +573,7 @@ theorem voronoiCodeQuotientEquiv_symm_apply {E : Type*} [NormedAddCommGroup E] [
     [MeasurableSpace E] (L : Submodule ℤ E) {Q : E → E} (hQ : IsLatticeQuantizer L Q)
     (r : ℕ) [NeZero r] (y : voronoiCode L Q r) :
     (voronoiCodeQuotientEquiv L hQ r).symm y =
-      Submodule.Quotient.mk ⟨y.1, (mem_voronoiCode_iff.mp y.2).1⟩ := by rfl
+      Submodule.Quotient.mk ⟨y.val, (mem_voronoiCode_iff.mp y.property).1⟩ := by rfl
 
 /-- For a full discrete lattice `L` and `r ≠ 0`, `voronoiCode L Q r` is finite. -/
 theorem finite_voronoiCode {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -618,15 +623,15 @@ when `G.det ≠ 0`. -/
 def matrixIntCoords {d : ℕ} {G : Matrix (Fin d) (Fin d) ℝ} (hG : G.det ≠ 0)
     (v : G.euclideanColLattice) : Fin d → ℤ :=
   (existsUnique_of_exists_of_unique
-    ((Matrix.mem_euclideanColLattice_iff G v.1).mp v.2)
+    ((Matrix.mem_euclideanColLattice_iff G v.val).mp v.property)
     (fun _ _ hz₁ hz₂ ↦ injective_toLp_mulVec_int hG (hz₁.trans hz₂.symm))).choose
 
 @[simp]
 theorem toLp_mulVec_matrixIntCoords {d : ℕ} {G : Matrix (Fin d) (Fin d) ℝ} (hG : G.det ≠ 0)
     (v : G.euclideanColLattice) :
-    WithLp.toLp 2 (G *ᵥ fun j ↦ (matrixIntCoords hG v j : ℝ)) = v.1 :=
+    WithLp.toLp 2 (G *ᵥ fun j ↦ (matrixIntCoords hG v j : ℝ)) = v.val :=
   (existsUnique_of_exists_of_unique
-    ((Matrix.mem_euclideanColLattice_iff G v.1).mp v.2)
+    ((Matrix.mem_euclideanColLattice_iff G v.val).mp v.property)
     (fun _ _ hz₁ hz₂ ↦ injective_toLp_mulVec_int hG (hz₁.trans hz₂.symm))).choose_spec.1
 
 @[simp]
@@ -639,8 +644,8 @@ theorem matrixIntCoords_toLp_mulVec {d : ℕ} {G : Matrix (Fin d) (Fin d) ℝ} (
 /-- Explicit inverse-matrix formula: `(G⁻¹ *ᵥ v.1.ofLp) j = matrixIntCoords hG v j`. -/
 theorem inv_mulVec_eq_matrixIntCoords {d : ℕ} {G : Matrix (Fin d) (Fin d) ℝ} (hG : G.det ≠ 0)
     (v : G.euclideanColLattice) (j : Fin d) :
-    (G⁻¹ *ᵥ v.1.ofLp) j = (matrixIntCoords hG v j : ℝ) := by
-  have hv : v.1.ofLp = G *ᵥ fun i ↦ (matrixIntCoords hG v i : ℝ) := by
+    (G⁻¹ *ᵥ v.val.ofLp) j = (matrixIntCoords hG v j : ℝ) := by
+  have hv : v.val.ofLp = G *ᵥ fun i ↦ (matrixIntCoords hG v i : ℝ) := by
     simpa using congrArg WithLp.ofLp (toLp_mulVec_matrixIntCoords hG v).symm
   rw [hv, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul G (isUnit_iff_ne_zero.mpr hG),
     Matrix.one_mulVec]
@@ -705,7 +710,7 @@ theorem voronoiDecode_mem_voronoiCode {d : ℕ} (G : Matrix (Fin d) (Fin d) ℝ)
   let v : G.euclideanColLattice :=
     ⟨WithLp.toLp 2 (G *ᵥ fun j ↦ ((b j).val : ℝ)),
       (Matrix.mem_euclideanColLattice_iff G _).mpr ⟨fun j ↦ ((b j).val : ℤ), by simp⟩⟩
-  exact (voronoiCodeRep G.euclideanColLattice hQ r v).2
+  exact (voronoiCodeRep G.euclideanColLattice hQ r v).property
 
 /-- Conway-Sloane Voronoi encoder `x ↦ [G⁻¹ · Q_L(x)] mod r`. -/
 def voronoiEncode {d : ℕ} {G : Matrix (Fin d) (Fin d) ℝ} (hG : G.det ≠ 0)
@@ -768,9 +773,9 @@ theorem voronoiDecode_injective {d : ℕ} {G : Matrix (Fin d) (Fin d) ℝ} (hG :
   let k : Fin d → ℤ := matrixIntCoords hG qdiff
   have hdiff_lat : u₁ - u₂ = WithLp.toLp 2 (G *ᵥ fun j ↦ ((r : ℤ) * k j : ℝ)) := by
     rw [hdiff]
-    have hq : qdiff.1 = WithLp.toLp 2 (G *ᵥ fun j ↦ (k j : ℝ)) :=
+    have hq : qdiff.val = WithLp.toLp 2 (G *ᵥ fun j ↦ (k j : ℝ)) :=
       (toLp_mulVec_matrixIntCoords hG qdiff).symm
-    change (r : ℝ) • qdiff.1 = _
+    change (r : ℝ) • qdiff.val = _
     rw [hq]
     ext i
     simp only [PiLp.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.mul_sum,

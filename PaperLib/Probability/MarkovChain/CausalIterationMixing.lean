@@ -31,6 +31,11 @@ $(\xi_v)_{v \in \mathbb{Z}}$.
   `ProbabilityTheory.processAlphaMixing_le_of_causal_l1_contraction`,
   `ProbabilityTheory.alphaMixing_interval_compl_le_of_causal_pointwise_contraction`,
   `ProbabilityTheory.exists_geometric_alphaMixing_of_causal_pow_drift_minorization`.
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +206,7 @@ omit [MeasurableSpace E] [MeasurableSpace F] in
 private lemma ae_eq_iterStepFin {P : Measure Ω} {Φ : E → F → E} {ξ : ℤ → Ω → F} {X : ℤ → Ω → E}
     (hX_rec : ∀ v : ℤ, X (v + 1) =ᵐ[P] fun ω ↦ Φ (X v ω) (ξ v ω)) (u : ℤ) (k : ℕ) :
     X (u + (k : ℤ)) =ᵐ[P]
-      fun ω ↦ iterStepFin Φ k (X u ω) (fun l : Fin k ↦ ξ (u + (l.1 : ℤ)) ω) := by
+      fun ω ↦ iterStepFin Φ k (X u ω) (fun l : Fin k ↦ ξ (u + (l.val : ℤ)) ω) := by
   induction k with
   | zero => simp only [Nat.cast_zero, add_zero, iterStepFin_zero]; exact EventuallyEq.rfl
   | succ k ih =>
@@ -214,7 +219,7 @@ private lemma map_iterStepFin_eq_pow {P : Measure Ω} {Φ : E → F → E}
     (hΦ : Measurable (Function.uncurry Φ)) {ξ : ℤ → Ω → F}
     (hξ_meas : ∀ u, Measurable (ξ u)) (hξ_ind : iIndepFun ξ P)
     (hξ_id : ∀ u w, IdentDistrib (ξ u) (ξ w) P P) (v : ℤ) (h : ℕ) (x : E) :
-    P.map (fun ω ↦ iterStepFin Φ h x (fun l : Fin h ↦ ξ (v + (l.1 : ℤ)) ω)) =
+    P.map (fun ω ↦ iterStepFin Φ h x (fun l : Fin h ↦ ξ (v + (l.val : ℤ)) ω)) =
       ((randomIterKernel Φ (P.map (ξ 0))) ^ h) x := by
   have := hξ_ind.isProbabilityMeasure
   have := isProb_map (P := P) (hξ_meas 0)
@@ -224,13 +229,13 @@ private lemma map_iterStepFin_eq_pow {P : Measure Ω} {Φ : E → F → E}
     simp only [iterStepFin_zero, pow_zero, Kernel.one_def, Kernel.id_apply, Measure.map_const,
       measure_univ, one_smul]
   | succ h ih =>
-    set Y : Ω → E := fun ω ↦ iterStepFin Φ h x (fun l : Fin h ↦ ξ (v + (l.1 : ℤ)) ω)
+    set Y : Ω → E := fun ω ↦ iterStepFin Φ h x (fun l : Fin h ↦ ξ (v + (l.val : ℤ)) ω)
     have hY_blk : Measurable[blockSigma ξ {w : ℤ | w < v + (h : ℤ)}] Y := by
       let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | w < v + (h : ℤ)}
       refine (measurable_iterStepFin hΦ h).comp
         (measurable_const.prodMk (measurable_pi_iff.mpr fun l ↦ ?_))
-      have hl : v + (l.1 : ℤ) ∈ {w : ℤ | w < v + (h : ℤ)} := by
-        simp only [mem_ofPred_eq]; have := l.2; omega
+      have hl : v + (l.val : ℤ) ∈ {w : ℤ | w < v + (h : ℤ)} := by
+        simp only [mem_ofPred_eq]; have := l.isLt; omega
       exact measurable_blockSigma_of_mem (Z := ξ) hl
     have hind := indepFun_of_blockSigma_disjoint hξ_meas hξ_ind (disjoint_Iio_Ici le_rfl)
       hY_blk (measurable_blockSigma_of_mem (Z := ξ) (le_rfl : v + (h : ℤ) ≤ v + (h : ℤ)))
@@ -239,7 +244,7 @@ private lemma map_iterStepFin_eq_pow {P : Measure Ω} {Φ : E → F → E}
         (((randomIterKernel Φ (P.map (ξ 0))) ^ h) x).prod (P.map (ξ 0)) := by
       rw [(indepFun_iff_map_prod_eq_prod_map_map hY_meas.aemeasurable
         (hξ_meas _).aemeasurable).mp hind, ih, (hξ_id (v + (h : ℤ)) 0).map_eq]
-    have hfun : (fun ω ↦ iterStepFin Φ (h + 1) x (fun l : Fin (h + 1) ↦ ξ (v + (l.1 : ℤ)) ω)) =
+    have hfun : (fun ω ↦ iterStepFin Φ (h + 1) x (fun l : Fin (h + 1) ↦ ξ (v + (l.val : ℤ)) ω)) =
         (Function.uncurry Φ) ∘ (fun ω ↦ (Y ω, ξ (v + (h : ℤ)) ω)) := by
       ext ω; simp only [Function.comp_apply, iterStepFin_succ, Y, Fin.last]; rfl
     rw [hfun, ← Measure.map_map hΦ (hY_meas.prodMk (hξ_meas _)), hpair_map, pow_succ']
@@ -322,14 +327,14 @@ private lemma integral_iterStepFin_eq {α : Type*} [MeasurableSpace α]
     (hξ_id : ∀ u w, IdentDistrib (ξ u) (ξ w) P P)
     {Y : Ω → α} {Z : Ω → E} (hY : Measurable Y) (hZ : Measurable Z)
     (v₀ : ℤ) (h : ℕ)
-    (hind : IndepFun (fun ω ↦ (Y ω, Z ω)) (fun ω (l : Fin h) ↦ ξ (v₀ + (l.1 : ℤ)) ω) P)
+    (hind : IndepFun (fun ω ↦ (Y ω, Z ω)) (fun ω (l : Fin h) ↦ ξ (v₀ + (l.val : ℤ)) ω) P)
     {H : α × E → ℝ} (hH : Measurable H) (hbdd : ∀ p, |H p| ≤ 1) :
-    ∫ ω, H (Y ω, iterStepFin Φ h (Z ω) (fun l : Fin h ↦ ξ (v₀ + (l.1 : ℤ)) ω)) ∂P =
+    ∫ ω, H (Y ω, iterStepFin Φ h (Z ω) (fun l : Fin h ↦ ξ (v₀ + (l.val : ℤ)) ω)) ∂P =
       ∫ ω, (∫ z, H (Y ω, z) ∂(((randomIterKernel Φ (P.map (ξ 0))) ^ h) (Z ω))) ∂P := by
   have := hξ_ind.isProbabilityMeasure
   have := isProb_map (P := P) (hξ_meas 0)
   have := isMarkovKernel_randomIterKernel hΦ (P.map (ξ 0))
-  set Ξ_step : Ω → (Fin h → F) := fun ω l ↦ ξ (v₀ + (l.1 : ℤ)) ω
+  set Ξ_step : Ω → (Fin h → F) := fun ω l ↦ ξ (v₀ + (l.val : ℤ)) ω
   have hΞm : Measurable Ξ_step := measurable_pi_iff.mpr fun l ↦ hξ_meas _
   let G : (α × E) × (Fin h → F) → ℝ := fun p ↦ H (p.1.1, iterStepFin Φ h p.1.2 p.2)
   have hGm : Measurable G := hH.comp ((measurable_fst.comp measurable_fst).prodMk
@@ -353,7 +358,7 @@ private lemma integral_iterStepFin_eq {α : Type*} [MeasurableSpace α]
       (measurable_iterStepFin hΦ h).comp (measurable_const.prodMk measurable_id)
     change (∫ η, (fun z : E ↦ H (a, z)) (iterStepFin Φ h x η) ∂(P.map Ξ_step)) = J (a, x)
     rw [← integral_map hm_it.aemeasurable hm_slice.aestronglyMeasurable, Measure.map_map hm_it hΞm]
-    change ∫ z, H (a, z) ∂(P.map (fun ω ↦ iterStepFin Φ h x (fun l ↦ ξ (v₀ + (l.1 : ℤ)) ω))) =
+    change ∫ z, H (a, z) ∂(P.map (fun ω ↦ iterStepFin Φ h x (fun l ↦ ξ (v₀ + (l.val : ℤ)) ω))) =
       J (a, x)
     rw [map_iterStepFin_eq_pow hΦ hξ_meas hξ_ind hξ_id v₀ h x]
   simp_rw [hinner]; exact integral_map (hY.prodMk hZ).aemeasurable hJm.aestronglyMeasurable
@@ -365,14 +370,14 @@ private lemma abs_integral_iterStepFin_sub_le {α : Type*} [MeasurableSpace α]
     {Y : Ω → α} {Z : Ω → E} (hY : Measurable Y) (hZ : Measurable Z)
     {π : Measure E} [IsProbabilityMeasure π] (hZ_law : P.map Z = π)
     (v₀ : ℤ) (h : ℕ)
-    (hind : IndepFun (fun ω ↦ (Y ω, Z ω)) (fun ω (l : Fin h) ↦ ξ (v₀ + (l.1 : ℤ)) ω) P)
+    (hind : IndepFun (fun ω ↦ (Y ω, Z ω)) (fun ω (l : Fin h) ↦ ξ (v₀ + (l.val : ℤ)) ω) P)
     {W : E → ℝ} (hW : Measurable W) (hWπ : Integrable W π)
     {C ρ : ℝ} (hWC : ∫ x, W x ∂π ≤ C) (hρ0 : 0 ≤ ρ)
     (hpt : ∀ φ : E → ℝ, Measurable φ → (∀ z, |φ z| ≤ 1) →
       ∀ x : E, |∫ z, φ z ∂(((randomIterKernel Φ (P.map (ξ 0))) ^ h) x) - ∫ z, φ z ∂π| ≤
         W x * ρ ^ h)
     {H : α × E → ℝ} (hH : Measurable H) (hbdd : ∀ p, |H p| ≤ 1) :
-    |(∫ ω, H (Y ω, iterStepFin Φ h (Z ω) (fun l : Fin h ↦ ξ (v₀ + (l.1 : ℤ)) ω)) ∂P) -
+    |(∫ ω, H (Y ω, iterStepFin Φ h (Z ω) (fun l : Fin h ↦ ξ (v₀ + (l.val : ℤ)) ω)) ∂P) -
         ∫ ω, (∫ z, H (Y ω, z) ∂π) ∂P| ≤ C * ρ ^ h := by
   have := hξ_ind.isProbabilityMeasure
   have := isProb_map (P := P) (hξ_meas 0)
@@ -438,10 +443,10 @@ theorem processAlphaMixing_le_of_causal_l1_contraction {P : Measure Ω} {Φ : E 
   rw [hfut_eq, blockSigma_eq_comap_restrict] at hEB
   obtain ⟨SB, hSB, rfl⟩ := hEB
   let ΨB : E × (ℕ → F) → ({s : ℤ | s₀ ≤ s} → E) := fun p i ↦
-    iterStepFin Φ (i.1 - s₀).toNat p.1 (fun l ↦ p.2 l.1)
+    iterStepFin Φ (i.val - s₀).toNat p.1 (fun l ↦ p.2 l.val)
   have hΨBm : Measurable ΨB := measurable_pi_iff.mpr fun i ↦
     (measurable_iterStepFin hΦ _).comp (measurable_fst.prodMk
-      (measurable_pi_iff.mpr fun l ↦ (measurable_pi_apply l.1).comp measurable_snd))
+      (measurable_pi_iff.mpr fun l ↦ (measurable_pi_apply l.val).comp measurable_snd))
   let FB : E × (ℕ → F) → ℝ := (ΨB ⁻¹' SB).indicator 1
   have hFBm : Measurable FB := measurable_const.indicator (hSB.preimage hΨBm)
   have hFB_bdd : ∀ p, |FB p| ≤ 1 := fun p ↦ by by_cases hp : p ∈ ΨB ⁻¹' SB <;> simp [FB, hp]
@@ -456,16 +461,16 @@ theorem processAlphaMixing_le_of_causal_l1_contraction {P : Measure Ω} {Φ : E 
   let φ : E → ℝ := fun z ↦ ∫ η, FB (z, η) ∂μ_fut
   have hφm : Measurable φ := measurable_integral_prod_snd μ_fut hFBm
   have hφ_bdd : ∀ z, |φ z| ≤ 1 := fun z ↦ abs_integral_prob_le_one μ_fut fun η ↦ hFB_bdd (z, η)
-  have hae_fut : ∀ᵐ ω ∂P, ((fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.1 ω) ⁻¹' SB).indicator
+  have hae_fut : ∀ᵐ ω ∂P, ((fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.val ω) ⁻¹' SB).indicator
       (1 : Ω → ℝ) ω = FB (X s₀ ω, Ξ_fut ω) := by
     filter_upwards [ae_all_iff.mpr fun k ↦ ae_eq_iterStepFin hX_rec s₀ k] with ω hω
     dsimp only [FB]; refine indicator_preimage_apply_of_eq SB ω (X s₀ ω, Ξ_fut ω) ?_
-    ext i; have hi2 : s₀ ≤ i.1 := i.2
-    have hi : s₀ + ((i.1 - s₀).toNat : ℤ) = i.1 := by omega
-    simpa only [ΨB, Ξ_fut, hi] using hω (i.1 - s₀).toNat
+    ext i; have hi2 : s₀ ≤ i.val := i.property
+    have hi : s₀ + ((i.val - s₀).toNat : ℤ) = i.val := by omega
+    simpa only [ΨB, Ξ_fut, hi] using hω (i.val - s₀).toNat
   have hind_s₀ := indepFun_of_blockSigma_disjoint hξ_meas hξ_ind (disjoint_Iio_Ici le_rfl)
     (hXc s₀) hΞ_fut_blk
-  have hPEB : P.real ((fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.1 ω) ⁻¹' SB) = ∫ z, φ z ∂π := by
+  have hPEB : P.real ((fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.val ω) ⁻¹' SB) = ∫ z, φ z ∂π := by
     rw [← integral_indicator_one hEBm, integral_congr_ae hae_fut,
       integral_prod_of_indepFun_bdd (hX_meas s₀) hΞ_fut_m hind_s₀ hFBm hFB_bdd, (hX_stat s₀).map_eq]
   let indA : Ω → ℝ := EA.indicator 1
@@ -483,16 +488,16 @@ theorem processAlphaMixing_le_of_causal_l1_contraction {P : Measure Ω} {Φ : E 
   have hind_AX_fut := indepFun_of_blockSigma_disjoint hξ_meas hξ_ind (disjoint_Iio_Ici le_rfl)
     ((hindA_blk.mono (blockSigma_mono_lt (by dsimp [s₀]; omega)) le_rfl).prodMk (hXc s₀))
     hΞ_fut_blk
-  let Ξ_mid : Ω → (Fin h → F) := fun ω l ↦ ξ (t + (l.1 : ℤ)) ω
+  let Ξ_mid : Ω → (Fin h → F) := fun ω l ↦ ξ (t + (l.val : ℤ)) ω
   have hΞ_mid_blk : Measurable[blockSigma ξ {w : ℤ | t ≤ w ∧ w < s₀}] Ξ_mid := by
     let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | t ≤ w ∧ w < s₀}
     refine measurable_pi_iff.mpr fun l ↦ measurable_blockSigma_of_mem (Z := ξ) ?_
-    simp only [mem_ofPred_eq]; have := l.2; dsimp [s₀]; omega
+    simp only [mem_ofPred_eq]; have := l.isLt; dsimp [s₀]; omega
   have hind_AX_mid := indepFun_of_blockSigma_disjoint hξ_meas hξ_ind (disjoint_Iio_Ico t s₀)
     (hindA_blk.prodMk (hXc t)) hΞ_mid_blk
-  have hPEAB : P.real (EA ∩ (fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.1 ω) ⁻¹' SB) =
+  have hPEAB : P.real (EA ∩ (fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.val ω) ⁻¹' SB) =
       ∫ ω, indA ω * (∫ z, φ z ∂((κ ^ h) (X t ω))) ∂P := by
-    have hind_inter : (EA ∩ (fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.1 ω) ⁻¹' SB).indicator
+    have hind_inter : (EA ∩ (fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.val ω) ⁻¹' SB).indicator
         (1 : Ω → ℝ) =ᵐ[P] fun ω ↦ indA ω * FB (X s₀ ω, Ξ_fut ω) := by
       filter_upwards [hae_fut] with ω hω; rw [indicator_inter_one, ← hω]
     rw [← integral_indicator_one (hEAm.inter hEBm), integral_congr_ae hind_inter,
@@ -518,8 +523,8 @@ theorem processAlphaMixing_le_of_causal_l1_contraction {P : Measure Ω} {Φ : E 
   have hg_bdd : ∀ x, |g x| ≤ 2 := fun x ↦
     (abs_sub _ _).trans (by linarith [abs_integral_prob_le_one ((κ ^ h) x) hφ_bdd,
       abs_integral_prob_le_one π hφ_bdd])
-  have hlhs : P.real (EA ∩ (fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.1 ω) ⁻¹' SB) -
-      P.real EA * P.real ((fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.1 ω) ⁻¹' SB) =
+  have hlhs : P.real (EA ∩ (fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.val ω) ⁻¹' SB) -
+      P.real EA * P.real ((fun ω (i : {s : ℤ | s₀ ≤ s}) ↦ X i.val ω) ⁻¹' SB) =
       ∫ ω, indA ω * g (X t ω) ∂P := by
     rw [hPEAB, hPEB, ← integral_indicator_one hEAm, ← integral_mul_const]
     have hindA_int : Integrable indA P := (integrable_const (1 : ℝ)).indicator hEAm
@@ -585,8 +590,8 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
   set u₀ : ℤ := u - (h : ℤ); set v₀ : ℤ := v + (h : ℤ); set d : ℕ := (v - u).toNat
   set B_neg : Set ℤ := {k : ℤ | k ∈ B ∧ k ≤ u₀}
   let ΨA : E × (Fin d → F) → (A → E) := fun p i ↦
-    iterStepFin Φ (i.1 - u).toNat p.1 (fun l ↦ p.2 ⟨l.1, by
-      have hi := Finset.mem_Icc.mp (hA_sub i.2); have hl := l.2; dsimp [d]; omega⟩)
+    iterStepFin Φ (i.val - u).toNat p.1 (fun l ↦ p.2 ⟨l.val, by
+      have hi := Finset.mem_Icc.mp (hA_sub i.property); have hl := l.isLt; dsimp [d]; omega⟩)
   have hΨAm : Measurable ΨA := measurable_pi_iff.mpr fun i ↦
     (measurable_iterStepFin hΦ _).comp (measurable_fst.prodMk
       (measurable_pi_iff.mpr fun _ ↦ (measurable_pi_apply _).comp measurable_snd))
@@ -594,42 +599,42 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
   have hgAm : Measurable gA := measurable_const.indicator (hSA.preimage hΨAm)
   have hgA_bdd : ∀ p, |gA p| ≤ 1 := fun p ↦ by by_cases hp : p ∈ ΨA ⁻¹' SA <;> simp [gA, hp]
   let ΨB : (B_neg → E) × E × (ℕ → F) → (B → E) := fun p i ↦
-    if hi : i.1 ≤ u₀ then p.1 ⟨i.1, i.2, hi⟩
-    else iterStepFin Φ (i.1 - v₀).toNat p.2.1 (fun l ↦ p.2.2 l.1)
+    if hi : i.val ≤ u₀ then p.1 ⟨i.val, i.property, hi⟩
+    else iterStepFin Φ (i.val - v₀).toNat p.2.1 (fun l ↦ p.2.2 l.val)
   have hΨBm : Measurable ΨB := measurable_pi_iff.mpr fun i ↦ by
-    by_cases hi : i.1 ≤ u₀
+    by_cases hi : i.val ≤ u₀
     · simp only [ΨB, dite_eq_left hi]
-      exact (measurable_pi_apply (⟨i.1, i.2, hi⟩ : B_neg)).comp measurable_fst
+      exact (measurable_pi_apply (⟨i.val, i.property, hi⟩ : B_neg)).comp measurable_fst
     · simp only [ΨB, dite_eq_right hi]
       have htail : Measurable (fun p : (B_neg → E) × E × (ℕ → F) ↦
-          fun l : Fin (i.1 - v₀).toNat ↦ p.2.2 l.1) := measurable_pi_iff.mpr fun l ↦
-        (measurable_pi_apply l.1).comp (measurable_snd.comp measurable_snd)
+          fun l : Fin (i.val - v₀).toNat ↦ p.2.2 l.val) := measurable_pi_iff.mpr fun l ↦
+        (measurable_pi_apply l.val).comp (measurable_snd.comp measurable_snd)
       exact (measurable_iterStepFin hΦ _).comp ((measurable_fst.comp measurable_snd).prodMk htail)
   let gB : (B_neg → E) × E × (ℕ → F) → ℝ := (ΨB ⁻¹' SB).indicator 1
   have hgBm : Measurable gB := measurable_const.indicator (hSB.preimage hΨBm)
   have hgB_bdd : ∀ p, |gB p| ≤ 1 := fun p ↦ by by_cases hp : p ∈ ΨB ⁻¹' SB <;> simp [gB, hp]
-  let U : Ω → (B_neg → E) := fun ω i ↦ X i.1 ω
-  let Ξ_gap1 : Ω → (Fin h → F) := fun ω l ↦ ξ (u₀ + (l.1 : ℤ)) ω
-  let Ξ_mid : Ω → (Fin d → F) := fun ω l ↦ ξ (u + (l.1 : ℤ)) ω
-  let Ξ_gap2 : Ω → (Fin h → F) := fun ω l ↦ ξ (v + (l.1 : ℤ)) ω
+  let U : Ω → (B_neg → E) := fun ω i ↦ X i.val ω
+  let Ξ_gap1 : Ω → (Fin h → F) := fun ω l ↦ ξ (u₀ + (l.val : ℤ)) ω
+  let Ξ_mid : Ω → (Fin d → F) := fun ω l ↦ ξ (u + (l.val : ℤ)) ω
+  let Ξ_gap2 : Ω → (Fin h → F) := fun ω l ↦ ξ (v + (l.val : ℤ)) ω
   let Ξ_fut : Ω → (ℕ → F) := fun ω j ↦ ξ (v₀ + (j : ℤ)) ω
   have hU_blk : Measurable[blockSigma ξ {w : ℤ | w < u₀}] U := by
     let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | w < u₀}
-    exact measurable_pi_iff.mpr fun i ↦ (hXc i.1).mono (blockSigma_mono_lt i.2.2) le_rfl
+    exact measurable_pi_iff.mpr fun i ↦ (hXc i.val).mono (blockSigma_mono_lt i.property.2) le_rfl
   have hUm : Measurable U := measurable_of_blockSigma hξ_meas hU_blk
   have hΞ_mid_blk : Measurable[blockSigma ξ {w : ℤ | u ≤ w ∧ w < v}] Ξ_mid := by
     let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | u ≤ w ∧ w < v}
     refine measurable_pi_iff.mpr fun l ↦ measurable_blockSigma_of_mem (Z := ξ) ?_
-    simp only [mem_ofPred_eq]; have := l.2; dsimp [d] at this; omega
+    simp only [mem_ofPred_eq]; have := l.isLt; dsimp [d] at this; omega
   have hΞ_mid_m : Measurable Ξ_mid := measurable_of_blockSigma hξ_meas hΞ_mid_blk
   have hΞ_gap1_blk : Measurable[blockSigma ξ {w : ℤ | u₀ ≤ w ∧ w < u}] Ξ_gap1 := by
     let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | u₀ ≤ w ∧ w < u}
     refine measurable_pi_iff.mpr fun l ↦ measurable_blockSigma_of_mem (Z := ξ) ?_
-    simp only [mem_ofPred_eq]; have := l.2; dsimp [u₀]; omega
+    simp only [mem_ofPred_eq]; have := l.isLt; dsimp [u₀]; omega
   have hΞ_gap2_blk : Measurable[blockSigma ξ {w : ℤ | v ≤ w ∧ w < v₀}] Ξ_gap2 := by
     let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | v ≤ w ∧ w < v₀}
     refine measurable_pi_iff.mpr fun l ↦ measurable_blockSigma_of_mem (Z := ξ) ?_
-    simp only [mem_ofPred_eq]; have := l.2; dsimp [v₀]; omega
+    simp only [mem_ofPred_eq]; have := l.isLt; dsimp [v₀]; omega
   have hΞ_fut_blk : Measurable[blockSigma ξ {w : ℤ | v₀ ≤ w}] Ξ_fut := by
     let _ : MeasurableSpace Ω := blockSigma ξ {w : ℤ | v₀ ≤ w}
     refine measurable_pi_iff.mpr fun j ↦ measurable_blockSigma_of_mem (Z := ξ) ?_
@@ -637,22 +642,22 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
   have hΞ_fut_m : Measurable Ξ_fut := measurable_of_blockSigma hξ_meas hΞ_fut_blk
   let μ_fut : Measure (ℕ → F) := P.map Ξ_fut; let μ_mid : Measure (Fin d → F) := P.map Ξ_mid
   have := isProb_map (P := P) hΞ_fut_m; have := isProb_map (P := P) hΞ_mid_m
-  have hae_A : ∀ᵐ ω ∂P, ((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA).indicator (1 : Ω → ℝ) ω =
+  have hae_A : ∀ᵐ ω ∂P, ((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA).indicator (1 : Ω → ℝ) ω =
       gA (X u ω, Ξ_mid ω) := by
     filter_upwards [ae_all_iff.mpr fun k ↦ ae_eq_iterStepFin hX_rec u k] with ω hω
     dsimp only [gA]; refine indicator_preimage_apply_of_eq SA ω (X u ω, Ξ_mid ω) ?_
-    ext i; have hi := Finset.mem_Icc.mp (hA_sub i.2)
-    have hik : u + ((i.1 - u).toNat : ℤ) = i.1 := by omega
-    simpa only [ΨA, Ξ_mid, hik] using hω (i.1 - u).toNat
-  have hae_B : ∀ᵐ ω ∂P, ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB).indicator (1 : Ω → ℝ) ω =
+    ext i; have hi := Finset.mem_Icc.mp (hA_sub i.property)
+    have hik : u + ((i.val - u).toNat : ℤ) = i.val := by omega
+    simpa only [ΨA, Ξ_mid, hik] using hω (i.val - u).toNat
+  have hae_B : ∀ᵐ ω ∂P, ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB).indicator (1 : Ω → ℝ) ω =
       gB (U ω, X v₀ ω, Ξ_fut ω) := by
     filter_upwards [ae_all_iff.mpr fun k ↦ ae_eq_iterStepFin hX_rec v₀ k] with ω hω
     dsimp only [gB]; refine indicator_preimage_apply_of_eq SB ω (U ω, X v₀ ω, Ξ_fut ω) ?_
-    ext i; by_cases hi : i.1 ≤ u₀
+    ext i; by_cases hi : i.val ≤ u₀
     · simp only [ΨB, dite_eq_left hi, U]
-    · have hge : v₀ ≤ i.1 := (hB_sub i.2).resolve_left hi
-      have hik : v₀ + ((i.1 - v₀).toNat : ℤ) = i.1 := by omega
-      rw [← hik, hω (i.1 - v₀).toNat]; simp only [ΨB, dite_eq_right hi, Ξ_fut]
+    · have hge : v₀ ≤ i.val := (hB_sub i.property).resolve_left hi
+      have hik : v₀ + ((i.val - v₀).toNat : ℤ) = i.val := by omega
+      rw [← hik, hω (i.val - v₀).toNat]; simp only [ΨB, dite_eq_right hi, Ξ_fut]
   let gB_bar : (B_neg → E) × E → ℝ := fun p ↦ ∫ η, gB (p.1, p.2, η) ∂μ_fut
   have hgB_bar_m : Measurable gB_bar := measurable_integral_prod_snd μ_fut
     (hgBm.comp ((measurable_fst.comp measurable_fst).prodMk
@@ -675,11 +680,11 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
         simp only [mem_ofPred_eq] at hw ⊢; dsimp [v₀]; omega) le_rfl)).prodMk
       ((hU_lt_v.mono (blockSigma_mono_lt (by dsimp [v₀]; omega)) le_rfl).prodMk (hXc v₀)))
     hΞ_fut_blk
-  have hPEAB_eq : P.real (((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA) ∩
-      ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB)) =
+  have hPEAB_eq : P.real (((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA) ∩
+      ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB)) =
       ∫ ω, gA (X u ω, Ξ_mid ω) * gB_bar (U ω, iterStepFin Φ h (X v ω) (Ξ_gap2 ω)) ∂P := by
-    have hae_inter : (((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA) ∩
-        ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB)).indicator (1 : Ω → ℝ) =ᵐ[P]
+    have hae_inter : (((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA) ∩
+        ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB)).indicator (1 : Ω → ℝ) =ᵐ[P]
         fun ω ↦ gA (X u ω, Ξ_mid ω) * gB (U ω, X v₀ ω, Ξ_fut ω) := by
       filter_upwards [hae_A, hae_B] with ω hAω hBω; rw [indicator_inter_one, hAω, hBω]
     rw [← integral_indicator_one (hEAm.inter hEBm), integral_congr_ae hae_inter]
@@ -695,7 +700,7 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
   have hind_fut_B := indepFun_of_blockSigma_disjoint hξ_meas hξ_ind (disjoint_Iio_Ici le_rfl)
     ((hU_lt_v.mono (blockSigma_mono_lt (by dsimp [v₀]; omega)) le_rfl).prodMk (hXc v₀))
     hΞ_fut_blk
-  have hPEB_eq : P.real ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB) =
+  have hPEB_eq : P.real ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB) =
       ∫ ω, gB_bar (U ω, iterStepFin Φ h (X v ω) (Ξ_gap2 ω)) ∂P := by
     rw [← integral_indicator_one hEBm, integral_congr_ae hae_B]
     have h1 := integral_mul_snd_of_indepFun_bdd (hUm.prodMk (hX_meas v₀)) hΞ_fut_m hind_fut_B
@@ -718,7 +723,7 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
     (hX_meas v) (hX_stat v).map_eq v h hind_gap2_1 hW hWπ hWC hρ0 (hpt h) hH₁m
     fun p ↦ abs_mul_le_one (hgA_bdd _) (hgB_bar_bdd _)
   rw [show (∫ ω, H₁ (((X u ω, Ξ_mid ω), U ω), iterStepFin Φ h (X v ω) (Ξ_gap2 ω)) ∂P) =
-      P.real (((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA) ∩ ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB)) from
+      P.real (((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA) ∩ ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB)) from
         hPEAB_eq.symm,
     show (∫ ω, (∫ z, H₁ (((X u ω, Ξ_mid ω), U ω), z) ∂π) ∂P) =
       ∫ ω, gA (X u ω, Ξ_mid ω) * hB_past (U ω) ∂P from
@@ -733,7 +738,7 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
     ((hU_blk.mono (blockSigma_mono_lt (by dsimp [u₀]; omega)) le_rfl).prodMk (hXc u)) hΞ_mid_blk
   have hind_mid_A := indepFun_of_blockSigma_disjoint hξ_meas hξ_ind (disjoint_Iio_Ico u v)
     (hXc u) hΞ_mid_blk
-  have hPEA_eq : P.real ((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA) = ∫ z, gA_bar z ∂π := by
+  have hPEA_eq : P.real ((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA) = ∫ z, gA_bar z ∂π := by
     rw [← integral_indicator_one hEAm, integral_congr_ae hae_A,
       integral_prod_of_indepFun_bdd (hX_meas u) hΞ_mid_m hind_mid_A hgAm hgA_bdd,
       (hX_stat u).map_eq]
@@ -756,16 +761,16 @@ theorem alphaMixing_interval_compl_le_of_causal_pointwise_contraction {P : Measu
     (hX_stat u₀).map_eq u₀ h hind_gap1 hW hWπ hWC hρ0 (hpt h) hH₃m
     fun p ↦ abs_mul_le_one (hgA_bar_bdd _) (hhB_past_bdd _)
   have hstep3_rhs : (∫ ω, (∫ z, H₃ (U ω, z) ∂π) ∂P) =
-      P.real ((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA) * ∫ ω, hB_past (U ω) ∂P := by
+      P.real ((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA) * ∫ ω, hB_past (U ω) ∂P := by
     have h1 : ∀ u_p, (∫ z, H₃ (u_p, z) ∂π) = (∫ z, gA_bar z ∂π) * hB_past u_p := fun u_p ↦ by
       dsimp only [H₃]; exact integral_mul_const _ _
     simp_rw [h1, integral_const_mul, ← hPEA_eq]
   rw [show (∫ ω, H₃ (U ω, iterStepFin Φ h (X u₀ ω) (Ξ_gap1 ω)) ∂P) =
       ∫ ω, gA (X u ω, Ξ_mid ω) * hB_past (U ω) ∂P from hmid_eq.symm,
     hstep3_rhs] at hstep3
-  set pAB := P.real (((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA) ∩ ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB))
-  set pA := P.real ((fun ω (i : A) ↦ X i.1 ω) ⁻¹' SA)
-  set pB := P.real ((fun ω (i : B) ↦ X i.1 ω) ⁻¹' SB)
+  set pAB := P.real (((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA) ∩ ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB))
+  set pA := P.real ((fun ω (i : A) ↦ X i.val ω) ⁻¹' SA)
+  set pB := P.real ((fun ω (i : B) ↦ X i.val ω) ⁻¹' SB)
   set mAB := ∫ ω, gA (X u ω, Ξ_mid ω) * hB_past (U ω) ∂P
   set mB := ∫ ω, hB_past (U ω) ∂P
   have hpA1 : pA ≤ 1 := (measureReal_mono (subset_univ _)).trans_eq probReal_univ

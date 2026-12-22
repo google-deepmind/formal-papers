@@ -48,6 +48,9 @@ groups equipped with their normalized Haar probability measure `Measure.addHaarP
   Society (2) **11** (1975), 147–152, DOI: `10.1112/jlms/s2-11.2.147`.
 - T. Tao, *An inverse theorem for an inequality of Kneser*, Proceedings of the Steklov Institute of
   Mathematics **303** (2018), 193–219, DOI: `10.1134/S0081543818080163`.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

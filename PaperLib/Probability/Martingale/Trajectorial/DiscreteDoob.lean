@@ -356,9 +356,10 @@ private lemma submartingale_memLp_partialSups_of_memLp
       (∀ i ≤ T, MemLp (partialSups S i) (ENNReal.ofReal p) μ) := by
   have hp_enn : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
     simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp.le
+  have hS_pos : Submartingale (fun t ω ↦ max (S t ω) 0) ℱ μ := hS.pos
   have hSj_pos : ∀ j ≤ T, MemLp (fun ω ↦ max (S j ω) 0) (ENNReal.ofReal p) μ := fun j hj ↦
-    hS.posPart.memLp_of_le hj (.of_forall fun _ ↦ le_max_right _ _) hp_enn (hmem.sup MemLp.zero)
-  exact ⟨hSj_pos, fun i hi ↦ (hS.posPart.memLp_partialSups
+    hS_pos.memLp_of_le hj (.of_forall fun _ ↦ le_max_right _ _) hp_enn (hmem.sup MemLp.zero)
+  exact ⟨hSj_pos, fun i hi ↦ (hS_pos.memLp_partialSups
     (fun _ ↦ .of_forall fun _ ↦ le_max_right _ _) hp_enn (hSj_pos i hi)).ae_eq
       (partialSups_ae_eq_posPart hS0 i).symm⟩
 
@@ -367,7 +368,8 @@ private lemma partialSups_rpow_sub_one_memLp
     {i : ℕ} (hMi : MemLp (partialSups S i) (ENNReal.ofReal p) μ) :
     MemLp (fun ω ↦ partialSups S i ω ^ (p - 1)) (ENNReal.ofReal (p / (p - 1))) μ := by
   have hp1 : 0 < p - 1 := sub_pos.mpr hp
-  have hdiv := hMi.norm_rpow_div (ENNReal.ofReal (p - 1))
+  have hdiv := hMi.norm_rpow_div (q := ENNReal.ofReal (p - 1))
+    (Or.inr (ENNReal.ofReal_ne_zero_iff.mpr hp1)) ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_ofReal hp1.le, ← ENNReal.ofReal_div_of_pos hp1] at hdiv
   refine hdiv.ae_eq (hS0.mono fun ω hω ↦ ?_)
   dsimp only
@@ -795,10 +797,11 @@ private lemma submartingale_integrable_posPart_mul_log
   intro j hj
   have hjensen := _root_.ConvexOn.map_condExp_le_univ (ℱ.le j) hφ_cvx
     hφ_cont.lowerSemicontinuous (hS.integrable T).pos_part hφ_ST
+  have hS_pos : Submartingale (fun t ω ↦ max (S t ω) 0) ℱ μ := hS.pos
   have hφ_Sj : Integrable (φ ∘ fun ω ↦ max (S j ω) 0) μ := integrable_of_le_of_le
     (hφ_cont.comp_stronglyMeasurable (((hS.stronglyMeasurable j).mono (ℱ.le j)).sup
       stronglyMeasurable_const)).aestronglyMeasurable (.of_forall fun _ ↦ (hφ_bd _).1)
-    ((hS.posPart.ae_le_condExp hj).mp (hjensen.mono fun _ hjω hle ↦
+    ((hS_pos.ae_le_condExp hj).mp (hjensen.mono fun _ hjω hle ↦
       (hg_mono (le_max_right _ _) (le_max_right _ _) (max_le_max hle le_rfl)).trans hjω))
     (integrable_const _) integrable_condExp
   refine integrable_of_le_of_le (Real.continuous_mul_log.comp_stronglyMeasurable
@@ -1003,7 +1006,7 @@ theorem exists_pos_submartingale_not_doob_l1 :
   let μ := ProbabilityTheory.bernoulliMeasure true false ⟨1 / 2, by constructor <;> norm_num⟩
   let S : ℕ → Bool → ℝ := fun n _ ↦ if n = 0 then Real.exp (-2) else Real.exp (-1)
   have hS : Submartingale S fairCoinFiltration μ := by
-    refine ⟨fun _ ↦ stronglyMeasurable_const, fun i j hij ↦ ?_, fun _ ↦ integrable_const _⟩
+    refine ⟨fun _ ↦ stronglyMeasurable_const, fun {i j} hij ↦ ?_, fun _ ↦ integrable_const _⟩
     change (fun b ↦ S i b) ≤ᵐ[μ] μ[fun b ↦ S j b | fairCoinFiltration i]
     rw [show (fun b : Bool ↦ S j b) = fun _ ↦ if j = 0 then Real.exp (-2) else Real.exp (-1)
         from rfl, condExp_const (μ := μ) (fairCoinFiltration.le i)]
@@ -1025,7 +1028,8 @@ theorem exists_pos_submartingale_not_doob_l1 :
   set e := Real.exp 1
   have he2 : 2 < e := Real.exp_one_gt_two
   rw [Real.exp_neg 1, show Real.exp (-2) = e⁻¹ ^ 2 by
-    rw [show (-2 : ℝ) = ((2 : ℕ) : ℝ) * (-1) by norm_num, Real.exp_nat_mul, Real.exp_neg]] at hle
+    rw [show (-2 : ℝ) =
+        ((2 : ℕ) : ℝ) * (-1) by norm_num, Real.exp_natCast_mul, Real.exp_neg]] at hle
   have hmul := mul_le_mul_of_nonneg_left hle
     (mul_pos (by positivity : 0 < e) (by linarith : 0 < e - 1)).le
   linarith [show e * (e - 1) * e⁻¹ = e - 1 by field_simp [he2.ne'],

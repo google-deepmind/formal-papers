@@ -208,13 +208,13 @@ private theorem exists_wellOrdered_cofinal' (M : Type*) [LinearOrder M] :
     have : y ∉ {y : M | x ≤ y} := fun h ↦ hmin y h hy
     simp only [Set.mem_ofPred_eq, not_le] at this
     exact this.trans_le hm
-  · refine (Subrelation.wf ?_ (InvImage.wf (fun c : {x | ∀ y, r y x → y < x} ↦ c.1)
+  · refine (Subrelation.wf ?_ (InvImage.wf (fun c : {x | ∀ y, r y x → y < x} ↦ c.val)
       (WellOrderingRel.isWellOrder (α := M)).wf))
     intro a b hab
-    rcases trichotomous_of r a.1 b.1 with h | h | h
+    rcases trichotomous_of r a.val b.val with h | h | h
     · exact h
     · exact absurd (Subtype.ext h ▸ hab) (lt_irrefl _)
-    · exact absurd hab (not_lt.2 (a.2 b.1 h).le)
+    · exact absurd hab (not_lt.2 (a.property b.val h).le)
 
 /-- Upper half of `good_of_crel`: a convex set lying above `x`, all of whose points are
 `CRel`-related to `x`, is good (a well-ordered sum along a cofinal well-ordered subset). -/
@@ -222,14 +222,14 @@ private theorem good_up (hG : GoodSys Good) (K : Set L) (hK : K.OrdConnected) (x
     (h : ∀ y ∈ K, x ≤ y ∧ CRel Good x y) : Good K := by
   obtain ⟨C, hC, hwf⟩ := exists_wellOrdered_cofinal' K
   let P : C → Set L := fun c ↦
-    {y | y ∈ K ∧ y ≤ (c.1 : L) ∧ ∀ c' ∈ C, c' < c.1 → (c'.1 : L) < y}
+    {y | y ∈ K ∧ y ≤ (c.val : L) ∧ ∀ c' ∈ C, c' < c.val → (c'.val : L) < y}
   have hU : (⋃ c, P c) = K := by
     ext y
     simp only [Set.mem_iUnion]
     constructor
     · rintro ⟨c, hc⟩; exact hc.1
     · intro hy
-      have hne : {c : C | (⟨y, hy⟩ : K) ≤ c.1}.Nonempty := by
+      have hne : {c : C | (⟨y, hy⟩ : K) ≤ c.val}.Nonempty := by
         obtain ⟨b, hb, hyb⟩ := hC ⟨y, hy⟩
         exact ⟨⟨b, hb⟩, hyb⟩
       obtain ⟨m, hm, hmin⟩ := WellFounded.has_min wellFounded_lt _ hne
@@ -238,12 +238,14 @@ private theorem good_up (hG : GoodSys Good) (K : Set L) (hK : K.OrdConnected) (x
       push Not at hcy
       exact hmin ⟨c', hc'⟩ (show (⟨y, hy⟩ : K) ≤ c' from hcy) hlt
   rw [← hU]
-  refine hG.wsum C P (fun c ↦ ⟨c.1.1, c.1.2, le_rfl, fun c' _ hlt ↦ hlt⟩) (fun c ↦ ?_) ?_
-  · refine (h c.1.1 c.1.2).2 _ (fun y hy ↦ Set.mem_uIcc.2 (Or.inl ⟨(h y hy.1).1, hy.2.1⟩)) ?_
+  refine hG.wsum C P (fun c ↦ ⟨c.val.val, c.val.property, le_rfl,
+    fun c' _ hlt ↦ hlt⟩) (fun c ↦ ?_) ?_
+  · refine (h c.val.val c.val.property).2 _ (fun y hy ↦ Set.mem_uIcc.2 (Or.inl ⟨(h y hy.1).1,
+    hy.2.1⟩)) ?_
     refine ⟨fun a ha b hb z hz ↦ ⟨hK.out ha.1 hb.1 hz, hz.2.trans hb.2.1,
       fun c' hc' hlt ↦ (ha.2.2 c' hc' hlt).trans_le hz.1⟩⟩
   · intro c d hcd y hy z hz
-    exact lt_of_le_of_lt hy.2.1 (hz.2.2 c.1 c.2 hcd)
+    exact lt_of_le_of_lt hy.2.1 (hz.2.2 c.val c.property hcd)
 
 omit [LinearOrder L] in
 private theorem GoodSys.dual [LinearOrder L] (hG : GoodSys Good) :

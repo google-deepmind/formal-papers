@@ -30,6 +30,11 @@ oscillatory quadratic Fresnel integrals under standard Lean axioms:
   e^{i \pi m / 4} \sqrt{\pi^m / \det A}$.
 * `MeasureTheory.fresnel_phase_sharpness_witness`: non-vacuity and phase sharpness at $m = 1$,
   $A = 1$, distinguishing $e^{i \pi / 4} \sqrt{\pi}$ from $e^{i / 4} \sqrt{\pi}$.
+
+## References
+
+* Nicola Garofalo, Alessandra Lunardi, *Schrödinger semigroups and the Hörmander hypoellipticity
+  condition*, arXiv:2406.04441 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ theorem tendsto_setIntegral_cexp_I_mul_quadratic_of_orthonormalBasis {m : ℕ}
       (𝓝 (Complex.exp (Complex.I * (Real.pi * m / 4)) * ((Real.pi ^ m / A.det).sqrt : ℂ))) := by
     convert hprod_lim using 2
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      ← Complex.exp_nat_mul, ← Complex.ofReal_prod,
+      ← Complex.exp_natCast_mul, ← Complex.ofReal_prod,
       ← Real.sqrt_prod _ fun j _ ↦ (div_pos Real.pi_pos (hlam_pos j)).le]
     congr 2
     · ring

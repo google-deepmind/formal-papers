@@ -26,6 +26,11 @@ the Reeb-invariant `(2n - 1)`-forms `Ω_a` satisfying `Ω_a = g_{n - a} • Ω_F
 determinant identity for `g_{n - 1}`, and the first-integral conservation theorem `G(g_a) = 0`.
 
 All results are proved from standard Lean axioms.
+
+## References
+
+* Ioan Bucataru, Oana Constantinescu, Georgeta Cretu, *First integrals for Finsler metrics with
+  vanishing $\chi$-curvature*, arXiv:2204.05678 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +143,7 @@ noncomputable def frolicherNijenhuisAlphaWith (σ : 𝔼 n → ℝ) (F : 𝔼 n 
     frolicherNijenhuisAlphaWith σ F x y ![v] =
       fderiv ℝ (sCurvatureWith σ F x) y v.1 -
         fderiv ℝ (Function.uncurry (distortionWith σ F)) (x, y) v := by
-  rw [frolicherNijenhuisAlphaWith, ContinuousAlternatingMap.sub_apply,
+  rw [frolicherNijenhuisAlphaWith, sub_apply,
     show ![v] = fun _ ↦ v from funext fun i ↦ by fin_cases i; rfl,
     TauCeti.differentialOneForm_apply]; rfl
 
@@ -405,8 +410,8 @@ theorem extDeriv_frolicherNijenhuisAlphaWith_eq (hU : IsOpen U) (hF : IsSmoothFi
     rw [meanBerwaldCurvature_eq_half_fderiv2_sCurvatureWith hU hF
       (hσ_cd.of_le (by simp)) hσ_pos hx hy v u, hc]; ring
   ext v; rw [fin2_eq v, TauCeti.extDeriv_apply_pair_of_differentiableAt h1_diff,
-    ContinuousAlternatingMap.add_apply, horizExtDerivVertS_apply,
-    ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply, smul_eq_mul]
+    add_apply, horizExtDerivVertS_apply,
+    smul_apply, adaptedTwoForm_apply, smul_eq_mul]
   have heval : ∀ p q : T𝔼 n,
       fderiv ℝ (fun r : T𝔼 n ↦ semiBasicOneForm (fderiv ℝ (sCurvatureWith σ F r.1) r.2) fun _ ↦ q)
           (x, y) p =
@@ -497,8 +502,8 @@ theorem lieDerivForm_sprayVector_frolicherNijenhuisAlphaWith (hU : IsOpen U)
   ext w; rw [fin1_eq w, curryLeft_apply_apply]
   change (horizExtDerivVertS σ F x y +
       (2 : ℝ) • adaptedTwoForm F (meanBerwaldCurvature F x y) x y) ![sprayVector F x y, w 0] = _
-  rw [ContinuousAlternatingMap.add_apply, horizExtDerivVertS_apply,
-    ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply, hG_vert, map_zero, zero_apply,
+  rw [add_apply, horizExtDerivVertS_apply,
+    smul_apply, adaptedTwoForm_apply, hG_vert, map_zero, zero_apply,
     show (sprayVector F x y).1 = y from rfl, meanBerwaldCurvature_apply_self_right hU hF hx hy,
     sub_zero, smul_zero, add_zero, ← hG_hor, heuler_diff (w 0).1]
   simp [eulerLagrangeSCurvatureWith, semiBasicOneForm_apply]
@@ -528,7 +533,7 @@ theorem eulerLagrangeSCurvatureWith_eq_zero_tfae (hU : IsOpen U) (hF : IsSmoothF
     ext w; rw [fin1_eq w, curryLeft_apply_apply]
     change (horizExtDerivVertS σ F x y +
         (2 : ℝ) • adaptedTwoForm F (meanBerwaldCurvature F x y) x y) ![sprayVector F x y, w 0] = 0
-    rw [h3 x hx y hy, zero_add, ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply,
+    rw [h3 x hx y hy, zero_add, smul_apply, adaptedTwoForm_apply,
       show vertCovector F x y (sprayVector F x y) = 0 by
         simp [vertCovector_apply, sprayVector_def, hF.nonlinearConn_apply_self hU hx hy],
       map_zero, zero_apply, show (sprayVector F x y).1 = y from rfl,
@@ -558,7 +563,7 @@ theorem eulerLagrangeSCurvatureWith_eq_zero_tfae (hU : IsOpen U) (hF : IsSmoothF
         filter_upwards [isOpen_compl_singleton.mem_nhds hy] with w hw
         have h0 := congrArg (fun φ ↦ φ ![(u, 0)]) (h1 x hx w hw)
         simp only [eulerLagrangeSCurvatureWith, semiBasicOneForm_apply, cons_val_zero,
-          sub_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h0
+          sub_apply, FunLike.coe_zero, Pi.zero_apply] at h0
         have hx' := DFunLike.congr_fun
           (((hS_cd (x, w) ⟨hx, hw⟩).differentiableAt (by simp)).hasFDerivAt.comp x
             (hasFDerivAt_prod_left x w)).fderiv u
@@ -736,8 +741,8 @@ theorem symplecticVolumeForm_charpoly_eq_wedge_sum (hU : IsOpen U)
       simp [(hF.2 x hx).angularTensor_apply_self_right hy u,
         meanBerwaldCurvature_apply_self_right hU hF hx hy u], smul_zero]
   rw [hLHS, wedgePow_add_rankOne_eq hn _ (dFormF F x y) (hilbertOneForm F x y) Λ hγ0, wedgePow_smul,
-    wedge_smul_right, castDeg_smul, wedgePow_add, wedge_sum_right, castDeg_sum, Finset.smul_sum,
-    Finset.smul_sum, Finset.smul_sum, Finset.smul_sum]
+    wedge_smul_right, castDeg_smul, wedgePow_add, ContinuousAlternatingMap.wedge_sum_right,
+    castDeg_sum, Finset.smul_sum, Finset.smul_sum, Finset.smul_sum, Finset.smul_sum]
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hj1 : 1 ≤ j.val + 1 := by omega
@@ -783,7 +788,7 @@ theorem invariantTopBundleForm_eq_charpolyShiftCoeff_smul (hU : IsOpen U)
   have hPQ : P = Q := Polynomial.funext fun Λ ↦ by
     have h := congrArg (fun φ ↦ φ v)
       (symplecticVolumeForm_charpoly_eq_wedge_sum hU hF hσ_cd hσ_pos hn hx hy hχ Λ)
-    simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sum_apply,
+    simp only [smul_apply, sum_apply,
       smul_eq_mul, Finset.sum_mul] at h
     change (evalRingHom Λ) P = (evalRingHom Λ) Q
     simp only [P, Q, map_sum, map_mul, map_pow, coe_evalRingHom, eval_C, eval_X]
@@ -824,7 +829,7 @@ theorem invariantTopSphereForm_eq_charpolyShiftCoeff_smul (hU : IsOpen U)
           (hF.2 x hx).angularTensor_apply_self_left hy])
       (curryLeft_wedgePow_eq_zero _ _ fun w ↦ by
         rw [extDeriv_frolicherNijenhuisAlphaWith_eq hU hF hσ_cd hσ_pos hx hy, hχ, zero_add,
-          ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply]
+          smul_apply, adaptedTwoForm_apply]
         simp [liouvilleVector_def, vertCovector_apply,
           meanBerwaldCurvature_apply_self_left hU hF hx hy]))]
     simp [liouvilleVector_def]
@@ -1052,7 +1057,7 @@ theorem lieDerivForm_reebVector_frolicherNijenhuisAlphaWith_eq_zero (hU : IsOpen
           ![sprayVector F p.1 p.2] from funext fun i ↦ by fin_cases i; rfl,
       frolicherNijenhuisAlphaWith_interior_spray hU hF hσ_cd hσ_pos hp.1 hp.2, smul_zero]; rfl
   rw [hcur0.extDeriv_eq, extDeriv_zero_apply, add_zero, hdα_all x hx y hy]
-  ext w; rw [curryLeft_apply_apply, vecCons_fin1, ContinuousAlternatingMap.smul_apply,
+  ext w; rw [curryLeft_apply_apply, vecCons_fin1, smul_apply,
     adaptedTwoForm_apply, show vertCovector F x y (reebVector F x y) = 0 by
       simp [reebVector_def, vertCovector_apply, sprayVector_def,
         hF.nonlinearConn_apply_self hU hx hy],
@@ -1150,7 +1155,7 @@ theorem lieDerivForm_reebVector_invariantTopSphereForm_eq_zero (hU : IsOpen U)
           rw [hilbertTwoForm_eq_adaptedTwoForm hU hF hx hy, adaptedTwoForm_apply]
           simp [vertCovector_apply, (hF.2 x hx).angularTensor_apply_self_left hy])
         (curryLeft_wedgePow_eq_zero _ _ fun w ↦ by
-          rw [hdα_at, ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply]
+          rw [hdα_at, smul_apply, adaptedTwoForm_apply]
           simp [vertCovector_apply, meanBerwaldCurvature_apply_self_left hU hF hx hy]))
       (2 * (m + 1) - 1) (by omega)
   have hcur_eq : (fun p : T𝔼 (m + 1) ↦ (c • castDeg hdeg ((hilbertOneForm F p.1 p.2).wedge
@@ -1174,7 +1179,7 @@ theorem lieDerivForm_reebVector_invariantTopSphereForm_eq_zero (hU : IsOpen U)
           simp [reebVector_def, sprayVector_def,
             (hF.2 p.1 hp.1).angularTensor_apply_self_right hp.2])
         (curryLeft_wedgePow_eq_zero _ _ fun w ↦ by
-          rw [hdα_p, ContinuousAlternatingMap.smul_apply, adaptedTwoForm_apply, hRv,
+          rw [hdα_p, smul_apply, adaptedTwoForm_apply, hRv,
             map_zero, zero_apply, zero_sub, smul_eq_mul]
           simp [reebVector_def, sprayVector_def,
             meanBerwaldCurvature_apply_self_right hU hF hp.1 hp.2])
@@ -1275,8 +1280,8 @@ theorem fderiv_firstIntegralCharpolyCoeff_sprayVector_eq_zero (hU : IsOpen U)
           contactVolumeForm F x y +
         firstIntegralCharpolyCoeff F x y a • TauCeti.lieDerivForm (fun p ↦ reebVector F p.1 p.2)
           (fun p ↦ contactVolumeForm F p.1 p.2) (x, y) := by
-      ext w; rw [TauCeti.lieDerivForm_apply, ContinuousAlternatingMap.add_apply,
-        ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+      ext w; rw [TauCeti.lieDerivForm_apply, add_apply,
+        smul_apply, smul_apply,
         TauCeti.lieDerivForm_apply]
       have hf := ((hga_cd.differentiableAt (by simp)).hasFDerivAt.smul
         (hΩn_cd.differentiableAt (by simp)).hasFDerivAt).fderiv
@@ -1285,7 +1290,7 @@ theorem fderiv_firstIntegralCharpolyCoeff_sprayVector_eq_zero (hU : IsOpen U)
           (fun p : T𝔼 n ↦ firstIntegralCharpolyCoeff F p.1 p.2 a) •
             (fun p : T𝔼 n ↦ contactVolumeForm F p.1 p.2) from rfl, hf]
       simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-        ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+        smul_eq_mul]
       rw [mul_add, Finset.mul_sum]; ring
     have hL_Ωb : TauCeti.lieDerivForm (fun p ↦ reebVector F p.1 p.2)
         (fun p ↦ firstIntegralCharpolyCoeff F p.1 p.2 a • contactVolumeForm F p.1 p.2) (x, y) =

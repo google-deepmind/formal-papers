@@ -148,8 +148,8 @@ theorem leftCosetRep_apply_smul (g : G) (m : LeftCosetModule (⊤ : Submonoid G)
     (q : HeckeCoset (⊤ : Submonoid G) ⊥ K) :
     leftCosetRep K k g m (g • q) = m q := by
   induction m using Finsupp.induction_linear with
-  | zero => simp only [map_zero, Finsupp.zero_apply]
-  | add m₁ m₂ hm₁ hm₂ => simp only [map_add, Finsupp.add_apply, hm₁, hm₂]
+  | zero => simp only [map_zero, zero_apply]
+  | add m₁ m₂ hm₁ hm₂ => simp only [map_add, add_apply, hm₁, hm₂]
   | single q' c =>
     classical
     rw [leftCosetRep_single, Finsupp.single_apply, Finsupp.single_apply,
@@ -217,16 +217,18 @@ permutation representation `leftCosetRep K.toSubgroup k` is smooth. -/
 theorem isSmooth_leftCosetRep [TopologicalSpace G] [IsTopologicalGroup G]
     (K : OpenSubgroup G) (k : Type*) [Semiring k] :
     (leftCosetRep K.toSubgroup k).IsSmooth := by
-  rw [isSmooth_iff]; intro m
+  rw [isSmooth_iff_exists_openSubgroup]; intro m
   induction m using Finsupp.induction_linear with
   | zero => exact ⟨⊤, fun _ _ ↦ map_zero _⟩
   | add m₁ m₂ hm₁ hm₂ =>
     obtain ⟨U₁, hU₁⟩ := hm₁; obtain ⟨U₂, hU₂⟩ := hm₂
-    exact ⟨U₁ ⊓ U₂, fun g hg ↦ by rw [map_add, hU₁ g hg.1, hU₂ g hg.2]⟩
+    exact ⟨U₁ ⊓ U₂, fun g hg ↦ by
+      rw [mem_stabilizer, map_add, mem_stabilizer.mp (hU₁ hg.1), mem_stabilizer.mp (hU₂ hg.2)]⟩
   | single q c =>
     refine ⟨K.comap (MulAut.conj (q.rep : G)⁻¹)
       (IsTopologicalGroup.continuous_conj (q.rep : G)⁻¹), fun g hg ↦ ?_⟩
-    rw [leftCosetRep_single]; refine congrArg (fun x ↦ Finsupp.single x c) ?_
+    rw [mem_stabilizer, leftCosetRep_single]
+    refine congrArg (fun x ↦ Finsupp.single x c) ?_
     conv_rhs => rw [← HeckeCoset.mk_rep q]
     rw [HeckeCoset.smul_topBot_def, HeckeCoset.mk_bot_eq_mk_bot]
     have hconj : (q.rep : G)⁻¹ * g * (q.rep : G) ∈ K := by
@@ -281,17 +283,17 @@ variable {G : Type*} [Group G] {K : Subgroup G} {k : Type*} [CommRing k]
 
 private theorem apply_mk_rep_eq_of_mem_invariants (ρ : Representation k G V)
     (v : invariants (ρ.comp K.subtype)) (y : (⊤ : Submonoid G)) :
-    ρ ((HeckeCoset.mk ⊥ K y).rep : G) v.1 = ρ (y : G) v.1 := by
+    ρ ((HeckeCoset.mk ⊥ K y).rep : G) v.val = ρ (y : G) v.val := by
   have hmem : (((HeckeCoset.mk ⊥ K y).rep : G))⁻¹ * (y : G) ∈ K :=
     HeckeCoset.inv_rep_mul_mem (H := K) y
   have hEq : (y : G) = ((HeckeCoset.mk ⊥ K y).rep : G) *
       ((((HeckeCoset.mk ⊥ K y).rep : G))⁻¹ * (y : G)) := by simp only [mul_inv_cancel_left]
   calc
-    ρ ((HeckeCoset.mk ⊥ K y).rep : G) v.1 =
+    ρ ((HeckeCoset.mk ⊥ K y).rep : G) v.val =
         ρ ((HeckeCoset.mk ⊥ K y).rep : G)
-          (ρ ((((HeckeCoset.mk ⊥ K y).rep : G))⁻¹ * (y : G)) v.1) :=
-      congrArg (ρ _) (v.2 ⟨_, hmem⟩).symm
-    _ = ρ (y : G) v.1 := by rw [← mul_apply_eq_comp, ← map_mul, ← hEq]
+          (ρ ((((HeckeCoset.mk ⊥ K y).rep : G))⁻¹ * (y : G)) v.val) :=
+      congrArg (ρ _) (v.property ⟨_, hmem⟩).symm
+    _ = ρ (y : G) v.val := by rw [← mul_apply_eq_comp, ← map_mul, ← hEq]
 
 /-- The Frobenius evaluation `k`-linear isomorphism `Hom_G(k[G / K], V) ≃ₗ[k] V^K`, sending a
 `G`-equivariant map `Φ` to `Φ (Finsupp.single 1 1)` with inverse `v ↦ ([y K] ↦ ρ y v)`. -/
@@ -299,11 +301,11 @@ noncomputable def leftCosetHomEquiv (ρ : Representation k G V) :
     IntertwiningMap (leftCosetRep K k) ρ ≃ₗ[k] invariants (ρ.comp K.subtype) where
   toFun Φ :=
     ⟨Φ (Finsupp.single 1 1), fun x ↦ by
-      change ρ x.1 (Φ (Finsupp.single 1 1)) = Φ (Finsupp.single 1 1)
-      rw [← IntertwiningMap.isIntertwining _ _ Φ x.1, leftCosetRep_single_one_of_mem x.2]⟩
+      change ρ x.val (Φ (Finsupp.single 1 1)) = Φ (Finsupp.single 1 1)
+      rw [← IntertwiningMap.isIntertwining _ _ Φ x.val, leftCosetRep_single_one_of_mem x.property]⟩
   invFun v :=
     { toLinearMap := Finsupp.linearCombination k fun q : HeckeCoset (⊤ : Submonoid G) ⊥ K ↦
-        ρ (q.rep : G) v.1
+        ρ (q.rep : G) v.val
       isIntertwining' g := by
         refine Finsupp.lhom_ext' fun q ↦ LinearMap.ext_ring ?_
         simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, leftCosetRep_single,
@@ -337,7 +339,7 @@ theorem leftCosetHomEquiv_symm_apply (ρ : Representation k G V)
     (v : invariants (ρ.comp K.subtype)) (m : LeftCosetModule (⊤ : Submonoid G) K k) :
     (leftCosetHomEquiv ρ).symm v m =
       Finsupp.linearCombination k
-        (fun q : HeckeCoset (⊤ : Submonoid G) ⊥ K ↦ ρ (q.rep : G) v.1) m := (rfl)
+        (fun q : HeckeCoset (⊤ : Submonoid G) ⊥ K ↦ ρ (q.rep : G) v.val) m := (rfl)
 
 /-- Evaluating the inverse Frobenius map `(leftCosetHomEquiv ρ).symm v` on an explicit left-coset
 basis element `Finsupp.single (HeckeCoset.mk ⊥ K y) c` yields `c • ρ y v`. -/
@@ -345,7 +347,7 @@ basis element `Finsupp.single (HeckeCoset.mk ⊥ K y) c` yields `c • ρ y v`. 
 theorem leftCosetHomEquiv_symm_single_mk (ρ : Representation k G V)
     (v : invariants (ρ.comp K.subtype)) (y : (⊤ : Submonoid G)) (c : k) :
     (leftCosetHomEquiv ρ).symm v (Finsupp.single (HeckeCoset.mk ⊥ K y) c) =
-      c • ρ (y : G) v.1 := by
+      c • ρ (y : G) v.val := by
   rw [leftCosetHomEquiv_symm_apply, Finsupp.linearCombination_single,
     apply_mk_rep_eq_of_mem_invariants]
 
@@ -473,7 +475,7 @@ theorem coe_hecke_single_smul_invariants {ρ : Representation k G V}
     (D : HeckeCoset (⊤ : Submonoid G) K K) (a : k) (v : invariants (ρ.comp K.subtype)) :
     ((HeckeCosetModule.single k D a • v : invariants (ρ.comp K.subtype)) : V) =
       a • ∑ q ∈ HeckeCoset.smulOrbit K D.rep (1 : HeckeCoset (⊤ : Submonoid G) ⊥ K).rep,
-        ρ (q.rep : G) v.1 := by
+        ρ (q.rep : G) v.val := by
   rw [hecke_smul_invariants_def, coe_leftCosetHomEquiv_apply, IntertwiningMap.hecke_smul_apply,
     LeftCosetModule.single_smul_single, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
@@ -486,7 +488,7 @@ theorem coe_hecke_single_smul_invariants_decomp {ρ : Representation k G V}
     (D : HeckeCoset (⊤ : Submonoid G) K K) (v : invariants (ρ.comp K.subtype)) :
     ((HeckeCosetModule.single k D 1 • v : invariants (ρ.comp K.subtype)) : V) =
       ∑ i : DoubleCoset.DecompQuotient K K (D.rep : G),
-        ρ ((i.out : G) * (D.rep : G)) v.1 := by
+        ρ ((i.out : G) * (D.rep : G)) v.val := by
   classical
   have hmk1 : HeckeCoset.mk ⊥ K ((1 : HeckeCoset (⊤ : Submonoid G) ⊥ K).rep) =
       HeckeCoset.mk ⊥ K ⟨1, Submonoid.mem_top 1⟩ :=
@@ -496,7 +498,7 @@ theorem coe_hecke_single_smul_invariants_decomp {ρ : Representation k G V}
     Finset.sum_image (fun _ _ _ _ heq ↦ HeckeCoset.smulOrbit_map_injective D.rep _ heq)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_; dsimp only
   rw [apply_mk_rep_eq_of_mem_invariants]
-  change ρ (1 * (i.out : G) * (D.rep : G)) v.1 = _; rw [one_mul]
+  change ρ (1 * (i.out : G) * (D.rep : G)) v.val = _; rw [one_mul]
 
 /-- Restriction of a `G`-intertwining map `f : IntertwiningMap ρ σ` to `K`-invariants is
 `𝕋 (⊤ : Submonoid G) K k`-linear. -/
@@ -504,10 +506,10 @@ noncomputable def IntertwiningMap.invariantsHeckeLinearMap
     {ρ : Representation k G V} {σ : Representation k G W} (f : IntertwiningMap ρ σ) :
     invariants (ρ.comp K.subtype) →ₗ[𝕋 (⊤ : Submonoid G) K k]
       invariants (σ.comp K.subtype) where
-  toFun v := ⟨f v.1, fun x ↦ by
-    change σ x.1 (f v.1) = f v.1
-    rw [← IntertwiningMap.isIntertwining _ _ f x.1]; exact congrArg f (v.2 x)⟩
-  map_add' u v := Subtype.ext (map_add f u.1 v.1)
+  toFun v := ⟨f v.val, fun x ↦ by
+    change σ x.val (f v.val) = f v.val
+    rw [← IntertwiningMap.isIntertwining _ _ f x.val]; exact congrArg f (v.property x)⟩
+  map_add' u v := Subtype.ext (map_add f u.val v.val)
   map_smul' h v := Subtype.ext <| by
     simp only [RingHom.id_apply, hecke_smul_invariants_def, coe_leftCosetHomEquiv_apply,
       IntertwiningMap.hecke_smul_apply]
@@ -523,7 +525,7 @@ noncomputable def IntertwiningMap.invariantsHeckeLinearMap
 @[simp, grind =]
 theorem IntertwiningMap.coe_invariantsHeckeLinearMap_apply {ρ : Representation k G V}
     {σ : Representation k G W} (f : IntertwiningMap ρ σ) (v : invariants (ρ.comp K.subtype)) :
-    (f.invariantsHeckeLinearMap (K := K) v : W) = f v.1 := (rfl)
+    (f.invariantsHeckeLinearMap (K := K) v : W) = f v.val := (rfl)
 
 /-- The identity intertwining map induces the identity Hecke-linear map on `K`-invariants. -/
 @[simp]
@@ -550,8 +552,8 @@ noncomputable def Equiv.invariantsHeckeLinearEquiv
   LinearEquiv.ofLinearMap
     (e.toIntertwiningMap.invariantsHeckeLinearMap (K := K))
     (e.symm.toIntertwiningMap.invariantsHeckeLinearMap (K := K))
-    (LinearMap.ext fun y ↦ Subtype.ext (e.apply_symm_apply y.1))
-    (LinearMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply x.1))
+    (LinearMap.ext fun y ↦ Subtype.ext (e.apply_symm_apply y.val))
+    (LinearMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply x.val))
 
 /-- Underlying Hecke-linear map of `e.invariantsHeckeLinearEquiv`. -/
 theorem Equiv.invariantsHeckeLinearEquiv_def {ρ : Representation k G V}
@@ -563,13 +565,13 @@ theorem Equiv.invariantsHeckeLinearEquiv_def {ρ : Representation k G V}
 @[simp, grind =]
 theorem Equiv.coe_invariantsHeckeLinearEquiv_apply {ρ : Representation k G V}
     {σ : Representation k G W} (e : ρ.Equiv σ) (v : invariants (ρ.comp K.subtype)) :
-    (e.invariantsHeckeLinearEquiv (K := K) v : W) = e v.1 := (rfl)
+    (e.invariantsHeckeLinearEquiv (K := K) v : W) = e v.val := (rfl)
 
 /-- Underlying vector of `(e.invariantsHeckeLinearEquiv).symm w` is `e.symm w`. -/
 @[simp, grind =]
 theorem Equiv.coe_invariantsHeckeLinearEquiv_symm_apply {ρ : Representation k G V}
     {σ : Representation k G W} (e : ρ.Equiv σ) (w : invariants (σ.comp K.subtype)) :
-    ((e.invariantsHeckeLinearEquiv (K := K)).symm w : V) = e.symm w.1 := (rfl)
+    ((e.invariantsHeckeLinearEquiv (K := K)).symm w : V) = e.symm w.val := (rfl)
 
 private theorem coeff_eq_of_mem_leftCoset_invariants
     {m : LeftCosetModule (⊤ : Submonoid G) K k}
@@ -614,7 +616,7 @@ private theorem exists_hecke_of_mem_leftCoset_invariants
       rw [Finset.sum_insert hDs, MulOpposite.op_add, LeftCosetModule.add_smul, ih,
         Finset.sum_insert hDs, LeftCosetModule.single_smul_single]
       simp only [one_mul]
-  rw [hsum, Finsupp.finsetSum_apply]
+  rw [hsum, sum_apply]
   set Dq : HeckeCoset (⊤ : Submonoid G) K K := proj q
   have hmk1 : HeckeCoset.mk ⊥ K ((1 : HeckeCoset (⊤ : Submonoid G) ⊥ K).rep) =
       HeckeCoset.mk ⊥ K ⟨1, Submonoid.mem_top 1⟩ :=
@@ -639,7 +641,7 @@ private theorem exists_hecke_of_mem_leftCoset_invariants
         LeftCosetModule (⊤ : Submonoid G) K k) q =
       if q ∈ HeckeCoset.smulOrbit K D.rep (1 : HeckeCoset (⊤ : Submonoid G) ⊥ K).rep then
         m (HeckeCoset.mk ⊥ K D.rep) else 0 := fun D ↦ by
-    rw [Finsupp.finsetSum_apply]; simp only [Finsupp.single_apply]; rw [Finset.sum_ite_eq']
+    rw [sum_apply]; simp only [Finsupp.single_apply]; rw [Finset.sum_ite_eq]
   simp_rw [hterm]
   by_cases hDqS : Dq ∈ S
   · rw [Finset.sum_eq_single Dq (fun D _ hne ↦ ite_eq_right (hdisj D hne))
@@ -670,7 +672,7 @@ noncomputable def heckeOpAlgEquivEnd :
       LeftCosetModule.eq_of_smul_eq_smul fun m ↦ DFunLike.congr_fun hxy m,
      fun Φ ↦ by
       obtain ⟨h, hh⟩ := exists_hecke_of_mem_leftCoset_invariants
-        (leftCosetHomEquiv (leftCosetRep K k) Φ).2
+        (leftCosetHomEquiv (leftCosetRep K k) Φ).property
       exact ⟨MulOpposite.op h, (leftCosetHomEquiv (leftCosetRep K k)).injective (Subtype.ext hh)⟩⟩
 
 /-- Unfolding `heckeOpAlgEquivEnd x` as `leftCosetRightHecke x.unop`. -/
@@ -710,11 +712,11 @@ noncomputable def heckeEquivLeftCosetInvariants :
           ((heval h₁).trans (heq.trans (heval h₂).symm))
       exact LeftCosetModule.eq_of_smul_eq_smul fun m ↦ DFunLike.congr_fun hΦ m,
      fun v ↦ by
-      obtain ⟨h, hh⟩ := exists_hecke_of_mem_leftCoset_invariants v.2
+      obtain ⟨h, hh⟩ := exists_hecke_of_mem_leftCoset_invariants v.property
       refine ⟨h, Subtype.ext ?_⟩
       change (leftCosetHomEquiv (leftCosetRep K k)
         (h • (leftCosetHomEquiv (leftCosetRep K k)).symm leftCosetSingleOneInvariant) :
-          LeftCosetModule (⊤ : Submonoid G) K k) = v.1
+          LeftCosetModule (⊤ : Submonoid G) K k) = v.val
       rw [leftCosetHomEquiv_symm_singleOne, coe_leftCosetHomEquiv_apply,
         IntertwiningMap.hecke_smul_apply, IntertwiningMap.id_apply]
       exact hh⟩

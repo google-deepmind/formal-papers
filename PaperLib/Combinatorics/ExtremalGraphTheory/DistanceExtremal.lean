@@ -68,6 +68,11 @@ Bollobás–Tyomkyn (2012) and Tyomkyn–Uzzell (2013):
   `SimpleGraph.distExtremalNumber_one_four_top_fin_three`,
   `SimpleGraph.card_edgeFinset_distGraph_three_doubleBroom_two_three`,
   `SimpleGraph.not_cliqueFree_distGraph_two_doubleBroom_three_zero`
+
+## References
+
+* Zhen He, Nika Salia, Casey Tompkins, Xiutao Zhu, *Turán-Type Extremal Results for Distance-$k$
+  Graphs*, arXiv:2604.28060 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,7 +208,7 @@ theorem lt_distExtremalNumber_iff {k : ℕ} [Fintype V] (H : SimpleGraph W) (m :
     by_cases hne : S.Nonempty
     · obtain ⟨a, ⟨G, inst, hfree, rfl⟩, ha⟩ := (lt_csSup_iff hbdd hne).mp hlt
       exact ⟨G, inst, hfree, ha⟩
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty] at hlt
+    · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty] at hlt
       exact (Nat.not_lt_zero m hlt).elim
   · rintro ⟨G, inst, hfree, hlt⟩
     exact hlt.trans_le (le_csSup hbdd ⟨G, inst, hfree, rfl⟩)
@@ -587,10 +592,10 @@ theorem distGraph_three_doubleBroom_adj {a b : ℕ} {u v : Fin 2 ⊕ Fin a ⊕ F
 theorem distGraph_doubleBroom_cliqueFree {k a b : ℕ} (hk : 3 ≤ k) :
     ((doubleBroom k a b).distGraph k).CliqueFree 3 := by
   intro s hs
-  obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := Finset.card_eq_three.mp hs.2
-  have h1 : ((doubleBroom k a b).distGraph k).Adj u v := hs.1 (by simp) (by simp) huv
-  have h2 : ((doubleBroom k a b).distGraph k).Adj u w := hs.1 (by simp) (by simp) huw
-  have h3 : ((doubleBroom k a b).distGraph k).Adj v w := hs.1 (by simp) (by simp) hvw
+  obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := Finset.card_eq_three.mp hs.card_eq
+  have h1 : ((doubleBroom k a b).distGraph k).Adj u v := hs.isClique (by simp) (by simp) huv
+  have h2 : ((doubleBroom k a b).distGraph k).Adj u w := hs.isClique (by simp) (by simp) huw
+  have h3 : ((doubleBroom k a b).distGraph k).Adj v w := hs.isClique (by simp) (by simp) hvw
   rw [distGraph_doubleBroom_adj hk] at h1 h2 h3
   rcases u with _ | _ | _ <;> rcases v with _ | _ | _ <;> rcases w with _ | _ | _ <;>
     simp at h1 h2 h3

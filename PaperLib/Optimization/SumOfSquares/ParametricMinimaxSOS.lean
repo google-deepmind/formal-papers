@@ -69,6 +69,12 @@ function:
 - `Optimization.SumOfSquares.parametricQuadraticPOPFin1`,
   `Optimization.SumOfSquares.isBoundedDegreeSOSLowerBound_parametricQuadraticPOPFin1`,
   `Optimization.SumOfSquares.not_isBoundedDegreeSOSLowerBound_parametricQuadraticPOPFin1`.
+
+## References
+
+* Shucheng Kang, Yuxiao Chen, Heng Yang, Marco Pavone, *Verification and Synthesis of Robust
+  Control Barrier Functions: Multilevel Polynomial Optimization and Semidefinite Relaxation*,
+  arXiv:2303.10081 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,10 +392,10 @@ private lemma exists_boundedDegree_decomp_of_mem_jointQuadraticModule
     refine ⟨max ν₁ ν₂, σ₀₁ + σ₀₂, σIneq₁ + σIneq₂, μEq₁ + μEq₂,
       (hσ₀₁.mono (le_max_left _ _)).add (hσ₀₂.mono (le_max_right _ _)),
       fun j ↦ ?_, fun i ↦ ?_, ?_⟩
-    · rw [Finsupp.add_apply]
+    · rw [add_apply]
       exact ((hσIneq₁ j).mono (Nat.sub_le_sub_right (le_max_left _ _) _)).add
         ((hσIneq₂ j).mono (Nat.sub_le_sub_right (le_max_right _ _) _))
-    · rw [Finsupp.add_apply]
+    · rw [add_apply]
       exact (totalDegree_add _ _).trans (max_le
         ((hμEq₁ i).trans (Nat.mul_le_mul_left 2 (Nat.sub_le_sub_right (le_max_left _ _) _)))
         ((hμEq₂ i).trans (Nat.mul_le_mul_left 2 (Nat.sub_le_sub_right (le_max_right _ _) _))))
@@ -658,9 +664,9 @@ private lemma measurable_and_integrable_fiberInf_toReal
       ext θ; by_cases hθ : θ ∈ P.paramSet <;> simp [hθ, hV_off]
     rw [hsplit]
     let Idx := {θ : τ → ℝ // θ ∈ P.paramSet ∧ c < V θ}
-    have hopen_pt (p : Idx) : ∃ W : Set (τ → ℝ), IsOpen W ∧ p.1 ∈ W ∧
+    have hopen_pt (p : Idx) : ∃ W : Set (τ → ℝ), IsOpen W ∧ p.val ∈ W ∧
         ∀ η ∈ W, η ∈ P.paramSet → c < V η := by
-      have hnhds := hlsc p.1 p.2.1 c p.2.2
+      have hnhds := hlsc p.val p.property.1 c p.property.2
       rw [nhdsWithin, Filter.eventually_inf_principal, eventually_nhds_iff] at hnhds
       obtain ⟨W, hW_sub, hW_open, hp_W⟩ := hnhds
       exact ⟨W, hW_open, hp_W, fun η hηW hηΘ ↦ hW_sub η hηW hηΘ⟩

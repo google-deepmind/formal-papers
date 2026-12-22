@@ -51,6 +51,8 @@ and $\sum_{i \ge 0} (-1)^i c_{2i+1}(n) / (2i + 1) = (4 / \pi) \sum_{d \mid n,\, 
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory* (1995), Cambridge
   Studies in Advanced Mathematics **46**, Cambridge University Press, Cambridge, Chapter II.4,
   ISBN `0-521-41261-7`.
+* Hartosh Singh Bal, *Constancy of an Infinite Cyclotomic Product via Ramanujan Sums*,
+  arXiv:2511.16975 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

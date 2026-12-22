@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -48,6 +49,11 @@ positive/negative witnesses.
   `Complex.isTypicallyReal_add_cube`, `Complex.not_isTypicallyReal_neg_id`,
   `Complex.not_isTypicallyReal_const`, `Complex.mapsTo_semidisc_rhp_id`,
   `Complex.not_mapsTo_semidisc_rhp_neg_id`: positive, non-univalent, and negative witnesses.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,8 +248,8 @@ theorem conj_map_of_differentiableOn_of_mem_Ioo_im_eq_zero {f : ℂ → ℂ}
     simp only [g, Function.comp_apply, Complex.conj_ofReal]
     exact Complex.conj_eq_iff_im.mpr (hreal x hx_ioo)
   have heq : Set.EqOn g f (Metric.ball 0 1) :=
-    hg_an.eqOn_of_preconnected_of_frequently_eq hf_an (convex_ball (0 : ℂ) 1).isPreconnected
-      (mem_ball_self one_pos) hfreq
+    AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq hg_an hf_an
+      (convex_ball (0 : ℂ) 1).isPreconnected (mem_ball_self one_pos) hfreq
   intro z hz
   have hgz := heq (conj_mem_ball_zero_one hz)
   simpa [g] using hgz.symm

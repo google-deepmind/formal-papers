@@ -59,6 +59,12 @@ Walsh transforms of a class of Gold type functions*, Finite Fields Appl. 50 (201
   `FiniteField.walshTransform_goldBinom_one_three_one_galoisField_two_four`,
   `FiniteField.exists_walshTransform_goldBinom_case1_two_galoisField_two_four`,
   `FiniteField.exists_pow_two_pow_add_one_eq_galoisField_two_four`
+
+## References
+
+* Kirpa Garg, Sartaj Ul Hasan, Pantelimon Stanica, *The differential properties of certain
+  permutation polynomials over finite fields*, arXiv:2310.20205 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -199,7 +205,7 @@ private lemma exists_pow_two_pow_eq_and_trace_mul_eq_one {K : Type*} [Field K] [
   obtain ⟨y, hy⟩ := FiniteField.trace_surjective (K := ZMod 2) (L := E) (1 : ZMod 2)
   let zE : E := y * w⁻¹
   have hz_pow : (zE : K) ^ (2 ^ d) = (zE : K) :=
-    (mem_frobeniusPow_zmod_iff (K := K) (p := 2) (m := d)).mp zE.2
+    (mem_frobeniusPow_zmod_iff (K := K) (p := 2) (m := d)).mp zE.property
   refine ⟨(zE : K), hz_pow, ?_⟩
   apply FaithfulSMul.algebraMap_injective (ZMod 2) K
   calc algebraMap (ZMod 2) K (Algebra.trace (ZMod 2) K (α * (zE : K)))
@@ -380,11 +386,11 @@ private lemma walshTransform_goldBinom_eq_zero_of_exists_ker {K : Type*} [Field 
         change goldBinomLin k a b (x + y) = 0; rw [goldBinomLin_add, hx, hy, add_zero]
       neg_mem' := fun {x} hx ↦ by change goldBinomLin k a b (-x) = 0; rwa [CharTwo.neg_eq] }
   let g : W →+ ZMod 2 :=
-    { toFun := fun z ↦ goldBinomTraceForm a b 1 z.1 + Algebra.trace (ZMod 2) K (α * z.1)
+    { toFun := fun z ↦ goldBinomTraceForm a b 1 z.val + Algebra.trace (ZMod 2) K (α * z.val)
       map_zero' := by simp [zero_pow (Nat.succ_ne_zero _)]
       map_add' := fun z₁ z₂ ↦ by
-        have hpol := trace_polar_goldBinom (a := a) (b := b) hcard hk z₁.1 z₂.1
-        have hLz₂ : goldBinomLin k a b z₂.1 = 0 := z₂.2
+        have hpol := trace_polar_goldBinom (a := a) (b := b) hcard hk z₁.val z₂.val
+        have hLz₂ : goldBinomLin k a b z₂.val = 0 := z₂.property
         rw [hLz₂, mul_zero, map_zero, add_assoc] at hpol
         rw [AddSubgroup.coe_add, CharTwo.add_eq_zero.mp hpol, mul_add, map_add]
         ring }
@@ -1320,7 +1326,7 @@ theorem exists_pow_two_pow_add_one_eq_and_walshTransform_eq
     simpa only [Polynomial.eval_pow, Polynomial.eval_X] using hβE
   set β : K := (βE : K)
   have hβ_pow : β ^ (2 ^ d₁) = β :=
-    (mem_frobeniusPow_zmod_iff (K := K) (p := 2) (m := d₁)).mp βE.2
+    (mem_frobeniusPow_zmod_iff (K := K) (p := 2) (m := d₁)).mp βE.property
   have hβ_eq_u : β ^ (2 ^ a + 1) = u := congrArg Subtype.val hβE_pow
   have hβ0 : β ≠ 0 := fun h0 ↦ by
     rw [h0, zero_pow (Nat.succ_ne_zero _)] at hβ_eq_u; exact hu0 hβ_eq_u.symm

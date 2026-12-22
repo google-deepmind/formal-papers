@@ -65,6 +65,11 @@ points, witnessing sharpness of the even-order hypothesis).
   `Configuration.baerThirteenPolarity`,
   `Configuration.not_exists_line_forall_isAbsolutePoint_baerThirteenPolarity`:
   `[Nontrivial]` even-order (`q = 2`) and odd-order (`q = 3`) cyclic polarity witnesses.
+
+## References
+
+* Boris Alexeev, Dustin G. Mixon, *Forbidden Sidon subsets of perfect difference sets, featuring
+  a human-assisted proof*, arXiv:2510.19804 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +103,7 @@ theorem even_natCard_of_forall_ne {α : Type*} [Finite α] {f : α → α}
     (hf : Function.Involutive f) (hne : ∀ x, f x ≠ x) :
     Even (Nat.card α) := by
   rw [hf.even_natCard_iff_even_fixedPoints]
-  let _ : IsEmpty {x : α // f x = x} := ⟨fun x ↦ hne x.1 x.2⟩
+  let _ : IsEmpty {x : α // f x = x} := ⟨fun x ↦ hne x.val x.property⟩
   rw [Nat.card_of_isEmpty]
   exact Even.zero
 
@@ -137,7 +142,7 @@ theorem IsPolarity.card_absolutePoints_on_line_eq_one [PartialLinear P L]
     {π : Iso P L (Dual L) (Dual P)} (hπ : IsPolarity π) {l : L} (hl : IsAbsoluteLine π l) :
     Nat.card {p : P // p ∈ l ∧ IsAbsolutePoint π p} = 1 := by
   obtain ⟨p₀, hp₀, huniq⟩ := hπ.existsUnique_absolutePoint_mem hl
-  exact Nat.card_eq_one_iff_exists.mpr ⟨⟨p₀, hp₀⟩, fun q ↦ Subtype.ext (huniq q.1 q.2)⟩
+  exact Nat.card_eq_one_iff_exists.mpr ⟨⟨p₀, hp₀⟩, fun q ↦ Subtype.ext (huniq q.val q.property)⟩
 
 /-- Partition of the points on a line `l` into absolute and non-absolute points with respect to a
 correlation `π` when `P` is finite. -/
@@ -147,14 +152,14 @@ theorem card_absolutePoints_add_card_nonAbsolutePoints_on_line [Finite P]
       Nat.card {p : P // p ∈ l ∧ ¬ IsAbsolutePoint π p} = pointCount P l := by
   classical
   have h1 : Nat.card {p : P // p ∈ l ∧ IsAbsolutePoint π p} =
-      Nat.card {p : {q : P // q ∈ l} // IsAbsolutePoint π p.1} :=
+      Nat.card {p : {q : P // q ∈ l} // IsAbsolutePoint π p.val} :=
     Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ l) (IsAbsolutePoint π)).symm
   have h2 : Nat.card {p : P // p ∈ l ∧ ¬ IsAbsolutePoint π p} =
-      Nat.card {p : {q : P // q ∈ l} // ¬ IsAbsolutePoint π p.1} :=
+      Nat.card {p : {q : P // q ∈ l} // ¬ IsAbsolutePoint π p.val} :=
     Nat.card_congr
       (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ l) (fun p ↦ ¬ IsAbsolutePoint π p)).symm
   rw [h1, h2, ← Nat.card_sum, pointCount]
-  exact Nat.card_congr (Equiv.sumCompl (fun p : {q : P // q ∈ l} ↦ IsAbsolutePoint π p.1))
+  exact Nat.card_congr (Equiv.sumCompl (fun p : {q : P // q ∈ l} ↦ IsAbsolutePoint π p.val))
 
 end GeneralPolarity
 
@@ -168,42 +173,42 @@ polar line `Dual.ofDual (π.pointEquiv p.1)` defines a map `{q : P // q ∈ l} �
 noncomputable def IsPolarity.nonAbsoluteLineInvolution {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l) (p : {q : P // q ∈ l}) :
     {q : P // q ∈ l} :=
-  ⟨HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.2),
-    (HasPoints.mkPoint_ax (hπ.ne_polar_of_not_isAbsoluteLine hl p.2)).1⟩
+  ⟨HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.property),
+    (HasPoints.mkPoint_ax (hπ.ne_polar_of_not_isAbsoluteLine hl p.property)).1⟩
 
 /-- Definitional unfolding of `Configuration.IsPolarity.nonAbsoluteLineInvolution`. -/
 lemma IsPolarity.nonAbsoluteLineInvolution_def {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l) (p : {q : P // q ∈ l}) :
     hπ.nonAbsoluteLineInvolution hl p =
-      ⟨HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.2),
-        (HasPoints.mkPoint_ax (hπ.ne_polar_of_not_isAbsoluteLine hl p.2)).1⟩ := rfl
+      ⟨HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.property),
+        (HasPoints.mkPoint_ax (hπ.ne_polar_of_not_isAbsoluteLine hl p.property)).1⟩ := rfl
 
 /-- Underlying point of `hπ.nonAbsoluteLineInvolution hl p` in `P`. -/
 @[simp, grind =] lemma IsPolarity.coe_nonAbsoluteLineInvolution {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l) (p : {q : P // q ∈ l}) :
     (hπ.nonAbsoluteLineInvolution hl p : P) =
-      HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.2) := rfl
+      HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.property) := rfl
 
 /-- For every `p` on a non-absolute line `l`, `hπ.nonAbsoluteLineInvolution hl p` lies on the polar
 line `Dual.ofDual (π.pointEquiv p.1)`. -/
 lemma IsPolarity.nonAbsoluteLineInvolution_mem_polar {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l) (p : {q : P // q ∈ l}) :
-    (hπ.nonAbsoluteLineInvolution hl p : P) ∈ Dual.ofDual (π.pointEquiv p.1) :=
-  (HasPoints.mkPoint_ax (hπ.ne_polar_of_not_isAbsoluteLine hl p.2)).2
+    (hπ.nonAbsoluteLineInvolution hl p : P) ∈ Dual.ofDual (π.pointEquiv p.val) :=
+  (HasPoints.mkPoint_ax (hπ.ne_polar_of_not_isAbsoluteLine hl p.property)).2
 
 /-- Uniqueness characterization of `hπ.nonAbsoluteLineInvolution hl p`: for `p, q` on `l`,
 `hπ.nonAbsoluteLineInvolution hl p = q` holds if and only if `q.1` lies on the polar line of
 `p.1`. -/
 lemma IsPolarity.nonAbsoluteLineInvolution_eq_iff {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l) {p q : {r : P // r ∈ l}} :
-    hπ.nonAbsoluteLineInvolution hl p = q ↔ (q : P) ∈ Dual.ofDual (π.pointEquiv p.1) := by
+    hπ.nonAbsoluteLineInvolution hl p = q ↔ (q : P) ∈ Dual.ofDual (π.pointEquiv p.val) := by
   constructor
   · rintro rfl
     exact hπ.nonAbsoluteLineInvolution_mem_polar hl p
   · intro hq
     apply Subtype.ext
-    exact PartialLinear.eq_of_ne_line (hπ.ne_polar_of_not_isAbsoluteLine hl p.2)
-      (hπ.nonAbsoluteLineInvolution hl p).2 q.2
+    exact PartialLinear.eq_of_ne_line (hπ.ne_polar_of_not_isAbsoluteLine hl p.property)
+      (hπ.nonAbsoluteLineInvolution hl p).property q.property
       (hπ.nonAbsoluteLineInvolution_mem_polar hl p) hq
 
 /-- Baer's map `hπ.nonAbsoluteLineInvolution hl` on a non-absolute line `l` is involutive. -/
@@ -219,7 +224,7 @@ absolute points of `π` lying on `l`. -/
 @[simp] theorem IsPolarity.nonAbsoluteLineInvolution_eq_self_iff
     {π : Iso P L (Dual L) (Dual P)} (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l)
     (p : {q : P // q ∈ l}) :
-    hπ.nonAbsoluteLineInvolution hl p = p ↔ IsAbsolutePoint π p.1 := by
+    hπ.nonAbsoluteLineInvolution hl p = p ↔ IsAbsolutePoint π p.val := by
   rw [hπ.nonAbsoluteLineInvolution_eq_iff hl, isAbsolutePoint_iff]
 
 /-- Restriction of Baer's non-absolute line involution to the subtype
@@ -228,26 +233,26 @@ noncomputable def IsPolarity.nonAbsolutePointsInvolution {π : Iso P L (Dual L) 
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l)
     (p : {q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q}) :
     {q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q} :=
-  ⟨(hπ.nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩).1,
-    (hπ.nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩).2, fun habs ↦ p.2.2 <| by
+  ⟨(hπ.nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩).val,
+    (hπ.nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩).property, fun habs ↦ p.property.2 <| by
       have hfix := (hπ.nonAbsoluteLineInvolution_eq_self_iff hl
-        (hπ.nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩)).mpr habs
-      rw [hπ.involutive_nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩] at hfix
-      exact (hπ.nonAbsoluteLineInvolution_eq_self_iff hl ⟨p.1, p.2.1⟩).mp hfix.symm⟩
+        (hπ.nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩)).mpr habs
+      rw [hπ.involutive_nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩] at hfix
+      exact (hπ.nonAbsoluteLineInvolution_eq_self_iff hl ⟨p.val, p.property.1⟩).mp hfix.symm⟩
 
 /-- Definitional unfolding of `Configuration.IsPolarity.nonAbsolutePointsInvolution`. -/
 lemma IsPolarity.nonAbsolutePointsInvolution_def {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l)
     (p : {q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q}) :
     (hπ.nonAbsolutePointsInvolution hl p : P) =
-      (hπ.nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩ : P) := rfl
+      (hπ.nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩ : P) := rfl
 
 /-- Underlying point of `hπ.nonAbsolutePointsInvolution hl p` in `P`. -/
 @[simp, grind =] lemma IsPolarity.coe_nonAbsolutePointsInvolution {π : Iso P L (Dual L) (Dual P)}
     (hπ : IsPolarity π) {l : L} (hl : ¬ IsAbsoluteLine π l)
     (p : {q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q}) :
     (hπ.nonAbsolutePointsInvolution hl p : P) =
-      HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.2.1) := rfl
+      HasPoints.mkPoint (hπ.ne_polar_of_not_isAbsoluteLine hl p.property.1) := rfl
 
 /-- `hπ.nonAbsolutePointsInvolution hl` is an involution on
 `{q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q}`. -/
@@ -256,7 +261,7 @@ theorem IsPolarity.involutive_nonAbsolutePointsInvolution {π : Iso P L (Dual L)
     Function.Involutive (hπ.nonAbsolutePointsInvolution hl) := fun p ↦ by
   apply Subtype.ext
   exact congrArg (Subtype.val : {q : P // q ∈ l} → P)
-    (hπ.involutive_nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩)
+    (hπ.involutive_nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩)
 
 /-- `hπ.nonAbsolutePointsInvolution hl` has no fixed points on
 `{q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q}`. -/
@@ -265,9 +270,10 @@ theorem IsPolarity.nonAbsolutePointsInvolution_ne_self {π : Iso P L (Dual L) (D
     (p : {q : P // q ∈ l ∧ ¬ IsAbsolutePoint π q}) :
     hπ.nonAbsolutePointsInvolution hl p ≠ p := by
   intro heq
-  have hval : (hπ.nonAbsolutePointsInvolution hl p : P) = p.1 := congrArg Subtype.val heq
-  have hfix : hπ.nonAbsoluteLineInvolution hl ⟨p.1, p.2.1⟩ = ⟨p.1, p.2.1⟩ := Subtype.ext hval
-  exact p.2.2 ((hπ.nonAbsoluteLineInvolution_eq_self_iff hl ⟨p.1, p.2.1⟩).mp hfix)
+  have hval : (hπ.nonAbsolutePointsInvolution hl p : P) = p.val := congrArg Subtype.val heq
+  have hfix : hπ.nonAbsoluteLineInvolution hl ⟨p.val, p.property.1⟩ = ⟨p.val, p.property.1⟩ :=
+      Subtype.ext hval
+  exact p.property.2 ((hπ.nonAbsoluteLineInvolution_eq_self_iff hl ⟨p.val, p.property.1⟩).mp hfix)
 
 /-- **Baer's non-absolute line parity.** On any non-absolute line `l` of a projective plane `(P, L)`
 with `[Finite P]` and polarity `π`, the number of non-absolute points on `l` is even. -/
@@ -616,14 +622,15 @@ theorem IsPolarity.existsUnique_line_isAbsolutePoint_iff_mem
     rw [← Nat.card_eq_fintype_card]
     omega
   obtain ⟨a₁, a₂, hne_sub⟩ := Fintype.one_lt_card_iff.mp hgt
-  have hne : a₁.1 ≠ a₂.1 := fun h ↦ hne_sub (Subtype.ext h)
+  have hne : a₁.val ≠ a₂.val := fun h ↦ hne_sub (Subtype.ext h)
   let l : L := HasLines.mkLine hne
-  have ha₁l : a₁.1 ∈ l := (HasLines.mkLine_ax hne).1
-  have ha₂l : a₂.1 ∈ l := (HasLines.mkLine_ax hne).2
+  have ha₁l : a₁.val ∈ l := (HasLines.mkLine_ax hne).1
+  have ha₂l : a₂.val ∈ l := (HasLines.mkLine_ax hne).2
   have hl : ∀ p : P, IsAbsolutePoint π p ↔ p ∈ l := fun p ↦
-    (hπ.mem_iff_isAbsolutePoint_of_two_mem heven hcard hne ha₁l ha₂l a₁.2 a₂.2 p).symm
+    (hπ.mem_iff_isAbsolutePoint_of_two_mem heven hcard hne ha₁l ha₂l a₁.property a₂.property p).symm
   refine ⟨l, hl, fun l' hl' ↦ ?_⟩
-  exact PartialLinear.eq_of_ne_point hne ((hl' a₁.1).mp a₁.2) ((hl' a₂.1).mp a₂.2) ha₁l ha₂l
+  exact PartialLinear.eq_of_ne_point hne ((hl' a₁.val).mp a₁.property)
+      ((hl' a₂.val).mp a₂.property) ha₁l ha₂l
 
 /-- **Baer's even-order collinearity theorem (existence form).** If a polarity `π` of a finite
 projective plane of even order `q` has `q + 1` absolute points, then all absolute points lie on a

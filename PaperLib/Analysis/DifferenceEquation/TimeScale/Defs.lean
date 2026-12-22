@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.TimeScales.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -8,19 +9,20 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 /-!
 # Time Scales, Jump Operators, and the Hilger Delta Derivative
 
-This module develops the foundational objects of Stefan Hilger's calculus on time scales, unifying
-continuous real analysis and discrete difference calculus on arbitrary nonempty closed subsets of
-the real line `ℝ`.
+This module adapts and extends the canonical `TimeScale` carrier from
+`PaperLib.Analysis.TimeScales.Basic` (`PaperLib.Analysis.TimeScale := _root_.TimeScale`) with
+Stefan Hilger's difference-equation interfaces (`TimeScale.icc`, `TimeScale.kappa`,
+`TimeScale.kappa2`, `TimeScale.step`, `TimeScale.subinterval`, `TimeScale.hybrid`, and the
+`HasDeltaDerivAt` / `deltaDeriv` / `deltaDeriv2` calculus along `𝕋^κ`).
 
 ## Main definitions and results
 
-* `PaperLib.Analysis.TimeScale`: a nonempty closed subset of `ℝ`, equipped with `SetLike`
-  `PaperLib.Analysis.TimeScale ℝ` and canonical restricted intervals
-  `PaperLib.Analysis.TimeScale.icc`, `PaperLib.Analysis.TimeScale.ico`,
-  `PaperLib.Analysis.TimeScale.ioc`, and `PaperLib.Analysis.TimeScale.ioo`.
+* `PaperLib.Analysis.TimeScale`: alias for `_root_.TimeScale` (`SetLike TimeScale ℝ`, nonempty
+  closed subsets of `ℝ`), with restricted intervals `TimeScale.icc`, `TimeScale.ico`,
+  `TimeScale.ioc`, and `TimeScale.ioo`.
 * `PaperLib.Analysis.TimeScale.sigma`, `PaperLib.Analysis.TimeScale.rho`,
-  `PaperLib.Analysis.TimeScale.mu`: the forward jump operator `σ`, backward jump operator `ρ`, and
-  forward graininess `μ(t) = σ(t) - t`.
+  `PaperLib.Analysis.TimeScale.mu`: aliases for `_root_.TimeScale.sigma`, `_root_.TimeScale.rho`,
+  and `_root_.TimeScale.mu`.
 * `PaperLib.Analysis.TimeScale.IsRightScattered`, `PaperLib.Analysis.TimeScale.IsRightDense`,
   `PaperLib.Analysis.TimeScale.IsLeftScattered`, `PaperLib.Analysis.TimeScale.IsLeftDense`: point
   classification predicates with neighborhood characterizations and non-extremal dichotomies.
@@ -46,6 +48,8 @@ the real line `ℝ`.
   Results Math. **18** (1990), 18–56, `doi:10.1007/BF03323153`.
 * M. Bohner and A. Peterson, *Dynamic Equations on Time Scales: An Introduction with Applications*,
   Birkhäuser, Boston, 2001, `doi:10.1007/978-1-4612-0201-1`.
+* Douglas R. Anderson, *Hyers-Ulam stability of second-order linear dynamic equations on time
+  scales*, arXiv:1008.3726 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -55,37 +59,30 @@ open scoped Topology
 
 namespace PaperLib.Analysis
 
-/-- A time scale `𝕋`, defined as a nonempty closed subset of the real line `ℝ`. -/
-@[ext]
-structure TimeScale where
-  /-- The underlying closed subset of `ℝ`. -/
-  carrier : Set ℝ
-  /-- Closure of `carrier` in the Euclidean topology on `ℝ`. -/
-  isClosed' : IsClosed carrier
-  /-- Nonemptiness of `carrier`. -/
-  nonempty' : carrier.Nonempty
+/-- Canonical time scale `𝕋`, aliased to `_root_.TimeScale` (a nonempty closed subset of `ℝ`). -/
+abbrev TimeScale : Type := _root_.TimeScale
 
 namespace TimeScale
 
 /-! ### 1. Carrier coercion and time-scale intervals -/
 
-/-- Coercion from a `TimeScale` to its underlying `Set ℝ` with membership `t ∈ T`. -/
-instance instSetLike : SetLike TimeScale ℝ where
-  coe T := T.carrier
-  coe_injective _ _ h := TimeScale.ext h
+/-- Extensionality for `TimeScale`, delegated to `_root_.TimeScale.ext`. -/
+abbrev ext := @_root_.TimeScale.ext
 
 @[simp] theorem coe_mk (s : Set ℝ) (hc : IsClosed s) (hne : s.Nonempty) :
-    ((⟨s, hc, hne⟩ : TimeScale) : Set ℝ) = s := rfl
-@[simp] theorem mem_mk {s : Set ℝ} {hc : IsClosed s} {hne : s.Nonempty} {t : ℝ} :
-    t ∈ (⟨s, hc, hne⟩ : TimeScale) ↔ t ∈ s := Iff.rfl
-@[simp] theorem carrier_eq_coe (T : TimeScale) : T.carrier = (T : Set ℝ) := rfl
+    ((⟨s, hne, hc⟩ : TimeScale) : Set ℝ) = s := rfl
+/-- Membership in a time scale constructed from `s`. -/
+theorem mem_mk {s : Set ℝ} {hc : IsClosed s} {hne : s.Nonempty} {t : ℝ} :
+    t ∈ (⟨s, hne, hc⟩ : TimeScale) ↔ t ∈ s := Iff.rfl
+/-- Coercion of `T.carrier` to `Set ℝ` equals `(T : Set ℝ)`. -/
+theorem carrier_eq_coe (T : TimeScale) : T.carrier = (T : Set ℝ) := rfl
 theorem mem_carrier {T : TimeScale} {t : ℝ} : t ∈ T.carrier ↔ t ∈ T := Iff.rfl
 
 /-- Every time scale is a closed subset of `ℝ`. -/
-theorem isClosed (T : TimeScale) : IsClosed (T : Set ℝ) := T.isClosed'
+theorem isClosed (T : TimeScale) : IsClosed (T : Set ℝ) := _root_.TimeScale.isClosed T
 
 /-- Every time scale is nonempty as a subset of `ℝ`. -/
-theorem nonempty (T : TimeScale) : (T : Set ℝ).Nonempty := T.nonempty'
+theorem nonempty (T : TimeScale) : (T : Set ℝ).Nonempty := _root_.TimeScale.nonempty T
 
 /-- The closed time-scale interval `[a, b]_𝕋 = 𝕋 ∩ [a, b]`. -/
 @[expose] def icc (T : TimeScale) (a b : ℝ) : Set ℝ := (T : Set ℝ) ∩ Set.Icc a b
@@ -143,136 +140,128 @@ theorem icc_self {T : TimeScale} {a : ℝ} (ha : a ∈ T) : T.icc a a = {a} := b
 
 /-! ### 2. Jump operators, graininess, point classification, and derived domains -/
 
-/-- The forward jump operator `σ(t) = inf {s ∈ 𝕋 | s > t}`, defaulting to `t` when `t` is an
-upper bound of `𝕋`. -/
-@[expose] noncomputable def sigma (T : TimeScale) (t : ℝ) : ℝ := by
-  classical
-  exact if ((T : Set ℝ) ∩ Set.Ioi t).Nonempty then sInf ((T : Set ℝ) ∩ Set.Ioi t) else t
+/-- The forward jump operator `σ(t) = inf {s ∈ 𝕋 | s > t}`, aliased to `_root_.TimeScale.sigma`. -/
+noncomputable abbrev sigma (T : TimeScale) (t : ℝ) : ℝ := _root_.TimeScale.sigma T t
 
 /-- Explicit unfolding of `TimeScale.sigma`. -/
 theorem sigma_def (T : TimeScale) (t : ℝ) : T.sigma t = by
     classical
-    exact if ((T : Set ℝ) ∩ Set.Ioi t).Nonempty then sInf ((T : Set ℝ) ∩ Set.Ioi t) else t := rfl
+    exact if ((T : Set ℝ) ∩ Set.Ioi t).Nonempty then sInf ((T : Set ℝ) ∩ Set.Ioi t) else t := by
+  by_cases h : ∃ s ∈ T, t < s
+  · have h' : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty := h
+    rw [sigma, _root_.TimeScale.sigma_eq_sInf_of_exists h]
+    simp only [h', ↓reduceIte]
+    rfl
+  · have h' : ¬ ((T : Set ℝ) ∩ Set.Ioi t).Nonempty := h
+    rw [sigma, _root_.TimeScale.sigma_eq_self_of_not_exists h]
+    simp only [h', ↓reduceIte]
 
 private lemma bddBelow_inter_Ioi (T : TimeScale) (t : ℝ) : BddBelow ((T : Set ℝ) ∩ Set.Ioi t) :=
   ⟨t, fun _ hs ↦ hs.2.le⟩
 
 /-- When `𝕋` contains points strictly above `t`, `T.sigma t` equals `sInf (𝕋 ∩ (t, ∞))`. -/
 theorem sigma_eq_sInf {T : TimeScale} {t : ℝ} (h : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty) :
-    T.sigma t = sInf ((T : Set ℝ) ∩ Set.Ioi t) := by simp [sigma_def, h]
+    T.sigma t = sInf ((T : Set ℝ) ∩ Set.Ioi t) :=
+  _root_.TimeScale.sigma_eq_sInf_of_exists h
 
 /-- When `𝕋` contains no points strictly above `t`, `T.sigma t = t`. -/
 theorem sigma_eq_self {T : TimeScale} {t : ℝ} (h : ¬ ((T : Set ℝ) ∩ Set.Ioi t).Nonempty) :
-    T.sigma t = t := by simp [sigma_def, h]
+    T.sigma t = t :=
+  _root_.TimeScale.sigma_eq_self_of_not_exists h
 
 /-- If `𝕋 ∩ (t, ∞)` is nonempty, then `T.sigma t ∈ T` by closure of `𝕋`. -/
 theorem sigma_mem_of_nonempty {T : TimeScale} {t : ℝ}
-    (h : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty) : T.sigma t ∈ T := by
-  rw [sigma_eq_sInf h]
-  have hm := closure_mono inter_subset_left (csInf_mem_closure h (bddBelow_inter_Ioi T t))
-  rwa [T.isClosed.closure_eq] at hm
+    (h : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty) : T.sigma t ∈ T :=
+  _root_.TimeScale.sigma_mem_of_exists h
 
 /-- The forward jump operator maps `T` into `T`. -/
-theorem sigma_mem {T : TimeScale} {t : ℝ} (ht : t ∈ T) : T.sigma t ∈ T := by
-  by_cases h : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty
-  · exact sigma_mem_of_nonempty h
-  · rwa [sigma_eq_self h]
+theorem sigma_mem {T : TimeScale} {t : ℝ} (ht : t ∈ T) : T.sigma t ∈ T :=
+  _root_.TimeScale.sigma_mem ht
+
 /-- The forward jump satisfies `t ≤ T.sigma t` for every `t : ℝ`. -/
-theorem le_sigma (T : TimeScale) (t : ℝ) : t ≤ T.sigma t := by
-  by_cases h : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty
-  · rw [sigma_eq_sInf h]; exact le_csInf h fun _ hs ↦ hs.2.le
-  · rw [sigma_eq_self h]
+theorem le_sigma (T : TimeScale) (t : ℝ) : t ≤ T.sigma t :=
+  _root_.TimeScale.le_sigma T t
+
 /-- Any point `s ∈ T` strictly above `t` bounds `T.sigma t` from above. -/
-theorem sigma_le_of_lt {T : TimeScale} {t s : ℝ} (hs : s ∈ T) (hts : t < s) : T.sigma t ≤ s := by
-  rw [sigma_eq_sInf ⟨s, hs, hts⟩]; exact csInf_le (bddBelow_inter_Ioi T t) ⟨hs, hts⟩
+theorem sigma_le_of_lt {T : TimeScale} {t s : ℝ} (hs : s ∈ T) (hts : t < s) : T.sigma t ≤ s :=
+  _root_.TimeScale.sigma_le_of_mem_of_lt hs hts
 
 /-- The forward jump operator `T.sigma` is monotone on `ℝ`. -/
-theorem sigma_mono (T : TimeScale) : Monotone T.sigma := fun s t hst ↦ by
-  rcases eq_or_lt_of_le hst with rfl | hlt
-  · exact le_rfl
-  · by_cases ht : ((T : Set ℝ) ∩ Set.Ioi t).Nonempty
-    · have hs : ((T : Set ℝ) ∩ Set.Ioi s).Nonempty := let ⟨u, hu, htu⟩ := ht; ⟨u, hu, hlt.trans htu⟩
-      rw [sigma_eq_sInf hs, sigma_eq_sInf ht]
-      exact csInf_le_csInf (bddBelow_inter_Ioi T s) ht
-        (inter_subset_inter_right _ (Ioi_subset_Ioi hst))
-    · rw [sigma_eq_self ht]
-      by_cases hs : ((T : Set ℝ) ∩ Set.Ioi s).Nonempty
-      · rcases hs with ⟨u, huT, hsu⟩
-        exact (sigma_le_of_lt huT hsu).trans (not_lt.mp fun htu ↦ ht ⟨u, huT, htu⟩)
-      · rw [sigma_eq_self hs]; exact hst
+theorem sigma_mono (T : TimeScale) : Monotone T.sigma :=
+  _root_.TimeScale.sigma_mono T
 
 /-- No element of `T` lies strictly between `t` and `T.sigma t`. -/
 theorem notMem_Ioo_sigma {T : TimeScale} {t s : ℝ} (hs : s ∈ T) : ¬ (t < s ∧ s < T.sigma t) :=
-  fun ⟨hts, hss⟩ ↦ (sigma_le_of_lt hs hts).not_gt hss
+  fun ⟨h1, h2⟩ ↦ _root_.TimeScale.notMem_of_lt_lt_sigma h1 h2 hs
 
-/-- The backward jump operator `ρ(t) = sup {s ∈ 𝕋 | s < t}`, defaulting to `t` when `t` is a
-lower bound of `𝕋`. -/
-@[expose] noncomputable def rho (T : TimeScale) (t : ℝ) : ℝ := by
-  classical
-  exact if ((T : Set ℝ) ∩ Set.Iio t).Nonempty then sSup ((T : Set ℝ) ∩ Set.Iio t) else t
+/-- The backward jump operator `ρ(t) = sup {s ∈ 𝕋 | s < t}`, aliased to `_root_.TimeScale.rho`.
+-/
+noncomputable abbrev rho (T : TimeScale) (t : ℝ) : ℝ := _root_.TimeScale.rho T t
+
 /-- Explicit unfolding of `TimeScale.rho`. -/
 theorem rho_def (T : TimeScale) (t : ℝ) : T.rho t = by
     classical
-    exact if ((T : Set ℝ) ∩ Set.Iio t).Nonempty then sSup ((T : Set ℝ) ∩ Set.Iio t) else t := rfl
+    exact if ((T : Set ℝ) ∩ Set.Iio t).Nonempty then sSup ((T : Set ℝ) ∩ Set.Iio t) else t := by
+  by_cases h : ∃ s ∈ T, s < t
+  · have h' : ((T : Set ℝ) ∩ Set.Iio t).Nonempty := h
+    rw [rho, _root_.TimeScale.rho_eq_sSup_of_exists h]
+    simp only [h', ↓reduceIte]
+    rfl
+  · have h' : ¬ ((T : Set ℝ) ∩ Set.Iio t).Nonempty := h
+    rw [rho, _root_.TimeScale.rho_eq_self_of_not_exists h]
+    simp only [h', ↓reduceIte]
+
 private lemma bddAbove_inter_Iio (T : TimeScale) (t : ℝ) : BddAbove ((T : Set ℝ) ∩ Set.Iio t) :=
   ⟨t, fun _ hs ↦ hs.2.le⟩
+
 /-- When `𝕋` contains points strictly below `t`, `T.rho t` equals `sSup (𝕋 ∩ (-∞, t))`. -/
 theorem rho_eq_sSup {T : TimeScale} {t : ℝ} (h : ((T : Set ℝ) ∩ Set.Iio t).Nonempty) :
-    T.rho t = sSup ((T : Set ℝ) ∩ Set.Iio t) := by simp [rho_def, h]
+    T.rho t = sSup ((T : Set ℝ) ∩ Set.Iio t) :=
+  _root_.TimeScale.rho_eq_sSup_of_exists h
+
 /-- When `𝕋` contains no points strictly below `t`, `T.rho t = t`. -/
 theorem rho_eq_self {T : TimeScale} {t : ℝ} (h : ¬ ((T : Set ℝ) ∩ Set.Iio t).Nonempty) :
-    T.rho t = t := by simp [rho_def, h]
+    T.rho t = t :=
+  _root_.TimeScale.rho_eq_self_of_not_exists h
+
 /-- If `𝕋 ∩ (-∞, t)` is nonempty, then `T.rho t ∈ T` by closure of `𝕋`. -/
 theorem rho_mem_of_nonempty {T : TimeScale} {t : ℝ}
-    (h : ((T : Set ℝ) ∩ Set.Iio t).Nonempty) : T.rho t ∈ T := by
-  rw [rho_eq_sSup h]
-  have hm := closure_mono inter_subset_left (csSup_mem_closure h (bddAbove_inter_Iio T t))
-  rwa [T.isClosed.closure_eq] at hm
+    (h : ((T : Set ℝ) ∩ Set.Iio t).Nonempty) : T.rho t ∈ T :=
+  _root_.TimeScale.rho_mem_of_exists h
+
 /-- The backward jump operator maps `T` into `T`. -/
-theorem rho_mem {T : TimeScale} {t : ℝ} (ht : t ∈ T) : T.rho t ∈ T := by
-  by_cases h : ((T : Set ℝ) ∩ Set.Iio t).Nonempty
-  · exact rho_mem_of_nonempty h
-  · rwa [rho_eq_self h]
+theorem rho_mem {T : TimeScale} {t : ℝ} (ht : t ∈ T) : T.rho t ∈ T :=
+  _root_.TimeScale.rho_mem ht
+
 /-- The backward jump satisfies `T.rho t ≤ t` for every `t : ℝ`. -/
-theorem rho_le (T : TimeScale) (t : ℝ) : T.rho t ≤ t := by
-  by_cases h : ((T : Set ℝ) ∩ Set.Iio t).Nonempty
-  · rw [rho_eq_sSup h]; exact csSup_le h fun _ hs ↦ hs.2.le
-  · rw [rho_eq_self h]
+theorem rho_le (T : TimeScale) (t : ℝ) : T.rho t ≤ t :=
+  _root_.TimeScale.rho_le T t
+
 /-- Any point `s ∈ T` strictly below `t` bounds `T.rho t` from below. -/
-theorem le_rho_of_lt {T : TimeScale} {s t : ℝ} (hs : s ∈ T) (hst : s < t) : s ≤ T.rho t := by
-  rw [rho_eq_sSup ⟨s, hs, hst⟩]; exact le_csSup (bddAbove_inter_Iio T t) ⟨hs, hst⟩
+theorem le_rho_of_lt {T : TimeScale} {s t : ℝ} (hs : s ∈ T) (hst : s < t) : s ≤ T.rho t :=
+  _root_.TimeScale.le_rho_of_mem_of_lt hs hst
 
 /-- The backward jump operator `T.rho` is monotone on `ℝ`. -/
-theorem rho_mono (T : TimeScale) : Monotone T.rho := fun s t hst ↦ by
-  rcases eq_or_lt_of_le hst with rfl | hlt
-  · exact le_rfl
-  · by_cases hs : ((T : Set ℝ) ∩ Set.Iio s).Nonempty
-    · have ht : ((T : Set ℝ) ∩ Set.Iio t).Nonempty := let ⟨u, hu, hus⟩ := hs; ⟨u, hu, hus.trans hlt⟩
-      rw [rho_eq_sSup hs, rho_eq_sSup ht]
-      exact csSup_le_csSup (bddAbove_inter_Iio T t) hs
-        (inter_subset_inter_right _ (Iio_subset_Iio hst))
-    · rw [rho_eq_self hs]
-      by_cases ht : ((T : Set ℝ) ∩ Set.Iio t).Nonempty
-      · rcases ht with ⟨u, huT, hut⟩
-        exact (not_lt.mp fun hus ↦ hs ⟨u, huT, hus⟩).trans (le_rho_of_lt huT hut)
-      · rw [rho_eq_self ht]; exact hst
+theorem rho_mono (T : TimeScale) : Monotone T.rho :=
+  _root_.TimeScale.rho_mono T
 
 /-- No element of `T` lies strictly between `T.rho t` and `t`. -/
 theorem notMem_Ioo_rho {T : TimeScale} {t s : ℝ} (hs : s ∈ T) : ¬ (T.rho t < s ∧ s < t) :=
-  fun ⟨hrs, hst⟩ ↦ (le_rho_of_lt hs hst).not_gt hrs
+  fun ⟨h1, h2⟩ ↦ _root_.TimeScale.notMem_of_rho_lt_lt h1 h2 hs
 
-/-- The forward graininess function `μ(t) = σ(t) - t`. -/
-@[expose] noncomputable def mu (T : TimeScale) (t : ℝ) : ℝ := T.sigma t - t
+/-- The forward graininess function `μ(t) = σ(t) - t`, aliased to `_root_.TimeScale.mu`. -/
+noncomputable abbrev mu (T : TimeScale) (t : ℝ) : ℝ := _root_.TimeScale.mu T t
+
 /-- Explicit unfolding of `TimeScale.mu`. -/
 theorem mu_def (T : TimeScale) (t : ℝ) : T.mu t = T.sigma t - t := rfl
-@[simp, grind =] theorem add_mu_eq_sigma (T : TimeScale) (t : ℝ) : t + T.mu t = T.sigma t :=
+@[grind =] theorem add_mu_eq_sigma (T : TimeScale) (t : ℝ) : t + T.mu t = T.sigma t :=
   add_sub_cancel _ _
 @[simp, grind =] theorem mu_add_eq_sigma (T : TimeScale) (t : ℝ) : T.mu t + t = T.sigma t :=
   sub_add_cancel _ _
 /-- The graininess `T.mu t` is nonnegative for every `t : ℝ`. -/
-theorem mu_nonneg (T : TimeScale) (t : ℝ) : 0 ≤ T.mu t := sub_nonneg.mpr (T.le_sigma t)
-@[simp, grind =] theorem mu_pos_iff {T : TimeScale} {t : ℝ} : 0 < T.mu t ↔ t < T.sigma t := sub_pos
-@[simp, grind =] theorem mu_eq_zero_iff {T : TimeScale} {t : ℝ} :
+theorem mu_nonneg (T : TimeScale) (t : ℝ) : 0 ≤ T.mu t := _root_.TimeScale.mu_nonneg T t
+@[grind =] theorem mu_pos_iff {T : TimeScale} {t : ℝ} : 0 < T.mu t ↔ t < T.sigma t := sub_pos
+@[grind =] theorem mu_eq_zero_iff {T : TimeScale} {t : ℝ} :
     T.mu t = 0 ↔ T.sigma t = t := sub_eq_zero
 
 /-- A point `t` is right-scattered in `T` when `t < T.sigma t`. -/
@@ -308,22 +297,16 @@ theorem isRightDense_def (T : TimeScale) (t : ℝ) :
 @[grind =] theorem isRightDense_iff {T : TimeScale} {t : ℝ} :
     T.IsRightDense t ↔ t ∈ T ∧ ((T : Set ℝ) ∩ Set.Ioi t).Nonempty ∧ T.sigma t = t := Iff.rfl
 
+/-- Bridge between `PaperLib.Analysis.TimeScale.IsRightDense` and `_root_.TimeScale.IsRightDense`.
+-/
+theorem isRightDense_iff_timeScale {T : TimeScale} {t : ℝ} :
+    T.IsRightDense t ↔ _root_.TimeScale.IsRightDense T t :=
+  Iff.rfl
+
 /-- Right-density of `t` is equivalent to `t ∈ T` and every `(t, t + δ)` meeting `T`. -/
 theorem isRightDense_iff_forall_pos {T : TimeScale} {t : ℝ} :
-    T.IsRightDense t ↔ t ∈ T ∧ ∀ δ > 0, ∃ s ∈ T, t < s ∧ s < t + δ := by
-  constructor
-  · rintro ⟨ht, hne, hsig⟩
-    refine ⟨ht, fun δ hδ ↦ ?_⟩
-    have hlt : sInf ((T : Set ℝ) ∩ Set.Ioi t) < t + δ := by
-      rw [← sigma_eq_sInf hne, hsig]; linarith
-    rcases exists_lt_of_csInf_lt hne hlt with ⟨s, ⟨hsT, hts⟩, hsd⟩
-    exact ⟨s, hsT, hts, hsd⟩
-  · rintro ⟨ht, hpos⟩
-    rcases hpos 1 zero_lt_one with ⟨s₁, hs₁T, hts₁, -⟩
-    refine ⟨ht, ⟨s₁, hs₁T, hts₁⟩, le_antisymm ?_ (T.le_sigma t)⟩
-    by_contra! hlt
-    rcases hpos (T.sigma t - t) (sub_pos.mpr hlt) with ⟨s, hsT, hts, hss⟩
-    exact notMem_Ioo_sigma hsT ⟨hts, by linarith⟩
+    T.IsRightDense t ↔ t ∈ T ∧ ∀ δ > 0, ∃ s ∈ T, t < s ∧ s < t + δ :=
+  _root_.TimeScale.isRightDense_iff_forall_exists
 
 /-- A point `t` is left-scattered in `T` when `T.rho t < t`. -/
 @[expose] def IsLeftScattered (T : TimeScale) (t : ℝ) : Prop := T.rho t < t
@@ -342,22 +325,15 @@ theorem isLeftDense_def (T : TimeScale) (t : ℝ) :
 @[grind =] theorem isLeftDense_iff {T : TimeScale} {t : ℝ} :
     T.IsLeftDense t ↔ t ∈ T ∧ ((T : Set ℝ) ∩ Set.Iio t).Nonempty ∧ T.rho t = t := Iff.rfl
 
+/-- Bridge between `PaperLib.Analysis.TimeScale.IsLeftDense` and `_root_.TimeScale.IsLeftDense`. -/
+theorem isLeftDense_iff_timeScale {T : TimeScale} {t : ℝ} :
+    T.IsLeftDense t ↔ _root_.TimeScale.IsLeftDense T t :=
+  Iff.rfl
+
 /-- Left-density of `t` is equivalent to `t ∈ T` and every `(t - δ, t)` meeting `T`. -/
 theorem isLeftDense_iff_forall_pos {T : TimeScale} {t : ℝ} :
-    T.IsLeftDense t ↔ t ∈ T ∧ ∀ δ > 0, ∃ s ∈ T, t - δ < s ∧ s < t := by
-  constructor
-  · rintro ⟨ht, hne, hrho⟩
-    refine ⟨ht, fun δ hδ ↦ ?_⟩
-    have hlt : t - δ < sSup ((T : Set ℝ) ∩ Set.Iio t) := by
-      rw [← rho_eq_sSup hne, hrho]; linarith
-    rcases exists_lt_of_lt_csSup hne hlt with ⟨s, ⟨hsT, hst⟩, hds⟩
-    exact ⟨s, hsT, hds, hst⟩
-  · rintro ⟨ht, hpos⟩
-    rcases hpos 1 zero_lt_one with ⟨s₁, hs₁T, -, hs₁t⟩
-    refine ⟨ht, ⟨s₁, hs₁T, hs₁t⟩, le_antisymm (T.rho_le t) ?_⟩
-    by_contra! hlt
-    rcases hpos (t - T.rho t) (sub_pos.mpr hlt) with ⟨s, hsT, hds, hst⟩
-    exact notMem_Ioo_rho hsT ⟨by linarith, hst⟩
+    T.IsLeftDense t ↔ t ∈ T ∧ ∀ δ > 0, ∃ s ∈ T, t - δ < s ∧ s < t :=
+  _root_.TimeScale.isLeftDense_iff_forall_exists
 
 /-- Every non-maximal point of `T` is either right-scattered or right-dense. -/
 theorem isRightScattered_or_isRightDense_of_lt {T : TimeScale} {t u : ℝ}
@@ -373,19 +349,13 @@ theorem isLeftScattered_or_isLeftDense_of_lt {T : TimeScale} {s t : ℝ}
 
 /-- If `t ∈ T` is right-scattered, then `ρ(σ(t)) = t`. -/
 theorem rho_sigma_of_isRightScattered {T : TimeScale} {t : ℝ}
-    (ht : t ∈ T) (hrs : T.IsRightScattered t) : T.rho (T.sigma t) = t := by
-  have hne : ((T : Set ℝ) ∩ Set.Iio (T.sigma t)).Nonempty := ⟨t, ht, hrs⟩
-  refine le_antisymm ?_ (le_rho_of_lt ht hrs)
-  rw [rho_eq_sSup hne]
-  exact csSup_le hne fun s ⟨hsT, hss⟩ ↦ not_lt.mp fun hts ↦ notMem_Ioo_sigma hsT ⟨hts, hss⟩
+    (ht : t ∈ T) (hrs : T.IsRightScattered t) : T.rho (T.sigma t) = t :=
+  _root_.TimeScale.IsRightScattered.rho_sigma ⟨ht, hrs⟩
 
 /-- If `t ∈ T` is left-scattered, then `σ(ρ(t)) = t`. -/
 theorem sigma_rho_of_isLeftScattered {T : TimeScale} {t : ℝ}
-    (ht : t ∈ T) (hls : T.IsLeftScattered t) : T.sigma (T.rho t) = t := by
-  have hne : ((T : Set ℝ) ∩ Set.Ioi (T.rho t)).Nonempty := ⟨t, ht, hls⟩
-  refine le_antisymm (sigma_le_of_lt ht hls) ?_
-  rw [sigma_eq_sInf hne]
-  exact le_csInf hne fun s ⟨hsT, hrs⟩ ↦ not_lt.mp fun hst ↦ notMem_Ioo_rho hsT ⟨hrs, hst⟩
+    (ht : t ∈ T) (hls : T.IsLeftScattered t) : T.sigma (T.rho t) = t :=
+  _root_.TimeScale.IsLeftScattered.sigma_rho ⟨ht, hls⟩
 
 /-- The derived set `𝕋^κ`, obtained by removing a left-scattered (or isolated) maximum of `𝕋`. -/
 @[expose] def kappa (T : TimeScale) : Set ℝ :=
@@ -505,9 +475,12 @@ theorem nhdsWithin_kappa_eq {T : TimeScale} {t : ℝ} (ht : t ∈ T.kappa) :
   rw [← hinter, nhdsWithin_inter_of_mem]
   exact nhdsWithin_le_nhds (hsub.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 ht)
 
+/-- Bridge between `PaperLib.Analysis.TimeScale.kappa` and `_root_.TimeScale.kappaTop`. -/
+theorem kappa_eq_kappaTop (T : TimeScale) : T.kappa = T.kappaTop := rfl
+
 /-- When `T.kappa` is nonempty, `T.kappa` forms a time scale in its own right. -/
 @[expose] def kappaTimeScale (T : TimeScale) (h : T.kappa.Nonempty) : TimeScale :=
-  ⟨T.kappa, T.isClosed_kappa, h⟩
+  ⟨T.kappa, h, T.isClosed_kappa⟩
 @[simp] theorem coe_kappaTimeScale (T : TimeScale) (h : T.kappa.Nonempty) :
     ((T.kappaTimeScale h : TimeScale) : Set ℝ) = T.kappa := rfl
 @[simp, grind =] theorem mem_kappaTimeScale_iff {T : TimeScale} {h : T.kappa.Nonempty} {t : ℝ} :
@@ -559,26 +532,20 @@ theorem mem_kappa2_of_sigma_mem_kappa {T : TimeScale} {t : ℝ}
 
 /-! ### 3. Canonical time scales -/
 
-/-- The continuous real-line time scale `ℝ`. -/
-@[expose] def real : TimeScale := ⟨Set.univ, isClosed_univ, Set.univ_nonempty⟩
+/-- The continuous real-line time scale `ℝ`, aliased to `_root_.TimeScale.real`. -/
+abbrev real : TimeScale := _root_.TimeScale.real
 @[simp] theorem coe_real : ((real : TimeScale) : Set ℝ) = Set.univ := rfl
-@[simp] theorem mem_real (t : ℝ) : t ∈ real := trivial
+/-- Every real number belongs to `TimeScale.real`. -/
+theorem mem_real (t : ℝ) : t ∈ real := trivial
 
-@[simp] theorem sigma_real (t : ℝ) : real.sigma t = t := by
-  refine le_antisymm ?_ (real.le_sigma t)
-  by_contra! hlt
-  have hmid : t < (t + real.sigma t) / 2 := by linarith
-  have hle := sigma_le_of_lt (mem_real _) hmid
-  linarith
+/-- On `TimeScale.real`, `sigma` is the identity. -/
+theorem sigma_real (t : ℝ) : real.sigma t = t := _root_.TimeScale.real_sigma t
 
-@[simp] theorem rho_real (t : ℝ) : real.rho t = t := by
-  refine le_antisymm (real.rho_le t) ?_
-  by_contra! hlt
-  have hmid : (real.rho t + t) / 2 < t := by linarith
-  have hle := le_rho_of_lt (mem_real _) hmid
-  linarith
+/-- On `TimeScale.real`, `rho` is the identity. -/
+theorem rho_real (t : ℝ) : real.rho t = t := _root_.TimeScale.real_rho t
 
-@[simp] theorem mu_real (t : ℝ) : real.mu t = 0 := by simp [mu_def]
+/-- On `TimeScale.real`, `mu` vanishes identically. -/
+theorem mu_real (t : ℝ) : real.mu t = 0 := _root_.TimeScale.real_mu t
 
 /-- Every real number is right-dense in `TimeScale.real`. -/
 theorem isRightDense_real (t : ℝ) : real.IsRightDense t :=
@@ -671,6 +638,10 @@ private lemma step_eq_of_abs_sub_lt {h : ℝ} (hh : 0 < h) {s t : ℝ}
 
 /-- The integer time scale `ℤ` viewed inside `ℝ` as `TimeScale.step 1 zero_lt_one`. -/
 abbrev int : TimeScale := step 1 zero_lt_one
+/-- Identification of `PaperLib.Analysis.TimeScale.int` with `_root_.TimeScale.int`. -/
+theorem int_eq_timeScale_int : int = _root_.TimeScale.int := by
+  ext t
+  simp [int, mem_step_iff, _root_.TimeScale.mem_int_iff]
 /-- Membership in `TimeScale.int` characterizes integer values in `ℝ`. -/
 theorem mem_int_iff {t : ℝ} : t ∈ int ↔ ∃ n : ℤ, (n : ℝ) = t := by
   simp [int, mem_step_iff]
@@ -691,7 +662,7 @@ theorem kappa2_int : int.kappa2 = (int : Set ℝ) := kappa2_step 1 zero_lt_one
 
 /-- The compact interval `[a, b]` (`a ≤ b`) as a time scale. -/
 @[expose] def iccSpan (a b : ℝ) (hab : a ≤ b) : TimeScale :=
-  ⟨Set.Icc a b, isClosed_Icc, Set.nonempty_Icc.mpr hab⟩
+  ⟨Set.Icc a b, Set.nonempty_Icc.mpr hab, isClosed_Icc⟩
 @[simp] theorem coe_iccSpan (a b : ℝ) (hab : a ≤ b) :
     ((iccSpan a b hab : TimeScale) : Set ℝ) = Set.Icc a b := rfl
 @[simp, grind =] theorem mem_iccSpan_iff {a b : ℝ} (hab : a ≤ b) {t : ℝ} :
@@ -728,8 +699,9 @@ theorem kappa2_iccSpan {a b : ℝ} (hab : a < b) : (iccSpan a b hab.le).kappa2 =
 /-- The compact subinterval `[a, b]_𝕋` (`a, b ∈ T`, `a ≤ b`) viewed as a time scale. -/
 @[expose]
 def subinterval (T : TimeScale) (a b : ℝ) (ha : a ∈ T) (hb : b ∈ T) (hab : a ≤ b) : TimeScale :=
-  ⟨T.icc a b, T.isClosed_icc a b,
-    (Set.insert_nonempty a {b}).mono (Set.pair_subset ⟨ha, le_rfl, hab⟩ ⟨hb, hab, le_rfl⟩)⟩
+  ⟨T.icc a b,
+    (Set.insert_nonempty a {b}).mono (Set.pair_subset ⟨ha, le_rfl, hab⟩ ⟨hb, hab, le_rfl⟩),
+    T.isClosed_icc a b⟩
 @[simp] theorem coe_subinterval (T : TimeScale) (a b : ℝ) (ha : a ∈ T) (hb : b ∈ T)
     (hab : a ≤ b) : ((T.subinterval a b ha hb hab : TimeScale) : Set ℝ) = T.icc a b := rfl
 @[grind =] theorem mem_subinterval_iff {T : TimeScale} {a b : ℝ} {ha : a ∈ T}
@@ -771,7 +743,7 @@ theorem mem_kappa_subinterval_of_lt {T : TimeScale} {a b : ℝ} (ha : a ∈ T) (
 /-- The canonical hybrid time scale `[0, 1] ∪ [2, 3]` exhibiting a left-dense, right-scattered
 interface point at `t = 1`. -/
 @[expose] def hybrid : TimeScale :=
-  ⟨Set.Icc 0 1 ∪ Set.Icc 2 3, isClosed_Icc.union isClosed_Icc, ⟨0, Or.inl ⟨le_rfl, zero_le_one⟩⟩⟩
+  ⟨Set.Icc 0 1 ∪ Set.Icc 2 3, ⟨0, Or.inl ⟨le_rfl, zero_le_one⟩⟩, isClosed_Icc.union isClosed_Icc⟩
 @[simp] theorem coe_hybrid : ((hybrid : TimeScale) : Set ℝ) = Set.Icc 0 1 ∪ Set.Icc 2 3 := rfl
 @[simp, grind =] theorem mem_hybrid_iff {t : ℝ} :
     t ∈ hybrid ↔ (0 ≤ t ∧ t ≤ 1) ∨ (2 ≤ t ∧ t ≤ 3) := Iff.rfl
@@ -832,38 +804,17 @@ theorem hasDeltaDerivAt_def (T : TimeScale) (f : ℝ → ℝ) (f' : ℝ) (t : �
 theorem deltaDifferentiableAt_def (T : TimeScale) (f : ℝ → ℝ) (t : ℝ) :
     T.DeltaDifferentiableAt f t = (∃ f', T.HasDeltaDerivAt f f' t) := rfl
 
-private lemma exists_mem_near_ne_sigma {T : TimeScale} {t : ℝ} (ht : t ∈ T.kappa)
-    {δ : ℝ} (hδ : 0 < δ) : ∃ s ∈ T, |s - t| < δ ∧ s ≠ T.sigma t := by
-  rcases lt_or_eq_of_le (T.le_sigma t) with hlt | heq
-  · exact ⟨t, ht.1, by simpa using hδ, hlt.ne⟩
-  · have hsig : T.sigma t = t := heq.symm
-    rcases ht.2 with hne | hld
-    · rcases (isRightDense_iff_forall_pos.mp ⟨ht.1, hne, hsig⟩).2 δ hδ with ⟨s, hsT, hts, hsd⟩
-      exact ⟨s, hsT, abs_lt.mpr ⟨by linarith, by linarith⟩, by linarith⟩
-    · rcases (isLeftDense_iff_forall_pos.mp hld).2 δ hδ with ⟨s, hsT, hds, hst⟩
-      exact ⟨s, hsT, abs_lt.mpr ⟨by linarith, by linarith⟩, by linarith⟩
+private lemma hasDeltaDerivAt_iff_timeScale {T : TimeScale} {f : ℝ → ℝ} {f' t : ℝ}
+    (ht : t ∈ T.kappa) :
+    T.HasDeltaDerivAt f f' t ↔ _root_.TimeScale.HasDeltaDerivAt T f f' t := by
+  rw [hasDeltaDerivAt_def, _root_.TimeScale.hasDeltaDerivAt_def]
+  exact (and_iff_right ht).symm
 
 /-- At any point `t ∈ T.kappa`, the Hilger delta derivative is unique. -/
 theorem HasDeltaDerivAt.unique {T : TimeScale} {f : ℝ → ℝ} {f₁ f₂ t : ℝ}
     (h₁ : T.HasDeltaDerivAt f f₁ t) (h₂ : T.HasDeltaDerivAt f f₂ t) (ht : t ∈ T.kappa) :
-    f₁ = f₂ := by
-  by_contra hne
-  have hpos : 0 < |f₁ - f₂| := abs_pos.mpr (sub_ne_zero.mpr hne)
-  rcases h₁ (|f₁ - f₂| / 3) (by linarith) with ⟨δ₁, hδ₁, hb₁⟩
-  rcases h₂ (|f₁ - f₂| / 3) (by linarith) with ⟨δ₂, hδ₂, hb₂⟩
-  rcases exists_mem_near_ne_sigma ht (lt_min hδ₁ hδ₂) with ⟨s, hsT, hsd, hsσ⟩
-  have hσ_pos : 0 < |T.sigma t - s| := abs_pos.mpr (sub_ne_zero.mpr hsσ.symm)
-  have e₁ := hb₁ s hsT (hsd.trans_le (min_le_left _ _))
-  have e₂ := hb₂ s hsT (hsd.trans_le (min_le_right _ _))
-  have htri : |f₁ - f₂| * |T.sigma t - s| ≤
-      |(f (T.sigma t) - f s) - f₂ * (T.sigma t - s)| +
-      |(f (T.sigma t) - f s) - f₁ * (T.sigma t - s)| := by
-    rw [← abs_mul]
-    have hid : (f₁ - f₂) * (T.sigma t - s) =
-        ((f (T.sigma t) - f s) - f₂ * (T.sigma t - s)) -
-        ((f (T.sigma t) - f s) - f₁ * (T.sigma t - s)) := by ring
-    exact hid ▸ abs_sub _ _
-  nlinarith
+    f₁ = f₂ :=
+  ((hasDeltaDerivAt_iff_timeScale ht).mp h₁).eq ((hasDeltaDerivAt_iff_timeScale ht).mp h₂)
 
 /-- The Hilger delta derivative `f^Δ(t)` on `T`, defaulting to `0` when `t ∉ T.kappa` or `f` is
 not delta-differentiable at `t`. -/

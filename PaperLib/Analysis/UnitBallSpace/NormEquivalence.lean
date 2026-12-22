@@ -42,6 +42,11 @@ Establishes the continuous linear equivalence and exact two-sided norm inequalit
   `Complex.isMultiplier_druryArveson_iff_besovDirichlet`,
   `Complex.druryArveson_equiv_besovDirichlet_fin2_witness`: parameter existence, function-space
   and multiplier equivalence, and a concrete strict non-vacuity witness on $\mathbb{C}^2$.
+
+## References
+
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -478,7 +483,7 @@ theorem druryArvesonToBesovDirichlet_apply_eval {n m₀ k₀ : ℕ} (hparam : 2 
   rw [druryArvesonToBesovDirichlet]
   change (BesovDirichletSpace.of (DruryArvesonSpace.evalFun h)
     (DruryArvesonSpace.differentiableOn_evalFun h) (radialDeriv_evalFun_memLp hparam h)) z = h z
-  rw [BesovDirichletSpace.coe_apply, BesovDirichletSpace.representative_of _ _ _ z.2,
+  rw [BesovDirichletSpace.coe_apply, BesovDirichletSpace.representative_of _ _ _ z.property,
     DruryArvesonSpace.coe_apply]
 
 /-- Bounded linear inclusion `BesovDirichletSpace n m₀ (k₀ : ℝ) →L[ℂ] DruryArvesonSpace n`
@@ -513,7 +518,8 @@ theorem besovDirichletToDruryArveson_apply_eval {n m₀ k₀ : ℕ} (hparam : 2 
     (BesovDirichletSpace.differentiableOn_representative u)
     (summable_drury_representative hparam u)) z = u z
   rw [DruryArvesonSpace.coe_apply,
-    DruryArvesonSpace.eqOn_evalFun_mkOfDifferentiableOn _ _ z.2, BesovDirichletSpace.coe_apply]
+    DruryArvesonSpace.eqOn_evalFun_mkOfDifferentiableOn _ _ z.property,
+        BesovDirichletSpace.coe_apply]
 
 /-- Continuous `ℂ`-linear equivalence `DruryArvesonSpace n ≃L[ℂ] BesovDirichletSpace n m₀ (k₀ : ℝ)`
 preserving pointwise evaluation on `unitBall n` whenever `2 * m₀ = n + k₀`. -/
@@ -677,22 +683,22 @@ theorem druryArveson_equiv_besovDirichlet_fin2_witness :
     let h : DruryArvesonSpace 2 :=
       (2 : ℂ) • DruryArvesonSpace.constOne + DruryArvesonSpace.monomial (Pi.single 0 1)
     let u : BesovDirichletSpace 2 2 ((2 : ℕ) : ℝ) := druryArvesonEquivBesovDirichlet hparam h
-    (∀ z : unitBall 2, h z = 2 + z.1 0 ∧ u z = 2 + z.1 0) ∧
+    (∀ z : unitBall 2, h z = 2 + z.val 0 ∧ u z = 2 + z.val 0) ∧
       ‖h‖ ^ 2 = 5 ∧ ‖u‖ ^ 2 = 121 / 30 ∧
       daLowerConst 2 2 2 = 1 / 2 ∧ daUpperConst 2 2 2 = Real.sqrt 30 ∧
       daLowerConst 2 2 2 * ‖u‖ < ‖h‖ ∧ ‖h‖ < daUpperConst 2 2 2 * ‖u‖ ∧
       RKHS.IsMultiplier (BesovDirichletSpace 2 2 ((2 : ℕ) : ℝ))
-        (fun z : unitBall 2 ↦ 2 + z.1 0) := by
+        (fun z : unitBall 2 ↦ 2 + z.val 0) := by
   intro hparam h u
   let e0 : Fin 2 → ℕ := Pi.single 0 1
   have he0_ne : e0 ≠ 0 := fun h0 ↦ by have := congr_fun h0 0; simp [e0] at this
-  have heval_h : ∀ z : unitBall 2, h z = 2 + z.1 0 := fun z ↦ by
+  have heval_h : ∀ z : unitBall 2, h z = 2 + z.val 0 := fun z ↦ by
     have hh : h = (2 : ℂ) • (DruryArvesonSpace.constOne : DruryArvesonSpace 2) +
         DruryArvesonSpace.monomial e0 := rfl
     rw [hh, RKHS.coe_add, Pi.add_apply, RKHS.coe_smul, Pi.smul_apply,
       DruryArvesonSpace.constOne_apply, DruryArvesonSpace.monomial_apply, smul_eq_mul]
     simp [e0, Fin.prod_univ_two]
-  have heval_u : ∀ z : unitBall 2, u z = 2 + z.1 0 := fun z ↦ by
+  have heval_u : ∀ z : unitBall 2, u z = 2 + z.val 0 := fun z ↦ by
     dsimp [u]; rw [druryArvesonEquivBesovDirichlet_apply_eval, heval_h]
   have h_coeff : ∀ α : Fin 2 → ℕ, ballTaylorCoeff (DruryArvesonSpace.evalFun h) α =
       (if α = 0 then (2 : ℂ) else 0) + (if α = e0 then (1 : ℂ) else 0) := fun α ↦ by
@@ -780,7 +786,7 @@ theorem druryArveson_equiv_besovDirichlet_fin2_witness :
       rw [← Real.sqrt_mul (by norm_num)]; norm_num]
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   have hmult : RKHS.IsMultiplier (BesovDirichletSpace 2 2 ((2 : ℕ) : ℝ))
-      (fun z : unitBall 2 ↦ 2 + z.1 0) := by
+      (fun z : unitBall 2 ↦ 2 + z.val 0) := by
     rw [← isMultiplier_druryArveson_iff_besovDirichlet hparam]
     exact (RKHS.isMultiplier_const (DruryArvesonSpace 2) 2).add
       (DruryArvesonSpace.isMultiplier_coord 2 0)

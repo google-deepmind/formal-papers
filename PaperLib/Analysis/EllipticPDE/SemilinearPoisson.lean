@@ -13,7 +13,12 @@ public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
-import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness
+import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.DirichletBall
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.SignChangingMass
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.SmallLowerOrder
 
 /-!
 # Semilinear Poisson Equations, Point-Charge Potentials, and Interface Flux Jumps
@@ -40,7 +45,7 @@ and weak existence with Stampacchia `L^∞` a priori bounds, proved under standa
   `bilateralBoundSet_nonempty_of_ae`, `clamp_mem_bilateralBoundSet_of_mem_w1p0`,
   `bilateralBoundSet_eq_empty_of_lt`, `sinhReactionForm`, `mul_monotone_sub_mul_sub_nonneg`,
   `mul_sinh_sub_mul_sub_nonneg`, `integral_monotone_sub_mul_sub_nonneg`,
-  `sinhReactionForm_sub_self_nonneg`, `hasDerivAt_sinh_add_mul`, `self_le_sinh_of_nonneg`,
+  `sinhReactionForm_sub_self_nonneg`, `hasDerivAt_sinh_add_mul`,
   `abs_sinh_sub_self_le_half_sinh_mul_sq`, `eq_of_monotone_weak_eq`,
   `eq_of_energyFormH1_add_sinhReactionForm_eq`.
 * Additive weak splittings, Gâteaux Jacobian & existence: `additiveSplit_weak_iff`,
@@ -501,11 +506,11 @@ theorem convex_bilateralBoundSet (g : W1p mu Omega p) (α β : ℝ) :
 theorem isClosed_bilateralBoundSet (g : W1p mu Omega p) (α β : ℝ) :
     IsClosed (bilateralBoundSet g α β) := by
   rw [show bilateralBoundSet g α β =
-      (W1p.valueL ⁻¹' {f : Lp ℝ p (mu.restrict Omega) |
+      (W1p.value ⁻¹' {f : Lp ℝ p (mu.restrict Omega) |
           ∀ᵐ x ∂mu.restrict Omega, α ≤ f x ∧ f x ≤ β}) ∩
       ((fun v : W1p mu Omega p ↦ v - g) ⁻¹' (w1p0Submodule mu Omega p : Set _)) by
     ext v; simp [mem_bilateralBoundSet_iff]]
-  exact ((isClosed_ae_mem_Icc_Lp α β).preimage W1p.valueL.continuous).inter
+  exact ((isClosed_ae_mem_Icc_Lp α β).preimage W1p.value.continuous).inter
     ((w1p0Submodule mu Omega p).isClosed.preimage (continuous_sub_right g))
 theorem self_mem_bilateralBoundSet_of_ae {g : W1p mu Omega p} {α β : ℝ}
     (hg : ∀ᵐ x ∂mu.restrict Omega, α ≤ W1p.value g x ∧ W1p.value g x ≤ β) :
@@ -536,8 +541,7 @@ example :
       bilateralBoundSet (0 : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin 3))) 2) 1 (-1) = ∅ := by
   refine ⟨self_mem_bilateralBoundSet_of_ae ?_,
     bilateralBoundSet_eq_empty_of_lt ⟨0, Set.mem_univ _⟩ 0 (by norm_num)⟩
-  rw [show W1p.value (0 : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin 3))) 2) = 0 by
-    rw [← W1p.valueL_apply]; exact map_zero _]
+  rw [show W1p.value (0 : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin 3))) 2) = 0 from map_zero _]
   filter_upwards [Lp.coeFn_zero ℝ 2 (volume.restrict
     ((⊤ : Opens (EuclideanSpace ℝ (Fin 3))) : Set (EuclideanSpace ℝ (Fin 3))))] with x hx
   rw [hx]; norm_num
@@ -625,21 +629,17 @@ theorem hasDerivAt_sinh_add_mul (u w s : ℝ) :
     HasDerivAt (fun t : ℝ ↦ Real.sinh (u + t * w)) (Real.cosh (u + s * w) * w) s :=
   (by simpa using (hasDerivAt_const s u).fun_add ((hasDerivAt_id' s).mul_const w) :
     HasDerivAt (fun t : ℝ ↦ u + t * w) w s).sinh
-/-- For `t ≥ 0`, `t ≤ Real.sinh t`. -/
-theorem self_le_sinh_of_nonneg {t : ℝ} (ht : 0 ≤ t) : t ≤ Real.sinh t :=
-  sub_nonneg.mp (nonneg_of_hasDerivAt_nonneg (f := fun s ↦ Real.sinh s - s) (by simp)
-    (fun s ↦ (Real.hasDerivAt_sinh s).fun_sub (hasDerivAt_id' s))
-    (fun s _ ↦ sub_nonneg.mpr (Real.one_le_cosh s)) ht)
 /-- Sharp global Taylor remainder bound for `Real.sinh`:
 `|Real.sinh t - t| ≤ (1 / 2) * Real.sinh |t| * t ^ 2` for all `t : ℝ`. -/
 theorem abs_sinh_sub_self_le_half_sinh_mul_sq (t : ℝ) :
     |Real.sinh t - t| ≤ (1 / 2) * Real.sinh |t| * t ^ 2 := by
   have heq : |Real.sinh t - t| = Real.sinh |t| - |t| := by
     rcases le_total 0 t with ht | ht
-    · rw [abs_of_nonneg ht, abs_of_nonneg (sub_nonneg.mpr (self_le_sinh_of_nonneg ht))]
+    · rw [abs_of_nonneg ht, abs_of_nonneg (sub_nonneg.mpr (Real.self_le_sinh_iff.mpr ht))]
     · rw [abs_of_nonpos ht,
         show Real.sinh t - t = -(Real.sinh (-t) - (-t)) by rw [Real.sinh_neg]; ring,
-        abs_neg, abs_of_nonneg (sub_nonneg.mpr (self_le_sinh_of_nonneg (neg_nonneg.mpr ht)))]
+        abs_neg,
+        abs_of_nonneg (sub_nonneg.mpr (Real.self_le_sinh_iff.mpr (neg_nonneg.mpr ht)))]
   rw [heq, ← sq_abs t]
   set g' : ℝ → ℝ := fun s ↦ (1 / 2) * Real.cosh s * s ^ 2 + Real.sinh s * s - (Real.cosh s - 1)
   have hg'_nn : ∀ s : ℝ, 0 ≤ s → 0 ≤ g' s := fun s hs ↦ nonneg_of_hasDerivAt_nonneg (f := g')
@@ -878,7 +878,7 @@ theorem sinhJacobianForm_zero_eq_linear (a : W1p mu Omega 2 → W1p mu Omega 2 �
     (w v : W1p mu Omega 2) : sinhJacobianForm a κ 0 0 w v =
       -a w v - ∫ x in Omega, κ x * W1p.value w x * W1p.value v x ∂mu := by
   rw [sinhJacobianForm_def]; congr 1; refine integral_congr_ae ?_
-  have h0 : W1p.value (0 : W1p mu Omega 2) = 0 := by rw [← W1p.valueL_apply]; exact map_zero _
+  have h0 : W1p.value (0 : W1p mu Omega 2) = 0 := map_zero _
   filter_upwards [Lp.coeFn_zero ℝ 2 (mu.restrict (Omega : Set E))] with x hx
   rw [h0, hx, Pi.zero_apply, add_zero, Real.cosh_zero, mul_one]
 end GateauxJacobian
@@ -1112,7 +1112,7 @@ private lemma ae_le_of_posPartAbove_test
     (energyFormH1_posPartAbove_self_le (b := 0) hcoeff hc_nonneg hM u).trans
       (by dsimp only [v] at hint; linarith)
   filter_upwards [W1p.value_posPartAbove_ae (by norm_num) hM u,
-    value_eq_zero_of_energyFormH1_self_nonpos hC (fun z ↦ hcoer z.1 z.2) hen] with x hv hz
+    value_eq_zero_of_energyFormH1_self_nonpos hC (fun z ↦ hcoer z.val z.property) hen] with x hv hz
   linarith [le_max_left (W1p.value u x - M) 0, hv.symm.trans hz]
 variable (hκ_meas : AEStronglyMeasurable κ (mu.restrict Omega))
   (hκ_nonneg : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ κ x) (hκ_le : ∀ᵐ x ∂mu.restrict Omega, κ x ≤ K)
@@ -1133,7 +1133,7 @@ private lemma exists_clampedReac_weak_eq_zero (hM : 0 ≤ M)
         (Lp.memLp (W1p.value u)).aestronglyMeasurable)
       (Eventually.of_forall fun _ ↦ abs_clampVal_le hM _) hd_meas hd_le
   have hB : IsCoercive (energyFormH1L0 hcoeff) :=
-    isCoercive_energyFormH1L0 hcoeff hC fun z ↦ hcoer z.1 z.2
+    isCoercive_energyFormH1L0 hcoeff hC fun z ↦ hcoer z.val z.property
   let A : W1p0 mu Omega 2 →L[ℝ] W1p0 mu Omega 2 :=
     hB.continuousLinearEquivOfBilin.toContinuousLinearMap
   let R (w : W1p0 mu Omega 2) : W1p0 mu Omega 2 :=
@@ -1147,17 +1147,18 @@ private lemma exists_clampedReac_weak_eq_zero (hM : 0 ≤ M)
     simp only [T, A, R, inner_add_left, ContinuousLinearEquiv.coe_coe,
       hB.continuousLinearEquivOfBilin_apply, energyFormH1L0_apply,
       InnerProductSpace.toDual_symm_apply, dirichletForcing_apply_eq_setIntegral]
-    congr 1; exact integral_congr_ae ((hreac w.1).coeFn_toLp.mono fun _ hx ↦ by dsimp only; rw [hx])
+    congr 1; exact integral_congr_ae
+        ((hreac w.val).coeFn_toLp.mono fun _ hx ↦ by dsimp only; rw [hx])
   have hT_mono (w₁ w₂ : W1p0 mu Omega 2) : C * ‖w₁ - w₂‖ ^ 2 ≤ ⟪T w₁ - T w₂, w₁ - w₂⟫_ℝ := by
     rw [inner_sub_left, hT_inner, hT_inner, add_sub_add_comm,
       ← energyFormH1_sub_left (b := 0) hcoeff]
     have h1 : C * ‖w₁ - w₂‖ ^ 2 ≤ energyFormH1 a 0 c
         ((w₁ : W1p mu Omega 2) - (w₂ : W1p mu Omega 2)) ((w₁ - w₂ : W1p0 mu Omega 2) :
-          W1p mu Omega 2) := hcoer _ (w₁ - w₂).2
+          W1p mu Omega 2) := hcoer _ (w₁ - w₂).property
     have hi (w : W1p0 mu Omega 2) : Integrable (fun x ↦ clampedReac M κ d
         (W1p.value (w : W1p mu Omega 2)) x *
         W1p.value ((w₁ - w₂ : W1p0 mu Omega 2) : W1p mu Omega 2) x) (mu.restrict Omega) :=
-      (hreac w.1).integrable_mul (Lp.memLp _)
+      (hreac w.val).integrable_mul (Lp.memLp _)
     have h2 : 0 ≤ (∫ x in Omega, clampedReac M κ d (W1p.value (w₁ : W1p mu Omega 2)) x *
           W1p.value ((w₁ - w₂ : W1p0 mu Omega 2) : W1p mu Omega 2) x ∂mu) -
         ∫ x in Omega, clampedReac M κ d (W1p.value (w₂ : W1p mu Omega 2)) x *
@@ -1178,7 +1179,7 @@ private lemma exists_clampedReac_weak_eq_zero (hM : 0 ≤ M)
       ‖T w₁ - T w₂‖ ≤ (‖A‖ + max K 0 * Real.exp (2 * M)) * ‖w₁ - w₂‖ := by
     have hR_le : ‖R w₁ - R w₂‖ ≤ max K 0 * Real.exp (2 * M) * ‖w₁ - w₂‖ :=
       (norm_rieszForcing_sub_le _ _).trans
-        (norm_toLp_clampedReac_sub_le hM hκ_nonneg hκ_le hd_le (hreac w₁.1) (hreac w₂.1))
+        (norm_toLp_clampedReac_sub_le hM hκ_nonneg hκ_le hd_le (hreac w₁.val) (hreac w₂.val))
     rw [show T w₁ - T w₂ = A (w₁ - w₂) + (R w₁ - R w₂) by simp only [T, map_sub]; abel]
     exact ((norm_add_le _ _).trans (add_le_add (A.le_opNorm _) hR_le)).trans_eq (by ring)
   obtain ⟨w, hw0, -⟩ := existsUnique_eq_zero_of_stronglyMonotone_lipschitz hC hT_mono hT_lip
@@ -1197,15 +1198,15 @@ theorem existsUnique_mem_bilateralBoundSet_zero_energyFormH1_add_sinhReactionFor
     hκ_meas hκ_nonneg hκ_le hM hd_meas hd_le
   set w₀ : W1p mu Omega 2 := (w : W1p mu Omega 2)
   have hw_up : ∀ᵐ x ∂mu.restrict Omega, W1p.value w₀ x ≤ M :=
-    ae_le_of_posPartAbove_test hcoeff hc_nonneg hC hcoer hM w.2
-      (hw_sol ⟨_, W1p.posPartAbove_mem_w1p0Submodule (by norm_num) hM w.2⟩)
+    ae_le_of_posPartAbove_test hcoeff hc_nonneg hC hcoer hM w.property
+      (hw_sol ⟨_, W1p.posPartAbove_mem_w1p0Submodule (by norm_num) hM w.property⟩)
       ((hκ_nonneg.and hd_le).mono fun x ⟨hκ0, hdx⟩ hx ↦ by
         by_cases h0 : κ x = 0
         · simp [clampedReac, h0]
         · rw [clampedReac, clampVal, min_eq_left hx.le, max_eq_right (by linarith)]
           exact mul_nonneg hκ0 (Real.sinh_nonneg_iff.mpr (by linarith [(abs_le.mp (hdx h0)).1])))
   have hw_lo : ∀ᵐ x ∂mu.restrict Omega, -M ≤ W1p.value w₀ x := by
-    have hnm := (w1p0Submodule mu Omega 2).neg_mem w.2
+    have hnm := (w1p0Submodule mu Omega 2).neg_mem w.property
     let v₂ : W1p0 mu Omega 2 := ⟨_, W1p.posPartAbove_mem_w1p0Submodule (by norm_num) hM hnm⟩
     have hneg_le := ae_le_of_posPartAbove_test hcoeff hc_nonneg hC hcoer hM hnm
       (r := fun x ↦ -clampedReac M κ d (W1p.value w₀) x)
@@ -1221,7 +1222,7 @@ theorem existsUnique_mem_bilateralBoundSet_zero_energyFormH1_add_sinhReactionFor
     exact (hneg_le.and (W1p.value_neg_ae w₀)).mono fun x ⟨hle, hneg⟩ ↦ by
       rw [hneg, Pi.neg_apply] at hle; linarith
   have hw_mem : w₀ ∈ bilateralBoundSet 0 (-M) M :=
-    ⟨hw_lo.and hw_up, by dsimp only [w₀]; rw [sub_zero]; exact w.2⟩
+    ⟨hw_lo.and hw_up, by dsimp only [w₀]; rw [sub_zero]; exact w.property⟩
   have hw_unclamped : ∀ v ∈ w1p0Submodule mu Omega 2,
       energyFormH1 a 0 c w₀ v + sinhReactionForm mu Omega κ (W1p.value w₀) d (W1p.value v) = 0 := by
     intro v hv; rw [sinhReactionForm_def, ← hw_sol ⟨v, hv⟩]
@@ -1333,27 +1334,32 @@ theorem exists_bilateral_existsUnique_weak_semilinear_divergence (hOmega : mu Om
       eLpNorm (W1p.value (v : W1p mu Omega 2)) 2 ν ≤ P * ‖W1p.gradient (v : W1p mu Omega 2)‖ₑ :=
     ⟨_, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by rw [hfin, sub_zero]; positivity) hOmega), fun v ↦
-      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := mu) (q := 2)
-        ENNReal.ofNat_ne_top hOmega le_rfl (δ := 0) (by simp) (by rw [hfin]; positivity) v.2⟩
-  set C₀ : ℝ := lam / (P.toReal ^ 2 + 1)
+      W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := mu) (p := 2) (q := 2)
+        hOmega (by norm_num) (δ := 0) (by simp) (by rw [hfin]; positivity) v.property⟩
+  set C₀ : ℝ := lam / (2 * (P.toReal ^ 2 + 1))
   have hC₀ : 0 < C₀ := by have := h.pos; positivity
   have hlower' : ∀ w : W1p0 mu Omega 2,
       C₀ * ‖w‖ ^ 2 ≤ energyFormH1 a 0 c' (w : W1p mu Omega 2) (w : W1p mu Omega 2) := fun w ↦ by
     have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top hPfin eNorm_ne_top) (hP w)
     rw [ENNReal.toReal_mul, toReal_eNorm, ← Lp.norm_def] at hle
-    exact h.div_mul_norm_sq_le_energyFormH1_self_of_zero_drift (b := 0) ha hc'_meas
-      (fun _ _ ↦ rfl) hc'_bound hc'_nonneg hle
+    refine le_trans ?_ (h.mul_norm_sq_le_energyFormH1_self_of_poincare (b := 0) (beta := 0) ha
+      aestronglyMeasurable_const hc'_meas (fun _ _ ↦ by simp) hc'_bound hc'_nonneg hle)
+    have hlam : lam ≠ 0 := h.pos.ne'
+    dsimp only [C₀]
+    rw [show (lam ^ 2 - 0 ^ 2 * P.toReal ^ 2) / (2 * lam * (P.toReal ^ 2 + 1)) =
+      lam / (2 * (P.toReal ^ 2 + 1)) by field_simp; ring]
+    rfl
   have hcoer_sub : ∀ w ∈ w1p0Submodule mu Omega 2, C₀ * ‖w‖ ^ 2 ≤ energyFormH1 a 0 c w w :=
     fun w hw ↦ (hlower' ⟨w, hw⟩).trans_eq (henergy_eq w w)
   have hF2 : MemLp F 2 ν := hF.mono_exponent
     (by exact_mod_cast (show (2 : ℝ≥0) ≤ q by exact_mod_cast hq.le))
   let ℓ_F : StrongDual ℝ (W1p0 mu Omega 2) :=
     -(innerSL ℝ (hF2.toLp F)).comp
-      (W1p.gradientL.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL)
+      (W1p.gradient.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL)
   have hℓ_F_apply (v : W1p0 mu Omega 2) :
       ℓ_F v = -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
     simp only [ℓ_F, neg_apply, ContinuousLinearMap.comp_apply,
-      innerSL_apply_apply, Submodule.subtypeL_apply, W1p.gradientL_apply, L2.inner_def, neg_inj]
+      innerSL_apply_apply, Submodule.subtypeL_apply, L2.inner_def, neg_inj]
     exact integral_congr_ae (hF2.coeFn_toLp.mono fun _ hx ↦ by dsimp only; rw [hx])
   obtain ⟨u_0, ⟨hu_0_g, hu_0_eq⟩, -⟩ := existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
     hcoeff' (isCoercive_energyFormH1L0 hcoeff' hC₀ hlower') g ℓ_F

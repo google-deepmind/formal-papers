@@ -356,7 +356,7 @@ theorem homotopicalBettiNumber_pi {ι : Type} [Fintype ι] {Z : ι → Type}
         Module.Finite ℚ (ℚ ⊗[ℤ] Additive (Group.Abelianization (FundamentalGroup X x))))
       (fun e ⟨hXpc, hXfin⟩ ↦ by
         have : PathConnectedSpace _ := e.pathConnectedSpace
-        refine ⟨this, fun y ↦ ?_⟩; obtain ⟨x⟩ := hXpc.1; have := hXfin x
+        refine ⟨this, fun y ↦ ?_⟩; obtain ⟨x⟩ := hXpc.nonempty; have := hXfin x
         exact Module.Finite.equiv
           (((e.fundamentalGroupMulEquiv x).abelianizationCongr.toAdditive).ratTensorEquiv.trans
             (piOneRatTensorEquivOfPath (e.toFun x) y)))

@@ -81,6 +81,9 @@ customer set `N`), over arbitrary finite types `N`:
 - U. Pferschy and R. Staněk, *Generating subtour elimination constraints for the TSP from pure
   integer solutions*, Central European Journal of Operations Research, 2017,
   `doi:10.1007/s10100-016-0437-8`.
+* Roberto Montemanni, Mauro Dell'Amico, Andrea Corsini, *Parallel drone scheduling vehicle
+  routing problems with collective drones*, arXiv:2307.03523 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -407,14 +410,14 @@ theorem isDFJTourFlow_tourArcFlow {N : Type*} [Fintype N] {L : List N}
 /-! ### Cycle decomposition, MTZ equivalence, and separation -/
 
 private lemma map_some_filterMap_of_ne_none {N : Type*} {P : Option N → Prop}
-    (C : List {a : Option N // P a}) (hnone : ∀ w ∈ C, w.1 ≠ none) :
+    (C : List {a : Option N // P a}) (hnone : ∀ w ∈ C, w.val ≠ none) :
     (C.filterMap Subtype.val).map some = C.map Subtype.val := by
   induction C with
   | nil => rfl
   | cons w ws ih =>
-    have hw : w.1 ≠ none := hnone w (List.mem_cons_self ..)
-    have hws : ∀ z ∈ ws, z.1 ≠ none := fun z hz ↦ hnone z (List.mem_cons_of_mem w hz)
-    cases hval : w.1 with
+    have hw : w.val ≠ none := hnone w (List.mem_cons_self ..)
+    have hws : ∀ z ∈ ws, z.val ≠ none := fun z hz ↦ hnone z (List.mem_cons_of_mem w hz)
+    cases hval : w.val with
     | none => exact (hw hval).elim
     | some i =>
       rw [List.filterMap_cons, hval, List.map_cons, List.map_cons, hval, ih hws]
@@ -503,26 +506,26 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
     cases a with
     | none => exact hunone.le_one
     | some j => exact (hubd j).2.trans hunone.le_one
-  have hex_succ : ∀ a : Act, ∃! b : Act, x a.1 b.1 = 1 := by
+  have hex_succ : ∀ a : Act, ∃! b : Act, x a.val b.val = 1 := by
     intro a
     obtain ⟨b, hb1, hbuniq⟩ :=
-      existsUnique_of_sum_binary_eq_one (fun b ↦ hbin a.1 b) ((hout a.1).trans a.2)
+      existsUnique_of_sum_binary_eq_one (fun b ↦ hbin a.val b) ((hout a.val).trans a.property)
     have hub : u b = 1 := by
       have hge : 1 ≤ u b := by
         rw [← hin b, ← hb1]
-        exact Finset.single_le_sum (fun a' _ ↦ (hbin a' b).nonneg) (Finset.mem_univ a.1)
+        exact Finset.single_le_sum (fun a' _ ↦ (hbin a' b).nonneg) (Finset.mem_univ a.val)
       exact le_antisymm (hu_le_one b) hge
-    refine ⟨⟨b, hub⟩, hb1, fun b' hb' ↦ Subtype.ext (hbuniq b'.1 hb')⟩
-  have hex_pred : ∀ b : Act, ∃! a : Act, x a.1 b.1 = 1 := by
+    refine ⟨⟨b, hub⟩, hb1, fun b' hb' ↦ Subtype.ext (hbuniq b'.val hb')⟩
+  have hex_pred : ∀ b : Act, ∃! a : Act, x a.val b.val = 1 := by
     intro b
     obtain ⟨a, ha1, hauniq⟩ :=
-      existsUnique_of_sum_binary_eq_one (fun a ↦ hbin a b.1) ((hin b.1).trans b.2)
+      existsUnique_of_sum_binary_eq_one (fun a ↦ hbin a b.val) ((hin b.val).trans b.property)
     have hua : u a = 1 := by
       have hge : 1 ≤ u a := by
         rw [← hout a, ← ha1]
-        exact Finset.single_le_sum (fun b' _ ↦ (hbin a b').nonneg) (Finset.mem_univ b.1)
+        exact Finset.single_le_sum (fun b' _ ↦ (hbin a b').nonneg) (Finset.mem_univ b.val)
       exact le_antisymm (hu_le_one a) hge
-    refine ⟨⟨a, hua⟩, ha1, fun a' ha' ↦ Subtype.ext (hauniq a'.1 ha')⟩
+    refine ⟨⟨a, hua⟩, ha1, fun a' ha' ↦ Subtype.ext (hauniq a'.val ha')⟩
   let σ : Equiv.Perm Act :=
     { toFun := fun a ↦ (hex_succ a).choose
       invFun := fun b ↦ (hex_pred b).choose
@@ -534,10 +537,10 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
         (hex_succ (hex_pred b).choose).unique
           (hex_succ (hex_pred b).choose).choose_spec.1
           (hex_pred b).choose_spec.1 }
-  let Dact : Digraph Act := { Adj := fun a b ↦ x a.1 b.1 = 1 }
+  let Dact : Digraph Act := { Adj := fun a b ↦ x a.val b.val = 1 }
   have hσ : Dact.IsOneFactor σ := fun a ↦ (hex_succ a).choose_spec.1
   have hloop_act : Dact.IsLoopless := fun a ha ↦ by
-    have h0 := hdiag a.1
+    have h0 := hdiag a.val
     dsimp [Dact] at ha
     linarith
   let depot : Act := ⟨none, hu_none⟩
@@ -555,7 +558,7 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
       | cons w ws =>
         have hw : w = depot := by simpa [hC₀_eq] using hC₀_head
         simp [hw]
-    have htail_not_depot : ∀ w ∈ C₀.tail, w.1 ≠ none := by
+    have htail_not_depot : ∀ w ∈ C₀.tail, w.val ≠ none := by
       intro w hw hwnone
       have hw_eq : w = depot := Subtype.ext hwnone
       have hnd := hC₀.nodup
@@ -582,17 +585,17 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
       (Digraph.mem_permCycleList_iff_sameCycle σ depot v).mpr
         ((Digraph.mem_permCycleList_iff_sameCycle σ v depot).mp (hall_depot v)).symm
     have htour_getElem : ∀ (m : ℕ) (hm : m < (tourNodes L).length),
-        (tourNodes L)[m]'hm = if hm0 : m < C₀.length then C₀[m].1 else none := by
+        (tourNodes L)[m]'hm = if hm0 : m < C₀.length then C₀[m].val else none := by
       intro m hm
       simp only [htour_eq_C₀] at hm ⊢
       split_ifs with hm0
       · rw [List.getElem_append_left (by simp [hm0]), List.getElem_map]
       · rw [List.getElem_append_right (by simp; omega), List.getElem_singleton]
     have hσ_getElem : ∀ (k : ℕ) (hk : k < C₀.length),
-        (σ C₀[k]).1 = (tourNodes L)[k + 1]'(by rw [htour_eq_C₀]; simp; omega) := by
+        (σ C₀[k]).val = (tourNodes L)[k + 1]'(by rw [htour_eq_C₀]; simp; omega) := by
       intro k hk
       by_cases hk1 : k + 1 < C₀.length
-      · have hadj : x (C₀[k].1) (C₀[k + 1].1) = 1 :=
+      · have hadj : x (C₀[k].val) (C₀[k + 1].val) = 1 :=
           (List.isChain_iff_getElem.mp hC₀.isChain) k hk1
         have hσCk : σ C₀[k] = C₀[k + 1] :=
           (hex_succ C₀[k]).unique (hex_succ C₀[k]).choose_spec.1 hadj
@@ -600,7 +603,7 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
       · have hk_last : k = C₀.length - 1 := by omega
         have hlast_eq : C₀.getLast hC₀.ne_nil = C₀[k] := by
           rw [List.getLast_eq_getElem]; congr 1; omega
-        have hclose : x (C₀.getLast hC₀.ne_nil).1 (C₀.head hC₀.ne_nil).1 = 1 :=
+        have hclose : x (C₀.getLast hC₀.ne_nil).val (C₀.head hC₀.ne_nil).val = 1 :=
           hC₀.adj_getLast_head
         rw [hlast_eq] at hclose
         have hσCk : σ C₀[k] = C₀.head hC₀.ne_nil :=
@@ -626,18 +629,18 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
         have hb'_eq : b' = σ a' :=
           (hex_succ a').unique hx1 (hex_succ a').choose_spec.1
         have ha_val : a = (tourNodes L)[k]'(by rw [htour_eq_C₀]; simp; omega) := by
-          rw [show a = C₀[k].1 from congrArg Subtype.val hCk.symm]
+          rw [show a = C₀[k].val from congrArg Subtype.val hCk.symm]
           simp only [htour_getElem, hk, ↓reduceDIte]
         have hb_val : b = (tourNodes L)[k + 1]'(by rw [htour_eq_C₀]; simp; omega) := by
-          have hb1 : b = (σ a').1 := congrArg Subtype.val hb'_eq
-          have hb2 : (σ a').1 = (σ C₀[k]).1 := congrArg (fun v : Act ↦ (σ v).1) hCk.symm
+          have hb1 : b = (σ a').val := congrArg Subtype.val hb'_eq
+          have hb2 : (σ a').val = (σ C₀[k]).val := congrArg (fun v : Act ↦ (σ v).val) hCk.symm
           rw [hb1, hb2, hσ_getElem k hk]
         exact isTourArc_iff_getElem.mpr
           ⟨k, by rw [htour_eq_C₀]; simp; omega, ha_val.symm, hb_val.symm⟩
       · intro harc
         obtain ⟨k, hk, ha, hb⟩ := isTourArc_iff_getElem.mp harc
         have hk' : k < C₀.length := by rw [htour_eq_C₀] at hk; simp at hk; omega
-        have ha_eq : a = C₀[k].1 := by
+        have ha_eq : a = C₀[k].val := by
           rw [← ha]; simp only [htour_getElem, hk', ↓reduceDIte]
         rw [ha_eq, ← hb, ← hσ_getElem k hk']
         exact (hex_succ C₀[k]).choose_spec.1
@@ -666,7 +669,7 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
     obtain ⟨v, hv_not⟩ := hall_depot
     let Cact : List Act := Digraph.permCycleList σ v
     have hCact : Dact.IsDirectedCycle Cact := hσ.isDirectedCycle_permCycleList v
-    have hne_none : ∀ w ∈ Cact, w.1 ≠ none := by
+    have hne_none : ∀ w ∈ Cact, w.val ≠ none := by
       intro w hw hwnone
       have hw_eq : w = depot := Subtype.ext hwnone
       exact hv_not (hw_eq ▸ hw)
@@ -683,7 +686,7 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
         rw [hC_map]; exact hCact.nodup.map Subtype.val_injective
       exact hmap_nd.of_map some
     have hC_getElem : ∀ (k : ℕ) (hk : k < C.length),
-        some C[k] = (Cact[k]'(by omega)).1 := by
+        some C[k] = (Cact[k]'(by omega)).val := by
       intro k hk
       have h1 : (C.map some)[k]'(by simp [hk]) = (Cact.map Subtype.val)[k]'(by simp; omega) := by
         simp only [hC_map]
@@ -697,7 +700,7 @@ private lemma active_perm_cycle_or_tourList {N : Type*} [Fintype N]
       rw [List.getLast_eq_getElem, List.head_eq_getElem_zero]
       rw [hC_getElem (C.length - 1) (Nat.sub_lt (List.length_pos_of_ne_nil hC_ne) Nat.one_pos)]
       rw [hC_getElem 0 (List.length_pos_of_ne_nil hC_ne)]
-      have hclose : x (Cact.getLast hCact.ne_nil).1 (Cact.head hCact.ne_nil).1 = 1 :=
+      have hclose : x (Cact.getLast hCact.ne_nil).val (Cact.head hCact.ne_nil).val = 1 :=
         hCact.adj_getLast_head
       rw [List.getLast_eq_getElem, List.head_eq_getElem_zero] at hclose
       convert hclose using 2

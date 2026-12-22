@@ -32,6 +32,11 @@ neighborhoods inside prescribed open sets
   `IsTopologicalGraph.exists_pairwiseDisjoint_freeArcs`.
 - `exists_nontrivial_isTautCover`, `exists_nontrivial_not_isTautCover`,
   `exists_nontrivial_isNoThreeCycleCover`, `exists_nontrivial_not_isNoThreeCycleCover`.
+
+## References
+
+* Jonathan Meddaugh, Elyssa Stephens, *Shadowing and inverse shadowing in spaces retractable
+  onto graphs*, arXiv:2608.28845 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,14 +227,14 @@ section UnitIntervalHelpers
 open Set
 
 private lemma isOpen_unitInterval_lt (r : ℝ) : IsOpen {t : unitInterval | (t : ℝ) < r} :=
-  isOpen_Iio.preimage continuous_subtype_val
+  isOpen_Iio.preimage continuous_subtypeVal
 
 private lemma isOpen_unitInterval_gt (r : ℝ) : IsOpen {t : unitInterval | r < (t : ℝ)} :=
-  isOpen_Ioi.preimage continuous_subtype_val
+  isOpen_Ioi.preimage continuous_subtypeVal
 
 private lemma isOpen_unitInterval_Ioo (a b : ℝ) :
     IsOpen {t : unitInterval | a < (t : ℝ) ∧ (t : ℝ) < b} :=
-  isOpen_Ioo.preimage continuous_subtype_val
+  isOpen_Ioo.preimage continuous_subtypeVal
 
 private lemma isConnected_unitInterval_lt {r : ℝ} (hr0 : 0 < r) :
     IsConnected {t : unitInterval | (t : ℝ) < r} :=
@@ -254,7 +259,7 @@ private lemma isCompact_isConnected_unitInterval_Icc {a b : ℝ} (ha0 : 0 ≤ a)
     (hb1 : b ≤ 1) :
     IsCompact {t : unitInterval | a ≤ (t : ℝ) ∧ (t : ℝ) ≤ b} ∧
       IsConnected {t : unitInterval | a ≤ (t : ℝ) ∧ (t : ℝ) ≤ b} :=
-  ⟨(isClosed_Icc.preimage continuous_subtype_val).isCompact,
+  ⟨(isClosed_Icc.preimage continuous_subtypeVal).isCompact,
     ⟨⟨⟨a, ha0, hab.trans hb1⟩, le_rfl, hab⟩,
       OrdConnected.isPreconnected ⟨fun _ hx _ hy _ hz ↦
         ⟨hx.1.trans (Subtype.coe_le_coe.mpr hz.1), (Subtype.coe_le_coe.mpr hz.2).trans hy.2⟩⟩⟩⟩
@@ -275,7 +280,7 @@ private lemma closure_unitInterval_lt {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     closure {t : unitInterval | (t : ℝ) < r} = {t : unitInterval | (t : ℝ) ≤ r} := by
   refine Subset.antisymm
     (closure_minimal (fun _ (h : _ < r) ↦ le_of_lt h)
-      (isClosed_Iic.preimage continuous_subtype_val))
+      (isClosed_Iic.preimage continuous_subtypeVal))
     fun t (ht : (t : ℝ) ≤ r) ↦ ?_
   rcases lt_or_eq_of_le ht with hlt | heq
   · exact subset_closure hlt
@@ -290,7 +295,7 @@ private lemma closure_unitInterval_gt {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     closure {t : unitInterval | r < (t : ℝ)} = {t : unitInterval | r ≤ (t : ℝ)} := by
   refine Subset.antisymm
     (closure_minimal (fun _ (h : r < _) ↦ le_of_lt h)
-      (isClosed_Ici.preimage continuous_subtype_val))
+      (isClosed_Ici.preimage continuous_subtypeVal))
     fun t (ht : r ≤ (t : ℝ)) ↦ ?_
   rcases lt_or_eq_of_le ht with hlt | heq
   · exact subset_closure hlt
@@ -306,7 +311,7 @@ private lemma closure_unitInterval_Ioo {a b : ℝ} (ha0 : 0 ≤ a) (hab : a < b)
       {t : unitInterval | a ≤ (t : ℝ) ∧ (t : ℝ) ≤ b} := by
   refine Subset.antisymm
     (closure_minimal (fun _ (h : a < _ ∧ _ < b) ↦ ⟨h.1.le, h.2.le⟩)
-      (isClosed_Icc.preimage continuous_subtype_val))
+      (isClosed_Icc.preimage continuous_subtypeVal))
     fun t ht ↦ ?_
   rw [Metric.mem_closure_iff]; intro ε hε
   let d : ℝ := min ((b - a) / 3) (ε / 2)
@@ -509,9 +514,9 @@ theorem IsTopologicalGraph.exists_taut_open_cover
   have hu_pos : ∀ q : ℕ, 0 < u q := fun q ↦ by
     have hq : (0 : ℝ) ≤ (q : ℝ) := Nat.cast_nonneg q
     rw [show u q = gridU N q from rfl, gridU_eq N q hN0]; positivity
-  have hw_lt1 : ∀ q : Fin (N - 2), w q.1 < 1 := fun q ↦ by
-    have hq : (q.1 : ℝ) + 3 ≤ (N : ℝ) := by exact_mod_cast (by omega : q.1 + 3 ≤ N)
-    rw [show w q.1 = gridW N q.1 from rfl, gridW_eq N q.1 hN0, div_lt_one h4N]; linarith
+  have hw_lt1 : ∀ q : Fin (N - 2), w q.val < 1 := fun q ↦ by
+    have hq : (q.val : ℝ) + 3 ≤ (N : ℝ) := by exact_mod_cast (by omega : q.val + 3 ≤ N)
+    rw [show w q.val = gridW N q.val from rfl, gridW_eq N q.val hN0, div_lt_one h4N]; linarith
   have huw_lt : ∀ q : ℕ, u q < w q := fun q ↦ by
     rw [show u q = gridU N q from rfl, show w q = gridW N q from rfl,
       gridU_eq N q hN0, gridW_eq N q hN0, div_lt_div_iff_of_pos_right h4N]
@@ -522,10 +527,10 @@ theorem IsTopologicalGraph.exists_taut_open_cover
       show 2 / (N : ℝ) = 8 / (4 * (N : ℝ)) by field_simp; ring]
     rw [← sub_div, div_le_div_iff_of_pos_right h4N]
     linarith
-  have hmid_mem : ∀ q : Fin (N - 2), u q.1 < mid q.1 ∧ mid q.1 < w q.1 := fun q ↦ by
-    rw [show u q.1 = gridU N q.1 from rfl, show w q.1 = gridW N q.1 from rfl,
-      show mid q.1 = gridM N q.1 from rfl,
-      gridU_eq N q.1 hN0, gridW_eq N q.1 hN0, gridM_eq N q.1 hN0,
+  have hmid_mem : ∀ q : Fin (N - 2), u q.val < mid q.val ∧ mid q.val < w q.val := fun q ↦ by
+    rw [show u q.val = gridU N q.val from rfl, show w q.val = gridW N q.val from rfl,
+      show mid q.val = gridM N q.val from rfl,
+      gridU_eq N q.val hN0, gridW_eq N q.val hN0, gridM_eq N q.val hN0,
       div_lt_div_iff_of_pos_right h4N, div_lt_div_iff_of_pos_right h4N]
     exact ⟨by linarith, by linarith⟩
   let Vert := {v : G // v ∈ graphVertexSet e}
@@ -538,7 +543,7 @@ theorem IsTopologicalGraph.exists_taut_open_cover
     {t : unitInterval |
       ((v : G) = f a 0 ∧ (t : ℝ) < r) ∨ ((v : G) = f a 1 ∧ 1 - r < (t : ℝ))}
   let S_edge : Fin (N - 2) → Set unitInterval := fun q ↦
-    {t : unitInterval | u q.1 < (t : ℝ) ∧ (t : ℝ) < w q.1}
+    {t : unitInterval | u q.val < (t : ℝ) ∧ (t : ℝ) < w q.val}
   let W : Idx → Set G := fun idx ↦ match idx with
     | Sum.inl v => ⋃ a : Fin m, f a '' S_vert v a
     | Sum.inr (a, q) => f a '' S_edge q
@@ -582,12 +587,12 @@ theorem IsTopologicalGraph.exists_taut_open_cover
         Set.ext fun t ↦ ⟨fun ht ↦ ht.elim (fun ⟨h0', _⟩ ↦ h0 h0') (fun ⟨h1', _⟩ ↦ h1 h1'),
           False.elim⟩
       rw [hs, heq2, closure_empty]
-  have hS_edge_open : ∀ q, IsOpen (S_edge q) := fun q ↦ isOpen_unitInterval_Ioo (u q.1) (w q.1)
+  have hS_edge_open : ∀ q, IsOpen (S_edge q) := fun q ↦ isOpen_unitInterval_Ioo (u q.val) (w q.val)
   have hS_edge_cl : ∀ q, closure (S_edge q) =
-      {t : unitInterval | u q.1 ≤ (t : ℝ) ∧ (t : ℝ) ≤ w q.1} := fun q ↦
-    closure_unitInterval_Ioo (hu_pos q.1).le (huw_lt q.1) (hw_lt1 q).le
+      {t : unitInterval | u q.val ≤ (t : ℝ) ∧ (t : ℝ) ≤ w q.val} := fun q ↦
+    closure_unitInterval_Ioo (hu_pos q.val).le (huw_lt q.val) (hw_lt1 q).le
   have hW_cl_edge : ∀ a q, closure (W (Sum.inr (a, q))) =
-      f a '' {t : unitInterval | u q.1 ≤ (t : ℝ) ∧ (t : ℝ) ≤ w q.1} := fun a q ↦ by
+      f a '' {t : unitInterval | u q.val ≤ (t : ℝ) ∧ (t : ℝ) ≤ w q.val} := fun a q ↦ by
     dsimp [W]; rw [closure_image_of_embedding (hf a), hS_edge_cl q]
   have hW_cl_vert : ∀ v, closure (W (Sum.inl v)) =
       ⋃ a : Fin m, f a '' closure (S_vert v a) := fun v ↦ by
@@ -606,7 +611,7 @@ theorem IsTopologicalGraph.exists_taut_open_cover
     rw [hend a, mem_insert_iff, mem_singleton_iff] at hsub
     rcases hsub with h0 | h1
     · obtain rfl : t = 0 := (hf a).injective h0
-      exact absurd ht.1 (not_le_of_gt (hu_pos q.1))
+      exact absurd ht.1 (not_le_of_gt (hu_pos q.val))
     · obtain rfl : t = 1 := (hf a).injective h1
       exact absurd ht.2 (not_le_of_gt (hw_lt1 q))
   have hvert_eq_of_end : ∀ (v : Vert) (a : Fin m) (s : unitInterval),
@@ -692,24 +697,24 @@ theorem IsTopologicalGraph.exists_taut_open_cover
             rw [Nat.cast_sub (by omega), Nat.cast_one]; linarith
           exact Nat.cast_lt.mp hk_real_lt
         let q : Fin (N - 2) := ⟨k_fl - 1, by omega⟩
-        have hq_cast : (q.1 : ℝ) + 1 = (k_fl : ℝ) := by
+        have hq_cast : (q.val : ℝ) + 1 = (k_fl : ℝ) := by
           have : ((k_fl - 1 : ℕ) : ℝ) = (k_fl : ℝ) - 1 := by rw [Nat.cast_sub hk1, Nat.cast_one]
           dsimp [q]; linarith
         have hfl_le : (k_fl : ℝ) ≤ (s : ℝ) * (N : ℝ) := Nat.floor_le (by positivity)
         have hfl_lt : (s : ℝ) * (N : ℝ) < (k_fl : ℝ) + 1 := Nat.lt_floor_add_one _
         have hδ_pos : (0 : ℝ) < 1 / (4 * (N : ℝ)) := by positivity
-        have hsu : u q.1 < (s : ℝ) := by
-          have h1 : (q.1 : ℝ) + 1 ≤ (s : ℝ) * (N : ℝ) := by linarith
-          have h2 : ((q.1 : ℝ) + 1) / (N : ℝ) ≤ (s : ℝ) := (div_le_iff₀ hN_pos).mpr h1
+        have hsu : u q.val < (s : ℝ) := by
+          have h1 : (q.val : ℝ) + 1 ≤ (s : ℝ) * (N : ℝ) := by linarith
+          have h2 : ((q.val : ℝ) + 1) / (N : ℝ) ≤ (s : ℝ) := (div_le_iff₀ hN_pos).mpr h1
           dsimp [u, gridU]; linarith
-        have hsw : (s : ℝ) < w q.1 := by
-          have h1 : (s : ℝ) * (N : ℝ) < (q.1 : ℝ) + 2 := by linarith
-          have h2 : (s : ℝ) < ((q.1 : ℝ) + 2) / (N : ℝ) := (lt_div_iff₀ hN_pos).mpr h1
+        have hsw : (s : ℝ) < w q.val := by
+          have h1 : (s : ℝ) * (N : ℝ) < (q.val : ℝ) + 2 := by linarith
+          have h2 : (s : ℝ) < ((q.val : ℝ) + 2) / (N : ℝ) := (lt_div_iff₀ hN_pos).mpr h1
           dsimp [w, gridW]; linarith
         exact mem_iUnion.mpr ⟨Sum.inr (a, q), s, ⟨hsu, hsw⟩, rfl⟩
   have hvert_mem : ∀ v : Vert, (v : G) ∈ W (Sum.inl v) := by
     intro v
-    obtain ⟨a₀, ha₀⟩ := mem_graphVertexSet_iff.mp v.2
+    obtain ⟨a₀, ha₀⟩ := mem_graphVertexSet_iff.mp v.property
     rw [hend a₀, mem_insert_iff, mem_singleton_iff] at ha₀
     rcases ha₀ with hv0 | hv1
     · exact mem_iUnion.mpr ⟨a₀, 0, Or.inl ⟨hv0, hr_pos⟩, hv0.symm⟩
@@ -727,14 +732,14 @@ theorem IsTopologicalGraph.exists_taut_open_cover
           ⋃₀ {S : Set G | ∃ a : Fin m, (f a '' S_vert v a).Nonempty ∧ S = f a '' S_vert v a} := by
         ext z; simp only [W, mem_iUnion, mem_sUnion, mem_ofPred_eq]
         refine ⟨fun ⟨a, hz⟩ ↦ ⟨_, ⟨a, ⟨z, hz⟩, rfl⟩, hz⟩, fun ⟨_, ⟨a, _, rfl⟩, hz⟩ ↦ ⟨a, hz⟩⟩
-      refine ⟨⟨v.1, hvert_mem v⟩, hunion ▸ isPreconnected_sUnion v.1 _ ?_ ?_⟩
+      refine ⟨⟨v.val, hvert_mem v⟩, hunion ▸ isPreconnected_sUnion v.val _ ?_ ?_⟩
       · rintro _ ⟨a, ⟨_, s, hs, _⟩, rfl⟩
         rcases hs with ⟨hv0, _⟩ | ⟨hv1, _⟩
         · exact ⟨0, Or.inl ⟨hv0, hr_pos⟩, hv0.symm⟩
         · exact ⟨1, Or.inr ⟨hv1, by simpa using sub_lt_self 1 hr_pos⟩, hv1.symm⟩
       · rintro _ ⟨a, _, rfl⟩
         exact hpre a
-    · exact (isConnected_unitInterval_Ioo (hu_pos q.1).le (huw_lt q.1) (hw_lt1 q).le).image
+    · exact (isConnected_unitInterval_Ioo (hu_pos q.val).le (huw_lt q.val) (hw_lt1 q).le).image
         (f a) (hf a).continuous.continuousOn
   have hW_diam : ∀ idx, Bornology.IsBounded (W idx) ∧ Metric.diam (W idx) < γ := by
     intro idx
@@ -758,7 +763,7 @@ theorem IsTopologicalGraph.exists_taut_open_cover
         Metric.diam_le_of_forall_dist_le (by positivity) (by
           rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩
           refine (hmesh a s t (abs_le.mpr ?_)).le
-          have hsub := hw_sub_u q.1
+          have hsub := hw_sub_u q.val
           exact ⟨by linarith [hs.1, hs.2, ht.1, ht.2], by linarith [hs.1, hs.2, ht.1, ht.2]⟩)
       linarith
   have hvert_core : ∀ v : Vert, (v : G) ∈ coverCore W (Sum.inl v) := by
@@ -768,7 +773,7 @@ theorem IsTopologicalGraph.exists_taut_open_cover
     · rw [hW_cl_vert] at hcl
       obtain ⟨a, t, ht, hft⟩ := mem_iUnion.mp hcl
       have hv_edge : (v : G) ∈ e a := hft ▸ hrng a ▸ mem_range_self t
-      obtain ⟨b, hvb⟩ := mem_graphVertexSet_iff.mp v.2
+      obtain ⟨b, hvb⟩ := mem_graphVertexSet_iff.mp v.property
       have hv_end : (v : G) ∈ subEndPoints (e a) := by
         by_cases hba : b = a
         · exact hba ▸ hvb
@@ -777,17 +782,17 @@ theorem IsTopologicalGraph.exists_taut_open_cover
       exact hne (congrArg Sum.inl (Subtype.ext (hw_eq.trans hft)))
     · have hv_int := hcl_edge_int a q hcl
       exact (mem_arcOpenInterior_iff.mp hv_int).2 (by
-        obtain ⟨b, hvb⟩ := mem_graphVertexSet_iff.mp v.2
+        obtain ⟨b, hvb⟩ := mem_graphVertexSet_iff.mp v.property
         by_cases hba : b = a
         · exact hba ▸ hvb
         · exact (he.2.2 b a hba
             ⟨subEndPoints_subset hvb, (mem_arcOpenInterior_iff.mp hv_int).1⟩).2)
-  have hedge_mid_unit : ∀ q : Fin (N - 2), mid q.1 ∈ unitInterval := fun q ↦
-    ⟨(hu_pos q.1).le.trans (hmid_mem q).1.le, (hmid_mem q).2.le.trans (hw_lt1 q).le⟩
+  have hedge_mid_unit : ∀ q : Fin (N - 2), mid q.val ∈ unitInterval := fun q ↦
+    ⟨(hu_pos q.val).le.trans (hmid_mem q).1.le, (hmid_mem q).2.le.trans (hw_lt1 q).le⟩
   have hedge_core : ∀ a (q : Fin (N - 2)),
-      f a ⟨mid q.1, hedge_mid_unit q⟩ ∈ coverCore W (Sum.inr (a, q)) := by
+      f a ⟨mid q.val, hedge_mid_unit q⟩ ∈ coverCore W (Sum.inr (a, q)) := by
     intro a q
-    let t_mid : unitInterval := ⟨mid q.1, hedge_mid_unit q⟩
+    let t_mid : unitInterval := ⟨mid q.val, hedge_mid_unit q⟩
     have ht_mem : f a t_mid ∈ W (Sum.inr (a, q)) :=
       ⟨t_mid, ⟨(hmid_mem q).1, (hmid_mem q).2⟩, rfl⟩
     refine mem_coverCore_iff.mpr ⟨ht_mem, ?_⟩
@@ -809,36 +814,36 @@ theorem IsTopologicalGraph.exists_taut_open_cover
         obtain ⟨s, ⟨hs1, hs2⟩, hfs⟩ := hcl
         have hst : s = t_mid := (hf b).injective hfs
         subst hst
-        have hq_ne : q.1 ≠ q'.1 := fun h ↦ hqq (Fin.ext h)
+        have hq_ne : q.val ≠ q'.val := fun h ↦ hqq (Fin.ext h)
         rcases lt_or_gt_of_ne hq_ne with hlt | hgt
-        · rw [show u q'.1 = gridU N q'.1 from rfl, gridU_eq N q'.1 hN0,
-            show (t_mid : ℝ) = gridM N q.1 from rfl,
-            gridM_eq N q.1 hN0, div_le_div_iff_of_pos_right h4N] at hs1
-          have hle : (q.1 : ℝ) + 1 ≤ (q'.1 : ℝ) := by exact_mod_cast hlt
+        · rw [show u q'.val = gridU N q'.val from rfl, gridU_eq N q'.val hN0,
+            show (t_mid : ℝ) = gridM N q.val from rfl,
+            gridM_eq N q.val hN0, div_le_div_iff_of_pos_right h4N] at hs1
+          have hle : (q.val : ℝ) + 1 ≤ (q'.val : ℝ) := by exact_mod_cast hlt
           linarith
-        · rw [show w q'.1 = gridW N q'.1 from rfl, gridW_eq N q'.1 hN0,
-            show (t_mid : ℝ) = gridM N q.1 from rfl,
-            gridM_eq N q.1 hN0, div_le_div_iff_of_pos_right h4N] at hs2
-          have hle : (q'.1 : ℝ) + 1 ≤ (q.1 : ℝ) := by exact_mod_cast hgt
+        · rw [show w q'.val = gridW N q'.val from rfl, gridW_eq N q'.val hN0,
+            show (t_mid : ℝ) = gridM N q.val from rfl,
+            gridM_eq N q.val hN0, div_le_div_iff_of_pos_right h4N] at hs2
+          have hle : (q'.val : ℝ) + 1 ≤ (q.val : ℝ) := by exact_mod_cast hgt
           linarith
       · have h1 := hcl_edge_int a q (subset_closure ht_mem)
         have h2 := hcl_edge_int b q' hcl
         exact (he.pairwise_disjoint_arcOpenInterior (Ne.symm hba)).le_bot ⟨h1, h2⟩
   have hW_core : ∀ idx, (coverCore W idx).Nonempty := by
     rintro (v | ⟨a, q⟩)
-    · exact ⟨v.1, hvert_core v⟩
-    · exact ⟨f a ⟨mid q.1, hedge_mid_unit q⟩, hedge_core a q⟩
+    · exact ⟨v.val, hvert_core v⟩
+    · exact ⟨f a ⟨mid q.val, hedge_mid_unit q⟩, hedge_core a q⟩
   let Adj : Idx → Idx → Prop := fun i j ↦ match i, j with
     | Sum.inl _, Sum.inl _ => False
     | Sum.inl v, Sum.inr (a, q) =>
-        ((v : G) = f a 0 ∧ q.1 = 0) ∨ ((v : G) = f a 1 ∧ q.1 = N - 3)
+        ((v : G) = f a 0 ∧ q.val = 0) ∨ ((v : G) = f a 1 ∧ q.val = N - 3)
     | Sum.inr (a, q), Sum.inl v =>
-        ((v : G) = f a 0 ∧ q.1 = 0) ∨ ((v : G) = f a 1 ∧ q.1 = N - 3)
+        ((v : G) = f a 0 ∧ q.val = 0) ∨ ((v : G) = f a 1 ∧ q.val = N - 3)
     | Sum.inr (a₁, q₁), Sum.inr (a₂, q₂) =>
-        a₁ = a₂ ∧ (q₁.1 + 1 = q₂.1 ∨ q₂.1 + 1 = q₁.1)
+        a₁ = a₂ ∧ (q₁.val + 1 = q₂.val ∨ q₂.val + 1 = q₁.val)
   have hcl_vert_edge : ∀ (v : Vert) a (q : Fin (N - 2)),
       (closure (W (Sum.inl v)) ∩ closure (W (Sum.inr (a, q)))).Nonempty →
-      ((v : G) = f a 0 ∧ q.1 = 0) ∨ ((v : G) = f a 1 ∧ q.1 = N - 3) := by
+      ((v : G) = f a 0 ∧ q.val = 0) ∨ ((v : G) = f a 1 ∧ q.val = N - 3) := by
     rintro v a q ⟨z, hzv, hze⟩
     have hz_int := hcl_edge_int a q hze
     rw [hW_cl_edge] at hze
@@ -851,16 +856,16 @@ theorem IsTopologicalGraph.exists_taut_open_cover
     rw [hst, hS_vert_cl] at hs_v
     rcases hs_v with ⟨hv0, ht_le⟩ | ⟨hv1, ht_ge⟩
     · refine Or.inl ⟨hv0, by_contra fun hq0 ↦ ?_⟩
-      have h1 : u q.1 ≤ r := ht_e.1.trans ht_le
-      rw [show u q.1 = gridU N q.1 from rfl, show r = gridR N from rfl,
-        gridU_eq N q.1 hN0, gridR_eq hN0, div_le_div_iff_of_pos_right h4N] at h1
-      have hq1 : (1 : ℝ) ≤ (q.1 : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hq0
+      have h1 : u q.val ≤ r := ht_e.1.trans ht_le
+      rw [show u q.val = gridU N q.val from rfl, show r = gridR N from rfl,
+        gridU_eq N q.val hN0, gridR_eq hN0, div_le_div_iff_of_pos_right h4N] at h1
+      have hq1 : (1 : ℝ) ≤ (q.val : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hq0
       linarith
     · refine Or.inr ⟨hv1, by_contra fun hqN ↦ ?_⟩
-      have h2 : 1 - r ≤ w q.1 := ht_ge.trans ht_e.2
-      rw [show r = gridR N from rfl, show w q.1 = gridW N q.1 from rfl,
-        one_sub_gridR_eq hN0, gridW_eq N q.1 hN0, div_le_div_iff_of_pos_right h4N] at h2
-      have hq_le : (q.1 : ℝ) + 4 ≤ (N : ℝ) := by exact_mod_cast (by omega : q.1 + 4 ≤ N)
+      have h2 : 1 - r ≤ w q.val := ht_ge.trans ht_e.2
+      rw [show r = gridR N from rfl, show w q.val = gridW N q.val from rfl,
+        one_sub_gridR_eq hN0, gridW_eq N q.val hN0, div_le_div_iff_of_pos_right h4N] at h2
+      have hq_le : (q.val : ℝ) + 4 ≤ (N : ℝ) := by exact_mod_cast (by omega : q.val + 4 ≤ N)
       linarith
   have hcl_adj : ∀ i j : Idx, i ≠ j →
       (closure (W i) ∩ closure (W j)).Nonempty → Adj i j := by
@@ -899,12 +904,12 @@ theorem IsTopologicalGraph.exists_taut_open_cover
       obtain ⟨t, ht, hgt⟩ := hzj
       have hst : s = t := (hf a₁).injective (hfs.trans hgt.symm)
       subst hst
-      have hq_ne : q₁.1 ≠ q₂.1 := fun h ↦ hqq (Fin.ext h)
+      have hq_ne : q₁.val ≠ q₂.val := fun h ↦ hqq (Fin.ext h)
       rcases lt_or_gt_of_ne hq_ne with hlt | hgt'
-      · by_cases hadj : q₁.1 + 1 = q₂.1
+      · by_cases hadj : q₁.val + 1 = q₂.val
         · exact Or.inl hadj
         · exact absurd (ht.1.trans hs.2) (not_le_of_gt (gridW_lt_gridU hN0 (by omega)))
-      · by_cases hadj : q₂.1 + 1 = q₁.1
+      · by_cases hadj : q₂.val + 1 = q₁.val
         · exact Or.inr hadj
         · exact absurd (hs.1.trans ht.2) (not_le_of_gt (gridW_lt_gridU hN0 (by omega)))
   have hadj_no3 : ∀ i j l : Idx, Adj i j → Adj j l → ¬ Adj i l := by
@@ -912,23 +917,23 @@ theorem IsTopologicalGraph.exists_taut_open_cover
     · exact hij
     · exact hij
     · exact hil
-    · set n₁ := q₂.1; set n₂ := q₃.1
+    · set n₁ := q₂.val; set n₂ := q₃.val
       rcases hij with ⟨_, h1⟩ | ⟨_, h1⟩ <;> rcases hil with ⟨_, h2⟩ | ⟨_, h2⟩ <;>
         rcases hjl with ⟨_, h3 | h3⟩ <;> omega
     · exact hjl
-    · set n₁ := q₁.1; set n₂ := q₃.1
+    · set n₁ := q₁.val; set n₂ := q₃.val
       rcases hij with ⟨_, h1⟩ | ⟨_, h1⟩ <;> rcases hjl with ⟨_, h2⟩ | ⟨_, h2⟩ <;>
         rcases hil with ⟨_, h3 | h3⟩ <;> omega
-    · set n₁ := q₁.1; set n₂ := q₂.1
+    · set n₁ := q₁.val; set n₂ := q₂.val
       rcases hjl with ⟨_, h1⟩ | ⟨_, h1⟩ <;> rcases hil with ⟨_, h2⟩ | ⟨_, h2⟩ <;>
         rcases hij with ⟨_, h3 | h3⟩ <;> omega
-    · set n₁ := q₁.1; set n₂ := q₂.1; set n₃ := q₃.1
+    · set n₁ := q₁.val; set n₂ := q₂.val; set n₃ := q₃.val
       rcases hij with ⟨_, h1 | h1⟩ <;> rcases hjl with ⟨_, h2 | h2⟩ <;>
         rcases hil with ⟨_, h3 | h3⟩ <;> omega
   have hadj_inter : ∀ i j : Idx, Adj i j → (W i ∩ W j).Nonempty := by
     have hN_ge1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
     have hvert_edge_inter : ∀ (v : Vert) a (q : Fin (N - 2)),
-        ((v : G) = f a 0 ∧ q.1 = 0) ∨ ((v : G) = f a 1 ∧ q.1 = N - 3) →
+        ((v : G) = f a 0 ∧ q.val = 0) ∨ ((v : G) = f a 1 ∧ q.val = N - 3) →
         (W (Sum.inl v) ∩ W (Sum.inr (a, q))).Nonempty := by
       rintro v a q (⟨hv0, hq0⟩ | ⟨hv1, hqN⟩)
       · have h1N_mem : 1 / (N : ℝ) ∈ unitInterval :=
@@ -937,7 +942,7 @@ theorem IsTopologicalGraph.exists_taut_open_cover
         have hs_v : s ∈ S_vert v a :=
           Or.inl ⟨hv0, lt_add_of_pos_right (1 / (N : ℝ)) (by positivity)⟩
         have hs_e : s ∈ S_edge q := by
-          have hq_cast : (q.1 : ℝ) = 0 := by exact_mod_cast hq0
+          have hq_cast : (q.val : ℝ) = 0 := by exact_mod_cast hq0
           refine ⟨?_, ?_⟩
           · dsimp [s, u, gridU]; rw [hq_cast, zero_add]
             exact sub_lt_self _ (by positivity)
@@ -950,16 +955,16 @@ theorem IsTopologicalGraph.exists_taut_open_cover
         let s : unitInterval := ⟨1 - 1 / (N : ℝ), h_mem⟩
         have hs_v : s ∈ S_vert v a :=
           Or.inr ⟨hv1, sub_lt_sub_left (lt_add_of_pos_right _ (by positivity)) 1⟩
-        have hq_cast : (q.1 : ℝ) = (N : ℝ) - 3 := by
+        have hq_cast : (q.val : ℝ) = (N : ℝ) - 3 := by
           rw [hqN, Nat.cast_sub (by omega)]; norm_num
         have hs_e : s ∈ S_edge q := by
           have hs_eq : (s : ℝ) = (4 * (N : ℝ) - 4) / (4 * (N : ℝ)) := by
             dsimp [s]; field_simp
           refine ⟨?_, ?_⟩
-          · rw [hs_eq, show u q.1 = gridU N q.1 from rfl, gridU_eq N q.1 hN0, hq_cast,
+          · rw [hs_eq, show u q.val = gridU N q.val from rfl, gridU_eq N q.val hN0, hq_cast,
               div_lt_div_iff_of_pos_right h4N]
             linarith
-          · rw [hs_eq, show w q.1 = gridW N q.1 from rfl, gridW_eq N q.1 hN0, hq_cast,
+          · rw [hs_eq, show w q.val = gridW N q.val from rfl, gridW_eq N q.val hN0, hq_cast,
               div_lt_div_iff_of_pos_right h4N]
             linarith
         exact ⟨f a s, mem_iUnion.mpr ⟨a, s, hs_v, rfl⟩, s, hs_e, rfl⟩
@@ -969,28 +974,28 @@ theorem IsTopologicalGraph.exists_taut_open_cover
     · obtain ⟨z, h1, h2⟩ := hvert_edge_inter w a₁ q₁ h
       exact ⟨z, h2, h1⟩
     · obtain ⟨rfl, hqq⟩ := h
-      have hstep : ∀ q_lo q_hi : Fin (N - 2), q_lo.1 + 1 = q_hi.1 →
+      have hstep : ∀ q_lo q_hi : Fin (N - 2), q_lo.val + 1 = q_hi.val →
           (W (Sum.inr (a₁, q_lo)) ∩ W (Sum.inr (a₁, q_hi))).Nonempty := by
         intro q_lo q_hi hlo
-        have hq_le : (q_lo.1 : ℝ) + 4 ≤ (N : ℝ) := by exact_mod_cast (by omega : q_lo.1 + 4 ≤ N)
-        let jv : ℝ := ((q_lo.1 : ℝ) + 2) / (N : ℝ)
+        have hq_le : (q_lo.val : ℝ) + 4 ≤ (N : ℝ) := by exact_mod_cast (by omega : q_lo.val + 4 ≤ N)
+        let jv : ℝ := ((q_lo.val : ℝ) + 2) / (N : ℝ)
         have hjv_mem : jv ∈ unitInterval :=
           ⟨by positivity, (div_le_one hN_pos).mpr (by linarith)⟩
         let s : unitInterval := ⟨jv, hjv_mem⟩
-        have hlo_r : (q_hi.1 : ℝ) = (q_lo.1 : ℝ) + 1 := by exact_mod_cast hlo.symm
-        have hs_eq : (s : ℝ) = (4 * (q_lo.1 : ℝ) + 8) / (4 * (N : ℝ)) := by
+        have hlo_r : (q_hi.val : ℝ) = (q_lo.val : ℝ) + 1 := by exact_mod_cast hlo.symm
+        have hs_eq : (s : ℝ) = (4 * (q_lo.val : ℝ) + 8) / (4 * (N : ℝ)) := by
           dsimp [s, jv]; field_simp; ring
         have hs1 : s ∈ S_edge q_lo := by
           refine ⟨?_, ?_⟩
-          · rw [hs_eq, show u q_lo.1 = gridU N q_lo.1 from rfl, gridU_eq N q_lo.1 hN0,
+          · rw [hs_eq, show u q_lo.val = gridU N q_lo.val from rfl, gridU_eq N q_lo.val hN0,
               div_lt_div_iff_of_pos_right h4N]; linarith
-          · rw [hs_eq, show w q_lo.1 = gridW N q_lo.1 from rfl, gridW_eq N q_lo.1 hN0,
+          · rw [hs_eq, show w q_lo.val = gridW N q_lo.val from rfl, gridW_eq N q_lo.val hN0,
               div_lt_div_iff_of_pos_right h4N]; linarith
         have hs2 : s ∈ S_edge q_hi := by
           refine ⟨?_, ?_⟩
-          · rw [hs_eq, show u q_hi.1 = gridU N q_hi.1 from rfl, gridU_eq N q_hi.1 hN0, hlo_r,
+          · rw [hs_eq, show u q_hi.val = gridU N q_hi.val from rfl, gridU_eq N q_hi.val hN0, hlo_r,
               div_lt_div_iff_of_pos_right h4N]; linarith
-          · rw [hs_eq, show w q_hi.1 = gridW N q_hi.1 from rfl, gridW_eq N q_hi.1 hN0, hlo_r,
+          · rw [hs_eq, show w q_hi.val = gridW N q_hi.val from rfl, gridW_eq N q_hi.val hN0, hlo_r,
               div_lt_div_iff_of_pos_right h4N]; linarith
         exact ⟨f a₁ s, ⟨s, hs1, rfl⟩, ⟨s, hs2, rfl⟩⟩
       rcases hqq with h12 | h21
@@ -1022,28 +1027,29 @@ theorem IsTopologicalGraph.exists_taut_open_cover
           exact hq q' rfl ((hf b).injective hft ▸ (hS_edge_cl q' ▸ ht))
         · exact (he.pairwise_disjoint_arcOpenInterior (Ne.symm hba)).le_bot
             ⟨hfa_int, hcl_edge_int b q' hcl⟩
-    have hbridge_ve0 : ∀ (v : Vert) a (q : Fin (N - 2)), (v : G) = f a 0 → q.1 = 0 →
+    have hbridge_ve0 : ∀ (v : Vert) a (q : Fin (N - 2)), (v : G) = f a 0 → q.val = 0 →
         ∃ J : Set G, IsCompact J ∧ IsConnected J ∧
-          (v : G) ∈ J ∧ f a ⟨mid q.1, hedge_mid_unit q⟩ ∈ J ∧
+          (v : G) ∈ J ∧ f a ⟨mid q.val, hedge_mid_unit q⟩ ∈ J ∧
           ∀ l : Idx, l ≠ Sum.inl v → l ≠ Sum.inr (a, q) → Disjoint J (closure (W l)) := by
       intro v a q hv0 hq0
-      let t_mid : unitInterval := ⟨mid q.1, hedge_mid_unit q⟩
-      let I_u : Set unitInterval := {s : unitInterval | (s : ℝ) ≤ mid q.1}
+      let t_mid : unitInterval := ⟨mid q.val, hedge_mid_unit q⟩
+      let I_u : Set unitInterval := {s : unitInterval | (s : ℝ) ≤ mid q.val}
       have hI_prop := isCompact_isConnected_unitInterval_le
         (hedge_mid_unit q).1 (hedge_mid_unit q).2
       refine ⟨f a '' I_u, hI_prop.1.image (hf a).continuous,
         hI_prop.2.image (f a) (hf a).continuous.continuousOn,
         ⟨0, by simpa [I_u] using (hedge_mid_unit q).1, hv0.symm⟩,
-        ⟨t_mid, show (t_mid : ℝ) ≤ mid q.1 from le_rfl, rfl⟩,
+        ⟨t_mid, show (t_mid : ℝ) ≤ mid q.val from le_rfl, rfl⟩,
         fun l hlv hlq ↦ disjoint_left.mpr ?_⟩
       rintro _ ⟨s, hs_le, rfl⟩
       rcases eq_or_lt_of_le (unitInterval.nonneg s) with hs0 | hs_pos
       · obtain rfl : s = 0 := Subtype.ext hs0.symm
         exact hv0 ▸ (mem_coverCore_iff.mp (hvert_core v)).2 l hlv
       · have hs_lt1 : (s : ℝ) < 1 := by
-          have hq_le : (q.1 : ℝ) + 3 ≤ (N : ℝ) := by exact_mod_cast (by omega : q.1 + 3 ≤ N)
-          have hm_lt1 : mid q.1 < 1 := by
-            rw [show mid q.1 = gridM N q.1 from rfl, gridM_eq N q.1 hN0, div_lt_one h4N]; linarith
+          have hq_le : (q.val : ℝ) + 3 ≤ (N : ℝ) := by exact_mod_cast (by omega : q.val + 3 ≤ N)
+          have hm_lt1 : mid q.val < 1 := by
+            rw [show mid q.val = gridM N q.val from rfl, gridM_eq N q.val hN0, div_lt_one h4N]
+            linarith
           exact lt_of_le_of_lt hs_le hm_lt1
         refine hbridge_disj_int a s l hs_pos hs_lt1 (fun w hlw hw_cl ↦ ?_) (fun q' hlq' hq_cl ↦ ?_)
         · rw [hS_vert_cl] at hw_cl
@@ -1051,72 +1057,73 @@ theorem IsTopologicalGraph.exists_taut_open_cover
           · exact hlv (hlw.trans (congrArg Sum.inl (Subtype.ext (hw0.trans hv0.symm))))
           · exact not_one_sub_gridR_le_gridM hN0 (by omega) (hs_ge.trans hs_le)
         · have hqq : q' ≠ q := fun h ↦ hlq (hlq'.trans (congrArg (fun x ↦ Sum.inr (a, x)) h))
-          have hq'_ge : (1 : ℝ) ≤ (q'.1 : ℝ) := by
+          have hq'_ge : (1 : ℝ) ≤ (q'.val : ℝ) := by
             exact_mod_cast Nat.pos_of_ne_zero fun h ↦ hqq (Fin.ext (h.trans hq0.symm))
           rw [hS_edge_cl] at hq_cl
           have hle := hq_cl.1.trans hs_le
-          rw [show u q'.1 = gridU N q'.1 from rfl, show mid q.1 = gridM N q.1 from rfl,
-            gridU_eq N q'.1 hN0, gridM_eq N q.1 hN0, div_le_div_iff_of_pos_right h4N] at hle
-          have hq_cast : (q.1 : ℝ) = 0 := by exact_mod_cast hq0
+          rw [show u q'.val = gridU N q'.val from rfl, show mid q.val = gridM N q.val from rfl,
+            gridU_eq N q'.val hN0, gridM_eq N q.val hN0, div_le_div_iff_of_pos_right h4N] at hle
+          have hq_cast : (q.val : ℝ) = 0 := by exact_mod_cast hq0
           linarith
-    have hbridge_veN : ∀ (v : Vert) a (q : Fin (N - 2)), (v : G) = f a 1 → q.1 = N - 3 →
+    have hbridge_veN : ∀ (v : Vert) a (q : Fin (N - 2)), (v : G) = f a 1 → q.val = N - 3 →
         ∃ J : Set G, IsCompact J ∧ IsConnected J ∧
-          (v : G) ∈ J ∧ f a ⟨mid q.1, hedge_mid_unit q⟩ ∈ J ∧
+          (v : G) ∈ J ∧ f a ⟨mid q.val, hedge_mid_unit q⟩ ∈ J ∧
           ∀ l : Idx, l ≠ Sum.inl v → l ≠ Sum.inr (a, q) → Disjoint J (closure (W l)) := by
       intro v a q hv1 hqN
-      let t_mid : unitInterval := ⟨mid q.1, hedge_mid_unit q⟩
-      let I_u : Set unitInterval := {s : unitInterval | mid q.1 ≤ (s : ℝ)}
+      let t_mid : unitInterval := ⟨mid q.val, hedge_mid_unit q⟩
+      let I_u : Set unitInterval := {s : unitInterval | mid q.val ≤ (s : ℝ)}
       have hI_prop := isCompact_isConnected_unitInterval_ge
         (hedge_mid_unit q).1 (hedge_mid_unit q).2
       refine ⟨f a '' I_u, hI_prop.1.image (hf a).continuous,
         hI_prop.2.image (f a) (hf a).continuous.continuousOn,
         ⟨1, by simpa [I_u] using (hedge_mid_unit q).2, hv1.symm⟩,
-        ⟨t_mid, show mid q.1 ≤ (t_mid : ℝ) from le_rfl, rfl⟩,
+        ⟨t_mid, show mid q.val ≤ (t_mid : ℝ) from le_rfl, rfl⟩,
         fun l hlv hlq ↦ disjoint_left.mpr ?_⟩
       rintro _ ⟨s, hs_ge, rfl⟩
       rcases eq_or_lt_of_le (unitInterval.le_one s) with hs1 | hs_lt1
       · obtain rfl : s = 1 := Subtype.ext hs1
         exact hv1 ▸ (mem_coverCore_iff.mp (hvert_core v)).2 l hlv
-      · have hs_pos : 0 < (s : ℝ) := lt_of_lt_of_le ((hu_pos q.1).trans (hmid_mem q).1) hs_ge
+      · have hs_pos : 0 < (s : ℝ) := lt_of_lt_of_le ((hu_pos q.val).trans (hmid_mem q).1) hs_ge
         refine hbridge_disj_int a s l hs_pos hs_lt1 (fun w hlw hw_cl ↦ ?_) (fun q' hlq' hq_cl ↦ ?_)
         · rw [hS_vert_cl] at hw_cl
           rcases hw_cl with ⟨_, hs_le⟩ | ⟨hw1, _⟩
           · exact not_gridM_le_gridR hN0 (hs_ge.trans hs_le)
           · exact hlv (hlw.trans (congrArg Sum.inl (Subtype.ext (hw1.trans hv1.symm))))
         · have hqq : q' ≠ q := fun h ↦ hlq (hlq'.trans (congrArg (fun x ↦ Sum.inr (a, x)) h))
-          have hq'_le : (q'.1 : ℝ) + 4 ≤ (N : ℝ) := by
-            exact_mod_cast (by omega : q'.1 + 4 ≤ N)
+          have hq'_le : (q'.val : ℝ) + 4 ≤ (N : ℝ) := by
+            exact_mod_cast (by omega : q'.val + 4 ≤ N)
           rw [hS_edge_cl] at hq_cl
           have hle := hs_ge.trans hq_cl.2
-          rw [show mid q.1 = gridM N q.1 from rfl, show w q'.1 = gridW N q'.1 from rfl,
-            gridM_eq N q.1 hN0, gridW_eq N q'.1 hN0, div_le_div_iff_of_pos_right h4N] at hle
-          have hq_cast : (q.1 : ℝ) = (N : ℝ) - 3 := by
+          rw [show mid q.val = gridM N q.val from rfl, show w q'.val = gridW N q'.val from rfl,
+            gridM_eq N q.val hN0, gridW_eq N q'.val hN0, div_le_div_iff_of_pos_right h4N] at hle
+          have hq_cast : (q.val : ℝ) = (N : ℝ) - 3 := by
             rw [hqN, Nat.cast_sub (by omega)]; norm_num
           linarith
-    have hbridge_ee : ∀ a (q_lo q_hi : Fin (N - 2)), q_lo.1 + 1 = q_hi.1 →
+    have hbridge_ee : ∀ a (q_lo q_hi : Fin (N - 2)), q_lo.val + 1 = q_hi.val →
         ∃ J : Set G, IsCompact J ∧ IsConnected J ∧
-          f a ⟨mid q_lo.1, hedge_mid_unit q_lo⟩ ∈ J ∧
-          f a ⟨mid q_hi.1, hedge_mid_unit q_hi⟩ ∈ J ∧
+          f a ⟨mid q_lo.val, hedge_mid_unit q_lo⟩ ∈ J ∧
+          f a ⟨mid q_hi.val, hedge_mid_unit q_hi⟩ ∈ J ∧
           ∀ l : Idx, l ≠ Sum.inr (a, q_lo) → l ≠ Sum.inr (a, q_hi) →
             Disjoint J (closure (W l)) := by
       intro a q_lo q_hi hlo
-      have hlo_r : (q_hi.1 : ℝ) = (q_lo.1 : ℝ) + 1 := by exact_mod_cast hlo.symm
-      have hm_le : mid q_lo.1 ≤ mid q_hi.1 := by
+      have hlo_r : (q_hi.val : ℝ) = (q_lo.val : ℝ) + 1 := by exact_mod_cast hlo.symm
+      have hm_le : mid q_lo.val ≤ mid q_hi.val := by
         dsimp [mid, gridM]; rw [hlo_r]; gcongr; linarith
-      let I_u : Set unitInterval := {s : unitInterval | mid q_lo.1 ≤ (s : ℝ) ∧ (s : ℝ) ≤ mid q_hi.1}
+      let I_u : Set unitInterval :=
+        {s : unitInterval | mid q_lo.val ≤ (s : ℝ) ∧ (s : ℝ) ≤ mid q_hi.val}
       have hI_prop := isCompact_isConnected_unitInterval_Icc
         (hedge_mid_unit q_lo).1 hm_le (hedge_mid_unit q_hi).2
       refine ⟨f a '' I_u, hI_prop.1.image (hf a).continuous,
         hI_prop.2.image (f a) (hf a).continuous.continuousOn,
-        ⟨⟨mid q_lo.1, hedge_mid_unit q_lo⟩, ⟨le_rfl, hm_le⟩, rfl⟩,
-        ⟨⟨mid q_hi.1, hedge_mid_unit q_hi⟩, ⟨hm_le, le_rfl⟩, rfl⟩,
+        ⟨⟨mid q_lo.val, hedge_mid_unit q_lo⟩, ⟨le_rfl, hm_le⟩, rfl⟩,
+        ⟨⟨mid q_hi.val, hedge_mid_unit q_hi⟩, ⟨hm_le, le_rfl⟩, rfl⟩,
         fun l hl1 hl2 ↦ disjoint_left.mpr ?_⟩
       rintro _ ⟨s, hs, rfl⟩
-      have hs_pos : 0 < (s : ℝ) := lt_of_lt_of_le ((hu_pos q_lo.1).trans (hmid_mem q_lo).1) hs.1
+      have hs_pos : 0 < (s : ℝ) := lt_of_lt_of_le ((hu_pos q_lo.val).trans (hmid_mem q_lo).1) hs.1
       have hs_lt1 : (s : ℝ) < 1 := by
-        have hq_le : (q_hi.1 : ℝ) + 3 ≤ (N : ℝ) := by exact_mod_cast (by omega : q_hi.1 + 3 ≤ N)
-        have hm_lt1 : mid q_hi.1 < 1 := by
-          rw [show mid q_hi.1 = gridM N q_hi.1 from rfl, gridM_eq N q_hi.1 hN0,
+        have hq_le : (q_hi.val : ℝ) + 3 ≤ (N : ℝ) := by exact_mod_cast (by omega : q_hi.val + 3 ≤ N)
+        have hm_lt1 : mid q_hi.val < 1 := by
+          rw [show mid q_hi.val = gridM N q_hi.val from rfl, gridM_eq N q_hi.val hN0,
             div_lt_one h4N]; linarith
         exact lt_of_le_of_lt hs.2 hm_lt1
       refine hbridge_disj_int a s l hs_pos hs_lt1 (fun w _ hw_cl ↦ ?_) (fun q' hlq' hq_cl ↦ ?_)
@@ -1124,39 +1131,41 @@ theorem IsTopologicalGraph.exists_taut_open_cover
         rcases hw_cl with ⟨_, hs_le⟩ | ⟨_, hs_ge⟩
         · exact not_gridM_le_gridR hN0 (hs.1.trans hs_le)
         · exact not_one_sub_gridR_le_gridM hN0 (by omega) (hs_ge.trans hs.2)
-      · have hne1 : q'.1 ≠ q_lo.1 := fun h ↦
+      · have hne1 : q'.val ≠ q_lo.val := fun h ↦
           hl1 (hlq'.trans (congrArg (fun x ↦ Sum.inr (a, x)) (Fin.ext h)))
-        have hne2 : q'.1 ≠ q_hi.1 := fun h ↦
+        have hne2 : q'.val ≠ q_hi.val := fun h ↦
           hl2 (hlq'.trans (congrArg (fun x ↦ Sum.inr (a, x)) (Fin.ext h)))
         rw [hS_edge_cl] at hq_cl
-        rcases (by omega : q'.1 + 1 ≤ q_lo.1 ∨ q_lo.1 + 2 ≤ q'.1) with hle | hge
+        rcases (by omega : q'.val + 1 ≤ q_lo.val ∨ q_lo.val + 2 ≤ q'.val) with hle | hge
         · have h1 := hs.1.trans hq_cl.2
-          rw [show mid q_lo.1 = gridM N q_lo.1 from rfl, show w q'.1 = gridW N q'.1 from rfl,
-            gridM_eq N q_lo.1 hN0, gridW_eq N q'.1 hN0, div_le_div_iff_of_pos_right h4N] at h1
-          have hle_r : (q'.1 : ℝ) + 1 ≤ (q_lo.1 : ℝ) := by exact_mod_cast hle
+          rw [show mid q_lo.val = gridM N q_lo.val from rfl,
+            show w q'.val = gridW N q'.val from rfl,
+            gridM_eq N q_lo.val hN0, gridW_eq N q'.val hN0, div_le_div_iff_of_pos_right h4N] at h1
+          have hle_r : (q'.val : ℝ) + 1 ≤ (q_lo.val : ℝ) := by exact_mod_cast hle
           linarith
         · have h1 := hq_cl.1.trans hs.2
-          rw [show u q'.1 = gridU N q'.1 from rfl, show mid q_hi.1 = gridM N q_hi.1 from rfl,
-            gridU_eq N q'.1 hN0, gridM_eq N q_hi.1 hN0, hlo_r,
+          rw [show u q'.val = gridU N q'.val from rfl,
+            show mid q_hi.val = gridM N q_hi.val from rfl,
+            gridU_eq N q'.val hN0, gridM_eq N q_hi.val hN0, hlo_r,
             div_le_div_iff_of_pos_right h4N] at h1
-          have hge_r : (q_lo.1 : ℝ) + 2 ≤ (q'.1 : ℝ) := by exact_mod_cast hge
+          have hge_r : (q_lo.val : ℝ) + 2 ≤ (q'.val : ℝ) := by exact_mod_cast hge
           linarith
     have hm_mem : ∀ a (q : Fin (N - 2)),
-        f a ⟨mid q.1, hedge_mid_unit q⟩ ∈ W (Sum.inr (a, q)) := fun a q ↦
-      ⟨⟨mid q.1, hedge_mid_unit q⟩, hmid_mem q, rfl⟩
+        f a ⟨mid q.val, hedge_mid_unit q⟩ ∈ W (Sum.inr (a, q)) := fun a q ↦
+      ⟨⟨mid q.val, hedge_mid_unit q⟩, hmid_mem q, rfl⟩
     rintro (v | ⟨a₁, q₁⟩) (w | ⟨a₂, q₂⟩) h
     · exact False.elim h
     · rcases h with ⟨hv0, hq0⟩ | ⟨hv1, hqN⟩
       · obtain ⟨J, hc, hconn, hvJ, hmJ, hdisj⟩ := hbridge_ve0 v a₂ q₂ hv0 hq0
-        exact ⟨v.1, hvert_core v, J, hc, hconn, hvJ, ⟨_, hmJ, hm_mem a₂ q₂⟩, hdisj⟩
+        exact ⟨v.val, hvert_core v, J, hc, hconn, hvJ, ⟨_, hmJ, hm_mem a₂ q₂⟩, hdisj⟩
       · obtain ⟨J, hc, hconn, hvJ, hmJ, hdisj⟩ := hbridge_veN v a₂ q₂ hv1 hqN
-        exact ⟨v.1, hvert_core v, J, hc, hconn, hvJ, ⟨_, hmJ, hm_mem a₂ q₂⟩, hdisj⟩
+        exact ⟨v.val, hvert_core v, J, hc, hconn, hvJ, ⟨_, hmJ, hm_mem a₂ q₂⟩, hdisj⟩
     · rcases h with ⟨hw0, hq0⟩ | ⟨hw1, hqN⟩
       · obtain ⟨J, hc, hconn, hwJ, hmJ, hdisj⟩ := hbridge_ve0 w a₁ q₁ hw0 hq0
-        exact ⟨_, hedge_core a₁ q₁, J, hc, hconn, hmJ, ⟨w.1, hwJ, hvert_mem w⟩,
+        exact ⟨_, hedge_core a₁ q₁, J, hc, hconn, hmJ, ⟨w.val, hwJ, hvert_mem w⟩,
           fun l hl1 hl2 ↦ hdisj l hl2 hl1⟩
       · obtain ⟨J, hc, hconn, hwJ, hmJ, hdisj⟩ := hbridge_veN w a₁ q₁ hw1 hqN
-        exact ⟨_, hedge_core a₁ q₁, J, hc, hconn, hmJ, ⟨w.1, hwJ, hvert_mem w⟩,
+        exact ⟨_, hedge_core a₁ q₁, J, hc, hconn, hmJ, ⟨w.val, hwJ, hvert_mem w⟩,
           fun l hl1 hl2 ↦ hdisj l hl2 hl1⟩
     · obtain ⟨rfl, hqq⟩ := h
       rcases hqq with h12 | h21
@@ -1217,7 +1226,7 @@ private lemma infinite_of_isOpen_nonempty {G : Type*} [TopologicalSpace G] [T1Sp
       ext z; by_cases h : z = x₀ <;> simp [h, hx₀]
     rw [heq]; exact hUo.sdiff (hfin.subset sdiff_subset).isClosed
   rcases isClopen_iff.mp ⟨isClosed_singleton, hsingle_open⟩ with hemp | huniv
-  · exact (singleton_ne_empty x₀) hemp
+  · exact (singleton_nonempty x₀).ne_empty hemp
   · obtain ⟨a, b, hab⟩ := exists_pair_ne G
     have ha : a ∈ ({x₀} : Set G) := huniv ▸ mem_univ a
     have hb : b ∈ ({x₀} : Set G) := huniv ▸ mem_univ b
@@ -1331,19 +1340,21 @@ theorem IsTopologicalGraph.exists_pairwiseDisjoint_freeArcs
     exact ⟨t, ε, hε, hball⟩
   choose t₀ ε₀ hε₀ hball₀ using hex_ball
   let δ : ι → ℝ := fun i ↦ min (ε₀ i / 2) (min ((t₀ i : ℝ) / 2) ((1 - (t₀ i : ℝ)) / 2))
+  have ht₁ : ∀ i, (0 : ℝ) < t₀ i := fun i ↦ (t₀ i).property.1
+  have ht₂ : ∀ i, (t₀ i : ℝ) < 1 := fun i ↦ (t₀ i).property.2
   have hδ_pos : ∀ i, 0 < δ i := fun i ↦
-    lt_min (half_pos (hε₀ i)) (lt_min (half_pos (t₀ i).2.1) (by linarith [(t₀ i).2.2]))
+    lt_min (half_pos (hε₀ i)) (lt_min (half_pos (ht₁ i)) (by linarith [ht₂ i]))
   have hδ_t : ∀ i, δ i ≤ (t₀ i : ℝ) / 2 := fun i ↦ (min_le_right _ _).trans (min_le_left _ _)
   have hδ_1 : ∀ i, δ i ≤ (1 - (t₀ i : ℝ)) / 2 := fun i ↦ (min_le_right _ _).trans (min_le_right _ _)
   have hδ_ε : ∀ i, δ i ≤ ε₀ i / 2 := fun i ↦ min_le_left _ _
   let c' : ι → Ioo (0 : ℝ) 1 := fun i ↦
-    ⟨(t₀ i : ℝ) - δ i, by linarith [(t₀ i).2.1, hδ_t i], by linarith [(t₀ i).2.2, hδ_pos i]⟩
+    ⟨(t₀ i : ℝ) - δ i, by linarith [ht₁ i, hδ_t i], by linarith [ht₂ i, hδ_pos i]⟩
   let c : ι → Ioo (0 : ℝ) 1 := fun i ↦
-    ⟨(t₀ i : ℝ) - δ i / 2, by linarith [(t₀ i).2.1, hδ_t i], by linarith [(t₀ i).2.2, hδ_pos i]⟩
+    ⟨(t₀ i : ℝ) - δ i / 2, by linarith [ht₁ i, hδ_t i], by linarith [ht₂ i, hδ_pos i]⟩
   let d : ι → Ioo (0 : ℝ) 1 := fun i ↦
-    ⟨(t₀ i : ℝ) + δ i / 2, by linarith [(t₀ i).2.1, hδ_pos i], by linarith [(t₀ i).2.2, hδ_1 i]⟩
+    ⟨(t₀ i : ℝ) + δ i / 2, by linarith [ht₁ i, hδ_pos i], by linarith [ht₂ i, hδ_1 i]⟩
   let d' : ι → Ioo (0 : ℝ) 1 := fun i ↦
-    ⟨(t₀ i : ℝ) + δ i, by linarith [(t₀ i).2.1, hδ_pos i], by linarith [(t₀ i).2.2, hδ_1 i]⟩
+    ⟨(t₀ i : ℝ) + δ i, by linarith [ht₁ i, hδ_pos i], by linarith [ht₂ i, hδ_1 i]⟩
   have hord : ∀ i, c' i < c i ∧ c i < d i ∧ d i < d' i := fun i ↦ by
     have hd := hδ_pos i
     exact ⟨Subtype.coe_lt_coe.mp (by dsimp [c', c]; linarith),
@@ -1362,21 +1373,21 @@ theorem IsTopologicalGraph.exists_pairwiseDisjoint_freeArcs
   have hcd_real : ∀ i, (c i : ℝ) < (d i : ℝ) := fun i ↦ Subtype.coe_lt_coe.mp (hord i).2.1
   let φ : ι → unitInterval → Ioo (0 : ℝ) 1 := fun i u ↦
     ⟨((iccHomeomorphUnitInterval (hcd_real i)).symm u : ℝ),
-      lt_of_lt_of_le (c i).2.1 ((iccHomeomorphUnitInterval (hcd_real i)).symm u).2.1,
-      lt_of_le_of_lt ((iccHomeomorphUnitInterval (hcd_real i)).symm u).2.2 (d i).2.2⟩
+      lt_of_lt_of_le (c i).property.1 ((iccHomeomorphUnitInterval (hcd_real i)).symm u).property.1,
+      lt_of_le_of_lt ((iccHomeomorphUnitInterval (hcd_real i)).symm u).property.2 (d i).property.2⟩
   let σ : ι → unitInterval → G := fun i ↦ γ i ∘ φ i
   refine ⟨γ, c', c, d, d', σ, W, A, fun i ↦ ?_, fun i j hij ↦ disjoint_of_subset
     (fun z hz ↦ (hW_sub i hz).2) (fun z hz ↦ (hW_sub j hz).2) (hB_disj (eqv.injective.ne hij))⟩
   have hφ_cont : Continuous (φ i) := Continuous.subtype_mk
-    (continuous_subtype_val.comp (iccHomeomorphUnitInterval (hcd_real i)).symm.continuous) _
+    (continuous_subtypeVal.comp (iccHomeomorphUnitInterval (hcd_real i)).symm.continuous) _
   have hφ_inj : Function.Injective (φ i) := fun u v huv ↦
     (iccHomeomorphUnitInterval (hcd_real i)).symm.injective
       (Subtype.ext (congrArg (Subtype.val : Ioo (0 : ℝ) 1 → ℝ) huv))
   have hφ_rng : Set.range (φ i) = Icc (c i) (d i) := by
     ext y; simp only [φ, mem_range, mem_Icc]
-    refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ ⟨((iccHomeomorphUnitInterval (hcd_real i)).symm u).2.1,
-        ((iccHomeomorphUnitInterval (hcd_real i)).symm u).2.2⟩,
-      fun ⟨hy1, hy2⟩ ↦ ⟨iccHomeomorphUnitInterval (hcd_real i) ⟨y.1, hy1, hy2⟩, by ext; simp⟩⟩
+    refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ ⟨((iccHomeomorphUnitInterval (hcd_real i)).symm u).property.1,
+        ((iccHomeomorphUnitInterval (hcd_real i)).symm u).property.2⟩,
+      fun ⟨hy1, hy2⟩ ↦ ⟨iccHomeomorphUnitInterval (hcd_real i) ⟨y.val, hy1, hy2⟩, by ext; simp⟩⟩
   refine ⟨hγ_emb i, hγ_rng i ▸ he.isOpen_arcOpenInterior _,
     (hord i).1, (hord i).2.1, (hord i).2.2, rfl, rfl,
     (hγ_open_emb i).isOpenMap _ isOpen_Ioo,

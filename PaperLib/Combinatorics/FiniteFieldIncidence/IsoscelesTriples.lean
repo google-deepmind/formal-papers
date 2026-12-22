@@ -61,6 +61,12 @@ standard Lean axioms:
   `FiniteFieldIncidence.not_exists_const_isoscelesTriples_bound`.
 - `FiniteFieldIncidence.witness_zmod3_nonzeroIsoscelesTriples`,
   `FiniteFieldIncidence.witness_zmod5_isotropicLineUnion`.
+
+## References
+
+* Clément Francois, Hossein Nassajian Mojarrad, Duc Hiep Pham, Chun-Yen Shen, *On the
+  two-parameter Erdős-Falconer distance problem over finite fields*, arXiv:2101.10959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ graphs:
   `SimpleGraph.witness_lightEdge_pathGraph_two`,
   `SimpleGraph.sharpness_lightEdge_not_isOuterplanar_completeGraph_four`,
   `SimpleGraph.sharpness_lightEdge_degree_four_tight`.
+
+## References
+
+* Daniel W. Cranston, Hudson LaFayette, *The $t$-Tone Chromatic Number of Classes of Sparse
+  Graphs*, arXiv:2212.00610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ theorem HasNoncrossingEdges.exists_lightEdge_avoiding {m : ℕ} {H : SimpleGraph
       have hdeg_y_ge : 2 ≤ H.degree y :=
         two_le_degree_of_isNoncrossingInterval_adj_last hm hNI hclose y
       have hS_ne : (H.neighborFinset y ∩ S).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have h0 : (H.neighborFinset y ∩ S).card = 0 := by rw [hemp, Finset.card_empty]
         rw [split_neighbors y, h0, add_zero] at hdeg_y_ge
@@ -370,7 +375,7 @@ theorem HasNoncrossingEdges.exists_lightEdge_avoiding {m : ℕ} {H : SimpleGraph
         have := card_inter_S_le y
         omega
       have hS_ne : (H.neighborFinset y ∩ S).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have h0 : (H.neighborFinset y ∩ S).card = 0 := by rw [hemp, Finset.card_empty]
         rw [split_neighbors y, h0, add_zero] at hdeg_y_ge3
@@ -398,14 +403,14 @@ private lemma mem_side_of_adj_of_ne {V : Type*} {G : SimpleGraph V} {S₁ S₂ :
   exact hno_cross x ⟨hx, hxv⟩ y ⟨hy₂, hyv⟩ hxy
 
 private lemma degree_induce_eq_of_subset {V : Type*} {G : SimpleGraph V} {S : Set V}
-    (x : S) [Fintype (G.neighborSet x.1)] [Fintype ((G.induce S).neighborSet x)]
-    (hsub : G.neighborSet x.1 ⊆ S) :
-    (G.induce S).degree x = G.degree x.1 := by
+    (x : S) [Fintype (G.neighborSet x.val)] [Fintype ((G.induce S).neighborSet x)]
+    (hsub : G.neighborSet x.val ⊆ S) :
+    (G.induce S).degree x = G.degree x.val := by
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   refine Fintype.card_congr ?_
   exact
-    { toFun := fun y ↦ ⟨y.1.1, y.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, hsub y.2⟩, y.2⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hsub y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -413,9 +418,10 @@ private lemma degree_induce_eq_of_vertex_cut {V : Type*} [Fintype V] {G : Simple
     [DecidableRel G.Adj] {S₁ S₂ : Set V} {v : V}
     (hcov : S₁ ∪ S₂ = Set.univ) (hint : S₁ ∩ S₂ = {v})
     (hno_cross : ∀ x ∈ S₁ \ {v}, ∀ y ∈ S₂ \ {v}, ¬ G.Adj x y)
-    (x : S₁) [Fintype ((G.induce S₁).neighborSet x)] (hxv : x.1 ≠ v) :
-    (G.induce S₁).degree x = G.degree x.1 :=
-  degree_induce_eq_of_subset x fun _ hy ↦ mem_side_of_adj_of_ne hcov hint hno_cross x.2 hxv hy
+    (x : S₁) [Fintype ((G.induce S₁).neighborSet x)] (hxv : x.val ≠ v) :
+    (G.induce S₁).degree x = G.degree x.val :=
+  degree_induce_eq_of_subset x fun _ hy ↦ mem_side_of_adj_of_ne hcov hint hno_cross x.property hxv
+      hy
 
 private lemma card_subtype_lt_of_not_mem {V : Type*} [Fintype V] {S : Set V} [Fintype S]
     {y : V} (hy : y ∉ S) : Fintype.card S < Fintype.card V :=
@@ -455,7 +461,7 @@ private lemma exists_lightEdge_avoiding_card :
         have ht_notS : t ∉ S := fun htS ↦ htv (Set.mem_singleton_iff.mp (hST_int ▸ ⟨htS, htT⟩))
         rw [← hn]
         exact card_subtype_lt_of_not_mem ht_notS
-      have hdeg_S : ∀ w : S, w ≠ ⟨v, hvS⟩ → (G.induce S).degree w = G.degree w.1 := fun w hw ↦
+      have hdeg_S : ∀ w : S, w ≠ ⟨v, hvS⟩ → (G.induce S).degree w = G.degree w.val := fun w hw ↦
         degree_induce_eq_of_vertex_cut hST_cov hST_int hST_nc w fun h ↦ hw (Subtype.ext h)
       have hcard_S3 : 3 ≤ Fintype.card S := by
         obtain ⟨u, huS, huv⟩ := hS_ne
@@ -466,14 +472,14 @@ private lemma exists_lightEdge_avoiding_card :
         exact Nat.lt_of_le_of_lt hdeg_u ((G.induce S).degree_lt_card_verts ⟨u, huS⟩)
       have hc_S : ∀ w : S, w ≠ ⟨v, hvS⟩ → 2 ≤ (G.induce S).degree w := fun w hw ↦ by
         rw [hdeg_S w hw]
-        have hwv : w.1 ≠ v := fun h ↦ hw (Subtype.ext h)
-        exact hc w.1 fun hwc ↦ hc_not ⟨hwc ▸ w.2, hwc ▸ hwv⟩
+        have hwv : w.val ≠ v := fun h ↦ hw (Subtype.ext h)
+        exact hc w.val fun hwc ↦ hc_not ⟨hwc ▸ w.property, hwc ▸ hwv⟩
       obtain ⟨x', y', hxy', hx'v, hy'v, hx'2, hy'4⟩ :=
         ih (Fintype.card S) hcard_lt rfl (hO.induce S) hS_conn ⟨v, hvS⟩ hc_S hcard_S3
-      have hxv : x'.1 ≠ v := fun h ↦ hx'v (Subtype.ext h)
-      have hyv : y'.1 ≠ v := fun h ↦ hy'v (Subtype.ext h)
-      refine ⟨x'.1, y'.1, hxy', fun hxc ↦ hc_not ⟨hxc ▸ x'.2, hxc ▸ hxv⟩,
-        fun hyc ↦ hc_not ⟨hyc ▸ y'.2, hyc ▸ hyv⟩, ?_, ?_⟩
+      have hxv : x'.val ≠ v := fun h ↦ hx'v (Subtype.ext h)
+      have hyv : y'.val ≠ v := fun h ↦ hy'v (Subtype.ext h)
+      refine ⟨x'.val, y'.val, hxy', fun hxc ↦ hc_not ⟨hxc ▸ x'.property, hxc ▸ hxv⟩,
+        fun hyc ↦ hc_not ⟨hyc ▸ y'.property, hyc ▸ hyv⟩, ?_, ?_⟩
       · rw [← hdeg_S x' hx'v]; exact hx'2
       · rw [← hdeg_S y' hy'v]; exact hy'4
     · push Not at hex_cut
@@ -506,9 +512,9 @@ theorem IsOuterplanar.exists_lightEdge_avoiding {V : Type*} [Fintype V] {G : Sim
 
 private lemma degree_induce_supp_eq {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (K : G.ConnectedComponent) [Fintype K.supp] (w : K.supp) :
-    (G.induce K.supp).degree w = G.degree w.1 := by
+    (G.induce K.supp).degree w = G.degree w.val := by
   refine degree_induce_eq_of_subset w fun y hy ↦ ?_
-  exact K.mem_supp_of_adj_mem_supp w.2 hy
+  exact K.mem_supp_of_adj_mem_supp w.property hy
 
 /-- **Light-edge theorem for outerplanar graphs with minimum degree at least $2$**: every finite
 nonempty outerplanar simple graph $G$ satisfying $\deg_G(v) \ge 2$ for all $v$ contains an edge
@@ -524,12 +530,12 @@ theorem IsOuterplanar.exists_lightEdge_of_minDegree_ge_two {V : Type*} [Fintype 
   have hK_conn : (G.induce K.supp).Connected := K.connected_toSimpleGraph
   have hdeg_K : ∀ w : K.supp, 2 ≤ (G.induce K.supp).degree w := fun w ↦ by
     rw [degree_induce_supp_eq K w]
-    exact hdeg w.1
+    exact hdeg w.val
   have hcard_K : 3 ≤ Fintype.card K.supp :=
     Nat.lt_of_le_of_lt (hdeg_K c) ((G.induce K.supp).degree_lt_card_verts c)
   obtain ⟨x', y', hxy', _, _, hx'2, hy'4⟩ :=
     (hO.induce K.supp).exists_lightEdge_avoiding hK_conn c (fun w _ ↦ hdeg_K w) hcard_K
-  refine ⟨x'.1, y'.1, hxy', ?_, ?_⟩
+  refine ⟨x'.val, y'.val, hxy', ?_, ?_⟩
   · rw [← degree_induce_supp_eq K x']; exact hx'2
   · rw [← degree_induce_supp_eq K y']; exact hy'4
 
@@ -550,10 +556,10 @@ theorem IsOuterplanar.exists_lightEdge {V : Type*} [Fintype V] {G : SimpleGraph 
     hK_conn.preconnected.degree_pos_of_nontrivial w
   by_cases h1 : ∃ w : K.supp, (G.induce K.supp).degree w = 1
   · obtain ⟨w, hw1⟩ := h1
-    have hw_pos : 0 < G.degree w.1 := by
+    have hw_pos : 0 < G.degree w.val := by
       rw [← degree_induce_supp_eq K w, hw1]; exact Nat.zero_lt_one
-    obtain ⟨y, hwy⟩ := (G.degree_pos_iff_exists_adj w.1).mp hw_pos
-    exact ⟨w.1, y, hwy, Or.inl (by rw [← degree_induce_supp_eq K w, hw1])⟩
+    obtain ⟨y, hwy⟩ := (G.degree_pos_iff_exists_adj w.val).mp hw_pos
+    exact ⟨w.val, y, hwy, Or.inl (by rw [← degree_induce_supp_eq K w, hw1])⟩
   · push Not at h1
     have hdeg2 : ∀ w : K.supp, 2 ≤ (G.induce K.supp).degree w := fun w ↦ by
       have := hpos_K w
@@ -561,7 +567,7 @@ theorem IsOuterplanar.exists_lightEdge {V : Type*} [Fintype V] {G : SimpleGraph 
       omega
     obtain ⟨x', y', hxy', hx'2, hy'4⟩ :=
       (hO.induce K.supp).exists_lightEdge_of_minDegree_ge_two hdeg2
-    refine ⟨x'.1, y'.1, hxy', Or.inr ⟨?_, ?_⟩⟩
+    refine ⟨x'.val, y'.val, hxy', Or.inr ⟨?_, ?_⟩⟩
     · rw [← degree_induce_supp_eq K x']; exact hx'2
     · rw [← degree_induce_supp_eq K y']; exact hy'4
 

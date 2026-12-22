@@ -629,7 +629,7 @@ theorem tvDist_gridMetropolis_stdLazy_pow_le {m N : ℕ} (hm : 0 < m) (hN : 2 �
           Real.exp (-(4 * (m : ℝ) * C_osc * C_P)⁻¹) :=
       (by linarith : _ ≤ -(4 * (m : ℝ) * C_osc * C_P)⁻¹ + 1).trans (Real.add_one_le_exp _)
     exact (pow_le_pow_left₀ hbase_nonneg hbase_le t).trans_eq
-      (by rw [← Real.exp_nat_mul]; ring_nf)
+      (by rw [← Real.exp_natCast_mul]; ring_nf)
   exact (hrev.tvDist_stdLazyKernel_pow_le hk₀ t).trans
     (mul_le_mul hsqrt hpow (pow_nonneg hbase_nonneg t) (by positivity))
 

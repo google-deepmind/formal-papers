@@ -4,7 +4,8 @@ public import PaperLib.Analysis.Matrix.HurwitzLyapunov
 public import PaperLib.Probability.Diffusion.MultivariateOrnsteinUhlenbeck
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Kernel.Invariance
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Analysis.ODE.RouthHurwitz
 import PaperLib.InformationTheory.KullbackLeibler.MultivariateGaussian
@@ -74,6 +75,12 @@ on `EuclideanSpace ℝ ι` under standard Lean axioms.
 * `ProbabilityTheory.invariant_multivariateOUKernel`: invariance of the stationary Gaussian measure
   $\pi$ under the Ornstein–Uhlenbeck transition kernel $P_t$ for $t \ge 0$ when $-M$ is Hurwitz
   stable.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

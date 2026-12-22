@@ -30,6 +30,8 @@ under standard Lean axioms, combining the short-interval weak Brun–Titchmarsh 
 
 * S. M. Gonek, *An explicit formula of Landau and its applications to the theory of the
   zeta-function*, Contemporary Mathematics **143** (1993), 395–413, Theorem 1.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -673,7 +675,7 @@ private lemma higher_powers_harmonic_sum_le {x : ℝ} (hx2 : 2 ≤ x) :
             have h2 : (8 : ℝ) ≤ (Real.exp 1) ^ 3 := by
               calc (8 : ℝ) = (2 : ℝ) ^ 3 := by norm_num
                 _ ≤ (Real.exp 1) ^ 3 := by gcongr
-            rw [← Real.exp_nat_mul] at h2; norm_num at h2; linarith
+            rw [← exp_natCast_mul] at h2; norm_num at h2; linarith
           simpa [Real.log_exp] using Real.log_le_log (by norm_num) h
         have hnum : 1 + Real.log (N_max : ℝ) ≤ 6 * Real.sqrt (x / 2) := by linarith
         have h6_le : (6 : ℝ) ≤ 8 / Real.log 2 := by

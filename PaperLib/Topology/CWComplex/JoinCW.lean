@@ -23,7 +23,7 @@ iterated suspensions, and the homotopy extension property for endpoint singleton
 ## Main declarations
 
 - `Topology.RelCWComplex.{nonempty_cell_zero, exists_mem_skeletonLT_one}`,
-  `Topology.CWComplex.{univOfSubtype, finite_univOfSubtype, hasHomotopyExtensionProperty_zeroCell}`.
+  `Topology.CWComplex.{univOfSubtype, finite_univOfSubtype}`.
 - `TauCeti.HasHomotopyExtensionProperty.{of_homeomorph_singleton, nullhomotopic_of_contractible}`.
 - `TopJoin.{subjoin, isClosed_subjoin, subjoinHomeomorph}`: subjoins and homeomorphism API.
 - `TopJoin.{JoinCell, cwComplexUniv, finite_cwComplexUniv, subjoinSubcomplex,
@@ -31,6 +31,11 @@ iterated suspensions, and the homotopy extension property for endpoint singleton
 - `TauCeti.FiniteCWType.{topJoin, unreducedSuspension, joinPow, iterSuspension}`.
 - `TopJoin.{hasHomotopyExtensionProperty_inl, hasHomotopyExtensionProperty_inr}`,
   `TopJoin.nontrivial_cwComplex_circle_join_witness`.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,7 @@ private def subtypeCellMap (n : ℕ) (i : cell C n) : PartialEquiv (Fin n → �
     split_ifs; exact (RelCWComplex.map n i).left_inv (by rwa [source_eq])
   right_inv' y hy := by
     have hmap := (RelCWComplex.map n i).right_inv hy
-    apply Subtype.ext; split_ifs with h; exacts [hmap, (h (hmap.symm ▸ y.2)).elim]
+    apply Subtype.ext; split_ifs with h; exacts [hmap, (h (hmap.symm ▸ y.property)).elim]
 
 omit [T2Space X] in
 private lemma coe_subtypeCellMap_of_mem {n : ℕ} {i : cell C n} {x : Fin n → ℝ}
@@ -125,7 +130,7 @@ def univOfSubtype : CWComplex (univ : Set C) where
   continuousOn n i := IsInducing.subtypeVal.continuousOn_iff.2
     ((continuousOn n i).congr fun _ hx ↦ coe_subtypeCellMap_of_mem C hx)
   continuousOn_symm n i :=
-    (continuousOn_symm n i).comp continuous_subtype_val.continuousOn fun _ hy ↦ hy
+    (continuousOn_symm n i).comp continuous_subtypeVal.continuousOn fun _ hy ↦ hy
   pairwiseDisjoint' := fun ⟨n, i⟩ _ ⟨m, j⟩ _ hne ↦ by
     change Disjoint (subtypeCellMap C n i '' ball 0 1) (subtypeCellMap C m j '' ball 0 1)
     rw [subtypeCellMap_image_of_subset C ball_subset_closedBall,
@@ -146,10 +151,10 @@ def univOfSubtype : CWComplex (univ : Set C) where
           Subtype.val '' (A ∩ subtypeCellMap C n j '' closedBall 0 1) by
             rw [subtypeCellMap_image_of_subset C Subset.rfl, Set.image_inter_preimage, closedCell]]
         exact hce.isClosedMap _ (hA n j)
-    rw [← preimage_image_eq A Subtype.coe_injective]; exact hAcl.preimage continuous_subtype_val
+    rw [← preimage_image_eq A Subtype.coe_injective]; exact hAcl.preimage continuous_subtypeVal
   union' := eq_univ_of_forall fun y ↦ by
     obtain ⟨n, j, x, hx, hxy⟩ := by
-      simpa only [← CWComplex.union (C := C), mem_iUnion] using y.2
+      simpa only [← CWComplex.union (C := C), mem_iUnion] using y.property
     exact mem_iUnion₂.2 ⟨n, j, x, hx, Subtype.ext ((coe_subtypeCellMap_of_mem C hx).trans hxy)⟩
 
 /-- Cell-type identification between `(univ : Set C)` (with `univOfSubtype C`) and `C`. -/
@@ -185,29 +190,6 @@ theorem cellFrontier_univOfSubtype (n : ℕ) (i : cell C n) :
     (let _ := univOfSubtype C; cellFrontier (C := (univ : Set C)) n
       ((univOfSubtypeCellEquiv C n).symm i)) = Subtype.val ⁻¹' cellFrontier (C := C) n i :=
   subtypeCellMap_image_of_subset C sphere_subset_closedBall
-
-/-- Any `0`-cell singleton `{v}` of a Hausdorff CW complex `C` has the homotopy extension
-property inside `C`. -/
-theorem hasHomotopyExtensionProperty_zeroCell (v : cell C 0) :
-    TauCeti.HasHomotopyExtensionProperty
-      ({(⟨RelCWComplex.map 0 v ![], openCell_subset_complex 0 v
-        (by simp [openCell_zero_eq_singleton])⟩ : C)} : Set C) := by
-  let J : ∀ n, Set (cell C n) := fun n ↦ match n with | 0 => {v} | _ + 1 => ∅
-  have hJ : IsCellularClosed C J := CWComplex.isCellularClosed_iff.2 fun n _ hi ↦ by
-    cases n with | zero => simp [cellFrontier_zero_eq_empty] | succ _ => exact hi.elim
-  let E : Subcomplex C := RelCWComplex.Subcomplex.ofIsCellularClosed hJ
-  have hE : (E : Set X) = {RelCWComplex.map 0 v ![]} := by
-    rw [Subcomplex.coe_ofIsCellularClosed]; ext x; simp only [mem_iUnion, mem_singleton_iff]
-    refine ⟨fun ⟨n, ⟨i, hi⟩, hxi⟩ ↦ ?_,
-      fun h ↦ h ▸ ⟨0, ⟨v, rfl⟩, by simp [openCell_zero_eq_singleton]⟩⟩
-    cases n with
-    | zero => obtain rfl : i = v := hi; rwa [openCell_zero_eq_singleton, mem_singleton_iff] at hxi
-    | succ _ => exact hi.elim
-  have hpre : (Subtype.val ⁻¹' (E : Set X) : Set C) =
-      {(⟨RelCWComplex.map 0 v ![], openCell_subset_complex 0 v
-        (by simp [openCell_zero_eq_singleton])⟩ : C)} := by ext ⟨x, _⟩; simp [hE]
-  let _ := E.relCWComplex
-  simpa only [hpre] using TauCeti.hasHomotopyExtensionProperty_base (C := C) (D := (E : Set X))
 
 end CWComplex
 
@@ -252,9 +234,9 @@ theorem mem_subjoin_iff {A : Set X} {B : Set Y} {z : TopJoin X Y} :
       (∃ t : I, ∃ x ∈ A, ∃ y ∈ B, z = seg t x y) := by
   constructor
   · rintro ⟨w, rfl⟩; induction w using ind with
-    | hinl x => exact Or.inl ⟨x.1, x.2, by simp⟩
-    | hinr y => exact Or.inr (Or.inl ⟨y.1, y.2, by simp⟩)
-    | hseg t x y => exact Or.inr (Or.inr ⟨t, x.1, x.2, y.1, y.2, by simp⟩)
+    | hinl x => exact Or.inl ⟨x.val, x.property, by simp⟩
+    | hinr y => exact Or.inr (Or.inl ⟨y.val, y.property, by simp⟩)
+    | hseg t x y => exact Or.inr (Or.inr ⟨t, x.val, x.property, y.val, y.property, by simp⟩)
   · rintro (⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩ | ⟨t, x, hx, y, hy, rfl⟩)
     exacts [⟨inl ⟨x, hx⟩, by simp⟩, ⟨inr ⟨y, hy⟩, by simp⟩, ⟨seg t ⟨x, hx⟩ ⟨y, hy⟩, by simp⟩]
 
@@ -289,7 +271,7 @@ theorem seg_mem_subjoin_iff_of_pos_of_lt_one {A : Set X} {B : Set Y} {t : I}
 
 theorem segMid_mem_subjoin_iff {A : Set X} {B : Set Y} (p : Ioo (0 : ℝ) 1 × X × Y) :
     segMid p ∈ subjoin A B ↔ p.2.1 ∈ A ∧ p.2.2 ∈ B := by
-  rw [segMid_apply]; exact seg_mem_subjoin_iff_of_pos_of_lt_one p.1.2.1 p.1.2.2
+  rw [segMid_apply]; exact seg_mem_subjoin_iff_of_pos_of_lt_one p.1.property.1 p.1.property.2
 
 theorem subjoin_empty_empty : subjoin (∅ : Set X) (∅ : Set Y) = ∅ := by
   ext z; simp [mem_subjoin_iff]
@@ -313,8 +295,8 @@ theorem subjoin_mono {A₁ A₂ : Set X} {B₁ B₂ : Set Y} (hA : A₁ ⊆ A₂
     mem_subjoin_iff.2 (Or.inr (Or.inr ⟨t, x, hA hx, y, hB hy, rfl⟩))]
 
 private lemma seg_Ioo_of_ne {t : I} (h0 : t ≠ 0) (h1 : t ≠ 1) : 0 < (t : ℝ) ∧ (t : ℝ) < 1 :=
-  ⟨lt_of_le_of_ne t.2.1 fun h ↦ h0 (Subtype.ext h.symm),
-   lt_of_le_of_ne t.2.2 fun h ↦ h1 (Subtype.ext h)⟩
+  ⟨lt_of_le_of_ne t.property.1 fun h ↦ h0 (Subtype.ext h.symm),
+   lt_of_le_of_ne t.property.2 fun h ↦ h1 (Subtype.ext h)⟩
 
 private lemma seg_mem_subjoin_iff {A : Set X} {B : Set Y} (t : I) (x : X) (y : Y) :
     seg t x y ∈ subjoin A B ↔ (t = 0 ∧ x ∈ A) ∨ (t = 1 ∧ y ∈ B) ∨ (x ∈ A ∧ y ∈ B) := by
@@ -397,20 +379,21 @@ theorem coe_subjoinHomeomorph_apply [T2Space X] [T2Space Y] (A : Set X) (B : Set
 @[simp, grind =]
 theorem subjoinHomeomorph_symm_inl [T2Space X] [T2Space Y] (A : Set X) (B : Set Y)
     [CompactSpace A] [CompactSpace B] (x : A) :
-    (subjoinHomeomorph A B).symm ⟨inl (x : X), inl_mem_subjoin_iff.2 x.2⟩ = inl x := by
+    (subjoinHomeomorph A B).symm ⟨inl (x : X), inl_mem_subjoin_iff.2 x.property⟩ = inl x := by
   apply (subjoinHomeomorph A B).injective; ext; simp
 
 @[simp, grind =]
 theorem subjoinHomeomorph_symm_inr [T2Space X] [T2Space Y] (A : Set X) (B : Set Y)
     [CompactSpace A] [CompactSpace B] (y : B) :
-    (subjoinHomeomorph A B).symm ⟨inr (y : Y), inr_mem_subjoin_iff.2 y.2⟩ = inr y := by
+    (subjoinHomeomorph A B).symm ⟨inr (y : Y), inr_mem_subjoin_iff.2 y.property⟩ = inr y := by
   apply (subjoinHomeomorph A B).injective; ext; simp
 
 @[simp, grind =]
 theorem subjoinHomeomorph_symm_seg [T2Space X] [T2Space Y] (A : Set X) (B : Set Y)
     [CompactSpace A] [CompactSpace B] (t : I) (x : A) (y : B) :
     (subjoinHomeomorph A B).symm ⟨seg t (x : X) (y : Y),
-      mem_subjoin_iff.2 (Or.inr (Or.inr ⟨t, x.1, x.2, y.1, y.2, rfl⟩))⟩ = seg t x y := by
+      mem_subjoin_iff.2 (Or.inr (Or.inr ⟨t, x.val, x.property, y.val, y.property, rfl⟩))⟩ =
+        seg t x y := by
   apply (subjoinHomeomorph A B).injective; ext; simp
 
 end Subjoin
@@ -438,7 +421,7 @@ variable (X Y : Type u) [TopologicalSpace X] [TopologicalSpace Y]
 def JoinCell : ℕ → Type u
   | 0 => cell (univ : Set X) 0 ⊕ cell (univ : Set Y) 0
   | k + 1 => cell (univ : Set X) (k + 1) ⊕ cell (univ : Set Y) (k + 1) ⊕
-      (Σ pq : Finset.antidiagonal k, cell (univ : Set X) pq.1.1 × cell (univ : Set Y) pq.1.2)
+      (Σ pq : Finset.antidiagonal k, cell (univ : Set X) pq.val.1 × cell (univ : Set Y) pq.val.2)
 
 variable {X Y}
 /-- Left endpoint cell inclusion into `JoinCell X Y n`. -/
@@ -454,15 +437,15 @@ def JoinCell.inr : {n : ℕ} → cell (univ : Set Y) n → JoinCell X Y n
 /-- Join cell constructor for `pq : Finset.antidiagonal k`, `p`-cell `i`, and `q`-cell `j`. -/
 @[expose]
 def JoinCell.join {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) : JoinCell X Y (k + 1) :=
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) : JoinCell X Y (k + 1) :=
   Sum.inr (Sum.inr ⟨pq, i, j⟩)
 
 /-- Case-analysis principle for `JoinCell X Y n` into left cells, right cells, and join cells. -/
 theorem JoinCell.ind {motive : ∀ {n : ℕ}, JoinCell X Y n → Prop}
     (hinl : ∀ {n : ℕ} (i : cell (univ : Set X) n), motive (JoinCell.inl i))
     (hinr : ∀ {n : ℕ} (j : cell (univ : Set Y) n), motive (JoinCell.inr j))
-    (hjoin : ∀ {k : ℕ} (pq : Finset.antidiagonal k) (i : cell (univ : Set X) pq.1.1)
-      (j : cell (univ : Set Y) pq.1.2), motive (JoinCell.join pq i j)) :
+    (hjoin : ∀ {k : ℕ} (pq : Finset.antidiagonal k) (i : cell (univ : Set X) pq.val.1)
+      (j : cell (univ : Set Y) pq.val.2), motive (JoinCell.join pq i j)) :
     ∀ {n : ℕ} (c : JoinCell X Y n), motive c := by
   intro n c; cases n with
   | zero => cases c with | inl i => exact hinl i | inr j => exact hinr j
@@ -497,32 +480,33 @@ private def joinOfI (t : I) : ℝ := 2 * (t : ℝ) - 1
 
 private lemma joinOfI_mem_closedBall (t : I) : joinOfI t ∈ closedBall (0 : ℝ) 1 := by
   rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_le]
-  dsimp [joinOfI]; exact ⟨by linarith [t.2.1], by linarith [t.2.2]⟩
+  dsimp [joinOfI]; exact ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
 
 private lemma joinToI_joinOfI (t : I) : joinToI (joinOfI t) = t := by
   ext; rw [joinToI_coe_of_mem (joinOfI_mem_closedBall t)]; dsimp [joinOfI]; ring
 
 private def joinIsometry {k : ℕ} (pq : Finset.antidiagonal k) :
-    (Fin (k + 1) → ℝ) ≃ᵢ ((Fin pq.1.1 → ℝ) × (Fin pq.1.2 → ℝ)) × ℝ :=
+    (Fin (k + 1) → ℝ) ≃ᵢ ((Fin pq.val.1 → ℝ) × (Fin pq.val.2 → ℝ)) × ℝ :=
   (Fin.initLastIsometry ℝ k).trans
-    { toEquiv := (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.2)).symm.toEquiv.prodCongr
-        (Equiv.refl ℝ)
+    { toEquiv :=
+        (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.property)).symm.toEquiv.prodCongr
+          (Equiv.refl ℝ)
       isometry_toFun :=
-        (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.2)).symm.isometry.prodMap
+        (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.property)).symm.isometry.prodMap
           isometry_id }
 
 private lemma joinIsometry_zero {k : ℕ} (pq : Finset.antidiagonal k) :
     joinIsometry pq 0 = ((0, 0), 0) := by
-  have h : (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.2)).symm (0 : Fin k → ℝ) =
+  have h : (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.property)).symm (0 : Fin k → ℝ) =
       (0, 0) := by ext <;> simp
-  change Prod.map (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.2)).symm id
+  change Prod.map (Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 pq.property)).symm id
     (Fin.initLastIsometry ℝ k 0) = ((0, 0), 0)
   rw [Fin.initLastIsometry_zero, Prod.map_apply, Prod.fst_zero, Prod.snd_zero, h]; rfl
 
 private lemma joinIsometry_mem_closedBall_iff {k : ℕ} (pq : Finset.antidiagonal k)
     (x : Fin (k + 1) → ℝ) : x ∈ closedBall (0 : Fin (k + 1) → ℝ) 1 ↔
-      (joinIsometry pq x).1.1 ∈ closedBall (0 : Fin pq.1.1 → ℝ) 1 ∧
-      (joinIsometry pq x).1.2 ∈ closedBall (0 : Fin pq.1.2 → ℝ) 1 ∧
+      (joinIsometry pq x).1.1 ∈ closedBall (0 : Fin pq.val.1 → ℝ) 1 ∧
+      (joinIsometry pq x).1.2 ∈ closedBall (0 : Fin pq.val.2 → ℝ) 1 ∧
       (joinIsometry pq x).2 ∈ closedBall (0 : ℝ) 1 := by
   rw [mem_closedBall, ← IsometryEquiv.dist_eq (joinIsometry pq), joinIsometry_zero,
     ← mem_closedBall, ← closedBall_prod_same, ← closedBall_prod_same]
@@ -530,33 +514,33 @@ private lemma joinIsometry_mem_closedBall_iff {k : ℕ} (pq : Finset.antidiagona
 
 private lemma joinIsometry_mem_ball_iff {k : ℕ} (pq : Finset.antidiagonal k)
     (x : Fin (k + 1) → ℝ) : x ∈ ball (0 : Fin (k + 1) → ℝ) 1 ↔
-      (joinIsometry pq x).1.1 ∈ ball (0 : Fin pq.1.1 → ℝ) 1 ∧
-      (joinIsometry pq x).1.2 ∈ ball (0 : Fin pq.1.2 → ℝ) 1 ∧
+      (joinIsometry pq x).1.1 ∈ ball (0 : Fin pq.val.1 → ℝ) 1 ∧
+      (joinIsometry pq x).1.2 ∈ ball (0 : Fin pq.val.2 → ℝ) 1 ∧
       (joinIsometry pq x).2 ∈ ball (0 : ℝ) 1 := by
   rw [mem_ball, ← IsometryEquiv.dist_eq (joinIsometry pq), joinIsometry_zero,
     ← mem_ball, ← ball_prod_same, ← ball_prod_same]; simp only [mem_prod, and_assoc]
 
 private lemma joinIsometry_mem_sphere_iff {k : ℕ} (pq : Finset.antidiagonal k)
     (x : Fin (k + 1) → ℝ) : x ∈ sphere (0 : Fin (k + 1) → ℝ) 1 ↔
-      ((joinIsometry pq x).1.1 ∈ sphere (0 : Fin pq.1.1 → ℝ) 1 ∧
-        (joinIsometry pq x).1.2 ∈ closedBall (0 : Fin pq.1.2 → ℝ) 1 ∧
+      ((joinIsometry pq x).1.1 ∈ sphere (0 : Fin pq.val.1 → ℝ) 1 ∧
+        (joinIsometry pq x).1.2 ∈ closedBall (0 : Fin pq.val.2 → ℝ) 1 ∧
         (joinIsometry pq x).2 ∈ closedBall (0 : ℝ) 1) ∨
-      ((joinIsometry pq x).1.1 ∈ closedBall (0 : Fin pq.1.1 → ℝ) 1 ∧
-        (joinIsometry pq x).1.2 ∈ sphere (0 : Fin pq.1.2 → ℝ) 1 ∧
+      ((joinIsometry pq x).1.1 ∈ closedBall (0 : Fin pq.val.1 → ℝ) 1 ∧
+        (joinIsometry pq x).1.2 ∈ sphere (0 : Fin pq.val.2 → ℝ) 1 ∧
         (joinIsometry pq x).2 ∈ closedBall (0 : ℝ) 1) ∨
-      ((joinIsometry pq x).1.1 ∈ closedBall (0 : Fin pq.1.1 → ℝ) 1 ∧
-        (joinIsometry pq x).1.2 ∈ closedBall (0 : Fin pq.1.2 → ℝ) 1 ∧
+      ((joinIsometry pq x).1.1 ∈ closedBall (0 : Fin pq.val.1 → ℝ) 1 ∧
+        (joinIsometry pq x).1.2 ∈ closedBall (0 : Fin pq.val.2 → ℝ) 1 ∧
         (joinIsometry pq x).2 ∈ sphere (0 : ℝ) 1) := by
   rw [mem_sphere, ← IsometryEquiv.dist_eq (joinIsometry pq), joinIsometry_zero, ← mem_sphere,
     sphere_prod, sphere_prod, ← closedBall_prod_same]; simp only [mem_union, mem_prod]; tauto
 
 private lemma disjoint_inl_segMid {S : Set X} {T : Set (Ioo (0 : ℝ) 1 × X × Y)} :
     Disjoint (inl '' S) (segMid '' T) := disjoint_left.2 fun _ ⟨_, _, h1⟩ ⟨p, _, h2⟩ ↦
-  p.1.2.1.ne (congrArg Subtype.val (by simpa using congrArg height (h1.trans h2.symm)))
+  p.1.property.1.ne (congrArg Subtype.val (by simpa using congrArg height (h1.trans h2.symm)))
 
 private lemma disjoint_inr_segMid {S : Set Y} {T : Set (Ioo (0 : ℝ) 1 × X × Y)} :
     Disjoint (inr '' S) (segMid '' T) := disjoint_left.2 fun _ ⟨_, _, h1⟩ ⟨p, _, h2⟩ ↦
-  p.1.2.2.ne' (congrArg Subtype.val (by simpa using congrArg height (h1.trans h2.symm)))
+  p.1.property.2.ne' (congrArg Subtype.val (by simpa using congrArg height (h1.trans h2.symm)))
 
 private lemma segMid_symm_apply (p : Ioo (0 : ℝ) 1 × X × Y) :
     isOpenEmbedding_segMid.toHomeomorph.symm ⟨segMid p, p, rfl⟩ = p :=
@@ -565,44 +549,44 @@ private lemma segMid_symm_apply (p : Ioo (0 : ℝ) 1 × X × Y) :
 variable [CWComplex (univ : Set X)] [CWComplex (univ : Set Y)]
 
 private def joinMidCellMap {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) :
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) :
     PartialEquiv (Fin (k + 1) → ℝ) (TopJoin X Y) where
   toFun x := let q := joinIsometry pq x
-    seg (joinToI q.2) (RelCWComplex.map pq.1.1 i q.1.1) (RelCWComplex.map pq.1.2 j q.1.2)
+    seg (joinToI q.2) (RelCWComplex.map pq.val.1 i q.1.1) (RelCWComplex.map pq.val.2 j q.1.2)
   invFun z := let _ := Classical.propDecidable
     if hz : z ∈ range (segMid (X := X) (Y := Y)) then
       let w := isOpenEmbedding_segMid.toHomeomorph.symm ⟨z, hz⟩
-      (joinIsometry pq).symm (((RelCWComplex.map pq.1.1 i).symm w.2.1,
-        (RelCWComplex.map pq.1.2 j).symm w.2.2), 2 * (w.1 : ℝ) - 1)
+      (joinIsometry pq).symm (((RelCWComplex.map pq.val.1 i).symm w.2.1,
+        (RelCWComplex.map pq.val.2 j).symm w.2.2), 2 * (w.1 : ℝ) - 1)
     else 0
   source := ball 0 1
   target := segMid '' ((univ : Set (Ioo (0 : ℝ) 1)) ×ˢ
-    openCell (C := (univ : Set X)) pq.1.1 i ×ˢ openCell (C := (univ : Set Y)) pq.1.2 j)
+    openCell (C := (univ : Set X)) pq.val.1 i ×ˢ openCell (C := (univ : Set Y)) pq.val.2 j)
   map_source' x hx := by
     obtain ⟨hu, hv, hr⟩ := (joinIsometry_mem_ball_iff pq x).1 hx
     obtain ⟨hp, hq⟩ := joinToI_Ioo_of_mem_ball hr
-    exact ⟨(⟨(joinToI (joinIsometry pq x).2 : ℝ), hp, hq⟩, RelCWComplex.map pq.1.1 i
-      (joinIsometry pq x).1.1, RelCWComplex.map pq.1.2 j (joinIsometry pq x).1.2),
+    exact ⟨(⟨(joinToI (joinIsometry pq x).2 : ℝ), hp, hq⟩, RelCWComplex.map pq.val.1 i
+      (joinIsometry pq x).1.1, RelCWComplex.map pq.val.2 j (joinIsometry pq x).1.2),
       ⟨mem_univ _, ⟨_, hu, rfl⟩, ⟨_, hv, rfl⟩⟩, by simp⟩
   map_target' z hz := by
     rcases hz with ⟨⟨t, a, b⟩, ⟨_, ha, hb⟩, rfl⟩
     dsimp only; rw [dite_eq_left ⟨_, rfl⟩, segMid_symm_apply, joinIsometry_mem_ball_iff,
-      IsometryEquiv.apply_symm_apply, ← source_eq (C := (univ : Set X)) pq.1.1 i,
-      ← source_eq (C := (univ : Set Y)) pq.1.2 j]
-    exact ⟨(RelCWComplex.map pq.1.1 i).map_target (by simpa [openCell, source_eq] using ha),
-      (RelCWComplex.map pq.1.2 j).map_target (by simpa [openCell, source_eq] using hb),
-      by rw [mem_ball_zero_iff, Real.norm_eq_abs, abs_lt]; exact ⟨by linarith [t.2.1], by
-        linarith [t.2.2]⟩⟩
+      IsometryEquiv.apply_symm_apply, ← source_eq (C := (univ : Set X)) pq.val.1 i,
+      ← source_eq (C := (univ : Set Y)) pq.val.2 j]
+    exact ⟨(RelCWComplex.map pq.val.1 i).map_target (by simpa [openCell, source_eq] using ha),
+      (RelCWComplex.map pq.val.2 j).map_target (by simpa [openCell, source_eq] using hb),
+      by rw [mem_ball_zero_iff, Real.norm_eq_abs, abs_lt]; exact ⟨by linarith [t.property.1], by
+        linarith [t.property.2]⟩⟩
   left_inv' x hx := by
     obtain ⟨hu, hv, hr⟩ := (joinIsometry_mem_ball_iff pq x).1 hx
     obtain ⟨hp, hq⟩ := joinToI_Ioo_of_mem_ball hr
     let t : Ioo (0 : ℝ) 1 := ⟨(joinToI (joinIsometry pq x).2 : ℝ), hp, hq⟩
-    let a := RelCWComplex.map pq.1.1 i (joinIsometry pq x).1.1
-    let b := RelCWComplex.map pq.1.2 j (joinIsometry pq x).1.2
+    let a := RelCWComplex.map pq.val.1 i (joinIsometry pq x).1.1
+    let b := RelCWComplex.map pq.val.2 j (joinIsometry pq x).1.2
     have hseg : seg (joinToI (joinIsometry pq x).2) a b = segMid (t, a, b) := by simp [t]
     dsimp only; rw [hseg, dite_eq_left ⟨_, rfl⟩, segMid_symm_apply,
-      (RelCWComplex.map pq.1.1 i).left_inv (by rwa [source_eq]),
-      (RelCWComplex.map pq.1.2 j).left_inv (by rwa [source_eq]),
+      (RelCWComplex.map pq.val.1 i).left_inv (by rwa [source_eq]),
+      (RelCWComplex.map pq.val.2 j).left_inv (by rwa [source_eq]),
       show 2 * (t : ℝ) - 1 = (joinIsometry pq x).2 by
         change 2 * (joinToI (joinIsometry pq x).2 : ℝ) - 1 = _
         rw [joinToI_coe_of_mem (ball_subset_closedBall hr)]; ring]
@@ -610,17 +594,19 @@ private def joinMidCellMap {k : ℕ} (pq : Finset.antidiagonal k)
   right_inv' z hz := by
     rcases hz with ⟨⟨t, a, b⟩, ⟨_, ha, hb⟩, rfl⟩
     dsimp only; rw [dite_eq_left ⟨_, rfl⟩, segMid_symm_apply, IsometryEquiv.apply_symm_apply]
-    dsimp only; rw [(RelCWComplex.map pq.1.1 i).right_inv (by simpa [openCell, source_eq] using ha),
-      (RelCWComplex.map pq.1.2 j).right_inv (by simpa [openCell, source_eq] using hb)]
-    change seg (joinToI (joinOfI ⟨t.1, t.2.1.le, t.2.2.le⟩)) a b = _; rw [joinToI_joinOfI]; simp
+    dsimp only
+    rw [(RelCWComplex.map pq.val.1 i).right_inv (by simpa [openCell, source_eq] using ha),
+      (RelCWComplex.map pq.val.2 j).right_inv (by simpa [openCell, source_eq] using hb)]
+    change seg (joinToI (joinOfI ⟨t.val, t.property.1.le, t.property.2.le⟩)) a b = _
+    rw [joinToI_joinOfI]; simp
 
 private lemma continuousOn_joinMidCellMap {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) :
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) :
     ContinuousOn (joinMidCellMap pq i j) (closedBall 0 1) := by
-  have hm₁ := (continuousOn pq.1.1 i).comp (continuous_fst.comp (continuous_fst.comp
+  have hm₁ := (continuousOn pq.val.1 i).comp (continuous_fst.comp (continuous_fst.comp
     (joinIsometry pq).continuous)).continuousOn fun x hx ↦ ((joinIsometry_mem_closedBall_iff pq x).1
       hx).1
-  have hm₂ := (continuousOn pq.1.2 j).comp (continuous_snd.comp (continuous_fst.comp
+  have hm₂ := (continuousOn pq.val.2 j).comp (continuous_snd.comp (continuous_fst.comp
     (joinIsometry pq).continuous)).continuousOn fun x hx ↦ ((joinIsometry_mem_closedBall_iff pq x).1
       hx).2.1
   have hI : Continuous (fun x ↦ joinToI (joinIsometry pq x).2) :=
@@ -629,43 +615,43 @@ private lemma continuousOn_joinMidCellMap {k : ℕ} (pq : Finset.antidiagonal k)
   exact continuous_seg.comp_continuousOn (hI.continuousOn.prodMk (hm₁.prodMk hm₂))
 
 private lemma continuousOn_symm_joinMidCellMap {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) :
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) :
     ContinuousOn (joinMidCellMap pq i j).symm (joinMidCellMap pq i j).target := by
   rw [continuousOn_iff_continuous_domRestrict]
   have hsub : ∀ z : (joinMidCellMap pq i j).target,
       (z : TopJoin X Y) ∈ range (segMid (X := X) (Y := Y)) := fun ⟨_, p, _, rfl⟩ ↦ ⟨p, rfl⟩
   let g : (joinMidCellMap pq i j).target → Ioo (0 : ℝ) 1 × X × Y :=
-    fun z ↦ isOpenEmbedding_segMid.toHomeomorph.symm ⟨z.1, hsub z⟩
+    fun z ↦ isOpenEmbedding_segMid.toHomeomorph.symm ⟨z.val, hsub z⟩
   have hg : Continuous g := isOpenEmbedding_segMid.toHomeomorph.symm.continuous.comp
-    (continuous_subtype_val.subtype_mk hsub)
+    (continuous_subtypeVal.subtype_mk hsub)
   have hg_mem : ∀ z : (joinMidCellMap pq i j).target,
-      (g z).2.1 ∈ (RelCWComplex.map pq.1.1 i).target ∧
-      (g z).2.2 ∈ (RelCWComplex.map pq.1.2 j).target := by
+      (g z).2.1 ∈ (RelCWComplex.map pq.val.1 i).target ∧
+      (g z).2.2 ∈ (RelCWComplex.map pq.val.2 j).target := by
     rintro ⟨_, ⟨t, a, b⟩, ⟨_, ha, hb⟩, rfl⟩
     rw [show g ⟨segMid (t, a, b), ⟨_, ⟨mem_univ _, ha, hb⟩, rfl⟩⟩ = (t, a, b) from
       segMid_symm_apply (t, a, b)]
     exact ⟨by simpa [openCell, source_eq] using ha, by simpa [openCell, source_eq] using hb⟩
-  have hga := (continuousOn_symm pq.1.1 i).comp_continuous (continuous_fst.comp
+  have hga := (continuousOn_symm pq.val.1 i).comp_continuous (continuous_fst.comp
     (continuous_snd.comp hg)) fun z ↦ (hg_mem z).1
-  have hgb := (continuousOn_symm pq.1.2 j).comp_continuous (continuous_snd.comp
+  have hgb := (continuousOn_symm pq.val.2 j).comp_continuous (continuous_snd.comp
     (continuous_snd.comp hg)) fun z ↦ (hg_mem z).2
   have hgt : Continuous (fun z : (joinMidCellMap pq i j).target ↦ 2 * ((g z).1 : ℝ) - 1) :=
-    (continuous_const.mul (continuous_subtype_val.comp (continuous_fst.comp hg))).sub
+    (continuous_const.mul (continuous_subtypeVal.comp (continuous_fst.comp hg))).sub
       continuous_const
   refine ((joinIsometry pq).symm.continuous.comp ((hga.prodMk hgb).prodMk hgt)).congr fun z ↦ ?_
   have hinv (w : TopJoin X Y) (hw : w ∈ range (segMid (X := X) (Y := Y))) :
-      (joinMidCellMap pq i j).symm w = (joinIsometry pq).symm (((RelCWComplex.map pq.1.1 i).symm
-        (isOpenEmbedding_segMid.toHomeomorph.symm ⟨w, hw⟩).2.1, (RelCWComplex.map pq.1.2 j).symm
+      (joinMidCellMap pq i j).symm w = (joinIsometry pq).symm (((RelCWComplex.map pq.val.1 i).symm
+        (isOpenEmbedding_segMid.toHomeomorph.symm ⟨w, hw⟩).2.1, (RelCWComplex.map pq.val.2 j).symm
         (isOpenEmbedding_segMid.toHomeomorph.symm ⟨w, hw⟩).2.2),
         2 * ((isOpenEmbedding_segMid.toHomeomorph.symm ⟨w, hw⟩).1 : ℝ) - 1) := by
     dsimp only [joinMidCellMap]; exact dite_eq_left hw
-  exact (hinv z.1 (hsub z)).symm
+  exact (hinv z.val (hsub z)).symm
 
 private lemma image_closedBall_joinMidCellMap {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) :
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) :
     joinMidCellMap pq i j '' closedBall 0 1 =
-      subjoin (closedCell (C := (univ : Set X)) pq.1.1 i)
-        (closedCell (C := (univ : Set Y)) pq.1.2 j) := by
+      subjoin (closedCell (C := (univ : Set X)) pq.val.1 i)
+        (closedCell (C := (univ : Set Y)) pq.val.2 j) := by
   ext z; constructor
   · rintro ⟨x, hx, rfl⟩; rw [joinIsometry_mem_closedBall_iff] at hx
     exact mem_subjoin_iff.2 (Or.inr (Or.inr ⟨joinToI (joinIsometry pq x).2,
@@ -774,8 +760,8 @@ private lemma pairwiseDisjoint_joinCellMap :
       (fun nc ↦ joinCellMap nc.1 nc.2 '' ball 0 1) := by
   rintro ⟨n, c₁⟩ - ⟨m, c₂⟩ - hne
   change Disjoint (joinCellMap n c₁ '' ball 0 1) (joinCellMap m c₂ '' ball 0 1)
-  have hmid {k : ℕ} (pq : Finset.antidiagonal k) (i : cell (univ : Set X) pq.1.1)
-      (j : cell (univ : Set Y) pq.1.2) :
+  have hmid {k : ℕ} (pq : Finset.antidiagonal k) (i : cell (univ : Set X) pq.val.1)
+      (j : cell (univ : Set Y) pq.val.2) :
       joinCellMap (k + 1) (JoinCell.join pq i j) '' ball 0 1 = (joinMidCellMap pq i j).target :=
     (joinMidCellMap pq i j).image_source_eq_target
   have hinlr {S : Set X} {T : Set Y} : Disjoint (inl '' S) (inr '' T) :=
@@ -808,8 +794,8 @@ private lemma pairwiseDisjoint_joinCellMap :
         (eq_of_not_disjoint_openCell (not_disjoint_iff.2 ⟨p₁.2.1, hp₁.2.1, hp₂.2.1⟩))
       obtain ⟨hq_eq, hj_eq⟩ := Sigma.mk.inj_iff.1
         (eq_of_not_disjoint_openCell (not_disjoint_iff.2 ⟨p₁.2.2, hp₁.2.2, hp₂.2.2⟩))
-      have hk_eq := (Finset.mem_antidiagonal.1 pq₁.2).symm.trans
-        ((congrArg₂ (· + ·) hp_eq hq_eq).trans (Finset.mem_antidiagonal.1 pq₂.2))
+      have hk_eq := (Finset.mem_antidiagonal.1 pq₁.property).symm.trans
+        ((congrArg₂ (· + ·) hp_eq hq_eq).trans (Finset.mem_antidiagonal.1 pq₂.property))
       subst hk_eq; obtain rfl : pq₁ = pq₂ := Subtype.ext (Prod.ext hp_eq hq_eq)
       obtain rfl := eq_of_heq hi_eq; obtain rfl := eq_of_heq hj_eq; rfl
 
@@ -833,26 +819,28 @@ private lemma mapsTo_joinCellMap (n : ℕ) (c : JoinCell X Y n) :
     intro x hx
     obtain ⟨hu, hv, _⟩ | ⟨hu, hv, _⟩ | ⟨hu, hv, hr⟩ := (joinIsometry_mem_sphere_iff pq x).1 hx
     · obtain ⟨_, hJ⟩ :=
-        CWComplex.cellFrontier_subset_finite_closedCell (C := (univ : Set X)) pq.1.1 i
+        CWComplex.cellFrontier_subset_finite_closedCell (C := (univ : Set X)) pq.val.1 i
       obtain ⟨p', hp', i', _, hxi'⟩ := by simpa only [mem_iUnion, exists_prop] using hJ ⟨_, hu, rfl⟩
-      refine mem_iUnion₂.2 ⟨p' + pq.1.2 + 1, by have := Finset.mem_antidiagonal.1 pq.2; omega,
-        mem_iUnion.2 ⟨JoinCell.join ⟨(p', pq.1.2), Finset.mem_antidiagonal.2 rfl⟩ i' j, ?_⟩⟩
+      refine mem_iUnion₂.2 ⟨p' + pq.val.2 + 1,
+        by have := Finset.mem_antidiagonal.1 pq.property; omega,
+        mem_iUnion.2 ⟨JoinCell.join ⟨(p', pq.val.2), Finset.mem_antidiagonal.2 rfl⟩ i' j, ?_⟩⟩
       change _ ∈ joinMidCellMap _ _ _ '' closedBall 0 1; rw [image_closedBall_joinMidCellMap]
       exact mem_subjoin_iff.2 (Or.inr (Or.inr ⟨_, _, hxi', _, ⟨_, hv, rfl⟩, rfl⟩))
     · obtain ⟨_, hJ⟩ :=
-        CWComplex.cellFrontier_subset_finite_closedCell (C := (univ : Set Y)) pq.1.2 j
+        CWComplex.cellFrontier_subset_finite_closedCell (C := (univ : Set Y)) pq.val.2 j
       obtain ⟨q', hq', j', _, hxj'⟩ := by simpa only [mem_iUnion, exists_prop] using hJ ⟨_, hv, rfl⟩
-      refine mem_iUnion₂.2 ⟨pq.1.1 + q' + 1, by have := Finset.mem_antidiagonal.1 pq.2; omega,
-        mem_iUnion.2 ⟨JoinCell.join ⟨(pq.1.1, q'), Finset.mem_antidiagonal.2 rfl⟩ i j', ?_⟩⟩
+      refine mem_iUnion₂.2 ⟨pq.val.1 + q' + 1,
+        by have := Finset.mem_antidiagonal.1 pq.property; omega,
+        mem_iUnion.2 ⟨JoinCell.join ⟨(pq.val.1, q'), Finset.mem_antidiagonal.2 rfl⟩ i j', ?_⟩⟩
       change _ ∈ joinMidCellMap _ _ _ '' closedBall 0 1; rw [image_closedBall_joinMidCellMap]
       exact mem_subjoin_iff.2 (Or.inr (Or.inr ⟨_, _, ⟨_, hu, rfl⟩, _, hxj', rfl⟩))
-    · have hpq := Finset.mem_antidiagonal.1 pq.2
+    · have hpq := Finset.mem_antidiagonal.1 pq.property
       rcases (abs_eq zero_le_one).1
           (by simpa [mem_sphere_zero_iff_norm, Real.norm_eq_abs] using hr) with hr1 | hrm1
-      · refine mem_iUnion₂.2 ⟨pq.1.2, by omega, mem_iUnion.2 ⟨JoinCell.inr j, ?_⟩⟩
+      · refine mem_iUnion₂.2 ⟨pq.val.2, by omega, mem_iUnion.2 ⟨JoinCell.inr j, ?_⟩⟩
         rw [joinCellMap_image_closedBall_inr]; dsimp [joinCellMap, JoinCell.join, joinMidCellMap]
         rw [hr1, joinToI_one, seg_one]; exact ⟨_, ⟨_, hv, rfl⟩, rfl⟩
-      · refine mem_iUnion₂.2 ⟨pq.1.1, by omega, mem_iUnion.2 ⟨JoinCell.inl i, ?_⟩⟩
+      · refine mem_iUnion₂.2 ⟨pq.val.1, by omega, mem_iUnion.2 ⟨JoinCell.inl i, ?_⟩⟩
         rw [joinCellMap_image_closedBall_inl]; dsimp [joinCellMap, JoinCell.join, joinMidCellMap]
         rw [hrm1, joinToI_neg_one, seg_zero]; exact ⟨_, ⟨_, hu, rfl⟩, rfl⟩
 
@@ -945,11 +933,11 @@ theorem openCell_cellJoinEquiv_symm_inr (n : ℕ) (j : cell (univ : Set Y) n) :
 
 @[simp]
 theorem openCell_cellJoinEquiv_symm_join {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) :
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) :
     openCell (C := (univ : Set (TopJoin X Y))) (k + 1)
       ((cellJoinEquiv (k + 1)).symm (JoinCell.join pq i j)) =
-      segMid '' ((univ : Set (Ioo (0 : ℝ) 1)) ×ˢ openCell (C := (univ : Set X)) pq.1.1 i ×ˢ
-        openCell (C := (univ : Set Y)) pq.1.2 j) :=
+      segMid '' ((univ : Set (Ioo (0 : ℝ) 1)) ×ˢ openCell (C := (univ : Set X)) pq.val.1 i ×ˢ
+        openCell (C := (univ : Set Y)) pq.val.2 j) :=
   (joinMidCellMap pq i j).image_source_eq_target
 
 @[simp]
@@ -964,11 +952,11 @@ theorem closedCell_cellJoinEquiv_symm_inr (n : ℕ) (j : cell (univ : Set Y) n) 
 
 @[simp]
 theorem closedCell_cellJoinEquiv_symm_join {k : ℕ} (pq : Finset.antidiagonal k)
-    (i : cell (univ : Set X) pq.1.1) (j : cell (univ : Set Y) pq.1.2) :
+    (i : cell (univ : Set X) pq.val.1) (j : cell (univ : Set Y) pq.val.2) :
     closedCell (C := (univ : Set (TopJoin X Y))) (k + 1)
       ((cellJoinEquiv (k + 1)).symm (JoinCell.join pq i j)) =
-      subjoin (closedCell (C := (univ : Set X)) pq.1.1 i)
-        (closedCell (C := (univ : Set Y)) pq.1.2 j) :=
+      subjoin (closedCell (C := (univ : Set X)) pq.val.1 i)
+        (closedCell (C := (univ : Set Y)) pq.val.2 j) :=
   image_closedBall_joinMidCellMap pq i j
 
 theorem nat_card_cell_cwComplexUniv_zero :
@@ -1002,7 +990,7 @@ private def subjoinCellSet (E : Subcomplex (univ : Set X)) (F : Subcomplex (univ
   | 0 => {c | match (cellJoinEquiv 0 c) with | Sum.inl i => i ∈ E.I 0 | Sum.inr j => j ∈ F.I 0}
   | k + 1 => {c | match (cellJoinEquiv (k + 1) c) with
       | Sum.inl i => i ∈ E.I (k + 1) | Sum.inr (Sum.inl j) => j ∈ F.I (k + 1)
-      | Sum.inr (Sum.inr ⟨pq, i, j⟩) => i ∈ E.I pq.1.1 ∧ j ∈ F.I pq.1.2}
+      | Sum.inr (Sum.inr ⟨pq, i, j⟩) => i ∈ E.I pq.val.1 ∧ j ∈ F.I pq.val.2}
 
 private lemma mem_subjoinCellSet_inl {E : Subcomplex (univ : Set X)}
     {F : Subcomplex (univ : Set Y)} {n : ℕ} {i : cell (univ : Set X) n} :
@@ -1016,9 +1004,9 @@ private lemma mem_subjoinCellSet_inr {E : Subcomplex (univ : Set X)}
 
 private lemma mem_subjoinCellSet_join {E : Subcomplex (univ : Set X)}
     {F : Subcomplex (univ : Set Y)} {k : ℕ} {pq : Finset.antidiagonal k}
-    {i : cell (univ : Set X) pq.1.1} {j : cell (univ : Set Y) pq.1.2} :
+    {i : cell (univ : Set X) pq.val.1} {j : cell (univ : Set Y) pq.val.2} :
     (cellJoinEquiv (k + 1)).symm (JoinCell.join pq i j) ∈ subjoinCellSet E F (k + 1) ↔
-      i ∈ E.I pq.1.1 ∧ j ∈ F.I pq.1.2 := Iff.rfl
+      i ∈ E.I pq.val.1 ∧ j ∈ F.I pq.val.2 := Iff.rfl
 
 end CellSet
 
@@ -1065,12 +1053,12 @@ def subjoinSubcomplex (E : Subcomplex (univ : Set X)) (F : Subcomplex (univ : Se
               F.openCell_subset_of_mem (mem_subjoinCellSet_join.1 hc).2 hp.2.2⟩
       · intro hz
         have hinl (x : X) (hx : x ∈ (E : Set X)) : inl x ∈ ⋃ n, ⋃ (c : ↥(subjoinCellSet E F n)),
-            openCell (C := (univ : Set (TopJoin X Y))) n c.1 := by
+            openCell (C := (univ : Set (TopJoin X Y))) n c.val := by
           obtain ⟨n, ⟨i, hi⟩, hxi⟩ := mem_iUnion₂.1 (CWComplex.Subcomplex.union (E := E) ▸ hx)
           exact mem_iUnion₂.2 ⟨n, ⟨_, mem_subjoinCellSet_inl.2 hi⟩,
             by rw [openCell_cellJoinEquiv_symm_inl]; exact ⟨x, hxi, rfl⟩⟩
         have hinr (y : Y) (hy : y ∈ (F : Set Y)) : inr y ∈ ⋃ n, ⋃ (c : ↥(subjoinCellSet E F n)),
-            openCell (C := (univ : Set (TopJoin X Y))) n c.1 := by
+            openCell (C := (univ : Set (TopJoin X Y))) n c.val := by
           obtain ⟨n, ⟨j, hj⟩, hyj⟩ := mem_iUnion₂.1 (CWComplex.Subcomplex.union (E := F) ▸ hy)
           exact mem_iUnion₂.2 ⟨n, ⟨_, mem_subjoinCellSet_inr.2 hj⟩,
             by rw [openCell_cellJoinEquiv_symm_inr]; exact ⟨y, hyj, rfl⟩⟩
@@ -1186,10 +1174,10 @@ end TauCeti.FiniteCWType
 namespace TopJoin
 
 private lemma endpointWeight_mem_I {s' t : I} : |(t : ℝ) - (1 - (t : ℝ)) * (s' : ℝ)| ≤ 1 := by
-  have h0 : 0 ≤ (1 - (t : ℝ)) * (s' : ℝ) := mul_nonneg (sub_nonneg.2 t.2.2) s'.2.1
+  have h0 : 0 ≤ (1 - (t : ℝ)) * (s' : ℝ) := mul_nonneg (sub_nonneg.2 t.property.2) s'.property.1
   have h1 : (1 - (t : ℝ)) * (s' : ℝ) ≤ 1 - (t : ℝ) :=
-    mul_le_of_le_one_right (sub_nonneg.2 t.2.2) s'.2.2
-  rw [abs_le]; exact ⟨by linarith [t.2.1], by linarith [t.2.2]⟩
+    mul_le_of_le_one_right (sub_nonneg.2 t.property.2) s'.property.2
+  rw [abs_le]; exact ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
 
 private def endpointU1 (s' t : I) : I :=
   ⟨max 0 ((1 - (t : ℝ)) * (s' : ℝ) - (t : ℝ)), le_max_left _ _, max_le zero_le_one
@@ -1200,24 +1188,26 @@ private def endpointU2 (s' t : I) : I :=
     (by have := (abs_le.1 (endpointWeight_mem_I (s' := s') (t := t))).2; linarith)⟩
 
 private lemma continuous_endpointU1 : Continuous (fun p : I × I ↦ endpointU1 p.1 p.2) :=
-  .subtype_mk (.max continuous_const (((continuous_const.sub (continuous_subtype_val.comp
-    continuous_snd)).mul (continuous_subtype_val.comp continuous_fst)).sub
-      (continuous_subtype_val.comp continuous_snd))) _
+  .subtype_mk (.max continuous_const (((continuous_const.sub (continuous_subtypeVal.comp
+    continuous_snd)).mul (continuous_subtypeVal.comp continuous_fst)).sub
+      (continuous_subtypeVal.comp continuous_snd))) _
 
 private lemma continuous_endpointU2 : Continuous (fun p : I × I ↦ endpointU2 p.1 p.2) :=
-  .subtype_mk (.max continuous_const ((continuous_subtype_val.comp continuous_snd).sub
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_snd)).mul
-      (continuous_subtype_val.comp continuous_fst)))) _
+  .subtype_mk (.max continuous_const ((continuous_subtypeVal.comp continuous_snd).sub
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_snd)).mul
+      (continuous_subtypeVal.comp continuous_fst)))) _
 
-private lemma endpointU1_zero_left (t : I) : endpointU1 0 t = 0 := by ext; simp [endpointU1, t.2.1]
+private lemma endpointU1_zero_left (t : I) : endpointU1 0 t = 0 := by
+  ext; simp [endpointU1, t.property.1]
 
-private lemma endpointU2_zero_left (t : I) : endpointU2 0 t = t := by ext; simp [endpointU2, t.2.1]
+private lemma endpointU2_zero_left (t : I) : endpointU2 0 t = t := by
+  ext; simp [endpointU2, t.property.1]
 
 private lemma endpointU1_zero_right (s' : I) : endpointU1 s' 0 = s' := by
-  ext; simp [endpointU1, s'.2.1]
+  ext; simp [endpointU1, s'.property.1]
 
 private lemma endpointU2_zero_right (s' : I) : endpointU2 s' 0 = 0 := by
-  ext; simp [endpointU2, s'.2.1]
+  ext; simp [endpointU2, s'.property.1]
 
 private lemma endpointU1_one_right (s' : I) : endpointU1 s' 1 = 0 := by ext; simp [endpointU1]
 
@@ -1390,11 +1380,8 @@ theorem nontrivial_cwComplex_circle_join_witness :
       mem_univ _
     rw [← SetLike.mem_coe, ← h, coe_subjoinSubcomplex, inl_mem_subjoin_iff] at hin
     exact hp1_not hin
-  have hhep_pole : TauCeti.HasHomotopyExtensionProperty ({pole} : Set S1) := by
-    have hsub : ({(⟨RelCWComplex.map 0 v0 ![], openCell_subset_complex 0 v0
-        (by simp [openCell_zero_eq_singleton])⟩ : S1)} : Set S1) = {pole} := by
-      ext ⟨z, _⟩; simp [pole, hv0_eq]
-    simpa only [hsub] using Topology.CWComplex.hasHomotopyExtensionProperty_zeroCell S1 v0
+  have hhep_pole : TauCeti.HasHomotopyExtensionProperty ({pole} : Set S1) :=
+    TauCeti.hasHomotopyExtensionProperty_singleton (D := ∅) (Set.notMem_empty _)
   exact ⟨inferInstance, finite_cwComplexUniv, inferInstance, ⟨hbot_lt, hlt_top⟩, ⟨by simp, by simp⟩,
     hasHomotopyExtensionProperty_inl isClosed_singleton hhep_pole,
     hasHomotopyExtensionProperty_inr isClosed_singleton hhep_pole⟩

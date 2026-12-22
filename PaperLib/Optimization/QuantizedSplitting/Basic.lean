@@ -50,6 +50,12 @@ step.
   `Optimization.norm_splittingStep_sub`, `Optimization.norm_splittingStep_sub_le`,
   `Optimization.norm_splittingStep_sub_lt`, `Optimization.norm_splittingStep_sub_sq`,
   `Optimization.sub_smul_grad_rvsmLagrangian_eq_splittingStep_sub`.
+
+## References
+
+* Zhijian Li, Jack Xin, *Channel Pruning In Quantization-aware Training: An Adaptive
+  Projection-gradient Descent-shrinkage-splitting Method*, arXiv:2204.04375 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

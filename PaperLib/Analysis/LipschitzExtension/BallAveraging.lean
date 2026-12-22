@@ -30,6 +30,11 @@ standard Lean axioms):
 * `Metric.ballCard`, `Metric.ballCard_def`, `Metric.ballCard_mono`,
   `Metric.one_le_ballCard_of_mem`, `Metric.ballCard_le_card`.
 * `Metric.ballAvg`, `Metric.norm_ballAvg_sub_le`, `Metric.norm_ballAvg_sub_ballAvg_le`.
+
+## References
+
+* Konstantin Makarychev, Yury Makarychev, *A Union of Euclidean Metric Spaces is Euclidean*,
+  arXiv:1602.08426 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +233,7 @@ private lemma sum_ballAvgWeight_eq_one {P : Type*} [PseudoMetricSpace P]
 noncomputable def ballAvg {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Sfin : Finset P) (f : Sfin → V) (x : P) (a b : ℝ) : V :=
-  ∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.1 • f s
+  ∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.val • f s
 
 /-- Pointwise deviation of `Metric.ballAvg` from a reference vector `v₀` when `f` stays within
 distance `B` of `v₀` on the ball of radius `b` around `x`. -/
@@ -236,14 +241,14 @@ theorem norm_ballAvg_sub_le {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Sfin : Finset P) (f : Sfin → V) (x : P) {a b : ℝ} (hab : a < b)
     (hcard : 1 ≤ ballCard Sfin x a) (v₀ : V) {B : ℝ}
-    (hB : ∀ s : Sfin, dist x s.1 ≤ b → ‖f s - v₀‖ ≤ B) :
+    (hB : ∀ s : Sfin, dist x s.val ≤ b → ‖f s - v₀‖ ≤ B) :
     ‖ballAvg Sfin f x a b - v₀‖ ≤ B := by
-  have hsum_w : ∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.1 = 1 := by
+  have hsum_w : ∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.val = 1 := by
     rw [Finset.sum_attach Sfin (ballAvgWeight Sfin x a b)]
     exact sum_ballAvgWeight_eq_one hab hcard
   dsimp only [ballAvg]
   rw [sum_smul_sub_const v₀ hsum_w]
-  refine (norm_sum_smul_le B (fun s _ ↦ ballAvgWeight_nonneg Sfin x hab.le s.1)
+  refine (norm_sum_smul_le B (fun s _ ↦ ballAvgWeight_nonneg Sfin x hab.le s.val)
     fun s _ h0 ↦ hB s ?_).trans_eq (by rw [hsum_w, one_mul])
   by_contra hlt
   exact h0 (ballAvgWeight_eq_zero_of_lt Sfin x hab.le (lt_of_not_ge hlt))
@@ -443,27 +448,27 @@ theorem norm_ballAvg_sub_ballAvg_le {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Sfin : Finset P) (f : Sfin → V) (x y : P) {a b : ℝ} (hab : a < b)
     (h2δ : 2 * dist x y ≤ b - a) (hcard : 1 ≤ ballCard Sfin x (a - dist x y))
-    (v₀ : V) {B : ℝ} (hB : ∀ s : Sfin, dist x s.1 ≤ b + dist x y → ‖f s - v₀‖ ≤ B) :
+    (v₀ : V) {B : ℝ} (hB : ∀ s : Sfin, dist x s.val ≤ b + dist x y → ‖f s - v₀‖ ≤ B) :
     ‖ballAvg Sfin f x a b - ballAvg Sfin f y a b‖ ≤
       8 * dist x y / (b - a) *
         (Real.log (ballCard Sfin x (b + dist x y) : ℝ) -
           Real.log (ballCard Sfin x (a - dist x y) : ℝ)) * B := by
-  have hwx : ∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.1 = 1 := by
+  have hwx : ∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.val = 1 := by
     rw [Finset.sum_attach Sfin (ballAvgWeight Sfin x a b)]
     exact sum_ballAvgWeight_eq_one hab
       (hcard.trans (ballCard_mono Sfin x (sub_le_self a dist_nonneg)))
-  have hwy : ∑ s ∈ Sfin.attach, ballAvgWeight Sfin y a b s.1 = 1 := by
+  have hwy : ∑ s ∈ Sfin.attach, ballAvgWeight Sfin y a b s.val = 1 := by
     rw [Finset.sum_attach Sfin (ballAvgWeight Sfin y a b)]
     exact sum_ballAvgWeight_eq_one hab
       (hcard.trans (Finset.card_le_card (ballFinset_sub_subset Sfin le_rfl)))
   have hdiff : ballAvg Sfin f x a b - ballAvg Sfin f y a b =
       ∑ s ∈ Sfin.attach,
-        (ballAvgWeight Sfin x a b s.1 - ballAvgWeight Sfin y a b s.1) • (f s - v₀) := by
+        (ballAvgWeight Sfin x a b s.val - ballAvgWeight Sfin y a b s.val) • (f s - v₀) := by
     dsimp only [ballAvg]
-    calc (∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.1 • f s) -
-          ∑ s ∈ Sfin.attach, ballAvgWeight Sfin y a b s.1 • f s
-        = (∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.1 • (f s - v₀)) -
-            ∑ s ∈ Sfin.attach, ballAvgWeight Sfin y a b s.1 • (f s - v₀) := by
+    calc (∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.val • f s) -
+          ∑ s ∈ Sfin.attach, ballAvgWeight Sfin y a b s.val • f s
+        = (∑ s ∈ Sfin.attach, ballAvgWeight Sfin x a b s.val • (f s - v₀)) -
+            ∑ s ∈ Sfin.attach, ballAvgWeight Sfin y a b s.val • (f s - v₀) := by
           rw [← sum_smul_sub_const v₀ hwx, ← sum_smul_sub_const v₀ hwy]; abel
       _ = _ := by
           rw [← Finset.sum_sub_distrib]
@@ -474,17 +479,18 @@ theorem norm_ballAvg_sub_ballAvg_le {P V : Type*} [PseudoMetricSpace P]
     exact (norm_nonneg _).trans
       (hB ⟨s₀, hs₀'.1⟩ (hs₀'.2.trans (by linarith [hab, dist_nonneg (x := x) (y := y)])))
   have hterm : ‖ballAvg Sfin f x a b - ballAvg Sfin f y a b‖ ≤
-      (∑ s ∈ Sfin.attach, |ballAvgWeight Sfin x a b s.1 - ballAvgWeight Sfin y a b s.1|) * B := by
+      (∑ s ∈ Sfin.attach, |ballAvgWeight Sfin x a b s.val -
+        ballAvgWeight Sfin y a b s.val|) * B := by
     rw [hdiff]
     refine norm_sum_signed_smul_le B fun s _ h0 ↦ ?_
-    by_cases hdist : dist x s.1 ≤ b + dist x y
+    by_cases hdist : dist x s.val ≤ b + dist x y
     · exact hB s hdist
     · exfalso; apply h0
-      have hlt : b + dist x y < dist x s.1 := lt_of_not_ge hdist
+      have hlt : b + dist x y < dist x s.val := lt_of_not_ge hdist
       rw [ballAvgWeight_eq_zero_of_lt Sfin x hab.le (by linarith [dist_nonneg (x := x) (y := y)]),
-        ballAvgWeight_eq_zero_of_lt Sfin y hab.le (by linarith [dist_triangle x y s.1]), sub_self]
+        ballAvgWeight_eq_zero_of_lt Sfin y hab.le (by linarith [dist_triangle x y s.val]), sub_self]
   have hsum_w : ∑ s ∈ Sfin.attach,
-      |ballAvgWeight Sfin x a b s.1 - ballAvgWeight Sfin y a b s.1| ≤
+      |ballAvgWeight Sfin x a b s.val - ballAvgWeight Sfin y a b s.val| ≤
       8 * dist x y / (b - a) *
         (Real.log (ballCard Sfin x (b + dist x y) : ℝ) -
           Real.log (ballCard Sfin x (a - dist x y) : ℝ)) := by

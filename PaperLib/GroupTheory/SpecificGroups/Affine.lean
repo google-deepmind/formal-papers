@@ -6,7 +6,7 @@ public import Mathlib.GroupTheory.SpecificGroups.ZGroup
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 
 /-!
-# One-Dimensional Affine Groups: Functoriality, Matrix Realization, and Subgroup Structure
+# One-Dimensional Affine Groups: Functoriality and Subgroup Structure
 
 For an associative unital ring $R$, the one-dimensional affine group $\mathrm{Aff}_1(R)$
 (`TauCeti.AffineGroup R`) is the semidirect product $R \rtimes R^\times$ acting faithfully on $R$ by
@@ -14,23 +14,20 @@ $(b, u) \cdot x = b + u x$, with normal translation subgroup $T(R)$
 (`TauCeti.affineTranslationSubgroup R`) and linear complement $L(R)$
 (`TauCeti.affineLinearSubgroup R`).
 
-This module develops functoriality, product and Chinese Remainder decompositions, the infinite
-dihedral specialization over $\mathbb{Z}$, the faithful upper-triangular $2 \times 2$ matrix
-realization, explicit commutator and derived-series structure, the center dichotomy over domains,
-abelianization and lower central series over fields, and the equivalence of `IsZGroup`,
-`Group.IsMetacyclic`, and `(Nat.card F).Prime` over finite fields.
+Building on `TauCeti.AffineGroup.map` (`TauCeti.GroupTheory.SpecificGroups.Affine.Basic`), this
+module develops additional functoriality lemmas and `congr`, product and Chinese Remainder
+decompositions, the infinite dihedral specialization over $\mathbb{Z}$, explicit commutator and
+derived-series structure, the center dichotomy over domains, abelianization and lower central
+series over fields, and the equivalence of `IsZGroup`, `Group.IsMetacyclic`, and
+`(Nat.card F).Prime` over finite fields.
 
 ## Main declarations
 
-- `TauCeti.AffineGroup.map`, `TauCeti.AffineGroup.map_smul`, `TauCeti.AffineGroup.map_id`,
-  `TauCeti.AffineGroup.map_comp`, `TauCeti.AffineGroup.congr`: functoriality along ring
-  homomorphisms and isomorphisms, with equivariance of the affine action.
+- `TauCeti.AffineGroup.map_id`, `TauCeti.AffineGroup.map_comp`, `TauCeti.AffineGroup.congr`:
+  functoriality of `TauCeti.AffineGroup.map` along ring homomorphisms and isomorphisms.
 - `TauCeti.AffineGroup.prodMulEquiv`, `TauCeti.AffineGroup.zmodMulEquivProd`,
   `TauCeti.AffineGroup.intMulEquivDihedralZero`: direct-product, Chinese Remainder, and
   $\mathrm{Aff}_1(\mathbb{Z}) \simeq* D_0$ isomorphisms.
-- `TauCeti.AffineGroup.toMatrixUnits`, `TauCeti.AffineGroup.toMatrixUnits_injective`,
-  `TauCeti.AffineGroup.mem_range_toMatrixUnits_iff`: faithful upper-triangular embedding into
-  $(M_2(R))^\times$ cutting out the matrix units with bottom row $(0, 1)$.
 - `TauCeti.AffineGroup.inv_mul_inv_mul_left_toAdd`, `TauCeti.AffineGroup.inv_mul_inv_mul_right`,
   `TauCeti.AffineGroup.commutatorElement_left_toAdd`, `TauCeti.AffineGroup.commutatorElement_right`,
   `TauCeti.AffineGroup.commutator_le_translation`, `TauCeti.AffineGroup.derivedSeries_two_eq_bot`,
@@ -63,26 +60,22 @@ namespace TauCeti.AffineGroup
 
 section Functoriality
 
-/-- Every unital ring homomorphism `f : R →+* S` induces a group homomorphism
-`TauCeti.AffineGroup R →* TauCeti.AffineGroup S` sending `(b, u)` to `(f b, Units.map f u)`. -/
-def map {R S : Type*} [Ring R] [Ring S] (f : R →+* S) : AffineGroup R →* AffineGroup S :=
-  SemidirectProduct.map f.toAddMonoidHom.toMultiplicative (Units.map f.toMonoidHom) fun u ↦ by
-    ext x
-    exact Multiplicative.toAdd.injective (by simp)
-
-/-- Explicit coordinate formula for `TauCeti.AffineGroup.map`. -/
-theorem map_def {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (g : AffineGroup R) :
-    map f g = ⟨Multiplicative.ofAdd (f g.left.toAdd), Units.map f.toMonoidHom g.right⟩ := (rfl)
-
 /-- Left (translation) coordinate of `TauCeti.AffineGroup.map f g`. -/
 @[simp, grind =]
 theorem left_map {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (g : AffineGroup R) :
-    (map f g).left = Multiplicative.ofAdd (f g.left.toAdd) := (rfl)
+    (map f g).left = Multiplicative.ofAdd (f g.left.toAdd) :=
+  Multiplicative.toAdd.injective (toAdd_map_left f g)
 
 /-- Right (linear) coordinate of `TauCeti.AffineGroup.map f g`. -/
 @[simp, grind =]
 theorem right_map {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (g : AffineGroup R) :
-    (map f g).right = Units.map f.toMonoidHom g.right := (rfl)
+    (map f g).right = Units.map f.toMonoidHom g.right :=
+  Units.ext (coe_map_right f g)
+
+/-- Explicit coordinate formula for `TauCeti.AffineGroup.map`. -/
+theorem map_def {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (g : AffineGroup R) :
+    map f g = ⟨Multiplicative.ofAdd (f g.left.toAdd), Units.map f.toMonoidHom g.right⟩ :=
+  SemidirectProduct.ext (left_map f g) (right_map f g)
 
 /-- Action of `TauCeti.AffineGroup.map f` on a pure translation `SemidirectProduct.inl x`. -/
 @[simp, grind =]
@@ -90,29 +83,15 @@ theorem map_inl {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (x : Multiplicat
     map f (SemidirectProduct.inl x) = SemidirectProduct.inl (Multiplicative.ofAdd (f x.toAdd)) := by
   ext <;> simp
 
-/-- Action of `TauCeti.AffineGroup.map f` on a linear scaling `SemidirectProduct.inr u`. -/
-@[simp, grind =]
-theorem map_inr {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (u : Rˣ) :
-    map f (SemidirectProduct.inr u) = SemidirectProduct.inr (Units.map f.toMonoidHom u) := by
-  ext <;> simp
-
-/-- Equivariance of the affine action along a ring homomorphism: `map f g • f x = f (g • x)`. -/
-theorem map_smul {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (g : AffineGroup R) (x : R) :
-    map f g • f x = f (g • x) := by simp [smul_def]
-
 /-- `TauCeti.AffineGroup.map` sends the identity ring homomorphism to `MonoidHom.id`. -/
 @[simp, grind =]
 theorem map_id (R : Type*) [Ring R] : map (RingHom.id R) = MonoidHom.id (AffineGroup R) := by
-  ext g
-  · exact Multiplicative.toAdd.injective (by simp)
-  · rfl
+  ext g <;> simp
 
 /-- `TauCeti.AffineGroup.map` respects composition of ring homomorphisms. -/
 theorem map_comp {R S T : Type*} [Ring R] [Ring S] [Ring T] (f' : S →+* T) (f : R →+* S) :
     map (f'.comp f) = (map f').comp (map f) := by
-  ext g
-  · exact Multiplicative.toAdd.injective (by simp)
-  · rfl
+  ext g <;> simp
 
 /-- Pointwise composition law for `TauCeti.AffineGroup.map`. -/
 @[simp, grind =]
@@ -148,17 +127,13 @@ theorem congr_symm_apply {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) (g : Af
 @[simp, grind =]
 theorem congr_refl (R : Type*) [Ring R] :
     congr (RingEquiv.refl R) = MulEquiv.refl (AffineGroup R) := by
-  ext g
-  · exact Multiplicative.toAdd.injective (by simp)
-  · rfl
+  ext g <;> simp
 
 /-- `TauCeti.AffineGroup.congr` respects composition (`trans`) of ring isomorphisms. -/
 @[simp, grind =]
 theorem congr_trans {R S T : Type*} [Ring R] [Ring S] [Ring T] (e₁ : R ≃+* S) (e₂ : S ≃+* T) :
     (congr e₁).trans (congr e₂) = congr (e₁.trans e₂) := by
-  ext g
-  · exact Multiplicative.toAdd.injective (by simp)
-  · rfl
+  ext g <;> simp
 
 end Functoriality
 
@@ -173,13 +148,10 @@ def prodMulEquiv (R S : Type*) [Ring R] [Ring S] :
   toFun g := (map (RingHom.fst R S) g, map (RingHom.snd R S) g)
   invFun p := ⟨Multiplicative.ofAdd (p.1.left.toAdd, p.2.left.toAdd),
     MulEquiv.prodUnits.symm (p.1.right, p.2.right)⟩
-  left_inv g := SemidirectProduct.ext
-    (Multiplicative.toAdd.injective (Prod.ext rfl rfl)) (Units.ext (Prod.ext rfl rfl))
+  left_inv g := by ext <;> simp <;> rfl
   right_inv p := by
     rcases p with ⟨g₁, g₂⟩
-    exact Prod.ext
-      (SemidirectProduct.ext (Multiplicative.toAdd.injective rfl) (Units.ext rfl))
-      (SemidirectProduct.ext (Multiplicative.toAdd.injective rfl) (Units.ext rfl))
+    exact Prod.ext (ext (by simp) (by simp; rfl)) (ext (by simp) (by simp; rfl))
   map_mul' g₁ g₂ :=
     Prod.ext ((map (RingHom.fst R S)).map_mul g₁ g₂) ((map (RingHom.snd R S)).map_mul g₁ g₂)
 
@@ -331,157 +303,6 @@ theorem intMulEquivDihedralZero_symm_sr (i : ZMod 0) :
       ⟨Multiplicative.ofAdd (-ZMod.cast i : ℤ), -1⟩ := (rfl)
 
 end Decompositions
-
-/-! ### Part 1(c): Faithful upper-triangular `2 × 2` matrix realization -/
-
-section MatrixRealization
-
-private def upperTriangularMatrix {R : Type*} [Ring R] (b a : R) : Matrix (Fin 2) (Fin 2) R :=
-  Matrix.of fun i j ↦ match i, j with | 0, 0 => a | 0, 1 => b | 1, 0 => 0 | 1, 1 => 1
-
-private lemma upperTriangularMatrix_mul {R : Type*} [Ring R] (b₁ a₁ b₂ a₂ : R) :
-    upperTriangularMatrix b₁ a₁ * upperTriangularMatrix b₂ a₂ =
-      upperTriangularMatrix (b₁ + a₁ * b₂) (a₁ * a₂) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [upperTriangularMatrix, Matrix.mul_apply, Fin.sum_univ_two, add_comm]
-
-private lemma upperTriangularMatrix_zero_one (R : Type*) [Ring R] :
-    upperTriangularMatrix (0 : R) 1 = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
-/-- Upper-triangular matrix realization `μ_R : Aff₁(R) →* (Matrix (Fin 2) (Fin 2) R)ˣ` sending
-`(b, u)` to `((u, b), (0, 1))` with inverse `((u⁻¹, -u⁻¹ b), (0, 1))`. -/
-def toMatrixUnits (R : Type*) [Ring R] : AffineGroup R →* (Matrix (Fin 2) (Fin 2) R)ˣ where
-  toFun g :=
-    { val := upperTriangularMatrix g.left.toAdd (g.right : R)
-      inv := upperTriangularMatrix (-((g.right⁻¹ : Rˣ) : R) * g.left.toAdd) ((g.right⁻¹ : Rˣ) : R)
-      val_inv := by
-        rw [upperTriangularMatrix_mul, Units.mul_inv]
-        have h : g.left.toAdd + (g.right : R) * (-((g.right⁻¹ : Rˣ) : R) * g.left.toAdd) = 0 := by
-          rw [neg_mul, mul_neg, ← mul_assoc, Units.mul_inv, one_mul, add_neg_cancel]
-        rw [h, upperTriangularMatrix_zero_one]
-      inv_val := by
-        rw [upperTriangularMatrix_mul, Units.inv_mul]
-        have h : -((g.right⁻¹ : Rˣ) : R) * g.left.toAdd +
-            ((g.right⁻¹ : Rˣ) : R) * g.left.toAdd = 0 := by rw [neg_mul, neg_add_cancel]
-        rw [h, upperTriangularMatrix_zero_one] }
-  map_one' := Units.ext (upperTriangularMatrix_zero_one R)
-  map_mul' _ _ := Units.ext (by simp [upperTriangularMatrix_mul])
-
-/-- Explicit matrix formula for `(toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R)`. -/
-theorem toMatrixUnits_def (R : Type*) [Ring R] (g : AffineGroup R) :
-    (toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R) =
-      Matrix.of fun i j ↦
-        match i, j with | 0, 0 => (g.right : R) | 0, 1 => g.left.toAdd | 1, 0 => 0 | 1, 1 => 1 :=
-  (rfl)
-
-/-- Explicit matrix formula for the inverse unit `(toMatrixUnits R g)⁻¹`. -/
-theorem inv_toMatrixUnits_def (R : Type*) [Ring R] (g : AffineGroup R) :
-    (((toMatrixUnits R g)⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) =
-      Matrix.of fun i j ↦
-        match i, j with
-        | 0, 0 => ((g.right⁻¹ : Rˣ) : R)
-        | 0, 1 => -((g.right⁻¹ : Rˣ) : R) * g.left.toAdd
-        | 1, 0 => 0
-        | 1, 1 => 1 := (rfl)
-
-/-- `(0, 0)`-entry of `(toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R)`. -/
-@[simp, grind =]
-theorem val_toMatrixUnits_zero_zero {R : Type*} [Ring R] (g : AffineGroup R) :
-    (toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R) 0 0 = (g.right : R) := (rfl)
-
-/-- `(0, 1)`-entry of `(toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R)`. -/
-@[simp, grind =]
-theorem val_toMatrixUnits_zero_one {R : Type*} [Ring R] (g : AffineGroup R) :
-    (toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R) 0 1 = g.left.toAdd := (rfl)
-
-/-- `(1, 0)`-entry of `(toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R)`. -/
-@[simp, grind =]
-theorem val_toMatrixUnits_one_zero {R : Type*} [Ring R] (g : AffineGroup R) :
-    (toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := (rfl)
-
-/-- `(1, 1)`-entry of `(toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R)`. -/
-@[simp, grind =]
-theorem val_toMatrixUnits_one_one {R : Type*} [Ring R] (g : AffineGroup R) :
-    (toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R) 1 1 = 1 := (rfl)
-
-/-- `(0, 0)`-entry of the inverse matrix unit `(toMatrixUnits R g)⁻¹`. -/
-@[simp, grind =]
-theorem val_inv_toMatrixUnits_zero_zero {R : Type*} [Ring R] (g : AffineGroup R) :
-    (((toMatrixUnits R g)⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 0 0 =
-      ((g.right⁻¹ : Rˣ) : R) := (rfl)
-
-/-- `(0, 1)`-entry of the inverse matrix unit `(toMatrixUnits R g)⁻¹`. -/
-@[simp, grind =]
-theorem val_inv_toMatrixUnits_zero_one {R : Type*} [Ring R] (g : AffineGroup R) :
-    (((toMatrixUnits R g)⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 0 1 =
-      -((g.right⁻¹ : Rˣ) : R) * g.left.toAdd := (rfl)
-
-/-- `(1, 0)`-entry of the inverse matrix unit `(toMatrixUnits R g)⁻¹`. -/
-@[simp, grind =]
-theorem val_inv_toMatrixUnits_one_zero {R : Type*} [Ring R] (g : AffineGroup R) :
-    (((toMatrixUnits R g)⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 :=
-  (rfl)
-
-/-- `(1, 1)`-entry of the inverse matrix unit `(toMatrixUnits R g)⁻¹`. -/
-@[simp, grind =]
-theorem val_inv_toMatrixUnits_one_one {R : Type*} [Ring R] (g : AffineGroup R) :
-    (((toMatrixUnits R g)⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 1 1 = 1 :=
-  (rfl)
-
-/-- Entrywise evaluation of `(toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R)`. -/
-theorem val_toMatrixUnits_apply {R : Type*} [Ring R] (g : AffineGroup R) (i j : Fin 2) :
-    (toMatrixUnits R g : Matrix (Fin 2) (Fin 2) R) i j =
-      match i, j with | 0, 0 => (g.right : R) | 0, 1 => g.left.toAdd | 1, 0 => 0 | 1, 1 => 1 :=
-  (rfl)
-
-/-- Entrywise evaluation of the inverse matrix unit `(toMatrixUnits R g)⁻¹`. -/
-theorem val_inv_toMatrixUnits_apply {R : Type*} [Ring R] (g : AffineGroup R) (i j : Fin 2) :
-    (((toMatrixUnits R g)⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) i j =
-      match i, j with
-      | 0, 0 => ((g.right⁻¹ : Rˣ) : R)
-      | 0, 1 => -((g.right⁻¹ : Rˣ) : R) * g.left.toAdd
-      | 1, 0 => 0
-      | 1, 1 => 1 := (rfl)
-
-/-- The upper-triangular matrix realization `toMatrixUnits R` is injective over any ring `R`. -/
-theorem toMatrixUnits_injective (R : Type*) [Ring R] :
-    Function.Injective (toMatrixUnits R) := fun g₁ g₂ h ↦ by
-  have hmat := congrArg Units.val h
-  exact SemidirectProduct.ext
-    (Multiplicative.toAdd.injective (congr_fun₂ hmat 0 1)) (Units.ext (congr_fun₂ hmat 0 0))
-
-/-- A `2 × 2` matrix unit over any associative unital ring `R` lies in the image of
-`toMatrixUnits R` if and only if its bottom row is `(0, 1)`. -/
-theorem mem_range_toMatrixUnits_iff {R : Type*} [Ring R] (M : (Matrix (Fin 2) (Fin 2) R)ˣ) :
-    M ∈ (toMatrixUnits R).range ↔
-      (M : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 ∧ (M : Matrix (Fin 2) (Fin 2) R) 1 1 = 1 := by
-  refine ⟨fun ⟨g, hg⟩ ↦ hg ▸ ⟨rfl, rfl⟩, fun ⟨h10, h11⟩ ↦ ?_⟩
-  have he : ((M⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := by
-    have hmul := congr_fun₂ (Units.mul_inv M) 1 0
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, h10, h11,
-      Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0)] using hmul
-  have hac : (M : Matrix (Fin 2) (Fin 2) R) 0 0 *
-      ((M⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 0 0 = 1 := by
-    have hmul := congr_fun₂ (Units.mul_inv M) 0 0
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, he] using hmul
-  have hca : ((M⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 0 0 *
-      (M : Matrix (Fin 2) (Fin 2) R) 0 0 = 1 := by
-    have hmul := congr_fun₂ (Units.inv_mul M) 0 0
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, h10] using hmul
-  let u : Rˣ := ⟨(M : Matrix (Fin 2) (Fin 2) R) 0 0,
-    ((M⁻¹ : (Matrix (Fin 2) (Fin 2) R)ˣ) : Matrix (Fin 2) (Fin 2) R) 0 0, hac, hca⟩
-  refine ⟨⟨Multiplicative.ofAdd ((M : Matrix (Fin 2) (Fin 2) R) 0 1), u⟩, Units.ext ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j
-  · rfl
-  · rfl
-  · exact h10.symm
-  · exact h11.symm
-
-end MatrixRealization
 
 /-! ### Part 2(a): Commutator formulas and metabelian solvability -/
 
@@ -782,7 +603,8 @@ private lemma isCyclic_translation_iff_prime_card (F : Type*) [Field F] [Finite 
     rw [card_affineTranslationSubgroup, hcardF]
   refine ⟨fun hcyc ↦ ?_, fun hprime ↦ ?_⟩
   · have hpow : ∀ x : affineTranslationSubgroup F, x ^ p = 1 := fun x ↦ by
-      have hx1 : (x : AffineGroup F).right = 1 := (mem_affineTranslationSubgroup_iff x.1).mp x.2
+      have hx1 : (x : AffineGroup F).right = 1 :=
+          (mem_affineTranslationSubgroup_iff x.val).mp x.property
       have hgk : SemidirectProduct.inl (x : AffineGroup F).left = (x : AffineGroup F) :=
         SemidirectProduct.ext rfl hx1.symm
       apply Subtype.ext
@@ -797,7 +619,7 @@ private lemma isCyclic_translation_iff_prime_card (F : Type*) [Field F] [Finite 
     have hle : p ^ (n : ℕ) ≤ p ^ 1 := by
       rw [pow_one]
       exact Nat.le_of_dvd hp.pos hdvd
-    have hn1 : (n : ℕ) = 1 := le_antisymm ((Nat.pow_le_pow_iff_right hp.one_lt).mp hle) n.2
+    have hn1 : (n : ℕ) = 1 := le_antisymm ((Nat.pow_le_pow_iff_right hp.one_lt).mp hle) n.property
     rw [hcardF, hn1, pow_one]
     exact hp
   · have : Fact (Nat.card F).Prime := ⟨hprime⟩

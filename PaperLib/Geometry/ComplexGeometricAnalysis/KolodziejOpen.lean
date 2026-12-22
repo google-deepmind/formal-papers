@@ -238,7 +238,7 @@ omit [IsManifold 𝓘(ℂ, E) ∞ M] in
 private lemma ofComponents_val (A : HolomorphicAtlas E M) {α : ℝ≥0}
     (g : Fin A.nCharts → HolderSpace α E ℝ) (f : M → ℝ)
     (hg : ∀ i z, g i z = A.ρChart i z * chartEval A i f z) (i : Fin A.nCharts) :
-    (ManifoldC0Alpha.ofComponents g f hg).1 i = g i := by
+    (ManifoldC0Alpha.ofComponents g f hg).val i = g i := by
   ext z; rw [ManifoldC0Alpha.val_eq, hg i z]; congr 1
   by_cases hz : z ∈ (A.chart i).target
   · rw [chartEval_of_mem A i _ hz, chartEval_of_mem A i _ hz]
@@ -347,7 +347,7 @@ private lemma leviForm_eq_dotProduct_leviMat {n : ℕ} (h : (Fin n → ℂ) → 
 private def detRatioVal {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     (τ : SmoothTwoForm 𝓘(ℝ, E) M) (v : M → ℝ) (x : M) : ℝ :=
   let y := e.symm (extChartAt 𝓘(ℂ, E) x x)
-  ((1 : Matrix (Fin n) (Fin n) ℂ) + (kahlerHermMat e (RoughForm.inChartAt τ.1 x (e y)))⁻¹ *
+  ((1 : Matrix (Fin n) (Fin n) ℂ) + (kahlerHermMat e (RoughForm.inChartAt τ.val x (e y)))⁻¹ *
     leviMat (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x).symm (e z))) y).det.re
 
 private lemma detRatioVal_eq_chart [FiniteDimensional ℂ E] {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
@@ -355,7 +355,7 @@ private lemma detRatioVal_eq_chart [FiniteDimensional ℂ E] {n : ℕ} (e : (Fin
     {v : M → ℝ} (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 v)
     (x₀ : M) {y : Fin n → ℂ} (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     detRatioVal e τ v ((extChartAt 𝓘(ℂ, E) x₀).symm (e y)) =
-      ((1 : Matrix (Fin n) (Fin n) ℂ) + (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)))⁻¹ *
+      ((1 : Matrix (Fin n) (Fin n) ℂ) + (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)))⁻¹ *
         leviMat (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x₀).symm (e z))) y).det.re := by
   set x : M := (extChartAt 𝓘(ℂ, E) x₀).symm (e y); set yx := e.symm (extChartAt 𝓘(ℂ, E) x x)
   have hyx_eq : e yx = extChartAt 𝓘(ℂ, E) x x := e.apply_symm_apply _
@@ -384,8 +384,8 @@ private lemma detRatioVal_eq_chart [FiniteDimensional ℂ E] {n : ℕ} (e : (Fin
   have hJu : IsUnit J.det := isUnit_iff_ne_zero.mpr hJ_ne
   have hJHu : IsUnit Jᴴ.det := by
     rw [Matrix.det_conjTranspose]; exact isUnit_iff_ne_zero.mpr (star_ne_zero.mpr hJ_ne)
-  set H0 := kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y))
-  set Hx := kahlerHermMat e (RoughForm.inChartAt τ.1 x (e yx))
+  set H0 := kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y))
+  set Hx := kahlerHermMat e (RoughForm.inChartAt τ.val x (e yx))
   set M0 := leviMat (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x₀).symm (e z))) y
   set Mx := leviMat (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x).symm (e z))) yx
   have hmul_quad (A : Matrix (Fin n) (Fin n) ℂ) (j k : Fin n) :
@@ -395,11 +395,11 @@ private lemma detRatioVal_eq_chart [FiniteDimensional ℂ E] {n : ℕ} (e : (Fin
       Finset.mem_univ, ↓reduceIte, Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-  have hpull (a b : E) : RoughForm.inChartAt τ.1 x₀ (e y) ![dΦ a, dΦ b] =
-      RoughForm.inChartAt τ.1 x (e yx) ![a, b] := by
+  have hpull (a b : E) : RoughForm.inChartAt τ.val x₀ (e y) ![dΦ a, dΦ b] =
+      RoughForm.inChartAt τ.val x (e yx) ![a, b] := by
     rw [hyx_eq, show extChartAt 𝓘(ℂ, E) x x = extChartAt 𝓘(ℝ, E) x x from rfl,
       RoughForm.inChartAt_extChartAt_self, RoughForm.inChartAt_apply]
-    change τ.1 x (fun r ↦ _) = τ.1 x _; congr 1; ext r; fin_cases r <;> exact hd_inv _
+    change τ.val x (fun r ↦ _) = τ.val x _; congr 1; ext r; fin_cases r <;> exact hd_inv _
   have hH_conj : Jᴴ * H0 * J = Hx := by
     ext j k
     have hev := kahlerHermMat_eval e (inChartAt_kahler_invariant hτ x₀ hy)
@@ -444,11 +444,11 @@ private lemma leviEvalC2CLM_apply {α : ℝ≥0} {n : ℕ} (e : (Fin n → ℂ) 
 
 private lemma contDiffOn_kahlerHermMat_entry
     {τ : SmoothTwoForm 𝓘(ℝ, E) M} {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) (x₀ : M) (a b : Fin n) :
-    ContDiffOn ℝ ∞ (fun z ↦ kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z) a b)
+    ContDiffOn ℝ ∞ (fun z ↦ kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z) a b)
       (extChartAt 𝓘(ℂ, E) x₀).target := by
   have _ : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := by
     simpa using (inferInstance : IsManifold 𝓘(ℝ, E) ∞ M)
-  have hτ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.1 x₀) (extChartAt 𝓘(ℝ, E) x₀).target := by
+  have hτ_sm : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.val x₀) (extChartAt 𝓘(ℝ, E) x₀).target := by
     have h1 := τ.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
     rwa [(isOpen_extChartAt_target x₀).interior_eq] at h1
   let v1 : Fin 2 → E := ![e (eVec a), Complex.I • e (eVec b)]
@@ -473,13 +473,13 @@ private lemma exists_hermInvHolder [FiniteDimensional ℂ E]
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {α : ℝ≥0} (hα : α ≤ 1)
     (i : Fin A.nCharts) (p q : Fin n) :
     ∃ h : HolderSpace α E ℂ, ∀ z ∈ tsupport (A.ρChart i),
-      h z = (kahlerHermMat e (RoughForm.inChartAt τ.1 (A.center i) z))⁻¹ p q := by
+      h z = (kahlerHermMat e (RoughForm.inChartAt τ.val (A.center i) z))⁻¹ p q := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   set x₀ := A.center i; set T := (extChartAt 𝓘(ℂ, E) x₀).target; have hψ := A.ψChart_spec i
   have hinv_sm := contDiffOn_matrix_inv_entry (contDiffOn_kahlerHermMat_entry e x₀)
     (fun z hz ↦ (kahlerHermMat_inChartAt_posDef e hτ x₀ hz).det_pos.ne') p q
   let F : E → ℂ := fun z ↦
-    (A.ψChart i z : ℂ) * (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z))⁻¹ p q
+    (A.ψChart i z : ℂ) * (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z))⁻¹ p q
   have hψ_T : tsupport (A.ψChart i) ⊆ T :=
     hψ.2.2.1.trans ((A.ball₁_subset_target i).trans (chart_target_eq A i).subset)
   have hF_sm : ContDiff ℝ ∞ F := contDiff_iff_contDiffAt.mpr fun z ↦ by
@@ -538,7 +538,7 @@ private lemma exists_detRatioMap [FiniteDimensional ℂ E] [T2Space M]
       simp only [leviForm_def, loc, hev.fderiv.fderiv_eq], ← hcomp]; rfl
   have hAmat_eq (i : Fin A.nCharts) (p q : Fin n) (v : ManifoldC2Alpha A α)
       {z : E} (hz : z ∈ tsupport (A.ρChart i)) : Amat i p q v z =
-        ((kahlerHermMat e (RoughForm.inChartAt τ.1 (A.center i) z))⁻¹ *
+        ((kahlerHermMat e (RoughForm.inChartAt τ.val (A.center i) z))⁻¹ *
           leviMat (fun w ↦ v ((extChartAt 𝓘(ℂ, E) (A.center i)).symm (e w))) (e.symm z)) p q := by
     simp only [Amat, FunLike.coe_sum, Finset.sum_apply, HolderSpace.sum_apply,
       ContinuousLinearMap.comp_apply, mulC, ContinuousLinearMap.compHolder₂_apply,
@@ -592,14 +592,14 @@ private lemma exists_detRatioMap [FiniteDimensional ℂ E] [T2Space M]
       rw [← Submodule.norm_coe]
       refine (pi_norm_le_iff_of_nonneg (mul_nonneg
         (Finset.sum_nonneg fun j _ ↦ norm_nonneg (trComp j)) (norm_nonneg v))).mpr fun i ↦ ?_
-      change ‖(Dfun v).1 i‖ ≤ _; rw [show (Dfun v).1 i = trComp i v from hD_val v i]
+      change ‖(Dfun v).val i‖ ≤ _; rw [show (Dfun v).val i = trComp i v from hD_val v i]
       exact ((trComp i).le_opNorm v).trans (mul_le_mul_of_nonneg_right
         (Finset.single_le_sum (fun j _ ↦ norm_nonneg (trComp j)) (Finset.mem_univ i))
         (norm_nonneg v))
   have hpi := (hasStrictFDerivAt_pi.mpr fun i : Fin A.nCharts ↦ by
-      change HasStrictFDerivAt (fun v : ManifoldC2Alpha A α ↦ (Φ v).1 i)
+      change HasStrictFDerivAt (fun v : ManifoldC2Alpha A α ↦ (Φ v).val i)
         ((ContinuousLinearMap.proj i).comp ((Submodule.subtypeL _).comp D)) 0
-      rw [show (fun v ↦ (Φ v).1 i) = detComp i from funext fun v ↦ hΦ_val v i,
+      rw [show (fun v ↦ (Φ v).val i) = detComp i from funext fun v ↦ hΦ_val v i,
         show ((ContinuousLinearMap.proj i).comp ((Submodule.subtypeL _).comp D)) = trComp i by
           ext v z; exact congrArg (fun f : HolderSpace α E ℝ ↦ f z) (hD_val v i)]
       exact ((mulR (ρH i)).hasStrictFDerivAt.comp _
@@ -617,7 +617,7 @@ private lemma exists_detRatioMap [FiniteDimensional ℂ E] [T2Space M]
     ext p q
     rw [leviMat_def, show (fun z ↦ (0 : ManifoldC2Alpha A α) ((extChartAt 𝓘(ℂ, E) x).symm (e z))) =
       fun _ ↦ (0 : ℝ) from funext fun _ ↦ ManifoldC2Alpha.zero_apply _]
-    apply Complex.ext <;> simp [re_leviForm_apply, im_leviForm_apply]
+    apply Complex.ext <;> simp
   rw [hzero_mat, Matrix.mul_zero, add_zero, Matrix.det_one, Complex.one_re]
 end DetRatio
 
@@ -668,7 +668,7 @@ private lemma exists_small_norm_pos [T2Space M]
     (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) (hn0 : 0 < n) {α : ℝ≥0} (hα : α ≤ 1) :
     ∃ r_pos : ℝ, 0 < r_pos ∧ ∀ v : ManifoldC2Alpha A α, ‖v‖ < r_pos →
-      ∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x, w ≠ 0 → 0 < (τ.1 x + leviTwoForm E (v : M → ℝ) x)
+      ∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x, w ≠ 0 → 0 < (τ.val x + leviTwoForm E (v : M → ℝ) x)
           ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let loc (i : Fin A.nCharts) : ManifoldC2Alpha A α →L[ℝ] C2HolderSpace α E ℝ :=
@@ -681,19 +681,19 @@ private lemma exists_small_norm_pos [T2Space M]
       simp at h1
     exact ⟨‖w0‖⁻¹ • w0, by simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw0)]⟩
   have hchart_lb (i : Fin A.nCharts) : ∃ c : ℝ, 0 < c ∧ ∀ z ∈ A.closedBall₁ i, ∀ w : E,
-        c * ‖w‖ ^ 2 ≤ RoughForm.inChartAt τ.1 (A.center i) z ![w, Complex.I • w] := by
+        c * ‖w‖ ^ 2 ≤ RoughForm.inChartAt τ.val (A.center i) z ![w, Complex.I • w] := by
     set x₀ := A.center i; set K := A.closedBall₁ i
     have hK_tgt : K ⊆ (extChartAt 𝓘(ℂ, E) x₀).target :=
       ((closedBall_subset_ball (by linarith [A.r_pos i] : A.r i < 2 * A.r i)).trans
         (A.ball₂_subset_target i)).trans (chart_target_eq A i).subset
-    let g : E × E → ℝ := fun p ↦ RoughForm.inChartAt τ.1 x₀ p.1 ![p.2, Complex.I • p.2]
+    let g : E × E → ℝ := fun p ↦ RoughForm.inChartAt τ.val x₀ p.1 ![p.2, Complex.I • p.2]
     have hg_eq (p : E × E) (hp : p.1 ∈ K) : g p = 2 * ∑ a : Fin n, ∑ b : Fin n,
         (star (e.symm p.2 a) *
-          (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ p.1) a b * e.symm p.2 b)).re := by
+          (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ p.1) a b * e.symm p.2 b)).re := by
       have hev := kahlerHermMat_eval e (inChartAt_kahler_invariant hτ x₀ (hK_tgt hp))
         (e.symm p.2) (e.symm p.2)
-      have halt : RoughForm.inChartAt τ.1 x₀ p.1 ![p.2, p.2] = 0 :=
-        (RoughForm.inChartAt τ.1 x₀ p.1).map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
+      have halt : RoughForm.inChartAt τ.val x₀ p.1 ![p.2, p.2] = 0 :=
+        (RoughForm.inChartAt τ.val x₀ p.1).map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
       rw [e.apply_symm_apply, halt, Complex.ofReal_zero, mul_zero, add_zero] at hev
       have hre := congrArg Complex.re hev
       rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) from rfl, Complex.re_ofReal_mul, Complex.ofReal_re] at hre
@@ -702,7 +702,7 @@ private lemma exists_small_norm_pos [T2Space M]
       exact Finset.sum_congr rfl fun _ _ ↦ (Finset.mul_sum _ _ _).symm
     have hg_cont : ContinuousOn g (K ×ˢ Metric.sphere (0 : E) 1) := by
       have hH (a b : Fin n) : ContinuousOn
-          (fun p : E × E ↦ kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ p.1) a b)
+          (fun p : E × E ↦ kahlerHermMat e (RoughForm.inChartAt τ.val x₀ p.1) a b)
           (K ×ˢ Metric.sphere (0 : E) 1) :=
         ((contDiffOn_kahlerHermMat_entry e x₀ a b).continuousOn.mono hK_tgt).comp
           continuous_fst.continuousOn fun p hp ↦ hp.1
@@ -728,7 +728,7 @@ private lemma exists_small_norm_pos [T2Space M]
         using mul_pos two_pos hre
     refine ⟨g p_min, hc_pos, fun z hz w ↦ ?_⟩
     by_cases hw : w = 0
-    · subst hw; simp [(RoughForm.inChartAt τ.1 x₀ z).map_eq_zero_of_eq
+    · subst hw; simp [(RoughForm.inChartAt τ.val x₀ z).map_eq_zero_of_eq
         (![0, (0 : E)]) (i := 0) (j := 1) rfl (by decide)]
     · set r : ℝ := ‖w‖; have hr : 0 < r := norm_pos_iff.mpr hw; let w1 : E := r⁻¹ • w
       have hw1 : w1 ∈ Metric.sphere (0 : E) 1 := by
@@ -738,7 +738,7 @@ private lemma exists_small_norm_pos [T2Space M]
         have hw_eq : w = r • w1 := by simp [w1, smul_smul, mul_inv_cancel₀ hr.ne']
         have harg : ![w, Complex.I • w] = fun k : Fin 2 ↦ r • (![w1, Complex.I • w1] k) := by
           ext k; fin_cases k <;> simp [hw_eq, smul_comm r Complex.I w1]
-        dsimp only [g]; rw [harg, (RoughForm.inChartAt τ.1 x₀ z).map_smul_univ]
+        dsimp only [g]; rw [harg, (RoughForm.inChartAt τ.val x₀ z).map_smul_univ]
         simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
       have hle : g p_min ≤ g (z, w1) := hp_min ⟨hz, hw1⟩
       change g p_min * r ^ 2 ≤ g (z, w); rw [hhom]; nlinarith [sq_nonneg r]
@@ -777,9 +777,9 @@ private lemma exists_small_norm_pos [T2Space M]
             (range 𝓘(ℝ, E)) z wE) = Complex.I • w0 := by rw [hd_inv w]; rfl
       exact h1.trans (h2.trans
         (SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x w0).symm)
-  have hτ_val : τ.1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] =
-      RoughForm.inChartAt τ.1 x₀ z ![wE, Complex.I • wE] := by
-    rw [RoughForm.inChartAt_apply]; change τ.1 x _ = τ.1 ((extChartAt 𝓘(ℝ, E) x₀).symm z) _
+  have hτ_val : τ.val x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] =
+      RoughForm.inChartAt τ.val x₀ z ![wE, Complex.I • wE] := by
+    rw [RoughForm.inChartAt_apply]; change τ.val x _ = τ.val ((extChartAt 𝓘(ℝ, E) x₀).symm z) _
     rw [hx_eqR]; congr 1; exact hpair.symm
   obtain ⟨hv_xc2, hlevi_eq⟩ :=
     hlevi_tr (contDiffAt_inChart (ManifoldC2Alpha.contMDiff_two v) x₀ hz_tgt)
@@ -817,7 +817,7 @@ private lemma exists_small_norm_pos [T2Space M]
     have h1 := (lt_div_iff₀ (by linarith [norm_nonneg (loc i)])).mp
       (hv.trans_le ((hfold Finset.univ).2 i (Finset.mem_univ i)))
     nlinarith [norm_nonneg v]
-  rw [ContinuousAlternatingMap.add_apply, hτ_val, hlevi_val]
+  rw [add_apply, hτ_val, hlevi_val]
   linarith [(abs_le.mp hlevi_bd).1,
     mul_lt_mul_of_pos_right hmul_lt (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hwE_ne))]
 
@@ -836,7 +836,7 @@ private lemma continuousAt_ofSmooth_exp_sub [T2Space M]
   have hMF_le (x : M) : |F x| ≤ M_F := by
     simpa only [Fh, ManifoldC0Alpha.ofSmooth_apply] using ManifoldC0Alpha.abs_apply_le Fh x
   have hchart_lip (i : Fin A.nCharts) :
-      ∃ K : ℝ, 0 ≤ K ∧ ∀ t : ℝ, |t - t₀| ≤ 1 → ‖(g t - g t₀).1 i‖ ≤ K * |t - t₀| := by
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ t : ℝ, |t - t₀| ≤ 1 → ‖(g t - g t₀).val i‖ ≤ K * |t - t₀| := by
     let ρH := contDiffCompactToHolder hα (A.contDiff_ρChart i) (A.hasCompactSupport_ρChart i)
     let fH := ManifoldC0Alpha.localizeCLM A hα i (A.ψChart_spec i).1 (A.ψChart_spec i).2.1
       ((A.ψChart_spec i).2.2.1.trans (A.ball₁_subset_target i)) Fh
@@ -867,8 +867,8 @@ private lemma continuousAt_ofSmooth_exp_sub [T2Space M]
         Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
           (fun u hu ↦ (hderiv u hu).hasDerivWithinAt) hbd (convex_uIcc a b)
           right_mem_uIcc left_mem_uIcc
-    have hval_diff (z : E) : ((g t - g t₀).1 i) z = A.ρChart i z * (Real.exp (s * fH z) - 1) := by
-      rw [show (g t - g t₀).1 i = (g t).1 i - (g t₀).1 i from rfl, HolderSpace.sub_apply,
+    have hval_diff (z : E) : ((g t - g t₀).val i) z = A.ρChart i z * (Real.exp (s * fH z) - 1) := by
+      rw [show (g t - g t₀).val i = (g t).val i - (g t₀).val i from rfl, HolderSpace.sub_apply,
         ManifoldC0Alpha.val_eq (g t) i z, ManifoldC0Alpha.val_eq (g t₀) i z, hgt0]
       by_cases hz : z ∈ tsupport (A.ρChart i)
       · have hzt := A.ball₁_subset_target i (A.tsupport_ρChart_subset i hz)
@@ -893,12 +893,12 @@ private lemma continuousAt_ofSmooth_exp_sub [T2Space M]
       have h1 := hexp_lip (fH z) 0 (hfH_bd z) (by simpa using hMF_nn)
       simp only [mul_zero, Real.exp_zero, sub_zero] at h1
       exact h1.trans (mul_le_mul_of_nonneg_left (hfH_bd z) (by positivity))
-    have hsup : ∀ z : E, ‖((g t - g t₀).1 i) z‖ ≤ Csup * |s| := fun z ↦ by
+    have hsup : ∀ z : E, ‖((g t - g t₀).val i) z‖ ≤ Csup * |s| := fun z ↦ by
       rw [hval_diff z, Real.norm_eq_abs, abs_mul]
       have hρ : |A.ρChart i z| ≤ ‖ρH‖ := by
         simpa only [ρH, contDiffCompactToHolder_apply, Real.norm_eq_abs] using ρH.norm_apply_le z
       exact (mul_le_mul hρ (hφ0 z) (abs_nonneg _) (norm_nonneg _)).trans_eq (by dsimp [Csup]; ring)
-    have hhold : HolderWith (Chold * |s|).toNNReal α ((g t - g t₀).1 i) := fun x y ↦ by
+    have hhold : HolderWith (Chold * |s|).toNNReal α ((g t - g t₀).val i) := fun x y ↦ by
       rw [edist_dist, edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg α.coe_nonneg,
         ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
       apply ENNReal.ofReal_le_ofReal
@@ -968,9 +968,9 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
     {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {v : M → ℝ}
     (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) 2 v)
-    (hpos : ∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x, w ≠ 0 → 0 < (τ.1 x + leviTwoForm E v x)
+    (hpos : ∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x, w ≠ 0 → 0 < (τ.val x + leviTwoForm E v x)
         ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w]) (x : M) :
-    (τ.1 x + leviTwoForm E v x).wedgePow n = detRatioVal e τ v x • (τ.1 x).wedgePow n := by
+    (τ.val x + leviTwoForm E v x).wedgePow n = detRatioVal e τ v x • (τ.val x).wedgePow n := by
   have _ : FiniteDimensional ℝ E := .trans ℝ ℂ E
   let eC : EuclideanSpace ℂ (Fin n) ≃L[ℂ] E :=
     (WithLp.linearEquiv 2 ℂ (Fin n → ℂ)).toContinuousLinearEquiv.trans e
@@ -978,7 +978,7 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
       continuous_toFun := eC.continuous_toFun, continuous_invFun := eC.continuous_invFun }
   set y : Fin n → ℂ := e.symm (extChartAt 𝓘(ℂ, E) x x)
   have hey : e y = extChartAt 𝓘(ℂ, E) x x := e.apply_symm_apply _
-  set H0 := kahlerHermMat e (RoughForm.inChartAt τ.1 x (e y))
+  set H0 := kahlerHermMat e (RoughForm.inChartAt τ.val x (e y))
   set Mv := leviMat (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x).symm (e z))) y
   have hv_c2 := contDiffAt_inChart hv x (mem_extChartAt_target x)
   have hv_e_c2 : ContDiffAt ℝ 2 (fun z ↦ v ((extChartAt 𝓘(ℂ, E) x).symm (e z))) y :=
@@ -994,7 +994,7 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
     · rfl
     · exact map_smul eC Complex.I b
   have hω₀_rep (a b : EuclideanSpace ℂ (Fin n)) :
-      ((τ.1 x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] =
+      ((τ.val x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] =
         2 * (star (WithLp.ofLp a) ⬝ᵥ (H0 *ᵥ WithLp.ofLp b)).re := by
     have hre := congrArg Complex.re (kahlerHermMat_eval e
       (inChartAt_kahler_invariant hτ x (hey ▸ mem_extChartAt_target x))
@@ -1002,10 +1002,10 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
     simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero,
       Complex.add_re, Complex.ofReal_re, Complex.I_re, Complex.ofReal_im, mul_zero,
       Complex.I_im, sub_self, add_zero] at hre
-    rw [show ((τ.1 x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] =
-        RoughForm.inChartAt τ.1 x (e y) ![e (WithLp.ofLp a), Complex.I • e (WithLp.ofLp b)] by
+    rw [show ((τ.val x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] =
+        RoughForm.inChartAt τ.val x (e y) ![e (WithLp.ofLp a), Complex.I • e (WithLp.ofLp b)] by
       rw [hey, show extChartAt 𝓘(ℂ, E) x x = extChartAt 𝓘(ℝ, E) x x from rfl,
-        RoughForm.inChartAt_extChartAt_self]; exact hpull_pair (τ.1 x) a b, ← hre]
+        RoughForm.inChartAt_extChartAt_self]; exact hpull_pair (τ.val x) a b, ← hre]
   have hlevi_rep (a b : EuclideanSpace ℂ (Fin n)) :
       ((leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] =
         2 * (star (WithLp.ofLp a) ⬝ᵥ (Mv *ᵥ WithLp.ofLp b)).re := by
@@ -1016,9 +1016,9 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
     rw [e.hasFDerivAt.fderiv, ContinuousLinearEquiv.coe_coe, hey] at hcomp
     rw [← hcomp, leviForm_eq_dotProduct_leviMat]; rfl
   have hω₁_rep (a b : EuclideanSpace ℂ (Fin n)) :
-      ((τ.1 x + leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap)
+      ((τ.val x + leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap)
         ![a, Complex.I • b] = 2 * (star (WithLp.ofLp a) ⬝ᵥ ((H0 + Mv) *ᵥ WithLp.ofLp b)).re := by
-    change ((τ.1 x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] +
+    change ((τ.val x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] +
       ((leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap) ![a, Complex.I • b] = _
     rw [hω₀_rep, hlevi_rep, Matrix.add_mulVec, dotProduct_add, Complex.add_re]; ring
   have hH1_pd : (H0 + Mv).PosDef := by
@@ -1045,9 +1045,9 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
     if p.2 = 0 then EuclideanSpace.single p.1 (1 : ℂ)
     else Complex.I • EuclideanSpace.single p.1 (1 : ℂ)
   have hwp0 := wedgePow_eq_factorial_mul_two_pow_mul_det_re
-    ((τ.1 x).compContinuousLinearMap eR.toContinuousLinearMap) hH0_pd.1 hH0_pd hω₀_rep
+    ((τ.val x).compContinuousLinearMap eR.toContinuousLinearMap) hH0_pd.1 hH0_pd hω₀_rep
   have hwp1 := wedgePow_eq_factorial_mul_two_pow_mul_det_re
-    ((τ.1 x + leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap)
+    ((τ.val x + leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap)
     hH1_pd.1 hH1_pd hω₁_rep
   have hdet_mul : (H0 + Mv).det.re = detRatioVal e τ v x * H0.det.re := by
     have hfac : H0 + Mv = H0 * (1 + H0⁻¹ * Mv) := by
@@ -1080,24 +1080,24 @@ private lemma wedgePow_add_leviTwoForm_eq_detRatioVal
         and_true, PiLp.smul_apply, smul_eq_mul, EuclideanSpace.single]
       by_cases h : q = j <;> simp [h]
   have hpull_eq :
-      ((τ.1 x + leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n =
+      ((τ.val x + leviTwoForm E v x).compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n =
         detRatioVal e τ v x •
-          ((τ.1 x).compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n := by
+          ((τ.val x).compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n := by
     apply ContinuousAlternatingMap.toAlternatingMap_injective
     refine Module.Basis.ext_alternating bE fun f hf ↦ ?_
     let σp : Equiv.Perm (Fin (2 * n)) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf)
     rw [show (fun j ↦ bE (f j)) = (⇑bE ∘ σp) from rfl, AlternatingMap.map_perm,
       AlternatingMap.map_perm]; congr 1
-    change (((τ.1 x + leviTwoForm E v x).compContinuousLinearMap
+    change (((τ.val x + leviTwoForm E v x).compContinuousLinearMap
         eR.toContinuousLinearMap).wedgePow n) (⇑bE) = detRatioVal e τ v x *
-        (((τ.1 x).compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n) (⇑bE)
+        (((τ.val x).compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n) (⇑bE)
     rw [hbE_eq, hwp1, hwp0, hdet_mul]; ring
   have hcancel (α : TangentSpace 𝓘(ℝ, E) x [⋀^Fin 2]→L[ℝ] ℝ) :
       ((α.compContinuousLinearMap eR.toContinuousLinearMap).wedgePow n).compContinuousLinearMap
         eR.symm.toContinuousLinearMap = α.wedgePow n := by
     rw [ContinuousAlternatingMap.wedgePow_compContinuousLinearMap]; congr 1; ext w
     change α (fun k : Fin 2 ↦ eR (eR.symm (w k))) = α w; simp only [eR.apply_symm_apply]
-  rw [← hcancel (τ.1 x + leviTwoForm E v x), ← hcancel (τ.1 x)]; ext w
+  rw [← hcancel (τ.val x + leviTwoForm E v x), ← hcancel (τ.val x)]; ext w
   exact congrArg (fun η : EuclideanSpace ℂ (Fin n) [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦
     η (fun k ↦ eR.symm (w k))) hpull_eq
 end OpennessHelpers
@@ -1159,7 +1159,7 @@ theorem isOpen_continuitySet_of_linear_equiv
   let U_open := f.target ∩ f.symm ⁻¹' {p | ‖(p.1 : ManifoldC2Alpha A α)‖ < r_pos}
   have hU_nhds : U_open ∈ 𝓝 (Φ 0) := Filter.inter_mem (f.open_target.mem_nhds h1_tgt)
     ((f.continuousOn_symm.continuousAt (f.open_target.mem_nhds h1_tgt)).preimage_mem_nhds
-      ((isOpen_lt ((continuous_subtype_val.comp continuous_fst).norm) continuous_const).mem_nhds
+      ((isOpen_lt ((continuous_subtypeVal.comp continuous_fst).norm) continuous_const).mem_nhds
         (by rw [hsymm_one]; change ‖((0 : ManifoldC2AlphaZero A hσ α) :
           ManifoldC2Alpha A α)‖ < r_pos; simpa using hr_pos)))
   let g (t : ℝ) := ManifoldC0Alpha.ofSmooth A hαle (expContMDiffMap ((t - t₀) • F))
@@ -1180,8 +1180,8 @@ theorem isOpen_continuitySet_of_linear_equiv
     rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul,
       ← Real.exp_add, add_comm b] at h2; exact h2
   let φ_raw : M → ℝ := fun x ↦ φ₀ x + (v : ManifoldC2Alpha A α) x
-  have hform_eq (x : M) : σ.1 x + leviTwoForm E φ_raw x =
-      τ.1 x + leviTwoForm E ((v : ManifoldC2Alpha A α) : M → ℝ) x := by
+  have hform_eq (x : M) : σ.val x + leviTwoForm E φ_raw x =
+      τ.val x + leviTwoForm E ((v : ManifoldC2Alpha A α) : M → ℝ) x := by
     rw [leviTwoForm_add (contDiffAt_inChart (φ₀.contMDiff.of_le (by simp)) x
         (mem_extChartAt_target x)) (contDiffAt_inChart (ManifoldC2Alpha.contMDiff_two _) x
         (mem_extChartAt_target x)), leviTwoForm_eq_realIDelDelBar φ₀ x, ← add_assoc]
@@ -1192,12 +1192,12 @@ theorem isOpen_continuitySet_of_linear_equiv
       (contMDiffOn_iff_contDiffOn.mp (φ₀.contMDiff.comp_contMDiffOn
         (contMDiffOn_extChartAt_symm x₀)))).add (isOpen_extChartAt_target x₀)
       (ManifoldC2Alpha.isCkAlphaLoc_extChartAt A hαle (v : ManifoldC2Alpha A α) x₀)
-  have hpos_raw (x : M) (w : TangentSpace 𝓘(ℝ, E) x) (hw : w ≠ 0) : 0 < (σ.1 x +
+  have hpos_raw (x : M) (w : TangentSpace 𝓘(ℝ, E) x) (hw : w ≠ 0) : 0 < (σ.val x +
       leviTwoForm E φ_raw x) ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] := by
     rw [hform_eq x]; exact hpos_small (v : ManifoldC2Alpha A α) hv_small x w hw
   let G_sm : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := t • F + ContMDiffMap.const (c₀ + b)
-  have hMA_raw (x : M) : (σ.1 x + leviTwoForm E φ_raw x).wedgePow (Module.finrank ℂ E) =
-      Real.exp (G_sm x) • (σ.1 x).wedgePow (Module.finrank ℂ E) := by
+  have hMA_raw (x : M) : (σ.val x + leviTwoForm E φ_raw x).wedgePow (Module.finrank ℂ E) =
+      Real.exp (G_sm x) • (σ.val x).wedgePow (Module.finrank ℂ E) := by
     rw [hn, hform_eq x, wedgePow_add_leviTwoForm_eq_detRatioVal hτ e
       (ManifoldC2Alpha.contMDiff_two (v : ManifoldC2Alpha A α))
       (hpos_small (v : ManifoldC2Alpha A α) hv_small) x,
@@ -1206,7 +1206,7 @@ theorem isOpen_continuitySet_of_linear_equiv
     change _ • _ = Real.exp (t * F x + (c₀ + b)) • _; congr 2; ring
   let φ_sm : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ :=
     ⟨φ_raw, hσ.contMDiff_infty_of_mongeAmpere_c2alpha hα0 hα1 G_sm hφ_reg hpos_raw hMA_raw⟩
-  have hpert_eq (x : M) : (σ.perturbedForm φ_sm).1 x = σ.1 x + leviTwoForm E φ_raw x := by
+  have hpert_eq (x : M) : (σ.perturbedForm φ_sm).val x = σ.val x + leviTwoForm E φ_raw x := by
     simp only [SmoothTwoForm.perturbedForm_def, Submodule.coe_add, Pi.add_apply]
     rw [← leviTwoForm_eq_realIDelDelBar φ_sm x]; rfl
   refine ⟨φ_sm, c₀ + b, ?_, ?_, ?_⟩
@@ -1218,7 +1218,7 @@ theorem isOpen_continuitySet_of_linear_equiv
       ((ManifoldC2Alpha.continuous (v : ManifoldC2Alpha A α)).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _))
     change ∫ x, (φ₀ x + (v : ManifoldC2Alpha A α) x) ∂hσ.kahlerVolMeasure = 0
-    rw [h1, hφ₀_mean, (ManifoldC2AlphaZero.mem_iff A hσ α _).mp v.2, add_zero]
+    rw [h1, hφ₀_mean, (ManifoldC2AlphaZero.mem_iff A hσ α _).mp v.property, add_zero]
   · refine (hσ.wedgePow_apply_eq_iff_maRatio_eq (σ.perturbedForm φ_sm) hn
       (fun x ↦ t * F x + (c₀ + b))).mp fun x ↦ ?_
     rw [hpert_eq x, ← hn, hMA_raw x]; rfl

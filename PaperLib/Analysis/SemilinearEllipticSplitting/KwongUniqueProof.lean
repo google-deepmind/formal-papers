@@ -116,7 +116,7 @@ private lemma w1p0_value_half_sum_ae {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
   have hval : W1p.value (((1 / 2 : ℝ) • (u + v) : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
       (1 / 2 : ℝ) • (W1p.value (u : H¹(⊤Ω[N])) + W1p.value (v : H¹(⊤Ω[N]))) := by
     change W1p.value ((1 / 2 : ℝ) • ((u : H¹(⊤Ω[N])) + (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.value_smul, W1p.value_add]
+    rw [map_smul, map_add]
   have hcoe : (W1p.value (((1 / 2 : ℝ) • (u + v) : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ)
       =ᵐ[volume.restrict ⊤Ω[N]]
         fun x ↦ (W1p.value (u : H¹(⊤Ω[N])) x + W1p.value (v : H¹(⊤Ω[N])) x) / 2 := by
@@ -151,11 +151,11 @@ private lemma half_sum_isAutonomousLimitSol {N : ℕ} {p : ℝ} (hp : IsEnergySu
   have hgrad_eq : W1p.gradient (w : H¹(⊤Ω[N])) =
       (1 / 2 : ℝ) • (W1p.gradient (u : H¹(⊤Ω[N])) + W1p.gradient (v : H¹(⊤Ω[N]))) := by
     change W1p.gradient ((1 / 2 : ℝ) • ((u : H¹(⊤Ω[N])) + (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.gradient_smul, W1p.gradient_add]
+    rw [map_smul, map_add]
   have hval_eq : W1p.value (w : H¹(⊤Ω[N])) =
       (1 / 2 : ℝ) • (W1p.value (u : H¹(⊤Ω[N])) + W1p.value (v : H¹(⊤Ω[N]))) := by
     change W1p.value ((1 / 2 : ℝ) • ((u : H¹(⊤Ω[N])) + (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.value_smul, W1p.value_add]
+    rw [map_smul, map_add]
   refine isAutonomousLimitSol_iff.mpr (isWeakSchrodingerSol_iff.mpr fun φ ↦ ?_)
   refine ⟨by simp, ?_, ?_⟩
   · simpa only [Opens.coe_top, Measure.restrict_univ] using

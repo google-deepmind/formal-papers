@@ -61,6 +61,8 @@ the discrete Quantum Fourier Transform on `Fin n → ZMod p` and `ZMod p` for pr
   Contemporary Mathematics **305** (2002), 53–74, doi:10.1090/conm/305/05215.
 - M. A. Nielsen and I. L. Chuang, *Quantum Computation and Quantum Information* (10th Anniversary
   Edition), Cambridge University Press, 2010, ISBN 978-1-107-00217-3.
+* Zekun Ye, Yunqi Huang, Lvzhou Li, Yuyi Wang, *Query complexity of generalized Simon's
+  problem*, arXiv:1907.07367 (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -509,7 +511,7 @@ theorem finrank_zmodOrtho {p n : ℕ} [Fact p.Prime] (S : Submodule (ZMod p) (Fi
     intro ℓ
     refine ⟨(zmodDotDualEquiv p n).symm (ℓ.comp π), ?_⟩
     ext s
-    have hs : π s.1 = s := DFunLike.congr_fun hπ s
+    have hs : π s.val = s := DFunLike.congr_fun hπ s
     simp [φ, hs]
   have hrange : LinearMap.range φ = ⊤ := LinearMap.range_eq_top.mpr hsurj
   have hrn := LinearMap.finrank_range_add_finrank_ker φ
@@ -664,18 +666,18 @@ theorem sum_zmodChar_eq {p : ℕ} [Fact p.Prime] (a : ZMod p) :
 theorem sum_zmodChar_dot_subspace {p n : ℕ} [Fact p.Prime]
     (S : Submodule (ZMod p) (Fin n → ZMod p)) [Fintype S]
     (h : Fin n → ZMod p) [Decidable (h ∈ zmodOrtho S)] :
-    ∑ s : S, zmodChar p (zmodDot h s.1) =
+    ∑ s : S, zmodChar p (zmodDot h s.val) =
       if h ∈ zmodOrtho S then (Fintype.card S : ℂ) else 0 := by
   by_cases hh : h ∈ zmodOrtho S
   · simp only [hh, ↓reduceIte]
-    have h1 : ∀ s : S, zmodChar p (zmodDot h s.1) = 1 := fun s ↦ by
-      rw [hh s.1 s.2, zmodChar_zero]
+    have h1 : ∀ s : S, zmodChar p (zmodDot h s.val) = 1 := fun s ↦ by
+      rw [hh s.val s.property, zmodChar_zero]
     simp [h1]
   · simp only [hh, ↓reduceIte]
     rw [mem_zmodOrtho_iff] at hh
     push Not at hh
     obtain ⟨s₀, hs₀, hdot⟩ := hh
-    exact sum_zmodChar_eq_zero_of_shift (fun s : S ↦ zmodDot h s.1) ⟨s₀, hs₀⟩ hdot fun s ↦ by
+    exact sum_zmodChar_eq_zero_of_shift (fun s : S ↦ zmodDot h s.val) ⟨s₀, hs₀⟩ hdot fun s ↦ by
       rw [Submodule.coe_add, zmodDot_add_right]
 
 /-- Character orthogonality over the full vector space `Fin n → ZMod p` for prime `p`. -/

@@ -59,6 +59,12 @@ compact metric spaces:
   `Dynamics.pos_coverEntropy_and_isSensitive_twoSidedShift_bool`,
   `Dynamics.exists_nontrivial_hasGluingOrbit_zero_coverEntropy`,
   `Dynamics.exists_nontrivial_hasGluingOrbit_pos_coverEntropy`.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Welington Cordeiro, José Cueto, *Gluing-orbit property,
+  local stable/unstable sets, and induced dynamics on hyperspace*, arXiv:2405.17574 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -283,7 +289,7 @@ private lemma log_linear_div_le_pos {M D : ℕ} {δ : ℝ} (hδ : 0 < δ) :
 
 private lemma exists_dynCover_of_isMinimalMap {X : Type*} [PseudoMetricSpace X]
     {f : X → X} (hf : Continuous f) (hmin : IsMinimalMap f) {ε : ℝ} (hε : 0 < ε)
-    (x₀ : X) (Q : Finset X) (qNear : X → Q) (hqNear : ∀ w : X, dist w (qNear w).1 < ε / 2)
+    (x₀ : X) (Q : Finset X) (qNear : X → Q) (hqNear : ∀ w : X, dist w (qNear w).val < ε / 2)
     {M k : ℕ} (hk : 1 ≤ k) (t : ℕ → ℕ) (ht : ∀ j, 1 ≤ t j ∧ t j ≤ M) (z : X)
     (hz : TracesOrbitSeq f (ε / 2) (fun _ ↦ (x₀, k)) t z) :
     ∃ Sk : Finset X,
@@ -313,9 +319,9 @@ private lemma exists_dynCover_of_isMinimalMap {X : Type*} [PseudoMetricSpace X]
           gluingStartTime_succ (fun _ ↦ k) t (jy y)
         have htM := (ht (jy y)).2; omega⟩,
      ⟨t (jy y) - 1, by have := (ht (jy y)).1; have := (ht (jy y)).2; omega⟩,
-     fun b ↦ qNear (f^[s (jy y) + k + (b.1 + 1)] z))
+     fun b ↦ qNear (f^[s (jy y) + k + (b.val + 1)] z))
   let used : Finset Code := Finset.univ.filter fun c ↦ ∃ y : X, code y = c
-  choose rep hrep using fun c : used ↦ (Finset.mem_filter.mp c.2).2
+  choose rep hrep using fun c : used ↦ (Finset.mem_filter.mp c.property).2
   refine ⟨Finset.univ.image rep, SetRel.IsCover.of_subset_iUnion_ball fun y _ ↦ ?_, ?_⟩
   · rw [mem_iUnion₂]
     let cy : used := ⟨code y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y, rfl⟩⟩
@@ -324,9 +330,9 @@ private lemma exists_dynCover_of_isMinimalMap {X : Type*} [PseudoMetricSpace X]
     change dist (f^[i] y) (f^[i] (rep cy)) < 2 * ε
     have hceq : code (rep cy) = code y := hrep cy
     let y₁ := rep cy
-    have hr_eq : ny y₁ - s (jy y₁) = ny y - s (jy y) := congrArg (fun c : Code ↦ c.1.1) hceq
+    have hr_eq : ny y₁ - s (jy y₁) = ny y - s (jy y) := congrArg (fun c : Code ↦ c.1.val) hceq
     have ht_eq : t (jy y₁) = t (jy y) := by
-      have h1 : t (jy y₁) - 1 = t (jy y) - 1 := congrArg (fun c : Code ↦ c.2.1.1) hceq
+      have h1 : t (jy y₁) - 1 = t (jy y) - 1 := congrArg (fun c : Code ↦ c.2.1.val) hceq
       have := (ht (jy y₁)).1; have := (ht (jy y)).1; omega
     let r := ny y - s (jy y)
     let τ := t (jy y)
@@ -347,13 +353,13 @@ private lemma exists_dynCover_of_isMinimalMap {X : Type*} [PseudoMetricSpace X]
         · let b : Fin M := ⟨r + i - k - 1, by have := (ht (jy y)).2; omega⟩
           have hq_eq : (code y₁).2.2 b = (code y).2.2 b :=
             congrFun (congrArg (fun c : Code ↦ c.2.2) hceq) b
-          have hidx₁ : s (jy y₁) + k + (b.1 + 1) = ny y₁ + i := by dsimp only [b]; omega
-          have hidx₂ : s (jy y) + k + (b.1 + 1) = ny y + i := by dsimp only [b]; omega
-          have hq₁ : dist (f^[ny y₁ + i] z) ((code y).2.2 b).1 < ε / 2 := by
+          have hidx₁ : s (jy y₁) + k + (b.val + 1) = ny y₁ + i := by dsimp only [b]; omega
+          have hidx₂ : s (jy y) + k + (b.val + 1) = ny y + i := by dsimp only [b]; omega
+          have hq₁ : dist (f^[ny y₁ + i] z) ((code y).2.2 b).val < ε / 2 := by
             rw [← hidx₁, ← hq_eq]; exact hqNear _
-          have hq₂ : dist (f^[ny y + i] z) ((code y).2.2 b).1 < ε / 2 := by
+          have hq₂ : dist (f^[ny y + i] z) ((code y).2.2 b).val < ε / 2 := by
             rw [← hidx₂]; exact hqNear _
-          linarith [dist_triangle_right (f^[ny y₁ + i] z) (f^[ny y + i] z) ((code y).2.2 b).1]
+          linarith [dist_triangle_right (f^[ny y₁ + i] z) (f^[ny y + i] z) ((code y).2.2 b).val]
         · let l' := r + i - (k + τ)
           have hl'_le : l' ≤ k := by dsimp only [l']; omega
           have hz1 := tracesOrbitSeq_iff.mp hz (jy y₁ + 1) l' hl'_le
@@ -400,7 +406,7 @@ private lemma coverEntropy_eq_zero_of_isMinimalMap {X : Type*} [PseudoMetricSpac
   obtain ⟨Q, hQ_cov⟩ := isCompact_univ.elim_finite_subcover
     (fun q : X ↦ Metric.ball q (ε / 2)) (fun _ ↦ Metric.isOpen_ball)
     (fun x _ ↦ mem_iUnion.mpr ⟨x, Metric.mem_ball_self (half_pos hε)⟩)
-  have hQ_mem : ∀ w : X, ∃ q : Q, dist w q.1 < ε / 2 := fun w ↦ by
+  have hQ_mem : ∀ w : X, ∃ q : Q, dist w q.val < ε / 2 := fun w ↦ by
     have hw := hQ_cov (mem_univ w)
     simp only [mem_iUnion, Metric.mem_ball] at hw
     obtain ⟨q, hqQ, hwq⟩ := hw; exact ⟨⟨q, hqQ⟩, hwq⟩
@@ -428,7 +434,7 @@ private lemma exists_first_diff_succ {N : ℕ} {s₁ s₂ : Fin (N + 1) → ℕ}
 private lemma le_metricSepMaxcard_of_gluing_words {X : Type*} [PseudoMetricSpace X] {f : X → X}
     {p : X} {γ : ℝ} (hγ : 0 < γ) {M L : ℕ} (hfin : ∀ (K : ℕ), 1 ≤ K → ∀ C : Fin K → X × ℕ,
       ∃ t : Fin K → ℕ, (∀ j, 1 ≤ t j ∧ t j ≤ M) ∧ ∃ z : X, TracesFinOrbitSeq f (γ / 5) C t z)
-    (τ : Fin (2 * M) → ℕ) (hτ : ∀ r : Fin (2 * M), γ < dist (f^[τ r] p) (f^[τ r] (f^[r.1 + 1] p)))
+    (τ : Fin (2 * M) → ℕ) (hτ : ∀ r : Fin (2 * M), γ < dist (f^[τ r] p) (f^[τ r] (f^[r.val + 1] p)))
     (hτ_le : ∀ r : Fin (2 * M), τ r ≤ L) (k : ℕ) :
     ((2 ^ k : ℕ) : ℝ≥0∞) ≤
       (metricSepMaxcard f Set.univ ((L + 4 * M) * (k + 1)) (2 * (γ / 5)) : ℝ≥0∞) := by
@@ -437,7 +443,7 @@ private lemma le_metricSepMaxcard_of_gluing_words {X : Type*} [PseudoMetricSpace
   let B : ℕ := L + 2 * M
   let D : ℕ := L + 4 * M
   let C : (Fin k → Bool) → Fin (k + 1) → X × ℕ := fun w j ↦
-    if hj : j.1 < k then (p, B + if w ⟨j.1, hj⟩ then M else 0) else (p, B)
+    if hj : j.val < k then (p, B + if w ⟨j.val, hj⟩ then M else 0) else (p, B)
   have hC_bounds : ∀ (w : Fin k → Bool) (j : Fin (k + 1)),
       (C w j).1 = p ∧ B ≤ (C w j).2 ∧ (C w j).2 ≤ B + M := fun w j ↦ by
     dsimp only [C]; split_ifs <;> exact ⟨rfl, by omega, by omega⟩
@@ -461,22 +467,22 @@ private lemma le_metricSepMaxcard_of_gluing_words {X : Type*} [PseudoMetricSpace
     intro w₁ w₂ hw_ne
     obtain ⟨j₀, hj₀_ne⟩ := Function.ne_iff.mp hw_ne
     have hex_diff : ∃ (r : ℕ) (hr : r < k + 1), sw w₁ ⟨r, hr⟩ ≠ sw w₂ ⟨r, hr⟩ := by
-      by_cases h0 : sw w₁ ⟨j₀.1, by omega⟩ ≠ sw w₂ ⟨j₀.1, by omega⟩
-      · exact ⟨j₀.1, by omega, h0⟩
+      by_cases h0 : sw w₁ ⟨j₀.val, by omega⟩ ≠ sw w₂ ⟨j₀.val, by omega⟩
+      · exact ⟨j₀.val, by omega, h0⟩
       · push Not at h0
-        refine ⟨j₀.1 + 1, Nat.succ_lt_succ j₀.2, ?_⟩
-        have hs1 : sw w₁ ⟨j₀.1 + 1, _⟩ = sw w₁ ⟨j₀.1, _⟩ +
-            ((C w₁ ⟨j₀.1, _⟩).2 + tw w₁ ⟨j₀.1, _⟩) :=
-          finGluingStartTime_succ (fun i ↦ (C w₁ i).2) (tw w₁) (Nat.succ_lt_succ j₀.2)
-        have hs2 : sw w₂ ⟨j₀.1 + 1, _⟩ = sw w₂ ⟨j₀.1, _⟩ +
-            ((C w₂ ⟨j₀.1, _⟩).2 + tw w₂ ⟨j₀.1, _⟩) :=
-          finGluingStartTime_succ (fun i ↦ (C w₂ i).2) (tw w₂) (Nat.succ_lt_succ j₀.2)
-        have ht1 := htw w₁ ⟨j₀.1, by omega⟩
-        have ht2 := htw w₂ ⟨j₀.1, by omega⟩
-        have hC1 : (C w₁ ⟨j₀.1, by omega⟩).2 = B + if w₁ j₀ then M else 0 := by
-          dsimp only [C]; rw [dite_eq_left j₀.2]
-        have hC2 : (C w₂ ⟨j₀.1, by omega⟩).2 = B + if w₂ j₀ then M else 0 := by
-          dsimp only [C]; rw [dite_eq_left j₀.2]
+        refine ⟨j₀.val + 1, Nat.succ_lt_succ j₀.isLt, ?_⟩
+        have hs1 : sw w₁ ⟨j₀.val + 1, _⟩ = sw w₁ ⟨j₀.val, _⟩ +
+            ((C w₁ ⟨j₀.val, _⟩).2 + tw w₁ ⟨j₀.val, _⟩) :=
+          finGluingStartTime_succ (fun i ↦ (C w₁ i).2) (tw w₁) (Nat.succ_lt_succ j₀.isLt)
+        have hs2 : sw w₂ ⟨j₀.val + 1, _⟩ = sw w₂ ⟨j₀.val, _⟩ +
+            ((C w₂ ⟨j₀.val, _⟩).2 + tw w₂ ⟨j₀.val, _⟩) :=
+          finGluingStartTime_succ (fun i ↦ (C w₂ i).2) (tw w₂) (Nat.succ_lt_succ j₀.isLt)
+        have ht1 := htw w₁ ⟨j₀.val, by omega⟩
+        have ht2 := htw w₂ ⟨j₀.val, by omega⟩
+        have hC1 : (C w₁ ⟨j₀.val, by omega⟩).2 = B + if w₁ j₀ then M else 0 := by
+          dsimp only [C]; rw [dite_eq_left j₀.isLt]
+        have hC2 : (C w₂ ⟨j₀.val, by omega⟩).2 = B + if w₂ j₀ then M else 0 := by
+          dsimp only [C]; rw [dite_eq_left j₀.isLt]
         rw [hC1] at hs1; rw [hC2] at hs2
         cases hw1 : w₁ j₀ <;> cases hw2 : w₂ j₀
         · exact absurd (hw1.trans hw2.symm) hj₀_ne
@@ -523,7 +529,7 @@ private lemma le_metricSepMaxcard_of_gluing_words {X : Type*} [PseudoMetricSpace
           dsimp only [d]; omega] at hz1
       change dist (f^[T] (zw u₂)) (f^[τ rIdx] p) ≤ ε at hz2
       have hsep_d := hτ rIdx
-      rw [show rIdx.1 + 1 = d by dsimp only [rIdx]; omega, ← Function.iterate_add_apply] at hsep_d
+      rw [show rIdx.val + 1 = d by dsimp only [rIdx]; omega, ← Function.iterate_add_apply] at hsep_d
       refine ⟨T, hT_lt, ?_⟩
       linarith [dist_triangle4 (f^[τ rIdx] p) (f^[T] (zw u₂)) (f^[T] (zw u₁)) (f^[τ rIdx + d] p),
         dist_comm (f^[T] (zw u₂)) (f^[τ rIdx] p), dist_comm (f^[T] (zw u₁)) (f^[T] (zw u₂)),
@@ -560,7 +566,7 @@ private lemma pos_coverEntropy_of_not_isUniformlyRigid {X : Type*} [MetricSpace 
   obtain ⟨γ, hγ_pos, hsep⟩ := exists_pos_dist_iterate_gt_of_not_isUniformlyRigid hf hnr
   have hε : 0 < γ / 5 := by positivity
   obtain ⟨M, hM_pos, hfin⟩ := hgl.trace_fin hε
-  choose τ hτ using fun r : Fin (2 * M) ↦ hsep p hp (r.1 + 1) (Nat.succ_pos r.1)
+  choose τ hτ using fun r : Fin (2 * M) ↦ hsep p hp (r.val + 1) (Nat.succ_pos r.val)
   let L : ℕ := (Finset.univ : Finset (Fin (2 * M))).sup τ
   have hτ_le : ∀ r : Fin (2 * M), τ r ≤ L := fun r ↦ Finset.le_sup (Finset.mem_univ r)
   let D : ℕ := L + 4 * M
@@ -659,8 +665,8 @@ private lemma equicontinuous_of_hasGluingOrbit_of_isUniformlyRigid {X : Type*}
         show ε = ε₀ / 9 from rfl]
   obtain ⟨x₁, hx₁⟩ := (open_and_dense_iInter_fin hU_open hU_dense M).2.nonempty
   choose kt hkt using fun i : Fin M ↦ by
-    have hnot : x₁ ∉ forwardLocalStableSet f (4 * ε) (f^[i.1 + 1] x) :=
-      mem_iInter₂.mp hx₁ i.1 i.2
+    have hnot : x₁ ∉ forwardLocalStableSet f (4 * ε) (f^[i.val + 1] x) :=
+      mem_iInter₂.mp hx₁ i.val i.isLt
     rw [mem_forwardLocalStableSet_iff] at hnot; push Not at hnot; exact hnot
   let L : ℕ := (Finset.univ : Finset (Fin M)).sup kt
   obtain ⟨m, hmL, _, hfm⟩ := hrig.exists_ge_forall_dist_lt (L + M + 1) (half_pos hε)
@@ -674,7 +680,7 @@ private lemma equicontinuous_of_hasGluingOrbit_of_isUniformlyRigid {X : Type*}
   have h3 : dist (f^[t + k] z) (f^[t + k] x) ≤ ε := hz0 (t + k) (by omega)
   have h4 : 4 * ε < dist (f^[k] x₁) (f^[t + k] x) := by
     have h := hkt idx
-    rwa [show idx.1 + 1 = t by dsimp only [idx]; omega, ← Function.iterate_add_apply,
+    rwa [show idx.val + 1 = t by dsimp only [idx]; omega, ← Function.iterate_add_apply,
       add_comm k t] at h
   exfalso
   linarith [dist_triangle4 (f^[k] x₁) (f^[m + t + k] z) (f^[t + k] z) (f^[t + k] x),

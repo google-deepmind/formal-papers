@@ -51,6 +51,11 @@ This module develops three foundational layers on top of the Krasner hyperring h
 - `CommKrasnerHyperring.image2_mul_hadd_subset`, `CommKrasnerHyperring.IsDoublyDistributive`,
   `DiscreteHyper.isDoublyDistributive`, `KrasnerEquiv.isDoublyDistributive_iff`: double
   distributivity in commutative Krasner hyperrings.
+
+## References
+
+* James Maxwell, *Generalising Kapranov's Theorem For Tropical Geometry Over Hyperfields*,
+  arXiv:2108.01524 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

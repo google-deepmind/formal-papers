@@ -54,6 +54,12 @@ effective domain of the exact subdifferential `∂f` to be norm-dense in `dom(f)
   `TauCeti.subdifferential_empty_and_epsSubdifferential_negSqrtRay_zero`,
   `TauCeti.exists_proper_norm_epsSubdifferential_witness`: boundary separation and `[Nontrivial E]`
   witnesses.
+
+## References
+
+* M. Marques Alves, *Variants of the A-HPE and large-step A-HPE algorithms for strongly convex
+  problems with applications to accelerated high-order tensor methods*, arXiv:2102.02045 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +242,7 @@ theorem forall_pos_mem_epsSubdifferential_iff :
 /-- **Intersection recovery of the exact subdifferential**:
 `⋂_{ε > 0} ∂_{B, ε} f(x) = ∂_B f(x)`. -/
 theorem iInter_pos_epsSubdifferential (f : E → EReal) (x : E) :
-    (⋂ ε : {ε : ℝ // 0 < ε}, epsSubdifferential B f ε.1 x) = subdifferential B f x := by
+    (⋂ ε : {ε : ℝ // 0 < ε}, epsSubdifferential B f ε.val x) = subdifferential B f x := by
   ext z; simp only [mem_iInter, Subtype.forall]
   exact forall_pos_mem_epsSubdifferential_iff B
 

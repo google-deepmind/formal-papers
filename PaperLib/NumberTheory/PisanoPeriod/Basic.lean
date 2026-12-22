@@ -49,6 +49,12 @@ sharpness counterexamples at $j = 1$.
   `Nat.eight_mul_add_four_periodic_zmod_fib_two_mul_add_one`, `Nat.pisanoFib_fib_two_mul`,
   `Nat.pisanoFib_fib_two_mul_add_one`, `Nat.pisanoFib_fib_two_ne_four`,
   `Nat.pisanoFib_fib_three_ne_twelve`: Ehrlich's Pisano period formulas and $j = 1$ sharpness.
+
+## References
+
+* Kelly Lao, Steven J. Miller, Nicholas Rosa, Mark Shiliaev, Garrett Tresch, et al., *On
+  Zeckendorf-Niven numbers and arithmetic progressions*, arXiv:2606.24006 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,15 +106,15 @@ private lemma exists_pos_periodic_of_twoStep_add {d : ℕ} (hd : 0 < d) {u : ℕ
     (hrec : ∀ n, u (n + 2) = u n + u (n + 1)) :
     ∃ p, 0 < p ∧ Function.Periodic u p := by
   have hnz : NeZero d := ⟨hd.ne'⟩
-  let pair : Fin (d ^ 2 + 1) → ZMod d × ZMod d := fun r ↦ (u r.1, u (r.1 + 1))
+  let pair : Fin (d ^ 2 + 1) → ZMod d × ZMod d := fun r ↦ (u r.val, u (r.val + 1))
   have hcard : Fintype.card (ZMod d × ZMod d) < Fintype.card (Fin (d ^ 2 + 1)) := by
     simp [sq]
   obtain ⟨r₁, r₂, hne, hpair⟩ := Fintype.exists_ne_map_eq_of_card_lt pair hcard
   have hwlog : ∃ i j : ℕ, i < j ∧ u i = u j ∧ u (i + 1) = u (j + 1) := by
-    rcases lt_trichotomy r₁.1 r₂.1 with hlt | heq | hgt
-    · exact ⟨r₁.1, r₂.1, hlt, (Prod.mk.inj hpair).1, (Prod.mk.inj hpair).2⟩
+    rcases lt_trichotomy r₁.val r₂.val with hlt | heq | hgt
+    · exact ⟨r₁.val, r₂.val, hlt, (Prod.mk.inj hpair).1, (Prod.mk.inj hpair).2⟩
     · exact absurd (Fin.ext heq) hne
-    · exact ⟨r₂.1, r₁.1, hgt, (Prod.mk.inj hpair).1.symm, (Prod.mk.inj hpair).2.symm⟩
+    · exact ⟨r₂.val, r₁.val, hgt, (Prod.mk.inj hpair).1.symm, (Prod.mk.inj hpair).2.symm⟩
   obtain ⟨i, j, hij, h0, h1⟩ := hwlog
   have hback := twoStep_add_shift_back hrec hij.le h0 h1 i le_rfl
   rw [Nat.sub_self] at hback

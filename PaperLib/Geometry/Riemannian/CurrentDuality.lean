@@ -55,6 +55,11 @@ under standard Lean axioms:
   `DifferentialForm.mextDerivₗ_top_eq_zero`,
   `DifferentialForm.exists_mextDerivₗ_ne_zero_of_le`,
   `DifferentialForm.exists_mextDerivₗ_ne_zero`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,12 +325,12 @@ theorem secondCountableTopology_weakDual_closedBall (r : ℝ) :
   let d : ℕ → ContinuousForm I M k := TopologicalSpace.denseSeq (ContinuousForm I M k)
   let Φ : B → (ℕ → ℝ) := fun T n ↦ (T : WeakDual ℝ (ContinuousForm I M k)) (d n)
   have hΦ_cont : Continuous Φ :=
-    continuous_pi fun n ↦ (WeakDual.eval_continuous (d n)).comp continuous_subtype_val
+    continuous_pi fun n ↦ WeakDual.continuous_eval continuous_subtypeVal (d n)
   have hΦ_inj : Function.Injective Φ := by
     intro T₁ T₂ h
     refine Subtype.ext (DFunLike.ext' ?_)
-    exact (map_continuous T₁.1).ext_on (TopologicalSpace.denseRange_denseSeq _)
-      (map_continuous T₂.1) (Set.eqOn_range.mpr (funext fun n ↦ congrFun h n))
+    exact (map_continuous T₁.val).ext_on (TopologicalSpace.denseRange_denseSeq _)
+      (map_continuous T₂.val) (Set.eqOn_range.mpr (funext fun n ↦ congrFun h n))
   exact (hΦ_cont.isClosedEmbedding hΦ_inj).isEmbedding.isInducing.secondCountableTopology
 
 /-- Closed balls in `WeakDual ℝ (ContinuousForm I M k)` are sequentially compact. -/
@@ -365,7 +370,7 @@ theorem mem_closure_weakDual_closedBall_iff_seq_limit {r : ℝ}
       exact ⟨⟨y, hS hyS⟩, hVU hyV, hyS⟩
     obtain ⟨v, hvS, hvT⟩ := mem_closure_iff_seq_limit.mp hT'
     exact ⟨fun n ↦ (v n : WeakDual ℝ (ContinuousForm I M k)), hvS,
-      (continuous_subtype_val.tendsto ⟨T, hTB⟩).comp hvT⟩
+      (continuous_subtypeVal.tendsto ⟨T, hTB⟩).comp hvT⟩
   · rintro ⟨u, huS, huT⟩
     exact mem_closure_of_tendsto huT (Filter.Eventually.of_forall huS)
 
@@ -419,8 +424,8 @@ private lemma mextDerivₗ_wedgeOneForms_eq_zero :
 
 private lemma wedgeOneForms_eval_dual :
     ∀ (n : ℕ) (ψ : Fin n → TauCeti.SmoothForm I M ℝ 1) (x : M) (v : Fin n → TangentSpace I x),
-      (∀ i j : Fin n, (ψ i).1 x ![v j] = if i = j then 1 else 0) →
-      (wedgeOneForms n ψ).1 x v = 1
+      (∀ i j : Fin n, (ψ i).val x ![v j] = if i = j then 1 else 0) →
+      (wedgeOneForms n ψ).val x v = 1
   | 0, _, x, v, _ => by
     rw [wedgeOneForms, TauCeti.SmoothForm.coe_ofFunction, TauCeti.RoughForm.ofFunction_apply]
     rfl
@@ -432,13 +437,13 @@ private lemma wedgeOneForms_eval_dual :
       cases j using Fin.cases with
       | zero => rfl
       | succ i => rfl
-    have hkill : ∀ j : Fin n, (ψ 0).1 x ![v j.succ] = 0 := fun j ↦ by
+    have hkill : ∀ j : Fin n, (ψ 0).val x ![v j.succ] = 0 := fun j ↦ by
       rw [hv 0 j.succ]
       exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm (Fin.succ_ne_zero j)
     rw [hv_cons]
     have hpair := ContinuousAlternatingMap.pairedWedge_apply_vecCons_of_forall
       (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-      ((ψ 0).1 x) ((wedgeOneForms n fun i ↦ ψ i.succ).1 x) (v 0) (fun j ↦ v j.succ) hkill
+      ((ψ 0).val x) ((wedgeOneForms n fun i ↦ ψ i.succ).val x) (v 0) (fun j ↦ v j.succ) hkill
     rw [hpair, ContinuousLinearMap.mul_apply', hv 0 0]
     simp only [↓reduceIte, one_mul]
     exact wedgeOneForms_eval_dual n (fun i ↦ ψ i.succ) x (fun j ↦ v j.succ) fun i j ↦ by
@@ -464,7 +469,7 @@ theorem continuousFormHodgePairing_ofSmoothForm_toH_eq_integralTopForm
     continuousFormHodgePairing o hkl hlk (ContinuousForm.ofSmoothForm β) (TauCeti.toH o hlk α) =
       TauCeti.integralTopForm o
         ((LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ TauCeti.SmoothForm I M ℝ q) hkl
-          (TauCeti.SmoothForm.wedge β α)).1) := by
+          (TauCeti.SmoothForm.wedge β α)).val) := by
   let _ := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
   let Ω := LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ TauCeti.SmoothForm I M ℝ q) hkl
@@ -478,15 +483,15 @@ theorem continuousFormHodgePairing_ofSmoothForm_toH_eq_integralTopForm
   rw [topFormRatio_eq_topFormCoeff]
   symm
   refine ExteriorCalculus.topFormCoeff_eq_of_eq_mul_volumeForm (o.orientationAt x)
-    (o.fact_finrank_tangentSpace x).out.symm (Ω.1 x) _ fun v ↦ ?_
-  have hcast : Ω.1 x v = (TauCeti.SmoothForm.wedge β α).1 x (v ∘ Fin.cast hkl) :=
+    (o.fact_finrank_tangentSpace x).out.symm (Ω.val x) _ fun v ↦ ?_
+  have hcast : Ω.val x v = (TauCeti.SmoothForm.wedge β α).val x (v ∘ Fin.cast hkl) :=
     TauCeti.SmoothForm.cast_apply hkl (TauCeti.SmoothForm.wedge β α) x v
   rw [hcast, TauCeti.SmoothForm.coe_wedge, TauCeti.RoughForm.wedge_def,
     TauCeti.RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
     ← ContinuousForm.ofSmoothForm_apply]
   have happ := ExteriorCalculus.apply_eq_topFormCoeff_mul_volumeForm (o.orientationAt x)
     (hkl.trans (o.fact_finrank_tangentSpace x).out.symm)
-    (((ContinuousForm.ofSmoothForm β) x).wedge (α.1 x)) (v ∘ Fin.cast hkl)
+    (((ContinuousForm.ofSmoothForm β) x).wedge (α.val x)) (v ∘ Fin.cast hkl)
   exact happ
 
 /-- Integration by parts for the exterior derivative on compact boundaryless oriented manifolds:
@@ -497,10 +502,10 @@ theorem integralTopForm_mextDeriv_wedge_eq [BoundarylessManifold I M] [T2Space M
     (γ : TauCeti.SmoothForm I M ℝ r) (α : TauCeti.SmoothForm I M ℝ l) :
     TauCeti.integralTopForm o
         ((LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ TauCeti.SmoothForm I M ℝ q) hrl
-          (TauCeti.SmoothForm.wedge (TauCeti.mextDerivₗ I r γ) α)).1) =
+          (TauCeti.SmoothForm.wedge (TauCeti.mextDerivₗ I r γ) α)).val) =
       -((-1 : ℝ) ^ r) * TauCeti.integralTopForm o
         ((LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ TauCeti.SmoothForm I M ℝ q) hrl'
-          (TauCeti.SmoothForm.wedge γ (TauCeti.mextDerivₗ I l α))).1) := by
+          (TauCeti.SmoothForm.wedge γ (TauCeti.mextDerivₗ I l α))).val) := by
   obtain rfl : m = r + l + 1 := by omega
   let φ := TauCeti.SmoothForm.wedge γ α
   let A := LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ TauCeti.SmoothForm I M ℝ q) hrl
@@ -509,18 +514,18 @@ theorem integralTopForm_mextDeriv_wedge_eq [BoundarylessManifold I M] [T2Space M
     (TauCeti.SmoothForm.wedge γ (TauCeti.mextDerivₗ I l α))
   have hleib : TauCeti.mextDerivₗ I (r + l) φ = A + (-1 : ℝ) ^ r • B :=
     TauCeti.SmoothForm.mextDerivₗ_wedge γ α
-  have hint_zero : TauCeti.integralTopForm o (TauCeti.mextDerivₗ I (r + l) φ).1 = 0 := by
+  have hint_zero : TauCeti.integralTopForm o (TauCeti.mextDerivₗ I (r + l) φ).val = 0 := by
     rw [TauCeti.mextDerivₗ_apply]
     exact TauCeti.integralTopForm_mextDeriv_eq_zero o (φ.isSmoothForm.of_le (by simp))
       (_root_.isClosed_tsupport _).isCompact
-  have hint_sum : TauCeti.integralTopForm o (A + (-1 : ℝ) ^ r • B).1 =
-      TauCeti.integralTopForm o A.1 + (-1 : ℝ) ^ r * TauCeti.integralTopForm o B.1 := by
+  have hint_sum : TauCeti.integralTopForm o (A + (-1 : ℝ) ^ r • B).val =
+      TauCeti.integralTopForm o A.val + (-1 : ℝ) ^ r * TauCeti.integralTopForm o B.val := by
     rw [TauCeti.SmoothForm.add_toRoughForm,
       TauCeti.integralTopForm_add_of_compactSpace o (A.isSmoothForm.of_le bot_le)
         ((((-1 : ℝ) ^ r • B).isSmoothForm).of_le bot_le),
       Submodule.coe_smul, TauCeti.integralTopForm_smul]
-  have hzero : TauCeti.integralTopForm o A.1 +
-      (-1 : ℝ) ^ r * TauCeti.integralTopForm o B.1 = 0 := by
+  have hzero : TauCeti.integralTopForm o A.val +
+      (-1 : ℝ) ^ r * TauCeti.integralTopForm o B.val = 0 := by
     rw [← hint_sum, ← hleib, hint_zero]
   linarith
 
@@ -624,7 +629,7 @@ theorem exists_mextDerivₗ_ne_zero_of_le [Nonempty M] [T2Space M] {p : ℕ}
   let η : Fin (p + 1) → TauCeti.SmoothForm I M ℝ 1 :=
     fun j ↦ TauCeti.mextDerivₗ I 0 (TauCeti.SmoothForm.ofFunction (g j))
   let v₀ : Fin (p + 1) → TangentSpace I x₀ := fun j ↦ b (Fin.castLE hp j)
-  have hη_eval (i j : Fin (p + 1)) : (η i).1 x₀ ![v₀ j] = if i = j then 1 else 0 := by
+  have hη_eval (i j : Fin (p + 1)) : (η i).val x₀ ![v₀ j] = if i = j then 1 else 0 := by
     dsimp only [η]
     rw [TauCeti.mextDerivₗ_apply, TauCeti.SmoothForm.coe_ofFunction,
       TauCeti.mextDeriv_ofFunction_apply]
@@ -641,27 +646,24 @@ theorem exists_mextDerivₗ_ne_zero_of_le [Nonempty M] [T2Space M] {p : ℕ}
     by_cases hij : i = j
     · subst hij
       simp
-    · have hne : Fin.castLE hp j ≠ Fin.castLE hp i := by
-        intro h
-        exact hij (Fin.ext (congrArg Fin.val h).symm)
-      simp [hij, hne]
+    · simp [hij]
   let α : TauCeti.SmoothForm I M ℝ p := wedgeOneForms p fun i ↦ η i.succ
   let φ : TauCeti.SmoothForm I M ℝ p := TauCeti.SmoothForm.funSMulₗ (g 0) α
   refine ⟨φ, fun h0 ↦ ?_⟩
-  have hzero_at := congrArg (fun ω0 : TauCeti.SmoothForm I M ℝ (p + 1) ↦ ω0.1 x₀ v₀) h0
+  have hzero_at := congrArg (fun ω0 : TauCeti.SmoothForm I M ℝ (p + 1) ↦ ω0.val x₀ v₀) h0
   rw [Submodule.coe_zero, Pi.zero_apply] at hzero_at
   change _ = (0 : ℝ) at hzero_at
-  have hd_α : TauCeti.mextDeriv α.1 = 0 := by
+  have hd_α : TauCeti.mextDeriv α.val = 0 := by
     rw [← TauCeti.mextDerivₗ_apply I p α]
     have hα0 : TauCeti.mextDerivₗ I p α = 0 :=
       mextDerivₗ_wedgeOneForms_eq_zero p (fun i ↦ η i.succ) fun i ↦ by
         rw [← LinearMap.comp_apply (TauCeti.mextDerivₗ I 1) (TauCeti.mextDerivₗ I 0),
           TauCeti.mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply]
     rw [hα0, Submodule.coe_zero]
-  have hleib : (TauCeti.mextDerivₗ I p φ).1 x₀ v₀ =
-      ((TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I (g 0))).wedge α.1 x₀
+  have hleib : (TauCeti.mextDerivₗ I p φ).val x₀ v₀ =
+      ((TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I (g 0))).wedge α.val x₀
         (v₀ ∘ Fin.cast (show 0 + 1 + p = p + 1 by omega))) +
-        (g 0 x₀) * (TauCeti.mextDeriv α.1 x₀ v₀) := by
+        (g 0 x₀) * (TauCeti.mextDeriv α.val x₀ v₀) := by
     rw [TauCeti.mextDerivₗ_apply, TauCeti.SmoothForm.coe_funSMulₗ]
     exact TauCeti.mextDeriv_fun_smul ((g 0).contMDiff.mdifferentiableAt (by simp))
       (α.mdifferentiableAt x₀) v₀
@@ -674,10 +676,10 @@ theorem exists_mextDerivₗ_ne_zero_of_le [Nonempty M] [T2Space M] {p : ℕ}
     cases k with
     | zero => rfl
     | succ k' => rfl
-  have hkill : ∀ j : Fin p, (η 0).1 x₀ ![v₀ j.succ] = 0 := fun j ↦ by
+  have hkill : ∀ j : Fin p, (η 0).val x₀ ![v₀ j.succ] = 0 := fun j ↦ by
     rw [hη_eval 0 j.succ]
     exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm (Fin.succ_ne_zero j)
-  have hm0 : TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I (g 0)) x₀ = (η 0).1 x₀ := by
+  have hm0 : TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I (g 0)) x₀ = (η 0).val x₀ := by
     dsimp only [η]
     rw [TauCeti.mextDerivₗ_apply, TauCeti.SmoothForm.coe_ofFunction]
   rw [hleib, hv_cons, TauCeti.RoughForm.wedge_def, TauCeti.RoughForm.wedgeWith_apply', hm0,

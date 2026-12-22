@@ -18,7 +18,11 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.Block
 import TauCeti.Analysis.SpecificLimits.RegularizedInverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Inertia
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 import TauCeti.Topology.Instances.Matrix
 
 /-!

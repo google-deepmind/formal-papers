@@ -55,6 +55,8 @@ cliques covering `V` such that each block `Aᵢ` achieves the maximum cardinalit
   DOI: 10.1007/978-1-4612-0619-4.
 - Reinhard Diestel, *Graph Theory*, Graduate Texts in Mathematics 173, Springer (2025),
   DOI: 10.1007/978-3-662-70107-2.
+* Yihan Chen, Jialin He, Tianying Xie, *On the $4$-clique cover number of graphs*,
+  arXiv:2506.10478 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -100,7 +102,8 @@ lemma isGreedyCliquePartition_def (G : SimpleGraph V) (L : List (Finset V)) :
       (∀ (i : Fin L.length) (C : Finset V),
         (∀ j : Fin L.length, j < i → Disjoint C L[j]) →
           G.IsClique (C : Set V) → C.card ≤ L[i].card) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.nonempty_mem, h.isClique_mem, h.pairwise_disjoint, h.mem_exists, h.maximal_step⟩,
+    fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- Logical characterization of `PaperLib.SimpleGraph.IsGreedyCliquePartition`. -/
 @[grind =]
@@ -143,8 +146,8 @@ theorem IsGreedyCliquePartition.disjoint_getElem {L : List (Finset V)}
     (hL : IsGreedyCliquePartition G L) {i j : Fin L.length} (hij : i ≠ j) :
     Disjoint L[i] L[j] := by
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-  · exact List.pairwise_iff_getElem.mp hL.pairwise_disjoint i.1 j.1 i.isLt j.isLt hlt
-  · exact (List.pairwise_iff_getElem.mp hL.pairwise_disjoint j.1 i.1 j.isLt i.isLt hgt).symm
+  · exact List.pairwise_iff_getElem.mp hL.pairwise_disjoint i.val j.val i.isLt j.isLt hlt
+  · exact (List.pairwise_iff_getElem.mp hL.pairwise_disjoint j.val i.val j.isLt i.isLt hgt).symm
 
 /-- Every vertex belongs to `L[i]` for some index `i : Fin L.length`. -/
 theorem IsGreedyCliquePartition.exists_fin_mem {L : List (Finset V)}
@@ -166,7 +169,7 @@ size. -/
 theorem IsGreedyCliquePartition.card_le_head {L : List (Finset V)}
     (hL : IsGreedyCliquePartition G L) (h0 : 0 < L.length) {C : Finset V}
     (hC : G.IsClique (C : Set V)) : C.card ≤ L[0].card :=
-  hL.maximal_step ⟨0, h0⟩ C (fun j hj ↦ absurd hj (Nat.not_lt_zero j.1)) hC
+  hL.maximal_step ⟨0, h0⟩ C (fun j hj ↦ absurd hj (Nat.not_lt_zero j.val)) hC
 
 /-- If `G` is `r`-clique-free, every block in a greedy clique partition has size strictly less
 than `r`. -/
@@ -192,7 +195,7 @@ theorem IsGreedyCliquePartition.length_pos [Nonempty V] {L : List (Finset V)}
     (hL : IsGreedyCliquePartition G L) : 0 < L.length := by
   obtain ⟨v⟩ := ‹Nonempty V›
   obtain ⟨i, _⟩ := hL.exists_fin_mem v
-  exact Nat.lt_of_le_of_lt (Nat.zero_le i.1) i.isLt
+  exact Nat.lt_of_le_of_lt (Nat.zero_le i.val) i.isLt
 
 private lemma sum_attach_fin_eq_sum_map {α : Type*} (L : List α) (f : α → ℕ) :
     (∑ i : Fin L.length, f L[i]) = (L.map f).sum := by simp
@@ -242,7 +245,7 @@ theorem Iso.isGreedyCliquePartition_iff (e : G ≃g H) {L : List (Finset V)} :
   · obtain ⟨A, hA, hw⟩ := hL.mem_exists (e.symm w)
     have hfw : f (e.symm w) = w := e.apply_symm_apply w
     exact ⟨A.map f, List.mem_map_of_mem hA, hfw ▸ Finset.mem_map_of_mem f hw⟩
-  · let i' : Fin L.length := ⟨i.1, List.length_map (f := Finset.map f) ▸ i.isLt⟩
+  · let i' : Fin L.length := ⟨i.val, List.length_map (f := Finset.map f) ▸ i.isLt⟩
     have hmap : (D.map finv).map f = D := by
       ext w; simp only [Finset.mem_map, f, finv, RelIso.coe_fn_toEquiv, Equiv.coe_toEmbedding]
       exact ⟨fun ⟨u, ⟨z, hz, hzu⟩, huw⟩ ↦ by rw [← huw, ← hzu, e.apply_symm_apply]; exact hz,
@@ -250,7 +253,7 @@ theorem Iso.isGreedyCliquePartition_iff (e : G ≃g H) {L : List (Finset V)} :
     have hD'cl : G.IsClique (D.map finv : Set V) := by rw [hClique, hmap]; exact hDcl
     have hD'disj : ∀ j : Fin L.length, j < i' → Disjoint (D.map finv) L[j] := fun j hj ↦ by
       rw [← hDisj, hmap]
-      simpa using hD ⟨j.1, (List.length_map (f := Finset.map f)).symm ▸ j.isLt⟩ hj
+      simpa using hD ⟨j.val, (List.length_map (f := Finset.map f)).symm ▸ j.isLt⟩ hj
     simpa using hL.maximal_step i' (D.map finv) hD'disj hD'cl
   · obtain ⟨w, hw⟩ := hL.nonempty_mem (A.map f) (List.mem_map_of_mem hA)
     obtain ⟨v, hv, _⟩ := Finset.mem_map.mp hw; exact ⟨v, hv⟩
@@ -260,10 +263,10 @@ theorem Iso.isGreedyCliquePartition_iff (e : G ≃g H) {L : List (Finset V)} :
   · obtain ⟨B, hB, hv⟩ := hL.mem_exists (e v); obtain ⟨A, hA, rfl⟩ := List.mem_map.mp hB
     obtain ⟨u, hu, hEq⟩ := Finset.mem_map.mp hv; exact ⟨A, hA, e.injective hEq ▸ hu⟩
   · let i' : Fin (L.map (Finset.map f)).length :=
-      ⟨i.1, (List.length_map (f := Finset.map f)).symm ▸ i.isLt⟩
+      ⟨i.val, (List.length_map (f := Finset.map f)).symm ▸ i.isLt⟩
     have hC'disj : ∀ j : Fin (L.map (Finset.map f)).length, j < i' →
         Disjoint (C.map f) (L.map (Finset.map f))[j] := fun j hj ↦ by
-      simpa [hDisj] using hC ⟨j.1, List.length_map (f := Finset.map f) ▸ j.isLt⟩ hj
+      simpa [hDisj] using hC ⟨j.val, List.length_map (f := Finset.map f) ▸ j.isLt⟩ hj
     simpa using hL.maximal_step i' (C.map f) hC'disj ((hClique C).mp hCcl)
 
 end Basic
@@ -338,7 +341,7 @@ private lemma exists_greedy_on_finset {V : Type*} (G : SimpleGraph V) :
           have hCSA : C ⊆ S \ A := fun x hxC ↦
             Finset.mem_sdiff.mpr ⟨hCS hxC, Finset.disjoint_left.mp hCA hxC⟩
           exact hL'max ⟨k, hk'⟩ C hCSA
-            (fun j hj ↦ hCdisj ⟨j.1 + 1, Nat.succ_lt_succ j.isLt⟩ (Nat.succ_lt_succ hj)) hCcl
+            (fun j hj ↦ hCdisj ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩ (Nat.succ_lt_succ hj)) hCcl
 
 /-- Every simple graph on a finite vertex type admits a greedy clique partition. -/
 theorem exists_isGreedyCliquePartition {V : Type*} [Finite V] (G : SimpleGraph V) :
@@ -432,9 +435,9 @@ theorem IsGreedyCliquePartition.length_le_card_sub_minDegree [Fintype V] [Decida
           (Finset.card_le_card hsub).trans_eq (Finset.card_erase_of_mem hv)
         omega
       · exfalso
-        have : i.1 < L.length := i.isLt
-        have hlast : lastIdx.1 = L.length - 1 := rfl
-        have : lastIdx.1 < i.1 := hgt
+        have : i.val < L.length := i.isLt
+        have hlast : lastIdx.val = L.length - 1 := rfl
+        have : lastIdx.val < i.val := hgt
         omega
     have hsum_le : G.degree v + L.length ≤ Fintype.card V := by
       calc G.degree v + L.length
@@ -455,8 +458,8 @@ the induced subgraph on the tail union `{v : V | ∃ i : Fin L.length, k ≤ i.1
 is always false.) -/
 theorem IsGreedyCliquePartition.cliqueFree_induce_tail {L : List (Finset V)}
     (hL : IsGreedyCliquePartition G L) {k r : ℕ} (hr : 0 < r)
-    (hk : ∀ i : Fin L.length, k ≤ i.1 → L[i].card < r) :
-    (G.induce {v : V | ∃ i : Fin L.length, k ≤ i.1 ∧ v ∈ L[i]}).CliqueFree r := by
+    (hk : ∀ i : Fin L.length, k ≤ i.val → L[i].card < r) :
+    (G.induce {v : V | ∃ i : Fin L.length, k ≤ i.val ∧ v ∈ L[i]}).CliqueFree r := by
   classical
   rw [cliqueFree_induce_iff]
   intro C hCU hCr
@@ -471,7 +474,7 @@ theorem IsGreedyCliquePartition.cliqueFree_induce_tail {L : List (Finset V)}
     obtain ⟨i, hki, hxLi⟩ := hCU hxC
     have hij : j ≠ i := by
       intro hEq
-      have hj_lt : j.1 < k := hj
+      have hj_lt : j.val < k := hj
       rw [hEq] at hj_lt
       omega
     exact Finset.disjoint_left.mp (hL.disjoint_getElem hij) hxLj hxLi
@@ -483,8 +486,8 @@ theorem IsGreedyCliquePartition.cliqueFree_induce_tail {L : List (Finset V)}
 `k < L.length` (which automatically forces `0 < r` via `0 < L[k].card < r`). -/
 theorem IsGreedyCliquePartition.cliqueFree_induce_tail_of_lt {L : List (Finset V)}
     (hL : IsGreedyCliquePartition G L) {k r : ℕ} (hk_lt : k < L.length)
-    (hk : ∀ i : Fin L.length, k ≤ i.1 → L[i].card < r) :
-    (G.induce {v : V | ∃ i : Fin L.length, k ≤ i.1 ∧ v ∈ L[i]}).CliqueFree r :=
+    (hk : ∀ i : Fin L.length, k ≤ i.val → L[i].card < r) :
+    (G.induce {v : V | ∃ i : Fin L.length, k ≤ i.val ∧ v ∈ L[i]}).CliqueFree r :=
   hL.cliqueFree_induce_tail
     (lt_trans (hL.card_pos_getElem ⟨k, hk_lt⟩) (hk ⟨k, hk_lt⟩ le_rfl)) hk
 

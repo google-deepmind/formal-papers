@@ -42,6 +42,12 @@ witnesses on $(\mathbb{R}, dx)$.
   inequality on constant-ball-measure pseudometric spaces under a local $A_p$ pairing condition.
 * `MeasureTheory.exists_memWeightedAmalgam_and_not_memWeightedAmalgam`: non-vacuity and
   non-triviality witness on $(\mathbb{R}, dx)$ with unit weights.
+
+## References
+
+* Mehvish Sultan, Amjad Hussain, Babar Sultan, Tariq Mahmood, *Atomic decomposition of
+  anisotropic Herz-Amalgam spaces and boundedness of sublinear operators*, arXiv:2607.01260
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

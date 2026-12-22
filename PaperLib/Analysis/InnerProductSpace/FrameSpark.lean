@@ -3,7 +3,13 @@ module
 public import PaperLib.Analysis.InnerProductSpace.FiniteFrame
 public import PaperLib.Analysis.Approximation.SparseRecovery.Basic
 public import PaperLib.LinearAlgebra.Matrix.Spark
-public import TauCeti.Analysis.InnerProductSpace.Frame
+public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+public import TauCeti.Analysis.InnerProductSpace.Frame.Examples
+public import TauCeti.Analysis.InnerProductSpace.Frame.Function
+public import TauCeti.Analysis.InnerProductSpace.Frame.Map
+public import TauCeti.Analysis.InnerProductSpace.Frame.Multiplicity
+public import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
+public import TauCeti.Analysis.InnerProductSpace.Frame.Restriction
 
 /-!
 # Finite Frame Spark and the Discrete Donoho--Elad Theorems
@@ -60,6 +66,11 @@ recovery theorems in inner product spaces over any `[RCLike 𝕜]`, bridging
   `FiniteFrame.isFrame_stdDiagFrameFinTwo`, `FiniteFrame.frameSpark_stdDiagFrameFinTwo`,
   `FiniteFrame.isUniqueFrameL0Solution_stdDiagFrameFinTwo_one`,
   `FiniteFrame.not_isUniqueFrameL0Solution_stdDiagFrameFinTwo_two`
+
+## References
+
+* K. Mahesh Krishna, *Continuous Donoho-Elad Spark Uncertainty Principle*, arXiv:2509.00001
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,38 +204,38 @@ variable (𝕜) in
 finite subfamily `M : Finset ι` (`⊤` when `τ` is linearly independent). -/
 @[expose]
 def frameSpark (τ : ι → E) : ℕ∞ :=
-  ⨅ (M : Finset ι) (_ : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.1)), (M.card : ℕ∞)
+  ⨅ (M : Finset ι) (_ : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.val)), (M.card : ℕ∞)
 
 variable (𝕜) in
 /-- Definitional equation for `FiniteFrame.frameSpark`. -/
 theorem frameSpark_def (τ : ι → E) :
     frameSpark 𝕜 τ =
-      ⨅ (M : Finset ι) (_ : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.1)), (M.card : ℕ∞) := rfl
+      ⨅ (M : Finset ι) (_ : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.val)), (M.card : ℕ∞) := rfl
 
 /-- Lower bound characterization of `FiniteFrame.frameSpark`. -/
 theorem le_frameSpark_iff {τ : ι → E} {k : ℕ∞} :
     k ≤ frameSpark 𝕜 τ ↔
-      ∀ M : Finset ι, ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.1) → k ≤ (M.card : ℕ∞) := by
+      ∀ M : Finset ι, ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.val) → k ≤ (M.card : ℕ∞) := by
   simp [frameSpark_def]
 
 /-- Every linearly dependent finite subfamily `M` gives an upper bound `frameSpark 𝕜 τ ≤ M.card`.
 -/
 theorem frameSpark_le_card_of_not_linearIndependent {τ : ι → E} {M : Finset ι}
-    (hM : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.1)) :
+    (hM : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.val)) :
     frameSpark 𝕜 τ ≤ (M.card : ℕ∞) :=
   le_frameSpark_iff.mp le_rfl M hM
 
 /-- Every finite subfamily strictly smaller than `frameSpark 𝕜 τ` is linearly independent. -/
 theorem linearIndependent_of_card_lt_frameSpark {τ : ι → E} {M : Finset ι}
     (hM : (M.card : ℕ∞) < frameSpark 𝕜 τ) :
-    LinearIndependent 𝕜 (fun j : M ↦ τ j.1) := by
+    LinearIndependent 𝕜 (fun j : M ↦ τ j.val) := by
   by_contra hdep
   exact not_le_of_gt hM (frameSpark_le_card_of_not_linearIndependent hdep)
 
 /-- `frameSpark 𝕜 τ = ⊤` if and only if `τ` is linearly independent. -/
 theorem frameSpark_eq_top_iff {τ : ι → E} :
     frameSpark 𝕜 τ = ⊤ ↔ LinearIndependent 𝕜 τ := by
-  rw [← top_le_iff, le_frameSpark_iff, linearIndependent_iff_finset_linearIndependent]
+  rw [← top_le_iff, le_frameSpark_iff, linearIndependent_iff_linearIndepOn_finset]
   refine ⟨fun h M ↦ ?_, fun h M hdep ↦ ?_⟩
   · by_contra hdep
     exact ENat.natCast_ne_top M.card (top_le_iff.mp (h M hdep))
@@ -246,7 +257,7 @@ theorem IsNormalized.two_le_frameSpark {τ : ι → E} (hτ : IsNormalized τ) :
     refine Fintype.linearIndependent_iff.mpr fun g hg ⟨x, hx⟩ ↦ ?_
     obtain rfl : x = j := Finset.mem_singleton.mp hx
     rw [Finset.sum_eq_single ⟨x, hx⟩
-      (fun y _ hy ↦ absurd (Subtype.ext (Finset.mem_singleton.mp y.2)) hy)
+      (fun y _ hy ↦ absurd (Subtype.ext (Finset.mem_singleton.mp y.property)) hy)
       (fun hm ↦ absurd (Finset.mem_univ _) hm)] at hg
     have hne : τ x ≠ 0 := fun h0 ↦ by
       have hn := hτ x
@@ -271,14 +282,14 @@ theorem frameSpark_eq_iInf_ker_synthesisMap (τ : ι → E) :
   · simp only [le_iInf_iff]
     intro d hd_ne hker
     let M : Finset ι := Finset.univ.filter fun j ↦ d j ≠ 0
-    have hM_dep : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.1) := fun hli ↦ by
-      have hsum : ∑ j : M, d j.1 • τ j.1 = 0 := by
+    have hM_dep : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.val) := fun hli ↦ by
+      have hsum : ∑ j : M, d j.val • τ j.val = 0 := by
         rw [Finset.sum_coe_sort M (fun j ↦ d j • τ j),
           Finset.sum_subset (Finset.subset_univ M) fun j _ hj ↦ by
             have h0 : d j = 0 := by simpa [M] using hj
             simp [h0],
           ← TauCeti.synthesisMap_apply, hker]
-      have hcoef := Fintype.linearIndependent_iff.mp hli (fun j : M ↦ d j.1) hsum
+      have hcoef := Fintype.linearIndependent_iff.mp hli (fun j : M ↦ d j.val) hsum
       exact hd_ne (PiLp.ext fun j ↦
         if hj : j ∈ M then hcoef ⟨j, hj⟩ else by simpa [M] using hj)
     have hle := frameSpark_le_card_of_not_linearIndependent hM_dep
@@ -292,16 +303,16 @@ theorem frameSpark_eq_iInf_ker_synthesisMap (τ : ι → E) :
     obtain ⟨c, hsum, j₀, hj₀⟩ := hdep
     let d : EuclideanSpace 𝕜 ι := WithLp.toLp 2 fun j ↦ if hj : j ∈ M then c ⟨j, hj⟩ else 0
     have hd_ne : d ≠ 0 := fun h0 ↦ by
-      have hval := congrArg (fun v : EuclideanSpace 𝕜 ι ↦ v j₀.1) h0
+      have hval := congrArg (fun v : EuclideanSpace 𝕜 ι ↦ v j₀.val) h0
       simp only [d, PiLp.zero_apply] at hval
       split_ifs at hval with hj
       · exact hj₀ hval
-      · exact hj j₀.2
+      · exact hj j₀.property
     have hker : TauCeti.synthesisMap 𝕜 τ d = 0 := by
       rw [TauCeti.synthesisMap_apply, ← Finset.sum_subset (Finset.subset_univ M) fun j _ hj ↦ by
           simp [d, hj], ← Finset.sum_coe_sort M fun j ↦ d j • τ j]
-      have heq : ∑ j : M, d j.1 • τ j.1 = ∑ j : M, c j • τ j.1 :=
-        Finset.sum_congr rfl fun j _ ↦ by simp [d, j.2]
+      have heq : ∑ j : M, d j.val • τ j.val = ∑ j : M, c j • τ j.val :=
+        Finset.sum_congr rfl fun j _ ↦ by simp [d, j.property]
       rw [heq, hsum]
     have hle_d : ⨅ (d : EuclideanSpace 𝕜 ι) (_ : d ≠ 0) (_ : TauCeti.synthesisMap 𝕜 τ d = 0),
         l0Encard (d : ι → 𝕜) ≤ l0Encard (d : ι → 𝕜) :=
@@ -322,10 +333,10 @@ theorem frameSpark_eq_matrix_spark {κ : Type*} [Fintype κ]
   classical
   let A : Matrix κ ι 𝕜 := Matrix.of fun (r : κ) (j : ι) ↦ b.repr (τ j) r
   have hlin (M : Finset ι) :
-      LinearIndependent 𝕜 (fun j : M ↦ τ j.1) ↔
-        LinearIndependent 𝕜 (fun j : M ↦ A.col j.1) := by
+      LinearIndependent 𝕜 (fun j : M ↦ τ j.val) ↔
+        LinearIndependent 𝕜 (fun j : M ↦ A.col j.val) := by
     let equiv : E ≃ₗ[𝕜] (κ → 𝕜) := b.repr.toLinearEquiv.trans (WithLp.linearEquiv 2 𝕜 (κ → 𝕜))
-    have hcol : (fun j : M ↦ A.col j.1) = (equiv : E →ₗ[𝕜] κ → 𝕜) ∘ fun j : M ↦ τ j.1 := by
+    have hcol : (fun j : M ↦ A.col j.val) = (equiv : E →ₗ[𝕜] κ → 𝕜) ∘ fun j : M ↦ τ j.val := by
       ext j r
       rfl
     rw [hcol, LinearMap.linearIndependent_iff (equiv : E →ₗ[𝕜] κ → 𝕜) equiv.ker]
@@ -333,10 +344,10 @@ theorem frameSpark_eq_matrix_spark {κ : Type*} [Fintype κ]
   · rw [Matrix.le_spark_iff]
     intro x hx hAx
     let M : Finset ι := Finset.univ.filter fun j ↦ x j ≠ 0
-    have hM_dep : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.1) := by
+    have hM_dep : ¬ LinearIndependent 𝕜 (fun j : M ↦ τ j.val) := by
       rw [hlin M]
       intro hli
-      have hsum : ∑ j : M, x j.1 • A.col j.1 = 0 := by
+      have hsum : ∑ j : M, x j.val • A.col j.val = 0 := by
         ext r
         have hr := congr_fun hAx r
         rw [Matrix.mulVec, dotProduct] at hr
@@ -349,7 +360,7 @@ theorem frameSpark_eq_matrix_spark {κ : Type*} [Fintype κ]
           Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
         rw [hsum_eq]
         exact hr
-      have hcoef := Fintype.linearIndependent_iff.mp hli (fun j : M ↦ x j.1) hsum
+      have hcoef := Fintype.linearIndependent_iff.mp hli (fun j : M ↦ x j.val) hsum
       exact hx (funext fun j ↦ if hj : j ∈ M then hcoef ⟨j, hj⟩ else by simpa [M] using hj)
     have hle := frameSpark_le_card_of_not_linearIndependent hM_dep
     have hcard : M.card = (Function.support x).ncard := by
@@ -364,11 +375,11 @@ theorem frameSpark_eq_matrix_spark {κ : Type*} [Fintype κ]
     obtain ⟨c, hsum, j₀, hj₀⟩ := hdep
     let x : ι → 𝕜 := fun j ↦ if hj : j ∈ M then c ⟨j, hj⟩ else 0
     have hx : x ≠ 0 := fun h0 ↦ by
-      have hv := congr_fun h0 j₀.1
+      have hv := congr_fun h0 j₀.val
       simp only [x, Pi.zero_apply] at hv
       split_ifs at hv with hj
       · exact hj₀ hv
-      · exact hj j₀.2
+      · exact hj j₀.property
     have hAx : A.mulVec x = 0 := by
       ext r
       rw [Matrix.mulVec, dotProduct, ← Finset.sum_subset (Finset.subset_univ M) fun j _ hj ↦ by
@@ -377,7 +388,7 @@ theorem frameSpark_eq_matrix_spark {κ : Type*} [Fintype κ]
       simp only [Finset.sum_apply, Pi.smul_apply, Matrix.col_apply, smul_eq_mul,
         Pi.zero_apply] at hr
       rw [Pi.zero_apply, ← hr]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [x, j.2, mul_comm]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [x, j.property, mul_comm]
     have hle := Matrix.spark_le_of_mulVec_eq_zero hx hAx
     have hcard : ((Function.support x).ncard : ℕ∞) ≤ (M.card : ℕ∞) := by
       exact_mod_cast (Set.ncard_le_ncard (fun j hj ↦ by
@@ -656,7 +667,7 @@ theorem isFrame_stdDiagFrameFinTwo : IsFrame ℝ stdDiagFrameFinTwo := by
 theorem frameSpark_stdDiagFrameFinTwo : frameSpark ℝ stdDiagFrameFinTwo = 3 := by
   refine le_antisymm ?_ ?_
   · have hdep : ¬ LinearIndependent ℝ (fun j : (Finset.univ : Finset (Fin 3)) ↦
-        stdDiagFrameFinTwo j.1) := fun hli ↦ by
+        stdDiagFrameFinTwo j.val) := fun hli ↦ by
       have hle := hli.fintype_card_le_finrank
       rw [Fintype.card_coe, Finset.card_univ, Fintype.card_fin,
         finrank_euclideanSpace_fin] at hle
@@ -669,7 +680,7 @@ theorem frameSpark_stdDiagFrameFinTwo : frameSpark ℝ stdDiagFrameFinTwo = 3 :=
     have hcard : M.card ≤ 2 := by
       have : M.card < 3 := by exact_mod_cast lt_of_not_ge hlt
       omega
-    have hli : LinearIndependent ℝ (fun j : M ↦ stdDiagFrameFinTwo j.1) := by
+    have hli : LinearIndependent ℝ (fun j : M ↦ stdDiagFrameFinTwo j.val) := by
       rw [Fintype.linearIndependent_iff]
       intro c hc ⟨i, hiM⟩
       let d : Fin 3 → ℝ := fun j ↦ if hj : j ∈ M then c ⟨j, hj⟩ else 0

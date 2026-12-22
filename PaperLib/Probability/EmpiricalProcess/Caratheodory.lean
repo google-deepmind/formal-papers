@@ -222,13 +222,13 @@ lemma caratheodorySupBracket_def (U : Set Θ) (F : Θ → α → ℝ) (u₀ : Θ
 /-- Indexed-infimum representation of `caratheodoryInfBracket` over the subtype
 `↥(U ∩ Metric.ball u₀ r)`. -/
 theorem caratheodoryInfBracket_eq_ciInf (U : Set Θ) (F : Θ → α → ℝ) (u₀ : Θ) (r : ℝ) (a : α) :
-    caratheodoryInfBracket U F u₀ r a = ⨅ u : ↥(U ∩ Metric.ball u₀ r), F u.1 a :=
+    caratheodoryInfBracket U F u₀ r a = ⨅ u : ↥(U ∩ Metric.ball u₀ r), F u.val a :=
   sInf_image'
 
 /-- Indexed-supremum representation of `caratheodorySupBracket` over the subtype
 `↥(U ∩ Metric.ball u₀ r)`. -/
 theorem caratheodorySupBracket_eq_ciSup (U : Set Θ) (F : Θ → α → ℝ) (u₀ : Θ) (r : ℝ) (a : α) :
-    caratheodorySupBracket U F u₀ r a = ⨆ u : ↥(U ∩ Metric.ball u₀ r), F u.1 a :=
+    caratheodorySupBracket U F u₀ r a = ⨆ u : ↥(U ∩ Metric.ball u₀ r), F u.val a :=
   sSup_image'
 
 @[simp, grind =]
@@ -347,14 +347,14 @@ private lemma exists_countable_subset_caratheodoryBracket_eq {U : Set Θ}
   have hsep_sub : TopologicalSpace.SeparableSpace ↥U := hsep.separableSpace
   obtain ⟨D₀, hD₀_count, hD₀_dense⟩ := TopologicalSpace.exists_countable_dense ↥U
   let V : Set ↥U := Subtype.val ⁻¹' Metric.ball u₀ r
-  have hVo : IsOpen V := Metric.isOpen_ball.preimage continuous_subtype_val
+  have hVo : IsOpen V := Metric.isOpen_ball.preimage continuous_subtypeVal
   have hV_sub_cl : V ⊆ closure (V ∩ D₀) := by
     simpa [hD₀_dense.closure_eq] using hVo.inter_closure (t := D₀)
   let D : Set Θ := Subtype.val '' (V ∩ D₀)
   have hD_count : D.Countable := (hD₀_count.mono inter_subset_right).image Subtype.val
   have hD_sub : D ⊆ U ∩ Metric.ball u₀ r := by
     rintro _ ⟨x, hx, rfl⟩
-    exact ⟨x.2, hx.1⟩
+    exact ⟨x.property, hx.1⟩
   have hV_im : Subtype.val '' V = U ∩ Metric.ball u₀ r := by
     ext u
     simp [V, and_comm]
@@ -504,11 +504,11 @@ theorem aemeasurable_caratheodoryInfBracket {P : Measure α} {U : Set Θ} (hU : 
   obtain ⟨D, hD_count, hD_sub, hinf, _⟩ :=
     exists_countable_subset_caratheodoryBracket_eq hU.totallyBounded.isSeparable F hcont u₀ r
   have : Countable ↥D := hD_count.to_subtype
-  have heq : caratheodoryInfBracket U F u₀ r = fun a ↦ ⨅ d : ↥D, F d.1 a := by
+  have heq : caratheodoryInfBracket U F u₀ r = fun a ↦ ⨅ d : ↥D, F d.val a := by
     ext a
     rw [hinf a, sInf_image']
   rw [heq]
-  exact AEMeasurable.iInf fun d : ↥D ↦ hmeas d.1 (hD_sub d.2).1
+  exact AEMeasurable.iInf fun d : ↥D ↦ hmeas d.val (hD_sub d.property).1
 
 /-- On a compact pseudometric parameter set `U`, `caratheodorySupBracket U F u₀ r` is
 `P`-almost-everywhere measurable whenever each `F u` (`u ∈ U`) is `P`-almost-everywhere measurable
@@ -520,11 +520,11 @@ theorem aemeasurable_caratheodorySupBracket {P : Measure α} {U : Set Θ} (hU : 
   obtain ⟨D, hD_count, hD_sub, _, hsup⟩ :=
     exists_countable_subset_caratheodoryBracket_eq hU.totallyBounded.isSeparable F hcont u₀ r
   have : Countable ↥D := hD_count.to_subtype
-  have heq : caratheodorySupBracket U F u₀ r = fun a ↦ ⨆ d : ↥D, F d.1 a := by
+  have heq : caratheodorySupBracket U F u₀ r = fun a ↦ ⨆ d : ↥D, F d.val a := by
     ext a
     rw [hsup a, sSup_image']
   rw [heq]
-  exact AEMeasurable.iSup fun d : ↥D ↦ hmeas d.1 (hD_sub d.2).1
+  exact AEMeasurable.iSup fun d : ↥D ↦ hmeas d.val (hD_sub d.property).1
 
 /-- Integrability of `caratheodoryInfBracket U F u₀ r` on compact `U` at `u₀ ∈ U` and `0 < r` under
 an integrable dominating envelope `∀ u ∈ U, ∀ a, |F u a| ≤ g a`. -/
@@ -932,8 +932,8 @@ theorem exists_discontinuous_isCompact_not_isGlivenkoCantelli (P : Measure ℝ)
     · rintro ⟨u, hu, rfl⟩
       exact ⟨e ⟨u, hu⟩, hF_eq u hu⟩
     · rintro ⟨S, rfl⟩
-      refine ⟨(e.symm S).1, (e.symm S).2, ?_⟩
-      rw [hF_eq (e.symm S).1 (e.symm S).2]
+      refine ⟨(e.symm S).val, (e.symm S).property, ?_⟩
+      rw [hF_eq (e.symm S).val (e.symm S).property]
       simp
   have hF_meas : ∀ u ∈ U, Measurable (F u) := fun u hu ↦ by
     rw [hF_eq u hu]

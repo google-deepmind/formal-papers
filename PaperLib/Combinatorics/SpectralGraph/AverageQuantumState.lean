@@ -27,6 +27,11 @@ the canonical carrier `SimpleGraph.avgQuantumState` and its ancillary tensor ext
   `SimpleGraph.kroneckerAvgQuantumState`, `SimpleGraph.kroneckerAvgQuantumState_def`,
   `SimpleGraph.kroneckerAvgQuantumState_kronecker`,
   `SimpleGraph.kroneckerAvgQuantumState_apply_eq_integral`.
+
+## References
+
+* Pedro Baptista, Gabriel Coutinho, Vitor Marques, *Unexpected Averages of Mixing Matrices*,
+  arXiv:2308.16378 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +195,7 @@ theorem quantumWalk_boxProd (G : SimpleGraph V) (H : SimpleGraph W)
       adjMatrix_apply] using congrArg (fun M : Matrix W W ℂ ↦ M u v) hB.symm
   let c : ℝ × ℝ → ℂ := fun p ↦ Complex.I * (t : ℂ) * ((p.1 : ℂ) + (p.2 : ℂ))
   have hadjGH : (Complex.I * (t : ℂ)) • (G □ H).adjMatrix ℂ = ∑ p ∈ S, c p • P p := by
-    rw [adjMatrix_boxProd, kroneckerSum_eq_add, hadjG, hadjH, ← hsumE, ← hsumF]
+    rw [adjMatrix_boxProd, hadjG, hadjH, ← hsumE, ← hsumF]
     simp_rw [sum_kronecker_left, sum_kronecker_right, Matrix.smul_kronecker,
       Matrix.kronecker_smul]
     rw [← Finset.sum_add_distrib, Finset.smul_sum, Finset.sum_product]

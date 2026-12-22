@@ -53,6 +53,11 @@ matchings between $\{1, 3, \dots, 2n - 1\}$ and $n$-term arithmetic progressions
 - `Nat.coprimeUnionLB_le_card_filter_isCoprime`, `Nat.coprimeMoebiusLB_le_card_filter_isCoprime`,
   `Nat.coprimeIntervalLB_le_card_filter_isCoprime`,
   `Int.exists_perm_isCoprime_odd_add_of_threshold`
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

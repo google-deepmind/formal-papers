@@ -12,10 +12,14 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 
 import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
-import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.OpenCover
 import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
-import TauCeti.Geometry.Manifold.RegularValue.Level
+import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+import TauCeti.Geometry.Manifold.RegularValue.Level.CylindricalGraph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Graph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
@@ -45,6 +49,11 @@ plane `ℝ² \ {0}`.
   `Manifold.radialMeanCurvature`,
   `Manifold.exists_local_warpedProduct_puncturedPlane`: concrete non-flat witness on
   `ℝ² \ {0}` (`E₁(x) = ‖x‖⁻¹ • x`, `κ(x) = ‖x‖⁻¹`).
+
+## References
+
+* Muhittin Evren Aydin, Adela Mihai, Cihan Özgür, *Rectifying submanifolds of Riemannian
+  manifolds with anti-torqued axis*, arXiv:2404.16788 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -112,7 +121,7 @@ private theorem exists_connected_open_chartBall
     {n : ℕ} {F₀ : Type u} [TopologicalSpace F₀]
     [ChartedSpace (EuclideanSpace ℝ (Fin n)) F₀]
     (y₀ : F₀) {U_F : Set F₀} (hU_open : IsOpen U_F) (hy₀ : y₀ ∈ U_F) :
-    ∃ V_F : Opens F₀, y₀ ∈ V_F ∧ V_F.1 ⊆ U_F ∧ ConnectedSpace V_F := by
+    ∃ V_F : Opens F₀, y₀ ∈ V_F ∧ V_F.carrier ⊆ U_F ∧ ConnectedSpace V_F := by
   let c := chartAt (EuclideanSpace ℝ (Fin n)) y₀
   have hmem_src : y₀ ∈ c.source := mem_chart_source _ y₀
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp
@@ -121,15 +130,15 @@ private theorem exists_connected_open_chartBall
   let V_F : Opens F₀ :=
     ⟨c.source ∩ c ⁻¹' Metric.ball (c y₀) r,
       c.continuousOn.isOpen_inter_preimage c.open_source isOpen_ball⟩
-  have hsub : V_F.1 ⊆ U_F := fun y hy ↦ by
+  have hsub : V_F.carrier ⊆ U_F := fun y hy ↦ by
     simpa only [mem_inter_iff, mem_preimage, c.left_inv hy.1] using (hball hy.2).2
   let e_ball : V_F ≃ₜ Metric.ball (c y₀) r :=
-    { toFun := fun y ↦ ⟨c y.1, y.2.2⟩
-      invFun := fun z ↦ ⟨c.symm z.1, c.map_target (hball z.2).1, by
-        change c (c.symm z.1) ∈ Metric.ball (c y₀) r
-        rw [c.right_inv (hball z.2).1]; exact z.2⟩
-      left_inv := fun y ↦ Subtype.ext (c.left_inv y.2.1)
-      right_inv := fun z ↦ Subtype.ext (c.right_inv (hball z.2).1)
+    { toFun := fun y ↦ ⟨c y.val, y.property.2⟩
+      invFun := fun z ↦ ⟨c.symm z.val, c.map_target (hball z.property).1, by
+        change c (c.symm z.val) ∈ Metric.ball (c y₀) r
+        rw [c.right_inv (hball z.property).1]; exact z.property⟩
+      left_inv := fun y ↦ Subtype.ext (c.left_inv y.property.1)
+      right_inv := fun z ↦ Subtype.ext (c.right_inv (hball z.property).1)
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         exact continuousOn_iff_continuous_domRestrict.mp (c.continuousOn.mono fun _ hy ↦ hy.1)
@@ -194,7 +203,7 @@ private theorem exists_local_potential_of_unit_umbilic
     {κ : M → ℝ}
     (hE₁_cov : ∀ x ∈ W₀, ∀ u : TangentSpace I x,
       leviCivitaConnection I M E₁ x u = κ x • (u - inner ℝ u (E₁ x) • E₁ x)) :
-    ∃ (U₀ : Opens M) (s : M → ℝ), p₀ ∈ U₀ ∧ U₀.1 ⊆ W₀ ∧ ContMDiff I 𝓘(ℝ) ∞ s ∧ s p₀ = 0 ∧
+    ∃ (U₀ : Opens M) (s : M → ℝ), p₀ ∈ U₀ ∧ U₀.carrier ⊆ W₀ ∧ ContMDiff I 𝓘(ℝ) ∞ s ∧ s p₀ = 0 ∧
       ∀ y ∈ U₀, ∀ v : TangentSpace I y, mvfderiv I s y v = inner ℝ (E₁ y) v := by
   let _ : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
   let η : RoughForm I M ℝ 1 := fun y ↦
@@ -233,7 +242,7 @@ private theorem exists_zeroLevelSlice_structure [I.Boundaryless]
       (_ : IsContMDiffRiemannianBundle (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
         (fun y : F₀ ↦ TangentSpace (𝓡 n) y))
       (ι : F₀ → M) (e0 : {x : M // b x = 0} ≃ F₀),
-      (∀ y : F₀, ι y = (e0.symm y).1) ∧
+      (∀ y : F₀, ι y = (e0.symm y).val) ∧
       ContMDiff (𝓡 n) I ∞ ι ∧
       (∀ (y : F₀) (w₁ w₂ : TangentSpace (𝓡 n) y),
         inner ℝ w₁ w₂ = inner ℝ (mfderiv (𝓡 n) I ι y w₁) (mfderiv (𝓡 n) I ι y w₂)) ∧
@@ -250,24 +259,26 @@ private theorem exists_zeroLevelSlice_structure [I.Boundaryless]
   let eWrap : ZeroLevelSlice b ≃ₜ N₀ := zeroLevelSliceHomeomorph b
   let _ : ChartedSpace (EuclideanSpace ℝ (Fin n)) (ZeroLevelSlice b) :=
     let _ := cs₀
-    let _ := Φ_euc.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-    let _ := ChartedSpace.comp (EuclideanSpace ℝ (Fin n)) (Fin n → ℝ) N₀
+    let _ := Φ_euc.toHomeomorph.chartedSpaceComp N₀
     eWrap.pullbackChartedSpace
   have hManN : IsManifold (𝓡 n) ∞ (ZeroLevelSlice b) := by
     let _ := cs₀; have _ : IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ N₀ := him₀
-    let _ := Φ_euc.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-    let _ := ChartedSpace.comp (EuclideanSpace ℝ (Fin n)) (Fin n → ℝ) N₀
+    let _ := Φ_euc.toHomeomorph.chartedSpaceComp N₀
     have _ : IsManifold (𝓡 n) ∞ N₀ := Φ_euc.isManifold_chartedSpaceComp N₀
     exact eWrap.pullback_isManifold (𝓡 n) ∞
   have hchart_lin : ∀ p : N₀, ∀ᶠ q in 𝓝 p,
       chartAt (EuclideanSpace ℝ (Fin n)) (eWrap.symm p) (eWrap.symm q) =
-        L_euc (@chartAt (Fin n → ℝ) _ N₀ _ cs₀ p q) := fun _ ↦ Eventually.of_forall fun _ ↦ rfl
+        L_euc (@chartAt (Fin n → ℝ) _ N₀ _ cs₀ p q) := fun p ↦ Eventually.of_forall fun q ↦ by
+    let _ := Φ_euc.toHomeomorph.chartedSpaceComp N₀
+    rw [Homeomorph.pullbackChartedSpace_chartAt, Homeomorph.transOpenPartialHomeomorph_apply,
+      Homeomorph.apply_symm_apply, Homeomorph.chartAt_chartedSpaceComp]
+    rfl
   let toSlice := let _ := cs₀; Homeomorph.toDiffeomorphOfChartAt eWrap.symm L_euc hchart_lin ∞
-  let ι : ZeroLevelSlice b → M := fun y ↦ y.toSubtype.1
+  let ι : ZeroLevelSlice b → M := fun y ↦ y.toSubtype.val
   have hι_eq : ι = (Subtype.val : N₀ → M) ∘ toSlice.symm := funext fun y ↦ by
     have hto : toSlice.toHomeomorph = eWrap.symm := by
       let _ := cs₀; exact eWrap.symm.toHomeomorph_toDiffeomorphOfChartAt L_euc hchart_lin ∞
-    change y.toSubtype.1 = (toSlice.toHomeomorph.symm y).1; rw [hto]; rfl
+    change y.toSubtype.val = (toSlice.toHomeomorph.symm y).val; rw [hto]; rfl
   have hι_sm : ContMDiff (𝓡 n) I ∞ ι := by
     let _ := cs₀; rw [hι_eq]
     exact (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hb_sm x)
@@ -462,7 +473,7 @@ private theorem exists_zero_slice_of_unit_umbilic
       (_ : IsContMDiffRiemannianBundle (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
         (fun y : F₀ ↦ TangentSpace (𝓡 n) y))
       (ι : F₀ → M) (π_F : ∀ x : M, x ∈ U₀ → s x = 0 → F₀) (y₀ : F₀),
-      p₀ ∈ U₀ ∧ U₀.1 ⊆ W₀ ∧ ContMDiff I 𝓘(ℝ) ∞ s ∧ s p₀ = 0 ∧
+      p₀ ∈ U₀ ∧ U₀.carrier ⊆ W₀ ∧ ContMDiff I 𝓘(ℝ) ∞ s ∧ s p₀ = 0 ∧
       (∀ y ∈ U₀, ∀ v : TangentSpace I y, mvfderiv I s y v = inner ℝ (E₁ y) v) ∧
       ι y₀ = p₀ ∧ ContMDiff (𝓡 n) I ∞ ι ∧ (∀ y : F₀, ι y ∈ U₀ ∧ s (ι y) = 0) ∧
       (∀ (x : M) (hx : x ∈ U₀) (hsx : s x = 0), ι (π_F x hx hsx) = x) ∧
@@ -476,14 +487,14 @@ private theorem exists_zero_slice_of_unit_umbilic
   let gU₀ := contMDiffRiemannianMetricOpen (I := I) (n := ∞) U₀
   let M₀ := WithMetric gU₀
   let _ : T2Space M₀ := (WithMetric.homeomorph gU₀).symm.t2Space
-  let s_U : M₀ → ℝ := fun x ↦ s x.ofWithMetric.1
+  let s_U : M₀ → ℝ := fun x ↦ s x.ofWithMetric.val
   have hs_U_sm : ContMDiff I 𝓘(ℝ) ∞ s_U :=
-    hs_sm.comp ((contMDiff_subtype_val (n := ∞)).comp WithMetric.contMDiff_ofWithMetric)
+    hs_sm.comp ((contMDiff_subtypeVal (n := ∞)).comp WithMetric.contMDiff_ofWithMetric)
   have hreg : IsRegularValue I 𝓘(ℝ) s_U 0 := by
     rw [isRegularValue_iff]; intro x _; rw [isRegularPoint_iff_mvfderiv_ne_zero]; intro h0
-    let y : M := x.ofWithMetric.1
-    have hyU₀ : y ∈ U₀ := x.ofWithMetric.2
-    let v₀ := (tangentSpaceOpenEquiv (I := I) x.ofWithMetric).symm (E₁ x.ofWithMetric.1)
+    let y : M := x.ofWithMetric.val
+    have hyU₀ : y ∈ U₀ := x.ofWithMetric.property
+    let v₀ := (tangentSpaceOpenEquiv (I := I) x.ofWithMetric).symm (E₁ x.ofWithMetric.val)
     let u := mfderiv I I (WithMetric.toWithMetric gU₀) x.ofWithMetric v₀
     have hmu : mfderiv I I WithMetric.ofWithMetric x u = v₀ := by
       have hx : x = WithMetric.toWithMetric gU₀ x.ofWithMetric := rfl
@@ -491,26 +502,26 @@ private theorem exists_zero_slice_of_unit_umbilic
     have hmv : mvfderiv I s_U x u = 1 := by
       change mvfderiv I ((s ∘ Subtype.val) ∘ WithMetric.ofWithMetric) x u = 1
       rw [WithMetric.mvfderiv_comp_ofWithMetric_apply, hmu]
-      have hs_val := hs_sm.mdifferentiable (by simp) x.ofWithMetric.1
-      have hsub := (contMDiff_subtype_val (I := I) (U := U₀) (n := ∞)).mdifferentiable
+      have hs_val := hs_sm.mdifferentiable (by simp) x.ofWithMetric.val
+      have hsub := (contMDiff_subtypeVal (I := I) (U := U₀) (n := ∞)).mdifferentiable
         (by simp) x.ofWithMetric
       change mvfderiv I (s ∘ Subtype.val) x.ofWithMetric v₀ = 1
       rw [mvfderiv_comp_apply x.ofWithMetric hs_val hsub v₀, mfderiv_subtype_val]
       simp only [v₀, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
-      rw [hs_deriv _ x.ofWithMetric.2 _, real_inner_self_eq_norm_sq,
-        hE₁_norm _ (hU₀W₀ x.ofWithMetric.2), one_pow]
+      rw [hs_deriv _ x.ofWithMetric.property _, real_inner_self_eq_norm_sq,
+        hE₁_norm _ (hU₀W₀ x.ofWithMetric.property), one_pow]
     have hz : mvfderiv I s_U x u = 0 := by rw [h0, zero_apply]
     linarith
   obtain ⟨F₀, _, _, hT2F₀, hManF₀, _, _, ι₀, e₀, hι₀_val, hι₀_sm, hι₀_inner, hliftF₀⟩ :=
     exists_zeroLevelSlice_structure hdim hs_U_sm hreg
-  let ι : F₀ → M := fun y ↦ (ι₀ y).ofWithMetric.1
+  let ι : F₀ → M := fun y ↦ (ι₀ y).ofWithMetric.val
   have hι_sm : ContMDiff (𝓡 n) I ∞ ι :=
-    ((contMDiff_subtype_val (n := ∞)).comp WithMetric.contMDiff_ofWithMetric).comp hι₀_sm
+    ((contMDiff_subtypeVal (n := ∞)).comp WithMetric.contMDiff_ofWithMetric).comp hι₀_sm
   have hι_inner : ∀ (y : F₀) (w₁ w₂ : TangentSpace (𝓡 n) y),
       inner ℝ w₁ w₂ = inner ℝ (mfderiv (𝓡 n) I ι y w₁) (mfderiv (𝓡 n) I ι y w₂) := by
     intro y w₁ w₂
     rw [hι₀_inner y w₁ w₂, WithMetric.inner_def, contMDiffRiemannianMetricOpen_inner]
-    have hsub := (contMDiff_subtype_val (I := I) (U := U₀) (n := ∞)).mdifferentiable (by simp)
+    have hsub := (contMDiff_subtypeVal (I := I) (U := U₀) (n := ∞)).mdifferentiable (by simp)
       (ι₀ y).ofWithMetric
     have hof := (WithMetric.contMDiff_ofWithMetric (k := ∞)).mdifferentiable (by simp) (ι₀ y)
     have hι₀ := hι₀_sm.mdifferentiable (by simp) y
@@ -524,19 +535,21 @@ private theorem exists_zero_slice_of_unit_umbilic
   let π_F : ∀ x : M, x ∈ U₀ → s x = 0 → F₀ := fun x hx hsx ↦
     e₀ ⟨WithMetric.toWithMetric gU₀ ⟨x, hx⟩, hsx⟩
   have hι_π : ∀ (x : M) (hx : x ∈ U₀) (hsx : s x = 0), ι (π_F x hx hsx) = x := fun x hx hsx ↦ by
-    change (ι₀ (e₀ ⟨WithMetric.toWithMetric gU₀ ⟨x, hx⟩, hsx⟩)).ofWithMetric.1 = x
+    change (ι₀ (e₀ ⟨WithMetric.toWithMetric gU₀ ⟨x, hx⟩, hsx⟩)).ofWithMetric.val = x
     rw [hι₀_val, Equiv.symm_apply_apply]
   have hπ_ι : ∀ (y : F₀) (hx : ι y ∈ U₀) (hsx : s (ι y) = 0), π_F (ι y) hx hsx = y :=
     fun y hx hsx ↦ e₀.symm.injective <| Subtype.ext <| by rw [Equiv.symm_apply_apply, ← hι₀_val y]
   have hlift : ∀ {X : Type u} [TopologicalSpace X] [ChartedSpace H X] (f : X → F₀),
       ContMDiff I I ∞ (ι ∘ f) → ContMDiff I (𝓡 n) ∞ f := fun {X} _ _ f hf ↦ by
     refine hliftF₀ f ?_
-    rw [show ι₀ ∘ f = fun x ↦ WithMetric.toWithMetric gU₀ ⟨(ι ∘ f) x, (ι₀ (f x)).ofWithMetric.2⟩
+    rw [show ι₀ ∘ f =
+      fun x ↦ WithMetric.toWithMetric gU₀ ⟨(ι ∘ f) x, (ι₀ (f x)).ofWithMetric.property⟩
       from rfl]
     exact WithMetric.contMDiff_toWithMetric.comp ((ContMDiff.subtypeVal_comp_iff U₀ _).mp hf)
   exact ⟨U₀, s, F₀, inferInstance, inferInstance, hT2F₀, hManF₀, inferInstance, inferInstance,
     ι, π_F, π_F p₀ hp₀U₀ hs_p₀, hp₀U₀, hU₀W₀, hs_sm, hs_p₀, hs_deriv, hι_π p₀ hp₀U₀ hs_p₀, hι_sm,
-    fun y ↦ ⟨(ι₀ y).ofWithMetric.2, by change s_U (ι₀ y) = 0; rw [hι₀_val]; exact (e₀.symm y).2⟩,
+    fun y ↦ ⟨(ι₀ y).ofWithMetric.property, by
+      change s_U (ι₀ y) = 0; rw [hι₀_val]; exact (e₀.symm y).property⟩,
     hι_π, hπ_ι, hι_inner, hlift⟩
 
 private theorem exists_flow_chart_diffeo
@@ -554,26 +567,26 @@ private theorem exists_flow_chart_diffeo
         (fun y : N ↦ TangentSpace (𝓡 n) y))
       (W : Opens M) (U₁ : Set M) (ε₀ : ℝ)
       (Ψ₀ : ((⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ) × N) ≃ₘ^∞⟮𝓘(ℝ, ℝ).prod (𝓡 n), I⟯ W),
-      p₀ ∈ W ∧ W.1 ⊆ W₀ ∧ IsOpen U₁ ∧ p₀ ∈ U₁ ∧ 0 < ε₀ ∧
+      p₀ ∈ W ∧ W.carrier ⊆ W₀ ∧ IsOpen U₁ ∧ p₀ ∈ U₁ ∧ 0 < ε₀ ∧
       (∀ t ∈ Ioo a b, t ∈ Ioo (-ε₀) ε₀) ∧
       (∀ t ∈ Ioo (-ε₀) ε₀, ∀ x ∈ U₁, (t, x) ∈ flowDomain E₁) ∧
       ContMDiffOn (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ flowOf E₁ p.1 p.2)
         (Ioo (-ε₀) ε₀ ×ˢ U₁) ∧
-      (∃ y₀ : N, (Ψ₀ (⟨0, ha, hb⟩, y₀)).1 = p₀) ∧
-      (∀ y : N, (Ψ₀ (⟨0, ha, hb⟩, y)).1 ∈ U₁) ∧
+      (∃ y₀ : N, (Ψ₀ (⟨0, ha, hb⟩, y₀)).val = p₀) ∧
+      (∀ y : N, (Ψ₀ (⟨0, ha, hb⟩, y)).val ∈ U₁) ∧
       (∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N),
-        (Ψ₀ (t, y)).1 = flowOf E₁ t.1 (Ψ₀ (⟨0, ha, hb⟩, y)).1) ∧
+        (Ψ₀ (t, y)).val = flowOf E₁ t.val (Ψ₀ (⟨0, ha, hb⟩, y)).val) ∧
       (∀ (y : N) (w₁ w₂ : TangentSpace (𝓡 n) y),
         gN.inner y w₁ w₂ =
-          inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).1) y w₁)
-            (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).1) y w₂)) ∧
+          inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).val) y w₁)
+            (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).val) y w₂)) ∧
       (∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N) (s₁ : TangentSpace 𝓘(ℝ, ℝ) t),
         mfderiv (𝓘(ℝ, ℝ).prod (𝓡 n)) I (Subtype.val ∘ Ψ₀) (t, y)
             ((tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := 𝓡 n) (t, y)).symm (s₁, 0)) =
-          (tangentSpaceCastModel 𝓘(ℝ, ℝ) t s₁) • E₁ (Ψ₀ (t, y)).1) ∧
+          (tangentSpaceCastModel 𝓘(ℝ, ℝ) t s₁) • E₁ (Ψ₀ (t, y)).val) ∧
       (∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N) (w : TangentSpace (𝓡 n) y),
-        inner ℝ (E₁ (Ψ₀ (t, y)).1)
-          (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w) = 0) := by
+        inner ℝ (E₁ (Ψ₀ (t, y)).val)
+          (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w) = 0) := by
   classical
   obtain ⟨U₀, s, F₀, _, _, hT2F₀, hManF₀, _, _, ι, π_F, y₀_F, hp₀U₀, hU₀W₀, hs_sm, hs_p₀,
       hs_deriv, hι_y₀, hι_sm, hι_prop, hι_π, hπ_ι, hι_inner, hliftF₀⟩ :=
@@ -583,9 +596,9 @@ private theorem exists_flow_chart_diffeo
   have hflow_on : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I (⊤ : ℕ∞)
       (fun p : ℝ × M ↦ flowOf E₁ p.1 p.2) (flowDomain E₁) :=
     contMDiffOn_flowOf (n := (⊤ : ℕ∞)) (by norm_num) hE₁_sm
-  have h0p₀_dom : ((0 : ℝ), p₀) ∈ flowDomain E₁ := mem_flowDomain_zero hE₁_1 p₀
+  have h0p₀_dom : ((0 : ℝ), p₀) ∈ flowDomain E₁ := mem_flowDomain_zero (hE₁_1 p₀)
   have hmem_nhds :
-      flowDomain E₁ ∩ (fun p : ℝ × M ↦ flowOf E₁ p.1 p.2) ⁻¹' U₀.1 ∈ 𝓝 ((0 : ℝ), p₀) :=
+      flowDomain E₁ ∩ (fun p : ℝ × M ↦ flowOf E₁ p.1 p.2) ⁻¹' U₀.carrier ∈ 𝓝 ((0 : ℝ), p₀) :=
     inter_mem (hdom_open.mem_nhds h0p₀_dom)
       ((hflow_on.continuousOn.continuousAt (hdom_open.mem_nhds h0p₀_dom)).preimage_mem_nhds
         (U₀.isOpen.mem_nhds (by simpa [flowOf_zero] using hp₀U₀)))
@@ -596,10 +609,10 @@ private theorem exists_flow_chart_diffeo
   have hIoo_dom : ∀ t ∈ Ioo (-ε₀) ε₀, ∀ x ∈ U₁, (t, x) ∈ flowDomain E₁ := fun t ht x hx ↦
     (hBA₁ (mk_mem_prod (hε₀_ball (by simpa only [Real.ball_eq_Ioo, zero_sub, zero_add] using ht))
       (hU₁_sub hx))).1
-  have hU₁_U₀ : U₁ ⊆ U₀.1 := fun x hx ↦ by
+  have hU₁_U₀ : U₁ ⊆ U₀.carrier := fun x hx ↦ by
     simpa only [mem_preimage, flowOf_zero] using
       (hBA₁ (mk_mem_prod (hε₀_ball (mem_ball_self hε₀_pos)) (hU₁_sub hx))).2
-  have hflow_U₀ : ∀ t ∈ Ioo (-ε₀) ε₀, ∀ x ∈ U₁, flowOf E₁ t x ∈ U₀.1 := fun t ht x hx ↦
+  have hflow_U₀ : ∀ t ∈ Ioo (-ε₀) ε₀, ∀ x ∈ U₁, flowOf E₁ t x ∈ U₀.carrier := fun t ht x hx ↦
     (hBA₁ (mk_mem_prod (hε₀_ball (by simpa only [Real.ball_eq_Ioo, zero_sub, zero_add] using ht))
       (hU₁_sub hx))).2
   have hΦ_on : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I ∞
@@ -626,22 +639,22 @@ private theorem exists_flow_chart_diffeo
   have hneg : ∀ {r ε' : ℝ}, r ∈ Ioo (-ε') ε' → -r ∈ Ioo (-ε') ε' := fun hr ↦
     ⟨neg_lt_neg hr.2, neg_lt.mp hr.1⟩
   let proj₀ : U_dom → F₀ := fun x ↦
-    π_F (flowOf E₁ (-s x.1) x.1) (hflow_U₀ (-s x.1) (hneg x.2.2) x.1 x.2.1)
-      (by rw [hs_flow x.1 x.2.1 (-s x.1) (hneg x.2.2), add_neg_cancel])
-  have hι_proj₀ : ∀ x : U_dom, ι (proj₀ x) = flowOf E₁ (-s x.1) x.1 := fun x ↦ hι_π _ _ _
+    π_F (flowOf E₁ (-s x.val) x.val) (hflow_U₀ (-s x.val) (hneg x.property.2) x.val x.property.1)
+      (by rw [hs_flow x.val x.property.1 (-s x.val) (hneg x.property.2), add_neg_cancel])
+  have hι_proj₀ : ∀ x : U_dom, ι (proj₀ x) = flowOf E₁ (-s x.val) x.val := fun x ↦ hι_π _ _ _
   have hproj₀_sm : ContMDiff I (𝓡 n) ∞ proj₀ := hliftF₀ proj₀ <| by
-    rw [show ι ∘ proj₀ = fun x : U_dom ↦ flowOf E₁ (-s x.1) x.1 from funext hι_proj₀]
+    rw [show ι ∘ proj₀ = fun x : U_dom ↦ flowOf E₁ (-s x.val) x.val from funext hι_proj₀]
     exact hΦ_on.comp_contMDiff
-      ((hs_sm.comp (contMDiff_subtype_val (n := ∞))).neg.prodMk (contMDiff_subtype_val (n := ∞)))
-      fun x ↦ ⟨hneg x.2.2, x.2.1⟩
+      ((hs_sm.comp (contMDiff_subtypeVal (n := ∞))).neg.prodMk (contMDiff_subtypeVal (n := ∞)))
+      fun x ↦ ⟨hneg x.property.2, x.property.1⟩
   let G : F₀ × ℝ → M := fun q ↦ flowOf E₁ q.2 (ι q.1)
   have hG_at : ContMDiffAt ((𝓡 n).prod 𝓘(ℝ)) I ∞ G (y₀_F, (0 : ℝ)) :=
     (hΦ_on.contMDiffAt ((isOpen_Ioo.prod hU₁_open).mem_nhds
       ⟨⟨neg_lt_zero.mpr hε₀_pos, hε₀_pos⟩, by change ι y₀_F ∈ U₁; rwa [hι_y₀]⟩)).comp
       (y₀_F, 0) (contMDiffAt_snd.prodMk (hι_sm.contMDiffAt.comp (y₀_F, (0 : ℝ)) contMDiffAt_fst))
-  have hG_nhds : G ⁻¹' U_dom.1 ∩ ((ι ⁻¹' U₁) ×ˢ Ioo (-ε₀) ε₀) ∈ 𝓝 (y₀_F, (0 : ℝ)) := by
+  have hG_nhds : G ⁻¹' U_dom.carrier ∩ ((ι ⁻¹' U₁) ×ˢ Ioo (-ε₀) ε₀) ∈ 𝓝 (y₀_F, (0 : ℝ)) := by
     refine inter_mem (hG_at.continuousAt.preimage_mem_nhds (U_dom.isOpen.mem_nhds ?_)) ?_
-    · change G (y₀_F, (0 : ℝ)) ∈ U_dom.1
+    · change G (y₀_F, (0 : ℝ)) ∈ U_dom.carrier
       rw [show G (y₀_F, (0 : ℝ)) = p₀ by simp only [G, hι_y₀, flowOf_zero]]; exact hp₀_dom
     · rw [nhds_prod_eq]
       exact Filter.prod_mem_prod ((hU₁_open.preimage hι_sm.continuous).mem_nhds
@@ -667,13 +680,13 @@ private theorem exists_flow_chart_diffeo
   have ha : a < 0 := neg_lt_zero.mpr hε_pos
   have hb : 0 < b := hε_pos
   let _ : ConnectedSpace (↥V_F) := hConn_VF
-  let W_sub_dom : Set U_dom := {x : U_dom | s x.1 ∈ Ioo a b ∧ proj₀ x ∈ V_F.1}
+  let W_sub_dom : Set U_dom := {x : U_dom | s x.val ∈ Ioo a b ∧ proj₀ x ∈ V_F.carrier}
   have hW_sub_open : IsOpen W_sub_dom :=
-    (isOpen_Ioo.preimage (hs_sm.continuous.comp continuous_subtype_val)).inter
+    (isOpen_Ioo.preimage (hs_sm.continuous.comp continuous_subtypeVal)).inter
       (V_F.isOpen.preimage hproj₀_sm.continuous)
   let W : Opens M :=
     ⟨Subtype.val '' W_sub_dom, U_dom.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ hW_sub_open⟩
-  have hWW₀ : W.1 ⊆ W₀ := fun x ⟨x', _, hx'⟩ ↦ hx' ▸ hU₀W₀ (hU₁_U₀ x'.2.1)
+  have hWW₀ : W.carrier ⊆ W₀ := fun x ⟨x', _, hx'⟩ ↦ hx' ▸ hU₀W₀ (hU₁_U₀ x'.property.1)
   have hπ_eq : ∀ (x : M) (hx : x ∈ U₀) (hsx : s x = 0) (y : M) (hy : y ∈ U₀) (hsy : s y = 0),
       x = y → π_F x hx hsx = π_F y hy hsy := by rintro x hx hsx y hy hsy rfl; rfl
   have hp₀W : p₀ ∈ W := ⟨⟨p₀, hp₀_dom⟩,
@@ -686,42 +699,44 @@ private theorem exists_flow_chart_diffeo
   have hIoo_le : ∀ t ∈ Ioo a b, t ∈ Ioo (-ε₀) ε₀ := fun _ ht ↦
     ⟨by linarith [ht.1, hε_le], by linarith [ht.2, hε_le]⟩
   let J : Opens ℝ := ⟨Set.Ioo a b, isOpen_Ioo⟩
-  let Ψ_M : J × ↥V_F → M := fun q ↦ flowOf E₁ q.1.1 (ι q.2.1)
-  have hΨ_M_dom : ∀ q : J × ↥V_F, Ψ_M q ∈ U_dom := fun ⟨t, y⟩ ↦ hG_dom y.1 (hVF_sub y.2) t.1 t.2
-  have hs_Ψ_M : ∀ q : J × ↥V_F, s (Ψ_M q) = q.1.1 := fun ⟨t, y⟩ ↦ by
-    change s (flowOf E₁ t.1 (ι y.1)) = t.1
-    rw [hs_flow (ι y.1) (hUF_U₁ y.1 (hVF_sub y.2)) t.1 (hIoo_le t.1 t.2),
-      (hι_prop y.1).2, zero_add]
-  have hproj_Ψ_M : ∀ q : J × ↥V_F, proj₀ ⟨Ψ_M q, hΨ_M_dom q⟩ = q.2.1 := fun ⟨t, y⟩ ↦ by
-    have hfl : flowOf E₁ (-s (Ψ_M (t, y))) (Ψ_M (t, y)) = ι y.1 := by
-      change flowOf E₁ (-s (Ψ_M (t, y))) (flowOf E₁ t.1 (ι y.1)) = ι y.1
+  let Ψ_M : J × ↥V_F → M := fun q ↦ flowOf E₁ q.1.val (ι q.2.val)
+  have hΨ_M_dom : ∀ q : J × ↥V_F, Ψ_M q ∈ U_dom :=
+    fun ⟨t, y⟩ ↦ hG_dom y.val (hVF_sub y.property) t.val t.property
+  have hs_Ψ_M : ∀ q : J × ↥V_F, s (Ψ_M q) = q.1.val := fun ⟨t, y⟩ ↦ by
+    change s (flowOf E₁ t.val (ι y.val)) = t.val
+    rw [hs_flow (ι y.val) (hUF_U₁ y.val (hVF_sub y.property)) t.val (hIoo_le t.val t.property),
+      (hι_prop y.val).2, zero_add]
+  have hproj_Ψ_M : ∀ q : J × ↥V_F, proj₀ ⟨Ψ_M q, hΨ_M_dom q⟩ = q.2.val := fun ⟨t, y⟩ ↦ by
+    have hfl : flowOf E₁ (-s (Ψ_M (t, y))) (Ψ_M (t, y)) = ι y.val := by
+      change flowOf E₁ (-s (Ψ_M (t, y))) (flowOf E₁ t.val (ι y.val)) = ι y.val
       rw [hs_Ψ_M (t, y)]
       exact flowOf_neg_flowOf hE₁_1
-        (hIoo_dom t.1 (hIoo_le t.1 t.2) (ι y.1) (hUF_U₁ y.1 (hVF_sub y.2)))
-    rw [← hπ_ι y.1 (hι_prop y.1).1 (hι_prop y.1).2]
+        (hIoo_dom t.val (hIoo_le t.val t.property) (ι y.val) (hUF_U₁ y.val (hVF_sub y.property)))
+    rw [← hπ_ι y.val (hι_prop y.val).1 (hι_prop y.val).2]
     exact hπ_eq _ _ _ _ _ _ hfl
-  have hΨ_M_W : ∀ q : J × ↥V_F, Ψ_M q ∈ W.1 := fun q ↦
-    ⟨⟨Ψ_M q, hΨ_M_dom q⟩, ⟨by rw [hs_Ψ_M]; exact q.1.2, by rw [hproj_Ψ_M]; exact q.2.2⟩, rfl⟩
+  have hΨ_M_W : ∀ q : J × ↥V_F, Ψ_M q ∈ W.carrier := fun q ↦
+    ⟨⟨Ψ_M q, hΨ_M_dom q⟩, ⟨by rw [hs_Ψ_M]; exact q.1.property,
+      by rw [hproj_Ψ_M]; exact q.2.property⟩, rfl⟩
   let Ψ_to : J × ↥V_F → W := fun q ↦ ⟨Ψ_M q, hΨ_M_W q⟩
   let Θ_to : W → J × ↥V_F := fun x ↦
-    (⟨s x.1, by obtain ⟨x', hx', hx'eq⟩ := x.2; rw [← hx'eq]; exact hx'.1⟩,
-     ⟨proj₀ ⟨x.1, by obtain ⟨x', _, hx'⟩ := x.2; exact hx' ▸ x'.2⟩, by
-       obtain ⟨x', hx', hx'eq⟩ := x.2
-       have hx_eq : (⟨x.1, hx'eq ▸ x'.2⟩ : U_dom) = x' := Subtype.ext hx'eq.symm
+    (⟨s x.val, by obtain ⟨x', hx', hx'eq⟩ := x.property; rw [← hx'eq]; exact hx'.1⟩,
+     ⟨proj₀ ⟨x.val, by obtain ⟨x', _, hx'⟩ := x.property; exact hx' ▸ x'.property⟩, by
+       obtain ⟨x', hx', hx'eq⟩ := x.property
+       have hx_eq : (⟨x.val, hx'eq ▸ x'.property⟩ : U_dom) = x' := Subtype.ext hx'eq.symm
        rw [hx_eq]; exact hx'.2⟩)
   have hΨ_to_sm : ContMDiff (𝓘(ℝ, ℝ).prod (𝓡 n)) I ∞ Ψ_to := by
     rw [← ContMDiff.subtypeVal_comp_iff W]
     exact hΦ_on.comp_contMDiff
-      ((contMDiff_subtype_val (n := ∞)).comp contMDiff_fst |>.prodMk
-        ((hι_sm.comp (contMDiff_subtype_val (n := ∞))).comp contMDiff_snd))
-      fun ⟨t, y⟩ ↦ ⟨hIoo_le t.1 t.2, hUF_U₁ y.1 (hVF_sub y.2)⟩
+      ((contMDiff_subtypeVal (n := ∞)).comp contMDiff_fst |>.prodMk
+        ((hι_sm.comp (contMDiff_subtypeVal (n := ∞))).comp contMDiff_snd))
+      fun ⟨t, y⟩ ↦ ⟨hIoo_le t.val t.property, hUF_U₁ y.val (hVF_sub y.property)⟩
   have hΘ_to_sm : ContMDiff I (𝓘(ℝ, ℝ).prod (𝓡 n)) ∞ Θ_to := by
     refine ContMDiff.prodMk ?_ ?_
-    · rw [← ContMDiff.subtypeVal_comp_iff J]; exact hs_sm.comp (contMDiff_subtype_val (n := ∞))
+    · rw [← ContMDiff.subtypeVal_comp_iff J]; exact hs_sm.comp (contMDiff_subtypeVal (n := ∞))
     · rw [← ContMDiff.subtypeVal_comp_iff V_F]
-      have hinc : ContMDiff I I ∞ (fun x : W ↦ (⟨x.1, by
-          obtain ⟨x', _, hx'⟩ := x.2; exact hx' ▸ x'.2⟩ : U_dom)) := by
-        rw [← ContMDiff.subtypeVal_comp_iff U_dom]; exact contMDiff_subtype_val
+      have hinc : ContMDiff I I ∞ (fun x : W ↦ (⟨x.val, by
+          obtain ⟨x', _, hx'⟩ := x.property; exact hx' ▸ x'.property⟩ : U_dom)) := by
+        rw [← ContMDiff.subtypeVal_comp_iff U_dom]; exact contMDiff_subtypeVal
       exact hproj₀_sm.comp hinc
   let Ψ₀ : (J × ↥V_F) ≃ₘ^∞⟮𝓘(ℝ, ℝ).prod (𝓡 n), I⟯ W :=
     { toFun := Ψ_to
@@ -729,46 +744,46 @@ private theorem exists_flow_chart_diffeo
       left_inv := fun ⟨t, y⟩ ↦ Prod.ext (Subtype.ext (hs_Ψ_M (t, y)))
         (Subtype.ext (hproj_Ψ_M (t, y)))
       right_inv := fun x ↦ Subtype.ext <| by
-        have hx_dom : x.1 ∈ U_dom := by obtain ⟨x', _, hx'⟩ := x.2; exact hx' ▸ x'.2
-        change flowOf E₁ (s x.1) (ι (proj₀ ⟨x.1, hx_dom⟩)) = x.1
-        rw [hι_proj₀ ⟨x.1, hx_dom⟩]
-        have h := flowOf_neg_flowOf hE₁_1 (hIoo_dom (-s x.1) (hneg hx_dom.2) x.1 hx_dom.1)
+        have hx_dom : x.val ∈ U_dom := by obtain ⟨x', _, hx'⟩ := x.property; exact hx' ▸ x'.property
+        change flowOf E₁ (s x.val) (ι (proj₀ ⟨x.val, hx_dom⟩)) = x.val
+        rw [hι_proj₀ ⟨x.val, hx_dom⟩]
+        have h := flowOf_neg_flowOf hE₁_1 (hIoo_dom (-s x.val) (hneg hx_dom.2) x.val hx_dom.1)
         simpa only [neg_neg] using h
       contMDiff_toFun := hΨ_to_sm
       contMDiff_invFun := hΘ_to_sm }
-  have hΨ_zero : ∀ y : ↥V_F, (Ψ₀ (⟨0, ha, hb⟩, y)).1 = ι y.1 := fun _ ↦ flowOf_zero E₁ _
+  have hΨ_zero : ∀ y : ↥V_F, (Ψ₀ (⟨0, ha, hb⟩, y)).val = ι y.val := fun _ ↦ flowOf_zero E₁ _
   have hΨ_M_sm : ContMDiff (𝓘(ℝ, ℝ).prod (𝓡 n)) I ∞ Ψ_M :=
-    (contMDiff_subtype_val (n := ∞)).comp hΨ_to_sm
+    (contMDiff_subtypeVal (n := ∞)).comp hΨ_to_sm
   let gN := contMDiffRiemannianMetricOpen (I := 𝓡 n) (n := ∞) V_F
   refine ⟨a, b, ha, hb, ↥V_F, inferInstance, inferInstance, inferInstance, hConn_VF, inferInstance,
     gN, W, U₁, ε₀, Ψ₀, hp₀W, hWW₀, hU₁_open, hp₀_U₁, hε₀_pos, hIoo_le, hIoo_dom, hΦ_on,
     ⟨⟨y₀_F, hy₀_VF⟩, by rw [hΨ_zero, hι_y₀]⟩,
-    fun y ↦ by rw [hΨ_zero]; exact hUF_U₁ y.1 (hVF_sub y.2),
+    fun y ↦ by rw [hΨ_zero]; exact hUF_U₁ y.val (hVF_sub y.property),
     fun t y ↦ by rw [hΨ_zero]; rfl, ?_, ?_, ?_⟩
   · intro y w₁ w₂
     rw [contMDiffRiemannianMetricOpen_inner]
-    have h_g (a b : TangentSpace (𝓡 n) y.1) :
-        (RiemannianBundle.g (E := fun x : F₀ ↦ TangentSpace (𝓡 n) x)).inner y.1 a b =
+    have h_g (a b : TangentSpace (𝓡 n) y.val) :
+        (RiemannianBundle.g (E := fun x : F₀ ↦ TangentSpace (𝓡 n) x)).inner y.val a b =
           inner ℝ a b := rfl
-    rw [h_g, hι_inner y.1]
+    rw [h_g, hι_inner y.val]
     let t0 : J := ⟨0, ha, hb⟩
-    have hcomp1 : ι ∘ (Subtype.val : ↥V_F → F₀) = fun z : ↥V_F ↦ (Ψ₀ (t0, z)).1 :=
+    have hcomp1 : ι ∘ (Subtype.val : ↥V_F → F₀) = fun z : ↥V_F ↦ (Ψ₀ (t0, z)).val :=
       (funext hΨ_zero).symm
     have hsub_d : MDifferentiableAt (𝓡 n) (𝓡 n) (Subtype.val : ↥V_F → F₀) y :=
-      (contMDiff_subtype_val (n := ∞)).mdifferentiable (by simp) y
-    have hι_d := hι_sm.mdifferentiable (by simp) y.1
-    have h_mf (w : TangentSpace (𝓡 n) y) : tangentSpaceCastModel I (ι y.1)
-        (mfderiv (𝓡 n) I ι y.1 (tangentSpaceOpenEquiv (I := 𝓡 n) y w)) =
-        tangentSpaceCastModel I (Ψ₀ (t0, y)).1
-          (mfderiv (𝓡 n) I (fun z : ↥V_F ↦ (Ψ₀ (t0, z)).1) y w) := by
-      have c1 : mfderiv (𝓡 n) I ι y.1 (tangentSpaceOpenEquiv (I := 𝓡 n) y w) =
+      (contMDiff_subtypeVal (n := ∞)).mdifferentiable (by simp) y
+    have hι_d := hι_sm.mdifferentiable (by simp) y.val
+    have h_mf (w : TangentSpace (𝓡 n) y) : tangentSpaceCastModel I (ι y.val)
+        (mfderiv (𝓡 n) I ι y.val (tangentSpaceOpenEquiv (I := 𝓡 n) y w)) =
+        tangentSpaceCastModel I (Ψ₀ (t0, y)).val
+          (mfderiv (𝓡 n) I (fun z : ↥V_F ↦ (Ψ₀ (t0, z)).val) y w) := by
+      have c1 : mfderiv (𝓡 n) I ι y.val (tangentSpaceOpenEquiv (I := 𝓡 n) y w) =
           mfderiv (𝓡 n) I (ι ∘ Subtype.val) y w := by
         rw [mfderiv_comp_apply y hι_d hsub_d w, mfderiv_subtype_val]; rfl
       have h_cast : ∀ (f₁ f₂ : ↥V_F → M), f₁ = f₂ →
           tangentSpaceCastModel I (f₁ y) (mfderiv (𝓡 n) I f₁ y w) =
             tangentSpaceCastModel I (f₂ y) (mfderiv (𝓡 n) I f₂ y w) := by
         intro f₁ f₂ hf; subst hf; rfl
-      exact (congrArg (tangentSpaceCastModel I (ι y.1)) c1).trans (h_cast _ _ hcomp1)
+      exact (congrArg (tangentSpaceCastModel I (ι y.val)) c1).trans (h_cast _ _ hcomp1)
     exact inner_eq_of_cast_eq (hΨ_zero y).symm (h_mf w₁) (h_mf w₂)
   · intro t y s₁
     let f₁ : J → J × ↥V_F := fun r ↦ (r, y)
@@ -780,26 +795,27 @@ private theorem exists_flow_chart_diffeo
       rw [hf₁.mfderiv, tangentSpaceProdEquiv_symm_apply]; rfl
     rw [show (Subtype.val ∘ ⇑Ψ₀) = Ψ_M from rfl, ← hf₁_eq,
       ← mfderiv_comp_apply t (hΨ_M_sm.mdifferentiable (by simp) (t, y)) hf₁.mdifferentiableAt]
-    have hcurve : HasMFDerivAt 𝓘(ℝ) I (fun r : ℝ ↦ flowOf E₁ r (ι y.1)) t.1
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (E₁ (flowOf E₁ t.1 (ι y.1)))) :=
-      ((isMIntegralCurveOn_flowOf hE₁_1 (ι y.1)).isMIntegralCurveAt
+    have hcurve : HasMFDerivAt 𝓘(ℝ) I (fun r : ℝ ↦ flowOf E₁ r (ι y.val)) t.val
+        ((1 : ℝ →L[ℝ] ℝ).smulRight (E₁ (flowOf E₁ t.val (ι y.val)))) :=
+      ((isMIntegralCurveOn_flowOf hE₁_1 (ι y.val)).isMIntegralCurveAt
         ((hdom_open.preimage (continuous_id.prodMk continuous_const)).mem_nhds
-          (hIoo_dom t.1 (hIoo_le t.1 t.2) (ι y.1) (hUF_U₁ y.1 (hVF_sub y.2))))).hasMFDerivAt
-    rw [show Ψ_M ∘ f₁ = (fun r : ℝ ↦ flowOf E₁ r (ι y.1)) ∘ Subtype.val from rfl,
+          (hIoo_dom t.val (hIoo_le t.val t.property) (ι y.val)
+            (hUF_U₁ y.val (hVF_sub y.property))))).hasMFDerivAt
+    rw [show Ψ_M ∘ f₁ = (fun r : ℝ ↦ flowOf E₁ r (ι y.val)) ∘ Subtype.val from rfl,
       mfderiv_comp_apply t hcurve.mdifferentiableAt
-        ((contMDiff_subtype_val (n := ∞)).mdifferentiable (by simp) t),
+        ((contMDiff_subtypeVal (n := ∞)).mdifferentiable (by simp) t),
       hcurve.mfderiv, mfderiv_subtype_val]
     simp only [ContinuousLinearEquiv.coe_coe, tangentSpaceOpenEquiv_apply]; rfl
   · intro t y w
-    have hdiff_sl : MDifferentiableAt (𝓡 n) I (fun z : ↥V_F ↦ (Ψ₀ (t, z)).1) y :=
+    have hdiff_sl : MDifferentiableAt (𝓡 n) I (fun z : ↥V_F ↦ (Ψ₀ (t, z)).val) y :=
       (hΨ_M_sm.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).mdifferentiable (by simp) y
-    have h0 : mvfderiv (𝓡 n) (fun z : ↥V_F ↦ s (Ψ₀ (t, z)).1) y w = 0 := by
-      rw [show (fun z : ↥V_F ↦ s (Ψ₀ (t, z)).1) = fun _ ↦ t.1 from funext fun z ↦ hs_Ψ_M (t, z),
+    have h0 : mvfderiv (𝓡 n) (fun z : ↥V_F ↦ s (Ψ₀ (t, z)).val) y w = 0 := by
+      rw [show (fun z : ↥V_F ↦ s (Ψ₀ (t, z)).val) = fun _ ↦ t.val from funext fun z ↦ hs_Ψ_M (t, z),
         mvfderiv_const, zero_apply]
-    change mvfderiv (𝓡 n) (s ∘ fun z : ↥V_F ↦ (Ψ₀ (t, z)).1) y w = 0 at h0
+    change mvfderiv (𝓡 n) (s ∘ fun z : ↥V_F ↦ (Ψ₀ (t, z)).val) y w = 0 at h0
     rw [mvfderiv_comp_apply y (hs_sm.mdifferentiable (by simp) _) hdiff_sl w] at h0
-    have hmem_U₀ : (Ψ₀ (t, y)).1 ∈ U₀ :=
-      hflow_U₀ t.1 (hIoo_le t.1 t.2) (ι y.1) (hUF_U₁ y.1 (hVF_sub y.2))
+    have hmem_U₀ : (Ψ₀ (t, y)).val ∈ U₀ :=
+      hflow_U₀ t.val (hIoo_le t.val t.property) (ι y.val) (hUF_U₁ y.val (hVF_sub y.property))
     rwa [hs_deriv _ hmem_U₀] at h0
 
 private theorem exists_warping_and_vertical_metric
@@ -817,37 +833,37 @@ private theorem exists_warping_and_vertical_metric
       (fun y : N ↦ TangentSpace (𝓡 n) y))
     {W : Opens M} {U₁ : Set M} {ε₀ : ℝ}
     (Ψ₀ : ((⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ) × N) ≃ₘ^∞⟮𝓘(ℝ, ℝ).prod (𝓡 n), I⟯ W)
-    (hWW₀ : W.1 ⊆ W₀) (hU₁_open : IsOpen U₁) (hp₀_U₁ : p₀ ∈ U₁)
+    (hWW₀ : W.carrier ⊆ W₀) (hU₁_open : IsOpen U₁) (hp₀_U₁ : p₀ ∈ U₁)
     (hIoo_le : ∀ t ∈ Ioo a b, t ∈ Ioo (-ε₀) ε₀)
     (hIoo_dom : ∀ t ∈ Ioo (-ε₀) ε₀, ∀ x ∈ U₁, (t, x) ∈ flowDomain E₁)
     (hΦ_on : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I ∞ (fun p : ℝ × M ↦ flowOf E₁ p.1 p.2)
       (Ioo (-ε₀) ε₀ ×ˢ U₁))
-    {y₀ : N} (hy₀_p₀ : (Ψ₀ (⟨0, ha, hb⟩, y₀)).1 = p₀)
-    (hΨ_zero_U₁ : ∀ y : N, (Ψ₀ (⟨0, ha, hb⟩, y)).1 ∈ U₁)
+    {y₀ : N} (hy₀_p₀ : (Ψ₀ (⟨0, ha, hb⟩, y₀)).val = p₀)
+    (hΨ_zero_U₁ : ∀ y : N, (Ψ₀ (⟨0, ha, hb⟩, y)).val ∈ U₁)
     (hΨ_flow : ∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N),
-      (Ψ₀ (t, y)).1 = flowOf E₁ t.1 (Ψ₀ (⟨0, ha, hb⟩, y)).1)
+      (Ψ₀ (t, y)).val = flowOf E₁ t.val (Ψ₀ (⟨0, ha, hb⟩, y)).val)
     (hgN_inner : ∀ (y : N) (w₁ w₂ : TangentSpace (𝓡 n) y),
       gN.inner y w₁ w₂ =
-        inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).1) y w₁)
-          (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).1) y w₂))
+        inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).val) y w₁)
+          (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (⟨0, ha, hb⟩, z)).val) y w₂))
     (horth : ∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N) (w : TangentSpace (𝓡 n) y),
-      inner ℝ (E₁ (Ψ₀ (t, y)).1)
-        (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w) = 0) :
+      inner ℝ (E₁ (Ψ₀ (t, y)).val)
+        (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w) = 0) :
     ∃ (μ : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ) → ℝ)
       (_ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ μ) (_ : ∀ t, 0 < μ t),
       μ ⟨0, ha, hb⟩ = 1 ∧
       (∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N),
         mvfderiv 𝓘(ℝ, ℝ) μ t ((tangentSpaceCastModel 𝓘(ℝ, ℝ) t).symm 1) / μ t =
-          κ (Ψ₀ (t, y)).1) ∧
+          κ (Ψ₀ (t, y)).val) ∧
       (∀ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (y : N) (w₁ w₂ : TangentSpace (𝓡 n) y),
-        inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w₁)
-            (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w₂) =
+        inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w₁)
+            (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w₂) =
           μ t ^ 2 * gN.inner y w₁ w₂) := by
   classical
   let J : Opens ℝ := ⟨Set.Ioo a b, isOpen_Ioo⟩
-  let ι_N : N → M := fun y ↦ (Ψ₀ (⟨0, ha, hb⟩, y)).1
-  have hΨ_M_sm : ContMDiff (𝓘(ℝ, ℝ).prod (𝓡 n)) I ∞ (fun q : J × N ↦ (Ψ₀ q).1) :=
-    (contMDiff_subtype_val (n := ∞)).comp (Ψ₀.contMDiff (n := ∞))
+  let ι_N : N → M := fun y ↦ (Ψ₀ (⟨0, ha, hb⟩, y)).val
+  have hΨ_M_sm : ContMDiff (𝓘(ℝ, ℝ).prod (𝓡 n)) I ∞ (fun q : J × N ↦ (Ψ₀ q).val) :=
+    (contMDiff_subtypeVal (n := ∞)).comp (Ψ₀.contMDiff (n := ∞))
   have hι_N_sm : ContMDiff (𝓡 n) I ∞ ι_N := hΨ_M_sm.comp (contMDiff_const.prodMk contMDiff_id)
   let κ₀ : ℝ → ℝ := fun t ↦ κ (flowOf E₁ t p₀)
   have hκ₀_sm : ContDiffOn ℝ ∞ κ₀ (Ioo a b) :=
@@ -856,48 +872,50 @@ private theorem exists_warping_and_vertical_metric
   let μ₀ : ℝ → ℝ := fun r ↦ Real.exp (∫ u in (0 : ℝ)..r, κ₀ u)
   have hμ₀_deriv : ∀ r ∈ Ioo a b, HasDerivAt μ₀ (κ₀ r * μ₀ r) r := fun r hr ↦ by
     simpa only [μ₀, mul_comm] using (hasDerivAt_integral_of_contDiffOn ha hb hκ₀_sm hr).exp
-  let μ : J → ℝ := fun t ↦ μ₀ t.1
+  let μ : J → ℝ := fun t ↦ μ₀ t.val
   have hμ_sm : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ μ :=
     (Real.contDiff_exp.comp_contDiffOn (contDiffOn_integral_of_contDiffOn ha hb hκ₀_sm))
-      |>.contMDiffOn.comp_contMDiff (contMDiff_subtype_val (n := ∞)) fun t ↦ t.2
+      |>.contMDiffOn.comp_contMDiff (contMDiff_subtypeVal (n := ∞)) fun t ↦ t.property
   have hμ_pos : ∀ t : J, 0 < μ t := fun _ ↦ Real.exp_pos _
-  have hκ_slice : ∀ (t : J) (y : N), κ (Ψ₀ (t, y)).1 = κ₀ t.1 := fun t y ↦ by
-    let f : N → ℝ := fun z ↦ κ (Ψ₀ (t, z)).1
+  have hκ_slice : ∀ (t : J) (y : N), κ (Ψ₀ (t, y)).val = κ₀ t.val := fun t y ↦ by
+    let f : N → ℝ := fun z ↦ κ (Ψ₀ (t, z)).val
     have hmf0 : ∀ z : N, mfderiv (𝓡 n) 𝓘(ℝ) f z = 0 := fun z ↦ by
       ext w
-      have hdiff_sl : MDifferentiableAt (𝓡 n) I (fun z' : N ↦ (Ψ₀ (t, z')).1) z :=
+      have hdiff_sl : MDifferentiableAt (𝓡 n) I (fun z' : N ↦ (Ψ₀ (t, z')).val) z :=
         (hΨ_M_sm.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by simp) z
-      change mvfderiv (𝓡 n) (κ ∘ fun z' : N ↦ (Ψ₀ (t, z')).1) z w = 0
+      change mvfderiv (𝓡 n) (κ ∘ fun z' : N ↦ (Ψ₀ (t, z')).val) z w = 0
       rw [mvfderiv_comp_apply z (hκ_sm.mdifferentiable (by simp) _) hdiff_sl w]
-      refine hκ_orth _ (hWW₀ (Ψ₀ (t, z)).2) _ ?_
+      refine hκ_orth _ (hWW₀ (Ψ₀ (t, z)).property) _ ?_
       rw [real_inner_comm]; exact horth t z w
     have hconst := ((hκ_sm.comp
       (hΨ_M_sm.comp (contMDiff_const.prodMk contMDiff_id))).mdifferentiable
       (by simp)).apply_eq_of_mfderiv_eq_zero hmf0 y y₀
-    change κ (Ψ₀ (t, y)).1 = κ (Ψ₀ (t, y₀)).1 at hconst
+    change κ (Ψ₀ (t, y)).val = κ (Ψ₀ (t, y₀)).val at hconst
     rw [hconst, hΨ_flow, hy₀_p₀]
   refine ⟨μ, hμ_sm, hμ_pos, by
       change Real.exp (∫ u in (0 : ℝ)..0, κ₀ u) = 1
       rw [intervalIntegral.integral_same, Real.exp_zero],
     fun t y ↦ ?_, fun t y w₁ w₂ ↦ ?_⟩
-  · have hμ₀_d : DifferentiableAt ℝ μ₀ t.1 := (hμ₀_deriv t.1 t.2).differentiableAt
+  · have hμ₀_d : DifferentiableAt ℝ μ₀ t.val := (hμ₀_deriv t.val t.property).differentiableAt
     have hsub_d : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (Subtype.val : J → ℝ) t :=
-      (contMDiff_subtype_val (n := ∞)).mdifferentiable (by simp) _
+      (contMDiff_subtypeVal (n := ∞)).mdifferentiable (by simp) _
     rw [show μ = μ₀ ∘ Subtype.val from rfl,
       mvfderiv_comp_apply t hμ₀_d.mdifferentiableAt hsub_d, mfderiv_subtype_val,
-      mvfderiv_eq_fderiv, (hμ₀_deriv _ t.2).hasFDerivAt.fderiv]
+      mvfderiv_eq_fderiv, (hμ₀_deriv _ t.property).hasFDerivAt.fderiv]
     simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.toSpanSingleton_apply]
-    have hcast : NormedSpace.fromTangentSpace t.1
+    have hcast : NormedSpace.fromTangentSpace t.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t
           ((tangentSpaceCastModel 𝓘(ℝ, ℝ) t).symm 1)) = 1 := by
       rw [tangentSpaceOpenEquiv_apply]; rfl
     rw [hcast, one_smul, show (μ₀ ∘ Subtype.val) t = μ t from rfl, hκ_slice t y]
     exact mul_div_cancel_right₀ _ (hμ_pos t).ne'
   · obtain ⟨γ₁, hγ₁0, hγ₁_sm, hγ₁_vel⟩ :=
-      exists_contMDiffAt_curveVelocity_eq (n := ∞) (by simp) y w₁ 0
+      exists_contMDiffAt_curveVelocity_eq (n := ∞) y (BoundarylessManifold.isInteriorPoint) w₁
+        (0 : ℝ)
     obtain ⟨γ₂, hγ₂0, hγ₂_sm, hγ₂_vel⟩ :=
-      exists_contMDiffAt_curveVelocity_eq (n := ∞) (by simp) y w₂ 0
+      exists_contMDiffAt_curveVelocity_eq (n := ∞) y (BoundarylessManifold.isInteriorPoint) w₂
+        (0 : ℝ)
     let γ₀ : ℝ → M := fun s' ↦ flowOf E₁ s' (ι_N y)
     let F₁ : ℝ → ℝ → M := fun r s' ↦ if r = 0 then γ₀ s' else flowOf E₁ s' (ι_N (γ₁ r))
     let F₂ : ℝ → ℝ → M := fun r s' ↦ if r = 0 then γ₀ s' else flowOf E₁ s' (ι_N (γ₂ r))
@@ -932,7 +950,7 @@ private theorem exists_warping_and_vertical_metric
         ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F₂ z.1 z.2) (0, s') := fun s' hs' ↦ by
       rw [hF₂_eq]; exact hF_sm γ₂ hγ₂_sm s' hs'
     have hslice_d : ∀ (t' : J),
-        MDifferentiableAt (𝓡 n) I (fun z : N ↦ (Ψ₀ (t', z)).1) y := fun t' ↦
+        MDifferentiableAt (𝓡 n) I (fun z : N ↦ (Ψ₀ (t', z)).val) y := fun t' ↦
       (hΨ_M_sm.comp (contMDiff_const (c := t') |>.prodMk contMDiff_id)).mdifferentiable (by simp) y
     have hE₁_cast {x₁ x₂ : M} (hx : x₁ = x₂) :
         tangentSpaceCastModel I x₁ (E₁ x₁) = tangentSpaceCastModel I x₂ (E₁ x₂) := by subst hx; rfl
@@ -945,7 +963,7 @@ private theorem exists_warping_and_vertical_metric
       have hcast := curveVelocity_cast_eq_of_eq (c := fun r ↦ F r s') rfl HEq.rfl
         (funext fun r ↦ by rw [hF_eq]; exact (hΨ_flow ⟨s', hs'⟩ (γ r)).symm)
         (hslice_d ⟨s', hs'⟩) hγ0 hγ_sm hγ_vel
-      have hpt : F 0 s' = (Ψ₀ (⟨s', hs'⟩, y)).1 := hF_0 s' ▸ (hΨ_flow ⟨s', hs'⟩ y).symm
+      have hpt : F 0 s' = (Ψ₀ (⟨s', hs'⟩, y)).val := hF_0 s' ▸ (hΨ_flow ⟨s', hs'⟩ y).symm
       rw [← hF_0 s', inner_eq_of_cast_eq hpt (hE₁_cast hpt) hcast]; exact horth ⟨s', hs'⟩ y w
     have hF₁_0 : ∀ s', F₁ 0 s' = γ₀ s' := fun s' ↦ by rw [hF₁_eq]; dsimp only; rw [hγ₁0]
     have hF₂_0 : ∀ s', F₂ 0 s' = γ₀ s' := fun s' ↦ by rw [hF₂_eq]; dsimp only; rw [hγ₂0]
@@ -967,10 +985,10 @@ private theorem exists_warping_and_vertical_metric
         V₁ V₂ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) hγ₀_d (hF₁_sm s' hs') (hF₂_sm s' hs')
         ((hE₁_sm _).mdifferentiableAt (by simp)) hc₁ hc₂
       have hγ₀W₀ : γ₀ s' ∈ W₀ := by
-        rw [show γ₀ s' = (Ψ₀ (⟨s', hs'⟩, y)).1 from (hΨ_flow ⟨s', hs'⟩ y).symm]
-        exact hWW₀ (Ψ₀ (⟨s', hs'⟩, y)).2
+        rw [show γ₀ s' = (Ψ₀ (⟨s', hs'⟩, y)).val from (hΨ_flow ⟨s', hs'⟩ y).symm]
+        exact hWW₀ (Ψ₀ (⟨s', hs'⟩, y)).property
       have hκ_eq : κ (γ₀ s') = κ₀ s' := by
-        rw [show γ₀ s' = (Ψ₀ (⟨s', hs'⟩, y)).1 from (hΨ_flow ⟨s', hs'⟩ y).symm]
+        rw [show γ₀ s' = (Ψ₀ (⟨s', hs'⟩, y)).val from (hΨ_flow ⟨s', hs'⟩ y).symm]
         exact hκ_slice ⟨s', hs'⟩ y
       have ho₁ : inner ℝ (V₁ s') (E₁ (γ₀ s')) = 0 := by rw [real_inner_comm]; exact hV₁_orth s' hs'
       have ho₂ : inner ℝ (V₂ s') (E₁ (γ₀ s')) = 0 := by rw [real_inner_comm]; exact hV₂_orth s' hs'
@@ -986,7 +1004,7 @@ private theorem exists_warping_and_vertical_metric
       norm_num; field_simp [hne]; ring
     have heq := isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
       (fun s' hs' ↦ (hconst_inv s' hs').differentiableAt.differentiableWithinAt)
-      (fun s' hs' ↦ (hconst_inv s' hs').deriv) t.2 ⟨ha, hb⟩
+      (fun s' hs' ↦ (hconst_inv s' hs').deriv) t.property ⟨ha, hb⟩
     have hV_at_0 : inner ℝ (V₁ 0) (V₂ 0) = gN.inner y w₁ w₂ := by
       have hdiff0 : MDifferentiableAt (𝓡 n) I ι_N y := hι_N_sm.mdifferentiable (by simp) y
       rw [inner_eq_of_cast_eq (flowOf_zero E₁ _)
@@ -996,24 +1014,24 @@ private theorem exists_warping_and_vertical_metric
           (funext fun r ↦ by rw [hF₂_eq]; exact flowOf_zero E₁ _) hdiff0 hγ₂0 hγ₂_sm hγ₂_vel),
         ← hgN_inner y w₁ w₂]
     have hV_t_inner :
-        inner ℝ (V₁ t.1) (V₂ t.1) =
-          inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w₁)
-            (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w₂) :=
+        inner ℝ (V₁ t.val) (V₂ t.val) =
+          inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w₁)
+            (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w₂) :=
       inner_eq_of_cast_eq (hΨ_flow t y).symm
-        (curveVelocity_cast_eq_of_eq (c := fun r ↦ F₁ r t.1) (v := V₁ t.1) (hF₁_0 t.1) HEq.rfl
-          (funext fun r ↦ by rw [hF₁_eq]; exact (hΨ_flow t (γ₁ r)).symm)
+        (curveVelocity_cast_eq_of_eq (c := fun r ↦ F₁ r t.val) (v := V₁ t.val) (hF₁_0 t.val)
+          HEq.rfl (funext fun r ↦ by rw [hF₁_eq]; exact (hΨ_flow t (γ₁ r)).symm)
           (hslice_d t) hγ₁0 hγ₁_sm hγ₁_vel)
-        (curveVelocity_cast_eq_of_eq (c := fun r ↦ F₂ r t.1) (v := V₂ t.1) (hF₂_0 t.1) HEq.rfl
-          (funext fun r ↦ by rw [hF₂_eq]; exact (hΨ_flow t (γ₂ r)).symm)
+        (curveVelocity_cast_eq_of_eq (c := fun r ↦ F₂ r t.val) (v := V₂ t.val) (hF₂_0 t.val)
+          HEq.rfl (funext fun r ↦ by rw [hF₂_eq]; exact (hΨ_flow t (γ₂ r)).symm)
           (hslice_d t) hγ₂0 hγ₂_sm hγ₂_vel)
     have hμ0_val : μ₀ 0 = 1 := by
       change Real.exp (∫ u in (0 : ℝ)..0, κ₀ u) = 1
       rw [intervalIntegral.integral_same, Real.exp_zero]
     rw [hμ0_val, inv_one, one_pow, one_mul, hV_at_0] at heq
-    have hmul := congrArg (fun z : ℝ ↦ μ₀ t.1 ^ 2 * z) heq
-    have hne : μ₀ t.1 ≠ 0 := Real.exp_ne_zero _
-    rw [show μ₀ t.1 ^ 2 * ((μ₀ t.1)⁻¹ ^ 2 * inner ℝ (V₁ t.1) (V₂ t.1)) =
-        inner ℝ (V₁ t.1) (V₂ t.1) by field_simp [hne], hV_t_inner] at hmul
+    have hmul := congrArg (fun z : ℝ ↦ μ₀ t.val ^ 2 * z) heq
+    have hne : μ₀ t.val ≠ 0 := Real.exp_ne_zero _
+    rw [show μ₀ t.val ^ 2 * ((μ₀ t.val)⁻¹ ^ 2 * inner ℝ (V₁ t.val) (V₂ t.val)) =
+        inner ℝ (V₁ t.val) (V₂ t.val) by field_simp [hne], hV_t_inner] at hmul
     exact hmul
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -1064,18 +1082,18 @@ private theorem warpedProdDiffeo_inner_mfderiv [FiniteDimensional ℝ E]
     (hgW_M : ∀ (x : W) (u v : TangentSpace I x),
       gW_M.inner x u v = inner ℝ (mfderiv I I Subtype.val x u) (mfderiv I I Subtype.val x v))
     (Ψ₀ : (J × N) ≃ₘ^∞⟮𝓘(ℝ, ℝ).prod (𝓡 n), I⟯ W)
-    (hE₁_norm_Ψ : ∀ p : J × N, ‖E₁ (Ψ₀ p).1‖ = 1)
+    (hE₁_norm_Ψ : ∀ p : J × N, ‖E₁ (Ψ₀ p).val‖ = 1)
     (Φ_diffeo : WithMetric gW_prod ≃ₘ^∞⟮𝓘(ℝ, ℝ).prod (𝓡 n), I⟯ WithMetric gW_M)
-    (hΦ_val : ∀ q, (Φ_diffeo q).ofWithMetric.1 = (Ψ₀ q.ofWithMetric).1)
+    (hΦ_val : ∀ q, (Φ_diffeo q).ofWithMetric.val = (Ψ₀ q.ofWithMetric).val)
     (hΨ_M_fst : ∀ (t : J) (y : N) (s₁ : TangentSpace 𝓘(ℝ, ℝ) t),
       mfderiv (𝓘(ℝ, ℝ).prod (𝓡 n)) I (Subtype.val ∘ Ψ₀) (t, y)
           ((tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := 𝓡 n) (t, y)).symm (s₁, 0)) =
-        (tangentSpaceCastModel 𝓘(ℝ, ℝ) t s₁) • E₁ (Ψ₀ (t, y)).1)
+        (tangentSpaceCastModel 𝓘(ℝ, ℝ) t s₁) • E₁ (Ψ₀ (t, y)).val)
     (horth : ∀ (t : J) (y : N) (w : TangentSpace (𝓡 n) y),
-      inner ℝ (E₁ (Ψ₀ (t, y)).1) (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w) = 0)
+      inner ℝ (E₁ (Ψ₀ (t, y)).val) (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w) = 0)
     (hvert_inner : ∀ (t : J) (y : N) (w₁ w₂ : TangentSpace (𝓡 n) y),
-      inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w₁)
-          (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w₂) =
+      inner ℝ (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w₁)
+          (mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w₂) =
         μ t ^ 2 * gN.inner y w₁ w₂)
     (q : WithMetric gW_prod) (v₁ v₂ : TangentSpace (𝓘(ℝ, ℝ).prod (𝓡 n)) q) :
     inner ℝ (mfderiv (𝓘(ℝ, ℝ).prod (𝓡 n)) I Φ_diffeo q v₁)
@@ -1083,11 +1101,11 @@ private theorem warpedProdDiffeo_inner_mfderiv [FiniteDimensional ℝ E]
       inner ℝ v₁ v₂ := by
   let Ψ_M : J × N → M := Subtype.val ∘ Ψ₀
   have hΨ_M_sm : ContMDiff (𝓘(ℝ, ℝ).prod (𝓡 n)) I ∞ Ψ_M :=
-    (contMDiff_subtype_val (n := ∞)).comp (Ψ₀.contMDiff (n := ∞))
+    (contMDiff_subtypeVal (n := ∞)).comp (Ψ₀.contMDiff (n := ∞))
   have hΨ_M_snd : ∀ (t : J) (y : N) (w : TangentSpace (𝓡 n) y),
       mfderiv (𝓘(ℝ, ℝ).prod (𝓡 n)) I Ψ_M (t, y)
           ((tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := 𝓡 n) (t, y)).symm (0, w)) =
-        mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).1) y w := by
+        mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (t, z)).val) y w := by
     intro t y w
     let f₂ : N → J × N := fun z ↦ (t, z)
     have hf₂ : HasMFDerivAt (𝓡 n) (𝓘(ℝ, ℝ).prod (𝓡 n)) f₂ y
@@ -1099,7 +1117,7 @@ private theorem warpedProdDiffeo_inner_mfderiv [FiniteDimensional ℝ E]
     rw [← hf₂_eq, ← mfderiv_comp_apply y (hΨ_M_sm.mdifferentiable (by simp) (t, y))
       hf₂.mdifferentiableAt]; rfl
   refine ((WithMetric.inner_def (Φ_diffeo q) _ _).trans (hgW_M _ _ _)).trans ?_
-  have hsub := (contMDiff_subtype_val (I := I) (U := W) (n := ∞)).mdifferentiable
+  have hsub := (contMDiff_subtypeVal (I := I) (U := W) (n := ∞)).mdifferentiable
     (by simp) (Φ_diffeo q).ofWithMetric
   have hof_tgt := (WithMetric.contMDiff_ofWithMetric (g := gW_M) (k := ∞)).mdifferentiable
     (by simp) (Φ_diffeo q)
@@ -1135,8 +1153,8 @@ private theorem warpedProdDiffeo_inner_mfderiv [FiniteDimensional ℝ E]
       cast_v v = e.symm ((e (cast_v v)).1, 0) + e.symm (0, (e (cast_v v)).2) := by
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]; exact (e.symm_apply_apply _).symm
   have hp_eq : p = (p.1, p.2) := Prod.ext rfl rfl
-  have h_comm : inner ℝ ((mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (p.1, z)).1) p.2) (e (cast_v v₁)).2)
-      (E₁ (Ψ₀ (p.1, p.2)).1) = 0 := by rw [real_inner_comm]; exact horth p.1 p.2 _
+  have h_comm : inner ℝ ((mfderiv (𝓡 n) I (fun z : N ↦ (Ψ₀ (p.1, z)).val) p.2) (e (cast_v v₁)).2)
+      (E₁ (Ψ₀ (p.1, p.2)).val) = 0 := by rw [real_inner_comm]; exact horth p.1 p.2 _
   rw [hw v₁, hw v₂, hp_eq, map_add, map_add, hΨ_M_fst p.1 p.2, hΨ_M_snd p.1 p.2,
     hΨ_M_fst p.1 p.2, hΨ_M_snd p.1 p.2, inner_add_left, inner_add_right, inner_add_right,
     real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq,
@@ -1183,17 +1201,17 @@ theorem exists_local_warpedProduct_of_unit_umbilic_foliation
           (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)).warpedProdTangentSpace
           μ hμ_sm (fun t ↦ (hμ_pos t).ne') gN))
         (WithMetric (contMDiffRiemannianMetricOpen (I := I) (n := ∞) W))),
-      p₀ ∈ W ∧ W.1 ⊆ W₀ ∧ μ ⟨0, ha, hb⟩ = 1 ∧
-      (∃ y₀ : N, (Φ { ofWithMetric := (⟨0, ha, hb⟩, y₀) }).ofWithMetric.1 = p₀) ∧
+      p₀ ∈ W ∧ W.carrier ⊆ W₀ ∧ μ ⟨0, ha, hb⟩ = 1 ∧
+      (∃ y₀ : N, (Φ { ofWithMetric := (⟨0, ha, hb⟩, y₀) }).ofWithMetric.val = p₀) ∧
       ∀ q,
-        (Φ q).ofWithMetric.1 ∈ W₀ ∧
+        (Φ q).ofWithMetric.val ∈ W₀ ∧
         mfderiv (𝓘(ℝ, ℝ).prod (𝓡 n)) I (Subtype.val ∘ WithMetric.ofWithMetric ∘ Φ) q
           ((tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := 𝓡 n) q.ofWithMetric).symm
             ((tangentSpaceCastModel 𝓘(ℝ, ℝ) q.ofWithMetric.1).symm 1, 0)) =
-          E₁ ((Φ q).ofWithMetric.1) ∧
+          E₁ ((Φ q).ofWithMetric.val) ∧
         mvfderiv 𝓘(ℝ, ℝ) μ q.ofWithMetric.1
             ((tangentSpaceCastModel 𝓘(ℝ, ℝ) q.ofWithMetric.1).symm 1) / μ q.ofWithMetric.1 =
-          κ ((Φ q).ofWithMetric.1) := by
+          κ ((Φ q).ofWithMetric.val) := by
   classical
   obtain ⟨a, b, ha, hb, N, hTN, hCN, hT2N, hConn, hManN, gN, W, U₁, ε₀, Ψ₀,
       hp₀W, hWW₀, hU₁_open, hp₀_U₁, _, hIoo_le, hIoo_dom, hΦ_on, ⟨y₀, hy₀_p₀⟩,
@@ -1209,8 +1227,8 @@ theorem exists_local_warpedProduct_of_unit_umbilic_foliation
   have hg₁ (t : (⟨Set.Ioo a b, isOpen_Ioo⟩ : Opens ℝ)) (u v : TangentSpace 𝓘(ℝ, ℝ) t) :
       gJ.inner t u v = tangentSpaceCastModel 𝓘(ℝ, ℝ) t u * tangentSpaceCastModel 𝓘(ℝ, ℝ) t v := by
     rw [contMDiffRiemannianMetricOpen_inner]
-    change inner ℝ (tangentSpaceCastModel 𝓘(ℝ, ℝ) t.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u))
-      (tangentSpaceCastModel 𝓘(ℝ, ℝ) t.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t v)) = _
+    change inner ℝ (tangentSpaceCastModel 𝓘(ℝ, ℝ) t.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t u))
+      (tangentSpaceCastModel 𝓘(ℝ, ℝ) t.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) t v)) = _
     rw [tangentSpaceOpenEquiv_apply, tangentSpaceOpenEquiv_apply, RCLike.inner_apply,
       conj_trivial, mul_comm]; rfl
   have hgW_M (x : W) (u v : TangentSpace I x) :
@@ -1222,20 +1240,21 @@ theorem exists_local_warpedProduct_of_unit_umbilic_foliation
       inner_mfderiv' := fun q v₁ v₂ ↦
         warpedProdDiffeo_inner_mfderiv gJ hg₁ gN μ gW_prod
           (inner_withMetric_warpedProd_eq gJ gN μ hμ_sm (fun t ↦ (hμ_pos t).ne')) gW_M hgW_M Ψ₀
-          (fun p ↦ hE₁_norm _ (hWW₀ (Ψ₀ p).2)) (warpedProdDiffeo gW_prod gW_M Ψ₀) (fun _ ↦ rfl)
+          (fun p ↦ hE₁_norm _ (hWW₀ (Ψ₀ p).property)) (warpedProdDiffeo gW_prod gW_M Ψ₀)
+            (fun _ ↦ rfl)
           hΨ_M_fst horth hvert_inner q v₁ v₂ }
   refine ⟨a, b, ha, hb, N, hTN, hCN, hT2N, hConn, hManN, gN, μ, hμ_sm, hμ_pos, W, Φ,
-    hp₀W, hWW₀, hμ₀_one, ⟨y₀, by change (Ψ₀ (⟨0, ha, hb⟩, y₀)).1 = p₀; exact hy₀_p₀⟩, fun q ↦ ?_⟩
-  refine ⟨hWW₀ (Ψ₀ q.ofWithMetric).2, ?_, hμ_log_deriv q.ofWithMetric.1 q.ofWithMetric.2⟩
+    hp₀W, hWW₀, hμ₀_one, ⟨y₀, by change (Ψ₀ (⟨0, ha, hb⟩, y₀)).val = p₀; exact hy₀_p₀⟩, fun q ↦ ?_⟩
+  refine ⟨hWW₀ (Ψ₀ q.ofWithMetric).property, ?_, hμ_log_deriv q.ofWithMetric.1 q.ofWithMetric.2⟩
   let w_arg : TangentSpace (𝓘(ℝ, ℝ).prod (𝓡 n)) q :=
     (tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := 𝓡 n) q.ofWithMetric).symm
       ((tangentSpaceCastModel 𝓘(ℝ, ℝ) q.ofWithMetric.1).symm 1, 0)
   have hcomp_mf := mfderiv_comp_apply q
-    (((contMDiff_subtype_val (n := ∞)).comp (Ψ₀.contMDiff (n := ∞))).mdifferentiable (by simp)
+    (((contMDiff_subtypeVal (n := ∞)).comp (Ψ₀.contMDiff (n := ∞))).mdifferentiable (by simp)
       q.ofWithMetric)
     ((WithMetric.contMDiff_ofWithMetric (k := ∞)).mdifferentiable (by simp) q) w_arg
   change mfderiv (𝓘(ℝ, ℝ).prod (𝓡 n)) I ((Subtype.val ∘ ⇑Ψ₀) ∘ WithMetric.ofWithMetric) q w_arg =
-    E₁ (Ψ₀ q.ofWithMetric).1
+    E₁ (Ψ₀ q.ofWithMetric).val
   rw [hcomp_mf, WithMetric.mfderiv_ofWithMetric_apply]
   have h1 := hΨ_M_fst q.ofWithMetric.1 q.ofWithMetric.2
     ((tangentSpaceCastModel 𝓘(ℝ, ℝ) q.ofWithMetric.1).symm 1)
@@ -1264,26 +1283,26 @@ theorem puncturedEuclideanPlane_def :
 
 /-- The unit radial vector field `E₁(x) = ‖x‖⁻¹ • x` on `puncturedEuclideanPlane`. -/
 @[expose] def radialUnitField (x : puncturedEuclideanPlane) : TangentSpace (𝓡 2) x :=
-  (tangentSpaceCastModel (𝓡 2) x).symm (‖x.1‖⁻¹ • x.1)
+  (tangentSpaceCastModel (𝓡 2) x).symm (‖x.val‖⁻¹ • x.val)
 
 /-- Definitional unfolding of `radialUnitField`. -/
 theorem radialUnitField_def (x : puncturedEuclideanPlane) :
-    radialUnitField x = (tangentSpaceCastModel (𝓡 2) x).symm (‖x.1‖⁻¹ • x.1) := rfl
+    radialUnitField x = (tangentSpaceCastModel (𝓡 2) x).symm (‖x.val‖⁻¹ • x.val) := rfl
 
 /-- Model-space reading of `radialUnitField`. -/
 @[simp] theorem tangentSpaceCastModel_radialUnitField (x : puncturedEuclideanPlane) :
-    tangentSpaceCastModel (𝓡 2) x (radialUnitField x) = ‖x.1‖⁻¹ • x.1 := rfl
+    tangentSpaceCastModel (𝓡 2) x (radialUnitField x) = ‖x.val‖⁻¹ • x.val := rfl
 
 /-- The radial mean-curvature function `κ(x) = ‖x‖⁻¹` on `puncturedEuclideanPlane`. -/
-@[expose] def radialMeanCurvature (x : puncturedEuclideanPlane) : ℝ := ‖x.1‖⁻¹
+@[expose] def radialMeanCurvature (x : puncturedEuclideanPlane) : ℝ := ‖x.val‖⁻¹
 
 /-- Definitional unfolding of `radialMeanCurvature`. -/
 theorem radialMeanCurvature_def (x : puncturedEuclideanPlane) :
-    radialMeanCurvature x = ‖x.1‖⁻¹ := rfl
+    radialMeanCurvature x = ‖x.val‖⁻¹ := rfl
 
 /-- Evaluation of `radialMeanCurvature`. -/
 @[simp] theorem radialMeanCurvature_apply (x : puncturedEuclideanPlane) :
-    radialMeanCurvature x = ‖x.1‖⁻¹ := rfl
+    radialMeanCurvature x = ‖x.val‖⁻¹ := rfl
 
 private def radialUnitAmbient (z : EuclideanSpace ℝ (Fin 2)) : TangentSpace (𝓡 2) z :=
   (tangentSpaceCastModel (𝓡 2) z).symm (‖z‖⁻¹ • z)
@@ -1291,7 +1310,7 @@ private def radialUnitAmbient (z : EuclideanSpace ℝ (Fin 2)) : TangentSpace (�
 private theorem isLocalRiemannianIsometry_puncturedPlane_val :
     IsLocalRiemannianIsometry (𝓡 2) (𝓡 2)
       (Subtype.val : puncturedEuclideanPlane → EuclideanSpace ℝ (Fin 2)) where
-  contMDiff := contMDiff_subtype_val
+  contMDiff := contMDiff_subtypeVal
   isInvertible_mfderiv x := ⟨tangentSpaceOpenEquiv (I := 𝓡 2) x, (mfderiv_subtype_val x).symm⟩
   inner_mfderiv x v w := by
     rw [mfderiv_subtype_val]; symm; exact inner_tangentSpace_open puncturedEuclideanPlane x v w
@@ -1329,8 +1348,8 @@ private theorem hasFDerivAt_radialUnitAmbient {z : EuclideanSpace ℝ (Fin 2)} (
 /-- `radialUnitField` is `C^∞` on `puncturedEuclideanPlane`. -/
 theorem contMDiff_radialUnitField : CMDiff ∞ (T% radialUnitField) := fun x ↦ by
   have hcd : ContDiffAt ℝ ∞
-      (radialUnitAmbient : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) x.1 :=
-    ((contDiffAt_norm ℝ x.2).inv (norm_ne_zero_iff.mpr x.2)).smul contDiffAt_id
+      (radialUnitAmbient : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) x.val :=
+    ((contDiffAt_norm ℝ x.property).inv (norm_ne_zero_iff.mpr x.property)).smul contDiffAt_id
   rw [radialUnitField_eq_mpullback]
   exact ContMDiffAt.mpullback_vectorField_preimage (contMDiffAt_vectorSpace_iff_contDiffAt.mpr hcd)
     isLocalRiemannianIsometry_puncturedPlane_val.contMDiff.contMDiffAt
@@ -1339,17 +1358,17 @@ theorem contMDiff_radialUnitField : CMDiff ∞ (T% radialUnitField) := fun x ↦
 /-- `radialMeanCurvature` is `C^∞` on `puncturedEuclideanPlane`. -/
 theorem contMDiff_radialMeanCurvature : ContMDiff (𝓡 2) 𝓘(ℝ) ∞ radialMeanCurvature := fun x ↦
   (contMDiffAt_iff_contDiffAt.mpr
-    ((contDiffAt_norm ℝ x.2).inv (norm_ne_zero_iff.mpr x.2))).comp x
-    (contMDiff_subtype_val (n := ∞)).contMDiffAt
+    ((contDiffAt_norm ℝ x.property).inv (norm_ne_zero_iff.mpr x.property))).comp x
+    (contMDiff_subtypeVal (n := ∞)).contMDiffAt
 
 /-- `radialUnitField` has unit Riemannian norm everywhere on `puncturedEuclideanPlane`. -/
 theorem norm_radialUnitField (x : puncturedEuclideanPlane) : ‖radialUnitField x‖ = 1 := by
   rw [norm_eq_sqrt_real_inner, inner_tangentSpace_open]
   simp only [tangentSpaceOpenEquiv_apply]
-  have hsq : inner ℝ (‖x.1‖⁻¹ • x.1) (‖x.1‖⁻¹ • x.1) = 1 := by
+  have hsq : inner ℝ (‖x.val‖⁻¹ • x.val) (‖x.val‖⁻¹ • x.val) = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_smul, norm_inv, norm_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.2), one_pow]
-  change Real.sqrt (inner ℝ (‖x.1‖⁻¹ • x.1) (‖x.1‖⁻¹ • x.1)) = 1
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr x.property), one_pow]
+  change Real.sqrt (inner ℝ (‖x.val‖⁻¹ • x.val) (‖x.val‖⁻¹ • x.val)) = 1
   rw [hsq, Real.sqrt_one]
 
 /-- Umbilic covariant-derivative law on `puncturedEuclideanPlane`. -/
@@ -1362,39 +1381,39 @@ theorem leviCivitaConnection_radialUnitField (x : puncturedEuclideanPlane)
       (fun y : puncturedEuclideanPlane ↦ TangentSpace (𝓡 2) y) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   let hiso := isLocalRiemannianIsometry_puncturedPlane_val
-  have hY : MDiffAt (T% radialUnitAmbient) x.1 :=
+  have hY : MDiffAt (T% radialUnitAmbient) x.val :=
     mdifferentiableAt_vectorSpace_iff_differentiableAt.2
-      (hasFDerivAt_radialUnitAmbient x.2).differentiableAt
+      (hasFDerivAt_radialUnitAmbient x.property).differentiableAt
   apply hiso.mfderiv_injective x
   rw [radialUnitField_eq_mpullback, hiso.mfderiv_leviCivitaConnection_mpullback hY u,
     mfderiv_subtype_val]
   simp only [ContinuousLinearEquiv.coe_coe]
-  apply (tangentSpaceCastModel (𝓡 2) x.1).injective
-  let u' := tangentSpaceCastModel (𝓡 2) x.1 (tangentSpaceOpenEquiv (I := 𝓡 2) x u)
+  apply (tangentSpaceCastModel (𝓡 2) x.val).injective
+  let u' := tangentSpaceCastModel (𝓡 2) x.val (tangentSpaceOpenEquiv (I := 𝓡 2) x u)
   have hcov_amb := leviCivitaConnection_eq_fderiv_model_space (F := EuclideanSpace ℝ (Fin 2))
-    (V := radialUnitAmbient) (hasFDerivAt_radialUnitAmbient x.2).differentiableAt u'
-  rw [show (tangentSpaceCastModel (𝓡 2) x.1).symm u' = tangentSpaceOpenEquiv (I := 𝓡 2) x u
-      from rfl, (hasFDerivAt_radialUnitAmbient x.2).fderiv] at hcov_amb
-  have hlhs : tangentSpaceCastModel (𝓡 2) x.1 (leviCivitaConnection (𝓡 2)
-      (EuclideanSpace ℝ (Fin 2)) radialUnitAmbient x.1 (tangentSpaceOpenEquiv (I := 𝓡 2) x u)) =
-      ‖x.1‖⁻¹ • u' + (-(‖x.1‖ ^ 2)⁻¹ * (‖x.1‖⁻¹ * inner ℝ x.1 u')) • x.1 := by
+    (V := radialUnitAmbient) (hasFDerivAt_radialUnitAmbient x.property).differentiableAt u'
+  rw [show (tangentSpaceCastModel (𝓡 2) x.val).symm u' = tangentSpaceOpenEquiv (I := 𝓡 2) x u
+      from rfl, (hasFDerivAt_radialUnitAmbient x.property).fderiv] at hcov_amb
+  have hlhs : tangentSpaceCastModel (𝓡 2) x.val (leviCivitaConnection (𝓡 2)
+      (EuclideanSpace ℝ (Fin 2)) radialUnitAmbient x.val (tangentSpaceOpenEquiv (I := 𝓡 2) x u)) =
+      ‖x.val‖⁻¹ • u' + (-(‖x.val‖ ^ 2)⁻¹ * (‖x.val‖⁻¹ * inner ℝ x.val u')) • x.val := by
     simpa only [add_apply, ContinuousLinearMap.smulRight_apply, smul_apply,
       ContinuousLinearMap.id_apply, innerSL_apply_apply, smul_eq_mul] using hcov_amb
-  have hinner_eq : inner ℝ u (radialUnitField x) = ‖x.1‖⁻¹ * inner ℝ u' x.1 := by
+  have hinner_eq : inner ℝ u (radialUnitField x) = ‖x.val‖⁻¹ * inner ℝ u' x.val := by
     rw [inner_tangentSpace_open, tangentSpaceOpenEquiv_apply (x := x) (v := radialUnitField x)]
-    change inner ℝ u' (‖x.1‖⁻¹ • x.1) = _; rw [real_inner_smul_right]
+    change inner ℝ u' (‖x.val‖⁻¹ • x.val) = _; rw [real_inner_smul_right]
   rw [← radialUnitField_eq_mpullback, hlhs, hinner_eq]
-  have hnz : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.mpr x.2
-  have hrhs : tangentSpaceCastModel (𝓡 2) x.1 (tangentSpaceOpenEquiv (I := 𝓡 2) x
-      (radialMeanCurvature x • (u - (‖x.1‖⁻¹ * inner ℝ u' x.1) • radialUnitField x))) =
-      ‖x.1‖⁻¹ • (u' - (‖x.1‖⁻¹ * inner ℝ u' x.1) • (‖x.1‖⁻¹ • x.1)) := by
+  have hnz : ‖x.val‖ ≠ 0 := norm_ne_zero_iff.mpr x.property
+  have hrhs : tangentSpaceCastModel (𝓡 2) x.val (tangentSpaceOpenEquiv (I := 𝓡 2) x
+      (radialMeanCurvature x • (u - (‖x.val‖⁻¹ * inner ℝ u' x.val) • radialUnitField x))) =
+      ‖x.val‖⁻¹ • (u' - (‖x.val‖⁻¹ * inner ℝ u' x.val) • (‖x.val‖⁻¹ • x.val)) := by
     rw [map_smul, map_sub, map_smul, map_smul, map_sub, map_smul,
       tangentSpaceOpenEquiv_apply (x := x) (v := radialUnitField x)]; rfl
-  change _ = tangentSpaceCastModel (𝓡 2) x.1 (tangentSpaceOpenEquiv (I := 𝓡 2) x
-    (radialMeanCurvature x • (u - (‖x.1‖⁻¹ * inner ℝ u' x.1) • radialUnitField x)))
+  change _ = tangentSpaceCastModel (𝓡 2) x.val (tangentSpaceOpenEquiv (I := 𝓡 2) x
+    (radialMeanCurvature x • (u - (‖x.val‖⁻¹ * inner ℝ u' x.val) • radialUnitField x)))
   rw [hrhs, smul_sub, smul_smul, smul_smul]; rw [real_inner_comm]
-  have hcoeff : -(‖x.1‖ ^ 2)⁻¹ * (‖x.1‖⁻¹ * inner ℝ u' x.1) =
-      -(‖x.1‖⁻¹ * (‖x.1‖⁻¹ * inner ℝ u' x.1) * ‖x.1‖⁻¹) := by field_simp [hnz]
+  have hcoeff : -(‖x.val‖ ^ 2)⁻¹ * (‖x.val‖⁻¹ * inner ℝ u' x.val) =
+      -(‖x.val‖⁻¹ * (‖x.val‖⁻¹ * inner ℝ u' x.val) * ‖x.val‖⁻¹) := by field_simp [hnz]
   rw [hcoeff, neg_smul, sub_eq_add_neg]
 
 /-- Orthogonality of `d(radialMeanCurvature)` along directions perpendicular to
@@ -1404,22 +1423,22 @@ theorem mvfderiv_radialMeanCurvature_eq_zero_of_orth (x : puncturedEuclideanPlan
     mvfderiv (𝓡 2) radialMeanCurvature x u = 0 := by
   have hsub_d : MDifferentiableAt (𝓡 2) (𝓡 2)
       (Subtype.val : puncturedEuclideanPlane → EuclideanSpace ℝ (Fin 2)) x :=
-    (contMDiff_subtype_val (n := ∞)).mdifferentiable (by simp) x
-  have hamb_d := (hasFDerivAt_radialMeanCurvature x.2).differentiableAt
+    (contMDiff_subtypeVal (n := ∞)).mdifferentiable (by simp) x
+  have hamb_d := (hasFDerivAt_radialMeanCurvature x.property).differentiableAt
   rw [show radialMeanCurvature = (fun z : EuclideanSpace ℝ (Fin 2) ↦ ‖z‖⁻¹) ∘ Subtype.val from rfl,
     mvfderiv_comp_apply x hamb_d.mdifferentiableAt hsub_d u, mfderiv_subtype_val,
-    mvfderiv_eq_fderiv, (hasFDerivAt_radialMeanCurvature x.2).fderiv]
-  let u' := tangentSpaceCastModel (𝓡 2) x.1 (tangentSpaceOpenEquiv (I := 𝓡 2) x u)
-  have hu' : inner ℝ u' x.1 = 0 := by
+    mvfderiv_eq_fderiv, (hasFDerivAt_radialMeanCurvature x.property).fderiv]
+  let u' := tangentSpaceCastModel (𝓡 2) x.val (tangentSpaceOpenEquiv (I := 𝓡 2) x u)
+  have hu' : inner ℝ u' x.val = 0 := by
     rw [inner_tangentSpace_open] at hu
-    have h_g (a b : TangentSpace (𝓡 2) x.1) : RiemannianBundle.g.inner x.1 a b =
-        inner ℝ (tangentSpaceCastModel (𝓡 2) x.1 a) (tangentSpaceCastModel (𝓡 2) x.1 b) := rfl
+    have h_g (a b : TangentSpace (𝓡 2) x.val) : RiemannianBundle.g.inner x.val a b =
+        inner ℝ (tangentSpaceCastModel (𝓡 2) x.val a) (tangentSpaceCastModel (𝓡 2) x.val b) := rfl
     rw [h_g, tangentSpaceOpenEquiv_apply (x := x) (v := radialUnitField x)] at hu
-    have hrad : tangentSpaceCastModel (𝓡 2) x.1 (radialUnitField x) = ‖x.1‖⁻¹ • x.1 := rfl
+    have hrad : tangentSpaceCastModel (𝓡 2) x.val (radialUnitField x) = ‖x.val‖⁻¹ • x.val := rfl
     rw [hrad, real_inner_smul_right, mul_eq_zero] at hu
-    exact hu.resolve_left (inv_ne_zero (norm_ne_zero_iff.mpr x.2))
+    exact hu.resolve_left (inv_ne_zero (norm_ne_zero_iff.mpr x.property))
   simp only [ContinuousLinearEquiv.coe_coe]
-  change -(‖x.1‖ ^ 2)⁻¹ * (‖x.1‖⁻¹ * inner ℝ x.1 u') = 0
+  change -(‖x.val‖ ^ 2)⁻¹ * (‖x.val‖⁻¹ * inner ℝ x.val u') = 0
   rw [real_inner_comm, hu', mul_zero, mul_zero]
 
 /-- **Joint satisfiability witness on `ℝ² \ {0}`**: applying
@@ -1444,15 +1463,15 @@ theorem exists_local_warpedProduct_puncturedPlane :
           μ hμ_sm (fun t ↦ (hμ_pos t).ne') gN))
         (WithMetric (contMDiffRiemannianMetricOpen (I := 𝓡 2) (n := ∞) W))),
       p₀ ∈ W ∧ μ ⟨0, ha, hb⟩ = 1 ∧
-      (∃ y₀ : N, (Φ { ofWithMetric := (⟨0, ha, hb⟩, y₀) }).ofWithMetric.1 = p₀) ∧
+      (∃ y₀ : N, (Φ { ofWithMetric := (⟨0, ha, hb⟩, y₀) }).ofWithMetric.val = p₀) ∧
       ∀ q,
         mfderiv (𝓘(ℝ, ℝ).prod (𝓡 1)) (𝓡 2) (Subtype.val ∘ WithMetric.ofWithMetric ∘ Φ) q
           ((tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := 𝓡 1) q.ofWithMetric).symm
             ((tangentSpaceCastModel 𝓘(ℝ, ℝ) q.ofWithMetric.1).symm 1, 0)) =
-          radialUnitField ((Φ q).ofWithMetric.1) ∧
+          radialUnitField ((Φ q).ofWithMetric.val) ∧
         mvfderiv 𝓘(ℝ, ℝ) μ q.ofWithMetric.1
             ((tangentSpaceCastModel 𝓘(ℝ, ℝ) q.ofWithMetric.1).symm 1) / μ q.ofWithMetric.1 =
-          radialMeanCurvature ((Φ q).ofWithMetric.1) := by
+          radialMeanCurvature ((Φ q).ofWithMetric.val) := by
   let p₀ : puncturedEuclideanPlane := ⟨EuclideanSpace.single 0 1, by
     intro h; have h0 := congrArg (fun z : EuclideanSpace ℝ (Fin 2) ↦ z 0) h; simp at h0⟩
   have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 1 + 1 := by

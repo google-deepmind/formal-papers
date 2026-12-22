@@ -22,6 +22,11 @@ yielding the Lorentzian profile.
   `Real.tendsto_integral_Ioi_exp_neg_inv_mul_self_mul_cos`, and
   `Real.tendsto_integral_Ioi_exp_neg_inv_mul_sq_mul_sin`
 - `Real.integral_exp_neg_abs_mul_cos`
+
+## References
+
+* Gregory Eyink, Amir Jafari, *The Kraichnan Model and Non-Equilibrium Statistical Physics of
+  Diffusive Mixing*, arXiv:2210.08671 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

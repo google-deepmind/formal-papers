@@ -35,6 +35,11 @@ $(a, b)$ from their Dirichlet sine moments.
 * `Real.dirac_left_dirichletSineMode_integral_eq_zero`: boundary-atom sharpness witness showing
   that $\delta_a$ has vanishing Dirichlet sine moments on $(a, b)$ yet is nonzero, so the open
   support condition $\mu((a, b)^c) = 0$ cannot be weakened to closed support $\mu([a, b]^c) = 0$.
+
+## References
+
+* Paavo Salminen, Christophe Vignat, *Probabilistic aspects of Jacobi theta functions*,
+  arXiv:2303.05942 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,8 +147,9 @@ private lemma exists_sin_poly_approx_unit {φ : ℝ → ℝ} (hφ_cont : Continu
       change AddCircle.liftIoc (4 : ℝ) (-1) Φ₀ ((-2 - y : ℝ) : AddCircle (4 : ℝ)) = _
       rw [hcoe, AddCircle.liftIoc_coe_apply ⟨by linarith [hy.1], by linarith [hy.1]⟩]
       simp only [Φ₀, hgt1, ite_false, show 2 - ((-2 - y) + 4) = y by ring]
-  have hdense : Ψ ∈ (Submodule.span ℂ (Set.range (@fourier (4 : ℝ)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]; trivial
+  have hdense : Ψ ∈ (Submodule.span ℂ (Set.range (@AddCircle.fourier
+    (4 : ℝ)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]; trivial
   obtain ⟨P, hP_mem, hP_dist⟩ := Metric.mem_closure_iff.mp hdense ε hε
   obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hP_mem
   let coeff : ℤ → ℝ := fun m ↦
@@ -151,11 +157,11 @@ private lemma exists_sin_poly_approx_unit {φ : ℝ → ℝ} (hφ_cont : Continu
       (c m * (Complex.exp (-Complex.I * (m : ℂ) * Real.pi / 2) * Complex.I)).re
     else 0
   have hmode : ∀ (m : ℤ) (y : ℝ),
-      ((c m * (fourier (T := (4 : ℝ)) m (y : AddCircle (4 : ℝ)) -
-        fourier (T := (4 : ℝ)) m ((-2 - y : ℝ) : AddCircle (4 : ℝ)))) / 2).re =
+      ((c m * (AddCircle.fourier (T := (4 : ℝ)) m (y : AddCircle (4 : ℝ)) -
+        AddCircle.fourier (T := (4 : ℝ)) m ((-2 - y : ℝ) : AddCircle (4 : ℝ)))) / 2).re =
         (c m * (Complex.exp (-Complex.I * (m : ℂ) * Real.pi / 2) * Complex.I)).re *
           Real.sin ((m : ℝ) * Real.pi * (y + 1) / 2) := by
-    intro m y; rw [fourier_coe_apply, fourier_coe_apply]
+    intro m y; rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
     set α : ℝ := (m : ℝ) * Real.pi / 2
     set β : ℝ := (m : ℝ) * Real.pi * (y + 1) / 2
     have h1 : 2 * Real.pi * Complex.I * (m : ℂ) * (y : ℂ) / (4 : ℝ) =
@@ -180,7 +186,7 @@ private lemma exists_sin_poly_approx_unit {φ : ℝ → ℝ} (hφ_cont : Continu
       Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
   let N : ℕ := c.support.sup Int.natAbs + 1
   let d : ℕ → ℝ := fun k ↦ coeff (k + 1 : ℤ) - coeff (-(k + 1 : ℤ))
-  let Q : C(AddCircle (4 : ℝ), ℂ) := c.sum fun m z ↦ z • fourier (T := (4 : ℝ)) m
+  let Q : C(AddCircle (4 : ℝ), ℂ) := c.sum fun m z ↦ z • AddCircle.fourier (T := (4 : ℝ)) m
   refine ⟨N, d, fun y hy ↦ ?_⟩
   simp only [dirichletSineMode_neg_one_one]
   have hIcc_ind : ∀ M : ℕ,
@@ -209,7 +215,7 @@ private lemma exists_sin_poly_approx_unit {φ : ℝ → ℝ} (hφ_cont : Continu
         ((Q (y : AddCircle (4 : ℝ)) - Q ((-2 - y : ℝ) : AddCircle (4 : ℝ))) / 2).re := by
     rw [hIcc_ind N, ← Finset.sum_subset hsupp_sub (fun m _ hm ↦ by
       simp only [coeff, hm, ↓reduceIte, zero_mul])]
-    simp only [Q, Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+    simp only [Q, Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, smul_apply,
       smul_eq_mul, ← Finset.sum_sub_distrib, Finset.sum_div, Complex.re_sum]
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     simp only [coeff, hm, ↓reduceIte]; rw [← mul_sub]; exact (hmode m y).symm
@@ -218,7 +224,7 @@ private lemma exists_sin_poly_approx_unit {φ : ℝ → ℝ} (hφ_cont : Continu
       Q ((-2 - y : ℝ) : AddCircle (4 : ℝ))) / 2).re =
       (((Ψ - Q) (y : AddCircle (4 : ℝ)) -
         (Ψ - Q) ((-2 - y : ℝ) : AddCircle (4 : ℝ))) / 2).re := by
-    simp only [ContinuousMap.sub_apply, hΨ_pos y hy, hΨ_neg y hy, Complex.sub_re,
+    simp only [sub_apply, hΨ_pos y hy, hΨ_neg y hy, Complex.sub_re,
       Complex.div_ofNat_re, Complex.ofReal_re, Complex.neg_re]
     ring
   rw [hdiff_re]

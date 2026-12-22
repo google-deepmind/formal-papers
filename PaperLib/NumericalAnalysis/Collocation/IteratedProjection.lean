@@ -73,6 +73,12 @@ second kind `(I - K) φ = f`.
   `IntegralEquation.twoDimProjCLM`, `IntegralEquation.twoDimKernelCLM`,
   `IntegralEquation.twoDimProjCLM_comp_self`,
   `IntegralEquation.exists_twoDim_iteratedProjection_witness`.
+
+## References
+
+* Gobinda Rakshit, Shashank K. Shukla, Akshay S. Rane, *A note on improvement by iteration for
+  the approximate solutions of second kind Fredholm integral equations with Green's kernels*,
+  arXiv:2406.12343 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

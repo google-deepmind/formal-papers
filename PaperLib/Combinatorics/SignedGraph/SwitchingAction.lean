@@ -74,9 +74,15 @@ negative-edge invariant `μ[Γ, σ]`:
   `SimpleGraph.minNegEdges_le`, `SimpleGraph.exists_minNegEdges`, `SimpleGraph.minNegEdges_smul`,
   `SimpleGraph.card_switchingClass_completeGraph_fin_three`,
   `SimpleGraph.switchingIsoCount_completeGraph_fin_three`.
+
+## References
+
+* Yousef Bagheri, Alireza Moghadamfar, Farzaneh Ramezani, *Concerning Some Properties of Signed
+  Graphs Associated With Specific Graphs*, arXiv:1909.06819 (2019) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -111,7 +117,7 @@ variable {V : Type*} {Γ : SimpleGraph V}
 
 /-- Two signed graphs `sg₁, sg₂ : Γ.SignedOn` are isomorphic if there is an automorphism
 `φ : Γ ≃g Γ` preserving edge signs. -/
-def IsIso (sg₁ sg₂ : Γ.SignedOn) : Prop :=
+@[expose] def IsIso (sg₁ sg₂ : Γ.SignedOn) : Prop :=
   ∃ φ : Γ ≃g Γ, ∀ e : Γ.edgeSet, sg₂.sign (φ.mapEdgeSet e) = sg₁.sign e
 
 /-- Definitional unfolding of `SignedOn.IsIso`. -/
@@ -161,7 +167,7 @@ variable {V : Type*} {Γ : SimpleGraph V}
 /-- Left action of `Γ ≃g Γ` on `Γ.SignedOn` via
 `(φ • sg).sign e = sg.sign (φ.symm.mapEdgeSet e)`. -/
 instance instSMulIso : SMul (Γ ≃g Γ) Γ.SignedOn where
-  smul φ sg := ⟨fun e ↦ sg.sign (φ.symm.mapEdgeSet e)⟩
+  smul φ sg := SignedOn.mk fun e ↦ sg.sign (φ.symm.mapEdgeSet e)
 
 @[simp, grind =]
 theorem smul_sign (φ : Γ ≃g Γ) (sg : Γ.SignedOn) (e : Γ.edgeSet) :
@@ -206,7 +212,8 @@ theorem isIso_iff_exists_smul (sg₁ sg₂ : Γ.SignedOn) :
   · rw [← h, smul_sign, mapEdgeSet_cancel_symm]
 
 /-- Explicit isomorphism `(φ • sg).negGraph ≃g sg.negGraph`. -/
-def negGraphSmulIso (φ : Γ ≃g Γ) (sg : Γ.SignedOn) : (φ • sg).negGraph ≃g sg.negGraph where
+@[expose] def negGraphSmulIso (φ : Γ ≃g Γ) (sg : Γ.SignedOn) :
+    (φ • sg).negGraph ≃g sg.negGraph where
   toEquiv := φ.symm.toEquiv
   map_rel_iff' {u v} := by
     simp only [negGraph_adj]
@@ -224,7 +231,8 @@ theorem nonempty_negGraph_smul_iso (φ : Γ ≃g Γ) (sg : Γ.SignedOn) :
     Nonempty ((φ • sg).negGraph ≃g sg.negGraph) := ⟨negGraphSmulIso φ sg⟩
 
 /-- Explicit isomorphism `(φ • sg).posGraph ≃g sg.posGraph`. -/
-def posGraphSmulIso (φ : Γ ≃g Γ) (sg : Γ.SignedOn) : (φ • sg).posGraph ≃g sg.posGraph where
+@[expose] def posGraphSmulIso (φ : Γ ≃g Γ) (sg : Γ.SignedOn) :
+    (φ • sg).posGraph ≃g sg.posGraph where
   toEquiv := φ.symm.toEquiv
   map_rel_iff' {u v} := by
     simp only [posGraph_adj]
@@ -245,7 +253,7 @@ variable {V : Type*} {Γ : SimpleGraph V}
 
 /-- Two signed graphs `sg₁, sg₂ : Γ.SignedOn` are switching isomorphic if `sg₁` is isomorphic
 to some signed graph switching equivalent to `sg₂`. -/
-def IsSwitchingIso (sg₁ sg₂ : Γ.SignedOn) : Prop :=
+@[expose] def IsSwitchingIso (sg₁ sg₂ : Γ.SignedOn) : Prop :=
   ∃ sg₃ : Γ.SignedOn, sg₂.IsSwitchingEquiv sg₃ ∧ sg₁.IsIso sg₃
 
 /-- Definitional unfolding of `SignedOn.IsSwitchingIso`. -/
@@ -304,7 +312,7 @@ section SwitchingIsoQuotient
 variable {V : Type*}
 
 /-- The setoid of switching isomorphism on `Γ.SignedOn`. -/
-def switchingIsoSetoid (Γ : SimpleGraph V) : Setoid Γ.SignedOn where
+@[expose] def switchingIsoSetoid (Γ : SimpleGraph V) : Setoid Γ.SignedOn where
   r := SignedOn.IsSwitchingIso
   iseqv :=
     ⟨SignedOn.isSwitchingIso_refl, SignedOn.isSwitchingIso_symm, SignedOn.isSwitchingIso_trans⟩
@@ -322,7 +330,8 @@ noncomputable scoped instance instFintypeSwitchingIsoClass (Γ : SimpleGraph V)
   classical exact Quotient.fintype (switchingIsoSetoid Γ)
 
 /-- The number of switching non-isomorphic signed graphs on `Γ`. -/
-noncomputable def switchingIsoCount (Γ : SimpleGraph V) : ℕ := Nat.card Γ.SwitchingIsoClass
+@[expose] noncomputable def switchingIsoCount (Γ : SimpleGraph V) : ℕ :=
+  Nat.card Γ.SwitchingIsoClass
 
 /-- Definitional unfolding of `SimpleGraph.switchingIsoCount`. -/
 theorem switchingIsoCount_def (Γ : SimpleGraph V) :
@@ -337,7 +346,7 @@ section AutomorphismSubgroups
 variable {V : Type*}
 
 /-- The automorphism group of `G : SimpleGraph V` realized as a subgroup of `Equiv.Perm V`. -/
-def permAutSubgroup (G : SimpleGraph V) : Subgroup (Equiv.Perm V) where
+@[expose] def permAutSubgroup (G : SimpleGraph V) : Subgroup (Equiv.Perm V) where
   carrier := {π : Equiv.Perm V | ∀ u v, G.Adj (π u) (π v) ↔ G.Adj u v}
   mul_mem' {π₁ π₂} h₁ h₂ u v := (h₁ _ _).trans (h₂ _ _)
   one_mem' _ _ := Iff.rfl
@@ -353,8 +362,8 @@ theorem mem_permAutSubgroup_iff (G : SimpleGraph V) (π : Equiv.Perm V) :
     π ∈ G.permAutSubgroup ↔ ∀ u v, G.Adj (π u) (π v) ↔ G.Adj u v := Iff.rfl
 
 /-- Canonical group isomorphism `G.permAutSubgroup ≃* (G ≃g G)`. -/
-def permAutSubgroupMulEquiv (G : SimpleGraph V) : G.permAutSubgroup ≃* (G ≃g G) where
-  toFun π := ⟨π.1, π.2 _ _⟩
+@[expose] def permAutSubgroupMulEquiv (G : SimpleGraph V) : G.permAutSubgroup ≃* (G ≃g G) where
+  toFun π := ⟨π.val, π.property _ _⟩
   invFun φ := ⟨φ.toEquiv, fun _ _ ↦ φ.map_rel_iff⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
@@ -362,11 +371,11 @@ def permAutSubgroupMulEquiv (G : SimpleGraph V) : G.permAutSubgroup ≃* (G ≃g
 
 @[simp, grind =]
 theorem permAutSubgroupMulEquiv_apply (G : SimpleGraph V) (π : G.permAutSubgroup) (v : V) :
-    permAutSubgroupMulEquiv G π v = π.1 v := rfl
+    permAutSubgroupMulEquiv G π v = π.val v := rfl
 
 @[simp, grind =]
 theorem permAutSubgroupMulEquiv_symm_apply (G : SimpleGraph V) (φ : G ≃g G) (v : V) :
-    ((permAutSubgroupMulEquiv G).symm φ).1 v = φ v := rfl
+    ((permAutSubgroupMulEquiv G).symm φ).val v = φ v := rfl
 
 end AutomorphismSubgroups
 
@@ -377,7 +386,7 @@ section AutGroup
 variable {V : Type*} {Γ : SimpleGraph V}
 
 /-- The signed automorphism group `Aut(sg)` as a subgroup of `Γ ≃g Γ`. -/
-def autSubgroup (sg : Γ.SignedOn) : Subgroup (Γ ≃g Γ) where
+@[expose] def autSubgroup (sg : Γ.SignedOn) : Subgroup (Γ ≃g Γ) where
   carrier := {φ : Γ ≃g Γ | ∀ e : Γ.edgeSet, sg.sign (φ.mapEdgeSet e) = sg.sign e}
   mul_mem' {φ ψ} hφ hψ e := by
     have hcomp : (φ * ψ).mapEdgeSet e = φ.mapEdgeSet (ψ.mapEdgeSet e) := by
@@ -441,7 +450,7 @@ theorem mem_autSubgroup_iff_negGraph (sg : Γ.SignedOn) (φ : Γ ≃g Γ) :
       φ.map_rel_iff, h u v]
 
 /-- The signed automorphism group `Aut(sg)` realized as a subgroup of `Equiv.Perm V`. -/
-def autPermSubgroup (sg : Γ.SignedOn) : Subgroup (Equiv.Perm V) where
+@[expose] def autPermSubgroup (sg : Γ.SignedOn) : Subgroup (Equiv.Perm V) where
   carrier := {π : Equiv.Perm V |
     ∃ hπ : π ∈ Γ.permAutSubgroup, Γ.permAutSubgroupMulEquiv ⟨π, hπ⟩ ∈ sg.autSubgroup}
   mul_mem' {π₁ π₂} h₁ h₂ := by
@@ -472,20 +481,20 @@ theorem mem_autPermSubgroup_iff (sg : Γ.SignedOn) (π : Equiv.Perm V) :
       ∃ hπ : π ∈ Γ.permAutSubgroup, Γ.permAutSubgroupMulEquiv ⟨π, hπ⟩ ∈ sg.autSubgroup := Iff.rfl
 
 /-- Canonical group isomorphism `sg.autPermSubgroup ≃* sg.autSubgroup`. -/
-def autPermSubgroupMulEquiv (sg : Γ.SignedOn) : sg.autPermSubgroup ≃* sg.autSubgroup where
-  toFun π := ⟨Γ.permAutSubgroupMulEquiv ⟨π.1, π.2.1⟩, π.2.2⟩
-  invFun φ := ⟨φ.1.toEquiv, ⟨fun _ _ ↦ φ.1.map_rel_iff, by convert φ.2; ext; rfl⟩⟩
+@[expose] def autPermSubgroupMulEquiv (sg : Γ.SignedOn) : sg.autPermSubgroup ≃* sg.autSubgroup where
+  toFun π := ⟨Γ.permAutSubgroupMulEquiv ⟨π.val, π.property.1⟩, π.property.2⟩
+  invFun φ := ⟨φ.val.toEquiv, ⟨fun _ _ ↦ φ.val.map_rel_iff, by convert φ.property; ext; rfl⟩⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_mul' _ _ := by ext; rfl
 
 @[simp, grind =]
 theorem autPermSubgroupMulEquiv_apply (sg : Γ.SignedOn) (π : sg.autPermSubgroup) (v : V) :
-    (sg.autPermSubgroupMulEquiv π).1 v = π.1 v := rfl
+    (sg.autPermSubgroupMulEquiv π).val v = π.val v := rfl
 
 @[simp, grind =]
 theorem autPermSubgroupMulEquiv_symm_apply (sg : Γ.SignedOn) (φ : sg.autSubgroup) (v : V) :
-    ((sg.autPermSubgroupMulEquiv).symm φ).1 v = φ.1 v := rfl
+    ((sg.autPermSubgroupMulEquiv).symm φ).val v = φ.val v := rfl
 
 /-- Zaslavsky's automorphism intersection identity (part 1):
 `Aut(sg) = Aut(Γ) ⊓ Aut(sg⁺)` in `Equiv.Perm V`. -/
@@ -566,7 +575,7 @@ theorem isSwitchingIso_iff_orbitRel (sg₁ sg₂ : Γ.SignedOn) :
 
 /-- Canonical bijection between `Γ.SwitchingIsoClass` and the quotient of `Γ.SwitchingClass`
 by the `(Γ ≃g Γ)`-orbit relation. -/
-def switchingIsoClassEquivOrbitQuotient (Γ : SimpleGraph V) :
+@[expose] def switchingIsoClassEquivOrbitQuotient (Γ : SimpleGraph V) :
     Γ.SwitchingIsoClass ≃ Quotient (MulAction.orbitRel (Γ ≃g Γ) Γ.SwitchingClass) where
   toFun := Quotient.lift
     (fun sg ↦ Quotient.mk (MulAction.orbitRel (Γ ≃g Γ) Γ.SwitchingClass) ⟦sg⟧)
@@ -611,35 +620,37 @@ section Degrees
 variable {V : Type*} {Γ : SimpleGraph V}
 
 /-- The positive degree `d⁺_sg(v)` of `v` in `sg : Γ.SignedOn`. -/
-def posDegree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)] : ℕ :=
+@[expose] def posDegree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)] : ℕ :=
   ((Γ.neighborFinset v).attach.filter (fun w ↦ sg.sign
-    ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩ = 1)).card
+    ⟨s(v, w.val), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.val).mp w.property)⟩ = 1)).card
 
 /-- The negative degree `d⁻_sg(v)` of `v` in `sg : Γ.SignedOn`. -/
-def negDegree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)] : ℕ :=
+@[expose] def negDegree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)] : ℕ :=
   ((Γ.neighborFinset v).attach.filter (fun w ↦ sg.sign
-    ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩ = -1)).card
+    ⟨s(v, w.val), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.val).mp w.property)⟩ = -1)).card
 
 /-- Definitional unfolding of `SignedOn.posDegree`. -/
 theorem posDegree_def (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)] :
     sg.posDegree v = ((Γ.neighborFinset v).attach.filter (fun w ↦ sg.sign
-      ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩ = 1)).card := rfl
+      ⟨s(v, w.val), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.val).mp w.property)⟩ =
+          1)).card := rfl
 
 /-- Definitional unfolding of `SignedOn.negDegree`. -/
 theorem negDegree_def (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)] :
     sg.negDegree v = ((Γ.neighborFinset v).attach.filter (fun w ↦ sg.sign
-      ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩ = -1)).card := rfl
+      ⟨s(v, w.val), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.val).mp w.property)⟩ =
+          -1)).card := rfl
 
 /-- Positive degree equals degree in `sg.posGraph`. -/
 theorem posDegree_eq_degree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet v)]
     [Fintype (sg.posGraph.neighborSet v)] : sg.posDegree v = sg.posGraph.degree v := by
   classical
   rw [posDegree_def, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+  refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun u hu ↦ ?_)
   · simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hw
     rw [mem_neighborFinset, posGraph_adj]
-    exact ⟨(Γ.mem_neighborFinset v w.1).mp w.2, hw⟩
+    exact ⟨(Γ.mem_neighborFinset v w.val).mp w.property, hw⟩
   · rw [mem_neighborFinset, posGraph_adj] at hu
     exact ⟨⟨u, (Γ.mem_neighborFinset v u).mpr hu.1⟩, by simp [hu.2], rfl⟩
 
@@ -648,11 +659,11 @@ theorem negDegree_eq_degree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighborSet 
     [Fintype (sg.negGraph.neighborSet v)] : sg.negDegree v = sg.negGraph.degree v := by
   classical
   rw [negDegree_def, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun w _ ↦ w.1) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+  refine Finset.card_bij (fun w _ ↦ w.val) (fun w hw ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun u hu ↦ ?_)
   · simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hw
     rw [mem_neighborFinset, negGraph_adj]
-    exact ⟨(Γ.mem_neighborFinset v w.1).mp w.2, hw⟩
+    exact ⟨(Γ.mem_neighborFinset v w.val).mp w.property, hw⟩
   · rw [mem_neighborFinset, negGraph_adj] at hu
     exact ⟨⟨u, (Γ.mem_neighborFinset v u).mpr hu.1⟩, by simp [hu.2], rfl⟩
 
@@ -663,13 +674,14 @@ theorem posDegree_add_negDegree (sg : Γ.SignedOn) (v : V) [Fintype (Γ.neighbor
   conv_rhs => rw [← Finset.card_attach]
   have hneg_eq :
       ((Γ.neighborFinset v).attach.filter (fun w ↦ sg.sign
-        ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩ = -1)) =
+        ⟨s(v, w.val), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.val).mp w.property)⟩ = -1)) =
       ((Γ.neighborFinset v).attach.filter (fun w ↦ ¬ sg.sign
-        ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩ = 1)) := by
+        ⟨s(v, w.val), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.val).mp w.property)⟩ = 1)) := by
     ext w
     simp only [Finset.mem_filter, Finset.mem_attach, true_and]
     rcases Int.units_eq_one_or (sg.sign
-      ⟨s(v, w.1), Γ.mem_edgeSet.mpr ((Γ.mem_neighborFinset v w.1).mp w.2)⟩) with h | h <;>
+      ⟨s(v, w.val), Γ.mem_edgeSet.mpr
+          ((Γ.mem_neighborFinset v w.val).mp w.property)⟩) with h | h <;>
       simp [h]
   rw [hneg_eq, Finset.card_filter_add_card_filter_not]
 
@@ -683,7 +695,8 @@ variable {V : Type*} {Γ : SimpleGraph V}
 
 /-- The minimum number of negative edges `μ[Γ, σ] = min_{sg ∈ c} |E_{sg⁻}|` over all signed
 graphs in a switching class `c : Γ.SwitchingClass`. -/
-noncomputable def minNegEdges [Fintype V] [DecidableRel Γ.Adj] (c : Γ.SwitchingClass) : ℕ :=
+@[expose] noncomputable def minNegEdges [Fintype V] [DecidableRel Γ.Adj] (c : Γ.SwitchingClass) :
+    ℕ :=
   sInf {n : ℕ | ∃ sg : Γ.SignedOn, ⟦sg⟧ = c ∧ n = sg.negGraph.edgeFinset.card}
 
 /-- Definitional unfolding of `SimpleGraph.minNegEdges`. -/
@@ -738,7 +751,7 @@ theorem switchingIsoCount_completeGraph_fin_three :
   rw [switchingIsoCount_eq_card_orbitQuotient]
   let K₃ := completeGraph (Fin 3)
   let sgPos : K₃.SignedOn := SignedOn.allPos K₃
-  let sgNeg : K₃.SignedOn := ⟨fun _ ↦ -1⟩
+  let sgNeg : K₃.SignedOn := SignedOn.mk fun _ ↦ -1
   have hminPos : minNegEdges (⟦sgPos⟧ : K₃.SwitchingClass) = 0 := by
     have hle := minNegEdges_le sgPos
     have h0 : sgPos.negGraph.edgeFinset.card = 0 := by
@@ -762,7 +775,7 @@ theorem switchingIsoCount_completeGraph_fin_three :
     have h01 := congrArg (fun S : K₃.SignedOn ↦ S.sign ⟨s(0, 1), by decide⟩) hθ
     have h12 := congrArg (fun S : K₃.SignedOn ↦ S.sign ⟨s(1, 2), by decide⟩) hθ
     have h02 := congrArg (fun S : K₃.SignedOn ↦ S.sign ⟨s(0, 2), by decide⟩) hθ
-    simp only [sgPos, sgNeg] at h01 h12 h02
+    simp only [sgPos, sgNeg, SignedOn.sign_mk] at h01 h12 h02
     rw [SignedOn.switch_sign_mk (SignedOn.allPos K₃) θ (by decide : K₃.Adj 0 1)] at h01
     rw [SignedOn.switch_sign_mk (SignedOn.allPos K₃) θ (by decide : K₃.Adj 1 2)] at h12
     rw [SignedOn.switch_sign_mk (SignedOn.allPos K₃) θ (by decide : K₃.Adj 0 2)] at h02

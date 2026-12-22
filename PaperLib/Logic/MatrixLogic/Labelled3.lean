@@ -860,10 +860,10 @@ variable {L : Language.{u, v}} {P : Type w}
 /-- Injectivity of the singleton premise map `i ↦ {νs i : vars i}` used in `baazLogicalRule`. -/
 theorem baazPremise_injective (vars : ℕ ↪ P) {k : ℕ} (νs : Fin k → Fin 3) :
     Function.Injective
-      (fun i : Fin k ↦ ThreeSequent.singleton (L := L) (νs i) (Term.var (vars i.1))) := by
+      (fun i : Fin k ↦ ThreeSequent.singleton (L := L) (νs i) (Term.var (vars i.val))) := by
   intro i j heq; dsimp only at heq
-  have hmem : (Term.var (vars i.1) : L.Term P) ∈
-      (ThreeSequent.singleton (νs i) (Term.var (vars i.1))).comp (νs i) :=
+  have hmem : (Term.var (vars i.val) : L.Term P) ∈
+      (ThreeSequent.singleton (νs i) (Term.var (vars i.val))).comp (νs i) :=
     ThreeSequent.mem_comp_singleton_iff.mpr ⟨rfl, rfl⟩
   rw [heq, ThreeSequent.mem_comp_singleton_iff] at hmem
   injection hmem.2 with hvar; exact Fin.ext (vars.injective hvar)
@@ -873,19 +873,19 @@ theorem baazPremise_injective (vars : ℕ ↪ P) {k : ℕ} (νs : Fin k → Fin 
 def baazLogicalRule (vars : ℕ ↪ P) {k : ℕ} (c : L.Functions k) (νs : Fin k → Fin 3)
     (y : Fin 3) : ThreeRuleSchema L P where
   premises := Finset.univ.map
-    ⟨fun i : Fin k ↦ ThreeSequent.singleton (νs i) (Term.var (vars i.1)),
+    ⟨fun i : Fin k ↦ ThreeSequent.singleton (νs i) (Term.var (vars i.val)),
       baazPremise_injective vars νs⟩
-  conclusion := ThreeSequent.singleton y (Term.func c fun i : Fin k ↦ Term.var (vars i.1))
+  conclusion := ThreeSequent.singleton y (Term.func c fun i : Fin k ↦ Term.var (vars i.val))
 
 @[simp, grind =] theorem conclusion_baazLogicalRule (vars : ℕ ↪ P) {k : ℕ} (c : L.Functions k)
     (νs : Fin k → Fin 3) (y : Fin 3) :
     (baazLogicalRule vars c νs y).conclusion =
-      ThreeSequent.singleton y (Term.func c fun i : Fin k ↦ Term.var (vars i.1)) := rfl
+      ThreeSequent.singleton y (Term.func c fun i : Fin k ↦ Term.var (vars i.val)) := rfl
 
 @[simp, grind =] theorem mem_premises_baazLogicalRule_iff {vars : ℕ ↪ P} {k : ℕ} {c : L.Functions k}
     {νs : Fin k → Fin 3} {y : Fin 3} {Y : ThreeSequent L P} :
     Y ∈ (baazLogicalRule vars c νs y).premises ↔
-      ∃ i : Fin k, Y = ThreeSequent.singleton (νs i) (Term.var (vars i.1)) := by
+      ∃ i : Fin k, Y = ThreeSequent.singleton (νs i) (Term.var (vars i.val)) := by
   simp only [baazLogicalRule, Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk,
     true_and, eq_comm]
 
@@ -898,8 +898,8 @@ theorem baazLogicalRule_valid_iff [L.Structure (Fin 3)] (vars : ℕ ↪ P) {k : 
   rw [ThreeRuleSchema.valid_iff]; constructor
   · intro hv
     let v : P → Fin 3 := fun p ↦
-      if h : ∃ i : Fin k, vars i.1 = p then νs (Classical.choose h) else 0
-    have hv_var : ∀ i : Fin k, v (vars i.1) = νs i := by
+      if h : ∃ i : Fin k, vars i.val = p then νs (Classical.choose h) else 0
+    have hv_var : ∀ i : Fin k, v (vars i.val) = νs i := by
       intro i; dsimp only [v]; split_ifs with hex
       · exact congrArg νs (Fin.ext (vars.injective (Classical.choose_spec hex)))
       · exact False.elim (hex ⟨i, rfl⟩)
@@ -909,7 +909,7 @@ theorem baazLogicalRule_valid_iff [L.Structure (Fin 3)] (vars : ℕ ↪ P) {k : 
     simpa only [conclusion_baazLogicalRule, ThreeSequent.satisfies_singleton_iff,
       Term.realize_func, Term.realize_var, hv_var] using hconc
   · intro hfun v hprem
-    have hv_var : ∀ i : Fin k, v (vars i.1) = νs i := fun i ↦ by
+    have hv_var : ∀ i : Fin k, v (vars i.val) = νs i := fun i ↦ by
       simpa only [ThreeSequent.satisfies_singleton_iff, Term.realize_var] using
         hprem _ (mem_premises_baazLogicalRule_iff.mpr ⟨i, rfl⟩)
     simp only [conclusion_baazLogicalRule, ThreeSequent.satisfies_singleton_iff,
@@ -1007,8 +1007,8 @@ theorem baazCalculus_cutFree_analytic_complete [Infinite P] [L.Structure (Fin 3)
       let vars := Infinite.natEmbedding P
       let r := baazLogicalRule vars c νs y
       let σ : P → L.Term P := fun p ↦
-        if h : ∃ i : Fin k, vars i.1 = p then ts (Classical.choose h) else Term.var p
-      have hσ : ∀ i : Fin k, σ (vars i.1) = ts i := by
+        if h : ∃ i : Fin k, vars i.val = p then ts (Classical.choose h) else Term.var p
+      have hσ : ∀ i : Fin k, σ (vars i.val) = ts i := by
         intro i; dsimp only [σ]; split_ifs with hex_i
         · exact congrArg ts (Fin.ext (vars.injective (Classical.choose_spec hex_i)))
         · exact False.elim (hex_i ⟨i, rfl⟩)

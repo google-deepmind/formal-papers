@@ -155,7 +155,7 @@ private lemma matrixTwo_antiInvolution_props
       rw [Module.finrank_matrix]; norm_num
     omega
   let trSym : Sym →ₗ[ℂ] ℂ :=
-    { toFun := fun M ↦ M.1.trace, map_add' := fun _ _ ↦ Matrix.trace_add _ _,
+    { toFun := fun M ↦ M.val.trace, map_add' := fun _ _ ↦ Matrix.trace_add _ _,
       map_smul' := fun _ _ ↦ by simp [Matrix.trace_smul] }
   have hker_pos : 0 < Module.finrank ℂ (LinearMap.ker trSym) := by
     have hrn := LinearMap.finrank_range_add_finrank_ker trSym
@@ -195,34 +195,36 @@ private lemma matrixTwo_antiInvolution_props
         rw [map_sub, hmul, hmul, hAtau, (hmemSkew B).mp hB]; ext i j; simp; ring))
       (by rw [Matrix.trace_sub, Matrix.trace_mul_comm, sub_self])
   let b := Module.finBasisOfFinrankEq ℂ Skew hdim
-  obtain ⟨c₀, hc₀⟩ := hcomm_span (b 0).1 (b 0).2
-  obtain ⟨c₁, hc₁⟩ := hcomm_span (b 1).1 (b 1).2
+  obtain ⟨c₀, hc₀⟩ := hcomm_span (b 0).val (b 0).property
+  obtain ⟨c₁, hc₁⟩ := hcomm_span (b 1).val (b 1).property
   let Bsub : Skew := if c₀ = 0 then b 0 else c₁ • b 0 - c₀ • b 1
-  have hBne : Bsub.1 ≠ 0 := fun h0 ↦ by
+  have hBne : Bsub.val ≠ 0 := fun h0 ↦ by
     have hsub0 : Bsub = 0 := Subtype.ext h0
     by_cases hz : c₀ = 0
     · simp only [Bsub, hz, ↓reduceIte] at hsub0; exact b.ne_zero 0 hsub0
     · simp only [Bsub, hz, ↓reduceIte] at hsub0
       exact hz (neg_eq_zero.mp (Fintype.linearIndependent_iff.mp b.linearIndependent ![c₁, -c₀]
         (by simpa [Fin.sum_univ_two, sub_eq_add_neg] using hsub0) 1))
-  have hsub0 : A * Bsub.1 - Bsub.1 * A = 0 := by
+  have hsub0 : A * Bsub.val - Bsub.val * A = 0 := by
     by_cases hz : c₀ = 0
     · simp [Bsub, hz, hc₀]
     · simp only [Bsub, hz, ↓reduceIte, Submodule.coe_sub, SetLike.val_smul]
-      calc A * (c₁ • (b 0).1 - c₀ • (b 1).1) - (c₁ • (b 0).1 - c₀ • (b 1).1) * A
-          = c₁ • (A * (b 0).1 - (b 0).1 * A) - c₀ • (A * (b 1).1 - (b 1).1 * A) := by
+      calc A * (c₁ • (b 0).val - c₀ • (b 1).val) - (c₁ • (b 0).val - c₀ • (b 1).val) * A
+          = c₁ • (A * (b 0).val - (b 0).val * A) - c₀ • (A * (b 1).val - (b 1).val * A) := by
               simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, smul_sub]
               abel
         _ = 0 := by rw [hc₀, hc₁, smul_smul, smul_smul, mul_comm c₁ c₀, sub_self]
-  have hAB0 : A * Bsub.1 = 0 := by
-    have h2 : (2 : ℂ) • (A * Bsub.1) = 0 := by
-      calc (2 : ℂ) • (A * Bsub.1) = (A * Bsub.1 + Bsub.1 * A) + (A * Bsub.1 - Bsub.1 * A) := by
+  have hAB0 : A * Bsub.val = 0 := by
+    have h2 : (2 : ℂ) • (A * Bsub.val) = 0 := by
+      calc (2 : ℂ) • (A * Bsub.val) =
+          (A * Bsub.val + Bsub.val * A) + (A * Bsub.val - Bsub.val * A) := by
             ext i j; simp; ring
-        _ = 0 := by rw [hAB_anti Bsub.1 Bsub.2, hsub0, add_zero]
+        _ = 0 := by rw [hAB_anti Bsub.val Bsub.property, hsub0, add_zero]
     exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
   obtain ⟨c, hc⟩ := matrixTwo_smul_of_mul_zero_traceless hAtr
-    (hskew Bsub.1 ((hmemSkew Bsub.1).mp Bsub.2)).1 hAne hAB0
-  exact hBne (Submodule.disjoint_def.mp hdisj Bsub.1 (hc ▸ Submodule.smul_mem _ c hAsym) Bsub.2)
+    (hskew Bsub.val ((hmemSkew Bsub.val).mp Bsub.property)).1 hAne hAB0
+  exact hBne (Submodule.disjoint_def.mp hdisj Bsub.val
+      (hc ▸ Submodule.smul_mem _ c hAsym) Bsub.property)
 
 end MatrixTwoAntiInvolution
 
@@ -307,8 +309,8 @@ private lemma IsStarMatrixAlg.exists_proj_split {S : Submodule ℂ (Matrix X X �
     · simp [Matrix.diagonal_apply_ne _ hxy]
   let V : Finset ℂ := (Finset.univ.image (d 1)).erase lam
   let L : List {μ // μ ∈ V} := V.attach.toList
-  let fac : {μ // μ ∈ V} → Matrix X X ℂ := fun μ ↦ (lam - μ.1)⁻¹ • (H - μ.1 • E)
-  let dFac : {μ // μ ∈ V} → X → ℂ := fun μ x ↦ (lam - μ.1)⁻¹ * (d 1 x - μ.1 * d 0 x)
+  let fac : {μ // μ ∈ V} → Matrix X X ℂ := fun μ ↦ (lam - μ.val)⁻¹ • (H - μ.val • E)
+  let dFac : {μ // μ ∈ V} → X → ℂ := fun μ x ↦ (lam - μ.val)⁻¹ * (d 1 x - μ.val * d 0 x)
   have hfac_eq : ∀ μ, fac μ = U * Matrix.diagonal (dFac μ) * star U := fun μ ↦ by
     dsimp [fac, dFac]; rw [hH_eq, hE_eq, ← Matrix.smul_mul, ← Matrix.mul_smul, ← Matrix.sub_mul,
       ← Matrix.mul_sub, ← Matrix.smul_mul, ← Matrix.mul_smul]
@@ -335,7 +337,7 @@ private lemma IsStarMatrixAlg.exists_proj_split {S : Submodule ℂ (Matrix X X �
       refine List.prod_eq_one fun z hz ↦ ?_
       obtain ⟨μ, _, rfl⟩ := List.mem_map.mp hz
       dsimp [dFac]; rw [hcond.1, hcond.2, mul_one]
-      exact inv_mul_cancel₀ (sub_ne_zero.mpr (Finset.mem_erase.mp μ.2).1.symm)
+      exact inv_mul_cancel₀ (sub_ne_zero.mpr (Finset.mem_erase.mp μ.property).1.symm)
     · rcases hdE01 x with h0 | h1
       · simp [h0]
       · have hmemV : d 1 x ∈ V := Finset.mem_erase.mpr
@@ -405,19 +407,21 @@ private lemma finrank_peirce_decomp {S : Submodule ℂ (Matrix X X ℂ)} {E P₁
   let e : S ≃ₗ[ℂ] (peirceBlock S P₁ P₁ × peirceBlock S P₁ P₂) ×
       (peirceBlock S P₂ P₁ × peirceBlock S P₂ P₂) :=
     { toFun := fun M ↦
-        ((⟨_, peirceBlock_mem hS hP₁ hP₁ h11 h11 M.2⟩,
-          ⟨_, peirceBlock_mem hS hP₁ hP₂ h11 h22 M.2⟩),
-         (⟨_, peirceBlock_mem hS hP₂ hP₁ h22 h11 M.2⟩,
-          ⟨_, peirceBlock_mem hS hP₂ hP₂ h22 h22 M.2⟩))
-      invFun := fun t ↦ ⟨t.1.1.1 + t.1.2.1 + t.2.1.1 + t.2.2.1,
-        S.add_mem (S.add_mem (S.add_mem t.1.1.2.1 t.1.2.2.1) t.2.1.2.1) t.2.2.2.1⟩
+        ((⟨_, peirceBlock_mem hS hP₁ hP₁ h11 h11 M.property⟩,
+          ⟨_, peirceBlock_mem hS hP₁ hP₂ h11 h22 M.property⟩),
+         (⟨_, peirceBlock_mem hS hP₂ hP₁ h22 h11 M.property⟩,
+          ⟨_, peirceBlock_mem hS hP₂ hP₂ h22 h22 M.property⟩))
+      invFun := fun t ↦ ⟨t.1.1.val + t.1.2.val + t.2.1.val + t.2.2.val,
+        S.add_mem (S.add_mem
+            (S.add_mem t.1.1.property.1 t.1.2.property.1) t.2.1.property.1) t.2.2.property.1⟩
       map_add' := fun _ _ ↦ by ext <;> simp [Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun _ _ ↦ by ext <;> simp [Matrix.smul_mul]
       left_inv := fun M ↦ Subtype.ext <| by
-        change P₁ * M.1 * P₁ + P₁ * M.1 * P₂ + P₂ * M.1 * P₁ + P₂ * M.1 * P₂ = M.1
-        calc P₁ * M.1 * P₁ + P₁ * M.1 * P₂ + P₂ * M.1 * P₁ + P₂ * M.1 * P₂
-            = (P₁ + P₂) * M.1 * (P₁ + P₂) := by simp only [Matrix.add_mul, Matrix.mul_add]; abel
-          _ = M.1 := by rw [hsum, (hS.mul_unit M.1 M.2).1, (hS.mul_unit M.1 M.2).2]
+        change P₁ * M.val * P₁ + P₁ * M.val * P₂ + P₂ * M.val * P₁ + P₂ * M.val * P₂ = M.val
+        calc P₁ * M.val * P₁ + P₁ * M.val * P₂ + P₂ * M.val * P₁ + P₂ * M.val * P₂
+            = (P₁ + P₂) * M.val * (P₁ + P₂) := by simp only [Matrix.add_mul, Matrix.mul_add]; abel
+          _ = M.val := by rw [hsum, (hS.mul_unit M.val M.property).1,
+              (hS.mul_unit M.val M.property).2]
       right_inv := fun ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, ⟨⟨c, hc⟩, ⟨d, hd⟩⟩⟩ ↦ by
         apply Prod.ext <;> apply Prod.ext <;> apply Subtype.ext <;> dsimp only <;>
           simp only [Matrix.mul_add, Matrix.add_mul]
@@ -439,12 +443,12 @@ private lemma finrank_peirce_symm {S : Submodule ℂ (Matrix X X ℂ)} {E P₁ P
     fun Q₁ Q₂ hQ₁ hQ₂ ↦ by
       let b := Module.finBasis ℂ (peirceBlock S Q₁ Q₂)
       let v : Fin (Module.finrank ℂ (peirceBlock S Q₁ Q₂)) → peirceBlock S Q₂ Q₁ := fun i ↦
-        ⟨(b i).1ᴴ, hS.conjTranspose_mem _ (b i).2.1, by
-          calc Q₂ * (b i).1ᴴ * Q₁ = (Q₁ * (b i).1 * Q₂)ᴴ := by
+        ⟨(b i).valᴴ, hS.conjTranspose_mem _ (b i).property.1, by
+          calc Q₂ * (b i).valᴴ * Q₁ = (Q₁ * (b i).val * Q₂)ᴴ := by
                 simp [Matrix.conjTranspose_mul, hQ₁, hQ₂, Matrix.mul_assoc]
-            _ = (b i).1ᴴ := congr_arg Matrix.conjTranspose (b i).2.2⟩
+            _ = (b i).valᴴ := congr_arg Matrix.conjTranspose (b i).property.2⟩
       have hli : LinearIndependent ℂ v := Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
-        have hconj : ∑ j, star (c j) • (b j).1 = 0 := by
+        have hconj : ∑ j, star (c j) • (b j).val = 0 := by
           simpa [v, Matrix.conjTranspose_sum, Matrix.conjTranspose_smul] using
             congr_arg (Matrix.conjTranspose ∘ Subtype.val) hc
         exact star_eq_zero.mp (Fintype.linearIndependent_iff.mp b.linearIndependent _
@@ -522,7 +526,7 @@ private lemma exists_matrixTwo_iso_of_finrank_eq_four {S : Submodule ℂ (Matrix
     {E : Matrix X X ℂ} (hS : IsStarMatrixAlg S E) (hdim : Module.finrank ℂ S = 4)
     (hnc : ¬ ∀ M ∈ S, ∀ N ∈ S, M * N = N * M) :
     ∃ (Φ : Matrix (Fin 2) (Fin 2) ℂ ≃ₗ[ℂ] S),
-      (Φ 1).1 = E ∧ ∀ A B, (Φ (A * B)).1 = (Φ A).1 * (Φ B).1 := by
+      (Φ 1).val = E ∧ ∀ A B, (Φ (A * B)).val = (Φ A).val * (Φ B).val := by
   have hall : ¬ ∀ H ∈ S, Hᴴ = H → ∃ c : ℂ, H = c • E :=
     fun h ↦ hnc (hS.comm_of_forall_herm_scalar h)
   push Not at hall; obtain ⟨H, hH, hHh, hnot⟩ := hall
@@ -621,7 +625,7 @@ private lemma exists_matrixTwo_iso_of_finrank_eq_four {S : Submodule ℂ (Matrix
           (S.smul_mem _ hE21_mem)) (S.smul_mem _ hP₂)⟩
       map_add' := fun _ _ ↦ Subtype.ext (by ext x y; simp; ring)
       map_smul' := fun _ _ ↦ Subtype.ext (by ext x y; simp; ring) }
-  have hf_mul : ∀ A B, (f (A * B)).1 = (f A).1 * (f B).1 := fun A B ↦ by
+  have hf_mul : ∀ A B, (f (A * B)).val = (f A).val * (f B).val := fun A B ↦ by
     change (A * B) 0 0 • P₁ + (A * B) 0 1 • E12 + (A * B) 1 0 • E21 + (A * B) 1 1 • P₂ =
       (A 0 0 • P₁ + A 0 1 • E12 + A 1 0 • E21 + A 1 1 • P₂) *
       (B 0 0 • P₁ + B 0 1 • E12 + B 1 0 • E21 + B 1 1 • P₂)
@@ -655,7 +659,7 @@ private lemma exists_matrixTwo_iso_of_finrank_eq_four {S : Submodule ℂ (Matrix
     rw [Module.finrank_matrix, hdim]; norm_num
   exact ⟨LinearEquiv.ofBijective f
     ⟨hf_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq).mp hf_inj⟩,
-    by change (f 1).1 = E; simp [f, hsum], hf_mul⟩
+    by change (f 1).val = E; simp [f, hsum], hf_mul⟩
 
 end StarMatrixAlg
 
@@ -667,7 +671,7 @@ private lemma rank_five_four_nsym_false (hA : IsAssociationScheme i₀ A)
     (hskew_mem : ∀ M ∈ hA.boseMesnerSubmodule, Mᵀ = -M → M ∈ A0)
     (Φ : Matrix (Fin 2) (Fin 2) ℂ ≃ₗ[ℂ] A0)
     (τ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ)
-    (hτ : ∀ B, (Φ (τ B)).1 = (Φ B).1ᵀ)
+    (hτ : ∀ B, (Φ (τ B)).val = (Φ B).valᵀ)
     (hτdim : Module.finrank ℂ (LinearMap.ker (τ + LinearMap.id)) ≠ 2)
     {a b : I} (ha : hA.transposeIndex a ≠ a) (hb : hA.transposeIndex b ≠ b)
     (hba : b ≠ a) (hba' : b ≠ hA.transposeIndex a)
@@ -687,7 +691,7 @@ private lemma rank_five_four_nsym_false (hA : IsAssociationScheme i₀ A)
       Φ.symm ⟨S, hS⟩ ∈ LinearMap.ker (τ + LinearMap.id) := fun S hS hSt ↦ by
     simp only [LinearMap.mem_ker, LinearMap.add_apply, LinearMap.id_apply]
     apply Φ.injective; rw [map_add, map_zero]; apply Subtype.ext
-    change (Φ (τ (Φ.symm ⟨S, hS⟩))).1 + (Φ (Φ.symm ⟨S, hS⟩)).1 = 0
+    change (Φ (τ (Φ.symm ⟨S, hS⟩))).val + (Φ (Φ.symm ⟨S, hS⟩)).val = 0
     rw [hτ, LinearEquiv.apply_symm_apply]; simp [hSt]
   let v : Fin 2 → LinearMap.ker (τ + LinearMap.id) :=
     ![⟨Φ.symm ⟨S1, hS1⟩, hmk_ker S1 hS1 (by simp [S1, Matrix.transpose_sub, hA.transpose_eq])⟩,
@@ -696,7 +700,7 @@ private lemma rank_five_four_nsym_false (hA : IsAssociationScheme i₀ A)
     rw [Fintype.linearIndependent_iff]; intro c hc
     have hsum0 : c 0 • S1 + c 1 • S2 = 0 := by
       simpa [v, Fin.sum_univ_two] using
-        congr_arg (fun z : LinearMap.ker (τ + LinearMap.id) ↦ (Φ z.1).1) hc
+        congr_arg (fun z : LinearMap.ker (τ + LinearMap.id) ↦ (Φ z.val).val) hc
     have hlin : ∑ i : I,
         (if i = a then c 0 else if i = hA.transposeIndex a then -c 0
           else if i = b then c 1 else if i = hA.transposeIndex b then -c 1 else 0) • A i = 0 := by
@@ -712,9 +716,9 @@ private lemma rank_five_four_nsym_false (hA : IsAssociationScheme i₀ A)
     simp only [↓reduceIte, hba, hba'] at hc0 hc1; intro i; fin_cases i <;> assumption
   have hv_span : Submodule.span ℂ (Set.range v) = ⊤ := by
     rw [eq_top_iff]; rintro ⟨B, hB⟩ _
-    have hBt : (Φ B).1ᵀ = -(Φ B).1 := by
-      simpa [hτ, add_eq_zero_iff_eq_neg] using congr_arg (fun z ↦ (Φ z).1) hB
-    obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubmodule_iff.mp (hA0_sub _ (Φ B).2)
+    have hBt : (Φ B).valᵀ = -(Φ B).val := by
+      simpa [hτ, add_eq_zero_iff_eq_neg] using congr_arg (fun z ↦ (Φ z).val) hB
+    obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubmodule_iff.mp (hA0_sub _ (Φ B).property)
     have htr_c : ∀ i, c (hA.transposeIndex i) = -c i := fun i ↦ by
       have h1 : ∑ k, c (hA.transposeIndex k) • A k = ∑ k, (-c k) • A k := by
         calc ∑ k, c (hA.transposeIndex k) • A k
@@ -732,7 +736,7 @@ private lemma rank_five_four_nsym_false (hA : IsAssociationScheme i₀ A)
           neg_add_cancel]
       exact eq_neg_of_add_eq_zero_left
         (Fintype.linearIndependent_iff.mp hA.linearIndependent _ hdiff i)
-    have hB_eq : (Φ B).1 = c a • S1 + c b • S2 := by
+    have hB_eq : (Φ B).val = c a • S1 + c b • S2 := by
       let T : Finset I := {a, hA.transposeIndex a, b, hA.transposeIndex b}
       have hzero : ∀ i ∉ T, c i = 0 := by
         intro i hi
@@ -908,14 +912,14 @@ private lemma boseMesnerOrthoSubmodule_props (hA : IsAssociationScheme i₀ A) :
         simpa [two_mul] using this)).resolve_right he0_ne)).resolve_left two_ne_zero
       rw [hc1, hc0, zero_smul]
   let φ : hA.boseMesnerSubmodule →ₗ[ℂ] ℂ :=
-    { toFun := fun M ↦ (Fintype.card X : ℂ) * (M.1 * e0) x₀ x₀
+    { toFun := fun M ↦ (Fintype.card X : ℂ) * (M.val * e0) x₀ x₀
       map_add' := fun _ _ ↦ by simp [Matrix.add_mul, mul_add]
       map_smul' := fun _ _ ↦ by simp; ring }
   have hA0_dim : Module.finrank ℂ (boseMesnerOrthoSubmodule hA) + 1 = Fintype.card I := by
     have eKer : LinearMap.ker φ ≃ₗ[ℂ] boseMesnerOrthoSubmodule hA :=
-      { toFun := fun M ↦ ⟨M.1.1, M.1.2, by
-          obtain ⟨c, hc1, _⟩ := boseMesner_mul_e0 hA M.1.2
-          have h0 : (Fintype.card X : ℂ) * (M.1.1 * e0) x₀ x₀ = 0 := M.2
+      { toFun := fun M ↦ ⟨M.val.val, M.val.property, by
+          obtain ⟨c, hc1, _⟩ := boseMesner_mul_e0 hA M.val.property
+          have h0 : (Fintype.card X : ℂ) * (M.val.val * e0) x₀ x₀ = 0 := M.property
           rw [hc1] at h0
           simp only [Matrix.smul_apply, allOnes_apply, smul_eq_mul, mul_one] at h0
           have hc0 : c = 0 := by
@@ -923,9 +927,9 @@ private lemma boseMesnerOrthoSubmodule_props (hA : IsAssociationScheme i₀ A) :
               field_simp [hXne]
             rwa [hsimp] at h0
           rw [hc1, hc0, zero_smul]⟩
-        invFun := fun M ↦ ⟨⟨M.1, M.2.1⟩, by
-          change (Fintype.card X : ℂ) * (M.1 * e0) x₀ x₀ = 0
-          rw [hmem_e0 M.2, Matrix.zero_apply, mul_zero]⟩
+        invFun := fun M ↦ ⟨⟨M.val, M.property.1⟩, by
+          change (Fintype.card X : ℂ) * (M.val * e0) x₀ x₀ = 0
+          rw [hmem_e0 M.property, Matrix.zero_apply, mul_zero]⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have hrn := LinearMap.finrank_range_add_finrank_ker φ
@@ -969,18 +973,18 @@ theorem IsAssociationScheme.isCommAssociationScheme_of_card_le_five
   · by_contra hnc
     obtain ⟨Φ, hΦ1, hΦmul⟩ := exists_matrixTwo_iso_of_finrank_eq_four hA0_alg (by omega) hnc
     let trA0 : boseMesnerOrthoSubmodule hA →ₗ[ℂ] boseMesnerOrthoSubmodule hA :=
-      { toFun := fun M ↦ ⟨M.1ᵀ, hA0_tr M.1 M.2⟩
+      { toFun := fun M ↦ ⟨M.valᵀ, hA0_tr M.val M.property⟩
         map_add' := fun _ _ ↦ Subtype.ext (Matrix.transpose_add _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (Matrix.transpose_smul _ _) }
     let τ : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
       Φ.symm.toLinearMap.comp (trA0.comp Φ.toLinearMap)
-    have hτ : ∀ B, (Φ (τ B)).1 = (Φ B).1ᵀ := fun B ↦ by simp [τ, trA0]
+    have hτ : ∀ B, (Φ (τ B)).val = (Φ B).valᵀ := fun B ↦ by simp [τ, trA0]
     obtain ⟨hτskew, hτdim⟩ := matrixTwo_antiInvolution_props τ
       (Φ.injective (Subtype.ext (by rw [hτ, hΦ1]; simp [Matrix.transpose_sub])))
       (fun B C ↦ Φ.injective (Subtype.ext (by rw [hτ, hΦmul, hΦmul, hτ, hτ, Matrix.transpose_mul])))
       (fun B ↦ Φ.injective (Subtype.ext (by rw [hτ, hτ, Matrix.transpose_transpose])))
     let nsym : Finset I := Finset.univ.filter fun i ↦ hA.transposeIndex i ≠ i
-    have hnsym_ne : nsym.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦
+    have hnsym_ne : nsym.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦
       hnc fun M hM N hN ↦ (hA.boseMesnerSubalgebra_comm_iff.mpr
         (IsSymmAssociationScheme.isCommAssociationScheme ⟨hA, fun i ↦ by
           rw [Matrix.IsSymm, hA.transpose_eq i]
@@ -1033,7 +1037,7 @@ theorem IsAssociationScheme.isCommAssociationScheme_of_card_le_five
       have hB_skew : τ B = -B := Φ.injective (Subtype.ext (by
         rw [hτ]; simp [B, S, Matrix.transpose_sub, hA.transpose_eq]))
       have hS_sq : S * S = (-B.det) • I0 := by
-        have h1 : (Φ (B * B)).1 = S * S := by rw [hΦmul]; simp [B]
+        have h1 : (Φ (B * B)).val = S * S := by rw [hΦmul]; simp [B]
         rw [← h1, (hτskew B hB_skew).2, map_smul]; simp [hΦ1, I0, e0]
       exact rank_five_two_nsym_false hA (by omega) ha_ne hS_sq
 

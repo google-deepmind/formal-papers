@@ -368,8 +368,8 @@ private theorem finite_maximal_preimage_inter_affineOpen (f : X ⟶ Y) (U : X.Op
     have : NoetherianSpace (U : Set X) := noetherianSpace_of_isAffineOpen U hU
     let Z : Scheme.{u} := ((f.fiberι y) ⁻¹ᵁ U).toScheme
     let jZ : Z ⟶ X := ((f.fiberι y) ⁻¹ᵁ U).ι ≫ f.fiberι y
-    have : NoetherianSpace Z := (IsEmbedding.of_comp (jZ.continuous.subtype_mk fun z ↦ z.2)
-      continuous_subtype_val jZ.isEmbedding).isInducing.noetherianSpace
+    have : NoetherianSpace Z := (IsEmbedding.of_comp (jZ.continuous.subtype_mk fun z ↦ z.property)
+      continuous_subtypeVal jZ.isEmbedding).isInducing.noetherianSpace
     have hfinC := NoetherianSpace.finite_irreducibleComponents (α := Z)
     classical
     refine (hfinC.image (fun C : Set Z ↦
@@ -509,7 +509,7 @@ private theorem height_eq_add_of_maximal_fiber (d : ℕ) (f : X ⟶ Y)
   have : Module.Finite (F.residueField x') (S.residueField p₀) :=
     ((f.asFiberHom x).residueDegree_ne_zero_iff p₀).mp (by omega)
   let eS : S.residueField p₀ ≃ₐ[Y.residueField (f x)] X.residueField x :=
-    AlgEquiv.ofRingEquiv (f := (Scheme.Spec.residueFieldIsoOfField p₀).commRingCatIsoToRingEquiv)
+    AlgEquiv.ofCommutes (e := (Scheme.Spec.residueFieldIsoOfField p₀).commRingCatIsoToRingEquiv)
       fun c ↦ by
         have hc : algebraMap (Y.residueField (f x)) (S.residueField p₀) c =
             S.Γevaluation p₀ ((Spec.map (f.residueFieldMap x)).appTop
@@ -565,8 +565,8 @@ noncomputable def cyclesFlatPullback (d : ℕ) (f : X ⟶ Y) [Scheme.Hom.IsOver 
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   AddMonoidHom.mk'
     (fun α ↦ ⟨AlgebraicGeometry.AlgebraicCycle.flatPullback f (α : AlgebraicCycle Y ℤ),
-      flatPullback_mem_cyclesOfDimension k d f α.2⟩)
-    fun α β ↦ Subtype.ext (map_add (AlgebraicGeometry.AlgebraicCycle.flatPullback f) α.1 β.1)
+      flatPullback_mem_cyclesOfDimension k d f α.property⟩)
+    fun α β ↦ Subtype.ext (map_add (AlgebraicGeometry.AlgebraicCycle.flatPullback f) α.val β.val)
 
 variable {k}
 
@@ -576,7 +576,7 @@ theorem cyclesFlatPullback_def [IsLocallyNoetherian X] (d : ℕ) (f : X ⟶ Y)
     (α : cyclesOfDimension Y m) :
     cyclesFlatPullback k d f α =
       ⟨AlgebraicGeometry.AlgebraicCycle.flatPullback f (α : AlgebraicCycle Y ℤ),
-        flatPullback_mem_cyclesOfDimension k d f α.2⟩ := by rfl
+        flatPullback_mem_cyclesOfDimension k d f α.property⟩ := by rfl
 
 /-- The underlying cycle of `cyclesFlatPullback k d f α` is `flatPullback f α`. -/
 theorem coe_cyclesFlatPullback [IsLocallyNoetherian X] (d : ℕ) (f : X ⟶ Y)
@@ -660,10 +660,10 @@ private lemma finsum_fiberMultiplicity_spec {A B : Type u} [CommRing A] [CommRin
     ← Ideal.sum_ramification_inertia_eq_finrank_fiber p.asIdeal B]
   have hfin_set : (g ⁻¹' {p_sp}).Finite := g.finite_preimage_singleton _
   rw [finsum_mem_eq_finite_toFinset_sum _ hfin_set]
-  let toSpec : p.asIdeal.primesOver B → Spec (.of B) := fun q ↦ ⟨q.1, q.2.1⟩
+  let toSpec : p.asIdeal.primesOver B → Spec (.of B) := fun q ↦ ⟨q.val, q.property.1⟩
   symm
   refine Finset.sum_bij (fun q _ ↦ toSpec q)
-    (fun q _ ↦ hfin_set.mem_toFinset.mpr (PrimeSpectrum.ext q.2.2.over.symm))
+    (fun q _ ↦ hfin_set.mem_toFinset.mpr (PrimeSpectrum.ext q.property.2.over.symm))
     (fun _ _ _ _ hq ↦ Subtype.ext (congrArg PrimeSpectrum.asIdeal hq)) (fun x hx ↦ ?_)
     (fun q _ ↦ ?_)
   · have hgx : g x = p_sp :=
@@ -671,36 +671,37 @@ private lemma finsum_fiberMultiplicity_spec {A B : Type u} [CommRing A] [CommRin
     let x' : PrimeSpectrum B := x
     exact ⟨⟨x'.asIdeal, ⟨x'.isPrime, ⟨(congrArg PrimeSpectrum.asIdeal hgx).symm⟩⟩⟩,
       Finset.mem_univ _, rfl⟩
-  · let q_ps : PrimeSpectrum B := ⟨q.1, q.2.1⟩; let q_sp : Spec (.of B) := toSpec q
+  · let q_ps : PrimeSpectrum B := ⟨q.val, q.property.1⟩; let q_sp : Spec (.of B) := toSpec q
     let p_under : PrimeSpectrum A := q_ps.comap (algebraMap A B)
     let φ_loc : CommRingCat.of (Localization.AtPrime p_under.asIdeal) ⟶
-        CommRingCat.of (Localization.AtPrime q.1) :=
-      CommRingCat.ofHom (Localization.localRingHom p_under.asIdeal q.1 (algebraMap A B) rfl)
+        CommRingCat.of (Localization.AtPrime q.val) :=
+      CommRingCat.ofHom (Localization.localRingHom p_under.asIdeal q.val (algebraMap A B) rfl)
     have : IsLocalHom φ_loc.hom :=
-      Localization.isLocalHom_localRingHom p_under.asIdeal q.1 (algebraMap A B) rfl
+      Localization.isLocalHom_localRingHom p_under.asIdeal q.val (algebraMap A B) rfl
     obtain ⟨hlen_eq, hdeg_eq⟩ := length_and_finrank_of_arrowIso (g.stalkMap q_sp) φ_loc
       (Scheme.arrowStalkMapSpecIso (CommRingCat.ofHom (algebraMap A B)) q_ps)
     have hmap_id : (maximalIdeal (Localization.AtPrime p_under.asIdeal)).map φ_loc.hom =
-        (q.1.under A).map (algebraMap A (Localization.AtPrime q.1)) := by
+        (q.val.under A).map (algebraMap A (Localization.AtPrime q.val)) := by
       rw [← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_map]; congr 1; ext a
-      exact Localization.localRingHom_to_map p_under.asIdeal q.1 (algebraMap A B) rfl a
-    have hmult : g.fiberMultiplicity q_sp = q.1.ramificationIdx A := by
+      exact Localization.localRingHom_to_map p_under.asIdeal q.val (algebraMap A B) rfl a
+    have hmult : g.fiberMultiplicity q_sp = q.val.ramificationIdx A := by
       rw [g.fiberMultiplicity_of_maximal (maximal_fiber_of_locallyQuasiFinite g q_sp),
-        fiberMaximalIdeal_def, hlen_eq, hmap_id, ← Ideal.ramificationIdx_def q.1 A]
-    have hres : g.residueDegree q_sp = q.1.inertiaDeg A := by
-      let _ := Localization.AtPrime.algebraOfLiesOver (q.1.under A) q.1
+        fiberMaximalIdeal_def, hlen_eq, hmap_id, ← Ideal.ramificationIdx_def q.val A]
+    have hres : g.residueDegree q_sp = q.val.inertiaDeg A := by
+      let _ := Localization.AtPrime.algebraOfLiesOver (q.val.under A) q.val
       have halg : (ResidueField.map φ_loc.hom).toAlgebra =
-          (inferInstance : Algebra (q.1.under A).ResidueField q.1.ResidueField) :=
+          (inferInstance : Algebra (q.val.under A).ResidueField q.val.ResidueField) :=
         Algebra.algebra_ext _ _ fun r ↦ by
           obtain ⟨s, rfl⟩ := IsLocalRing.residue_surjective (R := Localization.AtPrime _) r
           change ResidueField.map φ_loc.hom (IsLocalRing.residue _ s) =
-            algebraMap (q.1.under A).ResidueField q.1.ResidueField (IsLocalRing.residue _ s)
+            algebraMap (q.val.under A).ResidueField q.val.ResidueField (IsLocalRing.residue _ s)
           rw [ResidueField.map_residue]; rfl
       have hdeg1 : g.residueDegree q_sp =
-          Module.finrank (q.1.under A).ResidueField q.1.ResidueField :=
-        hdeg_eq.trans (congrArg (fun inst : Algebra (q.1.under A).ResidueField q.1.ResidueField ↦
-          @Module.finrank (q.1.under A).ResidueField q.1.ResidueField _ _ inst.toModule) halg)
-      rw [hdeg1, ← Ideal.inertiaDeg_def q.1 A]
+          Module.finrank (q.val.under A).ResidueField q.val.ResidueField :=
+        hdeg_eq.trans (congrArg (fun inst : Algebra
+          (q.val.under A).ResidueField q.val.ResidueField ↦
+          @Module.finrank (q.val.under A).ResidueField q.val.ResidueField _ _ inst.toModule) halg)
+      rw [hdeg1, ← Ideal.inertiaDeg_def q.val A]
     exact (congrArg₂ (· * ·) hmult hres).symm
 
 private lemma fiberMultiplicity_and_residueDegree_of_isPullback_openImmersion

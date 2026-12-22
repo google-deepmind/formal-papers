@@ -6,6 +6,7 @@ import PaperLib.InformationTheory.UnitaryDesign.ThreeDesignTwirl
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.Data.Matrix.Basis
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -28,6 +29,11 @@ single-qubit Clifford ensemble `Matrix.singleQubitClifford` (`Matrix.cliffordSix
 * `Matrix.isUnitaryDesign_three_singleQubitClifford`,
   `Matrix.isUnitaryDesign_two_singleQubitClifford`,
   `Matrix.isUnitaryDesign_one_singleQubitClifford`: single-qubit Clifford `3`-, `2`-, `1`-designs.
+
+## References
+
+* Mohsen Heidari, Wojciech Szpankowski, *New Bounds on Quantum Sample Complexity of Measurement
+  Classes*, arXiv:2408.12683 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,18 +446,6 @@ theorem isUnitaryOneDesign_pauliFour : IsUnitaryOneDesign pauliFour := by
 theorem isUnitaryDesign_one_pauliFour : IsUnitaryDesign 1 pauliFour :=
   isUnitaryDesign_one_iff.mpr isUnitaryOneDesign_pauliFour
 
-private lemma mul_single_one_mul_apply {n : Type*} [Fintype n] [DecidableEq n]
-    (A B : Matrix n n ℂ) (α₀ σ τ : n) :
-    (A * Matrix.single α₀ α₀ (1 : ℂ) * B) σ τ = A σ α₀ * B α₀ τ := by
-  simp only [Matrix.mul_apply, single_apply]
-  rw [Finset.sum_eq_single α₀]
-  · rw [Finset.sum_eq_single α₀]
-    · simp
-    · intro μ _ hμ; simp [hμ.symm]
-    · simp
-  · intro ρ _ hρ; refine mul_eq_zero_of_left (Finset.sum_eq_zero fun μ _ ↦ ?_) _; simp [hρ.symm]
-  · simp
-
 /-- **Sharpness of design order (`1`-design vs. `2`-design):** the 4-element projective Pauli
 ensemble `pauliFour` is NOT a unitary `2`-design on `Fin 2`. -/
 theorem not_isUnitaryDesign_two_pauliFour : ¬ IsUnitaryDesign 2 pauliFour := by
@@ -608,7 +602,8 @@ private lemma haarTensorTwirl_permMatrix (π : Equiv.Perm (Fin 3)) :
     funext U
     have hUU : (fun _ : Fin 3 ↦ (U : Matrix (Fin 2) (Fin 2) ℂ) *
         (U : Matrix (Fin 2) (Fin 2) ℂ)ᴴ) = fun _ ↦ 1 :=
-      funext fun _ ↦ by rw [← star_eq_conjTranspose]; exact Unitary.mul_star_self_of_mem U.2
+      funext fun _ ↦ by
+        rw [← star_eq_conjTranspose]; exact Unitary.mul_star_self_of_mem U.property
     rw [piKronecker_mul_permMatrix, Matrix.mul_assoc, piKronecker_conjTranspose, piKronecker_mul,
       hUU, piKronecker_one, Matrix.mul_one]
   rw [hcongr, MeasureTheory.integral_const]; simp

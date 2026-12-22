@@ -49,6 +49,12 @@ For an observed count `k : ℕ` in `n : ℕ` trials and error level `α ∈ (0, 
   `Statistics.clopperPearsonLower_two_two_quarter`,
   `Statistics.clopperPearsonUpper_coverage_two_half_quarter`,
   `Statistics.clopperPearsonUpper_noncoverage_two_three_quarters_quarter`.
+
+## References
+
+* Morteza Kimiaei, Roya Khalili-Amirabadi, Mohsen Jalaeian-Farimani, *A particle swarm
+  optimization with a reduced-subspace trust-region safeguard for contact-rich controller
+  tuning*, arXiv:2610.20032 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -258,7 +264,7 @@ theorem clopperPearsonUpper_lt_iff {k n : ℕ} (hkn : k < n) (p : unitInterval) 
   have hb : (0 : ℝ) < (n : ℝ) - k := sub_pos.mpr (by exact_mod_cast hkn)
   have hmem : clopperPearsonUpper k n α ∈ Icc (0 : ℝ) 1 := clopperPearsonUpper_mem_Icc k n hα
   have hmono := TauCeti.strictMonoOn_regularizedIncompleteBeta ha hb
-  rw [← hmono.lt_iff_lt hmem p.2, clopperPearsonUpper_of_lt hkn,
+  rw [← hmono.lt_iff_lt hmem p.property, clopperPearsonUpper_of_lt hkn,
     TauCeti.regularizedIncompleteBeta_inverse ha hb (sub_pos.mpr hα.2) (sub_lt_self 1 hα.1),
     binomial_real_Iic_eq_one_sub_regularizedIncompleteBeta hkn]
   constructor <;> intro h <;> linarith
@@ -288,7 +294,7 @@ theorem lt_clopperPearsonLower_iff {k n : ℕ} (hk0 : 0 < k) (hkn : k ≤ n) (p 
   have hmem : clopperPearsonLower k n α ∈ Icc (0 : ℝ) 1 := clopperPearsonLower_mem_Icc k n hα
   have hmono := TauCeti.strictMonoOn_regularizedIncompleteBeta ha hb
   change (p : ℝ) < clopperPearsonLower k n α ↔ Bin(n, p).real {j | k ≤ j} < α
-  rw [← hmono.lt_iff_lt p.2 hmem, clopperPearsonLower_of_pos_of_le hk0 hkn,
+  rw [← hmono.lt_iff_lt p.property hmem, clopperPearsonLower_of_pos_of_le hk0 hkn,
     TauCeti.regularizedIncompleteBeta_inverse ha hb hα.1 hα.2,
     TauCeti.Probability.binomial_tail_eq_regularizedIncompleteBeta]
 
@@ -545,7 +551,7 @@ theorem clopperPearsonUpper_noncoverage_lt (n : ℕ) (p : unitInterval) {α : �
   let E : Set ℕ := {k : ℕ | clopperPearsonUpper k n α < (p : ℝ)}
   have hsub_lt : ∀ k ∈ E, k < n := fun k hk ↦ by
     by_contra hge
-    exact not_lt.mpr p.2.2 (clopperPearsonUpper_of_ge (not_lt.mp hge) α ▸ hk)
+    exact not_lt.mpr p.property.2 (clopperPearsonUpper_of_ge (not_lt.mp hge) α ▸ hk)
   let S : Finset ℕ := (Finset.range n).filter (fun k ↦ clopperPearsonUpper k n α < (p : ℝ))
   have hES : E = (S : Set ℕ) := by
     ext k

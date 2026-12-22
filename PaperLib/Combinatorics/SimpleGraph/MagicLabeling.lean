@@ -7,9 +7,9 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.EdgeWeighting
 public import PaperLib.Combinatorics.SimpleGraph.PendantPruning
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
 
 /-!
 # $A$-Magic Labelings and Integer-Magic Spectra of Simple Graphs
@@ -71,6 +71,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   magic labelings of graphs; S.-M. Lee, F. Saba, and E. Salehi, integer-magic spectra of graphs.
 - [R. Diestel, *Graph Theory*][diestel2025] (2025), 6th ed., Graduate Texts in Mathematics
   **173**, Springer, doi:10.1007/978-3-662-70107-2.
+* Alvaro Carbonero, Dylan Obata, *The Inter-magic Spectra of Trees*, arXiv:2202.09477 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -146,7 +148,7 @@ theorem IsMagicLabeling.congr_inst [AddCommMonoid M] (ω : G.EdgeLabeling M)
 theorem isMagicLabeling_bot [Fintype V] [DecidableRel (⊥ : SimpleGraph V).Adj]
     [AddCommMonoid M] (ω : (⊥ : SimpleGraph V).EdgeLabeling M) :
     ω.IsMagicLabeling := by
-  refine ⟨fun e ↦ False.elim (by simpa using e.2), 0, fun v ↦ ?_⟩
+  refine ⟨fun e ↦ False.elim (by simpa using e.property), 0, fun v ↦ ?_⟩
   exact weightedDegree_bot ω v
 
 /-- If all vertices have weighted degree `c`, then the edge incident to any pendant vertex `u`
@@ -267,7 +269,7 @@ theorem isMagic_bot [Finite V] (M : Type*) [AddCommMonoid M] :
     (⊥ : SimpleGraph V).IsMagic M := by
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableRel (⊥ : SimpleGraph V).Adj := Classical.decRel _
-  refine isMagic_iff.mpr ⟨fun e ↦ False.elim (by simpa using e.2), ?_⟩
+  refine isMagic_iff.mpr ⟨fun e ↦ False.elim (by simpa using e.property), ?_⟩
   exact EdgeLabeling.isMagicLabeling_bot _
 
 /-- No graph with at least one edge can be magic over a subsingleton monoid. -/
@@ -641,14 +643,15 @@ private lemma gcd_gt_one_of_isMagic_starGraph {m h : ℕ} (hm : 2 ≤ m) (hpos :
   have hdeg0 : ω.weightedDegree 0 = m • c := by
     rw [EdgeLabeling.weightedDegree_def]
     have hconst : ∀ w ∈ ((starGraph (0 : Fin (m + 1))).neighborFinset 0).attach,
-        ω.get 0 w.1 (((starGraph (0 : Fin (m + 1))).mem_neighborFinset 0 w.1).mp w.2) = c := by
+        ω.get 0 w.val (((starGraph (0 : Fin (m + 1))).mem_neighborFinset 0 w.val).mp w.property) =
+          c := by
       intro w _
-      have hadj0 : (starGraph (0 : Fin (m + 1))).Adj 0 w.1 :=
-        ((starGraph (0 : Fin (m + 1))).mem_neighborFinset 0 w.1).mp w.2
-      have hw_ne : w.1 ≠ 0 := ((starGraph (0 : Fin (m + 1))).ne_of_adj hadj0).symm
-      have hw_pend : (starGraph (0 : Fin (m + 1))).IsPendant w.1 :=
+      have hadj0 : (starGraph (0 : Fin (m + 1))).Adj 0 w.val :=
+        ((starGraph (0 : Fin (m + 1))).mem_neighborFinset 0 w.val).mp w.property
+      have hw_ne : w.val ≠ 0 := ((starGraph (0 : Fin (m + 1))).ne_of_adj hadj0).symm
+      have hw_pend : (starGraph (0 : Fin (m + 1))).IsPendant w.val :=
         degree_starGraph_of_ne_center hw_ne
-      rw [EdgeLabeling.get_comm w.1 0 hadj0]
+      rw [EdgeLabeling.get_comm w.val 0 hadj0]
       exact EdgeLabeling.IsMagicLabeling.eq_of_isPendant_of_const hc hw_pend hadj0.symm
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_attach,
       (starGraph (0 : Fin (m + 1))).card_neighborFinset_eq_degree, degree_starGraph_center,

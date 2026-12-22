@@ -10,6 +10,7 @@ import PaperLib.AlgebraicGeometry.Toric.OrbitClosure
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # Cox Section Lattice Polyhedra, Torus Exact Sequence, and Irrelevant Locus
@@ -56,6 +57,11 @@ We establish:
   `TauCeti.Toric.Fan.exists_mem_coxRegularOpen_apply_eq_zero`,
   `TauCeti.Toric.Fan.two_le_height_coxIrrelevantIdeal`,
   `TauCeti.Toric.Fan.IsComplete.coxIrrelevantLocus_eq_singleton_zero_of_finrank_eq_one`.
+
+## References
+
+* Miguel Rodríguez Peña, *The Poincar\'e Problem for foliations on Compact Toric Orbifolds*,
+  arXiv:1904.12229 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,21 +109,21 @@ private theorem coxDivisorHom_sub_mem_range {Φ : Fan i} {D : Φ.Ray →₀ ℤ}
 private noncomputable def sectionLatticePointToExp (Φ : Fan i) (D : Φ.Ray →₀ ℤ)
     (m : Φ.sectionLatticePoints D) :
     {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = Φ.toToricClassGroup D} :=
-  ⟨Finsupp.equivFunOnFinite.symm fun ρ ↦ (D ρ + m.1 (Φ.rayGenerator ρ)).toNat, by
+  ⟨Finsupp.equivFunOnFinite.symm fun ρ ↦ (D ρ + m.val (Φ.rayGenerator ρ)).toNat, by
     have hdiv : Φ.coxDivisorHom
-        (Finsupp.equivFunOnFinite.symm fun ρ ↦ (D ρ + m.1 (Φ.rayGenerator ρ)).toNat) =
-        D + Φ.principalDivisorHom m.1 := by
-      ext ρ; have h0 : 0 ≤ D ρ + m.1 (Φ.rayGenerator ρ) := by have := m.2 ρ; omega
+        (Finsupp.equivFunOnFinite.symm fun ρ ↦ (D ρ + m.val (Φ.rayGenerator ρ)).toNat) =
+        D + Φ.principalDivisorHom m.val := by
+      ext ρ; have h0 : 0 ≤ D ρ + m.val (Φ.rayGenerator ρ) := by have := m.property ρ; omega
       simp [Int.toNat_of_nonneg h0]
     rw [coxDegreeHom_apply, hdiv, map_add, toToricClassGroup_principalDivisorHom, add_zero]⟩
 
 private noncomputable def expToSectionLatticePoint (Φ : Fan i) (D : Φ.Ray →₀ ℤ)
     (a : {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = Φ.toToricClassGroup D}) :
     Φ.sectionLatticePoints D := by
-  have hmem := coxDivisorHom_sub_mem_range a.2
+  have hmem := coxDivisorHom_sub_mem_range a.property
   refine ⟨hmem.choose, fun ρ ↦ ?_⟩
   have hρ := DFunLike.congr_fun hmem.choose_spec ρ
-  simp only [principalDivisorHom_apply, Finsupp.coe_sub, Pi.sub_apply, coxDivisorHom_apply] at hρ
+  simp only [principalDivisorHom_apply, FunLike.coe_sub, Pi.sub_apply, coxDivisorHom_apply] at hρ
   omega
 
 /-- Under `Φ.HasSpanningRays`, degree-`[D]` Cox monomial exponents biject canonically with
@@ -128,16 +134,17 @@ noncomputable def coxExponentEquivSectionLatticePoints {Φ : Fan i} (hspan : Φ.
   toFun := Φ.expToSectionLatticePoint D
   invFun := Φ.sectionLatticePointToExp D
   left_inv a := Subtype.ext <| Finsupp.ext fun ρ ↦ by
-    have hρ := DFunLike.congr_fun (coxDivisorHom_sub_mem_range a.2).choose_spec ρ
-    simp only [principalDivisorHom_apply, Finsupp.coe_sub, Pi.sub_apply, coxDivisorHom_apply] at hρ
-    change (D ρ + (coxDivisorHom_sub_mem_range a.2).choose (Φ.rayGenerator ρ)).toNat = a.1 ρ; omega
+    have hρ := DFunLike.congr_fun (coxDivisorHom_sub_mem_range a.property).choose_spec ρ
+    simp only [principalDivisorHom_apply, FunLike.coe_sub, Pi.sub_apply, coxDivisorHom_apply] at hρ
+    change (D ρ + (coxDivisorHom_sub_mem_range a.property).choose (Φ.rayGenerator ρ)).toNat =
+        a.val ρ; omega
   right_inv m := Subtype.ext <| ((Φ.principalDivisorHom_injective_iff).2 hspan) <| by
     have hspec : Φ.principalDivisorHom (Φ.expToSectionLatticePoint D
-        (Φ.sectionLatticePointToExp D m)).1 =
-        Φ.coxDivisorHom (Φ.sectionLatticePointToExp D m).1 - D :=
-      (coxDivisorHom_sub_mem_range (Φ.sectionLatticePointToExp D m).2).choose_spec
+        (Φ.sectionLatticePointToExp D m)).val =
+        Φ.coxDivisorHom (Φ.sectionLatticePointToExp D m).val - D :=
+      (coxDivisorHom_sub_mem_range (Φ.sectionLatticePointToExp D m).property).choose_spec
     rw [hspec]; ext ρ
-    have h0 : 0 ≤ D ρ + m.1 (Φ.rayGenerator ρ) := by have := m.2 ρ; omega
+    have h0 : 0 ≤ D ρ + m.val (Φ.rayGenerator ρ) := by have := m.property ρ; omega
     simp [sectionLatticePointToExp, Int.toNat_of_nonneg h0]
 
 @[simp, grind =]
@@ -145,14 +152,14 @@ theorem principalDivisorHom_coxExponentEquivSectionLatticePoints {Φ : Fan i}
     (hspan : Φ.HasSpanningRays) (D : Φ.Ray →₀ ℤ)
     (a : {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = Φ.toToricClassGroup D}) :
     Φ.principalDivisorHom (Φ.coxExponentEquivSectionLatticePoints hspan D a : N →+ ℤ) =
-      Φ.coxDivisorHom a.1 - D :=
-  (coxDivisorHom_sub_mem_range a.2).choose_spec
+      Φ.coxDivisorHom a.val - D :=
+  (coxDivisorHom_sub_mem_range a.property).choose_spec
 
 @[simp, grind =]
 theorem coxExponentEquivSectionLatticePoints_symm_apply {Φ : Fan i}
     (hspan : Φ.HasSpanningRays) (D : Φ.Ray →₀ ℤ) (m : Φ.sectionLatticePoints D) (ρ : Φ.Ray) :
-    ((Φ.coxExponentEquivSectionLatticePoints hspan D).symm m).1 ρ =
-      (D ρ + m.1 (Φ.rayGenerator ρ)).toNat := by
+    ((Φ.coxExponentEquivSectionLatticePoints hspan D).symm m).val ρ =
+      (D ρ + m.val (Φ.rayGenerator ρ)).toNat := by
   simp [coxExponentEquivSectionLatticePoints, sectionLatticePointToExp]
 
 private noncomputable def coxHomogeneousMonomialBasis (Φ : Fan i) (R : Type*) [CommSemiring R]
@@ -160,26 +167,26 @@ private noncomputable def coxHomogeneousMonomialBasis (Φ : Fan i) (R : Type*) [
     Module.Basis {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = α} R (Φ.coxHomogeneousSubmodule R α) := by
   classical
   let sEmb (f : Φ.coxHomogeneousSubmodule R α) :
-      {x : Φ.Ray →₀ ℕ // x ∈ f.1.support} → {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = α} :=
-    fun x ↦ ⟨x.1, (Φ.mem_coxHomogeneousSubmodule_iff.1 f.2) x.1 x.2⟩
+      {x : Φ.Ray →₀ ℕ // x ∈ f.val.support} → {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = α} :=
+    fun x ↦ ⟨x.val, (Φ.mem_coxHomogeneousSubmodule_iff.1 f.property) x.val x.property⟩
   let fEmb (f : Φ.coxHomogeneousSubmodule R α) :
-      {x : Φ.Ray →₀ ℕ // x ∈ f.1.support} ↪ {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = α} :=
+      {x : Φ.Ray →₀ ℕ // x ∈ f.val.support} ↪ {a : Φ.Ray →₀ ℕ // Φ.coxDegreeHom a = α} :=
     { toFun := sEmb f
       inj' := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h) }
   refine Module.Basis.ofRepr
-    { toFun := fun f ↦ Finsupp.onFinset (f.1.support.attach.map (fEmb f))
-        (fun a ↦ f.1.coeff a.1) fun a ha ↦ Finset.mem_map.2
-          ⟨⟨a.1, MvPolynomial.mem_support_iff.2 ha⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
-      invFun := fun c ↦ ⟨c.sum fun a r ↦ MvPolynomial.monomial a.1 r,
+    { toFun := fun f ↦ Finsupp.onFinset (f.val.support.attach.map (fEmb f))
+        (fun a ↦ f.val.coeff a.val) fun a ha ↦ Finset.mem_map.2
+          ⟨⟨a.val, MvPolynomial.mem_support_iff.2 ha⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
+      invFun := fun c ↦ ⟨c.sum fun a r ↦ MvPolynomial.monomial a.val r,
         Submodule.sum_mem _ fun a _ ↦ by
-          have hm := Φ.monomial_mem_coxHomogeneousSubmodule R a.1 (c a); rwa [a.2] at hm⟩
+          have hm := Φ.monomial_mem_coxHomogeneousSubmodule R a.val (c a); rwa [a.property] at hm⟩
       left_inv := fun f ↦ Subtype.ext <| MvPolynomial.ext _ _ fun d ↦ by
         simp only [Finsupp.sum, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
           Finsupp.onFinset_apply]
-        by_cases hd : d ∈ f.1.support
-        · rw [Finset.sum_eq_single ⟨d, (Φ.mem_coxHomogeneousSubmodule_iff.1 f.2) d hd⟩]
+        by_cases hd : d ∈ f.val.support
+        · rw [Finset.sum_eq_single ⟨d, (Φ.mem_coxHomogeneousSubmodule_iff.1 f.property) d hd⟩]
           · simp
-          · exact fun b _ hb ↦ ite_eq_right fun hEq ↦ hb (Subtype.ext hEq)
+          · exact fun b _ hb ↦ ite_eq_right fun hEq ↦ hb (Subtype.ext hEq.symm)
           · exact fun hnot ↦
               (hnot (Finsupp.mem_support_iff.2 (MvPolynomial.mem_support_iff.1 hd))).elim
         · rw [MvPolynomial.notMem_support_iff.1 hd]
@@ -194,11 +201,11 @@ private noncomputable def coxHomogeneousMonomialBasis (Φ : Fan i) (R : Type*) [
         by_cases ha : a ∈ c.support
         · rw [Finset.sum_eq_single a]
           · simp
-          · exact fun b _ hba ↦ ite_eq_right fun hEq ↦ hba (Subtype.ext hEq)
+          · exact fun b _ hba ↦ ite_eq_right fun hEq ↦ hba (Subtype.ext hEq.symm)
           · exact fun hnot ↦ (hnot ha).elim
         · rw [Finsupp.notMem_support_iff.1 ha]
           refine Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun hEq ↦ ?_
-          have hba : b = a := Subtype.ext hEq; exact ha (hba ▸ hb)
+          have hba : b = a := Subtype.ext hEq.symm; exact ha (hba ▸ hb)
       map_add' := fun _ _ ↦ Finsupp.ext fun _ ↦ by simp [AddMonoidAlgebra.coeff_add]
       map_smul' := fun _ _ ↦ Finsupp.ext fun _ ↦ by simp }
 
@@ -214,7 +221,7 @@ noncomputable def coxHomogeneousBasis {Φ : Fan i} (hspan : Φ.HasSpanningRays)
 @[simp, grind =] theorem coe_coxHomogeneousBasis_apply {Φ : Fan i} (hspan : Φ.HasSpanningRays)
     (R : Type*) [CommSemiring R] (D : Φ.Ray →₀ ℤ) (m : Φ.sectionLatticePoints D) :
     (Φ.coxHomogeneousBasis hspan R D m : MvPolynomial Φ.Ray R) =
-      MvPolynomial.monomial ((Φ.coxExponentEquivSectionLatticePoints hspan D).symm m).1 1 := by
+      MvPolynomial.monomial ((Φ.coxExponentEquivSectionLatticePoints hspan D).symm m).val 1 := by
   classical
   simp only [coxHomogeneousBasis, Module.Basis.reindex_apply]
   simp [coxHomogeneousMonomialBasis]
@@ -223,10 +230,10 @@ noncomputable def coxHomogeneousBasis {Φ : Fan i} (hspan : Φ.HasSpanningRays)
     (R : Type*) [CommSemiring R] (D : Φ.Ray →₀ ℤ)
     (f : Φ.coxHomogeneousSubmodule R (Φ.toToricClassGroup D)) (m : Φ.sectionLatticePoints D) :
     (Φ.coxHomogeneousBasis hspan R D).repr f m =
-      f.1.coeff ((Φ.coxExponentEquivSectionLatticePoints hspan D).symm m).1 := by
+      f.val.coeff ((Φ.coxExponentEquivSectionLatticePoints hspan D).symm m).val := by
   classical simp [coxHomogeneousBasis, coxHomogeneousMonomialBasis]
 
-private theorem exists_nonneg_sum_of_mem_cone {Φ : Fan i} (σ : Φ.cones) {x : V} (hx : x ∈ σ.1) :
+private theorem exists_nonneg_sum_of_mem_cone {Φ : Fan i} (σ : Φ.cones) {x : V} (hx : x ∈ σ.val) :
     let _ := Fintype.ofFinite Φ.Ray
     ∃ b : Φ.Ray → ℝ, (∀ ρ, 0 ≤ b ρ) ∧ (∀ ρ, ¬ ρ.toCone ≤ σ → b ρ = 0) ∧
       x = ∑ ρ : Φ.Ray, b ρ • i (Φ.rayGenerator ρ) := by
@@ -246,7 +253,8 @@ private theorem exists_nonneg_sum_of_mem_cone {Φ : Fan i} (σ : Φ.cones) {x : 
       fun ρ hρ ↦ by simp [hbx_out ρ hρ, hby_out ρ hρ], by simp [add_smul, Finset.sum_add_distrib]⟩
   | smul r _ _ hx₁ =>
     obtain ⟨bx, hbx0, hbx_out, rfl⟩ := hx₁
-    refine ⟨(r : ℝ) • bx, fun ρ ↦ mul_nonneg r.2 (hbx0 ρ), fun ρ hρ ↦ by simp [hbx_out ρ hρ], ?_⟩
+    refine ⟨(r : ℝ) • bx, fun ρ ↦ mul_nonneg r.val_nonneg
+        (hbx0 ρ), fun ρ hρ ↦ by simp [hbx_out ρ hρ], ?_⟩
     rw [← Nonneg.coe_smul, Finset.smul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp [smul_smul]
 
@@ -324,9 +332,9 @@ theorem IsComplete.coxHomogeneousSubmodule_zero {Φ : Fan i} (hcomp : Φ.IsCompl
     have ha' : Φ.coxDegreeHom a = Φ.toToricClassGroup 0 := by simpa using ha
     let m := Φ.coxExponentEquivSectionLatticePoints hcomp.hasSpanningRays 0 ⟨a, ha'⟩
     have hm0 : m = ⟨0, by simp⟩ :=
-      Subtype.ext (Set.mem_singleton_iff.1 (hcomp.sectionLatticePoints_zero ▸ m.2))
+      Subtype.ext (Set.mem_singleton_iff.1 (hcomp.sectionLatticePoints_zero ▸ m.property))
     have hsymm := congrArg (fun x ↦ ((Φ.coxExponentEquivSectionLatticePoints
-      hcomp.hasSpanningRays 0).symm x).1) hm0
+      hcomp.hasSpanningRays 0).symm x).val) hm0
     rw [Equiv.symm_apply_apply] at hsymm; ext ρ; simpa using DFunLike.congr_fun hsymm ρ
   ext f; rw [Φ.mem_coxHomogeneousSubmodule_iff, LinearMap.mem_range]
   refine ⟨fun hf ↦ ⟨f.coeff 0, ?_⟩, ?_⟩
@@ -334,10 +342,10 @@ theorem IsComplete.coxHomogeneousSubmodule_zero {Φ : Fan i} (hcomp : Φ.IsCompl
     split_ifs with hd
     · subst hd; rfl
     · exact by_contra fun hne ↦
-        hd ((hexp0 d).1 (hf d (MvPolynomial.mem_support_iff.2 (Ne.symm hne)))).symm
+        hd ((hexp0 d).1 (hf d (MvPolynomial.mem_support_iff.2 (Ne.symm hne))))
   · rintro ⟨r, rfl⟩ a ha; rw [Algebra.linearMap_apply, MvPolynomial.algebraMap_eq] at ha
     obtain rfl : a = 0 := by_contra fun hne ↦ by
-      rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C, ite_eq_right (Ne.symm hne)] at ha
+      rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_C, ite_eq_right hne] at ha
       exact ha rfl
     exact map_zero _
 
@@ -523,7 +531,7 @@ theorem ofMul_rayTorusToCharHom_ofAdd (Φ : Fan i) {k : Type*} [CommMonoid k] (t
     have hsum : ∑ ρ : Φ.Ray, m (Φ.rayGenerator ρ) • Φ.coxRayWeight ρ = 0 := by
       have hdiv : ∑ ρ : Φ.Ray, m (Φ.rayGenerator ρ) • Φ.primeDivisor ρ =
           Φ.principalDivisorHom m := by
-        classical ext ν; simp [Finset.sum_apply', primeDivisor_def, Finsupp.single_apply]
+        classical ext ν; simp [sum_apply, primeDivisor_def, Finsupp.single_apply]
       have hmap : ∑ ρ : Φ.Ray, m (Φ.rayGenerator ρ) • Φ.coxRayWeight ρ =
           Φ.toToricClassGroup (∑ ρ : Φ.Ray, m (Φ.rayGenerator ρ) • Φ.primeDivisor ρ) := by
         rw [map_sum]; exact Finset.sum_congr rfl fun ρ _ ↦ by rw [coxRayWeight_apply, map_zsmul]
@@ -541,23 +549,19 @@ theorem surjective_rayTorusToCharHom {Φ : Fan i} (hspan : Φ.HasSpanningRays)
     {k : Type*} [Field k] [IsAlgClosed k] :
     Function.Surjective (Φ.rayTorusToCharHom (k := k)) := by
   let _ := Fintype.ofFinite Φ.Ray; intro χ
-  have : DivisibleBy (Additive kˣ) ℕ :=
-    ⟨RootableBy.root (A := kˣ), RootableBy.root_zero (A := kˣ),
-      fun a hn ↦ RootableBy.root_cancel (A := kˣ) a hn⟩
-  have : DivisibleBy (Additive kˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
   let χAdd : (N →+ ℤ) →+ Additive kˣ :=
     { toFun := fun m ↦ Additive.ofMul (χ (Multiplicative.ofAdd m))
       map_zero' := by simp
       map_add' := fun _ _ ↦ by rw [ofAdd_add, map_mul, ofMul_mul] }
   obtain ⟨θ, hθ⟩ := Module.Baer.extension_property_addMonoidHom
-    (Module.Baer.of_divisible (Additive kˣ))
+    (Module.Baer.of_isDivisibleBy (Additive kˣ))
     Φ.principalDivisorHom ((Φ.principalDivisorHom_injective_iff).2 hspan) χAdd
   refine ⟨fun ρ ↦ Additive.toMul (θ (Φ.primeDivisor ρ)), MonoidHom.ext fun x ↦ ?_⟩
   let m := Multiplicative.toAdd x
   change Φ.rayTorusToCharHom _ (Multiplicative.ofAdd m) = χ (Multiplicative.ofAdd m)
   apply Additive.ofMul.injective; rw [ofMul_rayTorusToCharHom_ofAdd]
   have hdiv : Φ.principalDivisorHom m = ∑ ρ : Φ.Ray, m (Φ.rayGenerator ρ) • Φ.primeDivisor ρ := by
-    classical ext ν; simp [Finset.sum_apply', primeDivisor_def, Finsupp.single_apply]
+    classical ext ν; simp [sum_apply, primeDivisor_def, Finsupp.single_apply]
   have hm := DFunLike.congr_fun hθ m
   simp only [AddMonoidHom.comp_apply, χAdd, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hm
   rw [← hm, hdiv, map_sum]; exact Finset.sum_congr rfl fun ρ _ ↦ (map_zsmul θ _ _).symm
@@ -627,10 +631,6 @@ theorem eval_smul_of_mem_coxHomogeneousSubmodule (Φ : Fan i) {k : Type*} [CommS
 private theorem exists_addMonoidHom_ne_zero_of_ne_zero {A k : Type*} [AddCommGroup A]
     [Field k] [IsAlgClosed k] [CharZero k] {γ : A} (hγ : γ ≠ 0) :
     ∃ φ : A →+ Additive kˣ, φ γ ≠ 0 := by
-  have : DivisibleBy (Additive kˣ) ℕ :=
-    ⟨RootableBy.root (A := kˣ), RootableBy.root_zero (A := kˣ),
-      fun a hn ↦ RootableBy.root_cancel (A := kˣ) a hn⟩
-  have : DivisibleBy (Additive kˣ) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
   by_cases hfin : IsOfFinAddOrder γ
   · let d := addOrderOf γ
     have hd_gt1 : 1 < d := by
@@ -673,7 +673,7 @@ private theorem exists_addMonoidHom_ne_zero_of_ne_zero {A k : Type*} [AddCommGro
       (zmultiplesHom A γ).rangeRestrict_surjective
     let ψ₀ := (QuotientAddGroup.lift f.ker g hker).comp eRange.symm.toAddMonoidHom
     obtain ⟨φ, hφ⟩ := Module.Baer.extension_property_addMonoidHom
-      (Module.Baer.of_divisible (Additive kˣ)) (zmultiplesHom A γ).range.subtype
+      (Module.Baer.of_isDivisibleBy (Additive kˣ)) (zmultiplesHom A γ).range.subtype
       Subtype.val_injective ψ₀
     refine ⟨φ, ?_⟩
     have h1 := DFunLike.congr_fun hφ (f 1)
@@ -693,7 +693,7 @@ private theorem exists_addMonoidHom_ne_zero_of_ne_zero {A k : Type*} [AddCommGro
           rw [neg_zsmul, neg_eq_zero] at hneg; exact_mod_cast hneg
       exact hfin (isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨n.natAbs, Int.natAbs_pos.2 hn0, hnsmul⟩)
     obtain ⟨φ, hφ⟩ := Module.Baer.extension_property_addMonoidHom
-      (Module.Baer.of_divisible (Additive kˣ)) (zmultiplesHom A γ) hinj
+      (Module.Baer.of_isDivisibleBy (Additive kˣ)) (zmultiplesHom A γ) hinj
       (zmultiplesHom (Additive kˣ) (Additive.ofMul (Units.mk0 (2 : k) two_ne_zero)))
     refine ⟨φ, ?_⟩
     have h1 := DFunLike.congr_fun hφ 1
@@ -746,7 +746,7 @@ theorem mem_coxHomogeneousSubmodule_iff_eval_smul (Φ : Fan i) {k : Type*}
     rw [map_sum, MvPolynomial.coeff_sum]; simp_rw [hact_mon, MvPolynomial.coeff_monomial]
     rw [Finset.sum_eq_single a]
     · simp
-    · exact fun d _ hda ↦ ite_eq_right hda
+    · exact fun d _ hda ↦ ite_eq_right hda.symm
     · exact fun hnot ↦ (hnot ha).elim
   have hcoeff_eq := congrArg (fun p : MvPolynomial Φ.Ray k ↦ p.coeff a) hpoly
   rw [hcoeff_act, MvPolynomial.coeff_C_mul] at hcoeff_eq
@@ -860,16 +860,16 @@ theorem iUnion_coxChartOpen_eq_coxRegularOpen (Φ : Fan i) (k : Type*) [CommSemi
 /-- Induced action of `Φ.CoxGroup k` on `Φ.coxRegularOpen k`. -/
 noncomputable instance instMulActionCoxGroupRegularOpen (Φ : Fan i) (k : Type*) [CommSemiring k] :
     MulAction (Φ.CoxGroup k) (Φ.coxRegularOpen k) where
-  smul g z := ⟨g • z.1, (Φ.smul_mem_coxRegularOpen_iff g).2 z.2⟩
-  one_smul z := Subtype.ext (one_smul _ z.1)
-  mul_smul g₁ g₂ z := Subtype.ext (mul_smul g₁ g₂ z.1)
+  smul g z := ⟨g • z.val, (Φ.smul_mem_coxRegularOpen_iff g).2 z.property⟩
+  one_smul z := Subtype.ext (one_smul _ z.val)
+  mul_smul g₁ g₂ z := Subtype.ext (mul_smul g₁ g₂ z.val)
 
 /-- Induced action of `Φ.CoxGroup k` on each chart open `Φ.coxChartOpen k σ`. -/
 noncomputable instance instMulActionCoxGroupChartOpen (Φ : Fan i) (k : Type*) [CommSemiring k]
     (σ : Φ.cones) : MulAction (Φ.CoxGroup k) (Φ.coxChartOpen k σ) where
-  smul g z := ⟨g • z.1, (Φ.smul_mem_coxChartOpen_iff σ g).2 z.2⟩
-  one_smul z := Subtype.ext (one_smul _ z.1)
-  mul_smul g₁ g₂ z := Subtype.ext (mul_smul g₁ g₂ z.1)
+  smul g z := ⟨g • z.val, (Φ.smul_mem_coxChartOpen_iff σ g).2 z.property⟩
+  one_smul z := Subtype.ext (one_smul _ z.val)
+  mul_smul g₁ g₂ z := Subtype.ext (mul_smul g₁ g₂ z.val)
 
 /-- Codimension `≥ 2` on coordinates: no coordinate hyperplane `{z | z ρ = 0}` is contained in
 `Φ.coxIrrelevantLocus k` over `[CommSemiring k] [Nontrivial k]`. -/
@@ -937,10 +937,10 @@ theorem IsComplete.coxIrrelevantLocus_eq_singleton_zero_of_finrank_eq_one {Φ : 
     rw [hrk, Φ.lattice.finrank_eq, Nat.card_eq_fintype_card] at hrn; omega
   have hno_all : ∀ σ : Φ.cones, ∃ ρ : Φ.Ray, ¬ ρ.toCone ≤ σ := fun σ ↦ by
     by_contra! hall; obtain ⟨ρ₀⟩ := ‹Nonempty Φ.Ray›
-    have hv₀ : i (Φ.rayGenerator ρ₀) ∈ σ.1 := hall ρ₀ (Φ.rayGenerator_mem ρ₀)
+    have hv₀ : i (Φ.rayGenerator ρ₀) ∈ σ.val := hall ρ₀ (Φ.rayGenerator_mem ρ₀)
     obtain ⟨τ, hτ, hneg⟩ := Φ.isComplete_iff.1 hcomp (-i (Φ.rayGenerator ρ₀))
     have hτσ : (⟨τ, hτ⟩ : Φ.cones) ≤ σ := (Φ.forall_ray_le_iff_forall_le σ).1 hall ⟨τ, hτ⟩
-    exact (Φ.isToricCone σ.2).salient (i (Φ.rayGenerator ρ₀)) hv₀
+    exact (Φ.isToricCone σ.property).salient (i (Φ.rayGenerator ρ₀)) hv₀
       (Φ.map_rayGenerator_ne_zero ρ₀) (hτσ hneg)
   let L : (Φ.Ray → ℝ) →ₗ[ℝ] V :=
     { toFun := fun c ↦ ∑ ρ : Φ.Ray, c ρ • i (Φ.rayGenerator ρ)

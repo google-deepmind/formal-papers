@@ -69,6 +69,8 @@ criterion.
   *Duke Math. J.* 131(2), 249–289, DOI `10.1215/s0012-7094-06-13123-x`.
 - E. Falbel, G. Francsics, and J. R. Parker (2010), "The geometry of the Gauss–Picard modular
   group", *Math. Ann.* 349(2), 459–508, DOI `10.1007/s00208-010-0515-5`.
+* Tiehong Zhao, *Generators for the Euclidean Picard Modular Groups*, arXiv:1006.3331 (2010)
+  (source licensed under CC-PDDC).
 
 ## Tags
 
@@ -416,11 +418,11 @@ theorem isUnit_quadIntSubring_iff_norm_eq_one {d : ℕ} (x : quadIntSubring d) :
     have hmul : ((u : quadIntSubring d) : ℂ) * (v : ℂ) = 1 := by exact_mod_cast u.mul_inv
     have hnm : ‖((u : quadIntSubring d) : ℂ)‖ * ‖(v : ℂ)‖ = 1 := by
       simpa [norm_mul] using congrArg norm hmul
-    nlinarith [one_le_norm_of_mem_quadIntSubring (u : quadIntSubring d).2
+    nlinarith [one_le_norm_of_mem_quadIntSubring (u : quadIntSubring d).property
       (fun h ↦ by simp [h] at hmul),
-      one_le_norm_of_mem_quadIntSubring v.2 (fun h ↦ by simp [h] at hmul)]
+      one_le_norm_of_mem_quadIntSubring v.property (fun h ↦ by simp [h] at hmul)]
   · intro hn
-    let y : quadIntSubring d := ⟨star (x : ℂ), star_mem_quadIntSubring x.2⟩
+    let y : quadIntSubring d := ⟨star (x : ℂ), star_mem_quadIntSubring x.property⟩
     have hxy : x * y = 1 := Subtype.ext <| by
       change (x : ℂ) * star (x : ℂ) = 1
       rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hn, one_pow,
@@ -461,7 +463,7 @@ theorem isUnit_quadIntSubring_one_iff (x : quadIntSubring 1) :
       (x : ℂ) = 1 ∨ (x : ℂ) = -1 ∨ (x : ℂ) = Complex.I ∨ (x : ℂ) = -Complex.I := by
   rw [isUnit_quadIntSubring_iff_norm_eq_one]
   refine ⟨fun hn ↦ ?_, ?_⟩
-  · obtain ⟨a, b, hx⟩ := x.2
+  · obtain ⟨a, b, hx⟩ := x.property
     have hgen : quadGen 1 = Complex.I := by
       rw [quadGen_of_mod_four_ne_three (by decide)]; simp
     have hn2 : ‖(a : ℂ) + (b : ℂ) * quadGen 1‖ ^ 2 = 1 := by rw [← hx, hn, one_pow]
@@ -501,7 +503,7 @@ theorem isUnit_quadIntSubring_three_iff (x : quadIntSubring 3) :
       linarith
     nlinarith [norm_nonneg (quadGen 3)]
   refine ⟨fun hn ↦ ?_, ?_⟩
-  · obtain ⟨a, b, hx⟩ := x.2
+  · obtain ⟨a, b, hx⟩ := x.property
     have hn2 : ‖(a : ℂ) + (b : ℂ) * quadGen 3‖ ^ 2 = 1 := by rw [← hx, hn, one_pow]
     have h4R := norm_sq_quadInt_of_mod_four_eq_three (d := 3) (by decide) a b
     rw [hn2, mul_one] at h4R
@@ -534,7 +536,7 @@ theorem isUnit_quadIntSubring_iff_of_two_le_of_ne_three {d : ℕ} (hd2 : 2 ≤ d
     (x : quadIntSubring d) :
     IsUnit x ↔ (x : ℂ) = 1 ∨ (x : ℂ) = -1 := by
   rw [isUnit_quadIntSubring_iff_norm_eq_one]
-  exact ⟨eq_one_or_neg_one_of_mem_quadIntSubring_of_norm_eq_one hd2 hd3 x.2,
+  exact ⟨eq_one_or_neg_one_of_mem_quadIntSubring_of_norm_eq_one hd2 hd3 x.property,
     by rintro (h | h) <;> simp [h]⟩
 
 end QuadIntSubring
@@ -737,30 +739,30 @@ section CuspExactSequence
 /-- Subgroup $\mathrm{Isom}(\mathcal{O}_d) \le \mathrm{Isom}^+(\mathbb{C})$ of Euclidean isometries
 whose rotation and translation entries belong to `quadIntSubring d`. -/
 @[expose] noncomputable def IsomQuadInt (d : ℕ) : Subgroup IsomC where
-  carrier := { A : IsomC | A.1.val 0 0 ∈ quadIntSubring d ∧ A.1.val 0 1 ∈ quadIntSubring d }
+  carrier := { A : IsomC | A.val.val 0 0 ∈ quadIntSubring d ∧ A.val.val 0 1 ∈ quadIntSubring d }
   one_mem' := ⟨one_mem _, zero_mem _⟩
   mul_mem' {A B} hA hB := ⟨by
-    change (A.1.val * B.1.val) 0 0 ∈ quadIntSubring d
-    simp [Matrix.mul_apply, Fin.sum_univ_two, B.2.1, mul_mem hA.1 hB.1],
+    change (A.val.val * B.val.val) 0 0 ∈ quadIntSubring d
+    simp [Matrix.mul_apply, Fin.sum_univ_two, B.property.1, mul_mem hA.1 hB.1],
     by
-    change (A.1.val * B.1.val) 0 1 ∈ quadIntSubring d
-    simp [Matrix.mul_apply, Fin.sum_univ_two, B.2.2.1, add_mem (mul_mem hA.1 hB.2) hA.2]⟩
+    change (A.val.val * B.val.val) 0 1 ∈ quadIntSubring d
+    simp [Matrix.mul_apply, Fin.sum_univ_two, B.property.2.1, add_mem (mul_mem hA.1 hB.2) hA.2]⟩
   inv_mem' {A} hA := by
     let B : IsomC := A⁻¹
-    have hmul : A.1.val * B.1.val = 1 := congrArg Units.val (mul_inv_cancel A.1)
-    have h00_mul : A.1.val 0 0 * B.1.val 0 0 = 1 := by
-      simpa [Matrix.mul_apply, Fin.sum_univ_two, B.2.1] using congrFun (congrFun hmul 0) 0
-    have hinv00_eq : B.1.val 0 0 = star (A.1.val 0 0) := by
-      have hconj : A.1.val 0 0 * star (A.1.val 0 0) = 1 := by
-        rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, A.2.2.2, one_pow,
+    have hmul : A.val.val * B.val.val = 1 := congrArg Units.val (mul_inv_cancel A.val)
+    have h00_mul : A.val.val 0 0 * B.val.val 0 0 = 1 := by
+      simpa [Matrix.mul_apply, Fin.sum_univ_two, B.property.1] using congrFun (congrFun hmul 0) 0
+    have hinv00_eq : B.val.val 0 0 = star (A.val.val 0 0) := by
+      have hconj : A.val.val 0 0 * star (A.val.val 0 0) = 1 := by
+        rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, A.property.2.2, one_pow,
           Complex.ofReal_one]
       exact mul_left_cancel₀ (fun h ↦ by simp [h] at h00_mul) (h00_mul.trans hconj.symm)
-    have h01_mul : A.1.val 0 0 * B.1.val 0 1 + A.1.val 0 1 = 0 := by
-      simpa [Matrix.mul_apply, Fin.sum_univ_two, B.2.2.1] using congrFun (congrFun hmul 0) 1
-    have hinv01_eq : B.1.val 0 1 = -star (A.1.val 0 0) * A.1.val 0 1 := by
-      have h1 := congrArg (star (A.1.val 0 0) * ·) h01_mul
-      have hconj' : star (A.1.val 0 0) * A.1.val 0 0 = 1 := by
-        rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, A.2.2.2,
+    have h01_mul : A.val.val 0 0 * B.val.val 0 1 + A.val.val 0 1 = 0 := by
+      simpa [Matrix.mul_apply, Fin.sum_univ_two, B.property.2.1] using congrFun (congrFun hmul 0) 1
+    have hinv01_eq : B.val.val 0 1 = -star (A.val.val 0 0) * A.val.val 0 1 := by
+      have h1 := congrArg (star (A.val.val 0 0) * ·) h01_mul
+      have hconj' : star (A.val.val 0 0) * A.val.val 0 0 = 1 := by
+        rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, A.property.2.2,
           one_pow, Complex.ofReal_one]
       simp only [mul_add, ← mul_assoc, hconj', one_mul, mul_zero] at h1; linear_combination h1
     exact ⟨hinv00_eq ▸ star_mem_quadIntSubring hA.1,
@@ -768,10 +770,11 @@ whose rotation and translation entries belong to `quadIntSubring d`. -/
 
 theorem IsomQuadInt_def (d : ℕ) :
     (IsomQuadInt d : Set IsomC) =
-      { A : IsomC | A.1.val 0 0 ∈ quadIntSubring d ∧ A.1.val 0 1 ∈ quadIntSubring d } := rfl
+      { A : IsomC | A.val.val 0 0 ∈ quadIntSubring d ∧ A.val.val 0 1 ∈ quadIntSubring d } := rfl
 
 @[simp, grind =] theorem mem_IsomQuadInt_iff {d : ℕ} {A : IsomC} :
-    A ∈ IsomQuadInt d ↔ A.1.val 0 0 ∈ quadIntSubring d ∧ A.1.val 0 1 ∈ quadIntSubring d := Iff.rfl
+    A ∈ IsomQuadInt d ↔ A.val.val 0 0 ∈ quadIntSubring d ∧ A.val.val 0 1 ∈ quadIntSubring d :=
+        Iff.rfl
 
 /-- Inclusion homomorphism `picardStabInf d →* IsomHeisenberg` induced by
 `picardStabInf_le_isomHeisenberg`. -/
@@ -799,7 +802,7 @@ theorem picardPiStar_range_le_isomQuadInt (d : ℕ) :
   rintro A ⟨G, rfl⟩
   let S : IsomHeisenberg := picardStabInfToIsomHeis d G
   obtain ⟨hu, hz, _⟩ := isomHeisMat_mem_U21O_iff.mp
-    (isomHeisMat_mem_U21O_of_mem_picardStabInf (S := S) G.2)
+    (isomHeisMat_mem_U21O_of_mem_picardStabInf (S := S) G.property)
   have hpi : picardPiStar d G =
       IsomC.mk (IsomHeisenberg.rotParam S) (IsomHeisenberg.transParam S).zeta := by
     rw [picardPiStar_apply]; change piStar S = _
@@ -845,7 +848,7 @@ theorem mem_ker_picardPiStar_iff {d : ℕ} (G : picardStabInf d) :
   have hmem : PU21.mk (isomHeisMat 1 ⟨0, t⟩) ∈ picardStabInf d := by
     have heq : PU21.mk (isomHeisMat 1 ⟨0, t⟩) = (G : PU21) := by
       rw [isomHeisMat_def, map_one, mul_one, ← ht]; rfl
-    exact heq ▸ G.2
+    exact heq ▸ G.property
   obtain ⟨_, _, h02⟩ := isomHeisMat_mem_U21O_iff.mp (mem_picardStabInf_isomHeisMat_iff.mp hmem)
   simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
     Complex.ofReal_zero, neg_zero, zero_add] at h02
@@ -904,10 +907,10 @@ $k \in \mathbb{Z}$ to the vertical Heisenberg translation by $2 k \sqrt{d}$. -/
     have ht := congrArg Heisenberg.t (mk_isomHeisMat_inj hPU).2
     dsimp only at ht
     exact Multiplicative.toAdd.injective (Int.cast_injective (mul_right_cancel₀ hsqrt_ne ht))
-  · obtain ⟨k, hk⟩ := (mem_ker_picardPiStar_iff z.1).mp z.2
+  · obtain ⟨k, hk⟩ := (mem_ker_picardPiStar_iff z.val).mp z.property
     refine ⟨Multiplicative.ofAdd k, ?_⟩
     apply Subtype.ext; apply Subtype.ext
-    change PU21.mk (isomHeisMat 1 ⟨0, (k : ℝ) * (2 * Real.sqrt d)⟩) = (z.1 : PU21)
+    change PU21.mk (isomHeisMat 1 ⟨0, (k : ℝ) * (2 * Real.sqrt d)⟩) = (z.val : PU21)
     rw [hk, isomHeisMat_def, map_one, mul_one]
 
 @[simp, grind =] theorem coe_kerPicardPiStarMulEquiv_apply {d : ℕ} (hd : 0 < d)
@@ -934,7 +937,7 @@ theorem mem_range_picardPiStar_iff_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 2
     {A : IsomC} :
     A ∈ (picardPiStar d).range ↔
       A ∈ IsomQuadInt d ∧
-        ∃ m n : ℤ, Even m ∧ A.1.val 0 1 = (m : ℂ) + (n : ℂ) * quadGen d := by
+        ∃ m n : ℤ, Even m ∧ A.val.val 0 1 = (m : ℂ) + (n : ℂ) * quadGen d := by
   have hd3 : d % 4 ≠ 3 := by omega
   constructor
   · intro hA
@@ -942,9 +945,9 @@ theorem mem_range_picardPiStar_iff_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 2
     rcases hA with ⟨G, rfl⟩
     let S : IsomHeisenberg := picardStabInfToIsomHeis d G
     obtain ⟨_, hz, h02⟩ := isomHeisMat_mem_U21O_iff.mp
-      (isomHeisMat_mem_U21O_of_mem_picardStabInf (S := S) G.2)
-    have hzeta_eq : (picardPiStar d G).1.val 0 1 = (IsomHeisenberg.transParam S).zeta := by
-      rw [picardPiStar_apply]; change (piStar S).1.val 0 1 = _
+      (isomHeisMat_mem_U21O_of_mem_picardStabInf (S := S) G.property)
+    have hzeta_eq : (picardPiStar d G).val.val 0 1 = (IsomHeisenberg.transParam S).zeta := by
+      rw [picardPiStar_apply]; change (piStar S).val.val 0 1 = _
       conv_lhs => rw [← IsomHeisenberg.mk_rotParam_transParam S]
       rw [piStar_mk, IsomC.mk_apply_zero_one]
     obtain ⟨m, n, hmn⟩ := hz; obtain ⟨a, b, hab⟩ := h02
@@ -980,11 +983,11 @@ theorem mem_range_picardPiStar_iff_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 2
       omega
     exact ⟨hAQ, m, n, hm_even, hzeta_eq.trans hmn⟩
   · rintro ⟨hAQ, m, n, ⟨k, rfl⟩, h01⟩
-    let u : Circle := ⟨A.1.val 0 0, mem_sphere_zero_iff_norm.mpr A.2.2.2⟩
-    let ζ : ℂ := A.1.val 0 1
+    let u : Circle := ⟨A.val.val 0 0, mem_sphere_zero_iff_norm.mpr A.property.2.2⟩
+    let ζ : ℂ := A.val.val 0 1
     obtain ⟨q, hq⟩ : 2 ∣ d := by omega
     have hnorm_zeta : ‖ζ‖ ^ 2 = ((2 * (2 * k ^ 2 + (q : ℤ) * n ^ 2) : ℤ) : ℝ) := by
-      change ‖A.1.val 0 1‖ ^ 2 = _
+      change ‖A.val.val 0 1‖ ^ 2 = _
       rw [h01, norm_sq_quadInt_of_mod_four_ne_three hd3 (k + k) n]
       have hdq : (d : ℝ) = 2 * (q : ℝ) := by exact_mod_cast hq
       push_cast; rw [hdq]; ring
@@ -1000,8 +1003,8 @@ theorem mem_range_picardPiStar_iff_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 2
     fin_cases i <;> fin_cases j
     · rfl
     · rfl
-    · exact A.2.1.symm
-    · exact A.2.2.1.symm
+    · exact A.property.1.symm
+    · exact A.property.2.1.symm
 
 /-- When $d \equiv 2 \pmod 4$, `(picardPiStar d).range` has index $2$ in `IsomQuadInt d`. -/
 theorem relIndex_range_picardPiStar_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 2) :
@@ -1013,24 +1016,24 @@ theorem relIndex_range_picardPiStar_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 
   let a0 : IsomC := IsomC.mk 1 1
   have ha0K : a0 ∈ IsomQuadInt d := ⟨one_mem _, one_mem _⟩
   refine ⟨a0, ha0K, fun b hbK ↦ ?_⟩
-  obtain ⟨m, n, hmn⟩ : ∃ m n : ℤ, b.1.val 0 1 = (m : ℂ) + (n : ℂ) * quadGen d := hbK.2
-  have hu_pm : b.1.val 0 0 = 1 ∨ b.1.val 0 0 = -1 :=
-    eq_one_or_neg_one_of_mem_quadIntSubring_of_norm_eq_one (by omega) hd_ne3 hbK.1 b.2.2.2
-  have hba0_01 : (b * a0).1.val 0 1 = b.1.val 0 0 + b.1.val 0 1 := by
-    change (b.1.val * a0.1.val) 0 1 = _
-    simp [Matrix.mul_apply, Fin.sum_univ_two, show a0.1.val 1 1 = 1 from rfl,
-      show a0.1.val 0 1 = 1 from rfl]
+  obtain ⟨m, n, hmn⟩ : ∃ m n : ℤ, b.val.val 0 1 = (m : ℂ) + (n : ℂ) * quadGen d := hbK.2
+  have hu_pm : b.val.val 0 0 = 1 ∨ b.val.val 0 0 = -1 :=
+    eq_one_or_neg_one_of_mem_quadIntSubring_of_norm_eq_one (by omega) hd_ne3 hbK.1 b.property.2.2
+  have hba0_01 : (b * a0).val.val 0 1 = b.val.val 0 0 + b.val.val 0 1 := by
+    change (b.val.val * a0.val.val) 0 1 = _
+    simp [Matrix.mul_apply, Fin.sum_univ_two, show a0.val.val 1 1 = 1 from rfl,
+      show a0.val.val 0 1 = 1 from rfl]
   have hb_mem_iff : b ∈ (picardPiStar d).range ↔ Even m := by
     rw [mem_range_picardPiStar_iff_of_mod_four_eq_two hd2]
     refine ⟨fun ⟨_, m', n', hm', h01'⟩ ↦ ?_, fun hm ↦ ⟨hbK, m, n, hm, hmn⟩⟩
     obtain ⟨rfl, _⟩ := quadInt_rep_unique_of_mod_four_ne_three hd0 hd3 (hmn.symm.trans h01')
     exact hm'
-  let m₁ : ℤ := if b.1.val 0 0 = 1 then m + 1 else m - 1
-  have hba0_rep : (b * a0).1.val 0 1 = (m₁ : ℂ) + (n : ℂ) * quadGen d := by
+  let m₁ : ℤ := if b.val.val 0 0 = 1 then m + 1 else m - 1
+  have hba0_rep : (b * a0).val.val 0 1 = (m₁ : ℂ) + (n : ℂ) * quadGen d := by
     rw [hba0_01, hmn]
     rcases hu_pm with h1 | hm1
     · rw [h1, show m₁ = m + 1 from ite_eq_left h1]; push_cast; ring
-    · have hne1 : b.1.val 0 0 ≠ 1 := by rw [hm1]; norm_num
+    · have hne1 : b.val.val 0 0 ≠ 1 := by rw [hm1]; norm_num
       rw [hm1, show m₁ = m - 1 from ite_eq_right hne1]; push_cast; ring
   have hba0_mem_iff : b * a0 ∈ (picardPiStar d).range ↔ Even m₁ := by
     rw [mem_range_picardPiStar_iff_of_mod_four_eq_two hd2]
@@ -1054,8 +1057,8 @@ theorem relIndex_range_picardPiStar_of_mod_four_eq_two {d : ℕ} (hd2 : d % 4 = 
 theorem range_picardPiStar_of_mod_four_eq_three {d : ℕ} (hd3 : d % 4 = 3) :
     (picardPiStar d).range = IsomQuadInt d := by
   refine le_antisymm (picardPiStar_range_le_isomQuadInt d) fun A hAQ ↦ ?_
-  let u : Circle := ⟨A.1.val 0 0, mem_sphere_zero_iff_norm.mpr A.2.2.2⟩
-  let ζ : ℂ := A.1.val 0 1
+  let u : Circle := ⟨A.val.val 0 0, mem_sphere_zero_iff_norm.mpr A.property.2.2⟩
+  let ζ : ℂ := A.val.val 0 1
   obtain ⟨n, hn⟩ := exists_nat_eq_norm_sq_of_mem_quadIntSubring hAQ.2
   let t : ℝ := (n : ℝ) * Real.sqrt d
   have hO : isomHeisMat u ⟨ζ, t⟩ ∈ U21O d :=
@@ -1070,8 +1073,8 @@ theorem range_picardPiStar_of_mod_four_eq_three {d : ℕ} (hd3 : d % 4 = 3) :
   fin_cases i <;> fin_cases j
   · rfl
   · rfl
-  · exact A.2.1.symm
-  · exact A.2.2.1.symm
+  · exact A.property.1.symm
+  · exact A.property.2.1.symm
 
 end CuspExactSequence
 
@@ -1164,8 +1167,8 @@ theorem exists_picardStabInf_smul_isometricSphere_I0_iff {d : ℕ} {G : PU21}
       · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, qZeroVec_def, h₀]
       · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, qZeroVec_def]
     ext p
-    rw [mem_isometricSphere_iff_of_mk hMM' p.1.rep_ne_zero (Projectivization.mk_rep p.1),
-      mem_isometricSphere_iff_of_mk hN p.1.rep_ne_zero (Projectivization.mk_rep p.1), hvec_eq]
+    rw [mem_isometricSphere_iff_of_mk hMM' p.val.rep_ne_zero (Projectivization.mk_rep p.val),
+      mem_isometricSphere_iff_of_mk hN p.val.rep_ne_zero (Projectivization.mk_rep p.val), hvec_eq]
   · rintro ⟨T, hT, hsph⟩
     let S : IsomHeisenberg := ⟨T, picardStabInf_le_isomHeisenberg d hT⟩
     have hsph' : isometricSphere G = isometricSphere (PU21.mk I0 * (S : PU21)⁻¹) :=

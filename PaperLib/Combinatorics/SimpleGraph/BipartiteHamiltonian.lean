@@ -66,6 +66,8 @@ vertex types under standard Lean axioms, proving:
 * R. Diestel, *Graph Theory*, 6th ed., Springer, 2025, doi:10.1007/978-3-662-70107-2.
 * J. W. Moon and L. Moser, *On Hamiltonian bipartite graphs*, Israel Journal of Mathematics **1**
   (1963), no. 3, 163–165, doi:10.1007/bf02759704.
+* Shamik Ghosh, *Prime Multiple Missing Graphs*, arXiv:2501.02529 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -122,8 +124,7 @@ private lemma ncard_eq_of_isHamiltonianCycle_left {V : Type*} [Finite V] [Decida
     · exact ⟨t, hlt, htw⟩
     · exact ⟨0, by omega, by simpa using htw⟩
   have hinj_vert : ∀ ⦃i j : ℕ⦄, i < c.length → j < c.length → c.getVert i = c.getVert j → i = j :=
-    fun i j hi hj hij ↦ hcyc.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) hij
+    fun _ _ hi hj hij ↦ hcyc.getVert_injOn' hi hj hij
   have hX_fin : (Finset.univ.filter (· ∈ X) : Set V) = X := by ext w; simp
   have hY_fin : (Finset.univ.filter (· ∈ Y) : Set V) = Y := by ext w; simp
   have hX_eq : X.ncard = m := by
@@ -292,7 +293,7 @@ private lemma edges_subset_of_notMem_edge {V : Type*} {G : SimpleGraph V} {u v x
     ∀ e ∈ p.edges, e ∈ G.edgeSet := fun e hep ↦ by
   have hsup := p.edges_subset_edgeSet hep
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     rw [mem_edgeSet, sup_adj, edge_adj] at hsup
     rcases hsup with hab | ⟨(⟨rfl, rfl⟩ | ⟨rfl, rfl⟩), _⟩
     · exact hab
@@ -352,8 +353,8 @@ private lemma isHamiltonian_of_bipartite_walk_ncard_sum {V : Type*} [Fintype V] 
     refine Finset.card_bij (fun k _ ↦ p.getVert (2 * k.val + 1))
       (fun k hk ↦ by rw [mem_neighborFinset]; exact (mem_filter.mp hk).2)
       (fun i _ j _ hij ↦ ?_) fun w hw ↦ ?_
-    · have heq := hpath.getVert_injOn (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) hij
+    · have heq := hpath.getVert_injOn (show 2 * i.val + 1 ≤ p.length by omega)
+        (show 2 * j.val + 1 ≤ p.length by omega) hij
       exact Fin.ext (by omega)
     · rw [mem_neighborFinset] at hw
       have hwY : w ∈ Y := hB.mem_of_mem_adj hu hw
@@ -370,8 +371,8 @@ private lemma isHamiltonian_of_bipartite_walk_ncard_sum {V : Type*} [Fintype V] 
     refine Finset.card_bij (fun k _ ↦ p.getVert (2 * k.val))
       (fun k hk ↦ by rw [mem_neighborFinset]; exact ((mem_filter.mp hk).2).symm)
       (fun i _ j _ hij ↦ ?_) fun w hw ↦ ?_
-    · have heq := hpath.getVert_injOn (by simp only [Set.mem_ofPred_eq]; omega)
-        (by simp only [Set.mem_ofPred_eq]; omega) hij
+    · have heq := hpath.getVert_injOn (show 2 * i.val ≤ p.length by omega)
+        (show 2 * j.val ≤ p.length by omega) hij
       exact Fin.ext (by omega)
     · rw [mem_neighborFinset] at hw
       have hwX : w ∈ X := hB.mem_of_mem_adj' hv hw.symm

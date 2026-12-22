@@ -60,6 +60,9 @@ $\mathrm{SL}_2(\mathbb{Z})$.
   Soc. 36 (2004), 671–682.
 * D. S. Kubert, S. Lang, *Modular Units*, Grundlehren der mathematischen Wissenschaften 244,
   Springer, 1981, Chapter 2, §1.
+* Bishnu Paudel, James A. Sellers, Haiyang Wang, *Eta-Quotient Representations for a Three
+  Parameter Family of Modular Functions Associated with the Rogers-Ramanujan Continued
+  Fraction*, arXiv:2609.13131 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,10 +160,10 @@ theorem generalizedEta_eq_neg_siegelFunction {N : ℕ} (hN : 0 < N) (g : ℤ) (�
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
   set q : ℂ := cexp (2 * π * I * (τ : ℂ))
   have hqN : cexp (2 * π * I * ((N : ℂ) * (τ : ℂ))) = q ^ N := by
-    dsimp only [q]; rw [← Complex.exp_nat_mul]; congr 1; ring
+    dsimp only [q]; rw [← exp_natCast_mul]; congr 1; ring
   have hw : cexp (2 * π * I * (((((g : ℝ) / N : ℝ) : ℂ) * ((N : ℂ) * (τ : ℂ)) +
       ((0 : ℝ) : ℂ)))) = q ^ g := by
-    dsimp only [q]; rw [← Complex.exp_int_mul]; congr 1; push_cast; field_simp; ring
+    dsimp only [q]; rw [← exp_intCast_mul]; congr 1; push_cast; field_simp; ring
   have hwinv : cexp (-(2 * π * I * (((((g : ℝ) / N : ℝ) : ℂ) * ((N : ℂ) * (τ : ℂ)) +
       ((0 : ℝ) : ℂ))))) = q ^ (-g) := by
     rw [Complex.exp_neg, hw, _root_.zpow_neg]
@@ -784,7 +787,7 @@ theorem generalizedEta_gamma0_smul {N : ℕ} (hN : 0 < N) (g : ℤ) {γ : SL(2, 
       cexp (π * I * (((g ^ 2 * γ 0 0 * γ 0 1 : ℤ) : ℂ) / N - (g * γ 0 1 : ℤ))) := by
     have hm1 : (-1 : ℂ) ^ (g * γ 0 1) = cexp (π * I * (-((g * γ 0 1 : ℤ) : ℂ))) := by
       rw [show π * I * (-((g * γ 0 1 : ℤ) : ℂ)) = ((g * γ 0 1 : ℤ) : ℂ) * (-(π * I)) by ring,
-        Complex.exp_int_mul, Complex.exp_neg_pi_mul_I]
+        exp_intCast_mul, Complex.exp_neg_pi_mul_I]
     rw [hm1, ← Complex.exp_add]
     congr 1
     push_cast
@@ -1321,7 +1324,7 @@ private lemma generalizedEta_cusp_twisting_analytic {N : ℕ} (hN : 0 < N) {g : 
     intro τ
     have hK_eq : (K : ℂ) = 6 * (α : ℂ) ^ 2 * bernoulliPeriod2 (((γ 0 0 * g : ℤ) : ℝ) / α) := by
       exact_mod_cast (bernoulliPeriod2_nat_mul_sq_eq hαpos (γ 0 0 * g)).symm
-    simp only [F, Function.Periodic.qParam, ← Complex.exp_int_mul, mul_comm _ (f τ)]
+    simp only [F, Function.Periodic.qParam, ← exp_intCast_mul, mul_comm _ (f τ)]
     congr 2
     have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
     have hB_eq : bernoulliPeriod2 (((γ 0 0 : ℝ) * (g : ℝ)) / (α : ℝ)) =
@@ -1332,7 +1335,7 @@ private lemma generalizedEta_cusp_twisting_analytic {N : ℕ} (hN : 0 < N) {g : 
     have hq_zpow : MDiff (fun τ : ℍ ↦ Function.Periodic.qParam (12 * N : ℝ) τ ^ (-K)) := by
       have heq : (fun τ : ℍ ↦ Function.Periodic.qParam (12 * N : ℝ) τ ^ (-K)) =
           fun τ : ℍ ↦ cexp ((-K : ℂ) * (2 * π * I * (τ : ℂ) / (12 * N : ℝ))) := by
-        ext τ; simp [Function.Periodic.qParam, ← Complex.exp_int_mul, Complex.exp_neg]
+        ext τ; simp [Function.Periodic.qParam, ← exp_intCast_mul, Complex.exp_neg]
       rw [heq]
       exact (by fun_prop : Differentiable ℂ (fun z : ℂ ↦
         cexp ((-K : ℂ) * (2 * π * I * z / (12 * N : ℝ))))).mdifferentiable.comp

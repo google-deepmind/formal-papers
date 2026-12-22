@@ -62,6 +62,8 @@ Montellano-Ballesteros (*Graphs and Combinatorics* **35** (2019), 989--999):
 
 - G. Araujo-Pardo, C. Hernández-Cruz, and J. J. Montellano-Ballesteros, *Mixed cages*,
   Graphs and Combinatorics **35** (2019), no. 5, 989--999.
+* Gabriela Araujo-Pardo, Lydia Mirabel Mendoza-Cadena, *A Note on Mixed Cages of Girth 5*,
+  arXiv:2503.17152 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

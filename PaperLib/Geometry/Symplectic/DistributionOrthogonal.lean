@@ -3,13 +3,17 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Manifold.Foliation.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -46,6 +50,9 @@ complements of tangent distributions and leafwise-constant functions along a fol
 
 * P. Libermann, C.-M. Marle, *Symplectic Geometry and Analytical Mechanics*, Reidel, 1987,
   Chapter III.
+* Prosper Rosaire Mama Assandje, Frédéric Barbaresco, Romain Nimpa Pefoukeu, Michel Bertrand
+  Djiadeu Ngaha, Nozah Mba Frankel, *Geometric Dissipation Structures and the Koszul Form*,
+  arXiv:2609.30976 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -334,9 +341,9 @@ theorem IsNondegenerate.isContMDiffDistribution_distributionOrthogonal_min
       rw [h2] at h1
       exact sub_eq_zero.1 (by simpa [sub_eq_add_neg, add_assoc] using sub_eq_zero.2 h1)
     · refine ⟨(u : E) + R w, Prod.ext (Subtype.ext ?_) ?_⟩
-      · have hu : B x₀ (u : E) = 0 := u.2
+      · have hu : B x₀ (u : E) = 0 := u.property
         simp [hS_apply, P₀, hu, hBR]
-      · have hu : B x₀ (u : E) = 0 := u.2
+      · have hu : B x₀ (u : E) = 0 := u.property
         simp [hS_apply, hu, hBR]
   let E₀ : E ≃L[ℝ] (K₀ × (Fin k → ℝ)) :=
     (LinearEquiv.ofBijective (S x₀ : E →ₗ[ℝ] (K₀ × (Fin k → ℝ))) hS₀_bij).toContinuousLinearEquiv

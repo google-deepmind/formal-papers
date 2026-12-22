@@ -34,6 +34,11 @@ dual polynomial encoding of clauses and CNF formulas.
   `BooleanFunction.isCNFSatisfiable_iff_exists_cnfDualFun_eq_zero`,
   `BooleanFunction.cnfDualFun_eq_sum_of_isPairwiseComplementary`,
   `BooleanFunction.cnfDualFun_eq_mul_of_mem_all`: dual polynomial encoding of clauses and CNFs.
+
+## References
+
+* Pelle Brooke Borgeke, *SAT Solving by Multiplication in and Addition out of Clauses*,
+  arXiv:2610.30523 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -567,7 +572,7 @@ private lemma finset_sum_single_apply [DecidableEq σ] (S : Finset σ) (i : σ) 
   induction S using Finset.induction_on with
   | empty => simp
   | insert a S ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, ih]
     by_cases hia : i = a
     · subst hia; simp [ha]
     · simp [hia]

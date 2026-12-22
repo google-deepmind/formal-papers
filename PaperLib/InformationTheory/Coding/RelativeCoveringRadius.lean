@@ -58,6 +58,8 @@ carriers (`TauCeti.hammingDistInf` and `TauCeti.coveringRadius`):
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Mathematical Library, North-Holland, Amsterdam, 1977, `doi:10.1016/s0924-6509(08)x7030-8`,
   `ISBN 0-444-85193-3`.
+* Yueying Lou, Youle Xu, Qichun Wang, *The Maximum Nonlinearity of 8-variable Balanced Boolean
+  Functions is 116*, arXiv:2610.17897 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

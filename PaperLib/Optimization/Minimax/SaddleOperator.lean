@@ -38,6 +38,12 @@ perturbed proximal-point three-point norm identity.
   `ergodicAvg_prod_fst`, `ergodicAvg_prod_snd`, `tendsto_ergodicAvg_of_tendsto`,
   `saddle_gap_ergodicAvg_le`.
 - **Perturbed proximal-point identity (`Optimization`)**: `norm_sub_sq_eq_of_prox_perturbation`.
+
+## References
+
+* Yi Huang, Ziyang Meng, Jian Sun, Wei Ren, *A Unified Distributed Method for Constrained
+  Networked Optimization via Saddle-Point Dynamics*, arXiv:2307.07318 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,6 +46,11 @@ sharpness witnesses.
   `ProbabilityTheory.softThresholdGaussianRisk_one_zero_lt_one`,
   `ProbabilityTheory.gaussianSeqMinimaxRiskReal_one_zero_one_one_bounds`: nontriviality and
   sharpness benchmark witnesses.
+
+## References
+
+* Reese Pathak, Cong Ma, *On the design-dependent suboptimality of the Lasso*, arXiv:2402.00382
+  (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -134,10 +139,10 @@ bounded above by `gaussianSeqMinimaxRisk d p R ε`. -/
 theorem minimaxRisk_subtype_le_gaussianSeqMinimaxRisk {d : ℕ} {p R ε : ℝ}
     (Θ : Set (EuclideanSpace ℝ (Fin d))) (hΘ : Θ ⊆ EuclideanSpace.lpQuasiBall (ι := Fin d) p R) :
     let seqKernel : Kernel Θ (EuclideanSpace ℝ (Fin d)) :=
-      ⟨fun θ ↦ multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
-        measurable_multivariateGaussian.comp (measurable_subtype_coe.prodMk measurable_const)⟩
+      ⟨fun θ ↦ multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
+        measurable_multivariateGaussian.comp (measurable_subtypeVal.prodMk measurable_const)⟩
     let sqLoss : Θ → EuclideanSpace ℝ (Fin d) → ℝ≥0∞ :=
-      fun θ y ↦ ENNReal.ofReal (‖y - θ.1‖ ^ 2)
+      fun θ y ↦ ENNReal.ofReal (‖y - θ.val‖ ^ 2)
     minimaxRisk sqLoss seqKernel ≤ gaussianSeqMinimaxRisk d p R ε := by
   intro seqKernel sqLoss
   rw [gaussianSeqMinimaxRisk_def]
@@ -147,12 +152,12 @@ theorem minimaxRisk_subtype_le_gaussianSeqMinimaxRisk {d : ℕ} {p R ε : ℝ}
     minimaxRisk_le_iSup_estimatorRisk sqLoss seqKernel (Kernel.deterministic μHat hμHat)
   refine hmk.trans (iSup_le fun θ ↦ ?_)
   have hest : estimatorRisk sqLoss seqKernel (Kernel.deterministic μHat hμHat) θ =
-      ∫⁻ y, ENNReal.ofReal (‖μHat y - θ.1‖ ^ 2)
-        ∂multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)) := by
+      ∫⁻ y, ENNReal.ofReal (‖μHat y - θ.val‖ ^ 2)
+        ∂multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)) := by
     rw [estimatorRisk_def, Kernel.lintegral_comp _ _ _ (by dsimp only [sqLoss]; fun_prop)]
     have hdir : ∀ x : EuclideanSpace ℝ (Fin d),
         ∫⁻ y, sqLoss θ y ∂(Kernel.deterministic μHat hμHat x) =
-          ENNReal.ofReal (‖μHat x - θ.1‖ ^ 2) := fun x ↦ by
+          ENNReal.ofReal (‖μHat x - θ.val‖ ^ 2) := fun x ↦ by
       rw [Kernel.deterministic_apply, lintegral_dirac' _ (by dsimp only [sqLoss]; fun_prop)]
     simp_rw [hdir]
     rfl
@@ -160,7 +165,7 @@ theorem minimaxRisk_subtype_le_gaussianSeqMinimaxRisk {d : ℕ} {p R ε : ℝ}
   exact le_iSup₂ (f := fun μStar (_ : μStar ∈ EuclideanSpace.lpQuasiBall (ι := Fin d) p R) ↦
       ∫⁻ y, ENNReal.ofReal (‖μHat y - μStar‖ ^ 2)
         ∂multivariateGaussian μStar (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
-    θ.1 (hΘ θ.2)
+    θ.val (hΘ θ.property)
 
 /-- Lifting an extended lower bound `ENNReal.ofReal B ≤ minimaxRisk sqLoss seqKernel` on a subset
 `Θ ⊆ lpQuasiBall p R` directly to `B ≤ gaussianSeqMinimaxRiskReal d p R ε` whenever
@@ -169,9 +174,9 @@ theorem le_gaussianSeqMinimaxRiskReal_of_minimaxRisk {d : ℕ} {p R ε B : ℝ}
     (Θ : Set (EuclideanSpace ℝ (Fin d))) (hΘ : Θ ⊆ EuclideanSpace.lpQuasiBall (ι := Fin d) p R)
     (hfin : gaussianSeqMinimaxRisk d p R ε < ⊤)
     (hlb : ENNReal.ofReal B ≤
-      minimaxRisk (fun (θ : Θ) y ↦ ENNReal.ofReal (‖y - θ.1‖ ^ 2))
-        ⟨fun θ ↦ multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
-          measurable_multivariateGaussian.comp (measurable_subtype_coe.prodMk measurable_const)⟩) :
+      minimaxRisk (fun (θ : Θ) y ↦ ENNReal.ofReal (‖y - θ.val‖ ^ 2))
+        ⟨fun θ ↦ multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
+          measurable_multivariateGaussian.comp (measurable_subtypeVal.prodMk measurable_const)⟩) :
     B ≤ gaussianSeqMinimaxRiskReal d p R ε := by
   have hle : ENNReal.ofReal B ≤ gaussianSeqMinimaxRisk d p R ε :=
     hlb.trans (minimaxRisk_subtype_le_gaussianSeqMinimaxRisk Θ hΘ)
@@ -401,7 +406,7 @@ private lemma log_eight_le_three : Real.log 8 ≤ 3 := by
     calc
       (8 : ℝ) = 2 ^ 3 := by norm_num
       _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) h2 3
-      _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
   exact (Real.log_le_log (by norm_num) h8).trans_eq (Real.log_exp 3)
 
 private lemma exists_ternary_packing_eight_mul {d k : ℕ} (hk1 : 1 ≤ k) (hd : 8 * k ≤ d) :
@@ -536,7 +541,7 @@ private noncomputable def hypercubeEmbed {d k : ℕ} (a : ℝ) (u : Fin k → Bo
 private lemma hypercubeEmbed_apply_castLE {d k : ℕ} (hkd : k ≤ d) (a : ℝ) (u : Fin k → Bool)
     (j : Fin k) :
     hypercubeEmbed (d := d) a u (Fin.castLE hkd j) = if u j then a else 0 := by
-  simp [hypercubeEmbed, j.2]
+  simp [hypercubeEmbed, j.isLt]
 
 private lemma hypercubeEmbed_apply_of_le {d k : ℕ} (a : ℝ) (u : Fin k → Bool) {i : Fin d}
     (hi : k ≤ (i : ℕ)) :
@@ -557,12 +562,13 @@ private lemma assouad_hypercube_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
   let θFun : (Fin k → Bool) → EuclideanSpace ℝ (Fin d) := hypercubeEmbed (d := d) a
   let θSub : (Fin k → Bool) → Θ := fun u ↦ ⟨θFun u, hmem u⟩
   let seqKernel : Kernel Θ (EuclideanSpace ℝ (Fin d)) :=
-    ⟨fun θ ↦ multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
-      measurable_multivariateGaussian.comp (measurable_subtype_coe.prodMk measurable_const)⟩
+    ⟨fun θ ↦ multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
+      measurable_multivariateGaussian.comp (measurable_subtypeVal.prodMk measurable_const)⟩
   let sqLoss : Θ → EuclideanSpace ℝ (Fin d) → ℝ≥0∞ :=
-    fun θ y ↦ ENNReal.ofReal (‖y - θ.1‖ ^ 2)
+    fun θ y ↦ ENNReal.ofReal (‖y - θ.val‖ ^ 2)
   have hmk : IsMarkovKernel seqKernel := ⟨fun θ ↦ by
-    change IsProbabilityMeasure (multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
+    change IsProbabilityMeasure (multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d)
+        (Fin d) ℝ)))
     infer_instance⟩
   let ℓCoord : Fin k → Bool → EuclideanSpace ℝ (Fin d) → ℝ≥0∞ :=
     fun j b y ↦ ENNReal.ofReal ((y (emb j) - if b then a else 0) ^ 2)
@@ -590,8 +596,8 @@ private lemma assouad_hypercube_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
   have hkl : ∀ j : Fin k, ∀ u : Fin k → Bool, u j = false →
       klDiv (seqKernel (θSub u)) (seqKernel (θSub (hypercubeFlip u j))) ≤
         ENNReal.ofReal (1 / 2) := fun j u huj ↦ by
-    change klDiv (multivariateGaussian (θSub u).1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
-        (multivariateGaussian (θSub (hypercubeFlip u j)).1
+    change klDiv (multivariateGaussian (θSub u).val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
+        (multivariateGaussian (θSub (hypercubeFlip u j)).val
           (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ))) ≤ ENNReal.ofReal (1 / 2)
     rw [klDiv_multivariateGaussian_sq_smul_one _ _ hε]
     refine ENNReal.ofReal_le_ofReal ?_
@@ -608,7 +614,7 @@ private lemma assouad_hypercube_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
         simp only [WithLp.ofLp_sub, Pi.sub_apply]
         change (θFun (hypercubeFlip u j) i - θFun u i) ^ 2 = 0
         by_cases hik : (i : ℕ) < k
-        · let m : Fin k := ⟨i.1, hik⟩
+        · let m : Fin k := ⟨i.val, hik⟩
           have hm_eq : emb m = i := Fin.ext rfl
           have hmj : m ≠ j := fun h ↦ hi (hm_eq ▸ congrArg emb h)
           rw [← hm_eq,
@@ -655,12 +661,12 @@ private lemma fano_ternary_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
   let φ : (Fin d → Fin 3) → Θ := fun u ↦
     if hu : u ∈ A then ⟨ternaryCodeVec a u, hmem u hu⟩ else ⟨0, h0⟩
   have hφ_inj : Set.InjOn φ (A : Set (Fin d → Fin 3)) := fun u hu v hv huv ↦ by
-    have hval : (φ u).1 = (φ v).1 := congrArg Subtype.val huv
+    have hval : (φ u).val = (φ v).val := congrArg Subtype.val huv
     have heq : ternaryCodeVec a u = ternaryCodeVec a v := by
       have hu' : u ∈ A := Finset.mem_coe.mp hu
       have hv' : v ∈ A := Finset.mem_coe.mp hv
-      have hφu : (φ u).1 = ternaryCodeVec a u := by simp [φ, hu']
-      have hφv : (φ v).1 = ternaryCodeVec a v := by simp [φ, hv']
+      have hφu : (φ u).val = ternaryCodeVec a u := by simp [φ, hu']
+      have hφv : (φ v).val = ternaryCodeVec a v := by simp [φ, hv']
       rwa [hφu, hφv] at hval
     by_contra hne
     have hha : 0 < hammingDist u v := hammingDist_pos.mpr hne
@@ -673,12 +679,13 @@ private lemma fano_ternary_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
   have hS_card : S.card = A.card := Finset.card_image_of_injOn hφ_inj
   have hS2 : 2 ≤ S.card := by omega
   let seqKernel : Kernel Θ (EuclideanSpace ℝ (Fin d)) :=
-    ⟨fun θ ↦ multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
-      measurable_multivariateGaussian.comp (measurable_subtype_coe.prodMk measurable_const)⟩
+    ⟨fun θ ↦ multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)),
+      measurable_multivariateGaussian.comp (measurable_subtypeVal.prodMk measurable_const)⟩
   let sqLoss : Θ → EuclideanSpace ℝ (Fin d) → ℝ≥0∞ :=
-    fun θ y ↦ ENNReal.ofReal (‖y - θ.1‖ ^ 2)
+    fun θ y ↦ ENNReal.ofReal (‖y - θ.val‖ ^ 2)
   have hmk : IsMarkovKernel seqKernel := ⟨fun θ ↦ by
-    change IsProbabilityMeasure (multivariateGaussian θ.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
+    change IsProbabilityMeasure (multivariateGaussian θ.val (ε ^ 2 • (1 : Matrix (Fin d)
+        (Fin d) ℝ)))
     infer_instance⟩
   let Lsep : ℝ := (k : ℝ) / 8 * a ^ 2
   have hLsep_nn : 0 ≤ Lsep := by positivity
@@ -692,7 +699,7 @@ private lemma fano_ternary_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
           ((sq_le_sq₀ (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)).mpr h))
         (fun θ y ↦ by
           dsimp only [sqLoss]
-          rw [coe_nndist, dist_eq_norm, norm_sub_rev])
+          rw [coe_nnDist, dist_eq_norm, norm_sub_rev])
         (δ := δ) ?_
       intro θ₁ h1 θ₂ h2 hne
       simp only [Finset.mem_coe, S, Finset.mem_image] at h1 h2
@@ -713,8 +720,8 @@ private lemma fano_ternary_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
         rw [hδ_coe, mul_pow, Real.sq_sqrt hLsep_nn]
         norm_num
       rw [← sq_le_sq₀ (by positivity) dist_nonneg, hδ_sq, dist_eq_norm]
-      have hφu : (φ u).1 = ternaryCodeVec a u := by simp [φ, huA]
-      have hφv : (φ v).1 = ternaryCodeVec a v := by simp [φ, hvA]
+      have hφu : (φ u).val = ternaryCodeVec a u := by simp [φ, huA]
+      have hφv : (φ v).val = ternaryCodeVec a v := by simp [φ, hvA]
       simpa only [hφu, hφv] using hdist_sq
     rwa [hδ_coe, Real.sq_sqrt hLsep_nn] at h1
   have hmeas : ∀ θ ∈ S, Measurable (sqLoss θ) := fun θ _ ↦ by dsimp only [sqLoss]; fun_prop
@@ -725,12 +732,12 @@ private lemma fano_ternary_gaussianSeq_lower {d k : ℕ} {p R ε a : ℝ}
     intro θ hθ
     simp only [S, Finset.mem_image] at hθ
     obtain ⟨u, huA, rfl⟩ := hθ
-    change klDiv (multivariateGaussian (φ u).1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
-        (multivariateGaussian θ₀.1 (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ))) ≤ ENNReal.ofReal β
+    change klDiv (multivariateGaussian (φ u).val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ)))
+        (multivariateGaussian θ₀.val (ε ^ 2 • (1 : Matrix (Fin d) (Fin d) ℝ))) ≤ ENNReal.ofReal β
     rw [klDiv_multivariateGaussian_sq_smul_one _ _ hε]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hnorm : ‖θ₀.1 - (φ u).1‖ ^ 2 = (k : ℝ) * a ^ 2 := by
-      have hφu : (φ u).1 = ternaryCodeVec a u := by simp [φ, huA]
+    have hnorm : ‖θ₀.val - (φ u).val‖ ^ 2 = (k : ℝ) * a ^ 2 := by
+      have hφu : (φ u).val = ternaryCodeVec a u := by simp [φ, huA]
       rw [hφu]; simp only [θ₀, zero_sub, norm_neg]
       exact ternaryCodeVec_norm_sq a (hA_sub huA)
     rw [hnorm]
@@ -874,7 +881,7 @@ theorem gaussianSeqMinimaxRiskReal_zero_lower {d s : ℕ} (hd : 1 ≤ d)
         rw [Finset.mem_filter] at hi
         by_contra himg
         have hik : s ≤ (i : ℕ) := Nat.not_lt.mp fun hlt ↦
-          himg (Finset.mem_image.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          himg (Finset.mem_image.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         exact hi.2 (hypercubeEmbed_apply_of_le ε u hik)
       have hcard : (Finset.univ.image (Fin.castLE hsd)).card ≤ s :=
         (Finset.card_image_le).trans_eq (by simp)
@@ -1268,14 +1275,14 @@ theorem gaussianSeqMinimaxRiskReal_lp_lower {d : ℕ} (hd : 1 ≤ d) {p R ε : �
         symm
         refine Finset.sum_subset (Finset.subset_univ Img) fun i _ hi ↦ ?_
         have hik : k ≤ (i : ℕ) := Nat.not_lt.mp fun hlt ↦
-          hi (Finset.mem_image.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          hi (Finset.mem_image.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         rw [hypercubeEmbed_apply_of_le a u hik, abs_zero, Real.zero_rpow hp0.ne']
       rw [hsum]
       calc
         (∑ i ∈ Img, |hypercubeEmbed (d := d) a u i| ^ p)
             ≤ ∑ _i ∈ Img, a ^ p := Finset.sum_le_sum fun i _ ↦ by
                 by_cases hik : (i : ℕ) < k
-                · let j : Fin k := ⟨i.1, hik⟩
+                · let j : Fin k := ⟨i.val, hik⟩
                   have hj_eq : Fin.castLE hkd j = i := Fin.ext rfl
                   rw [← hj_eq, hypercubeEmbed_apply_castLE hkd a u j]
                   by_cases hb : u j = true <;>

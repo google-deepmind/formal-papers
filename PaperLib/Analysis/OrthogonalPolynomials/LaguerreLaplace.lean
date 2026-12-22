@@ -45,6 +45,12 @@ identities, and Laplace–hypergeometric integrals for `Polynomial.genLaguerre`:
   `Polynomial.derivative_genLaguerre_sub_self`,
   `Polynomial.integral_rpow_mul_exp_neg_two_mul_genLaguerre_mul`,
   `Polynomial.integral_exp_neg_two_mul_genLaguerre_one_sq`.
+
+## References
+
+* N. Askour, *Phase deformed magnetic Berezin transforms on $\mathbb{C}^{n}$: A formula
+  representing phase deformed magnetic Berezin transforms as functions of the magnetic Laplacian
+  on $\mathbb{C}^{n}$*, arXiv:1210.7734 (2012) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -375,12 +381,12 @@ theorem hasSum_eval_genLaguerre_mul_pow (α x : ℝ) {u : ℝ} (hu : |u| < 1) :
       simpa [Real.exp_eq_exp_ℝ] using NormedSpace.expSeries_div_hasSum_exp (-x * u / (1 - u))
     exact (he.mul_left _).tsum_eq
   let e : (Σ n : ℕ, ↥(antidiagonal n)) ≃ ℕ × ℕ :=
-    { toFun := fun s ↦ s.2.1
+    { toFun := fun s ↦ s.2.val
       invFun := fun km ↦ ⟨km.1 + km.2, ⟨km, mem_antidiagonal.mpr rfl⟩⟩
       left_inv := fun ⟨_, ⟨_, hkm⟩⟩ ↦ by obtain rfl := mem_antidiagonal.mp hkm; rfl
       right_inv := fun _ ↦ rfl }
   refine ((e.hasSum_iff.mpr htot).sigma fun n ↦ hasSum_fintype _).congr_fun fun n ↦ ?_
-  symm; change (∑ b : ↥(antidiagonal n), F b.1) = _
+  symm; change (∑ b : ↥(antidiagonal n), F b.val) = _
   rw [Finset.sum_coe_sort (antidiagonal n) F,
     Nat.sum_antidiagonal_eq_sum_range_succ (fun k m ↦ F (k, m)),
     genLaguerre_def, eval_finsetSum, sum_mul]

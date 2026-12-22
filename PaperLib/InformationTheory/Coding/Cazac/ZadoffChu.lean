@@ -3,6 +3,7 @@ module
 public import PaperLib.InformationTheory.Coding.Cazac.Basic
 
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Zadoff–Chu and Generalized Chirp-Like CAZAC Sequences on `ZMod N`
@@ -50,6 +51,11 @@ Building on `PaperLib.InformationTheory.Coding.Cazac.Basic`, this module develop
   `PaperLib.ZMod.periodicCrossCorr_gclSeq_zadoffChu_mul`,
   `PaperLib.ZMod.isCazac_gclSeq_zadoffChu`, `PaperLib.ZMod.isCazac_gclSeq_zadoffChu_of_eq`:
   Generalized Chirp-Like sequences, cross-correlation reductions, and Popović's CAZAC theorem.
+
+## References
+
+* Fredrik Berggren, Branislav M. Popovic, *Permutation Polynomial Interleaved Zadoff-Chu
+  Sequences*, arXiv:2306.15945 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

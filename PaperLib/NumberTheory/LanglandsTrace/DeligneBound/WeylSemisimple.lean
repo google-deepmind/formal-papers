@@ -87,7 +87,7 @@ lemma isAtom_iff_isIrreducible (S : LieSubmodule K L M) :
     refine LieModule.IsIrreducible.mk fun T hT => ?_
     have hmap_le : T.map S.incl ≤ S := by
       rintro x ⟨y, _, rfl⟩
-      exact y.2
+      exact y.property
     have hmap_ne : T.map S.incl ≠ ⊥ := by
       intro hbot
       apply hT
@@ -102,7 +102,7 @@ lemma isAtom_iff_isIrreducible (S : LieSubmodule K L M) :
     have hmap_eq : T.map S.incl = S := (hS.le_iff.mp hmap_le).resolve_left hmap_ne
     rw [eq_top_iff]
     intro y _
-    have hmem : (y : M) ∈ T.map S.incl := hmap_eq.symm ▸ y.2
+    have hmem : (y : M) ∈ T.map S.incl := hmap_eq.symm ▸ y.property
     rcases (LieSubmodule.mem_map (y : M)).mp hmem with ⟨z, hz, hzy⟩
     have heq : z = y := Subtype.ext hzy
     exact heq ▸ hz
@@ -154,7 +154,7 @@ lemma isLieSemisimple_submodule (h : IsLieSemisimple K L M) (N : LieSubmodule K 
     rcases hxsup with ⟨p, hp, q, hq, rfl⟩
     rcases (LieSubmodule.mem_map p).mp hp with ⟨p', hp', rfl⟩
     have hqN : q ∈ N := by
-      have hsub : (p' : M) + q - (p' : M) ∈ N := N.sub_mem hxN p'.2
+      have hsub : (p' : M) + q - (p' : M) ∈ N := N.sub_mem hxN p'.property
       simpa using hsub
     rw [LieSubmodule.mem_sup]
     exact ⟨p', hp', ⟨q, hqN⟩, hq, Subtype.ext rfl⟩
@@ -177,7 +177,7 @@ lemma isLieSemisimple_of_iSup_eq_top {ι : Type*} (N : ι → LieSubmodule K L M
   have hntS : Nontrivial S := LieModule.nontrivial_of_isIrreducible K L S
   have hnt : Nontrivial (S.map (N i).incl) := by
     obtain ⟨s, hs⟩ := exists_ne (0 : S)
-    refine nontrivial_of_ne ⟨(s : M), LieSubmodule.mem_map_of_mem s.2⟩ 0 ?_
+    refine nontrivial_of_ne ⟨(s : M), LieSubmodule.mem_map_of_mem s.property⟩ 0 ?_
     intro heq
     apply hs
     have h0 : ((s : N i) : M) = 0 := congrArg Subtype.val heq
@@ -253,7 +253,7 @@ private lemma hasTrivialRadical_of_ideal {K L : Type*}
         rw [add_lie]
         have hy0 : ⁅y, (a : L)⁆ = 0 := by
           have hmem : ⁅y, (a : L)⁆ ∈ I ⊓ I.killingCompl :=
-            ⟨LieSubmodule.lie_mem _ a.2, lie_mem_left K L I.killingCompl y (a : L) hy⟩
+            ⟨LieSubmodule.lie_mem _ a.property, lie_mem_left K L I.killingCompl y (a : L) hy⟩
           rw [hcompl.disjoint.eq_bot] at hmem
           exact (LieSubmodule.mem_bot _).mp hmem
         change ⁅x, (a : L)⁆ + ⁅y, (a : L)⁆ ∈ A.toSubmodule.map I.incl.toLinearMap
@@ -487,7 +487,7 @@ private lemma exists_isCompl_of_codim_one {K L : Type*} [Field K] [CharZero K]
         have hJnt : Nontrivial J := (LieSubmodule.nontrivial_iff_ne_bot K L L).mpr hJne
         have hPkillI : ∀ (x : I) (p : M), p ∈ P → ⁅(x : L), p⁆ = 0 := by
           intro x p hp
-          have hxI : (x : L) ∈ I := x.2
+          have hxI : (x : L) ∈ I := x.property
           rw [LieModule.mem_ker] at hxI
           exact congrArg Subtype.val (hxI ⟨p, hp⟩)
         have hIkillM : ∀ (x : I) (m : M), ⁅(x : L), m⁆ = 0 := by
@@ -514,7 +514,7 @@ private lemma exists_isCompl_of_codim_one {K L : Type*} [Field K] [CharZero K]
           have hyI : (y : L) ∈ I := by
             rw [LieModule.mem_ker]
             exact hy
-          have hybot : (y : L) ∈ (⊥ : LieIdeal K L) := hIJ.disjoint.le_bot ⟨hyI, y.2⟩
+          have hybot : (y : L) ∈ (⊥ : LieIdeal K L) := hIJ.disjoint.le_bot ⟨hyI, y.property⟩
           exact Subtype.ext ((LieSubmodule.mem_bot _).mp hybot)
         set B := LieModule.traceForm K J P
         have hB : B.Nondegenerate := traceForm_nondegenerate_of_isFaithful (L := J) (V := P)
@@ -594,7 +594,7 @@ private lemma exists_isCompl_of_codim_one {K L : Type*} [Field K] [CharZero K]
             hCP_range ▸ LieSubmodule.mem_top _
           rcases (LieModuleHom.mem_range C_P_hom _).mp hcm with ⟨p, hp⟩
           rw [LieSubmodule.mem_sup]
-          refine ⟨(p : M), p.2, m - (p : M), ?_, add_sub_cancel _ _⟩
+          refine ⟨(p : M), p.property, m - (p : M), ?_, add_sub_cancel _ _⟩
           rw [LieModuleHom.mem_ker]
           change C_M (m - (p : M)) = 0
           rw [map_sub, ← hCP_coe p]
@@ -706,7 +706,7 @@ private lemma exists_isCompl_of_codim_one {K L : Type*} [Field K] [CharZero K]
         rw [LieSubmodule.mem_comap]
         have hmemQ' : π ⁅x, (u : M)⁆ ∈ Q' := by
           rw [LieModuleHom.map_lie]
-          exact Q'.lie_mem u.2
+          exact Q'.lie_mem u.property
         have hmemP' : π ⁅x, (u : M)⁆ ∈ P' := LieSubmodule.mem_map_of_mem (hact x u)
         have hbot : π ⁅x, (u : M)⁆ ∈ (⊥ : LieSubmodule K L (M ⧸ W)) :=
           hQ'.disjoint.le_bot ⟨hmemP', hmemQ'⟩
@@ -739,7 +739,7 @@ private lemma exists_isCompl_of_codim_one {K L : Type*} [Field K] [CharZero K]
         rintro m ⟨hmP, hmQ⟩
         rcases (LieSubmodule.mem_map m).mp hmQ with ⟨u, huQN, rfl⟩
         have hπP' : π (u : M) ∈ P' := LieSubmodule.mem_map_of_mem hmP
-        have hπQ' : π (u : M) ∈ Q' := u.2
+        have hπQ' : π (u : M) ∈ Q' := u.property
         have hπ0 : π (u : M) = 0 :=
           (LieSubmodule.mem_bot _).mp (hQ'.disjoint.le_bot ⟨hπP', hπQ'⟩)
         have huW : u ∈ WN := (LieSubmodule.Quotient.mk_eq_zero W).mp hπ0
@@ -791,19 +791,19 @@ theorem weyl_complete_reducibility {K L M : Type*} [Field K] [CharZero K]
         rw [hc ⁅x, p⁆, lie_smul, sub_self] }
   let H₀ : LieSubmodule K L H₁ :=
     { toSubmodule :=
-        { carrier := {f : H₁ | ∀ p : P, f.1 (p : M) = 0}
+        { carrier := {f : H₁ | ∀ p : P, f.val (p : M) = 0}
           zero_mem' := fun _ => rfl
           add_mem' := fun hf hg p => by simp [hf p, hg p]
           smul_mem' := fun a f hf p => by simp [hf p] }
       lie_mem := by
         intro x f _ p
-        rcases f.2 with ⟨c, hc⟩
-        change ⁅x, f.1 (p : M)⁆ - f.1 (⁅x, p⁆ : P) = 0
+        rcases f.property with ⟨c, hc⟩
+        change ⁅x, f.val (p : M)⁆ - f.val (⁅x, p⁆ : P) = 0
         rw [hc p, hc ⁅x, p⁆, lie_smul, sub_self] }
   have hactH : ∀ (x : L) (f : H₁), ⁅x, f⁆ ∈ H₀ := by
     intro x f p
-    rcases f.2 with ⟨c, hc⟩
-    change ⁅x, f.1 (p : M)⁆ - f.1 (⁅x, p⁆ : P) = 0
+    rcases f.property with ⟨c, hc⟩
+    change ⁅x, f.val (p : M)⁆ - f.val (⁅x, p⁆ : P) = 0
     rw [hc p, hc ⁅x, p⁆, lie_smul, sub_self]
   -- Pick a linear functional `α` on `P` with `α p₀ = 1` to evaluate the scalar on `H₁`.
   have hPpos : 0 < Module.finrank K P := Module.finrank_pos
@@ -814,16 +814,16 @@ theorem weyl_complete_reducibility {K L M : Type*} [Field K] [CharZero K]
   have hαp₀ : α p₀ = 1 := by
     simp [α, p₀]
   let ev : H₁ →ₗ[K] K :=
-    { toFun := fun f => α (f.1 (p₀ : M))
+    { toFun := fun f => α (f.val (p₀ : M))
       map_add' := fun f g => by simp
       map_smul' := fun a f => by simp }
-  have hev_apply : ∀ (f : H₁) (c : K), (∀ p : P, f.1 (p : M) = c • p) → ev f = c := by
+  have hev_apply : ∀ (f : H₁) (c : K), (∀ p : P, f.val (p : M) = c • p) → ev f = c := by
     intro f c hc
     simp [ev, hc p₀, hαp₀]
   have hker_ev : LinearMap.ker ev = H₀.toSubmodule := by
     ext f
     simp only [LinearMap.mem_ker, LieSubmodule.mem_toSubmodule]
-    rcases f.2 with ⟨c, hc⟩
+    rcases f.property with ⟨c, hc⟩
     rw [hev_apply f c hc]
     constructor
     · rintro rfl p
@@ -874,10 +874,10 @@ theorem weyl_complete_reducibility {K L M : Type*} [Field K] [CharZero K]
     apply hqnotH₀
     have hmem : q ∈ LinearMap.ker ev := h0
     rwa [hker_ev] at hmem
-  rcases q.2 with ⟨cq, hcq⟩
+  rcases q.property with ⟨cq, hcq⟩
   have hcq_eq : ev q = cq := hev_apply q cq hcq
   have hcq_ne : cq ≠ 0 := hcq_eq ▸ hevq_ne
-  let π_lin : M →ₗ[K] P := cq⁻¹ • q.1
+  let π_lin : M →ₗ[K] P := cq⁻¹ • q.val
   have hπ_id : ∀ p : P, π_lin (p : M) = p := by
     intro p
     simp [π_lin, hcq p, inv_smul_smul₀ hcq_ne]
@@ -890,11 +890,11 @@ theorem weyl_complete_reducibility {K L M : Type*} [Field K] [CharZero K]
     { toLinearMap := π_lin
       map_lie' := by
         intro x m
-        have h0 : ⁅x, q.1⁆ m = 0 := by
-          have hx : (⁅x, q⁆ : H₁).1 = 0 := congrArg Subtype.val (hq_inv x)
+        have h0 : ⁅x, q.val⁆ m = 0 := by
+          have hx : (⁅x, q⁆ : H₁).val = 0 := congrArg Subtype.val (hq_inv x)
           simpa using LinearMap.congr_fun hx m
         rw [LieHom.lie_apply, sub_eq_zero] at h0
-        change cq⁻¹ • q.1 ⁅x, m⁆ = ⁅x, cq⁻¹ • q.1 m⁆
+        change cq⁻¹ • q.val ⁅x, m⁆ = ⁅x, cq⁻¹ • q.val m⁆
         rw [lie_smul, h0] }
   refine ⟨π_hom.ker, ?_⟩
   rw [isCompl_iff, disjoint_iff, codisjoint_iff]
@@ -907,7 +907,7 @@ theorem weyl_complete_reducibility {K L M : Type*} [Field K] [CharZero K]
   · rw [eq_top_iff]
     intro m _
     rw [LieSubmodule.mem_sup]
-    refine ⟨(π_hom m : M), (π_hom m).2, m - (π_hom m : M), ?_, add_sub_cancel _ _⟩
+    refine ⟨(π_hom m : M), (π_hom m).property, m - (π_hom m : M), ?_, add_sub_cancel _ _⟩
     rw [LieModuleHom.mem_ker, map_sub]
     change π_hom m - π_lin (π_hom m : M) = 0
     rw [hπ_id, sub_self]
@@ -936,7 +936,7 @@ lemma isCenterDiag_of_subsingleton {K L M : Type*} [CommRing K] [LieRing L] [Lie
 private lemma center_bracket_eq_zero {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
     (z : LieAlgebra.center K L) (x : L) : ⁅(z : L), x⁆ = 0 := by
   rw [← lie_skew, neg_eq_zero]
-  exact (LieModule.mem_maxTrivSubmodule K L L z.1).mp z.2 x
+  exact (LieModule.mem_maxTrivSubmodule K L L z.val).mp z.property x
 
 private lemma center_acts_as_scalar_of_isIrreducible {K L M : Type*} [Field K] [IsAlgClosed K]
     [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M] [Module.Finite K M]
@@ -1048,7 +1048,7 @@ theorem isCenterDiag_dual {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     have hi : b i ∈ S := by
       have hbi : b i = (i : M) := by simp [b]
       rw [hbi]
-      exact ht_sub i.2
+      exact ht_sub i.property
     exact hi
   choose χ hχ using hchi
   have hdual_mem : ∀ i : t, bDual i ∈
@@ -1081,7 +1081,7 @@ private lemma hasTrivialRadical_quotient_radical {K L : Type*} [Field K]
   have hRJ_solv : LieAlgebra.IsSolvable RJ := by
     have hR_solv : LieAlgebra.IsSolvable R := inferInstance
     let f : RJ →ₗ⁅K⁆ R :=
-      { toFun := fun ⟨x, hx⟩ => ⟨x.1, hx⟩
+      { toFun := fun ⟨x, hx⟩ => ⟨x.val, hx⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl
         map_lie' := rfl }
@@ -1104,8 +1104,8 @@ private lemma hasTrivialRadical_quotient_radical {K L : Type*} [Field K]
           (congrArg LieSubmodule.toSubmodule hker_g.symm) with
         map_lie' := by
           intro a b
-          induction a using Quotient.inductionOn' with | _ a'
-          induction b using Quotient.inductionOn' with | _ b'
+          induction a using Quotient.inductionOn with | _ a'
+          induction b using Quotient.inductionOn with | _ b'
           rfl }
     have e2 : (J ⧸ g.ker) ≃ₗ⁅K⁆ g.range := g.quotKerEquivRange
     have hrange_solv : LieAlgebra.IsSolvable g.range :=
@@ -1203,8 +1203,8 @@ theorem reductive_split_of_faithful_isLieSemisimple {K L V : Type*}
       { Submodule.quotEquivOfEq _ _ (congrArg LieSubmodule.toSubmodule hrad_eq_center) with
         map_lie' := by
           intro a b
-          induction a using Quotient.inductionOn' with | _ a'
-          induction b using Quotient.inductionOn' with | _ b'
+          induction a using Quotient.inductionOn with | _ a'
+          induction b using Quotient.inductionOn with | _ b'
           rfl }
     exact hasTrivialRadical_of_equiv e
   -- Step 3: `center K L ⊔ derivedSeries K L 1 = ⊤`.
@@ -1281,7 +1281,7 @@ theorem reductive_split_of_faithful_isLieSemisimple {K L V : Type*}
         rw [← LieIdeal.mkQ_eq_zero, map_sub]
         exact sub_eq_zero.mpr hab
       have hmem : (a : L) - (b : L) ∈ LieAlgebra.center K L ⊓ D :=
-        ⟨hsub, D.sub_mem a.2 b.2⟩
+        ⟨hsub, D.sub_mem a.property b.property⟩
       rw [hinf, LieSubmodule.mem_bot] at hmem
       exact Subtype.ext (sub_eq_zero.mp hmem)
     · intro y
@@ -1337,7 +1337,7 @@ theorem isLieSemisimple_of_faithful_isCenterDiag {K L V M : Type*}
         rw [LieSubmodule.mem_sup] at hx
         rcases hx with ⟨z, hz, d, hd, rfl⟩
         rw [add_lie]
-        have hzq : ⁅z, q⁆ = χ ⟨z, hz⟩ • q := Subtype.ext (q.2 ⟨z, hz⟩)
+        have hzq : ⁅z, q⁆ = χ ⟨z, hz⟩ • q := Subtype.ext (q.property ⟨z, hz⟩)
         refine QD.toSubmodule.add_mem ?_ (QD.lie_mem (x := ⟨d, hd⟩) hq)
         rw [hzq]
         exact QD.toSubmodule.smul_mem (χ ⟨z, hz⟩) hq }

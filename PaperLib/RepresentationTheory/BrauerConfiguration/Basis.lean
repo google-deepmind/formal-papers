@@ -120,7 +120,7 @@ noncomputable def basisIndexEquiv (Γ : BrauerConfiguration H) :
     | .specialCycle U => .inr (.inr U)
   invFun
     | .inl U => .idem U
-    | .inr (.inl x) => .properOrbit x.1 x.2.1.1 x.2.2 x.2.1.2
+    | .inr (.inl x) => .properOrbit x.1 x.2.val.val x.2.property x.2.val.isLt
     | .inr (.inr U) => .specialCycle U
   left_inv b := by cases b <;> rfl
   right_inv x := by rcases x with U | ⟨h, ⟨⟨m, hl⟩, hp⟩⟩ | U <;> rfl

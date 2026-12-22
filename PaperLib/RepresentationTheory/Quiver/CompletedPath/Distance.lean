@@ -81,6 +81,8 @@ standard Lean axioms:
   doi:10.1007/s00029-008-0057-9.
 * Ralf Schiffler, *Quiver Representations*, CMS Books in Mathematics, Springer, 2014,
   doi:10.1007/978-3-319-09204-1, ISBN 978-3-319-09203-4.
+* Wen Chang, QuanYu Tang, *Obstructions to Jacobi-Finiteness of Quivers with Potentials*,
+  arXiv:2609.11200 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -547,26 +549,26 @@ theorem card_circulantStepQuiver (n k : ℕ) :
   rw [Fintype.card_congr (equivFin n k), Fintype.card_fin]
 
 instance instQuiver (n k : ℕ) : _root_.Quiver.{0} (CirculantStepQuiver n k) where
-  Hom i j := {s : Fin k // ((i.val : ℕ) + (s.1 + 1)) % n = j.val}
+  Hom i j := {s : Fin k // ((i.val : ℕ) + (s.val + 1)) % n = j.val}
 
 instance instDecidableEqHom {n k : ℕ} (i j : CirculantStepQuiver n k) :
     DecidableEq (i ⟶ j) :=
-  inferInstanceAs (DecidableEq {s : Fin k // ((i.val : ℕ) + (s.1 + 1)) % n = j.val})
+  inferInstanceAs (DecidableEq {s : Fin k // ((i.val : ℕ) + (s.val + 1)) % n = j.val})
 
 instance instFintypeHom {n k : ℕ} (i j : CirculantStepQuiver n k) :
     Fintype (i ⟶ j) :=
-  inferInstanceAs (Fintype {s : Fin k // ((i.val : ℕ) + (s.1 + 1)) % n = j.val})
+  inferInstanceAs (Fintype {s : Fin k // ((i.val : ℕ) + (s.val + 1)) % n = j.val})
 
 /-- Construct the outgoing step arrow at vertex `i` of step length `s.1 + 1`. -/
 @[expose] def arrow {n k : ℕ} (hn : 0 < n) (i : CirculantStepQuiver n k) (s : Fin k) :
-    i ⟶ ⟨⟨((i.val : ℕ) + (s.1 + 1)) % n, Nat.mod_lt _ hn⟩⟩ :=
+    i ⟶ ⟨⟨((i.val : ℕ) + (s.val + 1)) % n, Nat.mod_lt _ hn⟩⟩ :=
   ⟨s, rfl⟩
 
 /-- Bijection between outgoing arrows at `i` in `CirculantStepQuiver n k` and `Fin k`. -/
 private def starEquiv {n k : ℕ} (hn : 0 < n) (i : CirculantStepQuiver n k) :
     _root_.Quiver.Star i ≃ Fin k where
-  toFun x := x.2.1
-  invFun s := ⟨⟨⟨((i.val : ℕ) + (s.1 + 1)) % n, Nat.mod_lt _ hn⟩⟩, ⟨s, rfl⟩⟩
+  toFun x := x.2.val
+  invFun s := ⟨⟨⟨((i.val : ℕ) + (s.val + 1)) % n, Nat.mod_lt _ hn⟩⟩, ⟨s, rfl⟩⟩
   left_inv := by
     rintro ⟨⟨⟨j, hj⟩⟩, ⟨s, hs⟩⟩
     dsimp only at hs
@@ -586,13 +588,13 @@ private theorem mod_add_sub_mod_cancel {i r n : ℕ} (hi : i < n) (hr : r < n) :
 /-- Bijection between incoming arrows into `j` in `CirculantStepQuiver n k` and `Fin k`. -/
 private def costarEquiv {n k : ℕ} (hn : 0 < n) (j : CirculantStepQuiver n k) :
     _root_.Quiver.Costar j ≃ Fin k where
-  toFun x := x.2.1
+  toFun x := x.2.val
   invFun s :=
-    ⟨⟨⟨((j.val : ℕ) + n - (s.1 + 1) % n) % n, Nat.mod_lt _ hn⟩⟩,
+    ⟨⟨⟨((j.val : ℕ) + n - (s.val + 1) % n) % n, Nat.mod_lt _ hn⟩⟩,
       ⟨s, by
-        have hr : (s.1 + 1) % n < n := Nat.mod_lt _ hn
+        have hr : (s.val + 1) % n < n := Nat.mod_lt _ hn
         have hj : (j.val : ℕ) < n := j.val.isLt
-        rw [Nat.add_mod (((j.val : ℕ) + n - (s.1 + 1) % n) % n) (s.1 + 1) n, Nat.mod_mod,
+        rw [Nat.add_mod (((j.val : ℕ) + n - (s.val + 1) % n) % n) (s.val + 1) n, Nat.mod_mod,
           Nat.mod_add_mod, Nat.sub_add_cancel (by omega), Nat.add_mod_right,
           Nat.mod_eq_of_lt hj]⟩⟩
   left_inv := by
@@ -600,7 +602,7 @@ private def costarEquiv {n k : ℕ} (hn : 0 < n) (j : CirculantStepQuiver n k) :
     dsimp only at hs
     ext
     · dsimp only
-      rw [← hs, Nat.add_mod i (s.1 + 1) n, Nat.mod_eq_of_lt hi]
+      rw [← hs, Nat.add_mod i (s.val + 1) n, Nat.mod_eq_of_lt hi]
       exact mod_add_sub_mod_cancel hi (Nat.mod_lt _ hn)
     · rfl
   right_inv _ := rfl
@@ -628,11 +630,12 @@ theorem isSimplyLaced_circulantStepQuiver {n k : ℕ} (hn : k < n) :
     _root_.Quiver.IsSimplyLaced (CirculantStepQuiver n k) := by
   intro i j
   refine ⟨fun a b ↦ ?_⟩
-  have ha := a.2
-  have hb := b.2
-  have hai : a.1.1 < k := a.1.isLt
-  have hbi : b.1.1 < k := b.1.isLt
-  have hmod : ((i.val : ℕ) + (a.1.1 + 1)) % n = ((i.val : ℕ) + (b.1.1 + 1)) % n := ha.trans hb.symm
+  have ha := a.property
+  have hb := b.property
+  have hai : a.val.val < k := a.val.isLt
+  have hbi : b.val.val < k := b.val.isLt
+  have hmod : ((i.val : ℕ) + (a.val.val + 1)) % n = ((i.val : ℕ) + (b.val.val + 1)) % n :=
+      ha.trans hb.symm
   have hdiv : ∀ {x y : ℕ}, y < k → x ≤ y →
       ((i.val : ℕ) + (x + 1)) % n = ((i.val : ℕ) + (y + 1)) % n → x = y := by
     intro x y hy hxy hxyMod
@@ -647,7 +650,7 @@ theorem isSimplyLaced_circulantStepQuiver {n k : ℕ} (hn : k < n) :
     omega
   apply Subtype.ext
   apply Fin.ext
-  rcases le_total a.1.1 b.1.1 with hab | hba
+  rcases le_total a.val.val b.val.val with hab | hba
   · exact hdiv hbi hab hmod
   · exact (hdiv hai hba hmod.symm).symm
 
@@ -655,16 +658,16 @@ theorem isSimplyLaced_circulantStepQuiver {n k : ℕ} (hn : k < n) :
 theorem isTwoAcyclic_circulantStepQuiver {n k : ℕ} (hn : 2 * k < n) :
     _root_.Quiver.IsTwoAcyclic (CirculantStepQuiver n k) := by
   intro i j a b
-  have ha := a.2
-  have hb := b.2
+  have ha := a.property
+  have hb := b.property
   have := i.val.isLt
-  have hsum : ((i.val : ℕ) + ((a.1.1 + 1) + (b.1.1 + 1))) % n = (i.val : ℕ) := by
+  have hsum : ((i.val : ℕ) + ((a.val.val + 1) + (b.val.val + 1))) % n = (i.val : ℕ) := by
     rw [← Nat.add_assoc, ← Nat.mod_add_mod, ha, hb]
-  set d := (a.1.1 + 1) + (b.1.1 + 1)
+  set d := (a.val.val + 1) + (b.val.val + 1)
   have hd_pos : 0 < d := by omega
   have hd_lt : d < n := by
-    have := a.1.isLt
-    have := b.1.isLt
+    have := a.val.isLt
+    have := b.val.isLt
     omega
   by_cases hlt : (i.val : ℕ) + d < n
   · rw [Nat.mod_eq_of_lt hlt] at hsum
@@ -681,7 +684,7 @@ section ReturnDist
 private def pathTotalStep {n k : ℕ} :
     ∀ {u v : CirculantStepQuiver n k}, _root_.Quiver.Path u v → ℕ
   | _, _, .nil => 0
-  | _, _, .cons p a => pathTotalStep p + (a.1.1 + 1)
+  | _, _, .cons p a => pathTotalStep p + (a.val.val + 1)
 
 @[simp]
 private theorem pathTotalStep_nil {n k : ℕ} (u : CirculantStepQuiver n k) :
@@ -691,7 +694,7 @@ private theorem pathTotalStep_nil {n k : ℕ} (u : CirculantStepQuiver n k) :
 @[simp]
 private theorem pathTotalStep_cons {n k : ℕ} {u v w : CirculantStepQuiver n k}
     (p : _root_.Quiver.Path u v) (a : v ⟶ w) :
-    pathTotalStep (p.cons a) = pathTotalStep p + (a.1.1 + 1) := by
+    pathTotalStep (p.cons a) = pathTotalStep p + (a.val.val + 1) := by
   simp [pathTotalStep]
 
 private theorem length_cast {Q : Type u} [_root_.Quiver.{v} Q] {u v v' : Q} (hv : v = v')
@@ -708,7 +711,7 @@ private theorem val_add_pathTotalStep_mod {n k : ℕ} {u v : CirculantStepQuiver
     exact Nat.mod_eq_of_lt u.val.isLt
   | cons q a ih =>
     rw [pathTotalStep_cons, ← Nat.add_assoc, ← Nat.mod_add_mod, ih]
-    exact a.2
+    exact a.property
 
 private theorem pathTotalStep_le_mul_length {n k : ℕ} {u v : CirculantStepQuiver n k}
     (p : _root_.Quiver.Path u v) :
@@ -716,7 +719,7 @@ private theorem pathTotalStep_le_mul_length {n k : ℕ} {u v : CirculantStepQuiv
   induction p with
   | nil => simp
   | cons q a ih =>
-    have ha : a.1.1 + 1 ≤ k := a.1.isLt
+    have ha : a.val.val + 1 ≤ k := a.val.isLt
     rw [pathTotalStep_cons, _root_.Quiver.Path.length_cons, Nat.mul_succ]
     omega
 
@@ -742,7 +745,7 @@ private theorem exists_path_add_length_eq {n k : ℕ} (hn : 0 < n) (hk : 0 < k) 
     · by_cases hDk : D ≤ k
       · have hs : D - 1 < k := by omega
         let a := CirculantStepQuiver.arrow hn u ⟨D - 1, hs⟩
-        have heq : (⟨⟨((u.val : ℕ) + ((⟨D - 1, hs⟩ : Fin k).1 + 1)) % n,
+        have heq : (⟨⟨((u.val : ℕ) + ((⟨D - 1, hs⟩ : Fin k).val + 1)) % n,
             Nat.mod_lt _ hn⟩⟩ : CirculantStepQuiver n k) =
             ⟨⟨((u.val : ℕ) + D) % n, Nat.mod_lt _ hn⟩⟩ := by
           ext
@@ -758,7 +761,7 @@ private theorem exists_path_add_length_eq {n k : ℕ} (hn : 0 < n) (hk : 0 < k) 
         let u' : CirculantStepQuiver n k := ⟨⟨((u.val : ℕ) + k) % n, Nat.mod_lt _ hn⟩⟩
         have hklt : k - 1 < k := by omega
         let a := CirculantStepQuiver.arrow hn u ⟨k - 1, hklt⟩
-        have heq1 : (⟨⟨((u.val : ℕ) + ((⟨k - 1, hklt⟩ : Fin k).1 + 1)) % n,
+        have heq1 : (⟨⟨((u.val : ℕ) + ((⟨k - 1, hklt⟩ : Fin k).val + 1)) % n,
             Nat.mod_lt _ hn⟩⟩ : CirculantStepQuiver n k) = u' := by
           ext
           dsimp only [u']
@@ -781,11 +784,11 @@ an arrow `a : i ⟶ j` of step `s = a.1.1 + 1` has return distance `⌈(n - s) /
 `(n - s + k - 1) / k`. -/
 theorem returnDist_circulantStepQuiver {n k : ℕ} (hk : 0 < k) (hn : k < n)
     {i j : CirculantStepQuiver n k} (a : i ⟶ j) :
-    _root_.Quiver.returnDist a = (((n - (a.1.1 + 1) + k - 1) / k : ℕ) : ℕ∞) := by
-  set s := a.1.1 + 1
-  have ha2 : ((i.val : ℕ) + s) % n = j.val := a.2
+    _root_.Quiver.returnDist a = (((n - (a.val.val + 1) + k - 1) / k : ℕ) : ℕ∞) := by
+  set s := a.val.val + 1
+  have ha2 : ((i.val : ℕ) + s) % n = j.val := a.property
   have hs_pos : 0 < s := Nat.succ_pos _
-  have := a.1.isLt
+  have := a.val.isLt
   have hn0 : 0 < n := hk.trans hn
   rw [_root_.Quiver.returnDist_def]
   refine le_antisymm ?_ ?_
@@ -822,7 +825,7 @@ theorem returnDist_circulantStepQuiver {n k : ℕ} (hk : 0 < k) (hn : k < n)
 /-- Monotonicity of return distances in `n` for fixed step `s` and bound `k`. -/
 theorem returnDist_circulantStepQuiver_le_of_le {n₁ n₂ k : ℕ} (hk : 0 < k) (hn₁ : k < n₁)
     (hle : n₁ ≤ n₂) {i₁ j₁ : CirculantStepQuiver n₁ k} (a₁ : i₁ ⟶ j₁)
-    {i₂ j₂ : CirculantStepQuiver n₂ k} (a₂ : i₂ ⟶ j₂) (hstep : a₁.1 = a₂.1) :
+    {i₂ j₂ : CirculantStepQuiver n₂ k} (a₂ : i₂ ⟶ j₂) (hstep : a₁.val = a₂.val) :
     _root_.Quiver.returnDist a₁ ≤ _root_.Quiver.returnDist a₂ := by
   have hn₂ : k < n₂ := hn₁.trans_le hle
   rw [returnDist_circulantStepQuiver hk hn₁ a₁, returnDist_circulantStepQuiver hk hn₂ a₂]
@@ -835,14 +838,14 @@ theorem sum_returnMatrix_circulantStepQuiver {n k : ℕ} (hk : 0 < k) (hn : k < 
     (ρ : ℝ) (i : CirculantStepQuiver n k) :
     ∑ j : CirculantStepQuiver n k,
         _root_.Quiver.returnMatrix (CirculantStepQuiver n k) ρ i j =
-      ∑ s : Fin k, ρ ^ ((n - (s.1 + 1) + k - 1) / k) := by
+      ∑ s : Fin k, ρ ^ ((n - (s.val + 1) + k - 1) / k) := by
   have hn0 : 0 < n := hk.trans hn
   simp only [_root_.Quiver.returnMatrix_apply]
   rw [← Fintype.sum_sigma (α := fun j : CirculantStepQuiver n k ↦ i ⟶ j)
     (f := fun x ↦ _root_.Quiver.rhoPow ρ (_root_.Quiver.returnDist x.2))]
   refine Fintype.sum_equiv (CirculantStepQuiver.starEquiv hn0 i) _ _ fun x ↦ ?_
   change _root_.Quiver.rhoPow ρ (_root_.Quiver.returnDist x.2) =
-    ρ ^ ((n - (x.2.1.1 + 1) + k - 1) / k)
+    ρ ^ ((n - (x.2.val.val + 1) + k - 1) / k)
   rw [returnDist_circulantStepQuiver hk hn x.2, _root_.Quiver.rhoPow_coe]
 
 end ReturnDist
@@ -859,9 +862,9 @@ theorem circulantStepQuiver_nine_three_returnDist :
       _root_.Quiver.IsSimplyLaced (CirculantStepQuiver 9 3) ∧
       _root_.Quiver.IsRegular (CirculantStepQuiver 9 3) 3 ∧
       (∀ {i j : CirculantStepQuiver 9 3} (a : i ⟶ j),
-        (a.1 = 0 → _root_.Quiver.returnDist a = 3) ∧
-        (a.1 = 1 → _root_.Quiver.returnDist a = 3) ∧
-        (a.1 = 2 → _root_.Quiver.returnDist a = 2)) := by
+        (a.val = 0 → _root_.Quiver.returnDist a = 3) ∧
+        (a.val = 1 → _root_.Quiver.returnDist a = 3) ∧
+        (a.val = 2 → _root_.Quiver.returnDist a = 2)) := by
   refine ⟨⟨⟨⟨0⟩, ⟨1⟩, by decide⟩⟩,
     isTwoAcyclic_circulantStepQuiver (by omega),
     isSimplyLaced_circulantStepQuiver (by omega),
@@ -885,8 +888,8 @@ theorem circulantStepQuiver_ten_two_returnDist :
       _root_.Quiver.IsSimplyLaced (CirculantStepQuiver 10 2) ∧
       _root_.Quiver.IsRegular (CirculantStepQuiver 10 2) 2 ∧
       (∀ {i j : CirculantStepQuiver 10 2} (a : i ⟶ j),
-        (a.1 = 0 → _root_.Quiver.returnDist a = 5) ∧
-        (a.1 = 1 → _root_.Quiver.returnDist a = 4)) := by
+        (a.val = 0 → _root_.Quiver.returnDist a = 5) ∧
+        (a.val = 1 → _root_.Quiver.returnDist a = 4)) := by
   refine ⟨⟨⟨⟨0⟩, ⟨1⟩, by decide⟩⟩,
     isTwoAcyclic_circulantStepQuiver (by omega),
     isSimplyLaced_circulantStepQuiver (by omega),
@@ -916,7 +919,7 @@ theorem circulantStepQuiver_sharpness_witnesses :
   · have hsub := h (⟨0⟩ : CirculantStepQuiver 2 3) ⟨1⟩
     have h02 : (⟨0, by decide⟩ : (⟨0⟩ : CirculantStepQuiver 2 3) ⟶ ⟨1⟩) = ⟨2, by decide⟩ :=
       Subsingleton.elim _ _
-    exact absurd (congrArg (fun x ↦ x.1) h02) (by decide)
+    exact absurd (congrArg (fun x ↦ x.val) h02) (by decide)
 
 end Witnesses
 

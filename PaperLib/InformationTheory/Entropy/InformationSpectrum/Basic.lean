@@ -62,6 +62,9 @@ $\alpha \in [0, \infty)$.
   Wiley-Interscience, Hoboken, NJ, 2006, DOI `10.1002/047174882x`, ISBN `978-0-471-24195-9`.
 - Alfréd Rényi, *On Measures of Entropy and Information*, Proc. 4th Berkeley Symp. Math.
   Statist. Probab. 1 (1961), 547–561.
+* Yanina Y. Shkel, Anuj Kumar Yadav, *Information Spectrum Converse for Minimum Entropy
+  Couplings and Functional Representations*, arXiv:2305.05745 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -210,15 +213,15 @@ private lemma pmfShannonEntropy_map_le (p : PMF X) (f : X → Y) :
           rw [hM_eq, ENNReal.tsum_mul_right]
       _ ≤ ∑' x : f ⁻¹' {y}, ENNReal.ofReal (-(p x).toReal * Real.log (p x).toReal) := by
           refine tsum_le_tsum fun x ↦ ?_
-          conv_lhs => rw [← ENNReal.ofReal_toReal (p.apply_ne_top x.1)]
+          conv_lhs => rw [← ENNReal.ofReal_toReal (p.apply_ne_top x.val)]
           rw [← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
           refine ENNReal.ofReal_le_ofReal ?_
-          by_cases hx : p x.1 = 0
+          by_cases hx : p x.val = 0
           · simp [hx]
-          · have hx_pos : 0 < (p x.1).toReal := ENNReal.toReal_pos hx (p.apply_ne_top x.1)
-            have hx_le : (p x.1).toReal ≤ M.toReal :=
-              ENNReal.toReal_mono hM_ne_top (hM_eq ▸ le_tsum (fun z : f ⁻¹' {y} ↦ p z.1) x)
-            have hlog : Real.log (p x.1).toReal ≤ Real.log M.toReal :=
+          · have hx_pos : 0 < (p x.val).toReal := ENNReal.toReal_pos hx (p.apply_ne_top x.val)
+            have hx_le : (p x.val).toReal ≤ M.toReal :=
+              ENNReal.toReal_mono hM_ne_top (hM_eq ▸ le_tsum (fun z : f ⁻¹' {y} ↦ p z.val) x)
+            have hlog : Real.log (p x.val).toReal ≤ Real.log M.toReal :=
               Real.log_le_log hx_pos hx_le
             nlinarith
 
@@ -254,7 +257,7 @@ theorem pmfRenyiEntropy_map_le (α : ℝ≥0∞) (p : PMF X) (f : X → Y) :
       rw [← tsum_fiberwise (fun x ↦ p x ^ α.toReal) f]
       refine tsum_le_tsum fun y ↦ ?_
       rw [map_apply_eq_tsum_fiber]
-      exact ennreal_tsum_rpow_le (fun x : f ⁻¹' {y} ↦ p x.1) hr0 hr_lt.le
+      exact ennreal_tsum_rpow_le (fun x : f ⁻¹' {y} ↦ p x.val) hr0 hr_lt.le
     exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hsum_le)
       (EReal.coe_nonneg.mpr (inv_nonneg.mpr (sub_pos.mpr hr_lt).le))
   · have hsum_le : ∑' x, p x ^ α.toReal ≤ ∑' y, (p.map f y) ^ α.toReal := by
@@ -267,12 +270,12 @@ theorem pmfRenyiEntropy_map_le (α : ℝ≥0∞) (p : PMF X) (f : X → Y) :
         ∑' x : f ⁻¹' {y}, p x ^ α.toReal
           ≤ ∑' x : f ⁻¹' {y}, p x * M ^ (α.toReal - 1) := by
             refine tsum_le_tsum fun x ↦ ?_
-            by_cases hx : p x.1 = 0
+            by_cases hx : p x.val = 0
             · simp [hx, ENNReal.zero_rpow_of_pos hr0]
             · conv_lhs => rw [show α.toReal = 1 + (α.toReal - 1) by ring]
-              rw [ENNReal.rpow_add 1 (α.toReal - 1) hx (p.apply_ne_top x.1), ENNReal.rpow_one]
+              rw [ENNReal.rpow_add 1 (α.toReal - 1) hx (p.apply_ne_top x.val), ENNReal.rpow_one]
               exact mul_le_mul_of_nonneg_left
-                (ENNReal.rpow_le_rpow (hM_eq ▸ le_tsum (fun z : f ⁻¹' {y} ↦ p z.1) x)
+                (ENNReal.rpow_le_rpow (hM_eq ▸ le_tsum (fun z : f ⁻¹' {y} ↦ p z.val) x)
                   (sub_nonneg.mpr hr_gt.le)) zero_le
         _ = M * M ^ (α.toReal - 1) := by rw [ENNReal.tsum_mul_right, ← hM_eq]
         _ = M ^ α.toReal := by
@@ -647,7 +650,7 @@ theorem spectrumEntropy_mono {α : ℝ≥0∞} {g₁ g₂ : ℝ → ℝ≥0∞}
         (tsub_le_tsub_left (mul_le_mul_of_nonneg_left hint_mono (zero_le : (0 : ℝ≥0∞) ≤ _)) 1))
 
 private lemma tsum_eq_tsum_support (p : PMF X) (g : X → ℝ≥0∞) (hg : ∀ x ∉ p.support, g x = 0) :
-    (∑' x : X, g x) = ∑' x : p.support, g x.1 := by
+    (∑' x : X, g x) = ∑' x : p.support, g x.val := by
   rw [tsum_subtype p.support g]
   refine tsum_congr fun x ↦ ?_
   by_cases hx : x ∈ p.support
@@ -673,24 +676,24 @@ private lemma lintegral_Ioi_indicator_Iio_exp {a u : ℝ} (ha : a ≠ 0) (hu : 0
   simp [sub_div]
 
 private def pmfSupportInfo (p : PMF X) (x : p.support) : ℝ :=
-  -Real.log (p x.1).toReal / Real.log 2
+  -Real.log (p x.val).toReal / Real.log 2
 
 private lemma pmfSupportInfo_nonneg (p : PMF X) (x : p.support) :
     0 ≤ pmfSupportInfo p x := by
-  have hx_ne : p x.1 ≠ 0 := (p.mem_support_iff x.1).mp x.2
-  have hx_pos : 0 < (p x.1).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.1)
-  have hx_le1 : (p x.1).toReal ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top (p.coe_le_one x.1)
+  have hx_ne : p x.val ≠ 0 := (p.mem_support_iff x.val).mp x.property
+  have hx_pos : 0 < (p x.val).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.val)
+  have hx_le1 : (p x.val).toReal ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top (p.coe_le_one x.val)
   exact div_nonneg (neg_nonneg.mpr (Real.log_nonpos hx_pos.le hx_le1)) log_two_pos.le
 
 private lemma pmfSpectrumStrict_eq_tsum_support_indicator (p : PMF X) {t : ℝ} (ht : 0 ≤ t) :
     pmfSpectrumStrict p t =
-      ∑' x : p.support, p x.1 * (Set.Iio (pmfSupportInfo p x)).indicator (fun _ ↦ 1) t := by
+      ∑' x : p.support, p x.val * (Set.Iio (pmfSupportInfo p x)).indicator (fun _ ↦ 1) t := by
   rw [pmfSpectrumStrict_def,
     tsum_eq_tsum_support p (fun y ↦ if ENNReal.ofReal t < pmfInfo p y then p y else 0)
       fun y hy ↦ by simp [(p.apply_eq_zero_iff y).mpr hy]]
   refine tsum_congr fun x ↦ ?_
-  have hx_ne : p x.1 ≠ 0 := (p.mem_support_iff x.1).mp x.2
-  have hlt_iff : ENNReal.ofReal t < pmfInfo p x.1 ↔ t < pmfSupportInfo p x := by
+  have hx_ne : p x.val ≠ 0 := (p.mem_support_iff x.val).mp x.property
+  have hlt_iff : ENNReal.ofReal t < pmfInfo p x.val ↔ t < pmfSupportInfo p x := by
     rw [pmfInfo_eq_ofReal hx_ne, ← not_le, ENNReal.ofReal_le_ofReal_iff ht, not_le]; rfl
   simp only [hlt_iff]
   by_cases htu : t < pmfSupportInfo p x <;> simp [htu]
@@ -701,7 +704,7 @@ private lemma lintegral_Ioi_pmfSpectrumStrict_mul_rpow (p : PMF X) {r : ℝ} (hr
         p x * ENNReal.ofReal (((p x).toReal ^ (r - 1) - 1) / ((1 - r) * Real.log 2)) := by
   have _ : Countable p.support := Set.Countable.to_subtype p.support_countable
   let f : p.support → ℝ → ℝ≥0∞ := fun x t ↦
-    p x.1 * (Set.Iio (pmfSupportInfo p x)).indicator
+    p x.val * (Set.Iio (pmfSupportInfo p x)).indicator
       (fun s ↦ ENNReal.ofReal (Real.exp (((1 - r) * Real.log 2) * s))) t
   have hf_meas : ∀ x : p.support, Measurable (f x) := fun x ↦
     Measurable.const_mul
@@ -722,12 +725,13 @@ private lemma lintegral_Ioi_pmfSpectrumStrict_mul_rpow (p : PMF X) {r : ℝ} (hr
   refine tsum_congr fun x ↦ ?_
   have ha : (1 - r) * Real.log 2 ≠ 0 := mul_ne_zero (sub_ne_zero.mpr hr.symm) log_two_pos.ne'
   dsimp only [f]
-  rw [lintegral_const_mul' (p x.1) _ (p.apply_ne_top x.1),
+  rw [lintegral_const_mul' (p x.val) _ (p.apply_ne_top x.val),
     lintegral_Ioi_indicator_Iio_exp ha (pmfSupportInfo_nonneg p x)]
   congr 2
-  have hx_ne : p x.1 ≠ 0 := (p.mem_support_iff x.1).mp x.2
-  have hx_pos : 0 < (p x.1).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.1)
-  have hprod : ((1 - r) * Real.log 2) * pmfSupportInfo p x = Real.log (p x.1).toReal * (r - 1) := by
+  have hx_ne : p x.val ≠ 0 := (p.mem_support_iff x.val).mp x.property
+  have hx_pos : 0 < (p x.val).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.val)
+  have hprod : ((1 - r) * Real.log 2) * pmfSupportInfo p x =
+    Real.log (p x.val).toReal * (r - 1) := by
     dsimp only [pmfSupportInfo]
     have hlog2_ne : Real.log 2 ≠ 0 := log_two_pos.ne'
     field_simp
@@ -738,7 +742,7 @@ private lemma lintegral_Ioi_pmfSpectrumStrict_one (p : PMF X) :
     ∫⁻ t in Set.Ioi (0 : ℝ), pmfSpectrumStrict p t = pmfRenyiEntropyBits 1 p := by
   have _ : Countable p.support := Set.Countable.to_subtype p.support_countable
   let f : p.support → ℝ → ℝ≥0∞ := fun x t ↦
-    p x.1 * (Set.Iio (pmfSupportInfo p x)).indicator (fun _ ↦ 1) t
+    p x.val * (Set.Iio (pmfSupportInfo p x)).indicator (fun _ ↦ 1) t
   have hcongr : ∀ᵐ t ∂volume.restrict (Set.Ioi (0 : ℝ)),
       pmfSpectrumStrict p t = ∑' x : p.support, f x t := by
     rw [ae_restrict_iff' measurableSet_Ioi]
@@ -752,13 +756,13 @@ private lemma lintegral_Ioi_pmfSpectrumStrict_one (p : PMF X) :
       fun y hy ↦ by simp [(p.apply_eq_zero_iff y).mpr hy]]
   refine tsum_congr fun x ↦ ?_
   dsimp only [f]
-  rw [lintegral_const_mul' (p x.1) _ (p.apply_ne_top x.1),
+  rw [lintegral_const_mul' (p x.val) _ (p.apply_ne_top x.val),
     lintegral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
     Set.inter_comm, Set.Ioi_inter_Iio, setLIntegral_one, Real.volume_Ioo, sub_zero,
     ← ENNReal.ofReal_mul inv_log_two_pos.le]
-  have hmul_p : p x.1 * ENNReal.ofReal (pmfSupportInfo p x) =
-      ENNReal.ofReal ((p x.1).toReal * pmfSupportInfo p x) := by
-    conv_lhs => rw [← ENNReal.ofReal_toReal (p.apply_ne_top x.1)]
+  have hmul_p : p x.val * ENNReal.ofReal (pmfSupportInfo p x) =
+      ENNReal.ofReal ((p x.val).toReal * pmfSupportInfo p x) := by
+    conv_lhs => rw [← ENNReal.ofReal_toReal (p.apply_ne_top x.val)]
     rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg]
   rw [hmul_p]
   congr 1; dsimp only [pmfSupportInfo]; ring
@@ -773,7 +777,7 @@ theorem spectrumEntropy_pmfSpectrumStrict {α : ℝ≥0∞} (htop : α ≠ ∞) 
     exact lintegral_Ioi_pmfSpectrumStrict_one p
   have hr1 : α.toReal ≠ 1 := fun heq ↦
     h1 (by rw [← ENNReal.ofReal_toReal htop, heq, ENNReal.ofReal_one])
-  have hsupp_one : (∑' x : p.support, p x.1) = 1 := by
+  have hsupp_one : (∑' x : p.support, p x.val) = 1 := by
     rw [tsum_subtype p.support p]
     change ∑' x : X, (Function.support p).indicator p x = 1
     rw [Set.indicator_support, p.tsum_coe]
@@ -784,37 +788,37 @@ theorem spectrumEntropy_pmfSpectrumStrict {α : ℝ≥0∞} (htop : α ≠ ∞) 
     rw [spectrumEntropy_lt_one hα_lt, lintegral_Ioi_pmfSpectrumStrict_mul_rpow p hr1]
     have hc_pos : 0 < (1 - α.toReal) * Real.log 2 := mul_pos (sub_pos.mpr hr_lt) log_two_pos
     have hmul_sum : ENNReal.ofReal ((1 - α.toReal) * Real.log 2) *
-        (∑' x : p.support, p x.1 *
-          ENNReal.ofReal (((p x.1).toReal ^ (α.toReal - 1) - 1) /
+        (∑' x : p.support, p x.val *
+          ENNReal.ofReal (((p x.val).toReal ^ (α.toReal - 1) - 1) /
             ((1 - α.toReal) * Real.log 2))) =
-        ∑' x : p.support, (p x.1 ^ α.toReal - p x.1) := by
+        ∑' x : p.support, (p x.val ^ α.toReal - p x.val) := by
       rw [← ENNReal.tsum_mul_left]
       refine tsum_congr fun x ↦ ?_
-      have hx_ne : p x.1 ≠ 0 := (p.mem_support_iff x.1).mp x.2
-      have hx_pos : 0 < (p x.1).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.1)
+      have hx_ne : p x.val ≠ 0 := (p.mem_support_iff x.val).mp x.property
+      have hx_pos : 0 < (p x.val).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.val)
       have hmul_c : ENNReal.ofReal ((1 - α.toReal) * Real.log 2) *
-          (p x.1 * ENNReal.ofReal (((p x.1).toReal ^ (α.toReal - 1) - 1) /
+          (p x.val * ENNReal.ofReal (((p x.val).toReal ^ (α.toReal - 1) - 1) /
             ((1 - α.toReal) * Real.log 2))) =
-          p x.1 * ENNReal.ofReal ((p x.1).toReal ^ (α.toReal - 1) - 1) := by
+          p x.val * ENNReal.ofReal ((p x.val).toReal ^ (α.toReal - 1) - 1) := by
         rw [mul_left_comm, ← ENNReal.ofReal_mul hc_pos.le, mul_div_cancel₀ _ hc_pos.ne']
-      have hid : (p x.1).toReal * ((p x.1).toReal ^ (α.toReal - 1) - 1) =
-          (p x.1).toReal ^ α.toReal - (p x.1).toReal := by
+      have hid : (p x.val).toReal * ((p x.val).toReal ^ (α.toReal - 1) - 1) =
+          (p x.val).toReal ^ α.toReal - (p x.val).toReal := by
         conv_rhs => rw [show α.toReal = 1 + (α.toReal - 1) by ring]
         rw [Real.rpow_add hx_pos, Real.rpow_one]; ring
-      have hp_eq : p x.1 = ENNReal.ofReal (p x.1).toReal :=
-        (ENNReal.ofReal_toReal (p.apply_ne_top x.1)).symm
+      have hp_eq : p x.val = ENNReal.ofReal (p x.val).toReal :=
+        (ENNReal.ofReal_toReal (p.apply_ne_top x.val)).symm
       rw [hmul_c]
       nth_rw 1 [hp_eq]
       rw [← ENNReal.ofReal_mul ENNReal.toReal_nonneg, hid,
         ENNReal.ofReal_sub _ ENNReal.toReal_nonneg,
         ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg, ← hp_eq]
-    have hadd_one : 1 + ∑' x : p.support, (p x.1 ^ α.toReal - p x.1) =
-        ∑' x : p.support, p x.1 ^ α.toReal := by
+    have hadd_one : 1 + ∑' x : p.support, (p x.val ^ α.toReal - p x.val) =
+        ∑' x : p.support, p x.val ^ α.toReal := by
       conv_lhs => rw [← hsupp_one]
       rw [← tsum_add]
       refine tsum_congr fun x ↦ ?_
-      have hp_le_rpow : p x.1 ≤ p x.1 ^ α.toReal := by
-        simpa using ENNReal.rpow_le_rpow_of_exponent_ge (p.coe_le_one x.1) hr_lt.le
+      have hp_le_rpow : p x.val ≤ p x.val ^ α.toReal := by
+        simpa using ENNReal.rpow_le_rpow_of_exponent_ge (p.coe_le_one x.val) hr_lt.le
       exact add_tsub_cancel_of_le hp_le_rpow
     rw [hmul_sum, hadd_one]
     by_cases h0 : α = 0
@@ -822,7 +826,7 @@ theorem spectrumEntropy_pmfSpectrumStrict {α : ℝ≥0∞} (htop : α ≠ ∞) 
       simp only [ENNReal.toReal_zero, sub_zero, one_mul, ENNReal.rpow_zero]
       rw [ENNReal.tsum_set_one, pmfRenyiEntropyBits_zero, pmfHartleyEntropy_def]
     · have hr0 : 0 < α.toReal := ENNReal.toReal_pos h0 htop
-      have htsum_eq : (∑' x : p.support, p x.1 ^ α.toReal) = ∑' x : X, p x ^ α.toReal :=
+      have htsum_eq : (∑' x : p.support, p x.val ^ α.toReal) = ∑' x : X, p x ^ α.toReal :=
         (tsum_eq_tsum_support p (fun x ↦ p x ^ α.toReal) fun x hx ↦ by
           rw [(p.apply_eq_zero_iff x).mpr hx, ENNReal.zero_rpow_of_pos hr0]).symm
       rw [htsum_eq, pmfRenyiEntropyBits_of_ne h0 h1 htop,
@@ -837,54 +841,54 @@ theorem spectrumEntropy_pmfSpectrumStrict {α : ℝ≥0∞} (htop : α ≠ ∞) 
     rw [spectrumEntropy_one_lt hα_gt htop, lintegral_Ioi_pmfSpectrumStrict_mul_rpow p hr1]
     have hc_pos : 0 < (α.toReal - 1) * Real.log 2 := mul_pos (sub_pos.mpr hr_gt) log_two_pos
     have hmul_sum : ENNReal.ofReal ((α.toReal - 1) * Real.log 2) *
-        (∑' x : p.support, p x.1 *
-          ENNReal.ofReal (((p x.1).toReal ^ (α.toReal - 1) - 1) /
+        (∑' x : p.support, p x.val *
+          ENNReal.ofReal (((p x.val).toReal ^ (α.toReal - 1) - 1) /
             ((1 - α.toReal) * Real.log 2))) =
-        ∑' x : p.support, (p x.1 - p x.1 ^ α.toReal) := by
+        ∑' x : p.support, (p x.val - p x.val ^ α.toReal) := by
       rw [← ENNReal.tsum_mul_left]
       refine tsum_congr fun x ↦ ?_
-      have hx_ne : p x.1 ≠ 0 := (p.mem_support_iff x.1).mp x.2
-      have hx_pos : 0 < (p x.1).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.1)
-      have hdiv_eq : ((p x.1).toReal ^ (α.toReal - 1) - 1) / ((1 - α.toReal) * Real.log 2) =
-          (1 - (p x.1).toReal ^ (α.toReal - 1)) / ((α.toReal - 1) * Real.log 2) := by
+      have hx_ne : p x.val ≠ 0 := (p.mem_support_iff x.val).mp x.property
+      have hx_pos : 0 < (p x.val).toReal := ENNReal.toReal_pos hx_ne (p.apply_ne_top x.val)
+      have hdiv_eq : ((p x.val).toReal ^ (α.toReal - 1) - 1) / ((1 - α.toReal) * Real.log 2) =
+          (1 - (p x.val).toReal ^ (α.toReal - 1)) / ((α.toReal - 1) * Real.log 2) := by
         rw [show (1 - α.toReal) * Real.log 2 = -((α.toReal - 1) * Real.log 2) by ring,
           div_neg, ← neg_div, neg_sub]
       have hmul_c : ENNReal.ofReal ((α.toReal - 1) * Real.log 2) *
-          (p x.1 * ENNReal.ofReal ((1 - (p x.1).toReal ^ (α.toReal - 1)) /
+          (p x.val * ENNReal.ofReal ((1 - (p x.val).toReal ^ (α.toReal - 1)) /
             ((α.toReal - 1) * Real.log 2))) =
-          p x.1 * ENNReal.ofReal (1 - (p x.1).toReal ^ (α.toReal - 1)) := by
+          p x.val * ENNReal.ofReal (1 - (p x.val).toReal ^ (α.toReal - 1)) := by
         rw [mul_left_comm, ← ENNReal.ofReal_mul hc_pos.le, mul_div_cancel₀ _ hc_pos.ne']
-      have hid : (p x.1).toReal * (1 - (p x.1).toReal ^ (α.toReal - 1)) =
-          (p x.1).toReal - (p x.1).toReal ^ α.toReal := by
+      have hid : (p x.val).toReal * (1 - (p x.val).toReal ^ (α.toReal - 1)) =
+          (p x.val).toReal - (p x.val).toReal ^ α.toReal := by
         conv_rhs => rw [show α.toReal = 1 + (α.toReal - 1) by ring]
         rw [Real.rpow_add hx_pos, Real.rpow_one]; ring
-      have hp_eq : p x.1 = ENNReal.ofReal (p x.1).toReal :=
-        (ENNReal.ofReal_toReal (p.apply_ne_top x.1)).symm
+      have hp_eq : p x.val = ENNReal.ofReal (p x.val).toReal :=
+        (ENNReal.ofReal_toReal (p.apply_ne_top x.val)).symm
       rw [hdiv_eq, hmul_c]
       nth_rw 1 [hp_eq]
       rw [← ENNReal.ofReal_mul ENNReal.toReal_nonneg, hid,
         ENNReal.ofReal_sub _ (Real.rpow_nonneg ENNReal.toReal_nonneg _),
         ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hr0.le, ← hp_eq]
-    have hadd_sum : (∑' x : p.support, (p x.1 - p x.1 ^ α.toReal)) +
-        ∑' x : p.support, p x.1 ^ α.toReal = 1 := by
+    have hadd_sum : (∑' x : p.support, (p x.val - p x.val ^ α.toReal)) +
+        ∑' x : p.support, p x.val ^ α.toReal = 1 := by
       rw [← tsum_add]
       refine (tsum_congr fun x ↦ ?_).trans hsupp_one
-      have hrpow_le_p : p x.1 ^ α.toReal ≤ p x.1 := by
-        simpa using ENNReal.rpow_le_rpow_of_exponent_ge (p.coe_le_one x.1) hr_gt.le
+      have hrpow_le_p : p x.val ^ α.toReal ≤ p x.val := by
+        simpa using ENNReal.rpow_le_rpow_of_exponent_ge (p.coe_le_one x.val) hr_gt.le
       exact tsub_add_cancel_of_le hrpow_le_p
-    have hdiff_ne_top : (∑' x : p.support, (p x.1 - p x.1 ^ α.toReal)) ≠ ∞ :=
+    have hdiff_ne_top : (∑' x : p.support, (p x.val - p x.val ^ α.toReal)) ≠ ∞ :=
       ne_of_lt (lt_of_le_of_lt (tsum_le_tsum fun _ ↦ tsub_le_self)
         (hsupp_one ▸ ENNReal.one_lt_top))
     have hsub_eq : 1 - ENNReal.ofReal ((α.toReal - 1) * Real.log 2) *
-        (∑' x : p.support, p x.1 *
-          ENNReal.ofReal (((p x.1).toReal ^ (α.toReal - 1) - 1) /
+        (∑' x : p.support, p x.val *
+          ENNReal.ofReal (((p x.val).toReal ^ (α.toReal - 1) - 1) /
             ((1 - α.toReal) * Real.log 2))) =
         ∑' x : X, p x ^ α.toReal := by
       rw [hmul_sum, tsum_eq_tsum_support p (fun x ↦ p x ^ α.toReal) fun x hx ↦ by
         rw [(p.apply_eq_zero_iff x).mpr hx, ENNReal.zero_rpow_of_pos hr0]]
       exact ENNReal.sub_eq_of_eq_add hdiff_ne_top
-        (add_comm (∑' x : p.support, (p x.1 - p x.1 ^ α.toReal))
-          (∑' x : p.support, p x.1 ^ α.toReal) ▸ hadd_sum).symm
+        (add_comm (∑' x : p.support, (p x.val - p x.val ^ α.toReal))
+          (∑' x : p.support, p x.val ^ α.toReal) ▸ hadd_sum).symm
     rw [hsub_eq, pmfRenyiEntropyBits_of_ne h0 h1 htop]
     have hneg_mul : (((1 - α.toReal)⁻¹ : ℝ) : EReal) * ENNReal.log (∑' x, p x ^ α.toReal) =
         (((α.toReal - 1)⁻¹ : ℝ) : EReal) * (-ENNReal.log (∑' x, p x ^ α.toReal)) := by

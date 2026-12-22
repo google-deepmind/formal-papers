@@ -3,7 +3,6 @@ module
 public import PaperLib.Probability.CoveringHittingTimes.MeanHitting
 public import PaperLib.Probability.MarkovChain.FosterDrift
 public import PaperLib.Probability.MarkovChain.PositiveRecurrence
-public import TauCeti.Probability.MarkovChain.ClosedClass
 
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Probability.Kernel.Invariance
@@ -12,7 +11,6 @@ import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Recurrence
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.ReturnMean
 import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
-import TauCeti.Probability.MarkovChain.Visits
 
 /-!
 # State-Dependent Multi-Step Foster–Lyapunov Positive Recurrence
@@ -22,8 +20,7 @@ chains (Robert, *Stochastic Networks and Queues*, Theorem 8.6; Meyn–Tweedie): 
 set return-time bounds under state-dependent drift `ε * n(x) + P^{n(x)} V(x) ≤ V(x)` outside a
 finite set `A`, positive recurrence from finite mean set return times on `A`, state-dependent
 Foster positive recurrence criteria in `ℝ≥0∞` and `ℝ` (`tsum` and Bochner-integral) forms,
-closed-class subtype invariance of positive recurrence and transient nullity under invariant
-measures, and `[Nontrivial]` infinite-state positive and sharpness witnesses.
+and `[Nontrivial]` infinite-state positive and sharpness witnesses.
 
 ## Main declarations
 
@@ -39,14 +36,17 @@ measures, and `[Nontrivial]` infinite-state positive and sharpness witnesses.
   `isPositiveRecurrent_of_stateDependentFoster_bddBelow`,
   `isPositiveRecurrent_of_stateDependentFoster_integral`,
   `existsUnique_invariant_probabilityMeasure_of_stateDependentFoster_integral`.
-* Closed-class transfer & transient nullity: `meanReturnTime_subtype_state_dependent_foster`,
-  `Invariant.apply_singleton_eq_zero_of_isTransient`.
 * Witnesses: `twoStepDecayTransition`, `twoStepDecayKernel`, `twoStepDecayKernel_apply_zero`,
   `twoStepDecayKernel_apply_odd`, `twoStepDecayKernel_apply_even`,
   `isIrreducible_twoStepDecayKernel`, `isPositiveRecurrent_twoStepDecayKernel_of_foster`,
   `exists_infinite_isPositiveRecurrent_of_stateDependentFoster`,
   `exists_zero_step_counterexample_stateDependentFoster`,
   `exists_zero_drift_counterexample_stateDependentFoster`.
+
+## References
+
+* Jaap Storm, Wouter Kager, Michel Mandjes, Sem Borst, *Stability of a Stochastic Ring Network*,
+  arXiv:2206.07006 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,12 +92,12 @@ private lemma le_sampledClock_of_forall_notMem {S : Type*} {A : Set S} [Decidabl
 
 private lemma hittingAfter_zero_le_iSup_sampledClock {S : Type*} {A : Set S}
     [DecidablePred (· ∈ A)] (n : S → ℕ) (hn_pos : ∀ x ∉ A, 0 < n x) (ω : ℕ → S) :
-    ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω) ≤
+    ENat.toENNReal (Function.hittingAfter ω A 0) ≤
       ⨆ k : ℕ, (sampledClock A n k ω : ℝ≥0∞) := by
   by_cases hhit : ∃ k, ω (sampledClock A n k ω) ∈ A
   · obtain ⟨k, hk⟩ := hhit
-    have hle : hittingAfter (fun j ω ↦ ω j) A 0 ω ≤ sampledClock A n k ω :=
-      hittingAfter_le_of_mem (Nat.zero_le _) hk
+    have hle : Function.hittingAfter ω A 0 ≤ sampledClock A n k ω :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le _) hk
     exact (ENat.toENNReal_mono hle).trans_eq (ENat.toENNReal_coe _) |>.trans
       (le_iSup (fun m ↦ (sampledClock A n m ω : ℝ≥0∞)) k)
   · push Not at hhit
@@ -289,7 +289,7 @@ theorem mul_meanSetHittingTime_le_of_stateDependentFoster {A : Set S} (hA : Meas
   have hck_mono : Monotone fun k (ω : ℕ → S) ↦ (sampledClock A n k ω : ℝ≥0∞) :=
     fun i j hij ω ↦ Nat.cast_le.mpr (sampledClock_mono n ω hij)
   rw [meanSetHittingTime_def]
-  calc ε * ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω) ∂P
+  calc ε * ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω A 0) ∂P
       ≤ ε * ∫⁻ ω, (⨆ k : ℕ, (sampledClock A n k ω : ℝ≥0∞)) ∂P :=
         mul_le_mul_right (lintegral_mono (hittingAfter_zero_le_iSup_sampledClock n hn_pos)) ε
     _ = ε * ⨆ k : ℕ, ∫⁻ ω, (sampledClock A n k ω : ℝ≥0∞) ∂P := by
@@ -356,7 +356,7 @@ theorem isPositiveRecurrent_of_forall_mem_meanSetReturnTime_lt_top
   have : Countable S := countable_of_isIrreducible_count (κ := κ)
   have hA_meas : MeasurableSet A := hA.countable.measurableSet
   have hret_ae (a : S) (ha : a ∈ A) : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ,
-      hittingAfter (fun k ω ↦ ω k) A 1 ω ≠ ⊤ :=
+      Function.hittingAfter ω A 1 ≠ ⊤ :=
     ae_hittingAfter_one_ne_top_of_meanSetReturnTime_ne_top κ hA_meas (hret_lt a ha).ne
   have : Finite A := hA.to_subtype
   have : Nonempty A := hAne.to_subtype
@@ -364,18 +364,18 @@ theorem isPositiveRecurrent_of_forall_mem_meanSetReturnTime_lt_top
   let K : Kernel A A := κ.firstReturnKernel hA.countable
   have : IsMarkovKernel K := isMarkovKernel_firstReturnKernel κ hA.countable hret_ae
   have : K.IsIrreducible Measure.count := isIrreducible_firstReturnKernel κ hA.countable
-  obtain ⟨ν, ⟨hν_prob, hν_inv⟩, -⟩ := existsUnique_invariant_probabilityMeasure K
+  obtain ⟨ν, ⟨hν_prob, hν_inv⟩, -⟩ := existsUnique_invariant_probability K
   have : IsProbabilityMeasure ν := hν_prob
-  let μ : Measure S := Measure.sum fun a : A ↦ ν {a} • κ.excursionSetMeasure A a.1
+  let μ : Measure S := Measure.sum fun a : A ↦ ν {a} • κ.excursionSetMeasure A a.val
   have hμ_apply {C : Set S} (hC : MeasurableSet C) :
-      μ C = ∑ a : A, ν {a} * κ.excursionSetMeasure A a.1 C := by
+      μ C = ∑ a : A, ν {a} * κ.excursionSetMeasure A a.val C := by
     rw [Measure.sum_apply _ hC, tsum_fintype]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp
   have hμ_fin : IsFiniteMeasure μ := ⟨by
     rw [hμ_apply MeasurableSet.univ]
     refine ENNReal.sum_lt_top.mpr fun a _ ↦ ?_
-    rw [excursionSetMeasure_univ κ hA_meas a.1]
-    exact ENNReal.mul_lt_top (measure_lt_top ν {a}) (hret_lt a.1 a.2)⟩
+    rw [excursionSetMeasure_univ κ hA_meas a.val]
+    exact ENNReal.mul_lt_top (measure_lt_top ν {a}) (hret_lt a.val a.property)⟩
   have hμ_A : μ A = 1 := by
     rw [hμ_apply hA_meas]
     simp_rw [excursionSetMeasure_apply_self κ hA_meas (Subtype.coe_prop _), mul_one]
@@ -385,24 +385,25 @@ theorem isPositiveRecurrent_of_forall_mem_meanSetReturnTime_lt_top
     rw [Invariant]
     refine Measure.ext_of_singleton fun y ↦ ?_
     have hy := measurableSet_singleton y
-    have hbind : (κ ∘ₘ μ) {y} = ∑ a : A, ν {a} * (κ ∘ₘ κ.excursionSetMeasure A a.1) {y} := by
+    have hbind :
+        (κ ∘ₘ μ) {y} = ∑ a : A, ν {a} * (κ ∘ₘ κ.excursionSetMeasure A a.val) {y} := by
       rw [Measure.bind_apply hy κ.aemeasurable, lintegral_sum_measure, tsum_fintype]
       exact Finset.sum_congr rfl fun _ _ ↦ by
         rw [lintegral_smul_measure, smul_eq_mul, Measure.bind_apply hy κ.aemeasurable]
-    let νS : ℝ≥0∞ := ∑ a : A, ν {a} * Measure.dirac a.1 {y}
-    have hνS_eq : νS = ∑ a : A, ν {a} * κ.firstReturnMeasure A a.1 {y} := by
+    let νS : ℝ≥0∞ := ∑ a : A, ν {a} * Measure.dirac a.val {y}
+    have hνS_eq : νS = ∑ a : A, ν {a} * κ.firstReturnMeasure A a.val {y} := by
       by_cases hyA : y ∈ A
       · have hi := (invariant_iff_singleton.mp hν_inv) ⟨y, hyA⟩
         rw [tsum_fintype] at hi
         simp only [K, firstReturnKernel_apply_singleton] at hi
         rw [hi]
         refine (Finset.sum_eq_single ⟨y, hyA⟩ (fun a _ hne ↦ ?_) (by simp)).trans (by simp)
-        have hne' : a.1 ≠ y := mt (fun h ↦ Subtype.ext h) hne
+        have hne' : a.val ≠ y := mt (fun h ↦ Subtype.ext h) hne
         simp [Measure.dirac_apply' _ hy, hne']
-      · have h0 (a : A) : κ.firstReturnMeasure A a.1 {y} = 0 :=
+      · have h0 (a : A) : κ.firstReturnMeasure A a.val {y} = 0 :=
           measure_mono_null (Set.singleton_subset_iff.mpr hyA)
-            (firstReturnMeasure_compl κ hA_meas a.1)
-        have h1 (a : A) : a.1 ≠ y := fun h ↦ hyA (h ▸ a.2)
+            (firstReturnMeasure_compl κ hA_meas a.val)
+        have h1 (a : A) : a.val ≠ y := fun h ↦ hyA (h ▸ a.property)
         simp [νS, h0, Measure.dirac_apply' _ hy, h1]
     have htele : νS + (κ ∘ₘ μ) {y} = νS + μ {y} := by
       rw [hbind, hμ_apply hy]
@@ -410,7 +411,7 @@ theorem isPositiveRecurrent_of_forall_mem_meanSetReturnTime_lt_top
       simp only [νS, ← Finset.sum_add_distrib, ← mul_add]
       exact Finset.sum_congr rfl fun a _ ↦ congrArg (ν {a} * ·) <| by
         simpa only [add_apply] using congrArg (fun m : Measure S ↦ m {y})
-          (dirac_add_comp_excursionSetMeasure_eq κ hA_meas (hret_ae a.1 a.2))
+          (dirac_add_comp_excursionSetMeasure_eq κ hA_meas (hret_ae a.val a.property))
     exact (ENNReal.add_right_inj (ENNReal.sum_lt_top.mpr fun a _ ↦
       ENNReal.mul_lt_top (measure_lt_top ν {a}) (measure_lt_top _ _)).ne).mp htele
   have hμ_ne : μ Set.univ ≠ 0 := fun h0 ↦ by
@@ -419,7 +420,7 @@ theorem isPositiveRecurrent_of_forall_mem_meanSetReturnTime_lt_top
   have : IsProbabilityMeasure ((μ Set.univ)⁻¹ • μ) :=
     ⟨by rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel hμ_ne (measure_ne_top μ Set.univ)]⟩
   exact (show κ.Invariant ((μ Set.univ)⁻¹ • μ) by
-    rw [Invariant, Measure.comp_smul, hμ_inv.def]).isPositiveRecurrent_of_isIrreducible x₀
+    rw [Invariant, Measure.comp_smul, hμ_inv.def]).isPositiveRecurrent x₀
 
 /-- **State-dependent Foster positive recurrence theorem (extended nonnegative form):**
 for an irreducible Markov kernel `κ`, finite nonempty `A ⊆ S`, `0 < ε < ∞`, `n : S → ℕ` with
@@ -447,13 +448,10 @@ theorem existsUnique_invariant_probabilityMeasure_of_stateDependentFoster
     (hn_pos : ∀ x ∉ A, 0 < n x) (V : S → ℝ≥0∞)
     (hdrift : ∀ x ∉ A, ε * (n x : ℝ≥0∞) + ∫⁻ y, V y ∂((κ ^ n x) x) ≤ V x)
     (hbound : ∀ a ∈ A, κ.transitionOp V a ≠ ∞) :
-    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
-  obtain ⟨a, haA⟩ := hAne
-  have hpos := isPositiveRecurrent_of_stateDependentFoster κ A hA ⟨a, haA⟩ ε hε0 hε_top n hn_pos V
-    hdrift hbound a
-  exact ⟨κ.excursionProbMeasure a,
-    ⟨hpos.isProbabilityMeasure_excursionProbMeasure, hpos.invariant_excursionProbMeasure⟩,
-    fun π ⟨hprob, hinv⟩ ↦ by have := hprob; exact hinv.eq_excursionProbMeasure a⟩
+    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
+  let ⟨a, haA⟩ := hAne
+  (isPositiveRecurrent_of_stateDependentFoster κ A hA ⟨a, haA⟩ ε hε0 hε_top n hn_pos V
+    hdrift hbound a).existsUnique_invariant_probability
 
 omit κ [IsMarkovKernel κ] in
 private lemma lintegral_ofReal_countable_eq [Countable S] [MeasurableSingletonClass S]
@@ -505,13 +503,10 @@ theorem existsUnique_invariant_probabilityMeasure_of_stateDependentFoster_real
     (hdrift : ∀ x ∉ A, Summable (fun y ↦ ((κ ^ n x) x).real {y} * V y) ∧
       ε * (n x : ℝ) + ∑' y, ((κ ^ n x) x).real {y} * V y ≤ V x)
     (hbound : ∀ a ∈ A, Summable (fun y ↦ (κ a).real {y} * V y)) :
-    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
-  obtain ⟨a, haA⟩ := hAne
-  have hpos := isPositiveRecurrent_of_stateDependentFoster_real κ A hA ⟨a, haA⟩ ε hε n hn_pos V
-    hnonneg hdrift hbound a
-  exact ⟨κ.excursionProbMeasure a,
-    ⟨hpos.isProbabilityMeasure_excursionProbMeasure, hpos.invariant_excursionProbMeasure⟩,
-    fun π ⟨hprob, hinv⟩ ↦ by have := hprob; exact hinv.eq_excursionProbMeasure a⟩
+    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
+  let ⟨a, haA⟩ := hAne
+  (isPositiveRecurrent_of_stateDependentFoster_real κ A hA ⟨a, haA⟩ ε hε n hn_pos V
+    hnonneg hdrift hbound a).existsUnique_invariant_probability
 
 /-- **State-dependent Foster positive recurrence theorem (bounded-below real `tsum` form).** -/
 theorem isPositiveRecurrent_of_stateDependentFoster_bddBelow [MeasurableSingletonClass S]
@@ -580,57 +575,14 @@ theorem existsUnique_invariant_probabilityMeasure_of_stateDependentFoster_integr
     (hdrift : ∀ x ∉ A, Integrable V ((κ ^ n x) x) ∧
       ε * (n x : ℝ) + ∫ y, V y ∂((κ ^ n x) x) ≤ V x)
     (hbound : ∀ a ∈ A, Integrable V (κ a)) :
-    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π := by
-  obtain ⟨a, haA⟩ := hAne
-  have hpos := isPositiveRecurrent_of_stateDependentFoster_integral κ A hA ⟨a, haA⟩ ε hε n hn_pos
-    V hnonneg hdrift hbound a
-  exact ⟨κ.excursionProbMeasure a,
-    ⟨hpos.isProbabilityMeasure_excursionProbMeasure, hpos.invariant_excursionProbMeasure⟩,
-    fun π ⟨hprob, hinv⟩ ↦ by have := hprob; exact hinv.eq_excursionProbMeasure a⟩
+    ∃! π : Measure S, IsProbabilityMeasure π ∧ κ.Invariant π :=
+  let ⟨a, haA⟩ := hAne
+  (isPositiveRecurrent_of_stateDependentFoster_integral κ A hA ⟨a, haA⟩ ε hε n hn_pos
+    V hnonneg hdrift hbound a).existsUnique_invariant_probability
 
 end StateDependentFoster
 
-/-! ### 3. Closed-class positive recurrence transfer and transient nullity -/
-
-section SubtypeAndTransient
-
-variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
-  (κ : Kernel S S) [IsMarkovKernel κ]
-
-/-- Restriction of a Markov kernel to a closed measurable set preserves `meanReturnTime`. -/
-@[scoped simp, scoped grind =]
-theorem meanReturnTime_subtype_state_dependent_foster {s : Set S} (hs : MeasurableSet s)
-    [IsMarkovKernel (κ.subtype hs)] (x : s) :
-    (κ.subtype hs).meanReturnTime x = κ.meanReturnTime x.val := by
-  rw [meanReturnTime_def, meanReturnTime_def]
-  have hrec (t : WithTop ℕ) : ENat.toENNReal t = t.recTopCoe ⊤ (fun n ↦ (n : ℝ≥0∞)) := by
-    induction t using WithTop.recTopCoe <;> rfl
-  simp_rw [hrec]
-  have hpre : (Subtype.val ⁻¹' ({x.val} : Set S)) = ({x} : Set s) :=
-    Set.ext fun y ↦ by simp [Subtype.ext_iff]
-  have hl := lintegral_hittingAfter_markovChainLaw_subtype κ hs (Measure.dirac x)
-    (measurableSet_singleton x.val) 1
-  rwa [hpre, Measure.map_dirac (f := Subtype.val) x] at hl
-
-/-- Under any finite `κ`-invariant measure `π`, every transient state `y` has `π {y} = 0`. -/
-theorem Invariant.apply_singleton_eq_zero_of_isTransient {π : Measure S} [IsFiniteMeasure π]
-    (hπ : κ.Invariant π) {y : S} (hy : κ.IsTransient y) : π {y} = 0 := by
-  by_contra hne
-  have hdiag_lt : (∑' n : ℕ, (κ ^ n) y {y}) < ∞ :=
-    lt_top_iff_ne_top.mpr (mt isRecurrent_iff_tsum_eq_top.mpr (isTransient_iff.mp hy))
-  have hprob_le : markovChainLaw π κ {ω | hittingAfter (fun k ω ↦ ω k) {y} 0 ω ≠ ⊤} < ∞ :=
-    lt_of_le_of_lt (measure_mono (Set.subset_univ _)) (measure_lt_top (markovChainLaw π κ) _)
-  have hrhs_lt : (∑' n : ℕ, ((κ ^ n) ∘ₘ π) {y}) < ∞ := by
-    rw [tsum_pow_comp_apply_singleton κ π y]
-    exact ENNReal.mul_lt_top hprob_le hdiag_lt
-  have hconst : (∑' n : ℕ, ((κ ^ n) ∘ₘ π) {y}) = ∞ := by
-    simp_rw [hπ.pow_comp]
-    exact ENNReal.tsum_const_eq_top_of_ne_zero hne
-  exact hrhs_lt.ne hconst
-
-end SubtypeAndTransient
-
-/-! ### 4. `[Nontrivial]` infinite-state positive and sharpness witnesses -/
+/-! ### 3. `[Nontrivial]` infinite-state positive and sharpness witnesses -/
 
 section Witnesses
 

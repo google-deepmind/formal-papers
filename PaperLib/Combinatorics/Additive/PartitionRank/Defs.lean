@@ -62,6 +62,11 @@ fields:
 - `PaperLib.Function.IsDiagonalTensor`, `PaperLib.Function.IsSemiDiagonal`,
   `PaperLib.Function.IsDiagonalTensor.isSemiDiagonal`, `PaperLib.Function.diagWitness32`,
   `PaperLib.Function.singleDiagWitness32`, `PaperLib.Function.constOneWitness32`.
+
+## References
+
+* Ayşegül Kula, Mohamed Omar, Jonah Stockwell, Mckinley Xie, *Multiple Distance Ramsey Bounds
+  For Graphs in Euclidean Spaces*, arXiv:2608.05860 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,32 +82,32 @@ variable {ι : Type*} {X : ι → Type*}
 /-- Insert a single coordinate `xi : X i` at mode `i : ι` into a complementary tuple
 `xrest : (j : {j : ι // j ≠ i}) → X j.1` to form a full tuple `(j : ι) → X j`. -/
 noncomputable def insertCoord (i : ι) (xi : X i)
-    (xrest : (j : {j : ι // j ≠ i}) → X j.1) (j : ι) : X j := by
+    (xrest : (j : {j : ι // j ≠ i}) → X j.val) (j : ι) : X j := by
   classical
   exact if h : j = i then h ▸ xi else xrest ⟨j, h⟩
 
 @[simp, grind =]
-theorem insertCoord_self (i : ι) (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.1) :
+theorem insertCoord_self (i : ι) (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.val) :
     insertCoord i xi xrest i = xi := by
   classical
   simp [insertCoord]
 
 @[simp, grind =]
-theorem insertCoord_of_ne (i : ι) (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.1)
+theorem insertCoord_of_ne (i : ι) (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.val)
     {j : ι} (h : j ≠ i) :
     insertCoord i xi xrest j = xrest ⟨j, h⟩ := by
   classical
   simp [insertCoord, h]
 
-theorem restrict_insertCoord (i : ι) (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.1) :
-    (fun j : {j : ι // j ≠ i} ↦ insertCoord i xi xrest j.1) = xrest := by
+theorem restrict_insertCoord (i : ι) (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.val) :
+    (fun j : {j : ι // j ≠ i} ↦ insertCoord i xi xrest j.val) = xrest := by
   ext ⟨j, hj⟩
   simp [hj]
 
 /-- Inserting `x i` into the restriction of `x` away from `i` recovers `x`. -/
 @[simp]
 theorem insertCoord_restrict_self (i : ι) (x : (j : ι) → X j) :
-    insertCoord i (x i) (fun j ↦ x j.1) = x := by
+    insertCoord i (x i) (fun j ↦ x j.val) = x := by
   ext j
   by_cases h : j = i
   · subst h; simp
@@ -111,7 +116,7 @@ theorem insertCoord_restrict_self (i : ι) (x : (j : ι) → X j) :
 /-- Under `[DecidableEq ι]`, `Function.update x i xi` coincides with `insertCoord` applied to the
 restriction of `x` away from `i`. -/
 theorem update_eq_insertCoord [DecidableEq ι] (x : (j : ι) → X j) (i : ι) (xi : X i) :
-    Function.update x i xi = insertCoord i xi (fun j ↦ x j.1) := by
+    Function.update x i xi = insertCoord i xi (fun j ↦ x j.val) := by
   ext j
   by_cases h : j = i
   · subst h
@@ -130,20 +135,20 @@ variable {ι : Type*} {X : ι → Type*} {R : Type*} [CommSemiring R]
 `x i` times a function of the remaining coordinates `fun j : {j : ι // j ≠ i} ↦ x j.1`. -/
 @[expose]
 def IsModeSlice (i : ι) (T : ((j : ι) → X j) → R) : Prop :=
-  ∃ (f : X i → R) (g : ((j : {j : ι // j ≠ i}) → X j.1) → R),
-    ∀ x, T x = f (x i) * g (fun j ↦ x j.1)
+  ∃ (f : X i → R) (g : ((j : {j : ι // j ≠ i}) → X j.val) → R),
+    ∀ x, T x = f (x i) * g (fun j ↦ x j.val)
 
 theorem isModeSlice_def (i : ι) (T : ((j : ι) → X j) → R) :
     IsModeSlice i T =
-      ∃ (f : X i → R) (g : ((j : {j : ι // j ≠ i}) → X j.1) → R),
-        ∀ x, T x = f (x i) * g (fun j ↦ x j.1) :=
+      ∃ (f : X i → R) (g : ((j : {j : ι // j ≠ i}) → X j.val) → R),
+        ∀ x, T x = f (x i) * g (fun j ↦ x j.val) :=
   rfl
 
 @[grind =]
 theorem isModeSlice_iff {i : ι} {T : ((j : ι) → X j) → R} :
     IsModeSlice i T ↔
-      ∃ (f : X i → R) (g : ((j : {j : ι // j ≠ i}) → X j.1) → R),
-        ∀ x, T x = f (x i) * g (fun j ↦ x j.1) :=
+      ∃ (f : X i → R) (g : ((j : {j : ι // j ≠ i}) → X j.val) → R),
+        ∀ x, T x = f (x i) * g (fun j ↦ x j.val) :=
   Iff.rfl
 
 /-- An array tensor `T : ((j : ι) → X j) → R` is a *slice* if it is a mode-`i` slice for some mode
@@ -256,7 +261,7 @@ theorem IsModeSlice.comp {Y : ι → Type*} {i : ι} {T : ((j : ι) → X j) →
     (h : IsModeSlice i T) (φ : (j : ι) → Y j → X j) :
     IsModeSlice i (fun y ↦ T (fun j ↦ φ j (y j))) := by
   rcases h with ⟨f, g, hfg⟩
-  exact ⟨fun yi ↦ f (φ i yi), fun yrest ↦ g (fun j ↦ φ j.1 (yrest j)), fun y ↦ hfg _⟩
+  exact ⟨fun yi ↦ f (φ i yi), fun yrest ↦ g (fun j ↦ φ j.val (yrest j)), fun y ↦ hfg _⟩
 
 /-- Precomposition with coordinate maps preserves `IsSlice`. -/
 theorem IsSlice.comp {Y : ι → Type*} {T : ((j : ι) → X j) → R}
@@ -291,13 +296,13 @@ theorem exists_hasSliceRankLe (T : ((j : ι) → X j) → R) : ∃ r, HasSliceRa
   have hE : ∀ y : (j : ι) → X j, HasSliceRankLe (E y) 1 := by
     intro y
     refine IsModeSlice.hasSliceRankLe_one (i := i₀) ⟨fun u ↦ if u = y i₀ then T y else 0,
-      fun w ↦ if w = (fun j : {j : ι // j ≠ i₀} ↦ y j.1) then 1 else 0, fun x ↦ ?_⟩
+      fun w ↦ if w = (fun j : {j : ι // j ≠ i₀} ↦ y j.val) then 1 else 0, fun x ↦ ?_⟩
     by_cases hxy : x = y
     · subst hxy; simp [E]
     · simp only [E, hxy, ↓reduceIte]
       by_cases hxi : x i₀ = y i₀
-      · have hw : (fun j : {j : ι // j ≠ i₀} ↦ x j.1) ≠
-            (fun j : {j : ι // j ≠ i₀} ↦ y j.1) := by
+      · have hw : (fun j : {j : ι // j ≠ i₀} ↦ x j.val) ≠
+            (fun j : {j : ι // j ≠ i₀} ↦ y j.val) := by
           intro hEq
           apply hxy
           ext j
@@ -377,14 +382,14 @@ functions `F q : ((j : {j : ι // Quotient.mk π j = q}) → X j.1) → R`. -/
 @[expose]
 def IsPartitionRankOneWRT (π : Setoid ι) (T : ((j : ι) → X j) → R) : Prop :=
   have : Fintype (Quotient π) := Fintype.ofFinite (Quotient π)
-  π ≠ ⊤ ∧ ∃ F : (q : Quotient π) → ((j : {j : ι // Quotient.mk π j = q}) → X j.1) → R,
-    ∀ x, T x = ∏ q : Quotient π, F q (fun j ↦ x j.1)
+  π ≠ ⊤ ∧ ∃ F : (q : Quotient π) → ((j : {j : ι // Quotient.mk π j = q}) → X j.val) → R,
+    ∀ x, T x = ∏ q : Quotient π, F q (fun j ↦ x j.val)
 
 theorem isPartitionRankOneWRT_def (π : Setoid ι) (T : ((j : ι) → X j) → R) :
     IsPartitionRankOneWRT π T =
       (have : Fintype (Quotient π) := Fintype.ofFinite (Quotient π)
-      π ≠ ⊤ ∧ ∃ F : (q : Quotient π) → ((j : {j : ι // Quotient.mk π j = q}) → X j.1) → R,
-        ∀ x, T x = ∏ q : Quotient π, F q (fun j ↦ x j.1)) :=
+      π ≠ ⊤ ∧ ∃ F : (q : Quotient π) → ((j : {j : ι // Quotient.mk π j = q}) → X j.val) → R,
+        ∀ x, T x = ∏ q : Quotient π, F q (fun j ↦ x j.val)) :=
   rfl
 
 /-- An array tensor `T` is *partition-rank-one* if it is partition-rank-one with respect to some
@@ -408,8 +413,8 @@ holds if and only if there exists a subset `A : Set ι` with both `A` and `Aᶜ`
 theorem isPartitionRankOne_iff_bipartition {T : ((j : ι) → X j) → R} :
     IsPartitionRankOne T ↔
       ∃ A : Set ι, A.Nonempty ∧ Aᶜ.Nonempty ∧
-        ∃ (f : ((j : A) → X j.1) → R) (g : ((j : ↑Aᶜ) → X j.1) → R),
-          ∀ x, T x = f (fun j ↦ x j.1) * g (fun j ↦ x j.1) := by
+        ∃ (f : ((j : A) → X j.val) → R) (g : ((j : ↑Aᶜ) → X j.val) → R),
+          ∀ x, T x = f (fun j ↦ x j.val) * g (fun j ↦ x j.val) := by
   classical
   constructor
   · rintro ⟨π, hπ, F, hT⟩
@@ -422,14 +427,14 @@ theorem isPartitionRankOne_iff_bipartition {T : ((j : ι) → X j) → R} :
     let A : Set ι := {j : ι | Quotient.mk π j = q₀}
     have hA : A.Nonempty := ⟨i₁, rfl⟩
     have hAc : Aᶜ.Nonempty := ⟨i₂, fun hEq ↦ hi₁₂ (Quotient.exact hEq.symm)⟩
-    let f : ((j : A) → X j.1) → R := fun y ↦ F q₀ (fun j ↦ y ⟨j.1, j.2⟩)
-    let g : ((j : ↑Aᶜ) → X j.1) → R := fun z ↦
+    let f : ((j : A) → X j.val) → R := fun y ↦ F q₀ (fun j ↦ y ⟨j.val, j.property⟩)
+    let g : ((j : ↑Aᶜ) → X j.val) → R := fun z ↦
       ∏ q ∈ (Finset.univ : Finset (Quotient π)).erase q₀,
         if hq : q = q₀ then 1
-        else F q (fun j ↦ z ⟨j.1, fun hmem ↦ hq (j.2.symm.trans hmem)⟩)
+        else F q (fun j ↦ z ⟨j.val, fun hmem ↦ hq (j.property.symm.trans hmem)⟩)
     refine ⟨A, hA, hAc, f, g, fun x ↦ ?_⟩
     have hprod := (Finset.mul_prod_erase (Finset.univ : Finset (Quotient π))
-      (fun q ↦ F q (fun j ↦ x j.1)) (Finset.mem_univ q₀)).symm
+      (fun q ↦ F q (fun j ↦ x j.val)) (Finset.mem_univ q₀)).symm
     have hSub : (Finset.univ : Finset (Quotient π)) =
         @Finset.univ (Quotient π) (Fintype.ofFinite (Quotient π)) := by congr 1
     rw [hT x, ← hSub, hprod]
@@ -466,12 +471,12 @@ theorem isPartitionRankOne_iff_bipartition {T : ((j : ι) → X j) → R} :
       by_cases hj : j ∈ A
       · exact Or.inl (hmkA hj)
       · exact Or.inr (hmkAc hj)
-    let F : (q : Quotient π) → ((j : {j : ι // Quotient.mk π j = q}) → X j.1) → R :=
+    let F : (q : Quotient π) → ((j : {j : ι // Quotient.mk π j = q}) → X j.val) → R :=
       fun q y ↦
         if h₁ : q = q₁ then
-          f (fun j : A ↦ y ⟨j.1, (hmkA j.2).trans h₁.symm⟩)
+          f (fun j : A ↦ y ⟨j.val, (hmkA j.property).trans h₁.symm⟩)
         else if h₂ : q = q₂ then
-          g (fun j : ↑Aᶜ ↦ y ⟨j.1, (hmkAc j.2).trans h₂.symm⟩)
+          g (fun j : ↑Aᶜ ↦ y ⟨j.val, (hmkAc j.property).trans h₂.symm⟩)
         else 1
     refine ⟨π, hπ, F, fun x ↦ ?_⟩
     have hSub : @Finset.univ (Quotient π) (Fintype.ofFinite (Quotient π)) = {q₁, q₂} := by
@@ -480,10 +485,10 @@ theorem isPartitionRankOne_iff_bipartition {T : ((j : ι) → X j) → R} :
     symm
     calc
       @Finset.prod (Quotient π) R _ (@Finset.univ (Quotient π) (Fintype.ofFinite (Quotient π)))
-          (fun q ↦ F q (fun j ↦ x j.1))
-        = F q₁ (fun j ↦ x j.1) * F q₂ (fun j ↦ x j.1) := by
+          (fun q ↦ F q (fun j ↦ x j.val))
+        = F q₁ (fun j ↦ x j.val) * F q₂ (fun j ↦ x j.val) := by
             rw [hSub, Finset.prod_pair hq₁₂]
-      _ = f (fun j ↦ x j.1) * g (fun j ↦ x j.1) := by
+      _ = f (fun j ↦ x j.val) * g (fun j ↦ x j.val) := by
             simp [F, hq₁₂.symm]
 
 /-- When `Fintype.card ι < 2`, no tensor is partition-rank-one. -/
@@ -595,7 +600,7 @@ theorem IsPartitionRankOne.comp {Y : ι → Type*} {T : ((j : ι) → X j) → R
     IsPartitionRankOne (fun y ↦ T (fun j ↦ φ j (y j))) := by
   rw [isPartitionRankOne_iff_bipartition] at h ⊢
   rcases h with ⟨A, hA, hAc, f, g, hfg⟩
-  exact ⟨A, hA, hAc, fun y ↦ f (fun j ↦ φ j.1 (y j)), fun z ↦ g (fun j ↦ φ j.1 (z j)),
+  exact ⟨A, hA, hAc, fun y ↦ f (fun j ↦ φ j.val (y j)), fun z ↦ g (fun j ↦ φ j.val (z j)),
     fun y ↦ hfg _⟩
 
 /-- Precomposition with coordinate maps preserves `HasPartitionRankLe`. -/
@@ -615,7 +620,7 @@ theorem IsModeSlice.isPartitionRankOne {i : ι} {T : ((j : ι) → X j) → R}
   have hne : ∃ j : ι, j ≠ i := Fintype.exists_ne_of_one_lt_card (by omega) i
   rcases hne with ⟨j₀, hj₀⟩
   refine ⟨{i}, ⟨i, rfl⟩, ⟨j₀, hj₀⟩, fun y ↦ f (y ⟨i, rfl⟩),
-    fun z ↦ g (fun j ↦ z ⟨j.1, j.2⟩), fun x ↦ hfg x⟩
+    fun z ↦ g (fun j ↦ z ⟨j.val, j.property⟩), fun x ↦ hfg x⟩
 
 /-- When `2 ≤ Fintype.card ι`, every slice is partition-rank-one. -/
 theorem IsSlice.isPartitionRankOne {T : ((j : ι) → X j) → R}
@@ -734,7 +739,7 @@ variable {ι : Type*} {X : ι → Type*} {R : Type*}
 /-- The *mode-`i` flattening matrix* of `T : ((j : ι) → X j) → R`, with rows indexed by `X i` and
 columns indexed by `(j : {j : ι // j ≠ i}) → X j.1`. -/
 noncomputable def flatteningMatrix (i : ι) (T : ((j : ι) → X j) → R) :
-    Matrix (X i) ((j : {j : ι // j ≠ i}) → X j.1) R :=
+    Matrix (X i) ((j : {j : ι // j ≠ i}) → X j.val) R :=
   Matrix.of fun xi xrest ↦ T (insertCoord i xi xrest)
 
 theorem flatteningMatrix_def (i : ι) (T : ((j : ι) → X j) → R) :
@@ -743,22 +748,22 @@ theorem flatteningMatrix_def (i : ι) (T : ((j : ι) → X j) → R) :
 
 @[simp, grind =]
 theorem flatteningMatrix_apply (i : ι) (T : ((j : ι) → X j) → R)
-    (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.1) :
+    (xi : X i) (xrest : (j : {j : ι // j ≠ i}) → X j.val) :
     flatteningMatrix i T xi xrest = T (insertCoord i xi xrest) := by
   rfl
 
 /-- The *mode-`i` coordinate fiber* (or coordinate line) of `T` through a base tuple `a`, sending
 `b : X i` to `T (insertCoord i b (fun j ↦ a j.1))`. -/
 noncomputable def coordLine (T : ((j : ι) → X j) → R) (i : ι) (a : (j : ι) → X j) : X i → R :=
-  fun b ↦ T (insertCoord i b (fun j ↦ a j.1))
+  fun b ↦ T (insertCoord i b (fun j ↦ a j.val))
 
 theorem coordLine_def (T : ((j : ι) → X j) → R) (i : ι) (a : (j : ι) → X j) :
-    coordLine T i a = fun b ↦ T (insertCoord i b (fun j ↦ a j.1)) := by
+    coordLine T i a = fun b ↦ T (insertCoord i b (fun j ↦ a j.val)) := by
   rfl
 
 @[grind =]
 theorem coordLine_apply (T : ((j : ι) → X j) → R) (i : ι) (a : (j : ι) → X j) (b : X i) :
-    coordLine T i a b = T (insertCoord i b (fun j ↦ a j.1)) := by
+    coordLine T i a b = T (insertCoord i b (fun j ↦ a j.val)) := by
   rfl
 
 /-- Evaluating the mode-`i` coordinate line through `a` at `a i` recovers `T a`. -/
@@ -785,12 +790,12 @@ variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ j, Fintype (X j)]
 /-- The *mode-`i` flattening rank* of an array tensor `T : ((j : ι) → X j) → F` over a field `F`,
 defined as the matrix rank `(flatteningMatrix i T).rank`. -/
 noncomputable def modeFlatteningRank (i : ι) (T : ((j : ι) → X j) → F) : ℕ :=
-  have : Fintype ((j : {j : ι // j ≠ i}) → X j.1) := Fintype.ofFinite _
+  have : Fintype ((j : {j : ι // j ≠ i}) → X j.val) := Fintype.ofFinite _
   (flatteningMatrix i T).rank
 
 theorem modeFlatteningRank_def (i : ι) (T : ((j : ι) → X j) → F) :
     modeFlatteningRank i T =
-      (have : Fintype ((j : {j : ι // j ≠ i}) → X j.1) := Fintype.ofFinite _
+      (have : Fintype ((j : {j : ι // j ≠ i}) → X j.val) := Fintype.ofFinite _
       (flatteningMatrix i T).rank) := by
   rfl
 
@@ -799,10 +804,10 @@ mode-`i` coordinate lines `coordLine T i a`. -/
 theorem modeFlatteningRank_eq_finrank_span_coordLine (i : ι) (T : ((j : ι) → X j) → F) :
     modeFlatteningRank i T =
       Module.finrank F (Submodule.span F (Set.range (coordLine T i))) := by
-  let _ : Fintype ((j : {j : ι // j ≠ i}) → X j.1) := Fintype.ofFinite _
+  let _ : Fintype ((j : {j : ι // j ≠ i}) → X j.val) := Fintype.ofFinite _
   have hrank : modeFlatteningRank i T =
       Module.finrank F (Submodule.span F (Set.range (flatteningMatrix i T).col)) := by
-    rw [modeFlatteningRank_def, Matrix.rank_eq_finrank_span_cols]
+    rw [modeFlatteningRank_def, Matrix.finrank_span_range_col]
   rw [hrank]
   rcases isEmpty_or_nonempty (X i) with hEmp | hNe
   · have htop : Module.finrank F (X i → F) = 0 := by
@@ -820,7 +825,7 @@ theorem modeFlatteningRank_eq_finrank_span_coordLine (i : ι) (T : ((j : ι) →
         ext b
         simp [coordLine, Matrix.col, restrict_insertCoord]
       · rintro ⟨a, rfl⟩
-        refine ⟨fun j ↦ a j.1, ?_⟩
+        refine ⟨fun j ↦ a j.val, ?_⟩
         ext b
         simp [coordLine, Matrix.col]
     rw [hrange]
@@ -830,22 +835,22 @@ theorem modeFlatteningRank_eq_finrank_span_coordLine (i : ι) (T : ((j : ι) →
 slices `f s (x i) * g s (fun j ↦ x j.1)`. -/
 theorem modeFlatteningRank_le_iff_exists_sum_mul (i : ι) (T : ((j : ι) → X j) → F) (r : ℕ) :
     modeFlatteningRank i T ≤ r ↔
-      ∃ (m : ℕ) (f : Fin m → X i → F) (g : Fin m → ((j : {j : ι // j ≠ i}) → X j.1) → F),
-        m ≤ r ∧ ∀ x, T x = ∑ s : Fin m, f s (x i) * g s (fun j ↦ x j.1) := by
-  let _ : Fintype ((j : {j : ι // j ≠ i}) → X j.1) := Fintype.ofFinite _
+      ∃ (m : ℕ) (f : Fin m → X i → F) (g : Fin m → ((j : {j : ι // j ≠ i}) → X j.val) → F),
+        m ≤ r ∧ ∀ x, T x = ∑ s : Fin m, f s (x i) * g s (fun j ↦ x j.val) := by
+  let _ : Fintype ((j : {j : ι // j ≠ i}) → X j.val) := Fintype.ofFinite _
   let W : Submodule F (X i → F) := Submodule.span F (Set.range (flatteningMatrix i T).col)
   have hrank : modeFlatteningRank i T = Module.finrank F W := by
-    rw [modeFlatteningRank_def, Matrix.rank_eq_finrank_span_cols]
+    rw [modeFlatteningRank_def, Matrix.finrank_span_range_col]
   constructor
   · intro hle
     rw [hrank] at hle
     let b : Module.Basis (Fin (Module.finrank F W)) F W := Module.finBasis F W
     let f : Fin (Module.finrank F W) → X i → F := fun s ↦ (b s : X i → F)
-    let g : Fin (Module.finrank F W) → ((j : {j : ι // j ≠ i}) → X j.1) → F :=
+    let g : Fin (Module.finrank F W) → ((j : {j : ι // j ≠ i}) → X j.val) → F :=
       fun s xrest ↦ b.repr ⟨(flatteningMatrix i T).col xrest, Submodule.subset_span ⟨xrest, rfl⟩⟩ s
     refine ⟨Module.finrank F W, f, g, hle, fun x ↦ ?_⟩
-    let c : W := ⟨(flatteningMatrix i T).col (fun j ↦ x j.1),
-      Submodule.subset_span ⟨fun j ↦ x j.1, rfl⟩⟩
+    let c : W := ⟨(flatteningMatrix i T).col (fun j ↦ x j.val),
+      Submodule.subset_span ⟨fun j ↦ x j.val, rfl⟩⟩
     have hrepr := congr_arg (fun w : W ↦ (w : X i → F) (x i)) (b.sum_repr c).symm
     have hcx : (c : X i → F) (x i) = T x := by simp [c, Matrix.col]
     rw [← hcx, hrepr, Submodule.coe_sum, Finset.sum_apply]
@@ -920,7 +925,7 @@ theorem modeFlatteningRank_comp_le {Y : ι → Type*} [∀ j, Fintype (Y j)]
   obtain ⟨m, f, g, hm, hT⟩ :=
     (modeFlatteningRank_le_iff_exists_sum_mul i T (modeFlatteningRank i T)).mp le_rfl
   rw [modeFlatteningRank_le_iff_exists_sum_mul]
-  exact ⟨m, fun s yi ↦ f s (φ i yi), fun s yrest ↦ g s (fun j ↦ φ j.1 (yrest j)), hm,
+  exact ⟨m, fun s yi ↦ f s (φ i yi), fun s yrest ↦ g s (fun j ↦ φ j.val (yrest j)), hm,
     fun y ↦ hT (fun j ↦ φ j (y j))⟩
 
 /-- For every mode `i : ι`, `sliceRank T ≤ modeFlatteningRank i T`. -/
@@ -928,7 +933,7 @@ theorem sliceRank_le_modeFlatteningRank (i : ι) (T : ((j : ι) → X j) → F) 
     sliceRank T ≤ modeFlatteningRank i T := by
   obtain ⟨m, f, g, hm, hT⟩ :=
     (modeFlatteningRank_le_iff_exists_sum_mul i T (modeFlatteningRank i T)).mp le_rfl
-  refine HasSliceRankLe.sliceRank_le ⟨m, fun s x ↦ f s (x i) * g s (fun j ↦ x j.1), hm,
+  refine HasSliceRankLe.sliceRank_le ⟨m, fun s x ↦ f s (x i) * g s (fun j ↦ x j.val), hm,
     fun s ↦ ⟨i, f s, g s, fun _ ↦ rfl⟩, ?_⟩
   ext x
   simp [hT x]
@@ -1160,7 +1165,7 @@ private theorem isSlice_of_isPartitionRankOne_fin3 {B R : Type*} [CommSemiring R
     · exfalso; fin_cases a <;> contradiction
   rcases hsing with ⟨i, hi⟩ | ⟨i, hi⟩
   · refine ⟨i, fun u ↦ f (fun _ ↦ u),
-      fun w ↦ g (fun j ↦ w ⟨j.1, fun hji ↦ j.2 ((hi j.1).mpr hji)⟩), fun x ↦ ?_⟩
+      fun w ↦ g (fun j ↦ w ⟨j.val, fun hji ↦ j.property ((hi j.val).mpr hji)⟩), fun x ↦ ?_⟩
     rw [hfg x]
     congr 1
     congr 1
@@ -1168,7 +1173,7 @@ private theorem isSlice_of_isPartitionRankOne_fin3 {B R : Type*} [CommSemiring R
     change x j = x i
     rw [(hi j).mp hj]
   · refine ⟨i, fun u ↦ g (fun _ ↦ u),
-      fun w ↦ f (fun j ↦ w ⟨j.1, fun hji ↦ ((hi j.1).mpr hji) j.2⟩), fun x ↦ ?_⟩
+      fun w ↦ f (fun j ↦ w ⟨j.val, fun hji ↦ ((hi j.val).mpr hji) j.property⟩), fun x ↦ ?_⟩
     rw [hfg x, mul_comm]
     congr 1
     congr 1

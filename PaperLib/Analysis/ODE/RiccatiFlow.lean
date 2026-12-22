@@ -38,6 +38,12 @@ regimes.
   - `ODE.riccatiWZeroSol`, `ODE.hasDerivAt_riccatiWZeroSol`,
     `ODE.eventually_riccatiWIter_zero_pos`, `ODE.tendsto_riccatiWIter_zero`: global rational
     solution and $O(1/N)$ convergence in the balanced regime $\mu = 0$.
+
+## References
+
+* Francesca Romana Crucinio, Sahani Pathiraja, *Preservation of Log-Concavity and Convergence of
+  Wasserstein-Fisher-Rao Gradient Flows*, arXiv:2609.18118 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

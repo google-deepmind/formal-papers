@@ -46,6 +46,12 @@ simple-pole Wick moment identities.
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,13 +96,13 @@ private lemma integral_mulVec_det {d : ℕ} {E : Type*} [NormedAddCommGroup E] [
     {A : Matrix (Fin d) (Fin d) ℝ} (hA : IsUnit A.det) {s : Set (Fin d → ℝ)} (hs : MeasurableSet s)
     (g : (Fin d → ℝ) → E) :
     ∫ x in (fun y ↦ A.mulVec y) '' s, g x = ∫ y in s, |A.det| • g (A.mulVec y) := by
-  let L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := (Matrix.toLin' A).toContinuousLinearMap
+  let L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := A.mulVecLin.toContinuousLinearMap
   have hinj : Set.InjOn L s := fun x _ y _ hxy ↦ by
     have hmul : A.mulVec (x - y) = 0 := by simpa [L, Matrix.mulVec_sub, sub_eq_zero] using hxy
     have hinv : A⁻¹.mulVec (A.mulVec (x - y)) = 0 := by rw [hmul, Matrix.mulVec_zero]
     rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul A hA, Matrix.one_mulVec] at hinv
     exact sub_eq_zero.mp hinv
-  have hdet : L.det = A.det := LinearMap.det_toLin' A
+  have hdet : L.det = A.det := Matrix.det_mulVecLin A
   change ∫ x in L '' s, g x = _
   rw [integral_image_eq_integral_abs_det_fderiv_smul volume hs
     (fun _ _ ↦ L.hasFDerivAt.hasFDerivWithinAt) hinj g, hdet]; rfl
@@ -742,7 +748,7 @@ private lemma count_to_monomial {d : ℕ} {C : Finset (Fin d)} (L : List (Fin d)
   | nil => exact ⟨0, fun _ ↦ by simp⟩
   | cons a tl ih =>
     obtain ⟨m, hm⟩ := ih; refine ⟨m + Finsupp.single a 1, fun s ↦ ?_⟩
-    simp only [List.map_cons, List.prod_cons, norm_mul, hm s, Finsupp.add_apply, pow_add,
+    simp only [List.map_cons, List.prod_cons, norm_mul, hm s, add_apply, pow_add,
       Finset.prod_mul_distrib]
     rw [mul_comm ‖Complex.poleShift C s a‖]; congr 1; rw [Finset.prod_eq_single a]; · simp
     · intro j _ hj; simp [hj.symm]
@@ -815,7 +821,7 @@ theorem integrable_prod_norm_poleShift_pow_mul_exp {d : ℕ} {H : Matrix (Fin d)
       (by fun_prop) (Eventually.of_forall fun t ↦ ?_)
     rw [Real.norm_of_nonneg (mul_nonneg (pow_nonneg (by positivity) n) (Real.exp_pos _).le)]
     have hpow : (|t| + 1) ^ n ≤ Real.exp ((n : ℝ) * |t|) := by
-      rw [Real.exp_nat_mul]
+      rw [Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp |t|]) n
     have hsq : ((n : ℝ) ^ 2 / c + -(c / 4) * t ^ 2) - ((n : ℝ) * |t| + -(c / 2) * t ^ 2) =
         (c / 2 * |t| - (n : ℝ)) ^ 2 / c := by
@@ -894,7 +900,7 @@ private lemma sum_coe_dot_ind {d : ℕ} (C : Finset (Fin d)) (u : C → ℝ) :
     ∑ j : C, u j = dotProduct (padC C u) (fun j ↦ if j ∈ C then 1 else 0) := by
   simp only [dotProduct, padC]
   rw [← Finset.sum_subset (Finset.subset_univ C), ← Finset.sum_coe_sort C]
-  · exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
+  · exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
   · intro j _ hj; simp [hj]
 
 private lemma kernP_exp_eq {d : ℕ} {H : Matrix (Fin d) (Fin d) ℝ} (hH : H.PosDef)
@@ -998,9 +1004,9 @@ private lemma integral_kernP {d : ℕ} {H : Matrix (Fin d) (Fin d) ℝ} (hH : H.
       dotProduct u ((H⁻¹.submatrix Subtype.val Subtype.val).mulVec u) := by
     simp only [dotProduct, Matrix.mulVec, padC]
     rw [← Finset.sum_subset (Finset.subset_univ C), ← Finset.sum_coe_sort C]
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_; simp only [j.2, ↓reduceDIte]; congr 1
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_; simp only [j.property, ↓reduceDIte]; congr 1
       rw [← Finset.sum_subset (Finset.subset_univ C), ← Finset.sum_coe_sort C]
-      · exact Finset.sum_congr rfl fun k _ ↦ by simp [k.2, Matrix.submatrix_apply]
+      · exact Finset.sum_congr rfl fun k _ ↦ by simp [k.property, Matrix.submatrix_apply]
       · intro k _ hk; simp [hk]
     · intro j _ hj; simp [hj]
   rw [hv_expand, hsub]; ring
@@ -1212,11 +1218,11 @@ private lemma wickList_main {d : ℕ} {H : Matrix (Fin d) (Fin d) ℝ}
       show Complex.I ^ Fintype.card C = ∏ _ : C, Complex.I by simp, ← Finset.prod_div_distrib]
     simp_rw [laplace_pole1]; rw [hμpi, ← integral_fintype_prod_eq_prod]
     refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-    change (∏ i : C, Complex.exp (Complex.I * ((s i.1 : ℂ) + Complex.I) * (u i : ℂ))) =
+    change (∏ i : C, Complex.exp (Complex.I * ((s i.val : ℂ) + Complex.I) * (u i : ℂ))) =
       Complex.exp (Complex.I * ∑ j : Fin d, (padC C u j : ℂ) * Complex.poleShift C s j)
     rw [← Complex.exp_sum]; congr 1
     rw [Finset.mul_sum, ← Finset.sum_subset (Finset.subset_univ C), ← Finset.sum_coe_sort C]
-    · exact Finset.sum_congr rfl fun j _ ↦ by simp [padC, Complex.poleShift_apply, j.2]; ring
+    · exact Finset.sum_congr rfl fun j _ ↦ by simp [padC, Complex.poleShift_apply, j.property]; ring
     · intro j _ hj; simp [padC, hj]
   have hF_int : Integrable (Function.uncurry (jointK H C L)) (volume.prod μC) := by
     obtain ⟨m, hm⟩ := count_to_monomial (C := C) L

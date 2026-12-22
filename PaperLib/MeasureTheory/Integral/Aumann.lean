@@ -67,6 +67,11 @@ is the set of Bochner integrals of all integrable selections of $F$.
   `MeasureTheory.aumannIntegral_dirac_pair_zero_one`,
   `MeasureTheory.not_convex_aumannIntegral_dirac_pair_zero_one`,
   `MeasureTheory.intervalAumannIntegral_Ioo_same`.
+
+## References
+
+* Gabriel Santana, Maira Valera-López, *Harmonically $m$-convex set-valued function*,
+  arXiv:2201.07380 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

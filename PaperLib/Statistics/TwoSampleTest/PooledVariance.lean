@@ -26,6 +26,12 @@ two-sided Student-$t$ $p$-values and null calibration, and concrete witnesses on
   `ProbabilityTheory.twoSampleTStatistic_fin3_equal_variance_transitivity_witness`,
   `ProbabilityTheory.exists_eq_twoSampleTStatistic_ne_mean`,
   `ProbabilityTheory.twoSampleTStatistic_fin2_pvalue_witness`.
+
+## References
+
+* Diego A. Tejada-Arango, German Morales-Espana, Juha Kiviluoma, *Debunking the Speed-Fidelity
+  Trade-Off: Speeding-up Large-Scale Energy Models while Keeping Fidelity*, arXiv:2407.05451
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

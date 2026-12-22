@@ -39,6 +39,12 @@ compact, and constructs non-degenerate concrete witnesses on $\mathcal{B}(\mathb
   `VonNeumannAlgebra.not_rankOneStateZero_le_trStateTwo`,
   `VonNeumannAlgebra.isCompact_toWeakSpace_Icc_trStateTwo`: non-degenerate concrete witnesses on
   $\top \subseteq \mathcal{B}(\mathbb{C}^2)$.
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Collective order boundedness of
+  sets of operators between ordered vector spaces*, arXiv:2410.17030 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -56,12 +62,12 @@ private lemma weakSpace_le_induced_of_dual_factor
     TopologicalSpace.induced ι inferInstance ≤
       (inferInstance : TopologicalSpace (WeakSpace ℝ E)) := by
   rw [← continuous_id_iff_le]
-  refine @WeakBilin.continuous_of_continuous_eval (WeakSpace ℝ E) ℝ E (StrongDual ℝ E)
-    _ _ _ _ _ _ (topDualPairing ℝ E).flip (TopologicalSpace.induced ι inferInstance)
-    (fun y : WeakSpace ℝ E ↦ y) fun Φ ↦ ?_
+  refine @WeakSpace.continuous_of_continuous_eval (WeakSpace ℝ E) ℝ E _ _ _ _ _ _ _
+    (TopologicalSpace.induced ι inferInstance) (fun y : WeakSpace ℝ E ↦ y) fun Φ ↦ ?_
   obtain ⟨g, hg, hEq⟩ := h Φ
-  have hcomp : (fun y : WeakSpace ℝ E ↦ (topDualPairing ℝ E).flip y Φ) = fun y ↦ g (ι y) := by
-    ext y; exact (hEq y).symm
+  have hcomp : (fun y : WeakSpace ℝ E ↦ WeakSpace.pairing ℝ E y Φ) = fun y ↦ g (ι y) := by
+    ext y
+    rw [← WeakSpace.pairing_apply_apply, hEq]
   rw [hcomp]
   exact @Continuous.comp (WeakSpace ℝ E) F ℝ (TopologicalSpace.induced ι inferInstance)
     inferInstance inferInstance ι g hg (@continuous_induced_dom (WeakSpace ℝ E) F ι inferInstance)
@@ -217,7 +223,7 @@ instance instPartialOrder : PartialOrder (SelfAdjointPredual M) where
       have hy_sa : star y = y :=
         Subtype.ext (ContinuousLinearMap.nonneg_iff_isPositive.mp hy).isSelfAdjoint.star_eq
       have hreal : (φ y).im = 0 := by
-        have h1 : φ (star y) = star (φ y) := diff.2 y
+        have h1 : φ (star y) = star (φ y) := diff.map_star' y
         rwa [hy_sa, Complex.star_def, eq_comm, Complex.conj_eq_iff_im] at h1
       have hre : (φ y).re = 0 := by
         have hle1 := hfg y hy; have hle2 := hgf y hy
@@ -317,7 +323,7 @@ theorem norm_eq_re_apply_one_of_nonneg {f : SelfAdjointPredual M} (hf : 0 ≤ f)
   have h1 : 0 ≤ (f.toPredual.toStrongDual 1).re := nonneg_iff.mp hf 1 zero_le_one
   refine le_antisymm ?_ ?_
   · refine f.toPredual.toStrongDual.opNorm_le_bound h1 fun x ↦ ?_
-    have hcs := norm_apply_sq_le_of_star_mul_self_nonneg f.toPredual.toStrongDual f.2
+    have hcs := norm_apply_sq_le_of_star_mul_self_nonneg f.toPredual.toStrongDual f.map_star'
       (fun z ↦ nonneg_iff.mp hf _ (star_mul_self_nonneg z)) x
     have hsq := hcs.trans (mul_le_mul_of_nonneg_left (re_apply_star_mul_self_le hf x).2 h1)
     have hsq' : ‖f.toPredual.toStrongDual x‖ ^ 2 ≤ ((f.toPredual.toStrongDual 1).re * ‖x‖) ^ 2 := by
@@ -400,7 +406,7 @@ theorem isGeneratingCone_selfAdjointPredual (M : VonNeumannAlgebra H) :
   refine SelfAdjointPredual.ext (Predual.ext (ContinuousLinearMap.ext fun x ↦ ?_))
   have hstar_x : f.toPredual.toStrongDual x =
       (1 / 2 : ℂ) * (f.toPredual.toStrongDual x + star (f.toPredual.toStrongDual (star x))) := by
-    rw [f.2 x, star_star]; ring
+    rw [f.map_star' x, star_star]; ring
   have hconj_tsum :
       star (f.toPredual.toStrongDual (star x)) = ∑' n : ℕ, ⟪ξ n, (x : H →L[ℂ] H) (η n)⟫_ℂ := by
     have hsumm : Summable (fun n : ℕ ↦ ⟪η n, ((star x : M) : H →L[ℂ] H) (ξ n)⟫_ℂ) :=
@@ -439,7 +445,7 @@ theorem isGeneratingCone_selfAdjointPredual (M : VonNeumannAlgebra H) :
     ← (hs1.add hs2).tsum_mul_left, ← (hsp.sub hsm).tsum_mul_left]
   refine tsum_congr fun n ↦ ?_
   have hpt := inner_polarization_re_part (x : H →L[ℂ] H) (ξ n) (η n)
-  simpa only [lp.coeFn_add, lp.coeFn_sub, Pi.add_apply, Pi.sub_apply, ← mul_sub] using hpt
+  simpa only [FunLike.coe_add, FunLike.coe_sub, Pi.add_apply, Pi.sub_apply, ← mul_sub] using hpt
 
 /-- The positive cone of `SelfAdjointPredual M` is normal (`IsNormalCone`) with constant `1`:
 `0 ≤ f ≤ g` implies `‖f‖ ≤ ‖g‖`. -/
@@ -502,14 +508,14 @@ private lemma isEmbedding_toWeakDualReal (M : VonNeumannAlgebra H) :
         ‖x‖
         fun ψ ↦ (Complex.abs_re_le_norm _).trans
           ((ψ.toPredual.toStrongDual.le_opNorm x).trans_eq (mul_comm _ _))
-    exact WeakBilin.eval_continuous (topDualPairing ℝ (SelfAdjointPredual M)).flip Φx
+    exact LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (SelfAdjointPredual M)) Φx
   have hind : TopologicalSpace.induced ι inferInstance ≤
       (inferInstance : TopologicalSpace (WeakSpace ℝ (SelfAdjointPredual M))) := by
     refine @weakSpace_le_induced_of_dual_factor (SelfAdjointPredual M) (WeakDual ℝ M)
       _ _ _ _ ι fun Φ ↦ ?_
     obtain ⟨a, ⟨_, ha⟩, -⟩ :=
       existsUnique_isSelfAdjoint_eq_re_apply_of_strongDual_selfAdjointPredual M Φ
-    exact ⟨fun Λ : WeakDual ℝ M ↦ Λ a, WeakDual.eval_continuous a,
+    exact ⟨fun Λ : WeakDual ℝ M ↦ Λ a, WeakDual.continuous_eval continuous_id a,
       fun y ↦ (ha ((toWeakSpace ℝ (SelfAdjointPredual M)).symm y)).symm⟩
   exact ⟨IsInducing.mk (le_antisymm (continuous_iff_le_induced.mp hcont) hind), hinj⟩
 
@@ -692,17 +698,19 @@ private lemma isCompact_toWeakSpace_Icc_zero_of_nonneg (M : VonNeumannAlgebra H)
       ext Λ; simp [S]
     rw [hS_eq]
     exact (isClosed_iInter fun x ↦
-      isClosed_eq (WeakDual.eval_continuous (star x)) (WeakDual.eval_continuous x)).inter
+      isClosed_eq (WeakDual.continuous_eval continuous_id (star x))
+        (WeakDual.continuous_eval continuous_id x)).inter
       (isClosed_iInter fun x ↦ isClosed_iInter fun _ ↦
-        ((isClosed_Ici (a := (0 : ℝ))).preimage (WeakDual.eval_continuous x)).inter
+        ((isClosed_Ici (a := (0 : ℝ))).preimage
+          (WeakDual.continuous_eval continuous_id x)).inter
           ((isClosed_Iic (a := (φ.toPredual.toStrongDual x).re)).preimage
-            (WeakDual.eval_continuous x)))
+            (WeakDual.continuous_eval continuous_id x)))
   have hKS : K = S := Set.Subset.antisymm
     (by rintro _ ⟨ψ, ⟨h0ψ, hψφ⟩, rfl⟩
         refine ⟨fun x ↦ ?_, fun x hx ↦
           ⟨SelfAdjointPredual.nonneg_iff.mp h0ψ x hx, SelfAdjointPredual.le_iff.mp hψφ x hx⟩⟩
         change (ψ.toPredual.toStrongDual (star x)).re = (ψ.toPredual.toStrongDual x).re
-        rw [ψ.2 x, Complex.star_def, Complex.conj_re])
+        rw [ψ.map_star' x, Complex.star_def, Complex.conj_re])
     (fun Λ ⟨hΛ_star, hΛ_ord⟩ ↦ exists_mem_Icc_toWeakDualReal_eq M φ hΛ_star hΛ_ord)
   exact hKS.symm ▸ hS_closed
 

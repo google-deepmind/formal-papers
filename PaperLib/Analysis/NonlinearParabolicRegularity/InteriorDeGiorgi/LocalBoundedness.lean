@@ -30,6 +30,11 @@ class `L^{α', β'}` (`1 ≤ α'`, `0 < β'`, `1 / β' + N / (2 α') < 1`).
 * `PDE.not_exists_interior_parabolic_linfty_bound_without_L2`:
   sharpness counterexample showing that dropping the `L^2` hypothesis `μ₃` allows constant
   solutions `v(t, x) = K` to violate any uniform `L^∞` bound.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

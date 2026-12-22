@@ -4,7 +4,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Independent Sums and Convolutions of Multivariate Gaussian Laws
@@ -102,7 +103,8 @@ theorem iIndepFun.hasLaw_finset_sum_multivariateGaussian
   classical
   have _ : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have hsub : iIndepFun (fun i : s ↦ X i) P := hindep.precomp Subtype.val_injective
-  have hsublaw : ∀ i : s, HasLaw (X i) (multivariateGaussian (m i) (S i)) P := fun i ↦ hX i i.2
+  have hsublaw : ∀ i : s, HasLaw (X i) (multivariateGaussian (m i) (S i)) P :=
+    fun i ↦ hX i i.property
   have key : ∀ t : Finset s,
       HasLaw (∑ i ∈ t, X (i : ι)) (multivariateGaussian (∑ i ∈ t, m (i : ι))
         (∑ i ∈ t, S (i : ι))) P := by
@@ -115,8 +117,8 @@ theorem iIndepFun.hasLaw_finset_sum_multivariateGaussian
         have hind : IndepFun (∑ j ∈ t, X (j : ι)) (X (i : ι)) P :=
           hsub.indepFun_finsetSum_of_notMem₀ (fun j ↦ (hsublaw j).aemeasurable) hi
         have hSt : (∑ j ∈ t, S (j : ι)).PosSemidef :=
-          Matrix.posSemidef_sum t fun j _ ↦ hS j j.2
-        have hadd := hind.symm.hasLaw_add_multivariateGaussian (hsublaw i) ih (hS i i.2) hSt
+          Matrix.posSemidef_sum t fun j _ ↦ hS j j.property
+        have hadd := hind.symm.hasLaw_add_multivariateGaussian (hsublaw i) ih (hS i i.property) hSt
         simpa only [Finset.sum_insert hi] using hadd
   have hfun : (∑ i ∈ s, X i) = ∑ i : s, X (i : ι) := (Finset.sum_coe_sort s X).symm
   rw [hfun, ← Finset.sum_coe_sort s m, ← Finset.sum_coe_sort s S]

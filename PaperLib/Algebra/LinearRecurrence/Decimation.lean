@@ -133,7 +133,7 @@ theorem IsSolution.decimate {E : LinearRecurrence R} {u : ℕ → R} (hu : E.IsS
       conv_lhs at hm => rw [hord, add_zero]
       rw [hm]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      exact False.elim (Nat.not_lt_zero i.1 (hord ▸ i.2))
+      exact False.elim (Nat.not_lt_zero i.val (hord ▸ i.isLt))
     rw [hv_zero]
     exact (Finset.sum_eq_zero fun i _ ↦ by rw [hv_zero, mul_zero]).symm
   · set P := (E.tupleSucc ^ k).charpoly
@@ -143,10 +143,10 @@ theorem IsSolution.decimate {E : LinearRecurrence R} {u : ℕ → R} (hu : E.IsS
       ext m
       rw [coeff_add, finsetSum_coeff]
       rcases lt_trichotomy m E.order with hm | rfl | hm
-      · rw [coeff_monomial_apply, ite_eq_right hm.ne', zero_add, Finset.sum_eq_single ⟨m, hm⟩]
+      · rw [coeff_monomial_apply, ite_eq_right hm.ne, zero_add, Finset.sum_eq_single ⟨m, hm⟩]
         · simp
         · intro i _ hne
-          rw [coeff_monomial_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval))]
+          rw [coeff_monomial_apply, ite_eq_right (fun hval ↦ hne (Fin.ext hval.symm))]
         · intro hmem
           exact False.elim (hmem (Finset.mem_univ _))
       · have hmon : P.coeff P.natDegree = 1 :=
@@ -154,11 +154,11 @@ theorem IsSolution.decimate {E : LinearRecurrence R} {u : ℕ → R} (hu : E.IsS
         rw [hd] at hmon
         rw [hmon, coeff_monomial_same, Finset.sum_eq_zero, add_zero]
         intro i _
-        rw [coeff_monomial_apply, ite_eq_right i.isLt.ne]
-      · rw [coeff_eq_zero_of_natDegree_lt (hd ▸ hm), coeff_monomial_apply, ite_eq_right hm.ne,
+        rw [coeff_monomial_apply, ite_eq_right i.isLt.ne']
+      · rw [coeff_eq_zero_of_natDegree_lt (hd ▸ hm), coeff_monomial_apply, ite_eq_right hm.ne',
           zero_add, eq_comm]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
-        rw [coeff_monomial_apply, ite_eq_right (i.isLt.trans hm).ne]
+        rw [coeff_monomial_apply, ite_eq_right (i.isLt.trans hm).ne']
     let x : Fin E.order → R := ((E.tupleSucc ^ k) ^ n) (fun j ↦ v j)
     have hx_pow (m : ℕ) : (((E.tupleSucc ^ k) ^ m) x) ⟨0, hpos⟩ = v (k * (n + m)) := by
       have hmul : ((E.tupleSucc ^ k) ^ m) x =
@@ -251,26 +251,19 @@ private lemma charpoly_pow_roots {L V : Type*} [Field L] [IsAlgClosed L] [AddCom
 
 private lemma map_charPoly_decimate_eq_charpoly_pow (E : LinearRecurrence K) (k : ℕ) :
     (E.decimate k).charPoly.map (algebraMap K (AlgebraicClosure K)) =
-      ((Matrix.toLin' (E.companionMatrix.map (algebraMap K (AlgebraicClosure K)))) ^ k).charpoly :=
-  by
+      ((E.companionMatrix.map (algebraMap K (AlgebraicClosure K))).mulVecLin ^ k).charpoly := by
   set ι := algebraMap K (AlgebraicClosure K)
   have hmat : (LinearMap.toMatrixAlgEquiv' (E.tupleSucc ^ k)) = E.companionMatrix ^ k := by
     rw [map_pow]
     rfl
   have hcp₁ : (E.tupleSucc ^ k).charpoly = (E.companionMatrix ^ k).charpoly := by
-    rw [← Matrix.charpoly_toLin' (E.companionMatrix ^ k)]
+    rw [← Matrix.charpoly_mulVecLin (E.companionMatrix ^ k), ← hmat]
     congr 1
-    have hlin := (Matrix.toLinAlgEquiv'_toMatrixAlgEquiv' (E.tupleSucc ^ k)).symm.trans
-      (congrArg Matrix.toLinAlgEquiv' hmat)
-    exact hlin
+    exact (LinearMap.mulVecLin_toMatrix' (E.tupleSucc ^ k)).symm
   have hpow_map : (E.companionMatrix ^ k).map ι = (E.companionMatrix.map ι) ^ k := by
     simpa only [RingHom.mapMatrix_apply] using (RingHom.mapMatrix ι).map_pow E.companionMatrix k
-  have hlin_pow : Matrix.toLin' ((E.companionMatrix.map ι) ^ k) =
-      (Matrix.toLin' (E.companionMatrix.map ι)) ^ k :=
-    (Matrix.toLinAlgEquiv' : Matrix (Fin E.order) (Fin E.order) (AlgebraicClosure K) ≃ₐ[_]
-      _).map_pow (E.companionMatrix.map ι) k
-  rw [charPoly_decimate, hcp₁, ← Matrix.charpoly_map, hpow_map, ← Matrix.charpoly_toLin',
-    hlin_pow]
+  rw [charPoly_decimate, hcp₁, ← Matrix.charpoly_map, hpow_map, ← Matrix.charpoly_mulVecLin,
+    Matrix.mulVecLin_pow]
 
 /-- If `E.charPoly` factors over `AlgebraicClosure K` as `∏ j, (X - C (θ j))`, then
 `(E.decimate k).charPoly` factors over `AlgebraicClosure K` as `∏ j, (X - C (θ j ^ k))`. -/
@@ -279,9 +272,9 @@ theorem map_charPoly_decimate_eq_prod {E : LinearRecurrence K} (k : ℕ) {ι : T
     (hchar : E.charPoly.map (algebraMap K (AlgebraicClosure K)) = ∏ j, (X - C (θ j))) :
     (E.decimate k).charPoly.map (algebraMap K (AlgebraicClosure K)) = ∏ j, (X - C (θ j ^ k)) := by
   classical
-  let φ := Matrix.toLin' (E.companionMatrix.map (algebraMap K (AlgebraicClosure K)))
+  let φ := (E.companionMatrix.map (algebraMap K (AlgebraicClosure K))).mulVecLin
   have hφ : φ.charpoly = ∏ j, (X - C (θ j)) := by
-    rw [Matrix.charpoly_toLin', Matrix.charpoly_map, charpoly_companionMatrix, hchar]
+    rw [Matrix.charpoly_mulVecLin, Matrix.charpoly_map, charpoly_companionMatrix, hchar]
   have hprod_eq (f : ι → AlgebraicClosure K) :
       ∏ j, (X - C (f j)) = ((Finset.univ.val.map f).map (fun a ↦ X - C a)).prod := by
     rw [Finset.prod_eq_multiset_prod, Multiset.map_map]
@@ -302,9 +295,9 @@ theorem rootSet_charPoly_decimate (E : LinearRecurrence K) (k : ℕ) :
     (E.decimate k).charPoly.rootSet (AlgebraicClosure K) =
       (fun θ ↦ θ ^ k) '' E.charPoly.rootSet (AlgebraicClosure K) := by
   classical
-  let φ := Matrix.toLin' (E.companionMatrix.map (algebraMap K (AlgebraicClosure K)))
+  let φ := (E.companionMatrix.map (algebraMap K (AlgebraicClosure K))).mulVecLin
   have hφ : E.charPoly.map (algebraMap K (AlgebraicClosure K)) = φ.charpoly := by
-    rw [Matrix.charpoly_toLin', Matrix.charpoly_map, charpoly_companionMatrix]
+    rw [Matrix.charpoly_mulVecLin, Matrix.charpoly_map, charpoly_companionMatrix]
   have hmem (P : K[X]) (hP : P.Monic) (x : AlgebraicClosure K) :
       x ∈ P.rootSet (AlgebraicClosure K) ↔
         x ∈ (P.map (algebraMap K (AlgebraicClosure K))).roots := by

@@ -20,6 +20,11 @@ $$(s - \varepsilon) \log(1 - p) + (1 - s + \varepsilon) \log\Bigl(1 + \frac{ps}{
 
 - `ProbabilityTheory.exists_dkw_martingale_exponent`: existence of the optimal tilt parameter
   `p ∈ (0, 1)` realizing the global quadratic lower bound `2 * ε ^ 2` across `[0, 1)`.
+
+## References
+
+* Tianyi Ma, Kabir A. Verchand, Chao Gao, Richard J. Samworth, *Adaptive confidence intervals
+  with missing data*, arXiv:2609.28336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -72,6 +72,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1016/S0024-3795(96)00007-9.
 * A. Berman and R. J. Plemmons, *Nonnegative Matrices in the Mathematical Sciences*, Classics in
   Applied Mathematics 9, SIAM, Philadelphia, 1994, doi:10.1137/1.9781611971262.
+* Alberto Borobia, Roberto Canogar, *A simplification of the C-realizability criterion for the
+  Nonnegative Inverse Eigenvalue Problem for integers*, arXiv:2401.07857 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

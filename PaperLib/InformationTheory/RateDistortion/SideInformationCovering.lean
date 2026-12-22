@@ -22,6 +22,12 @@ source-channel separation theorem (`exists_siJsccCode_achievable`,
 - `InformationTheory.exists_siJsccCode_achievable`,
   `InformationTheory.isAchievableSideInfoJSCCRatio_achievable`,
   `InformationTheory.isAchievableSideInfoJSCCRatio_iff`.
+
+## References
+
+* Sravan Kumar Ankireddy, S. Ashwin Hebbar, Yihan Jiang, Hyeji Kim, Pramod Viswanath,
+  *Compressed Error HARQ: Feedback Communication on Noise-Asymmetric Channels*, arXiv:2302.10170
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +86,7 @@ private lemma one_sub_pow_le_exp_neg_mul {x : ℝ} (hx1 : x ≤ 1) (M : ℕ) :
     (1 - x) ^ M ≤ Real.exp (-(M : ℝ) * x) := by
   have h1 : 1 - x ≤ Real.exp (-x) := by linarith [Real.add_one_le_exp (-x)]
   calc (1 - x) ^ M ≤ (Real.exp (-x)) ^ M := pow_le_pow_left₀ (by linarith) h1 M
-    _ = Real.exp ((M : ℝ) * (-x)) := (Real.exp_nat_mul (-x) M).symm
+    _ = Real.exp ((M : ℝ) * (-x)) := (Real.exp_natCast_mul M (-x)).symm
     _ = Real.exp (-(M : ℝ) * x) := by ring_nf
 
 private lemma pi_expectation_pair_prod {α : Type*} [Fintype α] (q : PMF α) (K : ℕ)
@@ -93,7 +99,7 @@ private lemma pi_expectation_pair_prod {α : Type*} [Fintype α] (q : PMF α) (K
         if hj1 : j = k₁ then a
         else if hj2 : j = k₂ then b
         else r ⟨j, hj1, hj2⟩
-      invFun := fun x ↦ (x k₁, x k₂, fun j ↦ x j.1)
+      invFun := fun x ↦ (x k₁, x k₂, fun j ↦ x j.val)
       left_inv := fun ⟨a, b, r⟩ ↦ by
         refine Prod.ext (by simp) (Prod.ext (by simp [hne.symm]) (funext fun ⟨j, hj1, hj2⟩ ↦ ?_))
         simp [hj1, hj2]
@@ -122,14 +128,14 @@ private lemma pi_expectation_pair_prod {α : Type*} [Fintype α] (q : PMF α) (K
       rw [hk2, ← mul_assoc]
       congr 1
       let esub : ↥((Finset.univ.erase k₁).erase k₂) ≃ {j : Fin K // j ≠ k₁ ∧ j ≠ k₂} :=
-        { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp (Finset.mem_erase.mp j.2).2).1,
-            (Finset.mem_erase.mp j.2).1⟩
-          invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr
-            ⟨j.2.2, Finset.mem_erase.mpr ⟨j.2.1, Finset.mem_univ _⟩⟩⟩
+        { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp (Finset.mem_erase.mp j.property).2).1,
+            (Finset.mem_erase.mp j.property).1⟩
+          invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr
+            ⟨j.property.2, Finset.mem_erase.mpr ⟨j.property.1, Finset.mem_univ _⟩⟩⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [← Finset.prod_coe_sort ((Finset.univ.erase k₁).erase k₂), ← esub.symm.prod_comp]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      have hj : e (a, b, r) j.1 = r j := by simp [e, j.2.1, j.2.2]
+      have hj : e (a, b, r) j.val = r j := by simp [e, j.property.1, j.property.2]
       simpa [esub] using congrArg (fun x ↦ (q x).toReal) hj
     rw [hprod_split]; ring
   simp_rw [hterm]
@@ -831,7 +837,7 @@ private lemma pi_map_restrict_block {a K₀ : ℕ} {α : Type*} [Finite α]
     { toFun := fun ⟨w, r⟩ i ↦
         if hi : ∃ k₀ : Fin K₀, e (j, k₀) = i then w hi.choose
         else r ⟨i, by simpa [img] using hi⟩
-      invFun := fun x ↦ (fun k₀ ↦ x (e (j, k₀)), fun i ↦ x i.1)
+      invFun := fun x ↦ (fun k₀ ↦ x (e (j, k₀)), fun i ↦ x i.val)
       left_inv := fun ⟨w, r⟩ ↦ by
         refine Prod.ext (funext fun k₀ ↦ ?_) (funext fun ⟨i, hi⟩ ↦ ?_)
         · have hex : ∃ k₀' : Fin K₀, e (j, k₀') = e (j, k₀) := ⟨k₀, rfl⟩
@@ -855,19 +861,19 @@ private lemma pi_map_restrict_block {a K₀ : ℕ} {α : Type*} [Finite α]
   have hprod_s : ∀ (w : Fin K₀ → α) (r : ∀ i : {i : Fin (a * K₀) // i ∉ img}, α),
       PMF.pi q (eSplit (w, r)) =
         (∏ k₀ : Fin K₀, q (e (j, k₀)) (w k₀)) *
-          ∏ i : {i : Fin (a * K₀) // i ∉ img}, q i.1 (r i) := fun w r ↦ by
+          ∏ i : {i : Fin (a * K₀) // i ∉ img}, q i.val (r i) := fun w r ↦ by
     rw [PMF.pi_apply, ← Finset.prod_mul_prod_compl img]
     congr 1
     · rw [Finset.prod_image fun k₁ _ k₂ _ h ↦ (Prod.mk.inj (e.injective h)).2]
       refine Finset.prod_congr rfl fun k₀ _ ↦ congrArg (q (e (j, k₀))) (congrFun (heval w r) k₀)
     · rw [← Finset.prod_coe_sort imgᶜ]
       let esub : ↥imgᶜ ≃ {i : Fin (a * K₀) // i ∉ img} :=
-        { toFun := fun i ↦ ⟨i.1, Finset.mem_compl.mp i.2⟩
-          invFun := fun i ↦ ⟨i.1, Finset.mem_compl.mpr i.2⟩
+        { toFun := fun i ↦ ⟨i.val, Finset.mem_compl.mp i.property⟩
+          invFun := fun i ↦ ⟨i.val, Finset.mem_compl.mpr i.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [← esub.symm.prod_comp]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hnot : ¬ ∃ k₀ : Fin K₀, e (j, k₀) = i.1 := by simpa [img] using i.2
+      have hnot : ¬ ∃ k₀ : Fin K₀, e (j, k₀) = i.val := by simpa [img] using i.property
       simp [eSplit, esub, hnot]
   have hrow_w : ∀ w : Fin K₀ → α,
       (∑' r : ∀ i : {i : Fin (a * K₀) // i ∉ img}, α,
@@ -876,8 +882,9 @@ private lemma pi_map_restrict_block {a K₀ : ℕ} {α : Type*} [Finite α]
       if w₀ = w then ∏ k₀ : Fin K₀, q (e (j, k₀)) (w k₀) else 0 := fun w ↦ by
     simp_rw [heval w, hprod_s w]
     by_cases hw : w₀ = w
-    · have h1 : (∑' r : ∀ i : {i : Fin (a * K₀) // i ∉ img}, α, ∏ i, q i.1 (r i)) = 1 := by
-        simpa [PMF.pi_apply] using (PMF.pi (fun i : {i : Fin (a * K₀) // i ∉ img} ↦ q i.1)).tsum_coe
+    · have h1 : (∑' r : ∀ i : {i : Fin (a * K₀) // i ∉ img}, α, ∏ i, q i.val (r i)) = 1 := by
+        simpa [PMF.pi_apply] using (PMF.pi (fun i : {i : Fin
+            (a * K₀) // i ∉ img} ↦ q i.val)).tsum_coe
       simp_rw [ite_eq_left hw]
       rw [ENNReal.tsum_mul_left, h1, mul_one]
     · simp_rw [ite_eq_right hw, tsum_zero]
@@ -1110,11 +1117,11 @@ theorem exists_siJsccCode_achievable [Nonempty X] (pUS : PMF (U × S)) (Wch : Di
     let emb : (Fin a → Fin M₀) → (Fin b → Fin M_ch) := fun mA ↦
       eB.symm (Fin.castLE hM_card (eA mA))
     let proj : (Fin b → Fin M_ch) → (Fin a → Fin M₀) := fun mB ↦
-      if h : (eB mB).1 < M₀ ^ a then eA.symm ⟨(eB mB).1, h⟩ else fun _ ↦ ⟨0, hM₀1⟩
+      if h : (eB mB).val < M₀ ^ a then eA.symm ⟨(eB mB).val, h⟩ else fun _ ↦ ⟨0, hM₀1⟩
     have hproj_emb : ∀ mA : Fin a → Fin M₀, proj (emb mA) = mA := fun mA ↦ by
       dsimp [proj, emb]
       rw [eB.apply_symm_apply]
-      have hlt : (eA mA).1 < M₀ ^ a := (eA mA).2
+      have hlt : (eA mA).val < M₀ ^ a := (eA mA).isLt
       simp [hlt]
     let eK : Fin a × Fin K₀ ≃ Fin K := finProdFinEquiv
     let eN : Fin b × Fin N₀ ≃ Fin N := finProdFinEquiv

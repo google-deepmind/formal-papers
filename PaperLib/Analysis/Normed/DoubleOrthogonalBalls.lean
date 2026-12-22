@@ -16,6 +16,11 @@ intersects `Z` up to an arbitrarily small enlargement `δ > 0` of every radius.
 * `Submodule.exists_mem_norm_sub_lt_of_doubleOrthogonal`: finite ball-intersection theorem for the
   double continuous annihilator `Z.doubleOrthogonal` of a real linear subspace `Z ≤ Y`, proved
   strictly under standard Lean axioms.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

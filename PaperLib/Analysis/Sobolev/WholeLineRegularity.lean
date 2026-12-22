@@ -74,6 +74,11 @@ This module develops classical one-dimensional real-line tools in `MeasureTheory
 * `MeasureTheory.integral_sq_eq_sq_toReal_eLpNorm`, `MeasureTheory.integrable_mul_of_memLp_two`,
   `MeasureTheory.abs_integral_mul_le_sqrt_integral_sq`,
   `MeasureTheory.tendsto_eLpNorm_two_iff_tendsto_integral_sq`.
+
+## References
+
+* Jing An, Christopher Henderson, Lenya Ryzhik, *Pushed, pulled and pushmi-pullyu fronts of the
+  Burgers-FKPP equation*, arXiv:2108.07861 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

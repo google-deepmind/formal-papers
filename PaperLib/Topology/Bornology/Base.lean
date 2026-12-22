@@ -45,6 +45,11 @@ topological bornologies (`Bornology.IsClosedBornology`).
   `Bornology.not_isClosedBornology_countable_real`: canonical instances on metric, compact,
   relativized, and von Neumann bornologies together with the Euclidean `ℝ` separation witness for
   `Bornology.countable ℝ`.
+
+## References
+
+* Akshay Kumar, Varun Jindal, *The finest locally convex topology of an extended locally convex
+  space*, arXiv:2208.00389 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -649,7 +654,7 @@ theorem IsClosedBornology.induced {α β : Type*} [TopologicalSpace α] [Topolog
 /-- Every subtype of a space with a closed bornology inherits a closed bornology. -/
 instance _root_.Subtype.instIsClosedBornology {α : Type*} [TopologicalSpace α] [Bornology α]
     [IsClosedBornology α] {p : α → Prop} : IsClosedBornology (Subtype p) :=
-  IsClosedBornology.induced continuous_subtype_val
+  IsClosedBornology.induced continuous_subtypeVal
 
 /-- For a closed subset `s` of `α`, pushing forward subsets of `s` along `Subtype.val` preserves
 and reflects the conjunction of closedness and boundedness. -/
@@ -658,7 +663,7 @@ theorem _root_.IsClosed.isClosed_and_isBounded_image_subtype_val {α : Type*} [T
     IsClosed ((Subtype.val '' t) : Set α) ∧ IsBounded ((Subtype.val '' t) : Set α) ↔
       IsClosed t ∧ IsBounded t :=
   and_congr hs.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.symm
-    isBounded_image_subtype_val
+    isBounded_image_subtypeVal
 
 /-- Binary products of closed bornologies are closed bornologies. -/
 instance _root_.Prod.instIsClosedBornology {α β : Type*} [TopologicalSpace α] [Bornology α]

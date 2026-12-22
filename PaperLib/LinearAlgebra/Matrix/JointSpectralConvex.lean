@@ -34,6 +34,11 @@ sequences taking values in `convexHull ℝ S`.
   `Matrix.tendsto_backwardProd_zero_of_mem_convexHull`,
   `Matrix.jointSpectralRadius_lt_one_iff_forall_mem_convexHull_tendsto_backwardProd_zero`:
   backward-product norm bounds and convergence characterizations on `convexHull ℝ S`.
+
+## References
+
+* Donghwan Lee, *Spectral Analysis of Heavy-Ball Q-value Iteration*, arXiv:2607.22627 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +60,7 @@ from `S`. -/
 theorem list_ofFn_prod_mem_convexHull {S : Set (Matrix ι ι ℝ)} {k : ℕ}
     {f : Fin k → Matrix ι ι ℝ} (hf : ∀ r, f r ∈ convexHull ℝ S) :
     (List.ofFn f).prod ∈
-      convexHull ℝ (Set.range fun g : Fin k → S ↦ (List.ofFn fun r ↦ (g r).1).prod) := by
+      convexHull ℝ (Set.range fun g : Fin k → S ↦ (List.ofFn fun r ↦ (g r).val).prod) := by
   induction k with
   | zero =>
     simp only [List.ofFn_zero, List.prod_nil]
@@ -63,13 +68,13 @@ theorem list_ofFn_prod_mem_convexHull {S : Set (Matrix ι ι ℝ)} {k : ℕ}
   | succ k ih =>
     rw [List.ofFn_succ, List.prod_cons]
     let Wk : Set (Matrix ι ι ℝ) :=
-      Set.range fun g : Fin k → S ↦ (List.ofFn fun r ↦ (g r).1).prod
+      Set.range fun g : Fin k → S ↦ (List.ofFn fun r ↦ (g r).val).prod
     let Wk1 : Set (Matrix ι ι ℝ) :=
-      Set.range fun g : Fin (k + 1) → S ↦ (List.ofFn fun r ↦ (g r).1).prod
+      Set.range fun g : Fin (k + 1) → S ↦ (List.ofFn fun r ↦ (g r).val).prod
     have hleft : ∀ B ∈ Wk, f 0 * B ∈ convexHull ℝ Wk1 := by
       rintro _ ⟨g, rfl⟩
       let L : Matrix ι ι ℝ →ₗ[ℝ] Matrix ι ι ℝ :=
-        LinearMap.mulRight ℝ (List.ofFn fun r : Fin k ↦ (g r).1).prod
+        LinearMap.mulRight ℝ (List.ofFn fun r : Fin k ↦ (g r).val).prod
       have hconv : Convex ℝ (L ⁻¹' convexHull ℝ Wk1) :=
         (convex_convexHull ℝ Wk1).linear_preimage L
       have hsub : S ⊆ L ⁻¹' convexHull ℝ Wk1 := by
@@ -102,11 +107,11 @@ theorem jointProductOpNormSup_convexHull (S : Set (Matrix ι ι ℝ)) (k : ℕ) 
           refine csSup_le ⟨‖(List.ofFn fun _ : Fin k ↦ A₀).prod‖,
             hι, hCne, hCbdd, fun _ ↦ A₀, fun _ ↦ subset_convexHull ℝ S hA₀, rfl⟩ ?_
           rintro _ ⟨_, _, _, f, hf, rfl⟩
-          have hsub : (Set.range fun g : Fin k → S ↦ (List.ofFn fun r ↦ (g r).1).prod) ⊆
+          have hsub : (Set.range fun g : Fin k → S ↦ (List.ofFn fun r ↦ (g r).val).prod) ⊆
               Metric.closedBall (0 : Matrix ι ι ℝ) (jointProductOpNormSup S k) := by
             rintro _ ⟨g, rfl⟩
             rw [Metric.mem_closedBall, dist_zero_right]
-            exact norm_list_prod_le_jointProductOpNormSup hS hk (fun r ↦ (g r).2)
+            exact norm_list_prod_le_jointProductOpNormSup hS hk (fun r ↦ (g r).property)
           have hball : (List.ofFn f).prod ∈
               Metric.closedBall (0 : Matrix ι ι ℝ) (jointProductOpNormSup S k) :=
             convexHull_min hsub (convex_closedBall 0 (jointProductOpNormSup S k))

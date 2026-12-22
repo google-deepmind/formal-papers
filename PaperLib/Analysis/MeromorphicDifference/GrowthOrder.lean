@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Complex.FiniteOrder
 import PaperLib.Analysis.MeromorphicDifference.CharacteristicShift
 import PaperLib.Analysis.MeromorphicDifference.Valiron
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Analysis.Complex.Poisson.Integral
 
 /-!
@@ -36,6 +37,12 @@ meromorphic solutions of `f (z + c) = P(f z) / Q(f z)`).
 * `ValueDistribution.nevanlinnaOrder_eq_top_of_autonomous_rat_diff`,
   `ValueDistribution.max_natDegree_le_one_of_isFiniteNevanlinnaOrder`: Yanagihara's autonomous
   difference Malmquist theorem and difference Riccati reduction.
+
+## References
+
+* Rui-Chun Chen, Zhi-Tao Wen, *Difference "abc" theorem for entire functions and Difference
+  analogue of truncated version of Nevanlinna second main theorem*, arXiv:2405.06317 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,13 +210,13 @@ theorem characteristic_mul_top_le_add {f g : ℂ → ℂ} {r : ℝ} (hf : Meromo
     · exact characteristic_mul_top_le hr hf hf0 hg hg0
     · push Not at hg0
       have hgeq : g =ᶠ[codiscrete ℂ] 0 :=
-        hg.exists_meromorphicOrderAt_eq_top_iff_eventually_zero.mp hg0
+        (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hg).mp hg0
       have hprod : f * g =ᶠ[codiscrete ℂ] 0 := hgeq.mono fun z hz ↦ by simp [hz]
       rw [characteristic_congr_codiscrete hprod (by linarith), characteristic_zero]
       exact add_nonneg (characteristic_nonneg hr) (characteristic_nonneg hr)
   · push Not at hf0
     have hfeq : f =ᶠ[codiscrete ℂ] 0 :=
-      hf.exists_meromorphicOrderAt_eq_top_iff_eventually_zero.mp hf0
+      (Meromorphic.exists_meromorphicOrderAt_eq_top_iff_eventually_zero hf).mp hf0
     have hprod : f * g =ᶠ[codiscrete ℂ] 0 := hfeq.mono fun z hz ↦ by simp [hz]
     rw [characteristic_congr_codiscrete hprod (by linarith), characteristic_zero]
     exact add_nonneg (characteristic_nonneg hr) (characteristic_nonneg hr)
@@ -379,8 +386,8 @@ private lemma log_norm_sub_le_planarPoissonIntegral {u w : ℂ} {R : ℝ}
   have hw_ball : w ∈ ball (0 : ℂ) R := by simpa using hw
   rcases hu.eq_or_lt with hu_eq | hu_lt
   · have hu_sphere : u ∈ sphere (0 : ℂ) R := by simpa using hu_eq
-    rw [TauCeti.planarPoissonIntegral_def, poissonKernel_eq_re_herglotzRieszKernel,
-      circleAverage_re_herglotzRieszKernel_mul_log₀ hu_sphere hw_ball]
+    rw [TauCeti.planarPoissonIntegral_def,
+      circleAverage_poissonKernel_smul_log₀ hu_sphere hw_ball]
   · let q : ℂ → ℂ := fun z ↦ ((R : ℂ) ^ 2 - conj u * z) / (R : ℂ)
     have hq_an : AnalyticOnNhd ℂ q (closedBall 0 R) := by
       intro z _
@@ -491,8 +498,8 @@ theorem posLog_norm_le_proximity_of_differentiable {f : ℂ → ℂ} (hf : Diffe
     have hpoisson_g : TauCeti.planarPoissonIntegral (fun z ↦ log ‖g z‖) 0 R w = log ‖g w‖ := by
       rw [TauCeti.planarPoissonIntegral_def]
       exact hg_harm.circleAverage_poissonKernel_smul hw_ball
-    have hsum_int : CircleIntegrable (∑ᶠ u, ((divisor f CB u : ℝ) * log ‖· - u‖)) 0 R :=
-      circleIntegrable_log_norm_factorizedRational (divisor f CB)
+    have hsum_int : CircleIntegrable (∑ᶠ u, ((divisor f CB u : ℝ) * log ‖· - u‖)) 0 R := by
+      fun_prop
     have hg_int : CircleIntegrable (fun z ↦ log ‖g z‖) 0 R :=
       (hg_an.mono sphere_subset_closedBall).meromorphicOn.circleIntegrable_log_norm
     have hpoisson_split :

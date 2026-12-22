@@ -52,6 +52,11 @@ $(X^2 + 1)(X^2 - 2)(X^2 + 2)$.
   `Polynomial.hasDirichletDensity_modRootPrimeSet_legendreSteinitzPoly`,
   `Polynomial.dirichletDensity_modRootPrimeSet_legendreSteinitzPoly`: the reducible degree-six
   polynomial $(X^2 + 1)(X^2 - 2)(X^2 + 2)$ having no rational root yet a root modulo every prime.
+
+## References
+
+* Bhawesh Mishra, *Almost No Finite Subset of Integers Contains a $q^{th}$ Power Modulo Almost
+  Every Prime*, arXiv:2308.13167 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ private theorem sum_count_one_mul_natCard_fullCycleType_eq {f : ℤ[X]} (hf : f.
     exact Finset.sum_congr rfl fun σ hσ ↦ by rw [(Finset.mem_filter.mp hσ).2]
   have hfix : ∀ σ : g.Gal, ((Gal.galActionHom g E σ).fullCycleType).count 1 =
       Fintype.card (MulAction.fixedBy (g.rootSet E) σ) := fun σ ↦ by
-    rw [Equiv.Perm.count_one_fullCycleType, ← Equiv.Perm.card_subtype_apply_eq]
+    rw [Equiv.Perm.count_one_fullCycleType_eq_card_filter, ← Fintype.card_subtype]
     exact Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Iff.rfl)
   rw [hfiber]
   simp_rw [hfix]

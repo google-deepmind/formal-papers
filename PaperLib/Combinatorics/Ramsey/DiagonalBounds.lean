@@ -194,7 +194,7 @@ theorem multicolorCliqueRamsey_isEmpty {κ : Type*} [IsEmpty κ] (k : κ → ℕ
     rw [multicolorCliqueRamsey_le_iff, isEdgeRamsey_iff] at h1
     have hne : ∀ e : (⊤ : SimpleGraph (Fin 1)).edgeSet, False := by
       rintro ⟨e, he⟩
-      induction e using Sym2.inductionOn with | hf x y => exact he (Subsingleton.elim x y)
+      induction e using Sym2.inductionOn with | mk x y => exact he (Subsingleton.elim x y)
     obtain ⟨i, -⟩ := h1 (fun e ↦ (hne e).elim)
     exact isEmptyElim i
 
@@ -258,11 +258,11 @@ private lemma top_isContained_of_neighborSet {V : Type*} (G : SimpleGraph V) (v�
     (h : (⊤ : SimpleGraph (Fin m)) ⊑ G.induce {u : V | G.Adj v₀ u}) :
     (⊤ : SimpleGraph (Fin (m + 1))) ⊑ G := by
   obtain ⟨g⟩ := h
-  let f : Fin (m + 1) → V := Fin.cases v₀ (fun x ↦ (g x).1)
+  let f : Fin (m + 1) → V := Fin.cases v₀ (fun x ↦ (g x).val)
   have hf_adj : ∀ x y : Fin (m + 1), x ≠ y → G.Adj (f x) (f y) := by
     refine Fin.cases ?_ (fun x' ↦ ?_)
-    · exact Fin.cases (fun h00 ↦ (h00 rfl).elim) (fun y' _ ↦ (g y').2)
-    · refine Fin.cases (fun _ ↦ ((g x').2).symm) (fun y' hne ↦ ?_)
+    · exact Fin.cases (fun h00 ↦ (h00 rfl).elim) (fun y' _ ↦ (g y').property)
+    · refine Fin.cases (fun _ ↦ ((g x').property).symm) (fun y' hne ↦ ?_)
       exact g.toHom.map_adj fun hxy ↦ hne (congrArg Fin.succ hxy)
   exact ⟨⟨⟨f, fun {x y} hxy ↦ hf_adj x y hxy⟩,
     fun x y hxy ↦ by_contra fun hne ↦ (hf_adj x y hne).ne hxy⟩⟩
@@ -406,7 +406,7 @@ theorem multicolorCliqueRamsey_add_card_le {κ : Type*} [Fintype κ] [DecidableE
   rw [multicolorCliqueRamsey_le_iff, isEdgeRamsey_iff]; intro C
   have hcard_pos : 1 ≤ Fintype.card κ := Fintype.card_pos
   let v₀ : Fin N := ⟨0, by omega⟩
-  let f : {u : Fin N // u ≠ v₀} → κ := fun u ↦ C.get v₀ u.1 u.2.symm
+  let f : {u : Fin N // u ≠ v₀} → κ := fun u ↦ C.get v₀ u.val u.property.symm
   have hfib : ∑ i : κ, Fintype.card {u : {u : Fin N // u ≠ v₀} // f u = i} = N - 1 := by
     rw [← Fintype.card_sigma, Fintype.card_congr (Equiv.sigmaFiberEquiv f),
       Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
@@ -423,7 +423,7 @@ theorem multicolorCliqueRamsey_add_card_le {κ : Type*} [Fintype κ] [DecidableE
     (α := Fin (r i₀)) (β := {u : {u : Fin N // u ≠ v₀} // f u = i₀})
     (by rw [Fintype.card_fin]; omega)
   let embV : Fin (r i₀) ↪ Fin N :=
-    ⟨fun x ↦ (emb x).1.1, fun x y hxy ↦ emb.injective (Subtype.ext (Subtype.ext hxy))⟩
+    ⟨fun x ↦ (emb x).val.val, fun x y hxy ↦ emb.injective (Subtype.ext (Subtype.ext hxy))⟩
   obtain ⟨j, hj⟩ := isEdgeRamsey_iff.mp
     (isEdgeRamsey_top_multicolorCliqueRamsey (Function.update k i₀ (k i₀ - 1)))
     (TopEdgeLabeling.pullback C embV)
@@ -435,7 +435,7 @@ theorem multicolorCliqueRamsey_add_card_le {κ : Type*} [Fintype κ] [DecidableE
         fun x y hxy ↦ g.injective (embV.injective
           (congrArg (Subtype.val : {u : Fin N | (C.labelGraph j).Adj v₀ u} → Fin N) hxy))⟩⟩
       · exact (TopEdgeLabeling.labelGraph_adj v₀ (embV (g x))).mpr
-          ⟨(emb (g x)).1.2.symm, (emb (g x)).2⟩
+          ⟨(emb (g x)).val.property.symm, (emb (g x)).property⟩
       · obtain ⟨hne, hget⟩ := (TopEdgeLabeling.labelGraph_adj (g x) (g y)).mp
           (g.toHom.map_adj hxy)
         exact (TopEdgeLabeling.labelGraph_adj (embV (g x)) (embV (g y))).mpr
@@ -562,11 +562,11 @@ private lemma card_mono_subset_colorings {N : ℕ} (S : Finset (Fin N)) (c : Fin
       (C.labelGraph c).IsClique (S : Set (Fin N)))).card * 2 ^ (S.card.choose 2) =
       2 ^ (N.choose 2) := by
   classical
-  let P : (⊤ : SimpleGraph (Fin N)).edgeSet → Prop := fun e ↦ ∀ x ∈ e.1, x ∈ S
+  let P : (⊤ : SimpleGraph (Fin N)).edgeSet → Prop := fun e ↦ ∀ x ∈ e.val, x ∈ S
   have hP_iff : ∀ C : TopEdgeLabeling (Fin N) (Fin 2),
       (C.labelGraph c).IsClique (S : Set (Fin N)) ↔ ∀ e, P e → C e = c := fun C ↦
     ⟨fun hcl ⟨e, he⟩ hPe ↦ by
-      induction e using Sym2.inductionOn with | hf x y =>
+      induction e using Sym2.inductionOn with | mk x y =>
       exact ((TopEdgeLabeling.labelGraph_adj x y).mp
         (hcl (hPe x (Sym2.mem_mk_left x y)) (hPe y (Sym2.mem_mk_right x y)) he)).2,
      fun hC x hx y hy hxy ↦
@@ -578,17 +578,18 @@ private lemma card_mono_subset_colorings {N : ℕ} (S : Finset (Fin N)) (c : Fin
     refine Fintype.card_congr
       { toFun := fun ⟨⟨e, he⟩, hPe⟩ ↦
           ⟨Sym2.pmap (fun x hx ↦ (⟨x, hx⟩ : S)) e hPe, by
-            induction e using Sym2.inductionOn with | hf x y => exact Subtype.coe_ne_coe.mp he⟩
+            induction e using Sym2.inductionOn with | mk x y => exact Subtype.coe_ne_coe.mp he⟩
         invFun := fun ⟨e, he⟩ ↦
           ⟨⟨e.map Subtype.val, by
-            induction e using Sym2.inductionOn with | hf x y =>
+            induction e using Sym2.inductionOn with | mk x y =>
             exact Subtype.coe_injective.ne he⟩, by
-            induction e using Sym2.inductionOn with | hf x y =>
-            intro z hz; rcases Sym2.mem_iff.mp hz with rfl | rfl; exacts [x.2, y.2]⟩
+            induction e using Sym2.inductionOn with | mk x y =>
+            intro z hz; rcases Sym2.mem_iff.mp hz with rfl | rfl
+            exacts [x.property, y.property]⟩
         left_inv := fun ⟨⟨e, _⟩, _⟩ ↦ by
-          induction e using Sym2.inductionOn with | hf x y => rfl
+          induction e using Sym2.inductionOn with | mk x y => rfl
         right_inv := fun ⟨e, _⟩ ↦ by
-          induction e using Sym2.inductionOn with | hf x y => rfl }
+          induction e using Sym2.inductionOn with | mk x y => rfl }
   have hcard_compl :
       Fintype.card {e : (⊤ : SimpleGraph (Fin N)).edgeSet // P e} +
         Fintype.card {e : (⊤ : SimpleGraph (Fin N)).edgeSet // ¬ P e} = N.choose 2 := by
@@ -610,7 +611,7 @@ private lemma card_mono_subset_colorings {N : ℕ} (S : Finset (Fin N)) (c : Fin
           C ∈ Finset.univ.filter (fun C : TopEdgeLabeling (Fin N) (Fin 2) ↦
             (C.labelGraph c).IsClique (S : Set (Fin N)))} ≃
           ({e : (⊤ : SimpleGraph (Fin N)).edgeSet // ¬ P e} → Fin 2) :=
-      { toFun := fun C e ↦ C.1 e.1
+      { toFun := fun C e ↦ C.val e.val
         invFun := fun g ↦
           ⟨build g, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hP_iff (build g)).mpr fun e hPe ↦
             dite_eq_left_iff.mpr fun h ↦ (h hPe).elim⟩⟩

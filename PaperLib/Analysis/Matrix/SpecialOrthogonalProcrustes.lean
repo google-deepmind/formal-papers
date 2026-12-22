@@ -56,6 +56,11 @@ always lies in `SO(n)`. The optimality proof relies on two elementary ingredient
 * **Non-vacuity & sharpness witnesses (`Fin 3`)**:
   - `Matrix.kabschRotation_pos_witness_fin_three`,
     `Matrix.kabschRotation_reflection_separation_fin_three`.
+
+## References
+
+* Javier Bernal, Jim Lawrence, *Partial Elastic Shape Registration of 3D Surfaces using Dynamic
+  Programming*, arXiv:2409.16462 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,7 +215,7 @@ private lemma fullSVD_sigmaMatrix_eq_diagonal {n : ℕ} (D : FullSVD n n) :
   · subst h
     simp only [↓reduceDIte, ↓reduceIte]
     rfl
-  · have hval : i.1 ≠ j.1 := fun hv ↦ h (Fin.ext hv)
+  · have hval : i.val ≠ j.val := fun hv ↦ h (Fin.ext hv)
     simp [h, hval]
 
 /-- Exact trace achieved by the Kabsch–Umeyama rotation against `Aᵀ` in terms of the ordered
@@ -339,8 +344,8 @@ theorem trace_le_sub_two_of_mem_orthogonalGroup_det_neg_one {n : ℕ}
   have hortho : Orthonormal ℝ (({i₀} : Set (Fin n)).domRestrict fun _ ↦ u) := by
     rw [orthonormal_iff_ite]
     intro a b
-    have hab : a = b := Subtype.ext ((Set.mem_singleton_iff.mp a.2).trans
-      (Set.mem_singleton_iff.mp b.2).symm)
+    have hab : a = b := Subtype.ext ((Set.mem_singleton_iff.mp a.property).trans
+      (Set.mem_singleton_iff.mp b.property).symm)
     subst hab
     simp only [↓reduceIte, Set.domRestrict_apply, real_inner_self_eq_norm_sq, hu_norm, one_pow]
   obtain ⟨b, hb⟩ := hortho.exists_orthonormalBasis_extension_of_card_eq
@@ -554,7 +559,7 @@ theorem isGreatest_trace_mul_transpose_specialOrthogonalGroup {n : ℕ} {D : Ful
   refine ⟨⟨⟨kabschRotation D.U D.V,
     kabschRotation_mem_specialOrthogonalGroup hD.1 hD.2.1⟩, Set.mem_univ _, rfl⟩, ?_⟩
   rintro _ ⟨R, -, rfl⟩
-  exact trace_mul_transpose_le_kabschRotation hD R.2
+  exact trace_mul_transpose_le_kabschRotation hD R.property
 
 /-- Unconditional existence of a global maximizer of `R ↦ (R * Aᵀ).trace` in `SO(n)`. -/
 theorem exists_specialOrthogonal_maximizer_trace_mul_transpose {n : ℕ}
@@ -565,7 +570,7 @@ theorem exists_specialOrthogonal_maximizer_trace_mul_transpose {n : ℕ}
           ((R : Matrix (Fin n) (Fin n) ℝ) * Aᵀ).trace := by
   obtain ⟨D, hD⟩ := exists_fullSVD A
   exact ⟨⟨kabschRotation D.U D.V, kabschRotation_mem_specialOrthogonalGroup hD.1 hD.2.1⟩,
-    fun Q ↦ trace_mul_transpose_le_kabschRotation hD Q.2⟩
+    fun Q ↦ trace_mul_transpose_le_kabschRotation hD Q.property⟩
 
 end MainTheorems
 
@@ -656,7 +661,7 @@ theorem exists_specialOrthogonal_minimizer_weighted_norm_sq {ι : Type*} [Fintyp
           ∑ i : ι, w i * ‖x i - (Q : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin (y i)‖ ^ 2 := by
   obtain ⟨D, hD⟩ := exists_fullSVD (weightedCrossCov w x y)
   exact ⟨⟨kabschRotation D.U D.V, kabschRotation_mem_specialOrthogonalGroup hD.1 hD.2.1⟩,
-    fun Q ↦ kabschRotation_minimizes_weighted_norm_sq w x y hD Q.2⟩
+    fun Q ↦ kabschRotation_minimizes_weighted_norm_sq w x y hD Q.property⟩
 
 end WeightedProcrustes
 

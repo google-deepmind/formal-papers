@@ -67,6 +67,12 @@ Sylvester operator $X \mapsto L X + X R^\top$ and unique solvability under accre
   `Matrix.not_injective_sylvesterAddLinearMap_one_neg_one_fin_two`,
   `Matrix.not_isAccretive_neg_one_fin_two`,
   `Matrix.exists_sylvesterAdd_fin_two_witnesses`: positive and negative witnesses on `Fin 2`.
+
+## References
+
+* Behzad Ghahremani, Hessam Babaee, *Implicit Tensor-Train Cross Integration of High-Dimensional
+  Nonlinear PDEs via Fiber-Dependency Elimination*, arXiv:2607.23814 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -85,11 +91,11 @@ variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 commutative semiring `R`. -/
 def sylvesterAddLinearMap (L : Matrix m m R) (R_mat : Matrix n n R) :
     Matrix m n R →ₗ[R] Matrix m n R :=
-  mulLeftLinearMap R n L + mulRightLinearMap R m R_matᵀ
+  mulLeftLinearMap n R L + mulRightLinearMap m R R_matᵀ
 
 /-- Definitional expansion of `Matrix.sylvesterAddLinearMap`. -/
 theorem sylvesterAddLinearMap_def (L : Matrix m m R) (R_mat : Matrix n n R) :
-    sylvesterAddLinearMap L R_mat = mulLeftLinearMap R n L + mulRightLinearMap R m R_matᵀ := by
+    sylvesterAddLinearMap L R_mat = mulLeftLinearMap n R L + mulRightLinearMap m R R_matᵀ := by
   rfl
 
 /-- Applying `Matrix.sylvesterAddLinearMap L R_mat` to `X` yields `L * X + X * R_matᵀ`. -/
@@ -111,11 +117,11 @@ theorem vec_sylvesterAddLinearMap [DecidableEq m] [DecidableEq n]
 `mulVecLin (kroneckerSum R_mat L)`. -/
 theorem conj_vecLinearEquiv_sylvesterAddLinearMap [DecidableEq m] [DecidableEq n]
     (L : Matrix m m R) (R_mat : Matrix n n R) :
-    (vecLinearEquiv R m n).conj (sylvesterAddLinearMap L R_mat) =
+    (vecLinearEquiv (m := m) (n := n) R).conj (sylvesterAddLinearMap L R_mat) =
       (kroneckerSum R_mat L).mulVecLin := by
   apply LinearMap.ext; intro v
-  rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, vec_sylvesterAddLinearMap,
-    mulVecLin_apply, ← coe_vecLinearEquiv, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply, vec_sylvesterAddLinearMap,
+    mulVecLin_apply, vec_vecLinearEquiv_symm]
 
 end SylvesterAddSemiring
 
@@ -147,7 +153,7 @@ theorem sylvesterAddLinearMap_bijective_tfae [DecidableEq m] [DecidableEq n]
        Function.Surjective (sylvesterAddLinearMap L R_mat),
        ∀ X : Matrix m n K, L * X + X * R_matᵀ = 0 → X = 0,
        IsUnit (kroneckerSum R_mat L).det] := by
-  let e := vecLinearEquiv K m n
+  let e : Matrix m n K ≃ₗ[K] (n × m → K) := vecLinearEquiv K
   have hconj : e.conj (sylvesterAddLinearMap L R_mat) = (kroneckerSum R_mat L).mulVecLin :=
     conj_vecLinearEquiv_sylvesterAddLinearMap L R_mat
   tfae_have 1 → 2 := fun h ↦ h.1
@@ -328,17 +334,6 @@ theorem IsStrictlyAccretive.existsUnique_mulVec {𝕜 : Type*} [RCLike 𝕜] {A 
     (hA : A.IsStrictlyAccretive) (b : m → 𝕜) : ∃! x : m → 𝕜, A *ᵥ x = b :=
   Function.Bijective.existsUnique
     ⟨hA.mulVec_injective, mulVec_surjective_iff_isUnit.mpr hA.isUnit⟩ b
-
-private lemma dotProduct_one_kronecker_mulVec [Fintype n]
-    (B : Matrix n n ℝ) (w : m × n → ℝ) :
-    w ⬝ᵥ (((1 : Matrix m m ℝ) ⊗ₖ B) *ᵥ w) =
-      ∑ i : m, (fun j : n ↦ w (i, j)) ⬝ᵥ (B *ᵥ fun j : n ↦ w (i, j)) := by
-  simp only [dotProduct, mulVec, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply,
-    ite_mul, one_mul, zero_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  congr 1
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- If `A : Matrix m m ℝ` is accretive, then `A ⊗ₖ 1` is accretive on `m × n`. -/
 theorem isAccretive_kronecker_one [Fintype n] [DecidableEq n] {A : Matrix m m ℝ}

@@ -65,6 +65,12 @@ and concrete `[Nontrivial]` non-vacuity witnesses:
 * `Quadrature.chebyshev_onePoint_gauss_barrier_witness`,
   `Quadrature.tensor_chebyshev_onePoint_gauss_barrier_witness`,
   `Quadrature.gaussian_univ_mz_barrier_witness`.
+
+## References
+
+* Congpei An, Alvise Sommariva, Marco Vianello, *On the role of weak Marcinkiewicz-Zygmund
+  constants in polynomial approximation by orthogonal bases*, arXiv:2601.04708 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1001,16 +1007,16 @@ theorem tensorNodes_apply {d : ℕ} {k : Fin d → ℕ} (z : (r : Fin d) → Fin
 `MvPolynomial.PrincipalLattice d n`. -/
 def tensorPolyFamily {d : ℕ} (ψ : Fin d → ℕ → ℝ[X]) (n : ℕ)
     (α : MvPolynomial.PrincipalLattice d n) (y : Fin d → ℝ) : ℝ :=
-  ∏ r : Fin d, (ψ r (α.1 r)).eval (y r)
+  ∏ r : Fin d, (ψ r (α.val r)).eval (y r)
 
 theorem tensorPolyFamily_def {d : ℕ} (ψ : Fin d → ℕ → ℝ[X]) (n : ℕ)
     (α : MvPolynomial.PrincipalLattice d n) (y : Fin d → ℝ) :
-    tensorPolyFamily ψ n α y = ∏ r : Fin d, (ψ r (α.1 r)).eval (y r) := rfl
+    tensorPolyFamily ψ n α y = ∏ r : Fin d, (ψ r (α.val r)).eval (y r) := rfl
 
 @[simp, grind =]
 theorem tensorPolyFamily_apply {d : ℕ} (ψ : Fin d → ℕ → ℝ[X]) (n : ℕ)
     (α : MvPolynomial.PrincipalLattice d n) (y : Fin d → ℝ) :
-    tensorPolyFamily ψ n α y = ∏ r : Fin d, (ψ r (α.1 r)).eval (y r) := rfl
+    tensorPolyFamily ψ n α y = ∏ r : Fin d, (ψ r (α.val r)).eval (y r) := rfl
 
 /-- Tensor-product $L^2(\mu)$-orthonormality: if each coordinate family `ψ r` is
 $L^2(\mu_r)$-orthonormal up to degree `n`, then `tensorPolyFamily ψ n` is
@@ -1022,18 +1028,18 @@ theorem tensorPolyFamily_isL2Orthonormal {d n : ℕ} {μ : Fin d → Measure ℝ
   classical
   refine IsL2Orthonormal.of_ite (fun α β ↦ ?_) (fun α β ↦ ?_)
   · have hprod : (fun y : Fin d → ℝ ↦ tensorPolyFamily ψ n α y * tensorPolyFamily ψ n β y) =
-        fun y ↦ ∏ r : Fin d, ((ψ r (α.1 r)).eval (y r) * (ψ r (β.1 r)).eval (y r)) := by
+        fun y ↦ ∏ r : Fin d, ((ψ r (α.val r)).eval (y r) * (ψ r (β.val r)).eval (y r)) := by
       ext y
       simp only [tensorPolyFamily_apply, Finset.prod_mul_distrib]
     rw [hprod]
     exact MeasureTheory.Integrable.fin_nat_prod fun r ↦
-      (hψ r).integrable_mul ⟨α.1 r, Nat.lt_succ_of_le (α.apply_le r)⟩
-        ⟨β.1 r, Nat.lt_succ_of_le (β.apply_le r)⟩
+      (hψ r).integrable_mul ⟨α.val r, Nat.lt_succ_of_le (α.apply_le r)⟩
+        ⟨β.val r, Nat.lt_succ_of_le (β.apply_le r)⟩
   · have hprod : (fun y : Fin d → ℝ ↦ tensorPolyFamily ψ n α y * tensorPolyFamily ψ n β y) =
-        fun y ↦ ∏ r : Fin d, ((ψ r (α.1 r)).eval (y r) * (ψ r (β.1 r)).eval (y r)) := by
+        fun y ↦ ∏ r : Fin d, ((ψ r (α.val r)).eval (y r) * (ψ r (β.val r)).eval (y r)) := by
       ext y
       simp only [tensorPolyFamily_apply, Finset.prod_mul_distrib]
-    let f (r : Fin d) (x : ℝ) : ℝ := (ψ r (α.1 r)).eval x * (ψ r (β.1 r)).eval x
+    let f (r : Fin d) (x : ℝ) : ℝ := (ψ r (α.val r)).eval x * (ψ r (β.val r)).eval x
     have hint_prod :
         ∫ y : Fin d → ℝ, ∏ r : Fin d, f r (y r) ∂Measure.pi μ =
           ∏ r : Fin d, ∫ x, f r x ∂(μ r) :=
@@ -1042,14 +1048,14 @@ theorem tensorPolyFamily_isL2Orthonormal {d n : ℕ} {μ : Fin d → Measure ℝ
     change ∫ y : Fin d → ℝ, ∏ r : Fin d, f r (y r) ∂Measure.pi μ = if α = β then 1 else 0
     rw [hint_prod]
     have hfactor (r : Fin d) :
-        ∫ x, f r x ∂(μ r) = if α.1 r = β.1 r then 1 else 0 := by
-      have hite := (hψ r).integral_mul_eq_ite ⟨α.1 r, Nat.lt_succ_of_le (α.apply_le r)⟩
-        ⟨β.1 r, Nat.lt_succ_of_le (β.apply_le r)⟩
+        ∫ x, f r x ∂(μ r) = if α.val r = β.val r then 1 else 0 := by
+      have hite := (hψ r).integral_mul_eq_ite ⟨α.val r, Nat.lt_succ_of_le (α.apply_le r)⟩
+        ⟨β.val r, Nat.lt_succ_of_le (β.apply_le r)⟩
       simpa [f, Fin.ext_iff] using hite
     simp_rw [hfactor]
     split_ifs with hαβ
     · simp [hαβ]
-    · have hex : ∃ r : Fin d, α.1 r ≠ β.1 r := by
+    · have hex : ∃ r : Fin d, α.val r ≠ β.val r := by
         by_contra hall
         push Not at hall
         exact hαβ (Subtype.ext (funext hall))
@@ -1142,7 +1148,7 @@ theorem tensor_gaussian_mz_barrier {d n : ℕ} {μ : Fin d → Measure ℝ}
           (tensorPolyFamily ψ n αStar) (tensorPolyFamily ψ n αStar) = 0 := by
     rw [quadInner_apply]
     refine Finset.sum_eq_zero fun l _ ↦ ?_
-    have hval0 : ∏ r : Fin d, (ψ r (αStar.1 r)).eval (z r (l r)) = 0 :=
+    have hval0 : ∏ r : Fin d, (ψ r (αStar.val r)).eval (z r (l r)) = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ r₀) (by simp [αStar, hroot r₀ (l r₀)])
     simp [tensorWeights_apply, tensorNodes_apply, tensorPolyFamily_apply, hval0]
   have hu_nn : ∀ l : (r : Fin d) → Fin (k r), 0 ≤ tensorWeights u l := fun l ↦

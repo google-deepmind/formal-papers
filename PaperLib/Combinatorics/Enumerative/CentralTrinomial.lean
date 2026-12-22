@@ -785,7 +785,7 @@ theorem centralTrinomial_div_three_pow_eq_integral (n : ℕ) :
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hzpow : z⁻¹ ^ n * z ^ k =
         Complex.exp ((((k : ℤ) - (n : ℤ)) : ℂ) * (θ : ℂ) * Complex.I) := by
-      simp only [z, ← Complex.exp_neg, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      simp only [z, ← Complex.exp_neg, ← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1; push_cast; ring
     rw [← mul_assoc, mul_comm (z⁻¹ ^ n), mul_assoc, hzpow]
   have hint_c : (∫ θ in -Real.pi..Real.pi, (((1 + 2 * Real.cos θ : ℝ) : ℂ) ^ n)) =
@@ -977,7 +977,7 @@ private lemma tendsto_sqrt_mul_integral_main :
                 ≤ Real.exp (-(4 / (3 * Real.pi ^ 2)) * (t / Real.sqrt (n : ℝ)) ^ 2) ^ n :=
                   pow_le_pow_left₀ hnn (trigKernel_le_exp_of_abs_le habs) n
             _ = bound t := by
-                  rw [← Real.exp_nat_mul]; dsimp only [bound]; congr 1
+                  rw [← Real.exp_natCast_mul]; dsimp only [bound]; congr 1
                   rw [div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
                   have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn; field_simp [hn_ne]
       · simp only [F, Set.indicator_of_notMem ht, norm_zero]; exact (Real.exp_pos _).le

@@ -75,6 +75,12 @@ forms, vector fields, and cotangent bundles:
   `TauCeti.CotangentBundle.lichnerowiczDeriv_twistedSymplecticForm_eq_zero`,
   `TauCeti.CotangentBundle.isLocallyConformalSymplectic_twistedSymplecticForm_mpullback_proj`,
   `TauCeti.CotangentBundle.exists_isLocallyConformalSymplectic_notMem_exactForms_circle`.
+
+## References
+
+* Bernhard Albach, Jean-François Barraud, Misha Bialy, Johanna Bimmermann, Ana Chávez Cáliz, et
+  al., *Open problems in billiards and quantitative symplectic geometry*, arXiv:2602.12896
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,13 +120,13 @@ theorem lichnerowiczDerivₗ_def (η : SmoothForm I M ℝ 1) (k : ℕ) (α : Smo
 @[simp, grind =]
 theorem lichnerowiczDerivₗ_apply (η : SmoothForm I M ℝ 1) {k : ℕ} (α : SmoothForm I M ℝ k)
     (x : M) (v : Fin (k + 1) → TangentSpace I x) :
-    (lichnerowiczDerivₗ η k α).1 x v =
-      mextDeriv α.1 x v -
-        (SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
+    (lichnerowiczDerivₗ η k α).val x v =
+      mextDeriv α.val x v -
+        (SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
   rw [lichnerowiczDerivₗ_def]
-  change (mextDerivₗ I k α).1 x v -
+  change (mextDerivₗ I k α).val x v -
     (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-      (show 1 + k = k + 1 by omega) (SmoothForm.wedge η α)).1 x v = _
+      (show 1 + k = k + 1 by omega) (SmoothForm.wedge η α)).val x v = _
   rw [mextDerivₗ_apply, SmoothForm.cast_apply]
 
 /-- For the zero one-form `η = 0`, the Lichnerowicz differential reduces to the ordinary exterior
@@ -134,8 +140,8 @@ theorem lichnerowiczDerivₗ_zero_oneForm (k : ℕ) :
 /-- On a smooth function `f` viewed as a `0`-form, `(d_η f)_x(v) = (df)_x(v) - f(x) η_x(v)`. -/
 theorem lichnerowiczDerivₗ_ofFunction_apply (η : SmoothForm I M ℝ 1) (f : C^∞⟮I, M; ℝ⟯)
     (x : M) (v : Fin 1 → TangentSpace I x) :
-    (lichnerowiczDerivₗ η 0 (SmoothForm.ofFunction f)).1 x v =
-      (mextDerivₗ I 0 (SmoothForm.ofFunction f)).1 x v - f x * η.1 x v := by
+    (lichnerowiczDerivₗ η 0 (SmoothForm.ofFunction f)).val x v =
+      (mextDerivₗ I 0 (SmoothForm.ofFunction f)).val x v - f x * η.val x v := by
   rw [lichnerowiczDerivₗ_apply, mextDerivₗ_apply, SmoothForm.wedge_apply_zero_right,
     SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, mul_comm, Fin.cast_refl,
     Function.comp_id]
@@ -148,21 +154,21 @@ private theorem wedge_self_oneForm (η : SmoothForm I M ℝ 1) :
   ext v
   have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
   rw [hv, SmoothForm.wedge_apply_one_one]
-  change η.1 x ![v 0] * η.1 x ![v 1] - η.1 x ![v 1] * η.1 x ![v 0] = 0
+  change η.val x ![v 0] * η.val x ![v 1] - η.val x ![v 1] * η.val x ![v 0] = 0
   ring
 
 /-- **Pointwise square identity for the Lichnerowicz differential**:
 `d_η (d_η α) = - (dη) ∧ α` for any smooth one-form `η` and `k`-form `α`. -/
 theorem lichnerowiczDerivₗ_lichnerowiczDerivₗ_apply (η : SmoothForm I M ℝ 1) {k : ℕ}
     (α : SmoothForm I M ℝ k) (x : M) (v : Fin (k + 1 + 1) → TangentSpace I x) :
-    (lichnerowiczDerivₗ η (k + 1) (lichnerowiczDerivₗ η k α)).1 x v =
-      -(SmoothForm.wedge (mextDerivₗ I 1 η) α).1 x
+    (lichnerowiczDerivₗ η (k + 1) (lichnerowiczDerivₗ η k α)).val x v =
+      -(SmoothForm.wedge (mextDerivₗ I 1 η) α).val x
         (v ∘ Fin.cast (show 2 + k = k + 1 + 1 by omega)) := by
   rw [lichnerowiczDerivₗ_def (k := k + 1), lichnerowiczDerivₗ_def (k := k), map_sub,
     show mextDerivₗ I (k + 1) (mextDerivₗ I k α) = 0 from
       LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I k) α,
     zero_sub, SmoothForm.mextDerivₗ_cast, SmoothForm.mextDerivₗ_wedge, map_sub, map_sub,
-    map_add, map_smul, pow_one, neg_one_smul, SmoothForm.cast_cast, SmoothForm.cast_cast]
+    map_add, map_smul, pow_one, neg_one_smul, LinearEquiv.cast_cast, LinearEquiv.cast_cast]
   have hηηα : SmoothForm.wedge η
       (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
         (show 1 + k = k + 1 by omega) (SmoothForm.wedge η α)) = 0 := by
@@ -172,8 +178,8 @@ theorem lichnerowiczDerivₗ_lichnerowiczDerivₗ_apply (η : SmoothForm I M ℝ
     have hcast : ∀ (a b : ℕ) (hab : a = b) (φ : SmoothForm I M ℝ a)
         (w : Fin (1 + b) → TangentSpace I y),
         (SmoothForm.wedge η
-          (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) hab φ)).1 y w =
-        (SmoothForm.wedge η φ).1 y (w ∘ Fin.cast (congrArg (1 + ·) hab)) := by
+          (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) hab φ)).val y w =
+        (SmoothForm.wedge η φ).val y (w ∘ Fin.cast (congrArg (1 + ·) hab)) := by
       rintro a b rfl φ w
       rfl
     rw [hcast]
@@ -183,11 +189,11 @@ theorem lichnerowiczDerivₗ_lichnerowiczDerivₗ_apply (η : SmoothForm I M ℝ
     exact hassoc.symm
   rw [hηηα, map_zero, sub_zero]
   simp only [sub_eq_add_neg, SmoothForm.neg_toRoughForm, SmoothForm.add_toRoughForm,
-    Pi.neg_apply, Pi.add_apply, ContinuousAlternatingMap.neg_apply,
-    ContinuousAlternatingMap.add_apply, SmoothForm.cast_apply]
-  set A := (SmoothForm.wedge (mextDerivₗ I 1 η) α).1 x
+    Pi.neg_apply, Pi.add_apply, neg_apply,
+    add_apply, SmoothForm.cast_apply]
+  set A := (SmoothForm.wedge (mextDerivₗ I 1 η) α).val x
     (v ∘ Fin.cast (show 2 + k = k + 1 + 1 by omega))
-  set B := (SmoothForm.wedge η (mextDerivₗ I k α)).1 x
+  set B := (SmoothForm.wedge η (mextDerivₗ I k α)).val x
     (v ∘ Fin.cast (show 1 + (k + 1) = k + 1 + 1 by omega))
   change -(A + -B) + -B = -A
   ring
@@ -204,7 +210,7 @@ theorem lichnerowiczDerivₗ_lichnerowiczDerivₗ (η : SmoothForm I M ℝ 1) {k
   ext v
   rw [lichnerowiczDerivₗ_lichnerowiczDerivₗ_apply]
   change _ = -(LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-    (show 2 + k = k + 1 + 1 by omega) (SmoothForm.wedge (mextDerivₗ I 1 η) α)).1 x v
+    (show 2 + k = k + 1 + 1 by omega) (SmoothForm.wedge (mextDerivₗ I 1 η) α)).val x v
   rw [SmoothForm.cast_apply]
 
 /-- When `η` is closed, the Lichnerowicz differential squares to zero in every degree. -/
@@ -224,7 +230,7 @@ theorem lichnerowiczDerivₗ_comp_lichnerowiczDerivₗ_zero_iff_isClosed (η : S
   apply Subtype.ext
   funext x
   ext v
-  have h1 := congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.1 x v)
+  have h1 := congrArg (fun φ : SmoothForm I M ℝ 2 ↦ φ.val x v)
     (LinearMap.congr_fun h (SmoothForm.ofFunction (ContMDiffMap.const 1)))
   rw [LinearMap.comp_apply, LinearMap.zero_apply, lichnerowiczDerivₗ_lichnerowiczDerivₗ_apply,
     SmoothForm.wedge_apply_zero_right, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply] at h1
@@ -248,56 +254,56 @@ theorem lichnerowiczDerivₗ_add_mextDeriv (f : C^∞⟮I, M; ℝ⟯) (η : Smoo
   apply Subtype.ext
   funext x
   ext v
-  rw [lichnerowiczDerivₗ_apply, coe_expSMulEquiv, ContinuousAlternatingMap.smul_apply,
+  rw [lichnerowiczDerivₗ_apply, coe_expSMulEquiv, smul_apply,
     lichnerowiczDerivₗ_apply, coe_expSMulEquiv, smul_eq_mul]
   rw [mextDeriv_exp_mul_smul (f.contMDiff.mdifferentiableAt (by simp)) (α.mdifferentiableAt x)]
-  have hwedge : (SmoothForm.wedge η (expSMulEquiv k f (-1) α)).1 x
+  have hwedge : (SmoothForm.wedge η (expSMulEquiv k f (-1) α)).val x
       (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) =
       Real.exp (-1 * f x) *
-        (SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
+        (SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
     rw [SmoothForm.coe_wedge, SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedge_def,
       RoughForm.wedgeWith_apply', RoughForm.wedgeWith_apply', coe_expSMulEquiv,
-      ContinuousAlternatingMap.pairedWedge_smul_right, ContinuousAlternatingMap.smul_apply,
+      ContinuousAlternatingMap.pairedWedge_smul_right, smul_apply,
       smul_eq_mul]
   rw [hwedge, map_add, LinearMap.add_apply]
   have hmul : Real.exp (1 * f x) * Real.exp (-1 * f x) = 1 := by
     rw [← Real.exp_add]
     simp
-  have hdf : (SmoothForm.wedge (mextDerivₗ I 0 (SmoothForm.ofFunction f)) α).1 x
+  have hdf : (SmoothForm.wedge (mextDerivₗ I 0 (SmoothForm.ofFunction f)) α).val x
       (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) =
-      (mextDeriv (RoughForm.ofFunction I f)).wedge α.1 x
+      (mextDeriv (RoughForm.ofFunction I f)).wedge α.val x
         (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)) := by
     rw [SmoothForm.coe_wedge, mextDerivₗ_apply, SmoothForm.coe_ofFunction]
-  change mextDeriv α.1 x v -
-      ((SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) +
-        (SmoothForm.wedge (mextDerivₗ I 0 (SmoothForm.ofFunction f)) α).1 x
+  change mextDeriv α.val x v -
+      ((SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) +
+        (SmoothForm.wedge (mextDerivₗ I 0 (SmoothForm.ofFunction f)) α).val x
           (v ∘ Fin.cast (show 1 + k = k + 1 by omega))) =
     Real.exp (1 * f x) *
       (Real.exp (-1 * f x) *
-        (mextDeriv α.1 x v +
-          -1 * (mextDeriv (RoughForm.ofFunction I f)).wedge α.1 x
+        (mextDeriv α.val x v +
+          -1 * (mextDeriv (RoughForm.ofFunction I f)).wedge α.val x
             (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega))) -
         Real.exp (-1 * f x) *
-          (SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)))
+          (SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)))
   rw [hdf]
   calc
-    mextDeriv α.1 x v -
-        ((SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) +
-          (mextDeriv (RoughForm.ofFunction I f)).wedge α.1 x
+    mextDeriv α.val x v -
+        ((SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) +
+          (mextDeriv (RoughForm.ofFunction I f)).wedge α.val x
             (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)))
       = (Real.exp (1 * f x) * Real.exp (-1 * f x)) *
-          (mextDeriv α.1 x v +
-            -1 * (mextDeriv (RoughForm.ofFunction I f)).wedge α.1 x
+          (mextDeriv α.val x v +
+            -1 * (mextDeriv (RoughForm.ofFunction I f)).wedge α.val x
               (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega)) -
-            (SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega))) := by
+            (SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega))) := by
         rw [hmul, one_mul]; ring
     _ = Real.exp (1 * f x) *
           (Real.exp (-1 * f x) *
-            (mextDeriv α.1 x v +
-              -1 * (mextDeriv (RoughForm.ofFunction I f)).wedge α.1 x
+            (mextDeriv α.val x v +
+              -1 * (mextDeriv (RoughForm.ofFunction I f)).wedge α.val x
                 (v ∘ Fin.cast (show 0 + 1 + k = k + 1 by omega))) -
           Real.exp (-1 * f x) *
-            (SmoothForm.wedge η α).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega))) := by
+            (SmoothForm.wedge η α).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega))) := by
         ring
 
 /-- Gauge-shifted closedness criterion: `d_{η + df} α = 0 ↔ d_η (e^{-f} α) = 0`. -/
@@ -329,7 +335,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- Helper: contracting a `1`-form `η` with `X` recovers the `0`-form of `evalVectorField η X`. -/
 private theorem interior_oneForm_apply (η : SmoothForm I M ℝ 1)
     (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (x : M) (u : Fin 0 → TangentSpace I x) :
-    (η.interior X).1 x u = evalVectorField η X x := by
+    (η.interior X).val x u = evalVectorField η X x := by
   rw [interior_apply, evalVectorField_apply, degreeOneEquiv_apply_apply]
   congr 1
   funext i
@@ -341,11 +347,11 @@ private theorem interior_wedge_oneForm_succ {k : ℕ} (η : SmoothForm I M ℝ 1
     (α : SmoothForm I M ℝ (k + 1)) (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (x : M) (v : Fin (k + 1) → TangentSpace I x) :
     ((LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-        (show 1 + (k + 1) = k + 1 + 1 by omega) (SmoothForm.wedge η α)).interior X).1 x v =
-      evalVectorField η X x * α.1 x v -
-        (SmoothForm.wedge η (α.interior X)).1 x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
+        (show 1 + (k + 1) = k + 1 + 1 by omega) (SmoothForm.wedge η α)).interior X).val x v =
+      evalVectorField η X x * α.val x v -
+        (SmoothForm.wedge η (α.interior X)).val x (v ∘ Fin.cast (show 1 + k = k + 1 by omega)) := by
   rw [interior_apply, cast_apply]
-  have hint := RoughForm.interior_wedge_apply (k := 0) (l := k) X η.1 α.1 x
+  have hint := RoughForm.interior_wedge_apply (k := 0) (l := k) X η.val α.val x
     (v ∘ Fin.cast (show 1 + k = k + 1 by omega))
   rw [RoughForm.interior_apply] at hint
   have hveq : (Matrix.vecCons (X x) v ∘ Fin.cast (show 1 + (k + 1) = k + 1 + 1 by omega)) =
@@ -355,11 +361,11 @@ private theorem interior_wedge_oneForm_succ {k : ℕ} (η : SmoothForm I M ℝ 1
     | zero => rfl
     | succ j => rfl
   rw [coe_wedge, hveq, hint, pow_one, neg_one_smul]
-  have h0 : (RoughForm.interior X η.1).wedge α.1 x
+  have h0 : (RoughForm.interior X η.val).wedge α.val x
       ((v ∘ Fin.cast (show 1 + k = k + 1 by omega)) ∘
         Fin.cast (show 0 + (k + 1) = 1 + k by omega)) =
-      evalVectorField η X x * α.1 x v := by
-    have hη0 : RoughForm.interior X η.1 = RoughForm.ofFunction I (evalVectorField η X) := by
+      evalVectorField η X x * α.val x v := by
+    have hη0 : RoughForm.interior X η.val = RoughForm.ofFunction I (evalVectorField η X) := by
       funext y
       ext u
       rw [RoughForm.ofFunction_apply, ← coe_interior, interior_oneForm_apply]
@@ -379,12 +385,12 @@ theorem lieDeriv_eq_lichnerowiczDeriv_interior_add {k : ℕ} (η : SmoothForm I 
   funext x
   ext v
   rw [lieDeriv_eq_interior_mextDeriv_add, lichnerowiczDerivₗ_def (k := k + 1), interior_sub]
-  change ((mextDerivₗ I (k + 1) α).interior X).1 x v + (mextDerivₗ I k (α.interior X)).1 x v =
-    (lichnerowiczDerivₗ η k (α.interior X)).1 x v +
-      (((mextDerivₗ I (k + 1) α).interior X).1 x v -
+  change ((mextDerivₗ I (k + 1) α).interior X).val x v + (mextDerivₗ I k (α.interior X)).val x v =
+    (lichnerowiczDerivₗ η k (α.interior X)).val x v +
+      (((mextDerivₗ I (k + 1) α).interior X).val x v -
         ((LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-          (show 1 + (k + 1) = k + 1 + 1 by omega) (SmoothForm.wedge η α)).interior X).1 x v) +
-      (evalVectorField η X • α).1 x v
+          (show 1 + (k + 1) = k + 1 + 1 by omega) (SmoothForm.wedge η α)).interior X).val x v) +
+      (evalVectorField η X • α).val x v
   rw [lichnerowiczDerivₗ_apply, mextDerivₗ_apply, smul_contMDiffMap_apply, smul_eq_mul,
     interior_wedge_oneForm_succ]
   ring
@@ -399,11 +405,11 @@ theorem lieDeriv_zero_eq_interior_lichnerowiczDeriv_add (η : SmoothForm I M ℝ
   funext x
   ext v
   rw [lieDeriv_zero_eq_interior_mextDeriv]
-  change ((mextDerivₗ I 0 α).interior X).1 x v =
-    ((lichnerowiczDerivₗ η 0 α).interior X).1 x v + (evalVectorField η X • α).1 x v
+  change ((mextDerivₗ I 0 α).interior X).val x v =
+    ((lichnerowiczDerivₗ η 0 α).interior X).val x v + (evalVectorField η X • α).val x v
   rw [interior_apply, interior_apply, lichnerowiczDerivₗ_apply,
     mextDerivₗ_apply, smul_contMDiffMap_apply, smul_eq_mul, wedge_apply_zero_right]
-  have h1 : η.1 x (Matrix.vecCons (X x) v ∘ Fin.cast (show 1 + 0 = 0 + 1 by omega)) =
+  have h1 : η.val x (Matrix.vecCons (X x) v ∘ Fin.cast (show 1 + 0 = 0 + 1 by omega)) =
       evalVectorField η X x := by
     rw [evalVectorField_apply, degreeOneEquiv_apply_apply]
     congr 1
@@ -460,10 +466,10 @@ private theorem isNondegenerate_expSMulEquiv_iff (f : C^∞⟮I, M; ℝ⟯) (t :
     IsNondegenerate (expSMulEquiv 2 f t σ) ↔ σ.IsNondegenerate := by
   simp only [isNondegenerate_iff_separatingLeft]
   refine ⟨fun h x v hv ↦ h x v fun w ↦ ?_, fun h x v hv ↦ h x v fun w ↦ ?_⟩
-  · rw [SmoothBundleForm.eval₂_apply, coe_expSMulEquiv, ContinuousAlternatingMap.smul_apply,
+  · rw [SmoothBundleForm.eval₂_apply, coe_expSMulEquiv, smul_apply,
       smul_eq_mul, ← SmoothBundleForm.eval₂_apply, hv w, mul_zero]
   · have hw := hv w
-    rw [SmoothBundleForm.eval₂_apply, coe_expSMulEquiv, ContinuousAlternatingMap.smul_apply,
+    rw [SmoothBundleForm.eval₂_apply, coe_expSMulEquiv, smul_apply,
       smul_eq_mul, ← SmoothBundleForm.eval₂_apply] at hw
     exact (mul_eq_zero.1 hw).resolve_left (Real.exp_pos _).ne'
 
@@ -608,10 +614,10 @@ theorem isLCSVectorFieldWith_iff_exists_const [PreconnectedSpace M]
     apply Subtype.ext
     funext x
     ext v
-    have hx := congrArg (fun φ : SmoothTwoForm I M ↦ φ.1 x v) (hcartan.symm.trans hL)
-    simp only [SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    have hx := congrArg (fun φ : SmoothTwoForm I M ↦ φ.val x v) (hcartan.symm.trans hL)
+    simp only [SmoothForm.add_toRoughForm, Pi.add_apply, add_apply,
       SmoothForm.smul_contMDiffMap_apply, smul_eq_mul] at hx
-    rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, smul_apply,
       smul_eq_mul, ← hc x]
     linarith
   · rintro ⟨c, hc, hd⟩
@@ -621,7 +627,7 @@ theorem isLCSVectorFieldWith_iff_exists_const [PreconnectedSpace M]
     funext x
     ext v
     simp only [SmoothForm.add_toRoughForm, SmoothForm.smul_toRoughForm, Pi.add_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+      add_apply, smul_apply,
       SmoothForm.smul_contMDiffMap_apply, smul_eq_mul]
     rw [← hc x]
     ring
@@ -702,10 +708,10 @@ theorem twistedSymplecticForm_eq_symplecticForm_add_wedge
   apply ContinuousAlternatingMap.ext
   intro v
   rw [twistedSymplecticForm, lichnerowiczDerivₗ_def, symplecticForm_eq_neg_mextDerivₗ]
-  change -((mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M)).1 z v -
-      (SmoothForm.wedge η (liouvilleForm I M)).1 z v) =
-    -(mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M)).1 z v +
-      (SmoothForm.wedge η (liouvilleForm I M)).1 z v
+  change -((mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M)).val z v -
+      (SmoothForm.wedge η (liouvilleForm I M)).val z v) =
+    -(mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M)).val z v +
+      (SmoothForm.wedge η (liouvilleForm I M)).val z v
   ring
 
 /-- When `η` is closed on `T*M`, the twisted symplectic form `ω_η = -d_η λ` is `d_η`-closed. -/
@@ -739,11 +745,11 @@ theorem isLocallyConformalSymplectic_twistedSymplecticForm_mpullback_proj
   let v₁ : TangentSpace I z.proj := v.1
   let v₂ : TangentSpace I z.proj →L[ℝ] ℝ := v.2
   have heval (w₁ : TangentSpace I z.proj) (w₂ : TangentSpace I z.proj →L[ℝ] ℝ) :
-      w₂ v₁ - v₂ w₁ + (η₀.1 z.proj ![v₁] * z.2 w₁ - η₀.1 z.proj ![w₁] * z.2 v₁) = 0 := by
+      w₂ v₁ - v₂ w₁ + (η₀.val z.proj ![v₁] * z.snd w₁ - η₀.val z.proj ![w₁] * z.snd v₁) = 0 := by
     let w : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z := (w₁, w₂)
     have h0 := hv w
     rw [twistedSymplecticForm_eq_symplecticForm_add_wedge, SmoothBundleForm.eval₂_apply,
-      SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+      SmoothForm.add_toRoughForm, Pi.add_apply, add_apply,
       ← SmoothBundleForm.eval₂_apply, eval₂_symplecticForm, SmoothForm.wedge_apply_one_one,
       SmoothForm.mpullback_apply, SmoothForm.mpullback_apply, liouvilleForm_apply,
       liouvilleForm_apply] at h0
@@ -762,24 +768,24 @@ theorem isLocallyConformalSymplectic_twistedSymplecticForm_mpullback_proj
       Matrix.cons_val_zero, Matrix.cons_val_zero,
       strongDualCotangentSymplecticForm_apply (V := E) v w] at h0
     exact h0
-  have hη0 : η₀.1 z.proj ![(0 : TangentSpace I z.proj)] = 0 := by
+  have hη0 : η₀.val z.proj ![(0 : TangentSpace I z.proj)] = 0 := by
     have hz : (![(0 : TangentSpace I z.proj)] : Fin 1 → TangentSpace I z.proj) = 0 := by
       funext i
       fin_cases i
       rfl
     rw [hz]
-    exact (η₀.1 z.proj).map_zero
+    exact (η₀.val z.proj).map_zero
   have hv1 : v₁ = 0 := by
     refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) (V := E) fun (β : E →L[ℝ] ℝ) ↦ ?_
     have h := heval 0 β
-    rw [hη0, v₂.map_zero, z.2.map_zero] at h
+    rw [hη0, v₂.map_zero, z.snd.map_zero] at h
     ring_nf at h
     exact h
   have hv2 : v₂ = 0 := by
     apply ContinuousLinearMap.ext
     intro (δq : TangentSpace I z.proj)
     have h := heval δq 0
-    rw [hv1, hη0, z.2.map_zero, zero_apply] at h
+    rw [hv1, hη0, z.snd.map_zero, zero_apply] at h
     ring_nf at h
     rw [zero_apply]
     linarith

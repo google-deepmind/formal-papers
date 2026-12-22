@@ -66,6 +66,11 @@ self-loops unless excluded explicitly):
   `Digraph.not_isStronglyConnected_directedPathFinThree`,
   `Digraph.not_isUnilateral_outStarFinThree`,
   `Digraph.strict_connectivity_hierarchy_finThree`
+
+## References
+
+* Donald M. Larson, *Connectedness of graphs arising from the dual Steenrod algebra*,
+  arXiv:2106.03729 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -407,18 +412,18 @@ lemma finsetWalkLists_def [Fintype V] (D : Digraph V) (t : ℕ) (u v : V) :
 noncomputable def arrowWalkLengthEquiv [Fintype V] (D : Digraph V) (t : ℕ) (u v : V) :
     {p : TauCeti.ArrowWalk D.AdjHom u v // p.length = t} ≃ D.finsetWalkLists t u v where
   toFun p :=
-    ⟨p.1.vertices, mem_finsetWalkLists_iff.mpr ⟨isChain_vertices p.1,
-      @Quiver.Path.vertices_head? V ⟨D.AdjHom⟩ u v p.1, p.1.vertices_getLast?,
-      (@Quiver.Path.vertices_length V ⟨D.AdjHom⟩ u v p.1).trans (congrArg (· + 1) p.2)⟩⟩
+    ⟨p.val.vertices, mem_finsetWalkLists_iff.mpr ⟨isChain_vertices p.val,
+      @Quiver.Path.vertices_head? V ⟨D.AdjHom⟩ u v p.val, p.val.vertices_getLast?,
+      (@Quiver.Path.vertices_length V ⟨D.AdjHom⟩ u v p.val).trans (congrArg (· + 1) p.property)⟩⟩
   invFun l :=
-    let hl := mem_finsetWalkLists_iff.mp l.2
-    let p := (D.arrowWalkEquiv u v).symm ⟨l.1, hl.1, hl.2.1, hl.2.2.1⟩
+    let hl := mem_finsetWalkLists_iff.mp l.property
+    let p := (D.arrowWalkEquiv u v).symm ⟨l.val, hl.1, hl.2.1, hl.2.2.1⟩
     ⟨p, by
-      have hv : p.vertices = l.1 := vertices_arrowWalkEquiv_symm_apply _
-      have hv_eq : p.vertices.length = l.1.length := congrArg List.length hv
+      have hv : p.vertices = l.val := vertices_arrowWalkEquiv_symm_apply _
+      have hv_eq : p.vertices.length = l.val.length := congrArg List.length hv
       have hvlen : p.vertices.length = p.length + 1 :=
         @Quiver.Path.vertices_length V ⟨D.AdjHom⟩ u v p
-      have hllen : l.1.length = t + 1 := hl.2.2.2
+      have hllen : l.val.length = t + 1 := hl.2.2.2
       omega⟩
   left_inv p :=
     Subtype.ext (TauCeti.ArrowWalk.vertices_injective (vertices_arrowWalkEquiv_symm_apply _))
@@ -429,12 +434,12 @@ noncomputable def arrowWalkLengthEquiv [Fintype V] (D : Digraph V) (t : ℕ) (u 
 /-- Forward evaluation of `arrowWalkLengthEquiv` returns `p.1.vertices`. -/
 @[simp] theorem arrowWalkLengthEquiv_apply_coe [Fintype V] (D : Digraph V) (t : ℕ) (u v : V)
     (p : {p : TauCeti.ArrowWalk D.AdjHom u v // p.length = t}) :
-    (D.arrowWalkLengthEquiv t u v p : List V) = p.1.vertices := rfl
+    (D.arrowWalkLengthEquiv t u v p : List V) = p.val.vertices := rfl
 
 /-- Inverse evaluation of `arrowWalkLengthEquiv` recovers the underlying vertex list. -/
 @[simp] theorem vertices_arrowWalkLengthEquiv_symm_apply [Fintype V] (D : Digraph V) (t : ℕ)
     (u v : V) (l : D.finsetWalkLists t u v) :
-    ((D.arrowWalkLengthEquiv t u v).symm l).1.vertices = l.1 :=
+    ((D.arrowWalkLengthEquiv t u v).symm l).val.vertices = l.val :=
   vertices_arrowWalkEquiv_symm_apply _
 
 /-- At `t = 0`, the only `0`-step walk list from `u` to `u` is the singleton `[u]`. -/

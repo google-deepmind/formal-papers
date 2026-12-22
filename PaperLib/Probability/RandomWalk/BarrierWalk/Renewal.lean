@@ -42,6 +42,8 @@ module are proved under standard Lean axioms.
 
 * W. Feller, *An Introduction to Probability Theory and Its Applications*, Vol. II, Wiley, 1971.
 * A. Iksanov and M. Möhle, *Advances in Applied Probability* **40** (2008), 206–228.
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

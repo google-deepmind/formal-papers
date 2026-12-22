@@ -33,6 +33,12 @@ axioms:
 - `ProbabilityTheory.iIndepFun.measureReal_exists_le_abs_sum_range_gt_le_bernstein`
 - `ProbabilityTheory.measureReal_exists_le_iSup_abs_sum_gt_le_bousquet`
 - `ProbabilityTheory.exists_nontrivial_maximal_bernstein_and_bousquet_witness`
+
+## References
+
+* Cheikh Tidiane Seck, Salha Mamane, *Strong uniform convergence rates of the linear wavelet
+  estimator of a multivariate copula density*, arXiv:2303.05627 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -158,18 +164,18 @@ private lemma iIndepFun_extend_const {Ω S G : Type*} [MeasurableSpace Ω] [Meas
       measure_mono_null (Set.iInter₂_subset m₀ hm₀_T) (by rw [hpre, measure_empty])
     rw [hnull, Finset.prod_eq_zero hm₀_T (by rw [hpre, measure_empty])]
   · push Not at h_out
-    let T' : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.1 ∈ T_lt
-    let sets' : Fin n → Set S := fun i ↦ if i.1 ∈ T_lt then g i ⁻¹' sets i.1 else Set.univ
+    let T' : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.val ∈ T_lt
+    let sets' : Fin n → Set S := fun i ↦ if i.val ∈ T_lt then g i ⁻¹' sets i.val else Set.univ
     have hsets' : ∀ i ∈ T', MeasurableSet (sets' i) := fun i hi ↦ by
-      have hi_lt : i.1 ∈ T_lt := (Finset.mem_filter.mp hi).2
+      have hi_lt : i.val ∈ T_lt := (Finset.mem_filter.mp hi).2
       simp only [sets', hi_lt, ↓reduceIte]
-      exact (hsets i.1 (Finset.mem_filter.mp hi_lt).1).preimage (hg i)
+      exact (hsets i.val (Finset.mem_filter.mp hi_lt).1).preimage (hg i)
     have hinter : (⋂ m ∈ T, Y m ⁻¹' sets m) = ⋂ i ∈ T', X i ⁻¹' sets' i := by
       ext ω; simp only [Set.mem_iInter, Set.mem_preimage]
       refine ⟨fun h i hi ↦ ?_, fun h m hm ↦ ?_⟩
-      · have hi_lt : i.1 ∈ T_lt := (Finset.mem_filter.mp hi).2
+      · have hi_lt : i.val ∈ T_lt := (Finset.mem_filter.mp hi).2
         simp only [sets', hi_lt, ↓reduceIte, Set.mem_preimage]
-        simpa [Y, i.isLt] using h i.1 (Finset.mem_filter.mp hi_lt).1
+        simpa [Y, i.isLt] using h i.val (Finset.mem_filter.mp hi_lt).1
       · by_cases hmn : m < n
         · have hm_lt : m ∈ T_lt := Finset.mem_filter.mpr ⟨hm, hmn⟩
           simpa [Y, hmn, sets', hm_lt] using
@@ -186,17 +192,17 @@ private lemma iIndepFun_extend_const {Ω S G : Type*} [MeasurableSpace Ω] [Meas
       exact Finset.prod_bij (fun m hm ↦ (⟨m, (Finset.mem_filter.mp hm).2⟩ : Fin n))
         (fun _ hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩)
         (fun _ _ _ _ h ↦ congrArg Fin.val h)
-        (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2, Fin.ext rfl⟩)
+        (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2, Fin.ext rfl⟩)
         (fun m hm ↦ by congr 1; ext ω; simp [Y, (Finset.mem_filter.mp hm).2, sets', hm])
     rw [hinter, hprod]; exact h_indep.measure_inter_preimage_eq_mul T' hsets'
 
 private lemma finset_sup'_eq_ciSup {ι : Type*} (J : Finset ι) (hJ : J.Nonempty) (g : ι → ℝ) :
-    J.sup' hJ g = ⨆ j : ↥J, g j.1 := by
+    J.sup' hJ g = ⨆ j : ↥J, g j.val := by
   let _ : Nonempty ↥J := ⟨⟨hJ.choose, hJ.choose_spec⟩⟩
   exact le_antisymm
     (Finset.sup'_le hJ g fun j hj ↦
-      le_ciSup (Set.Finite.bddAbove (Set.finite_range fun x : ↥J ↦ g x.1)) (⟨j, hj⟩ : ↥J))
-    (ciSup_le fun j ↦ Finset.le_sup' g j.2)
+      le_ciSup (Set.Finite.bddAbove (Set.finite_range fun x : ↥J ↦ g x.val)) (⟨j, hj⟩ : ↥J))
+    (ciSup_le fun j ↦ Finset.le_sup' g j.property)
 
 private lemma pi_norm_eq_iSup_abs {ι : Type*} (J : Finset ι) (hJ : J.Nonempty) (v : ↥J → ℝ) :
     ‖v‖ = ⨆ j : ↥J, |v j| := by
@@ -213,37 +219,37 @@ private lemma integral_tail_norm_le_total_norm {Ω S ι : Type*} [MeasurableSpac
     (J : Finset ι) {f : ι → S → ℝ} (hf : ∀ j, Measurable (f j))
     {a : ℝ} (ha : 0 ≤ a) (hbound : ∀ j x, |f j x| ≤ a)
     (hmean : ∀ j i, ∫ ω, f j (X i ω) ∂μ = 0) (k : ℕ) :
-    let S₂ : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ k ≤ i.1
-    ∫ ω, ‖fun j : ↥J ↦ ∑ i ∈ S₂, f j.1 (X i ω)‖ ∂μ ≤
-      ∫ ω, ‖fun j : ↥J ↦ ∑ i : Fin n, f j.1 (X i ω)‖ ∂μ := by
+    let S₂ : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ k ≤ i.val
+    ∫ ω, ‖fun j : ↥J ↦ ∑ i ∈ S₂, f j.val (X i ω)‖ ∂μ ≤
+      ∫ ω, ‖fun j : ↥J ↦ ∑ i : Fin n, f j.val (X i ω)‖ ∂μ := by
   classical
   intro S₂
-  let S₁ : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.1 < k
+  let S₁ : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.val < k
   let G := ↥J → ℝ
-  let H : Ω → G := fun ω j ↦ ∑ i ∈ S₁, f j.1 (X i ω)
-  let T : Ω → G := fun ω j ↦ ∑ i ∈ S₂, f j.1 (X i ω)
+  let H : Ω → G := fun ω j ↦ ∑ i ∈ S₁, f j.val (X i ω)
+  let T : Ω → G := fun ω j ↦ ∑ i ∈ S₂, f j.val (X i ω)
   have hdisj : Disjoint S₁ S₂ := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-  have hsum_split : ∀ ω, H ω + T ω = fun j : ↥J ↦ ∑ i : Fin n, f j.1 (X i ω) := fun ω ↦ by
+  have hsum_split : ∀ ω, H ω + T ω = fun j : ↥J ↦ ∑ i : Fin n, f j.val (X i ω) := fun ω ↦ by
     ext j; rw [Pi.add_apply, ← Finset.sum_union hdisj,
       show S₁ ∪ S₂ = Finset.univ from by ext i; simp [S₁, S₂, lt_or_ge (i : ℕ) k]]
   simp_rw [← hsum_split]
-  let φ₁ : (↥S₁ → S) → G := fun u j ↦ ∑ i : ↥S₁, f j.1 (u i)
-  let φ₂ : (↥S₂ → S) → G := fun u j ↦ ∑ i : ↥S₂, f j.1 (u i)
+  let φ₁ : (↥S₁ → S) → G := fun u j ↦ ∑ i : ↥S₁, f j.val (u i)
+  let φ₂ : (↥S₂ → S) → G := fun u j ↦ ∑ i : ↥S₂, f j.val (u i)
   have hφ₁ : Measurable φ₁ := measurable_pi_iff.mpr fun j ↦
-    Finset.measurable_sum _ fun i _ ↦ (hf j.1).comp (measurable_pi_apply i)
+    Finset.measurable_sum _ fun i _ ↦ (hf j.val).comp (measurable_pi_apply i)
   have hφ₂ : Measurable φ₂ := measurable_pi_iff.mpr fun j ↦
-    Finset.measurable_sum _ fun i _ ↦ (hf j.1).comp (measurable_pi_apply i)
-  have hH_eq : H = φ₁ ∘ fun ω (i : ↥S₁) ↦ X i.1 ω := by
-    ext ω j; exact (Finset.sum_attach S₁ (fun i ↦ f j.1 (X i ω))).symm
-  have hT_eq : T = φ₂ ∘ fun ω (i : ↥S₂) ↦ X i.1 ω := by
-    ext ω j; exact (Finset.sum_attach S₂ (fun i ↦ f j.1 (X i ω))).symm
+    Finset.measurable_sum _ fun i _ ↦ (hf j.val).comp (measurable_pi_apply i)
+  have hH_eq : H = φ₁ ∘ fun ω (i : ↥S₁) ↦ X i.val ω := by
+    ext ω j; exact (Finset.sum_attach S₁ (fun i ↦ f j.val (X i ω))).symm
+  have hT_eq : T = φ₂ ∘ fun ω (i : ↥S₂) ↦ X i.val ω := by
+    ext ω j; exact (Finset.sum_attach S₂ (fun i ↦ f j.val (X i ω))).symm
   have hindep_HT : IndepFun H T μ := by
     rw [hH_eq, hT_eq]; exact (h_indep.indepFun_finset S₁ S₂ hdisj hX).comp hφ₁ hφ₂
-  have hH_meas : Measurable H := hH_eq ▸ hφ₁.comp (measurable_pi_iff.mpr fun i ↦ hX i.1)
-  have hT_meas : Measurable T := hT_eq ▸ hφ₂.comp (measurable_pi_iff.mpr fun i ↦ hX i.1)
+  have hH_meas : Measurable H := hH_eq ▸ hφ₁.comp (measurable_pi_iff.mpr fun i ↦ hX i.val)
+  have hT_meas : Measurable T := hT_eq ▸ hφ₂.comp (measurable_pi_iff.mpr fun i ↦ hX i.val)
   have h_bdd : ∀ (S₀ : Finset (Fin n)) (ω : Ω) (j : ↥J),
-      |∑ i ∈ S₀, f j.1 (X i ω)| ≤ (n : ℝ) * a := fun S₀ ω j ↦
-    (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun _ _ ↦ hbound j.1 _).trans
+      |∑ i ∈ S₀, f j.val (X i ω)| ≤ (n : ℝ) * a := fun S₀ ω j ↦
+    (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun _ _ ↦ hbound j.val _).trans
       (by rw [Finset.sum_const, nsmul_eq_mul]; gcongr
           exact_mod_cast S₀.card_le_univ.trans_eq (Fintype.card_fin n)))
   have hH_int : Integrable H μ := Integrable.of_bound hH_meas.aestronglyMeasurable ((n : ℝ) * a)
@@ -255,11 +261,11 @@ private lemma integral_tail_norm_le_total_norm {Ω S ι : Type*} [MeasurableSpac
     have hev :=
       (ContinuousLinearMap.proj (R := ℝ) (ι := ↥J) (φ := fun _ ↦ ℝ) j).integral_comp_comm hH_int
     dsimp only [ContinuousLinearMap.proj_apply] at hev; rw [Pi.zero_apply, ← hev]
-    change ∫ ω, (∑ i ∈ S₁, f j.1 (X i ω)) ∂μ = 0
-    rw [integral_finsetSum S₁ (f := fun i ω ↦ f j.1 (X i ω)) fun i _ ↦
-      Integrable.of_bound ((hf j.1).comp (hX i)).aestronglyMeasurable a
-        (ae_of_all _ fun ω ↦ by simpa [Real.norm_eq_abs] using hbound j.1 _)]
-    exact Finset.sum_eq_zero fun i _ ↦ hmean j.1 i
+    change ∫ ω, (∑ i ∈ S₁, f j.val (X i ω)) ∂μ = 0
+    rw [integral_finsetSum S₁ (f := fun i ω ↦ f j.val (X i ω)) fun i _ ↦
+      Integrable.of_bound ((hf j.val).comp (hX i)).aestronglyMeasurable a
+        (ae_of_all _ fun ω ↦ by simpa [Real.norm_eq_abs] using hbound j.val _)]
+    exact Finset.sum_eq_zero fun i _ ↦ hmean j.val i
   let ν₁ : Measure G := μ.map H
   let ν₂ : Measure G := μ.map T
   have hmap_prod : μ.map (fun ω ↦ (H ω, T ω)) = ν₁.prod ν₂ :=
@@ -302,13 +308,13 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
     (J : Finset ι) (hJ : J.Nonempty) {f : ι → S → ℝ} (hf : ∀ j, Measurable (f j))
     {a : ℝ} (ha : 0 < a) (hbound : ∀ j x, |f j x| ≤ a)
     (hmean : ∀ j i, ∫ ω, f j (X i ω) ∂μ = 0) {E_tot σsq_tot t : ℝ}
-    (hE_tot : ∫ ω, ‖fun j : ↥J ↦ ∑ i : Fin n, f j.1 (X i ω)‖ ∂μ ≤ E_tot)
+    (hE_tot : ∫ ω, ‖fun j : ↥J ↦ ∑ i : Fin n, f j.val (X i ω)‖ ∂μ ≤ E_tot)
     (hσ_tot : J.sup' hJ (fun j ↦ ∑ i : Fin n, ∫ ω, (f j (X i ω)) ^ 2 ∂μ) ≤ σsq_tot)
     (ht : 0 ≤ t) :
     let s₀ : ℝ := √(2 * (σsq_tot + 2 * a * E_tot) * Real.log 2) + (2 / 3) * a * Real.log 2
     μ.real {ω | ∃ k ≤ n,
         2 * E_tot + s₀ + t ≤
-          J.sup' hJ (fun j ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k),
+          J.sup' hJ (fun j ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k),
             f j (X i ω)|)} ≤
       2 * Real.exp (-(t ^ 2 / (2 * (σsq_tot + 2 * a * E_tot) + (2 / 3) * a * t))) := by
   classical
@@ -316,31 +322,31 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
   let _ : Nonempty ↥J := ⟨⟨hJ.choose, hJ.choose_spec⟩⟩
   let G := ↥J → ℝ
   let Y : ℕ → Ω → G := fun m ω ↦
-    if hm : m < n then (fun j : ↥J ↦ f j.1 (X ⟨m, hm⟩ ω)) else 0
+    if hm : m < n then (fun j : ↥J ↦ f j.val (X ⟨m, hm⟩ ω)) else 0
   have hY_meas : ∀ m, Measurable (Y m) := fun m ↦ by
     dsimp only [Y]; split_ifs with hm
-    exacts [measurable_pi_iff.mpr fun j ↦ (hf j.1).comp (hX ⟨m, hm⟩), measurable_const]
+    exacts [measurable_pi_iff.mpr fun j ↦ (hf j.val).comp (hX ⟨m, hm⟩), measurable_const]
   have hY_indep : iIndepFun Y μ :=
-    iIndepFun_extend_const h_indep (fun _ (s : S) (j : ↥J) ↦ f j.1 s)
-      (fun _ ↦ measurable_pi_iff.mpr fun j ↦ hf j.1) 0
+    iIndepFun_extend_const h_indep (fun _ (s : S) (j : ↥J) ↦ f j.val s)
+      (fun _ ↦ measurable_pi_iff.mpr fun j ↦ hf j.val) 0
   have hsum_range_eq : ∀ k ≤ n, ∀ ω, ∑ m ∈ Finset.range k, Y m ω =
-      fun j : ↥J ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j.1 (X i ω) := by
+      fun j : ↥J ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j.val (X i ω) := by
     intro k hk ω; ext j; rw [Finset.sum_apply]
     exact Finset.sum_bij (fun m hm ↦ (⟨m, lt_of_lt_of_le (Finset.mem_range.mp hm) hk⟩ : Fin n))
       (fun _ hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hm⟩)
       (fun _ _ _ _ h ↦ congrArg Fin.val h)
-      (fun i hi ↦ ⟨i.1, Finset.mem_range.mpr (Finset.mem_filter.mp hi).2, Fin.ext rfl⟩)
+      (fun i hi ↦ ⟨i.val, Finset.mem_range.mpr (Finset.mem_filter.mp hi).2, Fin.ext rfl⟩)
       (fun m hm ↦ by simp [Y, lt_of_lt_of_le (Finset.mem_range.mp hm) hk])
   have hsum_range_n :
-      ∀ ω, ∑ m ∈ Finset.range n, Y m ω = fun j : ↥J ↦ ∑ i : Fin n, f j.1 (X i ω) :=
+      ∀ ω, ∑ m ∈ Finset.range n, Y m ω = fun j : ↥J ↦ ∑ i : Fin n, f j.val (X i ω) :=
     fun ω ↦ by rw [hsum_range_eq n le_rfl ω, Finset.filter_true_of_mem fun i _ ↦ i.isLt]
   have hsum_Ico_eq : ∀ k ≤ n, ∀ ω, ∑ m ∈ Finset.Ico k n, Y m ω =
-      fun j : ↥J ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.1), f j.1 (X i ω) := by
+      fun j : ↥J ↦ ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ k ≤ i.val), f j.val (X i ω) := by
     intro k hk ω; ext j; rw [Finset.sum_apply]
     exact Finset.sum_bij (fun m hm ↦ (⟨m, (Finset.mem_Ico.mp hm).2⟩ : Fin n))
       (fun _ hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp hm).1⟩)
       (fun _ _ _ _ h ↦ congrArg Fin.val h)
-      (fun i hi ↦ ⟨i.1, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hi).2, i.isLt⟩, Fin.ext rfl⟩)
+      (fun i hi ↦ ⟨i.val, Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hi).2, i.isLt⟩, Fin.ext rfl⟩)
       (fun m hm ↦ by simp [Y, (Finset.mem_Ico.mp hm).2])
   let E_J : ℝ := ∫ ω, ‖∑ m ∈ Finset.range n, Y m ω‖ ∂μ
   let σ_J : ℝ := J.sup' hJ (fun j ↦ ∑ i : Fin n, ∫ ω, (f j (X i ω)) ^ 2 ∂μ)
@@ -352,8 +358,8 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
         hσ_tot)
   have htail_half : ∀ k ≤ n, μ.real {ω | E_J + s₀ < ‖∑ m ∈ Finset.Ico k n, Y m ω‖} ≤ 1 / 2 := by
     intro k hk
-    let S₂ : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ k ≤ i.1
-    let idx : Fin (n - k) → Fin n := fun i ↦ ⟨k + i.1, by omega⟩
+    let S₂ : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ k ≤ i.val
+    let idx : Fin (n - k) → Fin n := fun i ↦ ⟨k + i.val, by omega⟩
     let X₂ : Fin (n - k) → Ω → S := fun i ω ↦ X (idx i) ω
     have hX₂_inj : Function.Injective idx := fun _ _ h ↦
       Fin.ext (by have := congrArg Fin.val h; dsimp only [idx] at this; omega)
@@ -361,10 +367,10 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
       Finset.sum_bij (fun i _ ↦ idx i)
         (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [idx]⟩)
         (fun _ _ _ _ heq ↦ hX₂_inj heq)
-        (fun i hi ↦ ⟨⟨i.1 - k, by have := (Finset.mem_filter.mp hi).2; omega⟩, Finset.mem_univ _,
+        (fun i hi ↦ ⟨⟨i.val - k, by have := (Finset.mem_filter.mp hi).2; omega⟩, Finset.mem_univ _,
           Fin.ext (by have := (Finset.mem_filter.mp hi).2; dsimp [idx]; omega)⟩)
         (fun _ _ ↦ rfl)
-    let fJ : ↥J → S → ℝ := fun j ↦ f j.1
+    let fJ : ↥J → S → ℝ := fun j ↦ f j.val
     have hnorm_Ico : ∀ ω, ‖∑ m ∈ Finset.Ico k n, Y m ω‖ =
         ⨆ j : ↥J, |∑ i : Fin (n - k), fJ j (X₂ i ω)| := fun ω ↦ by
       rw [pi_norm_eq_iSup_abs J hJ, hsum_Ico_eq k hk ω]
@@ -373,19 +379,19 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
     let E₂ : ℝ := ∫ ω', Z₂ ω' ∂μ
     let σ₂ : ℝ := ⨆ j : ↥J, ∑ i : Fin (n - k), ∫ ω, (fJ j (X₂ i ω)) ^ 2 ∂μ
     have hE₂_le_EJ : E₂ ≤ E_J := by
-      have hZ₂_eq : ∀ ω, Z₂ ω = ‖fun j : ↥J ↦ ∑ i ∈ S₂, f j.1 (X i ω)‖ := fun ω ↦ by
+      have hZ₂_eq : ∀ ω, Z₂ ω = ‖fun j : ↥J ↦ ∑ i ∈ S₂, f j.val (X i ω)‖ := fun ω ↦ by
         dsimp only [Z₂]; rw [← hnorm_Ico ω, hsum_Ico_eq k hk ω]
-      have hEJ_eq : E_J = ∫ ω, ‖fun j : ↥J ↦ ∑ i : Fin n, f j.1 (X i ω)‖ ∂μ := by
+      have hEJ_eq : E_J = ∫ ω, ‖fun j : ↥J ↦ ∑ i : Fin n, f j.val (X i ω)‖ ∂μ := by
         dsimp only [E_J]; simp_rw [hsum_range_n]
       dsimp only [E₂]; simp_rw [hZ₂_eq]; rw [hEJ_eq]
       exact integral_tail_norm_le_total_norm hX h_indep J hf ha.le hbound hmean k
     have hE₂_nn : 0 ≤ E₂ := integral_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _
     have hσ₂_le : σ₂ ≤ σsq_tot := by
       refine (ciSup_le fun j ↦ ?_).trans hσ_tot
-      rw [hsum_X₂ (h := fun i ↦ ∫ ω, (f j.1 (X i ω)) ^ 2 ∂μ)]
+      rw [hsum_X₂ (h := fun i ↦ ∫ ω, (f j.val (X i ω)) ^ 2 ∂μ)]
       exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ ↦
         integral_nonneg fun _ ↦ sq_nonneg _).trans
-        (Finset.le_sup' (fun j' ↦ ∑ i : Fin n, ∫ ω, (f j' (X i ω)) ^ 2 ∂μ) j.2)
+        (Finset.le_sup' (fun j' ↦ ∑ i : Fin n, ∫ ω, (f j' (X i ω)) ^ 2 ∂μ) j.property)
     have hσ₂_nn : 0 ≤ σ₂ :=
       Real.iSup_nonneg fun _ ↦ Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
     have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -396,8 +402,8 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
     let u : ℝ := E_J + s₀ - E₂
     have hsu : s₀ ≤ u := by linarith
     have hbous := measureReal_iSup_abs_sum_ge_le_bousquet (fun i ↦ hX (idx i))
-      (h_indep.precomp hX₂_inj) (f := fJ) (fun j ↦ hf j.1) ha.le (fun j x ↦ hbound j.1 x)
-      (fun j i ↦ hmean j.1 (idx i)) (hs₀_pos.le.trans hsu)
+      (h_indep.precomp hX₂_inj) (f := fJ) (fun j ↦ hf j.val) ha.le (fun j x ↦ hbound j.val x)
+      (fun j i ↦ hmean j.val (idx i)) (hs₀_pos.le.trans hsu)
     dsimp only at hbous
     refine (measureReal_mono fun ω hω ↦ ?_).trans (hbous.trans ?_)
     · change E_J + s₀ < ‖∑ m ∈ Finset.Ico k n, Y m ω‖ at hω
@@ -425,14 +431,14 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
     (fun m _ ↦ (hY_meas m).aemeasurable) (E_J + t) (by norm_num) htail_half
   rw [show (1 - (1 / 2 : ℝ))⁻¹ = 2 by norm_num] at hott
   have h_lhs_sub : {ω | ∃ k ≤ n, 2 * E_tot + s₀ + t ≤
-      J.sup' hJ (fun j ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|)} ⊆
+      J.sup' hJ (fun j ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|)} ⊆
       {ω | ∃ k ≤ n, (E_J + t) + (E_J + s₀) ≤ ‖∑ m ∈ Finset.range k, Y m ω‖} := by
     rintro ω ⟨k, hk, hω⟩; refine ⟨k, hk, ?_⟩
     rw [pi_norm_eq_iSup_abs J hJ, hsum_range_eq k hk ω, finset_sup'_eq_ciSup J hJ] at *
     linarith [hE_J_le]
   have h_rhs_le : μ.real {ω | E_J + t ≤ ‖∑ m ∈ Finset.range n, Y m ω‖} ≤
       Real.exp (-(t ^ 2 / (2 * (σsq_tot + 2 * a * E_tot) + (2 / 3) * a * t))) := by
-    let fJ : ↥J → S → ℝ := fun j ↦ f j.1
+    let fJ : ↥J → S → ℝ := fun j ↦ f j.val
     have hnorm_n : ∀ ω, ‖∑ m ∈ Finset.range n, Y m ω‖ =
         ⨆ j : ↥J, |∑ i : Fin n, fJ j (X i ω)| := fun ω ↦ by
       rw [pi_norm_eq_iSup_abs J hJ, hsum_range_n ω]
@@ -441,8 +447,8 @@ private lemma finset_bousquet_maximal {Ω S ι : Type*} [MeasurableSpace Ω] [Me
     rw [show {ω | E_J + t ≤ ‖∑ m ∈ Finset.range n, Y m ω‖} =
         {ω | (∫ ω', (⨆ j : ↥J, |∑ i : Fin n, fJ j (X i ω')|) ∂μ) + t ≤
           ⨆ j : ↥J, |∑ i : Fin n, fJ j (X i ω)|} from by ext ω; simp [hnorm_n, hEJ_eq]]
-    refine (measureReal_iSup_abs_sum_ge_le_bousquet hX h_indep (f := fJ) (fun j ↦ hf j.1) ha.le
-      (fun j x ↦ hbound j.1 x) (fun j i ↦ hmean j.1 i) ht).trans (Real.exp_le_exp.mpr ?_)
+    refine (measureReal_iSup_abs_sum_ge_le_bousquet hX h_indep (f := fJ) (fun j ↦ hf j.val) ha.le
+      (fun j x ↦ hbound j.val x) (fun j i ↦ hmean j.val i) ht).trans (Real.exp_le_exp.mpr ?_)
     rcases ht.eq_or_lt with rfl | ht_pos; · simp
     rw [← finset_sup'_eq_ciSup J hJ (fun j ↦ ∑ i : Fin n, ∫ ω, (f j (X i ω)) ^ 2 ∂μ), ← hEJ_eq]
     have hE_J_nn : 0 ≤ E_J := integral_nonneg fun _ ↦ norm_nonneg _
@@ -472,7 +478,7 @@ theorem measureReal_exists_le_iSup_abs_sum_gt_le_bousquet {Ω S ι : Type*} [Mea
     let s₀ : ℝ := √(2 * (σsq + 2 * a * E) * Real.log 2) + (2 / 3) * a * Real.log 2
     μ.real {ω | ∃ k ≤ n,
         2 * E + s₀ + t ≤
-          ⨆ j, |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|} ≤
+          ⨆ j, |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|} ≤
       2 * Real.exp (-(t ^ 2 / (2 * (σsq + 2 * a * E) + (2 / 3) * a * t))) := by
   classical
   intro Z E σsq s₀
@@ -485,7 +491,7 @@ theorem measureReal_exists_le_iSup_abs_sum_gt_le_bousquet {Ω S ι : Type*} [Mea
     have hE0 : E = 0 := by simp [E, Z, hf0]
     have hs₀0 : s₀ = 0 := by simp [s₀, hE0, σsq, hf0]
     rw [show {ω | ∃ k ≤ n, 2 * E + s₀ + t ≤
-        ⨆ j, |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|} = ∅ from by
+        ⨆ j, |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|} = ∅ from by
       ext ω; simp [hE0, hs₀0, hf0, ht_pos.not_ge], measureReal_empty]; positivity
   obtain ⟨e, he⟩ := exists_surjective_nat ι
   let J : ℕ → Finset ι := fun p ↦ (Finset.range (p + 1)).image e
@@ -513,18 +519,18 @@ theorem measureReal_exists_le_iSup_abs_sum_gt_le_bousquet {Ω S ι : Type*} [Mea
       refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
         (integrable_const (a ^ 2)) (ae_of_all _ fun ω ↦ ?_)).trans_eq (by simp)
       rw [← sq_abs (f j (X i ω))]; exact pow_le_pow_left₀ (abs_nonneg _) (hbound j _) 2⟩
-  have hE_J_le : ∀ p, ∫ ω, ‖fun j : ↥(J p) ↦ ∑ i : Fin n, f j.1 (X i ω)‖ ∂μ ≤ E := fun p ↦ by
+  have hE_J_le : ∀ p, ∫ ω, ‖fun j : ↥(J p) ↦ ∑ i : Fin n, f j.val (X i ω)‖ ∂μ ≤ E := fun p ↦ by
     let _ : Nonempty ↥(J p) := ⟨⟨(hJp p).choose, (hJp p).choose_spec⟩⟩
-    have hm : Measurable fun ω ↦ ‖fun j : ↥(J p) ↦ ∑ i : Fin n, f j.1 (X i ω)‖ :=
+    have hm : Measurable fun ω ↦ ‖fun j : ↥(J p) ↦ ∑ i : Fin n, f j.val (X i ω)‖ :=
       continuous_norm.measurable.comp
-        (measurable_pi_iff.mpr fun j ↦ Finset.measurable_sum _ fun i _ ↦ (hf j.1).comp (hX i))
+        (measurable_pi_iff.mpr fun j ↦ Finset.measurable_sum _ fun i _ ↦ (hf j.val).comp (hX i))
     refine integral_mono (Integrable.of_bound hm.aestronglyMeasurable ((n : ℝ) * a)
       (ae_of_all _ fun ω ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)]
-        exact (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun j ↦ h_sum_bdd Finset.univ ω j.1))
+        exact (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun j ↦ h_sum_bdd Finset.univ ω j.val))
       hZ_int fun ω ↦ ?_
     rw [pi_norm_eq_iSup_abs (J p) (hJp p)]
-    exact ciSup_le fun j ↦ le_ciSup (hZ_bdd ω) j.1
+    exact ciSup_le fun j ↦ le_ciSup (hZ_bdd ω) j.val
   have hσ_J_le : ∀ p, (J p).sup' (hJp p) (fun j ↦ ∑ i : Fin n, ∫ ω, (f j (X i ω)) ^ 2 ∂μ) ≤ σsq :=
     fun p ↦ Finset.sup'_le (hJp p) _ fun j _ ↦ le_ciSup hvar_bdd j
   have hE_nn : 0 ≤ E := integral_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _
@@ -550,23 +556,23 @@ theorem measureReal_exists_le_iSup_abs_sum_gt_le_bousquet {Ω S ι : Type*} [Mea
   refine ge_of_tendsto htend (Eventually.of_forall fun m ↦ ?_)
   let A : ℕ → Set Ω := fun p ↦ {ω | ∃ k ≤ n, 2 * E + s₀ + sm m ≤
     (J p).sup' (hJp p)
-      (fun j ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|)}
+      (fun j ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|)}
   have hA_mono : Monotone A := by
     intro p q h ω hω
     obtain ⟨k, hk, hω⟩ := hω
     exact ⟨k, hk, hω.trans (Finset.sup'_le (hJp p) _ fun j hj ↦ Finset.le_sup'
-      (fun j' ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j' (X i ω)|)
+      (fun j' ↦ |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j' (X i ω)|)
       (hJ_mono h hj))⟩
   have hsub : {ω | ∃ k ≤ n, 2 * E + s₀ + t ≤
-      ⨆ j, |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|} ⊆ ⋃ p, A p := by
+      ⨆ j, |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|} ⊆ ⋃ p, A p := by
     rintro ω ⟨k, hk, hω⟩
     have hne : ∃ j : ι, 2 * E + s₀ + sm m <
-        |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)| := by
+        |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)| := by
       by_contra! hle
       exact (by linarith [hsm_lt m] : 2 * E + s₀ + sm m < _).not_ge (ciSup_le hle)
     obtain ⟨j₀, hj₀⟩ := hne; obtain ⟨p, rfl⟩ := he j₀
     exact Set.mem_iUnion.mpr ⟨p, k, hk, hj₀.le.trans (Finset.le_sup' (fun j ↦
-      |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < k), f j (X i ω)|)
+      |∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k), f j (X i ω)|)
       (Finset.mem_image.mpr ⟨p, Finset.mem_range.mpr (Nat.lt_succ_self p), rfl⟩))⟩
   have hμ_tendsto : Tendsto (fun p ↦ μ.real (A p)) atTop (𝓝 (μ.real (⋃ p, A p))) :=
     (ENNReal.tendsto_toReal (measure_ne_top μ _)).comp (tendsto_measure_iUnion_atTop hA_mono)

@@ -82,6 +82,11 @@ and Euclidean space `EuclideanSpace ℝ (Fin d)`:
   `ProbabilityTheory.norm_coordMedianTrimmedMean_sub_mean_le_two_add_two_sqrt`,
   `ProbabilityTheory.medianTrimmedMean1D_sharpness_witness`: sharp `(4 * α / (1 - α)) * ρ` error
   bounds and `N = 6` tightness witness.
+
+## References
+
+* César A. Uribe, Hoi-To Wai, Mahnoosh Alizadeh, *Resilient Distributed Optimization Algorithms
+  for Resource Allocation*, arXiv:1904.02638 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

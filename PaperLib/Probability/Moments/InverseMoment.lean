@@ -27,6 +27,12 @@ axioms:
    positive-definiteness criteria, outer-product inverse recurrences, and `L²(μ)`-orthonormality.
 3. **Lognormal inverse moments and Vandermonde closed form**: exact lognormal inverse moments,
    Hankel–Vandermonde factorization, Schur complements, and the closed-form coefficients.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, Su Pan, *Inverse Moment Matching Based
+  Analysis of Cooperative HARQ-IR over Time-Correlated Nakagami Fading Channels*,
+  arXiv:2209.10946 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,16 +180,16 @@ section HankelPad
 
 /-- Zero-padding (or truncation) of a finite vector `v : Fin m → R` to `Fin n → R`. -/
 def hankelPadVec {R : Type*} [Zero R] {m n : ℕ} (v : Fin m → R) (i : Fin n) : R :=
-  if h : (i : ℕ) < m then v ⟨i.1, h⟩ else 0
+  if h : (i : ℕ) < m then v ⟨i.val, h⟩ else 0
 
 /-- Definitional equation for `MeasureTheory.hankelPadVec`. -/
 theorem hankelPadVec_def {R : Type*} [Zero R] {m n : ℕ} (v : Fin m → R) :
     (hankelPadVec (n := n) v) =
-      fun i : Fin n ↦ if h : (i : ℕ) < m then v ⟨i.1, h⟩ else 0 := by rfl
+      fun i : Fin n ↦ if h : (i : ℕ) < m then v ⟨i.val, h⟩ else 0 := by rfl
 
 @[simp, grind =]
 theorem hankelPadVec_apply_of_lt {R : Type*} [Zero R] {m n : ℕ} (v : Fin m → R) {i : Fin n}
-    (hi : (i : ℕ) < m) : hankelPadVec v i = v ⟨i.1, hi⟩ := by
+    (hi : (i : ℕ) < m) : hankelPadVec v i = v ⟨i.val, hi⟩ := by
   rw [hankelPadVec_def]; dsimp only; split_ifs; rfl
 
 @[simp, grind =]
@@ -220,7 +226,7 @@ private theorem hankelPadVec_dotProduct {R : Type*} [Semiring R] {m n : ℕ} (hm
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (Fin.castLE hmn)))
     fun i _ hi ↦ by
       have hm : m ≤ (i : ℕ) := Nat.le_of_not_lt fun h ↦
-        hi (Finset.mem_image.mpr ⟨⟨i.1, h⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        hi (Finset.mem_image.mpr ⟨⟨i.val, h⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       rw [hankelPadVec_apply_of_le _ hm, zero_mul],
     Finset.sum_image fun a _ b _ hab ↦ Fin.castLE_injective hmn hab]
   simp
@@ -503,8 +509,8 @@ theorem inv_hankelMatrix_eq_sum_vecMulVec {ν : ℕ → ℝ} :
       (hankelMatrix ν (N + 1))⁻¹ =
         ∑ l : Fin (N + 1),
           Matrix.vecMulVec
-            (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1))
-            (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1))
+            (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val))
+            (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val))
   | 0, hpos => by
     have h0 : 0 < ν 0 := hankelSchur_pos_of_posDef hpos
     rw [Fin.sum_univ_one]
@@ -526,21 +532,21 @@ theorem inv_hankelMatrix_eq_sum_vecMulVec {ν : ℕ → ℝ} :
     | last =>
       induction j using Fin.lastCases <;> simp [e, Matrix.sum_apply, Matrix.vecMulVec_apply,
         fun l : Fin (N + 1) ↦ hankelPadVec_apply_of_le (n := N + 2)
-          (hankelOrthoVec ν l.1) (i := Fin.last (N + 1)) (by simp [Nat.succ_le_of_lt l.2])]
+          (hankelOrthoVec ν l.val) (i := Fin.last (N + 1)) (by simp [Nat.succ_le_of_lt l.isLt])]
     | cast i' =>
       induction j using Fin.lastCases with
       | last =>
         simp [e, Matrix.sum_apply, Matrix.vecMulVec_apply, fun l : Fin (N + 1) ↦
-          hankelPadVec_apply_of_le (n := N + 2) (hankelOrthoVec ν l.1)
-            (i := Fin.last (N + 1)) (by simp [Nat.succ_le_of_lt l.2])]
+          hankelPadVec_apply_of_le (n := N + 2) (hankelOrthoVec ν l.val)
+            (i := Fin.last (N + 1)) (by simp [Nat.succ_le_of_lt l.isLt])]
       | cast j' =>
         simp only [Matrix.submatrix_apply, e, TauCeti.finSumUnitEquiv_symm_castSucc,
           Matrix.fromBlocks_apply₁₁, Matrix.sum_apply, Fin.val_castSucc, Matrix.vecMulVec_apply]
         refine Finset.sum_congr rfl fun l _ ↦ ?_
         have hcast : ∀ a : Fin (N + 1),
-            hankelPadVec (n := N + 2) (hankelOrthoVec ν l.1) a.castSucc =
-              hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1) a := fun a ↦ by
-          rw [← hankelPadVec_hankelPadVec (m := N + 1) (by omega) (hankelOrthoVec ν l.1)]; simp
+            hankelPadVec (n := N + 2) (hankelOrthoVec ν l.val) a.castSucc =
+              hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val) a := fun a ↦ by
+          rw [← hankelPadVec_hankelPadVec (m := N + 1) (by omega) (hankelOrthoVec ν l.val)]; simp
         rw [hcast i', hcast j']
 
 /-- **Gram–Schmidt inverse linear-system expansion**:
@@ -550,14 +556,14 @@ theorem inv_hankelMatrix_mulVec_eq_sum_hankelOrthoVec {ν : ℕ → ℝ} {N : �
     (hpos : (hankelMatrix ν (N + 1)).PosDef) (α : Fin (N + 1) → ℝ) :
     (hankelMatrix ν (N + 1))⁻¹ *ᵥ α =
       ∑ l : Fin (N + 1),
-        (hankelOrthoVec ν l.1 ⬝ᵥ (fun i : Fin (l.1 + 1) ↦ α (Fin.castLE (by omega) i))) •
-          hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1) := by
+        (hankelOrthoVec ν l.val ⬝ᵥ (fun i : Fin (l.val + 1) ↦ α (Fin.castLE (by omega) i))) •
+          hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val) := by
   rw [inv_hankelMatrix_eq_sum_vecMulVec hpos, Matrix.sum_mulVec]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  have hvmv : Matrix.vecMulVec (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1))
-      (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1)) *ᵥ α =
-      (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1) ⬝ᵥ α) •
-        hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1) := by
+  have hvmv : Matrix.vecMulVec (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val))
+      (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val)) *ᵥ α =
+      (hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val) ⬝ᵥ α) •
+        hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val) := by
     ext i; simp only [Matrix.mulVec, Matrix.vecMulVec_apply, dotProduct, Pi.smul_apply,
       smul_eq_mul, Finset.sum_mul]; refine Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hvmv, hankelPadVec_dotProduct (by omega)]
@@ -674,7 +680,7 @@ form an orthonormal family in `L^2(μ)`. -/
 theorem orthonormal_hankelOrthoFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {g : Ω → ℝ} {N : ℕ} (hmem : ∀ i : Fin (N + 1), MemLp (fun ω ↦ g ω ^ (i : ℕ)) 2 μ)
     (hpos : (hankelMatrix (fun n ↦ ∫ ω, g ω ^ n ∂μ) (N + 1)).PosDef) :
-    Orthonormal ℝ fun l : Fin (N + 1) ↦ hankelOrthoLp (fun n ↦ ∫ ω, g ω ^ n ∂μ) l.1
+    Orthonormal ℝ fun l : Fin (N + 1) ↦ hankelOrthoLp (fun n ↦ ∫ ω, g ω ^ n ∂μ) l.val
         (fun i ↦ hmem (Fin.castLE (by omega) i)) := by
   rw [orthonormal_iff_ite]; intro l k
   set ν : ℕ → ℝ := fun n ↦ ∫ ω, g ω ^ n ∂μ
@@ -684,22 +690,23 @@ theorem orthonormal_hankelOrthoFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
       simpa [dotProduct, hankelOrthoFun_apply] using
         (hankelPadVec_dotProduct (Nat.succ_le_succ hm) (hankelOrthoVec ν m)
           (fun i : Fin (N + 1) ↦ g ω ^ (i : ℕ))).symm
-  have hinner : ⟪hankelOrthoLp ν l.1 (fun i ↦ hmem (Fin.castLE (by omega) i)),
-      hankelOrthoLp ν k.1 (fun i ↦ hmem (Fin.castLE (by omega) i))⟫_ℝ =
-      ∫ ω, hankelOrthoFun ν g l.1 ω * hankelOrthoFun ν g k.1 ω ∂μ := by
+  have hinner : ⟪hankelOrthoLp ν l.val (fun i ↦ hmem (Fin.castLE (by omega) i)),
+      hankelOrthoLp ν k.val (fun i ↦ hmem (Fin.castLE (by omega) i))⟫_ℝ =
+      ∫ ω, hankelOrthoFun ν g l.val ω * hankelOrthoFun ν g k.val ω ∂μ := by
     rw [MeasureTheory.L2.inner_def]; refine integral_congr_ae ?_
-    filter_upwards [coeFn_hankelOrthoLp ν l.1 _, coeFn_hankelOrthoLp ν k.1 _] with ω hω₁ hω₂
+    filter_upwards [coeFn_hankelOrthoLp ν l.val _, coeFn_hankelOrthoLp ν k.val _] with ω hω₁ hω₂
     rw [RCLike.inner_apply, conj_trivial, hω₁, hω₂, mul_comm]
   rw [hinner]
-  have hcongr : ∫ ω, hankelOrthoFun ν g l.1 ω * hankelOrthoFun ν g k.1 ω ∂μ =
-      ∫ ω, (∑ i : Fin (N + 1), hankelPadVec (n := N + 1) (hankelOrthoVec ν l.1) i *
+  have hcongr : ∫ ω, hankelOrthoFun ν g l.val ω * hankelOrthoFun ν g k.val ω ∂μ =
+      ∫ ω, (∑ i : Fin (N + 1), hankelPadVec (n := N + 1) (hankelOrthoVec ν l.val) i *
           g ω ^ (i : ℕ)) *
-        (∑ j : Fin (N + 1), hankelPadVec (n := N + 1) (hankelOrthoVec ν k.1) j *
+        (∑ j : Fin (N + 1), hankelPadVec (n := N + 1) (hankelOrthoVec ν k.val) j *
           g ω ^ (j : ℕ)) ∂μ :=
     integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ by
-      dsimp only; rw [hpad l.1 (Nat.lt_succ_iff.mp l.2), hpad k.1 (Nat.lt_succ_iff.mp k.2)])
+      dsimp only; rw [hpad l.val (Nat.lt_succ_iff.mp l.isLt), hpad k.val
+          (Nat.lt_succ_iff.mp k.isLt)])
   rw [hcongr, integral_mul_hankelSum hmem, hankelOrthoVec_dot_hankelMatrix_mulVec_of_le hpos
-    (Nat.lt_succ_iff.mp l.2) (Nat.lt_succ_iff.mp k.2)]
+    (Nat.lt_succ_iff.mp l.isLt) (Nat.lt_succ_iff.mp k.isLt)]
   by_cases hlk : l = k
   · subst hlk; simp
   · simp [hlk, Fin.val_ne_of_ne hlk]
@@ -763,7 +770,7 @@ theorem hankelMatrix_logNormalInvMoment_eq (μ σ : ℝ) (N : ℕ) :
         Matrix.diagonal (fun i : Fin N ↦ logNormalInvMoment μ σ i) := by
   ext i j; simp only [hankelMatrix_apply, Matrix.mul_diagonal, Matrix.diagonal_mul,
     Matrix.vandermonde_apply, logNormalInvMoment_def]
-  rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+  rw [← exp_natCast_mul, ← exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]
   congr 1; push_cast; ring
 
 /-- **Determinant of the lognormal inverse-moment Hankel matrix** via Vandermonde factorization. -/
@@ -828,7 +835,7 @@ private lemma prod_varsigma_sub_eq (σ : ℝ) {l : ℕ} (k : Fin (l + 1)) :
         Real.exp (((k : ℝ) ^ 2 + ((l : ℝ) * (l + 1) - (k : ℝ) * (k + 1)) / 2) * σ ^ 2) *
         ∏ t ∈ (Finset.range (l + 1)).erase (k : ℕ),
           (1 - ς ^ (-|(t : ℝ) - (k : ℝ)|)) := by
-  intro ς; let k₀ : ℕ := k.1; have hk₀_le : k₀ ≤ l := Nat.lt_succ_iff.mp k.2
+  intro ς; let k₀ : ℕ := k.val; have hk₀_le : k₀ ≤ l := Nat.lt_succ_iff.mp k.isLt
   have hbij : (∏ t ∈ Finset.univ.erase k, (ς ^ k₀ - ς ^ (t : ℕ))) =
       ∏ t ∈ (Finset.range (l + 1)).erase k₀, (ς ^ k₀ - ς ^ t) :=
     Finset.prod_nbij Fin.val (fun t ht ↦ Finset.mem_erase.mpr
@@ -867,7 +874,7 @@ private lemma prod_varsigma_sub_eq (σ : ℝ) {l : ℕ} (k : Fin (l + 1)) :
     push_cast at hnat ⊢; linarith
   have hexp_eq : ς ^ (k₀ * k₀ + ∑ t ∈ Finset.Ioo k₀ (l + 1), t) =
       Real.exp (((k₀ : ℝ) ^ 2 + ((l : ℝ) * (l + 1) - (k₀ : ℝ) * (k₀ + 1)) / 2) * σ ^ 2) := by
-    dsimp only [ς]; rw [← Real.exp_nat_mul, hsum_cast]
+    dsimp only [ς]; rw [← exp_natCast_mul, hsum_cast]
   calc ((ς ^ k₀) ^ k₀ * ∏ x ∈ Finset.range k₀, (1 - ς ^ (-|(x : ℝ) - (k₀ : ℝ)|))) *
         (((-1) ^ (l - k₀) * ς ^ ∑ x ∈ Finset.Ioo k₀ (l + 1), x) *
           ∏ x ∈ Finset.Ioo k₀ (l + 1), (1 - ς ^ (-|(x : ℝ) - (k₀ : ℝ)|)))
@@ -972,7 +979,7 @@ private lemma hankelMatrix_mulVec_logNormalOrthoAux (μ : ℝ) {σ : ℝ} (hσ :
   · rw [ite_eq_left_iff.mpr (fun h ↦ absurd hi h), ite_eq_left_iff.mpr (fun h ↦ absurd hi h),
       mul_one, logNormalInvMoment_def, hi, sqrt_logNormalSchur_eq]
     dsimp only [ς]
-    rw [Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp, ← Real.exp_nat_mul, ← mul_assoc,
+    rw [Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp, ← exp_natCast_mul, ← mul_assoc,
       ← Real.exp_add, ← Real.exp_add]
     congr 2; push_cast; ring
   · simp only [hi, ite_false, mul_zero]

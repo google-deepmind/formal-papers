@@ -66,6 +66,11 @@ star-shaped topology on `C^r` (`1 ≤ r`) embedded submanifolds `M ⊆ Euclidean
   `Manifold.subspaceSemigap_bot_coordLine`, `Manifold.subspaceSemigap_coordLine_bot`,
   `Manifold.isEmbeddedSubmanifold_coordLine`, `Manifold.locallyPathConnectedSpace_coordLine`,
   `Manifold.exists_ball_inter_isConnected_isSimplyConnected_coordLine`.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,7 +466,7 @@ theorem subspaceSemigap_range_lt_of_forall_unit_sub_lt {E : Type*} [NormedAddCom
           have h0 : 0 ≤ ‖(v : E) - L v‖ := norm_nonneg _
           nlinarith [hbound v hv1]
     nlinarith [norm_nonneg (u - ⟪u, (v : E)⟫ • (v : E))]
-  have hmem : ⟪u, (v : E)⟫ • (v : E) ∈ P := P.smul_mem _ v.2
+  have hmem : ⟪u, (v : E)⟫ • (v : E) ∈ P := P.smul_mem _ v.property
   exact (Metric.infDist_le_dist_of_mem hmem).trans_lt (by simpa [dist_eq_norm] using h_lt_c)
 
 end InnerProduct
@@ -707,7 +712,7 @@ theorem exists_ball_inter_isConnected_isSimplyConnected {n d : ℕ} {r : ℕ∞�
         invFun := fun _ ↦ ()
         left_inv := fun u ↦ Subsingleton.elim _ u
         right_inv := fun y ↦ by
-          have hyx : y.1 = x := by simpa [hball_eq] using y.2
+          have hyx : y.val = x := by simpa [hball_eq] using y.property
           exact Subtype.ext hyx.symm
         continuous_toFun := continuous_const
         continuous_invFun := continuous_const }
@@ -935,33 +940,34 @@ theorem exists_ball_inter_isConnected_isSimplyConnected {n d : ℕ} {r : ℕ∞�
         simpa [Metric.mem_ball, dist_eq_norm] using hy.1
     have heS : ↥S ≃ₜ ↥(Metric.ball x r₀ ∩ M) :=
       { toFun := fun v ↦
-          ⟨g v.1, by simpa [Metric.mem_ball, dist_eq_norm] using v.2.2,
-            hslice.symm_mk_zero_mem (hg_mem_target v.1 (hδ v.2.1).1)⟩
-        invFun := fun y ↦ ⟨(e y.1).1 - u₀, he_inv_mem y.1 y.2⟩
+          ⟨g v.val, by simpa [Metric.mem_ball, dist_eq_norm] using v.property.2,
+            hslice.symm_mk_zero_mem (hg_mem_target v.val (hδ v.property.1).1)⟩
+        invFun := fun y ↦ ⟨(e y.val).1 - u₀, he_inv_mem y.val y.property⟩
         left_inv := fun v ↦ by
           ext : 1
-          have htgt : (u₀ + v.1, (0 : Fin k → ℝ)) ∈ e.target := hg_mem_target v.1 (hδ v.2.1).1
-          change (e (e.symm (u₀ + v.1, 0))).1 - u₀ = v.1
+          have htgt : (u₀ + v.val, (0 : Fin k → ℝ)) ∈ e.target :=
+              hg_mem_target v.val (hδ v.property.1).1
+          change (e (e.symm (u₀ + v.val, 0))).1 - u₀ = v.val
           rw [e.right_inv htgt]
           simp
         right_inv := fun y ↦ by
           ext : 1
-          have hyW : y.1 ∈ W := hq (Metric.ball_subset_ball hr₀.2 y.2.1)
-          have hysrc : y.1 ∈ e.source := hyW.1
-          have hy_snd : (e y.1).2 = 0 := ((hslice.mem_iff hysrc).1 y.2.2).2
-          have hpair : ((e y.1).1, (0 : Fin k → ℝ)) = e y.1 := Prod.ext rfl hy_snd.symm
-          change e.symm (u₀ + ((e y.1).1 - u₀), 0) = y.1
+          have hyW : y.val ∈ W := hq (Metric.ball_subset_ball hr₀.2 y.property.1)
+          have hysrc : y.val ∈ e.source := hyW.1
+          have hy_snd : (e y.val).2 = 0 := ((hslice.mem_iff hysrc).1 y.property.2).2
+          have hpair : ((e y.val).1, (0 : Fin k → ℝ)) = e y.val := Prod.ext rfl hy_snd.symm
+          change e.symm (u₀ + ((e y.val).1 - u₀), 0) = y.val
           rw [add_sub_cancel, hpair, e.left_inv hysrc]
         continuous_toFun := by
           refine Continuous.subtype_mk ?_ _
           refine continuous_iff_continuousAt.2 fun v ↦ ?_
-          exact (hg_diff_ball v.1 (hδ v.2.1).1).continuousAt.comp continuousAt_subtype_val
+          exact (hg_diff_ball v.val (hδ v.property.1).1).continuousAt.comp continuousAt_subtypeVal
         continuous_invFun := by
           refine Continuous.subtype_mk ?_ _
           refine continuous_iff_continuousAt.2 fun y ↦ ?_
-          have hysrc : y.1 ∈ e.source := (hq (Metric.ball_subset_ball hr₀.2 y.2.1)).1
+          have hysrc : y.val ∈ e.source := (hq (Metric.ball_subset_ball hr₀.2 y.property.1)).1
           exact (continuous_fst.continuousAt.comp (x := y)
-            ((e.continuousAt hysrc).comp continuousAt_subtype_val)).sub continuousAt_const }
+            ((e.continuousAt hysrc).comp continuousAt_subtypeVal)).sub continuousAt_const }
     have hconnS : IsConnected S := (hstar.isPathConnected h0S).isConnected
     have hconn_space : ConnectedSpace ↥S := isConnected_iff_connectedSpace.1 hconnS
     have hscS : IsSimplyConnected S := StarConvex.isSimplyConnected hstar ⟨0, h0S⟩

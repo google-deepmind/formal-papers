@@ -4,14 +4,16 @@ public import PaperLib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.Fourier.FourierTransform
 
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import PaperLib.Analysis.Fourier.RieszPotential
 
 /-!
 # Polar Coordinates, Angular Bessel Integrals, and the 2D Hankel Transform
 
 This module develops polar-coordinate integration on `EuclideanSpace ℝ (Fin 2)`, the complex
 angular Bessel integrals, the order-`n` Hankel transform `hankelTransform`, and the exact action
-of both the physics-normalized (`fourierPhys2D`, `fourierPhysInv2D`) and Mathlib-normalized
-(`𝓕`, `𝓕⁻`) two-dimensional Fourier transforms on angular modes `g(r) exp(i n θ)`.
+of both the physics-normalized (`fourierPhys2D`, `fourierPhysInv2D`, as 2D specializations of
+`MeasureTheory.fourierPhys`) and Mathlib-normalized (`𝓕`, `𝓕⁻`) two-dimensional Fourier
+transforms on angular modes `g(r) exp(i n θ)`.
 
 ## Main declarations
 
@@ -48,6 +50,11 @@ of both the physics-normalized (`fourierPhys2D`, `fourierPhysInv2D`) and Mathlib
   `MeasureTheory.fourierPhys2D_gaussianAngularMode_zero`,
   `MeasureTheory.integral_exp_angular_besselJ_zero_arg`,
   `MeasureTheory.exists_nonzero_and_zero_mean_angularMode`.
+
+## References
+
+* Luca Guido Molinari, *Some Neumann-Bessel series and the Laplacian on polygons*,
+  arXiv:2012.08944 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +101,7 @@ private lemma neg_I_zpow_mul_I_zpow (n : ℤ) : (-I : ℂ) ^ n * I ^ n = 1 := by
 private lemma exp_I_mul_int_mul_pi_div_two (n : ℤ) :
     exp (I * (n : ℂ) * ((π / 2 : ℝ) : ℂ)) = I ^ n := by
   rw [show I * (n : ℂ) * ((π / 2 : ℝ) : ℂ) = (n : ℂ) * (((π / 2 : ℝ) : ℂ) * I) by ring,
-    Complex.exp_int_mul, Complex.exp_mul_I]; simp
+    exp_intCast_mul, Complex.exp_mul_I]; simp
 
 /-- Angular Bessel integral on `[-π, π]`:
 `∫ ψ in (-π)..π, exp (i (n ψ - z cos ψ)) = 2π (-i)^n J_n(z)`. -/
@@ -485,66 +492,68 @@ variable (f : EuclideanSpace ℝ (Fin 2) → ℂ) (ξ x : EuclideanSpace ℝ (Fi
 
 /-- Physics-normalized 2D Fourier transform `∫ x, exp (-i ⟪x, ξ⟫_ℝ) * f x`. -/
 def fourierPhys2D : ℂ :=
-  ∫ y : EuclideanSpace ℝ (Fin 2), Complex.exp (-Complex.I * (⟪y, ξ⟫_ℝ : ℂ)) * f y
+  fourierPhys f ξ
 
 /-- Unfolding identity for `fourierPhys2D`. -/
 theorem fourierPhys2D_def :
     fourierPhys2D f ξ =
       ∫ y : EuclideanSpace ℝ (Fin 2), Complex.exp (-Complex.I * (⟪y, ξ⟫_ℝ : ℂ)) * f y := by
-  rw [fourierPhys2D]
+  rw [fourierPhys2D, fourierPhys_def]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [smul_eq_mul]
 
 /-- Physics-normalized 2D inverse Fourier transform `(2π)⁻¹ ^ 2 * ∫ ξ, exp (i ⟪x, ξ⟫_ℝ) * f ξ`. -/
 def fourierPhysInv2D : ℂ :=
-  (2 * (π : ℂ))⁻¹ ^ 2 *
-    ∫ η : EuclideanSpace ℝ (Fin 2), Complex.exp (Complex.I * (⟪x, η⟫_ℝ : ℂ)) * f η
+  (2 * (π : ℂ))⁻¹ ^ 2 * fourierPhys f (-x)
 
 /-- Unfolding identity for `fourierPhysInv2D`. -/
 theorem fourierPhysInv2D_def :
     fourierPhysInv2D f x = (2 * (π : ℂ))⁻¹ ^ 2 *
       ∫ η : EuclideanSpace ℝ (Fin 2), Complex.exp (Complex.I * (⟪x, η⟫_ℝ : ℂ)) * f η := by
-  rw [fourierPhysInv2D]
+  rw [fourierPhysInv2D, fourierPhys_def]
+  congr 1
+  refine integral_congr_ae (.of_forall fun η ↦ ?_)
+  dsimp only
+  rw [smul_eq_mul]
+  congr 2
+  rw [inner_neg_right, real_inner_comm]
+  push_cast
+  ring
 
-@[simp] theorem fourierPhys2D_zero : fourierPhys2D 0 ξ = 0 := by simp [fourierPhys2D_def]
+@[simp] theorem fourierPhys2D_zero : fourierPhys2D 0 ξ = 0 := fourierPhys_zero ξ
 
-@[simp] theorem fourierPhysInv2D_zero : fourierPhysInv2D 0 x = 0 := by simp [fourierPhysInv2D_def]
+@[simp] theorem fourierPhysInv2D_zero : fourierPhysInv2D 0 x = 0 := by simp [fourierPhysInv2D]
 
 /-- Scalar homogeneity of `fourierPhys2D`. -/
 theorem fourierPhys2D_smul (c : ℂ) : fourierPhys2D (c • f) ξ = c * fourierPhys2D f ξ := by
-  rw [fourierPhys2D_def, fourierPhys2D_def, ← integral_const_mul]
-  congr 1 with y; simp only [Pi.smul_apply, smul_eq_mul]; ring
+  change fourierPhys (fun y ↦ c * f y) ξ = c * fourierPhys f ξ
+  exact fourierPhys_const_mul c f ξ
 
 /-- Bridge from physics-normalized `fourierPhys2D` to Mathlib's `𝓕`. -/
-theorem fourierPhys2D_eq_fourier : fourierPhys2D f ξ = 𝓕 f ((2 * π)⁻¹ • ξ) := by
-  rw [fourierPhys2D_def, Real.fourier_eq']
-  congr 1 with y; simp only [smul_eq_mul, inner_smul_right]
-  have hreal : -2 * π * ((2 * π)⁻¹ * ⟪y, ξ⟫_ℝ) = -⟪y, ξ⟫_ℝ := by
-    field_simp [two_pi_ne_zero_real]
-  rw [hreal]; congr 2; push_cast; ring
+theorem fourierPhys2D_eq_fourier : fourierPhys2D f ξ = 𝓕 f ((2 * π)⁻¹ • ξ) :=
+  fourierPhys_eq_fourier f ξ
 
 /-- Bridge from Mathlib's `𝓕` to physics-normalized `fourierPhys2D`. -/
-theorem fourier_eq_fourierPhys2D : 𝓕 f ξ = fourierPhys2D f ((2 * π) • ξ) := by
-  rw [fourierPhys2D_eq_fourier, inv_smul_smul₀ two_pi_ne_zero_real]
+theorem fourier_eq_fourierPhys2D : 𝓕 f ξ = fourierPhys2D f ((2 * π) • ξ) :=
+  fourier_eq_fourierPhys f ξ
+
+/-- Relation between `fourierPhysInv2D` and `fourierPhys2D` at the negated argument. -/
+theorem fourierPhysInv2D_eq_fourierPhys2D_neg :
+    fourierPhysInv2D f x = (2 * (π : ℂ))⁻¹ ^ 2 * fourierPhys2D f (-x) := by
+  rw [fourierPhysInv2D, fourierPhys2D]
 
 /-- Bridge from physics-normalized `fourierPhysInv2D` to Mathlib's `𝓕⁻`. -/
 theorem fourierPhysInv2D_eq_fourierInv :
     fourierPhysInv2D f x = (2 * (π : ℂ))⁻¹ ^ 2 * 𝓕⁻ f ((2 * π)⁻¹ • x) := by
-  rw [fourierPhysInv2D_def, Real.fourierInv_eq']
-  congr 2; ext η; simp only [smul_eq_mul, inner_smul_right]
-  have hreal : 2 * π * ((2 * π)⁻¹ * ⟪η, x⟫_ℝ) = ⟪x, η⟫_ℝ := by
-    rw [real_inner_comm]; field_simp [two_pi_ne_zero_real]
-  rw [hreal, mul_comm Complex.I]
+  rw [fourierPhysInv2D_eq_fourierPhys2D_neg, fourierPhys2D_eq_fourier, smul_neg,
+    Real.fourierInv_eq_fourier_neg]
 
 /-- Bridge from Mathlib's `𝓕⁻` to physics-normalized `fourierPhysInv2D`. -/
 theorem fourierInv_eq_fourierPhysInv2D :
     𝓕⁻ f x = (2 * (π : ℂ)) ^ 2 * fourierPhysInv2D f ((2 * π) • x) := by
   rw [fourierPhysInv2D_eq_fourierInv, inv_smul_smul₀ two_pi_ne_zero_real]
   field_simp [two_pi_ne_zero_complex]
-
-/-- Relation between `fourierPhysInv2D` and `fourierPhys2D` at the negated argument. -/
-theorem fourierPhysInv2D_eq_fourierPhys2D_neg :
-    fourierPhysInv2D f x = (2 * (π : ℂ))⁻¹ ^ 2 * fourierPhys2D f (-x) := by
-  rw [fourierPhysInv2D_eq_fourierInv, fourierPhys2D_eq_fourier, smul_neg,
-    Real.fourierInv_eq_fourier_neg]
 
 /-- Scalar homogeneity of `fourierPhysInv2D`. -/
 theorem fourierPhysInv2D_smul (c : ℂ) :
@@ -554,8 +563,8 @@ theorem fourierPhysInv2D_smul (c : ℂ) :
 
 /-- Uniform `L∞` bound `‖fourierPhys2D f ξ‖ ≤ ∫ x, ‖f x‖`. -/
 theorem norm_fourierPhys2D_le :
-    ‖fourierPhys2D f ξ‖ ≤ ∫ y : EuclideanSpace ℝ (Fin 2), ‖f y‖ := by
-  rw [fourierPhys2D_eq_fourier]; exact Real.norm_fourier_le_integral_norm f _
+    ‖fourierPhys2D f ξ‖ ≤ ∫ y : EuclideanSpace ℝ (Fin 2), ‖f y‖ :=
+  norm_fourierPhys_le f ξ
 
 end FourierPhys2D
 
@@ -746,7 +755,7 @@ theorem gaussianAngularMode_polar (n : ℤ) {r : ℝ} (hr : 0 < r) (θ : ℝ) :
   have hdiv : ((r * Real.cos θ : ℝ) : ℂ) + Complex.I * ((r * Real.sin θ : ℝ) : ℂ) =
       (r : ℂ) * Complex.exp (Complex.I * (θ : ℂ)) := by
     rw [show Complex.I * (θ : ℂ) = (θ : ℂ) * Complex.I by ring, Complex.exp_mul_I]; push_cast; ring
-  rw [hdiv, mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr hr.ne'), ← Complex.exp_int_mul]
+  rw [hdiv, mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr hr.ne'), ← Complex.exp_intCast_mul]
   congr 1; ring
 
 private lemma tendsto_neg_exp_sq_div_two :

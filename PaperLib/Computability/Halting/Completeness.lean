@@ -2,10 +2,10 @@ module
 
 public import Mathlib.Data.Set.Finite.Basic
 public import TauCeti.Computability.Jump.Basic
+public import TauCeti.Computability.RE
 
 import Mathlib.Computability.Halting
 import TauCeti.Computability.Hierarchy.One
-import TauCeti.Computability.RE
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -43,13 +43,13 @@ and the empty Turing jump `(∅ : Set ℕ).jump`.
 - `Nat.Partrec.Code.haltingSet`, `Nat.Partrec.diagonalHaltingSet`,
   `Nat.Partrec.Code.pairedHaltingSet`, `Nat.Partrec.Code.nonemptyDomSet`: canonical halting
   and nonempty-domain c.e. sets.
-- `REPred.and`, `REPred.or`, `REPred.of_manyOneReducible`, `REPred.of_oneOneReducible`,
+- `REPred.of_manyOneReducible`, `REPred.of_oneOneReducible`,
   `ManyOneEquiv.rePred_iff`, `OneOneEquiv.rePred_iff`, `ManyOneEquiv.computablePred_iff`,
   `OneOneEquiv.computablePred_iff`, `ManyOneReducible.compl`, `manyOneReducible_compl_iff`,
   `OneOneReducible.compl`, `oneOneReducible_compl_iff`, `ManyOneEquiv.compl`,
-  `manyOneEquiv_compl_iff`, `OneOneEquiv.compl`, `oneOneEquiv_compl_iff`: lattice closure of
-  `REPred` and pullback/complementation properties of many-one and one-one reducibility and
-  equivalence.
+  `manyOneEquiv_compl_iff`, `OneOneEquiv.compl`, `oneOneEquiv_compl_iff`: pullback and
+  complementation properties of many-one and one-one reducibility and equivalence (with
+  `REPred.and` and `REPred.or` re-exported from `TauCeti.Computability.RE`).
 - `REPred.IsManyOneComplete`, `REPred.IsOneOneComplete`,
   `REPred.IsManyOneComplete.manyOneReducible`, `REPred.IsOneOneComplete.oneOneReducible`,
   `REPred.IsOneOneComplete.isManyOneComplete`, `REPred.IsManyOneComplete.not_computablePred`,
@@ -63,6 +63,11 @@ and the empty Turing jump `(∅ : Set ℕ).jump`.
   `Nat.Partrec.Code.isOneOneComplete_nonemptyDomSet`,
   `Set.isOneOneComplete_jump_empty`: one-one completeness of all five canonical halting sets,
   together with pairwise `OneOneEquiv` equivalences and non-vacuity witnesses.
+
+## References
+
+* Arthur Azevedo de Amorim, Cheng Zhang, Marco Gaboardi, *Kleene algebra with commutativity
+  conditions is undecidable*, arXiv:2411.15979 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -412,19 +417,6 @@ namespace REPred
 section Closure
 
 variable {α β : Type*} [Primcodable α] [Primcodable β]
-
-/-- Computably enumerable predicates on a primitive-codable type are closed under conjunction. -/
-protected theorem and {p q : α → Prop} (hp : REPred p) (hq : REPred q) :
-    REPred fun a ↦ p a ∧ q a := by
-  refine (hp.bind (hq.comp Computable.fst).to₂).dom_re.of_eq fun a ↦ ?_
-  simp [Part.assert]
-
-/-- Computably enumerable predicates on a primitive-codable type are closed under disjunction,
-by dovetailed parallel simulation via `Partrec.merge'`. -/
-protected theorem or {p q : α → Prop} (hp : REPred p) (hq : REPred q) :
-    REPred fun a ↦ p a ∨ q a := by
-  obtain ⟨k, hk, hdom⟩ := _root_.Partrec.merge' hp hq
-  exact hk.dom_re.of_eq fun a ↦ by simpa [Part.assert] using (hdom a).2
 
 /-- Many-one reducibility reflects computably enumerable predicates: if `p ≤₀ q` and `q` is c.e.,
 then `p` is c.e. -/

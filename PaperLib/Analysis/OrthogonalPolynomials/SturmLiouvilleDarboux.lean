@@ -21,9 +21,11 @@ import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Dirac.Def
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Orthogonal Polynomial Inner Products, Banded Recurrences, and Sturm–Liouville / Darboux Operators
@@ -102,7 +104,7 @@ theorem integrable_eval_of_hasFiniteMoments (hμ : HasFiniteMoments μ) (f : ℝ
 /-- Every real polynomial lies in `L²(μ)` when `μ` has finite moments. -/
 theorem memLp_two_eval_of_hasFiniteMoments (hμ : HasFiniteMoments μ) (f : ℝ[X]) :
     MemLp (fun x : ℝ ↦ f.eval x) 2 μ :=
-  TauCeti.memLp_two_eval_of_forall_integrable_pow hμ f
+  TauCeti.memLp_eval_of_forall_integrable_pow (fun x _ _ ↦ norm_pow x _) (by simp) hμ f
 
 /-- Products of real polynomials are integrable against a measure with finite moments. -/
 theorem integrable_mul_eval_of_hasFiniteMoments (hμ : HasFiniteMoments μ) (f g : ℝ[X]) :
@@ -367,7 +369,8 @@ lemma continuous_christoffelKernel (N : ℕ) :
     Continuous (fun p : ℝ × ℝ ↦ christoffelKernel P N p.1 p.2) := by
   simp only [christoffelKernel_def]
   exact continuous_finsetSum _ fun k _ ↦
-    ((P k).continuous.comp continuous_fst).mul ((P k).continuous.comp continuous_snd)
+    ((Polynomial.continuous (P k)).comp continuous_fst).mul
+      ((Polynomial.continuous (P k)).comp continuous_snd)
 
 lemma continuous_christoffelKernel_right (N : ℕ) (x : ℝ) :
     Continuous (fun y : ℝ ↦ christoffelKernel P N x y) :=
@@ -1188,7 +1191,7 @@ theorem eval_ne_zero_of_integrableOn_div_sq {a b x₀ : ℝ} {p_fun w : ℝ → 
   have hδ₂_pos : 0 < δ₂ := by have : 0 < b - x₀ := sub_pos.mpr hx₀.2; positivity
   obtain ⟨δ, hδ_pos, hδ_le, hno_root⟩ := exists_right_root_free_radius hb_ne hδ₂_pos
   obtain ⟨M₀, hM₀⟩ := (isCompact_Icc (a := x₀) (b := x₀ + δ)).exists_bound_of_continuousOn
-    q.continuous.continuousOn
+    (Polynomial.continuous q).continuousOn
   let M : ℝ := max 1 M₀
   have hM_pos : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_left 1 M₀)
   let B : ℝ := ∫ x in Set.Ioo a b, ‖p_fun x * w x / (b_poly.eval x) ^ 2‖

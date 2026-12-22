@@ -43,6 +43,11 @@ convex functions `u k : E → ℝ` on an open set `Ω ⊆ E` automatically impli
 * `Convex.tendstoLocallyUniformly_of_tendsto_univ`
 * `Convex.rockafellarConvergence_euclidean_witness`
 * `Convex.not_tendstoUniformlyOn_closedBall_norm_pow_witness`
+
+## References
+
+* Xin Nie, *(In)finiteness of slopes for Monge-Ampère equations at flat boundary pieces*,
+  arXiv:2610.12165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

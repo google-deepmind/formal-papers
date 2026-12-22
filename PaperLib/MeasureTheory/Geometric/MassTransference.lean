@@ -245,7 +245,7 @@ private lemma measure_diff_limsup_eq_zero_of_bddAbove
               rw [biUnion_eq_iUnion]; exact measure_iUnion_le _
           _ ≤ ∑' i : J, (ENNReal.ofReal (c₂ * C_tot / c₁) *
                 μ (Metric.closedBall (x i) (r' i))) :=
-              tsum_le_tsum fun i ↦ hmeasure_step i i.2
+              tsum_le_tsum fun i ↦ hmeasure_step i i.property
           _ = ENNReal.ofReal (c₂ * C_tot / c₁) *
                 ∑' i : J, μ (Metric.closedBall (x i) (r' i)) := ENNReal.tsum_mul_left
           _ = ENNReal.ofReal (c₂ * C_tot / c₁) *
@@ -294,7 +294,7 @@ private lemma measure_diff_limsup_eq_zero_of_bddAbove
     let μz : Measure X := μ.restrict Bz
     have hfin_Bz : μ Bz < ⊤ :=
       (measure_mono Metric.ball_subset_closedBall).trans_lt
-        ((hreg.measure_closedBall_le z.2 hreg.r₀_pos le_rfl).trans_lt ENNReal.ofReal_lt_top)
+        ((hreg.measure_closedBall_le z.property hreg.r₀_pos le_rfl).trans_lt ENNReal.ofReal_lt_top)
     have : IsFiniteMeasure μz := ⟨by rw [Measure.restrict_apply_univ]; exact hfin_Bz⟩
     have hDz : IsLocallyDoublingOn μz (K ∩ Bz) := by
       obtain ⟨C, hC, hdoub⟩ := hloc_doub

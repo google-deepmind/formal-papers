@@ -46,6 +46,12 @@ Dirichlet–reaction energy near a classical `C²([0, L])` steady state `w` solv
   real-analytic reduced energy `E_red : EuclideanSpace ℝ (Fin (N + 1)) → ℝ` matching `E(w)` at the
   low-mode projection `a₀`, together with quadratic energy-lifting and gradient-comparison bounds
   for all `C²([0, L])` Neumann perturbations sufficiently close to `w` in `C⁰([0, L])`.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -105,7 +111,7 @@ private lemma intCLM_orthoCosMode_mul (L : ℝ) (hL : 0 < L) (j m : ℕ) :
       (uIcc 0 L) := fun x hx ↦ by
     rw [Set.uIcc_of_le hL.le] at hx; dsimp only
     rw [Set.IccExtend_of_mem hL.le (orthoCosMode L j * orthoCosMode L m) hx]
-    simp only [ContinuousMap.mul_apply, orthoCosMode, ContinuousMap.smul_apply, smul_eq_mul,
+    simp only [mul_apply, orthoCosMode, smul_apply, smul_eq_mul,
       neumannCosMode_apply, sub_zero]; ring
   rw [intervalIntegral.integral_congr heq, intervalIntegral.integral_const_mul]
   by_cases hjm : j = m
@@ -115,40 +121,42 @@ private lemma intCLM_orthoCosMode_mul (L : ℝ) (hL : 0 < L) (j m : ℕ) :
   · simp only [hjm, ↓reduceIte]; rw [TauCeti.integral_cos_mul_cos_eq_zero hjm, mul_zero]
 
 private def iotaV (L : ℝ) (N : ℕ) : EuclideanSpace ℝ (Fin (N + 1)) →L[ℝ] C(Icc 0 L, ℝ) :=
-  ∑ j : Fin (N + 1), (EuclideanSpace.proj j).smulRight (orthoCosMode L j.1)
+  ∑ j : Fin (N + 1), (EuclideanSpace.proj j).smulRight (orthoCosMode L j.val)
 
 private lemma iotaV_apply (L : ℝ) (N : ℕ) (a : EuclideanSpace ℝ (Fin (N + 1))) :
-    iotaV L N a = ∑ j : Fin (N + 1), a.ofLp j • orthoCosMode L j.1 := by simp [iotaV]
+    iotaV L N a = ∑ j : Fin (N + 1), a.ofLp j • orthoCosMode L j.val := by simp [iotaV]
 
 private def piV (L : ℝ) (hL : 0 < L) (N : ℕ) :
     C(Icc 0 L, ℝ) →L[ℝ] EuclideanSpace ℝ (Fin (N + 1)) :=
   (WithLp.linearEquiv 2 ℝ (Fin (N + 1) → ℝ)).symm.toContinuousLinearMap.comp
     (ContinuousLinearMap.pi fun j : Fin (N + 1) ↦
-      (intCLM L hL).comp (ContinuousLinearMap.mul ℝ C(Icc 0 L, ℝ) (orthoCosMode L j.1)))
+      (intCLM L hL).comp (ContinuousLinearMap.mul ℝ C(Icc 0 L, ℝ) (orthoCosMode L j.val)))
 
 private lemma piV_apply_ofLp (L : ℝ) (hL : 0 < L) (N : ℕ) (g : C(Icc 0 L, ℝ))
-    (j : Fin (N + 1)) : (piV L hL N g).ofLp j = intCLM L hL (g * orthoCosMode L j.1) := by
-  change intCLM L hL (orthoCosMode L j.1 * g) = intCLM L hL (g * orthoCosMode L j.1); rw [mul_comm]
+    (j : Fin (N + 1)) : (piV L hL N g).ofLp j = intCLM L hL (g * orthoCosMode L j.val) := by
+  change intCLM L hL (orthoCosMode L j.val * g) = intCLM L hL (g * orthoCosMode L j.val)
+  rw [mul_comm]
 
 private lemma iotaV_comp_piV (L : ℝ) (hL : 0 < L) (N : ℕ) :
     (iotaV L N).comp (piV L hL N) = neumannCosProj L hL N := by
   ext1 g; simp only [ContinuousLinearMap.comp_apply, iotaV_apply, neumannCosProj_eq_sum]
-  calc ∑ j : Fin (N + 1), (piV L hL N g).ofLp j • orthoCosMode L j.1
-      = ∑ j : Fin (N + 1), neumannCosCoeff L hL j.1 g • neumannCosMode L j.1 :=
+  calc ∑ j : Fin (N + 1), (piV L hL N g).ofLp j • orthoCosMode L j.val
+      = ∑ j : Fin (N + 1), neumannCosCoeff L hL j.val g • neumannCosMode L j.val :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [orthoCosMode, smul_smul, piV_apply_ofLp, neumannCosCoeff_apply]
-          have heq : Set.EqOn (Set.IccExtend hL.le (g * orthoCosMode L j.1))
-              (fun x ↦ cosNormFactor L j.1 *
-                (Set.IccExtend hL.le g x * Real.cos (j.1 * π * x / L))) (uIcc 0 L) := fun x hx ↦ by
-            rw [Set.uIcc_of_le hL.le] at hx; dsimp only
-            rw [Set.IccExtend_of_mem hL.le (g * orthoCosMode L j.1) hx,
-              Set.IccExtend_of_mem hL.le g hx]
-            simp only [ContinuousMap.mul_apply, orthoCosMode, ContinuousMap.smul_apply,
-              smul_eq_mul, neumannCosMode_apply]; ring
-          change ((∫ x in (0 : ℝ)..L, Set.IccExtend hL.le (g * orthoCosMode L j.1) x) *
-            cosNormFactor L j.1) • neumannCosMode L j.1 = _
+          have heq : Set.EqOn (Set.IccExtend hL.le (g * orthoCosMode L j.val))
+              (fun x ↦ cosNormFactor L j.val *
+                (Set.IccExtend hL.le g x * Real.cos (j.val * π * x / L))) (uIcc 0 L) :=
+            fun x hx ↦ by
+              rw [Set.uIcc_of_le hL.le] at hx; dsimp only
+              rw [Set.IccExtend_of_mem hL.le (g * orthoCosMode L j.val) hx,
+                Set.IccExtend_of_mem hL.le g hx]
+              simp only [mul_apply, orthoCosMode, smul_apply, smul_eq_mul, neumannCosMode_apply]
+              ring
+          change ((∫ x in (0 : ℝ)..L, Set.IccExtend hL.le (g * orthoCosMode L j.val) x) *
+            cosNormFactor L j.val) • neumannCosMode L j.val = _
           rw [intervalIntegral.integral_congr heq, intervalIntegral.integral_const_mul,
-            ← cosNormFactor_sq L hL j.1]; congr 1; ring
+            ← cosNormFactor_sq L hL j.val]; congr 1; ring
     _ = ∑ j ∈ Finset.range (N + 1), neumannCosCoeff L hL j g • neumannCosMode L j :=
         Fin.sum_univ_eq_sum_range (fun j ↦ neumannCosCoeff L hL j g • neumannCosMode L j) (N + 1)
 
@@ -157,12 +165,12 @@ private lemma piV_comp_iotaV (L : ℝ) (hL : 0 < L) (N : ℕ) :
   ext1 a; apply PiLp.ext; intro k
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
   rw [piV_apply_ofLp, iotaV_apply, Finset.sum_mul, map_sum]
-  calc ∑ j : Fin (N + 1), intCLM L hL (a.ofLp j • orthoCosMode L j.1 * orthoCosMode L k.1)
+  calc ∑ j : Fin (N + 1), intCLM L hL (a.ofLp j • orthoCosMode L j.val * orthoCosMode L k.val)
       = ∑ j : Fin (N + 1), if j = k then a.ofLp j else 0 := Finset.sum_congr rfl fun j _ ↦ by
           rw [smul_mul_assoc, map_smul, smul_eq_mul, intCLM_orthoCosMode_mul]
           by_cases h : j = k
           · subst h; simp
-          · have h' : j.1 ≠ k.1 := fun heq ↦ h (Fin.ext heq); simp [h, h']
+          · have h' : j.val ≠ k.val := fun heq ↦ h (Fin.ext heq); simp [h, h']
     _ = a.ofLp k := by simp
 
 private lemma inner_piV_eq_intCLM_iotaV (L : ℝ) (hL : 0 < L) (N : ℕ)
@@ -197,9 +205,10 @@ private lemma intCLM_mul_eq_zero_of_ker (L : ℝ) (hL : 0 < L) (N : ℕ)
 private def neumannResolventDerivCLM (L : ℝ) (hL : 0 < L) :
     C(Icc 0 L, ℝ) →L[ℝ] C(Icc 0 L, ℝ) :=
   LinearMap.mkContinuous
-    { toFun := fun g ↦ ⟨fun x ↦ intervalNeumannResolventDeriv L (Set.IccExtend hL.le g) x.1,
+    { toFun := fun g ↦ ⟨fun x ↦ intervalNeumannResolventDeriv L (Set.IccExtend hL.le g) x.val,
         (continuousOn_intervalNeumannResolventDeriv hL
-          (g.continuous.Icc_extend').continuousOn).comp_continuous continuous_subtype_val (·.2)⟩
+          (g.continuous.Icc_extend').continuousOn).comp_continuous
+          continuous_subtypeVal (·.property)⟩
       map_add' := fun g₁ g₂ ↦ by
         ext x
         have h1 : ContinuousOn (Set.IccExtend hL.le g₁) (Icc 0 L) :=
@@ -209,45 +218,46 @@ private def neumannResolventDerivCLM (L : ℝ) (hL : 0 < L) :
         have hsum : Set.IccExtend hL.le (⇑(g₁ + g₂)) =
             Set.IccExtend hL.le g₁ + Set.IccExtend hL.le g₂ := by
           ext s; simp [Set.IccExtend_apply]
-        change intervalNeumannResolventDeriv L (Set.IccExtend hL.le (⇑(g₁ + g₂))) x.1 = _
-        rw [hsum, ← deriv_intervalNeumannResolvent hL (h1.add h2) x.2,
+        change intervalNeumannResolventDeriv L (Set.IccExtend hL.le (⇑(g₁ + g₂))) x.val = _
+        rw [hsum, ← deriv_intervalNeumannResolvent hL (h1.add h2) x.property,
           show intervalNeumannResolvent L (Set.IccExtend hL.le g₁ + Set.IccExtend hL.le g₂) =
             fun t ↦ intervalNeumannResolvent L (Set.IccExtend hL.le g₁) t +
               intervalNeumannResolvent L (Set.IccExtend hL.le g₂) t by
             ext t; exact intervalNeumannResolvent_add (h1.intervalIntegrable_of_Icc hL.le)
               (h2.intervalIntegrable_of_Icc hL.le) t]
-        exact ((hasDerivAt_intervalNeumannResolvent hL h1 x.2).add
-          (hasDerivAt_intervalNeumannResolvent hL h2 x.2)).deriv
+        exact ((hasDerivAt_intervalNeumannResolvent hL h1 x.property).add
+          (hasDerivAt_intervalNeumannResolvent hL h2 x.property)).deriv
       map_smul' := fun c g ↦ by
         ext x
         have hg : ContinuousOn (Set.IccExtend hL.le g) (Icc 0 L) :=
           (g.continuous.Icc_extend').continuousOn
         have hsm : Set.IccExtend hL.le (⇑(c • g)) = c • Set.IccExtend hL.le g := by
           ext s; simp [Set.IccExtend_apply]
-        change intervalNeumannResolventDeriv L (Set.IccExtend hL.le (⇑(c • g))) x.1 = _
-        rw [hsm, ← deriv_intervalNeumannResolvent hL (hg.const_smul c) x.2,
+        change intervalNeumannResolventDeriv L (Set.IccExtend hL.le (⇑(c • g))) x.val = _
+        rw [hsm, ← deriv_intervalNeumannResolvent hL (hg.const_smul c) x.property,
           show intervalNeumannResolvent L (c • Set.IccExtend hL.le g) =
             fun t ↦ c * intervalNeumannResolvent L (Set.IccExtend hL.le g) t by
             ext t; exact intervalNeumannResolvent_smul L c (Set.IccExtend hL.le g) t]
-        exact ((hasDerivAt_intervalNeumannResolvent hL hg x.2).const_mul c).deriv } 1 fun g ↦ by
+        exact ((hasDerivAt_intervalNeumannResolvent hL hg x.property).const_mul c).deriv }
+      1 fun g ↦ by
       rw [one_mul, ContinuousMap.norm_le _ (norm_nonneg g)]; intro x
       simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.coe_mk, Real.norm_eq_abs]
-      exact abs_intervalNeumannResolventDeriv_le hL (g.continuous.Icc_extend').continuousOn x.2
-        fun s hs ↦ by rw [Set.IccExtend_of_mem hL.le g hs]; exact g.norm_coe_le_norm ⟨s, hs⟩
+      exact abs_intervalNeumannResolventDeriv_le hL (g.continuous.Icc_extend').continuousOn
+        x.property fun s hs ↦ by
+          rw [Set.IccExtend_of_mem hL.le g hs]; exact g.norm_coe_le_norm ⟨s, hs⟩
 
 private def neumannCosProjDerivCLM (L : ℝ) (hL : 0 < L) (N : ℕ) :
     C(Icc 0 L, ℝ) →L[ℝ] C(Icc 0 L, ℝ) :=
   ∑ j ∈ Finset.range (N + 1),
     ((-((j : ℝ) * π / L)) • neumannCosCoeff L hL j).smulRight
-      ⟨fun x ↦ Real.sin (j * π * x.1 / L), by fun_prop⟩
+      ⟨fun x ↦ Real.sin (j * π * x.val / L), by fun_prop⟩
 
 private lemma neumannCosProjDerivCLM_apply (L : ℝ) (hL : 0 < L) (N : ℕ)
     (g : C(Icc 0 L, ℝ)) (x : Icc 0 L) :
     neumannCosProjDerivCLM L hL N g x = ∑ j ∈ Finset.range (N + 1),
-        -((j : ℝ) * π / L) * neumannCosCoeff L hL j g * Real.sin (j * π * x.1 / L) := by
+        -((j : ℝ) * π / L) * neumannCosCoeff L hL j g * Real.sin (j * π * x.val / L) := by
   simp only [neumannCosProjDerivCLM, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul,
-    ContinuousMap.coe_sum, ContinuousMap.smul_apply, ContinuousMap.coe_mk]
+    ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul, ContinuousMap.coe_mk]
 
 private lemma hasDerivAt_cosMode_fun (L : ℝ) (j : ℕ) (x : ℝ) :
     HasDerivAt (fun t ↦ Real.cos (j * π * t / L))
@@ -282,7 +292,7 @@ private lemma hasDerivAt_resolvent_add_cosProj (L : ℝ) (hL : 0 < L) (N : ℕ)
         neumannCosCoeff L hL j g₂ * (-((j : ℝ) * π / L) * Real.sin (j * π * x / L))) x :=
     HasDerivAt.fun_sum fun j _ ↦ (hasDerivAt_cosMode_fun L j x).const_mul _
   convert h1.add h2 using 1
-  simp only [ContinuousMap.add_apply, neumannCosProjDerivCLM_apply]
+  simp only [add_apply, neumannCosProjDerivCLM_apply]
   change intervalNeumannResolventDeriv L (Set.IccExtend hL.le g₁) x + _ =
     intervalNeumannResolventDeriv L (Set.IccExtend hL.le g₁) x + _
   congr 1; exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -527,14 +537,15 @@ private lemma neumann_ode_resolvent_fixed {L d₁ m M : ℝ} {U : Set ℝ} {f w 
     (hw_bc : HasDerivWithinAt w 0 (Ici 0) 0 ∧ HasDerivWithinAt w 0 (Iic L) L) :
     let h : ℝ → ℝ := fun s ↦ d₁⁻¹ * f s + s
     let wC : C(Icc 0 L, ℝ) :=
-      ⟨fun x ↦ w x.1, hw_reg.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+      ⟨fun x ↦ w x.val,
+        hw_reg.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
     neumannResolventCLM L hL (ContinuousMap.nemytskii h wC) = wC := by
   intro h wC
   let wc := c2NeumannOfContDiff hL hw_reg hw_bc.1 hw_bc.2
   have hval : wc.val = w := rfl
   have hcomp_cont : Continuous (fun x : Icc 0 L ↦ h (wC x)) :=
     ((continuousOn_const.fun_mul (hf_anal.continuousOn.mono hU_sub)).fun_add
-      continuousOn_id).comp_continuous wC.continuous fun x ↦ hw_bds x.1 x.2
+      continuousOn_id).comp_continuous wC.continuous fun x ↦ hw_bds x.val x.property
   have heq := eq_intervalNeumannResolvent_of_ode hL
     ((ContinuousMap.nemytskii h wC).continuous.Icc_extend').continuousOn hw_reg.continuousOn
     (fun x hx ↦ by simpa [hval] using (wc.hd x hx).differentiableAt)
@@ -551,7 +562,7 @@ private lemma neumann_ode_resolvent_fixed {L d₁ m M : ℝ} {U : Set ℝ} {f w 
       have : -deriv (deriv w) x = d₁⁻¹ * f (w x) := by field_simp [hd1ne]; linarith
       linarith)
     hw_bc.1 hw_bc.2
-  ext x; rw [neumannResolventCLM_apply]; exact (heq x.1 x.2).symm
+  ext x; rw [neumannResolventCLM_apply]; exact (heq x.val x.property).symm
 
 private lemma exists_implicit_complement_map {L : ℝ} (hL : 0 < L) (N : ℕ)
     {h : ℝ → ℝ} {wC : C(Icc 0 L, ℝ)}
@@ -564,13 +575,13 @@ private lemma exists_implicit_complement_map {L : ℝ} (hL : 0 < L) (N : ℕ)
     ∃ (U_V : Set (EuclideanSpace ℝ (Fin (N + 1))))
       (ψ : EuclideanSpace ℝ (Fin (N + 1)) → W),
       IsOpen U_V ∧ piV L hL N wC ∈ U_V ∧
-      (ψ (piV L hL N wC)).1 = wC - neumannCosProj L hL N wC ∧
+      (ψ (piV L hL N wC)).val = wC - neumannCosProj L hL N wC ∧
       AnalyticOnNhd ℝ ψ U_V ∧
       ∀ a ∈ U_V,
-        (ψ a).1 =
+        (ψ a).val =
           (ContinuousLinearMap.id ℝ C(Icc 0 L, ℝ) - neumannCosProj L hL N)
             (neumannResolventCLM L hL
-              (ContinuousMap.nemytskii h (iotaV L N a + (ψ a).1))) := by
+              (ContinuousMap.nemytskii h (iotaV L N a + (ψ a).val))) := by
   intro W
   have : CompleteSpace W :=
     (isClosed_eq (neumannCosProj L hL N).continuous continuous_const).completeSpace_coe
@@ -606,11 +617,11 @@ private lemma exists_implicit_complement_map {L : ℝ} (hL : 0 < L) (N : ℕ)
       ‖R.comp (ContinuousLinearMap.id ℝ C(Icc 0 L, ℝ) - neumannCosProj L hL N)‖ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun g ↦ ?_
     have hcomm := DFunLike.congr_fun (neumannResolventCLM_comp_neumannCosProj L hL N) g
-    have hval : ((projW.comp R) g).1 =
+    have hval : ((projW.comp R) g).val =
         (R.comp (ContinuousLinearMap.id ℝ C(Icc 0 L, ℝ) - neumannCosProj L hL N)) g := by
       change R g - neumannCosProj L hL N (R g) = R (g - neumannCosProj L hL N g)
       simp only [ContinuousLinearMap.comp_apply] at hcomm; rw [map_sub, hcomm]
-    calc ‖(projW.comp R) g‖ = ‖((projW.comp R) g).1‖ := rfl
+    calc ‖(projW.comp R) g‖ = ‖((projW.comp R) g).val‖ := rfl
       _ = ‖(R.comp (ContinuousLinearMap.id ℝ C(Icc 0 L, ℝ) - neumannCosProj L hL N)) g‖ := by
         rw [hval]
       _ ≤ _ := ContinuousLinearMap.le_opNorm _ g
@@ -649,12 +660,12 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
     (hUV_open : IsOpen U_V) (hψ_an : AnalyticOnNhd ℝ ψ U_V)
     {a : EuclideanSpace ℝ (Fin (N + 1))} (ha_UV : a ∈ U_V)
     (hψ_eq : ∀ b ∈ U_V,
-      (ψ b).1 = (ContinuousLinearMap.id ℝ C(Icc 0 L, ℝ) - neumannCosProj L hL N)
+      (ψ b).val = (ContinuousLinearMap.id ℝ C(Icc 0 L, ℝ) - neumannCosProj L hL N)
         (neumannResolventCLM L hL
-          (ContinuousMap.nemytskii (fun s ↦ d₁⁻¹ * f s + s) (iotaV L N b + (ψ b).1))))
-    (hball_range : ∀ x : Icc 0 L, (iotaV L N a + (ψ a).1) x ∈ Ioo (m - δ / 2) (M + δ / 2)) :
+          (ContinuousMap.nemytskii (fun s ↦ d₁⁻¹ * f s + s) (iotaV L N b + (ψ b).val))))
+    (hball_range : ∀ x : Icc 0 L, (iotaV L N a + (ψ a).val) x ∈ Ioo (m - δ / 2) (M + δ / 2)) :
     let h : ℝ → ℝ := fun s ↦ d₁⁻¹ * f s + s
-    let uStar : EuclideanSpace ℝ (Fin (N + 1)) → C(Icc 0 L, ℝ) := fun b ↦ iotaV L N b + (ψ b).1
+    let uStar : EuclideanSpace ℝ (Fin (N + 1)) → C(Icc 0 L, ℝ) := fun b ↦ iotaV L N b + (ψ b).val
     let qMap : EuclideanSpace ℝ (Fin (N + 1)) → C(Icc 0 L, ℝ) :=
       fun b ↦ ContinuousMap.nemytskii h (uStar b)
     let pMap : EuclideanSpace ℝ (Fin (N + 1)) → C(Icc 0 L, ℝ) :=
@@ -685,7 +696,8 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
         have h2 := DFunLike.congr_fun (piV_comp_iotaV L hL N) b
         simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h1 h2
         rw [← h1, h2]
-      change iotaV L N b + (ψ b).1 = R (qMap b) + neumannCosProj L hL N (iotaV L N b - R (qMap b))
+      change iotaV L N b + (ψ b).val =
+        R (qMap b) + neumannCosProj L hL N (iotaV L N b - R (qMap b))
       rw [hψ_eq b hb, map_sub, hproj_iota]
       change iotaV L N b + (R (qMap b) - neumannCosProj L hL N (R (qMap b))) =
         R (qMap b) + (iotaV L N b - neumannCosProj L hL N (R (qMap b)))
@@ -703,12 +715,12 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
     ((qMap a).continuous.Icc_extend').continuousOn
   have hUa_eq : ∀ x (hx : x ∈ Icc 0 L), Ua x = uStar a ⟨x, hx⟩ ∧ Ua₁ x = uStarDeriv a ⟨x, hx⟩ :=
     fun x hx ↦ ⟨by
-      dsimp only [Ua]; rw [huStar_eq_RP a ha_UV, ContinuousMap.add_apply]
+      dsimp only [Ua]; rw [huStar_eq_RP a ha_UV, add_apply]
       change intervalNeumannResolvent L (Set.IccExtend hL.le (qMap a)) x + _ =
         neumannResolventCLM L hL (qMap a) ⟨x, hx⟩ + neumannCosProj L hL N (pMap a) ⟨x, hx⟩
       rw [neumannResolventCLM_apply, neumannCosProj_apply]
       congr 1; exact Finset.sum_congr rfl fun j _ ↦ by rw [neumannCosMode_apply],
-      by dsimp only [Ua₁, uStarDeriv]; rw [ContinuousMap.add_apply, neumannCosProjDerivCLM_apply]
+      by dsimp only [Ua₁, uStarDeriv]; rw [add_apply, neumannCosProjDerivCLM_apply]
          rfl⟩
   let ua : C2Neumann L :=
     { val := Ua, d1 := Ua₁, d2 := Ua₂
@@ -749,7 +761,7 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
       have hsum_r : rStar ⟨x, hxIcc⟩ = ∑ j ∈ Finset.range (N + 1),
           (-d₁ * (1 + ((j : ℝ) * π / L) ^ 2) * neumannCosCoeff L hL j (pMap a)) *
             Real.cos (j * π * x / L) := by
-        simp only [rStar, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+        simp only [rStar, FunLike.coe_sum, Finset.sum_apply, smul_apply,
           smul_eq_mul, neumannCosMode_apply]
       rw [hsum_r]; change d₁ * Ua₂ x + f (Ua x) = _; dsimp only [Ua₂]; rw [hq_x]
       have hcancel : intervalNeumannResolvent L (Set.IccExtend hL.le (qMap a)) x -
@@ -774,8 +786,8 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
       hF_anal.continuousOn.comp_continuous (uStar a).continuous hu_in_Ioo
     refine intervalIntegral.integral_congr fun x hx ↦ ?_
     rw [Set.uIcc_of_le hL.le] at hx; rw [Set.IccExtend_of_mem hL.le _ hx]
-    simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.mul_apply,
-      smul_eq_mul, ContinuousMap.nemytskii_apply hF_c ⟨x, hx⟩]
+    simp only [sub_apply, smul_apply, mul_apply, smul_eq_mul,
+      ContinuousMap.nemytskii_apply hF_c ⟨x, hx⟩]
     rw [← (hUa_eq x hx).1, ← (hUa_eq x hx).2]; ring
   have hgrad : ‖gradient E_red a‖ =
       Real.sqrt (∫ x in (0 : ℝ)..L, Set.IccExtend hL.le rStar x ^ 2) := by
@@ -835,7 +847,7 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
       let η' : ℝ → ℝ := Set.IccExtend hL.le (du' ξ)
       have hη_eq : ∀ x (hx : x ∈ Icc 0 L), η x = du ξ ⟨x, hx⟩ := fun x hx ↦ by
         rw [hdu2]
-        simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousMap.add_apply]
+        simp only [add_apply, ContinuousLinearMap.comp_apply]
         change intervalNeumannResolvent L (Set.IccExtend hL.le dq) x + _ =
           neumannResolventCLM L hL dq ⟨x, hx⟩ + neumannCosProj L hL N dp ⟨x, hx⟩
         rw [neumannResolventCLM_apply, neumannCosProj_apply]
@@ -866,15 +878,15 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
             ∫ x in (0 : ℝ)..L, (d₁ * (Ua₁ x * η' x) - f (Ua x) * η x) :=
           intervalIntegral.integral_congr fun x hx ↦ by
             rw [Set.uIcc_of_le hL.le] at hx; rw [Set.IccExtend_of_mem hL.le _ hx]
-            simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.add_apply,
-              ContinuousMap.mul_apply, smul_eq_mul, ContinuousMap.nemytskii_apply hf_c ⟨x, hx⟩]
+            simp only [sub_apply, smul_apply, add_apply, mul_apply, smul_eq_mul,
+              ContinuousMap.nemytskii_apply hf_c ⟨x, hx⟩]
             rw [← (hUa_eq x hx).1, ← (hUa_eq x hx).2, ← hη_eq x hx,
               show du' ξ ⟨x, hx⟩ = η' x from (Set.IccExtend_of_mem hL.le (du' ξ) hx).symm]; ring
         have hrhs : ∫ x in (0 : ℝ)..L, Set.IccExtend hL.le (rStar * du ξ) x =
             ∫ x in (0 : ℝ)..L, (d₁ * (Ua₂ x * η x) + f (Ua x) * η x) :=
           int_congr_Ioo hL fun x hx ↦ by
             have hxIcc : x ∈ Icc 0 L := Ioo_subset_Icc_self hx
-            rw [Set.IccExtend_of_mem hL.le _ hxIcc, ContinuousMap.mul_apply, ← hη_eq x hxIcc,
+            rw [Set.IccExtend_of_mem hL.le _ hxIcc, mul_apply, ← hη_eq x hxIcc,
               ← Set.IccExtend_of_mem hL.le rStar hxIcc, ← hUa_ode x hx]
             change (d₁ * Ua₂ x + f (Ua x)) * η x = _; ring
         rw [hlhs, hrhs, int_sub hL (continuousOn_const.fun_mul (ua.cont1.fun_mul hη'_cont))
@@ -885,8 +897,8 @@ private lemma reduced_point_ode_and_grad {L d₁ m M δ : ℝ} {U : Set ℝ} {f 
         ring
       have hdu_split : intCLM L hL (rStar * du ξ) = intCLM L hL (rStar * iotaV L N ξ) := by
         rw [hdu1, add_apply, ContinuousLinearMap.comp_apply, mul_add, map_add]
-        change intCLM L hL (rStar * iotaV L N ξ) + intCLM L hL (rStar * (fderiv ℝ ψ a ξ).1) = _
-        rw [intCLM_mul_eq_zero_of_ker L hL N hrStar_mem (fderiv ℝ ψ a ξ).2, add_zero]
+        change intCLM L hL (rStar * iotaV L N ξ) + intCLM L hL (rStar * (fderiv ℝ ψ a ξ).val) = _
+        rw [intCLM_mul_eq_zero_of_ker L hL N hrStar_mem (fderiv ℝ ψ a ξ).property, add_zero]
       rw [hE_d.fderiv, InnerProductSpace.toDual_apply_apply, inner_neg_left,
         inner_piV_eq_intCLM_iotaV, ← hdu_split, ← hstep1]
       simp only [ContinuousLinearMap.comp_apply, sub_apply, smul_apply, add_apply, mulDF,
@@ -1181,7 +1193,8 @@ theorem exists_neumann_lyapunov_schmidt_reduction
               Cg * Real.sqrt (∫ x in (0 : ℝ)..L, (d₁ * deriv (deriv v) x + f (v x)) ^ 2) := by
   let h : ℝ → ℝ := fun s ↦ d₁⁻¹ * f s + s
   let wC : C(Icc 0 L, ℝ) :=
-    ⟨fun x ↦ w x.1, hw_reg.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ w x.val,
+      hw_reg.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hh_anal : AnalyticOnNhd ℝ h U := (analyticOnNhd_const.mul hf_anal).add analyticOnNhd_id
   have hw_fix : neumannResolventCLM L hL (ContinuousMap.nemytskii h wC) = wC :=
     neumann_ode_resolvent_fixed hL hd₁ hU_sub hf_anal hw_reg hw_bds hw_ode hw_bc
@@ -1212,8 +1225,8 @@ theorem exists_neumann_lyapunov_schmidt_reduction
         Lf * (L / ((N + 1 : ℝ) * π)) ^ 2 := by field_simp [hd₁.ne']
     linarith
   obtain ⟨U_V, ψ, hUV_open, ha₀_mem, hψ0_val, hψ_an, hψ_eq⟩ :=
-    exists_implicit_complement_map hL N (fun x ↦ hh_anal (wC x) (hU_sub (hw_bds x.1 x.2)))
-      hw_fix hN_small
+    exists_implicit_complement_map hL N
+      (fun x ↦ hh_anal (wC x) (hU_sub (hw_bds x.val x.property))) hw_fix hN_small
   let a₀ : EuclideanSpace ℝ (Fin (N + 1)) := piV L hL N wC
   let W : Submodule ℝ C(Icc 0 L, ℝ) := LinearMap.ker (neumannCosProj L hL N).toLinearMap
   let incW : W →L[ℝ] C(Icc 0 L, ℝ) := W.subtypeL
@@ -1229,7 +1242,7 @@ theorem exists_neumann_lyapunov_schmidt_reduction
   have huStar_a₀ : uStar a₀ = wC := by
     have h1 := DFunLike.congr_fun (iotaV_comp_piV L hL N) wC
     simp only [ContinuousLinearMap.comp_apply] at h1
-    change iotaV L N a₀ + (ψ a₀).1 = wC; rw [hψ0_val, h1, add_sub_cancel]
+    change iotaV L N a₀ + (ψ a₀).val = wC; rw [hψ0_val, h1, add_sub_cancel]
   have huStar_cont : ContinuousAt uStar a₀ :=
     (iotaV L N).continuous.continuousAt.add
       (incW.continuous.continuousAt.comp (hψ_an a₀ ha₀_mem).continuousAt)
@@ -1238,10 +1251,11 @@ theorem exists_neumann_lyapunov_schmidt_reduction
       (huStar_cont.preimage_mem_nhds (huStar_a₀.symm ▸ Metric.ball_mem_nhds wC (half_pos hδ))))
   have huStar_range : ∀ a ∈ Metric.ball a₀ r_bds, ∀ x : Icc 0 L,
       uStar a x ∈ Ioo (m - δ / 2) (M + δ / 2) := fun a ha x ↦ by
-    have hdist : |uStar a x - w x.1| < δ / 2 :=
+    have hdist : |uStar a x - w x.val| < δ / 2 :=
       lt_of_le_of_lt (by simpa [wC, Real.norm_eq_abs] using (uStar a - wC).norm_coe_le_norm x)
         (by simpa [dist_eq_norm, huStar_a₀] using (hr_bds_sub ha).2)
-    rw [abs_lt] at hdist; exact ⟨by linarith [(hw_bds x.1 x.2).1], by linarith [(hw_bds x.1 x.2).2]⟩
+    rw [abs_lt] at hdist
+    exact ⟨by linarith [(hw_bds x.val x.property).1], by linarith [(hw_bds x.val x.property).2]⟩
   have hE_red_an : AnalyticAt ℝ E_red a₀ := by
     have ha₀_b : a₀ ∈ Metric.ball a₀ r_bds := Metric.mem_ball_self hr_bds_pos
     have hu_in : ∀ x : Icc 0 L, uStar a₀ x ∈ Ioo (m - δ) (M + δ) := fun x ↦
@@ -1288,7 +1302,7 @@ theorem exists_neumann_lyapunov_schmidt_reduction
   refine ⟨σ, hσ_pos, fun v hv_reg hv_bc0 hv_bcL hv_c0 ↦ ?_⟩
   let vc := c2NeumannOfContDiff hL hv_reg hv_bc0 hv_bcL
   let vC : C(Icc 0 L, ℝ) :=
-    ⟨fun x ↦ v x.1, vc.cont.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ v x.val, vc.cont.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   let a : EuclideanSpace ℝ (Fin (N + 1)) := piV L hL N vC
   have hv_mem : ∀ x ∈ Icc 0 L, v x ∈ Icc (m - δ / 2) (M + δ / 2) := fun x hx ↦ by
     have h1 := abs_lt.1 ((hv_c0 x hx).trans_le (min_le_left _ _))
@@ -1296,7 +1310,7 @@ theorem exists_neumann_lyapunov_schmidt_reduction
   have ha_ball : a ∈ Metric.ball a₀ r_min := by
     rw [Metric.mem_ball, dist_eq_norm, show a - a₀ = piV L hL N (vC - wC) by rw [map_sub]]
     have hvw : ‖vC - wC‖ ≤ σ :=
-      (ContinuousMap.norm_le _ hσ_pos.le).2 fun x ↦ (hv_c0 x.1 x.2).le
+      (ContinuousMap.norm_le _ hσ_pos.le).2 fun x ↦ (hv_c0 x.val x.property).le
     calc ‖piV L hL N (vC - wC)‖
         ≤ ‖piV L hL N‖ * (r_min / (‖piV L hL N‖ + 1)) :=
           (ContinuousLinearMap.le_opNorm _ _).trans
@@ -1317,7 +1331,7 @@ theorem exists_neumann_lyapunov_schmidt_reduction
           have h3 := DFunLike.congr_fun (piV_comp_iotaV L hL N) (piV L hL N (incW (ψ a)))
           have h4 := DFunLike.congr_fun (iotaV_comp_piV L hL N) (incW (ψ a))
           simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h1 h3 h4
-          have hker : neumannCosProj L hL N (incW (ψ a)) = 0 := (ψ a).2
+          have hker : neumannCosProj L hL N (incW (ψ a)) = 0 := (ψ a).property
           rw [h1, ← h3, h4, hker, map_zero, add_zero]
         have h1 := DFunLike.congr_fun (iotaV_comp_piV L hL N) (vC - uStar a)
         simp only [ContinuousLinearMap.comp_apply] at h1
@@ -1329,7 +1343,7 @@ theorem exists_neumann_lyapunov_schmidt_reduction
       refine intervalIntegral.integral_congr fun x hx ↦ ?_
       rw [Set.uIcc_of_le hL.le] at hx
       rw [Set.IccExtend_of_mem hL.le (neumannCosMode L j * (vC - uStar a)) hx,
-        ContinuousMap.mul_apply, ContinuousMap.sub_apply, neumannCosMode_apply, (hua_eq x hx).1]
+        mul_apply, sub_apply, neumannCosMode_apply, (hua_eq x hx).1]
       change (v x - uStar a ⟨x, hx⟩) * Real.cos (j * π * x / L) =
         Real.cos (j * π * x / L) * (v x - uStar a ⟨x, hx⟩)
       ring

@@ -530,26 +530,26 @@ lemma koszulProj_comp_relOp (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : ℝ
         ⟨Finset.univ.erase i, by
           rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]; rfl⟩
       let ω : KoszulSpace p (k + 1) ρ k :=
-        fun S => if S = S_i then (-1 : ℂ_[p]) ^ i.1 • f else 0
+        fun S => if S = S_i then (-1 : ℂ_[p]) ^ i.val • f else 0
       have hdiff : koszulDiff (relOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s) k ω =
           koszulTopEquiv.symm (relOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s i f) := by
         ext T
         rw [koszulIdx_top_eq T, koszulTopEquiv_symm_apply, koszulDiff_apply]
         rw [Finset.sum_eq_single ⟨i, Finset.mem_univ i⟩]
-        · have hsign : koszulSign (topKoszulIdx (k + 1)).1 i = i.1 :=
+        · have hsign : koszulSign (topKoszulIdx (k + 1)).val i = i.val :=
             koszulSign_eq_val_of_forall_lt fun _ _ => Finset.mem_univ _
-          have heqS : (⟨(topKoszulIdx (k + 1)).1.erase i, by
-                rw [show (topKoszulIdx (k + 1)).1 = Finset.univ from rfl,
+          have heqS : (⟨(topKoszulIdx (k + 1)).val.erase i, by
+                rw [show (topKoszulIdx (k + 1)).val = Finset.univ from rfl,
                   Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]; rfl⟩ :
                 KoszulIdx (k + 1) k) = S_i := rfl
           rw [heqS, hsign]; simp only [ω, ↓reduceIte, map_smul, smul_smul, ← pow_add,
-            show i.1 + i.1 = 2 * i.1 by omega, pow_mul, neg_one_sq, one_pow, one_smul]
+            show i.val + i.val = 2 * i.val by omega, pow_mul, neg_one_sq, one_pow, one_smul]
         · intro j _ hji
-          have hneS : (⟨(topKoszulIdx (k + 1)).1.erase j.1, by
-                rw [Finset.card_erase_of_mem j.2, (topKoszulIdx (k + 1)).2]; rfl⟩ :
+          have hneS : (⟨(topKoszulIdx (k + 1)).val.erase j.val, by
+                rw [Finset.card_erase_of_mem j.property, (topKoszulIdx (k + 1)).property]; rfl⟩ :
                 KoszulIdx (k + 1) k) ≠ S_i := fun h => by
-            have hval : (topKoszulIdx (k + 1)).1.erase j.1 = S_i.1 := congr_arg Subtype.val h
-            have hi_in : i ∈ (topKoszulIdx (k + 1)).1.erase j.1 :=
+            have hval : (topKoszulIdx (k + 1)).val.erase j.val = S_i.val := congr_arg Subtype.val h
+            have hi_in : i ∈ (topKoszulIdx (k + 1)).val.erase j.val :=
               Finset.mem_erase.mpr ⟨fun heq => hji (Subtype.ext heq.symm), Finset.mem_univ i⟩
             rw [hval] at hi_in; exact Finset.notMem_erase i _ hi_in
           simp [ω, hneS]
@@ -593,19 +593,19 @@ lemma sub_koszulProj_eq_sum_relOp (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p
         ContinuousLinearMap.id_apply, Pi.sub_apply, koszulTopProj, koszulLeadingProj_apply,
         koszulTopEquiv_symm_apply] at htop
       set ω := koszulHomotopy hρ_lo hρ_hi s k (koszulTopEquiv.symm f)
-      refine ⟨fun i => (-1 : ℂ_[p]) ^ i.1 • ω ⟨Finset.univ.erase i, by
+      refine ⟨fun i => (-1 : ℂ_[p]) ^ i.val • ω ⟨Finset.univ.erase i, by
         rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]; rfl⟩, ?_⟩
       change f - leadingProj ((koszulIso hρ_lo hρ_hi s (k + 1)).symm (koszulTopEquiv.symm f)
         (topKoszulIdx (k + 1))) = _
       rw [← htop, koszulDiff_apply]
-      change ∑ i ∈ (topKoszulIdx (k + 1)).1.attach, _ =
-        ∑ i ∈ (topKoszulIdx (k + 1)).1,
+      change ∑ i ∈ (topKoszulIdx (k + 1)).val.attach, _ =
+        ∑ i ∈ (topKoszulIdx (k + 1)).val,
           relOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s i
-            ((-1 : ℂ_[p]) ^ i.1 • ω ⟨Finset.univ.erase i, by
+            ((-1 : ℂ_[p]) ^ i.val • ω ⟨Finset.univ.erase i, by
               rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_fin]; rfl⟩)
-      rw [← Finset.sum_attach (topKoszulIdx (k + 1)).1]
+      rw [← Finset.sum_attach (topKoszulIdx (k + 1)).val]
       refine Finset.sum_congr rfl fun i _ => ?_
-      have hsign : koszulSign (topKoszulIdx (k + 1)).1 i.1 = i.1.1 :=
+      have hsign : koszulSign (topKoszulIdx (k + 1)).val i.val = i.val.val :=
         koszulSign_eq_val_of_forall_lt fun _ _ => Finset.mem_univ _
       rw [hsign, map_smul]; rfl
 
@@ -697,15 +697,15 @@ private lemma tElem_eq_monomial :
 def cyclicBasis (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s : ℤˣ)
     (j : Fin (m + 1)) : DworkSpace p (m + 1) ρ :=
   koszulProj hρ_lo hρ_hi s
-    ((DworkSpace.twistedOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s (Fin.last m))^[j.1] 1)
+    ((DworkSpace.twistedOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s (Fin.last m))^[j.val] 1)
 
 /-- Partial product `∏_{l < k} (s · η(x_l))` in `DworkSpace p (m + 1) ρ`. -/
 def etaProd (hρ : ρ < (p : ℝ) / ((p : ℝ) - 1)) (s : ℤˣ) (k : ℕ) :
     DworkSpace p (m + 1) ρ :=
-  ∏ l : Fin (m + 1) with l.1 < k, (((s : ℤ) : ℂ_[p]) • DworkSpace.etaElem hρ l)
+  ∏ l : Fin (m + 1) with l.val < k, (((s : ℤ) : ℂ_[p]) • DworkSpace.etaElem hρ l)
 
 private lemma eulerOp_etaProd_eq_zero (hρ : ρ < (p : ℝ) / ((p : ℝ) - 1)) (s : ℤˣ)
-    (k : Fin (m + 1)) : DworkSpace.eulerOp k (etaProd hρ s k.1) = 0 := by
+    (k : Fin (m + 1)) : DworkSpace.eulerOp k (etaProd hρ s k.val) = 0 := by
   have hprod : ∀ S : Finset (Fin (m + 1)), (∀ l ∈ S, l ≠ k) →
       DworkSpace.eulerOp k
         (∏ l ∈ S, ((s : ℤ) : ℂ_[p]) • DworkSpace.etaElem hρ l) = 0 := by
@@ -725,11 +725,11 @@ private lemma eulerOp_etaProd_eq_zero (hρ : ρ < (p : ℝ) / ((p : ℝ) - 1)) (
 
 private lemma twistedOp_etaProd (hρ : ρ < (p : ℝ) / ((p : ℝ) - 1)) (s : ℤˣ)
     (k : Fin (m + 1)) :
-    DworkSpace.twistedOp hρ s k (etaProd hρ s k.1) = etaProd hρ s (k.1 + 1) := by
+    DworkSpace.twistedOp hρ s k (etaProd hρ s k.val) = etaProd hρ s (k.val + 1) := by
   rw [DworkSpace.twistedOp_apply, eulerOp_etaProd_eq_zero, zero_add]
   unfold etaProd
-  have hfilt : (Finset.univ.filter fun l : Fin (m + 1) => l.1 < k.1 + 1) =
-      insert k (Finset.univ.filter fun l : Fin (m + 1) => l.1 < k.1) := by
+  have hfilt : (Finset.univ.filter fun l : Fin (m + 1) => l.val < k.val + 1) =
+      insert k (Finset.univ.filter fun l : Fin (m + 1) => l.val < k.val) := by
     ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hfilt, Finset.prod_insert (by simp)]
@@ -751,11 +751,11 @@ lemma koszulProj_iter_twistedOp_one (hρ_lo : dworkB p ≤ ρ)
 
 /-- Leading monomial product `∏_{l < k} x_l` of `etaProd hρ s k`. -/
 private def varPrefixProd (k : ℕ) : DworkSpace p (m + 1) ρ :=
-  ∏ l : Fin (m + 1) with l.1 < k, DworkSpace.var l
+  ∏ l : Fin (m + 1) with l.val < k, DworkSpace.var l
 
 private lemma varPrefixProd_eq_monomial {k : ℕ} :
     (varPrefixProd k : DworkSpace p (m + 1) ρ) =
-      DworkSpace.monomial (fun l : Fin (m + 1) => if l.1 < k then 1 else 0) 1 := by
+      DworkSpace.monomial (fun l : Fin (m + 1) => if l.val < k then 1 else 0) 1 := by
   have hsub : ∀ S : Finset (Fin (m + 1)),
       ∏ l ∈ S, (DworkSpace.var l : DworkSpace p (m + 1) ρ) =
         DworkSpace.monomial (fun l => if l ∈ S then 1 else 0) 1 := by
@@ -773,15 +773,15 @@ private lemma varPrefixProd_eq_monomial {k : ℕ} :
         by_cases hla : l = a
         · subst hla; simp [ha]
         · simp [hla]
-  simpa [varPrefixProd] using hsub (Finset.univ.filter fun l : Fin (m + 1) => l.1 < k)
+  simpa [varPrefixProd] using hsub (Finset.univ.filter fun l : Fin (m + 1) => l.val < k)
 
 private lemma varPrefixProd_full :
     (varPrefixProd (m + 1) : DworkSpace p (m + 1) ρ) = DworkSpace.tElem := by
   rw [varPrefixProd_eq_monomial, tElem_eq_monomial]
-  congr 1; ext l; simp [l.2]
+  congr 1; ext l; simp [l.isLt]
 
 private lemma leadingProj_varPrefixProd (j : Fin (m + 1)) :
-    leadingProj (varPrefixProd j.1 : DworkSpace p (m + 1) ρ) = monoBasis j := by
+    leadingProj (varPrefixProd j.val : DworkSpace p (m + 1) ρ) = monoBasis j := by
   rw [varPrefixProd_eq_monomial, leadingProj_monomial_indicator]
 
 private lemma norm_etaProd_le_and_sub (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s : ℤˣ)
@@ -802,8 +802,8 @@ private lemma norm_etaProd_le_and_sub (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s 
   | succ k ih =>
       obtain ⟨ih_n, ih_s⟩ := ih (Nat.le_of_succ_le hk)
       let jk : Fin (m + 1) := ⟨k, by omega⟩
-      have hfilt : (Finset.univ.filter fun l : Fin (m + 1) => l.1 < k + 1) =
-          insert jk (Finset.univ.filter fun l : Fin (m + 1) => l.1 < k) := by
+      have hfilt : (Finset.univ.filter fun l : Fin (m + 1) => l.val < k + 1) =
+          insert jk (Finset.univ.filter fun l : Fin (m + 1) => l.val < k) := by
         ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff, jk]; omega
       have hEP : etaProd (m := m) hρ s (k + 1) =
@@ -861,16 +861,16 @@ private lemma norm_etaProd_le_and_sub (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s 
 
 lemma norm_cyclicBasis_sub_leading_le (hρ_lo : dworkB p ≤ ρ)
     (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s : ℤˣ) (j : Fin (m + 1)) :
-    ‖cyclicBasis hρ_lo hρ_hi s j - (dworkGammaSigned p s) ^ j.1 • monoBasis j‖ ≤
-      (p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ ((ρ - 1 / ((p : ℝ) - 1)) * (j.1 : ℝ)) := by
+    ‖cyclicBasis hρ_lo hρ_hi s j - (dworkGammaSigned p s) ^ j.val • monoBasis j‖ ≤
+      (p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ ((ρ - 1 / ((p : ℝ) - 1)) * (j.val : ℝ)) := by
   have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
   set hρ := hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt
-  obtain ⟨hE_norm, hE_sub⟩ := norm_etaProd_le_and_sub (m := m) hρ_hi s j.2.le
-  have hcb : cyclicBasis hρ_lo hρ_hi s j = koszulProj hρ_lo hρ_hi s (etaProd hρ s j.1) :=
-    koszulProj_iter_twistedOp_one hρ_lo hρ_hi s j.2.le
-  have hsplit : cyclicBasis hρ_lo hρ_hi s j - (dworkGammaSigned p s) ^ j.1 • monoBasis j =
-      (koszulProj hρ_lo hρ_hi s (etaProd hρ s j.1) - leadingProj (etaProd hρ s j.1)) +
-      leadingProj (etaProd hρ s j.1 - (dworkGammaSigned p s) ^ j.1 • varPrefixProd j.1) := by
+  obtain ⟨hE_norm, hE_sub⟩ := norm_etaProd_le_and_sub (m := m) hρ_hi s j.isLt.le
+  have hcb : cyclicBasis hρ_lo hρ_hi s j = koszulProj hρ_lo hρ_hi s (etaProd hρ s j.val) :=
+    koszulProj_iter_twistedOp_one hρ_lo hρ_hi s j.isLt.le
+  have hsplit : cyclicBasis hρ_lo hρ_hi s j - (dworkGammaSigned p s) ^ j.val • monoBasis j =
+      (koszulProj hρ_lo hρ_hi s (etaProd hρ s j.val) - leadingProj (etaProd hρ s j.val)) +
+      leadingProj (etaProd hρ s j.val - (dworkGammaSigned p s) ^ j.val • varPrefixProd j.val) := by
     rw [hcb, map_sub, map_smul, leadingProj_varPrefixProd]; abel
   rw [hsplit]
   refine (DworkSpace.norm_add_le_max _ _).trans (max_le ?_ ?_)
@@ -889,7 +889,7 @@ def cyclicBasisPerturb (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : ℝ) * d
     (s : ℤˣ) : DworkSpace p (m + 1) ρ →L[ℂ_[p]] DworkSpace p (m + 1) ρ :=
   ∑ j : Fin (m + 1),
     (DworkSpace.mulLeftCLM
-      ((dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j - monoBasis j)).comp
+      ((dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j - monoBasis j)).comp
       ((LinearMap.mkContinuous (DworkSpace.ofTateDisk (p := p) (n := m + 1) (ρ := ρ)).toLinearMap
         1 fun a => by rw [one_mul]; exact le_of_eq (DworkSpace.norm_ofTateDisk a)).comp
           (projCoord j))
@@ -904,11 +904,11 @@ lemma norm_cyclicBasisPerturb_le (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p 
     DworkSpace.mulLeftCLM_apply, LinearMap.mkContinuous_apply, AlgHom.toLinearMap_apply]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j _ => ?_
   have hvec :
-      ‖(dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j - monoBasis j‖ ≤
-      (p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ (ρ * (j.1 : ℝ)) := by
-    have hsm : (dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j - monoBasis j =
-        (dworkGammaSigned p s)⁻¹ ^ j.1 •
-          (cyclicBasis hρ_lo hρ_hi s j - (dworkGammaSigned p s) ^ j.1 • monoBasis j) := by
+      ‖(dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j - monoBasis j‖ ≤
+      (p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ (ρ * (j.val : ℝ)) := by
+    have hsm : (dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j - monoBasis j =
+        (dworkGammaSigned p s)⁻¹ ^ j.val •
+          (cyclicBasis hρ_lo hρ_hi s j - (dworkGammaSigned p s) ^ j.val • monoBasis j) := by
       rw [smul_sub, smul_smul, ← mul_pow, inv_mul_cancel₀ hγ, one_pow, one_smul]
     rw [hsm, norm_smul, norm_pow, norm_inv, norm_dworkGammaSigned]
     refine (mul_le_mul_of_nonneg_left (norm_cyclicBasis_sub_leading_le hρ_lo hρ_hi s j)
@@ -917,15 +917,15 @@ lemma norm_cyclicBasisPerturb_le (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p 
       ← Real.rpow_mul hp_pos.le, ← Real.rpow_add hp_pos]
     congr 2; ring
   have hmul :
-      ‖DworkSpace.ofTateDisk (projCoord j f)‖ * (p : ℝ) ^ (ρ * (j.1 : ℝ)) ≤ ‖f‖ := by
+      ‖DworkSpace.ofTateDisk (projCoord j f)‖ * (p : ℝ) ^ (ρ * (j.val : ℝ)) ≤ ‖f‖ := by
     rw [DworkSpace.norm_ofTateDisk]; exact norm_projCoord_mul_le_norm j f
-  calc ‖((dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j - monoBasis j) *
+  calc ‖((dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j - monoBasis j) *
           DworkSpace.ofTateDisk (projCoord j f)‖
-      ≤ ((p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ (ρ * (j.1 : ℝ))) *
+      ≤ ((p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ (ρ * (j.val : ℝ))) *
           ‖DworkSpace.ofTateDisk (projCoord j f)‖ :=
         (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hvec (norm_nonneg _))
     _ = (p : ℝ) ^ (-(1 : ℝ) / 4) *
-          (‖DworkSpace.ofTateDisk (projCoord j f)‖ * (p : ℝ) ^ (ρ * (j.1 : ℝ))) := by ring
+          (‖DworkSpace.ofTateDisk (projCoord j f)‖ * (p : ℝ) ^ (ρ * (j.val : ℝ))) := by ring
     _ ≤ (p : ℝ) ^ (-(1 : ℝ) / 4) * ‖f‖ :=
         mul_le_mul_of_nonneg_left hmul (by positivity)
 
@@ -952,7 +952,7 @@ lemma cyclicBasisEquiv_apply (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : �
     cyclicBasisEquiv hρ_lo hρ_hi s f =
       (∑ j : Fin (m + 1),
         DworkSpace.ofTateDisk (projCoord j f) *
-          ((dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j)) +
+          ((dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j)) +
       (f - leadingProj f) := by
   have h1 := congr_arg (fun L => L f) (cyclicBasisEquiv_toCLM hρ_lo hρ_hi s)
   simp only [FunLike.coe_add, Pi.add_apply, ContinuousLinearMap.id_apply, cyclicBasisPerturb,
@@ -961,10 +961,10 @@ lemma cyclicBasisEquiv_apply (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : �
   change (cyclicBasisEquiv hρ_lo hρ_hi s).toContinuousLinearMap f = _
   rw [h1, leadingProj_eq_sum_monoBasis f]
   have hsub : (∑ j : Fin (m + 1),
-      ((dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j - monoBasis j) *
+      ((dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j - monoBasis j) *
         DworkSpace.ofTateDisk (projCoord j f)) =
       (∑ j : Fin (m + 1), DworkSpace.ofTateDisk (projCoord j f) *
-        ((dworkGammaSigned p s)⁻¹ ^ j.1 • cyclicBasis hρ_lo hρ_hi s j)) -
+        ((dworkGammaSigned p s)⁻¹ ^ j.val • cyclicBasis hρ_lo hρ_hi s j)) -
       ∑ j : Fin (m + 1), DworkSpace.ofTateDisk (projCoord j f) * monoBasis j := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ => by ring
@@ -1029,7 +1029,7 @@ lemma leadingProj_cyclicBasisEquiv (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (
       leadingProj (cyclicBasis hρ_lo hρ_hi s j) = cyclicBasis hρ_lo hρ_hi s j := fun j =>
     congr_arg
       (fun L => L ((DworkSpace.twistedOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s
-        (Fin.last m))^[j.1] 1))
+        (Fin.last m))^[j.val] 1))
       (leadingProj_comp_koszulProj hρ_lo hρ_hi s)
   have hLPf : leadingProj (leadingProj f) = leadingProj f :=
     congr_arg (fun L => L f) leadingProj_comp_leadingProj
@@ -1051,7 +1051,7 @@ lemma leadingProj_cyclicBasisEquiv_symm (hρ_lo : dworkB p ≤ ρ)
 def cyclicCoord (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s : ℤˣ)
     (i : Fin (m + 1)) :
     DworkSpace p (m + 1) ρ →L[ℂ_[p]] TateDisk p (dworkRadius p (m + 1) ρ) :=
-  (dworkGammaSigned p s)⁻¹ ^ i.1 •
+  (dworkGammaSigned p s)⁻¹ ^ i.val •
     (projCoord i).comp
       ((cyclicBasisEquiv hρ_lo hρ_hi s).symm.toContinuousLinearMap.comp
         (koszulProj hρ_lo hρ_hi s))
@@ -1078,7 +1078,7 @@ lemma cyclicCoord_sum_cyclicBasis (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p
       (∑ j : Fin (m + 1), DworkSpace.ofTateDisk (a j) * cyclicBasis hρ_lo hρ_hi s j) = a i := by
   have hγ := dworkGammaSigned_ne_zero (p := p) s
   let w : DworkSpace p (m + 1) ρ :=
-    ∑ j : Fin (m + 1), DworkSpace.ofTateDisk ((dworkGammaSigned p s) ^ j.1 • a j) * monoBasis j
+    ∑ j : Fin (m + 1), DworkSpace.ofTateDisk ((dworkGammaSigned p s) ^ j.val • a j) * monoBasis j
   have hw_proj : leadingProj w = w := by
     simp only [w, map_sum]; refine Finset.sum_congr rfl fun j _ => by
       rw [leadingProj_mul_ofTateDisk, leadingProj_monoBasis]
@@ -1086,7 +1086,7 @@ lemma cyclicCoord_sum_cyclicBasis (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p
       ∑ j : Fin (m + 1), DworkSpace.ofTateDisk (a j) * cyclicBasis hρ_lo hρ_hi s j := by
     rw [cyclicBasisEquiv_apply, hw_proj, sub_self, add_zero]
     refine Finset.sum_congr rfl fun j _ => ?_
-    have hcoord : projCoord j w = (dworkGammaSigned p s) ^ j.1 • a j := by
+    have hcoord : projCoord j w = (dworkGammaSigned p s) ^ j.val • a j := by
       simp only [w, map_sum]
       rw [Finset.sum_eq_single j]
       · rw [projCoord_ofTateDisk_mul_monoBasis]; simp
@@ -1106,7 +1106,7 @@ lemma cyclicCoord_sum_cyclicBasis (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p
   rw [← hΦw]
   simp only [cyclicCoord, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, hK, ContinuousLinearEquiv.symm_apply_apply]
-  have hcoord : projCoord i w = (dworkGammaSigned p s) ^ i.1 • a i := by
+  have hcoord : projCoord i w = (dworkGammaSigned p s) ^ i.val • a i := by
     simp only [w, map_sum]
     rw [Finset.sum_eq_single i]
     · rw [projCoord_ofTateDisk_mul_monoBasis]; simp
@@ -1139,18 +1139,18 @@ lemma cyclicCoord_mul_ofTateDisk (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p 
 lemma norm_cyclicCoord_sub_scaled_projCoord_le (hρ_lo : dworkB p ≤ ρ)
     (hρ_hi : ρ ≤ (p : ℝ) * dworkC p) (s : ℤˣ) (i : Fin (m + 1))
     (f : DworkSpace p (m + 1) ρ) :
-    ‖cyclicCoord hρ_lo hρ_hi s i f - (dworkGammaSigned p s)⁻¹ ^ i.1 • projCoord i f‖ *
-        (p : ℝ) ^ ((ρ - 1 / ((p : ℝ) - 1)) * (i.1 : ℝ)) ≤
+    ‖cyclicCoord hρ_lo hρ_hi s i f - (dworkGammaSigned p s)⁻¹ ^ i.val • projCoord i f‖ *
+        (p : ℝ) ^ ((ρ - 1 / ((p : ℝ) - 1)) * (i.val : ℝ)) ≤
       (p : ℝ) ^ (-(1 : ℝ) / 4) * ‖f‖ := by
   have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   have hsub :
-      cyclicCoord hρ_lo hρ_hi s i f - (dworkGammaSigned p s)⁻¹ ^ i.1 • projCoord i f =
-      (dworkGammaSigned p s)⁻¹ ^ i.1 •
+      cyclicCoord hρ_lo hρ_hi s i f - (dworkGammaSigned p s)⁻¹ ^ i.val • projCoord i f =
+      (dworkGammaSigned p s)⁻¹ ^ i.val •
         projCoord i ((cyclicBasisEquiv hρ_lo hρ_hi s).symm
           (koszulProj hρ_lo hρ_hi s f) - f) := by
     simp [cyclicCoord, smul_sub]
-  have hcancel : ‖(dworkGammaSigned p s)⁻¹ ^ i.1‖ *
-      (p : ℝ) ^ ((ρ - 1 / ((p : ℝ) - 1)) * (i.1 : ℝ)) = (p : ℝ) ^ (ρ * (i.1 : ℝ)) := by
+  have hcancel : ‖(dworkGammaSigned p s)⁻¹ ^ i.val‖ *
+      (p : ℝ) ^ ((ρ - 1 / ((p : ℝ) - 1)) * (i.val : ℝ)) = (p : ℝ) ^ (ρ * (i.val : ℝ)) := by
     rw [norm_pow, norm_inv, norm_dworkGammaSigned, ← Real.rpow_neg hp_pos.le,
       ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le, ← Real.rpow_add hp_pos]
     congr 1; ring
@@ -1203,9 +1203,9 @@ theorem dworkConnMatrix_apply_basis (hρ_lo : dworkB p ≤ ρ)
 
 /-- Columns `j < m` of `dworkConnMatrix` are exact lower-shift unit vectors. -/
 theorem dworkConnMatrix_col_lt (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : ℝ) * dworkC p)
-    (s : ℤˣ) (i : Fin (m + 1)) {j : Fin (m + 1)} (hj : j.1 < m) :
-    dworkConnMatrix hρ_lo hρ_hi s i j = if i.1 = j.1 + 1 then 1 else 0 := by
-  let j' : Fin (m + 1) := ⟨j.1 + 1, by omega⟩
+    (s : ℤˣ) (i : Fin (m + 1)) {j : Fin (m + 1)} (hj : j.val < m) :
+    dworkConnMatrix hρ_lo hρ_hi s i j = if i.val = j.val + 1 then 1 else 0 := by
+  let j' : Fin (m + 1) := ⟨j.val + 1, by omega⟩
   have hK : koszulProj hρ_lo hρ_hi s
       (DworkSpace.twistedOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s (Fin.last m)
         (cyclicBasis hρ_lo hρ_hi s j)) = cyclicBasis hρ_lo hρ_hi s j' := by
@@ -1221,7 +1221,7 @@ theorem dworkConnMatrix_col_lt (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p : 
         cyclicBasis hρ_lo hρ_hi s j' :=
       congr_arg
         (fun L => L ((DworkSpace.twistedOp (hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt) s
-          (Fin.last m))^[j'.1] 1))
+          (Fin.last m))^[j'.val] 1))
         (koszulProj_comp_koszulProj hρ_lo hρ_hi s)
     simp only [cyclicCoord, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, hK, hpp]
@@ -1236,27 +1236,28 @@ private lemma etaProd_full_dvd_tElem (hρ : ρ < (p : ℝ) / ((p : ℝ) - 1)) (s
     intro v l hvl
     have hsplit : etaProd hρ s (m + 1) =
         (((s : ℤ) : ℂ_[p]) • DworkSpace.etaElem hρ l) *
-          ∏ j ∈ (Finset.univ.filter fun j : Fin (m + 1) => j.1 < m + 1).erase l,
+          ∏ j ∈ (Finset.univ.filter fun j : Fin (m + 1) => j.val < m + 1).erase l,
             (((s : ℤ) : ℂ_[p]) • DworkSpace.etaElem hρ j) := by
       unfold etaProd
-      exact (Finset.mul_prod_erase _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ l, l.2⟩)).symm
+      exact (Finset.mul_prod_erase _ _ (Finset.mem_filter.mpr ⟨Finset.mem_univ l, l.isLt⟩)).symm
     rw [hsplit, DworkSpace.coeff_mul]
     refine Finset.sum_eq_zero fun u hu => ?_
     have hul : u l = 0 := Nat.eq_zero_of_le_zero (hvl ▸ mem_multiIic.mp hu l)
     rw [DworkSpace.coeff_smul, DworkSpace.coeff_etaElem_eq_zero_of_zero hρ hul, mul_zero, zero_mul]
   let ones : Fin (m + 1) → ℕ := fun _ => 1
   have ht : Filter.Tendsto (fun v : Fin (m + 1) → ℕ =>
-      ‖(etaProd hρ s (m + 1)).coeff (v + ones)‖ * (dworkWeight p (m + 1) ρ v).1)
+      ‖(etaProd hρ s (m + 1)).coeff (v + ones)‖ * (dworkWeight p (m + 1) ρ v).val)
       Filter.cofinite (nhds 0) := by
     have hinj : Function.Injective (fun v : Fin (m + 1) → ℕ => v + ones) := by
       intro v₁ v₂ h; ext l; have := congr_fun h l; simp only [Pi.add_apply, ones] at this; omega
     have h0 := (DworkSpace.tendsto_coeff_zero (etaProd hρ s (m + 1))).comp hinj.tendsto_cofinite
-    have hpos : (0 : ℝ) < (dworkWeight p (m + 1) ρ ones).1 := (dworkWeight p (m + 1) ρ ones).2
+    have hpos : (0 : ℝ) < (dworkWeight p (m + 1) ρ ones).val :=
+        (dworkWeight p (m + 1) ρ ones).property
     have hmul : Filter.Tendsto (fun v : Fin (m + 1) → ℕ =>
-        (‖(etaProd hρ s (m + 1)).coeff (v + ones)‖ * (dworkWeight p (m + 1) ρ (v + ones)).1) *
-          (dworkWeight p (m + 1) ρ ones).1⁻¹) Filter.cofinite (nhds 0) := by
+        (‖(etaProd hρ s (m + 1)).coeff (v + ones)‖ * (dworkWeight p (m + 1) ρ (v + ones)).val) *
+          (dworkWeight p (m + 1) ρ ones).val⁻¹) Filter.cofinite (nhds 0) := by
       simpa only [Function.comp_def, zero_mul] using
-        h0.mul_const (dworkWeight p (m + 1) ρ ones).1⁻¹
+        h0.mul_const (dworkWeight p (m + 1) ρ ones).val⁻¹
     refine hmul.congr fun v => ?_
     rw [dworkWeight_add]; field_simp [hpos.ne']
   refine ⟨DworkSpace.ofFun (fun v => (etaProd hρ s (m + 1)).coeff (v + ones)) ht, ?_⟩
@@ -1284,12 +1285,12 @@ theorem dworkConnMatrix_evalZero (hρ_lo : dworkB p ≤ ρ) (hρ_hi : ρ ≤ (p 
     (s : ℤˣ) (i j : Fin (m + 1)) :
     TateDisk.evalZero (dworkConnMatrix hρ_lo hρ_hi s i j) =
       jordanShiftMatrix ℂ_[p] (m + 1) i j := by
-  by_cases hj : j.1 < m
+  by_cases hj : j.val < m
   · rw [dworkConnMatrix_col_lt hρ_lo hρ_hi s i hj, jordanShiftMatrix_apply]
     split_ifs <;> simp
-  · have hjm : j = Fin.last m := Fin.ext (by have := j.2; rw [Fin.val_last]; omega)
+  · have hjm : j = Fin.last m := Fin.ext (by have := j.isLt; rw [Fin.val_last]; omega)
     subst hjm
-    have hne : i.1 ≠ (Fin.last m).1 + 1 := by simp; omega
+    have hne : i.val ≠ (Fin.last m).val + 1 := by simp; omega
     rw [jordanShiftMatrix_apply, ite_eq_right_iff.mpr (fun h => absurd h hne)]
     set hρ := hρ_hi.trans_lt DworkSpace.p_mul_dworkC_lt
     have hK : koszulProj hρ_lo hρ_hi s
@@ -1323,7 +1324,7 @@ theorem dworkConnMatrix_restrict {ρ₁ ρ₂ : ℝ} (hρ_lo₁ : dworkB p ≤ �
     unfold cyclicBasis
     rw [restrict_koszulProj hρ_lo₁ h hρ_hi₂ s]
     congr 1
-    induction l.1 with
+    induction l.val with
     | zero => simp
     | succ k ih =>
         rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
@@ -1367,7 +1368,7 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
       (dworkGammaSigned p s / c₀) ^ (m + 1) • TateDisk.T
     ‖u‖ = 1 ∧
     ∀ i j : Fin (m + 1),
-      ‖(c₀⁻¹ * c₀ ^ i.1 * c₀⁻¹ ^ j.1) • dworkConnMatrix hlo hhi s i j -
+      ‖(c₀⁻¹ * c₀ ^ i.val * c₀⁻¹ ^ j.val) • dworkConnMatrix hlo hhi s i j -
         (jordanShiftMatrix (TateDisk p (dworkRadius p (m + 1) (dworkB p))) (m + 1) i j +
           if i = 0 ∧ j = Fin.last m then u else 0)‖ ≤ (p : ℝ) ^ (-(1 : ℝ) / 4) := by
   have hp : p.Prime := Fact.out
@@ -1389,20 +1390,20 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
     have hexp : (-(1 : ℝ) / ((p : ℝ) - 1) - 1 / 4) * ((m + 1 : ℕ) : ℝ) +
         ((m + 1 : ℕ) : ℝ) * dworkB p = 0 := by rw [hB_eq]; ring
     rw [hexp, Real.rpow_zero]
-  · by_cases hj : j.1 < m
+  · by_cases hj : j.val < m
     · have hne_last : j ≠ Fin.last m := fun h => by subst h; simp at hj
       have hzero : (if i = 0 ∧ j = Fin.last m then u else 0) = 0 :=
         ite_eq_right_iff.mpr (fun h => absurd h.2 hne_last)
       rw [dworkConnMatrix_col_lt hlo hhi s i hj, jordanShiftMatrix_apply, hzero, add_zero]
-      by_cases hij : i.1 = j.1 + 1
+      by_cases hij : i.val = j.val + 1
       · simp only [hij, ↓reduceIte]
-        have hcoef : c₀⁻¹ * c₀ ^ (j.1 + 1) * c₀⁻¹ ^ j.1 = 1 := by
+        have hcoef : c₀⁻¹ * c₀ ^ (j.val + 1) * c₀⁻¹ ^ j.val = 1 := by
           rw [pow_succ', inv_pow]; field_simp [hc₀_ne]
         rw [hcoef, one_smul, sub_self, norm_zero]; positivity
       · simp only [hij, ↓reduceIte, smul_zero, sub_self, norm_zero]; positivity
-    · have hjm : j = Fin.last m := Fin.ext (by have := j.2; rw [Fin.val_last]; omega)
+    · have hjm : j = Fin.last m := Fin.ext (by have := j.isLt; rw [Fin.val_last]; omega)
       subst hjm
-      have hne_j : i.1 ≠ (Fin.last m).1 + 1 := by simp; omega
+      have hne_j : i.val ≠ (Fin.last m).val + 1 := by simp; omega
       rw [jordanShiftMatrix_apply, ite_eq_right_iff.mpr (fun h => absurd h hne_j), zero_add]
       have hK : koszulProj hlo hhi s
           (DworkSpace.twistedOp hρ s (Fin.last m) (cyclicBasis hlo hhi s (Fin.last m))) =
@@ -1415,7 +1416,7 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
         simp only [dworkConnMatrix, cyclicCoord, FunLike.coe_smul, Pi.smul_apply,
           ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hK]
       rw [hG]
-      have hlead_coord : (dworkGammaSigned p s)⁻¹ ^ i.1 •
+      have hlead_coord : (dworkGammaSigned p s)⁻¹ ^ i.val •
           projCoord i ((dworkGammaSigned p s) ^ (m + 1) • DworkSpace.tElem) =
           if i = 0 then (dworkGammaSigned p s) ^ (m + 1) •
             (TateDisk.T : TateDisk p (dworkRadius p (m + 1) (dworkB p))) else 0 := by
@@ -1427,8 +1428,8 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
         · subst hi0; simp
         · simp [hi0]
       have hu_eq : (if i = 0 ∧ Fin.last m = Fin.last m then u else 0) =
-          (c₀⁻¹ * c₀ ^ i.1 * c₀⁻¹ ^ (Fin.last m).1) •
-            ((dworkGammaSigned p s)⁻¹ ^ i.1 •
+          (c₀⁻¹ * c₀ ^ i.val * c₀⁻¹ ^ (Fin.last m).val) •
+            ((dworkGammaSigned p s)⁻¹ ^ i.val •
               projCoord i ((dworkGammaSigned p s) ^ (m + 1) • DworkSpace.tElem)) := by
         rw [hlead_coord]
         by_cases hi0 : i = 0
@@ -1443,16 +1444,16 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
       rw [varPrefixProd_full] at hE_sub
       have hdiff_bound :
           ‖cyclicCoord hlo hhi s i (etaProd hρ s (m + 1)) -
-            (dworkGammaSigned p s)⁻¹ ^ i.1 •
+            (dworkGammaSigned p s)⁻¹ ^ i.val •
               projCoord i ((dworkGammaSigned p s) ^ (m + 1) • DworkSpace.tElem)‖ *
-            (p : ℝ) ^ ((1 / 4 : ℝ) * (i.1 : ℝ)) ≤
+            (p : ℝ) ^ ((1 / 4 : ℝ) * (i.val : ℝ)) ≤
           (p : ℝ) ^ (-(1 : ℝ) / 4) * (p : ℝ) ^ ((1 / 4 : ℝ) * ((m + 1 : ℕ) : ℝ)) := by
         have htri : cyclicCoord hlo hhi s i (etaProd hρ s (m + 1)) -
-            (dworkGammaSigned p s)⁻¹ ^ i.1 •
+            (dworkGammaSigned p s)⁻¹ ^ i.val •
               projCoord i ((dworkGammaSigned p s) ^ (m + 1) • DworkSpace.tElem) =
             (cyclicCoord hlo hhi s i (etaProd hρ s (m + 1)) -
-              (dworkGammaSigned p s)⁻¹ ^ i.1 • projCoord i (etaProd hρ s (m + 1))) +
-            (dworkGammaSigned p s)⁻¹ ^ i.1 •
+              (dworkGammaSigned p s)⁻¹ ^ i.val • projCoord i (etaProd hρ s (m + 1))) +
+            (dworkGammaSigned p s)⁻¹ ^ i.val •
               projCoord i (etaProd hρ s (m + 1) -
                 (dworkGammaSigned p s) ^ (m + 1) • DworkSpace.tElem) := by
           rw [map_sub, smul_sub]; abel
@@ -1462,8 +1463,8 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
         · have h1 := norm_cyclicCoord_sub_scaled_projCoord_le hlo hhi s i (etaProd hρ s (m + 1))
           rw [hB_sub] at h1
           exact h1.trans (mul_le_mul_of_nonneg_left hE_norm (by positivity))
-        · have hcancel : ‖(dworkGammaSigned p s)⁻¹ ^ i.1‖ *
-              (p : ℝ) ^ ((1 / 4 : ℝ) * (i.1 : ℝ)) = (p : ℝ) ^ (dworkB p * (i.1 : ℝ)) := by
+        · have hcancel : ‖(dworkGammaSigned p s)⁻¹ ^ i.val‖ *
+              (p : ℝ) ^ ((1 / 4 : ℝ) * (i.val : ℝ)) = (p : ℝ) ^ (dworkB p * (i.val : ℝ)) := by
             rw [norm_pow, norm_inv, norm_dworkGammaSigned, ← Real.rpow_neg hp_pos.le,
               ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le, ← Real.rpow_add hp_pos]
             congr 1; rw [hB_eq]; ring
@@ -1473,15 +1474,15 @@ theorem dworkConnMatrix_norm_approx_at_b (s : ℤˣ) {c₀ : ℂ_[p]}
               (Real.rpow_le_rpow_of_exponent_le hp1
                 (by norm_num : -(1 : ℝ) / 2 ≤ -(1 : ℝ) / 4))
               (by positivity)).trans_eq (mul_comm _ _)))
-      have hsc_norm : ‖c₀⁻¹ * c₀ ^ i.1 * c₀⁻¹ ^ (Fin.last m).1‖ =
-          (p : ℝ) ^ ((1 / 4 : ℝ) * (i.1 : ℝ)) /
+      have hsc_norm : ‖c₀⁻¹ * c₀ ^ i.val * c₀⁻¹ ^ (Fin.last m).val‖ =
+          (p : ℝ) ^ ((1 / 4 : ℝ) * (i.val : ℝ)) /
             (p : ℝ) ^ ((1 / 4 : ℝ) * ((m + 1 : ℕ) : ℝ)) := by
         rw [norm_mul, norm_mul, norm_inv, norm_pow, norm_pow, norm_inv, hc₀, Fin.val_last,
           ← Real.rpow_neg hp_pos.le, ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le,
           ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le, ← Real.rpow_add hp_pos,
           ← Real.rpow_add hp_pos, ← Real.rpow_sub hp_pos]
         congr 1; push_cast; ring
-      rw [hsc_norm, div_mul_eq_mul_div, mul_comm ((p : ℝ) ^ ((1 / 4 : ℝ) * (i.1 : ℝ))),
+      rw [hsc_norm, div_mul_eq_mul_div, mul_comm ((p : ℝ) ^ ((1 / 4 : ℝ) * (i.val : ℝ))),
         div_le_iff₀ (Real.rpow_pos_of_pos hp_pos _)]
       exact hdiff_bound
 

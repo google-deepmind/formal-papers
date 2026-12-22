@@ -33,6 +33,11 @@ linear combinations.
 - Positive-cone interlacing (`brandenInterlaces_linearCombination_of_nonneg`) and Obreschkoff's
   theorem (`splits_linearCombination_iff_brandenInterlaces_or`,
   `splits_linearCombination_iff_hasInterlacingRoots_or`)
+
+## References
+
+* Aurelien Gribinski, *A notion of entropy on the roots of polynomials*, arXiv:1907.12826 (2019)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -866,9 +871,9 @@ private lemma exists_upper_unit_pow_im {k : ℕ} (hk : 1 ≤ k) :
       0 < u.im ∧ (u ^ k).im = Real.sin (k * θ) ∧ ((u ^ k)⁻¹).im = -Real.sin (k * θ) :=
     fun θ hθ0 hθpi ↦
       ⟨by rw [him_exp]; exact Real.sin_pos_of_pos_of_lt_pi hθ0 hθpi,
-       by rw [← Complex.exp_nat_mul, show (k : ℂ) * ((θ : ℂ) * Complex.I) =
+       by rw [← Complex.exp_natCast_mul, show (k : ℂ) * ((θ : ℂ) * Complex.I) =
             (((k : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, him_exp],
-       by rw [← Complex.exp_nat_mul, ← Complex.exp_neg,
+       by rw [← Complex.exp_natCast_mul, ← Complex.exp_neg,
             show -((k : ℂ) * ((θ : ℂ) * Complex.I)) =
               ((-((k : ℝ) * θ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
             him_exp, Real.sin_neg]⟩

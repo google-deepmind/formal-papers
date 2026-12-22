@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 
 /-!
@@ -51,6 +52,8 @@ $d \le 3$ and $p \in [0, 6]$ on `UnitAddTorus.PeriodicSobolev d L m`
   Comm. Pure Appl. Math. 41 (1988), no. 7, 891--907.
 * L. E. Payne, *A bound for the optimal constant in an inequality of Ladyzhenskaya and Solonnikov*,
   IMA J. Appl. Math. 72 (2007), no. 5, 563--569.
+* Luciano Lopez, Sabrina Francesca Pellegrino, *A space-time discretization of a nonlinear
+  peridynamic model on a 2D lamina*, arXiv:2102.06485 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,22 +82,23 @@ private theorem mem_symmClosure_iff_emb {d : ℕ} (S : Finset (Fin d → ℤ)) (
 
 private theorem norm_mFourier_apply {d : ℕ} (k : Fin d → ℤ) (x : UnitAddTorus (Fin d)) :
     ‖mFourier k x‖ = 1 := by
-  change ‖∏ i : Fin d, fourier (T := (1 : ℝ)) (k i) (x i)‖ = 1
-  simp [fourier_apply, Circle.norm_coe]
+  change ‖∏ i : Fin d, AddCircle.fourier (T := (1 : ℝ)) (k i) (x i)‖ = 1
+  simp [AddCircle.fourier_apply, Circle.norm_coe]
 
 private theorem integral_fourier_haarAddCircle_unit (k : ℤ) :
-    ∫ x : UnitAddCircle, fourier (T := (1 : ℝ)) k x ∂AddCircle.haarAddCircle =
+    ∫ x : UnitAddCircle, AddCircle.fourier (T := (1 : ℝ)) k x ∂AddCircle.haarAddCircle =
       if k = 0 then 1 else 0 := by
-  simpa [fourierCoeff, fourier_zero, Pi.single_apply, eq_comm] using
-    congrFun (fourierCoeff_fourier (T := (1 : ℝ)) k) 0
+  simpa [AddCircle.fourierCoeff, AddCircle.fourier_zero, Pi.single_apply, eq_comm] using
+    congrFun (AddCircle.fourierCoeff_fourier (T := (1 : ℝ)) k) 0
 
 private theorem integral_mFourier_vol {d : ℕ} (k : Fin d → ℤ) :
     ∫ x : UnitAddTorus (Fin d), mFourier k x = if k = 0 then 1 else 0 := by
   rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
-  change ∫ x : Fin d → UnitAddCircle, (∏ i : Fin d, fourier (T := (1 : ℝ)) (k i) (x i))
+  change ∫ x : Fin d → UnitAddCircle, (∏ i : Fin d, AddCircle.fourier (T := (1 : ℝ)) (k i) (x i))
       ∂Measure.pi (fun _ : Fin d ↦ AddCircle.haarAddCircle) =
     if k = 0 then 1 else 0
-  rw [integral_fintype_prod_eq_prod (fun i (x : UnitAddCircle) ↦ fourier (T := (1 : ℝ)) (k i) x)]
+  rw [integral_fintype_prod_eq_prod (fun i (x : UnitAddCircle) ↦ AddCircle.fourier (T :=
+      (1 : ℝ)) (k i) x)]
   simp_rw [integral_fourier_haarAddCircle_unit]
   by_cases hk : k = 0
   · subst hk; simp
@@ -512,12 +516,12 @@ theorem exists_continuous_rep_and_sup_bound {d m : ℕ} (hm : d < 2 * m)
     let φ : C(UnitAddTorus (Fin d), ℝ) →ₗ[ℝ] ℝ :=
       { toFun := fun f ↦ ∫ x, w x • f x
         map_add' := fun f g ↦ by
-          simp only [ContinuousMap.coe_add, Pi.add_apply, smul_add]
+          simp only [FunLike.coe_add, Pi.add_apply, smul_add]
           exact integral_add
             ((hw.smul f.continuous).integrable_of_hasCompactSupport (.of_compactSpace _))
             ((hw.smul g.continuous).integrable_of_hasCompactSupport (.of_compactSpace _))
         map_smul' := fun c f ↦ by
-          simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_comm _ c, integral_smul,
+          simp only [FunLike.coe_smul, Pi.smul_apply, smul_comm _ c, integral_smul,
             RingHom.id_apply] }
     exact (φ.mkContinuous 1 fun f ↦ by
       rw [one_mul]
@@ -681,8 +685,8 @@ private theorem mFourier_div_L_re_im {d : ℕ} {L : ℝ} (k : Fin d → ℤ)
   let θ : ℝ := 2 * Real.pi / L * ∑ i : Fin d, (k i : ℝ) * x i
   have hm : mFourier k (fun i ↦ ((x i / L : ℝ) : UnitAddCircle)) =
       Complex.exp ((θ : ℂ) * I) := by
-    change ∏ i : Fin d, fourier (T := (1 : ℝ)) (k i) ((x i / L : ℝ) : UnitAddCircle) = _
-    simp_rw [fourier_coe_apply]
+    change ∏ i : Fin d, AddCircle.fourier (T := (1 : ℝ)) (k i) ((x i / L : ℝ) : UnitAddCircle) = _
+    simp_rw [AddCircle.fourier_coe_apply]
     rw [← Complex.exp_sum]
     congr 1
     dsimp only [θ]; push_cast; rw [Finset.mul_sum, Finset.sum_mul]
@@ -1289,7 +1293,8 @@ theorem exists_eLpNorm_six_le_periodicSobolev_one {d : ℕ} (hd : d ≤ 3)
         (Lp.memLp u.val).aestronglyMeasurable]
       simp only [ENNReal.toReal_ofNat, one_div]
       exact (ENNReal.rpow_inv_le_iff (by norm_num : (0 : ℝ) < 6)).2 hlint
-    exact ⟨lt_of_le_of_lt h6_bound ENNReal.ofReal_lt_top, h6_bound⟩
+    exact ⟨(memLp_iff_eLpNorm_of_pos (by norm_num)).2
+      (lt_of_le_of_lt h6_bound ENNReal.ofReal_lt_top), h6_bound⟩
 
 /-- **Subcritical $L^p$ Sobolev embedding for $H^1_{\mathrm{per}}([0, L]^d)$**: for `d ≤ 3`,
 any `p ≤ 6`, and `L > 0`, there exists a uniform constant `C > 0` such that every

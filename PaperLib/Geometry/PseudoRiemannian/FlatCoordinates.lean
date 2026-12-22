@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Analysis.ODE.Frobenius
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
@@ -24,7 +25,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -67,6 +71,11 @@ Lean axioms:
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.parallel_oneForm_eq_const_in_flatChart`,
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.parallel_oneForm_eq_sum_const_in_flatChart`
 - `PseudoRiemannian.minkowskiMetric3_minkowskiChart_and_parallelOneForm_witness`
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,7 +491,7 @@ theorem isFrobeniusIntegrableAt_flatFrameODE {G : E → E →L[ℝ] E →L[ℝ] 
     simp only [flatFrameODE_apply, ContinuousLinearMap.comp_apply]
     have hsymm_dΓ (u v₁ v₂ : E) : fderiv ℝ Γ z u v₁ v₂ = fderiv ℝ Γ z u v₂ v₁ :=
       TauCeti.fderiv_apply_apply_comm
-        (Filter.eventually_of_mem (hU.mem_nhds hz) fun y hy u' v' ↦ hΓ_comm y hy u' v') u v₁ v₂
+        (Filter.eventually_of_mem (hU.mem_nhds hz) fun y hy ↦ hΓ_comm y hy v₁ v₂) u
     have hdiff :
         fderiv ℝ Γ z a c w + Γ z a (Γ z c w) - (fderiv ℝ Γ z c a w + Γ z c (Γ z a w)) = 0 := by
       have hc0 : coordCurvature G z a c w = 0 := by simp [hcurv]
@@ -825,15 +834,13 @@ theorem exists_flatChart_of_curvatureTensor_eq_zero
   refine ⟨r, c, hr,
     OpenPartialHomeomorph.isExtendTransChart_extendTrans hc₀_atlas
       e_diag.symm.contDiff e_diag.contDiff,
-    c₀.contMDiffOn_extendTrans hc₀_atlas e_diag.symm.contDiff,
-    c₀.contMDiffOn_extendTrans_symm hc₀_atlas e_diag.contDiff, ?_, ?_, hc_tgt, ?_⟩
-  · rw [OpenPartialHomeomorph.extendTrans_source, TauCeti.conj_chartAt_source]
-    exact ⟨mem_extChartAt_source x₀, hz₀_r⟩
+    c₀.contMDiffOn_extendTrans hc₀_atlas e_diag.symm.contDiff.contDiffOn,
+    c₀.contMDiffOn_extendTrans_symm hc₀_atlas e_diag.contDiff.contDiffOn, ?_, ?_, hc_tgt, ?_⟩
+  · rw [OpenPartialHomeomorph.extendTrans_source]
+    exact ⟨mem_chart_source H x₀, by simpa [z₀, e₀, extChartAt] using hz₀_r⟩
   · rw [show c = c₀.extendTrans I e_diag.symm.toHomeomorph from rfl,
       OpenPartialHomeomorph.extendTrans_apply]
-    change e_diag.symm ((I ∘ c₀) x₀) = 0
-    rw [TauCeti.comp_conj_chartAt]
-    simpa [Θ_r, z₀, e₀, extChartAt] using hΘ_z₀
+    simpa [c₀, hI_right, Θ_r, z₀, e₀, extChartAt] using hΘ_z₀
   · intro z hz u v
     have hzc : z ∈ c.target := hc_tgt.symm ▸ hz
     have hwΘ : e_diag z ∈ Θ.target := hV_E_sub ⟨z, hz, rfl⟩
@@ -843,7 +850,7 @@ theorem exists_flatChart_of_curvatureTensor_eq_zero
         OpenPartialHomeomorph.extendTrans_symm_apply, he_symm]
       simp [c₀, hI_right, e₀, extChartAt, Θ_r]
     have hc_symm_diff : MDifferentiableAt 𝓘(ℝ, Fin n → ℝ) I c.symm z :=
-      ((c₀.contMDiffOn_extendTrans_symm hc₀_atlas e_diag.contDiff).contMDiffAt
+      ((c₀.contMDiffOn_extendTrans_symm hc₀_atlas e_diag.contDiff.contDiffOn).contMDiffAt
         (c.open_target.mem_nhds hzc)).mdifferentiableAt (by simp)
     have hcsymm_val : c.symm z = e₀.symm (Θ.symm (e_diag z)) := hcsymm_eq.self_of_nhds
     have hz'_tgt : Θ.symm (e_diag z) ∈ e₀.target := (hΘ_srcU (Θ.map_target hwΘ)).1
@@ -1137,7 +1144,7 @@ theorem parallel_oneForm_eq_const_in_flatChart {F : Type*} [NormedAddCommGroup F
     have hXu : MDiffAt (T% (X u)) y :=
       ((hX_smooth u).contMDiffAt (c.open_source.mem_nhds hy)).mdifferentiableAt (by simp)
     have happ := (hb_diff y hy).clm_bundle_apply (E₂ := Bundle.Trivial M ℝ) hXu
-    have hsec := (mdifferentiableAt_section I (F := ℝ) (E := Bundle.Trivial M ℝ) f_u
+    have hsec := (mdifferentiableAt_section_iff I (F := ℝ) (E := Bundle.Trivial M ℝ) f_u
       (b₀ := y)).mp happ
     simpa only [Bundle.Trivial.eq_trivialization M ℝ (trivializationAt ℝ (Bundle.Trivial M ℝ) y),
       Bundle.Trivial.trivialization_apply] using hsec

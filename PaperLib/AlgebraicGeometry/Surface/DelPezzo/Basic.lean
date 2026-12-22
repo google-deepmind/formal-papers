@@ -219,17 +219,17 @@ theorem delPezzoForm_comm (r : ℕ) (u v : ℤ × (Fin r → ℤ)) :
 /-- Exceptional incidence simple graph $\Gamma_r$ on `delPezzoMinusOneSet r`
 ($u \ne v \land 0 < B_r(u, v)$). -/
 def delPezzoIncidenceGraph (r : ℕ) : SimpleGraph (delPezzoMinusOneSet r) where
-  Adj u v := u ≠ v ∧ 0 < delPezzoForm r u.1 v.1
+  Adj u v := u ≠ v ∧ 0 < delPezzoForm r u.val v.val
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [delPezzoForm_comm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of adjacency in `delPezzoIncidenceGraph r`. -/
 theorem delPezzoIncidenceGraph_def (r : ℕ) (u v : delPezzoMinusOneSet r) :
-    (delPezzoIncidenceGraph r).Adj u v = (u ≠ v ∧ 0 < delPezzoForm r u.1 v.1) := rfl
+    (delPezzoIncidenceGraph r).Adj u v = (u ≠ v ∧ 0 < delPezzoForm r u.val v.val) := rfl
 
 /-- Adjacency equivalence in `delPezzoIncidenceGraph r`: `u ≠ v ∧ 0 < B_r(u, v)`. -/
 @[simp, grind =] theorem delPezzoIncidenceGraph_adj {r : ℕ} {u v : delPezzoMinusOneSet r} :
-    (delPezzoIncidenceGraph r).Adj u v ↔ u ≠ v ∧ 0 < delPezzoForm r u.1 v.1 := Iff.rfl
+    (delPezzoIncidenceGraph r).Adj u v ↔ u ≠ v ∧ 0 < delPezzoForm r u.val v.val := Iff.rfl
 
 end LatticeDefs
 

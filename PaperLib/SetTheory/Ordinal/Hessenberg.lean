@@ -29,6 +29,11 @@ standard ordinal addition and multiplication (`Ordinal.add_le_nadd`, `Ordinal.mu
   `Ordinal.nmul_zero`, `Ordinal.zero_nmul`, `Ordinal.nadd_nmul`, `Ordinal.nmul_nadd`,
   `Ordinal.nmul_lt_nmul_of_pos_left`, `Ordinal.nmul_lt_nmul_of_pos_right`, `Ordinal.mul_le_nmul`:
   commutative semiring, strict monotonicity, and upper-bound properties of `Ordinal.nmul`.
+
+## References
+
+* Labib Haddad, *A propos des nombres de Conway: Lettre à un ami*, arXiv:2101.11790 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,9 +103,9 @@ theorem strictMono_nadd_right (α : Ordinal.{u}) : StrictMono (nadd α) := by
   obtain ⟨e₀, he₀, heq⟩ := lt_iff_exists_cnfCoeff_lt.mp hlt
   rw [lt_iff_exists_cnfCoeff_lt]
   refine ⟨e₀, ?_, fun e he ↦ ?_⟩
-  · simp only [cnfCoeff_nadd, Finsupp.add_apply]
+  · simp only [cnfCoeff_nadd, add_apply]
     omega
-  · simp only [cnfCoeff_nadd, Finsupp.add_apply, heq e he]
+  · simp only [cnfCoeff_nadd, add_apply, heq e he]
 
 /-- For every ordinal $\beta$, the map $\alpha \mapsto \alpha \# \beta$ is strictly monotone. -/
 theorem strictMono_nadd_left (β : Ordinal.{u}) : StrictMono (fun α : Ordinal.{u} ↦ nadd α β) := by

@@ -51,6 +51,12 @@ Hamiltonian ODEs on finite-dimensional phase spaces `E × E` and coordinate phas
 - **Witnesses**: `Dynamics.isCanonicalMap_shear`,
   `Dynamics.isHamiltonianODECurveOn_shear_harmonic`, `Dynamics.not_isCanonicalMap_scaling`,
   `Dynamics.exists_not_preserves_hamiltonianODECurveOn_scaling`.
+
+## References
+
+* Tingwei Meng, Zhen Zhang, Jérôme Darbon, George Em Karniadakis, *SympOCnet: Solving Optimal
+  Control Problems with Applications to High-Dimensional Multiagent Path Planning Problems*,
+  arXiv:2201.05475 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,6 +250,14 @@ lemma IsCanonicalMapOn.apply {φ : E × E → E × E} {U : Set (E × E)}
     TauCeti.stdSymplecticForm (fderiv ℝ φ z u) (fderiv ℝ φ z v) = TauCeti.stdSymplecticForm u v :=
   hφ.2 z hz u v
 
+lemma IsCanonicalMap.differentiable {φ : E × E → E × E} (hφ : IsCanonicalMap φ) :
+    Differentiable ℝ φ :=
+  fun z ↦ hφ.1 z (mem_univ z)
+
+lemma IsCanonicalMap.apply {φ : E × E → E × E} (hφ : IsCanonicalMap φ) (z u v : E × E) :
+    TauCeti.stdSymplecticForm (fderiv ℝ φ z u) (fderiv ℝ φ z v) = TauCeti.stdSymplecticForm u v :=
+  hφ.2 z (mem_univ z) u v
+
 lemma IsCanonicalMap.isCanonicalMapOn {φ : E × E → E × E} (hφ : IsCanonicalMap φ)
     (U : Set (E × E)) : IsCanonicalMapOn φ U :=
   ⟨fun z _ ↦ hφ.1 z (mem_univ z), fun z _ u v ↦ hφ.2 z (mem_univ z) u v⟩
@@ -273,6 +287,13 @@ theorem IsCanonicalMapOn.comp {φ₁ φ₂ : E × E → E × E} {U V : Set (E ×
 theorem IsCanonicalMap.comp {φ₁ φ₂ : E × E → E × E}
     (hφ₂ : IsCanonicalMap φ₂) (hφ₁ : IsCanonicalMap φ₁) : IsCanonicalMap (φ₂ ∘ φ₁) :=
   IsCanonicalMapOn.comp hφ₂ hφ₁ (mapsTo_univ _ _)
+
+/-- Finite iterates of a globally symplectic map are globally symplectic. -/
+theorem IsCanonicalMap.iterate {φ : E × E → E × E} (hφ : IsCanonicalMap φ) (k : ℕ) :
+    IsCanonicalMap (φ^[k]) := by
+  induction k with
+  | zero => exact isCanonicalMap_id
+  | succ m ih => rw [Function.iterate_succ']; exact hφ.comp ih
 
 /-- For differentiable maps satisfying `ψ (φ x) = x` on an open set `U`, the composition of their
 Fréchet derivatives at `z ∈ U` is the identity operator. -/

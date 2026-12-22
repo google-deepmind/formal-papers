@@ -59,6 +59,12 @@ log-convexity of the Bell numbers and the direct odd-cycle corollaries.
   `SimpleGraph.avgColorCount_bot_sum_pathGraph_four`.
 * `cor:avcolPi+Cn`: `SimpleGraph.avgColorCount_tailTriangleGraph_sum_bot_lt_cycleGraph_sum_bot`.
 * `cor:avcolC3Cx`: `SimpleGraph.avgColorCount_cycleGraph_three_sum_bot_lt_of_odd`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,9 +77,9 @@ section PathLogConvexity
 
 private def isoPathGraphInduceComplLast (n : ℕ) :
     (pathGraph (n + 1)).induce ({Fin.last n}ᶜ : Set (Fin (n + 1))) ≃g pathGraph n where
-  toFun x := ⟨x.1.val, by
-    have hlt := x.1.isLt
-    have hne : x.1.val ≠ n := fun h ↦ x.2 (Fin.ext (h.trans (Fin.val_last n).symm))
+  toFun x := ⟨x.val.val, by
+    have hlt := x.val.isLt
+    have hne : x.val.val ≠ n := fun h ↦ x.property (Fin.ext (h.trans (Fin.val_last n).symm))
     omega⟩
   invFun y := ⟨y.castSucc, (Fin.castSucc_lt_last y).ne⟩
   left_inv _ := Subtype.ext (Fin.ext rfl)

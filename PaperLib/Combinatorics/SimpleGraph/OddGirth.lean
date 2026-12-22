@@ -52,6 +52,11 @@ extended odd girth `SimpleGraph.eoddGirth` (in `ℕ∞`) and the odd girth `Simp
   `SimpleGraph.oddGirth_cycleGraph_four`, `SimpleGraph.eoddGirth_top_fin_three`,
   `SimpleGraph.oddGirth_top_fin_three`, `SimpleGraph.eoddGirth_cycleGraph_five`,
   `SimpleGraph.oddGirth_cycleGraph_five`.
+
+## References
+
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

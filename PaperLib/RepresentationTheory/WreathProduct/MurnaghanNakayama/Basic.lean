@@ -26,6 +26,11 @@ formula, and Stembridge's closed signed ribbon-tableau character formula for
   `RepresentationTheory.WreathProduct.character_spechtKerberFDRep`,
   `RepresentationTheory.WreathProduct.size_update_of_card_add`:
   Stembridge's closed ribbon-tableau character rule and single-step multipartition size update.
+
+## References
+
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +77,7 @@ theorem character_homogeneousSpechtFDRep_of_isCycleOrdering {G : Type*} [Group G
     (homogeneousSpechtFDRep E mu).character π =
       (∏ q : Fin s, classCharacter E (orderedCycleClass π hc q)) *
         ∑ T : {T : mu.RibbonTableau s // T.stepLen = fun q ↦ (c q).card},
-          (-1 : ℂ) ^ (∑ q : Fin s, T.1.stepHeight q) := by
+          (-1 : ℂ) ^ (∑ q : Fin s, T.val.stepHeight q) := by
   classical
   have : Finite (MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin mu.card)) :=
     Finite.of_surjective (Quotient.mk'' : Fin mu.card → _) Quotient.mk''_surjective
@@ -117,7 +122,7 @@ end Homogeneous
 
 section Stembridge
 
-private def finCastOfEq {m n : ℕ} (h : m = n) (k : Fin m) : Fin n := ⟨k.1, h ▸ k.2⟩
+private def finCastOfEq {m n : ℕ} (h : m = n) (k : Fin m) : Fin n := ⟨k.val, h ▸ k.isLt⟩
 
 private lemma zpow_inv_cancel_nat {α : Type*} (σ : Equiv.Perm α) (m : ℕ) (x : α) :
     (σ ^ (m + 1)) ((σ ^ Int.negSucc m) x) = x := by
@@ -150,13 +155,13 @@ private noncomputable instance instInvertibleCardComplex (H : Type*) [Group H] [
 
 private lemma exists_perm_preimage_eq {r n : ℕ}
     (lam : {lam : MultiPartition r // MultiPartition.size lam = n}) (φ : Fin n → Fin r)
-    (hφ : ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lam.1 j).card) :
+    (hφ : ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lam.val j).card) :
     ∃ w : Equiv.Perm (Fin n), ∀ x : Fin n, sizedBlockLabel lam (w⁻¹ x) = φ x := by
   classical
-  let ej (j : Fin r) : {x : Fin n // φ x = j} ≃ Fin (lam.1 j).card :=
+  let ej (j : Fin r) : {x : Fin n // φ x = j} ≃ Fin (lam.val j).card :=
     Fintype.equivOfCardEq (by rw [Fintype.card_subtype, hφ j, Fintype.card_fin])
-  let e0 : (Σ j : Fin r, Fin (lam.1 j).card) ≃ Fin n :=
-    (blockSigmaEquiv lam.1).trans (finCongr lam.2)
+  let e0 : (Σ j : Fin r, Fin (lam.val j).card) ≃ Fin n :=
+    (blockSigmaEquiv lam.val).trans (finCongr lam.property)
   let w : Equiv.Perm (Fin n) :=
     e0.symm.trans ((Equiv.sigmaCongrRight fun j ↦ (ej j).symm).trans (Equiv.sigmaFiberEquiv φ))
   refine ⟨w, fun x ↦ ?_⟩
@@ -173,7 +178,7 @@ private lemma spechtProdChar_conj {r n : ℕ}
     spechtProdChar lam (τ⁻¹ * σ * τ) = spechtProdChar lam σ := by
   simp only [spechtProdChar_def]; refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [map_mul, map_mul, map_inv, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply]
-  simpa [inv_inv] using (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.1 j))).char_conj
+  simpa [inv_inv] using (TauCeti.spechtModuleℂ (TauCeti.shapePartition (lam.val j))).char_conj
     (sizedYoungPermMulEquiv lam σ j) ((sizedYoungPermMulEquiv lam τ j)⁻¹)
 
 private lemma conj_mem_sizedYoungPermSubgroup_iff {r n : ℕ}
@@ -210,9 +215,9 @@ private lemma sizedParabolicFDRep_char_conj_pair {G : Type*} [Group G] {r n : �
   rw [show (⟨(⟨h, w⟩ : TauCeti.WreathProduct G (Fin n))⁻¹ * π * ⟨h, w⟩, by
       rw [mem_sizedYoungParabolic_iff]; rwa [hconj_eq, hconj_right]⟩ :
       sizedYoungParabolic G lamSub) =
-      ⟨⟨(g * π * g⁻¹).left, (⟨w⁻¹ * π.right * w, hw⟩ : sizedYoungPermSubgroup lamSub).1⟩,
+      ⟨⟨(g * π * g⁻¹).left, (⟨w⁻¹ * π.right * w, hw⟩ : sizedYoungPermSubgroup lamSub).val⟩,
         (mem_sizedYoungParabolic_iff lamSub
-          ⟨(g * π * g⁻¹).left, (⟨w⁻¹ * π.right * w, hw⟩ : sizedYoungPermSubgroup lamSub).1⟩).mpr
+          ⟨(g * π * g⁻¹).left, (⟨w⁻¹ * π.right * w, hw⟩ : sizedYoungPermSubgroup lamSub).val⟩).mpr
           hw⟩ from Subtype.ext (SemidirectProduct.ext
             (congrArg SemidirectProduct.left hconj_eq) hconj_right),
     character_sizedParabolicFDRep E lamSub (g * π * g⁻¹).left ⟨w⁻¹ * π.right * w, hw⟩]
@@ -289,24 +294,25 @@ private lemma sizedYoungPermMulEquiv_parts_eq {G : Type*} [Group G] {r n t : ℕ
     (π : TauCeti.WreathProduct G (Fin n)) {c : Fin t → Finset (Fin n)} (hc : IsCycleOrdering π c)
     (w : Equiv.Perm (Fin n)) (hw : w⁻¹ * π.right * w ∈ sizedYoungPermSubgroup lam)
     (f : {f : Fin t → Fin r //
-      ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), (c i).card) = (lam.1 j).card})
-    (hfw : ∀ (i : Fin t) (x : Fin n), x ∈ c i → sizedBlockLabel lam (w⁻¹ x) = f.1 i)
+      ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), (c i).card) = (lam.val j).card})
+    (hfw : ∀ (i : Fin t) (x : Fin n), x ∈ c i → sizedBlockLabel lam (w⁻¹ x) = f.val i)
     (j : Fin r) :
     (sizedYoungPermMulEquiv lam ⟨w⁻¹ * π.right * w, hw⟩ j).partition.parts =
-      Multiset.ofList (List.ofFn ((fun i ↦ (c i).card) ∘ MultiPartition.fiberOrderEmb f.1 j)) := by
+      Multiset.ofList (List.ofFn ((fun i ↦
+          (c i).card) ∘ MultiPartition.fiberOrderEmb f.val j)) := by
   classical
-  let τ : Equiv.Perm (Fin (lam.1 j).card) := sizedYoungPermMulEquiv lam ⟨w⁻¹ * π.right * w, hw⟩ j
-  let e0 : (Σ i : Fin r, Fin (lam.1 i).card) ≃ Fin n :=
-    (blockSigmaEquiv lam.1).trans (finCongr lam.2)
+  let τ : Equiv.Perm (Fin (lam.val j).card) := sizedYoungPermMulEquiv lam ⟨w⁻¹ * π.right * w, hw⟩ j
+  let e0 : (Σ i : Fin r, Fin (lam.val i).card) ≃ Fin n :=
+    (blockSigmaEquiv lam.val).trans (finCongr lam.property)
   let eOrd := cycleOrderingEquiv π ⟨c, hc⟩
-  have hact (k : Fin (lam.1 j).card) : w (e0 ⟨j, τ k⟩) = π.right (w (e0 ⟨j, k⟩)) := by
+  have hact (k : Fin (lam.val j).card) : w (e0 ⟨j, τ k⟩) = π.right (w (e0 ⟨j, k⟩)) := by
     have h1 := blockSigmaEquiv_sizedYoungPermMulEquiv lam ⟨w⁻¹ * π.right * w, hw⟩ j k
     change e0 ⟨j, τ k⟩ = (w⁻¹ * π.right * w) (e0 ⟨j, k⟩) at h1
     rw [h1, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply w,
       mul_inv_cancel, Equiv.Perm.coe_one, id_eq]
-  have hact_zpow (z : ℤ) (k : Fin (lam.1 j).card) :
+  have hact_zpow (z : ℤ) (k : Fin (lam.val j).card) :
       w (e0 ⟨j, (τ ^ z) k⟩) = (π.right ^ z) (w (e0 ⟨j, k⟩)) := by
-    have hnat (m : ℕ) (k : Fin (lam.1 j).card) :
+    have hnat (m : ℕ) (k : Fin (lam.val j).card) :
         w (e0 ⟨j, (τ ^ m) k⟩) = (π.right ^ m) (w (e0 ⟨j, k⟩)) := by
       induction m with | zero => rfl | succ m ih =>
         rw [pow_succ', Equiv.Perm.mul_apply, hact, ih, ← Equiv.Perm.mul_apply, ← pow_succ']
@@ -315,21 +321,21 @@ private lemma sizedYoungPermMulEquiv_parts_eq {G : Type*} [Group G] {r n t : ℕ
       change (π.right ^ (m + 1)) (w (e0 ⟨j, (τ ^ Int.negSucc m) k⟩)) =
         (π.right ^ (m + 1)) ((π.right ^ Int.negSucc m) (w (e0 ⟨j, k⟩)))
       rw [← hnat (m + 1), zpow_inv_cancel_nat, zpow_inv_cancel_nat]
-  have hmem_c (k : Fin (lam.1 j).card) :
+  have hmem_c (k : Fin (lam.val j).card) :
       w (e0 ⟨j, k⟩) ∈ c (eOrd.symm (Quotient.mk'' (w (e0 ⟨j, k⟩)))) :=
     mem_cycleOrdering_symm_mk π hc _
-  have hidx_j (k : Fin (lam.1 j).card) :
-      f.1 (eOrd.symm (Quotient.mk'' (w (e0 ⟨j, k⟩)))) = j := by
+  have hidx_j (k : Fin (lam.val j).card) :
+      f.val (eOrd.symm (Quotient.mk'' (w (e0 ⟨j, k⟩)))) = j := by
     rw [← hfw _ _ (hmem_c k), sizedBlockLabel_def]; simp [e0]
-  have hinv_orbit {i : Fin t} (hi : f.1 i = j) {x : Fin n} (hx : x ∈ c i) :
+  have hinv_orbit {i : Fin t} (hi : f.val i = j) {x : Fin n} (hx : x ∈ c i) :
       (e0.symm (w⁻¹ x)).1 = j := by
     simpa [e0, sizedBlockLabel_def, blockLabel_def] using (hfw i x hx).trans hi
-  have : Finite (MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.1 j).card)) :=
+  have : Finite (MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.val j).card)) :=
     Finite.of_surjective Quotient.mk'' Quotient.mk''_surjective
-  let _ : Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.1 j).card)) :=
+  let _ : Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.val j).card)) :=
     Fintype.ofFinite _
-  let eOrb : MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.1 j).card) ≃
-      {i : Fin t // f.1 i = j} :=
+  let eOrb : MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.val j).card) ≃
+      {i : Fin t // f.val i = j} :=
     Equiv.ofBijective
       (Quotient.lift (fun k ↦ ⟨eOrd.symm (Quotient.mk'' (w (e0 ⟨j, k⟩))), hidx_j k⟩)
         fun k₁ k₂ h ↦ Subtype.ext <| eOrd.injective <| by
@@ -340,8 +346,8 @@ private lemma sizedYoungPermMulEquiv_parts_eq {G : Type*} [Group G] {r n t : ℕ
             ⟨⟨π.right ^ z, Subgroup.zpow_mem _ (Subgroup.mem_zpowers _) z⟩, by
               simp only [Subgroup.smul_def, Equiv.Perm.smul_def]; rw [← hact_zpow, hz]⟩))
       ⟨fun O₁ O₂ h ↦ by
-        induction O₁ using Quotient.inductionOn' with | _ k₁ =>
-          induction O₂ using Quotient.inductionOn' with | _ k₂ =>
+        induction O₁ using Quotient.inductionOn with | _ k₁ =>
+          induction O₂ using Quotient.inductionOn with | _ k₂ =>
             have hq : Quotient.mk'' (w (e0 ⟨j, k₁⟩)) =
                 (Quotient.mk'' (w (e0 ⟨j, k₂⟩)) :
                   MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n)) :=
@@ -355,10 +361,10 @@ private lemma sizedYoungPermMulEquiv_parts_eq {G : Type*} [Group G] {r n t : ℕ
               (e0.injective (w.injective ((hact_zpow z k₂).trans hz)))).2,
        fun ⟨i, hi⟩ ↦ by
         let x := (hc.nonempty i).choose; have hx : x ∈ c i := (hc.nonempty i).choose_spec
-        let k : Fin (lam.1 j).card :=
-          finCastOfEq (congrArg (fun u ↦ (lam.1 u).card) (hinv_orbit hi hx)) (e0.symm (w⁻¹ x)).2
+        let k : Fin (lam.val j).card :=
+          finCastOfEq (congrArg (fun u ↦ (lam.val u).card) (hinv_orbit hi hx)) (e0.symm (w⁻¹ x)).2
         have hk_eq : w (e0 ⟨j, k⟩) = x := by
-          have hp : (⟨j, k⟩ : Σ u : Fin r, Fin (lam.1 u).card) = e0.symm (w⁻¹ x) := by
+          have hp : (⟨j, k⟩ : Σ u : Fin r, Fin (lam.val u).card) = e0.symm (w⁻¹ x) := by
             rcases h0 : e0.symm (w⁻¹ x) with ⟨u, m⟩
             have hu : u = j := by rw [← hinv_orbit hi hx, h0]
             subst hu; refine Sigma.ext rfl (heq_of_eq (Fin.ext ?_))
@@ -368,9 +374,9 @@ private lemma sizedYoungPermMulEquiv_parts_eq {G : Type*} [Group G] {r n t : ℕ
         change eOrd.symm (Quotient.mk'' (w (e0 ⟨j, k⟩))) = i; rw [hk_eq]
         exact eOrd.injective
           ((eOrd.apply_symm_apply _).trans (cycleOrderingEquiv_apply_eq_mk hc hx).symm)⟩
-  have hcard_orb (O : MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.1 j).card)) :
-      Nat.card O.orbit = (c (eOrb O).1).card := by
-    induction O using Quotient.inductionOn' with | _ k =>
+  have hcard_orb (O : MulAction.orbitRel.Quotient (Subgroup.zpowers τ) (Fin (lam.val j).card)) :
+      Nat.card O.orbit = (c (eOrb O).val).card := by
+    induction O using Quotient.inductionOn with | _ k =>
       let i := eOrd.symm (Quotient.mk'' (w (e0 ⟨j, k⟩)))
       have horb_c : (c i : Set (Fin n)) =
           MulAction.orbit (Subgroup.zpowers π.right) (w (e0 ⟨j, k⟩)) := hc.coe_eq_orbit (hmem_c k)
@@ -378,55 +384,56 @@ private lemma sizedYoungPermMulEquiv_parts_eq {G : Type*} [Group G] {r n t : ℕ
           (c i).card := by rw [← horb_c, Nat.card_coe_set_eq, Set.ncard_coe_finset]
       change Nat.card (MulAction.orbitRel.Quotient.orbit
         (Quotient.mk'' k : MulAction.orbitRel.Quotient (Subgroup.zpowers τ)
-          (Fin (lam.1 j).card))) = (c i).card
+          (Fin (lam.val j).card))) = (c i).card
       rw [← hcard_c, MulAction.orbitRel.Quotient.orbit_mk]
       have hpull (y : Fin n) (hy : y ∈ c i) :
-          e0 ⟨j, finCastOfEq (congrArg (fun u ↦ (lam.1 u).card) (hinv_orbit (hidx_j k) hy))
+          e0 ⟨j, finCastOfEq (congrArg (fun u ↦ (lam.val u).card) (hinv_orbit (hidx_j k) hy))
             (e0.symm (w⁻¹ y)).2⟩ = w⁻¹ y := by
         apply e0.symm.injective; rw [e0.symm_apply_apply]
         exact Sigma.ext (hinv_orbit (hidx_j k) hy).symm
-          ((Fin.heq_ext_iff (congrArg (fun u ↦ (lam.1 u).card)
+          ((Fin.heq_ext_iff (congrArg (fun u ↦ (lam.val u).card)
             (hinv_orbit (hidx_j k) hy)).symm).mpr rfl)
       refine Nat.card_congr
-        { toFun := fun u ↦ ⟨w (e0 ⟨j, u.1⟩), by
-            obtain ⟨⟨_, z, rfl⟩, hz⟩ := u.2
+        { toFun := fun u ↦ ⟨w (e0 ⟨j, u.val⟩), by
+            obtain ⟨⟨_, z, rfl⟩, hz⟩ := u.property
             exact ⟨⟨π.right ^ z, Subgroup.zpow_mem _ (Subgroup.mem_zpowers _) z⟩, by
               simp only [Subgroup.smul_def, Equiv.Perm.smul_def] at hz ⊢; rw [← hact_zpow, hz]⟩⟩
-          invFun := fun y ↦ ⟨finCastOfEq (congrArg (fun u ↦ (lam.1 u).card)
-              (hinv_orbit (hidx_j k) ((Finset.mem_coe).mp (horb_c.symm ▸ y.2))))
-            (e0.symm (w⁻¹ y.1)).2, by
-            obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.2
+          invFun := fun y ↦ ⟨finCastOfEq (congrArg (fun u ↦ (lam.val u).card)
+              (hinv_orbit (hidx_j k) ((Finset.mem_coe).mp (horb_c.symm ▸ y.property))))
+            (e0.symm (w⁻¹ y.val)).2, by
+            obtain ⟨⟨_, z, rfl⟩, hy⟩ := y.property
             simp only [Subgroup.smul_def, Equiv.Perm.smul_def] at hy
             refine ⟨⟨τ ^ z, Subgroup.zpow_mem _ (Subgroup.mem_zpowers _) z⟩, ?_⟩
             simp only [Subgroup.smul_def, Equiv.Perm.smul_def]
             refine eq_of_heq (Sigma.mk.inj_iff.mp (e0.injective (w.injective ?_))).2
             change w (e0 ⟨j, (τ ^ z) k⟩) =
-              w (e0 ⟨j, finCastOfEq (congrArg (fun u ↦ (lam.1 u).card)
-                (hinv_orbit (hidx_j k) ((Finset.mem_coe).mp (horb_c.symm ▸ y.2))))
-                (e0.symm (w⁻¹ y.1)).2⟩)
-            rw [hpull y.1 ((Finset.mem_coe).mp (horb_c.symm ▸ y.2)), ← hy, hact_zpow]
+              w (e0 ⟨j, finCastOfEq (congrArg (fun u ↦ (lam.val u).card)
+                (hinv_orbit (hidx_j k) ((Finset.mem_coe).mp (horb_c.symm ▸ y.property))))
+                (e0.symm (w⁻¹ y.val)).2⟩)
+            rw [hpull y.val ((Finset.mem_coe).mp (horb_c.symm ▸ y.property)), ← hy, hact_zpow]
             exact (w.apply_symm_apply _).symm⟩
           left_inv := fun u ↦ Subtype.ext (Fin.ext (by
-            have h0 : e0.symm (w⁻¹ (w (e0 ⟨j, u.1⟩))) = ⟨j, u.1⟩ := by
+            have h0 : e0.symm (w⁻¹ (w (e0 ⟨j, u.val⟩))) = ⟨j, u.val⟩ := by
               rw [← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.coe_one, id_eq,
                 e0.symm_apply_apply]
             dsimp only [finCastOfEq]; rw [h0]))
           right_inv := fun y ↦ Subtype.ext (by
-            dsimp only; rw [hpull y.1 ((Finset.mem_coe).mp (horb_c.symm ▸ y.2))]
-            exact w.apply_symm_apply y.1) }
-  let eFib : Fin (Finset.univ.filter (fun i ↦ f.1 i = j)).card ≃ {i : Fin t // f.1 i = j} :=
+            dsimp only; rw [hpull y.val ((Finset.mem_coe).mp (horb_c.symm ▸ y.property))]
+            exact w.apply_symm_apply y.val) }
+  let eFib : Fin (Finset.univ.filter (fun i ↦ f.val i = j)).card ≃ {i : Fin t // f.val i = j} :=
     Equiv.ofBijective
-      (fun m ↦ ⟨MultiPartition.fiberOrderEmb f.1 j m, MultiPartition.apply_fiberOrderEmb f.1 j m⟩)
-      ⟨fun _ _ h ↦ (MultiPartition.fiberOrderEmb f.1 j).injective (congrArg Subtype.val h),
+      (fun m ↦ ⟨MultiPartition.fiberOrderEmb f.val j m, MultiPartition.apply_fiberOrderEmb f.val j
+          m⟩)
+      ⟨fun _ _ h ↦ (MultiPartition.fiberOrderEmb f.val j).injective (congrArg Subtype.val h),
        fun ⟨i, hi⟩ ↦ by
-        obtain ⟨m, -, hm⟩ := Finset.mem_map.mp (MultiPartition.map_fiberOrderEmb_univ f.1 j ▸
+        obtain ⟨m, -, hm⟩ := Finset.mem_map.mp (MultiPartition.map_fiberOrderEmb_univ f.val j ▸
           Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
         exact ⟨m, Subtype.ext hm⟩⟩
   rw [← Equiv.Perm.fullCycleType_def, Equiv.Perm.fullCycleType_eq_map_card_orbit]
   have h1 : ∀ inst : Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers τ)
-        (Fin (lam.1 j).card)),
+        (Fin (lam.val j).card)),
       Multiset.map (fun ω ↦ Nat.card ω.orbit) (@Finset.univ _ inst).val =
-        ↑(List.ofFn ((fun i ↦ (c i).card) ∘ MultiPartition.fiberOrderEmb f.1 j)) := by
+        ↑(List.ofFn ((fun i ↦ (c i).card) ∘ MultiPartition.fiberOrderEmb f.val j)) := by
     intro inst
     conv_lhs =>
       arg 2; rw [← Finset.map_univ_equiv (eFib.trans eOrb.symm), Finset.map_val]
@@ -443,32 +450,32 @@ private noncomputable def invLabelingVal {G : Type*} [Group G] {r n : ℕ}
     (π : TauCeti.WreathProduct G (Fin n))
     [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n))]
     (φ : {φ : Fin n → Fin r //
-      ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.1 j).card})
-    (hφ_inv : ∀ x : Fin n, φ.1 (π.right x) = φ.1 x) : ℂ :=
-  let w₀ := (exists_perm_preimage_eq lamSub φ.1 φ.2).choose
+      ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.val j).card})
+    (hφ_inv : ∀ x : Fin n, φ.val (π.right x) = φ.val x) : ℂ :=
+  let w₀ := (exists_perm_preimage_eq lamSub φ.val φ.property).choose
   have hw₀ : w₀⁻¹ * π.right * w₀ ∈ sizedYoungPermSubgroup lamSub :=
     (conj_mem_sizedYoungPermSubgroup_iff lamSub π.right w₀).mpr fun x ↦ by
-      rw [(exists_perm_preimage_eq lamSub φ.1 φ.2).choose_spec,
-        (exists_perm_preimage_eq lamSub φ.1 φ.2).choose_spec]; exact hφ_inv x
+      rw [(exists_perm_preimage_eq lamSub φ.val φ.property).choose_spec,
+        (exists_perm_preimage_eq lamSub φ.val φ.property).choose_spec]; exact hφ_inv x
   spechtProdChar lamSub ⟨w₀⁻¹ * π.right * w₀, hw₀⟩ *
     ∏ O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n),
-      (E (φ.1 (orbitBase π.right O))).character
+      (E (φ.val (orbitBase π.right O))).character
         (TauCeti.WreathProduct.cycleWord π (orbitBase π.right O))
 
 private noncomputable def permBlockLabeling {r n : ℕ}
     (lamSub : {lam : MultiPartition r // MultiPartition.size lam = n}) (w : Equiv.Perm (Fin n)) :
     {φ : Fin n → Fin r //
-      ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.1 j).card} :=
+      ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.val j).card} :=
   ⟨fun x ↦ sizedBlockLabel lamSub (w⁻¹ x), fun j ↦ by
     classical
     rw [← Fintype.card_subtype, Fintype.card_eq_nat_card, ← card_blockLabel_fiber lamSub j]
     exact Nat.card_congr
-      { toFun := fun x ↦ ⟨w⁻¹ x.1, x.2⟩
-        invFun := fun y ↦ ⟨w y.1, by
-          change sizedBlockLabel lamSub (w⁻¹ (w y.1)) = j
-          rw [← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.coe_one, id_eq]; exact y.2⟩
-        left_inv := fun x ↦ Subtype.ext (w.apply_symm_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (w.symm_apply_apply y.1) }⟩
+      { toFun := fun x ↦ ⟨w⁻¹ x.val, x.property⟩
+        invFun := fun y ↦ ⟨w y.val, by
+          change sizedBlockLabel lamSub (w⁻¹ (w y.val)) = j
+          rw [← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.coe_one, id_eq]; exact y.property⟩
+        left_inv := fun x ↦ Subtype.ext (w.apply_symm_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (w.symm_apply_apply y.val) }⟩
 
 private lemma sum_perm_labeling_fiber {G : Type*} [Group G] {r n : ℕ}
     (E : Fin r → FDRep ℂ G) (lamSub : {lam : MultiPartition r // MultiPartition.size lam = n})
@@ -476,7 +483,7 @@ private lemma sum_perm_labeling_fiber {G : Type*} [Group G] {r n : ℕ}
     [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n))]
     [DecidablePred (· ∈ sizedYoungPermSubgroup lamSub)]
     (φ : {φ : Fin n → Fin r //
-      ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.1 j).card}) :
+      ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.val j).card}) :
     (∑ w ∈ Finset.univ.filter (fun w : Equiv.Perm (Fin n) ↦ permBlockLabeling lamSub w = φ),
       if hw : w⁻¹ * π.right * w ∈ sizedYoungPermSubgroup lamSub then
         spechtProdChar lamSub ⟨w⁻¹ * π.right * w, hw⟩ *
@@ -485,14 +492,14 @@ private lemma sum_perm_labeling_fiber {G : Type*} [Group G] {r n : ℕ}
               (TauCeti.WreathProduct.cycleWord π (orbitBase π.right O))
       else 0) =
     (Nat.card (sizedYoungPermSubgroup lamSub) : ℂ) *
-      if hφ_inv : ∀ x : Fin n, φ.1 (π.right x) = φ.1 x then invLabelingVal E lamSub π φ hφ_inv
+      if hφ_inv : ∀ x : Fin n, φ.val (π.right x) = φ.val x then invLabelingVal E lamSub π φ hφ_inv
       else 0 := by
   classical
   let _ : Fintype (sizedYoungPermSubgroup lamSub) :=
     Subtype.fintype (· ∈ sizedYoungPermSubgroup lamSub)
-  let w₀ := (exists_perm_preimage_eq lamSub φ.1 φ.2).choose
-  have hw₀_spec : ∀ x : Fin n, sizedBlockLabel lamSub (w₀⁻¹ x) = φ.1 x :=
-    (exists_perm_preimage_eq lamSub φ.1 φ.2).choose_spec
+  let w₀ := (exists_perm_preimage_eq lamSub φ.val φ.property).choose
+  have hw₀_spec : ∀ x : Fin n, sizedBlockLabel lamSub (w₀⁻¹ x) = φ.val x :=
+    (exists_perm_preimage_eq lamSub φ.val φ.property).choose_spec
   have hmem_fib (w : Equiv.Perm (Fin n)) :
       w ∈ Finset.univ.filter (fun w : Equiv.Perm (Fin n) ↦ permBlockLabeling lamSub w = φ) ↔
         w₀⁻¹ * w ∈ sizedYoungPermSubgroup lamSub := by
@@ -504,7 +511,7 @@ private lemma sum_perm_labeling_fiber {G : Type*} [Group G] {r n : ℕ}
       rw [Equiv.Perm.mul_apply, hw₀_spec]; exact hy.symm
     · have hx := h (w⁻¹ x); rw [Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply w, mul_inv_cancel,
         Equiv.Perm.coe_one, id_eq, hw₀_spec] at hx; exact hx.symm
-  by_cases hφ_inv : ∀ x : Fin n, φ.1 (π.right x) = φ.1 x
+  by_cases hφ_inv : ∀ x : Fin n, φ.val (π.right x) = φ.val x
   · rw [dite_eq_left hφ_inv]
     have hw₀ : w₀⁻¹ * π.right * w₀ ∈ sizedYoungPermSubgroup lamSub :=
       (conj_mem_sizedYoungPermSubgroup_iff lamSub π.right w₀).mpr fun x ↦ by
@@ -518,32 +525,32 @@ private lemma sum_perm_labeling_fiber {G : Type*} [Group G] {r n : ℕ}
                 (TauCeti.WreathProduct.cycleWord π (orbitBase π.right O))
         else 0) = invLabelingVal E lamSub π φ hφ_inv := by
       let τ : sizedYoungPermSubgroup lamSub := ⟨w₀⁻¹ * w, hw_fib⟩
-      have hconj_eq : w⁻¹ * π.right * w = (τ⁻¹ * σ₀ * τ).1 := by
-        rw [show w = w₀ * τ.1 by simp [τ, ← mul_assoc], mul_inv_rev]; simp [σ₀, mul_assoc]
+      have hconj_eq : w⁻¹ * π.right * w = (τ⁻¹ * σ₀ * τ).val := by
+        rw [show w = w₀ * τ.val by simp [τ, ← mul_assoc], mul_inv_rev]; simp [σ₀, mul_assoc]
       have hw_mem : w⁻¹ * π.right * w ∈ sizedYoungPermSubgroup lamSub := by
-        rw [hconj_eq]; exact (τ⁻¹ * σ₀ * τ).2
+        rw [hconj_eq]; exact (τ⁻¹ * σ₀ * τ).property
       rw [dite_eq_left hw_mem,
         show (⟨w⁻¹ * π.right * w, hw_mem⟩ : sizedYoungPermSubgroup lamSub) = τ⁻¹ * σ₀ * τ from
           Subtype.ext hconj_eq]
       dsimp only [invLabelingVal]; rw [spechtProdChar_conj]; congr 1
       refine Finset.prod_congr rfl fun O _ ↦ ?_
-      rw [show sizedBlockLabel lamSub (w⁻¹ (orbitBase π.right O)) = φ.1 (orbitBase π.right O) from
+      rw [show sizedBlockLabel lamSub (w⁻¹ (orbitBase π.right O)) = φ.val (orbitBase π.right O) from
         congrFun (congrArg Subtype.val (Finset.mem_filter.mp ((hmem_fib w).mpr hw_fib)).2) _]
     rw [Finset.sum_congr rfl fun w hw ↦ hterm_w w ((hmem_fib w).mp hw),
       Finset.sum_const, nsmul_eq_mul]; congr 1
     rw [← Fintype.card_subtype, Fintype.card_eq_nat_card]
     exact congrArg (Nat.cast : ℕ → ℂ) (Nat.card_congr
-      ({ toFun := fun w ↦ ⟨w₀⁻¹ * w.1,
-           (hmem_fib w.1).mp (Finset.mem_filter.mpr ⟨Finset.mem_univ w.1, w.2⟩)⟩
-         invFun := fun τ ↦ ⟨w₀ * τ.1,
-           (Finset.mem_filter.mp ((hmem_fib (w₀ * τ.1)).mpr (by simp [τ.2]))).2⟩
+      ({ toFun := fun w ↦ ⟨w₀⁻¹ * w.val,
+           (hmem_fib w.val).mp (Finset.mem_filter.mpr ⟨Finset.mem_univ w.val, w.property⟩)⟩
+         invFun := fun τ ↦ ⟨w₀ * τ.val,
+           (Finset.mem_filter.mp ((hmem_fib (w₀ * τ.val)).mpr (by simp [τ.property]))).2⟩
          left_inv := fun w ↦ Subtype.ext (by simp)
          right_inv := fun τ ↦ Subtype.ext (by simp) } :
         {w : Equiv.Perm (Fin n) // permBlockLabeling lamSub w = φ} ≃
           sizedYoungPermSubgroup lamSub))
   · rw [dite_eq_right hφ_inv, mul_zero]
     refine Finset.sum_eq_zero fun w hw_fib ↦ dite_eq_right fun hw ↦ hφ_inv fun x ↦ ?_
-    have hlbl_w : ∀ y : Fin n, sizedBlockLabel lamSub (w⁻¹ y) = φ.1 y :=
+    have hlbl_w : ∀ y : Fin n, sizedBlockLabel lamSub (w⁻¹ y) = φ.val y :=
       congrFun (congrArg Subtype.val (Finset.mem_filter.mp hw_fib).2)
     rw [← hlbl_w (π.right x), ← hlbl_w x]
     exact (conj_mem_sizedYoungPermSubgroup_iff lamSub π.right w).mp hw x
@@ -553,7 +560,7 @@ private noncomputable def invLabelingEquivStepAssign {G : Type*} [Group G] {r n 
     {c : Fin t → Finset (Fin n)} (hc : IsCycleOrdering π c) :
     {φ : {φ : Fin n → Fin r //
       ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lam j).card} //
-      ∀ x : Fin n, φ.1 (π.right x) = φ.1 x} ≃
+      ∀ x : Fin n, φ.val (π.right x) = φ.val x} ≃
     {f : Fin t → Fin r //
       ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), (c i).card) = (lam j).card} :=
   let eOrd := cycleOrderingEquiv π ⟨c, hc⟩
@@ -561,31 +568,33 @@ private noncomputable def invLabelingEquivStepAssign {G : Type*} [Group G] {r n 
     mem_cycleOrdering_symm_mk π hc x
   have hconst_orbit (φ : {φ : {φ : Fin n → Fin r //
       ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lam j).card} //
-      ∀ x : Fin n, φ.1 (π.right x) = φ.1 x}) (i : Fin t) {x : Fin n} (hx : x ∈ c i) :
-      φ.1.1 x = φ.1.1 (orbitBase π.right (eOrd i)) := by
-    have hpow (m : ℕ) (y : Fin n) : φ.1.1 ((π.right ^ m) y) = φ.1.1 y := by
-      induction m with | zero => rfl | succ m ih => rw [pow_succ', Equiv.Perm.mul_apply, φ.2, ih]
+      ∀ x : Fin n, φ.val (π.right x) = φ.val x}) (i : Fin t) {x : Fin n} (hx : x ∈ c i) :
+      φ.val.val x = φ.val.val (orbitBase π.right (eOrd i)) := by
+    have hpow (m : ℕ) (y : Fin n) : φ.val.val ((π.right ^ m) y) = φ.val.val y := by
+      induction m with | zero => rfl | succ m ih => rw [pow_succ', Equiv.Perm.mul_apply,
+          φ.property, ih]
     have hy : x ∈ MulAction.orbit (Subgroup.zpowers π.right) (orbitBase π.right (eOrd i)) := by
       rw [← orbit_eq_orbit_orbitBase, cycleOrderingEquiv_apply_eq_mk hc hx,
         MulAction.orbitRel.Quotient.orbit_mk, ← hc.coe_eq_orbit hx]; exact Finset.mem_coe.mpr hx
-    obtain ⟨⟨_, z, rfl⟩, rfl⟩ := hy; change φ.1.1 ((π.right ^ z) (orbitBase π.right (eOrd i))) = _
+    obtain ⟨⟨_, z, rfl⟩, rfl⟩ :=
+        hy; change φ.val.val ((π.right ^ z) (orbitBase π.right (eOrd i))) = _
     cases z with | ofNat m => exact hpow m _ | negSucc m =>
       have hc0 := hpow (m + 1) ((π.right ^ Int.negSucc m) (orbitBase π.right (eOrd i)))
       rwa [zpow_inv_cancel_nat, eq_comm] at hc0
   { toFun := fun φ ↦
-      ⟨fun i ↦ φ.1.1 (orbitBase π.right (eOrd i)), fun j ↦ by
-        rw [← φ.1.2 j, ← Finset.card_biUnion
+      ⟨fun i ↦ φ.val.val (orbitBase π.right (eOrd i)), fun j ↦ by
+        rw [← φ.val.property j, ← Finset.card_biUnion
           (fun _ _ _ _ hij ↦ hc.pairwise_disjoint hij : ((Finset.univ.filter (fun i : Fin t ↦
-            φ.1.1 (orbitBase π.right (eOrd i)) = j)) : Set (Fin t)).PairwiseDisjoint c)]
+            φ.val.val (orbitBase π.right (eOrd i)) = j)) : Set (Fin t)).PairwiseDisjoint c)]
         congr 1; ext x; simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and]
         exact ⟨fun ⟨i, hi, hxi⟩ ↦ by rwa [hconst_orbit φ i hxi], fun hx ↦
           ⟨eOrd.symm (Quotient.mk'' x), (hconst_orbit φ _ (hmem_symm x)).symm.trans hx,
             hmem_symm x⟩⟩⟩
     invFun := fun f ↦
-      ⟨⟨fun x ↦ f.1 (eOrd.symm (Quotient.mk'' x)), fun j ↦ by
-        rw [← f.2 j, ← Finset.card_biUnion
+      ⟨⟨fun x ↦ f.val (eOrd.symm (Quotient.mk'' x)), fun j ↦ by
+        rw [← f.property j, ← Finset.card_biUnion
           (fun _ _ _ _ hij ↦ hc.pairwise_disjoint hij :
-            ((Finset.univ.filter (fun i : Fin t ↦ f.1 i = j)) : Set (Fin t)).PairwiseDisjoint c)]
+            ((Finset.univ.filter (fun i : Fin t ↦ f.val i = j)) : Set (Fin t)).PairwiseDisjoint c)]
         congr 1; ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
         refine ⟨fun hx ↦ ⟨eOrd.symm (Quotient.mk'' x), hx, hmem_symm x⟩, fun ⟨i, hi, hxi⟩ ↦ ?_⟩
         rw [eOrd.injective ((eOrd.apply_symm_apply _).trans
@@ -613,8 +622,8 @@ theorem character_spechtKerberFDRepOfSize {G : Type*} [Group G] [Finite G] {r n 
     (π : TauCeti.WreathProduct G (Fin n)) {c : Fin t → Finset (Fin n)} (hc : IsCycleOrdering π c) :
     (spechtKerberFDRepOfSize E n ⟨lam, hlam⟩).character π =
       ∑ T : {T : MultiPartition.RibbonTableau lam t // T.stepLen = fun i ↦ (c i).card},
-        (∏ i : Fin t, (-1 : ℂ) ^ T.1.stepHeight i) *
-          ∏ i : Fin t, classCharacter (E (T.1.stepIndex i)) (orderedCycleClass π hc i) := by
+        (∏ i : Fin t, (-1 : ℂ) ^ T.val.stepHeight i) *
+          ∏ i : Fin t, classCharacter (E (T.val.stepIndex i)) (orderedCycleClass π hc i) := by
   classical
   let _ : Fintype G := Fintype.ofFinite G
   let _ : Fintype (TauCeti.WreathProduct G (Fin n)) := Fintype.ofFinite _
@@ -679,7 +688,7 @@ theorem character_spechtKerberFDRepOfSize {G : Type*} [Group G] [Finite G] {r n 
     inv_mul_cancel₀ (pow_ne_zero _ (Invertible.ne_zero _)), one_mul,
     ← Finset.sum_fiberwise_of_maps_to (g := permBlockLabeling lamSub) (fun _ _ ↦ Finset.mem_univ _)]
   rw [show (∑ j : {φ : Fin n → Fin r //
-        ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.1 j).card},
+        ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.val j).card},
       ∑ i ∈ Finset.univ.filter (fun i : Equiv.Perm (Fin n) ↦ permBlockLabeling lamSub i = j),
         if hw : i⁻¹ * π.right * i ∈ sizedYoungPermSubgroup lamSub then
           spechtProdChar lamSub ⟨i⁻¹ * π.right * i, hw⟩ *
@@ -687,43 +696,44 @@ theorem character_spechtKerberFDRepOfSize {G : Type*} [Group G] [Finite G] {r n 
               (E (sizedBlockLabel lamSub (i⁻¹ (orbitBase π.right O)))).character
                 (TauCeti.WreathProduct.cycleWord π (orbitBase π.right O)) else 0) =
       ∑ φ : {φ : Fin n → Fin r //
-        ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.1 j).card},
+        ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lamSub.val j).card},
         (Nat.card (sizedYoungPermSubgroup lamSub) : ℂ) *
-          if hφ_inv : ∀ x : Fin n, φ.1 (π.right x) = φ.1 x then
+          if hφ_inv : ∀ x : Fin n, φ.val (π.right x) = φ.val x then
             invLabelingVal E lamSub π φ hφ_inv else 0 from
     Finset.sum_congr rfl fun φ _ ↦ by convert sum_perm_labeling_fiber E lamSub π φ]
   rw [← Finset.mul_sum, ← mul_assoc, inv_mul_cancel₀ (Invertible.ne_zero _), one_mul]
   let Labeling := {φ : Fin n → Fin r //
     ∀ j : Fin r, (Finset.univ.filter (fun x : Fin n ↦ φ x = j)).card = (lam j).card}
   refine (Finset.sum_subset
-    (Finset.filter_subset (fun φ : Labeling ↦ ∀ x : Fin n, φ.1 (π.right x) = φ.1 x) Finset.univ)
+    (Finset.filter_subset (fun φ : Labeling ↦ ∀ x : Fin n, φ.val (π.right x) = φ.val x) Finset.univ)
     fun φ _ hφ ↦
       dite_eq_right fun h ↦ hφ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)).symm.trans ?_
   refine (Finset.sum_bij
     (i := fun φ hφ ↦ (⟨φ, (Finset.mem_filter.mp hφ).2⟩ :
-      {φ : Labeling // ∀ x : Fin n, φ.1 (π.right x) = φ.1 x}))
-    (g := fun φ : {φ : Labeling // ∀ x : Fin n, φ.1 (π.right x) = φ.1 x} ↦
-      invLabelingVal E lamSub π φ.1 φ.2)
+      {φ : Labeling // ∀ x : Fin n, φ.val (π.right x) = φ.val x}))
+    (g := fun φ : {φ : Labeling // ∀ x : Fin n, φ.val (π.right x) = φ.val x} ↦
+      invLabelingVal E lamSub π φ.val φ.property)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun φ _ ↦ ⟨φ.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, φ.2⟩, rfl⟩)
+    (fun φ _ ↦ ⟨φ.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, φ.property⟩, rfl⟩)
     (fun φ hφ ↦ dite_eq_left (Finset.mem_filter.mp hφ).2)).trans ?_
   let eAssign := invLabelingEquivStepAssign lam π hc; let eOrd := cycleOrderingEquiv π ⟨c, hc⟩
-  refine (Equiv.sum_comp eAssign.symm (fun φ ↦ invLabelingVal E lamSub π φ.1 φ.2)).symm.trans ?_
+  refine (Equiv.sum_comp eAssign.symm
+      (fun φ ↦ invLabelingVal E lamSub π φ.val φ.property)).symm.trans ?_
   have hmatch_f (f : {f : Fin t → Fin r //
       ∀ j : Fin r, (∑ i ∈ Finset.univ.filter (fun i ↦ f i = j), (c i).card) = (lam j).card}) :
-      invLabelingVal E lamSub π (eAssign.symm f).1 (eAssign.symm f).2 =
-      (∏ i : Fin t, classCharacter (E (f.1 i)) (orderedCycleClass π hc i)) *
+      invLabelingVal E lamSub π (eAssign.symm f).val (eAssign.symm f).property =
+      (∏ i : Fin t, classCharacter (E (f.val i)) (orderedCycleClass π hc i)) *
         ∏ j : Fin r, (TauCeti.spechtCharValue (TauCeti.shapePartition (lam j))
           (MultiPartition.fiberPartition f j) : ℂ) := by
     dsimp only [invLabelingVal]; rw [mul_comm]; congr 1
     · rw [← Fintype.prod_equiv eOrd
-        (fun i ↦ classCharacter (E (f.1 i)) (orderedCycleClass π hc i))
-        (fun O ↦ (E ((eAssign.symm f).1.1 (orbitBase π.right O))).character
+        (fun i ↦ classCharacter (E (f.val i)) (orderedCycleClass π hc i))
+        (fun O ↦ (E ((eAssign.symm f).val.val (orbitBase π.right O))).character
           (TauCeti.WreathProduct.cycleWord π (orbitBase π.right O))) fun i ↦ ?_]
       have hq : Quotient.mk'' (orbitBase π.right (eOrd i)) = eOrd i :=
         MulAction.orbitRel.Quotient.mem_orbit.mp (orbitBase_mem π.right (eOrd i))
-      have hlbl : (eAssign.symm f).1.1 (orbitBase π.right (eOrd i)) = f.1 i := by
-        change f.1 (eOrd.symm (Quotient.mk'' (orbitBase π.right (eOrd i)))) = f.1 i
+      have hlbl : (eAssign.symm f).val.val (orbitBase π.right (eOrd i)) = f.val i := by
+        change f.val (eOrd.symm (Quotient.mk'' (orbitBase π.right (eOrd i)))) = f.val i
         rw [hq, eOrd.symm_apply_apply]
       rw [hlbl, orderedCycleClass_def, ← hq, cycleClass_mk, classCharacter_mk, hq]
     · rw [spechtProdChar_def]; refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -732,8 +742,9 @@ theorem character_spechtKerberFDRepOfSize {G : Type*} [Group G] [Finite G] {r n 
       rw [TauCeti.parts_partitionEquivConjClasses_symm_mk,
         MultiPartition.parts_fiberPartition (fun i ↦ hc.card_pos i) f j]
       refine sizedYoungPermMulEquiv_parts_eq lamSub π hc _ _ f (fun i x hxi ↦ ?_) j
-      rw [(exists_perm_preimage_eq lamSub (eAssign.symm f).1.1 (eAssign.symm f).1.2).choose_spec]
-      change f.1 (eOrd.symm (Quotient.mk'' x)) = f.1 i
+      rw [(exists_perm_preimage_eq lamSub (eAssign.symm f).val.val
+          (eAssign.symm f).val.property).choose_spec]
+      change f.val (eOrd.symm (Quotient.mk'' x)) = f.val i
       rw [← cycleOrderingEquiv_apply_eq_mk hc hxi, eOrd.symm_apply_apply]
   simp_rw [hmatch_f]
   rw [← MultiPartition.sum_ribbonTableau_eq_sum_spechtCharValue lam t
@@ -753,8 +764,8 @@ theorem character_spechtKerberFDRep {G : Type*} [Group G] [Finite G] {r t : ℕ}
     {c : Fin t → Finset (Fin (MultiPartition.size lam))} (hc : IsCycleOrdering π c) :
     (spechtKerberFDRep E lam).character π =
       ∑ T : {T : MultiPartition.RibbonTableau lam t // T.stepLen = fun i ↦ (c i).card},
-        (∏ i : Fin t, (-1 : ℂ) ^ T.1.stepHeight i) *
-          ∏ i : Fin t, classCharacter (E (T.1.stepIndex i)) (orderedCycleClass π hc i) := by
+        (∏ i : Fin t, (-1 : ℂ) ^ T.val.stepHeight i) *
+          ∏ i : Fin t, classCharacter (E (T.val.stepIndex i)) (orderedCycleClass π hc i) := by
   have hcongr_id (x : TauCeti.WreathProduct G (Fin (MultiPartition.size lam))) :
       (TauCeti.WreathProduct.congr (Equiv.refl (Fin (MultiPartition.size lam)))).toMonoidHom x =
         x := by

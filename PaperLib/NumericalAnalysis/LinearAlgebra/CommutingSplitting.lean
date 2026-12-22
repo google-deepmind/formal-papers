@@ -87,6 +87,9 @@ All results are proved unconditionally under standard Lean axioms.
   `doi:10.1137/1.9780898718003`.
 * [V. Simoncini, *Computational Methods for Linear Matrix Equations*][simoncini_2016_matrix_eq],
   SIAM Rev. **58** (2016), 377–441, `doi:10.1137/130912839`.
+* Jonas Schulze, Jens Saak, *A unifying framework for ADI-like methods for linear matrix
+  equations and beneficial consequences*, arXiv:2406.13477 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

@@ -22,6 +22,11 @@ non-vacuity witnesses:
    `measureReal_iSup_sub_integral_ge_le`.
 2. **Sharpness and non-vacuity witnesses**:
    `integral_exp_iSup_sub_half_variance_unique_eq` and `exists_vitale_and_borell_tis_witness`.
+
+## References
+
+* B. L. S. Prakasa Rao, *Maximal inequalities for bifractional Brownian motion*,
+  arXiv:2406.06944 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +409,7 @@ private lemma tendsto_iSup_process_fin {Y : T → Ω → ℝ} {s : ℕ → T} (h
       Finset.sup'_le _ _ fun j _ ↦ hM (Set.mem_range_self (s j))⟩
   exact tendsto_atTop_ciSup (fun _ N hMN ↦ Finset.sup'_le _ _ fun j _ ↦
     Finset.le_sup' (fun k : Fin (N + 1) ↦ Y (s k) w)
-      (Finset.mem_univ ⟨j.1, Nat.lt_of_lt_of_le j.isLt (Nat.add_le_add_right hMN 1)⟩)) hbN
+      (Finset.mem_univ ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.add_le_add_right hMN 1)⟩)) hbN
 
 omit [SecondCountableTopology T] in
 private lemma aemeasurable_iSup_process {P : Measure Ω} {Y : T → Ω → ℝ}
@@ -444,7 +449,7 @@ theorem integrable_iSup_abs_of_isGaussianProcess {P : Measure Ω}
       rw [heq]
       refine tendsto_measure_iUnion_atTop fun M N hMN w (hw : b < F M w) ↦ hw.trans_le ?_
       exact Finset.sup'_le _ _ fun j _ ↦ Finset.le_sup' (fun k : Fin (N + 1) ↦ |X (s k) w|)
-        (Finset.mem_univ ⟨j.1, Nat.lt_of_lt_of_le j.isLt (Nat.add_le_add_right hMN 1)⟩)
+        (Finset.mem_univ ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.add_le_add_right hMN 1)⟩)
     refine le_of_tendsto_of_tendsto'
       (ENNReal.Tendsto.const_mul hlim (Or.inr (measure_ne_top P {w | Z w ≤ a})))
       tendsto_const_nhds fun N ↦ ?_
@@ -454,7 +459,7 @@ theorem integrable_iSup_abs_of_isGaussianProcess {P : Measure Ω}
       (by filter_upwards [hcont] with w hw; exact fun hF ↦ hF.trans_le (hF_le_Z hw N))
     exact (mul_le_mul_of_nonneg_right h1 (zero_le (α := ℝ≥0∞))).trans
       ((fernique_prod_bound (hasGaussianLaw_eval_seq hX s N) (fun k ↦ hEX (s k)) a b).trans
-        (pow_le_pow_left' h2 2))
+        (pow_le_pow_left h2 2))
   have huniv : (⋃ n : ℕ, {w | Z w ≤ (n : ℝ) + 1}) = Set.univ := by
     ext w; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     obtain ⟨n, hn⟩ := exists_nat_gt (Z w); exact ⟨n, by linarith⟩
@@ -504,7 +509,7 @@ theorem integrable_iSup_abs_of_isGaussianProcess {P : Measure Ω}
             (3 / 4 : ℝ≥0∞) * ENNReal.ofReal ((3 / 4) * (1 / 3) ^ (n + 2)) := by
           refine ((mul_le_mul_of_nonneg_right hn₀ (zero_le (α := ℝ≥0∞))).trans
             (hfernique a (t (n + 1)))).trans (by
-              rw [hstep]; refine (pow_le_pow_left' ih 2).trans ?_
+              rw [hstep]; refine (pow_le_pow_left ih 2).trans ?_
               rw [h34eq, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by norm_num)]
               refine ENNReal.ofReal_le_ofReal ?_
               have h13 : (1 / 3 : ℝ) ^ (n + 1) ≤ 1 / 3 :=
@@ -623,8 +628,8 @@ theorem integral_exp_iSup_sub_half_variance_le {P : Measure Ω}
     have hstep (N : ℕ) : ∫ w, fL N w ∂P ≤ Real.exp (∫ w, (⨆ k : Fin (N + 1), X (s k) w) ∂P) :=
       integral_exp_iSup_sub_half_variance_le_of_isGaussianProcess_fintype
         ⟨fun I ↦ (hasGaussianLaw_eval_seq hX s N).map_fun
-          ({ toFun v i := v i.1, map_add' _ _ := rfl, map_smul' _ _ := rfl
-             cont := continuous_pi fun i ↦ continuous_apply i.1 } :
+          ({ toFun v i := v i.val, map_add' _ _ := rfl, map_smul' _ _ := rfl
+             cont := continuous_pi fun i ↦ continuous_apply i.val } :
             (Fin (N + 1) → ℝ) →L[ℝ] (↥I → ℝ))⟩ (fun k ↦ hEX (s k))
     have hlimL : Tendsto (fun N ↦ ∫ w, fL N w ∂P) atTop
         (𝓝 (∫ w, Real.exp (⨆ t : T, (X t w - (1 / 2) * Var[X t; P])) ∂P)) := by
@@ -761,11 +766,11 @@ theorem exists_vitale_and_borell_tis_witness :
   let X : Bool → ℝ → ℝ := fun b x ↦ if b then x else -x
   have hGP : IsGaussianProcess X γ := ⟨fun I ↦
     (⟨aemeasurable_id, by rw [Measure.map_id]; infer_instance⟩ : HasGaussianLaw id γ).map_fun
-      ({ toFun x i := if i.1 then x else -x
-         map_add' x y := by ext i; by_cases h : i.1 = true <;> simp [h, add_comm]
-         map_smul' c x := by ext i; by_cases h : i.1 = true <;> simp [h]
+      ({ toFun x i := if i.val then x else -x
+         map_add' x y := by ext i; by_cases h : i.val = true <;> simp [h, add_comm]
+         map_smul' c x := by ext i; by_cases h : i.val = true <;> simp [h]
          cont := continuous_pi fun i ↦ by
-           by_cases h : i.1 = true
+           by_cases h : i.val = true
            · simp only [h, ↓reduceIte]; exact continuous_id
            · simp only [h, Bool.false_eq_true, ↓reduceIte]; exact continuous_neg } :
         ℝ →L[ℝ] (↥I → ℝ))⟩
@@ -858,9 +863,10 @@ theorem exists_vitale_and_borell_tis_witness :
       refine Real.sqrt_lt_sqrt (by positivity) ?_
       rw [lt_div_iff₀ Real.pi_pos]; linarith [Real.pi_lt_four]
     have h1 : (1 + 7 / 1000 : ℝ) ^ 100 ≤ Real.exp (7 / 10) := by
+      have h0 : (1 + 7 / 1000 : ℝ) ≤ Real.exp (7 / 1000) := by
+        rw [add_comm]; exact Real.add_one_le_exp (7 / 1000)
       simpa [show (100 : ℝ) * (7 / 1000) = 7 / 10 by norm_num] using
-        ((pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (7 / 1000 : ℝ)])
-          100).trans_eq (Real.exp_nat_mul (7 / 1000) 100).symm)
+        (pow_le_pow_left₀ (by positivity) h0 100).trans_eq (exp_natCast_mul 100 (7 / 1000)).symm
     exact (by linarith [show (2 : ℝ) < (1 + 7 / 1000 : ℝ) ^ 100 by norm_num] :
       (2 : ℝ) < Real.exp (7 / 10)).trans (Real.exp_lt_exp.mpr h710)
   have hvar_pos : 0 < (⨆ b : Bool, Var[X b; γ]) := by rw [hbool]; simp [hvar]

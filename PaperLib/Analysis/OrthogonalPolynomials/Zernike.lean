@@ -39,6 +39,12 @@ wavefront error identity, and concrete optical aberration and sharpness witnesse
 * **Witnesses**: `Polynomial.zernikeDisk_defocus_spherical_parseval_witness`,
   `Polynomial.zernikeDisk_zero_zero_pupil_mean_ne_zero`,
   `Polynomial.zernikeDisk_invalid_index_norm_ne_one`.
+
+## References
+
+* Chelsea Drum, Lucas Onisk, Ariana N. Brown, James G. Nagy, *Optical Fourier Transform-Based
+  Preconditioning for Large-Scale Inverse Problems*, arXiv:2610.17275 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -543,7 +549,7 @@ private lemma norm_pow_mul_exp_arg (z : ℂ) (k : ℕ) :
       = (‖z‖ : ℂ) ^ k * Complex.exp ((k : ℕ) * (Complex.arg z * Complex.I)) := by
         congr 2; push_cast; ring
     _ = (‖z‖ : ℂ) ^ k * (Complex.exp (Complex.arg z * Complex.I)) ^ k := by
-        rw [Complex.exp_nat_mul]
+        rw [Complex.exp_natCast_mul]
     _ = ((‖z‖ : ℂ) * Complex.exp (Complex.arg z * Complex.I)) ^ k := by rw [← mul_pow]
     _ = z ^ k := by rw [Complex.norm_mul_exp_arg_mul_I]
 

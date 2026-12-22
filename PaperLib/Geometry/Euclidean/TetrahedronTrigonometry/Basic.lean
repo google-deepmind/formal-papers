@@ -34,6 +34,11 @@ spherical triangle inequalities, and Wolstenholme's scaling and shift identities
   `Affine.Simplex.cos_edgeDihedralAngle_add_eq`, `Affine.Simplex.cos_edgeDihedralAngle_sub_eq`,
   `Affine.Simplex.sq_edge_add_wolstenholmeShift_eq`,
   `Affine.Simplex.sq_edge_sub_wolstenholmeShift_eq`.
+
+## References
+
+* Daniil Rudenko, *Joseph Wolstenholme and the Trigonometry of Tetrahedra*, arXiv:2401.13188
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

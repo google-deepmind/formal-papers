@@ -52,6 +52,11 @@ developed in `PaperLib.Algebra.Quaternion.DarbouxMotion`.
   `Quaternion.linearMotionPoly_rotation_fixes_plucker_axis`,
   `Quaternion.linearMotionPoly_translation_eq`: rotation/translation dichotomy and Plücker axes
   for linear monic motion polynomials.
+
+## References
+
+* Johannes Siegele, Martin Pfurner, *An Overconstrained Vertical Darboux Mechanism*,
+  arXiv:2307.16546 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ private lemma coeff_sum_monomial {A B : Type*} [Semiring A] [Semiring B]
     (P.sum fun k a ↦ Polynomial.monomial k (f a)).coeff n = f (P.coeff n) := by
   rw [Polynomial.coeff_sum]
   simp only [Polynomial.coeff_monomial_apply]
-  rw [Polynomial.sum_def, Finset.sum_ite_eq']
+  rw [Polynomial.sum_def, Finset.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [Polynomial.notMem_support_iff.mp h, hf]
@@ -834,7 +839,8 @@ def dualConj : ℍ[R[ε]] ≃ₐ[R] ℍ[R[ε]] where
   map_mul' x y := by
     ext1 <;> ext1 <;> simp [DualNumber.fst_conj, DualNumber.snd_conj] <;> ring
   map_add' x y := by ext <;> simp [DualNumber.conj_add]
-  commutes' r := by ext <;> simp [Algebra.algebraMap_eq_smul_one]
+  map_smul' r q := by
+    ext1 <;> ext1 <;> simp [DualNumber.fst_conj, DualNumber.snd_conj]
 
 @[simp, grind =] theorem re_dualConj (q : ℍ[R[ε]]) :
     (dualConj q).re = DualNumber.conj q.re := rfl
@@ -1130,7 +1136,7 @@ theorem linearMotionPoly_translation_eq {h : ℍ[ℝ[ε]]}
   rw [hpt, normSq_coe]
   have hrot : rotateVec ((t - p.re : ℝ) : ℍ[ℝ]) x = ((t - p.re) ^ 2) • x := by
     ext i; fin_cases i <;> simp [rotateVec_def, ofVec_def, mkVec_def, vecPart_def] <;> ring
-  have htr : (((t - p.re : ℝ) : ℍ[ℝ]) * star dt - dt * star ((t - p.re : ℝ) : ℍ[ℝ])).vecPart =
+  have htr : vecPart (((t - p.re : ℝ) : ℍ[ℝ]) * star dt - dt * star ((t - p.re : ℝ) : ℍ[ℝ])) =
       (2 * (t - p.re)) • d.vecPart := by
     ext i; fin_cases i <;>
       simp [vecPart_def, dt, d, Algebra.algebraMap_eq_smul_one] <;> ring

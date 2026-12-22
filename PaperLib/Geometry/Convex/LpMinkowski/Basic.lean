@@ -3,6 +3,7 @@ module
 public import PaperLib.Geometry.Convex.ConvexJoin
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
+import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 
 /-!
@@ -41,6 +42,11 @@ real inner product spaces (assuming completeness or finite-dimensionality only w
 - `Convex.lpMinkowskiSum_closedBall_self_of_ne_top`, `Convex.lpMinkowskiSum_closedBall_self_top`,
   `Convex.lpMinkowskiSum_unitBall_strict_chain_euclideanFinTwo`,
   `Convex.exists_supportFun_neg_of_zero_notMem_euclideanFinTwo`
+
+## References
+
+* Zhenan Fan, Huang Fang, Michael P. Friedlander, *Cardinality-constrained structured
+  data-fitting problems*, arXiv:2107.11373 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,9 +365,9 @@ theorem exists_mem_inner_eq_of_sublinear [CompleteSpace E] {h : E → ℝ}
     rcases smul_eq_zero.mp hc with rfl | rfl <;> simp [h0]
   let f : E →ₗ.[ℝ] ℝ := LinearPMap.mkSpanSingleton' u (h u) hspan_zero
   have hf_le : ∀ v : f.domain, f v ≤ h v := fun v ↦ by
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp v.property
     have hfv : f v = c * h u := by
-      have hv_eq : v = ⟨c • u, hc ▸ v.2⟩ := Subtype.ext hc.symm
+      have hv_eq : v = ⟨c • u, hc ▸ v.property⟩ := Subtype.ext hc.symm
       rw [hv_eq, LinearPMap.mkSpanSingleton'_apply, RingHom.id_apply, smul_eq_mul]
     rw [hfv, ← hc]
     rcases lt_trichotomy c 0 with hc_neg | rfl | hc_pos
@@ -790,7 +796,7 @@ theorem image_linearEquiv_lpMinkowskiSum [FiniteDimensional ℝ E]
     have hu : LinearMap.adjoint T.toLinearMap u = v := ext_inner_left ℝ fun x ↦ by
       simp [u, LinearMap.adjoint_inner_right]
     have hinner : ⟪T.symm y, v⟫ = ⟪y, u⟫ := by
-      rw [← hu, LinearMap.adjoint_inner_right, LinearEquiv.coe_coe, T.apply_symm_apply]
+      rw [← hu, LinearMap.adjoint_inner_right, LinearEquiv.coe_toLinearMap, T.apply_symm_apply]
     rw [hinner, ← hu, ← lpSupportFun_image_linearEquiv p T K L u]
     exact h u
 

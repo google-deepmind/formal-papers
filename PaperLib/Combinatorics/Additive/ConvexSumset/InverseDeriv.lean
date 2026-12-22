@@ -50,6 +50,11 @@ derivatives, and pigeonhole extraction of derivative-zero-free open subintervals
   `Real.exp_shiftDiff_invFunOn_deriv_zero_encard`,
   `Real.sq_shiftDiff_invFunOn_deriv_zero_encard_eq_top`: local derivative agreement, zero-free
   subinterval pigeonhole extraction, and exponential versus quadratic benchmarks.
+
+## References
+
+* Michalis Kokkinos, Oliver Roche-Newton, *Growth beyond exponent $3/2$ for convexity and
+  iterated sum sets*, arXiv:2609.15265 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

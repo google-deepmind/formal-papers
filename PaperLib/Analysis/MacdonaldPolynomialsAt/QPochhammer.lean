@@ -1,32 +1,29 @@
 module
 
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 /-!
 # Finite and Infinite q-Pochhammer Symbols and Macdonald Weight Factors
 
-This module develops the finite $q$-Pochhammer symbol $(a; q)_m = \prod_{k=0}^{m-1} (1 - a q^k)$
-over arbitrary commutative rings, the infinite $q$-Pochhammer symbol
+This module extends the finite $q$-Pochhammer symbol `TauCeti.qPochhammer` from
+`TauCeti.Algebra.Ring.QPochhammer.Basic` with star-ring, nonvanishing, and strict-positivity
+results, and develops the infinite $q$-Pochhammer symbol
 $(a; q)_\infty = (1 - a) \prod_{n=1}^\infty (1 - q^n a)$ over normed fields (bridging directly to
 the infinite products and Jacobi theta product `TauCeti.qTheta` from
-`TauCeti.Analysis.SpecialFunctions.QPochhammer`), and the bivariate Macdonald weight factor
-$\Delta_{q,t}(w) = (w; q)_\infty / (t w; q)_\infty$ that governs the Macdonald torus inner product
-and its Hall--Littlewood ($q = 0$), Schur ($t = q$), Jack ($t \to 1$), and $t = q^k$ polynomial
-truncations.
+`TauCeti.Analysis.SpecialFunctions.QPochhammer`), together with the bivariate Macdonald weight
+factor $\Delta_{q,t}(w) = (w; q)_\infty / (t w; q)_\infty$ that governs the Macdonald torus inner
+product and its Hall--Littlewood ($q = 0$), Schur ($t = q$), Jack ($t \to 1$), and $t = q^k$
+polynomial truncations.
 
 ## Main declarations
 
-* `TauCeti.qPochhammer`: the finite $q$-Pochhammer symbol
-  `qPochhammer a q m = ∏ k ∈ Finset.range m, (1 - a * q ^ k)` over a commutative ring.
-* `TauCeti.qPochhammer_succ_left`, `TauCeti.qPochhammer_add`: shift-factorization identities
-  $(a; q)_{m+1} = (1 - a)(a q; q)_m$ and $(a; q)_{m+n} = (a; q)_m (a q^m; q)_n$.
-* `TauCeti.map_qPochhammer`, `TauCeti.star_qPochhammer`: compatibility of `TauCeti.qPochhammer`
-  with ring homomorphisms and `StarRing` involutions.
-* `TauCeti.qPochhammer_eq_zero_iff`, `TauCeti.qPochhammer_ne_zero_iff`, `TauCeti.qPochhammer_pos`:
-  vanishing criterion over integral domains and strict positivity over strict ordered commutative
-  rings for $a < 1$ and $0 \le q \le 1$.
+* `TauCeti.qPochhammer_zero_right`, `TauCeti.star_qPochhammer`, `TauCeti.qPochhammer_ne_zero_iff`,
+  `TauCeti.qPochhammer_pos`: Hall--Littlewood branch formula, `StarRing` compatibility,
+  nonvanishing criterion over rings without zero divisors, and strict positivity over strict
+  ordered commutative rings for $a < 1$ (including $a < 0$) and $0 \le q \le 1$.
 * `TauCeti.qPochhammerInf`: the infinite $q$-Pochhammer symbol
-  `qPochhammerInf a q = (1 - a) * ∏' n : ℕ, (1 - q ^ (n + 1) * a)` over a normed field.
+  `qPochhammerInf a q = (1 - a) * ∏' n: ℕ, (1 - q ^ (n + 1) * a)` over a normed field.
 * `TauCeti.norm_qPochhammerInf_le`, `TauCeti.tendsto_qPochhammerInf_of_tendsto_zero`: exponential
   norm bound and convergence $(w(x); q)_\infty \to 1$ as $w(x) \to 0$ for fixed
   $\lVert q \rVert < 1$ without completeness assumptions.
@@ -57,21 +54,14 @@ truncations.
 
 ## Source correspondence
 
-* `\label{sec:qpochhammer_macdonald_factors}`: `TauCeti.qPochhammer`, `TauCeti.qPochhammerInf`,
-  `TauCeti.macdonaldFactor`.
-* `\label{def:finite_infinite_qpochhammer}`: `TauCeti.qPochhammer`, `TauCeti.qPochhammer_def`,
-  `TauCeti.qPochhammerInf`, `TauCeti.qPochhammerInf_def`, `TauCeti.macdonaldFactor`,
+* `TauCeti.qPochhammerInf`, `TauCeti.macdonaldFactor`.
+* `TauCeti.qPochhammerInf`, `TauCeti.qPochhammerInf_def`, `TauCeti.macdonaldFactor`,
   `TauCeti.macdonaldFactor_def`.
-* `\label{rem:qpochhammer_leading_factor}`: `TauCeti.qPochhammerInf_zero_left`,
+* `TauCeti.qPochhammerInf_zero_left`,
   `TauCeti.qPochhammerInf_zero_right`.
-* `\label{prop:qpochhammer_algebraic_specializations}`: `TauCeti.qPochhammer_zero`,
-  `TauCeti.qPochhammer_one`, `TauCeti.qPochhammer_succ`, `TauCeti.qPochhammer_succ_left`,
-  `TauCeti.qPochhammer_add`, `TauCeti.qPochhammer_zero_left`,
-  `TauCeti.qPochhammer_one_left_succ`, `TauCeti.qPochhammer_zero_right_succ`,
-  `TauCeti.qPochhammer_zero_right`, `TauCeti.qPochhammer_one_right`, `TauCeti.map_qPochhammer`,
-  `TauCeti.star_qPochhammer`, `TauCeti.qPochhammer_eq_zero_iff`,
+* `TauCeti.qPochhammer_zero_right`, `TauCeti.star_qPochhammer`,
   `TauCeti.qPochhammer_ne_zero_iff`, `TauCeti.qPochhammer_pos`.
-* `\label{thm:qpochhammer_analytic_convergence}`: `TauCeti.qPochhammerInf_zero_left`,
+* `TauCeti.qPochhammerInf_zero_left`,
   `TauCeti.qPochhammerInf_one_left`, `TauCeti.qPochhammerInf_zero_right`,
   `TauCeti.norm_qPochhammerInf_le`, `TauCeti.tendsto_qPochhammerInf_of_tendsto_zero`,
   `TauCeti.qPochhammerInf_ne_zero`, `TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one`,
@@ -79,7 +69,7 @@ truncations.
   `TauCeti.qPochhammerInf_eq_qPochhammer_mul`, `TauCeti.qTheta_eq_qPochhammerInf_mul`,
   `TauCeti.tendsto_qPochhammer`, `TauCeti.star_qPochhammerInf`,
   `TauCeti.differentiable_qPochhammerInf_left`, `TauCeti.continuous_qPochhammerInf_left`.
-* `\label{thm:macdonald_factor_specializations}`: `TauCeti.macdonaldFactor_zero_right`,
+* `TauCeti.macdonaldFactor_zero_right`,
   `TauCeti.macdonaldFactor_zero_mid`, `TauCeti.macdonaldFactor_zero_left`,
   `TauCeti.macdonaldFactor_one_right`, `TauCeti.macdonaldFactor_one_mid`,
   `TauCeti.macdonaldFactor_pow_eq_qPochhammer`,
@@ -88,102 +78,36 @@ truncations.
   `TauCeti.continuousOn_macdonaldFactor`, `TauCeti.tendsto_macdonaldFactor_one`,
   `TauCeti.macdonaldFactor_one_half_ne_zero`, `TauCeti.macdonaldFactor_one_half_one_eq_zero`,
   `TauCeti.exists_macdonaldFactor_ne_zero_and_eq_zero`.
+
+## References
+
+* Emad-Eldin AA Aly, Nadjib Bouzar, *Stationary underdispersed INAR(1) models based on the
+  backward approach*, arXiv:2103.10471 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 namespace TauCeti
 
-/-! ### Finite q-Pochhammer symbol -/
+/-! ### Finite q-Pochhammer symbol complements -/
 
 section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- The finite $q$-Pochhammer symbol $(a; q)_m = \prod_{k=0}^{m-1} (1 - a q^k)$ over a commutative
-ring `R`. -/
-def qPochhammer (a q : R) (m : ℕ) : R :=
-  ∏ k ∈ Finset.range m, (1 - a * q ^ k)
-
-/-- Explicit finite-product expansion of `qPochhammer a q m`. -/
-theorem qPochhammer_def (a q : R) (m : ℕ) :
-    qPochhammer a q m = ∏ k ∈ Finset.range m, (1 - a * q ^ k) :=
-  rfl
-
-/-- At length `0`, the finite $q$-Pochhammer symbol $(a; q)_0$ is `1`. -/
-@[simp, grind =]
-theorem qPochhammer_zero (a q : R) : qPochhammer a q 0 = 1 := by
-  simp [qPochhammer_def]
-
-/-- At length `1`, the finite $q$-Pochhammer symbol $(a; q)_1$ is `1 - a`. -/
-@[simp, grind =]
-theorem qPochhammer_one (a q : R) : qPochhammer a q 1 = 1 - a := by
-  simp [qPochhammer_def]
-
-/-- Rightward recurrence $(a; q)_{m+1} = (a; q)_m (1 - a q^m)$. -/
-theorem qPochhammer_succ (a q : R) (m : ℕ) :
-    qPochhammer a q (m + 1) = qPochhammer a q m * (1 - a * q ^ m) := by
-  rw [qPochhammer_def, qPochhammer_def, Finset.prod_range_succ]
-
-/-- Leftward shift recurrence $(a; q)_{m+1} = (1 - a) (a q; q)_m$. -/
-theorem qPochhammer_succ_left (a q : R) (m : ℕ) :
-    qPochhammer a q (m + 1) = (1 - a) * qPochhammer (a * q) q m := by
-  rw [qPochhammer_def, qPochhammer_def, Finset.prod_range_succ', pow_zero, mul_one, mul_comm]
-  congr 1
-  refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [pow_succ', ← mul_assoc]
-
-/-- Addition law $(a; q)_{m+n} = (a; q)_m (a q^m; q)_n$ for the finite $q$-Pochhammer symbol. -/
-theorem qPochhammer_add (a q : R) (m n : ℕ) :
-    qPochhammer a q (m + n) = qPochhammer a q m * qPochhammer (a * q ^ m) q n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← add_assoc, qPochhammer_succ, ih, qPochhammer_succ, mul_assoc, mul_assoc, pow_add]
-
-/-- Evaluating the finite $q$-Pochhammer symbol at $a = 0$ gives $(0; q)_m = 1$. -/
-@[simp, grind =]
-theorem qPochhammer_zero_left (q : R) (m : ℕ) : qPochhammer 0 q m = 1 := by
-  simp [qPochhammer_def]
-
-/-- Evaluating the finite $q$-Pochhammer symbol at $a = 1$ and positive length `m + 1` gives `0`. -/
-@[simp, grind =]
-theorem qPochhammer_one_left_succ (q : R) (m : ℕ) : qPochhammer 1 q (m + 1) = 0 := by
-  rw [qPochhammer_succ_left, sub_self, zero_mul]
-
-/-- Hall--Littlewood specialization $(a; 0)_{m+1} = 1 - a$ at $q = 0$ for positive length. -/
-@[simp, grind =]
-theorem qPochhammer_zero_right_succ (a : R) (m : ℕ) : qPochhammer a 0 (m + 1) = 1 - a := by
-  rw [qPochhammer_succ_left, mul_zero, qPochhammer_zero_left, mul_one]
-
 /-- Hall--Littlewood specialization $(a; 0)_m$ at $q = 0$ for arbitrary length `m : ℕ`. -/
 theorem qPochhammer_zero_right (a : R) (m : ℕ) :
     qPochhammer a 0 m = if m = 0 then 1 else 1 - a := by
-  cases m <;> simp
-
-/-- Classical limit specialization $(a; 1)_m = (1 - a)^m$ at $q = 1$. -/
-@[simp, grind =]
-theorem qPochhammer_one_right (a : R) (m : ℕ) : qPochhammer a 1 m = (1 - a) ^ m := by
-  simp [qPochhammer_def]
-
-/-- Ring homomorphisms commute with the finite $q$-Pochhammer symbol. -/
-theorem map_qPochhammer {S : Type*} [CommRing S] (f : R →+* S) (a q : R) (m : ℕ) :
-    f (qPochhammer a q m) = qPochhammer (f a) (f q) m := by
-  simp [qPochhammer_def]
+  cases m <;> simp [qPochhammer_base_zero_succ]
 
 /-- Star-ring involutions commute with the finite $q$-Pochhammer symbol on commutative rings. -/
 theorem star_qPochhammer [StarRing R] (a q : R) (m : ℕ) :
     star (qPochhammer a q m) = qPochhammer (star a) (star q) m :=
   map_qPochhammer (starRingEnd R) a q m
 
-/-- Over an integral domain, $(a; q)_m = 0$ if and only if $a q^k = 1$ for some $k < m$. -/
-theorem qPochhammer_eq_zero_iff [IsDomain R] {a q : R} {m : ℕ} :
-    qPochhammer a q m = 0 ↔ ∃ k < m, a * q ^ k = 1 := by
-  simp only [qPochhammer_def, Finset.prod_eq_zero_iff, Finset.mem_range, sub_eq_zero]
-  exact exists_congr fun k ↦ and_congr_right fun _ ↦ eq_comm
-
-/-- Over an integral domain, $(a; q)_m \ne 0$ if and only if $a q^k \ne 1$ for all $k < m$. -/
-theorem qPochhammer_ne_zero_iff [IsDomain R] {a q : R} {m : ℕ} :
+/-- Over a nontrivial commutative ring without zero divisors, $(a; q)_m \ne 0$ if and only if
+$a q^k \ne 1$ for all $k < m$. -/
+theorem qPochhammer_ne_zero_iff [NoZeroDivisors R] [Nontrivial R] {a q : R} {m : ℕ} :
     qPochhammer a q m ≠ 0 ↔ ∀ k < m, a * q ^ k ≠ 1 := by
   simp [qPochhammer_eq_zero_iff]
 

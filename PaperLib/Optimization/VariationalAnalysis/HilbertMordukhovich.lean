@@ -10,10 +10,14 @@ public import PaperLib.Optimization.VariationalAnalysis.MordukhovichSubdiff
 import PaperLib.Optimization.VariationalAnalysis.AsplundSumRule
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Hilbert-Space Mordukhovich Subdifferentials and Norm-Weak Graph Closedness
@@ -58,6 +62,12 @@ calculus, Lipschitz nonemptiness, and norm-weak sequential graph closedness:
   `VariationalAnalysis.nonempty_hilbertMordukhovichSubdiffReal_of_lipschitzOnWith`.
 - `VariationalAnalysis.mem_hilbertMordukhovichSubdiffReal_of_tendsto_norm_weak`,
   `VariationalAnalysis.mem_hilbertMordukhovichNormalCone_of_tendsto_norm_weak_convex`.
+
+## References
+
+* G. C. Bento, J. X. Cruz Neto, J. O. Lopes, B. S. Mordukhovich, P. R. Silva Filho, *A Refined
+  Proximal Algorithm for Nonconvex Multiobjective Optimization in Hilbert Spaces*,
+  arXiv:2403.09922 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1309,12 +1319,12 @@ theorem mem_hilbertMordukhovichSubdiffReal_of_tendsto_norm_weak {H : Type*}
   have hv_M : ∀ k n, v k n ∈ M := fun k n ↦
     ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using hv_norm k n,
       subset_closure (Submodule.subset_span ⟨Sum.inr (Sum.inl (k, n)), rfl⟩)⟩
-  obtain ⟨φ, _, hφ_inj⟩ := TauCeti.exists_seq_dual_injOn_of_isSeparable ℝ hM_sep
+  obtain ⟨φ, _, hφ_inj⟩ := hM_sep.exists_seq_dual_injOn ℝ
   let W := toWeakSpace ℝ H '' M
   have : CompactSpace W := isCompact_iff_compactSpace.mp hM_compact
-  let Φ : W → (ℕ → ℝ) := fun z i ↦ φ i ((toWeakSpace ℝ H).symm z.1)
+  let Φ : W → (ℕ → ℝ) := fun z i ↦ φ i ((toWeakSpace ℝ H).symm z.val)
   have hΦ_cont : Continuous Φ := continuous_pi fun i ↦
-    (WeakBilin.eval_continuous (topDualPairing ℝ H).flip (φ i)).comp continuous_subtype_val
+    (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) (φ i)).comp continuous_subtypeVal
   have hΦ_emb : Topology.IsClosedEmbedding Φ := hΦ_cont.isClosedEmbedding <| by
     rintro ⟨_, x₁, hx₁, rfl⟩ ⟨_, x₂, hx₂, rfl⟩ h_eq
     exact Subtype.ext (congrArg (toWeakSpace ℝ H)
@@ -1353,7 +1363,7 @@ theorem mem_hilbertMordukhovichSubdiffReal_of_tendsto_norm_weak {H : Type*}
   exact mem_hilbertMordukhovichSubdiffReal_iff.2
     ⟨fun k ↦ u k (N k), fun k ↦ v k (N k), fun k ↦ hv_mem k (N k),
       tendsto_of_dist_lt_inv_succ hNu hx', tendsto_of_dist_lt_inv_succ hNfu hfx',
-      (continuous_subtype_val.tendsto _).comp zW_lim⟩
+      (continuous_subtypeVal.tendsto _).comp zW_lim⟩
 
 /-- **Norm-weak sequential closed graph theorem for `hilbertMordukhovichNormalCone` on closed
 convex sets**. -/

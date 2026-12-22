@@ -171,7 +171,7 @@ theorem twistorSection_eq_twistorEndo (H : SmoothHypercomplexStructure I M)
 almost complex structure on `M`. -/
 @[expose] def twistorStructure (H : SmoothHypercomplexStructure I M)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) : SmoothAlmostComplexStructure I M where
-  toEndomorphism := H.twistorSection a.1
+  toEndomorphism := H.twistorSection a.val
   square_neg x := ContinuousLinearMap.ext fun v ↦ by
     simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, neg_apply,
       ContinuousLinearMap.id_apply, H.twistorSection_eq_twistorEndo]
@@ -179,12 +179,12 @@ almost complex structure on `M`. -/
 
 @[simp] theorem twistorStructure_toEndomorphism (H : SmoothHypercomplexStructure I M)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    (H.twistorStructure a).toEndomorphism = H.twistorSection a.1 := rfl
+    (H.twistorStructure a).toEndomorphism = H.twistorSection a.val := rfl
 
 theorem twistorStructure_apply (H : SmoothHypercomplexStructure I M)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (x : M) (v : TangentSpace I x) :
     H.twistorStructure a x v =
-      a.1 0 • H.structI x v + a.1 1 • H.structJ x v + a.1 2 • H.structK x v := rfl
+      a.val 0 • H.structI x v + a.val 1 • H.structJ x v + a.val 2 • H.structK x v := rfl
 
 @[simp] theorem twistorStructure_almostComplexStructureAt (H : SmoothHypercomplexStructure I M)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (x : M) :
@@ -192,7 +192,7 @@ theorem twistorStructure_apply (H : SmoothHypercomplexStructure I M)
   ext v
   rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
     LinearHypercomplexStructure.twistorAlmostComplex_apply]
-  exact H.twistorSection_eq_twistorEndo a.1 x v
+  exact H.twistorSection_eq_twistorEndo a.val x v
 end Basic
 
 section FiniteDimensional
@@ -315,8 +315,8 @@ theorem IsHyperkahler.cycle {H : SmoothHypercomplexStructure I M} (hHK : H.IsHyp
 theorem IsHyperhermitian.fundamentalTwoForm_twistorStructure
     {H : SmoothHypercomplexStructure I M} (hH : H.IsHyperhermitian)
     (a : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    (H.twistorStructure a).fundamentalTwoForm = a.1 0 • H.structI.fundamentalTwoForm +
-      a.1 1 • H.structJ.fundamentalTwoForm + a.1 2 • H.structK.fundamentalTwoForm :=
+    (H.twistorStructure a).fundamentalTwoForm = a.val 0 • H.structI.fundamentalTwoForm +
+      a.val 1 • H.structJ.fundamentalTwoForm + a.val 2 • H.structK.fundamentalTwoForm :=
   SmoothBundleForm.ext_eval₂ fun x u v ↦ by
     rw [(hH.isRiemannianHermitian_twistorStructure a).fundamentalTwoForm_eval₂_eq,
       twistorStructure_apply, inner_add_left, inner_add_left, real_inner_smul_left,
@@ -335,10 +335,10 @@ theorem IsHyperhermitian.mextDeriv_nijenhuis_vectorField
     {H : SmoothHypercomplexStructure I M} (hH : H.IsHyperhermitian)
     {V W U : Π y : M, TangentSpace I y} {x : M}
     (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) (hU : MDiffAt (T% U) x) :
-    mextDeriv H.structJ.fundamentalTwoForm.1 x ![V x, W x, U x] -
-        mextDeriv H.structJ.fundamentalTwoForm.1 x ![H.structI x (V x), H.structI x (W x), U x] -
-        mextDeriv H.structK.fundamentalTwoForm.1 x ![H.structI x (V x), W x, U x] -
-        mextDeriv H.structK.fundamentalTwoForm.1 x ![V x, H.structI x (W x), U x] =
+    mextDeriv H.structJ.fundamentalTwoForm.val x ![V x, W x, U x] -
+        mextDeriv H.structJ.fundamentalTwoForm.val x ![H.structI x (V x), H.structI x (W x), U x] -
+        mextDeriv H.structK.fundamentalTwoForm.val x ![H.structI x (V x), W x, U x] -
+        mextDeriv H.structK.fundamentalTwoForm.val x ![V x, H.structI x (W x), U x] =
       ⟪H.structJ x (H.structI.nijenhuis x (V x) (W x)), U x⟫ := by
   let IV : Π y : M, TangentSpace I y := fun y ↦ H.structI y (V y)
   let IW : Π y : M, TangentSpace I y := fun y ↦ H.structI y (W y)
@@ -349,11 +349,11 @@ theorem IsHyperhermitian.mextDeriv_nijenhuis_vectorField
   have hd3 := mextDeriv_apply_two (H.structK.fundamentalTwoForm.mdifferentiableAt x) hIV hW hU
   have hd4 := mextDeriv_apply_two (H.structK.fundamentalTwoForm.mdifferentiableAt x) hV hIW hU
   have heJ (A B : Π y : M, TangentSpace I y) :
-      (fun y ↦ H.structJ.fundamentalTwoForm.1 y ![A y, B y]) = fun y ↦ ⟪H.structJ y (A y), B y⟫ :=
+      (fun y ↦ H.structJ.fundamentalTwoForm.val y ![A y, B y]) = fun y ↦ ⟪H.structJ y (A y), B y⟫ :=
     funext fun y ↦ (SmoothBundleForm.eval₂_apply _ y (A y) (B y)).symm.trans
       (hH.2.1.fundamentalTwoForm_eval₂_eq y (A y) (B y))
   have heK (A B : Π y : M, TangentSpace I y) :
-      (fun y ↦ H.structK.fundamentalTwoForm.1 y ![A y, B y]) = fun y ↦ ⟪H.structK y (A y), B y⟫ :=
+      (fun y ↦ H.structK.fundamentalTwoForm.val y ![A y, B y]) = fun y ↦ ⟪H.structK y (A y), B y⟫ :=
     funext fun y ↦ (SmoothBundleForm.eval₂_apply _ y (A y) (B y)).symm.trans
       (hH.2.2.fundamentalTwoForm_eval₂_eq y (A y) (B y))
   rw [heJ, heJ, heJ, ← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
@@ -412,10 +412,10 @@ theorem IsHyperhermitian.mextDeriv_nijenhuis_vectorField
       (H.structJ.toEndomorphism x).map_sub a b
     rw [hmap, hmap, hmap, H.structJ_apply_structI, H.structJ_apply_structI, inner_sub_left,
       inner_sub_left, inner_sub_left, inner_neg_left, inner_neg_left]; ring
-  change mextDeriv H.structJ.fundamentalTwoForm.1 x ![V x, W x, U x] -
-    mextDeriv H.structJ.fundamentalTwoForm.1 x ![IV x, IW x, U x] -
-    mextDeriv H.structK.fundamentalTwoForm.1 x ![IV x, W x, U x] -
-    mextDeriv H.structK.fundamentalTwoForm.1 x ![V x, IW x, U x] = _
+  change mextDeriv H.structJ.fundamentalTwoForm.val x ![V x, W x, U x] -
+    mextDeriv H.structJ.fundamentalTwoForm.val x ![IV x, IW x, U x] -
+    mextDeriv H.structK.fundamentalTwoForm.val x ![IV x, W x, U x] -
+    mextDeriv H.structK.fundamentalTwoForm.val x ![V x, IW x, U x] = _
   linarith
 
 /-- **Hitchin's exterior-derivative Nijenhuis formula** (pointwise tangent-vector form):
@@ -424,10 +424,10 @@ theorem IsHyperhermitian.mextDeriv_nijenhuis_vectorField
 theorem IsHyperhermitian.mextDeriv_nijenhuis_identity
     {H : SmoothHypercomplexStructure I M} (hH : H.IsHyperhermitian)
     (x : M) (v w u : TangentSpace I x) :
-    mextDeriv H.structJ.fundamentalTwoForm.1 x ![v, w, u] -
-        mextDeriv H.structJ.fundamentalTwoForm.1 x ![H.structI x v, H.structI x w, u] -
-        mextDeriv H.structK.fundamentalTwoForm.1 x ![H.structI x v, w, u] -
-        mextDeriv H.structK.fundamentalTwoForm.1 x ![v, H.structI x w, u] =
+    mextDeriv H.structJ.fundamentalTwoForm.val x ![v, w, u] -
+        mextDeriv H.structJ.fundamentalTwoForm.val x ![H.structI x v, H.structI x w, u] -
+        mextDeriv H.structK.fundamentalTwoForm.val x ![H.structI x v, w, u] -
+        mextDeriv H.structK.fundamentalTwoForm.val x ![v, H.structI x w, u] =
       ⟪H.structJ x (H.structI.nijenhuis x v w), u⟫ := by
   simpa only [extend_apply_self] using hH.mextDeriv_nijenhuis_vectorField
     (mdifferentiableAt_extend I E v) (mdifferentiableAt_extend I E w)
@@ -441,7 +441,7 @@ theorem IsHyperhermitian.nijenhuis_structI_eq_zero_of_isClosed
   ext x v w
   have hid := hH.mextDeriv_nijenhuis_identity x v w (H.structJ x (H.structI.nijenhuis x v w))
   rw [(SmoothForm.isClosed_def _).mp hJ, (SmoothForm.isClosed_def _).mp hK] at hid
-  simp only [Pi.zero_apply, ContinuousAlternatingMap.coe_zero, sub_zero,
+  simp only [Pi.zero_apply, FunLike.coe_zero, sub_zero,
     real_inner_self_eq_norm_sq] at hid
   have h0 : H.structJ x (H.structI.nijenhuis x v w) = 0 :=
     norm_eq_zero.mp (sq_eq_zero_iff.mp hid.symm)
@@ -500,27 +500,28 @@ theorem IsHyperkahler.isKahlerStructure_twistorStructure
     simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, hd0, zero_smul,
       add_zero, hA0, smul_zero] at happ
     exact happ
-  have h01m := (a.1 0 • H.structI.toEndomorphism +
-    a.1 1 • H.structJ.toEndomorphism).contMDiff.mdifferentiableAt (x := x) (by simp)
+  have h01m := (a.val 0 • H.structI.toEndomorphism +
+    a.val 1 • H.structJ.toEndomorphism).contMDiff.mdifferentiableAt (x := x) (by simp)
   have hsec : (⇑(H.twistorStructure a).toEndomorphism :
       Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y) =
-      ⇑(a.1 0 • H.structI.toEndomorphism + a.1 1 • H.structJ.toEndomorphism) +
-        (fun _ : M ↦ a.1 2) • ⇑H.structK.toEndomorphism := by ext y w; rfl
-  have hsec01 : (⇑(a.1 0 • H.structI.toEndomorphism + a.1 1 • H.structJ.toEndomorphism) :
+      ⇑(a.val 0 • H.structI.toEndomorphism + a.val 1 • H.structJ.toEndomorphism) +
+        (fun _ : M ↦ a.val 2) • ⇑H.structK.toEndomorphism := by ext y w; rfl
+  have hsec01 : (⇑(a.val 0 • H.structI.toEndomorphism + a.val 1 • H.structJ.toEndomorphism) :
       Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y) =
-      (fun _ : M ↦ a.1 0) • ⇑H.structI.toEndomorphism +
-        (fun _ : M ↦ a.1 1) • ⇑H.structJ.toEndomorphism := by ext y w; rfl
+      (fun _ : M ↦ a.val 0) • ⇑H.structI.toEndomorphism +
+        (fun _ : M ↦ a.val 1) • ⇑H.structJ.toEndomorphism := by ext y w; rfl
   have happ1 := congrArg (fun L :
       TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x ↦ L u v)
-    ((cov.hom cov).isCovariantDerivativeOnUniv.add h01m ((hc (a.1 2)).smul_section hKm))
+    ((cov.hom cov).isCovariantDerivativeOnUniv.add h01m ((hc (a.val 2)).smul_section hKm))
   have happ2 := congrArg (fun L :
       TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x ↦ L u v)
     ((cov.hom cov).isCovariantDerivativeOnUniv.add
-      ((hc (a.1 0)).smul_section hIm) ((hc (a.1 1)).smul_section hJm))
+      ((hc (a.val 0)).smul_section hIm) ((hc (a.val 1)).smul_section hJm))
   simp only [add_apply] at happ1 happ2
   change ((cov.hom cov) ⇑(H.twistorStructure a).toEndomorphism x u) v = 0
-  rw [hsec, happ1, hsec01, happ2, hsmul (a.1 0) hIm (hHK.1.2 x u v),
-    hsmul (a.1 1) hJm (hHK.2.1.2 x u v), hsmul (a.1 2) hKm (hHK.2.2.2 x u v), add_zero, add_zero]
+  rw [hsec, happ1, hsec01, happ2, hsmul (a.val 0) hIm (hHK.1.2 x u v),
+    hsmul (a.val 1) hJm (hHK.2.1.2 x u v), hsmul (a.val 2) hKm
+        (hHK.2.2.2 x u v), add_zero, add_zero]
 
 /-- Every twistor almost complex structure on a hyperkähler manifold has vanishing Nijenhuis
 tensor. -/
@@ -554,15 +555,8 @@ normed space `V` has vanishing Nijenhuis tensor. -/
 @[simp] theorem AlmostComplexStructure.nijenhuis_constSmooth_hyperkahler {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     (Jc : AlmostComplexStructure V) (x : V) :
-    Jc.constSmooth.nijenhuis x = 0 := by
-  have hsq (v : V) : LinearMap.toContinuousLinearMap Jc.toLinearMap
-      (LinearMap.toContinuousLinearMap Jc.toLinearMap v) = -v := Jc.apply_apply v
-  have heq : Jc.constSmooth =
-      SmoothAlmostComplexStructure.const (LinearMap.toContinuousLinearMap Jc.toLinearMap) hsq := by
-    ext y v
-    exact (Jc.constSmooth_apply y (NormedSpace.fromTangentSpace y v)).trans
-      (SmoothAlmostComplexStructure.const_apply _ hsq y (NormedSpace.fromTangentSpace y v)).symm
-  rw [heq, SmoothAlmostComplexStructure.nijenhuis_const]; rfl
+    Jc.constSmooth.nijenhuis x = 0 :=
+  congrFun Jc.nijenhuis_constSmooth x
 
 /-- A linear hypercomplex structure on a finite-dimensional real normed space `V` induces a
 constant `SmoothHypercomplexStructure` on `V`. -/
@@ -589,9 +583,8 @@ constant `SmoothHypercomplexStructure` on `V`. -/
 theorem LinearHypercomplexStructure.isIntegrable_constSmooth {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] (H : LinearHypercomplexStructure V) :
     H.constSmooth.IsIntegrable :=
-  ⟨funext H.structI.nijenhuis_constSmooth_hyperkahler,
-    funext H.structJ.nijenhuis_constSmooth_hyperkahler,
-    funext H.structK.nijenhuis_constSmooth_hyperkahler⟩
+  ⟨H.structI.nijenhuis_constSmooth, H.structJ.nijenhuis_constSmooth,
+    H.structK.nijenhuis_constSmooth⟩
 
 /-- On a finite-dimensional real inner product space `V` with its standard metric, a hyperhermitian
 constant `LinearHypercomplexStructure` is hyperkähler (`IsHyperkahler`). -/
@@ -767,9 +760,9 @@ theorem not_isHyperkahler_conformalQuatHypercomplex :
   have hd := mextDeriv_apply_two (ψ.mdifferentiableAt (1 : ℍ))
     (hC 1) (hC ⟨0, 0, 1, 0⟩) (hC ⟨0, 0, 0, 1⟩)
   have hbr (a b : ℍ) : mlieBracket 𝓘(ℝ, ℍ) (C a) (C b) 1 = 0 := mlieBracket_const_model_space a b 1
-  have hz (u : TangentSpace 𝓘(ℝ, ℍ) (1 : ℍ)) : ψ.1 1 ![0, u] = 0 :=
+  have hz (u : TangentSpace 𝓘(ℝ, ℍ) (1 : ℍ)) : ψ.val 1 ![0, u] = 0 :=
     (SmoothBundleForm.eval₂_apply ψ 1 0 u).symm.trans (SmoothBundleForm.eval₂_zero_left ψ 1 u)
-  rw [(SmoothForm.isClosed_def ψ).mp hpull_closed, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+  rw [(SmoothForm.isClosed_def ψ).mp hpull_closed, Pi.zero_apply, FunLike.coe_zero,
     Pi.zero_apply, hbr, hbr, hbr, hz, hz, hz] at hd
   have hω (a b : ℍ) : quatHypercomplex.fundamentalForm (WithLp.toLp 2 ![1, 0, 0]) a b =
       ⟪(⟨0, 1, 0, 0⟩ : ℍ) * a, b⟫ := by simp
@@ -780,14 +773,14 @@ theorem not_isHyperkahler_conformalQuatHypercomplex :
     rw [mul_one, Quaternion.inner_def]; norm_num
   have hij0 : ⟪(⟨0, 1, 0, 0⟩ : ℍ) * (1 : ℍ), (⟨0, 0, 1, 0⟩ : ℍ)⟫ = 0 := by
     rw [mul_one, Quaternion.inner_def]; norm_num
-  have he1 : (fun y : ℍ ↦ ψ.1 y ![C ⟨0, 0, 1, 0⟩ y, C ⟨0, 0, 0, 1⟩ y]) =
+  have he1 : (fun y : ℍ ↦ ψ.val y ![C ⟨0, 0, 1, 0⟩ y, C ⟨0, 0, 0, 1⟩ y]) =
       fun q : ℍ ↦ 1 + ‖q‖ ^ 2 := funext fun q ↦ by
     rw [← SmoothBundleForm.eval₂_apply, hψ, ContinuousLinearEquiv.apply_symm_apply,
       ContinuousLinearEquiv.apply_symm_apply, hω, hij, mul_one]
-  have he2 : (fun y : ℍ ↦ ψ.1 y ![C 1 y, C ⟨0, 0, 0, 1⟩ y]) = fun _ ↦ 0 := funext fun q ↦ by
+  have he2 : (fun y : ℍ ↦ ψ.val y ![C 1 y, C ⟨0, 0, 0, 1⟩ y]) = fun _ ↦ 0 := funext fun q ↦ by
     rw [← SmoothBundleForm.eval₂_apply, hψ, ContinuousLinearEquiv.apply_symm_apply,
       ContinuousLinearEquiv.apply_symm_apply, hω, hik, mul_zero]
-  have he3 : (fun y : ℍ ↦ ψ.1 y ![C 1 y, C ⟨0, 0, 1, 0⟩ y]) = fun _ ↦ 0 := funext fun q ↦ by
+  have he3 : (fun y : ℍ ↦ ψ.val y ![C 1 y, C ⟨0, 0, 1, 0⟩ y]) = fun _ ↦ 0 := funext fun q ↦ by
     rw [← SmoothBundleForm.eval₂_apply, hψ, ContinuousLinearEquiv.apply_symm_apply,
       ContinuousLinearEquiv.apply_symm_apply, hω, hij0, mul_zero]
   rw [he1, he2, he3] at hd

@@ -35,6 +35,11 @@ divisor-sum convolution identities:
 - `Nat.sum_divisors_mul_eq_prod_mul_sum_sieveDualDensity`,
   `Nat.sum_divisors_mul_mul_eq_prod_mul_prod_mul_sum_sieveDualDensity`,
   `Nat.sum_coprime_divisors_mul_eq_prod_mul_sum_sieveDualDensity`
+
+## References
+
+* John B. Friedlander, *A weaker but simpler sieve inequality*, arXiv:2607.05707 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

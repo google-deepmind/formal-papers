@@ -104,6 +104,9 @@ under standard Lean axioms:
   Applications 20, Cambridge University Press, 1996, doi:10.1017/cbo9780511525926.
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland,
   1977, ISBN 0-444-85193-3, doi:10.1016/s0924-6509(08)x7030-8.
+* Shuo Sun, Wenwen Chen, Chao Liu, Yaozong Zhang, Xiaoqiang Wang, *Constructions of LCPs and LCD
+  codes from twisted Reed-Solomon codes*, arXiv:2609.16921 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -294,11 +297,11 @@ theorem isMDS_iff_forall_submatrix_det_ne_zero {F : Type*} [Field F] [DecidableE
   · intro hcol e he
     have hs : (Set.range e).ncard = k := by
       simpa using Set.ncard_range_of_injective he
-    have hli_s : LinearIndependent F (fun x : Set.range e ↦ G.col x.1) :=
+    have hli_s : LinearIndependent F (fun x : Set.range e ↦ G.col x.val) :=
       (hcol (Set.range e) hs).linearIndependent
     have hli_e : LinearIndependent F (G.submatrix id e).col := by
       have hcol_eq : (G.submatrix id e).col =
-          (fun x : Set.range e ↦ G.col x.1) ∘ Equiv.ofInjective e he := by
+          (fun x : Set.range e ↦ G.col x.val) ∘ Equiv.ofInjective e he := by
         ext u r
         rfl
       rw [hcol_eq]
@@ -317,7 +320,7 @@ theorem isMDS_iff_forall_submatrix_det_ne_zero {F : Type*} [Field F] [DecidableE
       rw [Matrix.linearIndependent_col_iff_isUnit, Matrix.isUnit_iff_isUnit_det,
         isUnit_iff_ne_zero]
       exact hdet e he
-    have hcol_eq : (fun x : s ↦ G.col x.1) = (G.submatrix id e).col ∘ e₀.symm := by
+    have hcol_eq : (fun x : s ↦ G.col x.val) = (G.submatrix id e).col ∘ e₀.symm := by
       ext x r
       simp [e]
     rw [LinearIndepOn, hcol_eq]
@@ -383,14 +386,14 @@ theorem isMDS_trsCode_of_finiteSubfieldChain {F : Type*} [Field F] [Finite F] [D
   have hα : Function.Injective α :=
     Subtype.val_injective.comp
       ((Fintype.equivFin (K 0)).symm.injective.comp (Fin.castLE_injective hnK'))
-  have hαK : ∀ i, α i ∈ K 0 := fun i ↦ ((Fintype.equivFin (K 0)).symm (Fin.castLE hnK' i)).2
-  let t : Fin (m + 1) → ℕ := fun j ↦ j.1 + 1
+  have hαK : ∀ i, α i ∈ K 0 := fun i ↦ ((Fintype.equivFin (K 0)).symm (Fin.castLE hnK' i)).property
+  let t : Fin (m + 1) → ℕ := fun j ↦ j.val + 1
   have ht_inj : Function.Injective t := fun a b hab ↦ Fin.ext (by dsimp only [t] at hab; omega)
   have ht_bounds : ∀ j : Fin (m + 1), 1 ≤ t j ∧ t j ≤ n - k := fun j ↦ by
     have hj := j.isLt
     dsimp only [t]
     exact ⟨by omega, by omega⟩
-  let h : Fin (m + 1) → ℕ := fun j ↦ j.1
+  let h : Fin (m + 1) → ℕ := fun j ↦ j.val
   have hh_inj : Function.Injective h := Fin.val_injective
   have hh_lt : ∀ j : Fin (m + 1), h j < k := fun j ↦ by
     have hj := j.isLt
@@ -446,7 +449,7 @@ private noncomputable def subgroupEquiv {F : Type*} [Field F] {n : ℕ} {α : Fi
           rwa [hu_eq]⟩)
     ⟨fun i j hij ↦ hα (by simpa using congrArg (fun g : G ↦ ((g : Fˣ) : F)) hij),
      fun g ↦ by
-       have hg : ((g : Fˣ) : F) ∈ Set.range α := hαG.symm ▸ ⟨g.1, g.2, rfl⟩
+       have hg : ((g : Fˣ) : F) ∈ Set.range α := hαG.symm ▸ ⟨g.val, g.property, rfl⟩
        obtain ⟨i, hi⟩ := hg
        exact ⟨i, Subtype.ext (Units.ext hi)⟩⟩
 
@@ -716,12 +719,12 @@ theorem euclideanDual_trsCode_of_subgroup {F : Type*} [Field F] {n k ℓ : ℕ} 
         have htj := ht_bounds j
         have hs_lt : (s : ℕ) < n - k := s.isLt
         have hsum1 : ∑ i : Fin n, (u i : F) * α i ^ h j * α i ^ (s : ℕ) = 0 := by
-          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := h j) (b := s.1)
+          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := h j) (b := s.val)
             (by omega) (by omega)
           rw [hsum_eq, ite_eq_right_iff]
           intro hbad; omega
         have hsum2 : ∑ i : Fin n, (u i : F) * α i ^ (k - 1 + t j) * α i ^ (s : ℕ) = 0 := by
-          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := k - 1 + t j) (b := s.1)
+          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := k - 1 + t j) (b := s.val)
             (by omega) (by omega)
           rw [hsum_eq, ite_eq_right_iff]
           intro hbad
@@ -749,12 +752,12 @@ theorem euclideanDual_trsCode_of_subgroup {F : Type*} [Field F] {n k ℓ : ℕ} 
         have htm := ht_bounds m
         have hr_lt : (r : ℕ) < k := r.isLt
         have hsum1 : ∑ i : Fin n, (u i : F) * α i ^ (r : ℕ) * α i ^ (n - k - t m) = 0 := by
-          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := r.1) (b := n - k - t m)
+          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := r.val) (b := n - k - t m)
             (by omega) (by omega)
           rw [hsum_eq, ite_eq_right_iff]
           intro hbad; omega
         have hsum2 : ∑ i : Fin n, (u i : F) * α i ^ (r : ℕ) * α i ^ (n - 1 - h m) = 0 := by
-          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := r.1) (b := n - 1 - h m)
+          have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := r.val) (b := n - 1 - h m)
             (by omega) (by omega)
           rw [hsum_eq, ite_eq_right_iff]
           intro hbad
@@ -769,7 +772,7 @@ theorem euclideanDual_trsCode_of_subgroup {F : Type*} [Field F] {n k ℓ : ℕ} 
         simp_rw [hterm]
         have hr_lt : (r : ℕ) < k := r.isLt
         have hs_lt : (s : ℕ) < n - k := s.isLt
-        have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := r.1) (b := s.1)
+        have hsum_eq := sum_trsDualMultiplier_mul_pow_eq hα hG (a := r.val) (b := s.val)
           (by omega) (by omega)
         dsimp only [u] at hsum_eq ⊢
         rw [hsum_eq, ite_eq_right_iff]
@@ -788,16 +791,16 @@ def trsSubgroupParityCheckMatrix {F : Type*} [Field F] (n k : ℕ) (α : Fin n �
     (hn0 : (n : F) ≠ 0) (t : Fin k → ℕ) (η : Fin k → Fˣ) :
     Matrix (Fin (n - k)) (Fin n) F :=
   Matrix.of fun m : Fin (n - k) ↦ fun j : Fin n ↦
-    (↑(Units.mk0 (n : F) hn0)⁻¹ : F) * (α j ^ (m.1 + 1) -
-      ∑ i : Fin k, if n - k - t i = m.1 then (η i : F) * α j ^ ((n - i.1) % n) else 0)
+    (↑(Units.mk0 (n : F) hn0)⁻¹ : F) * (α j ^ (m.val + 1) -
+      ∑ i : Fin k, if n - k - t i = m.val then (η i : F) * α j ^ ((n - i.val) % n) else 0)
 
 /-- Constructor equation for `trsSubgroupParityCheckMatrix`. -/
 theorem trsSubgroupParityCheckMatrix_def {F : Type*} [Field F] (n k : ℕ) (α : Fin n → F)
     (hn0 : (n : F) ≠ 0) (t : Fin k → ℕ) (η : Fin k → Fˣ) :
     trsSubgroupParityCheckMatrix n k α hn0 t η =
       Matrix.of fun m : Fin (n - k) ↦ fun j : Fin n ↦
-        (↑(Units.mk0 (n : F) hn0)⁻¹ : F) * (α j ^ (m.1 + 1) -
-          ∑ i : Fin k, if n - k - t i = m.1 then (η i : F) * α j ^ ((n - i.1) % n) else 0) :=
+        (↑(Units.mk0 (n : F) hn0)⁻¹ : F) * (α j ^ (m.val + 1) -
+          ∑ i : Fin k, if n - k - t i = m.val then (η i : F) * α j ^ ((n - i.val) % n) else 0) :=
   (rfl)
 
 /-- Entry formula for `trsSubgroupParityCheckMatrix`. -/
@@ -805,32 +808,33 @@ theorem trsSubgroupParityCheckMatrix_def {F : Type*} [Field F] (n k : ℕ) (α :
 theorem trsSubgroupParityCheckMatrix_apply {F : Type*} [Field F] (n k : ℕ) (α : Fin n → F)
     (hn0 : (n : F) ≠ 0) (t : Fin k → ℕ) (η : Fin k → Fˣ) (m : Fin (n - k)) (j : Fin n) :
     trsSubgroupParityCheckMatrix n k α hn0 t η m j =
-      ((n : F))⁻¹ * (α j ^ (m.1 + 1) -
-        ∑ i : Fin k, if n - k - t i = m.1 then (η i : F) * α j ^ ((n - i.1) % n) else 0) := by
+      ((n : F))⁻¹ * (α j ^ (m.val + 1) -
+        ∑ i : Fin k, if n - k - t i = m.val then (η i : F) * α j ^ ((n - i.val) % n) else 0) := by
   simp [trsSubgroupParityCheckMatrix_def]
 
 /-- Sparse `(n - k) × n` Vandermonde coefficient matrix for `trsSubgroupParityCheckMatrix`. -/
 def trsSubgroupParityCheckCoeffMatrix {F : Type*} [Field F] (n k : ℕ)
     (t : Fin k → ℕ) (η : Fin k → Fˣ) : Matrix (Fin (n - k)) (Fin n) F :=
   Matrix.of fun m : Fin (n - k) ↦ fun e : Fin n ↦
-    (if m.1 + 1 = e.1 then (1 : F) else 0) -
-      ∑ i : Fin k, if n - k - t i = m.1 ∧ (n - i.1) % n = e.1 then (η i : F) else 0
+    (if m.val + 1 = e.val then (1 : F) else 0) -
+      ∑ i : Fin k, if n - k - t i = m.val ∧ (n - i.val) % n = e.val then (η i : F) else 0
 
 /-- Constructor equation for `trsSubgroupParityCheckCoeffMatrix`. -/
 theorem trsSubgroupParityCheckCoeffMatrix_def {F : Type*} [Field F] (n k : ℕ)
     (t : Fin k → ℕ) (η : Fin k → Fˣ) :
     trsSubgroupParityCheckCoeffMatrix n k t η =
       Matrix.of fun m : Fin (n - k) ↦ fun e : Fin n ↦
-        (if m.1 + 1 = e.1 then (1 : F) else 0) -
-          ∑ i : Fin k, if n - k - t i = m.1 ∧ (n - i.1) % n = e.1 then (η i : F) else 0 := (rfl)
+        (if m.val + 1 = e.val then (1 : F) else 0) -
+          ∑ i : Fin k, if n - k - t i = m.val ∧ (n - i.val) % n = e.val then (η i : F) else 0 :=
+              (rfl)
 
 /-- Entry formula for `trsSubgroupParityCheckCoeffMatrix`. -/
 @[simp, grind =]
 theorem trsSubgroupParityCheckCoeffMatrix_apply {F : Type*} [Field F] (n k : ℕ)
     (t : Fin k → ℕ) (η : Fin k → Fˣ) (m : Fin (n - k)) (e : Fin n) :
     trsSubgroupParityCheckCoeffMatrix n k t η m e =
-      (if m.1 + 1 = e.1 then (1 : F) else 0) -
-        ∑ i : Fin k, if n - k - t i = m.1 ∧ (n - i.1) % n = e.1 then (η i : F) else 0 := (rfl)
+      (if m.val + 1 = e.val then (1 : F) else 0) -
+        ∑ i : Fin k, if n - k - t i = m.val ∧ (n - i.val) % n = e.val then (η i : F) else 0 := (rfl)
 
 /-- Factorization of `trsSubgroupParityCheckMatrix` through the square Vandermonde matrix
 `grsVandermonde α 1 n` via `trsSubgroupParityCheckCoeffMatrix`. -/
@@ -841,9 +845,9 @@ theorem trsSubgroupParityCheckMatrix_eq_smul_coeffMatrix_mul_vandermonde {F : Ty
       ((n : F)⁻¹ • trsSubgroupParityCheckCoeffMatrix n k t η) * grsVandermonde α 1 n := by
   ext m j
   rw [trsSubgroupParityCheckMatrix_apply, Matrix.mul_apply]
-  have hm_lt : m.1 < n - k := m.isLt
+  have hm_lt : m.val < n - k := m.isLt
   have hn_pos : 0 < n := by omega
-  let e₀ : Fin n := ⟨m.1 + 1, by omega⟩
+  let e₀ : Fin n := ⟨m.val + 1, by omega⟩
   simp only [Matrix.smul_apply, trsSubgroupParityCheckCoeffMatrix_apply, grsVandermonde_apply,
     Pi.one_apply, Units.val_one, one_mul, smul_eq_mul, mul_assoc, ← Finset.mul_sum, sub_mul,
     Finset.sum_sub_distrib]
@@ -851,18 +855,18 @@ theorem trsSubgroupParityCheckMatrix_eq_smul_coeffMatrix_mul_vandermonde {F : Ty
   · rw [Finset.sum_eq_single e₀]
     · simp [e₀]
     · intro e _ hne
-      have hne' : m.1 + 1 ≠ e.1 := fun heq ↦ hne (Fin.ext heq.symm)
+      have hne' : m.val + 1 ≠ e.val := fun heq ↦ hne (Fin.ext heq.symm)
       simp [hne']
     · intro hmem
       exact absurd (Finset.mem_univ e₀) hmem
   · simp_rw [Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    let ei : Fin n := ⟨(n - i.1) % n, Nat.mod_lt _ hn_pos⟩
+    let ei : Fin n := ⟨(n - i.val) % n, Nat.mod_lt _ hn_pos⟩
     rw [Finset.sum_eq_single ei]
-    · by_cases hti : n - k - t i = m.1 <;> simp [ei, hti]
+    · by_cases hti : n - k - t i = m.val <;> simp [ei, hti]
     · intro e _ hne
-      have hne' : ¬ (n - k - t i = m.1 ∧ (n - i.1) % n = e.1) :=
+      have hne' : ¬ (n - k - t i = m.val ∧ (n - i.val) % n = e.val) :=
         fun hconj ↦ hne (Fin.ext hconj.2.symm)
       simp [hne']
     · intro hmem
@@ -877,36 +881,36 @@ theorem isParityCheckMatrix_trsSubgroupParityCheckMatrix {F : Type*} [Field F] {
     (hk1 : 1 ≤ k) (hkn : k ≤ n) {t : Fin k → ℕ}
     (ht_inj : Function.Injective t) (ht_bounds : ∀ j : Fin k, 1 ≤ t j ∧ t j ≤ n - k)
     (η : Fin k → Fˣ) :
-    (trsCode α k t (fun j : Fin k ↦ j.1) η).IsParityCheckMatrix
+    (trsCode α k t (fun j : Fin k ↦ j.val) η).IsParityCheckMatrix
       (trsSubgroupParityCheckMatrix n k α (natCast_ne_zero_of_subgroup hα hG) t η) := by
   rw [LinearCode.isParityCheckMatrix_iff_isGeneratorMatrix_euclideanDual,
     euclideanDual_trsCode_of_subgroup hα hG hk1 hkn Fin.val_injective (fun j ↦ j.isLt)
       ht_inj ht_bounds η]
   have hmat : trsSubgroupParityCheckMatrix n k α (natCast_ne_zero_of_subgroup hα hG) t η =
       tgrsGeneratorMatrix α (trsDualMultiplier hα hG) (n - k)
-        (fun j : Fin k ↦ k - j.1) (fun j : Fin k ↦ n - k - t j) (fun j : Fin k ↦ -η j) := by
+        (fun j : Fin k ↦ k - j.val) (fun j : Fin k ↦ n - k - t j) (fun j : Fin k ↦ -η j) := by
     ext m j
     rw [trsSubgroupParityCheckMatrix_apply, tgrsGeneratorMatrix_apply, coe_trsDualMultiplier,
       div_eq_mul_inv, mul_comm (α j) ((n : F)⁻¹), mul_assoc, mul_add, ← pow_succ']
     refine congrArg (((n : F))⁻¹ * ·) ?_
     rw [sub_eq_add_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
-    refine congrArg (α j ^ (m.1 + 1) + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
+    refine congrArg (α j ^ (m.val + 1) + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
     split_ifs with hti
     · simp only [Units.val_neg]
-      have hi_lt : i.1 < k := i.isLt
-      have hexp1 : n - k - 1 + (k - i.1) = n - i.1 - 1 := by omega
-      have hexp2 : n - i.1 - 1 + 1 = n - i.1 := by omega
-      have hpow : α j ^ (n - i.1) = α j ^ ((n - i.1) % n) :=
-        pow_eq_pow_mod_of_subgroup hα hG j (n - i.1)
-      calc -((η i : F) * α j ^ ((n - i.1) % n))
-          = -((η i : F) * α j ^ (n - i.1)) := by rw [hpow]
-        _ = -((η i : F) * α j ^ (n - i.1 - 1 + 1)) := by rw [hexp2]
-        _ = -((η i : F) * (α j * α j ^ (n - i.1 - 1))) := by rw [pow_succ']
-        _ = α j * (-(η i : F) * α j ^ (n - k - 1 + (k - i.1))) := by rw [hexp1]; ring
+      have hi_lt : i.val < k := i.isLt
+      have hexp1 : n - k - 1 + (k - i.val) = n - i.val - 1 := by omega
+      have hexp2 : n - i.val - 1 + 1 = n - i.val := by omega
+      have hpow : α j ^ (n - i.val) = α j ^ ((n - i.val) % n) :=
+        pow_eq_pow_mod_of_subgroup hα hG j (n - i.val)
+      calc -((η i : F) * α j ^ ((n - i.val) % n))
+          = -((η i : F) * α j ^ (n - i.val)) := by rw [hpow]
+        _ = -((η i : F) * α j ^ (n - i.val - 1 + 1)) := by rw [hexp2]
+        _ = -((η i : F) * (α j * α j ^ (n - i.val - 1))) := by rw [pow_succ']
+        _ = α j * (-(η i : F) * α j ^ (n - k - 1 + (k - i.val))) := by rw [hexp1]; ring
     · simp
   rw [hmat]
   exact isGeneratorMatrix_tgrsGeneratorMatrix α (trsDualMultiplier hα hG) (n - k)
-    (fun j : Fin k ↦ k - j.1) (fun j : Fin k ↦ n - k - t j) (fun j : Fin k ↦ -η j)
+    (fun j : Fin k ↦ k - j.val) (fun j : Fin k ↦ n - k - t j) (fun j : Fin k ↦ -η j)
 
 /-- **Coefficient-matrix LCD criterion for full-hook subgroup TRS codes**: under the subgroup and
 parameter hypotheses, `trsCode α k t (fun j : Fin k ↦ j.1) η` is LCD if and only if the stacked
@@ -918,12 +922,12 @@ theorem isLCD_trsCode_iff_forall_vecMul_eq_zero {F : Type*} [Field F] {n k : ℕ
     (hk1 : 1 ≤ k) (hkn : k ≤ n) {t : Fin k → ℕ}
     (ht_inj : Function.Injective t) (ht_bounds : ∀ j : Fin k, 1 ≤ t j ∧ t j ≤ n - k)
     (η : Fin k → Fˣ) :
-    (trsCode α k t (fun j : Fin k ↦ j.1) η).IsLCD ↔
+    (trsCode α k t (fun j : Fin k ↦ j.val) η).IsLCD ↔
       ∀ (a : Fin k → F) (b : Fin (n - k) → F),
-        a ᵥ* trsCoeffMatrix n k t (fun j : Fin k ↦ j.1) η +
+        a ᵥ* trsCoeffMatrix n k t (fun j : Fin k ↦ j.val) η +
           b ᵥ* trsSubgroupParityCheckCoeffMatrix n k t η = 0 →
             a = 0 ∧ b = 0 := by
-  let h : Fin k → ℕ := fun j ↦ j.1
+  let h : Fin k → ℕ := fun j ↦ j.val
   let hn0 : (n : F) ≠ 0 := natCast_ne_zero_of_subgroup hα hG
   let G_C := trsGeneratorMatrix α k t h η
   let H_C := trsSubgroupParityCheckMatrix n k α hn0 t η
@@ -974,7 +978,7 @@ theorem isLCD_trsCode_iff_forall_vecMul_eq_zero {F : Type*} [Field F] {n k : ℕ
       Matrix.rank_mul_eq_left_of_isUnit_det _ _ hV_unit]
   have hrank_isUnit :
       (stackGenMatrix hkn A_C A_H).rank = n ↔ IsUnit (stackGenMatrix hkn A_C A_H) := by
-    rw [Matrix.rank_eq_finrank_span_row, ← Matrix.generatedBy_eq_span_rows]
+    rw [← Matrix.finrank_span_range_row, ← Matrix.generatedBy_eq_span_rows]
     have htop : Module.finrank F (stackGenMatrix hkn A_C A_H).generatedBy = n ↔
         (stackGenMatrix hkn A_C A_H).generatedBy = ⊤ :=
       ⟨fun hfin ↦ Submodule.eq_top_of_finrank_eq (hfin.trans (by simp)),
@@ -992,12 +996,12 @@ section ConcreteWitnesses
 local instance instFactPrimeFiveMDS : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 private theorem injective_galoisField_five_two_fin5 :
-    Function.Injective (fun i : Fin 5 ↦ (i.1 : GaloisField 5 2)) := by
+    Function.Injective (fun i : Fin 5 ↦ (i.val : GaloisField 5 2)) := by
   intro i j hij
-  have halg : algebraMap (ZMod 5) (GaloisField 5 2) (i.1 : ZMod 5) =
-      algebraMap (ZMod 5) (GaloisField 5 2) (j.1 : ZMod 5) := by
+  have halg : algebraMap (ZMod 5) (GaloisField 5 2) (i.val : ZMod 5) =
+      algebraMap (ZMod 5) (GaloisField 5 2) (j.val : ZMod 5) := by
     simpa only [map_natCast] using hij
-  have hz : (i.1 : ZMod 5) = (j.1 : ZMod 5) :=
+  have hz : (i.val : ZMod 5) = (j.val : ZMod 5) :=
     (algebraMap (ZMod 5) (GaloisField 5 2)).injective halg
   fin_cases i <;> fin_cases j <;> first | rfl | exact absurd hz (by decide)
 
@@ -1008,7 +1012,7 @@ theorem exists_isMDS_trsCode_galoisField_five_two :
     ∃ η₀ : (GaloisField 5 2)ˣ,
       (η₀ : GaloisField 5 2) ∉ (⊥ : Subfield (GaloisField 5 2)) ∧
       @IsMDS (GaloisField 5 2) (Fin 5) _ (Classical.decEq _) _
-        (trsCode (fun i : Fin 5 ↦ (i.1 : GaloisField 5 2)) 2
+        (trsCode (fun i : Fin 5 ↦ (i.val : GaloisField 5 2)) 2
           (fun _ : Fin 1 ↦ 1) (fun _ : Fin 1 ↦ 0) (fun _ ↦ η₀)) := by
   let _ : DecidableEq (GaloisField 5 2) := Classical.decEq _
   have hex : ∃ x : GaloisField 5 2, x ∉ (⊥ : Subfield (GaloisField 5 2)) := by
@@ -1032,7 +1036,7 @@ theorem exists_isMDS_trsCode_galoisField_five_two :
     fin_cases a <;> fin_cases b <;> simp_all [K]
   refine ⟨η₀, hx, isMDS_trsCode_of_subfieldChain K hK (by omega) (by omega)
     injective_galoisField_five_two_fin5
-    (fun i ↦ natCast_mem (⊥ : Subfield (GaloisField 5 2)) i.1)
+    (fun i ↦ natCast_mem (⊥ : Subfield (GaloisField 5 2)) i.val)
     (fun a b _ ↦ Subsingleton.elim a b) (fun _ ↦ by omega) (fun _ ↦ ⟨by omega, by omega⟩)
     (fun j ↦ ⟨by fin_cases j; simp [K], by fin_cases j; simpa [K, η₀] using hx⟩)⟩
 
@@ -1042,11 +1046,11 @@ contains the weight-`3` codeword `ev(1 - X^2) = (1, 0, 2, 2, 0)` and fails to be
 theorem not_isMDS_trsCode_galoisField_five_two_neg_one :
     ((-1 : (GaloisField 5 2)ˣ) : GaloisField 5 2) ∈ (⊥ : Subfield (GaloisField 5 2)) ∧
       ¬ @IsMDS (GaloisField 5 2) (Fin 5) _ (Classical.decEq _) _
-        (trsCode (fun i : Fin 5 ↦ (i.1 : GaloisField 5 2)) 2
+        (trsCode (fun i : Fin 5 ↦ (i.val : GaloisField 5 2)) 2
           (fun _ : Fin 1 ↦ 1) (fun _ : Fin 1 ↦ 0) (fun _ ↦ (-1 : (GaloisField 5 2)ˣ))) := by
   let _ : DecidableEq (GaloisField 5 2) := Classical.decEq _
   refine ⟨neg_mem (one_mem _), fun hmds ↦ ?_⟩
-  let α : Fin 5 → GaloisField 5 2 := fun i ↦ (i.1 : GaloisField 5 2)
+  let α : Fin 5 → GaloisField 5 2 := fun i ↦ (i.val : GaloisField 5 2)
   let t : Fin 1 → ℕ := fun _ ↦ 1
   let h : Fin 1 → ℕ := fun _ ↦ 0
   let η : Fin 1 → (GaloisField 5 2)ˣ := fun _ ↦ -1
@@ -1058,7 +1062,7 @@ theorem not_isMDS_trsCode_galoisField_five_two_neg_one :
   let x : Fin 5 → GaloisField 5 2 := tgrsEvalLinearMap α 1 2 t h η p
   have hx_mem : x ∈ trsCode α 2 t h η :=
     mem_trsCode.mpr ⟨p, fun i ↦ by simp [x, tgrsEvalLinearMap_apply]⟩
-  have hx_formula : ∀ i : Fin 5, x i = 1 - (i.1 : GaloisField 5 2) ^ 2 := by
+  have hx_formula : ∀ i : Fin 5, x i = 1 - (i.val : GaloisField 5 2) ^ 2 := by
     intro i
     simp [x, tgrsEvalLinearMap_apply, twistedPolyLinearMap_apply, p, t, h, η, α, sub_eq_add_neg]
   have hx_ne : x ≠ 0 := by
@@ -1070,7 +1074,7 @@ theorem not_isMDS_trsCode_galoisField_five_two_neg_one :
   have hx1 : x 1 = 0 := by rw [hx_formula 1]; norm_num
   have hx4 : x 4 = 0 := by
     rw [hx_formula 4]
-    have h15 : (1 : GaloisField 5 2) - ((4 : Fin 5).1 : GaloisField 5 2) ^ 2 =
+    have h15 : (1 : GaloisField 5 2) - ((4 : Fin 5).val : GaloisField 5 2) ^ 2 =
         -(3 * (5 : GaloisField 5 2)) := by
       simp
       ring
@@ -1185,7 +1189,7 @@ hooks `h = (0, 1)`, twists `t = (1, 2)`, and twist coefficients `η = (1, 2)`, t
 over `ZMod 5` is linear complementary dual. -/
 private theorem isLCD_trsCode_zmod_five_subgroup_witness :
     (trsCode (![1, 2, 3, 4] : Fin 4 → ZMod 5) 2
-      ![1, 2] (fun j : Fin 2 ↦ j.1)
+      ![1, 2] (fun j : Fin 2 ↦ j.val)
       ![1, Units.mk0 (2 : ZMod 5) (by decide)]).IsLCD := by
   rw [isLCD_trsCode_iff_forall_vecMul_eq_zero
     injective_zmod_five_units_vec range_zmod_five_units_vec
@@ -1222,7 +1226,7 @@ hooks `h = (0, 1)`, twists `t = (1, 2)`, and twist coefficients `η = (2, 2)`, t
 `ev(1 + 2 X^2) = (3, 4, 4, 3)` is orthogonal to the code, so the code is not LCD. -/
 private theorem not_isLCD_trsCode_zmod_five_subgroup_witness :
     ¬ (trsCode (![1, 2, 3, 4] : Fin 4 → ZMod 5) 2
-      ![1, 2] (fun j : Fin 2 ↦ j.1)
+      ![1, 2] (fun j : Fin 2 ↦ j.val)
       ![Units.mk0 (2 : ZMod 5) (by decide), Units.mk0 (2 : ZMod 5) (by decide)]).IsLCD := by
   rw [isLCD_trsCode_iff_forall_vecMul_eq_zero
     injective_zmod_five_units_vec range_zmod_five_units_vec
@@ -1232,7 +1236,7 @@ private theorem not_isLCD_trsCode_zmod_five_subgroup_witness :
   intro hforall
   have hab :
       ![(2 : ZMod 5), 0] ᵥ*
-        trsCoeffMatrix 4 2 ![1, 2] (fun j : Fin 2 ↦ j.1)
+        trsCoeffMatrix 4 2 ![1, 2] (fun j : Fin 2 ↦ j.val)
           ![Units.mk0 (2 : ZMod 5) (by decide), Units.mk0 (2 : ZMod 5) (by decide)] +
       ![(0 : ZMod 5), 1] ᵥ*
         trsSubgroupParityCheckCoeffMatrix 4 2 ![1, 2]

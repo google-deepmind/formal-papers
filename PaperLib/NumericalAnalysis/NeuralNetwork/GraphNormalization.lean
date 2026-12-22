@@ -62,6 +62,12 @@ vertex counts:
   `NeuralNetwork.disjointBatchNormalize_eq_perGraphNormalize_of_uniform_moments`,
   `NeuralNetwork.uniformBatchNormalize_eq_perGraphNormalize_of_uniform_moments`,
   `NeuralNetwork.exists_disjointBatchNormalize_ne_perGraphNormalize` (with `_def` / `_apply` API).
+
+## References
+
+* Julian Suk, Christoph Brune, Jelmer M. Wolterink, *SE(3) symmetry lets graph neural networks
+  learn arterial velocity estimation from small datasets*, arXiv:2302.08780 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

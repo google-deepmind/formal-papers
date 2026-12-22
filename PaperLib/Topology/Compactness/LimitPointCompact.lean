@@ -438,7 +438,7 @@ private lemma isLimitPointCompact_closure_of_isRelLimitPointCompact {s : Set X}
   let f := ht.natEmbedding
   let x : ℕ → X := (↑) ∘ f
   have hx_inj : Injective x := Subtype.val_injective.comp f.injective
-  have hx_mem : ∀ n, x n ∈ t := fun n ↦ (f n).2
+  have hx_mem : ∀ n, x n ∈ t := fun n ↦ (f n).property
   have happrox : ∀ n, ∃ y ∈ s, dist (x n) y < 1 / ((n : ℝ) + 1) := fun n ↦
     Metric.mem_closure_iff.mp (hts (hx_mem n)) (1 / ((n : ℝ) + 1)) (by positivity)
   choose y hy_mem hy_dist using happrox

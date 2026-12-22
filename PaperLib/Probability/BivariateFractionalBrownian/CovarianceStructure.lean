@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Independence.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.CosinePower
 
 /-!
 # Moving-Average Bivariate Fractional Brownian Motion, Fractional Gaussian Noise, and Covariance
@@ -58,6 +59,11 @@ under standard Lean axioms.
   `ProbabilityTheory.tendsto_bivariateFgnCov_asymptotic`,
   `ProbabilityTheory.isBigO_bivariateFgnCov`: lag-reflection symmetry, asymptotic prefactor,
   exact power-law limit as `h → ∞`, and `O(h^{H₁ + H₂ - 2})` upper bound.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wylomanska, *Cyclic fractional Gaussian noise: time and frequency
+  domain properties*, arXiv:2604.22813 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,12 +395,12 @@ private lemma integral_re_diff_mul_rpow {p : ℝ} (hp0 : 0 < p) (hp2 : p < 2) (t
           (1 - Real.cos (|t - s| * y))) * y ^ (-(p + 1))) =
       (|t| ^ p + |s| ^ p - |t - s| ^ p) *
         (Real.pi / (2 * Real.Gamma (p + 1) * Real.sin (Real.pi * p / 2))) := by
-  let g₁ : ℝ → ℝ := fun y ↦ (1 - Real.cos (|t| * y)) * y ^ (-(p + 1))
-  let g₂ : ℝ → ℝ := fun y ↦ (1 - Real.cos (|s| * y)) * y ^ (-(p + 1))
-  let g₃ : ℝ → ℝ := fun y ↦ (1 - Real.cos (|t - s| * y)) * y ^ (-(p + 1))
-  have h1 : IntegrableOn g₁ (Ioi 0) := integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |t|
-  have h2 : IntegrableOn g₂ (Ioi 0) := integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |s|
-  have h3 : IntegrableOn g₃ (Ioi 0) := integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |t - s|
+  let g₁ : ℝ → ℝ := fun y ↦ y ^ (-(p + 1)) * (1 - Real.cos (|t| * y))
+  let g₂ : ℝ → ℝ := fun y ↦ y ^ (-(p + 1)) * (1 - Real.cos (|s| * y))
+  let g₃ : ℝ → ℝ := fun y ↦ y ^ (-(p + 1)) * (1 - Real.cos (|t - s| * y))
+  have h1 : IntegrableOn g₁ (Ioi 0) := TauCeti.integrableOn_rpow_neg_mul_one_sub_cos hp0 hp2
+  have h2 : IntegrableOn g₂ (Ioi 0) := TauCeti.integrableOn_rpow_neg_mul_one_sub_cos hp0 hp2
+  have h3 : IntegrableOn g₃ (Ioi 0) := TauCeti.integrableOn_rpow_neg_mul_one_sub_cos hp0 hp2
   calc (∫ y in Ioi (0 : ℝ),
         ((1 - Real.cos (|t| * y)) + (1 - Real.cos (|s| * y)) -
           (1 - Real.cos (|t - s| * y))) * y ^ (-(p + 1)))
@@ -404,9 +410,10 @@ private lemma integral_re_diff_mul_rpow {p : ℝ} (hp0 : 0 < p) (hp2 : p < 2) (t
           have h12 : IntegrableOn (fun y ↦ g₁ y + g₂ y) (Ioi 0) := h1.add h2
           rw [integral_sub h12 h3, integral_add h1 h2]
     _ = _ := by
-          rw [integral_one_sub_cos_mul_rpow_scaling hp0 hp2 (abs_nonneg t),
-            integral_one_sub_cos_mul_rpow_scaling hp0 hp2 (abs_nonneg s),
-            integral_one_sub_cos_mul_rpow_scaling hp0 hp2 (abs_nonneg (t - s))]
+          rw [TauCeti.integral_Ioi_rpow_neg_mul_one_sub_cos hp0 hp2 |t|,
+            TauCeti.integral_Ioi_rpow_neg_mul_one_sub_cos hp0 hp2 |s|,
+            TauCeti.integral_Ioi_rpow_neg_mul_one_sub_cos hp0 hp2 |t - s|,
+            abs_abs, abs_abs, abs_abs]
           ring
 
 private lemma sign_mul_abs_eq (u : ℝ) : Real.sign u * |u| = u := by
@@ -442,9 +449,9 @@ private lemma integral_causalFbmKernel_cov_eq {H₁ H₂ : ℝ} (hH₁0 : 0 < H�
   have hint_re : IntegrableOn
       (fun y : ℝ ↦ ((1 - Real.cos (|t| * y)) + (1 - Real.cos (|s| * y)) -
         (1 - Real.cos (|t - s| * y))) * y ^ (-(H₁ + H₂ + 1))) (Ioi 0) := by
-    refine (((integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |t|).add
-      (integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |s|)).sub
-      (integrableOn_one_sub_cos_mul_rpow_Ioi hp0 hp2 |t - s|)).congr_fun
+    refine (((TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := |t|) hp0 hp2).add
+      (TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := |s|) hp0 hp2)).sub
+      (TauCeti.integrableOn_rpow_neg_mul_one_sub_cos (t := |t - s|) hp0 hp2)).congr_fun
       (fun y _ ↦ by simp; ring) measurableSet_Ioi
   have hint_im : IntegrableOn
       (fun y : ℝ ↦ (Real.sin ((t - s) * y) - Real.sin (t * y) + Real.sin (s * y)) *

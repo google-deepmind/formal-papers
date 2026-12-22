@@ -3,7 +3,10 @@ module
 public import PaperLib.Analysis.MetricGraph.Schrodinger
 
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Spectral Monotonicity, Shift Identities, and Weak-$L^2$ Stability on Metric Graphs
@@ -40,8 +43,7 @@ and $\delta$-coupled Schrödinger operators on compact rayless metric multigraph
 - `MetricGraph.schrodingerEigval_empty_zero_zero`,
   `MetricGraph.segmentGraph_schrodingerEigval_zero_eq_zero`,
   `MetricGraph.segmentGraph_schrodingerEigval_constGraphL2_zero_eq`,
-  `MetricGraph.segmentGraph_dirichlet_schrodingerEigval_zero_pos`,
-  `MetricGraph.exists_segmentGraph_schrodinger_witnesses`
+  `MetricGraph.segmentGraph_dirichlet_schrodingerEigval_zero_pos`
 -/
 
 public section
@@ -52,12 +54,12 @@ open Filter MeasureTheory Set TopologicalSpace Topology
 open scoped ENNReal InnerProductSpace
 
 /-- Normed additive commutative group structure on `G.FormDomain D` inherited from `G.GraphH1`. -/
-noncomputable local instance
+private noncomputable local instance instNormedAddCommGroupFormDomainStability
     {V BEdge : Type*} [Fintype BEdge] {G : MetricGraph V BEdge Empty} {D : Set V} :
     NormedAddCommGroup (G.FormDomain D) := inferInstance
 
 /-- Real inner-product space structure on `G.FormDomain D` inherited from `G.GraphH1`. -/
-noncomputable local instance
+private noncomputable local instance instInnerProductSpaceFormDomainStability
     {V BEdge : Type*} [Fintype BEdge] {G : MetricGraph V BEdge Empty} {D : Set V} :
     InnerProductSpace ℝ (G.FormDomain D) := inferInstance
 
@@ -77,12 +79,12 @@ private lemma nonempty_courantFischer_set [Finite V] [Nonempty BEdge]
       r = sSup { s : ℝ | ∃ u ∈ E, u ≠ 0 ∧
         s = G.schrodingerForm D α q u u / ‖FormDomain.toL2 u‖ ^ 2 } }.Nonempty := by
   obtain ⟨basis, eigvec, -, -, hJ, -⟩ := G.exists_schrodinger_eigenbasis D α q
-  let v : Fin (k + 1) → G.FormDomain D := fun j ↦ eigvec j.1
+  let v : Fin (k + 1) → G.FormDomain D := fun j ↦ eigvec j.val
   have horth : Orthonormal ℝ (fun j : Fin (k + 1) ↦ FormDomain.toL2 (v j)) := by
     rw [orthonormal_iff_ite]
     intro i j
-    rw [show v i = eigvec i.1 from rfl, show v j = eigvec j.1 from rfl, hJ, hJ,
-      orthonormal_iff_ite.mp basis.orthonormal i.1 j.1]
+    rw [show v i = eigvec i.val from rfl, show v j = eigvec j.val from rfl, hJ, hJ,
+      orthonormal_iff_ite.mp basis.orthonormal i.val j.val]
     simp [Fin.ext_iff]
   have hlin : LinearIndependent ℝ v :=
     horth.linearIndependent.of_comp (FormDomain.toL2 (G := G) (D := D)).toLinearMap
@@ -666,7 +668,7 @@ theorem segmentGraph_dirichlet_schrodingerEigval_zero_pos (L : ℝ) (hL : 0 < L)
 2. Free Kirchhoff ground eigenvalue equals `0`.
 3. Constant-potential shift `constGraphL2 c` yields ground eigenvalue `c`.
 4. Dirichlet condition `D = {false}` forces strictly positive ground eigenvalue. -/
-theorem exists_segmentGraph_schrodinger_witnesses (c : ℝ) :
+private theorem exists_segmentGraph_schrodinger_witnesses (c : ℝ) :
     let G := segmentGraph 1 zero_lt_one
     Nontrivial (G.FormDomain ∅) ∧
       G.schrodingerEigval ∅ 0 0 0 = 0 ∧
@@ -675,8 +677,9 @@ theorem exists_segmentGraph_schrodinger_witnesses (c : ℝ) :
   let G := segmentGraph 1 zero_lt_one
   have hnt : Nontrivial (G.FormDomain ∅) := by
     obtain ⟨⟨u, -, -, hu⟩, -⟩ := exists_segmentGraph_formDomain_witnesses
-    refine ⟨⟨⟨u.1, G.formDomainSubmodule_antitone (empty_subset _) u.2⟩, 0, fun h0 ↦ hu ?_⟩⟩
-    have hu1 : u.1 = 0 := congrArg Subtype.val h0
+    refine ⟨⟨⟨u.val, G.formDomainSubmodule_antitone
+        (empty_subset _) u.property⟩, 0, fun h0 ↦ hu ?_⟩⟩
+    have hu1 : u.val = 0 := congrArg Subtype.val h0
     have hu0 : u = 0 := Subtype.ext hu1
     rw [hu0, map_zero]
   exact ⟨hnt, segmentGraph_schrodingerEigval_zero_eq_zero 1 zero_lt_one,

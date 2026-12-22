@@ -60,6 +60,8 @@ equality of strict down-set and strict up-set counts (`PaperLib.Order.magnitude`
   Baltimore, MD, 2001, doi:10.56021/9780801844256.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 1997,
   doi:10.1017/cbo9780511805967.
+* Sherry H. F. Yan, Yuexiao Xu, *Self-dual interval orders and row-Fishburn matrices*,
+  arXiv:1111.4723 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -591,9 +593,10 @@ private lemma downSetRank_injOn (hα : IsTwoPlusTwoFree α) :
 theorem exists_level_eq (hα : IsTwoPlusTwoFree α) (i : Fin (magnitude α)) :
     ∃ x : α, level α x = i := by
   let f : { s : Finset α // s ∈ strictDownSetsFinset α } → Fin (magnitude α) :=
-    fun s ↦ ⟨downSetRank s.1, finset_chain_card_strict_lt_bounds (strictDownSetsFinset α) s.1 s.2⟩
+    fun s ↦ ⟨downSetRank s.val,
+      finset_chain_card_strict_lt_bounds (strictDownSetsFinset α) s.val s.property⟩
   have hinj : Function.Injective f := fun s₁ s₂ h ↦
-    Subtype.ext (downSetRank_injOn hα s₁.2 s₂.2 (congrArg Fin.val h))
+    Subtype.ext (downSetRank_injOn hα s₁.property s₂.property (congrArg Fin.val h))
   have hcard : Fintype.card { s : Finset α // s ∈ strictDownSetsFinset α } =
       Fintype.card (Fin (magnitude α)) := by
     rw [Fintype.card_coe, Fintype.card_fin, magnitude_def]
@@ -641,9 +644,10 @@ theorem exists_upLevelRaw_eq (hα : IsTwoPlusTwoFree α)
     (j : Fin (strictUpSetsFinset α).card) :
     ∃ x : α, upLevelRaw α x = j := by
   let f : { s : Finset α // s ∈ strictUpSetsFinset α } → Fin (strictUpSetsFinset α).card :=
-    fun s ↦ ⟨upSetRank s.1, finset_chain_card_strict_gt_bounds (strictUpSetsFinset α) s.1 s.2⟩
+    fun s ↦ ⟨upSetRank s.val,
+      finset_chain_card_strict_gt_bounds (strictUpSetsFinset α) s.val s.property⟩
   have hinj : Function.Injective f := fun s₁ s₂ h ↦
-    Subtype.ext (upSetRank_injOn hα s₁.2 s₂.2 (congrArg Fin.val h))
+    Subtype.ext (upSetRank_injOn hα s₁.property s₂.property (congrArg Fin.val h))
   have hcard : Fintype.card { s : Finset α // s ∈ strictUpSetsFinset α } =
       Fintype.card (Fin (strictUpSetsFinset α).card) := by
     simp [Fintype.card_coe]

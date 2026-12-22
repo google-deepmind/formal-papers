@@ -1,9 +1,9 @@
 module
 
 public import Mathlib.Analysis.Convex.KreinMilman
-public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Primitive
 public import TauCeti.Geometry.Toric.Delzant.Basic
@@ -21,8 +21,9 @@ integral lattice `i : N →+ V` (`TauCeti.Toric.IsIntegralLattice i`):
 
 1. **Dual Integral Lattice, Bidual Identification, Rank, and Affine Dimension**: `dualCharacter`
    lifts integral characters `m : N →+ ℤ` to `StrongDual ℝ V` as an integral lattice
-   `isIntegralLattice_dualCharacter`, while `evalStrongDual` and `evalEquivInt` identify the
-   bidual lattice `(N →+ ℤ) →+ ℤ` in `StrongDual ℝ (StrongDual ℝ V)` with `(N, V, i)`.
+   `isIntegralLattice_dualCharacter`, while `TauCeti.inclusionInDoubleDualEquiv` and
+   `evalEquivInt` identify the bidual lattice `(N →+ ℤ) →+ ℤ` in
+   `StrongDual ℝ (StrongDual ℝ V)` with `(N, V, i)`.
 2. **One-Sided Lower Polar Duality**: `dualPolar` (`{y ∈ V | ∀ x ∈ Δ, -1 ≤ x y}`) and
    `primalPolar` (`{x ∈ StrongDual ℝ V | ∀ y ∈ P, -1 ≤ x y}`) satisfy closedness, convexity,
    origin-interiority for bounded sets, and Hahn–Banach bipolarity (`primalPolar_dualPolar` and
@@ -39,17 +40,23 @@ integral lattice `i : N →+ V` (`TauCeti.Toric.IsIntegralLattice i`):
 ## Main declarations
 
 - `TauCeti.Toric.latticeRank`, `TauCeti.Toric.affineDim`, `TauCeti.Toric.dualCharacter`,
-  `TauCeti.Toric.isIntegralLattice_dualCharacter`, `TauCeti.Toric.evalStrongDual`,
-  `TauCeti.Toric.evalEquivInt`.
+  `TauCeti.Toric.isIntegralLattice_dualCharacter`, `TauCeti.Toric.evalEquivInt`,
+  `TauCeti.Toric.inclusionInDoubleDualEquiv_comp_lattice`.
 - `TauCeti.Toric.dualPolar`, `TauCeti.Toric.primalPolar`, `TauCeti.Toric.primalPolar_dualPolar`,
   `TauCeti.Toric.dualPolar_primalPolar`.
 - `TauCeti.Toric.latticePolytope`, `TauCeti.Toric.IsLatticePolytope`,
   `TauCeti.Toric.IsReflexivePolytope`, `TauCeti.Toric.IsPrimalReflexivePolytope`,
   `TauCeti.Toric.IsReflexivePolytope.polar`, `TauCeti.Toric.IsPrimalReflexivePolytope.polar`.
-- `TauCeti.Toric.isReflexivePolytope_iff_exists_facetPolyhedron`,
+- `TauCeti.Toric.isReflexivePolytope_inclusionInDoubleDualEquiv_iff`,
+  `TauCeti.Toric.isReflexivePolytope_iff_exists_facetPolyhedron`,
   `TauCeti.Toric.IsReflexivePolytope.dualCharacter_mem_interior_iff`,
   `TauCeti.Toric.IsReflexivePolytope.lattice_mem_interior_dualPolar_iff`,
   `TauCeti.Toric.IsReflexivePolytope.isPrimitive_of_mem_extremePoints_dualPolar`.
+
+## References
+
+* Per Berglund, Yang-Hui He, Elli Heyes, Edward Hirst, Vishnu Jejjala, et al., *New Calabi-Yau
+  Manifolds from Genetic Algorithms*, arXiv:2306.06159 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,7 +174,7 @@ theorem isIntegralLattice_dualCharacter (hi : IsIntegralLattice i) :
   have hR : (cDual j) (c k) = (c.coord j) (c k) := by
     dsimp only [cDual]; rw [Module.Basis.map_apply, Module.Basis.coe_dualBasis]; rfl
   rw [hR]
-  simp [bM, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
+  simp [bM, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
 
 private theorem finrank_strongDual_eq (W : Type*) [NormedAddCommGroup W] [NormedSpace ℝ W]
     [FiniteDimensional ℝ W] : Module.finrank ℝ (StrongDual ℝ W) = Module.finrank ℝ W := by
@@ -182,35 +189,6 @@ theorem latticeRank_dualCharacter (hi : IsIntegralLattice i) :
     latticeRank (dualCharacter hi) = latticeRank i := by
   rw [latticeRank_def, (isIntegralLattice_dualCharacter hi).finrank_eq, latticeRank_def,
     @finrank_strongDual_eq V _ _ hi.finiteDimensional, hi.finrank_eq]
-
-end DualLattice
-
-section EvalStrongDual
-
-variable (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Canonical linear isometry equivalence `V ≃ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ V)` in finite
-dimension, realizing `v : V` as evaluation at `v`. -/
-noncomputable def evalStrongDual : V ≃ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ V) :=
-  (NormedSpace.inclusionInDoubleDualLi ℝ (E := V)).toLinearIsometryEquiv (by
-    rw [finrank_strongDual_eq (StrongDual ℝ V), finrank_strongDual_eq V])
-
-end EvalStrongDual
-
-section DualLattice
-
-variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V}
-
-@[simp]
-theorem evalStrongDual_apply [FiniteDimensional ℝ V] (v : V) (x : StrongDual ℝ V) :
-    evalStrongDual V v x = x v := rfl
-
-@[simp]
-theorem apply_evalStrongDual_symm [FiniteDimensional ℝ V]
-    (f : StrongDual ℝ (StrongDual ℝ V)) (x : StrongDual ℝ V) :
-    x ((evalStrongDual V).symm f) = f x := by
-  have h := DFunLike.congr_fun ((evalStrongDual V).apply_symm_apply f) x
-  simpa only [evalStrongDual_apply] using h
 
 /-- Canonical bidual isomorphism `N ≃+ ((N →+ ℤ) →+ ℤ)` for a finite-free lattice `N`. -/
 noncomputable def evalEquivInt (hi : IsIntegralLattice i) : N ≃+ ((N →+ ℤ) →+ ℤ) := by
@@ -255,13 +233,13 @@ noncomputable def evalEquivInt (hi : IsIntegralLattice i) : N ≃+ ((N →+ ℤ)
 theorem evalEquivInt_apply (hi : IsIntegralLattice i) (n : N) (m : N →+ ℤ) :
     evalEquivInt hi n m = m n := rfl
 
-/-- Compatibility of bidual evaluation `evalStrongDual V` with `dualCharacter` and
-`evalEquivInt`. -/
-theorem evalStrongDual_comp_lattice (hi : IsIntegralLattice i) (n : N) :
-    (let _ := hi.finiteDimensional; evalStrongDual V (i n)) =
+/-- Compatibility of bidual evaluation `TauCeti.inclusionInDoubleDualEquiv ℝ V` with
+`dualCharacter` and `evalEquivInt`. -/
+theorem inclusionInDoubleDualEquiv_comp_lattice (hi : IsIntegralLattice i) (n : N) :
+    (let _ := hi.finiteDimensional; TauCeti.inclusionInDoubleDualEquiv ℝ V (i n)) =
       dualCharacter (isIntegralLattice_dualCharacter hi) (evalEquivInt hi n) := by
   let _ := hi.finiteDimensional
-  have hlin : (evalStrongDual V (i n)).toLinearMap =
+  have hlin : (TauCeti.inclusionInDoubleDualEquiv ℝ V (i n)).toLinearMap =
       (isIntegralLattice_dualCharacter hi).realCharacter (evalEquivInt hi n) := by
     refine (isIntegralLattice_dualCharacter hi).eq_realCharacter fun m ↦ ?_
     simp [dualCharacter_apply]
@@ -427,19 +405,20 @@ theorem primalPolar_dualPolar [FiniteDimensional ℝ V] {Δ : Set (StrongDual �
   by_contra hx₀_not
   obtain ⟨f, u, hfu, hfx₀⟩ := geometric_hahn_banach_closed_point hconv hclosed hx₀_not
   have hu : 0 < u := by simpa using hfu 0 h0
-  let y : V := -(u⁻¹ • (evalStrongDual V).symm f)
+  let e := TauCeti.inclusionInDoubleDualEquiv ℝ V
+  let y : V := -(u⁻¹ • e.symm f)
   have hy : y ∈ dualPolar Δ := by
     intro x hx
-    have h1 : x ((evalStrongDual V).symm f) < u := by
-      simpa [apply_evalStrongDual_symm] using hfu x hx
-    have h2 : u⁻¹ * x ((evalStrongDual V).symm f) ≤ 1 := by
+    have h1 : x (e.symm f) < u := by
+      simpa [e] using hfu x hx
+    have h2 : u⁻¹ * x (e.symm f) ≤ 1 := by
       rw [inv_mul_le_iff₀ hu]; linarith
     simp only [y, map_neg, map_smul, smul_eq_mul]
     linarith
   have hx₀y := hx₀ y hy
-  have h1 : u < x₀ ((evalStrongDual V).symm f) := by
-    simpa [apply_evalStrongDual_symm] using hfx₀
-  have h2 : 1 < u⁻¹ * x₀ ((evalStrongDual V).symm f) := by
+  have h1 : u < x₀ (e.symm f) := by
+    simpa [e] using hfx₀
+  have h2 : 1 < u⁻¹ * x₀ (e.symm f) := by
     rw [lt_inv_mul_iff₀ hu]; linarith
   simp only [y, map_neg, map_smul, smul_eq_mul] at hx₀y
   linarith
@@ -500,15 +479,16 @@ theorem isBounded_of_zero_mem_interior_dualPolar
 theorem isBounded_of_zero_mem_interior_primalPolar [FiniteDimensional ℝ V]
     {P : Set V} (h0 : (0 : StrongDual ℝ V) ∈ interior (primalPolar P)) :
     Bornology.IsBounded P := by
-  have h0' : (0 : StrongDual ℝ V) ∈ interior (dualPolar (evalStrongDual V '' P)) := by
-    have heq : dualPolar (evalStrongDual V '' P) = primalPolar P := by
-      ext x; simp [mem_dualPolar, mem_primalPolar]
+  let e := TauCeti.inclusionInDoubleDualEquiv ℝ V
+  have h0' : (0 : StrongDual ℝ V) ∈ interior (dualPolar (e '' P)) := by
+    have heq : dualPolar (e '' P) = primalPolar P := by
+      ext x; simp [e, mem_dualPolar, mem_primalPolar]
     rwa [heq]
   have hb := isBounded_of_zero_mem_interior_dualPolar h0'
-  obtain ⟨R, hR, hsub⟩ := hb.exists_pos_norm_le
-  refine (Metric.isBounded_iff_subset_closedBall 0).mpr ⟨R, fun y hy ↦ ?_⟩
-  rw [Metric.mem_closedBall, dist_zero_right, ← (evalStrongDual V).norm_map y]
-  exact hsub (evalStrongDual V y) ⟨y, hy, rfl⟩
+  have hP : e.symm '' (e '' P) = P := by
+    rw [← Set.image_comp]; simp
+  rw [← hP]
+  exact e.symm.toContinuousLinearMap.lipschitzWith.isBounded_image hb
 
 end PolarDuality
 
@@ -805,48 +785,47 @@ end IsPrimalReflexivePolytope
 
 /-! ### 4. Bidual equivalence and structural characterizations of reflexivity -/
 
-private theorem linearIsometryEquiv_image_convexHull {W₁ W₂ : Type*} [NormedAddCommGroup W₁]
-    [NormedSpace ℝ W₁] [NormedAddCommGroup W₂] [NormedSpace ℝ W₂] (e : W₁ ≃ₗᵢ[ℝ] W₂)
+private theorem continuousLinearEquiv_image_convexHull {W₁ W₂ : Type*} [NormedAddCommGroup W₁]
+    [NormedSpace ℝ W₁] [NormedAddCommGroup W₂] [NormedSpace ℝ W₂] (e : W₁ ≃L[ℝ] W₂)
     (s : Set W₁) : e '' convexHull ℝ s = convexHull ℝ (e '' s) :=
   e.toLinearEquiv.image_convexHull s
 
-private theorem linearIsometryEquiv_image_interior {W₁ W₂ : Type*} [NormedAddCommGroup W₁]
-    [NormedSpace ℝ W₁] [NormedAddCommGroup W₂] [NormedSpace ℝ W₂] (e : W₁ ≃ₗᵢ[ℝ] W₂)
+private theorem continuousLinearEquiv_image_interior {W₁ W₂ : Type*} [NormedAddCommGroup W₁]
+    [NormedSpace ℝ W₁] [NormedAddCommGroup W₂] [NormedSpace ℝ W₂] (e : W₁ ≃L[ℝ] W₂)
     (s : Set W₁) : e '' interior s = interior (e '' s) :=
   e.toHomeomorph.image_interior s
 
 /-- Equivalence between `IsPrimalReflexivePolytope hi P` in `V` and `IsReflexivePolytope` in
-`StrongDual ℝ (StrongDual ℝ V)` under `evalStrongDual V`. -/
-theorem isReflexivePolytope_evalStrongDual_iff (hi : IsIntegralLattice i) (P : Set V) :
+`StrongDual ℝ (StrongDual ℝ V)` under `TauCeti.inclusionInDoubleDualEquiv ℝ V`. -/
+theorem isReflexivePolytope_inclusionInDoubleDualEquiv_iff (hi : IsIntegralLattice i) (P : Set V) :
     IsReflexivePolytope (isIntegralLattice_dualCharacter hi)
-      (let _ := hi.finiteDimensional; evalStrongDual V '' P) ↔
+      (let _ := hi.finiteDimensional; TauCeti.inclusionInDoubleDualEquiv ℝ V '' P) ↔
       IsPrimalReflexivePolytope hi P := by
   let _ := hi.finiteDimensional
+  let e := TauCeti.inclusionInDoubleDualEquiv ℝ V
   have himg : ∀ S : Finset N,
-      evalStrongDual V '' latticePolytope i S =
+      e '' latticePolytope i S =
         latticePolytope (dualCharacter (isIntegralLattice_dualCharacter hi))
           (S.map (evalEquivInt hi).toEmbedding) := by
     intro S
-    rw [latticePolytope_def, latticePolytope_def,
-      linearIsometryEquiv_image_convexHull (evalStrongDual V)]
+    rw [latticePolytope_def, latticePolytope_def, continuousLinearEquiv_image_convexHull e]
     congr 1; ext f
     simp only [Finset.coe_map, Equiv.coe_toEmbedding, mem_image, Finset.mem_coe]
     refine ⟨?_, ?_⟩
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
-      exact ⟨_, ⟨a, ha, rfl⟩, (evalStrongDual_comp_lattice hi a).symm⟩
+      exact ⟨_, ⟨a, ha, rfl⟩, (inclusionInDoubleDualEquiv_comp_lattice hi a).symm⟩
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
-      exact ⟨_, ⟨a, ha, rfl⟩, evalStrongDual_comp_lattice hi a⟩
-  have hpolar : dualPolar (evalStrongDual V '' P) = primalPolar P := by
-    ext x; simp [mem_dualPolar, mem_primalPolar]
-  have hint : (0 : StrongDual ℝ (StrongDual ℝ V)) ∈ interior (evalStrongDual V '' P) ↔
+      exact ⟨_, ⟨a, ha, rfl⟩, inclusionInDoubleDualEquiv_comp_lattice hi a⟩
+  have hpolar : dualPolar (e '' P) = primalPolar P := by
+    ext x; simp [e, mem_dualPolar, mem_primalPolar]
+  have hint : (0 : StrongDual ℝ (StrongDual ℝ V)) ∈ interior (e '' P) ↔
       (0 : V) ∈ interior P := by
-    have h0 : (0 : StrongDual ℝ (StrongDual ℝ V)) = evalStrongDual V 0 := by simp
-    rw [h0, ← linearIsometryEquiv_image_interior (evalStrongDual V),
-      (evalStrongDual V).injective.mem_set_image]
+    have h0 : (0 : StrongDual ℝ (StrongDual ℝ V)) = e 0 := by simp
+    rw [h0, ← continuousLinearEquiv_image_interior e, e.injective.mem_set_image]
   refine ⟨fun ⟨⟨T, hT⟩, h0, hpol⟩ ↦ ⟨⟨T.map (evalEquivInt hi).symm.toEmbedding, ?_⟩,
       hint.mp h0, ?_⟩,
     fun ⟨⟨S, hS⟩, h0, hpol⟩ ↦ ⟨⟨S.map (evalEquivInt hi).toEmbedding, ?_⟩, hint.mpr h0, ?_⟩⟩
-  · apply (evalStrongDual V).injective.image_injective
+  · apply e.injective.image_injective
     rw [hT, himg, Finset.map_map]
     congr 1; ext μ; simp
   · rwa [hpolar] at hpol
@@ -967,13 +946,13 @@ theorem IsReflexivePolytope.lattice_mem_interior_dualPolar_iff {Δ : Set (Strong
     (hΔ : IsReflexivePolytope hi Δ) {n : N} :
     i n ∈ interior (dualPolar Δ) ↔ n = 0 := by
   let _ := hi.finiteDimensional
+  let e := TauCeti.inclusionInDoubleDualEquiv ℝ V
   have h0 : i n ∈ interior (dualPolar Δ) ↔
       dualCharacter (isIntegralLattice_dualCharacter hi) (evalEquivInt hi n) ∈
-        interior (evalStrongDual V '' dualPolar Δ) := by
-    rw [← evalStrongDual_comp_lattice hi n,
-      ← linearIsometryEquiv_image_interior (evalStrongDual V),
-      (evalStrongDual V).injective.mem_set_image]
-  rw [h0, ((isReflexivePolytope_evalStrongDual_iff hi (dualPolar Δ)).mpr
+        interior (e '' dualPolar Δ) := by
+    rw [← inclusionInDoubleDualEquiv_comp_lattice hi n,
+      ← continuousLinearEquiv_image_interior e, e.injective.mem_set_image]
+  rw [h0, ((isReflexivePolytope_inclusionInDoubleDualEquiv_iff hi (dualPolar Δ)).mpr
     hΔ.polar).dualCharacter_mem_interior_iff]
   simp
 

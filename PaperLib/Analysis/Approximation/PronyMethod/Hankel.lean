@@ -58,6 +58,8 @@ over semirings, commutative rings, and fields:
   `doi:10.1017/cbo9780511623769`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, Cambridge University Press, 1985,
   `doi:10.1017/cbo9780511810817`.
+* Ayush Bhandari, *Back in the US-SR: Unlimited Sampling and Sparse Super-Resolution with its
+  Hardware Validation*, arXiv:2207.13230 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,34 +78,34 @@ section HankelAndPronyToeplitz
 `b (i.1 + j.1)`. -/
 @[expose]
 def hankel (m n : ℕ) {R : Type*} (b : ℕ → R) : Matrix (Fin m) (Fin n) R :=
-  Matrix.of fun i j ↦ b (i.1 + j.1)
+  Matrix.of fun i j ↦ b (i.val + j.val)
 
 /-- Definitional expansion of `PaperLib.Matrix.hankel`. -/
 theorem hankel_def (m n : ℕ) {R : Type*} (b : ℕ → R) :
-    hankel m n b = Matrix.of fun i j ↦ b (i.1 + j.1) :=
+    hankel m n b = Matrix.of fun i j ↦ b (i.val + j.val) :=
   rfl
 
 /-- Entrywise evaluation of `PaperLib.Matrix.hankel`. -/
 @[simp, grind =]
 theorem hankel_apply (m n : ℕ) {R : Type*} (b : ℕ → R) (i : Fin m) (j : Fin n) :
-    hankel m n b i j = b (i.1 + j.1) :=
+    hankel m n b i j = b (i.val + j.val) :=
   rfl
 
 /-- The `m × n` Prony Toeplitz matrix associated with a sequence `b : ℕ → R`, with `(i, j)`-th
 entry `b (n - 1 + i.1 - j.1)`. -/
 @[expose]
 def pronyToeplitz (m n : ℕ) {R : Type*} (b : ℕ → R) : Matrix (Fin m) (Fin n) R :=
-  Matrix.of fun i j ↦ b (n - 1 + i.1 - j.1)
+  Matrix.of fun i j ↦ b (n - 1 + i.val - j.val)
 
 /-- Definitional expansion of `PaperLib.Matrix.pronyToeplitz`. -/
 theorem pronyToeplitz_def (m n : ℕ) {R : Type*} (b : ℕ → R) :
-    pronyToeplitz m n b = Matrix.of fun i j ↦ b (n - 1 + i.1 - j.1) :=
+    pronyToeplitz m n b = Matrix.of fun i j ↦ b (n - 1 + i.val - j.val) :=
   rfl
 
 /-- Entrywise evaluation of `PaperLib.Matrix.pronyToeplitz`. -/
 @[simp, grind =]
 theorem pronyToeplitz_apply (m n : ℕ) {R : Type*} (b : ℕ → R) (i : Fin m) (j : Fin n) :
-    pronyToeplitz m n b i j = b (n - 1 + i.1 - j.1) :=
+    pronyToeplitz m n b i j = b (n - 1 + i.val - j.val) :=
   rfl
 
 /-- The Hankel matrix of the zero sequence vanishes. -/
@@ -277,9 +279,9 @@ over a commutative ring. -/
 theorem hankel_expSumSeq_eq {M : ℕ} {R : Type*} [CommRing R]
     (r s : ℕ) (α z : Fin M → R) :
     hankel r s (expSumSeq α z) =
-      (Matrix.of fun i : Fin r ↦ fun m : Fin M ↦ z m ^ i.1) *
+      (Matrix.of fun i : Fin r ↦ fun m : Fin M ↦ z m ^ i.val) *
         Matrix.diagonal α *
-        (Matrix.of fun m : Fin M ↦ fun j : Fin s ↦ z m ^ j.1) := by
+        (Matrix.of fun m : Fin M ↦ fun j : Fin s ↦ z m ^ j.val) := by
   ext i j
   simp only [hankel_apply, expSumSeq_apply]
   rw [Matrix.mul_apply]
@@ -311,11 +313,11 @@ theorem det_hankel_expSumSeq {M : ℕ} {R : Type*} [CommRing R] (α z : Fin M �
     (hankel M M (expSumSeq α z)).det =
       (∏ m : Fin M, α m) * (∏ i : Fin M, ∏ j ∈ Finset.Ioi i, (z j - z i)) ^ 2 := by
   have hfac := hankel_expSumSeq_eq M M α z
-  have hL : (Matrix.of fun i : Fin M ↦ fun m : Fin M ↦ z m ^ i.1) =
+  have hL : (Matrix.of fun i : Fin M ↦ fun m : Fin M ↦ z m ^ i.val) =
       (Matrix.vandermonde z)ᵀ := by
     ext i m
     simp [Matrix.vandermonde_apply]
-  have hR : (Matrix.of fun m : Fin M ↦ fun j : Fin M ↦ z m ^ j.1) =
+  have hR : (Matrix.of fun m : Fin M ↦ fun j : Fin M ↦ z m ^ j.val) =
       Matrix.vandermonde z := by
     ext m j
     simp [Matrix.vandermonde_apply]
@@ -397,7 +399,8 @@ theorem finrank_ker_pronyToeplitz_expSumSeq {M : ℕ} {K : Type*} [Field K] {α 
   have hrk := rank_pronyToeplitz_expSumSeq hz hα
   have hrn := LinearMap.finrank_range_add_finrank_ker
     (pronyToeplitz M (M + 1) (expSumSeq α z)).mulVecLin
-  rw [← Matrix.rank, hrk, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hrn
+  rw [Matrix.finrank_range_mulVecLin, hrk, Module.finrank_fintype_fun_eq_card,
+    Fintype.card_fin] at hrn
   omega
 
 end ExpSumSeq

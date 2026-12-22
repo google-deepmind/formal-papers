@@ -33,6 +33,11 @@ satisfies the discrete equality-convexity condition `WeightedDigraph.IsEqConvexA
 - `WeightedDigraph.unlabeledForestAtoms_eq_succ_of_isEqConvexAt`
 - `WeightedDigraph.induce_mem_of_pred_of_isEqConvexAt`
 - `WeightedDigraph.induce_mem_of_succ_of_isEqConvexAt`
+
+## References
+
+* Vasily Buslov, *When a forest, narrowed to an atom of subset algebra, turns out to be a tree*,
+  arXiv:2501.19068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

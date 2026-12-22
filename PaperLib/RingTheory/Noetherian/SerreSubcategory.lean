@@ -3,11 +3,12 @@ module
 public import PaperLib.CategoryTheory.Abelian.NoetherianObject
 public import PaperLib.RingTheory.KrullDimension.ModuleSupport
 public import PaperLib.RingTheory.Support.WeaklyLaskerian
+public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
-public import TauCeti.Algebra.Category.ModuleCat.FiniteLength
+public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
@@ -21,11 +22,11 @@ import Mathlib.RingTheory.PrincipalIdealDomain
 
 This module develops minimax modules (`Module.IsMinimax`), closure and Artinian/minimax
 containment for weakly Laskerian modules (`Module.IsWeaklyLaskerian`), extension closure for
-finite-length modules (`IsFiniteLength.of_exact`), realizes minimax, weakly Laskerian, finite,
-Artinian, finite-length, and bounded support-dimension modules as Serre subcategories
-(`CategoryTheory.ObjectProperty.IsSerreClass`) of `ModuleCat R`, establishes a general
-finite-filtration criterion for membership in any Serre class of an abelian category, and exhibits
-separating intended-domain witnesses over `ℤ`.
+finite-length modules (`IsFiniteLength.of_exact`), realizes minimax, weakly Laskerian, finite
+(`ModuleCat.isFG`), Artinian (`CategoryTheory.isArtinianObject`), finite-length, and bounded
+support-dimension modules as Serre subcategories (`CategoryTheory.ObjectProperty.IsSerreClass`) of
+`ModuleCat R`, establishes a general finite-filtration criterion for membership in any Serre class
+of an abelian category, and exhibits separating intended-domain witnesses over `ℤ`.
 
 ## Main declarations
 
@@ -41,7 +42,7 @@ separating intended-domain witnesses over `ℤ`.
   and extension permanence of weakly Laskerian modules over commutative rings, and containment of
   Artinian, finitely generated Noetherian, and minimax modules.
 - `IsFiniteLength.of_exact`: extension closure for finite-length modules along exact sequences.
-- `ModuleCat.isFiniteProperty`, `ModuleCat.isArtinianProperty`,
+- `ModuleCat.isFG_eq_isNoetherianObject`, `ModuleCat.instIsSerreClassIsFG`,
   `ModuleCat.isMinimaxProperty`, `ModuleCat.isWeaklyLaskerianProperty`,
   `ModuleCat.supportDimLeProperty`, `ModuleCat.isFiniteLength_eq_inf`,
   `ModuleCat.isSerreClass_isFiniteLength`: `ObjectProperty (ModuleCat.{u} R)` realizations
@@ -53,6 +54,11 @@ separating intended-domain witnesses over `ℤ`.
 - Concrete separating witnesses over `ℤ` (`ZMod 2`, `ℤ`, `Rat.PruferGroup 2`,
   `ℤ × Rat.PruferGroup 2`, `ℕ →₀ ZMod 2`, `ℕ →₀ ℤ`, and `ℤ ⧸ Ideal.span {(2 : ℤ)}`), establishing
   strict inclusions across all Serre subcategories considered here.
+
+## References
+
+* Maryam Jahangiri, *Koszul cohomology of Čech cohomology modules*, arXiv:2608.20171 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,7 +308,7 @@ private lemma exists_colon_eq_of_isArtinian {R M : Type*} [CommRing R] [AddCommG
     have htop : (⊤ : Ideal R) ≤ I := by simpa [hn0] using hn_spec
     exact hp_max.ne_top (top_le_iff.mp (htop.trans hIp))
   have hpred : ¬ p ^ (n - 1) ≤ I := Nat.find_min hp_pow (Nat.sub_lt hn_pos Nat.one_pos)
-  obtain ⟨a, ha_pow, ha_not⟩ := IsConcreteLE.not_le_iff_exists.mp hpred
+  obtain ⟨a, ha_pow, ha_not⟩ := not_le_iff_exists_mem_notMem.mp hpred
   refine ⟨hp_max, a • x, fun hax ↦ ha_not ?_, ?_⟩
   · simpa [I, Submodule.mem_colon_singleton] using hax
   · have hsub : p ≤ (⊥ : Submodule R M).colon {a • x} := by
@@ -326,11 +332,11 @@ theorem finite_associatedPrimes_of_isArtinian (R M : Type*) [CommRing R] [AddCom
     [Module R M] [IsArtinian R M] : (associatedPrimes R M).Finite := by
   classical
   have hdata : ∀ p : associatedPrimes R M,
-      p.1.IsMaximal ∧ ∃ y : M, y ≠ 0 ∧ p.1 = (⊥ : Submodule R M).colon {y} :=
-    fun p ↦ exists_colon_eq_of_isArtinian p.2
+      p.val.IsMaximal ∧ ∃ y : M, y ≠ 0 ∧ p.val = (⊥ : Submodule R M).colon {y} :=
+    fun p ↦ exists_colon_eq_of_isArtinian p.property
   let y : associatedPrimes R M → M := fun p ↦ (hdata p).2.choose
   have hy_ne : ∀ p, y p ≠ 0 := fun p ↦ (hdata p).2.choose_spec.1
-  have hy_col : ∀ p, p.1 = (⊥ : Submodule R M).colon {y p} := fun p ↦ (hdata p).2.choose_spec.2
+  have hy_col : ∀ p, p.val = (⊥ : Submodule R M).colon {y p} := fun p ↦ (hdata p).2.choose_spec.2
   let S : associatedPrimes R M → Submodule R M := fun p ↦ Submodule.span R {y p}
   have hS_indep : iSupIndep S := by
     rw [iSupIndep_def]
@@ -343,16 +349,16 @@ theorem finite_associatedPrimes_of_isArtinian (R M : Type*) [CommRing R] [AddCom
         add_mem' := fun {a b} ⟨Fa, hpa, ha⟩ ⟨Fb, hpb, hb⟩ ↦
           ⟨Fa ∪ Fb, Finset.notMem_union.mpr ⟨hpa, hpb⟩,
             Submodule.add_mem _
-              (IsConcreteLE.le_iff.mp
+              (le_iff_mem_imp_mem.mp
                 (biSup_mono (f := S) fun _ h ↦ Finset.subset_union_left h) ha)
-              (IsConcreteLE.le_iff.mp
+              (le_iff_mem_imp_mem.mp
                 (biSup_mono (f := S) fun _ h ↦ Finset.subset_union_right h) hb)⟩
         smul_mem' := fun r {a} ⟨Fa, hpa, ha⟩ ↦ ⟨Fa, hpa, Submodule.smul_mem _ r ha⟩ }
     have hzU : z ∈ U := (Submodule.mem_iSup _).mp hz U fun q ↦ iSup_le fun hqp w hw ↦
       ⟨{q}, Finset.notMem_singleton.mpr hqp.symm,
         Submodule.mem_iSup_of_mem q (Submodule.mem_iSup_of_mem (Finset.mem_singleton_self q) hw)⟩
     obtain ⟨F, hpF, hzF⟩ := hzU
-    have hcop : IsCoprime p.1 (⨅ q ∈ F, q.1) := Ideal.isCoprime_biInf fun q hq ↦
+    have hcop : IsCoprime p.val (⨅ q ∈ F, q.val) := Ideal.isCoprime_biInf fun q hq ↦
       Ideal.isCoprime_iff_sup_eq.mpr
         ((hdata p).1.coprime_of_ne (hdata q).1 fun heq ↦ hpF (Subtype.ext heq.symm ▸ hq))
     obtain ⟨v, hv, u, hu, hvu⟩ := Ideal.isCoprime_iff_exists.mp hcop
@@ -369,7 +375,7 @@ theorem finite_associatedPrimes_of_isArtinian (R M : Type*) [CommRing R] [AddCom
         rw [Submodule.mem_annihilator]
         intro w hw
         obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hw
-        have huq : u ∈ q.1 := (Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hu q)) hq
+        have huq : u ∈ q.val := (Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hu q)) hq
         have hu_col : u ∈ (⊥ : Submodule R M).colon {y q} := (hy_col q) ▸ huq
         rw [Submodule.mem_colon_singleton, Submodule.mem_bot] at hu_col
         rw [smul_comm, hu_col, smul_zero]
@@ -423,66 +429,22 @@ open CategoryTheory
 
 section Properties
 
-/-- The object property of finitely generated `R`-modules in `ModuleCat.{u} R`. -/
-@[expose]
-def isFiniteProperty (R : Type v) [Ring R] : CategoryTheory.ObjectProperty (ModuleCat.{u} R) :=
-  fun M ↦ Module.Finite R M
-
-/-- Definitional formula for `ModuleCat.isFiniteProperty`. -/
-theorem isFiniteProperty_def (R : Type v) [Ring R] :
-    (isFiniteProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) =
-      fun (M : ModuleCat.{u} R) ↦ Module.Finite R M := rfl
-
-/-- Characterization of membership in `ModuleCat.isFiniteProperty`. -/
-@[simp, grind =]
-theorem isFiniteProperty_iff {R : Type v} [Ring R] (M : ModuleCat.{u} R) :
-    isFiniteProperty R M ↔ Module.Finite R M := Iff.rfl
-
-/-- Over a left Noetherian ring `R`, `ModuleCat.isFiniteProperty R` coincides with
+/-- Over a left Noetherian ring `R`, `ModuleCat.isFG R` coincides with
 `CategoryTheory.isNoetherianObject`. -/
-theorem isFiniteProperty_eq_isNoetherianObject (R : Type v) [Ring R] [IsNoetherianRing R] :
-    (isFiniteProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) =
+theorem isFG_eq_isNoetherianObject (R : Type v) [Ring R] [IsNoetherianRing R] :
+    (isFG R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) =
       CategoryTheory.isNoetherianObject := by
   ext M
-  rw [isFiniteProperty_iff, ← ObjectProperty.is_iff (P := CategoryTheory.isNoetherianObject)]
+  rw [isFG_iff, ← ObjectProperty.is_iff (P := CategoryTheory.isNoetherianObject)]
   exact ⟨fun _ ↦ (ModuleCat.isNoetherianObject_iff M).mpr inferInstance,
     fun h ↦ have := (ModuleCat.isNoetherianObject_iff M).mp h; inferInstance⟩
 
 /-- Over a left Noetherian ring `R`, finitely generated modules form a Serre subcategory of
 `ModuleCat.{u} R`. -/
-instance instIsSerreClassIsFiniteProperty (R : Type v) [Ring R] [IsNoetherianRing R] :
-    (isFiniteProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)).IsSerreClass := by
-  rw [isFiniteProperty_eq_isNoetherianObject]
-  exact CategoryTheory.instIsSerreClassIsNoetherianObject
-
-/-- The object property of left Artinian `R`-modules in `ModuleCat.{u} R`. -/
-@[expose]
-def isArtinianProperty (R : Type v) [Ring R] : CategoryTheory.ObjectProperty (ModuleCat.{u} R) :=
-  fun M ↦ IsArtinian R M
-
-/-- Definitional formula for `ModuleCat.isArtinianProperty`. -/
-theorem isArtinianProperty_def (R : Type v) [Ring R] :
-    (isArtinianProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) =
-      fun (M : ModuleCat.{u} R) ↦ IsArtinian R M := rfl
-
-/-- Characterization of membership in `ModuleCat.isArtinianProperty`. -/
-@[simp, grind =]
-theorem isArtinianProperty_iff {R : Type v} [Ring R] (M : ModuleCat.{u} R) :
-    isArtinianProperty R M ↔ IsArtinian R M := Iff.rfl
-
-/-- `ModuleCat.isArtinianProperty R` coincides with `CategoryTheory.isArtinianObject`. -/
-theorem isArtinianProperty_eq_isArtinianObject (R : Type v) [Ring R] :
-    (isArtinianProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) =
-      CategoryTheory.isArtinianObject := by
-  ext M
-  rw [isArtinianProperty_iff, ← ObjectProperty.is_iff (P := CategoryTheory.isArtinianObject)]
-  exact (ModuleCat.isArtinianObject_iff M).symm
-
-/-- Artinian `R`-modules form a Serre subcategory of `ModuleCat.{u} R`. -/
-instance instIsSerreClassIsArtinianProperty (R : Type v) [Ring R] :
-    (isArtinianProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)).IsSerreClass := by
-  rw [isArtinianProperty_eq_isArtinianObject]
-  exact CategoryTheory.instIsSerreClassIsArtinianObject
+instance instIsSerreClassIsFG (R : Type v) [Ring R] [IsNoetherianRing R] :
+    (isFG R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)).IsSerreClass := by
+  rw [isFG_eq_isNoetherianObject]
+  exact CategoryTheory.instIsSerreClassIsNoetherianObject_tauCeti
 
 /-- `ModuleCat.isFiniteLength R` is the intersection
 `CategoryTheory.isNoetherianObject ⊓ CategoryTheory.isArtinianObject`. -/
@@ -628,37 +590,36 @@ end Properties
 section Hierarchy
 
 /-- Finite-length modules are finitely generated. -/
-theorem isFiniteLength_le_isFiniteProperty (R : Type v) [Ring R] :
+theorem isFiniteLength_le_isFG (R : Type v) [Ring R] :
     (isFiniteLength R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) ≤
-      isFiniteProperty R := fun _ hM ↦ by
+      isFG R := fun _ hM ↦ by
   rw [isFiniteLength_iff, isFiniteLength_iff_isNoetherian_isArtinian] at hM
-  rw [isFiniteProperty_iff]
+  rw [isFG_iff]
   have := hM.1
   exact Module.IsNoetherian.finite R _
 
 /-- Finite-length modules are Artinian. -/
-theorem isFiniteLength_le_isArtinianProperty (R : Type v) [Ring R] :
+theorem isFiniteLength_le_isArtinianObject (R : Type v) [Ring R] :
     (isFiniteLength R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) ≤
-      isArtinianProperty R := fun _ hM ↦ by
-  rw [isFiniteLength_iff, isFiniteLength_iff_isNoetherian_isArtinian] at hM
-  exact hM.2
+      CategoryTheory.isArtinianObject :=
+  (isFiniteLength_eq_inf R).le.trans inf_le_right
 
 /-- Finitely generated modules are minimax. -/
-theorem isFiniteProperty_le_isMinimaxProperty (R : Type v) [Ring R] :
-    (isFiniteProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) ≤
+theorem isFG_le_isMinimaxProperty (R : Type v) [Ring R] :
+    (isFG R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) ≤
       isMinimaxProperty R := fun _ hM ↦ by
-  rw [isFiniteProperty_iff] at hM
+  rw [isFG_iff] at hM
   rw [isMinimaxProperty_iff]
   have := hM
   exact Module.IsMinimax.of_finite
 
 /-- Artinian modules are minimax. -/
-theorem isArtinianProperty_le_isMinimaxProperty (R : Type v) [Ring R] :
-    (isArtinianProperty R : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) ≤
-      isMinimaxProperty R := fun _ hM ↦ by
-  rw [isArtinianProperty_iff] at hM
+theorem isArtinianObject_le_isMinimaxProperty (R : Type v) [Ring R] :
+    (CategoryTheory.isArtinianObject : CategoryTheory.ObjectProperty (ModuleCat.{u} R)) ≤
+      isMinimaxProperty R := fun M hM ↦ by
+  rw [← ObjectProperty.is_iff (P := CategoryTheory.isArtinianObject)] at hM
   rw [isMinimaxProperty_iff]
-  have := hM
+  have := (ModuleCat.isArtinianObject_iff M).mp hM
   exact Module.IsMinimax.of_isArtinian
 
 /-- Over a commutative Noetherian ring `R`, minimax modules are weakly Laskerian. -/
@@ -925,7 +886,7 @@ theorem not_isWeaklyLaskerian_finsupp_nat_int : ¬ IsWeaklyLaskerian ℤ (ℕ �
     · by_cases hnp : n = p
       · subst hnp
         simpa using hr
-      · rw [Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_eq_of_ne hnp, smul_zero]
+      · rw [FunLike.coe_smul, Pi.smul_apply, Finsupp.single_eq_of_ne hnp, smul_zero]
         exact dvd_zero _
     · have hdiv := hr p hp
       simpa using hdiv
@@ -940,7 +901,7 @@ theorem not_isWeaklyLaskerian_finsupp_nat_int : ¬ IsWeaklyLaskerian ℤ (ℕ �
     exact Subtype.ext (Nat.dvd_antisymm (Int.ofNat_dvd.mp h1) (Int.ofNat_dvd.mp h2))
   have hsub : Set.range φ ⊆ assN := by
     rintro _ ⟨p, rfl⟩
-    exact hmem p.1 p.2
+    exact hmem p.val p.property
   have hinf : (Set.range φ).Infinite := Set.infinite_range_of_injective hφ_inj
   exact hinf ((hWL.finite_associatedPrimes N).subset hsub)
 
@@ -961,46 +922,49 @@ end Module
 
 namespace ModuleCat
 
-/-- Strict inclusion `isFiniteLength ℤ < isFiniteProperty ℤ` in `ModuleCat.{0} ℤ`,
+/-- Strict inclusion `isFiniteLength ℤ < isFG ℤ` in `ModuleCat.{0} ℤ`,
 witnessed by `ℤ`. -/
-theorem isFiniteLength_lt_isFiniteProperty_int :
-    isFiniteLength.{0, 0} ℤ < isFiniteProperty.{0, 0} ℤ := by
-  refine lt_of_le_of_ne (isFiniteLength_le_isFiniteProperty ℤ) fun heq ↦ ?_
-  have hmem : isFiniteProperty.{0, 0} ℤ (ModuleCat.of ℤ ℤ) :=
-    (isFiniteProperty_iff _).mpr inferInstance
+theorem isFiniteLength_lt_isFG_int :
+    isFiniteLength.{0, 0} ℤ < isFG.{0, 0} ℤ := by
+  refine lt_of_le_of_ne (isFiniteLength_le_isFG ℤ) fun heq ↦ ?_
+  have hmem : isFG.{0, 0} ℤ (ModuleCat.of ℤ ℤ) :=
+    (isFG_iff _).mpr inferInstance
   rw [← heq, isFiniteLength_iff, isFiniteLength_iff_isNoetherian_isArtinian] at hmem
   exact Module.not_isArtinian_int_self hmem.2
 
-/-- Strict inclusion `isFiniteLength ℤ < isArtinianProperty ℤ` in `ModuleCat.{0} ℤ`,
+/-- Strict inclusion `isFiniteLength ℤ < CategoryTheory.isArtinianObject` in `ModuleCat.{0} ℤ`,
 witnessed by `Rat.PruferGroup 2`. -/
-theorem isFiniteLength_lt_isArtinianProperty_int :
-    isFiniteLength.{0, 0} ℤ < isArtinianProperty.{0, 0} ℤ := by
-  refine lt_of_le_of_ne (isFiniteLength_le_isArtinianProperty ℤ) fun heq ↦ ?_
-  have hmem : isArtinianProperty.{0, 0} ℤ (ModuleCat.of ℤ (Rat.PruferGroup 2)) :=
-    (isArtinianProperty_iff _).mpr Module.isArtinian_pruferGroup_two
+theorem isFiniteLength_lt_isArtinianObject_int :
+    isFiniteLength.{0, 0} ℤ <
+      (CategoryTheory.isArtinianObject : CategoryTheory.ObjectProperty (ModuleCat.{0} ℤ)) := by
+  refine lt_of_le_of_ne (isFiniteLength_le_isArtinianObject ℤ) fun heq ↦ ?_
+  have hmem : (CategoryTheory.isArtinianObject :
+      CategoryTheory.ObjectProperty (ModuleCat.{0} ℤ)) (ModuleCat.of ℤ (Rat.PruferGroup 2)) :=
+    (CategoryTheory.ObjectProperty.is_iff _ _).mp ModuleCat.isArtinianObject_pruferGroup_two
   rw [← heq, isFiniteLength_iff, isFiniteLength_iff_isNoetherian_isArtinian] at hmem
   have := hmem.1
   exact Module.not_finite_pruferGroup_two (Module.IsNoetherian.finite ℤ _)
 
-/-- Strict inclusion `isFiniteProperty ℤ < isMinimaxProperty ℤ` in `ModuleCat.{0} ℤ`, witnessed
+/-- Strict inclusion `isFG ℤ < isMinimaxProperty ℤ` in `ModuleCat.{0} ℤ`, witnessed
 by `Rat.PruferGroup 2`. -/
-theorem isFiniteProperty_lt_isMinimaxProperty_int :
-    isFiniteProperty.{0, 0} ℤ < isMinimaxProperty.{0, 0} ℤ := by
-  refine lt_of_le_of_ne (isFiniteProperty_le_isMinimaxProperty ℤ) fun heq ↦ ?_
+theorem isFG_lt_isMinimaxProperty_int :
+    isFG.{0, 0} ℤ < isMinimaxProperty.{0, 0} ℤ := by
+  refine lt_of_le_of_ne (isFG_le_isMinimaxProperty ℤ) fun heq ↦ ?_
   have hmem : isMinimaxProperty.{0, 0} ℤ (ModuleCat.of ℤ (Rat.PruferGroup 2)) :=
     (isMinimaxProperty_iff _).mpr Module.isMinimax_pruferGroup_two
-  rw [← heq, isFiniteProperty_iff] at hmem
+  rw [← heq, isFG_iff] at hmem
   exact Module.not_finite_pruferGroup_two hmem
 
-/-- Strict inclusion `isArtinianProperty ℤ < isMinimaxProperty ℤ` in `ModuleCat.{0} ℤ`,
+/-- Strict inclusion `CategoryTheory.isArtinianObject < isMinimaxProperty ℤ` in `ModuleCat.{0} ℤ`,
 witnessed by `ℤ`. -/
-theorem isArtinianProperty_lt_isMinimaxProperty_int :
-    isArtinianProperty.{0, 0} ℤ < isMinimaxProperty.{0, 0} ℤ := by
-  refine lt_of_le_of_ne (isArtinianProperty_le_isMinimaxProperty ℤ) fun heq ↦ ?_
+theorem isArtinianObject_lt_isMinimaxProperty_int :
+    (CategoryTheory.isArtinianObject : CategoryTheory.ObjectProperty (ModuleCat.{0} ℤ)) <
+      isMinimaxProperty.{0, 0} ℤ := by
+  refine lt_of_le_of_ne (isArtinianObject_le_isMinimaxProperty ℤ) fun heq ↦ ?_
   have hmem : isMinimaxProperty.{0, 0} ℤ (ModuleCat.of ℤ ℤ) :=
     (isMinimaxProperty_iff _).mpr Module.isMinimax_int_self
-  rw [← heq, isArtinianProperty_iff] at hmem
-  exact Module.not_isArtinian_int_self hmem
+  rw [← heq, ← CategoryTheory.ObjectProperty.is_iff (P := CategoryTheory.isArtinianObject)] at hmem
+  exact ModuleCat.not_isArtinianObject_int hmem
 
 /-- Strict inclusion `isMinimaxProperty ℤ < isWeaklyLaskerianProperty ℤ` in `ModuleCat.{0} ℤ`,
 witnessed by `ℕ →₀ ZMod 2`. -/

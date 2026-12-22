@@ -44,6 +44,11 @@ Summability, uniform supremum bounds over `ℝ`, separated-subset decay bounds o
   `Real.grochenigKernelConst_two_le_four`, `Real.not_summable_one_add_abs_sub_pnat_rpow_of_le_one`,
   `Real.not_summable_one_add_abs_sub_pnat_one`, `Real.summable_one_add_abs_sub_pnat_rpow_iff`,
   and `Real.not_le_sInf_abs_sub_singleton`.
+
+## References
+
+* K. Mahesh Krishna, *Localized Bounded Below Approximate Schauder Frames are Finite Unions of
+  Approximate Riesz Sequences*, arXiv:2301.03365 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,34 +248,34 @@ section Separated
 private lemma sep_bin_injective {δ : ℝ} (hδ : 0 < δ) {Q : Set ℝ}
     (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |x - y|) (m : ℝ)
     {n₁ n₂ : {n : ℝ // n ∈ Q ∧ n ≠ m}}
-    (hfloor : ⌊|n₁.1 - m| / δ⌋₊ = ⌊|n₂.1 - m| / δ⌋₊)
-    (hside : decide (m < n₁.1) = decide (m < n₂.1)) : n₁ = n₂ := by
-  set k : ℕ := ⌊|n₁.1 - m| / δ⌋₊
-  have hk₁ : (k : ℝ) ≤ |n₁.1 - m| / δ ∧ |n₁.1 - m| / δ < (k : ℝ) + 1 :=
+    (hfloor : ⌊|n₁.val - m| / δ⌋₊ = ⌊|n₂.val - m| / δ⌋₊)
+    (hside : decide (m < n₁.val) = decide (m < n₂.val)) : n₁ = n₂ := by
+  set k : ℕ := ⌊|n₁.val - m| / δ⌋₊
+  have hk₁ : (k : ℝ) ≤ |n₁.val - m| / δ ∧ |n₁.val - m| / δ < (k : ℝ) + 1 :=
     ⟨Nat.floor_le (by positivity), Nat.lt_floor_add_one _⟩
-  have hk₂ : (k : ℝ) ≤ |n₂.1 - m| / δ ∧ |n₂.1 - m| / δ < (k : ℝ) + 1 := by
+  have hk₂ : (k : ℝ) ≤ |n₂.val - m| / δ ∧ |n₂.val - m| / δ < (k : ℝ) + 1 := by
     rw [hfloor]
     exact ⟨Nat.floor_le (by positivity), Nat.lt_floor_add_one _⟩
-  have hlow₁ : (k : ℝ) * δ ≤ |n₁.1 - m| := (le_div_iff₀ hδ).mp hk₁.1
-  have hup₁ : |n₁.1 - m| < ((k : ℝ) + 1) * δ := (div_lt_iff₀ hδ).mp hk₁.2
-  have hlow₂ : (k : ℝ) * δ ≤ |n₂.1 - m| := (le_div_iff₀ hδ).mp hk₂.1
-  have hup₂ : |n₂.1 - m| < ((k : ℝ) + 1) * δ := (div_lt_iff₀ hδ).mp hk₂.2
-  have hdiff_abs : abs (|n₁.1 - m| - |n₂.1 - m|) < δ := abs_lt.mpr ⟨by linarith, by linarith⟩
-  have hdist : |n₁.1 - n₂.1| < δ := by
-    by_cases hm₁ : m < n₁.1
-    · have hm₂ : m < n₂.1 := by simpa [hm₁] using hside
+  have hlow₁ : (k : ℝ) * δ ≤ |n₁.val - m| := (le_div_iff₀ hδ).mp hk₁.1
+  have hup₁ : |n₁.val - m| < ((k : ℝ) + 1) * δ := (div_lt_iff₀ hδ).mp hk₁.2
+  have hlow₂ : (k : ℝ) * δ ≤ |n₂.val - m| := (le_div_iff₀ hδ).mp hk₂.1
+  have hup₂ : |n₂.val - m| < ((k : ℝ) + 1) * δ := (div_lt_iff₀ hδ).mp hk₂.2
+  have hdiff_abs : abs (|n₁.val - m| - |n₂.val - m|) < δ := abs_lt.mpr ⟨by linarith, by linarith⟩
+  have hdist : |n₁.val - n₂.val| < δ := by
+    by_cases hm₁ : m < n₁.val
+    · have hm₂ : m < n₂.val := by simpa [hm₁] using hside
       rw [abs_of_pos (sub_pos.mpr hm₁), abs_of_pos (sub_pos.mpr hm₂)] at hdiff_abs
-      have heq : (n₁.1 - m) - (n₂.1 - m) = n₁.1 - n₂.1 := by ring
+      have heq : (n₁.val - m) - (n₂.val - m) = n₁.val - n₂.val := by ring
       simpa [heq] using hdiff_abs
-    · have hm₁' : n₁.1 < m := lt_of_le_of_ne (not_lt.mp hm₁) n₁.2.2
-      have hm₂ : ¬ m < n₂.1 := by simpa [hm₁] using hside
-      have hm₂' : n₂.1 < m := lt_of_le_of_ne (not_lt.mp hm₂) n₂.2.2
+    · have hm₁' : n₁.val < m := lt_of_le_of_ne (not_lt.mp hm₁) n₁.property.2
+      have hm₂ : ¬ m < n₂.val := by simpa [hm₁] using hside
+      have hm₂' : n₂.val < m := lt_of_le_of_ne (not_lt.mp hm₂) n₂.property.2
       rw [abs_of_neg (sub_neg.mpr hm₁'), abs_of_neg (sub_neg.mpr hm₂')] at hdiff_abs
-      have heq : -(n₁.1 - m) - -(n₂.1 - m) = n₂.1 - n₁.1 := by ring
+      have heq : -(n₁.val - m) - -(n₂.val - m) = n₂.val - n₁.val := by ring
       simpa [heq, abs_sub_comm] using hdiff_abs
   by_contra hne
-  have hval_ne : n₁.1 ≠ n₂.1 := fun h ↦ hne (Subtype.ext h)
-  have hge := hsep n₁.1 n₁.2.1 n₂.1 n₂.2.1 hval_ne
+  have hval_ne : n₁.val ≠ n₂.val := fun h ↦ hne (Subtype.ext h)
+  have hge := hsep n₁.val n₁.property.1 n₂.val n₂.property.1 hval_ne
   linarith
 
 private lemma summable_nat_bool {f : ℕ → ℝ} (hf : Summable f) :
@@ -295,9 +300,9 @@ private lemma tsum_nat_bool {f : ℕ → ℝ} (hf : Summable f) :
 `n ↦ 1 / (1 + |n.1 - m|) ^ s` is summable over `{n : ℝ // n ∈ Q ∧ n ≠ m}`. -/
 theorem summable_one_add_abs_sub_rpow_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℝ} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |x - y|) (m : ℝ) :
-    Summable fun n : {n : ℝ // n ∈ Q ∧ n ≠ m} ↦ 1 / (1 + |n.1 - m|) ^ s := by
+    Summable fun n : {n : ℝ // n ∈ Q ∧ n ≠ m} ↦ 1 / (1 + |n.val - m|) ^ s := by
   let φ : {n : ℝ // n ∈ Q ∧ n ≠ m} → ℕ × Bool :=
-    fun n ↦ (⌊|n.1 - m| / δ⌋₊, decide (m < n.1))
+    fun n ↦ (⌊|n.val - m| / δ⌋₊, decide (m < n.val))
   have hφ_inj : Function.Injective φ := fun n₁ n₂ h ↦
     sep_bin_injective hδ hsep m (congrArg Prod.fst h) (congrArg Prod.snd h)
   let g : ℕ → ℝ := fun k ↦ (k : ℝ) ^ (-s) / δ ^ s + if k = 0 then (1 : ℝ) else 0
@@ -308,25 +313,25 @@ theorem summable_one_add_abs_sub_rpow_of_separated {s δ : ℝ} (hs : 1 < s) (h�
     (summable_nat_bool hg_sum).comp_injective hφ_inj
   refine hcomp_sum.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
   dsimp [φ, g]
-  cases hk : ⌊|n.1 - m| / δ⌋₊ with
+  cases hk : ⌊|n.val - m| / δ⌋₊ with
   | zero =>
     have hzero : ((0 : ℕ) : ℝ) ^ (-s) = 0 := by simp [zero_rpow (by linarith : -s ≠ 0)]
     rw [hzero, zero_div, zero_add]
     simp only [↓reduceIte]
-    have h1 : (1 : ℝ) ≤ 1 + |n.1 - m| := le_add_of_nonneg_right (abs_nonneg _)
+    have h1 : (1 : ℝ) ≤ 1 + |n.val - m| := le_add_of_nonneg_right (abs_nonneg _)
     exact div_le_one_of_le₀ (one_le_rpow h1 (by linarith)) (by positivity)
   | succ k =>
     have hne : k + 1 ≠ 0 := Nat.succ_ne_zero k
     simp only [hne, ↓reduceIte, add_zero]
-    have hfloor : ((k + 1 : ℕ) : ℝ) ≤ |n.1 - m| / δ := by
-      simpa [hk] using Nat.floor_le (by positivity : 0 ≤ |n.1 - m| / δ)
-    have hlow : ((k + 1 : ℕ) : ℝ) * δ ≤ 1 + |n.1 - m| :=
+    have hfloor : ((k + 1 : ℕ) : ℝ) ≤ |n.val - m| / δ := by
+      simpa [hk] using Nat.floor_le (by positivity : 0 ≤ |n.val - m| / δ)
+    have hlow : ((k + 1 : ℕ) : ℝ) * δ ≤ 1 + |n.val - m| :=
       ((le_div_iff₀ hδ).mp hfloor).trans (le_add_of_nonneg_left zero_le_one)
     have hpos : 0 < ((k + 1 : ℕ) : ℝ) * δ := by positivity
-    have hrpow : (((k + 1 : ℕ) : ℝ) * δ) ^ s ≤ (1 + |n.1 - m|) ^ s :=
+    have hrpow : (((k + 1 : ℕ) : ℝ) * δ) ^ s ≤ (1 + |n.val - m|) ^ s :=
       rpow_le_rpow hpos.le hlow (by linarith)
     rw [mul_rpow (Nat.cast_nonneg _) hδ.le] at hrpow
-    have hdiv : 1 / (1 + |n.1 - m|) ^ s ≤ 1 / (((k + 1 : ℕ) : ℝ) ^ s * δ ^ s) :=
+    have hdiv : 1 / (1 + |n.val - m|) ^ s ≤ 1 / (((k + 1 : ℕ) : ℝ) ^ s * δ ^ s) :=
       one_div_le_one_div_of_le (by positivity) hrpow
     refine hdiv.trans_eq ?_
     rw [one_div, mul_inv, ← rpow_neg (Nat.cast_nonneg _), div_eq_mul_inv]
@@ -336,16 +341,16 @@ subset `Q : Set ℝ`, and any `m ∈ Q`,
 `∑' n : {n : ℝ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |n.1 - m|) ^ s ≤ grochenigKernelConst s / δ ^ s`. -/
 theorem tsum_one_add_abs_sub_rpow_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℝ} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |x - y|) {m : ℝ} (hm : m ∈ Q) :
-    (∑' n : {n : ℝ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |n.1 - m|) ^ s) ≤
+    (∑' n : {n : ℝ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |n.val - m|) ^ s) ≤
       grochenigKernelConst s / δ ^ s := by
   let ψ : {n : ℝ // n ∈ Q ∧ n ≠ m} → ℕ × Bool :=
-    fun n ↦ (⌊|n.1 - m| / δ⌋₊ - 1, decide (m < n.1))
-  have hfloor_ge : ∀ n : {n : ℝ // n ∈ Q ∧ n ≠ m}, 1 ≤ ⌊|n.1 - m| / δ⌋₊ := fun n ↦ by
-    have hge : δ ≤ |n.1 - m| := hsep n.1 n.2.1 m hm n.2.2
+    fun n ↦ (⌊|n.val - m| / δ⌋₊ - 1, decide (m < n.val))
+  have hfloor_ge : ∀ n : {n : ℝ // n ∈ Q ∧ n ≠ m}, 1 ≤ ⌊|n.val - m| / δ⌋₊ := fun n ↦ by
+    have hge : δ ≤ |n.val - m| := hsep n.val n.property.1 m hm n.property.2
     exact (Nat.one_le_floor_iff _).mpr ((one_le_div hδ).mpr hge)
   have hψ_inj : Function.Injective ψ := fun n₁ n₂ h ↦ by
-    have hfst : ⌊|n₁.1 - m| / δ⌋₊ - 1 = ⌊|n₂.1 - m| / δ⌋₊ - 1 := congrArg Prod.fst h
-    have hfl : ⌊|n₁.1 - m| / δ⌋₊ = ⌊|n₂.1 - m| / δ⌋₊ := by
+    have hfst : ⌊|n₁.val - m| / δ⌋₊ - 1 = ⌊|n₂.val - m| / δ⌋₊ - 1 := congrArg Prod.fst h
+    have hfl : ⌊|n₁.val - m| / δ⌋₊ = ⌊|n₂.val - m| / δ⌋₊ := by
       have h1 := hfloor_ge n₁
       have h2 := hfloor_ge n₂
       omega
@@ -353,18 +358,18 @@ theorem tsum_one_add_abs_sub_rpow_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ
   let g : ℕ → ℝ := fun k ↦ ((k + 1 : ℕ) : ℝ) ^ (-s) / δ ^ s
   have hg_sum : Summable g := (summable_nat_add_one_rpow_neg hs).div_const (δ ^ s)
   have hterm : ∀ n : {n : ℝ // n ∈ Q ∧ n ≠ m},
-      1 / (1 + |n.1 - m|) ^ s ≤ g (ψ n).1 := fun n ↦ by
-    have h1 : ⌊|n.1 - m| / δ⌋₊ - 1 + 1 = ⌊|n.1 - m| / δ⌋₊ := Nat.sub_add_cancel (hfloor_ge n)
-    have hfl : (((ψ n).1 + 1 : ℕ) : ℝ) ≤ |n.1 - m| / δ := by
+      1 / (1 + |n.val - m|) ^ s ≤ g (ψ n).1 := fun n ↦ by
+    have h1 : ⌊|n.val - m| / δ⌋₊ - 1 + 1 = ⌊|n.val - m| / δ⌋₊ := Nat.sub_add_cancel (hfloor_ge n)
+    have hfl : (((ψ n).1 + 1 : ℕ) : ℝ) ≤ |n.val - m| / δ := by
       dsimp [ψ]
       rw [h1]
       exact Nat.floor_le (by positivity)
-    have hlow : (((ψ n).1 + 1 : ℕ) : ℝ) * δ ≤ 1 + |n.1 - m| :=
+    have hlow : (((ψ n).1 + 1 : ℕ) : ℝ) * δ ≤ 1 + |n.val - m| :=
       ((le_div_iff₀ hδ).mp hfl).trans (le_add_of_nonneg_left zero_le_one)
-    have hrpow : ((((ψ n).1 + 1 : ℕ) : ℝ) * δ) ^ s ≤ (1 + |n.1 - m|) ^ s :=
+    have hrpow : ((((ψ n).1 + 1 : ℕ) : ℝ) * δ) ^ s ≤ (1 + |n.val - m|) ^ s :=
       rpow_le_rpow (by positivity) hlow (by linarith)
     rw [mul_rpow (Nat.cast_nonneg _) hδ.le] at hrpow
-    have hdiv : 1 / (1 + |n.1 - m|) ^ s ≤ 1 / ((((ψ n).1 + 1 : ℕ) : ℝ) ^ s * δ ^ s) :=
+    have hdiv : 1 / (1 + |n.val - m|) ^ s ≤ 1 / ((((ψ n).1 + 1 : ℕ) : ℝ) ^ s * δ ^ s) :=
       one_div_le_one_div_of_le (by positivity) hrpow
     refine hdiv.trans_eq ?_
     dsimp [g]
@@ -380,12 +385,12 @@ theorem tsum_one_add_abs_sub_rpow_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ
 private lemma summable_of_separated_pullback {α : Type*} (f : α → ℝ) (hf : Function.Injective f)
     {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ) {Q : Set α}
     (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |f x - f y|) (m : α) :
-    Summable fun n : {n : α // n ∈ Q ∧ n ≠ m} ↦ 1 / (1 + |f n.1 - f m|) ^ s := by
+    Summable fun n : {n : α // n ∈ Q ∧ n ≠ m} ↦ 1 / (1 + |f n.val - f m|) ^ s := by
   have hsep' : ∀ x ∈ f '' Q, ∀ y ∈ f '' Q, x ≠ y → δ ≤ |x - y| := by
     rintro x ⟨a, ha, rfl⟩ y ⟨b, hb, rfl⟩ hne
     exact hsep a ha b hb (fun h ↦ hne (congrArg f h))
   let e : {n : α // n ∈ Q ∧ n ≠ m} → {r : ℝ // r ∈ f '' Q ∧ r ≠ f m} :=
-    fun n ↦ ⟨f n.1, ⟨n.1, n.2.1, rfl⟩, fun h ↦ n.2.2 (hf h)⟩
+    fun n ↦ ⟨f n.val, ⟨n.val, n.property.1, rfl⟩, fun h ↦ n.property.2 (hf h)⟩
   have he_inj : Function.Injective e := fun n₁ n₂ h ↦
     Subtype.ext (hf (congrArg Subtype.val h))
   have hcomp := (summable_one_add_abs_sub_rpow_of_separated hs hδ hsep' (f m)).comp_injective he_inj
@@ -394,23 +399,23 @@ private lemma summable_of_separated_pullback {α : Type*} (f : α → ℝ) (hf :
 private lemma tsum_le_of_separated_pullback {α : Type*} (f : α → ℝ) (hf : Function.Injective f)
     {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ) {Q : Set α}
     (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |f x - f y|) {m : α} (hm : m ∈ Q) :
-    (∑' n : {n : α // n ∈ Q ∧ n ≠ m}, 1 / (1 + |f n.1 - f m|) ^ s) ≤
+    (∑' n : {n : α // n ∈ Q ∧ n ≠ m}, 1 / (1 + |f n.val - f m|) ^ s) ≤
       grochenigKernelConst s / δ ^ s := by
   classical
   have hsep' : ∀ x ∈ f '' Q, ∀ y ∈ f '' Q, x ≠ y → δ ≤ |x - y| := by
     rintro x ⟨a, ha, rfl⟩ y ⟨b, hb, rfl⟩ hne
     exact hsep a ha b hb (fun h ↦ hne (congrArg f h))
   let e : {n : α // n ∈ Q ∧ n ≠ m} ≃ {r : ℝ // r ∈ f '' Q ∧ r ≠ f m} :=
-    { toFun := fun n ↦ ⟨f n.1, ⟨n.1, n.2.1, rfl⟩, fun h ↦ n.2.2 (hf h)⟩
-      invFun := fun r ↦ ⟨Classical.choose r.2.1, (Classical.choose_spec r.2.1).1,
-        fun h ↦ r.2.2 (by rw [← (Classical.choose_spec r.2.1).2, h])⟩
+    { toFun := fun n ↦ ⟨f n.val, ⟨n.val, n.property.1, rfl⟩, fun h ↦ n.property.2 (hf h)⟩
+      invFun := fun r ↦ ⟨Classical.choose r.property.1, (Classical.choose_spec r.property.1).1,
+        fun h ↦ r.property.2 (by rw [← (Classical.choose_spec r.property.1).2, h])⟩
       left_inv := fun n ↦ by
         apply Subtype.ext
-        exact hf (Classical.choose_spec (⟨n.1, n.2.1, rfl⟩ : f n.1 ∈ f '' Q)).2
-      right_inv := fun r ↦ Subtype.ext (Classical.choose_spec r.2.1).2 }
-  have heq : (∑' n : {n : α // n ∈ Q ∧ n ≠ m}, 1 / (1 + |f n.1 - f m|) ^ s) =
-      ∑' r : {r : ℝ // r ∈ f '' Q ∧ r ≠ f m}, 1 / (1 + |r.1 - f m|) ^ s := by
-    simpa [e] using e.tsum_eq fun r ↦ 1 / (1 + |r.1 - f m|) ^ s
+        exact hf (Classical.choose_spec (⟨n.val, n.property.1, rfl⟩ : f n.val ∈ f '' Q)).2
+      right_inv := fun r ↦ Subtype.ext (Classical.choose_spec r.property.1).2 }
+  have heq : (∑' n : {n : α // n ∈ Q ∧ n ≠ m}, 1 / (1 + |f n.val - f m|) ^ s) =
+      ∑' r : {r : ℝ // r ∈ f '' Q ∧ r ≠ f m}, 1 / (1 + |r.val - f m|) ^ s := by
+    simpa [e] using e.tsum_eq fun r ↦ 1 / (1 + |r.val - f m|) ^ s
   rw [heq]
   exact tsum_one_add_abs_sub_rpow_le_of_separated hs hδ hsep' ⟨m, hm, rfl⟩
 
@@ -418,7 +423,7 @@ private lemma tsum_le_of_separated_pullback {α : Type*} (f : α → ℝ) (hf : 
 `n ↦ 1 / (1 + |(n.1 : ℝ) - m|) ^ s` is summable over `{n : ℕ // n ∈ Q ∧ n ≠ m}`. -/
 theorem summable_one_add_abs_sub_nat_rpow_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |(x : ℝ) - y|) (m : ℕ) :
-    Summable fun n : {n : ℕ // n ∈ Q ∧ n ≠ m} ↦ 1 / (1 + |(n.1 : ℝ) - m|) ^ s :=
+    Summable fun n : {n : ℕ // n ∈ Q ∧ n ≠ m} ↦ 1 / (1 + |(n.val : ℝ) - m|) ^ s :=
   summable_of_separated_pullback Nat.cast Nat.cast_injective hs hδ hsep m
 
 /-- Gröchenig's separated-subset decay bound on `ℕ`: for `1 < s`, `δ > 0`, any `δ`-separated
@@ -427,7 +432,7 @@ subset `Q : Set ℕ`, and any `m ∈ Q`,
 `grochenigKernelConst s / δ ^ s`. -/
 theorem tsum_one_add_abs_sub_nat_rpow_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |(x : ℝ) - y|) {m : ℕ} (hm : m ∈ Q) :
-    (∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |(n.1 : ℝ) - m|) ^ s) ≤
+    (∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |(n.val : ℝ) - m|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
   tsum_le_of_separated_pullback Nat.cast Nat.cast_injective hs hδ hsep hm
 
@@ -436,9 +441,9 @@ theorem tsum_one_add_abs_sub_nat_rpow_le_of_separated {s δ : ℝ} (hs : 1 < s) 
 theorem bddAbove_tsum_one_add_abs_sub_nat_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |(x : ℝ) - y|) :
     BddAbove (Set.range fun m : Q ↦
-      ∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m.1}, 1 / (1 + |(n.1 : ℝ) - m.1|) ^ s) :=
+      ∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m.val}, 1 / (1 + |(n.val : ℝ) - m.val|) ^ s) :=
   ⟨grochenigKernelConst s / δ ^ s, Set.forall_mem_range.mpr fun m ↦
-    tsum_one_add_abs_sub_nat_rpow_le_of_separated hs hδ hsep m.2⟩
+    tsum_one_add_abs_sub_nat_rpow_le_of_separated hs hδ hsep m.property⟩
 
 /-- Uniform separated-subset supremum bound on `ℕ`: for `1 < s`, `δ > 0`, and any `δ`-separated
 subset `Q : Set ℕ`,
@@ -446,9 +451,9 @@ subset `Q : Set ℕ`,
 `grochenigKernelConst s / δ ^ s`. -/
 theorem iSup_tsum_one_add_abs_sub_nat_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |(x : ℝ) - y|) :
-    (⨆ m : Q, ∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m.1}, 1 / (1 + |(n.1 : ℝ) - m.1|) ^ s) ≤
+    (⨆ m : Q, ∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m.val}, 1 / (1 + |(n.val : ℝ) - m.val|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
-  Real.iSup_le (fun m ↦ tsum_one_add_abs_sub_nat_rpow_le_of_separated hs hδ hsep m.2)
+  Real.iSup_le (fun m ↦ tsum_one_add_abs_sub_nat_rpow_le_of_separated hs hδ hsep m.property)
     (div_nonneg (grochenigKernelConst_pos hs).le (rpow_nonneg hδ.le _))
 
 /-- For `1 < s`, `δ > 0`, any `δ`-separated subset `Q : Set ℕ+`, and any `m : ℕ+`,
@@ -457,7 +462,7 @@ theorem iSup_tsum_one_add_abs_sub_nat_le_of_separated {s δ : ℝ} (hs : 1 < s) 
 theorem summable_one_add_abs_sub_pnat_rpow_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ+} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|) (m : ℕ+) :
     Summable fun n : {n : ℕ+ // n ∈ Q ∧ n ≠ m} ↦
-      1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s :=
+      1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s :=
   summable_of_separated_pullback (fun n : ℕ+ ↦ ((n : ℕ) : ℝ))
     (fun _ _ h ↦ PNat.coe_injective (Nat.cast_injective h)) hs hδ hsep m
 
@@ -468,7 +473,7 @@ subset `Q : Set ℕ+`, and any `m ∈ Q`,
 theorem tsum_one_add_abs_sub_pnat_rpow_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ+} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|)
     {m : ℕ+} (hm : m ∈ Q) :
-    (∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
+    (∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
   tsum_le_of_separated_pullback (fun n : ℕ+ ↦ ((n : ℕ) : ℝ))
     (fun _ _ h ↦ PNat.coe_injective (Nat.cast_injective h)) hs hδ hsep hm
@@ -479,9 +484,9 @@ are bounded above. -/
 theorem bddAbove_tsum_one_add_abs_sub_pnat_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ+} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|) :
     BddAbove (Set.range fun m : Q ↦
-      ∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m.1}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m.1 : ℕ)|) ^ s) :=
+      ∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m.val}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m.val : ℕ)|) ^ s) :=
   ⟨grochenigKernelConst s / δ ^ s, Set.forall_mem_range.mpr fun m ↦
-    tsum_one_add_abs_sub_pnat_rpow_le_of_separated hs hδ hsep m.2⟩
+    tsum_one_add_abs_sub_pnat_rpow_le_of_separated hs hδ hsep m.property⟩
 
 /-- Uniform separated-subset supremum bound on `ℕ+`: for `1 < s`, `δ > 0`, and any `δ`-separated
 subset `Q : Set ℕ+`,
@@ -489,10 +494,10 @@ subset `Q : Set ℕ+`,
 at most `grochenigKernelConst s / δ ^ s`. -/
 theorem iSup_tsum_one_add_abs_sub_pnat_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     {Q : Set ℕ+} (hsep : ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|) :
-    (⨆ m : Q, ∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m.1},
-        1 / (1 + |((n.1 : ℕ) : ℝ) - (m.1 : ℕ)|) ^ s) ≤
+    (⨆ m : Q, ∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m.val},
+        1 / (1 + |((n.val : ℕ) : ℝ) - (m.val : ℕ)|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
-  Real.iSup_le (fun m ↦ tsum_one_add_abs_sub_pnat_rpow_le_of_separated hs hδ hsep m.2)
+  Real.iSup_le (fun m ↦ tsum_one_add_abs_sub_pnat_rpow_le_of_separated hs hδ hsep m.property)
     (div_nonneg (grochenigKernelConst_pos hs).le (rpow_nonneg hδ.le _))
 
 /-- Specialization of `tsum_one_add_abs_sub_pnat_rpow_le_of_separated` to `Q = Set.univ : Set ℕ+`:
@@ -501,17 +506,17 @@ if `∀ x y : ℕ+, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|` with `δ
 `grochenigKernelConst s / δ ^ s`. -/
 theorem tsum_one_add_abs_sub_pnat_rpow_ne_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     (hsep : ∀ x y : ℕ+, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|) (m : ℕ+) :
-    (∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
+    (∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
       grochenigKernelConst s / δ ^ s := by
   let e : {n : ℕ+ // n ≠ m} ≃ {n : ℕ+ // n ∈ (Set.univ : Set ℕ+) ∧ n ≠ m} :=
-    { toFun := fun n ↦ ⟨n.1, Set.mem_univ _, n.2⟩
-      invFun := fun n ↦ ⟨n.1, n.2.2⟩
+    { toFun := fun n ↦ ⟨n.val, Set.mem_univ _, n.property⟩
+      invFun := fun n ↦ ⟨n.val, n.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have heq : (∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s) =
+  have heq : (∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s) =
       ∑' n : {n : ℕ+ // n ∈ (Set.univ : Set ℕ+) ∧ n ≠ m},
-        1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s :=
-    e.tsum_eq fun n ↦ 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s
+        1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s :=
+    e.tsum_eq fun n ↦ 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s
   rw [heq]
   exact tsum_one_add_abs_sub_pnat_rpow_le_of_separated hs hδ
     (fun x _ y _ hxy ↦ hsep x y hxy) (Set.mem_univ m)
@@ -523,7 +528,7 @@ theorem tsum_one_add_abs_sub_pnat_rpow_ne_le_of_separated {s δ : ℝ} (hs : 1 <
 `grochenigKernelConst s / δ ^ s`. -/
 theorem iSup_tsum_one_add_abs_sub_pnat_ne_le_of_separated {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     (hsep : ∀ x y : ℕ+, x ≠ y → δ ≤ |((x : ℕ) : ℝ) - (y : ℕ)|) :
-    (⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
+    (⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
   Real.iSup_le (tsum_one_add_abs_sub_pnat_rpow_ne_le_of_separated hs hδ hsep)
     (div_nonneg (grochenigKernelConst_pos hs).le (rpow_nonneg hδ.le _))
@@ -532,7 +537,7 @@ theorem iSup_tsum_one_add_abs_sub_pnat_ne_le_of_separated {s δ : ℝ} (hs : 1 <
 so `⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s` is at most
 `grochenigKernelConst s`. -/
 theorem iSup_tsum_one_add_abs_sub_pnat_ne_le {s : ℝ} (hs : 1 < s) :
-    (⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
+    (⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
       grochenigKernelConst s := by
   have hsep : ∀ x y : ℕ+, x ≠ y → (1 : ℝ) ≤ |((x : ℕ) : ℝ) - (y : ℕ)| := fun x y hxy ↦ by
     have hne : ((x : ℕ) : ℤ) ≠ ((y : ℕ) : ℤ) :=
@@ -603,7 +608,7 @@ theorem iSup_tsum_one_add_abs_sub_nat_le_of_le_sInf {s δ : ℝ} (hs : 1 < s) (h
     {Q : Set ℕ}
     (hinf : δ ≤ sInf ((fun p : ℕ × ℕ ↦ |(p.1 : ℝ) - p.2|) ''
       {p : ℕ × ℕ | p.1 ∈ Q ∧ p.2 ∈ Q ∧ p.1 ≠ p.2})) :
-    (⨆ m : Q, ∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m.1}, 1 / (1 + |(n.1 : ℝ) - m.1|) ^ s) ≤
+    (⨆ m : Q, ∑' n : {n : ℕ // n ∈ Q ∧ n ≠ m.val}, 1 / (1 + |(n.val : ℝ) - m.val|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
   iSup_tsum_one_add_abs_sub_nat_le_of_separated hs hδ
     ((le_sInf_abs_sub_iff_of_pos (fun n : ℕ ↦ (n : ℝ)) hδ).mp hinf).2
@@ -614,8 +619,8 @@ theorem iSup_tsum_one_add_abs_sub_pnat_le_of_le_sInf {s δ : ℝ} (hs : 1 < s) (
     {Q : Set ℕ+}
     (hinf : δ ≤ sInf ((fun p : ℕ+ × ℕ+ ↦ |((p.1 : ℕ) : ℝ) - (p.2 : ℕ)|) ''
       {p : ℕ+ × ℕ+ | p.1 ∈ Q ∧ p.2 ∈ Q ∧ p.1 ≠ p.2})) :
-    (⨆ m : Q, ∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m.1},
-        1 / (1 + |((n.1 : ℕ) : ℝ) - (m.1 : ℕ)|) ^ s) ≤
+    (⨆ m : Q, ∑' n : {n : ℕ+ // n ∈ Q ∧ n ≠ m.val},
+        1 / (1 + |((n.val : ℕ) : ℝ) - (m.val : ℕ)|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
   iSup_tsum_one_add_abs_sub_pnat_le_of_separated hs hδ
     ((le_sInf_abs_sub_iff_of_pos (fun n : ℕ+ ↦ ((n : ℕ) : ℝ)) hδ).mp hinf).2
@@ -625,7 +630,7 @@ theorem iSup_tsum_one_add_abs_sub_pnat_le_of_le_sInf {s δ : ℝ} (hs : 1 < s) (
 theorem iSup_tsum_one_add_abs_sub_pnat_ne_le_of_le_sInf {s δ : ℝ} (hs : 1 < s) (hδ : 0 < δ)
     (hinf : δ ≤ sInf ((fun p : ℕ+ × ℕ+ ↦ |((p.1 : ℕ) : ℝ) - (p.2 : ℕ)|) ''
       {p : ℕ+ × ℕ+ | p.1 ≠ p.2})) :
-    (⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.1 : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
+    (⨆ m : ℕ+, ∑' n : {n : ℕ+ // n ≠ m}, 1 / (1 + |((n.val : ℕ) : ℝ) - (m : ℕ)|) ^ s) ≤
       grochenigKernelConst s / δ ^ s :=
   iSup_tsum_one_add_abs_sub_pnat_ne_le_of_separated hs hδ (le_sInf_abs_sub_pnat_univ_iff.mp hinf)
 
@@ -675,7 +680,7 @@ theorem not_summable_one_add_abs_sub_pnat_rpow_of_le_one {s : ℝ} (hs : s ≤ 1
     rw [← summable_nat_add_iff 1]
     let f : ℕ → ℕ+ := fun k ↦ ⟨k + 1, Nat.succ_pos k⟩
     have hf_inj : Function.Injective f := fun a b h ↦ by
-      have hv : (f a).1 = (f b).1 := congrArg PNat.val h
+      have hv : (f a).val = (f b).val := congrArg PNat.val h
       simpa [f] using hv
     have hcomp : Summable ((fun n : ℕ+ ↦ 1 / ((n : ℕ) : ℝ)) ∘ f) :=
       hharm_pnat.comp_injective hf_inj

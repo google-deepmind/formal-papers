@@ -72,6 +72,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * D. Eisenbud, *Commutative Algebra with a View Toward Algebraic Geometry*, Grad. Texts in
   Math. **150**, Springer, New York, 1995, `doi:10.1007/978-1-4612-5350-1`.
 * N. Bourbaki, *Algebra I. Chapters 1–3*, Springer, Berlin, 1998, `ISBN 3540642439`.
+* Emzar Khmaladze, Manuel Ladra, *$q$-crossed modules and $q$-capability of Lie algebras*,
+  arXiv:2306.01380 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -210,12 +212,12 @@ def restrictHomogeneousTwo :
     homogeneousSubmodule (R := R) (M := M) 2 →ₗ[R]
       homogeneousSubmodule (R := S) (M := M) 2 where
   toFun z :=
-    ⟨map S (LinearMap.id : M →ₗ[R] M) z.1,
-      map_mem_homogeneousSubmodule (LinearMap.id : M →ₗ[R] M) z.2⟩
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
+    ⟨map S (LinearMap.id : M →ₗ[R] M) z.val,
+      map_mem_homogeneousSubmodule (LinearMap.id : M →ₗ[R] M) z.property⟩
+  map_add' x y := Subtype.ext (map_add _ x.val y.val)
   map_smul' r x := Subtype.ext <| by
-    change map S (LinearMap.id : M →ₗ[R] M) (r • x.1) =
-      r • (map S (LinearMap.id : M →ₗ[R] M) x.1)
+    change map S (LinearMap.id : M →ₗ[R] M) (r • x.val) =
+      r • (map S (LinearMap.id : M →ₗ[R] M) x.val)
     rw [map_smul]
 
 /-- Coercing `restrictHomogeneousTwo R S M z` to `DividedPowerAlgebra S M` yields

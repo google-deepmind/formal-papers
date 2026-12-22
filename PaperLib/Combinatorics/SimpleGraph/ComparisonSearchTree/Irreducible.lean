@@ -41,6 +41,8 @@ under order isomorphisms and order-dual reflection.
   Optimization*, Springer (1993), `doi:10.1007/978-3-642-78240-4`.
 - C. Martínez and S. Roura, *Randomized binary search trees*, J. ACM (1998),
   `doi:10.1145/274787.274812`.
+* Sunny Atalig, Marek Chrobak, *A Tight Threshold Bound for Search Trees with 2-way
+  Comparisons*, arXiv:2312.03896 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -544,16 +546,16 @@ def normalTreesOn (s : Finset α) : Finset (TwoWaySearchTree α) :=
     s.image TwoWaySearchTree.leaf
   else
     (s.attach.biUnion fun p ↦
-      (normalTreesOn (s.erase p.1)).image (fun r ↦ .eqNode p.1 (.leaf p.1) r)) ∪
+      (normalTreesOn (s.erase p.val)).image (fun r ↦ .eqNode p.val (.leaf p.val) r)) ∪
     (s.attach.biUnion fun p ↦
-      if _ : (s.filter (· < p.1)).Nonempty then
-        (normalTreesOn (s.filter (· < p.1)) ×ˢ normalTreesOn (s.filter (p.1 ≤ ·))).image
-          fun lr ↦ .ltNode p.1 lr.1 lr.2
+      if _ : (s.filter (· < p.val)).Nonempty then
+        (normalTreesOn (s.filter (· < p.val)) ×ˢ normalTreesOn (s.filter (p.val ≤ ·))).image
+          fun lr ↦ .ltNode p.val lr.1 lr.2
       else ∅)
 termination_by s.card
 decreasing_by
-  · exact Finset.card_erase_lt_of_mem p.2
-  · exact card_filter_lt_lt p.2
+  · exact Finset.card_erase_lt_of_mem p.property
+  · exact card_filter_lt_lt p.property
   · exact card_filter_le_lt (by assumption)
 
 private theorem normalTreesOn_of_card_le_one {s : Finset α} (hs : s.card ≤ 1) :
@@ -564,11 +566,11 @@ private theorem normalTreesOn_of_card_le_one {s : Finset α} (hs : s.card ≤ 1)
 private theorem normalTreesOn_of_one_lt_card {s : Finset α} (hs : 1 < s.card) :
     normalTreesOn s =
       (s.attach.biUnion fun p ↦
-        (normalTreesOn (s.erase p.1)).image (fun r ↦ .eqNode p.1 (.leaf p.1) r)) ∪
+        (normalTreesOn (s.erase p.val)).image (fun r ↦ .eqNode p.val (.leaf p.val) r)) ∪
       (s.attach.biUnion fun p ↦
-        if _ : (s.filter (· < p.1)).Nonempty then
-          (normalTreesOn (s.filter (· < p.1)) ×ˢ normalTreesOn (s.filter (p.1 ≤ ·))).image
-            fun lr ↦ .ltNode p.1 lr.1 lr.2
+        if _ : (s.filter (· < p.val)).Nonempty then
+          (normalTreesOn (s.filter (· < p.val)) ×ˢ normalTreesOn (s.filter (p.val ≤ ·))).image
+            fun lr ↦ .ltNode p.val lr.1 lr.2
         else ∅) := by
   have hn : ¬ s.card ≤ 1 := not_le_of_gt hs
   rw [normalTreesOn]

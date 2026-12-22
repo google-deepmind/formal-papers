@@ -89,8 +89,8 @@ private theorem holderWith_of_lipschitz_closedBall {Y : Type*} [NormedAddCommGro
   refine ENNReal.ofReal_le_ofReal ?_
   have hd2 : dist x y ≤ 2 := by
     rw [Subtype.dist_eq, dist_eq_norm]
-    have hx : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 x.2
-    have hy : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 y.2
+    have hx : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 x.property
+    have hy : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 y.property
     calc ‖(x : E) - (y : E)‖ ≤ ‖(x : E)‖ + ‖(y : E)‖ := norm_sub_le _ _
       _ ≤ 2 := by linarith
   have h1 := hf.dist_le_mul x y
@@ -362,8 +362,8 @@ theorem norm_toBCF_le_of_ballEllipticZero (hα1 : α ≤ 1)
       Real.one_le_exp (by positivity)
     exact div_nonneg (by linarith) hlam.le
   refine (BoundedContinuousFunction.norm_le (mul_nonneg hcoeff_nn hF)).2 fun x => ?_
-  have hx := hbd x.1 x.2
-  rw [u.toBallC2.extend_of_mem x.2, zero_add] at hx
+  have hx := hbd x.val x.property
+  rw [u.toBallC2.extend_of_mem x.property, zero_add] at hx
   have h1 : (Real.exp (((n + 1 : ℝ) * M / lam + 1) * Metric.diam (closedBall (0 : E) 1)) - 1) *
       F / lam ≤
       ((Real.exp (((n + 1 : ℝ) * M / lam + 1) * 2) - 1) / lam) * F := by
@@ -894,22 +894,22 @@ theorem exists_ballSchauder_apriori (hα : 0 < α) (hα1 : α < 1)
             inv_mul_cancel₀ hx_pos.ne']
         have hx_p : ‖(x : E) - p‖ ≤ r / 2 := by
           have hEq : (x : E) - p = (1 - ‖(x : E)‖⁻¹) • (x : E) := by simp only [p]; module
-          have hx1 : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 x.2
+          have hx1 : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 x.property
           have hinv_ge : 1 ≤ ‖(x : E)‖⁻¹ := one_le_inv₀ hx_pos |>.2 hx1
           rw [hEq, norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith only [hinv_ge]),
             neg_sub, sub_mul, inv_mul_cancel₀ hx_pos.ne', one_mul]
           linarith only [hx_gt]
         have hx_mem : (x : E) ∈ closedBall p r ∩ closedBall (0 : E) 1 :=
-          ⟨mem_closedBall_iff_norm.2 (by linarith only [hx_p, hr_pos]), x.2⟩
+          ⟨mem_closedBall_iff_norm.2 (by linarith only [hx_p, hr_pos]), x.property⟩
         have hy_mem : (y : E) ∈ closedBall p r ∩ closedBall (0 : E) 1 := by
-          refine ⟨mem_closedBall_iff_norm.2 ?_, y.2⟩
+          refine ⟨mem_closedBall_iff_norm.2 ?_, y.property⟩
           have htri : ‖(y : E) - p‖ ≤ ‖(y : E) - (x : E)‖ + ‖(x : E) - p‖ := by
             simpa using norm_add_le ((y : E) - (x : E)) ((x : E) - p)
           rw [norm_sub_rev (y : E) (x : E)] at htri
           linarith only [htri, hnear, hδ_r, hx_p, hr_pos]
         have hbp := hbdy ha_ell ha_bd hb_bd hc_bd u
           (fun w => (ballEllipticZeroOpCLM_apply hα1.le a b c u w).symm) hp_norm x hx_mem y hy_mem
-        rw [u0.extendSecondFDeriv_of_mem x.2, u0.extendSecondFDeriv_of_mem y.2] at hbp
+        rw [u0.extendSecondFDeriv_of_mem x.property, u0.extendSecondFDeriv_of_mem y.property] at hbp
         have hA := mul_le_mul_of_nonneg_right hCall_bdy
           (by linarith only [hF0, hM0, hM1, hM2] : 0 ≤ F + M₀ + M₁ + M₂)
         exact hbp.trans (mul_le_mul_of_nonneg_right (by linarith only [hA])

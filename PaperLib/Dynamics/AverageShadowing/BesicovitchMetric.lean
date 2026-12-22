@@ -23,6 +23,11 @@ Density and Besicovitch-type metric infrastructure for average shadowing and vag
    spaces of probability measures.
 5. **Nontrivial `[Nontrivial]` witnesses**: constant `0` vs `1` and power-of-`2` sequences on
    `[0, 1]`, plus an asymmetric nonzero `Dynamics.boundedHausdorffDist` witness on `Bool`.
+
+## References
+
+* Amirali Fatehizadeh, *A generalization of the Erdős-Sierpiński conjecture*, arXiv:2605.21524
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

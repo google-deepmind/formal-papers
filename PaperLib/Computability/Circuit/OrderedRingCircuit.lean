@@ -1,19 +1,14 @@
 module
 
-public import Cslib.Computability.Circuit.Basic
-public import Cslib.Computability.Languages.Slice
-public import CslibFrontier.Foundations.Data.Nat.PolynomialBound.Closure
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Computability.Language
+public import Mathlib.Data.Nat.Log
 
-import Cslib.Computability.Circuit.Composition
-import Cslib.Computability.Circuit.Depth
-import CslibFrontier.Computability.Circuit.CompositionDepth
-import CslibFrontier.Computability.Circuit.Pi
-import CslibFrontier.Computability.Circuit.Program
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Data.Fintype.Sum
-import Mathlib.Data.Nat.Log
+import Mathlib.Tactic.Ring
 
 /-!
 # Algebraic Circuits over Ordered Rings
@@ -67,9 +62,306 @@ public section
 
 namespace PaperLib.OrderedRingCircuit
 
-open Cslib Cslib.Circuits
-
 universe u
+
+section DetachedCircuits
+
+/-- Polynomial growth predicate on `ℕ → ℕ`: `s n ≤ c * (n + 1) ^ k` for all `n`. -/
+@[expose]
+def PolynomiallyBounded (s : ℕ → ℕ) : Prop :=
+  ∃ c k : ℕ, ∀ n : ℕ, s n ≤ c * (n + 1) ^ k
+
+/-- Fixed-length slice of a language `L : Language R` on `Fin n → R`. -/
+noncomputable def langSlice {R : Type u} (L : Language R) (n : ℕ) (x : Fin n → R) : Bool :=
+  @decide (List.ofFn x ∈ L) (Classical.propDecidable _)
+
+/-- A gate signature specifying operation symbols `Op` and their arities. -/
+structure Signature : Type (u + 1) where
+  Op : Type u
+  Arity : Op → ℕ
+
+/-- An interpretation of gate operations in a signature `σ` over a carrier type `α`. -/
+abbrev Interpretation (σ : Signature.{u}) (α : Type u) : Type u :=
+  (op : σ.Op) → (Fin (σ.Arity op) → α) → α
+
+/-- A wire referencing either one of `n` inputs or one of `g` earlier gate outputs. -/
+inductive Wire (n g : ℕ) : Type where
+  | input (i : Fin n) : Wire n g
+  | gate (k : Fin g) : Wire n g
+  deriving DecidableEq
+
+/-- Lift a wire across one appended gate. -/
+@[expose]
+def Wire.castSucc {n g : ℕ} : Wire n g → Wire n (g + 1)
+  | .input i => .input i
+  | .gate k => .gate k.castSucc
+
+/-- Lift a wire across `t` appended gates. -/
+@[expose]
+def Wire.castAdd {n g : ℕ} (t : ℕ) : Wire n g → Wire n (g + t)
+  | .input i => .input i
+  | .gate k => .gate (k.castAdd t)
+
+/-- Wire renaming lifting `Wire n g` into `Wire n (g + 1)`. -/
+@[expose]
+def Wire.Renaming.castSucc {n g : ℕ} : Wire n g → Wire n (g + 1) := Wire.castSucc
+
+/-- One gate line of a straight-line program over signature `σ`. -/
+structure Line (σ : Signature.{u}) (n g : ℕ) : Type u where
+  op : σ.Op
+  wires : Fin (σ.Arity op) → Wire n g
+
+/-- Map the input wires of a line along `f`. -/
+@[expose]
+def Line.mapWires {σ : Signature.{u}} {n g g' : ℕ} (f : Wire n g → Wire n g')
+    (l : Line σ n g) : Line σ n g' :=
+  ⟨l.op, fun a ↦ f (l.wires a)⟩
+
+@[simp] private theorem Line.mapWires_op {σ : Signature.{u}} {n g g' : ℕ}
+    (f : Wire n g → Wire n g') (l : Line σ n g) : (l.mapWires f).op = l.op := rfl
+
+@[simp] private theorem Line.mapWires_wires {σ : Signature.{u}} {n g g' : ℕ}
+    (f : Wire n g → Wire n g') (l : Line σ n g) (a : Fin (σ.Arity l.op)) :
+    (l.mapWires f).wires a = f (l.wires a) := rfl
+
+private theorem foldl_max_mono' {m : ℕ} (f : Fin m → ℕ) (init : ℕ) :
+    init ≤ Fin.foldl m (fun acc i ↦ max acc (f i)) init := by
+  induction m generalizing init with
+  | zero => exact le_rfl
+  | succ m ih =>
+    rw [Fin.foldl_succ]
+    exact le_trans (le_max_left init (f 0)) (ih (fun i ↦ f i.succ) (max init (f 0)))
+
+private theorem foldl_max_ge' {m : ℕ} (f : Fin m → ℕ) (init : ℕ) (a : Fin m) :
+    f a ≤ Fin.foldl m (fun acc i ↦ max acc (f i)) init := by
+  induction m generalizing init with
+  | zero => exact a.elim0
+  | succ m ih =>
+    rw [Fin.foldl_succ]
+    induction a using Fin.cases with
+    | zero => exact le_trans (le_max_right init (f 0)) (foldl_max_mono' (fun i ↦ f i.succ) _)
+    | succ a => exact ih (fun i ↦ f i.succ) (max init (f 0)) a
+
+private theorem foldl_max_le' {m : ℕ} (f : Fin m → ℕ) (init B : ℕ) (h0 : init ≤ B)
+    (hf : ∀ a, f a ≤ B) :
+    Fin.foldl m (fun acc i ↦ max acc (f i)) init ≤ B := by
+  induction m generalizing init with
+  | zero => exact h0
+  | succ m ih =>
+    rw [Fin.foldl_succ]
+    exact ih (fun i ↦ f i.succ) (max init (f 0)) (max_le h0 (hf 0)) (fun i ↦ hf i.succ)
+
+/-- Combinational depth of a single gate line given predecessor wire depths `d`. -/
+@[expose]
+def Line.depth {σ : Signature.{u}} {n g : ℕ} (l : Line σ n g) (d : Wire n g → ℕ) : ℕ :=
+  Fin.foldl (σ.Arity l.op) (fun acc a ↦ max acc (d (l.wires a))) 0 + 1
+
+private theorem Line.depth_pos {σ : Signature.{u}} {n g : ℕ} (l : Line σ n g)
+    (d : Wire n g → ℕ) : 0 < l.depth d :=
+  Nat.succ_pos _
+
+private theorem Line.depth_le_add_one_iff {σ : Signature.{u}} {n g : ℕ} (l : Line σ n g)
+    (wd : Wire n g → ℕ) {d : ℕ} :
+    l.depth wd ≤ d + 1 ↔ ∀ a, wd (l.wires a) ≤ d := by
+  simp only [Line.depth, Nat.add_le_add_iff_right]
+  exact ⟨fun h a ↦ (foldl_max_ge' (fun a ↦ wd (l.wires a)) 0 a).trans h,
+    fun h ↦ foldl_max_le' _ 0 d (Nat.zero_le d) h⟩
+
+/-- Straight-line program of `g` gates over `n` inputs in signature `σ`. -/
+inductive Program (σ : Signature.{u}) (n : ℕ) : ℕ → Type u where
+  | empty : Program σ n 0
+  | gate {g : ℕ} (p : Program σ n g) (line : Line σ n g) : Program σ n (g + 1)
+
+/-- Retrieve gate line `k` lifted to the full wire space `Wire n g`. -/
+@[expose]
+def Program.lines {σ : Signature.{u}} {n : ℕ} :
+    ∀ {g : ℕ}, Program σ n g → Fin g → Line σ n g
+  | 0, .empty => Fin.elim0
+  | _ + 1, .gate p line =>
+    Fin.snoc (fun k ↦ (p.lines k).mapWires Wire.Renaming.castSucc)
+      (line.mapWires Wire.Renaming.castSucc)
+
+private theorem Program.lines_gate_last {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) :
+    (p.gate line).lines (Fin.last g) = line.mapWires Wire.Renaming.castSucc :=
+  Fin.snoc_last _ _
+
+private theorem Program.lines_gate_castSucc {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) (k : Fin g) :
+    (p.gate line).lines k.castSucc = (p.lines k).mapWires Wire.Renaming.castSucc :=
+  Fin.snoc_castSucc _ _ k
+
+/-- Gate output values of every gate in a straight-line program `p`. -/
+@[expose]
+def Program.gateVals {σ : Signature.{u}} {α : Type u} {n : ℕ} :
+    ∀ {g : ℕ}, Program σ n g → Interpretation σ α → (Fin n → α) → Fin g → α
+  | 0, .empty, _, _ => Fin.elim0
+  | _ + 1, .gate p line, I, x =>
+    let tr : Wire n _ → α | .input i => x i | .gate j => p.gateVals I x j
+    Fin.snoc (p.gateVals I x) (I line.op fun a ↦ tr (line.wires a))
+
+/-- Evaluate every wire of a straight-line program `p` under interpretation `I` and input `x`. -/
+@[expose]
+def Program.trace {σ : Signature.{u}} {α : Type u} {n g : ℕ} (p : Program σ n g)
+    (I : Interpretation σ α) (x : Fin n → α) : Wire n g → α
+  | .input i => x i
+  | .gate k => p.gateVals I x k
+
+private theorem Program.trace_gate_last {σ : Signature.{u}} {α : Type u} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) (I : Interpretation σ α) (x : Fin n → α) :
+    (p.gate line).trace I x (.gate (Fin.last g)) =
+      I line.op (fun a ↦ p.trace I x (line.wires a)) := by
+  simp only [Program.trace, Program.gateVals, Fin.snoc_last]
+
+private theorem Program.trace_gate_castSucc {σ : Signature.{u}} {α : Type u} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) (I : Interpretation σ α) (x : Fin n → α)
+    (u : Wire n g) :
+    (p.gate line).trace I x u.castSucc = p.trace I x u := by
+  cases u with
+  | input _ => rfl
+  | gate j => simp only [Wire.castSucc, Program.trace, Program.gateVals, Fin.snoc_castSucc]
+
+/-- Gate depth of every gate in a straight-line program. -/
+@[expose]
+def Program.depths {σ : Signature.{u}} {n : ℕ} : ∀ {g : ℕ}, Program σ n g → Fin g → ℕ
+  | 0, .empty => Fin.elim0
+  | _ + 1, .gate p line =>
+    let wd : Wire n _ → ℕ | .input _ => 0 | .gate j => p.depths j
+    Fin.snoc p.depths (line.depth wd)
+
+/-- Wire depth of every wire in a straight-line program (`0` for input wires). -/
+@[expose]
+def Program.wireDepths {σ : Signature.{u}} {n g : ℕ} (p : Program σ n g) : Wire n g → ℕ
+  | .input _ => 0
+  | .gate k => p.depths k
+
+@[simp] private theorem Program.wireDepths_input {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (i : Fin n) : p.wireDepths (.input i) = 0 := rfl
+
+private theorem Program.wireDepths_gateWire {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (k : Fin g) : p.wireDepths (.gate k) = p.depths k := rfl
+
+private theorem Program.depths_gate_last {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) :
+    (p.gate line).depths (Fin.last g) = line.depth p.wireDepths := by
+  simp only [Program.depths, Fin.snoc_last]; rfl
+
+private theorem Program.depths_gate_castSucc {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) (k : Fin g) :
+    (p.gate line).depths k.castSucc = p.depths k := by
+  simp only [Program.depths, Fin.snoc_castSucc]
+
+private theorem Program.wireDepths_gate_castSucc {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) (u : Wire n g) :
+    (p.gate line).wireDepths u.castSucc = p.wireDepths u := by
+  cases u with
+  | input _ => rfl
+  | gate j => exact Program.depths_gate_castSucc p line j
+
+/-- Maximum gate depth of a straight-line program. -/
+@[expose]
+def Program.depth {σ : Signature.{u}} {n : ℕ} : ∀ {g : ℕ}, Program σ n g → ℕ
+  | 0, .empty => 0
+  | _ + 1, .gate p line => max p.depth (line.depth p.wireDepths)
+
+@[simp] private theorem Program.depth_empty {σ : Signature.{u}} {n : ℕ} :
+    (Program.empty (σ := σ) (n := n)).depth = 0 := rfl
+
+private theorem Program.depth_gate {σ : Signature.{u}} {n g : ℕ}
+    (p : Program σ n g) (line : Line σ n g) :
+    (p.gate line).depth = max p.depth (line.depth p.wireDepths) := rfl
+
+private theorem Program.wireDepths_le_depth {σ : Signature.{u}} {n : ℕ} :
+    ∀ {g : ℕ} (p : Program σ n g) (u : Wire n g), p.wireDepths u ≤ p.depth
+  | 0, .empty, .input _ => le_rfl
+  | 0, .empty, .gate k => k.elim0
+  | _ + 1, .gate _ _, .input _ => Nat.zero_le _
+  | _ + 1, .gate p line, .gate k => by
+    induction k using Fin.lastCases with
+    | last =>
+      rw [Program.wireDepths_gateWire, Program.depths_gate_last, Program.depth_gate]
+      exact le_max_right _ _
+    | cast j =>
+      rw [Program.wireDepths_gateWire, Program.depths_gate_castSucc, Program.depth_gate]
+      exact (p.wireDepths_le_depth (.gate j)).trans (le_max_left _ _)
+
+/-- Fan-in bound: every gate in `p` has arity at most `r`. -/
+@[expose]
+def Program.FanInAtMost {σ : Signature.{u}} {n : ℕ} : ∀ {g : ℕ}, Program σ n g → ℕ → Prop
+  | 0, .empty, _ => True
+  | _ + 1, .gate p line, r => p.FanInAtMost r ∧ σ.Arity line.op ≤ r
+
+private theorem Program.fanInAtMost_iff {σ : Signature.{u}} {n : ℕ} :
+    ∀ {g : ℕ} (p : Program σ n g) (r : ℕ),
+      p.FanInAtMost r ↔ ∀ k : Fin g, σ.Arity (p.lines k).op ≤ r
+  | 0, .empty, _ => ⟨fun _ k ↦ k.elim0, fun _ ↦ trivial⟩
+  | _ + 1, .gate p line, r => by
+    constructor
+    · rintro ⟨hp, hl⟩ k
+      induction k using Fin.lastCases with
+      | last => rw [Program.lines_gate_last]; exact hl
+      | cast j => rw [Program.lines_gate_castSucc]; exact (Program.fanInAtMost_iff p r).mp hp j
+    · intro h
+      refine ⟨(Program.fanInAtMost_iff p r).mpr fun j ↦ ?_, ?_⟩
+      · simpa [Program.lines_gate_castSucc] using h j.castSucc
+      · simpa [Program.lines_gate_last] using h (Fin.last _)
+
+/-- Straight-line circuit over signature `σ` with `n` inputs and `m` outputs. -/
+structure Circuit (σ : Signature.{u}) (n m : ℕ) : Type u where
+  size : ℕ
+  program : Program σ n size
+  outputs : Fin m → Wire n size
+
+/-- Evaluate a circuit under interpretation `I` on input vector `x`. -/
+@[expose]
+def Circuit.eval {σ : Signature.{u}} {α : Type u} {n m : ℕ} (c : Circuit σ n m)
+    (I : Interpretation σ α) (x : Fin n → α) : Fin m → α :=
+  fun j ↦ c.program.trace I x (c.outputs j)
+
+/-- Combinational output depth of a circuit. -/
+@[expose]
+def Circuit.depth {σ : Signature.{u}} {n m : ℕ} (c : Circuit σ n m) : ℕ :=
+  Fin.foldl m (fun acc j ↦ max acc (c.program.wireDepths (c.outputs j))) 0
+
+private theorem Circuit.depth_le_iff {σ : Signature.{u}} {n m : ℕ} (c : Circuit σ n m) (d : ℕ) :
+    c.depth ≤ d ↔ ∀ j, c.program.wireDepths (c.outputs j) ≤ d :=
+  ⟨fun h j ↦ (foldl_max_ge' (fun j ↦ c.program.wireDepths (c.outputs j)) 0 j).trans h,
+    fun h ↦ foldl_max_le' _ 0 d (Nat.zero_le d) h⟩
+
+private theorem Circuit.outputDepths_le_depth {σ : Signature.{u}} {n m : ℕ} (c : Circuit σ n m)
+    (j : Fin m) : c.program.wireDepths (c.outputs j) ≤ c.depth :=
+  foldl_max_ge' (fun j ↦ c.program.wireDepths (c.outputs j)) 0 j
+
+/-- Fan-in bound on a circuit: every gate in its program has arity at most `r`. -/
+@[expose]
+def Circuit.FanInAtMost {σ : Signature.{u}} {n m : ℕ} (c : Circuit σ n m) (r : ℕ) : Prop :=
+  c.program.FanInAtMost r
+
+private theorem polynomiallyBounded_add {f g : ℕ → ℕ} (hf : PolynomiallyBounded f)
+    (hg : PolynomiallyBounded g) : PolynomiallyBounded (fun n ↦ f n + g n) := by
+  rcases hf with ⟨c₁, k₁, h₁⟩; rcases hg with ⟨c₂, k₂, h₂⟩
+  refine ⟨c₁ + c₂, max k₁ k₂, fun n ↦ ?_⟩
+  have a1 : f n ≤ c₁ * (n + 1) ^ max k₁ k₂ :=
+    (h₁ n).trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (Nat.succ_pos n) (le_max_left _ _)))
+  have a2 : g n ≤ c₂ * (n + 1) ^ max k₁ k₂ :=
+    (h₂ n).trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (Nat.succ_pos n) (le_max_right _ _)))
+  calc f n + g n ≤ c₁ * (n + 1) ^ max k₁ k₂ + c₂ * (n + 1) ^ max k₁ k₂ := Nat.add_le_add a1 a2
+    _ = (c₁ + c₂) * (n + 1) ^ max k₁ k₂ := (Nat.add_mul _ _ _).symm
+
+private theorem polynomiallyBounded_mul {f g : ℕ → ℕ} (hf : PolynomiallyBounded f)
+    (hg : PolynomiallyBounded g) : PolynomiallyBounded (fun n ↦ f n * g n) := by
+  rcases hf with ⟨c₁, k₁, h₁⟩; rcases hg with ⟨c₂, k₂, h₂⟩
+  refine ⟨c₁ * c₂, k₁ + k₂, fun n ↦ ?_⟩
+  calc f n * g n ≤ (c₁ * (n + 1) ^ k₁) * (c₂ * (n + 1) ^ k₂) := Nat.mul_le_mul (h₁ n) (h₂ n)
+    _ = c₁ * c₂ * (n + 1) ^ (k₁ + k₂) := by rw [pow_add]; ring
+
+private theorem polynomiallyBounded_const (c : ℕ) : PolynomiallyBounded (fun _ ↦ c) :=
+  ⟨c, 0, fun _ ↦ by simp⟩
+
+private theorem polynomiallyBounded_id : PolynomiallyBounded (fun n ↦ n) :=
+  ⟨1, 1, fun n ↦ by simp⟩
+
+end DetachedCircuits
 
 section OrderSign
 
@@ -148,7 +440,7 @@ theorem AlgOp.arity_mul {R : Type u} (m : ℕ) : (AlgOp.mul m : AlgOp R).arity =
 
 theorem AlgOp.arity_lt {R : Type u} : (AlgOp.lt : AlgOp R).arity = 2 := rfl
 
-/-- The `Cslib.Circuits.Signature` of algebraic circuits over `R`. -/
+/-- The `Signature` of algebraic circuits over `R`. -/
 abbrev algSignature (R : Type u) : Signature.{u} where
   Op := AlgOp R
   Arity := AlgOp.arity
@@ -850,7 +1142,7 @@ theorem decidesSlice_iff {R : Type u} [CommSemiring R] [LT R] {n : ℕ}
 def DepthClass (R : Type u) [CommSemiring R] [LT R] (D : ℕ → ℕ) : Set (Language R) :=
   {L | ∃ (c_depth : ℕ) (s : ℕ → ℕ), PolynomiallyBounded s ∧ ∀ n,
     ∃ C : Circuit (algSignature R) n 1,
-      IsSimpleDAG C ∧ DecidesSlice C (L.slice n) ∧
+      IsSimpleDAG C ∧ DecidesSlice C (langSlice L n) ∧
       C.depth ≤ c_depth * D n ∧ C.size ≤ s n}
 
 /-- Nonuniform bounded-fan-in (`≤ 2`) algebraic circuit class of polynomial size and depth
@@ -858,7 +1150,7 @@ def DepthClass (R : Type u) [CommSemiring R] [LT R] (D : ℕ → ℕ) : Set (Lan
 def BoundedDepthClass (R : Type u) [CommSemiring R] [LT R] (D : ℕ → ℕ) : Set (Language R) :=
   {L | ∃ (c_depth : ℕ) (s : ℕ → ℕ), PolynomiallyBounded s ∧ ∀ n,
     ∃ C : Circuit (algSignature R) n 1,
-      IsSimpleDAG C ∧ C.FanInAtMost 2 ∧ DecidesSlice C (L.slice n) ∧
+      IsSimpleDAG C ∧ C.FanInAtMost 2 ∧ DecidesSlice C (langSlice L n) ∧
       C.depth ≤ c_depth * D n ∧ C.size ≤ s n}
 
 /-- **`AC^i_R`**: sets in `R^*` decidable by nonuniform algebraic circuit families of polynomial
@@ -877,7 +1169,7 @@ theorem mem_AC_iff {R : Type u} [CommSemiring R] [LT R] {i : ℕ} {L : Language 
     L ∈ AC R i ↔
       ∃ (c_depth : ℕ) (s : ℕ → ℕ), PolynomiallyBounded s ∧ ∀ n,
         ∃ C : Circuit (algSignature R) n 1,
-          IsSimpleDAG C ∧ DecidesSlice C (L.slice n) ∧
+          IsSimpleDAG C ∧ DecidesSlice C (langSlice L n) ∧
           C.depth ≤ c_depth * (Nat.log 2 n + 1) ^ i ∧ C.size ≤ s n := by
   rfl
 
@@ -886,7 +1178,7 @@ theorem mem_NC_iff {R : Type u} [CommSemiring R] [LT R] {i : ℕ} {L : Language 
     L ∈ NC R i ↔
       ∃ (c_depth : ℕ) (s : ℕ → ℕ), PolynomiallyBounded s ∧ ∀ n,
         ∃ C : Circuit (algSignature R) n 1,
-          IsSimpleDAG C ∧ C.FanInAtMost 2 ∧ DecidesSlice C (L.slice n) ∧
+          IsSimpleDAG C ∧ C.FanInAtMost 2 ∧ DecidesSlice C (langSlice L n) ∧
           C.depth ≤ c_depth * (Nat.log 2 n + 1) ^ i ∧ C.size ≤ s n := by
   rfl
 
@@ -933,13 +1225,17 @@ theorem exists_balanced_family_of_mem_AC {R : Type u} [CommSemiring R] [LT R] {i
     ∃ (c_depth : ℕ) (s : ℕ → ℕ), PolynomiallyBounded s ∧ ∀ n,
       ∃ C : Circuit (algSignature R) n 1,
         IsSimpleDAG C ∧ IsBalancedDAG C ∧ ProgramHasUniformDepths C.program ∧
-        DecidesSlice C (L.slice n) ∧
+        DecidesSlice C (langSlice L n) ∧
         C.depth ≤ c_depth * (Nat.log 2 n + 1) ^ i ∧ C.size ≤ s n := by
   obtain ⟨cd, s, hs, hC⟩ := hL
   let s' : ℕ → ℕ := fun n => s n * ((n + s n) * (2 * s n + 1) + 1)
-  have hs' : PolynomiallyBounded s' := by
-    dsimp only [s']
-    fun_prop
+  have hs' : PolynomiallyBounded s' :=
+    polynomiallyBounded_mul hs
+      (polynomiallyBounded_add
+        (polynomiallyBounded_mul (polynomiallyBounded_add polynomiallyBounded_id hs)
+          (polynomiallyBounded_add (polynomiallyBounded_mul (polynomiallyBounded_const 2) hs)
+            (polynomiallyBounded_const 1)))
+        (polynomiallyBounded_const 1))
   refine ⟨2 * cd, s', hs', fun n => ?_⟩
   obtain ⟨C, hsimp, hdec, hd, hsz⟩ := hC n
   have hfan := fanInAtMost_of_isSimpleDAG hsimp
@@ -963,13 +1259,17 @@ theorem exists_balanced_family_of_mem_NC {R : Type u} [CommSemiring R] [LT R] {i
     ∃ (c_depth : ℕ) (s : ℕ → ℕ), PolynomiallyBounded s ∧ ∀ n,
       ∃ C : Circuit (algSignature R) n 1,
         IsSimpleDAG C ∧ IsBalancedDAG C ∧ ProgramHasUniformDepths C.program ∧
-        C.FanInAtMost 2 ∧ DecidesSlice C (L.slice n) ∧
+        C.FanInAtMost 2 ∧ DecidesSlice C (langSlice L n) ∧
         C.depth ≤ c_depth * (Nat.log 2 n + 1) ^ i ∧ C.size ≤ s n := by
   obtain ⟨cd, s, hs, hC⟩ := hL
   let s' : ℕ → ℕ := fun n => s n * (2 * (2 * s n + 1) + 1)
-  have hs' : PolynomiallyBounded s' := by
-    dsimp only [s']
-    fun_prop
+  have hs' : PolynomiallyBounded s' :=
+    polynomiallyBounded_mul hs
+      (polynomiallyBounded_add
+        (polynomiallyBounded_mul (polynomiallyBounded_const 2)
+          (polynomiallyBounded_add (polynomiallyBounded_mul (polynomiallyBounded_const 2) hs)
+            (polynomiallyBounded_const 1)))
+        (polynomiallyBounded_const 1))
   refine ⟨2 * cd, s', hs', fun n => ?_⟩
   obtain ⟨C, -, hfan, hdec, hd, hsz⟩ := hC n
   obtain ⟨C', hsimp', hbal', hunif', heval, hd', hsz', hfan'⟩ :=

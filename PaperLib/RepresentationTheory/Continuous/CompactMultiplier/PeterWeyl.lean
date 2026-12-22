@@ -264,8 +264,10 @@ private noncomputable def multiplierTraceCLM (h : IsIrrepSkeleton models)
   have : Nonempty ι := h.nonempty
   LinearMap.mkContinuous
     { toFun a := ⟨fun i ↦ leftCompHS (models i).dim (σ i) (a i), memℓp_multiplierTrace hσ a⟩
-      map_add' a b := lp.ext (funext fun i ↦ map_add _ (a i) (b i))
-      map_smul' c a := lp.ext (funext fun i ↦ map_smul _ c (a i)) }
+      map_add' a b := lp.ext (funext fun i ↦
+        map_add (leftCompHS (models i).dim (σ i)) (a i) (b i))
+      map_smul' c a := lp.ext (funext fun i ↦
+        map_smul (leftCompHS (models i).dim (σ i)) c (a i)) }
     (⨆ i, ‖σ i‖) fun a ↦ by
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
       obtain ⟨i₀⟩ := ‹Nonempty ι›

@@ -48,6 +48,11 @@ $C_3$, and $K_4$ under standard Lean axioms.
   `SimpleGraph.isSubgraphConflictFreeEdgeColorable_top_fin_four_two`,
   `SimpleGraph.not_isSubgraphConflictFreeEdgeColorable_top_fin_four_one`,
   `SimpleGraph.subgraphConflictFreeChromaticIndex_top_fin_four`.
+
+## References
+
+* Yuxin Jin, Yuping Gao, *Conflict-free chromatic index of bipartite graphs*, arXiv:2604.24183
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -66,6 +66,11 @@ $\max \{b^\top y \mid A^\top y = c,\; y \ge 0\}$ ($y \in K^m$):
   `LinearProgramming.exists_unitL1_strictPos_mulVec_of_basis_active`,
   `LinearProgramming.freeIneqOptSet_eq_singleton_of_strictConicHull_basis`,
   `LinearProgramming.card_add_one_le_rows_of_nonempty_isBounded`.
+
+## References
+
+* Zahed Shahmoradi, Taewoo Lee, *Optimality-Based Clustering: An Inverse Optimization Approach*,
+  arXiv:2107.05351 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -662,39 +667,39 @@ private lemma exists_linearIndependent_nonneg_sum_eq_module
     {ι V : Type*} [Fintype ι] [AddCommGroup V] [Module ℝ V] {a : ι → V} {v : V}
     {y : ι → ℝ} (hy : ∀ i, 0 ≤ y i) (hv : ∑ i, y i • a i = v) :
     ∃ (J : Finset ι) (μ : ι → ℝ),
-      LinearIndependent ℝ (fun j : J ↦ a j.1) ∧ (∀ i, 0 ≤ μ i) ∧
+      LinearIndependent ℝ (fun j : J ↦ a j.val) ∧ (∀ i, 0 ≤ μ i) ∧
         (∀ i ∉ J, μ i = 0) ∧ (∀ i, y i = 0 → μ i = 0) ∧ ∑ i, μ i • a i = v := by
   classical
   generalize hk : (Finset.univ.filter fun i ↦ y i ≠ 0).card = k
   induction k using Nat.strong_induction_on generalizing y with
   | ind k ih =>
     let S : Finset ι := Finset.univ.filter fun i ↦ y i ≠ 0
-    by_cases hli : LinearIndependent ℝ (fun j : S ↦ a j.1)
+    by_cases hli : LinearIndependent ℝ (fun j : S ↦ a j.val)
     · refine ⟨S, y, hli, hy, fun i hi ↦ ?_, fun _ h ↦ h, hv⟩
       by_contra hne
       exact hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩)
     · rw [Fintype.not_linearIndependent_iff] at hli
       obtain ⟨g, hgsum, j₀, hj₀⟩ := hli
       obtain ⟨g', hg'sum, j₁, hj₁⟩ :
-          ∃ g' : S → ℝ, ∑ j : S, g' j • a j.1 = 0 ∧ ∃ j : S, 0 < g' j := by
+          ∃ g' : S → ℝ, ∑ j : S, g' j • a j.val = 0 ∧ ∃ j : S, 0 < g' j := by
         rcases lt_or_gt_of_ne hj₀ with hlt | hgt
         · refine ⟨-g, ?_, j₀, neg_pos.mpr hlt⟩
           simp only [Pi.neg_apply, neg_smul, Finset.sum_neg_distrib, hgsum, neg_zero]
         · exact ⟨g, hgsum, j₀, hgt⟩
       let T : Finset S := Finset.univ.filter fun j ↦ 0 < g' j
       have hTne : T.Nonempty := ⟨j₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj₁⟩⟩
-      let ratio : S → ℝ := fun j ↦ y j.1 / g' j
+      let ratio : S → ℝ := fun j ↦ y j.val / g' j
       obtain ⟨jmin, hjminT, hjmin_le⟩ := Finset.exists_min_image T ratio hTne
       have hg'jmin : 0 < g' jmin := (Finset.mem_filter.mp hjminT).2
-      have hyjmin : 0 < y jmin.1 :=
-        lt_of_le_of_ne (hy jmin.1) (Ne.symm (Finset.mem_filter.mp jmin.2).2)
+      have hyjmin : 0 < y jmin.val :=
+        lt_of_le_of_ne (hy jmin.val) (Ne.symm (Finset.mem_filter.mp jmin.property).2)
       let t : ℝ := ratio jmin
       have ht_pos : 0 < t := div_pos hyjmin hg'jmin
       let extG : ι → ℝ := fun i ↦ if hi : i ∈ S then g' ⟨i, hi⟩ else 0
       have hextG_sum : ∑ i, extG i • a i = 0 := by
-        have hs : ∑ i ∈ S, extG i • a i = ∑ j : S, g' j • a j.1 := by
+        have hs : ∑ i ∈ S, extG i • a i = ∑ j : S, g' j • a j.val := by
           rw [← Finset.sum_attach (s := S)]
-          exact Finset.sum_congr rfl fun j _ ↦ by simp [extG, j.2]
+          exact Finset.sum_congr rfl fun j _ ↦ by simp [extG, j.property]
         rw [← Finset.sum_subset (Finset.subset_univ S) fun i _ hi ↦ by simp [extG, hi], hs, hg'sum]
       let y' : ι → ℝ := fun i ↦ y i - t * extG i
       have hy'_nn : ∀ i, 0 ≤ y' i := fun i ↦ by
@@ -721,13 +726,13 @@ private lemma exists_linearIndependent_nonneg_sum_eq_module
       have hy'_zero_of : ∀ i, y i = 0 → y' i = 0 := fun i hy0 ↦ by
         have hiS : i ∉ S := fun h ↦ (Finset.mem_filter.mp h).2 hy0
         simp [y', extG, hiS, hy0]
-      have hjmin_zero : y' jmin.1 = 0 := by
-        have hext_min : extG jmin.1 = g' jmin := by
+      have hjmin_zero : y' jmin.val = 0 := by
+        have hext_min : extG jmin.val = g' jmin := by
           dsimp [extG]
           split_ifs with h
           · congr
-          · exact False.elim (h jmin.2)
-        have hEq : t * extG jmin.1 = y jmin.1 := by
+          · exact False.elim (h jmin.property)
+        have hEq : t * extG jmin.val = y jmin.val := by
           rw [hext_min]
           exact div_mul_cancel₀ _ hg'jmin.ne'
         simp [y', hEq]
@@ -735,7 +740,7 @@ private lemma exists_linearIndependent_nonneg_sum_eq_module
         rw [Finset.ssubset_iff_subset_ne]
         refine ⟨fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, fun hy0 ↦
             (Finset.mem_filter.mp hi).2 (hy'_zero_of i hy0)⟩, fun heq ↦ ?_⟩
-        have hmem : jmin.1 ∈ Finset.univ.filter fun i ↦ y' i ≠ 0 := heq.symm ▸ jmin.2
+        have hmem : jmin.val ∈ Finset.univ.filter fun i ↦ y' i ≠ 0 := heq.symm ▸ jmin.property
         exact (Finset.mem_filter.mp hmem).2 hjmin_zero
       obtain ⟨J, μ, hJli, hμ0, hμJ, hμy', hμsum⟩ :=
         ih _ (hk ▸ Finset.card_lt_card hsub) hy'_nn hy'_sum rfl
@@ -784,10 +789,10 @@ private lemma exists_basis_active_extension
     {A : Matrix m n ℝ} {b : m → ℝ} {x : n → ℝ}
     (hx : x ∈ (freeIneqFeasibleSet A b).extremePoints ℝ)
     {J : Finset m} (hJact : ∀ j ∈ J, (A *ᵥ x) j = b j)
-    (hJli : LinearIndependent ℝ (fun j : J ↦ A j.1)) :
+    (hJli : LinearIndependent ℝ (fun j : J ↦ A j.val)) :
     ∃ I : Finset m,
       J ⊆ I ∧ I.card = Fintype.card n ∧ (∀ i ∈ I, (A *ᵥ x) i = b i) ∧
-        LinearIndependent ℝ (fun i : I ↦ A i.1) := by
+        LinearIndependent ℝ (fun i : I ↦ A i.val) := by
   classical
   have hx_extr :
       ∀ w : n → ℝ, (∀ i : m, (A *ᵥ x) i = b i → A i ⬝ᵥ w = 0) → w = 0 := by
@@ -804,22 +809,22 @@ private lemma exists_basis_active_extension
     span_eq_top_of_forall_dotProduct_eq_zero fun w hw ↦
       hx_extr w fun i hi ↦ hw (A i) ⟨i, hi, rfl⟩
   have hstep : ∀ k : ℕ, ∀ I : Finset m, Fintype.card n - I.card = k →
-      (∀ i ∈ I, (A *ᵥ x) i = b i) → LinearIndependent ℝ (fun i : I ↦ A i.1) →
+      (∀ i ∈ I, (A *ᵥ x) i = b i) → LinearIndependent ℝ (fun i : I ↦ A i.val) →
       ∃ I' : Finset m, I ⊆ I' ∧ I'.card = Fintype.card n ∧
-        (∀ i ∈ I', (A *ᵥ x) i = b i) ∧ LinearIndependent ℝ (fun i : I' ↦ A i.1) := by
+        (∀ i ∈ I', (A *ᵥ x) i = b i) ∧ LinearIndependent ℝ (fun i : I' ↦ A i.val) := by
     intro k
     induction k with
     | zero =>
       intro I hk hIact hIli
       have hle : I.card ≤ Fintype.card n := by
-        have hfin : Module.finrank ℝ (Submodule.span ℝ (Set.range fun i : I ↦ A i.1)) ≤
+        have hfin : Module.finrank ℝ (Submodule.span ℝ (Set.range fun i : I ↦ A i.val)) ≤
             Module.finrank ℝ (n → ℝ) := Submodule.finrank_le _
         rw [finrank_span_eq_card hIli, Fintype.card_coe, Module.finrank_fintype_fun_eq_card] at hfin
         exact hfin
       exact ⟨I, Set.Subset.rfl, by omega, hIact, hIli⟩
     | succ k ih =>
       intro I hk hIact hIli
-      let spanI : Submodule ℝ (n → ℝ) := Submodule.span ℝ (Set.range fun i : I ↦ A i.1)
+      let spanI : Submodule ℝ (n → ℝ) := Submodule.span ℝ (Set.range fun i : I ↦ A i.val)
       have hlt : I.card < Fintype.card n := by omega
       have hspan_ne : spanI ≠ ⊤ := by
         intro htop
@@ -844,27 +849,27 @@ private lemma exists_basis_active_extension
       let e : Option I ≃ I1 :=
         { toFun := fun o ↦ match o with
             | none => ⟨i₀, Finset.mem_insert_self i₀ I⟩
-            | some i => ⟨i.1, Finset.mem_insert_of_mem i.2⟩
-          invFun := fun i ↦ if hi : i.1 = i₀ then none else
-            some ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hi⟩
+            | some i => ⟨i.val, Finset.mem_insert_of_mem i.property⟩
+          invFun := fun i ↦ if hi : i.val = i₀ then none else
+            some ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hi⟩
           left_inv := fun o ↦ match o with
             | none => by simp
             | some i => by
-              have hne : i.1 ≠ i₀ := fun h ↦ hi₀_notI (h ▸ i.2)
+              have hne : i.val ≠ i₀ := fun h ↦ hi₀_notI (h ▸ i.property)
               simp [hne]
           right_inv := fun ⟨i, hi⟩ ↦ by
             by_cases h : i = i₀
             · subst h; simp
             · simp [h] }
-      have hI1_li : LinearIndependent ℝ (fun i : I1 ↦ A i.1) := by
-        have hopt : LinearIndependent ℝ (fun o : Option I ↦ A (e o).1) := by
-          have heq : (fun o : Option I ↦ A (e o).1) =
-              fun o ↦ Option.casesOn' o (A i₀) (fun i : I ↦ A i.1) := by
+      have hI1_li : LinearIndependent ℝ (fun i : I1 ↦ A i.val) := by
+        have hopt : LinearIndependent ℝ (fun o : Option I ↦ A (e o).val) := by
+          have heq : (fun o : Option I ↦ A (e o).val) =
+              fun o ↦ Option.casesOn' o (A i₀) (fun i : I ↦ A i.val) := by
             funext o
             cases o <;> rfl
           rw [heq]
           exact hIli.option hi₀_not
-        have hcomp : (fun i : I1 ↦ A i.1) = (fun o : Option I ↦ A (e o).1) ∘ e.symm := by
+        have hcomp : (fun i : I1 ↦ A i.val) = (fun o : Option I ↦ A (e o).val) ∘ e.symm := by
           funext i; simp
         rw [hcomp]
         exact hopt.comp e.symm e.symm.injective
@@ -885,7 +890,7 @@ theorem exists_basis_active_of_mem_extremePoints
     (hx : x ∈ (freeIneqFeasibleSet A b).extremePoints ℝ) :
     ∃ I : Finset m,
       I.card = Fintype.card n ∧ (∀ i ∈ I, (A *ᵥ x) i = b i) ∧
-        LinearIndependent ℝ (fun i : I ↦ A i.1) := by
+        LinearIndependent ℝ (fun i : I ↦ A i.val) := by
   obtain ⟨I, -, hcard, hact, hli⟩ :=
     exists_basis_active_extension hx (J := ∅) (fun _ h ↦ False.elim (Finset.notMem_empty _ h))
       linearIndependent_empty_type
@@ -898,8 +903,8 @@ independent active rows at `x` (`∀ i ∈ I, (A *ᵥ x) i = b i`) and
 theorem freeIneqOptSet_eq_singleton_of_strictConicHull_basis
     {m n : Type*} [Fintype n] {A : Matrix m n ℝ} {b : m → ℝ} {c x : n → ℝ} {I : Finset m}
     (hx : IsFreeIneqPrimalFeasible A b x) (hact : ∀ i ∈ I, (A *ᵥ x) i = b i)
-    (hcard : I.card = Fintype.card n) (hli : LinearIndependent ℝ (fun i : I ↦ A i.1))
-    (hc : c ∈ strictConicHull ℝ (fun i : I ↦ A i.1)) :
+    (hcard : I.card = Fintype.card n) (hli : LinearIndependent ℝ (fun i : I ↦ A i.val))
+    (hc : c ∈ strictConicHull ℝ (fun i : I ↦ A i.val)) :
     freeIneqOptSet A b c = {x} := by
   classical
   obtain ⟨lam, hlam_pos, hlam_sum⟩ := hc
@@ -907,16 +912,16 @@ theorem freeIneqOptSet_eq_singleton_of_strictConicHull_basis
     refine ⟨hx, fun x' hx' ↦ ?_⟩
     rw [← sub_nonneg, ← dotProduct_sub, ← hlam_sum]
     have hsum :
-        (∑ i : I, lam i • A i.1) ⬝ᵥ (x' - x) = ∑ i : I, lam i * (A i.1 ⬝ᵥ (x' - x)) := by
+        (∑ i : I, lam i • A i.val) ⬝ᵥ (x' - x) = ∑ i : I, lam i * (A i.val ⬝ᵥ (x' - x)) := by
       simp only [sum_dotProduct, smul_dotProduct, smul_eq_mul]
     rw [hsum]
     refine Finset.sum_nonneg fun i _ ↦ mul_nonneg (hlam_pos i).le ?_
     rw [dotProduct_sub]
-    have hle : b i.1 ≤ (A *ᵥ x') i.1 := hx'.le_mulVec i.1
-    have heq : (A *ᵥ x) i.1 = b i.1 := hact i.1 i.2
-    change 0 ≤ (A *ᵥ x') i.1 - (A *ᵥ x) i.1
+    have hle : b i.val ≤ (A *ᵥ x') i.val := hx'.le_mulVec i.val
+    have heq : (A *ᵥ x) i.val = b i.val := hact i.val i.property
+    change 0 ≤ (A *ᵥ x') i.val - (A *ᵥ x) i.val
     linarith
-  have hspan_top : Submodule.span ℝ (Set.range fun i : I ↦ A i.1) = ⊤ :=
+  have hspan_top : Submodule.span ℝ (Set.range fun i : I ↦ A i.val) = ⊤ :=
     LinearIndependent.span_eq_top_of_card_eq_finrank' hli (by simpa [Fintype.card_coe] using hcard)
   ext x'
   simp only [mem_freeIneqOptSet_iff, Set.mem_singleton_iff]
@@ -924,15 +929,15 @@ theorem freeIneqOptSet_eq_singleton_of_strictConicHull_basis
   have hval_eq : c ⬝ᵥ (x' - x) = 0 := by
     rw [dotProduct_sub, sub_eq_zero]
     exact le_antisymm (hx'.le_dotProduct hx) (hx_opt.le_dotProduct hx'.1)
-  have hsum_zero : ∑ i : I, lam i * (A i.1 ⬝ᵥ (x' - x)) = 0 := by
+  have hsum_zero : ∑ i : I, lam i * (A i.val ⬝ᵥ (x' - x)) = 0 := by
     rw [← hval_eq, ← hlam_sum]
     simp only [sum_dotProduct, smul_dotProduct, smul_eq_mul]
-  have hterm_nonneg : ∀ i ∈ (Finset.univ : Finset I), 0 ≤ lam i * (A i.1 ⬝ᵥ (x' - x)) :=
+  have hterm_nonneg : ∀ i ∈ (Finset.univ : Finset I), 0 ≤ lam i * (A i.val ⬝ᵥ (x' - x)) :=
     fun i _ ↦ mul_nonneg (hlam_pos i).le (by
       rw [dotProduct_sub]
-      have hle : b i.1 ≤ (A *ᵥ x') i.1 := hx'.1.le_mulVec i.1
-      have heq : (A *ᵥ x) i.1 = b i.1 := hact i.1 i.2
-      change 0 ≤ (A *ᵥ x') i.1 - (A *ᵥ x) i.1
+      have hle : b i.val ≤ (A *ᵥ x') i.val := hx'.1.le_mulVec i.val
+      have heq : (A *ᵥ x) i.val = b i.val := hact i.val i.property
+      change 0 ≤ (A *ᵥ x') i.val - (A *ᵥ x) i.val
       linarith)
   have hall_zero := (Finset.sum_eq_zero_iff_of_nonneg hterm_nonneg).mp hsum_zero
   have hdiff : x' - x = 0 := by
@@ -953,7 +958,7 @@ theorem exists_basis_active_and_nonneg_mulVec_of_isExtreme
     (hy0 : ∀ i, 0 ≤ y i) (hyc : Aᵀ *ᵥ y = c) (hycs : ∀ i, (A *ᵥ x) i ≠ b i → y i = 0) :
     ∃ (I : Finset m) (μ : m → ℝ),
       I.card = Fintype.card n ∧ (∀ i ∈ I, (A *ᵥ x) i = b i) ∧
-        LinearIndependent ℝ (fun i : I ↦ A i.1) ∧
+        LinearIndependent ℝ (fun i : I ↦ A i.val) ∧
         (∀ i, 0 ≤ μ i) ∧ (∀ i ∉ I, μ i = 0) ∧ Aᵀ *ᵥ μ = c := by
   classical
   have hy_sum : ∑ i : m, y i • A i = c := by
@@ -969,11 +974,11 @@ theorem exists_basis_active_and_nonneg_mulVec_of_isExtreme
         ∀ j ∈ J, (A *ᵥ x) j = b j → j ∈ J' :=
     ⟨J.filter fun i ↦ (A *ᵥ x) i = b i, Finset.filter_subset _ _,
       fun _ hj ↦ (Finset.mem_filter.mp hj).2, fun j hj hact ↦ Finset.mem_filter.mpr ⟨hj, hact⟩⟩
-  let emb : J' → J := fun j ↦ ⟨j.1, hJ'sub j.2⟩
+  let emb : J' → J := fun j ↦ ⟨j.val, hJ'sub j.property⟩
   have hemb : Function.Injective emb := fun u v h ↦
-    Subtype.ext (congrArg (fun k : J ↦ k.1) h)
-  have hJ'li : LinearIndependent ℝ (fun j : J' ↦ A j.1) := by
-    change LinearIndependent ℝ ((fun j : J ↦ A j.1) ∘ emb)
+    Subtype.ext (congrArg (fun k : J ↦ k.val) h)
+  have hJ'li : LinearIndependent ℝ (fun j : J' ↦ A j.val) := by
+    change LinearIndependent ℝ ((fun j : J ↦ A j.val) ∘ emb)
     exact hJli.comp emb hemb
   obtain ⟨I, hJI, hIcard, hIact, hIli⟩ := exists_basis_active_extension hx hJ'act hJ'li
   refine ⟨I, μ, hIcard, hIact, hIli, hμ0, fun i hi ↦ ?_, ?_⟩
@@ -996,7 +1001,7 @@ theorem exists_basis_active_and_dual_of_mem_extremePoints_optSet
     (hxopt : IsFreeIneqPrimalOptimal A b c x) :
     ∃ (I : Finset m) (μ : m → ℝ),
       I.card = Fintype.card n ∧ (∀ i ∈ I, (A *ᵥ x) i = b i) ∧
-        LinearIndependent ℝ (fun i : I ↦ A i.1) ∧
+        LinearIndependent ℝ (fun i : I ↦ A i.val) ∧
         IsFreeIneqDualFeasible A c μ ∧ (∀ i ∉ I, μ i = 0) ∧ c ⬝ᵥ x = b ⬝ᵥ μ := by
   obtain ⟨y, hy, hyEq⟩ := exists_isFreeIneqDualFeasible_of_isFreeIneqPrimalOptimal hxopt
   have hycs : ∀ i, (A *ᵥ x) i ≠ b i → y i = 0 := fun i hne ↦ by
@@ -1017,7 +1022,7 @@ theorem exists_strictPos_mulVec_of_basis_active
     {A : Matrix m n ℝ} {b : m → ℝ} {x : n → ℝ} {I : Finset m}
     (hx : IsFreeIneqPrimalFeasible A b x) (hact : ∀ i ∈ I, (A *ᵥ x) i = b i) :
     ∃ (c : n → ℝ) (y : m → ℝ),
-      c ∈ strictConicHull ℝ (fun i : I ↦ A i.1) ∧
+      c ∈ strictConicHull ℝ (fun i : I ↦ A i.val) ∧
         IsFreeIneqDualFeasible A c y ∧ (∀ i ∈ I, 0 < y i) ∧ (∀ i ∉ I, y i = 0) ∧
         IsFreeIneqPrimalOptimal A b c x := by
   classical
@@ -1026,8 +1031,8 @@ theorem exists_strictPos_mulVec_of_basis_active
   have hy0 : ∀ i, 0 ≤ y i := fun i ↦ by dsimp [y]; split_ifs <;> norm_num
   have hyI : ∀ i ∈ I, 0 < y i := fun i hi ↦ by simp [y, hi]
   have hyOut : ∀ i ∉ I, y i = 0 := fun i hi ↦ by simp [y, hi]
-  have hc_cone : c ∈ strictConicHull ℝ (fun i : I ↦ A i.1) := by
-    refine ⟨fun i ↦ y i.1, fun i ↦ hyI i.1 i.2, ?_⟩
+  have hc_cone : c ∈ strictConicHull ℝ (fun i : I ↦ A i.val) := by
+    refine ⟨fun i ↦ y i.val, fun i ↦ hyI i.val i.property, ?_⟩
     rw [Finset.univ_eq_attach]
     ext j
     simp only [c, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Finset.sum_apply,
@@ -1047,9 +1052,9 @@ strictly positive multiplier vector supported on `I`. -/
 theorem exists_unitL1_strictPos_mulVec_of_basis_active [Nonempty n]
     {A : Matrix m n ℝ} {b : m → ℝ} {x : n → ℝ} {I : Finset m}
     (hx : IsFreeIneqPrimalFeasible A b x) (hact : ∀ i ∈ I, (A *ᵥ x) i = b i)
-    (hcard : I.card = Fintype.card n) (hli : LinearIndependent ℝ (fun i : I ↦ A i.1)) :
+    (hcard : I.card = Fintype.card n) (hli : LinearIndependent ℝ (fun i : I ↦ A i.val)) :
     ∃ (c : n → ℝ) (y : m → ℝ),
-      ‖WithLp.toLp 1 c‖ = 1 ∧ c ∈ strictConicHull ℝ (fun i : I ↦ A i.1) ∧
+      ‖WithLp.toLp 1 c‖ = 1 ∧ c ∈ strictConicHull ℝ (fun i : I ↦ A i.val) ∧
         IsFreeIneqDualFeasible A c y ∧ (∀ i ∈ I, 0 < y i) ∧ (∀ i ∉ I, y i = 0) ∧
         IsFreeIneqPrimalOptimal A b c x := by
   classical
@@ -1074,7 +1079,7 @@ theorem exists_unitL1_strictPos_mulVec_of_basis_active [Nonempty n]
     exact inv_mul_cancel₀ hα_pos.ne'
   · refine ⟨fun i ↦ α⁻¹ * lam₀ i, fun i ↦ mul_pos (inv_pos.mpr hα_pos) (hlam₀_pos i), ?_⟩
     calc
-      ∑ i : I, (α⁻¹ * lam₀ i) • A i.1 = α⁻¹ • ∑ i : I, lam₀ i • A i.1 := by
+      ∑ i : I, (α⁻¹ * lam₀ i) • A i.val = α⁻¹ • ∑ i : I, lam₀ i • A i.val := by
         simp only [mul_smul, Finset.smul_sum]
       _ = α⁻¹ • c₀ := by rw [hlam₀_sum]
   · refine ⟨?_, fun i ↦ mul_nonneg (inv_nonneg.mpr hα_pos.le) (hy₀.nonneg i)⟩
@@ -1111,16 +1116,16 @@ theorem card_add_one_le_rows_of_nonempty_isBounded [Nonempty n]
     Equiv.ofBijective (fun i ↦ ⟨i, hIuniv ▸ Finset.mem_univ i⟩)
       ⟨fun i j h ↦ congrArg Subtype.val h, fun ⟨i, _⟩ ↦ ⟨i, rfl⟩⟩
   have hli_m : LinearIndependent ℝ (fun i : m ↦ A i) := by
-    have : (fun i : m ↦ A i) = (fun i : I ↦ A i.1) ∘ eI := rfl
+    have : (fun i : m ↦ A i) = (fun i : I ↦ A i.val) ∘ eI := rfl
     rw [this]
     exact hIli.comp eI eI.injective
   have hspan_m : ⊤ ≤ Submodule.span ℝ (Set.range fun i : m ↦ A i) := by
-    have hspan_I : Submodule.span ℝ (Set.range fun i : I ↦ A i.1) = ⊤ :=
+    have hspan_I : Submodule.span ℝ (Set.range fun i : I ↦ A i.val) = ⊤ :=
       LinearIndependent.span_eq_top_of_card_eq_finrank' hIli
         (by simpa [Fintype.card_coe] using hIcard)
-    have hrange : Set.range (fun i : m ↦ A i) = Set.range (fun i : I ↦ A i.1) := by
+    have hrange : Set.range (fun i : m ↦ A i) = Set.range (fun i : I ↦ A i.val) := by
       ext v
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨eI i, hi⟩, fun ⟨i, hi⟩ ↦ ⟨i.1, hi⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨eI i, hi⟩, fun ⟨i, hi⟩ ↦ ⟨i.val, hi⟩⟩
     rw [hrange, hspan_I]
   let Bm : Module.Basis m ℝ (n → ℝ) := Module.Basis.mk hli_m hspan_m
   let φ : (n → ℝ) →ₗ[ℝ] ℝ := Bm.constr ℝ (fun _ : m ↦ (1 : ℝ))
@@ -1236,13 +1241,13 @@ theorem exists_freeIneq_strictConic_witness_fin2 :
     simp only [I, Finset.mem_insert, Finset.mem_singleton] at hi
     rcases hi with rfl | rfl <;> simp [triAFin2, tribFin2]
   have hcard : I.card = Fintype.card (Fin 2) := by simp [I]
-  have hli : LinearIndependent ℝ (fun i : I ↦ triAFin2 i.1) := by
+  have hli : LinearIndependent ℝ (fun i : I ↦ triAFin2 i.val) := by
     rw [Fintype.linearIndependent_iff]
     intro g hg i
     have h0 := congrFun hg 0
     have h1 := congrFun hg 1
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h0 h1
-    have hsum0 : ∑ k : I, g k * triAFin2 k.1 0 = g ⟨0, by simp [I]⟩ := by
+    have hsum0 : ∑ k : I, g k * triAFin2 k.val 0 = g ⟨0, by simp [I]⟩ := by
       rw [Finset.sum_eq_single ⟨0, by simp [I]⟩]
       · simp [triAFin2]
       · intro k _ hkne
@@ -1252,7 +1257,7 @@ theorem exists_freeIneq_strictConic_witness_fin2 :
         · exact False.elim (hkne rfl)
         · simp [triAFin2]
       · intro h; exact False.elim (h (Finset.mem_univ _))
-    have hsum1 : ∑ k : I, g k * triAFin2 k.1 1 = g ⟨1, by simp [I]⟩ := by
+    have hsum1 : ∑ k : I, g k * triAFin2 k.val 1 = g ⟨1, by simp [I]⟩ := by
       rw [Finset.sum_eq_single ⟨1, by simp [I]⟩]
       · simp [triAFin2]
       · intro k _ hkne

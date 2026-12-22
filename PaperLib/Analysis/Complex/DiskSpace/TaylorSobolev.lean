@@ -54,6 +54,11 @@ together with sharpness of the Sobolev exponent $s = 1/p - 1/2$ under standard L
 * `Complex.parseval_diskTaylorCoeff_two`, `Complex.exists_hardy_taylor_sobolev_bound`,
   `Complex.summable_hardy_taylor_sobolev`,
   `Complex.exists_not_summable_hardy_taylor_sobolev_of_lt`.
+
+## References
+
+* Thomas Ransford, *On the coefficient formula for de Branges-Rovnyak norms*, arXiv:2605.30114
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,16 +118,17 @@ theorem norm_nonneg_of_pos {p : ℝ} (f : DiskHardySpace p) : 0 ≤ ‖f‖ :=
 /-- For `0 < p`, the `p`-th power of `‖f‖` on `DiskHardySpace p` equals the supremum of
 `radialMean p f r` over `r ∈ [0, 1)`. -/
 theorem norm_rpow_eq_iSup_of_pos {p : ℝ} (hp : 0 < p) (f : DiskHardySpace p) :
-    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, radialMean p f r.1 := by
+    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, radialMean p f r.val := by
   let _ : Fact (0 < p) := ⟨hp⟩
   rw [norm_eq_toPolydisc, PolydiscHardy.norm_rpow_eq_iSup]
   let e : {r : Fin 1 → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} ≃
       {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} :=
-    { toFun := fun r ↦ ⟨r.1 0, r.2 0⟩, invFun := fun r ↦ ⟨fun _ ↦ r.1, fun _ ↦ r.2⟩
+    { toFun := fun r ↦ ⟨r.val 0, r.property 0⟩, invFun :=
+        fun r ↦ ⟨fun _ ↦ r.val, fun _ ↦ r.property⟩
       left_inv := fun r ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
       right_inv := fun _ ↦ rfl }
   rw [← e.iSup_comp]; congr 1; funext r
-  exact polydiscRadialMean_one_eq_radialMean p f.toPolydisc r.1
+  exact polydiscRadialMean_one_eq_radialMean p f.toPolydisc r.val
 
 /-- For `0 < p`, every radial mean `radialMean p f r` on `[0, 1)` is bounded by `‖f‖ ^ p`. -/
 theorem radialMean_le_norm_rpow_of_pos {p : ℝ} (hp : 0 < p) (f : DiskHardySpace p) {r : ℝ}
@@ -136,7 +142,8 @@ theorem radialMean_le_norm_rpow_of_pos {p : ℝ} (hp : 0 < p) (f : DiskHardySpac
 theorem norm_le_of_forall_radialMean_le_of_pos {p : ℝ} (hp : 0 < p) (f : DiskHardySpace p)
     {M : ℝ} (hM : 0 ≤ M) (h : ∀ r : ℝ, r ∈ Set.Ico (0 : ℝ) 1 → radialMean p f r ≤ M ^ p) :
     ‖f‖ ≤ M := by
-  have hrpow : ‖f‖ ^ p ≤ M ^ p := norm_rpow_eq_iSup_of_pos hp f ▸ ciSup_le fun r ↦ h r.1 r.2
+  have hrpow : ‖f‖ ^ p ≤ M ^ p :=
+      norm_rpow_eq_iSup_of_pos hp f ▸ ciSup_le fun r ↦ h r.val r.property
   calc ‖f‖ = (‖f‖ ^ p) ^ (1 / p) := by
         rw [← Real.rpow_mul (norm_nonneg_of_pos f), mul_one_div_cancel hp.ne', Real.rpow_one]
     _ ≤ (M ^ p) ^ (1 / p) :=
@@ -397,7 +404,7 @@ theorem DiskHardySpace.norm_diskTaylorCoeff_le {p : ℝ} (hp : 0 < p) (f : DiskH
     rw [show r⁻¹ = 1 + 1 / m by dsimp [r]; field_simp]
     have hexp : 1 + 1 / m ≤ Real.exp (1 / m) := by linarith [Real.add_one_le_exp (1 / m)]
     refine (pow_le_pow_left₀ (by positivity) hexp n).trans ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     exact Real.exp_le_exp.mpr ((by ring : (n : ℝ) * (1 / m) = (n : ℝ) / m).trans_le
       ((div_le_one hm_pos).mpr (by dsimp [m]; linarith)))
   refine (norm_diskTaylorCoeff_le_of_radius hp f n hr0 hr1).trans ?_
@@ -673,10 +680,10 @@ private lemma stepB_uniform {p : ℝ} (hp₀ : 0 < p) (hp₂ : p < 2) :
       isBoundedHolomorphicOn_iff.mpr ⟨hφρ_diff, M_ρ, le_max_right _ _, hφρ_le⟩
     let Fn : HInftyBanachAlg (ball (0 : ℂ) 1) := toHInftyBanachAlg hFn_bh
     have hFn_ne : Fn ≠ 0 := fun h0 ↦ hφz₀ (by
-      have hev : Fn.1 ⟨z₀, hz₀⟩ = 0 := by rw [h0]; rfl
+      have hev : Fn.val ⟨z₀, hz₀⟩ = 0 := by rw [h0]; rfl
       rwa [coe_toHInftyBanachAlg_apply] at hev)
     obtain ⟨Bn, Gn, hBn_bl, hFn_eq, hGn_nz, _, -⟩ := exists_blaschke_mul_nonvanishing hFn_ne
-    set ψ : ℂ → ℂ := bcfZeroExtend Gn.1
+    set ψ : ℂ → ℂ := bcfZeroExtend Gn.val
     have hψ_diff : DifferentiableOn ℂ ψ (ball (0 : ℂ) 1) :=
       (isBoundedHolomorphicOn_bcfZeroExtend Gn).1
     have hψ_mean : ∀ r ∈ Set.Ico (0 : ℝ) 1,
@@ -693,7 +700,7 @@ private lemma stepB_uniform {p : ℝ} (hp₀ : 0 < p) (hp₂ : p < 2) :
         set sSeq : ℕ → ℝ := fun k ↦ 1 - (1 - r) / ((k : ℝ) + 2)
         have hchar_eq : ∀ t : AddCircle (1 : ℝ),
             PolydiscHardyCore.circleChar t = (AddCircle.toCircle t : ℂ) := fun t ↦ by
-          rw [PolydiscHardyCore.circleChar_def, fourier_apply, one_zsmul]
+          rw [PolydiscHardyCore.circleChar_def, AddCircle.fourier_apply, one_zsmul]
         have hae_lim : ∀ᵐ t ∂μ, Tendsto (fun k ↦
             ‖ψ ((sSeq k : ℂ) * PolydiscHardyCore.circleChar t)‖ ^ p) atTop
             (𝓝 (‖φ ((ρ : ℂ) * PolydiscHardyCore.circleChar t)‖ ^ p)) := by
@@ -708,13 +715,13 @@ private lemma stepB_uniform {p : ℝ} (hp₀ : 0 < p) (hp₂ : p < 2) :
             ((hasRadialBoundaryLimitAt_toHInftyBanachAlg_of_continuousAt hFn_bh hFn_cont).comp
               hs_tend)
           have hprod' : Tendsto (fun k ↦
-              ‖bcfZeroExtend Fn.1 ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+              ‖bcfZeroExtend Fn.val ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
               atTop (𝓝 ‖LG‖) := hprod_lim.congr fun k ↦ by
             have hm : (sSeq k : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 :=
               hchar_eq t ▸ mul_circleChar_mem_ball (hr.1.trans (hs_mem k).1.le) (hs_mem k).2 t
             dsimp only [Function.comp_def]
-            rw [← norm_mul, bcfZeroExtend_of_mem Bn.1 hm, bcfZeroExtend_of_mem Gn.1 hm,
-              bcfZeroExtend_of_mem Fn.1 hm, hFn_eq]; rfl
+            rw [← norm_mul, bcfZeroExtend_of_mem Bn.val hm, bcfZeroExtend_of_mem Gn.val hm,
+              bcfZeroExtend_of_mem Fn.val hm, hFn_eq]; rfl
           have hLG_eq : ‖LG‖ = ‖φ ((ρ : ℂ) * PolydiscHardyCore.circleChar t)‖ := by
             rw [hchar_eq]; exact tendsto_nhds_unique hprod' htF
           simpa [Function.comp_def, ← hchar_eq, hLG_eq, ψ] using
@@ -745,7 +752,7 @@ private lemma stepB_uniform {p : ℝ} (hp₀ : 0 < p) (hp₂ : p < 2) :
     obtain ⟨L, hL_diff, hL_exp⟩ := TauCeti.exists_differentiableOn_eqOn_exp_comp hsc isOpen_ball
       hψ_diff (by
         rintro ⟨z, hz, hz0⟩; dsimp only [ψ] at hz0
-        rw [bcfZeroExtend_of_mem Gn.1 hz] at hz0; exact hGn_nz ⟨z, hz⟩ hz0)
+        rw [bcfZeroExtend_of_mem Gn.val hz] at hz0; exact hGn_nz ⟨z, hz⟩ hz0)
     set g₀ : ℂ → ℂ := fun z ↦ Complex.exp (((p / 2 : ℝ) : ℂ) * L z)
     have hg₀_norm : ∀ z ∈ ball (0 : ℂ) 1, ‖g₀ z‖ = ‖ψ z‖ ^ (p / 2) := fun z hz ↦ by
       have hψ_norm : ‖ψ z‖ = Real.exp (L z).re := by
@@ -781,14 +788,14 @@ private lemma stepB_uniform {p : ℝ} (hp₀ : 0 < p) (hp₂ : p < 2) :
         ← Real.rpow_mul (DiskHardySpace.norm_nonneg_of_pos _),
         show p * (1 / 2 * q) = 2 by dsimp [q]; field_simp [hp₀.ne']; ring, Real.rpow_two]
     have hpt_le : ∀ z ∈ ball (0 : ℂ) 1, ‖φ_ρ z‖ ^ 2 ≤ ‖g z‖ ^ q := fun z hz ↦ by
-      have hφ_eq : φ_ρ z = Bn.1 ⟨z, hz⟩ * Gn.1 ⟨z, hz⟩ := by
-        have h1 : Fn.1 ⟨z, hz⟩ = Bn.1 ⟨z, hz⟩ * Gn.1 ⟨z, hz⟩ := by rw [hFn_eq]; rfl
+      have hφ_eq : φ_ρ z = Bn.val ⟨z, hz⟩ * Gn.val ⟨z, hz⟩ := by
+        have h1 : Fn.val ⟨z, hz⟩ = Bn.val ⟨z, hz⟩ * Gn.val ⟨z, hz⟩ := by rw [hFn_eq]; rfl
         rwa [coe_toHInftyBanachAlg_apply] at h1
-      have hB_le : ‖Bn.1 ⟨z, hz⟩‖ ≤ 1 := by
-        simpa only [bcfZeroExtend_of_mem Bn.1 hz] using
+      have hB_le : ‖Bn.val ⟨z, hz⟩‖ ≤ 1 := by
+        simpa only [bcfZeroExtend_of_mem Bn.val hz] using
           (norm_bcfZeroExtend_le_norm Bn z).trans hBn_bl.isInnerElement.norm_le_one
       have hφ_ψ : ‖φ_ρ z‖ ≤ ‖ψ z‖ := by
-        rw [hφ_eq, norm_mul, show ψ z = Gn.1 ⟨z, hz⟩ from bcfZeroExtend_of_mem Gn.1 hz]
+        rw [hφ_eq, norm_mul, show ψ z = Gn.val ⟨z, hz⟩ from bcfZeroExtend_of_mem Gn.val hz]
         exact mul_le_of_le_one_left (norm_nonneg _) hB_le
       rw [show ‖g z‖ ^ q = ‖ψ z‖ ^ 2 by
         rw [show g z = g₀ z from DiskHardySpace.mkOfDifferentiableOn_apply_of_mem _ _ hz,
@@ -1120,7 +1127,7 @@ private lemma memDiskHardySpace_one_sub_cpow {p γ : ℝ} (hp : 0 < p) (hγ : γ
   have hpow_eq : ∀ z ∈ ball (0 : ℂ) 1, g z ^ k = (1 - z) ^ (-((γ : ℝ) : ℂ)) := fun z hz ↦ by
     have h1z_ne : 1 - z ≠ 0 := Complex.slitPlane_ne_zero (one_sub_mem_slitPlane hz)
     rw [DiskHardySpace.powerSubOne_apply_of_mem _ _ hz, Complex.cpow_def_of_ne_zero h1z_ne,
-      Complex.cpow_def_of_ne_zero h1z_ne, ← Complex.exp_nat_mul]
+      Complex.cpow_def_of_ne_zero h1z_ne, ← exp_natCast_mul]
     congr 1; push_cast; field_simp [hk_ne]
   refine ⟨(g.differentiableOn.pow k).congr fun z hz ↦ (hpow_eq z hz).symm, hp,
     ‖g‖ ^ (k : ℝ), by positivity, fun r hr ↦ ?_⟩

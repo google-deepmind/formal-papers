@@ -19,6 +19,11 @@ Borel-measurable conditional quantile map `q_s : (subIdx (FullIdx s) → ℝ) �
 ## Main declarations
 
 * `UniformHypergraphon.exists_symm_quantile_step`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,11 +74,11 @@ private def permQOrbLift {n : ℕ → ℕ} {s : ℕ} (f : LoebSpace n s → ℝ)
 
 private def actSubFull {s : ℕ} (σ : Equiv.Perm (Fin s))
     (c : subIdx (r := s) (FullIdx s)) : subIdx (r := s) (FullIdx s) :=
-  let T' : Finset (Fin s) := mapEmb σ.toEmbedding c.1.1
-  have hT'_ne : T'.Nonempty := (Finset.map_nonempty).mpr c.1.2.1
+  let T' : Finset (Fin s) := mapEmb σ.toEmbedding c.val.val
+  have hT'_ne : T'.Nonempty := (Finset.map_nonempty).mpr c.val.property.1
   have hT'_lt : #T' < s := by
     rw [card_mapEmb]
-    have hlt := Finset.card_lt_card (Finset.mem_filter.mp c.2).2
+    have hlt := Finset.card_lt_card (Finset.mem_filter.mp c.property).2
     rw [card_fullIdx] at hlt
     exact hlt
   have hT'_ssub : T' ⊂ FullIdx s :=
@@ -454,8 +459,8 @@ lemma exists_symm_quantile_step {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         Set.Iic (q : ℝ)).indicator (1 : LoebSpace n s → ℝ) | loebLower n s (FullIdx s)] =ᵐ[
         loebMeasure n hn s]
         fun x ↦ h_sq (fun c : subIdx (r := s) (FullIdx s) ↦
-          symmCodeRV (𝒞_low #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-            (by have := c.1.2.2; omega)) c.1.1 rfl x)) :
+          symmCodeRV (𝒞_low #c.val.val (Finset.card_pos.mpr c.val.property.1)
+            (by have := c.val.property.2; omega)) c.val.val rfl x)) :
     ∃ (β : SymmBitFamily n s) (q_s : (subIdx (r := s) (FullIdx s) → ℝ) → ℝ → ℝ),
       Measurable (Function.uncurry q_s) ∧
       (loebMeasure n hn s).map (β.toRV (card_fullIdx s)) = unitIntervalMeasure ∧
@@ -463,15 +468,15 @@ lemma exists_symm_quantile_step {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         (loebLower n s (FullIdx s)) (loebMeasure n hn s) ∧
       symmCodeRV 𝒞_top (FullIdx s) (card_fullIdx s) =ᵐ[loebMeasure n hn s]
         fun x ↦ q_s (fun c : subIdx (r := s) (FullIdx s) ↦
-          symmCodeRV (𝒞_low #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-            (by have := c.1.2.2; omega)) c.1.1 rfl x) (β.toRV (card_fullIdx s) x) := by
+          symmCodeRV (𝒞_low #c.val.val (Finset.card_pos.mpr c.val.property.1)
+            (by have := c.val.property.2; omega)) c.val.val rfl x) (β.toRV (card_fullIdx s) x) := by
   classical
   let μs := loebMeasure n hn s
   let P := Equiv.Perm (Fin s)
   let Y_s : LoebSpace n s → ℝ := symmCodeRV 𝒞_top (FullIdx s) (card_fullIdx s)
   let X_s : LoebSpace n s → (subIdx (r := s) (FullIdx s) → ℝ) := fun x c ↦
-    symmCodeRV (𝒞_low #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-      (by have := c.1.2.2; omega)) c.1.1 rfl x
+    symmCodeRV (𝒞_low #c.val.val (Finset.card_pos.mpr c.val.property.1)
+      (by have := c.val.property.2; omega)) c.val.val rfl x
   have hY_meas : Measurable[loebSub n s (FullIdx s)] Y_s :=
     measurable_symmCodeRV 𝒞_top (FullIdx s) (card_fullIdx s)
   have hY_amb : Measurable Y_s := hY_meas.mono (loebSub_le n s _) le_rfl
@@ -480,7 +485,8 @@ lemma exists_symm_quantile_step {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     symmCodeRV_permLoeb 𝒞_top h𝒞_top_symm
   have hX_meas : Measurable[loebLower n s (FullIdx s)] X_s :=
     @Measurable.of_eval _ _ _ (loebLower n s (FullIdx s)) _ _ fun c ↦
-      (measurable_symmCodeRV _ _ _).mono (loebSub_le_loebLower (Finset.mem_filter.mp c.2).2) le_rfl
+      (measurable_symmCodeRV _ _ _).mono (loebSub_le_loebLower
+          (Finset.mem_filter.mp c.property).2) le_rfl
   have hX_perm : ∀ (σ : P) (x : LoebSpace n s) (c : subIdx (r := s) (FullIdx s)),
       X_s (permLoeb σ x) c = X_s x (actSubFull σ c) := fun σ x c ↦
     symmCodeRV_sub_permLoeb h𝒞_low_symm σ c x

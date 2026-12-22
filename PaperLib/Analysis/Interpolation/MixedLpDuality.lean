@@ -6,7 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Interpolation.MixedLp
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 
 import TauCeti.Analysis.Normed.Module.Annihilator
@@ -35,6 +36,12 @@ and proves `MixedLp 𝕜 q' r' ν₁ ν₂ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Mixe
 - `MixedLp.toDual`, `toDual_surjective`, `dualEquiv`, `integral_dualEquiv_symm_mul`: dual
   representation.
 - `exists_mixedLp_fin2_witness`, `exists_mixedLp_fin2_asymmetric_witness`: `Fin 2` witnesses.
+
+## References
+
+* Jean-Marcel Tanoh Dje, Felix Ofori, Benoit F. Sehba, *Boundedness of the Bergman projection on
+  some weighted mixed norm Lebesgue spaces of the upper-half space*, arXiv:2401.02507 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,15 +177,14 @@ theorem congr_ae [SFinite ν₂] (hf : MemProdLp f q r ν₁ ν₂) (hfg : f =�
     MemProdLp g q r ν₁ ν₂ := ⟨hf.aestronglyMeasurable.congr hfg,
   by rw [← eProdLpNorm_congr_ae hfg]; exact hf.eProdLpNorm_lt_top⟩
 
-/-- For `q ≠ 0`, almost every first-coordinate slice of a `MemProdLp` function lies in
+/-- For `q ≠ 0` and `r ≠ 0`, almost every first-coordinate slice of a `MemProdLp` function lies in
 `MemLp _ r ν₂`. -/
-theorem ae_memLp_prod_right [SFinite ν₂] (hf : MemProdLp f q r ν₁ ν₂) (hq : q ≠ 0) :
+theorem ae_memLp_prod_right [SFinite ν₂] (hf : MemProdLp f q r ν₁ ν₂) (hq : q ≠ 0) (hr : r ≠ 0) :
     ∀ᵐ x ∂ν₁, MemLp (fun y ↦ f (x, y)) r ν₂ := by
   have hout : eLpNorm (fun x ↦ eLpNorm (fun y ↦ f (x, y)) r ν₂) q ν₁ ≠ ∞ := by
     rw [← eProdLpNorm_def]; exact hf.eProdLpNorm_ne_top
-  filter_upwards [hf.aestronglyMeasurable.prodMk_left,
-    TauCeti.ae_lt_top_of_eLpNorm_ne_top hq hout] with x _ hxlt
-  rwa [memLp_iff, eLpNorm_congr_ae (ae_eq_refl _)]
+  filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hq hout] with x hxlt
+  exact (memLp_iff_eLpNorm_of_ne_zero hr).2 hxlt
 end MemProdLp
 end TriangleAndMemProdLp
 
@@ -301,11 +307,11 @@ instance instNormedAddCommGroup [hq : Fact (1 ≤ q)] [hr : Fact (1 ≤ r)] :
           have hle : ‖f + g‖ₑ ≤ ‖f‖ₑ + ‖g‖ₑ := by
             simp only [MixedLp.enorm_def]
             exact (eProdLpNorm_congr_ae (AEEqFun.coeFn_add _ _)).trans_le (eProdLpNorm_add_le
-              hq.1 hr.1 ((MixedLp.aestronglyMeasurable f).add (MixedLp.aestronglyMeasurable g)))
+              hq.out hr.out ((MixedLp.aestronglyMeasurable f).add (MixedLp.aestronglyMeasurable g)))
           exact NNReal.coe_le_coe.2 (ENNReal.coe_le_coe.1
             (by simpa only [eNorm, ← ENNReal.coe_add] using hle))
         eq_zero_of_map_eq_zero' := fun f ↦
-          (norm_eq_zero_iff (zero_lt_one.trans_le hq.1) (zero_lt_one.trans_le hr.1)).1 } with
+          (norm_eq_zero_iff (zero_lt_one.trans_le hq.out) (zero_lt_one.trans_le hr.out)).1 } with
     edist := edist, edist_dist := MixedLp.edist_dist }
 
 theorem const_smul_mem_mixedLp {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
@@ -411,7 +417,7 @@ instance instCompleteSpace [CompleteSpace E] {q r : ℝ≥0∞} [hq : Fact (1 �
         funext fun _ ↦ ENNReal.tsum_eq_iSup_nat,
       eProdLpNorm_iSup_eq (fun N ↦ Finset.aemeasurable_fun_sum _ fun k _ ↦ hu_meas k)
         (Eventually.of_forall fun z M N hMN ↦ Finset.sum_le_sum_of_subset (Finset.range_mono hMN))]
-    refine iSup_le fun N ↦ (eProdLpNorm_finsetSum_le hq.1 hr.1 _ u fun k _ ↦ hu_meas k).trans ?_
+    refine iSup_le fun N ↦ (eProdLpNorm_finsetSum_le hq.out hr.out _ u fun k _ ↦ hu_meas k).trans ?_
     exact (Finset.sum_le_sum fun n _ ↦ hu_le n).trans ((sum_le_tsum _).trans_eq (by
       rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ (hB_pos n).le) summable_geometric_two,
         tsum_geometric_two]; norm_num))
@@ -420,10 +426,10 @@ instance instCompleteSpace [CompleteSpace E] {q r : ℝ≥0∞} [hq : Fact (1 �
       rw [← eProdLpNorm_def]; exact (hS_norm.trans_lt (by norm_num)).ne
     filter_upwards [(Measure.ae_prod_iff_ae_ae
       (measurableSet_lt hS_meas.measurable_mk measurable_const)).2 (by
-        filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hq.1).ne' hout,
+        filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hq.out).ne' hout,
           hS_meas.aestronglyMeasurable.prodMk_left,
           Measure.ae_ae_of_ae_prod hS_meas.ae_eq_mk] with x hxlt _ hxeq
-        exact TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hr.1).ne'
+        exact TauCeti.ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hr.out).ne'
           (by rw [← eLpNorm_congr_ae hxeq]; exact hxlt.ne)),
       hS_meas.ae_eq_mk] with z hz hmk
     rwa [hmk]
@@ -446,7 +452,7 @@ instance instCompleteSpace [CompleteSpace E] {q r : ℝ≥0∞} [hq : Fact (1 �
       (by simpa only [dist_def] using hf_cau N n (max N M) hn (le_max_left N M))).le
   have hg_mem : MemProdLp g q r ν₁ ν₂ := ⟨hg_sm.aestronglyMeasurable, by
     rw [show g = ⇑(f 0) - (⇑(f 0) - g) by ext z; simp]
-    exact (eProdLpNorm_sub_le hq.1 hr.1 ((MixedLp.aestronglyMeasurable (f 0)).sub
+    exact (eProdLpNorm_sub_le hq.out hr.out ((MixedLp.aestronglyMeasurable (f 0)).sub
       ((MixedLp.aestronglyMeasurable (f 0)).sub hg_sm.aestronglyMeasurable))).trans_lt
       (ENNReal.add_lt_top.2 ⟨eProdLpNorm_lt_top (f 0),
         (h_tail 0 0 le_rfl).trans_lt ENNReal.ofReal_lt_top⟩)⟩
@@ -503,8 +509,9 @@ theorem IsProductSimpleFunc.memProdLp {ν₁ : Measure β₁} {ν₂ : Measure �
     ext x; by_cases hx : ∃ i, x ∈ A i
     · obtain ⟨i₀, hxi₀⟩ := hx
       have hw_lt : eLpNorm (fun y ↦ ∑ j, (B j).indicator (fun _ ↦ c i₀ j) y) r ν₂ < ∞ :=
-        memLp_finsetSum Finset.univ fun j _ ↦
-          memLp_indicator_const r (hBm j).nullMeasurableSet (c i₀ j) (Or.inr (hBfin j).ne)
+        (memLp_finsetSum Finset.univ fun j _ ↦
+          memLp_indicator_const r (hBm j).nullMeasurableSet (c i₀ j)
+            (Or.inr (hBfin j).ne)).eLpNorm_lt_top
       rw [show (fun y ↦ prodRectPart A B c (x, y)) =
             fun y ↦ ∑ j, (B j).indicator (fun _ ↦ c i₀ j) y from by
           ext y; rw [prodRectPart, Finset.sum_eq_single i₀ (fun i _ hi ↦ Finset.sum_eq_zero
@@ -522,8 +529,8 @@ theorem IsProductSimpleFunc.memProdLp {ν₁ : Measure β₁} {ν₂ : Measure �
         Finset.sum_eq_zero fun i _ ↦ Set.indicator_of_notMem (hx i) _, eNorm_zero]
   rw [hsec, eLpNorm_eNorm _ (Finset.aestronglyMeasurable_fun_sum Finset.univ fun i _ ↦
     aestronglyMeasurable_const.indicator (hAm i))]
-  exact memLp_finsetSum Finset.univ fun i _ ↦
-    memLp_indicator_const q (hAm i).nullMeasurableSet (w i) (Or.inr (hAfin i).ne)
+  exact (memLp_finsetSum Finset.univ fun i _ ↦
+    memLp_indicator_const q (hAm i).nullMeasurableSet (w i) (Or.inr (hAfin i).ne)).eLpNorm_lt_top
 
 private def refinePartList {γ : Type*} (S : Set γ) : List (Set γ) → List (Set γ)
   | [] => [S]
@@ -587,11 +594,12 @@ private theorem exists_bounded_prodRectPart_l1_sub_lt {ν₁ : Measure β₁} {�
     rw [Measure.prod_prod]; exact ENNReal.mul_lt_top hS₁fin hS₂fin
   have hε2 : ε / 2 ≠ 0 := (ENNReal.half_pos hε0).ne'
   have hh_mem : MemLp h 1 (ν₁.prod ν₂) := by
-    rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hh_sm.aestronglyMeasurable
-      (fun z hz ↦ by_contra fun hzR ↦ hz (hh_supp z hzR))]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, ← eLpNorm_restrict_eq_of_support_subset
+      hh_sm.aestronglyMeasurable fun z hz ↦ by_contra fun hzR ↦ hz (hh_supp z hzR)]
     have : IsFiniteMeasure ((ν₁.prod ν₂).restrict R) :=
       ⟨by simpa [Measure.restrict_apply_univ] using hR_fin⟩
-    exact MemLp.of_bound hh_sm.aestronglyMeasurable.restrict N (Eventually.of_forall hh_bd)
+    exact (MemLp.of_bound hh_sm.aestronglyMeasurable.restrict N
+      (Eventually.of_forall hh_bd)).eLpNorm_lt_top
   have : TopologicalSpace.SeparableSpace (range h ∪ {0} : Set E) :=
     hh_sm.separableSpace_range_union_singleton
   obtain ⟨k, hk_lt⟩ := ((SimpleFunc.tendsto_approxOn_range_Lp_eLpNorm (f := h) (p := 1)
@@ -867,12 +875,13 @@ theorem MemProdLp.exists_isProductSimpleFunc_eProdLpNorm_sub_lt
   have hr_pos : 0 < r.toReal := ENNReal.toReal_pos hr0 hr_top
   have htend_sec : ∀ᵐ x ∂ν₁, Tendsto (fun N ↦ eLpNorm (fun y ↦ f' (x, y) - h N (x, y)) r ν₂)
       atTop (𝓝 0) := by
-    filter_upwards [hf'_mem.ae_memLp_prod_right hq0] with x hx
+    filter_upwards [hf'_mem.ae_memLp_prod_right hq0 hr0] with x hx
     exact tendsto_eLpNorm_of_dominated_enorm (u := fun N y ↦ f' (x, y) - h N (x, y))
       (bound := fun y ↦ ‖f' (x, y)‖ₑ) hr0 hr_top (fun N ↦ hx.aestronglyMeasurable.sub
         ((hh_sm N).comp_measurable measurable_prodMk_left).aestronglyMeasurable)
       (fun N ↦ Eventually.of_forall fun y ↦ by rw [eNorm_le_iff_norm_le]; exact hh_le N (x, y))
-      (by rwa [eLpNorm_eNorm _ hx.aestronglyMeasurable]) (Eventually.of_forall fun y ↦ by
+      (by rw [eLpNorm_eNorm _ hx.aestronglyMeasurable]; exact hx.eLpNorm_lt_top)
+      (Eventually.of_forall fun y ↦ by
         simpa [Function.comp_def] using (continuous_eNorm.tendsto (0 : E)).comp (by
           simpa only [sub_self] using (tendsto_const_nhds (x := f' (x, y))).sub (hh_tend (x, y))))
   have htend_mix : Tendsto (fun N ↦ eProdLpNorm (f' - h N) q r ν₁ ν₂) atTop (𝓝 0) := by
@@ -957,10 +966,10 @@ private theorem sliceLp_eq_toLp {r : ℝ≥0∞} {ν₂ : Measure β₂} {f : β
     (hx : MemLp (fun y ↦ f (x, y)) r ν₂) :
     sliceLp r ν₂ f x = hx.toLp (fun y ↦ f (x, y)) := by dsimp only [sliceLp]; split_ifs; rfl
 private theorem sliceLp_ae_eq {ν₁ : Measure β₁} {ν₂ : Measure β₂} [SFinite ν₂]
-    {q r : ℝ≥0∞} (hq0 : q ≠ 0) {f : β₁ × β₂ → E} (hf : MemProdLp f q r ν₁ ν₂) :
+    {q r : ℝ≥0∞} (hq0 : q ≠ 0) (hr0 : r ≠ 0) {f : β₁ × β₂ → E} (hf : MemProdLp f q r ν₁ ν₂) :
     ∀ᵐ x ∂ν₁, ∃ hx : MemLp (fun y ↦ f (x, y)) r ν₂,
       sliceLp r ν₂ f x = hx.toLp (fun y ↦ f (x, y)) :=
-  (hf.ae_memLp_prod_right hq0).mono fun _ hx ↦ ⟨hx, sliceLp_eq_toLp hx⟩
+  (hf.ae_memLp_prod_right hq0 hr0).mono fun _ hx ↦ ⟨hx, sliceLp_eq_toLp hx⟩
 private theorem sliceLp_stronglyMeasurable_of_isProductSimpleFunc {ν₁ : Measure β₁}
     {ν₂ : Measure β₂} {r : ℝ≥0∞} [Fact (1 ≤ r)] {g : β₁ × β₂ → E}
     (hg : IsProductSimpleFunc ν₁ ν₂ g) : StronglyMeasurable (sliceLp r ν₂ g) := by
@@ -1004,10 +1013,11 @@ private theorem memLp_sliceLp {ν₁ : Measure β₁} {ν₂ : Measure β₂}
     (hq_top : q ≠ ∞) (hr_top : r ≠ ∞) (f : MixedLp E q r ν₁ ν₂) :
     MemLp (sliceLp r ν₂ (⇑f)) q ν₁ ∧
       eLpNorm (sliceLp r ν₂ (⇑f)) q ν₁ = eProdLpNorm f q r ν₁ ν₂ := by
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq.1).ne'
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq.out).ne'
+  have hr0 : r ≠ 0 := (zero_lt_one.trans_le hr.out).ne'
   have hsm : AEStronglyMeasurable (sliceLp r ν₂ (⇑f)) ν₁ := by
     choose g hgps hg_lt using fun n : ℕ ↦ (MixedLp.memProdLp f)
-      |>.exists_isProductSimpleFunc_eProdLpNorm_sub_lt hq.1 hq_top hr.1 hr_top
+      |>.exists_isProductSimpleFunc_eProdLpNorm_sub_lt hq.out hq_top hr.out hr_top
       (ε := (1 / 2 : ℝ≥0∞) ^ n) (pow_ne_zero n (by norm_num))
     let d : ℕ → β₁ → ℝ := fun n x ↦ (eLpNorm (fun y ↦ f (x, y) - g n (x, y)) r ν₂).toReal
     obtain ⟨ns, _, hns⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (f := d) (g := 0) hq0 (by
@@ -1020,7 +1030,7 @@ private theorem memLp_sliceLp {ν₁ : Measure β₁} {ν₂ : Measure β₂}
                      exact ENNReal.ofReal_toReal_le).trans (hg_lt n).le)).exists_seq_tendsto_ae
     refine aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦
       (sliceLp_stronglyMeasurable_of_isProductSimpleFunc (hgps (ns k))).aestronglyMeasurable) ?_
-    filter_upwards [hns, sliceLp_ae_eq hq0 (MixedLp.memProdLp f)] with x hdx ⟨hfx, hfx_eq⟩
+    filter_upwards [hns, sliceLp_ae_eq hq0 hr0 (MixedLp.memProdLp f)] with x hdx ⟨hfx, hfx_eq⟩
     rw [tendsto_iff_dist_tendsto_zero]; refine hdx.congr fun k ↦ ?_
     have hgk_mem : MemLp (fun y ↦ g (ns k) (x, y)) r ν₂ := by
       obtain ⟨m, n, A, B, c, _, _, _, hBm, hBfin, _, hg_eq⟩ :=
@@ -1037,11 +1047,11 @@ private theorem memLp_sliceLp {ν₁ : Measure β₁} {ν₂ : Measure β₂}
       eLpNorm_congr_ae (hfx.coeFn_toLp.sub hgk_mem.coeFn_toLp)]; rfl
   have heq : eLpNorm (sliceLp r ν₂ (⇑f)) q ν₁ = eProdLpNorm f q r ν₁ ν₂ := by
     rw [← eLpNorm_eNorm _ hsm, eLpNorm_congr_ae (by
-      filter_upwards [sliceLp_ae_eq hq0 (MixedLp.memProdLp f)] with x ⟨hx, hseq⟩
+      filter_upwards [sliceLp_ae_eq hq0 hr0 (MixedLp.memProdLp f)] with x ⟨hx, hseq⟩
       rw [hseq, Lp.eNorm_toLp] :
       (fun x ↦ ‖sliceLp r ν₂ (⇑f) x‖ₑ) =ᵐ[ν₁] fun x ↦ eLpNorm (fun y ↦ f (x, y)) r ν₂),
       ← eProdLpNorm_def]
-  exact ⟨by rw [memLp_iff, heq]; exact MixedLp.eProdLpNorm_lt_top f, heq⟩
+  exact ⟨by rw [memLp_iff_eLpNorm_of_ne_zero hq0, heq]; exact MixedLp.eProdLpNorm_lt_top f, heq⟩
 
 private noncomputable def toLpLpₗᵢ (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E]
     (q r : ℝ≥0∞) [hq : Fact (1 ≤ q)] [hr : Fact (1 ≤ r)] (ν₁ : Measure β₁) (ν₂ : Measure β₂)
@@ -1052,9 +1062,12 @@ private noncomputable def toLpLpₗᵢ (𝕜 : Type*) [NormedField 𝕜] [Normed
     filter_upwards [(memLp_sliceLp hq_top hr_top (f + g)).1.coeFn_toLp, Lp.coeFn_add
       ((memLp_sliceLp hq_top hr_top f).1.toLp _) ((memLp_sliceLp hq_top hr_top g).1.toLp _),
       (memLp_sliceLp hq_top hr_top f).1.coeFn_toLp, (memLp_sliceLp hq_top hr_top g).1.coeFn_toLp,
-      sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp (f + g)),
-      sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp f),
-      sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp g),
+      sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+        (MixedLp.memProdLp (f + g)),
+      sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+        (MixedLp.memProdLp f),
+      sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+        (MixedLp.memProdLp g),
       Measure.ae_ae_of_ae_prod (show ∀ᵐ z ∂ν₁.prod ν₂, ⇑(f + g) z = (⇑f + ⇑g) z from
         MixedLp.coeFn_add f g)] with x h1 h2 h3 h4 ⟨hfgx, hfg_eq⟩ ⟨hfx, hf_eq⟩ ⟨hgx, hg_eq⟩ hadd
     rw [h1, h2, Pi.add_apply, h3, h4, hfg_eq, hf_eq, hg_eq]; apply Lp.ext
@@ -1065,8 +1078,10 @@ private noncomputable def toLpLpₗᵢ (𝕜 : Type*) [NormedField 𝕜] [Normed
     filter_upwards [(memLp_sliceLp hq_top hr_top (c • f)).1.coeFn_toLp,
       Lp.coeFn_smul c ((memLp_sliceLp hq_top hr_top f).1.toLp _),
       (memLp_sliceLp hq_top hr_top f).1.coeFn_toLp,
-      sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp (c • f)),
-      sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp f),
+      sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+        (MixedLp.memProdLp (c • f)),
+      sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+        (MixedLp.memProdLp f),
       Measure.ae_ae_of_ae_prod (show ∀ᵐ z ∂ν₁.prod ν₂, ⇑(c • f) z = (c • ⇑f) z from
         MixedLp.coeFn_smul c f)] with x h1 h2 h3 ⟨hcfx, hcf_eq⟩ ⟨hfx, hf_eq⟩ hsmul
     rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, hcf_eq, hf_eq]; apply Lp.ext
@@ -1112,7 +1127,8 @@ private theorem toLpLpₗᵢ_surjective (𝕜 : Type*) [NormedField 𝕜] [Norme
   have hg_mem := (isProductSimpleFunc_indicator_prod hs hν₁s ht hν₂t c).memProdLp q r
   refine ⟨hg_mem.toMixedLp g, Lp.ext ?_⟩
   filter_upwards [(memLp_sliceLp hq_top hr_top (hg_mem.toMixedLp g)).1.coeFn_toLp,
-    sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp (hg_mem.toMixedLp g)),
+    sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+      (MixedLp.memProdLp (hg_mem.toMixedLp g)),
     indicatorConstLp_coeFn (p := q) (hs := hs) (hμs := hν₁s.ne)
       (c := indicatorConstLp r ht hν₂t.ne c),
     Measure.ae_ae_of_ae_prod (show ∀ᵐ z ∂ν₁.prod ν₂, ⇑(hg_mem.toMixedLp g) z = g z from
@@ -1141,12 +1157,13 @@ noncomputable def toLpLp (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E] 
 
 /-- Almost-everywhere slice evaluation of `MixedLp.toLpLp`. -/
 theorem ae_coeFn_toLpLp {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [CompleteSpace E]
-    {q r : ℝ≥0∞} [hq : Fact (1 ≤ q)] [Fact (1 ≤ r)] {ν₁ : Measure β₁} {ν₂ : Measure β₂}
+    {q r : ℝ≥0∞} [hq : Fact (1 ≤ q)] [hr : Fact (1 ≤ r)] {ν₁ : Measure β₁} {ν₂ : Measure β₂}
     [SigmaFinite ν₁] [SigmaFinite ν₂] (hq_top : q ≠ ∞) (hr_top : r ≠ ∞)
     (f : MixedLp E q r ν₁ ν₂) :
     ∀ᵐ x ∂ν₁, ⇑((toLpLp 𝕜 q r ν₁ ν₂ hq_top hr_top f) x) =ᵐ[ν₂] fun y ↦ f (x, y) := by
   filter_upwards [(memLp_sliceLp hq_top hr_top f).1.coeFn_toLp,
-    sliceLp_ae_eq (zero_lt_one.trans_le hq.1).ne' (MixedLp.memProdLp f)] with x h1 ⟨hfx, hfx_eq⟩
+    sliceLp_ae_eq (zero_lt_one.trans_le hq.out).ne' (zero_lt_one.trans_le hr.out).ne'
+      (MixedLp.memProdLp f)] with x h1 ⟨hfx, hfx_eq⟩
   rw [show (toLpLp 𝕜 q r ν₁ ν₂ hq_top hr_top f) x = hfx.toLp (fun y ↦ f (x, y)) from by
     rw [toLpLp, LinearIsometryEquiv.coe_ofSurjective]
     change (memLp_sliceLp hq_top hr_top f).1.toLp (sliceLp r ν₂ (⇑f)) x = _

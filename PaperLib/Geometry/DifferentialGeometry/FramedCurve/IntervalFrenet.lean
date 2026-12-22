@@ -38,6 +38,11 @@ smooth angle lifting.
   `InnerProductGeometry.exists_smooth_frame_rotation_on_interval`,
   `InnerProductGeometry.isNonDegenerateCurveOn_circularHelix_one_one`,
   `InnerProductGeometry.not_isNonDegenerateCurveOn_const`
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand types of regular curves and Bertrand framed
+  curves in the Euclidean 3-space*, arXiv:2403.19138 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -969,8 +974,8 @@ theorem eq_or_neg_const_on_interval {E : Type*} [NormedAddCommGroup E] [NormedSp
     change u x = v x at hxA; change u x = -v x at hxB
     have h2 : (2 : ℝ) • u x = 0 := by rw [two_smul]; nth_rw 1 [hxA]; rw [hxB, add_neg_cancel]
     have hu0 := (smul_eq_zero.mp h2).resolve_left two_ne_zero
-    have hn := hu_norm x.1 x.2; rw [hu0, norm_zero] at hn; norm_num at hn
-  have hA_compl : Aᶜ = B := Set.ext fun x ↦ ⟨fun hx ↦ ((hpm x.1 x.2).resolve_left hx),
+    have hn := hu_norm x.val x.property; rw [hu0, norm_zero] at hn; norm_num at hn
+  have hA_compl : Aᶜ = B := Set.ext fun x ↦ ⟨fun hx ↦ ((hpm x.val x.property).resolve_left hx),
     fun hx hA ↦ Set.disjoint_left.mp hAB_disj hA hx⟩
   rcases isClopen_iff.mp ⟨hA_cl, isClosed_compl_iff.mp (hA_compl ▸ hB_cl)⟩ with hA | hA
   · exact Or.inr fun t ht ↦ by change (⟨t, ht⟩ : I) ∈ B; rw [← hA_compl, hA]; simp

@@ -98,6 +98,7 @@ corollaries:
   1627–1654, DOI `10.2140/ant.2017.11.1627`.
 - C. Favre and J. Rivera-Letelier, *Équidistribution quantitative des points de petite hauteur sur
   la droite projective*, Math. Ann. **335** (2006), 311–361, DOI `10.1007/s00208-005-0726-3`.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (CC BY 4.0).
 -/
 
 public section
@@ -122,7 +123,7 @@ theorem torusLogHeight_eq_zero_of_pow_eq_one {ι : Type*} [Fintype ι] {ξ : ι 
 /-- One-dimensional `torusAverage` on `Fin 1 → ℂ` reduces to integration against Haar probability
 measure on `UnitAddCircle`. -/
 theorem torusAverage_fin_one (φ : (Fin 1 → ℂ) → ℝ) :
-    torusAverage φ = ∫ θ : UnitAddCircle, φ (fun _ ↦ (fourier 1 θ : ℂ)) := by
+    torusAverage φ = ∫ θ : UnitAddCircle, φ (fun _ ↦ (AddCircle.fourier 1 θ : ℂ)) := by
   rw [torusAverage_def, volume_pi]
   have hmp : MeasurePreserving (MeasurableEquiv.funUnique (Fin 1) UnitAddCircle).symm
       volume (Measure.pi fun _ : Fin 1 ↦ (volume : Measure UnitAddCircle)) :=
@@ -140,13 +141,13 @@ theorem torusAverage_fin_one_eq_intervalIntegral (φ : (Fin 1 → ℂ) → ℝ) 
       ∫ t in (0 : ℝ)..1, φ (fun _ ↦ Complex.exp (2 * Real.pi * Complex.I * t)) := by
   rw [torusAverage_fin_one]
   have hpre := AddCircle.intervalIntegral_preimage (T := (1 : ℝ)) 0
-    (fun b : UnitAddCircle ↦ φ (fun _ ↦ (fourier 1 b : ℂ)))
+    (fun b : UnitAddCircle ↦ φ (fun _ ↦ (AddCircle.fourier 1 b : ℂ)))
   rw [zero_add] at hpre
   rw [← hpre]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   congr 1
   ext _
-  simp only [fourier_coe_apply, Complex.ofReal_one, div_one]
+  simp only [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
   ring_nf
 
 /-- **Unconditional Base Case 1 (empty index type).** When $\iota$ is empty, `galoisOrbitAverage`
@@ -192,7 +193,7 @@ private lemma aroots_minpoly_prime_exp {p : ℕ} (hp : Nat.Prime p) :
   have hpow_eq : ∀ k : ℕ,
       ω ^ k = Complex.exp (2 * Real.pi * Complex.I * (((k : ℝ) / p : ℝ) : ℂ)) := by
     intro k
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -350,7 +351,7 @@ theorem torusLogHeight_prime_rootsOfUnity {p : ℕ → ℕ} (hp : ∀ n, Nat.Pri
     torusLogHeight (fun _ : Fin 1 ↦ Complex.exp (2 * Real.pi * Complex.I / (p n : ℂ))) = 0 := by
   refine torusLogHeight_eq_zero_of_pow_eq_one (hp n).pos ?_
   ext _
-  rw [Pi.pow_apply, Pi.one_apply, ← Complex.exp_nat_mul]
+  rw [Pi.pow_apply, Pi.one_apply, ← Complex.exp_natCast_mul]
   have hp_ne : ((p n : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (hp n).ne_zero
   have hexp : ((p n : ℕ) : ℂ) * (2 * Real.pi * Complex.I / (p n : ℂ)) =
       2 * Real.pi * Complex.I := by
@@ -412,7 +413,7 @@ theorem bilu_equidistribution_prime_rootsOfUnity {p : ℕ → ℕ} (hp : ∀ n, 
     have hpow : ∀ k : ℕ,
         Complex.exp (2 * Real.pi * Complex.I * (((k : ℝ) / q : ℝ) : ℂ)) = ω ^ k := by
       intro k
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       congr 1
       push_cast
       ring
@@ -477,7 +478,7 @@ theorem exists_strict_nonSmallHeight_not_equidistributed :
       have hm : 0 < m := Nat.succ_pos n
       set α : ℂ := (2 : ℂ) * Complex.exp (2 * Real.pi * Complex.I / (m : ℂ))
       have hα_pow : α ^ m = (2 : ℂ) ^ m := by
-        rw [mul_pow, ← Complex.exp_nat_mul]
+        rw [mul_pow, ← Complex.exp_natCast_mul]
         have hexp : (m : ℂ) * (2 * Real.pi * Complex.I / (m : ℂ)) =
             2 * Real.pi * Complex.I := by
           have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
@@ -527,7 +528,7 @@ theorem exists_strict_nonSmallHeight_not_equidistributed :
       have hm : 0 < m := Nat.succ_pos n
       have hα_pow : (ξ n 0) ^ m = (2 : ℂ) ^ m := by
         dsimp only [ξ]
-        rw [mul_pow, ← Complex.exp_nat_mul]
+        rw [mul_pow, ← Complex.exp_natCast_mul]
         have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
         have hexp : (m : ℂ) * (2 * Real.pi * Complex.I / (m : ℂ)) =
             2 * Real.pi * Complex.I := by
@@ -614,7 +615,7 @@ theorem exists_smallHeight_nonStrict_not_equidistributed :
     ext i
     fin_cases i
     · change (ξ n 0) ^ p n = 1
-      simp only [ξ, Matrix.cons_val_zero, ω, ← Complex.exp_nat_mul]
+      simp only [ξ, Matrix.cons_val_zero, ω, ← Complex.exp_natCast_mul]
       have hp_ne : ((p n : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (hp n).ne_zero
       have hexp : ((p n : ℕ) : ℂ) * (2 * Real.pi * Complex.I / (p n : ℂ)) =
           2 * Real.pi * Complex.I := by
@@ -1034,8 +1035,9 @@ private noncomputable def torusChar {ι : Type*} [Fintype ι] (a : ι → ℤ) :
   ⟨fun θ ↦ ∏ i, (torusEmbed ι θ i) ^ (a i),
     continuous_finsetProd _ fun i _ ↦ by
       have h : (fun θ : UnitAddTorus ι ↦ (torusEmbed ι θ i) ^ (a i)) =
-          fun θ ↦ (fourier (a i) (θ i) : ℂ) := funext fun θ ↦ torusEmbed_apply_zpow θ i (a i)
-      rw [h]; exact (fourier (a i)).continuous.comp (continuous_apply i)⟩
+          fun θ ↦ (AddCircle.fourier (a i) (θ i) : ℂ) :=
+              funext fun θ ↦ torusEmbed_apply_zpow θ i (a i)
+      rw [h]; exact (AddCircle.fourier (a i)).continuous.comp (continuous_apply i)⟩
 
 private lemma exists_trigPoly_approx_torus {ι : Type*} [Fintype ι] {φ : (ι → ℂ) → ℝ}
     (hcont : Continuous φ) {ε : ℝ} (hε : 0 < ε) :
@@ -1055,7 +1057,7 @@ private lemma exists_trigPoly_approx_torus {ι : Type*} [Fintype ι] {φ : (ι �
       (fun r _ _ hv ↦ by simpa [mul_smul_comm] using S.smul_mem r hv) hg
     rcases hv with ⟨b, rfl⟩
     have hab : torusChar (a + b) = torusChar a * torusChar b := by
-      ext θ; simp only [torusChar, ContinuousMap.coe_mk, ContinuousMap.mul_apply, Pi.add_apply,
+      ext θ; simp only [torusChar, ContinuousMap.coe_mk, mul_apply, Pi.add_apply,
         ← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun i _ ↦ zpow_add₀ (torusEmbed_apply_ne_zero θ i) (a i) (b i)
     exact hab ▸ Submodule.subset_span ⟨a + b, rfl⟩
@@ -1086,14 +1088,14 @@ private lemma exists_trigPoly_approx_torus {ι : Type*} [Fintype ι] {φ : (ι �
     refine ⟨_, ⟨torusChar (Pi.single i (1 : ℤ)),
       Submodule.subset_span ⟨Pi.single i (1 : ℤ), rfl⟩, rfl⟩, ?_⟩
     have heval : ∀ θ : UnitAddTorus ι,
-        torusChar (Pi.single i (1 : ℤ)) θ = (fourier 1 (θ i) : ℂ) := fun θ ↦ by
+        torusChar (Pi.single i (1 : ℤ)) θ = (AddCircle.fourier 1 (θ i) : ℂ) := fun θ ↦ by
       change ∏ j, (torusEmbed ι θ j) ^ ((Pi.single i (1 : ℤ) : ι → ℤ) j) = _
       rw [Finset.prod_eq_single i]
       · simp [torusEmbed_apply]
       · intro j _ hj; simp [Pi.single_eq_of_ne hj]
       · intro h; exact (h (Finset.mem_univ i)).elim
     change torusChar (Pi.single i (1 : ℤ)) θ₁ ≠ torusChar (Pi.single i (1 : ℤ)) θ₂
-    rw [heval, heval]; intro heq; rw [fourier_one, fourier_one] at heq
+    rw [heval, heval]; intro heq; rw [AddCircle.fourier_one, AddCircle.fourier_one] at heq
     exact hi (AddCircle.injective_toCircle one_ne_zero (Subtype.ext heq))
   have hdense := ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep
   let f : C(UnitAddTorus ι, ℂ) := ⟨fun θ ↦ (φ (torusEmbed ι θ) : ℂ),
@@ -1106,7 +1108,7 @@ private lemma exists_trigPoly_approx_torus {ι : Type*} [Fintype ι] {φ : (ι �
     (ContinuousMap.norm_coe_le_norm (f - g) θ).trans (by simpa [dist_eq_norm] using hdist.le)
   have hg_eval : g θ = ∑ a ∈ c.support, c a * ∏ i, (torusEmbed ι θ i) ^ (a i) := by
     rw [← hc]; change (c.sum fun a r ↦ r • torusChar a) θ = _
-    simp [Finsupp.sum, ContinuousMap.coe_sum, torusChar]
+    simp [Finsupp.sum, torusChar]
   have hre_sub : (f θ - g θ).re =
       φ (torusEmbed ι θ) - ∑ a ∈ c.support, (c a * ∏ i, (torusEmbed ι θ i) ^ (a i)).re := by
     rw [Complex.sub_re, hg_eval, Complex.re_sum]; simp [f]
@@ -1115,7 +1117,7 @@ private lemma exists_trigPoly_approx_torus {ι : Type*} [Fintype ι] {φ : (ι �
 private lemma exists_torusEmbed_eq_radialProj {ι : Type*} {z : ι → ℂ} (hz : ∀ i, z i ≠ 0) :
     ∃ θ : UnitAddTorus ι, torusEmbed ι θ = radialProj z := by
   refine ⟨fun i ↦ ((Complex.arg (z i) / (2 * Real.pi) : ℝ) : UnitAddCircle), funext fun i ↦ ?_⟩
-  rw [torusEmbed_apply, radialProj, fourier_coe_apply, Complex.ofReal_one, div_one]
+  rw [torusEmbed_apply, radialProj, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
   have harg : 2 * (Real.pi : ℂ) * Complex.I * (1 : ℤ) *
       ((Complex.arg (z i) / (2 * Real.pi) : ℝ) : ℂ) = (Complex.arg (z i) : ℂ) * Complex.I := by
     push_cast; field_simp [Real.pi_ne_zero]
@@ -1399,7 +1401,7 @@ theorem bilu_equidistribution_one_dim {α : ℕ → ℂ}
     Tendsto
       (fun n ↦ ((minpoly ℚ (α n)).natDegree : ℝ)⁻¹ *
         ∑ β ∈ ((minpoly ℚ (α n)).aroots ℂ).toFinset, φ β)
-      atTop (nhds (∫ θ : UnitAddCircle, φ (fourier 1 θ))) := by
+      atTop (nhds (∫ θ : UnitAddCircle, φ (AddCircle.fourier 1 θ))) := by
   let ξ : ℕ → Fin 1 → ℂ := fun n _ ↦ α n
   let Φ : (Fin 1 → ℂ) → ℝ := φ ∘ Homeomorph.funUnique (Fin 1) ℂ
   have hstrict : IsStrictTorusSeq ξ := isStrictTorusSeq_fin_one_of_tendsto_natDegree hα hdeg
@@ -1425,7 +1427,7 @@ theorem bilu_equidistribution_one_dim_of_eventually_annulus {α : ℕ → ℂ}
     Tendsto
       (fun n ↦ ((minpoly ℚ (α n)).natDegree : ℝ)⁻¹ *
         ∑ β ∈ ((minpoly ℚ (α n)).aroots ℂ).toFinset, φ β)
-      atTop (nhds (∫ θ : UnitAddCircle, φ (fourier 1 θ))) := by
+      atTop (nhds (∫ θ : UnitAddCircle, φ (AddCircle.fourier 1 θ))) := by
   let ξ : ℕ → Fin 1 → ℂ := fun n _ ↦ α n
   let Φ : (Fin 1 → ℂ) → ℝ := fun z ↦ φ (z 0)
   have hstrict : IsStrictTorusSeq ξ := isStrictTorusSeq_fin_one_of_tendsto_natDegree hα hdeg

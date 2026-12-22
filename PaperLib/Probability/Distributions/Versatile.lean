@@ -46,6 +46,11 @@ parameter `c ∈ ℝ`:
   `ProbabilityTheory.strictAntiOn_versatileQuantile_one_sub`,
   `ProbabilityTheory.antitoneOn_versatileQuantile_one_sub`: closed-form quantile function,
   exact two-sided inverse identities, generalized inverse bridges, and monotonicity on `(0, 1)`.
+
+## References
+
+* Ning Qi, Bolun Xu, *Locational Energy Storage Bid Bounds for Facilitating Social Welfare
+  Convergence*, arXiv:2502.18598 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

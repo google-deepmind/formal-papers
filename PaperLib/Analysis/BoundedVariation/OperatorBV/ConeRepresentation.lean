@@ -48,6 +48,8 @@ Smith cone representation estimate bounding `‖u x‖ₑ` for every smooth func
   53–77, Theorem 4.3.
 * D. Breit, L. Diening, and F. Gmeineder, *On the trace operator for functions of bounded
   $\mathbb{A}$-variation*, *Analysis & PDE* **13** (2020), no. 2, 559–594.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +358,7 @@ private theorem tsupport_unitMollifier_subset (d : ℕ) :
 private theorem exists_unitMollifier_deriv_bound (d m : ℕ) :
     ∃ M : ℝ, 0 < M ∧ ∀ j ≤ m, ∀ (q : Fin j → Fin d) (w : EuclideanSpace ℝ (Fin d)),
       |tupleCoordDeriv q (unitMollifier d) w| ≤ M := by
-  have hq : ∀ (j : Fin (m + 1)) (q : Fin j.1 → Fin d),
+  have hq : ∀ (j : Fin (m + 1)) (q : Fin j.val → Fin d),
       ∃ C : ℝ, ∀ w : EuclideanSpace ℝ (Fin d), |tupleCoordDeriv q (unitMollifier d) w| ≤ C := by
     intro j q
     have hc : Continuous (tupleCoordDeriv q (unitMollifier d)) :=
@@ -365,20 +367,20 @@ private theorem exists_unitMollifier_deriv_bound (d m : ℕ) :
       hasCompactSupport_tupleCoordDeriv (hasCompactSupport_unitMollifier d) q
     simpa only [Real.norm_eq_abs] using hc.bounded_above_of_compact_support hs
   choose C hC using hq
-  refine ⟨1 + ∑ j : Fin (m + 1), ∑ q : Fin j.1 → Fin d, max 0 (C j q), ?_, ?_⟩
-  · have hsum : 0 ≤ ∑ j : Fin (m + 1), ∑ q : Fin j.1 → Fin d, max 0 (C j q) :=
+  refine ⟨1 + ∑ j : Fin (m + 1), ∑ q : Fin j.val → Fin d, max 0 (C j q), ?_, ?_⟩
+  · have hsum : 0 ≤ ∑ j : Fin (m + 1), ∑ q : Fin j.val → Fin d, max 0 (C j q) :=
       Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ le_max_left _ _
     linarith
   · intro j hj q w
     let jf : Fin (m + 1) := ⟨j, Nat.lt_succ_of_le hj⟩
     have h1 : |tupleCoordDeriv q (unitMollifier d) w| ≤ max 0 (C jf q) :=
       (hC jf q w).trans (le_max_right _ _)
-    have h2 : max 0 (C jf q) ≤ ∑ q' : Fin jf.1 → Fin d, max 0 (C jf q') :=
+    have h2 : max 0 (C jf q) ≤ ∑ q' : Fin jf.val → Fin d, max 0 (C jf q') :=
       Finset.single_le_sum (fun _ _ ↦ le_max_left _ _) (Finset.mem_univ q)
-    have h3 : (∑ q' : Fin jf.1 → Fin d, max 0 (C jf q')) ≤
-        ∑ j' : Fin (m + 1), ∑ q' : Fin j'.1 → Fin d, max 0 (C j' q') :=
+    have h3 : (∑ q' : Fin jf.val → Fin d, max 0 (C jf q')) ≤
+        ∑ j' : Fin (m + 1), ∑ q' : Fin j'.val → Fin d, max 0 (C j' q') :=
       Finset.single_le_sum
-        (f := fun j' : Fin (m + 1) ↦ ∑ q' : Fin j'.1 → Fin d, max 0 (C j' q'))
+        (f := fun j' : Fin (m + 1) ↦ ∑ q' : Fin j'.val → Fin d, max 0 (C j' q'))
         (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ le_max_left _ _)
         (Finset.mem_univ jf)
     linarith

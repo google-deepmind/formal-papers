@@ -41,6 +41,8 @@ All public declarations live in `namespace PaperLib.Finset`.
   `doi:10.1002/0471722154`.
 * P. Keevash, N. Lifshitz, E. Long, and D. Minzer (2023), *Forbidden intersections for codes*,
   Journal of the London Mathematical Society, `doi:10.1112/jlms.12801`.
+* Nataly Brukhim, Ariel Bruner, Orit E. Raz, *A note on the distinct distances problem over
+  finite fields*, arXiv:2510.10869 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -67,7 +69,7 @@ private def boundedSupp (a₀ : α) (n k : ℕ) : Finset (Fin n → α) :=
   univ.filter fun z ↦ (coordSupp a₀ z).card ≤ k
 
 private def monSpan (a₀ : α) (n k : ℕ) : Submodule ℝ ((Fin n → α) → ℝ) :=
-  Submodule.span ℝ (Set.range fun z : boundedSupp a₀ n k ↦ indicatorMonomial a₀ z.1)
+  Submodule.span ℝ (Set.range fun z : boundedSupp a₀ n k ↦ indicatorMonomial a₀ z.val)
 
 private def coordInd (j : Fin n) (b : α) : (Fin n → α) → ℝ :=
   fun y ↦ if y j = b then 1 else 0
@@ -285,25 +287,26 @@ private lemma distPoly_mem_monSpan (a₀ : α) (x : Fin n → α) (D : Finset �
 
 omit [Fintype α] in
 private lemma linearIndependent_distPoly (S : Finset (Fin n → α)) :
-    LinearIndependent ℝ (fun x : S ↦ distPoly (hammingPosDistSet S) x.1) := by
+    LinearIndependent ℝ (fun x : S ↦ distPoly (hammingPosDistSet S) x.val) := by
   rw [Fintype.linearIndependent_iff]
   intro g hg x₀
-  have h0 : (∑ x : S, g x • distPoly (hammingPosDistSet S) x.1) x₀.1 = 0 := congrFun hg x₀.1
+  have h0 : (∑ x : S, g x • distPoly (hammingPosDistSet S) x.val) x₀.val = 0 := congrFun hg x₀.val
   rw [Finset.sum_apply] at h0
   have hsingle :
-      (∑ x : S, (g x • distPoly (hammingPosDistSet S) x.1) x₀.1) =
-        g x₀ * distPoly (hammingPosDistSet S) x₀.1 x₀.1 := by
+      (∑ x : S, (g x • distPoly (hammingPosDistSet S) x.val) x₀.val) =
+        g x₀ * distPoly (hammingPosDistSet S) x₀.val x₀.val := by
     rw [Finset.sum_eq_single x₀]
     · simp
     · intro x _ hne
-      have hmem : hammingDist x.1 x₀.1 ∈ hammingPosDistSet S :=
-        mem_hammingPosDistSet.mpr ⟨x.1, x.2, x₀.1, x₀.2, fun h ↦ hne (Subtype.ext h), rfl⟩
-      have hzero : distPoly (hammingPosDistSet S) x.1 x₀.1 = 0 :=
+      have hmem : hammingDist x.val x₀.val ∈ hammingPosDistSet S :=
+        mem_hammingPosDistSet.mpr ⟨x.val, x.property, x₀.val, x₀.property, fun h ↦ hne
+            (Subtype.ext h), rfl⟩
+      have hzero : distPoly (hammingPosDistSet S) x.val x₀.val = 0 :=
         Finset.prod_eq_zero hmem (sub_self _)
       simp [hzero]
     · exact fun h ↦ absurd (mem_univ x₀) h
   rw [hsingle] at h0
-  have hne0 : distPoly (hammingPosDistSet S) x₀.1 x₀.1 ≠ 0 := by
+  have hne0 : distPoly (hammingPosDistSet S) x₀.val x₀.val ≠ 0 := by
     dsimp only [distPoly]
     rw [Finset.prod_ne_zero_iff]
     intro d hd
@@ -323,14 +326,14 @@ theorem card_le_sum_choose_mul_pow_of_hammingPosDistSet {α : Type*} [Fintype α
   by_cases hα : Nonempty α
   · obtain ⟨a₀⟩ := hα
     set D := hammingPosDistSet S
-    let f : S → monSpan a₀ n D.card := fun x ↦ ⟨distPoly D x.1, distPoly_mem_monSpan a₀ x.1 D⟩
+    let f : S → monSpan a₀ n D.card := fun x ↦ ⟨distPoly D x.val, distPoly_mem_monSpan a₀ x.val D⟩
     have hli : LinearIndependent ℝ f :=
       (linearIndependent_distPoly S).of_comp (monSpan a₀ n D.card).subtype
     calc
       S.card = Fintype.card S := (Fintype.card_coe S).symm
       _ ≤ Module.finrank ℝ (monSpan a₀ n D.card) := hli.fintype_card_le_finrank
       _ ≤ Fintype.card (boundedSupp a₀ n D.card) :=
-        finrank_range_le_card (R := ℝ) fun z : boundedSupp a₀ n D.card ↦ indicatorMonomial a₀ z.1
+        finrank_range_le_card (R := ℝ) fun z : boundedSupp a₀ n D.card ↦ indicatorMonomial a₀ z.val
       _ = (boundedSupp a₀ n D.card).card := Fintype.card_coe _
       _ = ∑ i ∈ range (D.card + 1), n.choose i * (Fintype.card α - 1) ^ i :=
         card_boundedSupp a₀ D.card
@@ -382,7 +385,7 @@ theorem card_hammingDistSet_ge_of_large_alphabet {α β : ℝ} (hαβ : α < β)
   · by_contra hlt
     push Not at hlt
     have hSne : S.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hE
       rw [hE, card_empty, Nat.cast_zero] at hS
       linarith [Real.rpow_pos_of_pos hq0 (β * n)]

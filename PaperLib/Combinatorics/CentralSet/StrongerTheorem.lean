@@ -48,6 +48,11 @@ Theorem in Lean with standard Lean axioms:
 - `Set.IsAddCentralSet.exists_stronger`, `Set.IsAddCentralSet.exists_centralSetsTheorem`,
   `Set.IsAddCentralSet.exists_centralSetsTheorem_pnat`,
   `Hindman.exists_nontrivial_strongerTheorem_witnesses`.
+
+## References
+
+* Pintu Debnath, Sayan Goswami, Chunlin Liu, *The Interplay between Additive and Multiplicative
+  Central Sets Theorems*, arXiv:2506.00369 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -368,18 +373,18 @@ private lemma blockListEval_mul {S : Type*} [Semigroup S]
     (bs : List (Finset ℕ+)) (hmem : ∀ K ∈ bs, K.Nonempty)
     (a : Fin (bs.length + 1) → S) (f : ℕ+ → S) (s : S) :
     blockListEval bs hmem a f * s =
-      blockListEval bs hmem (fun i ↦ if i.1 = bs.length then a i * s else a i) f := by
+      blockListEval bs hmem (fun i ↦ if i.val = bs.length then a i * s else a i) f := by
   induction bs with
   | nil => simp [blockListEval_nil]
   | cons K Ks ih =>
     rw [blockListEval_cons, blockListEval_cons, mul_assoc]
-    have h0 : ¬ ((0 : Fin ((K :: Ks).length + 1)).1 = (K :: Ks).length) := by simp
+    have h0 : ¬ ((0 : Fin ((K :: Ks).length + 1)).val = (K :: Ks).length) := by simp
     simp only [h0, ↓reduceIte]
     congr 1
     have hsucc : (fun i : Fin (Ks.length + 1) ↦
-        if i.1 = Ks.length then a i.succ * s else a i.succ) =
+        if i.val = Ks.length then a i.succ * s else a i.succ) =
       (fun i : Fin (Ks.length + 1) ↦
-        if i.succ.1 = (K :: Ks).length then a i.succ * s else a i.succ) := by
+        if i.succ.val = (K :: Ks).length then a i.succ * s else a i.succ) := by
       ext i; simp only [List.length_cons, Fin.val_succ, Nat.add_right_cancel_iff]
     rw [← hsucc]
     exact ih _ (fun i ↦ a i.succ)
@@ -388,15 +393,15 @@ private lemma blockListEval_mul {S : Type*} [Semigroup S]
 theorem blockSeqEval_mul {S : Type*} [Semigroup S] (bs : BlockSeq)
     (a : Fin (bs.blocks.length + 1) → S) (f : ℕ+ → S) (s : S) :
     blockSeqEval bs a f * s =
-      blockSeqEval bs (fun i ↦ if i.1 = bs.blocks.length then a i * s else a i) f :=
+      blockSeqEval bs (fun i ↦ if i.val = bs.blocks.length then a i * s else a i) f :=
   blockListEval_mul bs.blocks bs.mem_nonempty a f s
 
 @[to_additive addInterleaveCoeff]
 private def interleaveCoeff {S : Type*} [Mul S] (m n : ℕ)
     (a : Fin (m + 1) → S) (b : Fin (n + 1) → S) : Fin ((m + n) + 1) → S := fun i ↦
-  if hlt : i.1 < m then a ⟨i.1, Nat.lt_succ_of_lt hlt⟩
-  else if heq : i.1 = m then a ⟨m, Nat.lt_succ_self m⟩ * b 0
-  else b ⟨i.1 - m, by omega⟩
+  if hlt : i.val < m then a ⟨i.val, Nat.lt_succ_of_lt hlt⟩
+  else if heq : i.val = m then a ⟨m, Nat.lt_succ_self m⟩ * b 0
+  else b ⟨i.val - m, by omega⟩
 
 @[to_additive blockListAddEval_append]
 private lemma blockListEval_append {S : Type*} [Semigroup S]
@@ -406,13 +411,13 @@ private lemma blockListEval_append {S : Type*} [Semigroup S]
     blockListEval bs₁ h₁ a f * blockListEval bs₂ h₂ b f =
       blockListEval (bs₁ ++ bs₂) h₁₂
         (fun i ↦ interleaveCoeff bs₁.length bs₂.length a b
-          ⟨i.1, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ (List.length_append ▸ i.isLt))⟩)
+          ⟨i.val, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ (List.length_append ▸ i.isLt))⟩)
         f := by
   induction bs₁ with
   | nil =>
     have hc : (fun i : Fin (([] ++ bs₂).length + 1) ↦
         interleaveCoeff [].length bs₂.length a b
-          ⟨i.1, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ (List.length_append ▸ i.isLt))⟩) =
+          ⟨i.val, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ (List.length_append ▸ i.isLt))⟩) =
         (fun i ↦ if i = 0 then a 0 * b 0 else b i) := by
       ext i
       simp only [interleaveCoeff, List.length_nil, Nat.not_lt_zero, ↓reduceDIte,
@@ -427,10 +432,10 @@ private lemma blockListEval_append {S : Type*} [Semigroup S]
     change blockListEval (K :: Ks) h₁ a f * blockListEval bs₂ h₂ b f =
       blockListEval (K :: (Ks ++ bs₂)) h₁₂
         (fun i ↦ interleaveCoeff (K :: Ks).length bs₂.length a b
-          ⟨i.1, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ (List.length_append ▸ i.isLt))⟩)
+          ⟨i.val, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ (List.length_append ▸ i.isLt))⟩)
         f
     have h0 : (interleaveCoeff (K :: Ks).length bs₂.length a b
-        ⟨(0 : Fin ((K :: (Ks ++ bs₂)).length + 1)).1,
+        ⟨(0 : Fin ((K :: (Ks ++ bs₂)).length + 1)).val,
           Nat.lt_succ_iff.mpr (Nat.zero_le _)⟩) = a 0 := by
       simp [interleaveCoeff]
     rw [blockListEval_cons, blockListEval_cons, h0, mul_assoc]
@@ -460,7 +465,7 @@ theorem blockSeqEval_append {S : Type*} [Semigroup S] (bs₁ bs₂ : BlockSeq)
         blockSeqEval bs₁ a f * blockSeqEval bs₂ b f =
           blockSeqEval (bs₁.append bs₂ hlt) c f :=
   ⟨fun i ↦ interleaveCoeff bs₁.blocks.length bs₂.blocks.length a b
-      ⟨i.1, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ
+      ⟨i.val, Nat.lt_succ_iff.mpr (Nat.le_of_lt_succ
         (by simpa [BlockSeq.blocks_append, List.length_append] using i.isLt))⟩,
     fun f ↦ blockListEval_append bs₁.blocks bs₂.blocks bs₁.mem_nonempty bs₂.mem_nonempty
       (bs₁.append bs₂ hlt).mem_nonempty a b f⟩
@@ -660,24 +665,24 @@ private lemma blockEvalSet_mem_of_isPiecewiseSyndeticSet_nonempty {S : Type*} [S
   let D : Set Y := Set.range fun s : S ↦ fun _ : ↥F ↦ (pure s : Ultrafilter S)
   let J : Set BlockSeq → Set Y := fun U ↦
     {y : Y | ∃ bs ∈ U, ∃ a : Fin (bs.blocks.length + 1) → S,
-      ∀ f : ↥F, y f = pure (blockSeqEval bs a f.1)}
-  let Ip : Set Y := ⋂ U : {U : Set BlockSeq // U ∈ p}, closure (J U.1)
+      ∀ f : ↥F, y f = pure (blockSeqEval bs a f.val)}
+  let Ip : Set Y := ⋂ U : {U : Set BlockSeq // U ∈ p}, closure (J U.val)
   let Ep : Set Y := closure D ∪ Ip
   have hIp_closed : IsClosed Ip := isClosed_iInter fun _ ↦ isClosed_closure
   have hEp_closed : IsClosed Ep := isClosed_closure.union hIp_closed
   have hU_ne : Nonempty {U : Set BlockSeq // U ∈ p} := ⟨⟨Set.univ, Filter.univ_mem⟩⟩
   have hIp_ne : Ip.Nonempty := by
     refine IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-      (fun U : {U : Set BlockSeq // U ∈ p} ↦ closure (J U.1)) ?_ ?_
+      (fun U : {U : Set BlockSeq // U ∈ p} ↦ closure (J U.val)) ?_ ?_
       (fun _ ↦ isClosed_closure.isCompact) (fun _ ↦ isClosed_closure)
     · intro U₁ U₂
-      refine ⟨⟨U₁.1 ∩ U₂.1, Filter.inter_mem U₁.2 U₂.2⟩,
+      refine ⟨⟨U₁.val ∩ U₂.val, Filter.inter_mem U₁.property U₂.property⟩,
         closure_mono fun y ⟨bs, hbs, a, hy⟩ ↦ ⟨bs, hbs.1, a, hy⟩,
         closure_mono fun y ⟨bs, hbs, a, hy⟩ ↦ ⟨bs, hbs.2, a, hy⟩⟩
     · intro U
-      obtain ⟨bs, hbs⟩ := Ultrafilter.nonempty_of_mem U.2
+      obtain ⟨bs, hbs⟩ := Ultrafilter.nonempty_of_mem U.property
       let s₀ : S := Classical.arbitrary S
-      exact ⟨fun f ↦ pure (blockSeqEval bs (fun _ ↦ s₀) f.1),
+      exact ⟨fun f ↦ pure (blockSeqEval bs (fun _ ↦ s₀) f.val),
         subset_closure ⟨bs, hbs, fun _ ↦ s₀, fun _ ↦ rfl⟩⟩
   have hD_mul_D : ∀ x ∈ closure D, ∀ y ∈ closure D, x * y ∈ closure D := by
     have hD_left : ∀ s : S, ∀ y ∈ closure D,
@@ -711,32 +716,32 @@ private lemma blockEvalSet_mem_of_isPiecewiseSyndeticSet_nonempty {S : Type*} [S
       ((hOo.preimage (IsRightTopologicalSemigroup.continuous_mul_right x)).mem_nhds hOyx)
     obtain ⟨u, huO₁, bs, hbsU, a, hu⟩ :=
       mem_closure_iff.mp (Set.mem_iInter.mp hy U) O₁ hO₁o hO₁y
-    have hu_eq : u = fun f : ↥F ↦ (pure (blockSeqEval bs a f.1) : Ultrafilter S) := funext hu
+    have hu_eq : u = fun f : ↥F ↦ (pure (blockSeqEval bs a f.val) : Ultrafilter S) := funext hu
     have hcont_u : Continuous (u * ·) := by
       have hc := mem_topologicalCentre_iff.mp
-        (mem_topologicalCentre_pi fun f : ↥F ↦ blockSeqEval bs a f.1)
+        (mem_topologicalCentre_pi fun f : ↥F ↦ blockSeqEval bs a f.val)
       simpa [← hu_eq] using hc
     obtain ⟨O₂, hO₂sub, hO₂o, hO₂x⟩ :=
       mem_nhds_iff.mp ((hOo.preimage hcont_u).mem_nhds (hO₁sub huO₁))
     obtain ⟨d, hdO₂, s, rfl⟩ := mem_closure_iff.mp hx O₂ hO₂o hO₂x
     refine ⟨u * (fun _ ↦ pure s), hO₂sub hdO₂, bs, hbsU,
-      fun i ↦ if i.1 = bs.blocks.length then a i * s else a i, fun f ↦ ?_⟩
+      fun i ↦ if i.val = bs.blocks.length then a i * s else a i, fun f ↦ ?_⟩
     change u f * pure s = _
     rw [hu f, Ultrafilter.pure_mul_pure, blockSeqEval_mul]
   have hIp_mul_Ip : ∀ y ∈ Ip, ∀ z ∈ Ip, y * z ∈ Ip := by
     intro y hy z hz
     refine Set.mem_iInter.mpr fun U ↦ mem_closure_iff.mpr fun O hOo hOyz ↦ ?_
-    let Ustar : Set BlockSeq := {bs ∈ U.1 | PartialSemigroup.leftPreimage bs U.1 ∈ p}
-    have hUstar_mem : Ustar ∈ p := Filter.inter_mem U.2
-      ((UltrafilterPartialSemigroup.mem_of_pmul_eq_some hp_idem).mp U.2)
+    let Ustar : Set BlockSeq := {bs ∈ U.val | PartialSemigroup.leftPreimage bs U.val ∈ p}
+    have hUstar_mem : Ustar ∈ p := Filter.inter_mem U.property
+      ((UltrafilterPartialSemigroup.mem_of_pmul_eq_some hp_idem).mp U.property)
     obtain ⟨O₁, hO₁sub, hO₁o, hO₁y⟩ := mem_nhds_iff.mp
       ((hOo.preimage (IsRightTopologicalSemigroup.continuous_mul_right z)).mem_nhds hOyz)
     obtain ⟨u, huO₁, bs₁, hbs₁, a, hu⟩ :=
       mem_closure_iff.mp (Set.mem_iInter.mp hy ⟨Ustar, hUstar_mem⟩) O₁ hO₁o hO₁y
-    have hu_eq : u = fun f : ↥F ↦ (pure (blockSeqEval bs₁ a f.1) : Ultrafilter S) := funext hu
+    have hu_eq : u = fun f : ↥F ↦ (pure (blockSeqEval bs₁ a f.val) : Ultrafilter S) := funext hu
     have hcont_u : Continuous (u * ·) := by
       have hc := mem_topologicalCentre_iff.mp
-        (mem_topologicalCentre_pi fun f : ↥F ↦ blockSeqEval bs₁ a f.1)
+        (mem_topologicalCentre_pi fun f : ↥F ↦ blockSeqEval bs₁ a f.val)
       simpa [← hu_eq] using hc
     obtain ⟨v, hvO₂, bs₂, hbs₂, b, hv⟩ := mem_closure_iff.mp
       (Set.mem_iInter.mp hz ⟨_, hbs₁.2⟩) _ (hOo.preimage hcont_u) (hO₁sub huO₁)
@@ -745,7 +750,7 @@ private lemma blockEvalSet_mem_of_isPiecewiseSyndeticSet_nonempty {S : Type*} [S
     obtain ⟨c, hc⟩ := blockSeqEval_append bs₁ bs₂ hlt a b
     refine ⟨u * v, hvO₂, bs₁.append bs₂ hlt, hrU, c, fun f ↦ ?_⟩
     change u f * v f = _
-    rw [hu f, hv f, Ultrafilter.pure_mul_pure, hc f.1]
+    rw [hu f, hv f, Ultrafilter.pure_mul_pure, hc f.val]
   have hEp_mul : ∀ x ∈ Ep, ∀ y ∈ Ep, x * y ∈ Ep := by
     rintro x (hx | hx) y (hy | hy)
     · exact Or.inl (hD_mul_D x hx y hy)
@@ -756,12 +761,14 @@ private lemma blockEvalSet_mem_of_isPiecewiseSyndeticSet_nonempty {S : Type*} [S
   have _ : CompactSpace Esub := isCompact_iff_compactSpace.mp hEp_closed.isCompact
   have _ : IsRightTopologicalSemigroup Esub :=
     ⟨fun y ↦ Topology.IsInducing.subtypeVal.continuous_iff.mpr
-      ((IsRightTopologicalSemigroup.continuous_mul_right y.1).comp continuous_subtype_val)⟩
+      ((IsRightTopologicalSemigroup.continuous_mul_right y.val).comp continuous_subtypeVal)⟩
   let Isub : Set Esub := Subtype.val ⁻¹' Ip
   have hIsub_ne : Isub.Nonempty := let ⟨y, hy⟩ := hIp_ne; ⟨⟨y, Or.inr hy⟩, hy⟩
   have hIsub_ideal : Semigroup.IsTwoSidedIdeal Isub :=
-    ⟨fun x y hy ↦ x.2.elim (fun hx ↦ hD_mul_Ip x.1 hx y.1 hy) (fun hx ↦ hIp_mul_Ip x.1 hx y.1 hy),
-     fun y x hy ↦ x.2.elim (fun hx ↦ hIp_mul_D y.1 hy x.1 hx) (fun hx ↦ hIp_mul_Ip y.1 hy x.1 hx)⟩
+    ⟨fun x y hy ↦ x.property.elim (fun hx ↦ hD_mul_Ip x.val hx y.val hy)
+        (fun hx ↦ hIp_mul_Ip x.val hx y.val hy),
+     fun y x hy ↦ x.property.elim (fun hx ↦ hIp_mul_D y.val hy x.val hx)
+         (fun hx ↦ hIp_mul_Ip y.val hy x.val hx)⟩
   obtain ⟨q, hqK, hqA⟩ := PaperLib.Set.isPiecewiseSyndeticSet_iff_exists_mem_minimalIdeal.mp hA
   obtain ⟨L, hL, hqL⟩ := Semigroup.mem_minimalIdeal_iff.mp hqK
   obtain ⟨e, heL, he_idem⟩ := Semigroup.exists_isIdempotentElem_mem_of_isMinimalLeftIdeal hL
@@ -787,7 +794,7 @@ private lemma blockEvalSet_mem_of_isPiecewiseSyndeticSet_nonempty {S : Type*} [S
     have hmul : diag t * diag e = diag q := funext fun _ ↦ htq
     rw [← hmul]
     exact hD_mul_Ip (diag t) (hdiag_mem t) (diag e) (by
-      have hm_eq' : m.1 = diag e := congrArg Subtype.val hm_eq
+      have hm_eq' : m.val = diag e := congrArg Subtype.val hm_eq
       exact hm_eq' ▸ hm_I)
   let O : Set Y := {y : Y | ∀ f : ↥F, A ∈ y f}
   have hOo : IsOpen O := by
@@ -989,7 +996,7 @@ private lemma sortedSemigroupProd_univ_castSucc {S : Type*} [Semigroup S] (k : �
     refine iff_true_intro ?_
     rcases Fin.eq_or_lt_of_le (Fin.le_last i) with rfl | hlt'
     · exact Or.inr rfl
-    · exact Or.inl ⟨⟨i.1, hlt'⟩, rfl⟩
+    · exact Or.inl ⟨⟨i.val, hlt'⟩, rfl⟩
   have h := Finset.sortedSemigroupProd_union_of_lt
     ((Finset.univ_nonempty (α := Fin (k + 1))).image e)
     (Finset.singleton_nonempty (Fin.last (k + 1))) hlt g
@@ -1050,7 +1057,7 @@ private def chainSum {S : Type*} [AddSemigroup S] {k : ℕ}
 
 private lemma card_add_one_le_of_strictMono {S : Type*} {k : ℕ} (G : Fin k → Finset (ℕ+ → S))
     (hGne : ∀ i, (G i).Nonempty) (hG : StrictMono G) :
-    ∀ i : Fin k, i.1 + 1 ≤ (G i).card := by
+    ∀ i : Fin k, i.val + 1 ≤ (G i).card := by
   intro ⟨i, hi⟩
   induction i with
   | zero => exact (hGne ⟨0, hi⟩).card_pos
@@ -1108,42 +1115,44 @@ private noncomputable def strongerStepAtF {S : Type*} [AddCommSemigroup S] {C : 
       (∀ (G : Finset (ℕ+ → S)), G.Nonempty → G ⊂ F →
         (prev.blocks G).max' (prev.blocks_ne G) < pr.2.min' hL) ∧
       (∀ f ∈ F, pr.1 + Finset.sortedAddSemigroupSum pr.2 hL f ∈ Ultrafilter.betaAddStar q C) ∧
-      (∀ (k : Fin n) (G : Fin (k.1 + 1) → Finset (ℕ+ → S)), (∀ i, (G i).Nonempty) →
-        (∀ i, G i ⊂ F) → StrictMono G → ∀ (g : Fin (k.1 + 1) → ℕ+ → S),
+      (∀ (k : Fin n) (G : Fin (k.val + 1) → Finset (ℕ+ → S)), (∀ i, (G i).Nonempty) →
+        (∀ i, G i ⊂ F) → StrictMono G → ∀ (g : Fin (k.val + 1) → ℕ+ → S),
         (∀ i, g i ∈ G i) → ∀ f ∈ F,
         chainSum prev.alpha prev.blocks G (fun i ↦ prev.blocks_ne (G i)) g +
           (pr.1 + Finset.sortedAddSemigroupSum pr.2 hL f) ∈ Ultrafilter.betaAddStar q C)} := by
   classical
   let SubF := {G : Finset (ℕ+ → S) // G.Nonempty ∧ G ⊂ F}
   let toSS : SubF → {G : Finset (ℕ+ → S) // G ∈ F.ssubsets} := fun G ↦
-    ⟨G.1, Finset.mem_ssubsets.mpr G.2.2⟩
+    ⟨G.val, Finset.mem_ssubsets.mpr G.property.2⟩
   have htoSS : Function.Injective toSS := fun _ _ h ↦
     Subtype.ext (congrArg (Subtype.val : {G : Finset (ℕ+ → S) // G ∈ F.ssubsets} → _) h)
   have _ : Fintype SubF := Fintype.ofInjective toSS htoSS
-  let Chain (k : Fin n) := {G : Fin (k.1 + 1) → SubF // StrictMono (fun i ↦ (G i).1)}
-  let Choice (k : Fin n) (c : Chain k) := ∀ i : Fin (k.1 + 1), (c.1 i).1
+  let Chain (k : Fin n) := {G : Fin (k.val + 1) → SubF // StrictMono (fun i ↦ (G i).val)}
+  let Choice (k : Fin n) (c : Chain k) := ∀ i : Fin (k.val + 1), (c.val i).val
   let evalChain (k : Fin n) (z : Σ c : Chain k, Choice k c) : S :=
-    chainSum prev.alpha prev.blocks (fun i : Fin (k.1 + 1) ↦ (z.1.1 i).1)
-      (fun i ↦ prev.blocks_ne _) (fun i ↦ (z.2 i).1)
+    chainSum prev.alpha prev.blocks (fun i : Fin (k.val + 1) ↦ (z.1.val i).val)
+      (fun i ↦ prev.blocks_ne _) (fun i ↦ (z.2 i).val)
   let MF : Finset S := Finset.univ.biUnion fun k : Fin n ↦ Finset.univ.image (evalChain k)
   have hMF : ∀ x ∈ MF, x ∈ Ultrafilter.betaAddStar q C := fun x hx ↦ by
     rcases Finset.mem_biUnion.mp hx with ⟨k, _, hx'⟩
     rcases Finset.mem_image.mp hx' with ⟨z, _, rfl⟩
-    exact prev.chain_mem k.1 (fun i ↦ (z.1.1 i).1) (fun i ↦ (z.1.1 i).2.1)
-      (Nat.le_of_lt_succ (lt_of_lt_of_eq (Finset.card_lt_card (z.1.1 (Fin.last k.1)).2.2) hFc))
-      z.1.2 (fun i ↦ (z.2 i).1) (fun i ↦ (z.2 i).2)
+    exact prev.chain_mem k.val (fun i ↦ (z.1.val i).val) (fun i ↦ (z.1.val i).property.1)
+      (Nat.le_of_lt_succ (lt_of_lt_of_eq (Finset.card_lt_card (z.1.val
+          (Fin.last k.val)).property.2) hFc))
+      z.1.property (fun i ↦ (z.2 i).val) (fun i ↦ (z.2 i).property)
   let maxPrev : ℕ+ :=
-    (Finset.univ : Finset SubF).sup fun G ↦ (prev.blocks G.1).max' (prev.blocks_ne G.1)
+    (Finset.univ : Finset SubF).sup fun G ↦ (prev.blocks G.val).max' (prev.blocks_ne G.val)
   let picked := pickBlockSum hq hCq hp_delta hp_idem MF hMF F maxPrev
-  refine ⟨picked.1, picked.2.choose, fun G hG hGF ↦ ?_, picked.2.choose_spec.2.1, ?_⟩
-  · exact lt_of_le_of_lt (Finset.le_sup (f := fun X : SubF ↦ (prev.blocks X.1).max' _)
-      (Finset.mem_univ ⟨G, hG, hGF⟩)) picked.2.choose_spec.1
+  refine ⟨picked.val, picked.property.choose, fun G hG hGF ↦ ?_, picked.property.choose_spec.2.1,
+      ?_⟩
+  · exact lt_of_le_of_lt (Finset.le_sup (f := fun X : SubF ↦ (prev.blocks X.val).max' _)
+      (Finset.mem_univ ⟨G, hG, hGF⟩)) picked.property.choose_spec.1
   · intro k G hGne hGF hG g hg f hf
     let c : Chain k := ⟨fun i ↦ ⟨G i, hGne i, hGF i⟩, hG⟩
     let ch : Choice k c := fun i ↦ ⟨g i, hg i⟩
     have hxMF : evalChain k ⟨c, ch⟩ ∈ MF :=
       Finset.mem_biUnion.mpr ⟨k, Finset.mem_univ k, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
-    exact picked.2.choose_spec.2.2 _ hxMF f hf
+    exact picked.property.choose_spec.2.2 _ hxMF f hf
 
 private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C : Set S}
     {q : Ultrafilter S} (hq : AddSemigroup.IsMinimalIdempotentElem q) (hCq : C ∈ q)
@@ -1155,10 +1164,10 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
         next.alpha F = prev.alpha F ∧ next.blocks F = prev.blocks F} := by
   classical
   let alpha' : Finset (ℕ+ → S) → S := fun F ↦
-    if hFc : F.card = n + 1 then (strongerStepAtF hq hCq hp_delta hp_idem n prev F hFc).1.1
+    if hFc : F.card = n + 1 then (strongerStepAtF hq hCq hp_delta hp_idem n prev F hFc).val.1
     else prev.alpha F
   let blocks' : Finset (ℕ+ → S) → Finset ℕ+ := fun F ↦
-    if hFc : F.card = n + 1 then (strongerStepAtF hq hCq hp_delta hp_idem n prev F hFc).1.2
+    if hFc : F.card = n + 1 then (strongerStepAtF hq hCq hp_delta hp_idem n prev F hFc).val.2
     else prev.blocks F
   have hag : ∀ F : Finset (ℕ+ → S), F.card ≤ n →
       alpha' F = prev.alpha F ∧ blocks' F = prev.blocks F := fun F hFc ↦ by
@@ -1167,7 +1176,7 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
   have hblocks_ne : ∀ F : Finset (ℕ+ → S), (blocks' F).Nonempty := fun F ↦ by
     by_cases hFc : F.card = n + 1
     · dsimp only [blocks']; rw [dite_eq_left hFc]
-      exact (strongerStepAtF hq hCq hp_delta hp_idem n prev F hFc).2.choose
+      exact (strongerStepAtF hq hCq hp_delta hp_idem n prev F hFc).property.choose
     · dsimp only [blocks']; rw [dite_eq_right hFc]; exact prev.blocks_ne F
   have hstrict : ∀ {F G : Finset (ℕ+ → S)}, F.Nonempty → G.Nonempty → G.card ≤ n + 1 →
       F ⊂ G → (blocks' F).max' (hblocks_ne F) < (blocks' G).min' (hblocks_ne G) := by
@@ -1179,11 +1188,11 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
       rwa [max'_congr_set hFeq (hblocks_ne F) (prev.blocks_ne F),
         min'_congr_set hGeq' (hblocks_ne G) (prev.blocks_ne G)]
     · let hstep := strongerStepAtF hq hCq hp_delta hp_idem n prev G hGeq
-      have hlt := hstep.2.choose_spec.1 F hF hFG
-      have hGe : blocks' G = hstep.1.2 := by
+      have hlt := hstep.property.choose_spec.1 F hF hFG
+      have hGe : blocks' G = hstep.val.2 := by
         change (if hFc : G.card = n + 1 then _ else _) = _; rw [dite_eq_left hGeq]
       rwa [max'_congr_set hFeq (hblocks_ne F) (prev.blocks_ne F),
-        min'_congr_set hGe (hblocks_ne G) hstep.2.choose]
+        min'_congr_set hGe (hblocks_ne G) hstep.property.choose]
   have hchain : ∀ (k : ℕ) (G : Fin (k + 1) → Finset (ℕ+ → S)), (∀ i, (G i).Nonempty) →
       (G (Fin.last k)).card ≤ n + 1 → StrictMono G →
       ∀ (f : Fin (k + 1) → ℕ+ → S), (∀ i, f i ∈ G i) →
@@ -1200,14 +1209,14 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
       exact prev.chain_mem k G hGne (Nat.le_of_lt_succ hlt) hG f hf
     · let F := G (Fin.last k)
       let hstep := strongerStepAtF hq hCq hp_delta hp_idem n prev F hlast_eq
-      have hF_alpha : alpha' F = hstep.1.1 := by
+      have hF_alpha : alpha' F = hstep.val.1 := by
         change (if hFc : F.card = n + 1 then _ else _) = _; rw [dite_eq_left hlast_eq]
-      have hF_blocks : blocks' F = hstep.1.2 := by
+      have hF_blocks : blocks' F = hstep.val.2 := by
         change (if hFc : F.card = n + 1 then _ else _) = _; rw [dite_eq_left hlast_eq]
       cases k with
       | zero =>
         have hs1 : chainSum alpha' blocks' G (fun i ↦ hblocks_ne (G i)) f =
-            hstep.1.1 + Finset.sortedAddSemigroupSum hstep.1.2 hstep.2.choose (f 0) := by
+            hstep.val.1 + Finset.sortedAddSemigroupSum hstep.val.2 hstep.property.choose (f 0) := by
           change Finset.sortedAddSemigroupSum Finset.univ Finset.univ_nonempty _ = _
           have huniq : (Finset.univ : Finset (Fin 1)) = {(0 : Fin 1)} := by
             ext i; simp [Fin.eq_zero i]
@@ -1218,7 +1227,7 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
           change alpha' F + Finset.sortedAddSemigroupSum (blocks' F) (hblocks_ne F) (f 0) = _
           rw [hF_alpha]; congr 1
           exact sortedAddSemigroupSum_congr_set hF_blocks _ _ (f 0)
-        rw [hs1]; exact hstep.2.choose_spec.2.1 (f 0) (hf 0)
+        rw [hs1]; exact hstep.property.choose_spec.2.1 (f 0) (hf 0)
       | succ k' =>
         have hcle := card_add_one_le_of_strictMono G hGne hG (Fin.last (k' + 1))
         have hkn : k' < n := by simp only [Fin.val_last] at hcle; omega
@@ -1229,7 +1238,7 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
           Nat.le_of_lt_succ (lt_of_lt_of_eq (Finset.card_lt_card (hG0_ssub i)) hlast_eq)
         have hsplit : chainSum alpha' blocks' G (fun i ↦ hblocks_ne (G i)) f =
             chainSum prev.alpha prev.blocks G0 (fun i ↦ prev.blocks_ne (G0 i)) f0 +
-              (hstep.1.1 + Finset.sortedAddSemigroupSum hstep.1.2 hstep.2.choose
+              (hstep.val.1 + Finset.sortedAddSemigroupSum hstep.val.2 hstep.property.choose
                 (f (Fin.last (k' + 1)))) := by
           change Finset.sortedAddSemigroupSum Finset.univ Finset.univ_nonempty _ = _
           rw [sortedAddSemigroupSum_univ_castSucc]; congr 1
@@ -1240,7 +1249,7 @@ private noncomputable def strongerStepSucc {S : Type*} [AddCommSemigroup S] {C :
             rw [hF_alpha]; congr 1
             exact sortedAddSemigroupSum_congr_set hF_blocks _ _ (f (Fin.last (k' + 1)))
         rw [hsplit]
-        exact hstep.2.choose_spec.2.2 ⟨k', hkn⟩ G0 (fun i ↦ hGne _) hG0_ssub
+        exact hstep.property.choose_spec.2.2 ⟨k', hkn⟩ G0 (fun i ↦ hGne _) hG0_ssub
           (hG.comp Fin.strictMono_castSucc) f0 (fun i ↦ hf _) (f (Fin.last (k' + 1))) (hf _)
   exact ⟨⟨alpha', blocks', hblocks_ne, @hstrict, hchain⟩, hag⟩
 
@@ -1280,14 +1289,15 @@ theorem exists_stronger {S : Type*} [AddCommSemigroup S]
     UltrafilterPartialSemigroup.exists_isIdempotentElem_deltaSet BlockSeq
   let step : ∀ n : ℕ, StrongerStep S (Ultrafilter.betaAddStar q C) n :=
     Nat.rec (strongerStepZero (Ultrafilter.betaAddStar q C) s₀)
-      fun n prev ↦ (strongerStepSucc hq hCq hp_delta hp_idem n prev).1
+      fun n prev ↦ (strongerStepSucc hq hCq hp_delta hp_idem n prev).val
   have hstep_agree : ∀ (n k : ℕ) (F : Finset (ℕ+ → S)), F.card ≤ n → n ≤ k →
       (step k).alpha F = (step n).alpha F ∧ (step k).blocks F = (step n).blocks F := by
     intro n k F hFn hnk
     induction hnk with
     | refl => exact ⟨rfl, rfl⟩
     | step hle ih =>
-      have hsucc := (strongerStepSucc hq hCq hp_delta hp_idem _ (step _)).2 F (le_trans hFn hle)
+      have hsucc := (strongerStepSucc hq hCq hp_delta hp_idem _ (step _)).property F
+          (le_trans hFn hle)
       exact ⟨hsucc.1.trans ih.1, hsucc.2.trans ih.2⟩
   let α : Finset (ℕ+ → S) → S := fun F ↦ (step F.card).alpha F
   let H : Finset (ℕ+ → S) → Finset ℕ+ := fun F ↦ (step F.card).blocks F
@@ -1366,10 +1376,10 @@ theorem exists_centralSetsTheorem {S : Type*} [AddCommSemigroup S]
       let step : ℕ → {F : Finset (ℕ+ → S) // Finset.univ.image x ⊆ F} :=
         Nat.rec ⟨Finset.univ.image x, Subset.rfl⟩ fun _ ⟨F, hF⟩ ↦
           ⟨insert (d (hex F).choose) F, hF.trans (Finset.subset_insert _ _)⟩
-      let G : ℕ → Finset (ℕ+ → S) := fun n ↦ (step n).1
+      let G : ℕ → Finset (ℕ+ → S) := fun n ↦ (step n).val
       have hGne : ∀ n, (G n).Nonempty := fun n ↦
         ⟨x ⟨0, Nat.pos_of_ne_zero hl0⟩,
-          (step n).2 (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
+          (step n).property (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
       have hGmono : StrictMono G := strictMono_nat_of_lt_succ fun n ↦
         Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_insert _ _, fun heq ↦
           (hex (G n)).choose_spec (by
@@ -1389,7 +1399,7 @@ theorem exists_centralSetsTheorem {S : Type*} [AddCommSemigroup S]
         have himg : (Finset.univ : Finset (Fin H₀.card)).image e' = H₀ := by
           ext t
           simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun ht ↦ ⟨e.symm ⟨t, ht⟩, ?_⟩⟩
+          refine ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun ht ↦ ⟨e.symm ⟨t, ht⟩, ?_⟩⟩
           exact congrArg Subtype.val (e.apply_symm_apply ⟨t, ht⟩)
         let G' : Fin H₀.card → Finset (ℕ+ → S) := fun j ↦ G ((e' j : ℕ) - 1)
         have hG'mono : StrictMono G' := hGmono.comp fun j₁ j₂ hj ↦ by
@@ -1397,7 +1407,7 @@ theorem exists_centralSetsTheorem {S : Type*} [AddCommSemigroup S]
           have hlt : (e' j₁ : ℕ) < (e' j₂ : ℕ) := e'.strictMono hj
           omega
         have hmem := hHmem ⟨H₀.card, hH₀.card_pos⟩ G' (fun _ ↦ hGne _) hG'mono (fun _ ↦ x i)
-          fun j ↦ (step _).2 (Finset.mem_image_of_mem _ (Finset.mem_univ i))
+          fun j ↦ (step _).property (Finset.mem_image_of_mem _ (Finset.mem_univ i))
         have huniv_ne : (Finset.univ : Finset (Fin H₀.card)).Nonempty :=
           Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hH₀.card_pos)
         have heq := sortedAddSemigroupSum_image_orderEmbedding e' Finset.univ huniv_ne

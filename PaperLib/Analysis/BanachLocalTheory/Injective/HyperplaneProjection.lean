@@ -37,6 +37,11 @@ All definitions and theorems are established under standard Lean axioms.
   `lp.norm_hyperplaneRetraction_lp_infty_of_singular`: exact Blatter–Cheney norm formula for
   hyperplane retractions in $\ell_\infty(\mathbb{N}, \mathbb{K})$ and its purely singular
   specialization $\|P\| = 1 + \|z\|_\infty$.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *$(λ^+)$-injective Banach spaces*, arXiv:2603.09710 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +95,7 @@ theorem hyperplaneRetraction_fix (f : StrongDual 𝕜 X) {z : X} (hz : f z = 1)
     (y : LinearMap.ker f.toLinearMap) :
     hyperplaneRetraction f hz y = y := by
   apply Subtype.ext
-  have hy : f y = 0 := y.2
+  have hy : f y = 0 := y.property
   simp [hy]
 
 /-- `Submodule.hyperplaneRetraction f hz` annihilates its parametrizing vector `z`. -/
@@ -137,7 +142,7 @@ theorem exists_unique_hyperplaneRetraction_eq {f : StrongDual 𝕜 X} (hf : f �
     simp [u, map_smul, smul_eq_mul, inv_mul_cancel₀ hu₀]
   let z : X := u - (P u : X)
   have hz1 : f z = 1 := by
-    have hPu : f (P u : X) = 0 := (P u).2
+    have hPu : f (P u : X) = 0 := (P u).property
     simp [z, hu, hPu]
   have hPz : ∀ x : X, (P x : X) = x - f x • z := by
     intro x
@@ -308,10 +313,10 @@ noncomputable def l1ToDualInfty (g : lp (fun _ : ℕ ↦ 𝕜) 1) :
   LinearMap.mkContinuous
     { toFun := fun x ↦ ∑' k : ℕ, g k * x k
       map_add' := fun x y ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, mul_add]
         exact (summable_l1_mul_infty g x).tsum_add (summable_l1_mul_infty g y)
       map_smul' := fun c x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         have h : (fun k : ℕ ↦ g k * (c * x k)) = fun k : ℕ ↦ c * (g k * x k) := by
           ext k; ring
         rw [h, tsum_mul_left] }
@@ -356,19 +361,19 @@ theorem l1ToDualInfty_zero : l1ToDualInfty (0 : lp (fun _ : ℕ ↦ 𝕜) 1) = 0
 theorem l1ToDualInfty_add (g₁ g₂ : lp (fun _ : ℕ ↦ 𝕜) 1) :
     l1ToDualInfty (g₁ + g₂) = l1ToDualInfty g₁ + l1ToDualInfty g₂ := by
   ext x
-  simp only [l1ToDualInfty_apply, lp.coeFn_add, Pi.add_apply, add_mul, FunLike.coe_add]
+  simp only [l1ToDualInfty_apply, FunLike.coe_add, Pi.add_apply, add_mul, FunLike.coe_add]
   exact (summable_l1_mul_infty g₁ x).tsum_add (summable_l1_mul_infty g₂ x)
 
 theorem l1ToDualInfty_sub (g₁ g₂ : lp (fun _ : ℕ ↦ 𝕜) 1) :
     l1ToDualInfty (g₁ - g₂) = l1ToDualInfty g₁ - l1ToDualInfty g₂ := by
   ext x
-  simp only [l1ToDualInfty_apply, lp.coeFn_sub, Pi.sub_apply, sub_mul, FunLike.coe_sub]
+  simp only [l1ToDualInfty_apply, FunLike.coe_sub, Pi.sub_apply, sub_mul, FunLike.coe_sub]
   exact (summable_l1_mul_infty g₁ x).tsum_sub (summable_l1_mul_infty g₂ x)
 
 theorem l1ToDualInfty_smul (c : 𝕜) (g : lp (fun _ : ℕ ↦ 𝕜) 1) :
     l1ToDualInfty (c • g) = c • l1ToDualInfty g := by
   ext x
-  simp only [l1ToDualInfty_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
+  simp only [l1ToDualInfty_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
     FunLike.coe_smul]
   rw [tsum_mul_left]
 
@@ -439,7 +444,7 @@ theorem IsSingularFunctional.eq_zero_of_finite_support {φ : StrongDual 𝕜 (lp
     (hs : ∀ k, k ∉ s → x k = 0) : φ x = 0 := by
   have hx : x = ∑ k ∈ s, x k • stdUnitVec 𝕜 k := by
     ext j
-    simp only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       stdUnitVec_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
     split_ifs with hj
     · rfl
@@ -470,8 +475,8 @@ theorem exists_unique_l1_singular_decomp (f : StrongDual 𝕜 (lp (fun _ : ℕ �
     have hxs_norm : ‖xs‖ ≤ 1 := by
       refine lp.norm_le_of_forall_le zero_le_one fun j ↦ ?_
       have hj : xs j = if j ∈ s then unitSign (a j) else 0 := by
-        simp only [xs, lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-          stdUnitVec_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
+        simp only [xs, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+          smul_eq_mul, stdUnitVec_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
       rw [hj]
       split_ifs
       · exact norm_unitSign_le (a j)
@@ -688,7 +693,7 @@ theorem norm_hyperplaneRetraction_lp_infty
       _ = (P x : lp (fun _ : ℕ ↦ 𝕜) ∞) k := by
           have hP : (P x : lp (fun _ : ℕ ↦ 𝕜) ∞) = x - f x • z :=
             Submodule.hyperplaneRetraction_coe f hz x
-          rw [hP, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+          rw [hP, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   have hΨ_norm : ∀ k : ℕ, ‖Ψ k‖ = ‖(1 : 𝕜) - g k * z k‖ + ‖z k‖ * (1 - ‖g k‖) := by
     intro k
     rw [norm_l1ToDualInfty_add_singular (hk k) (hφ.smul (-z k))]
@@ -698,8 +703,8 @@ theorem norm_hyperplaneRetraction_lp_infty
       rw [norm_l1_eq_tsum (hk k), hsum_hk.tsum_eq_add_tsum_ite k]
       have hdiag : ‖hk k k‖ = ‖(1 : 𝕜) - g k * z k‖ := by
         have hk_eq : hk k k = 1 - g k * z k := by
-          simp only [hk, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-            lp.single_apply_self]
+          simp only [hk, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
+            smul_eq_mul, lp.single_apply_self]
           ring
         rw [hk_eq]
       have hoff : (∑' j : ℕ, if j = k then (0 : ℝ) else ‖hk k j‖) =
@@ -712,8 +717,8 @@ theorem norm_hyperplaneRetraction_lp_infty
         · have h0 : (lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k (1 : 𝕜)) j = 0 := by
             rw [lp.single_apply, Pi.single_eq_of_ne hjk]
           have hk_eq : hk k j = - (z k * g j) := by
-            simp only [hk, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-              h0, zero_sub]
+            simp only [hk, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
+              smul_eq_mul, h0, zero_sub]
           rw [hk_eq]
           simp [norm_mul]
       have hg_split : (∑' j : ℕ, if j = k then (0 : ℝ) else ‖g j‖) = ‖g‖ - ‖g k‖ := by

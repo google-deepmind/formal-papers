@@ -29,7 +29,7 @@ equality characterization (`IsOpenBall Ω`), proved entirely under standard Lean
   Lean axioms.
 
 *:
-  `\label{sec:hr-euclidean-heintze-karcher}`, `\label{thm:hr-euclidean-heintze-karcher}`.
+.
 
 ## References
 
@@ -246,7 +246,7 @@ private lemma heintze_karcher_package {n : ℕ} (hn : 1 ≤ n)
   -- Finite adapted chart cover with `x₁` at index `0`.
   have hchart_all : ∀ x : frontier Ω,
       ∃ (e : Euc[n + 1] ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × Euc[n])) (g : Euc[n] → ℝ) (a b : ℝ),
-        e x.1 = 0 ∧ 0 < a ∧ 0 < b ∧ ContDiff ℝ 2 g ∧ g 0 = 0 ∧
+        e x.val = 0 ∧ 0 < a ∧ 0 < b ∧ ContDiff ℝ 2 g ∧ g 0 = 0 ∧
         (∀ z ∈ TauCeti.normalCylinder a b,
           e.symm z ∈ frontier Ω ↔ (WithLp.ofLp z).1 = g (WithLp.ofLp z).2) ∧
         (∀ y ∈ TauCeti.normalGraphEmbedding g ⁻¹' TauCeti.normalCylinder a b,
@@ -254,14 +254,14 @@ private lemma heintze_karcher_package {n : ℕ} (hn : 1 ≤ n)
             -(Real.sqrt (1 + ‖fderiv ℝ g y‖ ^ 2))⁻¹ • WithLp.toLp 2 (1, -gradient g y)) := by
     intro x
     obtain ⟨e, g, a, b, hex, -, ha, hb, hg_cd, -, hg0, -, -, hmem_fr, -, hnorm_f⟩ :=
-      exists_c2GraphChart_of_isC2BoundedOpen hn hΩ hH.1 x.2
+      exists_c2GraphChart_of_isC2BoundedOpen hn hΩ hH.1 x.property
     exact ⟨e, g, a, b, hex, ha, hb, hg_cd, hg0, hmem_fr, hnorm_f⟩
   choose e_ch g_ch a_ch b_ch hex_ch ha_ch hb_ch hg_cd_ch hg0_ch hmem_fr_ch hnorm_ch using hchart_all
   let cyl_ch : frontier Ω → Set Euc[n + 1] :=
     fun x ↦ (e_ch x).symm '' TauCeti.normalCylinder (a_ch x) (b_ch x)
   have hcyl_open : ∀ x : frontier Ω, IsOpen (cyl_ch x) := fun x ↦
     (e_ch x).symm.toHomeomorph.isOpenMap _ (TauCeti.isOpen_normalCylinder _ _)
-  have hx_in_cyl : ∀ x : frontier Ω, x.1 ∈ cyl_ch x := fun x ↦
+  have hx_in_cyl : ∀ x : frontier Ω, x.val ∈ cyl_ch x := fun x ↦
     ⟨0, TauCeti.zero_mem_normalCylinder (ha_ch x) (hb_ch x),
       by rw [← hex_ch x, (e_ch x).symm_apply_apply]⟩
   obtain ⟨t_sub, ht_sub⟩ := hΩ.isCompact_frontier.elim_finite_subcover

@@ -39,6 +39,11 @@ characteristic `2`), strictly under standard Lean axioms.
 * `InformationTheory.exists_isSelfDual_relDist_ge_of_qaryEntropy_lt_half` and
   `InformationTheory.exists_selfDual_code_seq_gilbertVarshamov`: asymptotic Pless–Pierce
   Gilbert–Varshamov existence theorem for sequences of self-dual linear codes.
+
+## References
+
+* Maouche Youcef, *Linear codes with arbitrary dimensional hull and pure LCD code*,
+  arXiv:2306.00285 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,11 +327,11 @@ private lemma natCard_selfDual_mul_sub_one {F V : Type*} [Field F] [Fintype F]
             (Finset.mem_filter.mp hv).1).1 (congrArg Subtype.val h), Finset.mem_univ _⟩
         · intro _ _ _ _ h; exact congrArg Subtype.val h
         · intro u hu
-          have hu_iso : B u.1 u.1 = 0 :=
-            (LinearMap.BilinForm.mem_orthogonal_iff.mp (hWsd.symm ▸ u.2)) u.1 u.2
-          exact ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
+          have hu_iso : B u.val u.val = 0 :=
+            (LinearMap.BilinForm.mem_orthogonal_iff.mp (hWsd.symm ▸ u.property)) u.val u.property
+          exact ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
             ⟨fun h ↦ (Finset.mem_erase.mp hu).1 (Subtype.ext h),
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu_iso⟩⟩, u.2⟩, rfl⟩
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu_iso⟩⟩, u.property⟩, rfl⟩
       rw [hbij, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcardW]
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul]
   have hRHS : ∑ v ∈ Iso, (SD.filter fun W ↦ v ∈ W).card = Iso.card * k := by
@@ -552,13 +557,13 @@ theorem exists_isSelfDual_le_hammingMinDist_of_char_two {F : Type*} [Field F] [F
     change Module.finrank F W + Module.finrank F Lsub = Module.finrank F Lperp at this; omega
   let ωRight : Lperp →ₗ[F] (W →ₗ[F] F) :=
     { toFun := fun x ↦ Submodule.liftQ Lsub
-        { toFun := fun y ↦ x.1 ⬝ᵥ y.1
-          map_add' := fun y₁ y₂ ↦ dotProduct_add x.1 y₁.1 y₂.1
+        { toFun := fun y ↦ x.val ⬝ᵥ y.val
+          map_add' := fun y₁ y₂ ↦ dotProduct_add x.val y₁.val y₂.val
           map_smul' := fun _ _ ↦ by simp [dotProduct_smul] }
         (fun y hy ↦ by
           obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hy
-          have hy1 : y.1 = a • oneVec := ha.symm
-          simp [hy1, dotProduct_smul, (hmem_Lperp x.1).mp x.2])
+          have hy1 : y.val = a • oneVec := ha.symm
+          simp [hy1, dotProduct_smul, (hmem_Lperp x.val).mp x.property])
       map_add' := fun _ _ ↦ LinearMap.ext fun w ↦ by
         obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective Lsub w
         simp [Submodule.liftQ_apply, add_dotProduct]
@@ -569,18 +574,18 @@ theorem exists_isSelfDual_le_hammingMinDist_of_char_two {F : Type*} [Field F] [F
     Submodule.liftQ Lsub ωRight fun x hx ↦ LinearMap.ext fun w ↦ by
       obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective Lsub w
       obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hx
-      have hx1 : x.1 = a • oneVec := ha.symm
-      have hy1 : oneVec ⬝ᵥ y.1 = 0 := by rw [dotProduct_comm, (hmem_Lperp y.1).mp y.2]
-      change x.1 ⬝ᵥ y.1 = 0
+      have hx1 : x.val = a • oneVec := ha.symm
+      have hy1 : oneVec ⬝ᵥ y.val = 0 := by rw [dotProduct_comm, (hmem_Lperp y.val).mp y.property]
+      change x.val ⬝ᵥ y.val = 0
       rw [hx1, smul_dotProduct, smul_eq_mul, hy1, mul_zero]
-  have hω_mk : ∀ x y : Lperp, ω (qMap x) (qMap y) = x.1 ⬝ᵥ y.1 := fun _ _ ↦ rfl
+  have hω_mk : ∀ x y : Lperp, ω (qMap x) (qMap y) = x.val ⬝ᵥ y.val := fun _ _ ↦ rfl
   have hω_alt : ω.IsAlt := fun w ↦ by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective Lsub w
     change ω (qMap x) (qMap x) = 0
-    rw [hω_mk, hdot_self_eq, (hmem_Lperp x.1).mp x.2, sq, mul_zero]
+    rw [hω_mk, hdot_self_eq, (hmem_Lperp x.val).mp x.property, sq, mul_zero]
   have hω_sepL : ω.SeparatingLeft := fun w hw ↦ by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective Lsub w
-    have hx_orth : x.1 ∈ Lperp.euclideanDual := by
+    have hx_orth : x.val ∈ Lperp.euclideanDual := by
       rw [Submodule.mem_euclideanDual']; exact fun y hy ↦ hw (qMap ⟨y, hy⟩)
     rw [Submodule.euclideanDual_euclideanDual] at hx_orth
     exact (Submodule.Quotient.mk_eq_zero Lsub).mpr hx_orth
@@ -604,10 +609,10 @@ theorem exists_isSelfDual_le_hammingMinDist_of_char_two {F : Type*} [Field F] [F
       change qMap x ∈ ω.orthogonal ((C.comap Lperp.subtype).map qMap) ↔
         qMap x ∈ (C.comap Lperp.subtype).map qMap
       rw [LinearMap.BilinForm.mem_orthogonal_iff]
-      have hmem_map : ∀ z : Lperp, qMap z ∈ (C.comap Lperp.subtype).map qMap ↔ z.1 ∈ C := fun z ↦
+      have hmem_map : ∀ z : Lperp, qMap z ∈ (C.comap Lperp.subtype).map qMap ↔ z.val ∈ C := fun z ↦
         ⟨fun ⟨y, hyC, hyz⟩ ↦ by
-          have hdiff : z.1 - y.1 ∈ C := hLC ((Submodule.Quotient.eq Lsub).mp hyz.symm)
-          rw [show z.1 = (z.1 - y.1) + y.1 by abel]; exact C.add_mem hdiff hyC,
+          have hdiff : z.val - y.val ∈ C := hLC ((Submodule.Quotient.eq Lsub).mp hyz.symm)
+          rw [show z.val = (z.val - y.val) + y.val by abel]; exact C.add_mem hdiff hyC,
          fun hzC ↦ ⟨z, hzC, rfl⟩⟩
       rw [hmem_map x]
       refine ⟨fun hx_orth ↦ ?_, fun hxC _ hy ↦ ?_⟩
@@ -615,7 +620,7 @@ theorem exists_isSelfDual_le_hammingMinDist_of_char_two {F : Type*} [Field F] [F
         exact fun y hyC ↦ hx_orth (qMap ⟨y, hCLperp hyC⟩)
           (Submodule.mem_map.mpr ⟨⟨y, hCLperp hyC⟩, hyC, rfl⟩)
       · obtain ⟨y, hyC, rfl⟩ := Submodule.mem_map.mp hy
-        exact (Submodule.isSelfOrthogonal_iff.mp hCsd.isSelfOrthogonal) y.1 hyC x.1 hxC⟩
+        exact (Submodule.isSelfOrthogonal_iff.mp hCsd.isSelfOrthogonal) y.val hyC x.val hxC⟩
   let fromLag : {U : Submodule F W // ω.orthogonal U = U} →
       {C : Submodule F (Fin (2 * r) → F) // C.IsSelfDual} := fun ⟨U, hUlag⟩ ↦
     ⟨(U.comap qMap).map Lperp.subtype, by
@@ -671,13 +676,14 @@ theorem exists_isSelfDual_le_hammingMinDist_of_char_two {F : Type*} [Field F] [F
     (fun C hCsd ↦ (hSD_bounds C hCsd).2) eLag qMap
     (fun ⟨C, hCsd⟩ v ↦ ⟨fun hvC ↦ Submodule.mem_map.mpr ⟨v, hvC, rfl⟩, fun hvU ↦ by
       obtain ⟨y, hyC, hyv⟩ := Submodule.mem_map.mp hvU
-      have hdiff : v.1 - y.1 ∈ C := (hSD_bounds C hCsd).1 ((Submodule.Quotient.eq Lsub).mp hyv.symm)
-      rw [show v.1 = (v.1 - y.1) + y.1 by abel]; exact C.add_mem hdiff hyC⟩)
+      have hdiff : v.val - y.val ∈ C :=
+          (hSD_bounds C hCsd).1 ((Submodule.Quotient.eq Lsub).mp hyv.symm)
+      rw [show v.val = (v.val - y.val) + y.val by abel]; exact C.add_mem hdiff hyC⟩)
     (fun v hv_ne hv_wt h0 ↦ by
       obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp ((Submodule.Quotient.mk_eq_zero Lsub).mp h0)
-      have hv1 : v.1 = a • oneVec := ha.symm
+      have hv1 : v.val = a • oneVec := ha.symm
       have ha_ne : a ≠ 0 := fun h ↦ hv_ne (by simp [hv1, h])
-      have hwt : hammingNorm v.1 = 2 * r := by
+      have hwt : hammingNorm v.val = 2 * r := by
         rw [hv1, hammingNorm, show (Finset.univ.filter fun i : Fin (2 * r) ↦ (a • oneVec) i ≠ 0) =
           Finset.univ by ext i; simp [oneVec, ha_ne]]; simp
       omega) hvol
@@ -713,7 +719,7 @@ theorem exists_isSelfDual_le_hammingMinDist {F : Type*} [Field F] [Fintype F] [D
       exact Equiv.sum_comp e (fun i ↦ x i * y i)
     have hC'_sd : C'.IsSelfDual := by
       rw [Submodule.isSelfDual_iff]; ext y; rw [Submodule.mem_euclideanDual]
-      simp only [C', Submodule.mem_map, LinearEquiv.coe_coe]
+      simp only [C', Submodule.mem_map, LinearEquiv.coe_toLinearMap]
       refine ⟨fun ⟨x, hxC, hx⟩ z ⟨w, hwC, hw⟩ ↦ ?_, fun hy ↦ ⟨φ.symm y, ?_, φ.apply_symm_apply y⟩⟩
       · subst hx; subst hw; rw [hdot]
         exact (Submodule.isSelfOrthogonal_iff.mp hCsd.isSelfOrthogonal) w hwC x hxC

@@ -8,6 +8,7 @@ import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Gaussian.Concentration
 import TauCeti.Probability.Distributions.Gaussian.L2
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
 /-!
 # Symmetric and Asymmetric Grothendieck Inequalities, Cut Surplus, and Energy Additivity
@@ -62,6 +63,11 @@ This module develops four connected matrix-analytic results over `ℝ`:
   `Matrix.symmQuadSDPSup_le_mul_log_of_asym`, `Matrix.sdpSurplus_le_mul_log`
 - `Matrix.exists_cutSurplus_sdpSurplus_witness_fin_two`,
   `Matrix.exists_cutSurplus_lt_sdpSurplus_witness_fin_three`
+
+## References
+
+* Eero Räty, István Tomon, *Large cuts in hypergraphs via energy*, arXiv:2410.01682 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,18 +114,18 @@ theorem IsHermitian.energy_add_le {n : Type*} [Fintype n] [DecidableEq n]
       (∑ k ∈ spos, |(hA.add hB).eigenvalues₀ k|) +
         (∑ k ∈ sneg, |(hA.add hB).eigenvalues₀ k|) :=
     (Finset.sum_filter_add_sum_filter_not Finset.univ _ _).symm
-  let gApos : Fin N → Fin N := fun k ↦ ⟨k.1 / 2, by omega⟩
-  let gBpos : Fin N → Fin N := fun k ↦ ⟨k.1 - k.1 / 2, by omega⟩
-  let hmod : Fin N → Fin 2 := fun k ↦ ⟨k.1 % 2, Nat.mod_lt _ (by decide)⟩
+  let gApos : Fin N → Fin N := fun k ↦ ⟨k.val / 2, by omega⟩
+  let gBpos : Fin N → Fin N := fun k ↦ ⟨k.val - k.val / 2, by omega⟩
+  let hmod : Fin N → Fin 2 := fun k ↦ ⟨k.val % 2, Nat.mod_lt _ (by decide)⟩
   have hinjApos : Function.Injective (fun k ↦ (gApos k, hmod k)) := by
     intro a b hab
-    have h1 : a.1 / 2 = b.1 / 2 := congrArg (fun p ↦ p.1.1) hab
-    have h2 : a.1 % 2 = b.1 % 2 := congrArg (fun p ↦ p.2.1) hab
+    have h1 : a.val / 2 = b.val / 2 := congrArg (fun p ↦ p.1.val) hab
+    have h2 : a.val % 2 = b.val % 2 := congrArg (fun p ↦ p.2.val) hab
     exact Fin.ext (by omega)
   have hinjBpos : Function.Injective (fun k ↦ (gBpos k, hmod k)) := by
     intro a b hab
-    have h1 : a.1 - a.1 / 2 = b.1 - b.1 / 2 := congrArg (fun p ↦ p.1.1) hab
-    have h2 : a.1 % 2 = b.1 % 2 := congrArg (fun p ↦ p.2.1) hab
+    have h1 : a.val - a.val / 2 = b.val - b.val / 2 := congrArg (fun p ↦ p.1.val) hab
+    have h2 : a.val % 2 = b.val % 2 := congrArg (fun p ↦ p.2.val) hab
     exact Fin.ext (by omega)
   have hpos_le : ∑ k ∈ spos, |(hA.add hB).eigenvalues₀ k| ≤
       2 * (∑ m : Fin N, |hA.eigenvalues₀ m| + ∑ m : Fin N, |hB.eigenvalues₀ m|) := by
@@ -137,24 +143,24 @@ theorem IsHermitian.energy_add_le {n : Type*} [Fintype n] [DecidableEq n]
     have hB' := sum_comp_pair_inj_le_two_mul spos gBpos hmod hinjBpos
       (fun m ↦ |hB.eigenvalues₀ m|) (fun _ ↦ abs_nonneg _)
     linarith
-  let gAneg : Fin N → Fin N := fun k ↦ Fin.rev ⟨(Fin.rev k).1 / 2, by omega⟩
-  let gBneg : Fin N → Fin N := fun k ↦ Fin.rev ⟨(Fin.rev k).1 - (Fin.rev k).1 / 2, by omega⟩
+  let gAneg : Fin N → Fin N := fun k ↦ Fin.rev ⟨(Fin.rev k).val / 2, by omega⟩
+  let gBneg : Fin N → Fin N := fun k ↦ Fin.rev ⟨(Fin.rev k).val - (Fin.rev k).val / 2, by omega⟩
   let hmodNeg : Fin N → Fin 2 := fun k ↦ hmod (Fin.rev k)
   have hinjAneg : Function.Injective (fun k ↦ (gAneg k, hmodNeg k)) := by
     intro a b hab
     dsimp only [gAneg, hmodNeg, hmod] at hab
-    have h1 : (Fin.rev a).1 / 2 = (Fin.rev b).1 / 2 :=
+    have h1 : (Fin.rev a).val / 2 = (Fin.rev b).val / 2 :=
       congrArg Fin.val (Fin.rev_injective (congrArg Prod.fst hab))
-    have h2 : (Fin.rev a).1 % 2 = (Fin.rev b).1 % 2 :=
-      congrArg (fun p ↦ p.2.1) hab
+    have h2 : (Fin.rev a).val % 2 = (Fin.rev b).val % 2 :=
+      congrArg (fun p ↦ p.2.val) hab
     exact Fin.rev_injective (Fin.ext (by omega))
   have hinjBneg : Function.Injective (fun k ↦ (gBneg k, hmodNeg k)) := by
     intro a b hab
     dsimp only [gBneg, hmodNeg, hmod] at hab
-    have h1 : (Fin.rev a).1 - (Fin.rev a).1 / 2 = (Fin.rev b).1 - (Fin.rev b).1 / 2 :=
+    have h1 : (Fin.rev a).val - (Fin.rev a).val / 2 = (Fin.rev b).val - (Fin.rev b).val / 2 :=
       congrArg Fin.val (Fin.rev_injective (congrArg Prod.fst hab))
-    have h2 : (Fin.rev a).1 % 2 = (Fin.rev b).1 % 2 :=
-      congrArg (fun p ↦ p.2.1) hab
+    have h2 : (Fin.rev a).val % 2 = (Fin.rev b).val % 2 :=
+      congrArg (fun p ↦ p.2.val) hab
     exact Fin.rev_injective (Fin.ext (by omega))
   have hneg_le : ∑ k ∈ sneg, |(hA.add hB).eigenvalues₀ k| ≤
       2 * (∑ m : Fin N, |hA.eigenvalues₀ m| + ∑ m : Fin N, |hB.eigenvalues₀ m|) := by
@@ -165,7 +171,7 @@ theorem IsHermitian.energy_add_le {n : Type*} [Fintype n] [DecidableEq n]
       have hweyl := IsHermitian.le_eigenvalues₀_add hA hB (i := gAneg k) (j := gBneg k) (k := k)
         (by
           simp only [gAneg, gBneg, Fin.val_rev]
-          have hlt : (k : ℕ) < N := k.2
+          have hlt : (k : ℕ) < N := k.isLt
           omega)
       rw [abs_of_neg hk0]
       linarith [neg_le_abs (hA.eigenvalues₀ (gAneg k)), neg_le_abs (hB.eigenvalues₀ (gBneg k))]
@@ -1016,12 +1022,9 @@ private lemma symmQuadSDPSup_le_mul_log_aux (M : Matrix n n ℝ)
   have htail_i : ∀ i : n, μ.real (Bᵢ i) ≤ 2 / (N : ℝ) ^ 6 := fun i ↦ by
     have hmean : ∫ ω, g i ω ∂stdGaussian E = 0 := by
       simpa only [g, innerSL_apply_apply] using integral_strongDual_stdGaussian (innerSL ℝ (v i))
-    have hconc := measureReal_stdGaussian_setOf_le_abs_sub_integral_le (E := E)
-      (f := g i) (K := 1) ((innerSL ℝ (v i)).contDiff)
-      (fun ω ↦ by
-        change ‖fderiv ℝ (innerSL ℝ (v i)) ω‖ ≤ ((1 : ℝ≥0) : ℝ)
-        rw [ContinuousLinearMap.fderiv, innerSL_apply_norm]
-        simpa using hv i) hT_pos.le
+    have hlip : LipschitzWith 1 (g i) := (innerSL ℝ (v i)).lipschitzWith.weaken
+      (by simpa [← NNReal.coe_le_coe, innerSL_apply_norm] using hv i)
+    have hconc := hlip.measureReal_stdGaussian_setOf_le_abs_sub_integral_le hT_pos.le
     rw [hmean] at hconc
     simp only [sub_zero, NNReal.coe_one, one_pow, mul_one] at hconc
     have hexp : Real.exp (-2 * T ^ 2 / Real.pi ^ 2) = 1 / (N : ℝ) ^ 6 := by

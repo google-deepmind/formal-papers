@@ -120,7 +120,7 @@ private lemma exists_pow_two_pow_eq (d : ℕ) {u : ℂ} (hu : ‖u‖ = 1) :
     simpa [θ, hu] using Complex.norm_mul_exp_arg_mul_I u
   refine ⟨Complex.exp ((θ / (2 ^ d : ℝ) : ℝ) * Complex.I),
     Complex.norm_exp_ofReal_mul_I _, ?_⟩
-  rw [← Complex.exp_nat_mul, ← hu_exp]
+  rw [← Complex.exp_natCast_mul, ← hu_exp]
   congr 1; push_cast
   have hne : ((2 : ℂ) ^ d) ≠ 0 := pow_ne_zero d (by norm_num)
   field_simp [hne]
@@ -252,7 +252,7 @@ private lemma polynomial_X_pow_sub_C_prod_roots {M : ℕ} (hM : 1 ≤ M) {c : �
   set v₀ : ℂ := Complex.exp ((θ / (M : ℝ) : ℝ) * Complex.I)
   have hv₀_ne : v₀ ≠ 0 := Complex.exp_ne_zero _
   have hv₀_pow : v₀ ^ M = Complex.exp (θ * Complex.I) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast
+    rw [← Complex.exp_natCast_mul]; congr 1; push_cast
     have hM0 : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     field_simp [hM0]
   have hS_eq : S = (Finset.univ : Finset (Fin M)).image (fun h ↦ v₀ * rootOfUnity M h) := by

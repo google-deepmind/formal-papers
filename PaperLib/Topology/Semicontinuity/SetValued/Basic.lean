@@ -59,6 +59,9 @@ This module develops foundational topological APIs for set-valued mappings (corr
   Inequalities*, Springer-Verlag, New York, 2003, doi:10.1007/b97594.
 - C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis: A Hitchhiker's Guide*,
   Springer-Verlag, Berlin, 2006, doi:10.1007/978-3-662-03961-8.
+* Vu Trung Hieu, Elisabeth Anna Sophia Köbis, Markus Arthur Köbis, Paul Hugo Schmölling,
+  *Unboundedness of the images of set-valued mappings having closed graphs: Application to
+  vector optimization*, arXiv:2312.14783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,10 +391,10 @@ theorem isPreconnected_imageOn {A : Set X} {S : X → Set Y}
     exact ⟨W, hW_open, hxW, fun x' hx' ↦ hWsub hx'⟩
   choose WU hWU_open hxWU hWU_sub using hDU_open
   choose WV hWV_open hxWV hWV_sub using hDV_open
-  let OU : Set X := ⋃ x : DU, WU x.1 x.2
-  let OV : Set X := ⋃ x : DV, WV x.1 x.2
-  have hOU_open : IsOpen OU := isOpen_iUnion fun x ↦ hWU_open x.1 x.2
-  have hOV_open : IsOpen OV := isOpen_iUnion fun x ↦ hWV_open x.1 x.2
+  let OU : Set X := ⋃ x : DU, WU x.val x.property
+  let OV : Set X := ⋃ x : DV, WV x.val x.property
+  have hOU_open : IsOpen OU := isOpen_iUnion fun x ↦ hWU_open x.val x.property
+  have hOV_open : IsOpen OV := isOpen_iUnion fun x ↦ hWV_open x.val x.property
   have hD_cov : domOn A S ⊆ OU ∪ OV := by
     intro x hx
     rcases hsub_or x hx with hxU | hxV

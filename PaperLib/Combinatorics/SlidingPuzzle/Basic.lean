@@ -43,6 +43,11 @@ blank tile `blank : T`.
   `SimpleGraph.isPosOfLabelStep_iff_isSlidingStep_inv`,
   `SimpleGraph.posOfLabelReachable_iff_slidingReachable_inv`: position-of-label representation and
   inversion duality with label-at-position sliding steps.
+
+## References
+
+* Viren Khandal, *Modeling the 15 Tile Puzzle Through the Lens of Group Theory*,
+  arXiv:2112.11634 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,8 @@ decidability, and cycle classification on `SimpleGraph` under standard Lean axio
   S. Saurabh, *Parameterized Algorithms*, Springer, 2015, doi:10.1007/978-3-319-21275-3.
 * R. Diestel, *Graph Theory*, 5th ed., Graduate Texts in Mathematics, vol. 173, Springer, 2017,
   ISBN 978-3-662-53621-6.
+* R. Krithika, Roohani Sharma, Prafullkumar Tale, *The Complexity of Contracting Bipartite
+  Graphs into Small Cycles*, arXiv:2206.07358 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +179,8 @@ theorem isContractionMap_of_iso (e : G ≃g H) : IsContractionMap G H e := by
   refine ⟨e.surjective, fun h ↦ ?_, fun h h' _ ↦ ?_⟩
   · rw [connected_iff]
     refine ⟨fun a b ↦ ?_, ⟨⟨e.symm h, by simp⟩⟩⟩
-    have hab : a = b := Subtype.ext (e.injective ((a.2 : e a.1 = h).trans (b.2 : e b.1 = h).symm))
+    have hab : a = b :=
+      Subtype.ext (e.injective ((a.property : e a.val = h).trans (b.property : e b.val = h).symm))
     exact hab ▸ .refl _
   · refine ⟨fun hadj ↦ ⟨e.symm h, by simp, e.symm h', by simp, e.symm.map_adj_iff.mpr hadj⟩, ?_⟩
     rintro ⟨x, hx, y, hy, hxy⟩
@@ -405,16 +408,18 @@ theorem exists_adj_of_preconnected_of_subset_union {C X Y : Set V} (hC : (G.indu
   rcases hX with ⟨x₀, hx₀C, hx₀X⟩
   rcases hY with ⟨y₀, hy₀C, hy₀Y⟩
   obtain ⟨p⟩ := hC ⟨x₀, hx₀C⟩ ⟨y₀, hy₀C⟩
-  have hwalk : ∀ {a b : C}, (G.induce C).Walk a b → a.1 ∈ X → b.1 ∈ Y →
+  have hwalk : ∀ {a b : C}, (G.induce C).Walk a b → a.val ∈ X → b.val ∈ Y →
       ∃ x ∈ C ∩ X, ∃ y ∈ C ∩ Y, G.Adj x y := by
     intro a b q
     induction q with
-    | @nil u => exact fun huX huY ↦ False.elim (Set.disjoint_left.mp hdisj ⟨u.2, huX⟩ ⟨u.2, huY⟩)
+    | @nil u =>
+      exact fun huX huY ↦
+        False.elim (Set.disjoint_left.mp hdisj ⟨u.property, huX⟩ ⟨u.property, huY⟩)
     | @cons u v _ huv _ ih =>
       intro huX hwY
       classical
-      exact if hvY : v.1 ∈ Y then ⟨u.1, ⟨u.2, huX⟩, v.1, ⟨v.2, hvY⟩, huv⟩
-        else ih ((hsub v.2).resolve_right hvY) hwY
+      exact if hvY : v.val ∈ Y then ⟨u.val, ⟨u.property, huX⟩, v.val, ⟨v.property, hvY⟩, huv⟩
+        else ih ((hsub v.property).resolve_right hvY) hwY
   exact hwalk p hx₀X hy₀Y
 
 /-- Partition-cut lemma for connected sets: any partition of a connected vertex set `X ∪ Y` into
@@ -486,8 +491,8 @@ private lemma connected_diff_singleton_of_unique_adj {S : Set V} (hS : (G.induce
   refine ⟨fun ⟨a, haS, had⟩ ⟨b, hbS, hbd⟩ ↦ ?_, ⟨⟨u, hu, hdu⟩⟩⟩
   obtain ⟨p⟩ := hS.preconnected ⟨a, haS⟩ ⟨b, hbS⟩
   have hwalk : ∀ (n : ℕ) {x y : S} (q : (G.induce S).Walk x y), q.length ≤ n →
-      ∀ (hx : x.1 ≠ d) (hy : y.1 ≠ d),
-        (G.induce (S \ {d})).Reachable ⟨x.1, x.2, hx⟩ ⟨y.1, y.2, hy⟩ := by
+      ∀ (hx : x.val ≠ d) (hy : y.val ≠ d),
+        (G.induce (S \ {d})).Reachable ⟨x.val, x.property, hx⟩ ⟨y.val, y.property, hy⟩ := by
     intro n
     induction n with
     | zero =>
@@ -501,18 +506,19 @@ private lemma connected_diff_singleton_of_unique_adj {S : Set V} (hS : (G.induce
       | nil => exact .refl _
       | @cons x z y hxz q' =>
         classical
-        by_cases hzd : z.1 = d
+        by_cases hzd : z.val = d
         · cases q' with
           | nil => exact (hy hzd).elim
           | @cons _ w y hzw q'' =>
-            have hxu : x.1 = u := huniq x.1 x.2 (hzd ▸ hxz.symm)
-            have hwu : w.1 = u := huniq w.1 w.2 (hzd ▸ hzw)
+            have hxu : x.val = u := huniq x.val x.property (hzd ▸ hxz.symm)
+            have hwu : w.val = u := huniq w.val w.property (hzd ▸ hzw)
             have hxw : x = w := Subtype.ext (hxu.trans hwu.symm)
             have hlen'' : q''.length ≤ n := by
               simp only [Walk.length_cons] at hlen; omega
-            have hwne : w.1 ≠ d := hwu ▸ hdu
+            have hwne : w.val ≠ d := hwu ▸ hdu
             simpa [hxw] using ih q'' hlen'' hwne hy
-        · have hadj' : (G.induce (S \ {d})).Adj ⟨x.1, x.2, hx⟩ ⟨z.1, z.2, hzd⟩ := hxz
+        · have hadj' :
+              (G.induce (S \ {d})).Adj ⟨x.val, x.property, hx⟩ ⟨z.val, z.property, hzd⟩ := hxz
           have hlen' : q'.length ≤ n := by
             simp only [Walk.length_cons] at hlen; omega
           exact hadj'.reachable.trans (ih q' hlen' hzd hy)
@@ -544,7 +550,7 @@ theorem IsWitnessStructure.reroute_degree_two [DecidableEq W] {𝒲 : W → Set 
         rintro ⟨w, rfl | hw⟩
         · exact Adj.reachable hda
         · let emb : G.induce (𝒲 h₀) →g G.induce (insert d (𝒲 h₀)) :=
-            { toFun := fun z ↦ ⟨z.1, Or.inr z.2⟩, map_rel' := id }
+            { toFun := fun z ↦ ⟨z.val, Or.inr z.property⟩, map_rel' := id }
           exact ((h𝒲.connected h₀).preconnected ⟨w, hw⟩ ⟨a, ha⟩).map emb
       exact (hto_a u).trans (hto_a v).symm
     · by_cases hh₁ : h = h₁
@@ -865,19 +871,21 @@ theorem IsWitnessStructure.image_contractProj {V W : Type*} {G : _root_.SimpleGr
     obtain ⟨p⟩ := (h𝒲.connected h).preconnected ⟨x, hx⟩ ⟨y, hy⟩
     have hreach : ∀ {a b : 𝒲 h}, (G.induce (𝒲 h)).Walk a b →
         ((G.contractEdge s(u, v)).induce (π '' 𝒲 h)).Reachable
-          ⟨π a.1, ⟨a.1, a.2, rfl⟩⟩ ⟨π b.1, ⟨b.1, b.2, rfl⟩⟩ := by
+          ⟨π a.val, ⟨a.val, a.property, rfl⟩⟩ ⟨π b.val, ⟨b.val, b.property, rfl⟩⟩ := by
       intro a b q
       induction q with
       | nil => exact .refl _
       | @cons a₁ a₂ _ ha _ ih =>
         classical
-        by_cases heq : π a₁.1 = π a₂.1
+        by_cases heq : π a₁.val = π a₂.val
         · exact (Subtype.ext heq :
-            (⟨π a₁.1, ⟨a₁.1, a₁.2, rfl⟩⟩ : ↥(π '' 𝒲 h)) = ⟨π a₂.1, ⟨a₂.1, a₂.2, rfl⟩⟩) ▸ ih
+            (⟨π a₁.val, ⟨a₁.val, a₁.property, rfl⟩⟩ : ↥(π '' 𝒲 h)) =
+              ⟨π a₂.val, ⟨a₂.val, a₂.property, rfl⟩⟩) ▸ ih
         · have hadj_ind :
               ((G.contractEdge s(u, v)).induce (π '' 𝒲 h)).Adj
-                ⟨π a₁.1, ⟨a₁.1, a₁.2, rfl⟩⟩ ⟨π a₂.1, ⟨a₂.1, a₂.2, rfl⟩⟩ :=
-            contractEdge_adj_iff.mpr ⟨heq, a₁.1, a₂.1, ha, rfl, rfl⟩
+                ⟨π a₁.val, ⟨a₁.val, a₁.property, rfl⟩⟩
+                ⟨π a₂.val, ⟨a₂.val, a₂.property, rfl⟩⟩ :=
+            contractEdge_adj_iff.mpr ⟨heq, a₁.val, a₂.val, ha, rfl, rfl⟩
           exact hadj_ind.reachable.trans ih
     exact hreach p
   · dsimp only
@@ -1167,8 +1175,8 @@ theorem isContractibleTo_cycleGraph_succ {n : ℕ} (hn : 1 ≤ n) :
        fun j ↦ ?_, fun j₁ j₂ hne ↦ ?_⟩⟩
     · rw [connected_iff]
       refine ⟨fun a b ↦ ?_, ⟨⟨⟨j.val, by omega⟩, Fin.ext (by dsimp only [ψ]; omega)⟩⟩⟩
-      have ha_val : min a.1.val (k + 2) = j.val := congrArg Fin.val a.2
-      have hb_val : min b.1.val (k + 2) = j.val := congrArg Fin.val b.2
+      have ha_val : min a.val.val (k + 2) = j.val := congrArg Fin.val a.property
+      have hb_val : min b.val.val (k + 2) = j.val := congrArg Fin.val b.property
       by_cases hj : j.val < k + 2
       · exact (Subtype.ext (Fin.ext (by omega)) : a = b) ▸ .refl _
       · let u₀ : ↥(ψ ⁻¹' {j}) := ⟨⟨k + 2, by omega⟩, Fin.ext (by dsimp only [ψ]; omega)⟩
@@ -1177,10 +1185,10 @@ theorem isContractibleTo_cycleGraph_succ {n : ℕ} (hn : 1 ≤ n) :
           change (cycleGraph (k + 4)).Adj ⟨k + 2, by omega⟩ ⟨k + 3, by omega⟩
           rw [cycleGraph_adj_val_iff]; dsimp only; omega
         have ha_u : a = u₀ ∨ a = u₁ :=
-          (by omega : a.1.val = k + 2 ∨ a.1.val = k + 3).imp
+          (by omega : a.val.val = k + 2 ∨ a.val.val = k + 3).imp
             (fun h0 ↦ Subtype.ext (Fin.ext h0)) (fun h1 ↦ Subtype.ext (Fin.ext h1))
         have hb_u : b = u₀ ∨ b = u₁ :=
-          (by omega : b.1.val = k + 2 ∨ b.1.val = k + 3).imp
+          (by omega : b.val.val = k + 2 ∨ b.val.val = k + 3).imp
             (fun h0 ↦ Subtype.ext (Fin.ext h0)) (fun h1 ↦ Subtype.ext (Fin.ext h1))
         rcases ha_u with ha | ha <;> rcases hb_u with hb | hb <;> rw [ha, hb]
         · exact hu_adj.reachable

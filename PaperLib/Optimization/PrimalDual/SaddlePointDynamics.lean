@@ -33,6 +33,11 @@ saddle-point dynamics on real inner product spaces.
 * **Saddle-point dynamics convergence**: `Optimization.tendsto_saddlePointDynamics`.
 * **Concrete witnesses**: `Optimization.bilinearQuadraticSaddlePoint_witness`,
   `Optimization.not_tendsto_saddlePointDynamics_without_strictness`.
+
+## References
+
+* Zehui Lu, Shaoshuai Mou, *Distributed Optimization under Edge Agreements: A Continuous-Time
+  Algorithm*, arXiv:2305.17240 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

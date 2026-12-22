@@ -9,10 +9,13 @@ public import PaperLib.ModelTheory.Algebra.IsRealClosed.Defs
 public import PaperLib.ModelTheory.Decidability.EffectiveSyntax
 public import Mathlib.Basic.Real.Basic
 
+import PaperLib.FieldTheory.IsRealClosed.Polynomial
 import PaperLib.FieldTheory.IsRealClosed.RealClosure
-import PaperLib.ModelTheory.Algebra.ModelCompleteness
+import PaperLib.ModelTheory.Classification.Basic
 import PaperLib.ModelTheory.Decidability.EffectiveProof
+import PaperLib.ModelTheory.LinearOrder.EffectiveQE
 import PaperLib.ModelTheory.Saturation.GeneratedSubstructure
+import TauCeti.ModelTheory.Complexity
 import Mathlib.Algebra.Algebra.Subalgebra.Order
 import Mathlib.Algebra.Order.Field.Subfield
 import Mathlib.Algebra.Polynomial.SpecificDegree
@@ -57,6 +60,11 @@ truth along any computably encoded sentence family.
   `FirstOrder.OrderedRing.not_real_realize_existsSqAddOneEqZeroOrderSentence`,
   `FirstOrder.OrderedRing.not_consequenceCodes_rcf_existsSqAddOneEqZeroOrderSentence`: positive and
   negative separating sentence witnesses over `ℝ` and `Theory.RCF`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,117 +80,7 @@ namespace OrderedRing
 
 open Language Structure BoundedFormula FirstOrder.Ring
 
-/-! ### 1. Univariate Polynomial Factorization over Real Closed Fields -/
-
-section RealClosedPolyFactor
-
-variable {R : Type*} [Field R] [IsRealClosed R]
-
-private lemma rcf_natDegree_eq_one_or_two_of_irreducible {p : R[X]} (hp : Irreducible p) :
-    p.natDegree = 1 ∨ p.natDegree = 2 := by
-  have hle : p.natDegree ≤ 2 := p.natDegree_le_two_of_irreducible hp
-  have hpos : 0 < p.natDegree :=
-    Polynomial.natDegree_pos_iff_degree_pos.mpr (Polynomial.degree_pos_of_irreducible hp)
-  omega
-
-private lemma rcf_irreducible_iff {p : R[X]} :
-    Irreducible p ↔ p.natDegree = 1 ∨ (p.natDegree = 2 ∧ ∀ x : R, ¬ p.IsRoot x) := by
-  constructor
-  · intro hp
-    rcases rcf_natDegree_eq_one_or_two_of_irreducible hp with h1 | h2
-    · exact .inl h1
-    · exact .inr ⟨h2, fun x ↦ hp.not_isRoot_of_natDegree_ne_one (by omega)⟩
-  · rintro (h1 | ⟨h2, hnr⟩)
-    · exact Polynomial.irreducible_of_degree_eq_one
-        ((Polynomial.degree_eq_iff_natDegree_eq_of_pos Nat.zero_lt_one).mpr h1)
-    · exact Polynomial.irreducible_of_degree_le_three_of_not_isRoot
-        (by rw [Finset.mem_Icc, h2]; decide) hnr
-
-private lemma rcf_exists_prod_monic_irreducible_quadratics {q : R[X]} (hqm : q.Monic)
-    (hqr : q.roots = 0) :
-    ∃ Q : Multiset R[X],
-      (∀ g ∈ Q, g.Monic ∧ Irreducible g ∧ g.natDegree = 2) ∧ Q.prod = q := by
-  induction hn : q.natDegree using Nat.strong_induction_on generalizing q with
-  | ind n ih =>
-    by_cases hn0 : n = 0
-    · subst hn0
-      refine ⟨0, by simp, ?_⟩
-      have hlc : q.coeff 0 = 1 := by
-        simpa only [Polynomial.Monic.def, Polynomial.leadingCoeff, hn] using hqm
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hn, hlc, Polynomial.C_1]
-      rfl
-    · have hdeg_pos : 0 < q.natDegree := by omega
-      have hnu : ¬ IsUnit q := Polynomial.not_isUnit_of_natDegree_pos q hdeg_pos
-      obtain ⟨f, hfi, hfdvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hqm.ne_zero
-      have hf0 : f ≠ 0 := hfi.ne_zero
-      let g : R[X] := f * Polynomial.C f.leadingCoeff⁻¹
-      have hgm : g.Monic := Polynomial.monic_mul_leadingCoeff_inv hf0
-      have hgi : Irreducible g := Polynomial.irreducible_mul_leadingCoeff_inv.mpr hfi
-      have hgdvd : g ∣ q := by
-        refine dvd_trans ⟨Polynomial.C f.leadingCoeff, ?_⟩ hfdvd
-        dsimp [g]
-        rw [mul_assoc, ← Polynomial.C_mul,
-          inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hf0), Polynomial.C_1, mul_one]
-      have hgdeg : g.natDegree = 2 := by
-        rcases rcf_natDegree_eq_one_or_two_of_irreducible hgi with hg1 | hg2
-        · exfalso
-          obtain ⟨x, hx⟩ := Polynomial.exists_root_of_degree_eq_one
-            ((Polynomial.degree_eq_iff_natDegree_eq_of_pos Nat.zero_lt_one).mpr hg1)
-          have hqx : q.IsRoot x :=
-            Polynomial.dvd_iff_isRoot.mp ((Polynomial.dvd_iff_isRoot.mpr hx).trans hgdvd)
-          have hmem : x ∈ q.roots := (Polynomial.mem_roots hqm.ne_zero).mpr hqx
-          simp [hqr] at hmem
-        · exact hg2
-      obtain ⟨r, rfl⟩ := hgdvd
-      have hrm : r.Monic := hgm.of_mul_monic_left hqm
-      have hrr : r.roots = 0 := by
-        rw [Polynomial.roots_mul (mul_ne_zero hgm.ne_zero hrm.ne_zero), add_eq_zero] at hqr
-        exact hqr.2
-      have hrdeg : r.natDegree < n := by
-        have hmul_deg := Polynomial.natDegree_mul hgm.ne_zero hrm.ne_zero
-        omega
-      obtain ⟨Q', hQ', rfl⟩ := ih r.natDegree hrdeg hrm hrr rfl
-      refine ⟨g ::ₘ Q', ?_, by simp⟩
-      intro h hh
-      rcases Multiset.mem_cons.mp hh with rfl | hh'
-      · exact ⟨hgm, hgi, hgdeg⟩
-      · exact hQ' h hh'
-
-private lemma rcf_exists_prod_linear_mul_quadratics {p : R[X]} (hp : p ≠ 0) :
-    ∃ Q : Multiset R[X],
-      (∀ q ∈ Q, q.Monic ∧ Irreducible q ∧ q.natDegree = 2) ∧
-        p = Polynomial.C p.leadingCoeff *
-          (p.roots.map fun r ↦ Polynomial.X - Polynomial.C r).prod * Q.prod := by
-  obtain ⟨q, hmul, _, hqroots⟩ := p.exists_prod_multiset_X_sub_C_mul
-  have hq0 : q ≠ 0 := fun h0 ↦ hp (by rw [← hmul, h0, mul_zero])
-  have hl_monic : (p.roots.map fun r ↦ Polynomial.X - Polynomial.C r).prod.Monic :=
-    Polynomial.monic_multisetProd_X_sub_C p.roots
-  have hqlc : q.leadingCoeff = p.leadingCoeff := by
-    have hlc := congrArg Polynomial.leadingCoeff hmul
-    rwa [Polynomial.leadingCoeff_mul, hl_monic.leadingCoeff, one_mul] at hlc
-  let qm : R[X] := q * Polynomial.C q.leadingCoeff⁻¹
-  have hqmm : qm.Monic := Polynomial.monic_mul_leadingCoeff_inv hq0
-  have hqmr : qm.roots = 0 := by
-    dsimp [qm]
-    rw [mul_comm, Polynomial.roots_C_mul _ (inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hq0)),
-      hqroots]
-  obtain ⟨Q, hQ, hQprod⟩ := rcf_exists_prod_monic_irreducible_quadratics hqmm hqmr
-  refine ⟨Q, hQ, ?_⟩
-  have hq_eq : q = Polynomial.C p.leadingCoeff * Q.prod := by
-    rw [hQprod]
-    dsimp [qm]
-    rw [mul_comm q _, ← mul_assoc, ← Polynomial.C_mul, ← hqlc,
-      mul_inv_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hq0), Polynomial.C_1, one_mul]
-  calc
-    p = (p.roots.map fun r ↦ Polynomial.X - Polynomial.C r).prod * q := hmul.symm
-    _ = (p.roots.map fun r ↦ Polynomial.X - Polynomial.C r).prod *
-          (Polynomial.C p.leadingCoeff * Q.prod) := by rw [hq_eq]
-    _ = Polynomial.C p.leadingCoeff *
-          (p.roots.map fun r ↦ Polynomial.X - Polynomial.C r).prod * Q.prod := by ring
-
-end RealClosedPolyFactor
-
-/-! ### 2. Quantifier Elimination, Model Completeness, and Completeness of `Theory.RCF` -/
+/-! ### 1. Quantifier Elimination, Model Completeness, and Completeness of `Theory.RCF` -/
 
 private noncomputable def rcfMvToPoly {k : ℕ} {E : Type*} [CommRing E] (a : Fin k → E) :
     MvPolynomial (Fin k ⊕ Fin 1) ℤ →+* E[X] :=
@@ -218,7 +116,7 @@ private lemma rcf_sign_eval_eq_of_roots_cut {E R : Type*}
     (ι : E →+* R) (hι : StrictMono ι) {p : E[X]} (hp0 : p ≠ 0) {y₀ : E} {y₁ : R}
     (hcut : ∀ r ∈ p.roots, SignType.sign (y₀ - r) = SignType.sign (y₁ - ι r)) :
     SignType.sign (p.eval y₀) = SignType.sign ((p.map ι).eval y₁) := by
-  obtain ⟨Q, hQ, hp_eq⟩ := rcf_exists_prod_linear_mul_quadratics hp0
+  obtain ⟨Q, hQ, hp_eq⟩ := Polynomial.exists_prod_linear_mul_quadratics_of_isRealClosed hp0
   have hQ_pos_E : 0 < Q.prod.eval y₀ := by
     rw [eval_multiset_prod]
     refine Multiset.prod_pos fun v hv ↦ ?_
@@ -233,7 +131,7 @@ private lemma rcf_sign_eval_eq_of_roots_cut {E R : Type*}
     have hqm : (q₀.map ι).Monic := (hQ q₀ hq₀).1.map ι
     have hqd : (q₀.map ι).natDegree = 2 := by
       rw [(hQ q₀ hq₀).1.natDegree_map, (hQ q₀ hq₀).2.2]
-    have hqi : Irreducible (q₀.map ι) := rcf_irreducible_iff.mpr
+    have hqi : Irreducible (q₀.map ι) := Polynomial.irreducible_iff_of_isRealClosed.mpr
       (.inr ⟨hqd, fun z ↦ (hQ q₀ hq₀).2.1.not_isRoot_map_of_natDegree_ne_one
         (by rw [(hQ q₀ hq₀).2.2]; decide) ι z⟩)
     exact (TauCeti.irreducible_quadratic_eval_pos_iff_leadingCoeff_pos hqi hqd y₁).mpr
@@ -324,7 +222,7 @@ private noncomputable def rcfSubfieldClosureMap {k : ℕ} {R₁ : Type w₁} {R�
     [Field R₁] [LinearOrder R₁] [IsStrictOrderedRing R₁] [Field R₂]
     (a₁ : Fin k → R₁) (a₂ : Fin k → R₂) (x : Subfield.closure (range a₁)) :
     Subfield.closure (range a₂) :=
-  let h := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.2
+  let h := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.property
   ⟨MvPolynomial.aeval a₂ h.choose / MvPolynomial.aeval a₂ h.choose_spec.choose,
     div_mem (rcf_aeval_mem_subfield_closure a₂ _) (rcf_aeval_mem_subfield_closure a₂ _)⟩
 
@@ -336,12 +234,12 @@ private lemma rcfSubfieldClosureMap_spec {k : ℕ} {R₁ : Type w₁} {R₂ : Ty
       SignType.sign (MvPolynomial.aeval a₁ P) = SignType.sign (MvPolynomial.aeval a₂ P))
     (x : Subfield.closure (range a₁)) {P Q : MvPolynomial (Fin k) ℤ}
     (hQ : 0 < MvPolynomial.aeval a₁ Q)
-    (hx : MvPolynomial.aeval a₁ P / MvPolynomial.aeval a₁ Q = x.1) :
+    (hx : MvPolynomial.aeval a₁ P / MvPolynomial.aeval a₁ Q = x.val) :
     (rcfSubfieldClosureMap a₁ a₂ x : R₂) = MvPolynomial.aeval a₂ P / MvPolynomial.aeval a₂ Q := by
   have hpos {S : MvPolynomial (Fin k) ℤ} (hS : 0 < MvPolynomial.aeval a₁ S) :
       0 < MvPolynomial.aeval a₂ S :=
     sign_eq_one_iff.mp ((hsign S).symm.trans (sign_eq_one_iff.mpr hS))
-  let h := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.2
+  let h := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.property
   have hQ₀ : 0 < MvPolynomial.aeval a₁ h.choose_spec.choose := h.choose_spec.choose_spec.1
   have heq₁ := (div_eq_div_iff hQ₀.ne' hQ.ne').mp (h.choose_spec.choose_spec.2.trans hx.symm)
   change MvPolynomial.aeval a₂ h.choose / MvPolynomial.aeval a₂ h.choose_spec.choose = _
@@ -374,34 +272,34 @@ private noncomputable def rcfSubfieldClosureOrderIso {k : ℕ} {R₁ : Type w₁
     toFun := rcfSubfieldClosureMap a₁ a₂
     invFun := rcfSubfieldClosureMap a₂ a₁
     left_inv := fun x ↦ by
-      obtain ⟨P, Q, hQ, hPQ⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.2
+      obtain ⟨P, Q, hQ, hPQ⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.property
       exact Subtype.ext ((rcfSubfieldClosureMap_spec hsymm _ ((hpos_iff Q).mp hQ)
         (rcfSubfieldClosureMap_spec hsign x hQ hPQ).symm).trans hPQ)
     right_inv := fun y ↦ by
-      obtain ⟨P, Q, hQ, hPQ⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₂ y.2
+      obtain ⟨P, Q, hQ, hPQ⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₂ y.property
       exact Subtype.ext ((rcfSubfieldClosureMap_spec hsign _ ((hpos_iff Q).mpr hQ)
         (rcfSubfieldClosureMap_spec hsymm y hQ hPQ).symm).trans hPQ)
     map_mul' := fun x y ↦ by
-      obtain ⟨Px, Qx, hQx, hPx⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.2
-      obtain ⟨Py, Qy, hQy, hPy⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ y.2
+      obtain ⟨Px, Qx, hQx, hPx⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.property
+      obtain ⟨Py, Qy, hQy, hPy⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ y.property
       have hQxy : 0 < MvPolynomial.aeval a₁ (Qx * Qy) := by
         simpa only [map_mul] using mul_pos hQx hQy
       have hxy : MvPolynomial.aeval a₁ (Px * Py) / MvPolynomial.aeval a₁ (Qx * Qy) =
-          (x * y).1 := by
-        change _ = x.1 * y.1; rw [map_mul, map_mul, ← div_mul_div_comm, hPx, hPy]
+          (x * y).val := by
+        change _ = x.val * y.val; rw [map_mul, map_mul, ← div_mul_div_comm, hPx, hPy]
       apply Subtype.ext
       change (rcfSubfieldClosureMap a₁ a₂ (x * y) : R₂) = _ * _
       rw [rcfSubfieldClosureMap_spec hsign (x * y) hQxy hxy,
         rcfSubfieldClosureMap_spec hsign x hQx hPx,
         rcfSubfieldClosureMap_spec hsign y hQy hPy, map_mul, map_mul, div_mul_div_comm]
     map_add' := fun x y ↦ by
-      obtain ⟨Px, Qx, hQx, hPx⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.2
-      obtain ⟨Py, Qy, hQy, hPy⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ y.2
+      obtain ⟨Px, Qx, hQx, hPx⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.property
+      obtain ⟨Py, Qy, hQy, hPy⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ y.property
       have hQxy : 0 < MvPolynomial.aeval a₁ (Qx * Qy) := by
         simpa only [map_mul] using mul_pos hQx hQy
       have hxy : MvPolynomial.aeval a₁ (Px * Qy + Qx * Py) /
-          MvPolynomial.aeval a₁ (Qx * Qy) = (x + y).1 := by
-        change _ = x.1 + y.1; rw [← hPx, ← hPy, div_add_div _ _ hQx.ne' hQy.ne']; simp
+          MvPolynomial.aeval a₁ (Qx * Qy) = (x + y).val := by
+        change _ = x.val + y.val; rw [← hPx, ← hPy, div_add_div _ _ hQx.ne' hQy.ne']; simp
       apply Subtype.ext
       change (rcfSubfieldClosureMap a₁ a₂ (x + y) : R₂) = _ + _
       rw [rcfSubfieldClosureMap_spec hsign (x + y) hQxy hxy,
@@ -409,10 +307,10 @@ private noncomputable def rcfSubfieldClosureOrderIso {k : ℕ} {R₁ : Type w₁
         rcfSubfieldClosureMap_spec hsign y hQy hPy,
         div_add_div _ _ ((hpos_iff Qx).mp hQx).ne' ((hpos_iff Qy).mp hQy).ne']; simp
     map_le_map_iff' := fun {x y} ↦ by
-      obtain ⟨Px, Qx, hQx, hPx⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.2
-      obtain ⟨Py, Qy, hQy, hPy⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ y.2
+      obtain ⟨Px, Qx, hQx, hPx⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ x.property
+      obtain ⟨Py, Qy, hQy, hPy⟩ := rcf_exists_pos_denom_of_mem_subfield_closure a₁ y.property
       change (rcfSubfieldClosureMap a₁ a₂ x : R₂) ≤ (rcfSubfieldClosureMap a₁ a₂ y : R₂) ↔
-        x.1 ≤ y.1
+        x.val ≤ y.val
       rw [rcfSubfieldClosureMap_spec hsign x hQx hPx, rcfSubfieldClosureMap_spec hsign y hQy hPy,
         ← hPx, ← hPy, div_le_div_iff₀ ((hpos_iff Qx).mp hQx) ((hpos_iff Qy).mp hQy),
         div_le_div_iff₀ hQx hQy]
@@ -584,6 +482,113 @@ private lemma rcf_with_model_pair (M₁ M₂ : Theory.RCF.ModelType.{0, 0, 0}) {
     hsum₂ ▸ Language.Equiv.refl _ _
   exact @H M₁ M₂ _ _ _ _ _ _ hord₁ _ _ _ _ _ _ hord₂ e₁ e₂
 
+private lemma rcf_onTheory_models_iff_typesWith_eq {L : Language.{u, v}} {T : L.Theory}
+    {α : Type w} (σ δ : L[[α]].Sentence) :
+    ((L.lhomWithConstants α).onTheory T ⊨ᵇ σ.iff δ) ↔ T.typesWith σ = T.typesWith δ := by
+  have hiff : ((L.lhomWithConstants α).onTheory T ⊨ᵇ σ.iff δ) ↔
+      ((L.lhomWithConstants α).onTheory T ⊨ᵇ σ.imp δ) ∧
+      ((L.lhomWithConstants α).onTheory T ⊨ᵇ δ.imp σ) := by
+    simp only [Theory.models_sentence_iff, Sentence.realize_iff, Sentence.realize_imp,
+      iff_iff_implies_and_implies, forall_and]
+  rw [hiff, ← Theory.CompleteType.setOfPred_mem_eq_univ_iff,
+    ← Theory.CompleteType.setOfPred_mem_eq_univ_iff]
+  simp only [mem_ofPred_eq, Theory.CompleteType.mem_imp_iff, Set.ext_iff, mem_univ, iff_true,
+    Theory.CompleteType.mem_typesWith_iff]
+  exact ⟨fun ⟨h₁, h₂⟩ p ↦ ⟨h₁ p, h₂ p⟩, fun h ↦ ⟨fun p ↦ (h p).mp, fun p ↦ (h p).mpr⟩⟩
+
+private lemma rcf_exists_mem_iff_of_completeType_sep {L : Language.{u, v}} {T : L.Theory}
+    {α : Type w} {Δ : Set L[[α]].Sentence}
+    (htop : (⊤ : L[[α]].Sentence) ∈ Δ) (hbot : (⊥ : L[[α]].Sentence) ∈ Δ)
+    (hinf : ∀ a ∈ Δ, ∀ b ∈ Δ, a ⊓ b ∈ Δ) (hsup : ∀ a ∈ Δ, ∀ b ∈ Δ, a ⊔ b ∈ Δ)
+    (σ : L[[α]].Sentence) :
+    (∃ δ ∈ Δ, (L.lhomWithConstants α).onTheory T ⊨ᵇ σ.iff δ) ↔
+      ∀ p q : T.CompleteType α, (∀ δ ∈ Δ, δ ∈ p → δ ∈ q) → σ ∈ p → σ ∈ q := by
+  refine ⟨fun ⟨δ, hδΔ, hmod⟩ p q hpq hσp ↦ ?_, fun hsep ↦ ?_⟩
+  · have heq := (rcf_onTheory_models_iff_typesWith_eq σ δ).mp hmod
+    exact Set.ext_iff.mp heq q |>.mpr (hpq δ hδΔ (Set.ext_iff.mp heq p |>.mp hσp))
+  · classical
+    have hlistInf_mem (l : List L[[α]].Sentence) (hl : ∀ ξ ∈ l, ξ ∈ Δ) : listInf l ∈ Δ := by
+      induction l with
+      | nil => exact htop
+      | cons a _ ih => exact hinf a (hl a List.mem_cons_self) _ (ih fun x hx ↦ hl x (.tail _ hx))
+    have hlistSup_mem (l : List L[[α]].Sentence) (hl : ∀ ξ ∈ l, ξ ∈ Δ) : listSup l ∈ Δ := by
+      induction l with
+      | nil => exact hbot
+      | cons a _ ih => exact hsup a (hl a List.mem_cons_self) _ (ih fun x hx ↦ hl x (.tail _ hx))
+    have htypesWith_listInf (l : List L[[α]].Sentence) :
+        T.typesWith (listInf l) = ⋂ ξ ∈ l, T.typesWith ξ := by
+      induction l with
+      | nil => simp [Theory.CompleteType.typesWith_top]
+      | cons _ _ ih => simp [Theory.CompleteType.typesWith_inf, ih]
+    have htypesWith_listSup (l : List L[[α]].Sentence) :
+        T.typesWith (listSup l) = ⋃ ξ ∈ l, T.typesWith ξ := by
+      rw [listSup_def]; exact Theory.CompleteType.typesWith_foldr_sup l
+    let U : Set (T.CompleteType α) := T.typesWith σ
+    let V : Set (T.CompleteType α) := T.typesWith (∼σ)
+    have hV_cpt : IsCompact V := (_root_.CompleteType.isClosed_typesWith (∼σ)).isCompact
+    have hU_cpt : IsCompact U := (_root_.CompleteType.isClosed_typesWith σ).isCompact
+    have hp_eta : ∀ p ∈ U, ∃ η ∈ Δ, p ∈ T.typesWith η ∧ T.typesWith η ⊆ U := by
+      intro p hp
+      have hq_ex : ∀ q : V, ∃ δ ∈ Δ, δ ∈ p ∧ δ ∉ q.val := fun q ↦ by
+        by_contra! hall; exact (q.val.not_mem_iff σ).mp q.property (hsep p q.val hall hp)
+      choose δq hδq_Δ hδq_p hδq_notq using hq_ex
+      have hcovV : V ⊆ ⋃ q : V, T.typesWith (∼(δq q)) := fun q hq ↦
+        mem_iUnion.mpr ⟨⟨q, hq⟩, (q.not_mem_iff (δq ⟨q, hq⟩)).mpr (hδq_notq ⟨q, hq⟩)⟩
+      obtain ⟨sV, hsV⟩ := hV_cpt.elim_finite_subcover (fun q : V ↦ T.typesWith (∼(δq q)))
+        (fun q ↦ _root_.CompleteType.isOpen_typesWith (∼(δq q))) hcovV
+      refine ⟨listInf (sV.toList.map δq), hlistInf_mem _ ?_, ?_, ?_⟩
+      · intro ξ hξ; rcases List.mem_map.mp hξ with ⟨q, _, rfl⟩; exact hδq_Δ q
+      · rw [htypesWith_listInf]; refine mem_iInter₂.mpr fun ξ hξ ↦ ?_
+        rcases List.mem_map.mp hξ with ⟨q, _, rfl⟩; exact hδq_p q
+      · intro r hr; by_contra hrU
+        rcases mem_iUnion₂.mp (hsV ((r.not_mem_iff σ).mpr hrU)) with ⟨q, hqsV, hr_not⟩
+        rw [htypesWith_listInf] at hr
+        exact (r.not_mem_iff (δq q)).mp hr_not
+          (mem_iInter₂.mp hr (δq q) (List.mem_map.mpr ⟨q, Finset.mem_toList.mpr hqsV, rfl⟩))
+    choose ηp hηp_Δ hηp_mem hηp_sub using fun p : U ↦ hp_eta p.val p.property
+    obtain ⟨sU, hsU⟩ := hU_cpt.elim_finite_subcover (fun p : U ↦ T.typesWith (ηp p))
+      (fun p ↦ _root_.CompleteType.isOpen_typesWith (ηp p))
+      (fun p hp ↦ mem_iUnion.mpr ⟨⟨p, hp⟩, hηp_mem ⟨p, hp⟩⟩)
+    refine ⟨listSup (sU.toList.map ηp), hlistSup_mem _ ?_,
+      (rcf_onTheory_models_iff_typesWith_eq σ _).mpr (Subset.antisymm ?_ ?_)⟩
+    · intro ξ hξ; rcases List.mem_map.mp hξ with ⟨p, _, rfl⟩; exact hηp_Δ p
+    · refine hsU.trans fun r hr ↦ ?_
+      rw [htypesWith_listSup]; rcases mem_iUnion₂.mp hr with ⟨p, hpsU, hrp⟩
+      exact mem_iUnion₂.mpr ⟨ηp p, List.mem_map.mpr ⟨p, Finset.mem_toList.mpr hpsU, rfl⟩, hrp⟩
+    · rw [htypesWith_listSup]; intro r hr
+      rcases mem_iUnion₂.mp hr with ⟨_, hξ, hrξ⟩
+      rcases List.mem_map.mp hξ with ⟨p, _, rfl⟩; exact hηp_sub p hrξ
+
+private lemma rcf_qfEquivalentOnTuples_of_isQF_imp {L : Language.{u, v}} {T : L.Theory}
+    {α : Type w} {M₁ : Type w₁} {M₂ : Type w₂}
+    [L.Structure M₁] [L.Structure M₂] [Nonempty M₁] [Nonempty M₂] [M₁ ⊨ T] [M₂ ⊨ T]
+    {a₁ : α → M₁} {a₂ : α → M₂}
+    (hpq : ∀ δ : L[[α]].Sentence, δ.IsQF → δ ∈ T.typeOf a₁ → δ ∈ T.typeOf a₂) :
+    L.QFEquivalentOnTuples a₁ a₂ := by
+  rw [qfEquivalentOnTuples_iff]; intro θ hθ
+  let δθ : L[[α]].Sentence := Formula.equivSentence θ
+  have hδθ_qf : δθ.IsQF := hθ.mapTermRel.mapTermRel
+  have h₁ : δθ ∈ T.typeOf a₁ ↔ θ.Realize a₁ := Theory.CompleteType.formula_mem_typeOf
+  have h₂ : δθ ∈ T.typeOf a₂ ↔ θ.Realize a₂ := Theory.CompleteType.formula_mem_typeOf
+  refine ⟨fun ha₁ ↦ h₂.mp (hpq δθ hδθ_qf (h₁.mpr ha₁)), fun ha₂ ↦ ?_⟩
+  by_contra hna₁
+  exact ((T.typeOf a₂).not_mem_iff δθ).mp
+    (hpq (∼δθ) hδθ_qf.not (((T.typeOf a₁).not_mem_iff δθ).mpr (mt h₁.mp hna₁)))
+    (h₂.mpr ha₂)
+
+private def rcfUnshiftFormula {L : Language.{u, v}} {α : Type*} {n : ℕ}
+    (ψ : L.Formula (α ⊕ Fin n)) : L.BoundedFormula α n :=
+  (BoundedFormula.relabel id ψ).castLE (Nat.add_zero n).le
+
+private lemma rcf_realize_unshiftFormula {L : Language.{u, v}} {M : Type*} [L.Structure M]
+    {α : Type*} {n : ℕ} (ψ : L.Formula (α ⊕ Fin n)) (v : α → M) (xs : Fin n → M) :
+    (rcfUnshiftFormula ψ).Realize v xs ↔ ψ.Realize (Sum.elim v xs) := by
+  rw [rcfUnshiftFormula, BoundedFormula.realize_castLE_of_eq (Nat.add_zero n),
+    BoundedFormula.realize_relabel, Formula.Realize]
+  have hv : (Sum.elim v ((xs ∘ Fin.cast (Nat.add_zero n)) ∘ Fin.castAdd 0) ∘ id) =
+      Sum.elim v xs := by ext (a | i) <;> simp [Fin.castAdd]
+  rw [hv, Subsingleton.elim ((xs ∘ Fin.cast (Nat.add_zero n)) ∘ Fin.natAdd n) default]
+
 private lemma rcf_exists_isQF_ex_fin_one {k : ℕ}
     {ψ : (Language.ring.sum Language.order).BoundedFormula (Fin k) 1} (hψ : ψ.IsQF) :
     ∃ χ : (Language.ring.sum Language.order).Formula (Fin k),
@@ -592,13 +597,13 @@ private lemma rcf_exists_isQF_ex_fin_one {k : ℕ}
   let σ : L_or[[Fin k]].Sentence := Formula.equivSentence ψ.ex
   let Δ_QF : Set L_or[[Fin k]].Sentence := {δ | δ.IsQF}
   have hex : ∃ δ ∈ Δ_QF, (L_or.lhomWithConstants (Fin k)).onTheory Theory.RCF ⊨ᵇ σ.iff δ := by
-    rw [Theory.exists_mem_iff_of_completeType_sep (Δ := Δ_QF) IsQF.top isQF_bot
+    rw [rcf_exists_mem_iff_of_completeType_sep (Δ := Δ_QF) IsQF.top isQF_bot
       (fun _ ha _ hb ↦ ha.inf hb) (fun _ ha _ hb ↦ ha.sup hb)]
     intro p q hpq hσp
     obtain ⟨M₁, a₁, rfl⟩ := Theory.exists_modelType_is_realized_in (T := Theory.RCF) p
     obtain ⟨M₂, a₂, rfl⟩ := Theory.exists_modelType_is_realized_in (T := Theory.RCF) q
     have hqf_eq : L_or.QFEquivalentOnTuples a₁ a₂ :=
-      Theory.CompleteType.qfEquivalentOnTuples_of_isQF_imp hpq
+      rcf_qfEquivalentOnTuples_of_isQF_imp hpq
     have hex₁ : Formula.Realize ψ.ex a₁ := Theory.CompleteType.formula_mem_typeOf.mp hσp
     rw [Formula.Realize, BoundedFormula.realize_ex] at hex₁
     obtain ⟨y₁, hy₁⟩ := hex₁
@@ -623,9 +628,9 @@ private lemma rcf_exists_isQF_ex_fin_one {k : ℕ}
     rwa [show Fin.snoc (default : Fin 0 → M₂) (e₂.symm y₂) = ![e₂.symm y₂] from
       funext fun i ↦ by fin_cases i; rfl]
   obtain ⟨δ, hδ_qf, hmod⟩ := hex
-  refine ⟨Formula.equivSentence.symm δ, hδ_qf.equivSentence_symm, ?_⟩
+  refine ⟨Formula.equivSentence.symm δ, hδ_qf.mapTermRel.mapTermRel, ?_⟩
   rw [Theory.iff_iff_typesWith_eq, _root_.Equiv.apply_symm_apply]
-  exact (Theory.onTheory_models_iff_typesWith_eq σ δ).mp hmod
+  exact (rcf_onTheory_models_iff_typesWith_eq σ δ).mp hmod
 
 private lemma rcf_shiftBoundToFree_qf {L : Language.{u, v}} {α : Type w} {n : ℕ}
     {ψ : L.BoundedFormula α (n + 1)} (hψ : ψ.IsQF) :
@@ -656,8 +661,7 @@ private lemma rcf_shiftBoundToFree_qf {L : Language.{u, v}} {α : Type w} {n : �
     exact ⟨η₁.imp η₂, hη₁.imp hη₂, fun v xs y ↦ by
       simp only [realize_imp, hr₁ v xs y, hr₂ v xs y]⟩
 
-private lemma rcf_isModelComplete : Theory.RCF.IsModelComplete := by
-  refine Theory.HasQuantifierElimination.isModelComplete ?_
+private lemma rcf_hasQE : Theory.RCF.HasQuantifierElimination := by
   rw [Theory.hasQuantifierElimination_iff_ex_isQF]
   intro α n ψ hψ
   classical
@@ -665,10 +669,10 @@ private lemma rcf_isModelComplete : Theory.RCF.IsModelComplete := by
   let s : Finset (α ⊕ Fin n) := ψ₁.freeVarFinset
   let e : ↥s ≃ Fin s.card := s.equivFin
   obtain ⟨χ₀, hχ₀_qf, hχ₀_iff⟩ := rcf_exists_isQF_ex_fin_one (hψ₁_qf.restrictFreeVar e)
-  let g : Fin s.card → α ⊕ Fin n := fun i ↦ (e.symm i).1
+  let g : Fin s.card → α ⊕ Fin n := fun i ↦ (e.symm i).val
   let χ₁ : (Language.ring.sum Language.order).Formula (α ⊕ Fin n) := χ₀.mapFreeVar g
-  refine ⟨BoundedFormula.unshiftFormula χ₁, (hχ₀_qf.mapFreeVar g).unshiftFormula, fun M v xs ↦ ?_⟩
-  rw [BoundedFormula.realize_iff, BoundedFormula.realize_ex, BoundedFormula.realize_unshiftFormula]
+  refine ⟨rcfUnshiftFormula χ₁, ((hχ₀_qf.mapFreeVar g).relabel id).castLE, fun M v xs ↦ ?_⟩
+  rw [BoundedFormula.realize_iff, BoundedFormula.realize_ex, rcf_realize_unshiftFormula]
   have hχ_real : χ₁.Realize (Sum.elim v xs) ↔ χ₀.Realize (Sum.elim v xs ∘ g) :=
     BoundedFormula.realize_mapFreeVar g χ₀ (Sum.elim v xs) default
   have hχ₀_M : (ψ₁.restrictFreeVar e).ex.Realize (Sum.elim v xs ∘ g) default ↔
@@ -722,9 +726,9 @@ private lemma rcf_elementarilyEquivalent_pair
   let emb₁ := rcfOrderedRingEmb (algebraMap E₁ R₁) fun _ _ h ↦ h
   let emb₂ := rcfOrderedRingEmb (algebraMap E₂ R₂) fun _ _ h ↦ h
   let elem₁ : E₁ ↪ₑ[Language.ring.sum Language.order] R₁ :=
-    rcf_isModelComplete.elementaryEmbeddingOfEmbedding emb₁
+    rcf_hasQE.elementaryEmbeddingOfEmbedding emb₁
   let elem₂ : E₂ ↪ₑ[Language.ring.sum Language.order] R₂ :=
-    rcf_isModelComplete.elementaryEmbeddingOfEmbedding emb₂
+    rcf_hasQE.elementaryEmbeddingOfEmbedding emb₂
   exact elem₁.elementarilyEquivalent.symm.trans
     (e_iso.toElementaryEmbedding.elementarilyEquivalent.trans elem₂.elementarilyEquivalent)
 

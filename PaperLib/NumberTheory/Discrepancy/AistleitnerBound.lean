@@ -43,6 +43,8 @@ two-dimensional probability measures, and planar permutons.
 * C. Aistleitner, D. Bilyk, and A. Nikolov, *Tusnády's problem, the transference principle, and
   non-uniform QMC sampling*, in *Monte Carlo and Quasi-Monte Carlo Methods (MCQMC 2016)*,
   Springer Proceedings in Mathematics & Statistics, vol. 241 (2018), pp. 169–180.
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

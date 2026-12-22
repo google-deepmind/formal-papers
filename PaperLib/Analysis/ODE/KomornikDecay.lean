@@ -70,6 +70,12 @@ The Multiplier Method*, Masson / John Wiley & Sons, Paris, 1994):
   `ODE.komornik_exp_one_prefactor_optimal`.
 * `ODE.komornikInvSqWitness`, `ODE.not_exists_komornik_bound_komornikInvSqWitness`,
   `ODE.not_exists_exp_decay_komornikInvSqWitness`.
+
+## References
+
+* Ben Bakary Junior Siriki, Adama Coulibaly, *Boundary Stabilization of a Degenerate
+  Euler-Bernoulli Beam under Axial Force and Time Delay*, arXiv:2512.18179 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -929,7 +935,7 @@ theorem not_exists_exp_decay_komornikInvSqWitness :
     have hpow : (ω * t / 3) ^ 3 ≤ (Real.exp (ω * t / 3)) ^ 3 :=
       pow_le_pow_left₀ (by positivity) hle 3
     have hexp3 : (Real.exp (ω * t / 3)) ^ 3 = Real.exp (ω * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     rwa [hexp3] at hpow
   have hquad_le : C * (1 + t) ^ 2 ≤ 4 * C * t ^ 2 := by
     have hsq : (1 + t) ^ 2 ≤ 4 * t ^ 2 := by nlinarith

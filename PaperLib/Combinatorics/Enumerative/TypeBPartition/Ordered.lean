@@ -36,6 +36,11 @@ $(n, k) = (2, 1)$.
 - `Combinatorics.TypeBOrderedPartition.exampleOrderedPartitionTwoOne`,
   `Combinatorics.TypeBOrderedPartition.card_typeBOrderedPartition_two_one`: explicit ordered
   type-$B$ partition $(\{1, -1\}, \{2\}, \{-2\})$ at $(n, k) = (2, 1)$ and exact count $8$.
+
+## References
+
+* Eli Bagno, David Garber, *Type-B analogue of Bell numbers using Rota's Umbral calculus
+  approach*, arXiv:2406.16393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,31 +343,31 @@ private def ofPartitionData {n k : ℕ} (P : TypeBPartition n)
     (σ : Fin k ≃ {B // B ∈ P.repBlocks}) (ε : Fin k → Bool) :
     TypeBOrderedPartition n k where
   zeroBlock := P.zeroBlock
-  oddBlocks := fun j ↦ if ε j then negBlock (σ j).1 else (σ j).1
+  oddBlocks := fun j ↦ if ε j then negBlock (σ j).val else (σ j).val
   zero_subset := P.zeroBlock_subset_signedRange
   zero_neg := P.negBlock_zeroBlock
   odd_nonempty := fun j ↦ by
-    have hmem : (σ j).1 ∈ P.partition.parts :=
-      ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).2).1).1
+    have hmem : (σ j).val ∈ P.partition.parts :=
+      ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).property).1).1
     split_ifs
     · exact P.nonempty_of_mem_parts (P.neg_mem hmem)
     · exact P.nonempty_of_mem_parts hmem
   odd_subset := fun j ↦ by
-    have hmem : (σ j).1 ∈ P.partition.parts :=
-      ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).2).1).1
+    have hmem : (σ j).val ∈ P.partition.parts :=
+      ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).property).1).1
     split_ifs
     · exact P.partition.le (P.neg_mem hmem)
     · exact P.partition.le hmem
   odd_disjoint_neg := fun j ↦ by
-    have hnz : (σ j).1 ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ j).2).1
+    have hnz : (σ j).val ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ j).property).1
     split_ifs
     · rw [negBlock_negBlock]
       exact (P.disjoint_negBlock_of_mem_nonZeroBlocks hnz).symm
     · exact P.disjoint_negBlock_of_mem_nonZeroBlocks hnz
   odd_disjoint_zero := fun j ↦ by
-    have hnz : (σ j).1 ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ j).2).1
-    have hmem : (σ j).1 ∈ P.partition.parts := ((mem_nonZeroBlocks_iff P _).mp hnz).1
-    have hne : negBlock (σ j).1 ≠ (σ j).1 := ((mem_nonZeroBlocks_iff P _).mp hnz).2
+    have hnz : (σ j).val ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ j).property).1
+    have hmem : (σ j).val ∈ P.partition.parts := ((mem_nonZeroBlocks_iff P _).mp hnz).1
+    have hne : negBlock (σ j).val ≠ (σ j).val := ((mem_nonZeroBlocks_iff P _).mp hnz).2
     rw [Finset.disjoint_left]
     intro x hx hx0
     rw [zeroBlock_def, Finset.mem_biUnion] at hx0
@@ -377,23 +382,23 @@ private def ofPartitionData {n k : ℕ} (P : TypeBPartition n)
     · have heq := P.partition.eq_of_mem_parts hmem hZmem hx hxZ
       exact hne (heq ▸ hZneg)
   odd_pairwise_disjoint := fun i j hij ↦ by
-    have hnz_i : (σ i).1 ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ i).2).1
-    have hnz_j : (σ j).1 ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ j).2).1
-    have hmem_i : (σ i).1 ∈ P.partition.parts := ((mem_nonZeroBlocks_iff P _).mp hnz_i).1
-    have hmem_j : (σ j).1 ∈ P.partition.parts := ((mem_nonZeroBlocks_iff P _).mp hnz_j).1
-    have hne_rep : (σ i).1 ≠ (σ j).1 := fun h ↦ hij (σ.injective (Subtype.ext h))
-    have hne_neg : (σ i).1 ≠ negBlock (σ j).1 := by
+    have hnz_i : (σ i).val ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ i).property).1
+    have hnz_j : (σ j).val ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ j).property).1
+    have hmem_i : (σ i).val ∈ P.partition.parts := ((mem_nonZeroBlocks_iff P _).mp hnz_i).1
+    have hmem_j : (σ j).val ∈ P.partition.parts := ((mem_nonZeroBlocks_iff P _).mp hnz_j).1
+    have hne_rep : (σ i).val ≠ (σ j).val := fun h ↦ hij (σ.injective (Subtype.ext h))
+    have hne_neg : (σ i).val ≠ negBlock (σ j).val := by
       intro h
-      have hrep_i : IsRepBlock (σ i).1 := ((mem_repBlocks_iff P _).mp (σ i).2).2
-      have hrep_j : IsRepBlock (σ j).1 := ((mem_repBlocks_iff P _).mp (σ j).2).2
+      have hrep_i : IsRepBlock (σ i).val := ((mem_repBlocks_iff P _).mp (σ i).property).2
+      have hrep_j : IsRepBlock (σ j).val := ((mem_repBlocks_iff P _).mp (σ j).property).2
       rcases P.isRepBlock_xor_negBlock hnz_j with ⟨-, hnot⟩ | ⟨hnot, -⟩
       · exact hnot (h ▸ hrep_i)
       · exact hnot hrep_j
-    have hne_neg' : negBlock (σ i).1 ≠ (σ j).1 := fun h ↦
+    have hne_neg' : negBlock (σ i).val ≠ (σ j).val := fun h ↦
       hne_neg (by
         have h' := congrArg negBlock h
         rwa [negBlock_negBlock] at h')
-    have hne_neg_neg : negBlock (σ i).1 ≠ negBlock (σ j).1 := fun h ↦
+    have hne_neg_neg : negBlock (σ i).val ≠ negBlock (σ j).val := fun h ↦
       hne_rep (negBlock_injective h)
     cases ε i <;> cases ε j <;> simp only [Bool.false_eq_true, ↓reduceIte, negBlock_negBlock]
     · exact ⟨P.partition.disjoint hmem_i hmem_j hne_rep,
@@ -413,8 +418,8 @@ private def ofPartitionData {n k : ℕ} (P : TypeBPartition n)
       · exact P.zeroBlock_subset_signedRange hx0
       · rw [Finset.mem_biUnion] at hxnz
         obtain ⟨j, -, hxj⟩ := hxnz
-        have hmem : (σ j).1 ∈ P.partition.parts :=
-          ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).2).1).1
+        have hmem : (σ j).val ∈ P.partition.parts :=
+          ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).property).1).1
         rw [Finset.mem_union] at hxj
         cases hε : ε j
         · rw [hε] at hxj
@@ -442,7 +447,7 @@ private def ofPartitionData {n k : ℕ} (P : TypeBPartition n)
         · have hrep_mem : P.partition.part x ∈ P.repBlocks :=
             (mem_repBlocks_iff P _).mpr ⟨hnz, hrep⟩
           let j := σ.symm ⟨P.partition.part x, hrep_mem⟩
-          have hσj : (σ j).1 = P.partition.part x := by simp [j]
+          have hσj : (σ j).val = P.partition.part x := by simp [j]
           rw [Finset.mem_biUnion]
           refine ⟨j, Finset.mem_univ j, ?_⟩
           rw [Finset.mem_union]
@@ -457,7 +462,7 @@ private def ofPartitionData {n k : ℕ} (P : TypeBPartition n)
           have hrep_mem : negBlock (P.partition.part x) ∈ P.repBlocks :=
             (mem_repBlocks_iff P _).mpr ⟨hnegnz, hrepneg⟩
           let j := σ.symm ⟨negBlock (P.partition.part x), hrep_mem⟩
-          have hσj : (σ j).1 = negBlock (P.partition.part x) := by simp [j]
+          have hσj : (σ j).val = negBlock (P.partition.part x) := by simp [j]
           rw [Finset.mem_biUnion]
           refine ⟨j, Finset.mem_univ j, ?_⟩
           rw [Finset.mem_union]
@@ -504,13 +509,13 @@ theorem card_eq_two_pow_mul_factorial_mul_stirlingB (n k : ℕ) :
               obtain ⟨Z, hZ, -⟩ := hx
               exact P.zeroBlock_mem_parts_of_nonempty ⟨Z, hZ⟩
             · exact absurd h0 (Finset.notMem_empty B)
-          · have hmem : (σ j).1 ∈ P.partition.parts :=
-              ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).2).1).1
+          · have hmem : (σ j).val ∈ P.partition.parts :=
+              ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).property).1).1
             cases ε j <;> simp only [Bool.false_eq_true, ↓reduceIte]
             · exact hmem
             · exact P.neg_mem hmem
-          · have hmem : (σ j).1 ∈ P.partition.parts :=
-              ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).2).1).1
+          · have hmem : (σ j).val ∈ P.partition.parts :=
+              ((mem_nonZeroBlocks_iff P _).mp ((mem_repBlocks_iff P _).mp (σ j).property).1).1
             cases ε j <;> simp only [Bool.false_eq_true, ↓reduceIte, negBlock_negBlock]
             · exact P.neg_mem hmem
             · exact hmem
@@ -526,7 +531,7 @@ theorem card_eq_two_pow_mul_factorial_mul_stirlingB (n k : ℕ) :
             have hnz : B ∈ P.nonZeroBlocks := (mem_nonZeroBlocks_iff P B).mpr ⟨hB, hneg⟩
             rcases P.isRepBlock_xor_negBlock hnz with ⟨hrep, -⟩ | ⟨-, hrepneg⟩
             · let j := σ.symm ⟨B, (mem_repBlocks_iff P B).mpr ⟨hnz, hrep⟩⟩
-              have hσj : (σ j).1 = B := by simp [j]
+              have hσj : (σ j).val = B := by simp [j]
               cases hε : ε j
               · exact Or.inl ⟨j, by simp [hε, hσj]⟩
               · exact Or.inr ⟨j, by simp [hε, hσj]⟩
@@ -536,22 +541,22 @@ theorem card_eq_two_pow_mul_factorial_mul_stirlingB (n k : ℕ) :
                     rw [negBlock_negBlock] at h
                     exact h.symm)⟩
               let j := σ.symm ⟨negBlock B, (mem_repBlocks_iff P _).mpr ⟨hnegnz, hrepneg⟩⟩
-              have hσj : (σ j).1 = negBlock B := by simp [j]
+              have hσj : (σ j).val = negBlock B := by simp [j]
               cases hε : ε j
               · exact Or.inr ⟨j, by simp [hε, hσj]⟩
               · exact Or.inl ⟨j, by simp [hε, hσj]⟩
       · rintro ⟨σ₁, ε₁⟩ _ ⟨σ₂, ε₂⟩ _ h
         have hodd : ∀ j : Fin k,
-            (if ε₁ j then negBlock (σ₁ j).1 else (σ₁ j).1) =
-              (if ε₂ j then negBlock (σ₂ j).1 else (σ₂ j).1) := fun j ↦
+            (if ε₁ j then negBlock (σ₁ j).val else (σ₁ j).val) =
+              (if ε₂ j then negBlock (σ₂ j).val else (σ₂ j).val) := fun j ↦
           congrFun (congrArg TypeBOrderedPartition.oddBlocks h) j
         have hε : ε₁ = ε₂ := by
           funext j
           have hj := hodd j
-          have hrep1 : IsRepBlock (σ₁ j).1 := ((mem_repBlocks_iff P _).mp (σ₁ j).2).2
-          have hrep2 : IsRepBlock (σ₂ j).1 := ((mem_repBlocks_iff P _).mp (σ₂ j).2).2
-          have hnz1 : (σ₁ j).1 ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ₁ j).2).1
-          have hnz2 : (σ₂ j).1 ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ₂ j).2).1
+          have hrep1 : IsRepBlock (σ₁ j).val := ((mem_repBlocks_iff P _).mp (σ₁ j).property).2
+          have hrep2 : IsRepBlock (σ₂ j).val := ((mem_repBlocks_iff P _).mp (σ₂ j).property).2
+          have hnz1 : (σ₁ j).val ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ₁ j).property).1
+          have hnz2 : (σ₂ j).val ∈ P.nonZeroBlocks := ((mem_repBlocks_iff P _).mp (σ₂ j).property).1
           cases h1 : ε₁ j <;> cases h2 : ε₂ j
           · rfl
           · exfalso
@@ -605,7 +610,7 @@ theorem card_eq_two_pow_mul_factorial_mul_stirlingB (n k : ℕ) :
         have hrepOf_inj : Function.Injective repOf := by
           intro i j hij
           by_contra hne
-          have hval : (repOf i).1 = (repOf j).1 := congrArg Subtype.val hij
+          have hval : (repOf i).val = (repOf j).val := congrArg Subtype.val hij
           dsimp only [repOf] at hval
           split_ifs at hval <;> simp only at hval
           · obtain ⟨x, hx⟩ := O.odd_nonempty i

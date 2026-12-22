@@ -127,9 +127,9 @@ theorem sup (h₁ : W.IsSubmodule U₁) (h₂ : W.IsSubmodule U₂) : W.IsSubmod
 
 private def submoduleFieldLinear (hU : W.IsSubmodule U) : V →ₗ[R] VertexOperator R U where
   toFun a := VertexOperator.ofNcoeff
-    (fun n ↦ ⟨⟨fun u ↦ ⟨((W.field a)[[n]]) u.1, hU.ncoeff_mem a u.2 n⟩,
+    (fun n ↦ ⟨⟨fun u ↦ ⟨((W.field a)[[n]]) u.val, hU.ncoeff_mem a u.property n⟩,
       fun _ _ ↦ by ext; simp⟩, fun _ _ ↦ by ext; simp⟩)
-    fun u ↦ let ⟨K, hK⟩ := (W.field a).exists_forall_ncoeff_apply_eq_zero u.1
+    fun u ↦ let ⟨K, hK⟩ := (W.field a).exists_forall_ncoeff_apply_eq_zero u.val
       ⟨K, fun n hn ↦ Subtype.ext (hK n hn)⟩
   map_add' _ _ := VertexOperator.ext_ncoeff fun _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp)
   map_smul' _ _ := VertexOperator.ext_ncoeff fun _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp)
@@ -141,7 +141,7 @@ def submodule (hU : W.IsSubmodule U) : FormalVertexModule A U :=
 
 /-- Normalized field modes on `hU.submodule` agree with the ambient action on `M`. -/
 @[simp, grind =] theorem coe_ncoeff_submodule_field_apply (hU : W.IsSubmodule U) (a : V) (n : ℤ)
-    (u : U) : (((hU.submodule.field a)[[n]]) u : M) = ((W.field a)[[n]]) u.1 := by
+    (u : U) : (((hU.submodule.field a)[[n]]) u : M) = ((W.field a)[[n]]) u.val := by
   simp [submodule, submoduleFieldLinear]
 
 /-- Canonical injective homomorphism `U → M` from a vertex submodule into the ambient module. -/
@@ -153,7 +153,7 @@ lemma subtypeHom_def (hU : W.IsSubmodule U) : hU.subtypeHom.toLinearMap = U.subt
 
 /-- Applying `hU.subtypeHom` to `u : U` returns `(u : M)`. -/
 @[simp, grind =] theorem subtypeHom_apply (hU : W.IsSubmodule U) (u : U) :
-    hU.subtypeHom u = u.1 := by rfl
+    hU.subtypeHom u = u.val := by rfl
 
 /-- `subtypeHom` of a vertex submodule is injective. -/
 theorem subtypeHom_injective (hU : W.IsSubmodule U) : Function.Injective hU.subtypeHom :=

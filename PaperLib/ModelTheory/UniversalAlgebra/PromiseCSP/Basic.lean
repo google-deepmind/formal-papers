@@ -58,6 +58,11 @@ constraint satisfaction over first-order languages:
   `PaperLib.FirstOrder.Language.Polymorphism.minor`,
   `PaperLib.FirstOrder.Language.Polymorphism.ofCoord`,
   `PaperLib.FirstOrder.Language.IsPCSPTemplate.nonempty_polymorphism`.
+
+## References
+
+* Lorenzo Ciardo, Stanislav Živný, *Hierarchies of Minion Tests for PCSPs through Tensors*,
+  arXiv:2207.02277 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ theorem restrict_def {V S : Set M} (hVS : V ⊆ S) (f : PartialHom L M N S) :
 /-- Pointwise evaluation of `PartialHom.restrict hVS f` at `x : Substructure.ofSet L V`. -/
 @[simp, grind =] theorem restrict_apply {V S : Set M} (hVS : V ⊆ S) (f : PartialHom L M N S)
     (x : Substructure.ofSet L V) :
-    PartialHom.restrict hVS f x = f ⟨x, hVS x.2⟩ := rfl
+    PartialHom.restrict hVS f x = f ⟨x, hVS x.property⟩ := rfl
 
 /-- Restricting a partial homomorphism along a reflexive inclusion `S ⊆ S` is the identity. -/
 @[simp] theorem restrict_refl {S : Set M} {hSS : S ⊆ S} (f : PartialHom L M N S) :
@@ -214,14 +219,14 @@ theorem isHomCompact_of_finite.{u, v, w, w'} {L : Language.{u, v}} [L.IsRelation
     let _ : TopologicalSpace A := ⊥
     have : DiscreteTopology A := ⟨rfl⟩
     let Idx := Σ (n : ℕ) (R : L.Relations n), { t : Fin n → X // Structure.RelMap R t }
-    let C : Idx → Set (X → A) := fun c ↦ { f : X → A | Structure.RelMap c.2.1 (f ∘ c.2.2.1) }
+    let C : Idx → Set (X → A) := fun c ↦ { f : X → A | Structure.RelMap c.2.1 (f ∘ c.2.2.val) }
     have hclosed : ∀ c : Idx, IsClosed (C c) := fun ⟨n, R, ⟨t, _⟩⟩ ↦ by
       have hev : Continuous (fun (f : X → A) (i : Fin n) ↦ f (t i)) :=
         continuous_pi fun i ↦ continuous_apply (t i)
       exact (isClosed_discrete { y : Fin n → A | Structure.RelMap R y }).preimage hev
     have hfip : ∀ s : Finset Idx, (⋂ c ∈ s, C c).Nonempty := fun s ↦ by
-      let Sset : Set X := ⋃ c ∈ (s : Set Idx), Set.range c.2.2.1
-      have hSfin : Sset.Finite := s.finite_toSet.biUnion fun c _ ↦ Set.finite_range c.2.2.1
+      let Sset : Set X := ⋃ c ∈ (s : Set Idx), Set.range c.2.2.val
+      have hSfin : Sset.Finite := s.finite_toSet.biUnion fun c _ ↦ Set.finite_range c.2.2.val
       obtain ⟨f₀⟩ := hfin (Substructure.ofSet L Sset) (Substructure.finite_ofSet hSfin)
       classical
       refine ⟨fun x ↦ if hx : x ∈ Sset then f₀ ⟨x, hx⟩ else a₀, Set.mem_iInter₂.mpr ?_⟩
@@ -342,13 +347,13 @@ theorem nonempty_hom_ltLanguage_of_finite (S : ltLanguage.Substructure ℤ) (hS 
   by_cases hne : Nonempty S
   · obtain ⟨s₀⟩ := hne
     let F : Finset ℤ := (S : Set ℤ).toFinite.toFinset
-    have hF : F.Nonempty := ⟨s₀.1, (S : Set ℤ).toFinite.mem_toFinset.mpr s₀.2⟩
+    have hF : F.Nonempty := ⟨s₀.val, (S : Set ℤ).toFinite.mem_toFinset.mpr s₀.property⟩
     let m : ℤ := F.min' hF
     refine ⟨⟨fun x ↦ ((x : ℤ) - m).toNat, fun {_} ↦ isEmptyElim, fun {n} R x hx ↦ ?_⟩⟩
     match n, R with
     | 2, () =>
       have hm₀ : m ≤ (x 0 : ℤ) :=
-        F.min'_le (x 0 : ℤ) ((S : Set ℤ).toFinite.mem_toFinset.mpr (x 0).2)
+        F.min'_le (x 0 : ℤ) ((S : Set ℤ).toFinite.mem_toFinset.mpr (x 0).property)
       have hlt : (x 0 : ℤ) < (x 1 : ℤ) := hx
       change ((x 0 : ℤ) - m).toNat < ((x 1 : ℤ) - m).toNat
       omega

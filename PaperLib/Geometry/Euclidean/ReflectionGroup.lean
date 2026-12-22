@@ -49,6 +49,11 @@ quantization theorem $\lambda = 2\pi j / k$ with $k \mid |W|$.
   `EuclideanGeometry.rot120Group`, `EuclideanGeometry.translationGroupOne`, and negative witnesses
   for `IsLinearReflectionGroup`, `IsAffineReflectionGroup`, `IsUnitSpeedOn`, `IsBilliardsPath`,
   and `IsClosedBilliardsPath`.
+
+## References
+
+* Christine Breiner, Ben K. Dees, *On the Possible Orders of Harmonic Maps into Euclidean
+  Buildings*, arXiv:2604.16608 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,7 +348,7 @@ instance instIsIsometricSMulLinearIsometryEquivSphereSpace (n : ℕ) (c : ℝ) :
 instance instIsIsometricSMulSubgroupSphereSpace {n : ℕ} {c : ℝ}
     (W : Subgroup (EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)))) :
     IsIsometricSMul W (SpaceForm.SphereSpace n c) where
-  isometry_smul w := (SpaceForm.SphereSpace.ofLinearIsometryEquiv w.1).isometry
+  isometry_smul w := (SpaceForm.SphereSpace.ofLinearIsometryEquiv w.val).isometry
 
 /-- Ambient vector formula for the action of a linear isometry on `SpaceForm.SphereSpace n c`. -/
 @[simp, grind =]
@@ -360,8 +365,8 @@ theorem coe_val_subgroup_smul_sphereSpace {n : ℕ} {c : ℝ}
     {W : Subgroup (EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)))}
     (w : W) (x : SpaceForm.SphereSpace n c) :
     ((w • x).val : EuclideanSpace ℝ (Fin (n + 1))) =
-      w.1 (x.val : EuclideanSpace ℝ (Fin (n + 1))) :=
-  SpaceForm.SphereSpace.coe_val_ofLinearIsometryEquiv w.1 x
+      w.val (x.val : EuclideanSpace ℝ (Fin (n + 1))) :=
+  SpaceForm.SphereSpace.coe_val_ofLinearIsometryEquiv w.val x
 
 /-- The spherical model chamber $\Delta_{\mathrm{mod}} = \mathbb{S}^n / W$, defined as the orbit
 quotient of `SpaceForm.SphereSpace n 1` by `W`. -/
@@ -924,18 +929,18 @@ theorem eq_smul_of_modelChamberProj_eqOn_Ioo [Finite W]
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_interior t₀ ht₀
   refine ⟨w, ?_⟩
   have heq_on : EqOn γ₂ (fun t ↦
-      greatCircleCurve (w.1 p₁) (w.1 v₁) (by simpa [w.1.norm_map] using hp₁)
-        (by simpa [w.1.norm_map] using hv₁) (by simpa [w.1.inner_map_map] using hpv₁) t)
+      greatCircleCurve (w.val p₁) (w.val v₁) (by simpa [w.val.norm_map] using hp₁)
+        (by simpa [w.val.norm_map] using hv₁) (by simpa [w.val.inner_map_map] using hpv₁) t)
       (Ioo (t₀ - ε) (t₀ + ε)) := fun t ht ↦ by
     have ht_int : t ∈ interior (E w) := hball (Metric.mem_ball.mpr (by
       rw [Real.dist_eq, abs_sub_lt_iff]; exact ⟨by linarith [ht.2], by linarith [ht.1]⟩))
     have htE : γ₂ t = w • γ₁ t := interior_subset ht_int
     rw [htE]
-    exact smul_greatCircleCurve w.1 p₁ v₁ hp₁ hv₁ hpv₁ t
+    exact smul_greatCircleCurve w.val p₁ v₁ hp₁ hv₁ hpv₁ t
   have hglob := greatCircleCurve_eq_of_eqOn_Ioo (by linarith) heq_on
   intro t
   rw [hglob t]
-  exact (smul_greatCircleCurve w.1 p₁ v₁ hp₁ hv₁ hpv₁ t).symm
+  exact (smul_greatCircleCurve w.val p₁ v₁ hp₁ hv₁ hpv₁ t).symm
 
 /-- **Global great-circle lifting**: every billiards path `c : ℝ → ModelChamber W` lifts globally
 to a single `greatCircleCurve`. -/
@@ -969,7 +974,7 @@ theorem IsBilliardsPath.exists_greatCircleCurve_lift [Finite W] {c : ℝ → Mod
   have hU_closed : IsClosed U := by simpa only [compl_compl] using hUc_open.isClosed_compl
   have hUniv : U = Set.univ :=
     isClopen_iff.mp ⟨hU_closed, hU_open⟩ |>.resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨0, h0U⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨0, h0U⟩)
   refine ⟨p₀, v₀, hp₀, hv₀, hpv₀, fun t ↦ ?_⟩
   rcases hUniv ▸ mem_univ t with ⟨a, b, htab, hlift⟩
   exact hlift t htab
@@ -1165,7 +1170,7 @@ theorem isClosedBilliardsPath_unitEquatorBilliardsPath :
   have hval := congrArg (fun x : SpaceForm.SphereSpace 1 1 ↦
     (x.val : EuclideanSpace ℝ (Fin 2))) hw
   simp only [coe_val_greatCircleCurve, coe_val_subgroup_smul_sphereSpace, Real.cos_zero,
-    Real.sin_zero, one_smul, zero_smul, add_zero, hfix w.1 w.2] at hval
+    Real.sin_zero, one_smul, zero_smul, add_zero, hfix w.val w.property] at hval
   have hcos : Real.cos lam' = 1 := by
     have hin := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦
       ⟪(EuclideanSpace.single (0 : Fin 2) 1 : EuclideanSpace ℝ (Fin 2)), v⟫) hval
@@ -1279,8 +1284,8 @@ theorem isClosedBilliardsPath_dihedralTwo_pi :
   · have h0 := hper 0
     rw [zero_add] at h0
     obtain ⟨w, hw⟩ := (modelChamberProj_eq_iff dihedralTwoReflectionGroup).mp h0.symm
-    have hw_sq : ((w.1 (EuclideanSpace.single (0 : Fin 2) 1)) 0) ^ 2 = 1 := by
-      rcases mem_dihedralTwo_cases w.2 with h | h | h | h <;> rw [h]
+    have hw_sq : ((w.val (EuclideanSpace.single (0 : Fin 2) 1)) 0) ^ 2 = 1 := by
+      rcases mem_dihedralTwo_cases w.property with h | h | h | h <;> rw [h]
       · simp
       · simp; norm_num
       · rw [hyperplaneReflection_apply_of_inner_eq_zero single_one_ne_zero_two
@@ -1355,7 +1360,7 @@ instance instFiniteRot120Group : Finite rot120Group := by
 /-- `rot120Group` is nontrivial. -/
 instance instNontrivialRot120Group : Nontrivial rot120Group := by
   refine ⟨1, ⟨rot120, Subgroup.subset_closure rfl⟩, fun h ↦ ?_⟩
-  have hord := congrArg (fun x : rot120Group ↦ orderOf x.1) h
+  have hord := congrArg (fun x : rot120Group ↦ orderOf x.val) h
   simp [orderOf_rot120] at hord
 
 /-- **Negative witness for `IsLinearReflectionGroup`**: the order-3 rotation subgroup `rot120Group`

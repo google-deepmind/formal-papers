@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.FixedPointTrig
+public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.StirlingRightHalf
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaFixedPoint
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 
 /-!
 # Pure-`Nat` Fixed-Point Logarithm, Exponential, and Riemann–Siegel Phase Evaluators
@@ -14,18 +18,19 @@ error bounds.
 - `Nat.ExplicitPrimeAbundancy.logFix`: fixed-point $\log$ evaluator for $x \ge 1$.
 - `Nat.ExplicitPrimeAbundancy.expNegFix`: fixed-point $\exp(-x)$ evaluator for $x \ge 0$.
 - `Nat.ExplicitPrimeAbundancy.thetaFix`: fixed-point $\vartheta(m / 1000)$ evaluator.
+- `Nat.ExplicitPrimeAbundancy.riemannSiegelTheta`: the Riemann–Siegel phase function $\vartheta(t)$.
 -/
-
-@[expose] public section
 
 open Real Complex
 
 namespace Nat.ExplicitPrimeAbundancy
 
+public section
+
 /-! ### Pure-`Nat` `log`, `exp`, and `ϑ` Evaluators -/
 
 /-- Dyadic range reduction helper for `logFix`: finds `(k, 2^k * S)` with `2p ≤ 3a ≤ 4p`. -/
-def logFixReduce : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
+@[expose] def logFixReduce : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
   | 0, k, p, _ => (k, p)
   | fuel + 1, k, p, a =>
     match Nat.blt (4 * p) (3 * a) with
@@ -36,7 +41,7 @@ def logFixReduce : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
 @[simp] theorem logFixReduce_zero (k p a : ℕ) : logFixReduce 0 k p a = (k, p) := rfl
 
 /-- Fixed-point approximation to `2 * 10^12 * atanh(u / 10^12)` for `u ≤ 2 * 10^11`. -/
-def atanh2Ms (u : ℕ) : ℕ :=
+@[expose] def atanh2Ms (u : ℕ) : ℕ :=
   let S2 := 1000000000000
   let u2 := (u * u) / S2
   let p3 := (u * u2) / S2
@@ -51,7 +56,7 @@ def atanh2Ms (u : ℕ) : ℕ :=
 @[simp] theorem atanh2Ms_zero : atanh2Ms 0 = 0 := rfl
 
 /-- Fixed-point approximation to `10^9 * log(a / 10^9)` for `a ≥ 10^9`. -/
-def logFix (a : ℕ) : ℕ :=
+@[expose] def logFix (a : ℕ) : ℕ :=
   let S := 1000000000
   let S2 := 1000000000000
   let kp := logFixReduce 20 0 S a
@@ -66,7 +71,7 @@ def logFix (a : ℕ) : ℕ :=
   resMs / 1000
 
 /-- Fixed-point approximation to `10^9 * exp(-(x / 10^9))` for `x ≥ 0`. -/
-def expNegFix (x : ℕ) : ℕ :=
+@[expose] def expNegFix (x : ℕ) : ℕ :=
   let S := 1000000000
   let k := x / 693147181
   let r := x % 693147181
@@ -85,7 +90,7 @@ def expNegFix (x : ℕ) : ℕ :=
 @[simp] theorem expNegFix_zero : expNegFix 0 = 1000000000 := rfl
 
 /-- Fixed-point approximation to the Riemann–Siegel phase `ϑ(m / 1000)` at scale `10^9`. -/
-def thetaFix (m : ℕ) : Bool × ℕ :=
+@[expose] def thetaFix (m : ℕ) : Bool × ℕ :=
   let S := 1000000000
   let lt := logFix (m * 1000000)
   let log2PiE := 2837877066
@@ -120,54 +125,6 @@ private lemma abs_pi_div_eight_sub_fix_le :
     |Real.pi / 8 - (392699082 : ℝ) / 1000000000| ≤ 1 / 1000000000 := by
   rw [abs_le]; constructor <;> linarith [Real.pi_gt_d20, Real.pi_lt_d20]
 
-private lemma sum_log_odd_diff (u : ℝ) : ∀ m : ℕ,
-    (∑ i ∈ Finset.range (2 * m), u ^ (i + 1) / (i + 1 : ℝ)) -
-      (∑ i ∈ Finset.range (2 * m), (-u) ^ (i + 1) / (i + 1 : ℝ)) =
-    2 * ∑ k ∈ Finset.range m, u ^ (2 * k + 1) / (2 * k + 1 : ℝ) := by
-  intro m
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 2 by omega,
-      Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ]
-    have hev : (-u) ^ (2 * m + 2) = u ^ (2 * m + 2) := by
-      rw [show 2 * m + 2 = 2 * (m + 1) by omega, pow_mul, pow_mul, neg_sq]
-    have hodd : (-u) ^ (2 * m + 1) = -(u ^ (2 * m + 1)) := by
-      rw [pow_succ, pow_mul, neg_sq, ← pow_mul]; ring
-    have hev' : (-u) ^ (2 * m + 1 + 1) = u ^ (2 * m + 1 + 1) := by
-      simpa [add_assoc] using hev
-    rw [hev', hodd, neg_div]
-    push_cast
-    linarith [ih]
-
-private lemma abs_log_one_add_div_one_sub_sub_sum_le {u : ℝ} (hu : |u| < 1) (m : ℕ) :
-    |Real.log ((1 + u) / (1 - u)) -
-        2 * ∑ k ∈ Finset.range m, u ^ (2 * k + 1) / (2 * k + 1 : ℝ)| ≤
-      2 * |u| ^ (2 * m + 1) / (1 - |u|) := by
-  have h1p : 0 < 1 + u := by linarith [(abs_lt.mp hu).1]
-  have h1m : 0 < 1 - u := by linarith [(abs_lt.mp hu).2]
-  have hpos := Real.abs_log_sub_add_sum_range_le hu (2 * m)
-  have hneg := Real.abs_log_sub_add_sum_range_le (x := -u) (by simpa using hu) (2 * m)
-  rw [sub_neg_eq_add, abs_neg] at hneg
-  have hsum_diff := sum_log_odd_diff u m
-  have hlog_eq : Real.log ((1 + u) / (1 - u)) = Real.log (1 + u) - Real.log (1 - u) :=
-    Real.log_div h1p.ne' h1m.ne'
-  rw [hlog_eq]
-  have hident : (Real.log (1 + u) - Real.log (1 - u)) -
-        2 * ∑ k ∈ Finset.range m, u ^ (2 * k + 1) / (2 * k + 1 : ℝ) =
-      ((∑ i ∈ Finset.range (2 * m), (-u) ^ (i + 1) / (i + 1 : ℝ)) + Real.log (1 + u)) -
-      ((∑ i ∈ Finset.range (2 * m), u ^ (i + 1) / (i + 1 : ℝ)) + Real.log (1 - u)) := by
-    linarith [hsum_diff]
-  rw [hident]
-  calc _ ≤ |(∑ i ∈ Finset.range (2 * m), (-u) ^ (i + 1) / (i + 1 : ℝ)) + Real.log (1 + u)| +
-           |(∑ i ∈ Finset.range (2 * m), u ^ (i + 1) / (i + 1 : ℝ)) + Real.log (1 - u)| :=
-        abs_sub _ _
-    _ ≤ |u| ^ (2 * m + 1) / (1 - |u|) + |u| ^ (2 * m + 1) / (1 - |u|) :=
-        _root_.add_le_add hneg hpos
-    _ = 2 * |u| ^ (2 * m + 1) / (1 - |u|) := by ring
-
 private lemma abs_log_two_sub_ms_le :
     |Real.log 2 - (693147180560 : ℝ) / 1000000000000| ≤ 1 / 1000000000000 := by
   have h2 : (2 : ℝ) = ((1 + (1 / 7 : ℝ)) / (1 - (1 / 7 : ℝ))) *
@@ -176,8 +133,10 @@ private lemma abs_log_two_sub_ms_le :
       Real.log ((1 + (1 / 5 : ℝ)) / (1 - (1 / 5 : ℝ))) := by
     conv_lhs => rw [h2]
     exact Real.log_mul (by norm_num) (by norm_num)
-  have h7 := abs_log_one_add_div_one_sub_sub_sum_le (u := (1 / 7 : ℝ)) (by norm_num) 9
-  have h5 := abs_log_one_add_div_one_sub_sub_sum_le (u := (1 / 5 : ℝ)) (by norm_num) 9
+  have h7 := PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_log_one_add_div_one_sub_sub_sum_le
+    (u := (1 / 7 : ℝ)) (by norm_num) 9
+  have h5 := PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_log_one_add_div_one_sub_sub_sum_le
+    (u := (1 / 5 : ℝ)) (by norm_num) 9
   rw [hlog2]
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty] at h7 h5
   rw [abs_le] at h7 h5 ⊢
@@ -221,56 +180,24 @@ private lemma ms_mul_step {w u2 : ℕ} {W U2 E F : ℝ}
     (w * u2) / 1000000000000 ≤ 1000000000000 ∧
     |(((w * u2) / 1000000000000 : ℕ) : ℝ) / 1000000000000 - W * U2| ≤
       E + F + 1 / 1000000000000 := by
-  have hle : (w * u2) / 1000000000000 ≤ 1000000000000 := by
-    rw [Nat.div_le_iff_le_mul_add_pred (by omega)]; nlinarith
-  refine ⟨hle, ?_⟩
-  have hdiv := abs_natDiv_scale_le (a := w * u2) (b := 1000000000000) (by omega)
-    (by norm_num : (0 : ℝ) < 1000000000000)
-  have hdiv' : |(((w * u2) / 1000000000000 : ℕ) : ℝ) / 1000000000000 -
-      ((w : ℝ) / 1000000000000) * ((u2 : ℝ) / 1000000000000)| ≤ 1 / 1000000000000 := by
-    have hrew : ((w * u2 : ℕ) : ℝ) / (1000000000000 : ℕ) / 1000000000000 =
-        ((w : ℝ) / 1000000000000) * ((u2 : ℝ) / 1000000000000) := by push_cast; ring
-    rwa [hrew] at hdiv
-  have hw1 : |(w : ℝ) / 1000000000000| ≤ 1 := by
-    rw [abs_of_nonneg (by positivity), div_le_one (by norm_num)]; exact_mod_cast hw
-  have hA : |((w : ℝ) / 1000000000000 - W) * U2| ≤ E := by
-    rw [abs_mul, abs_of_nonneg hU2_0]
-    calc _ ≤ E * 1 := _root_.mul_le_mul heW hU2_1 hU2_0 (le_trans (abs_nonneg _) heW)
-      _ = E := mul_one _
-  have hB : |((w : ℝ) / 1000000000000) * ((u2 : ℝ) / 1000000000000 - U2)| ≤ F := by
-    rw [abs_mul]
-    calc _ ≤ 1 * F := _root_.mul_le_mul hw1 heU2 (abs_nonneg _) (by norm_num)
-      _ = F := one_mul _
-  have hsp : (((w * u2) / 1000000000000 : ℕ) : ℝ) / 1000000000000 - W * U2 =
-      ((((w * u2) / 1000000000000 : ℕ) : ℝ) / 1000000000000 -
-        ((w : ℝ) / 1000000000000) * ((u2 : ℝ) / 1000000000000)) +
-      (((w : ℝ) / 1000000000000 - W) * U2 +
-        ((w : ℝ) / 1000000000000) * ((u2 : ℝ) / 1000000000000 - U2)) := by ring
-  rw [hsp]
-  have h1 := abs_add_le (((w * u2) / 1000000000000 : ℕ) / 1000000000000 -
-    (w : ℝ) / 1000000000000 * ((u2 : ℝ) / 1000000000000))
-    (((w : ℝ) / 1000000000000 - W) * U2 +
-      (w : ℝ) / 1000000000000 * ((u2 : ℝ) / 1000000000000 - U2))
-  have h2 := abs_add_le (((w : ℝ) / 1000000000000 - W) * U2)
-    ((w : ℝ) / 1000000000000 * ((u2 : ℝ) / 1000000000000 - U2))
-  linarith
+  refine ⟨PaperLib.NumberTheory.ExplicitPrimeAbundancy.mulDivScaled_le hw hu2, ?_⟩
+  have hbd := PaperLib.NumberTheory.ExplicitPrimeAbundancy.mulDivScaled_err
+    (S := 1000000000000) (by norm_num) (a := u2) (b := w) (x := U2) (y := W)
+    (ea := F * 1000000000000) (eb := E * 1000000000000)
+    (by rwa [Nat.cast_ofNat, mul_div_cancel_right₀ _ (by norm_num : (1000000000000 : ℝ) ≠ 0)])
+    (by rwa [Nat.cast_ofNat, mul_div_cancel_right₀ _ (by norm_num : (1000000000000 : ℝ) ≠ 0)])
+    hU2_0 hU2_1 (by rw [Nat.cast_ofNat, div_le_one (by norm_num)]; exact_mod_cast hw)
+  rw [Nat.mul_comm u2 w, mul_comm U2 W, Nat.cast_ofNat] at hbd
+  exact hbd.trans_eq (by ring)
 
 private lemma ms_div_odd {w d : ℕ} {W E : ℝ} (hd : 0 < d)
     (heW : |(w : ℝ) / 1000000000000 - W| ≤ E) :
     |((w / d : ℕ) : ℝ) / 1000000000000 - W / (d : ℝ)| ≤ E / (d : ℝ) + 1 / 1000000000000 := by
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
-  have h1 := abs_natDiv_scale_le (a := w) hd (by norm_num : (0 : ℝ) < 1000000000000)
-  have h1' : |((w / d : ℕ) : ℝ) / 1000000000000 - ((w : ℝ) / 1000000000000) / (d : ℝ)| ≤
-      1 / 1000000000000 := by
-    have hrew : ((w : ℝ) / (d : ℝ)) / 1000000000000 = ((w : ℝ) / 1000000000000) / (d : ℝ) := by ring
-    rwa [hrew] at h1
-  have h2 : |((w : ℝ) / 1000000000000) / (d : ℝ) - W / (d : ℝ)| ≤ E / (d : ℝ) := by
-    rw [← sub_div, abs_div, abs_of_pos hd_pos]
-    exact div_le_div_of_nonneg_right heW hd_pos.le
-  have hsp : ((w / d : ℕ) : ℝ) / 1000000000000 - W / (d : ℝ) =
-      (((w / d : ℕ) : ℝ) / 1000000000000 - ((w : ℝ) / 1000000000000) / (d : ℝ)) +
-      (((w : ℝ) / 1000000000000) / (d : ℝ) - W / (d : ℝ)) := by ring
-  rw [hsp]; exact (abs_add_le _ _).trans (by linarith)
+  have hbd := PaperLib.NumberTheory.ExplicitPrimeAbundancy.divConstScaled_err
+    (S := 1000000000000) (by norm_num) (a := w) (v := W) (ev := E * 1000000000000) hd
+    (by rwa [Nat.cast_ofNat, mul_div_cancel_right₀ _ (by norm_num : (1000000000000 : ℝ) ≠ 0)])
+  rw [Nat.cast_ofNat] at hbd
+  exact hbd.trans_eq (by field_simp)
 
 private lemma atanh2Ms_sound {u : ℕ} {U : ℝ} (hu : u ≤ 1000000000000)
     (hU0 : 0 ≤ U) (hU_le : U ≤ 1 / 5) (heU : |(u : ℝ) / 1000000000000 - U| ≤ 1 / 1000000000000) :
@@ -337,8 +264,8 @@ private lemma atanh2Ms_sound {u : ℕ} {U : ℝ} (hu : u ≤ 1000000000000)
     refine (mul_le_mul_of_nonneg_left (hsum7 _ _ _ _ _ _ _) (by norm_num)).trans ?_
     norm_num at hd3 hd5 hd7 hd9 hd11 hd13
     linarith
-  have htay := abs_log_one_add_div_one_sub_sub_sum_le (u := U)
-    (by rw [abs_of_nonneg hU0]; linarith) 7
+  have htay := PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_log_one_add_div_one_sub_sub_sum_le
+    (u := U) (by rw [abs_of_nonneg hU0]; linarith) 7
   have htay_num : 2 * |U| ^ (2 * 7 + 1) / (1 - |U|) ≤ 100 / 1000000000000 := by
     rw [abs_of_nonneg hU0]
     have hpow : U ^ 15 ≤ (1 / 5 : ℝ) ^ 15 := pow_le_pow_left₀ hU0 hU_le 15
@@ -554,27 +481,6 @@ theorem expNegFix_le_scale (x : ℕ) : expNegFix x ≤ 1000000000 := by
   dsimp [expNegFix]
   exact (Nat.div_le_self _ _).trans (Nat.sub_le _ _)
 
-private lemma exp_neg_lip {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    |Real.exp (-a) - Real.exp (-b)| ≤ |a - b| := by
-  have hone : ∀ u v : ℝ, 0 ≤ u → u ≤ v → Real.exp (-u) - Real.exp (-v) ≤ v - u := by
-    intro u v hu huv
-    have h1 : 1 - (v - u) ≤ Real.exp (-(v - u)) := by
-      have := Real.add_one_le_exp (-(v - u)); linarith
-    have h2 : Real.exp (-v) = Real.exp (-u) * Real.exp (-(v - u)) := by
-      rw [← Real.exp_add]; congr 1; ring
-    rw [h2]
-    have heu : Real.exp (-u) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    nlinarith [Real.exp_pos (-u)]
-  rcases le_total a b with hab | hba
-  · have hpos : 0 ≤ Real.exp (-a) - Real.exp (-b) :=
-      sub_nonneg.mpr (Real.exp_le_exp.mpr (by linarith))
-    rw [abs_of_nonneg hpos, abs_of_nonpos (by linarith)]
-    linarith [hone a b ha hab]
-  · have hneg : Real.exp (-a) - Real.exp (-b) ≤ 0 :=
-      sub_nonpos.mpr (Real.exp_le_exp.mpr (by linarith))
-    rw [abs_of_nonpos hneg, abs_of_nonneg (by linarith)]
-    linarith [hone b a hb hba]
-
 private lemma exp_neg_horner_step {r e d : ℕ} {E err : ℝ}
     (hd : 0 < d) (hr : r ≤ 693147181) (he : e ≤ 1000000000)
     (herr : |(e : ℝ) / 1000000000 - E| ≤ err) :
@@ -582,55 +488,13 @@ private lemma exp_neg_horner_step {r e d : ℕ} {E err : ℝ}
     |((1000000000 - ((r * e) / 1000000000) / d : ℕ) : ℝ) / 1000000000 -
         (1 - ((r : ℝ) / 1000000000) * E / (d : ℝ))| ≤
       (err + 1 / 1000000000) / (d : ℝ) + 1 / 1000000000 := by
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
-  have hre_le : (r * e) / 1000000000 ≤ 1000000000 := by
-    rw [Nat.div_le_iff_le_mul_add_pred (by omega)]; nlinarith
-  have hdiv_le : ((r * e) / 1000000000) / d ≤ 1000000000 := (Nat.div_le_self _ _).trans hre_le
-  refine ⟨Nat.sub_le _ _, ?_⟩
-  have hu_eq : ((1000000000 - ((r * e) / 1000000000) / d : ℕ) : ℝ) / 1000000000 =
-      1 - ((((r * e) / 1000000000) / d : ℕ) : ℝ) / 1000000000 := by
-    rw [Nat.cast_sub hdiv_le, sub_div]; norm_num
-  rw [hu_eq]
-  have h1 : |((((r * e) / 1000000000) / d : ℕ) : ℝ) / 1000000000 -
-      ((((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000) / (d : ℝ)| ≤ 1 / 1000000000 := by
-    have := abs_natDiv_scale_le (a := (r * e) / 1000000000) hd (by norm_num : (0 : ℝ) < 1000000000)
-    have hrew : ((((r * e) / 1000000000 : ℕ) : ℝ) / (d : ℝ)) / 1000000000 =
-        ((((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000) / (d : ℝ) := by ring
-    rwa [hrew] at this
-  have h2 : |(((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000 -
-      ((r : ℝ) / 1000000000) * ((e : ℝ) / 1000000000)| ≤ 1 / 1000000000 := by
-    have := abs_natDiv_scale_le (a := r * e) (b := 1000000000) (by omega)
-      (by norm_num : (0 : ℝ) < 1000000000)
-    have hrew : ((r * e : ℕ) : ℝ) / (1000000000 : ℕ) / 1000000000 =
-        ((r : ℝ) / 1000000000) * ((e : ℝ) / 1000000000) := by push_cast; ring
-    rwa [hrew] at this
-  have hR1 : (r : ℝ) / 1000000000 ≤ 1 := by
-    rw [div_le_one (by norm_num)]; exact_mod_cast (by omega : r ≤ 1000000000)
-  have h3 : |((r : ℝ) / 1000000000) * ((e : ℝ) / 1000000000) -
-      ((r : ℝ) / 1000000000) * E| ≤ err := by
-    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
-    calc ((r : ℝ) / 1000000000) * |(e : ℝ) / 1000000000 - E| ≤ 1 * err :=
-          _root_.mul_le_mul hR1 herr (abs_nonneg _) (by norm_num)
-      _ = err := one_mul _
-  have h23 : |(((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000 - ((r : ℝ) / 1000000000) * E| ≤
-      err + 1 / 1000000000 := by
-    have hsp : (((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000 - ((r : ℝ) / 1000000000) * E =
-        ((((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000 -
-          ((r : ℝ) / 1000000000) * ((e : ℝ) / 1000000000)) +
-        (((r : ℝ) / 1000000000) * ((e : ℝ) / 1000000000) - ((r : ℝ) / 1000000000) * E) := by ring
-    rw [hsp]; exact (abs_add_le _ _).trans (by linarith)
-  have h23d : |((((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000) / (d : ℝ) -
-      ((r : ℝ) / 1000000000) * E / (d : ℝ)| ≤ (err + 1 / 1000000000) / (d : ℝ) := by
-    rw [← sub_div, abs_div, abs_of_pos hd_pos]
-    exact div_le_div_of_nonneg_right h23 hd_pos.le
-  have hrew : (1 - ((((r * e) / 1000000000) / d : ℕ) : ℝ) / 1000000000) -
-      (1 - ((r : ℝ) / 1000000000) * E / (d : ℝ)) =
-      -(((((r * e) / 1000000000) / d : ℕ) : ℝ) / 1000000000 -
-          ((((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000) / (d : ℝ) +
-        (((((r * e) / 1000000000 : ℕ) : ℝ) / 1000000000) / (d : ℝ) -
-          ((r : ℝ) / 1000000000) * E / (d : ℝ))) := by ring
-  rw [hrew, abs_neg]
-  exact (abs_add_le _ _).trans (by linarith)
+  have hrS : r ≤ 1000000000 := hr.trans (by norm_num)
+  have heY : |(r : ℝ) / (1000000000 : ℕ) - (r : ℝ) / 1000000000| ≤
+      (0 : ℝ) / (1000000000 : ℕ) := by simp
+  have h := PaperLib.NumberTheory.ExplicitPrimeAbundancy.hornerNegStep_err
+    (S := 1000000000) (by norm_num) hd hrS he (by positivity)
+    ((div_le_one (by norm_num)).mpr (by exact_mod_cast hrS)) heY herr
+  simpa only [Nat.cast_ofNat, zero_add] using h
 
 /-- Soundness of `expNegFix` for `0 ≤ x / 10^9 ≤ 20`. -/
 theorem expNegFix_sound {x : ℕ} (hx : x ≤ 20000000000) :
@@ -747,7 +611,8 @@ theorem expNegFix_sound {x : ℕ} (hx : x ≤ 20000000000) :
     rw [neg_add, Real.exp_add, hk2, div_eq_mul_inv, mul_comm]
   have hshift : |Real.exp (-((k : ℝ) * Real.log 2 + R)) - Real.exp (-((x : ℝ) / 1000000000))| ≤
       30 / 1000000000 := by
-    refine (exp_neg_lip (by positivity) (by positivity)).trans ?_
+    refine (PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_exp_neg_sub_exp_neg_le
+      (by positivity) (by positivity)).trans ?_
     have hx_r : (x : ℝ) / 1000000000 = (k : ℝ) * (693147181 / 1000000000) + R := by
       have hxr : (x : ℝ) = (k : ℝ) * 693147181 + (r : ℝ) := by
         have := congrArg (Nat.cast (R := ℝ)) hx_eq
@@ -773,7 +638,214 @@ theorem expNegFix_sound {x : ℕ} (hx : x ≤ 20000000000) :
     linarith [abs_add_le (a + b) c, abs_add_le a b]
   exact (htri3 _ _ _).trans (by linarith)
 
-/-! ### Soundness of `thetaFix` -/
+/-! ### Riemann–Siegel Phase and Soundness of `thetaFix` -/
+
+/-- The Riemann–Siegel phase function
+`ϑ(t) = Im(logGamma (1/4 + i t / 2)) - (t / 2) * log π`. -/
+@[expose] noncomputable def riemannSiegelTheta (t : ℝ) : ℝ :=
+  (TauCeti.logGamma ((1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I)).im - (t / 2) * Real.log Real.pi
+
+/-- Phase identity relating `riemannSiegelTheta` and `Complex.Gammaℝ` on the critical line. -/
+theorem exp_riemannSiegelTheta_mul_I (t : ℝ) :
+    Complex.exp ((riemannSiegelTheta t : ℂ) * I) =
+      Complex.Gammaℝ (1 / 2 + (t : ℂ) * I) / (‖Complex.Gammaℝ (1 / 2 + (t : ℂ) * I)‖ : ℂ) := by
+  set s : ℂ := 1 / 2 + (t : ℂ) * I
+  set z : ℂ := (1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I
+  have hs2 : s / 2 = z := by
+    dsimp [s, z]
+    push_cast
+    ring
+  have hz_slit : z ∈ Complex.slitPlane :=
+    Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [z]))
+  have hGamma : Complex.Gamma (s / 2) = Complex.exp (TauCeti.logGamma z) := by
+    rw [hs2, TauCeti.exp_logGamma hz_slit]
+  have hpi : (Real.pi : ℂ) ^ (-s / 2) = Complex.exp ((Real.log Real.pi : ℂ) * (-s / 2)) := by
+    rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'),
+      ← Complex.ofReal_log Real.pi_pos.le]
+  set w : ℂ := (Real.log Real.pi : ℂ) * (-s / 2) + TauCeti.logGamma z
+  have hGR : Complex.Gammaℝ s = Complex.exp w := by
+    rw [Complex.Gammaℝ_def, hpi, hGamma, ← Complex.exp_add]
+  have hw_im : w.im = riemannSiegelTheta t := by
+    dsimp [w, riemannSiegelTheta, s, z]
+    simp only [add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero, neg_div, neg_im,
+      div_ofNat_im, one_div, inv_im, im_ofNat, neg_zero, zero_div, zero_add, I_im]
+    ring
+  rw [hGR, Complex.norm_exp, Complex.ofReal_exp, ← Complex.exp_sub]
+  congr 1
+  apply Complex.ext <;> simp [hw_im]
+
+private lemma sub_cube_div_three_le_arctan {u : ℝ} (hu : 0 ≤ u) :
+    u - u ^ 3 / 3 ≤ Real.arctan u := by
+  let f : ℝ → ℝ := fun x ↦ Real.arctan x - (x - x ^ 3 / 3)
+  have hderiv : ∀ x : ℝ, HasDerivAt f (x ^ 4 / (1 + x ^ 2)) x := fun x ↦ by
+    have h1 := Real.hasDerivAt_arctan x
+    have hp : HasDerivAt (fun y : ℝ ↦ y ^ 3 / 3) (x ^ 2) x :=
+      ((hasDerivAt_pow 3 x).div_const (3 : ℝ)).congr_deriv (by norm_num)
+    have h2 : HasDerivAt (fun y : ℝ ↦ y - y ^ 3 / 3) (1 - x ^ 2) x :=
+      (hasDerivAt_id x).sub hp
+    refine (h1.sub h2).congr_deriv ?_
+    have hpos : (1 : ℝ) + x ^ 2 ≠ 0 := by positivity
+    field_simp [hpos]
+    ring
+  have hmono : Monotone f :=
+    monotone_of_deriv_nonneg (fun x ↦ (hderiv x).differentiableAt) fun x ↦ by
+      rw [(hderiv x).deriv]
+      positivity
+  have h0 : f 0 ≤ f u := hmono hu
+  simp only [f, Real.arctan_zero] at h0
+  linarith
+
+/-- Explicit asymptotic bound for `riemannSiegelTheta t` when `t ≥ 10`. -/
+theorem abs_riemannSiegelTheta_sub_asymp_le {t : ℝ} (ht : 10 ≤ t) :
+    |riemannSiegelTheta t -
+      ((t / 2) * Real.log (t / (2 * Real.pi * Real.exp 1)) - Real.pi / 8 + 1 / (48 * t))| ≤
+      1 / (5 * t ^ 2) := by
+  have ht_pos : 0 < t := by linarith
+  set z : ℂ := (1 / 4 : ℂ) + ((t / 2 : ℝ) : ℂ) * I
+  have hz_re : z.re = 1 / 4 := by simp [z]
+  have hz_im : z.im = t / 2 := by simp [z]
+  have hz_re_pos : 0 < z.re := by linarith
+  have hz_norm_sq : ‖z‖ ^ 2 = (1 / 16 : ℝ) + t ^ 2 / 4 := by
+    rw [Complex.sq_norm, Complex.normSq_apply, hz_re, hz_im]
+    ring
+  have hz_norm_pos : 0 < ‖z‖ := by
+    have hsq : 0 < ‖z‖ ^ 2 := by linarith [sq_pos_of_pos ht_pos]
+    exact lt_of_le_of_ne (norm_nonneg z) (fun h ↦ by rw [← h] at hsq; norm_num at hsq)
+  have hst := (Complex.abs_im_le_norm _).trans (norm_logGamma_sub_asymp_le_of_re_pos hz_re_pos)
+  have hst_bd : 1 / (25 * ‖z‖ ^ 2) ≤ 4 / (25 * t ^ 2) := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith only [hz_norm_sq]
+  have hasymp_im :
+      ((z - 1 / 2) * Complex.log z - z + ((Real.log (2 * Real.pi) / 2 : ℝ) : ℂ) +
+        (12 * z)⁻¹).im =
+      (t / 2) * Real.log ‖z‖ - Complex.arg z / 4 - t / 2 - 2 * t / (3 * (4 * t ^ 2 + 1)) := by
+    have hinv_im : ((12 * z)⁻¹).im = -(2 * t) / (3 * (4 * t ^ 2 + 1)) := by
+      rw [Complex.inv_im, mul_im, re_ofNat, im_ofNat, zero_mul, add_zero, map_mul,
+        Complex.normSq_ofNat, ← Complex.sq_norm, hz_norm_sq, hz_im]
+      have hne : (4 : ℝ) * t ^ 2 + 1 ≠ 0 := by positivity
+      field_simp [hne]
+      ring
+    simp only [add_im, sub_im, mul_im, ofReal_im, add_zero, Complex.log_re, Complex.log_im,
+      one_div, inv_im, im_ofNat, neg_zero, zero_div, sub_zero, hz_im, hinv_im]
+    norm_num
+    rw [hz_re]
+    ring
+  have hst_im :
+      |(TauCeti.logGamma z).im -
+        ((t / 2) * Real.log ‖z‖ - Complex.arg z / 4 - t / 2 - 2 * t / (3 * (4 * t ^ 2 + 1)))| ≤
+      4 / (25 * t ^ 2) := by
+    rw [sub_im, hasymp_im] at hst
+    exact hst.trans hst_bd
+  have hlog_main :
+      Real.log (t / (2 * Real.pi * Real.exp 1)) = Real.log (t / 2) - Real.log Real.pi - 1 := by
+    have hrew : t / (2 * Real.pi * Real.exp 1) = (t / 2) / (Real.pi * Real.exp 1) := by ring
+    rw [hrew, Real.log_div (by positivity) (by positivity),
+      Real.log_mul Real.pi_pos.ne' (Real.exp_pos 1).ne', Real.log_exp]
+    ring
+  have hlog_piece :
+      |(t / 2) * (Real.log ‖z‖ - Real.log (t / 2)) - 1 / (16 * t)| ≤ 1 / (64 * t ^ 3) := by
+    set x : ℝ := 1 / (4 * t ^ 2)
+    have hx_pos : 0 < x := by positivity
+    have hsq_eq : ‖z‖ ^ 2 = (t / 2) ^ 2 * (1 + x) := by
+      rw [hz_norm_sq]
+      dsimp [x]
+      field_simp [ht_pos.ne']
+      ring
+    have hlog_diff : Real.log ‖z‖ - Real.log (t / 2) = Real.log (1 + x) / 2 := by
+      have h1 : Real.log (‖z‖ ^ 2) = 2 * Real.log ‖z‖ := by
+        rw [Real.log_pow]; norm_num
+      have h2 : Real.log ((t / 2) ^ 2 * (1 + x)) = 2 * Real.log (t / 2) + Real.log (1 + x) := by
+        rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]; norm_num
+      rw [hsq_eq, h2] at h1
+      linarith only [h1]
+    have hlog_hi : Real.log (1 + x) ≤ x := by
+      have h1 := Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + x)
+      linarith only [h1]
+    have hlog_lo : x - x ^ 2 ≤ Real.log (1 + x) := by
+      have h1 := Real.one_sub_inv_le_log_of_pos (by positivity : 0 < 1 + x)
+      have h2 : x - x ^ 2 ≤ 1 - (1 + x)⁻¹ := by
+        rw [sub_le_iff_le_add, show (1 - (1 + x)⁻¹ : ℝ) + x ^ 2 = 1 + x ^ 2 - (1 + x)⁻¹ by ring]
+        have hpos : 0 < 1 + x := by positivity
+        rw [le_sub_iff_add_le]
+        have h3 : (x + (1 + x)⁻¹) * (1 + x) ≤ (1 + x ^ 2) * (1 + x) := by
+          rw [add_mul, inv_mul_cancel₀ hpos.ne']
+          have hx3 : 0 ≤ x ^ 3 := pow_nonneg hx_pos.le 3
+          linarith only [hx3, show x * (1 + x) + 1 = 1 + x + x ^ 2 by ring,
+            show (1 + x ^ 2) * (1 + x) = 1 + x + x ^ 2 + x ^ 3 by ring]
+        exact le_of_mul_le_mul_right h3 hpos
+      linarith only [h1, h2]
+    rw [hlog_diff, show (t / 2) * (Real.log (1 + x) / 2) - 1 / (16 * t) =
+        (t / 4) * (Real.log (1 + x) - x) by dsimp [x]; field_simp [ht_pos.ne']; ring,
+      abs_mul, abs_of_pos (by positivity : 0 < t / 4)]
+    have habs : |Real.log (1 + x) - x| ≤ x ^ 2 := by
+      rw [abs_le]; constructor <;> linarith only [hlog_hi, hlog_lo]
+    calc (t / 4) * |Real.log (1 + x) - x|
+        ≤ (t / 4) * x ^ 2 := mul_le_mul_of_nonneg_left habs (by positivity)
+      _ = 1 / (64 * t ^ 3) := by dsimp [x]; field_simp [ht_pos.ne']; ring
+  have harg_piece : |Real.pi / 8 - Complex.arg z / 4 - 1 / (8 * t)| ≤ 1 / (32 * t ^ 3) := by
+    have habs_arg : |Complex.arg z| < Real.pi / 2 :=
+      Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz_re_pos)
+    have harg_eq : Complex.arg z = Real.arctan (2 * t) := by
+      have htan := Complex.tan_arg z
+      rw [hz_im, hz_re] at htan
+      have hdiv : (t / 2) / (1 / 4 : ℝ) = 2 * t := by ring
+      rw [hdiv] at htan
+      rw [← htan, Real.arctan_tan (abs_lt.mp habs_arg).1 (abs_lt.mp habs_arg).2]
+    have hsub_arg : Real.pi / 2 - Complex.arg z = Real.arctan (1 / (2 * t)) := by
+      rw [harg_eq, one_div, Real.arctan_inv_of_pos (by positivity : 0 < 2 * t)]
+    set u : ℝ := 1 / (2 * t)
+    have hu_pos : 0 < u := by positivity
+    have hat_hi : Real.arctan u ≤ u := Real.arctan_le_self hu_pos.le
+    have hat_lo : u - u ^ 3 / 3 ≤ Real.arctan u := sub_cube_div_three_le_arctan hu_pos.le
+    have hrew : Real.pi / 8 - Complex.arg z / 4 - 1 / (8 * t) =
+        (1 / 4 : ℝ) * (Real.arctan u - u) := by
+      have h1 : Real.pi / 8 - Complex.arg z / 4 = (1 / 4 : ℝ) * (Real.pi / 2 - Complex.arg z) := by
+        ring
+      rw [h1, hsub_arg]
+      dsimp [u]
+      ring
+    rw [hrew, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 4)]
+    have habs : |Real.arctan u - u| ≤ u ^ 3 := by
+      rw [abs_le]
+      have hu3 : 0 < u ^ 3 := pow_pos hu_pos 3
+      constructor <;> linarith only [hat_hi, hat_lo, hu3]
+    calc (1 / 4 : ℝ) * |Real.arctan u - u|
+        ≤ (1 / 4 : ℝ) * u ^ 3 := mul_le_mul_of_nonneg_left habs (by norm_num)
+      _ = 1 / (32 * t ^ 3) := by dsimp [u]; field_simp [ht_pos.ne']; ring
+  have hinv_piece : |1 / (6 * t) - 2 * t / (3 * (4 * t ^ 2 + 1))| ≤ 1 / (24 * t ^ 3) := by
+    have hne : (4 : ℝ) * t ^ 2 + 1 ≠ 0 := by positivity
+    have heq : 1 / (6 * t) - 2 * t / (3 * (4 * t ^ 2 + 1)) = 1 / (6 * t * (4 * t ^ 2 + 1)) := by
+      field_simp [ht_pos.ne', hne]
+      ring
+    rw [heq, abs_of_pos (by positivity)]
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith only [ht_pos, show 1 * (6 * t * (4 * t ^ 2 + 1)) = 24 * t ^ 3 + 6 * t by ring]
+  have hsp : riemannSiegelTheta t -
+      ((t / 2) * Real.log (t / (2 * Real.pi * Real.exp 1)) - Real.pi / 8 + 1 / (48 * t)) =
+      ((TauCeti.logGamma z).im -
+        ((t / 2) * Real.log ‖z‖ - Complex.arg z / 4 - t / 2 - 2 * t / (3 * (4 * t ^ 2 + 1)))) +
+      ((t / 2) * (Real.log ‖z‖ - Real.log (t / 2)) - 1 / (16 * t)) +
+      (Real.pi / 8 - Complex.arg z / 4 - 1 / (8 * t)) +
+      (1 / (6 * t) - 2 * t / (3 * (4 * t ^ 2 + 1))) := by
+    dsimp [riemannSiegelTheta, z]
+    rw [hlog_main]
+    ring
+  rw [hsp]
+  have htri4 : ∀ a b c d : ℝ, |a + b + c + d| ≤ |a| + |b| + |c| + |d| := fun a b c d ↦ by
+    linarith [abs_add_le (a + b + c) d, abs_add_le (a + b) c, abs_add_le a b]
+  have hsum_bd : 4 / (25 * t ^ 2) + 1 / (64 * t ^ 3) + 1 / (32 * t ^ 3) + 1 / (24 * t ^ 3) ≤
+      1 / (5 * t ^ 2) := by
+    have ht3 : 1 / (64 * t ^ 3) + 1 / (32 * t ^ 3) + 1 / (24 * t ^ 3) = 17 / (192 * t ^ 3) := by
+      field_simp [ht_pos.ne']; ring
+    rw [add_assoc, add_assoc, ← add_assoc (1 / (64 * t ^ 3)), ht3]
+    have hcmp : 17 / (192 * t ^ 3) ≤ 1 / (25 * t ^ 2) := by
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith only [ht, sq_pos_of_pos ht_pos]
+    have h4 : 4 / (25 * t ^ 2) + 1 / (25 * t ^ 2) = 1 / (5 * t ^ 2) := by
+      field_simp [ht_pos.ne']; ring
+    linarith only [hcmp, h4]
+  exact (htri4 _ _ _ _).trans
+    (by linarith only [hst_im, hlog_piece, harg_piece, hinv_piece, hsum_bd])
 
 /-- Soundness of `thetaFix m` as an approximation to `riemannSiegelTheta (m / 1000)`. -/
 theorem thetaFix_sound {m : ℕ} (hm_lo : 13500 ≤ m) (hm_hi : m ≤ 2003000) :
@@ -991,5 +1063,7 @@ theorem thetaFix_mag_le {m : ℕ} (hm_lo : 13500 ≤ m) (hm_hi : m ≤ 2003000) 
     cases b <;> simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) / 1000000000)]
   rw [hmag_eq, div_le_iff₀ (by norm_num)] at hfx_abs
   exact_mod_cast (by linarith : ((thetaFix m).2 : ℝ) ≤ 6000000000000)
+
+end
 
 end Nat.ExplicitPrimeAbundancy

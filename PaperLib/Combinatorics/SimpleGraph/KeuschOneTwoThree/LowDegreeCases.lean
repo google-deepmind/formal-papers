@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -64,7 +64,7 @@ private lemma isIndepSet_singleton (G : SimpleGraph V) (x : V) : G.IsIndepSet ({
 
 private lemma between_induce_reachable {G : SimpleGraph V} {W R₀ B₀ R B : Set V}
     (hRW : R₀ ⊆ R) (hBW : B₀ ⊆ B) {u v : W}
-    (h : ((G.between R₀ B₀).induce W).Reachable u v) : (G.between R B).Reachable u.1 v.1 :=
+    (h : ((G.between R₀ B₀).induce W).Reachable u v) : (G.between R B).Reachable u.val v.val :=
   h.map (⟨Subtype.val, fun hadj ↦ between_adj.mpr ⟨hadj.1, hadj.2.elim
     (fun h1 ↦ Or.inl ⟨hRW h1.1, hBW h1.2⟩) (fun h2 ↦ Or.inr ⟨hBW h2.1, hRW h2.2⟩)⟩⟩ :
       (G.between R₀ B₀).induce W →g G.between R B)
@@ -72,8 +72,8 @@ private lemma between_induce_reachable {G : SimpleGraph V} {W R₀ B₀ R B : Se
 private lemma between_induce_reachable_sub {G : SimpleGraph V} {W W' R₀ B₀ R B : Set V}
     (hW : W ⊆ W') (hRW : R₀ ⊆ R) (hBW : B₀ ⊆ B) {u v : W}
     (h : ((G.between R₀ B₀).induce W).Reachable u v) :
-    ((G.between R B).induce W').Reachable ⟨u.1, hW u.2⟩ ⟨v.1, hW v.2⟩ :=
-  h.map (⟨fun w ↦ ⟨w.1, hW w.2⟩, fun hadj ↦ between_adj.mpr ⟨hadj.1, hadj.2.elim
+    ((G.between R B).induce W').Reachable ⟨u.val, hW u.property⟩ ⟨v.val, hW v.property⟩ :=
+  h.map (⟨fun w ↦ ⟨w.val, hW w.property⟩, fun hadj ↦ between_adj.mpr ⟨hadj.1, hadj.2.elim
     (fun h1 ↦ Or.inl ⟨hRW h1.1, hBW h1.2⟩) (fun h2 ↦ Or.inr ⟨hBW h2.1, hRW h2.2⟩)⟩⟩ :
       (G.between R₀ B₀).induce W →g (G.between R B).induce W')
 
@@ -108,20 +108,20 @@ private lemma connected_induce_compl_of_neighborSet_eq_singleton {G : SimpleGrap
   refine @Connected.mk _ (G.induce V') (fun a b ↦ ?_) ⟨⟨y, hyx⟩⟩
   suffices hreach : ∀ u : V', (G.induce V').Reachable u ⟨y, hyx⟩ from
     (hreach a).trans (hreach b).symm
-  intro u; obtain ⟨q⟩ := hG u.1 y; let p := q.toPath
-  refine ⟨p.1.induce V' fun z hz hzx ↦ ?_⟩
+  intro u; obtain ⟨q⟩ := hG u.val y; let p := q.toPath
+  refine ⟨p.val.induce V' fun z hz hzx ↦ ?_⟩
   rw [Walk.mem_support_iff_exists_getVert] at hz
   obtain ⟨i, hi_eq, _⟩ := hz; rw [Set.mem_singleton_iff.mp hzx] at hi_eq
-  have hi0 : i ≠ 0 := fun h0 ↦ u.2 (by rw [← p.1.getVert_zero, ← h0]; exact hi_eq)
-  have hil : i ≠ p.1.length := fun hl ↦ hyx (by rw [← p.1.getVert_length, ← hl]; exact hi_eq)
-  have hadj1 : p.1.getVert (i - 1) ∈ G.neighborSet x := by
-    have h := p.1.adj_getVert_succ (by omega : i - 1 < p.1.length)
+  have hi0 : i ≠ 0 := fun h0 ↦ u.property (by rw [← p.val.getVert_zero, ← h0]; exact hi_eq)
+  have hil : i ≠ p.val.length := fun hl ↦ hyx (by rw [← p.val.getVert_length, ← hl]; exact hi_eq)
+  have hadj1 : p.val.getVert (i - 1) ∈ G.neighborSet x := by
+    have h := p.val.adj_getVert_succ (by omega : i - 1 < p.val.length)
     rw [show i - 1 + 1 = i from by omega, hi_eq] at h; exact h.symm
-  have hadj2 : p.1.getVert (i + 1) ∈ G.neighborSet x := by
-    have h := p.1.adj_getVert_succ (by omega : i < p.1.length); rwa [hi_eq] at h
+  have hadj2 : p.val.getVert (i + 1) ∈ G.neighborSet x := by
+    have h := p.val.adj_getVert_succ (by omega : i < p.val.length); rwa [hi_eq] at h
   rw [hxN, Set.mem_singleton_iff] at hadj1 hadj2
-  have hinj := p.2.getVert_injOn (by simp; omega : i - 1 ∈ Set.Iic p.1.length)
-    (by simp; omega : i + 1 ∈ Set.Iic p.1.length) (hadj1.trans hadj2.symm)
+  have hinj := p.property.getVert_injOn (by simp; omega : i - 1 ∈ Set.Iic p.val.length)
+    (by simp; omega : i + 1 ∈ Set.Iic p.val.length) (hadj1.trans hadj2.symm)
   omega
 
 private lemma exists_other_neighbor_of_ncard_eq_two {G : SimpleGraph V} {x y : V}
@@ -202,8 +202,8 @@ private lemma auxGraph_inducedWeight_some [Finite V] [DecidableEq V] {G : Simple
   classical
   let Gtilde := auxGraph G W z; let G'' := G.induce W; let h := auxSomeHom G W z
   let ew : Gtilde.edgeSet := ⟨s(none, some z), Gtilde.mem_edgeSet.mpr rfl⟩
-  let S := (Set.toFinite {e : Gtilde.edgeSet | e.1 ∈ Gtilde.incidenceSet (some v)}).toFinset
-  let S₀ := (Set.toFinite {e : G''.edgeSet | e.1 ∈ G''.incidenceSet v}).toFinset
+  let S := (Set.toFinite {e : Gtilde.edgeSet | e.val ∈ Gtilde.incidenceSet (some v)}).toFinset
+  let S₀ := (Set.toFinite {e : G''.edgeSet | e.val ∈ G''.incidenceSet v}).toFinset
   have hew_not : ew ∉ S₀.image h.mapEdgeSet := fun hmem ↦ by
     obtain ⟨⟨e₁, _⟩, _, heq⟩ := Finset.mem_image.mp hmem
     induction e₁ using Sym2.ind with
@@ -214,13 +214,14 @@ private lemma auxGraph_inducedWeight_some [Finite V] [DecidableEq V] {G : Simple
   have hS : S = if v = z then insert ew (S₀.image h.mapEdgeSet) else S₀.image h.mapEdgeSet := by
     ext e; simp only [S, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     have hmem_img : e ∈ S₀.image h.mapEdgeSet ↔
-        e.1 ∈ Gtilde.incidenceSet (some v) ∧ e ≠ ew := by
+        e.val ∈ Gtilde.incidenceSet (some v) ∧ e ≠ ew := by
       simp only [Finset.mem_image, S₀, Set.Finite.mem_toFinset]
-      refine ⟨fun ⟨e', he', heq⟩ ↦ ⟨heq ▸ ⟨(h.mapEdgeSet e').2, Sym2.mem_map.mpr ⟨v, he'.2, rfl⟩⟩,
+      refine ⟨fun ⟨e', he', heq⟩ ↦ ⟨heq ▸ ⟨(h.mapEdgeSet e').property, Sym2.mem_map.mpr ⟨v, he'.2,
+          rfl⟩⟩,
           fun hew ↦ hew_not (Finset.mem_image.mpr ⟨e', by simpa [S₀] using he', heq.trans hew⟩)⟩,
         fun ⟨he, hne⟩ ↦ ?_⟩
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-      have hadj : Gtilde.Adj (some v) w := Gtilde.mem_edgeSet.mp (hw ▸ e.2)
+      have hadj : Gtilde.Adj (some v) w := Gtilde.mem_edgeSet.mp (hw ▸ e.property)
       cases w with
       | none =>
         have hvz : v = z := hadj
@@ -228,7 +229,7 @@ private lemma auxGraph_inducedWeight_some [Finite V] [DecidableEq V] {G : Simple
       | some u =>
         exact ⟨⟨s(v, u), G''.mem_edgeSet.mpr hadj⟩, ⟨G''.mem_edgeSet.mpr hadj,
           Sym2.mem_mk_left v u⟩, Subtype.ext (by
-            change Sym2.map Option.some s(v, u) = e.1; rw [Sym2.map_mk, ← hw])⟩
+            change Sym2.map Option.some s(v, u) = e.val; rw [Sym2.map_mk, ← hw])⟩
     by_cases hv : v = z <;> simp only [hv, ↓reduceIte, Finset.mem_insert]
     · subst hv; rw [hmem_img]
       refine ⟨fun he ↦ if hne : e = ew then Or.inl hne else Or.inr ⟨he, hne⟩, fun h1 ↦ ?_⟩
@@ -237,7 +238,7 @@ private lemma auxGraph_inducedWeight_some [Finite V] [DecidableEq V] {G : Simple
       · exact he
     · rw [hmem_img]; refine ⟨fun he ↦ ⟨he, fun heq ↦ ?_⟩, And.left⟩
       have hmem : (some v : Option W) ∈ s(none, some z) := by
-        change (some v : Option W) ∈ ew.1; rw [← heq]; exact he.2
+        change (some v : Option W) ∈ ew.val; rw [← heq]; exact he.2
       rcases Sym2.mem_iff.mp hmem with h1 | h1
       · exact Option.some_ne_none _ h1
       · exact hv (Option.some.inj h1)
@@ -248,7 +249,7 @@ private lemma auxGraph_inducedWeight_some [Finite V] [DecidableEq V] {G : Simple
       Hom.mapEdgeSet.injective h (fun _ _ he ↦ Option.some.inj he) heq), inducedWeight_def]
     refine Finset.sum_congr ?_ fun _ _ ↦ rfl
     ext e; simp [S₀]
-  have hS_eq : (Set.toFinite {e : Gtilde.edgeSet | e.1 ∈ Gtilde.incidenceSet (some v)}).toFinset =
+  have hS_eq : (Set.toFinite {e : Gtilde.edgeSet | e.val ∈ Gtilde.incidenceSet (some v)}).toFinset =
       S := by
     ext e; simp [S]
   rw [inducedWeight_def, hS_eq]; change ∑ e ∈ S, f e = _; rw [hS]
@@ -282,10 +283,10 @@ private lemma disjoint_edgeSet_spanningCoe_pairAdjGraph (G : SimpleGraph V) (x y
     rw [mem_edgeSet, map_adj] at h1; rw [mem_edgeSet] at h2
     obtain ⟨u', v', _, hu', hv'⟩ := h1; simp only [Function.Embedding.coe_subtype] at hu' hv'
     rcases h2.2 with rfl | rfl | rfl | rfl
-    · exact u'.2 (by rw [hu']; simp)
-    · exact u'.2 (by rw [hu']; simp)
-    · exact v'.2 (by rw [hv']; simp)
-    · exact v'.2 (by rw [hv']; simp)
+    · exact u'.property (by rw [hu']; simp)
+    · exact u'.property (by rw [hu']; simp)
+    · exact v'.property (by rw [hv']; simp)
+    · exact v'.property (by rw [hv']; simp)
 
 private lemma pairAdjGraph_inducedWeight [Finite V] [DecidableEq V] {G : SimpleGraph V}
     {x y z_x z_y : V} (hxy : G.Adj x y) (hzx : G.Adj x z_x) (hzy : G.Adj y z_y)
@@ -340,7 +341,7 @@ private lemma pairAdjGraph_inducedWeight [Finite V] [DecidableEq V] {G : SimpleG
     · exact hxy.ne h'
     · exact hzy_ne h'.symm
   let f : G₂.edgeSet → ℕ := ω
-  have hfilt : (Set.toFinite {e : G₂.edgeSet | e.1 ∈ G₂.incidenceSet v}).toFinset =
+  have hfilt : (Set.toFinite {e : G₂.edgeSet | e.val ∈ G₂.incidenceSet v}).toFinset =
       Finset.univ.filter (fun e : G₂.edgeSet ↦ v ∈ (e : Sym2 V)) := by
     ext e; simp [G₂.edge_mem_incidenceSet_iff]
   rw [inducedWeight_def, hfilt]
@@ -616,7 +617,7 @@ theorem exists_edgeWeighting_of_pair_deg_two {V : Type*} [Finite V] {G : SimpleG
       let S_zx : ℕ := G''.inducedWeight ω'' z_x'' + 1 + (if z_x = z_y then 2 else 0)
       let c_xy : ℕ := if S_zx = 2 then 3 else 1
       let ω₂ : G₂.EdgeLabeling ℕ := fun e ↦
-        if e.1 = s(x, z_x) then 1 else if e.1 = s(y, z_y) then 2 else c_xy
+        if e.val = s(x, z_x) then 1 else if e.val = s(y, z_y) then 2 else c_xy
       have hω₂_xz : ω₂ ⟨s(x, z_x), G₂.mem_edgeSet.mpr ⟨hzx, Or.inl rfl⟩⟩ = 1 := by simp [ω₂]
       have hω₂_yz : ω₂ ⟨s(y, z_y), G₂.mem_edgeSet.mpr ⟨hzy, Or.inr (Or.inl rfl)⟩⟩ = 2 := by
         have hne : s(y, z_y) ≠ s(x, z_x) := fun h ↦ by

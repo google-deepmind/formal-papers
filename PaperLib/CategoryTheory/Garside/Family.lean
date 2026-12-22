@@ -25,6 +25,11 @@ inequalities for presented categories `Quotient R`.
   `exists_rightCoprime_normal_div_freeGroupoid`
 * `ElemStep`, `ElemStepN`, `Quotient.functor_map_eq_iff_exists_elemStepN`,
   `HasQuadraticIsoperimetric`, `hasQuadraticIsoperimetric_iff_quiverPath`
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

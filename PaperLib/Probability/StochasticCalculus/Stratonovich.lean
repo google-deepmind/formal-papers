@@ -88,6 +88,11 @@ carriers:
   `ProbabilityTheory.IsBrownianReal.ae_tendsto_thetaItoSum_id`,
   `ProbabilityTheory.IsBrownianReal.tendstoInMeasure_thetaItoSum_id`.
 * `ProbabilityTheory.exists_gluedWiener_stratonovich_witness`.
+
+## References
+
+* Zander W. Blasingame, Chen Liu, *AdjointDEIS: Efficient Gradients for Diffusion Models*,
+  arXiv:2405.15020 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -2,7 +2,13 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Analysis.Normed.Interpolation.KFunctional
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+public import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+public import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 import TauCeti.Analysis.Normed.Module.Annihilator
 
@@ -35,6 +41,11 @@ identities), and prove Holmstedt's two-sided formulas for `(2, ⊤)` and `(1, 2)
 - `TauCeti.absDescSort_fin3_witness`, `TauCeti.seqKFunctional_one_top_fin3_witness`,
   `TauCeti.sSup_abs_dotProduct_seqKFunctional_fin3_witness`, `TauCeti.holmstedt_fin3_witness`:
   concrete non-vacuity and duality witnesses on `Fin 3 → ℝ`.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -662,7 +673,7 @@ theorem holmstedtTwoTopMin_equiv_seqKFunctional {m : ℕ} {t : ℝ} (ht : 0 ≤ 
       · exact (abs_of_nonneg hthr0).le
       · have hri : (r : ℕ) ≤ (i : ℕ) := le_of_not_gt hi
         have hai : a i ≤ thr := by
-          dsimp [thr]; rw [dite_eq_left (lt_of_le_of_lt hri i.2)]; exact ha (Fin.mk_le_mk.2 hri)
+          dsimp [thr]; rw [dite_eq_left (lt_of_le_of_lt hri i.isLt)]; exact ha (Fin.mk_le_mk.2 hri)
         rwa [abs_of_nonneg (ha0 i)]
     exact (seqKFunctional_le ht (b := b) (c := c) (by ext i; simp [b])).trans
       (add_le_add hb_le (mul_le_mul_of_nonneg_left hc_le ht))
@@ -695,7 +706,7 @@ private lemma card_filter_lt_eq {m k : ℕ} (hk : k ≤ m) :
       Finset.univ.map (Fin.castLEEmb hk) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+    exact ⟨fun hj ↦ ⟨⟨j, hj⟩, Fin.ext rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
   rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- **Holmstedt's two-sided formula for `(ℓ¹_m, ℓ²_m)` at parameter `√p`**: for `1 ≤ p` and
@@ -837,7 +848,7 @@ theorem seqKFunctional_one_two_equiv {m : ℕ} {p : ℝ} (hp : 1 ≤ p) (a : Fin
           _ = 3 * K := by ring
       · have hzero : ∑ i : Fin m, (if k ≤ (i : ℕ) then a' i ^ 2 else 0) = 0 :=
           Finset.sum_eq_zero fun i _ ↦ by
-            simp [show ¬ (k ≤ (i : ℕ)) from fun h ↦ hk_lt (lt_of_le_of_lt h i.2)]
+            simp [show ¬ (k ≤ (i : ℕ)) from fun h ↦ hk_lt (lt_of_le_of_lt h i.isLt)]
         rw [hzero, Real.sqrt_zero, mul_zero]; exact mul_nonneg (by norm_num) hK0
     calc holmstedtOneTwoExpr p a
         = (∑ i : Fin m, if (i : ℕ) < k then a' i else 0) +

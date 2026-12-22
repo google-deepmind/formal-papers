@@ -40,6 +40,11 @@ commutative $\mathbb{Q}$-algebras, and $\mathbb{C}$, under standard Lean axioms.
   `PowerSeries.derivative_bivarEulerianEGF`, `Complex.hasSum_bivarEulerian_div_factorial`,
   `Complex.hasSum_bivarEulerian_one_div_factorial`: $r$-shift equations, formal and complex
   bivariate exponential generating functions, and formal PDE.
+
+## References
+
+* Robert S. Maier, *Boson Operator Ordering Identities from Generalized Stirling and Eulerian
+  Numbers*, arXiv:2308.10332 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

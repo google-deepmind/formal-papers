@@ -84,6 +84,11 @@ handles both bounded and unbounded star-shaped sets without `Real.sSup` truncati
 - `Convex.isBoundedStarBody_closedBall_finTwo`, `Convex.isStarSetBody_slab_finTwo`,
   `Convex.not_isBoundedStarBody_slab_finTwo`, `Convex.not_isStarSetBody_empty`,
   `Convex.not_isStarSetBody_empty_finTwo`.
+
+## References
+
+* Trí Minh Lê, *Power-law asymptotics of fractional $L^p$ polar projection bodies*,
+  arXiv:2601.05153 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,7 +436,7 @@ structure IsStarSetBody (K : Set E) : Prop where
   /-- The origin `0` lies in `interior K`. -/
   zero_mem_interior : (0 : E) ∈ interior K
   /-- The real-valued ray gauge `u ↦ (erayGauge K u.1).toReal` is continuous on the unit sphere. -/
-  continuous_erayGauge : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge K u.1).toReal)
+  continuous_erayGauge : Continuous (fun u : sphere (0 : E) 1 ↦ (erayGauge K u.val).toReal)
 
 /-- A subset `K ⊆ E` is a bounded star body (`IsBoundedStarBody`) if it is an `IsStarSetBody`
 that is bounded in `E` (not necessarily closed). -/
@@ -470,17 +475,17 @@ theorem erayRadial_pos (hK : IsStarSetBody K) (x : E) : 0 < erayRadial K x :=
 
 /-- Continuity of `u ↦ erayGauge K u.1` into `ℝ≥0∞` on the unit sphere. -/
 theorem continuous_erayGauge_ennreal (hK : IsStarSetBody K) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ erayGauge K u.1) := by
-  have heq : (fun u : sphere (0 : E) 1 ↦ erayGauge K u.1) =
-      fun u : sphere (0 : E) 1 ↦ ENNReal.ofReal (erayGauge K u.1).toReal :=
-    funext fun u ↦ (ENNReal.ofReal_toReal (hK.erayGauge_ne_top u.1)).symm
+    Continuous (fun u : sphere (0 : E) 1 ↦ erayGauge K u.val) := by
+  have heq : (fun u : sphere (0 : E) 1 ↦ erayGauge K u.val) =
+      fun u : sphere (0 : E) 1 ↦ ENNReal.ofReal (erayGauge K u.val).toReal :=
+    funext fun u ↦ (ENNReal.ofReal_toReal (hK.erayGauge_ne_top u.val)).symm
   rw [heq]
   exact ENNReal.continuous_ofReal.comp hK.continuous_erayGauge
 
 /-- Continuity of `u ↦ erayRadial K u.1` into `ℝ≥0∞` on the unit sphere (valid for both bounded and
 unbounded star bodies). -/
 theorem continuous_erayRadial (hK : IsStarSetBody K) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ erayRadial K u.1) :=
+    Continuous (fun u : sphere (0 : E) 1 ↦ erayRadial K u.val) :=
   continuous_inv.comp hK.continuous_erayGauge_ennreal
 
 /-- Ambient continuity of `x ↦ (erayGauge K x).toReal` on the whole space `E`. -/
@@ -653,13 +658,13 @@ theorem image_continuousLinearEquiv (hK : IsStarSetBody K) (φ : E ≃L[ℝ] E) 
     have h0 : (0 : E) ∈ φ '' interior K := ⟨0, hK.zero_mem_interior, map_zero φ⟩
     exact (φ.toHomeomorph.image_interior K ▸ h0)
   continuous_erayGauge := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge (φ '' K) u.1).toReal) =
-        fun u : sphere (0 : E) 1 ↦ (erayGauge K (φ.symm u.1)).toReal := funext fun u ↦ by
+    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge (φ '' K) u.val).toReal) =
+        fun u : sphere (0 : E) 1 ↦ (erayGauge K (φ.symm u.val)).toReal := funext fun u ↦ by
       have himg : φ '' K = φ.toLinearEquiv '' K := rfl
       rw [himg, erayGauge_image_linearEquiv]
       rfl
     rw [heq]
-    exact hK.continuous_erayGauge_ambient.comp (φ.symm.continuous.comp continuous_subtype_val)
+    exact hK.continuous_erayGauge_ambient.comp (φ.symm.continuous.comp continuous_subtypeVal)
 
 /-- Invariance of `IsStarSetBody` under linear equivalences `φ : E ≃ₗ[ℝ] E` in finite dimensions. -/
 theorem image_linearEquiv [FiniteDimensional ℝ E] (hK : IsStarSetBody K) (φ : E ≃ₗ[ℝ] E) :
@@ -748,11 +753,11 @@ theorem IsStarSetBody.of_gauge {g : E → ℝ} (hg_cont : Continuous g) (hg_nonn
     change g 0 < 1
     linarith
   continuous_erayGauge := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge {x : E | g x ≤ 1} u.1).toReal) =
-        fun u : sphere (0 : E) 1 ↦ g u.1 :=
-      funext fun u ↦ toReal_erayGauge_setOf_le_one hg_nonneg hg_hom u.1
+    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge {x : E | g x ≤ 1} u.val).toReal) =
+        fun u : sphere (0 : E) 1 ↦ g u.val :=
+      funext fun u ↦ toReal_erayGauge_setOf_le_one hg_nonneg hg_hom u.val
     rw [heq]
-    exact hg_cont.comp continuous_subtype_val
+    exact hg_cont.comp continuous_subtypeVal
 
 /-- If `g : E → ℝ` is nonnegative and positively `s`-homogeneous (`0 < s`), then the extended ray
 gauge of `{x | g x ≤ 1}` equals `ENNReal.ofReal (g x ^ s⁻¹)`. -/
@@ -841,19 +846,19 @@ theorem erayRadial_ne_top (hK : IsBoundedStarBody K) {x : E} (hx : x ≠ 0) :
 
 /-- Continuity of `u ↦ (erayRadial K u.1).toReal` on the unit sphere for any `IsBoundedStarBody`. -/
 theorem continuous_toReal_erayRadial (hK : IsBoundedStarBody K) :
-    Continuous (fun u : sphere (0 : E) 1 ↦ (erayRadial K u.1).toReal) := by
-  have heq : (fun u : sphere (0 : E) 1 ↦ (erayRadial K u.1).toReal) =
-      fun u : sphere (0 : E) 1 ↦ ((erayGauge K u.1).toReal)⁻¹ :=
+    Continuous (fun u : sphere (0 : E) 1 ↦ (erayRadial K u.val).toReal) := by
+  have heq : (fun u : sphere (0 : E) 1 ↦ (erayRadial K u.val).toReal) =
+      fun u : sphere (0 : E) 1 ↦ ((erayGauge K u.val).toReal)⁻¹ :=
     funext fun u ↦ by rw [erayRadial_def, ENNReal.toReal_inv]
   rw [heq]
   exact hK.continuous_erayGauge.inv₀ fun u ↦
-    (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)).ne'
+    (hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)).ne'
 
 /-- In a proper normed space, a continuous, nonnegative, positively `1`-homogeneous function `g`
 that is strictly positive on the unit sphere defines an `IsBoundedStarBody {x | g x ≤ 1}`. -/
 theorem of_gauge_pos [ProperSpace E] {g : E → ℝ} (hg_cont : Continuous g)
     (hg_nonneg : ∀ x, 0 ≤ g x) (hg_hom : ∀ c : ℝ, 0 < c → ∀ x : E, g (c • x) = c * g x)
-    (hg_pos : ∀ u : sphere (0 : E) 1, 0 < g u.1) :
+    (hg_pos : ∀ u : sphere (0 : E) 1, 0 < g u.val) :
     IsBoundedStarBody {x : E | g x ≤ 1} where
   toIsStarSetBody := IsStarSetBody.of_gauge hg_cont hg_nonneg hg_hom
   isBounded := by
@@ -863,18 +868,18 @@ theorem of_gauge_pos [ProperSpace E] {g : E → ℝ} (hg_cont : Continuous g)
       have hne_univ : (univ : Set (sphere (0 : E) 1)).Nonempty :=
         let ⟨u, hu⟩ := hne; ⟨⟨u, hu⟩, trivial⟩
       obtain ⟨u₀, -, hu₀_min⟩ :=
-        isCompact_univ.exists_isMinOn hne_univ (hg_cont.comp continuous_subtype_val).continuousOn
-      have hm_pos : 0 < g u₀.1 := hg_pos u₀
-      refine (isBounded_closedBall (x := (0 : E)) (r := (g u₀.1)⁻¹)).subset fun x hx ↦
+        isCompact_univ.exists_isMinOn hne_univ (hg_cont.comp continuous_subtypeVal).continuousOn
+      have hm_pos : 0 < g u₀.val := hg_pos u₀
+      refine (isBounded_closedBall (x := (0 : E)) (r := (g u₀.val)⁻¹)).subset fun x hx ↦
         mem_closedBall_zero_iff.mpr ?_
       by_cases hx0 : x = 0
       · subst hx0; rw [norm_zero]; exact inv_nonneg.mpr hm_pos.le
       · have hnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
         have hu_mem : ‖x‖⁻¹ • x ∈ sphere (0 : E) 1 :=
           mem_sphere_zero_iff_norm.mpr (norm_unit_smul_eq_one hx0)
-        have hmin : g u₀.1 ≤ g (‖x‖⁻¹ • x) := hu₀_min (mem_univ ⟨‖x‖⁻¹ • x, hu_mem⟩)
-        have hgx : ‖x‖ * g u₀.1 ≤ 1 := by
-          calc ‖x‖ * g u₀.1
+        have hmin : g u₀.val ≤ g (‖x‖⁻¹ • x) := hu₀_min (mem_univ ⟨‖x‖⁻¹ • x, hu_mem⟩)
+        have hgx : ‖x‖ * g u₀.val ≤ 1 := by
+          calc ‖x‖ * g u₀.val
               ≤ ‖x‖ * g (‖x‖⁻¹ • x) := mul_le_mul_of_nonneg_left hmin hnorm_pos.le
             _ = g (‖x‖ • (‖x‖⁻¹ • x)) := (hg_hom ‖x‖ hnorm_pos _).symm
             _ = g x := by rw [norm_smul_unit hx0]
@@ -892,7 +897,7 @@ theorem of_gauge_pos [ProperSpace E] {g : E → ℝ} (hg_cont : Continuous g)
 theorem of_rpow_gauge [ProperSpace E] {g : E → ℝ} {s : ℝ} (hs : 0 < s) (hg_cont : Continuous g)
     (hg_nonneg : ∀ x, 0 ≤ g x)
     (hg_hom : ∀ c : ℝ, 0 < c → ∀ x : E, g (c • x) = c ^ s * g x)
-    (hg_pos : ∀ u : sphere (0 : E) 1, 0 < g u.1) :
+    (hg_pos : ∀ u : sphere (0 : E) 1, 0 < g u.val) :
     IsBoundedStarBody {x : E | g x ≤ 1} := by
   have hset : {y : E | g y ≤ 1} = {y : E | g y ^ s⁻¹ ≤ 1} := by
     ext y
@@ -943,10 +948,10 @@ theorem closure_isStarBody [ProperSpace E] (hK : IsBoundedStarBody K) :
       exact (mul_le_mul hb1 hx ENNReal.toReal_nonneg zero_le_one).trans_eq (mul_one _)
   zero_mem_interior := interior_mono subset_closure hK.zero_mem_interior
   continuous_radialFun := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ radialFun (closure K) u.1) =
-        fun u : sphere (0 : E) 1 ↦ (erayRadial K u.1).toReal := funext fun u ↦ by
+    have heq : (fun u : sphere (0 : E) 1 ↦ radialFun (closure K) u.val) =
+        fun u : sphere (0 : E) 1 ↦ (erayRadial K u.val).toReal := funext fun u ↦ by
       rw [← toReal_erayRadial_eq_radialFun hK.isBounded.isCompact_closure
-        (subset_closure hK.zero_mem) (ne_zero_of_mem_sphere u.2), hK.erayRadial_closure]
+        (subset_closure hK.zero_mem) (ne_zero_of_mem_sphere u.property), hK.erayRadial_closure]
     rw [heq]
     exact hK.continuous_toReal_erayRadial
 
@@ -959,15 +964,16 @@ theorem IsStarBody.toIsBoundedStarBody {K : Set E} (hK : IsStarBody K) :
   zero_mem_interior := hK.zero_mem_interior
   isBounded := hK.isBounded
   continuous_erayGauge := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge K u.1).toReal) =
-        fun u : sphere (0 : E) 1 ↦ (radialFun K u.1)⁻¹ := funext fun u ↦ by
-      have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-      have hrad : erayRadial K u.1 = ENNReal.ofReal (radialFun K u.1) :=
+    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge K u.val).toReal) =
+        fun u : sphere (0 : E) 1 ↦ (radialFun K u.val)⁻¹ := funext fun u ↦ by
+      have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+      have hrad : erayRadial K u.val = ENNReal.ofReal (radialFun K u.val) :=
         erayRadial_eq_ofReal_radialFun hK.isCompact hK.zero_mem hu
-      have hinv : erayGauge K u.1 = (erayRadial K u.1)⁻¹ := by rw [erayRadial_def, inv_inv]
-      rw [hinv, hrad, ENNReal.toReal_inv, ENNReal.toReal_ofReal (radialFun_nonneg K u.1)]
+      have hinv : erayGauge K u.val = (erayRadial K u.val)⁻¹ := by rw [erayRadial_def, inv_inv]
+      rw [hinv, hrad, ENNReal.toReal_inv, ENNReal.toReal_ofReal (radialFun_nonneg K u.val)]
     rw [heq]
-    exact hK.continuous_radialFun.inv₀ fun u ↦ (hK.radialFun_pos (ne_zero_of_mem_sphere u.2)).ne'
+    exact hK.continuous_radialFun.inv₀ fun u ↦ (hK.radialFun_pos
+        (ne_zero_of_mem_sphere u.property)).ne'
 
 /-- Every centered closed ball of positive radius is an `IsBoundedStarBody`. -/
 theorem isBoundedStarBody_closedBall {r : ℝ} (hr : 0 < r) :
@@ -976,9 +982,9 @@ theorem isBoundedStarBody_closedBall {r : ℝ} (hr : 0 < r) :
   zero_mem_interior := mem_interior_iff_mem_nhds.mpr (closedBall_mem_nhds 0 hr)
   isBounded := isBounded_closedBall
   continuous_erayGauge := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge (closedBall (0 : E) r) u.1).toReal) =
+    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge (closedBall (0 : E) r) u.val).toReal) =
         fun _ ↦ 1 / r := funext fun u ↦ by
-      rw [erayGauge_closedBall hr u.1, mem_sphere_zero_iff_norm.mp u.2,
+      rw [erayGauge_closedBall hr u.val, mem_sphere_zero_iff_norm.mp u.property,
         ENNReal.toReal_ofReal (div_nonneg zero_le_one hr.le)]
     rw [heq]
     exact continuous_const
@@ -990,9 +996,9 @@ theorem isBoundedStarBody_ball {r : ℝ} (hr : 0 < r) :
   zero_mem_interior := by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr
   isBounded := isBounded_ball
   continuous_erayGauge := by
-    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge (ball (0 : E) r) u.1).toReal) =
+    have heq : (fun u : sphere (0 : E) 1 ↦ (erayGauge (ball (0 : E) r) u.val).toReal) =
         fun _ ↦ 1 / r := funext fun u ↦ by
-      rw [erayGauge_ball hr u.1, mem_sphere_zero_iff_norm.mp u.2,
+      rw [erayGauge_ball hr u.val, mem_sphere_zero_iff_norm.mp u.property,
         ENNReal.toReal_ofReal (div_nonneg zero_le_one hr.le)]
     rw [heq]
     exact continuous_const
@@ -1040,11 +1046,11 @@ private lemma volume_frontier_eq_zero_of_isBoundedStarBody {K : Set E} (hK : IsB
       change ∫ x, (frontier K).indicator (fun _ ↦ (1 : ℝ)) x ∂(volume : Measure E) = 0
       rw [TauCeti.integral_eq_integral_toSphere_integral_Ioi _ hint]
       refine integral_eq_zero_of_ae (ae_of_all _ fun u ↦ ?_)
-      have hgu_pos : 0 < (erayGauge K u.1).toReal :=
-        hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.2)
-      set r₀ : ℝ := ((erayGauge K u.1).toReal)⁻¹
+      have hgu_pos : 0 < (erayGauge K u.val).toReal :=
+        hK.toReal_erayGauge_pos (ne_zero_of_mem_sphere u.property)
+      set r₀ : ℝ := ((erayGauge K u.val).toReal)⁻¹
       have hae : ∀ᵐ r ∂((volume : Measure ℝ).restrict (Ioi (0 : ℝ))),
-          r ^ (Module.finrank ℝ E - 1) • (frontier K).indicator (fun _ ↦ (1 : ℝ)) (r • u.1) =
+          r ^ (Module.finrank ℝ E - 1) • (frontier K).indicator (fun _ ↦ (1 : ℝ)) (r • u.val) =
             0 := by
         have hne : ∀ᵐ r ∂(volume : Measure ℝ), r ≠ r₀ := by
           simp only [ae_iff, not_not]
@@ -1055,10 +1061,10 @@ private lemma volume_frontier_eq_zero_of_isBoundedStarBody {K : Set E} (hK : IsB
         set r' : ℝ≥0 := ⟨r, hr_gt.le⟩
         have hr_nn : 0 < r' := hr_gt
         have hr_eq : (r' : ℝ) = r := rfl
-        have hnotmem : r • u.1 ∉ frontier K := by
+        have hnotmem : r • u.val ∉ frontier K := by
           rw [hK.frontier_eq_setOf_erayGauge_eq_one, mem_ofPred_eq]
-          have hsmul : (erayGauge K (r • u.1)).toReal = r * (erayGauge K u.1).toReal := by
-            rw [← hr_eq, erayGauge_smul_pos K hr_nn u.1, ENNReal.toReal_mul, ENNReal.coe_toReal]
+          have hsmul : (erayGauge K (r • u.val)).toReal = r * (erayGauge K u.val).toReal := by
+            rw [← hr_eq, erayGauge_smul_pos K hr_nn u.val, ENNReal.toReal_mul, ENNReal.coe_toReal]
           rw [hsmul]
           intro heq
           exact hr_ne (eq_inv_of_mul_eq_one_left heq)
@@ -1099,7 +1105,7 @@ space:
 `volume.real K = (finrank ℝ E)⁻¹ * ∫ u : sphere 0 1, (erayRadial K u.1).toReal ^ finrank ℝ E`. -/
 theorem volume_real_eq [Nontrivial E] (hK : IsBoundedStarBody K) :
     (volume : Measure E).real K = (Module.finrank ℝ E : ℝ)⁻¹ *
-      ∫ u : sphere (0 : E) 1, (erayRadial K u.1).toReal ^ Module.finrank ℝ E
+      ∫ u : sphere (0 : E) 1, (erayRadial K u.val).toReal ^ Module.finrank ℝ E
         ∂(volume : Measure E).toSphere := by
   set Q := closure K
   have hQ : IsStarBody Q := hK.closure_isStarBody
@@ -1116,21 +1122,21 @@ theorem volume_real_eq [Nontrivial E] (hK : IsBoundedStarBody K) :
   have hd : 0 < d := Module.finrank_pos
   have hd_sub : d - 1 + 1 = d := Nat.sub_add_cancel hd
   have hray (u : sphere (0 : E) 1) :
-      ∫ r in Ioi (0 : ℝ), r ^ (d - 1) • Q.indicator (fun _ ↦ (1 : ℝ)) (r • u.1) =
-        (d : ℝ)⁻¹ * (erayRadial K u.1).toReal ^ d := by
-    have hu : u.1 ≠ 0 := ne_zero_of_mem_sphere u.2
-    have hrad_eq : radialFun Q u.1 = (erayRadial K u.1).toReal := by
+      ∫ r in Ioi (0 : ℝ), r ^ (d - 1) • Q.indicator (fun _ ↦ (1 : ℝ)) (r • u.val) =
+        (d : ℝ)⁻¹ * (erayRadial K u.val).toReal ^ d := by
+    have hu : u.val ≠ 0 := ne_zero_of_mem_sphere u.property
+    have hrad_eq : radialFun Q u.val = (erayRadial K u.val).toReal := by
       rw [← toReal_erayRadial_eq_radialFun hQ.isCompact hQ.zero_mem hu, hK.erayRadial_closure]
     have hfun (r : ℝ) (hr : r ∈ Ioi (0 : ℝ)) :
-        r ^ (d - 1) • Q.indicator (fun _ ↦ (1 : ℝ)) (r • u.1) =
-          (Iic (radialFun Q u.1)).indicator (fun t : ℝ ↦ t ^ (d - 1)) r := by
+        r ^ (d - 1) • Q.indicator (fun _ ↦ (1 : ℝ)) (r • u.val) =
+          (Iic (radialFun Q u.val)).indicator (fun t : ℝ ↦ t ^ (d - 1)) r := by
       have hiff := smul_mem_iff_le_radialFun hQ.isCompact hQ.starConvex hQ.zero_mem hu hr.out.le
       rw [smul_eq_mul]
-      by_cases hm : r • u.1 ∈ Q
+      by_cases hm : r • u.val ∈ Q
       · rw [indicator_of_mem hm, indicator_of_mem (hiff.mp hm : r ∈ Iic _), mul_one]
       · rw [indicator_of_notMem hm, indicator_of_notMem (fun h ↦ hm (hiff.mpr h)), mul_zero]
     rw [setIntegral_congr_fun measurableSet_Ioi hfun, setIntegral_indicator measurableSet_Iic,
-      Ioi_inter_Iic, ← intervalIntegral.integral_of_le (radialFun_nonneg Q u.1),
+      Ioi_inter_Iic, ← intervalIntegral.integral_of_le (radialFun_nonneg Q u.val),
       integral_pow, hd_sub,
       show ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) by exact_mod_cast hd_sub,
       zero_pow hd.ne', sub_zero, div_eq_inv_mul, hrad_eq]

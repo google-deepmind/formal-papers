@@ -74,6 +74,11 @@ complex, and reaction index types `σ`, `κ`, `ρ`, and rate scalars `R`:
   `ODE.MassActionNetwork.nonneg_along_trajectory_of_hasDerivAt`.
 - `ODE.michaelisMentenNetwork`, `ODE.decayNetwork`, `ODE.selfLoopNetwork`,
   `ODE.duplicateComplexNetwork`.
+
+## References
+
+* Su Hyeong Lee, *Chemical Integration of ODEs using Idealized Abstract Solutions*,
+  arXiv:2301.09987 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

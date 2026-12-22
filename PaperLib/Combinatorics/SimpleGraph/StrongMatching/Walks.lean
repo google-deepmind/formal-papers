@@ -47,6 +47,11 @@ and `SimpleGraph.puncturedBallFinset`:
   `SimpleGraph.sum_reversibleWalkWeight_filter_eq_degree`,
   `SimpleGraph.card_walkTupleFinset_le`, `SimpleGraph.sum_degree_mul_simplePathCount_le`.
 - **Concrete witness**: `SimpleGraph.pathGraph_three_walk_witness`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Strong and Weighted Matchings in Inhomogenous Random Graphs*,
+  arXiv:2108.07650 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

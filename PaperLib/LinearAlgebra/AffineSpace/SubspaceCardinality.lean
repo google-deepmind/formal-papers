@@ -54,6 +54,11 @@ indexed coordinate spaces, bridging the zero-sum direction submodule to
   `AffineSubspace.instNontrivialSumEqZModThree`, `AffineSubspace.nontrivial_sumEq_zmod_three`,
   `AffineSubspace.zero_notMem_sumEq_zmod_three_one`: concrete realization and non-vacuity /
   non-tautology witnesses on `AffineSubspace.sumEq (ZMod 3) (Fin 3) 1`.
+
+## References
+
+* Xiang-dong Hou, *Some Algebraic Questions about the Reed-Muller Code*, arXiv:2209.00169 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,8 +78,8 @@ $p \in s$, `AffineSubspace.directionEquiv s hp` is the canonical translation bij
 direction submodule `s.direction` onto `s` sending $v$ to $v +ᵥ p$, with inverse sending $q \in s$
 to $q -ᵥ p$. -/
 def directionEquiv (s : AffineSubspace k P) {p : P} (hp : p ∈ s) : s.direction ≃ s where
-  toFun v := ⟨(v : V) +ᵥ p, vadd_mem_of_mem_direction v.2 hp⟩
-  invFun q := ⟨(q : P) -ᵥ p, vsub_mem_direction q.2 hp⟩
+  toFun v := ⟨(v : V) +ᵥ p, vadd_mem_of_mem_direction v.property hp⟩
+  invFun q := ⟨(q : P) -ᵥ p, vsub_mem_direction q.property hp⟩
   left_inv v := Subtype.ext (vadd_vsub (v : V) p)
   right_inv q := Subtype.ext (vsub_vadd (q : P) p)
 
@@ -82,8 +87,8 @@ def directionEquiv (s : AffineSubspace k P) {p : P} (hp : p ∈ s) : s.direction
 $v \mapsto v +ᵥ p$ with inverse $q \mapsto q -ᵥ p$. -/
 lemma directionEquiv_def (s : AffineSubspace k P) {p : P} (hp : p ∈ s) :
     s.directionEquiv hp =
-      { toFun := fun v ↦ ⟨(v : V) +ᵥ p, vadd_mem_of_mem_direction v.2 hp⟩
-        invFun := fun q ↦ ⟨(q : P) -ᵥ p, vsub_mem_direction q.2 hp⟩
+      { toFun := fun v ↦ ⟨(v : V) +ᵥ p, vadd_mem_of_mem_direction v.property hp⟩
+        invFun := fun q ↦ ⟨(q : P) -ᵥ p, vsub_mem_direction q.property hp⟩
         left_inv := fun v ↦ Subtype.ext (vadd_vsub (v : V) p)
         right_inv := fun q ↦ Subtype.ext (vsub_vadd (q : P) p) } :=
   rfl
@@ -301,9 +306,9 @@ lemma sum_dite_eq_self [DecidableEq I] (i₀ : I) (a : A) (g : {i : I // i ≠ i
   simp only [↓reduceDIte]
   have hsum :
       (∑ j : {i : I // i ≠ i₀},
-        (if h : j.1 = i₀ then a - ∑ k : {i : I // i ≠ i₀}, g k else g ⟨j.1, h⟩)) =
+        (if h : j.val = i₀ then a - ∑ k : {i : I // i ≠ i₀}, g k else g ⟨j.val, h⟩)) =
         ∑ j : {i : I // i ≠ i₀}, g j :=
-    Fintype.sum_congr _ _ fun j ↦ by simp [j.2]
+    Fintype.sum_congr _ _ fun j ↦ by simp [j.property]
   rw [hsum, sub_add_cancel]
 
 /-- For an additive commutative group $A$, a finite index type $I$ with decidable equality, a
@@ -313,7 +318,7 @@ coordinate-elimination bijection from `{f : I → A // ∑ i : I, f i = a}` onto
 $i_0$-coordinate as $a - \sum_{j \ne i_0} g(j)$. -/
 def sumEqEquivCompl [DecidableEq I] (i₀ : I) (a : A) :
     {f : I → A // ∑ i : I, f i = a} ≃ ({i : I // i ≠ i₀} → A) where
-  toFun f j := f.1 j.1
+  toFun f j := f.val j.val
   invFun g :=
     ⟨fun i ↦ if h : i = i₀ then a - ∑ j : {i : I // i ≠ i₀}, g j else g ⟨i, h⟩,
       sum_dite_eq_self i₀ a g⟩
@@ -322,17 +327,17 @@ def sumEqEquivCompl [DecidableEq I] (i₀ : I) (a : A) :
     by_cases hi : i = i₀
     · subst hi
       simp only [↓reduceDIte, sub_eq_iff_eq_add]
-      exact f.2.symm.trans (Fintype.sum_eq_add_sum_subtype_ne f.1 i)
+      exact f.property.symm.trans (Fintype.sum_eq_add_sum_subtype_ne f.val i)
     · simp [hi]
   right_inv g := by
     ext j
-    simp [j.2]
+    simp [j.property]
 
 /-- Definitional unfolding of `sumEqEquivCompl` via coordinate restriction away from $i_0$ and
 reconstruction of the $i_0$-coordinate as $a - \sum_{j \ne i_0} g(j)$. -/
 lemma sumEqEquivCompl_def [DecidableEq I] (i₀ : I) (a : A) :
     sumEqEquivCompl i₀ a =
-      { toFun := fun f j ↦ f.1 j.1
+      { toFun := fun f j ↦ f.val j.val
         invFun := fun g ↦
           ⟨fun i ↦ if h : i = i₀ then a - ∑ j : {i : I // i ≠ i₀}, g j else g ⟨i, h⟩,
             sum_dite_eq_self i₀ a g⟩
@@ -344,7 +349,7 @@ lemma sumEqEquivCompl_def [DecidableEq I] (i₀ : I) (a : A) :
 @[simp, grind =]
 lemma sumEqEquivCompl_apply [DecidableEq I] (i₀ : I) (a : A)
     (f : {f : I → A // ∑ i : I, f i = a}) (j : {i : I // i ≠ i₀}) :
-    sumEqEquivCompl i₀ a f j = f.1 j.1 :=
+    sumEqEquivCompl i₀ a f j = f.val j.val :=
   rfl
 
 /-- Evaluating the inverse of `sumEqEquivCompl` at $g$ and coordinate $i \in I$ gives
@@ -510,22 +515,23 @@ structure, a finite index type $I$ with decidable equality, and a distinguished 
 inverse reconstructing the $i_0$-coordinate as $-\sum_{j \ne i_0} g(j)$. -/
 def zeroSumLinearEquivCompl [DecidableEq I] (i₀ : I) :
     zeroSum R M I ≃ₗ[R] ({i : I // i ≠ i₀} → M) where
-  toFun v j := v.1 j.1
+  toFun v j := v.val j.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun g := ⟨(sumEqEquivCompl i₀ (0 : M)).symm g, ((sumEqEquivCompl i₀ (0 : M)).symm g).2⟩
+  invFun g := ⟨(sumEqEquivCompl i₀ (0 : M)).symm g, ((sumEqEquivCompl i₀ (0 : M)).symm g).property⟩
   left_inv v := by
     ext i
-    exact congr_fun (congr_arg Subtype.val ((sumEqEquivCompl i₀ (0 : M)).left_inv ⟨v.1, v.2⟩)) i
+    exact congr_fun (congr_arg Subtype.val ((sumEqEquivCompl i₀ (0 : M)).left_inv ⟨v.val,
+      v.property⟩)) i
   right_inv g := (sumEqEquivCompl i₀ (0 : M)).right_inv g
 
 /-- Definitional unfolding of `Submodule.zeroSumLinearEquivCompl` via restriction away from
 $i_0$ and inverse reconstruction via `sumEqEquivCompl`. -/
 lemma zeroSumLinearEquivCompl_def [DecidableEq I] (i₀ : I) :
     (zeroSumLinearEquivCompl R M i₀).toEquiv =
-      { toFun := fun v j ↦ v.1 j.1
+      { toFun := fun v j ↦ v.val j.val
         invFun := fun g ↦
-          ⟨(sumEqEquivCompl i₀ (0 : M)).symm g, ((sumEqEquivCompl i₀ (0 : M)).symm g).2⟩
+          ⟨(sumEqEquivCompl i₀ (0 : M)).symm g, ((sumEqEquivCompl i₀ (0 : M)).symm g).property⟩
         left_inv := (zeroSumLinearEquivCompl R M i₀).left_inv
         right_inv := (zeroSumLinearEquivCompl R M i₀).right_inv } :=
   rfl
@@ -534,7 +540,7 @@ lemma zeroSumLinearEquivCompl_def [DecidableEq I] (i₀ : I) :
 @[simp, grind =]
 lemma zeroSumLinearEquivCompl_apply [DecidableEq I] (i₀ : I)
     (v : zeroSum R M I) (j : {i : I // i ≠ i₀}) :
-    zeroSumLinearEquivCompl R M i₀ v j = v.1 j.1 :=
+    zeroSumLinearEquivCompl R M i₀ v j = v.val j.val :=
   rfl
 
 /-- Coercing the inverse of `Submodule.zeroSumLinearEquivCompl` to $I \to M$ agrees with the
@@ -665,7 +671,7 @@ $j \ne i_0$. -/
 @[simp, grind =]
 lemma directionSumEqLinearEquivCompl_apply [DecidableEq I] (i₀ : I) (a : R)
     (v : (sumEq R I a).direction) (j : {i : I // i ≠ i₀}) :
-    directionSumEqLinearEquivCompl i₀ a v j = v.1 j.1 :=
+    directionSumEqLinearEquivCompl i₀ a v j = v.val j.val :=
   rfl
 
 /-- Coercing the inverse of `AffineSubspace.directionSumEqLinearEquivCompl` to $I \to R$ agrees

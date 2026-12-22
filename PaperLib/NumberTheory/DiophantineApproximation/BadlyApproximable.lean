@@ -72,6 +72,11 @@ exact evaluation $c(\varphi) = 1 / \sqrt{5}$ at the golden ratio $\varphi = (1 +
 - `TauCeti.markovConstant_le_one_div_sqrt_five`, `TauCeti.markovConstant_goldenRatio`,
   `Real.finite_rat_abs_sub_goldenRatio_lt_of_sqrt_five_lt`: Hurwitz's sharp $1 / \sqrt{5}$ theorem
   and optimality at the golden ratio.
+
+## References
+
+* Boris Springborn, *The worst approximable rational numbers*, arXiv:2209.15542 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

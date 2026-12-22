@@ -33,8 +33,8 @@ coatom terminology accordingly, ultraspaces other than `⊥` are **atoms** (`IsA
 
 ## Main declarations
 
-- `TopologicalSpace.ultraspace`: the ultraspace topology attached to a basepoint `x : X` and an
-  ultrafilter `U : Ultrafilter X`, with open sets `{S : Set X | x ∈ S → S ∈ U}`.
+- `TopologicalSpace.ultraspace`: the ultraspace topology attached to a basepoint `x: X` and an
+  ultrafilter `U: Ultrafilter X`, with open sets `{S: Set X | x ∈ S → S ∈ U}`.
 - `TopologicalSpace.ultraspace_def`, `TopologicalSpace.isOpen_ultraspace_iff`,
   `TopologicalSpace.isClosed_ultraspace_iff`, `TopologicalSpace.isClosed_ultraspace_iff_mem_imp`,
   `TopologicalSpace.isOpen_singleton_ultraspace_of_ne`,
@@ -69,17 +69,17 @@ coatom terminology accordingly, ultraspaces other than `⊥` are **atoms** (`IsA
 - Literature: G. Fröhlich, *Das Halbordnungssystem der topologischen Räume auf einer Menge*,
   Math. Ann. **156** (1964), 79–95; A. K. Steiner, *The lattice of topologies: Structure and
   complementation*, Trans. Amer. Math. Soc. **122** (1966), 379–398, §1.1.
-- `\label{def:ultraspace-topology}`: `TopologicalSpace.ultraspace`,
+- `TopologicalSpace.ultraspace`,
   `TopologicalSpace.ultraspace_def`, `TopologicalSpace.IsFreeUltraspace`,
   `TopologicalSpace.isFreeUltraspace_def`, `TopologicalSpace.isFreeUltraspace_iff`.
-- `\label{prop:ultraspace-basic}`: `TopologicalSpace.isOpen_ultraspace_iff`,
+- `TopologicalSpace.isOpen_ultraspace_iff`,
   `TopologicalSpace.isClosed_ultraspace_iff`, `TopologicalSpace.isClosed_ultraspace_iff_mem_imp`,
   `TopologicalSpace.isOpen_singleton_ultraspace_of_ne`,
   `TopologicalSpace.isOpen_singleton_ultraspace_self_iff`,
   `TopologicalSpace.ultraspace_pure_self`, `TopologicalSpace.ultraspace_eq_bot_iff`,
   `TopologicalSpace.nhds_ultraspace_eq`, `TopologicalSpace.nhds_ultraspace_eq_pure_of_ne`,
   `TopologicalSpace.ultraspace_le_iff`.
-- `\label{prop:ultraspace-separation-atom}`:
+-
   `TopologicalSpace.eq_bot_or_eq_ultraspace_of_le`,
   `TopologicalSpace.bot_lt_ultraspace_of_ne_pure`,
   `TopologicalSpace.bot_lt_ultraspace_of_le_cofinite`,
@@ -91,10 +91,15 @@ coatom terminology accordingly, ultraspaces other than `⊥` are **atoms** (`IsA
   `TopologicalSpace.T2Space.of_isFreeUltraspace`,
   `TopologicalSpace.isFreeUltraspace_ultraspace_iff`,
   `TopologicalSpace.finite_not_isOpen_singleton_of_sSup_finite_isFreeUltraspace`.
-- `\label{thm:ultraspace-steiner-frohlich}`: `TopologicalSpace.eq_sSup_ultraspace`,
+- `TopologicalSpace.eq_sSup_ultraspace`,
   `TopologicalSpace.eq_sSup_isFreeUltraspace_of_t1Space`,
   `TopologicalSpace.t1Space_iff_eq_sSup_isFreeUltraspace`,
   `TopologicalSpace.nonempty_isFreeUltraspace_le_cofiniteTopology_nat`.
+
+## References
+
+* Jiri Adamek, Miroslav Husek, Jiri Rosicky, Walter Tholen, *Smallness in Topology*,
+  arXiv:2302.00050 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

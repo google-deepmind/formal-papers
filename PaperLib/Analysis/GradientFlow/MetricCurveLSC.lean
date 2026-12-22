@@ -46,6 +46,11 @@ framework on top of `TauCeti`:
 * `TauCeti.isStrongUpperGradient_of_global_slope_le`
 * `TauCeti.absolutelyContinuousOnInterval_of_edist_le_liminf`
 * `TauCeti.curveAction_le_liminf_of_edist_le_liminf`
+
+## References
+
+* Léonard Monsaingeon, Luca Tamanini, Dmitry Vorotnikov, *The dynamical Schr\"odinger problem in
+  abstract metric spaces*, arXiv:2012.12005 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -736,7 +741,8 @@ private lemma ennreal_le_liminf_add {α : Type*} (l : Filter α) (u v : α → �
   refine iSup_le fun a ↦ ?_
   rw [ENNReal.add_iSup]
   refine iSup_le fun b ↦ ?_
-  exact le_liminf_of_le (by isBoundedDefault) ((a.2.and b.2).mono fun _ h ↦ add_le_add h.1 h.2)
+  exact le_liminf_of_le (by isBoundedDefault)
+    ((a.property.and b.property).mono fun _ h ↦ add_le_add h.1 h.2)
 
 private lemma sum_liminf_le_liminf_sum {α : Type*} (l : Filter α) {ι : Type*} (s : Finset ι)
     (f : ι → α → ℝ≥0∞) :
@@ -939,7 +945,7 @@ theorem curveAction_two_le_liminf_witness :
     let c : ℝ≥0 := ⟨1 + ((n + 1 : ℕ) : ℝ)⁻¹, by positivity⟩
     have hlip : LipschitzWith c (fun t : ℝ ↦ (1 + ((n + 1 : ℕ) : ℝ)⁻¹) * t) :=
       LipschitzWith.of_dist_le_mul fun x y ↦ by
-        rw [Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg c.2]
+        rw [Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg c.val_nonneg]
         rfl
     exact hlip.lipschitzOnWith.absolutelyContinuousOnInterval
   · have hlim : Tendsto (fun n : ℕ ↦

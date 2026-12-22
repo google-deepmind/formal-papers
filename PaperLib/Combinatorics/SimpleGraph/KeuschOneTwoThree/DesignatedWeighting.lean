@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -144,10 +144,10 @@ private theorem exists_greedy_odd_coloring {n : ℕ} (G : SimpleGraph (Fin n)) [
       u < v ∧ G.Adj v u ∧ ((v ∈ S ∧ u ∈ S) ∨ (v ∈ T ∧ u ∈ T))
   let res : Fin n → ℤ := fun v ↦ if v ∈ S then 1 else 3
   have hprefix : ∀ m : ℕ, m ≤ n →
-      ∃ f : ∀ i : Fin n, i.1 < m → ℕ,
-        (∀ i (hi : i.1 < m), (f i hi : ℤ) ∈
+      ∃ f : ∀ i : Fin n, i.val < m → ℕ,
+        (∀ i (hi : i.val < m), (f i hi : ℤ) ∈
           admCandidates (h i + 2 * G.degree i) (samePrev i).card (res i)) ∧
-        (∀ i (hi : i.1 < m) j (hj : j.1 < m), G.Adj i j → f i hi ≠ f j hj) := by
+        (∀ i (hi : i.val < m) j (hj : j.val < m), G.Adj i j → f i hi ≠ f j hj) := by
     intro m; induction m with
     | zero =>
       intro _
@@ -164,7 +164,7 @@ private theorem exists_greedy_odd_coloring {n : ℕ} (G : SimpleGraph (Fin n)) [
       have hcard_cand : (admCandidates s k (res v)).card = k + 1 :=
         card_admCandidates s k ((hh v).add (even_two_mul (G.degree v))) hres_13
       let forb : Finset ℤ :=
-        (samePrev v).attach.image fun u ↦ (f u.1 (Finset.mem_filter.mp u.2).2.1 : ℤ)
+        (samePrev v).attach.image fun u ↦ (f u.val (Finset.mem_filter.mp u.property).2.1 : ℤ)
       have hforb_card : forb.card ≤ k := (Finset.card_image_le).trans (by simp [k])
       obtain ⟨c, hc_mem, hc_not_forb⟩ : ∃ c ∈ admCandidates s k (res v), c ∉ forb := by
         by_contra hnone; push Not at hnone
@@ -191,7 +191,7 @@ private theorem exists_greedy_odd_coloring {n : ℕ} (G : SimpleGraph (Fin n)) [
         (fun hd0 ↦ by simp [res, hiso v hd0]) hc_mem
       let cNat : ℕ := c.toNat
       have hcNat_cast : (cNat : ℤ) = c := Int.toNat_of_nonneg (by omega)
-      have hne_prev : ∀ u (hu : u.1 < m), G.Adj u v → f u hu ≠ cNat := fun u hu hadj heq ↦ by
+      have hne_prev : ∀ u (hu : u.val < m), G.Adj u v → f u hu ≠ cNat := fun u hu hadj heq ↦ by
         have hcast : (f u hu : ℤ) = c := by rw [← hcNat_cast, ← heq]
         have hu_mod := (mem_admCandidates_bounds (hf_adm u hu)).1
         have hc_mod := (mem_admCandidates_bounds hc_mem).1
@@ -210,15 +210,15 @@ private theorem exists_greedy_odd_coloring {n : ℕ} (G : SimpleGraph (Fin n)) [
             · simp [huS, Finset.disjoint_right.mp hmax.1.1 hvT]
             · exact absurd (Or.inr ⟨hvT, huT⟩) hsame
           exact hmod_ne ((hcast ▸ hu_mod).symm.trans hc_mod)
-      let f' : ∀ i : Fin n, i.1 < m + 1 → ℕ := fun i _ ↦
-        if hlt : i.1 < m then f i hlt else cNat
+      let f' : ∀ i : Fin n, i.val < m + 1 → ℕ := fun i _ ↦
+        if hlt : i.val < m then f i hlt else cNat
       refine ⟨f', fun i hi ↦ ?_, fun i hi j hj hadj ↦ ?_⟩
       · dsimp [f']; split_ifs with hlt
         · exact hf_adm i hlt
         · have hiv : i = v := Fin.ext (by dsimp [v]; omega)
           subst hiv; rwa [hcNat_cast]
       · dsimp [f']
-        by_cases hilt : i.1 < m <;> by_cases hjlt : j.1 < m
+        by_cases hilt : i.val < m <;> by_cases hjlt : j.val < m
         · simp only [hilt, hjlt, ↓reduceDIte]
           exact hf_adj i hilt j hjlt hadj
         · simp only [hilt, hjlt, ↓reduceDIte]
@@ -230,13 +230,13 @@ private theorem exists_greedy_odd_coloring {n : ℕ} (G : SimpleGraph (Fin n)) [
         · have hij : i = j := Fin.ext (by omega)
           subst hij; exact absurd hadj G.irrefl
   obtain ⟨f, hf_adm, hf_adj⟩ := hprefix n le_rfl
-  refine ⟨fun i ↦ f i i.2, fun i ↦ ?_, fun u v hadj ↦ hf_adj u u.2 v v.2 hadj, fun i ↦ ?_⟩
-  · have hmod := (mem_admCandidates_bounds (hf_adm i i.2)).1
+  refine ⟨fun i ↦ f i i.isLt, fun i ↦ ?_, fun u v hadj ↦ hf_adj u u.isLt v v.isLt hadj, fun i ↦ ?_⟩
+  · have hmod := (mem_admCandidates_bounds (hf_adm i i.isLt)).1
     have hres_13 : res i = 1 ∨ res i = 3 := by dsimp [res]; split_ifs <;> simp
     rw [Nat.odd_iff]
-    change (f i i.2) % 2 = 1
+    change (f i i.isLt) % 2 = 1
     rcases hres_13 with hr | hr <;> (rw [hr] at hmod; omega)
-  · have hb := (mem_admCandidates_bounds (hf_adm i i.2)).2
+  · have hb := (mem_admCandidates_bounds (hf_adm i i.isLt)).2
     push_cast at hb; exact hb
 
 /-- Step 3 accounting for `exists_odd_designated_coloring_fin`: expresses the sum of preliminary
@@ -618,7 +618,7 @@ private theorem exists_odd_designated_coloring_fin {n : ℕ} (G : SimpleGraph (F
   let wPair : Fin n → Fin n → ℕ := fun u w ↦ (2 + (δ₀ u w + δ₁ u w)).toNat
   have hwPair_symm : ∀ u w, wPair u w = wPair w u := fun u w ↦ by
     dsimp [wPair]; rw [hδ₀_symm u w, hδ₁_symm u w]
-  let ω : G.EdgeLabeling ℕ := fun e ↦ Sym2.lift ⟨wPair, hwPair_symm⟩ e.1
+  let ω : G.EdgeLabeling ℕ := fun e ↦ Sym2.lift ⟨wPair, hwPair_symm⟩ e.val
   refine ⟨ω, f, ?_, hf_odd, fun u v hadj ↦ hf_adj u v hadj, ?_⟩
   · intro ⟨e, _⟩
     induction e using Sym2.ind with | _ u w =>
@@ -630,9 +630,9 @@ private theorem exists_odd_designated_coloring_fin {n : ℕ} (G : SimpleGraph (F
     have hind : ((G.inducedWeight ω v : ℕ) : ℤ) = 2 * (G.degree v : ℤ) + 2 * g v := by
       rw [G.inducedWeight_eq_sum_neighborFinset (M := ℕ) ω v, Nat.cast_sum]
       have hterm : ∀ w ∈ (G.neighborFinset v).attach,
-          (ω ⟨s(v, w.1), G.mem_edgeSet.mpr ((G.mem_neighborFinset v w.1).mp w.2)⟩ : ℤ) =
-          2 + δ₀ v w.1 + δ₁ v w.1 := fun w _ ↦ by
-        have hb := hw_bounds v w.1; dsimp [ω, wPair]; omega
+          (ω ⟨s(v, w.val), G.mem_edgeSet.mpr ((G.mem_neighborFinset v w.val).mp w.property)⟩ : ℤ) =
+          2 + δ₀ v w.val + δ₁ v w.val := fun w _ ↦ by
+        have hb := hw_bounds v w.val; dsimp [ω, wPair]; omega
       rw [Finset.sum_congr rfl hterm,
         Finset.sum_attach (G.neighborFinset v) (fun w ↦ 2 + δ₀ v w + δ₁ v w),
         Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const,

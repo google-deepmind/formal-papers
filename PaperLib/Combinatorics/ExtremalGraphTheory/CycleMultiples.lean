@@ -34,6 +34,11 @@ whose cycle lengths are all multiples of $3$ or all multiples of $4$ (Bollobás)
 * `thm:egt_cycle_length_multiple_four`:
   `SimpleGraph.card_edgeFinset_le_of_four_dvd_cycle_length`,
   `SimpleGraph.isGreatest_card_edgeFinset_four_dvd_cycle_length`
+
+## References
+
+* Vu A. Le, Hoa Q. Duong, Tuan A. Nguyen, *Complete and cocomplete Lie algebras with injective-
+  and projective-type properties*, arXiv:2512.05755 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -626,7 +631,7 @@ private lemma exists_longest_path_cons_of_edgeFinset_pos [Fintype V] [DecidableR
     ∃ (u v : V) (p : G.Walk u v), p.IsPath ∧ p.length = k
   obtain ⟨e, he⟩ := card_pos.mp hpos
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     have hab : G.Adj a b := mem_edgeFinset.mp he
     have h1_mem : 1 ∈ L := by
       rw [mem_filter, mem_range]
@@ -733,7 +738,7 @@ private lemma upper_bound_three_aux [Fintype V] (m : ℕ) :
       · by_cases hm3 : m = 2
         · have hsub : G.edgeFinset ⊆ {s(v₀, v₁)} := fun e he ↦ by
             induction e using Sym2.ind with
-            | h a b =>
+            | mk a b =>
               have hab : G.Adj a b := mem_edgeFinset.mp he
               obtain ⟨haS, hbS⟩ := hS a b hab
               have hSeq : S = {v₀, v₁} := (eq_of_subset_of_card_le (fun z hz ↦ by
@@ -820,7 +825,7 @@ private lemma upper_bound_four_aux [Fintype V] (m : ℕ) :
         obtain ⟨a, b, hab, hEq⟩ := card_eq_two.mp hrem_card
         have hsub2 : (G.deleteIncidenceSet v₀).edgeFinset ⊆ {s(a, b)} := fun e he ↦ by
           induction e using Sym2.ind with
-          | h x y =>
+          | mk x y =>
             have hxy : (G.deleteIncidenceSet v₀).Adj x y := mem_edgeFinset.mp he
             obtain ⟨hx, hy⟩ := hS' x y hxy
             rw [hEq, mem_insert, mem_singleton] at hx hy

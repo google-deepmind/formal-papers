@@ -34,6 +34,12 @@ axioms.
   `AlgebraicTopology.supp_sublevelDiagram_subset_Icc`,
   `AlgebraicTopology.min_max_mem_supp_sublevelDiagram`,
   `AlgebraicTopology.sublevelDiagram_restrict_right_of_monotoneOn`
+
+## References
+
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -210,12 +216,12 @@ private lemma mem_supp_of_tendsto_matched
 /-! ### Finite tuple helper and piecewise-linear interpolation -/
 
 private def snocReal {m : ℕ} (v : Fin (m + 1) → ℝ) (val : ℝ) : Fin (m + 2) → ℝ :=
-  fun i ↦ if h : i.1 < m + 1 then v ⟨i.1, h⟩ else val
+  fun i ↦ if h : i.val < m + 1 then v ⟨i.val, h⟩ else val
 
 @[simp]
 private lemma snocReal_castSucc {m : ℕ} (v : Fin (m + 1) → ℝ) (val : ℝ) (i : Fin (m + 1)) :
     snocReal v val i.castSucc = v i := by
-  dsimp [snocReal]; exact dite_eq_left_iff.mpr fun hn ↦ (hn i.2).elim
+  dsimp [snocReal]; exact dite_eq_left_iff.mpr fun hn ↦ (hn i.isLt).elim
 
 @[simp]
 private lemma snocReal_zero {m : ℕ} (v : Fin (m + 1) → ℝ) (val : ℝ) :
@@ -260,7 +266,7 @@ private lemma plInterp_apply_vertex :
       field_simp [hne]; ring
     · obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last htop
       have hle : z j.castSucc ≤ z ⟨n, by omega⟩ :=
-        hz.monotone (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.2))
+        hz.monotone (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.isLt))
       rw [ite_eq_left_iff.mpr fun hn ↦ (hn hle).elim]
       exact plInterp_apply_vertex (hz.comp fun _ _ h ↦ Fin.castSucc_lt_castSucc_iff.mpr h) j
 
@@ -311,7 +317,7 @@ private lemma plInterp_eq_on_Icc :
       · rw [ite_eq_right_iff.mpr fun hle ↦ (not_lt_of_ge hle hgt).elim]
     · obtain ⟨q, rfl⟩ := Fin.eq_castSucc_of_ne_last htop
       have hle_last : q.succ.castSucc ≤ (⟨n, by omega⟩ : Fin (n + 2)) :=
-        Fin.mk_le_mk.mpr (by have := q.2; omega)
+        Fin.mk_le_mk.mpr (by have := q.isLt; omega)
       rw [ite_eq_left_iff.mpr fun hn ↦ (hn (hx.2.trans (hz.monotone hle_last))).elim]
       exact plInterp_eq_on_Icc hz' q hx
 
@@ -408,7 +414,7 @@ private lemma gridDiagram_refine_real {n m : ℕ} {a b : ℝ} {z : Fin (n + 1) �
 /-! ### Continuous interval sublevel persistence diagram -/
 
 private noncomputable def dyadicPt (a b : ℝ) (k : ℕ) (i : Fin (2 ^ k + 1)) : ℝ :=
-  a + (b - a) * (i.1 : ℝ) / (2 ^ k : ℝ)
+  a + (b - a) * (i.val : ℝ) / (2 ^ k : ℝ)
 
 private lemma dyadicPt_zero (a b : ℝ) (k : ℕ) : dyadicPt a b k 0 = a := by simp [dyadicPt]
 
@@ -419,7 +425,7 @@ private lemma dyadicPt_last (a b : ℝ) (k : ℕ) : dyadicPt a b k (Fin.last (2 
 private lemma dyadicPt_mem_Icc {a b : ℝ} (hab : a ≤ b) (k : ℕ) (i : Fin (2 ^ k + 1)) :
     dyadicPt a b k i ∈ Set.Icc a b := by
   have hpos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-  have hi : (i.1 : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.le_of_lt_succ i.2
+  have hi : (i.val : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.le_of_lt_succ i.isLt
   refine ⟨le_add_of_nonneg_right (div_nonneg (mul_nonneg (by linarith) (Nat.cast_nonneg _))
     hpos.le), ?_⟩
   dsimp [dyadicPt]
@@ -438,16 +444,16 @@ private lemma dyadicPt_step (a b : ℝ) (k : ℕ) (j : Fin (2 ^ k)) :
 
 /-- Uniform $2^k$-dyadic sample tuple of $f : \mathbb{R} \to \mathbb{R}$ on $[a, b]$. -/
 noncomputable def dyadicVec (a b : ℝ) (f : ℝ → ℝ) (k : ℕ) : Fin (2 ^ k + 1) → ℝ :=
-  fun i ↦ f (a + (b - a) * (i.1 : ℝ) / (2 ^ k : ℝ))
+  fun i ↦ f (a + (b - a) * (i.val : ℝ) / (2 ^ k : ℝ))
 
 /-- Unapplied definitional unfolding of `dyadicVec`. -/
 lemma dyadicVec_def (a b : ℝ) (f : ℝ → ℝ) (k : ℕ) :
-    dyadicVec a b f k = fun i ↦ f (a + (b - a) * (i.1 : ℝ) / (2 ^ k : ℝ)) := by rfl
+    dyadicVec a b f k = fun i ↦ f (a + (b - a) * (i.val : ℝ) / (2 ^ k : ℝ)) := by rfl
 
 /-- Pointwise evaluation of `dyadicVec`. -/
 @[simp, grind =]
 lemma dyadicVec_apply (a b : ℝ) (f : ℝ → ℝ) (k : ℕ) (i : Fin (2 ^ k + 1)) :
-    dyadicVec a b f k i = f (a + (b - a) * (i.1 : ℝ) / (2 ^ k : ℝ)) := by rfl
+    dyadicVec a b f k i = f (a + (b - a) * (i.val : ℝ) / (2 ^ k : ℝ)) := by rfl
 
 private noncomputable def modulusSet (a b : ℝ) (f : ℝ → ℝ) (k : ℕ) : Set ℝ :=
   (fun p : ℝ × ℝ ↦ |f p.1 - f p.2|) ''
@@ -521,10 +527,10 @@ private lemma isBottleneckMatched_dyadicVec_cauchy {a b : ℝ} (hab : a ≤ b) {
     have href : gridDiagram (fk ∘ dyadicPt a b m) = gridDiagram (dyadicVec a b f k) := by
       rw [← hfk_eq]; refine gridDiagram_refine_real fk (dyadicPt_zero a b k) (dyadicPt_last a b k)
         (strictMono_dyadicPt hlt k).monotone (dyadicPt_zero a b m) (dyadicPt_last a b m)
-        (strictMono_dyadicPt hlt m) (fun i ↦ ⟨⟨i.1 * 2 ^ (m - k), ?_⟩, ?_⟩)
+        (strictMono_dyadicPt hlt m) (fun i ↦ ⟨⟨i.val * 2 ^ (m - k), ?_⟩, ?_⟩)
         (plInterp_seg_monotone_or_antitone (strictMono_dyadicPt hlt k))
-      · have : i.1 * 2 ^ (m - k) ≤ 2 ^ m :=
-          (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ i.2)).trans_eq
+      · have : i.val * 2 ^ (m - k) ≤ 2 ^ m :=
+          (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ i.isLt)).trans_eq
             (by rw [← Nat.pow_add, Nat.add_sub_of_le hkm])
         omega
       · dsimp [dyadicPt]
@@ -739,11 +745,11 @@ private lemma plInterp_refined_dyadic_sub_le {a b : ℝ} (hab : a < b) {f : ℝ 
   have hqL : dyadicPt a b k q.castSucc ≤ u j.castSucc := by
     by_contra hgt; push Not at hgt; obtain ⟨p, hp⟩ := href q.castSucc
     have h1 := hu.lt_iff_lt.mp (hp ▸ hgt); have h2 := hu.lt_iff_lt.mp (hp ▸ hq.1.trans_lt hmid.2)
-    have h1' : j.1 < p.1 := h1; have h2' : p.1 < j.1 + 1 := h2; omega
+    have h1' : j.val < p.val := h1; have h2' : p.val < j.val + 1 := h2; omega
   have hqR : u j.succ ≤ dyadicPt a b k q.succ := by
     by_contra hgt; push Not at hgt; obtain ⟨p, hp⟩ := href q.succ
     have h1 := hu.lt_iff_lt.mp (hp ▸ hmid.1.trans_le hq.2); have h2 := hu.lt_iff_lt.mp (hp ▸ hgt)
-    have h1' : j.1 < p.1 := h1; have h2' : p.1 < j.1 + 1 := h2; omega
+    have h1' : j.val < p.val := h1; have h2' : p.val < j.val + 1 := h2; omega
   have hstep := dyadicPt_step a b k q
   refine plInterp_dist_le_of_seg hu j hj
     (abs_sub_le_modulusSeq hf (hu_Icc j.castSucc) hx ?_)
@@ -797,13 +803,13 @@ private lemma exists_monotone_preimage_grid :
     · by_cases hi : i = 0 <;> by_cases hj : j = 0
       · simp [hi, hj]
       · simp [hi, hj, hab]
-      · exfalso; have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi (Fin.ext h)
-        have hj0 : j.1 = 0 := by rw [hj]; rfl
+      · exfalso; have hi_pos : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi (Fin.ext h)
+        have hj0 : j.val = 0 := by rw [hj]; rfl
         exact absurd (Fin.le_def.mp hij) (by omega)
       · simp [hi, hj]
     · by_cases hj : j = 0
       · simp [hj, hγa, hy0]
-      · have hne : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+      · have hne : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
         have hj1 : j = Fin.last 1 := Fin.ext (by dsimp [Fin.last]; omega)
         dsimp only; rw [ite_eq_right_iff.mpr fun h ↦ absurd h hj, hj1, hγb, hy1]
   | m + 1, a, b, c, d, γ, hab, hγ_cont, hγa, hγb, y, hy0, hy_last, hy_mono => by
@@ -859,7 +865,7 @@ theorem sublevelDiagram_comp_monotoneOn {a b c d : ℝ} {f γ : ℝ → ℝ}
     have hab_fk : sublevelDiagram a b (fk ∘ γ) = gridDiagram (dyadicVec c d f k) := by
       have hseg : ∀ j : Fin (m + 1), MonotoneOn (fk ∘ γ) (Set.Icc (x j.castSucc) (x j.succ)) ∨
           AntitoneOn (fk ∘ γ) (Set.Icc (x j.castSucc) (x j.succ)) := fun j ↦ by
-        let q : Fin (2 ^ k) := ⟨j.1, by have := j.2; omega⟩
+        let q : Fin (2 ^ k) := ⟨j.val, by have := j.isLt; omega⟩
         have hx_sub : Set.Icc (x j.castSucc) (x j.succ) ⊆ Set.Icc a b := fun t ht ↦
           ⟨hx0 ▸ (hx_mono (Fin.zero_le _)).trans ht.1,
             ht.2.trans (hx_last ▸ hx_mono (Fin.le_last _))⟩
@@ -1036,13 +1042,14 @@ private lemma gridDiagram_snocReal_of_ge_last_le_sup {m : ℕ} {v : Fin (m + 1) 
       rw [isLeftEndMeeting_iff]; rintro ⟨hprev, j, hlj, _, hj⟩
       rcases le_antisymm (Fin.le_last j) hlj with rfl
       have hp := hprev (Nat.succ_pos m)
-      have heq : (⟨(Fin.last (m + 1)).1 - 1, by omega⟩ : Fin (m + 2)) = (Fin.last m).castSucc := rfl
+      have heq : (⟨(Fin.last (m + 1)).val - 1, by omega⟩ : Fin (m + 2)) =
+          (Fin.last m).castSucc := rfl
       rw [heq] at hp; simp only [w, snocReal_castSucc, snocReal_last] at hp hj; linarith
     have hiff : ∀ q : Fin (m + 1), IsLeftEndMeeting w r s q.castSucc ↔ IsLeftEndMeeting v r s q :=
       fun q ↦ by
       simp only [isLeftEndMeeting_iff]
-      have hpe : ∀ hq : 0 < q.1, w ⟨q.castSucc.1 - 1, by omega⟩ = v ⟨q.1 - 1, by omega⟩ :=
-        fun hq ↦ snocReal_castSucc v val ⟨q.1 - 1, by omega⟩
+      have hpe : ∀ hq : 0 < q.val, w ⟨q.castSucc.val - 1, by omega⟩ = v ⟨q.val - 1, by omega⟩ :=
+        fun hq ↦ snocReal_castSucc v val ⟨q.val - 1, by omega⟩
       refine ⟨fun ⟨hp, j, hqj, hseg, hj⟩ ↦ ⟨fun hq ↦ hpe hq ▸ hp hq, ?_⟩,
         fun ⟨hp, j₀, hqj, hseg, hj⟩ ↦ ⟨fun hq ↦ (hpe hq).symm ▸ hp hq, j₀.castSucc,
           Fin.castSucc_le_castSucc_iff.mpr hqj, fun k hqk hkj ↦ ?_, by simpa [w] using hj⟩⟩
@@ -1059,7 +1066,7 @@ private lemma gridDiagram_snocReal_of_ge_last_le_sup {m : ℕ} {v : Fin (m + 1) 
         simpa [w] using hseg k₀ (Fin.castSucc_le_castSucc_iff.mp hqk)
           (Fin.castSucc_le_castSucc_iff.mp hkj)
     exact Nat.card_congr
-      { toFun := fun ⟨l, hl⟩ ↦ ⟨⟨l.1, lt_of_le_of_ne (Nat.lt_succ_iff.mp l.2)
+      { toFun := fun ⟨l, hl⟩ ↦ ⟨⟨l.val, lt_of_le_of_ne (Nat.lt_succ_iff.mp l.isLt)
           fun h ↦ hno_last ((Fin.ext (a := l) (b := Fin.last (m + 1)) h) ▸ hl)⟩, (hiff _).mp hl⟩
         invFun := fun ⟨q, hq⟩ ↦ ⟨q.castSucc, (hiff q).mpr hq⟩
         left_inv := fun _ ↦ rfl

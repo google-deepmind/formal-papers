@@ -26,6 +26,11 @@ together with componentwise cyclic relabelling (`rotateComponent`), component or
   `KnotTheory.emptyPolygonalLink`.
 * `KnotTheory.PolygonalLink.rotateComponent`, `KnotTheory.reverseSimplePolygon`,
   `KnotTheory.PolygonalLink.reverseComponent`, `KnotTheory.PolygonalLink.permuteComponents`.
+
+## References
+
+* Matthew Stevens, *Knots, Braids, and Knot Invariants*, arXiv:2202.06118 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

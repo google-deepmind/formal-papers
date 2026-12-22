@@ -58,6 +58,11 @@ standard Lean axioms:
   `SimpleGraph.isBalancedRooted_rootedColorShift_empty_completeGraph_fin_two`,
   `SimpleGraph.rootedDensity_rootedColorShift_univ_completeGraph_fin_two`,
   `SimpleGraph.not_connected_rootedColorShift_bot_fin_one`.
+
+## References
+
+* David Conlon, Oliver Janzer, *Rational exponents near two*, arXiv:2203.03375 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -412,9 +417,9 @@ private lemma copy_rootedPower_rootedColorShift_of_bipartite_copy
       ((A ∪ B : Finset W) : Set W))) :
     (H.rootedColorShift c).rootedPower (rootedColorShiftRoots R) t ⊑ G₁ := by
   classical
-  let φ₁ : RootedPowerVertex R t → W := fun z ↦ (φ z).1
+  let φ₁ : RootedPowerVertex R t → W := fun z ↦ (φ z).val
   have hφ₁_inj : Function.Injective φ₁ := fun z₁ z₂ h ↦ φ.injective (Subtype.ext h)
-  have hφ₁_mem (z : RootedPowerVertex R t) : φ₁ z ∈ A ∪ B := (φ z).2
+  have hφ₁_mem (z : RootedPowerVertex R t) : φ₁ z ∈ A ∪ B := (φ z).property
   have hφ₁_adj {z₁ z₂ : RootedPowerVertex R t} (h : (H.rootedPower R t).Adj z₁ z₂) :
       G₁.Adj (φ₁ z₁) (φ₁ z₂) ∧ ((φ₁ z₁ ∈ A ∧ φ₁ z₂ ∈ B) ∨ (φ₁ z₁ ∈ B ∧ φ₁ z₂ ∈ A)) := by
     have hadj := φ.toHom.map_rel h
@@ -546,11 +551,11 @@ private lemma exists_common_neighbor_bipartite_cut {W : Type*} [Fintype W] [Deci
   have hcut_lb : m * d ≤ 4 * G₁.cutEdgeCount X Y := by
     have hsumX : #X * d ≤ 2 * G₁.cutEdgeCount X Y := by
       rw [G₁.cutEdgeCount_eq_sum_degreeIn_left, Finset.mul_sum]
-      calc #X * d = ∑ _u ∈ X, d := by simp [smul_eq_mul]
+      calc #X * d = ∑ _u ∈ X, d := by simp
         _ ≤ ∑ u ∈ X, 2 * G₁.degreeIn Y u := Finset.sum_le_sum fun u hu ↦ hdegY u hu
     have hsumY : #Y * d ≤ 2 * G₁.cutEdgeCount X Y := by
       rw [G₁.cutEdgeCount_eq_sum_degreeIn_right, Finset.mul_sum]
-      calc #Y * d = ∑ _w ∈ Y, d := by simp [smul_eq_mul]
+      calc #Y * d = ∑ _w ∈ Y, d := by simp
         _ ≤ ∑ w ∈ Y, 2 * G₁.degreeIn X w := Finset.sum_le_sum fun w hw ↦ hdegX w hw
     have hcard : #X + #Y = m := hXY.1.card_add_card
     nlinarith
@@ -598,7 +603,7 @@ private lemma exists_common_neighbor_bipartite_cut {W : Type*} [Fintype W] [Deci
       rw [Finset.card_product]; nlinarith
     have hsum_lb : #E_XY * d ^ 2 ≤ 16 * S_Q := by
       rw [hQ_eq, Finset.mul_sum]
-      calc #E_XY * d ^ 2 = ∑ _uw ∈ E_XY, d ^ 2 := by simp [smul_eq_mul]
+      calc #E_XY * d ^ 2 = ∑ _uw ∈ E_XY, d ^ 2 := by simp
         _ ≤ ∑ uw ∈ E_XY, 16 * #(((G₁.neighborFinsetIn X uw.2).erase uw.1) ×ˢ
               ((G₁.neighborFinsetIn Y uw.1).erase uw.2)) :=
             Finset.sum_le_sum fun uw huw ↦ hterm_lb uw huw

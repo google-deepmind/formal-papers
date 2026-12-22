@@ -41,6 +41,12 @@ and exponential/prefactor entropy bounds for lower binomial tail probabilities.
   `TauCeti.tendsto_logb_binomLtTailProb_div`,
   `TauCeti.exists_binomLeTailProb_le_div_sqrt_mul_rpow`,
   `TauCeti.exists_binomLtTailProb_le_div_sqrt_mul_rpow`.
+
+## References
+
+* Mutaz Melhem, Christiana Chamon, Shahriar Ferdous, Laszlo B. Kish, *AC Loop Current Attacks
+  Against The KLJN Secure Key Exchange Scheme*, arXiv:2005.11002 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

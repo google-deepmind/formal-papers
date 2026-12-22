@@ -39,6 +39,11 @@ scaling laws for the Courant–Fischer variational Dirichlet eigenvalues
   `DirichletLaplacian.dirichletCountingLe_scaleOpen_two_unitSquareDomain_quarter_pi_sq`,
   `DirichletLaplacian.dirichletCountingLe_vaddConst_unitSquareDomain_five_pi_sq`: concrete
   non-vacuity and sharpness witnesses on `(0, 1)²`.
+
+## References
+
+* Kei Funano, *Some universal inequalities for Dirichlet eigenvalues of the Laplacian on a
+  Euclidean convex domain*, arXiv:2604.11114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,10 +155,10 @@ private def mapOpenW1p0Equiv (e : EuclideanSpace ℝ (Fin n) ≃ᵃⁱ[ℝ] Eucl
     (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     W1p0 volume (mapOpen e Ω) 2 ≃ₗ[ℝ] W1p0 volume Ω 2 where
   toFun u := ⟨mapOpenPullL e Ω (u : W1p volume (mapOpen e Ω) 2),
-    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e (e.injective.preimage_image _).symm u.2⟩
+    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e (e.injective.preimage_image _).symm u.property⟩
   invFun v := ⟨mapOpenPushL e Ω (v : W1p volume Ω 2),
     W1p.compAffineIsometryEquivL_mem_w1p0Submodule e.symm
-      (e.toEquiv.image_eq_preimage_symm _) v.2⟩
+      (e.toEquiv.image_eq_preimage_symm _) v.property⟩
   map_add' u v := Subtype.ext (map_add (mapOpenPullL e Ω)
     (u : W1p volume (mapOpen e Ω) 2) (v : W1p volume (mapOpen e Ω) 2))
   map_smul' r u := Subtype.ext (map_smul (mapOpenPullL e Ω) r
@@ -321,7 +326,7 @@ private def scaleOpenW1p0Equiv (a : ℝ) (ha : 0 < a) (Ω : Opens (EuclideanSpac
       (Ψ := fun y : EuclideanSpace ℝ (Fin n) ↦ a⁻¹ • y)
       (smulCLM a⁻¹).continuous.continuousOn
       (by rintro _ ⟨x, hx, rfl⟩; simpa [inv_smul_smul₀ ha.ne'] using hx)
-      (fun x _ ↦ inv_smul_smul₀ ha.ne' x) u.2⟩
+      (fun x _ ↦ inv_smul_smul₀ ha.ne' x) u.property⟩
   invFun v := ⟨scalePushL a ha Ω (v : W1p volume Ω 2),
     W1p.compL_mem_w1p0Submodule_of_leftInvOn (U := scaleOpen a ha Ω) (V := Ω)
       (fun y : EuclideanSpace ℝ (Fin n) ↦ a⁻¹ • y) ENNReal.ofNat_ne_top
@@ -334,7 +339,7 @@ private def scaleOpenW1p0Equiv (a : ℝ) (ha : 0 < a) (Ω : Opens (EuclideanSpac
       (Ψ := fun x : EuclideanSpace ℝ (Fin n) ↦ a • x)
       (smulCLM a).continuous.continuousOn
       (fun _ hx ↦ ⟨_, hx, rfl⟩)
-      (fun y _ ↦ smul_inv_smul₀ ha.ne' y) v.2⟩
+      (fun y _ ↦ smul_inv_smul₀ ha.ne' y) v.property⟩
   map_add' u v := Subtype.ext (map_add (scalePullL a ha Ω)
     (u : W1p volume (scaleOpen a ha Ω) 2) (v : W1p volume (scaleOpen a ha Ω) 2))
   map_smul' r u := Subtype.ext (map_smul (scalePullL a ha Ω) r

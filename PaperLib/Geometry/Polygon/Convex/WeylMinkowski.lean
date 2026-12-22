@@ -25,6 +25,11 @@ convex polygons in oriented Euclidean planes:
   `Polygon.IsStrictlyPosConvex.hull_eq_iInter_closedEdgeHalfPlane`,
   `Polygon.IsStrictlyPosConvex.interior_hull_eq_iInter_openEdgeHalfPlane`,
   `Polygon.IsStrictlyPosConvex.frontier_hull_eq_boundary`.
+
+## References
+
+* Marko Slapar, *Polynomial convexity with degree bounds*, arXiv:2403.14529 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,7 +313,7 @@ private lemma frontier_hull_subset_boundary_aux {o : Orientation ℝ E (Fin 2)} 
             (Finset.mem_filter.mp hm).2.le)
           ⟨k, hk, mul_lt_mul_of_pos_left hgt (Finset.mem_filter.mp hk).2⟩
     exact hsum_f.ne (by rw [← hz_eq, map_sum]; simp [map_smul, smul_eq_mul])
-  have hS_ne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun he ↦ by simp [he] at hS_sum
+  have hS_ne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp fun he ↦ by simp [he] at hS_sum
   rcases eq_or_lt_of_le (Finset.one_le_card.mpr hS_ne) with hcard1 | hcard2
   · obtain ⟨a, hSa⟩ := Finset.card_eq_one.mp hcard1.symm
     rw [hSa, Finset.sum_singleton] at hS_sum hz_eq

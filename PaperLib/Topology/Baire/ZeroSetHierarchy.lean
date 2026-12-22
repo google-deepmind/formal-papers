@@ -43,6 +43,11 @@ ordinal level `1 ≤ α`.
   `TopologicalSpace.exists_baireAmbiguousSet_separating`: countable reduction in $CZ_\alpha(X)$ and
   Kuratowski–Srivastava separation of disjoint $Z_\alpha(X)$ sets by an ambiguous set in
   $\mathcal{A}_\alpha(X)$ for every `1 ≤ α`.
+
+## References
+
+* Waldemar Sieg, *An approximation form of the Kuratowski Extension Theorem for Baire-alpha
+  functions final version*, arXiv:2307.05783 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -594,7 +599,7 @@ theorem exists_pairwise_disjoint_baireCozeroSet {α : Ordinal.{0}} (hα : 1 ≤ 
   refine ⟨U', fun n ↦ ?_, fun n₁ n₂ hne ↦ ?_, fun n x hx ↦ ?_, ?_⟩
   · dsimp only [U']
     rw [biUnion_eq_iUnion]
-    exact BaireCozeroSet.iUnion fun k ↦ (hD k.1).2
+    exact BaireCozeroSet.iUnion fun k ↦ (hD k.val).2
   · change Disjoint (U' n₁) (U' n₂)
     rw [disjoint_left]
     rintro x hx₁ hx₂

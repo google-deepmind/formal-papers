@@ -36,6 +36,11 @@ formula, and the Beck–Kifer greatest-common-divisor reduction theorem.
 - `Nat.tailGcd`, `Nat.reduceTailGcd`, `Nat.tailGcd_vecThree`, `Nat.reduceTailGcd_vecThree`,
   `Nat.tailGcd_pos`, `Nat.coprime_zero_tailGcd`, `Nat.reduceTailGcd_pos`, `Nat.gcd_reduceTailGcd`,
   `Nat.denumerant_tailGcd_mul_add`, `Nat.genFrobenius_eq_mul_reduceTailGcd`.
+
+## References
+
+* Kittipong Subwattanachai, *Generalized Frobenius Number of Three Variables*, arXiv:2309.09149
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

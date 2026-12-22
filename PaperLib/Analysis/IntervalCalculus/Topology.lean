@@ -53,6 +53,12 @@ calculus on `NonemptyInterval ℝ` ($I(\mathbb{R})$) and `ι → NonemptyInterva
   `NonemptyInterval.isPiDomBounded_piIntervalConvexHull`,
   `NonemptyInterval.isCompact_piIntervalConvexHull`,
   `NonemptyInterval.isClosed_piIntervalConvexHull`.
+
+## References
+
+* Anshika, Debdas Ghosh, Ram Surat Chauhan, Radko Mesiar, *Generalized-Hukuhara Subdifferential
+  Analysis and Its Application in Nonconvex Composite Optimization Problems with Interval-valued
+  Functions*, arXiv:2109.14586 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

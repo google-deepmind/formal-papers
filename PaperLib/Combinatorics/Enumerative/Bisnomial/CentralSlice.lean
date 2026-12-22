@@ -74,6 +74,8 @@ application to the shifted central antichain slice in the discrete hypergrid `{1
   Probability*, Cambridge Univ. Press, 1986, ISBN 0-521-33059-9.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge Univ. Press, 1997,
   doi:10.1017/cbo9780511805967.
+* António Girão, Freddie Illingworth, Lukas Michel, Michael Savery, Alex Scott, *Flashes and
+  rainbows in tournaments*, arXiv:2305.13422 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,7 +313,7 @@ theorem three_mul_sum_bisnomial_sq_eq (n s : ℕ) :
         (bisnomial n k s : ℝ) * (2 * (k : ℝ) - (n : ℝ) * (s : ℝ)) ^ 2 =
       ((s : ℝ) + 1) ^ n * (n : ℝ) * (s : ℝ) * ((s : ℝ) + 2) := by
   have h := three_mul_sum_boundedCompCount_sq_eq (fun _ : Fin n ↦ s)
-  have hcard : ∑ _i : Fin n, s = n * s := by simp [Finset.sum_const, smul_eq_mul]
+  have hcard : ∑ _i : Fin n, s = n * s := by simp [Finset.sum_const]
   have hsum_r : ∑ _i : Fin n, (s : ℝ) = (n : ℝ) * (s : ℝ) := by
     simp [Finset.sum_const, nsmul_eq_mul]
   have hprod_r : ∏ _i : Fin n, ((s : ℝ) + 1) = ((s : ℝ) + 1) ^ n := by
@@ -460,7 +462,7 @@ theorem sum_bisnomial_centralWindow_ge {n : ℕ} (hn : 1 ≤ n) (s : ℕ) :
         (bisnomial n k s : ℝ) := by
   have hne : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have h := @sum_boundedCompCount_centralWindow_ge (Fin n) _ hne (fun _ ↦ s)
-  have hcard : ∑ _i : Fin n, s = n * s := by simp [Finset.sum_const, smul_eq_mul]
+  have hcard : ∑ _i : Fin n, s = n * s := by simp [Finset.sum_const]
   have hsum_r : ∑ _i : Fin n, (s : ℝ) = (n : ℝ) * (s : ℝ) := by
     simp [Finset.sum_const, nsmul_eq_mul]
   have hprod_r : ∏ _i : Fin n, ((s : ℝ) + 1) = ((s : ℝ) + 1) ^ n := by
@@ -536,7 +538,7 @@ theorem bisnomial_central_lower_bound {n : ℕ} (hn : 1 ≤ n) (s : ℕ) :
       (bisnomial n (n * s / 2) s : ℝ) := by
   have hne : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have h := @boundedCompCount_central_lower_bound (Fin n) _ hne (fun _ ↦ s)
-  have hcard : ∑ _i : Fin n, s = n * s := by simp [Finset.sum_const, smul_eq_mul]
+  have hcard : ∑ _i : Fin n, s = n * s := by simp [Finset.sum_const]
   have hprod_r : ∏ _i : Fin n, ((s : ℝ) + 1) = ((s : ℝ) + 1) ^ n := by
     simp [Finset.prod_const]
   have hM : ∑ _i : Fin n, ((s : ℝ) + 1) ^ 2 = (n : ℝ) * ((s : ℝ) + 1) ^ 2 := by
@@ -609,7 +611,7 @@ theorem centralGridSlice_one (n : ℕ) : centralGridSlice 1 n = {fun _ ↦ 1} :=
     omega
   · intro hx
     refine ⟨fun i ↦ by rw [hx i]; exact ⟨le_rfl, le_rfl⟩, ?_⟩
-    simp [hx, Finset.sum_const, smul_eq_mul]
+    simp [hx, Finset.sum_const]
 
 /-- At `l = 1`, `#(centralGridSlice 1 n) = 1`. -/
 theorem card_centralGridSlice_one (n : ℕ) : #(centralGridSlice 1 n) = 1 := by
@@ -653,47 +655,47 @@ noncomputable def centralGridSliceEquivBoundedWeakCompositions {l : ℕ} (hl : 1
     centralGridSlice l n ≃
       boundedWeakCompositions (fun _ : Fin n ↦ l - 1) (n * (l - 1) / 2) where
   toFun x := by
-    refine ⟨fun i ↦ x.1 i - 1, mem_boundedWeakCompositions_iff.mpr ⟨?_, ?_⟩⟩
+    refine ⟨fun i ↦ x.val i - 1, mem_boundedWeakCompositions_iff.mpr ⟨?_, ?_⟩⟩
     · intro i
-      exact Nat.sub_le_sub_right ((mem_centralGridSlice_iff.mp x.2).1 i).2 1
-    · have hsum_x := (mem_centralGridSlice_iff.mp x.2).2
-      have hge := fun i ↦ ((mem_centralGridSlice_iff.mp x.2).1 i).1
-      have hadd : ∑ i : Fin n, (x.1 i - 1) + n = ∑ i : Fin n, x.1 i := by
-        have hones : (∑ _i : Fin n, 1) = n := by simp [Finset.sum_const, smul_eq_mul]
+      exact Nat.sub_le_sub_right ((mem_centralGridSlice_iff.mp x.property).1 i).2 1
+    · have hsum_x := (mem_centralGridSlice_iff.mp x.property).2
+      have hge := fun i ↦ ((mem_centralGridSlice_iff.mp x.property).1 i).1
+      have hadd : ∑ i : Fin n, (x.val i - 1) + n = ∑ i : Fin n, x.val i := by
+        have hones : (∑ _i : Fin n, 1) = n := by simp [Finset.sum_const]
         calc
-          ∑ i : Fin n, (x.1 i - 1) + n
-            = ∑ i : Fin n, (x.1 i - 1) + ∑ _i : Fin n, 1 := by rw [hones]
-          _ = ∑ i : Fin n, ((x.1 i - 1) + 1) := (Finset.sum_add_distrib).symm
-          _ = ∑ i : Fin n, x.1 i :=
+          ∑ i : Fin n, (x.val i - 1) + n
+            = ∑ i : Fin n, (x.val i - 1) + ∑ _i : Fin n, 1 := by rw [hones]
+          _ = ∑ i : Fin n, ((x.val i - 1) + 1) := (Finset.sum_add_distrib).symm
+          _ = ∑ i : Fin n, x.val i :=
               Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hge i)
       have hdiv : (n * (l + 1)) / 2 = n * (l - 1) / 2 + n := by
         have hl1 : l + 1 = (l - 1) + 2 := by omega
         rw [hl1, mul_add, show n * 2 = 2 * n by omega, Nat.add_mul_div_left _ _ (by omega)]
       omega
   invFun y := by
-    refine ⟨fun i ↦ y.1 i + 1, mem_centralGridSlice_iff.mpr ⟨?_, ?_⟩⟩
+    refine ⟨fun i ↦ y.val i + 1, mem_centralGridSlice_iff.mpr ⟨?_, ?_⟩⟩
     · intro i
-      have hy := (mem_boundedWeakCompositions_iff.mp y.2).1 i
+      have hy := (mem_boundedWeakCompositions_iff.mp y.property).1 i
       omega
-    · have hsum_y := (mem_boundedWeakCompositions_iff.mp y.2).2
-      have hones : (∑ _i : Fin n, 1) = n := by simp [Finset.sum_const, smul_eq_mul]
+    · have hsum_y := (mem_boundedWeakCompositions_iff.mp y.property).2
+      have hones : (∑ _i : Fin n, 1) = n := by simp [Finset.sum_const]
       have hdiv : (n * (l + 1)) / 2 = n * (l - 1) / 2 + n := by
         have hl1 : l + 1 = (l - 1) + 2 := by omega
         rw [hl1, mul_add, show n * 2 = 2 * n by omega, Nat.add_mul_div_left _ _ (by omega)]
       rw [Finset.sum_add_distrib, hones, hsum_y, hdiv]
   left_inv x := by
     ext i
-    exact Nat.sub_add_cancel ((mem_centralGridSlice_iff.mp x.2).1 i).1
+    exact Nat.sub_add_cancel ((mem_centralGridSlice_iff.mp x.property).1 i).1
   right_inv y := by
     ext i
-    exact Nat.add_sub_cancel (y.1 i) 1
+    exact Nat.add_sub_cancel (y.val i) 1
 
 /-- Forward coordinate formula for
 `PaperLib.Combinatorics.centralGridSliceEquivBoundedWeakCompositions`. -/
 @[simp]
 theorem centralGridSliceEquivBoundedWeakCompositions_apply {l : ℕ} (hl : 1 ≤ l) (n : ℕ)
     (x : centralGridSlice l n) (i : Fin n) :
-    (centralGridSliceEquivBoundedWeakCompositions hl n x).1 i = x.1 i - 1 := by
+    (centralGridSliceEquivBoundedWeakCompositions hl n x).val i = x.val i - 1 := by
   rfl
 
 /-- Inverse coordinate formula for
@@ -701,7 +703,7 @@ theorem centralGridSliceEquivBoundedWeakCompositions_apply {l : ℕ} (hl : 1 ≤
 @[simp]
 theorem centralGridSliceEquivBoundedWeakCompositions_symm_apply {l : ℕ} (hl : 1 ≤ l) (n : ℕ)
     (y : boundedWeakCompositions (fun _ : Fin n ↦ l - 1) (n * (l - 1) / 2)) (i : Fin n) :
-    ((centralGridSliceEquivBoundedWeakCompositions hl n).symm y).1 i = y.1 i + 1 := by
+    ((centralGridSliceEquivBoundedWeakCompositions hl n).symm y).val i = y.val i + 1 := by
   rfl
 
 /-- Exact cardinality of `centralGridSlice l n` for `1 ≤ l`:

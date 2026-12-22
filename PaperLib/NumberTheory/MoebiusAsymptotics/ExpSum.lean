@@ -55,6 +55,11 @@ Möbius exponential sum $M(N; \alpha) = \sum_{1 \le n \le N} \mu(n)\,e(n\alpha)$
 - `CircleMethod.norm_moebiusExpSum_le_of_mem_minorArcs`,
   `CircleMethod.exists_mem_minorArcs_norm_moebiusExpSum_le`: unconditional minor-arc cancellation
   and non-vacuity witness.
+
+## References
+
+* Joel L. Schiff, *The Arithmetic Fourier Transform*, arXiv:2012.06963 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

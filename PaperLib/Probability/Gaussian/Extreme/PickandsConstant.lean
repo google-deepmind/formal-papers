@@ -36,6 +36,11 @@ $\exp(\sqrt{2} B_1(t) - c t)$ ($c < 1$).
 * `ProbabilityTheory.tendsto_subcritical_pickands_div_atTop`: drift-coefficient sharpness showing
   that for $\alpha = 1$ and any $c < 1$,
   $S^{-1} \mathbb{E}[\sup_{t \in [0, S]} \exp(\sqrt{2} B(t) - c t)] \to +\infty$ as $S \to \infty$.
+
+## References
+
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,46 +158,48 @@ theorem integral_sSup_exp_eq_pickandsHorizon {Ω : Type*} [MeasurableSpace Ω] {
   have : IsProbabilityMeasure P₀ := hgp₀.isProbabilityMeasure
   let D := pickandsDenseSet S
   have hcnt : Countable D := (countable_pickandsDenseSet S).to_subtype
-  have h1_ae : AEMeasurable (fun ω (d : D) ↦ B d.1 ω) P :=
-    aemeasurable_pi_iff.mpr fun d ↦ hB.aemeasurable d.1
-  have h2_ae : AEMeasurable (fun (ω : ℝ → ℝ) (d : D) ↦ ω d.1) P₀ :=
-    aemeasurable_pi_iff.mpr fun d ↦ (measurable_pi_apply d.1).aemeasurable
-  have hid_D : IdentDistrib (fun ω (d : D) ↦ B d.1 ω) (fun (ω : ℝ → ℝ) (d : D) ↦ ω d.1) P P₀ := by
-    have hlim₁ := isProjectiveLimit_map (X := fun (d : D) ω ↦ B d.1 ω) h1_ae
-    have hlim₂ := isProjectiveLimit_map (X := fun (d : D) (ω : ℝ → ℝ) ↦ ω d.1) h2_ae
+  have h1_ae : AEMeasurable (fun ω (d : D) ↦ B d.val ω) P :=
+    aemeasurable_pi_iff.mpr fun d ↦ hB.aemeasurable d.val
+  have h2_ae : AEMeasurable (fun (ω : ℝ → ℝ) (d : D) ↦ ω d.val) P₀ :=
+    aemeasurable_pi_iff.mpr fun d ↦ (measurable_pi_apply d.val).aemeasurable
+  have hid_D : IdentDistrib (fun ω (d : D) ↦ B d.val ω) (fun (ω : ℝ →
+      ℝ) (d : D) ↦ ω d.val) P P₀ := by
+    have hlim₁ := isProjectiveLimit_map (X := fun (d : D) ω ↦ B d.val ω) h1_ae
+    have hlim₂ := isProjectiveLimit_map (X := fun (d : D) (ω : ℝ → ℝ) ↦ ω d.val) h2_ae
     have hfin : ∀ I : Finset D,
-        P.map (fun ω ↦ I.restrict (fun d : D ↦ B d.1 ω)) =
-          P₀.map (fun (ω : ℝ → ℝ) ↦ I.restrict (fun d : D ↦ ω d.1)) := fun I ↦ by
+        P.map (fun ω ↦ I.restrict (fun d : D ↦ B d.val ω)) =
+          P₀.map (fun (ω : ℝ → ℝ) ↦ I.restrict (fun d : D ↦ ω d.val)) := fun I ↦ by
       classical
       let J : Finset ℝ := I.image Subtype.val
-      let φ : (J → ℝ) → (I → ℝ) := fun f i ↦ f ⟨i.1.1, Finset.mem_image_of_mem Subtype.val i.2⟩
+      let φ : (J → ℝ) → (I → ℝ) :=
+          fun f i ↦ f ⟨i.val.val, Finset.mem_image_of_mem Subtype.val i.property⟩
       have hφ : Measurable φ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
       have hmapB : P.map (fun ω ↦ J.restrict (B · ω)) = P₀.map (Finset.restrict J) := by
         rw [hB.map_restrict_eq_gaussianProjectiveFamily J, map_restrict_gaussianProcessLaw]
-      calc P.map (fun ω ↦ I.restrict (fun d : D ↦ B d.1 ω))
+      calc P.map (fun ω ↦ I.restrict (fun d : D ↦ B d.val ω))
           = (P.map (fun ω ↦ J.restrict (B · ω))).map φ :=
             (AEMeasurable.map_map_of_aemeasurable hφ.aemeasurable
-              (aemeasurable_pi_iff.mpr fun j ↦ hB.aemeasurable j.1)).symm
+              (aemeasurable_pi_iff.mpr fun j ↦ hB.aemeasurable j.val)).symm
         _ = (P₀.map (Finset.restrict J)).map φ := by rw [hmapB]
-        _ = P₀.map (fun (ω : ℝ → ℝ) ↦ I.restrict (fun d : D ↦ ω d.1)) :=
+        _ = P₀.map (fun (ω : ℝ → ℝ) ↦ I.restrict (fun d : D ↦ ω d.val)) :=
             AEMeasurable.map_map_of_aemeasurable hφ.aemeasurable
               (Finset.measurable_restrict J).aemeasurable
     simp_rw [hfin] at hlim₁
     exact ⟨h1_ae, h2_ae, hlim₁.unique hlim₂⟩
   let g : (D → ℝ) → ℝ := fun f ↦
-    sSup ((fun d : D ↦ Real.exp (√2 * f d - d.1 ^ α)) '' Set.univ)
+    sSup ((fun d : D ↦ Real.exp (√2 * f d - d.val ^ α)) '' Set.univ)
   have hg : Measurable g := Measurable.sSup countable_univ fun d _ ↦ by fun_prop
-  have hid_g : IdentDistrib (fun ω ↦ g (fun d : D ↦ B d.1 ω))
-      (fun (ω : ℝ → ℝ) ↦ g (fun d : D ↦ ω d.1)) P P₀ := hid_D.comp hg
+  have hid_g : IdentDistrib (fun ω ↦ g (fun d : D ↦ B d.val ω))
+      (fun (ω : ℝ → ℝ) ↦ g (fun d : D ↦ ω d.val)) P P₀ := hid_D.comp hg
   have himg_eq : ∀ f : ℝ → ℝ,
-      g (fun d : D ↦ f d.1) = sSup ((fun t : ℝ ↦ Real.exp (√2 * f t - t ^ α)) '' D) := fun f ↦ by
+      g (fun d : D ↦ f d.val) = sSup ((fun t : ℝ ↦ Real.exp (√2 * f t - t ^ α)) '' D) := fun f ↦ by
     dsimp only [g]; congr 1; ext y; constructor
-    · rintro ⟨d, _, rfl⟩; exact ⟨d.1, d.2, rfl⟩
+    · rintro ⟨d, _, rfl⟩; exact ⟨d.val, d.property, rfl⟩
     · rintro ⟨t, ht, rfl⟩; exact ⟨⟨t, ht⟩, mem_univ _, rfl⟩
   have hae_Icc : (fun ω ↦ sSup ((fun t : ℝ ↦ Real.exp (√2 * B t ω - t ^ α)) '' Set.Icc 0 S)) =ᵐ[P]
-      fun ω ↦ g (fun d : D ↦ B d.1 ω) := by
+      fun ω ↦ g (fun d : D ↦ B d.val ω) := by
     filter_upwards [hB.ae_continuous] with ω hcont
-    rw [show g (fun d : D ↦ B d.1 ω) = g (fun d : D ↦ (fun x ↦ B x ω) d.1) from rfl,
+    rw [show g (fun d : D ↦ B d.val ω) = g (fun d : D ↦ (fun x ↦ B x ω) d.val) from rfl,
       himg_eq (fun x ↦ B x ω)]
     have himg1 : ((fun t : ℝ ↦ Real.exp (√2 * B t ω - t ^ α)) '' Set.Icc 0 S) =
         ((fun t : ℝ ↦ Real.exp (√2 * B t ω - |t| ^ α)) '' Set.Icc 0 S) :=
@@ -238,7 +245,7 @@ private lemma isTwoSidedFBM_one_linear :
     IsTwoSidedFBM 1 (fun (t : ℝ) (z : ℝ) ↦ t * z) (gaussianReal 0 1) where
   isGaussianProcess := ⟨fun I ↦
     IsGaussian.hasGaussianLaw_id.map_fun
-      (ContinuousLinearMap.pi fun i : I ↦ (i.1 : ℝ) • ContinuousLinearMap.id ℝ ℝ)⟩
+      (ContinuousLinearMap.pi fun i : I ↦ (i.val : ℝ) • ContinuousLinearMap.id ℝ ℝ)⟩
   integral_eval t := by
     rw [integral_const_mul, integral_id_gaussianReal]
     ring

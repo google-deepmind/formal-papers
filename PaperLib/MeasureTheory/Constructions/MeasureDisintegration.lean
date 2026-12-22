@@ -38,6 +38,11 @@ almost-everywhere uniqueness theorem for Borel measures with $\sigma$-finite pus
   `MeasureTheory.IsFiberwiseDisintegration.integral_eq`,
   `MeasureTheory.IsFiberwiseDisintegration.ae_eq`: Rohlin–Williams fiberwise regular probability
   disintegration, integration formulas, and $(s_* \mu)$-almost-everywhere uniqueness.
+
+## References
+
+* Edward Berman, Jacob Ginesin, Marco Pacini, Robin Walters, *On Uncertainty Calibration for
+  Equivariant Functions*, arXiv:2510.21691 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

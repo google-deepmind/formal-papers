@@ -330,7 +330,8 @@ private theorem integral_mul_norm_gradient_sq_le_caccioppoli {n : ℕ}
   have hφ_cd : ContDiff ℝ 1 φ := ((hχ.pow 2).mul hv).of_le (by simp)
   have hφ_cs : HasCompactSupport φ := hχ2_cs.mul_right
   have hgreen : ∫ x, ⟪∇ v x, ∇ φ x⟫_ℝ = -∫ x, φ x * Δ v x :=
-    integral_inner_gradient_eq_neg_integral_mul_laplacian (hv.of_le (by simp)) hφ_cd hφ_cs
+    integral_inner_gradient_eq_neg_integral_mul_laplacian
+      (fun _ _ ↦ hv.contDiffAt.of_le (by simp)) hφ_cd hφ_cs
   have h_inner_eq : ∀ x, ⟪∇ v x, ∇ φ x⟫_ℝ =
       (χ x) ^ 2 * ‖∇ v x‖ ^ 2 + 2 * χ x * v x * ⟪∇ v x, ∇ χ x⟫_ℝ := fun x ↦ by
     have hd_χ := (hχ.differentiable (by simp) x).hasFDerivAt

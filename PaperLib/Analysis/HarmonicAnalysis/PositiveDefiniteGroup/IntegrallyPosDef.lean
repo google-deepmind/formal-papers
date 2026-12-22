@@ -6,20 +6,27 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
+public import TauCeti.MeasureTheory.Group.TypeTags
 
 import PaperLib.Analysis.HarmonicAnalysis.PositiveDefiniteGroup.CompactConvergence
 import Mathlib.MeasureTheory.Integral.CompactlySupported
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
-# Integrally Positive-Definite Functions on Locally Compact Abelian Groups
+# Integrally Positive-Definite Functions on Locally Compact Groups
 
-This module develops integrally positive-definite functions on locally compact abelian (LCA) groups:
+This module develops integrally positive-definite functions on locally compact groups in both
+additive (locally compact abelian) and multiplicative (possibly non-abelian) forms:
 
-1. **Definition and basic algebraic/measure properties
+1. **Additive definition and basic algebraic/measure properties
    (`PaperLib.MeasureTheory.IsIntegrallyPositiveDefinite`)**: definition via double integration
    against compactly supported continuous test functions, `ComplexOrder` characterization,
    almost-everywhere congruence (`IsIntegrallyPositiveDefinite.congr_ae`), closure under nonnegative
@@ -33,6 +40,13 @@ This module develops integrally positive-definite functions on locally compact a
    (`PaperLib.IsPositiveDefiniteSub.isIntegrallyPositiveDefinite`)**: every continuous
    positive-definite function on an LCA group is integrally positive definite with respect to any
    regular Haar measure.
+4. **General multiplicative `L∞` formulation and bridge
+   (`PaperLib.MeasureTheory.IsIntegrallyPositiveType`)**: bounded `AEStronglyMeasurable` functions
+   on a locally compact group satisfying `0 ≤ ∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ`
+   for all `φ ∈ C_c(G, ℂ)`, equivalence with the `L¹`-involution convolution form
+   (`isIntegrallyPositiveType_iff_involution_conv`), and equivalence with
+   `IsIntegrallyPositiveDefinite` on `Multiplicative G`
+   (`isIntegrallyPositiveType_multiplicative_iff`).
 
 ## Main declarations
 
@@ -45,12 +59,22 @@ This module develops integrally positive-definite functions on locally compact a
   `PaperLib.MeasureTheory.IsIntegrallyPositiveDefinite.add`,
   `PaperLib.MeasureTheory.IsIntegrallyPositiveDefinite.of_tendsto_weak_L2`.
 * `PaperLib.IsPositiveDefiniteSub.isIntegrallyPositiveDefinite`.
+* `PaperLib.MeasureTheory.IsIntegrallyPositiveType`,
+  `PaperLib.MeasureTheory.isIntegrallyPositiveType_iff`,
+  `PaperLib.MeasureTheory.isIntegrallyPositiveType_iff_involution_conv`,
+  `PaperLib.MeasureTheory.isIntegrallyPositiveType_multiplicative_iff`.
+
+## References
+
+* Mita Dimpho Ramabulana, *On the Existence of an Extremal Function for the Delsarte Extremal
+  Problem*, arXiv:2407.04410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter MeasureTheory Set
-open scoped ComplexConjugate ComplexOrder ENNReal InnerProductSpace Pointwise Topology
+open scoped CompactlySupported ComplexConjugate ComplexOrder ENNReal InnerProductSpace Pointwise
+  Topology
 
 /-! ### 1. Definition and basic properties -/
 
@@ -191,12 +215,12 @@ private lemma exists_disjoint_cover_of_isCompact {G : Type*} [AddCommGroup G] [T
     (fun z _ ↦ hW_open.preimage (continuous_id.sub continuous_const))
     (fun y hy ↦ Set.mem_iUnion₂.mpr ⟨y, hy, show y - y ∈ W by simpa using h0W⟩)
   let _ : Fintype t := ht_fin.fintype; let N : ℕ := Fintype.card t
-  let e : Fin N ≃ t := (Fintype.equivFin t).symm; let x : Fin N → G := fun i ↦ (e i).1
+  let e : Fin N ≃ t := (Fintype.equivFin t).symm; let x : Fin N → G := fun i ↦ (e i).val
   let Bset : Fin N → Set G := fun i ↦ {y | y - x i ∈ W}
   have hB_meas : ∀ i, MeasurableSet (Bset i) := fun i ↦
     (hW_open.preimage (continuous_id.sub continuous_const)).measurableSet
   let E : Fin N → Set G := fun i ↦ (K ∩ Bset i) \ ⋃ j < i, Bset j
-  refine ⟨N, x, E, fun i ↦ ht_sub (e i).2, fun i ↦ (hKm.inter (hB_meas i)).diff
+  refine ⟨N, x, E, fun i ↦ ht_sub (e i).property, fun i ↦ (hKm.inter (hB_meas i)).diff
       (MeasurableSet.biUnion (Set.to_countable _) fun j _ ↦ hB_meas j),
     fun _ ↦ Set.sdiff_subset.trans inter_subset_left, ?_, ?_, fun _ _ hy ↦ hy.1.2⟩
   · intro i j hij
@@ -879,3 +903,270 @@ theorem isIntegrallyPositiveDefinite
 end ContinuousBridge
 
 end PaperLib.IsPositiveDefiniteSub
+
+/-! ### 3. General multiplicative `L∞` formulation and additive/multiplicative bridge -/
+
+namespace PaperLib.MeasureTheory
+
+section IntegrallyPositiveType
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
+
+/-- A function `f : G → ℂ` is *integrally positive definite* with respect to `μ : Measure G` if
+it belongs to `L∞(μ)` (is `AEStronglyMeasurable` and essentially bounded) and satisfies
+`0 ≤ ∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ` (in the complex order: zero imaginary part
+and nonnegative real part) for every compactly supported continuous function `φ ∈ C_c(G, ℂ)`. -/
+def IsIntegrallyPositiveType (μ : Measure G) (f : G → ℂ) : Prop :=
+  AEStronglyMeasurable f μ ∧ (∃ C : ℝ, ∀ᵐ x ∂μ, ‖f x‖ ≤ C) ∧
+    ∀ φ : C_c(G, ℂ),
+      (∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ).im = 0 ∧
+        0 ≤ (∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ).re
+
+/-- Definitional characterization of `PaperLib.MeasureTheory.IsIntegrallyPositiveType`. -/
+theorem isIntegrallyPositiveType_iff (μ : Measure G) (f : G → ℂ) :
+    IsIntegrallyPositiveType μ f ↔
+      AEStronglyMeasurable f μ ∧ (∃ C : ℝ, ∀ᵐ x ∂μ, ‖f x‖ ≤ C) ∧
+        ∀ φ : C_c(G, ℂ),
+          (∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ).im = 0 ∧
+            0 ≤ (∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ).re :=
+  Iff.rfl
+
+section InvolutionConv
+
+variable [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [BorelSpace G]
+  (μ : Measure G) [μ.IsHaarMeasure]
+
+/-- Equivalence between the double-integral form of
+`PaperLib.MeasureTheory.IsIntegrallyPositiveType` and the `L¹`-involution convolution form
+`0 ≤ ∫ x, (φ* ⋆ φ) x * f x ∂μ` where `φ*(y) = (Measure.modularCharacter y : ℝ) • star (φ y⁻¹)`
+(recall Mathlib's `modularCharacter y` equals the reciprocal modular function `Δ_G(y⁻¹)`). -/
+theorem isIntegrallyPositiveType_iff_involution_conv (f : G → ℂ) :
+    IsIntegrallyPositiveType μ f ↔
+      AEStronglyMeasurable f μ ∧ (∃ C : ℝ, ∀ᵐ x ∂μ, ‖f x‖ ≤ C) ∧
+        ∀ φ : C_c(G, ℂ),
+          let I := ∫ x,
+            (∫ y, ((Measure.modularCharacter y : ℝ) : ℂ) * star (φ y⁻¹) * φ (y⁻¹ * x) ∂μ) *
+              f x ∂μ
+          I.im = 0 ∧ 0 ≤ I.re := by
+  rw [isIntegrallyPositiveType_iff]
+  refine and_congr_right fun hf_meas ↦ and_congr_right fun ⟨C₀, hf_bdd0⟩ ↦ ?_
+  set C := max C₀ 0
+  have hC : 0 ≤ C := le_max_right _ _
+  have hf_bdd : ∀ᵐ x ∂μ, ‖f x‖ ≤ C := hf_bdd0.mono fun x hx ↦ hx.trans (le_max_left _ _)
+  have hEq : ∀ φ : C_c(G, ℂ),
+      (∫ x, (∫ y, ((Measure.modularCharacter y : ℝ) : ℂ) * star (φ y⁻¹) * φ (y⁻¹ * x) ∂μ) *
+        f x ∂μ) =
+        ∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ := fun φ ↦ by
+    have hinner : ∀ x : G,
+        (∫ y, ((Measure.modularCharacter y : ℝ) : ℂ) * star (φ y⁻¹) * φ (y⁻¹ * x) ∂μ) =
+          ∫ y, star (φ y) * φ (y * x) ∂μ := fun x ↦ by
+      have hψ_cont : Continuous fun y : G ↦ star (φ y) * φ (y * x) :=
+        φ.continuous.star.mul (φ.continuous.comp (continuous_mul_const x))
+      have hψ_supp : HasCompactSupport fun y : G ↦ star (φ y) * φ (y * x) :=
+        HasCompactSupport.of_support_subset_isCompact φ.hasCompactSupport fun y hy ↦ by
+          by_contra hy_not
+          apply hy
+          have h0 : φ y = 0 := image_eq_zero_of_notMem_tsupport hy_not
+          simp [h0]
+      have hmod := TauCeti.integral_modularCharacter_smul_inv_eq_self (μ := μ) hψ_cont hψ_supp
+      refine (integral_congr_ae (.of_forall fun y ↦ ?_)).trans hmod
+      rw [Complex.real_smul]
+      ring
+    simp_rw [hinner]
+    let K₁ : Set G := tsupport φ
+    let K₂ : Set G := (tsupport φ)⁻¹ * (tsupport φ)
+    have hK₁ : IsCompact K₁ := φ.hasCompactSupport
+    have hK₂ : IsCompact K₂ := hK₁.inv.mul hK₁
+    let μ₁ : Measure G := μ.restrict K₁
+    let μ₂ : Measure G := μ.restrict K₂
+    have : IsFiniteMeasure μ₁ := ⟨by simpa [μ₁, K₁] using hK₁.measure_lt_top⟩
+    have : IsFiniteMeasure μ₂ := ⟨by simpa [μ₂, K₂] using hK₂.measure_lt_top⟩
+    have h_res_x :
+        (∫ x, (∫ y, star (φ y) * φ (y * x) ∂μ) * f x ∂μ) =
+          ∫ x, (∫ y, star (φ y) * φ (y * x) ∂μ₁) * f x ∂μ₂ := by
+      have hx_out : ∀ x ∉ K₂, (∫ y, star (φ y) * φ (y * x) ∂μ) * f x = 0 := fun x hx ↦ by
+        have h0 : ∫ y, star (φ y) * φ (y * x) ∂μ = 0 := by
+          refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
+          dsimp only
+          by_cases hy : y ∈ K₁
+          · have hyx : y * x ∉ K₁ := fun hmem ↦
+              hx (Set.mem_mul.mpr ⟨y⁻¹, Set.mem_inv.mpr (by simpa using hy), y * x, hmem, by simp⟩)
+            simp [image_eq_zero_of_notMem_tsupport hyx]
+          · simp [image_eq_zero_of_notMem_tsupport hy]
+        rw [h0, zero_mul]
+      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hx_out]
+      refine setIntegral_congr_fun hK₂.measurableSet fun x _ ↦ ?_
+      congr 1
+      refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ ?_).symm
+      rw [image_eq_zero_of_notMem_tsupport hy, star_zero, zero_mul]
+    have h_res_y :
+        (∫ y, ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ ∂μ) =
+          ∫ y, (∫ x, star (φ y) * φ (y * x) * f x ∂μ₂) ∂μ₁ := by
+      have hy_out : ∀ y ∉ K₁, (∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ) = 0 := fun y hy ↦ by
+        rw [image_eq_zero_of_notMem_tsupport hy, star_zero]
+        simp
+      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hy_out]
+      refine setIntegral_congr_fun hK₁.measurableSet fun y hy ↦ ?_
+      have hshift :
+          ∫ x, star (φ y) * φ x * f (y⁻¹ * x) ∂μ = ∫ x, star (φ y) * φ (y * x) * f x ∂μ := by
+        rw [← integral_mul_left_eq_self (fun x ↦ star (φ y) * φ x * f (y⁻¹ * x)) y]
+        simp [inv_mul_cancel_left]
+      rw [hshift]
+      refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_).symm
+      have hyx : y * x ∉ K₁ := fun hmem ↦
+        hx (Set.mem_mul.mpr ⟨y⁻¹, Set.mem_inv.mpr (by simpa using hy), y * x, hmem, by simp⟩)
+      rw [image_eq_zero_of_notMem_tsupport hyx, mul_zero, zero_mul]
+    rw [h_res_x, h_res_y]
+    let F : G → G → ℂ := fun y x ↦ star (φ y) * φ (y * x) * f x
+    have hG_cont : Continuous fun p : G × G ↦ star (φ p.1) * φ (p.1 * p.2) :=
+      (φ.continuous.comp continuous_fst).star.mul
+        (φ.continuous.comp (continuous_fst.mul continuous_snd))
+    have hG_supp : HasCompactSupport fun p : G × G ↦ star (φ p.1) * φ (p.1 * p.2) :=
+      HasCompactSupport.of_support_subset_isCompact (hK₁.prod hK₂) fun ⟨y, x⟩ hne ↦ by
+        have hy : y ∈ K₁ := subset_tsupport _ (star_ne_zero.mp (left_ne_zero_of_mul hne))
+        have hyx : y * x ∈ K₁ := subset_tsupport _ (right_ne_zero_of_mul hne)
+        exact ⟨hy, Set.mem_mul.mpr ⟨y⁻¹, Set.mem_inv.mpr (by simpa using hy), y * x, hyx, by simp⟩⟩
+    have hG_sm : StronglyMeasurable fun p : G × G ↦ star (φ p.1) * φ (p.1 * p.2) :=
+      hG_supp.stronglyMeasurable_of_prod hG_cont
+    have hf_prod : AEStronglyMeasurable (fun p : G × G ↦ f p.2) (μ₁.prod μ₂) :=
+      (hf_meas.mono_measure Measure.restrict_le_self).comp_quasiMeasurePreserving
+        Measure.quasiMeasurePreserving_snd
+    have hF_meas : AEStronglyMeasurable (Function.uncurry F) (μ₁.prod μ₂) :=
+      hG_sm.aestronglyMeasurable.mul hf_prod
+    have hM : ∃ M : ℝ, ∀ y x, ‖star (φ y) * φ (y * x)‖ ≤ M := by
+      refine ⟨‖φ.toBoundedContinuousFunction‖ ^ 2, fun y x ↦ ?_⟩
+      rw [norm_mul, norm_star, sq]
+      exact mul_le_mul (φ.toBoundedContinuousFunction.norm_coe_le_norm y)
+        (φ.toBoundedContinuousFunction.norm_coe_le_norm (y * x)) (norm_nonneg _) (norm_nonneg _)
+    obtain ⟨M, hM_bdd⟩ := hM
+    have hF_int : Integrable (Function.uncurry F) (μ₁.prod μ₂) := by
+      refine Integrable.of_bound hF_meas (M * C) ?_
+      have hf_prod_bdd : ∀ᵐ p : G × G ∂(μ₁.prod μ₂), ‖f p.2‖ ≤ C :=
+        Measure.quasiMeasurePreserving_snd.ae (ae_restrict_of_ae hf_bdd)
+      filter_upwards [hf_prod_bdd] with ⟨y, x⟩ hfx
+      dsimp only [Function.uncurry, F]
+      rw [norm_mul]
+      exact mul_le_mul (hM_bdd y x) hfx (norm_nonneg _) (le_trans (norm_nonneg _) (hM_bdd y x))
+    have h_res_x' :
+        (∫ x, (∫ y, star (φ y) * φ (y * x) ∂μ₁) * f x ∂μ₂) = ∫ x, ∫ y, F y x ∂μ₁ ∂μ₂ := by
+      refine integral_congr_ae (.of_forall fun x ↦ ?_)
+      dsimp only
+      rw [← integral_mul_const]
+    rw [h_res_x', integral_integral_swap hF_int]
+  simp_rw [hEq]
+
+end InvolutionConv
+
+end IntegrallyPositiveType
+
+section MultiplicativeBridge
+
+private def toMultiplicativeHomeomorph (G : Type*) [TopologicalSpace G] :
+    G ≃ₜ Multiplicative G where
+  toFun := Multiplicative.ofAdd
+  invFun := Multiplicative.toAdd
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := continuous_ofAdd
+  continuous_invFun := continuous_toAdd
+
+/-- For an additive commutative locally compact topological group `G` with Haar measure `μ`,
+a function `f : G → ℂ` satisfies `IsIntegrallyPositiveDefinite μ f` (together with `L∞`
+measurability and essential boundedness) if and only if `f ∘ Multiplicative.toAdd` satisfies
+`IsIntegrallyPositiveType` with respect to `μ.map Multiplicative.ofAdd` on `Multiplicative G`. -/
+theorem isIntegrallyPositiveType_multiplicative_iff
+    {G : Type*} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    {μ : Measure G} [μ.IsAddHaarMeasure] [μ.Regular] {f : G → ℂ} :
+    IsIntegrallyPositiveType (μ.map Multiplicative.ofAdd)
+        (fun x : Multiplicative G ↦ f (Multiplicative.toAdd x)) ↔
+      AEStronglyMeasurable f μ ∧ (∃ C : ℝ, ∀ᵐ x ∂μ, ‖f x‖ ≤ C) ∧
+        IsIntegrallyPositiveDefinite μ f := by
+  rw [isIntegrallyPositiveType_iff, isIntegrallyPositiveDefinite_def]
+  let e : G ≃ₜ Multiplicative G := toMultiplicativeHomeomorph G
+  let eₘ : G ≃ᵐ Multiplicative G := e.toMeasurableEquiv
+  have heq_map : μ.map Multiplicative.ofAdd = μ.map eₘ := rfl
+  have hmeas_iff :
+      AEStronglyMeasurable (fun x : Multiplicative G ↦ f (Multiplicative.toAdd x))
+          (μ.map Multiplicative.ofAdd) ↔
+        AEStronglyMeasurable f μ := by
+    rw [heq_map, eₘ.measurableEmbedding.aestronglyMeasurable_map_iff]
+    rfl
+  have hbdd_iff :
+      (∃ C : ℝ, ∀ᵐ x ∂(μ.map Multiplicative.ofAdd), ‖f (Multiplicative.toAdd x)‖ ≤ C) ↔
+        ∃ C : ℝ, ∀ᵐ x ∂μ, ‖f x‖ ≤ C := by
+    refine exists_congr fun C ↦ ?_
+    rw [heq_map, eₘ.measurableEmbedding.ae_map_iff]
+    rfl
+  refine and_congr hmeas_iff (and_congr hbdd_iff ?_)
+  let eNeg : G ≃ₜ Multiplicative G := (Homeomorph.neg G).trans e
+  have heq_int : ∀ h : C_c(G, ℂ),
+      (∫ y, ∫ x, f (y - x) * h x * starRingEnd ℂ (h y) ∂μ ∂μ) =
+        ∫ y : Multiplicative G, ∫ x : Multiplicative G,
+          star (h (-(Multiplicative.toAdd y))) * h (-(Multiplicative.toAdd x)) *
+            f (Multiplicative.toAdd (y⁻¹ * x)) ∂(μ.map Multiplicative.ofAdd)
+          ∂(μ.map Multiplicative.ofAdd) := fun h ↦ by
+    rw [heq_map, integral_map_equiv eₘ]
+    simp_rw [integral_map_equiv eₘ]
+    rw [← integral_neg_eq_self _ μ]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    dsimp only
+    rw [← integral_neg_eq_self _ μ]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    have he_y : eₘ y = Multiplicative.ofAdd y := rfl
+    have he_x : eₘ x = Multiplicative.ofAdd x := rfl
+    have hsub :
+        -y - -x =
+          Multiplicative.toAdd ((Multiplicative.ofAdd y)⁻¹ * Multiplicative.ofAdd x) := by
+      simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd]
+      abel
+    rw [he_y, he_x, toAdd_ofAdd, toAdd_ofAdd, hsub]
+    change f (Multiplicative.toAdd ((Multiplicative.ofAdd y)⁻¹ * Multiplicative.ofAdd x)) *
+        h (-x) * starRingEnd ℂ (h (-y)) =
+      star (h (-y)) * h (-x) *
+        f (Multiplicative.toAdd ((Multiplicative.ofAdd y)⁻¹ * Multiplicative.ofAdd x))
+    rw [RCLike.star_def]
+    ring
+  constructor
+  · intro hpos h
+    let φ : C_c(Multiplicative G, ℂ) :=
+      ⟨⟨fun x ↦ h (eNeg.symm x), h.continuous.comp eNeg.symm.continuous⟩,
+        h.hasCompactSupport.comp_homeomorph eNeg.symm⟩
+    have h0 := Complex.nonneg_iff.mpr ⟨(hpos φ).2, (hpos φ).1.symm⟩
+    change 0 ≤ ∫ y : Multiplicative G, ∫ x : Multiplicative G,
+        star (h (-(Multiplicative.toAdd y))) * h (-(Multiplicative.toAdd x)) *
+          f (Multiplicative.toAdd (y⁻¹ * x)) ∂(μ.map Multiplicative.ofAdd)
+        ∂(μ.map Multiplicative.ofAdd) at h0
+    rw [heq_int h]
+    exact h0
+  · intro hpos φ
+    let h : C_c(G, ℂ) :=
+      ⟨⟨fun x ↦ φ (eNeg x), φ.continuous.comp eNeg.continuous⟩,
+        φ.hasCompactSupport.comp_homeomorph eNeg⟩
+    have h0 : 0 ≤ ∫ y, ∫ x, f (y - x) * h x * starRingEnd ℂ (h y) ∂μ ∂μ := hpos h
+    rw [heq_int h] at h0
+    have h0' : (∫ y : Multiplicative G, ∫ x : Multiplicative G,
+        star (φ y) * φ x * f (Multiplicative.toAdd (y⁻¹ * x)) ∂(μ.map Multiplicative.ofAdd)
+          ∂(μ.map Multiplicative.ofAdd)) =
+        ∫ y : Multiplicative G, ∫ x : Multiplicative G,
+          star (h (-(Multiplicative.toAdd y))) * h (-(Multiplicative.toAdd x)) *
+            f (Multiplicative.toAdd (y⁻¹ * x)) ∂(μ.map Multiplicative.ofAdd)
+          ∂(μ.map Multiplicative.ofAdd) := by
+      refine integral_congr_ae (.of_forall fun y ↦ integral_congr_ae (.of_forall fun x ↦ ?_))
+      have hy : eNeg (-(Multiplicative.toAdd y)) = y := by
+        simp [eNeg, e, toMultiplicativeHomeomorph]
+      have hx : eNeg (-(Multiplicative.toAdd x)) = x := by
+        simp [eNeg, e, toMultiplicativeHomeomorph]
+      change star (φ y) * φ x * f (Multiplicative.toAdd (y⁻¹ * x)) =
+        star (φ (eNeg (-(Multiplicative.toAdd y)))) * φ (eNeg (-(Multiplicative.toAdd x))) *
+          f (Multiplicative.toAdd (y⁻¹ * x))
+      rw [hy, hx]
+    rw [← h0'] at h0
+    have h0'' := Complex.nonneg_iff.mp h0
+    exact ⟨h0''.2.symm, h0''.1⟩
+
+end MultiplicativeBridge
+
+end PaperLib.MeasureTheory
+

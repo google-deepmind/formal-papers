@@ -5,10 +5,12 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.NumberTheory.Real.Irrational
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Smooth Bounded Euclidean Domains, Inward Normals, Parabolic Hölder Classes, and Compatibility
@@ -55,6 +57,12 @@ boundary-value problems of nonlinear parabolic PDEs:
   `TauCeti.PDE.satisfiesNonlinearParabolicCompatibility_of_solution`,
   `TauCeti.PDE.satisfiesNonlinearParabolicCompatibility_stationary`,
   `TauCeti.PDE.not_satisfiesNonlinearParabolicCompatibility_of_ne`.
+
+## References
+
+* Huynh P.N. Le, Thuy T. Le, Loc H. Nguyen, *The Carleman convexification method for
+  Hamilton-Jacobi equations on the whole space*, arXiv:2206.09824 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

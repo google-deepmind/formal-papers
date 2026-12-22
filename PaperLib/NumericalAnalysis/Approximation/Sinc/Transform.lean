@@ -36,6 +36,12 @@ $\overline{\mathcal{D}_d}$ (`Quadrature.closedStrip`).
 - `Sinc.norm_seTransform_sub_left_le`, `Sinc.norm_right_sub_seTransform_le`,
   `Sinc.norm_seComplexDeriv_le`, `Sinc.norm_mul_seComplexDeriv_le_of_endpoint_rpow`,
   `Sinc.seDeriv_step_sum_le`: single-exponential strip decay and uniform grid step-sum bounds.
+
+## References
+
+* Tomoaki Okayama, *Improvement of Sinc-collocation methods for Volterra-Fredholm integral
+  equations of the second kind and their theoretical analysis*, arXiv:2503.11569 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -476,6 +482,30 @@ theorem seInv_seReal {a b : ℝ} (hab : a < b) (x : ℝ) : seInv a b (seReal a b
       Real.exp x := by
     field_simp [sub_ne_zero.mpr hab.ne', show 1 + Real.exp x ≠ 0 by positivity]
   rw [hquot, Real.log_exp]
+
+/-- Log-ratio algebraic form of `seReal`:
+$\psi^{\mathrm{SE}}(x) = (a + b \mathrm{e}^x) / (1 + \mathrm{e}^x)$. -/
+theorem seReal_eq_exp_ratio (a b x : ℝ) :
+    seReal a b x = (a + b * Real.exp x) / (1 + Real.exp x) := by
+  have hsub := seReal_sub_left_eq a b x
+  have hden : 1 + Real.exp x ≠ 0 := by positivity
+  calc seReal a b x
+      = a + (seReal a b x - a) := by ring
+    _ = a + (b - a) * Real.exp x / (1 + Real.exp x) := by rw [hsub]
+    _ = (a + b * Real.exp x) / (1 + Real.exp x) := by field_simp [hden]; ring
+
+/-- Midpoint value $\psi^{\mathrm{SE}}(0) = (a + b) / 2$. -/
+@[simp]
+theorem seReal_zero (a b : ℝ) : seReal a b 0 = (a + b) / 2 := by
+  rw [seReal_def, zero_div, Real.tanh_zero, mul_zero, zero_add, add_comm]
+
+/-- Inverse midpoint value $(\psi^{\mathrm{SE}})^{-1}((a + b) / 2) = 0$ for $a \ne b$. -/
+@[simp]
+theorem seInv_midpoint {a b : ℝ} (hab : a ≠ b) : seInv a b ((a + b) / 2) = 0 := by
+  have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
+  have hnum : (a + b) / 2 - a = (b - a) / 2 := by ring
+  have hden : b - (a + b) / 2 = (b - a) / 2 := by ring
+  rw [seInv_def, hnum, hden, div_self (div_ne_zero hba two_ne_zero), Real.log_one]
 
 /-- Strict monotonicity of `seReal a b` for $a < b$. -/
 theorem strictMono_seReal {a b : ℝ} (hab : a < b) : StrictMono (seReal a b) := fun _ _ hx ↦ by

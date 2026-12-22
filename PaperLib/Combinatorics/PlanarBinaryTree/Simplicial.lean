@@ -46,6 +46,11 @@ commutative ring `R`:
   `BinaryTree.treeHomogeneousSubmodule`, `BinaryTree.treeAugmentation`, `BinaryTree.treeUnitLin`
 * `BinaryTree.treeCycleSubmodule`, `BinaryTree.treeBoundarySubmodule`,
   `BinaryTree.treeHomologyZeroEquiv`, `BinaryTree.totalSimplicialHomologyEquiv`
+
+## References
+
+* João N. Esteves, *A Quantization of the Loday-Ronco Hopf Algebra*, arXiv:2109.09680 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -492,10 +497,12 @@ theorem treeHomogeneousSubmodule_def (n : ℕ) :
 
 /-- Augmentation linear map $\varepsilon : (BinaryTree Unit →₀ R) →ₗ[R] R$ extracting the
 degree-`0` (`.nil`) coefficient. -/
-def treeAugmentation : (BinaryTree Unit →₀ R) →ₗ[R] R := Finsupp.lapply .nil
+def treeAugmentation : (BinaryTree Unit →₀ R) →ₗ[R] R :=
+  FunLike.evalLinearMap R (BinaryTree Unit →₀ R) .nil
 
 /-- Definitional unfolding of `BinaryTree.treeAugmentation`. -/
-theorem treeAugmentation_def : treeAugmentation R = Finsupp.lapply .nil := by rfl
+theorem treeAugmentation_def :
+    treeAugmentation R = FunLike.evalLinearMap R (BinaryTree Unit →₀ R) .nil := by rfl
 
 /-- Unit inclusion linear map $\eta : R →ₗ[R] (BinaryTree Unit →₀ R)$ sending `r` to
 `Finsupp.single .nil r`. -/
@@ -888,7 +895,7 @@ def treeHomologyZeroEquiv :
 
 @[simp]
 theorem treeHomologyZeroEquiv_mk (x : treeCycleSubmodule R 0) :
-    treeHomologyZeroEquiv R (Submodule.Quotient.mk x) = treeAugmentation R x.1 := by rfl
+    treeHomologyZeroEquiv R (Submodule.Quotient.mk x) = treeAugmentation R x.val := by rfl
 
 @[simp]
 theorem treeHomologyZeroEquiv_symm_apply (r : R) :
@@ -929,7 +936,7 @@ def totalSimplicialHomologyEquiv :
 
 @[simp]
 theorem totalSimplicialHomologyEquiv_mk (z : LinearMap.ker (simplicialBoundary R)) :
-    totalSimplicialHomologyEquiv R (Submodule.Quotient.mk z) = treeAugmentation R z.1 := by rfl
+    totalSimplicialHomologyEquiv R (Submodule.Quotient.mk z) = treeAugmentation R z.val := by rfl
 
 @[simp]
 theorem totalSimplicialHomologyEquiv_symm_apply (r : R) :

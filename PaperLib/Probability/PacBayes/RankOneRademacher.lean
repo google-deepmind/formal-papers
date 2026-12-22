@@ -50,6 +50,12 @@ Core structural ingredients for Oliveira's rank-aware (`min n d`) concentration 
 * `ProbabilityTheory.rankOneOuterMatrix`, `ProbabilityTheory.rankOneOuterMean`
 * `ProbabilityTheory.empiricalQuadDiscrepancy_pi_eq_norm`
 * `ProbabilityTheory.exists_measurable_unitBall_witness`, `ProbabilityTheory.rankOne_cheb_fixed_dir`
+
+## References
+
+* Tomas Vaškevičius, Nikita Zhivotovskiy, *Suboptimality of Constrained Least Squares and
+  Improvements via Non-Linear Predictors*, arXiv:2009.09304 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -457,36 +463,36 @@ theorem rademacher_rankOne_diff_tail {n d : ℕ} (hn : 0 < n) (_hd : 0 < d)
   intro ν
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   let z : Fin (2 * n) → EuclideanSpace ℝ (Fin d) := fun j ↦
-    if h : j.1 < n then w ⟨j.1, h⟩ else w' ⟨j.1 - n, by omega⟩
+    if h : j.val < n then w ⟨j.val, h⟩ else w' ⟨j.val - n, by omega⟩
   obtain ⟨r, hr_le_min, y, J, K, hJ_norm, hy_norm, hz_inner, hy_inner⟩ :=
     exists_span_isometric_reduction z
   have hr_le_2min : (r : ℝ) ≤ 2 * (min n d : ℝ) := by
     have hnat : r ≤ 2 * min n d := hr_le_min.trans (by omega)
     exact_mod_cast hnat
-  let y1 : Fin n → EuclideanSpace ℝ (Fin r) := fun i ↦ y ⟨i.1, by omega⟩
-  let y2 : Fin n → EuclideanSpace ℝ (Fin r) := fun i ↦ y ⟨n + i.1, by omega⟩
+  let y1 : Fin n → EuclideanSpace ℝ (Fin r) := fun i ↦ y ⟨i.val, by omega⟩
+  let y2 : Fin n → EuclideanSpace ℝ (Fin r) := fun i ↦ y ⟨n + i.val, by omega⟩
   have hy1_norm : ∀ i, ‖y1 i‖ ≤ M := fun i ↦ by
     dsimp only [y1]; rw [hy_norm]; simp [z, i.isLt, hw i]
   have hy2_norm : ∀ i, ‖y2 i‖ ≤ M := fun i ↦ by
     dsimp only [y2]; rw [hy_norm]
-    have hnot : ¬ (n + i.1 < n) := by omega
-    have hsub : n + i.1 - n = i.1 := by omega
+    have hnot : ¬ (n + i.val < n) := by omega
+    have hsub : n + i.val - n = i.val := by omega
     simp [z, hnot, hsub, hw' i]
   have hy1_J : ∀ i (v : EuclideanSpace ℝ (Fin d)), ⟪w i, v⟫ = ⟪y1 i, J v⟫ := fun i v ↦ by
-    have h := hz_inner ⟨i.1, by omega⟩ v
+    have h := hz_inner ⟨i.val, by omega⟩ v
     simpa [z, i.isLt, y1] using h
   have hy2_J : ∀ i (v : EuclideanSpace ℝ (Fin d)), ⟪w' i, v⟫ = ⟪y2 i, J v⟫ := fun i v ↦ by
-    have h := hz_inner ⟨n + i.1, by omega⟩ v
-    have hnot : ¬ (n + i.1 < n) := by omega
-    have hsub : n + i.1 - n = i.1 := by omega
+    have h := hz_inner ⟨n + i.val, by omega⟩ v
+    have hnot : ¬ (n + i.val < n) := by omega
+    have hsub : n + i.val - n = i.val := by omega
     simpa [z, hnot, hsub, y2] using h
   have hy1_K : ∀ i (u : EuclideanSpace ℝ (Fin r)), ⟪y1 i, u⟫ = ⟪w i, K u⟫ := fun i u ↦ by
-    have h := hy_inner ⟨i.1, by omega⟩ u
+    have h := hy_inner ⟨i.val, by omega⟩ u
     simpa [z, i.isLt, y1] using h
   have hy2_K : ∀ i (u : EuclideanSpace ℝ (Fin r)), ⟪y2 i, u⟫ = ⟪w' i, K u⟫ := fun i u ↦ by
-    have h := hy_inner ⟨n + i.1, by omega⟩ u
-    have hnot : ¬ (n + i.1 < n) := by omega
-    have hsub : n + i.1 - n = i.1 := by omega
+    have h := hy_inner ⟨n + i.val, by omega⟩ u
+    have hnot : ¬ (n + i.val < n) := by omega
+    have hsub : n + i.val - n = i.val := by omega
     simpa [z, hnot, hsub, y2] using h
   have hnorm_le : ∀ ε : Fin n → ℝ,
       ‖(n : ℝ)⁻¹ • ∑ i : Fin n, ε i • (rankOneOuterMatrix (w i) - rankOneOuterMatrix (w' i))‖ ≤
@@ -771,27 +777,27 @@ lemma exists_measurable_unitBall_witness {d : ℕ} {A₀ : Matrix (Fin d) (Fin d
   let seq : ℕ → B_unit := TopologicalSpace.denseSeq B_unit
   have hdense : DenseRange seq := TopologicalSpace.denseRange_denseSeq B_unit
   let P : ℕ → Matrix (Fin d) (Fin d) ℝ → Prop := fun k B ↦
-    u < |⟪(seq k).1, ((B - A₀).toEuclideanLin) (seq k).1⟫|
+    u < |⟪(seq k).val, ((B - A₀).toEuclideanLin) (seq k).val⟫|
   have hP_meas : ∀ k, MeasurableSet {B : Matrix (Fin d) (Fin d) ℝ | P k B} := fun k ↦ by
     have hcont : Continuous fun B : Matrix (Fin d) (Fin d) ℝ ↦
-        |⟪(seq k).1, ((B - A₀).toEuclideanLin) (seq k).1⟫| :=
+        |⟪(seq k).val, ((B - A₀).toEuclideanLin) (seq k).val⟫| :=
       continuous_abs.comp (continuous_const.inner
-        ((continuous_toEuclideanLin_eval (seq k).1).comp (continuous_id.sub continuous_const)))
+        ((continuous_toEuclideanLin_eval (seq k).val).comp (continuous_id.sub continuous_const)))
     exact measurableSet_lt measurable_const hcont.measurable
   let v_star : Matrix (Fin d) (Fin d) ℝ → EuclideanSpace ℝ (Fin d) := fun B ↦
-    if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).1 else 0
+    if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).val else 0
   have hv_meas : Measurable v_star := by
     intro s hs
     have hpre : v_star ⁻¹' s =
-        (⋃ k : ℕ, (if (seq k).1 ∈ s then
+        (⋃ k : ℕ, (if (seq k).val ∈ s then
           {B | P k B} \ ⋃ j < k, {B | P j B} else ∅)) ∪
         (if (0 : EuclideanSpace ℝ (Fin d)) ∈ s then (⋃ k : ℕ, {B | P k B})ᶜ else ∅) := by
       ext B
       simp only [Set.mem_preimage, v_star]
       by_cases hex : ∃ k : ℕ, P k B
       · simp only [Set.mem_union, Set.mem_iUnion]
-        have hv_eq : (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).1 else 0) =
-            (seq (Nat.find hex)).1 := by split_ifs; rfl
+        have hv_eq : (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).val else 0) =
+            (seq (Nat.find hex)).val := by split_ifs; rfl
         rw [hv_eq]
         have hnot_compl : B ∉ (if (0 : EuclideanSpace ℝ (Fin d)) ∈ s then
             (⋃ k : ℕ, {B | P k B})ᶜ else ∅) := by
@@ -808,7 +814,7 @@ lemma exists_measurable_unitBall_witness {d : ℕ} {A₀ : Matrix (Fin d) (Fin d
           intro j hj
           exact Nat.find_min hex hj
         · rintro ⟨k, hk⟩
-          by_cases hks : (seq k).1 ∈ s
+          by_cases hks : (seq k).val ∈ s
           · rw [ite_eq_left_iff.mpr fun h ↦ absurd hks h] at hk
             have heq : k = Nat.find hex := by
               refine le_antisymm ?_ (Nat.find_min' hex hk.1)
@@ -819,10 +825,10 @@ lemma exists_measurable_unitBall_witness {d : ℕ} {A₀ : Matrix (Fin d) (Fin d
           · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hks] at hk
             exact False.elim hk
       · simp only [Set.mem_union]
-        have hv_eq : (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).1 else 0) = 0 :=
+        have hv_eq : (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).val else 0) = 0 :=
           dite_eq_right_iff.mpr fun h ↦ absurd h hex
         rw [hv_eq]
-        have hnot_left : B ∉ ⋃ k : ℕ, (if (seq k).1 ∈ s then
+        have hnot_left : B ∉ ⋃ k : ℕ, (if (seq k).val ∈ s then
             {B | P k B} \ ⋃ j < k, {B | P j B} else ∅) := by
           intro hB
           rcases Set.mem_iUnion.mp hB with ⟨k, hk⟩
@@ -846,7 +852,7 @@ lemma exists_measurable_unitBall_witness {d : ℕ} {A₀ : Matrix (Fin d) (Fin d
   refine ⟨v_star, hv_meas, fun B ↦ ?_, fun B hB hu ↦ ?_⟩
   · dsimp only [v_star]
     split_ifs with hex
-    · have hmem := (seq (Nat.find hex)).2
+    · have hmem := (seq (Nat.find hex)).property
       rwa [Metric.mem_closedBall, dist_zero_right] at hmem
     · simp
   · have hsymm : (B - A₀).IsSymm := hB.sub hA₀
@@ -859,16 +865,16 @@ lemma exists_measurable_unitBall_witness {d : ℕ} {A₀ : Matrix (Fin d) (Fin d
         |⟪x, ((B - A₀).toEuclideanLin) x⟫| :=
       continuous_abs.comp (continuous_id.inner
         (Matrix.toEuclideanCLM (𝕜 := ℝ) (B - A₀)).continuous)
-    have hopen : IsOpen {x : B_unit | u < |⟪x.1, ((B - A₀).toEuclideanLin) x.1⟫|} :=
-      isOpen_lt continuous_const (hcont_v.comp continuous_subtype_val)
+    have hopen : IsOpen {x : B_unit | u < |⟪x.val, ((B - A₀).toEuclideanLin) x.val⟫|} :=
+      isOpen_lt continuous_const (hcont_v.comp continuous_subtypeVal)
     obtain ⟨k, hk⟩ := hdense.exists_mem_open hopen ⟨⟨v, hv_mem⟩, hv_gt⟩
     have hex : ∃ k : ℕ, P k B := ⟨k, hk⟩
     dsimp only [v_star]
-    have hv_eq : (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).1 else 0) =
-        (seq (Nat.find hex)).1 := by split_ifs; rfl
-    change u < |⟪if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).1 else 0,
+    have hv_eq : (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).val else 0) =
+        (seq (Nat.find hex)).val := by split_ifs; rfl
+    change u < |⟪if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).val else 0,
       ((B - A₀).toEuclideanLin)
-        (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).1 else 0)⟫|
+        (if h : ∃ k : ℕ, P k B then (seq (Nat.find h)).val else 0)⟫|
     rw [hv_eq]
     exact Nat.find_spec hex
 

@@ -582,7 +582,7 @@ private lemma lintegral_sq_lintegral_poisson
     (h : IsPoissonRandomMeasure P N Λ) {f : Z → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, (∫⁻ z, f z ∂N ω) ^ 2 ∂P = (∫⁻ z, f z ∂Λ) ^ 2 + ∫⁻ z, f z ^ 2 ∂Λ := by
   have hiSup_sq {a : ℕ → ℝ≥0∞} (ha : Monotone a) : (⨆ n, a n ^ 2) = (⨆ n, a n) ^ 2 :=
-    le_antisymm (iSup_le fun n ↦ pow_le_pow_left' (le_iSup a n) 2) <| by
+    le_antisymm (iSup_le fun n ↦ pow_le_pow_left (le_iSup a n) 2) <| by
       rw [sq, ENNReal.iSup_mul]; refine iSup_le fun i ↦ ?_
       rw [ENNReal.mul_iSup]; exact iSup_le fun j ↦ le_iSup_of_le (max i j) <| by
         simpa only [sq] using mul_le_mul' (ha (le_max_left i j)) (ha (le_max_right i j))
@@ -604,13 +604,13 @@ private lemma lintegral_sq_lintegral_poisson
     simp_rw [hpt]
     exact lintegral_iSup (f := fun n ω ↦ (∫⁻ z, fn n z ∂N ω) ^ 2)
       (fun n ↦ ((Measure.measurable_lintegral (hfn_m n)).comp h.measurable).pow_const 2)
-      fun _ _ hij _ ↦ pow_le_pow_left' (lintegral_mono (hfn_mono hij)) 2
+      fun _ _ hij _ ↦ pow_le_pow_left (lintegral_mono (hfn_mono hij)) 2
   rw [hlhs]; simp_rw [lintegral_sq_simpleFunc_poisson h (fn _)]
-  rw [hiSup_add (fun _ _ hij ↦ pow_le_pow_left' (lintegral_mono (hfn_mono hij)) 2)
-      (fun _ _ hij ↦ lintegral_mono fun z ↦ pow_le_pow_left' (hfn_mono hij z) 2),
+  rw [hiSup_add (fun _ _ hij ↦ pow_le_pow_left (lintegral_mono (hfn_mono hij)) 2)
+      (fun _ _ hij ↦ lintegral_mono fun z ↦ pow_le_pow_left (hfn_mono hij z) 2),
     hiSup_sq fun _ _ hij ↦ lintegral_mono (hfn_mono hij), hlint Λ,
     ← lintegral_iSup (f := fun n z ↦ fn n z ^ 2) (fun n ↦ (hfn_m n).pow_const 2)
-      fun _ _ hij z ↦ pow_le_pow_left' (hfn_mono hij z) 2]
+      fun _ _ hij z ↦ pow_le_pow_left (hfn_mono hij z) 2]
   congr 1; exact lintegral_congr fun z ↦ by rw [hiSup_sq fun _ _ hij ↦ hfn_mono hij z, hf_sup]
 
 private lemma moments_nonneg_poisson

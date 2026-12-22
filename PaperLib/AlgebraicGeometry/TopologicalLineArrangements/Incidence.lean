@@ -629,35 +629,36 @@ private abbrev LineElem (𝒜 : Set (Set X)) := ↥𝒜
 
 private local instance instMembershipVertLine (𝒜 : Set (Set X)) :
     Membership (VertElem 𝒜) (LineElem 𝒜) :=
-  ⟨fun L p ↦ p.1 ∈ L.1⟩
+  ⟨fun L p ↦ p.val ∈ L.val⟩
 
 @[instance_reducible]
 private noncomputable def hasPointsOfNotIsPencil {𝒜 : Set (Set X)}
     (harr : IsLineArrangement 𝒜) (hcard : 2 ≤ 𝒜.ncard) (hnp : ¬ IsPencil 𝒜) :
     Configuration.HasPoints (VertElem 𝒜) (LineElem 𝒜) where
   exists_point L := by
-    obtain ⟨p, hpV, hpL⟩ := exists_mem_vertices_notMem_of_not_isPencil harr hcard hnp L.2
+    obtain ⟨p, hpV, hpL⟩ := exists_mem_vertices_notMem_of_not_isPencil harr hcard hnp L.property
     exact ⟨⟨p, hpV⟩, hpL⟩
   exists_line p := by
-    have hp_not_all : ¬ ∀ L ∈ 𝒜, p.1 ∈ L := fun hall ↦ hnp ⟨p.1, hall⟩
+    have hp_not_all : ¬ ∀ L ∈ 𝒜, p.val ∈ L := fun hall ↦ hnp ⟨p.val, hall⟩
     push Not at hp_not_all
     obtain ⟨L, hL, hpL⟩ := hp_not_all
     exact ⟨⟨L, hL⟩, hpL⟩
   eq_or_eq {p₁ p₂ l₁ l₂} h₁₁ h₂₁ h₁₂ h₂₂ := by
     by_cases hl : l₁ = l₂
     · exact Or.inr hl
-    · have hne : l₁.1 ≠ l₂.1 := fun h ↦ hl (Subtype.ext h)
-      have heq₁ := interPoint_unique harr l₁.2 l₂.2 hne h₁₁ h₁₂
-      have heq₂ := interPoint_unique harr l₁.2 l₂.2 hne h₂₁ h₂₂
+    · have hne : l₁.val ≠ l₂.val := fun h ↦ hl (Subtype.ext h)
+      have heq₁ := interPoint_unique harr l₁.property l₂.property hne h₁₁ h₁₂
+      have heq₂ := interPoint_unique harr l₁.property l₂.property hne h₂₁ h₂₂
       exact Or.inl (Subtype.ext (heq₁.trans heq₂.symm))
   mkPoint {l₁ l₂} hl := by
-    have hne : l₁.1 ≠ l₂.1 := fun h ↦ hl (Subtype.ext h)
-    exact ⟨interPoint harr l₁.2 l₂.2 hne,
-      ⟨l₁.1, l₁.2, l₂.1, l₂.2, hne, (interPoint_spec harr l₁.2 l₂.2 hne).1,
-        (interPoint_spec harr l₁.2 l₂.2 hne).2⟩⟩
+    have hne : l₁.val ≠ l₂.val := fun h ↦ hl (Subtype.ext h)
+    exact ⟨interPoint harr l₁.property l₂.property hne,
+      ⟨l₁.val, l₁.property, l₂.val, l₂.property, hne,
+        (interPoint_spec harr l₁.property l₂.property hne).1,
+        (interPoint_spec harr l₁.property l₂.property hne).2⟩⟩
   mkPoint_ax {l₁ l₂} hl := by
-    have hne : l₁.1 ≠ l₂.1 := fun h ↦ hl (Subtype.ext h)
-    exact interPoint_spec harr l₁.2 l₂.2 hne
+    have hne : l₁.val ≠ l₂.val := fun h ↦ hl (Subtype.ext h)
+    exact interPoint_spec harr l₁.property l₂.property hne
 
 /-- Dual De Bruijn–Erdős theorem: every finite incidence line arrangement `𝒜` with `2 ≤ 𝒜.ncard`
 that is not a pencil satisfies `𝒜.ncard ≤ (vertices 𝒜).ncard`. -/
@@ -694,14 +695,15 @@ theorem ncard_vertices_eq_ncard_iff_forall_exists_mem_of_not_isPencil {𝒜 : Se
     intro p₁ hp₁ p₂ hp₂ hpne
     have hsub_ne : (⟨p₁, hp₁⟩ : VertElem 𝒜) ≠ ⟨p₂, hp₂⟩ := fun h ↦ hpne (Subtype.ext_iff.mp h)
     let L := hlInst.mkLine hsub_ne
-    exact ⟨L.1, L.2, hlInst.mkLine_ax hsub_ne⟩
+    exact ⟨L.val, L.property, hlInst.mkLine_ax hsub_ne⟩
   · let _ : Configuration.HasLines (VertElem 𝒜) (LineElem 𝒜) :=
       { hpInst.toNondegenerate with
         mkLine := fun {p₁ p₂} hpne ↦
-          let hex := hall p₁.1 p₁.2 p₂.1 p₂.2 (fun h ↦ hpne (Subtype.ext h))
+          let hex := hall p₁.val p₁.property p₂.val p₂.property (fun h ↦ hpne (Subtype.ext h))
           ⟨hex.choose, hex.choose_spec.1⟩
         mkLine_ax := fun {p₁ p₂} hpne ↦
-          (hall p₁.1 p₁.2 p₂.1 p₂.2 (fun h ↦ hpne (Subtype.ext h))).choose_spec.2 }
+          (hall p₁.val p₁.property p₂.val p₂.property (fun h ↦
+            hpne (Subtype.ext h))).choose_spec.2 }
     have hle₁ : (vertices 𝒜).ncard ≤ 𝒜.ncard := by
       have h := Configuration.HasLines.card_le (VertElem 𝒜) (LineElem 𝒜)
       rwa [Set.fintypeCard_eq_ncard, Set.fintypeCard_eq_ncard] at h

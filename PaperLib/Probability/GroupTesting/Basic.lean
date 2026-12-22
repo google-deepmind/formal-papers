@@ -27,6 +27,11 @@ populations $U$ using `QueryComplexity.DTree`:
 - `ProbabilityTheory.binomCostWeight`, `ProbabilityTheory.binomExpectedCost`,
   `ProbabilityTheory.binomCostProb`, `ProbabilityTheory.measureReal_cost_eq_binomCostProb`,
   `ProbabilityTheory.integral_cost_eq_binomExpectedCost`
+
+## References
+
+* Viktor Skorniakov, Ugnė Čižikovienė, *On the Optimal Pairwise Group Testing Algorithm*,
+  arXiv:2207.10331 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -315,9 +320,9 @@ lemma sum_binomCostWeight {α : Type*} [DecidableEq α] (U : Finset α) (p : ℝ
 
 private noncomputable def mapItemsBoolEquiv {α β : Type*} (e : α ≃ β) (U : Finset α) :
     (↥(U.map e.toEmbedding) → Bool) ≃ (U → Bool) where
-  toFun w i := w ⟨e i.1, Finset.mem_map_of_mem _ i.2⟩
-  invFun w j := w ⟨e.symm j.1, by
-    obtain ⟨x, hx, hxe⟩ := Finset.mem_map.mp j.2; simpa [← hxe] using hx⟩
+  toFun w i := w ⟨e i.val, Finset.mem_map_of_mem _ i.property⟩
+  invFun w j := w ⟨e.symm j.val, by
+    obtain ⟨x, hx, hxe⟩ := Finset.mem_map.mp j.property; simpa [← hxe] using hx⟩
   left_inv _ := funext fun _ ↦ by simp
   right_inv _ := funext fun _ ↦ by simp
 
@@ -338,21 +343,23 @@ private lemma mapItemsBoolEquiv_groupOracle {α β : Type*} [DecidableEq α] [De
 lemma binomCostWeight_map_equiv {α β : Type*} (e : α ≃ β) (U : Finset α) (p : ℝ)
     (w : ↥(U.map e.toEmbedding) → Bool) :
     binomCostWeight (U.map e.toEmbedding) p w =
-      binomCostWeight U p (fun i ↦ w ⟨e i.1, Finset.mem_map_of_mem _ i.2⟩) := by
+      binomCostWeight U p (fun i ↦ w ⟨e i.val, Finset.mem_map_of_mem _ i.property⟩) := by
   let eqv : U ≃ ↥(U.map e.toEmbedding) :=
-    ⟨fun i ↦ ⟨e i.1, Finset.mem_map_of_mem _ i.2⟩,
-      fun j ↦ ⟨e.symm j.1, by
-        obtain ⟨x, hx, hxe⟩ := Finset.mem_map.mp j.2; simpa [← hxe] using hx⟩,
-      fun i ↦ Subtype.ext (e.symm_apply_apply i.1), fun j ↦ Subtype.ext (e.apply_symm_apply j.1)⟩
+    ⟨fun i ↦ ⟨e i.val, Finset.mem_map_of_mem _ i.property⟩,
+      fun j ↦ ⟨e.symm j.val, by
+        obtain ⟨x, hx, hxe⟩ := Finset.mem_map.mp j.property; simpa [← hxe] using hx⟩,
+      fun i ↦ Subtype.ext (e.symm_apply_apply i.val), fun j ↦ Subtype.ext
+          (e.apply_symm_apply j.val)⟩
   exact (Fintype.prod_equiv eqv _ _ fun _ ↦ rfl).symm
 
 private noncomputable def splitBoolEquiv {α : Type*} [DecidableEq α] {U Q : Finset α}
     (hQU : Q ⊆ U) : (U → Bool) ≃ (Q → Bool) × (↥(U \ Q) → Bool) where
-  toFun w := (fun i ↦ w ⟨i.1, hQU i.2⟩, fun i ↦ w ⟨i.1, Finset.sdiff_subset i.2⟩)
-  invFun p i := if hi : i.1 ∈ Q then p.1 ⟨i.1, hi⟩ else p.2 ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hi⟩⟩
-  left_inv _ := funext fun i ↦ by by_cases hi : i.1 ∈ Q <;> simp [hi]
-  right_inv _ := Prod.ext (funext fun i ↦ by simp [i.2])
-    (funext fun i ↦ by simp [(Finset.mem_sdiff.mp i.2).2])
+  toFun w := (fun i ↦ w ⟨i.val, hQU i.property⟩, fun i ↦ w ⟨i.val, Finset.sdiff_subset i.property⟩)
+  invFun p i := if hi : i.val ∈ Q then p.1 ⟨i.val, hi⟩ else p.2 ⟨i.val, Finset.mem_sdiff.mpr
+      ⟨i.property, hi⟩⟩
+  left_inv _ := funext fun i ↦ by by_cases hi : i.val ∈ Q <;> simp [hi]
+  right_inv _ := Prod.ext (funext fun i ↦ by simp [i.property])
+    (funext fun i ↦ by simp [(Finset.mem_sdiff.mp i.property).2])
 
 private lemma binomCostWeight_splitBoolEquiv {α : Type*} [DecidableEq α] {U Q : Finset α}
     (hQU : Q ⊆ U) (p : ℝ) (w : U → Bool) :
@@ -361,15 +368,16 @@ private lemma binomCostWeight_splitBoolEquiv {α : Type*} [DecidableEq α] {U Q 
         binomCostWeight (U \ Q) p (splitBoolEquiv hQU w).2 := by
   simp only [binomCostWeight_def, splitBoolEquiv, Equiv.coe_fn_mk]
   let e : U ≃ Q ⊕ ↥(U \ Q) :=
-    ⟨fun i ↦ if hi : i.1 ∈ Q then Sum.inl ⟨i.1, hi⟩
-        else Sum.inr ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, hi⟩⟩,
-      Sum.elim (fun i ↦ ⟨i.1, hQU i.2⟩) (fun i ↦ ⟨i.1, Finset.sdiff_subset i.2⟩),
-      fun i ↦ by by_cases hi : i.1 ∈ Q <;> simp [hi],
-      fun s ↦ by cases s with | inl i => simp [i.2] | inr i => simp [(Finset.mem_sdiff.mp i.2).2]⟩
+    ⟨fun i ↦ if hi : i.val ∈ Q then Sum.inl ⟨i.val, hi⟩
+        else Sum.inr ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, hi⟩⟩,
+      Sum.elim (fun i ↦ ⟨i.val, hQU i.property⟩) (fun i ↦ ⟨i.val, Finset.sdiff_subset i.property⟩),
+      fun i ↦ by by_cases hi : i.val ∈ Q <;> simp [hi],
+      fun s ↦ by cases s with | inl i => simp [i.property] | inr i => simp [(Finset.mem_sdiff.mp
+          i.property).2]⟩
   rw [Fintype.prod_equiv e _
-      (Sum.elim (fun i : Q ↦ if w ⟨i.1, hQU i.2⟩ then p else 1 - p)
-        (fun i : ↥(U \ Q) ↦ if w ⟨i.1, Finset.sdiff_subset i.2⟩ then p else 1 - p))
-      (fun i ↦ by by_cases hi : i.1 ∈ Q <;> simp [e, hi]),
+      (Sum.elim (fun i : Q ↦ if w ⟨i.val, hQU i.property⟩ then p else 1 - p)
+        (fun i : ↥(U \ Q) ↦ if w ⟨i.val, Finset.sdiff_subset i.property⟩ then p else 1 - p))
+      (fun i ↦ by by_cases hi : i.val ∈ Q <;> simp [e, hi]),
     Fintype.prod_sum_type]; rfl
 
 /-- General factorization of weighted sums over `U → Bool` along any subset `Q ⊆ U`. -/
@@ -413,7 +421,7 @@ lemma sum_binomCostWeight_split_mem {α : Type*} [DecidableEq α] {U : Finset α
     ⟨fun w ↦ w ⟨a, Finset.mem_singleton_self a⟩, fun b _ ↦ b,
       fun w ↦ funext fun i ↦ by
         obtain rfl : i = ⟨a, Finset.mem_singleton_self a⟩ :=
-          Subtype.ext (Finset.mem_singleton.mp i.2)
+          Subtype.ext (Finset.mem_singleton.mp i.property)
         rfl,
       fun _ ↦ rfl⟩
   have heqv := Fintype.sum_equiv eqvBool
@@ -509,7 +517,7 @@ lemma binomExpectedCost_node_subset {α : Type*} [DecidableEq α] {U Q : Finset 
       decide (∃ i : Q, wQ i = true) := by
     rw [groupOracle_def]
     exact decide_eq_decide.mpr ⟨fun ⟨x, hxQ, hwx⟩ ↦ ⟨⟨x, hxQ⟩, by simpa [hxQ] using hwx⟩,
-      fun ⟨i, hwi⟩ ↦ ⟨i.1, i.2, by simpa [i.2] using hwi⟩⟩
+      fun ⟨i, hwi⟩ ↦ ⟨i.val, i.property, by simpa [i.property] using hwi⟩⟩
   rw [hq]
 
 /-- Conditioning decomposition of `binomExpectedCost U p (.node {a} k)` when `a ∈ U` and both

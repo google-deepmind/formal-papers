@@ -42,6 +42,11 @@ Exact slice geometry and dimension-uniform asymptotics of caps cut from the Eucl
   `Metric.hasDerivAt_capVolume`.
 * `Metric.capStep`, `Metric.capStep_def`, `Metric.capStep_eq_div_sqrt`, `Metric.capStep_pos`,
   `Metric.capStep_antitoneOn`, `Metric.capVolume_asymp`, `Metric.capVolume_disturbance`.
+
+## References
+
+* Emanuel Carneiro, Julian Weigt, *On the variation and asymptotics of maximal functions*,
+  arXiv:2610.18544 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,7 +272,7 @@ private def orthSplitEquiv {d : ℕ} (hd : 1 ≤ d) {v : EuclideanSpace ℝ (Fin
     (stdOrthonormalBasis ℝ (ℝ ∙ v)ᗮ).reindex (finCongr hrank)
   have horth_b (z : EuclideanSpace ℝ (Fin (d - 1))) :
       inner ℝ (b.repr.symm z : EuclideanSpace ℝ (Fin d)) v = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b.repr.symm z).2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b.repr.symm z).property
   exact
     { toFun := fun p ↦ p.fst • v + (b.repr.symm p.snd : EuclideanSpace ℝ (Fin d))
       invFun := fun x ↦
@@ -411,7 +416,7 @@ theorem volume_real_unitBallCap_eq {d : ℕ} (hd : 1 ≤ d)
   rw [unitBallCap_def, h, capVolume_def]
   field_simp [unitBallVolume_ne_zero d]
 
-/-- Normalized Fubini slice identity (`\label{20260805_14:52}`): for `d ≥ 1`, `‖v‖ = 1`, and
+/-- Normalized Fubini slice identity: for `d ≥ 1`, `‖v‖ = 1`, and
 `t ∈ [-1, 1]`, the ratio of the cap volume to the unit-ball volume equals `Metric.capVolume d t`. -/
 theorem volume_real_unitBallCap_div_eq {d : ℕ} (hd : 1 ≤ d)
     {v : EuclideanSpace ℝ (Fin d)} (hv : ‖v‖ = 1) {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) :
@@ -567,7 +572,7 @@ theorem hasDerivAt_capVolume {d : ℕ} (hd : 1 ≤ d) (t : ℝ) :
 /-! ### Characteristic Step, Cap-Volume Asymptotics, and Disturbance Bound -/
 
 /-- The characteristic step size `ε(t) = (1 - t ^ 2) / (2 * d * (t + d ^ (-1 / 2)))` controlling
-the effective width of the cap-volume integral near height `t` (`\label{20260807_16:53}`). -/
+the effective width of the cap-volume integral near height `t`. -/
 def capStep (d : ℕ) (t : ℝ) : ℝ :=
   (1 - t ^ 2) / (2 * (d : ℝ) * (t + (d : ℝ) ^ (-(1 / 2 : ℝ))))
 
@@ -636,7 +641,7 @@ private lemma one_sub_inv_pow_pred_ge_exp_neg_one {d : ℕ} (hd : 2 ≤ d) :
     exact Real.add_one_le_exp _
   have hpow : ((1 - 1 / (d : ℝ))⁻¹) ^ (d - 1) ≤ Real.exp 1 :=
     (pow_le_pow_left₀ (inv_nonneg.mpr hbase_pos.le) hinv_le (d - 1)).trans_eq <| by
-      rw [← Real.exp_nat_mul, Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
+      rw [← exp_natCast_mul, Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
       congr 1; field_simp [hdm_pos.ne']
   rw [Real.exp_neg]
   have hle := inv_anti₀ (pow_pos (inv_pos.mpr hbase_pos) (d - 1)) hpow
@@ -651,7 +656,7 @@ private lemma one_sub_cap_decay_le {d : ℕ} (hd : 2 ≤ d) :
     linarith [Real.add_one_le_exp (-(1 / (32 * (d : ℝ))))]
   have h2 : (1 - 1 / (32 * (d : ℝ))) ^ (d - 1) ≤ Real.exp (-(1 / 64 : ℝ)) :=
     (pow_le_pow_left₀ hbase_nn h1 (d - 1)).trans <| by
-      rw [← Real.exp_nat_mul, Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
+      rw [← exp_natCast_mul, Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
       refine Real.exp_le_exp.mpr ?_
       have hhalf : (1 / 2 : ℝ) ≤ ((d : ℝ) - 1) / (d : ℝ) := by
         rw [le_div_iff₀ (by linarith)]; linarith
@@ -929,7 +934,7 @@ private lemma capIntegral_upper_bound {d : ℕ} (hd : 2 ≤ d) {t : ℝ} (ht : t
         linarith [mul_le_mul_of_nonneg_left hgeom (by positivity :
           0 ≤ capStep d t * Real.sqrt (1 - t ^ 2) ^ (d - 1))]
 
-/-- Dimension-uniform two-sided asymptotics for `Metric.capVolume` (`\label{pro_capvolume}`):
+/-- Dimension-uniform two-sided asymptotics for `Metric.capVolume`:
 for every `d ≥ 1` and every `t ∈ [0, 1]`,
 `capVolume d t` is comparable up to explicit universal positive constants to
 `(1 - t ^ 2) ^ ((d + 1) / 2) / (t * √d + 1)`. -/
@@ -1058,7 +1063,7 @@ private lemma capStep_adaptive_seq_spec {d : ℕ} (hd : 2 ≤ d) {t s : ℝ}
     not_lt.mp (@Nat.find_min (fun n ↦ s < seq n) (Classical.decPred _) hex_gt _ (by omega)),
     by rwa [← hk_eq], (hbounds (k + 1)).1⟩
 
-/-- Local disturbance lower bound for `Metric.capVolume` (`\label{lem_capvolumedisturbance}`):
+/-- Local disturbance lower bound for `Metric.capVolume`:
 for every `d ≥ 1` and `0 ≤ t ≤ s < 1` satisfying `s ≤ 2 * t` and `1 - s ^ 2 ≥ (1 - t ^ 2) / 2`,
 `(exp (-2) / 260) * exp (-(8 * (s - t) / capStep d t)) * capVolume d t ≤ capVolume d s`. -/
 theorem capVolume_disturbance {d : ℕ} (hd : 1 ≤ d) {t s : ℝ}
@@ -1110,7 +1115,7 @@ theorem capVolume_disturbance {d : ℕ} (hd : 1 ≤ d) {t s : ℝ}
         rw [sub_nonneg, div_le_one (by linarith)]; linarith
       calc Real.exp (-((k + 1 : ℕ) : ℝ)) * Real.sqrt (1 - t ^ 2) ^ (d - 1)
           = (Real.exp (-1)) ^ (k + 1) * Real.sqrt (1 - t ^ 2) ^ (d - 1) := by
-            rw [← Real.exp_nat_mul]; ring_nf
+            rw [← exp_natCast_mul]; ring_nf
         _ ≤ ((1 - 1 / (d : ℝ)) ^ (d - 1)) ^ (k + 1) * Real.sqrt (1 - t ^ 2) ^ (d - 1) :=
             mul_le_mul_of_nonneg_right
               (pow_le_pow_left₀ (Real.exp_pos _).le (one_sub_inv_pow_pred_ge_exp_neg_one hd2) _)

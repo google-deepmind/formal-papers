@@ -41,6 +41,11 @@ homomorphism rank preservation, and Hermitian full-rank principal submatrices wi
   basis-exchange row replacement preserving principal invertibility.
 - Concrete quaternion examples over `ℍ[ℚ]` illustrating rank coincidence for Hermitian matrices,
   left/right row-rank asymmetry, and invertible Hermitian principal submatrices.
+
+## References
+
+* Yong Lu, Qi Shen, *The row left rank of a quaternion unit gain graph in terms of maximum
+  degree*, arXiv:2504.06674 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -190,16 +195,16 @@ theorem divRingRank_conjTranspose [StarRing D] [Fintype m] [Fintype n] (A : Matr
       simp only [star_star] at hmul'
       exact hmul'.symm.trans hyi
   let f : A.rightColSpace ≃+ Aᴴ.leftRowSpace :=
-    { toFun := fun v ↦ ⟨fun i ↦ star (v.1 i), (hmem v.1).mp v.2⟩
-      invFun := fun w ↦ ⟨fun i ↦ star (w.1 i),
-        (hmem (fun i ↦ star (w.1 i))).mpr (by simpa only [star_star] using w.2)⟩
-      left_inv := fun v ↦ by apply Subtype.ext; ext i; exact star_star (v.1 i)
-      right_inv := fun w ↦ by apply Subtype.ext; ext i; exact star_star (w.1 i)
-      map_add' := fun u v ↦ by apply Subtype.ext; ext i; exact star_add (u.1 i) (v.1 i) }
+    { toFun := fun v ↦ ⟨fun i ↦ star (v.val i), (hmem v.val).mp v.property⟩
+      invFun := fun w ↦ ⟨fun i ↦ star (w.val i),
+        (hmem (fun i ↦ star (w.val i))).mpr (by simpa only [star_star] using w.property)⟩
+      left_inv := fun v ↦ by apply Subtype.ext; ext i; exact star_star (v.val i)
+      right_inv := fun w ↦ by apply Subtype.ext; ext i; exact star_star (w.val i)
+      map_add' := fun u v ↦ by apply Subtype.ext; ext i; exact star_add (u.val i) (v.val i) }
   have hf : ∀ (c : Dᵐᵒᵖ) (v : A.rightColSpace),
       f (c • v) = (starRingEquiv (R := D)).symm c • f v := fun c v ↦ by
     apply Subtype.ext; ext i
-    change star (v.1 i * MulOpposite.unop c) = star (MulOpposite.unop c) * star (v.1 i)
+    change star (v.val i * MulOpposite.unop c) = star (MulOpposite.unop c) * star (v.val i)
     exact star_mul _ _
   have : Module.Finite Dᵐᵒᵖ A.rightColSpace := finite_rightColSpace A
   have hrank := finrank_eq_of_ringEquiv (starRingEquiv (R := D)).symm f hf
@@ -245,8 +250,9 @@ theorem divRingRank_fromBlocks_zero {m₁ m₂ n₁ n₂ : Type*} [Fintype n₁]
   let e : (fromBlocks A (0 : Matrix m₁ n₂ D) (0 : Matrix m₂ n₁ D) B).rightColSpace ≃ₗ[Dᵐᵒᵖ]
       A.rightColSpace × B.rightColSpace :=
     { toFun := fun v ↦
-        (⟨v.1 ∘ Sum.inl, ((hmem v.1).mp v.2).1⟩, ⟨v.1 ∘ Sum.inr, ((hmem v.1).mp v.2).2⟩)
-      invFun := fun p ↦ ⟨Sum.elim p.1.1 p.2.1, (hmem _).mpr ⟨p.1.2, p.2.2⟩⟩
+        (⟨v.val ∘ Sum.inl, ((hmem v.val).mp v.property).1⟩, ⟨v.val ∘ Sum.inr,
+            ((hmem v.val).mp v.property).2⟩)
+      invFun := fun p ↦ ⟨Sum.elim p.1.val p.2.val, (hmem _).mpr ⟨p.1.property, p.2.property⟩⟩
       left_inv := fun v ↦ Subtype.ext (funext fun i ↦ by cases i <;> rfl)
       right_inv := fun p ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
       map_add' := fun _ _ ↦ rfl
@@ -294,8 +300,8 @@ theorem divRingRank_blockDiagonal' {o : Type*} [DecidableEq o] [Fintype o]
         ext ⟨k, i⟩
         exact congrFun (hmul (fun ⟨k, j⟩ ↦ x k j) k) i |>.trans (congrFun (hx k) i)
   let e : (Matrix.blockDiagonal' B).rightColSpace ≃ₗ[Dᵐᵒᵖ] (∀ k : o, (B k).rightColSpace) :=
-    { toFun := fun v k ↦ ⟨fun i ↦ v.1 ⟨k, i⟩, (hmem v.1).mp v.2 k⟩
-      invFun := fun w ↦ ⟨fun ⟨k, i⟩ ↦ (w k).1 i, (hmem _).mpr fun k ↦ (w k).2⟩
+    { toFun := fun v k ↦ ⟨fun i ↦ v.val ⟨k, i⟩, (hmem v.val).mp v.property k⟩
+      invFun := fun w ↦ ⟨fun ⟨k, i⟩ ↦ (w k).val i, (hmem _).mpr fun k ↦ (w k).property⟩
       left_inv := fun v ↦ Subtype.ext (funext fun ⟨_, _⟩ ↦ rfl)
       right_inv := fun w ↦ funext fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ rfl
@@ -324,11 +330,11 @@ theorem divRingRank_submatrix_row_add_one_ge [Fintype n] (A : Matrix m n D) (i :
       (Submodule.span Dᵐᵒᵖ {eᵢ}) := by
     intro v hv
     rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_span_singleton]
-    refine ⟨MulOpposite.op (v.1 i), funext fun k ↦ ?_⟩
+    refine ⟨MulOpposite.op (v.val i), funext fun k ↦ ?_⟩
     by_cases hk : k = i
     · subst hk; simp [eᵢ]
-    · have hfk : f v.1 ⟨k, hk⟩ = 0 := congrFun (LinearMap.mem_ker.mp hv) ⟨k, hk⟩
-      have hvk : v.1 k = 0 := by simpa [f, LinearMap.funLeft_apply] using hfk
+    · have hfk : f v.val ⟨k, hk⟩ = 0 := congrFun (LinearMap.mem_ker.mp hv) ⟨k, hk⟩
+      have hvk : v.val k = 0 := by simpa [f, LinearMap.funLeft_apply] using hfk
       simp [eᵢ, hk, hvk]
   have hker_dim : Module.finrank Dᵐᵒᵖ (LinearMap.ker g) ≤ 1 := by
     have : Module.Finite Dᵐᵒᵖ (Submodule.span Dᵐᵒᵖ {eᵢ}) :=
@@ -436,7 +442,7 @@ theorem divRingRank_eq_divRingRank_submatrix_compl_pair_add_two [Fintype V] [Dec
       have h1 : A₁ a y = 0 := pivotDeflate_apply_col_eq_zero hAxy a
       have h2 : A₁ y y = 0 := pivotDeflate_apply_col_eq_zero hAxy y
       simp [A₂, pivotDeflate_apply, h1, h2]
-  have hA₂_inside : ∀ (a b : ({x, y}ᶜ : Set V)), A₂ a.1 b.1 = A a.1 b.1 := by
+  have hA₂_inside : ∀ (a b : ({x, y}ᶜ : Set V)), A₂ a.val b.val = A a.val b.val := by
     intro ⟨a, ha⟩ ⟨b, hb⟩
     have hay : a ≠ y := fun h ↦ ha (by simp [h])
     have hby : b ≠ y := fun h ↦ hb (by simp [h])
@@ -447,15 +453,16 @@ theorem divRingRank_eq_divRingRank_submatrix_compl_pair_add_two [Fintype V] [Dec
     simp [A₂, pivotDeflate_apply, hA₁_ab, hA₁_ax]
   let S := A.submatrix ((↑) : ({x, y}ᶜ : Set V) → V) ((↑) : ({x, y}ᶜ : Set V) → V)
   have hmul : ∀ u : V → D,
-      (fun a : ({x, y}ᶜ : Set V) ↦ (A₂ *ᵥ u) a.1) = S *ᵥ (fun b : ({x, y}ᶜ : Set V) ↦ u b.1) := by
+      (fun a : ({x, y}ᶜ : Set V) ↦ (A₂ *ᵥ u) a.val) =
+          S *ᵥ (fun b : ({x, y}ᶜ : Set V) ↦ u b.val) := by
     intro u
     ext a
     simp only [mulVec, dotProduct, S, submatrix_apply]
     rw [← Fintype.sum_subtype_add_sum_subtype (p := fun b ↦ b ∈ ({x, y}ᶜ : Set V))]
-    have hzero : ∑ b : {b : V // b ∉ ({x, y}ᶜ : Set V)}, A₂ a.1 b.1 * u b.1 = 0 := by
+    have hzero : ∑ b : {b : V // b ∉ ({x, y}ᶜ : Set V)}, A₂ a.val b.val * u b.val = 0 := by
       refine Finset.sum_eq_zero fun ⟨b, hb⟩ _ ↦ ?_
       have hmem : b = x ∨ b = y := by simpa using Set.notMem_compl_iff.mp hb
-      have h0 : A₂ a.1 b = 0 := hA₂_outside a.1 b (by rcases hmem with rfl | rfl <;> simp)
+      have h0 : A₂ a.val b = 0 := hA₂_outside a.val b (by rcases hmem with rfl | rfl <;> simp)
       simp [h0]
     rw [hzero, add_zero]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
@@ -463,12 +470,12 @@ theorem divRingRank_eq_divRingRank_submatrix_compl_pair_add_two [Fintype V] [Dec
   have hmem : ∀ v : V → D,
       v ∈ A₂.rightColSpace ↔
         (∀ a : V, a ∉ ({x, y}ᶜ : Set V) → v a = 0) ∧
-          (fun a : ({x, y}ᶜ : Set V) ↦ v a.1) ∈ S.rightColSpace := by
+          (fun a : ({x, y}ᶜ : Set V) ↦ v a.val) ∈ S.rightColSpace := by
     intro v
     simp only [mem_rightColSpace_iff]
     constructor
     · rintro ⟨u, rfl⟩
-      refine ⟨fun a ha ↦ ?_, ⟨fun b ↦ u b.1, (hmul u).symm⟩⟩
+      refine ⟨fun a ha ↦ ?_, ⟨fun b ↦ u b.val, (hmul u).symm⟩⟩
       simp only [mulVec, dotProduct]
       refine Finset.sum_eq_zero fun b _ ↦ ?_
       have hmem' : a = x ∨ a = y := by simpa using Set.notMem_compl_iff.mp ha
@@ -480,7 +487,7 @@ theorem divRingRank_eq_divRingRank_submatrix_compl_pair_add_two [Fintype V] [Dec
       ext a
       by_cases ha : a ∈ ({x, y}ᶜ : Set V)
       · have hmu := congrFun (hmul uExt) ⟨a, ha⟩
-        have huExt : (fun b : ({x, y}ᶜ : Set V) ↦ uExt b.1) = u :=
+        have huExt : (fun b : ({x, y}ᶜ : Set V) ↦ uExt b.val) = u :=
           funext fun ⟨b, hb⟩ ↦ by dsimp only [uExt]; rw [dite_eq_left hb]
         rw [huExt] at hmu
         exact hmu.trans (congrFun hu ⟨a, ha⟩)
@@ -491,17 +498,17 @@ theorem divRingRank_eq_divRingRank_submatrix_compl_pair_add_two [Fintype V] [Dec
         have h0 : A₂ a b = 0 := hA₂_outside a b (by rcases hmem' with rfl | rfl <;> simp)
         simp [h0]
   let e : A₂.rightColSpace ≃ₗ[Dᵐᵒᵖ] S.rightColSpace :=
-    { toFun := fun v ↦ ⟨fun a ↦ v.1 a.1, ((hmem v.1).mp v.2).2⟩
-      invFun := fun w ↦ ⟨fun a ↦ if ha : a ∈ ({x, y}ᶜ : Set V) then w.1 ⟨a, ha⟩ else 0,
+    { toFun := fun v ↦ ⟨fun a ↦ v.val a.val, ((hmem v.val).mp v.property).2⟩
+      invFun := fun w ↦ ⟨fun a ↦ if ha : a ∈ ({x, y}ᶜ : Set V) then w.val ⟨a, ha⟩ else 0,
         (hmem _).mpr ⟨fun a ha ↦ by simp [ha], by
           have : (fun a : ({x, y}ᶜ : Set V) ↦
-              if ha : a.1 ∈ ({x, y}ᶜ : Set V) then w.1 ⟨a.1, ha⟩ else 0) = w.1 :=
+              if ha : a.val ∈ ({x, y}ᶜ : Set V) then w.val ⟨a.val, ha⟩ else 0) = w.val :=
             funext fun ⟨a, ha⟩ ↦ by simp [ha]
-          rw [this]; exact w.2⟩⟩
+          rw [this]; exact w.property⟩⟩
       left_inv := fun v ↦ Subtype.ext (funext fun a ↦ by
         by_cases ha : a ∈ ({x, y}ᶜ : Set V)
         · simp [ha]
-        · simp [ha, ((hmem v.1).mp v.2).1 a ha])
+        · simp [ha, ((hmem v.val).mp v.property).1 a ha])
       right_inv := fun w ↦ Subtype.ext (funext fun ⟨a, ha⟩ ↦ by simp [ha])
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
@@ -570,7 +577,7 @@ theorem divRingRank_map {D₁ D₂ : Type*} [DivisionRing D₁] [DivisionRing D�
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro x hx
     rw [LinearMap.mem_ker, rightMulVecLin_apply, mulVec_eq_sum_smul_col] at hx
-    have hsum : ∑ j : s, MulOpposite.op (x j) • M.col j.1 = 0 := hx
+    have hsum : ∑ j : s, MulOpposite.op (x j) • M.col j.val = 0 := hx
     ext j
     exact MulOpposite.op_injective (Fintype.linearIndependent_iff.mp hs_li _ hsum j)
   let W : Submodule D₁ (s → D₁) := Submodule.span D₁ (Set.range C.row)
@@ -588,7 +595,7 @@ theorem divRingRank_map {D₁ D₂ : Type*} [DivisionRing D₁] [DivisionRing D�
       have h0 : q₀ = 0 := bas.repr.map_eq_zero_iff.mp (Finsupp.ext hall)
       exact hq₀ h0
     obtain ⟨k, hk⟩ := hnonzero
-    let φ : Q →ₗ[D₁] D₁ := (Finsupp.lapply k).comp bas.repr.toLinearMap
+    let φ : Q →ₗ[D₁] D₁ := bas.coord k
     let ψ : (s → D₁) →ₗ[D₁] D₁ := φ.comp W.mkQ
     let x : s → D₁ := fun j ↦ ψ (Pi.single j 1)
     have hx_ne : x ≠ 0 := by
@@ -665,7 +672,7 @@ theorem divRingRank_map {D₁ D₂ : Type*} [DivisionRing D₁] [DivisionRing D�
   have hge : r ≤ (M.map f).divRingRank := by
     have h1 : (B'.map f).divRingRank = Fintype.card s :=
       (isUnit_iff_divRingRank_eq (B'.map f)).mp hB'_unit
-    have h2 : B'.map f = (M.map f).submatrix (fun j ↦ (e j).1) ((↑) : s → n) := rfl
+    have h2 : B'.map f = (M.map f).submatrix (fun j ↦ (e j).val) ((↑) : s → n) := rfl
     have h3 : (B'.map f).divRingRank ≤ (M.map f).divRingRank := by
       rw [h2]; exact divRingRank_submatrix_le (M.map f) _ _
     have h4 : Fintype.card s = s.card := Fintype.card_coe s
@@ -699,12 +706,12 @@ private lemma isUnit_principal_submatrix_of_row_rank [Fintype V] [DecidableEq V]
   let C : Matrix V s D := A.submatrix id ((↑) : s → V)
   have hR_conj : Rᴴ = C := by
     ext i j
-    simpa [R, C, conjTranspose_apply] using hA.apply i j.1
+    simpa [R, C, conjTranspose_apply] using hA.apply i j.val
   have hC_rank : C.divRingRank = A.divRingRank := by
     rw [← hR_conj, divRingRank_conjTranspose, hR_rank, hs_card]
   have hle : C.rightColSpace ≤ A.rightColSpace := by
     rw [rightColSpace_eq_span_cols, rightColSpace_eq_span_cols]
-    exact Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.1, rfl⟩)
+    exact Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨j.val, rfl⟩)
   have : Module.Finite Dᵐᵒᵖ A.rightColSpace := finite_rightColSpace A
   have hcol_eq : C.rightColSpace = A.rightColSpace :=
     Submodule.eq_of_le_of_finrank_eq hle (by rw [← divRingRank_def, ← divRingRank_def, hC_rank])
@@ -719,7 +726,7 @@ private lemma isUnit_principal_submatrix_of_row_rank [Fintype V] [DecidableEq V]
   let B : Matrix s s D := A.submatrix ((↑) : s → V) ((↑) : s → V)
   have hBQ : B * Q = R := by
     ext i k
-    have hik := congrArg (fun M : Matrix V V D ↦ M i.1 k) hCQ
+    have hik := congrArg (fun M : Matrix V V D ↦ M i.val k) hCQ
     simpa [B, R, C, Matrix.mul_apply] using hik
   have hB_ge : s.card ≤ B.divRingRank := by
     have hR_rank' : R.divRingRank = s.card := hR_rank
@@ -753,7 +760,7 @@ theorem IsHermitian.exists_principal_submatrix_isUnit [Fintype V] [DecidableEq V
   let R : Matrix s V D := A.submatrix ((↑) : s → V) id
   have hC_conj : Cᴴ = R := by
     ext i j
-    simpa [C, R, conjTranspose_apply] using hA.apply i.1 j
+    simpa [C, R, conjTranspose_apply] using hA.apply i.val j
   have hR_rank : R.divRingRank = s.card := by
     rw [← hC_conj, divRingRank_conjTranspose, hC_rank]
   exact ⟨s, hs_card, isUnit_principal_submatrix_of_row_rank hA hs_card hR_rank⟩
@@ -767,9 +774,9 @@ theorem IsHermitian.exists_row_eq_sum_and_isUnit_replace [Fintype V] [DecidableE
     (hs_card : s.card = A.divRingRank)
     (hs_unit : IsUnit (A.submatrix ((↑) : s → V) ((↑) : s → V)))
     {v : V} (hv : v ∉ s) :
-    ∃ c : s → D, (∀ j : V, A v j = ∑ i : s, c i * A i.1 j) ∧
+    ∃ c : s → D, (∀ j : V, A v j = ∑ i : s, c i * A i.val j) ∧
       ∀ x : s, c x ≠ 0 →
-        let s' := insert v (s.erase x.1)
+        let s' := insert v (s.erase x.val)
         s'.card = A.divRingRank ∧ IsUnit (A.submatrix ((↑) : s' → V) ((↑) : s' → V)) := by
   let R : Matrix s V D := A.submatrix ((↑) : s → V) id
   let B : Matrix s s D := A.submatrix ((↑) : s → V) ((↑) : s → V)
@@ -781,7 +788,7 @@ theorem IsHermitian.exists_row_eq_sum_and_isUnit_replace [Fintype V] [DecidableE
     omega
   have hR_le : R.leftRowSpace ≤ A.leftRowSpace := by
     rw [leftRowSpace_eq_span_rows, leftRowSpace_eq_span_rows]
-    exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.1, rfl⟩)
+    exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.val, rfl⟩)
   have : Module.Finite D A.leftRowSpace := finite_leftRowSpace A
   have hR_eq : R.leftRowSpace = A.leftRowSpace := Submodule.eq_of_le_of_finrank_eq hR_le <| by
     rw [← divRingRank_eq_finrank_leftRowSpace, ← divRingRank_eq_finrank_leftRowSpace, hR_rank]
@@ -791,45 +798,45 @@ theorem IsHermitian.exists_row_eq_sum_and_isUnit_replace [Fintype V] [DecidableE
   · have hcj := congrFun hc j
     simpa [R, vecMul, dotProduct, row_apply] using hcj.symm
   · dsimp only
-    let s' := insert v (s.erase x.1)
+    let s' := insert v (s.erase x.val)
     have hcard_s' : s'.card = A.divRingRank := by
-      have hv_erase : v ∉ s.erase x.1 := fun h ↦ hv (Finset.mem_of_mem_erase h)
-      have hpos : 0 < s.card := Finset.card_pos.mpr ⟨x.1, x.2⟩
-      rw [Finset.card_insert_of_notMem hv_erase, Finset.card_erase_of_mem x.2]
+      have hv_erase : v ∉ s.erase x.val := fun h ↦ hv (Finset.mem_of_mem_erase h)
+      have hpos : 0 < s.card := Finset.card_pos.mpr ⟨x.val, x.property⟩
+      rw [Finset.card_insert_of_notMem hv_erase, Finset.card_erase_of_mem x.property]
       omega
     let R' : Matrix s' V D := A.submatrix ((↑) : s' → V) id
     have hR'_le : R'.leftRowSpace ≤ A.leftRowSpace := by
       rw [leftRowSpace_eq_span_rows, leftRowSpace_eq_span_rows]
-      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.1, rfl⟩)
+      exact Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨i.val, rfl⟩)
     have hR_le_R' : R.leftRowSpace ≤ R'.leftRowSpace := by
       rw [leftRowSpace_eq_span_rows, Submodule.span_le]
       rintro _ ⟨i, rfl⟩
       by_cases hix : i = x
-      · have hv_row : A.row v = ∑ k : s, c k • A.row k.1 := by
+      · have hv_row : A.row v = ∑ k : s, c k • A.row k.val := by
           ext j
           have hcj := congrFun hc j
           simpa [R, vecMul, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hcj.symm
         have hsplit : A.row v =
-            c x • A.row x.1 + ∑ k ∈ Finset.univ.erase x, c k • A.row k.1 := by
-          rw [hv_row, ← Finset.add_sum_erase Finset.univ (fun k : s ↦ c k • A.row k.1)
+            c x • A.row x.val + ∑ k ∈ Finset.univ.erase x, c k • A.row k.val := by
+          rw [hv_row, ← Finset.add_sum_erase Finset.univ (fun k : s ↦ c k • A.row k.val)
             (Finset.mem_univ x)]
-        have hx_expr : A.row x.1 =
-            (c x)⁻¹ • (A.row v - ∑ k ∈ Finset.univ.erase x, c k • A.row k.1) := by
+        have hx_expr : A.row x.val =
+            (c x)⁻¹ • (A.row v - ∑ k ∈ Finset.univ.erase x, c k • A.row k.val) := by
           rw [hsplit, add_sub_cancel_right, smul_smul, inv_mul_cancel₀ hcx, one_smul]
         have hv_in : A.row v ∈ R'.leftRowSpace := by
           have hv' : v ∈ s' := Finset.mem_insert_self v _
           exact R'.row_mem_leftRowSpace ⟨v, hv'⟩
-        have hsum_in : (∑ k ∈ Finset.univ.erase x, c k • A.row k.1) ∈ R'.leftRowSpace := by
+        have hsum_in : (∑ k ∈ Finset.univ.erase x, c k • A.row k.val) ∈ R'.leftRowSpace := by
           refine R'.leftRowSpace.sum_mem fun k hk ↦ R'.leftRowSpace.smul_mem _ ?_
-          have hkx : k.1 ≠ x.1 := fun h ↦ (Finset.mem_erase.mp hk).1 (Subtype.ext h)
-          have hk' : k.1 ∈ s' := Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hkx, k.2⟩)
-          exact R'.row_mem_leftRowSpace ⟨k.1, hk'⟩
-        have hrow_eq : R.row i = A.row x.1 := by rw [hix]; rfl
+          have hkx : k.val ≠ x.val := fun h ↦ (Finset.mem_erase.mp hk).1 (Subtype.ext h)
+          have hk' : k.val ∈ s' := Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hkx, k.property⟩)
+          exact R'.row_mem_leftRowSpace ⟨k.val, hk'⟩
+        have hrow_eq : R.row i = A.row x.val := by rw [hix]; rfl
         rw [hrow_eq, hx_expr]
         exact R'.leftRowSpace.smul_mem _ (R'.leftRowSpace.sub_mem hv_in hsum_in)
-      · have hix' : i.1 ≠ x.1 := fun h ↦ hix (Subtype.ext h)
-        have hi' : i.1 ∈ s' := Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hix', i.2⟩)
-        exact R'.row_mem_leftRowSpace ⟨i.1, hi'⟩
+      · have hix' : i.val ≠ x.val := fun h ↦ hix (Subtype.ext h)
+        have hi' : i.val ∈ s' := Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hix', i.property⟩)
+        exact R'.row_mem_leftRowSpace ⟨i.val, hi'⟩
     have hR'_eq : R'.leftRowSpace = A.leftRowSpace := le_antisymm hR'_le (hR_eq ▸ hR_le_R')
     have hR'_rank : R'.divRingRank = s'.card := by
       rw [divRingRank_eq_finrank_leftRowSpace, hR'_eq, ← divRingRank_eq_finrank_leftRowSpace,
@@ -963,7 +970,7 @@ theorem exists_hermitian_principal_submatrix_quaternion :
     fin_cases r <;> (apply QuaternionAlgebra.ext <;> simp [H, qI, qJ, qK])
   let s : Finset (Fin 3) := {0, 2}
   have hs_card : s.card = 2 := by decide
-  have hs_le : H.rightColSpace ≤ Submodule.span ℍ[ℚ]ᵐᵒᵖ (Set.range fun j : s ↦ H.col j.1) := by
+  have hs_le : H.rightColSpace ≤ Submodule.span ℍ[ℚ]ᵐᵒᵖ (Set.range fun j : s ↦ H.col j.val) := by
     rw [rightColSpace_eq_span_cols, Submodule.span_le]
     rintro _ ⟨c, rfl⟩; fin_cases c
     · exact Submodule.subset_span ⟨⟨0, by simp [s]⟩, rfl⟩
@@ -971,7 +978,7 @@ theorem exists_hermitian_principal_submatrix_quaternion :
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨0, by simp [s]⟩, rfl⟩)
     · exact Submodule.subset_span ⟨⟨2, by simp [s]⟩, rfl⟩
   have hrank_le : H.divRingRank ≤ 2 := by
-    let g : s → (Fin 3 → ℍ[ℚ]) := fun j ↦ H.col j.1
+    let g : s → (Fin 3 → ℍ[ℚ]) := fun j ↦ H.col j.val
     have : Module.Finite ℍ[ℚ]ᵐᵒᵖ ↥(Submodule.span ℍ[ℚ]ᵐᵒᵖ (Set.range g)) :=
       Module.Finite.span_of_finite ℍ[ℚ]ᵐᵒᵖ (Set.finite_range g)
     have hle_card : Module.finrank ℍ[ℚ]ᵐᵒᵖ (Submodule.span ℍ[ℚ]ᵐᵒᵖ (Set.range g)) ≤
@@ -984,7 +991,7 @@ theorem exists_hermitian_principal_submatrix_quaternion :
   let B₀₂ := H.submatrix ((↑) : ({0, 2} : Finset (Fin 3)) → Fin 3)
     ((↑) : ({0, 2} : Finset (Fin 3)) → Fin 3)
   let B₀₂Inv : Matrix ({0, 2} : Finset (Fin 3)) ({0, 2} : Finset (Fin 3)) ℍ[ℚ] :=
-    of fun r c ↦ match r.1, c.1 with
+    of fun r c ↦ match r.val, c.val with
       | 0, 0 => qTwo | 0, 2 => -qJ | 2, 0 => qJ | 2, 2 => 1 | _, _ => 0
   have hsum₀₂ : ∀ f : ({0, 2} : Finset (Fin 3)) → ℍ[ℚ],
       ∑ k : ({0, 2} : Finset (Fin 3)), f k =
@@ -1043,7 +1050,7 @@ theorem exists_hermitian_principal_submatrix_quaternion :
   have hB₀₁_not_unit : ¬ IsUnit B₀₁ := by
     intro hU
     have hinj := (isUnit_iff_injective_rightMulVecLin B₀₁).mp hU
-    let x : ({0, 1} : Finset (Fin 3)) → ℍ[ℚ] := fun i ↦ if i.1 = 0 then qI else -1
+    let x : ({0, 1} : Finset (Fin 3)) → ℍ[ℚ] := fun i ↦ if i.val = 0 then qI else -1
     have hx_ne : x ≠ 0 := fun h0 ↦ by
       have := congrArg QuaternionAlgebra.imI (congrFun h0 ⟨0, by simp⟩)
       simp [x, qI] at this

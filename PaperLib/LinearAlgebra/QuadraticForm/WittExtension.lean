@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
 import Mathlib.Data.ZMod.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
@@ -51,6 +52,12 @@ witnesses:
     `Q.Nondegenerate`, yet isometric 1D subspaces `(ZMod 2) ∙ ![1, 1, 0]` and
     `(ZMod 2) ∙ ![0, 0, 1]` cannot extend to `Q.IsometryEquiv Q`, showing `[Invertible (2 : K)]`
     is sharp (`QuadraticMap.not_exists_extension_f2DefectiveNondegenerateForm`).
+
+## References
+
+* David Covert, Derrick Hart, Alex Iosevich, Ignacio Uriarte-Tuero, *An analog of the
+  Furstenberg-Katznelson-Weiss theorem on triangles in sets of positive density in finite field
+  geometries*, arXiv:0804.4894 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -75,7 +82,7 @@ private theorem exists_dual_isotropic_of_mem_radical
   let U₁ : Submodule K V := W₁.map W.subtype
   have hU₁_le : U₁ ≤ W := by
     rintro _ ⟨w₁, _, rfl⟩
-    exact w₁.2
+    exact w₁.property
   have he_not_mem_U₁ : (eW : V) ∉ U₁ := by
     rintro ⟨z, hz, hz_eq⟩
     have hze : z = eW := Subtype.coe_injective hz_eq
@@ -83,7 +90,7 @@ private theorem exists_dual_isotropic_of_mem_radical
     have hbot : eW ∈ (⊥ : Submodule K W) :=
       hW₁.inf_eq_bot ▸ ⟨Submodule.mem_span_singleton_self _, hz⟩
     exact heW_ne ((Submodule.mem_bot K).mp hbot)
-  have hU₁_lt : U₁ < W := lt_of_le_of_ne hU₁_le fun h ↦ he_not_mem_U₁ (by rw [h]; exact eW.2)
+  have hU₁_lt : U₁ < W := lt_of_le_of_ne hU₁_le fun h ↦ he_not_mem_U₁ (by rw [h]; exact eW.property)
   have hrank_lt : Module.finrank K (B.orthogonal W) < Module.finrank K (B.orthogonal U₁) := by
     rw [B.finrank_orthogonal hB W, B.finrank_orthogonal hB U₁]
     have hlt := Submodule.finrank_lt_finrank_of_lt hU₁_lt
@@ -91,7 +98,7 @@ private theorem exists_dual_isotropic_of_mem_radical
     omega
   have hnot_le : ¬ B.orthogonal U₁ ≤ B.orthogonal W := fun h ↦
     Nat.not_lt.mpr (Submodule.finrank_mono h) hrank_lt
-  obtain ⟨y, hyU₁, hyW⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+  obtain ⟨y, hyU₁, hyW⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
   have hBey_ne : B (eW : V) y ≠ 0 := by
     intro hBey
     apply hyW
@@ -166,14 +173,14 @@ private noncomputable def supSpanEquiv {K' : Type*} [Field K'] {V' : Type*}
       simp [hsum]
     · have hcu : c • u ∈ W := by
         rw [eq_neg_of_add_eq_zero_right hsum]
-        exact neg_mem w.2
+        exact neg_mem w.property
       have huW : u ∈ W := by
         simpa [inv_smul_smul₀ hc] using W.smul_mem c⁻¹ hcu
       exact (hu huW).elim
   have hrange : LinearMap.range g = W ⊔ K' ∙ u := by
     apply le_antisymm
     · rintro _ ⟨⟨w, c⟩, rfl⟩
-      exact Submodule.add_mem _ (Submodule.mem_sup_left w.2)
+      exact Submodule.add_mem _ (Submodule.mem_sup_left w.property)
         (Submodule.mem_sup_right (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self u)))
     · refine sup_le ?_ (Submodule.span_le.mpr ?_)
       · intro w hw
@@ -297,7 +304,7 @@ private theorem exists_extension_of_nondegenerate_aux
             simpa only [QuadraticMap.polarBilin_restrict, LinearMap.domRestrict₁₂_apply,
               LinearMap.zero_apply] using h0
           have hb0 : b = 0 := by
-            have h1 := hx_polar (eW : V) (Submodule.mem_sup_left eW.2)
+            have h1 := hx_polar (eW : V) (Submodule.mem_sup_left eW.property)
             rw [hx_val, hw_val, map_add, LinearMap.add_apply, map_add, LinearMap.add_apply,
               map_smul, LinearMap.smul_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
               smul_eq_mul, hBe_w eW, Q.isSymm_polarBilin.eq (w₁ : V) (eW : V), hBe_w w₁,
@@ -312,7 +319,7 @@ private theorem exists_extension_of_nondegenerate_aux
           have hw₁_rad : w₁ ∈ (Q.restrict W).radical := by
             rw [QuadraticMap.radical_eq_ker_polarBilin, LinearMap.mem_ker]
             ext w'
-            have h1 := hx_polar (w' : V) (Submodule.mem_sup_left w'.2)
+            have h1 := hx_polar (w' : V) (Submodule.mem_sup_left w'.property)
             rw [hx_val, hb0, zero_smul, add_zero, hw_val, ha0, zero_smul, zero_add] at h1
             simpa only [QuadraticMap.polarBilin_restrict, LinearMap.domRestrict₁₂_apply,
               LinearMap.zero_apply] using h1
@@ -411,7 +418,8 @@ theorem exists_isometryEquiv_apply_eq_of_polarBilin_eq
   have hB : ((Q.restrict W').polarBilin).compl₁₂ f₀.toLinearMap f₀.toLinearMap =
       (Q.restrict W).polarBilin := by
     refine bu.ext fun i ↦ bu.ext fun j ↦ ?_
-    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, QuadraticMap.polarBilin_restrict,
+    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+      QuadraticMap.polarBilin_restrict,
       LinearMap.domRestrict₁₂_apply]
     rw [hf₀_apply i, hf₀_apply j, hbu_apply i, hbu_apply j]
     exact (hpolar i j).symm
@@ -420,7 +428,8 @@ theorem exists_isometryEquiv_apply_eq_of_polarBilin_eq
     { f₀ with
       map_app' := fun x ↦ by
         have hp := LinearMap.congr_fun₂ hB x x
-        simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, QuadraticMap.polarBilin_restrict,
+        simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+          QuadraticMap.polarBilin_restrict,
           LinearMap.domRestrict₁₂_apply, QuadraticMap.polarBilin_apply_apply,
           QuadraticMap.polar_self, nsmul_eq_mul, Nat.cast_ofNat] at hp
         exact h2.mul_left_cancel hp }
@@ -498,7 +507,7 @@ theorem not_nondegenerate_restrict_zmod5_isotropic :
     refine ⟨?_, fun y ↦ ?_⟩
     · simp only [QuadraticMap.restrict_apply, Q, u, TauCeti.toQuadraticForm'_one_apply]
       exact h12_iso
-    · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp y.2
+    · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp y.property
       have hy : (y : Fin 2 → ZMod 5) = c • ![1, 2] := hc.symm
       simp only [QuadraticMap.restrict_apply, Submodule.coe_add, Q, u, hy,
         TauCeti.toQuadraticForm'_one_apply]
@@ -565,14 +574,14 @@ theorem not_exists_extension_ratDegenerateAmbientForm :
       map_add' := fun x y ↦ Subtype.ext (by simp [add_smul])
       map_smul' := fun c x ↦ Subtype.ext (by simp [smul_eq_mul, mul_smul])
       left_inv := fun x ↦ by
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
         have hx : (x : Fin 3 → ℚ) = c • u := hc.symm
         apply Subtype.ext
         change (((x : Fin 3 → ℚ) 0 • v) 2) • u = (x : Fin 3 → ℚ)
         rw [hx]
         simp [hu0, hv2]
       right_inv := fun y ↦ by
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp y.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp y.property
         have hy : (y : Fin 3 → ℚ) = c • v := hc.symm
         apply Subtype.ext
         change (((y : Fin 3 → ℚ) 2 • u) 0) • v = (y : Fin 3 → ℚ)
@@ -588,10 +597,10 @@ theorem not_exists_extension_ratDegenerateAmbientForm :
       obtain ⟨d, rfl⟩ := Submodule.mem_span_singleton.mp hw
       simp [hv0]
     simp only [QuadraticMap.restrict_apply, LinearEquiv.toFun_eq_coe]
-    rw [hq' _ (g x).2, hq _ x.2]
+    rw [hq' _ (g x).property, hq _ x.property]
   · let x₀ : ↥(ℚ ∙ u) := ⟨u, Submodule.mem_span_singleton_self u⟩
     have hfx_rad : (f x₀ : Fin 3 → ℚ) ∈ ratDegenerateAmbientForm.radical := by
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (f x₀).2
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (f x₀).property
       rw [← hc, show (![0, 0, 1] : Fin 3 → ℚ) = v from rfl, QuadraticMap.mem_radical_iff']
       refine ⟨?_, fun y ↦ ?_⟩
       · simp only [ratDegenerateAmbientForm_apply, Pi.smul_apply, smul_eq_mul, hv0, mul_zero,
@@ -709,21 +718,21 @@ theorem not_exists_extension_f2DefectiveNondegenerateForm :
       map_add' := fun x y ↦ Subtype.ext (by simp [add_smul])
       map_smul' := fun c x ↦ Subtype.ext (by simp [smul_eq_mul, mul_smul])
       left_inv := fun x ↦ by
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
         have hx : (x : Fin 3 → ZMod 2) = c • u := hc.symm
         apply Subtype.ext
         change (((x : Fin 3 → ZMod 2) 0 • v) 2) • u = (x : Fin 3 → ZMod 2)
         rw [hx]
         simp [hu0, hv2]
       right_inv := fun y ↦ by
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp y.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp y.property
         have hy : (y : Fin 3 → ZMod 2) = c • v := hc.symm
         apply Subtype.ext
         change (((y : Fin 3 → ZMod 2) 2 • u) 0) • v = (y : Fin 3 → ZMod 2)
         rw [hy]
         simp [hv2, hu0] }
   refine ⟨⟨{ g with map_app' := fun x ↦ ?_ }⟩, fun f ⟨e, he⟩ ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+  · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
     have hgx : (g x : Fin 3 → ZMod 2) = c • v := by
       change (x : Fin 3 → ZMod 2) 0 • v = c • v
       rw [← hc]
@@ -734,7 +743,7 @@ theorem not_exists_extension_f2DefectiveNondegenerateForm :
     simp only [QuadraticMap.restrict_apply, LinearEquiv.toFun_eq_coe, hgx, hx_val,
       QuadraticMap.map_smul, hQu, hQv]
   · let x₀ : ↥(ZMod 2 ∙ u) := ⟨u, Submodule.mem_span_singleton_self u⟩
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (f x₀).2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (f x₀).property
     have hv0 : v 0 = 0 := rfl
     have hv1 : v 1 = 0 := rfl
     have hker : (f x₀ : Fin 3 → ZMod 2) ∈ f2DefectiveNondegenerateForm.polarBilin.ker := by
@@ -775,7 +784,7 @@ theorem not_exists_specialOrthogonalGroup_zmod5_mulVec_eq :
     ¬ ∃ B : Matrix.specialOrthogonalGroup (Fin 2) (ZMod 5),
       (B : Matrix (Fin 2) (Fin 2) (ZMod 5)) *ᵥ ![1, 2] = ![2, 1] := by
   rintro ⟨B, hB⟩
-  have hspec := (Matrix.mem_specialOrthogonalGroup_fin_two_iff).mp B.2
+  have hspec := (Matrix.mem_specialOrthogonalGroup_fin_two_iff).mp B.property
   have h0 := congrFun hB 0
   have h1 := congrFun hB 1
   simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
@@ -783,13 +792,13 @@ theorem not_exists_specialOrthogonalGroup_zmod5_mulVec_eq :
   have hrel : (2 : ZMod 5) * 2 - 1 = 0 := by
     calc
       (2 : ZMod 5) * 2 - 1 =
-          2 * ((B.1 0 0 + B.1 0 1 * 2) : ZMod 5) - (B.1 1 0 + B.1 1 1 * 2) := by
+          2 * ((B.val 0 0 + B.val 0 1 * 2) : ZMod 5) - (B.val 1 0 + B.val 1 1 * 2) := by
         rw [h0, h1]
-      _ = 2 * (B.1 1 1 + -B.1 1 0 * 2) - (B.1 1 0 + B.1 1 1 * 2) := by
+      _ = 2 * (B.val 1 1 + -B.val 1 0 * 2) - (B.val 1 0 + B.val 1 1 * 2) := by
         rw [hspec.1, hspec.2.1]
       _ = 0 := by
         have h5 : ∀ a b : ZMod 5, 2 * (a + -b * 2) - (b + a * 2) = 0 := by decide
-        exact h5 (B.1 1 1) (B.1 1 0)
+        exact h5 (B.val 1 1) (B.val 1 0)
   revert hrel
   decide
 

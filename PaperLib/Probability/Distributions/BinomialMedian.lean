@@ -38,7 +38,7 @@ for `ProbabilityTheory.binomial`:
 
 In the `ProbabilityTheory` namespace:
 
-- `inverseRegularizedIncompleteBeta_symm`, `quantile_betaMeasure_symm`,
+- `quantile_betaMeasure_symm`,
   `regularizedIncompleteBeta_self_one_half`, `inverseRegularizedIncompleteBeta_self_one_half`,
   `quantile_betaMeasure_self_one_half`, `one_half_lt_regularizedIncompleteBeta_one_half`,
   `quantile_betaMeasure_one_half_lt_one_half`, `regularizedIncompleteBeta_one_half_lt_one_half`,
@@ -60,6 +60,12 @@ In the `ProbabilityTheory` namespace:
   `binomial_three_one_third_tails_and_median`, `binomial_three_two_fifths_ceil_tail_lt_one_half`,
   `binomial_three_three_fifths_floor_tail_lt_one_half`, `exists_binomial_real_Ici_ceil_lt_one_half`,
   `exists_binomial_real_Iic_floor_lt_one_half`.
+
+## References
+
+* Jinyoung Park, Huy Tuan Pham, *On a conjecture of Talagrand on selector processes and a
+  consequence on positive empirical processes*, arXiv:2204.10309 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,28 +81,13 @@ namespace ProbabilityTheory
 
 section BetaMidpoint
 
-/-- **Reflection formula for the inverse regularized incomplete Beta function**: for `0 < a`,
-`0 < b`, and `u ∈ (0, 1)`, exchanging `(a, b)` complements the interior quantile at `1 - u`. -/
-theorem inverseRegularizedIncompleteBeta_symm {a b u : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hu : u ∈ Ioo 0 1) :
-    inverseRegularizedIncompleteBeta a b u =
-      1 - inverseRegularizedIncompleteBeta b a (1 - u) := by
-  have hu' : 1 - u ∈ Ioo 0 1 := ⟨sub_pos.mpr hu.2, sub_lt_self 1 hu.1⟩
-  set q := inverseRegularizedIncompleteBeta b a (1 - u)
-  have hq : q ∈ Ioo 0 1 := inverseRegularizedIncompleteBeta_mem_Ioo hb ha hu'.1 hu'.2
-  have h1q : 1 - q ∈ Ioo 0 1 := ⟨sub_pos.mpr hq.2, sub_lt_self 1 hq.1⟩
-  have hval : regularizedIncompleteBeta a b (1 - q) = u := by
-    rw [regularizedIncompleteBeta_symm ha hb (1 - q), sub_sub_cancel,
-      regularizedIncompleteBeta_inverse hb ha hu'.1 hu'.2, sub_sub_cancel]
-  rw [← hval, inverseRegularizedIncompleteBeta_regularizedIncompleteBeta ha hb h1q.1 h1q.2]
-
 /-- **Reflection formula for interior Beta quantiles**: for `0 < a`, `0 < b`, and `u ∈ (0, 1)`,
 `(betaMeasure a b).quantile u = 1 - (betaMeasure b a).quantile (1 - u)`. -/
 theorem quantile_betaMeasure_symm {a b u : ℝ} (ha : 0 < a) (hb : 0 < b) (hu : u ∈ Ioo 0 1) :
     (betaMeasure a b).quantile u = 1 - (betaMeasure b a).quantile (1 - u) := by
   have hu' : 1 - u ∈ Ioo 0 1 := ⟨sub_pos.mpr hu.2, sub_lt_self 1 hu.1⟩
   rw [quantile_betaMeasure ha hb hu, quantile_betaMeasure hb ha hu',
-    inverseRegularizedIncompleteBeta_symm ha hb hu]
+    TauCeti.inverseRegularizedIncompleteBeta_symm ha hb hu.1 hu.2]
 
 /-- At equal positive shape parameters `0 < a`, `regularizedIncompleteBeta a a (1 / 2) = 1 / 2`. -/
 theorem regularizedIncompleteBeta_self_one_half {a : ℝ} (ha : 0 < a) :
@@ -146,11 +137,11 @@ theorem one_half_lt_regularizedIncompleteBeta_one_half {a b : ℝ} (ha : 0 < a) 
   have hmemh : (1 / 2 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   have hmem1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
   have hI_left : IntervalIntegrable g volume 0 (1 / 2) :=
-    intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmem0 hmemh
+    intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have hI_right : IntervalIntegrable g volume (1 / 2) 1 :=
-    intervalIntegrable_rpow_mul_one_sub_rpow ha hb hmemh hmem1
+    intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have hI_refl : IntervalIntegrable (fun t ↦ g (1 - t)) volume 0 (1 / 2) := by
-    refine (intervalIntegrable_rpow_mul_one_sub_rpow hb ha hmem0 hmemh).congr fun t _ ↦ ?_
+    refine (intervalIntegrable_rpow_mul_one_sub_rpow hb ha).congr fun t _ ↦ ?_
     dsimp [g]; rw [sub_sub_cancel, mul_comm]
   have hsub_int : ∫ t in (0 : ℝ)..(1 / 2), g (1 - t) = ∫ t in (1 / 2 : ℝ)..1, g t := by
     have h := intervalIntegral.integral_comp_sub_left g (1 : ℝ) (a := 0) (b := 1 / 2)
@@ -867,7 +858,7 @@ private lemma regularizedIncompleteBeta_two_two {x : ℝ} (hx0 : 0 ≤ x) (hx1 :
     regularizedIncompleteBeta 2 2 x = 1 - (1 + 2 * x) * (1 - x) ^ 2 := by
   have hb2 : (0 : ℝ) < 2 := by norm_num
   have h := regularizedIncompleteBeta_add_one_left one_pos hb2 hx0 hx1
-  rw [regularizedIncompleteBeta_one_left hb2 hx0 hx1, beta_one_left hb2, Real.rpow_one] at h
+  rw [regularizedIncompleteBeta_one_left hb2 hx0 hx1, beta_one_left hb2.le, Real.rpow_one] at h
   norm_num at h; linarith
 
 /-- Closed-form polynomial evaluation `I_x(2, 4) = 1 - (1 + 4 * x) * (1 - x) ^ 4` for
@@ -876,7 +867,7 @@ theorem regularizedIncompleteBeta_two_four {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x �
     regularizedIncompleteBeta 2 4 x = 1 - (1 + 4 * x) * (1 - x) ^ 4 := by
   have hb4 : (0 : ℝ) < 4 := by norm_num
   have h := regularizedIncompleteBeta_add_one_left one_pos hb4 hx0 hx1
-  rw [regularizedIncompleteBeta_one_left hb4 hx0 hx1, beta_one_left hb4, Real.rpow_one] at h
+  rw [regularizedIncompleteBeta_one_left hb4 hx0 hx1, beta_one_left hb4.le, Real.rpow_one] at h
   norm_num at h; linarith
 
 /-- **Concrete `Beta(2, 4)` mode–median–mean witness**: the mode `1 / 4` and mean `1 / 3` strictly

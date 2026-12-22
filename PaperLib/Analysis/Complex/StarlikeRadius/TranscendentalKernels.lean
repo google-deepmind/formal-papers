@@ -92,6 +92,9 @@ the exponential kernel (`PaperLib.Complex.exponentialKernel`), the sine kernel
 * Priyanka Goel and S. Sivaprasad Kumar, *Certain Class of Starlike Functions Associated with
   Modified Sigmoid Function*, Bulletin of the Malaysian Mathematical Sciences Society 43(1) (2019),
   957–991, `doi:10.1007/s40840-019-00784-y`.
+* Swati Anand, Naveen Kumar Jain, Sushil Kumar, *Generalized radius problems for quotient
+  functions having fixed second coefficient*, arXiv:2203.08683 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -213,7 +216,7 @@ private lemma exists_sq_eq_mem_ball {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 
       rw [hre, Real.exp_lt_one_iff]
       exact mul_neg_of_pos_of_neg (by norm_num)
         (Real.log_neg (norm_pos_iff.mpr hz0) (mem_ball_zero_iff.mp hz))
-    · rw [← exp_nat_mul]
+    · rw [← exp_natCast_mul]
       simpa using _root_.Complex.exp_log hz0
 
 /-! ### Parabolic kernel (`artanhDivSqrt` and `parabolicKernel`) -/
@@ -354,7 +357,7 @@ theorem image_parabolicKernel_ball :
     have hζ_sq : ζ ^ 2 = u := by
       by_cases hu : u = 0
       · simp [ζ, hu]
-      · simp only [ζ, hu, ↓reduceIte, ← exp_nat_mul]; simpa using _root_.Complex.exp_log hu
+      · simp only [ζ, hu, ↓reduceIte, ← exp_natCast_mul]; simpa using _root_.Complex.exp_log hu
     have hw_eq : 1 + (2 / (Real.pi : ℂ) ^ 2) * ζ ^ 2 = w := by
       rw [hζ_sq]
       dsimp [u]
@@ -372,7 +375,7 @@ theorem image_parabolicKernel_ball :
           rw [mul_im, log_im, log_re]; norm_num; ring
         have hsq : (_root_.Complex.exp ((1 / 2 : ℂ) * _root_.Complex.log u)).im ^ 2 =
             (‖u‖ - u.re) / 2 := by
-          rw [exp_im, hre_half, him_half, mul_pow, ← Real.exp_nat_mul,
+          rw [exp_im, hre_half, him_half, mul_pow, ← Real.exp_natCast_mul,
             show (2 : ℕ) * ((1 / 2 : ℝ) * Real.log ‖u‖) = Real.log ‖u‖ by norm_num; ring,
             Real.exp_log (norm_pos_iff.mpr hu), Real.sin_sq_eq_half_sub,
             show 2 * (u.arg / 2) = u.arg by ring]

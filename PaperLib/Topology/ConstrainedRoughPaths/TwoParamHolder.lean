@@ -7,7 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # Two-Parameter Hölder Spaces
 
 This module constructs the Banach space of two-parameter $\gamma$-Hölder maps
-$A : T \times T \to E$ over a pseudometric space $T$ with values in a real normed space $E$,
+$A: T \times T \to E$ over a pseudometric space $T$ with values in a real normed space $E$,
 equipped with the optimal $\gamma$-Hölder norm $\|A\|_\gamma$. Unlike single-parameter Hölder
 spaces—which require quotienting by constants or pinning at a basepoint—two-parameter
 $\gamma$-Hölder maps vanish automatically along the diagonal whenever $\gamma > 0$ (and are
@@ -35,11 +35,11 @@ is complete.
 
 ## Source correspondence
 
-- `\label{sec:rough_path_spaces_and_completeness}`:
+-
   `RoughPath.TwoParamHolderWith`, `RoughPath.MemTwoParamHolder`,
   `RoughPath.nnTwoParamHolderNorm`, `RoughPath.twoParamHolderSubmodule`,
   `RoughPath.TwoParamHolderSpace`, `RoughPath.TwoParamHolderSpace.evalCLM`.
-- `\label{def:two_param_holder_and_rough_path_spaces}`:
+-
   `RoughPath.TwoParamHolderWith`, `RoughPath.twoParamHolderWith_def`,
   `RoughPath.twoParamHolderWith_iff`, `RoughPath.MemTwoParamHolder`,
   `RoughPath.memTwoParamHolder_def`, `RoughPath.memTwoParamHolder_iff`,
@@ -50,7 +50,7 @@ is complete.
   `RoughPath.TwoParamHolderSpace.ofMem_apply`, `RoughPath.TwoParamHolderSpace.ofHolderWith`,
   `RoughPath.TwoParamHolderSpace.ofHolderWith_def`,
   `RoughPath.TwoParamHolderSpace.ofHolderWith_apply`.
-- `\label{thm:rough_path_completeness_and_gauge}`:
+-
   `RoughPath.MemTwoParamHolder.twoParamHolderWith_nnTwoParamHolderNorm`,
   `RoughPath.TwoParamHolderWith.nnTwoParamHolderNorm_le`, `RoughPath.nnTwoParamHolderNorm_le_iff`,
   `RoughPath.TwoParamHolderSpace.instNormedAddCommGroup`,
@@ -318,7 +318,7 @@ variable {γ : ℝ≥0} {T : Type u} {E : Type v} [PseudoMetricSpace T]
 
 /-- Coercion of `TwoParamHolderSpace γ T E` to functions $T \times T \to E$. -/
 instance instFunLike : FunLike (TwoParamHolderSpace γ T E) (T × T) E where
-  coe A := A.toSubmodule.1
+  coe A := A.toSubmodule.val
   coe_injective A B h := by
     cases A
     cases B
@@ -354,7 +354,7 @@ theorem ofHolderWith_apply (C : ℝ≥0) (A : T × T → E) (hA : TwoParamHolder
 
 /-- Every element of `TwoParamHolderSpace` satisfies `MemTwoParamHolder`. -/
 theorem memTwoParamHolder (A : TwoParamHolderSpace γ T E) :
-    MemTwoParamHolder γ (A : T × T → E) := A.toSubmodule.2
+    MemTwoParamHolder γ (A : T × T → E) := A.toSubmodule.property
 
 /-- Every element of `TwoParamHolderSpace` satisfies `TwoParamHolderWith` with its optimal
 seminorm. -/
@@ -372,22 +372,22 @@ theorem ext {A B : TwoParamHolderSpace γ T E} (h : ∀ st : T × T, A st = B st
 instance instZero : Zero (TwoParamHolderSpace γ T E) := ⟨⟨0⟩⟩
 
 /-- Pointwise addition on `TwoParamHolderSpace`. -/
-instance instAdd : Add (TwoParamHolderSpace γ T E) := ⟨fun A B ↦ ⟨A.1 + B.1⟩⟩
+instance instAdd : Add (TwoParamHolderSpace γ T E) := ⟨fun A B ↦ ⟨A.toSubmodule + B.toSubmodule⟩⟩
 
 /-- Pointwise negation on `TwoParamHolderSpace`. -/
-instance instNeg : Neg (TwoParamHolderSpace γ T E) := ⟨fun A ↦ ⟨-A.1⟩⟩
+instance instNeg : Neg (TwoParamHolderSpace γ T E) := ⟨fun A ↦ ⟨-A.toSubmodule⟩⟩
 
 /-- Pointwise subtraction on `TwoParamHolderSpace`. -/
-instance instSub : Sub (TwoParamHolderSpace γ T E) := ⟨fun A B ↦ ⟨A.1 - B.1⟩⟩
+instance instSub : Sub (TwoParamHolderSpace γ T E) := ⟨fun A B ↦ ⟨A.toSubmodule - B.toSubmodule⟩⟩
 
 /-- Natural-number scalar multiplication on `TwoParamHolderSpace`. -/
-instance instSMulNat : SMul ℕ (TwoParamHolderSpace γ T E) := ⟨fun n A ↦ ⟨n • A.1⟩⟩
+instance instSMulNat : SMul ℕ (TwoParamHolderSpace γ T E) := ⟨fun n A ↦ ⟨n • A.toSubmodule⟩⟩
 
 /-- Integer scalar multiplication on `TwoParamHolderSpace`. -/
-instance instSMulInt : SMul ℤ (TwoParamHolderSpace γ T E) := ⟨fun n A ↦ ⟨n • A.1⟩⟩
+instance instSMulInt : SMul ℤ (TwoParamHolderSpace γ T E) := ⟨fun n A ↦ ⟨n • A.toSubmodule⟩⟩
 
 /-- Real scalar multiplication on `TwoParamHolderSpace`. -/
-instance instSMulReal : SMul ℝ (TwoParamHolderSpace γ T E) := ⟨fun c A ↦ ⟨c • A.1⟩⟩
+instance instSMulReal : SMul ℝ (TwoParamHolderSpace γ T E) := ⟨fun c A ↦ ⟨c • A.toSubmodule⟩⟩
 
 @[simp, grind =]
 theorem coe_zero : ((0 : TwoParamHolderSpace γ T E) : T × T → E) = 0 := rfl
@@ -498,7 +498,7 @@ noncomputable instance instNormedSpace : NormedSpace ℝ (TwoParamHolderSpace γ
 
 @[simp]
 theorem nnnorm_eq (A : TwoParamHolderSpace γ T E) :
-    ‖A‖₊ = nnTwoParamHolderNorm γ (A : T × T → E) := Subtype.ext (norm_def A)
+    ‖A‖₊ = nnTwoParamHolderNorm γ (A : T × T → E) := NNReal.eq (norm_def A)
 
 /-- Sharp pointwise Hölder bound $\|A(s, t)\| \le \|A\|_\gamma \, d(s, t)^\gamma$. -/
 theorem norm_apply_le (A : TwoParamHolderSpace γ T E) (s t : T) :

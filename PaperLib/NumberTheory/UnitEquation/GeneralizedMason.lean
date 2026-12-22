@@ -57,6 +57,11 @@ sharpness witnesses. All results in this module are proved under standard Lean a
 * `Polynomial.exists_not_generalizedMason_of_not_coprime`
 * `Polynomial.exists_not_generalizedMason_of_charP`
 * `Polynomial.exists_not_generalizedMason_of_finrank_lt`
+
+## References
+
+* Alexandru Crăciun, *Linear independence of powers for polynomials*, arXiv:2507.10163 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

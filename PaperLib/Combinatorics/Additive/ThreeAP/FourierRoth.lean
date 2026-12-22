@@ -61,6 +61,8 @@ arithmetic progressions (`ThreeAPFree`) on `ℕ`:
   DOI `10.1112/jlms/s1-28.1.104`.
 * T. Tao and V. H. Vu (2006), *Additive Combinatorics*, Cambridge University Press,
   DOI `10.1017/cbo9780511755149`.
+* Ernie Croot, Vsevolod F. Lev, Péter Pál Pach, *Past and future of the cap set problem*,
+  arXiv:2408.02328 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -740,8 +742,8 @@ private theorem exp_exp_one_lt_sixteen : Real.exp (Real.exp 1) < 16 := by
   have h1 : Real.exp 1 < 2.72 := Real.exp_one_lt_d9.trans (by norm_num)
   have hpow : (Real.exp ((11 : ℝ) / 4)) ^ 4 < (16 : ℝ) ^ 4 := by
     calc (Real.exp ((11 : ℝ) / 4)) ^ 4
-        = Real.exp ((4 : ℕ) * ((11 : ℝ) / 4)) := (Real.exp_nat_mul ((11 : ℝ) / 4) 4).symm
-      _ = (Real.exp 1) ^ 11 := by norm_num [Real.exp_nat_mul]
+        = Real.exp ((4 : ℕ) * ((11 : ℝ) / 4)) := (Real.exp_natCast_mul 4 ((11 : ℝ) / 4)).symm
+      _ = (Real.exp 1) ^ 11 := by norm_num [Real.exp_natCast_mul]
       _ < (2.72 : ℝ) ^ 11 := pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by norm_num)
       _ < (16 : ℝ) ^ 4 := by norm_num
   exact (Real.exp_lt_exp.mpr (h1.trans (by norm_num))).trans
@@ -860,7 +862,7 @@ private theorem log_log_bound_of_pow_lt {N k : ℕ} {α₀ : ℝ}
   have hlog_ub : Real.log (400000000 / α₀ ^ 8) < 38 / α₀ := by
     have hexp30 : (400000000 : ℝ) < Real.exp 30 :=
       (by norm_num : (400000000 : ℝ) < (2 : ℝ) ^ 30).trans (by
-        simpa [Real.exp_nat_mul] using
+        simpa [Real.exp_natCast_mul] using
           pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num : 30 ≠ 0))
     have hlog4e8 := (Real.log_lt_iff_lt_exp (by norm_num)).mpr hexp30
     have hlog_inv := Real.log_le_sub_one_of_pos (by positivity : 0 < 1 / α₀)

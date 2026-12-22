@@ -561,8 +561,8 @@ private lemma isSimpleChain_three_iff_explicit {K : Type*} [Field K]
         (d₂ * e₁₂ = 1 ∨ d₂ = -1) := by
   have hf1 : (⟨1, by omega⟩ : Fin 3) = 1 := rfl
   have hf32 : (⟨3 - 2, by omega⟩ : Fin 3) = 1 := rfl
-  have hf1m : (⟨(1 : Fin 3).1 - 1, by omega⟩ : Fin 3) = 0 := rfl
-  have hf1p : (⟨(1 : Fin 3).1 + 1, by omega⟩ : Fin 3) = 2 := rfl
+  have hf1m : (⟨(1 : Fin 3).val - 1, by omega⟩ : Fin 3) = 0 := rfl
+  have hf1p : (⟨(1 : Fin 3).val + 1, by omega⟩ : Fin 3) = 2 := rfl
   constructor
   · rintro ⟨hsc, hdiag⟩
     rw [isSimpleChain_iff, isLabelledChain_def] at hsc
@@ -851,7 +851,7 @@ theorem isArithmetic_simpleChainGDD_three {K : Type*} [Field K] [CharZero K]
   have hqinv : q⁻¹ ≠ 1 := inv_ne_one.mpr hq
   refine isArithmetic_of_isSimpleChain_three (isSimpleChain_simpleChainGDD (by decide) hq S) ?_
   intro k
-  by_cases hk : k.1 + 1 < 3
+  by_cases hk : k.val + 1 < 3
   · rw [simpleChainGDD_vertexLabel_of_lt q S hk]
     classical
     have hne : ∀ u v : Kˣ, u ≠ 1 → (if u = v then v⁻¹ else -1) ≠ 1 := by

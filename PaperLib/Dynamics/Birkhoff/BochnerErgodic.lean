@@ -73,6 +73,12 @@ Bochner-integrable observables $f : \Omega \to E$ valued in an arbitrary real Ba
   `MeasureTheory.birkhoffAverage_id_bochnerFinTwoObs`,
   `MeasureTheory.tendsto_birkhoffAverage_id_bochnerFinTwoObs`: two-dimensional Euclidean ergodic
   and non-ergodic witnesses.
+
+## References
+
+* Valerie Berthe, Karma Dajani, Charlene Kalle, Ela Krawczyk, Hamide Suluyer, et al., *Rational
+  approximations, multidimensional continued fractions and lattice reduction*, arXiv:2303.07777
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

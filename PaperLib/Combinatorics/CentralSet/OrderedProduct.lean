@@ -54,6 +54,11 @@ semigroups (without requiring `One` or `Zero`):
   `Semigroup.snocSeq_last`, `Semigroup.snocSeq_strictMono`, `Semigroup.mem_snocSeq`,
   `Semigroup.finProd_snocSeq`: sequence infinity and tuple extension helpers.
 - `Semigroup.finSum_pnat_witness`: concrete identity-free witness on `(ℕ+, +)`.
+
+## References
+
+* John H. Johnson, *A dynamical characterization of C sets*, arXiv:1112.0715 (2011) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -71,10 +76,10 @@ namespace NonemptyFinset
 variable {α β : Type*}
 
 /-- Underlying `Finset α` of a `NonemptyFinset α`. -/
-@[expose] def toFinset (F : NonemptyFinset α) : Finset α := F.1
+@[expose] def toFinset (F : NonemptyFinset α) : Finset α := F.val
 
 /-- Nonemptiness witness of a `NonemptyFinset α`. -/
-theorem nonempty (F : NonemptyFinset α) : F.toFinset.Nonempty := F.2
+theorem nonempty (F : NonemptyFinset α) : F.toFinset.Nonempty := F.property
 
 /-- Coercion from `NonemptyFinset α` to its underlying `Finset α`. -/
 instance instCoeOutFinset : CoeOut (NonemptyFinset α) (Finset α) := ⟨toFinset⟩
@@ -218,12 +223,12 @@ theorem finset_sum_coe_ne_zero {S : Type*} [AddCommSemigroup S] (s : Finset α)
 
 /-- Product $\prod_{x \in F} g(x)$ over a nonempty finite set $F$ in any commutative semigroup. -/
 @[expose] def prod {S : Type*} [CommSemigroup S] (F : NonemptyFinset α) (g : α → S) : S :=
-  WithOne.unone (finset_prod_coe_ne_one F.1 F.2 g)
+  WithOne.unone (finset_prod_coe_ne_one F.val F.property g)
 
 /-- Sum $\sum_{x \in F} g(x)$ over a nonempty finite set $F$ in any additive commutative
 semigroup. -/
 @[expose] def sum {S : Type*} [AddCommSemigroup S] (F : NonemptyFinset α) (g : α → S) : S :=
-  WithZero.unzero (finset_sum_coe_ne_zero F.1 F.2 g)
+  WithZero.unzero (finset_sum_coe_ne_zero F.val F.property g)
 
 @[simp, norm_cast]
 theorem coe_prod {S : Type*} [CommSemigroup S] (F : NonemptyFinset α) (g : α → S) :
@@ -312,14 +317,14 @@ $\mathcal{J}_m = \{ (t_1, \dots, t_m) \in (\mathbb{N}^+)^m : t_1 < \dots < t_m \
 
 namespace IncreasingTuple
 /-- Underlying tuple function `Fin (m : ℕ) → ℕ+` of an `IncreasingTuple m`. -/
-@[expose] def toFun {m : ℕ+} (t : IncreasingTuple m) : Fin (m : ℕ) → ℕ+ := t.1
+@[expose] def toFun {m : ℕ+} (t : IncreasingTuple m) : Fin (m : ℕ) → ℕ+ := t.val
 
 /-- Strict monotonicity of an `IncreasingTuple m`. -/
-theorem strictMono {m : ℕ+} (t : IncreasingTuple m) : StrictMono t.toFun := t.2
+theorem strictMono {m : ℕ+} (t : IncreasingTuple m) : StrictMono t.toFun := t.property
 
 /-- `FunLike` coercion evaluating an `IncreasingTuple m` at `i : Fin (m : ℕ)`. -/
 instance instFunLike (m : ℕ+) : FunLike (IncreasingTuple m) (Fin (m : ℕ)) ℕ+ where
-  coe t := t.1; coe_injective _ _ h := Subtype.ext h
+  coe t := t.val; coe_injective _ _ h := Subtype.ext h
 
 /-- Constructor for `IncreasingTuple m`. -/
 @[expose] def mk' {m : ℕ+} (t : Fin (m : ℕ) → ℕ+) (ht : StrictMono t) : IncreasingTuple m :=

@@ -66,6 +66,11 @@ graphs and discrete balanced-tuple power-sum majorization:
   `SimpleGraph.genZerothOrderRandicIndex_clawGraph_three_half_lt_pathGraph_four_half`,
   `SimpleGraph.genZerothOrderRandicIndex_pathGraph_four_two_lt_clawGraph_three_two`,
   `SimpleGraph.genZerothOrderRandicIndex_top_fin_three`.
+
+## References
+
+* Chang Liu, Jianping Li, *Sharp bounds on the zeroth-order general Randi\'c index of trees in
+  terms of domination number*, arXiv:2103.15288 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

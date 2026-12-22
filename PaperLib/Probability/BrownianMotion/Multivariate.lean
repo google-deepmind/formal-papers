@@ -20,7 +20,8 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Multivariate Brownian motion, linear images, stopped second moments, and tail bounds
@@ -38,9 +39,6 @@ bounds and cosine-exponential martingales for a one-dimensional standard Brownia
 
 ## Main results
 
-* `PaperLib.Probability.map_toEuclideanLin_multivariateGaussian` and
-  `PaperLib.Probability.hasLaw_map_toEuclideanLin_multivariateGaussian`: the image of a
-  multivariate Gaussian `N(μ, S)` under a matrix `A` has law `N(A μ, A S Aᵀ)`.
 * `PaperLib.Probability.IsFilteredBrownian.linearMap`: applying a linear map `A` to a filtered
   Brownian motion with covariance `K` yields a filtered Brownian motion with covariance `A K Aᵀ`.
 * `PaperLib.Probability.IsFilteredBrownian.coord_isFilteredPreBrownianReal`: any unit-variance
@@ -54,7 +52,6 @@ bounds and cosine-exponential martingales for a one-dimensional standard Brownia
 * `PaperLib.Probability.measure_exists_le_ge_le_exp`,
   `PaperLib.Probability.measureReal_exists_le_ge_le_exp`,
   `PaperLib.Probability.measureReal_exists_le_abs_ge_le_two_mul_exp`, and the barrier forms
-  `PaperLib.Probability.measure_exists_le_ge_le_exp_div`,
   `PaperLib.Probability.measureReal_exists_le_ge_le_exp_div`,
   `PaperLib.Probability.measureReal_exists_le_abs_ge_le_two_mul_exp_div`: one-sided and two-sided
   exponential tail bounds for the running maximum of 1D standard Brownian motion.
@@ -69,6 +66,8 @@ bounds and cosine-exponential martingales for a one-dimensional standard Brownia
   Chapter II, Propositions II.1.2, II.1.4, and II.1.8, doi:10.1007/978-3-662-06400-9.
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, 2nd edition, Springer,
   1991, Chapter 1 and Chapter 2.
+* Xinyu Wu, *A Stochastic Calculus Approach to the Oracle Separation of BQP and PH*,
+  doi:10.4086/toc.2022.v018a017 (2022) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -81,32 +80,6 @@ open scoped NNReal ENNReal Matrix RealInnerProductSpace Topology
 namespace PaperLib.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
-
-/-! ### Linear images of multivariate Gaussians -/
-
-/-- The pushforward of a multivariate Gaussian `N(μ, S)` under a real matrix `A` is the
-multivariate Gaussian `N(A μ, A S Aᵀ)`. -/
-theorem map_toEuclideanLin_multivariateGaussian {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [DecidableEq κ] (μ : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
-    (A : Matrix κ ι ℝ) :
-    (multivariateGaussian μ S).map (Matrix.toEuclideanLin A) =
-      multivariateGaussian (Matrix.toEuclideanLin A μ) (A * S * Aᵀ) := by
-  simpa only [add_zero] using TauCeti.Probability.map_affine_multivariateGaussian μ hS A 0
-
-/-- If `X` has law `N(μ, S)` with `S` positive semidefinite, then `A X` has law
-`N(A μ, A S Aᵀ)`. -/
-theorem hasLaw_map_toEuclideanLin_multivariateGaussian {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [DecidableEq κ] {P : Measure Ω} {X : Ω → EuclideanSpace ℝ ι}
-    {μ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
-    (hX : HasLaw X (multivariateGaussian μ S) P) (A : Matrix κ ι ℝ) :
-    HasLaw (fun ω ↦ Matrix.toEuclideanLin A (X ω))
-      (multivariateGaussian (Matrix.toEuclideanLin A μ) (A * S * Aᵀ)) P := by
-  let L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ κ :=
-    (Matrix.toEuclideanLin A).toContinuousLinearMap
-  refine ⟨L.measurable.comp_aemeasurable hX.aemeasurable, ?_⟩
-  change (P.map (L ∘ X)) = _
-  rw [← AEMeasurable.map_map_of_aemeasurable L.measurable.aemeasurable hX.aemeasurable, hX.map_eq]
-  exact map_toEuclideanLin_multivariateGaussian μ hS A
 
 /-! ### Filtered multivariate Brownian motion -/
 
@@ -231,8 +204,8 @@ theorem linearMap {κ : Type*} [Fintype κ] [DecidableEq κ]
       ext ω
       simp [Pi.sub_apply]
     rw [hsub]
-    have hlaw := hasLaw_map_toEuclideanLin_multivariateGaussian
-      (hB.posSemidef.smul (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))) (hB.hasLaw_sub hst) A
+    have hlaw := (hB.hasLaw_sub hst).affine_multivariateGaussian
+      (hB.posSemidef.smul (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))) A 0
     simpa [Matrix.mul_smul, Matrix.smul_mul] using hlaw
   ae_continuous := by
     filter_upwards [hB.ae_continuous] with ω hω
@@ -245,13 +218,12 @@ theorem coord_isFilteredPreBrownianReal (hB : IsFilteredBrownian ℱ B K P) {i :
     TauCeti.Probability.IsFilteredPreBrownianReal ℱ (fun t ω ↦ (B t ω).ofLp i) P := by
   have hadapt : Adapted ℱ (fun t ω ↦ (B t ω).ofLp i) :=
     fun t ↦ (EuclideanSpace.proj (𝕜 := ℝ) i).measurable.comp (hB.adapted t)
-  refine hadapt.isFilteredPreBrownianReal ?_ ?_ ?_
-  · filter_upwards [hB.ae_zero] with ω hω
-    simp [hω]
-  · intro s t hst
-    have h := hB.hasLaw_coord_sub hst i
-    rw [hK, mul_one, ← NNReal.coe_sub hst, Real.toNNReal_coe] at h
-    exact h
+  refine hadapt.isFilteredPreBrownianReal ?_ ?_
+  · intro t
+    have hmp := measurePreserving_eval_multivariateGaussian (μ := (0 : EuclideanSpace ℝ ι))
+      (hB.posSemidef.smul t.coe_nonneg) (i := i)
+    simpa only [Function.comp_def, PiLp.zero_apply, Matrix.smul_apply, smul_eq_mul,
+      hK, mul_one, Real.toNNReal_coe] using hmp.hasLaw.comp (hB.hasLaw_eval t)
   · intro s t hst
     have hsub : (fun ω ↦ (B t ω).ofLp i) - (fun ω ↦ (B s ω).ofLp i) =
         (EuclideanSpace.proj (𝕜 := ℝ) i) ∘ (B t - B s) := by
@@ -288,7 +260,7 @@ theorem martingale_coord (hB : IsFilteredBrownian ℱ B K P) (i : ι) :
   have hP := hB.isProbabilityMeasure
   refine ⟨fun t ↦ ((EuclideanSpace.proj (𝕜 :=
     ℝ) i).measurable.comp (hB.adapted t)).stronglyMeasurable,
-    fun s t hst ↦ ?_⟩
+    fun {s t} hst ↦ ?_⟩
   have hsub := hB.condExp_comp_sub_eq_integral hst
     (g := fun x : EuclideanSpace ℝ ι ↦ x.ofLp i) (by fun_prop)
   have hint_t : Integrable (fun ω ↦ (B t ω).ofLp i) P :=
@@ -313,7 +285,7 @@ theorem martingale_coord_mul_sub (hB : IsFilteredBrownian ℱ B K P) (i j : ι) 
     fun t ↦ ((((EuclideanSpace.proj (𝕜 := ℝ) i).measurable.comp (hB.adapted t)).mul
       ((EuclideanSpace.proj (𝕜 := ℝ) j).measurable.comp (hB.adapted t))).sub
       measurable_const).stronglyMeasurable
-  refine ⟨hadapt, fun s t hst ↦ ?_⟩
+  refine ⟨hadapt, fun {s t} hst ↦ ?_⟩
   set Xi := fun ω ↦ (B s ω).ofLp i
   set Xj := fun ω ↦ (B s ω).ofLp j
   set Di := fun ω ↦ (B t ω).ofLp i - (B s ω).ofLp i
@@ -623,31 +595,19 @@ theorem measureReal_exists_le_abs_ge_le_two_mul_exp
     ← ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * Real.exp (-(a ^ 2 * t / 2)))]
   exact ENNReal.toReal_mono ENNReal.ofReal_ne_top hunion
 
-/-- **One-sided Brownian running-maximum exponential tail bound (barrier form)**:
-for a standard 1D filtered Brownian motion `W` with almost surely continuous paths, `b ≥ 0`,
-and `t > 0`, `P(∃ s ≤ t, b ≤ W_s) ≤ exp(-b² / (2 t))`. -/
-theorem measure_exists_le_ge_le_exp_div
+/-- Real-valued barrier form of the one-sided Brownian running-maximum exponential tail bound. -/
+theorem measureReal_exists_le_ge_le_exp_div
     (hW : TauCeti.Probability.IsFilteredPreBrownianReal ℱ W P)
     (hcont : ∀ᵐ ω ∂P, Continuous (W · ω)) {b : ℝ} (hb : 0 ≤ b) {t : ℝ≥0} (ht : 0 < t) :
-    P {ω | ∃ s ≤ t, b ≤ W s ω} ≤ ENNReal.ofReal (Real.exp (-(b ^ 2 / (2 * (t : ℝ))))) := by
+    P.real {ω | ∃ s ≤ t, b ≤ W s ω} ≤ Real.exp (-(b ^ 2 / (2 * (t : ℝ)))) := by
   have htR : (0 : ℝ) < t := NNReal.coe_pos.2 ht
-  have h := measure_exists_le_ge_le_exp hW hcont (div_nonneg hb htR.le) ht
+  have h := measureReal_exists_le_ge_le_exp hW hcont (div_nonneg hb htR.le) ht
   have hset : {ω | ∃ s ≤ t, b ≤ W s ω} = {ω | ∃ s ≤ t, (b / (t : ℝ)) * t ≤ W s ω} := by
     ext ω
     simp [div_mul_cancel₀ b htR.ne']
   have hexp : (b / (t : ℝ)) ^ 2 * (t : ℝ) / 2 = b ^ 2 / (2 * (t : ℝ)) := by
     field_simp
   rwa [← hset, hexp] at h
-
-/-- Real-valued barrier form of the one-sided Brownian running-maximum exponential tail bound. -/
-theorem measureReal_exists_le_ge_le_exp_div
-    (hW : TauCeti.Probability.IsFilteredPreBrownianReal ℱ W P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (W · ω)) {b : ℝ} (hb : 0 ≤ b) {t : ℝ≥0} (ht : 0 < t) :
-    P.real {ω | ∃ s ≤ t, b ≤ W s ω} ≤ Real.exp (-(b ^ 2 / (2 * (t : ℝ)))) := by
-  have hP := hW.isGaussianProcess.isProbabilityMeasure
-  rw [Measure.real, ← ENNReal.toReal_ofReal (Real.exp_pos _).le]
-  exact ENNReal.toReal_mono ENNReal.ofReal_ne_top
-    (measure_exists_le_ge_le_exp_div hW hcont hb ht)
 
 /-- **Two-sided Brownian running-maximum exponential tail bound (barrier form)**:
 for a standard 1D filtered Brownian motion `W` with almost surely continuous paths, `b ≥ 0`,
@@ -675,7 +635,7 @@ theorem martingale_cos_mul_exp
       (fun t ω ↦ Real.cos (θ * W t ω) * Real.exp (θ ^ 2 * (t : ℝ) / 2)) :=
     fun t ↦ ((Real.continuous_cos.measurable.comp (measurable_const.mul (hW.adapted t))).mul
       measurable_const).stronglyMeasurable
-  refine ⟨hadapt, fun s t hst ↦ ?_⟩
+  refine ⟨hadapt, fun {s t} hst ↦ ?_⟩
   set Δ := fun ω ↦ W t ω - W s ω
   have hchar : ∫ ω, Complex.exp ((θ : ℂ) * (Δ ω : ℂ) * Complex.I) ∂P =
       Complex.exp (-(θ ^ 2 * ((t : ℝ) - s) / 2 : ℂ)) := by
@@ -741,7 +701,6 @@ theorem martingale_cos_mul_exp
     simp only [Pi.sub_apply]
     rw [hWt, Real.cos_add]
     ring
-  dsimp only
   rw [hdecomp]
   have hcs_m : StronglyMeasurable[ℱ s]
       (fun ω ↦ Real.cos (θ * W s ω) * Real.exp (θ ^ 2 * (t : ℝ) / 2)) :=

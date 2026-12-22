@@ -342,7 +342,7 @@ private lemma co2Fall_restrictToFinset3 [Fintype V] [DecidableEq V]
   rw [co2Fall_eq_sum_powersetCard_four, co2Fall_induce_eq_sum_powersetCard_four]
   refine sum_nbij (fun T ↦ T.image Subtype.val)
     (fun T hT ↦ mem_powersetCard.mpr
-      ⟨fun v hv ↦ by rcases mem_image.mp hv with ⟨x, _, rfl⟩; exact x.2,
+      ⟨fun v hv ↦ by rcases mem_image.mp hv with ⟨x, _, rfl⟩; exact x.property,
        by rw [card_image_of_injective _ Subtype.val_injective, (mem_powersetCard.mp hT).2]⟩)
     (fun _ _ _ _ hEq ↦ Finset.image_injective Subtype.val_injective hEq)
     (fun S hS ↦ let ⟨hSU, hS4⟩ := mem_powersetCard.mp hS
@@ -362,7 +362,8 @@ private lemma co2Fall_restrictToFinset3 [Fintype V] [DecidableEq V]
       (fun _ _ _ _ hEq ↦ Finset.image_injective Subtype.val_injective hEq)
       (fun f hf ↦ by
         rcases mem_induce_edges_iff.mp hf with ⟨hfG, hfT⟩
-        have hfU : f ⊆ U := fun v hv ↦ by rcases mem_image.mp (hfT hv) with ⟨x, _, rfl⟩; exact x.2
+        have hfU : f ⊆ U :=
+            fun v hv ↦ by rcases mem_image.mp (hfT hv) with ⟨x, _, rfl⟩; exact x.property
         refine ⟨f.subtype (· ∈ U), mem_induce_edges_iff.mpr
           ⟨mem_image_of_mem _ (mem_induce_edges_iff.mpr ⟨hfG, hfU⟩), fun x hx ↦ ?_⟩,
           subtype_image_val_eq' hfU⟩

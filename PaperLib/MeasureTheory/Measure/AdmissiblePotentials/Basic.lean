@@ -390,7 +390,7 @@ theorem zero_psi {ι : Type*} [Fintype ι] {X : ι → Type*} {Y : Type*}
   phi i := pot.phi i - ContinuousMap.const (X i) (a i)
   psi i := pot.psi i + ContinuousMap.const Y (a i)
   sum_mul_psi y := by
-    simp only [ContinuousMap.add_apply, ContinuousMap.const_apply, mul_add,
+    simp only [add_apply, ContinuousMap.const_apply, mul_add,
       Finset.sum_add_distrib, pot.sum_mul_psi, ha, add_zero]
 
 @[simp]
@@ -487,7 +487,7 @@ private theorem continuous_integral_prod_of_compact {A B : Type*}
     [MeasurableSpace B] [OpensMeasurableSpace B]
     (μ : ProbabilityMeasure B) {K : A × B → ℝ} (hK : Continuous K) :
     Continuous fun x : A ↦ ∫ y : B, K (x, y) ∂(μ : Measure B) := by
-  have hprob : IsProbabilityMeasure (μ : Measure B) := μ.2
+  have hprob : IsProbabilityMeasure (μ : Measure B) := μ.property
   rw [continuous_iff_continuousAt]
   intro x₀
   rw [ContinuousAt, Metric.tendsto_nhds]

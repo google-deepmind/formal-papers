@@ -83,6 +83,12 @@ General `[RCLike 𝕜]` Unitary and Left Real Orthogonal Procrustes theory in
 - **`Fin 2` witnesses**: `PaperLib.Matrix.unitary_procrustes_unique_fin_two`,
   `PaperLib.Matrix.unitary_procrustes_rank_one_nonunique_fin_two`,
   `PaperLib.Matrix.unitary_procrustes_strictly_improves_orthogonal_fin_two`.
+
+## References
+
+* Michael Sorochan Armstrong, *Frequency-domain alignment of heterogeneous, multidimensional
+  separations data through complex orthogonal Procrustes analysis*, arXiv:2502.12810 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,9 +160,9 @@ theorem exists_unitary_svd (C : Matrix n n 𝕜) :
   let C' : Matrix (Fin (Fintype.card n)) (Fin (Fintype.card n)) 𝕜 := C.submatrix e.symm e.symm
   obtain ⟨U', W', hC'⟩ := exists_unitary_mul_diagonal_mul_unitary C'
   let U : unitaryGroup n 𝕜 :=
-    ⟨(U' : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U'.2⟩
+    ⟨(U' : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U'.property⟩
   let W : unitaryGroup n 𝕜 :=
-    ⟨(W' : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr W'.2⟩
+    ⟨(W' : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr W'.property⟩
   let σ : n → ℝ := fun i ↦ C'.toEuclideanLin.singularValues (e i)
   refine ⟨U, star W, σ, fun i ↦ C'.toEuclideanLin.singularValues_nonneg _, ?_⟩
   have hdiag : (diagonal (fun i : Fin (Fintype.card n) ↦
@@ -283,7 +289,7 @@ theorem norm_trace_conjTranspose_mul_le_schattenNorm_one_of_mem_unitary
         rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hσ i)]
     _ ≤ ∑ i : n, σ i * 1 :=
         Finset.sum_le_sum fun i _ ↦
-          mul_le_mul_of_nonneg_left (norm_entry_le_one_of_mem_unitaryGroup W.2 i i) (hσ i)
+          mul_le_mul_of_nonneg_left (norm_entry_le_one_of_mem_unitaryGroup W.property i i) (hσ i)
     _ = ∑ i : n, σ i := by simp
 
 /-- **Unitary contraction trace bound (real-part form)**: for any `M : Matrix n n 𝕜` and
@@ -303,9 +309,9 @@ theorem re_trace_conjTranspose_mul_eq_schattenNorm_one_of_svd {M : Matrix n n �
     RCLike.re (Mᴴ * ((U * star V : unitaryGroup n 𝕜) : Matrix n n 𝕜)).trace =
       schattenNorm 1 M := by
   have hU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hV : (V : Matrix n n 𝕜)ᴴ * (V : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have hUV : ((U * star V : unitaryGroup n 𝕜) : Matrix n n 𝕜) =
       (U : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ := rfl
   have hconj : (U : Matrix n n 𝕜)ᴴ * ((U * star V : unitaryGroup n 𝕜) : Matrix n n 𝕜) *
@@ -342,11 +348,11 @@ theorem re_trace_conjTranspose_mul_eq_schattenNorm_one_iff_of_svd {M : Matrix n 
     have hzero : ∑ j : n, σ j * (1 - RCLike.re ((W : Matrix n n 𝕜) j j)) = 0 := by
       simp_rw [mul_sub, mul_one, Finset.sum_sub_distrib, hsum, sub_self]
     have hnonneg : ∀ j ∈ Finset.univ, 0 ≤ σ j * (1 - RCLike.re ((W : Matrix n n 𝕜) j j)) :=
-      fun j _ ↦ mul_nonneg (hσ j) (sub_nonneg.mpr (re_diag_le_one_of_mem_unitaryGroup W.2 j))
+      fun j _ ↦ mul_nonneg (hσ j) (sub_nonneg.mpr (re_diag_le_one_of_mem_unitaryGroup W.property j))
     have hterm := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hzero i (Finset.mem_univ i)
     rcases mul_eq_zero.mp hterm with h0 | h0
     · exact absurd h0 hi.ne'
-    · exact (re_diag_eq_one_iff_eq_one_of_mem_unitaryGroup W.2 i).mp (by linarith)
+    · exact (re_diag_eq_one_iff_eq_one_of_mem_unitaryGroup W.property i).mp (by linarith)
   · intro h1
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rcases eq_or_lt_of_le (hσ i) with hi0 | hi
@@ -372,11 +378,12 @@ theorem eq_mul_conjTranspose_of_re_trace_eq_schattenNorm_one_of_det_ne_zero {M :
       (U : Matrix n n 𝕜)ᴴ * (Ω : Matrix n n 𝕜) * (V : Matrix n n 𝕜) := rfl
   have hdiag : ∀ i, (W : Matrix n n 𝕜) i i = 1 := fun i ↦
     (re_trace_conjTranspose_mul_eq_schattenNorm_one_iff_of_svd hσ hM Ω).mp hΩ i (hpos i)
-  have hW1 : (W : Matrix n n 𝕜) = 1 := eq_one_of_forall_diag_eq_one_of_mem_unitaryGroup W.2 hdiag
+  have hW1 : (W : Matrix n n 𝕜) = 1 :=
+      eq_one_of_forall_diag_eq_one_of_mem_unitaryGroup W.property hdiag
   have hUUh : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   have hVVh : (V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
   calc (Ω : Matrix n n 𝕜)
       = ((U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ) * (Ω : Matrix n n 𝕜) *
           ((V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ) := by
@@ -402,7 +409,7 @@ variable {𝕜 m k : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype k
 theorem frobenius_sub_unitary_mul_sq_ge (A B : Matrix m k 𝕜) (Ω : unitaryGroup m 𝕜) :
     ‖A‖ ^ 2 + ‖B‖ ^ 2 - 2 * schattenNorm 1 (B * Aᴴ) ≤ ‖(Ω : Matrix m m 𝕜) * A - B‖ ^ 2 := by
   have hΩ : (Ω : Matrix m m 𝕜)ᴴ * (Ω : Matrix m m 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Ω.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Ω.property
   rw [frobenius_sub_unitary_mul_sq_eq A B hΩ, re_trace_conjTranspose_mul_mul_eq]
   linarith [re_trace_conjTranspose_mul_le_schattenNorm_one_of_mem_unitary (B * Aᴴ) Ω]
 
@@ -416,7 +423,7 @@ theorem frobenius_sub_unitary_mul_sq_eq_of_svd (A B : Matrix m k 𝕜)
       ‖A‖ ^ 2 + ‖B‖ ^ 2 - 2 * schattenNorm 1 (B * Aᴴ) := by
   have hΩ : ((U * star V : unitaryGroup m 𝕜) : Matrix m m 𝕜)ᴴ *
       ((U * star V : unitaryGroup m 𝕜) : Matrix m m 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (U * star V).2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp (U * star V).property
   rw [frobenius_sub_unitary_mul_sq_eq A B hΩ, re_trace_conjTranspose_mul_mul_eq,
     re_trace_conjTranspose_mul_eq_schattenNorm_one_of_svd hσ hSVD]
 
@@ -436,7 +443,7 @@ theorem isLeast_frobenius_sub_unitary_mul_sq (A B : Matrix m k 𝕜) :
       (‖A‖ ^ 2 + ‖B‖ ^ 2 - 2 * schattenNorm 1 (B * Aᴴ)) := by
   refine ⟨?_, ?_⟩
   · obtain ⟨U, V, σ, hσ, hSVD⟩ := exists_unitary_svd (B * Aᴴ)
-    exact ⟨((U * star V : unitaryGroup m 𝕜) : Matrix m m 𝕜), (U * star V).2,
+    exact ⟨((U * star V : unitaryGroup m 𝕜) : Matrix m m 𝕜), (U * star V).property,
       frobenius_sub_unitary_mul_sq_eq_of_svd A B hσ hSVD⟩
   · rintro _ ⟨Ω, hΩ, rfl⟩
     exact frobenius_sub_unitary_mul_sq_ge A B ⟨Ω, hΩ⟩
@@ -488,7 +495,7 @@ theorem eq_mul_conjTranspose_of_frobenius_sub_unitary_mul_sq_eq_of_det_ne_zero
       ‖A‖ ^ 2 + ‖B‖ ^ 2 - 2 * schattenNorm 1 (B * Aᴴ)) :
     (Ω : Matrix m m 𝕜) = (U : Matrix m m 𝕜) * (V : Matrix m m 𝕜)ᴴ := by
   have hΩ : (Ω : Matrix m m 𝕜)ᴴ * (Ω : Matrix m m 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Ω.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Ω.property
   rw [frobenius_sub_unitary_mul_sq_eq A B hΩ, re_trace_conjTranspose_mul_mul_eq] at hmin
   exact eq_mul_conjTranspose_of_re_trace_eq_schattenNorm_one_of_det_ne_zero hσ hSVD hdet
     (by linarith)
@@ -514,10 +521,10 @@ theorem frobenius_sub_orthogonal_mul_sq_eq_of_svd (A B : Matrix m k ℝ)
       ‖A‖ ^ 2 + ‖B‖ ^ 2 - 2 * nuclearNorm (B * Aᵀ) := by
   let U' : unitaryGroup m ℝ := ⟨U, mem_unitaryGroup_iff.mpr <| by
     simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      (mem_orthogonalGroup_iff _ _).mp U.2⟩
+      (mem_orthogonalGroup_iff _ _).mp U.property⟩
   let V' : unitaryGroup m ℝ := ⟨V, mem_unitaryGroup_iff.mpr <| by
     simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      (mem_orthogonalGroup_iff _ _).mp V.2⟩
+      (mem_orthogonalGroup_iff _ _).mp V.property⟩
   have hSVD' : B * Aᴴ = (U' : Matrix m m ℝ) * diagonal (fun i ↦ (σ i : ℝ)) *
       (V' : Matrix m m ℝ)ᴴ := by
     simpa only [U', V', conjTranspose_eq_transpose_of_trivial, RCLike.ofReal_real_eq_id, id_eq]
@@ -703,7 +710,7 @@ private lemma norm_toLp_mulVec_of_mem_unitaryGroup {𝕜 m : Type*} [RCLike 𝕜
     [Fintype m] [DecidableEq m] (Ω : unitaryGroup m 𝕜) (a : m → 𝕜) :
     ‖WithLp.toLp 2 ((Ω : Matrix m m 𝕜) *ᵥ a)‖ = ‖WithLp.toLp 2 a‖ := by
   have hΩ : (Ω : Matrix m m 𝕜)ᴴ * (Ω : Matrix m m 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Ω.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Ω.property
   rw [← frobenius_norm_replicateCol_fin_one, ← frobenius_norm_replicateCol_fin_one,
     replicateCol_mulVec]
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
@@ -929,7 +936,7 @@ theorem unitary_procrustes_strictly_improves_orthogonal_fin_two :
   refine ⟨⟨Complex.I • 1, hI_mem⟩, by simp [A, B], fun Q ↦ ?_⟩
   have hQr : (Q : Matrix (Fin 2) (Fin 2) ℝ)ᴴ * (Q : Matrix (Fin 2) (Fin 2) ℝ) = 1 := by
     simpa only [conjTranspose_eq_transpose_of_trivial] using
-      (mem_orthogonalGroup_iff' _ _).mp Q.2
+      (mem_orthogonalGroup_iff' _ _).mp Q.property
   have hQc : ((Q : Matrix (Fin 2) (Fin 2) ℝ).map Complex.ofReal)ᴴ *
       ((Q : Matrix (Fin 2) (Fin 2) ℝ).map Complex.ofReal) = 1 := by
     ext i j

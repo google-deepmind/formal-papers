@@ -35,6 +35,12 @@ under standard Lean axioms.
   `SimpleGraph.IsLocatingRepSet.ncard_eq`,
   `SimpleGraph.exists_isLocatingRepSet_inter_eq_singleton`,
   `SimpleGraph.exists_isLocatingRepSet`.
+
+## References
+
+* Nicolas Bousquet, Quentin Chuet, Victor Falgas-Ravry, Amaury Jacques, Laure Morelle, *A note
+  on locating-dominating sets in twin-free graphs*, arXiv:2405.18162 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -415,19 +421,19 @@ theorem exists_isLocatingRepSet_inter_eq_singleton {G : SimpleGraph V} {X Y U₀
     ∃ R, G.IsLocatingRepSet X Y R ∧ R ∩ U₀ = {u₀} := by
   classical
   let ρ : G.locatingPartition X Y → V := fun U ↦
-    if U.1 = U₀ then u₀ else (nonempty_of_mem_locatingPartition U.2).some
-  have hρ_mem : ∀ U : G.locatingPartition X Y, ρ U ∈ U.1 := fun U ↦ by
+    if U.val = U₀ then u₀ else (nonempty_of_mem_locatingPartition U.property).some
+  have hρ_mem : ∀ U : G.locatingPartition X Y, ρ U ∈ U.val := fun U ↦ by
     dsimp only [ρ]; split_ifs with h; · exact h ▸ hu₀
-    exact (nonempty_of_mem_locatingPartition U.2).some_mem
+    exact (nonempty_of_mem_locatingPartition U.property).some_mem
   have hinter : ∀ W (hW : W ∈ G.locatingPartition X Y),
       Set.range ρ ∩ W = {ρ ⟨W, hW⟩} := fun W hW ↦ by
     ext r; simp only [Set.mem_inter_iff, Set.mem_range, Set.mem_singleton_iff]
     refine ⟨?_, fun hr ↦ hr ▸ ⟨⟨⟨W, hW⟩, rfl⟩, hρ_mem ⟨W, hW⟩⟩⟩
     rintro ⟨⟨U, rfl⟩, hrW⟩
-    exact congrArg ρ (Subtype.ext ((G.pairwiseDisjoint_locatingPartition X Y).elim U.2 hW
+    exact congrArg ρ (Subtype.ext ((G.pairwiseDisjoint_locatingPartition X Y).elim U.property hW
       (Set.not_disjoint_iff.mpr ⟨ρ U, hρ_mem U, hrW⟩)))
   refine ⟨Set.range ρ, ⟨?_, fun W hW ↦ ⟨ρ ⟨W, hW⟩, ?_, fun r hr ↦ ?_⟩⟩, ?_⟩
-  · rintro _ ⟨U, rfl⟩; exact subset_of_mem_locatingPartition U.2 (hρ_mem U)
+  · rintro _ ⟨U, rfl⟩; exact subset_of_mem_locatingPartition U.property (hρ_mem U)
   · exact ⟨⟨⟨W, hW⟩, rfl⟩, hρ_mem ⟨W, hW⟩⟩
   · exact Set.mem_singleton_iff.mp (hinter W hW ▸ hr)
   · simpa only [ρ, ite_true] using hinter U₀ hU₀

@@ -37,6 +37,11 @@ finite-dimensional `LinearMap.moorePenroseInverse`).
 * Nontrivial witnesses on `EuclideanSpace ℝ (Fin 2)`:
   `exists_moorePenrose_projection_witness_finTwo`,
   `exists_finiteOrder_isometry_monotone_witness_finTwo`.
+
+## References
+
+* Fapeng Du, Yifeng Xue, *Perturbation analysis of $A_{T,S}^{(2)}$ on Hilbert spaces*,
+  arXiv:1209.1767 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

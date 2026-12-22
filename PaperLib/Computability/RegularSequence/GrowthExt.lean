@@ -5,16 +5,15 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Data.Nat.Digits.Lemmas
 
 /-!
 # Entry-Sum Matrix Norms, Polynomial Growth Bounds, and Exponential Non-Regularity
 
 This module establishes the polynomial growth bound for `k`-regular sequences over seminormed
-Noetherian rings (`2 ≤ k`) on top of `PaperLib.Computability.RegularSequence.LinearRep`, and
-derives the exponential non-regularity witness `n ↦ (2 ^ n : ℤ)` together with its base-`1`
-sharpness.
+Noetherian rings (`2 ≤ k`) on top of `PaperLib.Computability.RegularSequence.LinearRep` and
+`PaperLib.Computability.IsKRegular`, and provides the exponential non-regularity witness
+`n ↦ (2 ^ n : ℤ)` together with its base-`1` sharpness.
 
 We establish:
 - **Entry-sum matrix norm (`Computability.matrixSumNorm`)**: submultiplicativity under matrix
@@ -22,14 +21,16 @@ We establish:
   multiplication (`norm_dotProduct_mulVec_le`), and exponential word bounds along a linear
   representation (`matrixSumNorm_evalMat_le`).
 - **Polynomial growth bound (`RegularLinearRep.norm_eval_le_rpow`,
-  `IsRegularSequence.norm_le_rpow`)**: combining `matrixSumNorm_evalMat_le` with the base-`k`
-  digit-length bound `Nat.base_pow_length_digits_le` gives `‖a n‖ ≤ C * (n : ℝ) ^ α` for `n ≥ 1`
-  and `a =O[Filter.atTop] fun n ↦ (n : ℝ) ^ α` for every `k`-regular sequence (`2 ≤ k`) over a
+  `PaperLib.Computability.IsKRegular.norm_le_rpow`, `IsRegularSequence.norm_le_rpow`)**:
+  combining `matrixSumNorm_evalMat_le` with the base-`k` digit-length bound
+  `Nat.base_pow_length_digits_le` gives `‖a n‖ ≤ C * (n : ℝ) ^ α` for `n ≥ 1` and
+  `a =O[Filter.atTop] fun n ↦ (n : ℝ) ^ α` for every `(R, k)`-regular sequence (`2 ≤ k`) over a
   seminormed Noetherian ring, together with specialized integer-valued bounds
   (`IsRegularSequence.abs_int_le_rpow`, `IsRegularSequence.isBigO_rpow_int`).
 - **Non-regularity and sharpness witnesses under standard Lean axioms**: `n ↦ (2 ^ n : ℤ)` is not
-  `k`-regular over `ℤ` for any `2 ≤ k` (`not_isRegularSequence_two_pow`), whereas it is `1`-regular
-  in base `1` (`isRegularSequence_one_two_pow`).
+  `k`-regular over `ℤ` for any `2 ≤ k` (`not_isRegularSequence_two_pow`, delegating to
+  `PaperLib.Computability.not_isKRegular_pow_int`), whereas it is `1`-regular in base `1`
+  (`isRegularSequence_one_two_pow`).
 
 ## Main declarations
 
@@ -39,10 +40,17 @@ We establish:
   `Computability.matrixSumNorm_evalMat_le`.
 - `Computability.RegularLinearRep.norm_eval_le_rpow`,
   `Computability.RegularLinearRep.isBigO_rpow`,
+  `PaperLib.Computability.IsKRegular.norm_le_rpow`,
+  `PaperLib.Computability.IsKRegular.isBigO_rpow`,
   `Computability.IsRegularSequence.norm_le_rpow`, `Computability.IsRegularSequence.isBigO_rpow`,
   `Computability.IsRegularSequence.abs_int_le_rpow`,
   `Computability.IsRegularSequence.isBigO_rpow_int`.
 - `Computability.not_isRegularSequence_two_pow`, `Computability.isRegularSequence_one_two_pow`.
+
+## References
+
+* Antoine Renard, Michel Rigo, Markus A. Whiteland, *q-Parikh matrices and q-deformed binomial
+  coefficients of words*, arXiv:2402.05657 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,23 +241,55 @@ theorem RegularLinearRep.isBigO_rpow {k d : ℕ} [NeZero k] {R : Type*}
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) α)]
   exact hbound n hn
 
+end GrowthBounds
+
+end Computability
+
+section CanonicalGrowthBounds
+
+namespace PaperLib.Computability
+
+/-- Every `(R, k)`-regular sequence (`2 ≤ k`) taking values in a seminormed Noetherian ring `R`
+satisfies `‖a n‖ ≤ C * (n : ℝ) ^ α` for some `C > 0`, `α > 0`, and all `n ≥ 1`. -/
+theorem IsKRegular.norm_le_rpow {k : ℕ} [NeZero k] {R : Type*}
+    [SeminormedRing R] [IsNoetherianRing R] {a : ℕ → R} (hk : 2 ≤ k)
+    (ha : IsKRegular R k a) :
+    ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ n : ℕ, 1 ≤ n → ‖a n‖ ≤ C * (n : ℝ) ^ α := by
+  obtain ⟨_, rep, rfl, -⟩ := ha.exists_regularLinearRep hk
+  exact rep.norm_eval_le_rpow hk
+
+/-- Every `(R, k)`-regular sequence (`2 ≤ k`) taking values in a seminormed Noetherian ring `R` is
+`O(n ^ α)` as `n → ∞` for some `α > 0`. -/
+theorem IsKRegular.isBigO_rpow {k : ℕ} [NeZero k] {R : Type*}
+    [SeminormedRing R] [IsNoetherianRing R] {a : ℕ → R} (hk : 2 ≤ k)
+    (ha : IsKRegular R k a) :
+    ∃ α : ℝ, 0 < α ∧ a =O[Filter.atTop] fun n : ℕ ↦ (n : ℝ) ^ α := by
+  obtain ⟨_, rep, rfl, -⟩ := ha.exists_regularLinearRep hk
+  exact rep.isBigO_rpow hk
+
+end PaperLib.Computability
+
+end CanonicalGrowthBounds
+
+namespace Computability
+
+section CompatibilityGrowthBounds
+
 /-- Every `k`-regular sequence (`2 ≤ k`) taking values in a seminormed Noetherian ring `R`
 satisfies `‖a n‖ ≤ C * (n : ℝ) ^ α` for some `C > 0`, `α > 0`, and all `n ≥ 1`. -/
 theorem IsRegularSequence.norm_le_rpow {k : ℕ} [NeZero k] {R : Type*}
     [SeminormedRing R] [IsNoetherianRing R] {a : ℕ → R} (hk : 2 ≤ k)
     (ha : IsRegularSequence k R a) :
-    ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ n : ℕ, 1 ≤ n → ‖a n‖ ≤ C * (n : ℝ) ^ α := by
-  obtain ⟨_, rep, rfl, -⟩ := ha.exists_regularLinearRep hk
-  exact rep.norm_eval_le_rpow hk
+    ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ n : ℕ, 1 ≤ n → ‖a n‖ ≤ C * (n : ℝ) ^ α :=
+  PaperLib.Computability.IsKRegular.norm_le_rpow hk ha
 
 /-- Every `k`-regular sequence (`2 ≤ k`) taking values in a seminormed Noetherian ring `R` is
 `O(n ^ α)` as `n → ∞` for some `α > 0`. -/
 theorem IsRegularSequence.isBigO_rpow {k : ℕ} [NeZero k] {R : Type*}
     [SeminormedRing R] [IsNoetherianRing R] {a : ℕ → R} (hk : 2 ≤ k)
     (ha : IsRegularSequence k R a) :
-    ∃ α : ℝ, 0 < α ∧ a =O[Filter.atTop] fun n : ℕ ↦ (n : ℝ) ^ α := by
-  obtain ⟨_, rep, rfl, -⟩ := ha.exists_regularLinearRep hk
-  exact rep.isBigO_rpow hk
+    ∃ α : ℝ, 0 < α ∧ a =O[Filter.atTop] fun n : ℕ ↦ (n : ℝ) ^ α :=
+  PaperLib.Computability.IsKRegular.isBigO_rpow hk ha
 
 /-- Every integer-valued `k`-regular sequence (`2 ≤ k`) satisfies `|(a n : ℝ)| ≤ C * (n : ℝ) ^ α`
 for some `C > 0`, `α > 0`, and all `n ≥ 1`. -/
@@ -272,7 +312,7 @@ theorem IsRegularSequence.isBigO_rpow_int {k : ℕ} (hk : 2 ≤ k) {a : ℕ → 
   rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) α)]
   exact hbound n hn
 
-end GrowthBounds
+end CompatibilityGrowthBounds
 
 /-! ### Non-regularity and sharpness witnesses under standard Lean axioms -/
 
@@ -282,32 +322,14 @@ section Witnesses
 since every `k`-regular integer sequence grows at most polynomially. -/
 theorem not_isRegularSequence_two_pow {k : ℕ} (hk : 2 ≤ k) :
     ¬ IsRegularSequence k ℤ fun n : ℕ ↦ (2 ^ n : ℤ) := by
-  intro hreg
-  obtain ⟨C, α, hC, _, hbound⟩ := hreg.abs_int_le_rpow hk
-  have hlo := isLittleO_rpow_exp_pos_mul_atTop α (Real.log_pos one_lt_two)
-  have hev : ∀ᶠ n : ℕ in Filter.atTop,
-      ‖(n : ℝ) ^ α‖ ≤ (2 * C)⁻¹ * ‖Real.exp (Real.log 2 * (n : ℝ))‖ :=
-    tendsto_natCast_atTop_atTop.eventually (hlo.def (by positivity))
-  obtain ⟨N, hN_le, hN1⟩ := (hev.and (Filter.eventually_ge_atTop 1)).exists
-  have hpow_pos : (0 : ℝ) < (N : ℝ) ^ α := Real.rpow_pos_of_pos (by exact_mod_cast hN1) α
-  have hexp_eq : Real.exp (Real.log 2 * (N : ℝ)) = (2 : ℝ) ^ N := by
-    rw [← Real.rpow_def_of_pos two_pos (N : ℝ), Real.rpow_natCast]
-  rw [Real.norm_of_nonneg hpow_pos.le, hexp_eq,
-    Real.norm_of_nonneg (pow_nonneg (by norm_num) N)] at hN_le
-  have h2C : 2 * C * (N : ℝ) ^ α ≤ (2 : ℝ) ^ N := by
-    rwa [le_inv_mul_iff₀ (by positivity)] at hN_le
-  have hbd : (2 : ℝ) ^ N ≤ C * (N : ℝ) ^ α := by
-    have h := hbound N hN1
-    simpa [abs_of_nonneg (pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) N)] using h
-  have hpos : 0 < C * (N : ℝ) ^ α := mul_pos hC hpow_pos
-  linarith
+  simpa [Nat.cast_pow] using PaperLib.Computability.not_isKRegular_pow_int (b := 2) hk le_rfl
 
 /-- In base `1`, the exponential sequence `n ↦ (2 ^ n : ℤ)` is `1`-regular over `ℤ`, showing that
 the base hypothesis `2 ≤ k` in `not_isRegularSequence_two_pow` and the polynomial growth theorems
 is sharp. -/
 theorem isRegularSequence_one_two_pow :
     IsRegularSequence 1 ℤ fun n : ℕ ↦ (2 ^ n : ℤ) :=
-  isRegularSequence_one _
+  PaperLib.Computability.isKRegular_of_le_one le_rfl _
 
 end Witnesses
 

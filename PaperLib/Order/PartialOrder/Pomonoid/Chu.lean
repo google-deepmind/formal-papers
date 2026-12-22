@@ -714,7 +714,7 @@ theorem chuNonposInt_infinite :
       eta ResiduatedCommPomonoid.nonposIntRL ResiduatedCommPomonoid.nonposIntRL.one
         ⟨-(n : ℤ), by omega⟩) := by
   intro m n h
-  have hpos := congrArg (fun a ↦ (ChuPoset.pos a).1) h
+  have hpos := congrArg (fun a ↦ (ChuPoset.pos a).val) h
   change -(m : ℤ) = -(n : ℤ) at hpos
   omega
 
@@ -738,22 +738,22 @@ private theorem chuNonposInt_lift_witness :
   let a : ChuPoset R R.one := ⟨R.one, negOne, hle⟩
   refine ⟨a, ?_, ?_⟩
   · intro h
-    have hneg := congrArg (fun c ↦ (ChuPoset.neg c).1) h
-    have hlhs : (L.mul a a).neg.1 = -2 := by
-      change (negOne * negOne : ResiduatedLattice.NonposIntRL).1 = -2
+    have hneg := congrArg (fun c ↦ (ChuPoset.neg c).val) h
+    have hlhs : (L.mul a a).neg.val = -2 := by
+      change (negOne * negOne : ResiduatedLattice.NonposIntRL).val = -2
       rw [ResiduatedLattice.NonposIntRL.val_mul]
       simp [negOne]
-    have hrhs : (S.mul a a).neg.1 = -1 := by
-      change (R.himp R.one negOne ⊓ R.himp R.one negOne).1 = -1
+    have hrhs : (S.mul a a).neg.val = -1 := by
+      change (R.himp R.one negOne ⊓ R.himp R.one negOne).val = -1
       rw [R.himp_one_left, inf_idem]
     omega
   · intro h
-    have hneg := congrArg (fun c ↦ (ChuPoset.neg c).1) h
-    have hlhs : (L.mul a a).neg.1 = -2 := by
-      change (negOne * negOne : ResiduatedLattice.NonposIntRL).1 = -2
+    have hneg := congrArg (fun c ↦ (ChuPoset.neg c).val) h
+    have hlhs : (L.mul a a).neg.val = -2 := by
+      change (negOne * negOne : ResiduatedLattice.NonposIntRL).val = -2
       rw [ResiduatedLattice.NonposIntRL.val_mul]
       simp [negOne]
-    have hrhs : (a ⊓ a).neg.1 = -1 := by
+    have hrhs : (a ⊓ a).neg.val = -1 := by
       simp [a, negOne]
     omega
 

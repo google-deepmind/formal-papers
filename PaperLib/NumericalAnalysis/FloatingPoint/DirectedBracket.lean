@@ -42,6 +42,11 @@ axioms.
   `FloatingPoint.directedRound_binary64_one_add_machineEps`,
   `FloatingPoint.cestacRoundingMean_binary64_one_add_machineEps`,
   `FloatingPoint.stochasticRoundingProb_binary64_one_add_machineEps`.
+
+## References
+
+* Xinye Chen, *Automated Numerical Stability Analysis of Deep Learning Operators*,
+  arXiv:2607.25494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

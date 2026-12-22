@@ -12,11 +12,9 @@ public import TauCeti.RingTheory.Norm.Units
 import PaperLib.NumberTheory.ClassFieldTheory.QuadraticAmbiguousIdeals
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
-import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.RepresentationTheory.Rep.Basic
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
-import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Units
 import TauCeti.NumberTheory.ClassGroup.Equiv
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
@@ -33,9 +31,13 @@ import TauCeti.RingTheory.Norm.Quadratic
 /-!
 # Chevalley's Ambiguous Class Number Formula and the 2-Rank Formula
 
-For a quadratic extension `K / k` of number fields whose base field `k` has odd class number, this
-module proves Chevalley's ambiguous class number formula and deduces the quadratic 2-rank formula
-under standard Lean axioms.
+For any quadratic extension `K / k` of algebraic number fields (without any parity restriction on
+the base class number `h(k)` and covering both ramified extensions `t ≥ 1` and totally unramified
+extensions `t = 0`), this module proves Chevalley's general ambiguous class number formula
+`2 * |Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ t`, deduces the ramified specialization
+(`t ≥ 1`) and totally unramified specialization (`t = 0`), and when `h(k)` is odd proves the
+structural decomposition `Cl(k) × Cl(K)[2] ≃* Cl(K)^G` and the quadratic 2-rank formula under
+standard Lean axioms.
 
 ## Main definitions
 
@@ -48,18 +50,30 @@ under standard Lean axioms.
 
 ## Main results
 
+* `NumberField.two_mul_ambiguousClassGroup_card_mul_index_normUnits_eq`: Chevalley's general
+  ambiguous class number formula `2 * |Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ t`
+  without parity restriction on `h(k)`.
+* `NumberField.ambiguousClassGroup_card_mul_index_normUnits_eq_of_one_le`: ramified specialization
+  `|Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ (t - 1)` for `1 ≤ t`.
+* `NumberField.two_mul_ambiguousClassGroup_card_mul_index_normUnits_of_ramifiedPlaceCount_eq_zero`:
+  totally unramified specialization `2 * |Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k)` for `t = 0`.
 * `NumberField.one_le_ramifiedPlaceCount_of_quadratic_of_odd_classNumber`: at least one place
-  ramifies in `K / k`.
+  ramifies in `K / k` when `h(k)` is odd.
 * `NumberField.ambiguousClassGroup_card_mul_index_normUnits_eq`: Chevalley's ambiguous class
-  number formula `|Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ (t - 1)`.
+  number formula `|Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ (t - 1)` for odd `h(k)`.
 * `NumberField.ambiguousClassSubgroupMulEquiv`: structural decomposition
-  `Cl(k) × Cl(K)[2] ≃* Cl(K)^G`.
+  `Cl(k) × Cl(K)[2] ≃* Cl(K)^G` for odd `h(k)`.
 * `NumberField.ambiguousClassGroup_card_eq_classNumber_mul_two_pow_twoRank`:
-  `|Cl(K)^G| = h(k) * 2 ^ twoRank (𝓞 K)`.
+  `|Cl(K)^G| = h(k) * 2 ^ twoRank (𝓞 K)` for odd `h(k)`.
 * `NumberField.two_pow_twoRank_mul_index_normUnits_eq_two_pow_of_quadratic`:
-  `2 ^ twoRank (𝓞 K) * [E_k : E_k ∩ N_{K/k}(Kˣ)] = 2 ^ (t - 1)`.
-* `NumberField.twoRank_eq_sub_one_sub_of_quadratic`: `twoRank (𝓞 K) = t - 1 - e` when the unit
-  norm index is `2 ^ e`.
+  `2 ^ twoRank (𝓞 K) * [E_k : E_k ∩ N_{K/k}(Kˣ)] = 2 ^ (t - 1)` for odd `h(k)`.
+* `NumberField.twoRank_eq_sub_one_sub_of_quadratic`: `twoRank (𝓞 K) = t - 1 - e` when `h(k)` is
+  odd and the unit norm index is `2 ^ e`.
+
+## References
+
+* Mohamed Mahmoud Chems-Eddin, *The rank of the 2-class group of some fields with large degree*,
+  arXiv:2001.00865 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,53 +153,6 @@ theorem mem_ambiguousClassSubgroup_iff (C : ClassGroup (𝓞 K)) :
 
 end Definitions
 
-section TypeZeroRamified
-
-private theorem one_le_ramifiedPlaceCount_type {k K : Type} [Field k] [Field K]
-    [NumberField k] [NumberField K] [Algebra k K]
-    (hdeg : Module.finrank k K = 2) (hodd : Odd (NumberField.classNumber k)) :
-    1 ≤ ramifiedPlaceCount k K := by
-  classical
-  by_contra! hlt
-  have h0 : ramifiedPlaceCount k K = 0 := Nat.lt_one_iff.mp hlt
-  rw [ramifiedPlaceCount_def, Nat.add_eq_zero_iff] at h0
-  have hfin_empty : Chebotarev.ramifiedPrimes k K = ∅ := Finset.card_eq_zero.mp h0.1
-  have hinf_empty : (Finset.univ.filter fun w : InfinitePlace k ↦ ¬ w.IsUnramifiedIn K) = ∅ :=
-    Finset.card_eq_zero.mp h0.2
-  have hfin : ∀ w : HeightOneSpectrum (𝓞 K), Algebra.IsUnramifiedAt (𝓞 k) w.asIdeal := by
-    intro w
-    have hw : w.under (𝓞 k) ∉ Chebotarev.ramifiedPrimes k K := by rw [hfin_empty]; simp
-    rw [Chebotarev.mem_ramifiedPrimes_iff, not_not] at hw
-    have : w.asIdeal.LiesOver (w.under (𝓞 k)).asIdeal :=
-      HeightOneSpectrum.liesOver_under (𝓞 k) (𝓞 K) w
-    exact hw w.asIdeal
-  have hinf : IsUnramifiedAtInfinitePlaces k K := by
-    refine ⟨fun v ↦ ?_⟩
-    have hmem : v.comap (algebraMap k K) ∉
-        Finset.univ.filter (fun w : InfinitePlace k ↦ ¬ w.IsUnramifiedIn K) := by
-      rw [hinf_empty]; simp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hmem
-    exact hmem v rfl
-  have : Module.Finite k K := Module.finite_of_finrank_pos (by omega)
-  have : Algebra.IsQuadraticExtension k K := ⟨hdeg⟩
-  have : IsGalois k K := Algebra.IsQuadraticExtension.isGalois k K
-  have hcard : Nat.card (K ≃ₐ[k] K) = 2 := Algebra.IsQuadraticExtension.card_algEquiv_eq_two k K
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have : IsCyclic (K ≃ₐ[k] K) := isCyclic_of_prime_card hcard
-  have : CommGroup (K ≃ₐ[k] K) := IsCyclic.commGroup
-  have : IsAbelianGalois k K := IsAbelianGalois.mk
-  let ι : K →ₐ[k] SeparableClosure k := IsSepClosed.lift
-  have hle : ι.fieldRange ≤ TauCeti.ClassFieldTheory.hilbertClassField k :=
-    (TauCeti.ClassFieldTheory.fieldRange_le_hilbertClassField_iff ι).2 ⟨hfin, hinf⟩
-  have hdvd : Module.finrank k ι.fieldRange ∣
-      Module.finrank k (TauCeti.ClassFieldTheory.hilbertClassField k) :=
-    IntermediateField.finrank_dvd_of_le_right hle
-  rw [← ι.equivFieldRange.toLinearEquiv.finrank_eq, hdeg,
-    TauCeti.ClassFieldTheory.finrank_hilbertClassField] at hdvd
-  exact Nat.not_odd_iff_even.mpr (even_iff_two_dvd.mpr hdvd) hodd
-
-end TypeZeroRamified
-
 section Transport
 
 private def algEquivOfRingEquiv {k₀ K₀ k K : Type*} [Field k₀] [Field K₀] [Field k] [Field K]
@@ -193,16 +160,14 @@ private def algEquivOfRingEquiv {k₀ K₀ k K : Type*} [Field k₀] [Field K₀
     (hcomm : ∀ x : k₀, eK (algebraMap k₀ K₀ x) = algebraMap k K (ek x)) :
     (K₀ ≃ₐ[k₀] K₀) ≃* (K ≃ₐ[k] K) where
   toFun σ :=
-    { (eK.symm.trans σ.toRingEquiv).trans eK with
-      commutes' := fun y ↦ by
-        obtain ⟨x, rfl⟩ := ek.surjective y
-        change eK (σ (eK.symm (algebraMap k K (ek x)))) = algebraMap k K (ek x)
-        rw [← hcomm x, eK.symm_apply_apply, σ.commutes x, hcomm x] }
+    AlgEquiv.ofCommutes ((eK.symm.trans σ.toRingEquiv).trans eK) fun y ↦ by
+      obtain ⟨x, rfl⟩ := ek.surjective y
+      change eK (σ (eK.symm (algebraMap k K (ek x)))) = algebraMap k K (ek x)
+      rw [← hcomm x, eK.symm_apply_apply, σ.commutes x, hcomm x]
   invFun τ :=
-    { (eK.trans τ.toRingEquiv).trans eK.symm with
-      commutes' := fun x ↦ by
-        change eK.symm (τ (eK (algebraMap k₀ K₀ x))) = algebraMap k₀ K₀ x
-        rw [hcomm x, τ.commutes (ek x), ← hcomm x, eK.symm_apply_apply] }
+    AlgEquiv.ofCommutes ((eK.trans τ.toRingEquiv).trans eK.symm) fun x ↦ by
+      change eK.symm (τ (eK (algebraMap k₀ K₀ x))) = algebraMap k₀ K₀ x
+      rw [hcomm x, τ.commutes (ek x), ← hcomm x, eK.symm_apply_apply]
   left_inv σ := AlgEquiv.ext fun x ↦ by change eK.symm (eK (σ (eK.symm (eK x)))) = σ x; simp
   right_inv τ := AlgEquiv.ext fun y ↦ by change eK (eK.symm (τ (eK (eK.symm y)))) = τ y; simp
   map_mul' σ₁ σ₂ := AlgEquiv.ext fun y ↦ by
@@ -214,7 +179,7 @@ private theorem finrank_eq_of_ringEquiv {k₀ K₀ k K : Type*} [Field k₀] [Fi
     (hcomm : ∀ x : k₀, eK (algebraMap k₀ K₀ x) = algebraMap k K (ek x)) [Module.Finite k K] :
     Module.finrank k₀ K₀ = Module.finrank k K := by
   let _ : Algebra k₀ K := RingHom.toAlgebra ((algebraMap k K).comp ek.toRingHom)
-  let eKa : K₀ ≃ₐ[k₀] K := { eK with commutes' := fun r ↦ hcomm r }
+  let eKa : K₀ ≃ₐ[k₀] K := AlgEquiv.ofCommutes eK fun r ↦ hcomm r
   rw [eKa.toLinearEquiv.finrank_eq]
   let b := Module.finBasis k K
   have hli : LinearIndependent k₀ b := by
@@ -240,7 +205,7 @@ private theorem norm_eq_of_ringEquiv {k₀ K₀ k K : Type*} [Field k₀] [Field
     (hcomm : ∀ x : k₀, eK (algebraMap k₀ K₀ x) = algebraMap k K (ek x)) (x : K₀) :
     ek (Algebra.norm k₀ x) = Algebra.norm k (eK x) := by
   let _ : Algebra k₀ K := RingHom.toAlgebra ((algebraMap k K).comp ek.toRingHom)
-  let eKa : K₀ ≃ₐ[k₀] K := { eK with commutes' := fun r ↦ hcomm r }
+  let eKa : K₀ ≃ₐ[k₀] K := AlgEquiv.ofCommutes eK fun r ↦ hcomm r
   rw [← Algebra.norm_eq_of_algEquiv eKa x]
   exact Algebra.norm_eq_of_ringEquiv ek rfl (eKa x)
 
@@ -435,26 +400,6 @@ private theorem ramifiedPlaceCount_eq_of_ringEquiv {k₀ K₀ k K : Type*} [Fiel
 
 end Transport
 
-/-- For a quadratic extension `K / k` of number fields where `k` has odd class number, at least one
-finite or infinite place of `k` ramifies in `K`. -/
-theorem one_le_ramifiedPlaceCount_of_quadratic_of_odd_classNumber {k K : Type*} [Field k] [Field K]
-    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
-    (hodd : Odd (NumberField.classNumber k)) :
-    1 ≤ ramifiedPlaceCount k K := by
-  have : Small.{0} k := Module.Finite.small ℚ k
-  have : Small.{0} K := Module.Finite.small ℚ K
-  let k₀ : Type := Shrink.{0} k; let K₀ : Type := Shrink.{0} K
-  have : NumberField k₀ := NumberField.of_module_finite ℚ k₀
-  have : NumberField K₀ := NumberField.of_module_finite ℚ K₀
-  let ek : k₀ ≃+* k := Shrink.ringEquiv k; let eK : K₀ ≃+* K := Shrink.ringEquiv K
-  let _ : Algebra k₀ K₀ :=
-    RingHom.toAlgebra ((eK.symm.toRingHom.comp (algebraMap k K)).comp ek.toRingHom)
-  have hcomm : ∀ x : k₀, eK (algebraMap k₀ K₀ x) = algebraMap k K (ek x) := fun x ↦
-    eK.apply_symm_apply _
-  rw [← ramifiedPlaceCount_eq_of_ringEquiv ek eK hcomm]
-  exact one_le_ramifiedPlaceCount_type ((finrank_eq_of_ringEquiv ek eK hcomm).trans hdeg)
-    ((ek.classNumber_eq).symm ▸ hodd)
-
 section ChevalleyFormula
 
 private theorem units_smul_eq_mapAlgEquiv {k K : Type*} [Field k] [Field K] [Algebra k K]
@@ -473,13 +418,14 @@ private theorem exists_unit_ringOfIntegers_of_eq_algebraMap {k K : Type*} [Field
   have hc0 : c ≠ 0 := fun h0 ↦
     (RingOfIntegers.coe_ne_zero_iff.mpr u.ne_zero) (by rw [h0, map_zero] at hc; exact hc)
   have hint_c : IsIntegral ℤ c := by
-    rw [← isIntegral_algebraMap_iff (A := k) (B := K), ← hc]; exact (u : 𝓞 K).2
+    rw [← isIntegral_algebraMap_iff (A := k) (B := K), ← hc]; exact (u : 𝓞 K).property
   have hc_inv : (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) = algebraMap k K c⁻¹ := by
     have hmul : (((u : 𝓞 K) : K)) * (((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) = 1 := by
       rw [← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
     rw [hc] at hmul; rw [map_inv₀]; exact eq_inv_of_mul_eq_one_right hmul
   have hint_cinv : IsIntegral ℤ c⁻¹ := by
-    rw [← isIntegral_algebraMap_iff (A := k) (B := K), ← hc_inv]; exact ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K).2
+    rw [← isIntegral_algebraMap_iff (A := k) (B := K), ← hc_inv]
+    exact ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K).property
   let c₀ : 𝓞 k := ⟨c, hint_c⟩; let d₀ : 𝓞 k := ⟨c⁻¹, hint_cinv⟩
   refine ⟨⟨c₀, d₀, RingOfIntegers.ext (mul_inv_cancel₀ hc0),
     RingOfIntegers.ext (inv_mul_cancel₀ hc0)⟩, rfl, Units.ext (RingOfIntegers.ext ?_)⟩
@@ -627,19 +573,19 @@ private theorem tateCohomology_units_cards {k K : Type} [Field k] [Field K] [Num
         ∃ a : (𝓞 k)ˣ, h0π ⟨ofU (incl a), hincl_inv a⟩ = q0 := by
       intro q0
       refine TateCohomology.H0_induction_on q0 fun y ↦ ?_
-      have hσy : σ • toU y.1 = toU y.1 := by
-        have hyσ := y.2 σ
-        change (M.ρ σ) (ofU (toU y.1)) = ofU (toU y.1) at hyσ
+      have hσy : σ • toU y.val = toU y.val := by
+        have hyσ := y.property σ
+        change (M.ρ σ) (ofU (toU y.val)) = ofU (toU y.val) at hyσ
         rw [hρ] at hyσ
         exact hofU_inj hyσ
-      have hσK : σ ((toU y.1 : 𝓞 K) : K) = ((toU y.1 : 𝓞 K) : K) := by
+      have hσK : σ ((toU y.val : 𝓞 K) : K) = ((toU y.val : 𝓞 K) : K) := by
         rw [← NumberField.algebraMap_smul_eq_apply]
         exact congrArg (fun w : (𝓞 K)ˣ ↦ ((w : 𝓞 K) : K)) hσy
       obtain ⟨c, hc⟩ :=
         (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self k K hσ).mpr hσK
-      obtain ⟨a, _, ha⟩ := exists_unit_ringOfIntegers_of_eq_algebraMap (toU y.1) c hc.symm
+      obtain ⟨a, _, ha⟩ := exists_unit_ringOfIntegers_of_eq_algebraMap (toU y.val) c hc.symm
       refine ⟨a, ?_⟩
-      exact congrArg h0π (Subtype.ext (by change ofU (incl a) = ofU (toU y.1); rw [ha]))
+      exact congrArg h0π (Subtype.ext (by change ofU (incl a) = ofU (toU y.val); rw [ha]))
     obtain ⟨a, ha⟩ := hsurj (Multiplicative.toAdd q)
     exact ⟨a, Multiplicative.toAdd.injective (by simpa [π₀] using ha)⟩
   have hπ₀_ker : π₀.ker = unitNormSubgroup k K := by
@@ -692,15 +638,16 @@ private theorem tateCohomology_units_cards {k K : Type} [Field k] [Field K] [Num
       rw [← Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul k K hσ, h, map_one]
   let h1π := CategoryTheory.ConcreteCategory.hom (TateCohomology.HNegOneπ M)
   let π₁ : unitNormKer k K →* Multiplicative (_root_.tateCohomology M (-1)) :=
-    { toFun := fun u ↦ Multiplicative.ofAdd (h1π ⟨ofU u.1, (hnorm_mem_ker u.1).mpr u.2⟩)
+    { toFun := fun u ↦ Multiplicative.ofAdd (h1π ⟨ofU u.val, (hnorm_mem_ker u.val).mpr u.property⟩)
       map_one' := by rw [← ofAdd_zero, ← map_zero h1π]; congr 2
       map_mul' := fun u₁ u₂ ↦ by rw [← ofAdd_add, ← map_add h1π]; congr 2 }
   have hπ₁_surj : Function.Surjective π₁ := by
     intro q
     have hsurj : ∀ q1 : _root_.tateCohomology M (-1),
-        ∃ u : unitNormKer k K, h1π ⟨ofU u.1, (hnorm_mem_ker u.1).mpr u.2⟩ = q1 := fun q1 ↦
+        ∃ u : unitNormKer k K,
+          h1π ⟨ofU u.val, (hnorm_mem_ker u.val).mpr u.property⟩ = q1 := fun q1 ↦
       TateCohomology.HNegOne_induction_on q1 fun x ↦
-        ⟨⟨toU x.1, (hnorm_mem_ker (toU x.1)).mp x.2⟩, by congr 1⟩
+        ⟨⟨toU x.val, (hnorm_mem_ker (toU x.val)).mp x.property⟩, by congr 1⟩
     obtain ⟨u, hu⟩ := hsurj (Multiplicative.toAdd q)
     exact ⟨u, Multiplicative.toAdd.injective (by simpa [π₁] using hu)⟩
   have hcoinv_eq : Representation.Coinvariants.ker M.ρ =
@@ -709,7 +656,7 @@ private theorem tateCohomology_units_cards {k K : Type} [Field k] [Field K] [Num
   have hπ₁_ker : π₁.ker = (unitCoboundarySubgroup k K σ).subgroupOf (unitNormKer k K) := by
     ext u
     rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf]
-    change Multiplicative.ofAdd (h1π ⟨ofU u.1, (hnorm_mem_ker u.1).mpr u.2⟩) = 1 ↔ _
+    change Multiplicative.ofAdd (h1π ⟨ofU u.val, (hnorm_mem_ker u.val).mpr u.property⟩) = 1 ↔ _
     rw [← ofAdd_zero, Multiplicative.ofAdd.injective.eq_iff, TateCohomology.HNegOneπ_eq_zero_iff,
       Submodule.submoduleOf, Submodule.mem_comap, Submodule.coe_subtype, hcoinv_eq,
       LinearMap.mem_range]
@@ -781,14 +728,14 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
   have htower2 : H₁.relIndex H₃ * H₃.index = H₁.index := Subgroup.relIndex_mul_index h13
   let C₀ := Subgroup.map (ClassGroup.mk K) G₀
   let mkRes : G₀ →* C₀ :=
-    ((ClassGroup.mk K).comp G₀.subtype).codRestrict C₀ fun A ↦ ⟨A.1, A.2, rfl⟩
+    ((ClassGroup.mk K).comp G₀.subtype).codRestrict C₀ fun A ↦ ⟨A.val, A.property, rfl⟩
   have hmkRes_surj : Function.Surjective mkRes := by
     rintro ⟨_, A, hA, rfl⟩
     exact ⟨⟨A, hA⟩, rfl⟩
   have hmkRes_ker : mkRes.ker = H₂ := by
     ext A
     rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, Subtype.ext_iff]
-    change ClassGroup.mk K A.1 = 1 ↔ A.1 ∈ (toPrincipalIdeal (𝓞 K) K).range
+    change ClassGroup.mk K A.val = 1 ↔ A.val ∈ (toPrincipalIdeal (𝓞 K) K).range
     rw [ClassGroup.mk_eq_one_iff_exists]
     rfl
   have hcard_H₂ : H₂.index = Nat.card C₀ := by
@@ -797,10 +744,10 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
     rw [Subgroup.index_eq_card, Nat.card_congr e.toEquiv]
   let e_ext : (FractionalIdeal (𝓞 k)⁰ k)ˣ ≃* H₃ :=
     { toFun := fun J ↦ ⟨⟨extFrac k K J, hle ⟨J, rfl⟩⟩, ⟨J, rfl⟩⟩
-      invFun := fun A ↦ Classical.choose A.2
+      invFun := fun A ↦ Classical.choose A.property
       left_inv := fun J ↦ hinj (Classical.choose_spec
         (⟨J, rfl⟩ : extFrac k K J ∈ (extFrac k K).range))
-      right_inv := fun A ↦ Subtype.ext (Subtype.ext (Classical.choose_spec A.2))
+      right_inv := fun A ↦ Subtype.ext (Subtype.ext (Classical.choose_spec A.property))
       map_mul' := fun J₁ J₂ ↦ Subtype.ext (Subtype.ext (map_mul (extFrac k K) J₁ J₂)) }
   have he_ext_img : Subgroup.map e_ext.toMonoidHom (toPrincipalIdeal (𝓞 k) k).range =
       H₁.subgroupOf H₃ := by
@@ -808,7 +755,7 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
     rw [Subgroup.mem_map, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
     constructor
     · rintro ⟨J, ⟨x, rfl⟩, hJ⟩
-      have hval := congrArg (fun z : H₃ ↦ (z.1 : (FractionalIdeal (𝓞 K)⁰ K)ˣ)) hJ
+      have hval := congrArg (fun z : H₃ ↦ (z.val : (FractionalIdeal (𝓞 K)⁰ K)ˣ)) hJ
       refine ⟨x, ?_⟩
       simpa [e_ext] using hval
     · rintro ⟨x, hx⟩
@@ -820,13 +767,14 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
     rw [Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_congr e.toEquiv,
       NumberField.classNumber, Nat.card_eq_fintype_card]
   have hψ_aux : ∀ I : H₂, ∃ u : unitNormKer k K, ∃ α : Kˣ,
-      toPrincipalIdeal (𝓞 K) K α = I.1.1 ∧
-      Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u.1 =
+      toPrincipalIdeal (𝓞 K) K α = I.val.val ∧
+      Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u.val =
         Units.map σ.toMonoidHom α / α := by
     intro I
-    obtain ⟨α, hα⟩ := I.2
-    change toPrincipalIdeal (𝓞 K) K α = I.1.1 at hα
-    have hfix : fracGal σ I.1.1 = I.1.1 := (mem_fixedFracSubgroup_iff σ I.1.1).mp I.1.2
+    obtain ⟨α, hα⟩ := I.property
+    change toPrincipalIdeal (𝓞 K) K α = I.val.val at hα
+    have hfix : fracGal σ I.val.val = I.val.val :=
+      (mem_fixedFracSubgroup_iff σ I.val.val).mp I.val.property
     rw [← hα, fracGal_toPrincipalIdeal] at hfix
     have h1 : toPrincipalIdeal (𝓞 K) K (Units.map σ.toMonoidHom α / α) = 1 := by
       rw [map_div, hfix, div_self']
@@ -849,10 +797,10 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
     exact ⟨⟨u, hu_ker⟩, α, hα, hu⟩
   let B₁ := (unitCoboundarySubgroup k K σ).subgroupOf (unitNormKer k K)
   have hψ_well : ∀ (I : H₂) (α₁ α₂ : Kˣ) (u₁ u₂ : unitNormKer k K),
-      toPrincipalIdeal (𝓞 K) K α₁ = I.1.1 → toPrincipalIdeal (𝓞 K) K α₂ = I.1.1 →
-      Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u₁.1 =
+      toPrincipalIdeal (𝓞 K) K α₁ = I.val.val → toPrincipalIdeal (𝓞 K) K α₂ = I.val.val →
+      Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u₁.val =
         Units.map σ.toMonoidHom α₁ / α₁ →
-      Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u₂.1 =
+      Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u₂.val =
         Units.map σ.toMonoidHom α₂ / α₂ →
       (QuotientGroup.mk u₁ : unitNormKer k K ⧸ B₁) = QuotientGroup.mk u₂ := by
     intro I α₁ α₂ u₁ u₂ h₁ h₂ hu₁ hu₂
@@ -863,11 +811,11 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
     refine ⟨v⁻¹, (Units.map_injective (FaithfulSMul.algebraMap_injective (𝓞 K) K)) ?_⟩
     simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_inv, map_mul, Units.ext_iff,
       Units.val_inv_eq_inv_val, Units.val_mul]
-    have hu₁K : ((u₁.1 : 𝓞 K) : K) = σ (α₁ : K) / (α₁ : K) := by
+    have hu₁K : ((u₁.val : 𝓞 K) : K) = σ (α₁ : K) / (α₁ : K) := by
       have h := congrArg (fun z : Kˣ ↦ (z : K)) hu₁
       rw [Units.val_div_eq_div_val] at h
       exact h
-    have hu₂K : ((u₂.1 : 𝓞 K) : K) = σ (α₂ : K) / (α₂ : K) := by
+    have hu₂K : ((u₂.val : 𝓞 K) : K) = σ (α₂ : K) / (α₂ : K) := by
       have h := congrArg (fun z : Kˣ ↦ (z : K)) hu₂
       rw [Units.val_div_eq_div_val] at h
       exact h
@@ -883,7 +831,7 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
       rw [Units.val_div_eq_div_val] at hd
       exact hd
     rw [hLHS, ← RingOfIntegers.coe_eq_algebraMap (v : 𝓞 K), hvK, map_div₀]
-    change _ = ((u₁.1 : 𝓞 K) : K)⁻¹ * ((u₂.1 : 𝓞 K) : K)
+    change _ = ((u₁.val : 𝓞 K) : K)⁻¹ * ((u₂.val : 𝓞 K) : K)
     rw [hu₁K, hu₂K]
     have ha1 : (α₁ : K) ≠ 0 := α₁.ne_zero
     have ha2 : (α₂ : K) ≠ 0 := α₂.ne_zero
@@ -899,25 +847,25 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
         obtain ⟨α₁, hα₁, hu₁⟩ := Classical.choose_spec (hψ_aux I₁)
         obtain ⟨α₂, hα₂, hu₂⟩ := Classical.choose_spec (hψ_aux I₂)
         obtain ⟨α₃, hα₃, hu₃⟩ := Classical.choose_spec (hψ_aux (I₁ * I₂))
-        have hmul : toPrincipalIdeal (𝓞 K) K (α₁ * α₂) = (I₁ * I₂).1.1 := by
+        have hmul : toPrincipalIdeal (𝓞 K) K (α₁ * α₂) = (I₁ * I₂).val.val := by
           rw [map_mul, hα₁, hα₂]; rfl
         have humul : Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom
-            (Classical.choose (hψ_aux I₁) * Classical.choose (hψ_aux I₂)).1 =
+            (Classical.choose (hψ_aux I₁) * Classical.choose (hψ_aux I₂)).val =
             Units.map σ.toMonoidHom (α₁ * α₂) / (α₁ * α₂) := by
           simp only [Subgroup.coe_mul, map_mul, hu₁, hu₂, ← mul_div_mul_comm]
         exact (hψ_well (I₁ * I₂) (α₁ * α₂) α₃ _ _ hmul hα₃ humul hu₃).symm }
   have hψ_surj : Function.Surjective ψ := by
     intro q
     obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
-    let x : Kˣ := Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u.1
-    have hx_norm : Algebra.norm k (x : K) = 1 := (mem_unitNormKer_iff u.1).mp u.2
+    let x : Kˣ := Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u.val
+    have hx_norm : Algebra.norm k (x : K) = 1 := (mem_unitNormKer_iff u.val).mp u.property
     obtain ⟨α, hα⟩ := hilbert90_quadratic hdeg hσ hx_norm
     let A : (FractionalIdeal (𝓞 K)⁰ K)ˣ := toPrincipalIdeal (𝓞 K) K α
     have hA_fix : A ∈ G₀ := by
       rw [mem_fixedFracSubgroup_iff]
       have h1 : toPrincipalIdeal (𝓞 K) K (Units.map σ.toMonoidHom α / α) = 1 := by
         rw [hα]
-        exact (FractionalIdeal.toPrincipalIdeal_eq_one_iff x).mpr ⟨u.1, rfl⟩
+        exact (FractionalIdeal.toPrincipalIdeal_eq_one_iff x).mpr ⟨u.val, rfl⟩
       rw [map_div, ← fracGal_toPrincipalIdeal] at h1
       exact div_eq_one.mp h1
     have hA_PK : (⟨A, hA_fix⟩ : G₀) ∈ H₂ := ⟨α, rfl⟩
@@ -931,7 +879,7 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
     obtain ⟨α, hα, hu⟩ := Classical.choose_spec (hψ_aux ⟨A, hA⟩)
     change QuotientGroup.mk u₀ = 1 ↔ _
     rw [QuotientGroup.eq_one_iff]
-    change u₀ ∈ B₁ ↔ A.1 ∈ extPk
+    change u₀ ∈ B₁ ↔ A.val ∈ extPk
     constructor
     · intro hmem
       rw [Subgroup.mem_subgroupOf, unitCoboundarySubgroup, MonoidHom.mem_range] at hmem
@@ -947,8 +895,8 @@ private theorem fixedPrincipalSubgroup_relIndex {k K : Type} [Field k] [Field K]
                 (Units.map (RingOfIntegers.mapAlgEquiv σ).toMonoidHom v) v)
             rw [Units.val_div_eq_div_val] at hd
             exact hd
-          have hRHS : ((Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u₀.1 : Kˣ) : K) =
-              ((u₀.1 : 𝓞 K) : K) := rfl
+          have hRHS : ((Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom u₀.val : Kˣ) : K) =
+              ((u₀.val : 𝓞 K) : K) := rfl
           rw [← hLHS, h1, ← hRHS, h2]
           simp [Units.val_div_eq_div_val]
         have hβK : (β : K) = (α : K) / (v : K) := by simp [β, Units.val_div_eq_div_val]
@@ -1014,12 +962,12 @@ private theorem ambiguousClassSubgroup_card_eq_card_map_mul_relIndex {k K : Type
     · rw [hτ, ← classGroupMk_fracGal, (mem_fixedFracSubgroup_iff σ A).mp hA]
   have hrep_aux : ∀ C : ambiguousClassSubgroup k K, ∃ u : normUnitsSubgroup k K,
       ∃ (A : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (x : Kˣ),
-        ClassGroup.mk K A = C.1 ∧ fracGal σ A / A = toPrincipalIdeal (𝓞 K) K x ∧
-        Algebra.norm k (x : K) = algebraMap (𝓞 k) k (u.1 : 𝓞 k) := by
+        ClassGroup.mk K A = C.val ∧ fracGal σ A / A = toPrincipalIdeal (𝓞 K) K x ∧
+        Algebra.norm k (x : K) = algebraMap (𝓞 k) k (u.val : 𝓞 k) := by
     intro C
     obtain ⟨A, hA⟩ := ClassGroup.induction K (P := fun c ↦ ∃ A, ClassGroup.mk K A = c)
-      (fun A ↦ ⟨A, rfl⟩) C.1
-    have hCσ := (mem_ambiguousClassSubgroup_iff k K C.1).mp C.2 σ
+      (fun A ↦ ⟨A, rfl⟩) C.val
+    have hCσ := (mem_ambiguousClassSubgroup_iff k K C.val).mp C.property σ
     have hmk : ClassGroup.mk K (fracGal σ A / A) = 1 := by
       rw [map_div, classGroupMk_fracGal, hA, hCσ, div_self']
     obtain ⟨x, hx⟩ := ClassGroup.mk_eq_one_iff_exists.mp hmk
@@ -1037,11 +985,11 @@ private theorem ambiguousClassSubgroup_card_eq_card_map_mul_relIndex {k K : Type
   let Q_U := normUnitsSubgroup k K ⧸ (unitNormSubgroup k K).subgroupOf (normUnitsSubgroup k K)
   have hδ_well : ∀ (C : ambiguousClassSubgroup k K)
       (A₁ A₂ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (x₁ x₂ : Kˣ) (u₁ u₂ : normUnitsSubgroup k K),
-      ClassGroup.mk K A₁ = C.1 → ClassGroup.mk K A₂ = C.1 →
+      ClassGroup.mk K A₁ = C.val → ClassGroup.mk K A₂ = C.val →
       fracGal σ A₁ / A₁ = toPrincipalIdeal (𝓞 K) K x₁ →
       fracGal σ A₂ / A₂ = toPrincipalIdeal (𝓞 K) K x₂ →
-      Algebra.norm k (x₁ : K) = algebraMap (𝓞 k) k (u₁.1 : 𝓞 k) →
-      Algebra.norm k (x₂ : K) = algebraMap (𝓞 k) k (u₂.1 : 𝓞 k) →
+      Algebra.norm k (x₁ : K) = algebraMap (𝓞 k) k (u₁.val : 𝓞 k) →
+      Algebra.norm k (x₂ : K) = algebraMap (𝓞 k) k (u₂.val : 𝓞 k) →
       (QuotientGroup.mk u₁ : Q_U) = QuotientGroup.mk u₂ := by
     intro C A₁ A₂ x₁ x₂ u₁ u₂ hA₁ hA₂ hx₁ hx₂ hu₁ hu₂
     have hmk12 : ClassGroup.mk K (A₁ / A₂) = 1 := by rw [map_div, hA₁, hA₂, div_self']
@@ -1074,7 +1022,7 @@ private theorem ambiguousClassSubgroup_card_eq_card_map_mul_relIndex {k K : Type
       have hnv := congrArg (Algebra.norm k) hx₁_eq
       rw [map_mul, map_mul, hnorm_α, mul_one] at hnv
       have hx₂0 : Algebra.norm k (x₂ : K) ≠ 0 := by
-        rw [hu₂]; exact FaithfulSMul.algebraMap_injective (𝓞 k) k |>.ne u₂.1.ne_zero
+        rw [hu₂]; exact FaithfulSMul.algebraMap_injective (𝓞 k) k |>.ne u₂.val.ne_zero
       exact eq_div_of_mul_eq hx₂0 hnv.symm
     have hvinv : ((v⁻¹ : (𝓞 K)ˣ) : K) =
         (((Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom v)⁻¹ : Kˣ) : K) := by
@@ -1093,24 +1041,24 @@ private theorem ambiguousClassSubgroup_card_eq_card_map_mul_relIndex {k K : Type
         obtain ⟨A₁, x₁, hA₁, hx₁, hu₁⟩ := Classical.choose_spec (hrep_aux C₁)
         obtain ⟨A₂, x₂, hA₂, hx₂, hu₂⟩ := Classical.choose_spec (hrep_aux C₂)
         obtain ⟨A₃, x₃, hA₃, hx₃, hu₃⟩ := Classical.choose_spec (hrep_aux (C₁ * C₂))
-        have hA12 : ClassGroup.mk K (A₁ * A₂) = (C₁ * C₂).1 := by rw [map_mul, hA₁, hA₂]; rfl
+        have hA12 : ClassGroup.mk K (A₁ * A₂) = (C₁ * C₂).val := by rw [map_mul, hA₁, hA₂]; rfl
         have hx12 : fracGal σ (A₁ * A₂) / (A₁ * A₂) = toPrincipalIdeal (𝓞 K) K (x₁ * x₂) := by
           rw [map_mul, mul_div_mul_comm, hx₁, hx₂, map_mul]
         have hu12 : Algebra.norm k ((x₁ * x₂ : Kˣ) : K) =
             algebraMap (𝓞 k) k (((Classical.choose (hrep_aux C₁) *
-              Classical.choose (hrep_aux C₂)).1 : (𝓞 k)ˣ) : 𝓞 k) := by
+              Classical.choose (hrep_aux C₂)).val : (𝓞 k)ˣ) : 𝓞 k) := by
           simp only [Units.val_mul, map_mul, Subgroup.coe_mul, hu₁, hu₂]
         exact (hδ_well (C₁ * C₂) (A₁ * A₂) A₃ (x₁ * x₂) x₃ _ _ hA12 hA₃ hx12 hx₃ hu12 hu₃).symm }
   have hδ_surj : Function.Surjective δ := by
     intro q
     obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨x, hx⟩ := (mem_normUnitsSubgroup_iff k K u.1).mp u.2
+    obtain ⟨x, hx⟩ := (mem_normUnitsSubgroup_iff k K u.val).mp u.property
     let D := toPrincipalIdeal (𝓞 K) K x
     have hD_norm : D * fracGal σ D = 1 := by
       rw [show D = toPrincipalIdeal (𝓞 K) K x from rfl, fracGal_toPrincipalIdeal, ← map_mul]
       refine (FractionalIdeal.toPrincipalIdeal_eq_one_iff _).mpr ?_
-      refine ⟨Units.map (algebraMap (𝓞 k) (𝓞 K) : 𝓞 k →+* 𝓞 K).toMonoidHom u.1, Units.ext ?_⟩
-      change algebraMap (𝓞 K) K (algebraMap (𝓞 k) (𝓞 K) (u.1 : 𝓞 k)) = (x : K) * σ (x : K)
+      refine ⟨Units.map (algebraMap (𝓞 k) (𝓞 K) : 𝓞 k →+* 𝓞 K).toMonoidHom u.val, Units.ext ?_⟩
+      change algebraMap (𝓞 K) K (algebraMap (𝓞 k) (𝓞 K) (u.val : 𝓞 k)) = (x : K) * σ (x : K)
       rw [← IsScalarTower.algebraMap_apply (𝓞 k) (𝓞 K) K,
         IsScalarTower.algebraMap_apply (𝓞 k) k K,
         ← Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul k K hσ, hx]
@@ -1133,7 +1081,7 @@ private theorem ambiguousClassSubgroup_card_eq_card_map_mul_relIndex {k K : Type
     rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
     constructor
     · intro hmem
-      obtain ⟨v, hv⟩ := (mem_unitNormSubgroup_iff (Classical.choose (hrep_aux C)).1).mp hmem
+      obtain ⟨v, hv⟩ := (mem_unitNormSubgroup_iff (Classical.choose (hrep_aux C)).val).mp hmem
       let y : Kˣ := (Units.map (algebraMap (𝓞 K) K : 𝓞 K →+* K).toMonoidHom v) / x
       have hy_norm : Algebra.norm k (y : K) = 1 := by
         have hEq : TauCeti.Algebra.normUnits k
@@ -1176,11 +1124,10 @@ private theorem ambiguousClassSubgroup_card_eq_card_map_mul_relIndex {k K : Type
     rwa [hsub] at hLag
   rw [hcard_C, Subgroup.relIndex, Subgroup.index_eq_card]
 
-private theorem chevalley_formula_type {k K : Type} [Field k] [Field K] [NumberField k]
-    [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
-    (hodd : Odd (NumberField.classNumber k)) :
-    Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
-      NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1) := by
+private theorem chevalley_formula_two_mul_type {k K : Type} [Field k] [Field K] [NumberField k]
+    [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2) :
+    2 * Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
+      NumberField.classNumber k * 2 ^ ramifiedPlaceCount k K := by
   classical
   have : Algebra.IsQuadraticExtension k K := ⟨hdeg⟩
   obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one k K
@@ -1190,47 +1137,41 @@ private theorem chevalley_formula_type {k K : Type} [Field k] [Field K] [NumberF
   have hidx : (unitNormSubgroup k K).relIndex (normUnitsSubgroup k K) *
       (normUnitsSubgroup k K).index = (unitNormSubgroup k K).index :=
     Subgroup.relIndex_mul_index (unitNormSubgroup_le_normUnitsSubgroup k K)
-  have h1le : 1 ≤ ramifiedPlaceCount k K := one_le_ramifiedPlaceCount_type hdeg hodd
   have hram : ramifiedPlaceCount k K =
       (Chebotarev.ramifiedPrimes k K).card +
         Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K} := by
     rw [ramifiedPlaceCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have htwo : 2 * (Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index) =
-      2 * (NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1)) := by
-    calc
-      2 * (Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index)
-          = Nat.card (Subgroup.map (ClassGroup.mk K) (fixedFracSubgroup σ)) *
-              (2 * ((unitNormSubgroup k K).relIndex (normUnitsSubgroup k K) *
-                (normUnitsSubgroup k K).index)) := by rw [hamb]; ring
-      _ = Nat.card (Subgroup.map (ClassGroup.mk K) (fixedFracSubgroup σ)) *
-            (2 * (unitNormSubgroup k K).index) := by rw [hidx]
-      _ = (Nat.card (Subgroup.map (ClassGroup.mk K) (fixedFracSubgroup σ)) *
-            Nat.card (unitNormKer k K ⧸
-              (unitCoboundarySubgroup k K σ).subgroupOf (unitNormKer k K))) *
-            2 ^ Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K} := by rw [htate]; ring
-      _ = (2 ^ (Chebotarev.ramifiedPrimes k K).card * NumberField.classNumber k) *
-            2 ^ Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K} := by rw [← hprin]
-      _ = NumberField.classNumber k *
-            2 ^ ((Chebotarev.ramifiedPrimes k K).card +
-              Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K}) := by rw [pow_add]; ring
-      _ = NumberField.classNumber k * 2 ^ ramifiedPlaceCount k K := by rw [← hram]
-      _ = NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1 + 1) := by congr 2; omega
-      _ = 2 * (NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1)) := by
-          rw [pow_succ]; ring
-  exact Nat.mul_left_cancel (by decide : 0 < 2) htwo
+  calc
+    2 * Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index
+        = Nat.card (Subgroup.map (ClassGroup.mk K) (fixedFracSubgroup σ)) *
+            (2 * ((unitNormSubgroup k K).relIndex (normUnitsSubgroup k K) *
+              (normUnitsSubgroup k K).index)) := by rw [hamb]; ring
+    _ = Nat.card (Subgroup.map (ClassGroup.mk K) (fixedFracSubgroup σ)) *
+          (2 * (unitNormSubgroup k K).index) := by rw [hidx]
+    _ = (Nat.card (Subgroup.map (ClassGroup.mk K) (fixedFracSubgroup σ)) *
+          Nat.card (unitNormKer k K ⧸
+            (unitCoboundarySubgroup k K σ).subgroupOf (unitNormKer k K))) *
+          2 ^ Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K} := by rw [htate]; ring
+    _ = (2 ^ (Chebotarev.ramifiedPrimes k K).card * NumberField.classNumber k) *
+          2 ^ Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K} := by rw [← hprin]
+    _ = NumberField.classNumber k *
+          2 ^ ((Chebotarev.ramifiedPrimes k K).card +
+            Nat.card {w : InfinitePlace k // ¬ w.IsUnramifiedIn K}) := by rw [pow_add]; ring
+    _ = NumberField.classNumber k * 2 ^ ramifiedPlaceCount k K := by rw [← hram]
 
 end ChevalleyFormula
 
 section PublicFormulas
 
-/-- **Chevalley's ambiguous class number formula.** For a quadratic extension `K / k` of number
-fields where `k` has odd class number, `|Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ (t - 1)`,
-where `t` is the number of finite and infinite places of `k` ramified in `K`. -/
-theorem ambiguousClassGroup_card_mul_index_normUnits_eq {k K : Type*} [Field k] [Field K]
-    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
-    (hodd : Odd (NumberField.classNumber k)) :
-    Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
-      NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1) := by
+/-- **Chevalley's general ambiguous class number formula.** For any quadratic extension `K / k` of
+algebraic number fields (without any parity restriction on `h(k)`, covering both ramified
+extensions `t ≥ 1` and totally unramified extensions `t = 0`),
+`2 * |Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ t`, where `t` is the total number of
+finite and infinite places of `k` ramified in `K`. -/
+theorem two_mul_ambiguousClassGroup_card_mul_index_normUnits_eq {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2) :
+    2 * Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
+      NumberField.classNumber k * 2 ^ ramifiedPlaceCount k K := by
   have : Small.{0} k := Module.Finite.small ℚ k
   have : Small.{0} K := Module.Finite.small ℚ K
   let k₀ : Type := Shrink.{0} k; let K₀ : Type := Shrink.{0} K
@@ -1244,8 +1185,101 @@ theorem ambiguousClassGroup_card_mul_index_normUnits_eq {k K : Type*} [Field k] 
   rw [← ambiguousClassSubgroup_card_eq_of_ringEquiv ek eK hcomm,
     ← normUnitsSubgroup_index_eq_of_ringEquiv ek eK hcomm,
     ← ek.classNumber_eq, ← ramifiedPlaceCount_eq_of_ringEquiv ek eK hcomm]
-  exact chevalley_formula_type ((finrank_eq_of_ringEquiv ek eK hcomm).trans hdeg)
-    ((ek.classNumber_eq).symm ▸ hodd)
+  exact chevalley_formula_two_mul_type ((finrank_eq_of_ringEquiv ek eK hcomm).trans hdeg)
+
+/-- If at least one finite prime of `𝓞 k` ramifies in `K`, then `1 ≤ ramifiedPlaceCount k K`. -/
+theorem one_le_ramifiedPlaceCount_of_ramifiedPrime {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K]
+    {p : HeightOneSpectrum (𝓞 k)} (hp : p ∈ Chebotarev.ramifiedPrimes k K) :
+    1 ≤ ramifiedPlaceCount k K := by
+  classical
+  rw [ramifiedPlaceCount_def]
+  exact le_add_right (Finset.card_pos.mpr ⟨p, hp⟩)
+
+/-- If at least one infinite place of `k` ramifies in `K`, then `1 ≤ ramifiedPlaceCount k K`. -/
+theorem one_le_ramifiedPlaceCount_of_ramifiedInfinitePlace {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K]
+    {w : InfinitePlace k} (hw : ¬ w.IsUnramifiedIn K) :
+    1 ≤ ramifiedPlaceCount k K := by
+  classical
+  rw [ramifiedPlaceCount_def]
+  exact le_add_left (Finset.card_pos.mpr ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ w, hw⟩⟩)
+
+/-- **Ramified specialization of Chevalley's ambiguous class number formula.** For any quadratic
+extension `K / k` of number fields with `1 ≤ t` (without any parity restriction on `h(k)`),
+`|Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ (t - 1)`. -/
+theorem ambiguousClassGroup_card_mul_index_normUnits_eq_of_one_le {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
+    (hram : 1 ≤ ramifiedPlaceCount k K) :
+    Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
+      NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1) := by
+  have hgen := two_mul_ambiguousClassGroup_card_mul_index_normUnits_eq hdeg
+  have htwo : 2 * (Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index) =
+      2 * (NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1)) := by
+    calc
+      2 * (Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index)
+          = 2 * Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index := by ring
+      _ = NumberField.classNumber k * 2 ^ ramifiedPlaceCount k K := hgen
+      _ = NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1 + 1) := by congr 2; omega
+      _ = 2 * (NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1)) := by
+          rw [pow_succ]; ring
+  exact Nat.mul_left_cancel (by decide : 0 < 2) htwo
+
+/-- **Totally unramified specialization of Chevalley's formula.** For a quadratic extension `K / k`
+of number fields with `t = 0`, `2 * |Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k)`. -/
+theorem two_mul_ambiguousClassGroup_card_mul_index_normUnits_of_ramifiedPlaceCount_eq_zero
+    {k K : Type*} [Field k] [Field K] [NumberField k] [NumberField K] [Algebra k K]
+    (hdeg : Module.finrank k K = 2) (h0 : ramifiedPlaceCount k K = 0) :
+    2 * Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
+      NumberField.classNumber k := by
+  simpa [h0] using two_mul_ambiguousClassGroup_card_mul_index_normUnits_eq hdeg
+
+/-- If a quadratic extension `K / k` of number fields is unramified at every finite and infinite
+place (`t = 0`), then `h(k)` is even. -/
+theorem even_classNumber_of_ramifiedPlaceCount_eq_zero {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
+    (h0 : ramifiedPlaceCount k K = 0) :
+    Even (NumberField.classNumber k) := by
+  refine even_iff_two_dvd.mpr ⟨Nat.card (ambiguousClassSubgroup k K) *
+    (normUnitsSubgroup k K).index, ?_⟩
+  rw [← mul_assoc]
+  exact (two_mul_ambiguousClassGroup_card_mul_index_normUnits_of_ramifiedPlaceCount_eq_zero
+    hdeg h0).symm
+
+/-- If a quadratic extension `K / k` of number fields is unramified at every finite and infinite
+place (`t = 0`), then `2 * [E_k : E_k ∩ N_{K/k}(Kˣ)]` divides `h(k)`. -/
+theorem two_mul_index_normUnits_dvd_classNumber_of_ramifiedPlaceCount_eq_zero {k K : Type*}
+    [Field k] [Field K] [NumberField k] [NumberField K] [Algebra k K]
+    (hdeg : Module.finrank k K = 2) (h0 : ramifiedPlaceCount k K = 0) :
+    2 * (normUnitsSubgroup k K).index ∣ NumberField.classNumber k := by
+  refine ⟨Nat.card (ambiguousClassSubgroup k K), ?_⟩
+  calc
+    NumberField.classNumber k
+        = 2 * Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index :=
+          (two_mul_ambiguousClassGroup_card_mul_index_normUnits_of_ramifiedPlaceCount_eq_zero
+            hdeg h0).symm
+    _ = 2 * (normUnitsSubgroup k K).index * Nat.card (ambiguousClassSubgroup k K) := by ring
+
+/-- For a quadratic extension `K / k` of number fields where `k` has odd class number, at least one
+finite or infinite place of `k` ramifies in `K`. -/
+theorem one_le_ramifiedPlaceCount_of_quadratic_of_odd_classNumber {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
+    (hodd : Odd (NumberField.classNumber k)) :
+    1 ≤ ramifiedPlaceCount k K := by
+  by_contra! hlt
+  exact Nat.not_odd_iff_even.mpr
+    (even_classNumber_of_ramifiedPlaceCount_eq_zero hdeg (Nat.lt_one_iff.mp hlt)) hodd
+
+/-- **Chevalley's ambiguous class number formula.** For a quadratic extension `K / k` of number
+fields where `k` has odd class number, `|Cl(K)^G| * [E_k : E_k ∩ N_{K/k}(Kˣ)] = h(k) * 2 ^ (t - 1)`,
+where `t` is the number of finite and infinite places of `k` ramified in `K`. -/
+theorem ambiguousClassGroup_card_mul_index_normUnits_eq {k K : Type*} [Field k] [Field K]
+    [NumberField k] [NumberField K] [Algebra k K] (hdeg : Module.finrank k K = 2)
+    (hodd : Odd (NumberField.classNumber k)) :
+    Nat.card (ambiguousClassSubgroup k K) * (normUnitsSubgroup k K).index =
+      NumberField.classNumber k * 2 ^ (ramifiedPlaceCount k K - 1) :=
+  ambiguousClassGroup_card_mul_index_normUnits_eq_of_one_le hdeg
+    (one_le_ramifiedPlaceCount_of_quadratic_of_odd_classNumber hdeg hodd)
 
 /-- For a quadratic extension `K / k` of number fields where `k` has odd class number, every
 ambiguous ideal class decomposes uniquely as a product `ext(y) * z` with `y : Cl(k)` and
@@ -1272,8 +1306,8 @@ noncomputable def ambiguousClassSubgroupMulEquiv
     intro τ
     rw [ClassGroup.mulEquiv_mk0]
     congr 1; apply Subtype.ext
-    change (I.1.map (algebraMap (𝓞 k) (𝓞 K))).map (RingOfIntegers.mapAlgEquiv τ : 𝓞 K →+* 𝓞 K) =
-      I.1.map (algebraMap (𝓞 k) (𝓞 K))
+    change (I.val.map (algebraMap (𝓞 k) (𝓞 K))).map (RingOfIntegers.mapAlgEquiv τ : 𝓞 K →+* 𝓞 K) =
+      I.val.map (algebraMap (𝓞 k) (𝓞 K))
     rw [Ideal.map_map]
     congr 1
     exact RingHom.ext fun r ↦ (RingOfIntegers.mapAlgEquiv τ).commutes r
@@ -1281,18 +1315,25 @@ noncomputable def ambiguousClassSubgroupMulEquiv
       ∃ u : ClassGroup (𝓞 k),
         C * ClassGroup.mulEquiv (RingOfIntegers.mapAlgEquiv σ).toRingEquiv C =
           ClassGroup.extendedHom (𝓞 k) (𝓞 K) u := by
-    intro C
+    suffices h : ∀ (e : 𝓞 K ≃+* 𝓞 K), (∀ x, e x = RingOfIntegers.mapAlgEquiv σ x) →
+        ∀ C : ClassGroup (𝓞 K), ∃ u : ClassGroup (𝓞 k),
+          C * ClassGroup.mulEquiv e C = ClassGroup.extendedHom (𝓞 k) (𝓞 K) u from
+      h _ fun _ ↦ rfl
+    intro e he C
     obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective C
-    have hI := ideal_mul_map_eq_relNorm_map hdeg hσ I.1
-    have hIne : I.1 ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
-    have hmapne : I.1.map (RingOfIntegers.mapAlgEquiv σ : 𝓞 K →+* 𝓞 K) ≠ ⊥ := fun h0 ↦
-      hIne ((Ideal.map_eq_bot_iff_of_injective (RingOfIntegers.mapAlgEquiv σ).injective).mp h0)
-    have hrelne : Ideal.relNorm (𝓞 k) I.1 ≠ ⊥ := fun h0 ↦ by
-      have hbot : I.1 * I.1.map (RingOfIntegers.mapAlgEquiv σ : 𝓞 K →+* 𝓞 K) = ⊥ := by
-        change I.1 * I.1.map (RingOfIntegers.mapAlgEquiv σ) = ⊥
-        rw [hI, h0, Ideal.map_bot]
-      exact mul_ne_zero hIne hmapne hbot
-    refine ⟨ClassGroup.mk0 ⟨Ideal.relNorm (𝓞 k) I.1,
+    have hI : I.val * I.val.map (e : 𝓞 K →+* 𝓞 K) =
+        (Ideal.relNorm (𝓞 k) I.val).map (algebraMap (𝓞 k) (𝓞 K)) := by
+      have h0 := ideal_mul_map_eq_relNorm_map hdeg hσ I.val
+      have hmap_eq : ∀ (f : 𝓞 K →+* 𝓞 K), (∀ x, f x = RingOfIntegers.mapAlgEquiv σ x) →
+          I.val.map f = I.val.map (e : 𝓞 K →+* 𝓞 K) := fun f hf ↦
+        congrArg (I.val.map ·) (RingHom.ext fun x ↦ (hf x).trans (he x).symm)
+      rwa [hmap_eq _ fun _ ↦ rfl] at h0
+    have hIne : I.val ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.property
+    have hmapne : I.val.map (e : 𝓞 K →+* 𝓞 K) ≠ ⊥ := fun h0 ↦
+      hIne ((Ideal.map_eq_bot_iff_of_injective (f := (e : 𝓞 K →+* 𝓞 K)) e.injective).mp h0)
+    have hrelne : Ideal.relNorm (𝓞 k) I.val ≠ ⊥ := fun h0 ↦
+      mul_ne_zero hIne hmapne (by rw [hI, h0, Ideal.map_bot]; rfl)
+    refine ⟨ClassGroup.mk0 ⟨Ideal.relNorm (𝓞 k) I.val,
       mem_nonZeroDivisors_iff_ne_zero.mpr hrelne⟩, ?_⟩
     rw [ClassGroup.mulEquiv_mk0, ← map_mul, ClassGroup.extendedHom_mk0]
     exact congrArg ClassGroup.mk0 (Subtype.ext hI)
@@ -1312,8 +1353,7 @@ noncomputable def ambiguousClassSubgroupMulEquiv
         rw [← map_pow, hpow_k u, map_one]
       have hu1 : ClassGroup.extendedHom (𝓞 k) (𝓞 K) u = 1 := by
         rwa [hm, pow_add, pow_mul, hu2, one_pow, one_mul, pow_one] at huh
-      rw [hu1] at hu
-      rw [eq_inv_of_mul_eq_one_right hu]
+      rw [hu1] at hu; rw [eq_inv_of_mul_eq_one_right hu]
       exact (eq_inv_of_mul_eq_one_left (by rw [← sq]; exact hz)).symm
   have hext_sq_eq_one : ∀ y : ClassGroup (𝓞 k),
       ClassGroup.extendedHom (𝓞 k) (𝓞 K) y ^ 2 = 1 → y = 1 := by
@@ -1328,7 +1368,7 @@ noncomputable def ambiguousClassSubgroupMulEquiv
         FractionalIdeal.mk0 K (ClassGroup.extendedIdeal (𝓞 k) (𝓞 K) I) := by
       apply Units.ext
       rw [coe_extFrac, FractionalIdeal.coe_mk0, FractionalIdeal.coe_mk0]
-      exact FractionalIdeal.extendedHom_coeIdeal_eq_map (L := K) (B := 𝓞 K) I.1
+      exact FractionalIdeal.extendedHom_coeIdeal_eq_map (L := K) (B := 𝓞 K) I.val
     have hmkJ : ClassGroup.mk K (extFrac k K J) = 1 := by
       rw [hextJ, ClassGroup.mk_mk0, ← ClassGroup.extendedHom_mk0, hy1]
     obtain ⟨α, hα⟩ := ClassGroup.mk_eq_one_iff_exists.mp hmkJ
@@ -1350,18 +1390,15 @@ noncomputable def ambiguousClassSubgroupMulEquiv
   let f : ClassGroup (𝓞 k) ×
       (powMonoidHom 2 : ClassGroup (𝓞 K) →* ClassGroup (𝓞 K)).ker →*
       ambiguousClassSubgroup k K :=
-    { toFun := fun p ↦ ⟨ClassGroup.extendedHom (𝓞 k) (𝓞 K) p.1 * p.2.1,
+    { toFun := fun p ↦ ⟨ClassGroup.extendedHom (𝓞 k) (𝓞 K) p.1 * p.2.val,
         mul_mem (hext_ambig p.1) (htwo_ambig p.2)⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun p q ↦ Subtype.ext (by
         simp only [Prod.fst_mul, Prod.snd_mul, map_mul, Subgroup.coe_mul]; ac_rfl) }
   refine MulEquiv.ofBijective f ⟨?_, ?_⟩
   · refine (injective_iff_map_eq_one f).mpr fun p hp ↦ ?_
-    have hval : ClassGroup.extendedHom (𝓞 k) (𝓞 K) p.1 * p.2.1 = 1 := congrArg Subtype.val hp
-    have hz2 : p.2.1 ^ 2 = 1 := by
-      have hp2 := p.2.2
-      rw [MonoidHom.mem_ker, powMonoidHom_apply] at hp2
-      exact hp2
+    have hval : ClassGroup.extendedHom (𝓞 k) (𝓞 K) p.1 * p.2.val = 1 := congrArg Subtype.val hp
+    have hz2 : p.2.val ^ 2 = 1 := (powMonoidHom_apply 2 p.2.val).symm.trans p.2.property
     have hext2 : ClassGroup.extendedHom (𝓞 k) (𝓞 K) p.1 ^ 2 = 1 := by
       rw [eq_inv_of_mul_eq_one_left hval, inv_pow, hz2, inv_one]
     have hp1 : p.1 = 1 := hext_sq_eq_one p.1 hext2

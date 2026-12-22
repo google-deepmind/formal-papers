@@ -40,7 +40,7 @@ real normed spaces:
    convex subset $S$ of a real normed space, `Convex.hasFDerivAt_smoothMin_comp`, the composite
    Lipschitz-gradient bound $\max(L_f, L_g) + G^2 / (2\delta)$
    (`Convex.norm_fderiv_smoothMin_comp_sub_le`), and the $L$-smooth quadratic sandwich, lower, and
-   upper bounds (`Convex.smooth_descent_lower_bound`, `Convex.smooth_descent_of_lipschitz_fderiv`,
+   upper bounds (`Convex.smooth_descent_of_lipschitz_fderiv`, `Convex.smooth_descent_lower_bound`,
    `Convex.smooth_descent_upper_bound`).
 5. **Sharpness and separation examples**: exact approximation error $1/4$ at $(0, 0)$ and zero
    error at $(0, 2)$ for $\delta = 1$, together with non-concavity of `Convex.smoothAbs 1`.
@@ -63,7 +63,7 @@ real normed spaces:
   `Convex.ratCast_smoothMinRat`, `Convex.ratCast_smoothAbsDerivRat`,
   `Convex.ratCast_smoothMinDerivLeftRat`, `Convex.ratCast_smoothMinDerivRightRat`.
 * `Convex.hasFDerivAt_smoothMin_comp`, `Convex.norm_fderiv_smoothMin_comp_sub_le`,
-  `Convex.smooth_descent_lower_bound`, `Convex.smooth_descent_of_lipschitz_fderiv`,
+  `Convex.smooth_descent_of_lipschitz_fderiv`, `Convex.smooth_descent_lower_bound`,
   `Convex.smooth_descent_upper_bound`.
 * `Convex.min_sub_smoothMin_zero_zero`, `Convex.min_sub_smoothMin_zero_two`,
   `Convex.not_concaveOn_smoothAbs_one`.
@@ -306,14 +306,14 @@ private lemma abs_clamp_sub_le (a b : ℝ) :
   exact hmax.trans hmin
 
 /-- For $\delta > 0$, `Convex.smoothAbsDeriv δ` is $(1/\delta)$-Lipschitz on $\mathbb{R}$. -/
-theorem abs_smoothAbsDeriv_sub_le {δ : ℝ} (hδ : 0 < δ) (t₁ t₂ : ℝ) :
+public theorem abs_smoothAbsDeriv_sub_le {δ : ℝ} (hδ : 0 < δ) (t₁ t₂ : ℝ) :
     |smoothAbsDeriv δ t₁ - smoothAbsDeriv δ t₂| ≤ |t₁ - t₂| / δ := by
   rw [smoothAbsDeriv_def, smoothAbsDeriv_def]
   exact (abs_clamp_sub_le (t₁ / δ) (t₂ / δ)).trans_eq
     (by rw [← sub_div, abs_div, abs_of_pos hδ])
 
 /-- For $\delta > 0$, `Convex.smoothAbs δ` is globally convex on $\mathbb{R}$. -/
-theorem convexOn_smoothAbs {δ : ℝ} (hδ : 0 < δ) : ConvexOn ℝ Set.univ (smoothAbs δ) := by
+public theorem convexOn_smoothAbs {δ : ℝ} (hδ : 0 < δ) : ConvexOn ℝ Set.univ (smoothAbs δ) := by
   refine Monotone.convexOn_univ_of_deriv (fun t ↦ (hasDerivAt_smoothAbs hδ t).differentiableAt) ?_
   rw [show deriv (smoothAbs δ) = smoothAbsDeriv δ from
     funext fun t ↦ (hasDerivAt_smoothAbs hδ t).deriv]
@@ -321,51 +321,51 @@ theorem convexOn_smoothAbs {δ : ℝ} (hδ : 0 < δ) : ConvexOn ℝ Set.univ (sm
 
 /-- Left partial derivative weight of `Convex.smoothMin`:
 $\partial_1 m_\delta(u, v) = \frac{1 - \phi'_\delta(u - v)}{2}$. -/
-noncomputable def smoothMinDerivLeft (δ u v : ℝ) : ℝ :=
+@[expose] public noncomputable def smoothMinDerivLeft (δ u v : ℝ) : ℝ :=
   (1 - smoothAbsDeriv δ (u - v)) / 2
 
 /-- Definitional unfolding of `Convex.smoothMinDerivLeft`. -/
-theorem smoothMinDerivLeft_def (δ u v : ℝ) :
+public theorem smoothMinDerivLeft_def (δ u v : ℝ) :
     smoothMinDerivLeft δ u v = (1 - smoothAbsDeriv δ (u - v)) / 2 := rfl
 
 /-- Right partial derivative weight of `Convex.smoothMin`:
 $\partial_2 m_\delta(u, v) = \frac{1 + \phi'_\delta(u - v)}{2}$. -/
-noncomputable def smoothMinDerivRight (δ u v : ℝ) : ℝ :=
+@[expose] public noncomputable def smoothMinDerivRight (δ u v : ℝ) : ℝ :=
   (1 + smoothAbsDeriv δ (u - v)) / 2
 
 /-- Definitional unfolding of `Convex.smoothMinDerivRight`. -/
-theorem smoothMinDerivRight_def (δ u v : ℝ) :
+public theorem smoothMinDerivRight_def (δ u v : ℝ) :
     smoothMinDerivRight δ u v = (1 + smoothAbsDeriv δ (u - v)) / 2 := rfl
 
 /-- Nonnegativity of `Convex.smoothMinDerivLeft`: $0 \le \partial_1 m_\delta(u, v)$. -/
-theorem smoothMinDerivLeft_nonneg (δ u v : ℝ) : 0 ≤ smoothMinDerivLeft δ u v := by
+public theorem smoothMinDerivLeft_nonneg (δ u v : ℝ) : 0 ≤ smoothMinDerivLeft δ u v := by
   rw [smoothMinDerivLeft_def]; linarith [(abs_le.1 (abs_smoothAbsDeriv_le_one δ (u - v))).2]
 
 /-- Upper bound on `Convex.smoothMinDerivLeft`: $\partial_1 m_\delta(u, v) \le 1$. -/
-theorem smoothMinDerivLeft_le_one (δ u v : ℝ) : smoothMinDerivLeft δ u v ≤ 1 := by
+public theorem smoothMinDerivLeft_le_one (δ u v : ℝ) : smoothMinDerivLeft δ u v ≤ 1 := by
   rw [smoothMinDerivLeft_def]; linarith [(abs_le.1 (abs_smoothAbsDeriv_le_one δ (u - v))).1]
 
 /-- Nonnegativity of `Convex.smoothMinDerivRight`: $0 \le \partial_2 m_\delta(u, v)$. -/
-theorem smoothMinDerivRight_nonneg (δ u v : ℝ) : 0 ≤ smoothMinDerivRight δ u v := by
+public theorem smoothMinDerivRight_nonneg (δ u v : ℝ) : 0 ≤ smoothMinDerivRight δ u v := by
   rw [smoothMinDerivRight_def]; linarith [(abs_le.1 (abs_smoothAbsDeriv_le_one δ (u - v))).1]
 
 /-- Upper bound on `Convex.smoothMinDerivRight`: $\partial_2 m_\delta(u, v) \le 1$. -/
-theorem smoothMinDerivRight_le_one (δ u v : ℝ) : smoothMinDerivRight δ u v ≤ 1 := by
+public theorem smoothMinDerivRight_le_one (δ u v : ℝ) : smoothMinDerivRight δ u v ≤ 1 := by
   rw [smoothMinDerivRight_def]; linarith [(abs_le.1 (abs_smoothAbsDeriv_le_one δ (u - v))).2]
 
 /-- Partition-of-unity identity: $\partial_1 m_\delta(u, v) + \partial_2 m_\delta(u, v) = 1$. -/
 @[simp]
-theorem smoothMinDerivLeft_add_right (δ u v : ℝ) :
+public theorem smoothMinDerivLeft_add_right (δ u v : ℝ) :
     smoothMinDerivLeft δ u v + smoothMinDerivRight δ u v = 1 := by
   rw [smoothMinDerivLeft_def, smoothMinDerivRight_def]; ring
 
 /-- Swapping arguments exchanges the left and right partial derivatives of `Convex.smoothMin`. -/
-theorem smoothMinDerivLeft_comm (δ u v : ℝ) :
+public theorem smoothMinDerivLeft_comm (δ u v : ℝ) :
     smoothMinDerivLeft δ v u = smoothMinDerivRight δ u v := by
   rw [smoothMinDerivLeft_def, smoothMinDerivRight_def, ← neg_sub u v, smoothAbsDeriv_neg]; ring
 
 /-- Lipschitz bound for `Convex.smoothMinDerivLeft` ($\delta > 0$). -/
-theorem abs_smoothMinDerivLeft_sub_le {δ : ℝ} (hδ : 0 < δ) (u₁ v₁ u₂ v₂ : ℝ) :
+public theorem abs_smoothMinDerivLeft_sub_le {δ : ℝ} (hδ : 0 < δ) (u₁ v₁ u₂ v₂ : ℝ) :
     |smoothMinDerivLeft δ u₁ v₁ - smoothMinDerivLeft δ u₂ v₂| ≤
       |(u₁ - v₁) - (u₂ - v₂)| / (2 * δ) := by
   rw [smoothMinDerivLeft_def, smoothMinDerivLeft_def]
@@ -375,7 +375,7 @@ theorem abs_smoothMinDerivLeft_sub_le {δ : ℝ} (hδ : 0 < δ) (u₁ v₁ u₂ 
   exact div_le_div_of_nonneg_right (abs_smoothAbsDeriv_sub_le hδ (u₁ - v₁) (u₂ - v₂)) (by norm_num)
 
 /-- Lipschitz bound for `Convex.smoothMinDerivRight` ($\delta > 0$). -/
-theorem abs_smoothMinDerivRight_sub_le {δ : ℝ} (hδ : 0 < δ) (u₁ v₁ u₂ v₂ : ℝ) :
+public theorem abs_smoothMinDerivRight_sub_le {δ : ℝ} (hδ : 0 < δ) (u₁ v₁ u₂ v₂ : ℝ) :
     |smoothMinDerivRight δ u₁ v₁ - smoothMinDerivRight δ u₂ v₂| ≤
       |(u₁ - v₁) - (u₂ - v₂)| / (2 * δ) := by
   rw [smoothMinDerivRight_def, smoothMinDerivRight_def]
@@ -385,7 +385,7 @@ theorem abs_smoothMinDerivRight_sub_le {δ : ℝ} (hδ : 0 < δ) (u₁ v₁ u₂
   exact div_le_div_of_nonneg_right (abs_smoothAbsDeriv_sub_le hδ (u₁ - v₁) (u₂ - v₂)) (by norm_num)
 
 /-- Partial derivative of `Convex.smoothMin` with respect to its first argument ($\delta > 0$). -/
-theorem hasDerivAt_smoothMin_left {δ : ℝ} (hδ : 0 < δ) (u v : ℝ) :
+public theorem hasDerivAt_smoothMin_left {δ : ℝ} (hδ : 0 < δ) (u v : ℝ) :
     HasDerivAt (fun x ↦ smoothMin δ x v) (smoothMinDerivLeft δ u v) u := by
   have h1 : HasDerivAt (fun x : ℝ ↦ x + v) 1 u := (hasDerivAt_id u).add_const v
   have h2 : HasDerivAt (fun x : ℝ ↦ smoothAbs δ (x - v)) (smoothAbsDeriv δ (u - v)) u := by
@@ -394,7 +394,7 @@ theorem hasDerivAt_smoothMin_left {δ : ℝ} (hδ : 0 < δ) (u v : ℝ) :
   simpa [smoothMin_def, smoothMinDerivLeft_def] using (h1.sub h2).div_const 2
 
 /-- Partial derivative of `Convex.smoothMin` with respect to its second argument ($\delta > 0$). -/
-theorem hasDerivAt_smoothMin_right {δ : ℝ} (hδ : 0 < δ) (u v : ℝ) :
+public theorem hasDerivAt_smoothMin_right {δ : ℝ} (hδ : 0 < δ) (u v : ℝ) :
     HasDerivAt (fun y ↦ smoothMin δ u y) (smoothMinDerivRight δ u v) v := by
   rw [show (fun y : ℝ ↦ smoothMin δ u y) = fun y ↦ smoothMin δ y u from
       funext fun y ↦ smoothMin_comm δ u y, ← smoothMinDerivLeft_comm δ u v]
@@ -402,7 +402,7 @@ theorem hasDerivAt_smoothMin_right {δ : ℝ} (hδ : 0 < δ) (u v : ℝ) :
 
 /-- Joint Fréchet derivative of `Convex.smoothMin δ` on $\mathbb{R} \times \mathbb{R}$
 ($\delta > 0$). -/
-theorem hasFDerivAt_smoothMin {δ : ℝ} (hδ : 0 < δ) (p : ℝ × ℝ) :
+public theorem hasFDerivAt_smoothMin {δ : ℝ} (hδ : 0 < δ) (p : ℝ × ℝ) :
     HasFDerivAt (fun q : ℝ × ℝ ↦ smoothMin δ q.1 q.2)
       (smoothMinDerivLeft δ p.1 p.2 • ContinuousLinearMap.fst ℝ ℝ ℝ +
         smoothMinDerivRight δ p.1 p.2 • ContinuousLinearMap.snd ℝ ℝ ℝ) p := by
@@ -448,7 +448,7 @@ theorem hasFDerivAt_smoothMin {δ : ℝ} (hδ : 0 < δ) (p : ℝ × ℝ) :
   rwa [hfun, hlin2] at hscale
 
 /-- Coordinatewise monotonicity of `Convex.smoothMin` ($\delta > 0$). -/
-theorem smoothMin_le_smoothMin {δ u₁ u₂ v₁ v₂ : ℝ} (hδ : 0 < δ)
+public theorem smoothMin_le_smoothMin {δ u₁ u₂ v₁ v₂ : ℝ} (hδ : 0 < δ)
     (hu : u₁ ≤ u₂) (hv : v₁ ≤ v₂) :
     smoothMin δ u₁ v₁ ≤ smoothMin δ u₂ v₂ := by
   have hmonoL : Monotone (fun u ↦ smoothMin δ u v₁) :=
@@ -462,7 +462,7 @@ theorem smoothMin_le_smoothMin {δ u₁ u₂ v₁ v₂ : ℝ} (hδ : 0 < δ)
   exact (hmonoL hu).trans (hmonoR hv)
 
 /-- Joint concavity of `Convex.smoothMin δ` on $\mathbb{R} \times \mathbb{R}$ ($\delta > 0$). -/
-theorem concaveOn_smoothMin {δ : ℝ} (hδ : 0 < δ) :
+public theorem concaveOn_smoothMin {δ : ℝ} (hδ : 0 < δ) :
     ConcaveOn ℝ Set.univ (fun p : ℝ × ℝ ↦ smoothMin δ p.1 p.2) := by
   refine ⟨convex_univ, fun p _ q _ a b ha hb hab ↦ ?_⟩
   have hconv := (convexOn_smoothAbs hδ).2 (Set.mem_univ (p.1 - p.2)) (Set.mem_univ (q.1 - q.2))
@@ -474,7 +474,7 @@ theorem concaveOn_smoothMin {δ : ℝ} (hδ : 0 < δ) :
 
 /-- Composition of `Convex.smoothMin δ` ($\delta > 0$) with two concave functions on a convex set
 is concave. -/
-theorem concaveOn_smoothMin_comp {E : Type*} [AddCommMonoid E] [SMul ℝ E]
+public theorem concaveOn_smoothMin_comp {E : Type*} [AddCommMonoid E] [SMul ℝ E]
     {S : Set E} {f g : E → ℝ} {δ : ℝ} (hδ : 0 < δ)
     (hf : ConcaveOn ℝ S f) (hg : ConcaveOn ℝ S g) :
     ConcaveOn ℝ S (fun x ↦ smoothMin δ (f x) (g x)) := by
@@ -491,43 +491,48 @@ end DerivativesAndConcavity
 section RationalCounterparts
 
 /-- Computable rational counterpart of `Convex.smoothAbs`. -/
-def smoothAbsRat (δ t : ℚ) : ℚ :=
+@[expose] public def smoothAbsRat (δ t : ℚ) : ℚ :=
   if |t| ≤ δ then t ^ 2 / (2 * δ) + δ / 2 else |t|
 
-theorem smoothAbsRat_def (δ t : ℚ) :
+/-- Definitional unfolding of `Convex.smoothAbsRat`. -/
+public theorem smoothAbsRat_def (δ t : ℚ) :
     smoothAbsRat δ t = if |t| ≤ δ then t ^ 2 / (2 * δ) + δ / 2 else |t| := rfl
 
 /-- Computable rational counterpart of `Convex.smoothMin`. -/
-def smoothMinRat (δ u v : ℚ) : ℚ :=
+@[expose] public def smoothMinRat (δ u v : ℚ) : ℚ :=
   (u + v - smoothAbsRat δ (u - v)) / 2
 
-theorem smoothMinRat_def (δ u v : ℚ) :
+/-- Definitional unfolding of `Convex.smoothMinRat`. -/
+public theorem smoothMinRat_def (δ u v : ℚ) :
     smoothMinRat δ u v = (u + v - smoothAbsRat δ (u - v)) / 2 := rfl
 
 /-- Computable rational counterpart of `Convex.smoothAbsDeriv`. -/
-def smoothAbsDerivRat (δ t : ℚ) : ℚ :=
+@[expose] public def smoothAbsDerivRat (δ t : ℚ) : ℚ :=
   max (-1) (min 1 (t / δ))
 
-theorem smoothAbsDerivRat_def (δ t : ℚ) :
+/-- Definitional unfolding of `Convex.smoothAbsDerivRat`. -/
+public theorem smoothAbsDerivRat_def (δ t : ℚ) :
     smoothAbsDerivRat δ t = max (-1) (min 1 (t / δ)) := rfl
 
 /-- Computable rational counterpart of `Convex.smoothMinDerivLeft`. -/
-def smoothMinDerivLeftRat (δ u v : ℚ) : ℚ :=
+@[expose] public def smoothMinDerivLeftRat (δ u v : ℚ) : ℚ :=
   (1 - smoothAbsDerivRat δ (u - v)) / 2
 
-theorem smoothMinDerivLeftRat_def (δ u v : ℚ) :
+/-- Definitional unfolding of `Convex.smoothMinDerivLeftRat`. -/
+public theorem smoothMinDerivLeftRat_def (δ u v : ℚ) :
     smoothMinDerivLeftRat δ u v = (1 - smoothAbsDerivRat δ (u - v)) / 2 := rfl
 
 /-- Computable rational counterpart of `Convex.smoothMinDerivRight`. -/
-def smoothMinDerivRightRat (δ u v : ℚ) : ℚ :=
+@[expose] public def smoothMinDerivRightRat (δ u v : ℚ) : ℚ :=
   (1 + smoothAbsDerivRat δ (u - v)) / 2
 
-theorem smoothMinDerivRightRat_def (δ u v : ℚ) :
+/-- Definitional unfolding of `Convex.smoothMinDerivRightRat`. -/
+public theorem smoothMinDerivRightRat_def (δ u v : ℚ) :
     smoothMinDerivRightRat δ u v = (1 + smoothAbsDerivRat δ (u - v)) / 2 := rfl
 
 /-- Coercion from `Convex.smoothAbsRat` to `Convex.smoothAbs` over $\mathbb{R}$. -/
 @[simp]
-theorem ratCast_smoothAbsRat (δ t : ℚ) :
+public theorem ratCast_smoothAbsRat (δ t : ℚ) :
     (smoothAbsRat δ t : ℝ) = smoothAbs (δ : ℝ) (t : ℝ) := by
   rw [smoothAbsRat_def, smoothAbs_def]
   have hiff : |t| ≤ δ ↔ |(t : ℝ)| ≤ (δ : ℝ) := by exact_mod_cast Iff.rfl
@@ -539,20 +544,20 @@ theorem ratCast_smoothAbsRat (δ t : ℚ) :
 
 /-- Coercion from `Convex.smoothMinRat` to `Convex.smoothMin` over $\mathbb{R}$. -/
 @[simp]
-theorem ratCast_smoothMinRat (δ u v : ℚ) :
+public theorem ratCast_smoothMinRat (δ u v : ℚ) :
     (smoothMinRat δ u v : ℝ) = smoothMin (δ : ℝ) (u : ℝ) (v : ℝ) := by
   rw [smoothMinRat_def, smoothMin_def]; push_cast; rw [ratCast_smoothAbsRat]; push_cast; rfl
 
 /-- Coercion from `Convex.smoothAbsDerivRat` to `Convex.smoothAbsDeriv` over $\mathbb{R}$. -/
 @[simp]
-theorem ratCast_smoothAbsDerivRat (δ t : ℚ) :
+public theorem ratCast_smoothAbsDerivRat (δ t : ℚ) :
     (smoothAbsDerivRat δ t : ℝ) = smoothAbsDeriv (δ : ℝ) (t : ℝ) := by
   rw [smoothAbsDerivRat_def, smoothAbsDeriv_def]; push_cast; rfl
 
 /-- Coercion from `Convex.smoothMinDerivLeftRat` to `Convex.smoothMinDerivLeft` over
 $\mathbb{R}$. -/
 @[simp]
-theorem ratCast_smoothMinDerivLeftRat (δ u v : ℚ) :
+public theorem ratCast_smoothMinDerivLeftRat (δ u v : ℚ) :
     (smoothMinDerivLeftRat δ u v : ℝ) = smoothMinDerivLeft (δ : ℝ) (u : ℝ) (v : ℝ) := by
   rw [smoothMinDerivLeftRat_def, smoothMinDerivLeft_def]
   push_cast; rw [ratCast_smoothAbsDerivRat]; push_cast; rfl
@@ -560,7 +565,7 @@ theorem ratCast_smoothMinDerivLeftRat (δ u v : ℚ) :
 /-- Coercion from `Convex.smoothMinDerivRightRat` to `Convex.smoothMinDerivRight` over
 $\mathbb{R}$. -/
 @[simp]
-theorem ratCast_smoothMinDerivRightRat (δ u v : ℚ) :
+public theorem ratCast_smoothMinDerivRightRat (δ u v : ℚ) :
     (smoothMinDerivRightRat δ u v : ℝ) = smoothMinDerivRight (δ : ℝ) (u : ℝ) (v : ℝ) := by
   rw [smoothMinDerivRightRat_def, smoothMinDerivRight_def]
   push_cast; rw [ratCast_smoothAbsDerivRat]; push_cast; rfl
@@ -574,7 +579,7 @@ section CompositionAndDescent
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Chain rule for `z ↦ Convex.smoothMin δ (f z) (g z)` ($\delta > 0$) on a real normed space. -/
-theorem hasFDerivAt_smoothMin_comp {f g : E → ℝ} {df dg : E →L[ℝ] ℝ} {x : E} {δ : ℝ}
+public theorem hasFDerivAt_smoothMin_comp {f g : E → ℝ} {df dg : E →L[ℝ] ℝ} {x : E} {δ : ℝ}
     (hf : HasFDerivAt f df x) (hg : HasFDerivAt g dg x) (hδ : 0 < δ) :
     HasFDerivAt (fun z ↦ smoothMin δ (f z) (g z))
       (smoothMinDerivLeft δ (f x) (g x) • df + smoothMinDerivRight δ (f x) (g x) • dg) x := by
@@ -591,8 +596,8 @@ theorem hasFDerivAt_smoothMin_comp {f g : E → ℝ} {df dg : E →L[ℝ] ℝ} {
 real normed space, if $f$ and $g$ have $L_f$- and $L_g$-Lipschitz Fréchet derivatives $df, dg$ on
 $S$ with $\|df(z) - dg(z)\| \le G$ on $S$, then the composite derivative of
 $z \mapsto m_\delta(f(z), g(z))$ is $(\max(L_f, L_g) + G^2 / (2\delta))$-Lipschitz on $S$. -/
-theorem norm_fderiv_smoothMin_comp_sub_le {S : Set E} {f g : E → ℝ} {df dg : E → (E →L[ℝ] ℝ)}
-    {δ G Lf Lg : ℝ} (hS : Convex ℝ S)
+public theorem norm_fderiv_smoothMin_comp_sub_le {S : Set E} {f g : E → ℝ}
+    {df dg : E → (E →L[ℝ] ℝ)} {δ G Lf Lg : ℝ} (hS : Convex ℝ S)
     (hf : ∀ z ∈ S, HasFDerivAt f (df z) z)
     (hg : ∀ z ∈ S, HasFDerivAt g (dg z) z)
     (hδ : 0 < δ)
@@ -649,7 +654,8 @@ theorem norm_fderiv_smoothMin_comp_sub_le {S : Set E} {f g : E → ℝ} {df dg :
 /-- **$L$-smooth quadratic sandwich bound on a convex set**: if $\varphi : E \to \mathbb{R}$ has
 an $L$-Lipschitz Fréchet derivative $d\varphi$ on a convex subset $S \subseteq E$, then for all
 $x, y \in S$, $|\varphi(y) - \varphi(x) - d\varphi(x)(y - x)| \le \frac{L}{2}\|y - x\|^2$. -/
-theorem smooth_descent_lower_bound {S : Set E} {φ : E → ℝ} {dφ : E → (E →L[ℝ] ℝ)} {L : ℝ}
+public theorem smooth_descent_of_lipschitz_fderiv {S : Set E} {φ : E → ℝ}
+    {dφ : E → (E →L[ℝ] ℝ)} {L : ℝ}
     (hS : Convex ℝ S)
     (hφ : ∀ z ∈ S, HasFDerivAt φ (dφ z) z)
     (hL : ∀ x ∈ S, ∀ y ∈ S, ‖dφ x - dφ y‖ ≤ L * ‖x - y‖)
@@ -708,23 +714,25 @@ theorem smooth_descent_lower_bound {S : Set E} {φ : E → ℝ} {dφ : E → (E 
 
 /-- **$L$-smooth one-sided quadratic lower bound on a convex set**:
 $\varphi(x) + d\varphi(x)(y - x) - \frac{L}{2}\|y - x\|^2 \le \varphi(y)$. -/
-theorem smooth_descent_of_lipschitz_fderiv {S : Set E} {φ : E → ℝ} {dφ : E → (E →L[ℝ] ℝ)} {L : ℝ}
+public theorem smooth_descent_lower_bound {S : Set E} {φ : E → ℝ}
+    {dφ : E → (E →L[ℝ] ℝ)} {L : ℝ}
     (hS : Convex ℝ S)
     (hφ : ∀ z ∈ S, HasFDerivAt φ (dφ z) z)
     (hL : ∀ x ∈ S, ∀ y ∈ S, ‖dφ x - dφ y‖ ≤ L * ‖x - y‖)
     {x y : E} (hx : x ∈ S) (hy : y ∈ S) :
     φ x + dφ x (y - x) - (L / 2) * ‖y - x‖ ^ 2 ≤ φ y := by
-  linarith [(abs_le.1 (smooth_descent_lower_bound hS hφ hL hx hy)).1]
+  linarith [(abs_le.1 (smooth_descent_of_lipschitz_fderiv hS hφ hL hx hy)).1]
 
 /-- **$L$-smooth one-sided quadratic upper bound on a convex set**:
 $\varphi(y) \le \varphi(x) + d\varphi(x)(y - x) + \frac{L}{2}\|y - x\|^2$. -/
-theorem smooth_descent_upper_bound {S : Set E} {φ : E → ℝ} {dφ : E → (E →L[ℝ] ℝ)} {L : ℝ}
+public theorem smooth_descent_upper_bound {S : Set E} {φ : E → ℝ}
+    {dφ : E → (E →L[ℝ] ℝ)} {L : ℝ}
     (hS : Convex ℝ S)
     (hφ : ∀ z ∈ S, HasFDerivAt φ (dφ z) z)
     (hL : ∀ x ∈ S, ∀ y ∈ S, ‖dφ x - dφ y‖ ≤ L * ‖x - y‖)
     {x y : E} (hx : x ∈ S) (hy : y ∈ S) :
     φ y ≤ φ x + dφ x (y - x) + (L / 2) * ‖y - x‖ ^ 2 := by
-  linarith [(abs_le.1 (smooth_descent_lower_bound hS hφ hL hx hy)).2]
+  linarith [(abs_le.1 (smooth_descent_of_lipschitz_fderiv hS hφ hL hx hy)).2]
 
 end CompositionAndDescent
 
@@ -734,16 +742,16 @@ section Witnesses
 
 /-- Sharpness witness for `Convex.min_sub_smoothMin_le`: at $(0, 0)$ with $\delta = 1$, the
 approximation gap attains $1 / 4$. -/
-theorem min_sub_smoothMin_zero_zero : min (0 : ℝ) 0 - smoothMin 1 0 0 = 1 / 4 := by
+public theorem min_sub_smoothMin_zero_zero : min (0 : ℝ) 0 - smoothMin 1 0 0 = 1 / 4 := by
   rw [min_self, smoothMin_self zero_lt_one]; norm_num
 
 /-- Exact-agreement witness for `Convex.smoothMin_eq_min_of_le_abs`: at $(0, 2)$ with $\delta = 1$,
 the approximation gap vanishes. -/
-theorem min_sub_smoothMin_zero_two : min (0 : ℝ) 2 - smoothMin 1 0 2 = 0 := by
+public theorem min_sub_smoothMin_zero_two : min (0 : ℝ) 2 - smoothMin 1 0 2 = 0 := by
   rw [smoothMin_eq_min_of_le_abs (by norm_num), sub_self]
 
 /-- Non-concavity witness: `Convex.smoothAbs 1` is convex but not concave on $\mathbb{R}$. -/
-theorem not_concaveOn_smoothAbs_one : ¬ ConcaveOn ℝ Set.univ (smoothAbs 1) := by
+public theorem not_concaveOn_smoothAbs_one : ¬ ConcaveOn ℝ Set.univ (smoothAbs 1) := by
   intro hconc
   have h := hconc.2 (Set.mem_univ (-1 : ℝ)) (Set.mem_univ (1 : ℝ))
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)

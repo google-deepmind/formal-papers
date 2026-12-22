@@ -149,28 +149,28 @@ lemma toSubtype_def {E : Type*} :
 @[simp] lemma ofSubtype_symm {E : Type*} : (ofSubtype (E := E)).symm = toSubtype := rfl
 
 @[simp, grind =] lemma val_ofSubtype {E : Type*} (p : upperHalfSpaceSet E) :
-    (ofSubtype p).1 = p.1 := rfl
+    (ofSubtype p).val = p.val := rfl
 
 @[simp, grind =] lemma val_toSubtype {E : Type*} (p : PoincareHalfSpace E) :
-    (toSubtype p).1 = p.1 := rfl
+    (toSubtype p).val = p.val := rfl
 
 /-- The vertical height coordinate $t > 0$ of $(x, t) \in \mathbb{H}(E)$. -/
-def height {E : Type*} (p : PoincareHalfSpace E) : ℝ := p.1.snd
+def height {E : Type*} (p : PoincareHalfSpace E) : ℝ := p.val.snd
 
-lemma height_def {E : Type*} (p : PoincareHalfSpace E) : p.height = p.1.snd := rfl
+lemma height_def {E : Type*} (p : PoincareHalfSpace E) : p.height = p.val.snd := rfl
 
 @[simp, grind =] lemma height_ofSubtype {E : Type*} (p : upperHalfSpaceSet E) :
-    (ofSubtype p).height = p.1.snd := rfl
+    (ofSubtype p).height = p.val.snd := rfl
 
 /-- Every point of `Metric.PoincareHalfSpace E` has strictly positive vertical height. -/
-theorem height_pos {E : Type*} (p : PoincareHalfSpace E) : 0 < p.height := p.2
+theorem height_pos {E : Type*} (p : PoincareHalfSpace E) : 0 < p.height := p.property
 
 /-- Whenever $E$ is nonempty, $\mathbb{H}(E)$ contains at least two distinct points. -/
 instance instNontrivial {E : Type*} [Nonempty E] : Nontrivial (PoincareHalfSpace E) := by
   obtain ⟨x⟩ := ‹Nonempty E›
   refine ⟨ofSubtype ⟨WithLp.toLp 2 (x, 1), by simp⟩,
     ofSubtype ⟨WithLp.toLp 2 (x, 2), by simp⟩, fun h ↦ ?_⟩
-  have hsnd := congrArg (fun q : PoincareHalfSpace E ↦ q.1.snd) h; norm_num at hsnd
+  have hsnd := congrArg (fun q : PoincareHalfSpace E ↦ q.val.snd) h; norm_num at hsnd
 
 section Dist
 
@@ -178,22 +178,22 @@ variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- Global hyperbolic distance $2\,\mathrm{arsinh}(\mathrm{dist}(p, q) / (2\sqrt{p_2 q_2}))$. -/
 noncomputable instance instDist : Dist (PoincareHalfSpace E) where
-  dist p q := 2 * Real.arsinh (dist p.1 q.1 / (2 * Real.sqrt (p.1.snd * q.1.snd)))
+  dist p q := 2 * Real.arsinh (dist p.val q.val / (2 * Real.sqrt (p.val.snd * q.val.snd)))
 
 /-- Explicit formula for hyperbolic distance on `Metric.PoincareHalfSpace`. -/
 @[simp, grind =] theorem dist_eq (p q : PoincareHalfSpace E) :
-    dist p q = 2 * Real.arsinh (dist p.1 q.1 / (2 * Real.sqrt (p.1.snd * q.1.snd))) := rfl
+    dist p q = 2 * Real.arsinh (dist p.val q.val / (2 * Real.sqrt (p.val.snd * q.val.snd))) := rfl
 
 /-- Formula for $\sinh(d_{\mathbb{H}(E)}(p, q) / 2)$ via chordal distance and heights. -/
 theorem sinh_half_dist (p q : PoincareHalfSpace E) :
-    Real.sinh (dist p q / 2) = dist p.1 q.1 / (2 * Real.sqrt (p.1.snd * q.1.snd)) := by
+    Real.sinh (dist p q / 2) = dist p.val q.val / (2 * Real.sqrt (p.val.snd * q.val.snd)) := by
   rw [dist_eq, mul_div_cancel_left₀ _ two_ne_zero, Real.sinh_arsinh]
 
 /-- Formula for $\cosh(d_{\mathbb{H}(E)}(p, q) / 2)$ via `Metric.upperHalfSpaceReflect`. -/
 theorem cosh_half_dist (p q : PoincareHalfSpace E) :
     Real.cosh (dist p q / 2) =
-      dist p.1 (upperHalfSpaceReflect q.1) / (2 * Real.sqrt (p.1.snd * q.1.snd)) := by
-  have hp : 0 < p.1.snd := p.2; have hq : 0 < q.1.snd := q.2
+      dist p.val (upperHalfSpaceReflect q.val) / (2 * Real.sqrt (p.val.snd * q.val.snd)) := by
+  have hp : 0 < p.val.snd := p.property; have hq : 0 < q.val.snd := q.property
   rw [← sq_eq_sq₀ (Real.cosh_pos _).le (by positivity), Real.cosh_sq', sinh_half_dist, div_pow,
     div_pow, one_add_div (by positivity), mul_pow, Real.sq_sqrt (by positivity),
     dist_upperHalfSpaceReflect_sq]; ring_nf
@@ -201,8 +201,8 @@ theorem cosh_half_dist (p q : PoincareHalfSpace E) :
 /-- Formula for $\exp(d_{\mathbb{H}(E)}(p, q) / 2)$ via chordal and reflected distances. -/
 theorem exp_half_dist (p q : PoincareHalfSpace E) :
     Real.exp (dist p q / 2) =
-      (dist p.1 q.1 + dist p.1 (upperHalfSpaceReflect q.1)) /
-        (2 * Real.sqrt (p.1.snd * q.1.snd)) := by
+      (dist p.val q.val + dist p.val (upperHalfSpaceReflect q.val)) /
+        (2 * Real.sqrt (p.val.snd * q.val.snd)) := by
   rw [← Real.sinh_add_cosh, sinh_half_dist, cosh_half_dist, add_div]
 
 end Dist
@@ -212,29 +212,30 @@ noncomputable instance instMetricSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] : MetricSpace (PoincareHalfSpace E) where
   dist := dist
   dist_self p := by simp [dist_eq]
-  dist_comm p q := by simp only [dist_eq, dist_comm p.1 q.1, mul_comm p.1.snd q.1.snd]
+  dist_comm p q := by simp only [dist_eq, dist_comm p.val q.val, mul_comm p.val.snd q.val.snd]
   dist_triangle a b c := by
-    have ha : 0 < a.1.snd := a.2; have hb : 0 < b.1.snd := b.2; have hc : 0 < c.1.snd := c.2
+    have ha : 0 < a.val.snd := a.property; have hb : 0 < b.val.snd :=
+        b.property; have hc : 0 < c.val.snd := c.property
     have hle_sinh : Real.sinh (dist a c / 2) ≤ Real.sinh ((dist a b + dist b c) / 2) := by
       rw [add_div, Real.sinh_add, sinh_half_dist, sinh_half_dist, cosh_half_dist, sinh_half_dist,
         cosh_half_dist, div_mul_div_comm, div_mul_div_comm, ← add_div]
       have hden_eq :
-          2 * Real.sqrt (a.1.snd * b.1.snd) * (2 * Real.sqrt (b.1.snd * c.1.snd)) =
-            (2 * Real.sqrt (a.1.snd * c.1.snd)) * (2 * b.1.snd) := by
+          2 * Real.sqrt (a.val.snd * b.val.snd) * (2 * Real.sqrt (b.val.snd * c.val.snd)) =
+            (2 * Real.sqrt (a.val.snd * c.val.snd)) * (2 * b.val.snd) := by
         rw [Real.sqrt_mul ha.le, Real.sqrt_mul hb.le, Real.sqrt_mul ha.le]
         linear_combination
-          4 * (Real.sqrt a.1.snd * Real.sqrt c.1.snd) * Real.mul_self_sqrt hb.le
+          4 * (Real.sqrt a.val.snd * Real.sqrt c.val.snd) * Real.mul_self_sqrt hb.le
       have hptol := EuclideanGeometry.mul_dist_le_mul_dist_add_mul_dist
-        a.1 b.1 c.1 (upperHalfSpaceReflect b.1)
+        a.val b.val c.val (upperHalfSpaceReflect b.val)
       rw [dist_self_upperHalfSpaceReflect, abs_of_pos hb,
-        dist_comm c.1 (upperHalfSpaceReflect b.1),
-        dist_upperHalfSpaceReflect_comm b.1 c.1] at hptol
-      rw [hden_eq, ← mul_div_mul_right (dist a.1 c.1) _ (by positivity : (2 * b.1.snd) ≠ 0)]
+        dist_comm c.val (upperHalfSpaceReflect b.val),
+        dist_upperHalfSpaceReflect_comm b.val c.val] at hptol
+      rw [hden_eq, ← mul_div_mul_right (dist a.val c.val) _ (by positivity : (2 * b.val.snd) ≠ 0)]
       exact div_le_div_of_nonneg_right (by linarith) (by positivity)
     linarith [Real.sinh_le_sinh.mp hle_sinh]
   eq_of_dist_eq_zero {p q} h := by
-    have hp : 0 < p.1.snd := p.2; have hq : 0 < q.1.snd := q.2
-    have hden : (2 * Real.sqrt (p.1.snd * q.1.snd)) ≠ 0 := by positivity
+    have hp : 0 < p.val.snd := p.property; have hq : 0 < q.val.snd := q.property
+    have hden : (2 * Real.sqrt (p.val.snd * q.val.snd)) ≠ 0 := by positivity
     rw [dist_eq, mul_eq_zero, or_iff_right two_ne_zero, Real.arsinh_eq_zero_iff,
       div_eq_zero_iff, or_iff_left hden, dist_eq_zero] at h
     exact Subtype.ext h
@@ -246,45 +247,52 @@ theorem isDeltaHyperbolic_poincareHalfSpace (E : Type*) [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] : IsDeltaHyperbolic (PoincareHalfSpace E) (Real.log 8) := by
   rw [isDeltaHyperbolic_iff_four_point]
   refine ⟨Real.log_nonneg (by norm_num), fun p₁ p₂ p₃ p₄ ↦ ?_⟩
-  have hexp_lo : ∀ p q : PoincareHalfSpace E, dist p.1 (upperHalfSpaceReflect q.1) ≤
-      2 * Real.sqrt (p.1.snd * q.1.snd) * Real.exp (dist p q / 2) := fun p q ↦ by
-    have hp : 0 < p.1.snd := p.2; have hq : 0 < q.1.snd := q.2
+  have hexp_lo : ∀ p q : PoincareHalfSpace E, dist p.val (upperHalfSpaceReflect q.val) ≤
+      2 * Real.sqrt (p.val.snd * q.val.snd) * Real.exp (dist p q / 2) := fun p q ↦ by
+    have hp : 0 < p.val.snd := p.property; have hq : 0 < q.val.snd := q.property
     rw [PoincareHalfSpace.exp_half_dist, mul_div_cancel₀ _ (by positivity)]
-    linarith [(dist_nonneg : 0 ≤ dist p.1 q.1)]
+    linarith [(dist_nonneg : 0 ≤ dist p.val q.val)]
   have hexp_hi : ∀ p q : PoincareHalfSpace E,
-      Real.sqrt (p.1.snd * q.1.snd) * Real.exp (dist p q / 2) ≤
-        dist p.1 (upperHalfSpaceReflect q.1) := fun p q ↦ by
-    have hp : 0 < p.1.snd := p.2; have hq : 0 < q.1.snd := q.2
-    have hsum : 2 * Real.sqrt (p.1.snd * q.1.snd) * Real.exp (dist p q / 2) =
-        dist p.1 q.1 + dist p.1 (upperHalfSpaceReflect q.1) := by
+      Real.sqrt (p.val.snd * q.val.snd) * Real.exp (dist p q / 2) ≤
+        dist p.val (upperHalfSpaceReflect q.val) := fun p q ↦ by
+    have hp : 0 < p.val.snd := p.property; have hq : 0 < q.val.snd := q.property
+    have hsum : 2 * Real.sqrt (p.val.snd * q.val.snd) * Real.exp (dist p q / 2) =
+        dist p.val q.val + dist p.val (upperHalfSpaceReflect q.val) := by
       rw [PoincareHalfSpace.exp_half_dist, mul_div_cancel₀ _ (by positivity)]
     linarith [dist_le_dist_upperHalfSpaceReflect hp.le hq.le]
-  have ht₁ : 0 < p₁.1.snd := p₁.2; have ht₂ : 0 < p₂.1.snd := p₂.2
-  have ht₃ : 0 < p₃.1.snd := p₃.2; have ht₄ : 0 < p₄.1.snd := p₄.2
-  let S : ℝ := Real.sqrt p₁.1.snd * Real.sqrt p₂.1.snd * Real.sqrt p₃.1.snd * Real.sqrt p₄.1.snd
+  have ht₁ : 0 < p₁.val.snd := p₁.property; have ht₂ : 0 < p₂.val.snd := p₂.property
+  have ht₃ : 0 < p₃.val.snd := p₃.property; have ht₄ : 0 < p₄.val.snd := p₄.property
+  let S : ℝ := Real.sqrt p₁.val.snd * Real.sqrt p₂.val.snd * Real.sqrt p₃.val.snd * Real.sqrt
+      p₄.val.snd
   have hS_pos : 0 < S := by positivity
   have hlhs : S * Real.exp ((dist p₁ p₃ + dist p₂ p₄) / 2) ≤
-      dist p₁.1 (upperHalfSpaceReflect p₃.1) * dist p₂.1 (upperHalfSpaceReflect p₄.1) := by
+      dist p₁.val (upperHalfSpaceReflect p₃.val) * dist p₂.val (upperHalfSpaceReflect p₄.val) := by
     refine le_trans ?_ (mul_le_mul (hexp_hi p₁ p₃) (hexp_hi p₂ p₄) (by positivity) (by positivity))
     rw [Real.sqrt_mul ht₁.le, Real.sqrt_mul ht₂.le, add_div, Real.exp_add]; exact le_of_eq (by ring)
-  have hptol : dist p₁.1 (upperHalfSpaceReflect p₃.1) * dist p₂.1 (upperHalfSpaceReflect p₄.1) ≤
-      dist p₁.1 (upperHalfSpaceReflect p₂.1) * dist p₃.1 (upperHalfSpaceReflect p₄.1) +
-        dist p₁.1 (upperHalfSpaceReflect p₄.1) * dist p₂.1 (upperHalfSpaceReflect p₃.1) := by
+  have hptol : dist p₁.val (upperHalfSpaceReflect p₃.val) * dist p₂.val
+      (upperHalfSpaceReflect p₄.val) ≤
+      dist p₁.val (upperHalfSpaceReflect p₂.val) * dist p₃.val (upperHalfSpaceReflect p₄.val) +
+        dist p₁.val (upperHalfSpaceReflect p₄.val) * dist p₂.val
+            (upperHalfSpaceReflect p₃.val) := by
     have hp := EuclideanGeometry.mul_dist_le_mul_dist_add_mul_dist
-      p₁.1 (upperHalfSpaceReflect p₂.1) (upperHalfSpaceReflect p₃.1) p₄.1
-    rw [dist_upperHalfSpaceReflect_comm p₂.1 p₄.1, dist_upperHalfSpaceReflect_comm p₃.1 p₄.1,
-      dist_upperHalfSpaceReflect_both p₂.1 p₃.1] at hp
-    have hmul_le : dist p₂.1 p₃.1 * dist p₁.1 p₄.1 ≤
-        dist p₁.1 (upperHalfSpaceReflect p₄.1) * dist p₂.1 (upperHalfSpaceReflect p₃.1) := by
-      rw [mul_comm (dist p₂.1 p₃.1) (dist p₁.1 p₄.1)]
+      p₁.val (upperHalfSpaceReflect p₂.val) (upperHalfSpaceReflect p₃.val) p₄.val
+    rw [dist_upperHalfSpaceReflect_comm p₂.val p₄.val, dist_upperHalfSpaceReflect_comm p₃.val
+        p₄.val,
+      dist_upperHalfSpaceReflect_both p₂.val p₃.val] at hp
+    have hmul_le : dist p₂.val p₃.val * dist p₁.val p₄.val ≤
+        dist p₁.val (upperHalfSpaceReflect p₄.val) * dist p₂.val
+            (upperHalfSpaceReflect p₃.val) := by
+      rw [mul_comm (dist p₂.val p₃.val) (dist p₁.val p₄.val)]
       exact mul_le_mul (dist_le_dist_upperHalfSpaceReflect ht₁.le ht₄.le)
         (dist_le_dist_upperHalfSpaceReflect ht₂.le ht₃.le) dist_nonneg dist_nonneg
     linarith
-  have hrhs₁ : dist p₁.1 (upperHalfSpaceReflect p₂.1) * dist p₃.1 (upperHalfSpaceReflect p₄.1) ≤
+  have hrhs₁ : dist p₁.val (upperHalfSpaceReflect p₂.val) * dist p₃.val
+      (upperHalfSpaceReflect p₄.val) ≤
       4 * S * Real.exp ((dist p₁ p₂ + dist p₃ p₄) / 2) := by
     refine (mul_le_mul (hexp_lo p₁ p₂) (hexp_lo p₃ p₄) dist_nonneg (by positivity)).trans_eq ?_
     rw [Real.sqrt_mul ht₁.le, Real.sqrt_mul ht₃.le, add_div, Real.exp_add]; ring
-  have hrhs₂ : dist p₁.1 (upperHalfSpaceReflect p₄.1) * dist p₂.1 (upperHalfSpaceReflect p₃.1) ≤
+  have hrhs₂ : dist p₁.val (upperHalfSpaceReflect p₄.val) * dist p₂.val
+      (upperHalfSpaceReflect p₃.val) ≤
       4 * S * Real.exp ((dist p₁ p₄ + dist p₂ p₃) / 2) := by
     refine (mul_le_mul (hexp_lo p₁ p₄) (hexp_lo p₂ p₃) dist_nonneg (by positivity)).trans_eq ?_
     rw [Real.sqrt_mul ht₁.le, Real.sqrt_mul ht₂.le, add_div, Real.exp_add]; ring
@@ -334,24 +342,25 @@ lemma toBall_def : (toBall : PoincareBall E ≃ ball (0 : E) 1) = Equiv.refl _ :
 
 @[simp] lemma ofBall_symm : (ofBall (E := E)).symm = toBall := rfl
 
-@[simp, grind =] lemma val_ofBall (x : ball (0 : E) 1) : (ofBall x).1 = x.1 := rfl
+@[simp, grind =] lemma val_ofBall (x : ball (0 : E) 1) : (ofBall x).val = x.val := rfl
 
-@[simp, grind =] lemma val_toBall (x : PoincareBall E) : (toBall x).1 = x.1 := rfl
+@[simp, grind =] lemma val_toBall (x : PoincareBall E) : (toBall x).val = x.val := rfl
 
 /-- Every point of `Metric.PoincareBall E` has norm strictly less than $1$. -/
-theorem norm_lt_one (x : PoincareBall E) : ‖x.1‖ < 1 := mem_ball_zero_iff.mp x.2
+theorem norm_lt_one (x : PoincareBall E) : ‖x.val‖ < 1 := mem_ball_zero_iff.mp x.property
 
 /-- On `Metric.PoincareBall E`, the hyperbolic defect $1 - \|x\|^2$ is strictly positive. -/
-theorem one_sub_norm_sq_pos (x : PoincareBall E) : 0 < 1 - ‖x.1‖ ^ 2 := by
-  have hx := x.norm_lt_one; nlinarith [norm_nonneg x.1]
+theorem one_sub_norm_sq_pos (x : PoincareBall E) : 0 < 1 - ‖x.val‖ ^ 2 := by
+  have hx := x.norm_lt_one; nlinarith [norm_nonneg x.val]
 
 /-- Global Poincaré distance on $B_E(0, 1)$. -/
 noncomputable instance instDist : Dist (PoincareBall E) where
-  dist x y := Real.arsinh (dist x.1 y.1 / Real.sqrt ((1 - ‖x.1‖ ^ 2) * (1 - ‖y.1‖ ^ 2)))
+  dist x y := Real.arsinh (dist x.val y.val / Real.sqrt ((1 - ‖x.val‖ ^ 2) * (1 - ‖y.val‖ ^ 2)))
 
 /-- Explicit formula for Poincaré distance on `Metric.PoincareBall`. -/
 @[simp, grind =] theorem dist_eq (x y : PoincareBall E) :
-    dist x y = Real.arsinh (dist x.1 y.1 / Real.sqrt ((1 - ‖x.1‖ ^ 2) * (1 - ‖y.1‖ ^ 2))) := rfl
+    dist x y = Real.arsinh (dist x.val y.val / Real.sqrt ((1 - ‖x.val‖ ^ 2) * (1 -
+        ‖y.val‖ ^ 2))) := rfl
 
 end Basic
 
@@ -365,7 +374,7 @@ instance instNontrivial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
     rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity)]
     field_simp [hnorm_pos.ne']
   refine ⟨ofBall ⟨0, by simp⟩, ofBall ⟨w, by rw [mem_ball_zero_iff, hw_norm]; norm_num⟩, fun h ↦ ?_⟩
-  have hval : (0 : E) = w := congrArg (fun z : PoincareBall E ↦ z.1) h
+  have hval : (0 : E) = w := congrArg (fun z : PoincareBall E ↦ z.val) h
   rw [← hval, norm_zero] at hw_norm; norm_num at hw_norm
 
 end PoincareBall
@@ -378,26 +387,26 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 $x \in B_E(0, 1)$ to $\bigl(\frac{2}{1 + \|x\|^2} x, \frac{1 - \|x\|^2}{1 + \|x\|^2}\bigr)$. -/
 noncomputable def poincareBallLift (x : PoincareBall E) : PoincareHalfSpace E :=
   PoincareHalfSpace.ofSubtype
-    ⟨WithLp.toLp 2 ((2 / (1 + ‖x.1‖ ^ 2)) • x.1, (1 - ‖x.1‖ ^ 2) / (1 + ‖x.1‖ ^ 2)), by
+    ⟨WithLp.toLp 2 ((2 / (1 + ‖x.val‖ ^ 2)) • x.val, (1 - ‖x.val‖ ^ 2) / (1 + ‖x.val‖ ^ 2)), by
       rw [mem_upperHalfSpaceSet_iff, WithLp.toLp_snd]
       exact div_pos x.one_sub_norm_sq_pos (by positivity)⟩
 
-lemma poincareBallLift_def (x : PoincareBall E) : (poincareBallLift x).1 =
-    WithLp.toLp 2 ((2 / (1 + ‖x.1‖ ^ 2)) • x.1, (1 - ‖x.1‖ ^ 2) / (1 + ‖x.1‖ ^ 2)) := rfl
+lemma poincareBallLift_def (x : PoincareBall E) : (poincareBallLift x).val =
+    WithLp.toLp 2 ((2 / (1 + ‖x.val‖ ^ 2)) • x.val, (1 - ‖x.val‖ ^ 2) / (1 + ‖x.val‖ ^ 2)) := rfl
 
 @[simp, grind =] lemma poincareBallLift_fst (x : PoincareBall E) :
-    (poincareBallLift x).1.fst = (2 / (1 + ‖x.1‖ ^ 2)) • x.1 := rfl
+    (poincareBallLift x).val.fst = (2 / (1 + ‖x.val‖ ^ 2)) • x.val := rfl
 
 @[simp, grind =] lemma poincareBallLift_snd (x : PoincareBall E) :
-    (poincareBallLift x).1.snd = (1 - ‖x.1‖ ^ 2) / (1 + ‖x.1‖ ^ 2) := rfl
+    (poincareBallLift x).val.snd = (1 - ‖x.val‖ ^ 2) / (1 + ‖x.val‖ ^ 2) := rfl
 
 @[simp, grind =] lemma poincareBallLift_height (x : PoincareBall E) :
-    (poincareBallLift x).height = (1 - ‖x.1‖ ^ 2) / (1 + ‖x.1‖ ^ 2) := rfl
+    (poincareBallLift x).height = (1 - ‖x.val‖ ^ 2) / (1 + ‖x.val‖ ^ 2) := rfl
 
 /-- Every point of `Metric.poincareBallLift` has unit norm in $E \times_{\ell^2} \mathbb{R}$. -/
 @[simp, grind =] theorem norm_poincareBallLift (x : PoincareBall E) :
-    ‖(poincareBallLift x).1‖ = 1 := by
-  have hden : 0 < 1 + ‖x.1‖ ^ 2 := by positivity
+    ‖(poincareBallLift x).val‖ = 1 := by
+  have hden : 0 < 1 + ‖x.val‖ ^ 2 := by positivity
   rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, WithLp.prod_norm_sq_eq_of_L2, poincareBallLift_fst,
     poincareBallLift_snd, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, mul_pow, sq_abs]
   field_simp [hden.ne']; ring
@@ -405,24 +414,24 @@ lemma poincareBallLift_def (x : PoincareBall E) : (poincareBallLift x).1 =
 /-- Distance-doubling law $d_{\mathbb{H}(E)}(S(x), S(y)) = 2\,d_{B_E(0, 1)}(x, y)$. -/
 theorem dist_poincareBallLift (x y : PoincareBall E) :
     dist (poincareBallLift x) (poincareBallLift y) = 2 * dist x y := by
-  have hax : 0 < 1 + ‖x.1‖ ^ 2 := by positivity
-  have hay : 0 < 1 + ‖y.1‖ ^ 2 := by positivity
+  have hax : 0 < 1 + ‖x.val‖ ^ 2 := by positivity
+  have hay : 0 < 1 + ‖y.val‖ ^ 2 := by positivity
   have hcx := x.one_sub_norm_sq_pos; have hcy := y.one_sub_norm_sq_pos
-  have hchord_sq : dist (poincareBallLift x).1 (poincareBallLift y).1 ^ 2 =
-      4 * dist x.1 y.1 ^ 2 / ((1 + ‖x.1‖ ^ 2) * (1 + ‖y.1‖ ^ 2)) := by
+  have hchord_sq : dist (poincareBallLift x).val (poincareBallLift y).val ^ 2 =
+      4 * dist x.val y.val ^ 2 / ((1 + ‖x.val‖ ^ 2) * (1 + ‖y.val‖ ^ 2)) := by
     rw [WithLp.prod_dist_eq_of_L2, Real.sq_sqrt (by positivity), dist_eq_norm,
       poincareBallLift_fst, poincareBallLift_fst, norm_sub_sq_real, norm_smul, norm_smul,
       Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs, sq_abs, real_inner_smul_left,
       real_inner_smul_right, Real.dist_eq, sq_abs, poincareBallLift_snd, poincareBallLift_snd,
-      dist_eq_norm x.1 y.1, norm_sub_sq_real]
+      dist_eq_norm x.val y.val, norm_sub_sq_real]
     field_simp [hax.ne', hay.ne']; ring
-  have hchord : dist (poincareBallLift x).1 (poincareBallLift y).1 =
-      2 * dist x.1 y.1 / Real.sqrt ((1 + ‖x.1‖ ^ 2) * (1 + ‖y.1‖ ^ 2)) := by
+  have hchord : dist (poincareBallLift x).val (poincareBallLift y).val =
+      2 * dist x.val y.val / Real.sqrt ((1 + ‖x.val‖ ^ 2) * (1 + ‖y.val‖ ^ 2)) := by
     rw [← sq_eq_sq₀ dist_nonneg (by positivity), hchord_sq, div_pow, mul_pow,
       Real.sq_sqrt (by positivity)]; norm_num
-  have hden : 2 * Real.sqrt ((poincareBallLift x).1.snd * (poincareBallLift y).1.snd) =
-      2 * Real.sqrt ((1 - ‖x.1‖ ^ 2) * (1 - ‖y.1‖ ^ 2)) /
-        Real.sqrt ((1 + ‖x.1‖ ^ 2) * (1 + ‖y.1‖ ^ 2)) := by
+  have hden : 2 * Real.sqrt ((poincareBallLift x).val.snd * (poincareBallLift y).val.snd) =
+      2 * Real.sqrt ((1 - ‖x.val‖ ^ 2) * (1 - ‖y.val‖ ^ 2)) /
+        Real.sqrt ((1 + ‖x.val‖ ^ 2) * (1 + ‖y.val‖ ^ 2)) := by
     rw [poincareBallLift_snd, poincareBallLift_snd, div_mul_div_comm,
       Real.sqrt_div (by positivity), mul_div_assoc]
   rw [PoincareHalfSpace.dist_eq, PoincareBall.dist_eq, hchord, hden,
@@ -440,7 +449,7 @@ noncomputable instance PoincareBall.instMetricSpace : MetricSpace (PoincareBall 
     rw [dist_poincareBallLift, dist_poincareBallLift, dist_poincareBallLift] at h; linarith
   eq_of_dist_eq_zero {x y} h := by
     have hcx := x.one_sub_norm_sq_pos; have hcy := y.one_sub_norm_sq_pos
-    have hden : Real.sqrt ((1 - ‖x.1‖ ^ 2) * (1 - ‖y.1‖ ^ 2)) ≠ 0 := by positivity
+    have hden : Real.sqrt ((1 - ‖x.val‖ ^ 2) * (1 - ‖y.val‖ ^ 2)) ≠ 0 := by positivity
     rw [PoincareBall.dist_eq, Real.arsinh_eq_zero_iff, div_eq_zero_iff, or_iff_left hden,
       dist_eq_zero] at h
     exact Subtype.ext h
@@ -470,7 +479,7 @@ instance instIsGromovHyperbolicSpacePoincareBall {E : Type*} [NormedAddCommGroup
 noncomputable def upperHalfPlaneIsoPoincareHalfSpace :
     UpperHalfPlane ≃ᵢ PoincareHalfSpace ℝ where
   toFun z := PoincareHalfSpace.ofSubtype ⟨WithLp.toLp 2 (z.re, z.im), by simp [z.im_pos]⟩
-  invFun p := ⟨⟨p.1.fst, p.1.snd⟩, p.2⟩
+  invFun p := ⟨⟨p.val.fst, p.val.snd⟩, p.property⟩
   left_inv z := UpperHalfPlane.ext_re_im rfl rfl
   right_inv p := Subtype.ext (WithLp.ofLp_injective 2 (Prod.ext rfl rfl))
   isometry_toFun := Isometry.of_dist_eq fun z w ↦ by
@@ -483,19 +492,19 @@ noncomputable def upperHalfPlaneIsoPoincareHalfSpace :
       Complex.sub_im, UpperHalfPlane.coe_re, UpperHalfPlane.coe_im]; ring
 
 lemma upperHalfPlaneIsoPoincareHalfSpace_def (z : UpperHalfPlane) :
-    (upperHalfPlaneIsoPoincareHalfSpace z).1 = WithLp.toLp 2 (z.re, z.im) := rfl
+    (upperHalfPlaneIsoPoincareHalfSpace z).val = WithLp.toLp 2 (z.re, z.im) := rfl
 
 @[simp, grind =] lemma upperHalfPlaneIsoPoincareHalfSpace_apply_fst (z : UpperHalfPlane) :
-    (upperHalfPlaneIsoPoincareHalfSpace z).1.fst = z.re := rfl
+    (upperHalfPlaneIsoPoincareHalfSpace z).val.fst = z.re := rfl
 
 @[simp, grind =] lemma upperHalfPlaneIsoPoincareHalfSpace_apply_snd (z : UpperHalfPlane) :
-    (upperHalfPlaneIsoPoincareHalfSpace z).1.snd = z.im := rfl
+    (upperHalfPlaneIsoPoincareHalfSpace z).val.snd = z.im := rfl
 
 @[simp, grind =] lemma upperHalfPlaneIsoPoincareHalfSpace_symm_apply_re (p : PoincareHalfSpace ℝ) :
-    (upperHalfPlaneIsoPoincareHalfSpace.symm p).re = p.1.fst := rfl
+    (upperHalfPlaneIsoPoincareHalfSpace.symm p).re = p.val.fst := rfl
 
 @[simp, grind =] lemma upperHalfPlaneIsoPoincareHalfSpace_symm_apply_im (p : PoincareHalfSpace ℝ) :
-    (upperHalfPlaneIsoPoincareHalfSpace.symm p).im = p.1.snd := rfl
+    (upperHalfPlaneIsoPoincareHalfSpace.symm p).im = p.val.snd := rfl
 
 /-- Mathlib's complex upper half-plane `UpperHalfPlane` is $(\log 8)$-Gromov hyperbolic. -/
 theorem isDeltaHyperbolic_upperHalfPlane : IsDeltaHyperbolic UpperHalfPlane (Real.log 8) :=
@@ -532,13 +541,13 @@ noncomputable def poincareDiscIsoPoincareBall :
     TauCeti.PoincareDisc ≃ᵢ PoincareBall ℂ where
   toFun z := PoincareBall.ofBall
     ⟨(TauCeti.PoincareDisc.toUnitDisc z : ℂ), TauCeti.PoincareDisc.coe_mem_ball z⟩
-  invFun w := Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk w.1 w.norm_lt_one)
+  invFun w := Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk w.val w.norm_lt_one)
   left_inv z := by
     apply TauCeti.PoincareDisc.toUnitDisc.injective
     rw [TauCeti.PoincareDisc.toUnitDisc_toPoincare]; exact Complex.UnitDisc.coe_injective rfl
   right_inv w := Subtype.ext <| by
     change (TauCeti.PoincareDisc.toUnitDisc
-      (Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk w.1 w.norm_lt_one)) : ℂ) = w.1
+      (Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk w.val w.norm_lt_one)) : ℂ) = w.val
     rw [TauCeti.PoincareDisc.toUnitDisc_toPoincare]; rfl
   isometry_toFun := Isometry.of_dist_eq fun z w ↦ by
     rw [PoincareBall.dist_eq, PoincareBall.val_ofBall, PoincareBall.val_ofBall,
@@ -552,12 +561,12 @@ lemma poincareDiscIsoPoincareBall_def (z : TauCeti.PoincareDisc) :
         ⟨(TauCeti.PoincareDisc.toUnitDisc z : ℂ), TauCeti.PoincareDisc.coe_mem_ball z⟩ := rfl
 
 @[simp, grind =] lemma val_poincareDiscIsoPoincareBall (z : TauCeti.PoincareDisc) :
-    (poincareDiscIsoPoincareBall z).1 = (TauCeti.PoincareDisc.toUnitDisc z : ℂ) := rfl
+    (poincareDiscIsoPoincareBall z).val = (TauCeti.PoincareDisc.toUnitDisc z : ℂ) := rfl
 
 @[simp, grind =] lemma coe_toUnitDisc_poincareDiscIsoPoincareBall_symm (w : PoincareBall ℂ) :
-    (TauCeti.PoincareDisc.toUnitDisc (poincareDiscIsoPoincareBall.symm w) : ℂ) = w.1 := by
+    (TauCeti.PoincareDisc.toUnitDisc (poincareDiscIsoPoincareBall.symm w) : ℂ) = w.val := by
   change (TauCeti.PoincareDisc.toUnitDisc
-    (Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk w.1 w.norm_lt_one)) : ℂ) = w.1
+    (Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk w.val w.norm_lt_one)) : ℂ) = w.val
   rw [TauCeti.PoincareDisc.toUnitDisc_toPoincare]; rfl
 
 /-- TauCeti's complex Poincaré disc `TauCeti.PoincareDisc` is $(\frac{1}{2}\log 8)$-hyperbolic. -/
@@ -594,65 +603,69 @@ theorem boundaryDist_upperHalfSpaceSet {E : Type*} [SeminormedAddCommGroup E]
 /-- Sharp lower bound on $\mathbb{H}(E)$: $j_{\mathbb{H}(E)}(p, q) \le d_{\mathbb{H}(E)}(p, q)$. -/
 theorem distRatio_le_dist_poincareHalfSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (p q : PoincareHalfSpace E) :
-    distRatio (upperHalfSpaceSet E) p.1 q.1 ≤ dist p q := by
-  wlog hpq : p.1.snd ≤ q.1.snd generalizing p q
+    distRatio (upperHalfSpaceSet E) p.val q.val ≤ dist p q := by
+  wlog hpq : p.val.snd ≤ q.val.snd generalizing p q
   · rw [distRatio_comm, dist_comm]; exact this q p (le_of_not_ge hpq)
-  have hs : 0 < p.1.snd := p.2; have ht : 0 < q.1.snd := q.2
-  let R : ℝ := dist p.1 q.1
+  have hs : 0 < p.val.snd := p.property; have ht : 0 < q.val.snd := q.property
+  let R : ℝ := dist p.val q.val
   have hR_nonneg : 0 ≤ R := dist_nonneg
-  have hR_ge : q.1.snd - p.1.snd ≤ R := by
-    have hsnd : q.1.snd - p.1.snd ≤ dist p.1.snd q.1.snd := by
+  have hR_ge : q.val.snd - p.val.snd ≤ R := by
+    have hsnd : q.val.snd - p.val.snd ≤ dist p.val.snd q.val.snd := by
       rw [Real.dist_eq, abs_sub_comm]; exact le_abs_self _
-    rw [show R = dist p.1 q.1 from rfl, WithLp.prod_dist_eq_of_L2]
-    exact hsnd.trans (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (dist p.1.fst q.1.fst)]))
-  let u : ℝ := R / (2 * Real.sqrt (p.1.snd * q.1.snd))
-  rw [distRatio_eq_log, boundaryDist_upperHalfSpaceSet p.2, boundaryDist_upperHalfSpaceSet q.2,
+    rw [show R = dist p.val q.val from rfl, WithLp.prod_dist_eq_of_L2]
+    exact hsnd.trans (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (dist p.val.fst q.val.fst)]))
+  let u : ℝ := R / (2 * Real.sqrt (p.val.snd * q.val.snd))
+  rw [distRatio_eq_log, boundaryDist_upperHalfSpaceSet p.property, boundaryDist_upperHalfSpaceSet
+      q.property,
     min_eq_left hpq, PoincareHalfSpace.dist_eq, ← Real.exp_le_exp, Real.exp_log (by positivity),
     two_mul, Real.exp_add, Real.exp_arsinh, ← sq]
-  have hrad : 2 * q.1.snd - R ≤ Real.sqrt (4 * p.1.snd * q.1.snd + R ^ 2) := by
-    rcases le_or_gt (2 * q.1.snd - R) 0 with hle | hgt
+  have hrad : 2 * q.val.snd - R ≤ Real.sqrt (4 * p.val.snd * q.val.snd + R ^ 2) := by
+    rcases le_or_gt (2 * q.val.snd - R) 0 with hle | hgt
     · exact hle.trans (Real.sqrt_nonneg _)
     · rw [← sq_le_sq₀ hgt.le (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity)]; nlinarith
-  have hclear : 4 * p.1.snd * q.1.snd * (1 + R / p.1.snd) ≤
-      (2 * Real.sqrt (p.1.snd * q.1.snd) * (u + Real.sqrt (1 + u ^ 2))) ^ 2 := by
-    have hden_pos : 0 < 2 * Real.sqrt (p.1.snd * q.1.snd) := by positivity
-    have hinner : 2 * Real.sqrt (p.1.snd * q.1.snd) * (u + Real.sqrt (1 + u ^ 2)) =
-        R + Real.sqrt (4 * p.1.snd * q.1.snd + R ^ 2) := by
+  have hclear : 4 * p.val.snd * q.val.snd * (1 + R / p.val.snd) ≤
+      (2 * Real.sqrt (p.val.snd * q.val.snd) * (u + Real.sqrt (1 + u ^ 2))) ^ 2 := by
+    have hden_pos : 0 < 2 * Real.sqrt (p.val.snd * q.val.snd) := by positivity
+    have hinner : 2 * Real.sqrt (p.val.snd * q.val.snd) * (u + Real.sqrt (1 + u ^ 2)) =
+        R + Real.sqrt (4 * p.val.snd * q.val.snd + R ^ 2) := by
       rw [mul_add, mul_div_cancel₀ R hden_pos.ne', ← Real.sqrt_sq hden_pos.le,
         ← Real.sqrt_mul (by positivity)]
       congr 2; simp only [u]; field_simp [hden_pos.ne']; rw [Real.sq_sqrt (by positivity)]; ring
-    rw [hinner, show 4 * p.1.snd * q.1.snd * (1 + R / p.1.snd) =
-      4 * p.1.snd * q.1.snd + 4 * R * q.1.snd by field_simp [hs.ne'],
+    rw [hinner, show 4 * p.val.snd * q.val.snd * (1 + R / p.val.snd) =
+      4 * p.val.snd * q.val.snd + 4 * R * q.val.snd by field_simp [hs.ne'],
       add_sq, Real.sq_sqrt (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_left hrad hR_nonneg]
-  rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), show (2 : ℝ) ^ 2 * (p.1.snd * q.1.snd) =
-    4 * p.1.snd * q.1.snd by ring] at hclear
+  rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), show (2 : ℝ) ^ 2 * (p.val.snd * q.val.snd) =
+    4 * p.val.snd * q.val.snd by ring] at hclear
   exact le_of_mul_le_mul_left hclear (by positivity)
 
 /-- Lower $2$-bi-Lipschitz bound $\frac{1}{2} j_{\mathbb{H}(E)} \le d_{\mathbb{H}(E)}$. -/
 theorem half_distRatio_le_dist_poincareHalfSpace {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (p q : PoincareHalfSpace E) :
-    distRatio (upperHalfSpaceSet E) p.1 q.1 / 2 ≤ dist p q :=
+    distRatio (upperHalfSpaceSet E) p.val q.val / 2 ≤ dist p q :=
   (half_le_self (distRatio_nonneg isOpen_upperHalfSpaceSet upperHalfSpaceSet_compl_nonempty
-    p.2 q.2)).trans (distRatio_le_dist_poincareHalfSpace p q)
+    p.property q.property)).trans (distRatio_le_dist_poincareHalfSpace p q)
 
 /-- Upper $2$-bi-Lipschitz bound $d_{\mathbb{H}(E)}(p, q) \le 2\,j_{\mathbb{H}(E)}(p, q)$. -/
 theorem dist_poincareHalfSpace_le_two_mul_distRatio {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (p q : PoincareHalfSpace E) :
-    dist p q ≤ 2 * distRatio (upperHalfSpaceSet E) p.1 q.1 := by
-  wlog hpq : p.1.snd ≤ q.1.snd generalizing p q
+    dist p q ≤ 2 * distRatio (upperHalfSpaceSet E) p.val q.val := by
+  wlog hpq : p.val.snd ≤ q.val.snd generalizing p q
   · rw [dist_comm, distRatio_comm]; exact this q p (le_of_not_ge hpq)
-  have hs : 0 < p.1.snd := p.2; have ht : 0 < q.1.snd := q.2
+  have hs : 0 < p.val.snd := p.property; have ht : 0 < q.val.snd := q.property
   rw [PoincareHalfSpace.dist_eq, mul_le_mul_iff_right₀ zero_lt_two, distRatio_eq_log,
-    boundaryDist_upperHalfSpaceSet p.2, boundaryDist_upperHalfSpaceSet q.2, min_eq_left hpq,
+    boundaryDist_upperHalfSpaceSet p.property, boundaryDist_upperHalfSpaceSet q.property,
+        min_eq_left hpq,
     ← Real.exp_le_exp, Real.exp_arsinh, Real.exp_log (by positivity)]
-  let u : ℝ := dist p.1 q.1 / (2 * Real.sqrt (p.1.snd * q.1.snd))
+  let u : ℝ := dist p.val q.val / (2 * Real.sqrt (p.val.snd * q.val.snd))
   have hu_nonneg : 0 ≤ u := by positivity
   have hsqrt_u : Real.sqrt (1 + u ^ 2) ≤ 1 + u := by
     rw [Real.sqrt_le_left (by positivity)]; nlinarith
-  have hs_le_sqrt : p.1.snd ≤ Real.sqrt (p.1.snd * q.1.snd) := Real.le_sqrt_of_sq_le (by nlinarith)
-  have h2u_le : 2 * u ≤ dist p.1 q.1 / p.1.snd := by
-    rw [show 2 * u = dist p.1 q.1 / Real.sqrt (p.1.snd * q.1.snd) by simp only [u]; field_simp]
+  have hs_le_sqrt : p.val.snd ≤ Real.sqrt (p.val.snd * q.val.snd) :=
+      Real.le_sqrt_of_sq_le (by nlinarith)
+  have h2u_le : 2 * u ≤ dist p.val q.val / p.val.snd := by
+    rw [show 2 * u =
+        dist p.val q.val / Real.sqrt (p.val.snd * q.val.snd) by simp only [u]; field_simp]
     exact div_le_div_of_nonneg_left dist_nonneg hs hs_le_sqrt
   linarith
 
@@ -694,15 +707,15 @@ theorem isDeltaHyperbolic_compl_singleton_distRatio {X : Type*} [MetricSpace X] 
   simpa only [zero_add] using
     @isDeltaHyperbolic_of_dist_sandwich ({p}ᶜ : Set X) ℝ
       (distRatioMetricSpace isOpen_compl_singleton (by simp)).toPseudoMetricSpace inferInstance
-      (fun x ↦ Real.log (dist x.1 p)) (Real.log 3) 0 (Real.log_nonneg (by norm_num))
+      (fun x ↦ Real.log (dist x.val p)) (Real.log 3) 0 (Real.log_nonneg (by norm_num))
       (fun x y ↦ by
         rw [Real.dist_eq, distRatioMetricSpace_dist]
         exact abs_log_dist_sub_le_distRatio_compl_singleton p
-          (mem_compl_singleton_iff.mp x.2) (mem_compl_singleton_iff.mp y.2))
+          (mem_compl_singleton_iff.mp x.property) (mem_compl_singleton_iff.mp y.property))
       (fun x y ↦ by
         rw [Real.dist_eq, distRatioMetricSpace_dist]
         exact distRatio_compl_singleton_le_abs_log_dist_sub_add_log_three p
-          (mem_compl_singleton_iff.mp x.2) (mem_compl_singleton_iff.mp y.2))
+          (mem_compl_singleton_iff.mp x.property) (mem_compl_singleton_iff.mp y.property))
       isDeltaHyperbolic_real_zero
 
 /-- Every single-puncture space $(X \setminus \{p\}, j)$ is Gromov hyperbolic. -/
@@ -717,11 +730,11 @@ private lemma not_isDeltaHyperbolic_distRatio_of_rect {X : Type*} [MetricSpace X
     (hs : IsOpen s) (hne : sᶜ.Nonempty) {δ : ℝ}
     (hδ : @IsDeltaHyperbolic s (distRatioMetricSpace hs hne).toPseudoMetricSpace δ)
     (p₁ p₂ p₃ p₄ : s) (y₁ y₂ w : ℝ) (hy₁ : 0 < y₁) (hy₂ : 0 < y₂)
-    (hb₁ : boundaryDist s p₁.1 = y₁) (hb₂ : boundaryDist s p₂.1 = y₁)
-    (hb₃ : boundaryDist s p₃.1 = y₂) (hb₄ : boundaryDist s p₄.1 = y₂)
-    (hdiag₁ : w ≤ dist p₁.1 p₃.1) (hdiag₂ : w ≤ dist p₂.1 p₄.1)
-    (hhor₁ : dist p₁.1 p₂.1 = w) (hhor₂ : dist p₃.1 p₄.1 = w)
-    (hvert₁ : dist p₁.1 p₄.1 = y₂ - y₁) (hvert₂ : dist p₂.1 p₃.1 = y₂ - y₁)
+    (hb₁ : boundaryDist s p₁.val = y₁) (hb₂ : boundaryDist s p₂.val = y₁)
+    (hb₃ : boundaryDist s p₃.val = y₂) (hb₄ : boundaryDist s p₄.val = y₂)
+    (hdiag₁ : w ≤ dist p₁.val p₃.val) (hdiag₂ : w ≤ dist p₂.val p₄.val)
+    (hhor₁ : dist p₁.val p₂.val = w) (hhor₂ : dist p₃.val p₄.val = w)
+    (hvert₁ : dist p₁.val p₄.val = y₂ - y₁) (hvert₂ : dist p₂.val p₃.val = y₂ - y₁)
     (hratio₁ : w / y₁ = (4 * Real.exp (2 * δ + 1)) ^ 2)
     (hratio₂ : w / y₂ = 4 * Real.exp (2 * δ + 1)) : False := by
   let ms := distRatioMetricSpace hs hne
@@ -736,32 +749,32 @@ private lemma not_isDeltaHyperbolic_distRatio_of_rect {X : Type*} [MetricSpace X
   have hfp := @IsDeltaHyperbolic.four_point _ ms.toPseudoMetricSpace _ hδ p₁ p₂ p₃ p₄
   simp only [ms, distRatioMetricSpace_dist] at hfp
   have hlog_sq : Real.log (L ^ 2) = 2 * Real.log L := by rw [Real.log_pow]; ring
-  have hdiag_bound : ∀ {a b : s}, boundaryDist s a.1 = y₁ → boundaryDist s b.1 = y₂ →
-      w ≤ dist a.1 b.1 → 2 * Real.log L < distRatio s a.1 b.1 := fun ha hb hge ↦ by
+  have hdiag_bound : ∀ {a b : s}, boundaryDist s a.val = y₁ → boundaryDist s b.val = y₂ →
+      w ≤ dist a.val b.val → 2 * Real.log L < distRatio s a.val b.val := fun ha hb hge ↦ by
     rw [distRatio_eq_log, ha, hb, min_eq_left hy_le, ← hlog_sq]
     exact Real.log_lt_log (by positivity)
       (by linarith [hratio₁ ▸ div_le_div_of_nonneg_right hge hy₁.le])
   have hd13 := hdiag_bound hb₁ hb₃ hdiag₁; have hd24 := hdiag_bound hb₂ hb₄ hdiag₂
-  have hd12 : distRatio s p₁.1 p₂.1 ≤ Real.log 2 + 2 * Real.log L := by
+  have hd12 : distRatio s p₁.val p₂.val ≤ Real.log 2 + 2 * Real.log L := by
     rw [distRatio_eq_log, hb₁, hb₂, min_self, hhor₁, hratio₁, ← hlog_sq,
       ← Real.log_mul two_ne_zero (by positivity)]
     exact Real.log_le_log (by positivity) (by nlinarith)
-  have hd34 : distRatio s p₃.1 p₄.1 ≤ Real.log 2 + Real.log L := by
+  have hd34 : distRatio s p₃.val p₄.val ≤ Real.log 2 + Real.log L := by
     rw [distRatio_eq_log, hb₃, hb₄, min_self, hhor₂, hratio₂,
       ← Real.log_mul two_ne_zero hL_pos.ne']
     exact Real.log_le_log (by positivity) (by linarith)
   have hvert_val : 1 + (y₂ - y₁) / y₁ = L := by rw [hy₂_eq]; field_simp [hy₁.ne']; ring
-  have hd14 : distRatio s p₁.1 p₄.1 = Real.log L := by
+  have hd14 : distRatio s p₁.val p₄.val = Real.log L := by
     rw [distRatio_eq_log, hb₁, hb₄, min_eq_left hy_le, hvert₁, hvert_val]
-  have hd23 : distRatio s p₂.1 p₃.1 = Real.log L := by
+  have hd23 : distRatio s p₂.val p₃.val = Real.log L := by
     rw [distRatio_eq_log, hb₂, hb₃, min_eq_left hy_le, hvert₂, hvert_val]
   have hlogL : Real.log L = 2 * Real.log 2 + (2 * δ + 1) := by
     rw [show L = 2 * (2 * Real.exp (2 * δ + 1)) by simp only [L]; ring,
       Real.log_mul two_ne_zero (by positivity),
       Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp]; ring
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hmax : max (distRatio s p₁.1 p₂.1 + distRatio s p₃.1 p₄.1)
-      (distRatio s p₁.1 p₄.1 + distRatio s p₂.1 p₃.1) ≤ 3 * Real.log L + 2 * Real.log 2 :=
+  have hmax : max (distRatio s p₁.val p₂.val + distRatio s p₃.val p₄.val)
+      (distRatio s p₁.val p₄.val + distRatio s p₂.val p₃.val) ≤ 3 * Real.log L + 2 * Real.log 2 :=
     max_le (by linarith) (by linarith)
   linarith
 
@@ -790,8 +803,8 @@ theorem not_isDeltaHyperbolic_upperHalfSpace_real_distRatio (δ : ℝ) :
   let p₄ : upperHalfSpaceSet ℝ := ⟨WithLp.toLp 2 (0, L), by simp [hL_pos]⟩
   refine not_isDeltaHyperbolic_distRatio_of_rect isOpen_upperHalfSpaceSet
     upperHalfSpaceSet_compl_nonempty hδ p₁ p₂ p₃ p₄ 1 L (L ^ 2) zero_lt_one hL_pos
-    (boundaryDist_upperHalfSpaceSet p₁.2) (boundaryDist_upperHalfSpaceSet p₂.2)
-    (boundaryDist_upperHalfSpaceSet p₃.2) (boundaryDist_upperHalfSpaceSet p₄.2)
+    (boundaryDist_upperHalfSpaceSet p₁.property) (boundaryDist_upperHalfSpaceSet p₂.property)
+    (boundaryDist_upperHalfSpaceSet p₃.property) (boundaryDist_upperHalfSpaceSet p₄.property)
     ?_ ?_ ?_ ?_ ?_ ?_ (div_one (L ^ 2)) (by rw [sq, mul_div_cancel_right₀ _ hL_pos.ne'])
   · rw [dist_toLp_real_pair]; exact Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg (1 - L)])
   · rw [dist_toLp_real_pair]; exact Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg (1 - L)])
@@ -820,10 +833,10 @@ bijection between $(\mathbb{H}(\mathbb{R}), j_{\mathbb{H}(\mathbb{R})})$ and
 $(\mathbb{H}(\mathbb{R}), j_{\mathbb{H}(\mathbb{R})})$ fails to be Gromov hyperbolic. -/
 theorem upperHalfSpace_real_biLipschitz_not_isGromovHyperbolicSpace :
     (∀ p q : upperHalfSpaceSet ℝ,
-      distRatio (upperHalfSpaceSet ℝ) p.1 q.1 / 2 ≤
+      distRatio (upperHalfSpaceSet ℝ) p.val q.val / 2 ≤
         dist (PoincareHalfSpace.ofSubtype p) (PoincareHalfSpace.ofSubtype q) ∧
       dist (PoincareHalfSpace.ofSubtype p) (PoincareHalfSpace.ofSubtype q) ≤
-        2 * distRatio (upperHalfSpaceSet ℝ) p.1 q.1) ∧
+        2 * distRatio (upperHalfSpaceSet ℝ) p.val q.val) ∧
     IsDeltaHyperbolic (PoincareHalfSpace ℝ) (Real.log 8) ∧
     ¬ @IsGromovHyperbolicSpace (upperHalfSpaceSet ℝ)
       (distRatioMetricSpace isOpen_upperHalfSpaceSet

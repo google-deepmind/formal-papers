@@ -53,6 +53,11 @@ This module develops the canonical real quaternion calculus on `ℍ[ℝ]` (`Quat
 * `Quaternion.rotateVec_axisAngleQuat_e2_quarter_pi`,
   `Quaternion.axisAngleQuat_e2_quarter_pi_ne_id`, `Quaternion.rotateVec_arcQuat_e0_e1`: concrete
   nontrivial spatial rotation witnesses on `EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Slawomir Breiter, Krzysztof Langner, *Kustaanheimo-Stiefel transformation with an arbitrary
+  defining vector*, arXiv:1701.02147 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,7 +349,7 @@ theorem rotateVec_cross {q : ℍ[ℝ]} (hq : normSq q = 1) (u v : EuclideanSpace
     rw [mul_coe_eq_smul, smul_mul_assoc, self_mul_star_eq_one hq, Algebra.smul_def, mul_one]; rfl
   have hvec := congrArg vecPart ((ofVec_rotateVec_mul_ofVec_rotateVec hq u v).trans hconj)
   rw [ofVec_mul_ofVec, vecPart_mkVec, vecPart_add, vecPart_ofVec] at hvec
-  have hre0 : (((-⟪u, v⟫ : ℝ) : ℍ[ℝ])).vecPart = 0 := by
+  have hre0 : vecPart ((-⟪u, v⟫ : ℝ) : ℍ[ℝ]) = 0 := by
     ext i; fin_cases i <;> simp [vecPart_def]
   rw [hre0, zero_add] at hvec
   exact hvec.symm

@@ -878,7 +878,7 @@ theorem configProb_not_connected_le {d : V → ℕ} (hV : 2 ≤ Fintype.card V)
             rw [div_le_div_iff₀ hL_pos two_pos]; exact_mod_cast (by omega : 3 * k * 2 ≤ 1 * L)
           have hH := two_mul_log_two_mul_le_binaryEntropy (by positivity) hkx12
           rw [show (1 / 2 : ℝ) ^ k = Real.exp (-((k : ℝ) * Real.log 2)) by
-            rw [one_div, inv_pow, Real.exp_neg, Real.exp_nat_mul, Real.exp_log two_pos],
+            rw [one_div, inv_pow, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos],
             Real.exp_le_exp]
           have hL_mul : (1 / 6 : ℝ) * (L : ℝ) * ((2 * Real.log 2) * (3 * (k : ℝ) / (L : ℝ))) =
               (k : ℝ) * Real.log 2 := by field_simp; ring
@@ -1038,7 +1038,7 @@ theorem edist_le_of_conductance {d : V → ℕ} {C : Configuration d} {ϕ : ℝ}
         (div_lt_iff₀ hlog1ϕ_pos).mp hfl_lt
       calc (L : ℝ) / 2 = Real.exp (Real.log ((L : ℝ) / 2)) := (Real.exp_log (by positivity)).symm
         _ < Real.exp ((R : ℝ) * Real.log (1 + ϕ)) := Real.exp_lt_exp.mpr hmul
-        _ = (1 + ϕ) ^ R := by rw [Real.exp_nat_mul, Real.exp_log (by linarith)]
+        _ = (1 + ϕ) ^ R := by rw [Real.exp_natCast_mul, Real.exp_log (by linarith)]
     linarith [show (2 : ℝ) * (stubVolume d (ball x R) : ℝ) ≤ (L : ℝ) by exact_mod_cast hle]
   have hinter : (ball u R ∩ ball v R).Nonempty := by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
@@ -1316,10 +1316,10 @@ abbrev SplitVertex {V : Type*} (d : V → ℕ) : Type _ := Σ v : V, Fin ((d v -
 
 /-- Stub-count sequence on `SplitVertex d` with values in $\{3, 4, 5\}$. -/
 def splitDegree {V : Type*} (d : V → ℕ) (x : SplitVertex d) : ℕ :=
-  if x.2.1 < (d x.1 - 3) / 3 then 3 else 3 + (d x.1 - 3) % 3
+  if x.2.val < (d x.1 - 3) / 3 then 3 else 3 + (d x.1 - 3) % 3
 
 theorem splitDegree_def {V : Type*} (d : V → ℕ) (x : SplitVertex d) :
-    splitDegree d x = if x.2.1 < (d x.1 - 3) / 3 then 3 else 3 + (d x.1 - 3) % 3 := rfl
+    splitDegree d x = if x.2.val < (d x.1 - 3) / 3 then 3 else 3 + (d x.1 - 3) % 3 := rfl
 
 theorem splitDegree_mem_three_to_five {V : Type*} (d : V → ℕ) (x : SplitVertex d) :
     3 ≤ splitDegree d x ∧ splitDegree d x ≤ 5 := by
@@ -1355,34 +1355,34 @@ def splitStubEquiv {V : Type*} {d : V → ℕ} (hd : ∀ v, 3 ≤ d v) :
   (Equiv.sigmaAssoc (fun v (i : Fin ((d v - 3) / 3 + 1)) ↦ Fin (splitDegree d ⟨v, i⟩))).trans <|
     Equiv.sigmaCongrRight fun v ↦
       let f (p : Σ i : Fin ((d v - 3) / 3 + 1), Fin (splitDegree d ⟨v, i⟩)) : Fin (d v) :=
-        ⟨3 * p.1.1 + p.2.1, by
+        ⟨3 * p.1.val + p.2.val, by
           rcases p with ⟨i, ⟨sv, hs⟩⟩; dsimp only
           rw [splitDegree_def] at hs; dsimp only at hs; split_ifs at hs with hlt
           · have := hd v; omega
-          · have : i.1 = (d v - 3) / 3 := by have := i.isLt; omega
+          · have : i.val = (d v - 3) / 3 := by have := i.isLt; omega
             have := hd v; have := Nat.div_add_mod (d v - 3) 3; omega⟩
       let g (t : Fin (d v)) : Σ i : Fin ((d v - 3) / 3 + 1), Fin (splitDegree d ⟨v, i⟩) :=
-        if hlt : t.1 < 3 * ((d v - 3) / 3) then
-          ⟨⟨t.1 / 3, by omega⟩, ⟨t.1 % 3, by
+        if hlt : t.val < 3 * ((d v - 3) / 3) then
+          ⟨⟨t.val / 3, by omega⟩, ⟨t.val % 3, by
             rw [splitDegree_def]; dsimp only; rw [ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h]
-            exact Nat.mod_lt t.1 (by decide : 0 < 3)⟩⟩
+            exact Nat.mod_lt t.val (by decide : 0 < 3)⟩⟩
         else
-          ⟨⟨(d v - 3) / 3, Nat.lt_succ_self _⟩, ⟨t.1 - 3 * ((d v - 3) / 3), by
+          ⟨⟨(d v - 3) / 3, Nat.lt_succ_self _⟩, ⟨t.val - 3 * ((d v - 3) / 3), by
             rw [splitDegree_def]; dsimp only
             rw [ite_eq_right_iff.mpr fun h ↦ absurd h (lt_irrefl _)]
             have := hd v; have := t.isLt; have := Nat.div_add_mod (d v - 3) 3; omega⟩⟩
       { toFun := f, invFun := g
         left_inv := fun ⟨i, ⟨sv, hs⟩⟩ ↦ by
           dsimp only [f, g]; split_ifs with hcond
-          · have hi : i.1 < (d v - 3) / 3 := by omega
+          · have hi : i.val < (d v - 3) / 3 := by omega
             have hsv : sv < 3 := by
               rw [splitDegree_def] at hs; dsimp only at hs; simpa [hi] using hs
-            have hi_eq : (⟨(3 * i.1 + sv) / 3, by omega⟩ : Fin ((d v - 3) / 3 + 1)) = i :=
+            have hi_eq : (⟨(3 * i.val + sv) / 3, by omega⟩ : Fin ((d v - 3) / 3 + 1)) = i :=
               Fin.ext (by dsimp only; omega)
             exact Sigma.ext hi_eq ((Fin.heq_ext_iff (congrArg (fun j ↦ splitDegree d ⟨v, j⟩)
               hi_eq)).mpr (by dsimp only; omega))
-          · have hia : i.1 = (d v - 3) / 3 := by
-              by_contra hne; have hi : i.1 < (d v - 3) / 3 := by have := i.isLt; omega
+          · have hia : i.val = (d v - 3) / 3 := by
+              by_contra hne; have hi : i.val < (d v - 3) / 3 := by have := i.isLt; omega
               rw [splitDegree_def] at hs; dsimp only at hs
               rw [ite_eq_left_iff.mpr fun h ↦ absurd hi h] at hs; omega
             have hi_eq : (⟨(d v - 3) / 3, Nat.lt_succ_self _⟩ : Fin ((d v - 3) / 3 + 1)) = i :=

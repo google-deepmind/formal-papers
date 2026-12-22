@@ -46,6 +46,11 @@ canonical line graph isomorphisms for paths, cycles, stars, and the exceptional 
   `SimpleGraph.lineGraphCycleGraphTwoIso`, `SimpleGraph.isEmpty_lineGraph_cycleGraph_two_iso`,
   `SimpleGraph.lineGraphStarGraphIso`, `SimpleGraph.lineGraphStarGraphFinIso`,
   `SimpleGraph.lineGraphCycleThreeIsoStarFour`, `SimpleGraph.not_iso_cycleThree_starFour`
+
+## References
+
+* Sevvandi Kandanaarachchi, Cheng Soon Ong, *Graphons of Line Graphs*, arXiv:2409.01656 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ theorem two_mul_card_edgeFinset_lineGraph {V : Type*} [Fintype V] (G : SimpleGra
   have hL : ∑ e : G.edgeSet, G.lineGraph.degree e = 2 * G.lineGraph.edgeFinset.card := by
     convert G.lineGraph.sum_degrees_eq_twice_card_edges
   have hperEdge : ∀ e : G.edgeSet,
-      G.lineGraph.degree e + 2 = ∑ v : V, if v ∈ (e.1 : Sym2 V) then G.degree v else 0 := by
+      G.lineGraph.degree e + 2 = ∑ v : V, if v ∈ (e.val : Sym2 V) then G.degree v else 0 := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
     have hadj : G.Adj u v := he
@@ -134,9 +139,9 @@ theorem two_mul_card_edgeFinset_lineGraph {V : Type*} [Fintype V] (G : SimpleGra
         = ∑ e : G.edgeSet, G.lineGraph.degree e + ∑ _e : G.edgeSet, 2 := by
           rw [← hL, edgeFinset_card, ← Finset.card_univ, Finset.sum_const, smul_eq_mul, mul_comm]
     _ = ∑ e : G.edgeSet, (G.lineGraph.degree e + 2) := (Finset.sum_add_distrib).symm
-    _ = ∑ e : G.edgeSet, ∑ v : V, if v ∈ (e.1 : Sym2 V) then G.degree v else 0 :=
+    _ = ∑ e : G.edgeSet, ∑ v : V, if v ∈ (e.val : Sym2 V) then G.degree v else 0 :=
           Finset.sum_congr rfl fun e _ ↦ hperEdge e
-    _ = ∑ v : V, ∑ e : G.edgeSet, if v ∈ (e.1 : Sym2 V) then G.degree v else 0 := Finset.sum_comm
+    _ = ∑ v : V, ∑ e : G.edgeSet, if v ∈ (e.val : Sym2 V) then G.degree v else 0 := Finset.sum_comm
     _ = ∑ v : V, (G.incidentEdgeSetFinset v).card * G.degree v := by
           refine Finset.sum_congr rfl fun v _ ↦ ?_
           rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
@@ -160,7 +165,7 @@ end QuantitativeLineGraph
 section FamilyIsomorphisms
 
 private def pathEdgeOfFin (n : ℕ) (i : Fin n) : (pathGraph (n + 1)).edgeSet :=
-  ⟨s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩), by simp [pathGraph_adj]⟩
+  ⟨s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩), by simp [pathGraph_adj]⟩
 
 private lemma pathEdgeOfFin_injective (n : ℕ) : Function.Injective (pathEdgeOfFin n) := by
   intro i j hij
@@ -174,8 +179,8 @@ private lemma pathEdgeOfFin_surjective (n : ℕ) : Function.Surjective (pathEdge
   have huv : (pathGraph (n + 1)).Adj u v := he
   rw [pathGraph_adj] at huv
   rcases huv with h | h
-  · exact ⟨⟨u.1, by omega⟩, Subtype.ext (by simp [pathEdgeOfFin, h])⟩
-  · exact ⟨⟨v.1, by omega⟩, Subtype.ext (by simp [pathEdgeOfFin, h, Sym2.eq_swap])⟩
+  · exact ⟨⟨u.val, by omega⟩, Subtype.ext (by simp [pathEdgeOfFin, h])⟩
+  · exact ⟨⟨v.val, by omega⟩, Subtype.ext (by simp [pathEdgeOfFin, h, Sym2.eq_swap])⟩
 
 /-- The canonical isomorphism `(pathGraph (n + 1)).lineGraph ≃g pathGraph n`. -/
 noncomputable def lineGraphPathGraphIso (n : ℕ) :
@@ -191,24 +196,24 @@ noncomputable def lineGraphPathGraphIso (n : ℕ) :
         constructor
         · rintro ⟨hne, w, hw1, hw2⟩
           simp only [pathEdgeOfFin, Sym2.mem_iff, Fin.ext_iff] at hw1 hw2
-          have : i.1 ≠ j.1 := Fin.val_ne_of_ne hne
+          have : i.val ≠ j.val := Fin.val_ne_of_ne hne
           omega
         · rintro (h | h)
-          · exact ⟨Fin.ne_of_val_ne (by omega), ⟨i.1 + 1, by omega⟩,
+          · exact ⟨Fin.ne_of_val_ne (by omega), ⟨i.val + 1, by omega⟩,
               by simp [pathEdgeOfFin], by simp [pathEdgeOfFin, Fin.ext_iff, h]⟩
-          · exact ⟨Fin.ne_of_val_ne (by omega), ⟨j.1 + 1, by omega⟩,
+          · exact ⟨Fin.ne_of_val_ne (by omega), ⟨j.val + 1, by omega⟩,
               by simp [pathEdgeOfFin, Fin.ext_iff, h], by simp [pathEdgeOfFin]⟩ }
 
 @[simp]
 theorem lineGraphPathGraphIso_symm_apply_coe (n : ℕ) (i : Fin n) :
-    ((lineGraphPathGraphIso n).symm i : (pathGraph (n + 1)).edgeSet).1 =
-      s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩) := by
+    ((lineGraphPathGraphIso n).symm i : (pathGraph (n + 1)).edgeSet).val =
+      s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩) := by
   rfl
 
 theorem lineGraphPathGraphIso_apply_mk (n : ℕ) (i : Fin n)
-    (h : (pathGraph (n + 1)).Adj ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩) :
-    lineGraphPathGraphIso n ⟨s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩), h⟩ = i := by
-  have heq : (⟨s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩), h⟩ : (pathGraph (n + 1)).edgeSet) =
+    (h : (pathGraph (n + 1)).Adj ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩) :
+    lineGraphPathGraphIso n ⟨s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩), h⟩ = i := by
+  have heq : (⟨s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩), h⟩ : (pathGraph (n + 1)).edgeSet) =
       (lineGraphPathGraphIso n).symm i :=
     Subtype.ext (lineGraphPathGraphIso_symm_apply_coe n i).symm
   rw [heq, (lineGraphPathGraphIso n).apply_symm_apply]
@@ -270,7 +275,7 @@ noncomputable def lineGraphCycleGraphIso {n : ℕ} (hn : 3 ≤ n) :
 
 @[simp]
 theorem lineGraphCycleGraphIso_symm_apply_coe {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i : Fin n) :
-    ((lineGraphCycleGraphIso hn).symm i : (cycleGraph n).edgeSet).1 = s(i, i + 1) := by
+    ((lineGraphCycleGraphIso hn).symm i : (cycleGraph n).edgeSet).val = s(i, i + 1) := by
   rfl
 
 theorem lineGraphCycleGraphIso_apply_mk {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i : Fin n)
@@ -282,11 +287,11 @@ theorem lineGraphCycleGraphIso_apply_mk {n : ℕ} [NeZero n] (hn : 3 ≤ n) (i :
 
 /-- Degenerate cycle case `n = 0`: `(cycleGraph 0).lineGraph ≃g cycleGraph 0`. -/
 noncomputable def lineGraphCycleGraphZeroIso : (cycleGraph 0).lineGraph ≃g cycleGraph 0 where
-  toFun e := Fin.elim0 (Quot.out e.1).1
+  toFun e := Fin.elim0 (Quot.out e.val).1
   invFun x := Fin.elim0 x
-  left_inv e := Fin.elim0 (Quot.out e.1).1
+  left_inv e := Fin.elim0 (Quot.out e.val).1
   right_inv x := Fin.elim0 x
-  map_rel_iff' := fun {a} ↦ Fin.elim0 (Quot.out a.1).1
+  map_rel_iff' := fun {a} ↦ Fin.elim0 (Quot.out a.val).1
 
 /-- Sharpness for `n = 1`: `(cycleGraph 1).lineGraph` is empty whereas `cycleGraph 1` has `1`
 vertex. -/
@@ -330,7 +335,7 @@ theorem isEmpty_lineGraph_cycleGraph_two_iso :
 
 private def starEdgeOfSubtype {V : Type*} (r : V) (v : {v : V // v ≠ r}) :
     (starGraph r).edgeSet :=
-  ⟨s(r, v.1), starGraph_center_adj v.2.symm⟩
+  ⟨s(r, v.val), starGraph_center_adj v.property.symm⟩
 
 private lemma starEdgeOfSubtype_injective {V : Type*} (r : V) :
     Function.Injective (starEdgeOfSubtype r) := by
@@ -339,7 +344,7 @@ private lemma starEdgeOfSubtype_injective {V : Type*} (r : V) :
   simp only [starEdgeOfSubtype, Sym2.eq_iff] at hval
   rcases hval with ⟨_, h⟩ | ⟨h, _⟩
   · exact Subtype.ext h
-  · exact (v.2 h.symm).elim
+  · exact (v.property h.symm).elim
 
 private lemma starEdgeOfSubtype_surjective {V : Type*} (r : V) :
     Function.Surjective (starEdgeOfSubtype r) := by
@@ -367,20 +372,20 @@ noncomputable def lineGraphStarGraphIso {V : Type*} (r : V) :
 
 @[simp]
 theorem lineGraphStarGraphIso_symm_apply_coe {V : Type*} (r : V) (v : {v : V // v ≠ r}) :
-    ((lineGraphStarGraphIso r).symm v : (starGraph r).edgeSet).1 = s(r, v.1) := by
+    ((lineGraphStarGraphIso r).symm v : (starGraph r).edgeSet).val = s(r, v.val) := by
   rfl
 
 theorem lineGraphStarGraphIso_apply_mk {V : Type*} (r : V) (v : {v : V // v ≠ r})
-    (h : (starGraph r).Adj r v.1) :
-    lineGraphStarGraphIso r ⟨s(r, v.1), h⟩ = v := by
-  have heq : (⟨s(r, v.1), h⟩ : (starGraph r).edgeSet) = (lineGraphStarGraphIso r).symm v :=
+    (h : (starGraph r).Adj r v.val) :
+    lineGraphStarGraphIso r ⟨s(r, v.val), h⟩ = v := by
+  have heq : (⟨s(r, v.val), h⟩ : (starGraph r).edgeSet) = (lineGraphStarGraphIso r).symm v :=
     Subtype.ext (lineGraphStarGraphIso_symm_apply_coe r v).symm
   rw [heq, (lineGraphStarGraphIso r).apply_symm_apply]
 
 private def finPredSubtypeEquiv (n : ℕ) : {v : Fin (n + 1) // v ≠ 0} ≃ Fin n where
-  toFun v := v.1.pred v.2
+  toFun v := v.val.pred v.property
   invFun i := ⟨i.succ, Fin.succ_ne_zero i⟩
-  left_inv v := Subtype.ext (Fin.succ_pred v.1 v.2)
+  left_inv v := Subtype.ext (Fin.succ_pred v.val v.property)
   right_inv i := Fin.pred_succ i
 
 /-- Canonical isomorphism
@@ -391,7 +396,7 @@ noncomputable def lineGraphStarGraphFinIso (n : ℕ) :
 
 @[simp]
 theorem lineGraphStarGraphFinIso_symm_apply_coe (n : ℕ) (i : Fin n) :
-    ((lineGraphStarGraphFinIso n).symm i : (starGraph (0 : Fin (n + 1))).edgeSet).1 =
+    ((lineGraphStarGraphFinIso n).symm i : (starGraph (0 : Fin (n + 1))).edgeSet).val =
       s(0, i.succ) := by
   rfl
 

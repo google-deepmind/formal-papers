@@ -53,6 +53,11 @@ class group $2$-rank stabilization along $\mathbb{Z}_2$-towers:
   class field $H_2$ of $E$ over a Galois base $k_0$.
 * `Iwasawa.exists_compositum_twoHilbert_embedding`: embedding of any everywhere unramified
   abelian $2$-extension of an intermediate field $E_0$ ($k_0 \le E_0 \le E$) into $H_2$.
+
+## References
+
+* Mohamed Mahmoud Chems-Eddin, *The rank of the 2-class group of some fields with large degree*,
+  arXiv:2001.00865 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ private theorem isUnramifiedAtInfinitePlaces_of_ringEquiv
     IsUnramifiedAtInfinitePlaces K₂ M where
   isUnramified w := by
     rw [InfinitePlace.isUnramified_iff]
-    rcases InfinitePlace.isUnramified_iff.mp (h.1 (w.comap (ψ : L →+* M))) with hr | hc
+    rcases InfinitePlace.isUnramified_iff.mp (h.isUnramified (w.comap (ψ : L →+* M))) with hr | hc
     · exact .inl ((InfinitePlace.isReal_comap_iff ψ).mp hr)
     · rw [← InfinitePlace.comap_comp, ← hcomm, InfinitePlace.comap_comp,
         ← InfinitePlace.not_isReal_iff_isComplex] at hc
@@ -87,30 +92,8 @@ private theorem isUnramifiedAt_of_ringEquiv {R₁ R₂ A B : Type*}
     (f : R₁ ≃+* R₂) (ψ : A ≃+* B)
     (hcomm : (algebraMap R₂ B).comp (f : R₁ →+* R₂) = (ψ : A →+* B).comp (algebraMap R₁ A))
     {q : Ideal B} [q.IsPrime] (hA : Algebra.IsUnramifiedAt R₁ (q.comap (ψ : A →+* B))) :
-    Algebra.IsUnramifiedAt R₂ q := by
-  let p := q.comap (ψ : A →+* B)
-  have hcompl := Ideal.map_primeCompl_comap_of_surjective (ψ : A →+* B) ψ.surjective q
-  let eLoc : Localization.AtPrime p ≃+* Localization.AtPrime q :=
-    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime p) (Localization.AtPrime q) ψ hcompl
-  have hcomp := RingHom.FormallyUnramified.comp
-    (RingHom.FormallyUnramified.comp
-      (RingHom.FormallyUnramified.of_surjective (f := (f.symm : R₂ →+* R₁)) f.symm.surjective)
-      (RingHom.formallyUnramified_algebraMap.mpr hA))
-    (RingHom.FormallyUnramified.of_surjective
-      (f := (eLoc : Localization.AtPrime p →+* Localization.AtPrime q)) eLoc.surjective)
-  have heq : (eLoc : Localization.AtPrime p →+* Localization.AtPrime q).comp
-      ((algebraMap R₁ (Localization.AtPrime p)).comp (f.symm : R₂ →+* R₁)) =
-      algebraMap R₂ (Localization.AtPrime q) := by
-    ext r
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom]
-    have h1 := IsLocalization.ringEquivOfRingEquiv_eq (S := Localization.AtPrime p)
-      (Q := Localization.AtPrime q) hcompl (algebraMap R₁ A (f.symm r))
-    have h2 : ψ (algebraMap R₁ A (f.symm r)) = algebraMap R₂ B r := by
-      simpa using (RingHom.congr_fun hcomm (f.symm r)).symm
-    rw [IsScalarTower.algebraMap_apply R₁ A (Localization.AtPrime p), h1, h2,
-      ← IsScalarTower.algebraMap_apply R₂ B (Localization.AtPrime q)]
-  rw [heq] at hcomp
-  exact RingHom.formallyUnramified_algebraMap.mp hcomp
+    Algebra.IsUnramifiedAt R₂ q :=
+  (RingEquiv.isUnramifiedAt_iff_of_eq_comap f ψ hcomm rfl).mp hA
 
 private theorem ringOfIntegers_coe_algebraMap {A B : Type*} [Field A] [Field B] [Algebra A B]
     (y : 𝓞 A) : ((algebraMap (𝓞 A) (𝓞 B) y : 𝓞 B) : B) = algebraMap A B (y : A) := by
@@ -166,18 +149,16 @@ private def galEquivOfRingEquiv {K₁ K₂ L₁ L₂ : Type*}
     (hcomm : (algebraMap K₂ L₂).comp (eK : K₁ →+* K₂) = (eL : L₁ →+* L₂).comp (algebraMap K₁ L₁)) :
     Gal(L₁/K₁) ≃* Gal(L₂/K₂) where
   toFun σ :=
-    { toRingEquiv := eL.symm.trans (σ.toRingEquiv.trans eL)
-      commutes' r := by
-        obtain ⟨r₀, rfl⟩ := eK.surjective r
-        change eL (σ (eL.symm (algebraMap K₂ L₂ (eK r₀)))) = algebraMap K₂ L₂ (eK r₀)
-        have h1 : algebraMap K₂ L₂ (eK r₀) = eL (algebraMap K₁ L₁ r₀) := RingHom.congr_fun hcomm r₀
-        rw [h1, eL.symm_apply_apply, σ.commutes] }
+    AlgEquiv.ofCommutes (eL.symm.trans (σ.toRingEquiv.trans eL)) fun r ↦ by
+      obtain ⟨r₀, rfl⟩ := eK.surjective r
+      change eL (σ (eL.symm (algebraMap K₂ L₂ (eK r₀)))) = algebraMap K₂ L₂ (eK r₀)
+      have h1 : algebraMap K₂ L₂ (eK r₀) = eL (algebraMap K₁ L₁ r₀) := RingHom.congr_fun hcomm r₀
+      rw [h1, eL.symm_apply_apply, σ.commutes]
   invFun τ :=
-    { toRingEquiv := eL.trans (τ.toRingEquiv.trans eL.symm)
-      commutes' r := by
-        change eL.symm (τ (eL (algebraMap K₁ L₁ r))) = algebraMap K₁ L₁ r
-        have h1 : algebraMap K₂ L₂ (eK r) = eL (algebraMap K₁ L₁ r) := RingHom.congr_fun hcomm r
-        rw [← h1, τ.commutes, h1, eL.symm_apply_apply] }
+    AlgEquiv.ofCommutes (eL.trans (τ.toRingEquiv.trans eL.symm)) fun r ↦ by
+      change eL.symm (τ (eL (algebraMap K₁ L₁ r))) = algebraMap K₁ L₁ r
+      have h1 : algebraMap K₂ L₂ (eK r) = eL (algebraMap K₁ L₁ r) := RingHom.congr_fun hcomm r
+      rw [← h1, τ.commutes, h1, eL.symm_apply_apply]
   left_inv σ := by ext x; simp
   right_inv τ := by ext x; simp
   map_mul' _ _ := by ext x; simp
@@ -352,9 +333,9 @@ private theorem hilbertClassField_lift_normal (k₀ E : Type) [Field k₀] [Fiel
   let e_E : E ≃+* E := (ιE.equivFieldRange.trans
     ((σ.restrictNormal ιE.fieldRange).trans ιE.equivFieldRange.symm)).toRingEquiv
   let ψ : hilbertClassField E ≃+* M' :=
-    { toFun := fun y ↦ ⟨eSep (σ (eSep.symm y.1)),
-        ⟨σ (eSep.symm y.1), ⟨eSep.symm y.1, ⟨y.1, y.2, rfl⟩, rfl⟩, rfl⟩⟩
-      invFun := fun z ↦ ⟨eSep (σ.symm (eSep.symm z.1)), by
+    { toFun := fun y ↦ ⟨eSep (σ (eSep.symm y.val)),
+        ⟨σ (eSep.symm y.val), ⟨eSep.symm y.val, ⟨y.val, y.property, rfl⟩, rfl⟩, rfl⟩⟩
+      invFun := fun z ↦ ⟨eSep (σ.symm (eSep.symm z.val)), by
         rcases z with ⟨_, ⟨_, ⟨a, ⟨y, hy, rfl⟩, rfl⟩, rfl⟩⟩
         rw [eSep.symm_apply_apply, σ.symm_apply_apply]
         change (eSep : SeparableClosure k₀ → SeparableClosure E) (eSep.symm y) ∈
@@ -379,7 +360,7 @@ private theorem hilbertClassField_lift_normal (k₀ E : Type) [Field k₀] [Fiel
       separableClosureRingEquiv_algebraMap]
   have hfin_rat : Module.finrank ℚ M' = Module.finrank ℚ (hilbertClassField E) :=
     ({ __ := ψ, map_smul' := fun q y ↦ Subtype.ext <| by
-        change eSep (σ (eSep.symm (q • y.1))) = q • eSep (σ (eSep.symm y.1))
+        change eSep (σ (eSep.symm (q • y.val))) = q • eSep (σ (eSep.symm y.val))
         rw [Rat.smul_def, Rat.smul_def, map_mul, map_mul, map_mul,
           map_ratCast, map_ratCast, map_ratCast] } : hilbertClassField E ≃ₗ[ℚ] M').finrank_eq.symm
   have _ : FiniteDimensional ℚ M' := Module.finite_of_finrank_pos (hfin_rat ▸ Module.finrank_pos)
@@ -403,18 +384,19 @@ private def hilbertLift (k₀ E : Type) [Field k₀] [Field E] [NumberField E]
 
 private def hilbertLiftEquiv (k₀ E : Type) [Field k₀] [Field E] [NumberField k₀] [NumberField E]
     [Algebra k₀ E] (ιE : E →ₐ[k₀] SeparableClosure k₀) :
-    (hilbertLift k₀ E ιE : Type) ≃ₐ[k₀] hilbertClassField E where
-  toFun x := ⟨separableClosureAlgEquiv k₀ E ιE x.1, by
-    rcases x with ⟨_, y, hy, rfl⟩
-    change (separableClosureAlgEquiv k₀ E ιE : SeparableClosure k₀ → SeparableClosure E)
-      ((separableClosureAlgEquiv k₀ E ιE).symm y) ∈ hilbertClassField E
-    rwa [AlgEquiv.apply_symm_apply]⟩
-  invFun y := ⟨(separableClosureAlgEquiv k₀ E ιE).symm y.1, y.1, y.2, rfl⟩
-  left_inv _ := Subtype.ext (AlgEquiv.symm_apply_apply _ _)
-  right_inv _ := Subtype.ext (AlgEquiv.apply_symm_apply _ _)
-  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
-  map_add' _ _ := Subtype.ext (map_add _ _ _)
-  commutes' r := Subtype.ext (AlgEquiv.commutes _ r)
+    (hilbertLift k₀ E ιE : Type) ≃ₐ[k₀] hilbertClassField E :=
+  AlgEquiv.ofCommutes
+    { toFun := fun x ↦ ⟨separableClosureAlgEquiv k₀ E ιE x.val, by
+        rcases x with ⟨_, y, hy, rfl⟩
+        change (separableClosureAlgEquiv k₀ E ιE : SeparableClosure k₀ → SeparableClosure E)
+          ((separableClosureAlgEquiv k₀ E ιE).symm y) ∈ hilbertClassField E
+        rwa [AlgEquiv.apply_symm_apply]⟩
+      invFun := fun y ↦ ⟨(separableClosureAlgEquiv k₀ E ιE).symm y.val, y.val, y.property, rfl⟩
+      left_inv := fun _ ↦ Subtype.ext (AlgEquiv.symm_apply_apply _ _)
+      right_inv := fun _ ↦ Subtype.ext (AlgEquiv.apply_symm_apply _ _)
+      map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
+      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
+    fun r ↦ Subtype.ext (AlgEquiv.commutes _ r)
 
 private def oddSubgroupOfNormal {G H : Type*} [Group G] [Group H] (N : Subgroup G)
     (e : N ≃* H) (hcomm : ∀ a b : H, a * b = b * a) : Subgroup G where
@@ -442,7 +424,7 @@ private theorem twoHilbert_univ_step {k₀ E : Type} [Field k₀] [Field E] [Num
     (H₂ : IntermediateField k₀ (hilbertLift k₀ E ιE))
     (hH₂_eq : H₂ = IntermediateField.fixedField O)
     [Algebra E H₂]
-    (hι_H₂ : ∀ x : E, (algebraMap E H₂ x : hilbertLift k₀ E ιE).1 = ιE x)
+    (hι_H₂ : ∀ x : E, (algebraMap E H₂ x : hilbertLift k₀ E ιE).val = ιE x)
     (hO_iff : ∀ σ, σ ∈ O ↔
       σ ∈ (ιE.codRestrict (hilbertLift k₀ E ιE).toSubalgebra fun x ↦
         hE_le ⟨x, rfl⟩).fieldRange.fixingSubgroup ∧ Odd (orderOf σ))
@@ -473,13 +455,13 @@ private theorem twoHilbert_univ_step {k₀ E : Type} [Field k₀] [Field E] [Num
     intro σ hσ
     obtain ⟨hσN, hσOdd⟩ := (hO_iff σ).mp hσ
     let τ : Gal(hilbertClassField E/E) :=
-      { toRingEquiv := eH.toRingEquiv.symm.trans (σ.toRingEquiv.trans eH.toRingEquiv)
-        commutes' := fun x ↦ by
+      AlgEquiv.ofCommutes (eH.toRingEquiv.symm.trans (σ.toRingEquiv.trans eH.toRingEquiv)) fun x ↦
+        by
           have hfix : σ ⟨ιE x, hE_le ⟨x, rfl⟩⟩ = ⟨ιE x, hE_le ⟨x, rfl⟩⟩ :=
             hσN ⟨⟨ιE x, hE_le ⟨x, rfl⟩⟩, x, rfl⟩
           change eH (σ (eH.symm (algebraMap E (hilbertClassField E) x))) =
             algebraMap E (hilbertClassField E) x
-          rw [heH_x x, hfix, ← heH_x x, eH.apply_symm_apply] }
+          rw [heH_x x, hfix, ← heH_x x, eH.apply_symm_apply]
     have hτ_iter : ∀ (t : ℕ) (z : H_sc), (τ ^ t) (eH z) = eH ((σ ^ t) z) := fun t z ↦ by
       induction t with
       | zero => simp
@@ -528,12 +510,12 @@ private noncomputable def fixingSubgroupQuotientEquiv {k₀ H_sc : Type} [Field 
   let resH₂ : Gal(H_sc/k₀) →* Gal(H₂/k₀) := AlgEquiv.restrictNormalHom H₂
   let N := E_in_H.fixingSubgroup
   let φ_N : N →* E_in_H₂.fixingSubgroup :=
-    { toFun := fun σ ↦ ⟨resH₂ σ.1, by
+    { toFun := fun σ ↦ ⟨resH₂ σ.val, by
         rintro ⟨x, ⟨y, hy⟩, rfl⟩
         apply Subtype.ext
-        have hcomm := AlgEquiv.restrictNormal_commutes σ.1 H₂
+        have hcomm := AlgEquiv.restrictNormal_commutes σ.val H₂
           (IntermediateField.inclusion hE_le ⟨y, hy⟩)
-        exact hcomm.trans (σ.2 ⟨y, hy⟩)⟩
+        exact hcomm.trans (σ.property ⟨y, hy⟩)⟩
       map_one' := Subtype.ext (map_one _)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _) }
   have hφN_surj : Function.Surjective φ_N := by
@@ -647,7 +629,7 @@ private theorem twoHilbert_quotient_step (k₀ E H_sc H_hilb : Type) [Field k₀
       rwa [← Subgroup.orderOf_coe (H := N) ⟨σ, hσN⟩]
     · intro hτ
       rw [mem_oddOrderSubgroup_iff] at hτ
-      refine ⟨e_N_full.symm τ, ⟨(e_N_full.symm τ).2, ?_⟩, e_N_full.apply_symm_apply τ⟩
+      refine ⟨e_N_full.symm τ, ⟨(e_N_full.symm τ).property, ?_⟩, e_N_full.apply_symm_apply τ⟩
       change Odd (orderOf ((e_N_full.symm τ : N) : Gal(H_sc/k₀)))
       rwa [Subgroup.orderOf_coe, MulEquiv.orderOf_eq]
   let O_cl := oddOrderSubgroup (ClassGroup (𝓞 E)) mul_comm
@@ -870,7 +852,7 @@ private theorem compositum_of_intermediateFields {E₀ Ω : Type} [Field E₀] [
         (le_sup_left : F_in_C ≤ F_in_C ⊔ E_in_C) ⟨⟨y, hy⟩, rfl⟩, rfl⟩)
       (fun y hy ↦ ⟨⟨y, (le_sup_right : E' ≤ C) hy⟩,
         (le_sup_right : E_in_C ≤ F_in_C ⊔ E_in_C) ⟨⟨y, hy⟩, rfl⟩, rfl⟩)
-    obtain ⟨y, hy, hyx⟩ := hle x.2
+    obtain ⟨y, hy, hyx⟩ := hle x.property
     exact Subtype.ext hyx ▸ hy
   let φ_F_C : F' ≃ₐ[E₀] F_in_C :=
     (IntermediateField.inclusion (le_sup_left : F' ≤ C)).equivFieldRange
@@ -934,7 +916,7 @@ private theorem compositum_of_intermediateFields {E₀ Ω : Type} [Field E₀] [
       change algebraMap (𝓞 F_in_C) (𝓞 C) ((ρ σ) • x - x) ∈ w.asIdeal
       rw [map_sub, show algebraMap (𝓞 F_in_C) (𝓞 C) ((ρ σ) • x) =
         σ • (algebraMap (𝓞 F_in_C) (𝓞 C) x) from
-        Subtype.ext (AlgEquiv.restrictNormal_commutes (σ.restrictScalars E₀) F_in_C x.1)]
+        Subtype.ext (AlgEquiv.restrictNormal_commutes (σ.restrictScalars E₀) F_in_C x.val)]
       exact (Ideal.mem_inertia.mp hσ) (algebraMap (𝓞 F_in_C) (𝓞 C) x)
     rwa [hI_bot, Subgroup.mem_bot] at hmem_I
   have hC_inf : IsUnramifiedAtInfinitePlaces E' C := ⟨fun w ↦ by
@@ -953,7 +935,7 @@ private theorem compositum_of_intermediateFields {E₀ Ω : Type} [Field E₀] [
         rw [ComplexEmbedding.isReal_iff]; ext r
         exact hφ_E ⟨algebraMap E₀ C r, ⟨algebraMap E₀ E' r, rfl⟩⟩
       have hφ_F : ∀ x : F_in_C, star (φ (x : C)) = φ (x : C) := by
-        have h1 := hF_in_C_inf.1 (InfinitePlace.mk (φ.comp (algebraMap F_in_C C)))
+        have h1 := hF_in_C_inf.isUnramified (InfinitePlace.mk (φ.comp (algebraMap F_in_C C)))
         rw [InfinitePlace.isUnramified_iff] at h1
         have hwF : (InfinitePlace.mk (φ.comp (algebraMap F_in_C C))).IsReal :=
           h1.resolve_right (InfinitePlace.not_isComplex_iff_isReal.mpr (by
@@ -1143,10 +1125,10 @@ private theorem exists_typeZero_tower (k₀ E H₂ : Type*) [Field k₀] [Field 
         rw [h1, e_E.symm_apply_apply]
         exact E₀.algebraMap_mem r₀ }
   let e_E₀ : E₀ ≃+* E₀' :=
-    { toFun := fun x ↦ ⟨e_E x.1, by change e_E.symm (e_E x.1) ∈ E₀; simp⟩
-      invFun := fun y ↦ ⟨e_E.symm y.1, y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e_E.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e_E.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨e_E x.val, by change e_E.symm (e_E x.val) ∈ E₀; simp⟩
+      invFun := fun y ↦ ⟨e_E.symm y.val, y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e_E.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e_E.apply_symm_apply y.val)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul e_E _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add e_E _ _) }
   exact ⟨k₀', E', H₂', inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,

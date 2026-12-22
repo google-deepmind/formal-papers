@@ -33,6 +33,11 @@ random variables on sup-norm space `ι → ℝ`.
 - S. I. Resnick, *Extreme Values, Regular Variation and Point Processes*, Springer, 1987, Ch. 5.
 - P. Embrechts, C. Klüppelberg, T. Mikosch, *Modelling Extremal Events*, Springer, 1997,
   Appendix A3.3 (Lemma A3.26).
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -924,7 +929,7 @@ theorem tendsto_prob_norm_linear_iid_div {Ω ι κ : Type*} [MeasurableSpace Ω]
     exists_measurable_iid_rv_ae_eq h_indep h_ident h_rv h_pos h_neg
   have h_lim := tendsto_integral_linear_iid_div_measurable h_meas' h_indep' h_ident' hα hp h_rv'
     h_pos' h_neg' hA one_pos (1 : C(Metric.sphere (0 : ι → ℝ) 1, ℝ))
-  simp only [Real.one_rpow, one_mul, ContinuousMap.coe_one, Pi.one_apply, mul_one,
+  simp only [Real.one_rpow, one_mul, FunLike.coe_one, Pi.one_apply, mul_one,
     add_sub_cancel] at h_lim
   refine h_lim.congr fun t ↦ ?_
   have hZ_ae : (fun ω ↦ ‖fun i ↦ ∑ u : κ, A i u * ξ u ω‖) =ᵐ[P]
@@ -1022,15 +1027,15 @@ theorem tendsto_prob_linear_sum_iid_div {Ω κ : Type*} [MeasurableSpace Ω] [Fi
     have h_norm := tendsto_prob_norm_linear_iid_div h_indep h_ident hα hp h_rv h_pos h_neg A hA
     have h_prod := h_coord.mul h_norm
     have h_lim_eq : (1 : ℝ) ^ (-α) *
-        (∫ θ : Metric.sphere (0 : Fin 1 → ℝ) 1, (max (θ.1 0) 0) ^ α
+        (∫ θ : Metric.sphere (0 : Fin 1 → ℝ) 1, (max (θ.val 0) 0) ^ α
           ∂(linearSpectralMeasure A α p)) * (∑ u : κ, ‖fun _ : Fin 1 ↦ ψ u‖ ^ α) =
         ∑ u : κ, (p * (max (ψ u) 0) ^ α + (1 - p) * (max (-ψ u) 0) ^ α) := by
       rw [Real.one_rpow, one_mul, integral_linearSpectralMeasure hA α hp]
       have hW_pos : 0 < ∑ u : κ, ‖fun _ : Fin 1 ↦ ψ u‖ ^ α :=
         linearSpectralMeasure_total_pos hA α
       let S_int : ℝ := ∑ u : κ, ‖fun _ : Fin 1 ↦ ψ u‖ ^ α *
-        (p * (max ((unitSphereProj (Fin 1) (fun _ ↦ ψ u)).1 0) 0) ^ α +
-          (1 - p) * (max ((unitSphereProj (Fin 1) (-fun _ ↦ ψ u)).1 0) 0) ^ α)
+        (p * (max ((unitSphereProj (Fin 1) (fun _ ↦ ψ u)).val 0) 0) ^ α +
+          (1 - p) * (max ((unitSphereProj (Fin 1) (-fun _ ↦ ψ u)).val 0) 0) ^ α)
       change (∑ u : κ, ‖fun _ : Fin 1 ↦ ψ u‖ ^ α)⁻¹ * S_int *
         (∑ u : κ, ‖fun _ : Fin 1 ↦ ψ u‖ ^ α) =
         ∑ u : κ, (p * (max (ψ u) 0) ^ α + (1 - p) * (max (-ψ u) 0) ^ α)
@@ -1038,7 +1043,7 @@ theorem tendsto_prob_linear_sum_iid_div {Ω κ : Type*} [MeasurableSpace Ω] [Fi
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       have h_norm_u : ‖fun _ : Fin 1 ↦ ψ u‖ = |ψ u| := by simp [Real.norm_eq_abs]
       have h_proj : ∀ a : ℝ, a ≠ 0 →
-          (unitSphereProj (Fin 1) (fun _ ↦ a)).1 0 = if 0 < a then 1 else -1 := fun a ha ↦ by
+          (unitSphereProj (Fin 1) (fun _ ↦ a)).val 0 = if 0 < a then 1 else -1 := fun a ha ↦ by
         have hne : (fun _ : Fin 1 ↦ a) ≠ 0 := fun h0 ↦ ha (congrFun h0 0)
         rw [unitSphereProj_of_ne_zero hne, Pi.smul_apply, smul_eq_mul,
           show ‖fun _ : Fin 1 ↦ a‖ = |a| by simp [Real.norm_eq_abs]]

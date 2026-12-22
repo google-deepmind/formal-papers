@@ -42,6 +42,11 @@ Specifically:
   layers and the Kruskal–Katona integer equality characterization.
 - `Finset.exists_lovasz_attainment_witness_fin_four`, `Finset.exists_lovasz_sharpness_witness`:
   positive attainment and hypothesis-sharpness witnesses.
+
+## References
+
+* Stijn Cambie, Jaehoon Kim, Hong Liu, Tuan Tran, *A proof of Frankl's conjecture on cross-union
+  families*, arXiv:2202.10365 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,12 +389,12 @@ private lemma exists_fin_rep_of_sized {α : Type*} [DecidableEq α] {r : ℕ}
   let U : Finset α := ℱ.sup id
   have hsubU : ∀ ⦃A : Finset α⦄, A ∈ ℱ → A ⊆ U := fun A hA ↦ le_sup (f := id) hA
   let e : {x // x ∈ U} ≃ Fin #U := Fintype.equivFinOfCardEq (Fintype.card_coe U)
-  let emb : Fin #U ↪ α := ⟨fun i ↦ (e.symm i).1, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
+  let emb : Fin #U ↪ α := ⟨fun i ↦ (e.symm i).val, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
   let toFin (S : Finset α) : Finset (Fin #U) := univ.filter fun i : Fin #U ↦ emb i ∈ S
   have hmap_toFin {S : Finset α} (hSU : S ⊆ U) : (toFin S).map emb = S := by
     ext a; rw [mem_map]
     refine ⟨fun ⟨i, hi, heq⟩ ↦ heq ▸ (mem_filter.mp hi).2, fun ha ↦ ?_⟩
-    have hemb : emb (e ⟨a, hSU ha⟩) = a := by change (e.symm (e ⟨a, hSU ha⟩)).1 = a; simp
+    have hemb : emb (e ⟨a, hSU ha⟩) = a := by change (e.symm (e ⟨a, hSU ha⟩)).val = a; simp
     exact ⟨e ⟨a, hSU ha⟩, mem_filter.mpr ⟨mem_univ _, hemb.symm ▸ ha⟩, hemb⟩
   have htoFin_inj : Set.InjOn toFin (ℱ : Set (Finset α)) := fun A hA B hB hab ↦ by
     rw [← hmap_toFin (hsubU (mem_coe.mp hA)), ← hmap_toFin (hsubU (mem_coe.mp hB)), hab]
@@ -407,7 +412,7 @@ private lemma exists_fin_rep_of_sized {α : Type*} [DecidableEq α] {r : ℕ}
         exact ⟨A, hA, emb i, (mem_filter.mp hi).2, by rw [map_erase, hmap_toFin (hsubU hA)]⟩
       · rintro ⟨A, hA, a, haA, rfl⟩
         have haU : a ∈ U := hsubU hA haA
-        have hemb : emb (e ⟨a, haU⟩) = a := by change (e.symm (e ⟨a, haU⟩)).1 = a; simp
+        have hemb : emb (e ⟨a, haU⟩) = a := by change (e.symm (e ⟨a, haU⟩)).val = a; simp
         have hi : e ⟨a, haU⟩ ∈ toFin A := mem_filter.mpr ⟨mem_univ _, hemb.symm ▸ haA⟩
         exact ⟨(toFin A).erase (e ⟨a, haU⟩), erase_mem_shadow (mem_image_of_mem toFin hA) hi,
           by rw [map_erase, hmap_toFin (hsubU hA), hemb]⟩

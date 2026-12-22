@@ -39,6 +39,12 @@ uniform power-of-two cluster trees:
   `Matrix.ClusterTree.levelEquiv`, `Matrix.ClusterTree.rootEquiv`,
   `Matrix.ClusterTree.nodeSubmatrix_submatrix_childrenEquiv`.
 - `Matrix.uniformClusterTree`, `Matrix.uniformClusterTree_nodes_card`.
+
+## References
+
+* Chao Chen, Per-Gunnar Martinsson, *Solving Linear Systems on a GPU with Hierarchically
+  Off-Diagonal Low-Rank Approximations*, arXiv:2208.06290 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

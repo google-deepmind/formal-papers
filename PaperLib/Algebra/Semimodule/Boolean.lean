@@ -6,8 +6,6 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
 
-import Mathlib.Basic.NNReal.Basic
-
 /-!
 # The Boolean Semifield, Golan's Theorem, and Zero-Sum-Free Semirings
 
@@ -45,6 +43,11 @@ the characterization of universally zero-sum-free semirings.
   `CommSemiring.universally_isZeroSumFree_tfae`: Borger's $\mathbb{B}$-tensor vanishing
   criterion and the equivalence of universal zero-sum-freeness,
   $\mathbb{Z} \otimes_{\mathbb{N}} R = 0$, and $\exists r \in R,\, r + 1 = r$.
+
+## References
+
+* Ayush Kumar Tewari, *Fundamental Theorem of Projective Geometry over Semirings*,
+  arXiv:2108.01918 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,17 +171,9 @@ instance (priority := 100) CanonicallyOrderedAdd.toIsZeroSumFree {M : Type*}
 
 instance : IsZeroSumFree ℕ := inferInstance
 
-instance : IsZeroSumFree ℚ≥0 where
-  eq_zero_of_add_eq_zero_left {a b} hab := Subtype.ext <|
-    ((add_eq_zero_iff_of_nonneg a.2 b.2).mp (congrArg Subtype.val hab)).1
-  eq_zero_of_add_eq_zero_right {a b} hab := Subtype.ext <|
-    ((add_eq_zero_iff_of_nonneg a.2 b.2).mp (congrArg Subtype.val hab)).2
+instance : IsZeroSumFree ℚ≥0 := inferInstance
 
-instance : IsZeroSumFree ℝ≥0 where
-  eq_zero_of_add_eq_zero_left {a b} hab := Subtype.ext <|
-    ((add_eq_zero_iff_of_nonneg a.2 b.2).mp (congrArg Subtype.val hab)).1
-  eq_zero_of_add_eq_zero_right {a b} hab := Subtype.ext <|
-    ((add_eq_zero_iff_of_nonneg a.2 b.2).mp (congrArg Subtype.val hab)).2
+instance : IsZeroSumFree ℝ≥0 := inferInstance
 
 instance {M N : Type*} [AddZeroClass M] [AddZeroClass N]
     [IsZeroSumFree M] [IsZeroSumFree N] : IsZeroSumFree (M × N) where
@@ -698,7 +693,7 @@ noncomputable def intTensorAddEquivGrothendieck (M : Type*) [AddCommMonoid M] :
       induction x using AddLocalization.ind with
       | H p =>
         have hmk : AddLocalization.mk p.1 p.2 =
-            Algebra.GrothendieckAddGroup.of p.1 - Algebra.GrothendieckAddGroup.of p.2.1 := by
+            Algebra.GrothendieckAddGroup.of p.1 - Algebra.GrothendieckAddGroup.of p.2.val := by
           rw [AddLocalization.mk_eq_addMonoidOf_mk']
           exact ((AddLocalization.addMonoidOf ⊤).mk'_eq_iff_eq_add).mpr (sub_add_cancel _ _).symm
         rw [hmk, map_sub, hinv_of, hinv_of, map_sub]
@@ -805,7 +800,7 @@ noncomputable def intTensorEquivAddSubgroupClosure {M G : Type*} [AddCommMonoid 
       fun x ↦ (intLift_range_eq_closure f).le ⟨x, rfl⟩)
     ⟨fun _ _ h ↦ intLift_injective_of_injective hf (congrArg Subtype.val h),
      fun y ↦ by
-       obtain ⟨x, hx⟩ := (intLift_range_eq_closure f).ge y.2
+       obtain ⟨x, hx⟩ := (intLift_range_eq_closure f).ge y.property
        exact ⟨x, Subtype.ext hx⟩⟩
 
 /-- An additive commutative monoid `M` satisfies $\mathbb{Z} \otimes_{\mathbb{N}} M = 0$ if and

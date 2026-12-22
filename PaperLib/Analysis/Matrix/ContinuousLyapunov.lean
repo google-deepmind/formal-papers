@@ -58,6 +58,11 @@ bridging directly to `Matrix.sylvesterMap` and `Matrix.kroneckerSum` from
   `Matrix.fderiv_lyapunovSolve_comp_apply`, `Matrix.fderiv_lyapunovSolve_skew_of_eventually`,
   `Matrix.fderiv_lyapunovSolve_skew`, `Matrix.fderiv_lyapunovSolve_isSymm_of_eventually`,
   `Matrix.fderiv_lyapunovSolve_isSymm`.
+
+## References
+
+* M. A. Hamadi, K. Jbilou, A. Ratnani, *A model reduction method for large-scale linear
+  multidimensional dynamical systems*, arXiv:2305.09361 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -73,11 +78,11 @@ variable {R m : Type*} [CommSemiring R] [Fintype m]
 /-- The symmetric continuous Lyapunov linear operator `X ↦ S * X + X * S` on `Matrix m m R`
 over any commutative semiring `R`. -/
 def lyapunovMap (S : Matrix m m R) : Matrix m m R →ₗ[R] Matrix m m R :=
-  mulLeftLinearMap R m S + mulRightLinearMap R m S
+  mulLeftLinearMap m R S + mulRightLinearMap m R S
 
 /-- Definitional expansion of `Matrix.lyapunovMap`. -/
 theorem lyapunovMap_def (S : Matrix m m R) :
-    lyapunovMap S = mulLeftLinearMap R m S + mulRightLinearMap R m S := by rfl
+    lyapunovMap S = mulLeftLinearMap m R S + mulRightLinearMap m R S := by rfl
 
 /-- Applying `Matrix.lyapunovMap S` to `X` yields `S * X + X * S`. -/
 @[simp, grind =]

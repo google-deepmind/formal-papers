@@ -77,6 +77,8 @@ multimodal propositional Kripke semantics, proved unconditionally under standard
 - W. Hodges, *A Shorter Model Theory*, Cambridge University Press, 1997, ISBN 0-521-58713-1.
 - K. Tent and M. Ziegler, *A Course in Model Theory*, Lecture Notes in Logic, Cambridge
   University Press, 2012, doi:10.1017/cbo9781139015417.
+* Zalán Molnár, *Ultrafilter extensions of bounded graphs are elementary*, arXiv:2405.17101
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -1092,7 +1094,7 @@ theorem IsKripkeModallySaturated.of_isLambdaSaturated_aleph0 {R : I → SetRel W
   intro i w Δ hfin
   rw [MultiModal.Formula.kripkeFinitelySatisfiableIn_iff] at hfin
   let a : PUnit.{w + 1} → W := fun _ ↦ w
-  have ha : Cardinal.mk PUnit.{w + 1} < ℵ₀ := Cardinal.lt_aleph0_of_finite _
+  have ha : Cardinal.mk PUnit.{w + 1} < ℵ₀ := mk_lt_aleph0 _
   let p :
       Set ((FirstOrder.Language.multiKripkeLanguage I P).Formula (PUnit.{w + 1} ⊕ Unit)) :=
     {θ | ∃ s : Finset (MultiModal.Formula I P), (s : Set (MultiModal.Formula I P)) ⊆ Δ ∧
@@ -1169,16 +1171,16 @@ theorem IsKripkeModallySaturated.induce {R : I → SetRel W W} {V : P → Set W}
   intro i u Δ hfin
   rw [MultiModal.Formula.kripkeFinitelySatisfiableIn_iff] at hfin
   have hfin_amb :
-      MultiModal.Formula.KripkeFinitelySatisfiableIn R V {v | (u.1, v) ∈ R i} Δ := by
+      MultiModal.Formula.KripkeFinitelySatisfiableIn R V {v | (u.val, v) ∈ R i} Δ := by
     rw [MultiModal.Formula.kripkeFinitelySatisfiableIn_iff]
     intro s hs
     obtain ⟨v, huv, hsat⟩ := MultiModal.Formula.kripkeSatisfiableIn_iff.mp (hfin s hs)
     rw [Set.mem_ofPred_eq, mem_induceRel_iff] at huv
     rw [MultiModal.Formula.kripkeSatisfiableIn_iff]
-    exact ⟨v.1, huv, fun φ hφ ↦ (hU.satisfies_induceRel_iff V v φ).mp (hsat φ hφ)⟩
+    exact ⟨v.val, huv, fun φ hφ ↦ (hU.satisfies_induceRel_iff V v φ).mp (hsat φ hφ)⟩
   obtain ⟨v, hv, hsat⟩ := MultiModal.Formula.kripkeSatisfiableIn_iff.mp
-    ((isKripkeModallySaturated_iff.mp h) i u.1 Δ hfin_amb)
-  have hvU : v ∈ U := (isKripkeUpwardClosed_iff.mp hU) i u.2 hv
+    ((isKripkeModallySaturated_iff.mp h) i u.val Δ hfin_amb)
+  have hvU : v ∈ U := (isKripkeUpwardClosed_iff.mp hU) i u.property hv
   rw [MultiModal.Formula.kripkeSatisfiableIn_iff]
   exact ⟨⟨v, hvU⟩, mem_induceRel_iff.mpr hv,
     fun φ hφ ↦ (hU.satisfies_induceRel_iff V ⟨v, hvU⟩ φ).mpr (hsat φ hφ)⟩

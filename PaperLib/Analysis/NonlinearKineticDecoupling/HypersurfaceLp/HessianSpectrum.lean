@@ -118,23 +118,23 @@ private lemma symmetric_diagonalize_core {m : ℕ} {H : Matrix (Fin m) (Fin m) �
   let σ : Fin m ≃ Fin m :=
     e_cast.trans (finSumFinEquiv.symm.trans
       ((Equiv.sumCongr e_pos e_neg).trans (Equiv.sumCompl (· ∈ P_pos))))
-  have hσ_pos_iff : ∀ i : Fin m, 0 < lam (σ i) ↔ i.1 < s := fun i ↦ by
-    have hmem : σ i ∈ P_pos ↔ i.1 < s := by
+  have hσ_pos_iff : ∀ i : Fin m, 0 < lam (σ i) ↔ i.val < s := fun i ↦ by
+    have hmem : σ i ∈ P_pos ↔ i.val < s := by
       dsimp [σ, e_cast]
-      by_cases hlt : i.1 < s
+      by_cases hlt : i.val < s
       · have hsum : finSumFinEquiv.symm (finCongr (by omega : m = s + (m - s)) i) =
-            Sum.inl ⟨i.1, hlt⟩ := by
+            Sum.inl ⟨i.val, hlt⟩ := by
           apply finSumFinEquiv.injective
           ext; simp [finSumFinEquiv_apply_left]
         rw [hsum]
-        simp [hlt, (e_pos ⟨i.1, hlt⟩).2]
-      · have hge : s ≤ i.1 := Nat.le_of_not_lt hlt
+        simp [hlt, (e_pos ⟨i.val, hlt⟩).property]
+      · have hge : s ≤ i.val := Nat.le_of_not_lt hlt
         have hsum : finSumFinEquiv.symm (finCongr (by omega : m = s + (m - s)) i) =
-            Sum.inr ⟨i.1 - s, by omega⟩ := by
+            Sum.inr ⟨i.val - s, by omega⟩ := by
           apply finSumFinEquiv.injective
           ext; simp [finSumFinEquiv_apply_right]; omega
         rw [hsum]
-        simp [hlt, (e_neg ⟨i.1 - s, by omega⟩).2]
+        simp [hlt, (e_neg ⟨i.val - s, by omega⟩).property]
     simpa [P_pos] using hmem
   have hlam_ne : ∀ k : Fin m, lam k ≠ 0 := fun k hk ↦ by
     have h1 : lamMin ≤ |lam k| := (hspec k).1
@@ -191,13 +191,13 @@ private lemma symmetric_diagonalize_core {m : ℕ} {H : Matrix (Fin m) (Fin m) �
     have hterm : ∀ i : Fin m,
         ⟪((Real.sqrt |lam (σ i)|)⁻¹ * u i) • w (σ i),
             ∑ j : Fin m, ((Real.sqrt |lam (σ j)|)⁻¹ * v j * lam (σ j)) • w (σ j)⟫ =
-          (if i.1 < s then (1 : ℝ) else -1) * u i * v i := fun i ↦ by
+          (if i.val < s then (1 : ℝ) else -1) * u i * v i := fun i ↦ by
       rw [inner_sum, Finset.sum_eq_single i]
       · rw [inner_smul_left, inner_smul_right, w.inner_eq_one, RCLike.conj_to_real, mul_one]
         have hsq : (Real.sqrt |lam (σ i)|)⁻¹ * (Real.sqrt |lam (σ i)|)⁻¹ = |lam (σ i)|⁻¹ := by
           rw [← mul_inv, Real.mul_self_sqrt (abs_nonneg _)]
-        have hsign : |lam (σ i)|⁻¹ * lam (σ i) = if i.1 < s then (1 : ℝ) else -1 := by
-          by_cases hlt : i.1 < s
+        have hsign : |lam (σ i)|⁻¹ * lam (σ i) = if i.val < s then (1 : ℝ) else -1 := by
+          by_cases hlt : i.val < s
           · have hpos : 0 < lam (σ i) := (hσ_pos_iff i).mpr hlt
             rw [abs_of_pos hpos, inv_mul_cancel₀ hpos.ne']
             simp [hlt]
@@ -209,7 +209,7 @@ private lemma symmetric_diagonalize_core {m : ℕ} {H : Matrix (Fin m) (Fin m) �
             = (Real.sqrt |lam (σ i)|)⁻¹ * (Real.sqrt |lam (σ i)|)⁻¹ * lam (σ i) * u i * v i := by
               ring
           _ = |lam (σ i)|⁻¹ * lam (σ i) * u i * v i := by rw [hsq]
-          _ = (if i.1 < s then (1 : ℝ) else -1) * u i * v i := by rw [hsign]
+          _ = (if i.val < s then (1 : ℝ) else -1) * u i * v i := by rw [hsign]
       · intro j _ hji
         have hne : σ i ≠ σ j := fun h ↦ hji (σ.injective h).symm
         rw [inner_smul_left, inner_smul_right, w.inner_eq_zero hne, mul_zero, mul_zero]
@@ -393,59 +393,61 @@ theorem perturbed_involution_diagonalize {m s : ℕ} (hs : s ≤ m)
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [inner_smul_right, real_inner_comm]; ring
   let V_pos : Submodule ℝ (EuclideanSpace ℝ (Fin m)) :=
-    Submodule.span ℝ (Set.range fun i : {i : Fin m // i.1 < s} ↦ EuclideanSpace.single i.1 (1 : ℝ))
+    Submodule.span ℝ (Set.range fun i : {i : Fin m // i.val < s} ↦ EuclideanSpace.single i.val
+        (1 : ℝ))
   let V_neg : Submodule ℝ (EuclideanSpace ℝ (Fin m)) :=
-    Submodule.span ℝ (Set.range fun i : {i : Fin m // s ≤ i.1} ↦ EuclideanSpace.single i.1 (1 : ℝ))
+    Submodule.span ℝ (Set.range fun i : {i : Fin m // s ≤
+        i.val} ↦ EuclideanSpace.single i.val (1 : ℝ))
   let W_pos : Submodule ℝ (EuclideanSpace ℝ (Fin m)) :=
-    Submodule.span ℝ (Set.range fun k : {k : Fin m // 0 < lam k} ↦ w k.1)
+    Submodule.span ℝ (Set.range fun k : {k : Fin m // 0 < lam k} ↦ w k.val)
   let W_neg : Submodule ℝ (EuclideanSpace ℝ (Fin m)) :=
-    Submodule.span ℝ (Set.range fun k : {k : Fin m // lam k < 0} ↦ w k.1)
+    Submodule.span ℝ (Set.range fun k : {k : Fin m // lam k < 0} ↦ w k.val)
   have hfin_Vpos : Module.finrank ℝ V_pos = s := by
-    have hli : LinearIndependent ℝ (fun i : {i : Fin m // i.1 < s} ↦
-        EuclideanSpace.single i.1 (1 : ℝ)) :=
+    have hli : LinearIndependent ℝ (fun i : {i : Fin m // i.val < s} ↦
+        EuclideanSpace.single i.val (1 : ℝ)) :=
       EuclideanSpace.orthonormal_single.linearIndependent.comp Subtype.val Subtype.val_injective
     rw [finrank_span_eq_card hli]
-    have hcard : Fintype.card {i : Fin m // i.1 < s} =
-        (Finset.univ.filter fun i : Fin m ↦ i.1 < s).card := Fintype.card_subtype _
+    have hcard : Fintype.card {i : Fin m // i.val < s} =
+        (Finset.univ.filter fun i : Fin m ↦ i.val < s).card := Fintype.card_subtype _
     rw [hcard]
-    have hbij : (Finset.univ.filter fun i : Fin m ↦ i.1 < s).card = s := by
-      have heq : (Finset.univ.filter fun i : Fin m ↦ i.1 < s) =
+    have hbij : (Finset.univ.filter fun i : Fin m ↦ i.val < s).card = s := by
+      have heq : (Finset.univ.filter fun i : Fin m ↦ i.val < s) =
           (Finset.univ : Finset (Fin s)).map
-            ⟨fun j : Fin s ↦ ⟨j.1, by omega⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
+            ⟨fun j : Fin s ↦ ⟨j.val, by omega⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
         constructor
-        · intro hi; exact ⟨⟨i.1, hi⟩, Fin.ext rfl⟩
-        · rintro ⟨j, rfl⟩; exact j.2
+        · intro hi; exact ⟨⟨i.val, hi⟩, Fin.ext rfl⟩
+        · rintro ⟨j, rfl⟩; exact j.isLt
       rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     exact hbij
   have hfin_Vneg : Module.finrank ℝ V_neg = m - s := by
-    have hli : LinearIndependent ℝ (fun i : {i : Fin m // s ≤ i.1} ↦
-        EuclideanSpace.single i.1 (1 : ℝ)) :=
+    have hli : LinearIndependent ℝ (fun i : {i : Fin m // s ≤ i.val} ↦
+        EuclideanSpace.single i.val (1 : ℝ)) :=
       EuclideanSpace.orthonormal_single.linearIndependent.comp Subtype.val Subtype.val_injective
     rw [finrank_span_eq_card hli, Fintype.card_subtype]
-    have hdisj : Disjoint (Finset.univ.filter fun i : Fin m ↦ i.1 < s)
-        (Finset.univ.filter fun i : Fin m ↦ s ≤ i.1) :=
+    have hdisj : Disjoint (Finset.univ.filter fun i : Fin m ↦ i.val < s)
+        (Finset.univ.filter fun i : Fin m ↦ s ≤ i.val) :=
       Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-    have hun : (Finset.univ.filter fun i : Fin m ↦ i.1 < s) ∪
-        (Finset.univ.filter fun i : Fin m ↦ s ≤ i.1) = Finset.univ := by
+    have hun : (Finset.univ.filter fun i : Fin m ↦ i.val < s) ∪
+        (Finset.univ.filter fun i : Fin m ↦ s ≤ i.val) = Finset.univ := by
       ext i; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
       omega
-    have htot : (Finset.univ.filter fun i : Fin m ↦ i.1 < s).card +
-        (Finset.univ.filter fun i : Fin m ↦ s ≤ i.1).card = m := by
+    have htot : (Finset.univ.filter fun i : Fin m ↦ i.val < s).card +
+        (Finset.univ.filter fun i : Fin m ↦ s ≤ i.val).card = m := by
       rw [← Finset.card_union_of_disjoint hdisj, hun, Finset.card_univ, Fintype.card_fin]
-    have h1 : (Finset.univ.filter fun i : Fin m ↦ i.1 < s).card = s := by
-      have hli0 : LinearIndependent ℝ (fun i : {i : Fin m // i.1 < s} ↦
-          EuclideanSpace.single i.1 (1 : ℝ)) :=
+    have h1 : (Finset.univ.filter fun i : Fin m ↦ i.val < s).card = s := by
+      have hli0 : LinearIndependent ℝ (fun i : {i : Fin m // i.val < s} ↦
+          EuclideanSpace.single i.val (1 : ℝ)) :=
         EuclideanSpace.orthonormal_single.linearIndependent.comp Subtype.val Subtype.val_injective
       rw [← Fintype.card_subtype, ← finrank_span_eq_card hli0]
       exact hfin_Vpos
     omega
   have hfin_Wpos : Module.finrank ℝ W_pos = P_pos.card := by
-    have hli : LinearIndependent ℝ (fun k : {k : Fin m // 0 < lam k} ↦ w k.1) :=
+    have hli : LinearIndependent ℝ (fun k : {k : Fin m // 0 < lam k} ↦ w k.val) :=
       w.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
     rw [finrank_span_eq_card hli, Fintype.card_subtype]
   have hfin_Wneg : Module.finrank ℝ W_neg = P_neg.card := by
-    have hli : LinearIndependent ℝ (fun k : {k : Fin m // lam k < 0} ↦ w k.1) :=
+    have hli : LinearIndependent ℝ (fun k : {k : Fin m // lam k < 0} ↦ w k.val) :=
       w.orthonormal.linearIndependent.comp Subtype.val Subtype.val_injective
     rw [finrank_span_eq_card hli, Fintype.card_subtype]
   have hVpos_J : ∀ u ∈ V_pos, modelQuadInvolution m s u = u := fun u hu ↦ by
@@ -465,7 +467,7 @@ theorem perturbed_involution_diagonalize {m s : ℕ} (hs : s ≤ m)
     ext j
     simp only [modelQuadInvolution_apply, PiLp.neg_apply, EuclideanSpace.single]
     by_cases hji : j = i
-    · have hnot : ¬ i.1 < s := by omega
+    · have hnot : ¬ i.val < s := by omega
       subst hji; simp [modelQuadSign_def, hnot]
     · simp [hji]
   have hWneg_orth : ∀ u ∈ W_neg, ∀ k : Fin m, 0 < lam k → ⟪w k, u⟫ = 0 := fun u hu k hk ↦ by

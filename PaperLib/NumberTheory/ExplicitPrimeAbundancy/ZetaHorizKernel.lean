@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Stirling Kernel Bounds for the `T = 9019` Horizontal Line
@@ -200,10 +201,20 @@ private lemma norm_Gammaℝ_9019_strip_le {u : ℂ} (hlo : 1 ≤ u.re) (hhi : u.
     linarith only [h1, hw_re_hi]
   have harg : |w.arg| ≤ π - π / 2 := by
     have := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith only [hw_re_lo]); linarith
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hw0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have hst_ub := (abs_le.mp hst).2
+  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 2)
+    (half_pos Real.pi_pos) harg hw0
+  have hsin4 : 12 * Real.sin (π / 2 / 2) ^ 2 * ‖w‖ = 6 * ‖w‖ := by
+    rw [show (π / 2 / 2 : ℝ) = π / 4 by ring, Real.sin_pi_div_four]
+    rw [div_pow, Real.sq_sqrt (by norm_num)]
+    ring
+  rw [hsin4] at hst
+  have hst_ub : Real.log ‖Complex.Gamma w‖ -
+      ((w.re - 1 / 2) * Real.log ‖w‖ - w.im * w.arg - w.re + Real.log (2 * π) / 2) ≤ 2 / ‖w‖ := by
+    have h1 := (abs_lt.mp hst).2.le
+    have h2 : 1 / (6 * ‖w‖) ≤ 2 / ‖w‖ := by
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [hw_norm_ge]
+    linarith only [h1, h2]
   have hγ_ne : Complex.Gamma w ≠ 0 :=
     Complex.Gamma_ne_zero_of_re_pos (by linarith only [hw_re_lo])
   have hnorm_pos : 0 < ‖Complex.Gamma w‖ := norm_pos_iff.mpr hγ_ne
@@ -285,12 +296,18 @@ theorem norm_Gammaℝ_9019_ge {x : ℝ} (hlo : -1 ≤ x) (hhi : x ≤ 2) :
     linarith only [h1, habs]
   have harg : |w.arg| ≤ π - π / 3 :=
     abs_arg_le_two_pi_div_three (by linarith only [hw_re, hlo]) (by linarith only [hw_im])
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 3)
-    (by positivity) (by linarith [Real.pi_pos]) harg hw0
-  have hcos3 : (1 - Real.cos (π / 3)) ^ 3 = 1 / 8 := by
-    rw [Real.cos_pi_div_three]; norm_num
-  rw [hcos3] at hst
-  have hst_lb := (abs_le.mp hst).1
+  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 3)
+    (by positivity) harg hw0
+  have hsin6 : 12 * Real.sin (π / 3 / 2) ^ 2 * ‖w‖ = 3 * ‖w‖ := by
+    rw [show (π / 3 / 2 : ℝ) = π / 6 by ring, Real.sin_pi_div_six]; ring
+  rw [hsin6] at hst
+  have hst_lb : -(2 / ((1 / 8 : ℝ) * ‖w‖)) ≤ Real.log ‖Complex.Gamma w‖ -
+      ((w.re - 1 / 2) * Real.log ‖w‖ - w.im * w.arg - w.re + Real.log (2 * π) / 2) := by
+    have h1 := (abs_lt.mp hst).1.le
+    have h2 : 1 / (3 * ‖w‖) ≤ 2 / ((1 / 8 : ℝ) * ‖w‖) := by
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [hw_norm_ge]
+    linarith only [h1, h2]
   have hγ_ne : Complex.Gamma w ≠ 0 := by
     have hmem : w ∈ slitPlane := Or.inr (by linarith only [hw_im])
     rw [← TauCeti.exp_logGamma hmem]
@@ -525,33 +542,33 @@ theorem norm_horizLogRem_le {x a v C0 : ℝ}
     exact him.trans ((le_abs_self _).trans h1)
   have hu1_ne : u1 ≠ 0 := fun h ↦ by simp [h] at hu1_norm_ge; norm_num at hu1_norm_ge
   have hu2_ne : u2 ≠ 0 := fun h ↦ by simp [h] at hu2_norm_ge; norm_num at hu2_norm_ge
+  have hrem_eq : ∀ u : ℂ, TauCeti.logGamma u - stirlingMain u = TauCeti.stirlingRemainder u :=
+    fun u ↦ by rw [TauCeti.stirlingRemainder_def, stirlingMain]
   have hst1 : ‖TauCeti.logGamma u1 - stirlingMain u1‖ ≤ 2 / 4419 := by
-    have harg : |u1.arg| ≤ π - π / 2 := by
-      have := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith only [hu1_re, hxa_lo])
-      linarith
-    have h := TauCeti.norm_logGamma_sub_stirling_le (δ := π / 2)
-      (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hu1_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h
-    exact h.trans (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hu1_norm_ge)
+    rw [hrem_eq]
+    have h := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg
+      (by linarith only [hu1_re, hxa_lo]) hu1_ne
+    have hle : 1 / (6 * ‖u1‖) ≤ 2 / 4419 := by
+      rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+      linarith only [hu1_norm_ge]
+    exact h.le.trans hle
   have hst2 : ‖TauCeti.logGamma u2 - stirlingMain u2‖ ≤ C0 / 4509 := by
+    rw [hrem_eq]
     rcases hC0 with ⟨hx0, rfl⟩ | rfl
-    · have harg : |u2.arg| ≤ π - π / 2 := by
-        have := Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith only [hu2_re, hx0])
-        linarith
-      have h := TauCeti.norm_logGamma_sub_stirling_le (δ := π / 2)
-        (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hu2_ne
-      rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at h
-      exact h.trans (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hu2_norm_ge)
+    · have h := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg
+        (by linarith only [hu2_re, hx0]) hu2_ne
+      have hle : 1 / (6 * ‖u2‖) ≤ 2 / 4509 := by
+        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+        linarith only [hu2_norm_ge]
+      exact h.le.trans hle
     · have harg : |u2.arg| ≤ π - π / 3 :=
         abs_arg_le_two_pi_div_three (by linarith only [hu2_re, hx_lo]) (by linarith only [hu2_im])
-      have h := TauCeti.norm_logGamma_sub_stirling_le (δ := π / 3)
-        (by positivity) (by linarith [Real.pi_pos]) harg hu2_ne
-      have hcos3 : (1 - Real.cos (π / 3)) ^ 3 = 1 / 8 := by
-        rw [Real.cos_pi_div_three]; norm_num
-      rw [hcos3] at h
-      have h16 : 2 / ((1 / 8 : ℝ) * ‖u2‖) = 16 / ‖u2‖ := by ring
-      rw [h16] at h
-      exact h.trans (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hu2_norm_ge)
+      have h := TauCeti.norm_stirlingRemainder_lt_of_abs_arg_le (by positivity) harg hu2_ne
+      rw [show (π / 3 / 2 : ℝ) = π / 6 by ring, Real.sin_pi_div_six] at h
+      have hle : 1 / (12 * (1 / 2) ^ 2 * ‖u2‖) ≤ 16 / 4509 := by
+        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+        linarith only [hu2_norm_ge]
+      exact h.le.trans hle
   have hp_norm : ‖p‖ ≤ (x + a) / 2 + |v| / 2 := by
     have h1 := Complex.norm_le_abs_re_add_abs_im p
     have hpre : p.re = (x + a) / 2 := by simp [p, u1, u0, z, w]
@@ -712,7 +729,7 @@ theorem horiz_large_v_tail_le :
     have hpow4 : (r / 160) ^ 4 ≤ Real.exp (r / 160) ^ 4 :=
       pow_le_pow_left₀ (by positivity) hexp_ge 4
     have hexp4 : Real.exp (r / 160) ^ 4 = Real.exp ((1 / 40 : ℝ) * r) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have hr4 : r ^ 4 ≤ 160 ^ 4 * Real.exp ((1 / 40 : ℝ) * r) := by
       rw [hexp4] at hpow4
       rw [show (r / 160) ^ 4 = r ^ 4 / 160 ^ 4 by ring, div_le_iff₀ (by positivity)] at hpow4
@@ -765,12 +782,12 @@ theorem horiz_large_v_tail_le :
           rw [integral_exp_neg_Ioi_tail (by norm_num : (0 : ℝ) < 365 / 1000)]
   have hexp3 : (20 : ℝ) ≤ Real.exp 3 := by
     have he1 : (2718 / 1000 : ℝ) ≤ Real.exp 1 := by linarith only [Real.exp_one_gt_d9]
-    have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [h3]
     have hp := pow_le_pow_left₀ (by norm_num) he1 3
     linarith only [hp, show ((2718 / 1000 : ℝ) ^ 3) = 20079290232 / 1000000000 by norm_num]
   have hexp54 : (20 : ℝ) ^ 18 ≤ Real.exp 54 := by
-    have h : Real.exp 54 = Real.exp 3 ^ 18 := by rw [← Real.exp_nat_mul]; norm_num
+    have h : Real.exp 54 = Real.exp 3 ^ 18 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [h]; exact pow_le_pow_left₀ (by norm_num) hexp3 18
   have hexp_neg : Real.exp 11 * Real.exp (-(365 / 1000 : ℝ) * 180) ≤ 1 / (20 : ℝ) ^ 18 := by
     rw [← Real.exp_add]
@@ -804,7 +821,7 @@ theorem horiz_large_v_tail_le :
 private lemma exp_37_div_5_ge : (1500 : ℝ) ≤ Real.exp (37 / 5) := by
   have he1 : (2718 / 1000 : ℝ) ≤ Real.exp 1 := by linarith only [Real.exp_one_gt_d9]
   have he7 : (1094 : ℝ) ≤ Real.exp 7 := by
-    have h7 : Real.exp 7 = Real.exp 1 ^ 7 := by rw [← Real.exp_nat_mul]; norm_num
+    have h7 : Real.exp 7 = Real.exp 1 ^ 7 := by rw [← Real.exp_natCast_mul]; norm_num
     rw [h7]
     have hp := pow_le_pow_left₀ (by norm_num) he1 7
     have hnum : (1094 : ℝ) ≤ (2718 / 1000 : ℝ) ^ 7 := by norm_num
@@ -1049,7 +1066,7 @@ theorem norm_horiz_main_err_le {x a y a1 a0 : ℝ}
           have ha := Real.exp_le_exp.mpr hre_le
           have hb : Real.exp (1 / 10 : ℝ) ≤ 2 := by
             have h10 : Real.exp (1 / 10 : ℝ) ^ 10 = Real.exp 1 := by
-              rw [← Real.exp_nat_mul]; norm_num
+              rw [← Real.exp_natCast_mul]; norm_num
             have he1 : Real.exp 1 ≤ 3 := by linarith only [Real.exp_one_lt_d9]
             by_contra hlt; push Not at hlt
             have hp := pow_lt_pow_left₀ hlt (by norm_num) (by norm_num : 10 ≠ 0)
@@ -1172,7 +1189,7 @@ theorem norm_horiz_main_err_le {x a y a1 a0 : ℝ}
       · by_cases hrc : r ≤ 1 / c
         · simp only [Set.indicator, Set.mem_Ioi, Set.mem_Ioc, hr0, hrc, and_self, ↓reduceIte, p1a]
         · simp only [Set.indicator, Set.mem_Ioi, Set.mem_Ioc, hr0, hrc, and_false, ↓reduceIte, p1a]
-      · simp only [Set.indicator, Set.mem_Ioi, Set.mem_Ioc, hr0, false_and, ↓reduceIte, p1a]
+      · simp only [Set.indicator, Set.mem_Ioi, Set.mem_Ioc, hr0, false_and, ↓reduceIte]
     rw [heq_set]
     have hpoly : ∫ r : ℝ in (0 : ℝ)..(1 / c), (11 / 10 : ℝ) * q r * (12 / 5) =
         (11 / 10 : ℝ) / 4500 * (12 / 5) *

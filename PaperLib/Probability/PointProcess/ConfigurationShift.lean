@@ -403,8 +403,7 @@ private lemma exists_scaledNormalSteinSol {σ : ℝ} (hσ : 0 < σ) {h : ℝ →
         (hψ_c1.differentiable_one (x / σ)).hasDerivAt.comp x ((hasDerivAt_id' x).div_const σ)
     rw [h2.deriv]; ring
   have hgauss_map : (gaussianReal 0 1).map (σ * ·) = gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩ := by
-    rw [gaussianReal_map_const_mul]; congr 1; · simp
-    exact Subtype.ext (mul_one _)
+    rw [gaussianReal_map_const_mul, mul_zero, mul_one]; rfl
   have hint_eq : ∫ z, hσ_fn z ∂gaussianReal 0 1 =
       (∫ z, h z ∂gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩) / σ := by
     rw [← hgauss_map, integral_map (measurable_const_mul σ).aemeasurable

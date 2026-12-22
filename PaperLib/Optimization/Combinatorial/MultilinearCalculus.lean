@@ -62,6 +62,12 @@ product Bernoulli subset distribution `Optimization.bernoulliSetDist` from
   `Optimization.isSubmodular_iff_forall_multilinearSecondPartialDeriv_nonpos`,
   `Optimization.multilinearPartialDeriv_antitone_of_isSubmodular`.
 * `Optimization.hasFDerivAt_multilinearExtension`.
+
+## References
+
+* Mohamad H. Kazma, Ahmad F. Taha, *Multilinear Extensions in Submodular Optimization for
+  Optimal Sensor Scheduling in Nonlinear Networks*, arXiv:2408.03833 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

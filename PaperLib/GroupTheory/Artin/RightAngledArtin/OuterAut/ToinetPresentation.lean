@@ -306,18 +306,18 @@ private lemma exists_deletedStarComponent_subset_of_notMem {Γ : SimpleGraph V} 
     ⟨Set.disjoint_left.mp hdisj hu, ?_⟩⟩
   obtain ⟨p⟩ := ConnectedComponent.exact (hu.2.trans hu₀.2.symm)
   have lift_reach : ∀ {a b : ((closedStar Γ v)ᶜ : Set V)},
-      (deletedStar Γ v).Walk a b → a.1 ∈ deletedStarComponentSet Γ v C →
-      ∃ (ha : a.1 ∉ closedStar Γ w) (hb : b.1 ∉ closedStar Γ w),
-        (deletedStar Γ w).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+      (deletedStar Γ v).Walk a b → a.val ∈ deletedStarComponentSet Γ v C →
+      ∃ (ha : a.val ∉ closedStar Γ w) (hb : b.val ∉ closedStar Γ w),
+        (deletedStar Γ w).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
     intro a b q; induction q with
     | nil => intro ha; exact ⟨Set.disjoint_left.mp hdisj ha, Set.disjoint_left.mp hdisj ha, .refl _⟩
     | @cons x y _ hxy _ ih =>
       intro hx
       obtain ⟨hy_w, hz_w, hreach⟩ :=
-        ih ⟨y.2, (ConnectedComponent.sound hxy.reachable).symm.trans hx.2⟩
+        ih ⟨y.property, (ConnectedComponent.sound hxy.reachable).symm.trans hx.2⟩
       have hx_w := Set.disjoint_left.mp hdisj hx
       exact ⟨hx_w, hz_w,
-        Reachable.trans (show (deletedStar Γ w).Adj ⟨x.1, hx_w⟩ ⟨y.1,
+        Reachable.trans (show (deletedStar Γ w).Adj ⟨x.val, hx_w⟩ ⟨y.val,
           hy_w⟩ from hxy).reachable hreach⟩
   obtain ⟨_, _, hreach⟩ := lift_reach p hu; exact ConnectedComponent.sound hreach
 
@@ -427,7 +427,7 @@ private lemma minConj_mul_pconjSub_of_notMem (Γ : SimpleGraph V) (φ : pureSymm
 private lemma apply_mul_pconjSub_of_mem (Γ : SimpleGraph V) (φ : pureSymmetricAutSubgroup Γ)
     (v : V) (C : (deletedStar Γ v).ConnectedComponent) (m : ℤ) {u : V}
     (hu : u ∈ deletedStarComponentSet Γ v C) :
-    (φ * pconjSub Γ v C ^ m).1 (Γ.raagGen u) =
+    (φ * pconjSub Γ v C ^ m).val (Γ.raagGen u) =
       (minConj Γ φ v * Γ.raagGen v ^ m * (minConj Γ φ v)⁻¹ * minConj Γ φ u) * Γ.raagGen u *
         (minConj Γ φ v * Γ.raagGen v ^ m * (minConj Γ φ v)⁻¹ * minConj Γ φ u)⁻¹ := by
   simp only [Subgroup.coe_mul, Subgroup.coe_zpow, coe_pconjSub, MulAut.mul_apply]
@@ -468,7 +468,7 @@ private lemma leftVertexExp_of_reduced_link_vertex_tail {Γ : SimpleGraph V} {v 
       obtain ⟨t, ht0, ht1, _⟩ := (isReducedSyllableWord_iff.mp
         ((hshU.cons _).isReducedSyllableWord_iff.mp hred_vh'))
         ⟨0, by simp⟩ ⟨1, by simp⟩ (Fin.mk_lt_mk.mpr (by decide)) rfl
-      change 0 < t.1 at ht0; change t.1 < 1 at ht1; omega
+      change 0 < t.val at ht0; change t.val < 1 at ht1; omega
     · exact noLeftDivIn_iff.mp hno_lk w hadj
   have hcomm := (commute_raagGen_zpow_of_mem_link hc' k).symm
   refine leftVertexExp_eq_of_decomp (Subgroup.mul_mem _ hWl_mem hc') hno_st ?_
@@ -589,7 +589,7 @@ private lemma peel_right_of_noRightDiv {Γ : SimpleGraph V} {v : V} {k : ℤ} {h
         have hmem_st := mem_closedStar_iff.mpr (Or.inr (hsuf sv (by simp)).symm)
         exact (noRightDivIn_iff.mp hnoA t.1 hmem_st
           (hasRightDiv_iff.mpr ⟨(pre ++ E') ++ [t], hsh_a.isReducedSyllableWord_iff.mp hW_a,
-            hsh_a.evalSyllableWord_eq.symm, pre ++ E', t.2.1, t.2.2, rfl⟩)).elim
+            hsh_a.evalSyllableWord_eq.symm, pre ++ E', t.2.val, t.2.property, rfl⟩)).elim
 
 private lemma leftVertexExp_mul_right_of_noRightDivIn_disjoint {Γ : SimpleGraph V}
     {v : V} {S : Set V} (hvS : v ∉ S) {a b d : Γ.RightAngledArtinGroup}
@@ -648,19 +648,19 @@ private lemma toFinsuppInt_apply_eq_zero_of_notMem_support {Γ : SimpleGraph V} 
   | nil => simp
   | cons s W ih =>
     rw [evalSyllableWord_cons, map_mul, map_zpow, toFinsuppInt_raagGen, toAdd_mul, toAdd_zpow,
-      toAdd_ofAdd, Finsupp.add_apply, Finsupp.smul_apply,
+      toAdd_ofAdd, add_apply, smul_apply,
       Finsupp.single_eq_of_ne (hno s List.mem_cons_self).symm, smul_zero, zero_add]
     exact ih fun t ht ↦ hno t (List.mem_cons_of_mem _ ht)
 
 private lemma conj_phi_raagGen_zpow_mem_link {Γ : SimpleGraph V} (φ : pureSymmetricAutSubgroup Γ)
     {u v : V} (hadj : Γ.Adj u v) (n : ℤ) :
-    (minConj Γ φ u)⁻¹ * φ.1 (Γ.raagGen v ^ n) * minConj Γ φ u ∈
+    (minConj Γ φ u)⁻¹ * φ.val (Γ.raagGen v ^ n) * minConj Γ φ u ∈
       parabolicSubgroup Γ (Γ.neighborSet u) := by
-  let z := (minConj Γ φ u)⁻¹ * φ.1 (Γ.raagGen v ^ n) * minConj Γ φ u
+  let z := (minConj Γ φ u)⁻¹ * φ.val (Γ.raagGen v ^ n) * minConj Γ φ u
   have hz_comm : Commute z (Γ.raagGen u) := by
-    have h1 := (((Γ.commute_raagGen_of_adj hadj.symm).zpow_left n).map φ.1)
+    have h1 := (((Γ.commute_raagGen_of_adj hadj.symm).zpow_left n).map φ.val)
     rw [minConj_spec Γ φ u] at h1; have h2 := h1.conj (minConj Γ φ u)⁻¹
-    rwa [show (minConj Γ φ u)⁻¹ * φ.1 (Γ.raagGen v ^ n) * (minConj Γ φ u)⁻¹⁻¹ = z by simp [z],
+    rwa [show (minConj Γ φ u)⁻¹ * φ.val (Γ.raagGen v ^ n) * (minConj Γ φ u)⁻¹⁻¹ = z by simp [z],
       show (minConj Γ φ u)⁻¹ * (minConj Γ φ u * Γ.raagGen u * (minConj Γ φ u)⁻¹) *
         (minConj Γ φ u)⁻¹⁻¹ = Γ.raagGen u by group] at h2
   obtain ⟨y, hy⟩ := mem_parabolicSubgroup_def.mp
@@ -670,15 +670,16 @@ private lemma conj_phi_raagGen_zpow_mem_link {Γ : SimpleGraph V} (φ : pureSymm
     rw [← hy, ← (closedStarEquivProd Γ u).symm_apply_apply y, show (closedStarEquivProd Γ u) y =
       (p.1, p.2) from rfl, closedStarEquivProd_symm_apply, map_mul, map_zpow, induceHom_raagGen,
       induceHom_induceHomOfSubset]
-  have hphi_v : Γ.toFinsuppInt (φ.1 (Γ.raagGen v)) = Multiplicative.ofAdd (Finsupp.single v 1) := by
-    obtain ⟨g, hg⟩ := φ.2 v
+  have hphi_v : Γ.toFinsuppInt (φ.val (Γ.raagGen v)) =
+      Multiplicative.ofAdd (Finsupp.single v 1) := by
+    obtain ⟨g, hg⟩ := φ.property v
     rw [hg, map_mul, map_mul, map_inv, toFinsuppInt_raagGen, mul_right_comm, mul_inv_cancel,
       one_mul]
   have hz_ab : (Γ.toFinsuppInt z).toAdd u = 0 := by
     have h1 : (Γ.toFinsuppInt z).toAdd = n • Finsupp.single v (1 : ℤ) := by
       simp only [z, map_mul, map_inv, map_zpow, hphi_v, toAdd_mul, toAdd_inv, toAdd_zpow,
         toAdd_ofAdd]; abel
-    rw [h1, Finsupp.smul_apply, Finsupp.single_eq_of_ne hadj.ne, smul_zero]
+    rw [h1, smul_apply, Finsupp.single_eq_of_ne hadj.ne, smul_zero]
   have hc_ab : (Γ.toFinsuppInt (induceHom Γ (Γ.neighborSet u) p.2)).toAdd u = 0 :=
     toFinsuppInt_apply_eq_zero_of_notMem_support fun hu_mem ↦
       Γ.loopless.irrefl u (mem_parabolicSubgroup_iff_support_subset.mp
@@ -686,7 +687,7 @@ private lemma conj_phi_raagGen_zpow_mem_link {Γ : SimpleGraph V} (φ : pureSymm
   have hm0 : p.1.toAdd = 0 := by
     have h1 := congrArg (fun x ↦ (Γ.toFinsuppInt x).toAdd u) hz_decomp
     rw [hz_ab, map_mul, map_zpow, toFinsuppInt_raagGen, toAdd_mul, toAdd_zpow, toAdd_ofAdd,
-      Finsupp.add_apply, hc_ab, add_zero, Finsupp.smul_apply, Finsupp.single_eq_same,
+      add_apply, hc_ab, add_zero, smul_apply, Finsupp.single_eq_same,
       zsmul_eq_mul, mul_one] at h1
     exact h1.symm
   change z ∈ parabolicSubgroup Γ (Γ.neighborSet u)
@@ -885,7 +886,7 @@ private lemma psaWordNorm_sil_common_lt [Finite V] {Γ : SimpleGraph V}
   have hlt_Cw : ∀ u ∈ deletedStarComponentSet Γ v C_w,
       wordLength (minConj Γ ψ u) < wordLength (minConj Γ φ u) := fun u huCw ↦ by
     have huLv := Set.disjoint_right.mp hdisj_LC huCw
-    have hconj : ψ.1 (Γ.raagGen u) =
+    have hconj : ψ.val (Γ.raagGen u) =
         (minConj Γ φ v * Γ.raagGen v ^ (-s_v) * (minConj Γ φ v)⁻¹ * minConj Γ φ u) * Γ.raagGen u *
           (minConj Γ φ v * Γ.raagGen v ^ (-s_v) * (minConj Γ φ v)⁻¹ * minConj Γ φ u)⁻¹ := by
       simp only [ψ, Subgroup.coe_mul, Subgroup.coe_zpow, coe_pconjSub, MulAut.mul_apply,
@@ -909,7 +910,7 @@ private lemma psaWordNorm_sil_common_lt [Finite V] {Γ : SimpleGraph V}
         (compLeftExp_eq_leftVertexExp Γ φ w huLw).symm
     let g_cand := minConj Γ φ v * c₁ * Γ.raagGen v ^ (k - s_v) * h₁ * c₂ *
       Γ.raagGen w ^ (m - s_w) * h₂
-    have hcand_eq : φ.1 (Γ.raagGen v ^ (-s_v)) * φ.1 (Γ.raagGen w ^ (-s_w)) * minConj Γ φ u =
+    have hcand_eq : φ.val (Γ.raagGen v ^ (-s_v)) * φ.val (Γ.raagGen w ^ (-s_w)) * minConj Γ φ u =
         g_cand := by
       rw [map_zpow, map_zpow, minConj_spec Γ φ v, minConj_spec Γ φ w, conj_zpow, conj_zpow, hgu_eq]
       calc _ = minConj Γ φ v * Γ.raagGen v ^ (-s_v) * ((minConj Γ φ v)⁻¹ * minConj Γ φ w) *
@@ -923,7 +924,7 @@ private lemma psaWordNorm_sil_common_lt [Finite V] {Γ : SimpleGraph V}
         _ = g_cand := by
               rw [← zpow_add, ← zpow_add, show -s_v + k = k - s_v by omega,
                 show -s_w + m = m - s_w by omega]
-    have hconj : ψ.1 (Γ.raagGen u) = g_cand * Γ.raagGen u * g_cand⁻¹ := by
+    have hconj : ψ.val (Γ.raagGen u) = g_cand * Γ.raagGen u * g_cand⁻¹ := by
       simp only [ψ, Subgroup.coe_mul, Subgroup.coe_zpow, coe_pconjSub, MulAut.mul_apply,
         partialConj_zpow_raagGen_of_mem Γ w L_w _ huLw, map_mul, map_inv, map_zpow,
         partialConj_zpow_raagGen_of_mem Γ v C_w _ hw_mem_Cw,
@@ -1007,7 +1008,7 @@ private lemma compLeftExp_mul_pconjSub_of_case1234a {Γ : SimpleGraph V}
           (noRightDivIn_closedStar_minConj Γ φ w) (noRightDivIn_closedStar_minConj Γ ψ u) hd_mem,
         show minConj Γ ψ u * ((minConj Γ ψ u)⁻¹ * g_u') = g_u' by group]
       have hrew : (minConj Γ φ w)⁻¹ * g_u' =
-          ((minConj Γ φ w)⁻¹ * φ.1 (Γ.raagGen v ^ m) * minConj Γ φ w) *
+          ((minConj Γ φ w)⁻¹ * φ.val (Γ.raagGen v ^ m) * minConj Γ φ w) *
             ((minConj Γ φ w)⁻¹ * minConj Γ φ u) := by
         rw [map_zpow, minConj_spec Γ φ v, conj_zpow]; simp only [g_u']; group
       rw [hrew, leftVertexExp_mul_left_of_mem_link (conj_phi_raagGen_zpow_mem_link φ hadj.symm m)]

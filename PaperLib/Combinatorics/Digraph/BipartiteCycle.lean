@@ -195,7 +195,7 @@ theorem isPerfectMatching_perfectMatchingSubgraph (D : Digraph V) :
 theorem edgeSet_perfectMatchingSubgraph (D : Digraph V) :
     D.perfectMatchingSubgraph.edgeSet = D.perfectMatching := by
   ext e
-  induction e with | h x y =>
+  induction e with | mk x y =>
     rw [SimpleGraph.Subgraph.mem_edgeSet, mem_perfectMatching_iff]
     cases x <;> cases y <;> simp [perfectMatchingSubgraph_def, matchingEdge_def, eq_comm]
 
@@ -230,7 +230,7 @@ theorem edgeSet_bipartiteGraph (D : Digraph V) :
   refine ⟨fun he ↦ ?_, fun he ↦ he.elim
     (fun h ↦ D.perfectMatching_subset_bipartiteGraph_edgeSet h)
     (fun h ↦ D.arcEdges_subset_bipartiteGraph_edgeSet h)⟩
-  induction e with | h x y =>
+  induction e with | mk x y =>
     rw [SimpleGraph.mem_edgeSet] at he
     cases x <;> cases y
     · exact he.elim
@@ -645,36 +645,37 @@ def indexedCycleEquivBipartiteMatchingCycle (D : Digraph V) {t : ℕ} (ht : 2 �
       fun i ↦ Sum.inr (C.vertex ⟨(i.val + 1) % t, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)),
       (C.toBipartiteMatchingCycle ht).1⟩
   invFun p :=
-    { vertex := fun i ↦ (p.1.1 i).getLeft (p.2.1 i)
-      injective := fun i j hij ↦ (p.2.isEvenCycle ht).1 <| by
-        rw [← Sum.inl_getLeft (p.1.1 i) (p.2.1 i), ← Sum.inl_getLeft (p.1.1 j) (p.2.1 j)]
+    { vertex := fun i ↦ (p.val.1 i).getLeft (p.property.1 i)
+      injective := fun i j hij ↦ (p.property.isEvenCycle ht).1 <| by
+        rw [← Sum.inl_getLeft (p.val.1 i) (p.property.1 i), ← Sum.inl_getLeft (p.val.1 j)
+            (p.property.1 j)]
         exact congrArg Sum.inl hij
       adj_step := fun i ↦ by
-        have hxi := (Sum.inl_getLeft (p.1.1 i) (p.2.1 i)).symm
-        have hxs := (Sum.inl_getLeft (p.1.1 (finSuccMod i)) (p.2.1 (finSuccMod i))).symm
-        have hadj := p.2.2.1 i
-        rw [hxi, bipartiteMatchingCycle_snd_eq p.2 i, bipartiteGraph_adj_inl_inr] at hadj
+        have hxi := (Sum.inl_getLeft (p.val.1 i) (p.property.1 i)).symm
+        have hxs := (Sum.inl_getLeft (p.val.1 (finSuccMod i)) (p.property.1 (finSuccMod i))).symm
+        have hadj := p.property.2.1 i
+        rw [hxi, bipartiteMatchingCycle_snd_eq p.property i, bipartiteGraph_adj_inl_inr] at hadj
         exact hadj.resolve_left fun heq ↦
-          finSuccMod_ne_self ht i ((p.2.isEvenCycle ht).1 (by rw [hxi, hxs, heq])) }
+          finSuccMod_ne_self ht i ((p.property.isEvenCycle ht).1 (by rw [hxi, hxs, heq])) }
   left_inv C := by ext i; rfl
   right_inv p := by
-    refine Subtype.ext (Prod.ext (funext fun i ↦ Sum.inl_getLeft (p.1.1 i) (p.2.1 i))
-      (funext fun i ↦ (bipartiteMatchingCycle_snd_eq p.2 i).symm))
+    refine Subtype.ext (Prod.ext (funext fun i ↦ Sum.inl_getLeft (p.val.1 i) (p.property.1 i))
+      (funext fun i ↦ (bipartiteMatchingCycle_snd_eq p.property i).symm))
 
 @[simp] theorem indexedCycleEquivBipartiteMatchingCycle_apply_fst (D : Digraph V) {t : ℕ}
     (ht : 2 ≤ t) (C : D.IndexedCycle t) (i : Fin t) :
-    (D.indexedCycleEquivBipartiteMatchingCycle ht C).1.1 i = Sum.inl (C.vertex i) := rfl
+    (D.indexedCycleEquivBipartiteMatchingCycle ht C).val.1 i = Sum.inl (C.vertex i) := rfl
 
 @[simp] theorem indexedCycleEquivBipartiteMatchingCycle_apply_snd (D : Digraph V) {t : ℕ}
     (ht : 2 ≤ t) (C : D.IndexedCycle t) (i : Fin t) :
-    (D.indexedCycleEquivBipartiteMatchingCycle ht C).1.2 i =
+    (D.indexedCycleEquivBipartiteMatchingCycle ht C).val.2 i =
       Sum.inr (C.vertex ⟨(i.val + 1) % t, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := rfl
 
 @[simp] theorem indexedCycleEquivBipartiteMatchingCycle_symm_apply_vertex (D : Digraph V) {t : ℕ}
     (ht : 2 ≤ t) (p : {p : (Fin t → V ⊕ V) × (Fin t → V ⊕ V) // D.IsBipartiteMatchingCycle p})
     (i : Fin t) :
     ((D.indexedCycleEquivBipartiteMatchingCycle ht).symm p).vertex i =
-      (p.1.1 i).getLeft (p.2.1 i) := rfl
+      (p.val.1 i).getLeft (p.property.1 i) := rfl
 
 end DulmageMendelsohnCorrespondence
 

@@ -64,6 +64,12 @@ All declarations are proved under standard Lean axioms.
   `ProbabilityTheory.groupCouponMeasure_real_count_lt_of_gt`,
   `ProbabilityTheory.groupCouponMeasure_real_le_count`,
   `ProbabilityTheory.groupCoupon_fin4_benchmark`.
+
+## References
+
+* Paolo Santini, Giulia Rafaiani, Massimo Battaglioni, Franco Chiaraluce, Marco Baldi,
+  *Optimization of a Reed-Solomon code-based protocol against blockchain data availability
+  attacks*, arXiv:2201.08261 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

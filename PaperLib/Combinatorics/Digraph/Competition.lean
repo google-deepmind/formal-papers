@@ -40,6 +40,11 @@ acyclic) digraphs on arbitrary universe-polymorphic vertex types, building on
 - `SimpleGraph.isBoundedCCEGraph_iff_exists_iso`, `SimpleGraph.isAcyclicCCEGraph_iff_exists_iso`,
   `SimpleGraph.not_isBoundedCCEGraph_top_fin_two_one_one`,
   `SimpleGraph.exists_fin_four_nontrivial_isAcyclicCCEGraph`
+
+## References
+
+* Myungho Choi, Hojin Chu, Suh-Ryung Kim, *Competition-common enemy graphs of degree-bounded
+  digraphs*, arXiv:2405.13363 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,19 +337,20 @@ theorem IsDegreeBounded.reverse {D : Digraph V} {i j : ℕ} (h : D.IsDegreeBound
 theorem IsDegreeBounded.induce {D : Digraph V} {i j : ℕ} (h : D.IsDegreeBounded i j)
     (S : Set V) : (D.induce S).IsDegreeBounded i j := by
   refine ⟨h.isLoopless.induce S, fun v ↦ ?_⟩
-  have hin : Subtype.val '' (D.induce S).inNeighborSet v ⊆ D.inNeighborSet v.1 := by
+  have hin : Subtype.val '' (D.induce S).inNeighborSet v ⊆ D.inNeighborSet v.val := by
     rintro _ ⟨u, hu, rfl⟩; exact induce_adj.mp hu
-  have hout : Subtype.val '' (D.induce S).outNeighborSet v ⊆ D.outNeighborSet v.1 := by
+  have hout : Subtype.val '' (D.induce S).outNeighborSet v ⊆ D.outNeighborSet v.val := by
     rintro _ ⟨w, hw, rfl⟩; exact induce_adj.mp hw
-  refine ⟨((h.inNeighborSet_finite v.1).subset hin).of_finite_image
+  refine ⟨((h.inNeighborSet_finite v.val).subset hin).of_finite_image
       Subtype.val_injective.injOn, ?_,
-    ((h.outNeighborSet_finite v.1).subset hout).of_finite_image
+    ((h.outNeighborSet_finite v.val).subset hout).of_finite_image
       Subtype.val_injective.injOn, ?_⟩
   · rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-    exact (Set.ncard_le_ncard hin (h.inNeighborSet_finite v.1)).trans (h.ncard_inNeighborSet_le v.1)
+    exact (Set.ncard_le_ncard hin (h.inNeighborSet_finite v.val)).trans
+        (h.ncard_inNeighborSet_le v.val)
   · rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-    exact (Set.ncard_le_ncard hout (h.outNeighborSet_finite v.1)).trans
-      (h.ncard_outNeighborSet_le v.1)
+    exact (Set.ncard_le_ncard hout (h.outNeighborSet_finite v.val)).trans
+      (h.ncard_outNeighborSet_le v.val)
 
 private theorem isLoopless_sum_iff {D₁ : Digraph V} {D₂ : Digraph W} :
     (D₁.sum D₂).IsLoopless ↔ D₁.IsLoopless ∧ D₂.IsLoopless :=

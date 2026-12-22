@@ -7,7 +7,8 @@ import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -62,6 +63,12 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
 ## Formalization notes
 
 None.
+
+## References
+
+* Jonathan Rubin, Sahil Loomba, Nick S. Jones, *Limits of message passing for node
+  classification: How class-bottlenecks restrict signal-to-noise ratio*, arXiv:2508.17822 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +86,7 @@ section EdgeIndependence
 indicators on `nonDiagSym2Finset V`. -/
 noncomputable def equivNonDiagBool (V : Type*) [Fintype V] [DecidableEq V] :
     SimpleGraph V ≃ (nonDiagSym2Finset V → Bool) where
-  toFun G e := @decide (e.1 ∈ G.edgeSet) (Classical.propDecidable _)
+  toFun G e := @decide (e.val ∈ G.edgeSet) (Classical.propDecidable _)
   invFun b := fromEdgeSet {e : Sym2 V | ∃ h : e ∈ nonDiagSym2Finset V, b ⟨e, h⟩ = true}
   left_inv G := by
     classical
@@ -108,16 +115,16 @@ noncomputable def equivNonDiagBool (V : Type*) [Fintype V] [DecidableEq V] :
 /-- Forward evaluation of `SimpleGraph.equivNonDiagBool` with an arbitrary decidability instance. -/
 @[simp]
 theorem equivNonDiagBool_apply {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) (e : nonDiagSym2Finset V) [Decidable (e.1 ∈ G.edgeSet)] :
-    equivNonDiagBool V G e = decide (e.1 ∈ G.edgeSet) := by
-  change @decide (e.1 ∈ G.edgeSet) (Classical.propDecidable _) = decide (e.1 ∈ G.edgeSet)
-  by_cases h : e.1 ∈ G.edgeSet <;> simp [h]
+    (G : SimpleGraph V) (e : nonDiagSym2Finset V) [Decidable (e.val ∈ G.edgeSet)] :
+    equivNonDiagBool V G e = decide (e.val ∈ G.edgeSet) := by
+  change @decide (e.val ∈ G.edgeSet) (Classical.propDecidable _) = decide (e.val ∈ G.edgeSet)
+  by_cases h : e.val ∈ G.edgeSet <;> simp [h]
 
 /-- Membership characterization of `SimpleGraph.equivNonDiagBool`. -/
 @[simp]
 theorem equivNonDiagBool_eq_true_iff {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (e : nonDiagSym2Finset V) :
-    equivNonDiagBool V G e = true ↔ e.1 ∈ G.edgeSet := by
+    equivNonDiagBool V G e = true ↔ e.val ∈ G.edgeSet := by
   classical
   simp [equivNonDiagBool_apply]
 
@@ -140,7 +147,7 @@ theorem integral_prod_edgeFun_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
   classical
   rw [integral_inhomogeneousRandomMeasure]
   let f : nonDiagSym2Finset V → Bool → ℝ := fun e b ↦
-    if b then (p e.1 : ℝ) * w e.1 true else (1 - (p e.1 : ℝ)) * w e.1 false
+    if b then (p e.val : ℝ) * w e.val true else (1 - (p e.val : ℝ)) * w e.val false
   have hterm : ∀ G : SimpleGraph V,
       inhomogeneousWeight p G *
           (∏ e ∈ nonDiagSym2Finset V, w e (@decide (e ∈ G.edgeSet) (Classical.propDecidable _))) =
@@ -149,7 +156,7 @@ theorem integral_prod_edgeFun_inhomogeneousRandomMeasure {V : Type*} [Fintype V]
     rw [inhomogeneousWeight_def, ← Finset.prod_mul_distrib, ← Finset.prod_coe_sort]
     refine Finset.prod_congr rfl fun e _ ↦ ?_
     rw [equivNonDiagBool_apply]
-    by_cases h : e.1 ∈ G.edgeSet <;> simp [f, h]
+    by_cases h : e.val ∈ G.edgeSet <;> simp [f, h]
   rw [Finset.sum_congr rfl fun G _ ↦ hterm G]
   rw [Fintype.sum_equiv (equivNonDiagBool V) _ (fun b ↦ ∏ e : nonDiagSym2Finset V, f e (b e))
     (fun _ ↦ rfl), ← Fintype.prod_sum]
@@ -193,8 +200,10 @@ theorem integral_pow_ncard_edgeSet_inter_inhomogeneousRandomMeasure {V : Type*} 
 
 private def splitBoolEquiv {α : Type*} [DecidableEq α] (N A : Finset α) (hsub : A ⊆ N) :
     (N → Bool) ≃ (A → Bool) × ((N \ A : Finset α) → Bool) where
-  toFun b := (fun e ↦ b ⟨e.1, hsub e.2⟩, fun e ↦ b ⟨e.1, (Finset.mem_sdiff.mp e.2).1⟩)
-  invFun p e := if h : e.1 ∈ A then p.1 ⟨e.1, h⟩ else p.2 ⟨e.1, Finset.mem_sdiff.mpr ⟨e.2, h⟩⟩
+  toFun b := (fun e ↦ b ⟨e.val, hsub e.property⟩, fun e ↦ b ⟨e.val,
+      (Finset.mem_sdiff.mp e.property).1⟩)
+  invFun p e := if h : e.val ∈ A then p.1 ⟨e.val, h⟩ else p.2 ⟨e.val, Finset.mem_sdiff.mpr
+      ⟨e.property, h⟩⟩
   left_inv b := by
     funext ⟨e, he⟩
     by_cases h : e ∈ A <;> simp [h]
@@ -222,9 +231,9 @@ theorem integral_mul_of_disjoint_edgeSupport {V : Type*} [Fintype V]
       ⟨mem_nonDiagSym2Finset_iff.mpr (hB e he), Finset.disjoint_right.mp hdisj he⟩
   let Φ : SimpleGraph V ≃ (A → Bool) × ((N \ A : Finset (Sym2 V)) → Bool) :=
     (equivNonDiagBool V).trans (splitBoolEquiv N A hAsub)
-  let gA : A → Bool → ℝ := fun e b ↦ if b then (p e.1 : ℝ) else 1 - (p e.1 : ℝ)
+  let gA : A → Bool → ℝ := fun e b ↦ if b then (p e.val : ℝ) else 1 - (p e.val : ℝ)
   let gR : (N \ A : Finset (Sym2 V)) → Bool → ℝ :=
-    fun e b ↦ if b then (p e.1 : ℝ) else 1 - (p e.1 : ℝ)
+    fun e b ↦ if b then (p e.val : ℝ) else 1 - (p e.val : ℝ)
   let wA : (A → Bool) → ℝ := fun b₁ ↦ ∏ e : A, gA e (b₁ e)
   let wR : ((N \ A : Finset (Sym2 V)) → Bool) → ℝ :=
     fun b₂ ↦ ∏ e : (N \ A : Finset (Sym2 V)), gR e (b₂ e)
@@ -259,11 +268,11 @@ theorem integral_mul_of_disjoint_edgeSupport {V : Type*} [Fintype V]
     congr 1
     · rw [← Finset.prod_coe_sort]
       refine Finset.prod_congr rfl fun e _ ↦ ?_
-      have he : e.1 ∈ (Φ.symm (b₁, b₂)).edgeSet ↔ b₁ e = true := hmemA b₁ b₂ e.1 e.2
+      have he : e.val ∈ (Φ.symm (b₁, b₂)).edgeSet ↔ b₁ e = true := hmemA b₁ b₂ e.val e.property
       by_cases hb : b₁ e = true <;> simp [gA, he, hb]
     · rw [← Finset.prod_coe_sort]
       refine Finset.prod_congr rfl fun e _ ↦ ?_
-      have he : e.1 ∈ (Φ.symm (b₁, b₂)).edgeSet ↔ b₂ e = true := hmemR b₁ b₂ e.1 e.2
+      have he : e.val ∈ (Φ.symm (b₁, b₂)).edgeSet ↔ b₂ e = true := hmemR b₁ b₂ e.val e.property
       by_cases hb : b₂ e = true <;> simp [gR, he, hb]
   let f' : (A → Bool) → ℝ := fun b₁ ↦ f (Φ.symm (b₁, fun _ ↦ false))
   let g' : ((N \ A : Finset (Sym2 V)) → Bool) → ℝ := fun b₂ ↦ g (Φ.symm (fun _ ↦ false, b₂))
@@ -374,7 +383,7 @@ private lemma prod_one_sub_mul_le_exp {V : Type*} (p : Sym2 V → unitInterval)
     ∏ e ∈ S, (1 - (p e : ℝ) * u) ≤ Real.exp (-(∑ e ∈ S, (p e : ℝ)) * u) := by
   have hle : ∏ e ∈ S, (1 - (p e : ℝ) * u) ≤ ∏ e ∈ S, Real.exp (-(p e : ℝ) * u) := by
     refine Finset.prod_le_prod₀ (fun e _ ↦ ?_) (fun e _ ↦ ?_)
-    · nlinarith [(p e).2.1, (p e).2.2]
+    · nlinarith [(p e).property.1, (p e).property.2]
     · linarith [Real.add_one_le_exp (-(p e : ℝ) * u)]
   refine hle.trans_eq ?_
   rw [← Real.exp_sum, ← Finset.sum_mul, Finset.sum_neg_distrib]
@@ -535,7 +544,7 @@ theorem inv_add_one_le_integral_inv_add_one_ncard {V : Type*} [Fintype V]
       ∫ G, (((G.edgeSet ∩ (S : Set (Sym2 V))).ncard : ℝ) + 1)⁻¹
         ∂(inhomogeneousRandomMeasure V p) := by
   classical
-  have hμ0 : 0 ≤ ∑ e ∈ S, (p e : ℝ) := Finset.sum_nonneg fun e _ ↦ (p e).2.1
+  have hμ0 : 0 ≤ ∑ e ∈ S, (p e : ℝ) := Finset.sum_nonneg fun e _ ↦ (p e).property.1
   have hμ1 : 0 < (∑ e ∈ S, (p e : ℝ)) + 1 := by linarith
   let X : SimpleGraph V → ℝ := fun G ↦ ((G.edgeSet ∩ (S : Set (Sym2 V))).ncard : ℝ) + 1
   have hXpos : ∀ G, 0 < X G := fun G ↦ by dsimp [X]; positivity
@@ -604,7 +613,7 @@ theorem integral_inv_add_one_pow_ncard_le_poisson {V : Type*} [Fintype V]
   set m : ℕ := k - 1
   have hmk : m + 1 = k := Nat.sub_add_cancel hk
   set μ : ℝ := ∑ e ∈ S, (p e : ℝ)
-  have hμ0 : 0 ≤ μ := Finset.sum_nonneg fun e _ ↦ (p e).2.1
+  have hμ0 : 0 ≤ μ := Finset.sum_nonneg fun e _ ↦ (p e).property.1
   have hcoe : (μ.toNNReal : ℝ) = μ := Real.coe_toNNReal μ hμ0
   let X : SimpleGraph V → ℕ := fun G ↦ (G.edgeSet ∩ (S : Set (Sym2 V))).ncard
   let pmf : ℕ → ℝ := fun n ↦ Real.exp (-μ) * μ ^ n / (n ! : ℝ)
@@ -658,7 +667,7 @@ theorem integral_inv_add_one_pow_ncard_le_poisson {V : Type*} [Fintype V]
         inhomogeneousWeight p G * (s ^ m * Real.exp (-(((X G : ℝ) + 1) * s))) =
           (s ^ m * Real.exp (-s)) * (inhomogeneousWeight p G * (Real.exp (-s)) ^ (X G)) := by
       intro G
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       have hexp : Real.exp (-(((X G : ℝ) + 1) * s)) =
           Real.exp (-s) * Real.exp ((X G : ℝ) * -s) := by
         rw [← Real.exp_add]
@@ -724,7 +733,7 @@ theorem integral_inv_add_one_pow_ncard_le_poisson {V : Type*} [Fintype V]
       refine h0.congr_fun fun n ↦ ?_
       have hexp : Real.exp (-(((n : ℝ) + 1) * s)) =
           Real.exp (-s) * (Real.exp (-s)) ^ n := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1
         ring
       simp only [pmf, hexp, mul_pow]

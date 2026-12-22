@@ -33,6 +33,8 @@ space `A.StoneSpace` via the Riesz–Markov–Kakutani representation theorem.
   Grundlehren der mathematischen Wissenschaften 208, Springer, 1974.
 - J. Lindenstrauss, *Extension of Compact Operators*,
   Memoirs of the American Mathematical Society 48, 1964.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,26 +203,26 @@ theorem DualAMSpace.exists_pos_sub_pos [CompleteSpace E] (f : E) :
         _ ≤ ‖A.unit‖ * ‖g‖ := A.unit.le_opNorm g
         _ ≤ 1 * ‖g‖ := mul_le_mul_of_nonneg_right (A.comp_norm_le_one A.compUnit) (norm_nonneg g)
         _ = ‖g‖ := one_mul _
-    · have hv_le : A.le v q.1 := by
+    · have hv_le : A.le v q.val := by
         have h1 : A.le v A.unit := by
           simpa only [one_smul] using ((A.norm_le_iff v zero_le_one).mp hv_norm).2
         have h2 := A.mProj_mono q h1
         rwa [hvq, A.mProj_unit] at h2
-      let w : StrongDual ℝ E := (2 : ℝ) • v - q.1
+      let w : StrongDual ℝ E := (2 : ℝ) • v - q.val
       have hw_norm : ‖w‖ ≤ 1 := by
         rw [A.norm_le_iff w zero_le_one, one_smul]
         refine ⟨?_, ?_⟩
         · have h2v : A.le 0 ((2 : ℝ) • v) := by
             simpa only [smul_zero] using A.le_smul (by positivity : (0 : ℝ) ≤ 2) hv0
-          have h1 := A.le_add h2v (A.le_neg q.2.2.1)
+          have h1 := A.le_add h2v (A.le_neg q.property.2.1)
           simpa only [zero_add, ← sub_eq_add_neg, zero_sub, neg_smul, one_smul] using h1
-        · have h2v : A.le ((2 : ℝ) • v) ((2 : ℝ) • q.1) :=
+        · have h2v : A.le ((2 : ℝ) • v) ((2 : ℝ) • q.val) :=
             A.le_smul (by positivity : (0 : ℝ) ≤ 2) hv_le
-          have h1 := A.le_add_right h2v (-q.1)
-          have hrhs : (2 : ℝ) • q.1 + -q.1 = q.1 := by module
+          have h1 := A.le_add_right h2v (-q.val)
+          have hrhs : (2 : ℝ) • q.val + -q.val = q.val := by module
           rw [← sub_eq_add_neg, hrhs] at h1
-          exact A.le_trans h1 q.2.2.1
-      have hqg : q.1 g = A.unit g := by
+          exact A.le_trans h1 q.property.2.1
+      have hqg : q.val g = A.unit g := by
         rw [← A.mProj_unit q, A.mProj_apply_eq, hgq]
       have hwg_le : w g ≤ ‖g‖ := by
         calc w g ≤ ‖w g‖ := le_abs_self _
@@ -228,7 +230,7 @@ theorem DualAMSpace.exists_pos_sub_pos [CompleteSpace E] (f : E) :
           _ ≤ 1 * ‖g‖ := mul_le_mul_of_nonneg_right hw_norm (norm_nonneg g)
           _ = ‖g‖ := one_mul _
       have hwg_eq : w g = 2 * ‖g‖ - A.unit g := by
-        change (2 : ℝ) * v g - q.1 g = 2 * ‖g‖ - A.unit g
+        change (2 : ℝ) * v g - q.val g = 2 * ‖g‖ - A.unit g
         rw [hvg, hqg]
       linarith
   have hf₁_pos : A.IsPos f₁ :=
@@ -310,17 +312,17 @@ lemma DualAMSpace.posMeasure_univ_toReal {f : E} (hf : A.IsPos f) :
 
 lemma DualAMSpace.posMeasure_clopen_toReal [CompleteSpace E] {f : E} (hf : A.IsPos f)
     (p : A.Comp) : (A.posMeasure hf (A.clopen p)).toReal = ‖A.lProj p f‖ := by
-  have h1 := A.integral_posMeasure hf p.1
-  have hfun : (fun φ : A.StoneSpace ↦ A.kakutaniEquiv p.1 φ) = (A.clopen p).indicator 1 := by
+  have h1 := A.integral_posMeasure hf p.val
+  have hfun : (fun φ : A.StoneSpace ↦ A.kakutaniEquiv p.val φ) = (A.clopen p).indicator 1 := by
     ext φ
     rw [A.kakutaniEquiv_apply_comp]
-    by_cases hφ : φ.1 p = true
+    by_cases hφ : φ.val p = true
     · have hmem : φ ∈ A.clopen p := hφ
       rw [Set.indicator_of_mem hmem, Pi.one_apply, ite_eq_left hφ]
     · have hmem : φ ∉ A.clopen p := hφ
       rw [Set.indicator_of_notMem hmem, ite_eq_right fun h ↦ (hφ h).elim]
   rw [hfun, integral_indicator_one (A.isOpen_clopen p).measurableSet, measureReal_def] at h1
-  have hp_eq : p.1 f = ‖A.lProj p f‖ := by
+  have hp_eq : p.val f = ‖A.lProj p f‖ := by
     rw [← A.mProj_unit p, A.mProj_apply_eq, (A.isPos_iff_unit_eq_norm _).mp (A.isPos_lProj p hf)]
   rw [hp_eq] at h1
   exact h1
@@ -433,7 +435,7 @@ lemma DualAMSpace.posMeasure_lProj [CompleteSpace E] {f : E} (hf : A.IsPos f) (p
     congr 1
     ext φ
     rw [A.kakutaniEquiv_mProj]
-    by_cases hφ : φ.1 p = true
+    by_cases hφ : φ.val p = true
     · have hmem : φ ∈ A.clopen p := hφ
       rw [Set.indicator_of_mem hmem, ite_eq_left hφ, hgu φ]
     · have hmem : φ ∉ A.clopen p := hφ
@@ -478,7 +480,7 @@ lemma DualAMSpace.exists_clopen_symmDiff_lt {f : E} (hf : A.IsPos f)
   obtain ⟨K, hKS, hKc, hKdiff⟩ := hS.exists_isCompact_sdiff_lt (measure_lt_top μ S).ne hδ
   have hcov : ∀ φ : A.StoneSpace, φ ∈ K → ∃ p : A.Comp, φ ∈ A.clopen p ∧ A.clopen p ⊆ U :=
     fun φ hφ ↦ A.exists_clopen_subset_of_isOpen hUo (hSU (hKS hφ))
-  choose pcomp hp_mem hp_sub using fun φ : K ↦ hcov φ.1 φ.2
+  choose pcomp hp_mem hp_sub using fun φ : K ↦ hcov φ.val φ.property
   have hKcov : K ⊆ ⋃ φ : K, A.clopen (pcomp φ) := fun φ hφ ↦
     mem_iUnion.mpr ⟨⟨φ, hφ⟩, hp_mem ⟨φ, hφ⟩⟩
   obtain ⟨s, hs⟩ := hKc.elim_finite_subcover (fun φ : K ↦ A.clopen (pcomp φ))

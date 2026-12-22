@@ -138,10 +138,10 @@ private lemma exists_hilbertBasis_extending_orthonormal
     refine ⟨Sum.rec (fun i ↦ he_on.1 i) (fun k ↦ b_orth.orthonormal.1 k), fun j₁ j₂ hne ↦ ?_⟩
     rcases j₁ with i₁ | k₁ <;> rcases j₂ with i₂ | k₂
     · exact he_on.2 fun h ↦ hne (congrArg Sum.inl h)
-    · exact (Submodule.mem_orthogonal K _).mp (b_orth k₂).2 (e i₁)
+    · exact (Submodule.mem_orthogonal K _).mp (b_orth k₂).property (e i₁)
         (Submodule.subset_span ⟨i₁, rfl⟩)
     · rw [← inner_conj_symm]; dsimp only [v, Sum.elim_inl, Sum.elim_inr]
-      rw [(Submodule.mem_orthogonal K _).mp (b_orth k₁).2 (e i₂)
+      rw [(Submodule.mem_orthogonal K _).mp (b_orth k₁).property (e i₂)
         (Submodule.subset_span ⟨i₂, rfl⟩), map_zero]
     · exact b_orth.orthonormal.2 fun h ↦ hne (congrArg Sum.inr h)
   have hv_orth : (Submodule.span ℂ (Set.range v))ᗮ = ⊥ := by
@@ -151,7 +151,7 @@ private lemma exists_hilbertBasis_extending_orthonormal
         (Submodule.span_mono (by rintro _ ⟨i, rfl⟩; exact ⟨Sum.inl i, rfl⟩) hy)
     have hzero : (⟨x, hxK⟩ : Kᗮ) = 0 := by
       apply b_orth.repr.injective; ext k
-      rw [map_zero, lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
+      rw [map_zero, FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply]
       exact (Submodule.mem_orthogonal _ _).mp hx (b_orth k : H)
         (Submodule.subset_span ⟨Sum.inr k, rfl⟩)
     exact congrArg Subtype.val hzero
@@ -159,7 +159,7 @@ private lemma exists_hilbertBasis_extending_orthonormal
     fun i ↦ congrFun (HilbertBasis.coe_mkOfOrthogonalEqBot hv_on hv_orth) (Sum.inl i),
     fun k ↦ by
       rw [congrFun (HilbertBasis.coe_mkOfOrthogonalEqBot hv_on hv_orth) (Sum.inr k)]
-      exact (b_orth k).2⟩
+      exact (b_orth k).property⟩
 
 private lemma summable_norm_sum_elim_neg_zero {ι κ : Type u} {lam : ι → ℝ}
     (hlam_pos : ∀ i, 0 < lam i) (hlam_sum : Summable lam) :
@@ -780,10 +780,11 @@ omit [MetricSpace X] [ProperSpace X] [BorelSpace X] [IsLocallyFiniteMeasure μ] 
 private lemma integral_withDensity_ofReal_eq {φ : X → ℝ} (hφ_meas : Measurable φ)
     (hφ_nn : ∀ x, 0 ≤ φ x) (f : X → ℂ) :
     ∫ x, f x ∂(μ.withDensity fun z ↦ ENNReal.ofReal (φ z)) = ∫ x, (φ x : ℂ) * f x ∂μ := by
-  let φ_nn : X → ℝ≥0 := fun z ↦ ⟨φ z, hφ_nn z⟩
-  have hfun : (fun z ↦ ENNReal.ofReal (φ z)) = fun z ↦ (φ_nn z : ℝ≥0∞) := by
-    funext z; exact ENNReal.ofReal_eq_coe_nnreal (hφ_nn z)
-  rw [hfun, integral_withDensity_eq_integral_smul hφ_meas.subtype_mk]; rfl
+  have hmeas : Measurable (fun z ↦ ENNReal.ofReal (φ z)) := ENNReal.measurable_ofReal.comp hφ_meas
+  rw [integral_withDensity_eq_integral_toReal_smul hmeas
+    (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  dsimp only; rw [ENNReal.toReal_ofReal (hφ_nn x), Complex.real_smul]
 
 private lemma sum_lam_mul_norm_sq_inner_le
     {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]

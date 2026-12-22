@@ -50,6 +50,11 @@ Kernel conilpotency of `cotensorRetract`, the Nichols–Radford universal proper
   `Coalgebra.cotensorRightComodule`, `Coalgebra.cotensorBicomodule`,
   `Coalgebra.cotensorIncl_lcoact`, `Coalgebra.cotensorIncl_coact`,
   `Coalgebra.cotensorProj_lcoact`, `Coalgebra.cotensorProj_coact`.
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,17 +124,22 @@ abbrev ofDirectSum (x : ⨁ n : ℕ, cotensorPower K S M n) : CotensorCoalgebra 
 
 noncomputable instance instZero : Zero (CotensorCoalgebra K S M) := ⟨⟨0⟩⟩
 
-noncomputable instance instAdd : Add (CotensorCoalgebra K S M) := ⟨fun x y ↦ ⟨x.1 + y.1⟩⟩
+noncomputable instance instAdd : Add (CotensorCoalgebra K S M) :=
+    ⟨fun x y ↦ ⟨x.toDirectSum + y.toDirectSum⟩⟩
 
-noncomputable instance instNeg : Neg (CotensorCoalgebra K S M) := ⟨fun x ↦ ⟨-x.1⟩⟩
+noncomputable instance instNeg : Neg (CotensorCoalgebra K S M) := ⟨fun x ↦ ⟨-x.toDirectSum⟩⟩
 
-noncomputable instance instSub : Sub (CotensorCoalgebra K S M) := ⟨fun x y ↦ ⟨x.1 - y.1⟩⟩
+noncomputable instance instSub : Sub (CotensorCoalgebra K S M) :=
+    ⟨fun x y ↦ ⟨x.toDirectSum - y.toDirectSum⟩⟩
 
-noncomputable instance instSMulNat : SMul ℕ (CotensorCoalgebra K S M) := ⟨fun n x ↦ ⟨n • x.1⟩⟩
+noncomputable instance instSMulNat : SMul ℕ (CotensorCoalgebra K S M) :=
+    ⟨fun n x ↦ ⟨n • x.toDirectSum⟩⟩
 
-noncomputable instance instSMulInt : SMul ℤ (CotensorCoalgebra K S M) := ⟨fun n x ↦ ⟨n • x.1⟩⟩
+noncomputable instance instSMulInt : SMul ℤ (CotensorCoalgebra K S M) :=
+    ⟨fun n x ↦ ⟨n • x.toDirectSum⟩⟩
 
-noncomputable instance instSMulK : SMul K (CotensorCoalgebra K S M) := ⟨fun r x ↦ ⟨r • x.1⟩⟩
+noncomputable instance instSMulK : SMul K (CotensorCoalgebra K S M) :=
+    ⟨fun r x ↦ ⟨r • x.toDirectSum⟩⟩
 
 @[simp] theorem toDirectSum_zero : (0 : CotensorCoalgebra K S M).toDirectSum = 0 := (rfl)
 
@@ -549,7 +559,7 @@ theorem cotensorTensorProj_comul_cotensorIncl (n i j : ℕ) (x : cotensorPower K
           (cotensorPowerCongr K S M (rfl : i = i)).toLinearMap
           (cotensorPowerCongr K S M (rfl : j = j)).toLinearMap = LinearMap.id := by
         apply _root_.TensorProduct.ext'; intro a b
-        simp only [_root_.TensorProduct.map_tmul, LinearEquiv.coe_coe,
+        simp only [_root_.TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
           cotensorPowerCongr_self, LinearMap.id_apply]
       exact LinearMap.congr_fun hid _
     · rintro ⟨a, b⟩ hab hne
@@ -1253,20 +1263,12 @@ noncomputable instance cotensorLeftComodule :
             (_root_.TensorProduct.assoc K S S (CotensorCoalgebra K S M)).toLinearMap ∘ₗ
               (Coalgebra.comul (R := K) (A := S)).rTensor (CotensorCoalgebra K S M) ∘ₗ
               (cotensorRetract K S M).toLinearMap.rTensor (CotensorCoalgebra K S M) := by
-        apply _root_.TensorProduct.ext'; intro a b
-        have hret :
-            _root_.TensorProduct.map (cotensorRetract K S M).toLinearMap
-                (cotensorRetract K S M).toLinearMap (Coalgebra.comul a) =
-              Coalgebra.comul (cotensorRetract K S M a) :=
-          LinearMap.congr_fun (cotensorRetract K S M).map_comp_comul a
-        change _root_.TensorProduct.map (cotensorRetract K S M).toLinearMap
-            (_root_.TensorProduct.map (cotensorRetract K S M).toLinearMap LinearMap.id)
-            (_root_.TensorProduct.assoc K _ _ _ (Coalgebra.comul a ⊗ₜ[K] b)) =
-          _root_.TensorProduct.assoc K S S _ (Coalgebra.comul (cotensorRetract K S M a) ⊗ₜ[K] b)
-        rw [← hret]
-        let ra := Coalgebra.Repr.arbitrary K a
-        rw [← ra.eq]
-        simp [_root_.TensorProduct.sum_tmul, map_sum, _root_.TensorProduct.map_tmul]
+        rw [← LinearMap.comp_assoc,
+          _root_.TensorProduct.map_map_comp_assoc_eq (cotensorRetract K S M).toLinearMap
+            (cotensorRetract K S M).toLinearMap
+            (LinearMap.id : CotensorCoalgebra K S M →ₗ[K] CotensorCoalgebra K S M),
+          LinearMap.comp_assoc, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp,
+          (cotensorRetract K S M).map_comp_comul, LinearMap.rTensor_comp]
       exact LinearMap.congr_fun hcomp (Coalgebra.comul x)
     have hR :
         _root_.TensorProduct.map (cotensorRetract K S M).toLinearMap
@@ -1318,17 +1320,14 @@ noncomputable instance cotensorRightComodule :
             (_root_.TensorProduct.assoc K (CotensorCoalgebra K S M) S S).toLinearMap ∘ₗ
               (cotensorRightCoact K S M).rTensor S ∘ₗ
               (cotensorRetract K S M).toLinearMap.lTensor (CotensorCoalgebra K S M) := by
-        apply _root_.TensorProduct.ext'; intro a b
-        change _root_.TensorProduct.map LinearMap.id
-            (_root_.TensorProduct.map (cotensorRetract K S M).toLinearMap
-              (cotensorRetract K S M).toLinearMap)
-            (_root_.TensorProduct.assoc K _ _ _ (Coalgebra.comul a ⊗ₜ[K] b)) =
-          _root_.TensorProduct.assoc K _ S S
-            (cotensorRightCoact K S M a ⊗ₜ[K] cotensorRetract K S M b)
-        let ra := Coalgebra.Repr.arbitrary K a
-        rw [cotensorRightCoact_def, LinearMap.comp_apply, ← ra.eq]
-        simp [_root_.TensorProduct.sum_tmul, map_sum, LinearMap.lTensor_tmul,
-          _root_.TensorProduct.map_tmul]
+        rw [← LinearMap.comp_assoc,
+          _root_.TensorProduct.map_map_comp_assoc_eq
+            (LinearMap.id : CotensorCoalgebra K S M →ₗ[K] CotensorCoalgebra K S M)
+            (cotensorRetract K S M).toLinearMap (cotensorRetract K S M).toLinearMap,
+          LinearMap.comp_assoc, LinearMap.rTensor_def, LinearMap.rTensor_def, LinearMap.lTensor_def,
+          ← _root_.TensorProduct.map_comp, ← _root_.TensorProduct.map_comp,
+          LinearMap.comp_id, LinearMap.comp_id, LinearMap.id_comp, ← LinearMap.lTensor_def,
+          cotensorRightCoact_def]
       exact LinearMap.congr_fun hcomp (Coalgebra.comul x)
     have hR :
         _root_.TensorProduct.map LinearMap.id
@@ -1389,16 +1388,14 @@ noncomputable instance cotensorBicomodule :
             (_root_.TensorProduct.assoc K S (CotensorCoalgebra K S M) S).toLinearMap ∘ₗ
               (cotensorLeftCoact K S M).rTensor S ∘ₗ
               (cotensorRetract K S M).toLinearMap.lTensor (CotensorCoalgebra K S M) := by
-        apply _root_.TensorProduct.ext'; intro a b
-        change _root_.TensorProduct.map (cotensorRetract K S M).toLinearMap
-            (_root_.TensorProduct.map LinearMap.id (cotensorRetract K S M).toLinearMap)
-            (_root_.TensorProduct.assoc K _ _ _ (Coalgebra.comul a ⊗ₜ[K] b)) =
-          _root_.TensorProduct.assoc K S _ S
-            (cotensorLeftCoact K S M a ⊗ₜ[K] cotensorRetract K S M b)
-        let ra := Coalgebra.Repr.arbitrary K a
-        rw [cotensorLeftCoact_def, LinearMap.comp_apply, ← ra.eq]
-        simp [_root_.TensorProduct.sum_tmul, map_sum, LinearMap.rTensor_tmul,
-          _root_.TensorProduct.map_tmul]
+        rw [← LinearMap.comp_assoc,
+          _root_.TensorProduct.map_map_comp_assoc_eq (cotensorRetract K S M).toLinearMap
+            (LinearMap.id : CotensorCoalgebra K S M →ₗ[K] CotensorCoalgebra K S M)
+            (cotensorRetract K S M).toLinearMap,
+          LinearMap.comp_assoc, LinearMap.rTensor_def, LinearMap.rTensor_def, LinearMap.lTensor_def,
+          ← _root_.TensorProduct.map_comp, ← _root_.TensorProduct.map_comp,
+          LinearMap.comp_id, LinearMap.comp_id, LinearMap.id_comp, ← LinearMap.rTensor_def,
+          cotensorLeftCoact_def]
       exact LinearMap.congr_fun hcomp (Coalgebra.comul x)
     have hR :
         _root_.TensorProduct.map (cotensorRetract K S M).toLinearMap

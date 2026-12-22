@@ -298,24 +298,24 @@ theorem finrank_bihomogeneousSubmodule (m j k : ℕ) :
   let B := (Finset.univ : Finset (Fin m)).finsuppAntidiag k
   let e : ↥{s : (Fin m ⊕ Fin m) →₀ ℕ | holoDeg s = j ∧ antiHoloDeg s = k} ≃ ↥A × ↥B :=
     { toFun := fun s ↦
-        (⟨(Finsupp.sumFinsuppEquivProdFinsupp s.1).1, Finset.mem_finsuppAntidiag.mpr
+        (⟨(Finsupp.sumFinsuppEquivProdFinsupp s.val).1, Finset.mem_finsuppAntidiag.mpr
           ⟨(Finset.sum_congr rfl fun r _ ↦
-              Finsupp.fst_sumFinsuppEquivProdFinsupp s.1 r).trans s.2.1,
+              Finsupp.fst_sumFinsuppEquivProdFinsupp s.val r).trans s.property.1,
             Finset.subset_univ _⟩⟩,
-         ⟨(Finsupp.sumFinsuppEquivProdFinsupp s.1).2, Finset.mem_finsuppAntidiag.mpr
+         ⟨(Finsupp.sumFinsuppEquivProdFinsupp s.val).2, Finset.mem_finsuppAntidiag.mpr
           ⟨(Finset.sum_congr rfl fun r _ ↦
-              Finsupp.snd_sumFinsuppEquivProdFinsupp s.1 r).trans s.2.2,
+              Finsupp.snd_sumFinsuppEquivProdFinsupp s.val r).trans s.property.2,
             Finset.subset_univ _⟩⟩)
       invFun := fun ab ↦
-        ⟨Finsupp.sumFinsuppEquivProdFinsupp.symm (ab.1.1, ab.2.1),
-          by simpa [holoDeg] using (Finset.mem_finsuppAntidiag.mp ab.1.2).1,
-          by simpa [antiHoloDeg] using (Finset.mem_finsuppAntidiag.mp ab.2.2).1⟩
-      left_inv := fun s ↦ Subtype.ext (Finsupp.sumFinsuppEquivProdFinsupp.symm_apply_apply s.1)
+        ⟨Finsupp.sumFinsuppEquivProdFinsupp.symm (ab.1.val, ab.2.val),
+          by simpa [holoDeg] using (Finset.mem_finsuppAntidiag.mp ab.1.property).1,
+          by simpa [antiHoloDeg] using (Finset.mem_finsuppAntidiag.mp ab.2.property).1⟩
+      left_inv := fun s ↦ Subtype.ext (Finsupp.sumFinsuppEquivProdFinsupp.symm_apply_apply s.val)
       right_inv := fun ab ↦ Prod.ext
         (Subtype.ext (congrArg Prod.fst
-          (Finsupp.sumFinsuppEquivProdFinsupp.apply_symm_apply (ab.1.1, ab.2.1))))
+          (Finsupp.sumFinsuppEquivProdFinsupp.apply_symm_apply (ab.1.val, ab.2.val))))
         (Subtype.ext (congrArg Prod.snd
-          (Finsupp.sumFinsuppEquivProdFinsupp.apply_symm_apply (ab.1.1, ab.2.1)))) }
+          (Finsupp.sumFinsuppEquivProdFinsupp.apply_symm_apply (ab.1.val, ab.2.val)))) }
   have hres : bihomogeneousSubmodule m j k =
       restrictSupport ℂ {s : (Fin m ⊕ Fin m) →₀ ℕ | holoDeg s = j ∧ antiHoloDeg s = k} := by
     ext P; simp [mem_restrictSupport_iff, Set.subset_def, IsBihomogeneous]
@@ -510,19 +510,19 @@ theorem biharmonicSubmodule_sup_map_mulLeft_normSqPoly {m j k : ℕ} [NeZero m] 
         rw [mem_bihomogeneousSubmodule_iff] at hQ ⊢
         simpa [add_comm 1] using ((isBihomogeneous_normSqPoly m).mul hQ).complexLaplacian
     have hT : Function.Injective T := (injective_iff_map_eq_zero T).mpr fun Q hQ ↦ Subtype.ext <|
-      eq_zero_of_lap_mul_add (c := 0) rfl (mem_bihomogeneousSubmodule_iff.mp Q.2)
+      eq_zero_of_lap_mul_add (c := 0) rfl (mem_bihomogeneousSubmodule_iff.mp Q.property)
         (by simpa [T] using congrArg Subtype.val hQ)
     obtain ⟨Q, hQ⟩ := LinearMap.injective_iff_surjective.mp hT
       ⟨complexLaplacian m P, mem_bihomogeneousSubmodule_iff.mpr
         (by simpa using (mem_bihomogeneousSubmodule_iff.mp hP).complexLaplacian)⟩
-    have hrQbi : IsBihomogeneous (j + 1) (k + 1) (normSqPoly m * Q.1) := by
+    have hrQbi : IsBihomogeneous (j + 1) (k + 1) (normSqPoly m * Q.val) := by
       simpa [add_comm 1] using
-        (isBihomogeneous_normSqPoly m).mul (mem_bihomogeneousSubmodule_iff.mp Q.2)
-    refine Submodule.mem_sup.mpr ⟨P - normSqPoly m * Q.1, mem_biharmonicSubmodule_iff.mpr
+        (isBihomogeneous_normSqPoly m).mul (mem_bihomogeneousSubmodule_iff.mp Q.property)
+    refine Submodule.mem_sup.mpr ⟨P - normSqPoly m * Q.val, mem_biharmonicSubmodule_iff.mpr
       ⟨mem_bihomogeneousSubmodule_iff.mp (Submodule.sub_mem _ hP
         (mem_bihomogeneousSubmodule_iff.mpr hrQbi)),
        by simpa [T, sub_eq_zero] using (congrArg Subtype.val hQ).symm⟩,
-      normSqPoly m * Q.1, ⟨Q.1, Q.2, rfl⟩, sub_add_cancel P _⟩
+      normSqPoly m * Q.val, ⟨Q.val, Q.property, rfl⟩, sub_add_cancel P _⟩
 
 /-- **Full bigraded Fischer decomposition**: `B_{j, k} = ⨆ s ≤ min j k, |z|^{2s} H_{j-s, k-s}`. -/
 theorem bihomogeneousSubmodule_eq_biSup_biharmonicSubmodule {m : ℕ} [NeZero m] :

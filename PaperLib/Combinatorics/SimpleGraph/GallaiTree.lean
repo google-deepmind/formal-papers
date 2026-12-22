@@ -59,6 +59,10 @@ and `SimpleGraph.HasListColoring` for polymorphic `L : V → Finset α` list col
   `SimpleGraph.not_isOddCycle_cycleGraph_four`, `SimpleGraph.isGallaiTree_cycleGraph_five`,
   `SimpleGraph.not_isGallaiForest_cycleGraph_four`, `SimpleGraph.not_isGallaiForest_diamondGraph`,
   `SimpleGraph.hasListColoring_top_fin_two`, `SimpleGraph.not_hasListColoring_top_fin_two`.
+
+## References
+
+* Noga Alon, *Connectivity Graph-Codes*, arXiv:2308.07653 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,10 +80,10 @@ variable {V : Type*}
 private def isoInduceEraseOfComplSingleton [DecidableEq V] {G : SimpleGraph V}
     (S : Finset V) (v : (S : Set V)) :
     (G.induce (S : Set V)).induce ({v}ᶜ : Set (S : Set V)) ≃g
-      G.induce ((S.erase v.1 : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-  invFun y := ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩, fun h ↦
-    (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+      G.induce ((S.erase v.val : Finset V) : Set V) where
+  toFun x := ⟨x.val.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+  invFun y := ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩, fun h ↦
+    (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -98,14 +102,14 @@ theorem exists_induce_isVertexCritical [Finite V] {G : SimpleGraph V} {k : ℕ}
   obtain ⟨S, hScard, hSch⟩ := Nat.find_spec hP
   refine ⟨(S : Set V), hSch, fun v ↦ ?_⟩
   rw [chromaticNumber_congr (isoInduceEraseOfComplSingleton S v)]
-  have hle : (G.induce ((S.erase v.1 : Finset V) : Set V)).chromaticNumber ≤ k :=
+  have hle : (G.induce ((S.erase v.val : Finset V) : Set V)).chromaticNumber ≤ k :=
     hchi ▸ chromaticNumber_mono_of_hom (Embedding.induce _).toHom
   refine lt_of_le_of_ne hle fun heq ↦ ?_
-  have hlt : (S.erase v.1).card < Nat.find hP := by
-    rw [Finset.card_erase_of_mem v.2, hScard]
-    have := Finset.card_pos.mpr ⟨v.1, v.2⟩
+  have hlt : (S.erase v.val).card < Nat.find hP := by
+    rw [Finset.card_erase_of_mem v.property, hScard]
+    have := Finset.card_pos.mpr ⟨v.val, v.property⟩
     omega
-  exact Nat.find_min hP hlt ⟨S.erase v.1, rfl, heq⟩
+  exact Nat.find_min hP hlt ⟨S.erase v.val, rfl, heq⟩
 
 /-- Any proper induced subgraph of a `(k + 1)`-vertex-critical graph is `k`-colorable. -/
 private lemma IsVertexCritical.colorable_induce_of_ne_univ {G : SimpleGraph V} {k : ℕ}
@@ -117,7 +121,7 @@ private lemma IsVertexCritical.colorable_induce_of_ne_univ {G : SimpleGraph V} {
     exact hSne (Set.eq_univ_of_forall h)
   have hsub : S ⊆ ({v}ᶜ : Set V) := fun x hx hxv ↦ hv (hxv ▸ hx)
   let f : G.induce S →g G.induce ({v}ᶜ : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, hsub x.2⟩, map_rel' := id }
+    { toFun := fun x ↦ ⟨x.val, hsub x.property⟩, map_rel' := id }
   exact ((isVertexCritical_succ_iff_colorable.mp hG).2 v).of_hom f
 
 /-- Every `k`-vertex-critical graph with `1 ≤ k` is connected. -/
@@ -150,7 +154,7 @@ theorem IsVertexCritical.sub_one_le_degree [Fintype V] {G : SimpleGraph V} [Deci
     obtain ⟨C⟩ := hc v
     let used : Finset (Fin m) :=
       (G.neighborFinset v).attach.image fun w ↦
-        C ⟨w.1, ((mem_neighborFinset G v w.1).mp w.2).ne'⟩
+        C ⟨w.val, ((mem_neighborFinset G v w.val).mp w.property).ne'⟩
     have hcard_lt : used.card < (Finset.univ : Finset (Fin m)).card := by
       calc used.card ≤ (G.neighborFinset v).attach.card := Finset.card_image_le
         _ = (G.neighborFinset v).card := Finset.card_attach
@@ -192,16 +196,17 @@ theorem IsVertexCritical.cliqueFree_of_ne_top [Finite V] {G : SimpleGraph V} {k 
   · apply hne
     rw [eq_top_iff]
     intro u v huv
-    exact hs.1 (hfull ▸ Finset.mem_univ u) (hfull ▸ Finset.mem_univ v) huv
+    exact hs.isClique (hfull ▸ Finset.mem_univ u) (hfull ▸ Finset.mem_univ v) huv
   · obtain ⟨v, hv⟩ : ∃ v : V, v ∉ s := by
       by_contra h
       push Not at h
       exact hfull (Finset.eq_univ_iff_forall.mpr h)
-    let eqv := (s.equivFinOfCardEq hs.2).symm
+    let eqv := (s.equivFinOfCardEq hs.card_eq).symm
     let e : (⊤ : SimpleGraph (Fin k)) →g G.induce ({v}ᶜ : Set V) :=
-      { toFun := fun i ↦ ⟨(eqv i).1, fun hw ↦ hv (hw ▸ (eqv i).2)⟩
+      { toFun := fun i ↦ ⟨(eqv i).val, fun hw ↦ hv (hw ▸ (eqv i).property)⟩
         map_rel' := fun {i j} hij ↦
-          hs.1 (eqv i).2 (eqv j).2 (Subtype.val_injective.ne (eqv.injective.ne hij)) }
+          hs.isClique (eqv i).property (eqv j).property (Subtype.val_injective.ne
+              (eqv.injective.ne hij)) }
     have hle : (k : ℕ∞) ≤ (G.induce ({v}ᶜ : Set V)).chromaticNumber := by
       simpa [chromaticNumber_top] using chromaticNumber_mono_of_hom e
     exact (hG.2 v).not_ge hle
@@ -227,7 +232,7 @@ theorem IsVertexCritical.connected_induce_compl_of_isClique {G : SimpleGraph V} 
   cases k with
   | zero =>
     have : IsEmpty V := isVertexCritical_zero_iff.mp hG
-    exact (Nonempty.elim inferInstance fun x : (Sᶜ : Set V) ↦ isEmptyElim x.1)
+    exact (Nonempty.elim inferInstance fun x : (Sᶜ : Set V) ↦ isEmptyElim x.val)
   | succ m =>
     obtain ⟨hnc, _⟩ := isVertexCritical_succ_iff_colorable.mp hG
     by_contra hdisc
@@ -236,16 +241,16 @@ theorem IsVertexCritical.connected_induce_compl_of_isClique {G : SimpleGraph V} 
     let A : Set V := {x : V | ∃ hx : x ∈ Sᶜ, (⟨x, hx⟩ : (Sᶜ : Set V)) ∈ comp}
     let B : Set V := Sᶜ \ A
     have hA_sub : A ⊆ Sᶜ := fun _ ⟨hx, _⟩ ↦ hx
-    have hA_ne : A.Nonempty := ⟨a₀.1, a₀.2, rfl⟩
+    have hA_ne : A.Nonempty := ⟨a₀.val, a₀.property, rfl⟩
     have hB_ne : B.Nonempty := by
       by_contra hBe
       rw [Set.not_nonempty_iff_eq_empty] at hBe
       apply hdisc
       refine Connected.mk fun x y ↦ ?_
-      have hxA : x.1 ∈ A :=
-        by_contra fun hx ↦ Set.notMem_empty x.1 (hBe ▸ (⟨x.2, hx⟩ : x.1 ∈ B))
-      have hyA : y.1 ∈ A :=
-        by_contra fun hy ↦ Set.notMem_empty y.1 (hBe ▸ (⟨y.2, hy⟩ : y.1 ∈ B))
+      have hxA : x.val ∈ A :=
+        by_contra fun hx ↦ Set.notMem_empty x.val (hBe ▸ (⟨x.property, hx⟩ : x.val ∈ B))
+      have hyA : y.val ∈ A :=
+        by_contra fun hy ↦ Set.notMem_empty y.val (hBe ▸ (⟨y.property, hy⟩ : y.val ∈ B))
       exact ConnectedComponent.eq.mp (hxA.choose_spec.trans hyA.choose_spec.symm)
     have hAS_ne : A ∪ S ≠ Set.univ := fun huniv ↦
       let ⟨b, hbSc, hbA⟩ := hB_ne; (huniv ▸ Set.mem_univ b : b ∈ A ∪ S).elim hbA hbSc
@@ -254,14 +259,14 @@ theorem IsVertexCritical.connected_induce_compl_of_isClique {G : SimpleGraph V} 
       (huniv ▸ Set.mem_univ a : a ∈ B ∪ S).elim (fun h ↦ h.2 haA) (hA_sub haA)
     obtain ⟨C₁⟩ := hG.colorable_induce_of_ne_univ hAS_ne
     obtain ⟨C₂⟩ := hG.colorable_induce_of_ne_univ hBS_ne
-    let f₁ : S → Fin m := fun x ↦ C₁ ⟨x.1, Or.inr x.2⟩
-    let f₂ : S → Fin m := fun x ↦ C₂ ⟨x.1, Or.inr x.2⟩
+    let f₁ : S → Fin m := fun x ↦ C₁ ⟨x.val, Or.inr x.property⟩
+    let f₂ : S → Fin m := fun x ↦ C₂ ⟨x.val, Or.inr x.property⟩
     have hf₁_inj : Function.Injective f₁ := fun x y hxy ↦ by_contra fun hne ↦
-      C₁.valid (v := ⟨x.1, Or.inr x.2⟩) (w := ⟨y.1, Or.inr y.2⟩)
-        (hS x.2 y.2 (Subtype.val_injective.ne hne)) hxy
+      C₁.valid (v := ⟨x.val, Or.inr x.property⟩) (w := ⟨y.val, Or.inr y.property⟩)
+        (hS x.property y.property (Subtype.val_injective.ne hne)) hxy
     have hf₂_inj : Function.Injective f₂ := fun x y hxy ↦ by_contra fun hne ↦
-      C₂.valid (v := ⟨x.1, Or.inr x.2⟩) (w := ⟨y.1, Or.inr y.2⟩)
-        (hS x.2 y.2 (Subtype.val_injective.ne hne)) hxy
+      C₂.valid (v := ⟨x.val, Or.inr x.property⟩) (w := ⟨y.val, Or.inr y.property⟩)
+        (hS x.property y.property (Subtype.val_injective.ne hne)) hxy
     have : Finite S := Finite.of_injective _ hf₁_inj
     obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair f₂ f₁ hf₂_inj hf₁_inj
     have hcov : ∀ v : V, v ∈ A ∪ S ∨ v ∈ B ∪ S := fun v ↦
@@ -547,40 +552,40 @@ theorem hasListColoring_iff {G : SimpleGraph V} {L : V → Finset α} :
 private lemma degree_induce_compl_singleton [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (u : V) (x : ({u}ᶜ : Set V)) :
     (G.induce ({u}ᶜ : Set V)).degree x =
-      if G.Adj u x.1 then G.degree x.1 - 1 else G.degree x.1 := by
+      if G.Adj u x.val then G.degree x.val - 1 else G.degree x.val := by
   let emb : ({u}ᶜ : Set V) ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hmap : ((G.induce ({u}ᶜ : Set V)).neighborFinset x).map emb =
-      (G.neighborFinset x.1).erase u := by
+      (G.neighborFinset x.val).erase u := by
     ext y
     simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk, mem_neighborFinset,
       Finset.mem_erase, Subtype.exists]
     exact ⟨fun ⟨_, ha, hxa, h⟩ ↦ h ▸ ⟨ha, hxa⟩,
       fun ⟨hyu, hxy⟩ ↦ ⟨y, hyu, hxy, rfl⟩⟩
   rw [← card_neighborFinset_eq_degree, ← Finset.card_map emb, hmap]
-  by_cases hux : G.Adj u x.1
+  by_cases hux : G.Adj u x.val
   · simp only [hux, ↓reduceIte]
-    rw [Finset.card_erase_of_mem ((mem_neighborFinset G x.1 u).mpr hux.symm),
+    rw [Finset.card_erase_of_mem ((mem_neighborFinset G x.val u).mpr hux.symm),
       card_neighborFinset_eq_degree]
   · simp only [hux, ↓reduceIte]
-    rw [Finset.erase_eq_of_notMem (fun h ↦ hux ((mem_neighborFinset G x.1 u).mp h).symm),
+    rw [Finset.erase_eq_of_notMem (fun h ↦ hux ((mem_neighborFinset G x.val u).mp h).symm),
       card_neighborFinset_eq_degree]
 
 private lemma degree_le_card_erase_list [Fintype V] [DecidableEq V] [DecidableEq α]
     {G : SimpleGraph V} [DecidableRel G.Adj] {L : V → Finset α}
     (hdeg : ∀ v, G.degree v ≤ (L v).card) (u : V) (c₀ : α) (x : ({u}ᶜ : Set V)) :
     (G.induce ({u}ᶜ : Set V)).degree x ≤
-      (if G.Adj u x.1 then (L x.1).erase c₀ else L x.1).card := by
+      (if G.Adj u x.val then (L x.val).erase c₀ else L x.val).card := by
   rw [degree_induce_compl_singleton u x]
-  by_cases hux : G.Adj u x.1
+  by_cases hux : G.Adj u x.val
   · simp only [hux, ↓reduceIte]
-    have h1 := Finset.pred_card_le_card_erase (s := L x.1) (a := c₀)
-    have h2 := hdeg x.1; omega
-  · simp only [hux, ↓reduceIte]; exact hdeg x.1
+    have h1 := Finset.pred_card_le_card_erase (s := L x.val) (a := c₀)
+    have h2 := hdeg x.val; omega
+  · simp only [hux, ↓reduceIte]; exact hdeg x.val
 
 private lemma hasListColoring_of_erase_singleton [DecidableEq α] {G : SimpleGraph V}
     [DecidableRel G.Adj] {L : V → Finset α} {u : V} {c₀ : α} (hc₀ : c₀ ∈ L u)
     (hsub : (G.induce ({u}ᶜ : Set V)).HasListColoring
-      (fun x ↦ if G.Adj u x.1 then (L x.1).erase c₀ else L x.1)) :
+      (fun x ↦ if G.Adj u x.val then (L x.val).erase c₀ else L x.val)) :
     G.HasListColoring L := by
   classical
   obtain ⟨C, hC⟩ := hsub
@@ -616,7 +621,7 @@ private lemma connected_induce_compl_of_max_dist {G : SimpleGraph V}
   have : Nonempty ({u}ᶜ : Set V) := ⟨⟨r, hur.symm⟩⟩
   have hreach_r : ∀ w : ({u}ᶜ : Set V),
       (G.induce ({u}ᶜ : Set V)).Reachable ⟨r, hur.symm⟩ w := fun w ↦ by
-    obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist r w.1
+    obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist r w.val
     have hu_notMem : u ∉ p.support := fun hu_mem ↦ by
       have hlen : (p.takeUntil u hu_mem).length + (p.dropUntil u hu_mem).length = p.length := by
         rw [← Walk.length_append, Walk.take_spec]
@@ -624,8 +629,8 @@ private lemma connected_induce_compl_of_max_dist {G : SimpleGraph V}
       have hdrop_pos : 0 < (p.dropUntil u hu_mem).length := by
         by_contra h0
         have hlen0 : (p.dropUntil u hu_mem).length = 0 := by omega
-        exact w.2 (Walk.Nil.eq (Walk.length_eq_zero_iff.mp hlen0)).symm
-      have hle := hmax w.1; omega
+        exact w.property (Walk.Nil.eq (Walk.length_eq_zero_iff.mp hlen0)).symm
+      have hle := hmax w.val; omega
     exact ⟨p.induce ({u}ᶜ : Set V) fun x hx hxu ↦ hu_notMem (hxu ▸ hx)⟩
   exact Connected.mk fun a b ↦ (hreach_r a).symm.trans (hreach_r b)
 
@@ -656,7 +661,7 @@ private lemma hasListColoring_greedy_ind :
           ⟨p.snd, (mem_neighborFinset G u p.snd).mpr (Walk.adj_snd (Walk.not_nil_of_ne hur))⟩
       obtain ⟨c₀, hc₀⟩ := Finset.card_pos.mp (Nat.lt_of_lt_of_le hu_deg_pos (hdeg u))
       let L' : ({u}ᶜ : Set V) → Finset α :=
-        fun x ↦ if G.Adj u x.1 then (L x.1).erase c₀ else L x.1
+        fun x ↦ if G.Adj u x.val then (L x.val).erase c₀ else L x.val
       have hr'_lt :
           (G.induce ({u}ᶜ : Set V)).degree ⟨r, hur.symm⟩ < (L' ⟨r, hur.symm⟩).card := by
         rw [degree_induce_compl_singleton u ⟨r, hur.symm⟩]
@@ -690,8 +695,8 @@ private lemma hasListColoring_of_colorable_of_const_list {G : SimpleGraph V} {L�
     (hcol : G.Colorable L₀.card) : G.HasListColoring (fun _ ↦ L₀) := by
   obtain ⟨C⟩ := hcol
   let e : Fin L₀.card ≃ L₀ := L₀.equivFin.symm
-  exact ⟨Coloring.mk (fun v ↦ (e (C v)).1) fun h ↦ Subtype.val_injective.ne
-    (e.injective.ne (C.valid h)), fun v ↦ (e (C v)).2⟩
+  exact ⟨Coloring.mk (fun v ↦ (e (C v)).val) fun h ↦ Subtype.val_injective.ne
+    (e.injective.ne (C.valid h)), fun v ↦ (e (C v)).property⟩
 
 /-- **Degree-Choosability for 2-connected graphs** (Erdős–Rubin–Taylor / Borodin): every finite
 connected graph without cut vertices that is neither complete nor an odd cycle admits an `L`-list
@@ -718,11 +723,11 @@ theorem hasListColoring_of_connected_of_not_isCutVertex [Fintype V] {G : SimpleG
     have hconn' : (G.induce ({a}ᶜ : Set V)).Connected := by
       have : Nonempty ({a}ᶜ : Set V) := ⟨⟨b, hab.ne'⟩⟩
       refine Connected.mk fun x y ↦ ?_
-      obtain ⟨p, hp⟩ := (hconn x.1 y.1).exists_walk_notMem_support_of_not_isCutVertex
-        (hcut a) x.2 y.2
+      obtain ⟨p, hp⟩ := (hconn x.val y.val).exists_walk_notMem_support_of_not_isCutVertex
+        (hcut a) x.property y.property
       exact ⟨p.induce ({a}ᶜ : Set V) fun z hz hza ↦ hp (hza ▸ hz)⟩
     let L' : ({a}ᶜ : Set V) → Finset α :=
-      fun x ↦ if G.Adj a x.1 then (L x.1).erase c₀ else L x.1
+      fun x ↦ if G.Adj a x.val then (L x.val).erase c₀ else L x.val
     have hb_lt :
         (G.induce ({a}ᶜ : Set V)).degree ⟨b, hab.ne'⟩ < (L' ⟨b, hab.ne'⟩).card := by
       rw [degree_induce_compl_singleton a ⟨b, hab.ne'⟩]
@@ -779,7 +784,7 @@ theorem hasListColoring_of_connected_of_not_isCutVertex [Fintype V] {G : SimpleG
           by_contra hne
           obtain ⟨w, hw⟩ : ∃ w : V, w ∉ s := by
             by_contra hall; push Not at hall; exact hne (Finset.eq_univ_iff_forall.mpr hall)
-          obtain ⟨u, hu⟩ := Finset.card_pos.mp (by rw [hs.2]; omega : 0 < s.card)
+          obtain ⟨u, hu⟩ := Finset.card_pos.mp (by rw [hs.card_eq]; omega : 0 < s.card)
           obtain ⟨p⟩ := hconn u w
           obtain ⟨x, hxS, y, hyS, hxy⟩ :=
             exists_adj_mem_notMem_of_walk (S := (s : Set V)) p hu hw
@@ -787,13 +792,13 @@ theorem hasListColoring_of_connected_of_not_isCutVertex [Fintype V] {G : SimpleG
             (Finset.mem_insert.mp hz).elim
               (fun hzy ↦ (mem_neighborFinset G x z).mpr (hzy ▸ hxy))
               (fun hz' ↦ (mem_neighborFinset G x z).mpr
-                (hs.1 hxS (Finset.mem_of_mem_erase hz') (Finset.mem_erase.mp hz').1.symm))
+                (hs.isClique hxS (Finset.mem_of_mem_erase hz') (Finset.mem_erase.mp hz').1.symm))
           have hle := Finset.card_le_card hsub
           rw [Finset.card_insert_of_notMem (fun h ↦ hyS (Finset.mem_of_mem_erase h)),
-            Finset.card_erase_of_mem hxS, hs.2, card_neighborFinset_eq_degree, hreg x] at hle
+            Finset.card_erase_of_mem hxS, hs.card_eq, card_neighborFinset_eq_degree, hreg x] at hle
           omega
         exact eq_top_iff.mpr fun u v huv ↦
-          hs.1 (hs_univ ▸ Finset.mem_univ u) (hs_univ ▸ Finset.mem_univ v) huv
+          hs.isClique (hs_univ ▸ Finset.mem_univ u) (hs_univ ▸ Finset.mem_univ v) huv
       exact colorable_of_forall_degree_le_of_cliqueFree (by omega) (fun v ↦ (hreg v).le) hcf
 
 end DegreeChoosability
@@ -814,7 +819,7 @@ theorem IsVertexCritical.isGallaiForest_induce_degree_eq_sub_one [Fintype V] {G 
   cases k with
   | zero =>
     have : IsEmpty V := isVertexCritical_zero_iff.mp hG
-    exact fun _ hB ↦ isEmptyElim hB.nonempty.choose.1
+    exact fun _ hB ↦ isEmptyElim hB.nonempty.choose.val
   | succ m =>
     set S : Set V := {v : V | G.degree v = m}
     set H : SimpleGraph S := G.induce S
@@ -828,17 +833,17 @@ theorem IsVertexCritical.isGallaiForest_induce_degree_eq_sub_one [Fintype V] {G 
       let ⟨v, hv⟩ := hB.nonempty.image Subtype.val; (huniv ▸ Set.mem_univ v : v ∈ B'ᶜ) hv
     obtain ⟨C⟩ := hG.colorable_induce_of_ne_univ hB'c_ne
     let L : B → Finset (Fin m) := fun x ↦
-      Finset.univ \ (((G.neighborFinset x.1.1).filter (· ∉ B')).attach.image fun y ↦
-        C ⟨y.1, (Finset.mem_filter.mp y.2).2⟩)
+      Finset.univ \ (((G.neighborFinset x.val.val).filter (· ∉ B')).attach.image fun y ↦
+        C ⟨y.val, (Finset.mem_filter.mp y.property).2⟩)
     have hdeg_le : ∀ x : B, (H.induce B).degree x ≤ (L x).card := fun x ↦ by
-      let N_out : Finset V := (G.neighborFinset x.1.1).filter (· ∉ B')
-      let N_in : Finset V := (G.neighborFinset x.1.1).filter (· ∈ B')
+      let N_out : Finset V := (G.neighborFinset x.val.val).filter (· ∉ B')
+      let N_in : Finset V := (G.neighborFinset x.val.val).filter (· ∈ B')
       have hcard_split : N_in.card + N_out.card = m := by
-        have := Finset.card_filter_add_card_filter_not (s := G.neighborFinset x.1.1) (· ∈ B')
-        rw [card_neighborFinset_eq_degree, x.1.2] at this; exact this
+        have := Finset.card_filter_add_card_filter_not (s := G.neighborFinset x.val.val) (· ∈ B')
+        rw [card_neighborFinset_eq_degree, x.val.property] at this; exact this
       have hcard_in : (H.induce B).degree x = N_in.card := by
         let emb : B ↪ V :=
-          ⟨fun y : B ↦ y.1.1, Subtype.val_injective.comp Subtype.val_injective⟩
+          ⟨fun y : B ↦ y.val.val, Subtype.val_injective.comp Subtype.val_injective⟩
         have hmap : ((H.induce B).neighborFinset x).map emb = N_in := by
           ext w
           simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk, mem_neighborFinset, N_in,
@@ -850,10 +855,10 @@ theorem IsVertexCritical.isGallaiForest_induce_degree_eq_sub_one [Fintype V] {G 
             exact ⟨a, haS, haB, hxw, rfl⟩
         rw [← card_neighborFinset_eq_degree, ← Finset.card_map emb, hmap]
       have hused_le : (N_out.attach.image
-            fun y ↦ C ⟨y.1, (Finset.mem_filter.mp y.2).2⟩).card ≤ N_out.card :=
+            fun y ↦ C ⟨y.val, (Finset.mem_filter.mp y.property).2⟩).card ≤ N_out.card :=
         (Finset.card_image_le).trans (by rw [Finset.card_attach])
       have hcard_L : (L x).card =
-          m - (N_out.attach.image fun y ↦ C ⟨y.1, (Finset.mem_filter.mp y.2).2⟩).card := by
+          m - (N_out.attach.image fun y ↦ C ⟨y.val, (Finset.mem_filter.mp y.property).2⟩).card := by
         rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin]
       omega
     have hntop : H.induce B ≠ ⊤ := fun htop ↦ hncl fun x hx y hy hxy ↦
@@ -861,7 +866,7 @@ theorem IsVertexCritical.isGallaiForest_induce_degree_eq_sub_one [Fintype V] {G 
         rw [htop]; exact fun h ↦ hxy (congrArg Subtype.val h)
     obtain ⟨C_B, hCB⟩ := hasListColoring_of_connected_of_not_isCutVertex
       hB.connected hB.not_isCutVertex hntop hnodd hdeg_le
-    have hB'_sub_S : ∀ v ∈ B', v ∈ S := by rintro _ ⟨x, _, rfl⟩; exact x.2
+    have hB'_sub_S : ∀ v ∈ B', v ∈ S := by rintro _ ⟨x, _, rfl⟩; exact x.property
     have hmem_B : ∀ (v : V) (hv : v ∈ B'), (⟨v, hB'_sub_S v hv⟩ : S) ∈ B := by
       rintro _ ⟨⟨_, _⟩, hwB, rfl⟩; exact hwB
     apply (isVertexCritical_succ_iff_colorable.mp hG).1
@@ -982,13 +987,13 @@ theorem isGallaiForest_induce_of_connectedComponent {G : SimpleGraph V}
   classical
   intro B hB
   let B' : Set V := Subtype.val '' B
-  have hB'_sub : B' ⊆ C.supp := fun x ⟨y, _, hyx⟩ ↦ hyx ▸ y.2
+  have hB'_sub : B' ⊆ C.supp := fun x ⟨y, _, hyx⟩ ↦ hyx ▸ y.property
   let e₀ : G.induce B' ≃g (G.induce C.supp).induce B :=
-    { toFun := fun x ↦ ⟨⟨x.1, hB'_sub x.2⟩, by
-        rcases x.2 with ⟨y, hy, hyx⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hB'_sub x.property⟩, by
+        rcases x.property with ⟨y, hy, hyx⟩
         convert hy using 1
         exact Subtype.ext hyx.symm⟩
-      invFun := fun y ↦ ⟨y.1.1, ⟨y.1, y.2, rfl⟩⟩
+      invFun := fun y ↦ ⟨y.val.val, ⟨y.val, y.property, rfl⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -998,12 +1003,12 @@ theorem isGallaiForest_induce_of_connectedComponent {G : SimpleGraph V}
   obtain ⟨B'', hB'', hB'B''⟩ := exists_isBlock_superset hconn' hcut'
   obtain ⟨b₀, hb₀⟩ := hB.nonempty
   have hB''_sub : B'' ⊆ C.supp := fun x hx ↦ by
-    obtain ⟨p⟩ := hB''.connected ⟨x, hx⟩ ⟨b₀.1, hB'B'' ⟨b₀, hb₀, rfl⟩⟩
-    exact (ConnectedComponent.eq.mpr ⟨p.map (Embedding.induce B'').toHom⟩).trans b₀.2
-  let B₁ : Set C.supp := {y : C.supp | y.1 ∈ B''}
+    obtain ⟨p⟩ := hB''.connected ⟨x, hx⟩ ⟨b₀.val, hB'B'' ⟨b₀, hb₀, rfl⟩⟩
+    exact (ConnectedComponent.eq.mpr ⟨p.map (Embedding.induce B'').toHom⟩).trans b₀.property
+  let B₁ : Set C.supp := {y : C.supp | y.val ∈ B''}
   let e₁ : (G.induce C.supp).induce B₁ ≃g G.induce B'' :=
-    { toFun := fun y ↦ ⟨y.1.1, y.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, hB''_sub x.2⟩, x.2⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, hB''_sub x.property⟩, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -1011,8 +1016,8 @@ theorem isGallaiForest_induce_of_connectedComponent {G : SimpleGraph V}
     (fun v hv ↦ hB''.not_isCutVertex (e₁ v) ((e₁.isCutVertex_iff (v := v)).mpr hv))
     (fun y hy ↦ hB'B'' ⟨y, hy, rfl⟩)
   let e₂ : (G.induce C.supp).induce B ≃g G.induce B'' :=
-    { toFun := fun y ↦ ⟨y.1.1, hB'B'' ⟨y, y.2, rfl⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1, hB''_sub x.2⟩, hB_eq ▸ x.2⟩
+    { toFun := fun y ↦ ⟨y.val.val, hB'B'' ⟨y, y.property, rfl⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val, hB''_sub x.property⟩, hB_eq ▸ x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }

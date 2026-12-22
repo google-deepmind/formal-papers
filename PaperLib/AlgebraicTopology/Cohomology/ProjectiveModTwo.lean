@@ -59,7 +59,6 @@ noncomputable section
 
 open CategoryTheory Limits MonoidalCategory HomologicalComplex Metric Set Topology Convexity TauCeti
 open scoped Simplicial DirectSum ENNReal unitInterval ContinuousMap Pointwise
-instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
 /-! ### 1. Field-Cohomology Algebra Invariance and Contractible-Cover Borel Roofs -/
 
@@ -92,13 +91,14 @@ def singularCohomologyRingFieldEquiv (hf : f.IsWeakHomotopyEquivalence)
     rw [TopCat.singularCohomologyRingMap_of, ← hf.singularCohomologyFieldEquiv_apply k n a]
     change DirectSum.toModule k ℕ _ _ (DirectSum.lof k ℕ AX n
       (hf.singularCohomologyFieldEquiv k n a)) = DirectSum.of AY n a
-    rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, DirectSum.lof_eq_of]
   have hRI : Function.RightInverse invLin fwd := fun x ↦ by
     refine DirectSum.induction_on x (by simp) (fun n b ↦ ?_)
       fun x₁ x₂ ih₁ ih₂ ↦ by rw [map_add, map_add, ih₁, ih₂]
     change fwd (DirectSum.toModule k ℕ _ _ (DirectSum.lof k ℕ AX n b)) = DirectSum.of AX n b
-    rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_coe, DirectSum.lof_eq_of,
+    rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        DirectSum.lof_eq_of,
       TopCat.singularCohomologyRingMap_of, ← hf.singularCohomologyFieldEquiv_apply k n,
       LinearEquiv.apply_symm_apply]
   exact AlgEquiv.ofBijective fwd ⟨hLI.injective, hRI.surjective⟩
@@ -369,7 +369,7 @@ private def hilbertShift : HilbertSeq →ₗᵢ[ℝ] HilbertSeq where
       have hpos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
       change Memℓp (hilbertShiftFun x) 2
       rw [memℓp_gen_iff hpos, ← summable_nat_add_iff 1]
-      exact (memℓp_gen_iff hpos).mp x.2⟩
+      exact (memℓp_gen_iff hpos).mp x.memℓp⟩
   map_add' x y := by
     ext n
     change hilbertShiftFun (x + y) n = hilbertShiftFun x n + hilbertShiftFun y n
@@ -385,45 +385,45 @@ private def hilbertShift : HilbertSeq →ₗᵢ[ℝ] HilbertSeq where
     rw [Summable.tsum_eq_zero_add]
     · simp [hilbertShiftFun_zero, hilbertShiftFun_succ]
     · rw [← summable_nat_add_iff 1]
-      exact (memℓp_gen_iff hpos).mp x.2
+      exact (memℓp_gen_iff hpos).mp x.memℓp
 private lemma coe_hilbertShift (x : HilbertSeq) :
     (hilbertShift x : ℕ → ℝ) = hilbertShiftFun x := rfl
 private def hilbertBasisVec (k : ℕ) : HilbertSphere :=
   ⟨lp.single 2 k (1 : ℝ), by
     rw [mem_sphere_zero_iff_norm, lp.norm_single (by norm_num : 0 < (2 : ℝ≥0∞)), norm_one]⟩
 private lemma hilbertSphere_shift_chord_ne_zero (t : unitInterval) (x : HilbertSphere) :
-    (1 - (t : ℝ)) • x.1 + (t : ℝ) • hilbertShift x.1 ≠ 0 := by
+    (1 - (t : ℝ)) • x.val + (t : ℝ) • hilbertShift x.val ≠ 0 := by
   intro h0
-  have hx : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   by_cases ht1 : (t : ℝ) = 1
   · rw [ht1, sub_self, zero_smul, zero_add, one_smul] at h0
     have hn := congrArg norm h0
     rw [LinearIsometry.norm_map, hx, norm_zero] at hn; norm_num at hn
   · have h1t : 1 - (t : ℝ) ≠ 0 := sub_ne_zero.mpr (Ne.symm ht1)
-    have hcoord : ∀ k : ℕ, (x.1 : ℕ → ℝ) k = 0 := by
+    have hcoord : ∀ k : ℕ, (x.val : ℕ → ℝ) k = 0 := by
       intro k
       induction k with
       | zero =>
-        have hc := congrFun (congrArg Subtype.val h0) 0
-        simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-          lp.coeFn_zero, Pi.zero_apply, coe_hilbertShift, hilbertShiftFun_zero, mul_zero,
+        have hc := congrArg (· 0) h0
+        simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+          FunLike.coe_zero, Pi.zero_apply, coe_hilbertShift, hilbertShiftFun_zero, mul_zero,
           add_zero] at hc
         exact (mul_eq_zero.mp hc).resolve_left h1t
       | succ m ih =>
-        have hc := congrFun (congrArg Subtype.val h0) (m + 1)
-        simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-          lp.coeFn_zero, Pi.zero_apply, coe_hilbertShift, hilbertShiftFun_succ, ih, mul_zero,
+        have hc := congrArg (· (m + 1)) h0
+        simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+          FunLike.coe_zero, Pi.zero_apply, coe_hilbertShift, hilbertShiftFun_succ, ih, mul_zero,
           add_zero] at hc
         exact (mul_eq_zero.mp hc).resolve_left h1t
-    have hx0 : x.1 = 0 := lp.ext (funext hcoord)
+    have hx0 : x.val = 0 := lp.ext (funext hcoord)
     rw [hx0, norm_zero] at hx; norm_num at hx
 private lemma hilbertSphere_base_chord_ne_zero (t : unitInterval) (x : HilbertSphere) :
-    (1 - (t : ℝ)) • hilbertShift x.1 + (t : ℝ) • (hilbertBasisVec 0).1 ≠ 0 := by
+    (1 - (t : ℝ)) • hilbertShift x.val + (t : ℝ) • (hilbertBasisVec 0).val ≠ 0 := by
   intro h0
-  have hx : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-  have hc0 := congrFun (congrArg Subtype.val h0) 0
-  simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-    lp.coeFn_zero, Pi.zero_apply, coe_hilbertShift, hilbertShiftFun_zero, hilbertBasisVec,
+  have hx : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+  have hc0 := congrArg (· 0) h0
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    FunLike.coe_zero, Pi.zero_apply, coe_hilbertShift, hilbertShiftFun_zero, hilbertBasisVec,
     lp.single_apply_self, mul_zero, zero_add, mul_one] at hc0
   rw [hc0, sub_zero, one_smul, zero_smul, add_zero] at h0
   have hn := congrArg norm h0
@@ -433,18 +433,20 @@ private lemma hilbertSphere_base_chord_ne_zero (t : unitInterval) (x : HilbertSp
 contractible. -/
 instance instContractibleSpaceHilbertSphere : ContractibleSpace HilbertSphere := by
   rw [contractible_iff_id_nullhomotopic]
-  have hmS : ∀ x : HilbertSphere, hilbertShift x.1 ∈ Metric.sphere (0 : HilbertSeq) 1 := fun x ↦ by
-    rw [mem_sphere_zero_iff_norm, LinearIsometry.norm_map]; exact mem_sphere_zero_iff_norm.mp x.2
+  have hmS : ∀ x : HilbertSphere, hilbertShift x.val ∈ Metric.sphere (0 : HilbertSeq) 1 :=
+      fun x ↦ by
+    rw [mem_sphere_zero_iff_norm, LinearIsometry.norm_map]; exact mem_sphere_zero_iff_norm.mp
+        x.property
   let sMap : C(HilbertSphere, HilbertSphere) :=
-    ⟨fun x ↦ ⟨hilbertShift x.1, hmS x⟩,
-      (hilbertShift.continuous.comp continuous_subtype_val).subtype_mk hmS⟩
+    ⟨fun x ↦ ⟨hilbertShift x.val, hmS x⟩,
+      (hilbertShift.continuous.comp continuous_subtypeVal).subtype_mk hmS⟩
   let w₁ : unitInterval × HilbertSphere → HilbertSeq := fun tx ↦
-    (1 - (tx.1 : ℝ)) • tx.2.1 + (tx.1 : ℝ) • hilbertShift tx.2.1
+    (1 - (tx.1 : ℝ)) • tx.2.val + (tx.1 : ℝ) • hilbertShift tx.2.val
   have hw₁_cont : Continuous w₁ :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (continuous_subtype_val.comp continuous_snd)).add
-      ((continuous_subtype_val.comp continuous_fst).smul
-        (hilbertShift.continuous.comp (continuous_subtype_val.comp continuous_snd)))
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (continuous_subtypeVal.comp continuous_snd)).add
+      ((continuous_subtypeVal.comp continuous_fst).smul
+        (hilbertShift.continuous.comp (continuous_subtypeVal.comp continuous_snd)))
   have hw₁_ne : ∀ tx, w₁ tx ≠ 0 := fun tx ↦ hilbertSphere_shift_chord_ne_zero tx.1 tx.2
   have hm₁ : ∀ tx, ‖w₁ tx‖⁻¹ • w₁ tx ∈ Metric.sphere (0 : HilbertSeq) 1 := fun tx ↦ by
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
@@ -455,17 +457,17 @@ instance instContractibleSpaceHilbertSphere : ContractibleSpace HilbertSphere :=
         ((hw₁_cont.norm.inv₀ fun tx ↦ norm_ne_zero_iff.mpr (hw₁_ne tx)).smul hw₁_cont).subtype_mk
           hm₁
       map_zero_left := fun x ↦ Subtype.ext <| by
-        have hx : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-        change ‖w₁ (0, x)‖⁻¹ • w₁ (0, x) = x.1; simp [w₁, hx]
+        have hx : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+        change ‖w₁ (0, x)‖⁻¹ • w₁ (0, x) = x.val; simp [w₁, hx]
       map_one_left := fun x ↦ Subtype.ext <| by
-        have hx : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-        change ‖w₁ (1, x)‖⁻¹ • w₁ (1, x) = hilbertShift x.1; simp [w₁, hx] }
+        have hx : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+        change ‖w₁ (1, x)‖⁻¹ • w₁ (1, x) = hilbertShift x.val; simp [w₁, hx] }
   let w₂ : unitInterval × HilbertSphere → HilbertSeq := fun tx ↦
-    (1 - (tx.1 : ℝ)) • hilbertShift tx.2.1 + (tx.1 : ℝ) • (hilbertBasisVec 0).1
+    (1 - (tx.1 : ℝ)) • hilbertShift tx.2.val + (tx.1 : ℝ) • (hilbertBasisVec 0).val
   have hw₂_cont : Continuous w₂ :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (hilbertShift.continuous.comp (continuous_subtype_val.comp continuous_snd))).add
-      ((continuous_subtype_val.comp continuous_fst).smul continuous_const)
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (hilbertShift.continuous.comp (continuous_subtypeVal.comp continuous_snd))).add
+      ((continuous_subtypeVal.comp continuous_fst).smul continuous_const)
   have hw₂_ne : ∀ tx, w₂ tx ≠ 0 := fun tx ↦ hilbertSphere_base_chord_ne_zero tx.1 tx.2
   have hm₂ : ∀ tx, ‖w₂ tx‖⁻¹ • w₂ tx ∈ Metric.sphere (0 : HilbertSeq) 1 := fun tx ↦ by
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
@@ -476,20 +478,21 @@ instance instContractibleSpaceHilbertSphere : ContractibleSpace HilbertSphere :=
         ((hw₂_cont.norm.inv₀ fun tx ↦ norm_ne_zero_iff.mpr (hw₂_ne tx)).smul hw₂_cont).subtype_mk
           hm₂
       map_zero_left := fun x ↦ Subtype.ext <| by
-        have hx : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-        change ‖w₂ (0, x)‖⁻¹ • w₂ (0, x) = hilbertShift x.1; simp [w₂, hx]
+        have hx : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
+        change ‖w₂ (0, x)‖⁻¹ • w₂ (0, x) = hilbertShift x.val; simp [w₂, hx]
       map_one_left := fun x ↦ Subtype.ext <| by
-        have he : ‖(hilbertBasisVec 0).1‖ = 1 := mem_sphere_zero_iff_norm.mp (hilbertBasisVec 0).2
-        change ‖w₂ (1, x)‖⁻¹ • w₂ (1, x) = (hilbertBasisVec 0).1; simp [w₂, he] }
+        have he : ‖(hilbertBasisVec 0).val‖ = 1 :=
+            mem_sphere_zero_iff_norm.mp (hilbertBasisVec 0).property
+        change ‖w₂ (1, x)‖⁻¹ • w₂ (1, x) = (hilbertBasisVec 0).val; simp [w₂, he] }
   exact ⟨hilbertBasisVec 0, ContinuousMap.Homotopic.trans ⟨H₁⟩ ⟨H₂⟩⟩
 private lemma zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by decide +revert
 
 /-- Antipodal negation on `HilbertSphere`. -/
 def hilbertSphereNeg (x : HilbertSphere) : HilbertSphere :=
-  ⟨-x.1, by simp [mem_sphere_zero_iff_norm.mp x.2]⟩
+  ⟨-x.val, by simp [mem_sphere_zero_iff_norm.mp x.property]⟩
 @[simp]
 theorem coe_hilbertSphereNeg (x : HilbertSphere) :
-    (hilbertSphereNeg x : HilbertSeq) = -x.1 := rfl
+    (hilbertSphereNeg x : HilbertSeq) = -x.val := rfl
 instance instSMulZMod2HilbertSphere : SMul ZMod2Mul HilbertSphere where
   smul g x := if Multiplicative.toAdd g = 0 then x else hilbertSphereNeg x
 @[simp]
@@ -511,8 +514,8 @@ instance instContinuousConstSMulZMod2HilbertSphere :
   continuous_const_smul g := by
     by_cases hg : Multiplicative.toAdd g = 0
     · exact continuous_id.congr fun x ↦ by simp [hg]
-    · exact ((continuous_neg.comp continuous_subtype_val).subtype_mk fun x ↦ by
-        simp [mem_sphere_zero_iff_norm.mp x.2]).congr fun x ↦ by simp [hg, hilbertSphereNeg]
+    · exact ((continuous_neg.comp continuous_subtypeVal).subtype_mk fun x ↦ by
+        simp [mem_sphere_zero_iff_norm.mp x.property]).congr fun x ↦ by simp [hg, hilbertSphereNeg]
 
 /-- Infinite real projective space $\mathbb{R}\mathrm{P}^\infty := S^\infty / \mathbb{Z}_2$. -/
 abbrev HilbertProjective : Type := Quotient (MulAction.orbitRel ZMod2Mul HilbertSphere)
@@ -534,29 +537,30 @@ theorem isQuotientCoveringMap_hilbertProjectiveMk :
   simp only [smul_hilbertSphere_def, hg0, ↓reduceIte, Metric.mem_ball, Subtype.dist_eq,
     dist_eq_norm, coe_hilbertSphereNeg] at hz
   rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] at hy
-  have h2x : ‖x.1 + x.1‖ = 2 := by
-    rw [← two_smul ℝ x.1, norm_smul, Real.norm_ofNat, mem_sphere_zero_iff_norm.mp x.2, mul_one]
-  have htri : ‖x.1 + x.1‖ ≤ ‖y.1 - x.1‖ + ‖-y.1 - x.1‖ := by
-    have heq : x.1 + x.1 = -(y.1 - x.1) - (-y.1 - x.1) := by abel
+  have h2x : ‖x.val + x.val‖ = 2 := by
+    rw [← two_smul ℝ x.val, norm_smul, Real.norm_ofNat, mem_sphere_zero_iff_norm.mp x.property,
+        mul_one]
+  have htri : ‖x.val + x.val‖ ≤ ‖y.val - x.val‖ + ‖-y.val - x.val‖ := by
+    have heq : x.val + x.val = -(y.val - x.val) - (-y.val - x.val) := by abel
     rw [heq]; exact (norm_sub_le _ _).trans (by rw [norm_neg])
   linarith
 private lemma exists_hilbertSphere_coord_ne_zero (x : HilbertSphere) :
-    ∃ k : ℕ, (x.1 : ℕ → ℝ) k ≠ 0 := by
+    ∃ k : ℕ, (x.val : ℕ → ℝ) k ≠ 0 := by
   by_contra hall
   simp only [not_exists, not_ne_iff] at hall
-  have hx0 : x.1 = 0 := lp.ext (funext hall)
-  have hn : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx0 : x.val = 0 := lp.ext (funext hall)
+  have hn : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   rw [hx0, norm_zero] at hn; norm_num at hn
 private def hilbertSphereFirstSupport (x : HilbertSphere) : ℕ :=
   @Nat.find _ (fun _ ↦ Classical.propDecidable _) (exists_hilbertSphere_coord_ne_zero x)
 private lemma hilbertSphereFirstSupport_spec (x : HilbertSphere) :
-    (x.1 : ℕ → ℝ) (hilbertSphereFirstSupport x) ≠ 0 :=
+    (x.val : ℕ → ℝ) (hilbertSphereFirstSupport x) ≠ 0 :=
   @Nat.find_spec _ (fun _ ↦ Classical.propDecidable _) (exists_hilbertSphere_coord_ne_zero x)
 private lemma hilbertSphereFirstSupport_min (x : HilbertSphere) {m : ℕ}
-    (hm : (x.1 : ℕ → ℝ) m ≠ 0) : hilbertSphereFirstSupport x ≤ m :=
+    (hm : (x.val : ℕ → ℝ) m ≠ 0) : hilbertSphereFirstSupport x ≤ m :=
   @Nat.find_min' _ (fun _ ↦ Classical.propDecidable _) (exists_hilbertSphere_coord_ne_zero x) m hm
 private def hilbertSphereSign (x : HilbertSphere) : ZMod 2 :=
-  if 0 < (x.1 : ℕ → ℝ) (hilbertSphereFirstSupport x) then 0 else 1
+  if 0 < (x.val : ℕ → ℝ) (hilbertSphereFirstSupport x) then 0 else 1
 private lemma hilbertSphereFirstSupport_neg (x : HilbertSphere) :
     hilbertSphereFirstSupport (hilbertSphereNeg x) = hilbertSphereFirstSupport x := by
   apply le_antisymm
@@ -571,15 +575,15 @@ private lemma hilbertSphereSign_smul (g : ZMod2Mul) (x : HilbertSphere) :
     simp [toAdd_one]
   · rw [smul_hilbertSphere_def, hg1]
     simp only [one_ne_zero, ↓reduceIte, hilbertSphereSign, hilbertSphereFirstSupport_neg,
-      coe_hilbertSphereNeg, lp.coeFn_neg, Pi.neg_apply]
+      coe_hilbertSphereNeg, FunLike.coe_neg, Pi.neg_apply]
     set k₀ := hilbertSphereFirstSupport x
-    have hk₀ : (x.1 : ℕ → ℝ) k₀ ≠ 0 := hilbertSphereFirstSupport_spec x
-    rcases lt_trichotomy 0 ((x.1 : ℕ → ℝ) k₀) with hpos | heq | hneg
-    · have hn : ¬ 0 < -(x.1 : ℕ → ℝ) k₀ := by linarith
+    have hk₀ : (x.val : ℕ → ℝ) k₀ ≠ 0 := hilbertSphereFirstSupport_spec x
+    rcases lt_trichotomy 0 ((x.val : ℕ → ℝ) k₀) with hpos | heq | hneg
+    · have hn : ¬ 0 < -(x.val : ℕ → ℝ) k₀ := by linarith
       simp [hpos, hn]
     · exact absurd heq.symm hk₀
-    · have hp : 0 < -(x.1 : ℕ → ℝ) k₀ := by linarith
-      have hn : ¬ 0 < (x.1 : ℕ → ℝ) k₀ := by linarith
+    · have hp : 0 < -(x.val : ℕ → ℝ) k₀ := by linarith
+      have hn : ¬ 0 < (x.val : ℕ → ℝ) k₀ := by linarith
       have h11 : (1 + 1 : ZMod 2) = 0 := by decide
       simp [hp, hn, h11]
 private def signedBasisSphere (k : ℕ) (s : ZMod 2) : HilbertSphere :=
@@ -592,7 +596,7 @@ private lemma hilbertSphereSign_basisVec (k : ℕ) :
     have hne : hilbertSphereFirstSupport (hilbertBasisVec k) ≠ k :=
       Nat.ne_of_lt (Nat.lt_of_not_ge hlt)
     have hspec := hilbertSphereFirstSupport_spec (hilbertBasisVec k)
-    have h0 : ((hilbertBasisVec k).1 : ℕ → ℝ)
+    have h0 : ((hilbertBasisVec k).val : ℕ → ℝ)
         (hilbertSphereFirstSupport (hilbertBasisVec k)) = 0 := by
       change (lp.single 2 k (1 : ℝ) : ℕ → ℝ) _ = 0
       rw [lp.single_apply]
@@ -603,18 +607,18 @@ private lemma hilbertSphereSign_signedBasisSphere (k : ℕ) (s : ZMod 2) :
     hilbertSphereSign (signedBasisSphere k s) = s := by
   rw [signedBasisSphere, hilbertSphereSign_smul, hilbertSphereSign_basisVec, toAdd_ofAdd, zero_add]
 private lemma signedBasisSphere_coord_self (k : ℕ) (s : ZMod 2) :
-    ((signedBasisSphere k s).1 : ℕ → ℝ) k ≠ 0 := by
+    ((signedBasisSphere k s).val : ℕ → ℝ) k ≠ 0 := by
   rcases zmod2_eq_zero_or_one s with rfl | rfl <;> simp [signedBasisSphere, hilbertBasisVec]
 private lemma signedBasisSphere_coord_of_ne {k m : ℕ} (h : m ≠ k) (s : ZMod 2) :
-    ((signedBasisSphere k s).1 : ℕ → ℝ) m = 0 := by
+    ((signedBasisSphere k s).val : ℕ → ℝ) m = 0 := by
   rcases zmod2_eq_zero_or_one s with rfl | rfl
   · change (lp.single 2 k (1 : ℝ) : ℕ → ℝ) m = 0; rw [lp.single_apply]; simp [h]
   · simp only [signedBasisSphere, smul_hilbertSphere_def, toAdd_ofAdd, one_ne_zero, ↓reduceIte,
-      coe_hilbertSphereNeg, lp.coeFn_neg, Pi.neg_apply, neg_eq_zero]
+      coe_hilbertSphereNeg, FunLike.coe_neg, Pi.neg_apply, neg_eq_zero]
     change (lp.single 2 k (1 : ℝ) : ℕ → ℝ) m = 0; rw [lp.single_apply]; simp [h]
 private def octahedralRaw {n : ℕ} (α : Fin (n + 1) → ℕ) (v : Fin (n + 1) → ZMod 2)
     (w : SimplexCategory.toTop.{0}.obj ⦋n⦌) : HilbertSeq :=
-  ∑ j : Fin (n + 1), (ULift.down w).weights j • (signedBasisSphere (α j) (v j)).1
+  ∑ j : Fin (n + 1), (ULift.down w).weights j • (signedBasisSphere (α j) (v j)).val
 private lemma continuous_octahedralRaw {n : ℕ} (α : Fin (n + 1) → ℕ) (v : Fin (n + 1) → ZMod 2) :
     Continuous (octahedralRaw α v) :=
   continuous_finsetSum Finset.univ fun j _ ↦
@@ -626,9 +630,9 @@ private lemma octahedralRaw_ne_zero {n : ℕ} (α : Fin (n + 1) → ℕ) (hα : 
   have hsum1 : ∑ j : Fin (n + 1), (ULift.down w).weights j = 1 := by
     have ht := (ULift.down w).total; rwa [Finsupp.sum_fintype _ _ (by simp)] at ht
   have hzero_j : ∀ j : Fin (n + 1), (ULift.down w).weights j = 0 := fun j ↦ by
-    have hc := congrFun (congrArg Subtype.val h0) (α j)
-    simp only [octahedralRaw, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply,
-      smul_eq_mul, lp.coeFn_zero, Pi.zero_apply] at hc
+    have hc := congrArg (· (α j)) h0
+    simp only [octahedralRaw, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+      smul_eq_mul, FunLike.coe_zero, Pi.zero_apply] at hc
     rw [Finset.sum_eq_single j] at hc
     · exact (mul_eq_zero.mp hc).resolve_right (signedBasisSphere_coord_self (α j) (v j))
     · intro i _ hij; rw [signedBasisSphere_coord_of_ne (hα.ne hij.symm) (v i), mul_zero]
@@ -657,15 +661,15 @@ private lemma octahedralSimplexSphere_vertex {n : ℕ} (α : Fin (n + 1) → ℕ
   ext1
   rw [coe_octahedralSimplexSphere]
   have hraw : octahedralRaw α v (simplexVertex k) =
-      (signedBasisSphere (α k) (v k)).1 := by
+      (signedBasisSphere (α k) (v k)).val := by
     change ∑ j : Fin (n + 1),
       ((StdSimplex.single k : StdSimplex ℝ (Fin (n + 1))).weights j) •
-        (signedBasisSphere (α j) (v j)).1 = _
+        (signedBasisSphere (α j) (v j)).val = _
     rw [Finset.sum_eq_single k]
     · simp
     · intro j _ hjk; rw [StdSimplex.weights_single, Finsupp.single_eq_of_ne' hjk.symm, zero_smul]
     · simp
-  rw [hraw, mem_sphere_zero_iff_norm.mp (signedBasisSphere (α k) (v k)).2, inv_one, one_smul]
+  rw [hraw, mem_sphere_zero_iff_norm.mp (signedBasisSphere (α k) (v k)).property, inv_one, one_smul]
 private lemma octahedralSimplexSphere_comp_toTop_map {m n : ℕ} (α : Fin (n + 1) → ℕ)
     (hα : Function.Injective α) (v : Fin (n + 1) → ZMod 2) (β : ⦋m⦌ ⟶ ⦋n⦌)
     (hβ : Function.Injective β.toOrderHom) :
@@ -680,7 +684,7 @@ private lemma octahedralSimplexSphere_comp_toTop_map {m n : ℕ} (α : Fin (n + 
       octahedralRaw (α ∘ β.toOrderHom) (v ∘ β.toOrderHom) w := by
     dsimp only [octahedralRaw, Function.comp_apply]
     rw [hdown]
-    simp only [StdSimplex.weights_map, Finsupp.mapDomain_fintype, Finsupp.coe_finsetSum,
+    simp only [StdSimplex.weights_map, Finsupp.mapDomain_fintype, FunLike.coe_sum,
       Finset.sum_apply, Finset.sum_smul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -698,14 +702,14 @@ private lemma octahedralSimplexSphere_smul {n : ℕ} (α : Fin (n + 1) → ℕ)
   · obtain rfl : g = 1 := Multiplicative.toAdd.injective hg0
     ext w : 1; simp [toAdd_one]
   · ext w : 1; ext1
-    have hsmul_vec : ∀ y : HilbertSphere, (g • y).1 = -y.1 := fun y ↦ by simp [hg1]
+    have hsmul_vec : ∀ y : HilbertSphere, (g • y).val = -y.val := fun y ↦ by simp [hg1]
     have hraw : octahedralRaw α (fun j ↦ Multiplicative.toAdd g + v j) w =
         -octahedralRaw α v w := by
       dsimp only [octahedralRaw]
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hs : (signedBasisSphere (α j) (Multiplicative.toAdd g + v j)).1 =
-          -(signedBasisSphere (α j) (v j)).1 := by
+      have hs : (signedBasisSphere (α j) (Multiplicative.toAdd g + v j)).val =
+          -(signedBasisSphere (α j) (v j)).val := by
         dsimp only [signedBasisSphere]; rw [ofAdd_add, mul_smul, ofAdd_toAdd, hsmul_vec]
       rw [hs, smul_neg]
     rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hsmul_vec, coe_octahedralSimplexSphere,
@@ -1255,59 +1259,13 @@ private lemma projectiveGenClass_pow_ne_zero (n : ℕ) :
     simp only [Finset.mem_univ, ↓reduceIte]
   have h01 : (0 : ZMod 2) ≠ 1 := by decide
   exact h01 (hpair0.symm.trans hval)
-private lemma zmodTwoMul_zpowers_gen :
-    ∀ x : ZMod2Mul, x ∈ Subgroup.zpowers (Multiplicative.ofAdd (1 : ZMod 2)) := fun x ↦ by
-  rcases zmod2_eq_zero_or_one (Multiplicative.toAdd x) with h0 | h1
-  · obtain rfl : x = 1 := Multiplicative.toAdd.injective h0; exact one_mem _
-  · obtain rfl : x = Multiplicative.ofAdd 1 :=
-      Multiplicative.toAdd.injective (h1.trans (toAdd_ofAdd 1).symm)
-    exact Subgroup.mem_zpowers _
-
-/-- Every singular mod-$2$ homology group of $\mathrm{B}\mathbb{Z}_2$ has dimension $1$. -/
-theorem finrank_zmodTwoClassifying_modTwoHomology (n : ℕ) :
-    Module.finrank (ZMod 2)
-      (((singularChains (ZMod 2)).obj (TopCat.of (classifyingSpace ZMod2Mul))).homology n) = 1 := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · let X := TopCat.of (classifyingSpace ZMod2Mul)
-    let R := ModuleCat.of (ZMod 2) (ZMod 2)
-    have : IsIso (X.singularHomology₀ε R) :=
-      ⟨TauCeti.singularHomology₀Section R (classifyingSpaceBasepoint ZMod2Mul),
-        TauCeti.singularHomology₀ε_singularHomology₀Section (X := X) R
-          (classifyingSpaceBasepoint ZMod2Mul),
-        TauCeti.singularHomology₀Section_singularHomology₀ε (X := X) R
-          (classifyingSpaceBasepoint ZMod2Mul)⟩
-    exact (asIso (X.singularHomology₀ε R)).toLinearEquiv.finrank_eq.trans
-      (Module.finrank_self (ZMod 2))
-  · have : NeZero n := ⟨hn.ne'⟩
-    have hcard : (Nat.card ZMod2Mul : ZMod 2) = 0 := by
-      have hc : Nat.card ZMod2Mul = 2 := by simp [ZMod2Mul]
-      rw [hc]; decide
-    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · let e := classifyingSpaceSingularHomologyLinearEquivEven (ZMod 2)
-        (Multiplicative.ofAdd (1 : ZMod 2)) zmodTwoMul_zpowers_gen (2 * k) ⟨k, by ring⟩
-      have htop : Submodule.torsionBy (ZMod 2) (ZMod 2) (Nat.card ZMod2Mul : ZMod 2) = ⊤ := by
-        ext r; rw [Submodule.mem_torsionBy_iff, hcard, zero_smul]; simp
-      exact e.finrank_eq.trans ((LinearEquiv.ofTop _ htop).finrank_eq.trans
-        (Module.finrank_self (ZMod 2)))
-    · let e := classifyingSpaceSingularHomologyLinearEquivOdd (ZMod 2)
-        (Multiplicative.ofAdd (1 : ZMod 2)) zmodTwoMul_zpowers_gen (2 * k + 1) ⟨k, rfl⟩
-      let eqBot : QuotSMulTop (Nat.card ZMod2Mul : ZMod 2) (ZMod 2) ≃ₗ[ZMod 2] ZMod 2 :=
-        Submodule.quotEquivOfEqBot _ (by rw [hcard, zero_smul]; rfl)
-      exact e.finrank_eq.trans (eqBot.finrank_eq.trans (Module.finrank_self (ZMod 2)))
 instance instFiniteZModTwoClassifyingHomology (n : ℕ) :
     Module.Finite (ZMod 2)
       ((((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj
-        (𝟙_ (ModuleCat.{0} (ZMod 2)))).obj (TopCat.of (classifyingSpace ZMod2Mul))) : Type) := by
-  let H : Type := (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj
-    (𝟙_ (ModuleCat.{0} (ZMod 2)))).obj (TopCat.of (classifyingSpace ZMod2Mul)))
-  have hfin : Module.finrank (ZMod 2) H = 1 := finrank_zmodTwoClassifying_modTwoHomology n
-  exact FiniteDimensional.of_finrank_pos (K := ZMod 2) (V := H) (by omega)
-
-/-- Every singular mod-$2$ cohomology group of $\mathrm{B}\mathbb{Z}_2$ has dimension $1$. -/
-theorem finrank_zmodTwoClassifying_modTwoCohomology (n : ℕ) :
-    Module.finrank (ZMod 2) ((TopCat.of (classifyingSpace ZMod2Mul)).modTwoCohomology n) = 1 :=
-  ((TopCat.of (classifyingSpace ZMod2Mul)).finrank_singularCohomology (k := ZMod 2) n).trans
-    (finrank_zmodTwoClassifying_modTwoHomology n)
+        (𝟙_ (ModuleCat.{0} (ZMod 2)))).obj (TopCat.of (classifyingSpace ZMod2Mul))) : Type) :=
+  TauCeti.finite_classifyingSpace_singularHomology_of_natCast_card_eq_zero (ZMod 2)
+    (G := ZMod2Mul)
+    (by rw [Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]; decide) n
 
 /-- Canonical degree-$1$ polynomial generator $y \in H^1(\mathrm{B}\mathbb{Z}_2; \mathbb{F}_2)$. -/
 @[no_expose]
@@ -1378,7 +1336,9 @@ theorem eq_smul_zmodTwoClassifyingGenPow (n : ℕ)
     (x : (TopCat.of (classifyingSpace ZMod2Mul)).modTwoCohomology n) :
     ∃ c : ZMod 2, x = c • zmodTwoClassifyingGenPow n := by
   let V := (TopCat.of (classifyingSpace ZMod2Mul)).modTwoCohomology n
-  have hfin : Module.finrank (ZMod 2) V = 1 := finrank_zmodTwoClassifying_modTwoCohomology n
+  have hfin : Module.finrank (ZMod 2) V = 1 :=
+    TauCeti.finrank_classifyingSpace_singularCohomology_zmod (p := 2) (G := ZMod2Mul)
+      (by simp [ZMod2Mul]) n
   have : FiniteDimensional (ZMod 2) V :=
     FiniteDimensional.of_finrank_pos (K := ZMod 2) (V := V) (by omega)
   have htop : Submodule.span (ZMod 2) ({zmodTwoClassifyingGenPow n} : Set V) = ⊤ :=

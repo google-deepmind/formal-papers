@@ -4,9 +4,12 @@ public import PaperLib.GroupTheory.QuotientGroup.Saturation
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.GroupTheory.LocallyFinite
 
-import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 import PaperLib.GroupTheory.PGroup.MaximalClass
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
 # Locally Nilpotent Groups, Periodic Torsion Radicals, Isolators, and Mal'cev Root Uniqueness
@@ -89,7 +92,7 @@ theorem IsLocallyNilpotent.of_surjective [IsLocallyNilpotent G] (f : G →* Q)
     rw [MonoidHom.map_closure]; simp only [s, ← Set.image_comp]
     rw [show f ∘ Function.surjInv hf = id from funext (Function.surjInv_eq hf), Set.image_id]
   let φ := (f.comp (Subgroup.closure s).subtype).codRestrict (Subgroup.closure t) fun x ↦
-    hmap ▸ Subgroup.mem_map_of_mem f x.2
+    hmap ▸ Subgroup.mem_map_of_mem f x.property
   have := IsLocallyNilpotent.isNilpotent_closure s (ht.image _)
   exact nilpotent_of_surjective φ fun ⟨_, hy⟩ ↦
     let ⟨x, hx, hxy⟩ := Subgroup.mem_map.mp (hmap.symm ▸ hy); ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
@@ -124,8 +127,8 @@ instance instIsLocallyNilpotentPi {ι : Type*} {G : ι → Type*} [Finite ι] [�
   let H : ∀ i, Subgroup (G i) := fun i ↦ Subgroup.closure ((fun f : ∀ j, G j ↦ f i) '' s)
   have : ∀ i, IsNilpotent (H i) := fun _ ↦ IsLocallyNilpotent.isNilpotent_closure _ (hs.image _)
   let e : Subgroup.pi Set.univ H ≃* ∀ i, H i :=
-    { toFun := fun f i ↦ ⟨f.1 i, f.2 i trivial⟩
-      invFun := fun g ↦ ⟨fun i ↦ (g i).1, fun i _ ↦ (g i).2⟩
+    { toFun := fun f i ↦ ⟨f.val i, f.property i trivial⟩
+      invFun := fun g ↦ ⟨fun i ↦ (g i).val, fun i _ ↦ (g i).property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
   have : IsNilpotent ↥(Subgroup.pi Set.univ H) := nilpotent_of_mulEquiv e.symm
   have hle : Subgroup.closure s ≤ Subgroup.pi Set.univ H :=
@@ -180,20 +183,20 @@ theorem finitelySupportedPi_def (G : ι → Type*) [∀ i, Group (G i)] :
 
 private noncomputable def closureFinitelySupportedPiEquiv {G : ι → Type*} [∀ i, Group (G i)]
     (s : Set ↥(finitelySupportedPi G)) :
-    let I : Set ι := ⋃ f ∈ s, {i : ι | f.1 i ≠ 1}
-    let H : ∀ j : I, Subgroup (G j.1) :=
-      fun j ↦ Subgroup.closure ((fun f : ↥(finitelySupportedPi G) ↦ f.1 j.1) '' s)
+    let I : Set ι := ⋃ f ∈ s, {i : ι | f.val i ≠ 1}
+    let H : ∀ j : I, Subgroup (G j.val) :=
+      fun j ↦ Subgroup.closure ((fun f : ↥(finitelySupportedPi G) ↦ f.val j.val) '' s)
     let φ : Subgroup.closure s →* ∀ j : I, H j :=
-      { toFun := fun g j ↦ ⟨g.1.1 j.1, by
+      { toFun := fun g j ↦ ⟨g.val.val j.val, by
           have hm := Subgroup.mem_map_of_mem
-            ((Pi.evalMonoidHom G j.1).comp (finitelySupportedPi G).subtype) g.2
+            ((Pi.evalMonoidHom G j.val).comp (finitelySupportedPi G).subtype) g.property
           rwa [MonoidHom.map_closure] at hm⟩
         map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
     Subgroup.closure s ≃* φ.range := by
   intro I H φ
-  have hsupp : ∀ g ∈ Subgroup.closure s, {i : ι | g.1 i ≠ 1} ⊆ I :=
+  have hsupp : ∀ g ∈ Subgroup.closure s, {i : ι | g.val i ≠ 1} ⊆ I :=
     let K : Subgroup ↥(finitelySupportedPi G) :=
-      { carrier := {g | {i : ι | g.1 i ≠ 1} ⊆ I}, one_mem' := by simp
+      { carrier := {g | {i : ι | g.val i ≠ 1} ⊆ I}, one_mem' := by simp
         mul_mem' := fun {a b} ha hb i hi ↦ by
           by_contra hnot
           exact hi (by simp [by_contra fun h ↦ hnot (ha h), by_contra fun h ↦ hnot (hb h)])
@@ -202,7 +205,8 @@ private noncomputable def closureFinitelySupportedPiEquiv {G : ι → Type*} [�
   have hφ : Function.Injective φ := fun a b hab ↦ by
     ext i; by_cases hi : i ∈ I
     · exact congrArg Subtype.val (congrFun hab ⟨i, hi⟩)
-    · rw [by_contra fun hne ↦ hi (hsupp a.1 a.2 hne), by_contra fun hne ↦ hi (hsupp b.1 b.2 hne)]
+    · rw [by_contra fun hne ↦ hi (hsupp a.val a.property hne), by_contra fun hne ↦ hi
+        (hsupp b.val b.property hne)]
   exact Subgroup.topEquiv.symm.trans <|
     (Subgroup.equivMapOfInjective ⊤ φ hφ).trans (MulEquiv.subgroupCongr φ.range_eq_map.symm)
 
@@ -210,9 +214,10 @@ private noncomputable def closureFinitelySupportedPiEquiv {G : ι → Type*} [�
 instance instIsLocallyNilpotentFinitelySupportedPi {G : ι → Type*} [∀ i, Group (G i)]
     [∀ i, Group.IsLocallyNilpotent (G i)] :
     Group.IsLocallyNilpotent ↥(finitelySupportedPi G) := ⟨fun s hs ↦ by
-  have := (hs.biUnion fun f _ ↦ f.2 : (⋃ f ∈ s, {i : ι | f.1 i ≠ 1}).Finite).to_subtype
-  have : ∀ j : ↥(⋃ f ∈ s, {i : ι | f.1 i ≠ 1}),
-      Group.IsNilpotent (Subgroup.closure ((fun f : ↥(finitelySupportedPi G) ↦ f.1 j.1) '' s)) :=
+  have := (hs.biUnion fun f _ ↦ f.property : (⋃ f ∈ s, {i : ι | f.val i ≠ 1}).Finite).to_subtype
+  have : ∀ j : ↥(⋃ f ∈ s, {i : ι | f.val i ≠ 1}),
+      Group.IsNilpotent (Subgroup.closure
+          ((fun f : ↥(finitelySupportedPi G) ↦ f.val j.val) '' s)) :=
     fun _ ↦ Group.IsLocallyNilpotent.isNilpotent_closure _ (hs.image _)
   exact Group.nilpotent_of_mulEquiv (closureFinitelySupportedPiEquiv s).symm⟩
 
@@ -220,9 +225,9 @@ instance instIsLocallyNilpotentFinitelySupportedPi {G : ι → Type*} [∀ i, Gr
 instance instIsLocallyFiniteFinitelySupportedPi {G : ι → Type*} [∀ i, Group (G i)]
     [∀ i, TauCeti.Group.IsLocallyFinite (G i)] :
     TauCeti.Group.IsLocallyFinite ↥(finitelySupportedPi G) := ⟨fun s hs ↦ by
-  have := (hs.biUnion fun f _ ↦ f.2 : (⋃ f ∈ s, {i : ι | f.1 i ≠ 1}).Finite).to_subtype
-  have : ∀ j : ↥(⋃ f ∈ s, {i : ι | f.1 i ≠ 1}),
-      Finite (Subgroup.closure ((fun f : ↥(finitelySupportedPi G) ↦ f.1 j.1) '' s)) :=
+  have := (hs.biUnion fun f _ ↦ f.property : (⋃ f ∈ s, {i : ι | f.val i ≠ 1}).Finite).to_subtype
+  have : ∀ j : ↥(⋃ f ∈ s, {i : ι | f.val i ≠ 1}),
+      Finite (Subgroup.closure ((fun f : ↥(finitelySupportedPi G) ↦ f.val j.val) '' s)) :=
     fun _ ↦ TauCeti.Group.IsLocallyFinite.finite_closure _ (hs.image _)
   exact Finite.of_equiv _ (closureFinitelySupportedPiEquiv s).toEquiv.symm⟩
 
@@ -317,27 +322,27 @@ private lemma leftNormedComm_mem_lcs {M : Type*} [Group M] :
 
 private def gradedCommLeftHom {M : Type*} [Group M] (k : ℕ) (y : M) :
     lowerCentralSeries (⊤ : Subgroup M) k →* M ⧸ lowerCentralSeries (⊤ : Subgroup M) (k + 2) where
-  toFun x := QuotientGroup.mk' (lowerCentralSeries (⊤ : Subgroup M) (k + 2)) ⁅x.1, y⁆
+  toFun x := QuotientGroup.mk' (lowerCentralSeries (⊤ : Subgroup M) (k + 2)) ⁅x.val, y⁆
   map_one' := by rw [Subgroup.coe_one, commutatorElement_one_left, map_one]
   map_mul' x₁ x₂ := by
     set N := lowerCentralSeries (⊤ : Subgroup M) (k + 2)
-    have hby := Subgroup.commutator_mem_commutator x₂.2 (Subgroup.mem_top y)
-    have hay := Subgroup.commutator_mem_commutator x₁.2 (Subgroup.mem_top y)
-    have hcomm : Commute (QuotientGroup.mk' N x₁.1) (QuotientGroup.mk' N ⁅x₂.1, y⁆) :=
+    have hby := Subgroup.commutator_mem_commutator x₂.property (Subgroup.mem_top y)
+    have hay := Subgroup.commutator_mem_commutator x₁.property (Subgroup.mem_top y)
+    have hcomm : Commute (QuotientGroup.mk' N x₁.val) (QuotientGroup.mk' N ⁅x₂.val, y⁆) :=
       (MonoidHom.commutatorElement_mem_ker_iff (QuotientGroup.mk' N)).mp <|
         (QuotientGroup.ker_mk' N).symm ▸
           (⊤ : Subgroup M).lowerCentralSeries_antitone (by omega : k + 2 ≤ k + (k + 1) + 1)
-            (Subgroup.commutator_subgroup_lowerCentralSeries_le ⊤ k (k + 1)
-              (Subgroup.commutator_mem_commutator x₁.2 hby))
-    have hcomm2 : Commute (QuotientGroup.mk' N ⁅x₂.1, y⁆) (QuotientGroup.mk' N ⁅x₁.1, y⁆) :=
+            (Subgroup.commutator_lowerCentralSeries_le ⊤ k (k + 1)
+              (Subgroup.commutator_mem_commutator x₁.property hby))
+    have hcomm2 : Commute (QuotientGroup.mk' N ⁅x₂.val, y⁆) (QuotientGroup.mk' N ⁅x₁.val, y⁆) :=
       (MonoidHom.commutatorElement_mem_ker_iff (QuotientGroup.mk' N)).mp <|
         (QuotientGroup.ker_mk' N).symm ▸
           (⊤ : Subgroup M).lowerCentralSeries_antitone (by omega : k + 2 ≤ (k + 1) + (k + 1) + 1)
-            (Subgroup.commutator_subgroup_lowerCentralSeries_le ⊤ (k + 1) (k + 1)
+            (Subgroup.commutator_lowerCentralSeries_le ⊤ (k + 1) (k + 1)
               (Subgroup.commutator_mem_commutator hby hay))
-    change QuotientGroup.mk' N ⁅x₁.1 * x₂.1, y⁆ = _
+    change QuotientGroup.mk' N ⁅x₁.val * x₂.val, y⁆ = _
     rw [commutatorElement_mul_left_eq_conj_mul, map_mul, map_mul, map_mul, map_inv,
-      hcomm.eq, mul_assoc (QuotientGroup.mk' N ⁅x₂.1, y⁆), mul_inv_cancel, mul_one, hcomm2.eq]
+      hcomm.eq, mul_assoc (QuotientGroup.mk' N ⁅x₂.val, y⁆), mul_inv_cancel, mul_one, hcomm2.eq]
 
 private def gradedCommRightHom {M : Type*} [Group M] (k : ℕ) {a : M}
     (ha : a ∈ lowerCentralSeries (⊤ : Subgroup M) k) :
@@ -347,7 +352,7 @@ private def gradedCommRightHom {M : Type*} [Group M] (k : ℕ) {a : M}
   map_mul' y z := by
     set N := lowerCentralSeries (⊤ : Subgroup M) (k + 2)
     have hyaz : ⁅y, ⁅a, z⁆⁆ ∈ N := by
-      simpa [N] using Subgroup.commutator_top_lowerCentralSeries_le M 0 (k + 1)
+      simpa [N] using Subgroup.commutator_lowerCentralSeries_le (⊤ : Subgroup M) 0 (k + 1)
         (Subgroup.commutator_mem_commutator (Subgroup.mem_top y)
           (Subgroup.commutator_mem_commutator ha (Subgroup.mem_top z)))
     have hcomm : Commute (QuotientGroup.mk' N y) (QuotientGroup.mk' N ⁅a, z⁆) :=
@@ -394,7 +399,7 @@ private lemma leftNormedComm_pow_mod {M : Type*} [Group M] (e : ℕ) :
 
 private lemma lcs_le_closure_sup {M : Type*} [Group M] {S : Set M} (hgen : Subgroup.closure S = ⊤) :
     ∀ k : ℕ, lowerCentralSeries (⊤ : Subgroup M) k ≤
-      Subgroup.closure (Set.range fun f : Fin (k + 1) → S ↦ leftNormedComm k (fun i ↦ (f i).1)) ⊔
+      Subgroup.closure (Set.range fun f : Fin (k + 1) → S ↦ leftNormedComm k (fun i ↦ (f i).val)) ⊔
         lowerCentralSeries (⊤ : Subgroup M) (k + 1)
   | 0 => by
     rw [Subgroup.lowerCentralSeries_zero, ← hgen]
@@ -403,7 +408,7 @@ private lemma lcs_le_closure_sup {M : Type*} [Group M] {S : Set M} (hgen : Subgr
   | k + 1 => by
     set N := lowerCentralSeries (⊤ : Subgroup M) (k + 2)
     set W := Subgroup.closure
-      (Set.range fun f : Fin (k + 2) → S ↦ leftNormedComm (k + 1) (fun i ↦ (f i).1))
+      (Set.range fun f : Fin (k + 2) → S ↦ leftNormedComm (k + 1) (fun i ↦ (f i).val))
     have hW : W ≤ lowerCentralSeries (⊤ : Subgroup M) (k + 1) :=
       (Subgroup.closure_le _).mpr <| Set.forall_mem_range.mpr fun _ ↦ leftNormedComm_mem_lcs _ _
     have : (W ⊔ N).Normal := ⟨fun x hx g ↦ by
@@ -417,12 +422,12 @@ private lemma lcs_le_closure_sup {M : Type*} [Group M] {S : Set M} (hgen : Subgr
     rw [TauCeti.commutator_closure_le_iff]; intro x hx y hy
     let K := ((W ⊔ N).map (QuotientGroup.mk' N)).comap (gradedCommLeftHom k y)
     have hK_le : Subgroup.closure
-        (Set.range fun f : Fin (k + 1) → S ↦ leftNormedComm k (fun i ↦ (f i).1)) ⊔
+        (Set.range fun f : Fin (k + 1) → S ↦ leftNormedComm k (fun i ↦ (f i).val)) ⊔
         lowerCentralSeries (⊤ : Subgroup M) (k + 1) ≤
         K.map (lowerCentralSeries (⊤ : Subgroup M) k).subtype := by
       refine sup_le ((Subgroup.closure_le _).mpr ?_) (fun g hg ↦ ?_)
       · rintro _ ⟨f, rfl⟩
-        refine ⟨⟨leftNormedComm k (fun i ↦ (f i).1), leftNormedComm_mem_lcs k _⟩,
+        refine ⟨⟨leftNormedComm k (fun i ↦ (f i).val), leftNormedComm_mem_lcs k _⟩,
           Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left
             (Subgroup.subset_closure ⟨Fin.snoc f ⟨y, hy⟩, ?_⟩)), rfl⟩
         simp [leftNormedComm, Function.comp_def, Fin.snoc_castSucc, Fin.snoc_last]
@@ -478,16 +483,17 @@ private lemma finiteIndex_of_pow_uniform (c : ℕ) :
         inferInstance
     let acg : CommGroup Z :=
       { (inferInstance : Group Z) with
-        mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hZ_center b.2) a.1) }
+        mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp
+            (hZ_center b.property) a.val) }
     let ψ : Z →* Z := @powMonoidHom Z acg.toCommMonoid (e ^ (c + 1))
     have hZ_le := lcs_le_closure_sup hgen c; rw [hZc1, sup_bot_eq] at hZ_le
     let WZ : Subgroup Z := Subgroup.closure (Set.range fun f : Fin (c + 1) → S ↦
-      (⟨leftNormedComm c (fun i ↦ (f i).1), leftNormedComm_mem_lcs c _⟩ : Z))
+      (⟨leftNormedComm c (fun i ↦ (f i).val), leftNormedComm_mem_lcs c _⟩ : Z))
     have hWZ_top : WZ = ⊤ := eq_top_iff.mpr fun ⟨z, hz⟩ _ ↦ by
       have hmap : WZ.map Z.subtype = Z := le_antisymm (Subgroup.map_subtype_le WZ) <| by
         rw [MonoidHom.map_closure, show Z.subtype '' Set.range (fun f : Fin (c + 1) → S ↦
-            (⟨leftNormedComm c (fun i ↦ (f i).1), leftNormedComm_mem_lcs c _⟩ : Z)) =
-            Set.range (fun f : Fin (c + 1) → S ↦ leftNormedComm c (fun i ↦ (f i).1)) by
+            (⟨leftNormedComm c (fun i ↦ (f i).val), leftNormedComm_mem_lcs c _⟩ : Z)) =
+            Set.range (fun f : Fin (c + 1) → S ↦ leftNormedComm c (fun i ↦ (f i).val)) by
           ext g; simp]
         exact hZ_le
       obtain ⟨y, hy, rfl⟩ := Subgroup.mem_map.mp (hmap ▸ hz); exact hy
@@ -497,11 +503,11 @@ private lemma finiteIndex_of_pow_uniform (c : ℕ) :
       exact IsMulFG.of_surjective eWZ eWZ.surjective
     have hLZ_fi : (L.subgroupOf Z).FiniteIndex := by
       have hsub : WZ ≤ (L.subgroupOf Z).comap ψ := (Subgroup.closure_le _).mpr <| by
-        rintro _ ⟨f, rfl⟩; change leftNormedComm c (fun i ↦ (f i).1) ^ (e ^ (c + 1)) ∈ L
+        rintro _ ⟨f, rfl⟩; change leftNormedComm c (fun i ↦ (f i).val) ^ (e ^ (c + 1)) ∈ L
         have hrel := QuotientGroup.leftRel_apply.mp
-          (Quotient.exact' (leftNormedComm_pow_mod e c (fun i ↦ (f i).1)))
+          (Quotient.exact' (leftNormedComm_pow_mod e c (fun i ↦ (f i).val)))
         rw [hZc1, Subgroup.mem_bot, inv_mul_eq_one] at hrel; rw [← hrel]
-        exact leftNormedComm_mem_of_forall_mem c _ fun i ↦ hpow (f i).1 (f i).2
+        exact leftNormedComm_mem_of_forall_mem c _ fun i ↦ hpow (f i).val (f i).property
       have : ψ.range.FiniteIndex :=
         @Subgroup.finiteIndex_range_powMonoidHom_of_fg Z acg ‹_› (e ^ (c + 1))
           (pow_pos he (c + 1)).ne'
@@ -527,11 +533,11 @@ theorem Subgroup.finiteIndex_of_closure_eq_top_of_pow_mem {M : Type*} [Group M]
     {L : Subgroup M} (hpow : ∀ s ∈ S, ∃ e : ℕ, 0 < e ∧ s ^ e ∈ L) : L.FiniteIndex := by
   classical
   choose f hf_pos hf_mem using hpow
-  have he : 0 < ∏ s : hS.toFinset, f s.1 (hS.mem_toFinset.mp s.2) :=
-    Finset.prod_pos fun s _ ↦ hf_pos s.1 (hS.mem_toFinset.mp s.2)
+  have he : 0 < ∏ s : hS.toFinset, f s.val (hS.mem_toFinset.mp s.property) :=
+    Finset.prod_pos fun s _ ↦ hf_pos s.val (hS.mem_toFinset.mp s.property)
   refine finiteIndex_of_pow_uniform (Group.nilpotencyClass M) le_rfl hS hgen he fun s hs ↦ ?_
   obtain ⟨k, hk⟩ := Finset.dvd_prod_of_mem
-    (fun x : hS.toFinset ↦ f x.1 (hS.mem_toFinset.mp x.2))
+    (fun x : hS.toFinset ↦ f x.val (hS.mem_toFinset.mp x.property))
     (Finset.mem_univ ⟨s, hS.mem_toFinset.mpr hs⟩)
   exact hk ▸ pow_mul s _ k ▸ pow_mem (hf_mem s hs) k
 
@@ -570,7 +576,7 @@ private lemma finite_closure_of_isOfFinOrder {S : Set G} (hS : S.Finite)
     (htor : ∀ s ∈ S, IsOfFinOrder s) : Finite ↥(Subgroup.closure S) :=
   let _ := IsLocallyNilpotent.isNilpotent_closure S hS
   finite_of_closure_eq_top_of_isOfFinOrder (hS.preimage Subtype.coe_injective.injOn)
-    (closure_preimage_coe_eq_top S) fun s hs ↦ Submonoid.isOfFinOrder_coe.mp (htor s.1 hs)
+    (closure_preimage_coe_eq_top S) fun s hs ↦ Submonoid.isOfFinOrder_coe.mp (htor s.val hs)
 
 variable (G) in
 /-- The **periodic torsion subgroup** $\tau(G)$ of a locally nilpotent group `G`. -/
@@ -620,7 +626,8 @@ instance instIsLocallyFinitePeriodicTorsion :
     TauCeti.Group.IsLocallyFinite ↥(periodicTorsion G) := ⟨fun s hs ↦ by
   have : Finite ↥((Subgroup.closure s).map (periodicTorsion G).subtype) :=
     (MonoidHom.map_closure (periodicTorsion G).subtype s) ▸
-      finite_closure_of_subset_periodicTorsion (hs.image _) (by rintro _ ⟨x, _, rfl⟩; exact x.2)
+      finite_closure_of_subset_periodicTorsion (hs.image _)
+          (by rintro _ ⟨x, _, rfl⟩; exact x.property)
   exact Finite.of_equiv _
     (Subgroup.equivMapOfInjective (Subgroup.closure s) (periodicTorsion G).subtype
       Subtype.coe_injective).toEquiv.symm⟩
@@ -692,15 +699,15 @@ private def radicalSubgroup (H : Subgroup G) : Subgroup G where
     have : (H.subgroupOf M).FiniteIndex := Subgroup.finiteIndex_of_closure_eq_top_of_pow_mem
       (((Set.finite_singleton y).insert x).preimage Subtype.coe_injective.injOn)
       (Group.closure_preimage_coe_eq_top ({x, y} : Set G)) <| by
-        intro z hz; rcases (Set.mem_insert_iff.mp hz : z.1 = x ∨ z.1 ∈ ({y} : Set G)) with h | h
-        · exact ⟨a, ha, by change z.1 ^ a ∈ H; rwa [h]⟩
-        · exact ⟨b, hb, by change z.1 ^ b ∈ H; rwa [Set.mem_singleton_iff.mp h]⟩
+        intro z hz; rcases (Set.mem_insert_iff.mp hz : z.val = x ∨ z.val ∈ ({y} : Set G)) with h | h
+        · exact ⟨a, ha, by change z.val ^ a ∈ H; rwa [h]⟩
+        · exact ⟨b, hb, by change z.val ^ b ∈ H; rwa [Set.mem_singleton_iff.mp h]⟩
     have : Finite (M ⧸ H.subgroupOf M) := Subgroup.finite_quotient_of_finiteIndex
     let z := xM * yM
     obtain ⟨i, j, hij, heq⟩ :=
       Finite.exists_ne_map_eq_of_infinite (fun k : ℕ ↦ (↑(z ^ k) : M ⧸ H.subgroupOf M))
     have hpow : ∀ u v : ℕ, u < v → (↑(z ^ u) : M ⧸ H.subgroupOf M) = ↑(z ^ v) →
-        ∃ n : ℕ, 0 < n ∧ z.1 ^ n ∈ H := fun u v huv h ↦ by
+        ∃ n : ℕ, 0 < n ∧ z.val ^ n ∈ H := fun u v huv h ↦ by
       refine ⟨v - u, Nat.sub_pos_of_lt huv, ?_⟩
       have hrel : (z ^ u)⁻¹ * z ^ v ∈ H.subgroupOf M :=
         QuotientGroup.leftRel_apply.mp (Quotient.exact' h)
@@ -774,7 +781,7 @@ def pPrimaryTorsion (p : ℕ) (G : Type*) [Group G] [IsLocallyNilpotent G] [Fact
     obtain ⟨k, hk⟩ := P.isPGroup ⟨xH * yH, mul_mem
       (mem_P (let ⟨k, hk⟩ := hx; ⟨k, Subtype.ext hk⟩))
       (mem_P (let ⟨k, hk⟩ := hy; ⟨k, Subtype.ext hk⟩))⟩
-    exact ⟨k, by simpa [xH, yH] using congrArg (fun u : P ↦ u.1.1) hk⟩
+    exact ⟨k, by simpa [xH, yH] using congrArg (fun u : P ↦ u.val.val) hk⟩
   inv_mem' {x} := fun ⟨k, hk⟩ ↦ ⟨k, by rw [inv_pow, hk, inv_one]⟩
 
 variable {G : Type*} [Group G] [IsLocallyNilpotent G]
@@ -802,7 +809,7 @@ instance instNormalPPrimaryTorsion (p : ℕ) [Fact p.Prime] : (pPrimaryTorsion p
 
 /-- Each $p$-primary torsion subgroup `pPrimaryTorsion p G` is a $p$-group (`IsPGroup p`). -/
 theorem isPGroup_pPrimaryTorsion (p : ℕ) [Fact p.Prime] : IsPGroup p ↥(pPrimaryTorsion p G) :=
-  fun g ↦ let ⟨k, hk⟩ := mem_pPrimaryTorsion_iff.mp g.2; ⟨k, Subtype.ext hk⟩
+  fun g ↦ let ⟨k, hk⟩ := mem_pPrimaryTorsion_iff.mp g.property; ⟨k, Subtype.ext hk⟩
 
 /-- Distinct prime torsion components centralize one another (`p ≠ q`). -/
 theorem commutator_pPrimaryTorsion_eq_bot {p q : ℕ} [hp : Fact p.Prime] [hq : Fact q.Prime]
@@ -865,7 +872,7 @@ theorem powSaturated_centralizer_singleton {G : Type*} [Group G] [Group.IsLocall
     let M := Subgroup.closure ({x, y} : Set G); have := Group.closure_pair_nilpotent x y
     have : IsMulTorsionFree M :=
       Group.isMulTorsionFree_iff_pow_eq_one.mpr fun k hk g hgk ↦ Subtype.ext <|
-        Group.isMulTorsionFree_iff_pow_eq_one.mp ‹_› k hk g.1 (congrArg Subtype.val hgk)
+        Group.isMulTorsionFree_iff_pow_eq_one.mp ‹_› k hk g.val (congrArg Subtype.val hgk)
     let xM : M := ⟨x, Subgroup.subset_closure (by simp)⟩
     let yM : M := ⟨y, Subgroup.subset_closure (by simp)⟩
     have hyn_center : yM ^ n ∈ Subgroup.center M := by
@@ -874,7 +881,7 @@ theorem powSaturated_centralizer_singleton {G : Type*} [Group G] [Group.IsLocall
         · exact Subgroup.mem_centralizer_iff.mpr fun _ h ↦ h ▸ hxyn.symm
         · exact Subgroup.mem_centralizer_iff.mpr fun _ h ↦ h ▸ (Commute.refl z).pow_left n
       exact Subgroup.mem_center_iff.mpr fun z ↦
-        Subtype.ext (Subgroup.mem_centralizer_iff.mp (hcomm z.2) (y ^ n) rfl).symm
+        Subtype.ext (Subgroup.mem_centralizer_iff.mp (hcomm z.property) (y ^ n) rfl).symm
     have hucs : ∀ r : ℕ, ∀ w ∈ Subgroup.upperCentralSeries M r, Commute w yM := fun r ↦ by
       induction r with
       | zero =>

@@ -6,6 +6,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Multilinear Polynomial Rank Lemma and Tao's Slice Rank
@@ -63,6 +64,11 @@ This module develops two foundational polynomial-method rank tools:
   small*, Ann. of Math. 185, Lemma 1 (`MvPolynomial.eval_zero_at_zero_of_forall_degreeOf_le_one`).
 * Tao and Sawin (2016), *Notes on the "slice rank" of tensors* (`sliceRank`, `sliceRankPos`,
   `sliceRank_diag_eq_card`, `sliceRankPos_diag_eq_card`).
+
+## References
+
+* Ernie Croot, Vsevolod F. Lev, Péter Pál Pach, *Past and future of the cap set problem*,
+  arXiv:2408.02328 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,28 +105,6 @@ theorem degreeOf_prod_X_finset_le_one {σ R : Type*} [CommSemiring R]
       exact (degreeOf_mul_X_self i _).trans (by omega)
     · rw [degreeOf_mul_X_of_ne _ hia]
       simpa [Finset.mem_insert, hia] using ih
-
-private lemma matrix_rank_add_le {I K : Type*} [Field K] [Fintype I]
-    (A B : Matrix I I K) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  have hle : LinearMap.range (A.mulVecLin + B.mulVecLin) ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨v, rfl⟩
-    exact Submodule.add_mem_sup ⟨v, rfl⟩ ⟨v, rfl⟩
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  have hmono := Submodule.finrank_mono hle
-  omega
-
-private lemma matrix_rank_sum_le {I K α : Type*} [Field K] [Fintype I]
-    (s : Finset α) (F : α → Matrix I I K) :
-    (∑ a ∈ s, F a).rank ≤ ∑ a ∈ s, (F a).rank := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (matrix_rank_add_le (F a) (∑ b ∈ s, F b)).trans (Nat.add_le_add_left ih _)
 
 private lemma prod_add_split_card_le {F : Type*} [CommRing F] {n d : ℕ}
     (S : Finset (Fin n)) (hSd : S.card ≤ d) (x y : Fin n → F) :
@@ -213,16 +197,16 @@ theorem eval_zero_at_zero_of_forall_degreeOf_le_one {F : Type*} [Field F] {n d :
       simp only [Finset.mem_powersetCard, Finset.subset_univ, true_and] at hIi hIj
       exact hij (hIi.symm.trans hIj)
   let A' := {x : Fin n → F // x ∈ A}
-  let M : Matrix A' A' F := Matrix.of fun a b ↦ eval (a.1 - b.1) f
+  let M : Matrix A' A' F := Matrix.of fun a b ↦ eval (a.val - b.val) f
   have hM_diag : M = Matrix.diagonal (fun _ : A' ↦ eval 0 f) := by
     ext a b
     simp only [M, Matrix.of_apply, Matrix.diagonal_apply]
     by_cases hab : a = b
     · subst hab
       simp [sub_self]
-    · have hne : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+    · have hne : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
       simp only [hab, ↓reduceIte]
-      exact heval a.1 a.2 b.1 b.2 hne
+      exact heval a.val a.property b.val b.property hne
   have hM_rank_eq : M.rank = A.card := by
     rw [hM_diag, Matrix.rank_diagonal]
     have hcard_sub : Fintype.card {a : A' // eval 0 f ≠ 0} = Fintype.card A' :=
@@ -237,22 +221,22 @@ theorem eval_zero_at_zero_of_forall_degreeOf_le_one {F : Type*} [Field F] {n d :
       have hne : m i ≠ 0 := Finsupp.mem_support_iff.mp hi
       omega
     exact hsum1 ▸ (le_totalDegree hm).trans hdeg
-  let u₁ : Finset (Fin n) → A' → F := fun I a ↦ ∏ i ∈ I, a.1 i
+  let u₁ : Finset (Fin n) → A' → F := fun I a ↦ ∏ i ∈ I, a.val i
   let v₁ : Finset (Fin n) → A' → F := fun I b ↦
-    ∑ m ∈ f.support, if I ⊆ m.support then f.coeff m * ∏ i ∈ m.support \ I, (-b.1 i) else 0
+    ∑ m ∈ f.support, if I ⊆ m.support then f.coeff m * ∏ i ∈ m.support \ I, (-b.val i) else 0
   let u₂ : Finset (Fin n) → A' → F := fun J a ↦
     ∑ m ∈ f.support,
       if J ⊆ m.support ∧ ¬ (m.support \ J).card ≤ d / 2
-      then f.coeff m * ∏ i ∈ m.support \ J, a.1 i
+      then f.coeff m * ∏ i ∈ m.support \ J, a.val i
       else 0
-  let v₂ : Finset (Fin n) → A' → F := fun J b ↦ ∏ i ∈ J, (-b.1 i)
+  let v₂ : Finset (Fin n) → A' → F := fun J b ↦ ∏ i ∈ J, (-b.val i)
   have hM_decomp : M =
       (∑ I ∈ Low, Matrix.vecMulVec (u₁ I) (v₁ I)) +
       (∑ J ∈ Low, Matrix.vecMulVec (u₂ J) (v₂ J)) := by
     ext a b
     simp only [M, Matrix.of_apply, Matrix.add_apply, Matrix.sum_apply, Matrix.vecMulVec_apply]
-    have heval_ab : eval (a.1 - b.1) f =
-        ∑ m ∈ f.support, f.coeff m * ∏ i ∈ m.support, (a.1 i + (-b.1 i)) := by
+    have heval_ab : eval (a.val - b.val) f =
+        ∑ m ∈ f.support, f.coeff m * ∏ i ∈ m.support, (a.val i + (-b.val i)) := by
       rw [eval_eq]
       refine Finset.sum_congr rfl fun m hm ↦ ?_
       congr 1
@@ -263,15 +247,15 @@ theorem eval_zero_at_zero_of_forall_degreeOf_le_one {F : Type*} [Field F] {n d :
       simp [hm1, sub_eq_add_neg]
     rw [heval_ab]
     have hsplit : ∀ m ∈ f.support,
-        f.coeff m * ∏ i ∈ m.support, (a.1 i + (-b.1 i)) =
+        f.coeff m * ∏ i ∈ m.support, (a.val i + (-b.val i)) =
           (∑ I ∈ Low, u₁ I a *
-            (if I ⊆ m.support then f.coeff m * ∏ i ∈ m.support \ I, (-b.1 i) else 0)) +
+            (if I ⊆ m.support then f.coeff m * ∏ i ∈ m.support \ I, (-b.val i) else 0)) +
           (∑ J ∈ Low,
             (if J ⊆ m.support ∧ ¬ (m.support \ J).card ≤ d / 2
-             then f.coeff m * ∏ i ∈ m.support \ J, a.1 i
+             then f.coeff m * ∏ i ∈ m.support \ J, a.val i
              else 0) * v₂ J b) := by
       intro m hm
-      rw [prod_add_split_card_le m.support (hm_card_le m hm) a.1 (fun i ↦ -b.1 i)]
+      rw [prod_add_split_card_le m.support (hm_card_le m hm) a.val (fun i ↦ -b.val i)]
       rw [mul_add, Finset.mul_sum, Finset.mul_sum]
       congr 1
       · refine Finset.sum_congr rfl fun I _ ↦ ?_
@@ -288,13 +272,15 @@ theorem eval_zero_at_zero_of_forall_degreeOf_le_one {F : Type*} [Field F] {n d :
       simp only [u₂, Finset.sum_mul]
   have hM_rank_le : M.rank ≤ 2 * Low.card := by
     rw [hM_decomp]
-    refine (matrix_rank_add_le _ _).trans ?_
-    have h1 : (∑ I ∈ Low, Matrix.vecMulVec (u₁ I) (v₁ I)).rank ≤ Low.card :=
-      (matrix_rank_sum_le _ _).trans <|
-        (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
-    have h2 : (∑ J ∈ Low, Matrix.vecMulVec (u₂ J) (v₂ J)).rank ≤ Low.card :=
-      (matrix_rank_sum_le _ _).trans <|
-        (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
+    refine (Matrix.rank_add_le _ _).trans ?_
+    have h1 : (∑ I ∈ Low, Matrix.vecMulVec (u₁ I) (v₁ I)).rank ≤ Low.card := by
+      rw [← Matrix.cRank_toNat_eq_rank]
+      simpa using Cardinal.toNat_le_toNat (Matrix.cRank_sum_vecMulVec_le Low u₁ v₁)
+        Cardinal.natCast_lt_aleph0
+    have h2 : (∑ J ∈ Low, Matrix.vecMulVec (u₂ J) (v₂ J)).rank ≤ Low.card := by
+      rw [← Matrix.cRank_toNat_eq_rank]
+      simpa using Cardinal.toNat_le_toNat (Matrix.cRank_sum_vecMulVec_le Low u₂ v₂)
+        Cardinal.natCast_lt_aleph0
     omega
   rw [hM_rank_eq, hLow_card] at hM_rank_le
   omega
@@ -494,9 +480,10 @@ theorem exists_nonzero_forall_degreeOf_le_one_fin_two :
     have hge : 2 ≤ f.totalDegree := by
       let m : Fin 2 →₀ ℕ := Finsupp.single 0 1 + Finsupp.single 1 1
       have hm_supp : m ∈ f.support := by
-        rw [mem_support_iff, coeff_sub, C_apply, coeff_monomial, hm,
+        rw [mem_support_iff, show f = C 1 - X 0 * X 1 from rfl, AddMonoidAlgebra.coeff_sub,
+          sub_apply, C_apply, coeff_monomial, hm,
           show Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 = m from rfl, coeff_monomial]
-        have hm0 : (0 : Fin 2 →₀ ℕ) ≠ m := fun h ↦ by
+        have hm0 : m ≠ 0 := fun h ↦ by
           have := congrFun (congrArg DFunLike.coe h) 0
           simp [m] at this
         simp [hm0]
@@ -527,12 +514,12 @@ theorem eval_zero_at_zero_of_forall_degreeOf_le_one_witness :
   let A : Finset (Fin 3 → ZMod 3) := Finset.univ.filter fun v ↦ v 0 = 0
   have hA_card : A.card = 9 := by
     let e : {v : Fin 3 → ZMod 3 // v ∈ A} ≃ (Fin 2 → ZMod 3) :=
-      { toFun := fun v ↦ Fin.tail v.1
+      { toFun := fun v ↦ Fin.tail v.val
         invFun := fun w ↦ ⟨Fin.cons 0 w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
         left_inv := fun v ↦ Subtype.ext (by
           ext i
           fin_cases i
-          · simpa using (Finset.mem_filter.mp v.2).2.symm
+          · simpa using (Finset.mem_filter.mp v.property).2.symm
           · rfl
           · rfl)
         right_inv := fun w ↦ by ext i; fin_cases i <;> rfl }

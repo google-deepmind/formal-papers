@@ -56,6 +56,11 @@ $O(h^p)$ convergence of explicit Adams–Bashforth methods without upper step-si
 - `LinearMultistep.adamsBashforthDefectFactor`,
   `LinearMultistep.adamsBashforth_global_error_bound`: unconditional global $O(h^p)$ Banach-space
   convergence bound for explicit Adams–Bashforth methods for every $h > 0$.
+
+## References
+
+* Davoud Mirzaei, Behnam Hashemi, Vahid Azimi-Mousolou, *LREI: A fast numerical solver for
+  quantum Landau-Lifshitz equations*, arXiv:2508.21200 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

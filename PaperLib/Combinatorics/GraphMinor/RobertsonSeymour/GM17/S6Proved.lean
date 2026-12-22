@@ -236,7 +236,7 @@ theorem Portrayal.restrictQuotient_walk_lift {α : Type u} {β : Type v} {G : Hy
     ∃ W' : (π.cellGraph c ∩ B).skeleton.Walk u v,
       W'.support = W.support ∧ {z | z ∈ W'.support} ⊆ (π.cellGraph c).vertexSet \ A.vertexSet := by
   classical
-  have huG : u ∈ G.vertexSet := (π.cellGraph_le c hc).1 hu.1
+  have huG : u ∈ G.vertexSet := (π.cellGraph_le c hc).vertexSet_subset hu.1
   have huAB : u ∈ A.vertexSet ∪ B.vertexSet := hsep.vertexSet_union ▸ huG
   have huB : u ∈ B.vertexSet := huAB.resolve_left hu.2
   have huZ : u ∉ A.vertexSet ∩ B.vertexSet := fun hZ => hu.2 hZ.1
@@ -390,7 +390,7 @@ theorem theorem_6_5_proof
   obtain ⟨c', hc', hc'Θ, _⟩ := π.exists_cell_cellWarp_eq_warpAt hΘ hΘ_arc
   set Z := A.vertexSet ∩ B.vertexSet
   have hsep := h𝒯.isSeparation hAB
-  have hZ_sub : Z ⊆ G.vertexSet := inter_subset_left.trans hsep.left_le.1
+  have hZ_sub : Z ⊆ G.vertexSet := inter_subset_left.trans hsep.left_le.vertexSet_subset
   have hZ_le : (A.vertexSet ∩ B.vertexSet).ncard ≤ z := by
     change (A ∩ B).vertexSet.ncard ≤ z
     exact hord
@@ -534,8 +534,8 @@ theorem theorem_6_5_proof
       ?_, hm₁_card, hm₂_card, hp_ge2⟩
     intro u₀ hu₀ v₀ hv₀
     refine ⟨fun W_A => ?_⟩
-    let W_Ap := W_A.toPath.1
-    have hW_Ap_path : W_Ap.IsPath := W_A.toPath.2
+    let W_Ap := W_A.toPath.val
+    have hW_Ap_path : W_Ap.IsPath := W_A.toPath.property
     have hle_Ac : A ∩ π.cellGraph c ≤ π.cellGraph c :=
       inter_le_right hsep.left_le (π.cellGraph_le c hc)
     obtain ⟨W_c, hsupp_c⟩ := walk_skeleton_mono hle_Ac W_Ap
@@ -576,27 +576,27 @@ theorem theorem_6_5_proof
     choose Q hQ_first hQ_last hQ_supp hQ_sub using hlift
     let Q_all : Fin (p + 1) →
         PathFromTo (π.cellGraph c).skeleton (π.borderPlus m₁) (π.borderPlus m₂) :=
-      fun i => if h : i.1 < p then Q ⟨i.1, h⟩ else Q_extra
+      fun i => if h : i.val < p then Q ⟨i.val, h⟩ else Q_extra
     have hQ_all_disj : Pairwise fun i j =>
         Disjoint {z | z ∈ (Q_all i).walk.support} {z | z ∈ (Q_all j).walk.support} := by
       intro i j hij
       refine Set.disjoint_left.mpr fun z hzi hzj => ?_
-      change z ∈ (if h : i.1 < p then Q ⟨i.1, h⟩ else Q_extra).walk.support at hzi
-      change z ∈ (if h : j.1 < p then Q ⟨j.1, h⟩ else Q_extra).walk.support at hzj
-      by_cases hi : i.1 < p <;> by_cases hj : j.1 < p
+      change z ∈ (if h : i.val < p then Q ⟨i.val, h⟩ else Q_extra).walk.support at hzi
+      change z ∈ (if h : j.val < p then Q ⟨j.val, h⟩ else Q_extra).walk.support at hzj
+      by_cases hi : i.val < p <;> by_cases hj : j.val < p
       · rw [dite_eq_left hi] at hzi
         rw [dite_eq_left hj] at hzj
-        have hij' : (⟨i.1, hi⟩ : Fin p) ≠ ⟨j.1, hj⟩ :=
+        have hij' : (⟨i.val, hi⟩ : Fin p) ≠ ⟨j.val, hj⟩ :=
           fun h => hij (Fin.ext (Fin.mk.inj_iff.mp h))
-        rw [hQ_supp ⟨i.1, hi⟩] at hzi
-        rw [hQ_supp ⟨j.1, hj⟩] at hzj
+        rw [hQ_supp ⟨i.val, hi⟩] at hzi
+        rw [hQ_supp ⟨j.val, hj⟩] at hzj
         exact Set.disjoint_left.mp (hP_disj hij') hzi hzj
       · rw [dite_eq_left hi] at hzi
         rw [dite_eq_right hj] at hzj
-        exact (hQ_sub ⟨i.1, hi⟩ hzi).2 (hW_c_supp_A hzj)
+        exact (hQ_sub ⟨i.val, hi⟩ hzi).2 (hW_c_supp_A hzj)
       · rw [dite_eq_right hi] at hzi
         rw [dite_eq_left hj] at hzj
-        exact (hQ_sub ⟨j.1, hj⟩ hzj).2 (hW_c_supp_A hzi)
+        exact (hQ_sub ⟨j.val, hj⟩ hzj).2 (hW_c_supp_A hzi)
       · exact hij (Fin.ext (by omega))
     have hfirst_inj : Function.Injective (fun i : Fin (p + 1) => (Q_all i).first) := by
       intro i j hEq
@@ -640,9 +640,9 @@ theorem theorem_6_5_proof
       hspec_c.2.2 (by omega) (by omega) Q_all hQ_all_disj
     dsimp only [Q_all] at hfirst_i hlast_i
     split_ifs at hfirst_i hlast_i with hi
-    · exact hP_not_pair ⟨i.1, hi⟩
-        ((hQ_first ⟨i.1, hi⟩).symm.trans hfirst_i)
-        ((hQ_last ⟨i.1, hi⟩).symm.trans hlast_i)
+    · exact hP_not_pair ⟨i.val, hi⟩
+        ((hQ_first ⟨i.val, hi⟩).symm.trans hfirst_i)
+        ((hQ_last ⟨i.val, hi⟩).symm.trans hlast_i)
     · exact hm₁_dom'.2 (hfirst_i ▸ hu₀.1.1)
 
 /-! ## 4. Hitting All Border-Plus Sets on a Cuff: (6.6) (Pages 176–177) -/
@@ -826,7 +826,7 @@ theorem theorem_6_7_proof
       have hc₂_I₂ : c₂ ∈ I₂ :=
         ⟨hc₂, fun hc₂_I₁ => he_not₁ (mem_biUnion ⟨hc₂_I₁, hc₂⟩ hec₂)⟩
       have hwc₂ : w ∈ (π.cellGraph c₂).vertexSet := by
-        have hends := (π.cellGraph_le c₂ hc₂).3 e hec₂
+        have hends := (π.cellGraph_le c₂ hc₂).ends_eq e hec₂
         exact (π.cellGraph c₂).vertex_mem_of_inc
           (by change w ∈ (π.cellGraph c₂).ends e; rw [← hends]; exact hew)
       exact ⟨hw₁, mem_biUnion ⟨hc₂_I₂, hc₂⟩ hwc₂⟩
@@ -871,7 +871,7 @@ theorem theorem_6_7_proof
     have hvc₁ : v ∈ (π.cellGraph c₁).vertexSet :=
       π.borderPlus_subset_cellGraph hc₁ hc₁bd hn₁_c₁ hv₁
     exact mem_biUnion ⟨⟨hc₁, hc₁Δ⟩, hc₁⟩ hvc₁
-  have hvG : v ∈ G.vertexSet := (π.cellsUnion_le I₁).1 hv_in_Δ
+  have hvG : v ∈ G.vertexSet := (π.cellsUnion_le I₁).vertexSet_subset hv_in_Δ
   let u : α :=
     if h : ∃ n ∈ π.Γ.N ∩ Θ ∩ π.domγ, π.nodeVertex n = v ∧ (π.borderSet n).Nonempty then
       Classical.choose (Classical.choose_spec h).2.2

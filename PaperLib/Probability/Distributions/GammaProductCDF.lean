@@ -14,8 +14,10 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.Cdf
 
@@ -44,6 +46,12 @@ This module establishes the cumulative distribution function (CDF) theory for th
 - `ProbabilityTheory.tendsto_cdf_gammaProductMeasure_mul_atTop`,
   `ProbabilityTheory.tendsto_cdf_gammaProductMeasure_mul_atTop_regularizedGamma`.
 - `ProbabilityTheory.gammaProductPDFReal_one_one_one_pos`.
+
+## References
+
+* Thanh Luan Nguyen, Georges Kaddoum, Tri Nhu Do, Zygmunt J. Haas, *Ground-to-UAV and
+  RIS-assisted UAV-to-Ground Communication Under Channel Aging: Statistical Characterization and
+  Outage Performance*, arXiv:2408.00600 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,8 +75,8 @@ theorem cdf_gammaProductMeasure_eq_integral {a b : ℝ} (ha : 0 < a) (hb : 0 < b
   rw [cdf_eq_real]
   by_cases hx : x ≤ 0
   · rw [ite_eq_left hx, gammaProductMeasure_eq_withDensity ha hb]
-    have hm := TauCeti.Probability.measureReal_withDensity_ofReal (μ := volume) (s := Iic x)
-      (ae_of_all _ (gammaProductPDFReal_nonneg a b)) measurableSet_Iic
+    have hm := TauCeti.MeasureTheory.measureReal_withDensity_ofReal (μ := volume) (s := Iic x)
+      (ae_of_all _ (gammaProductPDFReal_nonneg a b)) measurableSet_Iic.nullMeasurableSet
       (integrable_gammaProductPDFReal ha hb).aemeasurable.restrict
     change (volume.withDensity (gammaProductPDF a b)).real (Iic x) = 0
     rw [show volume.withDensity (gammaProductPDF a b) =
@@ -78,8 +86,8 @@ theorem cdf_gammaProductMeasure_eq_integral {a b : ℝ} (ha : 0 < a) (hb : 0 < b
       gammaProductPDFReal_of_nonpos (ht.trans hx)
     rw [setIntegral_congr_fun measurableSet_Iic hzero, integral_zero]
   · rw [ite_eq_right hx, gammaProductMeasure_eq_withDensity ha hb]
-    have hm := TauCeti.Probability.measureReal_withDensity_ofReal (μ := volume) (s := Iic x)
-      (ae_of_all _ (gammaProductPDFReal_nonneg a b)) measurableSet_Iic
+    have hm := TauCeti.MeasureTheory.measureReal_withDensity_ofReal (μ := volume) (s := Iic x)
+      (ae_of_all _ (gammaProductPDFReal_nonneg a b)) measurableSet_Iic.nullMeasurableSet
       (integrable_gammaProductPDFReal ha hb).aemeasurable.restrict
     change (volume.withDensity (gammaProductPDF a b)).real (Iic x) =
       ∫ t in Ioc 0 x, gammaProductPDFReal a b t
@@ -630,7 +638,7 @@ theorem cdf_gammaProductMeasure_eq_meijerG
             =ᵐ[(gammaMeasure a 1).prod (gammaMeasure b 1)]
           fun p : ℝ × ℝ ↦ (-1 / s) * ((p.1 : ℂ) ^ s * (p.2 : ℂ) ^ s) := by
         filter_upwards [TauCeti.Probability.ae_mem_prod_Ioi_gammaMeasure] with p hp
-        rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hp.1.le hp.2.le]
+        rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hp.1.le]
         ring
       have hsne : s ≠ 0 := by
         intro h0; have := congrArg Complex.re h0; simp [hs_re] at this; linarith [hc_hi]

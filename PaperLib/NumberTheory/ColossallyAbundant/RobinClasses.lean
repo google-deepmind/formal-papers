@@ -51,6 +51,12 @@ Reusable infrastructure for Robin's criterion on colossally abundant (CA) number
   `Set.forall_le_iff_forall_strictRecords_le`, `Set.strictRecords_idempotent`,
   `Set.strictRecords_eq_iff_strictMonoOn`, `Set.strictRecords_infinite_of_unbounded`,
   `Set.exists_ge_iff_exists_strictRecords_ge`, `Set.forall_lt_iff_forall_subset_lt_of_dom`.
+
+## References
+
+* Steven Charlton, Bernhard Heim, Markus Neuhauser, Johann Stumpenhusen, Robert Tröger, *A
+  Positive Proportion of the Reduced D'Arcais Polynomials is not Hurwitz*, arXiv:2608.18842
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

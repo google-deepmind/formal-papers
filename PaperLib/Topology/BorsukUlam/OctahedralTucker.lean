@@ -30,6 +30,11 @@ weights.
   `octahedral_tucker_fin_abs`, and `octahedral_tucker_int_fin`: the Octahedral Tucker Lemma over
   arbitrary finite index types and `Fin N`, together with concrete `N = 2` non-vacuity and
   all-dimension label-bound sharpness witnesses (`SignVec.firstNonzeroLabel`).
+
+## References
+
+* W. T. Gowers, K. Wyczesany, *High-dimensional tennis balls*, arXiv:1912.10679 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -38,7 +43,7 @@ section ClassicalBorsukUlam
 
 private def antipodalToMetricSphere {n : ℕ} (x : AntipodalSphere n) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨x.1, mem_sphere_zero_iff_norm.mpr (AntipodalSphere.norm_val x)⟩
+  ⟨x.val, mem_sphere_zero_iff_norm.mpr (AntipodalSphere.norm_val x)⟩
 
 private lemma continuous_antipodalToMetricSphere {n : ℕ} :
     Continuous (antipodalToMetricSphere (n := n)) :=
@@ -47,11 +52,11 @@ private lemma continuous_antipodalToMetricSphere {n : ℕ} :
 private lemma antipodalToMetricSphere_smul_of_ne_one {n : ℕ} {g : Multiplicative (ZMod 2)}
     (hg : g ≠ 1) (x : AntipodalSphere n) :
     antipodalToMetricSphere (g • x) = -antipodalToMetricSphere x := by
-  apply Subtype.ext; change (g • x).1 = -x.1
+  apply Subtype.ext; change (g • x).val = -x.val
   rw [AntipodalSphere.val_smul, SignCharacter.zmod2Sign_of_ne_one hg, neg_one_smul]
 
 private def padToEuclidean {r m : ℕ} (v : Fin m → ℝ) : EuclideanSpace ℝ (Fin r) :=
-  WithLp.toLp 2 fun j : Fin r ↦ if hj : j.1 < m then v ⟨j.1, hj⟩ else 0
+  WithLp.toLp 2 fun j : Fin r ↦ if hj : j.val < m then v ⟨j.val, hj⟩ else 0
 
 private lemma padToEuclidean_neg {r m : ℕ} (v : Fin m → ℝ) :
     padToEuclidean (r := r) (-v) = -padToEuclidean (r := r) v := by
@@ -61,13 +66,13 @@ private lemma padToEuclidean_neg {r m : ℕ} (v : Fin m → ℝ) :
 private lemma padToEuclidean_ne_zero {r m : ℕ} (hm : m ≤ r) {v : Fin m → ℝ} (hv : v ≠ 0) :
     padToEuclidean (r := r) v ≠ 0 := fun h0 ↦ hv <| funext fun i ↦ by
   simpa [padToEuclidean, i.isLt] using
-    congrArg (fun w : EuclideanSpace ℝ (Fin r) ↦ w ⟨i.1, lt_of_lt_of_le i.isLt hm⟩) h0
+    congrArg (fun w : EuclideanSpace ℝ (Fin r) ↦ w ⟨i.val, lt_of_lt_of_le i.isLt hm⟩) h0
 
 private lemma continuous_padToEuclidean {r m : ℕ} :
     Continuous (padToEuclidean (r := r) (m := m)) := by
   rw [← (EuclideanSpace.equiv (Fin r) ℝ).comp_continuous_iff, continuous_pi_iff]; intro j
-  by_cases hj : j.1 < m
-  · simpa [padToEuclidean, hj] using continuous_apply (⟨j.1, hj⟩ : Fin m)
+  by_cases hj : j.val < m
+  · simpa [padToEuclidean, hj] using continuous_apply (⟨j.val, hj⟩ : Fin m)
   · simpa [padToEuclidean, hj] using (continuous_const : Continuous fun _ : Fin m → ℝ ↦ (0 : ℝ))
 
 /-- **Borsuk–Ulam odd-map zero theorem on Euclidean spheres**: for all `r, m : ℕ` with `m ≤ r`,
@@ -165,12 +170,12 @@ theorem exists_continuous_odd_sphere_no_zero_succ (r : ℕ) :
     ∃ ψ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1 → (Fin (r + 1) → ℝ),
       Continuous ψ ∧ (∀ x, ψ (-x) = -ψ x) ∧ (∀ x, ψ x ≠ 0) ∧ (∀ x, ψ x ≠ ψ (-x)) := by
   let e := EuclideanSpace.equiv (Fin (r + 1)) ℝ
-  have hne : ∀ x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1, x.1 ≠ 0 := fun x hx0 ↦ by
-    have h1 : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2; simp [hx0] at h1
-  refine ⟨fun x ↦ e x.1, e.continuous.comp continuous_subtype_val, fun _ ↦ rfl,
+  have hne : ∀ x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1, x.val ≠ 0 := fun x hx0 ↦ by
+    have h1 : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property; simp [hx0] at h1
+  refine ⟨fun x ↦ e x.val, e.continuous.comp continuous_subtypeVal, fun _ ↦ rfl,
     fun x hx ↦ hne x (e.injective (hx.trans (map_zero e).symm)), fun x hxeq ↦ hne x ?_⟩
-  have hneg : x.1 = -x.1 := e.injective hxeq
-  have h2 : (2 : ℝ) • x.1 = 0 := by rw [two_smul]; nth_rw 2 [hneg]; exact add_neg_cancel x.1
+  have hneg : x.val = -x.val := e.injective hxeq
+  have h2 : (2 : ℝ) • x.val = 0 := by rw [two_smul]; nth_rw 2 [hneg]; exact add_neg_cancel x.val
   exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
 
 end ClassicalBorsukUlam
@@ -188,11 +193,11 @@ lemma neg_ne_zero_iff {σ : ι → SignType} : -σ ≠ 0 ↔ σ ≠ 0 :=
 
 /-- Coordinatewise negation on nonzero sign vectors `{σ : ι → SignType // σ ≠ 0}`. -/
 instance instInvolutiveNegNonzero : InvolutiveNeg {σ : ι → SignType // σ ≠ 0} where
-  neg σ := ⟨-σ.1, neg_ne_zero_iff.mpr σ.2⟩
-  neg_neg σ := Subtype.ext (neg_neg σ.1)
+  neg σ := ⟨-σ.val, neg_ne_zero_iff.mpr σ.property⟩
+  neg_neg σ := Subtype.ext (neg_neg σ.val)
 
 @[simp, grind =]
-lemma val_neg_nonzero (σ : {σ : ι → SignType // σ ≠ 0}) : (-σ).1 = -σ.1 := rfl
+lemma val_neg_nonzero (σ : {σ : ι → SignType // σ ≠ 0}) : (-σ).val = -σ.val := rfl
 
 /-- The componentwise face partial order on sign vectors `ι → SignType`: `FaceLE σ τ` holds when
 every nonzero coordinate of `σ` agrees with the corresponding coordinate of `τ`. -/
@@ -270,7 +275,7 @@ lemma signSupport_eq_empty_iff [Fintype ι] {σ : ι → SignType} :
 /-- A sign vector has nonempty support if and only if it is nonzero. -/
 lemma signSupport_nonempty_iff [Fintype ι] {σ : ι → SignType} :
     (signSupport σ).Nonempty ↔ σ ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, ne_eq, signSupport_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, ne_eq, signSupport_eq_empty_iff]
 
 /-- If `FaceLE σ τ`, then the support of `σ` is contained in the support of `τ`. -/
 lemma signSupport_subset_of_faceLE [Fintype ι] {σ τ : ι → SignType} (h : FaceLE σ τ) :
@@ -353,35 +358,36 @@ lemma faceLE_iff_toInt {σ τ : ι → SignType} :
 def intSignVecEquiv (ι : Type*) :
     (ι → SignType) ≃ {v : ι → ℤ // ∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)} where
   toFun σ := ⟨toInt σ, toInt_mem σ⟩
-  invFun v := ofInt v.1
+  invFun v := ofInt v.val
   left_inv σ := ofInt_toInt σ
-  right_inv v := Subtype.ext (toInt_ofInt v.2)
+  right_inv v := Subtype.ext (toInt_ofInt v.property)
 
 @[simp, grind =]
-lemma intSignVecEquiv_apply (σ : ι → SignType) : (intSignVecEquiv ι σ).1 = toInt σ := rfl
+lemma intSignVecEquiv_apply (σ : ι → SignType) : (intSignVecEquiv ι σ).val = toInt σ := rfl
 
 @[simp, grind =]
 lemma intSignVecEquiv_symm_apply (v : {v : ι → ℤ // ∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)}) :
-    (intSignVecEquiv ι).symm v = ofInt v.1 := rfl
+    (intSignVecEquiv ι).symm v = ofInt v.val := rfl
 
 /-- Explicit equivalence between nonzero sign vectors `{σ : ι → SignType // σ ≠ 0}` and nonzero
 `{-1, 0, 1}`-valued integer vectors. -/
 def nonzeroIntSignVecEquiv (ι : Type*) :
     {σ : ι → SignType // σ ≠ 0} ≃
       {v : ι → ℤ // (∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)) ∧ v ≠ 0} where
-  toFun σ := ⟨toInt σ.1, toInt_mem σ.1, fun h0 ↦ σ.2 (by simpa using congrArg ofInt h0)⟩
-  invFun v := ⟨ofInt v.1, fun h0 ↦ v.2.2 (by simpa [toInt_ofInt v.2.1] using congrArg toInt h0)⟩
-  left_inv σ := Subtype.ext (ofInt_toInt σ.1)
-  right_inv v := Subtype.ext (toInt_ofInt v.2.1)
+  toFun σ := ⟨toInt σ.val, toInt_mem σ.val, fun h0 ↦ σ.property (by simpa using congrArg ofInt h0)⟩
+  invFun v := ⟨ofInt v.val, fun h0 ↦ v.property.2
+      (by simpa [toInt_ofInt v.property.1] using congrArg toInt h0)⟩
+  left_inv σ := Subtype.ext (ofInt_toInt σ.val)
+  right_inv v := Subtype.ext (toInt_ofInt v.property.1)
 
 @[simp, grind =]
 lemma nonzeroIntSignVecEquiv_apply (σ : {σ : ι → SignType // σ ≠ 0}) :
-    (nonzeroIntSignVecEquiv ι σ).1 = toInt σ.1 := rfl
+    (nonzeroIntSignVecEquiv ι σ).val = toInt σ.val := rfl
 
 @[simp, grind =]
 lemma nonzeroIntSignVecEquiv_symm_apply
     (v : {v : ι → ℤ // (∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)) ∧ v ≠ 0}) :
-    ((nonzeroIntSignVecEquiv ι).symm v).1 = ofInt v.1 := rfl
+    ((nonzeroIntSignVecEquiv ι).symm v).val = ofInt v.val := rfl
 
 /-- Non-vacuity witness for `SignVec.FaceLE` on `Fin 2`: a strict comparable pair of nonzero sign
 vectors. -/
@@ -598,21 +604,21 @@ theorem octahedral_tucker_succ (r : ℕ)
     (hne : ∀ σ, lam σ ≠ 0)
     (hle : ∀ σ, (lam σ).natAbs ≤ r) :
     ∃ σ τ : {σ : Fin (r + 1) → SignType // σ ≠ 0},
-      SignVec.FaceLE σ.1 τ.1 ∧ lam σ = -lam τ := by
+      SignVec.FaceLE σ.val τ.val ∧ lam σ = -lam τ := by
   classical
   let ψ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1 → (Fin r → ℝ) := fun x j ↦
     ∑ σ : {σ : Fin (r + 1) → SignType // σ ≠ 0},
-      if (lam σ).natAbs = j.1 + 1 then
-        (SignType.sign (lam σ) : ℝ) * octahedralWeight σ.1 σ.2 (fun i ↦ x.1 i)
+      if (lam σ).natAbs = j.val + 1 then
+        (SignType.sign (lam σ) : ℝ) * octahedralWeight σ.val σ.property (fun i ↦ x.val i)
       else 0
   have hψ_cont : Continuous ψ := by
     refine continuous_pi fun j ↦ continuous_finsetSum _ fun σ _ ↦ ?_
-    by_cases hkj : (lam σ).natAbs = j.1 + 1
+    by_cases hkj : (lam σ).natAbs = j.val + 1
     · simp only [hkj, ↓reduceIte]
       have hx_cont : Continuous fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1 ↦
-          fun i : Fin (r + 1) ↦ x.1 i :=
-        continuous_pi fun i ↦ (EuclideanSpace.proj i).continuous.comp continuous_subtype_val
-      exact continuous_const.mul ((continuous_octahedralWeight σ.1 σ.2).comp hx_cont)
+          fun i : Fin (r + 1) ↦ x.val i :=
+        continuous_pi fun i ↦ (EuclideanSpace.proj i).continuous.comp continuous_subtypeVal
+      exact continuous_const.mul ((continuous_octahedralWeight σ.val σ.property).comp hx_cont)
     · simp only [hkj, ↓reduceIte]; exact continuous_const
   have hψ_odd : ∀ x, ψ (-x) = -ψ x := by
     intro x; ext j
@@ -621,33 +627,33 @@ theorem octahedral_tucker_succ (r : ℕ)
     have hnat : (lam (-σ)).natAbs = (lam σ).natAbs := by rw [hodd, Int.natAbs_neg]
     have hsgn : (SignType.sign (lam (-σ)) : ℝ) = -(SignType.sign (lam σ) : ℝ) := by
       rw [hodd, Left.sign_neg, SignType.coe_neg]
-    have hw : octahedralWeight (-σ).1 (-σ).2 (fun i ↦ (-x).1 i) =
-        octahedralWeight σ.1 σ.2 (fun i ↦ x.1 i) := by
-      change octahedralWeight (-σ.1) (SignVec.neg_ne_zero_iff.mpr σ.2)
-        (-(fun i ↦ x.1 i)) = _
-      exact octahedralWeight_neg σ.1 σ.2 _
+    have hw : octahedralWeight (-σ).val (-σ).property (fun i ↦ (-x).val i) =
+        octahedralWeight σ.val σ.property (fun i ↦ x.val i) := by
+      change octahedralWeight (-σ.val) (SignVec.neg_ne_zero_iff.mpr σ.property)
+        (-(fun i ↦ x.val i)) = _
+      exact octahedralWeight_neg σ.val σ.property _
     simp only [Equiv.neg_apply, hnat, hsgn, hw]
     split_ifs <;> ring
   obtain ⟨x, hx0⟩ := exists_zero_of_continuous_odd_sphere (le_refl r) hψ_cont hψ_odd
-  have hx_ne : (fun i : Fin (r + 1) ↦ x.1 i) ≠ 0 := fun h0 ↦ by
-    have hvec : x.1 = 0 := by ext i; exact congrFun h0 i
-    have hnorm : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2; simp [hvec] at hnorm
+  have hx_ne : (fun i : Fin (r + 1) ↦ x.val i) ≠ 0 := fun h0 ↦ by
+    have hvec : x.val = 0 := by ext i; exact congrFun h0 i
+    have hnorm : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property; simp [hvec] at hnorm
   obtain ⟨σ₀_val, hσ₀_ne, hw₀⟩ := exists_octahedralWeight_pos hx_ne
   let σ₀ : {σ : Fin (r + 1) → SignType // σ ≠ 0} := ⟨σ₀_val, hσ₀_ne⟩
   have hk_pos : 0 < (lam σ₀).natAbs := Int.natAbs_pos.mpr (hne σ₀)
   have hk_le : (lam σ₀).natAbs ≤ r := hle σ₀
   let j : Fin r := ⟨(lam σ₀).natAbs - 1, by omega⟩
-  have hj_eq : j.1 + 1 = (lam σ₀).natAbs := by dsimp only [j]; omega
+  have hj_eq : j.val + 1 = (lam σ₀).natAbs := by dsimp only [j]; omega
   have hcomp : ∃ τ : {σ : Fin (r + 1) → SignType // σ ≠ 0},
-      0 < octahedralWeight τ.1 τ.2 (fun i ↦ x.1 i) ∧ lam τ = -lam σ₀ := by
+      0 < octahedralWeight τ.val τ.property (fun i ↦ x.val i) ∧ lam τ = -lam σ₀ := by
     by_contra! hno
     have hψj : (SignType.sign (lam σ₀) : ℝ) * ψ x j = 0 := by
       rw [congrFun hx0 j, Pi.zero_apply, mul_zero]
     have hsum_eq : (SignType.sign (lam σ₀) : ℝ) * ψ x j =
         ∑ σ : {σ : Fin (r + 1) → SignType // σ ≠ 0},
-          if (lam σ).natAbs = j.1 + 1 then
+          if (lam σ).natAbs = j.val + 1 then
             (SignType.sign (lam σ₀) : ℝ) * (SignType.sign (lam σ) : ℝ) *
-              octahedralWeight σ.1 σ.2 (fun i ↦ x.1 i)
+              octahedralWeight σ.val σ.property (fun i ↦ x.val i)
           else 0 := by
       simp only [ψ, Finset.mul_sum]; refine Finset.sum_congr rfl fun σ _ ↦ ?_; split_ifs <;> ring
     have hsgn_sq : (SignType.sign (lam σ₀) : ℝ) * (SignType.sign (lam σ₀) : ℝ) = 1 := by
@@ -656,18 +662,18 @@ theorem octahedral_tucker_succ (r : ℕ)
       · exact absurd h (hne σ₀)
       · simp [sign_pos h]
     have hsum_pos : 0 < ∑ σ : {σ : Fin (r + 1) → SignType // σ ≠ 0},
-        if (lam σ).natAbs = j.1 + 1 then
+        if (lam σ).natAbs = j.val + 1 then
           (SignType.sign (lam σ₀) : ℝ) * (SignType.sign (lam σ) : ℝ) *
-            octahedralWeight σ.1 σ.2 (fun i ↦ x.1 i)
+            octahedralWeight σ.val σ.property (fun i ↦ x.val i)
         else 0 := by
       refine Finset.sum_pos' (fun σ _ ↦ ?_) ⟨σ₀, Finset.mem_univ σ₀, ?_⟩
-      · by_cases hkj : (lam σ).natAbs = j.1 + 1
+      · by_cases hkj : (lam σ).natAbs = j.val + 1
         · simp only [hkj, ↓reduceIte]
-          by_cases hw : 0 < octahedralWeight σ.1 σ.2 (fun i ↦ x.1 i)
+          by_cases hw : 0 < octahedralWeight σ.val σ.property (fun i ↦ x.val i)
           · rw [(Int.natAbs_eq_natAbs_iff.mp (hkj.trans hj_eq)).resolve_right (hno σ hw),
               hsgn_sq, one_mul]
             exact hw.le
-          · rw [le_antisymm (not_lt.mp hw) (octahedralWeight_nonneg σ.1 σ.2 _), mul_zero]
+          · rw [le_antisymm (not_lt.mp hw) (octahedralWeight_nonneg σ.val σ.property _), mul_zero]
         · simp [hkj]
       · simp only [hj_eq, ↓reduceIte, hsgn_sq, one_mul]; exact hw₀
     linarith
@@ -684,13 +690,13 @@ theorem octahedral_tucker {ι : Type*} [Fintype ι] [Nonempty ι]
     (lam : {σ : ι → SignType // σ ≠ 0} → ℤ)
     (hodd : ∀ σ, lam (-σ) = -lam σ) (hne : ∀ σ, lam σ ≠ 0)
     (hle : ∀ σ, (lam σ).natAbs ≤ Fintype.card ι - 1) :
-    ∃ σ τ : {σ : ι → SignType // σ ≠ 0}, SignVec.FaceLE σ.1 τ.1 ∧ lam σ = -lam τ := by
+    ∃ σ τ : {σ : ι → SignType // σ ≠ 0}, SignVec.FaceLE σ.val τ.val ∧ lam σ = -lam τ := by
   have hpos : 0 < Fintype.card ι := Fintype.card_pos
   let r : ℕ := Fintype.card ι - 1
   have hcard : Fintype.card ι = r + 1 := by omega
   let e : ι ≃ Fin (r + 1) := (Fintype.equivFin ι).trans (finCongr hcard)
   let lift : {σ : Fin (r + 1) → SignType // σ ≠ 0} → {σ : ι → SignType // σ ≠ 0} := fun σ ↦
-    ⟨σ.1 ∘ e, fun h0 ↦ σ.2 (funext fun j ↦ by simpa using congrFun h0 (e.symm j))⟩
+    ⟨σ.val ∘ e, fun h0 ↦ σ.property (funext fun j ↦ by simpa using congrFun h0 (e.symm j))⟩
   have hlift_neg : ∀ σ, lift (-σ) = -lift σ := fun _ ↦ Subtype.ext rfl
   obtain ⟨σ, τ, hface, hlam⟩ := octahedral_tucker_succ r (fun σ ↦ lam (lift σ))
     (fun σ ↦ by rw [hlift_neg, hodd]) (fun σ ↦ hne (lift σ)) (fun σ ↦ hle (lift σ))
@@ -703,7 +709,7 @@ theorem octahedral_tucker_fin {N : ℕ} (hN : 1 ≤ N)
     (lam : {σ : Fin N → SignType // σ ≠ 0} → ℤ)
     (hodd : ∀ σ, lam (-σ) = -lam σ) (hne : ∀ σ, lam σ ≠ 0)
     (hle : ∀ σ, (lam σ).natAbs ≤ N - 1) :
-    ∃ σ τ : {σ : Fin N → SignType // σ ≠ 0}, SignVec.FaceLE σ.1 τ.1 ∧ lam σ = -lam τ := by
+    ∃ σ τ : {σ : Fin N → SignType // σ ≠ 0}, SignVec.FaceLE σ.val τ.val ∧ lam σ = -lam τ := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   exact octahedral_tucker lam hodd hne (fun σ ↦ by simpa using hle σ)
 
@@ -712,7 +718,7 @@ theorem octahedral_tucker_fin {N : ℕ} (hN : 1 ≤ N)
 theorem octahedral_tucker_fin_abs {N : ℕ} (hN : 1 ≤ N)
     (lam : {σ : Fin N → SignType // σ ≠ 0} → ℤ)
     (hodd : ∀ σ, lam (-σ) = -lam σ) (hrange : ∀ σ, 1 ≤ |lam σ| ∧ |lam σ| ≤ (N : ℤ) - 1) :
-    ∃ σ τ : {σ : Fin N → SignType // σ ≠ 0}, SignVec.FaceLE σ.1 τ.1 ∧ lam σ = -lam τ := by
+    ∃ σ τ : {σ : Fin N → SignType // σ ≠ 0}, SignVec.FaceLE σ.val τ.val ∧ lam σ = -lam τ := by
   refine octahedral_tucker_fin hN lam hodd (fun σ h0 ↦ ?_) fun σ ↦ ?_
   · have h1 := (hrange σ).1; simp [h0] at h1
   · have h2 : ((lam σ).natAbs : ℤ) ≤ (N : ℤ) - 1 := by
@@ -724,17 +730,17 @@ expressed on nonzero `{-1, 0, 1}`-valued functions `Fin N → ℤ`. -/
 theorem octahedral_tucker_int_fin {N : ℕ} (hN : 1 ≤ N)
     (lam : {v : Fin N → ℤ // (∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)) ∧ v ≠ 0} → ℤ)
     (hodd : ∀ v : {v : Fin N → ℤ // (∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)) ∧ v ≠ 0},
-      ∀ hv : (∀ i, (-v.1) i ∈ ({-1, 0, 1} : Set ℤ)) ∧ -v.1 ≠ 0, lam ⟨-v.1, hv⟩ = -lam v)
+      ∀ hv : (∀ i, (-v.val) i ∈ ({-1, 0, 1} : Set ℤ)) ∧ -v.val ≠ 0, lam ⟨-v.val, hv⟩ = -lam v)
     (hne : ∀ v, lam v ≠ 0) (hle : ∀ v, (lam v).natAbs ≤ N - 1) :
     ∃ u v : {v : Fin N → ℤ // (∀ i, v i ∈ ({-1, 0, 1} : Set ℤ)) ∧ v ≠ 0},
-      (∀ i, u.1 i ≠ 0 → v.1 i = u.1 i) ∧ lam u = -lam v := by
+      (∀ i, u.val i ≠ 0 → v.val i = u.val i) ∧ lam u = -lam v := by
   let e := SignVec.nonzeroIntSignVecEquiv (Fin N)
   obtain ⟨σ, τ, hface, hlam⟩ := octahedral_tucker_fin hN (fun σ ↦ lam (e σ))
     (fun σ ↦ by
-      have hneg_eq : e (-σ) = ⟨-(e σ).1, ⟨fun i ↦ by
-          change (-SignVec.toInt σ.1) i ∈ ({-1, 0, 1} : Set ℤ)
-          rw [← SignVec.toInt_neg]; exact SignVec.toInt_mem (-σ.1) i,
-        fun h0 ↦ (e σ).2.2 (neg_eq_zero.mp h0)⟩⟩ := Subtype.ext (by simp [e])
+      have hneg_eq : e (-σ) = ⟨-(e σ).val, ⟨fun i ↦ by
+          change (-SignVec.toInt σ.val) i ∈ ({-1, 0, 1} : Set ℤ)
+          rw [← SignVec.toInt_neg]; exact SignVec.toInt_mem (-σ.val) i,
+        fun h0 ↦ (e σ).property.2 (neg_eq_zero.mp h0)⟩⟩ := Subtype.ext (by simp [e])
       rw [hneg_eq, hodd])
     (fun σ ↦ hne (e σ)) (fun σ ↦ hle (e σ))
   exact ⟨e σ, e τ, SignVec.faceLE_iff_toInt.mp hface, hlam⟩
@@ -744,21 +750,21 @@ namespace SignVec
 /-- The first-nonzero-coordinate signed labeling on `Fin N`: sends a nonzero sign vector `σ` to
 `σ(i) * (i + 1)` where `i` is the minimum index in `signSupport σ`. -/
 def firstNonzeroLabel {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0}) : ℤ :=
-  let i := (signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2)
-  (σ.1 i : ℤ) * ((i.1 : ℤ) + 1)
+  let i := (signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property)
+  (σ.val i : ℤ) * ((i.val : ℤ) + 1)
 
 lemma firstNonzeroLabel_def {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0}) :
     firstNonzeroLabel σ =
-      let i := (signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2)
-      (σ.1 i : ℤ) * ((i.1 : ℤ) + 1) := rfl
+      let i := (signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property)
+      (σ.val i : ℤ) * ((i.val : ℤ) + 1) := rfl
 
 /-- `firstNonzeroLabel` is antipodal (`odd`). -/
 @[simp, grind =]
 lemma firstNonzeroLabel_neg {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0}) :
     firstNonzeroLabel (-σ) = -firstNonzeroLabel σ := by
-  have hsupp : signSupport (-σ).1 = signSupport σ.1 := signSupport_neg σ.1
-  have hmin : (signSupport (-σ).1).min' (signSupport_nonempty_iff.mpr (-σ).2) =
-      (signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2) :=
+  have hsupp : signSupport (-σ).val = signSupport σ.val := signSupport_neg σ.val
+  have hmin : (signSupport (-σ).val).min' (signSupport_nonempty_iff.mpr (-σ).property) =
+      (signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property) :=
     le_antisymm (Finset.min'_le _ _ (by rw [hsupp]; exact Finset.min'_mem _ _))
       (Finset.min'_le _ _ (by rw [← hsupp]; exact Finset.min'_mem _ _))
   dsimp only [firstNonzeroLabel]
@@ -768,13 +774,13 @@ lemma firstNonzeroLabel_neg {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0
 of `σ`. -/
 lemma natAbs_firstNonzeroLabel {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0}) :
     (firstNonzeroLabel σ).natAbs =
-      ((signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2)).1 + 1 := by
-  let i := (signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2)
-  have hi : σ.1 i ≠ 0 := mem_signSupport.mp (Finset.min'_mem _ _)
-  have h1 : (σ.1 i : ℤ).natAbs = 1 := by
-    rcases SignType.trichotomy (σ.1 i) with h | h | h <;> simp_all
+      ((signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property)).val + 1 := by
+  let i := (signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property)
+  have hi : σ.val i ≠ 0 := mem_signSupport.mp (Finset.min'_mem _ _)
+  have h1 : (σ.val i : ℤ).natAbs = 1 := by
+    rcases SignType.trichotomy (σ.val i) with h | h | h <;> simp_all
   dsimp only [firstNonzeroLabel]; rw [Int.natAbs_mul, h1, one_mul]
-  exact_mod_cast Int.natAbs_natCast (i.1 + 1)
+  exact_mod_cast Int.natAbs_natCast (i.val + 1)
 
 /-- `firstNonzeroLabel` never vanishes. -/
 lemma firstNonzeroLabel_ne_zero {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0}) :
@@ -785,27 +791,27 @@ lemma firstNonzeroLabel_ne_zero {N : ℕ} (σ : {σ : Fin N → SignType // σ �
 lemma natAbs_firstNonzeroLabel_le {N : ℕ} (σ : {σ : Fin N → SignType // σ ≠ 0}) :
     (firstNonzeroLabel σ).natAbs ≤ N := by
   rw [natAbs_firstNonzeroLabel]
-  exact ((signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2)).isLt
+  exact ((signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property)).isLt
 
 /-- Under `firstNonzeroLabel`, no comparable pair `FaceLE σ.1 τ.1` receives complementary labels. -/
 lemma not_complementary_firstNonzeroLabel {N : ℕ}
-    (σ τ : {σ : Fin N → SignType // σ ≠ 0}) (hface : FaceLE σ.1 τ.1) :
+    (σ τ : {σ : Fin N → SignType // σ ≠ 0}) (hface : FaceLE σ.val τ.val) :
     firstNonzeroLabel σ ≠ -firstNonzeroLabel τ := fun hcomp ↦ by
-  let iσ := (signSupport σ.1).min' (signSupport_nonempty_iff.mpr σ.2)
-  let iτ := (signSupport τ.1).min' (signSupport_nonempty_iff.mpr τ.2)
+  let iσ := (signSupport σ.val).min' (signSupport_nonempty_iff.mpr σ.property)
+  let iτ := (signSupport τ.val).min' (signSupport_nonempty_iff.mpr τ.property)
   have hi_eq : iσ = iτ := by
     apply Fin.ext
     have h1 := natAbs_firstNonzeroLabel σ; have h2 := natAbs_firstNonzeroLabel τ
     have habs : (firstNonzeroLabel σ).natAbs = (firstNonzeroLabel τ).natAbs := by
       rw [hcomp, Int.natAbs_neg]
-    change (firstNonzeroLabel σ).natAbs = iσ.1 + 1 at h1
-    change (firstNonzeroLabel τ).natAbs = iτ.1 + 1 at h2
+    change (firstNonzeroLabel σ).natAbs = iσ.val + 1 at h1
+    change (firstNonzeroLabel τ).natAbs = iτ.val + 1 at h2
     omega
-  have hagree : τ.1 iτ = σ.1 iσ := by
+  have hagree : τ.val iτ = σ.val iσ := by
     rw [← hi_eq]; exact hface iσ (mem_signSupport.mp (Finset.min'_mem _ _))
   have heq : firstNonzeroLabel τ = firstNonzeroLabel σ := by
     dsimp only [firstNonzeroLabel]
-    change (τ.1 iτ : ℤ) * ((iτ.1 : ℤ) + 1) = (σ.1 iσ : ℤ) * ((iσ.1 : ℤ) + 1)
+    change (τ.val iτ : ℤ) * ((iτ.val : ℤ) + 1) = (σ.val iσ : ℤ) * ((iσ.val : ℤ) + 1)
     rw [hagree, hi_eq]
   rw [heq] at hcomp
   exact firstNonzeroLabel_ne_zero σ (by omega)
@@ -817,7 +823,7 @@ end SignVec
 theorem exists_octahedral_tucker_fin_two_witness :
     ∃ lam : {σ : Fin 2 → SignType // σ ≠ 0} → ℤ,
       (∀ σ, lam (-σ) = -lam σ) ∧ (∀ σ, lam σ ≠ 0) ∧ (∀ σ, (lam σ).natAbs ≤ 2 - 1) ∧
-        ∃ σ τ : {σ : Fin 2 → SignType // σ ≠ 0}, SignVec.FaceLE σ.1 τ.1 ∧ lam σ = -lam τ := by
+        ∃ σ τ : {σ : Fin 2 → SignType // σ ≠ 0}, SignVec.FaceLE σ.val τ.val ∧ lam σ = -lam τ := by
   let lam : {σ : Fin 2 → SignType // σ ≠ 0} → ℤ := fun σ ↦
     (SignType.sign (SignVec.firstNonzeroLabel σ) : ℤ)
   have hodd : ∀ σ, lam (-σ) = -lam σ := fun σ ↦ by
@@ -840,7 +846,7 @@ with no comparable complementary pair. -/
 theorem not_octahedral_tucker_of_bound_self (N : ℕ) :
     ∃ lam : {σ : Fin N → SignType // σ ≠ 0} → ℤ,
       (∀ σ, lam (-σ) = -lam σ) ∧ (∀ σ, lam σ ≠ 0) ∧ (∀ σ, (lam σ).natAbs ≤ N) ∧
-        ¬ ∃ σ τ : {σ : Fin N → SignType // σ ≠ 0}, SignVec.FaceLE σ.1 τ.1 ∧ lam σ = -lam τ :=
+        ¬ ∃ σ τ : {σ : Fin N → SignType // σ ≠ 0}, SignVec.FaceLE σ.val τ.val ∧ lam σ = -lam τ :=
   ⟨SignVec.firstNonzeroLabel, SignVec.firstNonzeroLabel_neg, SignVec.firstNonzeroLabel_ne_zero,
    SignVec.natAbs_firstNonzeroLabel_le, fun ⟨σ, τ, hface, hcomp⟩ ↦
      SignVec.not_complementary_firstNonzeroLabel σ τ hface hcomp⟩

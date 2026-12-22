@@ -4,7 +4,8 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
-public import TauCeti.NumberTheory.Padics.PadicValRat
+public import TauCeti.NumberTheory.Padics.PadicVal.Basic
+public import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -15,8 +16,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Modular Congruence of Rationals and $p$-adic Pochhammer Arithmetic
 
-Foundational rational congruence and Pochhammer-symbol infrastructure for Wadim Zudilin's
-*Ramanujan-type supercongruences* (`arXiv:0805.2788`):
+Foundational rational congruence and Pochhammer-symbol infrastructure for Ramanujan-type
+supercongruences:
 
 1. **$M$-integral rationals and modular congruence (`Rat.IsModIntegral`, `Rat.QModEq`)**:
    characterizes rationals $x \in \mathbb{Q}$ whose reduced denominator is coprime to $M$ and
@@ -46,7 +47,7 @@ Foundational rational congruence and Pochhammer-symbol infrastructure for Wadim 
   `NumberTheory.modEq_pow_three_ratPochhammer_half_div_factorial`
 -/
 
-@[expose] public section
+public section
 
 namespace Rat
 
@@ -54,6 +55,7 @@ namespace Rat
 
 /-- A rational number $x \in \mathbb{Q}$ is $M$-integral (`IsModIntegral M x`) if its reduced
 denominator `x.den` is coprime to $M$. -/
+@[expose]
 def IsModIntegral (M : ℕ) (x : ℚ) : Prop :=
   x.den.Coprime M
 
@@ -74,6 +76,7 @@ theorem isModIntegral_iff {M : ℕ} {x : ℚ} :
 
 /-- Two rational numbers $x, y \in \mathbb{Q}$ are congruent modulo $M$ (`Rat.QModEq M x y`) if
 $x - y$ has reduced denominator coprime to $M$ and numerator divisible by $M$. -/
+@[expose]
 def QModEq (M : ℕ) (x y : ℚ) : Prop :=
   (x - y).den.Coprime M ∧ (M : ℤ) ∣ (x - y).num
 
@@ -386,6 +389,7 @@ theorem QModEq.mul_natCast_modulus {p M : ℕ} {x y : ℚ} (h : QModEq M x y)
 
 /-- Totalized projection of a rational $x \in \mathbb{Q}$ to `ZMod M`, sending $a / b$ to
 $(a \bmod M) \cdot (b \bmod M)^{-1}$. -/
+@[expose]
 def zmodOf (M : ℕ) (x : ℚ) : ZMod M :=
   (x.num : ZMod M) * (x.den : ZMod M)⁻¹
 
@@ -508,6 +512,7 @@ namespace NumberTheory
 
 /-- Rational rising Pochhammer symbol $(a)_n = a (a + 1) \cdots (a + n - 1)$, defined by evaluating
 Mathlib's `ascPochhammer ℚ n` at $a$. -/
+@[expose]
 noncomputable def ratPochhammer (a : ℚ) (n : ℕ) : ℚ :=
   (ascPochhammer ℚ n).eval a
 
@@ -562,6 +567,7 @@ theorem ratPochhammer_one (n : ℕ) : ratPochhammer 1 n = (n.factorial : ℚ) :=
 /-- Integer-order Pochhammer symbol $(a)_m$ for $m \in \mathbb{Z}$, extending $(a)_n$ to negative
 integers via $(a)_{-k} = ((a - k)_k)^{-1}$ so $(a)_{m + 1} = (a)_m (a + m)$ holds whenever no pole
 occurs. -/
+@[expose]
 noncomputable def ratIntPochhammer (a : ℚ) : ℤ → ℚ
   | Int.ofNat n => ratPochhammer a n
   | Int.negSucc k => (ratPochhammer (a - ((k + 1 : ℕ) : ℚ)) (k + 1))⁻¹

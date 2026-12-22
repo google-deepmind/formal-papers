@@ -59,6 +59,11 @@ $\dim_{\mathrm{L}}^{\theta}(A)$ on all bounded sets of positive diameter.
 - `Metric.hasLowerSpectrumScaling_Icc_zero_one`, `Metric.lowerSpectrum_Icc_zero_one`,
   `Metric.lowerSpectrum_euclideanUnitCube`, `Metric.lowerSpectrum_univ_euclideanSpace`:
   nontrivial witnesses and exact Euclidean evaluations.
+
+## References
+
+* Amlan Banaji, Jonathan M. Fraser, *Assouad type dimensions of infinitely generated
+  self-conformal sets*, arXiv:2207.11611 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -492,7 +497,7 @@ private lemma externalCoveringNumber_le_mul_of_isAssouadHomogeneous {A S : Set X
         D.filter (fun y ↦ (S ∩ closedBall y ((lam * r : ℝ≥0) : ℝ)).Nonempty)
       have hE_exists : ∀ y : D', ∃ E : Finset X,
           (E.card : ℝ≥0∞) ≤ ↑(C * (2 * lam) ^ (t : ℝ)) ∧
-          S ∩ closedBall y.1 ((lam * r : ℝ≥0) : ℝ) ⊆ ⋃ z ∈ E, closedBall z (r : ℝ) := by
+          S ∩ closedBall y.val ((lam * r : ℝ≥0) : ℝ) ⊆ ⋃ z ∈ E, closedBall z (r : ℝ) := by
         rintro ⟨y, hy⟩
         rcases (Finset.mem_filter.mp hy).2 with ⟨a, haS, hay⟩
         have hsub : S ∩ closedBall y ((lam * r : ℝ≥0) : ℝ) ⊆
@@ -582,7 +587,7 @@ private lemma coveringNumber_le_ediamCover_le_externalCoveringNumber {r : ℝ≥
   · refine le_iInf₂ fun U hU_cov ↦ le_iInf fun hU_diam ↦ ?_
     classical
     let U' : Set (Set X) := {u ∈ U | (S ∩ u).Nonempty}
-    choose f hf using fun u : U' ↦ u.2.2
+    choose f hf using fun u : U' ↦ u.property.2
     let C : Set X := range f
     have hCS : C ⊆ S := range_subset_iff.mpr fun u ↦ (hf u).1
     have hC_cov : IsCover r S C := by
@@ -591,7 +596,7 @@ private lemma coveringNumber_le_ediamCover_le_externalCoveringNumber {r : ℝ≥
       rcases mem_iUnion₂.mp (hU_cov hxS) with ⟨u, huU, hxu⟩
       let u' : U' := ⟨u, huU, ⟨x, hxS, hxu⟩⟩
       refine mem_iUnion₂.mpr ⟨f u', mem_range_self u', ?_⟩
-      rw [mem_closedBall, ← coe_nndist, NNReal.coe_le_coe, ← edist_le_coe]
+      rw [mem_closedBall, ← coe_nnDist, NNReal.coe_le_coe, ← edist_le_coe]
       exact (edist_le_ediam_of_mem hxu (hf u').2).trans (hU_diam u huU)
     have hcard : C.encard ≤ U.encard := by
       have huniv : (univ : Set U').encard = U'.encard := by
@@ -610,7 +615,7 @@ private lemma coveringNumber_le_ediamCover_le_externalCoveringNumber {r : ℝ≥
     have hU_diam : ∀ u ∈ U, ediam u ≤ r := by
       rintro _ ⟨y, _, rfl⟩
       refine ediam_le fun a ha b hb ↦ ?_
-      rw [mem_closedBall, ← coe_nndist, NNReal.coe_le_coe, ← edist_le_coe] at ha hb
+      rw [mem_closedBall, ← coe_nnDist, NNReal.coe_le_coe, ← edist_le_coe] at ha hb
       calc
         edist a b ≤ edist a y + edist y b := edist_triangle a y b
         _ = edist a y + edist b y := by rw [edist_comm y b]

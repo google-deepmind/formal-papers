@@ -52,6 +52,11 @@ their equality characterizations and concrete non-vacuity and sharpness witnesse
   `Digraph.directedCycle_fin_three_half_card_witness`,
   `Digraph.directedCycle_fin_three_chord_half_card_witness`,
   `Digraph.complete_simpleGraph_toDigraph_fin_three_strict_witness`.
+
+## References
+
+* Peter Dankelmann, Sonwabile Mafunda, Sufiyan Mallu, *Remoteness of graphs with given size and
+  connectivity constraints*, arXiv:2405.15058 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,11 @@ structural and spectral properties of the closed and transient diagonal blocks.
   `Matrix.KolmogorovNormalForm.apply_eq_zero_transient_of_closed`,
   `Matrix.KolmogorovNormalForm.exists_pos_outgoing_of_transient`,
   `Matrix.KolmogorovNormalForm.numTransient_pos_of_reducible_not_isBlockDiagonal`.
+
+## References
+
+* Amartya Goswami, *Multidimensional population modeling with transition structures*,
+  arXiv:2209.12514 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,7 +116,7 @@ implies `a < b`. -/
 private lemma exists_topological_equiv_of_irrefl_trans {α : Type*}
     (R : α → α → Prop) (hirrefl : ∀ x, ¬ R x x) (htrans : ∀ ⦃x y z⦄, R x y → R y z → R x z) :
     ∀ (k : ℕ) (S : Finset α), S.card = k →
-      ∃ f : Fin k ≃ ↥S, ∀ a b : Fin k, R (f a).1 (f b).1 → a < b := by
+      ∃ f : Fin k ≃ ↥S, ∀ a b : Fin k, R (f a).val (f b).val → a < b := by
   classical
   intro k
   induction k with
@@ -144,18 +149,18 @@ private lemma exists_topological_equiv_of_irrefl_trans {α : Type*}
       rfl
     obtain ⟨f', hf'⟩ := ih S' hcard'
     let toS : Fin (k + 1) → ↥S :=
-      Fin.cases ⟨u, huS⟩ fun a ↦ ⟨(f' a).1, Finset.mem_of_mem_erase (f' a).2⟩
+      Fin.cases ⟨u, huS⟩ fun a ↦ ⟨(f' a).val, Finset.mem_of_mem_erase (f' a).property⟩
     have hinj : Function.Injective toS := by
       intro a b hab
       revert hab
       refine Fin.cases ?_ (fun a' ↦ ?_) a
       · refine Fin.cases (fun _ ↦ rfl) (fun b' hab0 ↦ ?_) b
-        have heq : u = (f' b').1 := congrArg (Subtype.val : ↥S → α) hab0
-        exact absurd heq.symm (Finset.ne_of_mem_erase (f' b').2)
+        have heq : u = (f' b').val := congrArg (Subtype.val : ↥S → α) hab0
+        exact absurd heq.symm (Finset.ne_of_mem_erase (f' b').property)
       · refine Fin.cases (fun hab' ↦ ?_) (fun b' hab' ↦ ?_) b
-        · have heq : (f' a').1 = u := congrArg (Subtype.val : ↥S → α) hab'
-          exact absurd heq (Finset.ne_of_mem_erase (f' a').2)
-        · have heq_val : (f' a').1 = (f' b').1 := congrArg (Subtype.val : ↥S → α) hab'
+        · have heq : (f' a').val = u := congrArg (Subtype.val : ↥S → α) hab'
+          exact absurd heq (Finset.ne_of_mem_erase (f' a').property)
+        · have heq_val : (f' a').val = (f' b').val := congrArg (Subtype.val : ↥S → α) hab'
           exact congrArg Fin.succ (f'.injective (Subtype.ext heq_val))
     have hsurj : Function.Surjective toS := by
       rintro ⟨x, hx⟩
@@ -166,11 +171,11 @@ private lemma exists_topological_equiv_of_irrefl_trans {α : Type*}
         refine ⟨a'.succ, Subtype.ext ?_⟩
         simpa [toS] using congrArg Subtype.val ha'
     refine ⟨Equiv.ofBijective toS ⟨hinj, hsurj⟩, fun a b hR ↦ ?_⟩
-    change R (toS a).1 (toS b).1 at hR
+    change R (toS a).val (toS b).val at hR
     revert hR
     refine Fin.cases ?_ (fun b' ↦ ?_) b
     · intro hR0
-      exact absurd hR0 (hno_pred (toS a).1 (toS a).2)
+      exact absurd hR0 (hno_pred (toS a).val (toS a).property)
     · refine Fin.cases (fun _ ↦ Fin.succ_pos b') (fun a' hR' ↦ ?_) a
       exact Fin.succ_lt_succ_iff.mpr (hf' a' b' hR')
 
@@ -219,28 +224,28 @@ theorem IsKolmogorov.exists_normalForm {ι : Type*} [Fintype ι] [Nonempty ι] {
     numClosed := closedClasses.card
     numClosed_pos := hm_pos
     numTransient := transientClasses.card
-    closedSet := fun a ↦ (eC a).1
-    transientSet := fun b ↦ (eT b).1
+    closedSet := fun a ↦ (eC a).val
+    transientSet := fun b ↦ (eT b).val
     isClosed_closedSet := fun a ↦ by
-      rcases Finset.mem_image.mp (eC a).2 with ⟨x, hx, heq⟩
+      rcases Finset.mem_image.mp (eC a).property with ⟨x, hx, heq⟩
       exact ⟨x, (Finset.mem_filter.mp hx).2, heq.symm⟩
     pairwise_disjoint_closedSet := fun a₁ a₂ hne ↦ by
-      rcases Finset.mem_image.mp (eC a₁).2 with ⟨x₁, _, h₁⟩
-      rcases Finset.mem_image.mp (eC a₂).2 with ⟨x₂, _, h₂⟩
+      rcases Finset.mem_image.mp (eC a₁).property with ⟨x₁, _, h₁⟩
+      rcases Finset.mem_image.mp (eC a₂).property with ⟨x₂, _, h₂⟩
       exact disjoint_transitionClass_of_ne ⟨x₁, h₁.symm⟩ ⟨x₂, h₂.symm⟩
         (fun heq ↦ hne (eC.injective (Subtype.ext heq)))
     isTransient_transientSet := fun b ↦ by
-      rcases Finset.mem_image.mp (eT b).2 with ⟨y, hy, heq⟩
+      rcases Finset.mem_image.mp (eT b).property with ⟨y, hy, heq⟩
       exact ⟨y, (Finset.mem_filter.mp hy).2, heq.symm⟩
     pairwise_disjoint_transientSet := fun b₁ b₂ hne ↦ by
-      rcases Finset.mem_image.mp (eT b₁).2 with ⟨y₁, _, h₁⟩
-      rcases Finset.mem_image.mp (eT b₂).2 with ⟨y₂, _, h₂⟩
+      rcases Finset.mem_image.mp (eT b₁).property with ⟨y₁, _, h₁⟩
+      rcases Finset.mem_image.mp (eT b₂).property with ⟨y₂, _, h₂⟩
       exact disjoint_transitionClass_of_ne ⟨y₁, h₁.symm⟩ ⟨y₂, h₂.symm⟩
         (fun heq ↦ hne (eT.injective (Subtype.ext heq)))
     mem_closedSet_iff := fun x ↦ by
       constructor
       · rintro ⟨a, hxa⟩
-        rcases Finset.mem_image.mp (eC a).2 with ⟨u, hu, heq⟩
+        rcases Finset.mem_image.mp (eC a).property with ⟨u, hu, heq⟩
         have hux : TransitionSameClass C u x :=
           (mem_transitionClass_iff C u x).mp (heq ▸ hxa)
         exact ((Finset.mem_filter.mp hu).2).of_transitionSameClass hux
@@ -252,7 +257,7 @@ theorem IsKolmogorov.exists_normalForm {ι : Type*} [Fintype ι] [Nonempty ι] {
     mem_transientSet_iff := fun y ↦ by
       constructor
       · rintro ⟨b, hyb⟩
-        rcases Finset.mem_image.mp (eT b).2 with ⟨v, hv, heq⟩
+        rcases Finset.mem_image.mp (eT b).property with ⟨v, hv, heq⟩
         have hvy : TransitionSameClass C v y :=
           (mem_transitionClass_iff C v y).mp (heq ▸ hyb)
         exact ((Finset.mem_filter.mp hv).2).of_transitionSameClass hvy
@@ -262,18 +267,18 @@ theorem IsKolmogorov.exists_normalForm {ι : Type*} [Fintype ι] [Nonempty ι] {
         obtain ⟨b, hb⟩ := eT.surjective ⟨transitionClass C y, hmem⟩
         exact ⟨b, by rw [congrArg Subtype.val hb]; exact self_mem_transitionClass C y⟩
     transient_upperTriangular := fun b b' hlt i hi j hj ↦ by
-      have hne_set : (eT b').1 ≠ (eT b).1 := fun heq ↦
+      have hne_set : (eT b').val ≠ (eT b).val := fun heq ↦
         (ne_of_gt hlt) (eT.injective (Subtype.ext heq))
       have hij : i ≠ j := fun heq ↦ by
-        rcases Finset.mem_image.mp (eT b').2 with ⟨y', _, h'⟩
-        rcases Finset.mem_image.mp (eT b).2 with ⟨y, _, h⟩
+        rcases Finset.mem_image.mp (eT b').property with ⟨y', _, h'⟩
+        rcases Finset.mem_image.mp (eT b).property with ⟨y, _, h⟩
         have hdisj := disjoint_transitionClass_of_ne ⟨y', h'.symm⟩ ⟨y, h.symm⟩ hne_set
         exact Finset.disjoint_left.mp hdisj hi (heq ▸ hj)
       by_contra hne0
       have hpos : 0 < C i j := lt_of_le_of_ne (hC.isMetzler i j hij) (Ne.symm hne0)
-      rcases Finset.mem_image.mp (eT b').2 with ⟨y', _, h'⟩
-      rcases Finset.mem_image.mp (eT b).2 with ⟨y, _, h⟩
-      have hR : R (eT b').1 (eT b).1 :=
+      rcases Finset.mem_image.mp (eT b').property with ⟨y', _, h'⟩
+      rcases Finset.mem_image.mp (eT b).property with ⟨y, _, h⟩
+      have hR : R (eT b').val (eT b).val :=
         ⟨⟨y', h'.symm⟩, ⟨y, h.symm⟩, hne_set, i, hi, j, hj, .single hij hpos⟩
       exact lt_asymm hlt (heT b' b hR)
   }⟩
@@ -313,12 +318,12 @@ theorem KolmogorovNormalForm.transientBlock_def (nf : KolmogorovNormalForm C)
 @[simp, grind =]
 theorem KolmogorovNormalForm.closedBlock_apply (nf : KolmogorovNormalForm C)
     (a : Fin nf.numClosed) (i j : ↥(nf.closedSet a)) :
-    nf.closedBlock a i j = C i.1 j.1 := rfl
+    nf.closedBlock a i j = C i.val j.val := rfl
 
 @[simp, grind =]
 theorem KolmogorovNormalForm.transientBlock_apply (nf : KolmogorovNormalForm C)
     (b : Fin nf.numTransient) (i j : ↥(nf.transientSet b)) :
-    nf.transientBlock b i j = C i.1 j.1 := rfl
+    nf.transientBlock b i j = C i.val j.val := rfl
 
 /-- No transition leaves `nf.closedSet a`: `C i j = 0` for all `i ∉ nf.closedSet a` and
 `j ∈ nf.closedSet a`. -/
@@ -359,7 +364,7 @@ theorem KolmogorovNormalForm.isBlockIrreducible_closedBlock (hC : C.IsKolmogorov
 theorem KolmogorovNormalForm.isMetzler_transientBlock (hC : C.IsKolmogorov)
     (nf : KolmogorovNormalForm C) (b : Fin nf.numTransient) :
     (nf.transientBlock b).IsMetzler :=
-  fun i j hij ↦ hC.isMetzler i.1 j.1 (fun heq ↦ hij (Subtype.ext heq))
+  fun i j hij ↦ hC.isMetzler i.val j.val (fun heq ↦ hij (Subtype.ext heq))
 
 private lemma exists_transientBlock_eq_submatrix
     (nf : KolmogorovNormalForm C) (b : Fin nf.numTransient) :
@@ -408,7 +413,7 @@ theorem KolmogorovNormalForm.isUnit_transientBlock [DecidableEq ι] (hC : C.IsKo
 noncomputable def KolmogorovNormalForm.equiv (nf : KolmogorovNormalForm C) :
     (Σ a : Fin nf.numClosed, ↥(nf.closedSet a)) ⊕
       (Σ b : Fin nf.numTransient, ↥(nf.transientSet b)) ≃ ι where
-  toFun := Sum.elim (fun p ↦ p.2.1) (fun p ↦ p.2.1)
+  toFun := Sum.elim (fun p ↦ p.2.val) (fun p ↦ p.2.val)
   invFun x :=
     @dite _ (IsClosedState C x) (Classical.propDecidable _)
       (fun hcl ↦
@@ -456,12 +461,12 @@ noncomputable def KolmogorovNormalForm.equiv (nf : KolmogorovNormalForm C) :
 @[simp, grind =]
 theorem KolmogorovNormalForm.equiv_apply_inl (nf : KolmogorovNormalForm C)
     (p : Σ a : Fin nf.numClosed, ↥(nf.closedSet a)) :
-    nf.equiv (Sum.inl p) = p.2.1 := rfl
+    nf.equiv (Sum.inl p) = p.2.val := rfl
 
 @[simp, grind =]
 theorem KolmogorovNormalForm.equiv_apply_inr (nf : KolmogorovNormalForm C)
     (q : Σ b : Fin nf.numTransient, ↥(nf.transientSet b)) :
-    nf.equiv (Sum.inr q) = q.2.1 := rfl
+    nf.equiv (Sum.inr q) = q.2.val := rfl
 
 /-- On any closed component `nf.closedSet a`, `nf.equiv.symm` sends `x` to `Sum.inl ⟨a, ⟨x, hx⟩⟩`.
 -/

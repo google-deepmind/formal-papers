@@ -268,7 +268,7 @@ theorem HasRealRankZero.corner {A : Type*} [NonUnitalCStarAlgebra A]
   let xU : Unitization ℂ A := inrH (x : A)
   have hxU_sa : IsSelfAdjoint xU := by
     rw [IsSelfAdjoint, ← map_star]; exact congrArg inrH (congrArg Subtype.val hx.star_eq)
-  have hpxUp : pU * xU * pU = xU := by rw [← map_mul, ← map_mul]; exact congrArg inrH x.2
+  have hpxUp : pU * xU * pU = xU := by rw [← map_mul, ← map_mul]; exact congrArg inrH x.property
   have hpxU : pU * xU = xU := proj_mul_left_eq hpU_sq hpxUp
   have hxUp : xU * pU = xU := proj_mul_right_eq hpU_sq hpxUp
   have hqxU : q * xU = 0 := by rw [← hpxU, ← mul_assoc, hqp, zero_mul]
@@ -308,7 +308,7 @@ theorem HasRealRankZero.corner {A : Type*} [NonUnitalCStarAlgebra A]
     · have hzero (a : Unitization ℂ A) (ha : q * a * q = a) : a = 0 := by
         rw [← ha, hq0, zero_mul, zero_mul]
       have hsub : Subsingleton hq.corner := ⟨fun u v ↦ Subtype.ext <| by
-        rw [hzero u.1 u.2, hzero v.1 v.2]⟩
+        rw [hzero u.val u.property, hzero v.val v.property]⟩
       have hd1 : d = 1 := Subsingleton.elim d 1
       refine ⟨hd1 ▸ isUnit_one, ?_⟩
       have h0 : Ring.inverse d = 0 := Subsingleton.elim _ 0
@@ -332,14 +332,14 @@ theorem HasRealRankZero.corner {A : Type*} [NonUnitalCStarAlgebra A]
       exact ⟨hu, by simpa using hn⟩
   obtain ⟨hd_unit, hdInv_norm⟩ := hd_inv_props
   let dInv : hq.corner := Ring.inverse d
-  let Dinv : Unitization ℂ A := dInv.1
+  let Dinv : Unitization ℂ A := dInv.val
   have hDinv_norm : ‖Dinv‖ ≤ 2 := hdInv_norm
   have hDinv_sa : IsSelfAdjoint Dinv := congrArg Subtype.val
     (show star dInv = dInv by dsimp only [dInv]; rw [← Ring.inverse_star, hd_sa.star_eq])
   have hD₀_Dinv : D₀ * Dinv = q := congrArg Subtype.val (Ring.mul_inverse_cancel d hd_unit)
   have hDinv_D₀ : Dinv * D₀ = q := congrArg Subtype.val (Ring.inverse_mul_cancel d hd_unit)
-  have hqDinv : q * Dinv = Dinv := proj_mul_left_eq hq_sq dInv.2
-  have hDinvq : Dinv * q = Dinv := proj_mul_right_eq hq_sq dInv.2
+  have hqDinv : q * Dinv = Dinv := proj_mul_left_eq hq_sq dInv.property
+  have hDinvq : Dinv * q = Dinv := proj_mul_right_eq hq_sq dInv.property
   have hpDinv : pU * Dinv = 0 := by rw [← hqDinv, ← mul_assoc, hpq, zero_mul]
   have hDinvp : Dinv * pU = 0 := by rw [← hDinvq, mul_assoc, hqp, mul_zero]
   let sU : Unitization ℂ A := A₀ - B₀ * Dinv * star B₀
@@ -812,14 +812,14 @@ theorem not_hasRealRankZero_continuousMap_unitInterval (D : Type*) [CStarAlgebra
     [Nontrivial D] : ¬ HasRealRankZero C(unitInterval, D) :=
   not_hasRealRankZero_continuousMap_of_connected
     ⟨fun t : unitInterval ↦ 2 * (t : ℝ) - 1,
-      (continuous_const.mul continuous_subtype_val).sub continuous_const⟩
+      (continuous_const.mul continuous_subtypeVal).sub continuous_const⟩
     (x₀ := 1) (x₁ := 0) (by norm_num) (by norm_num)
 
 /-- For any nontrivial unital $C^*$-algebra `D`, $C(\mathbb{T}, D)$ does not have real rank zero. -/
 theorem not_hasRealRankZero_continuousMap_circle (D : Type*) [CStarAlgebra D]
     [Nontrivial D] : ¬ HasRealRankZero C(Circle, D) :=
   not_hasRealRankZero_continuousMap_of_connected
-    ⟨fun z : Circle ↦ (z : ℂ).re, Complex.continuous_re.comp continuous_subtype_val⟩
+    ⟨fun z : Circle ↦ (z : ℂ).re, Complex.continuous_re.comp continuous_subtypeVal⟩
     (x₀ := 1) (x₁ := -1) (by simp) (by simp)
 
 end RealRankZero
@@ -1013,8 +1013,9 @@ theorem _root_.StarAlgEquiv.isPrimitiveIdeal_comap {A B : Type u} [NonUnitalCSta
 noncomputable def _root_.StarAlgEquiv.primIdealSpaceHomeomorph {A B : Type u}
     [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] (e : A ≃⋆ₐ[ℂ] B) :
     PrimIdealSpace A ≃ₜ PrimIdealSpace B where
-  toFun P := ⟨P.ideal.comap e.symm.toNonUnitalStarAlgHom, e.symm.isPrimitiveIdeal_comap P.2⟩
-  invFun Q := ⟨Q.ideal.comap e.toNonUnitalStarAlgHom, e.isPrimitiveIdeal_comap Q.2⟩
+  toFun P := ⟨P.ideal.comap e.symm.toNonUnitalStarAlgHom, e.symm.isPrimitiveIdeal_comap
+      P.isPrimitive⟩
+  invFun Q := ⟨Q.ideal.comap e.toNonUnitalStarAlgHom, e.isPrimitiveIdeal_comap Q.isPrimitive⟩
   left_inv P := PrimIdealSpace.ext <| TwoSidedIdeal.ext fun a ↦ by simp [TwoSidedIdeal.mem_comap]
   right_inv Q := PrimIdealSpace.ext <| TwoSidedIdeal.ext fun b ↦ by simp [TwoSidedIdeal.mem_comap]
   continuous_toFun := by
@@ -1258,7 +1259,7 @@ noncomputable def primIdealSpaceContinuousMapHomeomorph (X : Type)
         obtain ⟨f, hfs, hfx⟩ := Set.mem_iUnion₂.mp (hscov (Set.mem_univ x))
         have hsum_re : (g x).re = ∑ k ∈ F, ‖k x‖ ^ 2 := by
           have hgx_eq : g x = ∑ k ∈ F, star (k x) * k x := by
-            simp [g, ContinuousMap.coe_sum, Finset.sum_apply]
+            simp [g]
           rw [hgx_eq, Complex.re_sum]
           exact Finset.sum_congr rfl fun k _ ↦ by
             rw [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re]

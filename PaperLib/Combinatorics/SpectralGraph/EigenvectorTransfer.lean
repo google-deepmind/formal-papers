@@ -59,6 +59,11 @@ graphs on `SimpleGraph V` and `SimpleGraph.adjSpectralRadius`:
   `SimpleGraph.not_adjSpectralRadius_lt_transferEdges_top_fin_two_empty`,
   `SimpleGraph.not_adjSpectralRadius_lt_transferEdges_top_fin_two_self`,
   `SimpleGraph.not_adjSpectralRadius_lt_transferEdges_top_fin_two_adj`.
+
+## References
+
+* Xinying Tang, Wenqian Zhang, *Spectral radius and maximum matching covered graphs with bounded
+  matching number*, arXiv:2606.06157 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +202,7 @@ theorem Connected.adjSpectralRadius_coe_eq_iff {V : Type*} [Fintype V] {G : Simp
       · intro huv
         exact H.adj_sub huv
       · intro huv
-        exact (congrFun (congrFun (congrArg Subgraph.Adj htop) u.1) v.1).mpr huv
+        exact (congrFun (congrFun (congrArg Subgraph.Adj htop) u.val) v.val).mpr huv
 
 /-- **Brouwer–Haemers Theorem 2.2.1 (strict subgraph inequality equivalence)**: for a connected
 finite simple graph `G` and a subgraph `H : G.Subgraph` with `H.verts.Nonempty`,

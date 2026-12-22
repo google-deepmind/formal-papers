@@ -37,6 +37,12 @@ a `2`-tree.
   `SimpleGraph.isTwoPath_pathGraph_graphPower_two`, `SimpleGraph.isKTree_two_twoPathGraph`,
   `SimpleGraph.isTwoTree_twoPathGraph`, `SimpleGraph.twoPathGraphZeroIsoTopFinTwo`,
   `SimpleGraph.IsTwoPath.isTwoTree`.
+
+## References
+
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -341,25 +347,25 @@ private def twoPathEdgeFun {n : ℕ} (d : Fin n → Bool) :
 private lemma twoPathEdgeFun_injective {n : ℕ} (d : Fin n → Bool) :
     Function.Injective (twoPathEdgeFun d) := by
   rintro (j₁ | i₁) (j₂ | i₂) h
-  · have hm := congrArg (fun x ↦ sym2MaxVal x.1) h
+  · have hm := congrArg (fun x ↦ sym2MaxVal x.val) h
     simp only [twoPathEdgeFun] at hm
     rw [sym2MaxVal_activePair d (by omega), sym2MaxVal_activePair d (by omega)] at hm
     exact congrArg Sum.inl (Fin.ext (by omega))
-  · have hm := congrArg (fun x ↦ sym2MaxVal x.1) h
+  · have hm := congrArg (fun x ↦ sym2MaxVal x.val) h
     simp only [twoPathEdgeFun] at hm
     rw [sym2MaxVal_activePair d (by omega), sym2MaxVal_thirdEdge d i₂] at hm
     have hj : j₁.val = i₂.val + 1 := by omega
     have hEq : twoPathActivePairSym2 d (i₂.val + 1) = twoPathThirdEdge d i₂ := by
       simpa [twoPathEdgeFun, hj] using congrArg Subtype.val h
     exact False.elim ((twoPathGraph_step_edges d i₂).1 hEq)
-  · have hm := congrArg (fun x ↦ sym2MaxVal x.1) h
+  · have hm := congrArg (fun x ↦ sym2MaxVal x.val) h
     simp only [twoPathEdgeFun] at hm
     rw [sym2MaxVal_thirdEdge d i₁, sym2MaxVal_activePair d (by omega)] at hm
     have hj : j₂.val = i₁.val + 1 := by omega
     have hEq : twoPathActivePairSym2 d (i₁.val + 1) = twoPathThirdEdge d i₁ := by
       simpa [twoPathEdgeFun, hj] using (congrArg Subtype.val h).symm
     exact False.elim ((twoPathGraph_step_edges d i₁).1 hEq)
-  · have hm := congrArg (fun x ↦ sym2MaxVal x.1) h
+  · have hm := congrArg (fun x ↦ sym2MaxVal x.val) h
     simp only [twoPathEdgeFun] at hm
     rw [sym2MaxVal_thirdEdge d i₁, sym2MaxVal_thirdEdge d i₂] at hm
     exact congrArg Sum.inr (Fin.ext (by omega))
@@ -400,12 +406,12 @@ noncomputable def twoPathEdgeEquiv {n : ℕ} (d : Fin n → Bool) :
 /-- Forward evaluation of `SimpleGraph.twoPathEdgeEquiv` on `.inl j`. -/
 @[simp, grind =]
 theorem twoPathEdgeEquiv_apply_inl {n : ℕ} (d : Fin n → Bool) (j : Fin (n + 1)) :
-    (twoPathEdgeEquiv d (.inl j)).1 = twoPathActivePairSym2 d j.val := (rfl)
+    (twoPathEdgeEquiv d (.inl j)).val = twoPathActivePairSym2 d j.val := (rfl)
 
 /-- Forward evaluation of `SimpleGraph.twoPathEdgeEquiv` on `.inr i`. -/
 @[simp, grind =]
 theorem twoPathEdgeEquiv_apply_inr {n : ℕ} (d : Fin n → Bool) (i : Fin n) :
-    (twoPathEdgeEquiv d (.inr i)).1 = twoPathThirdEdge d i := (rfl)
+    (twoPathEdgeEquiv d (.inr i)).val = twoPathThirdEdge d i := (rfl)
 
 /-- Every `2`-path graph `twoPathGraph d` on `n + 2` vertices has exactly `2 * n + 1` edges. -/
 theorem card_edgeFinset_twoPathGraph {n : ℕ} (d : Fin n → Bool) :
@@ -450,7 +456,7 @@ theorem twoPathEdgeColor_eq_zero_iff {n : ℕ} (d : Fin n → Bool) {e : Sym2 (F
     (he : e ∈ (twoPathGraph d).edgeSet) :
     twoPathEdgeColor e = 0 ↔ e = s(0, 1) := by
   obtain ⟨x, hx⟩ := (twoPathEdgeEquiv d).surjective ⟨e, he⟩
-  have heq : e = (twoPathEdgeEquiv d x).1 := congrArg Subtype.val hx.symm
+  have heq : e = (twoPathEdgeEquiv d x).val := congrArg Subtype.val hx.symm
   subst heq
   rcases x with j | i
   · rw [twoPathEdgeEquiv_apply_inl, twoPathEdgeColor_activePairSym2 d (by omega)]
@@ -477,7 +483,7 @@ theorem twoPathEdgeColor_eq_succ_iff {n : ℕ} (d : Fin n → Bool) {e : Sym2 (F
     twoPathEdgeColor e = i.val + 1 ↔
       e = twoPathActivePairSym2 d (i.val + 1) ∨ e = twoPathThirdEdge d i := by
   obtain ⟨x, hx⟩ := (twoPathEdgeEquiv d).surjective ⟨e, he⟩
-  have heq : e = (twoPathEdgeEquiv d x).1 := congrArg Subtype.val hx.symm
+  have heq : e = (twoPathEdgeEquiv d x).val := congrArg Subtype.val hx.symm
   subst heq
   rcases x with j | k
   · rw [twoPathEdgeEquiv_apply_inl, twoPathEdgeColor_activePairSym2 d (by omega)]
@@ -745,8 +751,8 @@ private def twoPathGraph_induce_last_iso {m : ℕ} (d : Fin (m + 2) → Bool) :
     { toFun := fun x ↦ ⟨⟨x.val, by omega⟩, by
         simp only [Set.mem_ofPred_eq, ne_eq, Fin.ext_iff]
         omega⟩
-      invFun := fun y ↦ ⟨y.1.val, by
-        have hy := y.2
+      invFun := fun y ↦ ⟨y.val.val, by
+        have hy := y.property
         simp only [Set.mem_ofPred_eq, ne_eq, Fin.ext_iff] at hy
         omega⟩
       left_inv := fun x ↦ Fin.ext rfl

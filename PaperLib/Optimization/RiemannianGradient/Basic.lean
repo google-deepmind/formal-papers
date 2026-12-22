@@ -44,6 +44,12 @@ manifolds:
   `Optimization.hasRiemannianPL_iff`, `Optimization.HasRiemannianPL.m_pos`,
   `Optimization.HasRiemannianPL.le_norm_sq`,
   `Optimization.HasRiemannianPL.le_of_mgradient_eq_zero`.
+
+## References
+
+* Lateef O. Jolaoso, Professer V. Ndlovu, Maggie Aphane, *A Riemannian Inertial Adaptive
+  Gradient Method with Momentum Restart*, arXiv:2609.32997 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -93,7 +99,7 @@ private lemma alongCurveWithin_tangentSpaceCast_eq_zero_local
       TotalSpace.ext (heq hu) (TauCeti.heq_tangentSpaceCast (heq hu) (V₁ u)).symm
     rw [sectionCoord_apply, sectionCoord_apply]
     exact congrArg (fun z : TangentBundle I M ↦
-      (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.2) htot
+      (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.snd) htot
   have hinchart : alongCurveInChartWithin (leviCivitaConnection I M) γ₁ V₁ s (γ₂ t) t =
       alongCurveInChartWithin (leviCivitaConnection I M) γ₂
         (fun u ↦ tangentSpaceCast I (γ₁ u) (γ₂ u) (V₁ u)) s (γ₂ t) t := by

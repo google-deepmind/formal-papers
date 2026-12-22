@@ -56,6 +56,11 @@ Banach limit functionals (`IsBanachLimit`, `exists_isBanachLimit`) on $\ell^\inf
   `SequenceSpace.evenIndicatorLp`, `SequenceSpace.evenIndicatorLp_not_mem_convergentSeq`,
   `SequenceSpace.IsBanachLimit.apply_evenIndicatorLp`,
   `SequenceSpace.exists_isBanachLimit`, `SequenceSpace.not_isBanachLimit_evalCLM_zero`.
+
+## References
+
+* Eduard Emelyanov, *On Levi operators between normed and vector lattices*, arXiv:2506.12578
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,12 +109,12 @@ instance instSMulPosMonoConvergentSeq : SMulPosMono ℝ (ConvergentSeq ℝ) :=
 /-- Order comparison in `ConvergentSeq ℝ` holds if and only if it holds at every coordinate. -/
 @[grind =]
 theorem ConvergentSeq.le_iff {x y : ConvergentSeq ℝ} :
-    x ≤ y ↔ ∀ n : ℕ, x.1 n ≤ y.1 n := Iff.rfl
+    x ≤ y ↔ ∀ n : ℕ, x.val n ≤ y.val n := Iff.rfl
 
 /-- Nonnegativity in `ConvergentSeq ℝ` holds if and only if every coordinate is nonnegative. -/
 @[grind =]
 theorem ConvergentSeq.nonneg_iff {x : ConvergentSeq ℝ} :
-    0 ≤ x ↔ ∀ n : ℕ, 0 ≤ x.1 n := Iff.rfl
+    0 ≤ x ↔ ∀ n : ℕ, 0 ≤ x.val n := Iff.rfl
 
 /-- Coercion from `ConvergentSeq ℝ` to `lp (fun _ : ℕ ↦ ℝ) ∞` commutes with `⊔`. -/
 @[simp, norm_cast, grind =]
@@ -200,7 +205,7 @@ theorem c0ToConvergentSeqLI_abs (f : C₀(ℕ, ℝ)) :
 /-! #### Failure of Dedekind $\sigma$-Completeness and Order-Continuous Norm on `ConvergentSeq ℝ` -/
 
 private theorem evenIndicatorPrefix_apply (n m : ℕ) :
-    (∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).1 m =
+    (∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).val m =
       if Even m ∧ m / 2 < n then 1 else 0 := by
   have hsum : ((∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1 : ConvergentSeq ℝ) :
       lp (fun _ : ℕ ↦ ℝ) ∞) =
@@ -208,7 +213,7 @@ private theorem evenIndicatorPrefix_apply (n m : ℕ) :
     map_sum (ConvergentSeq ℝ).subtype _ _
   change ((∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1 : ConvergentSeq ℝ) :
       lp (fun _ : ℕ ↦ ℝ) ∞) m = _
-  rw [hsum, lp.coeFn_sum, Finset.sum_apply]
+  rw [hsum, FunLike.coe_sum, Finset.sum_apply]
   split_ifs with hm
   · obtain ⟨⟨j, rfl⟩, hj⟩ := hm
     have hj' : j < n := by omega
@@ -234,36 +239,36 @@ theorem not_exists_isLUB_evenIndicatorPrefix_convergentSeq :
       IsLUB (Set.range fun n : ℕ ↦ ∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1) u := by
   rintro ⟨u, hu⟩
   let s : ℕ → ConvergentSeq ℝ := fun n ↦ ∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1
-  have hu_even : ∀ j : ℕ, 1 ≤ u.1 (2 * j) := fun j ↦ by
-    have hle : (s (j + 1)).1 (2 * j) ≤ u.1 (2 * j) :=
+  have hu_even : ∀ j : ℕ, 1 ≤ u.val (2 * j) := fun j ↦ by
+    have hle : (s (j + 1)).val (2 * j) ≤ u.val (2 * j) :=
       ConvergentSeq.le_iff.mp (hu.1 ⟨j + 1, rfl⟩) (2 * j)
-    have hsj : (s (j + 1)).1 (2 * j) = 1 := by
+    have hsj : (s (j + 1)).val (2 * j) = 1 := by
       rw [evenIndicatorPrefix_apply]
       split_ifs with h
       · rfl
       · exfalso; exact h ⟨⟨j, by omega⟩, by omega⟩
     linarith
-  have hu_odd : ∀ j : ℕ, u.1 (2 * j + 1) ≤ 0 := fun j ↦ by
-    let w : ConvergentSeq ℝ := u - cSingle ℝ (2 * j + 1) (u.1 (2 * j + 1))
+  have hu_odd : ∀ j : ℕ, u.val (2 * j + 1) ≤ 0 := fun j ↦ by
+    let w : ConvergentSeq ℝ := u - cSingle ℝ (2 * j + 1) (u.val (2 * j + 1))
     have hw_ub : w ∈ upperBounds (Set.range s) := by
       rintro _ ⟨n, rfl⟩
       refine ConvergentSeq.le_iff.mpr fun m ↦ ?_
       rcases eq_or_ne m (2 * j + 1) with rfl | hne
-      · have hsn : (s n).1 (2 * j + 1) = 0 := by
+      · have hsn : (s n).val (2 * j + 1) = 0 := by
           rw [evenIndicatorPrefix_apply]
           split_ifs with h
           · obtain ⟨⟨k, hk⟩, _⟩ := h; omega
           · rfl
         simp [w, hsn]
-      · have hle : (s n).1 m ≤ u.1 m := ConvergentSeq.le_iff.mp (hu.1 ⟨n, rfl⟩) m
+      · have hle : (s n).val m ≤ u.val m := ConvergentSeq.le_iff.mp (hu.1 ⟨n, rfl⟩) m
         simpa [w, cSingle_apply, hne] using hle
-    have huw : u.1 (2 * j + 1) ≤ w.1 (2 * j + 1) :=
+    have huw : u.val (2 * j + 1) ≤ w.val (2 * j + 1) :=
       ConvergentSeq.le_iff.mp (hu.2 hw_ub) (2 * j + 1)
     simpa [w] using huw
-  have hlim_even : Tendsto (fun j : ℕ ↦ u.1 (2 * j)) atTop (𝓝 (cLimCLM ℝ u)) :=
+  have hlim_even : Tendsto (fun j : ℕ ↦ u.val (2 * j)) atTop (𝓝 (cLimCLM ℝ u)) :=
     (tendsto_cLimCLM ℝ u).comp
       (StrictMono.tendsto_atTop fun a b hab ↦ by omega)
-  have hlim_odd : Tendsto (fun j : ℕ ↦ u.1 (2 * j + 1)) atTop (𝓝 (cLimCLM ℝ u)) :=
+  have hlim_odd : Tendsto (fun j : ℕ ↦ u.val (2 * j + 1)) atTop (𝓝 (cLimCLM ℝ u)) :=
     (tendsto_cLimCLM ℝ u).comp
       (StrictMono.tendsto_atTop fun a b hab ↦ by omega)
   linarith [ge_of_tendsto' hlim_even hu_even, le_of_tendsto' hlim_odd hu_odd]
@@ -276,7 +281,7 @@ theorem not_isDedekindSigmaComplete_convergentSeq :
     refine ⟨cConstOne ℝ, ?_⟩
     rintro _ ⟨n, rfl⟩
     refine ConvergentSeq.le_iff.mpr fun m ↦ ?_
-    change (∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).1 m ≤ (cConstOne ℝ).1 m
+    change (∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).val m ≤ (cConstOne ℝ).val m
     rw [evenIndicatorPrefix_apply, cConstOne_apply]
     split_ifs <;> norm_num
   exact not_exists_isLUB_evenIndicatorPrefix_convergentSeq
@@ -292,8 +297,8 @@ theorem not_isMonotonicallyComplete_convergentSeq :
     ¬ IsMonotonicallyComplete (ConvergentSeq ℝ) := fun hMC ↦ by
   let s : ℕ → ConvergentSeq ℝ := fun n ↦ ∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1
   have hs_mono : Monotone s := fun a b hab ↦ ConvergentSeq.le_iff.mpr fun m ↦ by
-    change (∑ k ∈ Finset.range a, cSingle ℝ (2 * k) 1).1 m ≤
-      (∑ k ∈ Finset.range b, cSingle ℝ (2 * k) 1).1 m
+    change (∑ k ∈ Finset.range a, cSingle ℝ (2 * k) 1).val m ≤
+      (∑ k ∈ Finset.range b, cSingle ℝ (2 * k) 1).val m
     rw [evenIndicatorPrefix_apply, evenIndicatorPrefix_apply]
     split_ifs with h1 h2
     · exact le_rfl
@@ -301,15 +306,15 @@ theorem not_isMonotonicallyComplete_convergentSeq :
     · exact zero_le_one
     · exact le_rfl
   have hs_nonneg : ∀ n : ℕ, 0 ≤ s n := fun n ↦ ConvergentSeq.nonneg_iff.mpr fun m ↦ by
-    change 0 ≤ (∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).1 m
+    change 0 ≤ (∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).val m
     rw [evenIndicatorPrefix_apply]
     split_ifs <;> norm_num
   have hs_bdd : Bornology.IsBounded (Set.range s) := by
     refine isBounded_iff_forall_norm_le.mpr ⟨1, ?_⟩
     rintro _ ⟨n, rfl⟩
-    change ‖(s n).1‖ ≤ 1
+    change ‖(s n).val‖ ≤ 1
     refine lp.norm_le_of_forall_le zero_le_one fun m ↦ ?_
-    change ‖(∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).1 m‖ ≤ 1
+    change ‖(∑ k ∈ Finset.range n, cSingle ℝ (2 * k) 1).val m‖ ≤ 1
     rw [evenIndicatorPrefix_apply]
     split_ifs <;> simp
   exact not_exists_isLUB_evenIndicatorPrefix_convergentSeq
@@ -320,14 +325,14 @@ theorem not_hasOrderContinuousNorm_convergentSeq :
     ¬ HasOrderContinuousNorm (ConvergentSeq ℝ) := fun hOC ↦ by
   have : HasOrderContinuousNorm (ConvergentSeq ℝ) := hOC
   let p : ℕ → ConvergentSeq ℝ := fun n ↦ ∑ k ∈ Finset.range n, cSingle ℝ k 1
-  have hp_apply : ∀ n m : ℕ, (p n).1 m = if m < n then 1 else 0 := fun n m ↦ by
+  have hp_apply : ∀ n m : ℕ, (p n).val m = if m < n then 1 else 0 := fun n m ↦ by
     have hsum : ((∑ k ∈ Finset.range n, cSingle ℝ k 1 : ConvergentSeq ℝ) :
         lp (fun _ : ℕ ↦ ℝ) ∞) =
         ∑ k ∈ Finset.range n, (cSingle ℝ k 1 : lp (fun _ : ℕ ↦ ℝ) ∞) :=
       map_sum (ConvergentSeq ℝ).subtype _ _
     change ((∑ k ∈ Finset.range n, cSingle ℝ k 1 : ConvergentSeq ℝ) :
         lp (fun _ : ℕ ↦ ℝ) ∞) m = _
-    rw [hsum, lp.coeFn_sum, Finset.sum_apply]
+    rw [hsum, FunLike.coe_sum, Finset.sum_apply]
     split_ifs with hmn
     · rw [Finset.sum_eq_single m]
       · simp
@@ -463,7 +468,7 @@ theorem IsBanachLimit.norm_eq_one {f : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 
   apply le_antisymm
   · refine ContinuousLinearMap.opNorm_le_bound f zero_le_one fun x ↦ ?_
     have habs_le : |x| ≤ ‖x‖ • (1 : lp (fun _ : ℕ ↦ ℝ) ∞) := lp.le_def.mpr fun n ↦ by
-      simp only [lp.abs_apply, lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply,
+      simp only [lp.abs_apply, FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply,
         smul_eq_mul, mul_one, ← Real.norm_eq_abs]
       exact lp.norm_apply_le_norm ENNReal.top_ne_zero x n
     calc ‖f x‖ = |f x| := Real.norm_eq_abs _
@@ -500,7 +505,7 @@ theorem IsBanachLimit.apply_single {f : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ)
         ∑ m ∈ Finset.range N, lp.single ∞ (k + m) (1 : ℝ)
       have hsN_le : sN ≤ 1 := lp.le_def.mpr fun n ↦ by
         change (∑ m ∈ Finset.range N, lp.single (E := fun _ : ℕ ↦ ℝ) ∞ (k + m) 1) n ≤ 1
-        rw [lp.coeFn_sum, Finset.sum_apply]
+        rw [FunLike.coe_sum, Finset.sum_apply]
         by_cases hn : k ≤ n ∧ n - k < N
         · rw [Finset.sum_eq_single (n - k)]
           · simp [lp.single_apply, Nat.add_sub_of_le hn.1]
@@ -552,10 +557,10 @@ theorem IsBanachLimit.apply_toLpInfty_eq_zero {f : StrongDual ℝ (lp (fun _ : �
 -/
 theorem IsBanachLimit.apply_convergentSeq {f : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) ∞)}
     (hf : IsBanachLimit f) (x : ConvergentSeq ℝ) :
-    f x.1 = cLimCLM ℝ x := by
+    f x.val = cLimCLM ℝ x := by
   have hx := congr_arg Subtype.val (eq_cLimCLM_smul_add_cToC0CLM ℝ x)
-  have hone : (cConstOne ℝ).1 = (1 : lp (fun _ : ℕ ↦ ℝ) ∞) := by ext n; simp
-  have hc0 : (c0ToConvergentSeqLI ℝ (cToC0CLM ℝ x)).1 =
+  have hone : (cConstOne ℝ).val = (1 : lp (fun _ : ℕ ↦ ℝ) ∞) := by ext n; simp
+  have hc0 : (c0ToConvergentSeqLI ℝ (cToC0CLM ℝ x)).val =
       ZeroAtInftyContinuousMap.toLpInfty ℝ (cToC0CLM ℝ x) := by ext n; simp
   rw [Submodule.coe_add, Submodule.coe_smul, hone, hc0] at hx
   rw [hx, map_add, map_smul, smul_eq_mul, hf.map_one, mul_one,
@@ -638,8 +643,8 @@ theorem IsBanachLimit.apply_evenIndicatorLp {f : StrongDual ℝ (lp (fun _ : ℕ
     f evenIndicatorLp = 1 / 2 := by
   have hsum : evenIndicatorLp + lpShiftCLM evenIndicatorLp = 1 := by
     ext n
-    simp only [lp.coeFn_add, Pi.add_apply, lpShiftCLM_apply, evenIndicatorLp_apply,
-      lp.infty_coeFn_one, Pi.one_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, lpShiftCLM_apply, evenIndicatorLp_apply,
+      FunLike.coe_one, Pi.one_apply]
     rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
     · have h1 : Even (k + k) := ⟨k, rfl⟩
       have h2 : ¬ Even (k + k + 1) := by rintro ⟨m, hm⟩; omega
@@ -718,7 +723,7 @@ theorem exists_isBanachLimit :
   have hH := LinearPMap.sup_h_of_disjoint f₁ f₂ hdisj
   let φ : lp (fun _ : ℕ ↦ ℝ) ∞ →ₗ.[ℝ] ℝ := f₁.sup f₂ hH
   have hφ_le : ∀ z : φ.domain, φ z ≤ ‖(z : lp (fun _ : ℕ ↦ ℝ) ∞)⁺‖ := fun z ↦ by
-    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp z.2
+    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp z.property
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu
     obtain ⟨y, rfl⟩ := LinearMap.mem_range.mp hv
     have hval : φ z = c := by
@@ -769,7 +774,8 @@ theorem exists_isBanachLimit :
     change 0 ≤ L x
     have hneg_posPart : (-x)⁺ = 0 := by
       ext k
-      rw [lp.posPart_apply, lp.coeFn_neg, Pi.neg_apply, lp.coeFn_zero, Pi.zero_apply, posPart_def]
+      rw [lp.posPart_apply, FunLike.coe_neg, Pi.neg_apply, FunLike.coe_zero, Pi.zero_apply,
+        posPart_def]
       exact max_eq_right (neg_nonpos.mpr (lp.nonneg_iff.mp hx k))
     have hle : L (-x) ≤ 0 := by
       simpa only [hneg_posPart, norm_zero] using hL_le (-x)

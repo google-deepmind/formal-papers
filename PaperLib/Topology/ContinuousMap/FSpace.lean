@@ -60,6 +60,12 @@ compact Hausdorff spaces, and provides separating positive and negative witnesse
   `TopologicalSpace.not_isFSpace_Icc_zero_one`,
   `TopologicalSpace.not_isPseudocomplemented_compactOpens_primeSpectrum_Icc_zero_one`:
   positive and negative witnesses.
+
+## References
+
+* Evgeny Kuznetsov, *The Algebra of compact-open subsets in the spectrum of the ring $C(T)$ for
+  an infinite compact Hausdorff space $T$*, arXiv:2608.08251 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -137,7 +143,7 @@ private lemma exists_sign_unit_mul_eq_abs [TopologicalSpace.IsBasicallyDisconnec
   have hP_coz : P ∈ TopologicalSpace.cozeroSets X := by
     refine TopologicalSpace.mem_cozeroSets_iff.mpr ⟨f ⊔ 0, ?_⟩
     ext x
-    simp only [Set.mem_ofPred_eq, ContinuousMap.sup_apply, ContinuousMap.zero_apply, ne_eq,
+    simp only [Set.mem_ofPred_eq, ContinuousMap.sup_apply, zero_apply, ne_eq,
       max_eq_right_iff, not_le, P]
   have hN_open : IsOpen N := isOpen_lt f.continuous continuous_const
   have hPN : Disjoint P N := Set.disjoint_left.mpr fun _ (h1 : 0 < f _) (h2 : f _ < 0) ↦
@@ -150,10 +156,10 @@ private lemma exists_sign_unit_mul_eq_abs [TopologicalSpace.IsBasicallyDisconnec
   let s : C(X, ℝ) := ⟨fun x ↦ if x ∈ K then 1 else -1, continuous_if_isClopen hK 1 (-1)⟩
   refine ⟨s, ?_, ?_⟩
   · ext x
-    simp only [s, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.one_apply]
+    simp only [s, mul_apply, ContinuousMap.coe_mk, one_apply]
     split_ifs <;> norm_num
   · ext x
-    simp only [s, ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.abs_apply]
+    simp only [s, mul_apply, ContinuousMap.coe_mk, ContinuousMap.abs_apply]
     by_cases hxK : x ∈ K
     · have hx_notN : x ∉ N := fun hxN ↦
         Set.disjoint_left.mp hdisj hxK (subset_closure hxN)
@@ -201,7 +207,7 @@ theorem mem_span_singleton_of_nonneg_le [CompactSpace X] [T2Space X]
   obtain ⟨w, hw⟩ := exists_isLUB_of_bddAbove_range_of_compactSpace u hbdd
   refine Ideal.mem_span_singleton.mpr ⟨w, ?_⟩
   ext x
-  simp only [ContinuousMap.mul_apply]
+  simp only [mul_apply]
   by_cases hkx : k x = 0
   · have hax : a x = 0 := le_antisymm ((hak x).trans_eq hkx) (ha x)
     rw [hkx, zero_mul, hax]
@@ -337,7 +343,7 @@ private lemma mem_of_abs_le_of_isPrime {X : Type*} [TopologicalSpace X] {P : Ide
   let u : C(X, ℝ) := ⟨uFun, hu_cont⟩
   have hfac : f * f = (u * u) * |g| := by
     ext x
-    simp only [ContinuousMap.mul_apply, ContinuousMap.abs_apply, u, ContinuousMap.coe_mk]
+    simp only [mul_apply, ContinuousMap.abs_apply, u, ContinuousMap.coe_mk]
     dsimp only [uFun]
     split_ifs with hgx
     · have hfx : f x = 0 := abs_eq_zero.mp (le_antisymm
@@ -405,9 +411,9 @@ private lemma compactBasicOpen_sum_sq {X : Type*} [TopologicalSpace X] (S : Fins
     have hle : ∀ x : X, |(g ^ 2) x| ≤ |k x| := fun x ↦ by
       have hsq_nonneg : ∀ f ∈ S, 0 ≤ (f x) ^ 2 := fun f _ ↦ sq_nonneg (f x)
       have hkx : k x = ∑ f ∈ S, (f x) ^ 2 := by
-        simp [k, ContinuousMap.sum_apply, ContinuousMap.pow_apply]
+        simp [k, sum_apply, pow_apply]
       have hk_nonneg : 0 ≤ k x := hkx ▸ Finset.sum_nonneg hsq_nonneg
-      rw [ContinuousMap.pow_apply, abs_of_nonneg (sq_nonneg _), abs_of_nonneg hk_nonneg, hkx]
+      rw [pow_apply, abs_of_nonneg (sq_nonneg _), abs_of_nonneg hk_nonneg, hkx]
       exact Finset.single_le_sum hsq_nonneg hgS
     have hg2 : g ^ 2 ∈ p.asIdeal := mem_of_abs_le_of_isPrime p.isPrime hle hk
     rw [sq] at hg2
@@ -512,7 +518,7 @@ theorem isBasicallyDisconnected_of_isPseudocomplemented_compactOpens_primeSpectr
   let k : C(X, ℝ) := ∑ g ∈ S, g ^ 2
   have hk_nonneg : ∀ x : X, 0 ≤ k x := fun x ↦ by
     have hkx : k x = ∑ g ∈ S, (g x) ^ 2 := by
-      simp [k, ContinuousMap.sum_apply, ContinuousMap.pow_apply]
+      simp [k, sum_apply, pow_apply]
     exact hkx ▸ Finset.sum_nonneg fun g _ ↦ sq_nonneg (g x)
   have hpc_eq : pseudocompl (compactBasicOpen h) = compactBasicOpen k :=
     SetLike.coe_injective (hS.trans (compactBasicOpen_sum_sq S).symm)
@@ -538,7 +544,7 @@ theorem isBasicallyDisconnected_of_isPseudocomplemented_compactOpens_primeSpectr
       simp [hbx1, hkx0] at hpt
     · have hkh : k * h = 0 := (hrad k).mpr (Ideal.le_radical (Ideal.subset_span rfl))
       have hpt := DFunLike.congr_fun hkh x
-      simp only [ContinuousMap.mul_apply, ContinuousMap.zero_apply] at hpt
+      simp only [mul_apply, zero_apply] at hpt
       exact (mul_eq_zero.mp hpt).resolve_right hx
   let a : C(X, ℝ) := ⟨fun x ↦ psiFun (k x), continuous_psiFun.comp k.continuous⟩
   have hah : a * h = 0 := by
@@ -563,7 +569,7 @@ theorem isBasicallyDisconnected_of_isPseudocomplemented_compactOpens_primeSpectr
     have hkx_pos : 0 < k x := lt_of_le_of_ne (hk_nonneg x) (Ne.symm hkx0)
     have hM_lt : M < psiFun (k x) ^ m / k x := hδ ⟨hkx_pos, hlt⟩
     have hpt : a x ^ m = k x * u x := by
-      simpa [ContinuousMap.pow_apply, ContinuousMap.mul_apply] using DFunLike.congr_fun hum x
+      simpa [pow_apply, mul_apply] using DFunLike.congr_fun hum x
     have hdiv_eq : psiFun (k x) ^ m / k x = u x := by
       change a x ^ m / k x = u x
       rw [hpt, mul_div_cancel_left₀ _ hkx_pos.ne']
@@ -590,7 +596,7 @@ theorem isPseudocomplemented_compactOpens_primeSpectrum_of_isBasicallyDisconnect
   let χ : C(X, ℝ) := ⟨fun x ↦ if x ∈ Kᶜ then 1 else 0, continuous_if_isClopen hK_clopen.compl 1 0⟩
   have hχ_mul_f : χ * f = 0 := by
     ext x
-    simp only [ContinuousMap.mul_apply, ContinuousMap.coe_mk, ContinuousMap.zero_apply, χ]
+    simp only [mul_apply, ContinuousMap.coe_mk, zero_apply, χ]
     split_ifs with hx
     · have hfx : f x = 0 := by
         by_contra hne
@@ -623,12 +629,12 @@ theorem isPseudocomplemented_compactOpens_primeSpectrum_of_isBasicallyDisconnect
         _ = 0 := by rw [hχ_mul_f, zero_mul]
   · have hsub : {x : X | f x ≠ 0} ⊆ a.zeroSet := fun x hx ↦ by
       have hpt := DFunLike.congr_fun haf x
-      simp only [ContinuousMap.mul_apply, ContinuousMap.zero_apply] at hpt
+      simp only [mul_apply, zero_apply] at hpt
       exact (mul_eq_zero.mp hpt).resolve_right hx
     have hK_sub : K ⊆ a.zeroSet := closure_minimal hsub a.isClosed_zeroSet
     have ha_eq : a = χ * a := by
       ext x
-      simp only [ContinuousMap.mul_apply, ContinuousMap.coe_mk, χ]
+      simp only [mul_apply, ContinuousMap.coe_mk, χ]
       by_cases hx : x ∈ Kᶜ
       · rw [ite_eq_left hx, one_mul]
       · have hxK : x ∈ K := not_not.mp hx
@@ -679,10 +685,10 @@ theorem not_isFSpace_Icc_zero_one : ¬ IsFSpace (Set.Icc (0 : ℝ) 1) := by
   have : IsBezout C(Set.Icc (0 : ℝ) 1, ℝ) := hF.isBezout_continuousMap
   let f : C(Set.Icc (0 : ℝ) 1, ℝ) :=
     ⟨fun x ↦ max ((x : ℝ) - 1 / 2) 0,
-      (continuous_subtype_val.sub continuous_const).max continuous_const⟩
+      (continuous_subtypeVal.sub continuous_const).max continuous_const⟩
   let g : C(Set.Icc (0 : ℝ) 1, ℝ) :=
     ⟨fun x ↦ max (1 / 2 - (x : ℝ)) 0,
-      (continuous_const.sub continuous_subtype_val).max continuous_const⟩
+      (continuous_const.sub continuous_subtypeVal).max continuous_const⟩
   obtain ⟨k, hk⟩ := IsBezout.span_pair_isPrincipal f g
   change Ideal.span {f, g} = Ideal.span {k} at hk
   have hf_mem : f ∈ Ideal.span {k} := by rw [← hk]; exact Ideal.subset_span (Set.mem_insert _ _)
@@ -729,10 +735,10 @@ theorem not_isFSpace_Icc_zero_one : ¬ IsFSpace (Set.Icc (0 : ℝ) 1) := by
       rw [max_eq_right (by linarith)]
     have hkp : k (p n) ≠ 0 := fun hk0 ↦ by
       have hpt := DFunLike.congr_fun hu (p n)
-      simp only [ContinuousMap.mul_apply, hk0, zero_mul] at hpt
+      simp only [mul_apply, hk0, zero_mul] at hpt
       exact hfp hpt
     have hptv := DFunLike.congr_fun hv (p n)
-    simp only [ContinuousMap.mul_apply, hgp] at hptv
+    simp only [mul_apply, hgp] at hptv
     exact (mul_eq_zero.mp hptv.symm).resolve_left hkp
   have huq_zero : ∀ n : ℕ, u (q n) = 0 := fun n ↦ by
     have hpos : (0 : ℝ) < ((n + 3 : ℕ) : ℝ)⁻¹ := by positivity
@@ -745,10 +751,10 @@ theorem not_isFSpace_Icc_zero_one : ¬ IsFSpace (Set.Icc (0 : ℝ) 1) := by
       rw [max_eq_right (by linarith)]
     have hkq : k (q n) ≠ 0 := fun hk0 ↦ by
       have hpt := DFunLike.congr_fun hv (q n)
-      simp only [ContinuousMap.mul_apply, hk0, zero_mul] at hpt
+      simp only [mul_apply, hk0, zero_mul] at hpt
       exact hgq hpt
     have hptu := DFunLike.congr_fun hu (q n)
-    simp only [ContinuousMap.mul_apply, hfq] at hptu
+    simp only [mul_apply, hfq] at hptu
     exact (mul_eq_zero.mp hptu.symm).resolve_left hkq
   have hau_one : ∀ n : ℕ, a (p n) * u (p n) + b (p n) * v (p n) = 1 := fun n ↦ by
     have hpos : (0 : ℝ) < ((n + 3 : ℕ) : ℝ)⁻¹ := by positivity
@@ -758,12 +764,12 @@ theorem not_isFSpace_Icc_zero_one : ¬ IsFSpace (Set.Icc (0 : ℝ) 1) := by
       exact hpos.ne'
     have hkp : k (p n) ≠ 0 := fun hk0 ↦ by
       have hpt := DFunLike.congr_fun hu (p n)
-      simp only [ContinuousMap.mul_apply, hk0, zero_mul] at hpt
+      simp only [mul_apply, hk0, zero_mul] at hpt
       exact hfp hpt
     have hptk := DFunLike.congr_fun hab (p n)
     have hptu := DFunLike.congr_fun hu (p n)
     have hptv := DFunLike.congr_fun hv (p n)
-    simp only [ContinuousMap.add_apply, ContinuousMap.mul_apply] at hptk hptu hptv
+    simp only [add_apply, mul_apply] at hptk hptu hptv
     have hmul : (a (p n) * u (p n) + b (p n) * v (p n)) * k (p n) = 1 * k (p n) := by
       calc (a (p n) * u (p n) + b (p n) * v (p n)) * k (p n)
           = a (p n) * (k (p n) * u (p n)) + b (p n) * (k (p n) * v (p n)) := by ring
@@ -779,7 +785,7 @@ theorem not_isFSpace_Icc_zero_one : ¬ IsFSpace (Set.Icc (0 : ℝ) 1) := by
       (by simp only [Function.comp_def, huq_zero]; exact tendsto_const_nhds)
   have hau_mid : a mid * u mid + b mid * v mid = 1 :=
     tendsto_nhds_unique (((a * u + b * v).continuous.continuousAt.tendsto).comp hp_tend)
-      (by simp only [Function.comp_def, ContinuousMap.add_apply, ContinuousMap.mul_apply, hau_one]
+      (by simp only [Function.comp_def, add_apply, mul_apply, hau_one]
           exact tendsto_const_nhds)
   rw [hu_mid, hv_mid, mul_zero, mul_zero, add_zero] at hau_mid
   exact zero_ne_one hau_mid

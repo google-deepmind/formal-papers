@@ -176,30 +176,30 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
   have hb1 : b₀ < 1 := unitInterval.lt_one_iff_ne_one.mpr fun h => hVout _ hγ1 (h ▸ hbmem)
   have hIcc : Icc a₀ b₀ ⊆ Ioo 0 1 := fun t ht => ⟨ha0.trans_le ht.1, ht.2.trans_lt hb1⟩
   have habR : (a₀ : ℝ) < b₀ := hab
-  have hρmem : ∀ v : I, (a₀ : ℝ) + v.1 * (b₀ - a₀) ∈ Set.Icc (0 : ℝ) 1 := by
+  have hρmem : ∀ v : I, (a₀ : ℝ) + v.val * (b₀ - a₀) ∈ Set.Icc (0 : ℝ) 1 := by
     intro v
-    have hv₀ := v.2.1
-    have hv₁ := v.2.2
-    have ha' := a₀.2.1
-    have hb' := b₀.2.2
+    have hv₀ := v.property.1
+    have hv₁ := v.property.2
+    have ha' := a₀.property.1
+    have hb' := b₀.property.2
     constructor
-    · have : 0 ≤ v.1 * ((b₀ : ℝ) - a₀) := mul_nonneg hv₀ (by linarith)
+    · have : 0 ≤ v.val * ((b₀ : ℝ) - a₀) := mul_nonneg hv₀ (by linarith)
       linarith
-    · have : v.1 * ((b₀ : ℝ) - a₀) ≤ 1 * ((b₀ : ℝ) - a₀) :=
+    · have : v.val * ((b₀ : ℝ) - a₀) ≤ 1 * ((b₀ : ℝ) - a₀) :=
         mul_le_mul_of_nonneg_right hv₁ (by linarith)
       linarith
-  let ρ : I → I := fun v => ⟨(a₀ : ℝ) + v.1 * (b₀ - a₀), hρmem v⟩
+  let ρ : I → I := fun v => ⟨(a₀ : ℝ) + v.val * (b₀ - a₀), hρmem v⟩
   have hρ : Continuous ρ := by
     refine Continuous.subtype_mk ?_ _
     fun_prop
   have hρIcc : ∀ v, ρ v ∈ Icc a₀ b₀ := by
     intro v
-    have hv₀ := v.2.1
-    have hv₁ := v.2.2
+    have hv₀ := v.property.1
+    have hv₁ := v.property.2
     constructor
-    · have : 0 ≤ v.1 * ((b₀ : ℝ) - a₀) := mul_nonneg hv₀ (by linarith)
+    · have : 0 ≤ v.val * ((b₀ : ℝ) - a₀) := mul_nonneg hv₀ (by linarith)
       exact Subtype.mk_le_mk.mpr (by linarith)
-    · have : v.1 * ((b₀ : ℝ) - a₀) ≤ 1 * ((b₀ : ℝ) - a₀) :=
+    · have : v.val * ((b₀ : ℝ) - a₀) ≤ 1 * ((b₀ : ℝ) - a₀) :=
         mul_le_mul_of_nonneg_right hv₁ (by linarith)
       exact Subtype.mk_le_mk.mpr (by linarith)
   have hρsurj : ∀ t ∈ Icc a₀ b₀, ∃ v, ρ v = t := by
@@ -217,7 +217,7 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
   have hρ1 : ρ 1 = b₀ := Subtype.ext (by simp [ρ])
   have hρinj : Function.Injective ρ := by
     intro v w h
-    have h₁ : (a₀ : ℝ) + v.1 * (b₀ - a₀) = a₀ + w.1 * (b₀ - a₀) := congrArg Subtype.val h
+    have h₁ : (a₀ : ℝ) + v.val * (b₀ - a₀) = a₀ + w.val * (b₀ - a₀) := congrArg Subtype.val h
     have hd : ((b₀ : ℝ) - a₀) ≠ 0 := by linarith
     exact Subtype.ext (mul_right_cancel₀ hd (add_left_cancel h₁))
   let k : I → S := fun v => γ (ρ v)
@@ -417,7 +417,7 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
     have hb : G z ∈ discBd Δ₁ := by
       change c (m z) ∈ _
       rw [hmz, hcp]
-      exact (p _).2
+      exact (p _).property
     rw [hbd₁] at hb
     rcases hb with hb | ⟨t, ht, hte⟩
     · exact absurd hW'.1 (disjoint_left.mp hA₁D' hb)
@@ -446,7 +446,7 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
       have hb : G z ∈ discBd Δ₁ := by
         rw [hbd₁]
         exact Or.inr ⟨t, htab, hte⟩
-      obtain ⟨w, hw⟩ := (show ∃ w : discBd Δ₁, w.1 = G z from ⟨⟨_, hb⟩, rfl⟩)
+      obtain ⟨w, hw⟩ := (show ∃ w : discBd Δ₁, w.val = G z from ⟨⟨_, hb⟩, rfl⟩)
       have hcw : c (p.symm w) = G z := by
         rw [hcp]
         simpa using hw
@@ -460,15 +460,15 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
     · intro him
       obtain ⟨t, ht, hte⟩ := hreal z hz him
       exact hte ▸ hFU ⟨t, ⟨ht.1.le, ht.2.le⟩, rfl⟩
-  let zv : I → ℂ := fun v => ((2 * v.1 - 1 : ℝ) : ℂ)
+  let zv : I → ℂ := fun v => ((2 * v.val - 1 : ℝ) : ℂ)
   have hzvc : Continuous zv := Complex.continuous_ofReal.comp (by fun_prop)
   have hzvi : Function.Injective zv := fun v w h => by
-    have h₁ : 2 * v.1 - 1 = 2 * w.1 - 1 := Complex.ofReal_injective h
+    have h₁ : 2 * v.val - 1 = 2 * w.val - 1 := Complex.ofReal_injective h
     exact Subtype.ext (by linarith)
   have hzvb : ∀ v, zv v ∈ closedBall (0 : ℂ) 1 := fun v => by
     rw [mem_closedBall, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_le]
-    have := v.2.1
-    have := v.2.2
+    have := v.property.1
+    have := v.property.2
     constructor <;> linarith
   have hzvim : ∀ v, (zv v).im = 0 := fun v => Complex.ofReal_im _
   have hzvex : ∀ z ∈ closedBall (0 : ℂ) 1, z.im = 0 → ∃ v, z = zv v := by
@@ -483,29 +483,29 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
     rw [mem_ball, dist_zero_right, Complex.norm_real, Real.norm_eq_abs, abs_lt]
     constructor
     · rintro ⟨h₁, h₂⟩
-      have h₁' : (0 : ℝ) < v.1 := h₁
-      have h₂' : v.1 < 1 := h₂
+      have h₁' : (0 : ℝ) < v.val := h₁
+      have h₂' : v.val < 1 := h₂
       constructor <;> linarith
     · rintro ⟨h₁, h₂⟩
-      exact ⟨show (0 : ℝ) < v.1 by linarith, show v.1 < 1 by linarith⟩
+      exact ⟨show (0 : ℝ) < v.val by linarith, show v.val < 1 by linarith⟩
   have hIccF : ∀ v, G (zv v) ∈ F := fun v => by
     obtain ⟨t, ht, hte⟩ := hreal _ (hzvb v) (hzvim v)
     exact ⟨t, ⟨ht.1.le, ht.2.le⟩, hte⟩
   have hc₁ : CompactSpace (Icc a₀ b₀) := isCompact_iff_compactSpace.mp isCompact_Icc
-  let j : Icc a₀ b₀ → F := fun t => ⟨γ t.1, mem_image_of_mem γ t.2⟩
-  have hjc : Continuous j := Continuous.subtype_mk (hγ.comp continuous_subtype_val) _
+  let j : Icc a₀ b₀ → F := fun t => ⟨γ t.val, mem_image_of_mem γ t.property⟩
+  have hjc : Continuous j := Continuous.subtype_mk (hγ.comp continuous_subtypeVal) _
   have hjb : Function.Bijective j := by
     constructor
     · intro x y hxy
-      exact Subtype.ext (hinj (hIcc x.2) (hIcc y.2) (congrArg Subtype.val hxy))
+      exact Subtype.ext (hinj (hIcc x.property) (hIcc y.property) (congrArg Subtype.val hxy))
     · rintro ⟨_, t, ht, rfl⟩
       exact ⟨⟨t, ht⟩, rfl⟩
   let q : Icc a₀ b₀ ≃ₜ F := hjc.homeoOfEquivCompactToT2 (f := Equiv.ofBijective j hjb)
-  let ψ : I → I := fun v => (q.symm ⟨G (zv v), hIccF v⟩).1
+  let ψ : I → I := fun v => (q.symm ⟨G (zv v), hIccF v⟩).val
   have hψγ : ∀ v, γ (ψ v) = G (zv v) := fun v =>
     congrArg Subtype.val (q.apply_symm_apply ⟨G (zv v), hIccF v⟩)
   have hψc : Continuous ψ := by
-    refine continuous_subtype_val.comp (q.symm.continuous.comp (Continuous.subtype_mk ?_ _))
+    refine continuous_subtypeVal.comp (q.symm.continuous.comp (Continuous.subtype_mk ?_ _))
     exact hGc.comp_continuous hzvc hzvb
   have hψi : Function.Injective ψ := fun v w h => by
     have h₁ : G (zv v) = G (zv w) := by rw [← hψγ, ← hψγ, h]
@@ -572,7 +572,7 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
       congr 1
       apply subset_antisymm
       · rintro _ ⟨v, -, rfl⟩
-        exact ⟨hmono.monotone v.2.1, hmono.monotone v.2.2⟩
+        exact ⟨hmono.monotone v.property.1, hmono.monotone v.property.2⟩
       · rintro t ht
         obtain ⟨v, rfl⟩ := hrange ⟨0, rfl⟩ ⟨1, rfl⟩ ht
         exact ⟨v, mem_univ _, rfl⟩
@@ -595,7 +595,7 @@ theorem disc_exists_edge_chart (hS : IsClosedDiscSpace S) (H : Drawing S) (hprop
       congr 1
       apply subset_antisymm
       · rintro _ ⟨v, -, rfl⟩
-        exact ⟨hanti.antitone v.2.2, hanti.antitone v.2.1⟩
+        exact ⟨hanti.antitone v.property.2, hanti.antitone v.property.1⟩
       · rintro t ht
         obtain ⟨v, rfl⟩ := hrange ⟨1, rfl⟩ ⟨0, rfl⟩ ht
         exact ⟨v, mem_univ _, rfl⟩
@@ -614,8 +614,8 @@ theorem disc_sdiff_arc_connectedComponentIn (hS : IsClosedDiscSpace S) {K J : Se
   obtain ⟨h, g, hh, hinj, hg, hmem, hgl, hgr, hbd_img, _, hball_iff⟩ := exists_disc_complex_chart hS
   obtain ⟨φ⟩ := hJ
   have : CompactSpace J := φ.compactSpace
-  let fJ : J → h '' J := fun x => ⟨h x.1, x.1, x.2, rfl⟩
-  have hfJ_c : Continuous fJ := Continuous.subtype_mk (hh.comp continuous_subtype_val) _
+  let fJ : J → h '' J := fun x => ⟨h x.val, x.val, x.property, rfl⟩
+  have hfJ_c : Continuous fJ := Continuous.subtype_mk (hh.comp continuous_subtypeVal) _
   have hfJ_b : Function.Bijective fJ := by
     refine ⟨fun x y hxy => Subtype.ext (hinj (congrArg Subtype.val hxy)), ?_⟩
     rintro ⟨_, x, hx, rfl⟩

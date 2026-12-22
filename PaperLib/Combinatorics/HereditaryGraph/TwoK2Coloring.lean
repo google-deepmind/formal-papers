@@ -52,6 +52,11 @@ under standard Lean axioms:
 - `SimpleGraph.colorable_four_of_twoK2Graph_free_of_cliqueFree_four`
 - `SimpleGraph.chromaticNumber_le_four_of_twoK2Graph_free_of_cliqueFree_four`,
   `SimpleGraph.colorable_four_of_twoK2Graph_free_of_cliqueNum_le_three`
+
+## References
+
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -462,12 +467,12 @@ theorem not_colorable_four_mycielski_cycleGraph_five :
       intro s hs
       have htri : ∀ a b c : Fin 5, a ≠ b → a ≠ c → b ≠ c →
           (cycleGraph 5).Adj a b → (cycleGraph 5).Adj a c → ¬ (cycleGraph 5).Adj b c := by decide
-      obtain ⟨t, hts, ht3⟩ := Finset.exists_subset_card_eq (by rw [hs.2] : 3 ≤ s.card)
+      obtain ⟨t, hts, ht3⟩ := Finset.exists_subset_card_eq (by rw [hs.card_eq] : 3 ≤ s.card)
       rcases Finset.card_eq_three.mp ht3 with ⟨a, b, c, hab, hac, hbc, rfl⟩
       exact htri a b c hab hac hbc
-        (hs.1 (hts (by simp)) (hts (by simp)) hab)
-        (hs.1 (hts (by simp)) (hts (by simp)) hac)
-        (hs.1 (hts (by simp)) (hts (by simp)) hbc)
+        (hs.isClique (hts (by simp)) (hts (by simp)) hab)
+        (hs.isClique (hts (by simp)) (hts (by simp)) hac)
+        (hs.isClique (hts (by simp)) (hts (by simp)) hbc)
     exact (PaperLib.SimpleGraph.CliqueFree.mycielski
       (PaperLib.SimpleGraph.CliqueFree.mycielski hc5_k3 (by decide)) (by decide)).mono (by decide)
   · have hc5_nc2 : ¬ (cycleGraph 5).Colorable 2 := by

@@ -10,7 +10,10 @@ import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Lp.Schur
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Classical Matrix-Class Characterizations and Matrix-Operator Noncompactness
@@ -125,10 +128,12 @@ private lemma mem_betaDual_lInfty_of_summable {a : ℕ → 𝕜} (ha : Summable 
   exact ((memL1Seq_def _).2 <| (ha.mul_right M).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun k ↦ by
     rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hM ⟨k, rfl⟩) (norm_nonneg _)).memCSSeq
 
-private lemma betaDualCLM_c0_single {a : ℕ → 𝕜} (ha : a ∈ betaDual (Set.range (c0ToSeqLM 𝕜)))
-    (k : ℕ) : betaDualCLM (isBKSpace_c0 𝕜) ha (ZeroAtInftyContinuousMap.single k 1) = a k := by
+private lemma betaDualCLM_c0_single {a : ℕ → 𝕜}
+    (ha : a ∈ betaDual (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))) (k : ℕ) :
+    betaDualCLM (isBKSpace_c0 𝕜) ha (ZeroAtInftyContinuousMap.single k 1) = a k := by
   rw [betaDualCLM_apply]
-  have hfn : (fun j ↦ a j * c0ToSeqLM 𝕜 (ZeroAtInftyContinuousMap.single k 1) j) =
+  have hfn :
+      (fun j ↦ a j * FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) (ZeroAtInftyContinuousMap.single k 1) j) =
       fun j ↦ a j * unitSeq k j := by
     ext j; simp [ZeroAtInftyContinuousMap.single_apply, unitSeq_apply]
   rw [hfn]; exact seriesLim_mul_unitSeq a k
@@ -138,7 +143,7 @@ theorem mem_betaDual_c0_iff (a : ℕ → 𝕜) :
     a ∈ betaDual {x | MemC0Seq x} ↔ Summable fun k ↦ ‖a k‖ := by
   constructor
   · intro ha
-    rw [← range_c0ToSeqLM 𝕜] at ha
+    rw [← range_coeLinearMap_c0 𝕜] at ha
     simpa only [betaDualCLM_c0_single ha] using
       ZeroAtInftyContinuousMap.summable_norm_apply_single_one (betaDualCLM (isBKSpace_c0 𝕜) ha)
   · exact fun ha ↦ betaDual_antitone c0_subset_lInfty (mem_betaDual_lInfty_of_summable ha)
@@ -158,9 +163,9 @@ theorem mem_betaDual_convergentSeq_iff (a : ℕ → 𝕜) :
 /-- On $C_0(\mathbb{N}, \mathbb{K})$, the $\beta$-dual norm of $a \in \ell_1$ equals
 $\sum_{k=0}^\infty \|a_k\|$. -/
 theorem betaDualNorm_c0_eq_tsum {a : ℕ → 𝕜} (ha : Summable fun k ↦ ‖a k‖) :
-    betaDualNorm (c0ToSeqLM 𝕜) a = ∑' k, ‖a k‖ := by
-  have ha' : a ∈ betaDual (Set.range (c0ToSeqLM 𝕜)) := by
-    rw [range_c0ToSeqLM 𝕜]; exact (mem_betaDual_c0_iff a).2 ha
+    betaDualNorm (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)) a = ∑' k, ‖a k‖ := by
+  have ha' : a ∈ betaDual (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜))) := by
+    rw [range_coeLinearMap_c0 𝕜]; exact (mem_betaDual_c0_iff a).2 ha
   rw [betaDualNorm_eq_norm_betaDualCLM (isBKSpace_c0 𝕜) ha',
     ZeroAtInftyContinuousMap.norm_eq_tsum_norm_apply_single_one]
   exact tsum_congr fun k ↦ congrArg norm (betaDualCLM_c0_single ha' k)
@@ -187,17 +192,17 @@ theorem betaDualNorm_convergentSeq_eq_tsum {a : ℕ → 𝕜} (ha : Summable fun
 /-- On $\ell_\infty$, the $\beta$-dual norm of $a \in \ell_1$ equals
 $\sum_{k=0}^\infty \|a_k\|$. -/
 theorem betaDualNorm_lp_infty_eq_tsum {a : ℕ → 𝕜} (ha : Summable fun k ↦ ‖a k‖) :
-    betaDualNorm (lpToSeqLM 𝕜 ∞) a = ∑' k, ‖a k‖ := by
-  have ha' : a ∈ betaDual (Set.range (lpToSeqLM 𝕜 ∞)) := by
-    rw [range_lpToSeqLM_infty 𝕜]; exact (mem_betaDual_lInfty_iff a).2 ha
-  have ha0 : a ∈ betaDual (Set.range (c0ToSeqLM 𝕜)) := by
-    rw [range_c0ToSeqLM 𝕜]; exact (mem_betaDual_c0_iff a).2 ha
+    betaDualNorm (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)) a = ∑' k, ‖a k‖ := by
+  have ha' : a ∈ betaDual (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞))) := by
+    rw [range_coeLinearMap_lp_infty 𝕜]; exact (mem_betaDual_lInfty_iff a).2 ha
+  have ha0 : a ∈ betaDual (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜))) := by
+    rw [range_coeLinearMap_c0 𝕜]; exact (mem_betaDual_c0_iff a).2 ha
   rw [betaDualNorm_eq_norm_betaDualCLM (isBKSpace_lp_infty 𝕜) ha']
   apply le_antisymm
   · refine ContinuousLinearMap.opNorm_le_bound _ (tsum_nonneg fun _ ↦ norm_nonneg _) fun x ↦ ?_
     rw [betaDualCLM_apply]
     exact norm_seriesLim_mul_le ha fun k ↦ by
-      rw [lpToSeqLM_apply]; exact lp.norm_apply_le_norm ENNReal.top_ne_zero x k
+      rw [FunLike.coeLinearMap_apply]; exact lp.norm_apply_le_norm ENNReal.top_ne_zero x k
   · rw [← betaDualNorm_c0_eq_tsum ha, betaDualNorm_eq_norm_betaDualCLM (isBKSpace_c0 𝕜) ha0]
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f ↦ ?_
     have heq : betaDualCLM (isBKSpace_c0 𝕜) ha0 f =
@@ -235,8 +240,9 @@ theorem memMatrixClass_c0_lInfty_iff (A : ℕ → ℕ → 𝕜) :
   · intro hA
     have hsum (n : ℕ) : Summable fun k ↦ ‖A n k‖ :=
       (mem_betaDual_c0_iff (A n)).1 ((memMatrixClass_iff.1 hA).1 n)
-    have hA' : MemMatrixClass A (Set.range (c0ToSeqLM 𝕜)) (Set.range (lpToSeqLM 𝕜 ∞)) := by
-      rwa [range_c0ToSeqLM 𝕜, range_lpToSeqLM_infty 𝕜]
+    have hA' : MemMatrixClass A (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞))) := by
+      rwa [range_coeLinearMap_c0 𝕜, range_coeLinearMap_lp_infty 𝕜]
     obtain ⟨M, hM⟩ := bddAbove_betaDualNorm_of_memMatrixClass_lp_infty (isBKSpace_c0 𝕜) hA'
     refine ⟨hsum, M, fun n ↦ ?_⟩
     rw [← betaDualNorm_c0_eq_tsum (hsum n)]
@@ -260,7 +266,7 @@ theorem memMatrixClass_c_lInfty_iff (A : ℕ → ℕ → 𝕜) :
       (memMatrixClass_lInfty_lInfty_of_hasBoundedRowL1 hA)⟩
 
 private lemma c0SchauderBasis_toSeq (k : ℕ) :
-    c0ToSeqLM 𝕜 (c0SchauderBasis 𝕜 k) = unitSeq k := by
+    FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) (c0SchauderBasis 𝕜 k) = unitSeq k := by
   ext j; simp [ZeroAtInftyContinuousMap.single_apply, unitSeq_apply]
 
 /-- **Kojima–Schur theorem for $(c_0, c)$**: `A ∈ (c₀, c)` iff `A` has uniformly bounded row
@@ -270,7 +276,7 @@ theorem memMatrixClass_c0_c_iff (A : ℕ → ℕ → 𝕜) :
       HasBoundedRowL1 A ∧ ∀ k, MemConvergentSeq fun n ↦ A n k := by
   have h := memMatrixClass_convergentSeq_iff_of_schauderBasis (isBKSpace_c0 𝕜)
     (c0SchauderBasis 𝕜) (A := A)
-  rw [range_c0ToSeqLM 𝕜, memMatrixClass_c0_lInfty_iff] at h
+  rw [range_coeLinearMap_c0 𝕜, memMatrixClass_c0_lInfty_iff] at h
   rw [h]
   refine and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
   rw [c0SchauderBasis_toSeq, matrixTransform_unitSeq]
@@ -282,7 +288,7 @@ theorem memMatrixClass_c0_c0_iff (A : ℕ → ℕ → 𝕜) :
       HasBoundedRowL1 A ∧ ∀ k, MemC0Seq fun n ↦ A n k := by
   have h := memMatrixClass_c0_iff_of_schauderBasis (isBKSpace_c0 𝕜)
     (c0SchauderBasis 𝕜) (A := A)
-  rw [range_c0ToSeqLM 𝕜, memMatrixClass_c0_lInfty_iff] at h
+  rw [range_coeLinearMap_c0 𝕜, memMatrixClass_c0_lInfty_iff] at h
   rw [h]
   refine and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
   rw [c0SchauderBasis_toSeq, matrixTransform_unitSeq]
@@ -443,7 +449,8 @@ theorem memMatrixClass_lInfty_c0_iff (A : ℕ → ℕ → 𝕜) :
       refine TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun f ↦ ?_
       rw [map_zero]
       let x := (lp.dualEquiv 𝕜 ℕ ∞ 1 ENNReal.one_ne_top).symm f
-      have hx : (x : ℕ → 𝕜) ∈ {y | MemLInftySeq y} := (memLInftySeq_def _).2 (memℓp_infty_iff.1 x.2)
+      have hx : (x : ℕ → 𝕜) ∈ {y | MemLInftySeq y} :=
+          (memLInftySeq_def _).2 (memℓp_infty_iff.1 (lp.memℓp x))
       have hconv : Tendsto (matrixTransform A (x : ℕ → 𝕜)) atTop (𝓝 0) :=
         (memC0Seq_def _).1 (hA'.2 (x : ℕ → 𝕜) hx)
       exact hconv.congr fun n ↦ (dualEquiv_apply_rowToLpOne f A n (hsum n)).symm
@@ -483,7 +490,7 @@ theorem memMatrixClass_lInfty_c_iff (A : ℕ → ℕ → 𝕜) :
         rw [map_zero]
         let x := (lp.dualEquiv 𝕜 ℕ ∞ 1 ENNReal.one_ne_top).symm f
         have hx : (x : ℕ → 𝕜) ∈ {y | MemLInftySeq y} :=
-          (memLInftySeq_def _).2 (memℓp_infty_iff.1 x.2)
+          (memLInftySeq_def _).2 (memℓp_infty_iff.1 (lp.memℓp x))
         obtain ⟨c, hc⟩ := (memConvergentSeq_def _).1 (hA'.2 (x : ℕ → 𝕜) hx)
         have hfu : Tendsto (fun n ↦ f (u n)) atTop (𝓝 c) :=
           hc.congr fun n ↦ (dualEquiv_apply_rowToLpOne f A n (hsum n)).symm
@@ -498,13 +505,13 @@ theorem memMatrixClass_lInfty_c_iff (A : ℕ → ℕ → 𝕜) :
       linarith
     obtain ⟨v, hv⟩ := cauchySeq_tendsto_of_complete hcauchy
     have hv_sum : Summable fun k ↦ ‖(v : ℕ → 𝕜) k‖ := by
-      simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1 v.2
+      simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1 (lp.memℓp v)
     refine ⟨(v : ℕ → 𝕜), hv_sum, ?_⟩
     have hsub := (tendsto_sub_nhds_zero_iff.2 hv).norm
     rw [norm_zero] at hsub
     refine hsub.congr fun n ↦ ?_
     rw [lp.norm_eq_tsum_rpow (by simp)]
-    simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one, lp.coeFn_sub, Pi.sub_apply]
+    simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one, FunLike.coe_sub, Pi.sub_apply]
     rfl
   · rintro ⟨hsum, l, hl, h0⟩
     refine memMatrixClass_iff.2 ⟨fun n ↦ (mem_betaDual_lInfty_iff (A n)).2 (hsum n), fun x hx ↦ ?_⟩
@@ -814,8 +821,9 @@ theorem memMatrixClass_c0_l1_iff (A : ℕ → ℕ → 𝕜) :
       ∃ M : ℝ, ∀ N K : Finset ℕ, ∑ n ∈ N, ‖∑ k ∈ K, A n k‖ ≤ M := by
   constructor
   · intro hA
-    have hA' : MemMatrixClass A (Set.range (c0ToSeqLM 𝕜)) (Set.range (lpToSeqLM 𝕜 1)) := by
-      rwa [range_c0ToSeqLM 𝕜, range_lpToSeqLM_one 𝕜]
+    have hA' : MemMatrixClass A (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1))) := by
+      rwa [range_coeLinearMap_c0 𝕜, range_coeLinearMap_lp_one 𝕜]
     let L := matrixTransformCLM (isBKSpace_c0 𝕜) (isBKSpace_lp_one 𝕜) hA'
     refine ⟨‖L‖, fun N K ↦ ?_⟩
     let xK : C₀(ℕ, 𝕜) := ∑ k ∈ K, ZeroAtInftyContinuousMap.single k (1 : 𝕜)
@@ -826,16 +834,17 @@ theorem memMatrixClass_c0_l1_iff (A : ℕ → ℕ → 𝕜) :
     have hLxK (n : ℕ) : (L xK : ℕ → 𝕜) n = ∑ k ∈ K, A n k := by
       have h1 :=
         congrFun (matrixTransformCLM_apply (isBKSpace_c0 𝕜) (isBKSpace_lp_one 𝕜) hA' xK) n
-      rw [lpToSeqLM_apply, matrixTransform_apply] at h1; rw [h1]
-      have hfn : (fun j ↦ A n j * c0ToSeqLM 𝕜 xK j) = fun j ↦ if j ∈ K then A n j else 0 := by
-        ext j; rw [c0ToSeqLM_apply, hxK_apply]; split_ifs <;> simp
+      rw [FunLike.coeLinearMap_apply, matrixTransform_apply] at h1; rw [h1]
+      have hfn : (fun j ↦ A n j * FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜) xK j) =
+          fun j ↦ if j ∈ K then A n j else 0 := by
+        ext j; rw [FunLike.coeLinearMap_apply, hxK_apply]; split_ifs <;> simp
       rw [hfn, seriesLim_of_eventually_zero (N := K.sup id) fun j hj ↦ ite_eq_right fun h ↦ by
         have := Finset.le_sup (f := id) h; simp only [id] at this; omega, Finset.sum_ite_mem]
       refine Finset.sum_congr ?_ fun _ _ ↦ rfl
       ext k; simp only [Finset.mem_inter, Finset.mem_range, and_iff_right_iff_imp]
       intro hk; have := Finset.le_sup (f := id) hk; simp only [id] at this; omega
     have hLsum : Summable fun n ↦ ‖(L xK : ℕ → 𝕜) n‖ := by
-      simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1 (L xK).2
+      simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1 (lp.memℓp (L xK))
     have hLnorm : ‖L xK‖ = ∑' n, ‖(L xK : ℕ → 𝕜) n‖ := by
       rw [lp.norm_eq_tsum_rpow (by simp)]; simp
     calc ∑ n ∈ N, ‖∑ k ∈ K, A n k‖
@@ -911,8 +920,8 @@ theorem opTailBetaDualNorm_antitone {ι : E →ₗ[𝕜] (ℕ → 𝕜)} {A : �
   intro r₁ r₂ hr
   obtain ⟨M, hM⟩ := hbdd
   have hbdd₁ : BddAbove (Set.range fun n : {n : ℕ // r₁ < n} ↦ betaDualNorm ι (A n)) :=
-    ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.1, rfl⟩⟩
-  exact ciSup_le fun n ↦ le_ciSup hbdd₁ ⟨n.1, hr.trans_lt n.2⟩
+    ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.val, rfl⟩⟩
+  exact ciSup_le fun n ↦ le_ciSup hbdd₁ ⟨n.val, hr.trans_lt n.property⟩
 
 private lemma isCompactOperator_smulRight {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (f : StrongDual 𝕜 E) (v : F) : IsCompactOperator (f.smulRight v) := by
@@ -943,7 +952,7 @@ private lemma c0PrefixProjCLM_eq_unconditional (n : ℕ) :
 $C_0(\mathbb{N}, \mathbb{K})$: `‖(I - P_{r+1}) ∘ L_A‖ = opTailBetaDualNorm ι A r`. -/
 theorem norm_id_sub_c0PrefixProjCLM_comp_matrixTransformCLM
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (c0ToSeqLM 𝕜))) (r : ℕ) :
+    (hA : MemMatrixClass A (Set.range ι) (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))) (r : ℕ) :
     ‖(ContinuousLinearMap.id 𝕜 C₀(ℕ, 𝕜) - c0PrefixProjCLM 𝕜 (r + 1)).comp
         (matrixTransformCLM hE (isBKSpace_c0 𝕜) hA)‖ =
       opTailBetaDualNorm ι A r := by
@@ -956,7 +965,7 @@ theorem norm_id_sub_c0PrefixProjCLM_comp_matrixTransformCLM
       c0PrefixProjCLM_apply]
     have hL : L x n = betaDualCLM hE (hA'.1 n) x := by
       have h := congrFun (matrixTransformCLM_apply hE (isBKSpace_c0 𝕜) hA x) n
-      simpa only [c0ToSeqLM_apply, matrixTransform_apply, betaDualCLM_apply] using h
+      simpa only [FunLike.coeLinearMap_apply, matrixTransform_apply, betaDualCLM_apply] using h
     rw [hL]
     split_ifs with h1 h2
     · omega
@@ -966,10 +975,10 @@ theorem norm_id_sub_c0PrefixProjCLM_comp_matrixTransformCLM
   have hrow_le (n : {n : ℕ // r < n}) : betaDualNorm ι (A n) ≤ ‖Q‖ := by
     rw [betaDualNorm_eq_norm_betaDualCLM hE (hA'.1 n)]
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun x ↦ ?_
-    have h1 : ‖betaDualCLM hE (hA'.1 n) x‖ = ‖Q x n.1‖ := by
-      rw [hQ_apply, ite_eq_left n.2]
+    have h1 : ‖betaDualCLM hE (hA'.1 n) x‖ = ‖Q x n.val‖ := by
+      rw [hQ_apply, ite_eq_left n.property]
     rw [h1]
-    exact (ZeroAtInftyContinuousMap.norm_coe_le_norm (Q x) n.1).trans (Q.le_opNorm x)
+    exact (ZeroAtInftyContinuousMap.norm_coe_le_norm (Q x) n.val).trans (Q.le_opNorm x)
   have hbdd : BddAbove (Set.range fun n : {n : ℕ // r < n} ↦ betaDualNorm ι (A n)) :=
     ⟨‖Q‖, Set.forall_mem_range.2 hrow_le⟩
   refine le_antisymm ?_ (ciSup_le hrow_le)
@@ -988,7 +997,7 @@ theorem norm_id_sub_c0PrefixProjCLM_comp_matrixTransformCLM
 monotonically to `L_A.hausdorffNoncompactness`. -/
 theorem tendsto_opTailBetaDualNorm_hausdorffNoncompactness
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (c0ToSeqLM 𝕜))) :
+    (hA : MemMatrixClass A (Set.range ι) (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))) :
     Tendsto (opTailBetaDualNorm ι A) atTop
       (𝓝 (matrixTransformCLM hE (isBKSpace_c0 𝕜) hA).hausdorffNoncompactness) := by
   have hlim := (ZeroAtInftyContinuousMap.tendsto_opNorm_comp_hausdorffNoncompactness
@@ -1001,7 +1010,7 @@ theorem tendsto_opTailBetaDualNorm_hausdorffNoncompactness
 `χ(L_A) = limsup_r (⨆ (n > r), ‖A_n‖_E^*)`. -/
 theorem hausdorffNoncompactness_matrixTransformCLM_c0
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (c0ToSeqLM 𝕜))) :
+    (hA : MemMatrixClass A (Set.range ι) (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))) :
     (matrixTransformCLM hE (isBKSpace_c0 𝕜) hA).hausdorffNoncompactness =
       limsup (opTailBetaDualNorm ι A) atTop :=
   (tendsto_opTailBetaDualNorm_hausdorffNoncompactness hE hA).limsup_eq.symm
@@ -1010,7 +1019,7 @@ theorem hausdorffNoncompactness_matrixTransformCLM_c0
 `L_A : E →L[𝕜] C₀(ℕ, 𝕜)` is compact iff `opTailBetaDualNorm ι A r → 0` as `r → ∞`. -/
 theorem isCompactOperator_matrixTransformCLM_c0_iff
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (c0ToSeqLM 𝕜))) :
+    (hA : MemMatrixClass A (Set.range ι) (Set.range (FunLike.coeLinearMap 𝕜 C₀(ℕ, 𝕜)))) :
     IsCompactOperator (matrixTransformCLM hE (isBKSpace_c0 𝕜) hA) ↔
       Tendsto (opTailBetaDualNorm ι A) atTop (𝓝 0) := by
   rw [← ContinuousLinearMap.hausdorffNoncompactness_eq_zero_iff]
@@ -1051,13 +1060,13 @@ theorem norm_id_sub_cSchauderBasis_proj_comp_matrixTransformCLM
   set Q := (ContinuousLinearMap.id 𝕜 (ConvergentSeq 𝕜) - (cSchauderBasis 𝕜).proj (r + 2)).comp L
   have hA' := memMatrixClass_iff.1 hA
   have hQ_apply (x : E) (n : ℕ) :
-      (Q x).1 n =
+      (Q x).val n =
         if r < n then (betaDualCLM hE (hA'.1 n) - (cLimCLM 𝕜).comp L) x else 0 := by
-    have h1 : (Q x).1 n =
-        (L x).1 n - if n < r + 1 then (L x).1 n else cLimCLM 𝕜 (L x) := by
+    have h1 : (Q x).val n =
+        (L x).val n - if n < r + 1 then (L x).val n else cLimCLM 𝕜 (L x) := by
       simp only [Q, ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply,
-        Submodule.coe_sub, lp.coeFn_sub, Pi.sub_apply, cSchauderBasis_proj_succ_apply]
-    have hL : (L x).1 n = betaDualCLM hE (hA'.1 n) x := by
+        Submodule.coe_sub, cSchauderBasis_proj_succ_apply]
+    have hL : (L x).val n = betaDualCLM hE (hA'.1 n) x := by
       have h := congrFun (matrixTransformCLM_apply hE (isBKSpace_convergentSeq 𝕜) hA x) n
       simpa only [cToSeqLM_apply, matrixTransform_apply, betaDualCLM_apply] using h
     rw [h1]
@@ -1069,16 +1078,16 @@ theorem norm_id_sub_cSchauderBasis_proj_comp_matrixTransformCLM
   have hrow_le (n : {n : ℕ // r < n}) :
       ‖betaDualCLM hE (hA'.1 n) - (cLimCLM 𝕜).comp L‖ ≤ ‖Q‖ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun x ↦ ?_
-    have h1 : ‖(betaDualCLM hE (hA'.1 n) - (cLimCLM 𝕜).comp L) x‖ = ‖(Q x).1 n.1‖ := by
-      rw [hQ_apply, ite_eq_left n.2]
+    have h1 : ‖(betaDualCLM hE (hA'.1 n) - (cLimCLM 𝕜).comp L) x‖ = ‖(Q x).val n.val‖ := by
+      rw [hQ_apply, ite_eq_left n.property]
     rw [h1]
-    exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (Q x).1 n.1).trans (Q.le_opNorm x)
+    exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (Q x).val n.val).trans (Q.le_opNorm x)
   have hbdd : BddAbove (Set.range fun n : {n : ℕ // r < n} ↦
       ‖betaDualCLM hE (hA'.1 n) - (cLimCLM 𝕜).comp L‖) :=
     ⟨‖Q‖, Set.forall_mem_range.2 hrow_le⟩
   refine le_antisymm ?_ (ciSup_le hrow_le)
   refine ContinuousLinearMap.opNorm_le_bound Q (opTailConvRemainderNorm_nonneg hE hA r) fun x ↦ ?_
-  change ‖(Q x).1‖ ≤ opTailConvRemainderNorm hE hA r * ‖x‖
+  change ‖(Q x).val‖ ≤ opTailConvRemainderNorm hE hA r * ‖x‖
   refine lp.norm_le_of_forall_le
     (mul_nonneg (opTailConvRemainderNorm_nonneg hE hA r) (norm_nonneg x)) fun n ↦ ?_
   rw [hQ_apply]
@@ -1101,14 +1110,14 @@ theorem opTailConvRemainderNorm_antitone {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (h
     rintro _ ⟨n, rfl⟩
     have hrow : ‖betaDualCLM hE (hA'.1 n)‖ ≤ ‖L‖ := by
       refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg L) fun x ↦ ?_
-      have h := congrFun (matrixTransformCLM_apply hE (isBKSpace_convergentSeq 𝕜) hA x) n.1
+      have h := congrFun (matrixTransformCLM_apply hE (isBKSpace_convergentSeq 𝕜) hA x) n.val
       rw [cToSeqLM_apply, matrixTransform_apply] at h
       rw [betaDualCLM_apply, ← h]
-      exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (L x).1 n.1).trans (L.le_opNorm x)
+      exact (lp.norm_apply_le_norm ENNReal.top_ne_zero (L x).val n.val).trans (L.le_opNorm x)
     have hlim : ‖(cLimCLM 𝕜).comp L‖ ≤ ‖L‖ :=
       ((cLimCLM 𝕜).opNorm_comp_le L).trans (by rw [norm_cLimCLM, one_mul])
     linarith [norm_sub_le (betaDualCLM hE (hA'.1 n)) ((cLimCLM 𝕜).comp L)]
-  exact ciSup_le fun n ↦ le_ciSup hbdd₁ ⟨n.1, hr.trans_lt n.2⟩
+  exact ciSup_le fun n ↦ le_ciSup hbdd₁ ⟨n.val, hr.trans_lt n.property⟩
 
 /-- `opTailConvRemainderNorm` converges monotonically to its `limsup` (equivalently its infimum). -/
 theorem tendsto_opTailConvRemainderNorm {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι)
@@ -1182,7 +1191,7 @@ private lemma cLimCLM_comp_apply_unitVec {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (h
     ((cLimCLM 𝕜).comp (matrixTransformCLM hAK.isBKSpace (isBKSpace_convergentSeq 𝕜) hA))
       (hAK.unitVec k) = limUnder atTop fun n ↦ A n k := by
   set L := matrixTransformCLM hAK.isBKSpace (isBKSpace_convergentSeq 𝕜) hA
-  have hcol : ((L (hAK.unitVec k)).1 : ℕ → 𝕜) = fun n ↦ A n k := by
+  have hcol : ((L (hAK.unitVec k)).val : ℕ → 𝕜) = fun n ↦ A n k := by
     ext n
     have h := congrFun (matrixTransformCLM_apply hAK.isBKSpace
       (isBKSpace_convergentSeq 𝕜) hA (hAK.unitVec k)) n
@@ -1250,7 +1259,8 @@ theorem opTailConvRemainderNorm_eq_betaDualNorm_sub_colLim_of_isAKSpace
 $\ell_\infty$**: for every `r : ℕ`, `χ(L_A) ≤ opTailBetaDualNorm ι A r`. -/
 theorem hausdorffNoncompactness_matrixTransformCLM_lp_infty_le
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (lpToSeqLM 𝕜 ∞))) (r : ℕ) :
+    (hA : MemMatrixClass A (Set.range ι)
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)))) (r : ℕ) :
     (matrixTransformCLM hE (isBKSpace_lp_infty 𝕜) hA).hausdorffNoncompactness ≤
       opTailBetaDualNorm ι A r := by
   set L := matrixTransformCLM hE (isBKSpace_lp_infty 𝕜) hA
@@ -1273,15 +1283,15 @@ theorem hausdorffNoncompactness_matrixTransformCLM_lp_infty_le
     exact hgen (Finset.range (r + 1))
   have hbdd : BddAbove (Set.range fun n : {n : ℕ // r < n} ↦ betaDualNorm ι (A n)) := by
     obtain ⟨M, hM⟩ := bddAbove_betaDualNorm_of_memMatrixClass_lp_infty hE hA
-    exact ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.1, rfl⟩⟩
+    exact ⟨M, by rintro _ ⟨n, rfl⟩; exact hM ⟨n.val, rfl⟩⟩
   have hsub_apply (x : E) (n : ℕ) :
       ((L - P) x : ℕ → 𝕜) n = if r < n then betaDualCLM hE (hA'.1 n) x else 0 := by
     have hLn : (L x : ℕ → 𝕜) n = betaDualCLM hE (hA'.1 n) x := by
       have h := congrFun (matrixTransformCLM_apply hE (isBKSpace_lp_infty 𝕜) hA x) n
-      simpa only [lpToSeqLM_apply, matrixTransform_apply, betaDualCLM_apply] using h
+      simpa only [FunLike.coeLinearMap_apply, matrixTransform_apply, betaDualCLM_apply] using h
     have hPn : (P x : ℕ → 𝕜) n = if n < r + 1 then betaDualCLM hE (hA'.1 n) x else 0 := by
-      simp only [P, FunLike.coe_sum, Finset.sum_apply, lp.coeFn_sum,
-        ContinuousLinearMap.smulRight_apply, lp.coeFn_smul, Pi.smul_apply, lp.single_apply,
+      simp only [P, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sum,
+        ContinuousLinearMap.smulRight_apply, FunLike.coe_smul, Pi.smul_apply, lp.single_apply,
         Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
       by_cases hn : n < r + 1
       · rw [ite_eq_left hn, Finset.sum_eq_single n]
@@ -1291,7 +1301,7 @@ theorem hausdorffNoncompactness_matrixTransformCLM_lp_infty_le
       · rw [ite_eq_right hn, Finset.sum_eq_zero]
         intro k hk; have hnk : n ≠ k := by have := Finset.mem_range.1 hk; omega
         simp [hnk]
-    rw [sub_apply, lp.coeFn_sub, Pi.sub_apply, hLn, hPn]
+    rw [sub_apply, FunLike.coe_sub, Pi.sub_apply, hLn, hPn]
     split_ifs with h1 h2
     · omega
     · exact sub_self _
@@ -1317,7 +1327,8 @@ theorem hausdorffNoncompactness_matrixTransformCLM_lp_infty_le
 `χ(L_A) ≤ limsup_r (opTailBetaDualNorm ι A r)`. -/
 theorem hausdorffNoncompactness_matrixTransformCLM_lp_infty_le_limsup
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (lpToSeqLM 𝕜 ∞))) :
+    (hA : MemMatrixClass A (Set.range ι)
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞)))) :
     (matrixTransformCLM hE (isBKSpace_lp_infty 𝕜) hA).hausdorffNoncompactness ≤
       limsup (opTailBetaDualNorm ι A) atTop := by
   have hbdd := bddAbove_betaDualNorm_of_memMatrixClass_lp_infty hE hA
@@ -1332,7 +1343,8 @@ theorem hausdorffNoncompactness_matrixTransformCLM_lp_infty_le_limsup
 if `opTailBetaDualNorm ι A r → 0`, then `L_A : E →L[𝕜] ℓ_∞` is compact. -/
 theorem isCompactOperator_matrixTransformCLM_lp_infty_of_tendsto_zero
     {ι : E →ₗ[𝕜] (ℕ → 𝕜)} (hE : IsBKSpace ι) {A : ℕ → ℕ → 𝕜}
-    (hA : MemMatrixClass A (Set.range ι) (Set.range (lpToSeqLM 𝕜 ∞)))
+    (hA : MemMatrixClass A (Set.range ι)
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) ∞))))
     (h0 : Tendsto (opTailBetaDualNorm ι A) atTop (𝓝 0)) :
     IsCompactOperator (matrixTransformCLM hE (isBKSpace_lp_infty 𝕜) hA) := by
   rw [← ContinuousLinearMap.hausdorffNoncompactness_eq_zero_iff]
@@ -1406,7 +1418,7 @@ theorem memMatrixClass_constUnitRowMatrix_convergentSeq {𝕜 E : Type*} [RCLike
     exact (ite_eq_left (Finset.mem_range.2 (Nat.lt_succ_of_le hN))).symm
   · rintro _ ⟨x, rfl⟩
     refine ⟨(ι x k₀) • cConstOne 𝕜, funext fun n ↦ ?_⟩
-    rw [cToSeqLM_apply, Submodule.coe_smul, lp.coeFn_smul, Pi.smul_apply, cConstOne_apply,
+    rw [cToSeqLM_apply, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, cConstOne_apply,
       smul_eq_mul, mul_one, matrixTransform_apply, seriesLim_constUnitRowMatrix]
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -1424,7 +1436,7 @@ theorem isCompactOperator_constUnitRowMatrix_convergentSeq {ι : E →ₗ[𝕜] 
     have h := congrFun (matrixTransformCLM_apply hE (isBKSpace_convergentSeq 𝕜)
       (memMatrixClass_constUnitRowMatrix_convergentSeq ι k₀) x) n
     rw [cToSeqLM_apply, matrixTransform_apply, seriesLim_constUnitRowMatrix] at h
-    rw [h, ContinuousLinearMap.smulRight_apply, Submodule.coe_smul, lp.coeFn_smul, Pi.smul_apply,
+    rw [h, ContinuousLinearMap.smulRight_apply, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply,
       cConstOne_apply, smul_eq_mul, mul_one, IsBKSpace.coordCLM_apply]
   rw [heq]; exact isCompactOperator_smulRight (hE.coordCLM k₀) (cConstOne 𝕜)
 
@@ -1445,15 +1457,16 @@ a compact operator into `ConvergentSeq ℝ` with `χ(L) = 0`, yet `opTailBetaDua
 every `r : ℕ`. -/
 theorem constUnitRowMatrix_witness_c0_real (r : ℕ) :
     (matrixTransformCLM (isBKSpace_c0 ℝ) (isBKSpace_convergentSeq ℝ)
-      (memMatrixClass_constUnitRowMatrix_convergentSeq (c0ToSeqLM ℝ) 0)).hausdorffNoncompactness =
-      0 ∧
-    opTailBetaDualNorm (c0ToSeqLM ℝ) (constUnitRowMatrix (𝕜 := ℝ) 0) r = 1 := by
+      (memMatrixClass_constUnitRowMatrix_convergentSeq
+        (FunLike.coeLinearMap ℝ C₀(ℕ, ℝ)) 0)).hausdorffNoncompactness = 0 ∧
+    opTailBetaDualNorm (FunLike.coeLinearMap ℝ C₀(ℕ, ℝ))
+      (constUnitRowMatrix (𝕜 := ℝ) 0) r = 1 := by
   refine ⟨ContinuousLinearMap.hausdorffNoncompactness_eq_zero_of_isCompactOperator
     (isCompactOperator_constUnitRowMatrix_convergentSeq (isBKSpace_c0 ℝ) 0), ?_⟩
   rw [opTailBetaDualNorm_constUnitRowMatrix (isBKSpace_c0 ℝ) 0 r]
   apply le_antisymm
   · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
-    rw [one_mul, IsBKSpace.coordCLM_apply, c0ToSeqLM_apply]
+    rw [one_mul, IsBKSpace.coordCLM_apply, FunLike.coeLinearMap_apply]
     exact ZeroAtInftyContinuousMap.norm_coe_le_norm x 0
   · have h := ((isBKSpace_c0 ℝ).coordCLM 0).le_opNorm
       (ZeroAtInftyContinuousMap.single 0 (1 : ℝ))

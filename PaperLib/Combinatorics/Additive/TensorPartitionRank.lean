@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Tensor Rank, Essential Partition Rank, and Disjoint Submatrix Rank
@@ -36,6 +37,12 @@ slice-to-tensor-rank bounds.
   `TensorRank.matrix_exists_disjoint_submatrix_rank_ge`,
   `TensorRank.essentialPartitionRank_two_le_three_mul_disjointPartitionRank`
 * `TensorRank.disjointRankMinors_two`, `TensorRank.slicePartitionToTensorRank_two`
+
+## References
+
+* W. T. Gowers, Thomas Karam, *Equidistribution of high-rank polynomials with variables
+  restricted to subsets of $\mathbb{F}_p$*, arXiv:2209.04932 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -189,7 +196,7 @@ variable (I : Finset (Fin d)) (y : ∀ i : ↥Iᶜ, X i)
 complementary tuple `y` on `Iᶜ`. -/
 def subTensorMerge (z : ∀ j : Fin I.card, X (I.orderIsoOfFin rfl j)) : ∀ i : Fin d, X i := fun i ↦
   if hi : i ∈ I then
-    cast (congrArg (fun p : I ↦ X p.1) ((I.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩))
+    cast (congrArg (fun p : I ↦ X p.val) ((I.orderIsoOfFin rfl).apply_symm_apply ⟨i, hi⟩))
       (z ((I.orderIsoOfFin rfl).symm ⟨i, hi⟩))
   else y ⟨i, Finset.mem_compl.mpr hi⟩
 
@@ -204,8 +211,8 @@ theorem subTensorMerge_orderIso (z : ∀ j : Fin I.card, X (I.orderIsoOfFin rfl 
   simpa only [Finset.coe_orderIsoOfFin_apply] using subTensorMerge_orderEmb I y z j
 
 @[simp] theorem subTensorMerge_compl (z : ∀ j : Fin I.card, X (I.orderIsoOfFin rfl j)) (i : ↥Iᶜ) :
-    subTensorMerge I y z i.1 = y i := by
-  unfold subTensorMerge; rw [dite_eq_right (Finset.mem_compl.mp i.2)]
+    subTensorMerge I y z i.val = y i := by
+  unfold subTensorMerge; rw [dite_eq_right (Finset.mem_compl.mp i.property)]
 
 /-- Subtensor slice of `T` on coordinates `I : Finset (Fin d)` with complement fixed to `y`. -/
 def subTensorSlice (T : (∀ i : Fin d, X i) → K) (I : Finset (Fin d))
@@ -244,14 +251,14 @@ theorem isPartitionRankOne_fin_iff {T : (∀ i : Fin d, X i) → K} :
     Function.IsPartitionRankOne T ↔
       ∃ (I : Finset (Fin d)), I.Nonempty ∧ I ≠ Finset.univ ∧
         ∃ (a : (∀ i : I, X i) → K) (b : (∀ i : ↥Iᶜ, X i) → K),
-          ∀ x, T x = a (fun i ↦ x i.1) * b (fun i ↦ x i.1) := by
+          ∀ x, T x = a (fun i ↦ x i.val) * b (fun i ↦ x i.val) := by
   classical
   rw [Function.isPartitionRankOne_iff_bipartition]
   constructor
   · rintro ⟨A, hA, hAc, f, g, hT⟩
     refine ⟨A.toFinset, A.toFinset_nonempty.mpr hA, ?_,
-      fun u ↦ f (fun j ↦ u ⟨j.1, A.mem_toFinset.mpr j.2⟩),
-      fun v ↦ g (fun j ↦ v ⟨j.1, Finset.mem_compl.mpr (A.mem_toFinset.not.mpr j.2)⟩),
+      fun u ↦ f (fun j ↦ u ⟨j.val, A.mem_toFinset.mpr j.property⟩),
+      fun v ↦ g (fun j ↦ v ⟨j.val, Finset.mem_compl.mpr (A.mem_toFinset.not.mpr j.property)⟩),
       fun x ↦ hT x⟩
     intro huniv
     obtain ⟨j, hj⟩ := hAc
@@ -262,8 +269,8 @@ theorem isPartitionRankOne_fin_iff {T : (∀ i : Fin d, X i) → K} :
       simp only [Finset.mem_univ, iff_true]
       by_contra hj; exact hnc ⟨j, hj⟩
     exact ⟨(I : Set (Fin d)), Finset.coe_nonempty.mpr hI, hcompl,
-      fun u ↦ a (fun j ↦ u ⟨j.1, j.2⟩),
-      fun v ↦ b (fun j ↦ v ⟨j.1, Finset.mem_compl.mp j.2⟩),
+      fun u ↦ a (fun j ↦ u ⟨j.val, j.property⟩),
+      fun v ↦ b (fun j ↦ v ⟨j.val, Finset.mem_compl.mp j.property⟩),
       fun x ↦ hT x⟩
 
 private lemma isPartitionRankOne_zero (hd : 2 ≤ d) :
@@ -338,9 +345,9 @@ private lemma isPartitionRankOne_comp_perm {d : ℕ} {K : Type u} [CommSemiring 
     ext i; simp only [Finset.mem_univ, iff_true]
     simpa [I'] using (huniv ▸ Finset.mem_univ (σ i) : σ i ∈ I')
   exact isPartitionRankOne_fin_iff.mpr ⟨I', hne.map, hproper',
-    fun u ↦ a (fun i ↦ g i.1 (u ⟨σ i.1, Finset.mem_map_equiv.mpr (by simp)⟩)),
-    fun v ↦ b (fun i ↦ g i.1 (v ⟨σ i.1, Finset.mem_compl.mpr (by
-      simpa [I'] using Finset.mem_compl.mp i.2)⟩)),
+    fun u ↦ a (fun i ↦ g i.val (u ⟨σ i.val, Finset.mem_map_equiv.mpr (by simp)⟩)),
+    fun v ↦ b (fun i ↦ g i.val (v ⟨σ i.val, Finset.mem_compl.mpr (by
+      simpa [I'] using Finset.mem_compl.mp i.property)⟩)),
     fun y ↦ hT (fun i ↦ g i (y (σ i)))⟩
 
 private lemma isPartitionRankOne_of_isTensorRankOne {d : ℕ} {K : Type u} [CommSemiring K]
@@ -348,7 +355,7 @@ private lemma isPartitionRankOne_of_isTensorRankOne {d : ℕ} {K : Type u} [Comm
     Function.IsPartitionRankOne T := by
   obtain ⟨a, hT⟩ := h; let I : Finset (Fin d) := {⟨0, by omega⟩}
   refine isPartitionRankOne_fin_iff.mpr ⟨I, Finset.singleton_nonempty _, singleton_zero_ne_univ hd,
-    fun u ↦ ∏ i : I, a i.1 (u i), fun v ↦ ∏ i : ↥Iᶜ, a i.1 (v i), fun x ↦ ?_⟩
+    fun u ↦ ∏ i : I, a i.val (u i), fun v ↦ ∏ i : ↥Iᶜ, a i.val (v i), fun x ↦ ?_⟩
   dsimp only; rw [hT x, Finset.prod_coe_sort I (fun i ↦ a i (x i)),
     Finset.prod_coe_sort Iᶜ (fun i ↦ a i (x i)), Finset.prod_mul_prod_compl]
 
@@ -394,77 +401,28 @@ private lemma isPartitionRankOne_two_iff_isTensorRankOne {K : Type u} [CommSemir
     · exact Or.inl (by ext i; fin_cases i <;> simp [h0, h1])
     · exact Or.inr (by ext i; fin_cases i <;> simp [h0, h1])
     · obtain ⟨i, hi⟩ := hne; fin_cases i <;> simp_all
-  have mk {p q : Fin 2} (I₀ : Finset (Fin 2)) (hp : ∀ i : I₀, i.1 = p)
-      (hq : ∀ i : ↥I₀ᶜ, i.1 = q) (f₁ : (∀ i : I₀, X i) → K) (f₂ : (∀ i : ↥I₀ᶜ, X i) → K)
-      (x : ∀ i : Fin 2, X i) : f₁ (fun i ↦ x i.1) * f₂ (fun i ↦ x i.1) =
+  have mk {p q : Fin 2} (I₀ : Finset (Fin 2)) (hp : ∀ i : I₀, i.val = p)
+      (hq : ∀ i : ↥I₀ᶜ, i.val = q) (f₁ : (∀ i : I₀, X i) → K) (f₂ : (∀ i : ↥I₀ᶜ, X i) → K)
+      (x : ∀ i : Fin 2, X i) : f₁ (fun i ↦ x i.val) * f₂ (fun i ↦ x i.val) =
         f₁ (fun i ↦ cast (congrArg X (hp i).symm) (x p)) *
           f₂ (fun i ↦ cast (congrArg X (hq i).symm) (x q)) := by
     congr 1 <;> congr 1 <;> funext i
     · exact (cast_eq_iff_heq.mpr (congr_arg_heq x (hp i).symm)).symm
     · exact (cast_eq_iff_heq.mpr (congr_arg_heq x (hq i).symm)).symm
   rcases hcases with rfl | rfl
-  · have hp (i : ↥({0} : Finset (Fin 2))) : i.1 = 0 := Finset.mem_singleton.mp i.2
-    have hq (i : ↥({0} : Finset (Fin 2))ᶜ) : i.1 = 1 := by
-      have := Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.2); omega
+  · have hp (i : ↥({0} : Finset (Fin 2))) : i.val = 0 := Finset.mem_singleton.mp i.property
+    have hq (i : ↥({0} : Finset (Fin 2))ᶜ) : i.val = 1 := by
+      have := Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.property); omega
     exact ⟨Fin.cons (fun z ↦ a (fun i ↦ cast (congrArg X (hp i).symm) z))
       (Fin.cons (fun z ↦ b (fun i ↦ cast (congrArg X (hq i).symm) z)) finZeroElim),
       fun x ↦ by rw [hT x, Fin.prod_univ_two]; exact mk {0} hp hq a b x⟩
-  · have hp (i : ↥({1} : Finset (Fin 2))ᶜ) : i.1 = 0 := by
-      have := Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.2); omega
-    have hq (i : ↥({1} : Finset (Fin 2))) : i.1 = 1 := Finset.mem_singleton.mp i.2
+  · have hp (i : ↥({1} : Finset (Fin 2))ᶜ) : i.val = 0 := by
+      have := Finset.mem_singleton.not.mp (Finset.mem_compl.mp i.property); omega
+    have hq (i : ↥({1} : Finset (Fin 2))) : i.val = 1 := Finset.mem_singleton.mp i.property
     exact ⟨Fin.cons (fun z ↦ b (fun i ↦ cast (congrArg X (hp i).symm) z))
       (Fin.cons (fun z ↦ a (fun i ↦ cast (congrArg X (hq i).symm) z)) finZeroElim), fun x ↦ by
       rw [hT x, Fin.prod_univ_two, mul_comm]
       simpa [mul_comm] using mk ({1} : Finset (Fin 2)) hq hp a b x⟩
-
-private lemma matrix_rank_add_le {K : Type u} [Field K] {m : Type v} {n : Type w}
-    [Fintype n] (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := by
-  have hle : LinearMap.range (A + B).mulVecLin ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨v, rfl⟩; rw [Matrix.mulVecLin_apply, Matrix.add_mulVec]
-    exact Submodule.add_mem_sup (LinearMap.mem_range_self _ v) (LinearMap.mem_range_self _ v)
-  have _ : Module.Finite K (LinearMap.range A.mulVecLin) := LinearMap.finiteDimensional_range _
-  have _ : Module.Finite K (LinearMap.range B.mulVecLin) := LinearMap.finiteDimensional_range _
-  have _ : Module.Finite K (↥(LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin)) :=
-    Submodule.finite_sup _ _
-  exact (Submodule.finrank_mono hle).trans (Submodule.finrank_add_le_finrank_add_finrank _ _)
-
-private lemma exists_linIndep_fin {K : Type u} [Field K] {ι : Type v} [Finite ι]
-    {V : Type*} [AddCommGroup V] [Module K V] (v : ι → V) :
-    ∃ g : Fin (Module.finrank K (Submodule.span K (Set.range v))) → ι,
-      Function.Injective g ∧ LinearIndependent K (v ∘ g) := by
-  classical
-  have _ : Fintype ι := Fintype.ofFinite ι
-  obtain ⟨κ, g0, hg0_inj, hg0_span, hg0_li⟩ := exists_linearIndependent' K v
-  have _ : Fintype κ := Fintype.ofInjective g0 hg0_inj
-  let e := (Fintype.equivFinOfCardEq (by rw [← finrank_span_eq_card hg0_li, hg0_span])).symm
-  exact ⟨g0 ∘ e, hg0_inj.comp e.injective, hg0_li.comp e e.injective⟩
-
-private lemma exists_submatrix_det_ne_zero {K : Type u} [Field K]
-    {m n : Type v} [Finite m] [Fintype n] (A : Matrix m n K) :
-    ∃ (f : Fin A.rank → m) (g : Fin A.rank → n),
-      Function.Injective f ∧ Function.Injective g ∧ (A.submatrix f g).det ≠ 0 := by
-  classical
-  have _ : Fintype m := Fintype.ofFinite m
-  obtain ⟨g0, hg0_inj, hg0_li⟩ := exists_linIndep_fin (K := K) A.col
-  let eg := finCongr (Matrix.rank_eq_finrank_span_cols A)
-  let g : Fin A.rank → n := g0 ∘ eg; let A1 : Matrix m (Fin A.rank) K := A.submatrix id g
-  have hA1_li : LinearIndependent K A1.col :=
-    (show A1.col = (A.col ∘ g0) ∘ eg from rfl) ▸ hg0_li.comp eg eg.injective
-  have hA1_rk : A1.rank = A.rank := by
-    rw [← Matrix.rank_transpose]
-    have hrow : LinearIndependent K A1ᵀ.row := by simpa [Matrix.row_transpose] using hA1_li
-    simpa using hrow.rank_matrix
-  obtain ⟨f0, hf0_inj, hf0_li⟩ := exists_linIndep_fin (K := K) A1.row
-  let ef := finCongr (hA1_rk.symm.trans (Matrix.rank_eq_finrank_span_row A1))
-  let f : Fin A.rank → m := f0 ∘ ef; let M : Matrix (Fin A.rank) (Fin A.rank) K := A.submatrix f g
-  refine ⟨f, g, hf0_inj.comp ef.injective, hg0_inj.comp eg.injective, ?_⟩
-  have hM_li : LinearIndependent K M.row :=
-    (show M.row = (A1.row ∘ f0) ∘ ef from rfl) ▸ hf0_li.comp ef ef.injective
-  have hdetT := (Matrix.isUnit_iff_isUnit_det Mᵀ).mp <|
-    (Matrix.mulVec_injective_iff_isUnit (A := Mᵀ)).mp fun v w hvw ↦
-      Matrix.vecMul_injective_iff.mpr hM_li (by simpa [Matrix.mulVec_transpose] using hvw)
-  rw [Matrix.det_transpose] at hdetT; exact hdetT.ne_zero
 
 /-! ### Tensor rank API -/
 
@@ -542,7 +500,7 @@ theorem tensorRank_subTensorSlice_le (T : (∀ i : Fin d, X i) → K) (I : Finse
     (fun _ ↦ funext fun _ ↦ by
       rw [subTensorSlice_apply, Finset.sum_apply, Finset.sum_apply]; simp_rw [subTensorSlice_apply])
     (fun S ⟨a, hS⟩ ↦ ?_) (hasTensorRankLe_tensorRank hd T)
-  have heq : subTensorSlice S I y = (∏ i : ↥Iᶜ, a i.1 (y i)) •
+  have heq : subTensorSlice S I y = (∏ i : ↥Iᶜ, a i.val (y i)) •
       (fun z ↦ ∏ k : Fin I.card, a (I.orderIsoOfFin rfl k) (z k)) := funext fun z ↦ by
     rw [subTensorSlice_apply, hS, Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_prod_compl I,
       mul_comm]
@@ -558,15 +516,17 @@ end FiniteTensorRank
 
 /-- For order `d = 2`, tensor rank equals matrix rank over any field (dependent domains). -/
 theorem tensorRank_two_eq_matrix_rank_pi [Field K] {X : Fin 2 → Type v}
-    [Finite (X 0)] [Fintype (X 1)] (T : (∀ i : Fin 2, X i) → K) :
+    [Finite (X 0)] [Finite (X 1)] (T : (∀ i : Fin 2, X i) → K) :
     tensorRank T =
       (Matrix.of fun (i : X 0) (j : X 1) ↦ T (Fin.cons i (Fin.cons j finZeroElim))).rank := by
   classical
+  have _ : Fintype (X 1) := Fintype.ofFinite (X 1)
   have _ : ∀ i : Fin 2, Finite (X i) :=
-    Fin.cases ‹Finite (X 0)› (Fin.cases (Finite.of_fintype (X 1)) finZeroElim)
+    Fin.cases ‹Finite (X 0)› (Fin.cases ‹Finite (X 1)› finZeroElim)
   set M : Matrix (X 0) (X 1) K := Matrix.of fun i j ↦ T (Fin.cons i (Fin.cons j finZeroElim))
   apply le_antisymm
-  · let b := Module.finBasis K (LinearMap.range M.mulVecLin)
+  · rw [← Matrix.finrank_range_mulVecLin M]
+    let b := Module.finBasis K (LinearMap.range M.mulVecLin)
     have hcol (j : X 1) : M.col j ∈ LinearMap.range M.mulVecLin :=
       ⟨Pi.single j 1, funext fun i ↦ by simp [Matrix.mulVec, dotProduct, Pi.single_apply]⟩
     refine Nat.sInf_le ⟨fun t x ↦ (b t : X 0 → K) (x 0) * b.repr ⟨M.col (x 1), hcol (x 1)⟩ t,
@@ -589,11 +549,11 @@ theorem tensorRank_two_eq_matrix_rank_pi [Field K] {X : Fin 2 → Type v}
         rw [ha t, Fin.prod_univ_two]; simp [Matrix.vecMulVec_apply]
     rw [hMsum]
     exact (rank_sum_le_of_subadd (fun N : Matrix (X 0) (X 1) K ↦ N.rank)
-      (Matrix.rank_zero (m := X 0) (n := X 1) (R := K)) matrix_rank_add_le Finset.univ _).trans <|
+      (Matrix.rank_zero (m := X 0) (n := X 1) (R := K)) Matrix.rank_add_le Finset.univ _).trans <|
       (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
 
 /-- Order-`2` tensor rank on `(Fin 2 → α) → K` equals `Matrix.rank (fun i j ↦ T ![i, j])`. -/
-theorem tensorRank_two_eq_matrix_rank [Field K] {α : Type v} [Fintype α]
+theorem tensorRank_two_eq_matrix_rank [Field K] {α : Type v} [Finite α]
     (T : (Fin 2 → α) → K) : tensorRank T = Matrix.rank (fun i j ↦ T ![i, j]) :=
   tensorRank_two_eq_matrix_rank_pi T
 end TensorRankAPI
@@ -674,14 +634,14 @@ end FinitePartitionRank
 
 /-- For order `d = 2`, `Function.partitionRank` equals matrix rank over any field. -/
 theorem partitionRank_two_eq_matrix_rank_pi [Field K] {X : Fin 2 → Type v}
-    [Finite (X 0)] [Fintype (X 1)] (T : (∀ i : Fin 2, X i) → K) :
+    [Finite (X 0)] [Finite (X 1)] (T : (∀ i : Fin 2, X i) → K) :
     Function.partitionRank T =
       (Matrix.of fun (i : X 0) (j : X 1) ↦ T (Fin.cons i (Fin.cons j finZeroElim))).rank := by
   rw [partitionRank_two_eq_tensorRank, tensorRank_two_eq_matrix_rank_pi]
 
 /-- Order-`2` `Function.partitionRank` on `(Fin 2 → α) → K` equals
 `Matrix.rank (fun i j ↦ T ![i, j])`. -/
-theorem partitionRank_two_eq_matrix_rank [Field K] {α : Type v} [Fintype α]
+theorem partitionRank_two_eq_matrix_rank [Field K] {α : Type v} [Finite α]
     (T : (Fin 2 → α) → K) : Function.partitionRank T = Matrix.rank (fun i j ↦ T ![i, j]) := by
   rw [partitionRank_two_eq_tensorRank, tensorRank_two_eq_matrix_rank]
 end PartitionRankAPI
@@ -736,24 +696,24 @@ theorem essentialPartitionRank_le_iff {T : (Fin d → α) → K} {k : ℕ} :
 /-- *Disjoint partition rank*: supremum of partition ranks on pairwise disjoint finite subsets. -/
 noncomputable def disjointPartitionRank (T : (Fin d → α) → K) : ℕ :=
   sSup {k | ∃ X : Fin d → Finset α, Pairwise (Disjoint on X) ∧
-    Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) = k}
+    Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) = k}
 
 theorem disjointPartitionRank_def (T : (Fin d → α) → K) :
     disjointPartitionRank T =
       sSup {k | ∃ X : Fin d → Finset α, Pairwise (Disjoint on X) ∧
-        Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) = k} := by
+        Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) = k} := by
   unfold disjointPartitionRank; rfl
 
 private lemma disjoint_set_nonempty (T : (Fin d → α) → K) :
     {k | ∃ X : Fin d → Finset α, Pairwise (Disjoint on X) ∧
-      Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) = k}.Nonempty :=
+      Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) = k}.Nonempty :=
   ⟨_, fun _ ↦ ∅, fun _ _ _ ↦ disjoint_empty_left _, rfl⟩
 
 private lemma disjoint_set_bddAbove [Finite α] (T : (Fin d → α) → K) :
     BddAbove {k | ∃ X : Fin d → Finset α, Pairwise (Disjoint on X) ∧
-      Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) = k} :=
+      Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) = k} :=
   ⟨Function.partitionRank T, fun _ ⟨X, _, hEq⟩ ↦
-    hEq ▸ Function.partitionRank_comp_le T (fun i (u : ↥(X i)) ↦ u.1)⟩
+    hEq ▸ Function.partitionRank_comp_le T (fun i (u : ↥(X i)) ↦ u.val)⟩
 
 /-- Disjoint partition rank is bounded above by essential partition rank. -/
 theorem disjointPartitionRank_le_essentialPartitionRank [Finite α] (T : (Fin d → α) → K) :
@@ -761,21 +721,21 @@ theorem disjointPartitionRank_le_essentialPartitionRank [Finite α] (T : (Fin d 
   obtain ⟨V, hV, hEq⟩ := Nat.sInf_mem (essential_set_nonempty T)
   rw [← essentialPartitionRank_def] at hEq; rw [disjointPartitionRank_def]
   refine csSup_le (disjoint_set_nonempty T) fun _ ⟨X, hdisj, hX⟩ ↦ ?_
-  have hrestr : (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) =
-      (fun x : ∀ i, X i ↦ (T + V) (fun i ↦ (x i).1)) := funext fun x ↦ by
-    have hinj : Function.Injective (fun i ↦ (x i).1) := fun i j hij ↦ by
-      by_contra hneij; have hij' : (x i).1 = (x j).1 := hij
-      exact Finset.disjoint_left.mp (hdisj hneij) (x i).2 (hij' ▸ (x j).2)
+  have hrestr : (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) =
+      (fun x : ∀ i, X i ↦ (T + V) (fun i ↦ (x i).val)) := funext fun x ↦ by
+    have hinj : Function.Injective (fun i ↦ (x i).val) := fun i j hij ↦ by
+      by_contra hneij; have hij' : (x i).val = (x j).val := hij
+      exact Finset.disjoint_left.mp (hdisj hneij) (x i).property (hij' ▸ (x j).property)
     simp [hV _ hinj]
   rw [← hX, hrestr, ← hEq]
-  exact Function.partitionRank_comp_le (T + V) (fun i (u : ↥(X i)) ↦ u.1)
+  exact Function.partitionRank_comp_le (T + V) (fun i (u : ↥(X i)) ↦ u.val)
 
 /-- `k ≤ disjointPartitionRank T` iff some pairwise disjoint `X : Fin d → Finset α` gives
 restriction partition rank at least `k`. -/
 theorem le_disjointPartitionRank_iff [Finite α] {T : (Fin d → α) → K} {k : ℕ} :
     k ≤ disjointPartitionRank T ↔
       ∃ X : Fin d → Finset α, Pairwise (Disjoint on X) ∧
-        k ≤ Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).1)) := by
+        k ≤ Function.partitionRank (fun x : ∀ i, X i ↦ T (fun i ↦ (x i).val)) := by
   have hbdd := disjoint_set_bddAbove T; rw [disjointPartitionRank_def]
   refine ⟨fun hk ↦ ?_, fun ⟨X, hdisj, hle⟩ ↦ hle.trans (le_csSup hbdd ⟨X, hdisj, rfl⟩)⟩
   obtain ⟨X, hdisj, hEq⟩ := Nat.sSup_mem (disjoint_set_nonempty T) hbdd
@@ -785,10 +745,11 @@ end CommSemiringED
 /-- **Matrix Disjoint Rank Theorem**: If every diagonal shift `A + Matrix.diagonal D` of
 `A : Matrix α α K` over a field `K` has rank at least `k`, then there exist disjoint
 `X, Y : Finset α` with `k ≤ 3 * (A.submatrix (↑ : X → α) (↑ : Y → α)).rank`. -/
-theorem matrix_exists_disjoint_submatrix_rank_ge [Field K] [Fintype α] [DecidableEq α]
+theorem matrix_exists_disjoint_submatrix_rank_ge [Field K] [Finite α] [DecidableEq α]
     (A : Matrix α α K) (k : ℕ) (h : ∀ D : α → K, k ≤ (A + Matrix.diagonal D).rank) :
     ∃ X Y : Finset α, Disjoint X Y ∧
       k ≤ 3 * (A.submatrix (Subtype.val : X → α) (Subtype.val : Y → α)).rank := by
+  have _ : Fintype α := Fintype.ofFinite α
   let S : Finset (Finset α × Finset α) := Finset.univ.filter (fun p ↦ Disjoint p.1 p.2)
   obtain ⟨⟨X0, Y0⟩, hmem, hmax⟩ := Finset.exists_max_image S
     (fun p ↦ (A.submatrix (Subtype.val : p.1 → α) (Subtype.val : p.2 → α)).rank)
@@ -796,14 +757,14 @@ theorem matrix_exists_disjoint_submatrix_rank_ge [Field K] [Fintype α] [Decidab
   have hdisj0 : Disjoint X0 Y0 := (Finset.mem_filter.mp hmem).2
   set A0 : Matrix X0 Y0 K := A.submatrix (Subtype.val : X0 → α) (Subtype.val : Y0 → α) with hA0
   set r := A0.rank with hr
-  obtain ⟨f0, g0, _, _, hdet⟩ := exists_submatrix_det_ne_zero A0
+  obtain ⟨f0, g0, hdet⟩ := Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mp (le_refl A0.rank)
   let f : Fin r → α := Subtype.val ∘ f0; let g : Fin r → α := Subtype.val ∘ g0
   let M : Matrix (Fin r) (Fin r) K := A.submatrix f g
   have hM_unit : IsUnit M.det := isUnit_iff_ne_zero.mpr hdet
   let X' : Finset α := Finset.univ.image f; let Y' : Finset α := Finset.univ.image g
   have hdisj' : Disjoint X' Y' := hdisj0.mono
-    (fun _ ha ↦ by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha; exact (f0 i).2)
-    (fun _ ha ↦ by obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp ha; exact (g0 j).2)
+    (fun _ ha ↦ by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha; exact (f0 i).property)
+    (fun _ ha ↦ by obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp ha; exact (g0 j).property)
   let B : Matrix α α K := A.submatrix id g * M⁻¹ * A.submatrix f id
   have hB_rank : B.rank ≤ r := (Matrix.rank_mul_le_left _ _).trans <|
     (Matrix.rank_mul_le_left _ _).trans <|
@@ -870,7 +831,7 @@ theorem matrix_exists_disjoint_submatrix_rank_ge [Field K] [Fintype α] [Decidab
       by_cases ha : a ∈ Y' <;> simp [E2, ha, hE_supp a b _ (Finset.mem_coe.not.mp hnb)]).trans
       (Finset.card_image_le.trans (by simp))
   refine ⟨X0, Y0, hdisj0, ?_⟩; have hk := hdecomp ▸ h D
-  have hsum := (matrix_rank_add_le B _).trans (Nat.add_le_add_left (matrix_rank_add_le E1 E2) _)
+  have hsum := (Matrix.rank_add_le B _).trans (Nat.add_le_add_left (Matrix.rank_add_le E1 E2) _)
   rw [← hA0, ← hr]; omega
 
 /-- For order-`2` tensors over a field, `essentialPartitionRank T ≤ 3 * disjointPartitionRank T`. -/

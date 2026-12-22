@@ -51,6 +51,12 @@ probabilists' Hermite polynomials $\mathrm{He}_n(x)$ as $q \uparrow 1$:
   `QCalculus.symmetricJacksonIntegral_scaledDiscreteQHermiteI_mul`,
   `QCalculus.symmetricJacksonIntegral_pow_even_mul_scaledDiscreteQHermiteIWeight`,
   `QCalculus.tendsto_scaledDiscreteQHermiteI_nhdsLT_one`.
+
+## References
+
+* Sung-Soo Byun, Peter J. Forrester, Jaeseong Oh, *$q$-deformed Gaussian unitary ensemble:
+  spectral moments and genus-type expansions*, arXiv:2404.03400 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

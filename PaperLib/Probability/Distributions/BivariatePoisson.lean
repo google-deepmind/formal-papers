@@ -56,6 +56,9 @@ Kocherlakota and Kocherlakota (1992).
   Reports **25** (1973), 246–256, Section 3.
 * Subrahmaniam Kocherlakota and Kathleen Kocherlakota, *Bivariate Discrete Distributions*,
   Marcel Dekker, New York, 1992.
+* Ricardo Carrizo Vergara, Marc Kéry, Trevor Hefley, *The evolving categories multinomial
+  distribution: introduction with applications to movement ecology and vote transfer*,
+  arXiv:2505.20151 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

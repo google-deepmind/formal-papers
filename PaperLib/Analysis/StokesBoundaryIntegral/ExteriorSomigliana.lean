@@ -33,6 +33,12 @@ domains $\Omega \subset \mathbb{R}^3$:
 * `TauCeti.PDE.IsBoundedCkHolderDomain.somigliana_jump`.
 * `TauCeti.PDE.IsBoundedCkHolderDomain.somigliana_jump_frontier`.
 * `TauCeti.PDE.IsBoundedCkHolderDomain.twoFluidInterface_integral_eq`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

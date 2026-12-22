@@ -122,7 +122,7 @@ theorem HasSimpleSpectrum.exists_diag_basis {n : ℕ} [FiniteDimensional K V]
   have heig : ∀ i : Fin n, A.HasEigenvalue (θ i) := by
     intro i
     rw [hasEigenvalue_iff_isRoot_charpoly]
-    have hmem : θ i ∈ A.charpoly.roots := Multiset.mem_toFinset.mp (e i).2
+    have hmem : θ i ∈ A.charpoly.roots := Multiset.mem_toFinset.mp (e i).property
     exact (mem_roots hmonic.ne_zero).mp hmem
   choose v hv using fun i : Fin n ↦ (heig i).exists_hasEigenvector
   have hli : LinearIndependent K v := eigenvectors_linearIndependent' A θ hθ v hv
@@ -138,7 +138,7 @@ theorem HasSimpleSpectrum.exists_diag_basis {n : ℕ} [FiniteDimensional K V]
     by_cases hij : j = i
     · subst hij; simp
     · have hne : i ≠ j := Ne.symm hij
-      simp [hij, hne]
+      simp [hne]
   refine ⟨b, ?_, ?_⟩
   · rw [hmat]
     exact Matrix.isDiag_diagonal θ
@@ -186,12 +186,12 @@ theorem hasSimpleSpectrum_iff_card_rootSet [FiniteDimensional K V] {A : Module.E
 /-- Positive non-vacuity witness: `diag(0, 1)` on `Fin 2 → ℚ` is multiplicity-free. -/
 theorem exists_hasSimpleSpectrum_fin_two :
     ∃ A : Module.End ℚ (Fin 2 → ℚ), A.HasSimpleSpectrum := by
-  refine ⟨Matrix.toLin' (Matrix.diagonal ![0, 1]), ?_⟩
+  refine ⟨Matrix.mulVecLin (Matrix.diagonal ![0, 1]), ?_⟩
   apply hasSimpleSpectrum_of_isDiag_injective (Pi.basisFun ℚ (Fin 2))
-  · rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+  · rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin]
     exact Matrix.isDiag_diagonal _
   · intro i j hij
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at hij
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin] at hij
     fin_cases i <;> fin_cases j <;> simp at hij ⊢
 
 /-- Negative non-tautology witness: the zero endomorphism on `Fin 2 → ℚ` is not

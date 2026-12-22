@@ -45,6 +45,12 @@ $\mathcal{P}_{n, x}$, and concrete instances for $(n, x) = (3, 3/2)$ and $(n, x)
   `CStarAlgebra.nontrivial_projectionSumAlgebra_four_thirds`: concrete matrix isomorphisms
   $\mathcal{P}_{3, 3/2} \simeq_\ast M_2(\mathbb{C})$ and
   $\mathcal{P}_{4, 4/3} \simeq_\ast M_3(\mathbb{C})$ and their nontriviality corollaries.
+
+## References
+
+* Laura Mančinska, Jitendra Prakash, Christopher Schafhauser, *Constant-sized robust self-tests
+  for states and measurements of unbounded dimension*, arXiv:2103.01729 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -319,7 +325,7 @@ private def restrictProjectionSumFamily {H : Type*} [NormedAddCommGroup H]
     (M : Submodule ℂ H) (hM : ∀ v ξ, ξ ∈ M → P v ξ ∈ M) :
     Fin n → M →L[ℂ] M := fun v ↦
   { toLinearMap := (P v).toLinearMap.restrict (hM v)
-    cont := continuous_induced_rng.mpr ((P v).continuous.comp continuous_subtype_val) }
+    cont := continuous_induced_rng.mpr ((P v).continuous.comp continuous_subtypeVal) }
 
 private lemma isProjectionSumFamily_restrict {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ} {x : ℝ}

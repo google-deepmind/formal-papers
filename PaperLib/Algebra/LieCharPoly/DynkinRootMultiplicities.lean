@@ -39,6 +39,12 @@ polynomial restricted to embedded `𝔰𝔩₂`-triples.
   `TauCeti.DynkinType.pairingMult_E8`:
   exact closed-form pairing multiplicities at `m ∈ {0, 1, 2, 3}` for every Bourbaki simple root of
   each of the nine irreducible Dynkin families.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -186,7 +192,7 @@ private lemma pairingIn_rationalRootSystem_simpleIndex (t : DynkinType) (ht : t.
     (t.rationalRootSystem ht).pairingIn ℤ β (t.simpleIndex ht i) =
       (t.simplyConnectedRootDatum ht).root β i := by
   rw [pairingIn_rationalRootSystem, pairingIn_simplyConnectedRootDatum_eq,
-    ← RootPairing.root_coroot_eq_pairing, toLinearMap_simplyConnectedRootDatum,
+    ← RootPairing.root_coroot_eq_pairing, toLinearMap_simplyConnectedRootDatum_apply_apply,
     coroot_simpleIndex, dotProduct_single, mul_one]
 
 private lemma pairingMult_simpleIndex_eq_card_root (t : DynkinType) (ht : t.Valid)
@@ -293,7 +299,8 @@ private lemma sum_sq_root_simpleIndex_of_isSimplyLaced {t : DynkinType}
       root_simpleIndex] at hr
     dsimp only at hr
     rw [t.cartanMatrix_apply_same k, ← RootPairing.root_coroot_eq_pairing,
-      toLinearMap_simplyConnectedRootDatum, coroot_simpleIndex, dotProduct_single, mul_one] at hr
+      toLinearMap_simplyConnectedRootDatum_apply_apply, coroot_simpleIndex,
+      dotProduct_single, mul_one] at hr
     dsimp [sk]
     linarith
   have hsum : (∑ β : Fin t.numRoots, D.coroot β k * D.root β k) =
@@ -370,8 +377,8 @@ private lemma rank_mul_two_mul_pairingMult_one_add_eight_of_isSimplyLaced {t : D
             (t.simplyConnectedRootDatum ht).root β k) = 2 := by
       have hp : (t.simplyConnectedRootDatum ht).root β ⬝ᵥ
           (t.simplyConnectedRootDatum ht).coroot β = 2 := by
-        rw [← toLinearMap_simplyConnectedRootDatum t ht, RootPairing.root_coroot_eq_pairing,
-          (t.simplyConnectedRootDatum ht).pairing_same]
+        rw [← toLinearMap_simplyConnectedRootDatum_apply_apply t ht,
+          RootPairing.root_coroot_eq_pairing, (t.simplyConnectedRootDatum ht).pairing_same]
       simpa [dotProduct, mul_comm] using hp
     simp [hdot]
     ring

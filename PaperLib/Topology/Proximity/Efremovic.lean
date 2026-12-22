@@ -36,6 +36,11 @@ discrete and normal-space proximity instances, and separation witnesses on $\mat
 - `EfremovicProximity.ofNormalSpace_ne_discrete_real`,
   `EfremovicProximity.primalLocalFun_ofNormalSpace_proper_real`: concrete separation and
   primal-local-function witnesses on $\mathbb{R}$.
+
+## References
+
+* Ahmad Al-Omari, Murad Ozcog, Santanu Acharjee, *Primal-Proximity Spaces*, arXiv:2306.07977
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -225,15 +225,11 @@ lemma over_algebra_main_pair_isInternalEqRel [HasPullbacks C] {E B : C} (p : E �
   have hη_snd : ((T.η.app A.A).left : X₀ ⟶ X₁) ≫ snd₁ = A.A.hom := Over.w (T.η.app A.A)
   have hassoc_left : ((T.μ.app A.A).left : X₂ ⟶ X₁) ≫ A.a.left =
       ((T.map A.a).left : X₂ ⟶ X₁) ≫ A.a.left := congr_arg Over.Hom.left A.assoc
-  have hμ_fst : ((T.μ.app A.A).left : X₂ ⟶ X₁) ≫ fst₁ = fst₂ ≫ fst₁ := by
-    dsimp [T, X₁, X₂, fst₁, fst₂, g, h₁, h₂, Adjunction.toMonad]
-    simp only [Over.pullback_map_left, Over.mapPullbackAdj_counit_app, Over.homMk_left,
-      pullback.lift_fst]
+  have hμ_fst : ((T.μ.app A.A).left : X₂ ⟶ X₁) ≫ fst₁ = fst₂ ≫ fst₁ :=
+    congr_arg Over.Hom.left ((Over.mapPullbackAdj p).counit.naturality g)
   have hμ_snd : ((T.μ.app A.A).left : X₂ ⟶ X₁) ≫ snd₁ = snd₂ := Over.w (T.μ.app A.A)
-  have hmap_fst : ((T.map A.a).left : X₂ ⟶ X₁) ≫ fst₁ = fst₂ ≫ A.a.left := by
-    dsimp [T, X₁, X₂, fst₁, fst₂, g, h₁, h₂, Adjunction.toMonad]
-    simp only [Over.pullback_map_left, Over.mapPullbackAdj_counit_app, Over.homMk_left,
-      Over.map_map_left, pullback.lift_fst]
+  have hmap_fst : ((T.map A.a).left : X₂ ⟶ X₁) ≫ fst₁ = fst₂ ≫ A.a.left :=
+    congr_arg Over.Hom.left ((Over.mapPullbackAdj p).counit.naturality f)
   have hmap_snd : ((T.map A.a).left : X₂ ⟶ X₁) ≫ snd₁ = snd₂ := Over.w (T.map A.a)
   have hσ_cond : (𝟙 X₁ : X₁ ⟶ X₁) ≫ h₂ = (fst₁ ≫ A.A.hom) ≫ p := by
     rw [id_comp, hh₂, assoc, ← hh₁, ← sq₁.w]

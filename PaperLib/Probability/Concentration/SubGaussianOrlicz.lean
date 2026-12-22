@@ -33,6 +33,11 @@ verifying sharpness of the constant $\log 2$ on `TauCeti.Probability.rademacherM
 - `ProbabilityTheory.exists_sharp_subgaussianMGF_rademacher_witness`: sharpness and
   non-vacuity witness on `TauCeti.Probability.rademacherMeasure` showing that no strictly
   smaller constant than `Real.log 2 * σ ^ 2` can hold universally.
+
+## References
+
+* Tianyi Ma, Kabir A. Verchand, Chao Gao, Richard J. Samworth, *Adaptive confidence intervals
+  with missing data*, arXiv:2609.28336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

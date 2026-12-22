@@ -35,6 +35,11 @@ C. Gutiérrez (1995), together with its `@[megatheorem_corollary]` consequences:
   `ODE.markus_yamabe_euclidean_fin_two`, `ODE.markus_yamabe_euclidean_fin_two_zero`,
   `ODE.markus_yamabe_prod_real`
 * `ODE.injective_of_isHurwitzStable_two`, `ODE.eq_iff_of_markus_yamabe_two`
+
+## References
+
+* Cheng Zhao, Lei Guo, *Towards a Theoretical Foundation of PID Control for Uncertain Nonlinear
+  Systems*, arXiv:2010.06864 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

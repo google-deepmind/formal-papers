@@ -209,11 +209,11 @@ theorem exists_finset_closedBall_sphere_cover {n : ℕ}
   let rep : ∀ c ∈ cells, sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
     fun c hc ↦ Classical.choose (Finset.mem_filter.1 hc).2
   let C : Finset (sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :=
-    cells.attach.image fun c ↦ rep c.1 c.2
+    cells.attach.image fun c ↦ rep c.val c.property
   refine ⟨C, ?_, ?_, ?_⟩
   · intro ω hω
     rcases Finset.mem_image.1 hω with ⟨c, _, rfl⟩
-    exact (Classical.choose_spec (Finset.mem_filter.1 c.2).2).1
+    exact (Classical.choose_spec (Finset.mem_filter.1 c.property).2).1
   · intro x hx
     have hcell : gridCell n ρ x ∈ cells := Finset.mem_filter.2 ⟨Finset.mem_univ _, x, hx, rfl⟩
     refine Set.mem_iUnion₂.2 ⟨rep (gridCell n ρ x) hcell,

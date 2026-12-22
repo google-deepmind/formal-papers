@@ -54,6 +54,12 @@ All results hold under the standard Lean axioms.
   `ProbabilityTheory.isGPUESMS_of_lyapunov_zero`.
 * `ProbabilityTheory.gpuesMS_poisson_jump_decay_witness`,
   `ProbabilityTheory.gpuesMS_anisotropic_lyapunov_witness`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -259,7 +265,7 @@ theorem isGPUESMS_multi_of_lyapunov {Ω E κ : Type*} {mΩ : MeasurableSpace Ω}
   have hφ_cont : ContinuousOn φ (Set.Icc (t₀ : ℝ) (t : ℝ)) := by
     intro u hu
     have hu_coe : ((Real.toNNReal u : ℝ≥0) : ℝ) = u :=
-      Real.coe_toNNReal u (le_trans t₀.2 hu.1)
+      Real.coe_toNNReal u (le_trans t₀.val_nonneg hu.1)
     rcases eq_or_lt_of_le hu.1 with hu_eq | ht₀u
     · rw [← hu_eq]
       exact (hasDerivWithinAt_expectation_lyapunov hf_cont hf_lip hf_zero hg_cont hg_lip hg_zero
@@ -276,7 +282,7 @@ theorem isGPUESMS_multi_of_lyapunov {Ω E κ : Type*} {mΩ : MeasurableSpace Ω}
       HasDerivWithinAt ψ (ψ' u) (interior (Set.Icc (t₀ : ℝ) (t : ℝ))) u := by
     intro u hu
     rw [interior_Icc] at hu
-    have hu_nn : 0 ≤ u := le_trans t₀.2 hu.1.le
+    have hu_nn : 0 ≤ u := le_trans t₀.val_nonneg hu.1.le
     have hu_coe : ((Real.toNNReal u : ℝ≥0) : ℝ) = u := Real.coe_toNNReal u hu_nn
     have ht₀u : t₀ < Real.toNNReal u := NNReal.coe_lt_coe.mp (hu_coe.symm ▸ hu.1)
     have hφd := hasDerivAt_expectation_lyapunov hf_cont hf_lip hf_zero hg_cont hg_lip hg_zero hN
@@ -291,7 +297,7 @@ theorem isGPUESMS_multi_of_lyapunov {Ω E κ : Type*} {mΩ : MeasurableSpace Ω}
   have hψ_nonpos : ∀ u ∈ interior (Set.Icc (t₀ : ℝ) (t : ℝ)), ψ' u ≤ 0 := by
     intro u hu
     rw [interior_Icc] at hu
-    have hu_nn : 0 ≤ u := le_trans t₀.2 hu.1.le
+    have hu_nn : 0 ≤ u := le_trans t₀.val_nonneg hu.1.le
     have hu_coe : ((Real.toNNReal u : ℝ≥0) : ℝ) = u := Real.coe_toNNReal u hu_nn
     let unn : ℝ≥0 := Real.toNNReal u
     have hint_gen : Integrable (fun ω ↦ multiPoissonJumpGenerator f g r V u

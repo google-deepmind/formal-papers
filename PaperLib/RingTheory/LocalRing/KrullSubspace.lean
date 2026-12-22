@@ -72,6 +72,11 @@ cofinal ideal-chain submodule vanishing principle:
   `IsLocalRing.exists_cofinal_vanishing_witness_powerSeries_rat`,
   `IsLocalRing.exists_localSubring_not_dominates_and_not_isKrullSubspace_rat`,
   `IsLocalRing.exists_non_cofinal_ideal_chain_nonzero_map_powerSeries_rat`
+
+## References
+
+* Osamu Fujino, *Log canonical inversion of adjunction*, arXiv:2308.03498 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,14 +181,14 @@ theorem dominates_subring_iff_image_eq_inter (R₁ : Subring R₂) [IsLocalRing 
     have ha₂ : (a : R₂) ∈ maximalIdeal R₂ := by
       rw [SetLike.mem_coe, ← hcomap, Ideal.mem_comap] at ha
       exact ha
-    exact ⟨ha₂, a.2⟩
+    exact ⟨ha₂, a.property⟩
   · rintro ⟨hr₂, hr₁⟩
     refine ⟨⟨r, hr₁⟩, ?_, rfl⟩
     rw [SetLike.mem_coe, ← hcomap, Ideal.mem_comap]
     exact hr₂
   · rw [Ideal.mem_comap]
     refine ⟨fun ha₂ ↦ ?_, fun ha₁ ↦ ?_⟩
-    · have hmem : (a : R₂) ∈ (maximalIdeal R₂ : Set R₂) ∩ (R₁ : Set R₂) := ⟨ha₂, a.2⟩
+    · have hmem : (a : R₂) ∈ (maximalIdeal R₂ : Set R₂) ∩ (R₁ : Set R₂) := ⟨ha₂, a.property⟩
       rw [← hset] at hmem
       obtain ⟨a', ha', ha'r⟩ := hmem
       exact Subtype.ext ha'r ▸ ha'
@@ -439,7 +444,7 @@ theorem isKrullSubspace_subring_iff_inter_subset (R₁ : Subring R₂) [IsLocalR
     exact ⟨⟨x, hx.1⟩, hle hy, rfl⟩
   · have hx : (y : R₂) ∈ (R₁ : Set R₂) ∩ ((maximalIdeal R₂ ^ n : Ideal R₂) : Set R₂) := by
       rw [Ideal.mem_comap, Algebra.algebraMap_ofSubring] at hy
-      exact ⟨y.2, hy⟩
+      exact ⟨y.property, hy⟩
     obtain ⟨y', hy', hy'eq⟩ := hsub hx
     exact Subtype.ext hy'eq ▸ hy'
 
@@ -539,38 +544,38 @@ theorem exists_le_maximalIdeal_pow_of_iInf_eq_bot {R : Type*} [CommRing R] [IsLo
         hN (k + j) (seq (j + 1)) ((hN_le_seq j).trans (hseq_mono (Nat.le_succ j)))]
     have hy_sup : (y : R) ∈ I (seq (j + 1)) ⊔ maximalIdeal R ^ (k + j) := by
       rw [← hsup]
-      exact Ideal.mem_sup_left y.2
+      exact Ideal.mem_sup_left y.property
     obtain ⟨y', hy', z, hz, hadd⟩ := Submodule.mem_sup.mp hy_sup
     refine ⟨⟨y', hy'⟩, ?_⟩
     have hsub : (y : R) - y' = z := by rw [← hadd, add_sub_cancel_left]
     rwa [hsub]
   choose next hnext using hstep
-  obtain ⟨x₀, hx₀I, hx₀m⟩ := IsConcreteLE.not_le_iff_exists.mp (hnot (seq 0))
+  obtain ⟨x₀, hx₀I, hx₀m⟩ := not_le_iff_exists_mem_notMem.mp (hnot (seq 0))
   let x : ∀ j : ℕ, I (seq j) := fun j ↦ Nat.rec (motive := fun j ↦ I (seq j)) ⟨x₀, hx₀I⟩ next j
-  have hx_step : ∀ j, (x j).1 - (x (j + 1)).1 ∈ maximalIdeal R ^ (k + j) :=
+  have hx_step : ∀ j, (x j).val - (x (j + 1)).val ∈ maximalIdeal R ^ (k + j) :=
     fun j ↦ hnext j (x j)
-  have hx_cauchy : ∀ {j n}, j ≤ n → (x j).1 - (x n).1 ∈ maximalIdeal R ^ (k + j) := by
+  have hx_cauchy : ∀ {j n}, j ≤ n → (x j).val - (x n).val ∈ maximalIdeal R ^ (k + j) := by
     intro j n hjn
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hjn
     induction d with
     | zero => simp
     | succ d ih =>
-      have hsplit : (x j).1 - (x (j + (d + 1))).1 =
-          ((x j).1 - (x (j + d)).1) + ((x (j + d)).1 - (x (j + d + 1)).1) := by
+      have hsplit : (x j).val - (x (j + (d + 1))).val =
+          ((x j).val - (x (j + d)).val) + ((x (j + d)).val - (x (j + d + 1)).val) := by
         rw [← Nat.add_assoc]; ring
       rw [hsplit]
       refine Ideal.add_mem _ (ih (Nat.le_add_right j d)) ?_
       exact Ideal.pow_le_pow_right (by omega) (hx_step (j + d))
   have hcauchy : ∀ {m n}, m ≤ n →
-      (x m).1 ≡ (x n).1 [SMOD (maximalIdeal R ^ m • ⊤ : Submodule R R)] := by
+      (x m).val ≡ (x n).val [SMOD (maximalIdeal R ^ m • ⊤ : Submodule R R)] := by
     intro m n hmn
     rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
     exact Ideal.pow_le_pow_right (Nat.le_add_left m k) (hx_cauchy hmn)
   obtain ⟨L, hL⟩ := IsPrecomplete.prec (I := maximalIdeal R) (M := R) inferInstance hcauchy
-  have hL_diff : ∀ j, (x j).1 - L ∈ maximalIdeal R ^ (k + j) := by
+  have hL_diff : ∀ j, (x j).val - L ∈ maximalIdeal R ^ (k + j) := by
     intro j
-    have hsplit : (x j).1 - L =
-        ((x j).1 - (x (k + j)).1) + ((x (k + j)).1 - L) := by ring
+    have hsplit : (x j).val - L =
+        ((x j).val - (x (k + j)).val) + ((x (k + j)).val - L) := by ring
     rw [hsplit]
     refine Ideal.add_mem _ (hx_cauchy (Nat.le_add_left j k)) ?_
     simpa [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] using hL (k + j)
@@ -579,13 +584,13 @@ theorem exists_le_maximalIdeal_pow_of_iInf_eq_bot {R : Type*} [CommRing R] [IsLo
     rw [← iInf_sup_maximalIdeal_pow_eq (I (seq r))]
     refine Ideal.mem_iInf.mpr fun s ↦ ?_
     let j := max r s
-    have hxj : (x j).1 ∈ I (seq r) := hanti (hseq_mono (le_max_left r s)) (x j).2
-    have hdiff : L - (x j).1 ∈ maximalIdeal R ^ s := by
-      have hneg : -((x j).1 - L) ∈ maximalIdeal R ^ (k + j) :=
+    have hxj : (x j).val ∈ I (seq r) := hanti (hseq_mono (le_max_left r s)) (x j).property
+    have hdiff : L - (x j).val ∈ maximalIdeal R ^ s := by
+      have hneg : -((x j).val - L) ∈ maximalIdeal R ^ (k + j) :=
         Submodule.neg_mem _ (hL_diff j)
       rw [neg_sub] at hneg
       exact Ideal.pow_le_pow_right ((le_max_right r s).trans (Nat.le_add_left j k)) hneg
-    have hL_eq : L = (x j).1 + (L - (x j).1) := by ring
+    have hL_eq : L = (x j).val + (L - (x j).val) := by ring
     rw [hL_eq]
     exact Submodule.add_mem_sup hxj hdiff
   have hL_zero : L = 0 := by
@@ -886,7 +891,7 @@ theorem exists_localSubring_not_dominates_and_not_isKrullSubspace_rat :
     have h2_mem_P : e 2 ∈ P := Ideal.mem_map_of_mem e.toRingHom (Ideal.subset_span rfl)
     have h2_mem_c : e 2 ∈ A.center (LocalSubring.le_ofPrime S P) := by
       rwa [LocalSubring.center_ofPrime]
-    have h2_mem_mA : (⟨(e 2 : ℚ), LocalSubring.le_ofPrime S P (e 2).2⟩ : A.toSubring) ∈
+    have h2_mem_mA : (⟨(e 2 : ℚ), LocalSubring.le_ofPrime S P (e 2).property⟩ : A.toSubring) ∈
         maximalIdeal A.toSubring := h2_mem_c
     have h2_mem_mQ : ((e 2 : S) : ℚ) ∈ maximalIdeal ℚ := by
       have hcomap := (dominates_subring_iff A.toSubring).mp hdom

@@ -11,13 +11,18 @@ public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
-import PaperLib.RingTheory.Regular.QuasiRegular.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Submodule.Independent
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.Ideal.AssociatedGraded
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Noetherian
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
@@ -59,6 +64,11 @@ of the Veronese square `idealOfVars (Fin n) k ^ 2`, together with rational witne
   `MvPolynomial.hilbertCoeff_idealOfVars_sq_fin_four_rat`,
   `MvPolynomial.nontrivial_quotient_span_X_zero_fin_two_rat`,
   `MvPolynomial.not_isArtinianRing_quotient_span_X_zero_fin_two_rat`: rational witnesses.
+
+## References
+
+* Ralf Froberg, *Hilbert coefficients of quadratic algebras*, arXiv:2311.02860 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -89,10 +99,10 @@ private noncomputable def quotientIdealOfVarsPowEquiv {k : Type*} [CommRing k] {
       (restrictTotalDegree (Fin n) k (s - 1)).subtype) ⟨fun x y hxy ↦ Subtype.ext ?_, fun z ↦ ?_⟩
   · have hmem : (x : MvPolynomial (Fin n) k) - y ∈ idealOfVars (Fin n) k ^ s := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]; exact hxy
-    ext d; rw [← sub_eq_zero, ← coeff_sub]
+    ext d; rw [← sub_eq_zero, ← sub_apply, ← AddMonoidAlgebra.coeff_sub]
     by_cases hd : d.degree < s
     · exact (mem_pow_idealOfVars_iff' s _).mp hmem d hd
-    · exact coeff_eq_zero_of_mem_restrictTotalDegree (sub_mem x.2 y.2) (by omega)
+    · exact coeff_eq_zero_of_mem_restrictTotalDegree (sub_mem x.property y.property) (by omega)
   · obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
     let pLow := ∑ d ∈ p.support with d.degree ≤ s - 1, monomial d (p.coeff d)
     let pHigh := ∑ d ∈ p.support with ¬ d.degree ≤ s - 1, monomial d (p.coeff d)
@@ -468,7 +478,7 @@ private lemma exists_polynomial_hilbertSeries_gradedModule_zero {k M : Type*} [F
     have hle : u ≤ suppU.sup id := Finset.le_sup (f := id) (Finset.mem_biUnion.mpr ⟨s, hs, hu⟩)
     exact Submodule.mem_iSup_of_mem u
       (Submodule.mem_iSup_of_mem (Finset.mem_range.mpr (by omega))
-        (DirectSum.decompose 𝓜 s u).2)
+        (DirectSum.decompose 𝓜 s u).property)
   have hvan : ∀ u ≥ B, 𝓜 u = ⊥ := fun u hu ↦ by
     have hdisj : Disjoint (𝓜 u) Wk := hInt.submodule_iSupIndep.disjoint_biSup
       (by simp only [Finset.mem_coe, Finset.mem_range]; omega)
@@ -539,7 +549,7 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
       induction x using DirectSum.Decomposition.inductionOn 𝓜 with
       | zero => simp
       | @homogeneous u y =>
-        exact DirectSum.decompose_of_mem_ne 𝓜 (hf_shift u y y.2) (Nat.succ_ne_zero u)
+        exact DirectSum.decompose_of_mem_ne 𝓜 (hf_shift u y y.property) (Nat.succ_ne_zero u)
       | add x y hx hy =>
         rw [map_add, DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add, hx, hy,
           add_zero]
@@ -553,7 +563,7 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
       TauCeti.DirectSum.isInternal_comap 𝓜 𝓚 (K.restrictScalars k).subtype Subtype.val_injective
         (fun _ _ ↦ Iff.rfl) fun u z ↦ ⟨⟨_, by
           change f (DirectSum.decompose 𝓜 (z : M) u : M) = 0
-          rw [hf_decomp u (z : M), LinearMap.mem_ker.mp z.2, DirectSum.decompose_zero,
+          rw [hf_decomp u (z : M), LinearMap.mem_ker.mp z.property, DirectSum.decompose_zero,
             DirectSum.zero_apply, Submodule.coe_zero]⟩, rfl⟩
     have hQ_indep : iSupIndep 𝓠 := by
       refine hInt.submodule_iSupIndep.map_of_ker_inf_iSup_le qk fun m hm ↦ ?_
@@ -561,7 +571,7 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
       obtain ⟨w, rfl⟩ := (hmIm : m ∈ Im)
       rw [← DirectSum.sum_support_decompose 𝓜 (f w)]
       refine Submodule.sum_mem _ fun v _ ↦ Submodule.mem_iSup_of_mem v ⟨?_,
-        (DirectSum.decompose 𝓜 (f w) v).2⟩
+        (DirectSum.decompose 𝓜 (f w) v).property⟩
       change Submodule.Quotient.mk (p := Im) (DirectSum.decompose 𝓜 (f w) v : M) = 0
       rw [Submodule.Quotient.mk_eq_zero]
       cases v with
@@ -580,7 +590,7 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
     have _ : IsNoetherian R₁ M := isNoetherian_of_isNoetherianRing_of_finite R₁ M
     have _ : Module.Finite R₁ Q := Module.Finite.of_surjective Im.mkQ (Submodule.mkQ_surjective _)
     have hK_fg0 : @Module.Finite R₀ K _ _ instModK :=
-      moduleFinite_compHom_of_X_last_ann fun z ↦ Subtype.ext (LinearMap.mem_ker.mp z.2)
+      moduleFinite_compHom_of_X_last_ann fun z ↦ Subtype.ext (LinearMap.mem_ker.mp z.property)
     have hQ_fg0 : @Module.Finite R₀ Q _ _ instModQ :=
       moduleFinite_compHom_of_X_last_ann fun z ↦ by
         obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective Im z
@@ -591,14 +601,14 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
         (((mem_homogeneousSubmodule _ _).mp hp).rename_isHomogeneous)
     have hK_smul : ∀ d u : ℕ, ∀ p ∈ homogeneousSubmodule (Fin r) k d,
         ∀ z ∈ 𝓚 u, @SMul.smul R₀ K instModK.toSMul p z ∈ 𝓚 (d + u) :=
-      fun d u p hp z hz ↦ hSmul d u (φ p) (hφ_hom hp) z.1 hz
+      fun d u p hp z hz ↦ hSmul d u (φ p) (hφ_hom hp) z.val hz
     have hQ_smul : ∀ d u : ℕ, ∀ p ∈ homogeneousSubmodule (Fin r) k d,
         ∀ z ∈ 𝓠 u, @SMul.smul R₀ Q instModQ.toSMul p z ∈ 𝓠 (d + u) := by
       rintro d u p hp _ ⟨m, hm, rfl⟩
       exact ⟨φ p • m, hSmul d u (φ p) (hφ_hom hp) m hm, rfl⟩
     have hK_fin : ∀ u : ℕ, FiniteDimensional k (𝓚 u) := fun u ↦ by
       let emb : 𝓚 u →ₗ[k] 𝓜 u :=
-        ((K.restrictScalars k).subtype.comp (𝓚 u).subtype).codRestrict (𝓜 u) fun z ↦ z.2
+        ((K.restrictScalars k).subtype.comp (𝓚 u).subtype).codRestrict (𝓜 u) fun z ↦ z.property
       refine FiniteDimensional.of_injective emb fun a b hab ↦ ?_
       have hval : (emb a : M) = (emb b : M) := congrArg Subtype.val hab
       exact Subtype.ext (Subtype.ext hval)
@@ -609,20 +619,22 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
     obtain ⟨PQ, hPQ⟩ := @exists_polynomial_hilbertSeries_gradedModule k _ r Q _ _ instModQ
       instTowerQ 𝓠 hQ_int hQ_smul hQ_fg0 hQ_fin
     let μ : ∀ u : ℕ, 𝓜 u →ₗ[k] 𝓜 (u + 1) := fun u ↦
-      (f.restrictScalars k |>.comp (𝓜 u).subtype).codRestrict (𝓜 (u + 1)) fun y ↦ hf_shift u y.1 y.2
+      (f.restrictScalars k |>.comp (𝓜 u).subtype).codRestrict (𝓜 (u +
+          1)) fun y ↦ hf_shift u y.val y.property
     have hfin_ker : ∀ u : ℕ, Module.finrank k (𝓚 u) = Module.finrank k (LinearMap.ker (μ u)) :=
       fun u ↦ LinearEquiv.finrank_eq
-        { toFun := fun z ↦ ⟨⟨z.1.1, z.2⟩, Subtype.ext z.1.2⟩
-          invFun := fun y ↦ ⟨⟨y.1.1, congrArg Subtype.val y.2⟩, y.1.2⟩
+        { toFun := fun z ↦ ⟨⟨z.val.val, z.property⟩, Subtype.ext z.val.property⟩
+          invFun := fun y ↦ ⟨⟨y.val.val, congrArg Subtype.val y.property⟩, y.val.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hfin_Q0 : Module.finrank k (𝓠 0) = Module.finrank k (𝓜 0) := by
       let g0 : 𝓜 0 →ₗ[k] Q := qk.comp (𝓜 0).subtype
       have hg0_inj : Function.Injective g0 := fun a b hab ↦ Subtype.ext <| by
         obtain ⟨w, hw⟩ := (Submodule.Quotient.mk_eq_zero Im).mp (sub_eq_zero.mpr hab)
-        have hw' : f w = a.1 - b.1 := hw
+        have hw' : f w = a.val - b.val := hw
         exact sub_eq_zero.mp <| by
-          rw [← DirectSum.decompose_of_mem_same 𝓜 (sub_mem a.2 b.2), ← hw', hf_decomp_zero w]
+          rw [← DirectSum.decompose_of_mem_same 𝓜
+              (sub_mem a.property b.property), ← hw', hf_decomp_zero w]
       have hrng0 : LinearMap.range g0 = 𝓠 0 := by ext z; simp [g0, 𝓠]
       exact ((LinearEquiv.ofInjective g0 hg0_inj).trans
         (LinearEquiv.ofEq _ _ hrng0)).finrank_eq.symm
@@ -633,12 +645,12 @@ private lemma exists_polynomial_hilbertSeries_gradedModule {k : Type*} [Field k]
       have hrange_g : LinearMap.range g = 𝓠 (u + 1) := by ext z; simp [g, 𝓠]
       have hker_g : LinearMap.ker g = LinearMap.range (μ u) := by
         ext y; rw [LinearMap.mem_ker, LinearMap.mem_range]
-        change Submodule.Quotient.mk (p := Im) y.1 = 0 ↔ ∃ x : 𝓜 u, μ u x = y
+        change Submodule.Quotient.mk (p := Im) y.val = 0 ↔ ∃ x : 𝓜 u, μ u x = y
         rw [Submodule.Quotient.mk_eq_zero]
         exact ⟨fun ⟨w, hw⟩ ↦ ⟨DirectSum.decompose 𝓜 w u, Subtype.ext <| by
-            change f (DirectSum.decompose 𝓜 w u : M) = y.1
-            rw [hf_decomp u w, hw, DirectSum.decompose_of_mem_same 𝓜 y.2]⟩,
-          fun ⟨x, hx⟩ ↦ ⟨x.1, congrArg Subtype.val hx⟩⟩
+            change f (DirectSum.decompose 𝓜 w u : M) = y.val
+            rw [hf_decomp u w, hw, DirectSum.decompose_of_mem_same 𝓜 y.property]⟩,
+          fun ⟨x, hx⟩ ↦ ⟨x.val, congrArg Subtype.val hx⟩⟩
       have e1 := (LinearMap.quotKerEquivRange g).trans (LinearEquiv.ofEq _ _ hrange_g)
       rw [← e1.finrank_eq, (Submodule.quotEquivOfEq _ _ hker_g).finrank_eq]
     have hstep_series :
@@ -679,8 +691,15 @@ private lemma exists_polynomial_hilbertSeries_associatedGraded {k : Type*} [Fiel
   let R := MvPolynomial (Fin n) k
   obtain ⟨S, hS⟩ := (IsNoetherian.noetherian I : I.FG)
   let rs : List R := S.toList
-  have hrs : Ideal.ofList rs = I := by
-    rw [Ideal.ofList, show {x : R | x ∈ rs} = (S : Set R) by ext x; simp [rs]]; exact hS
+  let r := rs.length
+  let a : Fin r → R := fun i ↦ rs.get i
+  have ha_mem : ∀ i : Fin r, a i ∈ I := fun i ↦
+    hS ▸ Ideal.subset_span (Finset.mem_toList.mp (List.get_mem rs i))
+  have ha_span : I ≤ Ideal.span (Set.range a) := by
+    rw [← hS]
+    refine Ideal.span_mono fun x hx ↦ ?_
+    obtain ⟨i, hi⟩ := List.mem_iff_get.mp (Finset.mem_toList.mpr hx)
+    exact ⟨i, hi⟩
   have hFinPow : ∀ s : ℕ, FiniteDimensional k (R ⧸ I ^ s) := fun s ↦ by
     have := isArtinianRing_quotient_pow hI s
     exact finiteDimensional_quotient_of_isArtinianRing (isHomogeneous_pow_of_isHomogeneous hI s)
@@ -694,47 +713,42 @@ private lemma exists_polynomial_hilbertSeries_associatedGraded {k : Type*} [Fiel
       change FiniteDimensional k (R ⧸ (I.adicFiltration R).N (u + 1))
       rw [I.adicFiltration_ring_N (u + 1)]; exact hFinPow (u + 1)
     exact FiniteDimensional.of_injective _ hinj
-  let J := Ideal.ofList rs
-  have hFinJ0 : FiniteDimensional k (R ⧸ J) := by
-    rw [show J = I from hrs, ← pow_one I]; exact hFinPow 1
-  have hFinPieceJ : ∀ u : ℕ, FiniteDimensional k (J.GradedPiece u) := by
-    rw [show J = I from hrs]; exact hFinPieceI
-  let r := rs.length; let G := J.AssociatedGraded
-  let A := (J.adicFiltration R).AssociatedGraded
-  let eAG : A ≃ₗ[R] G := J.adicFiltrationAssociatedGradedEquiv
+  have hFinI0 : FiniteDimensional k (R ⧸ I) := finiteDimensional_quotient_of_isArtinianRing hI
+  let G := I.AssociatedGraded
+  let A := (I.adicFiltration R).AssociatedGraded
+  let eAG : A ≃ₗ[R] G := I.adicFiltrationAssociatedGradedEquiv
+  let φAG := Ideal.AssociatedGraded.mvPolynomialHom I ha_mem
   let ψ : MvPolynomial (Fin r) k →+* G :=
-    (Ideal.AssociatedGraded.mvPolynomialEval rs).toRingHom.comp
-      (MvPolynomial.map (algebraMap k (R ⧸ J)))
+    φAG.toRingHom.comp (MvPolynomial.map (algebraMap k (R ⧸ I)))
   have heAG_smul : ∀ (c : k) (x : A), eAG (c • x) = ψ (C c) * eAG x := fun c x ↦ by
-    have hCc : ψ (C c) = Ideal.AssociatedGraded.mk J 0 ⟨algebraMap k R c, J.mem_pow_zero _⟩ := by
-      change Ideal.AssociatedGraded.mvPolynomialEval rs
-        (MvPolynomial.map (algebraMap k (R ⧸ J)) (C c)) = _
-      rw [map_C, Ideal.AssociatedGraded.mvPolynomialEval_def, aeval_C,
-        show algebraMap k (R ⧸ J) c = Ideal.Quotient.mk J (algebraMap k R c) from rfl,
+    have hCc : ψ (C c) = Ideal.AssociatedGraded.mk I 0 ⟨algebraMap k R c, I.mem_pow_zero _⟩ := by
+      change φAG (MvPolynomial.map (algebraMap k (R ⧸ I)) (C c)) = _
+      rw [map_C, ← algebraMap_eq, AlgHom.commutes,
+        show algebraMap k (R ⧸ I) c = Ideal.Quotient.mk I (algebraMap k R c) from rfl,
         Ideal.AssociatedGraded.algebraMap_quotient_mk,
-        ← Ideal.AssociatedGraded.mk_zero ⟨algebraMap k R c, J.mem_pow_zero _⟩]
+        ← Ideal.AssociatedGraded.mk_zero ⟨algebraMap k R c, I.mem_pow_zero _⟩]
     rw [hCc]
     induction x using DirectSum.induction_on with
     | zero => simp
     | of u z =>
-      have h1 : c • DirectSum.of (J.adicFiltration R).GradedPiece u z =
-          DirectSum.of (J.adicFiltration R).GradedPiece u (c • z) := by
+      have h1 : c • DirectSum.of (I.adicFiltration R).GradedPiece u z =
+          DirectSum.of (I.adicFiltration R).GradedPiece u (c • z) := by
         rw [← DirectSum.lof_eq_of k, ← map_smul, DirectSum.lof_eq_of]
-      have he_of : ∀ (v : ℕ) (w : (J.adicFiltration R).GradedPiece v),
+      have he_of : ∀ (v : ℕ) (w : (I.adicFiltration R).GradedPiece v),
           eAG (DirectSum.of _ v w) =
-            DirectSum.of J.GradedPiece v (J.adicFiltrationGradedPieceEquiv v w) := fun v w ↦ by
-        rw [← DirectSum.lof_eq_of R, J.adicFiltrationAssociatedGradedEquiv_lof, DirectSum.lof_eq_of]
+            DirectSum.of I.GradedPiece v (I.adicFiltrationGradedPieceEquiv v w) := fun v w ↦ by
+        rw [← DirectSum.lof_eq_of R, I.adicFiltrationAssociatedGradedEquiv_lof, DirectSum.lof_eq_of]
       rw [h1, he_of, he_of]
-      have hlin : J.adicFiltrationGradedPieceEquiv u (c • z) =
-          c • J.adicFiltrationGradedPieceEquiv u z :=
-        ((J.adicFiltrationGradedPieceEquiv u).restrictScalars k).map_smul c z
+      have hlin : I.adicFiltrationGradedPieceEquiv u (c • z) =
+          c • I.adicFiltrationGradedPieceEquiv u z :=
+        ((I.adicFiltrationGradedPieceEquiv u).restrictScalars k).map_smul c z
       rw [hlin]
-      induction hk : J.adicFiltrationGradedPieceEquiv u z using
+      induction hk : I.adicFiltrationGradedPieceEquiv u z using
           Submodule.Quotient.induction_on with | _ x =>
       conv_rhs =>
         rw [← Ideal.AssociatedGraded.mk_apply, Ideal.AssociatedGraded.mk_mul_mk,
           Ideal.AssociatedGraded.mk_congr (Nat.zero_add u), Ideal.AssociatedGraded.mk_apply]
-      refine congrArg (DirectSum.of J.GradedPiece u) ?_
+      refine congrArg (DirectSum.of I.GradedPiece u) ?_
       rw [← Submodule.Quotient.mk_smul]
       exact congrArg Submodule.Quotient.mk (Subtype.ext (Algebra.smul_def c (x : R)))
     | add _ _ hx₁ hx₂ => rw [smul_add, map_add, map_add, mul_add, hx₁, hx₂]
@@ -757,79 +771,77 @@ private lemma exists_polynomial_hilbertSeries_associatedGraded {k : Type*} [Fiel
       change eAG (eAG.symm (ψ (c • p) * eAG x)) = eAG (c • eAG.symm (ψ p * eAG x))
       rw [eAG.apply_symm_apply, heAG_smul, eAG.apply_symm_apply, smul_eq_C_mul, map_mul,
         mul_assoc]⟩
-  let 𝓜 : ℕ → Submodule k A := DirectSum.summand k (J.adicFiltration R).GradedPiece
+  let 𝓜 : ℕ → Submodule k A := DirectSum.summand k (I.adicFiltration R).GradedPiece
   have hSmul : ∀ d u : ℕ, ∀ p ∈ homogeneousSubmodule (Fin r) k d,
       ∀ z ∈ 𝓜 u, @SMul.smul (MvPolynomial (Fin r) k) A instModA.toSMul p z ∈ 𝓜 (d + u) :=
     fun d u p hp z hz ↦ by
-      obtain ⟨y₁, hy₁⟩ := Ideal.AssociatedGraded.mvPolynomialEval_mem_of_isHomogeneous
-        (((mem_homogeneousSubmodule d p).mp hp).map (algebraMap k (R ⧸ J)))
+      have hψp : ψ p = DirectSum.of I.GradedPiece d (ψ p d) :=
+        Ideal.AssociatedGraded.mvPolynomialHom_of_isHomogeneous ha_mem
+          (((mem_homogeneousSubmodule d p).mp hp).map (algebraMap k (R ⧸ I)))
       obtain ⟨w, rfl⟩ := DirectSum.mem_summand.mp hz
       change eAG.symm (ψ p * eAG (DirectSum.of _ u w)) ∈ 𝓜 (d + u)
-      have hψp : ψ p = DirectSum.of J.GradedPiece d y₁ := hy₁
       have hew : eAG (DirectSum.of _ u w) =
-          DirectSum.of J.GradedPiece u (J.adicFiltrationGradedPieceEquiv u w) := by
-        rw [← DirectSum.lof_eq_of R, J.adicFiltrationAssociatedGradedEquiv_lof, DirectSum.lof_eq_of]
+          DirectSum.of I.GradedPiece u (I.adicFiltrationGradedPieceEquiv u w) := by
+        rw [← DirectSum.lof_eq_of R, I.adicFiltrationAssociatedGradedEquiv_lof, DirectSum.lof_eq_of]
       rw [hψp, hew, DirectSum.of_mul_of, ← DirectSum.lof_eq_of R,
-        J.adicFiltrationAssociatedGradedEquiv_symm_lof, DirectSum.lof_eq_of]
+        I.adicFiltrationAssociatedGradedEquiv_symm_lof, DirectSum.lof_eq_of]
       exact DirectSum.of_mem_summand (d + u) _
   have hFG : @Module.Finite (MvPolynomial (Fin r) k) A _ _ instModA := by
     let _ : Module (MvPolynomial (Fin r) k) A := instModA
-    obtain ⟨B, hB⟩ := Module.finite_def.mp hFinJ0
-    let gen : Finset A := B.image fun b ↦ eAG.symm (algebraMap (R ⧸ J) G b)
+    obtain ⟨B, hB⟩ := Module.finite_def.mp hFinI0
+    let gen : Finset A := B.image fun b ↦ eAG.symm (algebraMap (R ⧸ I) G b)
     refine Module.finite_def.mpr ⟨gen, top_unique fun x hx ↦ ?_⟩
-    obtain ⟨P, hP⟩ := Ideal.AssociatedGraded.mvPolynomialEval_surjective rs (eAG x)
+    obtain ⟨P, hP⟩ := Ideal.AssociatedGraded.mvPolynomialHom_surjective ha_mem ha_span (eAG x)
     rw [← eAG.symm_apply_apply x, ← hP]; clear hx hP
     induction P using MvPolynomial.induction_on' with
     | monomial α a =>
       refine Submodule.span_induction (fun b hb ↦ ?_) (by simp)
         (fun _ _ _ _ h₁ h₂ ↦ by rw [map_add, map_add, map_add]; exact add_mem h₁ h₂)
-        (fun c a₀ _ ha₀ ↦ ?_) (hB ▸ Submodule.mem_top : a ∈ Submodule.span k (B : Set (R ⧸ J)))
-      · have hsplit : (monomial α b : MvPolynomial (Fin r) (R ⧸ J)) =
-            MvPolynomial.map (algebraMap k (R ⧸ J)) (monomial α 1) * C b := by
+        (fun c a₀ _ ha₀ ↦ ?_) (hB ▸ Submodule.mem_top : a ∈ Submodule.span k (B : Set (R ⧸ I)))
+      · have hsplit : (monomial α b : MvPolynomial (Fin r) (R ⧸ I)) =
+            MvPolynomial.map (algebraMap k (R ⧸ I)) (monomial α 1) * C b := by
           rw [mul_comm, map_monomial, map_one, C_mul_monomial, mul_one]
-        have hCb : Ideal.AssociatedGraded.mvPolynomialEval rs (C b) = algebraMap (R ⧸ J) G b := by
-          rw [Ideal.AssociatedGraded.mvPolynomialEval_def, aeval_C]
+        have hCb : φAG (C b) = algebraMap (R ⧸ I) G b := by
+          rw [← algebraMap_eq, AlgHom.commutes]
         rw [hsplit, map_mul, hCb]
-        have hact : eAG.symm (ψ (monomial α 1) * algebraMap (R ⧸ J) G b) =
-            (monomial α (1 : k)) • eAG.symm (algebraMap (R ⧸ J) G b) := by
+        have hact : eAG.symm (ψ (monomial α 1) * algebraMap (R ⧸ I) G b) =
+            (monomial α (1 : k)) • eAG.symm (algebraMap (R ⧸ I) G b) := by
           change eAG.symm _ = eAG.symm (ψ (monomial α 1) * eAG (eAG.symm _))
           rw [eAG.apply_symm_apply]
         exact hact ▸ Submodule.smul_mem _ (monomial α (1 : k))
           (Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hb)))
-      · have hsc : (monomial α (c • a₀) : MvPolynomial (Fin r) (R ⧸ J)) =
-            MvPolynomial.map (algebraMap k (R ⧸ J)) (C c) * monomial α a₀ := by
+      · have hsc : (monomial α (c • a₀) : MvPolynomial (Fin r) (R ⧸ I)) =
+            MvPolynomial.map (algebraMap k (R ⧸ I)) (C c) * monomial α a₀ := by
           rw [map_C, C_mul_monomial, Algebra.smul_def]
         rw [hsc, map_mul]
-        have hact :
-            eAG.symm (ψ (C c) * Ideal.AssociatedGraded.mvPolynomialEval rs (monomial α a₀)) =
-              (C c : MvPolynomial (Fin r) k) •
-                eAG.symm (Ideal.AssociatedGraded.mvPolynomialEval rs (monomial α a₀)) := by
+        have hact : eAG.symm (ψ (C c) * φAG (monomial α a₀)) =
+            (C c : MvPolynomial (Fin r) k) • eAG.symm (φAG (monomial α a₀)) := by
           change eAG.symm _ = eAG.symm (ψ (C c) * eAG (eAG.symm _))
           rw [eAG.apply_symm_apply]
         exact hact ▸ Submodule.smul_mem _ (C c) ha₀
     | add _ _ h₁ h₂ => rw [map_add, map_add]; exact add_mem h₁ h₂
-  let fSum : ∀ u : ℕ, J.GradedPiece u →ₗ[k] 𝓜 u := fun u ↦
-    ((DirectSum.lof k ℕ (J.adicFiltration R).GradedPiece u).comp
-      ((J.adicFiltrationGradedPieceEquiv u).symm.toLinearMap.restrictScalars k)).codRestrict
+  let fSum : ∀ u : ℕ, I.GradedPiece u →ₗ[k] 𝓜 u := fun u ↦
+    ((DirectSum.lof k ℕ (I.adicFiltration R).GradedPiece u).comp
+      ((I.adicFiltrationGradedPieceEquiv u).symm.toLinearMap.restrictScalars k)).codRestrict
       (𝓜 u) fun z ↦ DirectSum.lof_mem_summand u _
   have hfSum_bij : ∀ u : ℕ, Function.Bijective (fSum u) := fun u ↦
-    ⟨fun a b hab ↦ (J.adicFiltrationGradedPieceEquiv u).symm.injective
+    ⟨fun a b hab ↦ (I.adicFiltrationGradedPieceEquiv u).symm.injective
         (DirectSum.of_injective u (congrArg Subtype.val hab :)),
       fun ⟨y, hy⟩ ↦ let ⟨w, hw⟩ := DirectSum.mem_summand.mp hy
-        ⟨J.adicFiltrationGradedPieceEquiv u w, Subtype.ext <| by
-          change DirectSum.of _ u ((J.adicFiltrationGradedPieceEquiv u).symm _) = y
+        ⟨I.adicFiltrationGradedPieceEquiv u w, Subtype.ext <| by
+          change DirectSum.of _ u ((I.adicFiltrationGradedPieceEquiv u).symm _) = y
           simpa using hw⟩⟩
-  let eSum : ∀ u : ℕ, J.GradedPiece u ≃ₗ[k] 𝓜 u := fun u ↦
+  let eSum : ∀ u : ℕ, I.GradedPiece u ≃ₗ[k] 𝓜 u := fun u ↦
     LinearEquiv.ofBijective (fSum u) (hfSum_bij u)
   have hFin𝓜 : ∀ u : ℕ, Module.Finite k (𝓜 u) := fun u ↦
-    have := hFinPieceJ u
+    have := hFinPieceI u
     Module.Finite.of_surjective (fSum u) (hfSum_bij u).2
   obtain ⟨P, hP⟩ := @exists_polynomial_hilbertSeries_gradedModule k _ r A
     (inferInstance : AddCommGroup A) (inferInstance : Module k A) instModA instTowerA 𝓜
     DirectSum.isInternal_summand hSmul hFG hFin𝓜
-  have hfin_eq : ∀ u : ℕ, Module.finrank k (𝓜 u) = Module.finrank k (J.GradedPiece u) :=
+  have hfin_eq : ∀ u : ℕ, Module.finrank k (𝓜 u) = Module.finrank k (I.GradedPiece u) :=
     fun u ↦ (eSum u).finrank_eq.symm
-  simp_rw [hfin_eq] at hP; rw [show J = I from hrs] at hP; exact ⟨r, P, hP⟩
+  simp_rw [hfin_eq] at hP; exact ⟨r, P, hP⟩
 
 private lemma exists_hilbertBinomEval_of_mul_one_sub_pow_eq :
     ∀ {r : ℕ} {a : ℕ → ℤ} {P : Polynomial ℤ},

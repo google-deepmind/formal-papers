@@ -514,7 +514,7 @@ theorem iUnion_preimage_iteratedTangentBaseProj_singleton [IsManifold I ∞ M] (
 def tangentFiberEquiv (x : M) :
     ((TotalSpace.proj : TangentBundle I M → M) ⁻¹' {x}) ≃
       (({x} : Set M) × TangentSpace I x) where
-  toFun p := (⟨x, rfl⟩, tangentSpaceCast I p.1.proj x p.1.2)
+  toFun p := (⟨x, rfl⟩, tangentSpaceCast I p.val.proj x p.val.snd)
   invFun q := ⟨TotalSpace.mk' E x q.2, rfl⟩
   left_inv p := by rcases p with ⟨⟨y, v⟩, hy⟩; change y = x at hy; subst hy; rfl
   right_inv q := by rcases q with ⟨⟨y, hy⟩, v⟩; change y = x at hy; subst hy; rfl
@@ -525,7 +525,7 @@ def tangentFiberEquiv (x : M) :
 
 @[simp] theorem tangentFiberEquiv_apply_snd (x : M)
     (p : (TotalSpace.proj : TangentBundle I M → M) ⁻¹' {x}) :
-    (tangentFiberEquiv (I := I) x p).2 = tangentSpaceCast I p.1.proj x p.1.2 := rfl
+    (tangentFiberEquiv (I := I) x p).2 = tangentSpaceCast I p.val.proj x p.val.snd := rfl
 
 @[simp] theorem tangentFiberEquiv_symm_apply (x : M) (q : ({x} : Set M) × TangentSpace I x) :
     ((tangentFiberEquiv (I := I) x).symm q : TangentBundle I M) = TotalSpace.mk' E x q.2 := rfl
@@ -544,7 +544,7 @@ def iteratedTangentFiberEquiv [IsManifold I ∞ M] {p : ℕ} (x : IteratedTangen
 @[simp] theorem iteratedTangentFiberEquiv_apply_snd [IsManifold I ∞ M] {p : ℕ}
     (x : IteratedTangentBundle p I M) (q : iteratedTangentProj (I := I) (M := M) p ⁻¹' {x}) :
     (iteratedTangentFiberEquiv (I := I) x q).2 =
-      tangentSpaceCast (iteratedModel p I) (iteratedTangentProj p q.1) x q.1.2 := rfl
+      tangentSpaceCast (iteratedModel p I) (iteratedTangentProj p q.val) x q.val.snd := rfl
 
 @[simp] theorem iteratedTangentFiberEquiv_symm_apply [IsManifold I ∞ M] {p : ℕ}
     (x : IteratedTangentBundle p I M)
@@ -582,7 +582,7 @@ def tangentSpaceTrivCLE [IsManifold I 1 M] (x₀ : M) {x : M}
 chart source at `x₀`. -/
 def tangentSpaceOpenTrivCLE [IsManifold I 1 M] (x₀ : M) {U : Opens M}
     (hU : (U : Set M) ⊆ (chartAt H x₀).source) (u : U) : TangentSpace I u ≃L[𝕜] E :=
-  (tangentSpaceOpenEquiv (I := I) u).trans (tangentSpaceTrivCLE (I := I) x₀ (hU u.2))
+  (tangentSpaceOpenEquiv (I := I) u).trans (tangentSpaceTrivCLE (I := I) x₀ (hU u.property))
 
 @[simp] theorem tangentSpaceOpenTrivCLE_apply [IsManifold I 1 M] (x₀ : M) {U : Opens M}
     (hU : (U : Set M) ⊆ (chartAt H x₀).source) (u : U) (v : TangentSpace I u) :
@@ -602,7 +602,7 @@ def tangentBundleOpenTrivialization [IsManifold I ∞ M] (x₀ : M) {U : Opens M
     (hU : (U : Set M) ⊆ (chartAt H x₀).source) :
     TangentBundle I U ≃ₘ⟮I.tangent, I.prod 𝓘(𝕜, E)⟯ U × E where
   toEquiv :=
-    { toFun := fun p ↦ (p.proj, tangentSpaceOpenTrivCLE (I := I) x₀ hU p.proj p.2)
+    { toFun := fun p ↦ (p.proj, tangentSpaceOpenTrivCLE (I := I) x₀ hU p.proj p.snd)
       invFun := fun q ↦
         TotalSpace.mk' E q.1 ((tangentSpaceOpenTrivCLE (I := I) x₀ hU q.1).symm q.2)
       left_inv := fun p ↦
@@ -611,13 +611,13 @@ def tangentBundleOpenTrivialization [IsManifold I ∞ M] (x₀ : M) {U : Opens M
   contMDiff_toFun := by
     let e := trivializationAt E (TangentSpace I : M → Type _) x₀
     have htan : ContMDiff I.tangent I.tangent ∞ (tangentMap I I (Subtype.val : U → M)) :=
-      (contMDiff_subtype_val (I := I) (U := U) (n := ∞)).contMDiff_tangentMap (m := ∞) le_rfl
+      (contMDiff_subtypeVal (I := I) (U := U) (n := ∞)).contMDiff_tangentMap (m := ∞) le_rfl
     have heval : ContMDiff I.tangent (I.prod 𝓘(𝕜, E)) ∞
         (fun p : TangentBundle I U ↦ e (tangentMap I I (Subtype.val : U → M) p)) :=
       e.contMDiffOn.comp_contMDiff htan fun p ↦ by
-        rw [TangentBundle.trivializationAt_source]; exact hU p.proj.2
+        rw [TangentBundle.trivializationAt_source]; exact hU p.proj.property
     have hsnd : ContMDiff I.tangent 𝓘(𝕜, E) ∞
-        (fun p : TangentBundle I U ↦ (e ⟨(p.proj : M), tangentSpaceOpenEquiv p.proj p.2⟩).2) := by
+        (fun p : TangentBundle I U ↦ (e ⟨(p.proj : M), tangentSpaceOpenEquiv p.proj p.snd⟩).2) := by
       simpa only [tangentMap_subtype_val, Function.comp_def] using contMDiff_snd.comp heval
     refine (Bundle.contMDiff_proj (TangentSpace I : U → Type _)).prodMk ?_
     exact hsnd
@@ -627,10 +627,10 @@ def tangentBundleOpenTrivialization [IsManifold I ∞ M] (x₀ : M) {U : Opens M
       TotalSpace.mk' E q.1 ((tangentSpaceOpenTrivCLE (I := I) x₀ hU q.1).symm q.2)
     let g : U × E → TangentBundle I M := fun q ↦ e.toOpenPartialHomeomorph.symm ((q.1 : M), q.2)
     have hg_maps : ∀ q : U × E, ((q.1 : M), q.2) ∈ e.target := fun q ↦ by
-      rw [TangentBundle.trivializationAt_target]; exact ⟨hU q.1.2, Set.mem_univ _⟩
+      rw [TangentBundle.trivializationAt_target]; exact ⟨hU q.1.property, Set.mem_univ _⟩
     have hg_cmd : ContMDiff (I.prod 𝓘(𝕜, E)) I.tangent ∞ g :=
       e.contMDiffOn_symm.comp_contMDiff
-        ((contMDiff_subtype_val.comp contMDiff_fst).prodMk contMDiff_snd) hg_maps
+        ((contMDiff_subtypeVal.comp contMDiff_fst).prodMk contMDiff_snd) hg_maps
     intro q₀
     rw [Bundle.contMDiffAt_totalSpace_iff]
     refine ⟨contMDiffAt_fst, ?_⟩
@@ -642,14 +642,14 @@ def tangentBundleOpenTrivialization [IsManifold I ∞ M] (x₀ : M) {U : Opens M
     refine hM_cmd.congr_of_eventuallyEq ?_
     have h1 : ∀ᶠ u : U in 𝓝 q₀.1, u ∈ eU.baseSet :=
       eU.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt _ _ q₀.1)
-    have h2 : ∀ᶠ u : U in 𝓝 q₀.1, (u : M) ∈ eM.baseSet := continuousAt_subtype_val.eventually
+    have h2 : ∀ᶠ u : U in 𝓝 q₀.1, (u : M) ∈ eM.baseSet := continuousAt_subtypeVal.eventually
       (eM.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt _ _ (q₀.1 : M)))
     filter_upwards [continuousAt_fst.eventually
       (h1.and (h2.and (eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) q₀.1)))]
       with q ⟨hqU, hqM, hsymm⟩
     change (eU (invF q)).2 = (eM (g q)).2
     have hq_mem : (q.1 : M) ∈ e.baseSet := by
-      rw [TangentBundle.trivializationAt_baseSet]; exact hU q.1.2
+      rw [TangentBundle.trivializationAt_baseSet]; exact hU q.1.property
     let w : TangentSpace I (q.1 : M) := e.symmL 𝕜 (q.1 : M) q.2
     have hpt_src : (⟨(q.1 : M), w⟩ : TangentBundle I M) ∈ e.source := e.mem_source.2 hq_mem
     have hpt_eq : e ⟨(q.1 : M), w⟩ = ((q.1 : M), q.2) := Prod.ext (e.coe_fst hpt_src) <| by
@@ -658,7 +658,7 @@ def tangentBundleOpenTrivialization [IsManifold I ∞ M] (x₀ : M) {U : Opens M
     have hg_eq : g q = ⟨(q.1 : M), w⟩ := e.toOpenPartialHomeomorph.injOn
       (e.toOpenPartialHomeomorph.map_target (hg_maps q)) hpt_src
       ((e.toOpenPartialHomeomorph.right_inv (hg_maps q)).trans hpt_eq.symm)
-    have hinv2 : (invF q).2 = eU.symmL 𝕜 q.1 (eM (g q)).2 := by
+    have hinv2 : (invF q).snd = eU.symmL 𝕜 q.1 (eM (g q)).2 := by
       apply (tangentSpaceOpenEquiv (I := I) q.1).injective
       change tangentSpaceOpenEquiv (I := I) q.1
         ((tangentSpaceOpenEquiv (I := I) q.1).symm (e.symm (q.1 : M) q.2)) = _
@@ -666,13 +666,13 @@ def tangentBundleOpenTrivialization [IsManifold I ∞ M] (x₀ : M) {U : Opens M
         ← eM.continuousLinearMapAt_apply_of_mem (R := 𝕜) hqM,
         eM.symmL_continuousLinearMapAt hqM, ← e.symmL_apply (R := 𝕜) hq_mem]
     rw [← eU.continuousLinearMapAt_apply_of_mem (R := 𝕜) hqU]
-    change eU.continuousLinearMapAt 𝕜 q.1 (invF q).2 = (eM (g q)).2
+    change eU.continuousLinearMapAt 𝕜 q.1 (invF q).snd = (eM (g q)).2
     rw [hinv2, eU.continuousLinearMapAt_symmL hqU]
 
 @[simp] theorem tangentBundleOpenTrivialization_apply [IsManifold I ∞ M] (x₀ : M) {U : Opens M}
     (hU : (U : Set M) ⊆ (chartAt H x₀).source) (p : TangentBundle I U) :
     tangentBundleOpenTrivialization x₀ hU p =
-      (p.proj, tangentSpaceOpenTrivCLE (I := I) x₀ hU p.proj p.2) := rfl
+      (p.proj, tangentSpaceOpenTrivCLE (I := I) x₀ hU p.proj p.snd) := rfl
 
 /-- First coordinate of `tangentBundleOpenTrivialization` is the base projection `p.proj`. -/
 theorem tangentBundleOpenTrivialization_fst [IsManifold I ∞ M] (x₀ : M) {U : Opens M}
@@ -684,7 +684,7 @@ theorem tangentBundleOpenTrivialization_snd [IsManifold I ∞ M] (x₀ : M) {U :
     (hU : (U : Set M) ⊆ (chartAt H x₀).source) (p : TangentBundle I U) :
     (tangentBundleOpenTrivialization x₀ hU p).2 =
       (trivializationAt E (TangentSpace I) x₀
-        ⟨(p.proj : M), tangentSpaceOpenEquiv (I := I) p.proj p.2⟩).2 := rfl
+        ⟨(p.proj : M), tangentSpaceOpenEquiv (I := I) p.proj p.snd⟩).2 := rfl
 
 @[simp] theorem tangentBundleOpenTrivialization_symm_apply [IsManifold I ∞ M] (x₀ : M)
     {U : Opens M} (hU : (U : Set M) ⊆ (chartAt H x₀).source) (q : U × E) :
@@ -702,7 +702,7 @@ theorem chartAt_tangentBundle_source [IsManifold I 1 M] (q : TangentBundle I M) 
 `chartAt H q.proj` and the tangent coordinate change `tangentCoordChange I p.proj q.proj`. -/
 theorem chartAt_tangentBundle_apply [IsManifold I 1 M] (p q : TangentBundle I M) :
     chartAt (ModelProd H E) q p =
-      (chartAt H q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.2) :=
+      (chartAt H q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.snd) :=
   Prod.ext (TangentBundle.coe_chartAt_fst p q) TangentBundle.coe_chartAt_snd
 
 /-- Source equality for the extended tangent-bundle chart `extChartAt I.tangent q`. -/
@@ -716,10 +716,8 @@ theorem extChartAt_tangentBundle_source [IsManifold I 1 M] (q : TangentBundle I 
 `(extChartAt I q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.2)`. -/
 theorem extChartAt_tangentBundle_apply [IsManifold I 1 M] (p q : TangentBundle I M) :
     extChartAt I.tangent q p =
-      (extChartAt I q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.2) := by
-  rw [FiberBundle.extChartAt]
-  exact Prod.ext (congrArg (extChartAt I q.proj) (TangentBundle.trivializationAt_fst q.proj p))
-    (TangentBundle.trivializationAt_apply_tangentCoordChange p.2)
+      (extChartAt I q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.snd) :=
+  congrArg I.tangent (chartAt_tangentBundle_apply p q)
 
 /-- When `p` and `q` lie in the same fiber, `extChartAt I.tangent q p` preserves the fiber vector
 `p.2` verbatim. -/
@@ -743,7 +741,7 @@ theorem finTwoMulEquivProd_symm_extChartAt_tangentBundle (n : ℕ)
     (p q : TangentBundle I M) :
     (finTwoMulEquivProd 𝕜 n).symm (extChartAt I.tangent q p) =
       (finTwoMulEquivProd 𝕜 n).symm
-        (extChartAt I q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.2) :=
+        (extChartAt I q.proj p.proj, tangentCoordChange I p.proj q.proj p.proj p.snd) :=
   congrArg (finTwoMulEquivProd 𝕜 n).symm (extChartAt_tangentBundle_apply p q)
 
 /-- Coordinatewise formula for the flattened extended tangent-bundle chart in `Fin (2 * n) → 𝕜`. -/
@@ -752,7 +750,7 @@ theorem finTwoMulEquivProd_symm_extChartAt_tangentBundle_apply (n : ℕ)
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     (p q : TangentBundle I M) (i : Fin (2 * n)) :
     (finTwoMulEquivProd 𝕜 n).symm (extChartAt I.tangent q p) i =
-      Fin.append (extChartAt I q.proj p.proj) (tangentCoordChange I p.proj q.proj p.proj p.2)
+      Fin.append (extChartAt I q.proj p.proj) (tangentCoordChange I p.proj q.proj p.proj p.snd)
         (Fin.cast (two_mul n) i) := by
   rw [finTwoMulEquivProd_symm_extChartAt_tangentBundle, finTwoMulEquivProd_symm_apply]
 
@@ -1089,8 +1087,8 @@ derivatives at `0` differ, separating first-order and second-order velocity lift
 theorem exists_smooth_curve_first_ne_second_deriv :
     ∃ γ : ℝ → ℝ, ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ γ ∧
       deriv γ 0 ≠ deriv (deriv γ) 0 ∧
-      ((iteratedCurveVelocityLift 2 𝓘(ℝ) γ 0).2 : ℝ × ℝ).1 ≠
-        ((iteratedCurveVelocityLift 2 𝓘(ℝ) γ 0).2 : ℝ × ℝ).2 := by
+      ((iteratedCurveVelocityLift 2 𝓘(ℝ) γ 0).snd : ℝ × ℝ).1 ≠
+        ((iteratedCurveVelocityLift 2 𝓘(ℝ) γ 0).snd : ℝ × ℝ).2 := by
   let γ : ℝ → ℝ := fun t ↦ t ^ 2
   have hγ : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ γ := (contDiff_id.pow 2).contMDiff
   have hd : deriv γ = fun t : ℝ ↦ 2 * t := funext fun t ↦ by simp [γ]
@@ -1113,10 +1111,10 @@ theorem exists_smooth_curve_first_ne_second_deriv :
       simpa using (hasDerivAt_id (0 : ℝ)).const_mul 2
     exact h1.prodMk h2
   rw [hcomp] at hchart
-  have hsnd : ((curveVelocityLift 𝓘(ℝ).tangent (curveVelocityLift 𝓘(ℝ) γ) 0).2 : ℝ × ℝ) =
+  have hsnd : ((curveVelocityLift 𝓘(ℝ).tangent (curveVelocityLift 𝓘(ℝ) γ) 0).snd : ℝ × ℝ) =
       ((0 : ℝ), (2 : ℝ)) := by
     rw [curveVelocityLift_snd]; exact hchart.unique hderiv0
-  have hw : ((iteratedCurveVelocityLift 2 𝓘(ℝ) γ 0).2 : ℝ × ℝ) = ((0 : ℝ), (2 : ℝ)) := hsnd
+  have hw : ((iteratedCurveVelocityLift 2 𝓘(ℝ) γ 0).snd : ℝ × ℝ) = ((0 : ℝ), (2 : ℝ)) := hsnd
   rw [hw]
   exact (two_ne_zero (α := ℝ)).symm
 

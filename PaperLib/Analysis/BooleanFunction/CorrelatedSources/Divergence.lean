@@ -37,6 +37,11 @@ non-vacuous benchmark witnesses on concrete hypercubes.
   `BooleanFunction.walshChar_benchmark`, `BooleanFunction.fin_two_parity_fisherInfo_gt_dictator`,
   `BooleanFunction.nonParityLevelTwo_benchmark`,
   `BooleanFunction.half_one_add_mem_unitInterval`.
+
+## References
+
+* Jun Chen, Shun Watanabe, Lei Yu, *On The Most Discriminative Boolean Functions for Correlated
+  Sources*, arXiv:2607.28162 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -612,7 +617,7 @@ public theorem toReal_fisherInfo_realOutputJointFamily_of_isLevelK
     rw [Finset.sum_congr rfl ht, ← Finset.mul_sum, plancherel,
       ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (∅ : Finset ι)),
       hfk.fourierCoeff_empty_of_pos hk, zero_mul, zero_add]
-    congr 1; refine Finset.sum_congr ?_ fun _ _ ↦ rfl; ext S; simp [Finset.nonempty_iff_ne_empty]
+    congr 1; refine Finset.sum_congr ?_ fun _ _ ↦ rfl; ext S; simp [Finset.ne_empty_iff_nonempty]
   rw [hsum, hgk.noiseOp_eq_of_pos hk ρ, cubeInner_smul_right,
     show ((k : ℝ) * ρ ^ (k - 1) * cubeInner f g) ^ 2 =
       (k : ℝ) ^ 2 * ρ ^ (2 * (k - 1)) * cubeInner f g ^ 2 by

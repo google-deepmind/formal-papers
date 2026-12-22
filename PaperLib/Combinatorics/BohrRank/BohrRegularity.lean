@@ -40,6 +40,11 @@ regularity decomposition under standard Lean axioms:
 - `TopologicalAddGroup.exists_charCellAvg_uniform`,
   `TopologicalAddGroup.exists_bohr_regularity_decomp`:
   inner uniformization loop and outer compact arithmetic regularity decomposition.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,10 +60,10 @@ namespace TopologicalAddGroup
 
 section CircleBins
 
-private def unitCoord (u : UnitAddCircle) : ℝ := (AddCircle.equivIco (1 : ℝ) 0 u).1
+private def unitCoord (u : UnitAddCircle) : ℝ := (AddCircle.equivIco (1 : ℝ) 0 u).val
 
 private lemma unitCoord_mem_Ico (u : UnitAddCircle) : unitCoord u ∈ Set.Ico (0 : ℝ) 1 := by
-  have h := (AddCircle.equivIco (1 : ℝ) 0 u).2
+  have h := (AddCircle.equivIco (1 : ℝ) 0 u).property
   simpa only [unitCoord, zero_add] using h
 
 private lemma coe_unitCoord (u : UnitAddCircle) : ((unitCoord u : ℝ) : UnitAddCircle) = u :=
@@ -70,7 +75,7 @@ private lemma unitCoord_coe_of_mem {x : ℝ} (hx : x ∈ Set.Ico (0 : ℝ) 1) :
   simpa [unitCoord] using congrArg Subtype.val (AddCircle.equivIco_coe_eq (p := (1 : ℝ)) hx')
 
 private lemma measurable_unitCoord : Measurable unitCoord :=
-  measurable_subtype_coe.comp (AddCircle.measurableEquivIco (T := (1 : ℝ)) 0).measurable
+  measurable_subtypeVal.comp (AddCircle.measurableEquivIco (T := (1 : ℝ)) 0).measurable
 
 private lemma homeomorphCircle_coe (x : ℝ) :
     AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0) (x : UnitAddCircle) =
@@ -108,31 +113,31 @@ private lemma norm_circleExp_sub_circleExp_le (α β : ℝ) :
 /-- Equal-arc partition of `UnitAddCircle = ℝ / ℤ` into `M` half-open intervals
 `[j / M, (j + 1) / M)` for `0 < M`. -/
 def circleBin (M : ℕ) (hM : 0 < M) (u : UnitAddCircle) : Fin M :=
-  ⟨⌊(M : ℝ) * (AddCircle.equivIco (1 : ℝ) 0 u).1⌋₊,
+  ⟨⌊(M : ℝ) * (AddCircle.equivIco (1 : ℝ) 0 u).val⌋₊,
     (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg M) (unitCoord_mem_Ico u).1)).mpr
       (mul_lt_of_lt_one_right (Nat.cast_pos.mpr hM) (unitCoord_mem_Ico u).2)⟩
 
 /-- Definitional unfolding of `TopologicalAddGroup.circleBin`. -/
 theorem circleBin_def (M : ℕ) (hM : 0 < M) (u : UnitAddCircle) :
     circleBin M hM u =
-      ⟨⌊(M : ℝ) * (AddCircle.equivIco (1 : ℝ) 0 u).1⌋₊,
+      ⟨⌊(M : ℝ) * (AddCircle.equivIco (1 : ℝ) 0 u).val⌋₊,
         (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg M)
-            (AddCircle.equivIco (1 : ℝ) 0 u).2.1)).mpr
+            (AddCircle.equivIco (1 : ℝ) 0 u).property.1)).mpr
           (mul_lt_of_lt_one_right (Nat.cast_pos.mpr hM)
-            (by simpa only [zero_add] using (AddCircle.equivIco (1 : ℝ) 0 u).2.2))⟩ := by
+            (by simpa only [zero_add] using (AddCircle.equivIco (1 : ℝ) 0 u).property.2))⟩ := by
   rfl
 
 /-- Natural-number value of `circleBin M hM u`. -/
 @[simp, grind =]
 theorem circleBin_val (M : ℕ) (hM : 0 < M) (u : UnitAddCircle) :
-    (circleBin M hM u : ℕ) = ⌊(M : ℝ) * (AddCircle.equivIco (1 : ℝ) 0 u).1⌋₊ := by
+    (circleBin M hM u : ℕ) = ⌊(M : ℝ) * (AddCircle.equivIco (1 : ℝ) 0 u).val⌋₊ := by
   rfl
 
 /-- Measurability of `circleBin M hM`. -/
 theorem measurable_circleBin (M : ℕ) (hM : 0 < M) : Measurable (circleBin M hM) := by
   intro s _
   have hpre : circleBin M hM ⁻¹' s =
-      ⋃ j ∈ s, {u : UnitAddCircle | ⌊(M : ℝ) * unitCoord u⌋₊ = j.1} := by
+      ⋃ j ∈ s, {u : UnitAddCircle | ⌊(M : ℝ) * unitCoord u⌋₊ = j.val} := by
     ext u
     simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_ofPred]
     refine ⟨fun hu ↦ ⟨circleBin M hM u, hu, rfl⟩, ?_⟩
@@ -141,7 +146,7 @@ theorem measurable_circleBin (M : ℕ) (hM : 0 < M) : Measurable (circleBin M hM
   rw [hpre]
   exact Set.Finite.measurableSet_biUnion (Set.toFinite s) fun j _ ↦
     (Nat.measurable_floor.comp (measurable_const.mul measurable_unitCoord))
-      (measurableSet_singleton j.1)
+      (measurableSet_singleton j.val)
 
 /-- Exact refinement property: if `M₁ ∣ M₂`, equality in `circleBin M₂` implies equality in
 `circleBin M₁`. -/
@@ -479,14 +484,14 @@ variable {K : Type*} [AddCommGroup K] [TopologicalSpace K]
 def charCellKey (Λ : Finset (PontryaginDual (Multiplicative K))) (M : ℕ) (hM : 0 < M)
     (x : K) : Λ → Fin M := fun γ ↦
   circleBin M hM
-    ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm (γ.1 (Multiplicative.ofAdd x)))
+    ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm (γ.val (Multiplicative.ofAdd x)))
 
 /-- Definitional unfolding of `TopologicalAddGroup.charCellKey`. -/
 theorem charCellKey_def (Λ : Finset (PontryaginDual (Multiplicative K))) (M : ℕ) (hM : 0 < M)
     (x : K) :
     charCellKey Λ M hM x = fun γ ↦ circleBin M hM
       ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm
-        (γ.1 (Multiplicative.ofAdd x))) := by rfl
+        (γ.val (Multiplicative.ofAdd x))) := by rfl
 
 /-- Coordinate evaluation of `TopologicalAddGroup.charCellKey`. -/
 @[simp, grind =]
@@ -494,7 +499,7 @@ theorem charCellKey_apply (Λ : Finset (PontryaginDual (Multiplicative K))) (M :
     (x : K) (γ : Λ) :
     charCellKey Λ M hM x γ = circleBin M hM
       ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm
-        (γ.1 (Multiplicative.ofAdd x))) := by rfl
+        (γ.val (Multiplicative.ofAdd x))) := by rfl
 
 private def charCell (Λ : Finset (PontryaginDual (Multiplicative K))) (M : ℕ) (hM : 0 < M)
     (c : Λ → Fin M) : Set K := {x : K | charCellKey Λ M hM x = c}
@@ -507,7 +512,7 @@ private lemma measurableSet_charCell [MeasurableSpace K] [BorelSpace K]
   rw [heq]
   exact MeasurableSet.iInter fun γ ↦ ((measurable_circleBin M hM).comp
     ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm.continuous.measurable.comp
-      ((map_continuous γ.1).measurable.comp continuous_ofAdd.measurable)))
+      ((map_continuous γ.val).measurable.comp continuous_ofAdd.measurable)))
     (measurableSet_singleton (c γ))
 
 end CharCellKey
@@ -826,7 +831,7 @@ theorem integral_sq_charCellAvg_gt_of_norm_haarFourierCoeff_ge {f : K → ℝ} (
         2 * Real.pi / (M' : ℝ) := by
     have hχ_meas : Measurable (fun x : K ↦ star (χ (Multiplicative.ofAdd x) : ℂ)) :=
       (continuous_star.comp
-        (continuous_subtype_val.comp ((map_continuous χ).comp continuous_ofAdd))).measurable
+        (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_ofAdd))).measurable
     have h1_int : Integrable (fun x ↦ (r x : ℂ) * star (χ (Multiplicative.ofAdd x) : ℂ)) μ :=
       (MemLp.of_bound
         ((Complex.continuous_ofReal.measurable.comp hr_meas).mul hχ_meas).aestronglyMeasurable 1
@@ -953,7 +958,7 @@ theorem integral_abs_charCellAvg_translate_sub_le {f : K → ℝ} (hf_meas : Mea
     have hm : ∀ (g : K → K), Continuous g → Measurable (fun z : K ↦ charCellKey Λ M hM (g z)) :=
       fun g hg ↦ Measurable.of_eval fun γ ↦ (measurable_circleBin M hM).comp
         ((AddCircle.homeomorphCircle (one_ne_zero : (1 : ℝ) ≠ 0)).symm.continuous.measurable.comp
-          ((map_continuous γ.1).measurable.comp (continuous_ofAdd.comp hg).measurable))
+          ((map_continuous γ.val).measurable.comp (continuous_ofAdd.comp hg).measurable))
     have hdiag : MeasurableSet (Set.diagonal (Λ → Fin M))ᶜ :=
       (Set.Finite.measurableSet (Set.toFinite (Set.diagonal (Λ → Fin M)))).compl
     exact ((hm (· + y) (continuous_id.add continuous_const)).prodMk (hm id continuous_id)) hdiag

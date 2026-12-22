@@ -36,6 +36,13 @@ axioms inside `namespace Optimization`:
 - `Optimization.exists_ftqacGraphRun_stopping`
 - `Optimization.exists_ftqacGraphConsensus_output`
 - `Optimization.exists_ftqacGraphConsensus_directedThreeCycle_witness`
+
+## References
+
+* Ruochen Wu, Xu Du, Mohammadreza Doostmohammadian, Karl H. Johansson, Apostolos I. Rikos,
+  *Distributed Optimization with Nesterov Momentum and Finite-Time Quantized Averaging over
+  Directed Networks: Extended Version*, arXiv:2604.16906 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

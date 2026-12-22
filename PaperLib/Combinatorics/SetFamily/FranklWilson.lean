@@ -39,6 +39,11 @@ Theorem for Vector Spaces** (`Submodule.natCard_le_qBinom_of_isSIntersecting` an
   `Submodule.exists_isSIntersecting_two_subspace_attained_fin_six_zmod_two`,
   `Submodule.exists_not_isSIntersecting_two_fin_six_zmod_two`,
   `Submodule.exists_isSIntersecting_two_gt_star_fin_five_zmod_two`
+
+## References
+
+* Jiaqi Liao, Hong Liu, Guiying Yan, *Isodiametric inequality for vector spaces*,
+  arXiv:2503.19239 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -416,15 +421,15 @@ variable {F V : Type*} [DivisionRing F] [AddCommGroup V] [Module F V]
 
 /-- The `{0, 1}`-valued indicator vector of a subspace family `𝒞` in `Grassmann.Space F V k`. -/
 noncomputable def indVec (k : ℕ) (𝒞 : Set (Submodule F V)) : Space F V k :=
-  WithLp.toLp 2 fun A ↦ @ite ℝ (A.1 ∈ 𝒞) (Classical.propDecidable _) 1 0
+  WithLp.toLp 2 fun A ↦ @ite ℝ (A.val ∈ 𝒞) (Classical.propDecidable _) 1 0
 
 /-- Definitional unfolding of `Grassmann.indVec`. -/
 theorem indVec_def (k : ℕ) (𝒞 : Set (Submodule F V)) : indVec k 𝒞 =
-    WithLp.toLp 2 fun A : Slice F V k ↦ @ite ℝ (A.1 ∈ 𝒞) (Classical.propDecidable _) 1 0 := rfl
+    WithLp.toLp 2 fun A : Slice F V k ↦ @ite ℝ (A.val ∈ 𝒞) (Classical.propDecidable _) 1 0 := rfl
 
 @[simp, grind =]
 theorem indVec_apply (k : ℕ) (𝒞 : Set (Submodule F V)) (A : Slice F V k) :
-    indVec k 𝒞 A = @ite ℝ (A.1 ∈ 𝒞) (Classical.propDecidable _) 1 0 := rfl
+    indVec k 𝒞 A = @ite ℝ (A.val ∈ 𝒞) (Classical.propDecidable _) 1 0 := rfl
 
 section Finite
 
@@ -435,12 +440,13 @@ theorem indVec_sum {k : ℕ} {𝒞 : Set (Submodule F V)} (h𝒞 : ∀ A ∈ �
     ∑ A : Slice F V k, indVec k 𝒞 A = (Nat.card 𝒞 : ℝ) := by
   classical
   have hsum : ∑ A : Slice F V k, indVec k 𝒞 A =
-      ∑ A : Slice F V k, if A.1 ∈ 𝒞 then (1 : ℝ) else 0 :=
-    sum_congr rfl fun A _ ↦ by by_cases hA : A.1 ∈ 𝒞 <;> simp [hA]
+      ∑ A : Slice F V k, if A.val ∈ 𝒞 then (1 : ℝ) else 0 :=
+    sum_congr rfl fun A _ ↦ by by_cases hA : A.val ∈ 𝒞 <;> simp [hA]
   rw [hsum, ← sum_filter, sum_const, nsmul_eq_mul, mul_one, ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card]
   exact congr_arg Nat.cast (Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun y ↦ ⟨⟨y.1, h𝒞 y.1 y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+        fun y ↦ ⟨⟨y.val, h𝒞 y.val y.property⟩, y.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl })
 
 /-- Squared Euclidean norm of `Grassmann.indVec k 𝒞` for a `k`-uniform subspace family `𝒞`. -/
@@ -448,7 +454,7 @@ theorem indVec_norm_sq {k : ℕ} {𝒞 : Set (Submodule F V)}
     (h𝒞 : ∀ A ∈ 𝒞, Module.finrank F A = k) : ‖indVec k 𝒞‖ ^ 2 = (Nat.card 𝒞 : ℝ) := by
   classical
   rw [← real_inner_self_eq_norm_sq, inner_space_eq, ← indVec_sum h𝒞]
-  exact sum_congr rfl fun A _ ↦ by by_cases hA : A.1 ∈ 𝒞 <;> simp [hA]
+  exact sum_congr rfl fun A _ ↦ by by_cases hA : A.val ∈ 𝒞 <;> simp [hA]
 
 end Finite
 end IndicatorAndQDisjPair
@@ -477,46 +483,49 @@ $(Q_{k, r} g)(A) = \sum_B q^{\dim(A \cap B) (k - r)} \binom{k - \dim(A \cap B)}{
 @[simp, grind =]
 theorem qDisjPairOp_apply_eq (k r : ℕ) (g : Space F V k) (A : Slice F V k) :
     qDisjPairOp F V k r g A = ∑ B : Slice F V k,
-      ((Nat.card F : ℝ) ^ (Module.finrank F ↥(A.1 ⊓ B.1) * (k - r)) *
-        (qBinom (Nat.card F) (k - Module.finrank F ↥(A.1 ⊓ B.1)) (k - r) : ℝ)) * g B := by
+      ((Nat.card F : ℝ) ^ (Module.finrank F ↥(A.val ⊓ B.val) * (k - r)) *
+        (qBinom (Nat.card F) (k - Module.finrank F ↥(A.val ⊓ B.val)) (k - r) : ℝ)) * g B := by
   classical
   rw [qDisjPairOp_def, LinearMap.comp_apply, inclOp_apply]; simp_rw [disjOp_apply]
   have hswap : ∀ I : Slice F V (k - r),
-      (if I.1 ≤ A.1 then ∑ B : Slice F V k, if Disjoint I.1 B.1 then g B else 0 else 0) =
-      ∑ B : Slice F V k, if I.1 ≤ A.1 ∧ Disjoint I.1 B.1 then g B else 0 := fun I ↦ by
-    by_cases hIA : I.1 ≤ A.1 <;> simp [hIA]
+      (if I.val ≤ A.val then ∑ B : Slice F V k, if Disjoint I.val B.val then g B else 0 else 0) =
+      ∑ B : Slice F V k, if I.val ≤ A.val ∧ Disjoint I.val B.val then g B else 0 := fun I ↦ by
+    by_cases hIA : I.val ≤ A.val <;> simp [hIA]
   simp_rw [hswap]; rw [sum_comm]; refine sum_congr rfl fun B _ ↦ ?_
   rw [← sum_filter, sum_const, nsmul_eq_mul, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   congr 1
-  let W₀ : Submodule F ↥A.1 := (A.1 ⊓ B.1).comap A.1.subtype
-  have hW₀ : Module.finrank F W₀ = Module.finrank F ↥(A.1 ⊓ B.1) :=
-    (Submodule.comapSubtypeEquivOfLe (inf_le_left : A.1 ⊓ B.1 ≤ A.1)).finrank_eq
-  have hbij : Nat.card {I : Slice F V (k - r) // I.1 ≤ A.1 ∧ Disjoint I.1 B.1} =
-      Nat.card {J : Slice F ↥A.1 (k - r) // (⊥ : Submodule F ↥A.1) ≤ J.1 ∧ Disjoint J.1 W₀} :=
+  let W₀ : Submodule F ↥A.val := (A.val ⊓ B.val).comap A.val.subtype
+  have hW₀ : Module.finrank F W₀ = Module.finrank F ↥(A.val ⊓ B.val) :=
+    (Submodule.comapSubtypeEquivOfLe (inf_le_left : A.val ⊓ B.val ≤ A.val)).finrank_eq
+  have hbij : Nat.card {I : Slice F V (k - r) // I.val ≤ A.val ∧ Disjoint I.val B.val} =
+      Nat.card {J : Slice F ↥A.val (k - r) // (⊥ : Submodule F ↥A.val) ≤ J.val ∧
+          Disjoint J.val W₀} :=
     Nat.card_congr
-      { toFun := fun I ↦ ⟨⟨I.1.1.comap A.1.subtype,
-          (Submodule.comapSubtypeEquivOfLe I.2.1).finrank_eq.trans I.1.2⟩, bot_le,
+      { toFun := fun I ↦ ⟨⟨I.val.val.comap A.val.subtype,
+          (Submodule.comapSubtypeEquivOfLe I.property.1).finrank_eq.trans I.val.property⟩, bot_le,
           disjoint_iff.mpr (eq_bot_iff.mpr fun x ⟨hx1, hx2⟩ ↦ Subtype.ext
-            ((Submodule.mem_bot F).mp (I.2.2.le_bot ⟨hx1, (Submodule.mem_inf.mp hx2).2⟩)))⟩
-        invFun := fun J ↦ ⟨⟨J.1.1.map A.1.subtype,
-          (Submodule.equivMapOfInjective A.1.subtype A.1.injective_subtype
-            J.1.1).symm.finrank_eq.trans J.1.2⟩, Submodule.map_subtype_le A.1 J.1.1,
+            ((Submodule.mem_bot F).mp (I.property.2.le_bot ⟨hx1, (Submodule.mem_inf.mp hx2).2⟩)))⟩
+        invFun := fun J ↦ ⟨⟨J.val.val.map A.val.subtype,
+          (Submodule.equivMapOfInjective A.val.subtype A.val.injective_subtype
+            J.val.val).symm.finrank_eq.trans J.val.property⟩, Submodule.map_subtype_le A.val
+                J.val.val,
           disjoint_iff.mpr (eq_bot_iff.mpr fun y ⟨hy1, hy2⟩ ↦ by
             obtain ⟨x, hxJ, rfl⟩ := Submodule.mem_map.mp hy1
-            simp [(Submodule.mem_bot F).mp (J.2.2.le_bot ⟨hxJ, ⟨x.2, hy2⟩⟩)])⟩
+            simp [(Submodule.mem_bot F).mp (J.property.2.le_bot ⟨hxJ, ⟨x.property, hy2⟩⟩)])⟩
         left_inv := fun I ↦ Subtype.ext (Subtype.ext (by
-          dsimp only; rw [Submodule.map_comap_subtype, inf_eq_right.mpr I.2.1]))
+          dsimp only; rw [Submodule.map_comap_subtype, inf_eq_right.mpr I.property.1]))
         right_inv := fun J ↦ Subtype.ext (Subtype.ext (by
-          dsimp only; exact Submodule.comap_map_eq_of_injective A.1.injective_subtype J.1.1)) }
-  rw [hbij, natCard_slice_le_and_disjoint (F := F) (V := ↥A.1) (Nat.zero_le (k - r))
-    (finrank_bot F ↥A.1) hW₀ disjoint_bot_left, A.2]
+          dsimp only; exact Submodule.comap_map_eq_of_injective A.val.injective_subtype
+              J.val.val)) }
+  rw [hbij, natCard_slice_le_and_disjoint (F := F) (V := ↥A.val) (Nat.zero_le (k - r))
+    (finrank_bot F ↥A.val) hW₀ disjoint_bot_left, A.property]
   simp only [Nat.sub_zero, Nat.cast_mul, Nat.cast_pow, qBinom_natCast]
 
 /-- `Grassmann.qDisjPairOp F V k r` is symmetric on `Grassmann.Space F V k`. -/
 theorem qDisjPairOp_isSymmetric (k r : ℕ) : (qDisjPairOp F V k r).IsSymmetric := fun x y ↦ by
   simp only [inner_space_eq, qDisjPairOp_apply_eq, mul_sum, sum_mul]
   rw [sum_comm]; refine sum_congr rfl fun B _ ↦ sum_congr rfl fun A _ ↦ ?_
-  rw [inf_comm B.1 A.1]; ring
+  rw [inf_comm B.val A.val]; ring
 
 private lemma qDisjPairOp_mem_inclSubspace {k r m : ℕ} (hmk : m ≤ k) {w : Space F V k}
     (hw : w ∈ inclSubspace F V k m) : qDisjPairOp F V k r w ∈ inclSubspace F V k m := by
@@ -537,7 +546,8 @@ theorem qDisjPairOp_apply_of_mem_harmonicSubspace {k r i : ℕ} (hrk : r ≤ k) 
         (qBinom (Nat.card F) (k - i) r : ℝ) *
         (qBinom (Nat.card F) (Module.finrank F V - k + r - i) (k - i) : ℝ)) • g := by
   rcases lt_or_ge (Module.finrank F V) k with hVk | hkV
-  · have hg0 : g = 0 := by ext A; exact absurd (A.2 ▸ Submodule.finrank_le A.1) (not_le_of_gt hVk)
+  · have hg0 : g = 0 := by
+      ext A; exact absurd (A.property ▸ Submodule.finrank_le A.val) (not_le_of_gt hVk)
     rw [hg0, map_zero, smul_zero]
   · rcases lt_or_ge k i with hki | hik
     · obtain ⟨f, hf⟩ := harmonicSubspace_le_inclSubspace k i hg
@@ -660,18 +670,18 @@ theorem inner_qWilsonOp_indVec_eq_zero {F V : Type*} [DivisionRing F] [Finite F]
   suffices h : ∑ A : Slice F V k, indVec k 𝒞 A * qDisjPairOp F V k r (indVec k 𝒞) A = 0 by
     rw [h, mul_zero]
   refine sum_eq_zero fun A _ ↦ ?_
-  by_cases hA : A.1 ∈ 𝒞
+  by_cases hA : A.val ∈ 𝒞
   · rw [qDisjPairOp_apply_eq]
     suffices hsum : ∑ B : Slice F V k,
-        ((Nat.card F : ℝ) ^ (Module.finrank F ↥(A.1 ⊓ B.1) * (k - r)) *
-          (qBinom (Nat.card F) (k - Module.finrank F ↥(A.1 ⊓ B.1)) (k - r) : ℝ)) *
+        ((Nat.card F : ℝ) ^ (Module.finrank F ↥(A.val ⊓ B.val) * (k - r)) *
+          (qBinom (Nat.card F) (k - Module.finrank F ↥(A.val ⊓ B.val)) (k - r) : ℝ)) *
           indVec k 𝒞 B = 0 by rw [hsum, mul_zero]
     refine sum_eq_zero fun B _ ↦ ?_
-    by_cases hB : B.1 ∈ 𝒞
-    · have hAB := hInt A.1 hA B.1 hB
-      have hle : Module.finrank F ↥(A.1 ⊓ B.1) ≤ k :=
-        (Submodule.finrank_mono inf_le_left).trans_eq A.2
-      rw [qBinom_eq_zero_of_lt _ (by omega : k - Module.finrank F ↥(A.1 ⊓ B.1) < k - r),
+    by_cases hB : B.val ∈ 𝒞
+    · have hAB := hInt A.val hA B.val hB
+      have hle : Module.finrank F ↥(A.val ⊓ B.val) ≤ k :=
+        (Submodule.finrank_mono inf_le_left).trans_eq A.property
+      rw [qBinom_eq_zero_of_lt _ (by omega : k - Module.finrank F ↥(A.val ⊓ B.val) < k - r),
         mul_zero, zero_mul]
     · simp [hB]
   · simp [hA]
@@ -876,21 +886,22 @@ theorem qWilsonMu_eq_neg_one {q n k t i : ℕ} (hq : 2 ≤ q) (h2k : 2 * k ≤ n
 private lemma norm_sq_eq_sum_qWilsonMu_add_one {F V : Type*} [DivisionRing F] [Finite F]
     [AddCommGroup V] [Module F V] [FiniteDimensional F V] {k t : ℕ} (htk : t ≤ k)
     {g : Space F V k} {h : Fin (k + 1) → Space F V k}
-    (hh : ∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.1) (hg : g = ∑ i : Fin (k + 1), h i)
+    (hh : ∀ i : Fin (k + 1), h i ∈ harmonicSubspace F V k i.val) (hg : g = ∑ i : Fin (k + 1), h i)
     (hM0 : ⟪g, qWilsonOp F V k t g⟫ = 0) : ‖g‖ ^ 2 = ∑ i : Fin (k + 1),
-    (qWilsonMu (Nat.card F) (Module.finrank F V) k t i.1 + 1) * ‖h i‖ ^ 2 := by
+    (qWilsonMu (Nat.card F) (Module.finrank F V) k t i.val + 1) * ‖h i‖ ^ 2 := by
   have hM : ⟪g, qWilsonOp F V k t g⟫ = ∑ i : Fin (k + 1),
-      qWilsonMu (Nat.card F) (Module.finrank F V) k t i.1 * ‖h i‖ ^ 2 := by
+      qWilsonMu (Nat.card F) (Module.finrank F V) k t i.val * ‖h i‖ ^ 2 := by
     conv_lhs => rw [hg]
     rw [map_sum, sum_inner]; refine sum_congr rfl fun i _ ↦ ?_; rw [inner_sum, sum_eq_single i]
     · rw [qWilsonOp_apply_of_mem_harmonicSubspace htk (hh i),
         inner_smul_right, real_inner_self_eq_norm_sq]
     · intro j _ hji
       rw [qWilsonOp_apply_of_mem_harmonicSubspace htk (hh j),
-        inner_smul_right, harmonicSubspace_orthogonal (Nat.lt_succ_iff.mp i.2)
-          (Nat.lt_succ_iff.mp j.2) (Fin.val_ne_of_ne hji.symm) (hh i) (hh j), mul_zero]
+        inner_smul_right, harmonicSubspace_orthogonal (Nat.lt_succ_iff.mp i.isLt)
+          (Nat.lt_succ_iff.mp j.isLt) (Fin.val_ne_of_ne hji.symm) (hh i) (hh j), mul_zero]
     · intro hi; exact absurd (mem_univ i) hi
-  have h0 : 0 + ‖g‖ ^ 2 = ∑ i : Fin (k + 1), (qWilsonMu (Nat.card F) (Module.finrank F V) k t i.1 +
+  have h0 : 0 + ‖g‖ ^ 2 =
+      ∑ i : Fin (k + 1), (qWilsonMu (Nat.card F) (Module.finrank F V) k t i.val +
       1) * ‖h i‖ ^ 2 := by
     rw [← hM0, hM, norm_sq_eq_sum_of_decomp hh hg, ← sum_add_distrib]
     exact sum_congr rfl fun _ _ ↦ by ring
@@ -914,29 +925,29 @@ theorem qWilsonMu_zero_add_one {F V : Type*} [DivisionRing F] [Finite F] [AddCom
     hTdim ▸ Submodule.finrank_mono (le_inf hA₁.2 hA₂.2)
   let χ : Space F V k := indVec k 𝒮
   have hχ_mem : χ ∈ inclSubspace F V k t := by
-    refine ⟨WithLp.toLp 2 fun S : Slice F V t ↦ if S.1 = T then (1 : ℝ) else 0, ?_⟩
+    refine ⟨WithLp.toLp 2 fun S : Slice F V t ↦ if S.val = T then (1 : ℝ) else 0, ?_⟩
     ext A; rw [inclOp_apply, sum_eq_single ⟨T, hTdim⟩
-      (fun S _ hST ↦ by simp [show S.1 ≠ T from fun h ↦ hST (Subtype.ext h)])
+      (fun S _ hST ↦ by simp [show S.val ≠ T from fun h ↦ hST (Subtype.ext h)])
       (fun h ↦ absurd (mem_univ _) h)]
-    by_cases hTA : T ≤ A.1 <;> simp [χ, 𝒮, A.2, hTA]
+    by_cases hTA : T ≤ A.val <;> simp [χ, 𝒮, A.property, hTA]
   obtain ⟨h', hh', hsum'⟩ := exists_decomp_inclSubspace htk hχ_mem
-  let h : Fin (k + 1) → Space F V k := fun j ↦ if hj : j.1 < t + 1 then h' ⟨j.1, hj⟩ else 0
-  have hh : ∀ j : Fin (k + 1), h j ∈ harmonicSubspace F V k j.1 := fun j ↦ by
+  let h : Fin (k + 1) → Space F V k := fun j ↦ if hj : j.val < t + 1 then h' ⟨j.val, hj⟩ else 0
+  have hh : ∀ j : Fin (k + 1), h j ∈ harmonicSubspace F V k j.val := fun j ↦ by
     dsimp only [h]; split_ifs with hj
-    · exact hh' ⟨j.1, hj⟩
+    · exact hh' ⟨j.val, hj⟩
     · exact Submodule.zero_mem _
   have hsum : χ = ∑ j : Fin (k + 1), h j := by
     rw [hsum', Fin.sum_univ_eq_sum_range (fun i ↦ if hi : i < t + 1 then h' ⟨i, hi⟩ else 0),
       ← sum_subset (range_mono (by omega : t + 1 ≤ k + 1)) (fun m hm hm' ↦ by
         simp only [mem_range] at hm hm'; simp [hm']),
       ← Fin.sum_univ_eq_sum_range (fun i ↦ if hi : i < t + 1 then h' ⟨i, hi⟩ else 0)]
-    exact sum_congr rfl fun j _ ↦ by simp [j.2]
+    exact sum_congr rfl fun j _ ↦ by simp [j.isLt]
   have hnorm_eq := norm_sq_eq_sum_qWilsonMu_add_one htk hh hsum
     (inner_qWilsonOp_indVec_eq_zero h𝒮_int)
   have htail0 : ∑ j ∈ (univ : Finset (Fin (k + 1))).erase 0,
-      (qWilsonMu (Nat.card F) (Module.finrank F V) k t j.1 + 1) * ‖h j‖ ^ 2 = 0 :=
+      (qWilsonMu (Nat.card F) (Module.finrank F V) k t j.val + 1) * ‖h j‖ ^ 2 = 0 :=
     sum_eq_zero fun j hj ↦ by
-      by_cases hjt : j.1 ≤ t
+      by_cases hjt : j.val ≤ t
       · rw [qWilsonMu_eq_neg_one hq2 h2k (Nat.pos_of_ne_zero (Fin.val_ne_of_ne (mem_erase.mp hj).1))
           hjt htk]; ring
       · dsimp only [h]; split_ifs <;> [omega; simp]
@@ -1250,7 +1261,7 @@ private lemma natCard_family_le_qBinom {F V : Type*} [DivisionRing F] [Finite F]
   have hFintC : Fintype ↥𝒞 := Fintype.ofFinite ↥𝒞
   rw [Nat.card_eq_fintype_card, ← Grassmann.card_slice F V k]
   exact Fintype.card_le_of_injective
-    (fun x : ↥𝒞 ↦ (⟨x.1, h𝒞 x.1 x.2⟩ : Grassmann.Slice F V k))
+    (fun x : ↥𝒞 ↦ (⟨x.val, h𝒞 x.val x.property⟩ : Grassmann.Slice F V k))
     (fun _ _ h ↦ Subtype.ext (congr_arg (Subtype.val : Grassmann.Slice F V k → Submodule F V) h))
 
 /-- **Frankl–Wilson (1986) $s$-Intersecting Erdős–Ko–Rado Theorem for Vector Spaces**
@@ -1270,9 +1281,9 @@ theorem natCard_le_qBinom_of_isSIntersecting {F V : Type*} [DivisionRing F] [Fin
     have hsum_all := Grassmann.norm_sq_eq_sum_qWilsonMu_add_one hsk hh hg_eq
       (Grassmann.inner_qWilsonOp_indVec_eq_zero hInt)
     have htail_nn : 0 ≤ ∑ i ∈ (univ : Finset (Fin (k + 1))).erase 0,
-        (Grassmann.qWilsonMu (Nat.card F) (Module.finrank F V) k s i.1 + 1) * ‖h i‖ ^ 2 :=
+        (Grassmann.qWilsonMu (Nat.card F) (Module.finrank F V) k s i.val + 1) * ‖h i‖ ^ 2 :=
       sum_nonneg fun i hi ↦ mul_nonneg (qWilsonMu_add_one_nonneg hq2 h2k hs hsk
-        (Fin.val_ne_of_ne (mem_erase.mp hi).1) (Nat.lt_succ_iff.mp i.2)) (sq_nonneg _)
+        (Fin.val_ne_of_ne (mem_erase.mp hi).1) (Nat.lt_succ_iff.mp i.isLt)) (sq_nonneg _)
     rw [← add_sum_erase univ _ (mem_univ (0 : Fin (k + 1))), Fin.val_zero] at hsum_all
     have h0_le : (Grassmann.qWilsonMu (Nat.card F) (Module.finrank F V) k s 0 + 1) * ‖h 0‖ ^ 2 ≤
         ‖g‖ ^ 2 := by linarith

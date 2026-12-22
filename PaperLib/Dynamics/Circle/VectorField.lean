@@ -46,6 +46,11 @@ characterizations on $[0, 1]$.
   `eqOn_periodicFractExt_Icc`, `contDiff_periodicFractExt_of_contDiffOn_Icc`,
   `iteratedDerivWithin_Icc_eq_iteratedDeriv`) and $C^k$ / $C^1$ endpoint-derivative gluing on
   $[0, 1]$ (`CircleC1VectorField.ofContDiffOnIcc_def`).
+
+## References
+
+* Stephen C. Preston, *Solar models and McKean's breakdown theorem for the $\mu$CH and $\mu$DP
+  equations*, arXiv:2107.11917 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,7 +381,7 @@ private lemma abs_image_Icc_eq_lift_image_univ {g : ℝ → ℝ} (hg : Periodic 
     exact ⟨(x : UnitAddCircle), trivial, congr_arg abs (hg.lift_coe x)⟩
   · rintro ⟨p, -, rfl⟩
     let u := (AddCircle.equivIco (1 : ℝ) 0 p : ℝ)
-    have hu : u ∈ Ico (0 : ℝ) 1 := by simpa [u] using (AddCircle.equivIco (1 : ℝ) 0 p).2
+    have hu : u ∈ Ico (0 : ℝ) 1 := by simpa [u] using (AddCircle.equivIco (1 : ℝ) 0 p).property
     have hcoe : (u : UnitAddCircle) = p := AddCircle.coe_equivIco
     refine ⟨u, ⟨hu.1, hu.2.le⟩, ?_⟩
     dsimp only

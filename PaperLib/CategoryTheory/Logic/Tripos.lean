@@ -54,6 +54,11 @@ model.
   `CategoryTheory.StrictBooleanTripos.boolProdFin2Tripos_exists_antisymm_ne_punit`: classical
   power-set tripos and non-antisymmetric `Bool × Fin 2` tripos separating strict Boolean triposes
   from partially ordered hyperdoctrines.
+
+## References
+
+* Jonas Frey, *Realizability Toposes from Specifications*, arXiv:1504.06565 (2015) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

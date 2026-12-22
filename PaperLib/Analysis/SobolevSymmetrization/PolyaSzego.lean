@@ -18,7 +18,10 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement.Lipschitz
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # The Pólya–Szegő Symmetrization Inequality in `W^{1,p}_0(Ω)`
@@ -561,7 +564,8 @@ private lemma setIntegral_abs_inner_rpow_ball [Nontrivial E] (p : ℝ) (v : E) :
   let i₀ : Fin (finrank ℝ E) := ⟨0, finrank_pos⟩
   obtain ⟨Φ, hΦ⟩ := exists_linearIsometryEquiv_inner_eq_norm_mul_eval v i₀
   have hpt : ∀ z : E, |⟪v, z⟫_ℝ| ^ p = ‖v‖ ^ p * |Φ z i₀| ^ p := fun z ↦ by
-    rw [hΦ z, abs_mul, abs_of_nonneg (norm_nonneg v), Real.mul_rpow (norm_nonneg v) (abs_nonneg _)]
+    rw [hΦ z, RCLike.ofReal_real_eq_id, id_eq, abs_mul, abs_of_nonneg (norm_nonneg v),
+      Real.mul_rpow (norm_nonneg v) (abs_nonneg _)]
   simp_rw [hpt]
   rw [integral_const_mul, mul_comm, unitBallCoordMoment]
   congr 1
@@ -991,7 +995,7 @@ private theorem exists_schwarzSymmetrization_w1p0 (hΩ : IsBounded (Ω : Set E))
   -- Step 1: Approximate `u` in `W^{1,p}(Ω)` by test functions `φ n`.
   obtain ⟨v_seq, hv_range, hv_lim⟩ := mem_closure_iff_seq_limit.1
     (show (u : W1p μ Ω p) ∈ closure (range (W1p.ofTestFunctionₗ μ Ω p)) by
-      rw [← coe_w1p0Submodule]; exact u.2)
+      rw [← coe_w1p0Submodule]; exact u.property)
   choose φ hφ using hv_range
   -- Step 2: Construct symmetrized `W^{1,p}_0(Ω*)` functions `w_seq n` for `|φ n|`.
   have hstep : ∀ n : ℕ, ∃ w : W1p0 μ ΩS p,
@@ -1063,7 +1067,8 @@ private theorem exists_schwarzSymmetrization_w1p0 (hΩ : IsBounded (Ω : Set E))
         (hg_u_fin.mono fun x hx ↦ by
           simp [targetFun, Real.eNorm_eq_ofReal_abs, abs_of_nonneg ENNReal.toReal_nonneg,
             ENNReal.ofReal_toReal hx, eNorm_eq_self])
-    rw [memLp_iff, hcongr, coe_symmetrizedBallOpens, eLpNorm_symmDecreasingRearr_ofReal_abs u p]
+    rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp1), hcongr, coe_symmetrizedBallOpens,
+      eLpNorm_symmDecreasingRearr_ofReal_abs u p]
     exact (Lp.memLp (W1p.value (u : W1p μ Ω p))).eLpNorm_lt_top
   set v_star : Lp ℝ p (μ.restrict (ΩS : Set E)) := htarget_mem.toLp targetFun
   have hval_tendsto : Tendsto (fun n ↦ W1p0.valueL (w_seq n)) atTop (𝓝 v_star) := by
@@ -1140,16 +1145,16 @@ private theorem exists_schwarzSymmetrization_w1p0 (hΩ : IsBounded (Ω : Set E))
     have hval_orig :
         Tendsto (fun n ↦ ‖W1p.value (v_seq n) - W1p.value (u : W1p μ Ω p)‖) atTop (𝓝 0) :=
       tendsto_iff_norm_sub_tendsto_zero.1 (by
-        simpa only [Function.comp_def, W1p.valueL_apply] using
-          (W1p.valueL.continuous.tendsto _).comp hv_lim)
+        simpa only [Function.comp_def] using
+          (W1p.value.continuous.tendsto _).comp hv_lim)
     exact tendsto_iff_norm_sub_tendsto_zero.2
       (squeeze_zero (fun _ ↦ norm_nonneg _) hdist_le hval_orig)
   -- Step 4: Boundedness in `W^{1,p}_0(Ω*)` and weak sequential compactness.
   have hw_bdd : IsBounded (range w_seq) := by
     have hgrad_lim : Tendsto (fun n ↦ ‖W1p.gradient (v_seq n)‖) atTop
         (𝓝 ‖W1p.gradient (u : W1p μ Ω p)‖) := by
-      simpa only [Function.comp_def, W1p.gradientL_apply] using
-        (W1p.gradientL.continuous.norm.tendsto _).comp hv_lim
+      simpa only [Function.comp_def] using
+        (W1p.gradient.continuous.norm.tendsto _).comp hv_lim
     obtain ⟨C₁, hC₁⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto _ hval_tendsto)
     obtain ⟨C₂, hC₂⟩ := isBounded_iff_forall_norm_le.1 (isBounded_range_of_tendsto _ hgrad_lim)
     refine isBounded_iff_forall_norm_le.2 ⟨C₁ + C₂, ?_⟩
@@ -1178,8 +1183,8 @@ private theorem exists_schwarzSymmetrization_w1p0 (hΩ : IsBounded (Ω : Set E))
       tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hw_weak (L.comp W1p0.gradientL)
   have hgrad_lim : Tendsto (fun n ↦ ‖W1p.gradient (v_seq (ψ n))‖) atTop
       (𝓝 ‖W1p.gradient (u : W1p μ Ω p)‖) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      ((W1p.gradientL.continuous.norm.tendsto _).comp hv_lim).comp hψ.tendsto_atTop
+    simpa only [Function.comp_def] using
+      ((W1p.gradient.continuous.norm.tendsto _).comp hv_lim).comp hψ.tendsto_atTop
   refine ⟨w, ?_, ?_⟩
   · rw [← W1p0.valueL_apply, hw_val_eq]; exact htarget_mem.coeFn_toLp
   · calc ‖W1p.gradient (w : W1p μ ΩS p)‖
@@ -1235,7 +1240,7 @@ theorem W1p0.schwarzSymmetrization_zero (hΩ : IsBounded (Ω : Set E)) (hp1 : 1 
     W1p0.schwarzSymmetrization hΩ hp1 hp_top (0 : W1p0 μ Ω p) = 0 := by
   refine W1p0.schwarzSymmetrization_eq_of_value_ae hΩ hp1 hp_top 0 ?_
   have hval0 : ⇑(W1p.value (0 : W1p μ Ω p)) =ᵐ[μ.restrict (Ω : Set E)] 0 := by
-    rw [← W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero ℝ p _
+    rw [map_zero]; exact Lp.coeFn_zero ℝ p _
   have h0 : symmDecreasingRearr μ (Ω : Set E)
       (fun y ↦ ENNReal.ofReal |W1p.value (0 : W1p μ Ω p) y|) = 0 := by
     have hcongr := symmDecreasingRearr_congr_ae_restrict μ Ω.isOpen.measurableSet.nullMeasurableSet
@@ -1245,7 +1250,7 @@ theorem W1p0.schwarzSymmetrization_zero (hΩ : IsBounded (Ω : Set E)) (hp1 : 1 
     rw [hcongr]; ext x; simp [symmDecreasingRearr_def, schwarzRearrangement_def]
   have hval0S : ⇑(W1p.value (0 : W1p μ (symmetrizedBallOpens μ Ω) p)) =ᵐ[
       μ.restrict (symmetrizedBall μ Ω)] 0 := by
-    rw [← W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero ℝ p _
+    rw [map_zero]; exact Lp.coeFn_zero ℝ p _
   filter_upwards [hval0S] with x hx
   change (W1p.value (0 : W1p μ (symmetrizedBallOpens μ Ω) p)) x =
     (symmDecreasingRearr μ (Ω : Set E)

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.Rank
@@ -204,26 +205,27 @@ section FreeGroupAndAutomorphisms
 def generatingTupleEquivSurjectiveFreeGroupLift (G ι : Type*) [Group G] :
     {x : ι → G // Subgroup.closure (Set.range x) = ⊤} ≃
       {ψ : FreeGroup ι →* G // Function.Surjective ψ} where
-  toFun x := ⟨FreeGroup.lift x.1, FreeGroup.lift_surjective_iff_closure_range_eq_top.mpr x.2⟩
-  invFun ψ := ⟨ψ.1 ∘ FreeGroup.of,
+  toFun x := ⟨FreeGroup.lift x.val,
+    FreeGroup.lift_surjective_iff_closure_range_eq_top.mpr x.property⟩
+  invFun ψ := ⟨ψ.val ∘ FreeGroup.of,
     FreeGroup.lift_surjective_iff_closure_range_eq_top.mp
-      ((FreeGroup.lift.apply_symm_apply ψ.1).symm ▸ ψ.2)⟩
-  left_inv x := Subtype.ext (FreeGroup.lift.symm_apply_apply x.1)
-  right_inv ψ := Subtype.ext (FreeGroup.lift.apply_symm_apply ψ.1)
+      ((FreeGroup.lift.apply_symm_apply ψ.val).symm ▸ ψ.property)⟩
+  left_inv x := Subtype.ext (FreeGroup.lift.symm_apply_apply x.val)
+  right_inv ψ := Subtype.ext (FreeGroup.lift.apply_symm_apply ψ.val)
 
 /-- Forward coercion of `generatingTupleEquivSurjectiveFreeGroupLift` as `FreeGroup.lift`. -/
 @[simp, grind =]
 theorem generatingTupleEquivSurjectiveFreeGroupLift_apply_coe {G ι : Type*} [Group G]
     (x : {x : ι → G // Subgroup.closure (Set.range x) = ⊤}) :
     (generatingTupleEquivSurjectiveFreeGroupLift G ι x : FreeGroup ι →* G) =
-      FreeGroup.lift x.1 := by rfl
+      FreeGroup.lift x.val := by rfl
 
 /-- Inverse coercion of `generatingTupleEquivSurjectiveFreeGroupLift` via `FreeGroup.of`. -/
 @[simp, grind =]
 theorem generatingTupleEquivSurjectiveFreeGroupLift_symm_apply_coe {G ι : Type*} [Group G]
     (ψ : {ψ : FreeGroup ι →* G // Function.Surjective ψ}) :
     ((generatingTupleEquivSurjectiveFreeGroupLift G ι).symm ψ : ι → G) =
-      ψ.1 ∘ FreeGroup.of := by rfl
+      ψ.val ∘ FreeGroup.of := by rfl
 
 /-- Hall's Eulerian count `PaperLib.Group.eulerianCard G ι` equals the cardinality of the set of
 surjective homomorphisms from `FreeGroup ι` onto `G`. -/
@@ -237,12 +239,12 @@ def generatingTupleEquivCongr {G G' ι ι' : Type*} [Group G] [Group G']
     (eG : G ≃* G') (eI : ι ≃ ι') :
     {x : ι → G // Subgroup.closure (Set.range x) = ⊤} ≃
       {y : ι' → G' // Subgroup.closure (Set.range y) = ⊤} where
-  toFun x := ⟨eG ∘ x.1 ∘ eI.symm, by
+  toFun x := ⟨eG ∘ x.val ∘ eI.symm, by
     rw [Set.range_comp eG, eI.symm.surjective.range_comp, ← MulEquiv.coe_toMonoidHom,
-      ← MonoidHom.map_closure, x.2, Subgroup.map_top_of_surjective _ eG.surjective]⟩
-  invFun y := ⟨eG.symm ∘ y.1 ∘ eI, by
+      ← MonoidHom.map_closure, x.property, Subgroup.map_top_of_surjective _ eG.surjective]⟩
+  invFun y := ⟨eG.symm ∘ y.val ∘ eI, by
     rw [Set.range_comp eG.symm, eI.surjective.range_comp, ← MulEquiv.coe_toMonoidHom,
-      ← MonoidHom.map_closure, y.2, Subgroup.map_top_of_surjective _ eG.symm.surjective]⟩
+      ← MonoidHom.map_closure, y.property, Subgroup.map_top_of_surjective _ eG.symm.surjective]⟩
   left_inv x := Subtype.ext <| funext fun i ↦ by simp
   right_inv y := Subtype.ext <| funext fun i' ↦ by simp
 
@@ -250,13 +252,13 @@ def generatingTupleEquivCongr {G G' ι ι' : Type*} [Group G] [Group G']
 @[simp, grind =]
 theorem generatingTupleEquivCongr_apply_coe {G G' ι ι' : Type*} [Group G] [Group G']
     (eG : G ≃* G') (eI : ι ≃ ι') (x : {x : ι → G // Subgroup.closure (Set.range x) = ⊤}) :
-    (generatingTupleEquivCongr eG eI x : ι' → G') = eG ∘ x.1 ∘ eI.symm := by rfl
+    (generatingTupleEquivCongr eG eI x : ι' → G') = eG ∘ x.val ∘ eI.symm := by rfl
 
 /-- Underlying tuple of `(PaperLib.Group.generatingTupleEquivCongr eG eI).symm y`. -/
 @[simp, grind =]
 theorem generatingTupleEquivCongr_symm_apply_coe {G G' ι ι' : Type*} [Group G] [Group G']
     (eG : G ≃* G') (eI : ι ≃ ι') (y : {y : ι' → G' // Subgroup.closure (Set.range y) = ⊤}) :
-    ((generatingTupleEquivCongr eG eI).symm y : ι → G) = eG.symm ∘ y.1 ∘ eI := by rfl
+    ((generatingTupleEquivCongr eG eI).symm y : ι → G) = eG.symm ∘ y.val ∘ eI := by rfl
 
 /-- `PaperLib.Group.eulerianCard` is invariant under group isomorphisms and index bijections. -/
 theorem eulerianCard_congr {G G' ι ι' : Type*} [Group G] [Group G']
@@ -287,7 +289,7 @@ theorem eulerianRank_pos_iff_rank_le (G : Type*) [Group G] [Finite G] (n : ℕ) 
       exact ⟨fun _ ↦ 1, Subsingleton.elim _ _⟩
     · let e := S.equivFin
       let x : Fin n → G := fun i ↦
-        if hi : i.1 < S.card then (e.symm ⟨i.1, hi⟩ : G) else g₀
+        if hi : i.val < S.card then (e.symm ⟨i.val, hi⟩ : G) else g₀
       refine ⟨x, ?_⟩
       have hrange : Set.range x = (S : Set G) := by
         ext g
@@ -296,11 +298,11 @@ theorem eulerianRank_pos_iff_rank_le (G : Type*) [Group G] [Finite G] (n : ℕ) 
         · rintro ⟨i, rfl⟩
           dsimp only [x]
           split_ifs with hi
-          · exact (e.symm ⟨i.1, hi⟩).2
+          · exact (e.symm ⟨i.val, hi⟩).property
           · exact hg₀
         · let j := e ⟨g, hg⟩
-          refine ⟨⟨j.1, j.2.trans_le (hScard ▸ hn)⟩, ?_⟩
-          simp [x, j, j.2]
+          refine ⟨⟨j.val, j.isLt.trans_le (hScard ▸ hn)⟩, ?_⟩
+          simp [x, j, j.isLt]
       rw [hrange, hS]
 
 /-- For a finite group `G`, `PaperLib.Group.eulerianRank G n = 0` if and only if
@@ -312,8 +314,8 @@ theorem eulerianRank_eq_zero_iff_lt_rank (G : Type*) [Group G] [Finite G] (n : �
 /-- Pointwise postcomposition action of `MulAut G` on generating `ι`-tuples of `G`. -/
 scoped instance instMulActionMulAutGeneratingTuple {G ι : Type*} [Group G] :
     MulAction (MulAut G) {x : ι → G // Subgroup.closure (Set.range x) = ⊤} where
-  smul α x := ⟨α ∘ x.1, by
-    rw [Set.range_comp, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure, x.2,
+  smul α x := ⟨α ∘ x.val, by
+    rw [Set.range_comp, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure, x.property,
       Subgroup.map_top_of_surjective _ α.surjective]⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
@@ -322,7 +324,7 @@ scoped instance instMulActionMulAutGeneratingTuple {G ι : Type*} [Group G] :
 @[simp, grind =]
 theorem coe_smul_generatingTuple {G ι : Type*} [Group G] (α : MulAut G)
     (x : {x : ι → G // Subgroup.closure (Set.range x) = ⊤}) :
-    ((α • x : {x : ι → G // Subgroup.closure (Set.range x) = ⊤}) : ι → G) = α ∘ x.1 := by rfl
+    ((α • x : {x : ι → G // Subgroup.closure (Set.range x) = ⊤}) : ι → G) = α ∘ x.val := by rfl
 
 /-- Equivalence between generating `ι`-tuples of `G` and `{x : ι → G // ...}` induced by
 `PaperLib.Group.generatingTupleEquivCongr` on the identity isomorphisms is `Equiv.refl`. -/
@@ -337,7 +339,7 @@ automorphism fixing every coordinate of a generating tuple fixes `G` pointwise. 
 scoped instance instIsCancelSMulMulAutGeneratingTuple {G ι : Type*} [Group G] :
     IsCancelSMul (MulAut G) {x : ι → G // Subgroup.closure (Set.range x) = ⊤} :=
   isCancelSMul_iff_eq_one_of_smul_eq.mpr fun α x hα ↦
-    MulEquiv.toMonoidHom_injective <| MonoidHom.eq_of_eqOn_dense x.2 fun _ hg ↦ by
+    MulEquiv.toMonoidHom_injective <| MonoidHom.eq_of_eqOn_dense x.property fun _ hg ↦ by
       obtain ⟨i, rfl⟩ := hg
       exact congr_fun (congr_arg Subtype.val hα) i
 
@@ -363,16 +365,16 @@ of `L` viewed as a group. -/
 private def closureRangeEqEquiv {G ι : Type*} [_root_.Group G] (L : _root_.Subgroup G) :
     {x : ι → G // _root_.Subgroup.closure (Set.range x) = L} ≃
       {y : ι → L // _root_.Subgroup.closure (Set.range y) = ⊤} where
-  toFun x := ⟨fun i ↦ ⟨x.1 i, by
-      have hi : x.1 i ∈ _root_.Subgroup.closure (Set.range x.1) :=
+  toFun x := ⟨fun i ↦ ⟨x.val i, by
+      have hi : x.val i ∈ _root_.Subgroup.closure (Set.range x.val) :=
         _root_.Subgroup.subset_closure (Set.mem_range_self i)
-      rwa [x.2] at hi⟩, by
+      rwa [x.property] at hi⟩, by
     apply _root_.Subgroup.map_injective L.subtype_injective
     rw [_root_.MonoidHom.map_closure, ← Set.range_comp, ← _root_.MonoidHom.range_eq_map,
       L.range_subtype]
-    exact x.2⟩
-  invFun y := ⟨fun i ↦ (y.1 i : G), by
-    have hmap := congr_arg (_root_.Subgroup.map L.subtype) y.2
+    exact x.property⟩
+  invFun y := ⟨fun i ↦ (y.val i : G), by
+    have hmap := congr_arg (_root_.Subgroup.map L.subtype) y.property
     rwa [_root_.MonoidHom.map_closure, ← Set.range_comp, ← _root_.MonoidHom.range_eq_map,
       L.range_subtype] at hmap⟩
   left_inv _ := Subtype.ext rfl
@@ -383,7 +385,7 @@ finite group `G` and any finite index type `ι`, the counts `PaperLib.Group.eule
 all subgroups `L ≤ K` sum to `Nat.card K ^ Nat.card ι`. -/
 theorem Subgroup.finsum_eulerianCard_eq_card_pow {G : Type*} (ι : Type*) [_root_.Group G]
     [Finite G] [Finite ι] (K : _root_.Subgroup G) :
-    (∑ᶠ L : {L : _root_.Subgroup G // L ≤ K}, Group.eulerianCard L.1 ι) =
+    (∑ᶠ L : {L : _root_.Subgroup G // L ≤ K}, Group.eulerianCard L.val ι) =
       Nat.card K ^ Nat.card ι := by
   classical
   cases nonempty_fintype G
@@ -396,23 +398,24 @@ theorem Subgroup.finsum_eulerianCard_eq_card_pow {G : Type*} (ι : Type*) [_root
     refine Fintype.card_congr
       { toFun := fun y ↦ ⟨fun i ↦ (y i : G), by
           rw [_root_.Subgroup.closure_le, Set.range_subset_iff]
-          exact fun i ↦ (y i).2⟩
-        invFun := fun x i ↦ ⟨x.1 i,
-          (_root_.Subgroup.closure_le K).mp x.2 (Set.mem_range_self i)⟩
+          exact fun i ↦ (y i).property⟩
+        invFun := fun x i ↦ ⟨x.val i,
+          (_root_.Subgroup.closure_le K).mp x.property (Set.mem_range_self i)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hcard]
   let f : {x : ι → G // _root_.Subgroup.closure (Set.range x) ≤ K} →
       {L : _root_.Subgroup G // L ≤ K} :=
-    fun x ↦ ⟨_root_.Subgroup.closure (Set.range x.1), x.2⟩
+    fun x ↦ ⟨_root_.Subgroup.closure (Set.range x.val), x.property⟩
   rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise (f := f) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.sum_congr rfl fun L _ ↦ ?_
-  rw [Group.eulerianCard_def, ← Nat.card_congr (closureRangeEqEquiv L.1),
+  rw [Group.eulerianCard_def, ← Nat.card_congr (closureRangeEqEquiv L.val),
     Nat.card_eq_fintype_card, ← Fintype.card_coe]
   refine Fintype.card_congr
-    { toFun := fun x ↦ ⟨⟨x.1, by rw [x.2]; exact L.2⟩, by simp [f, Subtype.ext_iff, x.2]⟩
-      invFun := fun y ↦ ⟨y.1.1, by simpa [f, Subtype.ext_iff] using y.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, by rw [x.property]; exact L.property⟩,
+        by simp [f, Subtype.ext_iff, x.property]⟩
+      invFun := fun y ↦ ⟨y.val.val, by simpa [f, Subtype.ext_iff] using y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -447,8 +450,8 @@ theorem Subgroup.sum_Iic_eulerianCard_eq_card_pow {G : Type*} (ι : Type*) [_roo
   rw [← Subgroup.finsum_eulerianCard_eq_card_pow ι K, finsum_eq_sum_of_fintype,
     ← (Finset.Iic K).sum_coe_sort]
   exact Fintype.sum_equiv
-    { toFun := fun L ↦ ⟨L.1, Finset.mem_Iic.mp L.2⟩
-      invFun := fun L ↦ ⟨L.1, Finset.mem_Iic.mpr L.2⟩
+    { toFun := fun L ↦ ⟨L.val, Finset.mem_Iic.mp L.property⟩
+      invFun := fun L ↦ ⟨L.val, Finset.mem_Iic.mpr L.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
     _ _ fun _ ↦ rfl
@@ -503,11 +506,12 @@ private noncomputable def compEqEquivPiKer {G H ι : Type*} [Group G] [Group H] 
     {x : ι → G // f ∘ x = h} ≃ (ι → f.ker) := by
   choose x₀ hx₀ using fun i ↦ hf (h i)
   exact
-    { toFun := fun x i ↦ ⟨(x₀ i)⁻¹ * x.1 i, by
+    { toFun := fun x i ↦ ⟨(x₀ i)⁻¹ * x.val i, by
         rw [_root_.MonoidHom.mem_ker, map_mul, map_inv, hx₀ i,
-          show f (x.1 i) = h i from congr_fun x.2 i, inv_mul_cancel]⟩
+          show f (x.val i) = h i from congr_fun x.property i, inv_mul_cancel]⟩
       invFun := fun k ↦ ⟨fun i ↦ x₀ i * (k i : G), funext fun i ↦ by
-        rw [Function.comp_apply, map_mul, hx₀ i, _root_.MonoidHom.mem_ker.mp (k i).2, mul_one]⟩
+        rw [Function.comp_apply, map_mul, hx₀ i, _root_.MonoidHom.mem_ker.mp (k i).property,
+          mul_one]⟩
       left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ mul_inv_cancel_left _ _
       right_inv := fun k ↦ funext fun i ↦ Subtype.ext <| inv_mul_cancel_left _ _ }
 
@@ -535,7 +539,7 @@ theorem generatingLiftCard_le_card_ker_pow {G H ι : Type*} [Group G] [Group H] 
   rw [generatingLiftCard_def, Nat.card_eq_fintype_card, ← hfib]
   refine Fintype.card_le_of_injective
     (fun x : {x : ι → G // f ∘ x = h ∧ Subgroup.closure (Set.range x) = ⊤} ↦
-      (⟨x.1, x.2.1⟩ : {x : ι → G // f ∘ x = h})) ?_
+      (⟨x.val, x.property.1⟩ : {x : ι → G // f ∘ x = h})) ?_
   intro x y hxy
   exact Subtype.ext (congr_arg (Subtype.val : {x : ι → G // f ∘ x = h} → _) hxy)
 
@@ -564,8 +568,8 @@ theorem eulerianCard_eq_mul_generatingLiftCard {G H ι : Type*} [Group G] [Group
   cases nonempty_fintype ι
   let ΩG := {x : ι → G // Subgroup.closure (Set.range x) = ⊤}
   let ΩH := {y : ι → H // Subgroup.closure (Set.range y) = ⊤}
-  let π : ΩG → ΩH := fun x ↦ ⟨f ∘ x.1, by
-    rw [Set.range_comp, ← _root_.MonoidHom.map_closure, x.2,
+  let π : ΩG → ΩH := fun x ↦ ⟨f ∘ x.val, by
+    rw [Set.range_comp, ← _root_.MonoidHom.map_closure, x.property,
       Subgroup.map_top_of_surjective f hf]⟩
   rw [PaperLib.Group.eulerianCard_def, PaperLib.Group.eulerianCard_def, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.card_univ,
@@ -573,12 +577,14 @@ theorem eulerianCard_eq_mul_generatingLiftCard {G H ι : Type*} [Group G] [Group
   have hfib : ∀ y : ΩH,
       (Finset.univ.filter fun x : ΩG ↦ π x = y).card = generatingLiftCard f h := by
     intro y
-    rw [← generatingLiftCard_congr f y.2 hh, generatingLiftCard_def, Nat.card_eq_fintype_card,
+    rw [← generatingLiftCard_congr f y.property hh, generatingLiftCard_def,
+      Nat.card_eq_fintype_card,
       ← Fintype.card_coe]
     refine Fintype.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, ⟨congr_arg Subtype.val (Finset.mem_filter.mp x.2).2, x.1.2⟩⟩
-        invFun := fun x ↦ ⟨⟨x.1, x.2.2⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext x.2.1⟩⟩
+      { toFun := fun x ↦ ⟨x.val.val, ⟨congr_arg Subtype.val (Finset.mem_filter.mp x.property).2,
+        x.val.property⟩⟩
+        invFun := fun x ↦ ⟨⟨x.val, x.property.2⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext x.property.1⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [Finset.sum_congr rfl fun y _ ↦ hfib y, Finset.sum_const, smul_eq_mul]
@@ -725,8 +731,8 @@ theorem eulerianCard_eq_card_ker_pow_mul_of_ker_le_frattini {G H ι : Type*} [Gr
     have hlift : generatingLiftCard f h = Nat.card f.ker ^ Nat.card ι := by
       rw [generatingLiftCard_def, ← Nat.card_fun, ← Nat.card_congr (compEqEquivPiKer f hf h)]
       exact Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1, x.2.1⟩
-          invFun := fun x ↦ ⟨x.1, ⟨x.2, hall x.1 x.2⟩⟩
+        { toFun := fun x ↦ ⟨x.val, x.property.1⟩
+          invFun := fun x ↦ ⟨x.val, ⟨x.property, hall x.val x.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [eulerianCard_eq_mul_generatingLiftCard f hf hh, hlift, mul_comm]
@@ -753,17 +759,18 @@ theorem generatingLiftCard_eq_card_ker_pow_iff_ker_le_frattini {G H ι : Type*}
     rw [← Nat.card_eq_fintype_card, Nat.card_congr (compEqEquivPiKer f hf h), Nat.card_fun]
   rw [ker_le_frattini_iff_forall_comp_eq_closure_eq_top f hf hh, generatingLiftCard_def,
     Nat.card_eq_fintype_card, ← hfib]
-  let p : {x : ι → G // f ∘ x = h} → Prop := fun x ↦ Subgroup.closure (Set.range x.1) = ⊤
+  let p : {x : ι → G // f ∘ x = h} → Prop := fun x ↦ Subgroup.closure (Set.range x.val) = ⊤
   have heq : Fintype.card {x : ι → G // f ∘ x = h ∧ Subgroup.closure (Set.range x) = ⊤} =
       (Finset.univ.filter p).card := by
     rw [← Fintype.card_coe]
     exact Fintype.card_congr
-      { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2.2⟩⟩
-        invFun := fun x ↦ ⟨x.1.1, ⟨x.1.2, (Finset.mem_filter.mp x.2).2⟩⟩
+      { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        x.property.2⟩⟩
+        invFun := fun x ↦ ⟨x.val.val, ⟨x.val.property, (Finset.mem_filter.mp x.property).2⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [heq, ← Finset.card_univ, Finset.card_filter_eq_iff]
-  exact ⟨fun hall x hx ↦ hall ⟨x, hx⟩ (Finset.mem_univ _), fun hall x _ ↦ hall x.1 x.2⟩
+  exact ⟨fun hall x hx ↦ hall ⟨x, hx⟩ (Finset.mem_univ _), fun hall x _ ↦ hall x.val x.property⟩
 
 /-- For finite `G` and `ι`, a surjective homomorphism `f : G →* H`, and a generating `ι`-tuple `h`
 of `H`,
@@ -828,7 +835,7 @@ theorem rank_quotient_eq_of_le_frattini {G : Type*} [Group G] [_root_.Group.FG G
   refine le_antisymm
     (_root_.Group.rank_le_of_surjective (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N)) ?_
   obtain ⟨S, hScard, hS⟩ := _root_.Group.rank_spec (G ⧸ N)
-  choose x hx using fun s : S ↦ QuotientGroup.mk'_surjective N s.1
+  choose x hx using fun s : S ↦ QuotientGroup.mk'_surjective N s.val
   have hh : Subgroup.closure (Set.range (Subtype.val : S → G ⧸ N)) = ⊤ := by
     simpa [Subtype.range_coe] using hS
   have hker : (QuotientGroup.mk' N).ker ≤ frattini G := by

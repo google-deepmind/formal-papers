@@ -23,6 +23,12 @@ power Hamiltonicity (`PaperLib/CONJECTURES.md`):
 * Universe-polymorphic `[Fintype V]` equivalences, unconditional Dirac base cases (`2 * k = n`
   for cycles; `n = 4`, `k ≤ 3` vacuity and `(n, k) = (5, 4)` for path powers), and concrete
   nontrivial witnesses.
+
+## References
+
+* Alberto Espuny Díaz, Pranshu Gupta, Domenico Mergoni Cecchelli, Olaf Parczyk, Amedeo Sgueglia,
+  *Dirac's theorem for graphs of bounded bandwidth*, arXiv:2407.05889 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

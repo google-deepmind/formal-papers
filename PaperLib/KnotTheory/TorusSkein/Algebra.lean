@@ -28,6 +28,11 @@ class group action by $R$-algebra automorphisms.
   `KnotTheory.TorusSkein.sl2Act_neg`, `KnotTheory.TorusSkein.coprimeSL2`,
   `KnotTheory.TorusSkein.sl2Act_coprimeSL2_longitude`,
   `KnotTheory.TorusSkein.exists_sl2Act_longitude_eq_curve`
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

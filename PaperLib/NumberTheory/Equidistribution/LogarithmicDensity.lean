@@ -33,6 +33,11 @@ axioms:
 - `Nat.hasLogarithmicDensity_iff_nat`: discrete integer-parameter characterization of logarithmic
   density.
 - `Nat.hasLogarithmicDensity_primes_zero`: the set of prime numbers has logarithmic density $0$.
+
+## References
+
+* Kübra Benli, Cécile Dartyge, Charlotte Dombrowsky, Paul Pollack, Lola Thompson, *On the digits
+  of the sum of proper divisors*, arXiv:2607.18981 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

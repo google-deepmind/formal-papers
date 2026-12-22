@@ -33,6 +33,11 @@ This module develops the combinatorial building blocks underlying minimum-degree
 - `SimpleGraph.FamilyFree`, `SimpleGraph.oddCycleFamily`, `SimpleGraph.completeTripartiteGraph`,
   `SimpleGraph.completeTripartiteGraphEmb`, `SimpleGraph.IsInDecompositionFamily`,
   `SimpleGraph.HasForestInDecompositionFamily`.
+
+## References
+
+* Édouard Bonnet, Florent Foucaud, Tuomo Lehtilä, Aline Parreau, *Neighbourhood complexity of
+  graphs of bounded twin-width*, arXiv:2301.04217 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -427,15 +432,15 @@ theorem completionCount_top_fin_three_eq [Fintype V] [DecidableEq V] (G : Simple
   let C := G.neighborFinset u ∩ G.neighborFinset v
   let T := {t : Fin 3 × Fin 3 × Fin 3 // t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2}
   let mkFun : T × C → (Fin 3 → V) := fun ⟨⟨(a₀, a₁, _), _⟩, w⟩ i ↦
-    if i = a₀ then u else if i = a₁ then v else w.1
+    if i = a₀ then u else if i = a₁ then v else w.val
   have hmk_val : ∀ (t : T) (w : C),
-      mkFun (t, w) t.1.1 = u ∧ mkFun (t, w) t.1.2.1 = v ∧ mkFun (t, w) t.1.2.2 = w.1 := by
+      mkFun (t, w) t.val.1 = u ∧ mkFun (t, w) t.val.2.1 = v ∧ mkFun (t, w) t.val.2.2 = w.val := by
     rintro ⟨⟨a₀, a₁, a₂⟩, ha01, ha02, ha12⟩ ⟨w, _⟩
     exact ⟨by simp [mkFun], by simp [mkFun, ha01.symm], by simp [mkFun, ha02.symm, ha12.symm]⟩
-  have hcover : ∀ (t : T) (i : Fin 3), i = t.1.1 ∨ i = t.1.2.1 ∨ i = t.1.2.2 := by
+  have hcover : ∀ (t : T) (i : Fin 3), i = t.val.1 ∨ i = t.val.2.1 ∨ i = t.val.2.2 := by
     rintro ⟨⟨a₀, a₁, a₂⟩, ha01, ha02, ha12⟩ i
     revert ha01 ha02 ha12; fin_cases a₀ <;> fin_cases a₁ <;> fin_cases a₂ <;> fin_cases i <;> decide
-  have hne_uv : ∀ w : C, w.1 ≠ u ∧ w.1 ≠ v := fun ⟨w, hw⟩ ↦
+  have hne_uv : ∀ w : C, w.val ≠ u ∧ w.val ≠ v := fun ⟨w, hw⟩ ↦
     ⟨fun h ↦ G.loopless.irrefl u (h ▸ (G.mem_neighborFinset u w).mp (Finset.mem_inter.mp hw).1),
      fun h ↦ G.loopless.irrefl v (h ▸ (G.mem_neighborFinset v w).mp (Finset.mem_inter.mp hw).2)⟩
   have hmk_inj : ∀ p : T × C, Function.Injective (mkFun p) := by
@@ -465,37 +470,37 @@ theorem completionCount_top_fin_three_eq [Fintype V] [DecidableEq V] (G : Simple
       ¬ ∀ x y : Fin 3, (⊤ : SimpleGraph (Fin 3)).Adj x y → G.Adj (mkFun p x) (mkFun p y) := by
     rintro ⟨t, w⟩ hall
     obtain ⟨hv0, hv1, _⟩ := hmk_val t w
-    have hG := hall t.1.1 t.1.2.1 t.2.1
+    have hG := hall t.val.1 t.val.2.1 t.property.1
     rw [hv0, hv1] at hG; exact hnadj hG
   let fwd : T × C → S := fun p ↦ ⟨⟨⟨mkFun p, fun hxy ↦ hmk_hom p hxy⟩, hmk_inj p⟩, hmk_notG p⟩
   have hfwd_bij : Function.Bijective fwd := by
     refine ⟨?_, ?_⟩
     · rintro ⟨t₁, w₁⟩ ⟨t₂, w₂⟩ heq
       have hfun : ∀ i : Fin 3, mkFun (t₁, w₁) i = mkFun (t₂, w₂) i :=
-        fun i ↦ congrArg (fun s : S ↦ (s.1 : Fin 3 → V) i) heq
+        fun i ↦ congrArg (fun s : S ↦ (s.val : Fin 3 → V) i) heq
       obtain ⟨hwu₂, hwv₂⟩ := hne_uv w₂
       obtain ⟨h10, h11, h12⟩ := hmk_val t₁ w₁
       obtain ⟨h20, h21, h22⟩ := hmk_val t₂ w₂
-      have ha0 : t₁.1.1 = t₂.1.1 := by
-        have hi := hfun t₁.1.1; rw [h10] at hi
-        rcases hcover t₂ t₁.1.1 with h | h | h
+      have ha0 : t₁.val.1 = t₂.val.1 := by
+        have hi := hfun t₁.val.1; rw [h10] at hi
+        rcases hcover t₂ t₁.val.1 with h | h | h
         · exact h
         · rw [h, h21] at hi; exact (hne hi).elim
         · rw [h, h22] at hi; exact (hwu₂ hi.symm).elim
-      have ha1 : t₁.1.2.1 = t₂.1.2.1 := by
-        have hi := hfun t₁.1.2.1; rw [h11] at hi
-        rcases hcover t₂ t₁.1.2.1 with h | h | h
+      have ha1 : t₁.val.2.1 = t₂.val.2.1 := by
+        have hi := hfun t₁.val.2.1; rw [h11] at hi
+        rcases hcover t₂ t₁.val.2.1 with h | h | h
         · rw [h, h20] at hi; exact (hne hi.symm).elim
         · exact h
         · rw [h, h22] at hi; exact (hwv₂ hi.symm).elim
-      have ha2 : t₁.1.2.2 = t₂.1.2.2 := by
-        rcases hcover t₂ t₁.1.2.2 with h | h | h
-        · exact (t₁.2.2.1 (ha0.trans h.symm)).elim
-        · exact (t₁.2.2.2 (ha1.trans h.symm)).elim
+      have ha2 : t₁.val.2.2 = t₂.val.2.2 := by
+        rcases hcover t₂ t₁.val.2.2 with h | h | h
+        · exact (t₁.property.2.1 (ha0.trans h.symm)).elim
+        · exact (t₁.property.2.2 (ha1.trans h.symm)).elim
         · exact h
       have ht : t₁ = t₂ := Subtype.ext (Prod.ext ha0 (Prod.ext ha1 ha2))
       subst ht
-      exact Prod.ext rfl (Subtype.ext (by have hi := hfun t₁.1.2.2; rwa [h12, h22] at hi))
+      exact Prod.ext rfl (Subtype.ext (by have hi := hfun t₁.val.2.2; rwa [h12, h22] at hi))
     · rintro ⟨φ, hφ⟩
       push Not at hφ
       obtain ⟨i₀, i₁, hi01, hnG⟩ := hφ
@@ -861,15 +866,15 @@ theorem isInDecompositionFamily_iff {H : SimpleGraph W} {r : ℕ} {B : SimpleGra
 theorem IsInDecompositionFamily.colorable_two {H : SimpleGraph W} {r : ℕ} {B : SimpleGraph U}
     (h : IsInDecompositionFamily H r B) : B.Colorable 2 := by
   obtain ⟨c, i, j, _, ⟨e⟩⟩ := h
-  refine ⟨Coloring.mk (fun u ↦ if c (e u).1 = i then 0 else 1) fun {u v} huv hcol ↦ ?_⟩
-  have hne : c (e u).1 ≠ c (e v).1 := c.valid (e.map_rel_iff.mpr huv)
-  have hu : c (e u).1 = i ∨ c (e u).1 = j := by
-    have hmem : (e u).1 ∈ c ⁻¹' {i, j} := (e u).2
+  refine ⟨Coloring.mk (fun u ↦ if c (e u).val = i then 0 else 1) fun {u v} huv hcol ↦ ?_⟩
+  have hne : c (e u).val ≠ c (e v).val := c.valid (e.map_rel_iff.mpr huv)
+  have hu : c (e u).val = i ∨ c (e u).val = j := by
+    have hmem : (e u).val ∈ c ⁻¹' {i, j} := (e u).property
     rwa [Set.mem_preimage, Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-  have hv : c (e v).1 = i ∨ c (e v).1 = j := by
-    have hmem : (e v).1 ∈ c ⁻¹' {i, j} := (e v).2
+  have hv : c (e v).val = i ∨ c (e v).val = j := by
+    have hmem : (e v).val ∈ c ⁻¹' {i, j} := (e v).property
     rwa [Set.mem_preimage, Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-  by_cases hui : c (e u).1 = i <;> by_cases hvi : c (e v).1 = i
+  by_cases hui : c (e u).val = i <;> by_cases hvi : c (e v).val = i
   · exact hne (hui.trans hvi.symm)
   · simp [hui, hvi] at hcol
   · simp [hui, hvi] at hcol
@@ -963,10 +968,10 @@ theorem not_hasForestInDecompositionFamily_completeTripartiteGraph_two :
   let φ : Fin 4 → c ⁻¹' {col₁, col₂} := fun i ↦
     match i with | 0 => u0 | 1 => u1 | 2 => u2 | 3 => u3
   have hφ_inj : Function.Injective φ := fun i j hij ↦ by
-    have hval : (φ i).1 = (φ j).1 := congrArg Subtype.val hij
-    have h02_ne : u0.1 ≠ u2.1 := fun h ↦ by
+    have hval : (φ i).val = (φ j).val := congrArg Subtype.val hij
+    have h02_ne : u0.val ≠ u2.val := fun h ↦ by
       have hv : (0 : ℕ) = 1 := congrArg Fin.val (eq_of_heq (Sigma.ext_iff.mp h).2); omega
-    have h13_ne : u1.1 ≠ u3.1 := fun h ↦ by
+    have h13_ne : u1.val ≠ u3.val := fun h ↦ by
       have hv : (0 : ℕ) = 1 := congrArg Fin.val (eq_of_heq (Sigma.ext_iff.mp h).2); omega
     fin_cases i <;> fin_cases j <;> dsimp only [φ] at hval
     all_goals first | rfl | exact (h02_ne hval).elim | exact (h02_ne hval.symm).elim |

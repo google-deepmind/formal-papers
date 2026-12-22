@@ -70,6 +70,9 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   125–161, `doi:10.1016/0012-365x(80)90050-3`.
 * J. Wu, *A remark on the growth of the denominators of convergents*, Monatshefte für Mathematik
   147 (2006), no. 3, 259–264, `doi:10.1007/s00605-005-0356-6`.
+* Dan S. Borgnia, Ashvin Vishwanath, Robert-Jan Slager, *Rational Approximations of
+  Quasi-Periodic Problems via Projected Green's Functions*, arXiv:2109.13933 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

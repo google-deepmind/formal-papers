@@ -71,6 +71,12 @@ uniqueness and separability tools:
   `MeasureTheory.rankTwoProjectionUnitIcc_ne_zero`,
   `MeasureTheory.not_forall_lp_setIntegral_eq_iff_top_measure`:
   concrete positive and negative witnesses on $\mathbb{R}$.
+
+## References
+
+* Domingos Djinja, Sergei Silvestrov, Alex Behakanira Tumwesigye, *Representations of polynomial
+  covariance type commutation relations by linear integral operators with separable kernels in
+  $L_p$*, arXiv:2305.04144 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,15 +305,15 @@ theorem ae_forall_of_forall_ae_of_fin_coords {ι : Type*} {M : ℕ} {Φ : ι →
     ∀ᵐ t ∂μ, ∀ x : ι, F t (Φ x) = G t (Φ x) := by
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (Set.range Φ)
   have : Countable D := hDc.to_subtype
-  have hD : ∀ᵐ t ∂μ, ∀ d : D, F t d.1 = G t d.1 := by
+  have hD : ∀ᵐ t ∂μ, ∀ d : D, F t d.val = G t d.val := by
     refine ae_all_iff.mpr fun d ↦ ?_
-    obtain ⟨x, hx⟩ := d.1.2
+    obtain ⟨x, hx⟩ := d.val.property
     simpa only [hx] using h x
   filter_upwards [hD] with t ht x
-  let f₁ : Set.range Φ → ℝ := fun y ↦ F t y.1
-  let f₂ : Set.range Φ → ℝ := fun y ↦ G t y.1
-  have hf₁ : Continuous f₁ := (hF t).comp continuous_subtype_val
-  have hf₂ : Continuous f₂ := (hG t).comp continuous_subtype_val
+  let f₁ : Set.range Φ → ℝ := fun y ↦ F t y.val
+  let f₂ : Set.range Φ → ℝ := fun y ↦ G t y.val
+  have hf₁ : Continuous f₁ := (hF t).comp continuous_subtypeVal
+  have hf₂ : Continuous f₂ := (hG t).comp continuous_subtypeVal
   have heq : f₁ = f₂ := hf₁.ext_on hDd hf₂ fun y hy ↦ ht ⟨y, hy⟩
   exact congr_fun heq ⟨Φ x, Set.mem_range_self x⟩
 
@@ -339,13 +345,13 @@ variable {α β ι 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace β]
 def separableKernelCLM (s : Finset ι) {a : ι → α → 𝕜} {c : ι → β → 𝕜}
     (ha : ∀ i ∈ s, MemLp (a i) p μ) (hc : ∀ i ∈ s, MemLp (c i) q ν) :
     Lp 𝕜 p ν →L[𝕜] Lp 𝕜 p μ :=
-  s.attach.sum fun i ↦ rankOneKernelCLM (ha i.1 i.2) (hc i.1 i.2)
+  s.attach.sum fun i ↦ rankOneKernelCLM (ha i.val i.property) (hc i.val i.property)
 
 /-- Definitional unfolding lemma for `MeasureTheory.separableKernelCLM`. -/
 theorem separableKernelCLM_def (s : Finset ι) {a : ι → α → 𝕜} {c : ι → β → 𝕜}
     (ha : ∀ i ∈ s, MemLp (a i) p μ) (hc : ∀ i ∈ s, MemLp (c i) q ν) :
     separableKernelCLM s ha hc =
-      s.attach.sum fun i ↦ rankOneKernelCLM (ha i.1 i.2) (hc i.1 i.2) :=
+      s.attach.sum fun i ↦ rankOneKernelCLM (ha i.val i.property) (hc i.val i.property) :=
   rfl
 
 /-- `separableKernelCLM` acts almost everywhere as the finite sum
@@ -355,19 +361,19 @@ theorem coeFn_separableKernelCLM_sum (s : Finset ι) {a : ι → α → 𝕜} {c
     (separableKernelCLM s ha hc u : α → 𝕜) =ᵐ[μ]
       fun x ↦ ∑ i ∈ s, a i x * ∫ y, c i y * u y ∂ν := by
   have hterm : ∀ i : s,
-      ((rankOneKernelCLM (ha i.1 i.2) (hc i.1 i.2) u : Lp 𝕜 p μ) : α → 𝕜) =ᵐ[μ]
-        fun x ↦ a i.1 x * ∫ y, c i.1 y * u y ∂ν := by
+      ((rankOneKernelCLM (ha i.val i.property) (hc i.val i.property) u : Lp 𝕜 p μ) : α → 𝕜) =ᵐ[μ]
+        fun x ↦ a i.val x * ∫ y, c i.val y * u y ∂ν := by
     intro i
-    filter_upwards [Lp.coeFn_smul (∫ y, c i.1 y * u y ∂ν) ((ha i.1 i.2).toLp (a i.1)),
-      (ha i.1 i.2).coeFn_toLp] with x h1 h2
+    filter_upwards [Lp.coeFn_smul (∫ y, c i.val y * u y ∂ν) ((ha i.val i.property).toLp (a i.val)),
+      (ha i.val i.property).coeFn_toLp] with x h1 h2
     rw [rankOneKernelCLM_apply, h1, Pi.smul_apply, h2, smul_eq_mul, mul_comm]
   have hall : ∀ᵐ x ∂μ, ∀ i ∈ s.attach,
-      (rankOneKernelCLM (ha i.1 i.2) (hc i.1 i.2) u : Lp 𝕜 p μ) x =
-        a i.1 x * ∫ y, c i.1 y * u y ∂ν :=
+      (rankOneKernelCLM (ha i.val i.property) (hc i.val i.property) u : Lp 𝕜 p μ) x =
+        a i.val x * ∫ y, c i.val y * u y ∂ν :=
     (Finset.eventually_all (I := s.attach)).mpr fun i _ ↦ hterm i
   rw [separableKernelCLM_def, sum_apply]
   filter_upwards [Lp.coeFn_fun_finsetSum s.attach
-    (fun i ↦ rankOneKernelCLM (ha i.1 i.2) (hc i.1 i.2) u), hall] with x hsum hi
+    (fun i ↦ rankOneKernelCLM (ha i.val i.property) (hc i.val i.property) u), hall] with x hsum hi
   rw [hsum, Finset.sum_congr rfl hi, Finset.sum_attach s (fun i ↦ a i x * ∫ y, c i y * u y ∂ν)]
 
 /-- `separableKernelCLM` acts almost everywhere as the integral operator with separable kernel
@@ -397,9 +403,10 @@ theorem norm_separableKernelCLM_le (s : Finset ι) {a : ι → α → 𝕜} {c :
     ‖separableKernelCLM s ha hc‖ ≤ ∑ i ∈ s, (eLpNorm (a i) p μ * eLpNorm (c i) q ν).toReal := by
   rw [separableKernelCLM_def]
   refine (norm_sum_le _ _).trans ?_
-  calc ∑ i ∈ s.attach, ‖rankOneKernelCLM (ha i.1 i.2) (hc i.1 i.2)‖
-      ≤ ∑ i ∈ s.attach, (eLpNorm (a i.1) p μ * eLpNorm (c i.1) q ν).toReal :=
-          Finset.sum_le_sum fun i _ ↦ norm_rankOneKernelCLM_le (ha i.1 i.2) (hc i.1 i.2)
+  calc ∑ i ∈ s.attach, ‖rankOneKernelCLM (ha i.val i.property) (hc i.val i.property)‖
+      ≤ ∑ i ∈ s.attach, (eLpNorm (a i.val) p μ * eLpNorm (c i.val) q ν).toReal :=
+          Finset.sum_le_sum fun i _ ↦ norm_rankOneKernelCLM_le (ha i.val i.property)
+              (hc i.val i.property)
     _ = ∑ i ∈ s, (eLpNorm (a i) p μ * eLpNorm (c i) q ν).toReal :=
           Finset.sum_attach s (fun i ↦ (eLpNorm (a i) p μ * eLpNorm (c i) q ν).toReal)
 

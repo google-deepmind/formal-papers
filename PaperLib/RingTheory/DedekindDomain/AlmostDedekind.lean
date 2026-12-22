@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 
+import Mathlib.RingTheory.Finiteness.Nakayama
 import Mathlib.RingTheory.HahnSeries.Summable
 import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.RingTheory.DedekindDomain.Factorization
@@ -13,7 +14,7 @@ import TauCeti.RingTheory.DedekindDomain.Factorization
 Foundational theory of almost Dedekind domains, extended local ideal valuations in
 $\mathbb{N} \cup \{\infty\}$, SP-domains, critical and radical-critical maximal ideals, and
 higher $n$-critical and $\omega$-critical maximal spectra
-(— see `\label{sec:almost-dedekind-critical}`).
+(— see ).
 
 ## Main declarations
 
@@ -48,23 +49,24 @@ variable {D : Type*} [CommRing D]
 namespace Ideal
 
 /-- An element of the nonzero maximal spectrum $\mathrm{Max}(D)$ is a maximal ideal. -/
-instance instIsMaximalCoeMaxSpectrum (M : maxSpectrum D) : M.1.IsMaximal := M.2.1
+instance instIsMaximalCoeMaxSpectrum (M : maxSpectrum D) : M.val.IsMaximal := M.property.1
 
 /-- An element of the nonzero maximal spectrum $\mathrm{Max}(D)$ is a prime ideal. -/
-instance instIsPrimeCoeMaxSpectrum (M : maxSpectrum D) : M.1.IsPrime := M.2.1.isPrime
+instance instIsPrimeCoeMaxSpectrum (M : maxSpectrum D) : M.val.IsPrime := M.property.1.isPrime
 
 end Ideal
 
 /-- The canonical inclusion from $\mathrm{Max}(D)$ into `MaximalSpectrum` of $D$. -/
-def Ideal.maxSpectrum.toMaximalSpectrum (M : maxSpectrum D) : MaximalSpectrum D := ⟨M.1, M.2.1⟩
+def Ideal.maxSpectrum.toMaximalSpectrum (M : maxSpectrum D) : MaximalSpectrum D :=
+    ⟨M.val, M.property.1⟩
 
 /-- Definitional characterization of `Ideal.maxSpectrum.toMaximalSpectrum`. -/
 lemma Ideal.maxSpectrum.toMaximalSpectrum_def (M : maxSpectrum D) :
-    maxSpectrum.toMaximalSpectrum M = ⟨M.1, M.2.1⟩ := rfl
+    maxSpectrum.toMaximalSpectrum M = ⟨M.val, M.property.1⟩ := rfl
 
 /-- The underlying ideal of `Ideal.maxSpectrum.toMaximalSpectrum M` is `M.1`. -/
 @[simp, grind =] lemma Ideal.maxSpectrum.asIdeal_toMaximalSpectrum (M : maxSpectrum D) :
-    (maxSpectrum.toMaximalSpectrum M).asIdeal = M.1 := rfl
+    (maxSpectrum.toMaximalSpectrum M).asIdeal = M.val := rfl
 
 /-- The canonical inclusion from $\mathrm{Max}(D)$ into `MaximalSpectrum` of $D$ is injective. -/
 theorem Ideal.maxSpectrum.toMaximalSpectrum_injective :
@@ -119,7 +121,7 @@ variable (D)
 /-- For a nontrivial commutative ring $D$, $\mathrm{Max}(D)$ is nonempty iff $D$ is not a field. -/
 theorem Ideal.maxSpectrum_nonempty_iff_not_isField [Nontrivial D] :
     (maxSpectrum D).Nonempty ↔ ¬ IsField D :=
-  Set.nonempty_iff_ne_empty.trans (not_congr maxSpectrum_eq_empty_iff_isField)
+  Set.ne_empty_iff_nonempty.symm.trans (not_congr maxSpectrum_eq_empty_iff_isField)
 
 /-- An integral domain $D$ is *almost Dedekind* if $D_M$ is a DVR for all maximal $M \neq (0)$. -/
 def IsAlmostDedekindDomain [IsDomain D] : Prop :=
@@ -133,8 +135,8 @@ $M$ of $D$. -/
 
 /-- An integral domain $D$ is almost Dedekind iff $D_M$ is a DVR for all $M \in \mathrm{Max}(D)$. -/
 theorem isAlmostDedekindDomain_iff_maxSpectrum [IsDomain D] : IsAlmostDedekindDomain D ↔
-    ∀ M : maxSpectrum D, IsDiscreteValuationRing (Localization.AtPrime M.1) :=
-  ⟨fun h M ↦ h M.1 M.2.2, fun h M _ hM0 ↦ h ⟨M, ⟨‹_›, hM0⟩⟩⟩
+    ∀ M : maxSpectrum D, IsDiscreteValuationRing (Localization.AtPrime M.val) :=
+  ⟨fun h M ↦ h M.val M.property.2, fun h M _ hM0 ↦ h ⟨M, ⟨‹_›, hM0⟩⟩⟩
 
 /-- Every Dedekind domain is an almost Dedekind domain. -/
 theorem IsAlmostDedekindDomain.of_isDedekindDomain [IsDedekindDomain D] :
@@ -281,15 +283,15 @@ lemma Ideal.localVal_def (D : Type*) [CommRing D] (M I : Ideal D) :
 
 /-- The ideal valuation function $\nu_I : \mathrm{Max}(D) \to \mathbb{N} \cup \{\infty\}$. -/
 noncomputable def Ideal.idealValFunc (D : Type*) [CommRing D] (I : Ideal D) : maxSpectrum D → ℕ∞ :=
-  fun M ↦ localVal D M.1 I
+  fun M ↦ localVal D M.val I
 
 /-- Definitional characterization of the ideal valuation function `Ideal.idealValFunc`. -/
 lemma Ideal.idealValFunc_def (D : Type*) [CommRing D] (I : Ideal D) :
-    idealValFunc D I = fun M ↦ localVal D M.1 I := rfl
+    idealValFunc D I = fun M ↦ localVal D M.val I := rfl
 variable {D : Type*} [CommRing D]
 /-- Evaluation of `Ideal.idealValFunc D I` at $M \in \mathrm{Max}(D)$ gives $v_M(I)$. -/
 @[simp, grind =] lemma Ideal.idealValFunc_apply (I : Ideal D) (M : maxSpectrum D) :
-    idealValFunc D I M = localVal D M.1 I := rfl
+    idealValFunc D I M = localVal D M.val I := rfl
 
 /-- For ideals $M, I \subseteq D$ and $k \in \mathbb{N}$, $k \le v_M(I) \iff I \subseteq M^k$. -/
 @[simp, grind =] theorem Ideal.coe_le_localVal_iff {M I : Ideal D} {k : ℕ} :
@@ -726,7 +728,7 @@ theorem Polynomial.not_isSPDomain_int : ¬ IsSPDomain ℤ[X] := by
     have hM2_ev : M ^ 2 ≤ comap (evalRingHom 2) (span {(4 : ℤ)}) := by
       rw [← Ideal.map_le_iff_le_comap] at hM_ev ⊢
       exact le_trans (Ideal.map_pow (evalRingHom 2) M 2).le
-        (le_trans (pow_le_pow_left' hM_ev 2) (by rw [span_singleton_pow]; norm_num))
+        (le_trans (pow_le_pow_left hM_ev 2) (by rw [span_singleton_pow]; norm_num))
     have hIM2 : I ≤ M ^ 2 := by rw [← hL_prod, hk]; exact pow_le_pow_right (by omega)
     rcases mem_span_singleton.mp (by simpa using hM2_ev (hIM2 hX) : (2 : ℤ) ∈ span {(4 : ℤ)}) with
       ⟨c, hc⟩; omega
@@ -824,7 +826,7 @@ theorem Ideal.isNCriticalMaximal_iff_not_exists_sSup_idealValFunc_le (n : ℕ) (
   refine and_congr_right fun _ ↦ (forall_congr' fun I ↦ ?_).trans not_exists.symm
   have hsup : sSup (Set.range (idealValFunc D I)) ≤ (n : ℕ∞) ↔
       ∀ N ∈ maxSpectrum D, localVal D N I ≤ n := sSup_le_iff.trans
-    ⟨fun h N hN ↦ h _ ⟨⟨N, hN⟩, rfl⟩, by rintro h _ ⟨N, rfl⟩; exact h N.1 N.2⟩
+    ⟨fun h N hN ↦ h _ ⟨⟨N, hN⟩, rfl⟩, by rintro h _ ⟨N, rfl⟩; exact h N.val N.property⟩
   simp only [not_and, hsup]
   refine imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ ?_; push Not; rfl
 
@@ -860,7 +862,7 @@ theorem Ideal.omegaCritSpectrum_subset_nCritSpectrum (n : ℕ) :
     omegaCritSpectrum D ⊆ nCritSpectrum D n := by
   rintro M ⟨hM, homega⟩; refine ⟨hM, fun I hFG hI0 hIM ↦ ?_⟩; by_contra! hle
   exact ENat.natCast_ne_top n (top_unique (homega I hFG hI0 hIM ▸
-    sSup_le (by rintro _ ⟨N, rfl⟩; exact hle N.1 N.2)))
+    sSup_le (by rintro _ ⟨N, rfl⟩; exact hle N.val N.property)))
 
 variable (D) in
 /-- The $\omega$-critical spectrum equals $\bigcap_{n \in \mathbb{N}} {}^n\mathrm{Crit}(D)$. -/
@@ -899,9 +901,9 @@ private lemma exists_domain_maximal_forall_exists_sq :
   have hR (x : HahnSeries ℚ ℚ) : x ∈ v.valuationSubring ↔ 0 ≤ x.orderTop := by
     rw [Valuation.mem_valuationSubring_iff, AddValuation.toValuation_apply, ← ofAdd_zero,
       Multiplicative.ofAdd_le]; exact addVal_apply (Γ := ℚ) (R := ℚ) (x := x) ▸ Iff.rfl
-  have hM (a : ↥v.valuationSubring) : a ∈ m ↔ 0 < a.1.orderTop := by
+  have hM (a : ↥v.valuationSubring) : a ∈ m ↔ 0 < a.val.orderTop := by
     rw [Valuation.mem_maximalIdeal_iff, AddValuation.toValuation_apply, ← ofAdd_zero,
-      Multiplicative.ofAdd_lt]; exact addVal_apply (Γ := ℚ) (R := ℚ) (x := a.1) ▸ Iff.rfl
+      Multiplicative.ofAdd_lt]; exact addVal_apply (Γ := ℚ) (R := ℚ) (x := a.val) ▸ Iff.rfl
   have h10 : (1 : ℚ) ≠ (0 : ℚ) := one_ne_zero
   have hsR {q : ℚ} (hq : (0 : ℚ) ≤ q) : single q (1 : ℚ) ∈ v.valuationSubring := by
     rw [hR, orderTop_single h10]; exact WithTop.coe_nonneg.mpr hq
@@ -911,23 +913,23 @@ private lemma exists_domain_maximal_forall_exists_sq :
   have hdec (a : ↥v.valuationSubring) (ha : a ∈ m) (ha0 : a ≠ 0) :
       ∃ e ∈ m, (∃ b : ↥v.valuationSubring, a = e ^ 2 * b) ∧
         (∃ w : ↥v.valuationSubring, e ^ 2 = a * w) := by
-    have ha1 : a.1 ≠ 0 := fun h ↦ ha0 (Subtype.ext h)
+    have ha1 : a.val ≠ 0 := fun h ↦ ha0 (Subtype.ext h)
     have hq := WithTop.coe_pos.mp (order_eq_orderTop_of_ne_zero ha1 ▸ (hM a).mp ha)
-    have hb_mem : a.1 * single (-a.1.order) (1 : ℚ) ∈ v.valuationSubring := by
+    have hb_mem : a.val * single (-a.val.order) (1 : ℚ) ∈ v.valuationSubring := by
       rw [hR, ← addVal_apply, AddValuation.map_mul, addVal_apply_of_ne ha1, addVal_apply,
         orderTop_single h10, ← WithTop.coe_add, add_neg_cancel, WithTop.coe_zero]
-    have hw1 := mul_ne_zero (inv_ne_zero ha1) (single_ne_zero (a := a.1.order) h10)
+    have hw1 := mul_ne_zero (inv_ne_zero ha1) (single_ne_zero (a := a.val.order) h10)
     have hord := congr_arg order (by rw [← mul_assoc, mul_inv_cancel₀ ha1, one_mul] :
-      a.1 * (a.1⁻¹ * single a.1.order (1 : ℚ)) = single a.1.order (1 : ℚ))
+      a.val * (a.val⁻¹ * single a.val.order (1 : ℚ)) = single a.val.order (1 : ℚ))
     rw [order_mul ha1 hw1, order_single h10] at hord
-    have hw_mem : a.1⁻¹ * single a.1.order (1 : ℚ) ∈ v.valuationSubring := by
+    have hw_mem : a.val⁻¹ * single a.val.order (1 : ℚ) ∈ v.valuationSubring := by
       rw [hR, ← order_eq_orderTop_of_ne_zero hw1,
-        (by linarith : (a.1⁻¹ * single a.1.order (1 : ℚ)).order = 0), WithTop.coe_zero]
-    refine ⟨⟨single (a.1.order / 2) (1 : ℚ), hsR (by positivity)⟩, hsM (by positivity),
-      ⟨⟨a.1 * single (-a.1.order) (1 : ℚ), hb_mem⟩, ?_⟩,
-      ⟨⟨a.1⁻¹ * single a.1.order (1 : ℚ), hw_mem⟩, ?_⟩⟩
+        (by linarith : (a.val⁻¹ * single a.val.order (1 : ℚ)).order = 0), WithTop.coe_zero]
+    refine ⟨⟨single (a.val.order / 2) (1 : ℚ), hsR (by positivity)⟩, hsM (by positivity),
+      ⟨⟨a.val * single (-a.val.order) (1 : ℚ), hb_mem⟩, ?_⟩,
+      ⟨⟨a.val⁻¹ * single a.val.order (1 : ℚ), hw_mem⟩, ?_⟩⟩
     · ext1; rw [MulMemClass.coe_mul, sq, MulMemClass.coe_mul, single_mul_single, one_mul,
-        add_halves, mul_comm _ (a.1 * _), mul_assoc, single_mul_single, neg_add_cancel, one_mul,
+        add_halves, mul_comm _ (a.val * _), mul_assoc, single_mul_single, neg_add_cancel, one_mul,
         single_zero_one, mul_one]
     · ext1; rw [sq, MulMemClass.coe_mul, MulMemClass.coe_mul, single_mul_single, one_mul,
         add_halves, ← mul_assoc, mul_inv_cancel₀ ha1, one_mul]

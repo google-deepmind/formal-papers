@@ -43,6 +43,11 @@ wave fronts and pointwise focal sets, and the eikonal normal-congruence reductio
   `WaveFront.tripleProduct3_fderiv_offset`, `WaveFront.inner_fderiv_eikonal_offset`,
   `WaveFront.frontalFocalSet_eikonal_offset`, `WaveFront.frontalFocalSet_unitHemisphere`,
   `WaveFront.frontalFocalSet_horizontalPlane`.
+
+## References
+
+* Alexander Yampolsky, Oleksandr Fursenko, *Caustics of wave fronts reflected by a surface*,
+  arXiv:2501.15015 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

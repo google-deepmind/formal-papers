@@ -30,6 +30,11 @@ This module proves Weisz's atomic decomposition theorem for Vilenkin martingale 
   `Vilenkin.exists_atomicDecomp_of_memMartingaleHardy`,
   `Vilenkin.memMartingaleHardy_iff_atomic`:
   Weisz's atomic decomposition theorem and characterization for $H_p(G_m)$ ($0 < p \le 1$).
+
+## References
+
+* George Tephnadze, *Fejér means of Vilenkin-Fourier series*, arXiv:1410.6186 (2014) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -167,7 +172,7 @@ private lemma summable_norm_of_tsum_enorm_rpow_lt_top {p : ℝ} (hp : 0 < p) (hp
     rw [← sum_add_tsum_compl hs_fin.toFinset (fun k ↦ ‖μ k‖ₑ)]
     exact ENNReal.add_ne_top.2 ⟨(ENNReal.sum_lt_top.2 fun k _ ↦ eNorm_lt_top).ne,
       ne_top_of_le_ne_top hμ.ne ((tsum_le_tsum fun k ↦ not_not.1 fun hnot ↦
-        k.2 (hs_fin.mem_toFinset.2 hnot)).trans
+        k.property (hs_fin.mem_toFinset.2 hnot)).trans
           (tsum_comp_le_tsum_of_injective Subtype.coe_injective _))⟩
   change Summable fun k ↦ (‖μ k‖₊ : ℝ)
   exact NNReal.summable_coe.2
@@ -678,14 +683,15 @@ private lemma exists_atom_of_bounded_martingale {m : ℕ → ℕ} (hm : ∀ k, 2
         (∑' r, ‖c r‖ ^ 2) - ∑ r ∈ Finset.range (radix m N), ‖c r‖ ^ 2 := fun N ↦ by
       have h2 := lp.norm_rpow_eq_tsum (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
         ((vilenkinHilbertBasis m hm).repr (B N) - c_lp2)
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two, lp.coeFn_sub, Pi.sub_apply] at h2
-      have hpt : (fun r ↦ ‖(vilenkinHilbertBasis m hm).repr (B N) r - c r‖ ^ 2) =
+      simp only [ENNReal.toReal_ofNat, Real.rpow_two, FunLike.coe_sub, Pi.sub_apply] at h2
+      have hpt : (fun r ↦ ‖(vilenkinHilbertBasis m hm).repr (B N) r - c_lp2 r‖ ^ 2) =
           fun r ↦ if r < radix m N then 0 else ‖c r‖ ^ 2 := funext fun r ↦ by
+        change ‖(vilenkinHilbertBasis m hm).repr (B N) r - c r‖ ^ 2 = _
         rw [hrepr N r]; split_ifs <;> simp
       let s : Set ℕ := {r : ℕ | radix m N ≤ r}
       let e : ℕ ≃ s :=
-        ⟨fun k ↦ ⟨k + radix m N, Nat.le_add_left _ _⟩, fun r ↦ r.1 - radix m N,
-          fun k ↦ by simp, fun r ↦ Subtype.ext (Nat.sub_add_cancel r.2)⟩
+        ⟨fun k ↦ ⟨k + radix m N, Nat.le_add_left _ _⟩, fun r ↦ r.val - radix m N,
+          fun k ↦ by simp, fun r ↦ Subtype.ext (Nat.sub_add_cancel r.property)⟩
       have htail : ∑' r, (if r < radix m N then (0 : ℝ) else ‖c r‖ ^ 2) =
           ∑' k, ‖c (k + radix m N)‖ ^ 2 :=
         calc ∑' r, (if r < radix m N then (0 : ℝ) else ‖c r‖ ^ 2)
@@ -767,19 +773,20 @@ private lemma dyadic_shell_tsum_rpow_le {p : ℝ} (hp : 0 < p) (t : ℝ≥0∞) 
   let s : Set ℤ := {j : ℤ | j ≤ M}
   let e : ℕ ≃ s :=
     ⟨fun n ↦ ⟨M - (n : ℤ), Int.sub_le_self M (Int.natCast_nonneg n)⟩,
-      fun j ↦ (M - j.1).toNat,
+      fun j ↦ (M - j.val).toNat,
       fun n ↦ by dsimp only; rw [show M - (M - (n : ℤ)) = (n : ℤ) by ring, Int.toNat_natCast],
-      fun j ↦ Subtype.ext (by dsimp only; rw [Int.toNat_of_nonneg (sub_nonneg.2 j.2)]; ring)⟩
+      fun j ↦ Subtype.ext (by
+        dsimp only; rw [Int.toNat_of_nonneg (sub_nonneg.2 j.property)]; ring)⟩
   have hbij :
       ∑' j : ℤ, (if j ≤ M then ENNReal.ofReal (((2 : ℝ) ^ j) ^ p) else 0) =
         ∑' n : ℕ, ENNReal.ofReal (((2 : ℝ) ^ (M - (n : ℤ))) ^ p) :=
     calc ∑' j : ℤ, (if j ≤ M then ENNReal.ofReal (((2 : ℝ) ^ j) ^ p) else 0)
         = ∑' j : ℤ, s.indicator (fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ p)) j :=
           tsum_congr fun j ↦ by by_cases hj : j ≤ M <;> simp [s, hj]
-      _ = ∑' j : s, ENNReal.ofReal (((2 : ℝ) ^ j.1) ^ p) :=
+      _ = ∑' j : s, ENNReal.ofReal (((2 : ℝ) ^ j.val) ^ p) :=
           (tsum_subtype s (fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ p))).symm
       _ = ∑' n : ℕ, ENNReal.ofReal (((2 : ℝ) ^ (M - (n : ℤ))) ^ p) :=
-          (e.tsum_eq (fun j : s ↦ ENNReal.ofReal (((2 : ℝ) ^ j.1) ^ p))).symm
+          (e.tsum_eq (fun j : s ↦ ENNReal.ofReal (((2 : ℝ) ^ j.val) ^ p))).symm
   have h2M_pos : (0 : ℝ) < (2 : ℝ) ^ M := zpow_pos (by norm_num) M
   have hreal_eq : ∀ n : ℕ,
       ((2 : ℝ) ^ (M - (n : ℤ))) ^ p = ((2 : ℝ) ^ M) ^ p * ((2 : ℝ) ^ (-p)) ^ n := fun n ↦ by
@@ -912,7 +919,7 @@ private lemma tsum_stopCylinders_eq_f {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
     (hf0 : ∀ x, f 0 x = 0) (n : ℕ) (x : Group m) :
     ∑' idx : (Σ j : ℤ, Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) //
         w ∈ stopCylinders m hm f j k}),
-      (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.1)).indicator
+      (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.val)).indicator
         (fun y ↦ stoppedMartingale m hm f (idx.1 + 1) n y -
           stoppedMartingale m hm f idx.1 n y) x = f n x := by
   classical
@@ -921,7 +928,7 @@ private lemma tsum_stopCylinders_eq_f {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
   let S_all : Finset (Σ j : ℤ, Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) //
       w ∈ stopCylinders m hm f j k}) :=
     hJ_fin.toFinset.sigma fun j ↦ (Finset.range n).sigma fun k ↦ (stopCylinders m hm f j k).attach
-  have hvanish : ∀ idx ∉ S_all, (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.1)).indicator
+  have hvanish : ∀ idx ∉ S_all, (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.val)).indicator
       (fun y ↦ stoppedMartingale m hm f (idx.1 + 1) n y -
         stoppedMartingale m hm f idx.1 n y) x = 0 := by
     rintro ⟨j, k, ⟨w, hw⟩⟩ hnot; by_cases hx : x ∈ cylinder m k (embedPrefix m k w)
@@ -932,7 +939,7 @@ private lemma tsum_stopCylinders_eq_f {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
     · exact Set.indicator_of_notMem hx _
   have hinner : ∀ j ∈ hJ_fin.toFinset,
       (∑ p ∈ (Finset.range n).sigma fun k ↦ (stopCylinders m hm f j k).attach,
-        (cylinder m p.1 (embedPrefix m p.1 p.2.1)).indicator
+        (cylinder m p.1 (embedPrefix m p.1 p.2.val)).indicator
           (fun y ↦ stoppedMartingale m hm f (j + 1) n y - stoppedMartingale m hm f j n y) x) =
         stoppedMartingale m hm f (j + 1) n x - stoppedMartingale m hm f j n x := fun j _ ↦ by
     rw [Finset.sum_sigma, stoppedMartingale_sub_eq_sum hm hdep_f j n x]
@@ -942,11 +949,11 @@ private lemma tsum_stopCylinders_eq_f {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
   have hsum1 :
       (∑' idx : (Σ j : ℤ, Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) //
           w ∈ stopCylinders m hm f j k}),
-        (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.1)).indicator
+        (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.val)).indicator
           (fun y ↦ stoppedMartingale m hm f (idx.1 + 1) n y -
             stoppedMartingale m hm f idx.1 n y) x) =
       ∑ idx ∈ S_all,
-        (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.1)).indicator
+        (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.val)).indicator
           (fun y ↦ stoppedMartingale m hm f (idx.1 + 1) n y -
             stoppedMartingale m hm f idx.1 n y) x :=
     tsum_eq_sum hvanish
@@ -968,7 +975,7 @@ private lemma stopCylinders_measure_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
   have hmpos : ∀ k, 0 < m k := fun k ↦ lt_of_lt_of_le (by norm_num) (hm k)
   let P := Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) // w ∈ stopCylinders m hm f j k}
   choose y_child hy_sub hy_eq using fun p : P ↦
-    exists_cylinder_succ_predMajorant hm (hdep_f (p.1 + 1)) (embedPrefix m p.1 p.2.1)
+    exists_cylinder_succ_predMajorant hm (hdep_f (p.1 + 1)) (embedPrefix m p.1 p.2.val)
   have hy_mem_level : ∀ p_idx : P, cylinder m (p_idx.1 + 1) (y_child p_idx) ⊆
       {z : Group m | (2 : ℝ≥0∞) ^ j < martingaleMaximal f z} := by
     rintro ⟨k, ⟨w, hw⟩⟩ z hz; rw [Set.mem_ofPred_eq]
@@ -983,7 +990,7 @@ private lemma stopCylinders_measure_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
     rintro ⟨k₁, ⟨w₁, hw₁⟩⟩ ⟨k₂, ⟨w₂, hw₂⟩⟩ hne
     exact (disjoint_stopCylinders hm hdep_f j hw₁ hw₂ (fun heq ↦ hne (by cases heq; rfl))).mono
       (hy_sub ⟨k₁, ⟨w₁, hw₁⟩⟩) (hy_sub ⟨k₂, ⟨w₂, hw₂⟩⟩)
-  have hmeas_cyl : ∀ p_idx : P, ν (cylinder m p_idx.1 (embedPrefix m p_idx.1 p_idx.2.1)) ≤
+  have hmeas_cyl : ∀ p_idx : P, ν (cylinder m p_idx.1 (embedPrefix m p_idx.1 p_idx.2.val)) ≤
       (B : ℝ≥0∞) * ν (cylinder m (p_idx.1 + 1) (y_child p_idx)) := fun ⟨k, ⟨w, _⟩⟩ ↦ by
     rw [haarMeasure_cylinder hm k _, haarMeasure_cylinder hm (k + 1) _, radix_succ,
       Nat.cast_mul, ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top _))
@@ -994,7 +1001,7 @@ private lemma stopCylinders_measure_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k)
       exact Nat.cast_le.2 (hB k)
     exact (one_mul _).symm.trans_le (by gcongr)
   calc (∑' k : ℕ, ∑ w ∈ stopCylinders m hm f j k, ν (cylinder m k (embedPrefix m k w)))
-      = ∑' p_idx : P, ν (cylinder m p_idx.1 (embedPrefix m p_idx.1 p_idx.2.1)) := by
+      = ∑' p_idx : P, ν (cylinder m p_idx.1 (embedPrefix m p_idx.1 p_idx.2.val)) := by
           rw [tsum_sigma']
           refine tsum_congr fun k ↦ ?_
           rw [tsum_fintype, Finset.sum_coe_sort (stopCylinders m hm f j k)
@@ -1033,7 +1040,7 @@ theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 �
   let Idx := Σ j : ℤ, Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) //
     w ∈ stopCylinders m hm f j k}
   choose a_idx μ_idx ha_idx hμ_idx_pos hnorm_idx hrecon_idx using
-    fun idx : Idx ↦ exists_localized_pAtom hm hp hf_mart hf0 idx.1 idx.2.1 idx.2.2.2
+    fun idx : Idx ↦ exists_localized_pAtom hm hp hf_mart hf0 idx.1 idx.2.1 idx.2.2.property
   have : Encodable Idx := Encodable.ofCountable Idx
   let a : ℕ → Group m → ℂ :=
     fun q ↦ @Option.elim Idx (Group m → ℂ) (Encodable.decode₂ Idx q) 0 a_idx
@@ -1062,7 +1069,8 @@ theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 �
     Measurable.ite (measurableSet_lt measurable_const hmeas_max) measurable_const measurable_const
   have h1_inner : ∀ j : ℤ,
       (∑' k : ℕ, ∑' w : {w : ∀ r : Finset.range k, ZMod (m r) // w ∈ stopCylinders m hm f j k},
-        ENNReal.ofReal (3 ^ p) * ((2 : ℝ≥0∞) ^ j) ^ p * ν (cylinder m k (embedPrefix m k w.1))) =
+        ENNReal.ofReal (3 ^ p) * ((2 : ℝ≥0∞) ^ j) ^ p *
+          ν (cylinder m k (embedPrefix m k w.val))) =
       ENNReal.ofReal (3 ^ p) * (((2 : ℝ≥0∞) ^ j) ^ p *
         ∑' k : ℕ, ∑ w ∈ stopCylinders m hm f j k, ν (cylinder m k (embedPrefix m k w))) := by
     intro j; rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
@@ -1073,7 +1081,7 @@ theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 �
   have hsig : ∀ j : ℤ,
       (∑' q : (Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) // w ∈ stopCylinders m hm f j k}),
         ENNReal.ofReal (3 ^ p) * ((2 : ℝ≥0∞) ^ j) ^ p *
-          ν (cylinder m q.1 (embedPrefix m q.1 q.2.1))) =
+          ν (cylinder m q.1 (embedPrefix m q.1 q.2.val))) =
       ENNReal.ofReal (3 ^ p) * (((2 : ℝ≥0∞) ^ j) ^ p *
         ∑' k : ℕ, ∑ w ∈ stopCylinders m hm f j k, ν (cylinder m k (embedPrefix m k w))) :=
     fun j ↦ (tsum_sigma' _).trans (h1_inner j)
@@ -1125,7 +1133,7 @@ theorem exists_meanZeroAtomicDecomp_of_fzero {m : ℕ → ℕ} (hm : ∀ k, 2 �
     have hterm : ∀ idx : Idx,
         (μ (Encodable.encode idx) : ℂ) *
           partialSum m hm (radix m n) (a (Encodable.encode idx)) x =
-        (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.1)).indicator
+        (cylinder m idx.2.1 (embedPrefix m idx.2.1 idx.2.2.val)).indicator
           (fun y ↦ stoppedMartingale m hm f (idx.1 + 1) n y -
             stoppedMartingale m hm f idx.1 n y) x := fun idx ↦ by
       dsimp only [a, μ]; rw [Encodable.decode₂_encode]; exact hrecon_idx idx n x

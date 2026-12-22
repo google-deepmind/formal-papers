@@ -16,6 +16,11 @@ the Box–Prokhorov inequality $\Box(\mu, \nu) \le 2\,d_{\mathrm{LP}}(\mu, \nu)$
 continuity of `MetricMeasure.MMClass.ofProbMeasure`, finiteness/cardinality/diameter invariants,
 density of finite spaces, separability and second countability of `MMClass`, and compactness of
 $\mathcal{X}(N, D)$ and cube classes $\mathscr{C}_{m, D}$.
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,7 +297,7 @@ theorem dense_isFinite : Dense {X : MMClass | X.IsFinite} := by
     fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (half_pos hδ_pos)⟩
   let t' := insert (Classical.arbitrary A.carrier) t
   have hm_pos : 0 < t'.card := Finset.card_pos.mpr ⟨_, Finset.mem_insert_self _ _⟩
-  let c : Fin t'.card → A.carrier := fun i ↦ (t'.equivFin.symm i).1
+  let c : Fin t'.card → A.carrier := fun i ↦ (t'.equivFin.symm i).val
   let b : A.carrier → Fin t'.card → Bool :=
     fun x j ↦ if x ∈ Metric.ball (c j) (δ / 2) then true else false
   let pick : (Fin t'.card → Bool) → Fin t'.card := fun v ↦
@@ -353,11 +358,11 @@ private lemma dist_kuratowski_icc {n : ℕ} {D : ℝ} (d : Fin n → Fin n → S
     (hd_self : ∀ i, (d i i : ℝ) = 0) (hd_symm : ∀ i j, (d i j : ℝ) = (d j i : ℝ))
     (hd_tri : ∀ i j k, (d i k : ℝ) ≤ (d i j : ℝ) + (d j k : ℝ)) (i j : Fin n) :
     dist (fun k ↦ d i k) (fun k ↦ d j k) = (d i j : ℝ) :=
-  le_antisymm ((dist_pi_le_iff (d i j).2.1).mpr fun k ↦ by
+  le_antisymm ((dist_pi_le_iff (d i j).property.1).mpr fun k ↦ by
       rw [Subtype.dist_eq, Real.dist_eq, abs_sub_le_iff]
       exact ⟨by linarith [hd_tri i j k], by linarith [hd_tri j i k, hd_symm j i]⟩)
     ((by rw [Subtype.dist_eq (d i j) (d j j), hd_self j, Real.dist_eq, sub_zero,
-      abs_of_nonneg (d i j).2.1] : (d i j : ℝ) = dist (d i j) (d j j)).trans_le
+      abs_of_nonneg (d i j).property.1] : (d i j : ℝ) = dist (d i j) (d j j)).trans_le
         (dist_le_pi_dist _ _ j))
 
 private lemma isProbabilityMeasure_sum_dirac {Y ι : Type*} [MeasurableSpace Y] [Fintype ι]
@@ -565,7 +570,7 @@ theorem isCompact_finiteBounded (N : ℕ) (D : ℝ) :
       (∀ i j k, (p.1 (i, k) : ℝ) ≤ (p.1 (i, j) : ℝ) + (p.1 (j, k) : ℝ)) ∧
       (∑ i : Fin N, (p.2 i : ℝ) = 1)}
   have hcont_d : ∀ i j, Continuous fun p : Ambient ↦ (p.1 (i, j) : ℝ) := fun i j ↦
-    continuous_subtype_val.comp ((continuous_apply (i, j)).comp continuous_fst)
+    continuous_subtypeVal.comp ((continuous_apply (i, j)).comp continuous_fst)
   have hParam_closed : IsClosed Param := by
     simp only [Param, Set.ofPred_and, Set.ofPred_forall]
     exact (isClosed_iInter fun i ↦ isClosed_eq (hcont_d i i) continuous_const).inter
@@ -574,27 +579,30 @@ theorem isCompact_finiteBounded (N : ℕ) (D : ℝ) :
       ((isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun k ↦
         isClosed_le (hcont_d i k) ((hcont_d i j).add (hcont_d j k))).inter
       (isClosed_eq (continuous_finsetSum _ fun i _ ↦
-        continuous_subtype_val.comp ((continuous_apply i).comp continuous_snd)) continuous_const)))
+        continuous_subtypeVal.comp ((continuous_apply i).comp continuous_snd)) continuous_const)))
   have hcomp_param : CompactSpace Param := isCompact_iff_compactSpace.mp hParam_closed.isCompact
   let Φ : Param → ProbabilityMeasure (Fin N → K) := fun p ↦
-    ⟨Measure.sum fun i : Fin N ↦ ENNReal.ofReal (p.1.2 i : ℝ) • Measure.dirac fun k ↦ p.1.1 (i, k),
-      isProbabilityMeasure_sum_dirac (fun i ↦ (p.1.2 i : ℝ)) (fun i ↦ (p.1.2 i).2.1) p.2.2.2.2 _⟩
+    ⟨Measure.sum fun i : Fin N ↦
+        ENNReal.ofReal (p.val.2 i : ℝ) • Measure.dirac fun k ↦ p.val.1 (i, k),
+      isProbabilityMeasure_sum_dirac (fun i ↦ (p.val.2 i : ℝ))
+        (fun i ↦ (p.val.2 i).property.1) p.property.2.2.2 _⟩
   have hΦ_cont : Continuous Φ := continuous_iff_continuousAt.mpr fun p ↦ by
     rw [ContinuousAt, ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]; intro f
     have hint : ∀ q : Param, (∫ ω, f ω ∂(Φ q : Measure (Fin N → K))) =
-        ∑ i : Fin N, (q.1.2 i : ℝ) * f (fun k ↦ q.1.1 (i, k)) := fun q ↦ by
+        ∑ i : Fin N, (q.val.2 i : ℝ) * f (fun k ↦ q.val.1 (i, k)) := fun q ↦ by
       let μq := Measure.sum fun i : Fin N ↦
-        ENNReal.ofReal (q.1.2 i : ℝ) • Measure.dirac (fun k ↦ q.1.1 (i, k))
+        ENNReal.ofReal (q.val.2 i : ℝ) • Measure.dirac (fun k ↦ q.val.1 (i, k))
       have _ : IsFiniteMeasure μq :=
         show IsFiniteMeasure (Φ q : Measure (Fin N → K)) from inferInstance
       rw [show (Φ q : Measure (Fin N → K)) = μq from rfl, integral_sum_measure (f.integrable _),
         tsum_fintype]
       exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [integral_smul_measure, integral_dirac, smul_eq_mul, ENNReal.toReal_ofReal (q.1.2 i).2.1]
+        rw [integral_smul_measure, integral_dirac, smul_eq_mul,
+          ENNReal.toReal_ofReal (q.val.2 i).property.1]
     simp_rw [hint]
-    exact (continuous_finsetSum _ fun i _ ↦ (continuous_subtype_val.comp ((continuous_apply i).comp
-      (continuous_snd.comp continuous_subtype_val))).mul (f.continuous.comp (continuous_pi fun k ↦
-        (continuous_apply (i, k)).comp (continuous_fst.comp continuous_subtype_val)))).tendsto p
+    exact (continuous_finsetSum _ fun i _ ↦ (continuous_subtypeVal.comp ((continuous_apply i).comp
+      (continuous_snd.comp continuous_subtypeVal))).mul (f.continuous.comp (continuous_pi fun k ↦
+        (continuous_apply (i, k)).comp (continuous_fst.comp continuous_subtypeVal)))).tendsto p
   have h_eq : finiteBounded N D = Set.range (fun p : Param ↦ ofProbMeasure (Φ p)) := by
     ext X; constructor
     · rintro ⟨A, rfl, hA_fin, hA_card, hA_diam⟩
@@ -639,11 +647,11 @@ theorem isCompact_finiteBounded (N : ℕ) (D : ℝ) :
       exact ⟨p, ofProbMeasure_eq_mk_of_map_isometry hg_iso (Φ p) hν⟩
     · rintro ⟨p, rfl⟩
       let B := FullProbMMSpace.ofProbMeasure (Φ p)
-      let κ : Fin N → (Fin N → K) := fun i k ↦ p.1.1 (i, k)
+      let κ : Fin N → (Fin N → K) := fun i k ↦ p.val.1 (i, k)
       have hsupp : (Φ p : Measure (Fin N → K)).support ⊆ Set.range κ := by
         refine Measure.support_subset_of_isClosed (Set.finite_range κ).isClosed (mem_ae_iff.mpr ?_)
         rw [show (Φ p : Measure (Fin N → K)) = Measure.sum fun i : Fin N ↦
-          ENNReal.ofReal (p.1.2 i : ℝ) • Measure.dirac (κ i) from rfl,
+          ENNReal.ofReal (p.val.2 i : ℝ) • Measure.dirac (κ i) from rfl,
           Measure.sum_apply _ (Set.finite_range κ).isClosed.measurableSet.compl, tsum_fintype]
         exact Finset.sum_eq_zero fun i _ ↦ by simp [smul_apply, Measure.dirac_apply' _
           (Set.finite_range κ).isClosed.measurableSet.compl, show κ i ∈ Set.range κ from ⟨i, rfl⟩]
@@ -651,9 +659,9 @@ theorem isCompact_finiteBounded (N : ℕ) (D : ℝ) :
       refine ⟨B, rfl, Finite.of_injective ψ hψ_inj,
         (Nat.card_le_card_of_injective ψ hψ_inj).trans_eq (Nat.card_fin N), fun x y ↦ ?_⟩
       rw [← (FullProbMMSpace.ofProbMeasureInclusion_isometry (Φ p)).dist_eq x y,
-        hψ_eq x, hψ_eq y, dist_kuratowski_icc (fun a b ↦ p.1.1 (a, b))
-          p.2.1 p.2.2.1 p.2.2.2.1 (ψ x) (ψ y)]
-      exact (p.1.1 (ψ x, ψ y)).2.2
+        hψ_eq x, hψ_eq y, dist_kuratowski_icc (fun a b ↦ p.val.1 (a, b))
+          p.property.1 p.property.2.1 p.property.2.2.1 (ψ x) (ψ y)]
+      exact (p.val.1 (ψ x, ψ y)).property.2
   rw [h_eq]; exact isCompact_range (continuous_ofProbMeasure.comp hΦ_cont)
 
 /-- The cube class $\mathscr{C}_{m, D}$ of isomorphism classes represented by probability measures

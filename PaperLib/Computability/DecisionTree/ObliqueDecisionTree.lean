@@ -50,6 +50,11 @@ rings, building on breadth-first binary decision tree indexing:
   `BinaryDecisionTree.exists_isAxisAligned_and_not_isAxisAligned`,
   `BinaryDecisionTree.instNontrivialObliqueDecisionTree`: strict separation of oblique from
   axis-aligned decision trees and carrier nontriviality over nontrivial rings.
+
+## References
+
+* Shrisha Rao, *The Limits of AI Explainability: An Algorithmic Information Theory Approach*,
+  arXiv:2504.20676 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

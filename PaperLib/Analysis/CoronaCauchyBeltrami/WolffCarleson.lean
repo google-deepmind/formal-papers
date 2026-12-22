@@ -19,7 +19,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.Conformal.Moebius
-import TauCeti.Analysis.Complex.Conformal.NormalFamilies
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.MeasureTheory.Integral.MaximalFunction
 
@@ -738,7 +738,7 @@ private theorem norm_le_sq_maximalFunction_of_outer_annulus {q : ℂ → ℂ} {R
               (volume (ball θ₀ (2 ^ (k + 1) * h)) * TauCeti.maximalFunction volume gTilde θ₀) := by
           refine Finset.sum_le_sum fun k _ ↦ ?_
           gcongr
-          exact TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (by positivity)
+          exact TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
             (by rw [Real.volume_ball]; exact ENNReal.ofReal_ne_top)
       _ = (∑ k ∈ Finset.range (N + 1), ENNReal.ofReal (1024 * (1 / 2 : ℝ) ^ k)) *
             TauCeti.maximalFunction volume gTilde θ₀ := by
@@ -1059,16 +1059,16 @@ public theorem carleson_wolff_embedding {f q : ℂ → ℂ} {R : ℝ} (hR : 1 < 
       calc carlesonMeasure f E
           ≤ carlesonMeasure f (⋃ b ∈ u, carlesonSector (Complex.arg b) (4 * (1 - ‖b‖))) :=
             measure_mono hE_sub_union
-        _ ≤ ∑' b : u, carlesonMeasure f (carlesonSector (Complex.arg b.1) (4 * (1 - ‖b.1‖))) :=
+        _ ≤ ∑' b : u, carlesonMeasure f (carlesonSector (Complex.arg b.val) (4 * (1 - ‖b.val‖))) :=
             measure_biUnion_le (carlesonMeasure f) hu_cnt
               (fun b ↦ carlesonSector (Complex.arg b) (4 * (1 - ‖b‖)))
-        _ ≤ ∑' b : u, ENNReal.ofReal (9 * π * (4 * (1 - ‖b.1‖))) := by
+        _ ≤ ∑' b : u, ENNReal.ofReal (9 * π * (4 * (1 - ‖b.val‖))) := by
             refine tsum_le_tsum fun b ↦ ?_
-            have hrb : 0 < 4 * (1 - ‖b.1‖) := by
-              linarith [mem_ball_zero_iff.mp (hu_sub b.2).1]
-            exact carlesonMeasure_sector_le hR hf hbound (Complex.arg b.1) hrb
+            have hrb : 0 < 4 * (1 - ‖b.val‖) := by
+              linarith [mem_ball_zero_iff.mp (hu_sub b.property).1]
+            exact carlesonMeasure_sector_le hR hf hbound (Complex.arg b.val) hrb
         _ = ENNReal.ofReal (18 * π) *
-              ∑' b : u, volume (closedBall (Complex.arg b.1) (1 - ‖b.1‖)) := by
+              ∑' b : u, volume (closedBall (Complex.arg b.val) (1 - ‖b.val‖)) := by
             rw [← ENNReal.tsum_mul_left]
             refine tsum_congr fun b ↦ ?_
             rw [Real.volume_closedBall, ← ENNReal.ofReal_mul (by positivity)]

@@ -65,6 +65,12 @@ gives concrete witnesses including a disconnected `Fin 3` graph with `Kf^∞(G) 
   `SimpleGraph.kirchhoffIndex_pathGraph_three_witness`,
   `SimpleGraph.kirchhoffIndex_cycleGraph_four_witness`,
   `SimpleGraph.exists_disconnected_kirchhoffIndex_ne_card_mul_trace`.
+
+## References
+
+* Ali Azimi, Mohammad Farrokhi Derakhshandeh Ghouchan, *Explicit formulas for matrices
+  associated to ladder, circular ladder, and Mobius ladder graphs*, arXiv:2306.10497 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,9 +10,12 @@ public import Mathlib.Topology.MetricSpace.Contracting
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
 import PaperLib.Analysis.ODE.LyapunovComparison
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Rademacher
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -78,6 +81,12 @@ Definition 3.8, Theorems 3.9 and 3.12), extending `PaperLib.Analysis.ODE.Logarit
   `ODE.isStronglyContractingAutonomousOn_toWeightedCLM_of_lmi`.
 * `Matrix.upperTriangularContractionMatrix`, `Matrix.dampedCompanionMatrix`,
   `ODE.nonsmoothPiecewiseLinearContraction`, `ODE.contraction_rate_pos_sharp_zero_and_skew`.
+
+## References
+
+* Veronica Centorrino, Rawan Hoteit, Efe C. Balta, John Lygeros, *A Unified Control-Theoretic
+  Framework for Saddle-Point Dynamics in Constrained Optimization*, arXiv:2604.09252 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -949,14 +958,14 @@ theorem norm_sub_le_exp_mul_of_normTangentPos_le {C : Set E} {f : ℝ → E → 
     (hy' : ∀ t ≥ t₀, HasDerivWithinAt y (f t (y t)) (Ici t) t)
     {t : ℝ} (ht : t₀ ≤ t) :
     ‖x t - y t‖ ≤ Real.exp (-c * (t - t₀)) * ‖x t₀ - y t₀‖ := by
-  have h := le_mul_exp_of_hasDerivWithinAt_le_neg_mul
-    (V := fun s ↦ ‖x s - y s‖)
-    (V' := fun s ↦ NormedSpace.normTangentPos (x s - y s) (f s (x s) - f s (y s)))
-    (a := t₀) (lam := c) (hx.sub hy).norm
+  have h := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+    (g := fun s ↦ ‖x s - y s‖)
+    (g' := fun s ↦ NormedSpace.normTangentPos (x s - y s) (f s (x s) - f s (y s)))
+    (T := t₀) (lam := c) (hx.sub hy).norm
     (fun s hs ↦ NormedSpace.hasDerivWithinAt_norm_of_hasDerivWithinAt
       ((hx' s hs).sub (hy' s hs)))
     (fun s hs ↦ hcon s hs (x s) (hxC s hs) (y s) (hyC s hs)) ht
-  rwa [mul_comm] at h
+  simpa only [neg_mul, mul_comm ‖x t₀ - y t₀‖] using h
 
 /-- **Perturbed two-trajectory incremental ISS bound**: under contraction rate `0 < c` and additive
 disturbances `wx, wy` satisfying `‖wx t - wy t‖ ≤ W` for `t ≥ t₀`,

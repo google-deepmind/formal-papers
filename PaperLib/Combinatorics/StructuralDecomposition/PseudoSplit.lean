@@ -2,6 +2,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.Split
 
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Maps
+
 /-!
 # Pseudo-Split Graphs, Balanced Split Partitions, and Unbalanced Split Graphs
 
@@ -52,6 +55,11 @@ carriers:
 - `SimpleGraph.isPseudoSplit_cycleGraph_five`, `SimpleGraph.isBalancedSplit_pathGraph_four`,
   `SimpleGraph.isUnbalancedSplit_top_fin_two`, `SimpleGraph.not_isPseudoSplit_cycleGraph_four`,
   `SimpleGraph.not_isPseudoSplit_twoK2Graph`
+
+## References
+
+* Hany Ibrahim, *Characterizations for split graphs and unbalanced split graphs*,
+  arXiv:2107.10660 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,27 +72,10 @@ section PrivateHelpers
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
-private def complIso (e : G ≃g H) : Gᶜ ≃g Hᶜ where
-  toEquiv := e.toEquiv
-  map_rel_iff' {x y} := by
-    change Hᶜ.Adj (e x) (e y) ↔ Gᶜ.Adj x y
-    rw [compl_adj, compl_adj, e.injective.ne_iff, e.map_adj_iff]
-
-private def induceComplIso (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s ≃g (G.induce s)ᶜ where
-  toEquiv := Equiv.refl s
-  map_rel_iff' {x y} := by
-    rw [Equiv.refl_apply, compl_adj, induce_adj, induce_adj, compl_adj]
-    exact ⟨fun ⟨hne, hn⟩ ↦ ⟨fun h ↦ hne (Subtype.ext h), hn⟩,
-      fun ⟨hne, hn⟩ ↦ ⟨fun h ↦ hne (congrArg Subtype.val h), hn⟩⟩
-
 private lemma disjoint_image_of_injective {f : V → W} (hf : f.Injective) {A B : Set V}
     (h : Disjoint A B) : Disjoint (f '' A) (f '' B) :=
   Set.disjoint_left.mpr fun _ ⟨_, ha, hae⟩ ⟨_, hb, hbe⟩ ↦
     h.notMem_of_mem_left ha (hf (hae.trans hbe.symm) ▸ hb)
-
-private lemma indepNum_congr (e : G ≃g H) : G.indepNum = H.indepNum := by
-  rw [← cliqueNum_compl, ← cliqueNum_compl]
-  exact cliqueNum_congr (complIso e)
 
 private lemma Iso.isSplitPartition {K S : Set V} (e : G ≃g H) (h : G.IsSplitPartition K S) :
     H.IsSplitPartition (e '' K) (e '' S) := by
@@ -335,7 +326,8 @@ theorem IsPseudoSplitPartition.compl {A B C : Set V} (h : G.IsPseudoSplitPartiti
   · rcases h.eq_empty_or_nonempty_iso with rfl | hC5
     · exact .inl rfl
     · obtain ⟨e⟩ := hC5
-      exact .inr ⟨(cycleGraphFiveIsoCompl.symm.comp (complIso e)).comp (induceComplIso G C)⟩
+      rw [G.induce_compl C]
+      exact .inr ⟨cycleGraphFiveIsoCompl.symm.comp e.compl⟩
   · exact fun b hb c hc ↦ ⟨h.disjoint_BC.ne_of_mem hb hc, h.not_adj_BC hb hc⟩
   · exact fun a ha c hc hadj ↦ hadj.2 (h.adj_AC ha hc)
 

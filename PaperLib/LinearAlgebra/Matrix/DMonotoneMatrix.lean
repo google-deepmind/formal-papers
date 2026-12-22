@@ -27,6 +27,11 @@ past the diagonal ($i \le j_1 < j_2 \implies A_{i, j_2} < A_{i, j_1}$).
   off-diagonal entries in the same row.
 - `Matrix.IsDMonotone.col_of_isSymm`: column-wise strict monotonicity up to and past the diagonal
   for symmetric $d$-monotone matrices.
+
+## References
+
+* Enide Andrade, Geir Dahl, *Doubly Stochastic Matrices and Modified Laplacian Matrices of
+  Graphs*, arXiv:2509.18773 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Matrix

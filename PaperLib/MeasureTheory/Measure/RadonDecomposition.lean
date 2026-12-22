@@ -1058,15 +1058,16 @@ theorem isRadonContinuousOn_weightedDirac_iff [MeasurableSingletonClass α]
       intro s hs
       let S : Set (Ioo a b) := {t | X t = X s}
       have hSo : IsOpen S := isOpen_iff_mem_nhds.mpr fun t (ht : X t = X s) ↦ by
-        obtain ⟨δ, hδ, hδX⟩ := hloc t t.2
+        obtain ⟨δ, hδ, hδX⟩ := hloc t t.property
         exact mem_nhds_iff.mpr ⟨Subtype.val ⁻¹' Metric.ball (t : ℝ) δ, fun u hu ↦
-          (hδX u u.2 (Real.dist_eq (u : ℝ) (t : ℝ) ▸ Metric.mem_ball.mp hu)).trans ht,
-          Metric.isOpen_ball.preimage continuous_subtype_val, by simp [Metric.mem_ball, hδ]⟩
+          (hδX u u.property (Real.dist_eq (u : ℝ) (t : ℝ) ▸ Metric.mem_ball.mp hu)).trans ht,
+          Metric.isOpen_ball.preimage continuous_subtypeVal, by simp [Metric.mem_ball, hδ]⟩
       have hSco : IsOpen Sᶜ := isOpen_iff_mem_nhds.mpr fun t (ht : X t ≠ X s) ↦ by
-        obtain ⟨δ, hδ, hδX⟩ := hloc t t.2
+        obtain ⟨δ, hδ, hδX⟩ := hloc t t.property
         exact mem_nhds_iff.mpr ⟨Subtype.val ⁻¹' Metric.ball (t : ℝ) δ, fun u hu heq ↦
-          ht ((hδX u u.2 (Real.dist_eq (u : ℝ) (t : ℝ) ▸ Metric.mem_ball.mp hu)).symm.trans heq),
-          Metric.isOpen_ball.preimage continuous_subtype_val, by simp [Metric.mem_ball, hδ]⟩
+          ht ((hδX u u.property (Real.dist_eq (u : ℝ)
+            (t : ℝ) ▸ Metric.mem_ball.mp hu)).symm.trans heq),
+          Metric.isOpen_ball.preimage continuous_subtypeVal, by simp [Metric.mem_ball, hδ]⟩
       have hpc : PreconnectedSpace (Ioo a b) :=
         isPreconnected_iff_preconnectedSpace.mp isPreconnected_Ioo
       have hall : S = univ := (isClopen_iff.mp ⟨isOpen_compl_iff.mp hSco, hSo⟩).resolve_left
@@ -1188,25 +1189,25 @@ theorem HasBoundedDistributionalDerivOn.existsUnique
     { carrier := {φ | IsSmoothCompactSupportOn φ Ω}, zero_mem' := IsSmoothCompactSupportOn.zero Ω
       add_mem' := fun hφ hψ ↦ hφ.add hψ, smul_mem' := fun c _ hφ ↦ hφ.smul c }
   let e : S →ₗ[ℝ] X :=
-    { toFun := fun φ ↦ j φ.1, map_add' := fun φ ψ ↦ hj_add φ.1 ψ.1 φ.2 ψ.2
-      map_smul' := fun c φ ↦ hj_smul c φ.1 φ.2 }
+    { toFun := fun φ ↦ j φ.val, map_add' := fun φ ψ ↦ hj_add φ.val ψ.val φ.property ψ.property
+      map_smul' := fun c φ ↦ hj_smul c φ.val φ.property }
   let L : S →ₗ[ℝ] ℝ :=
-    { toFun := fun φ ↦ -f (j (deriv φ.1))
+    { toFun := fun φ ↦ -f (j (deriv φ.val))
       map_add' := fun φ ψ ↦ by
-        have hd : deriv (φ.1 + ψ.1) = deriv φ.1 + deriv ψ.1 := funext fun x ↦ deriv_add
-          (φ.2.1.differentiable (by simp) x) (ψ.2.1.differentiable (by simp) x)
-        rw [Submodule.coe_add, hd, hj_add _ _ φ.2.deriv ψ.2.deriv, map_add]; ring
+        have hd : deriv (φ.val + ψ.val) = deriv φ.val + deriv ψ.val := funext fun x ↦ deriv_add
+          (φ.property.1.differentiable (by simp) x) (ψ.property.1.differentiable (by simp) x)
+        rw [Submodule.coe_add, hd, hj_add _ _ φ.property.deriv ψ.property.deriv, map_add]; ring
       map_smul' := fun c φ ↦ by
-        have hd : deriv (c • φ.1) = c • deriv φ.1 := funext fun x ↦
-          deriv_const_smul c (φ.2.1.differentiable (by simp) x)
-        rw [Submodule.coe_smul, hd, hj_smul c _ φ.2.deriv, map_smul, RingHom.id_apply,
+        have hd : deriv (c • φ.val) = c • deriv φ.val := funext fun x ↦
+          deriv_const_smul c (φ.property.1.differentiable (by simp) x)
+        rw [Submodule.coe_smul, hd, hj_smul c _ φ.property.deriv, map_smul, RingHom.id_apply,
           smul_eq_mul, smul_eq_mul]; ring }
   have hde : DenseRange e := by
     have hr : Set.range e = j '' {φ | IsSmoothCompactSupportOn φ Ω} := by ext x; simp [e, S]
     rwa [DenseRange, hr]
   rcases hbdd with ⟨C, _, hC⟩
   have hnorm : ∃ K : ℝ, ∀ φ : S, ‖L φ‖ ≤ K * ‖e φ‖ :=
-    ⟨C, fun φ ↦ by simpa [L, e] using hC φ.1 φ.2⟩
+    ⟨C, fun φ ↦ by simpa [L, e] using hC φ.val φ.property⟩
   refine ⟨L.extendOfNorm e, fun φ hφ ↦ by simpa [L, e] using L.extendOfNorm_eq hde hnorm ⟨φ, hφ⟩,
     fun g hg ↦ IsDistributionalDerivOn.unique hdense hg fun φ hφ ↦ by
       simpa [L, e] using L.extendOfNorm_eq hde hnorm ⟨φ, hφ⟩⟩

@@ -51,6 +51,12 @@ The multidimensional Strassen existence proof combines:
   `ProbabilityTheory.not_exists_isMartingaleCouplingMeasure_of_measureMean_ne`,
   `ProbabilityTheory.exists_not_isMartingaleCouplingMeasure_euclideanSpace_two`: positive and
   negative non-vacuity and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)` and Banach spaces.
+
+## References
+
+* Karol Bołbotowski, Guy Bouchitté, *Sharp inequalities between Zolotarev and Wasserstein
+  distances in $\mathrm{P}_2(\mathbb{R}^d)$*, arXiv:2511.00232 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -568,8 +574,8 @@ private lemma continuousOn_integral_inner_sub {μ ν : Measure E} [IsProbability
     (integral_nonneg fun _ : E ↦ le_max_right _ (0 : ℝ)))] at hn
   have hJn_tend : Tendsto (fun π : ProbabilityMeasure (E × E) ↦ ∫ p, G_bcf n p ∂π.toMeasure)
       (𝓝[C] π₀) (𝓝 (∫ p, G_bcf n p ∂π₀.toMeasure)) :=
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
-      (G_bcf n)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    (ProbabilityMeasure.continuous_integral (G_bcf n)).continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
   filter_upwards [Metric.tendsto_nhds.mp hJn_tend (ε / 3) (by positivity), self_mem_nhdsWithin]
     with π hπ_near hπC
   rw [Real.dist_eq] at hπ_near ⊢
@@ -646,7 +652,7 @@ private lemma not_forall_coupling_integral_ge_pos {μ ν : Measure E} (hcx : Con
 private lemma exists_coupling_forall_fin_integral_eq_zero {μ ν : Measure E} (hcx : ConvexOrder μ ν)
     {N : ℕ} (Φ : Fin N → CompactSupportVecField E) :
     ∃ π : ProbabilityMeasure (E × E), TauCeti.IsCoupling π.toMeasure μ ν ∧
-      ∀ i : Fin N, ∫ p, ⟪(Φ i).1 p.1, p.2 - p.1⟫ ∂π.toMeasure = 0 := by
+      ∀ i : Fin N, ∫ p, ⟪(Φ i).val p.1, p.2 - p.1⟫ ∂π.toMeasure = 0 := by
   have : IsProbabilityMeasure μ := hcx.hasFiniteFirstMoment_left.isProbabilityMeasure
   have : IsProbabilityMeasure ν := hcx.hasFiniteFirstMoment_right.isProbabilityMeasure
   have hν_int : Integrable (id : E → E) ν := hcx.hasFiniteFirstMoment_right.integrable_id
@@ -655,25 +661,26 @@ private lemma exists_coupling_forall_fin_integral_eq_zero {μ ν : Measure E} (h
   have hC_compact : IsCompact C :=
     TauCeti.isCompact_setOfPred_isCoupling_of_polishSpace ⟨μ, inferInstance⟩ ⟨ν, inferInstance⟩
   let ev : ProbabilityMeasure (E × E) → (Fin N → ℝ) :=
-    fun π i ↦ ∫ p, ⟪(Φ i).1 p.1, p.2 - p.1⟫ ∂π.toMeasure
+    fun π i ↦ ∫ p, ⟪(Φ i).val p.1, p.2 - p.1⟫ ∂π.toMeasure
   have hev_cont : ContinuousOn ev C :=
-    continuousOn_pi.mpr fun i ↦ continuousOn_integral_inner_sub hν_int (Φ i).2.1 (Φ i).2.2
+    continuousOn_pi.mpr fun i ↦ continuousOn_integral_inner_sub hν_int (Φ i).property.1
+        (Φ i).property.2
   have hS_compact : IsCompact (ev '' C) := hC_compact.image_of_continuousOn hev_cont
   have hS_conv : Convex ℝ (ev '' C) := by
     rintro _ ⟨π₁, hπ₁, rfl⟩ _ ⟨π₂, hπ₂, rfl⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
     have hcoupl_mix : TauCeti.IsCoupling (a' • π₁.toMeasure + b' • π₂.toMeasure) μ ν :=
-      hπ₁.smul_add_smul hπ₂ (Subtype.ext hab)
+      hπ₁.smul_add_smul hπ₂ (NNReal.eq hab)
     refine ⟨⟨a' • π₁.toMeasure + b' • π₂.toMeasure, hcoupl_mix.isProbabilityMeasure⟩,
       hcoupl_mix, funext fun i ↦ ?_⟩
-    have hi₁ : Integrable (fun p : E × E ↦ ⟪(Φ i).1 p.1, p.2 - p.1⟫) (a' • π₁.toMeasure) :=
+    have hi₁ : Integrable (fun p : E × E ↦ ⟪(Φ i).val p.1, p.2 - p.1⟫) (a' • π₁.toMeasure) :=
       Measure.coe_nnreal_smul a' π₁.toMeasure ▸ (integrable_inner_sub_of_hasCompactSupport hπ₁
-        hν_int (Φ i).2.1 (Φ i).2.2).smul_measure ENNReal.coe_ne_top
-    have hi₂ : Integrable (fun p : E × E ↦ ⟪(Φ i).1 p.1, p.2 - p.1⟫) (b' • π₂.toMeasure) :=
+        hν_int (Φ i).property.1 (Φ i).property.2).smul_measure ENNReal.coe_ne_top
+    have hi₂ : Integrable (fun p : E × E ↦ ⟪(Φ i).val p.1, p.2 - p.1⟫) (b' • π₂.toMeasure) :=
       Measure.coe_nnreal_smul b' π₂.toMeasure ▸ (integrable_inner_sub_of_hasCompactSupport hπ₂
-        hν_int (Φ i).2.1 (Φ i).2.2).smul_measure ENNReal.coe_ne_top
-    change ∫ p, ⟪(Φ i).1 p.1, p.2 - p.1⟫ ∂(a' • π₁.toMeasure + b' • π₂.toMeasure) =
+        hν_int (Φ i).property.1 (Φ i).property.2).smul_measure ENNReal.coe_ne_top
+    change ∫ p, ⟪(Φ i).val p.1, p.2 - p.1⟫ ∂(a' • π₁.toMeasure + b' • π₂.toMeasure) =
       a * ev π₁ i + b * ev π₂ i
     rw [integral_add_measure hi₁ hi₂, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
       NNReal.smul_def, NNReal.smul_def, smul_eq_mul, smul_eq_mul]
@@ -691,31 +698,32 @@ private lemma exists_coupling_forall_fin_integral_eq_zero {μ ν : Measure E} (h
       conv_lhs => rw [hw]
       rw [map_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, smul_eq_mul, mul_comm]
-    let Ψ : E → E := fun x ↦ ∑ i : Fin N, α i • (Φ i).1 x
+    let Ψ : E → E := fun x ↦ ∑ i : Fin N, α i • (Φ i).val x
     have hΨ_cont : Continuous Ψ := by
-      have : ∀ i : Fin N, Continuous (fun x : E ↦ α i • (Φ i).1 x) :=
-        fun i ↦ continuous_const.smul (Φ i).2.1
+      have : ∀ i : Fin N, Continuous (fun x : E ↦ α i • (Φ i).val x) :=
+        fun i ↦ continuous_const.smul (Φ i).property.1
       fun_prop
     have hΨ_cs : HasCompactSupport Ψ := by
-      have hΨ_eq : Ψ = ∑ i ∈ (Finset.univ : Finset (Fin N)), fun x : E ↦ α i • (Φ i).1 x := by
+      have hΨ_eq : Ψ = ∑ i ∈ (Finset.univ : Finset (Fin N)), fun x : E ↦ α i • (Φ i).val x := by
         ext x; simp [Ψ, Finset.sum_apply]
       rw [hΨ_eq]
       exact HasCompactSupport.finset_sum fun i _ ↦
-        (Φ i).2.2.comp_left (g := (α i • ·)) (smul_zero (α i))
+        (Φ i).property.2.comp_left (g := (α i • ·)) (smul_zero (α i))
     refine not_forall_coupling_integral_ge_pos hcx hΨ_cont hΨ_cs (neg_pos.mpr hu₀_lt) fun π hπ ↦ ?_
     let πp : ProbabilityMeasure (E × E) := ⟨π, hπ.isProbabilityMeasure⟩
     have hstrict : -u₀ < L (ev πp) := by
       have hlt := hL_lt (ev πp) ⟨πp, hπ, rfl⟩
       change -L₀ (ev πp) > -u₀
       linarith
-    have hint : ∀ i : Fin N, Integrable (fun p : E × E ↦ α i * ⟪(Φ i).1 p.1, p.2 - p.1⟫) π :=
-      fun i ↦ (integrable_inner_sub_of_hasCompactSupport hπ hν_int (Φ i).2.1 (Φ i).2.2).const_mul _
+    have hint : ∀ i : Fin N, Integrable (fun p : E × E ↦ α i * ⟪(Φ i).val p.1, p.2 - p.1⟫) π :=
+      fun i ↦ (integrable_inner_sub_of_hasCompactSupport hπ hν_int (Φ i).property.1
+          (Φ i).property.2).const_mul _
     have hsum_int : L (ev πp) = ∫ p, ⟪Ψ p.1, p.2 - p.1⟫ ∂π := by
       rw [hL_eq]
       calc ∑ i : Fin N, α i * ev πp i
-          = ∑ i : Fin N, ∫ p, α i * ⟪(Φ i).1 p.1, p.2 - p.1⟫ ∂π :=
+          = ∑ i : Fin N, ∫ p, α i * ⟪(Φ i).val p.1, p.2 - p.1⟫ ∂π :=
             Finset.sum_congr rfl fun i _ ↦ (integral_const_mul _ _).symm
-        _ = ∫ p, ∑ i : Fin N, α i * ⟪(Φ i).1 p.1, p.2 - p.1⟫ ∂π :=
+        _ = ∫ p, ∑ i : Fin N, α i * ⟪(Φ i).val p.1, p.2 - p.1⟫ ∂π :=
             (integrable_and_integral_finset_sum π Finset.univ fun i _ ↦ hint i).2.symm
         _ = ∫ p, ⟪Ψ p.1, p.2 - p.1⟫ ∂π := integral_congr_ae (ae_of_all π fun p ↦ by
             simp only [Ψ, sum_inner, real_inner_smul_left])
@@ -844,17 +852,17 @@ theorem exists_isMartingaleCouplingMeasure_of_convexOrder {μ ν : Measure E}
     TauCeti.isCompact_setOfPred_isCoupling_of_polishSpace ⟨μ, inferInstance⟩ ⟨ν, inferInstance⟩
   have : CompactSpace C := isCompact_iff_compactSpace.mp hC_compact
   let Z : CompactSupportVecField E → Set C :=
-    fun Φ ↦ {π : C | ∫ p, ⟪Φ.1 p.1, p.2 - p.1⟫ ∂π.1.toMeasure = 0}
+    fun Φ ↦ {π : C | ∫ p, ⟪Φ.val p.1, p.2 - p.1⟫ ∂π.val.toMeasure = 0}
   have hZ_closed : ∀ Φ : CompactSupportVecField E, IsClosed (Z Φ) := fun Φ ↦
     isClosed_eq (continuousOn_iff_continuous_domRestrict.mp
-      (continuousOn_integral_inner_sub hν_int Φ.2.1 Φ.2.2)) continuous_const
+      (continuousOn_integral_inner_sub hν_int Φ.property.1 Φ.property.2)) continuous_const
   let F : Finset (CompactSupportVecField E) → Set C := fun t ↦ ⋂ Φ ∈ t, Z Φ
   have hF_dir : Directed (· ⊇ ·) F := fun t₁ t₂ ↦
     ⟨t₁ ∪ t₂, Set.biInter_subset_biInter_left Finset.subset_union_left,
       Set.biInter_subset_biInter_left Finset.subset_union_right⟩
   have hF_ne : ∀ t : Finset (CompactSupportVecField E), (F t).Nonempty := fun t ↦ by
     let e : Fin t.card ≃ t := t.equivFin.symm
-    obtain ⟨π, hπC, hπ0⟩ := exists_coupling_forall_fin_integral_eq_zero hcx (fun i ↦ (e i).1)
+    obtain ⟨π, hπC, hπ0⟩ := exists_coupling_forall_fin_integral_eq_zero hcx (fun i ↦ (e i).val)
     refine ⟨⟨π, hπC⟩, Set.mem_iInter₂.mpr fun Φ hΦ ↦ ?_⟩
     simpa only [Z, Set.mem_ofPred_eq, e, Equiv.apply_symm_apply] using hπ0 (e.symm ⟨Φ, hΦ⟩)
   have hF_closed : ∀ t : Finset (CompactSupportVecField E), IsClosed (F t) :=

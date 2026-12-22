@@ -50,6 +50,8 @@ This file establishes metric entropy growth bounds and uniform quantitative esti
   Invent. Math. 164 (2006), 279–315.
 * X. Wen and L. Wen, *A rescaled expansiveness for flows*, Trans. Amer. Math. Soc. 371 (2019),
   3179–3207, Section 2.
+* Meijie Zhao, Xiao Wen, *Topological and Metric Pressure for Singular Flows*, arXiv:2510.27216
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -937,13 +939,13 @@ private lemma exists_local_norm_mfderiv_globalFlow_le
       _ ≤ Real.exp (4 * M_G * M_V * |t|) * (Real.exp (4 * K_V * |t|) * ‖u‖) ^ 2 := by
           gcongr
       _ = Real.exp ((4 * M_G * M_V + 8 * K_V) * |t|) * ‖u‖ ^ 2 := by
-          rw [mul_pow, ← mul_assoc, ← Real.exp_nat_mul, ← Real.exp_add]
+          rw [mul_pow, ← mul_assoc, ← Real.exp_natCast_mul, ← Real.exp_add]
           congr 2
           ring
       _ ≤ Real.exp (2 * L * |t|) * ‖u‖ ^ 2 := by
           gcongr
       _ = (Real.exp (L * |t|) * ‖u‖) ^ 2 := by
-          rw [mul_pow, ← Real.exp_nat_mul]
+          rw [mul_pow, ← Real.exp_natCast_mul]
           congr 2
           ring
   have hfinal := Real.sqrt_le_sqrt hsq_final
@@ -1026,7 +1028,7 @@ theorem exists_norm_mfderiv_globalFlow_le
         _ = Real.exp (L * |h|) ^ (k + 1) * ‖w‖ := by rw [pow_succ', mul_assoc]
   have hnh : (n : ℝ) * h = t := mul_div_cancel₀ t hn_pos.ne'
   have hpow : Real.exp (L * |h|) ^ n = Real.exp (L * |t|) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     dsimp only [h]
     rw [abs_div, abs_of_pos hn_pos]
@@ -1211,7 +1213,7 @@ theorem exists_vectorField_norm_lipschitz
   obtain ⟨S_fin, hScov⟩ := isCompact_univ.elim_finite_subcover U hUopen
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hpU x⟩)
   obtain ⟨δ, hδpos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_univ
-    (c := fun p : S_fin ↦ U p.1) (fun p ↦ hUopen p.1)
+    (c := fun p : S_fin ↦ U p.val) (fun p ↦ hUopen p.val)
     (fun x _ ↦ by
       obtain ⟨p, hpS, hxp⟩ := mem_iUnion₂.mp (hScov (mem_univ x))
       exact mem_iUnion.mpr ⟨⟨p, hpS⟩, hxp⟩)

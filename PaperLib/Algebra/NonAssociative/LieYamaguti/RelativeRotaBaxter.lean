@@ -1,12 +1,10 @@
 module
-
 public import PaperLib.Algebra.NonAssociative.LieYamaguti.Representation
 public import PaperLib.Algebra.NonAssociative.LieYamaguti.Ideal
 public import PaperLib.Geometry.Lie.ComplexProduct
 
 /-!
 # Nijenhuis Operators, Actions, Semidirect Products, and Relative Rota-Baxter Operators
-
 This module develops the theory of Nijenhuis operators, Lie-Yamaguti algebra actions, semidirect
 products, and relative Rota-Baxter operators of arbitrary weight on the bundled carrier
 `LieYamaguti.Algebra R G` over an arbitrary commutative ring `R`:
@@ -51,7 +49,9 @@ All results are proved under standard Lean axioms.
   `LieYamaguti.isNijenhuisOp_positiveNijenhuisLift_iff`,
   `LieYamaguti.isNijenhuisOp_positiveNijenhuisLift_iff_of_isAbelian`,
   `LieYamaguti.isRelativeRotaBaxterOp_projection_of_isCompl`.
--/
+## References
+* Jia Zhao, Senrong Xu, Yu Qiao, *Post Lie-Yamaguti algebras, relative Rota-Baxter
+  operators of nonzero weights, and their deformations*, arXiv:2304.06324 (2023) (CC BY 4.0). -/
 
 public section
 

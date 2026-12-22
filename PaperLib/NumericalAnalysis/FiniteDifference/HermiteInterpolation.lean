@@ -60,6 +60,11 @@ stencils:
   `NumericalAnalysis.secondDeriv_eval_zero_unbalancedHermiteFirst_ne`,
   `NumericalAnalysis.secondDeriv_eval_zero_unbalancedHermiteFirst_neg_left`,
   `NumericalAnalysis.secondDeriv_eval_zero_unbalancedHermiteFirst_right`.
+
+## References
+
+* Xianyi Zeng, *On the Stability Barrier of Hermite Type Discretizations of Advection
+  Equations*, arXiv:2505.05792 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

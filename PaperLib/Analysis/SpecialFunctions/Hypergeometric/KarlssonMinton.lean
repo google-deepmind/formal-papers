@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.Racah
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Karlsson–Minton Terminating Hypergeometric Summation
@@ -32,6 +33,11 @@ non-negative integer parameter shifts over characteristic-zero fields `K`, built
   `Hypergeometric.generalized_karlssonMinton`,
   `Hypergeometric.terminatingGeneralized_karlssonMinton_four_three`.
 * `Hypergeometric.terminatingGeneralized_karlssonMinton_witness_rat`.
+
+## References
+
+* Victor J. W. Guo, Ji-Cai Liu, Michael J. Schlosser, *An extension of a supercongruence of Long
+  and Ramakrishna*, arXiv:2012.13672 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -77,10 +83,10 @@ theorem ascPochhammer_eval_add_div {K : Type*} [Field K] (b : K) (m k : ℕ)
       (ascPochhammer K m).eval (b + k) / (ascPochhammer K m).eval b := by
   rw [div_eq_div_iff hk hm]
   calc (ascPochhammer K k).eval (b + m) * (ascPochhammer K m).eval b
-      = (ascPochhammer K (m + k)).eval b := by rw [mul_comm, ← ascPochhammer_eval_add]
+      = (ascPochhammer K (m + k)).eval b := by rw [mul_comm, ← TauCeti.ascPochhammer_add_eval]
     _ = (ascPochhammer K (k + m)).eval b := by rw [Nat.add_comm]
     _ = (ascPochhammer K m).eval (b + k) * (ascPochhammer K k).eval b := by
-        rw [ascPochhammer_eval_add, mul_comm]
+        rw [TauCeti.ascPochhammer_add_eval, mul_comm]
 
 end BinomialVanishing
 
@@ -107,14 +113,14 @@ theorem terminatingGeneralized_karlssonMinton {K : Type*} [Field K] [CharZero K]
     exact lt_of_le_of_lt (le_trans (Polynomial.degree_prod_le _ _) hsum)
       (WithBot.coe_lt_coe.mpr hmn)
   have hbm : ∀ i : Fin r, (ascPochhammer K (m i)).eval (b i) ≠ 0 := fun i ↦
-    ascPochhammer_eval_ne_zero_of_le
+    TauCeti.ascPochhammer_eval_ne_zero_of_le
       (le_of_lt (lt_of_le_of_lt (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ i)) hmn)) (hb i)
   have hterm_eq : ∀ k ∈ range (n + 1),
       generalizedCoeff (Fin.cons (-(n : K)) fun i ↦ b i + (m i : K)) b 1 k =
         (∏ i : Fin r, (ascPochhammer K (m i)).eval (b i))⁻¹ *
           ((-1 : K) ^ k * (n.choose k : K) * P.eval (k : K)) := fun k hk ↦ by
     have hbk : ∀ i : Fin r, (ascPochhammer K k).eval (b i) ≠ 0 := fun i ↦
-      ascPochhammer_eval_ne_zero_of_le (Nat.lt_succ_iff.mp (mem_range.mp hk)) (hb i)
+      TauCeti.ascPochhammer_eval_ne_zero_of_le (Nat.lt_succ_iff.mp (mem_range.mp hk)) (hb i)
     have hP_eval : P.eval (k : K) = ∏ i : Fin r, (ascPochhammer K (m i)).eval (b i + k) := by
       simp only [P, Polynomial.eval_prod, Polynomial.eval_comp, Polynomial.eval_add,
         Polynomial.eval_X, Polynomial.eval_C, add_comm]

@@ -37,6 +37,12 @@ complex inner product space `H`.
 ## Formalization notes
 
 None.
+
+## References
+
+* Peter T. J. Bradshaw, Marcus Gouveia, Jonte R. Hance, *How to unitarily map between any two
+  pure states with a single closed-form exponential*, arXiv:2604.16285 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

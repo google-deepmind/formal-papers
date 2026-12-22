@@ -64,6 +64,8 @@ This module establishes two classical representations of non-negative univariate
   American Mathematical Society 352 (2000), `doi:10.1090/s0002-9947-00-02595-2`.
 * M. Marshall, *Positive Polynomials and Sums of Squares*, Mathematical Surveys and Monographs
   146, American Mathematical Society, 2008, `doi:10.1090/surv/146`.
+* Benjamin J. Clark, Pietro Paparella, *Polynomials that preserve nonnegative monomial
+  matrices*, arXiv:2401.01471 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

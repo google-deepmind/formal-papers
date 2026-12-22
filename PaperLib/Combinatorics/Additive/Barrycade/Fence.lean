@@ -37,6 +37,11 @@ fence operations (`shiftBy`, `rotate`, `monoFence`, `concat`, `safeConcat`, `mon
   `PaperLib.Combinatorics.BrickFence.monoRangeFence`: fence combinators preserving breakfreeness
   (`isBreakfree_shiftBy`, `isBreakfree_rotate`, `isBreakfree_monoFence`, `isBreakfree_safeConcat`,
   `isBreakfree_monoRangeFence`).
+
+## References
+
+* Jakub Binięda, Michał Dębski, Grzegorz Gutowski, Mateusz Milewski, *How to Construct High
+  Barrycades*, arXiv:2609.24373 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ lemma mem_intScanl_bounds (a : ℤ) (xs : List ℕ) {s : ℤ} (hs : s ∈ intSca
 
 lemma getElem_intScanl (a : ℤ) (xs : List ℕ) (k : ℕ) (hk : k ≤ xs.length) :
     (intScanl a xs)[k]'(by rw [length_intScanl]; omega) =
-      a + (TauCeti.prefixSum k (fun t : Fin xs.length ↦ xs[t.1]) : ℤ) := by
+      a + (TauCeti.prefixSum k (fun t : Fin xs.length ↦ xs[t.val]) : ℤ) := by
   induction xs generalizing a k with
   | nil =>
     have hk0 : k = 0 := by simp at hk; omega
@@ -137,8 +142,9 @@ lemma getElem_intScanl (a : ℤ) (xs : List ℕ) (k : ℕ) (hk : k ≤ xs.length
       have hk' : k ≤ xs.length := by simp at hk; omega
       simp only [intScanl_cons, List.getElem_cons_succ]
       rw [ih (a + (x : ℤ)) k hk']
-      have hpre : TauCeti.prefixSum (k + 1) (fun t : Fin (x :: xs).length ↦ ((x :: xs)[t.1] : ℤ)) =
-          (x : ℤ) + TauCeti.prefixSum k (fun t : Fin xs.length ↦ (xs[t.1] : ℤ)) := by
+      have hpre : TauCeti.prefixSum (k +
+        1) (fun t : Fin (x :: xs).length ↦ ((x :: xs)[t.val] : ℤ)) =
+          (x : ℤ) + TauCeti.prefixSum k (fun t : Fin xs.length ↦ (xs[t.val] : ℤ)) := by
         rw [TauCeti.prefixSum_eq_sum_castLE (by simp; omega),
           TauCeti.prefixSum_eq_sum_castLE hk', Fin.sum_univ_succ]
         simp [Fin.castLE]
@@ -213,7 +219,7 @@ lemma rightBoundary_mem_rowPartialSums (i : Fin h) :
 lemma getElem_rowPartialSums (i : Fin h) {k : ℕ} (hk : k ≤ (F.bricks i).length) :
     (F.rowPartialSums i)[k]'(by rw [F.length_rowPartialSums]; omega) =
       F.shift i +
-        (TauCeti.prefixSum k (fun t : Fin (F.bricks i).length ↦ (F.bricks i)[t.1]) : ℤ) :=
+        (TauCeti.prefixSum k (fun t : Fin (F.bricks i).length ↦ (F.bricks i)[t.val]) : ℤ) :=
   getElem_intScanl (F.shift i) (F.bricks i) k hk
 
 /-- The concatenated list of all partial sums generated across all rows `0, ..., h - 1`. -/
@@ -294,10 +300,10 @@ private lemma pairwise_finRange_disjoint_iff {L : Fin h → List ℤ} :
   rw [List.pairwise_iff_getElem]
   constructor
   · intro hp i₁ i₂ hne
-    have hne' : i₁.1 ≠ i₂.1 := fun hval ↦ hne (Fin.ext hval)
+    have hne' : i₁.val ≠ i₂.val := fun hval ↦ hne (Fin.ext hval)
     rcases lt_or_gt_of_ne hne' with hlt | hlt
-    · simpa using hp i₁.1 i₂.1 (by simp) (by simp) hlt
-    · exact List.disjoint_comm.mp (by simpa using hp i₂.1 i₁.1 (by simp) (by simp) hlt)
+    · simpa using hp i₁.val i₂.val (by simp) (by simp) hlt
+    · exact List.disjoint_comm.mp (by simpa using hp i₂.val i₁.val (by simp) (by simp) hlt)
   · intro h i j hi hj hij
     simp only [List.length_finRange] at hi hj
     simp only [List.getElem_finRange]
@@ -315,14 +321,14 @@ theorem isBreakfree_iff_forall :
 theorem isBreakfree_iff_inj :
     F.IsBreakfree ↔
       Function.Injective (fun p : Σ i : Fin h, Fin (F.bricks i).length.succ ↦
-        (F.rowPartialSums p.1)[p.2.1]'(by rw [F.length_rowPartialSums]; exact p.2.2)) := by
+        (F.rowPartialSums p.1)[p.2.val]'(by rw [F.length_rowPartialSums]; exact p.2.isLt)) := by
   rw [F.isBreakfree_iff_forall]
   constructor
   · intro ⟨hrow, hdisj⟩ ⟨i₁, k₁⟩ ⟨i₂, k₂⟩ heq
     dsimp only at heq
-    have hmem₁ : (F.rowPartialSums i₁)[k₁.1]'(by rw [F.length_rowPartialSums]; exact k₁.2) ∈
+    have hmem₁ : (F.rowPartialSums i₁)[k₁.val]'(by rw [F.length_rowPartialSums]; exact k₁.isLt) ∈
         F.rowPartialSums i₁ := List.getElem_mem _
-    have hmem₂ : (F.rowPartialSums i₂)[k₂.1]'(by rw [F.length_rowPartialSums]; exact k₂.2) ∈
+    have hmem₂ : (F.rowPartialSums i₂)[k₂.val]'(by rw [F.length_rowPartialSums]; exact k₂.isLt) ∈
         F.rowPartialSums i₂ := List.getElem_mem _
     have hi : i₁ = i₂ := by
       by_contra hne
@@ -332,8 +338,8 @@ theorem isBreakfree_iff_inj :
     have hk : k₁ = k₂ := by
       apply Fin.ext
       have hidx := (List.nodup_iff_injective_getElem.mp (hrow i₁))
-        (a₁ := ⟨k₁.1, by rw [F.length_rowPartialSums]; exact k₁.2⟩)
-        (a₂ := ⟨k₂.1, by rw [F.length_rowPartialSums]; exact k₂.2⟩) heq
+        (a₁ := ⟨k₁.val, by rw [F.length_rowPartialSums]; exact k₁.isLt⟩)
+        (a₂ := ⟨k₂.val, by rw [F.length_rowPartialSums]; exact k₂.isLt⟩) heq
       exact Fin.mk.inj hidx
     subst hk
     rfl
@@ -372,7 +378,7 @@ lemma IsBreakfree.row_eq_of_mem_rowPartialSums {F : BrickFence h} (hbf : F.IsBre
 
 lemma IsBreakfree.inj {F : BrickFence h} (hbf : F.IsBreakfree) :
     Function.Injective (fun p : Σ i : Fin h, Fin (F.bricks i).length.succ ↦
-      (F.rowPartialSums p.1)[p.2.1]'(by rw [F.length_rowPartialSums]; exact p.2.2)) :=
+      (F.rowPartialSums p.1)[p.2.val]'(by rw [F.length_rowPartialSums]; exact p.2.isLt)) :=
   F.isBreakfree_iff_inj.mp hbf
 
 lemma mem_rowPartialSums_bounds (i : Fin h) {s : ℤ} (hs : s ∈ F.rowPartialSums i) :
@@ -460,7 +466,7 @@ lemma isLeftSkewed_iff :
 
 /-- Closed-form shift formula along a left-skewed fence. -/
 theorem IsLeftSkewed.shift_eq {F : BrickFence h} (hL : F.IsLeftSkewed) (h0 : 0 < h) (i : Fin h) :
-    F.shift i = F.shift ⟨0, h0⟩ + i.1 := by
+    F.shift i = F.shift ⟨0, h0⟩ + i.val := by
   rcases i with ⟨k, hk⟩
   induction k with
   | zero => simp
@@ -472,7 +478,7 @@ theorem IsLeftSkewed.shift_eq {F : BrickFence h} (hL : F.IsLeftSkewed) (h0 : 0 <
 
 /-- Characterization of `IsLeftSkewed` via the linear shift formula from row `0`. -/
 theorem isLeftSkewed_iff_eq :
-    F.IsLeftSkewed ↔ ∀ (h0 : 0 < h) (i : Fin h), F.shift i = F.shift ⟨0, h0⟩ + i.1 := by
+    F.IsLeftSkewed ↔ ∀ (h0 : 0 < h) (i : Fin h), F.shift i = F.shift ⟨0, h0⟩ + i.val := by
   constructor
   · intro hL h0 i
     exact hL.shift_eq h0 i
@@ -501,7 +507,7 @@ lemma isRightSkewed_iff :
 /-- Closed-form right-boundary formula along a right-skewed fence. -/
 theorem IsRightSkewed.rightBoundary_eq {F : BrickFence h} (hR : F.IsRightSkewed)
     (h0 : 0 < h) (i : Fin h) :
-    F.rightBoundary i = F.rightBoundary ⟨0, h0⟩ + i.1 := by
+    F.rightBoundary i = F.rightBoundary ⟨0, h0⟩ + i.val := by
   rcases i with ⟨k, hk⟩
   induction k with
   | zero => simp
@@ -514,7 +520,7 @@ theorem IsRightSkewed.rightBoundary_eq {F : BrickFence h} (hR : F.IsRightSkewed)
 /-- Characterization of `IsRightSkewed` via the linear right-boundary formula from row `0`. -/
 theorem isRightSkewed_iff_eq :
     F.IsRightSkewed ↔
-      ∀ (h0 : 0 < h) (i : Fin h), F.rightBoundary i = F.rightBoundary ⟨0, h0⟩ + i.1 := by
+      ∀ (h0 : 0 < h) (i : Fin h), F.rightBoundary i = F.rightBoundary ⟨0, h0⟩ + i.val := by
   constructor
   · intro hR h0 i
     exact hR.rightBoundary_eq h0 i
@@ -692,9 +698,9 @@ lemma isProperFence_rotate (F : BrickFence h) (n : ℕ) :
 /-- Rotating a fence whose row-`0` right boundary is `K + h` and row-`i` (`i ≠ 0`) right
 boundary is `K + i` yields a right-skewed fence with `rightBoundary i = K + i + 1`. -/
 theorem rightBoundary_rotate_of (F : BrickFence h) (K : ℤ)
-    (hright : ∀ i : Fin h, F.rightBoundary i = K + (if i.1 = 0 then (h : ℤ) else (i.1 : ℤ)))
+    (hright : ∀ i : Fin h, F.rightBoundary i = K + (if i.val = 0 then (h : ℤ) else (i.val : ℤ)))
     (i : Fin h) :
-    F.rotate.rightBoundary i = K + i.1 + 1 := by
+    F.rotate.rightBoundary i = K + i.val + 1 := by
   rw [rightBoundary_rotate, hright]
   have hn : 0 < h := i.pos
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
@@ -710,7 +716,7 @@ theorem rightBoundary_rotate_of (F : BrickFence h) (K : ℤ)
 /-- Rotating a fence whose row-`0` right boundary is `K + h` and other right boundaries are
 `K + i` yields a right-skewed fence. -/
 theorem isRightSkewed_rotate_of (F : BrickFence h) (K : ℤ)
-    (hright : ∀ i : Fin h, F.rightBoundary i = K + (if i.1 = 0 then (h : ℤ) else (i.1 : ℤ))) :
+    (hright : ∀ i : Fin h, F.rightBoundary i = K + (if i.val = 0 then (h : ℤ) else (i.val : ℤ))) :
     F.rotate.IsRightSkewed := by
   intro i hi
   rw [rightBoundary_rotate_of F K hright ⟨i + 1, hi⟩,
@@ -721,11 +727,11 @@ theorem isRightSkewed_rotate_of (F : BrickFence h) (K : ℤ)
 /-- The `k`-mono fence of height `h`: row `i` starts at `i + 1` with a single brick `[k]`. -/
 @[expose]
 def monoFence (h k : ℕ) : BrickFence h :=
-  ⟨fun i ↦ (i.1 : ℤ) + 1, fun _ ↦ [k]⟩
+  ⟨fun i ↦ (i.val : ℤ) + 1, fun _ ↦ [k]⟩
 
 @[simp, grind =]
 lemma monoFence_shift (h k : ℕ) (i : Fin h) :
-    (monoFence h k).shift i = (i.1 : ℤ) + 1 := rfl
+    (monoFence h k).shift i = (i.val : ℤ) + 1 := rfl
 
 @[simp, grind =]
 lemma monoFence_bricks (h k : ℕ) (i : Fin h) :
@@ -738,12 +744,12 @@ lemma rowSum_monoFence (h k : ℕ) (i : Fin h) :
 
 @[simp, grind =]
 lemma rightBoundary_monoFence (h k : ℕ) (i : Fin h) :
-    (monoFence h k).rightBoundary i = (i.1 : ℤ) + 1 + k := by
+    (monoFence h k).rightBoundary i = (i.val : ℤ) + 1 + k := by
   simp [rightBoundary]
 
 @[simp, grind =]
 lemma rowPartialSums_monoFence (h k : ℕ) (i : Fin h) :
-    (monoFence h k).rowPartialSums i = [(i.1 : ℤ) + 1, (i.1 : ℤ) + 1 + k] := by
+    (monoFence h k).rowPartialSums i = [(i.val : ℤ) + 1, (i.val : ℤ) + 1 + k] := by
   rw [rowPartialSums, monoFence_shift, monoFence_bricks, intScanl_cons, intScanl_nil]
 
 /-- Every `k`-mono fence is skewed. -/
@@ -763,8 +769,8 @@ theorem isBreakfree_monoFence {h k : ℕ} (hk : h ≤ k) : (monoFence h k).IsBre
     omega
   · intro i₁ i₂ hne x hx₁ hx₂
     rw [rowPartialSums_monoFence, List.mem_cons, List.mem_singleton] at hx₁ hx₂
-    have hi₁ : i₁.1 < h := i₁.isLt
-    have hi₂ : i₂.1 < h := i₂.isLt
+    have hi₁ : i₁.val < h := i₁.isLt
+    have hi₂ : i₂.val < h := i₂.isLt
     rcases hx₁ with rfl | rfl <;> rcases hx₂ with hx₂ | hx₂
     · exact hne (Fin.ext (by omega))
     · omega
@@ -867,7 +873,7 @@ theorem isBreakfree_concat_of_matched {F₁ F₂ : BrickFence h}
     have hm0 := hmatch ⟨0, h0⟩
     have hk_lt : (x - F₁.rightBoundary ⟨0, h0⟩).toNat < h := by omega
     let k : Fin h := ⟨(x - F₁.rightBoundary ⟨0, h0⟩).toNat, hk_lt⟩
-    have hkv : (k.1 : ℤ) = x - F₁.rightBoundary ⟨0, h0⟩ := by dsimp [k]; omega
+    have hkv : (k.val : ℤ) = x - F₁.rightBoundary ⟨0, h0⟩ := by dsimp [k]; omega
     have hxk : x = F₂.shift k := by
       have hk := hL.shift_eq h0 k
       omega
@@ -969,11 +975,11 @@ theorem isProperFence_safeConcat {F₁ F₂ : BrickFence h} {n : ℕ}
 /-- The empty skewed fence of height `h` with shift `i + 1` and no bricks. -/
 @[expose]
 def trivialSkewedFence (h : ℕ) : BrickFence h :=
-  ⟨fun i ↦ (i.1 : ℤ) + 1, fun _ ↦ []⟩
+  ⟨fun i ↦ (i.val : ℤ) + 1, fun _ ↦ []⟩
 
 @[simp, grind =]
 lemma trivialSkewedFence_shift (h : ℕ) (i : Fin h) :
-    (trivialSkewedFence h).shift i = (i.1 : ℤ) + 1 := rfl
+    (trivialSkewedFence h).shift i = (i.val : ℤ) + 1 := rfl
 
 @[simp, grind =]
 lemma trivialSkewedFence_bricks (h : ℕ) (i : Fin h) :
@@ -1016,7 +1022,7 @@ def monoRangeFenceAux (h a : ℕ) : ℕ → BrickFence h
 
 @[simp, grind =]
 lemma monoRangeFenceAux_shift (h a k : ℕ) (i : Fin h) :
-    (monoRangeFenceAux h a k).shift i = (i.1 : ℤ) + 1 := by
+    (monoRangeFenceAux h a k).shift i = (i.val : ℤ) + 1 := by
   induction k with
   | zero => rfl
   | succ k ih => simpa [monoRangeFenceAux] using ih
@@ -1052,7 +1058,7 @@ def monoRangeFence (h a b : ℕ) : BrickFence h :=
 
 @[simp, grind =]
 lemma monoRangeFence_shift (h a b : ℕ) (i : Fin h) :
-    (monoRangeFence h a b).shift i = (i.1 : ℤ) + 1 :=
+    (monoRangeFence h a b).shift i = (i.val : ℤ) + 1 :=
   monoRangeFenceAux_shift h a (b - a) i
 
 lemma monoRangeFence_bricks (h a b : ℕ) (i : Fin h) :

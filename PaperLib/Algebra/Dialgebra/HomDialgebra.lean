@@ -1,21 +1,26 @@
 module
 
+public import PaperLib.Algebra.Dialgebra.LeftSymmetric
 public import Mathlib.Algebra.Algebra.Bilinear
 
 /-!
 # Associative Dialgebras, Hom-Dialgebras, Morphisms, and Structure Transport
 
 This module develops Loday's associative dialgebras and Hom-associative dialgebras over commutative
-semirings and commutative rings, including opposite involutions, bar-units, Loday's right Leibniz
-commutator bracket, Yau twisting and untwisting bridges, bundled homomorphisms and linear
-equivalences, automorphism groups, structure transport, and concrete product realizations.
+semirings and commutative rings, bridging bundled `Dialgebra` / `HomDialgebra` structures onto the
+canonical unbundled `(DialgebraRing, DialgebraModule, DiassociativeRing)` carrier hierarchy, with
+opposite involutions, bar-units, Loday's right Leibniz commutator bracket, Yau twisting and
+untwisting bridges, bundled homomorphisms and linear equivalences, automorphism groups, structure
+transport, and concrete product realizations.
 
 ## Main declarations
 
 - `IsDialgebraPair`, `Dialgebra`, `Dialgebra.zero`, `Dialgebra.op`, `Dialgebra.ofAssoc`,
   `Dialgebra.IsBarUnit`: associative dialgebras, constructions, and bar-units.
-- `Dialgebra.diCommutator`, `Dialgebra.diCommutator_right_leibniz`: dialgebra commutator
-  $[x, y]_D = x \dashv y - y \vdash x$ and Loday's right Leibniz identity.
+- `Dialgebra.Carrier`, `Dialgebra.diCommutator`, `Dialgebra.diCommutator_eq_commutator`,
+  `Dialgebra.diCommutator_right_leibniz`: canonical unbundled carrier realization, dialgebra
+  commutator $[x, y]_D = x \dashv y - y \vdash x$, and Loday's right Leibniz identity factored
+  through `DialgebraCommutator.instRightLeibnizRing`.
 - `IsDialgebraHom`, `Dialgebra.Hom`: unbundled and bundled $R$-linear dialgebra homomorphisms.
 - `IsHomDialgebra`, `HomDialgebra`, `HomDialgebra.IsMultiplicative`: Hom-associative dialgebras,
   multiplicativity of $\alpha$, and power preservation $\alpha^k$.
@@ -28,9 +33,20 @@ equivalences, automorphism groups, structure transport, and concrete product rea
 - `HomDialgebra.transport`, `HomDialgebra.transportEquiv`, `HomDialgebraEquiv.conjTransport`,
   `HomDialgebra.autConjMulEquiv`: structure transport and automorphism conjugation isomorphism.
 - `Prod.projDialgebra`, `not_isDialgebraPair_swap_mul`: positive and negative product witnesses.
+- `DiassociativeRing.toDialgebra`, `DiassociativeRing.toHomDialgebra`, `DiassociativeRing.yauTwist`,
+  `DiassociativeRing.dialgebraHomEquiv`, `DiassociativeRing.dialgebraEquivEquiv`,
+  `DiassociativeRing.dialgebraAutMulEquiv`, `Dialgebra.Carrier.equivSelf`,
+  `Dialgebra.carrierHomDialgebraEquiv`, `Dialgebra.zeroCarrierEquiv`,
+  `Dialgebra.ofAssocCarrierEquiv`, `Prod.projDialgebraCarrierEquiv`: canonical carrier bridges
+  identifying `HomDialgebra` as the $\alpha$-twisted generalization of `DiassociativeRing`.
+
+## References
+
+* Ahmed Zahari, *Classification, $\alpha^k$-Derivations and Centroids of $4$-dimensional Complex
+  Hom-associative Dialgebras*, arXiv:2305.04041 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Loday's associative dialgebras and morphisms -/
 
@@ -41,7 +57,7 @@ variable {R A B C : Type*} [CommSemiring R]
 
 /-- Two $R$-bilinear operations `leftMul` ($\dashv$) and `rightMul` ($\vdash$) on an $R$-module $A$
 satisfy Loday's five associative dialgebra identities. -/
-def IsDialgebraPair (leftMul rightMul : A →ₗ[R] A →ₗ[R] A) : Prop :=
+@[expose] def IsDialgebraPair (leftMul rightMul : A →ₗ[R] A →ₗ[R] A) : Prop :=
   (∀ x y z : A, leftMul (leftMul x y) z = leftMul x (leftMul y z)) ∧
     (∀ x y z : A, leftMul (leftMul x y) z = leftMul x (rightMul y z)) ∧
     (∀ x y z : A, leftMul (rightMul x y) z = rightMul x (leftMul y z)) ∧
@@ -134,7 +150,7 @@ theorem isDialgebraPair (D : Dialgebra R A) : IsDialgebraPair D.leftMul D.rightM
     D.left_right_right_assoc', D.right_right_assoc'⟩
 
 /-- Trivial associative dialgebra structure on $A$ with $\dashv = 0$ and $\vdash = 0$. -/
-def zero : Dialgebra R A :=
+@[expose] def zero : Dialgebra R A :=
   ⟨0, 0, fun _ _ _ ↦ rfl, fun _ _ _ ↦ rfl, fun _ _ _ ↦ rfl, fun _ _ _ ↦ rfl, fun _ _ _ ↦ rfl⟩
 
 @[simp, grind =] theorem zero_leftMul : (zero : Dialgebra R A).leftMul = 0 := rfl
@@ -153,7 +169,7 @@ instance instInhabited : Inhabited (Dialgebra R A) := ⟨zero⟩
 
 /-- Opposite associative dialgebra $D^{\mathrm{op}}$ with $x \dashv^{\mathrm{op}} y = y \vdash x$
 and $x \vdash^{\mathrm{op}} y = y \dashv x$. -/
-def op (D : Dialgebra R A) : Dialgebra R A :=
+@[expose] def op (D : Dialgebra R A) : Dialgebra R A :=
   ⟨D.rightMul.flip, D.leftMul.flip, D.isDialgebraPair.op.1, D.isDialgebraPair.op.2.1,
     D.isDialgebraPair.op.2.2.1, D.isDialgebraPair.op.2.2.2.1, D.isDialgebraPair.op.2.2.2.2⟩
 
@@ -166,7 +182,7 @@ def op (D : Dialgebra R A) : Dialgebra R A :=
 @[simp, grind =] theorem op_op (D : Dialgebra R A) : D.op.op = D := by ext x y <;> rfl
 
 /-- An element $e \in A$ is a bar-unit of $D$ if $x \dashv e = x$ and $e \vdash x = x$. -/
-def IsBarUnit (D : Dialgebra R A) (e : A) : Prop :=
+@[expose] def IsBarUnit (D : Dialgebra R A) (e : A) : Prop :=
   ∀ x : A, D.leftMul x e = x ∧ D.rightMul e x = x
 
 theorem isBarUnit_def (D : Dialgebra R A) (e : A) :
@@ -177,7 +193,7 @@ theorem isBarUnit_def (D : Dialgebra R A) (e : A) :
 end Dialgebra
 
 /-- Predicate asserting that $f : A \to_R B$ preserves both associative dialgebra products. -/
-def IsDialgebraHom (D₁ : Dialgebra R A) (D₂ : Dialgebra R B) (f : A →ₗ[R] B) : Prop :=
+@[expose] def IsDialgebraHom (D₁ : Dialgebra R A) (D₂ : Dialgebra R B) (f : A →ₗ[R] B) : Prop :=
   (∀ x y : A, f (D₁.leftMul x y) = D₂.leftMul (f x) (f y)) ∧
     ∀ x y : A, f (D₁.rightMul x y) = D₂.rightMul (f x) (f y)
 
@@ -270,12 +286,12 @@ instance instInhabited : Inhabited (Hom D₁ D₂) := ⟨0⟩
 
 variable (D₁) in
 /-- Identity dialgebra homomorphism on $D_1$. -/
-def id : Hom D₁ D₁ := ⟨LinearMap.id, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+@[expose] def id : Hom D₁ D₁ := ⟨LinearMap.id, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
 
 @[simp, grind =] theorem id_apply (x : A) : id D₁ x = x := rfl
 
 /-- Composition of associative dialgebra homomorphisms. -/
-def comp (g : Hom D₂ D₃) (f : Hom D₁ D₂) : Hom D₁ D₃ :=
+@[expose] def comp (g : Hom D₂ D₃) (f : Hom D₁ D₂) : Hom D₁ D₃ :=
   ⟨g.toLinearMap.comp f.toLinearMap, (g.isDialgebraHom.comp f.isDialgebraHom).1,
     (g.isDialgebraHom.comp f.isDialgebraHom).2⟩
 
@@ -298,7 +314,7 @@ namespace Dialgebra
 
 /-- Every non-unital associative $R$-algebra $A$ defines an associative dialgebra with both
 products equal to multiplication on $A$. -/
-def ofAssoc : Dialgebra R A :=
+@[expose] def ofAssoc : Dialgebra R A :=
   ⟨LinearMap.mul R A, LinearMap.mul R A, mul_assoc, mul_assoc, mul_assoc, mul_assoc, mul_assoc⟩
 
 @[simp, grind =] theorem ofAssoc_leftMul :
@@ -317,23 +333,95 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 
 namespace Dialgebra
 
+/-- Canonical unbundled type synonym equipping a bundled `D : Dialgebra R A` with the canonical
+`DialgebraRing`, `DialgebraModule`, and `DiassociativeRing` typeclasses. -/
+@[expose] def Carrier (_D : Dialgebra R A) : Type _ := A
+
+namespace Carrier
+/-- Wraps an element of `A` into `D.Carrier`. -/
+@[expose] def of (D : Dialgebra R A) (x : A) : D.Carrier := x
+/-- Extracts the underlying element of `A` from `D.Carrier`. -/
+@[expose] def toInner {D : Dialgebra R A} (x : D.Carrier) : A := x
+@[simp] theorem toInner_of (D : Dialgebra R A) (x : A) : toInner (of D x) = x := rfl
+@[simp] theorem of_toInner {D : Dialgebra R A} (x : D.Carrier) : of D (toInner x) = x := rfl
+
+instance instAddCommGroup (D : Dialgebra R A) : AddCommGroup D.Carrier :=
+  inferInstanceAs (AddCommGroup A)
+instance instModule (D : Dialgebra R A) : Module R D.Carrier := inferInstanceAs (Module R A)
+
+instance instDialgebraRing (D : Dialgebra R A) : DialgebraRing D.Carrier where
+  toAddCommGroup := instAddCommGroup D
+  dashv x y := of D (D.leftMul (toInner x) (toInner y))
+  vdash x y := of D (D.rightMul (toInner x) (toInner y))
+  add_dashv x y z := congrArg (of D) (LinearMap.congr_fun
+    (map_add D.leftMul (toInner x) (toInner y)) (toInner z))
+  dashv_add x y z := congrArg (of D) (map_add (D.leftMul (toInner x)) (toInner y) (toInner z))
+  add_vdash x y z := congrArg (of D) (LinearMap.congr_fun
+    (map_add D.rightMul (toInner x) (toInner y)) (toInner z))
+  vdash_add x y z := congrArg (of D) (map_add (D.rightMul (toInner x)) (toInner y) (toInner z))
+
+@[simp, grind =] theorem dashv_apply {D : Dialgebra R A} (x y : D.Carrier) :
+    toInner (DialgebraRing.dashv x y) = D.leftMul (toInner x) (toInner y) := rfl
+@[simp, grind =] theorem vdash_apply {D : Dialgebra R A} (x y : D.Carrier) :
+    toInner (DialgebraRing.vdash x y) = D.rightMul (toInner x) (toInner y) := rfl
+
+instance instDialgebraModule (D : Dialgebra R A) : DialgebraModule R D.Carrier where
+  toModule := instModule D
+  smul_dashv r x y := congrArg (of D) (LinearMap.congr_fun
+    (map_smul D.leftMul r (toInner x)) (toInner y))
+  dashv_smul r x y := congrArg (of D) (map_smul (D.leftMul (toInner x)) r (toInner y))
+  smul_vdash r x y := congrArg (of D) (LinearMap.congr_fun
+    (map_smul D.rightMul r (toInner x)) (toInner y))
+  vdash_smul r x y := congrArg (of D) (map_smul (D.rightMul (toInner x)) r (toInner y))
+
+instance instDiassociativeRing (D : Dialgebra R A) : DiassociativeRing D.Carrier where
+  dashv_assoc x y z := congrArg (of D) (D.left_left_assoc (toInner x) (toInner y) (toInner z))
+  dashv_dashv_eq_dashv_vdash' x y z := congrArg (of D) <|
+    (D.left_left_assoc (toInner x) (toInner y) (toInner z)).symm.trans
+      (D.left_right_assoc (toInner x) (toInner y) (toInner z))
+  vdash_dashv x y z := congrArg (of D) (D.right_left_assoc (toInner x) (toInner y) (toInner z))
+  vdash_vdash_eq_dashv_vdash' x y z := congrArg (of D) <|
+    (D.right_right_assoc (toInner x) (toInner y) (toInner z)).trans
+      (D.left_right_right_assoc (toInner x) (toInner y) (toInner z)).symm
+  vdash_assoc x y z := congrArg (of D) (D.right_right_assoc (toInner x) (toInner y) (toInner z))
+
+/-- Canonical `R`-linear equivalence identifying `A` with `D.Carrier`. -/
+@[expose] def ofLinearEquiv (D : Dialgebra R A) : A ≃ₗ[R] D.Carrier :=
+  { toFun := of D, invFun := toInner, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
+    map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+@[simp] theorem ofLinearEquiv_apply (D : Dialgebra R A) (x : A) :
+    ofLinearEquiv D x = of D x := rfl
+@[simp] theorem ofLinearEquiv_symm_apply (D : Dialgebra R A) (x : D.Carrier) :
+    (ofLinearEquiv D).symm x = toInner x := rfl
+end Carrier
+
 /-- Loday's dialgebra commutator $[x, y]_D = x \dashv y - y \vdash x$ over a commutative ring. -/
-def diCommutator (D : Dialgebra R A) : A →ₗ[R] A →ₗ[R] A := D.leftMul - D.rightMul.flip
+@[expose] def diCommutator (D : Dialgebra R A) : A →ₗ[R] A →ₗ[R] A := D.leftMul - D.rightMul.flip
 
 theorem diCommutator_def (D : Dialgebra R A) : D.diCommutator = D.leftMul - D.rightMul.flip := rfl
 
 @[simp, grind =] theorem diCommutator_apply (D : Dialgebra R A) (x y : A) :
     D.diCommutator x y = D.leftMul x y - D.rightMul y x := rfl
 
+/-- The bundled commutator `D.diCommutator x y` agrees with the canonical `DialgebraCommutator`
+bracket on `D.Carrier`. -/
+theorem diCommutator_eq_commutator (D : Dialgebra R A) (x y : A) :
+    D.diCommutator x y =
+      Carrier.toInner (DialgebraCommutator.toInner
+        ⁅DialgebraCommutator.of (Carrier.of D x),
+          DialgebraCommutator.of (Carrier.of D y)⁆) := rfl
+
 /-- Loday's right Leibniz identity $[[x, y]_D, z]_D = [[x, z]_D, y]_D + [x, [y, z]_D]_D$ for the
-dialgebra commutator. -/
+dialgebra commutator, factored through `DialgebraCommutator.instRightLeibnizRing`. -/
 theorem diCommutator_right_leibniz (D : Dialgebra R A) (x y z : A) :
     D.diCommutator (D.diCommutator x y) z =
       D.diCommutator (D.diCommutator x z) y + D.diCommutator x (D.diCommutator y z) := by
-  simp only [diCommutator_apply, map_sub, LinearMap.sub_apply]
-  rw [D.left_left_assoc x y z, D.right_left_assoc y x z, D.right_left_assoc z x y,
-    D.right_right_assoc z y x, D.left_right_assoc x z y, D.left_right_right_assoc y z x]
-  abel
+  have h := congrArg (Carrier.toInner ∘ DialgebraCommutator.toInner)
+    (RightLeibnizRing.lie_leibniz
+      (DialgebraCommutator.of (Carrier.of D x))
+      (DialgebraCommutator.of (Carrier.of D y))
+      (DialgebraCommutator.of (Carrier.of D z)))
+  exact sub_eq_iff_eq_add'.mp h.symm
 end Dialgebra
 end DialgebraLeibniz
 
@@ -346,7 +434,7 @@ variable {R A B C : Type*} [CommSemiring R]
 
 /-- Two $R$-bilinear operations `leftMul` ($\dashv$) and `rightMul` ($\vdash$) together with an
 $R$-linear map `homMap` ($\alpha$) on $A$ satisfy the five Hom-associative dialgebra axioms. -/
-def IsHomDialgebra (leftMul rightMul : A →ₗ[R] A →ₗ[R] A) (homMap : A →ₗ[R] A) : Prop :=
+@[expose] def IsHomDialgebra (leftMul rightMul : A →ₗ[R] A →ₗ[R] A) (homMap : A →ₗ[R] A) : Prop :=
   (∀ x y z : A, leftMul (leftMul x y) (homMap z) = leftMul (homMap x) (leftMul y z)) ∧
     (∀ x y z : A, leftMul (leftMul x y) (homMap z) = leftMul (homMap x) (rightMul y z)) ∧
     (∀ x y z : A, leftMul (rightMul x y) (homMap z) = rightMul (homMap x) (leftMul y z)) ∧
@@ -448,7 +536,7 @@ theorem isHomDialgebra (H : HomDialgebra R A) : IsHomDialgebra H.leftMul H.right
     H.left_right_right_homAssoc', H.right_right_homAssoc'⟩
 
 /-- Trivial Hom-associative dialgebra on $A$ with $\dashv = 0$, $\vdash = 0$, and $\alpha = 0$. -/
-def zero : HomDialgebra R A :=
+@[expose] def zero : HomDialgebra R A :=
   ⟨0, 0, 0, isHomDialgebra_zero.1, isHomDialgebra_zero.2.1, isHomDialgebra_zero.2.2.1,
     isHomDialgebra_zero.2.2.2.1, isHomDialgebra_zero.2.2.2.2⟩
 
@@ -472,7 +560,7 @@ instance instInhabited : Inhabited (HomDialgebra R A) := ⟨zero⟩
 
 /-- Opposite Hom-associative dialgebra $H^{\mathrm{op}}$ with $x \dashv^{\mathrm{op}} y =
 y \vdash x$, $x \vdash^{\mathrm{op}} y = y \dashv x$, and unchanged twisting map $\alpha$. -/
-def op (H : HomDialgebra R A) : HomDialgebra R A :=
+@[expose] def op (H : HomDialgebra R A) : HomDialgebra R A :=
   ⟨H.rightMul.flip, H.leftMul.flip, H.homMap, H.isHomDialgebra.op.1, H.isHomDialgebra.op.2.1,
     H.isHomDialgebra.op.2.2.1, H.isHomDialgebra.op.2.2.2.1, H.isHomDialgebra.op.2.2.2.2⟩
 
@@ -487,7 +575,7 @@ def op (H : HomDialgebra R A) : HomDialgebra R A :=
 @[simp, grind =] theorem op_op (H : HomDialgebra R A) : H.op.op = H := by ext x y <;> rfl
 
 /-- A Hom-associative dialgebra $H$ is multiplicative if $\alpha$ preserves both products. -/
-def IsMultiplicative (H : HomDialgebra R A) : Prop :=
+@[expose] def IsMultiplicative (H : HomDialgebra R A) : Prop :=
   (∀ x y : A, H.homMap (H.leftMul x y) = H.leftMul (H.homMap x) (H.homMap y)) ∧
     ∀ x y : A, H.homMap (H.rightMul x y) = H.rightMul (H.homMap x) (H.homMap y)
 
@@ -523,7 +611,7 @@ theorem IsMultiplicative.pow_rightMul {H : HomDialgebra R A} (hH : H.IsMultiplic
 
 /-- Untwisting relation $H = \alpha \circ D$: the Hom-dialgebra products of $H$ arise from the
 associative dialgebra $D$ by composing with $\alpha = H.\mathrm{homMap}$. -/
-def IsUntwist (H : HomDialgebra R A) (D : Dialgebra R A) : Prop :=
+@[expose] def IsUntwist (H : HomDialgebra R A) (D : Dialgebra R A) : Prop :=
   (∀ x y : A, H.leftMul x y = H.homMap (D.leftMul x y)) ∧
     ∀ x y : A, H.rightMul x y = H.homMap (D.rightMul x y)
 
@@ -538,7 +626,7 @@ theorem isUntwist_def (H : HomDialgebra R A) (D : Dialgebra R A) :
         ∀ x y : A, H.rightMul x y = H.homMap (D.rightMul x y) := Iff.rfl
 
 /-- An element $e \in A$ is a Hom-bar-unit of $H$ if $x \dashv e = \alpha(x) = e \vdash x$. -/
-def IsHomBarUnit (H : HomDialgebra R A) (e : A) : Prop :=
+@[expose] def IsHomBarUnit (H : HomDialgebra R A) (e : A) : Prop :=
   ∀ x : A, H.leftMul x e = H.homMap x ∧ H.rightMul e x = H.homMap x
 
 theorem isHomBarUnit_def (H : HomDialgebra R A) (e : A) :
@@ -550,7 +638,7 @@ theorem isHomBarUnit_def (H : HomDialgebra R A) (e : A) :
 
 /-- An element $e \in A$ is a strict bar-unit of $H$ if $x \dashv e = x$, $e \vdash x = x$, and
 $\alpha(x) = x$ for all $x \in A$. -/
-def IsStrictBarUnit (H : HomDialgebra R A) (e : A) : Prop :=
+@[expose] def IsStrictBarUnit (H : HomDialgebra R A) (e : A) : Prop :=
   ∀ x : A, H.leftMul x e = x ∧ H.rightMul e x = x ∧ H.homMap x = x
 
 theorem isStrictBarUnit_def (H : HomDialgebra R A) (e : A) :
@@ -598,7 +686,7 @@ end HomDialgebra
 namespace Dialgebra
 
 /-- Views an associative dialgebra $D$ as a Hom-dialgebra with $\alpha = \mathrm{id}_A$. -/
-def toHomDialgebra (D : Dialgebra R A) : HomDialgebra R A :=
+@[expose] def toHomDialgebra (D : Dialgebra R A) : HomDialgebra R A :=
   ⟨D.leftMul, D.rightMul, LinearMap.id, D.left_left_assoc', D.left_right_assoc',
     D.right_left_assoc', D.left_right_right_assoc', D.right_right_assoc'⟩
 
@@ -621,7 +709,7 @@ theorem isUntwist_toHomDialgebra (D : Dialgebra R A) :
 
 /-- Yau's twisting construction $(A, \alpha \circ \dashv, \alpha \circ \vdash, \alpha)$ on an
 associative dialgebra $D$ along an endomorphism $\alpha$. -/
-def yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A) (hα : IsDialgebraHom D D α) :
+@[expose] def yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A) (hα : IsDialgebraHom D D α) :
     HomDialgebra R A where
   leftMul := LinearMap.mk₂ R (fun x y ↦ α (D.leftMul x y))
     (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
@@ -644,11 +732,9 @@ def yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A) (hα : IsDialgebraHom D D 
 @[simp, grind =] theorem yauTwist_leftMul_apply (D : Dialgebra R A) (α : A →ₗ[R] A)
     (hα : IsDialgebraHom D D α) (x y : A) :
     (D.yauTwist α hα).leftMul x y = α (D.leftMul x y) := rfl
-
 @[simp, grind =] theorem yauTwist_rightMul_apply (D : Dialgebra R A) (α : A →ₗ[R] A)
     (hα : IsDialgebraHom D D α) (x y : A) :
     (D.yauTwist α hα).rightMul x y = α (D.rightMul x y) := rfl
-
 @[simp, grind =] theorem yauTwist_homMap (D : Dialgebra R A) (α : A →ₗ[R] A)
     (hα : IsDialgebraHom D D α) : (D.yauTwist α hα).homMap = α := rfl
 
@@ -661,7 +747,6 @@ theorem isMultiplicative_yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A)
 theorem isUntwist_yauTwist (D : Dialgebra R A) (α : A →ₗ[R] A)
     (hα : IsDialgebraHom D D α) : (D.yauTwist α hα).IsUntwist D :=
   ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
-
 end Dialgebra
 
 namespace HomDialgebra
@@ -670,28 +755,27 @@ namespace HomDialgebra
 $H$ equals the Yau twist `D.yauTwist H.homMap hα`. -/
 theorem isUntwist_iff_eq_yauTwist {H : HomDialgebra R A} {D : Dialgebra R A}
     (hα : IsDialgebraHom D D H.homMap) :
-    H.IsUntwist D ↔ H = D.yauTwist H.homMap hα := by
-  constructor
-  · intro h
-    exact HomDialgebra.ext (LinearMap.ext₂ h.1) (LinearMap.ext₂ h.2) rfl
-  · intro h
-    exact ⟨fun x y ↦ by rw [h]; rfl, fun x y ↦ by rw [h]; rfl⟩
+    H.IsUntwist D ↔ H = D.yauTwist H.homMap hα :=
+  ⟨fun h ↦ HomDialgebra.ext (LinearMap.ext₂ h.1) (LinearMap.ext₂ h.2) rfl,
+    fun h ↦ ⟨fun _ _ ↦ by rw [h]; rfl, fun _ _ ↦ by rw [h]; rfl⟩⟩
 
-private theorem symm_leftMul_of_isMultiplicative {H : HomDialgebra R A} (hH : H.IsMultiplicative)
-    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
-    e.symm (H.leftMul x y) = H.leftMul (e.symm x) (e.symm y) := by
-  have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-  apply e.injective
-  rw [e.apply_symm_apply, he_apply, hH.1, ← he_apply, ← he_apply,
-    e.apply_symm_apply, e.apply_symm_apply]
+private theorem symm_mul_of_mult {m : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A}
+    (hm : ∀ x y, α (m x y) = m (α x) (α y)) (e : A ≃ₗ[R] A) (he : e.toLinearMap = α) (x y : A) :
+    e.symm (m x y) = m (e.symm x) (e.symm y) := by
+  have he' : ∀ a, e a = α a := DFunLike.congr_fun he
+  apply e.injective; rw [e.apply_symm_apply, he', hm, ← he', ← he', e.apply_symm_apply,
+    e.apply_symm_apply]
 
-private theorem symm_rightMul_of_isMultiplicative {H : HomDialgebra R A} (hH : H.IsMultiplicative)
-    (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
-    e.symm (H.rightMul x y) = H.rightMul (e.symm x) (e.symm y) := by
-  have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-  apply e.injective
-  rw [e.apply_symm_apply, he_apply, hH.2, ← he_apply, ← he_apply,
-    e.apply_symm_apply, e.apply_symm_apply]
+private theorem untwist_assoc {m₁ m₂ m₃ m₄ : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A}
+    (e : A ≃ₗ[R] A) (he : e.toLinearMap = α)
+    (hm₂ : ∀ x y, e.symm (m₂ x y) = m₂ (e.symm x) (e.symm y))
+    (hm₄ : ∀ x y, e.symm (m₄ x y) = m₄ (e.symm x) (e.symm y))
+    (hass : ∀ x y z, m₁ (m₂ x y) (α z) = m₃ (α x) (m₄ y z)) (x y z : A) :
+    e.symm (m₁ (e.symm (m₂ x y)) z) = e.symm (m₃ x (e.symm (m₄ y z))) := by
+  have he' : ∀ a, e a = α a := DFunLike.congr_fun he
+  rw [hm₂ x y]
+  conv_lhs => rw [show z = α (e.symm z) by rw [← he', e.apply_symm_apply]]
+  rw [hass (e.symm x) (e.symm y) (e.symm z), ← he' (e.symm x), e.apply_symm_apply x, ← hm₄ y z]
 
 /-- Untwisting construction for a regular (multiplicative with invertible $\alpha$) Hom-dialgebra:
 given `e : A ≃ₗ[R] A` with `e.toLinearMap = H.homMap`, defines the associative dialgebra
@@ -704,54 +788,24 @@ def untwist (H : HomDialgebra R A) (hH : H.IsMultiplicative) (e : A ≃ₗ[R] A)
   rightMul := LinearMap.mk₂ R (fun x y ↦ e.symm (H.rightMul x y))
     (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
     (fun _ _ _ ↦ by simp [map_add]) (fun _ _ _ ↦ by simp [map_smul])
-  left_left_assoc' x y z := by
-    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-    dsimp
-    rw [symm_leftMul_of_isMultiplicative hH e he x y]
-    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
-    rw [H.left_left_homAssoc (e.symm x) (e.symm y) (e.symm z),
-      ← he_apply (e.symm x), e.apply_symm_apply x,
-      ← symm_leftMul_of_isMultiplicative hH e he y z]
-  left_right_assoc' x y z := by
-    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-    dsimp
-    rw [symm_leftMul_of_isMultiplicative hH e he x y]
-    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
-    rw [H.left_right_homAssoc (e.symm x) (e.symm y) (e.symm z),
-      ← he_apply (e.symm x), e.apply_symm_apply x,
-      ← symm_rightMul_of_isMultiplicative hH e he y z]
-  right_left_assoc' x y z := by
-    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-    dsimp
-    rw [symm_rightMul_of_isMultiplicative hH e he x y]
-    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
-    rw [H.right_left_homAssoc (e.symm x) (e.symm y) (e.symm z),
-      ← he_apply (e.symm x), e.apply_symm_apply x,
-      ← symm_leftMul_of_isMultiplicative hH e he y z]
-  left_right_right_assoc' x y z := by
-    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-    dsimp
-    rw [symm_leftMul_of_isMultiplicative hH e he x y]
-    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
-    rw [H.left_right_right_homAssoc (e.symm x) (e.symm y) (e.symm z),
-      ← he_apply (e.symm x), e.apply_symm_apply x,
-      ← symm_rightMul_of_isMultiplicative hH e he y z]
-  right_right_assoc' x y z := by
-    have he_apply : ∀ a, e a = H.homMap a := fun a ↦ DFunLike.congr_fun he a
-    dsimp
-    rw [symm_rightMul_of_isMultiplicative hH e he x y]
-    conv_lhs => rw [show z = H.homMap (e.symm z) by rw [← he_apply, e.apply_symm_apply]]
-    rw [H.right_right_homAssoc (e.symm x) (e.symm y) (e.symm z),
-      ← he_apply (e.symm x), e.apply_symm_apply x,
-      ← symm_rightMul_of_isMultiplicative hH e he y z]
+  left_left_assoc' := untwist_assoc e he (symm_mul_of_mult hH.1 e he)
+    (symm_mul_of_mult hH.1 e he) H.left_left_homAssoc
+  left_right_assoc' := untwist_assoc e he (symm_mul_of_mult hH.1 e he)
+    (symm_mul_of_mult hH.2 e he) H.left_right_homAssoc
+  right_left_assoc' := untwist_assoc e he (symm_mul_of_mult hH.2 e he)
+    (symm_mul_of_mult hH.1 e he) H.right_left_homAssoc
+  left_right_right_assoc' := untwist_assoc e he (symm_mul_of_mult hH.1 e he)
+    (symm_mul_of_mult hH.2 e he) H.left_right_right_homAssoc
+  right_right_assoc' := untwist_assoc e he (symm_mul_of_mult hH.2 e he)
+    (symm_mul_of_mult hH.2 e he) H.right_right_homAssoc
 
 @[simp, grind =] theorem untwist_leftMul_apply (H : HomDialgebra R A) (hH : H.IsMultiplicative)
     (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
-    (H.untwist hH e he).leftMul x y = e.symm (H.leftMul x y) := rfl
+    (H.untwist hH e he).leftMul x y = e.symm (H.leftMul x y) := by rfl
 
 @[simp, grind =] theorem untwist_rightMul_apply (H : HomDialgebra R A) (hH : H.IsMultiplicative)
     (e : A ≃ₗ[R] A) (he : e.toLinearMap = H.homMap) (x y : A) :
-    (H.untwist hH e he).rightMul x y = e.symm (H.rightMul x y) := rfl
+    (H.untwist hH e he).rightMul x y = e.symm (H.rightMul x y) := by rfl
 
 /-- The associative dialgebra `H.untwist hH e he` satisfies the untwisting relation for $H$. -/
 theorem isUntwist_untwist (H : HomDialgebra R A) (hH : H.IsMultiplicative)
@@ -810,7 +864,8 @@ end HomDialgebra
 
 /-- Predicate asserting that $f : A \to_R B$ preserves both Hom-dialgebra products and intertwines
 $f \circ \alpha_1 = \alpha_2 \circ f$. -/
-def IsHomDialgebraHom (H₁ : HomDialgebra R A) (H₂ : HomDialgebra R B) (f : A →ₗ[R] B) : Prop :=
+@[expose] def IsHomDialgebraHom (H₁ : HomDialgebra R A) (H₂ : HomDialgebra R B)
+    (f : A →ₗ[R] B) : Prop :=
   (∀ x y : A, f (H₁.leftMul x y) = H₂.leftMul (f x) (f y)) ∧
     (∀ x y : A, f (H₁.rightMul x y) = H₂.rightMul (f x) (f y)) ∧
     f.comp H₁.homMap = H₂.homMap.comp f
@@ -920,12 +975,14 @@ instance instInhabited : Inhabited (HomDialgebraHom H₁ H₂) := ⟨0⟩
 
 variable (H₁) in
 /-- Identity Hom-dialgebra homomorphism on $H_1$. -/
-def id : HomDialgebraHom H₁ H₁ := ⟨LinearMap.id, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ ↦ rfl⟩
+@[expose] def id : HomDialgebraHom H₁ H₁ :=
+  ⟨LinearMap.id, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem id_apply (x : A) : id H₁ x = x := rfl
 
 /-- Composition of Hom-dialgebra homomorphisms. -/
-def comp (g : HomDialgebraHom H₂ H₃) (f : HomDialgebraHom H₁ H₂) : HomDialgebraHom H₁ H₃ :=
+@[expose] def comp (g : HomDialgebraHom H₂ H₃) (f : HomDialgebraHom H₁ H₂) :
+    HomDialgebraHom H₁ H₃ :=
   ⟨g.toLinearMap.comp f.toLinearMap, (g.isHomDialgebraHom.comp f.isHomDialgebraHom).1,
     (g.isHomDialgebraHom.comp f.isHomDialgebraHom).2.1, fun _ ↦ by simp⟩
 
@@ -954,7 +1011,7 @@ variable {H₁ : HomDialgebra R A} {H₂ : HomDialgebra R B} {H₃ : HomDialgebr
 attribute [coe] HomDialgebraEquiv.toLinearEquiv
 
 /-- Reinterprets a `HomDialgebraEquiv` as a `HomDialgebraHom`. -/
-def toHomDialgebraHom (e : HomDialgebraEquiv H₁ H₂) : HomDialgebraHom H₁ H₂ :=
+@[expose] def toHomDialgebraHom (e : HomDialgebraEquiv H₁ H₂) : HomDialgebraHom H₁ H₂ :=
   ⟨e.toLinearEquiv.toLinearMap, e.map_leftMul', e.map_rightMul', e.map_homMap'⟩
 
 /-- Coercion from `HomDialgebraEquiv H₁ H₂` to `A ≃ₗ[R] B`. -/
@@ -1007,13 +1064,13 @@ theorem map_homMap_pow (e : HomDialgebraEquiv H₁ H₂) (k : ℕ) (x : A) :
 
 variable (H₁) in
 /-- Identity Hom-dialgebra equivalence on $H_1$. -/
-@[refl] def refl : HomDialgebraEquiv H₁ H₁ :=
+@[expose, refl] def refl : HomDialgebraEquiv H₁ H₁ :=
   ⟨LinearEquiv.refl R A, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem refl_apply (x : A) : refl H₁ x = x := rfl
 
 /-- Inverse of a Hom-dialgebra equivalence. -/
-@[symm] def symm (e : HomDialgebraEquiv H₁ H₂) : HomDialgebraEquiv H₂ H₁ where
+@[expose, symm] def symm (e : HomDialgebraEquiv H₁ H₂) : HomDialgebraEquiv H₂ H₁ where
   toLinearEquiv := e.toLinearEquiv.symm
   map_leftMul' x y := e.toLinearEquiv.injective <| by
     have hr : ∀ b : B, e (e.toLinearEquiv.symm b) = b := e.right_inv
@@ -1041,7 +1098,7 @@ variable (H₁) in
 @[simp, grind =] theorem refl_symm : (refl H₁).symm = refl H₁ := rfl
 
 /-- Composition of Hom-dialgebra equivalences in diagrammatic order. -/
-@[trans] def trans (e₁ : HomDialgebraEquiv H₁ H₂) (e₂ : HomDialgebraEquiv H₂ H₃) :
+@[expose, trans] def trans (e₁ : HomDialgebraEquiv H₁ H₂) (e₂ : HomDialgebraEquiv H₂ H₃) :
     HomDialgebraEquiv H₁ H₃ where
   toLinearEquiv := e₁.toLinearEquiv.trans e₂.toLinearEquiv
   map_leftMul' x y := by dsimp; rw [e₁.map_leftMul, e₂.map_leftMul]
@@ -1109,53 +1166,52 @@ def transport (H : HomDialgebra R A) (e : A ≃ₗ[R] B) : HomDialgebra R B wher
     dsimp; simp only [LinearEquiv.symm_apply_apply, H.right_right_homAssoc]
 
 @[simp, grind =] theorem transport_leftMul_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B) (x y : B) :
-    (H.transport e).leftMul x y = e (H.leftMul (e.symm x) (e.symm y)) := rfl
+    (H.transport e).leftMul x y = e (H.leftMul (e.symm x) (e.symm y)) := by rfl
 
 @[simp, grind =] theorem transport_rightMul_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B)
-    (x y : B) : (H.transport e).rightMul x y = e (H.rightMul (e.symm x) (e.symm y)) := rfl
+    (x y : B) : (H.transport e).rightMul x y = e (H.rightMul (e.symm x) (e.symm y)) := by rfl
 
 @[simp, grind =] theorem transport_homMap_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B) (x : B) :
-    (H.transport e).homMap x = e (H.homMap (e.symm x)) := rfl
+    (H.transport e).homMap x = e (H.homMap (e.symm x)) := by rfl
 
 /-- Canonical Hom-dialgebra isomorphism $H \simeq H.\mathrm{transport}(e)$ along $e$. -/
 def transportEquiv (H : HomDialgebra R A) (e : A ≃ₗ[R] B) :
     HomDialgebraEquiv H (H.transport e) where
   toLinearEquiv := e
-  map_leftMul' _ _ := by dsimp; simp only [LinearEquiv.symm_apply_apply]
-  map_rightMul' _ _ := by dsimp; simp only [LinearEquiv.symm_apply_apply]
-  map_homMap' _ := by dsimp; simp only [LinearEquiv.symm_apply_apply]
+  map_leftMul' _ _ := by
+    change e _ = (H.transport e).leftMul (e _) (e _)
+    rw [transport_leftMul_apply, e.symm_apply_apply, e.symm_apply_apply]
+  map_rightMul' _ _ := by
+    change e _ = (H.transport e).rightMul (e _) (e _)
+    rw [transport_rightMul_apply, e.symm_apply_apply, e.symm_apply_apply]
+  map_homMap' _ := by
+    change e _ = (H.transport e).homMap (e _)
+    rw [transport_homMap_apply, e.symm_apply_apply]
 
 @[simp, grind =] theorem transportEquiv_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B) (x : A) :
-    H.transportEquiv e x = e x := rfl
-
+    H.transportEquiv e x = e x := by rfl
 @[simp, grind =] theorem transportEquiv_symm_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B) (y : B) :
-    (H.transportEquiv e).symm y = e.symm y := rfl
+    (H.transportEquiv e).symm y = e.symm y := by rfl
 
 /-- Transport along a linear equivalence preserves multiplicativity of Hom-dialgebras. -/
 @[simp high, grind =] theorem isMultiplicative_transport_iff (H : HomDialgebra R A)
     (e : A ≃ₗ[R] B) : (H.transport e).IsMultiplicative ↔ H.IsMultiplicative :=
   (H.transportEquiv e).isMultiplicative_iff.symm
-
 end HomDialgebra
 
 namespace HomDialgebraEquiv
-
 /-- Conjugates $\psi \in \mathrm{Aut}(H)$ along $e : A \simeq_R B$ to $e \circ \psi \circ e^{-1}$
 in `Aut (H.transport e)`. -/
 def conjTransport {H : HomDialgebra R A} (e : A ≃ₗ[R] B) (ψ : HomDialgebra.Aut H) :
     HomDialgebra.Aut (H.transport e) :=
   ((H.transportEquiv e).symm.trans ψ).trans (H.transportEquiv e)
-
 @[simp, grind =] theorem conjTransport_apply {H : HomDialgebra R A} (e : A ≃ₗ[R] B)
-    (ψ : HomDialgebra.Aut H) (x : B) : (ψ.conjTransport e) x = e (ψ (e.symm x)) := rfl
-
+    (ψ : HomDialgebra.Aut H) (x : B) : (ψ.conjTransport e) x = e (ψ (e.symm x)) := by rfl
 @[simp, grind =] theorem conjTransport_symm_apply {H : HomDialgebra R A} (e : A ≃ₗ[R] B)
-    (ψ : HomDialgebra.Aut H) (x : B) : (ψ.conjTransport e).symm x = e (ψ.symm (e.symm x)) := rfl
-
+    (ψ : HomDialgebra.Aut H) (x : B) : (ψ.conjTransport e).symm x = e (ψ.symm (e.symm x)) := by rfl
 end HomDialgebraEquiv
 
 namespace HomDialgebra
-
 /-- Canonical group isomorphism $\mathrm{Aut}(H) \simeq^* \mathrm{Aut}(H.\mathrm{transport}(e))$
 given by conjugation $\psi \mapsto e \circ \psi \circ e^{-1}$. -/
 def autConjMulEquiv (H : HomDialgebra R A) (e : A ≃ₗ[R] B) :
@@ -1169,13 +1225,11 @@ def autConjMulEquiv (H : HomDialgebra R A) (e : A ≃ₗ[R] B) :
   map_mul' ψ₁ ψ₂ := HomDialgebraEquiv.ext fun y ↦ by
     change e (ψ₁ (ψ₂ (e.symm y))) = e (ψ₁ (e.symm (e (ψ₂ (e.symm y)))))
     simp only [LinearEquiv.symm_apply_apply]
-
 @[simp, grind =] theorem autConjMulEquiv_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B)
-    (ψ : Aut H) (y : B) : H.autConjMulEquiv e ψ y = e (ψ (e.symm y)) := rfl
-
+    (ψ : Aut H) (y : B) : H.autConjMulEquiv e ψ y = e (ψ (e.symm y)) := by rfl
 @[simp, grind =] theorem autConjMulEquiv_symm_apply (H : HomDialgebra R A) (e : A ≃ₗ[R] B)
     (φ : Aut (H.transport e)) (x : A) :
-    (H.autConjMulEquiv e).symm φ x = e.symm (φ (e x)) := rfl
+    (H.autConjMulEquiv e).symm φ x = e.symm (φ (e x)) := by rfl
 end HomDialgebra
 end HomDialgebraSemiring
 /-! ### 4. Concrete realizations and negative counterexamples on $R \times R$ -/
@@ -1198,12 +1252,10 @@ def projDialgebra : Dialgebra R (R × R) where
   right_left_assoc' _ _ _ := Prod.ext (mul_assoc _ _ _) (mul_assoc _ _ _)
   left_right_right_assoc' _ _ _ := Prod.ext (mul_assoc _ _ _) (mul_assoc _ _ _)
   right_right_assoc' _ _ _ := Prod.ext (mul_assoc _ _ _) (mul_assoc _ _ _)
-
 @[simp, grind =] theorem projDialgebra_leftMul_apply (x y : R × R) :
-    (projDialgebra : Dialgebra R (R × R)).leftMul x y = (x.1 * y.1, x.2 * y.1) := rfl
-
+    (projDialgebra : Dialgebra R (R × R)).leftMul x y = (x.1 * y.1, x.2 * y.1) := by rfl
 @[simp, grind =] theorem projDialgebra_rightMul_apply (x y : R × R) :
-    (projDialgebra : Dialgebra R (R × R)).rightMul x y = (x.1 * y.1, x.1 * y.2) := rfl
+    (projDialgebra : Dialgebra R (R × R)).rightMul x y = (x.1 * y.1, x.1 * y.2) := by rfl
 
 /-- The element $(1, 0) \in R \times R$ is a bar-unit of `Prod.projDialgebra`. -/
 theorem isBarUnit_projDialgebra_one_zero :
@@ -1224,17 +1276,13 @@ def swapMul : (R × R) →ₗ[R] (R × R) →ₗ[R] (R × R) :=
   LinearMap.mk₂ R (fun x y : R × R ↦ (x.2 * y.2, x.1 * y.1))
     (fun _ _ _ ↦ by ext <;> simp [add_mul]) (fun _ _ _ ↦ by ext <;> simp [mul_assoc])
     (fun _ _ _ ↦ by ext <;> simp [mul_add]) (fun _ _ _ ↦ by ext <;> simp [mul_left_comm])
-
-@[simp, grind =] theorem swapMul_apply (x y : R × R) : swapMul x y = (x.2 * y.2, x.1 * y.1) := rfl
-
+@[simp, grind =] theorem swapMul_apply (x y : R × R) :
+    swapMul x y = (x.2 * y.2, x.1 * y.1) := by rfl
 end ProjDialgebra
-
 end Prod
 
 section DialgebraCounterexample
-
 variable {R : Type*} [CommSemiring R] [Nontrivial R]
-
 /-- Over a nontrivial commutative semiring $R$, `Prod.swapMul` on $R \times R$ fails Loday's
 associative dialgebra axioms. -/
 theorem not_isDialgebraPair_swap_mul :
@@ -1243,5 +1291,196 @@ theorem not_isDialgebraPair_swap_mul :
   have h1 := congrArg Prod.snd (h.1 (1, 0) (0, 1) (0, 1))
   simp only [Prod.swapMul_apply, mul_zero, mul_one] at h1
   exact zero_ne_one h1
-
 end DialgebraCounterexample
+
+/-! ### 5. Bridge between canonical `(DiassociativeRing, DialgebraModule)` and `HomDialgebra` -/
+
+section CanonicalBridge
+variable (R A : Type*) [CommRing R] [DiassociativeRing A] [DialgebraModule R A]
+
+namespace DiassociativeRing
+/-- The bilinear operations `dashvMap` and `vdashMap` of a canonical diassociative `R`-algebra
+satisfy `IsDialgebraPair`. -/
+theorem isDialgebraPair :
+    IsDialgebraPair (DialgebraModule.dashvMap R A) (DialgebraModule.vdashMap R A) :=
+  ⟨DiassociativeRing.dashv_assoc,
+    fun x y z ↦ (DiassociativeRing.dashv_assoc x y z).trans
+      (DiassociativeRing.dashv_dashv_eq_dashv_vdash' x y z),
+    DiassociativeRing.vdash_dashv,
+    fun x y z ↦ (DiassociativeRing.vdash_vdash_eq_dashv_vdash' x y z).symm.trans
+      (DiassociativeRing.vdash_assoc x y z),
+    DiassociativeRing.vdash_assoc⟩
+
+/-- Bundled `Dialgebra R A` view of a canonical `[DiassociativeRing A] [DialgebraModule R A]`. -/
+@[expose] def toDialgebra : Dialgebra R A :=
+  let h := isDialgebraPair R A
+  ⟨DialgebraModule.dashvMap R A, DialgebraModule.vdashMap R A,
+    h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
+@[simp, grind =] theorem toDialgebra_leftMul :
+    (toDialgebra R A).leftMul = DialgebraModule.dashvMap R A := rfl
+@[simp, grind =] theorem toDialgebra_rightMul :
+    (toDialgebra R A).rightMul = DialgebraModule.vdashMap R A := rfl
+@[simp] theorem toDialgebra_diCommutator (x y : A) :
+    (toDialgebra R A).diCommutator x y =
+      DialgebraCommutator.toInner ⁅DialgebraCommutator.of x, DialgebraCommutator.of y⁆ := rfl
+
+/-- Realizes `HomDialgebra` as the $\alpha$-twisted generalization of a canonical diassociative
+algebra `[DiassociativeRing A] [DialgebraModule R A]` at $\alpha = \mathrm{id}_A$. -/
+@[expose] def toHomDialgebra : HomDialgebra R A := (toDialgebra R A).toHomDialgebra
+@[simp, grind =] theorem toHomDialgebra_leftMul :
+    (toHomDialgebra R A).leftMul = DialgebraModule.dashvMap R A := rfl
+@[simp, grind =] theorem toHomDialgebra_rightMul :
+    (toHomDialgebra R A).rightMul = DialgebraModule.vdashMap R A := rfl
+@[simp, grind =] theorem toHomDialgebra_homMap : (toHomDialgebra R A).homMap = LinearMap.id := rfl
+theorem isMultiplicative_toHomDialgebra : (toHomDialgebra R A).IsMultiplicative :=
+  (toDialgebra R A).isMultiplicative_toHomDialgebra
+
+/-- Yau twist of a canonical diassociative algebra along a `DialgebraHom R A A`. -/
+@[expose] def yauTwist {R A : Type*} [CommRing R] [DiassociativeRing A] [DialgebraModule R A]
+    (α : DialgebraHom R A A) : HomDialgebra R A :=
+  (toDialgebra R A).yauTwist α.toLinearMap ⟨α.map_dashv, α.map_vdash⟩
+@[simp] theorem yauTwist_leftMul_apply {R A : Type*} [CommRing R] [DiassociativeRing A]
+    [DialgebraModule R A] (α : DialgebraHom R A A) (x y : A) :
+    (yauTwist α).leftMul x y = α (DialgebraRing.dashv x y) := rfl
+@[simp] theorem yauTwist_rightMul_apply {R A : Type*} [CommRing R] [DiassociativeRing A]
+    [DialgebraModule R A] (α : DialgebraHom R A A) (x y : A) :
+    (yauTwist α).rightMul x y = α (DialgebraRing.vdash x y) := rfl
+@[simp] theorem yauTwist_homMap {R A : Type*} [CommRing R] [DiassociativeRing A]
+    [DialgebraModule R A] (α : DialgebraHom R A A) : (yauTwist α).homMap = α.toLinearMap := rfl
+theorem isMultiplicative_yauTwist {R A : Type*} [CommRing R] [DiassociativeRing A]
+    [DialgebraModule R A] (α : DialgebraHom R A A) : (yauTwist α).IsMultiplicative :=
+  (toDialgebra R A).isMultiplicative_yauTwist α.toLinearMap ⟨α.map_dashv, α.map_vdash⟩
+
+/-- Equivalence between canonical `DialgebraHom R A B` and bundled `Dialgebra.Hom`. -/
+def dialgebraHomEquiv {B : Type*} [DiassociativeRing B] [DialgebraModule R B] :
+    DialgebraHom R A B ≃ Dialgebra.Hom (toDialgebra R A) (toDialgebra R B) where
+  toFun f := ⟨f.toLinearMap, f.map_dashv, f.map_vdash⟩
+  invFun f := ⟨f.toLinearMap, f.map_leftMul, f.map_rightMul⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+@[simp] theorem dialgebraHomEquiv_apply {B : Type*} [DiassociativeRing B] [DialgebraModule R B]
+    (f : DialgebraHom R A B) (x : A) : dialgebraHomEquiv R A f x = f x := by rfl
+@[simp] theorem dialgebraHomEquiv_symm_apply {B : Type*} [DiassociativeRing B] [DialgebraModule R B]
+    (f : Dialgebra.Hom (toDialgebra R A) (toDialgebra R B)) (x : A) :
+    (dialgebraHomEquiv R A).symm f x = f x := by rfl
+
+/-- Equivalence between canonical `DialgebraEquiv R A B` and untwisted `HomDialgebraEquiv`. -/
+def dialgebraEquivEquiv {B : Type*} [DiassociativeRing B] [DialgebraModule R B] :
+    DialgebraEquiv R A B ≃ HomDialgebraEquiv (toHomDialgebra R A) (toHomDialgebra R B) where
+  toFun e := ⟨e.toLinearEquiv, e.map_dashv, e.map_vdash, fun _ ↦ rfl⟩
+  invFun e := ⟨e.toLinearEquiv, e.map_leftMul, e.map_rightMul⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+@[simp] theorem dialgebraEquivEquiv_apply {B : Type*} [DiassociativeRing B] [DialgebraModule R B]
+    (e : DialgebraEquiv R A B) (x : A) : dialgebraEquivEquiv R A e x = e x := by rfl
+@[simp] theorem dialgebraEquivEquiv_symm_apply {B : Type*} [DiassociativeRing B]
+    [DialgebraModule R B] (e : HomDialgebraEquiv (toHomDialgebra R A) (toHomDialgebra R B))
+    (x : A) : (dialgebraEquivEquiv R A).symm e x = e x := by rfl
+
+/-- Group isomorphism `DialgebraAut R A ≃* HomDialgebra.Aut (toHomDialgebra R A)`. -/
+def dialgebraAutMulEquiv : DialgebraAut R A ≃* HomDialgebra.Aut (toHomDialgebra R A) :=
+  { dialgebraEquivEquiv R A with map_mul' := fun _ _ ↦ HomDialgebraEquiv.ext fun _ ↦ rfl }
+@[simp] theorem dialgebraAutMulEquiv_apply (φ : DialgebraAut R A) (x : A) :
+    dialgebraAutMulEquiv R A φ x = φ x := by rfl
+end DiassociativeRing
+
+/-- Round-trip isomorphism identifying `A` with `(DiassociativeRing.toDialgebra R A).Carrier`. -/
+def Dialgebra.Carrier.equivSelf :
+    DialgebraEquiv R A (DiassociativeRing.toDialgebra R A).Carrier :=
+  { Dialgebra.Carrier.ofLinearEquiv _ with
+    map_dashv' := fun _ _ ↦ rfl, map_vdash' := fun _ _ ↦ rfl }
+@[simp] theorem Dialgebra.Carrier.equivSelf_apply (x : A) :
+    Dialgebra.Carrier.equivSelf R A x =
+      Dialgebra.Carrier.of (DiassociativeRing.toDialgebra R A) x := by rfl
+end CanonicalBridge
+
+section BundledToCanonicalBridge
+variable {R A B : Type*} [CommRing R] [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+
+namespace Dialgebra
+/-- Canonical `HomDialgebraEquiv` between `D.toHomDialgebra` and `toHomDialgebra R D.Carrier`. -/
+def carrierHomDialgebraEquiv (D : Dialgebra R A) :
+    HomDialgebraEquiv D.toHomDialgebra (DiassociativeRing.toHomDialgebra R D.Carrier) :=
+  { Carrier.ofLinearEquiv D with
+    map_leftMul' := fun _ _ ↦ rfl, map_rightMul' := fun _ _ ↦ rfl, map_homMap' := fun _ ↦ rfl }
+@[simp] theorem carrierHomDialgebraEquiv_apply (D : Dialgebra R A) (x : A) :
+    D.carrierHomDialgebraEquiv x = Carrier.of D x := by rfl
+
+/-- Equivalence between `Dialgebra.Hom D₁ D₂` and `DialgebraHom R D₁.Carrier D₂.Carrier`. -/
+def homEquivDialgebraHom (D₁ : Dialgebra R A) (D₂ : Dialgebra R B) :
+    Dialgebra.Hom D₁ D₂ ≃ DialgebraHom R D₁.Carrier D₂.Carrier where
+  toFun f := ⟨(Carrier.ofLinearEquiv D₂).toLinearMap.comp
+    (f.toLinearMap.comp (Carrier.ofLinearEquiv D₁).symm.toLinearMap), f.map_leftMul, f.map_rightMul⟩
+  invFun f := ⟨(Carrier.ofLinearEquiv D₂).symm.toLinearMap.comp
+    (f.toLinearMap.comp (Carrier.ofLinearEquiv D₁).toLinearMap), f.map_dashv, f.map_vdash⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+@[simp] theorem homEquivDialgebraHom_apply (D₁ : Dialgebra R A) (D₂ : Dialgebra R B)
+    (f : Dialgebra.Hom D₁ D₂) (x : D₁.Carrier) :
+    homEquivDialgebraHom D₁ D₂ f x = Carrier.of D₂ (f (Carrier.toInner x)) := by rfl
+
+/-- Equivalence between untwisted `HomDialgebraEquiv` and canonical `DialgebraEquiv`. -/
+def homDialgebraEquivEquivDialgebraEquiv (D₁ : Dialgebra R A) (D₂ : Dialgebra R B) :
+    HomDialgebraEquiv D₁.toHomDialgebra D₂.toHomDialgebra ≃
+      DialgebraEquiv R D₁.Carrier D₂.Carrier where
+  toFun e := ⟨((Carrier.ofLinearEquiv D₁).symm.trans e.toLinearEquiv).trans
+    (Carrier.ofLinearEquiv D₂), e.map_leftMul, e.map_rightMul⟩
+  invFun e := ⟨((Carrier.ofLinearEquiv D₁).trans e.toLinearEquiv).trans
+    (Carrier.ofLinearEquiv D₂).symm, e.map_dashv, e.map_vdash, fun _ ↦ rfl⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+@[simp] theorem homDialgebraEquivEquivDialgebraEquiv_apply (D₁ : Dialgebra R A)
+    (D₂ : Dialgebra R B) (e : HomDialgebraEquiv D₁.toHomDialgebra D₂.toHomDialgebra)
+    (x : D₁.Carrier) :
+    homDialgebraEquivEquivDialgebraEquiv D₁ D₂ e x = Carrier.of D₂ (e (Carrier.toInner x)) := by rfl
+
+/-- `DiassociativeRing.toDialgebra R (NullDialgebra A)` coincides with `Dialgebra.zero`. -/
+theorem toDialgebra_nullDialgebra :
+    DiassociativeRing.toDialgebra R (NullDialgebra A) = Dialgebra.zero :=
+  Dialgebra.ext (LinearMap.ext₂ fun _ _ ↦ rfl) (LinearMap.ext₂ fun _ _ ↦ rfl)
+
+/-- Canonical `DialgebraEquiv` identifying `(Dialgebra.zero : Dialgebra R A).Carrier` with
+`NullDialgebra A`. -/
+def zeroCarrierEquiv :
+    DialgebraEquiv R (Dialgebra.zero : Dialgebra R A).Carrier (NullDialgebra A) :=
+  { toFun := fun x ↦ NullDialgebra.of (Carrier.toInner x),
+    invFun := fun x ↦ Carrier.of (Dialgebra.zero : Dialgebra R A) (NullDialgebra.toInner x),
+    left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl,
+    map_smul' := fun _ _ ↦ rfl, map_dashv' := fun _ _ ↦ rfl, map_vdash' := fun _ _ ↦ rfl }
+@[simp] theorem zeroCarrierEquiv_apply (x : (Dialgebra.zero : Dialgebra R A).Carrier) :
+    zeroCarrierEquiv x = NullDialgebra.of (Carrier.toInner x) := by rfl
+
+/-- Canonical `DialgebraEquiv` identifying `(Dialgebra.ofAssoc : Dialgebra R A).Carrier` with
+`AssocAsDialgebra A`. -/
+def ofAssocCarrierEquiv {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] :
+    DialgebraEquiv R (Dialgebra.ofAssoc : Dialgebra R A).Carrier (AssocAsDialgebra A) :=
+  { toFun := fun x ↦ AssocAsDialgebra.of (Carrier.toInner x),
+    invFun := fun x ↦ Carrier.of (Dialgebra.ofAssoc : Dialgebra R A) (AssocAsDialgebra.toInner x),
+    left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl,
+    map_smul' := fun _ _ ↦ rfl, map_dashv' := fun _ _ ↦ rfl, map_vdash' := fun _ _ ↦ rfl }
+@[simp] theorem ofAssocCarrierEquiv_apply {R A : Type*} [CommRing R] [NonUnitalRing A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A]
+    (x : (Dialgebra.ofAssoc : Dialgebra R A).Carrier) :
+    ofAssocCarrierEquiv x = AssocAsDialgebra.of (Carrier.toInner x) := by rfl
+end Dialgebra
+
+/-- Canonical `DialgebraEquiv` identifying `(Prod.projDialgebra : Dialgebra R (R × R)).Carrier`
+with `DiassocWitness R`. -/
+def Prod.projDialgebraCarrierEquiv :
+    DialgebraEquiv R (Prod.projDialgebra : Dialgebra R (R × R)).Carrier (DiassocWitness R) where
+  toFun x := DiassocWitness.of ![(Dialgebra.Carrier.toInner x).1, (Dialgebra.Carrier.toInner x).2]
+  invFun w := Dialgebra.Carrier.of Prod.projDialgebra
+    (DiassocWitness.toInner w 0, DiassocWitness.toInner w 1)
+  left_inv _ := Prod.ext rfl rfl
+  right_inv _ := congrArg DiassocWitness.of (funext fun i ↦ by fin_cases i <;> rfl)
+  map_add' _ _ := congrArg DiassocWitness.of (funext fun i ↦ by fin_cases i <;> rfl)
+  map_smul' _ _ := congrArg DiassocWitness.of (funext fun i ↦ by fin_cases i <;> rfl)
+  map_dashv' _ _ := congrArg DiassocWitness.of (funext fun i ↦ by fin_cases i <;> rfl)
+  map_vdash' _ _ := congrArg DiassocWitness.of (funext fun i ↦ by fin_cases i <;> rfl)
+@[simp] theorem Prod.projDialgebraCarrierEquiv_apply
+    (x : (Prod.projDialgebra : Dialgebra R (R × R)).Carrier) :
+    Prod.projDialgebraCarrierEquiv x =
+      DiassocWitness.of ![(Dialgebra.Carrier.toInner x).1, (Dialgebra.Carrier.toInner x).2] := by
+  rfl
+end BundledToCanonicalBridge

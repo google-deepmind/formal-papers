@@ -39,6 +39,12 @@ twin-freeness of `C₃` and `C₅`), the `CliqueFree 3` bridge, non-bipartitenes
   `not_isC3C5Free_cycleGraph_five`, `not_isC3C5Free_completeGraph_of_three_le`,
   `not_isC3C5Free_completeGraph_fin4`, `not_isBipartite_cycleGraph_seven`,
   `exists_nontrivial_isC3C5Free_not_isBipartite`.
+
+## References
+
+* Hélio B. Macêdo Filho, Simone Dantas, Raphael C. S. Machado, Celina M. H. de Figueiredo,
+  *Biclique-colouring verification complexity and biclique-colouring power graphs*,
+  arXiv:1203.2543 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -86,7 +92,7 @@ theorem hasInducedCycle_induce_iff {G : SimpleGraph V} {s : Set V} {k : ℕ} :
     toFun := fun i ↦ ⟨f i, hf ⟨i, rfl⟩⟩
     inj' := fun i j hij ↦ f.injective (congrArg Subtype.val hij)
     map_rel_iff' := f.map_adj_iff }⟩⟩
-  rintro _ ⟨i, rfl⟩; exact (g i).2
+  rintro _ ⟨i, rfl⟩; exact (g i).property
 
 /-- Monotonicity of induced `k`-cycles with respect to inclusion of vertex subsets. -/
 theorem HasInducedCycle.induce_mono {G : SimpleGraph V} {s t : Set V} {k : ℕ}

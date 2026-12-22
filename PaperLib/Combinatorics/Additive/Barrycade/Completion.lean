@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.Additive.Barrycade.Basic
 public import PaperLib.Combinatorics.Additive.Barrycade.Fence
 
 import Mathlib.Data.Finset.Card
+import Mathlib.Data.List.Flatten
 import Mathlib.Data.List.Perm.Basic
 import Mathlib.Data.List.Sublists
 import Mathlib.Tactic.Linarith
@@ -36,6 +37,11 @@ completion theorems to breakfree corrals (`toBreakfreeCorral`) and breakfree bar
   `PaperLib.Combinatorics.BrickFence.toBreakfreeBarrycade_of_sublist`:
   completion of full skewed or sublist-dominated breakfree fences to breakfree corrals and
   barrycades.
+
+## References
+
+* Jakub Binięda, Michał Dębski, Grzegorz Gutowski, Mateusz Milewski, *How to Construct High
+  Barrycades*, arXiv:2609.24373 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +160,7 @@ lemma perm_cyclicRowIndices_last (m : ℕ) (i : Fin (m + 1)) :
   refine (List.perm_ext_iff_of_nodup (nodup_cyclicRowIndices le_rfl i)
     (List.nodup_finRange (m + 1))).mpr fun r ↦ ?_
   simp only [List.mem_finRange, iff_true, mem_cyclicRowIndices_iff]
-  let d : ℕ := (r - i).1
+  let d : ℕ := (r - i).val
   by_cases hd0 : d = 0
   · refine ⟨m, le_rfl, ?_⟩
     rw [finRotate_iterate_apply]
@@ -249,11 +255,11 @@ theorem rowSum_cyclicConcat_last {m : ℕ} (F : BrickFence (m + 1)) (i : Fin (m 
 the row index. -/
 theorem isRightSkewed_cyclicConcat {m : ℕ} (F : BrickFence (m + 1)) (K : ℤ)
     (hright : ∀ i : Fin (m + 1),
-      F.rightBoundary i = K + (if i.1 = 0 then ((m + 1 : ℕ) : ℤ) else (i.1 : ℤ)))
+      F.rightBoundary i = K + (if i.val = 0 then ((m + 1 : ℕ) : ℤ) else (i.val : ℤ)))
     (hL : F.IsLeftSkewed) (k : ℕ) :
     (F.cyclicConcat k).IsRightSkewed ∧
       ∃ K' : ℤ, ∀ i : Fin (m + 1),
-        (F.cyclicConcat k).rightBoundary i = K' + (i.1 : ℤ) := by
+        (F.cyclicConcat k).rightBoundary i = K' + (i.val : ℤ) := by
   induction k with
   | zero =>
     refine ⟨isRightSkewed_rotate_of F K hright, K + 1, fun i ↦ ?_⟩
@@ -264,7 +270,7 @@ theorem isRightSkewed_cyclicConcat {m : ℕ} (F : BrickFence (m + 1)) (K : ℤ)
     have hstepRight : ∀ r : Fin (m + 1),
         ((F.cyclicConcat k).safeConcat F).rightBoundary r =
           (K + safeShift (F.cyclicConcat k) F) +
-            (if r.1 = 0 then ((m + 1 : ℕ) : ℤ) else (r.1 : ℤ)) := by
+            (if r.val = 0 then ((m + 1 : ℕ) : ℤ) else (r.val : ℤ)) := by
       intro r
       have hconcat : ((F.cyclicConcat k).safeConcat F).rightBoundary r =
           (F.shiftBy (safeShift (F.cyclicConcat k) F)).rightBoundary r := by
@@ -286,7 +292,7 @@ theorem isRightSkewed_cyclicConcat {m : ℕ} (F : BrickFence (m + 1)) (K : ℤ)
 /-- After `m` cyclic concatenation steps, `F.cyclicConcat m` is skewed on both boundaries. -/
 theorem isSkewed_cyclicConcat_last {m : ℕ} (F : BrickFence (m + 1)) (K : ℤ)
     (hright : ∀ i : Fin (m + 1),
-      F.rightBoundary i = K + (if i.1 = 0 then ((m + 1 : ℕ) : ℤ) else (i.1 : ℤ)))
+      F.rightBoundary i = K + (if i.val = 0 then ((m + 1 : ℕ) : ℤ) else (i.val : ℤ)))
     (hL : F.IsLeftSkewed) :
     (F.cyclicConcat m).IsSkewed := by
   refine ⟨fun i hi ↦ ?_, (isRightSkewed_cyclicConcat F K hright hL m).1⟩
@@ -297,7 +303,7 @@ theorem isSkewed_cyclicConcat_last {m : ℕ} (F : BrickFence (m + 1)) (K : ℤ)
 theorem isBreakfree_cyclicConcat {m : ℕ} (F : BrickFence (m + 1)) (K : ℤ)
     (hbf : F.IsBreakfree)
     (hright : ∀ i : Fin (m + 1),
-      F.rightBoundary i = K + (if i.1 = 0 then ((m + 1 : ℕ) : ℤ) else (i.1 : ℤ)))
+      F.rightBoundary i = K + (if i.val = 0 then ((m + 1 : ℕ) : ℤ) else (i.val : ℤ)))
     (hL : F.IsLeftSkewed) (k : ℕ) :
     (F.cyclicConcat k).IsBreakfree := by
   induction k with
@@ -698,9 +704,9 @@ private theorem perm_range'_of_mem_iff {xs : List ℕ} {n : ℕ} (hnd : xs.Nodup
 private def listToFinFun {n : ℕ} (l : List ℕ) (hl : List.Perm l (List.range' 1 n)) :
     Fin n → Fin n :=
   fun k ↦
-    have hk : k.1 < l.length := by rw [hl.length_eq, List.length_range']; exact k.isLt
+    have hk : k.val < l.length := by rw [hl.length_eq, List.length_range']; exact k.isLt
     have hmem := hl.mem_iff.mp (List.getElem_mem hk)
-    ⟨l[k.1] - 1, by
+    ⟨l[k.val] - 1, by
       rw [List.mem_range'] at hmem
       obtain ⟨j, hj, hbj⟩ := hmem
       omega⟩
@@ -708,17 +714,18 @@ private def listToFinFun {n : ℕ} (l : List ℕ) (hl : List.Perm l (List.range'
 private lemma listToFinFun_inj {n : ℕ} {l : List ℕ} (hl : List.Perm l (List.range' 1 n)) :
     Function.Injective (listToFinFun l hl) := by
   intro k₁ k₂ heq
-  have hk₁ : k₁.1 < l.length := by rw [hl.length_eq, List.length_range']; exact k₁.isLt
-  have hk₂ : k₂.1 < l.length := by rw [hl.length_eq, List.length_range']; exact k₂.isLt
+  have hk₁ : k₁.val < l.length := by rw [hl.length_eq, List.length_range']; exact k₁.isLt
+  have hk₂ : k₂.val < l.length := by rw [hl.length_eq, List.length_range']; exact k₂.isLt
   have hm₁ := hl.mem_iff.mp (List.getElem_mem hk₁)
   have hm₂ := hl.mem_iff.mp (List.getElem_mem hk₂)
   rw [List.mem_range'] at hm₁ hm₂
   rcases hm₁ with ⟨j₁, _, hbj₁⟩
   rcases hm₂ with ⟨j₂, _, hbj₂⟩
-  have hv : l[k₁.1] - 1 = l[k₂.1] - 1 := Fin.mk.inj heq
-  have hval : l[k₁.1] = l[k₂.1] := by omega
+  have hv : l[k₁.val] - 1 = l[k₂.val] - 1 := Fin.mk.inj heq
+  have hval : l[k₁.val] = l[k₂.val] := by omega
   have hnd : l.Nodup := hl.nodup_iff.mpr List.nodup_range'
-  have hinj := List.nodup_iff_injective_getElem.mp hnd (a₁ := ⟨k₁.1, hk₁⟩) (a₂ := ⟨k₂.1, hk₂⟩) hval
+  have hinj := List.nodup_iff_injective_getElem.mp hnd (a₁ := ⟨k₁.val, hk₁⟩) (a₂ :=
+      ⟨k₂.val, hk₂⟩) hval
   exact Fin.ext (Fin.mk.inj hinj)
 
 /-- Convert a list permutation of `1..n` into an `Equiv.Perm (Fin n)`. -/
@@ -730,20 +737,20 @@ noncomputable def listToPerm {n : ℕ} (l : List ℕ) (hl : List.Perm l (List.ra
 @[simp, grind =]
 lemma listToPerm_apply_add_one {n : ℕ} (l : List ℕ) (hl : List.Perm l (List.range' 1 n))
     (k : Fin n) :
-    (listToPerm l hl k).1 + 1 =
-      l[k.1]'(by rw [hl.length_eq, List.length_range']; exact k.isLt) := by
-  have hk : k.1 < l.length := by rw [hl.length_eq, List.length_range']; exact k.isLt
+    (listToPerm l hl k).val + 1 =
+      l[k.val]'(by rw [hl.length_eq, List.length_range']; exact k.isLt) := by
+  have hk : k.val < l.length := by rw [hl.length_eq, List.length_range']; exact k.isLt
   have hm := hl.mem_iff.mp (List.getElem_mem hk)
   rw [List.mem_range'] at hm
   rcases hm with ⟨j, _, hbj⟩
-  change (listToFinFun l hl k).1 + 1 = l[k.1]
+  change (listToFinFun l hl k).val + 1 = l[k.val]
   dsimp [listToFinFun]
   omega
 
 /-- Shifted prefix sums of `listToPerm l hl` match the entries of `intScanl a l`. -/
 lemma prefixSum_listToPerm_eq_getElem {n : ℕ} (l : List ℕ) (hl : List.Perm l (List.range' 1 n))
     (a : ℤ) {j : ℕ} (hj : j ≤ n) :
-    a + ((TauCeti.prefixSum j (fun k : Fin n ↦ (listToPerm l hl k).1 + 1) : ℕ) : ℤ) =
+    a + ((TauCeti.prefixSum j (fun k : Fin n ↦ (listToPerm l hl k).val + 1) : ℕ) : ℤ) =
       (intScanl a l)[j]'(by rw [length_intScanl, hl.length_eq, List.length_range']; omega) := by
   have hj' : j ≤ l.length := by rw [hl.length_eq, List.length_range']; exact hj
   rw [getElem_intScanl a l j hj']
@@ -765,8 +772,8 @@ noncomputable def toPerm {h n : ℕ} (F : BrickFence h) (hprop : F.IsProperFence
 @[simp, grind =]
 lemma toPerm_apply_add_one {h n : ℕ} (F : BrickFence h) (hprop : F.IsProperFence n)
     (hfull : ∀ i k, 1 ≤ k → k ≤ n → k ∈ F.bricks i) (i : Fin h) (k : Fin n) :
-    (F.toPerm hprop hfull i k).1 + 1 =
-      (F.bricks i)[k.1]'(by
+    (F.toPerm hprop hfull i k).val + 1 =
+      (F.bricks i)[k.val]'(by
         have hlen : (F.bricks i).length = n := by
           simpa [List.length_range'] using (perm_range'_of_mem_iff (hprop.2.1 i)
             (fun b hb ↦ ⟨hprop.1 i b hb, hprop.2.2 i b hb⟩) (hfull i)).length_eq
@@ -783,7 +790,7 @@ lemma rowPartialSums_getElem_toPerm {h n : ℕ} (F : BrickFence h) (hprop : F.Is
         simpa [List.length_range'] using (perm_range'_of_mem_iff (hprop.2.1 i)
           (fun b hb ↦ ⟨hprop.1 i b hb, hprop.2.2 i b hb⟩) (hfull i)).length_eq
       rw [F.length_rowPartialSums, hlen]; omega) =
-      F.shift i + ((TauCeti.prefixSum j (fun k ↦ (F.toPerm hprop hfull i k).1 + 1) : ℕ) : ℤ) :=
+      F.shift i + ((TauCeti.prefixSum j (fun k ↦ (F.toPerm hprop hfull i k).val + 1) : ℕ) : ℤ) :=
   (prefixSum_listToPerm_eq_getElem (F.bricks i) _ (F.shift i) hj).symm
 
 private lemma rowPartialSums_succ_mem_tail {h : ℕ} (F : BrickFence h) (i : Fin h)
@@ -799,7 +806,7 @@ into a breakfree corral of height `h` and order `n`. -/
 theorem toBreakfreeCorral {h n : ℕ} (F : BrickFence h) (_hn : 1 ≤ n)
     (hw : h ≤ barrycadeWidth n)
     (hprop : F.IsProperFence n) (hfull : ∀ i k, 1 ≤ k → k ≤ n → k ∈ F.bricks i)
-    (hbf : F.IsBreakfree) (hshift : ∀ i : Fin h, F.shift i = (i.1 : ℤ) + 1) :
+    (hbf : F.IsBreakfree) (hshift : ∀ i : Fin h, F.shift i = (i.val : ℤ) + 1) :
     HasBreakfreeCorral h n := by
   let ρ : Fin h → Equiv.Perm (Fin n) := F.toPerm hprop hfull
   let τ : Fin h → ℤ := F.shift
@@ -815,15 +822,15 @@ theorem toBreakfreeCorral {h n : ℕ} (F : BrickFence h) (_hn : 1 ≤ n)
   intro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
   dsimp only at heq
   rw [corralPartialSum_def, corralPartialSum_def] at heq
-  let s₁ : ℤ := (F.rowPartialSums i₁)[j₁.1 + 1]'(by
+  let s₁ : ℤ := (F.rowPartialSums i₁)[j₁.val + 1]'(by
     rw [F.length_rowPartialSums, hlen]; exact Nat.succ_lt_succ j₁.isLt)
-  let s₂ : ℤ := (F.rowPartialSums i₂)[j₂.1 + 1]'(by
+  let s₂ : ℤ := (F.rowPartialSums i₂)[j₂.val + 1]'(by
     rw [F.length_rowPartialSums, hlen]; exact Nat.succ_lt_succ j₂.isLt)
-  have hs₁ : s₁ = F.shift i₁ + ((TauCeti.prefixSum (j₁.1 + 1)
-      (fun k ↦ (ρ i₁ k).1 + 1) : ℕ) : ℤ) :=
+  have hs₁ : s₁ = F.shift i₁ + ((TauCeti.prefixSum (j₁.val + 1)
+      (fun k ↦ (ρ i₁ k).val + 1) : ℕ) : ℤ) :=
     F.rowPartialSums_getElem_toPerm hprop hfull i₁ (Nat.succ_le_of_lt j₁.isLt)
-  have hs₂ : s₂ = F.shift i₂ + ((TauCeti.prefixSum (j₂.1 + 1)
-      (fun k ↦ (ρ i₂ k).1 + 1) : ℕ) : ℤ) :=
+  have hs₂ : s₂ = F.shift i₂ + ((TauCeti.prefixSum (j₂.val + 1)
+      (fun k ↦ (ρ i₂ k).val + 1) : ℕ) : ℤ) :=
     F.rowPartialSums_getElem_toPerm hprop hfull i₂ (Nat.succ_le_of_lt j₂.isLt)
   have hzmod : (s₁ : ZMod (barrycadeWidth n)) = (s₂ : ZMod (barrycadeWidth n)) := by
     rw [hs₁, hs₂]
@@ -836,14 +843,14 @@ theorem toBreakfreeCorral {h n : ℕ} (F : BrickFence h) (_hn : 1 ≤ n)
     have hbd := F.mem_rowPartialSums_bounds i₁ (List.mem_of_mem_tail hs₁_tail)
     have hlt := lt_of_mem_rowPartialSums_tail (hbf.nodup_rowPartialSums i₁) hs₁_tail
     have hsh := hshift i₁
-    have hrb : F.rightBoundary i₁ = (i₁.1 : ℤ) + 1 + (barrycadeWidth n : ℤ) := by
+    have hrb : F.rightBoundary i₁ = (i₁.val : ℤ) + 1 + (barrycadeWidth n : ℤ) := by
       rw [rightBoundary_def, hsh, hsum i₁]
     omega
   have hs₂_bounds : 2 ≤ s₂ ∧ s₂ ≤ barrycadeWidth n + (h : ℤ) := by
     have hbd := F.mem_rowPartialSums_bounds i₂ (List.mem_of_mem_tail hs₂_tail)
     have hlt := lt_of_mem_rowPartialSums_tail (hbf.nodup_rowPartialSums i₂) hs₂_tail
     have hsh := hshift i₂
-    have hrb : F.rightBoundary i₂ = (i₂.1 : ℤ) + 1 + (barrycadeWidth n : ℤ) := by
+    have hrb : F.rightBoundary i₂ = (i₂.val : ℤ) + 1 + (barrycadeWidth n : ℤ) := by
       rw [rightBoundary_def, hsh, hsum i₂]
     omega
   have hdiff : ((barrycadeWidth n : ℕ) : ℤ) ∣ s₁ - s₂ :=
@@ -878,13 +885,13 @@ theorem toBreakfreeCorral {h n : ℕ} (F : BrickFence h) (_hn : 1 ≤ n)
       have hlt := lt_of_mem_rowPartialSums_tail (hbf.nodup_rowPartialSums r) htail'
       omega
   have hinj := hbf.inj
-    (a₁ := ⟨i₁, ⟨j₁.1 + 1, by rw [hlen]; exact Nat.succ_lt_succ j₁.isLt⟩⟩)
-    (a₂ := ⟨i₂, ⟨j₂.1 + 1, by rw [hlen]; exact Nat.succ_lt_succ j₂.isLt⟩⟩)
+    (a₁ := ⟨i₁, ⟨j₁.val + 1, by rw [hlen]; exact Nat.succ_lt_succ j₁.isLt⟩⟩)
+    (a₂ := ⟨i₂, ⟨j₂.val + 1, by rw [hlen]; exact Nat.succ_lt_succ j₂.isLt⟩⟩)
     hseq
   have hi_eq : i₁ = i₂ := congrArg Sigma.fst hinj
   subst hi_eq
   have hj_eq := eq_of_heq (Sigma.ext_iff.mp hinj).2
-  have hj_val : j₁.1 + 1 = j₂.1 + 1 := Fin.mk.inj hj_eq
+  have hj_val : j₁.val + 1 = j₂.val + 1 := Fin.mk.inj hj_eq
   exact Prod.ext rfl (Fin.ext (Nat.succ.inj hj_val))
 
 private lemma pairwise_finRange_disjoint_iff {h : ℕ} {L : Fin h → List ℤ} :
@@ -893,10 +900,10 @@ private lemma pairwise_finRange_disjoint_iff {h : ℕ} {L : Fin h → List ℤ} 
   rw [List.pairwise_iff_getElem]
   constructor
   · intro hp i₁ i₂ hne
-    have hne' : i₁.1 ≠ i₂.1 := fun hval ↦ hne (Fin.ext hval)
+    have hne' : i₁.val ≠ i₂.val := fun hval ↦ hne (Fin.ext hval)
     rcases lt_or_gt_of_ne hne' with hlt | hlt
-    · simpa using hp i₁.1 i₂.1 (by simp) (by simp) hlt
-    · exact List.disjoint_comm.mp (by simpa using hp i₂.1 i₁.1 (by simp) (by simp) hlt)
+    · simpa using hp i₁.val i₂.val (by simp) (by simp) hlt
+    · exact List.disjoint_comm.mp (by simpa using hp i₂.val i₁.val (by simp) (by simp) hlt)
   · intro h i j hi hj hij
     simp only [List.length_finRange] at hi hj
     simp only [List.getElem_finRange]
@@ -925,9 +932,9 @@ theorem toBreakfreeBarrycade_of_sublist {h n : ℕ} (B G : BrickFence h)
   intro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
   dsimp only [ρ] at heq
   rw [barrycadePartialSum_def, barrycadePartialSum_def] at heq
-  have hs_eq : ((B.rowPartialSums i₁).dropLast.tail)[j₁.1]'(by
+  have hs_eq : ((B.rowPartialSums i₁).dropLast.tail)[j₁.val]'(by
       rw [List.length_tail, List.length_dropLast, B.length_rowPartialSums, hlen]; omega) =
-      ((B.rowPartialSums i₂).dropLast.tail)[j₂.1]'(by
+      ((B.rowPartialSums i₂).dropLast.tail)[j₂.val]'(by
         rw [List.length_tail, List.length_dropLast, B.length_rowPartialSums, hlen]; omega) := by
     rw [List.getElem_tail, List.getElem_dropLast, List.getElem_tail, List.getElem_dropLast]
     rw [B.rowPartialSums_getElem_toPerm hprop hfull i₁ (by omega),
@@ -935,19 +942,19 @@ theorem toBreakfreeBarrycade_of_sublist {h n : ℕ} (B G : BrickFence h)
     omega
   have hi : i₁ = i₂ := by
     by_contra hne
-    have hm₁ : ((B.rowPartialSums i₁).dropLast.tail)[j₁.1]'(by
+    have hm₁ : ((B.rowPartialSums i₁).dropLast.tail)[j₁.val]'(by
         rw [List.length_tail, List.length_dropLast, B.length_rowPartialSums, hlen]; omega) ∈
         (B.rowPartialSums i₁).dropLast.tail := List.getElem_mem _
-    have hm₂ : ((B.rowPartialSums i₂).dropLast.tail)[j₂.1]'(by
+    have hm₂ : ((B.rowPartialSums i₂).dropLast.tail)[j₂.val]'(by
         rw [List.length_tail, List.length_dropLast, B.length_rowPartialSums, hlen]; omega) ∈
         (B.rowPartialSums i₂).dropLast.tail := List.getElem_mem _
     exact hdisj hne hm₁ (hs_eq ▸ hm₂)
   subst hi
   have hnd := hpair.1 i₁ (List.mem_finRange i₁)
   have hidx := (List.nodup_iff_injective_getElem.mp hnd)
-    (a₁ := ⟨j₁.1, by
+    (a₁ := ⟨j₁.val, by
       rw [List.length_tail, List.length_dropLast, B.length_rowPartialSums, hlen]; omega⟩)
-    (a₂ := ⟨j₂.1, by
+    (a₂ := ⟨j₂.val, by
       rw [List.length_tail, List.length_dropLast, B.length_rowPartialSums, hlen]; omega⟩)
     hs_eq
   exact Prod.ext rfl (Fin.ext (Fin.mk.inj hidx))

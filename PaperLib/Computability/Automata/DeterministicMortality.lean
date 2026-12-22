@@ -72,6 +72,8 @@ synchronizing complete `DFA` to the primitivity and exponent of its transition-s
 * D. S. Ananichev, V. V. Gusev, and M. V. Volkov, *Primitive digraphs with large exponents and
   slowly synchronizing automata*, Journal of Mathematical Sciences **192** (2013), no. 3, 263–278,
   doi:10.1007/s10958-013-1392-8.
+* Andrew Ryzhikov, *On shortest products for nonnegative matrix mortality*, arXiv:2405.19622
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -306,7 +308,7 @@ private theorem finrank_vanishSubmodule [Fintype σ] (S : Finset σ) :
     Module.finrank ℚ (vanishSubmodule S) = Fintype.card σ - S.card := by
   classical
   let e : vanishSubmodule S ≃ₗ[ℚ] (↥(Sᶜ : Finset σ) → ℚ) :=
-    { toFun := fun v x ↦ v.1 x.1
+    { toFun := fun v x ↦ v.val x.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun g ↦
@@ -314,7 +316,7 @@ private theorem finrank_vanishSubmodule [Fintype σ] (S : Finset σ) :
           fun s hs ↦ by simp [hs]⟩
       left_inv := fun v ↦ Subtype.ext <| funext fun x ↦ by
         by_cases hx : x ∈ S
-        · simp [hx, v.2 x hx]
+        · simp [hx, v.property x hx]
         · simp [hx]
       right_inv := fun g ↦ funext fun ⟨x, hx⟩ ↦ by
         have hx' : x ∉ S := Finset.mem_compl.mp hx
@@ -349,17 +351,17 @@ private theorem card_evalFinset_le [Fintype σ] {M : NFA α σ}
     (evalFinset M S w).card ≤ S.card := by
   classical
   let g : {q : σ // q ∈ M.evalFrom (↑S : Set σ) w} → S := fun q ↦ by
-    have hq : ∃ s ∈ (↑S : Set σ), q.1 ∈ M.evalFrom {s} w := mem_evalFrom_iff_exists.mp q.2
+    have hq : ∃ s ∈ (↑S : Set σ), q.val ∈ M.evalFrom {s} w := mem_evalFrom_iff_exists.mp q.property
     exact ⟨hq.choose, hq.choose_spec.1⟩
   have hinj : Function.Injective g := by
     intro q₁ q₂ h
-    have hs : (g q₁).1 = (g q₂).1 := congrArg Subtype.val h
-    have h₁ : q₁.1 ∈ M.evalFrom {(g q₁).1} w :=
-      (mem_evalFrom_iff_exists.mp q₁.2).choose_spec.2
-    have h₂ : q₂.1 ∈ M.evalFrom {(g q₁).1} w := by
+    have hs : (g q₁).val = (g q₂).val := congrArg Subtype.val h
+    have h₁ : q₁.val ∈ M.evalFrom {(g q₁).val} w :=
+      (mem_evalFrom_iff_exists.mp q₁.property).choose_spec.2
+    have h₂ : q₂.val ∈ M.evalFrom {(g q₁).val} w := by
       rw [hs]
-      exact (mem_evalFrom_iff_exists.mp q₂.2).choose_spec.2
-    exact Subtype.ext (hdet.evalFrom_singleton_subsingleton (g q₁).1 w h₁ h₂)
+      exact (mem_evalFrom_iff_exists.mp q₂.property).choose_spec.2
+    exact Subtype.ext (hdet.evalFrom_singleton_subsingleton (g q₁).val w h₁ h₂)
   have hcard := Fintype.card_le_of_injective g hinj
   have hconv : Fintype.card {q : σ // q ∈ M.evalFrom (↑S : Set σ) w} =
       (evalFinset M S w).card := by
@@ -529,7 +531,7 @@ theorem maxDetMortalityThreshold_le (n m : ℕ) :
     M.IsDeterministic ∧ M.IsMortal ∧ M.mortalityThreshold = t}
   rcases Set.eq_empty_or_nonempty S with he | hne
   · change sSup S ≤ _
-    rw [he, csSup_empty]
+    rw [he, sSup_empty]
     exact Nat.zero_le _
   · refine csSup_le hne ?_
     rintro t ⟨M, hdet, hM, rfl⟩
@@ -543,7 +545,7 @@ theorem maxDetMortalityThreshold_le_maxMortalityThreshold (n m : ℕ) :
     M.IsDeterministic ∧ M.IsMortal ∧ M.mortalityThreshold = t}
   rcases Set.eq_empty_or_nonempty S with he | hne
   · change sSup S ≤ _
-    rw [he, csSup_empty]
+    rw [he, sSup_empty]
     exact Nat.zero_le _
   · refine csSup_le hne ?_
     rintro t ⟨M, _, hM, rfl⟩
@@ -553,20 +555,20 @@ theorem maxDetMortalityThreshold_le_maxMortalityThreshold (n m : ℕ) :
 fixes all `i > 0`, while symbol `j > 0` transposes `j - 1` and `j`. -/
 def rystsovNFA (n : ℕ) : NFA (Fin n) (Fin n) :=
   ofPartialStep fun i j ↦
-    if j.1 = 0 then
-      if i.1 = 0 then none else some i
+    if j.val = 0 then
+      if i.val = 0 then none else some i
     else
-      some (Equiv.swap ⟨j.1 - 1, by omega⟩ j i)
+      some (Equiv.swap ⟨j.val - 1, by omega⟩ j i)
 
 /-- `rystsovNFA n` is deterministic. -/
 theorem isDeterministic_rystsovNFA (n : ℕ) : (rystsovNFA n).IsDeterministic :=
   isDeterministic_ofPartialStep _
 
 private noncomputable def rystsovPotential {n : ℕ} (S : Set (Fin n)) : ℕ := by
-  classical exact ∑ i : Fin n, if i ∈ S then i.1 + 1 else 0
+  classical exact ∑ i : Fin n, if i ∈ S then i.val + 1 else 0
 
 private theorem rystsovPotential_eq_sum {n : ℕ} (S : Set (Fin n)) [DecidablePred (· ∈ S)] :
-    rystsovPotential S = ∑ i : Fin n, if i ∈ S then i.1 + 1 else 0 := by
+    rystsovPotential S = ∑ i : Fin n, if i ∈ S then i.val + 1 else 0 := by
   simp only [rystsovPotential]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   split_ifs <;> rfl
@@ -574,7 +576,7 @@ private theorem rystsovPotential_eq_sum {n : ℕ} (S : Set (Fin n)) [DecidablePr
 private theorem rystsovPotential_univ (n : ℕ) :
     rystsovPotential (Set.univ : Set (Fin n)) = n * (n + 1) / 2 := by
   classical
-  have hsum : ∀ m : ℕ, ∑ i : Fin m, (i.1 + 1) = m * (m + 1) / 2 := by
+  have hsum : ∀ m : ℕ, ∑ i : Fin m, (i.val + 1) = m * (m + 1) / 2 := by
     intro m
     induction m with
     | zero => simp
@@ -599,19 +601,19 @@ private theorem rystsovPotential_empty (n : ℕ) :
 private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin n) :
     rystsovPotential S ≤ rystsovPotential ((rystsovNFA n).stepSet S j) + 1 := by
   classical
-  let fS : Fin n → ℕ := fun i ↦ if i ∈ S then i.1 + 1 else 0
-  let fT : Fin n → ℕ := fun i ↦ if i ∈ (rystsovNFA n).stepSet S j then i.1 + 1 else 0
+  let fS : Fin n → ℕ := fun i ↦ if i ∈ S then i.val + 1 else 0
+  let fT : Fin n → ℕ := fun i ↦ if i ∈ (rystsovNFA n).stepSet S j then i.val + 1 else 0
   have hLHS : rystsovPotential S = ∑ i : Fin n, fS i := rystsovPotential_eq_sum S
   have hRHS : rystsovPotential ((rystsovNFA n).stepSet S j) = ∑ i : Fin n, fT i :=
     rystsovPotential_eq_sum _
   rw [hLHS, hRHS]
-  by_cases hj : j.1 = 0
+  by_cases hj : j.val = 0
   -- Step 1: Letter 0 can delete only state 0 (weight 1), preserving all i ≠ 0.
   · let z : Fin n := ⟨0, by omega⟩
     have hle_other : ∀ i ∈ Finset.univ.erase z, fS i ≤ fT i := by
       intro i hi
       have hiz : i ≠ z := (Finset.mem_erase.mp hi).1
-      have hi0 : i.1 ≠ 0 := fun h0 ↦ hiz (Fin.ext h0)
+      have hi0 : i.val ≠ 0 := fun h0 ↦ hiz (Fin.ext h0)
       by_cases hiS : i ∈ S
       · have hiT : i ∈ (rystsovNFA n).stepSet S j :=
           mem_stepSet.mpr ⟨i, hiS, by simp [rystsovNFA, hj, hi0]⟩
@@ -626,7 +628,7 @@ private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin
     omega
   -- Step 2: Letter j > 0 swaps j - 1 and j, decreasing the potential by 1 only when j ∈ S and
   -- j - 1 ∉ S.
-  · let jprev : Fin n := ⟨j.1 - 1, by omega⟩
+  · let jprev : Fin n := ⟨j.val - 1, by omega⟩
     let τ : Fin n ≃ Fin n := Equiv.swap jprev j
     have hmem : ∀ k : Fin n, k ∈ (rystsovNFA n).stepSet S j ↔ τ k ∈ S := by
       intro k
@@ -638,7 +640,7 @@ private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin
         simpa [τ] using hi
       · intro hτk
         exact ⟨τ k, hτk, by change τ (τ k) = k; simp [τ]⟩
-    have hsumT : ∑ k : Fin n, fT k = ∑ i : Fin n, (if i ∈ S then (τ i).1 + 1 else 0) := by
+    have hsumT : ∑ k : Fin n, fT k = ∑ i : Fin n, (if i ∈ S then (τ i).val + 1 else 0) := by
       rw [← Equiv.sum_comp τ]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hmi : τ i ∈ (rystsovNFA n).stepSet S j ↔ i ∈ S := by
@@ -648,8 +650,8 @@ private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin
     rw [hsumT]
     by_cases hjS : j ∈ S
     · by_cases hjpS : jprev ∈ S
-      · have heq : (∑ i : Fin n, fS i) = ∑ i : Fin n, (if i ∈ S then (τ i).1 + 1 else 0) := by
-          rw [← Equiv.sum_comp τ (fun i ↦ if i ∈ S then (τ i).1 + 1 else 0)]
+      · have heq : (∑ i : Fin n, fS i) = ∑ i : Fin n, (if i ∈ S then (τ i).val + 1 else 0) := by
+          rw [← Equiv.sum_comp τ (fun i ↦ if i ∈ S then (τ i).val + 1 else 0)]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           have hττ : τ (τ i) = i := by simp [τ]
           rw [hττ]
@@ -664,7 +666,7 @@ private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin
             · have : τ i = i := Equiv.swap_apply_of_ne_of_ne h1 h2
               simp [fS, this]
         omega
-      · let g : Fin n → ℕ := fun i ↦ if i ∈ S then (τ i).1 + 1 else 0
+      · let g : Fin n → ℕ := fun i ↦ if i ∈ S then (τ i).val + 1 else 0
         have hs1 := (Finset.add_sum_erase Finset.univ fS (Finset.mem_univ j)).symm
         have hs2 := (Finset.add_sum_erase Finset.univ g (Finset.mem_univ j)).symm
         have herase : ∑ i ∈ Finset.univ.erase j, fS i ≤ ∑ i ∈ Finset.univ.erase j, g i := by
@@ -675,14 +677,14 @@ private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin
             have hfix : τ i = i := Equiv.swap_apply_of_ne_of_ne hijp hij
             simp [fS, g, hiS, hfix]
           · simp [fS, g, hiS]
-        have hfj : fS j = j.1 + 1 := by simp [fS, hjS]
-        have hgj : g j = j.1 := by
+        have hfj : fS j = j.val + 1 := by simp [fS, hjS]
+        have hgj : g j = j.val := by
           have : τ j = jprev := Equiv.swap_apply_right jprev j
           simp only [g, hjS, ↓reduceIte, this, jprev]
           omega
         change ∑ i : Fin n, fS i ≤ (∑ i : Fin n, g i) + 1
         omega
-    · have hle : ∀ i ∈ Finset.univ, fS i ≤ (if i ∈ S then (τ i).1 + 1 else 0) := by
+    · have hle : ∀ i ∈ Finset.univ, fS i ≤ (if i ∈ S then (τ i).val + 1 else 0) := by
         intro i _
         by_cases hiS : i ∈ S
         · by_cases h1 : i = jprev
@@ -701,23 +703,23 @@ private theorem rystsovPotential_stepSet_ge {n : ℕ} (S : Set (Fin n)) (j : Fin
 theorem isMortal_rystsovNFA {n : ℕ} (hn : 1 ≤ n) : (rystsovNFA n).IsMortal := by
   -- Step 1: Inductively construct words u_m killing {0, ..., m} while fixing all i > m.
   have hpref : ∀ m < n, ∃ u : List (Fin n),
-      (∀ i : Fin n, i.1 ≤ m → (rystsovNFA n).evalFrom {i} u = ∅) ∧
-      (∀ i : Fin n, m < i.1 → (rystsovNFA n).evalFrom {i} u = {i}) := by
+      (∀ i : Fin n, i.val ≤ m → (rystsovNFA n).evalFrom {i} u = ∅) ∧
+      (∀ i : Fin n, m < i.val → (rystsovNFA n).evalFrom {i} u = {i}) := by
     intro m hm
     induction m with
     | zero =>
       refine ⟨[⟨0, hn⟩], fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-      · have hi0 : i.1 = 0 := Nat.eq_zero_of_le_zero hi
+      · have hi0 : i.val = 0 := Nat.eq_zero_of_le_zero hi
         ext k
         simp [rystsovNFA, hi0]
-      · have hi0 : i.1 ≠ 0 := by omega
+      · have hi0 : i.val ≠ 0 := by omega
         ext k
         simp [rystsovNFA, hi0, eq_comm]
     | succ m ih =>
       obtain ⟨u, hkill, hfix⟩ := ih (by omega)
       let sym : Fin n := ⟨m + 1, hm⟩
       refine ⟨u ++ [sym] ++ u, fun i hi ↦ ?_, fun i hi ↦ ?_⟩
-      · by_cases hle : i.1 ≤ m
+      · by_cases hle : i.val ≤ m
         · simp [evalFrom_append, hkill i hle]
         · have him : i = sym := Fin.ext (by simp [sym]; omega)
           have hstep : (rystsovNFA n).step i sym = {⟨m, by omega⟩} := by

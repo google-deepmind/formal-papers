@@ -52,6 +52,12 @@ any finite field `k` of cardinality `q = p ^ s` and arbitrary prime characterist
 
 * M. Suzuki, *Group Theory I*, Grundlehren der mathematischen Wissenschaften 247, Springer, 1982,
   Ch. 3, Theorem 6.25.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +286,7 @@ private lemma platonic_of_three_orbits_fixedBy_two {G S : Type*} [Group G] [Fint
     have hle : Nat.card (MulAction.fixedBy (MulAction.orbit G ω₁.out) g) ≤
         Nat.card (MulAction.fixedBy S g) :=
       Nat.card_le_card_of_injective
-        (fun x ↦ ⟨x.1.1, congrArg Subtype.val x.2⟩)
+        (fun x ↦ ⟨x.val.val, congrArg Subtype.val x.property⟩)
         (fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)))
     exact hle.trans (hfix2 g hg1).le
   · right; left
@@ -288,7 +294,7 @@ private lemma platonic_of_three_orbits_fixedBy_two {G S : Type*} [Group G] [Fint
     let _ : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
     have hfact3 : (Nat.card G).factorization 3 = 1 := by
       rw [hG_nat, show (24 : ℕ) = 3 ^ 1 * 8 by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide), add_zero]
     have hSyl3_card : ∀ P : Sylow 3 G, Nat.card P = 3 := fun P ↦ by
@@ -300,11 +306,11 @@ private lemma platonic_of_three_orbits_fixedBy_two {G S : Type*} [Group G] [Fint
         ← Nat.card_eq_fintype_card (α := MulAction.stabilizer G ω₁.out),
         hm₁, hG24] at hos
       omega
-    have hO₁_stab : ∀ y : O₁, Nat.card (MulAction.stabilizer G y.1) = 3 := fun ⟨y, g, hg⟩ ↦ by
+    have hO₁_stab : ∀ y : O₁, Nat.card (MulAction.stabilizer G y.val) = 3 := fun ⟨y, g, hg⟩ ↦ by
       rw [← hm₁]
       exact card_stabilizer_eq_of_quotient_eq (Quotient.sound ⟨g, hg⟩)
     let f : O₁ → Sylow 3 G := fun y ↦
-      Sylow.ofCard (MulAction.stabilizer G y.1) (by rw [hO₁_stab y, hfact3, pow_one])
+      Sylow.ofCard (MulAction.stabilizer G y.val) (by rw [hO₁_stab y, hfact3, pow_one])
     have hfiber : ∀ P : Sylow 3 G, Fintype.card {y : O₁ // f y = P} = 2 := fun P ↦ by
       have hnt : Nontrivial P := by
         rw [← Fintype.one_lt_card_iff_nontrivial, ← Nat.card_eq_fintype_card, hSyl3_card P]
@@ -321,14 +327,14 @@ private lemma platonic_of_three_orbits_fixedBy_two {G S : Type*} [Group G] [Fint
         exact (Nat.dvd_prime Nat.prime_three).mp hdvd |>.resolve_left
           (mt orderOf_eq_one_iff.mp hg_ne)
       have hP_eq_zp : (P : Subgroup G) = Subgroup.zpowers (g : G) :=
-        (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr g.2)
+        (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr g.property)
           (by rw [Nat.card_zpowers, hg_ord, hSyl3_card P])).symm
       have heq : {y : O₁ // f y = P} ≃ MulAction.fixedBy S (g : G) :=
         Equiv.ofBijective
-          (fun y ↦ ⟨y.1.1, by
-            have hst : MulAction.stabilizer G y.1.1 = (P : Subgroup G) :=
-              congrArg (fun Q : Sylow 3 G ↦ (Q : Subgroup G)) y.2
-            have hmem : (g : G) ∈ MulAction.stabilizer G y.1.1 := by rw [hst]; exact g.2
+          (fun y ↦ ⟨y.val.val, by
+            have hst : MulAction.stabilizer G y.val.val = (P : Subgroup G) :=
+              congrArg (fun Q : Sylow 3 G ↦ (Q : Subgroup G)) y.property
+            have hmem : (g : G) ∈ MulAction.stabilizer G y.val.val := by rw [hst]; exact g.property
             exact hmem⟩)
           ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)), fun ⟨z, hz⟩ ↦ by
             have h3dvd : 3 ∣ Nat.card (MulAction.stabilizer G z) := by
@@ -436,41 +442,42 @@ theorem dihedral_or_platonic_of_not_dvd {k : Type*} [Field k] [Finite k]
   · have hH_ge2 : 2 ≤ Fintype.card H := by
       have hpos : 0 < Nat.card H := Nat.card_pos
       rw [← Nat.card_eq_fintype_card]; omega
-    have hfix2_L : ∀ g : H, g ≠ 1 → Nat.card (MulAction.fixedBy (OnePoint L) (ιPSL g.1)) = 2 := by
+    have hfix2_L : ∀ g : H, g ≠ 1 → Nat.card (MulAction.fixedBy (OnePoint L) (ιPSL g.val)) = 2 := by
       intro g hg1
       have hgpsl : (g : PSL(2, k)) ≠ 1 := fun h ↦ hg1 (Subtype.ext h)
       have hgp_ne : (g : PSL(2, k)) ^ p ≠ 1 := fun hgp ↦ by
         have hg_p : g ^ p = 1 := Subtype.ext hgp
         have hord : orderOf g = p :=
-          (Nat.dvd_prime hp.1).mp (orderOf_dvd_of_pow_eq_one hg_p) |>.resolve_left
+          (Nat.dvd_prime hp.out).mp (orderOf_dvd_of_pow_eq_one hg_p) |>.resolve_left
             (mt orderOf_eq_one_iff.mp hg1)
         exact hpH (hord ▸ orderOf_dvd_natCard g)
       exact (natCard_fixedBy_algClosure_of_charP p hgpsl).2 hgp_ne
-    let S : Set (OnePoint L) := {x : OnePoint L | ∃ g : H, g ≠ 1 ∧ ιPSL g.1 • x = x}
+    let S : Set (OnePoint L) := {x : OnePoint L | ∃ g : H, g ≠ 1 ∧ ιPSL g.val • x = x}
     have hS_fin : S.Finite := by
       have hsub : S ⊆ ⋃ g ∈ ({g : H | g ≠ 1} : Set H),
-          MulAction.fixedBy (OnePoint L) (ιPSL g.1) := by
+          MulAction.fixedBy (OnePoint L) (ιPSL g.val) := by
         intro x ⟨g, hg1, hgx⟩; exact Set.mem_biUnion hg1 hgx
       refine Set.Finite.subset (Set.Finite.biUnion (Set.toFinite _) fun g hg ↦ ?_) hsub
       exact Set.finite_of_ncard_pos (by rw [← Nat.card_coe_set_eq, hfix2_L g hg]; decide)
     let _ : Finite S := hS_fin.to_subtype
     let _ : MulAction H S :=
-      { smul := fun g x ↦ ⟨ιPSL g.1 • x.1, by
-          obtain ⟨h, hh1, hhx⟩ := x.2
+      { smul := fun g x ↦ ⟨ιPSL g.val • x.val, by
+          obtain ⟨h, hh1, hhx⟩ := x.property
           refine ⟨g * h * g⁻¹, fun h1 ↦ hh1 (by
             calc h = g⁻¹ * (g * h * g⁻¹) * g := by group
               _ = 1 := by rw [h1]; group), ?_⟩
           simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, mul_smul,
             inv_smul_smul, hhx]⟩
-        one_smul := fun x ↦ Subtype.ext (by change ιPSL (1 : H).1 • x.1 = x.1; simp)
+        one_smul := fun x ↦ Subtype.ext (by change ιPSL (1 : H).val • x.val = x.val; simp)
         mul_smul := fun g₁ g₂ x ↦ Subtype.ext (by
-          change ιPSL (g₁ * g₂ : H).1 • x.1 = ιPSL g₁.1 • ιPSL g₂.1 • x.1
+          change ιPSL (g₁ * g₂ : H).val • x.val = ιPSL g₁.val • ιPSL g₂.val • x.val
           simp [mul_smul]) }
     have hS_fix2 : ∀ g : H, g ≠ 1 → Nat.card (MulAction.fixedBy S g) = 2 := fun g hg1 ↦ by
-      have heq : MulAction.fixedBy S g ≃ MulAction.fixedBy (OnePoint L) (ιPSL g.1) :=
+      have heq : MulAction.fixedBy S g ≃ MulAction.fixedBy (OnePoint L) (ιPSL g.val) :=
         Equiv.ofBijective
           (fun x : MulAction.fixedBy S g ↦
-            (⟨x.1.1, congrArg Subtype.val x.2⟩ : MulAction.fixedBy (OnePoint L) (ιPSL g.1)))
+            (⟨x.val.val, congrArg Subtype.val x.property⟩ : MulAction.fixedBy (OnePoint L)
+                (ιPSL g.val)))
           ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)),
            fun ⟨x, hx⟩ ↦ ⟨⟨⟨x, g, hg1, hx⟩, Subtype.ext hx⟩, rfl⟩⟩
       rw [Nat.card_congr heq, hfix2_L g hg1]
@@ -478,12 +485,12 @@ theorem dihedral_or_platonic_of_not_dvd {k : Type*} [Field k] [Finite k]
     · left
       obtain ⟨x, hidx⟩ := hex
       refine exists_dihedral_of_stab_index_le_two_algClosure p s hcard hidx
-        (fun hpdvd ↦ hpH (dvd_trans hpdvd (Subgroup.card_subgroup_dvd_card _))) (x₀ := x.1) ?_
+        (fun hpdvd ↦ hpH (dvd_trans hpdvd (Subgroup.card_subgroup_dvd_card _))) (x₀ := x.val) ?_
       intro g hg; exact congrArg Subtype.val hg
     · right
       push Not at hex
       exact platonic_of_three_orbits_fixedBy_two hS_fix2 hex
-        (fun x ↦ let ⟨g, hg1, hgx⟩ := x.2; ⟨g, hg1, Subtype.ext hgx⟩) hH_ge2
+        (fun x ↦ let ⟨g, hg1, hgx⟩ := x.property; ⟨g, hg1, Subtype.ext hgx⟩) hH_ge2
 
 end CoprimeClassification
 
@@ -613,17 +620,17 @@ private lemma parabolic_sylow_geometry {k : Type*} [Field k] [Finite k] [Decidab
         (g : PSL(2, k)) ^ p = 1 ∧ ∀ y : OnePoint k, (g : PSL(2, k)) • y = y ↔ y = fp P) ∧
       Function.Injective fp ∧
       (∀ P₁ P₂ : Sylow p H, P₁ ≠ P₂ → Disjoint (P₁ : Subgroup H) (P₂ : Subgroup H)) ∧
-      (∀ (g : H) (P : Sylow p H), fp (g • P) = g.1 • fp P) ∧
+      (∀ (g : H) (P : Sylow p H), fp (g • P) = g.val • fp P) ∧
       (∀ P : Sylow p H,
         MulAction.stabilizer H (fp P) = Subgroup.normalizer ((P : Subgroup H) : Set H)) := by
   intro m
   classical
   let _ : Fintype H := Fintype.ofFinite H
-  have hm_pos : 0 < m := hp.1.factorization_pos_of_dvd Nat.card_pos.ne' hpH
+  have hm_pos : 0 < m := hp.out.factorization_pos_of_dvd Nat.card_pos.ne' hpH
   have hSyl_card : ∀ P : Sylow p H, Nat.card P = p ^ m := fun P ↦ P.card_eq_multiplicity
   have hSyl_nt : ∀ P : Sylow p H, Nontrivial P := fun P ↦ by
     rw [← Fintype.one_lt_card_iff_nontrivial, ← Nat.card_eq_fintype_card, hSyl_card P]
-    exact Nat.one_lt_pow hm_pos.ne' hp.1.one_lt
+    exact Nat.one_lt_pow hm_pos.ne' hp.out.one_lt
   have hSyl_fp : ∀ P : Sylow p H, ∃ x : OnePoint k,
       ∀ g ∈ (P : Subgroup H), (g : PSL(2, k)) ≠ 1 →
         (g : PSL(2, k)) ^ p = 1 ∧ ∀ y : OnePoint k, (g : PSL(2, k)) • y = y ↔ y = x := by
@@ -663,12 +670,12 @@ private lemma parabolic_sylow_geometry {k : Type*} [Field k] [Finite k] [Decidab
       by_cases hg1 : (g : PSL(2, k)) = 1
       · simp [hg1]
       · have hpr := hfp P g hgP hg1
-        have hne : σ⁻¹ * g.1 * σ ≠ 1 := fun h ↦ hg1 <| by
-          calc g.1 = σ * (σ⁻¹ * g.1 * σ) * σ⁻¹ := by group
+        have hne : σ⁻¹ * g.val * σ ≠ 1 := fun h ↦ hg1 <| by
+          calc g.val = σ * (σ⁻¹ * g.val * σ) * σ⁻¹ := by group
             _ = 1 := by rw [h]; group
-        have hpow : (σ⁻¹ * g.1 * σ) ^ p = 1 := by
-          rw [inv_conj_pow σ g.1 p, hpr.1]; group
-        have hinf : (σ⁻¹ * g.1 * σ) • (∞ : OnePoint k) = ∞ := by
+        have hpow : (σ⁻¹ * g.val * σ) ^ p = 1 := by
+          rw [inv_conj_pow σ g.val p, hpr.1]; group
+        have hinf : (σ⁻¹ * g.val * σ) • (∞ : OnePoint k) = ∞ := by
           rw [mul_smul, mul_smul, hσ, ← hPfp, (hpr.2 (fp P)).mpr rfl, hPfp, ← hσ, inv_smul_smul]
         obtain ⟨c, _, hc⟩ := exists_upperRightHom_of_pow_char_eq_one p hne hpow hinf
         simpa [MulAut.conj_apply] using mem_upperUnipotent_iff.mpr ⟨c, hc.symm⟩
@@ -678,8 +685,8 @@ private lemma parabolic_sylow_geometry {k : Type*} [Field k] [Finite k] [Decidab
     have hU_p : IsPGroup p (upperUnipotent k) :=
       IsPGroup.of_card (n := s) (by rw [natCard_upperUnipotent, hcard])
     let φ : ↥((P₁ : Subgroup H) ⊔ (P₂ : Subgroup H) : Subgroup H) →* upperUnipotent k :=
-      { toFun := fun x ↦ ⟨(MulAut.conj σ⁻¹) x.1.1,
-          hsup_le (Subgroup.mem_map_of_mem _ (Subgroup.mem_map_of_mem _ x.2))⟩
+      { toFun := fun x ↦ ⟨(MulAut.conj σ⁻¹) x.val.val,
+          hsup_le (Subgroup.mem_map_of_mem _ (Subgroup.mem_map_of_mem _ x.property))⟩
         map_one' := Subtype.ext (by simp)
         map_mul' := fun _ _ ↦ Subtype.ext (by simp [mul_assoc]) }
     have hsup_p : IsPGroup p ((P₁ : Subgroup H) ⊔ (P₂ : Subgroup H) : Subgroup H) :=
@@ -697,24 +704,24 @@ private lemma parabolic_sylow_geometry {k : Type*} [Field k] [Finite k] [Decidab
     have hgpsl : (g : PSL(2, k)) ≠ 1 := fun h ↦ hg1 (Subtype.ext h)
     have h1 := ((hfp P₁ g hg₁ hgpsl).2 (fp P₂)).mp (((hfp P₂ g hg₂ hgpsl).2 (fp P₂)).mpr rfl)
     exact hne (hfp_inj h1.symm)
-  have hfp_smul : ∀ (g : H) (P : Sylow p H), fp (g • P) = g.1 • fp P := by
+  have hfp_smul : ∀ (g : H) (P : Sylow p H), fp (g • P) = g.val • fp P := by
     intro g P
     obtain ⟨⟨z, hzP⟩, hz1⟩ := @exists_ne P (hSyl_nt P) 1
     have hz_ne : (z : PSL(2, k)) ≠ 1 := fun h ↦ hz1 (Subtype.ext (Subtype.ext h))
     have hconj_mem : g * z * g⁻¹ ∈ (g • P : Sylow p H) :=
       Subgroup.mem_map_of_mem _ hzP
     have hconj_ne : ((g * z * g⁻¹ : H) : PSL(2, k)) ≠ 1 := fun h ↦ hz_ne <| by
-      have h1 : g.1 * z.1 * g.1⁻¹ = 1 := h
-      calc z.1 = g.1⁻¹ * (g.1 * z.1 * g.1⁻¹) * g.1 := by group
+      have h1 : g.val * z.val * g.val⁻¹ = 1 := h
+      calc z.val = g.val⁻¹ * (g.val * z.val * g.val⁻¹) * g.val := by group
         _ = 1 := by rw [h1]; group
-    have hfix : ((g * z * g⁻¹ : H) : PSL(2, k)) • (g.1 • fp P) = g.1 • fp P := by
-      change (g.1 * z.1 * g.1⁻¹) • (g.1 • fp P) = g.1 • fp P
+    have hfix : ((g * z * g⁻¹ : H) : PSL(2, k)) • (g.val • fp P) = g.val • fp P := by
+      change (g.val * z.val * g.val⁻¹) • (g.val • fp P) = g.val • fp P
       rw [mul_smul, mul_smul, inv_smul_smul, ((hfp P z hzP hz_ne).2 (fp P)).mpr rfl]
-    exact (((hfp (g • P) _ hconj_mem hconj_ne).2 (g.1 • fp P)).mp hfix).symm
+    exact (((hfp (g • P) _ hconj_mem hconj_ne).2 (g.val • fp P)).mp hfix).symm
   have hstab_eq_norm : ∀ P : Sylow p H,
       MulAction.stabilizer H (fp P) = Subgroup.normalizer ((P : Subgroup H) : Set H) := by
     intro P; ext g
-    change g.1 • fp P = fp P ↔ g ∈ Subgroup.normalizer (P : Set H)
+    change g.val • fp P = fp P ↔ g ∈ Subgroup.normalizer (P : Set H)
     have hsm := (Sylow.smul_eq_iff_mem_normalizer (P := P) (g := g))
     exact ⟨fun h ↦ hsm.mp (hfp_inj ((hfp_smul g P).trans h)),
       fun h ↦ (hfp_smul g P).symm.trans (by rw [hsm.mpr h])⟩
@@ -727,7 +734,7 @@ private lemma parabolic_sylow_params {k : Type*} [Field k] [Finite k] [Decidable
     (hfp : ∀ P : Sylow p H, ∀ g ∈ (P : Subgroup H), (g : PSL(2, k)) ≠ 1 →
       (g : PSL(2, k)) ^ p = 1 ∧ ∀ y : OnePoint k, (g : PSL(2, k)) • y = y ↔ y = fp P)
     (hfp_inj : Function.Injective fp)
-    (hfp_smul : ∀ (g : H) (P : Sylow p H), fp (g • P) = g.1 • fp P)
+    (hfp_smul : ∀ (g : H) (P : Sylow p H), fp (g • P) = g.val • fp P)
     (hstab_eq_norm : MulAction.stabilizer H (fp P₀) =
       Subgroup.normalizer ((P₀ : Subgroup H) : Set H))
     (hnp1 : Nat.card (Sylow p H) ≠ 1) :
@@ -738,19 +745,20 @@ private lemma parabolic_sylow_params {k : Type*} [Field k] [Finite k] [Decidable
   let _ : Fintype H := Fintype.ofFinite H
   set Q := p ^ m
   set n_p := Nat.card (Sylow p H)
-  have hQ_pos : 0 < Q := pow_pos hp.1.pos m
+  have hQ_pos : 0 < Q := pow_pos hp.out.pos m
   have hP₀_conj : ∀ g : P₀, (g : H) • P₀ = P₀ := fun g ↦
-    Sylow.smul_eq_iff_mem_normalizer.mpr (Subgroup.le_normalizer g.2)
+    Sylow.smul_eq_iff_mem_normalizer.mpr (Subgroup.le_normalizer g.property)
   have hnp_ge_Q1 : Q + 1 ≤ n_p := by
     have horb_size : ∀ P : Sylow p H, P ≠ P₀ → Fintype.card (MulAction.orbit P₀ P) = Q := by
       intro P hne
       have hstab_bot : MulAction.stabilizer P₀ P = ⊥ := by
         refine eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr ?_
         by_contra hg1
-        have hgpsl : (g.1 : PSL(2, k)) ≠ 1 := fun h ↦ hg1 (Subtype.ext (Subtype.ext h))
-        have hfixP : g.1.1 • fp P = fp P := by
-          have h1 := hfp_smul g.1 P; change (g.1 : H) • P = P at hg; rw [hg] at h1; exact h1.symm
-        exact hne (hfp_inj (((hfp P₀ g.1 g.2 hgpsl).2 (fp P)).mp hfixP))
+        have hgpsl : (g.val : PSL(2, k)) ≠ 1 := fun h ↦ hg1 (Subtype.ext (Subtype.ext h))
+        have hfixP : g.val.val • fp P = fp P := by
+          have h1 := hfp_smul g.val P; change (g.val : H) • P =
+              P at hg; rw [hg] at h1; exact h1.symm
+        exact hne (hfp_inj (((hfp P₀ g.val g.property hgpsl).2 (fp P)).mp hfixP))
       have hos := MulAction.card_orbit_mul_card_stabilizer_eq_card_group P₀ P
       rw [← Nat.card_eq_fintype_card (α := MulAction.stabilizer P₀ P), hstab_bot,
         Subgroup.card_bot, mul_one, ← Nat.card_eq_fintype_card (α := P₀), hSyl_card P₀] at hos
@@ -789,16 +797,16 @@ private lemma parabolic_sylow_params {k : Type*} [Field k] [Finite k] [Decidable
   have hd₀_pos : 0 < d₀ := by have := Nat.card_pos (α := N₀); nlinarith
   have hd₀_dvd_Q1 : d₀ ∣ Q - 1 := by
     obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, k) (∞ : OnePoint k) (fp P₀)
-    have hmem_U : ∀ x : P₀, σ⁻¹ * x.1.1 * σ ∈ upperUnipotent k := fun x ↦ by
-      by_cases hx1 : (x.1 : PSL(2, k)) = 1
+    have hmem_U : ∀ x : P₀, σ⁻¹ * x.val.val * σ ∈ upperUnipotent k := fun x ↦ by
+      by_cases hx1 : (x.val : PSL(2, k)) = 1
       · simp [hx1]
-      · have hpr := hfp P₀ x.1 x.2 hx1
-        have hne : σ⁻¹ * x.1.1 * σ ≠ 1 := fun h ↦ hx1 <| by
-          calc x.1.1 = σ * (σ⁻¹ * x.1.1 * σ) * σ⁻¹ := by group
+      · have hpr := hfp P₀ x.val x.property hx1
+        have hne : σ⁻¹ * x.val.val * σ ≠ 1 := fun h ↦ hx1 <| by
+          calc x.val.val = σ * (σ⁻¹ * x.val.val * σ) * σ⁻¹ := by group
             _ = 1 := by rw [h]; group
-        have hpow : (σ⁻¹ * x.1.1 * σ) ^ p = 1 := by
-          rw [inv_conj_pow σ x.1.1 p, hpr.1]; group
-        have hinf : (σ⁻¹ * x.1.1 * σ) • (∞ : OnePoint k) = ∞ := by
+        have hpow : (σ⁻¹ * x.val.val * σ) ^ p = 1 := by
+          rw [inv_conj_pow σ x.val.val p, hpr.1]; group
+        have hinf : (σ⁻¹ * x.val.val * σ) • (∞ : OnePoint k) = ∞ := by
           rw [mul_smul, mul_smul, hσ, (hpr.2 (fp P₀)).mpr rfl, ← hσ, inv_smul_smul]
         obtain ⟨c, _, hc⟩ := exists_upperRightHom_of_pow_char_eq_one p hne hpow hinf
         exact mem_upperUnipotent_iff.mpr ⟨c, hc.symm⟩
@@ -806,71 +814,75 @@ private lemma parabolic_sylow_params {k : Type*} [Field k] [Finite k] [Decidable
       obtain ⟨ca, hca⟩ := mem_upperUnipotent_iff.mp (hmem_U a)
       obtain ⟨cb, hcb⟩ := mem_upperUnipotent_iff.mp (hmem_U b)
       apply Subtype.ext; apply Subtype.ext
-      have h1 : σ⁻¹ * (a.1.1 * b.1.1) * σ = σ⁻¹ * (b.1.1 * a.1.1) * σ := by
-        calc σ⁻¹ * (a.1.1 * b.1.1) * σ = (σ⁻¹ * a.1.1 * σ) * (σ⁻¹ * b.1.1 * σ) := by group
+      have h1 : σ⁻¹ * (a.val.val * b.val.val) * σ = σ⁻¹ * (b.val.val * a.val.val) * σ := by
+        calc σ⁻¹ * (a.val.val * b.val.val) * σ =
+            (σ⁻¹ * a.val.val * σ) * (σ⁻¹ * b.val.val * σ) := by group
           _ = upperRightHom ca * upperRightHom cb := by rw [hca, hcb]
           _ = upperRightHom cb * upperRightHom ca := by
               rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul, add_comm]
-          _ = (σ⁻¹ * b.1.1 * σ) * (σ⁻¹ * a.1.1 * σ) := by rw [hca, hcb]
-          _ = σ⁻¹ * (b.1.1 * a.1.1) * σ := by group
+          _ = (σ⁻¹ * b.val.val * σ) * (σ⁻¹ * a.val.val * σ) := by rw [hca, hcb]
+          _ = σ⁻¹ * (b.val.val * a.val.val) * σ := by group
       exact mul_left_cancel (mul_right_cancel h1)
     let X : Type _ := {x : P₀ // x ≠ 1}
     let _ : MulAction N₀ X :=
-      { smul := fun g x ↦ ⟨⟨g.1 * x.1.1 * g.1⁻¹, (g.2 x.1.1).mp x.1.2⟩, fun h1 ↦ x.2 <|
+      { smul := fun g x ↦ ⟨⟨g.val * x.val.val * g.val⁻¹,
+          (g.property x.val.val).mp x.val.property⟩, fun h1 ↦ x.property <|
           Subtype.ext <| by
-            have h2 : g.1 * x.1.1 * g.1⁻¹ = 1 := congrArg Subtype.val h1
-            calc x.1.1 = g.1⁻¹ * (g.1 * x.1.1 * g.1⁻¹) * g.1 := by group
+            have h2 : g.val * x.val.val * g.val⁻¹ = 1 := congrArg Subtype.val h1
+            calc x.val.val = g.val⁻¹ * (g.val * x.val.val * g.val⁻¹) * g.val := by group
               _ = 1 := by rw [h2]; group⟩
         one_smul := fun x ↦ Subtype.ext (Subtype.ext (by
-          change (1 : N₀).1 * x.1.1 * (1 : N₀).1⁻¹ = x.1.1; simp))
+          change (1 : N₀).val * x.val.val * (1 : N₀).val⁻¹ = x.val.val; simp))
         mul_smul := fun g₁ g₂ x ↦ Subtype.ext (Subtype.ext (by
           dsimp only [HSMul.hSMul, SMul.smul]; simp only [Subgroup.coe_mul]; group)) }
     have hstab_eq_P₀N : ∀ x : X, MulAction.stabilizer N₀ x = P₀N := fun x ↦ by
       ext g; constructor
       · intro hg
-        have hcomm : g.1 * x.1.1 * g.1⁻¹ = x.1.1 := congrArg (fun y : X ↦ y.1.1) hg
-        obtain ⟨c, hc⟩ := mem_upperUnipotent_iff.mp (hmem_U x.1)
-        have hc0 : c ≠ 0 := fun h0 ↦ x.2 <| Subtype.ext <| Subtype.ext <| by
+        have hcomm : g.val * x.val.val * g.val⁻¹ = x.val.val := congrArg (fun y : X ↦ y.val.val) hg
+        obtain ⟨c, hc⟩ := mem_upperUnipotent_iff.mp (hmem_U x.val)
+        have hc0 : c ≠ 0 := fun h0 ↦ x.property <| Subtype.ext <| Subtype.ext <| by
           rw [h0, AddChar.map_zero_eq_one] at hc
-          calc x.1.1 = σ * (σ⁻¹ * x.1.1 * σ) * σ⁻¹ := by group
+          calc x.val.val = σ * (σ⁻¹ * x.val.val * σ) * σ⁻¹ := by group
             _ = 1 := by rw [← hc]; group
-        have hg_fix : g.1.1 • fp P₀ = fp P₀ := by
-          have : g.1 ∈ MulAction.stabilizer H (fp P₀) := hstab_eq_norm ▸ g.2; exact this
-        have hg_conj_inf : (σ⁻¹ * g.1.1 * σ) • (∞ : OnePoint k) = ∞ := by
+        have hg_fix : g.val.val • fp P₀ = fp P₀ := by
+          have : g.val ∈ MulAction.stabilizer H (fp P₀) := hstab_eq_norm ▸ g.property; exact this
+        have hg_conj_inf : (σ⁻¹ * g.val.val * σ) • (∞ : OnePoint k) = ∞ := by
           rw [mul_smul, mul_smul, hσ, hg_fix, ← hσ, inv_smul_smul]
-        have hg_comm_c : (σ⁻¹ * g.1.1 * σ) * upperRightHom c * (σ⁻¹ * g.1.1 * σ)⁻¹ =
+        have hg_comm_c : (σ⁻¹ * g.val.val * σ) * upperRightHom c * (σ⁻¹ * g.val.val * σ)⁻¹ =
             upperRightHom c := by
           rw [hc]
-          have h1 : g.1.1 * x.1.1.1 * g.1.1⁻¹ = x.1.1.1 := congrArg Subtype.val hcomm
-          calc (σ⁻¹ * g.1.1 * σ) * (σ⁻¹ * x.1.1.1 * σ) * (σ⁻¹ * g.1.1 * σ)⁻¹
-              = σ⁻¹ * (g.1.1 * x.1.1.1 * g.1.1⁻¹) * σ := by group
-            _ = σ⁻¹ * x.1.1.1 * σ := by rw [h1]
+          have h1 : g.val.val * x.val.val.val * g.val.val⁻¹ = x.val.val.val :=
+              congrArg Subtype.val hcomm
+          calc (σ⁻¹ * g.val.val * σ) * (σ⁻¹ * x.val.val.val * σ) * (σ⁻¹ * g.val.val * σ)⁻¹
+              = σ⁻¹ * (g.val.val * x.val.val.val * g.val.val⁻¹) * σ := by group
+            _ = σ⁻¹ * x.val.val.val * σ := by rw [h1]
         have hg_U := Matrix.SpecialLinearGroup.mem_upperUnipotent_of_smul_infty_and_sq_eq_one
           hg_conj_inf ⟨c, hc0, hg_comm_c⟩
-        by_cases hg1 : g.1 = 1
+        by_cases hg1 : g.val = 1
         · rw [Subgroup.mem_subgroupOf, hg1]; exact one_mem _
         · obtain ⟨u, hu⟩ := mem_upperUnipotent_iff.mp hg_U
-          have hgp : g.1 ^ p = 1 := Subtype.ext <| by
+          have hgp : g.val ^ p = 1 := Subtype.ext <| by
             have hup : upperRightHom u ^ p = 1 := by
               rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, CharP.cast_eq_zero k p, zero_mul,
                 AddChar.map_zero_eq_one]
-            have h1 : σ⁻¹ * g.1.1 ^ p * σ = 1 := by
-              rw [← inv_conj_pow σ g.1.1 p, ← hu, hup]
-            calc g.1.1 ^ p = σ * (σ⁻¹ * g.1.1 ^ p * σ) * σ⁻¹ := by group
+            have h1 : σ⁻¹ * g.val.val ^ p * σ = 1 := by
+              rw [← inv_conj_pow σ g.val.val p, ← hu, hup]
+            calc g.val.val ^ p = σ * (σ⁻¹ * g.val.val ^ p * σ) * σ⁻¹ := by group
               _ = 1 := by rw [h1]; group
-          have hcyc_p : IsPGroup p (Subgroup.zpowers g.1) := IsPGroup.of_card (n := 1) <| by
+          have hcyc_p : IsPGroup p (Subgroup.zpowers g.val) := IsPGroup.of_card (n := 1) <| by
             rw [Nat.card_zpowers, pow_one]
-            exact (Nat.dvd_prime hp.1).mp (orderOf_dvd_of_pow_eq_one hgp) |>.resolve_left
+            exact (Nat.dvd_prime hp.out).mp (orderOf_dvd_of_pow_eq_one hgp) |>.resolve_left
               (mt orderOf_eq_one_iff.mp hg1)
           obtain ⟨P', hP'⟩ := hcyc_p.exists_le_sylow
-          have hgP' : g.1 ∈ (P' : Subgroup H) := hP' (Subgroup.mem_zpowers g.1)
+          have hgP' : g.val ∈ (P' : Subgroup H) := hP' (Subgroup.mem_zpowers g.val)
           have hfp_eq : fp P' = fp P₀ :=
-            (((hfp P' g.1 hgP' (fun h ↦ hg1 (Subtype.ext h))).2 (fp P₀)).mp hg_fix).symm
+            (((hfp P' g.val hgP' (fun h ↦ hg1 (Subtype.ext h))).2 (fp P₀)).mp hg_fix).symm
           rw [Subgroup.mem_subgroupOf, ← hfp_inj hfp_eq]; exact hgP'
       · intro hgP
         apply Subtype.ext; apply Subtype.ext
-        have h1 : g.1 * x.1.1 = x.1.1 * g.1 := congrArg Subtype.val (hP₀_abel ⟨g.1, hgP⟩ x.1)
-        change g.1 * x.1.1 * g.1⁻¹ = x.1.1; rw [h1, mul_inv_cancel_right]
+        have h1 : g.val * x.val.val = x.val.val * g.val :=
+            congrArg Subtype.val (hP₀_abel ⟨g.val, hgP⟩ x.val)
+        change g.val * x.val.val * g.val⁻¹ = x.val.val; rw [h1, mul_inv_cancel_right]
     have horb_d : ∀ x : X, Nat.card (MulAction.orbit N₀ x) = d₀ := fun x ↦ by
       have hos := MulAction.card_orbit_mul_card_stabilizer_eq_card_group N₀ x
       rw [← Nat.card_eq_fintype_card (α := MulAction.orbit N₀ x),
@@ -879,7 +891,7 @@ private lemma parabolic_sylow_params {k : Type*} [Field k] [Finite k] [Decidable
       exact Nat.eq_of_mul_eq_mul_right hQ_pos (hos.trans (mul_comm Q d₀))
     have hX_card : Nat.card X = Q - 1 := by
       have h1_card : Fintype.card {x : P₀ // x = 1} = 1 :=
-        Fintype.card_eq_one_iff.mpr ⟨⟨1, rfl⟩, fun y ↦ Subtype.ext y.2⟩
+        Fintype.card_eq_one_iff.mpr ⟨⟨1, rfl⟩, fun y ↦ Subtype.ext y.property⟩
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, h1_card]
       congr 1; rw [← Nat.card_eq_fintype_card]; exact hSyl_card P₀
     have hsum_X : Nat.card X =
@@ -897,15 +909,15 @@ private lemma mulEquiv_a5_of_parabolic_sporadic {k : Type*} [Field k] [Finite k]
     [CharP k 3] [DecidableEq (AlgebraicClosure k)]
     {H : Subgroup PSL(2, k)} {S : Set (OnePoint (AlgebraicClosure k))}
     [MulAction H S]
-    (hS_val : ∀ (g : H) (x : S), (g • x).1 =
-      TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k (AlgebraicClosure k)) g.1 • x.1)
-    (hS_fix2 : ∀ g : H, g ≠ 1 → g.1 ^ 3 ≠ 1 → Nat.card (MulAction.fixedBy S g) = 2)
+    (hS_val : ∀ (g : H) (x : S), (g • x).val =
+      TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k (AlgebraicClosure k)) g.val • x.val)
+    (hS_fix2 : ∀ g : H, g ≠ 1 → g.val ^ 3 ≠ 1 → Nat.card (MulAction.fixedBy S g) = 2)
     (fp : Sylow 3 H → OnePoint k)
-    (hfp_smul : ∀ (g : H) (P : Sylow 3 H), fp (g • P) = g.1 • fp P)
+    (hfp_smul : ∀ (g : H) (P : Sylow 3 H), fp (g • P) = g.val • fp P)
     (hstab_eq_norm : ∀ P : Sylow 3 H,
       MulAction.stabilizer H (fp P) = Subgroup.normalizer ((P : Subgroup H) : Set H))
     (P₀ : Sylow 3 H) {ω₀ ω₁ : Quotient (MulAction.orbitRel H S)}
-    (x₀S : S) (hx₀_val : x₀S.1 = OnePoint.map (algebraMap k (AlgebraicClosure k)) (fp P₀))
+    (x₀S : S) (hx₀_val : x₀S.val = OnePoint.map (algebraMap k (AlgebraicClosure k)) (fp P₀))
     (hω₀_eq : ω₀ = Quotient.mk'' x₀S)
     (honly : ∀ ω : Quotient (MulAction.orbitRel H S), ω = ω₀ ∨ ω = ω₁)
     (hH60 : Nat.card H = 60)
@@ -914,7 +926,7 @@ private lemma mulEquiv_a5_of_parabolic_sporadic {k : Type*} [Field k] [Finite k]
     Nonempty (H ≃* alternatingGroup (Fin 5)) := by
   let _ : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   refine Equiv.Perm.mulEquiv_alternating_fin_five_of_card_sixty_prime_orders hH60 fun g hg1 ↦ ?_
-  by_cases hg3 : g.1 ^ 3 = 1
+  by_cases hg3 : g.val ^ 3 = 1
   · exact Or.inr (Or.inl ((Nat.dvd_prime Nat.prime_three).mp
       (orderOf_dvd_of_pow_eq_one (Subtype.ext hg3)) |>.resolve_left (mt orderOf_eq_one_iff.mp hg1)))
   · have hpos : 0 < Nat.card (MulAction.fixedBy S g) := by rw [hS_fix2 g hg1 hg3]; decide
@@ -922,17 +934,17 @@ private lemma mulEquiv_a5_of_parabolic_sporadic {k : Type*} [Field k] [Finite k]
     rcases honly (Quotient.mk'' y) with h0 | h1
     · obtain ⟨h, hh⟩ := Quotient.exact (h0.trans hω₀_eq)
       set P : Sylow 3 H := h • P₀
-      have hg_fix_P : g.1 • fp P = fp P := by
+      have hg_fix_P : g.val • fp P = fp P := by
         have hy_eq : h • x₀S = y := hh
-        have hgy : (g • y).1 = y.1 := congrArg Subtype.val hy
+        have hgy : (g • y).val = y.val := congrArg Subtype.val hy
         rw [hS_val] at hgy
-        have hpt : y.1 = OnePoint.map (algebraMap k (AlgebraicClosure k)) (fp P) := by
+        have hpt : y.val = OnePoint.map (algebraMap k (AlgebraicClosure k)) (fp P) := by
           rw [← hy_eq, hS_val, hx₀_val]
           have hsm : OnePoint.map (algebraMap k (AlgebraicClosure k)) (fp P) =
-              TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k (AlgebraicClosure k)) h.1 •
+              TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k (AlgebraicClosure k)) h.val •
                 OnePoint.map (algebraMap k (AlgebraicClosure k)) (fp P₀) := by
             dsimp only [P]; rw [hfp_smul]
-            obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective h.1
+            obtain ⟨M, hM⟩ := QuotientGroup.mk_surjective h.val
             rw [← hM, TauCeti.SpecialLinear.projectiveMap_mk]
             let L := AlgebraicClosure k
             let φ := algebraMap k L
@@ -969,7 +981,7 @@ private lemma mulEquiv_a5_of_parabolic_sporadic {k : Type*} [Field k] [Finite k]
                 simp [hden, hden', map_div₀, map_add, map_mul]
           exact hsm.symm
         rw [hpt] at hgy
-        exact (onePoint_map_fix_iff (algebraMap k (AlgebraicClosure k)) g.1 (fp P)).mp hgy
+        exact (onePoint_map_fix_iff (algebraMap k (AlgebraicClosure k)) g.val (fp P)).mp hgy
       have hgN : g ∈ Subgroup.normalizer ((P : Subgroup H) : Set H) := by
         rw [← hstab_eq_norm P]; exact hg_fix_P
       have h6dvd : orderOf g ∣ 6 := by
@@ -987,39 +999,39 @@ private lemma mulEquiv_a5_of_parabolic_sporadic {k : Type*} [Field k] [Finite k]
         have hg₂_ord : orderOf g₂ = 3 := by
           dsimp only [g₂]; rw [orderOf_pow, h6]; decide
         have hg₂_ne1 : g₂ ≠ 1 := fun h ↦ by rw [h, orderOf_one] at hg₂_ord; omega
-        have hg₂_pow : g₂.1 ^ 3 = 1 := by
+        have hg₂_pow : g₂.val ^ 3 = 1 := by
           have hp3 := pow_orderOf_eq_one g₂; rw [hg₂_ord] at hp3; exact congrArg Subtype.val hp3
-        have hg₂_fix : g₂.1 • fp P = fp P := by
-          change (g.1 ^ 2) • fp P = fp P; rw [sq, mul_smul, hg_fix_P, hg_fix_P]
+        have hg₂_fix : g₂.val • fp P = fp P := by
+          change (g.val ^ 2) • fp P = fp P; rw [sq, mul_smul, hg_fix_P, hg_fix_P]
         obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, k) (∞ : OnePoint k) (fp P)
-        have hconj_ne : σ⁻¹ * g₂.1 * σ ≠ 1 := fun h ↦ hg₂_ne1 <| Subtype.ext <| by
-          calc g₂.1 = σ * (σ⁻¹ * g₂.1 * σ) * σ⁻¹ := by group
+        have hconj_ne : σ⁻¹ * g₂.val * σ ≠ 1 := fun h ↦ hg₂_ne1 <| Subtype.ext <| by
+          calc g₂.val = σ * (σ⁻¹ * g₂.val * σ) * σ⁻¹ := by group
             _ = 1 := by rw [h]; group
-        have hconj_pow : (σ⁻¹ * g₂.1 * σ) ^ 3 = 1 := by
-          rw [inv_conj_pow σ g₂.1 3, hg₂_pow]; group
-        have hconj_inf : (σ⁻¹ * g₂.1 * σ) • (∞ : OnePoint k) = ∞ := by
+        have hconj_pow : (σ⁻¹ * g₂.val * σ) ^ 3 = 1 := by
+          rw [inv_conj_pow σ g₂.val 3, hg₂_pow]; group
+        have hconj_inf : (σ⁻¹ * g₂.val * σ) • (∞ : OnePoint k) = ∞ := by
           rw [mul_smul, mul_smul, hσ, hg₂_fix, ← hσ, inv_smul_smul]
         obtain ⟨c, hc0, hc⟩ :=
           exists_upperRightHom_of_pow_char_eq_one 3 hconj_ne hconj_pow hconj_inf
-        have hg_conj_inf : (σ⁻¹ * g.1 * σ) • (∞ : OnePoint k) = ∞ := by
+        have hg_conj_inf : (σ⁻¹ * g.val * σ) • (∞ : OnePoint k) = ∞ := by
           rw [mul_smul, mul_smul, hσ, hg_fix_P, ← hσ, inv_smul_smul]
-        have hg_comm : (σ⁻¹ * g.1 * σ) * upperRightHom c * (σ⁻¹ * g.1 * σ)⁻¹ =
+        have hg_comm : (σ⁻¹ * g.val * σ) * upperRightHom c * (σ⁻¹ * g.val * σ)⁻¹ =
             upperRightHom c := by
           rw [← hc]
-          have hc2 : g.1 * g₂.1 * g.1⁻¹ = g₂.1 := by
+          have hc2 : g.val * g₂.val * g.val⁻¹ = g₂.val := by
             dsimp only [g₂]; rw [Subgroup.coe_pow, sq, mul_assoc, mul_inv_cancel_right]
-          calc (σ⁻¹ * g.1 * σ) * (σ⁻¹ * g₂.1 * σ) * (σ⁻¹ * g.1 * σ)⁻¹
-              = σ⁻¹ * (g.1 * g₂.1 * g.1⁻¹) * σ := by group
-            _ = σ⁻¹ * g₂.1 * σ := by rw [hc2]
+          calc (σ⁻¹ * g.val * σ) * (σ⁻¹ * g₂.val * σ) * (σ⁻¹ * g.val * σ)⁻¹
+              = σ⁻¹ * (g.val * g₂.val * g.val⁻¹) * σ := by group
+            _ = σ⁻¹ * g₂.val * σ := by rw [hc2]
         obtain ⟨u, hu⟩ := mem_upperUnipotent_iff.mp
           (Matrix.SpecialLinearGroup.mem_upperUnipotent_of_smul_infty_and_sq_eq_one hg_conj_inf
             ⟨c, hc0, hg_comm⟩)
         have hup : upperRightHom u ^ 3 = 1 := by
           rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, CharP.cast_eq_zero k 3, zero_mul,
             AddChar.map_zero_eq_one]
-        have h1 : σ⁻¹ * g.1 ^ 3 * σ = 1 := by
-          rw [← inv_conj_pow σ g.1 3, ← hu, hup]
-        exact hg3 (by calc g.1 ^ 3 = σ * (σ⁻¹ * g.1 ^ 3 * σ) * σ⁻¹ := by group
+        have h1 : σ⁻¹ * g.val ^ 3 * σ = 1 := by
+          rw [← inv_conj_pow σ g.val 3, ← hu, hup]
+        exact hg3 (by calc g.val ^ 3 = σ * (σ⁻¹ * g.val ^ 3 * σ) * σ⁻¹ := by group
           _ = 1 := by rw [h1]; group)
       have hle6 : orderOf g ≤ 6 := Nat.le_of_dvd (by decide) h6dvd
       have hpos_g : 0 < orderOf g := orderOf_pos g
@@ -1097,71 +1109,72 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
         _ = n_p * d₀ * Q := by ring
     let L := AlgebraicClosure k
     let ιPSL := TauCeti.SpecialLinear.projectiveMap 2 (algebraMap k L)
-    let S : Set (OnePoint L) := {x : OnePoint L | ∃ g : H, g ≠ 1 ∧ ιPSL g.1 • x = x}
+    let S : Set (OnePoint L) := {x : OnePoint L | ∃ g : H, g ≠ 1 ∧ ιPSL g.val • x = x}
     have hS_fin : S.Finite := by
       have hsub : S ⊆ ⋃ g ∈ ({g : H | g ≠ 1} : Set H),
-          MulAction.fixedBy (OnePoint L) (ιPSL g.1) := by
+          MulAction.fixedBy (OnePoint L) (ιPSL g.val) := by
         intro x ⟨g, hg1, hgx⟩; exact Set.mem_biUnion hg1 hgx
       refine Set.Finite.subset (Set.Finite.biUnion (Set.toFinite _) fun g hg ↦ ?_) hsub
       have hpair := natCard_fixedBy_algClosure_of_charP p (show (g : PSL(2, k)) ≠ 1 from
         fun h ↦ hg (Subtype.ext h))
-      have hpos : 0 < Nat.card (MulAction.fixedBy (OnePoint L) (ιPSL g.1)) := by
-        by_cases hgp : g.1 ^ p = 1
+      have hpos : 0 < Nat.card (MulAction.fixedBy (OnePoint L) (ιPSL g.val)) := by
+        by_cases hgp : g.val ^ p = 1
         · rw [hpair.1 hgp]; decide
         · rw [hpair.2 hgp]; decide
       exact Set.finite_of_ncard_pos (by rwa [← Nat.card_coe_set_eq])
     let _ : Finite S := hS_fin.to_subtype
     let _ : MulAction H S :=
-      { smul := fun g x ↦ ⟨ιPSL g.1 • x.1, by
-          obtain ⟨h, hh1, hhx⟩ := x.2
+      { smul := fun g x ↦ ⟨ιPSL g.val • x.val, by
+          obtain ⟨h, hh1, hhx⟩ := x.property
           refine ⟨g * h * g⁻¹, fun h1 ↦ hh1 (by
             calc h = g⁻¹ * (g * h * g⁻¹) * g := by group
               _ = 1 := by rw [h1]; group), ?_⟩
           simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, mul_smul,
             inv_smul_smul, hhx]⟩
-        one_smul := fun x ↦ Subtype.ext (by change ιPSL (1 : H).1 • x.1 = x.1; simp)
+        one_smul := fun x ↦ Subtype.ext (by change ιPSL (1 : H).val • x.val = x.val; simp)
         mul_smul := fun g₁ g₂ x ↦ Subtype.ext (by
-          change ιPSL (g₁ * g₂ : H).1 • x.1 = ιPSL g₁.1 • ιPSL g₂.1 • x.1
+          change ιPSL (g₁ * g₂ : H).val • x.val = ιPSL g₁.val • ιPSL g₂.val • x.val
           simp [mul_smul]) }
     have hS_fixedBy_card : ∀ g : H, g ≠ 1 →
         Nat.card (MulAction.fixedBy S g) =
-          Nat.card (MulAction.fixedBy (OnePoint L) (ιPSL g.1)) := fun g hg1 ↦ by
-      have heq : MulAction.fixedBy S g ≃ MulAction.fixedBy (OnePoint L) (ιPSL g.1) :=
+          Nat.card (MulAction.fixedBy (OnePoint L) (ιPSL g.val)) := fun g hg1 ↦ by
+      have heq : MulAction.fixedBy S g ≃ MulAction.fixedBy (OnePoint L) (ιPSL g.val) :=
         Equiv.ofBijective
           (fun x : MulAction.fixedBy S g ↦
-            (⟨x.1.1, congrArg Subtype.val x.2⟩ : MulAction.fixedBy (OnePoint L) (ιPSL g.1)))
+            (⟨x.val.val, congrArg Subtype.val x.property⟩ : MulAction.fixedBy (OnePoint L)
+                (ιPSL g.val)))
           ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)),
            fun ⟨x, hx⟩ ↦ ⟨⟨⟨x, g, hg1, hx⟩, Subtype.ext hx⟩, rfl⟩⟩
       exact Nat.card_congr heq
-    let S_par : Finset H := Finset.univ.filter fun g : H ↦ g ≠ 1 ∧ g.1 ^ p = 1
+    let S_par : Finset H := Finset.univ.filter fun g : H ↦ g ≠ 1 ∧ g.val ^ p = 1
     have h1_not_par : (1 : H) ∉ S_par := by simp [S_par]
     have hSpar_card : S_par.card = n_p * (Q - 1) := by
-      let f : (Σ P : Sylow p H, {x : P // x ≠ 1}) → H := fun ⟨_, x⟩ ↦ x.1.1
+      let f : (Σ P : Sylow p H, {x : P // x ≠ 1}) → H := fun ⟨_, x⟩ ↦ x.val.val
       have hf_inj : Function.Injective f := by
         rintro ⟨P₁, ⟨x₁, hx₁⟩⟩ ⟨P₂, ⟨x₂, hx₂⟩⟩ hEq
-        have hEq' : x₁.1 = x₂.1 := hEq
+        have hEq' : x₁.val = x₂.val := hEq
         have hP_eq : P₁ = P₂ := by
           by_contra hne
           exact hx₁ (Subtype.ext ((Subgroup.disjoint_def.mp (hSyl_disj P₁ P₂ hne))
-            x₁.2 (hEq' ▸ x₂.2)))
+            x₁.property (hEq' ▸ x₂.property)))
         subst hP_eq; congr 1; exact Subtype.ext (Subtype.ext hEq')
       have hf_range : Finset.univ.image f = S_par := by
         ext g; simp only [Finset.mem_image, Finset.mem_univ, true_and, S_par, Finset.mem_filter]
         constructor
         · rintro ⟨⟨P, ⟨x, hx1⟩⟩, rfl⟩
-          have hx_ne : x.1 ≠ 1 := fun h ↦ hx1 (Subtype.ext h)
-          exact ⟨hx_ne, (hfp P x.1 x.2 (fun h ↦ hx_ne (Subtype.ext h))).1⟩
+          have hx_ne : x.val ≠ 1 := fun h ↦ hx1 (Subtype.ext h)
+          exact ⟨hx_ne, (hfp P x.val x.property (fun h ↦ hx_ne (Subtype.ext h))).1⟩
         · rintro ⟨hg1, hgp⟩
           have hcyc_p : IsPGroup p (Subgroup.zpowers g) := IsPGroup.of_card (n := 1) <| by
             rw [Nat.card_zpowers, pow_one]
-            exact (Nat.dvd_prime hp.1).mp (orderOf_dvd_of_pow_eq_one (Subtype.ext hgp))
+            exact (Nat.dvd_prime hp.out).mp (orderOf_dvd_of_pow_eq_one (Subtype.ext hgp))
               |>.resolve_left (mt orderOf_eq_one_iff.mp hg1)
           obtain ⟨P, hP⟩ := hcyc_p.exists_le_sylow
           exact ⟨⟨P, ⟨⟨g, hP (Subgroup.mem_zpowers g)⟩, fun h ↦ hg1 (congrArg Subtype.val h)⟩⟩, rfl⟩
       rw [← hf_range, Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_sigma]
       have hterm : ∀ P : Sylow p H, Fintype.card {x : P // x ≠ 1} = Q - 1 := fun P ↦ by
         have h1_card : Fintype.card {x : P // x = 1} = 1 :=
-          Fintype.card_eq_one_iff.mpr ⟨⟨1, rfl⟩, fun y ↦ Subtype.ext y.2⟩
+          Fintype.card_eq_one_iff.mpr ⟨⟨1, rfl⟩, fun y ↦ Subtype.ext y.property⟩
         rw [Fintype.card_subtype_compl, h1_card]; congr 1
         rw [← Nat.card_eq_fintype_card]; exact hSyl_card P
       simp [hterm, n_p, Nat.card_eq_fintype_card]
@@ -1175,17 +1188,17 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
         exact (natCard_fixedBy_algClosure_of_charP p (fun h ↦ hg.2.1 (Subtype.ext h))).1 hg.2.2)
       (fun g hg1 hg_not ↦ by
         rw [Finset.mem_filter] at hg_not
-        have hgp : g.1 ^ p ≠ 1 := fun h ↦ hg_not ⟨Finset.mem_univ g, hg1, h⟩
+        have hgp : g.val ^ p ≠ 1 := fun h ↦ hg_not ⟨Finset.mem_univ g, hg1, h⟩
         rw [hS_fixedBy_card g hg1]
         exact (natCard_fixedBy_algClosure_of_charP p (fun h ↦ hg1 (Subtype.ext h))).2 hgp)
     have hx₀_in_S : OnePoint.map (algebraMap k L) (fp P₀) ∈ S := by
       have hnt : Nontrivial P₀ := by
         rw [← Fintype.one_lt_card_iff_nontrivial, ← Nat.card_eq_fintype_card, hSyl_card P₀]
-        exact Nat.one_lt_pow hm_pos.ne' hp.1.one_lt
+        exact Nat.one_lt_pow hm_pos.ne' hp.out.one_lt
       obtain ⟨⟨z, hzP⟩, hz1⟩ := exists_ne (1 : P₀)
       have hz_ne : (z : PSL(2, k)) ≠ 1 := fun h ↦ hz1 (Subtype.ext (Subtype.ext h))
       refine ⟨z, fun h ↦ hz1 (Subtype.ext h), ?_⟩
-      exact (onePoint_map_fix_iff (algebraMap k L) z.1 (fp P₀)).mpr
+      exact (onePoint_map_fix_iff (algebraMap k L) z.val (fp P₀)).mpr
         (((hfp P₀ z hzP hz_ne).2 (fp P₀)).mpr rfl)
     let x₀S : S := ⟨OnePoint.map (algebraMap k L) (fp P₀), hx₀_in_S⟩
     let ω₀ : Ω := Quotient.mk'' x₀S
@@ -1193,9 +1206,9 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
       rw [card_stabilizer_eq_of_quotient_eq (Quotient.out_eq ω₀)]
       have hstab_x₀ : MulAction.stabilizer H x₀S = MulAction.stabilizer H (fp P₀) := by
         ext h; rw [MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff, Subtype.ext_iff]
-        exact onePoint_map_fix_iff (algebraMap k L) h.1 (fp P₀)
+        exact onePoint_map_fix_iff (algebraMap k L) h.val (fp P₀)
       rw [hstab_x₀, hstab_eq_norm P₀, hd₀_N]; ring
-    have hQ_ge2 : 2 ≤ Q := le_trans hp.1.two_le (Nat.le_self_pow hm_pos.ne' p)
+    have hQ_ge2 : 2 ≤ Q := le_trans hp.out.two_le (Nat.le_self_pow hm_pos.ne' p)
     have hnp_pos : 0 < n_p := Nat.card_pos
     have hrem : ∑ ω ∈ Finset.univ.erase ω₀,
         (1 - 1 / (Nat.card (MulAction.stabilizer H ω.out) : ℚ)) =
@@ -1210,7 +1223,7 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
       field_simp [hnp_q, hd_q, hQ_q] at hform ⊢
       linarith
     have hstab_ge2 : ∀ ω : Ω, 2 ≤ Nat.card (MulAction.stabilizer H ω.out) := fun ω ↦ by
-      obtain ⟨g, hg1, hgx⟩ := ω.out.2
+      obtain ⟨g, hg1, hgx⟩ := ω.out.property
       have : Nontrivial (MulAction.stabilizer H ω.out) :=
         ⟨⟨1, one_mem _⟩, ⟨g, Subtype.ext hgx⟩, fun h ↦ hg1 (congrArg Subtype.val h).symm⟩
       rw [Nat.card_eq_fintype_card]; exact Fintype.one_lt_card
@@ -1275,9 +1288,9 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
       have hp_ndvd_np : ¬ p ∣ n_p := by
         have hp_le : p ≤ 2 := calc
           p = p ^ 1 := (pow_one p).symm
-          _ ≤ p ^ m := Nat.pow_le_pow_right hp.1.pos hm_pos
+          _ ≤ p ^ m := Nat.pow_le_pow_right hp.out.pos hm_pos
           _ = 2 := hQ2
-        have hp2 : p = 2 := Nat.le_antisymm hp_le hp.1.two_le
+        have hp2 : p = 2 := Nat.le_antisymm hp_le hp.out.two_le
         have hm1 : m = 1 := by
           have h2m : 2 ^ m = 2 ^ 1 := by simpa [hp2, Q] using hQ2
           exact Nat.pow_right_injective (le_refl 2) h2m
@@ -1285,12 +1298,12 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
         have hfact : m = (Nat.card H).factorization p := rfl
         rw [hH_card_eq, hd₀_1, mul_one, hQ2,
           Nat.factorization_mul hnp_pos.ne' (by decide)] at hfact
-        have hnp_f : 0 < n_p.factorization p := hp.1.factorization_pos_of_dvd hnp_pos.ne' hpd
+        have hnp_f : 0 < n_p.factorization p := hp.out.factorization_pos_of_dvd hnp_pos.ne' hpd
         have h2_f : (2 : ℕ).factorization p = 1 := by
           rw [hp2]; exact Nat.Prime.factorization_self Nat.prime_two
-        simp only [Finsupp.add_apply, h2_f] at hfact; omega
+        simp only [add_apply, h2_f] at hfact; omega
       refine exists_dihedral_of_stab_index_le_two_algClosure p s hcard hC_idx.le
-        (fun hd ↦ hp_ndvd_np (hs₁_eq ▸ hd)) (x₀ := ω₁.out.1) fun g hg ↦ congrArg Subtype.val hg
+        (fun hd ↦ hp_ndvd_np (hs₁_eq ▸ hd)) (x₀ := ω₁.out.val) fun g hg ↦ congrArg Subtype.val hg
     · have hQ3 : 3 ≤ Q := by omega
       have hdioph : n_p * d₀ * Q = s₁ * (n_p * (Q - 2) + 2) := by
         have hnp_q : (n_p : ℚ) ≠ 0 := by positivity
@@ -1326,7 +1339,7 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
             (hos.trans (by ring))
         have hx₂_orb : fp P₂ ∈ MulAction.orbit H (fp P₀) := by
           obtain ⟨g, hg⟩ := MulAction.exists_smul_eq H P₀ P₂
-          exact ⟨g, by change g.1 • fp P₀ = fp P₂; rw [← hfp_smul g P₀, hg]⟩
+          exact ⟨g, by change g.val • fp P₀ = fp P₂; rw [← hfp_smul g P₀, hg]⟩
         obtain ⟨k₀, hms, hk₀_card, hres⟩ := exists_subfield_psl_or_pgl_of_parabolic_params p s hcard
           hx_ne (fun g hg hg1 ↦ ⟨(hfp P₀ g hg hg1).1, ((hfp P₀ g hg hg1).2 _).mpr rfl⟩)
           (fun g hg hg1 ↦ ⟨(hfp P₂ g hg hg1).1, ((hfp P₂ g hg hg1).2 _).mpr rfl⟩)
@@ -1338,7 +1351,7 @@ private lemma classification_of_dvd {k : Type*} [Field k] [Finite k]
       · right; right; left; right; right
         have hp3 : p = 3 := by
           have h1 : p ∣ 3 := hQ3_eq ▸ dvd_pow_self p hm_pos.ne'
-          exact (Nat.dvd_prime Nat.prime_three).mp h1 |>.resolve_left hp.1.ne_one
+          exact (Nat.dvd_prime Nat.prime_three).mp h1 |>.resolve_left hp.out.ne_one
         subst hp3
         have hH60 : Nat.card H = 60 := by
           rw [hH_card_eq, show n_p = 10 from hnp10, hd2, hQ3_eq]
@@ -1434,13 +1447,14 @@ theorem mulEquiv_alternating_fin_four_of_natCard_eq_three {k : Type*} [Field k] 
     · exact Nat.finite_of_card_ne_zero (by rw [hpair.2 hg3]; decide)
   have hinj : Function.Injective
       (fun x : MulAction.fixedBy (MulAction.orbit PSL(2, k) (∞ : OnePoint k)) g ↦
-        (⟨OnePoint.map (algebraMap k L) x.1.1,
-          (onePoint_map_fix_iff (algebraMap k L) g x.1.1).mpr (congrArg Subtype.val x.2)⟩ :
+        (⟨OnePoint.map (algebraMap k L) x.val.val,
+          (onePoint_map_fix_iff (algebraMap k L) g x.val.val).mpr
+              (congrArg Subtype.val x.property)⟩ :
             MulAction.fixedBy (OnePoint L) (ιPSL g))) := fun a b hab ↦ by
-    have hmap : OnePoint.map (algebraMap k L) a.1.1 = OnePoint.map (algebraMap k L) b.1.1 :=
+    have hmap : OnePoint.map (algebraMap k L) a.val.val = OnePoint.map (algebraMap k L) b.val.val :=
       congrArg Subtype.val hab
-    have hpt : a.1.1 = b.1.1 := by
-      cases ha : a.1.1 <;> cases hb : b.1.1
+    have hpt : a.val.val = b.val.val := by
+      cases ha : a.val.val <;> cases hb : b.val.val
       · rfl
       · rw [ha, hb] at hmap; cases hmap
       · rw [ha, hb] at hmap; cases hmap

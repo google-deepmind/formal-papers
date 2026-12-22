@@ -46,6 +46,11 @@ morphisms and product isomorphisms, and pointwise exponential Bishop topologies 
 - `PaperLib.Topology.BishopFun.realAdd`, `PaperLib.Topology.BishopTopology.realAdd_mem_prod`,
   `PaperLib.Topology.BishopSpace.evalAtHom_real_id_zero`,
   `PaperLib.Topology.BishopSpace.relative_real_nonneg_id_mem`: concrete non-degenerate witnesses.
+
+## References
+
+* Iosif Petrakis, *Direct spectra of Bishop spaces and their limits*, arXiv:1907.03273 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

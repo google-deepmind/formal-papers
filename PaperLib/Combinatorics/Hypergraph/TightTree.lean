@@ -60,6 +60,11 @@ This module develops the `(r - 1)`-shadow operator and the theory of tight `r`-t
   `TauCeti.UniformHypergraph.not_tightCycle_two_three_isTightTree`,
   `TauCeti.UniformHypergraph.not_complete_two_fin3_isTightTree`,
   `TauCeti.UniformHypergraph.not_empty_three_fin4_isTightTree`
+
+## References
+
+* Dhruv Mubayi, Jacques Verstraete, *Kalai's Conjecture for Tight Trees*, arXiv:2609.08012
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,7 +172,7 @@ earlier parent index `p < i`. -/
 def IsTightTreeOrdering [DecidableEq U] (T : UniformHypergraph r U) {t : ℕ}
     (e : Fin t → Finset U) : Prop :=
   1 ≤ t ∧ Finset.univ.image e = T.edges ∧
-    ∀ i : Fin t, 0 < i.1 →
+    ∀ i : Fin t, 0 < i.val →
       ∃ (z : U) (p : Fin t), p < i ∧ z ∈ e i ∧ (∀ h : Fin t, h < i → z ∉ e h) ∧
         (e i).erase z ⊆ e p
 
@@ -176,7 +181,7 @@ lemma isTightTreeOrdering_def [DecidableEq U] (T : UniformHypergraph r U) {t : �
     (e : Fin t → Finset U) :
     T.IsTightTreeOrdering e =
       (1 ≤ t ∧ Finset.univ.image e = T.edges ∧
-        ∀ i : Fin t, 0 < i.1 →
+        ∀ i : Fin t, 0 < i.val →
           ∃ (z : U) (p : Fin t), p < i ∧ z ∈ e i ∧ (∀ h : Fin t, h < i → z ∉ e h) ∧
             (e i).erase z ⊆ e p) := by rfl
 
@@ -185,7 +190,7 @@ lemma isTightTreeOrdering_def [DecidableEq U] (T : UniformHypergraph r U) {t : �
     {e : Fin t → Finset U} :
     T.IsTightTreeOrdering e ↔
       1 ≤ t ∧ Finset.univ.image e = T.edges ∧
-        ∀ i : Fin t, 0 < i.1 →
+        ∀ i : Fin t, 0 < i.val →
           ∃ (z : U) (p : Fin t), p < i ∧ z ∈ e i ∧ (∀ h : Fin t, h < i → z ∉ e h) ∧
             (e i).erase z ⊆ e p := Iff.rfl
 
@@ -251,19 +256,19 @@ theorem IsTightTree.card_biUnion_eq [DecidableEq U] {T : UniformHypergraph r U}
   rw [hord.card_edges_eq]
   have ht1 : 1 ≤ t := hord.1
   have hpref : ∀ k : ℕ, 1 ≤ k → k ≤ t →
-      #(((Finset.univ : Finset (Fin t)).filter (·.1 < k)).biUnion e) = k + r - 1 := by
+      #(((Finset.univ : Finset (Fin t)).filter (·.val < k)).biUnion e) = k + r - 1 := by
     intro k hk1 hkt
     induction k, hk1 using Nat.le_induction with
     | base =>
-      have hfilt : (Finset.univ : Finset (Fin t)).filter (·.1 < 1) = {⟨0, ht1⟩} := by
+      have hfilt : (Finset.univ : Finset (Fin t)).filter (·.val < 1) = {⟨0, ht1⟩} := by
         ext i; simp only [mem_filter, mem_univ, true_and, mem_singleton, Fin.ext_iff]
         exact ⟨fun hi ↦ by omega, fun hi ↦ by simp [hi]⟩
       rw [hfilt, singleton_biUnion, T.edge_card _ (hord.mem_edges ⟨0, ht1⟩)]; omega
     | @succ m hm ih =>
       have hmt : m ≤ t := Nat.le_of_succ_le hkt
       let i : Fin t := ⟨m, hkt⟩
-      let S : Finset (Fin t) := (Finset.univ : Finset (Fin t)).filter (·.1 < m)
-      have hfilt : (Finset.univ : Finset (Fin t)).filter (·.1 < m + 1) = insert i S := by
+      let S : Finset (Fin t) := (Finset.univ : Finset (Fin t)).filter (·.val < m)
+      have hfilt : (Finset.univ : Finset (Fin t)).filter (·.val < m + 1) = insert i S := by
         ext j; simp only [S, mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
         dsimp [i]; omega
       obtain ⟨z, p, hpi, hzi, hfresh, hsub⟩ := hord.2.2 i (by dsimp [i]; omega)
@@ -278,10 +283,10 @@ theorem IsTightTree.card_biUnion_eq [DecidableEq U] {T : UniformHypergraph r U}
           fun h ↦ h.elim (· ▸ Or.inl hzi) Or.inr⟩
       rw [hfilt, biUnion_insert, hunion, card_insert_of_notMem hz_not, ih hmt]; omega
   have hall : T.edges.biUnion id =
-      ((Finset.univ : Finset (Fin t)).filter (·.1 < t)).biUnion e := by
+      ((Finset.univ : Finset (Fin t)).filter (·.val < t)).biUnion e := by
     rw [← hord.2.1]; ext v
     simp only [mem_biUnion, mem_image, mem_univ, true_and, mem_filter, id_eq]
-    exact ⟨fun ⟨_, ⟨i, rfl⟩, hv⟩ ↦ ⟨i, i.2, hv⟩, fun ⟨i, _, hv⟩ ↦ ⟨e i, ⟨i, rfl⟩, hv⟩⟩
+    exact ⟨fun ⟨_, ⟨i, rfl⟩, hv⟩ ↦ ⟨i, i.isLt, hv⟩, fun ⟨i, _, hv⟩ ↦ ⟨e i, ⟨i, rfl⟩, hv⟩⟩
   rw [hall]; exact hpref t ht1 le_rfl
 
 /-- Any single-edge `r`-uniform hypergraph `insertEdge (empty r U) e he` is a tight `r`-tree. -/
@@ -335,26 +340,26 @@ section TightPathInstances
 theorem biUnion_tightPath_eq_univ {r l : ℕ} (hr : 1 ≤ r) (hrl : r ≤ l) :
     (tightPath r l).edges.biUnion id = Finset.univ := by
   ext x; simp only [mem_biUnion, id_eq, mem_tightPath_edges_iff, mem_univ, iff_true]
-  by_cases hx : x.1 + r ≤ l
-  · exact ⟨tightPathEdge r l x.1, ⟨x.1, hx, rfl⟩, mem_tightPathEdge_iff.mpr ⟨le_rfl, by omega⟩⟩
-  · have hxlt : x.1 < l := x.2
+  by_cases hx : x.val + r ≤ l
+  · exact ⟨tightPathEdge r l x.val, ⟨x.val, hx, rfl⟩, mem_tightPathEdge_iff.mpr ⟨le_rfl, by omega⟩⟩
+  · have hxlt : x.val < l := x.isLt
     exact ⟨tightPathEdge r l (l - r), ⟨l - r, by omega, rfl⟩,
       mem_tightPathEdge_iff.mpr ⟨by omega, by omega⟩⟩
 
 /-- Every `r`-uniform tight path `tightPath r l` with `1 ≤ r ≤ l` is a tight `r`-tree. -/
 theorem tightPath_isTightTree {r l : ℕ} (hr : 1 ≤ r) (hrl : r ≤ l) :
     (tightPath r l).IsTightTree := by
-  refine ⟨l + 1 - r, fun i ↦ tightPathEdge r l i.1, by omega, ?_, fun i hi ↦ ?_⟩
+  refine ⟨l + 1 - r, fun i ↦ tightPathEdge r l i.val, by omega, ?_, fun i hi ↦ ?_⟩
   · ext f; simp only [mem_image, mem_univ, true_and, mem_tightPath_edges_iff]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, by omega, hi.symm⟩, fun ⟨k, hk, heq⟩ ↦ ⟨⟨k, by omega⟩, heq.symm⟩⟩
-  · refine ⟨⟨i.1 + r - 1, by omega⟩, ⟨i.1 - 1, by omega⟩, Fin.mk_lt_mk.mpr (by omega),
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, by omega, hi.symm⟩, fun ⟨k, hk, heq⟩ ↦ ⟨⟨k, by omega⟩, heq.symm⟩⟩
+  · refine ⟨⟨i.val + r - 1, by omega⟩, ⟨i.val - 1, by omega⟩, Fin.mk_lt_mk.mpr (by omega),
       mem_tightPathEdge_iff.mpr ⟨by dsimp; omega, by dsimp; omega⟩, fun h hhi hmem ↦ ?_, ?_⟩
-    · have hmem' := (mem_tightPathEdge_iff.mp hmem).2; have hlt : h.1 < i.1 := hhi
+    · have hmem' := (mem_tightPathEdge_iff.mp hmem).2; have hlt : h.val < i.val := hhi
       dsimp at hmem'; omega
     · intro x hx; rcases mem_erase.mp hx with ⟨hxne, hxi⟩
       have hx' := mem_tightPathEdge_iff.mp hxi
-      have hxval : x.1 ≠ i.1 + r - 1 := fun hEq ↦ hxne (Fin.ext hEq)
-      have hlt : x.1 < i.1 + r - 1 := lt_of_le_of_ne (by omega) hxval
+      have hxval : x.val ≠ i.val + r - 1 := fun hEq ↦ hxne (Fin.ext hEq)
+      have hlt : x.val < i.val + r - 1 := lt_of_le_of_ne (by omega) hxval
       exact mem_tightPathEdge_iff.mpr ⟨by dsimp; omega, by dsimp; omega⟩
 
 end TightPathInstances
@@ -387,16 +392,16 @@ private lemma exists_dist_equiv_of_isTree {V : Type*} [Fintype V]
     ∃ (ord : Fin (Fintype.card V) ≃ V),
       ord ⟨0, Fintype.card_pos_iff.mpr hG.connected.nonempty⟩ = root ∧
       (∀ {i j : Fin (Fintype.card V)}, i ≤ j → G.dist root (ord i) ≤ G.dist root (ord j)) ∧
-      (∀ i : Fin (Fintype.card V), 0 < i.1 →
+      (∀ i : Fin (Fintype.card V), 0 < i.val →
         ∃ p : Fin (Fintype.card V), p < i ∧ G.Adj (ord p) (ord i) ∧
           G.dist root (ord p) + 1 = G.dist root (ord i)) := by
   classical
   let n := Fintype.card V
   have hn : 0 < n := Fintype.card_pos_iff.mpr hG.connected.nonempty
   let ψ : V ≃ Fin n := Fintype.equivFin V
-  let key : V → ℕ := fun v ↦ G.dist root v * n + (ψ v).1
+  let key : V → ℕ := fun v ↦ G.dist root v * n + (ψ v).val
   have hkey_lt : ∀ v : V, key v < (G.dist root v + 1) * n := fun v ↦ by
-    dsimp [key]; rw [Nat.add_mul, one_mul]; exact Nat.add_lt_add_left (ψ v).2 _
+    dsimp [key]; rw [Nat.add_mul, one_mul]; exact Nat.add_lt_add_left (ψ v).isLt _
   have key_inj : Function.Injective key := by
     intro a b hEq
     have hdiv : G.dist root a = G.dist root b := by
@@ -407,7 +412,7 @@ private lemma exists_dist_equiv_of_isTree {V : Type*} [Fintype V]
       · have hle : (G.dist root b + 1) * n ≤ G.dist root a * n := Nat.mul_le_mul_right n hba
         have hb := hkey_lt b; have ha : G.dist root a * n ≤ key a := Nat.le_add_right _ _; omega
     exact ψ.injective (Fin.ext (by
-      have : G.dist root a * n + (ψ a).1 = G.dist root b * n + (ψ b).1 := hEq
+      have : G.dist root a * n + (ψ a).val = G.dist root b * n + (ψ b).val := hEq
       rw [hdiv] at this; omega))
   have hdist_le : ∀ {a b : V}, key a ≤ key b → G.dist root a ≤ G.dist root b := by
     intro a b hle; by_contra hgt
@@ -539,26 +544,26 @@ theorem IsTree.toUniformHypergraph_isTightTree [Fintype U] [DecidableEq U]
   let root : U := Classical.arbitrary U
   obtain ⟨ord, hord0, hmono, hparent_ex⟩ := exists_dist_equiv_of_isTree hG root
   let pFun : Fin n → Fin n := fun i ↦
-    if hi : 0 < i.1 then (hparent_ex i hi).choose else i
-  have hp_lt : ∀ i : Fin n, 0 < i.1 → pFun i < i := fun i hi ↦ by
+    if hi : 0 < i.val then (hparent_ex i hi).choose else i
+  have hp_lt : ∀ i : Fin n, 0 < i.val → pFun i < i := fun i hi ↦ by
     simp only [pFun, hi, ↓reduceDIte]; exact (hparent_ex i hi).choose_spec.1
-  have hp_adj : ∀ i : Fin n, 0 < i.1 → G.Adj (ord (pFun i)) (ord i) := fun i hi ↦ by
+  have hp_adj : ∀ i : Fin n, 0 < i.val → G.Adj (ord (pFun i)) (ord i) := fun i hi ↦ by
     simp only [pFun, hi, ↓reduceDIte]; exact (hparent_ex i hi).choose_spec.2.1
-  have hp_dist : ∀ i : Fin n, 0 < i.1 → G.dist root (ord (pFun i)) + 1 = G.dist root (ord i) :=
+  have hp_dist : ∀ i : Fin n, 0 < i.val → G.dist root (ord (pFun i)) + 1 = G.dist root (ord i) :=
     fun i hi ↦ by simp only [pFun, hi, ↓reduceDIte]; exact (hparent_ex i hi).choose_spec.2.2
   let t : ℕ := n - 1
   have ht_eq : t = n - 1 := rfl
   have ht : 1 ≤ t := by omega
-  let succN : Fin t → Fin n := fun k ↦ ⟨k.1 + 1, by have := k.2; omega⟩
+  let succN : Fin t → Fin n := fun k ↦ ⟨k.val + 1, by have := k.isLt; omega⟩
   have hsuccN_inj : Function.Injective succN := fun a b hEq ↦
     Fin.ext (by have := congrArg Fin.val hEq; dsimp [succN] at this; omega)
   let e : Fin t → Finset U := fun k ↦ {ord (pFun (succN k)), ord (succN k)}
   have hord1_dist : G.dist root (ord ⟨1, by omega⟩) = 1 := by
     have : Nontrivial U := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
     obtain ⟨v₁, hv₁⟩ := hG.connected.preconnected.exists_adj_of_nontrivial root
-    have hj₁_pos : 0 < (ord.symm v₁).1 := by
+    have hj₁_pos : 0 < (ord.symm v₁).val := by
       by_contra h0
-      have h0' : (ord.symm v₁).1 = 0 := by omega
+      have h0' : (ord.symm v₁).val = 0 := by omega
       have hEq0 : ord.symm v₁ = ⟨0, by omega⟩ := Fin.ext h0'
       exact hv₁.ne.symm (by rw [← ord.apply_symm_apply v₁, hEq0, hord0])
     have hdl : G.dist root (ord ⟨1, by omega⟩) ≤ 1 := by
@@ -572,8 +577,8 @@ theorem IsTree.toUniformHypergraph_isTightTree [Fintype U] [DecidableEq U]
     have hpos : 0 < G.dist root (ord ⟨1, by omega⟩) := hG.connected.pos_dist_of_ne hne1.symm
     omega
   have hp1_eq : pFun ⟨1, by omega⟩ = ⟨0, by omega⟩ := Fin.ext (by
-    have hlt1 : (pFun ⟨1, by omega⟩).1 < 1 := hp_lt ⟨1, by omega⟩ Nat.zero_lt_one
-    change (pFun ⟨1, by omega⟩).1 = 0
+    have hlt1 : (pFun ⟨1, by omega⟩).val < 1 := hp_lt ⟨1, by omega⟩ Nat.zero_lt_one
+    change (pFun ⟨1, by omega⟩).val = 0
     omega)
   refine ⟨t, e, ht, ?_, fun k hk ↦ ?_⟩
   · ext f; simp only [mem_image, mem_univ, true_and]
@@ -587,13 +592,13 @@ theorem IsTree.toUniformHypergraph_isTightTree [Fintype U] [DecidableEq U]
       have hpair : ∀ {u v : U}, G.Adj u v → G.dist root v = G.dist root u + 1 →
           ∃ k : Fin t, e k = {u, v} := fun {u v} huv hdist ↦ by
         have hv_ne : v ≠ root := fun h0 ↦ by rw [h0, dist_self] at hdist; omega
-        have hi_pos : 0 < (ord.symm v).1 := by
+        have hi_pos : 0 < (ord.symm v).val := by
           by_contra h0
-          have h0' : (ord.symm v).1 = 0 := by omega
+          have h0' : (ord.symm v).val = 0 := by omega
           have hEq0 : ord.symm v = ⟨0, by omega⟩ := Fin.ext h0'
           exact hv_ne (by rw [← ord.apply_symm_apply v, hEq0, hord0])
-        have hi_lt : (ord.symm v).1 < n := (ord.symm v).2
-        let k : Fin t := ⟨(ord.symm v).1 - 1, by omega⟩
+        have hi_lt : (ord.symm v).val < n := (ord.symm v).isLt
+        let k : Fin t := ⟨(ord.symm v).val - 1, by omega⟩
         have hk_succ : succN k = ord.symm v := Fin.ext (by dsimp [succN, k]; omega)
         have hadj_v : G.Adj (ord (pFun (ord.symm v))) v := by
           have h := hp_adj (succN k) (by dsimp [succN]; omega)
@@ -608,17 +613,17 @@ theorem IsTree.toUniformHypergraph_isTightTree [Fintype U] [DecidableEq U]
       · exact hpair hadj h2
   · have hp_lt_k : pFun (succN k) < succN k := hp_lt (succN k) (by dsimp [succN]; omega)
     obtain ⟨q, hqk, hq_mem⟩ : ∃ q : Fin t, q < k ∧ ord (pFun (succN k)) ∈ e q := by
-      by_cases hp0 : (pFun (succN k)).1 = 0
+      by_cases hp0 : (pFun (succN k)).val = 0
       · refine ⟨⟨0, ht⟩, Fin.mk_lt_mk.mpr hk, ?_⟩
         have h0_succ : succN ⟨0, ht⟩ = ⟨1, by omega⟩ := Fin.ext rfl
         have hp_eq0 : pFun (succN k) = ⟨0, by omega⟩ := Fin.ext hp0
         simp only [e]; rw [h0_succ, hp1_eq, hp_eq0]; exact mem_insert_self _ _
-      · have hsucc_val : (succN k).1 = k.1 + 1 := rfl
-        have hlt_v : (pFun (succN k)).1 < k.1 + 1 := hsucc_val ▸ hp_lt_k
-        have hk_lt : k.1 < t := k.2
-        let q : Fin t := ⟨(pFun (succN k)).1 - 1, by omega⟩
+      · have hsucc_val : (succN k).val = k.val + 1 := rfl
+        have hlt_v : (pFun (succN k)).val < k.val + 1 := hsucc_val ▸ hp_lt_k
+        have hk_lt : k.val < t := k.isLt
+        let q : Fin t := ⟨(pFun (succN k)).val - 1, by omega⟩
         have hq_succ : succN q = pFun (succN k) := Fin.ext (by
-          change (pFun (succN k)).1 - 1 + 1 = (pFun (succN k)).1; omega)
+          change (pFun (succN k)).val - 1 + 1 = (pFun (succN k)).val; omega)
         refine ⟨q, Fin.mk_lt_mk.mpr (by omega), ?_⟩
         simp only [e]; rw [hq_succ]; exact mem_insert_of_mem (mem_singleton_self _)
     refine ⟨ord (succN k), q, hqk, mem_insert_of_mem (mem_singleton_self _),
@@ -651,21 +656,21 @@ section GraphConverse
 `↥(T.edges.biUnion id)`, with `u` and `v` adjacent iff `{u.1, v.1} ∈ T.edges`. -/
 def toSimpleGraph {U : Type*} [DecidableEq U] (T : UniformHypergraph 2 U) :
     SimpleGraph ↥(T.edges.biUnion id) where
-  Adj u v := ({u.1, v.1} : Finset U) ∈ T.edges
+  Adj u v := ({u.val, v.val} : Finset U) ∈ T.edges
   symm := ⟨fun _ _ h ↦ by rwa [Finset.pair_comm]⟩
   loopless := ⟨fun u h ↦ by have hcard := T.edge_card _ h; simp at hcard⟩
 
 /-- Definitional unfolding of `T.toSimpleGraph`. -/
 lemma toSimpleGraph_def {U : Type*} [DecidableEq U] (T : UniformHypergraph 2 U) :
     T.toSimpleGraph =
-      ⟨fun u v ↦ ({u.1, v.1} : Finset U) ∈ T.edges,
+      ⟨fun u v ↦ ({u.val, v.val} : Finset U) ∈ T.edges,
         ⟨fun _ _ h ↦ by rwa [Finset.pair_comm]⟩,
         ⟨fun u h ↦ by have hcard := T.edge_card _ h; simp at hcard⟩⟩ := by rfl
 
 /-- Adjacency characterization of `T.toSimpleGraph`. -/
 @[simp, grind =] lemma toSimpleGraph_adj {U : Type*} [DecidableEq U]
     {T : UniformHypergraph 2 U} {u v : ↥(T.edges.biUnion id)} :
-    T.toSimpleGraph.Adj u v ↔ ({u.1, v.1} : Finset U) ∈ T.edges := Iff.rfl
+    T.toSimpleGraph.Adj u v ↔ ({u.val, v.val} : Finset U) ∈ T.edges := Iff.rfl
 
 private lemma ncard_toSimpleGraph_edgeSet {U : Type*} [DecidableEq U]
     (T : UniformHypergraph 2 U) : T.toSimpleGraph.edgeSet.ncard = #T.edges := by
@@ -676,7 +681,7 @@ private lemma ncard_toSimpleGraph_edgeSet {U : Type*} [DecidableEq U]
   · intro s hs; rw [SimpleGraph.mem_edgeFinset] at hs
     induction s using Sym2.ind with | _ u v =>
       rw [SimpleGraph.mem_edgeSet, toSimpleGraph_adj] at hs
-      have hmap : s(u, v).toFinset.map (Function.Embedding.subtype _) = {u.1, v.1} := by
+      have hmap : s(u, v).toFinset.map (Function.Embedding.subtype _) = {u.val, v.val} := by
         ext x; simp only [mem_map, Sym2.mem_toFinset, Sym2.mem_iff, Function.Embedding.coe_subtype,
           mem_insert, mem_singleton]
         refine ⟨by rintro ⟨w, rfl | rfl, rfl⟩ <;> simp, fun h ↦ h.elim (fun hx ↦ ⟨u, Or.inl rfl,
@@ -685,9 +690,9 @@ private lemma ncard_toSimpleGraph_edgeSet {U : Type*} [DecidableEq U]
   · intro s₁ hs₁ s₂ hs₂ hEq; rw [SimpleGraph.mem_edgeFinset] at hs₁ hs₂
     induction s₁ using Sym2.ind with | _ u₁ v₁ => induction s₂ using Sym2.ind with | _ u₂ v₂ =>
       rw [SimpleGraph.mem_edgeSet, toSimpleGraph_adj] at hs₁ hs₂
-      have hu₁ : u₁.1 ∈ s(u₂, v₂).toFinset.map (Function.Embedding.subtype _) :=
+      have hu₁ : u₁.val ∈ s(u₂, v₂).toFinset.map (Function.Embedding.subtype _) :=
         hEq ▸ mem_map.mpr ⟨u₁, by simp, rfl⟩
-      have hv₁ : v₁.1 ∈ s(u₂, v₂).toFinset.map (Function.Embedding.subtype _) :=
+      have hv₁ : v₁.val ∈ s(u₂, v₂).toFinset.map (Function.Embedding.subtype _) :=
         hEq ▸ mem_map.mpr ⟨v₁, by simp, rfl⟩
       simp only [mem_map, Sym2.mem_toFinset, Sym2.mem_iff, Function.Embedding.coe_subtype]
         at hu₁ hv₁
@@ -747,7 +752,7 @@ theorem IsTightTree.isTree_toSimpleGraph {U : Type*} [DecidableEq U]
       have hu_ep : u ∈ e p := hsub (hu_eq ▸ mem_singleton_self u)
       have hu_supp : u ∈ T.edges.biUnion id :=
         mem_biUnion.mpr ⟨e p, himg ▸ mem_image_of_mem e (mem_univ p), hu_ep⟩
-      have hreach_u := ih p.1 hpi p.2 u hu_ep hu_supp
+      have hreach_u := ih p.val hpi p.isLt u hu_ep hu_supp
       have he_eq : e ⟨k, hkt⟩ = {u, z} := by rw [← insert_erase hzi, hu_eq, Finset.pair_comm]
       rw [he_eq] at hv
       rcases mem_insert.mp hv with rfl | hvz
@@ -759,9 +764,9 @@ theorem IsTightTree.isTree_toSimpleGraph {U : Type*} [DecidableEq U]
         rwa [he_eq] at hmem
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
   refine ⟨root, fun w ↦ ?_⟩
-  rcases mem_biUnion.mp w.2 with ⟨f, hf, hwf⟩; rw [← himg] at hf
+  rcases mem_biUnion.mp w.property with ⟨f, hf, hwf⟩; rw [← himg] at hf
   rcases mem_image.mp hf with ⟨i, _, rfl⟩
-  exact hreach_edge i.1 i.2 w.1 hwf w.2
+  exact hreach_edge i.val i.isLt w.val hwf w.property
 
 end GraphConverse
 
@@ -778,7 +783,7 @@ private lemma parentGraph_adj_iff {t : ℕ} {p : Fin t → Fin t} {i j : Fin t} 
     (parentGraph p).Adj i j ↔ (i < j ∧ p j = i) ∨ (j < i ∧ p i = j) := Iff.rfl
 
 private lemma parentGraph_isTree {t : ℕ} (ht : 1 ≤ t) {p : Fin t → Fin t}
-    (hp : ∀ i : Fin t, 0 < i.1 → p i < i) : (parentGraph p).IsTree := by
+    (hp : ∀ i : Fin t, 0 < i.val → p i < i) : (parentGraph p).IsTree := by
   classical
   have hconn : (parentGraph p).Connected := by
     rw [SimpleGraph.connected_iff_exists_forall_reachable]
@@ -790,8 +795,8 @@ private lemma parentGraph_isTree {t : ℕ} (ht : 1 ≤ t) {p : Fin t → Fin t}
         · let j : Fin t := ⟨k, hkt⟩
           have hadj : (parentGraph p).Adj (p j) j :=
             parentGraph_adj_iff.mpr (Or.inl ⟨hp j hkpos, rfl⟩)
-          exact (ih (p j).1 (hp j hkpos) (p j).2).trans hadj.reachable
-    exact hrec i.1 i.2
+          exact (ih (p j).val (hp j hkpos) (p j).isLt).trans hadj.reachable
+    exact hrec i.val i.isLt
   have hedge : Nat.card (parentGraph p).edgeSet + 1 = Nat.card (Fin t) := by
     have : Fintype (parentGraph p).edgeSet := inferInstance
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← SimpleGraph.edgeFinset_card,
@@ -800,12 +805,12 @@ private lemma parentGraph_isTree {t : ℕ} (ht : 1 ≤ t) {p : Fin t → Fin t}
       symm
       refine Finset.card_bij (fun i _ ↦ s(p i, i)) ?_ ?_ ?_
       · intro i hi
-        have hi0 : 0 < i.1 := Nat.pos_of_ne_zero (fun h0 ↦ (mem_erase.mp hi).1 (Fin.ext h0))
+        have hi0 : 0 < i.val := Nat.pos_of_ne_zero (fun h0 ↦ (mem_erase.mp hi).1 (Fin.ext h0))
         rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, parentGraph_adj_iff]
         exact Or.inl ⟨hp i hi0, rfl⟩
       · intro i₁ hi₁ i₂ hi₂ hEq
-        have hi₁0 : 0 < i₁.1 := Nat.pos_of_ne_zero (fun h0 ↦ (mem_erase.mp hi₁).1 (Fin.ext h0))
-        have hi₂0 : 0 < i₂.1 := Nat.pos_of_ne_zero (fun h0 ↦ (mem_erase.mp hi₂).1 (Fin.ext h0))
+        have hi₁0 : 0 < i₁.val := Nat.pos_of_ne_zero (fun h0 ↦ (mem_erase.mp hi₁).1 (Fin.ext h0))
+        have hi₂0 : 0 < i₂.val := Nat.pos_of_ne_zero (fun h0 ↦ (mem_erase.mp hi₂).1 (Fin.ext h0))
         rcases Sym2.eq_iff.mp hEq with ⟨_, hii⟩ | ⟨hpi₁, hpi₂⟩
         · exact hii
         · have h1 := hp i₁ hi₁0; have h2 := hp i₂ hi₂0
@@ -854,21 +859,21 @@ private lemma isTightTree_of_connected_subtree {r t : ℕ} {U : Type*} [Decidabl
   let root : ↥(K : Set (Fin t)) := ⟨hKne.choose, hKne.choose_spec⟩
   obtain ⟨ord, hord0, hmono, hparent_ex⟩ := exists_dist_equiv_of_isTree hDK_tree root
   have hm : 1 ≤ Fintype.card ↥(K : Set (Fin t)) := Fintype.card_pos_iff.mpr hKconn.nonempty
-  refine ⟨Fintype.card ↥(K : Set (Fin t)), fun s ↦ g (ord s).1, hm, ?_, fun s hs ↦ ?_⟩
+  refine ⟨Fintype.card ↥(K : Set (Fin t)), fun s ↦ g (ord s).val, hm, ?_, fun s hs ↦ ?_⟩
   · ext e; simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨s, hs⟩ ↦ ⟨(ord s).1, (ord s).2, hs⟩,
+    exact ⟨fun ⟨s, hs⟩ ↦ ⟨(ord s).val, (ord s).property, hs⟩,
       fun ⟨k, hk, he⟩ ↦ ⟨ord.symm ⟨k, hk⟩, by rw [ord.apply_symm_apply]; exact he⟩⟩
   · let x := ord s
     obtain ⟨p, hps, hadj_yx, hdist_yx⟩ := hparent_ex s hs
     let y := ord p
-    have hinter_card : #(g x.1 ∩ g y.1) = r - 1 := by rw [inter_comm]; exact hadj_inter hadj_yx
-    have hsdiff_card : #(g x.1 \ g y.1) = 1 := by
-      have : g x.1 \ g y.1 = g x.1 \ (g x.1 ∩ g y.1) := by ext u; simp
-      rw [this, card_sdiff_of_subset inter_subset_left, hcard x.1, hinter_card]; omega
+    have hinter_card : #(g x.val ∩ g y.val) = r - 1 := by rw [inter_comm]; exact hadj_inter hadj_yx
+    have hsdiff_card : #(g x.val \ g y.val) = 1 := by
+      have : g x.val \ g y.val = g x.val \ (g x.val ∩ g y.val) := by ext u; simp
+      rw [this, card_sdiff_of_subset inter_subset_left, hcard x.val, hinter_card]; omega
     obtain ⟨z, hz_eq⟩ := Finset.card_eq_one.mp hsdiff_card
-    have hz_mem_sdiff : z ∈ g x.1 \ g y.1 := hz_eq ▸ mem_singleton_self z
-    have hzx : z ∈ g x.1 := (mem_sdiff.mp hz_mem_sdiff).1
-    have hzy : z ∉ g y.1 := (mem_sdiff.mp hz_mem_sdiff).2
+    have hz_mem_sdiff : z ∈ g x.val \ g y.val := hz_eq ▸ mem_singleton_self z
+    have hzx : z ∈ g x.val := (mem_sdiff.mp hz_mem_sdiff).1
+    have hzy : z ∉ g y.val := (mem_sdiff.mp hz_mem_sdiff).2
     refine ⟨z, p, hps, hzx, fun h hhs hzw ↦ ?_, ?_⟩
     · let w := ord h
       have hwx : w ≠ x := fun hEq ↦ (ne_of_lt hhs) (ord.injective hEq)
@@ -876,12 +881,12 @@ private lemma isTightTree_of_connected_subtree {r t : ℕ} {U : Type*} [Decidabl
         hwx (hmono hhs.le) hadj_yx hdist_yx
       let emb := SimpleGraph.Embedding.induce (G := D) (K : Set (Fin t))
       have hqD_path : (q_wx.map emb.toHom).IsPath := hq_wx_path.map emb.injective
-      have hy_suppD : y.1 ∈ (q_wx.map emb.toHom).support := by
+      have hy_suppD : y.val ∈ (q_wx.map emb.toHom).support := by
         rw [SimpleGraph.Walk.support_map]; exact List.mem_map.mpr ⟨y, hy_supp, rfl⟩
       exact hzy (mem_of_mem_support_path_of_occ_preconnected hD hocc hqD_path hzw hzx hy_suppD)
     · intro u hu; rcases mem_erase.mp hu with ⟨huz, hux⟩
       by_contra huy
-      have hu_mem : u ∈ g x.1 \ g y.1 := mem_sdiff.mpr ⟨hux, huy⟩
+      have hu_mem : u ∈ g x.val \ g y.val := mem_sdiff.mpr ⟨hux, huy⟩
       rw [hz_eq, mem_singleton] at hu_mem; exact huz hu_mem
 
 private lemma decomp_leaf {r t : ℕ} {U : Type*} [DecidableEq U]
@@ -1135,27 +1140,27 @@ theorem IsTightTree.decomp {r : ℕ} {U : Type*} [DecidableEq U]
   have h1t : 1 ≤ t := by omega
   have hg_card : ∀ i : Fin t, #(g i) = r := fun i ↦ T.edge_card _ (hord.mem_edges i)
   have hpz_ex : ∀ i : Fin t, ∃ zp : U × Fin t,
-      0 < i.1 → zp.2 < i ∧ zp.1 ∈ g i ∧ (∀ h : Fin t, h < i → zp.1 ∉ g h) ∧
+      0 < i.val → zp.2 < i ∧ zp.1 ∈ g i ∧ (∀ h : Fin t, h < i → zp.1 ∉ g h) ∧
         (g i).erase zp.1 ⊆ g zp.2 := fun i ↦ by
-    by_cases hi : 0 < i.1
+    by_cases hi : 0 < i.val
     · obtain ⟨z, p, hpi, hzi, hfresh, hsub⟩ := hord.2.2 i hi
       exact ⟨(z, p), fun _ ↦ ⟨hpi, hzi, hfresh, hsub⟩⟩
     · have hne : (g i).Nonempty := card_pos.mp (by rw [hg_card i]; omega)
       exact ⟨(hne.choose, i), fun h ↦ absurd h hi⟩
   let z : Fin t → U := fun i ↦ (hpz_ex i).choose.1
   let p : Fin t → Fin t := fun i ↦ (hpz_ex i).choose.2
-  have hp_lt : ∀ i : Fin t, 0 < i.1 → p i < i := fun i hi ↦ ((hpz_ex i).choose_spec hi).1
-  have hz_mem : ∀ i : Fin t, 0 < i.1 → z i ∈ g i := fun i hi ↦ ((hpz_ex i).choose_spec hi).2.1
-  have hz_fresh : ∀ i : Fin t, 0 < i.1 → ∀ h : Fin t, h < i → z i ∉ g h :=
+  have hp_lt : ∀ i : Fin t, 0 < i.val → p i < i := fun i hi ↦ ((hpz_ex i).choose_spec hi).1
+  have hz_mem : ∀ i : Fin t, 0 < i.val → z i ∈ g i := fun i hi ↦ ((hpz_ex i).choose_spec hi).2.1
+  have hz_fresh : ∀ i : Fin t, 0 < i.val → ∀ h : Fin t, h < i → z i ∉ g h :=
     fun i hi ↦ ((hpz_ex i).choose_spec hi).2.2.1
-  have hsub_parent : ∀ i : Fin t, 0 < i.1 → (g i).erase (z i) ⊆ g (p i) :=
+  have hsub_parent : ∀ i : Fin t, 0 < i.val → (g i).erase (z i) ⊆ g (p i) :=
     fun i hi ↦ ((hpz_ex i).choose_spec hi).2.2.2
   let D : SimpleGraph (Fin t) := parentGraph p
   have hD : D.IsTree := parentGraph_isTree h1t hp_lt
   have hadj_inter : ∀ {a b : Fin t}, D.Adj a b → #(g a ∩ g b) = r - 1 := fun {a b} hadj ↦ by
     have hstep : ∀ {u v : Fin t}, u < v → p v = u → #(g v ∩ g u) = r - 1 :=
       fun {u v} huv hpv ↦ by
-        have hv0 : 0 < v.1 := Nat.zero_lt_of_lt huv
+        have hv0 : 0 < v.val := Nat.zero_lt_of_lt huv
         have heq : g v ∩ g u = (g v).erase (z v) := by
           ext x; simp only [mem_inter, mem_erase]
           exact ⟨fun ⟨hxv, hxu⟩ ↦ ⟨fun hxz ↦ hz_fresh v hv0 u huv (hxz ▸ hxu), hxv⟩,
@@ -1177,13 +1182,13 @@ theorem IsTightTree.decomp {r : ℕ} {U : Type*} [DecidableEq U]
         rcases eq_or_lt_of_le hr₀_le with hEq | hlt
         · have hsub_eq : (⟨r₀, hr₀_mem⟩ : ↥{j : Fin t | v ∈ g j}) = ⟨j, hk_mem⟩ := Subtype.ext hEq
           rw [hsub_eq]
-        · have hj0 : 0 < j.1 := Nat.zero_lt_of_lt hlt
+        · have hj0 : 0 < j.val := Nat.zero_lt_of_lt hlt
           have hv_ne : v ≠ z j := fun hEq ↦ hz_fresh j hj0 r₀ hlt (hEq ▸ hr₀_mem)
           have hv_parent : v ∈ g (p j) := hsub_parent j hj0 (mem_erase.mpr ⟨hv_ne, hk_mem⟩)
           have hadj_pj : (D.induce {j : Fin t | v ∈ g j}).Adj ⟨p j, hv_parent⟩ ⟨j, hk_mem⟩ :=
             parentGraph_adj_iff.mpr (Or.inl ⟨hp_lt j hj0, rfl⟩)
-          exact (ih (p j).1 (hp_lt j hj0) (p j).2 hv_parent).trans hadj_pj.reachable
-    exact (hreach_r₀ a.1 a.2 ha).symm.trans (hreach_r₀ b.1 b.2 hb)
+          exact (ih (p j).val (hp_lt j hj0) (p j).isLt hv_parent).trans hadj_pj.reachable
+    exact (hreach_r₀ a.val a.isLt ha).symm.trans (hreach_r₀ b.val b.isLt hb)
   have he_im : e ∈ Finset.univ.image g := by rwa [hord.2.1]
   rcases mem_image.mp he_im with ⟨i₀, _, hi₀_eq⟩
   subst hi₀_eq
@@ -1314,7 +1319,7 @@ theorem tightPath_three_six_not_gluing_at_end :
       rcases hk23 with rfl | rfl <;> exact ⟨by omega, by omega⟩
     have h3_e : (3 : Fin 6) ∈ tightPathEdge 3 6 0 := hVI ▸ mem_inter.mpr ⟨h3_A, h3_B⟩
     have hlt := (mem_tightPathEdge_iff.mp h3_e).2
-    change (3 : Fin 6).1 < 0 + 3 at hlt
+    change (3 : Fin 6).val < 0 + 3 at hlt
     omega
   rcases mem_union.mp he₁_mem with h1 | h2
   · exact h3_in_e T₁ T₂ h2₂ hunion hinter hVinter h1

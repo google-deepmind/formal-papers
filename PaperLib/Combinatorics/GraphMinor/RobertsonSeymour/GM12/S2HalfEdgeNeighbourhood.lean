@@ -34,20 +34,20 @@ theorem exists_halfEdge_neighbourhood {S : Type*} [TopologicalSpace S] [T2Space 
   classical
   let H := halfEdges Γ γ v
   let J : H → Set S := fun i => spoke γ i.val '' Icc 0 (τ i)
-  let C : Set S → Set I := fun e => {t | ∀ x : H, x.1.1 = e →
-    (if x.1.2 then t.1 ≤ 1 - (τ x).1 / 2 else (τ x).1 / 2 ≤ t.1)}
+  let C : Set S → Set I := fun e => {t | ∀ x : H, x.val.1 = e →
+    (if x.val.2 then t.val ≤ 1 - (τ x).val / 2 else (τ x).val / 2 ≤ t.val)}
   have hCclosed : ∀ e, IsClosed (C e) := by
     intro e
-    have : C e = ⋂ x : H, {t : I | x.1.1 = e →
-        (if x.1.2 then t.1 ≤ 1 - (τ x).1 / 2 else (τ x).1 / 2 ≤ t.1)} := by
+    have : C e = ⋂ x : H, {t : I | x.val.1 = e →
+        (if x.val.2 then t.val ≤ 1 - (τ x).val / 2 else (τ x).val / 2 ≤ t.val)} := by
       ext t
       simp [C]
     rw [this]
     refine isClosed_iInter fun x => ?_
-    by_cases hx : x.1.1 = e
-    · cases hb : x.1.2
-      · simpa [hx, hb] using isClosed_le continuous_const continuous_subtype_val
-      · simpa [hx, hb] using isClosed_le continuous_subtype_val continuous_const
+    by_cases hx : x.val.1 = e
+    · cases hb : x.val.2
+      · simpa [hx, hb] using isClosed_le continuous_const continuous_subtypeVal
+      · simpa [hx, hb] using isClosed_le continuous_subtypeVal continuous_const
     · simp [hx]
   let K : Set S := (Γ.V \ {v}) ∪ ⋃ e ∈ Γ.E, γ e '' C e
   have hKclosed : IsClosed K := by
@@ -104,25 +104,25 @@ theorem exists_halfEdge_neighbourhood {S : Type*} [TopologicalSpace S] [T2Space 
         obtain ⟨y, hye, hcon⟩ := htC
         refine mem_iUnion.mpr ⟨y, ?_⟩
         subst hye
-        have hy0 := (τ y).2.2
-        cases hb : y.1.2
+        have hy0 := (τ y).property.2
+        cases hb : y.val.2
         · rw [hb] at hcon
           simp only [Bool.false_eq_true, ite_false, not_le] at hcon
-          have ht0 := t.2.1
-          refine ⟨⟨2 * t.1, by linarith, by linarith⟩, ⟨bot_le, ?_⟩, ?_⟩
-          · change 2 * t.1 ≤ (τ y).1
+          have ht0 := t.property.1
+          refine ⟨⟨2 * t.val, by linarith, by linarith⟩, ⟨bot_le, ?_⟩, ?_⟩
+          · change 2 * t.val ≤ (τ y).val
             linarith
-          · change γ y.1.1 (halfPar y.1.2 _) = _
+          · change γ y.val.1 (halfPar y.val.2 _) = _
             rw [hb]
             congr 1
             exact Subtype.ext (by simp [halfPar, halfT])
         · rw [hb] at hcon
           simp only [ite_true, not_le] at hcon
-          have ht1 := t.2.2
-          refine ⟨⟨2 * (1 - t.1), by linarith, by linarith⟩, ⟨bot_le, ?_⟩, ?_⟩
-          · change 2 * (1 - t.1) ≤ (τ y).1
+          have ht1 := t.property.2
+          refine ⟨⟨2 * (1 - t.val), by linarith, by linarith⟩, ⟨bot_le, ?_⟩, ?_⟩
+          · change 2 * (1 - t.val) ≤ (τ y).val
             linarith
-          · change γ y.1.1 (halfPar y.1.2 _) = _
+          · change γ y.val.1 (halfPar y.val.2 _) = _
             rw [hb]
             congr 1
             exact Subtype.ext (by simp [halfPar, halfT])

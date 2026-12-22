@@ -89,25 +89,25 @@ section Algebraic
 variable {G : Type*} [Group G]
 /-- The canonical comparison injection $N_G(H) / H \to G / H$ sending $n H \mapsto n H$. -/
 def toQuotient (H : Subgroup G) (q : NormalizerQuotient H) : G ⧸ H :=
-  Quotient.liftOn' q (fun n : normalizer (H : Set G) ↦ (n.1 : G ⧸ H)) fun _ _ h ↦
+  Quotient.liftOn' q (fun n : normalizer (H : Set G) ↦ (n.val : G ⧸ H)) fun _ _ h ↦
     Quotient.sound' (QuotientGroup.leftRel_apply.mpr
       (mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp h)))
 /-- Evaluation of `toQuotient H` on `QuotientGroup.mk n`. -/
 @[simp, grind =] lemma toQuotient_mk (H : Subgroup G) (n : normalizer (H : Set G)) :
-    toQuotient H (QuotientGroup.mk n) = (n.1 : G ⧸ H) := by rfl
+    toQuotient H (QuotientGroup.mk n) = (n.val : G ⧸ H) := by rfl
 /-- `toQuotient H` sends $1 \in N_G(H) / H$ to $1 H \in G / H$. -/
 @[simp, grind =] lemma toQuotient_one (H : Subgroup G) :
     toQuotient H 1 = ((1 : G) : G ⧸ H) := by rfl
 /-- `toQuotient H : NormalizerQuotient H → G ⧸ H` is injective. -/
 theorem injective_toQuotient (H : Subgroup G) : Injective (toQuotient H) := fun q₁ q₂ hq ↦
-  Quotient.inductionOn₂' q₁ q₂ (fun _ _ h ↦ Quotient.sound' (QuotientGroup.leftRel_apply.mpr
+  Quotient.inductionOn₂ q₁ q₂ (fun _ _ h ↦ Quotient.sound' (QuotientGroup.leftRel_apply.mpr
     (mem_subgroupOf.mpr (QuotientGroup.leftRel_apply.mp (Quotient.exact' h))))) hq
 /-- The range of `toQuotient H` in $G / H$ is the image of $N_G(H)$ under `QuotientGroup.mk`. -/
 lemma range_toQuotient (H : Subgroup G) :
     range (toQuotient H) =
       (QuotientGroup.mk : G → G ⧸ H) '' (normalizer (H : Set G) : Set G) := by
   ext x; refine ⟨?_, fun ⟨g, hg, hx⟩ ↦ ⟨QuotientGroup.mk ⟨g, hg⟩, hx⟩⟩
-  rintro ⟨q, rfl⟩; exact Quotient.inductionOn' q fun n ↦ ⟨n.1, n.2, rfl⟩
+  rintro ⟨q, rfl⟩; exact Quotient.inductionOn q fun n ↦ ⟨n.val, n.property, rfl⟩
 end Algebraic
 
 section Topological
@@ -115,12 +115,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 /-- Continuity of `toQuotient H : NormalizerQuotient H → G ⧸ H`. -/
 theorem continuous_toQuotient (H : Subgroup G) : Continuous (toQuotient H) := by
   rw [(QuotientGroup.isQuotientMap_mk (H.subgroupOf (normalizer (H : Set G)))).continuous_iff]
-  exact continuous_quotient_mk'.comp continuous_subtype_val
+  exact continuous_quotient_mk'.comp continuous_subtypeVal
 /-- If $H$ is closed in $G$, then $N_G(H) / H$ is $T_3$. -/
 theorem t3Space [IsTopologicalGroup G] {H : Subgroup G} (hH : IsClosed (H : Set G)) :
     T3Space (NormalizerQuotient H) := by
   have : IsClosed (H.subgroupOf (normalizer (H : Set G)) : Set (normalizer (H : Set G))) :=
-    hH.preimage continuous_subtype_val
+    hH.preimage continuous_subtypeVal
   infer_instance
 /-- If $H$ is closed in $G$, then $N_G(H) / H$ is Hausdorff. -/
 theorem t2Space [IsTopologicalGroup G] {H : Subgroup G} (hH : IsClosed (H : Set G)) :
@@ -163,13 +163,13 @@ theorem isOpenMap_toQuotient [IsTopologicalGroup G] {H : Subgroup G}
   intro U hU
   let π : normalizer (H : Set G) → NormalizerQuotient H := QuotientGroup.mk
   have h_sub : IsOpen (Subtype.val '' (π ⁻¹' U)) :=
-    hNH.isOpenMap_subtype_val _ (hU.preimage continuous_quotient_mk')
+    hNH.isOpenMap_subtypeVal _ (hU.preimage continuous_quotient_mk')
   have h_img : toQuotient H '' U =
       (QuotientGroup.mk : G → G ⧸ H) '' (Subtype.val '' (π ⁻¹' U)) := by
     ext x; simp only [mem_image, mem_preimage, π]
     refine ⟨?_, fun ⟨_, ⟨n, hnU, rfl⟩, hx⟩ ↦ ⟨QuotientGroup.mk n, hnU, hx⟩⟩
     rintro ⟨q, hqU, rfl⟩
-    exact Quotient.inductionOn' q (fun n hnU ↦ ⟨n.1, ⟨n, hnU, rfl⟩, rfl⟩) hqU
+    exact Quotient.inductionOn q (fun n hnU ↦ ⟨n.val, ⟨n, hnU, rfl⟩, rfl⟩) hqU
   rw [h_img]; exact QuotientGroup.isOpenMap_coe _ h_sub
 
 /-- When $N_G(H)$ is open in $G$, `toQuotient H` is an open embedding. -/
@@ -203,7 +203,7 @@ theorem locallyCompactSpace_iff [IsTopologicalGroup G] {H : Subgroup G}
     (hNH : IsOpen (normalizer (H : Set G) : Set G)) :
     LocallyCompactSpace (NormalizerQuotient H) ↔ LocallyCompactSpace (G ⧸ H) := by
   refine ⟨fun hLC ↦ ⟨fun x n hn ↦ ?_⟩, fun _ ↦ locallyCompactSpace_of_quotient hNH⟩
-  obtain ⟨g, rfl⟩ : ∃ g : G, (g : G ⧸ H) = x := Quotient.inductionOn' x fun g ↦ ⟨g, rfl⟩
+  obtain ⟨g, rfl⟩ : ∃ g : G, (g : G ⧸ H) = x := Quotient.inductionOn x fun g ↦ ⟨g, rfl⟩
   let Φ : NormalizerQuotient H → G ⧸ H := fun q ↦ g • toQuotient H q
   have hΦ_emb : IsOpenEmbedding Φ :=
     (Homeomorph.smul g).isOpenEmbedding.comp (isOpenEmbedding_toQuotient hNH)
@@ -228,13 +228,13 @@ noncomputable def continuousMulEquivMap {G : Type*} {G' : Type*}
       rw [(QuotientGroup.isQuotientMap_mk
         (H.subgroupOf (normalizer (H : Set G)))).continuous_iff]
       exact continuous_quotient_mk'.comp
-        ((e.continuous.comp continuous_subtype_val).subtype_mk _)
+        ((e.continuous.comp continuous_subtypeVal).subtype_mk _)
     continuous_invFun := by
       rw [(QuotientGroup.isQuotientMap_mk
         ((H.map ((e : G ≃* G') : G →* G')).subgroupOf
           (normalizer ((H.map ((e : G ≃* G') : G →* G')) : Set G')))).continuous_iff]
       exact continuous_quotient_mk'.comp
-        ((e.symm.continuous.comp continuous_subtype_val).subtype_mk _) }
+        ((e.symm.continuous.comp continuous_subtypeVal).subtype_mk _) }
 
 /-- On normalizer representatives, `continuousMulEquivMap` applies `normalizerEquivMap`. -/
 @[simp, grind =] lemma continuousMulEquivMap_mk {G : Type*} {G' : Type*}
@@ -346,7 +346,7 @@ theorem isKwiatkowskaSoleckiSubgroup_of_isOpen [IsTopologicalGroup G] {H : Subgr
       (mem_of_superset (hH.mem_nhds H.one_mem) H.le_normalizer)
   locallyCompact_normalizerQuotient := by
     have : DiscreteTopology (PaperLib.Subgroup.NormalizerQuotient H) :=
-      QuotientGroup.discreteTopology (hH.preimage continuous_subtype_val)
+      QuotientGroup.discreteTopology (hH.preimage continuous_subtypeVal)
     exact ⟨fun x _ hn ↦ ⟨{x}, (isOpen_discrete {x}).mem_nhds rfl,
       singleton_subset_iff.mpr (mem_of_mem_nhds hn), isCompact_singleton⟩⟩
 
@@ -609,30 +609,31 @@ section PseudoMetricDense
 variable {M : Type*} [PseudoMetricSpace M]
 /-- If $D \subseteq M$ is dense, restriction `PointwiseIsometryGroup M → (D → M)` is inducing. -/
 theorem isInducing_restrict_of_dense {D : Set M} (hD : Dense D) :
-    IsInducing (fun (g : PointwiseIsometryGroup M) (d : D) ↦ g d.1) := by
+    IsInducing (fun (g : PointwiseIsometryGroup M) (d : D) ↦ g d.val) := by
   rw [isInducing_iff_nhds]; intro g₀
-  refine le_antisymm ((continuous_pi fun d : D ↦ continuous_eval d.1).tendsto g₀).le_comap ?_
+  refine le_antisymm ((continuous_pi fun d : D ↦ continuous_eval d.val).tendsto g₀).le_comap ?_
   intro U hU; rw [nhds_induced, mem_comap] at hU; rcases hU with ⟨V, hV_nhds, hVU⟩
   rw [nhds_pi, Filter.mem_pi] at hV_nhds; rcases hV_nhds with ⟨I, hI_fin, t, ht, hItV⟩
   choose r hr_pos hr_sub using fun x ↦ metric_mem_nhds_iff.mp (ht x)
-  have h_dense : ∀ x : M, ∃ d : D, dist x d.1 < r x / 3 := fun x ↦ by
+  have h_dense : ∀ x : M, ∃ d : D, dist x d.val < r x / 3 := fun x ↦ by
     rcases dense_iff.mp hD x (r x / 3) (by linarith [hr_pos x]) with ⟨y, hy_ball, hyD⟩
     exact ⟨⟨y, hyD⟩, by simpa [mem_ball, dist_comm] using hy_ball⟩
   choose d hd using h_dense
   let W : Set (D → M) :=
-    ⋂ x ∈ hI_fin.toFinset, { f : D → M | f (d x) ∈ ball (g₀ (d x).1) (r x / 3) }
-  have hW_nhds : W ∈ 𝓝 (fun z : D ↦ g₀ z.1) :=
+    ⋂ x ∈ hI_fin.toFinset, { f : D → M | f (d x) ∈ ball (g₀ (d x).val) (r x / 3) }
+  have hW_nhds : W ∈ 𝓝 (fun z : D ↦ g₀ z.val) :=
     (isOpen_biInter_finset fun x _ ↦ isOpen_ball.preimage (continuous_apply (d x))).mem_nhds
       (mem_iInter₂.mpr fun x _ ↦ mem_ball_self (by linarith [hr_pos x]))
   refine mem_comap.mpr ⟨W, hW_nhds, fun g hg ↦ hVU (hItV fun x hx ↦ hr_sub x ?_)⟩
-  have hg_d : dist (g (d x).1) (g₀ (d x).1) < r x / 3 :=
+  have hg_d : dist (g (d x).val) (g₀ (d x).val) < r x / 3 :=
     mem_ball.mp (mem_iInter₂.mp hg x (hI_fin.mem_toFinset.mpr hx))
   rw [mem_ball]
   calc dist (g x) (g₀ x)
-    _ ≤ dist (g x) (g (d x).1) + (dist (g (d x).1) (g₀ (d x).1) + dist (g₀ (d x).1) (g₀ x)) :=
+    _ ≤ dist (g x) (g (d x).val) + (dist (g (d x).val) (g₀ (d x).val) +
+      dist (g₀ (d x).val) (g₀ x)) :=
       (dist_triangle _ _ _).trans (add_le_add_right (dist_triangle _ _ _) _)
-    _ = dist x (d x).1 + (dist (g (d x).1) (g₀ (d x).1) + dist x (d x).1) := by
-      rw [g.dist_eq, g₀.dist_eq, dist_comm (d x).1 x]
+    _ = dist x (d x).val + (dist (g (d x).val) (g₀ (d x).val) + dist x (d x).val) := by
+      rw [g.dist_eq, g₀.dist_eq, dist_comm (d x).val x]
     _ < r x / 3 + (r x / 3 + r x / 3) := add_lt_add (hd x) (add_lt_add hg_d (hd x))
     _ = r x := by ring
 
@@ -645,20 +646,20 @@ instance instSecondCountableTopology [SeparableSpace M] :
   exact (isInducing_restrict_of_dense hD_dense).secondCountableTopology
 /-- For $D \subseteq M$, `restrictPair D` sends $g \mapsto (g|_D, g^{-1}|_D)$. -/
 def restrictPair (D : Set M) (g : PointwiseIsometryGroup M) : (D → M) × (D → M) :=
-  (fun d ↦ g d.1, fun d ↦ g⁻¹ d.1)
+  (fun d ↦ g d.val, fun d ↦ g⁻¹ d.val)
 /-- Unfolding `restrictPair D g` into its two coordinate restrictions. -/
 lemma restrictPair_eq (D : Set M) (g : PointwiseIsometryGroup M) :
-    restrictPair D g = (fun d ↦ g d.1, fun d ↦ g⁻¹ d.1) := by rfl
+    restrictPair D g = (fun d ↦ g d.val, fun d ↦ g⁻¹ d.val) := by rfl
 /-- First coordinate of `restrictPair D g` evaluated at $d \in D$. -/
 @[simp, grind =] lemma restrictPair_fst (D : Set M) (g : PointwiseIsometryGroup M) (d : D) :
-    (restrictPair D g).1 d = g d.1 := by rfl
+    (restrictPair D g).1 d = g d.val := by rfl
 /-- Second coordinate of `restrictPair D g` evaluated at $d \in D$. -/
 @[simp, grind =] lemma restrictPair_snd (D : Set M) (g : PointwiseIsometryGroup M) (d : D) :
-    (restrictPair D g).2 d = g⁻¹ d.1 := by rfl
+    (restrictPair D g).2 d = g⁻¹ d.val := by rfl
 /-- Continuity of `restrictPair D`. -/
 theorem continuous_restrictPair (D : Set M) : Continuous (restrictPair D) :=
-  (continuous_pi fun d : D ↦ continuous_eval d.1).prodMk
-    ((continuous_pi fun d : D ↦ continuous_eval d.1).comp continuous_inv)
+  (continuous_pi fun d : D ↦ continuous_eval d.val).prodMk
+    ((continuous_pi fun d : D ↦ continuous_eval d.val).comp continuous_inv)
 /-- If $D \subseteq M$ is dense in $M$, then `restrictPair D` is topologically inducing. -/
 theorem isInducing_restrictPair_of_dense {D : Set M} (hD : Dense D) :
     IsInducing (restrictPair D) :=
@@ -687,14 +688,15 @@ instance instT2Space : T2Space (PointwiseIsometryGroup M) := isEmbedding_coeFn.t
 /-- If $D \subseteq M$ is dense in a metric space $M$, then `restrictPair D` is injective. -/
 theorem injective_restrictPair_of_dense {D : Set M} (hD : Dense D) :
     Injective (restrictPair D) := fun g₁ g₂ h ↦
-  DFunLike.coe_injective (hD.denseRange_val.equalizer g₁.isometry.continuous g₂.isometry.continuous
+  DFunLike.coe_injective
+    (hD.denseRange_subtypeVal.equalizer g₁.isometry.continuous g₂.isometry.continuous
     (funext fun d ↦ congrFun (congrArg Prod.fst h) d))
 
 private theorem isometry_extend_of_dense [CompleteSpace M] {D : Set M}
     (hD : Dense D) {f : D → M} (hf : Isometry f) : Isometry (hD.extend f) := by
   have h_cont : Continuous (hD.extend f) :=
     (hD.uniformContinuous_extend hf.uniformContinuous).continuous
-  refine Isometry.of_dist_eq (hD.denseRange_val.induction_on₂
+  refine Isometry.of_dist_eq (hD.denseRange_subtypeVal.induction_on₂
     (isClosed_eq ((h_cont.comp continuous_fst).dist (h_cont.comp continuous_snd))
       continuous_dist) fun d₁ d₂ ↦ ?_)
   rw [hD.extend_of_ind hf.uniformContinuous d₁, hD.extend_of_ind hf.uniformContinuous d₂,
@@ -712,15 +714,15 @@ private theorem isometry_of_mem_closure_restrictPair {D : Set M}
 
 private theorem extend_snd_apply_fst_of_mem_closure [CompleteSpace M] {D : Set M} (hD : Dense D)
     {p : (D → M) × (D → M)} (hp : p ∈ closure (range (restrictPair D))) (d : D) :
-    hD.extend p.2 (p.1 d) = d.1 := by
+    hD.extend p.2 (p.1 d) = d.val := by
   have hh : Isometry p.2 := isometry_of_mem_closure_restrictPair continuous_snd
-    (fun g ↦ Isometry.of_dist_eq fun d₁ d₂ ↦ g⁻¹.dist_eq d₁.1 d₂.1) hp
+    (fun g ↦ Isometry.of_dist_eq fun d₁ d₂ ↦ g⁻¹.dist_eq d₁.val d₂.val) hp
   have hH : Isometry (hD.extend p.2) := isometry_extend_of_dense hD hh
   refine dist_le_zero.mp (le_of_forall_pos_le_add fun ε hε ↦ ?_)
   rw [zero_add]; have hε4 : 0 < ε / 4 := by linarith
   rcases dense_iff.mp hD (p.1 d) (ε / 4) hε4 with ⟨y, hy_ball, hyD⟩
   let d' : D := ⟨y, hyD⟩
-  have hd' : dist (p.1 d) d'.1 < ε / 4 := by simpa [d', mem_ball, dist_comm] using hy_ball
+  have hd' : dist (p.1 d) d'.val < ε / 4 := by simpa [d', mem_ball, dist_comm] using hy_ball
   let U : Set ((D → M) × (D → M)) :=
     {q | dist (q.1 d) (p.1 d) < ε / 4 ∧ dist (q.2 d') (p.2 d') < ε / 4}
   have hU_open : IsOpen U :=
@@ -731,20 +733,21 @@ private theorem extend_snd_apply_fst_of_mem_closure [CompleteSpace M] {D : Set M
     ⟨_, ⟨hgU, ⟨g, rfl⟩⟩⟩
   have h1 : dist (hD.extend p.2 (p.1 d)) (p.2 d') < ε / 4 := by
     rw [← hD.extend_of_ind hh.uniformContinuous d', hH.dist_eq]; exact hd'
-  have h3 : dist (g⁻¹ d'.1) d.1 < ε / 4 + ε / 4 := by
-    rw [← inv_apply_self g d.1, g⁻¹.dist_eq, dist_comm]
-    exact (dist_triangle (g d.1) (p.1 d) d'.1).trans_lt (add_lt_add hgU.1 hd')
-  calc dist (hD.extend p.2 (p.1 d)) d.1
+  have h3 : dist (g⁻¹ d'.val) d.val < ε / 4 + ε / 4 := by
+    rw [← inv_apply_self g d.val, g⁻¹.dist_eq, dist_comm]
+    exact (dist_triangle (g d.val) (p.1 d) d'.val).trans_lt (add_lt_add hgU.1 hd')
+  calc dist (hD.extend p.2 (p.1 d)) d.val
     _ ≤ dist (hD.extend p.2 (p.1 d)) (p.2 d') +
-          (dist (p.2 d') (g⁻¹ d'.1) + dist (g⁻¹ d'.1) d.1) :=
-      (dist_triangle _ (p.2 d') d.1).trans (add_le_add le_rfl (dist_triangle _ (g⁻¹ d'.1) d.1))
+          (dist (p.2 d') (g⁻¹ d'.val) + dist (g⁻¹ d'.val) d.val) :=
+      (dist_triangle _ (p.2 d') d.val).trans (add_le_add le_rfl (dist_triangle _
+        (g⁻¹ d'.val) d.val))
     _ ≤ ε / 4 + (ε / 4 + (ε / 4 + ε / 4)) :=
       add_le_add h1.le (add_le_add (by rw [dist_comm]; exact hgU.2.le) h3.le)
     _ = ε := by ring
 
 private theorem extend_fst_apply_snd_of_mem_closure [CompleteSpace M] {D : Set M} (hD : Dense D)
     {p : (D → M) × (D → M)} (hp : p ∈ closure (range (restrictPair D))) (d : D) :
-    hD.extend p.1 (p.2 d) = d.1 := by
+    hD.extend p.1 (p.2 d) = d.val := by
   have h_range : Prod.swap '' range (restrictPair D) = range (restrictPair D) := by
     ext q; simp only [mem_image, mem_range]
     exact ⟨fun ⟨_, ⟨g, rfl⟩, hq⟩ ↦ ⟨g⁻¹, by subst hq; ext <;> simp⟩,
@@ -760,18 +763,18 @@ theorem isClosed_range_restrictPair_of_dense [CompleteSpace M] {D : Set M} (hD :
     IsClosed (range (restrictPair D)) := by
   rw [← closure_subset_iff_isClosed]; intro p hp
   have hf : Isometry p.1 := isometry_of_mem_closure_restrictPair continuous_fst
-    (fun g ↦ Isometry.of_dist_eq fun d₁ d₂ ↦ g.dist_eq d₁.1 d₂.1) hp
+    (fun g ↦ Isometry.of_dist_eq fun d₁ d₂ ↦ g.dist_eq d₁.val d₂.val) hp
   have hh : Isometry p.2 := isometry_of_mem_closure_restrictPair continuous_snd
-    (fun g ↦ Isometry.of_dist_eq fun d₁ d₂ ↦ g⁻¹.dist_eq d₁.1 d₂.1) hp
+    (fun g ↦ Isometry.of_dist_eq fun d₁ d₂ ↦ g⁻¹.dist_eq d₁.val d₂.val) hp
   have hF : Isometry (hD.extend p.1) := isometry_extend_of_dense hD hf
   have hH : Isometry (hD.extend p.2) := isometry_extend_of_dense hD hh
   have h_left : (hD.extend p.2) ∘ (hD.extend p.1) = id :=
-    hD.denseRange_val.equalizer (hH.continuous.comp hF.continuous) continuous_id <|
+    hD.denseRange_subtypeVal.equalizer (hH.continuous.comp hF.continuous) continuous_id <|
       funext fun d ↦ by
         simp only [Function.comp_apply, id_eq, hD.extend_of_ind hf.uniformContinuous d]
         exact extend_snd_apply_fst_of_mem_closure hD hp d
   have h_right : (hD.extend p.1) ∘ (hD.extend p.2) = id :=
-    hD.denseRange_val.equalizer (hF.continuous.comp hH.continuous) continuous_id <|
+    hD.denseRange_subtypeVal.equalizer (hF.continuous.comp hH.continuous) continuous_id <|
       funext fun d ↦ by
         simp only [Function.comp_apply, id_eq, hD.extend_of_ind hh.uniformContinuous d]
         exact extend_fst_apply_snd_of_mem_closure hD hp d
@@ -925,17 +928,17 @@ theorem isCompact_dist_apply_le [ProperSpace M] (x₀ : M) (r : ℝ) :
   have hK_closed : IsClosed K :=
     isClosed_le ((continuous_eval x₀).dist continuous_const) continuous_const
   let e := isClosedEmbedding_restrictPair_of_dense (M := M) (D := univ) dense_univ
-  let B : ↥(univ : Set M) → Set M := fun d ↦ closedBall x₀ (dist d.1 x₀ + r)
+  let B : ↥(univ : Set M) → Set M := fun d ↦ closedBall x₀ (dist d.val x₀ + r)
   have hP_comp : IsCompact ((pi univ B) ×ˢ (pi univ B)) :=
-    (isCompact_univ_pi fun d : ↥(univ : Set M) ↦ isCompact_closedBall x₀ (dist d.1 x₀ + r)).prod
-      (isCompact_univ_pi fun d : ↥(univ : Set M) ↦ isCompact_closedBall x₀ (dist d.1 x₀ + r))
+    (isCompact_univ_pi fun d : ↥(univ : Set M) ↦ isCompact_closedBall x₀ (dist d.val x₀ + r)).prod
+      (isCompact_univ_pi fun d : ↥(univ : Set M) ↦ isCompact_closedBall x₀ (dist d.val x₀ + r))
   have h_bound : ∀ h : PointwiseIsometryGroup M, dist (h x₀) x₀ ≤ r →
-      ∀ d : ↥(univ : Set M), h d.1 ∈ B d := fun h hh d ↦ by
+      ∀ d : ↥(univ : Set M), h d.val ∈ B d := fun h hh d ↦ by
     rw [mem_closedBall]
-    calc dist (h d.1) x₀
-      _ ≤ dist (h d.1) (h x₀) + dist (h x₀) x₀ := dist_triangle _ _ _
-      _ = dist d.1 x₀ + dist (h x₀) x₀ := by rw [h.dist_eq]
-      _ ≤ dist d.1 x₀ + r := add_le_add le_rfl hh
+    calc dist (h d.val) x₀
+      _ ≤ dist (h d.val) (h x₀) + dist (h x₀) x₀ := dist_triangle _ _ _
+      _ = dist d.val x₀ + dist (h x₀) x₀ := by rw [h.dist_eq]
+      _ ≤ dist d.val x₀ + r := add_le_add le_rfl hh
   have h_sub : restrictPair (univ : Set M) '' K ⊆ (pi univ B) ×ˢ (pi univ B) := by
     rintro _ ⟨g, hgK, rfl⟩
     have hg_inv : dist (g⁻¹ x₀) x₀ ≤ r := by

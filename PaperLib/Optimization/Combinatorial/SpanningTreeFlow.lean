@@ -73,6 +73,11 @@ formulations for spanning trees on finite simple graphs `G : SimpleGraph V` (`s 
   `SimpleGraph.exists_isSpanningTreeFlowFeasible_opt_fin_three`,
   `SimpleGraph.exists_isSpanningTreeFlowFeasible_not_isTree_fin_three`,
   `SimpleGraph.exists_isSpanningTreeLpFeasible_fractional_fin_three`.
+
+## References
+
+* Roberto Montemanni, Derek H. Smith, *On Solving the Minimum Spanning Tree Problem with
+  Conflicting Edge Pairs*, arXiv:2504.14503 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -579,27 +584,29 @@ private lemma sum_children_card_sector_add_one [Finite V] {H : SimpleGraph V} (h
   let S : Finset V := (Set.toFinite (hH.sector s u)).toFinset
   let C : Finset V := (Set.toFinite (hH.children s u)).toFinset
   have h1 : ∑ c ∈ C, (Set.toFinite (hH.sector s c)).toFinset.card =
-      ∑ c : hH.children s u, Fintype.card (hH.sector s c.1) := by
+      ∑ c : hH.children s u, Fintype.card (hH.sector s c.val) := by
     have heq : (∑ c ∈ C, (Set.toFinite (hH.sector s c)).toFinset.card) =
-        ∑ c ∈ C.attach, (Set.toFinite (hH.sector s c.1)).toFinset.card :=
+        ∑ c ∈ C.attach, (Set.toFinite (hH.sector s c.val)).toFinset.card :=
       (Finset.sum_attach C (fun c ↦ (Set.toFinite (hH.sector s c)).toFinset.card)).symm
     rw [heq]
     refine Fintype.sum_equiv
-      { toFun := fun c ↦ ⟨c.1, (Set.Finite.mem_toFinset _).mp c.2⟩
-        invFun := fun c ↦ ⟨c.1, (Set.Finite.mem_toFinset _).mpr c.2⟩
+      { toFun := fun c ↦ ⟨c.val, (Set.Finite.mem_toFinset _).mp c.property⟩
+        invFun := fun c ↦ ⟨c.val, (Set.Finite.mem_toFinset _).mpr c.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl } _ _ fun c ↦ ?_
     simp
-  have h2 : ∑ c : hH.children s u, Fintype.card (hH.sector s c.1) =
+  have h2 : ∑ c : hH.children s u, Fintype.card (hH.sector s c.val) =
       Fintype.card {v : V // v ∈ hH.sector s u ∧ v ≠ u} := by
     rw [← Fintype.card_sigma]
     exact Fintype.card_congr (hH.sigmaChildrenSectorEquiv s u)
   have h3 : Fintype.card {v : V // v ∈ hH.sector s u ∧ v ≠ u} = (S.erase u).card := by
     rw [← Fintype.card_coe]
     refine Fintype.card_congr
-      { toFun := fun v ↦ ⟨v.1, Finset.mem_erase.mpr ⟨v.2.2, (Set.Finite.mem_toFinset _).mpr v.2.1⟩⟩
-        invFun := fun v ↦ ⟨v.1, (Set.Finite.mem_toFinset _).mp (Finset.mem_of_mem_erase v.2),
-          (Finset.mem_erase.mp v.2).1⟩
+      { toFun := fun v ↦ ⟨v.val, Finset.mem_erase.mpr ⟨v.property.2,
+          (Set.Finite.mem_toFinset _).mpr v.property.1⟩⟩
+        invFun := fun v ↦ ⟨v.val, (Set.Finite.mem_toFinset _).mp
+            (Finset.mem_of_mem_erase v.property),
+          (Finset.mem_erase.mp v.property).1⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl }
   have huS : u ∈ S := (Set.Finite.mem_toFinset _).mpr (hH.self_mem_sector s u)

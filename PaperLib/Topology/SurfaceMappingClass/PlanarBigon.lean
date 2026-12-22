@@ -195,11 +195,11 @@ private noncomputable def semicircleHomeo (sgn : ℝ) (hsgn : sgn = 1 ∨ sgn = 
       rw [Complex.exp_ofReal_mul_I_im]
       have hsin : 0 ≤ Real.sin (Real.pi * (1 - (s : ℝ))) :=
         Real.sin_nonneg_of_nonneg_of_le_pi
-          (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s.2.2))
-          (mul_le_of_le_one_right Real.pi_pos.le (by linarith [s.2.1]))
+          (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s.property.2))
+          (mul_le_of_le_one_right Real.pi_pos.le (by linarith [s.property.1]))
       rcases hsgn with rfl | rfl <;> simp [hsin]⟩
   invFun z :=
-    ⟨1 - Real.arccos (z.1 : ℂ).re / Real.pi,
+    ⟨1 - Real.arccos (z.val : ℂ).re / Real.pi,
       sub_nonneg.mpr ((div_le_one Real.pi_pos).mpr (Real.arccos_le_pi _)),
       sub_le_self 1 (div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le)⟩
   left_inv s := Subtype.ext <| by
@@ -208,39 +208,40 @@ private noncomputable def semicircleHomeo (sgn : ℝ) (hsgn : sgn = 1 ∨ sgn = 
     rw [Complex.exp_ofReal_mul_I_re]
     have hcos : Real.cos (sgn * (Real.pi * (1 - (s : ℝ)))) =
         Real.cos (Real.pi * (1 - (s : ℝ))) := by rcases hsgn with rfl | rfl <;> simp
-    rw [hcos, Real.arccos_cos (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s.2.2))
-      (mul_le_of_le_one_right Real.pi_pos.le (by linarith [s.2.1])),
+    rw [hcos, Real.arccos_cos (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s.property.2))
+      (mul_le_of_le_one_right Real.pi_pos.le (by linarith [s.property.1])),
       mul_div_cancel_left₀ _ Real.pi_ne_zero]; ring
   right_inv z := Subtype.ext <| Subtype.ext <| by
-    have hreI : (z.1 : ℂ).re ∈ Icc (-1 : ℝ) 1 :=
-      abs_le.mp ((Complex.abs_re_le_norm z.1).trans (mem_sphere_zero_iff_norm.mp z.1.2).le)
-    have hsq : (z.1 : ℂ).re ^ 2 + (z.1 : ℂ).im ^ 2 = 1 := by
-      have h1 : Complex.normSq (z.1 : ℂ) = 1 := by
-        rw [Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.1.2, one_pow]
+    have hreI : (z.val : ℂ).re ∈ Icc (-1 : ℝ) 1 :=
+      abs_le.mp ((Complex.abs_re_le_norm z.val).trans
+          (mem_sphere_zero_iff_norm.mp z.val.property).le)
+    have hsq : (z.val : ℂ).re ^ 2 + (z.val : ℂ).im ^ 2 = 1 := by
+      have h1 : Complex.normSq (z.val : ℂ) = 1 := by
+        rw [Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.val.property, one_pow]
       rw [Complex.normSq_apply] at h1; nlinarith
     refine Complex.ext ?_ ?_
-    · change (Complex.exp ((sgn * (Real.pi * (1 - (1 - Real.arccos (z.1 : ℂ).re / Real.pi))) : ℝ)
-        * Complex.I)).re = (z.1 : ℂ).re
+    · change (Complex.exp ((sgn * (Real.pi * (1 - (1 - Real.arccos (z.val : ℂ).re / Real.pi))) : ℝ)
+        * Complex.I)).re = (z.val : ℂ).re
       rw [sub_sub_cancel, mul_div_cancel₀ _ Real.pi_ne_zero, Complex.exp_ofReal_mul_I_re]
       rcases hsgn with rfl | rfl <;> simp [Real.cos_arccos hreI.1 hreI.2]
-    · change (Complex.exp ((sgn * (Real.pi * (1 - (1 - Real.arccos (z.1 : ℂ).re / Real.pi))) : ℝ)
-        * Complex.I)).im = (z.1 : ℂ).im
+    · change (Complex.exp ((sgn * (Real.pi * (1 - (1 - Real.arccos (z.val : ℂ).re / Real.pi))) : ℝ)
+        * Complex.I)).im = (z.val : ℂ).im
       rw [sub_sub_cancel, mul_div_cancel₀ _ Real.pi_ne_zero, Complex.exp_ofReal_mul_I_im]
-      have hz2 : 0 ≤ sgn * (z.1 : ℂ).im := z.2
+      have hz2 : 0 ≤ sgn * (z.val : ℂ).im := z.property
       rcases hsgn with rfl | rfl
       · simp only [one_mul, Real.sin_arccos,
-          show 1 - (z.1 : ℂ).re ^ 2 = (z.1 : ℂ).im ^ 2 by linarith]
+          show 1 - (z.val : ℂ).re ^ 2 = (z.val : ℂ).im ^ 2 by linarith]
         exact Real.sqrt_sq (by linarith)
       · simp only [neg_one_mul, Real.sin_neg, Real.sin_arccos,
-          show 1 - (z.1 : ℂ).re ^ 2 = (-(z.1 : ℂ).im) ^ 2 by nlinarith]
+          show 1 - (z.val : ℂ).re ^ 2 = (-(z.val : ℂ).im) ^ 2 by nlinarith]
         rw [Real.sqrt_sq (by linarith), neg_neg]
   continuous_toFun := Continuous.subtype_mk (Continuous.subtype_mk
     (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
       (continuous_const.mul (continuous_const.mul
-        (continuous_const.sub continuous_subtype_val)))).mul continuous_const)) _) _
+        (continuous_const.sub continuous_subtypeVal)))).mul continuous_const)) _) _
   continuous_invFun := Continuous.subtype_mk (continuous_const.sub
     ((Real.continuous_arccos.comp (Complex.continuous_re.comp
-      (continuous_subtype_val.comp continuous_subtype_val))).div_const _)) _
+      (continuous_subtypeVal.comp continuous_subtypeVal))).div_const _)) _
 
 /-- **Two-path planar Schoenflies theorem.** Given two simple paths `β, γ : Path p₁ p₂` in `ℂ`
 whose ranges meet only at `{p₁, p₂}`, `range β ∪ range γ` is a Jordan curve and there exists a
@@ -260,9 +261,9 @@ theorem exists_homeomorph_complex_filledHull_of_two_paths {p₁ p₂ : ℂ}
   let U_S : Set (sphere (0 : ℂ) 1) := {z | 0 ≤ (1 : ℝ) * (z : ℂ).im}
   let L_S : Set (sphere (0 : ℂ) 1) := {z | 0 ≤ (-1 : ℝ) * (z : ℂ).im}
   have hUS_cl : IsClosed U_S := isClosed_le continuous_const
-    (continuous_const.mul (Complex.continuous_im.comp continuous_subtype_val))
+    (continuous_const.mul (Complex.continuous_im.comp continuous_subtypeVal))
   have hLS_cl : IsClosed L_S := isClosed_le continuous_const
-    (continuous_const.mul (Complex.continuous_im.comp continuous_subtype_val))
+    (continuous_const.mul (Complex.continuous_im.comp continuous_subtypeVal))
   have hS_un : U_S ∪ L_S = univ := by
     ext z; simp only [U_S, L_S, mem_union, mem_ofPred_eq, mem_univ, iff_true, one_mul, neg_one_mul,
       Left.nonneg_neg_iff]; exact le_total _ _
@@ -276,7 +277,7 @@ theorem exists_homeomorph_complex_filledHull_of_two_paths {p₁ p₂ : ℂ}
       le_antisymm (by simpa [L_S] using h2) (by simpa [U_S] using h1)
     have hsq : (z : ℂ).re ^ 2 + (z : ℂ).im ^ 2 = 1 := by
       have hnorm : Complex.normSq (z : ℂ) = 1 := by
-        rw [Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.2, one_pow]
+        rw [Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.property, one_pow]
       rw [Complex.normSq_apply] at hnorm; nlinarith
     rcases sq_eq_one_iff.mp (show (z : ℂ).re ^ 2 = 1 by nlinarith) with hre | hre
     · exact Or.inr (Complex.ext hre him)
@@ -304,12 +305,12 @@ theorem exists_homeomorph_complex_filledHull_of_two_paths {p₁ p₂ : ℂ}
             rw [← hβi (h.trans β.source.symm), toU.apply_symm_apply]
           have : (z : ℂ) = -1 := by
             simpa [toU, semicircleHomeo, Complex.exp_pi_mul_I] using
-              congrArg (fun u : U_S ↦ (u.1 : ℂ)) hz1
+              congrArg (fun u : U_S ↦ (u.val : ℂ)) hz1
           change 0 ≤ (-1 : ℝ) * (z : ℂ).im; rw [this]; simp
         · have hz1 : (⟨z, h1⟩ : U_S) = toU 1 := by
             rw [← hβi (h.trans β.target.symm), toU.apply_symm_apply]
           have : (z : ℂ) = 1 := by
-            simpa [toU, semicircleHomeo] using congrArg (fun u : U_S ↦ (u.1 : ℂ)) hz1
+            simpa [toU, semicircleHomeo] using congrArg (fun u : U_S ↦ (u.val : ℂ)) hz1
           change 0 ≤ (-1 : ℝ) * (z : ℂ).im; rw [this]; simp)
       (fun z h2 hmem ↦ by
         have hpq : γ (toL.symm ⟨z, h2⟩) ∈ ({p₁, p₂} : Set ℂ) :=
@@ -319,12 +320,12 @@ theorem exists_homeomorph_complex_filledHull_of_two_paths {p₁ p₂ : ℂ}
             rw [← hγi (h.trans γ.source.symm), toL.apply_symm_apply]
           have : (z : ℂ) = -1 := by
             simpa [toL, semicircleHomeo, Complex.exp_neg, Complex.exp_pi_mul_I] using
-              congrArg (fun u : L_S ↦ (u.1 : ℂ)) hz1
+              congrArg (fun u : L_S ↦ (u.val : ℂ)) hz1
           change 0 ≤ (1 : ℝ) * (z : ℂ).im; rw [this]; simp
         · have hz1 : (⟨z, h2⟩ : L_S) = toL 1 := by
             rw [← hγi (h.trans γ.target.symm), toL.apply_symm_apply]
           have : (z : ℂ) = 1 := by
-            simpa [toL, semicircleHomeo] using congrArg (fun u : L_S ↦ (u.1 : ℂ)) hz1
+            simpa [toL, semicircleHomeo] using congrArg (fun u : L_S ↦ (u.val : ℂ)) hz1
           change 0 ≤ (1 : ℝ) * (z : ℂ).im; rw [this]; simp)
   let ψ : sphere (0 : ℂ) 1 ≃ₜ ↥(range β ∪ range γ) :=
     (Homeomorph.Set.univ _).symm.trans ((Homeomorph.setCongr hS_un.symm).trans ψGlued)
@@ -332,15 +333,15 @@ theorem exists_homeomorph_complex_filledHull_of_two_paths {p₁ p₂ : ℂ}
     isJordanCurve_iff.mpr ⟨ψ.symm.trans (sphereCircleHomeomorph 0 one_pos)⟩
   obtain ⟨H, hH_sph, hHS, hHB, hHD⟩ := exists_homeomorph_complex_filledHull_of_boundary hJC ψ
   refine ⟨hJC, H, hHS, hHB, hHD, fun s ↦ ?_, fun s ↦ ?_⟩
-  · have hu : ((toU s).1 : ℂ) = Complex.exp ((Real.pi * (1 - (s : ℝ)) : ℝ) * Complex.I) := by
+  · have hu : ((toU s).val : ℂ) = Complex.exp ((Real.pi * (1 - (s : ℝ)) : ℝ) * Complex.I) := by
       simp [toU, semicircleHomeo]
-    rw [← hu, hH_sph]; change (ψGlued ⟨(toU s).1, Or.inl (toU s).2⟩ : ℂ) = β s
-    rw [coe_homeomorphUnionOfClosed_left _ _ _ _ _ _ _ _ _ (toU s).2]
+    rw [← hu, hH_sph]; change (ψGlued ⟨(toU s).val, Or.inl (toU s).property⟩ : ℂ) = β s
+    rw [coe_homeomorphUnionOfClosed_left _ _ _ _ _ _ _ _ _ (toU s).property]
     change β (toU.symm (toU s)) = β s; rw [toU.symm_apply_apply]
-  · have hl : ((toL s).1 : ℂ) = Complex.exp ((-(Real.pi * (1 - (s : ℝ))) : ℝ) * Complex.I) := by
+  · have hl : ((toL s).val : ℂ) = Complex.exp ((-(Real.pi * (1 - (s : ℝ))) : ℝ) * Complex.I) := by
       simp [toL, semicircleHomeo]
-    rw [← hl, hH_sph]; change (ψGlued ⟨(toL s).1, Or.inr (toL s).2⟩ : ℂ) = γ s
-    rw [coe_homeomorphUnionOfClosed_right _ _ _ _ _ _ _ _ _ (toL s).2]
+    rw [← hl, hH_sph]; change (ψGlued ⟨(toL s).val, Or.inr (toL s).property⟩ : ℂ) = γ s
+    rw [coe_homeomorphUnionOfClosed_right _ _ _ _ _ _ _ _ _ (toL s).property]
     change γ (toL.symm (toL s)) = γ s; rw [toL.symm_apply_apply]
 
 /-- Unified exterior-wedge characterization near an endpoint `p` where a right-sided Jordan curve
@@ -627,10 +628,10 @@ private lemma exists_left_replacement_path {x₀ ε y₁ y₂ : ℝ} (hε : 0 < 
   have hζ_inj : Injective ζ := fun s₁ s₂ h ↦ by
     have hre := congrArg Complex.re h; rw [hζ_re, hζ_re] at hre
     have heq := Real.injOn_cos
-      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s₁.2.2),
-       mul_le_of_le_one_right Real.pi_pos.le (by linarith [s₁.2.1])⟩
-      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s₂.2.2),
-       mul_le_of_le_one_right Real.pi_pos.le (by linarith [s₂.2.1])⟩ hre
+      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s₁.property.2),
+       mul_le_of_le_one_right Real.pi_pos.le (by linarith [s₁.property.1])⟩
+      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s₂.property.2),
+       mul_le_of_le_one_right Real.pi_pos.le (by linarith [s₂.property.1])⟩ hre
     have := mul_left_cancel₀ Real.pi_ne_zero heq; exact Subtype.ext (by linarith)
   have hH_neg1 : H (-1) = p₁ := by
     have h0 := hH_lower 0
@@ -672,8 +673,8 @@ private lemma exists_left_replacement_path {x₀ ε y₁ y₂ : ℝ} (hε : 0 < 
         linarith [Real.cos_sq_add_sin_sq (Real.pi * (1 - (s : ℝ)))]
       nlinarith [norm_nonneg w]
     have hwim : w.im ≤ 0 := neg_nonpos.mpr (Real.sin_nonneg_of_nonneg_of_le_pi
-      (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s.2.2))
-      (mul_le_of_le_one_right Real.pi_pos.le (by linarith [s.2.1])))
+      (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr s.property.2))
+      (mul_le_of_le_one_right Real.pi_pos.le (by linarith [s.property.1])))
     refine ⟨w, ⟨hwS, hwim⟩, ?_⟩
     rw [Complex.dist_eq, show ζ s - w = ⟨0, cL * Real.sin (Real.pi * (1 - (s : ℝ)))⟩ from
       Complex.ext (by simp [hζ_re, w]) (by simp [hζ_im, w]; ring), Complex.norm_def,
@@ -704,7 +705,7 @@ private lemma exists_outer_shortcut_path {x₀ ε : ℝ} {q₁' q₂' : ℂ} (A 
     (by rw [(complexSegmentPath q₁' (A 0)).target]; exact mem_range_self 0)
   rcases hu₁_hit with ⟨t₁, ht₁⟩
   have hu₁_pos : 0 < u₁ := by
-    rcases eq_or_lt_of_le u₁.2.1 with h0 | h0
+    rcases eq_or_lt_of_le u₁.property.1 with h0 | h0
     · exfalso; have : u₁ = 0 :=
       Subtype.ext h0.symm; rw [this, (complexSegmentPath _ _).source] at ht₁
       linarith [hA_re t₁, ht₁ ▸ hq₁'_re]
@@ -712,11 +713,11 @@ private lemma exists_outer_shortcut_path {x₀ ε : ℝ} {q₁' q₂' : ℂ} (A 
   obtain ⟨t₂, ht₂_Icc, ht₂_hit, ht₂_min⟩ := exists_min_mem_of_isClosed hAc
     (range_segmentPath (A 1) q₂' ▸
       isCompact_range (complexSegmentPath (A 1) q₂').continuous).isClosed
-    (t₁.2.2 : t₁ ≤ 1) (left_mem_segment ℝ (A 1) q₂')
+    (t₁.property.2 : t₁ ≤ 1) (left_mem_segment ℝ (A 1) q₂')
   rw [← range_segmentPath (A 1) q₂'] at ht₂_hit
   rcases ht₂_hit with ⟨u₂, hu₂⟩
   have hu₂_lt1 : u₂ < 1 := by
-    rcases eq_or_lt_of_le u₂.2.2 with h1 | h1
+    rcases eq_or_lt_of_le u₂.property.2 with h1 | h1
     · exfalso; have : u₂ = 1 := Subtype.ext h1; rw [this, (complexSegmentPath _ _).target] at hu₂
       linarith [hA_re t₂, hu₂ ▸ hq₂'_re]
     · exact h1
@@ -731,43 +732,49 @@ private lemma exists_outer_shortcut_path {x₀ ε : ℝ} {q₁' q₂' : ℂ} (A 
     · exact hlt
   let τ₁ : Path q₁' (A t₁) :=
     { toFun := fun s ↦ complexSegmentPath q₁' (A 0) ⟨(s : ℝ) * (u₁ : ℝ),
-        mul_nonneg s.2.1 u₁.2.1, (mul_le_of_le_one_left u₁.2.1 s.2.2).trans u₁.2.2⟩
+        mul_nonneg s.property.1 u₁.property.1,
+            (mul_le_of_le_one_left u₁.property.1 s.property.2).trans u₁.property.2⟩
       continuous_toFun := (complexSegmentPath q₁' (A 0)).continuous.comp
-        (Continuous.subtype_mk (continuous_subtype_val.mul continuous_const) _)
+        (Continuous.subtype_mk (continuous_subtypeVal.mul continuous_const) _)
       source' := by
-        have h0 : (⟨((0 : I) : ℝ) * (u₁ : ℝ), mul_nonneg (0 : I).2.1 u₁.2.1,
-            (mul_le_of_le_one_left u₁.2.1 (0 : I).2.2).trans u₁.2.2⟩ : I) = 0 :=
+        have h0 : (⟨((0 : I) : ℝ) * (u₁ : ℝ), mul_nonneg (0 : I).property.1 u₁.property.1,
+            (mul_le_of_le_one_left u₁.property.1 (0 : I).property.2).trans u₁.property.2⟩ : I) =
+                0 :=
           Subtype.ext (zero_mul _)
         rw [h0, (complexSegmentPath q₁' (A 0)).source]
       target' := by
-        have h1 : (⟨((1 : I) : ℝ) * (u₁ : ℝ), mul_nonneg (1 : I).2.1 u₁.2.1,
-            (mul_le_of_le_one_left u₁.2.1 (1 : I).2.2).trans u₁.2.2⟩ : I) = u₁ :=
+        have h1 : (⟨((1 : I) : ℝ) * (u₁ : ℝ), mul_nonneg (1 : I).property.1 u₁.property.1,
+            (mul_le_of_le_one_left u₁.property.1 (1 : I).property.2).trans u₁.property.2⟩ : I) =
+                u₁ :=
           Subtype.ext (one_mul _)
         rw [h1, ht₁.symm] }
   let τ₂ : Path (A t₁) (A t₂) :=
     { toFun := fun s ↦ A ⟨(1 - (s : ℝ)) * (t₁ : ℝ) + (s : ℝ) * (t₂ : ℝ),
-        by nlinarith [s.2.1, s.2.2, t₁.2.1, t₂.2.1],
-        by nlinarith [s.2.1, s.2.2, t₁.2.2, t₂.2.2]⟩
+        by nlinarith [s.property.1, s.property.2, t₁.property.1, t₂.property.1],
+        by nlinarith [s.property.1, s.property.2, t₁.property.2, t₂.property.2]⟩
       continuous_toFun := hAc.comp (Continuous.subtype_mk
-        (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-          (continuous_subtype_val.mul continuous_const)) _)
+        (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+          (continuous_subtypeVal.mul continuous_const)) _)
       source' := by congr 1; apply Subtype.ext; simp
       target' := by congr 1; apply Subtype.ext; simp }
   let τ₃ : Path (A t₂) q₂' :=
     { toFun := fun s ↦ complexSegmentPath (A 1) q₂' ⟨(1 - (s : ℝ)) * (u₂ : ℝ) + (s : ℝ),
-        by nlinarith [s.2.1, s.2.2, u₂.2.1], by nlinarith [s.2.1, s.2.2, u₂.2.2]⟩
+        by nlinarith [s.property.1, s.property.2, u₂.property.1], by nlinarith [s.property.1,
+            s.property.2, u₂.property.2]⟩
       continuous_toFun := (complexSegmentPath (A 1) q₂').continuous.comp
-        (Continuous.subtype_mk (((continuous_const.sub continuous_subtype_val).mul
-          continuous_const).add continuous_subtype_val) _)
+        (Continuous.subtype_mk (((continuous_const.sub continuous_subtypeVal).mul
+          continuous_const).add continuous_subtypeVal) _)
       source' := by
         have h0 : (⟨(1 - ((0 : I) : ℝ)) * (u₂ : ℝ) + (0 : I),
-            by nlinarith [(0 : I).2.1, (0 : I).2.2, u₂.2.1],
-            by nlinarith [(0 : I).2.1, (0 : I).2.2, u₂.2.2]⟩ : I) = u₂ := Subtype.ext (by simp)
+            by nlinarith [(0 : I).property.1, (0 : I).property.2, u₂.property.1],
+            by nlinarith [(0 : I).property.1, (0 : I).property.2, u₂.property.2]⟩ : I) = u₂ :=
+                Subtype.ext (by simp)
         rw [h0, hu₂]
       target' := by
         have h1 : (⟨(1 - ((1 : I) : ℝ)) * (u₂ : ℝ) + (1 : I),
-            by nlinarith [(1 : I).2.1, (1 : I).2.2, u₂.2.1],
-            by nlinarith [(1 : I).2.1, (1 : I).2.2, u₂.2.2]⟩ : I) = 1 := Subtype.ext (by simp)
+            by nlinarith [(1 : I).property.1, (1 : I).property.2, u₂.property.1],
+            by nlinarith [(1 : I).property.1, (1 : I).property.2, u₂.property.2]⟩ : I) = 1 :=
+                Subtype.ext (by simp)
         rw [h1, (complexSegmentPath (A 1) q₂').target] }
   have hτ₁_inj : Injective τ₁ := fun s a h ↦ Subtype.ext <|
     mul_right_cancel₀ (show (u₁ : ℝ) ≠ 0 from ne_of_gt hu₁_pos)
@@ -784,18 +791,19 @@ private lemma exists_outer_shortcut_path {x₀ ε : ℝ} {q₁' q₂' : ℂ} (A 
       rintro z hz; rw [mem_singleton_iff.mp hz]; exact ⟨τ₂.target_mem_range, τ₃.source_mem_range⟩)
     rintro z ⟨⟨s, rfl⟩, ⟨a, ha⟩⟩
     let t : I := ⟨(1 - (s : ℝ)) * (t₁ : ℝ) + (s : ℝ) * (t₂ : ℝ),
-      by nlinarith [s.2.1, s.2.2, t₁.2.1, t₂.2.1], by nlinarith [s.2.1, s.2.2, t₁.2.2, t₂.2.2]⟩
+      by nlinarith [s.property.1, s.property.2, t₁.property.1, t₂.property.1], by nlinarith
+          [s.property.1, s.property.2, t₁.property.2, t₂.property.2]⟩
     have hlt12 : (t₁ : ℝ) < (t₂ : ℝ) := ht₁_lt_t₂
     have ht_ge : t₁ ≤ t := by
       change (t₁ : ℝ) ≤ (1 - (s : ℝ)) * (t₁ : ℝ) + (s : ℝ) * (t₂ : ℝ)
       have : (1 - (s : ℝ)) * (t₁ : ℝ) + (s : ℝ) * (t₂ : ℝ) =
           (t₁ : ℝ) + (s : ℝ) * ((t₂ : ℝ) - t₁) := by ring
-      rw [this]; nlinarith [s.2.1]
+      rw [this]; nlinarith [s.property.1]
     have ht_le : t ≤ t₂ := by
       change (1 - (s : ℝ)) * (t₁ : ℝ) + (s : ℝ) * (t₂ : ℝ) ≤ (t₂ : ℝ)
       have : (1 - (s : ℝ)) * (t₁ : ℝ) + (s : ℝ) * (t₂ : ℝ) =
           (t₂ : ℝ) - (1 - (s : ℝ)) * ((t₂ : ℝ) - t₁) := by ring
-      rw [this]; nlinarith [s.2.2]
+      rw [this]; nlinarith [s.property.2]
     rcases eq_or_lt_of_le ht_le with heq | hlt
     · simp only [mem_singleton_iff]; change A t = A t₂; rw [heq]
     · exact absurd (range_segmentPath (A 1) q₂' ▸ ⟨_, ha⟩) (ht₂_min t ⟨ht_ge, hlt⟩)
@@ -803,13 +811,13 @@ private lemma exists_outer_shortcut_path {x₀ ε : ℝ} {q₁' q₂' : ℂ} (A 
     refine Subset.antisymm ?_ (by
       rintro z hz; rw [mem_singleton_iff.mp hz]; exact ⟨τ₁.target_mem_range, τ₂.source_mem_range⟩)
     rintro z ⟨⟨s, rfl⟩, ⟨a, ha⟩⟩
-    rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+    rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
     · have : s = 1 := Subtype.ext hs1; simp [this, τ₁.target]
-    · let u : I := ⟨(s : ℝ) * (u₁ : ℝ), mul_nonneg s.2.1 u₁.2.1,
-        (mul_le_of_le_one_left u₁.2.1 s.2.2).trans u₁.2.2⟩
+    · let u : I := ⟨(s : ℝ) * (u₁ : ℝ), mul_nonneg s.property.1 u₁.property.1,
+        (mul_le_of_le_one_left u₁.property.1 s.property.2).trans u₁.property.2⟩
       have hu1p : (0 : ℝ) < (u₁ : ℝ) := hu₁_pos
       have hu_lt : u < u₁ := by change (s : ℝ) * (u₁ : ℝ) < (u₁ : ℝ); nlinarith
-      exact absurd ⟨_, ha⟩ (hu₁_min u ⟨u.2.1, hu_lt⟩)
+      exact absurd ⟨_, ha⟩ (hu₁_min u ⟨u.property.1, hu_lt⟩)
   have hτ₁_disj_τ₃ : Disjoint (range τ₁) (range τ₃) :=
     hdisj12.mono (fun _ ⟨_, hs⟩ ↦ hs ▸ range_segmentPath q₁' (A 0) ▸ mem_range_self _)
       (fun _ ⟨_, hs⟩ ↦ hs ▸ range_segmentPath (A 1) q₂' ▸ mem_range_self _)
@@ -892,9 +900,9 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
     rw [range_segmentPath]
     refine Subset.antisymm ?_ ?_
     · rintro z ⟨⟨t, rfl⟩, hzV⟩
-      rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+      rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
       · left; have : t = 0 := Subtype.ext ht0.symm; rw [this, β.source]
-      · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+      · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
         · right; simp [show t = 1 from Subtype.ext ht1, β.target, p₂]
         · exfalso; linarith [hβright t ⟨ht0, ht1⟩, hV_re _ hzV]
     · rintro z (rfl | rfl)
@@ -907,9 +915,9 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
   rw [← hC_eq] at hJC' hHS hHB hHD
   have hC_ge : ∀ z ∈ C, x₀ - ε ≤ z.re := by
     rintro z (⟨t, rfl⟩ | hzV)
-    · rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+    · rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
       · have : t = 0 := Subtype.ext ht0.symm; rw [this, β.source]
-      · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+      · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
         · have : t = 1 := Subtype.ext ht1; rw [this, β.target]
         · exact (hβright t ⟨ht0, ht1⟩).le
     · exact (hV_re z hzV).ge
@@ -1050,10 +1058,10 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
   have huExp_inj : Injective uExp := fun a b hab ↦ by
     have hre := congrArg Complex.re hab; simp only [uExp, Complex.exp_ofReal_mul_I_re] at hre
     have heq := Real.injOn_cos
-      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr a.2.2),
-       mul_le_of_le_one_right Real.pi_pos.le (by linarith [a.2.1])⟩
-      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr b.2.2),
-       mul_le_of_le_one_right Real.pi_pos.le (by linarith [b.2.1])⟩ hre
+      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr a.property.2),
+       mul_le_of_le_one_right Real.pi_pos.le (by linarith [a.property.1])⟩
+      ⟨mul_nonneg Real.pi_pos.le (sub_nonneg.mpr b.property.2),
+       mul_le_of_le_one_right Real.pi_pos.le (by linarith [b.property.1])⟩ hre
     have := mul_left_cancel₀ Real.pi_ne_zero heq; exact Subtype.ext (by linarith)
   obtain ⟨δA, hδA_pos, hδA_sub⟩ := (isCompact_Icc.image huExp_cont).exists_thickening_subset_open
     (isOpen_lt continuous_const (Complex.continuous_re.comp H.continuous))
@@ -1078,7 +1086,8 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
       (min_le_left _ _).trans (min_le_right _ _)
     dsimp only [rA]; linarith
   let linS : I → I := fun t ↦ ⟨(1 - (t : ℝ)) * (s₁ : ℝ) + (t : ℝ) * (s₂ : ℝ),
-    by nlinarith [t.2.1, t.2.2, s₁.2.1, s₂.2.1], by nlinarith [t.2.1, t.2.2, s₁.2.2, s₂.2.2]⟩
+    by nlinarith [t.property.1, t.property.2, s₁.property.1, s₂.property.1], by nlinarith
+        [t.property.1, t.property.2, s₁.property.2, s₂.property.2]⟩
   let A_arc : I → ℂ := fun t ↦ H ((rA : ℝ) • uExp (linS t))
   have hA_cont : Continuous A_arc := by fun_prop
   have hA_inj : Injective A_arc := fun t₁ t₂ h ↦ by
@@ -1097,9 +1106,9 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
       have hlt12 : (s₁ : ℝ) < (s₂ : ℝ) := hs₁_lt
       refine ⟨uExp (linS t), ⟨linS t,
         ⟨by change (s₁ : ℝ) ≤ (1 - (t : ℝ)) * (s₁ : ℝ) + (t : ℝ) * (s₂ : ℝ)
-            nlinarith [t.2.1, t.2.2],
+            nlinarith [t.property.1, t.property.2],
          by change (1 - (t : ℝ)) * (s₁ : ℝ) + (t : ℝ) * (s₂ : ℝ) ≤ (s₂ : ℝ)
-            nlinarith [t.2.1, t.2.2]⟩, rfl⟩, ?_⟩
+            nlinarith [t.property.1, t.property.2]⟩, rfl⟩, ?_⟩
       rw [Complex.dist_eq, show (rA : ℝ) • uExp (linS t) - uExp (linS t) =
           (rA - 1) • uExp (linS t) by rw [sub_smul, one_smul],
         norm_smul, Real.norm_of_nonneg (by linarith), huExp_norm, mul_one]
@@ -1123,7 +1132,7 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
       linarith
     have hβs₁ : dist (β s₁) p₁ < r₀ / 2 := by
       rw [show p₁ = β 0 from β.source.symm]; apply hδ₁
-      rw [Subtype.dist_eq, Real.dist_eq, Set.Icc.coe_zero, sub_zero, abs_of_nonneg s₁.2.1]
+      rw [Subtype.dist_eq, Real.dist_eq, Set.Icc.coe_zero, sub_zero, abs_of_nonneg s₁.property.1]
       exact lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ₁_pos)
     have hball : A_arc 0 ∈ ball p₁ r₀ := by
       rw [mem_ball]; dsimp only [A_arc]; rw [hlin0]
@@ -1147,7 +1156,7 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
     have hβs₂ : dist (β s₂) p₂ < r₀ / 2 := by
       rw [show p₂ = β 1 from β.target.symm]; apply hδ₂
       rw [Subtype.dist_eq, Real.dist_eq, Set.Icc.coe_one, abs_sub_comm,
-        abs_of_nonneg (sub_nonneg.mpr s₂.2.2)]
+        abs_of_nonneg (sub_nonneg.mpr s₂.property.2)]
       dsimp only [s₂]; rw [sub_sub_cancel]
       exact lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ₂_pos)
     have hball : A_arc 1 ∈ ball p₂ r₀ := by
@@ -1188,13 +1197,13 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
     rintro z ⟨t, rfl⟩; rw [complexSegmentPath_apply]
     simp only [Complex.add_im, Complex.real_smul, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, zero_mul, add_zero, q₁', q₂']
-    exact ⟨by nlinarith [t.2.1, t.2.2], by nlinarith [t.2.1, t.2.2]⟩
+    exact ⟨by nlinarith [t.property.1, t.property.2], by nlinarith [t.property.1, t.property.2]⟩
   have hVbig_τ_inter : range V_big ∩ range τ = {q₁', q₂'} := by
     refine Subset.antisymm ?_ ?_
     · rintro z ⟨hzV, ⟨t, rfl⟩⟩
-      rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+      rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
       · left; have : t = 0 := Subtype.ext ht0.symm; rw [this, τ.source]
-      · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+      · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
         · right; simp [show t = 1 from Subtype.ext ht1, τ.target]
         · exfalso; linarith [hτ_right t ⟨ht0, ht1⟩, hVbig_re _ hzV]
     · rintro z (rfl | rfl)
@@ -1208,9 +1217,9 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
     filledHull_subset_re_ge hJJ.isCompact (by
       rintro z (hzV | ⟨t, rfl⟩)
       · exact (hVbig_re z hzV).ge
-      · rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+      · rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
         · have : t = 0 := Subtype.ext ht0.symm; rw [this, τ.source]
-        · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+        · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
           · have : t = 1 := Subtype.ext ht1; rw [this, τ.target]
           · exact (hτ_right t ⟨ht0, ht1⟩).le)
   have hJ_sub_Hρ : J ⊆ H '' closedBall (0 : ℂ) ρ := by
@@ -1264,7 +1273,7 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
        by change min (δ' / 2) (1 / 2) < 1; exact lt_of_le_of_lt (min_le_right _ _) (by norm_num)⟩
     have hbt₀ : β t₀ ∈ ball p₁ rL := by
       rw [mem_ball, show p₁ = β 0 from β.source.symm]; apply hδ'
-      rw [Subtype.dist_eq, Real.dist_eq, Set.Icc.coe_zero, sub_zero, abs_of_nonneg t₀.2.1]
+      rw [Subtype.dist_eq, Real.dist_eq, Set.Icc.coe_zero, sub_zero, abs_of_nonneg t₀.property.1]
       exact lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ'_pos)
     have hbt₀_in : β t₀ ∈ filledHull J \ J := by
       let b : ℂ := ⟨x₀ - ε - rL / 2, y₁⟩
@@ -1312,10 +1321,10 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
     exact ⟨hBint_sub, hβ_sub⟩
   have hβ_sub_E : range β ⊆ filledHull J := by
     rintro _ ⟨t, rfl⟩
-    rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+    rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
     · have : t = 0 := Subtype.ext ht0.symm; rw [this, β.source]
       exact subset_filledHull (Or.inl hp₁_mem_Vbig)
-    · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+    · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
       · have : t = 1 := Subtype.ext ht1; rw [this, β.target]
         exact subset_filledHull (Or.inl hp₂_mem_Vbig)
       · exact (hB_int_sub.2 ⟨t, ⟨ht0, ht1⟩, rfl⟩).1
@@ -1325,9 +1334,9 @@ theorem exists_ambientIsotopy_bigon_push {x₀ ε y₁ y₂ : ℝ} (hε : 0 < ε
     hB_int_sub.2 (hγ_int.trans hB_int_sub.1)
   refine ⟨J, hJJ, γ, Φ, hE_sub_U, hE_ge, Or.inl hp₁_mem_Vbig, Or.inl hp₂_mem_Vbig,
     hβ_sub_E, hB_int_sub.2, hγ_inj, hΦfix, hΦβγ, fun t ↦ ⟨?_, hγ_lt t⟩⟩
-  rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
   · have : t = 0 := Subtype.ext ht0.symm; rw [this, γ.source]
-  · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+  · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
     · have : t = 1 := Subtype.ext ht1; rw [this, γ.target]
     · exact hB_ge (γ t) (hγ_int ⟨t, ⟨ht0, ht1⟩, rfl⟩).1
 

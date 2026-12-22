@@ -72,6 +72,8 @@ $(\alpha, 0)$-indistinguishable kernels. All results are proved under standard L
 * [O. Kallenberg, *Foundations of Modern Probability*][kallenberg2021] (2021), 3rd ed.,
   Probability Theory and Stochastic Modelling 99, Springer Nature Switzerland,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Yifan Luo, Meng Zhang, Jin Xu, Junting Chen, Jianwei Huang, *Correlated-Sequence Differential
+  Privacy*, arXiv:2511.18025 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

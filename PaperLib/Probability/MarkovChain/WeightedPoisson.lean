@@ -1,8 +1,8 @@
 module
 
 public import PaperLib.Probability.CentralLimitTheorem.MartingaleLindeberg
+public import PaperLib.Probability.MarkovChain.DoeblinCLT
 public import PaperLib.Probability.MarkovProcess.WeightedErgodicity
-public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Process.MarkovChain
 
 import PaperLib.Probability.CentralLimitTheorem.MartingaleDifference
@@ -31,6 +31,10 @@ ergodicity `weightedTVDist (1 + W)` and `W ∈ L²(π)`:
    properties for the Poisson increments, and the limit
    `(n : ℝ)⁻¹ * ∫ ω, (∑ k ∈ Finset.Icc 1 n, (f (ω k) - ∫ y, f y ∂π)) ^ 2 ∂P_π → σ²(f)`.
 
+Compatibility aliases `markovIntegralOp`, `weightedPoissonSolution`, and
+`weightedAsymptoticVariance` forward to the canonical definitions `integralOp`, `poissonSolution`,
+and `asymptoticVariance` in `PaperLib.Probability.MarkovChain.DoeblinCLT`.
+
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.markovIntegralOp`
@@ -45,6 +49,12 @@ ergodicity `weightedTVDist (1 + W)` and `W ∈ L²(π)`:
 * `ProbabilityTheory.Kernel.isMartingaleDiffArray_poissonStep_of_weightedTVDist`
 * `ProbabilityTheory.Kernel.isUncondLindebergArray_sub_integralOp`
 * `ProbabilityTheory.Kernel.tendsto_inv_mul_integral_sq_of_weightedTVDist`
+
+## References
+
+* Emmanouil-Vasileios Vlatakis-Gkaragkounis, Angeliki Giannou, Yudong Chen, Qiaomin Xie,
+  *Stochastic Methods in Variational Inequalities: Ergodicity, Bias and Refinements*,
+  arXiv:2306.16502 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,68 +72,66 @@ section Definitions
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- One-step Markov kernel expectation operator `(κ.markovIntegralOp f) x = ∫ y, f y ∂(κ x)`. -/
-@[expose] def markovIntegralOp (κ : Kernel E E) (f : E → ℝ) (x : E) : ℝ :=
-  ∫ y, f y ∂(κ x)
+/-- Compatibility alias for `ProbabilityTheory.Kernel.integralOp`
+(`(κ.markovIntegralOp f) x = ∫ y, f y ∂(κ x)`). -/
+abbrev markovIntegralOp (κ : Kernel E E) (f : E → ℝ) (x : E) : ℝ :=
+  κ.integralOp f x
 
 /-- Definitional unfolding of `markovIntegralOp`. -/
 theorem markovIntegralOp_def (κ : Kernel E E) (f : E → ℝ) :
     κ.markovIntegralOp f = fun x ↦ ∫ y, f y ∂(κ x) :=
-  rfl
+  κ.integralOp_def f
 
-@[simp, grind =]
+@[grind =]
 theorem markovIntegralOp_apply (κ : Kernel E E) (f : E → ℝ) (x : E) :
     κ.markovIntegralOp f x = ∫ y, f y ∂(κ x) :=
-  rfl
+  κ.integralOp_apply f x
 
 /-- Measurability of `κ.markovIntegralOp f` for any measurable `f : E → ℝ` and kernel `κ`. -/
 theorem measurable_markovIntegralOp (κ : Kernel E E) {f : E → ℝ} (hf : Measurable f) :
     Measurable (κ.markovIntegralOp f) :=
-  (hf.stronglyMeasurable.integral_kernel).measurable
+  κ.measurable_integralOp hf
 
 /-- Identity `(κ ^ 0).markovIntegralOp f x = f x` for any measurable function `f`. -/
 theorem markovIntegralOp_pow_zero (κ : Kernel E E) {f : E → ℝ}
     (hf : Measurable f) (x : E) :
-    (κ ^ 0).markovIntegralOp f x = f x := by
-  rw [markovIntegralOp_apply, pow_zero, Kernel.one_def, Kernel.id_apply,
-    integral_dirac' f x hf.stronglyMeasurable]
+    (κ ^ 0).markovIntegralOp f x = f x :=
+  κ.integralOp_pow_zero hf x
 
-/-- Neumann series solution `∑' n, (κ ^ n).markovIntegralOp (f - ∫ f dπ) x` to the discrete
-Poisson equation. -/
-@[expose] def weightedPoissonSolution (κ : Kernel E E) (π : Measure E) (f : E → ℝ)
+/-- Compatibility alias for `ProbabilityTheory.Kernel.poissonSolution`
+(`∑' n, (κ ^ n).markovIntegralOp (f - ∫ f dπ) x`). -/
+abbrev weightedPoissonSolution (κ : Kernel E E) (π : Measure E) (f : E → ℝ)
     (x : E) : ℝ :=
-  ∑' n : ℕ, (κ ^ n).markovIntegralOp (fun y ↦ f y - ∫ z, f z ∂π) x
+  κ.poissonSolution π f x
 
 /-- Definitional unfolding of `weightedPoissonSolution`. -/
 theorem weightedPoissonSolution_def (κ : Kernel E E) (π : Measure E) (f : E → ℝ) :
     κ.weightedPoissonSolution π f =
       fun x ↦ ∑' n : ℕ, (κ ^ n).markovIntegralOp (fun y ↦ f y - ∫ z, f z ∂π) x :=
-  rfl
+  κ.poissonSolution_def π f
 
-@[simp, grind =]
+@[grind =]
 theorem weightedPoissonSolution_apply (κ : Kernel E E) (π : Measure E) (f : E → ℝ) (x : E) :
     κ.weightedPoissonSolution π f x =
       ∑' n : ℕ, (κ ^ n).markovIntegralOp (fun y ↦ f y - ∫ z, f z ∂π) x :=
-  rfl
+  κ.poissonSolution_apply π f x
 
-/-- Stationary asymptotic variance
-`∫ x, ∫ y, (g y - κ.markovIntegralOp g x) ^ 2 ∂(κ x) ∂π` associated with the Neumann Poisson
-solution `g = κ.weightedPoissonSolution π f`. -/
-@[expose] def weightedAsymptoticVariance (κ : Kernel E E) (π : Measure E) (f : E → ℝ) : ℝ :=
-  ∫ x, ∫ y, (κ.weightedPoissonSolution π f y -
-    κ.markovIntegralOp (κ.weightedPoissonSolution π f) x) ^ 2 ∂(κ x) ∂π
+/-- Compatibility alias for `ProbabilityTheory.Kernel.asymptoticVariance`
+(`∫ x, ∫ y, (g y - κ.markovIntegralOp g x) ^ 2 ∂(κ x) ∂π`). -/
+abbrev weightedAsymptoticVariance (κ : Kernel E E) (π : Measure E) (f : E → ℝ) : ℝ :=
+  κ.asymptoticVariance π f
 
 /-- Definitional unfolding of `weightedAsymptoticVariance`. -/
 theorem weightedAsymptoticVariance_def (κ : Kernel E E) (π : Measure E) (f : E → ℝ) :
     κ.weightedAsymptoticVariance π f =
       ∫ x, ∫ y, (κ.weightedPoissonSolution π f y -
         κ.markovIntegralOp (κ.weightedPoissonSolution π f) x) ^ 2 ∂(κ x) ∂π :=
-  rfl
+  κ.asymptoticVariance_def π f
 
 /-- Nonnegativity of `weightedAsymptoticVariance`. -/
 theorem weightedAsymptoticVariance_nonneg (κ : Kernel E E) (π : Measure E) (f : E → ℝ) :
     0 ≤ κ.weightedAsymptoticVariance π f :=
-  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
+  κ.asymptoticVariance_nonneg π f
 
 end Definitions
 
@@ -377,7 +385,7 @@ private lemma memLp_integralOp_of_invariant {κ : Kernel E E} [IsMarkovKernel κ
     (hg_meas : Measurable g) (hg_mem : MemLp g 2 π) : MemLp (κ.markovIntegralOp g) 2 π := by
   have hg_bind : MemLp g 2 (π.bind κ) := by simpa only [hπ.def] using hg_mem
   obtain ⟨hae_mem, hint_sq⟩ :=
-    (Measure.memLp_two_bind_iff κ.measurable hg_meas.aestronglyMeasurable).mp hg_bind
+    (Measure.memLp_two_bind_iff κ.aemeasurable hg_meas.aestronglyMeasurable).mp hg_bind
   have hbound : ∀ᵐ x ∂π, ‖κ.markovIntegralOp g x ^ 2‖ ≤ ∫ y, ‖g y‖ ^ 2 ∂κ x := by
     filter_upwards [hae_mem] with x hx
     have hg_int : Integrable g (κ x) := hx.integrable one_le_two

@@ -47,6 +47,11 @@ the two canonical open conjectures.
   `Complex.HarmonicSchwarzianHomeomorphExtensionConjecture`,
   `Complex.injOn_of_harmonicSchwarzianHomeomorphExtensionConjecture`: open conjectures and
   non-vacuity witnesses.
+
+## References
+
+* Iason Efraimidis, Rodrigo Hernández, *Harmonic mappings, univalence criteria and a theorem of
+  Lehtinen*, arXiv:2604.00269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

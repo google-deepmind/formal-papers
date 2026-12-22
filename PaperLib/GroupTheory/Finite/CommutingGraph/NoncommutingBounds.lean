@@ -72,6 +72,8 @@ None (operates on `PaperLib.Group.Noncentral` and `PaperLib.Group.noncommutingGr
   `doi:10.1007/978-3-662-70107-2`.
 * I. M. Isaacs, *Finite Group Theory*, Graduate Studies in Mathematics **92**, American
   Mathematical Society, 2008, `doi:10.1090/gsm/092`.
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -117,23 +119,23 @@ theorem card_noncentral_eq_sub_card_center [Finite G] :
 `Nat.card G - Nat.card (Subgroup.centralizer {x.1})`. -/
 theorem ncard_neighborSet_noncommutingGraph [Finite G] (x : Noncentral G) :
     ((noncommutingGraph G).neighborSet x).ncard =
-      Nat.card G - Nat.card (Subgroup.centralizer {x.1}) := by
-  let f : Noncentral G → G := fun y ↦ y.1
+      Nat.card G - Nat.card (Subgroup.centralizer {x.val}) := by
+  let f : Noncentral G → G := fun y ↦ y.val
   have hf : Function.Injective f := fun _ _ h ↦ Noncentral.ext h
   have himg : f '' (noncommutingGraph G).neighborSet x =
-      (Subgroup.centralizer {x.1} : Set G)ᶜ := by
+      (Subgroup.centralizer {x.val} : Set G)ᶜ := by
     ext g
     constructor
     · rintro ⟨y, hxy, rfl⟩
       rw [Set.mem_compl_iff, SetLike.mem_coe, Subgroup.mem_centralizer_singleton_iff]
-      exact fun hc ↦ hxy ((commute_iff_eq x.1 y.1).mpr hc.symm)
+      exact fun hc ↦ hxy ((commute_iff_eq x.val y.val).mpr hc.symm)
     · intro hg
       rw [Set.mem_compl_iff, SetLike.mem_coe, Subgroup.mem_centralizer_singleton_iff] at hg
       have hgnc : g ∉ Subgroup.center G :=
-        fun hz ↦ hg (Subgroup.mem_center_iff.mp hz x.1).symm
+        fun hz ↦ hg (Subgroup.mem_center_iff.mp hz x.val).symm
       exact ⟨⟨g, hgnc⟩, fun hc ↦ hg hc.symm.eq, rfl⟩
   rw [← Set.ncard_image_of_injective _ hf, himg,
-    Set.ncard_compl (Subgroup.centralizer {x.1} : Set G)]
+    Set.ncard_compl (Subgroup.centralizer {x.val} : Set G)]
   rfl
 
 /-- In a finite group `G` with locally finite noncommuting graph, the degree of a vertex `x` in
@@ -141,32 +143,32 @@ theorem ncard_neighborSet_noncommutingGraph [Finite G] (x : Noncentral G) :
 `Nat.card G - Nat.card (Subgroup.centralizer {x.1})`. -/
 theorem degree_noncommutingGraph_eq [Finite G] [(noncommutingGraph G).LocallyFinite]
     (x : Noncentral G) :
-    (noncommutingGraph G).degree x = Nat.card G - Nat.card (Subgroup.centralizer {x.1}) := by
+    (noncommutingGraph G).degree x = Nat.card G - Nat.card (Subgroup.centralizer {x.val}) := by
   rw [← SimpleGraph.ncard_neighborSet, ncard_neighborSet_noncommutingGraph]
 
 /-- In a finite group `G`, the centralizer of any noncentral element `x` has index at least `2`
 in `G`. -/
 theorem two_le_index_centralizer_noncentral [Finite G] (x : Noncentral G) :
-    2 ≤ (Subgroup.centralizer {x.1}).index := by
-  have hmul := Subgroup.card_mul_index (Subgroup.centralizer {x.1})
+    2 ≤ (Subgroup.centralizer {x.val}).index := by
+  have hmul := Subgroup.card_mul_index (Subgroup.centralizer {x.val})
   have hpos : 0 < Nat.card G := Nat.card_pos
-  have hne0 : (Subgroup.centralizer {x.1}).index ≠ 0 := by
+  have hne0 : (Subgroup.centralizer {x.val}).index ≠ 0 := by
     intro h0
     rw [h0, mul_zero] at hmul
     omega
-  have hne1 : (Subgroup.centralizer {x.1}).index ≠ 1 := by
+  have hne1 : (Subgroup.centralizer {x.val}).index ≠ 1 := by
     rw [ne_eq, Subgroup.index_eq_one, Subgroup.centralizer_eq_top_iff_subset,
       Set.singleton_subset_iff]
-    exact x.2
+    exact x.property
   omega
 
 /-- In a finite group `G`, twice the order of the centralizer of any noncentral element `x` is at
 most `Nat.card G`. -/
 theorem two_mul_card_centralizer_le_card [Finite G] (x : Noncentral G) :
-    2 * Nat.card (Subgroup.centralizer {x.1}) ≤ Nat.card G := by
+    2 * Nat.card (Subgroup.centralizer {x.val}) ≤ Nat.card G := by
   calc
-    2 * Nat.card (Subgroup.centralizer {x.1})
-      ≤ (Subgroup.centralizer {x.1}).index * Nat.card (Subgroup.centralizer {x.1}) :=
+    2 * Nat.card (Subgroup.centralizer {x.val})
+      ≤ (Subgroup.centralizer {x.val}).index * Nat.card (Subgroup.centralizer {x.val}) :=
         Nat.mul_le_mul_right _ (two_le_index_centralizer_noncentral x)
     _ = Nat.card G := by
         rw [mul_comm, Subgroup.card_mul_index]

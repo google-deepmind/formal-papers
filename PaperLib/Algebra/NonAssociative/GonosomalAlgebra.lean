@@ -66,6 +66,12 @@ in mathematical genetics:
 - U. A. Rozikov, *Population Dynamics: Algebraic and Probabilistic Approach*, World Scientific,
   2019, Section 10.1 & Propositions 10.3–10.4 (`def:gonosomal-operators`,
   `thm:gonosomal-simplex-and-fixed-points`).
+
+## References
+
+* Yolanda Cabrera Casado, Manuel Ladra, Andrés Pérez-Rodríguez, *Gonosomal algebras and
+  operators associated to genetic systems with a single male genotype*, arXiv:2502.06299 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,19 +450,19 @@ theorem basisReduction_sum_eq_one {K : Type u} [Field K] {n m : ℕ}
     (S : Finset (Fin n))
     (hσ : ∀ i ∉ S, ∀ p : Fin m, 1 - ∑ k ∈ S, γ i p k ≠ 0)
     (i : {x : Fin n // x ∉ S}) (p : Fin m) :
-    ∑ k : {x : Fin n // x ∉ S}, (1 - ∑ s ∈ S, γ i.1 p s)⁻¹ * γ i.1 p k.1 +
-      ∑ r : Fin m, (1 - ∑ s ∈ S, γ i.1 p s)⁻¹ * γt i.1 p r = 1 := by
-  have hpart : ∑ k : {x : Fin n // x ∉ S}, γ i.1 p k.1 + ∑ s ∈ S, γ i.1 p s =
-      ∑ k : Fin n, γ i.1 p k := by
-    rw [← Finset.sum_subtype (Finset.univ \ S) (fun _ ↦ by simp) (fun k ↦ γ i.1 p k),
+    ∑ k : {x : Fin n // x ∉ S}, (1 - ∑ s ∈ S, γ i.val p s)⁻¹ * γ i.val p k.val +
+      ∑ r : Fin m, (1 - ∑ s ∈ S, γ i.val p s)⁻¹ * γt i.val p r = 1 := by
+  have hpart : ∑ k : {x : Fin n // x ∉ S}, γ i.val p k.val + ∑ s ∈ S, γ i.val p s =
+      ∑ k : Fin n, γ i.val p k := by
+    rw [← Finset.sum_subtype (Finset.univ \ S) (fun _ ↦ by simp) (fun k ↦ γ i.val p k),
       Finset.sum_sdiff (Finset.subset_univ S)]
-  have h1 := hsum i.1 p
+  have h1 := hsum i.val p
   rw [← hpart] at h1
-  have hrem : ∑ k : {x : Fin n // x ∉ S}, γ i.1 p k.1 + ∑ r : Fin m, γt i.1 p r =
-      1 - ∑ s ∈ S, γ i.1 p s := by
+  have hrem : ∑ k : {x : Fin n // x ∉ S}, γ i.val p k.val + ∑ r : Fin m, γt i.val p r =
+      1 - ∑ s ∈ S, γ i.val p s := by
     rw [← h1]
     ring
-  rw [← Finset.mul_sum, ← Finset.mul_sum, ← mul_add, hrem, inv_mul_cancel₀ (hσ i.1 i.2 p)]
+  rw [← Finset.mul_sum, ← Finset.mul_sum, ← mul_add, hrem, inv_mul_cancel₀ (hσ i.val i.property p)]
 
 /-- Varro's basis-reduction construction produces a gonosomal `K`-algebra of type
 `(Fintype.card {x : Fin n // x ∉ S}, m)` (Varro 2016, Proposition 10). -/
@@ -468,15 +474,15 @@ theorem isGonosomalAlgebra_basisReduction {K : Type u} [Field K] (hchar : ringCh
     let e := Fintype.equivFin {x : Fin n // x ∉ S}
     let n' := Fintype.card {x : Fin n // x ∉ S}
     let γ' : Fin n' → Fin m → Fin n' → K := fun a p b ↦
-      (1 - ∑ s ∈ S, γ (e.symm a).1 p s)⁻¹ * γ (e.symm a).1 p (e.symm b).1
+      (1 - ∑ s ∈ S, γ (e.symm a).val p s)⁻¹ * γ (e.symm a).val p (e.symm b).val
     let γt' : Fin n' → Fin m → Fin m → K := fun a p r ↦
-      (1 - ∑ s ∈ S, γ (e.symm a).1 p s)⁻¹ * γt (e.symm a).1 p r
+      (1 - ∑ s ∈ S, γ (e.symm a).val p s)⁻¹ * γt (e.symm a).val p r
     IsGonosomalAlgebra K (GonosomalAlgebra K n' m γ' γt') n' m := by
   intro e n' γ' γt'
   refine isGonosomalAlgebra_gonosomalAlgebra hchar n' m γ' γt' fun a p ↦ ?_
   dsimp only [γ', γt']
   rw [Equiv.sum_comp e.symm (fun k : {x : Fin n // x ∉ S} ↦
-    (1 - ∑ s ∈ S, γ (e.symm a).1 p s)⁻¹ * γ (e.symm a).1 p k.1)]
+    (1 - ∑ s ∈ S, γ (e.symm a).val p s)⁻¹ * γ (e.symm a).val p k.val)]
   exact basisReduction_sum_eq_one γ γt hsum S hσ (e.symm a) p
 
 /-- Varro's commutative-duplicate restriction identity: when `n` female pairs `(r_a, s_a)` and one

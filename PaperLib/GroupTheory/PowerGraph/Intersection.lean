@@ -76,6 +76,11 @@ Cameron–Jafari classification of dominating vertices in `Group.powerGraph G`:
   `Group.isPowerDominating_zmod_four`, `Group.isPowerDominating_two_zmod_four`,
   `Group.isPowerDominating_a_two_quaternionGroup_two`,
   `Group.not_isPowerDominating_xa_zero_quaternionGroup_two`.
+
+## References
+
+* Sudip Bera, Peter J. Cameron, *On the difference of the intersection power graph and the power
+  graph of a finite group*, arXiv:2509.03919 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,14 +234,14 @@ variable {G : Type*} [Group G]
 of the underlying elements in `Group.intersectionPowerGraph G`. -/
 theorem intersectionPowerGraph_adj_iff (H : Subgroup G) {a b : H} :
     (Group.intersectionPowerGraph H).Adj a b ↔
-      (Group.intersectionPowerGraph G).Adj a.1 b.1 := by
+      (Group.intersectionPowerGraph G).Adj a.val b.val := by
   simp only [Group.intersectionPowerGraph_adj, ne_eq, Subtype.ext_iff, OneMemClass.coe_one,
     Subgroup.eq_bot_iff_forall, not_forall, Subgroup.mem_inf, Subgroup.mem_zpowers_iff]
   refine and_congr_right fun _ ↦ or_congr_right (or_congr_right ⟨?_, ?_⟩)
   · rintro ⟨w, ⟨⟨k, hk⟩, ⟨m, hm⟩⟩, hw1⟩
-    exact ⟨w.1, ⟨⟨k, by simpa using hk⟩, ⟨m, by simpa using hm⟩⟩, hw1⟩
+    exact ⟨w.val, ⟨⟨k, by simpa using hk⟩, ⟨m, by simpa using hm⟩⟩, hw1⟩
   · rintro ⟨g, ⟨⟨k, rfl⟩, ⟨m, hgm⟩⟩, hg1⟩
-    exact ⟨⟨a.1 ^ k, H.zpow_mem a.2 k⟩, ⟨⟨k, by simp⟩, ⟨m, by simpa using hgm⟩⟩, hg1⟩
+    exact ⟨⟨a.val ^ k, H.zpow_mem a.property k⟩, ⟨⟨k, by simp⟩, ⟨m, by simpa using hgm⟩⟩, hg1⟩
 
 /-- Subgroup inclusion `H ↪ G` defines an induced-subgraph embedding from
 `Group.intersectionPowerGraph H` into `Group.intersectionPowerGraph G`. -/
@@ -430,8 +435,8 @@ theorem natCard_powSolSet_prime_eq [Finite G] {p : ℕ} (hp : p.Prime) :
     have hH_fin : (Finset.univ.filter fun x : G ↦ x ∈ H).card = p := by
       rw [← hH_card, Nat.card_eq_fintype_card, ← Fintype.card_coe]
       exact Fintype.card_congr
-        { toFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
-          invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+        { toFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
+          invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [heq, Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, one_mem H⟩),

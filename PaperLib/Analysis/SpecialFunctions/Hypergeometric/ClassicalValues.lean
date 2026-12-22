@@ -10,9 +10,11 @@ import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ComplexSummation
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Contiguous
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Gauss
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Transform
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Hypergeometric
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Classical Hypergeometric Summations, Zucker–Joyce Transformation, and Elementary Expansions
@@ -43,6 +45,11 @@ Special-argument evaluations and quadratic expansions of `₂F₁(a, b; c; z)` o
 * `Real.ordinaryHypergeometric_gauss_second_witness`,
   `Real.ordinaryHypergeometric_bailey_witness`, `Real.ordinaryHypergeometric_kummer_witness`,
   `Real.ordinaryHypergeometric_zucker_joyce_witness`.
+
+## References
+
+* Cetin Hakimoglu-Brown, *On a $_2F_1\big(\frac{1}{4}\big)$-identity due to Gosper*,
+  arXiv:2604.04799 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +413,7 @@ private lemma kummer_dupl_of_neg_nat (m : ℕ) (b : ℂ) (hc : ∀ n : ℕ, (1 -
     have hsplit : (ascPochhammer ℂ m).eval (1 - (m : ℂ) - β) =
         (ascPochhammer ℂ n).eval (1 - (m : ℂ) - β) *
           (ascPochhammer ℂ (m - n)).eval (1 - (m : ℂ) + n - β) := by
-      have h := Hypergeometric.ascPochhammer_eval_add n (m - n) (1 - (m : ℂ) - β)
+      have h := TauCeti.ascPochhammer_add_eval (1 - (m : ℂ) - β) n (m - n)
       rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (mem_range.mp hn))] at h
       simpa only [show 1 - (m : ℂ) - β + n = 1 - (m : ℂ) + n - β by ring] using h
     simp only [ordinaryHypergeometricCoefficient]
@@ -441,7 +448,7 @@ private lemma kummer_dupl_of_neg_nat (m : ℕ) (b : ℂ) (hc : ∀ n : ℕ, (1 -
         exact (div_eq_iff hGs_ne).mp h
       have hps_split : (ascPochhammer ℂ (2 * j)).eval s =
           (ascPochhammer ℂ j).eval s * (ascPochhammer ℂ j).eval (1 - (j : ℂ) - β) := by
-        have h := Hypergeometric.ascPochhammer_eval_add j j s
+        have h := TauCeti.ascPochhammer_add_eval s j j
         rwa [show j + j = 2 * j by omega,
           show s + j = 1 - (j : ℂ) - β by dsimp only [s]; push_cast; ring] at h
       have hGhalf : Gamma ((1 - ((2 * j : ℕ) : ℂ)) / 2) ≠ 0 := Gamma_ne_zero fun k hk ↦ by
@@ -825,7 +832,7 @@ theorem ordinaryHypergeometric_half_half_three_halves_sq {x : ℝ} (hx : |x| < 1
       intro n
       have hpoch_rel : ∀ k : ℕ, (ascPochhammer ℝ k).eval (3 / 2 : ℝ) =
           (2 * (k : ℝ) + 1) * (ascPochhammer ℝ k).eval (1 / 2 : ℝ) := fun k ↦ by
-        have h1 := Hypergeometric.ascPochhammer_eval_succ_left k (1 / 2 : ℝ)
+        have h1 := TauCeti.ascPochhammer_succ_eval_left k (1 / 2 : ℝ)
         rw [show (1 / 2 : ℝ) + 1 = 3 / 2 by norm_num] at h1
         linear_combination 2 * (h1.symm.trans (ascPochhammer_succ_eval k (1 / 2 : ℝ)))
       cases n with
@@ -836,10 +843,10 @@ theorem ordinaryHypergeometric_half_half_three_halves_sq {x : ℝ} (hx : |x| < 1
           Nat.cast_one]
         rw [show (ascPochhammer ℝ m).eval (3 / 2 + 1 : ℝ) =
               (2 / 3 : ℝ) * (ascPochhammer ℝ (m + 1)).eval (3 / 2 : ℝ) by
-            linarith [Hypergeometric.ascPochhammer_eval_succ_left m (3 / 2 : ℝ)],
+            linarith [TauCeti.ascPochhammer_succ_eval_left m (3 / 2 : ℝ)],
           show (ascPochhammer ℝ m).eval (1 / 2 + 1 : ℝ) =
               2 * (ascPochhammer ℝ (m + 1)).eval (1 / 2 : ℝ) by
-            linarith [Hypergeometric.ascPochhammer_eval_succ_left m (1 / 2 : ℝ)],
+            linarith [TauCeti.ascPochhammer_succ_eval_left m (1 / 2 : ℝ)],
           hpoch_rel (m + 1), ascPochhammer_succ_eval m (1 / 2 : ℝ)]
         push_cast
         field_simp [(by positivity : (m : ℝ) + 1 ≠ 0), (by positivity : 2 * (m : ℝ) + 1 ≠ 0),

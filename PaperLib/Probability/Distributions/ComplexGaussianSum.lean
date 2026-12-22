@@ -7,7 +7,8 @@ import Mathlib.MeasureTheory.Group.Convolution
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Independent Sums and Convolutions of Proper Complex Gaussian Laws
@@ -47,6 +48,11 @@ mutually independent proper complex Gaussian random vectors over finite complex 
 - `ProbabilityTheory.exists_indepFun_hasLaw_add_properComplexGaussianMeasure`
 - `ProbabilityTheory.exists_correlated_add_ne_properComplexGaussianMeasure`
 - `ProbabilityTheory.exists_not_posSemidef_indepFun_add_ne_properComplexGaussianMeasure`
+
+## References
+
+* Shaohan Wu, *Impedance Variation Detection at MISO Receivers*, arXiv:2211.03677 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,12 +136,12 @@ theorem iIndepFun.hasLaw_finset_sum_properComplexGaussianMeasure
       (properComplexGaussianMeasure (∑ i ∈ s, m i) (∑ i ∈ s, C i)) P := by
   classical
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hmem : ∀ i : s, AEMeasurable (X i.1) P := fun i ↦ (hX i.1 i.2).aemeasurable
-  have hindep_s : iIndepFun (fun i : s ↦ X i.1) P :=
+  have hmem : ∀ i : s, AEMeasurable (X i.val) P := fun i ↦ (hX i.val i.property).aemeasurable
+  have hindep_s : iIndepFun (fun i : s ↦ X i.val) P :=
     hindep.precomp Subtype.coe_injective
   have hrec : ∀ t : Finset s,
-      HasLaw (∑ i ∈ t, X i.1)
-        (properComplexGaussianMeasure (∑ i ∈ t, m i.1) (∑ i ∈ t, C i.1)) P := by
+      HasLaw (∑ i ∈ t, X i.val)
+        (properComplexGaussianMeasure (∑ i ∈ t, m i.val) (∑ i ∈ t, C i.val)) P := by
     intro t
     induction t using Finset.induction_on with
     | empty =>
@@ -143,24 +149,25 @@ theorem iIndepFun.hasLaw_finset_sum_properComplexGaussianMeasure
       exact hasLaw_dirac_of_ae_eq (ae_of_all P fun _ ↦ rfl)
     | @insert a t ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha, Finset.sum_insert ha]
-      have ha_ind : IndepFun (X a.1) (∑ i ∈ t, X i.1) P := by
+      have ha_ind : IndepFun (X a.val) (∑ i ∈ t, X i.val) P := by
         have h1 := (PaperLib.ProbabilityTheory.indepFun_finset_sum_of_notMem hindep_s hmem ha).symm
-        have hsum_eq : (fun ω ↦ ∑ i ∈ t, X i.1 ω) = ∑ i ∈ t, X i.1 := by
+        have hsum_eq : (fun ω ↦ ∑ i ∈ t, X i.val ω) = ∑ i ∈ t, X i.val := by
           ext ω k
           simp [Finset.sum_apply]
         rwa [hsum_eq] at h1
-      have hC_sum : (∑ i ∈ t, C i.1).PosSemidef :=
-        Matrix.posSemidef_sum t fun i _ ↦ hC i.1 i.2
-      exact ha_ind.hasLaw_add_properComplexGaussianMeasure (hX a.1 a.2) ih (hC a.1 a.2) hC_sum
-  have hsumX : (∑ i ∈ s.attach, X i.1) = ∑ i ∈ s, X i := by
+      have hC_sum : (∑ i ∈ t, C i.val).PosSemidef :=
+        Matrix.posSemidef_sum t fun i _ ↦ hC i.val i.property
+      exact ha_ind.hasLaw_add_properComplexGaussianMeasure (hX a.val a.property) ih
+          (hC a.val a.property) hC_sum
+  have hsumX : (∑ i ∈ s.attach, X i.val) = ∑ i ∈ s, X i := by
     ext ω k
     simp only [Finset.sum_apply]
     exact Finset.sum_attach s (fun i ↦ X i ω k)
-  have hsumm : (∑ i ∈ s.attach, m i.1) = ∑ i ∈ s, m i := by
+  have hsumm : (∑ i ∈ s.attach, m i.val) = ∑ i ∈ s, m i := by
     ext k
     simp only [Finset.sum_apply]
     exact Finset.sum_attach s (fun i ↦ m i k)
-  have hsumC : (∑ i ∈ s.attach, C i.1) = ∑ i ∈ s, C i := by
+  have hsumC : (∑ i ∈ s.attach, C i.val) = ∑ i ∈ s, C i := by
     ext i j
     simp only [Matrix.sum_apply]
     exact Finset.sum_attach s (fun a ↦ C a i j)

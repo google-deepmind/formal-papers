@@ -2,40 +2,39 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 
-import PaperLib.Probability.Martingale.ConvexComposition
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.MaximalInequality.Event
+import TauCeti.Probability.Martingale.MaximalInequality.Lp
 
 /-!
 # Continuous-Time Doob's $L^p$ Maximal Inequality for Right-Continuous Processes
 
-This module establishes continuous-time (`ℝ≥0`-indexed) Doob $L^p$ maximal inequalities
-(`1 < p < ∞`) on raw filtrations for almost surely right-continuous nonnegative submartingales and
-Banach-valued martingales, **without** assuming beforehand that the running supremum is bounded or
-belongs to `L^p(P)`:
+This module establishes real-valued (`ciSup` and `sSup`) continuous-time (`ℝ≥0`-indexed) Doob $L^p$
+maximal inequalities (`1 < p < ∞`) on raw filtrations for almost surely right-continuous
+nonnegative submartingales and Banach-valued martingales, built on top of the extended-real
+maximal inequalities in `TauCeti.Probability.Martingale.MaximalInequality.Lp`, **without**
+assuming beforehand that the running supremum is bounded or belongs to `L^p(P)`:
 
-1. **Countable exhaustion and finite-grid monotone convergence**: using
-   `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt` and discrete-time Doob's $L^p$
-   inequality (`MeasureTheory.Submartingale.integral_rpow_partialSups_le`) along an increasing
-   exhaustion of finite grids terminating at `T`, monotone convergence yields
-   `MeasureTheory.Submartingale.lintegral_rpow_iSup_ofReal_le`.
-2. **Sample-path boundedness, nonnegativity, and `L^p` maximal bounds**: finiteness of the
-   `ℝ≥0∞`-valued moment and measurability via `MeasureTheory.aemeasurable_iSup_le_ofReal` imply
-   simultaneous a.s. boundedness above and nonnegativity on `[0, T]`
-   (`MeasureTheory.Submartingale.ae_bddAbove_Icc_of_rightContinuous`), hence `L^p` integrability of
-   the real running supremum (`MeasureTheory.Submartingale.memLp_iSup_Icc`), the moment and `L^p`
-   norm Doob inequalities, the `p = 2` bound with constant `4`, and `sSup` image variants.
-3. **Banach-valued martingales**: conditional Jensen (`MeasureTheory.Martingale.norm`) and
+1. **Sample-path boundedness, nonnegativity, and `L^p` maximal bounds**: combining
+   `MeasureTheory.Submartingale.ae_iSup_ofReal_lt_top` with countable exhaustion
+   (`TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`) gives simultaneous a.s.
+   boundedness above and nonnegativity on `[0, T]`
+   (`MeasureTheory.Submartingale.ae_bddAbove_Icc_of_rightContinuous`), identifying the real-valued
+   running supremum a.e. with `(⨆ t ≤ T, ENNReal.ofReal (X t ω)).toReal`. This yields `L^p`
+   integrability (`MeasureTheory.Submartingale.memLp_iSup_Icc`), the moment and `L^p` norm Doob
+   inequalities, the `p = 2` bound with constant `4`, and `sSup` image variants.
+2. **Banach-valued martingales**: conditional Jensen (`MeasureTheory.Martingale.norm`) and
    norm continuity yield the corresponding `L^p` and `L^2` maximal bounds for Banach-valued
    right-continuous martingales.
-4. **Witnesses**: an explicit discontinuous càdlàg martingale on `Bool` witnessing non-vacuity for
+3. **Witnesses**: an explicit discontinuous càdlàg martingale on `Bool` witnessing non-vacuity for
    every `p > 1`, and a Lebesgue-null-spike martingale on `ℝ` showing necessity of right-continuity.
 
 ## Main declarations
 
-* `MeasureTheory.Submartingale.lintegral_rpow_iSup_ofReal_le`,
-  `MeasureTheory.Submartingale.ae_bddAbove_Icc_of_rightContinuous`,
+* `MeasureTheory.Submartingale.ae_bddAbove_Icc_of_rightContinuous`,
   `MeasureTheory.Submartingale.memLp_iSup_Icc`,
   `MeasureTheory.Submartingale.integral_rpow_iSup_Icc_le`,
   `MeasureTheory.Submartingale.eLpNorm_iSup_Icc_le`,
@@ -59,6 +58,11 @@ belongs to `L^p(P)`:
   `MeasureTheory.Martingale.integral_sq_sSup_Icc_norm_le`.
 * `MeasureTheory.exists_nontrivial_cadlag_martingale_continuous_doob`,
   `MeasureTheory.exists_non_rightContinuous_martingale_violating_continuous_doob`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 namespace MeasureTheory
@@ -70,164 +74,19 @@ noncomputable section
 open Filter Set
 open scoped NNReal ENNReal Topology
 
-/-! ### Private countable-exhaustion and finite-grid helpers -/
+/-! ### Private countable-exhaustion helper -/
 
 section Helpers
 
-private lemma exists_countable_Iic_mem_T (T : ℝ≥0) :
-    ∃ S' : Set ℝ≥0, S'.Countable ∧ S' ⊆ Set.Iic T ∧ T ∈ S' ∧
-      ∀ ⦃g : ℝ≥0 → ℝ⦄, (∀ t < T, ContinuousWithinAt g (Set.Ioi t) t) →
-        ∀ ⦃t⦄, t ≤ T → ∀ ⦃a⦄, a < g t → ∃ s ∈ S', a < g s := by
-  obtain ⟨S, hSc, hST, hS⟩ :=
-    TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt (α := ℝ) T
-  refine ⟨insert T S, hSc.insert T, Set.insert_subset_iff.mpr ⟨le_rfl, hST⟩,
-    Set.mem_insert T S, fun _ hg _ htT _ ha ↦ ?_⟩
-  obtain ⟨s, hs, has⟩ := hS hg htT ha
-  exact ⟨s, Set.mem_insert_of_mem T hs, has⟩
-
-private lemma nonneg_Iic_of_countable_subset {T : ℝ≥0} {S' : Set ℝ≥0}
-    (hS' : ∀ ⦃g : ℝ≥0 → ℝ⦄, (∀ t < T, ContinuousWithinAt g (Set.Ioi t) t) →
-      ∀ ⦃t⦄, t ≤ T → ∀ ⦃a⦄, a < g t → ∃ s ∈ S', a < g s)
+private lemma nonneg_Iic_of_countable_subset {T : ℝ≥0} {S : Set ℝ≥0}
+    (hS : ∀ ⦃g : ℝ≥0 → ℝ⦄, (∀ t < T, ContinuousWithinAt g (Set.Ioi t) t) →
+      ∀ ⦃t⦄, t ≤ T → ∀ ⦃a⦄, a < g t → ∃ s ∈ S, a < g s)
     {g : ℝ≥0 → ℝ} (hg : ∀ t < T, ContinuousWithinAt g (Set.Ioi t) t)
-    (hs_nn : ∀ s ∈ S', 0 ≤ g s) : ∀ t ≤ T, 0 ≤ g t := by
+    (hs_nn : ∀ s ∈ S, 0 ≤ g s) : ∀ t ≤ T, 0 ≤ g t := by
   intro t htT
   by_contra! hlt
-  obtain ⟨s, hs, has⟩ := hS' (fun u hu ↦ (hg u hu).neg) htT (neg_pos.mpr hlt)
+  obtain ⟨s, hs, has⟩ := hS (fun u hu ↦ (hg u hu).neg) htT (neg_pos.mpr hlt)
   exact absurd (hs_nn s hs) (not_le.mpr (neg_pos.mp has))
-
-private lemma lintegral_biSup_finset_rpow_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsFiniteMeasure P] {ℱ : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → ℝ}
-    {T : ℝ≥0} {p : ℝ} (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
-    (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P)
-    {G : Finset ℝ≥0} (hTG : T ∈ G) (hGT : ∀ t ∈ G, t ≤ T) :
-    ∫⁻ ω, (⨆ t ∈ G, ENNReal.ofReal (X t ω)) ^ p ∂P ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P) := by
-  classical
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have hp_enn : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by
-    simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp.le
-  have hG_ne : G.Nonempty := ⟨T, hTG⟩
-  set m := G.card - 1
-  have hcard : G.card = m + 1 := (Nat.sub_add_cancel hG_ne.card_pos).symm
-  let e := G.orderEmbOfFin hcard
-  let τ : ℕ → ℝ≥0 := fun k ↦ e ⟨min k m, Nat.lt_succ_of_le (min_le_right k m)⟩
-  have hτ_mono : Monotone τ :=
-    fun _ _ hij ↦ e.monotone (Fin.mk_le_mk.mpr (min_le_min_right m hij))
-  have hτ_mem : ∀ k, τ k ∈ G := fun k ↦ G.orderEmbOfFin_mem hcard _
-  have hτ_le : ∀ k, τ k ≤ T := fun k ↦ hGT (τ k) (hτ_mem k)
-  have hτ_m : τ m = T := by
-    have hlast : e ⟨m, Nat.lt_succ_self m⟩ = G.max' hG_ne := by
-      simpa [e] using G.orderEmbOfFin_last hcard (Nat.succ_pos m)
-    have hmin : min m m = m := min_self m
-    have hTmax : G.max' hG_ne = T :=
-      le_antisymm (Finset.max'_le G hG_ne _ hGT) (Finset.le_max' G T hTG)
-    dsimp only [τ]
-    simp_rw [hmin]
-    rw [hlast, hTmax]
-  let 𝒢 : Filtration ℕ mΩ :=
-    ⟨fun k ↦ ℱ (τ k), fun _ _ hij ↦ ℱ.mono (hτ_mono hij), fun _ ↦ ℱ.le _⟩
-  let Y : ℕ → Ω → ℝ := fun k ω ↦ X (τ k) ω
-  have hY : Submartingale Y 𝒢 P :=
-    ⟨fun k ↦ hX.stronglyAdapted (τ k), fun _ _ hij ↦ hX.ae_le_condExp (hτ_mono hij),
-      fun k ↦ hX.integrable (τ k)⟩
-  have hY_nn : ∀ k, 0 ≤ᵐ[P] Y k := fun k ↦ hX_nn (τ k) (hτ_le k)
-  have hYm : MemLp (Y m) (ENNReal.ofReal p) P := by
-    simpa only [Y, hτ_m] using hXT
-  have hint_le := hY.integral_rpow_partialSups_le (hY_nn m) hp hYm
-  have hYm_eq : Y m = X T := by
-    ext ω
-    simp only [Y, hτ_m]
-  rw [hYm_eq] at hint_le
-  have hsup_eq (ω : Ω) : partialSups Y m ω = G.sup' hG_ne (fun t ↦ X t ω) := by
-    rw [Pi.partialSups_apply, partialSups_apply]
-    refine le_antisymm
-      (Finset.sup'_le Finset.nonempty_Iic _ fun k _ ↦
-        Finset.le_sup' (fun t ↦ X t ω) (hτ_mem k))
-      (Finset.sup'_le hG_ne _ fun t ht ↦ ?_)
-    obtain ⟨i, rfl⟩ : t ∈ Set.range e := by
-      rw [Finset.range_orderEmbOfFin]
-      exact ht
-    have him : (i : ℕ) ≤ m := Nat.lt_succ_iff.mp i.isLt
-    have hτi : τ i = e i := by
-      dsimp only [τ]
-      congr 1
-      ext
-      exact min_eq_left him
-    simpa only [Y, hτi] using Finset.le_sup' (fun k ↦ X (τ k) ω) (Finset.mem_Iic.mpr him)
-  have hsup_nn : 0 ≤ᵐ[P] partialSups Y m :=
-    (hY_nn m).mono fun ω hω ↦ hω.trans (le_partialSups Y m ω)
-  have hsup_lp : MemLp (partialSups Y m) (ENNReal.ofReal p) P :=
-    hY.memLp_partialSups hY_nn hp_enn hYm
-  have hq0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp0
-  have hint_norm := (integrable_norm_rpow_iff hsup_lp.aestronglyMeasurable hq0
-    ENNReal.ofReal_ne_top).mpr hsup_lp
-  rw [ENNReal.toReal_ofReal hp0.le] at hint_norm
-  have hint_sup : Integrable (fun ω ↦ partialSups Y m ω ^ p) P :=
-    hint_norm.congr (hsup_nn.mono fun ω hω ↦ by
-      dsimp only
-      rw [Real.norm_of_nonneg hω])
-  have hofReal_sup (ω : Ω) :
-      ENNReal.ofReal (G.sup' hG_ne (fun t ↦ X t ω)) = ⨆ t ∈ G, ENNReal.ofReal (X t ω) := by
-    refine le_antisymm ?_ (iSup₂_le fun t ht ↦
-      ENNReal.ofReal_le_ofReal (Finset.le_sup' (fun u ↦ X u ω) ht))
-    obtain ⟨t₀, ht₀, hmax⟩ := Finset.exists_mem_eq_sup' hG_ne (fun t ↦ X t ω)
-    rw [hmax]
-    exact le_iSup₂_of_le t₀ ht₀ le_rfl
-  have hlint_eq : ∫⁻ ω, (⨆ t ∈ G, ENNReal.ofReal (X t ω)) ^ p ∂P =
-      ENNReal.ofReal (∫ ω, partialSups Y m ω ^ p ∂P) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hint_sup
-      (hsup_nn.mono fun ω hω ↦ Real.rpow_nonneg hω p)]
-    refine lintegral_congr_ae (hsup_nn.mono fun ω hω ↦ ?_)
-    have hω' : 0 ≤ partialSups Y m ω := hω
-    dsimp only
-    rw [← hofReal_sup ω, ← hsup_eq ω, ENNReal.ofReal_rpow_of_nonneg hω' hp0.le]
-  rw [hlint_eq]
-  exact ENNReal.ofReal_le_ofReal hint_le
-
-private lemma aemeasurable_iSup_Icc_ofReal {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
-    (hX : Submartingale X ℱ P)
-    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t) :
-    AEMeasurable (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) P := by
-  have heq : (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) =
-      fun ω ↦ ⨆ t ≤ T, ENNReal.ofReal (X t ω) := by
-    ext ω
-    exact le_antisymm (iSup_le fun t ↦ le_iSup₂_of_le t.1 t.2.2 le_rfl)
-      (iSup₂_le fun t ht ↦
-        le_iSup (fun u : Set.Icc (0 : ℝ≥0) T ↦ ENNReal.ofReal (X u ω)) ⟨t, bot_le, ht⟩)
-  rw [heq]
-  exact aemeasurable_iSup_le_ofReal
-    (fun t ↦ (((hX.stronglyAdapted t).mono (ℱ.le t)).measurable).aemeasurable) hX_rc
-
-private lemma iSup_rpow_eq_rpow_iSup {ι : Type*} (u : ι → ℝ≥0∞) {p : ℝ} (hp0 : 0 < p) :
-    (⨆ i, u i ^ p) = (⨆ i, u i) ^ p := by
-  refine le_antisymm (iSup_le fun i ↦ ENNReal.rpow_le_rpow (le_iSup u i) hp0.le) ?_
-  have h1 : (⨆ i, u i) ≤ (⨆ i, u i ^ p) ^ (1 / p) := by
-    refine iSup_le fun i ↦ ?_
-    have hi := ENNReal.rpow_le_rpow (le_iSup (fun j ↦ u j ^ p) i) (one_div_nonneg.mpr hp0.le)
-    rwa [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one] at hi
-  have h2 := ENNReal.rpow_le_rpow h1 hp0.le
-  rwa [← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one] at h2
-
-private lemma eLpNorm_ofReal_rpow_eq_ofReal_integral {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} {W : Ω → ℝ} {p : ℝ} (hp0 : 0 < p) (hW_nn : 0 ≤ᵐ[P] W)
-    (hW : MemLp W (ENNReal.ofReal p) P) :
-    eLpNorm W (ENNReal.ofReal p) P ^ p = ENNReal.ofReal (∫ ω, W ω ^ p ∂P) := by
-  have hq0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp0
-  have hint_norm := (integrable_norm_rpow_iff hW.aestronglyMeasurable hq0
-    ENNReal.ofReal_ne_top).mpr hW
-  rw [ENNReal.toReal_ofReal hp0.le] at hint_norm
-  have hint : Integrable (fun ω ↦ W ω ^ p) P :=
-    hint_norm.congr (hW_nn.mono fun ω hω ↦ by
-      dsimp only
-      rw [Real.norm_of_nonneg hω])
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 ENNReal.ofReal_ne_top hW.aestronglyMeasurable,
-    ENNReal.toReal_ofReal hp0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne',
-    ENNReal.rpow_one, ofReal_integral_eq_lintegral_ofReal hint
-      (hW_nn.mono fun ω hω ↦ Real.rpow_nonneg hω p)]
-  refine lintegral_congr_ae (hW_nn.mono fun ω hω ↦ ?_)
-  dsimp only
-  rw [Real.eNorm_of_nonneg hω, ENNReal.ofReal_rpow_of_nonneg hω hp0.le]
 
 end Helpers
 
@@ -238,130 +97,48 @@ section SubmartingaleContinuousDoob
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   {ℱ : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {p : ℝ}
 
-/-- **Extended-real continuous-time Doob's $L^p$ maximal inequality** (`p > 1`) for an a.s.
-right-continuous nonnegative submartingale on a raw filtration, requiring only `X T ∈ L^p(P)`
-without any prior boundedness or `MemLp` hypothesis on the running supremum. -/
-theorem Submartingale.lintegral_rpow_iSup_ofReal_le
-    (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
-    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
-    ∫⁻ ω, (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) ^ p ∂P ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P) := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  obtain ⟨S', hS'c, hS'T, hT_mem, hS'⟩ := exists_countable_Iic_mem_T T
-  have : Countable ↥S' := hS'c.to_subtype
-  have : Nonempty ↥S' := ⟨⟨T, hT_mem⟩⟩
-  obtain ⟨q, hq⟩ := exists_surjective_nat ↥S'
-  let F : ℕ → Finset ℝ≥0 :=
-    fun n ↦ insert T ((Finset.range (n + 1)).image fun k ↦ (q k : ℝ≥0))
-  have hF_le : ∀ n, ∀ t ∈ F n, t ≤ T := by
-    intro n t ht
-    rcases Finset.mem_insert.mp ht with rfl | hmem
-    · exact le_rfl
-    · rcases Finset.mem_image.mp hmem with ⟨k, _, rfl⟩
-      exact hS'T (q k).2
-  have hF_mono : Monotone F := monotone_nat_of_le_succ fun n ↦
-    Finset.insert_subset_insert T
-      (Finset.image_subset_image (Finset.range_mono (Nat.le_succ (n + 1))))
-  let g : ℕ → Ω → ℝ≥0∞ := fun n ω ↦ (⨆ t ∈ F n, ENNReal.ofReal (X t ω)) ^ p
-  have hg_meas : ∀ n, Measurable (g n) := fun n ↦ by
-    have heq : (fun ω ↦ ⨆ t ∈ F n, ENNReal.ofReal (X t ω)) =
-        fun ω ↦ ⨆ t : {x // x ∈ F n}, ENNReal.ofReal (X t.1 ω) := by
-      ext ω
-      exact le_antisymm
-        (iSup₂_le fun t ht ↦ le_iSup (fun u : {x // x ∈ F n} ↦ ENNReal.ofReal (X u.1 ω)) ⟨t, ht⟩)
-        (iSup_le fun t ↦ le_iSup₂_of_le t.1 t.2 le_rfl)
-    refine Measurable.pow_const ?_ p
-    rw [heq]
-    exact Measurable.iSup fun t ↦
-      (((hX.stronglyAdapted t.1).mono (ℱ.le t.1)).measurable).ennreal_ofReal
-  have hg_mono : Monotone g := fun _ _ hmn ω ↦
-    ENNReal.rpow_le_rpow (iSup₂_le fun t ht ↦ le_iSup₂_of_le t (hF_mono hmn ht) le_rfl) hp0.le
-  have hbound : ∀ n, ∫⁻ ω, g n ω ∂P ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P) := fun n ↦
-    lintegral_biSup_finset_rpow_le hX hX_nn hp hXT (Finset.mem_insert_self T _) (hF_le n)
-  have hmct : ∫⁻ ω, (⨆ n : ℕ, g n ω) ∂P ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P) := by
-    rw [lintegral_iSup hg_meas hg_mono]
-    exact iSup_le hbound
-  refine (lintegral_congr_ae ?_).symm.trans_le hmct
-  filter_upwards [hX_rc] with ω hω
-  dsimp only [g]
-  rw [iSup_rpow_eq_rpow_iSup _ hp0]
-  congr 1
-  refine le_antisymm
-    (iSup_le fun n ↦ iSup₂_le fun t ht ↦
-      le_iSup (fun u : Set.Icc (0 : ℝ≥0) T ↦ ENNReal.ofReal (X u ω)) ⟨t, bot_le, hF_le n t ht⟩)
-    (iSup_le fun t ↦ le_of_forall_lt fun a ha ↦ ?_)
-  have hatop : a ≠ ⊤ := ha.ne_top
-  rw [← ENNReal.ofReal_toReal hatop, ENNReal.ofReal_lt_ofReal_iff'] at ha
-  obtain ⟨s, hs, has⟩ := hS' hω t.2.2 ha.1
-  obtain ⟨k, hk⟩ := hq ⟨s, hs⟩
-  have hsk : s ∈ F k := Finset.mem_insert_of_mem (Finset.mem_image.mpr
-    ⟨k, Finset.mem_range.mpr (Nat.lt_succ_self k), congrArg Subtype.val hk⟩)
-  refine lt_of_lt_of_le ?_ (le_iSup_of_le k (le_iSup₂_of_le s hsk le_rfl))
-  rwa [← ENNReal.ofReal_toReal hatop, ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg]
-
 /-- **Almost-sure pathwise boundedness and nonnegativity** on `[0, T]` for an a.s.
-right-continuous nonnegative submartingale with `X T ∈ L^p(P)` (`p > 1`). -/
+right-continuous nonnegative submartingale. -/
 theorem Submartingale.ae_bddAbove_Icc_of_rightContinuous
     (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
-    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
+    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t) :
     ∀ᵐ ω ∂P, BddAbove (Set.range fun t : Set.Icc (0 : ℝ≥0) T ↦ X t ω) ∧ ∀ t ≤ T, 0 ≤ X t ω := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have h_aem : AEMeasurable (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) P :=
-    aemeasurable_iSup_Icc_ofReal hX hX_rc
-  have h_lt_top_pow : ∫⁻ ω, (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) ^ p ∂P < ⊤ :=
-    (hX.lintegral_rpow_iSup_ofReal_le hX_nn hX_rc hp hXT).trans_lt ENNReal.ofReal_lt_top
-  have h_ae_lt_top : ∀ᵐ ω ∂P, (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) < ⊤ := by
-    filter_upwards [ae_lt_top' (h_aem.pow_const p) h_lt_top_pow.ne] with ω hω
-    by_contra! htop
-    rw [top_le_iff] at htop
-    rw [htop, ENNReal.top_rpow_of_pos hp0] at hω
-    exact lt_irrefl ⊤ hω
-  obtain ⟨S', hS'c, hS'T, _, hS'⟩ := exists_countable_Iic_mem_T T
-  have hS'_nn : ∀ᵐ ω ∂P, ∀ s ∈ S', 0 ≤ X s ω :=
-    (ae_ball_iff hS'c).mpr fun s hs ↦ hX_nn s (hS'T hs)
-  filter_upwards [h_ae_lt_top, hX_rc, hS'_nn] with ω hlt hrc hnn
-  refine ⟨⟨(⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)).toReal, ?_⟩,
-    nonneg_Iic_of_countable_subset hS' hrc hnn⟩
+  obtain ⟨S, hSc, hST, hS⟩ :=
+    TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt (α := ℝ) T
+  have hS_nn : ∀ᵐ ω ∂P, ∀ s ∈ S, 0 ≤ X s ω :=
+    (ae_ball_iff hSc).mpr fun s hs ↦ hX_nn s (hST hs)
+  filter_upwards [hX.ae_iSup_ofReal_lt_top hX_rc, hX_rc, hS_nn] with ω hlt hrc hnn
+  refine ⟨⟨(⨆ t ≤ T, ENNReal.ofReal (X t ω)).toReal, ?_⟩,
+    nonneg_Iic_of_countable_subset hS hrc hnn⟩
   rintro _ ⟨t, rfl⟩
   exact (ENNReal.ofReal_le_iff_le_toReal hlt.ne).mp
-    (le_iSup (fun u : Set.Icc (0 : ℝ≥0) T ↦ ENNReal.ofReal (X u ω)) t)
+    (le_iSup₂_of_le t.val t.property.2 le_rfl)
 
-private lemma ae_iSup_Icc_identities
+private lemma ae_iSup_Icc_eq_toReal_iSup_ofReal
+    (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
+    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t) :
+    (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) =ᵐ[P]
+      fun ω ↦ (⨆ t ≤ T, ENNReal.ofReal (X t ω)).toReal := by
+  filter_upwards [hX.ae_bddAbove_Icc_of_rightContinuous hX_nn hX_rc,
+    hX.ae_iSup_ofReal_lt_top hX_rc] with ω ⟨hbdd, hnn⟩ hlt
+  have : Nonempty (Set.Icc (0 : ℝ≥0) T) := ⟨⟨0, le_rfl, bot_le⟩⟩
+  have hsup_nn : 0 ≤ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω :=
+    (hnn 0 bot_le).trans (le_ciSup hbdd ⟨0, le_rfl, bot_le⟩)
+  refine le_antisymm
+    (ciSup_le fun t ↦ (ENNReal.ofReal_le_iff_le_toReal hlt.ne).mp
+      (le_iSup₂_of_le t.val t.property.2 le_rfl)) ?_
+  rw [← ENNReal.ofReal_le_ofReal_iff hsup_nn, ENNReal.ofReal_toReal hlt.ne]
+  exact iSup₂_le fun t ht ↦ ENNReal.ofReal_le_ofReal (le_ciSup hbdd ⟨t, bot_le, ht⟩)
+
+/-- **Continuous-time Doob's $L^p$ maximal inequality (`ℝ≥0∞` exponent)** for an a.s.
+right-continuous nonnegative submartingale on `[0, T]`. -/
+theorem Submartingale.memLp_iSup_Icc_of_ennreal
     (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
     (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
-    (0 ≤ᵐ[P] fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) ∧
-      (∀ᵐ ω ∂P, ENNReal.ofReal (⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) =
-        ⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) ∧
-      AEStronglyMeasurable (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) P := by
-  have hae_bdd := hX.ae_bddAbove_Icc_of_rightContinuous hX_nn hX_rc hp hXT
-  have hnn : 0 ≤ᵐ[P] fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω := by
-    filter_upwards [hae_bdd] with ω ⟨hbdd, hnonneg⟩
-    exact (hnonneg 0 bot_le).trans (le_ciSup hbdd ⟨0, le_rfl, bot_le⟩)
-  have hofReal : ∀ᵐ ω ∂P, ENNReal.ofReal (⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) =
-      ⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω) := by
-    filter_upwards [hae_bdd] with ω ⟨hbdd, _⟩
-    refine le_antisymm ?_ (iSup_le fun t ↦ ENNReal.ofReal_le_ofReal (le_ciSup hbdd t))
-    by_cases htop : (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) = ⊤
-    · rw [htop]
-      exact le_top
-    · have : Nonempty (Set.Icc (0 : ℝ≥0) T) := ⟨⟨0, le_rfl, bot_le⟩⟩
-      have hle : (⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) ≤
-          (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)).toReal :=
-        ciSup_le fun t ↦ (ENNReal.ofReal_le_iff_le_toReal htop).mp
-          (le_iSup (fun u : Set.Icc (0 : ℝ≥0) T ↦ ENNReal.ofReal (X u ω)) t)
-      exact (ENNReal.ofReal_le_ofReal hle).trans_eq (ENNReal.ofReal_toReal htop)
-  have h_aem : AEMeasurable (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) P :=
-    aemeasurable_iSup_Icc_ofReal hX hX_rc
-  have hasm : AEStronglyMeasurable (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) P := by
-    refine h_aem.ennreal_toReal.aestronglyMeasurable.congr ?_
-    filter_upwards [hnn, hofReal] with ω hωnn hωeq
-    rw [← hωeq, ENNReal.toReal_ofReal hωnn]
-  exact ⟨hnn, hofReal, hasm⟩
+    {q : ℝ≥0∞} (hq : 1 < q) (hq_top : q ≠ ∞) (hXT : MemLp (X T) q P) :
+    MemLp (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) q P :=
+  (hX.memLp_toReal_iSup_ofReal hX_rc hq hq_top hXT).ae_eq
+    (ae_iSup_Icc_eq_toReal_iSup_ofReal hX hX_nn hX_rc).symm
 
 /-- **A priori `L^p(P)` integrability of the running supremum** (`p > 1`) of an a.s.
 right-continuous nonnegative submartingale on `[0, T]` from terminal `X T ∈ L^p(P)` alone. -/
@@ -369,21 +146,11 @@ theorem Submartingale.memLp_iSup_Icc
     (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
     (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
     (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
-    MemLp (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) (ENNReal.ofReal p) P := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have hq0 : ENNReal.ofReal p ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp0
-  obtain ⟨hnn, hofReal, hasm⟩ := ae_iSup_Icc_identities hX hX_nn hX_rc hp hXT
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 ENNReal.ofReal_ne_top hasm,
-    ENNReal.toReal_ofReal hp0.le]
-  have heq : ∫⁻ ω, ‖⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω‖ₑ ^ p ∂P =
-      ∫⁻ ω, (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) ^ p ∂P := by
-    refine lintegral_congr_ae ((hnn.and hofReal).mono fun ω ⟨h1, h2⟩ ↦ ?_)
-    have h1' : 0 ≤ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω := h1
-    dsimp only
-    rw [Real.eNorm_of_nonneg h1', h2]
-  rw [heq]
-  exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp0.le)
-    ((hX.lintegral_rpow_iSup_ofReal_le hX_nn hX_rc hp hXT).trans_lt ENNReal.ofReal_lt_top).ne
+    MemLp (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) (ENNReal.ofReal p) P :=
+  hX.memLp_iSup_Icc_of_ennreal hX_nn hX_rc
+    (by simpa only [ENNReal.ofReal_one] using
+      (ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hp)).mpr hp)
+    ENNReal.ofReal_ne_top hXT
 
 /-- **Continuous-time Doob's $L^p$ maximal inequality (moment form)** for an a.s. right-continuous
 nonnegative submartingale on `[0, T]`, without any prior `MemLp` hypothesis on the supremum. -/
@@ -393,86 +160,44 @@ theorem Submartingale.integral_rpow_iSup_Icc_le
     (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
     ∫ ω, (⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) ^ p ∂P ≤
       (p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have hp1 : 0 < p - 1 := sub_pos.mpr hp
-  have hmem := hX.memLp_iSup_Icc hX_nn hX_rc hp hXT
-  obtain ⟨hnn, hofReal, _⟩ := ae_iSup_Icc_identities hX hX_nn hX_rc hp hXT
-  have hlint_eq : eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) (ENNReal.ofReal p) P ^ p =
-      ∫⁻ ω, (⨆ t : Set.Icc (0 : ℝ≥0) T, ENNReal.ofReal (X t ω)) ^ p ∂P := by
-    rw [eLpNorm_ofReal_rpow_eq_ofReal_integral hp0 hnn hmem]
-    have hint_norm := (integrable_norm_rpow_iff hmem.aestronglyMeasurable
-      (ENNReal.ofReal_ne_zero_iff.mpr hp0) ENNReal.ofReal_ne_top).mpr hmem
-    rw [ENNReal.toReal_ofReal hp0.le] at hint_norm
-    have hint : Integrable (fun ω ↦ (⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) ^ p) P :=
-      hint_norm.congr (hnn.mono fun ω hω ↦ by
-        dsimp only
-        rw [Real.norm_of_nonneg hω])
-    rw [ofReal_integral_eq_lintegral_ofReal hint (hnn.mono fun ω hω ↦ Real.rpow_nonneg hω p)]
-    refine lintegral_congr_ae ((hnn.and hofReal).mono fun ω ⟨h1, h2⟩ ↦ ?_)
-    have h1' : 0 ≤ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω := h1
-    dsimp only
-    rw [← h2, ENNReal.ofReal_rpow_of_nonneg h1' hp0.le]
-  have hbound : ENNReal.ofReal (∫ ω, (⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) ^ p ∂P) ≤
-      ENNReal.ofReal ((p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P) := by
-    rw [← eLpNorm_ofReal_rpow_eq_ofReal_integral hp0 hnn hmem, hlint_eq]
-    exact hX.lintegral_rpow_iSup_ofReal_le hX_nn hX_rc hp hXT
-  have hrhs_nn : 0 ≤ (p / (p - 1)) ^ p * ∫ ω, X T ω ^ p ∂P :=
-    mul_nonneg (Real.rpow_nonneg (div_nonneg hp0.le hp1.le) p)
-      (integral_nonneg_of_ae ((hX_nn T le_rfl).mono fun ω hω ↦ Real.rpow_nonneg hω p))
-  exact (ENNReal.ofReal_le_ofReal_iff hrhs_nn).mp hbound
+  have hae := ae_iSup_Icc_eq_toReal_iSup_ofReal hX hX_nn hX_rc
+  rw [integral_congr_ae (hae.mono fun ω hω ↦ congrArg (· ^ p) hω)]
+  exact hX.integral_toReal_iSup_ofReal_rpow_le hX_rc (hX_nn T le_rfl) hp hXT
+
+/-- **Continuous-time Doob's $L^p$ maximal inequality (`ℝ≥0∞` exponent, `eLpNorm` form)**. -/
+theorem Submartingale.eLpNorm_iSup_Icc_le_of_ennreal
+    (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
+    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
+    {q : ℝ≥0∞} (hq : 1 < q) (hq_top : q ≠ ∞) :
+    eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) q P ≤
+      (q / (q - 1)) * eLpNorm (X T) q P := by
+  have hae := ae_iSup_Icc_eq_toReal_iSup_ofReal hX hX_nn hX_rc
+  have haes : AEStronglyMeasurable (fun ω ↦ ⨆ t ≤ T, ENNReal.ofReal (X t ω)) P :=
+    (hX.aemeasurable_iSup_ofReal hX_rc).aestronglyMeasurable
+  have haes_real : AEStronglyMeasurable (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) P :=
+    (hX.aemeasurable_iSup_ofReal hX_rc).ennreal_toReal.aestronglyMeasurable.congr hae.symm
+  rw [eLpNorm_congr_eNorm_ae haes_real haes ?_]
+  · exact hX.eLpNorm_iSup_ofReal_le hX_rc hq hq_top
+  · filter_upwards [hae, hX.ae_iSup_ofReal_lt_top hX_rc] with ω hω hlt
+    rw [hω, Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hlt.ne]
+    rfl
 
 /-- **Continuous-time Doob's $L^p$ maximal inequality (`eLpNorm` form)** for an a.s.
 right-continuous nonnegative submartingale on `[0, T]`. -/
 theorem Submartingale.eLpNorm_iSup_Icc_le
     (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
     (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
+    (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) (ENNReal.ofReal p) P ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (X T) (ENNReal.ofReal p) P := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  have hp1 : 0 < p - 1 := sub_pos.mpr hp
-  have hmem := hX.memLp_iSup_Icc hX_nn hX_rc hp hXT
-  obtain ⟨hnn, _, _⟩ := ae_iSup_Icc_identities hX hX_nn hX_rc hp hXT
-  have hrpow : eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) (ENNReal.ofReal p) P ^ p ≤
-      (ENNReal.ofReal (p / (p - 1)) * eLpNorm (X T) (ENNReal.ofReal p) P) ^ p := by
-    rw [eLpNorm_ofReal_rpow_eq_ofReal_integral hp0 hnn hmem,
-      ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
-      ENNReal.ofReal_rpow_of_nonneg (div_nonneg hp0.le hp1.le) hp0.le,
-      eLpNorm_ofReal_rpow_eq_ofReal_integral hp0 (hX_nn T le_rfl) hXT,
-      ← ENNReal.ofReal_mul (Real.rpow_nonneg (div_nonneg hp0.le hp1.le) p)]
-    exact ENNReal.ofReal_le_ofReal (hX.integral_rpow_iSup_Icc_le hX_nn hX_rc hp hXT)
-  have hle := ENNReal.rpow_le_rpow hrpow (one_div_nonneg.mpr hp0.le)
-  rwa [← ENNReal.rpow_mul, ← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne',
-    ENNReal.rpow_one, ENNReal.rpow_one] at hle
-
-/-- **Continuous-time Doob's $L^p$ maximal inequality (`ℝ≥0∞` exponent)** for an a.s.
-right-continuous nonnegative submartingale on `[0, T]`. -/
-theorem Submartingale.memLp_iSup_Icc_of_ennreal
-    (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
-    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    {q : ℝ≥0∞} (hq : 1 < q) (hq_top : q ≠ ∞) (hXT : MemLp (X T) q P) :
-    MemLp (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) q P := by
-  have hq_real : 1 < q.toReal := by
-    rwa [← ENNReal.toReal_one, ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq_top]
-  have hq_eq : ENNReal.ofReal q.toReal = q := ENNReal.ofReal_toReal hq_top
-  rw [← hq_eq]
-  exact hX.memLp_iSup_Icc hX_nn hX_rc hq_real (hq_eq.symm ▸ hXT)
-
-/-- **Continuous-time Doob's $L^p$ maximal inequality (`ℝ≥0∞` exponent, `eLpNorm` form)**. -/
-theorem Submartingale.eLpNorm_iSup_Icc_le_of_ennreal
-    (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
-    (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    {q : ℝ≥0∞} (hq : 1 < q) (hq_top : q ≠ ∞) (hXT : MemLp (X T) q P) :
-    eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, X t ω) q P ≤
-      (q / (q - 1)) * eLpNorm (X T) q P := by
-  have hq_real : 1 < q.toReal := by
-    rwa [← ENNReal.toReal_one, ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq_top]
-  have hq_eq : ENNReal.ofReal q.toReal = q := ENNReal.ofReal_toReal hq_top
-  have hconst : ENNReal.ofReal (q.toReal / (q.toReal - 1)) = q / (q - 1) := by
-    rw [ENNReal.ofReal_div_of_pos (sub_pos.mpr hq_real),
-      ENNReal.ofReal_sub _ zero_le_one, hq_eq, ENNReal.ofReal_one]
-  have h := hX.eLpNorm_iSup_Icc_le hX_nn hX_rc hq_real (hq_eq.symm ▸ hXT)
-  rwa [hq_eq, hconst] at h
+  have hq : (1 : ℝ≥0∞) < ENNReal.ofReal p := by
+    simpa only [ENNReal.ofReal_one] using
+      (ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hp)).mpr hp
+  have hconst : ENNReal.ofReal p / (ENNReal.ofReal p - 1) = ENNReal.ofReal (p / (p - 1)) := by
+    rw [ENNReal.ofReal_div_of_pos (sub_pos.mpr hp),
+      ENNReal.ofReal_sub p zero_le_one, ENNReal.ofReal_one]
+  simpa only [hconst] using
+    hX.eLpNorm_iSup_Icc_le_of_ennreal hX_nn hX_rc hq ENNReal.ofReal_ne_top
 
 /-- **Continuous-time Doob's $L^2$ maximal inequality** for an a.s. right-continuous nonnegative
 submartingale on `[0, T]`, with sharp constant `4`. -/
@@ -508,11 +233,11 @@ theorem Submartingale.integral_rpow_sSup_Icc_le
 theorem Submartingale.eLpNorm_sSup_Icc_le
     (hX : Submartingale X ℱ P) (hX_nn : ∀ t ≤ T, 0 ≤ᵐ[P] X t)
     (hX_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ X u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hXT : MemLp (X T) (ENNReal.ofReal p) P) :
+    (hp : 1 < p) :
     eLpNorm (fun ω ↦ sSup ((fun t ↦ X t ω) '' Set.Icc 0 T)) (ENNReal.ofReal p) P ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (X T) (ENNReal.ofReal p) P := by
   simp_rw [Set.image_eq_range]
-  exact hX.eLpNorm_iSup_Icc_le hX_nn hX_rc hp hXT
+  exact hX.eLpNorm_iSup_Icc_le hX_nn hX_rc hp
 
 /-- `sSup` image variant of `MeasureTheory.Submartingale.integral_sq_iSup_Icc_le`. -/
 theorem Submartingale.integral_sq_sSup_Icc_le
@@ -534,14 +259,13 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMea
   {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → E} {T : ℝ≥0} {p : ℝ}
 
 /-- **Almost-sure pathwise norm boundedness** on `[0, T]` for an a.s. right-continuous
-Banach-valued martingale with `M T ∈ L^p(P)` (`p > 1`). -/
+Banach-valued martingale. -/
 theorem Martingale.ae_bddAbove_Icc_norm_of_rightContinuous
     (hM : Martingale M ℱ P)
-    (hM_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hMT : MemLp (M T) (ENNReal.ofReal p) P) :
+    (hM_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Set.Ioi t) t) :
     ∀ᵐ ω ∂P, BddAbove (Set.range fun t : Set.Icc (0 : ℝ≥0) T ↦ ‖M t ω‖) :=
   (hM.norm.ae_bddAbove_Icc_of_rightContinuous (fun _ _ ↦ .of_forall fun _ ↦ norm_nonneg _)
-    (hM_rc.mono fun _ hω t ht ↦ (hω t ht).norm) hp hMT.norm).mono fun _ h ↦ h.1
+    (hM_rc.mono fun _ hω t ht ↦ (hω t ht).norm)).mono fun _ h ↦ h.1
 
 /-- **A priori `L^p(P)` integrability of the norm running supremum** (`p > 1`) of an a.s.
 right-continuous Banach-valued martingale on `[0, T]` from terminal `M T ∈ L^p(P)` alone. -/
@@ -569,13 +293,12 @@ supremum of an a.s. right-continuous Banach-valued martingale on `[0, T]`. -/
 theorem Martingale.eLpNorm_iSup_Icc_norm_le
     (hM : Martingale M ℱ P)
     (hM_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hMT : MemLp (M T) (ENNReal.ofReal p) P) :
+    (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, ‖M t ω‖) (ENNReal.ofReal p) P ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (M T) (ENNReal.ofReal p) P := by
   have h := hM.norm.eLpNorm_iSup_Icc_le (fun _ _ ↦ .of_forall fun _ ↦ norm_nonneg _)
-    (hM_rc.mono fun _ hω t ht ↦ (hω t ht).norm) hp hMT.norm
-  rwa [eLpNorm_congr_eNorm_ae hMT.aestronglyMeasurable.norm hMT.aestronglyMeasurable
-    (.of_forall fun ω ↦ eNorm_norm (M T ω))] at h
+    (hM_rc.mono fun _ hω t ht ↦ (hω t ht).norm) hp
+  rwa [eLpNorm_norm (M T) ((hM.stronglyAdapted T).mono (ℱ.le T)).aestronglyMeasurable] at h
 
 /-- **Continuous-time Doob's $L^p$ maximal inequality (`ℝ≥0∞` exponent)** for the norm running
 supremum of an a.s. right-continuous Banach-valued martingale on `[0, T]`. -/
@@ -592,13 +315,12 @@ Banach-valued martingale on `[0, T]`. -/
 theorem Martingale.eLpNorm_iSup_Icc_norm_le_of_ennreal
     (hM : Martingale M ℱ P)
     (hM_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Set.Ioi t) t)
-    {q : ℝ≥0∞} (hq : 1 < q) (hq_top : q ≠ ∞) (hMT : MemLp (M T) q P) :
+    {q : ℝ≥0∞} (hq : 1 < q) (hq_top : q ≠ ∞) :
     eLpNorm (fun ω ↦ ⨆ t : Set.Icc (0 : ℝ≥0) T, ‖M t ω‖) q P ≤
       (q / (q - 1)) * eLpNorm (M T) q P := by
   have h := hM.norm.eLpNorm_iSup_Icc_le_of_ennreal (fun _ _ ↦ .of_forall fun _ ↦ norm_nonneg _)
-    (hM_rc.mono fun _ hω t ht ↦ (hω t ht).norm) hq hq_top hMT.norm
-  rwa [eLpNorm_congr_eNorm_ae hMT.aestronglyMeasurable.norm hMT.aestronglyMeasurable
-    (.of_forall fun ω ↦ eNorm_norm (M T ω))] at h
+    (hM_rc.mono fun _ hω t ht ↦ (hω t ht).norm) hq hq_top
+  rwa [eLpNorm_norm (M T) ((hM.stronglyAdapted T).mono (ℱ.le T)).aestronglyMeasurable] at h
 
 /-- **Continuous-time Doob's $L^2$ maximal inequality** for the norm running supremum of an a.s.
 right-continuous Banach-valued martingale on `[0, T]`, with sharp constant `4`. -/
@@ -633,11 +355,11 @@ theorem Martingale.integral_rpow_sSup_Icc_norm_le
 theorem Martingale.eLpNorm_sSup_Icc_norm_le
     (hM : Martingale M ℱ P)
     (hM_rc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Set.Ioi t) t)
-    (hp : 1 < p) (hMT : MemLp (M T) (ENNReal.ofReal p) P) :
+    (hp : 1 < p) :
     eLpNorm (fun ω ↦ sSup ((fun t ↦ ‖M t ω‖) '' Set.Icc 0 T)) (ENNReal.ofReal p) P ≤
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (M T) (ENNReal.ofReal p) P := by
   simp_rw [Set.image_eq_range]
-  exact hM.eLpNorm_iSup_Icc_norm_le hM_rc hp hMT
+  exact hM.eLpNorm_iSup_Icc_norm_le hM_rc hp
 
 /-- `sSup` image variant of `MeasureTheory.Martingale.integral_sq_iSup_Icc_norm_le`. -/
 theorem Martingale.integral_sq_sSup_Icc_norm_le
@@ -791,17 +513,17 @@ theorem exists_nontrivial_cadlag_martingale_continuous_doob {p : ℝ} (hp : 1 < 
     · simp only [X, ht, ↓reduceIte]; norm_num
     · simp only [X, ht, ↓reduceIte]; norm_num
   have hsup_true : (⨆ t : Set.Icc (0 : ℝ≥0) 1, X t true) = 2 := by
-    refine le_antisymm (ciSup_le fun t ↦ hle_true t.1) ?_
+    refine le_antisymm (ciSup_le fun t ↦ hle_true t.val) ?_
     have hhalf : (1 / 2 : ℝ≥0) ∈ Set.Icc (0 : ℝ≥0) 1 := ⟨bot_le, by norm_num⟩
     have hbdd : BddAbove (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t true) :=
-      ⟨2, by rintro _ ⟨t, rfl⟩; exact hle_true t.1⟩
+      ⟨2, by rintro _ ⟨t, rfl⟩; exact hle_true t.val⟩
     have hval : X (⟨1 / 2, hhalf⟩ : Set.Icc (0 : ℝ≥0) 1) true = 2 := by norm_num [X]
     simpa only [hval] using le_ciSup hbdd ⟨1 / 2, hhalf⟩
   have hsup_false : (⨆ t : Set.Icc (0 : ℝ≥0) 1, X t false) = 1 := by
-    refine le_antisymm (ciSup_le fun t ↦ hle_false t.1) ?_
+    refine le_antisymm (ciSup_le fun t ↦ hle_false t.val) ?_
     have h0 : (0 : ℝ≥0) ∈ Set.Icc (0 : ℝ≥0) 1 := ⟨le_rfl, bot_le⟩
     have hbdd : BddAbove (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦ X t false) :=
-      ⟨1, by rintro _ ⟨t, rfl⟩; exact hle_false t.1⟩
+      ⟨1, by rintro _ ⟨t, rfl⟩; exact hle_false t.val⟩
     have hval : X (⟨0, h0⟩ : Set.Icc (0 : ℝ≥0) 1) false = 1 := by norm_num [X]
     simpa only [hval] using le_ciSup hbdd ⟨0, h0⟩
   have hsq_term : ∫ b, X 1 b ^ 2 ∂P = 2 := by
@@ -877,7 +599,7 @@ theorem exists_non_rightContinuous_martingale_violating_continuous_doob {p : ℝ
         refine Set.indicator_of_notMem ?_ _
         intro hmem
         rw [Set.mem_singleton_iff] at hmem
-        exact hω (hmem ▸ ⟨t.1.coe_nonneg, NNReal.coe_le_coe.mp t.2.2⟩)
+        exact hω (hmem ▸ ⟨t.val.coe_nonneg, NNReal.coe_le_coe.mp t.property.2⟩)
       simp only [hzero, ciSup_const]
   have hsup_ae : ∀ᵐ ω ∂P, (⨆ t : Set.Icc (0 : ℝ≥0) 1, X t ω) = 1 := by
     filter_upwards [ae_restrict_mem measurableSet_Icc] with ω hω

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -64,6 +65,11 @@ normed space (and in particular the Euclidean unit ball $\mathbb{B}_n \subseteq 
   `Complex.inner_deriv_eq_zero_of_analyticAt_mvPolynomial`,
   `Complex.inner_fderiv_eq_zero_of_analyticOnNhd_mvPolynomial`: real-analytic boundary-zero
   complex tangentiality.
+
+## References
+
+* Dimitrios Vavitsas, Konstantinos Zarvalis, *Non-cyclicity and polynomials in Dirichlet-type
+  spaces of the unit ball*, arXiv:2405.03020 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -385,7 +391,7 @@ theorem IsBallPeakInterpolationSet.subset {K F : Set E} (hK : IsBallPeakInterpol
   let M : ℝ := ‖g ζmax‖
   have hM_pos : 0 < M := lt_of_lt_of_le (norm_pos_iff.mpr hζ₀g) (hmax hζ₀F)
   have hF_closed : IsClosed F := hFc.isClosed
-  let gSub : C(F, ℂ) := ⟨fun ζ ↦ g ζ.1, continuousOn_iff_continuous_domRestrict.mp hg⟩
+  let gSub : C(F, ℂ) := ⟨fun ζ ↦ g ζ.val, continuousOn_iff_continuous_domRestrict.mp hg⟩
   obtain ⟨G₁, hG₁_ext⟩ := gSub.exists_restrict_eq hF_closed
   have hG₁_eq : ∀ ζ ∈ F, G₁ ζ = g ζ := fun ζ hζ ↦
     congrArg (fun φ : C(F, ℂ) ↦ φ ⟨ζ, hζ⟩) hG₁_ext
@@ -695,7 +701,7 @@ private lemma exists_lt_one_of_hasDerivAt_ne_zero {g : ℝ → ℝ} {d δ : ℝ}
       exact ⟨hs.1, hs.2, by simpa only [zero_add] using hslope⟩
     obtain ⟨s, hsδ, hs0, hslope⟩ := hev.exists
     rw [smul_eq_mul, hg0] at hslope
-    have hgs : g s - 1 < 0 := by nlinarith [inv_neg''.mpr hs0]
+    have hgs : g s - 1 < 0 := by nlinarith [inv_neg_iff.mpr hs0]
     exact ⟨s, mem_ball_zero_iff.mpr (by rw [Real.norm_eq_abs, abs_of_neg hs0]; linarith),
       by linarith⟩
 

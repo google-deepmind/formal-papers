@@ -31,6 +31,11 @@ $c_1 \log n \le \frac{1}{n} \sum_{k = 1}^n L_k \le c_2 \log n$ for $n \ge 2$.
 - `Vilenkin.lebesgueConstCesaroLowerConst`, `Vilenkin.lebesgueConst_cesaro_lower`,
   `Vilenkin.lebesgueConst_cesaro_bounds`: uniform two-sided Cesàro average bounds for
   `n⁻¹ * ∑ k ∈ Finset.Icc 1 n, lebesgueConst m hm k` (`n ≥ 2`).
+
+## References
+
+* G. Tutberidze, *A note on the strong convergence of partial sums with respect to Vilenkin
+  system*, arXiv:1802.00341 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ theorem cyclicDirichletKernel_eq_sum_stdAddChar (M s : ℕ) [NeZero M] (x : ZMod
     conv_lhs => rw [← ZMod.natCast_zmod_val x]
     have hcast : ((x.val : ℕ) : ZMod M) = (((x.val : ℤ)) : ZMod M) := by rw [Int.cast_natCast]
     rw [hcast, ZMod.stdAddChar_coe]; push_cast; rfl
-  conv_rhs => rw [← nsmul_eq_mul, AddChar.map_nsmul_eq_pow, hx, ← Complex.exp_nat_mul]
+  conv_rhs => rw [← nsmul_eq_mul, AddChar.map_nsmul_eq_pow, hx, ← Complex.exp_natCast_mul]
   congr 1; ring
 
 /-- The `0`-th cyclic Dirichlet kernel vanishes identically. -/

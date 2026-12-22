@@ -62,6 +62,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   `doi:10.1216/rmjm/1181072333`.
 - A. Rod Gover and Paweł Nurowski, *Obstructions to conformally Einstein metrics in n dimensions*,
   J. Geom. Phys. **56** (2006), no. 3, 450–484, `doi:10.1016/j.geomphys.2005.03.001`.
+* Krishnendu De, Uday Chand De, *Pseudo generalized Ricci-recurrent spacetimes and modified
+  gravity*, arXiv:2407.07104 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -182,7 +184,7 @@ private lemma derivSchoutenTensor_mul_metric_fields (hcov : g.IsMetricCompatible
         g.schoutenTensor cov x (X x) (Y x) * g x (Z x) (cov W x v) := by
   have hm := congr_arg (fun L ↦ L v)
     (mvfderiv_fun_mul (g.mdifferentiableAt_schoutenTensor_apply cov hX hY)
-      (g.mdifferentiableAt_apply hZ hW))
+      (g.mdifferentiableAt_apply (by simp) hZ hW))
   simp only [_root_.add_apply, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul] at hm
   rw [g.derivSchoutenTensor_apply cov hX hY v]
   rw [hcov.mvfderiv_eq hZ hW v] at hm
@@ -219,13 +221,13 @@ theorem IsMetricCompatible.derivWeylTensor_apply_fields (hcov : g.IsMetricCompat
   let k4 : M → ℝ := fun y ↦ g.schoutenTensor cov y (B y) (D y) * g y (A y) (C y)
   have hR1 : MDiffAt rFun x := g.mdifferentiableAt_riemannTensor_apply cov hAx hBx hCx hDx
   have hK1 : MDiffAt k1 x := (g.mdifferentiableAt_schoutenTensor_apply cov hAx hDx).mul
-    (g.mdifferentiableAt_apply hBx hCx)
+    (g.mdifferentiableAt_apply (by simp) hBx hCx)
   have hK2 : MDiffAt k2 x := (g.mdifferentiableAt_schoutenTensor_apply cov hBx hCx).mul
-    (g.mdifferentiableAt_apply hAx hDx)
+    (g.mdifferentiableAt_apply (by simp) hAx hDx)
   have hK3 : MDiffAt k3 x := (g.mdifferentiableAt_schoutenTensor_apply cov hAx hCx).mul
-    (g.mdifferentiableAt_apply hBx hDx)
+    (g.mdifferentiableAt_apply (by simp) hBx hDx)
   have hK4 : MDiffAt k4 x := (g.mdifferentiableAt_schoutenTensor_apply cov hBx hDx).mul
-    (g.mdifferentiableAt_apply hAx hCx)
+    (g.mdifferentiableAt_apply (by simp) hAx hCx)
   have hwfun : (fun y ↦ g.weylTensor cov y (A y) (B y) (C y) (D y)) =
       rFun - (k1 + k2 - k3 - k4) := by
     funext y; simp [rFun, k1, k2, k3, k4, weylTensor_apply, kulkarniNomizu_apply]

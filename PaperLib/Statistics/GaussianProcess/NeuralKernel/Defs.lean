@@ -68,6 +68,8 @@ collinear, orthogonal, and positive-definiteness properties, all proved under st
   Neural Networks*, 2018, arXiv:1806.07572.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012,
   doi:10.1017/cbo9781139020411.
+* Vignesh Kothapalli, Tom Tirer, *Can Kernel Methods Explain How the Data Affects Neural
+  Collapse?*, arXiv:2406.02105 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

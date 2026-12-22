@@ -52,6 +52,11 @@ Tucker-Drob, *Borel asymptotic dimension and hyperfinite equivalence relations*)
   `Descriptive.intBoundaryScaleSetoid_rel`,
   `Descriptive.hasBorelAsymptoticDimLe_zero_intStepBoundary`: positive and sharpness witnesses on
   `ℤ`.
+
+## References
+
+* Ruijun Wang, *Finite Borel asymptotic dimension of bounded-to-one commutative monoid actions*,
+  arXiv:2609.17177 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,11 +73,11 @@ extended metric on `S`. -/
 theorem IsBorelExtendedMetric.subtype.{u}
     {X : Type u} [MeasurableSpace X]
     {ρ : X → X → ℝ≥0∞} (hρ : IsBorelExtendedMetric ρ) (S : Set X) :
-    IsBorelExtendedMetric (fun u v : S ↦ ρ u.1 v.1) := by
-  refine isBorelExtendedMetric_iff.mpr ⟨fun u ↦ hρ.self u.1, fun u v ↦ hρ.comm u.1 v.1,
-    fun u v w ↦ hρ.triangle u.1 v.1 w.1, fun c ↦ ?_⟩
+    IsBorelExtendedMetric (fun u v : S ↦ ρ u.val v.val) := by
+  refine isBorelExtendedMetric_iff.mpr ⟨fun u ↦ hρ.self u.val, fun u v ↦ hρ.comm u.val v.val,
+    fun u v w ↦ hρ.triangle u.val v.val w.val, fun c ↦ ?_⟩
   exact (hρ.measurableSet_le c).preimage
-    (Measurable.prodMap measurable_subtype_coe measurable_subtype_coe)
+    (Measurable.prodMap measurable_subtypeVal measurable_subtypeVal)
 
 /-- Restriction of a Borel extended metric with finite natural-radius balls to any subset
 `S : Set X` still has finite natural-radius balls. -/
@@ -80,12 +85,12 @@ theorem IsBorelExtendedMetric.finite_rhoBall_subtype.{u}
     {X : Type u} {ρ : X → X → ℝ≥0∞}
     (hfin_ball : ∀ (k : ℕ) (x : X), (rhoBall ρ x (k : ℝ≥0∞)).Finite)
     (S : Set X) (k : ℕ) (u : S) :
-    (rhoBall (fun a b : S ↦ ρ a.1 b.1) u (k : ℝ≥0∞)).Finite := by
-  have himg : Subtype.val '' rhoBall (fun a b : S ↦ ρ a.1 b.1) u (k : ℝ≥0∞) ⊆
-      rhoBall ρ u.1 (k : ℝ≥0∞) := by
+    (rhoBall (fun a b : S ↦ ρ a.val b.val) u (k : ℝ≥0∞)).Finite := by
+  have himg : Subtype.val '' rhoBall (fun a b : S ↦ ρ a.val b.val) u (k : ℝ≥0∞) ⊆
+      rhoBall ρ u.val (k : ℝ≥0∞) := by
     rintro _ ⟨v, hv, rfl⟩
     exact mem_rhoBall_iff.mpr (mem_rhoBall_iff.mp hv)
-  exact ((hfin_ball k u.1).subset himg).of_finite_image Subtype.coe_injective.injOn
+  exact ((hfin_ball k u.val).subset himg).of_finite_image Subtype.coe_injective.injOn
 
 /-- The **`r`-boundary** `Descriptive.rhoBoundary ρ r F` of an equivalence relation `F : Setoid X`
 with respect to `ρ : X → X → ℝ≥0∞`, consisting of all `x : X` whose closed `r`-ball contains a
@@ -324,10 +329,10 @@ theorem IsBorelExtendedMetric.hasBorelAsymptoticDimLe_inter_rhoBoundary.{u}
     let Zk : Set X :=
       ⋂ t : ℕ, ⋂ _ : k ≤ t,
         {x : X | ∃ y ∈ rhoBall ρ x ((2 * r t : ℕ) : ℝ≥0∞), ¬ F t x y}
-    HasBorelAsymptoticDimLe (fun u v : Zk ↦ ρ u.1 v.1) n := by
+    HasBorelAsymptoticDimLe (fun u v : Zk ↦ ρ u.val v.val) n := by
   intro Zk
   by_cases hne : Nonempty Zk
-  · have : Nonempty X := ⟨hne.some.1⟩
+  · have : Nonempty X := ⟨hne.some.val⟩
     refine hasBorelAsymptoticDimLe_iff_nat.mpr fun L ↦ ?_
     let t : ℕ := max k L
     let π_t : X → X := borelBallProj ρ (2 * r t) (F t)
@@ -335,34 +340,34 @@ theorem IsBorelExtendedMetric.hasBorelAsymptoticDimLe_inter_rhoBoundary.{u}
     have hE'_borel : E'_L.IsBorel :=
       (isBorel_ker_borelBallProj hρ hfin_ball (hF_borel t) (hF_diam t)).subtype Zk
     refine ⟨E'_L, hE'_borel, D t + 4 * r t, ?_, fun x₀ ↦ ?_⟩
-    · intro u v (huv : π_t u.1 = π_t v.1)
-      have hmu : π_t u.1 ∈ borelBallSat ρ (2 * r t) (F t) u.1 :=
-        borelMin_mem (nonempty_borelBallSat hρ (2 * r t) (F t) u.1)
-          (finite_borelBallSat hρ hfin_ball (hF_diam t) u.1)
-      have hmv : π_t u.1 ∈ borelBallSat ρ (2 * r t) (F t) v.1 := by
+    · intro u v (huv : π_t u.val = π_t v.val)
+      have hmu : π_t u.val ∈ borelBallSat ρ (2 * r t) (F t) u.val :=
+        borelMin_mem (nonempty_borelBallSat hρ (2 * r t) (F t) u.val)
+          (finite_borelBallSat hρ hfin_ball (hF_diam t) u.val)
+      have hmv : π_t u.val ∈ borelBallSat ρ (2 * r t) (F t) v.val := by
         rw [huv]
-        exact borelMin_mem (nonempty_borelBallSat hρ (2 * r t) (F t) v.1)
-          (finite_borelBallSat hρ hfin_ball (hF_diam t) v.1)
+        exact borelMin_mem (nonempty_borelBallSat hρ (2 * r t) (F t) v.val)
+          (finite_borelBallSat hρ hfin_ball (hF_diam t) v.val)
       obtain ⟨y₁, hy₁_ball, hy₁_rel⟩ := hmu
       obtain ⟨y₂, hy₂_ball, hy₂_rel⟩ := hmv
       have hy₁₂ : ρ y₁ y₂ ≤ (D t : ℝ≥0∞) :=
         hF_diam t ((F t).trans hy₁_rel ((F t).symm hy₂_rel))
-      have hy₂v : ρ y₂ v.1 ≤ ((2 * r t : ℕ) : ℝ≥0∞) := by
-        rw [hρ.comm y₂ v.1]
+      have hy₂v : ρ y₂ v.val ≤ ((2 * r t : ℕ) : ℝ≥0∞) := by
+        rw [hρ.comm y₂ v.val]
         exact mem_rhoBall_iff.mp hy₂_ball
       have hsum : ((2 * r t : ℕ) : ℝ≥0∞) + ((D t : ℝ≥0∞) + ((2 * r t : ℕ) : ℝ≥0∞)) =
           ((D t + 4 * r t : ℕ) : ℝ≥0∞) := by
         rw [← Nat.cast_add, ← Nat.cast_add]
         congr 1
         omega
-      calc ρ u.1 v.1 ≤ ρ u.1 y₁ + ρ y₁ v.1 := hρ.triangle u.1 y₁ v.1
-        _ ≤ ρ u.1 y₁ + (ρ y₁ y₂ + ρ y₂ v.1) := add_le_add_right (hρ.triangle y₁ y₂ v.1) _
+      calc ρ u.val v.val ≤ ρ u.val y₁ + ρ y₁ v.val := hρ.triangle u.val y₁ v.val
+        _ ≤ ρ u.val y₁ + (ρ y₁ y₂ + ρ y₂ v.val) := add_le_add_right (hρ.triangle y₁ y₂ v.val) _
         _ ≤ ((2 * r t : ℕ) : ℝ≥0∞) + ((D t : ℝ≥0∞) + ((2 * r t : ℕ) : ℝ≥0∞)) :=
           add_le_add (mem_rhoBall_iff.mp hy₁_ball) (add_le_add hy₁₂ hy₂v)
         _ = ((D t + 4 * r t : ℕ) : ℝ≥0∞) := hsum
-    · let B_R : Set X := rhoBall ρ x₀.1 ((R t : ℕ) : ℝ≥0∞)
+    · let B_R : Set X := rhoBall ρ x₀.val ((R t : ℕ) : ℝ≥0∞)
       let K : Set (Set X) := classesMeeting (F t) B_R
-      obtain ⟨hK_fin, hK_card⟩ := meetsAtMostClasses_iff_finite_and_ncard_le.mp (hF_ply t x₀.1)
+      obtain ⟨hK_fin, hK_card⟩ := meetsAtMostClasses_iff_finite_and_ncard_le.mp (hF_ply t x₀.val)
       have hC_ne : ∀ C ∈ K, C.Nonempty := by
         rintro _ ⟨y, _, rfl⟩
         exact ⟨y, (F t).refl y⟩
@@ -383,10 +388,10 @@ theorem IsBorelExtendedMetric.hasBorelAsymptoticDimLe_inter_rhoBoundary.{u}
         rw [heq] at hm₁
         exact (equivClass_eq_iff (F t).iseqv).mpr ((F t).trans hm₁ ((F t).symm hm₂))
       let M : Set X := μ '' K
-      have hx₀_BR : x₀.1 ∈ B_R := self_mem_rhoBall (hρ.self x₀.1) ((R t : ℕ) : ℝ≥0∞)
+      have hx₀_BR : x₀.val ∈ B_R := self_mem_rhoBall (hρ.self x₀.val) ((R t : ℕ) : ℝ≥0∞)
       have hM_ne : M.Nonempty :=
-        ⟨μ {w : X | F t x₀.1 w}, ⟨{w : X | F t x₀.1 w},
-          mem_classesMeeting_iff.mpr ⟨x₀.1, hx₀_BR, rfl⟩, rfl⟩⟩
+        ⟨μ {w : X | F t x₀.val w}, ⟨{w : X | F t x₀.val w},
+          mem_classesMeeting_iff.mpr ⟨x₀.val, hx₀_BR, rfl⟩, rfl⟩⟩
       have hM_fin : M.Finite := hK_fin.image μ
       have hM_card : M.ncard ≤ n + 1 + 1 := (Set.ncard_image_le hK_fin).trans hK_card
       obtain ⟨m_max, hm_max_mem, hm_max_ge⟩ := exists_mem_forall_borelLE_ge hM_ne hM_fin
@@ -400,71 +405,72 @@ theorem IsBorelExtendedMetric.hasBorelAsymptoticDimLe_inter_rhoBoundary.{u}
           Set.ncard_insert_of_notMem hnotMem hM'_fin
         rw [hins] at hcard_ins
         omega
-      have hπ_mem_M' : ∀ z ∈ rhoBall (fun a b : Zk ↦ ρ a.1 b.1) x₀ (L : ℝ≥0∞), π_t z.1 ∈ M' := by
+      have hπ_mem_M' : ∀ z ∈ rhoBall (fun a b : Zk ↦ ρ a.val b.val) x₀
+          (L : ℝ≥0∞), π_t z.val ∈ M' := by
         intro z hz
-        have hz_le : ρ x₀.1 z.1 ≤ (L : ℝ≥0∞) := mem_rhoBall_iff.mp hz
+        have hz_le : ρ x₀.val z.val ≤ (L : ℝ≥0∞) := mem_rhoBall_iff.mp hz
         have hLt_R : L + 2 * r t ≤ R t := by
           have hLt : L ≤ t := le_max_right k L
           have hRb := hR_bound t
           omega
-        have hsub_ball : rhoBall ρ z.1 ((2 * r t : ℕ) : ℝ≥0∞) ⊆ B_R := by
+        have hsub_ball : rhoBall ρ z.val ((2 * r t : ℕ) : ℝ≥0∞) ⊆ B_R := by
           intro y hy
           rw [mem_rhoBall_iff]
-          calc ρ x₀.1 y ≤ ρ x₀.1 z.1 + ρ z.1 y := hρ.triangle x₀.1 z.1 y
+          calc ρ x₀.val y ≤ ρ x₀.val z.val + ρ z.val y := hρ.triangle x₀.val z.val y
             _ ≤ (L : ℝ≥0∞) + ((2 * r t : ℕ) : ℝ≥0∞) := add_le_add hz_le (mem_rhoBall_iff.mp hy)
             _ = ((L + 2 * r t : ℕ) : ℝ≥0∞) := (Nat.cast_add L (2 * r t)).symm
             _ ≤ ((R t : ℕ) : ℝ≥0∞) := Nat.cast_le.mpr hLt_R
-        have hπ_le_class : ∀ y ∈ rhoBall ρ z.1 ((2 * r t : ℕ) : ℝ≥0∞),
-            BorelLE (π_t z.1) (μ {w : X | F t y w}) := by
+        have hπ_le_class : ∀ y ∈ rhoBall ρ z.val ((2 * r t : ℕ) : ℝ≥0∞),
+            BorelLE (π_t z.val) (μ {w : X | F t y w}) := by
           intro y hy
           have hCK : {w : X | F t y w} ∈ K :=
             mem_classesMeeting_iff.mpr ⟨y, hsub_ball hy, rfl⟩
-          have hμ_in_sat : μ {w : X | F t y w} ∈ borelBallSat ρ (2 * r t) (F t) z.1 :=
+          have hμ_in_sat : μ {w : X | F t y w} ∈ borelBallSat ρ (2 * r t) (F t) z.val :=
             ⟨y, hy, hμ_mem {w : X | F t y w} hCK⟩
-          exact borelLE_borelMin (nonempty_borelBallSat hρ (2 * r t) (F t) z.1)
-            (finite_borelBallSat hρ hfin_ball (hF_diam t) z.1) hμ_in_sat
-        have hπ_in_M : π_t z.1 ∈ M := by
-          have hπ_sat : π_t z.1 ∈ borelBallSat ρ (2 * r t) (F t) z.1 :=
-            borelMin_mem (nonempty_borelBallSat hρ (2 * r t) (F t) z.1)
-              (finite_borelBallSat hρ hfin_ball (hF_diam t) z.1)
+          exact borelLE_borelMin (nonempty_borelBallSat hρ (2 * r t) (F t) z.val)
+            (finite_borelBallSat hρ hfin_ball (hF_diam t) z.val) hμ_in_sat
+        have hπ_in_M : π_t z.val ∈ M := by
+          have hπ_sat : π_t z.val ∈ borelBallSat ρ (2 * r t) (F t) z.val :=
+            borelMin_mem (nonempty_borelBallSat hρ (2 * r t) (F t) z.val)
+              (finite_borelBallSat hρ hfin_ball (hF_diam t) z.val)
           obtain ⟨y₀, hy₀_ball, hy₀_rel⟩ := hπ_sat
           have hC₀K : {w : X | F t y₀ w} ∈ K :=
             mem_classesMeeting_iff.mpr ⟨y₀, hsub_ball hy₀_ball, rfl⟩
-          have h_eq_μ : π_t z.1 = μ {w : X | F t y₀ w} :=
+          have h_eq_μ : π_t z.val = μ {w : X | F t y₀ w} :=
             borelLE_antisymm (hπ_le_class y₀ hy₀_ball) (hμ_le {w : X | F t y₀ w} hC₀K _ hy₀_rel)
           exact ⟨{w : X | F t y₀ w}, hC₀K, h_eq_μ.symm⟩
-        have hπ_ne_max : π_t z.1 ≠ m_max := by
+        have hπ_ne_max : π_t z.val ≠ m_max := by
           intro heq_max
           have hkt : k ≤ t := le_max_left k L
-          have hz_bdry : ∃ y ∈ rhoBall ρ z.1 ((2 * r t : ℕ) : ℝ≥0∞), ¬ F t z.1 y := by
-            have hz_mem := z.2
+          have hz_bdry : ∃ y ∈ rhoBall ρ z.val ((2 * r t : ℕ) : ℝ≥0∞), ¬ F t z.val y := by
+            have hz_mem := z.property
             simp only [Zk, mem_iInter, mem_ofPred_eq] at hz_mem
             exact hz_mem t hkt
           obtain ⟨y_diff, hy_diff_ball, hnotF⟩ := hz_bdry
-          have hz_self_ball : z.1 ∈ rhoBall ρ z.1 ((2 * r t : ℕ) : ℝ≥0∞) :=
-            self_mem_rhoBall (hρ.self z.1) ((2 * r t : ℕ) : ℝ≥0∞)
-          have hC₁K : {w : X | F t z.1 w} ∈ K :=
-            mem_classesMeeting_iff.mpr ⟨z.1, hsub_ball hz_self_ball, rfl⟩
+          have hz_self_ball : z.val ∈ rhoBall ρ z.val ((2 * r t : ℕ) : ℝ≥0∞) :=
+            self_mem_rhoBall (hρ.self z.val) ((2 * r t : ℕ) : ℝ≥0∞)
+          have hC₁K : {w : X | F t z.val w} ∈ K :=
+            mem_classesMeeting_iff.mpr ⟨z.val, hsub_ball hz_self_ball, rfl⟩
           have hC₂K : {w : X | F t y_diff w} ∈ K :=
             mem_classesMeeting_iff.mpr ⟨y_diff, hsub_ball hy_diff_ball, rfl⟩
-          have hμ₁_eq : μ {w : X | F t z.1 w} = m_max :=
+          have hμ₁_eq : μ {w : X | F t z.val w} = m_max :=
             borelLE_antisymm
-              (hm_max_ge _ ⟨{w : X | F t z.1 w}, hC₁K, rfl⟩)
-              (heq_max ▸ hπ_le_class z.1 hz_self_ball)
+              (hm_max_ge _ ⟨{w : X | F t z.val w}, hC₁K, rfl⟩)
+              (heq_max ▸ hπ_le_class z.val hz_self_ball)
           have hμ₂_eq : μ {w : X | F t y_diff w} = m_max :=
             borelLE_antisymm
               (hm_max_ge _ ⟨{w : X | F t y_diff w}, hC₂K, rfl⟩)
               (heq_max ▸ hπ_le_class y_diff hy_diff_ball)
-          have hC_eq : {w : X | F t z.1 w} = {w : X | F t y_diff w} :=
+          have hC_eq : {w : X | F t z.val w} = {w : X | F t y_diff w} :=
             hμ_inj hC₁K hC₂K (hμ₁_eq.trans hμ₂_eq.symm)
           exact hnotF ((equivClass_eq_iff (F t).iseqv).mp hC_eq)
         exact ⟨hπ_in_M, hπ_ne_max⟩
-      let φ : X → Set Zk := fun m ↦ {w : Zk | m = π_t w.1}
+      let φ : X → Set Zk := fun m ↦ {w : Zk | m = π_t w.val}
       have hφM'_fin : (φ '' M').Finite := hM'_fin.image φ
       have hsub_cls :
-          classesMeeting E'_L (rhoBall (fun a b : Zk ↦ ρ a.1 b.1) x₀ (L : ℝ≥0∞)) ⊆ φ '' M' := by
+          classesMeeting E'_L (rhoBall (fun a b : Zk ↦ ρ a.val b.val) x₀ (L : ℝ≥0∞)) ⊆ φ '' M' := by
         rintro _ ⟨z, hz, rfl⟩
-        exact ⟨π_t z.1, hπ_mem_M' z hz, rfl⟩
+        exact ⟨π_t z.val, hπ_mem_M' z hz, rfl⟩
       refine meetsAtMostClasses_iff_finite_and_ncard_le.mpr ⟨hφM'_fin.subset hsub_cls, ?_⟩
       exact (Set.ncard_le_ncard hsub_cls hφM'_fin).trans
         ((Set.ncard_image_le hM'_fin).trans hM'_card)
@@ -543,9 +549,9 @@ private lemma edist_intStepGraph_eq_natAbs (x y : ℤ) :
 yields a Borel extended metric with finite natural-radius balls. -/
 theorem isBorelExtendedMetric_subtype_pair_intStepGraph :
     IsBorelExtendedMetric
-      (fun u v : ({0, 1} : Set ℤ) ↦ intStepGraph.pathEDist u.1 v.1) ∧
+      (fun u v : ({0, 1} : Set ℤ) ↦ intStepGraph.pathEDist u.val v.val) ∧
     ∀ (k : ℕ) (u : ({0, 1} : Set ℤ)),
-      (rhoBall (fun a b : ({0, 1} : Set ℤ) ↦ intStepGraph.pathEDist a.1 b.1)
+      (rhoBall (fun a b : ({0, 1} : Set ℤ) ↦ intStepGraph.pathEDist a.val b.val)
         u (k : ℝ≥0∞)).Finite :=
   ⟨isBorelExtendedMetric_pathEDist_intStepGraph.subtype ({0, 1} : Set ℤ),
     IsBorelExtendedMetric.finite_rhoBall_subtype finite_rhoBall_pathEDist_intStepGraph
@@ -576,7 +582,7 @@ theorem hasBorelAsymptoticDimLe_zero_intStepBoundary (k : ℕ) :
         {x : ℤ | ∃ y ∈ rhoBall intStepGraph.pathEDist x ((2 * 1 : ℕ) : ℝ≥0∞),
           ¬ intBoundaryScaleSetoid t x y}
     (0 : ℤ) ∈ Zk ∧ (-1 : ℤ) ∈ Zk ∧
-      HasBorelAsymptoticDimLe (fun u v : Zk ↦ intStepGraph.pathEDist u.1 v.1) 0 ∧
+      HasBorelAsymptoticDimLe (fun u v : Zk ↦ intStepGraph.pathEDist u.val v.val) 0 ∧
       ¬ intStepGraph.HasBorelAsymptoticDimLe 0 := by
   intro Zk
   have h0_not_m1 : ∀ t : ℕ, ¬ intBoundaryScaleSetoid t 0 (-1) := by

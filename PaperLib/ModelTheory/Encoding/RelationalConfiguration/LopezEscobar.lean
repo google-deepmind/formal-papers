@@ -82,6 +82,8 @@ Inside `PaperLib.RelationalConfiguration`:
   Springer-Verlag, New York, ISBN 0-387-94374-9, doi:10.1007/978-1-4612-4190-4, MR1321597.
 - S. Gao, *Invariant Descriptive Set Theory* (2008), Chapman & Hall/CRC,
   doi:10.1201/9781584887942.
+* Matthew Harrison-Trainor, Miles Kretschmer, *Infinitary Logic Has No Expressive Efficiency
+  Over Finitary Logic*, arXiv:2209.05615 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

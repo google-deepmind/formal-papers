@@ -26,6 +26,11 @@ first-order Green integration-by-parts identity on the truncated grating cell `�
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ private lemma joinedIn_vertical_segment {S : Set (EuclideanSpace ℝ (Fin 2))}
       Elasticity.planarRealVecMk x ((1 - t) * y₁ + t * y₂) ∈ S) :
     JoinedIn S (Elasticity.planarRealVecMk x y₁) (Elasticity.planarRealVecMk x y₂) := by
   refine ⟨⟨⟨fun t ↦ Elasticity.planarRealVecMk x ((1 - (t : ℝ)) * y₁ + (t : ℝ) * y₂), ?_⟩,
-    by simp, by simp⟩, fun t ↦ hmem t t.2⟩
+    by simp, by simp⟩, fun t ↦ hmem t t.property⟩
   refine Continuous.comp (PiLp.continuousLinearEquiv 2 ℝ _).symm.continuous ?_
   exact continuous_pi fun i ↦ by fin_cases i <;> fun_prop
 
@@ -109,7 +114,7 @@ private lemma joinedIn_horizontal_segment {S : Set (EuclideanSpace ℝ (Fin 2))}
       Elasticity.planarRealVecMk ((1 - t) * x₁ + t * x₂) y ∈ S) :
     JoinedIn S (Elasticity.planarRealVecMk x₁ y) (Elasticity.planarRealVecMk x₂ y) := by
   refine ⟨⟨⟨fun t ↦ Elasticity.planarRealVecMk ((1 - (t : ℝ)) * x₁ + (t : ℝ) * x₂) y, ?_⟩,
-    by simp, by simp⟩, fun t ↦ hmem t t.2⟩
+    by simp, by simp⟩, fun t ↦ hmem t t.property⟩
   refine Continuous.comp (PiLp.continuousLinearEquiv 2 ℝ _).symm.continuous ?_
   exact continuous_pi fun i ↦ by fin_cases i <;> fun_prop
 
@@ -280,14 +285,14 @@ private lemma sliceFourierCoeff_eq_smoothTopCoeff_tti (Λ α y : ℝ)
 private lemma smoothTopCoeff_eq_fourierCoeffOn_tti {Λ : ℝ} (hΛ : 0 < Λ) (α y : ℝ)
     (φ : EuclideanSpace ℝ (Fin 2) → ℂ) (n : ℤ) :
     smoothTopCoeff Λ α y φ n =
-      fourierCoeffOn hΛ
+      AddCircle.fourierCoeffOn hΛ
         (fun x ↦ φ (Elasticity.planarRealVecMk x y) *
           Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ))) n := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul, Complex.ofReal_div,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul, Complex.ofReal_div,
     Complex.ofReal_one, one_div, smoothTopCoeff_apply]
   congr 1
   refine intervalIntegral.integral_congr fun x _ ↦ ?_
-  rw [smul_eq_mul, fourier_coe_apply]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply]
   have hexp : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (-n : ℤ) * (x : ℂ) / (Λ : ℂ)) *
       (φ (Elasticity.planarRealVecMk x y) * Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ))) =
       φ (Elasticity.planarRealVecMk x y) *
@@ -323,7 +328,7 @@ private lemma tsum_smoothTopCoeff_mul_star_tti {Λ : ℝ} (hΛ : 0 < Λ) (α y :
           Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ))) := hη.mul (by fun_prop)
       exact (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).mpr
         ((hc.norm.pow 2).continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-    have h := hasSum_sq_fourierCoeffOn hΛ hmem
+    have h := AddCircle.hasSum_sq_fourierCoeffOn hΛ hmem
     simp_rw [← smoothTopCoeff_eq_fourierCoeffOn_tti hΛ α y η, sub_zero, smul_eq_mul] at h
     simpa only [norm_mul, norm_exp_neg_I_real_mul_tti, mul_one] using h
   have hlin (a b : ℂ) (n : ℤ) :
@@ -401,10 +406,11 @@ private lemma exists_sliceFourierCoeff_partial_one_sob {f : ℝ → ℝ} {Λ α 
         Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ)))
       exact (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).mpr
         ((hc.norm.pow 2).continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-    have hs := hasSum_sq_fourierCoeffOn hΛ hmem
+    have hs := AddCircle.hasSum_sq_fourierCoeffOn hΛ hmem
     have hcoeff : ∀ n : ℤ,
         sliceFourierCoeff Λ α h (Elasticity.planarPartial 1 ψ) n =
-          fourierCoeffOn hΛ (fun x ↦ Elasticity.planarPartial 1 ψ (Elasticity.planarRealVecMk x h) *
+          AddCircle.fourierCoeffOn hΛ (fun x ↦ Elasticity.planarPartial 1 ψ
+              (Elasticity.planarRealVecMk x h) *
             Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ))) n := by
       intro n; rw [sliceFourierCoeff_eq_smoothTopCoeff_tti]
       exact smoothTopCoeff_eq_fourierCoeffOn_tti hΛ α h (Elasticity.planarPartial 1 ψ) n
@@ -660,16 +666,16 @@ private lemma topTraceIBP_of_smoothCore {f : ℝ → ℝ} (hf : Continuous f) {�
     {h : ℝ} (hfh : ∀ x, f x < h) (α : ℝ) {η ψ : EuclideanSpace ℝ (Fin 2) → ℂ}
     (hη : IsGratingSmoothCore f Λ α η) (hψ : IsGratingSmoothCore f Λ α ψ) :
     ∫ p in gratingCell f Λ h,
-      (MagneticSchrodinger.ComplexW12.toLp (ofSmoothCoreGrating hf Λ h α hη).1 p *
+      (MagneticSchrodinger.ComplexW12.toLp (ofSmoothCoreGrating hf Λ h α hη).val p *
           star (Elasticity.planarScalarLaplacian ψ p) +
         ⟪Elasticity.planarGrad ψ p,
-          weakPlanarGrad (ofSmoothCoreGrating hf Λ h α hη).1 p⟫_ℂ) =
+          weakPlanarGrad (ofSmoothCoreGrating hf Λ h α hη).val p⟫_ℂ) =
       (Λ : ℂ) * ∑' n : ℤ,
         (gratingTopTrace hf hΛ h α (ofSmoothCoreGrating hf Λ h α hη)).coeff n *
           star (sliceFourierCoeff Λ α h (Elasticity.planarPartial 1 ψ) n) := by
   obtain ⟨hη_sm, hη_qp, -, -⟩ := isGratingSmoothCore_iff.mp hη
   have hη1 : ContDiff ℝ 1 η := hη_sm.of_le (by simp)
-  have hcell : (ofSmoothCoreGrating hf Λ h α hη).1 =
+  have hcell : (ofSmoothCoreGrating hf Λ h α hη).val =
       ofContDiffQuasiPeriodicCell hf Λ h α isOpen_univ (fun _ _ ↦ mem_univ _) hη1.contDiffOn := by
     rw [coe_ofSmoothCoreGrating]
     apply MagneticSchrodinger.ComplexW12.toLp_injective; apply Lp.ext
@@ -692,9 +698,9 @@ theorem topTraceIBP_of_quasiPeriodicGratingH1 {f : ℝ → ℝ} (hf : Continuous
     (u : QuasiPeriodicGratingH1 hf Λ h α)
     {ψ : EuclideanSpace ℝ (Fin 2) → ℂ} (hψ : IsGratingSmoothCore f Λ α ψ) :
     ∫ p in gratingCell f Λ h,
-      (MagneticSchrodinger.ComplexW12.toLp u.1 p *
+      (MagneticSchrodinger.ComplexW12.toLp u.val p *
           star (Elasticity.planarScalarLaplacian ψ p) +
-        ⟪Elasticity.planarGrad ψ p, weakPlanarGrad u.1 p⟫_ℂ) =
+        ⟪Elasticity.planarGrad ψ p, weakPlanarGrad u.val p⟫_ℂ) =
       (Λ : ℂ) * ∑' n : ℤ,
         (gratingTopTrace hf hΛ h α u).coeff n *
           star (sliceFourierCoeff Λ α h (Elasticity.planarPartial 1 ψ) n) := by
@@ -714,31 +720,31 @@ theorem topTraceIBP_of_quasiPeriodicGratingH1 {f : ℝ → ℝ} (hf : Continuous
   obtain ⟨ρ_ψ, hρ_ψ⟩ := exists_sliceFourierCoeff_partial_one_sob (h := h) hΛ hψ
   let L_lhs : QuasiPeriodicGratingH1 hf Λ h α → ℂ := fun v ↦
     ⟪MagneticSchrodinger.ComplexW12.toLp w_Δ, gratingValL hf Λ h α v⟫_ℂ +
-      star (gratingCellHelmholtzForm hf Λ h 0 w_ψ v.1)
+      star (gratingCellHelmholtzForm hf Λ h 0 w_ψ v.val)
   let L_rhs : QuasiPeriodicGratingH1 hf Λ h α → ℂ := fun v ↦
     star (gratingBoundaryRhs hf hΛ h α ρ_ψ v)
   have hL_lhs_eq : ∀ v : QuasiPeriodicGratingH1 hf Λ h α,
       L_lhs v = ∫ p in gratingCell f Λ h,
-        (MagneticSchrodinger.ComplexW12.toLp v.1 p *
+        (MagneticSchrodinger.ComplexW12.toLp v.val p *
             star (Elasticity.planarScalarLaplacian ψ p) +
-          ⟪Elasticity.planarGrad ψ p, weakPlanarGrad v.1 p⟫_ℂ) := by
+          ⟪Elasticity.planarGrad ψ p, weakPlanarGrad v.val p⟫_ℂ) := by
     intro v
     have h_lap : ⟪MagneticSchrodinger.ComplexW12.toLp w_Δ, gratingValL hf Λ h α v⟫_ℂ =
-        ∫ p in gratingCell f Λ h, MagneticSchrodinger.ComplexW12.toLp v.1 p *
+        ∫ p in gratingCell f Λ h, MagneticSchrodinger.ComplexW12.toLp v.val p *
           star (Elasticity.planarScalarLaplacian ψ p) := by
       rw [L2.inner_def, ← coe_gratingCellOpens hf Λ h, gratingValL_apply]
       refine integral_congr_ae ?_
       filter_upwards [toLp_ofContDiffGratingCell_ae hf Λ h hΔ_c1] with p hp
       rw [hp, RCLike.inner_apply, Complex.star_def, mul_comm]
-    have h_grad : star (gratingCellHelmholtzForm hf Λ h 0 w_ψ v.1) =
-        ∫ p in gratingCell f Λ h, ⟪Elasticity.planarGrad ψ p, weakPlanarGrad v.1 p⟫_ℂ := by
+    have h_grad : star (gratingCellHelmholtzForm hf Λ h 0 w_ψ v.val) =
+        ∫ p in gratingCell f Λ h, ⟪Elasticity.planarGrad ψ p, weakPlanarGrad v.val p⟫_ℂ := by
       rw [gratingCellHelmholtzForm_apply, show ((0 : ℝ) : ℂ) ^ 2 = 0 by norm_num]
       simp only [zero_mul, sub_zero]
       rw [Complex.star_def, ← integral_conj, ← coe_gratingCellOpens hf Λ h]
       refine integral_congr_ae ?_
       filter_upwards [weakPlanarGrad_ofContDiffGratingCell_ae hf Λ h hψ1] with p hp
       rw [inner_conj_symm, hp]
-    have hi1 : Integrable (fun p ↦ MagneticSchrodinger.ComplexW12.toLp v.1 p *
+    have hi1 : Integrable (fun p ↦ MagneticSchrodinger.ComplexW12.toLp v.val p *
         star (Elasticity.planarScalarLaplacian ψ p))
         (volume.restrict (gratingCellOpens hf Λ h)) := by
       have hi := L2.integrable_inner (𝕜 := ℂ) (MagneticSchrodinger.ComplexW12.toLp w_Δ)
@@ -746,10 +752,10 @@ theorem topTraceIBP_of_quasiPeriodicGratingH1 {f : ℝ → ℝ} (hf : Continuous
       refine hi.congr ?_
       filter_upwards [toLp_ofContDiffGratingCell_ae hf Λ h hΔ_c1] with p hp
       rw [gratingValL_apply, RCLike.inner_apply, Complex.star_def, hp, mul_comm]
-    have hi2 : Integrable (fun p ↦ ⟪Elasticity.planarGrad ψ p, weakPlanarGrad v.1 p⟫_ℂ)
+    have hi2 : Integrable (fun p ↦ ⟪Elasticity.planarGrad ψ p, weakPlanarGrad v.val p⟫_ℂ)
         (volume.restrict (gratingCellOpens hf Λ h)) := by
       have hi := Complex.conjCLE.toContinuousLinearMap.integrable_comp
-        (integrable_inner_weakPlanarGrad_tti v.1 w_ψ)
+        (integrable_inner_weakPlanarGrad_tti v.val w_ψ)
       refine hi.congr ?_
       filter_upwards [weakPlanarGrad_ofContDiffGratingCell_ae hf Λ h hψ1] with p hp
       dsimp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe]
@@ -771,7 +777,7 @@ theorem topTraceIBP_of_quasiPeriodicGratingH1 {f : ℝ → ℝ} (hf : Continuous
   have hcont_lhs : Continuous L_lhs :=
     (continuous_inner.comp (continuous_const.prodMk (gratingValL hf Λ h α).continuous)).add
       (continuous_star.comp ((gratingCellHelmholtzForm hf Λ h 0 w_ψ).continuous.comp
-        continuous_subtype_val))
+        continuous_subtypeVal))
   have hcont_rhs : Continuous L_rhs :=
     continuous_star.comp (gratingBoundaryRhs hf hΛ h α ρ_ψ).continuous
   exact QuasiPeriodicGratingH1.forall_of_smoothCore hf Λ h α

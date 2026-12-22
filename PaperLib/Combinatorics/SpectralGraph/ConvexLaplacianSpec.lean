@@ -49,6 +49,11 @@ Closed-form $L_\alpha$-spectra and spectral characterizations for fundamental gr
   `exists_not_isBipartite_convexLapSpectrum_one_eq`,
   `exists_regular_sortedConvexLapEigenvalue_ne_unreversed`,
   `exists_completeBipartiteGraph_last_ne_alpha_mul_right`.
+
+## References
+
+* Nijara Konch, A. Bharali, S. Pirzada, *On the eigenvalues and energy of the $A_\alpha$-matrix
+  of graphs*, arXiv:2304.00554 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -244,7 +249,7 @@ theorem convexLapSpectrum_top [Nonempty V] (α : ℝ) :
 private lemma sortedConvexLapEigenvalue_top_eq_of_le_one [Nonempty V] {α : ℝ} (hα : α ≤ 1) :
     (⊤ : SimpleGraph V).sortedConvexLapEigenvalue α =
       fun i : Fin (Fintype.card V) ↦
-        if i.1 + 1 < Fintype.card V then α * (Fintype.card V : ℝ) - 2 * α + 1
+        if i.val + 1 < Fintype.card V then α * (Fintype.card V : ℝ) - 2 * α + 1
         else 2 * α * (Fintype.card V : ℝ) - 2 * α - (Fintype.card V : ℝ) + 1 := by
   have hn : 1 ≤ Fintype.card V := Fintype.card_pos
   have hba : 2 * α * (Fintype.card V : ℝ) - 2 * α - (Fintype.card V : ℝ) + 1 ≤
@@ -259,21 +264,21 @@ private lemma sortedConvexLapEigenvalue_top_eq_of_le_one [Nonempty V] {α : ℝ}
     have h1 := congrArg Finset.val (Finset.insert_erase (Finset.mem_univ last)).symm
     rwa [Finset.insert_val_of_notMem (Finset.notMem_erase last Finset.univ)] at h1
   rw [convexLapSpectrum_top α, hval, Multiset.map_cons,
-    show (if last.1 + 1 < Fintype.card V then α * (Fintype.card V : ℝ) - 2 * α + 1
+    show (if last.val + 1 < Fintype.card V then α * (Fintype.card V : ℝ) - 2 * α + 1
       else 2 * α * (Fintype.card V : ℝ) - 2 * α - (Fintype.card V : ℝ) + 1) =
       2 * α * (Fintype.card V : ℝ) - 2 * α - (Fintype.card V : ℝ) + 1 by
       simp [last, show ¬ (Fintype.card V - 1 + 1 < Fintype.card V) by omega],
     Multiset.map_congr rfl (g := fun _ ↦ α * (Fintype.card V : ℝ) - 2 * α + 1) fun x hx ↦ by
-      have : x.1 ≠ Fintype.card V - 1 :=
+      have : x.val ≠ Fintype.card V - 1 :=
         fun h ↦ (Finset.mem_erase.mp (Finset.mem_def.mpr hx)).1 (Fin.ext h)
-      simp [show x.1 + 1 < Fintype.card V by have := x.isLt; omega],
+      simp [show x.val + 1 < Fintype.card V by have := x.isLt; omega],
     Multiset.map_const', Finset.card_val, Finset.card_erase_of_mem (Finset.mem_univ last),
     Finset.card_univ, Fintype.card_fin, Multiset.singleton_add]
 
 /-- For `α ≤ 1` and `i.1 + 1 < Fintype.card V`, the `i`-th sorted eigenvalue of $L_\alpha(K_V)$
 equals `α * Fintype.card V - 2 * α + 1`. -/
 theorem sortedConvexLapEigenvalue_top_of_lt_of_le_one {α : ℝ} (hα : α ≤ 1)
-    {i : Fin (Fintype.card V)} (hi : i.1 + 1 < Fintype.card V) :
+    {i : Fin (Fintype.card V)} (hi : i.val + 1 < Fintype.card V) :
     (⊤ : SimpleGraph V).sortedConvexLapEigenvalue α i = α * (Fintype.card V : ℝ) - 2 * α + 1 := by
   have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
   rw [sortedConvexLapEigenvalue_top_eq_of_le_one hα]; simp [hi]
@@ -293,21 +298,21 @@ end CompleteGraph
 /-! ### 3. Bipartite Graphs and Cospectrality of $L_\alpha(G)$ and $A_\alpha(G)$ -/
 
 private lemma finRotate_val_eq_mod {k : ℕ} (hk : k ≠ 0) (t : Fin k) :
-    (finRotate k t).1 = (t.1 + 1) % k := by
+    (finRotate k t).val = (t.val + 1) % k := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   rw [coe_finRotate]; split_ifs with h
   · simp [h]
-  · have : t.1 ≠ m := fun heq ↦ h (Fin.ext heq)
+  · have : t.val ≠ m := fun heq ↦ h (Fin.ext heq)
     exact (Nat.mod_eq_of_lt (by have := t.isLt; omega)).symm
 
 private lemma exists_cyclic_adj_of_closed_walk {V : Type*} {G : SimpleGraph V} {u : V}
     (p : G.Walk u u) (hp : p.length ≠ 0) :
     ∃ w : Fin p.length → V, ∀ t : Fin p.length, G.Adj (w t) (w (finRotate p.length t)) := by
-  refine ⟨fun t ↦ p.getVert t.1, fun t ↦ ?_⟩
-  by_cases hlast : t.1 + 1 < p.length
+  refine ⟨fun t ↦ p.getVert t.val, fun t ↦ ?_⟩
+  by_cases hlast : t.val + 1 < p.length
   · dsimp only; rw [finRotate_val_eq_mod hp, Nat.mod_eq_of_lt hlast]
     exact p.adj_getVert_succ t.isLt
-  · have ht : t.1 + 1 = p.length := by have := t.isLt; omega
+  · have ht : t.val + 1 = p.length := by have := t.isLt; omega
     dsimp only; rw [finRotate_val_eq_mod hp, ht, Nat.mod_self, SimpleGraph.Walk.getVert_zero]
     have hsucc := p.adj_getVert_succ t.isLt
     rwa [ht, SimpleGraph.Walk.getVert_length] at hsucc
@@ -344,7 +349,7 @@ private lemma exists_closed_walk_of_stuttering {V : Type*} {G : SimpleGraph V}
   exact Finset.card_bij (fun m hm ↦ ⟨m, Finset.mem_range.mp (Finset.mem_filter.mp hm).1⟩)
     (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hm).2.2⟩)
     (fun _ _ _ _ h ↦ congrArg Fin.val h)
-    (fun t ht ↦ ⟨t.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t.isLt, t.isLt,
+    (fun t ht ↦ ⟨t.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr t.isLt, t.isLt,
       (Finset.mem_filter.mp ht).2⟩, rfl⟩)
 
 section BipartiteCharacterization
@@ -372,8 +377,8 @@ theorem IsBipartite.convexLapCharpoly_eq_convexAdjCharpoly {R : Type*} [CommRing
     · exact absurd (hu.trans hv.symm) hne
     · ring
     · ring
-    · have hu1 : (c u).1 ≠ 0 := fun h ↦ hu (Fin.ext h)
-      have hv1 : (c v).1 ≠ 0 := fun h ↦ hv (Fin.ext h)
+    · have hu1 : (c u).val ≠ 0 := fun h ↦ hu (Fin.ext h)
+      have hv1 : (c v).val ≠ 0 := fun h ↦ hv (Fin.ext h)
       exact absurd (Fin.ext (by omega)) hne
   have hconj : S * G.convexLapMatrix α * S = G.convexAdjMatrix α := by
     ext u v; simp only [S, Matrix.diagonal_mul, Matrix.mul_diagonal]
@@ -730,7 +735,7 @@ private lemma completeBipartiteLapRoot_order {p q : ℕ} (hqp : q ≤ p) {α : �
 private lemma map_piecewise_four_eq {p q : ℕ} (hp : 1 ≤ p) (hq : 1 ≤ q) (a b c d : ℝ) :
     Multiset.map
       (fun k : Fin (p + q) ↦
-        if k.1 = 0 then a else if k.1 < q then b else if k.1 < p + q - 1 then c else d)
+        if k.val = 0 then a else if k.val < q then b else if k.val < p + q - 1 then c else d)
       Finset.univ.val =
       {a, d} + Multiset.replicate (q - 1) b + Multiset.replicate (p - 1) c := by
   let g : ℕ → ℝ := fun m ↦ if m = 0 then a else if m < q then b else if m < p + q - 1 then c else d
@@ -773,19 +778,20 @@ private lemma sortedConvexLapEigenvalue_completeBipartiteGraph_eq {U W : Type*} 
     (hqp : Fintype.card W ≤ Fintype.card U) {α : ℝ} (hα : 0 ≤ α) :
     (completeBipartiteGraph U W).sortedConvexLapEigenvalue α =
       fun k : Fin (Fintype.card (U ⊕ W)) ↦
-        if k.1 = 0 then completeBipartiteLapRootPlus (Fintype.card U) (Fintype.card W) α
-        else if k.1 < Fintype.card W then α * (Fintype.card U : ℝ)
-        else if k.1 < Fintype.card U + Fintype.card W - 1 then α * (Fintype.card W : ℝ)
+        if k.val = 0 then completeBipartiteLapRootPlus (Fintype.card U) (Fintype.card W) α
+        else if k.val < Fintype.card W then α * (Fintype.card U : ℝ)
+        else if k.val < Fintype.card U + Fintype.card W - 1 then α * (Fintype.card W : ℝ)
         else completeBipartiteLapRootMinus (Fintype.card U) (Fintype.card W) α := by
   let p := Fintype.card U; let q := Fintype.card W
   have hord := completeBipartiteLapRoot_order hqp hα
   let f : Fin (Fintype.card (U ⊕ W)) → ℝ := fun k ↦
-    if k.1 = 0 then completeBipartiteLapRootPlus p q α
-    else if k.1 < q then α * (p : ℝ)
-    else if k.1 < p + q - 1 then α * (q : ℝ)
+    if k.val = 0 then completeBipartiteLapRootPlus p q α
+    else if k.val < q then α * (p : ℝ)
+    else if k.val < p + q - 1 then α * (q : ℝ)
     else completeBipartiteLapRootMinus p q α
   have hf : Antitone f := fun i j hij ↦ by
-    dsimp only [f]; have : i.1 ≤ j.1 := hij; split_ifs <;> first | exact le_rfl | linarith | omega
+    dsimp only [f]; have : i.val ≤ j.val :=
+        hij; split_ifs <;> first | exact le_rfl | linarith | omega
   have hspec : (completeBipartiteGraph U W).convexLapSpectrum α =
       Multiset.map f Finset.univ.val := by
     rw [convexLapSpectrum_completeBipartiteGraph α,
@@ -828,10 +834,10 @@ theorem sortedConvexLapEigenvalue_completeBipartiteGraph_of_lt_card_right {U W :
     [DecidableEq U] [Fintype W] [DecidableEq W] [Nonempty U] [Nonempty W]
     [DecidableRel (completeBipartiteGraph U W).Adj]
     (hqp : Fintype.card W ≤ Fintype.card U) {α : ℝ} (hα : 0 ≤ α)
-    {k : Fin (Fintype.card (U ⊕ W))} (hk₁ : 1 ≤ k.1) (hk₂ : k.1 < Fintype.card W) :
+    {k : Fin (Fintype.card (U ⊕ W))} (hk₁ : 1 ≤ k.val) (hk₂ : k.val < Fintype.card W) :
     (completeBipartiteGraph U W).sortedConvexLapEigenvalue α k = α * (Fintype.card U : ℝ) := by
   rw [sortedConvexLapEigenvalue_completeBipartiteGraph_eq hqp hα]
-  simp only [show k.1 ≠ 0 by omega, ↓reduceIte, hk₂]
+  simp only [show k.val ≠ 0 by omega, ↓reduceIte, hk₂]
 
 /-- Branch (4) for $L_\alpha(K_{U, W})$ ($1 \le |W| \le |U|$, $\alpha \ge 0$): for
 `|W| ≤ k.1 < |U| + |W| - 1`, $\lambda_k(L_\alpha(K_{U, W})) = \alpha |W|$. -/
@@ -839,12 +845,12 @@ theorem sortedConvexLapEigenvalue_completeBipartiteGraph_of_card_right_le {U W :
     [DecidableEq U] [Fintype W] [DecidableEq W] [Nonempty U] [Nonempty W]
     [DecidableRel (completeBipartiteGraph U W).Adj]
     (hqp : Fintype.card W ≤ Fintype.card U) {α : ℝ} (hα : 0 ≤ α)
-    {k : Fin (Fintype.card (U ⊕ W))} (hk₁ : Fintype.card W ≤ k.1)
-    (hk₂ : k.1 < Fintype.card U + Fintype.card W - 1) :
+    {k : Fin (Fintype.card (U ⊕ W))} (hk₁ : Fintype.card W ≤ k.val)
+    (hk₂ : k.val < Fintype.card U + Fintype.card W - 1) :
     (completeBipartiteGraph U W).sortedConvexLapEigenvalue α k = α * (Fintype.card W : ℝ) := by
   rw [sortedConvexLapEigenvalue_completeBipartiteGraph_eq hqp hα]
   have hq : 1 ≤ Fintype.card W := Fintype.card_pos
-  simp only [show k.1 ≠ 0 by omega, show ¬ (k.1 < Fintype.card W) by omega, hk₂, ↓reduceIte]
+  simp only [show k.val ≠ 0 by omega, show ¬ (k.val < Fintype.card W) by omega, hk₂, ↓reduceIte]
 
 end CompleteBipartiteGraph
 
@@ -902,7 +908,7 @@ private lemma sortedConvexLapEigenvalue_of_iso_star {V U W : Type*} [Fintype V] 
       have := Fintype.card_congr e.toEquiv; rw [Fintype.card_sum, hU, hW] at this; omega⟩ =
       (α * (n : ℝ) - Real.sqrt (α ^ 2 * (n : ℝ) ^ 2 + 4 * ((n : ℝ) - 1) * (1 - 2 * α))) / 2) ∧
     (∀ k : Fin (Fintype.card V),
-      1 ≤ k.1 → k.1 < n - 1 → G.sortedConvexLapEigenvalue α k = α) := by
+      1 ≤ k.val → k.val < n - 1 → G.sortedConvexLapEigenvalue α k = α) := by
   classical
   have : Nonempty U := Fintype.card_pos_iff.mp (by omega)
   have : Nonempty W := Fintype.card_pos_iff.mp (by omega)
@@ -962,7 +968,7 @@ theorem sortedConvexLapEigenvalue_starGraph_last {V : Type*} [Fintype V] [Decida
 /-- Intermediate sorted $L_\alpha$-eigenvalues of `SimpleGraph.starGraph r` equal `α`. -/
 theorem sortedConvexLapEigenvalue_starGraph_mid {V : Type*} [Fintype V] [DecidableEq V]
     (r : V) {α : ℝ} (hα : 0 ≤ α) {k : Fin (Fintype.card V)}
-    (hk₁ : 1 ≤ k.1) (hk₂ : k.1 < Fintype.card V - 1) :
+    (hk₁ : 1 ≤ k.val) (hk₂ : k.val < Fintype.card V - 1) :
     (starGraph r).sortedConvexLapEigenvalue α k = α :=
   (sortedConvexLapEigenvalue_of_iso_star (starGraphIsoCompleteBipartite r) (by omega)
     (Fintype.card_subtype_compl _) Fintype.card_unit hα).2.2 k hk₁ hk₂
@@ -1005,7 +1011,7 @@ theorem sortedConvexLapEigenvalue_completeBipartiteGraph_fin_one_last {n : ℕ} 
 equal `α` for `1 ≤ k.1 < n - 1` and `0 ≤ α`. -/
 theorem sortedConvexLapEigenvalue_completeBipartiteGraph_fin_one_mid {n : ℕ}
     [DecidableRel (completeBipartiteGraph (Fin 1) (Fin (n - 1))).Adj] {α : ℝ} (hα : 0 ≤ α)
-    {k : Fin (Fintype.card (Fin 1 ⊕ Fin (n - 1)))} (hk₁ : 1 ≤ k.1) (hk₂ : k.1 < n - 1) :
+    {k : Fin (Fintype.card (Fin 1 ⊕ Fin (n - 1)))} (hk₁ : 1 ≤ k.val) (hk₂ : k.val < n - 1) :
     (completeBipartiteGraph (Fin 1) (Fin (n - 1))).sortedConvexLapEigenvalue α k = α :=
   (sortedConvexLapEigenvalue_of_iso_star (completeBipartiteFinOneSwap n) (by omega)
     (Fintype.card_fin _) (Fintype.card_fin _) hα).2.2 k hk₁ hk₂
@@ -1050,7 +1056,7 @@ theorem exists_regular_sortedConvexLapEigenvalue_ne_unreversed :
 theorem exists_completeBipartiteGraph_last_ne_alpha_mul_right :
     ∃ (p q : ℕ) (_ : 1 ≤ q) (_ : q ≤ p) (α : ℝ) (_ : α ∈ Set.Icc (0 : ℝ) 1)
       (_ : DecidableRel (completeBipartiteGraph (Fin p) (Fin q)).Adj)
-      (k : Fin (Fintype.card (Fin p ⊕ Fin q))) (_ : q ≤ k.1) (_ : k.1 < p + q),
+      (k : Fin (Fintype.card (Fin p ⊕ Fin q))) (_ : q ≤ k.val) (_ : k.val < p + q),
       (completeBipartiteGraph (Fin p) (Fin q)).sortedConvexLapEigenvalue α k ≠ α * (q : ℝ) := by
   classical
   refine ⟨1, 1, le_rfl, le_rfl, 0, ⟨le_rfl, zero_le_one⟩, inferInstance, ⟨1, by decide⟩, le_rfl,

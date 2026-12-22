@@ -612,16 +612,16 @@ with `2` invertible and bimultiplicative Hilbert symbol. -/
   rw [generalHilbertSymbolForm_apply, hilbertSymbolOnSquareClasses_squareClass]
 
 /-- Over a field `K` with `2` invertible and bimultiplicative Hilbert symbol,
-`hilbertSign (generalHilbertSymbolForm K x y)` recovers `hilbertSymbolOnSquareClasses x y`. -/
-@[simp, grind =] theorem hilbertSign_generalHilbertSymbolForm (x y : SquareClassGroup K) :
-    hilbertSign (generalHilbertSymbolForm K x y) = hilbertSymbolOnSquareClasses x y := by
-  rw [eq_comm, eq_hilbertSign_iff, generalHilbertSymbolForm_apply]; simp
+`(-1 : ℤˣ) ^ (generalHilbertSymbolForm K x y)` recovers `hilbertSymbolOnSquareClasses x y`. -/
+@[simp, grind =] theorem neg_one_uzpow_generalHilbertSymbolForm (x y : SquareClassGroup K) :
+    (-1 : ℤˣ) ^ (generalHilbertSymbolForm K x y) = hilbertSymbolOnSquareClasses x y := by
+  rw [eq_comm, eq_neg_one_uzpow_iff, generalHilbertSymbolForm_apply]; simp
 
 /-- Over a field `K` with `2` invertible and bimultiplicative Hilbert symbol,
 `generalHilbertSymbolForm K x y = 0` iff `hilbertSymbolOnSquareClasses x y = 1`. -/
 theorem generalHilbertSymbolForm_eq_zero_iff (x y : SquareClassGroup K) :
     generalHilbertSymbolForm K x y = 0 ↔ hilbertSymbolOnSquareClasses x y = 1 := by
-  rw [← hilbertSign_generalHilbertSymbolForm, hilbertSign_eq_one_iff]
+  rw [← neg_one_uzpow_generalHilbertSymbolForm, neg_one_uzpow_eq_one_iff]
 
 /-- Over a field `K` with `2` invertible and bimultiplicative Hilbert symbol,
 `generalHilbertSymbolForm K x y = 1` iff `hilbertSymbolOnSquareClasses x y = -1`. -/

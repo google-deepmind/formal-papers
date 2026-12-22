@@ -68,6 +68,11 @@ All results are proved under standard Lean axioms.
   `CodingTheory.card_orbits_labsSymmetryGroup`.
 * `CodingTheory.barkerFiveSeq`, `CodingTheory.sidelobeEnergy_barkerFiveSeq`,
   `CodingTheory.golayMeritFactor_barkerFiveSeq`.
+
+## References
+
+* Miroslav Dimitrov, *New Classes of Binary Sequences with High Merit Factor*, arXiv:2206.12070
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,16 +86,16 @@ section Autocorrelation
 /-- The aperiodic autocorrelation $C_u(x) = \sum_{j=0}^{n-u-1} x_j x_{j+u}$ of a finite sequence
 $x \in R^n$ at nonnegative lag $u \in \mathbb{N}$ (equal to $0$ when $u \ge n$). -/
 def aperiodicAutocorr {n : ℕ} {R : Type*} [Semiring R] (x : Fin n → R) (u : ℕ) : R :=
-  ∑ j : Fin (n - u), x ⟨j.1, by omega⟩ * x ⟨j.1 + u, by omega⟩
+  ∑ j : Fin (n - u), x ⟨j.val, by omega⟩ * x ⟨j.val + u, by omega⟩
 
 theorem aperiodicAutocorr_def {n : ℕ} {R : Type*} [Semiring R] (x : Fin n → R) :
     aperiodicAutocorr x =
-      fun u ↦ ∑ j : Fin (n - u), x ⟨j.1, by omega⟩ * x ⟨j.1 + u, by omega⟩ := by
+      fun u ↦ ∑ j : Fin (n - u), x ⟨j.val, by omega⟩ * x ⟨j.val + u, by omega⟩ := by
   rfl
 
 theorem aperiodicAutocorr_apply {n : ℕ} {R : Type*} [Semiring R] (x : Fin n → R) (u : ℕ) :
     aperiodicAutocorr x u =
-      ∑ j : Fin (n - u), x ⟨j.1, by omega⟩ * x ⟨j.1 + u, by omega⟩ := by
+      ∑ j : Fin (n - u), x ⟨j.val, by omega⟩ * x ⟨j.val + u, by omega⟩ := by
   rfl
 
 /-- At lag $0$, the mainlobe $C_0(x)$ equals $\sum_{j=0}^{n-1} x_j^2$. -/
@@ -325,24 +330,24 @@ theorem IsSkewSymmetricSeq.aperiodicAutocorr_eq_zero_of_odd {n : ℕ} {R : Type*
     conv_lhs => rw [← Equiv.sum_comp revIdx]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hj1 : (revIdx j).1 = n - (2 * m + 1) - (j.1 + 1) := Fin.val_rev j
-    have idxA : (⟨(revIdx j).1, by omega⟩ : Fin n) =
-        ⟨n - 1 - (j.1 + (2 * m + 1)), by omega⟩ := by
+    have hj1 : (revIdx j).val = n - (2 * m + 1) - (j.val + 1) := Fin.val_rev j
+    have idxA : (⟨(revIdx j).val, by omega⟩ : Fin n) =
+        ⟨n - 1 - (j.val + (2 * m + 1)), by omega⟩ := by
       apply Fin.ext; dsimp; omega
-    have idxB : (⟨(revIdx j).1 + (2 * m + 1), by omega⟩ : Fin n) =
-        ⟨n - 1 - j.1, by omega⟩ := by
+    have idxB : (⟨(revIdx j).val + (2 * m + 1), by omega⟩ : Fin n) =
+        ⟨n - 1 - j.val, by omega⟩ := by
       apply Fin.ext; dsimp; omega
     rw [idxA, idxB, hx.apply_sub_one_sub (by omega), hx.apply_sub_one_sub (by omega)]
-    have hpar : (-1 : R) ^ (n / 2 + (j.1 + (2 * m + 1))) * (-1 : R) ^ (n / 2 + j.1) = -1 := by
+    have hpar : (-1 : R) ^ (n / 2 + (j.val + (2 * m + 1))) * (-1 : R) ^ (n / 2 + j.val) = -1 := by
       rw [← pow_add]
-      have hmod : (n / 2 + (j.1 + (2 * m + 1)) + (n / 2 + j.1)) % 2 = 1 % 2 := by omega
+      have hmod : (n / 2 + (j.val + (2 * m + 1)) + (n / 2 + j.val)) % 2 = 1 % 2 := by omega
       rw [neg_one_pow_parity_eq hmod, pow_one]
     calc
-      ((-1 : R) ^ (n / 2 + (j.1 + (2 * m + 1))) * x ⟨j.1 + (2 * m + 1), by omega⟩) *
-          ((-1 : R) ^ (n / 2 + j.1) * x ⟨j.1, by omega⟩)
-        = ((-1 : R) ^ (n / 2 + (j.1 + (2 * m + 1))) * (-1 : R) ^ (n / 2 + j.1)) *
-            (x ⟨j.1, by omega⟩ * x ⟨j.1 + (2 * m + 1), by omega⟩) := by ring
-      _ = -(x ⟨j.1, by omega⟩ * x ⟨j.1 + (2 * m + 1), by omega⟩) := by rw [hpar]; ring
+      ((-1 : R) ^ (n / 2 + (j.val + (2 * m + 1))) * x ⟨j.val + (2 * m + 1), by omega⟩) *
+          ((-1 : R) ^ (n / 2 + j.val) * x ⟨j.val, by omega⟩)
+        = ((-1 : R) ^ (n / 2 + (j.val + (2 * m + 1))) * (-1 : R) ^ (n / 2 + j.val)) *
+            (x ⟨j.val, by omega⟩ * x ⟨j.val + (2 * m + 1), by omega⟩) := by ring
+      _ = -(x ⟨j.val, by omega⟩ * x ⟨j.val + (2 * m + 1), by omega⟩) := by rw [hpar]; ring
   have htwo : (2 : R) * aperiodicAutocorr x (2 * m + 1) = 0 := by
     calc
       (2 : R) * aperiodicAutocorr x (2 * m + 1) =
@@ -398,15 +403,15 @@ theorem seqNeg_seqNeg {n : ℕ} {R : Type*} [InvolutiveNeg R] (x : Fin n → R) 
 
 /-- Alternating coordinate negation $(\delta_3(x))_i = (-1)^i x_i$. -/
 def seqAltNeg {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) : Fin n → R :=
-  fun i ↦ (-1 : R) ^ i.1 * x i
+  fun i ↦ (-1 : R) ^ i.val * x i
 
 theorem seqAltNeg_def {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) :
-    seqAltNeg x = fun i ↦ (-1 : R) ^ i.1 * x i := by
+    seqAltNeg x = fun i ↦ (-1 : R) ^ i.val * x i := by
   rfl
 
 @[simp]
 theorem seqAltNeg_apply {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) (i : Fin n) :
-    seqAltNeg x i = (-1 : R) ^ i.1 * x i := by
+    seqAltNeg x i = (-1 : R) ^ i.val * x i := by
   rfl
 
 @[simp]
@@ -426,10 +431,10 @@ theorem aperiodicAutocorr_seqRev {n : ℕ} {R : Type*} [CommSemiring R] (x : Fin
   let e : Fin (n - u) ≃ Fin (n - u) := Fin.revPerm
   rw [← Equiv.sum_comp e]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj : (e j).1 = n - u - (j.1 + 1) := Fin.val_rev j
-  have h1 : (⟨(e j).1, by omega⟩ : Fin n).rev = ⟨j.1 + u, by omega⟩ := by
+  have hj : (e j).val = n - u - (j.val + 1) := Fin.val_rev j
+  have h1 : (⟨(e j).val, by omega⟩ : Fin n).rev = ⟨j.val + u, by omega⟩ := by
     apply Fin.ext; simp [Fin.val_rev, hj]; omega
-  have h2 : (⟨(e j).1 + u, by omega⟩ : Fin n).rev = ⟨j.1, by omega⟩ := by
+  have h2 : (⟨(e j).val + u, by omega⟩ : Fin n).rev = ⟨j.val, by omega⟩ := by
     apply Fin.ext; simp [Fin.val_rev, hj]; omega
   simp only [seqRev_apply, h1, h2]
   exact mul_comm _ _
@@ -447,11 +452,11 @@ theorem aperiodicAutocorr_seqAltNeg {n : ℕ} {R : Type*} [CommRing R] (x : Fin 
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [seqAltNeg_apply, pow_add]
   calc
-    ((-1 : R) ^ j.1 * x ⟨j.1, by omega⟩) *
-        ((-1 : R) ^ j.1 * (-1 : R) ^ u * x ⟨j.1 + u, by omega⟩)
-      = ((-1 : R) ^ j.1 * (-1 : R) ^ j.1) * ((-1 : R) ^ u *
-          (x ⟨j.1, by omega⟩ * x ⟨j.1 + u, by omega⟩)) := by ring
-    _ = (-1 : R) ^ u * (x ⟨j.1, by omega⟩ * x ⟨j.1 + u, by omega⟩) := by
+    ((-1 : R) ^ j.val * x ⟨j.val, by omega⟩) *
+        ((-1 : R) ^ j.val * (-1 : R) ^ u * x ⟨j.val + u, by omega⟩)
+      = ((-1 : R) ^ j.val * (-1 : R) ^ j.val) * ((-1 : R) ^ u *
+          (x ⟨j.val, by omega⟩ * x ⟨j.val + u, by omega⟩)) := by ring
+    _ = (-1 : R) ^ u * (x ⟨j.val, by omega⟩ * x ⟨j.val + u, by omega⟩) := by
         rw [neg_one_pow_mul_neg_one_pow_eq_one, one_mul]
 
 /-- Reversal preserves sidelobe energy. -/
@@ -510,10 +515,10 @@ theorem IsBinarySeq.seqNeg {n : ℕ} {R : Type*} [Ring R] {x : Fin n → R}
 theorem IsBinarySeq.seqAltNeg {n : ℕ} {R : Type*} [Ring R] {x : Fin n → R}
     (hx : IsBinarySeq x) : IsBinarySeq (CodingTheory.seqAltNeg x) := by
   intro i
-  rcases Nat.even_or_odd i.1 with ⟨m, hm⟩ | ⟨m, hm⟩
-  · have hp : (-1 : R) ^ i.1 = 1 := by rw [hm, ← two_mul, pow_mul, neg_one_sq, one_pow]
+  rcases Nat.even_or_odd i.val with ⟨m, hm⟩ | ⟨m, hm⟩
+  · have hp : (-1 : R) ^ i.val = 1 := by rw [hm, ← two_mul, pow_mul, neg_one_sq, one_pow]
     simpa [CodingTheory.seqAltNeg_apply, hp] using hx i
-  · have hp : (-1 : R) ^ i.1 = -1 := by
+  · have hp : (-1 : R) ^ i.val = -1 := by
       rw [hm, pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]
     rcases hx i with h | h
     · exact Or.inr (by simp [CodingTheory.seqAltNeg_apply, hp, h])
@@ -552,38 +557,38 @@ theorem IsSkewSymmetricSeq.seqAltNeg {n : ℕ} {R : Type*} [Ring R] {x : Fin n �
 
 /-- Reversal as an involutive permutation of binary integer sequences of length $k$. -/
 def seqRevPerm (k : ℕ) : Equiv.Perm {x : Fin k → ℤ // IsBinarySeq x} where
-  toFun x := ⟨seqRev x.1, x.2.seqRev⟩
-  invFun x := ⟨seqRev x.1, x.2.seqRev⟩
-  left_inv x := Subtype.ext (seqRev_seqRev x.1)
-  right_inv x := Subtype.ext (seqRev_seqRev x.1)
+  toFun x := ⟨seqRev x.val, x.property.seqRev⟩
+  invFun x := ⟨seqRev x.val, x.property.seqRev⟩
+  left_inv x := Subtype.ext (seqRev_seqRev x.val)
+  right_inv x := Subtype.ext (seqRev_seqRev x.val)
 
 @[simp]
 theorem seqRevPerm_apply_val (k : ℕ) (x : {x : Fin k → ℤ // IsBinarySeq x}) :
-    (seqRevPerm k x).1 = seqRev x.1 := by
+    (seqRevPerm k x).val = seqRev x.val := by
   rfl
 
 /-- Negation as an involutive permutation of binary integer sequences of length $k$. -/
 def seqNegPerm (k : ℕ) : Equiv.Perm {x : Fin k → ℤ // IsBinarySeq x} where
-  toFun x := ⟨seqNeg x.1, x.2.seqNeg⟩
-  invFun x := ⟨seqNeg x.1, x.2.seqNeg⟩
-  left_inv x := Subtype.ext (seqNeg_seqNeg x.1)
-  right_inv x := Subtype.ext (seqNeg_seqNeg x.1)
+  toFun x := ⟨seqNeg x.val, x.property.seqNeg⟩
+  invFun x := ⟨seqNeg x.val, x.property.seqNeg⟩
+  left_inv x := Subtype.ext (seqNeg_seqNeg x.val)
+  right_inv x := Subtype.ext (seqNeg_seqNeg x.val)
 
 @[simp]
 theorem seqNegPerm_apply_val (k : ℕ) (x : {x : Fin k → ℤ // IsBinarySeq x}) :
-    (seqNegPerm k x).1 = seqNeg x.1 := by
+    (seqNegPerm k x).val = seqNeg x.val := by
   rfl
 
 /-- Alternating negation as an involutive permutation of binary integer sequences of length $k$. -/
 def seqAltNegPerm (k : ℕ) : Equiv.Perm {x : Fin k → ℤ // IsBinarySeq x} where
-  toFun x := ⟨seqAltNeg x.1, x.2.seqAltNeg⟩
-  invFun x := ⟨seqAltNeg x.1, x.2.seqAltNeg⟩
-  left_inv x := Subtype.ext (seqAltNeg_seqAltNeg x.1)
-  right_inv x := Subtype.ext (seqAltNeg_seqAltNeg x.1)
+  toFun x := ⟨seqAltNeg x.val, x.property.seqAltNeg⟩
+  invFun x := ⟨seqAltNeg x.val, x.property.seqAltNeg⟩
+  left_inv x := Subtype.ext (seqAltNeg_seqAltNeg x.val)
+  right_inv x := Subtype.ext (seqAltNeg_seqAltNeg x.val)
 
 @[simp]
 theorem seqAltNegPerm_apply_val (k : ℕ) (x : {x : Fin k → ℤ // IsBinarySeq x}) :
-    (seqAltNegPerm k x).1 = seqAltNeg x.1 := by
+    (seqAltNegPerm k x).val = seqAltNeg x.val := by
   rfl
 
 /-- The LABS symmetry group $G_k \le \mathrm{Perm}(\{-1, 1\}^k)$ generated by reversal
@@ -606,11 +611,11 @@ private lemma decide_boolToSign_eq_one (c : Bool) : decide (boolToSign c = 1) = 
 
 private def binarySeqEquivBool (k : ℕ) :
     {x : Fin k → ℤ // IsBinarySeq x} ≃ (Fin k → Bool) where
-  toFun x i := decide (x.1 i = 1)
+  toFun x i := decide (x.val i = 1)
   invFun b := ⟨fun i ↦ boolToSign (b i), fun i ↦ boolToSign_isBinary (b i)⟩
   left_inv x := by
     ext i
-    rcases x.2 i with h | h <;> simp [boolToSign, h]
+    rcases x.property i with h | h <;> simp [boolToSign, h]
   right_inv b := by
     ext i
     exact decide_boolToSign_eq_one (b i)
@@ -625,7 +630,7 @@ private lemma seqNegPerm_mul_self (k : ℕ) : seqNegPerm k * seqNegPerm k = 1 :=
 
 private lemma seqAltNegPerm_mul_self (k : ℕ) : seqAltNegPerm k * seqAltNegPerm k = 1 := by
   ext x i
-  change seqAltNeg (seqAltNeg x.1) i = x.1 i
+  change seqAltNeg (seqAltNeg x.val) i = x.val i
   rw [seqAltNeg_seqAltNeg]
 
 private lemma seqRevPerm_mul_self (k : ℕ) : seqRevPerm k * seqRevPerm k = 1 := by
@@ -649,17 +654,17 @@ private lemma seqRevPerm_mul_seqAltNegPerm (k : ℕ) :
       seqAltNegPerm, seqNegPerm, Equiv.coe_fn_mk, seqRev_apply, seqAltNeg_apply, seqNeg_apply]
     by_cases hk0 : m + m = 0
     · exact Fin.elim0 (hk0 ▸ i)
-    have hpar : (-1 : ℤ) ^ i.rev.1 = -((-1 : ℤ) ^ i.1) := by
-      have hr : i.rev.1 = m + m - (i.1 + 1) := Fin.val_rev i
-      have hmod : (m + m - (i.1 + 1)) % 2 = (i.1 + 1) % 2 := by omega
+    have hpar : (-1 : ℤ) ^ i.rev.val = -((-1 : ℤ) ^ i.val) := by
+      have hr : i.rev.val = m + m - (i.val + 1) := Fin.val_rev i
+      have hmod : (m + m - (i.val + 1)) % 2 = (i.val + 1) % 2 := by omega
       rw [hr, neg_one_pow_parity_eq hmod, pow_add, pow_one, mul_neg_one]
     rw [hpar, neg_mul]
   · have hnev : ¬ Even (2 * m + 1) := Nat.not_even_bit1 m
     ext x i
     simp only [hnev, ↓reduceIte, one_mul, Equiv.Perm.coe_mul, Function.comp_apply, seqRevPerm,
       seqAltNegPerm, Equiv.coe_fn_mk, seqRev_apply, seqAltNeg_apply]
-    have hpar : (-1 : ℤ) ^ i.rev.1 = (-1 : ℤ) ^ i.1 := by
-      have hr : i.rev.1 = 2 * m + 1 - (i.1 + 1) := Fin.val_rev i
+    have hpar : (-1 : ℤ) ^ i.rev.val = (-1 : ℤ) ^ i.val := by
+      have hr : i.rev.val = 2 * m + 1 - (i.val + 1) := Fin.val_rev i
       rw [hr]
       exact neg_one_pow_parity_eq (by omega)
     rw [hpar]
@@ -848,9 +853,9 @@ private lemma labsSymmetryGroup_carrier_eq_range (k : ℕ) :
 
 private lemma labsElem_apply_val (k : ℕ) (s a r : Bool)
     (x : {x : Fin k → ℤ // IsBinarySeq x}) (i : Fin k) :
-    (labsElem k s a r x).1 i =
-      (if s then -1 else 1) * (if a then (-1 : ℤ) ^ i.1 else 1) *
-        (if r then x.1 i.rev else x.1 i) := by
+    (labsElem k s a r x).val i =
+      (if s then -1 else 1) * (if a then (-1 : ℤ) ^ i.val else 1) *
+        (if r then x.val i.rev else x.val i) := by
   cases s <;> cases a <;> cases r <;>
     simp [labsElem, seqNegPerm, seqAltNegPerm, seqRevPerm, mul_assoc]
 
@@ -859,10 +864,10 @@ private lemma labsElem_injective {k : ℕ} (hk : 2 ≤ k) :
   rintro ⟨s₁, a₁, r₁⟩ ⟨s₂, a₂, r₂⟩ h
   let u : {x : Fin k → ℤ // IsBinarySeq x} := ⟨fun _ ↦ 1, fun _ ↦ Or.inl rfl⟩
   let v : {x : Fin k → ℤ // IsBinarySeq x} :=
-    ⟨fun i ↦ if i.1 = 0 then 1 else -1, fun i ↦ by dsimp; split_ifs <;> simp⟩
-  have hu0 := congrArg (fun g : Equiv.Perm _ ↦ (g u).1 ⟨0, by omega⟩) h
-  have hu1 := congrArg (fun g : Equiv.Perm _ ↦ (g u).1 ⟨1, by omega⟩) h
-  have hv0 := congrArg (fun g : Equiv.Perm _ ↦ (g v).1 ⟨0, by omega⟩) h
+    ⟨fun i ↦ if i.val = 0 then 1 else -1, fun i ↦ by dsimp; split_ifs <;> simp⟩
+  have hu0 := congrArg (fun g : Equiv.Perm _ ↦ (g u).val ⟨0, by omega⟩) h
+  have hu1 := congrArg (fun g : Equiv.Perm _ ↦ (g u).val ⟨1, by omega⟩) h
+  have hv0 := congrArg (fun g : Equiv.Perm _ ↦ (g v).val ⟨0, by omega⟩) h
   simp only [labsElem_apply_val, u] at hu0 hu1
   have hs : s₁ = s₂ := by
     cases s₁ <;> cases s₂ <;> norm_num at hu0 <;> rfl
@@ -870,7 +875,7 @@ private lemma labsElem_injective {k : ℕ} (hk : 2 ≤ k) :
   have ha : a₁ = a₂ := by
     cases s₁ <;> cases a₁ <;> cases a₂ <;> norm_num at hu1 <;> rfl
   subst ha
-  have hrev0 : (⟨0, by omega⟩ : Fin k).rev.1 ≠ 0 := by
+  have hrev0 : (⟨0, by omega⟩ : Fin k).rev.val ≠ 0 := by
     simp [Fin.val_rev]; omega
   simp only [labsElem_apply_val, v, hrev0, ↓reduceIte] at hv0
   have hr : r₁ = r₂ := by
@@ -887,7 +892,7 @@ private noncomputable def labsGroupEquivBool3 {k : ℕ} (hk : 2 ≤ k) :
     ⟨fun p₁ p₂ h ↦ labsElem_injective hk (congrArg Subtype.val h), fun g ↦ by
       have hg : (g : Equiv.Perm _) ∈
           Set.range (fun p : Bool × Bool × Bool ↦ labsElem k p.1 p.2.1 p.2.2) := by
-        rw [← labsSymmetryGroup_carrier_eq_range]; exact g.2
+        rw [← labsSymmetryGroup_carrier_eq_range]; exact g.property
       rcases hg with ⟨p, hp⟩
       exact ⟨p, Subtype.ext hp⟩⟩
 
@@ -913,19 +918,19 @@ private lemma natCard_fixedBy_labsElem_false {k : ℕ} (hk : 3 ≤ k) (s a : Boo
     simp
   · simp only [Bool.not_false, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨x, hx⟩ ↦ ?_⟩)
-    have h1 := congrArg (fun y : {x : Fin k → ℤ // IsBinarySeq x} ↦ y.1 ⟨1, by omega⟩) hx
+    have h1 := congrArg (fun y : {x : Fin k → ℤ // IsBinarySeq x} ↦ y.val ⟨1, by omega⟩) hx
     simp only [Equiv.Perm.smul_def, labsElem_apply_val] at h1
-    rcases x.2 ⟨1, by omega⟩ with h0 | h0 <;> norm_num [h0] at h1
+    rcases x.property ⟨1, by omega⟩ with h0 | h0 <;> norm_num [h0] at h1
   · simp only [Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨x, hx⟩ ↦ ?_⟩)
-    have h0 := congrArg (fun y : {x : Fin k → ℤ // IsBinarySeq x} ↦ y.1 ⟨0, by omega⟩) hx
+    have h0 := congrArg (fun y : {x : Fin k → ℤ // IsBinarySeq x} ↦ y.val ⟨0, by omega⟩) hx
     simp only [Equiv.Perm.smul_def, labsElem_apply_val] at h0
-    rcases x.2 ⟨0, by omega⟩ with hv | hv <;> norm_num [hv] at h0
+    rcases x.property ⟨0, by omega⟩ with hv | hv <;> norm_num [hv] at h0
   · simp only [Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨x, hx⟩ ↦ ?_⟩)
-    have h0 := congrArg (fun y : {x : Fin k → ℤ // IsBinarySeq x} ↦ y.1 ⟨0, by omega⟩) hx
+    have h0 := congrArg (fun y : {x : Fin k → ℤ // IsBinarySeq x} ↦ y.val ⟨0, by omega⟩) hx
     simp only [Equiv.Perm.smul_def, labsElem_apply_val] at h0
-    rcases x.2 ⟨0, by omega⟩ with hv | hv <;> norm_num [hv] at h0
+    rcases x.property ⟨0, by omega⟩ with hv | hv <;> norm_num [hv] at h0
 
 private def fixedPointTwist (s a : Bool) (i : ℕ) : ℤ :=
   (if s then -1 else 1) * (if a then (-1 : ℤ) ^ i else 1)
@@ -960,63 +965,63 @@ private lemma natCard_fixedBy_labsElem_true_even {m : ℕ} (hm : 1 ≤ m) (s a :
     let equivHalf :
         MulAction.fixedBy {x : Fin (2 * m) → ℤ // IsBinarySeq x}
           (labsElem (2 * m) s false true) ≃ (Fin m → Bool) :=
-      { toFun := fun x i ↦ decide (x.1.1 ⟨i.1, by omega⟩ = 1)
+      { toFun := fun x i ↦ decide (x.val.val ⟨i.val, by omega⟩ = 1)
         invFun := fun b ↦
           ⟨⟨fun j ↦
-              if hj : j.1 < m then boolToSign (b ⟨j.1, hj⟩)
-              else fixedPointTwist s false j.1 *
-                boolToSign (b ⟨2 * m - 1 - j.1, by omega⟩),
+              if hj : j.val < m then boolToSign (b ⟨j.val, hj⟩)
+              else fixedPointTwist s false j.val *
+                boolToSign (b ⟨2 * m - 1 - j.val, by omega⟩),
             fun j ↦ by
               dsimp
               split_ifs with hj
               · exact boolToSign_isBinary _
-              · exact isBinary_mul_twist (boolToSign_isBinary _) s false j.1⟩,
+              · exact isBinary_mul_twist (boolToSign_isBinary _) s false j.val⟩,
            by
             ext j
             simp only [Equiv.Perm.smul_def, labsElem_apply_val, Bool.false_eq_true, ↓reduceIte,
               mul_one]
-            by_cases hj : j.1 < m
-            · have hrev : ¬ j.rev.1 < m := by simp [Fin.val_rev]; omega
-              have hidx : 2 * m - 1 - j.rev.1 = j.1 := by simp [Fin.val_rev]; omega
+            by_cases hj : j.val < m
+            · have hrev : ¬ j.rev.val < m := by simp [Fin.val_rev]; omega
+              have hidx : 2 * m - 1 - j.rev.val = j.val := by simp [Fin.val_rev]; omega
               simp only [hj, hrev, ↓reduceDIte, fixedPointTwist, Bool.false_eq_true, ↓reduceIte,
                 mul_one]
-              have hfin : (⟨2 * m - 1 - j.rev.1, by omega⟩ : Fin m) = ⟨j.1, hj⟩ := by
+              have hfin : (⟨2 * m - 1 - j.rev.val, by omega⟩ : Fin m) = ⟨j.val, hj⟩ := by
                 apply Fin.ext; exact hidx
               rw [hfin]
               cases s <;> norm_num
-            · have hrev : j.rev.1 < m := by simp [Fin.val_rev]; omega
-              have hfin : (⟨j.rev.1, hrev⟩ : Fin m) = ⟨2 * m - 1 - j.1, by omega⟩ := by
+            · have hrev : j.rev.val < m := by simp [Fin.val_rev]; omega
+              have hfin : (⟨j.rev.val, hrev⟩ : Fin m) = ⟨2 * m - 1 - j.val, by omega⟩ := by
                 apply Fin.ext; simp [Fin.val_rev]; omega
               simp only [hj, hrev, ↓reduceDIte, fixedPointTwist, Bool.false_eq_true, ↓reduceIte,
                 mul_one, hfin]⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           ext j
-          by_cases hj : j.1 < m
+          by_cases hj : j.val < m
           · simp only [hj, ↓reduceDIte]
-            rcases x.2 j with h | h <;> simp [boolToSign, h]
+            rcases x.property j with h | h <;> simp [boolToSign, h]
           · simp only [hj, ↓reduceDIte]
-            have hxj := congrArg (fun y : {x : Fin (2 * m) → ℤ // IsBinarySeq x} ↦ y.1 j) hx
+            have hxj := congrArg (fun y : {x : Fin (2 * m) → ℤ // IsBinarySeq x} ↦ y.val j) hx
             simp only [Equiv.Perm.smul_def, labsElem_apply_val, Bool.false_eq_true, ↓reduceIte,
               mul_one] at hxj
-            have hrev : (⟨2 * m - 1 - j.1, by omega⟩ : Fin (2 * m)) = j.rev := by
+            have hrev : (⟨2 * m - 1 - j.val, by omega⟩ : Fin (2 * m)) = j.rev := by
               apply Fin.ext; simp [Fin.val_rev]; omega
-            have hb : boolToSign (decide (x.1 ⟨2 * m - 1 - j.1, by omega⟩ = 1)) =
-                x.1 j.rev := by
-              rw [hrev]; rcases x.2 j.rev with h | h <;> simp [boolToSign, h]
+            have hb : boolToSign (decide (x.val ⟨2 * m - 1 - j.val, by omega⟩ = 1)) =
+                x.val j.rev := by
+              rw [hrev]; rcases x.property j.rev with h | h <;> simp [boolToSign, h]
             rw [hb, ← hxj]
             simp [fixedPointTwist]
         right_inv := fun b ↦ by
           ext i
-          have hi : i.1 < m := i.2
+          have hi : i.val < m := i.isLt
           simp only [hi, ↓reduceDIte]
           cases b i <;> simp [boolToSign] }
     rw [Nat.card_congr equivHalf]
     simp
   · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨x, hx⟩ ↦ ?_⟩)
-    have h0 := congrArg (fun y : {x : Fin (2 * m) → ℤ // IsBinarySeq x} ↦ y.1 ⟨0, by omega⟩) hx
+    have h0 := congrArg (fun y : {x : Fin (2 * m) → ℤ // IsBinarySeq x} ↦ y.val ⟨0, by omega⟩) hx
     have hlast :=
-      congrArg (fun y : {x : Fin (2 * m) → ℤ // IsBinarySeq x} ↦ y.1 ⟨2 * m - 1, by omega⟩) hx
+      congrArg (fun y : {x : Fin (2 * m) → ℤ // IsBinarySeq x} ↦ y.val ⟨2 * m - 1, by omega⟩) hx
     simp only [Equiv.Perm.smul_def, labsElem_apply_val, ↓reduceIte] at h0 hlast
     have hr0 : (⟨0, by omega⟩ : Fin (2 * m)).rev = ⟨2 * m - 1, by omega⟩ := by
       apply Fin.ext; simp [Fin.val_rev]
@@ -1029,7 +1034,7 @@ private lemma natCard_fixedBy_labsElem_true_even {m : ℕ} (hm : 1 ≤ m) (s a :
       rw [hm1, pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]
     rw [pow_zero] at h0
     rw [hpow] at hlast
-    cases s <;> norm_num at h0 hlast <;> rcases x.2 ⟨0, by omega⟩ with hv | hv <;> linarith
+    cases s <;> norm_num at h0 hlast <;> rcases x.property ⟨0, by omega⟩ with hv | hv <;> linarith
 
 private lemma natCard_fixedBy_labsElem_true_odd (m : ℕ) (s a : Bool) :
     Nat.card
@@ -1040,69 +1045,69 @@ private lemma natCard_fixedBy_labsElem_true_odd (m : ℕ) (s a : Bool) :
   · let equivHalf :
         MulAction.fixedBy {x : Fin (2 * m + 1) → ℤ // IsBinarySeq x}
           (labsElem (2 * m + 1) s a true) ≃ (Fin (m + 1) → Bool) :=
-      { toFun := fun x i ↦ decide (x.1.1 ⟨i.1, by omega⟩ = 1)
+      { toFun := fun x i ↦ decide (x.val.val ⟨i.val, by omega⟩ = 1)
         invFun := fun b ↦
           ⟨⟨fun j ↦
-              if hj : j.1 ≤ m then boolToSign (b ⟨j.1, by omega⟩)
-              else fixedPointTwist s a j.1 *
-                boolToSign (b ⟨2 * m - j.1, by omega⟩),
+              if hj : j.val ≤ m then boolToSign (b ⟨j.val, by omega⟩)
+              else fixedPointTwist s a j.val *
+                boolToSign (b ⟨2 * m - j.val, by omega⟩),
             fun j ↦ by
               dsimp
               split_ifs with hj
               · exact boolToSign_isBinary _
-              · exact isBinary_mul_twist (boolToSign_isBinary _) s a j.1⟩,
+              · exact isBinary_mul_twist (boolToSign_isBinary _) s a j.val⟩,
            by
             ext j
             simp only [Equiv.Perm.smul_def, labsElem_apply_val, ↓reduceIte]
-            have hfold : (if s then (-1 : ℤ) else 1) * (if a then (-1 : ℤ) ^ j.1 else 1) =
-                fixedPointTwist s a j.1 := rfl
+            have hfold : (if s then (-1 : ℤ) else 1) * (if a then (-1 : ℤ) ^ j.val else 1) =
+                fixedPointTwist s a j.val := rfl
             rw [hfold]
-            by_cases hj : j.1 < m
-            · have hjle : j.1 ≤ m := by omega
-              have hrev : ¬ j.rev.1 ≤ m := by simp [Fin.val_rev]; omega
-              have hpar : fixedPointTwist s a j.rev.1 = fixedPointTwist s a j.1 := by
-                have hr : j.rev.1 = 2 * m - j.1 := by simp [Fin.val_rev]
-                have hpow : (-1 : ℤ) ^ j.rev.1 = (-1 : ℤ) ^ j.1 := by
+            by_cases hj : j.val < m
+            · have hjle : j.val ≤ m := by omega
+              have hrev : ¬ j.rev.val ≤ m := by simp [Fin.val_rev]; omega
+              have hpar : fixedPointTwist s a j.rev.val = fixedPointTwist s a j.val := by
+                have hr : j.rev.val = 2 * m - j.val := by simp [Fin.val_rev]
+                have hpow : (-1 : ℤ) ^ j.rev.val = (-1 : ℤ) ^ j.val := by
                   rw [hr]; exact neg_one_pow_parity_eq (by omega)
                 simp only [fixedPointTwist, hpow]
-              have hfin : (⟨2 * m - j.rev.1, by omega⟩ : Fin (m + 1)) = ⟨j.1, by omega⟩ := by
+              have hfin : (⟨2 * m - j.rev.val, by omega⟩ : Fin (m + 1)) = ⟨j.val, by omega⟩ := by
                 apply Fin.ext; simp [Fin.val_rev]; omega
               simp only [hjle, hrev, ↓reduceDIte, hpar, hfin, ← mul_assoc,
                 fixedPointTwist_mul_self, one_mul]
-            · by_cases hjeq : j.1 = m
-              · have hjle : j.1 ≤ m := by omega
+            · by_cases hjeq : j.val = m
+              · have hjle : j.val ≤ m := by omega
                 have hrev_eq : j.rev = j := by apply Fin.ext; simp [Fin.val_rev, hjeq]; omega
-                have htwist_j : fixedPointTwist s a j.1 = 1 := by rw [hjeq]; exact hmid
+                have htwist_j : fixedPointTwist s a j.val = 1 := by rw [hjeq]; exact hmid
                 simp only [hrev_eq, hjle, ↓reduceDIte, htwist_j, one_mul]
-              · have hjgt : ¬ j.1 ≤ m := by omega
-                have hrev : j.rev.1 ≤ m := by simp [Fin.val_rev]; omega
-                have hfin : (⟨j.rev.1, by omega⟩ : Fin (m + 1)) = ⟨2 * m - j.1, by omega⟩ := by
+              · have hjgt : ¬ j.val ≤ m := by omega
+                have hrev : j.rev.val ≤ m := by simp [Fin.val_rev]; omega
+                have hfin : (⟨j.rev.val, by omega⟩ : Fin (m + 1)) = ⟨2 * m - j.val, by omega⟩ := by
                   apply Fin.ext; simp [Fin.val_rev]
                 simp only [hjgt, hrev, ↓reduceDIte, hfin]⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           ext j
-          by_cases hj : j.1 ≤ m
+          by_cases hj : j.val ≤ m
           · simp only [hj, ↓reduceDIte]
-            rcases x.2 j with h | h <;> simp [boolToSign, h]
+            rcases x.property j with h | h <;> simp [boolToSign, h]
           · simp only [hj, ↓reduceDIte]
-            have hxj := congrArg (fun y : {x : Fin (2 * m + 1) → ℤ // IsBinarySeq x} ↦ y.1 j) hx
+            have hxj := congrArg (fun y : {x : Fin (2 * m + 1) → ℤ // IsBinarySeq x} ↦ y.val j) hx
             simp only [Equiv.Perm.smul_def, labsElem_apply_val, ↓reduceIte] at hxj
-            have hrev : (⟨2 * m - j.1, by omega⟩ : Fin (2 * m + 1)) = j.rev := by
+            have hrev : (⟨2 * m - j.val, by omega⟩ : Fin (2 * m + 1)) = j.rev := by
               apply Fin.ext; simp [Fin.val_rev]
-            have hb : boolToSign (decide (x.1 ⟨2 * m - j.1, by omega⟩ = 1)) = x.1 j.rev := by
-              rw [hrev]; rcases x.2 j.rev with h | h <;> simp [boolToSign, h]
+            have hb : boolToSign (decide (x.val ⟨2 * m - j.val, by omega⟩ = 1)) = x.val j.rev := by
+              rw [hrev]; rcases x.property j.rev with h | h <;> simp [boolToSign, h]
             rw [hb]
             exact hxj
         right_inv := fun b ↦ by
           ext i
-          have hi : i.1 ≤ m := by omega
+          have hi : i.val ≤ m := by omega
           simp only [hi, ↓reduceDIte]
           cases b i <;> simp [boolToSign] }
     rw [Nat.card_congr equivHalf]
     simp
   · refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨x, hx⟩ ↦ ?_⟩)
     have hm_eq :=
-      congrArg (fun y : {x : Fin (2 * m + 1) → ℤ // IsBinarySeq x} ↦ y.1 ⟨m, by omega⟩) hx
+      congrArg (fun y : {x : Fin (2 * m + 1) → ℤ // IsBinarySeq x} ↦ y.val ⟨m, by omega⟩) hx
     simp only [Equiv.Perm.smul_def, labsElem_apply_val, ↓reduceIte] at hm_eq
     have hrev_m : (⟨m, by omega⟩ : Fin (2 * m + 1)).rev = ⟨m, by omega⟩ := by
       apply Fin.ext; simp [Fin.val_rev]; omega
@@ -1111,7 +1116,7 @@ private lemma natCard_fixedBy_labsElem_true_odd (m : ℕ) (s a : Bool) :
       (fixedPointTwist_isBinary s a m).resolve_left hmid
     have hfold : (if s then (-1 : ℤ) else 1) * (if a then (-1 : ℤ) ^ m else 1) = -1 := ht
     rw [hfold] at hm_eq
-    rcases x.2 ⟨m, by omega⟩ with hv | hv <;> linarith
+    rcases x.property ⟨m, by omega⟩ with hv | hv <;> linarith
 
 /-- Burnside/Losanitsch symmetry-class formula (Packebusch and Mertens, 2016; Losanitsch, 1897):
 for every length $k \ge 3$, the action of $G_k$ on binary sequences $\{-1, 1\}^k$ has exactly

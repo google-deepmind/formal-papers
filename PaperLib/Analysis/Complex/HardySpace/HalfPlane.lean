@@ -42,6 +42,12 @@ antilinear (conjugate-transpose / adjoint) variants, and concrete scalar witness
   `integral_inv_sub_sq_smul_comp_antilinear`.
 - Witnesses: `isInHalfPlaneHardy_inv_add_one`, `halfPlaneHardyNormSq_inv_add_one`,
   `not_differentiableOn_inv_add_one_openLeftHalfPlane`, `not_isInHalfPlaneHardy_const_one`.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

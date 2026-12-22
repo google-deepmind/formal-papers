@@ -62,6 +62,11 @@ monotonicity of $\delta_f^+$ and antitonicity of $L_f$, and explicit quadratic/l
   `Optimization.globalCurvatureIntegral_half_norm_sq`,
   `Optimization.globalCurvatureDelta_half_norm_sq`,
   `Optimization.globalCurvatureScale_half_norm_sq`.
+
+## References
+
+* Yurii Nesterov, *Universal Complexity Bounds for Universal Gradient Methods in Nonlinear
+  Optimization*, arXiv:2509.20902 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

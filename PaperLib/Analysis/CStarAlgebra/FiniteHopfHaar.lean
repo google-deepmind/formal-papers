@@ -9,6 +9,7 @@ public import TauCeti.Analysis.StarAlgebra.GNS.Hopf
 import PaperLib.Analysis.LocallyCompactQuantumGroups.CompactHaar.KacTraciality
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Algebra.HopfAlgebra.Frobenius
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.CStarAlgebra.State.Space
 import TauCeti.Analysis.Matrix.GramFactorization
@@ -56,6 +57,11 @@ Following A. Van Daele, *The Haar measure on finite quantum groups*, Proc. Amer.
   `HopfAlgebra.inverseAntipode_eq_antipode_of_finiteHopfCStar`,
   `HopfAlgebra.finiteHaarState_mul_comm`,
   `HopfAlgebra.exists_noncomm_finiteHopfCStar_permFin3`.
+
+## References
+
+* Ming Liu, Li Ning Jiang, Guo Sheng Zhang, *Pairing and Quantum Double of Finite Hopf
+  C*-Algebras*, arXiv:0908.1046 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -80,8 +86,8 @@ noncomputable def tensorProduct (φA : StarPositiveFunctional A) (φB : StarPosi
     classical
     obtain ⟨s, hs⟩ := TensorProduct.exists_finset (R := ℂ) x
     let ι := s
-    let a : ι → A := fun i ↦ i.1.1
-    let b : ι → B := fun i ↦ i.1.2
+    let a : ι → A := fun i ↦ i.val.1
+    let b : ι → B := fun i ↦ i.val.2
     have hx : x = ∑ i : ι, a i ⊗ₜ[ℂ] b i := by
       rw [hs, ← Finset.sum_attach s fun p ↦ p.1 ⊗ₜ[ℂ] p.2]
       rfl
@@ -217,9 +223,10 @@ private lemma exists_nonzero_leftIntegral (A : Type*) [Ring A] [HopfAlgebra ℂ 
     [FiniteDimensional ℂ A] :
     ∃ t : A, t ∈ TauCeti.leftIntegral ℂ A ∧ t ≠ 0 := by
   have hnt : Nontrivial (TauCeti.leftIntegral ℂ A) :=
-    Module.nontrivial_of_finrank_pos (by rw [finrank_leftIntegral ℂ A]; exact Nat.zero_lt_one)
+    Module.nontrivial_of_finrank_pos
+      (by rw [TauCeti.finrank_leftIntegral ℂ A]; exact Nat.zero_lt_one)
   obtain ⟨t, ht⟩ := exists_ne (0 : TauCeti.leftIntegral ℂ A)
-  exact ⟨t.1, t.2, fun h0 ↦ ht (Subtype.ext h0)⟩
+  exact ⟨t.val, t.property, fun h0 ↦ ht (Subtype.ext h0)⟩
 
 private lemma exists_cstarIntegralProj (A : Type*) [NormedRing A] [StarRing A] [CStarRing A]
     [HopfAlgebra ℂ A] [StarModule ℂ A] [TauCeti.StarCoalgebra ℂ A] [FiniteDimensional ℂ A] :
@@ -341,7 +348,7 @@ theorem isSemisimpleRing_of_finiteHopfCStar : IsSemisimpleRing A :=
     ⟨cstarIntegralProj A, cstarIntegralProj_mem_leftIntegral, counit_cstarIntegralProj⟩
 
 /-- Every finite Hopf `C⋆`-algebra is unimodular. -/
-theorem isUnimodular_of_finiteHopfCStar : Bialgebra.IsUnimodular ℂ A :=
+theorem isUnimodular_of_finiteHopfCStar : TauCeti.IsUnimodular ℂ A :=
   @isUnimodular_of_isSemisimpleRing ℂ A _ _ _ (isSemisimpleRing_of_finiteHopfCStar A)
 
 end IntegralProjection
@@ -386,7 +393,7 @@ private lemma exists_state_star_mul_self_pos {A : Type*} [CStarAlgebra A] [Parti
       (WeakDual.toStrongDual (χ : WeakDual ℂ B)).cont⟩
   have hgB_norm : ‖gB‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦
     ((WeakDual.toStrongDual (χ : WeakDual ℂ B)).le_opNorm y).trans <|
-      mul_le_mul_of_nonneg_right (by simpa using WeakDual.CharacterSpace.norm_le_norm_one χ)
+      mul_le_mul_of_nonneg_right (by simpa using WeakDual.CharacterSpace.norm_toStrongDual_le_one χ)
         (norm_nonneg _)
   obtain ⟨g, hg_ext, hg_norm⟩ := exists_extension_norm_eq B.toSubalgebra.toSubmodule gB
   have hg1 : g 1 = 1 := (hg_ext ⟨1, B.one_mem⟩).trans (map_one χ)
@@ -583,7 +590,7 @@ private lemma selfAdjoint_mem_span_one_of_rightSlice_eq
   have hω₂_zero : ω₂ (star X * X) = 0 := by
     let rb := ℛ ℂ b
     have hRω_rb : Rω b = ∑ i ∈ rb.index, ωspf (rb.right i) • rb.left i := by
-      simp [Rω, ← rb.eq, map_sum, LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+      simp [Rω, ← rb.eq, map_sum, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
     have hcalc : ω₂ ((p ⊗ₜ[ℂ] (1 : A)) * Coalgebra.comul (R := ℂ) b * (p ⊗ₜ[ℂ] (1 : A))) =
         ωspf (p * Rω b * p) := by
       rw [hRω_rb, ← rb.eq, Finset.mul_sum, Finset.sum_mul, map_sum]
@@ -676,7 +683,7 @@ private lemma exists_rightSlice_fixed_state
     fun ψ ↦ StrongDual.toWeakDual ((WeakDual.toStrongDual ψ).comp RωCLM)
   have hconvRight_apply (ψ : WeakDual ℂ A) (a : A) : convRight ψ a = ψ (Rω a) := rfl
   have hconvRight_cont : Continuous convRight :=
-    WeakDual.continuous_of_continuous_eval fun a ↦ WeakDual.eval_continuous (Rω a)
+    WeakDual.continuous_of_continuous_eval fun a ↦ WeakDual.continuous_eval continuous_id (Rω a)
   have hconvRight_maps : Set.MapsTo convRight (TauCeti.stateSpace A) (TauCeti.stateSpace A) := by
     intro ψ hψ
     let ψspf := stateToSPF ψ hψ
@@ -692,7 +699,7 @@ private lemma exists_rightSlice_fixed_state
           simp only [map_add]
           exact congrArg₂ (· + ·) hu hv
       | tmul x y =>
-          simp only [LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.rid_tmul,
+          simp only [LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul,
             TauCeti.StarPositiveFunctional.tensorProduct_tmul, map_smul, smul_eq_mul]
           dsimp only [ψspf]
           rw [stateToSPF_apply, mul_comm]
@@ -743,8 +750,7 @@ private lemma exists_rightSlice_fixed_state
       Finset.sum_range_sub (fun k ↦ ωPow k a) (n + 1)]
   have hdiff_tendsto :
       Filter.Tendsto (fun n ↦ convRight (cesaro n) - cesaro n) Filter.atTop (nhds 0) := by
-    refine (WeakBilin.tendsto_iff_forall_eval_tendsto (B := topDualPairing ℂ A)
-      ContinuousLinearMap.coe_injective).mpr fun a ↦ ?_
+    refine WeakDual.tendsto_iff_forall_eval_tendsto.mpr fun a ↦ ?_
     have hlim : Filter.Tendsto (fun n : ℕ ↦ (((n : ℝ) + 1)⁻¹ : ℂ) * (ωPow (n + 1) a - ωPow 0 a))
         Filter.atTop (nhds 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
@@ -817,7 +823,8 @@ theorem existsUnique_isHaarState_of_finiteHopfCStar :
         ext ψ a; simp
       rw [← hsub, finrank_ker_dualMap_eq, rightSlice_eq_span_one ωspf hω1 hω_faith,
         finrank_span_singleton (one_ne_zero : (1 : A) ≠ 0)]
-    exact (Submodule.eq_of_le_of_finrank_eq hle (by rw [finrank_rightCointegrals, hdim_ker])).symm
+    exact (Submodule.eq_of_le_of_finrank_eq hle
+      (by rw [TauCeti.finrank_rightCointegrals, hdim_ker])).symm
   have hφ_coint : φspf.toLinearMap ∈ TauCeti.rightCointegrals ℂ A := by
     rw [← hker_eq, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero]
     ext a

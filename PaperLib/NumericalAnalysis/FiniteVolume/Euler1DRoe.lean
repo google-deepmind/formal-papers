@@ -80,6 +80,9 @@ unconditionally under standard Lean axioms.
   Berlin–Heidelberg, 2010, `doi:10.1007/978-3-642-04048-1`.
 * E. F. Toro, *Riemann Solvers and Numerical Methods for Fluid Dynamics*, 3rd ed., Springer,
   Berlin–Heidelberg, 2009, `doi:10.1007/b79761`.
+* Abhisek Ganguly, Santosh Ansumali, Sauro Succi, *Kinetic-based regularization: Learning
+  spatial derivatives and PDE applications*, arXiv:2603.06380 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

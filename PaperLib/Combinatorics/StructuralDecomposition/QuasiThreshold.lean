@@ -74,6 +74,8 @@ classes on `SimpleGraph`:
 * A. Brandstädt, V. B. Le, and J. P. Spinrad, *Graph Classes: A Survey*, Society for Industrial
   and Applied Mathematics (1999), `doi:10.1137/1.9780898719796`.
 * R. Diestel, *Graph Theory*, Springer (2017), `doi:10.1007/978-3-662-53622-3`.
+* Robert Brignall, Michal Opler, Vincent Vatter, *Linear clique-width and modular
+  decomposition*, arXiv:2602.22089 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -434,11 +436,11 @@ private lemma isQuasiThreshold_of_isCograph_of_free_aux :
         have hltA : Fintype.card A < n := by
           subst hcard
           exact Fintype.card_lt_of_injective_of_notMem (Subtype.val : A → W)
-            Subtype.coe_injective (b := b) fun ⟨x, hxeq⟩ ↦ hb (hxeq ▸ x.2)
+            Subtype.coe_injective (b := b) fun ⟨x, hxeq⟩ ↦ hb (hxeq ▸ x.property)
         have hltAc : Fintype.card ↥Aᶜ < n := by
           subst hcard
           exact Fintype.card_lt_of_injective_of_notMem (Subtype.val : ↥Aᶜ → W)
-            Subtype.coe_injective (b := a) fun ⟨x, hxeq⟩ ↦ x.2 (hxeq ▸ ha)
+            Subtype.coe_injective (b := a) fun ⟨x, hxeq⟩ ↦ x.property (hxeq ▸ ha)
         have hA_qt : (H.induce A).IsQuasiThreshold :=
           ih _ hltA (H.induce A) rfl (hP4.induce A) (hC4.induce A)
         have hAc_qt : (H.induce Aᶜ).IsQuasiThreshold :=
@@ -695,7 +697,7 @@ theorem linearCliqueWidth_le_two_of_isCompleteMultipartite {V : Type*} [Finite V
   let part (x : V) : Quotient hG.setoid := Quotient.mk hG.setoid x
   let eQ : Quotient hG.setoid ≃ Fin (Fintype.card (Quotient hG.setoid)) :=
     Fintype.equivFin (Quotient hG.setoid)
-  let pnum (x : V) : ℕ := (eQ (part x)).1
+  let pnum (x : V) : ℕ := (eQ (part x)).val
   have hpnum_iff : ∀ x y : V, G.Adj x y ↔ pnum x ≠ pnum y := by
     intro x y
     have hnot : (part x = part y) ↔ ¬ G.Adj x y := by
@@ -745,10 +747,10 @@ theorem linearCliqueWidth_le_two_of_isCompleteMultipartite {V : Type*} [Finite V
     refine ⟨(Finset.univ.filter fun w : V ↦ part w = part v).toList, ?_, ?_⟩
     · exact List.mem_map.mpr ⟨part v, Finset.mem_toList.mpr (Finset.mem_univ _), rfl⟩
     · exact Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
-  let toV : Fin (LcwState.run ops).size → V := fun u ↦ bs.flatten[u.1]'(hsz ▸ u.isLt)
+  let toV : Fin (LcwState.run ops).size → V := fun u ↦ bs.flatten[u.val]'(hsz ▸ u.isLt)
   have hbij : Bijective toV := by
     refine ⟨fun u v heq ↦ ?_, fun v ↦ ?_⟩
-    · have hidx : (⟨u.1, hsz ▸ u.isLt⟩ : Fin bs.flatten.length) = ⟨v.1, hsz ▸ v.isLt⟩ :=
+    · have hidx : (⟨u.val, hsz ▸ u.isLt⟩ : Fin bs.flatten.length) = ⟨v.val, hsz ▸ v.isLt⟩ :=
         (List.nodup_iff_injective_getElem.mp hnodup_flat) heq
       exact Fin.ext (Fin.mk.inj hidx)
     · obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.mp (hmem_flat v)
@@ -756,15 +758,15 @@ theorem linearCliqueWidth_le_two_of_isCompleteMultipartite {V : Type*} [Finite V
   refine ⟨ops, ⟨⟨Equiv.ofBijective toV hbij, fun {u v} ↦ ?_⟩⟩⟩
   change G.Adj (toV u) (toV v) ↔ (lcwGraph ops).Adj u v
   rw [lcwGraph_adj]
-  have hadj' := hadj u.1 v.1 u.isLt v.isLt
-  change (LcwState.run ops).adj u.1 v.1 ↔ pnum (f u.1) ≠ pnum (f v.1) at hadj'
+  have hadj' := hadj u.val v.val u.isLt v.isLt
+  change (LcwState.run ops).adj u.val v.val ↔ pnum (f u.val) ≠ pnum (f v.val) at hadj'
   rw [hadj', hpnum_iff]
-  have hfu : f u.1 = toV u := by
-    have hk : u.1 < bs.flatten.length := hsz ▸ u.isLt
-    simpa [LcwState.empty_size] using hfget u.1 hk
-  have hfv : f v.1 = toV v := by
-    have hk : v.1 < bs.flatten.length := hsz ▸ v.isLt
-    simpa [LcwState.empty_size] using hfget v.1 hk
+  have hfu : f u.val = toV u := by
+    have hk : u.val < bs.flatten.length := hsz ▸ u.isLt
+    simpa [LcwState.empty_size] using hfget u.val hk
+  have hfv : f v.val = toV v := by
+    have hk : v.val < bs.flatten.length := hsz ▸ v.isLt
+    simpa [LcwState.empty_size] using hfget v.val hk
   rw [hfu, hfv]
 
 /-- Every finite `(pathGraph 3)ᶜ`-free graph (`K_1 ⊕ K_2`-free, i.e., `Q_2`-free) is complete

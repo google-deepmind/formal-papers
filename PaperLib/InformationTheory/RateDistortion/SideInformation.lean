@@ -32,6 +32,12 @@ characterization.
   `InformationTheory.siRateDistortion_le_rateDistortion`,
   `InformationTheory.siRateDistortion_eq_sum_fiber`,
   `InformationTheory.siRateDistortion_eq_zero_iff`.
+
+## References
+
+* Sravan Kumar Ankireddy, S. Ashwin Hebbar, Yihan Jiang, Hyeji Kim, Pramod Viswanath,
+  *Compressed Error HARQ: Feedback Communication on Noise-Asymmetric Channels*, arXiv:2302.10170
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -918,11 +924,11 @@ theorem siRateDistortionNat_convexOn (pUS : PMF (U × S)) (d : U → V → ℝ) 
   refine ⟨?_, ?_⟩
   · rintro D₁ ⟨W₁, hW₁⟩ D₂ ⟨W₂, hW₂⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩; let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := Nonneg.ext hab
     exact ⟨channelMix hab' W₁ W₂, channelMix_mem_siRdFeasibleChannels hab' hW₁ hW₂⟩
   · rintro D₁ hfeas₁ D₂ hfeas₂ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩; let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := Nonneg.ext hab
     exact siRateDistortionNat_mix_le pUS d hfeas₁ hfeas₂ hab'
 
 /-- **Convexity of `siRateDistortion pUS d`** on its feasible distortion domain. -/
@@ -931,7 +937,7 @@ theorem siRateDistortion_convexOn (pUS : PMF (U × S)) (d : U → V → ℝ) :
   refine ⟨(siRateDistortionNat_convexOn pUS d).1, ?_⟩
   rintro D₁ hfeas₁ D₂ hfeas₂ a b ha hb hab
   let a' : ℝ≥0 := ⟨a, ha⟩; let b' : ℝ≥0 := ⟨b, hb⟩
-  have hab' : a' + b' = 1 := Subtype.ext hab
+  have hab' : a' + b' = 1 := Nonneg.ext hab
   have hfeas₁₂ : (siRdFeasibleChannels pUS d (a * D₁ + b * D₂)).Nonempty :=
     (siRateDistortionNat_convexOn pUS d).1 hfeas₁ hfeas₂ ha hb hab
   have hmix := siRateDistortionNat_mix_le pUS d hfeas₁ hfeas₂ hab'

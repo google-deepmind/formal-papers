@@ -51,6 +51,11 @@ inner product spaces, without invoking quasihyperbolic geodesic regularity:
   pointwise conformality, and boundary-distance scaling of `fderiv ℝ f`.
 - `PaperLib.Metric.locallyLipschitzOn_fderiv_of_quasihyperbolicIsometry`: local Lipschitz continuity
   of `fderiv ℝ f` ($C^{1,1}$ regularity).
+
+## References
+
+* Abhishek Pandey, *A complete classification of isometries of quasihyperbolic domains*,
+  arXiv:2611.24282 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.Metric

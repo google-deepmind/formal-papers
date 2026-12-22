@@ -29,6 +29,12 @@ neural networks and continuous free-knot linear splines on compact intervals `[a
 4. **Non-Vacuity & Non-Tautology Witnesses**: positive tent-function witness in
    `shallowReLUNetworkSpace 1 0 2` and quadratic negative witness outside
    `shallowReLUNetworkSpace 0 0 1`.
+
+## References
+
+* Zhiqiang Cai, Brooke Hejnal, *Evolving Neural Network (ENN) Method for One-Dimensional Scalar
+  Hyperbolic Conservation Laws: I Linear and Quadratic Fluxes*, arXiv:2312.06919 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

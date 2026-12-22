@@ -56,6 +56,12 @@ expectation corollaries (`ConvexBody.tendsto_in_prob_glasauer_schneider_uniform`
   `ConvexBody.tendsto_integral_polytope_smooth_scale_atTop`,
   `ConvexBody.not_tendsto_in_prob_polytope_smooth_scale`,
   `ConvexBody.exists_polytope_not_tendsto_in_prob_glasauer_schneider_fin_two`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -311,7 +317,7 @@ private lemma toReal_frontier_closedBall (x₀ : E) {r : ℝ} (hr : 0 < r) :
     rw [ConvexBody.unitBallVol_def, TauCeti.volume_real_unitBall, TauCeti.volume_real_unitBall,
       finrank_euclideanSpace_fin]
   rw [coe_closedBall, frontier_closedBall x₀ hr.ne', ← frontier_ball x₀ hr.ne',
-    ← (convex_ball x₀ r).perimeter_eq_euclideanHausdorffMeasure_frontier isOpen_ball,
+    ← (convex_ball x₀ r).perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen isOpen_ball,
     TauCeti.perimeter_ball hr, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_natCast,
     ENNReal.toReal_ofReal (pow_nonneg hr.le _), ← Measure.real_def, hvol_eq]
 
@@ -348,18 +354,23 @@ theorem glasauerSchneiderUniformConst_closedBall (hdim : 2 ≤ Module.finrank �
 
 end GlasauerSchneiderConstAPI
 
-/-- On the planar closed unit disk `unitBall 2` in `EuclideanSpace ℝ (Fin 2)`, the uniform
+/-- On the planar closed unit disk `closedUnitBall (EuclideanSpace ℝ (Fin 2))`, the uniform
 Glasauer–Schneider constant equals $\pi^2 / 2$. -/
 @[simp, grind =]
-theorem glasauerSchneiderUniformConst_unitBall_two (hSmooth : (unitBall 2).IsSmooth) :
-    (unitBall 2).glasauerSchneiderUniformConst hSmooth = Real.pi ^ 2 / 2 := by
+theorem glasauerSchneiderUniformConst_unitBall_two
+    (hSmooth : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).IsSmooth) :
+    (closedUnitBall (EuclideanSpace ℝ (Fin 2))).glasauerSchneiderUniformConst hSmooth =
+      Real.pi ^ 2 / 2 := by
+  have hB : closedUnitBall (EuclideanSpace ℝ (Fin 2)) =
+      ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 zero_le_one :=
+    SetLike.ext' (coe_closedUnitBall.trans (coe_closedBall 0 1 zero_le_one).symm)
   have hSmooth' :
       (ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 zero_le_one).IsSmooth := by
-    rwa [← unitBall_def 2]
-  calc (unitBall 2).glasauerSchneiderUniformConst hSmooth
+    rwa [← hB]
+  calc (closedUnitBall (EuclideanSpace ℝ (Fin 2))).glasauerSchneiderUniformConst hSmooth
       = (ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2))
           1 zero_le_one).glasauerSchneiderUniformConst hSmooth' := by
-        congr 1; exact unitBall_def 2
+        congr 1
     _ = Real.pi ^ 2 / 2 := by
         rw [glasauerSchneiderUniformConst_closedBall (by simp) 0 zero_lt_one hSmooth',
           finrank_euclideanSpace_fin, Nat.cast_ofNat, unitBallVol_two, show 2 - 1 = 1 from rfl,
@@ -511,7 +522,7 @@ private lemma upper_tail_cap_covering_inclusion {E : Type*} [NormedAddCommGroup 
     rw [hno] at this; exact this
   have hcov_all : ∀ u : Metric.sphere (0 : E) 1,
       (K.boundaryCap (u : E) r_n ∩ Set.range ω).Nonempty := fun u_sph ↦ by
-    obtain ⟨u_j, hu_j, hdist⟩ := Set.mem_iUnion₂.mp (hY_cov u_sph.2)
+    obtain ⟨u_j, hu_j, hdist⟩ := Set.mem_iUnion₂.mp (hY_cov u_sph.property)
     obtain ⟨x, hx_cap, i, rfl⟩ := hmeet u_j hu_j
     refine ⟨ω i, mem_boundaryCap_iff.mpr ⟨(mem_boundaryCap_iff.mp hx_cap).1, ?_⟩,
       Set.mem_range_self i⟩
@@ -773,7 +784,7 @@ private lemma tendsto_upper_tail_glasauer_schneider {E : Type*} [NormedAddCommGr
       rw [show μ_n = K.boundaryDensitySampleMeasure h n from rfl, boundaryDensitySampleMeasure_def,
         Measure.pi_pi, Finset.prod_const, Finset.card_fin,
         ENNReal.ofReal_pow (sub_nonneg.mpr hp_qn_le1) n]
-      exact pow_le_pow_left' hcompl n
+      exact pow_le_pow_left hcompl n
     have hmeas_le : μ_n {ω : Fin n → E | c' < α_n *
         Metric.hausdorffDist (K : Set E) (Convex.randomBoundaryHull n ω)} ≤
           ENNReal.ofReal ((Y.card : ℝ) * (1 - (1 + q_pos) * q_n) ^ n) := by
@@ -796,7 +807,7 @@ private lemma tendsto_upper_tail_glasauer_schneider {E : Type*} [NormedAddCommGr
           ≤ (Real.exp (-((1 + q_pos) * q_n))) ^ n :=
             pow_le_pow_left₀ (sub_nonneg.mpr hp_qn_le1) hlin n
         _ = Real.exp (-((n : ℝ) * ((1 + q_pos) * q_n))) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
         _ = (n : ℝ) ^ (-(1 + q_pos)) := by
             rw [Real.rpow_def_of_pos hn_pos]; congr 1; dsimp [q_n]; field_simp [hn_pos.ne']
     have hpow_eq : ((n : ℝ) / Real.log (n : ℝ)) * (n : ℝ) ^ (-(1 + q_pos)) =
@@ -883,7 +894,7 @@ private lemma lower_tail_exp_term_lb {n : ℕ} (hn : 3 ≤ n) {q_neg p_u : ℝ}
     exp_neg_sub_sq_le_one_sub hpu0 (hpu_ub.trans hqn_half)
   have h2 : Real.exp (-((n : ℝ) * p_u) - (n : ℝ) * p_u ^ 2) ≤ (1 - p_u) ^ n := by
     have := pow_le_pow_left₀ (Real.exp_pos _).le h1 n
-    rwa [← Real.exp_nat_mul, show (n : ℝ) * (-p_u - p_u ^ 2) =
+    rwa [← Real.exp_natCast_mul, show (n : ℝ) * (-p_u - p_u ^ 2) =
       -((n : ℝ) * p_u) - (n : ℝ) * p_u ^ 2 by ring] at this
   have hnpu : (n : ℝ) * p_u ≤ (1 - q_neg) * Real.log (n : ℝ) :=
     (mul_le_mul_of_nonneg_left hpu_ub hn_pos.le).trans_eq (by
@@ -971,7 +982,7 @@ private lemma tendsto_lower_tail_glasauer_schneider {E : Type*} [NormedAddCommGr
       have hc : Continuous (fun u : Metric.sphere (0 : E) 1 ↦
           gradient K.innerSupportFun (u : E)) := by
         simpa only [Function.comp_def, IsC2Plus.coe_homeomorphSphereFrontier_apply] using
-          continuous_subtype_val.comp (hK.homeomorphSphereFrontier hdim).continuous
+          continuous_subtypeVal.comp (hK.homeomorphSphereFrontier hdim).continuous
       exact continuousOn_iff_continuous_domRestrict.mpr hc
     have hmaps : Set.MapsTo (gradient K.innerSupportFun) (Metric.sphere (0 : E) 1)
         (frontier (K : Set E)) :=
@@ -1286,34 +1297,41 @@ theorem tendsto_integral_glasauer_schneider_uniform
 
 section Witnesses
 
-/-- witness under standard Lean axioms on `unitBall 2`: the constant density `(2 * π)⁻¹` satisfies
-  all hypotheses of
-`tendsto_in_prob_glasauer_schneider` on the `C³_+` body `unitBall 2` with asymptotic constant
-$\pi^2 / 2$. -/
+/-- witness under standard Lean axioms on `closedUnitBall (EuclideanSpace ℝ (Fin 2))`: the constant
+density `(2 * π)⁻¹` satisfies all hypotheses of `tendsto_in_prob_glasauer_schneider` on the `C³_+`
+body `closedUnitBall (EuclideanSpace ℝ (Fin 2))` with asymptotic constant $\pi^2 / 2$. -/
 theorem glasauerSchneiderConst_unitBall_two_uniform :
-    let K := unitBall 2
+    let K := closedUnitBall (EuclideanSpace ℝ (Fin 2))
     let h : EuclideanSpace ℝ (Fin 2) → ℝ := fun _ ↦ (2 * Real.pi)⁻¹
     K.IsC3Plus ∧ ContDiff ℝ 1 h ∧ (∀ x ∈ frontier (K : Set _), 0 < h x) ∧
-      ∫ x in frontier (K : Set _), h x ∂μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1] = 1 ∧
+      ∫ x in frontier (K : Set _),
+        h x ∂μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1] = 1 ∧
       IsProbabilityMeasure (K.boundaryDensityMeasure h) ∧
-      K.glasauerSchneiderConst ((isC2Plus_unitBall 2).isSmooth (by simp)) h = Real.pi ^ 2 / 2 := by
+      K.glasauerSchneiderConst ((isC2Plus_closedUnitBall 2).isSmooth (by simp)) h =
+        Real.pi ^ 2 / 2 := by
   dsimp only
-  have hC3 : (unitBall 2).IsC3Plus := by
-    rw [unitBall_def 2]; exact isC3Plus_closedBall_zero_one_fin_two
+  have hB : closedUnitBall (EuclideanSpace ℝ (Fin 2)) =
+      ConvexBody.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 zero_le_one :=
+    SetLike.ext' (coe_closedUnitBall.trans (coe_closedBall 0 1 zero_le_one).symm)
+  have hC3 : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).IsC3Plus := by
+    rw [hB]; exact isC3Plus_closedBall_zero_one_fin_two
   have hperim : (μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1]
-      (frontier (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))))).toReal = 2 * Real.pi := by
-    rw [unitBall_def 2, toReal_frontier_closedBall 0 zero_lt_one,
+      (frontier (closedUnitBall (EuclideanSpace ℝ (Fin 2)) :
+        Set (EuclideanSpace ℝ (Fin 2))))).toReal = 2 * Real.pi := by
+    rw [hB, toReal_frontier_closedBall 0 zero_lt_one,
       finrank_euclideanSpace_fin, Nat.cast_ofNat, show 2 - 1 = 1 from rfl, pow_one, mul_one,
       unitBallVol_two]
   have hh_eq : (fun _ : EuclideanSpace ℝ (Fin 2) ↦ (2 * Real.pi)⁻¹) =
       fun _ ↦ ((μHE[Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)) - 1]
-        (frontier (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))))).toReal)⁻¹ := by
+        (frontier (closedUnitBall (EuclideanSpace ℝ (Fin 2)) :
+          Set (EuclideanSpace ℝ (Fin 2))))).toReal)⁻¹ := by
     ext _; rw [hperim]
   obtain ⟨hpos, hfin⟩ := hC3.isC2Plus.euclideanHausdorffMeasure_frontier_pos_and_lt_top (by simp)
-  obtain ⟨hh_c1, hh_pos, hh_norm⟩ := (unitBall 2).uniformDensity_frontier_props hpos hfin
+  obtain ⟨hh_c1, hh_pos, hh_norm⟩ :=
+    (closedUnitBall (EuclideanSpace ℝ (Fin 2))).uniformDensity_frontier_props hpos hfin
   rw [← hh_eq] at hh_c1 hh_pos hh_norm
   refine ⟨hC3, hh_c1, hh_pos, hh_norm,
-    (unitBall 2).isProbabilityMeasure_boundaryDensityMeasure
+    (closedUnitBall (EuclideanSpace ℝ (Fin 2))).isProbabilityMeasure_boundaryDensityMeasure
       (fun x hx ↦ (hh_pos x hx).le) hh_norm, ?_⟩
   rw [hh_eq, hC3.isC2Plus.glasauerSchneiderConst_const_eq_uniform (by simp),
     glasauerSchneiderUniformConst_unitBall_two]

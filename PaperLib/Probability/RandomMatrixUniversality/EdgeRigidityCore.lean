@@ -968,35 +968,35 @@ theorem eigenvalue_rigidity_of_strongLocalLaw {N : ℕ} (hN : 0 < N)
   set lam : ℝ := hA.eigenvalues₀ idx; set γ : ℝ := semicircleClassicalLocation N i
   set k_i : ℕ := semicircleSymmetricRank N i
   have hk_pos : (0 : ℝ) < k_i := Nat.cast_pos.mpr (one_le_semicircleSymmetricRank i)
-  have hki1 : (k_i : ℝ) ≤ (i.1 : ℝ) + 1 := by
-    exact_mod_cast (semicircleSymmetricRank_def N i ▸ min_le_left (i.1 + 1) (N - i.1))
-  have hki2 : (k_i : ℝ) ≤ (N : ℝ) - (i.1 : ℝ) := by
-    have hcast : (k_i : ℝ) ≤ ((N - i.1 : ℕ) : ℝ) := by
-      exact_mod_cast (semicircleSymmetricRank_def N i ▸ min_le_right (i.1 + 1) (N - i.1))
+  have hki1 : (k_i : ℝ) ≤ (i.val : ℝ) + 1 := by
+    exact_mod_cast (semicircleSymmetricRank_def N i ▸ min_le_left (i.val + 1) (N - i.val))
+  have hki2 : (k_i : ℝ) ≤ (N : ℝ) - (i.val : ℝ) := by
+    have hcast : (k_i : ℝ) ≤ ((N - i.val : ℕ) : ℝ) := by
+      exact_mod_cast (semicircleSymmetricRank_def N i ▸ min_le_right (i.val + 1) (N - i.val))
     rwa [Nat.cast_sub i.isLt.le] at hcast
   have hlam_norm := (abs_eigenvalues₀_le_norm hA idx).trans hnorm
   have hlam_lo : -E₀ ≤ lam := by linarith [(abs_le.mp hlam_norm).1]
   have hlam_hi : lam ≤ E₀ - 1 := (abs_le.mp hlam_norm).2
-  have hcnt_lower : (i.1 : ℝ) + 1 - B_cnt ≤ (N : ℝ) * (1 - cdf (semicircleReal 0 1) lam) := by
-    have hcard_ge : i.1 + 1 ≤ (Finset.univ.filter fun k : Fin (Fintype.card (Fin N)) ↦
+  have hcnt_lower : (i.val : ℝ) + 1 - B_cnt ≤ (N : ℝ) * (1 - cdf (semicircleReal 0 1) lam) := by
+    have hcard_ge : i.val + 1 ≤ (Finset.univ.filter fun k : Fin (Fintype.card (Fin N)) ↦
         lam ≤ hA.eigenvalues₀ k).card := by
       simpa [idx] using Finset.card_le_card (fun k hk ↦ by
         simp only [Finset.mem_Iic, Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
         exact hA.eigenvalues₀_antitone hk : Finset.Iic idx ⊆ _)
     have hbd := abs_card_eig_ge_sub_semicircle_le hN hE₀ hη_pos hη_le hM hSLL
       hlam_lo (by linarith)
-    have hcast : (i.1 : ℝ) + 1 ≤ ((Finset.univ.filter fun k : Fin (Fintype.card (Fin N)) ↦
+    have hcast : (i.val : ℝ) + 1 ≤ ((Finset.univ.filter fun k : Fin (Fintype.card (Fin N)) ↦
         lam ≤ hA.eigenvalues₀ k).card : ℝ) := by exact_mod_cast hcard_ge
     linarith [(abs_le.mp hbd).2]
-  have hcnt_upper : (N : ℝ) * (1 - cdf (semicircleReal 0 1) lam) ≤ (i.1 : ℝ) + B_cnt := by
+  have hcnt_upper : (N : ℝ) * (1 - cdf (semicircleReal 0 1) lam) ≤ (i.val : ℝ) + B_cnt := by
     let y : ℕ → ℝ := fun n ↦ lam + ((n : ℝ) + 1)⁻¹
     have hy_bd (n : ℕ) : (N : ℝ) * (1 - cdf (semicircleReal 0 1) (y n)) ≤
-        (i.1 : ℝ) + B_cnt := by
+        (i.val : ℝ) + B_cnt := by
       have hpos : 0 < ((n : ℝ) + 1)⁻¹ := by positivity
       have hle1 : ((n : ℝ) + 1)⁻¹ ≤ 1 :=
         inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
       have hcard_le : (Finset.univ.filter fun k : Fin (Fintype.card (Fin N)) ↦
-          y n ≤ hA.eigenvalues₀ k).card ≤ i.1 := by
+          y n ≤ hA.eigenvalues₀ k).card ≤ i.val := by
         simpa [idx] using Finset.card_le_card (fun k hk ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio] at hk ⊢
           by_contra hge; push Not at hge
@@ -1005,7 +1005,7 @@ theorem eigenvalue_rigidity_of_strongLocalLaw {N : ℕ} (hN : 0 < N)
       have hbd := abs_card_eig_ge_sub_semicircle_le (E := y n) hN hE₀ hη_pos hη_le hM hSLL
         (by dsimp only [y]; linarith) (by dsimp only [y]; linarith)
       have hcast : ((Finset.univ.filter fun k : Fin (Fintype.card (Fin N)) ↦
-          y n ≤ hA.eigenvalues₀ k).card : ℝ) ≤ (i.1 : ℝ) := by exact_mod_cast hcard_le
+          y n ≤ hA.eigenvalues₀ k).card : ℝ) ≤ (i.val : ℝ) := by exact_mod_cast hcard_le
       linarith [(abs_le.mp hbd).1]
     have hy_tend : Tendsto y atTop (𝓝 lam) := by
       simpa only [y, add_zero, Function.comp_def] using tendsto_const_nhds.add
@@ -1014,16 +1014,16 @@ theorem eigenvalue_rigidity_of_strongLocalLaw {N : ℕ} (hN : 0 < N)
     exact le_of_tendsto (tendsto_const_nhds.mul (tendsto_const_nhds.sub
       ((hasDerivAt_cdf_semicircleReal_zero_one lam).continuousAt.tendsto.comp hy_tend)))
       (Eventually.of_forall hy_bd)
-  have hcdf_γ : cdf (semicircleReal 0 1) γ = 1 - ((i.1 : ℝ) + 1 / 2) / (N : ℝ) := by
-    have hi_le : (i.1 : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
-    rw [show γ = semicircleQuantile (((N : ℝ) - (i.1 : ℝ) - 1 / 2) / (N : ℝ)) from
+  have hcdf_γ : cdf (semicircleReal 0 1) γ = 1 - ((i.val : ℝ) + 1 / 2) / (N : ℝ) := by
+    have hi_le : (i.val : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
+    rw [show γ = semicircleQuantile (((N : ℝ) - (i.val : ℝ) - 1 / 2) / (N : ℝ)) from
         semicircleClassicalLocation_def N i, cdf_semicircleQuantile ⟨div_pos (by linarith) hNpos,
-        (div_lt_one hNpos).mpr (by linarith [Nat.cast_nonneg (α := ℝ) i.1])⟩]
+        (div_lt_one hNpos).mpr (by linarith [Nat.cast_nonneg (α := ℝ) i.val])⟩]
     field_simp [hNpos.ne']; ring
   have hcdf_diff : |cdf (semicircleReal 0 1) γ - cdf (semicircleReal 0 1) lam| ≤
       K / (N : ℝ) := by
     rw [show cdf (semicircleReal 0 1) γ - cdf (semicircleReal 0 1) lam =
-        ((N : ℝ) * (1 - cdf (semicircleReal 0 1) lam) - ((i.1 : ℝ) + 1 / 2)) / (N : ℝ) by
+        ((N : ℝ) * (1 - cdf (semicircleReal 0 1) lam) - ((i.val : ℝ) + 1 / 2)) / (N : ℝ) by
       rw [hcdf_γ]; field_simp [hNpos.ne']; ring, abs_div, abs_of_pos hNpos]
     exact div_le_div_of_nonneg_right (abs_le.mpr ⟨by linarith, by linarith⟩) hNpos.le
   let lam' : ℝ := max (-2) (min 2 lam)
@@ -1046,14 +1046,14 @@ theorem eigenvalue_rigidity_of_strongLocalLaw {N : ℕ} (hN : 0 < N)
   have hγ_mem := semicircleClassicalLocation_mem_Ioo N i
   have hm_ge : (k_i : ℝ) / (2 * (N : ℝ)) ≤
       min (cdf (semicircleReal 0 1) γ) (1 - cdf (semicircleReal 0 1) γ) := by
-    rw [hcdf_γ, show 1 - (1 - ((i.1 : ℝ) + 1 / 2) / (N : ℝ)) =
-        ((i.1 : ℝ) + 1 / 2) / (N : ℝ) by ring,
-      show 1 - ((i.1 : ℝ) + 1 / 2) / (N : ℝ) = ((N : ℝ) - (i.1 : ℝ) - 1 / 2) / (N : ℝ) by
+    rw [hcdf_γ, show 1 - (1 - ((i.val : ℝ) + 1 / 2) / (N : ℝ)) =
+        ((i.val : ℝ) + 1 / 2) / (N : ℝ) by ring,
+      show 1 - ((i.val : ℝ) + 1 / 2) / (N : ℝ) = ((N : ℝ) - (i.val : ℝ) - 1 / 2) / (N : ℝ) by
         field_simp [hNpos.ne']; ring]
-    have hi_le : (i.1 : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
+    have hi_le : (i.val : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
     exact le_min ((div_le_div_iff₀ (by positivity) hNpos).mpr (by nlinarith))
       ((div_le_div_iff₀ (by positivity) hNpos).mpr
-        (by nlinarith [Nat.cast_nonneg (α := ℝ) i.1]))
+        (by nlinarith [Nat.cast_nonneg (α := ℝ) i.val]))
   have hweighted_clip : |lam' - γ| ≤
       40 * K / ((N : ℝ) ^ ((2 : ℝ) / 3) * (k_i : ℝ) ^ ((1 : ℝ) / 3)) := by
     have h1 := abs_sub_le_cdf_semicircleReal_weighted hγ_mem hlam'_mem
@@ -1117,19 +1117,19 @@ theorem mem_dysonRigidityEvent_of_rigidity {N : ℕ} {A : Matrix (Fin N) (Fin N)
     (hrig : ∀ i : Fin N, |realSortedEigenvalues A i - semicircleClassicalLocation N i| ≤ ρ) :
     A ∈ dysonRigidityEvent N ((3 * Real.pi) ^ ((2 : ℝ) / 3)) ρ := by
   rw [mem_dysonRigidityEvent]; intro i j; have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr i.pos
-  let t : Fin N → ℝ := fun k ↦ ((N : ℝ) - (k.1 : ℝ) - 1 / 2) / (N : ℝ)
+  let t : Fin N → ℝ := fun k ↦ ((N : ℝ) - (k.val : ℝ) - 1 / 2) / (N : ℝ)
   have ht_mem (k : Fin N) : t k ∈ Set.Ioo (0 : ℝ) 1 := by
-    have hk_le : (k.1 : ℝ) + 1 ≤ N := by exact_mod_cast k.isLt
+    have hk_le : (k.val : ℝ) + 1 ≤ N := by exact_mod_cast k.isLt
     exact ⟨div_pos (by linarith) hNpos,
-      (div_lt_one hNpos).mpr (by linarith [Nat.cast_nonneg (α := ℝ) k.1])⟩
+      (div_lt_one hNpos).mpr (by linarith [Nat.cast_nonneg (α := ℝ) k.val])⟩
   have hdiff : |t i - t j| = (Int.natAbs ((i : ℤ) - (j : ℤ)) : ℝ) / (N : ℝ) := by
-    rw [show t i - t j = ((j.1 : ℝ) - (i.1 : ℝ)) / (N : ℝ) by dsimp only [t]; ring,
+    rw [show t i - t j = ((j.val : ℝ) - (i.val : ℝ)) / (N : ℝ) by dsimp only [t]; ring,
       abs_div, abs_of_pos hNpos]; congr 1
-    rcases le_total i.1 j.1 with hij | hji
+    rcases le_total i.val j.val with hij | hji
     · rw [abs_of_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr hij)),
-        show ((i : ℤ) - (j : ℤ)).natAbs = j.1 - i.1 by omega, Nat.cast_sub hij]
+        show ((i : ℤ) - (j : ℤ)).natAbs = j.val - i.val by omega, Nat.cast_sub hij]
     · rw [abs_of_nonpos (sub_nonpos.mpr (Nat.cast_le.mpr hji)), neg_sub,
-        show ((i : ℤ) - (j : ℤ)).natAbs = i.1 - j.1 by omega, Nat.cast_sub hji]
+        show ((i : ℤ) - (j : ℤ)).natAbs = i.val - j.val by omega, Nat.cast_sub hji]
   have hγ_gap : |semicircleClassicalLocation N i - semicircleClassicalLocation N j| ≤
       (3 * Real.pi) ^ ((2 : ℝ) / 3) *
         ((Int.natAbs ((i : ℤ) - (j : ℤ)) : ℝ) / (N : ℝ)) ^ ((2 : ℝ) / 3) := by
@@ -1203,18 +1203,18 @@ theorem dysonMomentPow_one_64_le_of_rigidity {N : ℕ} (hN : 0 < N)
   have hsum_rank : ∑ i : Fin N, ((semicircleSymmetricRank N i : ℝ) ^ ((2 : ℝ) / 3))⁻¹ ≤
       6 * (N : ℝ) ^ ((1 : ℝ) / 3) := by
     have hpt (i : Fin N) : ((semicircleSymmetricRank N i : ℝ) ^ ((2 : ℝ) / 3))⁻¹ ≤
-        (((i.1 : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ +
-          (((i.rev.1 : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ := by
-      have hrev : (i.rev.1 : ℝ) + 1 = (N : ℝ) - (i.1 : ℝ) := by
+        (((i.val : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ +
+          (((i.rev.val : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ := by
+      have hrev : (i.rev.val : ℝ) + 1 = (N : ℝ) - (i.val : ℝ) := by
         rw [Fin.val_rev, Nat.cast_sub i.isLt, Nat.cast_succ]; ring
       rw [semicircleSymmetricRank_def]
-      rcases min_cases (i.1 + 1) (N - i.1) with ⟨hmin, _⟩ | ⟨hmin, _⟩
+      rcases min_cases (i.val + 1) (N - i.val) with ⟨hmin, _⟩ | ⟨hmin, _⟩
       · rw [hmin, Nat.cast_add, Nat.cast_one]
-        linarith [show 0 ≤ (((i.rev.1 : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ by positivity]
+        linarith [show 0 ≤ (((i.rev.val : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ by positivity]
       · rw [hmin, Nat.cast_sub i.isLt.le, ← hrev]
-        linarith [show 0 ≤ (((i.1 : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ by positivity]
-    have hsym : ∑ i : Fin N, (((i.rev.1 : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ =
-        ∑ i : Fin N, (((i.1 : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ :=
+        linarith [show 0 ≤ (((i.val : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ by positivity]
+    have hsym : ∑ i : Fin N, (((i.rev.val : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ =
+        ∑ i : Fin N, (((i.val : ℝ) + 1) ^ ((2 : ℝ) / 3))⁻¹ :=
       Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ by simp [Fin.revPerm]
     refine ((Finset.sum_le_sum fun i _ ↦ hpt i).trans_eq (by
       rw [Finset.sum_add_distrib, hsym, ← two_mul]; congr 1

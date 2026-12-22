@@ -80,11 +80,11 @@ theorem isAsplundSpace_prod_real {X : Type*} [NormedAddCommGroup X] [NormedSpace
     (hX : IsAsplundSpace X) : IsAsplundSpace (X × ℝ) := by
   intro W hW
   let Y : Submodule ℝ X := W.map (LinearMap.fst ℝ X ℝ)
-  let proj : W → Y := fun w ↦ ⟨w.1.1, ⟨w.1, w.2, rfl⟩⟩
+  let proj : W → Y := fun w ↦ ⟨w.val.1, ⟨w.val, w.property, rfl⟩⟩
   have hY_sep : TopologicalSpace.SeparableSpace Y :=
     (show Function.Surjective proj from fun ⟨x, ⟨⟨x', t⟩, hw, hx⟩⟩ ↦ by
       dsimp at hx; subst hx; exact ⟨⟨(x', t), hw⟩, rfl⟩).denseRange.separableSpace
-      ((continuous_fst.comp continuous_subtype_val).subtype_mk _)
+      ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ Y) := hX Y hY_sep
   let toPD : StrongDual ℝ Y × ℝ → StrongDual ℝ (Y × ℝ) := fun p ↦ pairDual p.1 p.2
   have htoPD_cont : Continuous toPD := by
@@ -99,7 +99,7 @@ theorem isAsplundSpace_prod_real {X : Type*} [NormedAddCommGroup X] [NormedSpace
       ⟨(ζ.comp (ContinuousLinearMap.inl ℝ Y ℝ), ζ (0, 1)),
         pairDual_eq_self ζ⟩).denseRange.separableSpace htoPD_cont
   let emb : W →ₗᵢ[ℝ] Y × ℝ :=
-    { toLinearMap := ⟨⟨fun w ↦ (proj w, w.1.2), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+    { toLinearMap := ⟨⟨fun w ↦ (proj w, w.val.2), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
       norm_map' := fun _ ↦ rfl }
   refine separableSpace_strongDual_of_surj_precomp emb.toContinuousLinearMap fun g ↦ ?_
   obtain ⟨G, hG, _⟩ := exists_extension_norm_eq (LinearMap.range emb.toLinearMap)
@@ -247,14 +247,14 @@ private lemma fabianSublinear_subadd {S₁ S₂ : Set Z} {y₁ y₂ : Z} {M r ε
   linarith [mul_le_mul_of_nonneg_left (norm_add_le (fabianRem w₁ u₁) (fabianRem w₂ u₂)) hK]
 
 private def qSpanSet (B : Set Z) : Set Z :=
-  Set.range fun f : B →₀ ℚ ↦ f.sum fun x q ↦ (q : ℝ) • x.1
+  Set.range fun f : B →₀ ℚ ↦ f.sum fun x q ↦ (q : ℝ) • x.val
 
 private lemma qSpanSet_countable {B : Set Z} (hB : B.Countable) : (qSpanSet B).Countable :=
   have : Countable B := hB.to_subtype; Set.countable_range _
 
 private lemma qSpanSet_subset_span (B : Set Z) : qSpanSet B ⊆ (Submodule.span ℝ B : Set Z) := by
   rintro _ ⟨f, rfl⟩
-  exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span x.2)
+  exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span x.property)
 
 private lemma qSpanSet_mono {B₁ B₂ : Set Z} (h : B₁ ⊆ B₂) : qSpanSet B₁ ⊆ qSpanSet B₂ := by
   rintro _ ⟨f, rfl⟩; refine ⟨f.mapDomain (Set.inclusion h), ?_⟩
@@ -271,29 +271,29 @@ private lemma qSpanSet_dense_closure_span {B : Set Z} :
   obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hu_span
   let η : ℝ := (ε / 2) / ((c.support.card : ℝ) + 1)
   have hη : 0 < η := div_pos (half_pos hε) (by positivity)
-  choose q hq using fun i : B ↦ show ∃ q : ℚ, |((q : ℝ) - c i)| * ‖i.1‖ < η by
-    by_cases hi : ‖i.1‖ = 0
+  choose q hq using fun i : B ↦ show ∃ q : ℚ, |((q : ℝ) - c i)| * ‖i.val‖ < η by
+    by_cases hi : ‖i.val‖ = 0
     · exact ⟨0, by simp [hi, hη]⟩
-    · have hpos : 0 < ‖i.1‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hi)
+    · have hpos : 0 < ‖i.val‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hi)
       obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (sub_lt_self (c i) (div_pos hη hpos))
       exact ⟨q, (lt_div_iff₀ hpos).mp (abs_lt.mpr ⟨by linarith, by linarith⟩)⟩
   let qf : B →₀ ℚ := Finsupp.onFinset c.support (fun i ↦ if i ∈ c.support then q i else 0)
     fun i hi ↦ by by_contra h; simp [h] at hi
-  refine ⟨qf.sum fun i r ↦ (r : ℝ) • i.1, ⟨qf, rfl⟩, ?_⟩
-  rw [← dist_eq_norm]; refine (dist_triangle x (c.sum fun i r ↦ r • i.1) _).trans_lt ?_
-  have hsub : (qf.sum fun i r ↦ (r : ℝ) • i.1) - (c.sum fun i r ↦ r • i.1) =
-      ∑ i ∈ c.support, (((q i : ℝ) - c i) • i.1) := by
+  refine ⟨qf.sum fun i r ↦ (r : ℝ) • i.val, ⟨qf, rfl⟩, ?_⟩
+  rw [← dist_eq_norm]; refine (dist_triangle x (c.sum fun i r ↦ r • i.val) _).trans_lt ?_
+  have hsub : (qf.sum fun i r ↦ (r : ℝ) • i.val) - (c.sum fun i r ↦ r • i.val) =
+      ∑ i ∈ c.support, (((q i : ℝ) - c i) • i.val) := by
     rw [Finsupp.sum_of_support_subset _ Finsupp.support_onFinset_subset _ (by simp),
       Finsupp.sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i hi ↦ by
       simp only [Finsupp.onFinset_apply, hi, ↓reduceIte, sub_smul]
-  have hdiff : dist (c.sum fun i r ↦ r • i.1) (qf.sum fun i r ↦ (r : ℝ) • i.1) < ε / 2 := by
+  have hdiff : dist (c.sum fun i r ↦ r • i.val) (qf.sum fun i r ↦ (r : ℝ) • i.val) < ε / 2 := by
     rw [dist_comm, dist_eq_norm, hsub]
-    have h1 : ‖∑ i ∈ c.support, ((q i : ℝ) - c i) • i.1‖ ≤
-        ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.1‖ :=
-      (norm_sum_le c.support fun i ↦ ((q i : ℝ) - c i) • i.1).trans_eq
+    have h1 : ‖∑ i ∈ c.support, ((q i : ℝ) - c i) • i.val‖ ≤
+        ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.val‖ :=
+      (norm_sum_le c.support fun i ↦ ((q i : ℝ) - c i) • i.val).trans_eq
         (by simp [norm_smul, Real.norm_eq_abs])
-    have h2 : ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.1‖ ≤ (c.support.card : ℝ) * η := by
+    have h2 : ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.val‖ ≤ (c.support.card : ℝ) * η := by
       simpa using Finset.sum_le_sum fun i (_ : i ∈ c.support) ↦ (hq i).le
     have hlt : (c.support.card : ℝ) * η < ((c.support.card : ℝ) + 1) * η := by nlinarith
     exact (h1.trans h2).trans_lt (hlt.trans_eq (by dsimp [η]; field_simp))
@@ -305,36 +305,36 @@ private lemma mem_epsNormalSet_dist_bound {W : Submodule ℝ Z} {S : Set Z} {y :
     (hε : 0 < ε) (hε'1 : 3 * ε / 4 < ε') (hε'2 : ε' < ε) (hM : ‖wStar‖ + ε < M)
     (hw : wStar ∈ epsNormalSet (ε / 4) (Subtype.val ⁻¹' S) y) :
     ∃ ρ > (0 : ℝ), ∀ h : W, ‖h‖ ≤ ρ →
-      wStar h ≤ M * Metric.infDist (y.1 + h.1) S + (ε' / 2) * ‖h‖ := by
-  have hyS : y.1 ∈ S := (mem_epsNormalSet_iff.1 hw).2.1
+      wStar h ≤ M * Metric.infDist (y.val + h.val) S + (ε' / 2) * ‖h‖ := by
+  have hyS : y.val ∈ S := (mem_epsNormalSet_iff.1 hw).2.1
   obtain ⟨ρ₁, hρ₁, hball⟩ := (mem_epsNormalSet_iff_exists_pos.1 hw).2.2 _
     (show 0 < (ε' / 2 - ε / 4) / 2 by linarith)
   refine ⟨ρ₁ / 4, by positivity, fun h hh ↦ le_of_forall_pos_le_add fun τ hτ ↦ ?_⟩
-  have hd_eq := hinf (y.1 + h.1) (W.add_mem y.2 h.2)
+  have hd_eq := hinf (y.val + h.val) (W.add_mem y.property h.property)
   have hM_pos : 0 < M := lt_of_le_of_lt (by linarith [norm_nonneg wStar]) hM
   let σ : ℝ := min (ρ₁ / 4) (τ / M)
   obtain ⟨u, ⟨huS, huW⟩, hu_dist⟩ :=
-    (Metric.infDist_lt_iff (x := y.1 + h.1) (s := S ∩ (W : Set Z)) ⟨y.1, hyS, y.2⟩).1
+    (Metric.infDist_lt_iff (x := y.val + h.val) (s := S ∩ (W : Set Z)) ⟨y.val, hyS, y.property⟩).1
       (lt_add_of_pos_right _ (lt_min (by positivity) (div_pos hτ hM_pos) : 0 < σ))
   let uW : W := ⟨u, huW⟩
-  have hu_norm : ‖y.1 + h.1 - u‖ < Metric.infDist (y.1 + h.1) S + σ := by
+  have hu_norm : ‖y.val + h.val - u‖ < Metric.infDist (y.val + h.val) S + σ := by
     simpa [dist_eq_norm, hd_eq] using hu_dist
-  have hd_le : Metric.infDist (y.1 + h.1) (S ∩ (W : Set Z)) ≤ ‖h‖ := by
+  have hd_le : Metric.infDist (y.val + h.val) (S ∩ (W : Set Z)) ≤ ‖h‖ := by
     simpa [dist_eq_norm] using
-      Metric.infDist_le_dist_of_mem (x := y.1 + h.1) (s := S ∩ (W : Set Z)) ⟨hyS, y.2⟩
-  have htri : ‖uW - y‖ ≤ ‖h‖ + ‖y.1 + h.1 - u‖ := by
-    change ‖u - y.1‖ ≤ ‖h.1‖ + ‖y.1 + h.1 - u‖; rw [add_comm]
-    simpa [norm_sub_rev] using norm_sub_le_norm_sub_add_norm_sub u (y.1 + h.1) y.1
+      Metric.infDist_le_dist_of_mem (x := y.val + h.val) (s := S ∩ (W : Set Z)) ⟨hyS, y.property⟩
+  have htri : ‖uW - y‖ ≤ ‖h‖ + ‖y.val + h.val - u‖ := by
+    change ‖u - y.val‖ ≤ ‖h.val‖ + ‖y.val + h.val - u‖; rw [add_comm]
+    simpa [norm_sub_rev] using norm_sub_le_norm_sub_add_norm_sub u (y.val + h.val) y.val
   have h1 := hball uW huS (by linarith [min_le_left (ρ₁ / 4) (τ / M)])
-  have h2 : wStar (h - (uW - y)) ≤ ‖wStar‖ * ‖y.1 + h.1 - u‖ := by
-    have hsub : (h - (uW - y)).1 = y.1 + h.1 - u := by simp [uW]; abel
+  have h2 : wStar (h - (uW - y)) ≤ ‖wStar‖ * ‖y.val + h.val - u‖ := by
+    have hsub : (h - (uW - y)).val = y.val + h.val - u := by simp [uW]; abel
     simpa [hsub] using (Real.le_norm_self _).trans (wStar.le_opNorm (h - (uW - y)))
   have hw_split : wStar h = wStar (uW - y) + wStar (h - (uW - y)) := by
     rw [← map_add]; congr 1; abel
   have hσ2 : M * σ ≤ τ := (mul_le_mul_of_nonneg_left (min_le_right _ _) hM_pos.le).trans_eq
     (mul_div_cancel₀ τ hM_pos.ne')
-  nlinarith [norm_nonneg h, norm_nonneg (y.1 + h.1 - u),
-    Metric.infDist_nonneg (x := y.1 + h.1) (s := S)]
+  nlinarith [norm_nonneg h, norm_nonneg (y.val + h.val - u),
+    Metric.infDist_nonneg (x := y.val + h.val) (s := S)]
 
 private lemma fabian_sum_mul_le {S₁ S₂ : Set Z} {y₁ y₂ : Z} {M r ε₁ ε₂ K δ : ℝ}
     (hM : 0 ≤ M) (hε₁ : 0 ≤ ε₁) (hε₂ : 0 ≤ ε₂) (hK : 0 ≤ K) (hδ : 0 < δ)
@@ -351,18 +351,18 @@ private lemma fabian_sum_mul_le {S₁ S₂ : Set Z} {y₁ y₂ : Z} {M r ε₁ �
 private lemma fabian_dom_of_approx {W : Submodule ℝ Z} {S₁ S₂ : Set Z} {y₁ y₂ : W}
     {wStar : StrongDual ℝ W} {M r ε₁ ε₂ K δ : ℝ}
     (hM : 0 < M) (hε₁ : 0 < ε₁) (hε₂ : 0 < ε₂) (hK : ‖wStar‖ < K) (hδ : 0 < δ)
-    (hbd₁ : ∀ h : W, ‖h‖ ≤ r → wStar h ≤ M * Metric.infDist (y₁.1 + h.1) S₁ + (ε₁ / 2) * ‖h‖)
-    (hbd₂ : ∀ k : W, ‖k‖ ≤ r → (-wStar) k ≤ M * Metric.infDist (y₂.1 + k.1) S₂ + (ε₂ / 2) * ‖k‖)
+    (hbd₁ : ∀ h : W, ‖h‖ ≤ r → wStar h ≤ M * Metric.infDist (y₁.val + h.val) S₁ + (ε₁ / 2) * ‖h‖)
+    (hbd₂ : ∀ k : W, ‖k‖ ≤ r → (-wStar) k ≤ M * Metric.infDist (y₂.val + k.val) S₂ + (ε₂ / 2) * ‖k‖)
     (happrox : ∀ (w : W) (ρ : ℝ), 0 < ρ → ∀ m : ℕ,
       ∃ y₁d y₂d wd : Z, ∃ u' : FabianWit Z r,
-        ‖y₁.1 - y₁d‖ < ρ ∧ ‖y₂.1 - y₂d‖ < ρ ∧ ‖w.1 - wd‖ < ρ ∧
+        ‖y₁.val - y₁d‖ < ρ ∧ ‖y₂.val - y₂d‖ < ρ ∧ ‖w.val - wd‖ < ρ ∧
         (∀ i, u'.h i ∈ W) ∧ (∀ i, u'.k i ∈ W) ∧
         fabianCost S₁ S₂ y₁d y₂d M r ε₁ ε₂ K δ wd u' <
           fabianSublinear S₁ S₂ y₁d y₂d M r ε₁ ε₂ K δ wd + 1 / (m + 1 : ℝ))
-    (w : W) : wStar w ≤ fabianSublinear S₁ S₂ y₁.1 y₂.1 M r ε₁ ε₂ K δ w.1 := by
+    (w : W) : wStar w ≤ fabianSublinear S₁ S₂ y₁.val y₂.val M r ε₁ ε₂ K δ w.val := by
   have hK_pos : 0 < K := lt_of_le_of_lt (norm_nonneg wStar) hK
   refine le_csInf ⟨_, ⟨emptyWit r, rfl⟩⟩ ?_; rintro _ ⟨u, rfl⟩
-  set T : ℝ := fabianCost S₁ S₂ y₁.1 y₂.1 M r ε₁ ε₂ K δ w.1 u
+  set T : ℝ := fabianCost S₁ S₂ y₁.val y₂.val M r ε₁ ε₂ K δ w.val u
   have hT_nn : 0 ≤ T := fabianCost_nonneg hM.le hε₁.le hε₂.le hK_pos.le hδ.le _ _
   refine le_of_forall_pos_le_add fun τ hτ ↦ ?_
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt (show 0 < τ / 2 by positivity)
@@ -372,15 +372,15 @@ private lemma fabian_dom_of_approx {W : Submodule ℝ Z} {S₁ S₂ : Set Z} {y�
   have hρ_pos : 0 < ρ := lt_min zero_lt_one (div_pos (by positivity) hC₀_pos)
   obtain ⟨y₁d, y₂d, wd, u', hd₁, hd₂, hdw, hh'_W, hk'_W, hu'⟩ := happrox w ρ hρ_pos m
   have hshift : fabianCost S₁ S₂ y₁d y₂d M r ε₁ ε₂ K δ wd u ≤ T + (K + 2 * T / δ) * ρ := by
-    have hsumM := fabian_sum_mul_le hM.le hε₁.le hε₂.le hK_pos.le hδ w.1 u
-      (S₁ := S₁) (S₂ := S₂) (y₁ := y₁.1) (y₂ := y₂.1)
-    have hn : ‖fabianRem wd u‖ ≤ ‖fabianRem w.1 u‖ + ρ := by
-      have htri := norm_add_le (fabianRem w.1 u) (wd - w.1)
-      rw [show fabianRem w.1 u + (wd - w.1) = fabianRem wd u by dsimp [fabianRem]; abel,
+    have hsumM := fabian_sum_mul_le hM.le hε₁.le hε₂.le hK_pos.le hδ w.val u
+      (S₁ := S₁) (S₂ := S₂) (y₁ := y₁.val) (y₂ := y₂.val)
+    have hn : ‖fabianRem wd u‖ ≤ ‖fabianRem w.val u‖ + ρ := by
+      have htri := norm_add_le (fabianRem w.val u) (wd - w.val)
+      rw [show fabianRem w.val u + (wd - w.val) = fabianRem wd u by dsimp [fabianRem]; abel,
         norm_sub_rev] at htri; linarith
-    have hs1 := fabianTerm_shift_le (S := S₁) (y := y₁d) (y' := y₁.1) (ε := ε₁) (δ := δ) (ρ := ρ)
+    have hs1 := fabianTerm_shift_le (S := S₁) (y := y₁d) (y' := y₁.val) (ε := ε₁) (δ := δ) (ρ := ρ)
       hM.le (by rw [norm_sub_rev]; exact hd₁.le) u.hlam u.h
-    have hs2 := fabianTerm_shift_le (S := S₂) (y := y₂d) (y' := y₂.1) (ε := ε₂) (δ := δ) (ρ := ρ)
+    have hs2 := fabianTerm_shift_le (S := S₂) (y := y₂d) (y' := y₂.val) (ε := ε₂) (δ := δ) (ρ := ρ)
       hM.le (by rw [norm_sub_rev]; exact hd₂.le) u.hmu u.k
     dsimp only [T, fabianCost] at *
     linarith [mul_le_mul_of_nonneg_left hn hK_pos.le, mul_le_mul_of_nonneg_right hsumM hρ_pos.le]
@@ -400,27 +400,28 @@ private lemma fabian_dom_of_approx {W : Submodule ℝ Z} {S₁ S₂ : Set Z} {y�
     simp only [map_smul, smul_eq_mul, neg_apply, mul_neg, Finset.sum_neg_distrib]; ring
   have hrem_bd : wStar remW ≤ K * ‖fabianRem wd u'‖ + K * ρ := by
     have htri : ‖remW‖ ≤ ‖fabianRem wd u'‖ + ρ := by
-      change ‖remW.1‖ ≤ _
-      have hrv : remW.1 = fabianRem w.1 u' := by simp [remW, fabianRem, h'W, k'W]
-      rw [hrv]; have htr := norm_add_le (fabianRem wd u') (w.1 - wd)
-      rw [show fabianRem wd u' + (w.1 - wd) = fabianRem w.1 u' by dsimp [fabianRem]; abel] at htr
+      change ‖remW.val‖ ≤ _
+      have hrv : remW.val = fabianRem w.val u' := by simp [remW, fabianRem, h'W, k'W]
+      rw [hrv]; have htr := norm_add_le (fabianRem wd u') (w.val - wd)
+      rw [show fabianRem wd u' + (w.val - wd) =
+          fabianRem w.val u' by dsimp [fabianRem]; abel] at htr
       linarith
     linarith [(Real.le_norm_self _).trans (wStar.le_opNorm remW),
       mul_le_mul_of_nonneg_left htri hK_pos.le, mul_le_mul_of_nonneg_right hK.le (norm_nonneg remW)]
   have hsum1_bd : ∑ i, u'.lam i * wStar (h'W i) ≤
       fabianTerm S₁ y₁d M ε₁ δ u'.lam u'.h + (∑ i, u'.lam i) * M * ρ := by
-    refine le_trans ?_ (fabianTerm_shift_le (S := S₁) (y := y₁.1) (y' := y₁d) (ε := ε₁) (δ := δ)
+    refine le_trans ?_ (fabianTerm_shift_le (S := S₁) (y := y₁.val) (y' := y₁d) (ε := ε₁) (δ := δ)
       (ρ := ρ) hM.le hd₁.le u'.hlam u'.h)
     refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left ?_ (u'.hlam i)
-    have h1 : wStar (h'W i) ≤ M * Metric.infDist (y₁.1 + u'.h i) S₁ + (ε₁ / 2) * ‖u'.h i‖ :=
+    have h1 : wStar (h'W i) ≤ M * Metric.infDist (y₁.val + u'.h i) S₁ + (ε₁ / 2) * ‖u'.h i‖ :=
       hbd₁ (h'W i) (u'.hh i)
     nlinarith [mul_nonneg hM.le hδ.le, norm_nonneg (u'.h i)]
   have hsum2_bd : ∑ i, u'.mu i * (-wStar) (k'W i) ≤
       fabianTerm S₂ y₂d M ε₂ δ u'.mu u'.k + (∑ i, u'.mu i) * M * ρ := by
-    refine le_trans ?_ (fabianTerm_shift_le (S := S₂) (y := y₂.1) (y' := y₂d) (ε := ε₂) (δ := δ)
+    refine le_trans ?_ (fabianTerm_shift_le (S := S₂) (y := y₂.val) (y' := y₂d) (ε := ε₂) (δ := δ)
       (ρ := ρ) hM.le hd₂.le u'.hmu u'.k)
     refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left ?_ (u'.hmu i)
-    have h1 : (-wStar) (k'W i) ≤ M * Metric.infDist (y₂.1 + u'.k i) S₂ + (ε₂ / 2) * ‖u'.k i‖ :=
+    have h1 : (-wStar) (k'W i) ≤ M * Metric.infDist (y₂.val + u'.k i) S₂ + (ε₂ / 2) * ‖u'.k i‖ :=
       hbd₂ (k'W i) (u'.hk i)
     nlinarith [mul_nonneg hM.le hδ.le, norm_nonneg (u'.k i)]
   have hw_le_T' : wStar w ≤ T' + (K + 2 * T' / δ) * ρ := by
@@ -448,19 +449,19 @@ private lemma fabian_extend_from_dom (hZ : IsAsplundSpace Z) {W : Submodule ℝ 
     {S₁ S₂ : Set Z} {y₁ y₂ : W} {wStar : StrongDual ℝ W} {M r ε₁ ε₂ ε₁' ε₂' K : ℝ}
     (hM : 0 < M) (hr : 0 < r) (hε₁ : 0 < ε₁) (hε₂ : 0 < ε₂) (hε₁'0 : 0 < ε₁')
     (hε₁'2 : ε₁' < ε₁) (hε₂'0 : 0 < ε₂') (hε₂'2 : ε₂' < ε₂) (hK0 : 0 < K)
-    (hK2 : K ≤ ‖wStar‖ + 2) (hy₁S : y₁.1 ∈ S₁) (hy₂S : y₂.1 ∈ S₂)
+    (hK2 : K ≤ ‖wStar‖ + 2) (hy₁S : y₁.val ∈ S₁) (hy₂S : y₂.val ∈ S₂)
     (hdom : ∀ n : ℕ, ∀ w : W,
-      wStar w ≤ fabianSublinear S₁ S₂ y₁.1 y₂.1 M r ε₁' ε₂' K (1 / (n + 1 : ℝ)) w.1) :
+      wStar w ≤ fabianSublinear S₁ S₂ y₁.val y₂.val M r ε₁' ε₂' K (1 / (n + 1 : ℝ)) w.val) :
     ∃ zStar : StrongDual ℝ Z, (∀ w : W, zStar w = wStar w) ∧ ‖zStar‖ ≤ ‖wStar‖ + 2 ∧
-      zStar ∈ epsNormalSet ε₁ S₁ y₁.1 ∧ -zStar ∈ epsNormalSet ε₂ S₂ y₂.1 := by
+      zStar ∈ epsNormalSet ε₁ S₁ y₁.val ∧ -zStar ∈ epsNormalSet ε₂ S₂ y₂.val := by
   have hseq : ∀ n : ℕ, ∃ zStar : StrongDual ℝ Z,
       (∀ w : W, zStar w = wStar w) ∧ ‖zStar‖ ≤ K ∧
       (∀ h : Z, ‖h‖ ≤ r → zStar h ≤
-        M * (Metric.infDist (y₁.1 + h) S₁ + 1 / (n + 1 : ℝ)) + ε₁' * ‖h‖) ∧
+        M * (Metric.infDist (y₁.val + h) S₁ + 1 / (n + 1 : ℝ)) + ε₁' * ‖h‖) ∧
       (∀ k : Z, ‖k‖ ≤ r → -zStar k ≤
-        M * (Metric.infDist (y₂.1 + k) S₂ + 1 / (n + 1 : ℝ)) + ε₂' * ‖k‖) := fun n ↦ by
+        M * (Metric.infDist (y₂.val + k) S₂ + 1 / (n + 1 : ℝ)) + ε₂' * ‖k‖) := fun n ↦ by
     have hδ : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity
-    let p := fabianSublinear S₁ S₂ y₁.1 y₂.1 M r ε₁' ε₂' K (1 / (n + 1 : ℝ))
+    let p := fabianSublinear S₁ S₂ y₁.val y₂.val M r ε₁' ε₂' K (1 / (n + 1 : ℝ))
     obtain ⟨g, hg_ext, hg_le⟩ := exists_extension_of_le_sublinear ⟨W, wStar.toLinearMap⟩ p
       (fun c hc x ↦ fabianSublinear_pos_hom hM.le hε₁'0.le hε₂'0.le hK0.le hδ.le hc x)
       (fun x y ↦ fabianSublinear_subadd hM.le hε₁'0.le hε₂'0.le hK0.le hδ.le x y) (hdom n)
@@ -485,7 +486,7 @@ private lemma fabian_extend_from_dom (hZ : IsAsplundSpace Z) {W : Submodule ℝ 
   obtain ⟨φ, zStar, hφ, hweak⟩ :=
     exists_subseq_tendsto_weakDual_of_isAsplundSpace hZ ⟨K, hz_norm⟩
   have heval : ∀ z : Z, Tendsto (fun n ↦ zSeq (φ n) z) atTop (𝓝 (zStar z)) :=
-    tendsto_iff_forall_eval_tendsto_topDualPairing.1 hweak
+    WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak
   have hinv0 : Tendsto (fun n ↦ (1 : ℝ) / (φ n + 1 : ℝ)) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop
   have hcone : ∀ {S : Set Z} {y : Z} {ε ε' : ℝ} {ζ : StrongDual ℝ Z} (gSeq : ℕ → Z → ℝ),
@@ -503,7 +504,7 @@ private lemma fabian_extend_from_dom (hZ : IsAsplundSpace Z) {W : Submodule ℝ 
       simp only [hinf0, zero_add]; simpa using (hinv0.const_mul M).add_const (ε' * ‖u - y‖)
     nlinarith [le_of_tendsto_of_tendsto (hev (u - y)) hlim
       (Eventually.of_forall fun n ↦ hbd n (u - y) hu.le), norm_nonneg (u - y)]
-  refine ⟨zStar, fun w ↦ tendsto_nhds_unique (heval w.1) (by simp [hz_ext]),
+  refine ⟨zStar, fun w ↦ tendsto_nhds_unique (heval w.val) (by simp [hz_ext]),
     (ContinuousLinearMap.opNorm_le_bound _ hK0.le fun z ↦ le_of_tendsto (heval z).norm
       (Eventually.of_forall fun n ↦ ((zSeq (φ n)).le_opNorm z).trans
         (mul_le_mul_of_nonneg_right (hz_norm (φ n)) (norm_nonneg z)))).trans hK2,
@@ -522,13 +523,13 @@ private lemma exists_fabian_subspace_data {S₁ S₂ : Set Z} (hS₁ : S₁.None
       (∀ z ∈ W, Metric.infDist z (S₁ ∩ (W : Set Z)) = Metric.infDist z S₁) ∧
       (∀ z ∈ W, Metric.infDist z (S₂ ∩ (W : Set Z)) = Metric.infDist z S₂) ∧
       ∀ (y₁ y₂ w : W) (q : FabianParam) (ρ : ℝ), 0 < ρ → ∀ m : ℕ,
-        ∃ y₁d y₂d wd : Z, ∃ u' : FabianWit Z (q.2.1.1 : ℝ),
-          ‖y₁.1 - y₁d‖ < ρ ∧ ‖y₂.1 - y₂d‖ < ρ ∧ ‖w.1 - wd‖ < ρ ∧
+        ∃ y₁d y₂d wd : Z, ∃ u' : FabianWit Z (q.2.1.val : ℝ),
+          ‖y₁.val - y₁d‖ < ρ ∧ ‖y₂.val - y₂d‖ < ρ ∧ ‖w.val - wd‖ < ρ ∧
           (∀ i, u'.h i ∈ W) ∧ (∀ i, u'.k i ∈ W) ∧
-          fabianCost S₁ S₂ y₁d y₂d q.1.1 q.2.1.1 q.2.2.1.1 q.2.2.2.1.1 q.2.2.2.2.1.1
-            q.2.2.2.2.2.1 wd u' <
-          fabianSublinear S₁ S₂ y₁d y₂d q.1.1 q.2.1.1 q.2.2.1.1 q.2.2.2.1.1 q.2.2.2.2.1.1
-            q.2.2.2.2.2.1 wd + 1 / (m + 1 : ℝ) := by
+          fabianCost S₁ S₂ y₁d y₂d q.1.val q.2.1.val q.2.2.1.val q.2.2.2.1.val q.2.2.2.2.1.val
+            q.2.2.2.2.2.val wd u' <
+          fabianSublinear S₁ S₂ y₁d y₂d q.1.val q.2.1.val q.2.2.1.val q.2.2.2.1.val q.2.2.2.2.1.val
+            q.2.2.2.2.2.val wd + 1 / (m + 1 : ℝ) := by
   classical
   have hnear₁ : ∀ (u : Z) (m : ℕ), ∃ a ∈ S₁, dist u a < Metric.infDist u S₁ + 1 / (m + 1 : ℝ) :=
     fun u m ↦ (Metric.infDist_lt_iff hS₁).1 (lt_add_of_pos_right _ (by positivity))
@@ -537,22 +538,22 @@ private lemma exists_fabian_subspace_data {S₁ S₂ : Set Z} (hS₁ : S₁.None
   choose a₁ ha₁_mem ha₁_dist using hnear₁
   choose a₂ ha₂_mem ha₂_dist using hnear₂
   have hwit : ∀ (y₁ y₂ w : Z) (q : FabianParam) (m : ℕ),
-      ∃ u : FabianWit Z (q.2.1.1 : ℝ),
-        fabianCost S₁ S₂ y₁ y₂ q.1.1 q.2.1.1 q.2.2.1.1 q.2.2.2.1.1 q.2.2.2.2.1.1
-          q.2.2.2.2.2.1 w u <
-        fabianSublinear S₁ S₂ y₁ y₂ q.1.1 q.2.1.1 q.2.2.1.1 q.2.2.2.1.1 q.2.2.2.2.1.1
-          q.2.2.2.2.2.1 w + 1 / (m + 1 : ℝ) := fun y₁ y₂ w q m ↦ by
-    have hne : (Set.range (fabianCost S₁ S₂ y₁ y₂ q.1.1 q.2.1.1 q.2.2.1.1 q.2.2.2.1.1
-        q.2.2.2.2.1.1 q.2.2.2.2.2.1 w)).Nonempty := ⟨_, ⟨emptyWit _, rfl⟩⟩
+      ∃ u : FabianWit Z (q.2.1.val : ℝ),
+        fabianCost S₁ S₂ y₁ y₂ q.1.val q.2.1.val q.2.2.1.val q.2.2.2.1.val q.2.2.2.2.1.val
+          q.2.2.2.2.2.val w u <
+        fabianSublinear S₁ S₂ y₁ y₂ q.1.val q.2.1.val q.2.2.1.val q.2.2.2.1.val q.2.2.2.2.1.val
+          q.2.2.2.2.2.val w + 1 / (m + 1 : ℝ) := fun y₁ y₂ w q m ↦ by
+    have hne : (Set.range (fabianCost S₁ S₂ y₁ y₂ q.1.val q.2.1.val q.2.2.1.val q.2.2.2.1.val
+        q.2.2.2.2.1.val q.2.2.2.2.2.val w)).Nonempty := ⟨_, ⟨emptyWit _, rfl⟩⟩
     obtain ⟨_, ⟨u, rfl⟩, hlt⟩ := Real.lt_sInf_add_pos hne (by positivity : (0 : ℝ) < 1 / (m + 1))
     exact ⟨u, hlt⟩
   choose witSel hwitSel using hwit
   obtain ⟨D₀, hD₀_cnt, hD₀_dense⟩ := TopologicalSpace.exists_countable_dense W₀
   let stepSet : Set Z → Set Z := fun B ↦
     let D := qSpanSet B
-    B ∪ (P '' D) ∪ (⋃ u : D, ⋃ m : ℕ, {a₁ u.1 m, a₂ u.1 m}) ∪
+    B ∪ (P '' D) ∪ (⋃ u : D, ⋃ m : ℕ, {a₁ u.val m, a₂ u.val m}) ∪
       (⋃ y₁ : D, ⋃ y₂ : D, ⋃ w : D, ⋃ q : FabianParam, ⋃ m : ℕ,
-        Set.range (witSel y₁.1 y₂.1 w.1 q m).h ∪ Set.range (witSel y₁.1 y₂.1 w.1 q m).k)
+        Set.range (witSel y₁.val y₂.val w.val q m).h ∪ Set.range (witSel y₁.val y₂.val w.val q m).k)
   let A : ℕ → Set Z := Nat.rec (Subtype.val '' D₀) (fun _ B ↦ stepSet B)
   have hA_cnt : ∀ k, (A k).Countable := fun k ↦ by
     induction k with
@@ -574,15 +575,16 @@ private lemma exists_fabian_subspace_data {S₁ S₂ : Set Z} (hS₁ : S₁.None
   have hD_dense : ∀ x ∈ W, ∀ ρ > (0 : ℝ), ∃ k, ∃ d ∈ qSpanSet (A k), ‖x - d‖ < ρ :=
     fun x hx ρ hρ ↦ by
       obtain ⟨y, ⟨f, rfl⟩, hy⟩ := qSpanSet_dense_closure_span x hx ρ hρ
-      choose idx hidx using fun b : Ainf ↦ Set.mem_iUnion.1 b.2
+      choose idx hidx using fun b : Ainf ↦ Set.mem_iUnion.1 b.property
       let k := f.support.sup idx
-      have hk : ∀ b ∈ f.support, b.1 ∈ A k := fun b hb ↦ hA_mono (Finset.le_sup hb) (hidx b)
-      let sA : Finset ↥(A k) := f.support.attach.image fun b ↦ ⟨b.1.1, hk b.1 b.2⟩
+      have hk : ∀ b ∈ f.support, b.val ∈ A k := fun b hb ↦ hA_mono (Finset.le_sup hb) (hidx b)
+      let sA : Finset ↥(A k) := f.support.attach.image fun b ↦ ⟨b.val.val, hk b.val b.property⟩
       let g : ↥(A k) →₀ ℚ := Finsupp.onFinset sA
-        (fun a ↦ f ⟨a.1, Set.mem_iUnion.2 ⟨k, a.2⟩⟩) fun a ha ↦
-          Finset.mem_image.2 ⟨⟨⟨a.1, Set.mem_iUnion.2 ⟨k, a.2⟩⟩, Finsupp.mem_support_iff.2 ha⟩,
+        (fun a ↦ f ⟨a.val, Set.mem_iUnion.2 ⟨k, a.property⟩⟩) fun a ha ↦
+          Finset.mem_image.2 ⟨⟨⟨a.val, Set.mem_iUnion.2 ⟨k, a.property⟩⟩,
+              Finsupp.mem_support_iff.2 ha⟩,
             Finset.mem_attach _ _, rfl⟩
-      have hgf : (g.sum fun a r ↦ (r : ℝ) • a.1) = f.sum fun b r ↦ (r : ℝ) • b.1 := by
+      have hgf : (g.sum fun a r ↦ (r : ℝ) • a.val) = f.sum fun b r ↦ (r : ℝ) • b.val := by
         rw [Finsupp.sum_of_support_subset _ Finsupp.support_onFinset_subset _ (by simp),
           Finset.sum_image (by
             rintro ⟨⟨_, _⟩, _⟩ _ ⟨⟨_, _⟩, _⟩ _ h
@@ -599,7 +601,7 @@ private lemma exists_fabian_subspace_data {S₁ S₂ : Set Z} (hS₁ : S₁.None
       (qSpanSet_countable (Set.countable_iUnion hA_cnt)).to_subtype
     exact TopologicalSpace.SeparableSpace.of_denseRange
       (fun u : qSpanSet Ainf ↦
-        (⟨u.1, Submodule.le_topologicalClosure _ (qSpanSet_subset_span Ainf u.2)⟩ : W))
+        (⟨u.val, Submodule.le_topologicalClosure _ (qSpanSet_subset_span Ainf u.property)⟩ : W))
       (Metric.denseRange_iff.2 fun ⟨x, hx⟩ ε hε ↦ by
         obtain ⟨y, hy, hxy⟩ := qSpanSet_dense_closure_span x hx ε hε
         exact ⟨⟨y, hy⟩, by simpa [dist_eq_norm] using hxy⟩)
@@ -613,7 +615,7 @@ private lemma exists_fabian_subspace_data {S₁ S₂ : Set Z} (hS₁ : S₁.None
         (mul_div_cancel₀ ε (by positivity))
   have hinf_eq : ∀ {S : Set Z},
       (∀ k (u : qSpanSet (A k)) (m : ℕ),
-        ∃ a ∈ S ∩ (W : Set Z), dist u.1 a < Metric.infDist u.1 S + 1 / (m + 1 : ℝ)) →
+        ∃ a ∈ S ∩ (W : Set Z), dist u.val a < Metric.infDist u.val S + 1 / (m + 1 : ℝ)) →
       ∀ y ∈ W, Metric.infDist y (S ∩ (W : Set Z)) = Metric.infDist y S :=
     fun {S} happrox y hy ↦ by
       obtain ⟨a₀, ha₀, _⟩ := happrox 0 ⟨0, ⟨0, by simp⟩⟩ 0
@@ -630,14 +632,14 @@ private lemma exists_fabian_subspace_data {S₁ S₂ : Set Z} (hS₁ : S₁.None
           Metric.infDist_le_infDist_add_dist (x := u) (y := y) (s := S)
       dsimp only at hua; linarith
   refine ⟨W, hW₀_le, hW_closed, hW_sep, hP_inv,
-    hinf_eq fun k u m ↦ ⟨a₁ u.1 m, ⟨ha₁_mem u.1 m, hA_sub_W (k + 1) (Or.inl (Or.inr
-      (Set.mem_iUnion.2 ⟨u, Set.mem_iUnion.2 ⟨m, Or.inl rfl⟩⟩)))⟩, ha₁_dist u.1 m⟩,
-    hinf_eq fun k u m ↦ ⟨a₂ u.1 m, ⟨ha₂_mem u.1 m, hA_sub_W (k + 1) (Or.inl (Or.inr
-      (Set.mem_iUnion.2 ⟨u, Set.mem_iUnion.2 ⟨m, Or.inr rfl⟩⟩)))⟩, ha₂_dist u.1 m⟩,
+    hinf_eq fun k u m ↦ ⟨a₁ u.val m, ⟨ha₁_mem u.val m, hA_sub_W (k + 1) (Or.inl (Or.inr
+      (Set.mem_iUnion.2 ⟨u, Set.mem_iUnion.2 ⟨m, Or.inl rfl⟩⟩)))⟩, ha₁_dist u.val m⟩,
+    hinf_eq fun k u m ↦ ⟨a₂ u.val m, ⟨ha₂_mem u.val m, hA_sub_W (k + 1) (Or.inl (Or.inr
+      (Set.mem_iUnion.2 ⟨u, Set.mem_iUnion.2 ⟨m, Or.inr rfl⟩⟩)))⟩, ha₂_dist u.val m⟩,
     fun y₁ y₂ v q ρ hρ m ↦ ?_⟩
-  obtain ⟨k₁, d₁, hd₁, hr₁⟩ := hD_dense y₁.1 y₁.2 ρ hρ
-  obtain ⟨k₂, d₂, hd₂, hr₂⟩ := hD_dense y₂.1 y₂.2 ρ hρ
-  obtain ⟨k₃, d₃, hd₃, hr₃⟩ := hD_dense v.1 v.2 ρ hρ
+  obtain ⟨k₁, d₁, hd₁, hr₁⟩ := hD_dense y₁.val y₁.property ρ hρ
+  obtain ⟨k₂, d₂, hd₂, hr₂⟩ := hD_dense y₂.val y₂.property ρ hρ
+  obtain ⟨k₃, d₃, hd₃, hr₃⟩ := hD_dense v.val v.property ρ hρ
   let k := max k₁ (max k₂ k₃)
   have hd₁' := qSpanSet_mono (hA_mono (le_max_left k₁ (max k₂ k₃))) hd₁
   have hd₂' := qSpanSet_mono (hA_mono ((le_max_left k₂ k₃).trans (le_max_right k₁ (max k₂ k₃)))) hd₂
@@ -667,7 +669,7 @@ theorem exists_separable_two_set_extension_invariant
         -wStar ∈ epsNormalSet (ε₂ / 4) (Subtype.val ⁻¹' S₂) y₂ →
         ∃ zStar : StrongDual ℝ Z,
           (∀ w : W, zStar w = wStar w) ∧ ‖zStar‖ ≤ ‖wStar‖ + 2 ∧
-          zStar ∈ epsNormalSet ε₁ S₁ y₁.1 ∧ -zStar ∈ epsNormalSet ε₂ S₂ y₂.1 := by
+          zStar ∈ epsNormalSet ε₁ S₁ y₁.val ∧ -zStar ∈ epsNormalSet ε₂ S₂ y₂.val := by
   obtain ⟨W, hW₀_le, hW_closed, hW_sep, hP_inv, hinf₁, hinf₂, hwit_approx⟩ :=
     exists_fabian_subspace_data hS₁ hS₂ W₀ P
   refine ⟨W, hW₀_le, hW_closed, hW_sep, hP_inv,
@@ -695,8 +697,8 @@ theorem exists_separable_two_set_extension_invariant
   let q : FabianParam := (⟨Mq, by exact_mod_cast hM_pos⟩, ⟨rq, by exact_mod_cast hrq_pos⟩,
     ⟨ε₁q, by exact_mod_cast hε₁q_pos⟩, ⟨ε₂q, by exact_mod_cast hε₂q_pos⟩,
     ⟨Kq, by exact_mod_cast hK_pos⟩, δq)
-  rw [show 1 / (n + 1 : ℝ) = (δq.1 : ℝ) by simp [δq]]
-  exact fabian_dom_of_approx hM_pos hε₁q_pos hε₂q_pos (by linarith) (by exact_mod_cast δq.2)
+  rw [show 1 / (n + 1 : ℝ) = (δq.val : ℝ) by simp [δq]]
+  exact fabian_dom_of_approx hM_pos hε₁q_pos hε₂q_pos (by linarith) (by exact_mod_cast δq.property)
     (fun h hh ↦ hbd₁ h (hh.trans (hrq_le.le.trans (min_le_left _ _))))
     (fun k hk ↦ hbd₂ k (hk.trans (hrq_le.le.trans (min_le_right _ _))))
     (fun v ρ hρ m ↦ hwit_approx y₁ y₂ v q ρ hρ m) w
@@ -716,7 +718,7 @@ theorem exists_separable_two_set_extension
         -wStar ∈ epsNormalSet (ε₂ / 4) (Subtype.val ⁻¹' S₂) y₂ →
         ∃ zStar : StrongDual ℝ Z,
           (∀ w : W, zStar w = wStar w) ∧ ‖zStar‖ ≤ ‖wStar‖ + 2 ∧
-          zStar ∈ epsNormalSet ε₁ S₁ y₁.1 ∧ -zStar ∈ epsNormalSet ε₂ S₂ y₂.1 := by
+          zStar ∈ epsNormalSet ε₁ S₁ y₁.val ∧ -zStar ∈ epsNormalSet ε₂ S₂ y₂.val := by
   obtain ⟨W, hW₀, hcl, hsep, _, hext⟩ :=
     exists_separable_two_set_extension_invariant hZ hS₁ hS₂ W₀ (ContinuousLinearMap.id ℝ Z)
   exact ⟨W, hW₀, hcl, hsep, hext⟩

@@ -64,6 +64,9 @@ standard Lean axioms.
   (2003), 111–126, doi:10.1016/s0012-365x(02)00555-1.
 - C. Godsil and G. Royle, *Algebraic Graph Theory*, Springer, New York, 2001,
   doi:10.1007/978-1-4613-0163-9.
+* Viktor A. Byzov, Igor A. Pushkarev, *On an infinite sequence of strongly regular digraphs with
+  parameters $(9(2n+3), 3(2n+3), 2n+4, 2n+1, 2n+4)$*, arXiv:2603.07707 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

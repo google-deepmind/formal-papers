@@ -45,6 +45,8 @@ and first-order weighted Hardy and iterated Rellich equalities/inequalities on $
   EMS Press, 2018, DOI: 10.4171/186-1/10.
 - M. Ruzhansky and D. Suragan, *Hardy Inequalities on Homogeneous Groups*, Progress in
   Mathematics, vol. 327, Birkhäuser/Springer, Cham, 2019, DOI: 10.1007/978-3-030-02895-4.
+* Yi C. Huang, Fuping Shi, *Rellich type inequalities on the half line in the framework of
+  equalities*, arXiv:2304.01061 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

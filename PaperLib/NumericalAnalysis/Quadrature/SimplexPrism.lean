@@ -50,6 +50,12 @@ triangle, unit reference tetrahedron, and unit reference triangular prism on top
   `Quadrature.prismStroudNode_one_eq`, `Quadrature.triangleStroudQuad_one_linear`,
   `Quadrature.triangleIntegral_linear`, `Quadrature.triangleStroudQuad_two_mul`,
   `Quadrature.tetraStroudQuad_two_mul`, `Quadrature.prismStroudQuad_two_aniso`.
+
+## References
+
+* Ge Yan, Sharanjeet Kaur, Jeffery W. Banks, Jason E. Hicken, *Entropy-stable discontinuous
+  Galerkin difference methods for hyperbolic conservation laws*, arXiv:2103.03826 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

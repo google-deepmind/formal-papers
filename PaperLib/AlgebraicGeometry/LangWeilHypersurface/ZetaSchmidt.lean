@@ -524,7 +524,7 @@ lemma coeff_prod_geomPow {ι : Type*}
         rw [← hc]
         exact Finset.single_le_sum (f := fun j : s ↦ c j * deg j)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-      have hdi : 1 ≤ deg i := hpos_s i.1 i.2
+      have hdi : 1 ≤ deg i := hpos_s i.val i.property
       exact le_trans (Nat.le_mul_of_pos_right _ hdi) hterm_le
     have hfin_ins : ({c : s' → ℕ | ∑ i : s', c i * deg i = n}).Finite := by
       refine (Set.Finite.pi fun i : s' ↦ Set.finite_le_nat n).subset fun c hc i _ ↦ ?_
@@ -532,45 +532,45 @@ lemma coeff_prod_geomPow {ι : Type*}
         rw [← hc]
         exact Finset.single_le_sum (f := fun j : s' ↦ c j * deg j)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-      have hdi : 1 ≤ deg i := hpos i.1 i.2
+      have hdi : 1 ≤ deg i := hpos i.val i.property
       exact le_trans (Nat.le_mul_of_pos_right _ hdi) hterm_le
     let _ : Fintype {c : s' → ℕ | ∑ i : s', c i * deg i = n} := hfin_ins.fintype
-    let F (k : Fin (n / deg a + 1)) := {c : s → ℕ | ∑ i : s, c i * deg i = n - k.1 * deg a}
-    let _ (k : Fin (n / deg a + 1)) : Fintype (F k) := (hfin_s (n - k.1 * deg a)).fintype
+    let F (k : Fin (n / deg a + 1)) := {c : s → ℕ | ∑ i : s, c i * deg i = n - k.val * deg a}
+    let _ (k : Fin (n / deg a + 1)) : Fintype (F k) := (hfin_s (n - k.val * deg a)).fintype
     -- Bijection between `Σ k, F k` and `{c : s' → ℕ | ∑ c i * deg i = n}`.
     let toIns : (k : Fin (n / deg a + 1)) × F k →
         {c : s' → ℕ | ∑ i : s', c i * deg i = n} :=
       fun ⟨k, c⟩ ↦
-        ⟨fun i ↦ if hia : i.1 = a then k.1 else c.1 ⟨i.1,
-          (Finset.mem_insert.mp i.2).resolve_left hia⟩, by
-          have hkle : k.1 * deg a ≤ n := by
-            have hk' : k.1 ≤ n / deg a := Nat.lt_succ_iff.mp k.2
-            calc k.1 * deg a ≤ (n / deg a) * deg a := Nat.mul_le_mul_right _ hk'
+        ⟨fun i ↦ if hia : i.val = a then k.val else c.val ⟨i.val,
+          (Finset.mem_insert.mp i.property).resolve_left hia⟩, by
+          have hkle : k.val * deg a ≤ n := by
+            have hk' : k.val ≤ n / deg a := Nat.lt_succ_iff.mp k.isLt
+            calc k.val * deg a ≤ (n / deg a) * deg a := Nat.mul_le_mul_right _ hk'
               _ ≤ n := Nat.div_mul_le_self n (deg a)
           have hsum_ins : ∑ i : s',
-              (if hia : i.1 = a then k.1 else c.1 ⟨i.1,
-                (Finset.mem_insert.mp i.2).resolve_left hia⟩) * deg i.1 =
-              k.1 * deg a + ∑ i : s, c.1 i * deg i.1 := by
+              (if hia : i.val = a then k.val else c.val ⟨i.val,
+                (Finset.mem_insert.mp i.property).resolve_left hia⟩) * deg i.val =
+              k.val * deg a + ∑ i : s, c.val i * deg i.val := by
             rw [Finset.univ_eq_attach]
             have h1 : ∑ i ∈ (insert a s).attach,
-                (if hia : i.1 = a then k.1 else c.1 ⟨i.1,
-                  (Finset.mem_insert.mp i.2).resolve_left hia⟩) * deg i.1 =
+                (if hia : i.val = a then k.val else c.val ⟨i.val,
+                  (Finset.mem_insert.mp i.property).resolve_left hia⟩) * deg i.val =
                 ∑ i ∈ insert a s, (if hi : i ∈ insert a s then
-                  (if hia : i = a then k.1 else c.1 ⟨i,
+                  (if hia : i = a then k.val else c.val ⟨i,
                     (Finset.mem_insert.mp hi).resolve_left hia⟩) * deg i else 0) := by
               rw [← Finset.sum_attach (insert a s)]
               refine Finset.sum_congr rfl fun i _ ↦ ?_
-              simp [i.2]
+              simp [i.property]
             rw [h1, Finset.sum_insert ha]
             simp only [Finset.mem_insert_self, ↓reduceDIte]
             congr 1
             rw [← Finset.sum_attach s]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
-            have hne : i.1 ≠ a := fun heq ↦ ha (heq ▸ i.2)
-            simp [Finset.mem_insert_of_mem i.2, hne]
-          change ∑ i : s', (if hia : i.1 = a then k.1 else c.1 ⟨i.1,
-            (Finset.mem_insert.mp i.2).resolve_left hia⟩) * deg i.1 = n
-          rw [hsum_ins, c.2]
+            have hne : i.val ≠ a := fun heq ↦ ha (heq ▸ i.property)
+            simp [Finset.mem_insert_of_mem i.property, hne]
+          change ∑ i : s', (if hia : i.val = a then k.val else c.val ⟨i.val,
+            (Finset.mem_insert.mp i.property).resolve_left hia⟩) * deg i.val = n
+          rw [hsum_ins, c.property]
           omega⟩
     have hbij : Function.Bijective toIns := by
       constructor
@@ -581,15 +581,15 @@ lemma coeff_prod_geomPow {ι : Type*}
           simpa [toIns] using h
         subst hk
         refine Sigma.ext rfl (heq_of_eq (Subtype.ext (funext fun i ↦ ?_)))
-        have hne : i.1 ≠ a := fun h ↦ ha (h ▸ i.2)
-        have h := congrFun hfun ⟨i.1, Finset.mem_insert_of_mem i.2⟩
+        have hne : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
+        have h := congrFun hfun ⟨i.val, Finset.mem_insert_of_mem i.property⟩
         simpa [toIns, hne] using h
       · intro ⟨c, hc⟩
         have hsplit : c ⟨a, Finset.mem_insert_self a s⟩ * deg a +
-            ∑ i : s, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ * deg i.1 = n := by
-          have hc' : ∑ i : s', c i * deg i.1 = n := hc
+            ∑ i : s, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ * deg i.val = n := by
+          have hc' : ∑ i : s', c i * deg i.val = n := hc
           rw [← hc']
-          have h1 : ∑ i ∈ s'.attach, c i * deg i.1 =
+          have h1 : ∑ i ∈ s'.attach, c i * deg i.val =
               ∑ i ∈ insert a s, if hi : i ∈ insert a s then c ⟨i, hi⟩ * deg i else 0 := by
             rw [← Finset.sum_attach s']
             refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -599,13 +599,13 @@ lemma coeff_prod_geomPow {ι : Type*}
           congr 1
           rw [Finset.univ_eq_attach, ← Finset.sum_attach s]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          simp [Finset.mem_insert_of_mem i.2]
+          simp [Finset.mem_insert_of_mem i.property]
         have hka_lt : c ⟨a, Finset.mem_insert_self a s⟩ < n / deg a + 1 := by
           rw [Nat.lt_succ_iff]
           exact (Nat.le_div_iff_mul_le hpos_a).mpr (by omega)
         let k : Fin (n / deg a + 1) := ⟨c ⟨a, Finset.mem_insert_self a s⟩, hka_lt⟩
-        let c' : F k := ⟨fun i ↦ c ⟨i.1, Finset.mem_insert_of_mem i.2⟩, by
-          change ∑ i : s, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ * deg i.1 =
+        let c' : F k := ⟨fun i ↦ c ⟨i.val, Finset.mem_insert_of_mem i.property⟩, by
+          change ∑ i : s, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ * deg i.val =
             n - c ⟨a, Finset.mem_insert_self a s⟩ * deg a
           omega⟩
         refine ⟨⟨k, c'⟩, Subtype.ext (funext fun i ↦ ?_)⟩
@@ -646,35 +646,35 @@ theorem coeff_zetaSeries_eq_coeff_prod_geomPow
     Divisor.effectiveDivisorCount_def]
   congr 1
   -- Bijection between `effectiveDivisorsOfDegree k F n` and `{c : S → ℕ | ∑ c P * deg P = n}`.
-  let toDiv : {c : S → ℕ | ∑ P : S, c P * P.1.degree = n} →
+  let toDiv : {c : S → ℕ | ∑ P : S, c P * P.val.degree = n} →
       Divisor.effectiveDivisorsOfDegree k F n :=
     fun ⟨c, hc⟩ ↦
-      ⟨∑ P : S, (c P : ℤ) • WeilDivisor.ofPoint P.1,
+      ⟨∑ P : S, (c P : ℤ) • WeilDivisor.ofPoint P.val,
         by
           intro Q
-          change (0 : ℤ) ≤ (∑ P : S, (c P : ℤ) • WeilDivisor.ofPoint P.1).coeff Q
+          change (0 : ℤ) ≤ (∑ P : S, (c P : ℤ) • WeilDivisor.ofPoint P.val).coeff Q
           rw [weilDivisor_coeff_sum]
           refine Finset.sum_nonneg fun P _ ↦ ?_
           rw [WeilDivisor.coeff_zsmul]
-          by_cases hQP : Q = P.1
+          by_cases hQP : Q = P.val
           · subst hQP; rw [WeilDivisor.coeff_ofPoint_self, mul_one]; exact Nat.cast_nonneg _
           · rw [WeilDivisor.coeff_ofPoint_of_ne hQP, mul_zero],
         by
           rw [map_sum]
           have hterm : ∀ P : S,
-              Divisor.degree ((c P : ℤ) • WeilDivisor.ofPoint P.1) =
-                ((c P * P.1.degree : ℕ) : ℤ) := fun P ↦ by
+              Divisor.degree ((c P : ℤ) • WeilDivisor.ofPoint P.val) =
+                ((c P * P.val.degree : ℕ) : ℤ) := fun P ↦ by
             rw [Divisor.degree_zsmul, Divisor.degree_ofPoint, Nat.cast_mul]
-          have hc' : ∑ P : S, c P * P.1.degree = n := hc
+          have hc' : ∑ P : S, c P * P.val.degree = n := hc
           simp_rw [hterm, ← Nat.cast_sum, hc']⟩
   refine (Nat.card_congr (Equiv.ofBijective toDiv ⟨?_, ?_⟩)).symm
   · intro ⟨c₁, _⟩ ⟨c₂, _⟩ heq
     have hD := congrArg Subtype.val heq
     apply Subtype.ext; ext P
-    have hcoeff := congrArg (fun D : Divisor k F ↦ D.coeff P.1) hD
+    have hcoeff := congrArg (fun D : Divisor k F ↦ D.coeff P.val) hD
     simp only [toDiv, weilDivisor_coeff_sum, WeilDivisor.coeff_zsmul] at hcoeff
     have h1 : ∀ c : S → ℕ,
-        ∑ Q : S, (c Q : ℤ) * (WeilDivisor.ofPoint Q.1).coeff P.1 = (c P : ℤ) := fun c ↦ by
+        ∑ Q : S, (c Q : ℤ) * (WeilDivisor.ofPoint Q.val).coeff P.val = (c P : ℤ) := fun c ↦ by
       rw [Finset.sum_eq_single P]
       · rw [WeilDivisor.coeff_ofPoint_self, mul_one]
       · intro Q _ hQP
@@ -696,15 +696,15 @@ theorem coeff_zetaSeries_eq_coeff_prod_geomPow
         have : (P.degree : ℤ) ≤ n := by nlinarith
         omega
       exact (Place.finite_setOf_degree_le hF N).mem_toFinset.mpr hPdeg_le
-    let c : S → ℕ := fun P ↦ (D P.1).toNat
-    have hc_sum : ∑ P : S, c P * P.1.degree = n := by
-      have hint : ((∑ P : S, c P * P.1.degree : ℕ) : ℤ) = (n : ℤ) := by
+    let c : S → ℕ := fun P ↦ (D P.val).toNat
+    have hc_sum : ∑ P : S, c P * P.val.degree = n := by
+      have hint : ((∑ P : S, c P * P.val.degree : ℕ) : ℤ) = (n : ℤ) := by
         rw [← hDdeg, Divisor.degree_eq_sum_support, Nat.cast_sum]
-        have h1 : ∑ P : S, ((c P * P.1.degree : ℕ) : ℤ) =
+        have h1 : ∑ P : S, ((c P * P.val.degree : ℕ) : ℤ) =
             ∑ P ∈ S, D P * (P.degree : ℤ) := by
           rw [← Finset.sum_attach S]
           refine Finset.sum_congr rfl fun P _ ↦ ?_
-          rw [Nat.cast_mul, Int.toNat_of_nonneg (hDnn P.1)]
+          rw [Nat.cast_mul, Int.toNat_of_nonneg (hDnn P.val)]
         rw [h1]
         symm
         refine Finset.sum_subset hsupp_sub fun P _ hnot ↦ ?_
@@ -713,7 +713,7 @@ theorem coeff_zetaSeries_eq_coeff_prod_geomPow
       exact_mod_cast hint
     refine ⟨⟨c, hc_sum⟩, Subtype.ext ?_⟩
     ext Q
-    change (∑ P : S, (c P : ℤ) • WeilDivisor.ofPoint P.1).coeff Q = D.coeff Q
+    change (∑ P : S, (c P : ℤ) • WeilDivisor.ofPoint P.val).coeff Q = D.coeff Q
     rw [weilDivisor_coeff_sum]
     by_cases hQ : Q ∈ S
     · rw [Finset.sum_eq_single (⟨Q, hQ⟩ : S)]
@@ -727,7 +727,7 @@ theorem coeff_zetaSeries_eq_coeff_prod_geomPow
         not_not.mp (mt WeilDivisor.mem_support_iff.mpr fun hm ↦ hQ (hsupp_sub hm))
       rw [hQ0]
       refine Finset.sum_eq_zero fun P _ ↦ ?_
-      have hne : Q ≠ P.1 := fun h ↦ hQ (h ▸ P.2)
+      have hne : Q ≠ P.val := fun h ↦ hQ (h ▸ P.property)
       rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hne, mul_zero]
 
 /-- Formal Euler operator `θ(f) = T f'(T)` on `PowerSeries R`, with `[T^n] θ(f) = n [T^n] f`. -/
@@ -858,19 +858,6 @@ end TruncatedEuler
 
 section FKSchmidt
 
-lemma exists_place_of_isFunctionField
-    {k F : Type*} [Field k] [Field F] [Algebra k F] (hF : IsFunctionField k F) :
-    Nonempty (Place k F) := by
-  obtain ⟨x, hx⟩ := hF.exists_transcendental
-  let _ : FiniteDimensional k⟮x⟯ F := hF.finiteDimensional_adjoin hx
-  let _ := ratFuncAlgebraOfTranscendental hx
-  have _ := isScalarTower_ratFuncAlgebraOfTranscendental hx
-  let _ : FiniteDimensional (RatFunc k) F :=
-    finiteDimensional_ratFuncAlgebraOfTranscendental hx
-  obtain ⟨P, _⟩ := Place.restrict_surjective_of_finiteDimensional
-    (k := k) (F := RatFunc k) (F' := F) (IsFunctionField.ratFunc k) hF (Place.infty k)
-  exact ⟨P⟩
-
 /-- **F. K. Schmidt's theorem** (Stichtenoth, Corollary 5.1.11): every algebraic function field
 `F / k` over an exact finite constant field `k` has a divisor of degree `1`. -/
 theorem exists_degree_one_divisor
@@ -880,7 +867,7 @@ theorem exists_degree_one_divisor
   classical
   -- Let `δ` be the least positive divisor degree of `F / k`.
   have hex_pos : ∃ d : ℕ, 0 < d ∧ ∃ D : Divisor k F, Divisor.degree D = (d : ℤ) := by
-    obtain ⟨P⟩ := exists_place_of_isFunctionField hF
+    obtain ⟨P⟩ := Place.nonempty hF
     exact ⟨P.degree, P.one_le_degree_of_isFunctionField hF, WeilDivisor.ofPoint P,
       Divisor.degree_ofPoint P⟩
   let δ : ℕ := Nat.find hex_pos
@@ -1026,18 +1013,18 @@ theorem exists_degree_one_divisor
       simp only [Set.mem_ofPred_eq]
       constructor
       · intro hc
-        have h1 : δ * ∑ P : S, c P * (P.1.degree / δ) = ∑ P : S, c P * P.1.degree := by
+        have h1 : δ * ∑ P : S, c P * (P.val.degree / δ) = ∑ P : S, c P * P.val.degree := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun P _ ↦ ?_
-          rw [← mul_assoc, mul_comm δ (c P), mul_assoc, Nat.mul_div_cancel' (hδ_dvd_place P.1)]
+          rw [← mul_assoc, mul_comm δ (c P), mul_assoc, Nat.mul_div_cancel' (hδ_dvd_place P.val)]
         exact Nat.eq_of_mul_eq_mul_left hδ_pos (h1.trans hc)
       · intro hc
-        calc ∑ P : S, c P * P.1.degree
-            = ∑ P : S, δ * (c P * (P.1.degree / δ)) := by
+        calc ∑ P : S, c P * P.val.degree
+            = ∑ P : S, δ * (c P * (P.val.degree / δ)) := by
                 refine Finset.sum_congr rfl fun P _ ↦ ?_
                 rw [← mul_assoc, mul_comm δ (c P), mul_assoc,
-                  Nat.mul_div_cancel' (hδ_dvd_place P.1)]
-          _ = δ * ∑ P : S, c P * (P.1.degree / δ) := (Finset.mul_sum ..).symm
+                  Nat.mul_div_cancel' (hδ_dvd_place P.val)]
+          _ = δ * ∑ P : S, c P * (P.val.degree / δ) := (Finset.mul_sum ..).symm
           _ = δ * j := by rw [hc]
     -- Step C: two power series agreeing through degree `m` have equal `δ`-th power at degree `m`.
     have hpow_agree : ∀ (A B : PowerSeries ℤ) (r : ℕ),
@@ -1066,10 +1053,10 @@ theorem exists_degree_one_divisor
     rw [finsum_eq_sum_of_fintype] at hnat
     have hconst : ∀ c : {c : (Place.orderSystem hF).ClassGroup //
         Divisor.degreeClass hF c = ((δ * r : ℕ) : ℤ)},
-        q ^ Divisor.classDim hF c.1 - 1 = q ^ (δ * r + 1 - genus k F) - 1 := fun c ↦ by
-      obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.1
+        q ^ Divisor.classDim hF c.val - 1 = q ^ (δ * r + 1 - genus k F) - 1 := fun c ↦ by
+      obtain ⟨D, hD⟩ := (Place.orderSystem hF).divisorClass_surjective c.val
       have hDdeg : Divisor.degree D = ((δ * r : ℕ) : ℤ) := by
-        rw [← Divisor.degreeClass_divisorClass hF D, hD, c.2]
+        rw [← Divisor.degreeClass_divisorClass hF D, hD, c.property]
       have hdim := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
         hF hex (hDdeg ▸ hr)
       rw [hDdeg] at hdim
@@ -1079,11 +1066,11 @@ theorem exists_degree_one_divisor
     -- Bijection `Cl^0(F) ≃ Cl^{δ r}(F)` via `+ r • [D₀]`.
     let eCl : ↥(Divisor.degreeClass hF).ker ≃
         {c : (Place.orderSystem hF).ClassGroup // Divisor.degreeClass hF c = ((δ * r : ℕ) : ℤ)} :=
-      { toFun := fun c₀ ↦ ⟨c₀.1 + (r : ℤ) • (Place.orderSystem hF).divisorClass D₀, by
-          rw [map_add, AddMonoidHom.mem_ker.mp c₀.2, zero_add, map_zsmul,
+      { toFun := fun c₀ ↦ ⟨c₀.val + (r : ℤ) • (Place.orderSystem hF).divisorClass D₀, by
+          rw [map_add, AddMonoidHom.mem_ker.mp c₀.property, zero_add, map_zsmul,
             Divisor.degreeClass_divisorClass, hD₀, smul_eq_mul, Nat.cast_mul, mul_comm]⟩
-        invFun := fun c ↦ ⟨c.1 - (r : ℤ) • (Place.orderSystem hF).divisorClass D₀, by
-          rw [AddMonoidHom.mem_ker, map_sub, c.2, map_zsmul,
+        invFun := fun c ↦ ⟨c.val - (r : ℤ) • (Place.orderSystem hF).divisorClass D₀, by
+          rw [AddMonoidHom.mem_ker, map_sub, c.property, map_zsmul,
             Divisor.degreeClass_divisorClass, hD₀, smul_eq_mul, Nat.cast_mul, mul_comm, sub_self]⟩
         left_inv := fun _ ↦ Subtype.ext (add_sub_cancel_right _ _)
         right_inv := fun _ ↦ Subtype.ext (sub_add_cancel _ _) }
@@ -1144,7 +1131,7 @@ theorem exists_degree_one_divisor
   have hQ_coe : (Q : PowerSeries ℤ) = P₀ := by
     ext m
     rw [Polynomial.coeff_coe, finsetSum_coeff]
-    simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range,
+    simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range,
       Nat.lt_succ_iff]
     split_ifs with hm
     · rfl
@@ -1172,11 +1159,7 @@ theorem exists_degree_one_divisor
       omega
     have hval := hS₀_const (M - 1) hM_pred
     rw [show M - 1 + 1 = M by omega, ← hQ_eval1] at hval
-    have hh_pos : 0 < Divisor.classNumber hF := by
-      rw [Divisor.classNumber_def]
-      have _ := Divisor.finite_ker_degreeClass hF
-      have _ : Nonempty ↥(Divisor.degreeClass hF).ker := ⟨⟨0, map_zero _⟩⟩
-      exact Nat.card_pos
+    have hh_pos : 0 < Divisor.classNumber hF := Divisor.classNumber_pos hF
     have hqδ_gt1 : (1 : ℤ) < (q : ℤ) ^ δ := by
       have : 1 < q ^ δ := by
         calc 1 < q := by omega

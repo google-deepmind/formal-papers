@@ -51,6 +51,12 @@ verified leftist min-heaps under standard Lean axioms:
 - `Optimization.MinCostAssignment.isOptimalAssignment_finFourTwoOptAssign`,
   `Optimization.MinCostAssignment.not_isOptimalAssignment_finFourTwoSuboptAssign`,
   `Optimization.MinCostAssignment.not_exists_potentials_finFourTwoSuboptAssign`.
+
+## References
+
+* Peng Wang, Huikang Liu, Zirui Zhou, Anthony Man-Cho So, *Optimal Non-Convex Exact Recovery in
+  Stochastic Block Model via Projected Power Method*, arXiv:2106.05644 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -105,18 +111,18 @@ theorem exists_isFeasibleAssignment_iff [Fintype κ] (π : κ → ℕ) :
     (∃ f : ι → κ, IsFeasibleAssignment π f) ↔ ∑ k, π k = Fintype.card ι := by
   refine ⟨fun ⟨_, hf⟩ ↦ hf.sum_eq_card, fun hsum ↦ ?_⟩
   let e : ι ≃ (k : κ) × Fin (π k) := Fintype.equivOfCardEq (by simp [Fintype.card_sigma, hsum])
-  have hsig : ∀ {a b : (k : κ) × Fin (π k)}, a.1 = b.1 → a.2.1 = b.2.1 → a = b := by
+  have hsig : ∀ {a b : (k : κ) × Fin (π k)}, a.1 = b.1 → a.2.val = b.2.val → a = b := by
     rintro ⟨a, ha⟩ ⟨b, hb⟩ rfl h; congr; exact Fin.ext h
   refine ⟨fun i ↦ (e i).1, isFeasibleAssignment_iff.mpr fun k ↦ ?_⟩
   rw [← Finset.card_range (π k)]
-  refine Finset.card_bij (fun i _ ↦ (e i).2.1)
-    (fun i hi ↦ by rw [Finset.mem_range, ← (Finset.mem_filter.mp hi).2]; exact (e i).2.2)
+  refine Finset.card_bij (fun i _ ↦ (e i).2.val)
+    (fun i hi ↦ by rw [Finset.mem_range, ← (Finset.mem_filter.mp hi).2]; exact (e i).2.isLt)
     (fun i₁ hi₁ i₂ hi₂ h ↦ e.injective
       (hsig ((Finset.mem_filter.mp hi₁).2.trans (Finset.mem_filter.mp hi₂).2.symm) h))
     fun m hm ↦ ⟨e.symm ⟨k, ⟨m, Finset.mem_range.mp hm⟩⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _,
         congrArg Sigma.fst (e.apply_symm_apply ⟨k, ⟨m, Finset.mem_range.mp hm⟩⟩)⟩,
-      congrArg (fun p : (k : κ) × Fin (π k) ↦ p.2.1)
+      congrArg (fun p : (k : κ) × Fin (π k) ↦ p.2.val)
         (e.apply_symm_apply ⟨k, ⟨m, Finset.mem_range.mp hm⟩⟩)⟩
 end Feasibility
 
@@ -356,8 +362,8 @@ private lemma isConservativeWeight_of_dropLast_nodup {V : Type*} [Quiver V] {K :
           ∃ (i j : ℕ) (_ : i < p.vertices.dropLast.length) (_ : j < p.vertices.dropLast.length),
             i < j ∧ p.vertices.dropLast[i] = p.vertices.dropLast[j] :=
         (Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hij_ne)).elim
-          (fun h ↦ ⟨i₀.1, j₀.1, i₀.2, j₀.2, h, hij_eq⟩)
-          (fun h ↦ ⟨j₀.1, i₀.1, j₀.2, i₀.2, h, hij_eq.symm⟩)
+          (fun h ↦ ⟨i₀.val, j₀.val, i₀.isLt, j₀.isLt, h, hij_eq⟩)
+          (fun h ↦ ⟨j₀.val, i₀.val, j₀.isLt, i₀.isLt, h, hij_eq.symm⟩)
       have hj_pv : j < p.vertices.length := by rw [Quiver.Path.vertices_length]; omega
       obtain ⟨w, pj, p₂, hp_split, hpj_len, hw⟩ :=
         p.exists_eq_comp_and_length_eq_of_lt_length j hj_pv
@@ -393,7 +399,7 @@ private instance instQuiverResidualNode {ι κ : Type*} (f : ι → κ) : Quiver
 private noncomputable def pathReassign {ι κ : Type*} [DecidableEq ι] (f : ι → κ) :
     ∀ {u v : ResidualNode f}, Quiver.Path u v → (ι → κ)
   | _, _, .nil => f
-  | _, v, .cons r e => Function.update (pathReassign f r) e.1 v.val
+  | _, v, .cons r e => Function.update (pathReassign f r) e.val v.val
 
 private lemma pathReassign_spec {ι κ K : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq κ]
     [AddCommGroup K] (c : ι → κ → K) (f : ι → κ) :
@@ -403,7 +409,7 @@ private lemma pathReassign_spec {ι κ K : Type*} [Fintype ι] [DecidableEq ι] 
         ((Finset.univ.filter fun j ↦ f j = k).card : ℤ) +
           (if v.val = k then 1 else 0) - (if u.val = k then 1 else 0)) ∧
       assignmentCost c (pathReassign f r) = assignmentCost c f +
-        r.addWeight (fun {a l : ResidualNode f} (e : a ⟶ l) ↦ c e.1 l.val - c e.1 (f e.1))
+        r.addWeight (fun {a l : ResidualNode f} (e : a ⟶ l) ↦ c e.val l.val - c e.val (f e.val))
   | _, _, .nil, _ => ⟨fun _ _ ↦ by simp [pathReassign], fun k ↦ by simp [pathReassign],
       by simp [pathReassign]⟩
   | _, v', @Quiver.Path.cons _ _ _ b _ r' e, hnd => by
@@ -416,16 +422,18 @@ private lemma pathReassign_spec {ι κ K : Type*} [Fintype ι] [DecidableEq ι] 
       rw [← r'.dropLast_append_end_eq] at hnd
       exact fun hb ↦ (List.nodup_append.mp hnd).2.2 b hb b (List.mem_singleton.mpr rfl) rfl
     obtain ⟨ih_id, ih_cnt, ih_cost⟩ := pathReassign_spec c f r' hnd_dl
-    have he_eq : pathReassign f r' e.1 = b.val := by
-      have hnode : (⟨f e.1⟩ : ResidualNode f) = b := by cases b; simp only [e.2]
-      rw [ih_id e.1 (by rw [hnode]; exact hb_not), e.2]
+    have he_eq : pathReassign f r' e.val = b.val := by
+      have hnode : (⟨f e.val⟩ : ResidualNode f) = b := by cases b; simp only [e.property]
+      rw [ih_id e.val (by rw [hnode]; exact hb_not), e.property]
     refine ⟨fun x hx ↦ ?_, fun k ↦ ?_, ?_⟩
     · rw [hr'_verts, ← r'.dropLast_append_end_eq, List.mem_append, List.mem_singleton, not_or]
         at hx
-      rw [pathReassign, Function.update_of_ne (fun h ↦ hx.2 (by subst h; cases b; simp [e.2])),
+      rw [pathReassign, Function.update_of_ne (fun h ↦ hx.2
+          (by subst h; cases b; simp [e.property])),
         ih_id x hx.1]
-    · rw [pathReassign, card_filter_update _ e.1 v'.val k, he_eq, ih_cnt k]; abel
-    · rw [pathReassign, assignmentCost_update, Quiver.Path.addWeight_cons, ih_cost, he_eq, e.2]
+    · rw [pathReassign, card_filter_update _ e.val v'.val k, he_eq, ih_cnt k]; abel
+    · rw [pathReassign, assignmentCost_update, Quiver.Path.addWeight_cons, ih_cost, he_eq,
+        e.property]
       abel
 
 /-- **Reduced-cost potential characterization of optimal `π`-assignments**: over any linearly
@@ -440,7 +448,7 @@ theorem isOptimalAssignment_iff_exists_potentials {ι κ K : Type*} [Fintype ι]
   let _ : Finite (ResidualNode f) :=
     Finite.of_equiv κ ⟨ResidualNode.mk, ResidualNode.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
   let _ : ∀ u v : ResidualNode f, Finite (u ⟶ v) := fun _ _ ↦ Subtype.finite
-  let wt : ∀ {u v : ResidualNode f}, (u ⟶ v) → K := fun {_ v} e ↦ c e.1 v.val - c e.1 (f e.1)
+  let wt : ∀ {u v : ResidualNode f}, (u ⟶ v) → K := fun {_ v} e ↦ c e.val v.val - c e.val (f e.val)
   have hcons : Quiver.IsConservativeWeight wt := by
     apply isConservativeWeight_of_dropLast_nodup; intro s q hnd
     obtain ⟨_, hcnt, hcost⟩ := pathReassign_spec c f q hnd

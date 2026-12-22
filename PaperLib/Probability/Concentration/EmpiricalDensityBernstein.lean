@@ -1,18 +1,20 @@
 module
 
+public import PaperLib.Statistics.Asymptotic.StochasticOrder
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Independence.Basic
 
 import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Probability.Moments.Basic
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
 
 /-!
 # Stochastic Big-O, Empirical Density Bernstein Concentration, and Orthonormal Parseval
 
 Reusable Layer 3 probabilistic and Hilbert-space concentration infrastructure:
-1. Uniform stochastic boundedness (`ProbabilityTheory.IsBigOInProbability`), algebraic closure,
-   and Markov / `L²`-moment and high-probability tail bridges.
+1. Uniform stochastic boundedness (`ProbabilityTheory.IsBigOInProbability`, abbreviated from
+   `ProbabilityTheory.IsBigOInProbabilityAt ⊤`), algebraic closure, and Markov / `L²`-moment
+   and high-probability tail bridges.
 2. Empirical averages (`ProbabilityTheory.empiricalMean`) against an i.i.d. density sample, exact
    expectation and variance identities, density/uniform variance bounds, sharp and simplified
    two-sided empirical density Bernstein inequalities, quantile inversions, and finite union bounds.
@@ -35,11 +37,16 @@ Reusable Layer 3 probabilistic and Hilbert-space concentration infrastructure:
   `inner_eq_sum_of_orthonormal_mem_span_right`, `norm_sq_eq_sum_inner_sq_of_orthonormal_mem_span`,
   `integral_mul_eq_sum_integral_mul_of_orthonormal`, `integral_mul_eq_sum_integral_mul_of_memLp`.
 * `ProbabilityTheory.exists_nontrivial_isBigOInProbability_rademacher`,
-  `exists_nontrivial_not_isBigOInProbability`,
-  `exists_nontrivial_empiricalDensityBernstein_witness`.
+  `exists_nontrivial_not_isBigOInProbability`.
+
+## References
+
+* Jiming Jiang, Johann A. Gagnon-Bartsch, Terence P. Speed, *Building A Theoretical Foundation
+  for Combining Negative Controls and Replicates*, arXiv:2310.01918 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Filter
 open scoped ENNReal NNReal RealInnerProductSpace
@@ -52,51 +59,47 @@ section BigOInProbability
 
 variable {ι : Type*} {Ω : ι → Type*} [∀ k, MeasurableSpace (Ω k)]
 
-/-- Uniform stochastic boundedness `X = O_P(r)` across an arbitrary parameter family `ι`. -/
-def IsBigOInProbability (μ : ∀ k, Measure (Ω k)) (X : ∀ k, Ω k → ℝ) (r : ι → ℝ) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ k, (μ k).real {ω | M * |r k| < |X k ω|} ≤ ε
+/-- Uniform stochastic boundedness `X = O_P(r)` across an arbitrary parameter family `ι`,
+defined as filter-indexed stochastic boundedness `IsBigOInProbabilityAt` along `⊤`. -/
+abbrev IsBigOInProbability (μ : ∀ k, Measure (Ω k)) (X : ∀ k, Ω k → ℝ)
+    (r : ι → ℝ) : Prop :=
+  IsBigOInProbabilityAt ⊤ μ X r
 
 /-- Definitional unfolding of `IsBigOInProbability`. -/
 theorem isBigOInProbability_def (μ : ∀ k, Measure (Ω k)) (X : ∀ k, Ω k → ℝ) (r : ι → ℝ) :
     IsBigOInProbability μ X r ↔
-      ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ k, (μ k).real {ω | M * |r k| < |X k ω|} ≤ ε := Iff.rfl
+      ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧
+        ∀ k, (μ k).real {ω | M * |r k| < |X k ω|} ≤ ε := by
+  simp only [IsBigOInProbability, isBigOInProbabilityAt_iff, eventually_top]
 
 /-- `IsBigOInProbability` depends only on the absolute values `|X k|` and `|r k|`. -/
-@[simp]
 theorem isBigOInProbability_iff_abs (μ : ∀ k, Measure (Ω k)) (X : ∀ k, Ω k → ℝ) (r : ι → ℝ) :
-    IsBigOInProbability μ (fun k ω ↦ |X k ω|) (fun k ↦ |r k|) ↔ IsBigOInProbability μ X r := by
-  simp [IsBigOInProbability]
+    IsBigOInProbability μ (fun k ω ↦ |X k ω|) (fun k ↦ |r k|) ↔
+      IsBigOInProbability μ X r :=
+  isBigOInProbabilityAt_iff_abs ⊤ μ X r
 
 variable {μ : ∀ k, Measure (Ω k)} {X Y : ∀ k, Ω k → ℝ} {r s : ι → ℝ}
 
 /-- High-probability bridge: uniform weak-inequality tail bounds imply `IsBigOInProbability`. -/
 theorem isBigOInProbability_of_tail_le [∀ k, IsFiniteMeasure (μ k)]
     (h : ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ k, (μ k).real {ω | M * |r k| ≤ |X k ω|} ≤ ε) :
-    IsBigOInProbability μ X r := fun ε hε ↦ by
-  obtain ⟨M, hM, htail⟩ := h ε hε
-  exact ⟨M, hM, fun k ↦
-    (measureReal_mono fun _ hω ↦ le_of_lt (show M * |r k| < |X k _| from hω)).trans (htail k)⟩
+    IsBigOInProbability μ X r :=
+  isBigOInProbabilityAt_of_tail_le fun ε hε ↦ by
+    obtain ⟨M, hM, htail⟩ := h ε hε
+    exact ⟨M, hM, eventually_top.mpr htail⟩
 
 /-- For nowhere-vanishing rates under finite measures, `IsBigOInProbability` is equivalent to
 uniformly bounded weak-inequality tails `{ω | M * |r k| ≤ |X k ω|}`. -/
 theorem isBigOInProbability_iff_le [∀ k, IsFiniteMeasure (μ k)] (hr : ∀ k, r k ≠ 0) :
     IsBigOInProbability μ X r ↔
       ∀ ε : ℝ, 0 < ε → ∃ M : ℝ, 0 < M ∧ ∀ k, (μ k).real {ω | M * |r k| ≤ |X k ω|} ≤ ε := by
-  refine ⟨fun h ε hε ↦ ?_, isBigOInProbability_of_tail_le⟩
-  obtain ⟨M, hM, htail⟩ := h ε hε
-  refine ⟨2 * M, by positivity, fun k ↦ (measureReal_mono fun ω hω ↦ ?_).trans (htail k)⟩
-  have := abs_pos.mpr (hr k)
-  change M * |r k| < |X k ω|; nlinarith [show 2 * M * |r k| ≤ |X k ω| from hω]
+  simpa only [eventually_top] using
+    (isBigOInProbabilityAt_iff_le (l := ⊤) (μ := μ) (X := X) (eventually_top.mpr hr))
 
 /-- Almost-sure deterministic domination `|X k ω| ≤ C * |r k|` implies `IsBigOInProbability`. -/
 theorem isBigOInProbability_of_ae_le_const {C : ℝ}
-    (h : ∀ k, ∀ᵐ ω ∂(μ k), |X k ω| ≤ C * |r k|) : IsBigOInProbability μ X r := fun ε hε ↦ by
-  refine ⟨max C 0 + 1, by positivity, fun k ↦ ?_⟩
-  have hnull : (μ k) {ω | (max C 0 + 1) * |r k| < |X k ω|} = 0 :=
-    measure_mono_null (fun ω hω ↦ not_le_of_gt <| lt_of_le_of_lt
-      (mul_le_mul_of_nonneg_right ((le_max_left C 0).trans (by linarith)) (abs_nonneg _))
-      (show (max C 0 + 1) * |r k| < |X k ω| from hω)) (ae_iff.mp (h k))
-  simp [Measure.real, hnull, hε.le]
+    (h : ∀ k, ∀ᵐ ω ∂(μ k), |X k ω| ≤ C * |r k|) : IsBigOInProbability μ X r :=
+  isBigOInProbabilityAt_of_eventually_le (eventually_top.mpr h)
 
 /-- Pointwise deterministic domination `|X k ω| ≤ C * |r k|` implies `IsBigOInProbability`. -/
 theorem isBigOInProbability_of_le_const {C : ℝ} (h : ∀ k ω, |X k ω| ≤ C * |r k|) :
@@ -106,106 +109,43 @@ theorem isBigOInProbability_of_le_const {C : ℝ} (h : ∀ k ω, |X k ω| ≤ C 
 /-- Rate monotonicity: if `X = O_P(r)` and `|r k| ≤ C * |s k|`, then `X = O_P(s)`. -/
 theorem IsBigOInProbability.mono [∀ k, IsFiniteMeasure (μ k)] {C : ℝ}
     (hX : IsBigOInProbability μ X r) (hrs : ∀ k, |r k| ≤ C * |s k|) :
-    IsBigOInProbability μ X s := fun ε hε ↦ by
-  obtain ⟨M, hM, htail⟩ := hX ε hε
-  refine ⟨M * max C 1, mul_pos hM (lt_of_lt_of_le zero_lt_one (le_max_right C 1)), fun k ↦ ?_⟩
-  refine (measureReal_mono fun ω hω ↦ lt_of_le_of_lt ?_
-    (show M * max C 1 * |s k| < |X k ω| from hω)).trans (htail k)
-  calc M * |r k| ≤ M * (C * |s k|) := by gcongr; exact hrs k
-    _ ≤ M * (max C 1 * |s k|) := by gcongr; exact le_max_left C 1
-    _ = M * max C 1 * |s k| := by ring
+    IsBigOInProbability μ X s :=
+  IsBigOInProbabilityAt.mono hX (eventually_top.mpr hrs)
 
 /-- Negation stability of `IsBigOInProbability`. -/
 theorem IsBigOInProbability.neg (hX : IsBigOInProbability μ X r) :
-    IsBigOInProbability μ (fun k ω ↦ -X k ω) r := by simpa [IsBigOInProbability] using hX
+    IsBigOInProbability μ (fun k ω ↦ -X k ω) r :=
+  IsBigOInProbabilityAt.neg hX
 
 /-- Additive closure of `IsBigOInProbability` for a common rate `r`. -/
 theorem IsBigOInProbability.add [∀ k, IsFiniteMeasure (μ k)]
     (hX : IsBigOInProbability μ X r) (hY : IsBigOInProbability μ Y r) :
-    IsBigOInProbability μ (fun k ω ↦ X k ω + Y k ω) r := fun ε hε ↦ by
-  obtain ⟨M₁, hM₁, htail₁⟩ := hX (ε / 2) (half_pos hε)
-  obtain ⟨M₂, hM₂, htail₂⟩ := hY (ε / 2) (half_pos hε)
-  refine ⟨M₁ + M₂, add_pos hM₁ hM₂, fun k ↦ ?_⟩
-  have hsub : {ω | (M₁ + M₂) * |r k| < |X k ω + Y k ω|} ⊆
-      {ω | M₁ * |r k| < |X k ω|} ∪ {ω | M₂ * |r k| < |Y k ω|} := fun ω hω ↦ by
-    by_contra hmem; simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at hmem
-    linarith [abs_add_le (X k ω) (Y k ω), show (M₁ + M₂) * |r k| < |X k ω + Y k ω| from hω]
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
-    ((add_le_add (htail₁ k) (htail₂ k)).trans_eq (add_halves ε)))
+    IsBigOInProbability μ (fun k ω ↦ X k ω + Y k ω) r :=
+  IsBigOInProbabilityAt.add hX hY
 
 /-- Difference closure of `IsBigOInProbability` for a common rate `r`. -/
 theorem IsBigOInProbability.sub [∀ k, IsFiniteMeasure (μ k)]
     (hX : IsBigOInProbability μ X r) (hY : IsBigOInProbability μ Y r) :
-    IsBigOInProbability μ (fun k ω ↦ X k ω - Y k ω) r := by
-  simpa [sub_eq_add_neg] using hX.add hY.neg
+    IsBigOInProbability μ (fun k ω ↦ X k ω - Y k ω) r :=
+  IsBigOInProbabilityAt.sub hX hY
 
 /-- Scalar-multiplication closure of `IsBigOInProbability`. -/
 theorem IsBigOInProbability.smul (c : ℝ) (hX : IsBigOInProbability μ X r) :
-    IsBigOInProbability μ (fun k ω ↦ c * X k ω) r := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · exact isBigOInProbability_of_le_const (C := 0) fun _ _ ↦ by simp
-  · intro ε hε
-    obtain ⟨M, hM, htail⟩ := hX ε hε
-    have hc_pos : 0 < |c| := abs_pos.mpr hc
-    refine ⟨|c| * M, mul_pos hc_pos hM, fun k ↦ ?_⟩
-    rw [show {ω | |c| * M * |r k| < |c * X k ω|} = {ω | M * |r k| < |X k ω|} by
-      ext ω; simp only [mem_ofPred_eq, abs_mul, mul_assoc]; exact mul_lt_mul_iff_right₀ hc_pos]
-    exact htail k
+    IsBigOInProbability μ (fun k ω ↦ c * X k ω) r :=
+  IsBigOInProbabilityAt.const_mul c hX
 
 /-- Product closure of `IsBigOInProbability`: `O_P(r) * O_P(s) = O_P(r * s)`. -/
 theorem IsBigOInProbability.mul [∀ k, IsFiniteMeasure (μ k)]
     (hX : IsBigOInProbability μ X r) (hY : IsBigOInProbability μ Y s) :
-    IsBigOInProbability μ (fun k ω ↦ X k ω * Y k ω) (fun k ↦ r k * s k) := fun ε hε ↦ by
-  obtain ⟨M₁, hM₁, htail₁⟩ := hX (ε / 2) (half_pos hε)
-  obtain ⟨M₂, hM₂, htail₂⟩ := hY (ε / 2) (half_pos hε)
-  refine ⟨M₁ * M₂, mul_pos hM₁ hM₂, fun k ↦ ?_⟩
-  have hsub : {ω | M₁ * M₂ * |r k * s k| < |X k ω * Y k ω|} ⊆
-      {ω | M₁ * |r k| < |X k ω|} ∪ {ω | M₂ * |s k| < |Y k ω|} := fun ω hω ↦ by
-    by_contra hmem; simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at hmem
-    have hprod := mul_le_mul hmem.1 hmem.2 (abs_nonneg _) (mul_nonneg hM₁.le (abs_nonneg _))
-    have hlt : (M₁ * |r k|) * (M₂ * |s k|) < |X k ω| * |Y k ω| := by
-      simpa only [abs_mul, mul_assoc, mul_left_comm] using
-        (show M₁ * M₂ * |r k * s k| < |X k ω * Y k ω| from hω)
-    linarith
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
-    ((add_le_add (htail₁ k) (htail₂ k)).trans_eq (add_halves ε)))
+    IsBigOInProbability μ (fun k ω ↦ X k ω * Y k ω) (fun k ↦ r k * s k) :=
+  IsBigOInProbabilityAt.mul hX hY
 
 /-- Markov / `L²`-moment bridge: `∫ (X k)^2 d(μ k) ≤ C * (r k)^2` uniformly implies `O_P(r)`. -/
 theorem isBigOInProbability_of_second_moment_le {C : ℝ}
     (h_int : ∀ k, Integrable (fun ω ↦ (X k ω) ^ 2) (μ k))
     (h_bound : ∀ k, ∫ ω, (X k ω) ^ 2 ∂(μ k) ≤ C * (r k) ^ 2) :
-    IsBigOInProbability μ X r := fun ε hε ↦ by
-  let C₀ : ℝ := max C 0; let M : ℝ := Real.sqrt (C₀ / ε) + 1
-  refine ⟨M, by positivity, fun k ↦ ?_⟩
-  rcases eq_or_ne (r k) 0 with hr0 | hr_ne
-  · have hae := (integral_eq_zero_iff_of_nonneg_ae (Eventually.of_forall fun _ ↦ sq_nonneg _)
-      (h_int k)).mp (le_antisymm (by simpa [hr0] using h_bound k)
-        (integral_nonneg fun _ ↦ sq_nonneg _))
-    have hnull : (μ k) {ω | M * |r k| < |X k ω|} = 0 :=
-      measure_mono_null (fun ω hω ↦ pow_ne_zero 2 <| abs_pos.mp <| by
-        simpa [hr0] using (show M * |r k| < |X k ω| from hω)) (ae_iff.mp hae)
-    simp [Measure.real, hnull, hε.le]
-  · set c : ℝ := (M * |r k|) ^ 2; have hc : 0 < c := by positivity
-    have hfin : (μ k) {ω | c ≤ (X k ω) ^ 2} ≠ ∞ := fun htop ↦ by
-      have hmul := lt_of_le_of_lt (mul_le_mul_right (measure_mono
-        (show {ω | c ≤ (X k ω) ^ 2} ⊆ {ω | ENNReal.ofReal c ≤ ENNReal.ofReal ((X k ω) ^ 2)} from
-          fun _ hω ↦ ENNReal.ofReal_le_ofReal hω)) _) ((mul_meas_ge_le_lintegral₀
-        (h_int k).aemeasurable.ennreal_ofReal (ENNReal.ofReal c)).trans_lt (by
-          simpa only [HasFiniteIntegral, Real.eNorm_eq_ofReal (sq_nonneg _)] using (h_int k).2))
-      rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hc).ne'] at hmul; exact lt_irrefl _ hmul
-    have hsub : {ω | M * |r k| < |X k ω|} ⊆ {ω | c ≤ (X k ω) ^ 2} := fun ω hω ↦ by
-      simpa [c, sq_abs] using pow_le_pow_left₀ (by positivity)
-        (le_of_lt (show M * |r k| < |X k ω| from hω)) 2
-    have h1 : c * (μ k).real {ω | M * |r k| < |X k ω|} ≤ C₀ * (r k) ^ 2 :=
-      (mul_le_mul_of_nonneg_left (measureReal_mono hsub hfin) hc.le).trans
-        ((mul_meas_ge_le_integral_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
-          (h_int k) c).trans ((h_bound k).trans (by gcongr; exact le_max_left C 0)))
-    have hM2 : C₀ ≤ M ^ 2 * ε := (div_le_iff₀ hε).mp <|
-      (Real.sq_sqrt (div_nonneg (le_max_right C 0) hε.le)).symm.le.trans
-        (pow_le_pow_left₀ (Real.sqrt_nonneg _) (le_add_of_nonneg_right zero_le_one) 2)
-    have hC₀_le : C₀ * (r k) ^ 2 ≤ ε * c :=
-      (mul_le_mul_of_nonneg_right hM2 (sq_nonneg _)).trans_eq (by simp [c, mul_pow, sq_abs]; ring)
-    exact le_of_mul_le_mul_left (by linarith) hc
+    IsBigOInProbability μ X r :=
+  isBigOInProbabilityAt_of_second_moment_le (eventually_top.mpr h_int) (eventually_top.mpr h_bound)
 
 end BigOInProbability
 
@@ -216,7 +156,8 @@ section EmpiricalMeanAPI
 variable {N : ℕ} {Ω α : Type*} (X : Fin N → Ω → α)
 
 /-- The empirical average `N⁻¹ * ∑ i : Fin N, φ (X i ω)` over an `N`-sample `X`. -/
-noncomputable def empiricalMean (φ : α → ℝ) (ω : Ω) : ℝ := (N : ℝ)⁻¹ * ∑ i : Fin N, φ (X i ω)
+@[expose] noncomputable def empiricalMean (φ : α → ℝ) (ω : Ω) : ℝ :=
+  (N : ℝ)⁻¹ * ∑ i : Fin N, φ (X i ω)
 
 /-- Definitional unfolding of `empiricalMean`. -/
 theorem empiricalMean_def (φ : α → ℝ) (ω : Ω) :
@@ -477,9 +418,11 @@ theorem measureReal_abs_empiricalMean_sub_ge_le {X : Fin N → Ω → α} {p φ 
   · have hv_zero : v = 0 := by
       have : 0 ≤ 2 * M_φ * ((N : ℝ) * t) / 3 := by positivity
       dsimp only [D₁] at hD₁_zero; linarith
-    have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero (s := Finset.univ)
-      (fun i _ ↦ MemLp.of_bound (hY_meas i).aestronglyMeasurable (2 * M_φ)
-        (by simpa using hY_bound i)) hv_zero
+    have hzero : ∀ᵐ ω ∂μ, ∑ i : Fin N, Y i ω = 0 :=
+      ((TauCeti.sum_integral_sq_eq_zero_iff (s := Finset.univ) fun i _ ↦
+        (MemLp.of_bound (hY_meas i).aestronglyMeasurable (2 * M_φ)
+          (by simpa using hY_bound i)).integrable_sq).mp hv_zero).mono
+        fun _ hω ↦ Finset.sum_eq_zero hω
     rw [(measureReal_eq_zero_iff).mpr <| measure_mono_null
       (show {ω | (N : ℝ) * t ≤ |∑ i : Fin N, Y i ω|} ⊆ {ω | ¬∑ i : Fin N, Y i ω = 0} from
         fun ω hω h0 ↦ by rw [mem_ofPred_eq, h0, abs_zero] at hω; linarith [mul_pos hNpos ht_pos])
@@ -753,12 +696,12 @@ theorem exists_nontrivial_not_isBigOInProbability :
       simpa [abs_mul, hx, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) k)] using hk
   have huniv : (μ k) {x | M * |(1 : ℝ)| < |X k x|} = (μ k) Set.univ :=
     measure_congr (ae_eq_univ.mpr h_ae_mem)
-  have hle : (μ k).real {x | M * |(1 : ℝ)| < |X k x|} ≤ 1 / 2 := htail k
+  have hle : (μ k).real {x | M * |(1 : ℝ)| < |X k x|} ≤ 1 / 2 := eventually_top.mp htail k
   rw [measureReal_def, huniv, measure_univ, ENNReal.toReal_one] at hle
   norm_num at hle
 
 /-- Positive `[Nontrivial]` finite-`N` Rademacher empirical density Bernstein witness. -/
-theorem exists_nontrivial_empiricalDensityBernstein_witness {N : ℕ} (hN : 1 ≤ N) :
+private theorem exists_nontrivial_empiricalDensityBernstein_witness {N : ℕ} (hN : 1 ≤ N) :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (μ : Measure Ω) (ν : Measure ℝ)
       (X : Fin N → Ω → ℝ) (p φ : ℝ → ℝ),
       Nontrivial Ω ∧ IsProbabilityMeasure μ ∧ iIndepFun X μ ∧ (∀ i, AEMeasurable (X i) μ) ∧

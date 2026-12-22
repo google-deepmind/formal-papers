@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Method-of-Steps Fundamental Matrix Solutions and Variation of Constants
@@ -39,6 +39,11 @@ $\tau \ge 0$ (including the zero-delay ODE limit $\tau = 0$).
 * Variation-of-constants formulas: `ODE.variationOfConstants_of_integral`,
   `ODE.variationOfConstants`, `ODE.variationOfConstants_matrix`.
 * Explicit method-of-steps witness: `ODE.fundamentalMatrix_neg_one_witness`.
+
+## References
+
+* Ruqaya Hussein, Sergey Kryzhevich, Khosro Tajbakhsh, *Residual fertility and delay in sterile
+  insect population dynamics*, arXiv:2509.17519 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -882,9 +887,12 @@ theorem norm_fundamentalOp_le_exp (A₀ A₁ : B) {τ t : ℝ} (hτ : 0 ≤ τ) 
     have hnorm_add : ‖X r‖ ≤ ‖(1 : B)‖ + ‖∫ s in (0 : ℝ)..r, (A₀ * X s + A₁ * X (s - τ))‖ := by
       change ‖fundamentalOp A₀ A₁ τ r‖ ≤ _; rw [hXr]; exact norm_add_le (1 : B) _
     nlinarith [norm_nonneg A₁]
+  have hX_cont : ContinuousOn (fun s ↦ ‖X s‖) (Icc 0 t) :=
+    (continuousOn_fundamentalOp A₀ A₁ τ).norm.mono Icc_subset_Ici_self
   simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
-    ((continuousOn_fundamentalOp A₀ A₁ τ).norm.mono Icc_subset_Ici_self)
-    (add_nonneg (norm_nonneg _) (norm_nonneg _)) hgron t ⟨ht, le_rfl⟩
+    hX_cont.integrableOn_Icc (add_nonneg (norm_nonneg _) (norm_nonneg _))
+    ((ae_restrict_mem measurableSet_Icc).mono fun r hr ↦ hgron r hr)
+    ⟨ht, le_rfl⟩ (hgron t ⟨ht, le_rfl⟩)
 
 end FundamentalOpAnalysis
 
@@ -966,11 +974,11 @@ theorem variationOfConstants_of_integral (A₀ A₁ : E →L[ℝ] E) {τ T : ℝ
   let xExt : ℝ → E := fun s ↦ x (projIcc (-τ) T (by linarith) s)
   let fExt : ℝ → E := fun s ↦ f (projIcc 0 T hT s)
   have hxExt_cont : Continuous xExt :=
-    hx_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun s ↦ (projIcc (-τ) T (by linarith) s).2
+    hx_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun s ↦ (projIcc (-τ) T (by linarith) s).property
   have hfExt_cont : Continuous fExt :=
-    hf_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun s ↦ (projIcc 0 T hT s).2
+    hf_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun s ↦ (projIcc 0 T hT s).property
   have hxExt_eq : ∀ s ∈ Icc (-τ) T, xExt s = x s := fun s hs ↦ by
     dsimp [xExt]; rw [projIcc_of_mem (by linarith) hs]
   have hfExt_eq : ∀ s ∈ Icc 0 T, fExt s = f s := fun s hs ↦ by

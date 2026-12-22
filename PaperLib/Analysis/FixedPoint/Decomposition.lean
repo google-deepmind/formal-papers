@@ -677,7 +677,7 @@ private lemma depthOne_window_eval {α : Type*} (u : ℕ → α) {k : ℕ} (hm :
     andersonWindow u 1 k (finCongr hm 0) = u k ∧
       andersonWindow u 1 k (finCongr hm 1) = u (k - 1) := by
   refine ⟨by simp [andersonWindow_apply], ?_⟩
-  have hval : (finCongr hm 1 : Fin (min k 1 + 1)).1 = 1 := rfl
+  have hval : (finCongr hm 1 : Fin (min k 1 + 1)).val = 1 := rfl
   rw [andersonWindow_apply, hval]
 
 private lemma depthOne_window_step_eq (G : H → H) (u : ℕ → H) {k : ℕ} (hm : 2 = min k 1 + 1)

@@ -72,6 +72,11 @@ following the Fréchet–Urysohn compact-exhaustion metric architecture of
   `Complex.LocalizedHardySpace.arcSup_bddAbove_of_continuousOn`,
   `Complex.LocalizedHardySpace.arcSup_add_le_of_le`,
   `Complex.LocalizedHardySpace.compactExhaustionDist_sub_zero_eq`
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -574,18 +579,18 @@ section FMetric
 - for `1 ≤ p < ⊤`: `⨆ r : Set.Ico (0 : ℝ) 1, (arcMean p.toReal A B f r.1) ^ (1 / p.toReal)`,
 - for `0 < p < 1`: `⨆ r : Set.Ico (0 : ℝ) 1, arcMean p.toReal A B f r.1`. -/
 noncomputable def arcSemiDist (p : ℝ≥0∞) (A B : ℝ) (f : ℂ → ℂ) : ℝ :=
-  if p = ⊤ then ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcSup A B f r.1
+  if p = ⊤ then ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcSup A B f r.val
   else if 1 ≤ p then
-    ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, (arcMean p.toReal A B f r.1) ^ (1 / p.toReal)
-  else ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcMean p.toReal A B f r.1
+    ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, (arcMean p.toReal A B f r.val) ^ (1 / p.toReal)
+  else ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcMean p.toReal A B f r.val
 
 /-- Definitional expansion of `LocalizedHardySpace.arcSemiDist`. -/
 theorem arcSemiDist_def (p : ℝ≥0∞) (A B : ℝ) (f : ℂ → ℂ) :
     arcSemiDist p A B f =
-      if p = ⊤ then ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcSup A B f r.1
+      if p = ⊤ then ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcSup A B f r.val
       else if 1 ≤ p then
-        ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, (arcMean p.toReal A B f r.1) ^ (1 / p.toReal)
-      else ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcMean p.toReal A B f r.1 :=
+        ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, (arcMean p.toReal A B f r.val) ^ (1 / p.toReal)
+      else ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, arcMean p.toReal A B f r.val :=
   rfl
 
 /-- Compact-exhaustion supremum metric on `ℂ → ℂ` built from
@@ -736,20 +741,20 @@ private lemma arcSemiDist_nonneg {f : ℂ → ℂ} (hf : ContinuousOn f (Metric.
   · subst hp
     rcases (satisfiesBound_top_iff A B f).mp hb with ⟨M, hM⟩
     have hbdd : BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-        arcSup A B f r.1) := ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.1 r.2⟩
-    exact (arcSup_nonneg hAB_lt.le hf r₀.2).trans (le_ciSup hbdd r₀)
+        arcSup A B f r.val) := ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.val r.property⟩
+    exact (arcSup_nonneg hAB_lt.le hf r₀.property).trans (le_ciSup hbdd r₀)
   · rcases (satisfiesBound_of_ne_top_iff hp A B f).mp hb with ⟨M, hM⟩
     have hbdd : BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-        (arcMean p.toReal A B f r.1) ^ (1 / p.toReal)) := by
+        (arcMean p.toReal A B f r.val) ^ (1 / p.toReal)) := by
       refine ⟨(max M 0) ^ (1 / p.toReal), ?_⟩
       rintro _ ⟨r, rfl⟩
-      exact Real.rpow_le_rpow (arcMean_nonneg hAB_lt.le f r.1)
-        ((hM r.1 r.2).trans (le_max_left M 0)) (by positivity)
-    exact (Real.rpow_nonneg (arcMean_nonneg hAB_lt.le f r₀.1) _).trans (le_ciSup hbdd r₀)
+      exact Real.rpow_le_rpow (arcMean_nonneg hAB_lt.le f r.val)
+        ((hM r.val r.property).trans (le_max_left M 0)) (by positivity)
+    exact (Real.rpow_nonneg (arcMean_nonneg hAB_lt.le f r₀.val) _).trans (le_ciSup hbdd r₀)
   · rcases (satisfiesBound_of_ne_top_iff hp A B f).mp hb with ⟨M, hM⟩
     have hbdd : BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-        arcMean p.toReal A B f r.1) := ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.1 r.2⟩
-    exact (arcMean_nonneg hAB_lt.le f r₀.1).trans (le_ciSup hbdd r₀)
+        arcMean p.toReal A B f r.val) := ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.val r.property⟩
+    exact (arcMean_nonneg hAB_lt.le f r₀.val).trans (le_ciSup hbdd r₀)
 
 private lemma arcSemiDist_zero : arcSemiDist p A B (0 : ℂ → ℂ) = 0 := by
   have _ : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := nonempty_radii
@@ -770,28 +775,28 @@ private lemma arcSemiDist_neg (f : ℂ → ℂ) :
 omit [Fact (0 < p)] in
 private lemma bddAbove_arcSemiDist_terms {q : ℝ≥0∞} {f : ℂ → ℂ} (hb : SatisfiesBound q A B f) :
     (q = ⊤ → BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-      arcSup A B f r.1)) ∧
+      arcSup A B f r.val)) ∧
     (q ≠ ⊤ → 1 ≤ q → BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-      (arcMean q.toReal A B f r.1) ^ (1 / q.toReal))) ∧
+      (arcMean q.toReal A B f r.val) ^ (1 / q.toReal))) ∧
     (q ≠ ⊤ → ¬ 1 ≤ q → BddAbove (Set.range fun r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} ↦
-      arcMean q.toReal A B f r.1)) := by
+      arcMean q.toReal A B f r.val)) := by
   refine ⟨fun hq ↦ ?_, fun hq _ ↦ ?_, fun hq _ ↦ ?_⟩
   · subst hq; rcases (satisfiesBound_top_iff A B f).mp hb with ⟨M, hM⟩
-    exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.1 r.2⟩
+    exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.val r.property⟩
   · rcases (satisfiesBound_of_ne_top_iff hq A B f).mp hb with ⟨M, hM⟩
     refine ⟨(max M 0) ^ (1 / q.toReal), ?_⟩
     rintro _ ⟨r, rfl⟩
-    exact Real.rpow_le_rpow (arcMean_nonneg hAB_lt.le f r.1)
-      ((hM r.1 r.2).trans (le_max_left M 0)) (by positivity)
+    exact Real.rpow_le_rpow (arcMean_nonneg hAB_lt.le f r.val)
+      ((hM r.val r.property).trans (le_max_left M 0)) (by positivity)
   · rcases (satisfiesBound_of_ne_top_iff hq A B f).mp hb with ⟨M, hM⟩
-    exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.1 r.2⟩
+    exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.val r.property⟩
 
 omit [Fact (0 < p)] [Fact (A < B)] in
 private lemma arcSup_le_arcSemiDist {f : ℂ → ℂ} (hb : SatisfiesBound ⊤ A B f)
     {r : ℝ} (hr : r ∈ Set.Ico (0 : ℝ) 1) : arcSup A B f r ≤ arcSemiDist ⊤ A B f := by
   rcases (satisfiesBound_top_iff A B f).mp hb with ⟨M, hM⟩
   have hbdd : BddAbove (Set.range fun t : {t : ℝ // t ∈ Set.Ico (0 : ℝ) 1} ↦
-      arcSup A B f t.1) := ⟨M, by rintro _ ⟨t, rfl⟩; exact hM t.1 t.2⟩
+      arcSup A B f t.val) := ⟨M, by rintro _ ⟨t, rfl⟩; exact hM t.val t.property⟩
   simpa only [arcSemiDist_def, ite_eq_left] using le_ciSup hbdd ⟨r, hr⟩
 
 omit [Fact (0 < p)] in
@@ -815,24 +820,25 @@ private lemma arcSemiDist_add_le (f g : LocalizedHardySpace p A B) :
   have _ : Nonempty {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} := nonempty_radii
   by_cases hp : p = ⊤
   · subst hp; rw [arcSemiDist_def, ite_eq_left rfl]
-    refine ciSup_le fun r ↦ (arcSup_add_le hAB_lt.le f.continuousOn g.continuousOn r.2).trans
-      (add_le_add (arcSup_le_arcSemiDist f.hardyBound r.2)
-        (arcSup_le_arcSemiDist g.hardyBound r.2))
+    refine ciSup_le fun r ↦ (arcSup_add_le hAB_lt.le f.continuousOn g.continuousOn r.property).trans
+      (add_le_add (arcSup_le_arcSemiDist f.hardyBound r.property)
+        (arcSup_le_arcSemiDist g.hardyBound r.property))
   · by_cases hp1 : 1 ≤ p
     · rw [arcSemiDist_def, ite_eq_right hp, ite_eq_left hp1]
       refine ciSup_le fun r ↦
         (arcMean_add_rpow_le (by simpa using ENNReal.toReal_mono hp hp1) hAB_lt
-          f.continuousOn g.continuousOn r.2).trans
-          (add_le_add (arcMean_rpow_le_arcSemiDist hp hp1 f.hardyBound r.2)
-            (arcMean_rpow_le_arcSemiDist hp hp1 g.hardyBound r.2))
+          f.continuousOn g.continuousOn r.property).trans
+          (add_le_add (arcMean_rpow_le_arcSemiDist hp hp1 f.hardyBound r.property)
+            (arcMean_rpow_le_arcSemiDist hp hp1 g.hardyBound r.property))
     · rw [arcSemiDist_def, ite_eq_right hp, ite_eq_right hp1]
       have hpR_pos : 0 < p.toReal := ENNReal.toReal_pos hp_pos.ne' hp
       have hpR_le : p.toReal ≤ 1 := by
         simpa using (ENNReal.toReal_strict_mono ENNReal.one_ne_top (lt_of_not_ge hp1)).le
       refine ciSup_le fun r ↦
-        (arcMean_add_le_of_le_one hpR_pos hpR_le hAB_lt.le f.continuousOn g.continuousOn r.2).trans
-          (add_le_add (arcMean_le_arcSemiDist hp hp1 f.hardyBound r.2)
-            (arcMean_le_arcSemiDist hp hp1 g.hardyBound r.2))
+        (arcMean_add_le_of_le_one hpR_pos hpR_le hAB_lt.le f.continuousOn g.continuousOn
+            r.property).trans
+          (add_le_add (arcMean_le_arcSemiDist hp hp1 f.hardyBound r.property)
+            (arcMean_le_arcSemiDist hp hp1 g.hardyBound r.property))
 
 omit [Fact (0 < p)] [Fact (A < B)] in
 private lemma compactExhaustionDist_self (f : LocalizedHardySpace p A B) :
@@ -963,21 +969,21 @@ lemma arcSemiDist_smul_eq (c : ℂ) (f : LocalizedHardySpace p A B) :
   split_ifs with hp hp1
   · subst hp
     have hsm : ∀ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1},
-        arcSup A B (c • f) r.1 = ‖c‖ * arcSup A B f r.1 := fun r ↦
-      arcSup_smul hAB_lt.le c f.continuousOn r.2
+        arcSup A B (c • f) r.val = ‖c‖ * arcSup A B f r.val := fun r ↦
+      arcSup_smul hAB_lt.le c f.continuousOn r.property
     simp_rw [hsm]; exact (Real.mul_iSup_of_nonneg (_root_.norm_nonneg c) _).symm
   · have hpR : 0 < p.toReal := ENNReal.toReal_pos hp_pos.ne' hp
     have hsm : ∀ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1},
-        (arcMean p.toReal A B (c • f) r.1) ^ (1 / p.toReal) =
-          ‖c‖ * (arcMean p.toReal A B f r.1) ^ (1 / p.toReal) := fun r ↦ by
-      change (arcMean p.toReal A B (fun z ↦ c * f z) r.1) ^ (1 / p.toReal) = _
+        (arcMean p.toReal A B (c • f) r.val) ^ (1 / p.toReal) =
+          ‖c‖ * (arcMean p.toReal A B f r.val) ^ (1 / p.toReal) := fun r ↦ by
+      change (arcMean p.toReal A B (fun z ↦ c * f z) r.val) ^ (1 / p.toReal) = _
       rw [arcMean_smul, Real.mul_rpow (Real.rpow_nonneg (_root_.norm_nonneg c) _)
-        (arcMean_nonneg hAB_lt.le f r.1), ← Real.rpow_mul (_root_.norm_nonneg c),
+        (arcMean_nonneg hAB_lt.le f r.val), ← Real.rpow_mul (_root_.norm_nonneg c),
         mul_one_div_cancel hpR.ne', Real.rpow_one]
     simp_rw [hsm]; exact (Real.mul_iSup_of_nonneg (_root_.norm_nonneg c) _).symm
   · have hsm : ∀ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1},
-        arcMean p.toReal A B (c • f) r.1 = ‖c‖ ^ p.toReal * arcMean p.toReal A B f r.1 :=
-      fun r ↦ arcMean_smul p.toReal A B c f r.1
+        arcMean p.toReal A B (c • f) r.val = ‖c‖ ^ p.toReal * arcMean p.toReal A B f r.val :=
+      fun r ↦ arcMean_smul p.toReal A B c f r.val
     simp_rw [hsm]
     exact (Real.mul_iSup_of_nonneg (Real.rpow_nonneg (_root_.norm_nonneg c) _) _).symm
 

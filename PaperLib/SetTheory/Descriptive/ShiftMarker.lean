@@ -36,6 +36,11 @@ Conley–Jackson–Marks–Seward–Tucker-Drob (`[ConJacMarSewTuc20, Lemma 8.3]
   `PiNat.isCountableBorel_shiftTailEquivSetoid`, `PiNat.hasBoundedDegree_shiftFunctionalGraph`,
   `PiNat.isCountableBorelExtendedMetric_pathEDist_shiftFunctionalGraph`.
 - `PiNat.firstHitIn`, `PiNat.exists_forward_marker_of_base`, `PiNat.exists_shift_forward_marker`.
+
+## References
+
+* Petr Naryshkin, Andrea Vaccaro, *Hyperfiniteness and Borel asymptotic dimension of boundary
+  actions of hyperbolic groups*, arXiv:2306.02056 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,7 +174,7 @@ lemma countable_shiftEventuallyPeriodicSet [Countable S] :
             have := Nat.mod_lt (n - a) (by omega : 0 < b - a); omega⟩) '' Set.univ := by
     rintro x ⟨a, b, hab, heq⟩
     refine Set.mem_iUnion.mpr ⟨a, Set.mem_iUnion.mpr ⟨b, Set.mem_iUnion.mpr ⟨hab, ?_⟩⟩⟩
-    refine ⟨fun i ↦ x i.1, Set.mem_univ _, funext fun n ↦ ?_⟩
+    refine ⟨fun i ↦ x i.val, Set.mem_univ _, funext fun n ↦ ?_⟩
     dsimp only
     split_ifs with hn
     · rfl
@@ -334,13 +339,13 @@ theorem isCountableBorel_shiftTailEquivSetoid [MeasurableSpace S] [StandardBorel
         (fun w : Fin b → S ↦ prependWord (List.ofFn w) (shift^[a] x)) '' Set.univ := by
     intro y ⟨a, b, heq⟩
     refine Set.mem_iUnion.mpr ⟨a, Set.mem_iUnion.mpr ⟨b, ?_⟩⟩
-    refine ⟨fun i ↦ y i.1, Set.mem_univ _, funext fun n ↦ ?_⟩
+    refine ⟨fun i ↦ y i.val, Set.mem_univ _, funext fun n ↦ ?_⟩
     dsimp only
     by_cases hn : n < b
-    · have hlen : n < (List.ofFn fun i : Fin b ↦ y i.1).length := by simpa
+    · have hlen : n < (List.ofFn fun i : Fin b ↦ y i.val).length := by simpa
       rw [prependWord_apply_of_lt hlen]
       simp
-    · have hge : (List.ofFn fun i : Fin b ↦ y i.1).length ≤ n := by
+    · have hge : (List.ofFn fun i : Fin b ↦ y i.val).length ≤ n := by
         simpa using Nat.le_of_not_lt hn
       rw [prependWord_apply_of_le hge, List.length_ofFn, shift_iterate_apply]
       have hk := congr_fun heq (n - b)
@@ -435,7 +440,7 @@ lemma measurable_firstHitIn [MeasurableSpace S] {M : Set (ℕ → S)}
     rcases eq_or_ne m 0 with rfl | hm0
     · have heq : firstHitIn M B ⁻¹' {0} =
           {x : ℕ → S | shift^[0] x ∈ M} ∪
-            ⋂ k : Fin (B + 1), {x : ℕ → S | shift^[k.1] x ∈ M}ᶜ := by
+            ⋂ k : Fin (B + 1), {x : ℕ → S | shift^[k.val] x ∈ M}ᶜ := by
         ext x
         simp only [mem_preimage, mem_singleton_iff, mem_union, mem_ofPred_eq, mem_iInter,
           mem_compl_iff, Fin.forall_iff, Nat.lt_succ_iff]
@@ -450,9 +455,9 @@ lemma measurable_firstHitIn [MeasurableSpace S] {M : Set (ℕ → S)}
             have hnot : ¬ ∃ k ≤ B, shift^[k] x ∈ M := by push Not; exact hno
             simp [firstHitIn, hnot]
       rw [heq]
-      exact (hhit 0).union (MeasurableSet.iInter fun k ↦ (hhit k.1).compl)
+      exact (hhit 0).union (MeasurableSet.iInter fun k ↦ (hhit k.val).compl)
     · have heq : firstHitIn M B ⁻¹' {m} =
-          {x : ℕ → S | shift^[m] x ∈ M} ∩ ⋂ k : Fin m, {x : ℕ → S | shift^[k.1] x ∈ M}ᶜ := by
+          {x : ℕ → S | shift^[m] x ∈ M} ∩ ⋂ k : Fin m, {x : ℕ → S | shift^[k.val] x ∈ M}ᶜ := by
         ext x
         simp only [mem_preimage, mem_singleton_iff, mem_inter_iff, mem_ofPred_eq, mem_iInter,
           mem_compl_iff, Fin.forall_iff]
@@ -468,7 +473,7 @@ lemma measurable_firstHitIn [MeasurableSpace S] {M : Set (ℕ → S)}
         · rintro ⟨hmem, hmin⟩
           exact firstHitIn_eq_of_mem_of_lt_notMem hm hmem hmin
       rw [heq]
-      exact (hhit m).inter (MeasurableSet.iInter fun k ↦ (hhit k.1).compl)
+      exact (hhit m).inter (MeasurableSet.iInter fun k ↦ (hhit k.val).compl)
   · have hemp : firstHitIn M B ⁻¹' {m} = ∅ := by
       ext x
       simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
@@ -482,7 +487,7 @@ lemma measurable_shift_iterate_of_le [MeasurableSpace S] {τ : (ℕ → S) → �
     Measurable (fun x : ℕ → S ↦ shift^[τ x] x) := by
   intro U hU
   have heq : (fun x : ℕ → S ↦ shift^[τ x] x) ⁻¹' U =
-      ⋃ k : Fin (K + 1), (τ ⁻¹' {k.1}) ∩ (shift^[k.1] ⁻¹' U) := by
+      ⋃ k : Fin (K + 1), (τ ⁻¹' {k.val}) ∩ (shift^[k.val] ⁻¹' U) := by
     ext x
     simp only [mem_preimage, mem_iUnion, mem_inter_iff, mem_singleton_iff, Fin.exists_iff]
     refine ⟨fun hx ↦ ⟨τ x, Nat.lt_succ_of_le (hτ_le x), rfl, hx⟩, ?_⟩
@@ -490,7 +495,7 @@ lemma measurable_shift_iterate_of_le [MeasurableSpace S] {τ : (ℕ → S) → �
     rwa [hk]
   rw [heq]
   exact MeasurableSet.iUnion fun k ↦
-    (hτ_meas (measurableSet_singleton k.1)).inter (measurable_shift_iterate k.1 hU)
+    (hτ_meas (measurableSet_singleton k.val)).inter (measurable_shift_iterate k.val hU)
 
 /-- Given an already `B₀`-forward-syndetic Borel subset `M₀ ⊆ (shiftEventuallyPeriodicSet S)ᶜ`,
 extract an `L`-forward-spaced, `B₁`-forward-syndetic Borel subset `M₁ ⊆ M₀`. -/
@@ -551,8 +556,8 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
         {p : (ℕ → S) × (ℕ → S) | p.1 ≠ p.2} ∩
           ({p : (ℕ → S) × (ℕ → S) | p.1 ∈ M₀} ∩ {p : (ℕ → S) × (ℕ → S) | p.2 ∈ M₀}) ∩
           ⋃ k : Fin L,
-            ({p : (ℕ → S) × (ℕ → S) | T^[k.1 + 1] p.1 = p.2} ∪
-              {p : (ℕ → S) × (ℕ → S) | T^[k.1 + 1] p.2 = p.1}) := by
+            ({p : (ℕ → S) × (ℕ → S) | T^[k.val + 1] p.1 = p.2} ∪
+              {p : (ℕ → S) × (ℕ → S) | T^[k.val + 1] p.2 = p.1}) := by
       ext ⟨x, y⟩
       simp only [G, mem_ofPred_eq, mem_inter_iff, mem_iUnion, mem_union, Finset.mem_Icc,
         Fin.exists_iff]
@@ -564,7 +569,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
     rw [heq]
     refine (hne.inter ((measurable_fst hM₀_meas).inter (measurable_snd hM₀_meas))).inter
       (MeasurableSet.iUnion fun k ↦ ?_)
-    have hTk : Measurable (T^[k.1 + 1]) := hT_meas.iterate (k.1 + 1)
+    have hTk : Measurable (T^[k.val + 1]) := hT_meas.iterate (k.val + 1)
     exact ((hTk.comp measurable_fst).measurableSet_eq_of_standardBorel measurable_snd).union
       ((hTk.comp measurable_snd).measurableSet_eq_of_standardBorel measurable_fst)
   let D : ℕ := L + ∑ m ∈ Finset.Icc 1 (L * (B₀ + 1)), (Nat.card S) ^ m
@@ -584,7 +589,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
           Finset.mem_Icc.mpr ⟨hk1.trans hkm, hmle.trans (Nat.mul_le_mul_right _ hkL)⟩
         exact Or.inr (Set.mem_biUnion hm_mem (heqm.symm.trans hyx))
     have hfwd_card : fwd.encard ≤ L := by
-      have hf_eq : fwd = (fun k : Fin L ↦ T^[k.1 + 1] x) '' Set.univ := by
+      have hf_eq : fwd = (fun k : Fin L ↦ T^[k.val + 1] x) '' Set.univ := by
         ext y
         simp only [fwd, Set.mem_iUnion, Finset.mem_coe, Finset.mem_Icc, Set.mem_singleton_iff,
           Set.mem_image, Set.mem_univ, true_and, Fin.exists_iff]
@@ -594,7 +599,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
         · rintro ⟨k, hkL, hy⟩
           exact ⟨k + 1, ⟨by omega, by omega⟩, hy.symm⟩
       rw [hf_eq]
-      calc ((fun k : Fin L ↦ T^[k.1 + 1] x) '' Set.univ).encard
+      calc ((fun k : Fin L ↦ T^[k.val + 1] x) '' Set.univ).encard
           ≤ (Set.univ : Set (Fin L)).encard := Set.encard_image_le _ _
         _ = L := by simp
     have hbwd_card : bwd.encard ≤ ∑ m ∈ Finset.Icc 1 (L * (B₀ + 1)), (Nat.card S) ^ m := by
@@ -603,13 +608,13 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
         have himg : {y : ℕ → S | shift^[m] y = x} ⊆
             (fun w : Fin m → S ↦ prependWord (List.ofFn w) x) '' Set.univ := by
           intro y hy
-          refine ⟨fun i ↦ y i.1, Set.mem_univ _, funext fun n ↦ ?_⟩
+          refine ⟨fun i ↦ y i.val, Set.mem_univ _, funext fun n ↦ ?_⟩
           dsimp only
           by_cases hn : n < m
-          · have hlen : n < (List.ofFn fun i : Fin m ↦ y i.1).length := by simpa
+          · have hlen : n < (List.ofFn fun i : Fin m ↦ y i.val).length := by simpa
             rw [prependWord_apply_of_lt hlen]
             simp
-          · have hge : (List.ofFn fun i : Fin m ↦ y i.1).length ≤ n := by
+          · have hge : (List.ofFn fun i : Fin m ↦ y i.val).length ≤ n := by
               simpa using Nat.le_of_not_lt hn
             rw [prependWord_apply_of_le hge, List.length_ofFn]
             have hk := congr_fun hy (n - m)
@@ -652,7 +657,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
   let c : (ℕ → S) → Fin (D + 1) := G.kstColoring D
   have hc : G.IsBorelProperColoring c := hG_borel.isBorelProperColoring_kstColoring hG_deg
   let stage : ℕ → Set (ℕ → S) := Nat.rec ∅ fun i s ↦
-    s ∪ {x ∈ M₀ | (c x).1 = i ∧ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ s}
+    s ∪ {x ∈ M₀ | (c x).val = i ∧ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ s}
   have hstage_sub : ∀ i : ℕ, stage i ⊆ M₀ := by
     intro i
     induction i with
@@ -669,23 +674,23 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
     | zero => exact MeasurableSet.empty
     | succ i ih =>
       change MeasurableSet
-        (stage i ∪ {x ∈ M₀ | (c x).1 = i ∧ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i})
-      have hc_eq : {x : ℕ → S | (c x).1 = i} = c ⁻¹' {fin : Fin (D + 1) | fin.1 = i} := rfl
+        (stage i ∪ {x ∈ M₀ | (c x).val = i ∧ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i})
+      have hc_eq : {x : ℕ → S | (c x).val = i} = c ⁻¹' {fin : Fin (D + 1) | fin.val = i} := rfl
       have hfin_eq : {x : ℕ → S | ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i} =
-          ⋂ k : Fin L, (T^[k.1 + 1]) ⁻¹' (stage i)ᶜ := by
+          ⋂ k : Fin L, (T^[k.val + 1]) ⁻¹' (stage i)ᶜ := by
         ext x
         simp only [mem_ofPred_eq, mem_iInter, mem_preimage, mem_compl_iff, Finset.mem_Icc,
           Fin.forall_iff]
         exact ⟨fun h k hk ↦ h (k + 1) ⟨by omega, by omega⟩,
           fun h k ⟨hk1, hkL⟩ ↦ by simpa [show k - 1 + 1 = k by omega] using h (k - 1) (by omega)⟩
-      have hc_meas : MeasurableSet {x : ℕ → S | (c x).1 = i} := by
+      have hc_meas : MeasurableSet {x : ℕ → S | (c x).val = i} := by
         rw [hc_eq]
         exact hc.measurable MeasurableSet.of_discrete
       have hfor_meas : MeasurableSet {x : ℕ → S | ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i} := by
         rw [hfin_eq]
-        exact MeasurableSet.iInter fun k ↦ (hT_meas.iterate (k.1 + 1)) ih.compl
-      have hinter : {x ∈ M₀ | (c x).1 = i ∧ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i} =
-          M₀ ∩ ({x : ℕ → S | (c x).1 = i} ∩
+        exact MeasurableSet.iInter fun k ↦ (hT_meas.iterate (k.val + 1)) ih.compl
+      have hinter : {x ∈ M₀ | (c x).val = i ∧ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i} =
+          M₀ ∩ ({x : ℕ → S | (c x).val = i} ∩
             {x : ℕ → S | ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage i}) := by
         ext x; simp only [mem_ofPred_eq, mem_inter_iff]
       rw [hinter]
@@ -694,7 +699,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
   let M₁ : Set (ℕ → S) := {x ∈ M | ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ M}
   have hM_meas : MeasurableSet M := hstage_meas (D + 1)
   have hM₁_meas : MeasurableSet M₁ := by
-    have heq : M₁ = M ∩ ⋂ k : Fin L, (T^[k.1 + 1]) ⁻¹' Mᶜ := by
+    have heq : M₁ = M ∩ ⋂ k : Fin L, (T^[k.val + 1]) ⁻¹' Mᶜ := by
       ext x
       simp only [M₁, mem_ofPred_eq, mem_inter_iff, mem_iInter, mem_preimage, mem_compl_iff,
         Finset.mem_Icc, Fin.forall_iff]
@@ -702,7 +707,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
         fun ⟨hx, h⟩ ↦ ⟨hx, fun k ⟨hk1, hkL⟩ ↦ by
           simpa [show k - 1 + 1 = k by omega] using h (k - 1) (by omega)⟩⟩
     rw [heq]
-    exact hM_meas.inter (MeasurableSet.iInter fun k ↦ (hT_meas.iterate (k.1 + 1)) hM_meas.compl)
+    exact hM_meas.inter (MeasurableSet.iInter fun k ↦ (hT_meas.iterate (k.val + 1)) hM_meas.compl)
   have hM₁_sub_M : M₁ ⊆ M := fun _ h ↦ h.1
   have hM₁_sub_M₀ : M₁ ⊆ M₀ := hM₁_sub_M.trans (hstage_sub (D + 1))
   have hT_spaced : ∀ x ∈ M₁, ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ M₁ :=
@@ -744,16 +749,16 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
     exact hT_spaced x hx j (Finset.mem_Icc.mpr ⟨hj_mem.1, hj_mem.2.trans hk_mem.2⟩) (heqj ▸ hmem)
   have hM_step : ∀ x ∈ M₀, x ∉ M → ∃ k ∈ Finset.Icc 1 L, T^[k] x ∈ M := by
     intro x hxM₀ hxM
-    have hxi : x ∉ stage ((c x).1 + 1) :=
+    have hxi : x ∉ stage ((c x).val + 1) :=
       fun h ↦ hxM (hstage_mono (Nat.succ_le_of_lt (c x).isLt) h)
-    have hnot : ¬ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage (c x).1 := by
+    have hnot : ¬ ∀ k ∈ Finset.Icc 1 L, T^[k] x ∉ stage (c x).val := by
       intro hall
       exact hxi (Or.inr ⟨hxM₀, rfl, hall⟩)
     push Not at hnot
     obtain ⟨k, hk, hmem⟩ := hnot
     exact ⟨k, hk, hstage_mono (c x).isLt.le hmem⟩
   have hM_chain : ∀ {x y : ℕ → S} {k : ℕ}, x ∈ M → y ∈ M →
-      k ∈ Finset.Icc 1 L → T^[k] x = y → (c x).1 < (c y).1 := by
+      k ∈ Finset.Icc 1 L → T^[k] x = y → (c x).val < (c y).val := by
     intro x y k hxM hyM hk heq
     have hxM₀ : x ∈ M₀ := hstage_sub (D + 1) hxM
     have hyM₀ : y ∈ M₀ := hstage_sub (D + 1) hyM
@@ -768,12 +773,12 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
       exact hx_ap ⟨0, m, hm_pos, hper⟩
     have hadj : G.Adj x y := ⟨hne, hxM₀, hyM₀, k, hk, Or.inl heq⟩
     have hc_ne : c x ≠ c y := hc.ne_of_adj hadj
-    have hnot_in_stage : ∀ z : ℕ → S, ∀ i : ℕ, z ∈ stage (i + 1) → z ∉ stage i → (c z).1 = i := by
+    have hnot_in_stage : ∀ z : ℕ → S, ∀ i : ℕ, z ∈ stage (i + 1) → z ∉ stage i → (c z).val = i := by
       intro z i hz1 hz0
       rcases hz1 with h | ⟨_, hci, _⟩
       · exact absurd h hz0
       · exact hci
-    have hx_stage : x ∈ stage ((c x).1 + 1) := by
+    have hx_stage : x ∈ stage ((c x).val + 1) := by
       have hex : ∃ n : ℕ, x ∈ stage n := ⟨D + 1, hxM⟩
       let j := @Nat.find _ (Classical.decPred _) hex
       have hj1 : x ∈ stage j := @Nat.find_spec _ (Classical.decPred _) hex
@@ -784,9 +789,9 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
         have hj1' : x ∈ stage (j - 1 + 1) := by rwa [Nat.sub_add_cancel hjpos]
         rw [hnot_in_stage x (j - 1) hj1' hj0]
         exact hj1'
-    have hy_not_stage : y ∉ stage (c x).1 := by
+    have hy_not_stage : y ∉ stage (c x).val := by
       intro hy_in
-      have hex : ∃ n : ℕ, x ∈ stage n := ⟨(c x).1 + 1, hx_stage⟩
+      have hex : ∃ n : ℕ, x ∈ stage n := ⟨(c x).val + 1, hx_stage⟩
       let j := @Nat.find _ (Classical.decPred _) hex
       have hj1 : x ∈ stage j := @Nat.find_spec _ (Classical.decPred _) hex
       rcases Nat.eq_zero_or_pos j with hj0 | hjpos
@@ -795,15 +800,15 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
           @Nat.find_min _ (Classical.decPred _) hex (j - 1)
             (Nat.sub_lt hjpos Nat.one_pos)
         have hj1' : x ∈ stage (j - 1 + 1) := by rwa [Nat.sub_add_cancel hjpos]
-        have hcj : (c x).1 = j - 1 := hnot_in_stage x (j - 1) hj1' hj0
+        have hcj : (c x).val = j - 1 := hnot_in_stage x (j - 1) hj1' hj0
         rcases hj1' with h | ⟨_, _, hall⟩
         · exact absurd h hj0
         · have hy_in' : y ∈ stage (j - 1) := hcj ▸ hy_in
           exact hall k hk (heq ▸ hy_in')
-    have hy_ge : (c x).1 ≤ (c y).1 := by
+    have hy_ge : (c x).val ≤ (c y).val := by
       by_contra hlt
-      have hle : (c y).1 + 1 ≤ (c x).1 := Nat.lt_iff_add_one_le.mp (not_le.mp hlt)
-      have hy_stage : y ∈ stage ((c y).1 + 1) := by
+      have hle : (c y).val + 1 ≤ (c x).val := Nat.lt_iff_add_one_le.mp (not_le.mp hlt)
+      have hy_stage : y ∈ stage ((c y).val + 1) := by
         have hex : ∃ n : ℕ, y ∈ stage n := ⟨D + 1, hyM⟩
         let j := @Nat.find _ (Classical.decPred _) hex
         have hj1 : y ∈ stage j := @Nat.find_spec _ (Classical.decPred _) hex
@@ -816,7 +821,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
           exact hj1'
       exact hy_not_stage (hstage_mono hle hy_stage)
     exact lt_of_le_of_ne hy_ge (fun heq_c ↦ hc_ne (Fin.ext heq_c))
-  have hM_reach_M₁ : ∀ r : ℕ, ∀ y ∈ M, D + 1 - (c y).1 ≤ r →
+  have hM_reach_M₁ : ∀ r : ℕ, ∀ y ∈ M, D + 1 - (c y).val ≤ r →
       ∃ m ≤ (r - 1) * L, T^[m] y ∈ M₁ := by
     intro r
     induction r with
@@ -829,7 +834,7 @@ theorem exists_forward_marker_of_base [MeasurableSpace S] [StandardBorelSpace S]
         push Not at hnot
         obtain ⟨k, hk, hy'M⟩ := hnot
         have hlt := hM_chain hyM hy'M hk rfl
-        have hr' : D + 1 - (c (T^[k] y)).1 ≤ r := by omega
+        have hr' : D + 1 - (c (T^[k] y)).val ≤ r := by omega
         obtain ⟨m', hm', hm'_mem⟩ := ih (T^[k] y) hy'M hr'
         have hkL : k ≤ L := (Finset.mem_Icc.mp hk).2
         refine ⟨m' + k, ?_, ?_⟩

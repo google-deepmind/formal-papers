@@ -34,6 +34,11 @@ Hilbert space $E$, building on `PaperLib.Probability.MarkovChain.SmallStep.Norma
   hypotheses.
 * `ProbabilityTheory.norman_approx_inProb`: uniform convergence in probability to `normanFlow`.
 * `ProbabilityTheory.norman_cov_approx`: uniform local approximation of `smallStepCov` by $s$.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

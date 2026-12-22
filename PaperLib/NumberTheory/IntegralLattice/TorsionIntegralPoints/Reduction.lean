@@ -93,6 +93,8 @@ sharp divisibility laws for rational torsion orders across both odd primes and `
   Springer, 1999. DOI: `10.1007/978-3-662-03983-0`.
 - J.-P. Serre, *A Course in Arithmetic*, Graduate Texts in Mathematics 7, Springer, 1973.
   DOI: `10.1007/978-1-4684-9884-4`.
+* Nuno Arala, *On the density of a set of primes associated to an elliptic curve*,
+  arXiv:2111.02562 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,12 +331,13 @@ theorem card_torsion_dvd_two_mul_card_point_zmod_two (E : WeierstrassCurve ℤ)
   have hker_uniq : ∀ a b : φ.ker, a ≠ 0 → b ≠ 0 → a = b := by
     intro a b ha hb
     have hmem (c : φ.ker) (hc : c ≠ 0) :
-        (c.1.1 : (E.baseChange ℚ).toAffine.Point) ∈ (T : Set _) \ insert 0 E.integralPoints := by
-      refine ⟨c.1.2, fun h ↦ ?_⟩
+        (c.val.val : (E.baseChange ℚ).toAffine.Point) ∈
+            (T : Set _) \ insert 0 E.integralPoints := by
+      refine ⟨c.val.property, fun h ↦ ?_⟩
       rcases h with h0 | hint
       · exact hc (Subtype.ext (Subtype.ext h0))
       · rw [← integralPointSet_rat_eq_integralPoints E] at hint
-        exact reductionHom_ne_zero_of_mem_integralPointSet E v₂ hint c.2
+        exact reductionHom_ne_zero_of_mem_integralPointSet E v₂ hint c.property
     exact Subtype.ext (Subtype.ext
       (subsingleton_torsion_diff_integralPoints E (hmem a ha) (hmem b hb)))
   have hker_dvd : Nat.card φ.ker ∣ 2 := by
@@ -383,7 +386,7 @@ theorem card_torsion_dvd_card_point_zmod_two_of_even_a₁ (E : WeierstrassCurve 
     have hne' : (Q : (E.baseChange ℚ).toAffine.Point) ≠ 0 := fun h0 ↦ hne (Subtype.ext h0)
     have hint : (Q : (E.baseChange ℚ).toAffine.Point) ∈ integralPointSet E ℚ := by
       rw [integralPointSet_rat_eq_integralPoints E]
-      exact torsion_mem_integralPoints_of_even_a₁ ha₁ Q.2 hne'
+      exact torsion_mem_integralPoints_of_even_a₁ ha₁ Q.property hne'
     exact reductionHom_ne_zero_of_mem_integralPointSet E v₂ hint hQ
   rw [← E.card_point_reduction_baseChange v₂ 2 hv₂]
   exact AddSubgroup.card_dvd_of_injective φ hinj

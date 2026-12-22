@@ -35,6 +35,11 @@ real Hilbert space, via composition with the canonical Hilbert projection
   characterization and uniqueness on $I$.
 * `ProbabilityTheory.normanFlow_mem_of_mem`, `ProbabilityTheory.normanFlow_mem_of_euler_mem`:
   positive invariance of $I$ under `normanFlow`.
+
+## References
+
+* Johann Bauer, Sheldon West, Eduardo Alonso, Mark Broom, *Mutation-Bias Learning in Games*,
+  arXiv:2405.18190 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,7 +229,7 @@ private theorem dist_eq_infDist_hilbertProjection (I : Set E) (hI_ne : I.Nonempt
     dist u (GameTheory.hilbertProjection I hI_ne hI_closed.isComplete hI_conv u) =
       Metric.infDist u I := by
   rw [dist_eq_norm, GameTheory.norm_sub_hilbertProjection_eq_iInf, Metric.infDist_eq_iInf]
-  exact iInf_congr fun y ↦ (dist_eq_norm u y.1).symm
+  exact iInf_congr fun y ↦ (dist_eq_norm u y.val).symm
 
 /-- Positive invariance of $I$ under `normanFlow` when $w$ satisfies a quadratic subtangential
 Euler approximation $\mathrm{dist}(y + h w(y), I) \le C_0 h^2$ on $I$, proved by subdividing

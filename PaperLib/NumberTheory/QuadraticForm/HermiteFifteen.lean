@@ -61,6 +61,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, 3rd ed.,
   Grundlehren der mathematischen Wissenschaften 290, Springer-Verlag, 1999, Ch. 15,
   `doi:10.1007/978-1-4757-6568-7`.
+* Jingbo Liu, *$g$-invariant on unary Hermitian lattices over imaginary quadratic fields with
+  class number $2$ or $3$*, arXiv:2111.10825 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

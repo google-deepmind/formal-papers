@@ -52,6 +52,12 @@ operator norm, Wirtinger integration by parts, and Wirtinger `L²` Poincaré ine
 * `integral_norm_sub_integral_sq_le_complexGaussianMatrixPi`,
   `variance_le_complexGaussianMatrixPi`: Wirtinger `L²` Poincaré inequalities for complex- and
   real-valued `C¹` functions of independent complex Gaussian matrices.
+
+## References
+
+* Hongru Li, Zeyan Zhuang, Zixin Wang, Hengtao He, Shenghui Song, et al., *Task-Oriented
+  Precoding for Edge Inference over Large-Scale MIMO Systems*, arXiv:2607.17877 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

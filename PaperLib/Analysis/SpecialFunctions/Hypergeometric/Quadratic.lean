@@ -64,6 +64,12 @@ Pochhammer duplication formulas, and symmetric binomial-weighted Beta–`₃F₂
   `Real.integral_one_sub_mul_rpow_neg_abs_rpow_mul_one_sub_sq_rpow`,
   `Real.integral_one_sub_mul_rpow_neg_abs_rpow_zero`,
   `Real.integral_one_sub_half_mul_sq`.
+
+## References
+
+* Adel Khalfallah, Fathi Haggui, Miodrag Mateljević, *Khavinson conjecture for hyperbolic
+  harmonic functions on the unit ball*, arXiv:2103.00638 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

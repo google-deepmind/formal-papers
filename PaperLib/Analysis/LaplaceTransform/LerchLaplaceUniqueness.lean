@@ -21,6 +21,11 @@ and continuous quadratic bump test functions.
 - `eq_zero_of_laplace_eq_zero_of_continuousOn_nat`, `eq_zero_of_laplace_eq_zero_of_continuousOn`,
   `eq_of_laplace_eq_of_continuousOn`: Lerch's uniqueness theorem at integer shifts $s_0 + n$ and on
   half-lines $[s_0, \infty)$.
+
+## References
+
+* Shehu Maitama, Weidong Zhao, *New Laplace-type integral transform for solving steady
+  heat-transfer problem*, arXiv:1905.06157 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,7 +63,7 @@ lemma laplace_shift_polynomial_integrand_eq (P : Polynomial ℝ) (h : ℝ → �
   rw [Polynomial.eval_eq_sum_range, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   have hexp : Real.exp (-(s₀ * t)) * Real.exp (-t) ^ n = Real.exp (-((s₀ + n) * t)) := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]
     congr 1
     ring
   calc Real.exp (-(s₀ * t)) * (P.coeff n * Real.exp (-t) ^ n) * h t

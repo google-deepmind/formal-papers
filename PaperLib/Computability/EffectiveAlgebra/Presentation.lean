@@ -200,14 +200,15 @@ end EffectiveEncoding
 /-- Canonical equivalence between `FreeGroup α` and `{w : List (α × Bool) // IsReduced w}`. -/
 def equivReducedWords (α : Type*) [Primcodable α] :
     FreeGroup α ≃ {w : List (α × Bool) // IsReduced w} :=
-  ⟨fun x ↦ ⟨x.primToWord, isReduced_primToWord x⟩, fun w ↦ mk w.1, mk_primToWord,
-    fun w ↦ Subtype.ext ((primToWord_mk w.1).trans (isReduced_iff_primReduce_eq.mp w.2))⟩
+  ⟨fun x ↦ ⟨x.primToWord, isReduced_primToWord x⟩, fun w ↦ mk w.val, mk_primToWord,
+    fun w ↦ Subtype.ext ((primToWord_mk w.val).trans (isReduced_iff_primReduce_eq.mp w.property))⟩
 
 /-- Definitional unfolding of `FreeGroup.equivReducedWords`. -/
 theorem equivReducedWords_def (α : Type*) [Primcodable α] :
     equivReducedWords α =
-      ⟨fun x ↦ ⟨x.primToWord, isReduced_primToWord x⟩, fun w ↦ mk w.1, mk_primToWord,
-        fun w ↦ Subtype.ext ((primToWord_mk w.1).trans (isReduced_iff_primReduce_eq.mp w.2))⟩ :=
+      ⟨fun x ↦ ⟨x.primToWord, isReduced_primToWord x⟩, fun w ↦ mk w.val, mk_primToWord,
+        fun w ↦ Subtype.ext ((primToWord_mk w.val).trans
+            (isReduced_iff_primReduce_eq.mp w.property))⟩ :=
   (rfl)
 
 section EffectiveEncodingOps
@@ -225,7 +226,7 @@ theorem equivReducedWords_apply (x : FreeGroup α) :
 /-- Inverse evaluation of `FreeGroup.equivReducedWords` maps a reduced word `w` to `mk w.1`. -/
 @[simp, grind =] theorem equivReducedWords_symm_apply
     (w : {w : List (α × Bool) // IsReduced w}) :
-    (equivReducedWords α).symm w = mk w.1 := (rfl)
+    (equivReducedWords α).symm w = mk w.val := (rfl)
 
 private def reduceStep (hd1 : α × Bool) (ih : List (α × Bool)) : List (α × Bool) :=
   match ih with
@@ -293,7 +294,7 @@ instance instPrimcodable : Primcodable (FreeGroup α) :=
 /-- Extracting the reduced-word representative `primToWord : FreeGroup α → List (α × Bool)` is
 primitive recursive. -/
 theorem primrec_primToWord : Primrec (primToWord : FreeGroup α → List (α × Bool)) :=
-  (Primrec.subtype_val.comp (Primrec.of_equiv (e := equivReducedWords α))).of_eq
+  (Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivReducedWords α))).of_eq
     coe_equivReducedWords
 
 /-- Computability of `FreeGroup.primToWord`. -/

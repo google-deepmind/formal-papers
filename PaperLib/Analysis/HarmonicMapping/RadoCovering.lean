@@ -14,7 +14,16 @@ import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.Conformal.Jordan.Approach
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Dilation
@@ -48,6 +57,12 @@ without requiring radial-limit theorems.
   `Metric.ball c r` with `0 < r`.
 * `Complex.not_harmonicOnNhd_injOn_univ`: no map on `Metric.ball (0 : ℂ) 1` (or `Metric.ball c r`
   with `0 < r`) is simultaneously harmonic, injective, and surjective onto `ℂ`.
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -560,7 +575,7 @@ theorem heinz_boundary_angle_lower_bound {θ : ℝ → ℝ} (hcont : Continuous 
         rw [hper, show θ t + 2 * π + (t + 2 * π) = (θ t + t) + 2 * (2 * π) by ring,
           ofReal_add, add_mul, Complex.exp_add, ofReal_mul, ofReal_mul, ofReal_ofNat,
           show (2 * (2 * π) : ℂ) * I = ((2 : ℕ) : ℂ) * (2 * ↑π * I) by norm_num; ring,
-          Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
+          exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
     have hshift :
         (∫ t in (0 : ℝ)..2 * π, Complex.exp (((θ (t + s₀) + (t + s₀) : ℝ) : ℂ) * I)) =
           ∫ t in (0 : ℝ)..2 * π, Complex.exp (((θ t + t : ℝ) : ℂ) * I) :=
@@ -831,7 +846,7 @@ private lemma intervalIntegral_exp_neg_mul_I_eq {U : ℂ → ℂ} {ρ : ℝ} (h�
 private lemma intervalIntegral_exp_mul_I_eq_zero {U : ℂ → ℂ} {ρ : ℝ} (hρ : 0 < ρ)
     (hU : DiffContOnCl ℂ U (ball 0 ρ)) :
     ∫ t in (0 : ℝ)..2 * π, Complex.exp ((t : ℂ) * I) * U (circleMap 0 ρ t) = 0 := by
-  have hz := hU.intervalIntegral_circleMap_zpow_smul_eq_zero hρ (m := 1) one_pos
+  have hz := hU.intervalIntegral_circleMap_zpow_smul_eq_zero hρ.le (m := 1) one_pos
   have hfun : (fun t : ℝ ↦ Complex.exp ((t : ℂ) * I) * U (circleMap 0 ρ t)) =
       fun t : ℝ ↦ (ρ : ℂ)⁻¹ * (circleMap 0 ρ t ^ (1 : ℤ) • U (circleMap 0 ρ t)) := by
     ext t
@@ -1051,7 +1066,7 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
   let K : Set ℂ := ((↑) : ball (0 : ℂ) 1 → ℂ) '' (e_univ.symm '' closedBall (0 : ℂ) R)
   have hK_compact : IsCompact K := by
     simpa [K, Set.image_image] using
-      (isCompact_closedBall (0 : ℂ) R).image (continuous_subtype_val.comp e_univ.symm.continuous)
+      (isCompact_closedBall (0 : ℂ) R).image (continuous_subtypeVal.comp e_univ.symm.continuous)
   have hΩ_eq : Ω = ((↑) : ball (0 : ℂ) 1 → ℂ) '' (e_univ.symm '' ball (0 : ℂ) R) := by
     ext z
     constructor
@@ -1061,14 +1076,14 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
     · rintro ⟨u, ⟨w, hw, rfl⟩, rfl⟩
       have hfu : f₁ (e_univ.symm w : ℂ) = w := by
         rw [← he_univ_apply (e_univ.symm w), e_univ.apply_symm_apply]
-      exact ⟨(e_univ.symm w).2, by simpa [hfu] using hw⟩
+      exact ⟨(e_univ.symm w).property, by simpa [hfu] using hw⟩
   have hcl_Ω : closure Ω = K := by
     refine subset_antisymm (closure_minimal (fun z hz ↦ ?_) hK_compact.isClosed) ?_
     · rw [hΩ_eq] at hz
       obtain ⟨u, ⟨w, hw, rfl⟩, rfl⟩ := hz
       exact ⟨e_univ.symm w, ⟨w, ball_subset_closedBall hw, rfl⟩, rfl⟩
     · have hcont_g : Continuous (fun w : ℂ ↦ (e_univ.symm w : ℂ)) :=
-        continuous_subtype_val.comp e_univ.symm.continuous
+        continuous_subtypeVal.comp e_univ.symm.continuous
       have hcl_b : closure (ball (0 : ℂ) R) = closedBall (0 : ℂ) R :=
         closure_ball 0 hR_pos.ne'
       have hinc : (fun w : ℂ ↦ (e_univ.symm w : ℂ)) '' closure (ball (0 : ℂ) R) ⊆
@@ -1079,7 +1094,7 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
   have hcl_sub : closure Ω ⊆ ball (0 : ℂ) 1 := by
     rw [hcl_Ω]
     rintro _ ⟨u, _, rfl⟩
-    exact u.2
+    exact u.property
   have hfr_eq : frontier Ω =
       ((↑) : ball (0 : ℂ) 1 → ℂ) '' (e_univ.symm '' sphere (0 : ℂ) R) := by
     rw [frontier, hΩ_open.interior_eq, hcl_Ω]
@@ -1088,7 +1103,7 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
     · rintro ⟨⟨u, ⟨w, hw, rfl⟩, rfl⟩, hzΩ⟩
       have hw_sp : w ∈ sphere (0 : ℂ) R := by
         refine mem_sphere_zero_iff_norm.mpr (le_antisymm (mem_closedBall_zero_iff.mp hw) ?_)
-        refine not_lt.mp fun hlt ↦ hzΩ ⟨(e_univ.symm w).2, ?_⟩
+        refine not_lt.mp fun hlt ↦ hzΩ ⟨(e_univ.symm w).property, ?_⟩
         have hfu : f₁ (e_univ.symm w : ℂ) = w := by
           rw [← he_univ_apply (e_univ.symm w), e_univ.apply_symm_apply]
         simpa [hfu] using hlt
@@ -1143,11 +1158,11 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
     simp only [F, H, G, f₁, map_mul, map_inv₀, Complex.conj_ofReal, mul_add]
   have hF_cont : ContinuousOn F (closedBall (0 : ℂ) 1) := by
     have hψ_mem : MapsTo ψ (closedBall (0 : ℂ) 1) (ball (0 : ℂ) 1) := fun z hz ↦
-      hcl_sub (by rw [← he_cl ⟨z, hz⟩]; exact (e_cl ⟨z, hz⟩).2)
+      hcl_sub (by rw [← he_cl ⟨z, hz⟩]; exact (e_cl ⟨z, hz⟩).property)
     exact continuousOn_const.mul (hf₁_cont.comp hψ_cont hψ_mem)
   have hF_norm_le : ∀ z ∈ closedBall (0 : ℂ) 1, ‖F z‖ ≤ 1 := by
     intro z hz
-    have hψ_cl : ψ z ∈ closure Ω := by rw [← he_cl ⟨z, hz⟩]; exact (e_cl ⟨z, hz⟩).2
+    have hψ_cl : ψ z ∈ closure Ω := by rw [← he_cl ⟨z, hz⟩]; exact (e_cl ⟨z, hz⟩).property
     have hf₁_cl : f₁ (ψ z) ∈ closedBall (0 : ℂ) R := by
       rw [hcl_Ω] at hψ_cl
       obtain ⟨u, ⟨w, hw, rfl⟩, hval⟩ := hψ_cl
@@ -1164,7 +1179,7 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
     norm_deriv_inv_mul_comp_le hR_pos hg hψ_diff hψ_maps_ball hψ0 hψ_deriv0
   let e_f_to : closure Ω → closedBall (0 : ℂ) R := fun x ↦
     ⟨f₁ x, by
-      have hx : (x : ℂ) ∈ K := hcl_Ω ▸ x.2
+      have hx : (x : ℂ) ∈ K := hcl_Ω ▸ x.property
       obtain ⟨u, ⟨w, hw, rfl⟩, hval⟩ := hx
       have hfu : f₁ (e_univ.symm w : ℂ) = w := by
         rw [← he_univ_apply (e_univ.symm w), e_univ.apply_symm_apply]
@@ -1172,30 +1187,30 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
   let e_f_inv : closedBall (0 : ℂ) R → closure Ω := fun y ↦
     ⟨(e_univ.symm y : ℂ), by
       rw [hcl_Ω]
-      exact ⟨e_univ.symm y, ⟨y, y.2, rfl⟩, rfl⟩⟩
+      exact ⟨e_univ.symm y, ⟨y, y.property, rfl⟩, rfl⟩⟩
   let e_f : closure Ω ≃ₜ closedBall (0 : ℂ) R :=
     { toFun := e_f_to
       invFun := e_f_inv
       left_inv := fun x ↦ Subtype.ext (by
-        have hx := hcl_sub x.2
-        have heq : (e_univ ⟨x.1, hx⟩ : ℂ) = f₁ x.1 := rfl
+        have hx := hcl_sub x.property
+        have heq : (e_univ ⟨x.val, hx⟩ : ℂ) = f₁ x.val := rfl
         have hsymm := congrArg (fun u : ball (0 : ℂ) 1 ↦ (u : ℂ))
-          (e_univ.symm_apply_apply ⟨x.1, hx⟩)
+          (e_univ.symm_apply_apply ⟨x.val, hx⟩)
         simpa [e_f_to, e_f_inv, heq] using hsymm)
       right_inv := fun y ↦ Subtype.ext (by
         dsimp only [e_f_to, e_f_inv]
-        rw [← he_univ_apply (e_univ.symm y.1), e_univ.apply_symm_apply])
+        rw [← he_univ_apply (e_univ.symm y.val), e_univ.apply_symm_apply])
       continuous_toFun := by
         dsimp only [e_f_to]
-        refine Continuous.subtype_mk ?_ (fun x ↦ (e_f_to x).2)
+        refine Continuous.subtype_mk ?_ (fun x ↦ (e_f_to x).property)
         exact hf₁_cont.comp_continuous
-          (continuous_subtype_val (X := ℂ) (p := (· ∈ closure Ω))) fun x ↦ hcl_sub x.2
+          (continuous_subtypeVal (X := ℂ) (p := (· ∈ closure Ω))) fun x ↦ hcl_sub x.property
       continuous_invFun := by
         dsimp only [e_f_inv]
-        refine Continuous.subtype_mk ?_ (fun y ↦ (e_f_inv y).2)
-        exact (continuous_subtype_val (X := ℂ) (p := (· ∈ ball (0 : ℂ) 1))).comp
+        refine Continuous.subtype_mk ?_ (fun y ↦ (e_f_inv y).property)
+        exact (continuous_subtypeVal (X := ℂ) (p := (· ∈ ball (0 : ℂ) 1))).comp
           (e_univ.symm.continuous.comp
-            (continuous_subtype_val (X := ℂ) (p := (· ∈ closedBall (0 : ℂ) R)))) }
+            (continuous_subtypeVal (X := ℂ) (p := (· ∈ closedBall (0 : ℂ) R)))) }
   let Φ : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) R := e_cl.trans e_f
   have hΦ_apply : ∀ z : closedBall (0 : ℂ) 1, (Φ z : ℂ) = f₁ (ψ z) := fun z ↦ by
     dsimp only [Φ, e_f, e_f_to, Homeomorph.trans_apply]
@@ -1209,7 +1224,7 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
         rw [← hΩ_img] at hfz
         obtain ⟨w, hwΩ, hfw⟩ := hfz
         have hψ_ball : ψ z ∈ ball (0 : ℂ) 1 := by
-          rw [← he_cl z]; exact hcl_sub (e_cl z).2
+          rw [← he_cl z]; exact hcl_sub (e_cl z).property
         have hψ_eq_w : ψ z = w := hf₁_inj hψ_ball (hΩ_sub hwΩ) hfw.symm
         obtain ⟨z', hz', hz'eq⟩ := hψ_bij.surjOn (hψ_eq_w ▸ hwΩ)
         have hecl_eq : e_cl z = e_cl ⟨z', ball_subset_closedBall hz'⟩ :=
@@ -1219,8 +1234,8 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
       · intro hlt
         have hψΩ : ψ z ∈ Ω := hψ_bij.mapsTo (mem_ball_zero_iff.mpr hlt)
         simpa [hΦ_apply z, mem_ball_zero_iff] using hψΩ.2
-    have hleΦ : ‖(Φ z : ℂ)‖ ≤ R := mem_closedBall_zero_iff.mp (Φ z).2
-    have hlez : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.2
+    have hleΦ : ‖(Φ z : ℂ)‖ ≤ R := mem_closedBall_zero_iff.mp (Φ z).property
+    have hlez : ‖(z : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp z.property
     exact ⟨fun heq ↦ le_antisymm hlez (not_lt.mp fun h ↦ by linarith [hlt.mpr h]),
       fun heq ↦ le_antisymm hleΦ (not_lt.mp fun h ↦ by linarith [hlt.mp h])⟩
   let toBall1 : Circle → closedBall (0 : ℂ) 1 := fun u ↦
@@ -1230,11 +1245,11 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
       rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hR_pos.le,
         Circle.norm_coe v, mul_one]⟩
   have htoBall1_cont : Continuous toBall1 := by
-    refine Continuous.subtype_mk ?_ (fun u ↦ (toBall1 u).2)
-    exact continuous_subtype_val
+    refine Continuous.subtype_mk ?_ (fun u ↦ (toBall1 u).property)
+    exact continuous_subtypeVal
   have htoBallR_cont : Continuous toBallR := by
-    refine Continuous.subtype_mk ?_ (fun v ↦ (toBallR v).2)
-    exact continuous_const.mul continuous_subtype_val
+    refine Continuous.subtype_mk ?_ (fun v ↦ (toBallR v).property)
+    exact continuous_const.mul continuous_subtypeVal
   let φ_to : Circle → Circle := fun u ↦
     ⟨(R : ℂ)⁻¹ * (Φ (toBall1 u) : ℂ), mem_sphere_zero_iff_norm.mpr (by
       rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hR_pos.le,
@@ -1260,13 +1275,13 @@ theorem nonempty_compl_image_ball_of_harmonicOnNhd_injOn {f : ℂ → ℂ}
         rw [hz, Φ.apply_symm_apply]; dsimp [toBallR]; simp [hR_ne])
       continuous_toFun := by
         dsimp only [φ_to]
-        refine Continuous.subtype_mk ?_ (fun u ↦ (φ_to u).2)
+        refine Continuous.subtype_mk ?_ (fun u ↦ (φ_to u).property)
         exact continuous_const.mul
-          (continuous_subtype_val.comp (Φ.continuous.comp htoBall1_cont))
+          (continuous_subtypeVal.comp (Φ.continuous.comp htoBall1_cont))
       continuous_invFun := by
         dsimp only [φ_inv]
-        refine Continuous.subtype_mk ?_ (fun v ↦ (φ_inv v).2)
-        exact (continuous_subtype_val (X := ℂ) (p := (· ∈ closedBall (0 : ℂ) 1))).comp
+        refine Continuous.subtype_mk ?_ (fun v ↦ (φ_inv v).property)
+        exact (continuous_subtypeVal (X := ℂ) (p := (· ∈ closedBall (0 : ℂ) 1))).comp
           (Φ.symm.continuous.comp htoBallR_cont) }
   let φ_add : AddCircle (2 * π) ≃ₜ AddCircle (2 * π) :=
     AddCircle.homeomorphCircle'.trans (φ_circle.trans AddCircle.homeomorphCircle'.symm)

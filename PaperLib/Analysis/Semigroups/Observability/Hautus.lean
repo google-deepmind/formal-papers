@@ -35,6 +35,11 @@ Hilbert spaces `X` (state) and `Y` (output), proved under standard Lean axioms:
   `not_satisfiesHautusTest_zero_observation`,
   `expShift_one_complex_approxObservable_via_hautus`, and
   `expShift_one_complex_halfPlaneHautus_zero_observation`.
+
+## References
+
+* Birgit Jacob, Hans Zwart, *Observability for port-Hamiltonian systems*, arXiv:2104.12364
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,14 +222,14 @@ theorem satisfiesHalfPlaneHautusTest_of_lyapunovIneq_of_eq_add
     {A₀ : X →ₗ.[ℂ] X} {C₀ : A₀.domain →ₗ[ℂ] Y} {L : X →L[ℂ] X} {δ : ℝ}
     (hdom : (S.complexGenerator hS).domain = A₀.domain) (G : X →L[ℂ] X)
     (hG : ∀ x : (S.complexGenerator hS).domain,
-      S.complexGenerator hS x = A₀ ⟨(x : X), hdom ▸ x.2⟩ + G (x : X))
+      S.complexGenerator hS x = A₀ ⟨(x : X), hdom ▸ x.property⟩ + G (x : X))
     (hC : ∀ x : (S.complexGenerator hS).domain,
-      C x = C₀ ⟨(x : X), hdom ▸ x.2⟩)
+      C x = C₀ ⟨(x : X), hdom ▸ x.property⟩)
     (hL : SatisfiesLyapunovIneq A₀ C₀ L δ) :
     SatisfiesHalfPlaneHautusTest S hS C := by
   obtain ⟨α, hα, m, hm, hbd⟩ := exists_halfPlaneHautus_of_lyapunovIneq_add A₀ C₀ L δ hL G
   refine (satisfiesHalfPlaneHautusTest_iff S hS C).mpr ⟨α, hα, m, hm, fun s hs x ↦ ?_⟩
-  let x₀ : A₀.domain := ⟨(x : X), hdom ▸ x.2⟩
+  let x₀ : A₀.domain := ⟨(x : X), hdom ▸ x.property⟩
   simpa only [hG x, hC x] using hbd s hs x₀
 
 /-- If `(S₀, C₀)` is infinite-time exactly observable and infinite-time admissible with `C₀`
@@ -241,9 +246,9 @@ theorem satisfiesHalfPlaneHautusTest_of_isExactObservableInfiniteTime_of_infinit
     {C : (S.complexGenerator hS).domain →ₗ[ℂ] Y}
     (hdom : (S.complexGenerator hS).domain = (S₀.complexGenerator hS₀).domain) (G : X →L[ℂ] X)
     (hG : ∀ x : (S.complexGenerator hS).domain,
-      S.complexGenerator hS x = S₀.complexGenerator hS₀ ⟨(x : X), hdom ▸ x.2⟩ + G (x : X))
+      S.complexGenerator hS x = S₀.complexGenerator hS₀ ⟨(x : X), hdom ▸ x.property⟩ + G (x : X))
     (hC : ∀ x : (S.complexGenerator hS).domain,
-      C x = C₀ ⟨(x : X), hdom ▸ x.2⟩) :
+      C x = C₀ ⟨(x : X), hdom ▸ x.property⟩) :
     SatisfiesHalfPlaneHautusTest S hS C := by
   obtain ⟨L, δ, hL⟩ := exists_satisfiesLyapunovEq_of_isExactObservableInfiniteTime hS₀ hC₀ hexact₀
     hadm₀
@@ -286,7 +291,7 @@ theorem exists_hautus_counterexample_seq_of_halfPlaneHautusTest
       (1 / M ^ 2) * s.re ^ 2 * ‖(x : X)‖ ^ 2 ≤ ‖s • (x : X) - A x‖ ^ 2 + |s.re| * ‖C x‖ ^ 2 := by
     intro s hs_ge hs_lt x
     have hlam : -ω < s.re := by linarith
-    have hs_res := S.mem_resolventSet_complexGenerator hS hb hlam
+    have hs_res := S.mem_continuousResolventSet_complexGenerator hS hb hlam
     have hnorm_res : ‖LinearPMap.resolvent A s‖ ≤ M / (ω / 2) := by
       refine (S.norm_resolvent_complexGenerator_le hS hb hlam).trans ?_
       exact div_le_div_of_nonneg_left hM_pos.le (by positivity) (by linarith)
@@ -440,7 +445,7 @@ private noncomputable def resolventObsCLM
     {S : StronglyContinuousSemigroup X} {hS : S.IsComplexLinear}
     {C : (S.complexGenerator hS).domain →ₗ[ℂ] Y}
     (hC : IsGraphBounded (S.complexGenerator hS) C)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) : X →L[ℂ] Y :=
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) : X →L[ℂ] Y :=
   let A := S.complexGenerator hS
   have hC' := (isGraphBounded_iff (S.complexGenerator hS) C).mp hC
   let K : ℝ := hC'.choose
@@ -484,7 +489,7 @@ private lemma resolventObsCLM_apply
     {S : StronglyContinuousSemigroup X} {hS : S.IsComplexLinear}
     {C : (S.complexGenerator hS).domain →ₗ[ℂ] Y}
     (hC : IsGraphBounded (S.complexGenerator hS) C)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) (y : X) :
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) (y : X) :
     resolventObsCLM hC hz y =
       C ⟨(S.complexGenerator hS).resolvent z y, LinearPMap.resolvent_mem_domain hz y⟩ := rfl
 
@@ -527,10 +532,11 @@ private lemma unobservableSubmodule_resolvent_mem
         C (orbitInDomain S hS
           ⟨(S.complexGenerator hS).resolvent z (x₀ : X), hmem⟩ r) = 0 := by
   let A := S.complexGenerator hS
-  have h0_res : (0 : ℂ) ∈ A.resolventSet :=
-    S.mem_resolventSet_complexGenerator hS hb
+  have h0_res : (0 : ℂ) ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb
       (by simpa only [Complex.zero_re] using neg_lt_zero.mpr hε)
-  have hz_res : z ∈ A.resolventSet := S.mem_resolventSet_complexGenerator hS hb hz
+  have hz_res : z ∈ A.continuousResolventSet :=
+    S.mem_continuousResolventSet_complexGenerator hS hb hz
   have hmem : A.resolvent z (x₀ : X) ∈ A.domain := LinearPMap.resolvent_mem_domain hz_res (x₀ : X)
   refine ⟨hmem, fun r hr ↦ ?_⟩
   let C0 : X →L[ℂ] Y := resolventObsCLM hC h0_res
@@ -577,11 +583,11 @@ private lemma resolvent_extend_left_step
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     (A_V : V →ₗ.[ℂ] V)
     {m : ℝ} (hm : 0 < m)
-    (hres_bound : ∀ z : ℂ, z ∈ A_V.resolventSet → z.re < 0 →
+    (hres_bound : ∀ z : ℂ, z ∈ A_V.continuousResolventSet → z.re < 0 →
       ‖A_V.resolvent z‖ ≤ (Real.sqrt m * |z.re|)⁻¹)
     {ε : ℝ} (hε : 0 < ε)
-    (hinit : ∀ z : ℂ, -ε < z.re → z ∈ A_V.resolventSet) :
-    A_V.resolventSet = Set.univ := by
+    (hinit : ∀ z : ℂ, -ε < z.re → z ∈ A_V.continuousResolventSet) :
+    A_V.continuousResolventSet = Set.univ := by
   let c : ℝ := min (Real.sqrt m) 1 / 4
   have hc_pos : 0 < c := div_pos (lt_min (Real.sqrt_pos.mpr hm) zero_lt_one) (by norm_num)
   have hc_le_quarter : c ≤ 1 / 4 := div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
@@ -590,7 +596,7 @@ private lemma resolvent_extend_left_step
     linarith [show 4 * c = min (Real.sqrt m) 1 by dsimp [c]; ring]
   let r : ℕ → ℝ := fun k ↦ (ε / 2) * (1 + c) ^ k
   have hr_pos : ∀ k : ℕ, 0 < r k := fun k ↦ mul_pos (half_pos hε) (pow_pos (by linarith) k)
-  have hstep : ∀ k : ℕ, ∀ z : ℂ, -r k < z.re → z ∈ A_V.resolventSet := by
+  have hstep : ∀ k : ℕ, ∀ z : ℂ, -r k < z.re → z ∈ A_V.continuousResolventSet := by
     intro k
     induction k with
     | zero =>
@@ -608,7 +614,7 @@ private lemma resolvent_extend_left_step
         have hw_gt : -r k < w.re := by
           change -r k < z.re + c * r k
           linarith
-        have hw_res : w ∈ A_V.resolventSet := ih w hw_gt
+        have hw_res : w ∈ A_V.continuousResolventSet := ih w hw_gt
         have hw_neg : w.re ≤ -(3 / 4) * r k := by
           change z.re + c * r k ≤ -(3 / 4) * r k
           nlinarith [hr_pos k]
@@ -642,7 +648,7 @@ private lemma resolvent_extend_left_step
                   have hsqne : Real.sqrt m ≠ 0 := (Real.sqrt_pos.mpr hm).ne'
                   field_simp
             _ < 1 := by norm_num
-        exact TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hw_res hmul_lt
+        exact TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hw_res hmul_lt
   refine Set.eq_univ_iff_forall.mpr fun z ↦ ?_
   have hr_top : Tendsto r atTop atTop :=
     (tendsto_pow_atTop_atTop_of_one_lt (by linarith)).const_mul_atTop (half_pos hε)
@@ -705,7 +711,7 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
         (1 / t) • (S.realOperator t (u : X) - (u : X)) ∈ (V : Set X) := fun t ht ↦ by
       have hSt : S.realOperator t (u : X) ∈ V₀ := by
         have hSt_mem : S.realOperator t (u : X) ∈ A.domain :=
-          coe_orbitInDomain S hS ⟨(u : X), hu⟩ t ▸ (orbitInDomain S hS ⟨(u : X), hu⟩ t).2
+          coe_orbitInDomain S hS ⟨(u : X), hu⟩ t ▸ (orbitInDomain S hS ⟨(u : X), hu⟩ t).property
         refine ⟨hSt_mem, fun s hs ↦ ?_⟩
         have horb : (⟨S.realOperator t (u : X), hSt_mem⟩ : A.domain) =
             orbitInDomain S hS ⟨(u : X), hu⟩ t :=
@@ -720,7 +726,7 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
     have htend : Tendsto (fun t : ℝ ↦ (1 / t) • (S.realOperator t (u : X) - (u : X)))
         (𝓝[>] (0 : ℝ)) (𝓝 (A u)) := by
       have hu' : (u : X) ∈ S.domain := (S.mem_complexDomain_iff hS _).mp
-        (S.complexGenerator_domain hS ▸ u.2)
+        (S.complexGenerator_domain hS ▸ u.property)
       have ht := S.generator_tendsto ⟨(u : X), hu'⟩
       simpa only [A, S.complexGenerator_apply hS] using ht
     have hmem_clos : A u ∈ closure (V : Set X) :=
@@ -751,25 +757,25 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
   let A_V : ↥V →ₗ.[ℂ] ↥V :=
     { domain := domV
       toFun :=
-        { toFun := fun v ↦ ⟨A ⟨((v : ↥V) : X), v.2.choose⟩, v.2.choose_spec⟩
+        { toFun := fun v ↦ ⟨A ⟨((v : ↥V) : X), v.property.choose⟩, v.property.choose_spec⟩
           map_add' := fun u v ↦ by
             ext
-            have hadd : (⟨(((u + v : domV) : ↥V) : X), (u + v).2.choose⟩ : A.domain) =
-                ⟨((u : ↥V) : X), u.2.choose⟩ + ⟨((v : ↥V) : X), v.2.choose⟩ :=
+            have hadd : (⟨(((u + v : domV) : ↥V) : X), (u + v).property.choose⟩ : A.domain) =
+                ⟨((u : ↥V) : X), u.property.choose⟩ + ⟨((v : ↥V) : X), v.property.choose⟩ :=
               Subtype.ext rfl
             exact (congrArg A hadd).trans (A.map_add _ _)
           map_smul' := fun c v ↦ by
             ext
-            have hsm : (⟨(((c • v : domV) : ↥V) : X), (c • v).2.choose⟩ : A.domain) =
-                c • ⟨((v : ↥V) : X), v.2.choose⟩ := Subtype.ext rfl
+            have hsm : (⟨(((c • v : domV) : ↥V) : X), (c • v).property.choose⟩ : A.domain) =
+                c • ⟨((v : ↥V) : X), v.property.choose⟩ := Subtype.ext rfl
             exact (congrArg A hsm).trans (A.map_smul c _) } }
   have hAV_coe : ∀ (v : A_V.domain) (hv : ((v : ↥V) : X) ∈ A.domain),
       ((A_V v : ↥V) : X) = A ⟨((v : ↥V) : X), hv⟩ := fun v hv ↦
     congrArg A (Subtype.ext rfl)
   have hAV_res_half : ∀ z : ℂ, -ε < z.re →
-      z ∈ A_V.resolventSet ∧ ‖A_V.resolvent z‖ ≤ M / (z.re + ε) := by
+      z ∈ A_V.continuousResolventSet ∧ ‖A_V.resolvent z‖ ≤ M / (z.re + ε) := by
     intro z hz
-    have hz_res := S.mem_resolventSet_complexGenerator hS hb hz
+    have hz_res := S.mem_continuousResolventSet_complexGenerator hS hb hz
     let R_V : ↥V →L[ℂ] ↥V := (A.resolvent z).restrict (hres_inv z hz)
     have hRV_mem : ∀ y : ↥V, R_V y ∈ A_V.domain := fun y ↦ by
       have hmem_eq : ((R_V y : ↥V) : X) = A.resolvent z (y : X) := rfl
@@ -782,7 +788,7 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
           Subtype.ext hmem_eq
         rw [this, LinearPMap.apply_resolvent hz_res (y : X)]
       rw [hA_eq]
-      exact V.sub_mem (V.smul_mem z (hres_inv z hz (y : X) y.2)) y.2
+      exact V.sub_mem (V.smul_mem z (hres_inv z hz (y : X) y.property)) y.property
     have hRV_at : LinearPMap.IsResolventAt A_V z R_V := by
       refine ⟨hRV_mem, fun y ↦ ?_, fun v ↦ ?_⟩
       · ext
@@ -793,10 +799,10 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
         exact LinearPMap.smul_sub_apply_resolvent hz_res (y : X)
       · ext
         rw [ContinuousLinearMap.coe_restrict_apply, Submodule.coe_sub, Submodule.coe_smul,
-          hAV_coe v v.2.choose]
-        exact LinearPMap.resolvent_smul_sub_apply hz_res ⟨((v : ↥V) : X), v.2.choose⟩
+          hAV_coe v v.property.choose]
+        exact LinearPMap.resolvent_smul_sub_apply hz_res ⟨((v : ↥V) : X), v.property.choose⟩
     have hRV_eq : A_V.resolvent z = R_V := LinearPMap.resolvent_eq_of_isResolventAt hRV_at
-    refine ⟨hRV_at.mem_resolventSet, ?_⟩
+    refine ⟨hRV_at.mem_continuousResolventSet, ?_⟩
     rw [hRV_eq]
     refine ContinuousLinearMap.opNorm_le_bound _ (div_nonneg hM_pos.le (by linarith)) fun y ↦ ?_
     have hnorm_res := S.norm_resolvent_complexGenerator_le hS hb hz
@@ -806,11 +812,12 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
         (norm_nonneg _)
     rw [← Submodule.norm_coe (R_V y)]
     simpa only [R_V, ContinuousLinearMap.coe_restrict_apply, Submodule.norm_coe] using hle
-  have hC_domV : ∀ v : A_V.domain, C ⟨((v : ↥V) : X), v.2.choose⟩ = 0 := by
+  have hC_domV : ∀ v : A_V.domain, C ⟨((v : ↥V) : X), v.property.choose⟩ = 0 := by
     intro v
-    let u : A.domain := ⟨((v : ↥V) : X), v.2.choose⟩
-    have hres_n : ∀ n : ℕ, (n : ℂ) ∈ A.resolventSet := fun n ↦
-      S.mem_resolventSet_complexGenerator hS hb (by simp only [Complex.natCast_re]; linarith)
+    let u : A.domain := ⟨((v : ↥V) : X), v.property.choose⟩
+    have hres_n : ∀ n : ℕ, (n : ℂ) ∈ A.continuousResolventSet := fun n ↦
+      S.mem_continuousResolventSet_complexGenerator hS hb
+        (by simp only [Complex.natCast_re]; linarith)
     have hCn_zero : ∀ n : ℕ,
         C ⟨A.resolvent (n : ℂ) (u : X),
           LinearPMap.resolvent_mem_domain (hres_n n) (u : X)⟩ = 0 :=
@@ -828,7 +835,7 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
         have hV_zero : (V : Set X) ⊆ Cn ⁻¹' {(0 : Y)} := by
           rw [V₀.topologicalClosure_coe]
           exact closure_minimal hV₀_zero (isClosed_singleton.preimage Cn.continuous)
-        exact hV_zero (v : ↥V).2
+        exact hV_zero (v : ↥V).property
     have hnorm_zero : Tendsto (fun n : ℕ ↦ ‖A.resolvent (n : ℂ)‖) atTop (𝓝 0) := by
       have hlim : Tendsto (fun n : ℕ ↦ M / ((n : ℝ) + ε)) atTop (𝓝 0) :=
         tendsto_const_nhds.div_atTop
@@ -885,17 +892,17 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
     have hCu_n_const : Tendsto (fun n : ℕ ↦ C (u_n n)) atTop (𝓝 0) :=
       tendsto_const_nhds.congr fun n ↦ (hCu_n_zero n).symm
     exact tendsto_nhds_unique hCu_n_lim hCu_n_const
-  have hAV_res_bound : ∀ z : ℂ, z ∈ A_V.resolventSet → z.re < 0 →
+  have hAV_res_bound : ∀ z : ℂ, z ∈ A_V.continuousResolventSet → z.re < 0 →
       ‖A_V.resolvent z‖ ≤ (Real.sqrt m * |z.re|)⁻¹ := by
     intro z hz_res hz_neg
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
     let v : A_V.domain := ⟨A_V.resolvent z y, LinearPMap.resolvent_mem_domain hz_res y⟩
-    let u : A.domain := ⟨((v : ↥V) : X), v.2.choose⟩
+    let u : A.domain := ⟨((v : ↥V) : X), v.property.choose⟩
     have hht := hhautus_bd z hz_neg u
     rw [hC_domV v, norm_zero, zero_pow two_ne_zero, mul_zero, add_zero] at hht
     have hdiff_eq : z • (u : X) - (S.complexGenerator hS) u =
         ((z • (v : ↥V) - A_V v : ↥V) : X) := by
-      rw [Submodule.coe_sub, Submodule.coe_smul, hAV_coe v v.2.choose]
+      rw [Submodule.coe_sub, Submodule.coe_smul, hAV_coe v v.property.choose]
     have hsq_eq : m * z.re ^ 2 * ‖(v : ↥V)‖ ^ 2 ≤ ‖z • (v : ↥V) - A_V v‖ ^ 2 := by
       simpa only [u, hdiff_eq, Submodule.norm_coe] using hht
     have hsq_factor :
@@ -911,7 +918,7 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
     have hc_pos : 0 < Real.sqrt m * |z.re| :=
       mul_pos (Real.sqrt_pos.mpr hm) (abs_pos.mpr hz_neg.ne)
     exact (le_inv_mul_iff₀ hc_pos).mpr hlin'
-  have hAV_univ : A_V.resolventSet = Set.univ :=
+  have hAV_univ : A_V.continuousResolventSet = Set.univ :=
     resolvent_extend_left_step A_V hm hAV_res_bound hε fun z hz ↦ (hAV_res_half z hz).1
   have hF_diff : Differentiable ℂ A_V.resolvent := by
     rw [← differentiableOn_univ, ← hAV_univ]
@@ -952,9 +959,9 @@ theorem isApproxObservableInfiniteTime_of_isUniformlyExponentiallyStable_of_sati
       ((A_V.resolvent 0).le_opNorm v).trans
         (by simpa only [zero_mul] using mul_le_mul_of_nonneg_right hnorm_zero (norm_nonneg v))
     exact norm_le_zero_iff.mp hv_le
-  have hx₀_V₀ : (x₀ : X) ∈ V₀ := ⟨x₀.2, hx₀_zero⟩
+  have hx₀_V₀ : (x₀ : X) ∈ V₀ := ⟨x₀.property, hx₀_zero⟩
   let v₀ : ↥V := ⟨(x₀ : X), Submodule.le_topologicalClosure V₀ hx₀_V₀⟩
-  have hv₀_dom : v₀ ∈ A_V.domain := ⟨x₀.2, hgen_mem_V x₀ hx₀_V₀⟩
+  have hv₀_dom : v₀ ∈ A_V.domain := ⟨x₀.property, hgen_mem_V x₀ hx₀_V₀⟩
   have hv₀_eq := LinearPMap.resolvent_smul_sub_apply
     (hAV_univ ▸ mem_univ (0 : ℂ)) ⟨v₀, hv₀_dom⟩
   rw [hF0_zero, zero_apply] at hv₀_eq

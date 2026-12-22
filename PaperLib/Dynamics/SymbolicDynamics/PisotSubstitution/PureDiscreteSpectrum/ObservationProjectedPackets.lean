@@ -52,7 +52,7 @@ theorem exists_projected_complete_packets_unequal_tile_multiplicity [Nat.AtLeast
   exact exists_same_phase_distinct_native_packet σ β hprim hPisot ℓ hℓ d hc (packetPhase p c)
     hp ρ (packetPhase p c P₀) (fun P ↦ π ∘ P.val.2)
     (fun j ↦ π.continuous.comp ((continuous_apply j).comp (continuous_snd.comp
-        continuous_subtype_val)))
+        continuous_subtypeVal)))
     (π ∘ P₀.val.2) (fun i j ↦ hfactor _ _ ((completePacket_row_phase P₀ i).trans
       (completePacket_row_phase P₀ j).symm))
     (fun t ↦ F t P₀) (fun t ↦ packetPhase_semiconj p c φ ψ hs t P₀)

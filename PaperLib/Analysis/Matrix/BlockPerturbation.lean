@@ -2,10 +2,19 @@ module
 
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Analysis.Matrix.OperatorNormFrobenius
-public import TauCeti.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.FrameProjector
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.HyperbolicBasis
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.LocalRing
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Similitude
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.TraceZero
 
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Block Hermitian Eigenvalue Perturbation (Li–Li Theorem)
@@ -47,6 +56,11 @@ Ren-Cang Li and Ren-Jie Li (2005):
   `Matrix.IsHermitian.eigenvalues₀_border_sub_le_liLiBound`.
 - `Matrix.liLiBound_eq_exact_finTwo`, `Matrix.liLiBound_zero_gap_finTwo_witness`,
   `Matrix.liLiBound_strict_lt_weyl_finThree_witness`.
+
+## References
+
+* Nian Shao, Yuji Nakatsukasa, *Accelerating preconditioned Jacobi methods via
+  perturbation-inspired pivoting*, arXiv:2607.23187 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,18 +100,6 @@ end BlockHermitian
 section BlockSpectralBasic
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- Sorted eigenvalues of a Hermitian matrix depend only on the matrix, not its proof. -/
-theorem IsHermitian.eigenvalues₀_congr {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A B : Matrix ι ι 𝕜} (h : A = B) (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by subst h; rfl
-
-/-- Negating a Hermitian matrix reverses and negates its decreasing eigenvalue list. -/
-theorem IsHermitian.eigenvalues₀_neg {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :
-    hA.neg.eigenvalues₀ i = -hA.eigenvalues₀ i.rev := by
-  rw [← hA.neg.eigenvaluesInc_rev_eq_eigenvalues₀, hA.eigenvaluesInc_neg i.rev,
-    hA.eigenvaluesInc_def, Fin.rev_rev]
 
 /-- Reindexing a Hermitian matrix by an index equivalence preserves its decreasing eigenvalues. -/
 theorem IsHermitian.eigenvalues₀_reindex {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁]
@@ -208,8 +210,8 @@ theorem IsHermitian.eigenvalues₀_diagonal_of_antitone {n : ℕ} {d : Fin n →
     split_ifs <;> simp
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_diagonal_ofReal (𝕜 := 𝕜) d))
-    finrank_euclideanSpace w (fun _ _ hrs ↦ hd (by simpa only [Fin.le_def, Fin.val_cast] using hrs))
-    hw) i
+    finrank_euclideanSpace w.toBasis
+    (fun _ _ hrs ↦ hd (by simpa only [Fin.le_def, Fin.val_cast] using hrs)) hw) i
 
 private lemma eigenvalues_finOne_diagonal (c : ℝ) {d : Fin 1 → ℝ} (hd : ∀ x, d x = c)
     (hT : (diagonal fun x ↦ (d x : ℝ)).IsHermitian) (x : Fin 1) : hT.eigenvalues x = c := by
@@ -225,39 +227,40 @@ private lemma card_ge_eq_of_antitone_sum_finOne {N : ℕ} {μ : Fin (N + 1) → 
       (Finset.univ.filter fun j : Fin N ↦ x ≤ α j).card := by
   classical
   let f : {r : Fin (N + 1) // x ≤ μ r} → {j : Fin N // x ≤ α j} := fun r ↦
-    match h : e r.1 with
-    | Sum.inl j => ⟨j, by have hr := r.2; rwa [he r.1, h] at hr⟩
-    | Sum.inr _ => False.elim (hx.not_ge (by have hr := r.2; rwa [he r.1, h] at hr))
+    match h : e r.val with
+    | Sum.inl j => ⟨j, by have hr := r.property; rwa [he r.val, h] at hr⟩
+    | Sum.inr _ => False.elim (hx.not_ge (by have hr := r.property; rwa [he r.val, h] at hr))
   let g : {j : Fin N // x ≤ α j} → {r : Fin (N + 1) // x ≤ μ r} := fun j ↦
-    ⟨e.symm (Sum.inl j.1), by rw [he, Equiv.apply_symm_apply]; exact j.2⟩
+    ⟨e.symm (Sum.inl j.val), by rw [he, Equiv.apply_symm_apply]; exact j.property⟩
   refine (Fintype.card_subtype _).symm.trans <| (Fintype.card_congr ⟨f, g, ?_, ?_⟩).trans
     (Fintype.card_subtype _)
   · intro r; apply Subtype.ext; dsimp [f]; split
-    · next j hj => change e.symm (Sum.inl j) = r.1; rw [← hj, Equiv.symm_apply_apply]
-    · next _ hb => exact False.elim (hx.not_ge (by have hr := r.2; rwa [he r.1, hb] at hr))
+    · next j hj => change e.symm (Sum.inl j) = r.val; rw [← hj, Equiv.symm_apply_apply]
+    · next _ hb => exact False.elim (hx.not_ge (by have hr := r.property; rwa [he r.val, hb] at hr))
   · intro j; apply Subtype.ext; dsimp [g, f]
-    have h' : e (e.symm (Sum.inl j.1)) = Sum.inl j.1 := Equiv.apply_symm_apply e _
+    have h' : e (e.symm (Sum.inl j.val)) = Sum.inl j.val := Equiv.apply_symm_apply e _
     split
-    · next j' hj' => change j' = j.1; rw [h'] at hj'; exact Sum.inl.inj hj'.symm
+    · next j' hj' => change j' = j.val; rw [h'] at hj'; exact Sum.inl.inj hj'.symm
     · next _ hb => exfalso; rw [h'] at hb; cases hb
 
 private lemma le_of_card_le_antitone {N : ℕ} {f : Fin N → ℝ} (hf : Antitone f) {x : ℝ}
-    (k : Fin N) (hcnt : k.1 + 1 ≤ (Finset.univ.filter fun j : Fin N ↦ x ≤ f j).card) :
+    (k : Fin N) (hcnt : k.val + 1 ≤ (Finset.univ.filter fun j : Fin N ↦ x ≤ f j).card) :
     x ≤ f k := by
   classical
   by_contra! hlt
   have hsub : (Finset.univ.filter fun j : Fin N ↦ x ≤ f j) ⊆
-      Finset.image (Fin.castLE k.2.le) (Finset.univ : Finset (Fin k.1)) := by
+      Finset.image (Fin.castLE k.isLt.le) (Finset.univ : Finset (Fin k.val)) := by
     intro j hj; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
     have hjk : j < k := by by_contra! hge; exact absurd (hj.trans (hf hge)) hlt.not_ge
-    exact Finset.mem_image.mpr ⟨⟨j.1, hjk⟩, Finset.mem_univ _, Fin.ext rfl⟩
-  have hle := (Finset.card_le_card hsub).trans (Finset.card_image_le.trans_eq (Finset.card_fin k.1))
+    exact Finset.mem_image.mpr ⟨⟨j.val, hjk⟩, Finset.mem_univ _, Fin.ext rfl⟩
+  have hle := (Finset.card_le_card hsub).trans (Finset.card_image_le.trans_eq
+      (Finset.card_fin k.val))
   omega
 
 private lemma card_le_of_antitone {N : ℕ} {f : Fin N → ℝ} (hf : Antitone f) (k : Fin N) :
-    k.1 + 1 ≤ (Finset.univ.filter fun j : Fin N ↦ f k ≤ f j).card := by
+    k.val + 1 ≤ (Finset.univ.filter fun j : Fin N ↦ f k ≤ f j).card := by
   classical
-  have hsub : Finset.image (Fin.castLE k.2) (Finset.univ : Finset (Fin (k.1 + 1))) ⊆
+  have hsub : Finset.image (Fin.castLE k.isLt) (Finset.univ : Finset (Fin (k.val + 1))) ⊆
       (Finset.univ.filter fun j : Fin N ↦ f k ≤ f j) := by
     intro j hj; obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -328,15 +331,15 @@ theorem l2_opNorm_fromBlocks_offDiag_le (E : Matrix ι₂ ι₁ 𝕜) :
       WithLp.toLp 2 (Sum.elim (Eᴴ *ᵥ x₂.ofLp) (E *ᵥ x₁.ofLp)) := by
     ext (i | j) <;> simp [M, fromBlocks_mulVec, x₁, x₂, toLpLin_apply]
   have hMx_sq : ‖(toEuclideanLin.trans LinearMap.toContinuousLinearMap) M x‖ ^ 2 =
-      ‖(EuclideanSpace.equiv ι₁ 𝕜).symm (Eᴴ *ᵥ x₂.ofLp)‖ ^ 2 +
-        ‖(EuclideanSpace.equiv ι₂ 𝕜).symm (E *ᵥ x₁.ofLp)‖ ^ 2 := by
+      ‖WithLp.toLp 2 (Eᴴ *ᵥ x₂.ofLp)‖ ^ 2 + ‖WithLp.toLp 2 (E *ᵥ x₁.ofLp)‖ ^ 2 := by
     rw [hMx]; simp [EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type]
-  have h1 : ‖(EuclideanSpace.equiv ι₁ 𝕜).symm (Eᴴ *ᵥ x₂.ofLp)‖ ≤ ‖E‖ * ‖x₂‖ := by
-    simpa only [l2_opNorm_conjTranspose] using Eᴴ.l2_opNorm_mulVec x₂
+  have h1 : ‖WithLp.toLp 2 (Eᴴ *ᵥ x₂.ofLp)‖ ≤ ‖E‖ * ‖x₂‖ := by
+    simpa only [l2_opNorm_conjTranspose, WithLp.toLp_ofLp] using Eᴴ.l2_opNorm_mulVec x₂.ofLp
+  have h2 : ‖WithLp.toLp 2 (E *ᵥ x₁.ofLp)‖ ≤ ‖E‖ * ‖x₁‖ := by
+    simpa only [WithLp.toLp_ofLp] using E.l2_opNorm_mulVec x₁.ofLp
   refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg E) (norm_nonneg x))).mp ?_
   rw [hMx_sq, mul_pow, hx_sq]
-  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h1 2,
-    pow_le_pow_left₀ (norm_nonneg _) (E.l2_opNorm_mulVec x₁) 2]
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h1 2, pow_le_pow_left₀ (norm_nonneg _) h2 2]
 
 /-- Under `Matrix.Norms.L2Operator`, `‖fromBlocks 0 Eᴴ E 0‖ = ‖E‖`. -/
 @[simp] theorem l2_opNorm_fromBlocks_offDiag (E : Matrix ι₂ ι₁ 𝕜) :
@@ -349,12 +352,12 @@ theorem l2_opNorm_fromBlocks_offDiag_le (E : Matrix ι₂ ι₁ 𝕜) :
   have hx_norm : ‖x‖ = ‖x₁‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
     simp [EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type, x]
   have hMx : ‖(toEuclideanLin.trans LinearMap.toContinuousLinearMap) E x₁‖ ≤
-      ‖(EuclideanSpace.equiv (ι₁ ⊕ ι₂) 𝕜).symm (M *ᵥ x.ofLp)‖ := by
+      ‖WithLp.toLp 2 (M *ᵥ x.ofLp)‖ := by
     refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     rw [show M *ᵥ x.ofLp = Sum.elim (0 : ι₁ → 𝕜) (E *ᵥ x₁.ofLp) by
       ext (i | j) <;> simp [M, fromBlocks_mulVec, x]]
     simp [EuclideanSpace.norm_sq_eq, Fintype.sum_sum_type, toLpLin_apply]
-  exact hMx.trans ((M.l2_opNorm_mulVec x).trans_eq (by rw [hx_norm]))
+  exact hMx.trans ((M.l2_opNorm_mulVec x.ofLp).trans_eq (by rw [WithLp.toLp_ofLp, hx_norm]))
 
 /-- For a single-row real matrix `E : Matrix (Fin 1) (Fin m) ℝ`, `‖E‖ ^ 2 = ∑ j, (E 0 j) ^ 2`
 under `Matrix.Norms.L2Operator`. -/
@@ -597,7 +600,7 @@ variable {𝕜 ι₁ ι₂ : Type*} [RCLike 𝕜] [Fintype ι₁] [DecidableEq �
 private lemma inner_submatrix_block_le {α : ι₁ → ℝ} {β : ι₂ → ℝ} (E : Matrix ι₂ ι₁ 𝕜)
     {s η δ : ℝ} (hη : 0 < η) (hδ : 0 ≤ δ) (hquad : δ ^ 2 + η * δ = ‖E‖ ^ 2)
     (S₁ : Set ι₁) (S₂ : Set ι₂) [Fintype S₁] [DecidableEq S₁] [Fintype S₂] [DecidableEq S₂]
-    (hS₁ : ∀ a : S₁, α a.1 ≤ s) (hS₂ : ∀ b : S₂, β b.1 ≤ s - η) :
+    (hS₁ : ∀ a : S₁, α a.val ≤ s) (hS₂ : ∀ b : S₂, β b.val ≤ s - η) :
     let A : Matrix (ι₁ ⊕ ι₂) (ι₁ ⊕ ι₂) 𝕜 :=
       fromBlocks (diagonal fun a ↦ (α a : 𝕜)) Eᴴ E (diagonal fun b ↦ (β b : 𝕜))
     let f : S₁ ⊕ S₂ ↪ ι₁ ⊕ ι₂ := ⟨Sum.map Subtype.val Subtype.val,
@@ -607,8 +610,8 @@ private lemma inner_submatrix_block_le {α : ι₁ → ℝ} {β : ι₂ → ℝ}
   intro A f z
   let z₁ : EuclideanSpace 𝕜 S₁ := WithLp.toLp 2 (z ∘ Sum.inl)
   let z₂ : EuclideanSpace 𝕜 S₂ := WithLp.toLp 2 (z ∘ Sum.inr)
-  let D₁' : Matrix S₁ S₁ 𝕜 := diagonal fun a : S₁ ↦ (α a.1 : 𝕜)
-  let D₂' : Matrix S₂ S₂ 𝕜 := diagonal fun b : S₂ ↦ (β b.1 : 𝕜)
+  let D₁' : Matrix S₁ S₁ 𝕜 := diagonal fun a : S₁ ↦ (α a.val : 𝕜)
+  let D₂' : Matrix S₂ S₂ 𝕜 := diagonal fun b : S₂ ↦ (β b.val : 𝕜)
   let E' : Matrix S₂ S₁ 𝕜 := E.submatrix Subtype.val Subtype.val
   have hsplit : ⟪(A.submatrix f f).toEuclideanLin z, z⟫_𝕜 =
       ⟪D₁'.toEuclideanLin z₁, z₁⟫_𝕜 + ⟪E'ᴴ.toEuclideanLin z₂, z₁⟫_𝕜 +
@@ -632,8 +635,8 @@ private lemma inner_submatrix_block_le {α : ι₁ → ℝ} {β : ι₂ → ℝ}
       calc ∑ b : S₂, ‖(E' *ᵥ z₁.ofLp) b‖ ^ 2
           = ∑ b : S₂, ‖(E *ᵥ w₁.ofLp) (emb₂ b)‖ ^ 2 := Finset.sum_congr rfl fun b _ ↦ by
             simp only [mulVec, dotProduct, E', submatrix_apply]
-            have hc := (LinearIsometry.sum_mul_piLpExtendByZero emb₁ z₁ (E b.1)).symm
-            rw [show (∑ x : S₁, E b.1 x.1 * z₁.ofLp x) = ∑ x, E b.1 x * w₁.ofLp x by
+            have hc := (LinearIsometry.sum_mul_piLpExtendByZero emb₁ z₁ (E b.val)).symm
+            rw [show (∑ x : S₁, E b.val x.val * z₁.ofLp x) = ∑ x, E b.val x * w₁.ofLp x by
               simpa [w₁, emb₁] using hc]; rfl
         _ = ∑ b ∈ (Finset.univ : Finset S₂).map emb₂, ‖(E *ᵥ w₁.ofLp) b‖ ^ 2 :=
             (Finset.sum_map Finset.univ emb₂ (fun b ↦ ‖(E *ᵥ w₁.ofLp) b‖ ^ 2)).symm
@@ -663,7 +666,7 @@ private lemma inner_submatrix_block_le {α : ι₁ → ℝ} {β : ι₂ → ℝ}
 
 private lemma card_le_sub_eigenvalues_fromBlocks {T₁ : Matrix ι₁ ι₁ 𝕜} {T₂ : Matrix ι₂ ι₂ 𝕜}
     (hT₁ : T₁.IsHermitian) (hT₂ : T₂.IsHermitian) (i : Fin (Fintype.card (ι₁ ⊕ ι₂))) :
-    Fintype.card (ι₁ ⊕ ι₂) - i.1 ≤
+    Fintype.card (ι₁ ⊕ ι₂) - i.val ≤
       Fintype.card ({a : ι₁ | hT₁.eigenvalues a ≤ (hT₁.fromBlocks_zero hT₂).eigenvalues₀ i} ⊕
         {b : ι₂ | hT₂.eigenvalues b ≤ (hT₁.fromBlocks_zero hT₂).eigenvalues₀ i}) := by
   classical
@@ -674,11 +677,11 @@ private lemma card_le_sub_eigenvalues_fromBlocks {T₁ : Matrix ι₁ ι₁ 𝕜
   have he : ∀ r, (hT₁.fromBlocks_zero hT₂).eigenvalues₀ r =
       Sum.elim hT₁.eigenvalues hT₂.eigenvalues (e r) := fun r ↦ by
     rw [he₀ r]; rcases h : e₀ r with a | b <;> simp [e, h]
-  let idx (t : Fin (Fintype.card (ι₁ ⊕ ι₂) - i.1)) : Fin (Fintype.card (ι₁ ⊕ ι₂)) :=
-    ⟨i.1 + t.1, by have := t.2; omega⟩
+  let idx (t : Fin (Fintype.card (ι₁ ⊕ ι₂) - i.val)) : Fin (Fintype.card (ι₁ ⊕ ι₂)) :=
+    ⟨i.val + t.val, by have := t.isLt; omega⟩
   have hle_s (t) : (hT₁.fromBlocks_zero hT₂).eigenvalues₀ (idx t) ≤ s :=
     (hT₁.fromBlocks_zero hT₂).eigenvalues₀_antitone (by rw [Fin.le_def]; dsimp [idx]; omega)
-  let g : Fin (Fintype.card (ι₁ ⊕ ι₂) - i.1) →
+  let g : Fin (Fintype.card (ι₁ ⊕ ι₂) - i.val) →
       {a : ι₁ | hT₁.eigenvalues a ≤ s} ⊕ {b : ι₂ | hT₂.eigenvalues b ≤ s} := fun t ↦
     match h : e (idx t) with
     | Sum.inl a => Sum.inl ⟨a, by change hT₁.eigenvalues a ≤ s; simpa [he, h] using hle_s t⟩
@@ -725,8 +728,8 @@ private lemma eigenvalues₀_fromBlocks_conjTranspose_le_core {T₁ : Matrix ι�
   let U₁ := hT₁.eigenvectorUnitary; let U₂ := hT₂.eigenvectorUnitary
   let U : Matrix (ι₁ ⊕ ι₂) (ι₁ ⊕ ι₂) 𝕜 := fromBlocks (U₁ : Matrix ι₁ ι₁ 𝕜) 0 0 (U₂ : Matrix ι₂ ι₂ 𝕜)
   have hU_unit : Uᴴ * U = 1 := by
-    have h1 : (U₁ : Matrix ι₁ ι₁ 𝕜)ᴴ * U₁ = 1 := Unitary.star_mul_self_of_mem U₁.2
-    have h2 : (U₂ : Matrix ι₂ ι₂ 𝕜)ᴴ * U₂ = 1 := Unitary.star_mul_self_of_mem U₂.2
+    have h1 : (U₁ : Matrix ι₁ ι₁ 𝕜)ᴴ * U₁ = 1 := Unitary.star_mul_self_of_mem U₁.property
+    have h2 : (U₂ : Matrix ι₂ ι₂ 𝕜)ᴴ * U₂ = 1 := Unitary.star_mul_self_of_mem U₂.property
     simp [U, fromBlocks_conjTranspose, fromBlocks_multiply, h1, h2]
   let E_tilde : Matrix ι₂ ι₁ 𝕜 := (U₂ : Matrix ι₂ ι₂ 𝕜)ᴴ * E * (U₁ : Matrix ι₁ ι₁ 𝕜)
   have hE_tilde_norm : ‖E_tilde‖ = ‖E‖ := by
@@ -755,13 +758,13 @@ private lemma eigenvalues₀_fromBlocks_conjTranspose_le_core {T₁ : Matrix ι�
     exact (hT₁.fromBlocks_conjTranspose hT₂ E).eigenvalues₀_conjTranspose_mul_mul_of_unitary
       hU_unit i
   let S₁ : Set ι₁ := {a | hT₁.eigenvalues a ≤ s}; let S₂ : Set ι₂ := {b | hT₂.eigenvalues b ≤ s}
-  have hcard_le : Fintype.card (ι₁ ⊕ ι₂) - i.1 ≤ Fintype.card (S₁ ⊕ S₂) :=
+  have hcard_le : Fintype.card (ι₁ ⊕ ι₂) - i.val ≤ Fintype.card (S₁ ⊕ S₂) :=
     card_le_sub_eigenvalues_fromBlocks hT₁ hT₂ i
   let f : S₁ ⊕ S₂ ↪ ι₁ ⊕ ι₂ := ⟨Sum.map Subtype.val Subtype.val,
     Sum.map_injective.mpr ⟨Subtype.val_injective, Subtype.val_injective⟩⟩
-  have hcard_pos : 0 < Fintype.card (S₁ ⊕ S₂) := by have := i.2; omega
+  have hcard_pos : 0 < Fintype.card (S₁ ⊕ S₂) := by have := i.isLt; omega
   let j₀ : Fin (Fintype.card (S₁ ⊕ S₂)) :=
-    ⟨i.1 - (Fintype.card (ι₁ ⊕ ι₂) - Fintype.card (S₁ ⊕ S₂)), by have := i.2; omega⟩
+    ⟨i.val - (Fintype.card (ι₁ ⊕ ι₂) - Fintype.card (S₁ ⊕ S₂)), by have := i.isLt; omega⟩
   have hinter : hA_herm.eigenvalues₀ i ≤ (hA_herm.submatrix f).eigenvalues₀ ⟨0, hcard_pos⟩ := by
     have h1 := hA_herm.eigenvalues₀_le_eigenvalues₀_submatrix f j₀
     rw [show Fin.cast (Nat.add_sub_of_le (Fintype.card_le_of_embedding f))
@@ -785,7 +788,7 @@ private lemma eigenvalues₀_fromBlocks_conjTranspose_le_core {T₁ : Matrix ι�
   have hM_bound : RCLike.re ⟪(A.submatrix f f).toEuclideanLin v, v⟫_𝕜 ≤ (s + δ) * ‖v‖ ^ 2 :=
     inner_submatrix_block_le E_tilde hgap (liLiBound_nonneg η ‖E‖)
       (by rw [hE_tilde_norm]; exact liLiBound_sq_add_mul hgap.le ‖E‖)
-      S₁ S₂ (fun a ↦ a.2) (fun b ↦ hS₂_bd b.1 b.2) v
+      S₁ S₂ (fun a ↦ a.property) (fun b ↦ hS₂_bd b.val b.property) v
   rw [hv_ray, hv_norm, one_pow, mul_one] at hM_bound
   exact hA_eig ▸ (hinter.trans hM_bound)
 
@@ -1002,7 +1005,7 @@ theorem liLiBound_eq_exact_finTwo (a b d : ℝ) (hda : d ≤ a) :
   have had_le_disc : a - d ≤ disc := by
     rw [← Real.sqrt_sq hgap_nn]; exact Real.sqrt_le_sqrt (le_add_of_nonneg_right (by positivity))
   rw [hi_eq_T, hi_eq_That, hE]
-  rcases hci : (Fin.cast (Fintype.card_congr e) i).1 with _ | _
+  rcases hci : (Fin.cast (Fintype.card_congr e) i).val with _ | _
   · have hci0 : Fin.cast (Fintype.card_congr e) i = ⟨0, by simp⟩ := Fin.ext hci
     rw [hci0, hD0, hM0, show hT₁.blockEigenGap hT₂ i = a - d by
       rw [hT₁.blockEigenGap_eq_inf'_right_of_mem_left hT₂
@@ -1011,7 +1014,7 @@ theorem liLiBound_eq_exact_finTwo (a b d : ℝ) (hda : d ≤ a) :
       show a - μ₀ = -((disc - (a - d)) / 2) by dsimp [μ₀]; ring, abs_neg,
       abs_of_nonneg (by linarith)]
   · have hci1 : Fin.cast (Fintype.card_congr e) i = ⟨1, by simp⟩ := by
-      ext; have := (Fin.cast (Fintype.card_congr e) i).2; simp_all [Fintype.card_fin]
+      ext; have := (Fin.cast (Fintype.card_congr e) i).isLt; simp_all [Fintype.card_fin]
     rw [hci1, hD1, hM1, show hT₁.blockEigenGap hT₂ i = a - d by
       rw [hT₁.blockEigenGap_eq_inf'_left_of_mem_right hT₂
           ⟨0, by rw [hi_eq_T, hci1, hD1, hT₂_eig 0]⟩, hi_eq_T, hci1, hD1]

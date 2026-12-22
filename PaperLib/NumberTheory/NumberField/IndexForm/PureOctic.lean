@@ -522,7 +522,7 @@ theorem PureOcticGeneratorEquiv.trans {α β γ : O}
 /-- Equivalence with `PaperLib.NumberField.MonogenizerEquiv` on ring monogenizers. -/
 theorem PureOcticGeneratorEquiv.iff_monogenizerEquiv
     (α β : {x : O // PaperLib.NumberField.IsRingMonogenizer x}) :
-    PureOcticGeneratorEquiv α.1 β.1 ↔ PaperLib.NumberField.MonogenizerEquiv α β := by
+    PureOcticGeneratorEquiv α.val β.val ↔ PaperLib.NumberField.MonogenizerEquiv α β := by
   rw [PureOcticGeneratorEquiv, PaperLib.NumberField.monogenizerEquiv_def]
   constructor <;> rintro ⟨c, h | h⟩ <;> refine ⟨c, ?_⟩
   · exact Or.inl (by linear_combination h)

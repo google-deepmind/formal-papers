@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
 
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
@@ -42,10 +43,10 @@ open Set Topology
 section CylindricalCoordinates
 variable {n : ℕ}
 private lemma fin_eq_zero_or_succ (hn : 0 < n) (i : Fin n) :
-    i = ⟨0, hn⟩ ∨ ∃ j : Fin (n - 1), i = ⟨j.1 + 1, by omega⟩ := by
-  by_cases hi : i.1 = 0
+    i = ⟨0, hn⟩ ∨ ∃ j : Fin (n - 1), i = ⟨j.val + 1, by omega⟩ := by
+  by_cases hi : i.val = 0
   · exact Or.inl (Fin.ext hi)
-  · exact Or.inr ⟨⟨i.1 - 1, by omega⟩, Fin.ext (by dsimp; omega)⟩
+  · exact Or.inr ⟨⟨i.val - 1, by omega⟩, Fin.ext (by dsimp; omega)⟩
 
 /-- The axial (index-`0`) coordinate of `x : EuclideanSpace ℝ (Fin n)`, or `0` when `n = 0`. -/
 def axialCoord (x : EuclideanSpace ℝ (Fin n)) : ℝ := if h : 0 < n then x ⟨0, h⟩ else 0
@@ -77,17 +78,17 @@ theorem axialCoord_smul (r : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
 
 /-- Cross-sectional projection `ℝⁿ → ℝⁿ⁻¹` dropping index `0` (or `0` when `n = 0`). -/
 def cylCrossProj (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin (n - 1)) :=
-  if h : 0 < n then WithLp.toLp 2 (fun j : Fin (n - 1) ↦ x ⟨j.1 + 1, by omega⟩) else 0
+  if h : 0 < n then WithLp.toLp 2 (fun j : Fin (n - 1) ↦ x ⟨j.val + 1, by omega⟩) else 0
 
 /-- Definitional equation for `cylCrossProj`. -/
 theorem cylCrossProj_def (x : EuclideanSpace ℝ (Fin n)) :
     cylCrossProj x =
-      if h : 0 < n then WithLp.toLp 2 (fun j : Fin (n - 1) ↦ x ⟨j.1 + 1, by omega⟩) else 0 := by
+      if h : 0 < n then WithLp.toLp 2 (fun j : Fin (n - 1) ↦ x ⟨j.val + 1, by omega⟩) else 0 := by
   rw [cylCrossProj]
 
 /-- In positive dimension `n`, the `j`-th entry of `cylCrossProj x` is `x ⟨j.1 + 1, _⟩`. -/
 @[simp, grind =] theorem cylCrossProj_apply (hn : 0 < n) (x : EuclideanSpace ℝ (Fin n))
-    (j : Fin (n - 1)) : cylCrossProj x j = x ⟨j.1 + 1, by omega⟩ := by
+    (j : Fin (n - 1)) : cylCrossProj x j = x ⟨j.val + 1, by omega⟩ := by
   rw [cylCrossProj_def]; simp [hn]
 
 /-- In dimension `0`, `cylCrossProj x` vanishes identically. -/
@@ -112,13 +113,14 @@ theorem cylCrossProj_smul (r : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
 coordinates (or `0` when `n = 0`). -/
 def cylCoordInsert (y : EuclideanSpace ℝ (Fin (n - 1))) (s : ℝ) : EuclideanSpace ℝ (Fin n) :=
   if h : 0 < n then
-    WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 = 0 then s else y ⟨i.1 - 1, by omega⟩
+    WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val = 0 then s else y ⟨i.val - 1, by omega⟩
   else 0
 
 /-- Definitional equation for `cylCoordInsert`. -/
 theorem cylCoordInsert_def (y : EuclideanSpace ℝ (Fin (n - 1))) (s : ℝ) :
     cylCoordInsert y s = if h : 0 < n then
-      WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 = 0 then s else y ⟨i.1 - 1, by omega⟩ else 0 := by
+      WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val =
+          0 then s else y ⟨i.val - 1, by omega⟩ else 0 := by
   rw [cylCoordInsert]
 
 /-- In dimension `0`, `cylCoordInsert y s` vanishes identically. -/
@@ -133,7 +135,7 @@ theorem cylCoordInsert_def (y : EuclideanSpace ℝ (Fin (n - 1))) (s : ℝ) :
 /-- In positive dimension `n`, the `(j + 1)`-th entry of `cylCoordInsert y s` is `y j`. -/
 @[simp, grind =] theorem cylCoordInsert_apply_succ (hn : 0 < n)
     (y : EuclideanSpace ℝ (Fin (n - 1))) (s : ℝ) (j : Fin (n - 1)) :
-    cylCoordInsert y s ⟨j.1 + 1, by omega⟩ = y j := by rw [cylCoordInsert_def]; simp [hn]
+    cylCoordInsert y s ⟨j.val + 1, by omega⟩ = y j := by rw [cylCoordInsert_def]; simp [hn]
 
 /-- Recovering the axial coordinate from `cylCoordInsert y s` in positive dimension. -/
 @[grind =] theorem axialCoord_cylCoordInsert (hn : 0 < n)
@@ -177,7 +179,7 @@ theorem cylCoordInsert_zero_left (hn : 0 < n) (s : ℝ) :
       s • EuclideanSpace.single (⟨0, hn⟩ : Fin n) (1 : ℝ) := by
   ext i; rcases fin_eq_zero_or_succ hn i with rfl | ⟨j, rfl⟩
   · simp
-  · have hne : (⟨j.1 + 1, by omega⟩ : Fin n) ≠ ⟨0, hn⟩ := fun h ↦ by
+  · have hne : (⟨j.val + 1, by omega⟩ : Fin n) ≠ ⟨0, hn⟩ := fun h ↦ by
       have := congrArg Fin.val h; simp at this
     rw [cylCoordInsert_apply_succ hn, PiLp.smul_apply, smul_eq_mul, PiLp.ofLp_single,
       Pi.single_eq_of_ne hne, mul_zero]; rfl
@@ -210,7 +212,7 @@ theorem inner_cylCoordInsert (hn : 0 < n) (y₁ y₂ : EuclideanSpace ℝ (Fin (
   rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
     star_trivial, star_trivial, dotProduct, dotProduct, ← Equiv.sum_comp e, Fin.sum_univ_succ]
   have h0 : e 0 = ⟨0, hn⟩ := Fin.ext rfl
-  have hs : ∀ j : Fin (n - 1), e j.succ = ⟨j.1 + 1, by omega⟩ := fun _ ↦ Fin.ext rfl
+  have hs : ∀ j : Fin (n - 1), e j.succ = ⟨j.val + 1, by omega⟩ := fun _ ↦ Fin.ext rfl
   simp only [h0, hs, cylCoordInsert_apply_zero hn, cylCoordInsert_apply_succ hn]; ring
 
 /-- Pythagorean norm-squared identity for `cylCoordInsert`. -/

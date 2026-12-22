@@ -55,6 +55,11 @@ Following Fulton (1997, Chapter 9) and Ye, Wong, and Lim (2022, Section 2):
 * `Manifold.RealFlagManifold.instChartedSpace`, `Manifold.RealFlagManifold.instIsManifold`,
   `Manifold.RealFlagManifold.contMDiff_projectorMatrix`,
   `Manifold.RealFlagManifold.contMDiff_iff_forall_projectorMatrix`.
+
+## References
+
+* Dian Jin, Jeremy Coulson, *Online Subspace Learning on Flag Manifolds for System
+  Identification*, arXiv:2511.06416 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,10 +80,10 @@ structure RealFlagManifold (p : ℕ) {d : ℕ} (q : Fin d → ℕ) : Type where
 /-- Tier index of coordinate `i : Fin p` relative to profile `q : Fin d → ℕ`, counting steps
 `j : Fin d` with `q j ≤ i.1`. -/
 def flagTier {p d : ℕ} (q : Fin d → ℕ) (i : Fin p) : ℕ :=
-  (Finset.univ.filter fun j : Fin d ↦ q j ≤ i.1).card
+  (Finset.univ.filter fun j : Fin d ↦ q j ≤ i.val).card
 
 theorem flagTier_def {p d : ℕ} (q : Fin d → ℕ) (i : Fin p) :
-    flagTier q i = (Finset.univ.filter fun j : Fin d ↦ q j ≤ i.1).card := by rfl
+    flagTier q i = (Finset.univ.filter fun j : Fin d ↦ q j ≤ i.val).card := by rfl
 
 /-- Every coordinate tier `flagTier q i` is at most `d`. -/
 theorem flagTier_le {p d : ℕ} (q : Fin d → ℕ) (i : Fin p) : flagTier q i ≤ d := by
@@ -94,11 +99,11 @@ theorem flagTier_mono {p d : ℕ} (q : Fin d → ℕ) {i l : Fin p} (hil : i ≤
 /-- For monotone `q`, `i.1 < q j` holds if and only if `flagTier q i ≤ j.1`. -/
 theorem lt_apply_iff_flagTier_le {p d : ℕ} {q : Fin d → ℕ} (hq : Monotone q)
     {i : Fin p} {j : Fin d} :
-    i.1 < q j ↔ flagTier q i ≤ j.1 := by
+    i.val < q j ↔ flagTier q i ≤ j.val := by
   rw [flagTier_def]
   constructor
   · intro hi
-    have hsub : (Finset.univ.filter fun k : Fin d ↦ q k ≤ i.1) ⊆ Finset.Iio j := by
+    have hsub : (Finset.univ.filter fun k : Fin d ↦ q k ≤ i.val) ⊆ Finset.Iio j := by
       intro k hk
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
       rw [Finset.mem_Iio]
@@ -107,7 +112,7 @@ theorem lt_apply_iff_flagTier_le {p d : ℕ} {q : Fin d → ℕ} (hq : Monotone 
     exact (Finset.card_le_card hsub).trans_eq (Fin.card_Iio j)
   · contrapose!
     intro hji
-    have hsub : Finset.Iic j ⊆ Finset.univ.filter fun k : Fin d ↦ q k ≤ i.1 := by
+    have hsub : Finset.Iic j ⊆ Finset.univ.filter fun k : Fin d ↦ q k ≤ i.val := by
       intro k hk
       simp only [Finset.mem_Iic] at hk
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -449,12 +454,12 @@ private lemma exists_adapted_orthonormal
               Fin.natAdd (Module.finrank ℝ W) l := fun heq ↦ by
             have hval := congrArg Fin.val heq
             simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; have := i.isLt; omega
-          simp [v0, hne, Submodule.inner_right_of_mem_orthogonal (vW i).2 (bPerp l).2]
+          simp [v0, hne, Submodule.inner_right_of_mem_orthogonal (vW i).property (bPerp l).property]
         · have hne : Fin.natAdd (Module.finrank ℝ W) i ≠
               Fin.castAdd (Module.finrank ℝ ↥Wᗮ) l := fun heq ↦ by
             have hval := congrArg Fin.val heq
             simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; have := l.isLt; omega
-          simp [v0, hne, Submodule.inner_left_of_mem_orthogonal (vW l).2 (bPerp i).2]
+          simp [v0, hne, Submodule.inner_left_of_mem_orthogonal (vW l).property (bPerp i).property]
         · simpa [v0, Fin.natAdd_inj] using orthonormal_iff_ite.mp bPerp.orthonormal i l
       let v : Fin (Module.finrank ℝ V) → V := v0 ∘ Fin.cast hsum.symm
       have hv : Orthonormal ℝ v := hv0.comp _ (Fin.cast_injective _)
@@ -743,12 +748,12 @@ private lemma contDiffAt_matrix_inv {E : Type*} [NormedAddCommGroup E] [NormedSp
     (contDiff_adjugate.contDiffAt.comp x hg)
 
 private lemma flagModel_apply_of_le (A : FlagModel p q) {i l : Fin p} (hil : i ≤ l) :
-    A.1 i l = 0 :=
-  A.2 i l (flagTier_mono q hil)
+    A.val i l = 0 :=
+  A.property i l (flagTier_mono q hil)
 
 private lemma det_one_add_submatrix_castLE (A : FlagModel p q) {m : ℕ} (hm : m ≤ p) :
-    ((1 + A.1).submatrix (Fin.castLE hm) (Fin.castLE hm)).det = 1 := by
-  set B := (1 + A.1).submatrix (Fin.castLE hm) (Fin.castLE hm)
+    ((1 + A.val).submatrix (Fin.castLE hm) (Fin.castLE hm)).det = 1 := by
+  set B := (1 + A.val).submatrix (Fin.castLE hm) (Fin.castLE hm)
   have hlow : B.IsLowerTriangular := fun i l hil ↦ by
     have hlt : Fin.castLE hm i < Fin.castLE hm l := hil
     dsimp only [B, Matrix.submatrix_apply, Matrix.add_apply]
@@ -758,12 +763,12 @@ private lemma det_one_add_submatrix_castLE (A : FlagModel p q) {m : ℕ} (hm : m
 
 private def flagFrameBlock (hqp : ∀ j : Fin d, q j ≤ p) (σ : Equiv.Perm (Fin p))
     (A : FlagModel p q) (j : Fin d) : Matrix (Fin p) (Fin (q j)) ℝ :=
-  (1 + A.1).submatrix σ.symm (Fin.castLE (hqp j))
+  (1 + A.val).submatrix σ.symm (Fin.castLE (hqp j))
 
 private lemma injective_mulVec_flagFrameBlock (hqp : ∀ j : Fin d, q j ≤ p)
     (σ : Equiv.Perm (Fin p)) (A : FlagModel p q) (j : Fin d) :
     Function.Injective (flagFrameBlock hqp σ A j).mulVec := by
-  set B := (1 + A.1).submatrix (Fin.castLE (hqp j)) (Fin.castLE (hqp j))
+  set B := (1 + A.val).submatrix (Fin.castLE (hqp j)) (Fin.castLE (hqp j))
   have hBdet : IsUnit B.det := by rw [det_one_add_submatrix_castLE A (hqp j)]; exact isUnit_one
   have hBinj : Function.Injective B.mulVec :=
     Matrix.mulVec_injective_iff_isUnit.mpr ((Matrix.isUnit_iff_isUnit_det B).mpr hBdet)
@@ -807,17 +812,17 @@ def flagGraph (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ p)
 @[simp] theorem flagGraph_subspace (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ p)
     (σ : Equiv.Perm (Fin p)) (A : FlagModel p q) (j : Fin d) :
     (flagGraph hq hqp σ A).subspace j =
-      LinearMap.range ((1 + A.1).submatrix σ.symm (Fin.castLE (hqp j))).toEuclideanLin := by rfl
+      LinearMap.range ((1 + A.val).submatrix σ.symm (Fin.castLE (hqp j))).toEuclideanLin := by rfl
 
 /-- Explicit Gram-inverse formula `N_j (N_jᵀ N_j)⁻¹ N_jᵀ` for the `j`-th orthogonal projector
 matrix of `flagGraph hq hqp σ A`. -/
 theorem projectorMatrix_flagGraph (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ p)
     (σ : Equiv.Perm (Fin p)) (A : FlagModel p q) (j : Fin d) :
     (flagGraph hq hqp σ A).projectorMatrix j =
-      (1 + A.1).submatrix σ.symm (Fin.castLE (hqp j)) *
-        (((1 + A.1).submatrix σ.symm (Fin.castLE (hqp j)))ᵀ *
-          (1 + A.1).submatrix σ.symm (Fin.castLE (hqp j)))⁻¹ *
-        ((1 + A.1).submatrix σ.symm (Fin.castLE (hqp j)))ᵀ := by
+      (1 + A.val).submatrix σ.symm (Fin.castLE (hqp j)) *
+        (((1 + A.val).submatrix σ.symm (Fin.castLE (hqp j)))ᵀ *
+          (1 + A.val).submatrix σ.symm (Fin.castLE (hqp j)))⁻¹ *
+        ((1 + A.val).submatrix σ.symm (Fin.castLE (hqp j)))ᵀ := by
   set N := flagFrameBlock hqp σ A j
   set G := Nᵀ * N
   have hGdet : IsUnit G.det := isUnit_det_gram_flagFrameBlock hqp σ A j
@@ -856,7 +861,7 @@ theorem contDiff_projectorMatrix_flagGraph (hq : Monotone q) (hqp : ∀ j : Fin 
     funext fun A ↦ projectorMatrix_flagGraph hq hqp σ A j
   rw [heq]
   let subLin : FlagModel p q →ₗ[ℝ] Matrix (Fin p) (Fin (q j)) ℝ :=
-    { toFun A := A.1.submatrix σ.symm (Fin.castLE (hqp j))
+    { toFun A := A.val.submatrix σ.symm (Fin.castLE (hqp j))
       map_add' _ _ := rfl, map_smul' _ _ := rfl }
   have hN : ContDiff ℝ k (fun A : FlagModel p q ↦ flagFrameBlock hqp σ A j) := by
     have hN_eq : (fun A : FlagModel p q ↦ flagFrameBlock hqp σ A j) =
@@ -923,7 +928,7 @@ def readFlagMatrix (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ p) (σ : Equi
     if flagTier q i ≤ flagTier q l then 0
     else if hl : flagTier q l < d then
       let j : Fin d := ⟨flagTier q l, hl⟩
-      let l' : Fin (q j) := ⟨l.1, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
+      let l' : Fin (q j) := ⟨l.val, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
       ((P j).submatrix σ (σ ∘ Fin.castLE (hqp j)) *
         ((P j).submatrix (σ ∘ Fin.castLE (hqp j)) (σ ∘ Fin.castLE (hqp j)))⁻¹) i l'
     else 0
@@ -934,7 +939,7 @@ theorem readFlagMatrix_def (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ p)
       if flagTier q i ≤ flagTier q l then 0
       else if hl : flagTier q l < d then
         let j : Fin d := ⟨flagTier q l, hl⟩
-        let l' : Fin (q j) := ⟨l.1, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
+        let l' : Fin (q j) := ⟨l.val, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
         ((P j).submatrix σ (σ ∘ Fin.castLE (hqp j)) *
           ((P j).submatrix (σ ∘ Fin.castLE (hqp j)) (σ ∘ Fin.castLE (hqp j)))⁻¹) i l'
       else 0 := by rfl
@@ -981,14 +986,14 @@ private lemma contDiffAt_readFlagChart (hq : Monotone q) (hqp : ∀ j : Fin d, q
       if flagTier q i ≤ flagTier q l then fun _ ↦ 0
       else if hl : flagTier q l < d then
         let j : Fin d := ⟨flagTier q l, hl⟩
-        let l' : Fin (q j) := ⟨l.1, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
+        let l' : Fin (q j) := ⟨l.val, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
         fun Q ↦ ((Q j).submatrix σ (σ ∘ Fin.castLE (hqp j)) *
           ((Q j).submatrix (σ ∘ Fin.castLE (hqp j)) (σ ∘ Fin.castLE (hqp j)))⁻¹) i l'
       else fun _ ↦ 0 := by funext Q; rw [readFlagMatrix_def]; split_ifs <;> rfl
   rw [hentry]; split_ifs with hil hl
   · exact contDiffAt_const
   · set j : Fin d := ⟨flagTier q l, hl⟩
-    set l' : Fin (q j) := ⟨l.1, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
+    set l' : Fin (q j) := ⟨l.val, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
     let subM : (Fin d → Matrix (Fin p) (Fin p) ℝ) →ₗ[ℝ] Matrix (Fin p) (Fin (q j)) ℝ :=
       { toFun Q := (Q j).submatrix σ (σ ∘ Fin.castLE (hqp j)), map_add' _ _ := rfl,
         map_smul' _ _ := rfl }
@@ -1016,7 +1021,7 @@ theorem projectorMatrix_flagGraph_mem_flagChartOpen (hq : Monotone q)
     (flagGraph hq hqp σ A).projectorMatrix ∈ flagChartOpen p q hqp σ := by
   intro j; rw [projectorMatrix_flagGraph hq hqp σ A j]
   set N := flagFrameBlock hqp σ A j; set G := Nᵀ * N
-  set B := (1 + A.1).submatrix (Fin.castLE (hqp j)) (Fin.castLE (hqp j))
+  set B := (1 + A.val).submatrix (Fin.castLE (hqp j)) (Fin.castLE (hqp j))
   have hsub : (N * G⁻¹ * Nᵀ).submatrix (σ ∘ Fin.castLE (hqp j)) (σ ∘ Fin.castLE (hqp j)) =
       B * G⁻¹ * Bᵀ := by
     ext a b; simp [N, B, flagFrameBlock, Matrix.mul_apply, Finset.sum_mul, mul_assoc]
@@ -1035,13 +1040,13 @@ theorem projectorMatrix_flagGraph_mem_flagChartOpen (hq : Monotone q)
     readFlagChart hq hqp σ ((flagGraph hq hqp σ A).projectorMatrix) = A := by
   ext i l; rw [coe_readFlagChart, readFlagMatrix_def]
   split_ifs with hil hl
-  · exact (A.2 i l hil).symm
+  · exact (A.property i l hil).symm
   · dsimp only
     set j : Fin d := ⟨flagTier q l, hl⟩
-    set l' : Fin (q j) := ⟨l.1, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
+    set l' : Fin (q j) := ⟨l.val, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
     set N := flagFrameBlock hqp σ A j; set G := Nᵀ * N
-    set K := (1 + A.1).submatrix id (Fin.castLE (hqp j))
-    set B := (1 + A.1).submatrix (Fin.castLE (hqp j)) (Fin.castLE (hqp j))
+    set K := (1 + A.val).submatrix id (Fin.castLE (hqp j))
+    set B := (1 + A.val).submatrix (Fin.castLE (hqp j)) (Fin.castLE (hqp j))
     have hPj : (flagGraph hq hqp σ A).projectorMatrix j = N * G⁻¹ * Nᵀ :=
       projectorMatrix_flagGraph hq hqp σ A j
     have hM : ((flagGraph hq hqp σ A).projectorMatrix j).submatrix σ (σ ∘ Fin.castLE (hqp j)) =
@@ -1070,14 +1075,15 @@ theorem projectorMatrix_flagGraph_mem_flagChartOpen (hq : Monotone q)
         _ = K * B⁻¹ := by rw [Matrix.nonsing_inv_mul G hGdet, Matrix.mul_one]
     have hl_cast : Fin.castLE (hqp j) l' = l := by ext; rfl
     have hBcol : B *ᵥ Pi.single l' 1 = Pi.single l' 1 := by
-      ext m; have hAml := A.2 (Fin.castLE (hqp j) m) l ((lt_apply_iff_flagTier_le hq).mp m.isLt)
+      ext m; have hAml :=
+          A.property (Fin.castLE (hqp j) m) l ((lt_apply_iff_flagTier_le hq).mp m.isLt)
       simp [B, Matrix.mulVec, dotProduct, hl_cast, hAml, Matrix.one_apply,
         Fin.castLE_inj, Pi.single_apply]
     have hBinv_col : B⁻¹ *ᵥ Pi.single l' 1 = Pi.single l' 1 := by
       calc B⁻¹ *ᵥ Pi.single l' 1 = (B⁻¹ * B) *ᵥ Pi.single l' 1 := by
             rw [← Matrix.mulVec_mulVec, hBcol]
         _ = Pi.single l' 1 := by rw [Matrix.nonsing_inv_mul B hBdet, Matrix.one_mulVec]
-    have hKB_entry : (K * B⁻¹) i l' = (1 + A.1) i l := by
+    have hKB_entry : (K * B⁻¹) i l' = (1 + A.val) i l := by
       have h1 : (K * B⁻¹) i l' = ((K * B⁻¹) *ᵥ Pi.single l' 1) i := by
         simp [Matrix.mulVec, dotProduct, Pi.single_apply]
       rw [h1, ← Matrix.mulVec_mulVec, hBinv_col]
@@ -1107,10 +1113,10 @@ theorem flagGraph_readFlagChart (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ 
   rw [flagGraph_subspace, range_toEuclideanLin_eq_span_cols, Submodule.span_le]
   rintro _ ⟨l₀, rfl⟩
   set l : Fin p := Fin.castLE (hqp k) l₀
-  have htier_le : flagTier q l ≤ k.1 := (lt_apply_iff_flagTier_le hq).mp l₀.isLt
+  have htier_le : flagTier q l ≤ k.val := (lt_apply_iff_flagTier_le hq).mp l₀.isLt
   have hl_lt_d : flagTier q l < d := htier_le.trans_lt k.isLt
   set j : Fin d := ⟨flagTier q l, hl_lt_d⟩; have hjk : j ≤ k := htier_le
-  set l' : Fin (q j) := ⟨l.1, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
+  set l' : Fin (q j) := ⟨l.val, (lt_apply_iff_flagTier_le hq).mpr le_rfl⟩
   set Uj := U.submatrix id (Fin.castLE (hqp j)); set Wj := Uj.submatrix σ id
   set Cj := Uj.submatrix (σ ∘ Fin.castLE (hqp j)) id
   have hPj : F.projectorMatrix j = Uj * Ujᵀ := (hUsub j).2
@@ -1133,9 +1139,9 @@ theorem flagGraph_readFlagChart (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ 
     rw [hGj_inv]
     calc (Wj * Cjᵀ) * ((Cjᵀ)⁻¹ * Cj⁻¹) = Wj * (Cjᵀ * (Cjᵀ)⁻¹) * Cj⁻¹ := by simp [Matrix.mul_assoc]
       _ = Wj * Cj⁻¹ := by rw [Matrix.mul_nonsing_inv Cjᵀ hCjt_det, Matrix.mul_one]
-  have hcol (i : Fin p) : (1 + A.1) i l = (Wj * Cj⁻¹) i l' := by
+  have hcol (i : Fin p) : (1 + A.val) i l = (Wj * Cj⁻¹) i l' := by
     by_cases hil : flagTier q i ≤ flagTier q l
-    · let m : Fin (q j) := ⟨i.1, (lt_apply_iff_flagTier_le hq).mpr hil⟩
+    · let m : Fin (q j) := ⟨i.val, (lt_apply_iff_flagTier_le hq).mpr hil⟩
       have hm_eq : Fin.castLE (hqp j) m = i := by ext; rfl
       have hl_eq : Fin.castLE (hqp j) l' = l := by ext; rfl
       have hWC_top : (Wj * Cj⁻¹) (Fin.castLE (hqp j) m) l' =
@@ -1143,9 +1149,9 @@ theorem flagGraph_readFlagChart (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ 
         have hsub_eq : (Wj * Cj⁻¹).submatrix (Fin.castLE (hqp j)) id = Cj * Cj⁻¹ := by
           ext a b; simp [Wj, Cj, Matrix.mul_apply]
         simpa [Matrix.mul_nonsing_inv Cj hCj_det] using congrFun (congrFun hsub_eq m) l'
-      rw [Matrix.add_apply, A.2 i l hil, add_zero, ← hm_eq, hWC_top, ← hl_eq]
+      rw [Matrix.add_apply, A.property i l hil, add_zero, ← hm_eq, hWC_top, ← hl_eq]
       simp [Matrix.one_apply, Fin.castLE_inj]
-    · have hread : A.1 i l =
+    · have hread : A.val i l =
           ((F.projectorMatrix j).submatrix σ (σ ∘ Fin.castLE (hqp j)) *
             ((F.projectorMatrix j).submatrix
               (σ ∘ Fin.castLE (hqp j)) (σ ∘ Fin.castLE (hqp j)))⁻¹) i l' := by
@@ -1155,7 +1161,7 @@ theorem flagGraph_readFlagChart (hq : Monotone q) (hqp : ∀ j : Fin d, q j ≤ 
         zero_add, hread, hMj, hGj, hMG]
   refine F.subspace_mono hjk ?_; rw [(hUsub j).1]
   refine ⟨WithLp.toLp 2 (Cj⁻¹ *ᵥ Pi.single l' 1), ?_⟩; ext r; rw [ofLp_toEuclideanLin]
-  change (Uj *ᵥ (Cj⁻¹ *ᵥ Pi.single l' 1)) r = (1 + A.1) (σ.symm r) l
+  change (Uj *ᵥ (Cj⁻¹ *ᵥ Pi.single l' 1)) r = (1 + A.val) (σ.symm r) l
   rw [hcol (σ.symm r), Matrix.mulVec_mulVec]
   simp [Wj, Matrix.mulVec, dotProduct, Pi.single_apply, Matrix.mul_apply]
 
@@ -1182,7 +1188,7 @@ private lemma exists_perm_principal_det_ne_zero {U : Matrix (Fin p) (Fin p) ℝ}
       have hAku : Ak *ᵥ u = c := by
         simp [u, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv Ak hAk_det]
       let e_k : Fin p → ℝ := Pi.single ⟨k, hk1⟩ 1
-      let z : Fin p → ℝ := fun l ↦ (if hl : l.1 < k then u ⟨l.1, hl⟩ else 0) - e_k l
+      let z : Fin p → ℝ := fun l ↦ (if hl : l.val < k then u ⟨l.val, hl⟩ else 0) - e_k l
       have hz_ne : z ≠ 0 := fun hz ↦ by have := congrFun hz ⟨k, hk1⟩; simp [z, e_k] at this
       have hVz_ne : V *ᵥ z ≠ 0 := fun h0 ↦ hz_ne (hVinj (h0.trans (Matrix.mulVec_zero V).symm))
       obtain ⟨r, hr⟩ : ∃ r : Fin p, (V *ᵥ z) r ≠ 0 := by simpa using Function.ne_iff.mp hVz_ne
@@ -1194,18 +1200,18 @@ private lemma exists_perm_principal_det_ne_zero {U : Matrix (Fin p) (Fin p) ℝ}
           · rw [Finset.sum_image (fun _ _ _ _ h ↦ Fin.castLE_injective hk h)]
             exact Finset.sum_congr rfl fun j _ ↦ by simp [j.isLt]
           · intro l _ hl
-            have hnot : ¬ l.1 < k := fun hlt ↦
-              hl (Finset.mem_image.mpr ⟨⟨l.1, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
+            have hnot : ¬ l.val < k := fun hlt ↦
+              hl (Finset.mem_image.mpr ⟨⟨l.val, hlt⟩, Finset.mem_univ _, by ext; rfl⟩)
             simp [hnot]
         · simp [Pi.single_apply]
-      have hk_le_r : k ≤ r.1 := by
+      have hk_le_r : k ≤ r.val := by
         by_contra hlt; push Not at hlt
-        let i₀ : Fin k := ⟨r.1, hlt⟩
+        let i₀ : Fin k := ⟨r.val, hlt⟩
         have hi₀ : Fin.castLE hk i₀ = r := by ext; rfl
         apply hr; rw [← hi₀, hVz_formula]
         simpa [Ak, c, Matrix.mulVec, dotProduct] using sub_eq_zero.mpr (congrFun hAku i₀)
       let τ : Equiv.Perm (Fin p) := Equiv.swap ⟨k, hk1⟩ r
-      have hτ_fix {x : Fin p} (hx : x.1 < k) : τ x = x :=
+      have hτ_fix {x : Fin p} (hx : x.val < k) : τ x = x :=
         Equiv.swap_apply_of_ne_of_ne (fun heq ↦ (ne_of_lt hx) (congrArg Fin.val heq))
           (fun heq ↦ not_le_of_gt hx (hk_le_r.trans_eq (congrArg Fin.val heq).symm))
       refine ⟨σ * τ, fun m hm ↦ ?_⟩

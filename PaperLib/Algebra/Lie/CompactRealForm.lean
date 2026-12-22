@@ -49,6 +49,12 @@ and exceptional witnesses (`u(N)`, `su(N)`, `su(2)`, `G₂`, and `F₄`).
   `LieAlgebra.isCompactRealLieAlgebra_SU2`, `LieAlgebra.killingForm_SU2_self_neg`,
   `LieAlgebra.isCompactRealLieAlgebra_divisionOctonionReal`,
   `LieAlgebra.isCompactRealLieAlgebra_compactAlbertAlgebra`.
+
+## References
+
+* Kieran Calvert, Karmen Grizelj, Andrey Krutov, Pavle Pandžić, *Clifford algebras and
+  Littlewood-Richardson coefficients*, arXiv:2411.11663 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -113,24 +119,25 @@ theorem isRealForm_iff_isCompl {k : LieSubalgebra ℝ L} :
   · rw [isCompl_iff, disjoint_iff, codisjoint_iff, Submodule.eq_bot_iff, eq_top_iff]
     refine ⟨fun x ⟨hxk, y, hyk, hyx⟩ ↦ ?_, fun x _ ↦ ?_⟩
     · simp only [DistribSMul.toLinearMap_apply] at hyx
-      have h0 : (⟨x, hxk⟩ : k).1 + Complex.I • (⟨-y, k.neg_mem hyk⟩ : k).1 = 0 := by
+      have h0 : (⟨x, hxk⟩ : k).val + Complex.I • (⟨-y, k.neg_mem hyk⟩ : k).val = 0 := by
         change x + Complex.I • (-y) = 0; rw [smul_neg, hyx, add_neg_cancel]
       exact congrArg (fun p : k × k ↦ (p.1 : L))
         ((h 0).unique (y₁ := (⟨x, hxk⟩, ⟨-y, k.neg_mem hyk⟩)) (y₂ := (0, 0)) h0 (by simp))
     · obtain ⟨⟨u, v⟩, huv, -⟩ := h x
-      exact huv ▸ Submodule.add_mem_sup u.2 ⟨v.1, v.2, rfl⟩
+      exact huv ▸ Submodule.add_mem_sup u.property ⟨v.val, v.property, rfl⟩
   · have hmem : x ∈ k.toSubmodule ⊔
         k.toSubmodule.map (DistribSMul.toLinearMap ℝ L Complex.I) :=
       hcompl.sup_eq_top ▸ Submodule.mem_top
     obtain ⟨u, hu, _, ⟨v, hv, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hmem
     refine ⟨(⟨u, hu⟩, ⟨v, hv⟩), rfl, fun ⟨u', v'⟩ huv' ↦ ?_⟩
     simp only [DistribSMul.toLinearMap_apply] at huv'
-    have hdiff : u'.1 - u = Complex.I • (v - v'.1) := by
+    have hdiff : u'.val - u = Complex.I • (v - v'.val) := by
       rw [smul_sub]; linear_combination (norm := module) huv'
-    have hu_eq : u'.1 = u := sub_eq_zero.mp <| (Submodule.mem_bot ℝ).mp <|
-      hcompl.inf_eq_bot ▸ ⟨k.sub_mem u'.2 hu, hdiff ▸ ⟨v - v'.1, k.sub_mem hv v'.2, rfl⟩⟩
-    have hv_eq : v'.1 = v := by
-      have hI0 : Complex.I • (v - v'.1) = 0 := by rw [← hdiff, hu_eq, sub_self]
+    have hu_eq : u'.val = u := sub_eq_zero.mp <| (Submodule.mem_bot ℝ).mp <|
+      hcompl.inf_eq_bot ▸ ⟨k.sub_mem u'.property hu, hdiff ▸ ⟨v -
+          v'.val, k.sub_mem hv v'.property, rfl⟩⟩
+    have hv_eq : v'.val = v := by
+      have hI0 : Complex.I • (v - v'.val) = 0 := by rw [← hdiff, hu_eq, sub_self]
       have hI := congrArg (fun z : L ↦ -Complex.I • z) hI0
       simp only [smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul, smul_zero] at hI
       exact (sub_eq_zero.mp hI).symm
@@ -441,7 +448,7 @@ theorem isRealForm_fixedRealSubalgebra (θ : ConjLieInvolution L) :
     IsRealForm θ.fixedRealSubalgebra := by
   rw [isRealForm_def]
   exact LinearMap.isBaseChange_complex_of_conj θ.fixedRealSubalgebra.toSubmodule.subtype
-    (K := θ.toLinearMap) θ.involutive Subtype.val_injective (fun x ↦ x.2)
+    (K := θ.toLinearMap) θ.involutive Subtype.val_injective (fun x ↦ x.property)
     (fun v hv ↦ ⟨⟨v, hv⟩, rfl⟩)
 
 /-- `(θ.fixedRealSubalgebra, θ.antiFixedRealSubmodule)` is a symmetric Cartan decomposition. -/
@@ -499,7 +506,7 @@ theorem isCompactRealLieAlgebra_of_le_skewAdjoint {V : Type*} [AddCommGroup V] [
     (hB₀_pos : B₀.toQuadraticMap.PosDef) (g : LieSubalgebra ℝ (Module.End ℝ V))
     (hg : g ≤ skewAdjointLieSubalgebra B₀) : IsCompactRealLieAlgebra g :=
   isCompactRealLieAlgebra_of_lieHom_skewAdjoint hB₀_symm hB₀_pos g.incl Subtype.val_injective
-    fun x ↦ hg x.2
+    fun x ↦ hg x.property
 
 /-- Any real Lie subalgebra `g ≤ Unitary.u N` is a compact real Lie algebra. -/
 theorem isCompactRealLieAlgebra_of_le_u {N : Type*} [Fintype N] [DecidableEq N]
@@ -512,7 +519,7 @@ theorem isRealForm_unitary (N : Type*) [Fintype N] [DecidableEq N] :
     IsRealForm (Unitary.u N) := by
   rw [isRealForm_def]
   exact LinearMap.isBaseChange_complex_of_star_eq_neg (Unitary.u N).toSubmodule.subtype
-    Subtype.val_injective (fun A ↦ Unitary.mem_u.mp A.2)
+    Subtype.val_injective (fun A ↦ Unitary.mem_u.mp A.property)
     (fun A hA ↦ ⟨⟨A, Unitary.mem_u.mpr hA⟩, rfl⟩)
 
 /-- `Unitary.u N` is a compact real form of `Matrix N N ℂ`. -/
@@ -524,14 +531,14 @@ theorem isCompactRealForm_unitary (N : Type*) [Fintype N] [DecidableEq N] :
 noncomputable def slConjInvolution (N : Type*) [Fintype N] [DecidableEq N] :
     ConjLieInvolution (SpecialLinear.sl N ℂ) where
   toLinearMap :=
-    { toFun := fun A ↦ ⟨-A.1ᴴ, by
-        change Matrix.trace (-A.1ᴴ) = 0
-        rw [Matrix.trace_neg, Matrix.trace_conjTranspose, show A.1.trace = 0 from A.2]
+    { toFun := fun A ↦ ⟨-A.valᴴ, by
+        change Matrix.trace (-A.valᴴ) = 0
+        rw [Matrix.trace_neg, Matrix.trace_conjTranspose, show A.val.trace = 0 from A.property]
         simp only [star_zero, neg_zero]⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [Matrix.conjTranspose_add]; abel)
       map_smul' := fun _ _ ↦ Subtype.ext (by simp [Matrix.conjTranspose_smul, smul_neg]) }
   map_lie' A B := Subtype.ext (by
-    change -(⁅A, B⁆.1)ᴴ = (-A.1ᴴ) * (-B.1ᴴ) - (-B.1ᴴ) * (-A.1ᴴ)
+    change -(⁅A, B⁆.val)ᴴ = (-A.valᴴ) * (-B.valᴴ) - (-B.valᴴ) * (-A.valᴴ)
     rw [SpecialLinear.sl_bracket, Matrix.conjTranspose_sub, Matrix.conjTranspose_mul,
       Matrix.conjTranspose_mul]; noncomm_ring)
   involutive' _ := Subtype.ext (by simp)
@@ -561,8 +568,9 @@ theorem suSl_def (N : Type*) [Fintype N] [DecidableEq N] :
 /-- Canonical real Lie algebra isomorphism `suSl N ≃ₗ⁅ℝ⁆ Unitary.su N`. -/
 noncomputable def suSlEquivSu (N : Type*) [Fintype N] [DecidableEq N] :
     suSl N ≃ₗ⁅ℝ⁆ Unitary.su N where
-  toFun A := ⟨A.1.1, Unitary.mem_su.mpr ⟨mem_suSl_iff.mp A.2, A.1.2⟩⟩
-  invFun B := ⟨⟨B.1, (Unitary.mem_su.mp B.2).2⟩, mem_suSl_iff.mpr (Unitary.mem_su.mp B.2).1⟩
+  toFun A := ⟨A.val.val, Unitary.mem_su.mpr ⟨mem_suSl_iff.mp A.property, A.val.property⟩⟩
+  invFun B := ⟨⟨B.val, (Unitary.mem_su.mp B.property).2⟩, mem_suSl_iff.mpr
+      (Unitary.mem_su.mp B.property).1⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -571,12 +579,12 @@ noncomputable def suSlEquivSu (N : Type*) [Fintype N] [DecidableEq N] :
 
 /-- Underlying matrix of `suSlEquivSu N A`. -/
 @[simp] theorem coe_suSlEquivSu_apply {N : Type*} [Fintype N] [DecidableEq N]
-    (A : suSl N) : ((suSlEquivSu N A : Unitary.su N) : Matrix N N ℂ) = A.1.1 := by rfl
+    (A : suSl N) : ((suSlEquivSu N A : Unitary.su N) : Matrix N N ℂ) = A.val.val := by rfl
 
 /-- Underlying matrix of `(suSlEquivSu N).symm B`. -/
 @[simp] theorem coe_suSlEquivSu_symm_apply {N : Type*} [Fintype N] [DecidableEq N]
     (B : Unitary.su N) :
-    (((suSlEquivSu N).symm B : suSl N) : SpecialLinear.sl N ℂ).1 = B.1 := by rfl
+    (((suSlEquivSu N).symm B : suSl N) : SpecialLinear.sl N ℂ).val = B.val := by rfl
 
 /-- `suSl N` is a compact real form of `SpecialLinear.sl N ℂ`. -/
 theorem isCompactRealForm_suSl (N : Type*) [Fintype N] [DecidableEq N] :
@@ -612,7 +620,7 @@ theorem center_su_finTwo_eq_bot : center ℝ (Unitary.su (Fin 2)) = ⊥ := by
     have : (2 * Complex.I) * (A : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = 0 := by linear_combination h10
     exact (mul_eq_zero.mp this).resolve_left (by simp [Complex.I_ne_zero])
   have htr : (A : Matrix (Fin 2) (Fin 2) ℂ) 0 0 + (A : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_two] using (Unitary.mem_su.mp A.2).2
+    simpa [Matrix.trace, Fin.sum_univ_two] using (Unitary.mem_su.mp A.property).2
   have h00 : (A : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = 0 :=
     mul_left_cancel₀ (two_ne_zero' ℂ) (by linear_combination htr + h01')
   have h11 : (A : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = 0 := by linear_combination htr - h00
@@ -635,7 +643,8 @@ noncomputable def su2LieEquivSuFinTwo : TauCeti.SU2.lieAlgebra ≃ₗ⁅ℝ⁆ U
       map_smul' := fun _ _ ↦ Subtype.ext (TauCeti.SU2.toMatrix.map_smul _ _)
       map_lie' := fun {X Y} ↦ Subtype.ext (TauCeti.SU2.toMatrix.map_lie (x := X) (y := Y)) }
     ⟨fun _ _ h ↦ TauCeti.SU2.toMatrix_injective (congrArg Subtype.val h), fun Y ↦ by
-      obtain ⟨X, hX⟩ := (TauCeti.SU2.exists_toMatrix_eq_iff Y.1).mpr (Unitary.mem_su.mp Y.2)
+      obtain ⟨X, hX⟩ :=
+          (TauCeti.SU2.exists_toMatrix_eq_iff Y.val).mpr (Unitary.mem_su.mp Y.property)
       exact ⟨X, Subtype.ext hX⟩⟩
 
 /-- `TauCeti.SU2.lieAlgebra` is a compact real Lie algebra. -/

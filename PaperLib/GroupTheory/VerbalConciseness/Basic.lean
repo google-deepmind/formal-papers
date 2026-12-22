@@ -50,6 +50,11 @@ finite and infinite witnesses.
   `Group.perm_fin_four_nonMetabelian_sharpness_witness`,
   `Group.dihedral_three_prod_multiplicative_int_bfc_witness`,
   `Group.multiplicative_int_infinite_wordValues_witness`.
+
+## References
+
+* Matteo Pintonello, Pavel Shumyatsky, *On conciseness of the word in Olshanskii's example*,
+  arXiv:2307.14939 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -308,7 +313,7 @@ private theorem center_eq_centralizer_subgroupOf (K : Subgroup G) :
   ext x
   simp only [Subgroup.mem_center_iff, Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff,
     SetLike.mem_coe]
-  exact ⟨fun h y hy ↦ congrArg Subtype.val (h ⟨y, hy⟩), fun h y ↦ Subtype.ext (h y.1 y.2)⟩
+  exact ⟨fun h y hy ↦ congrArg Subtype.val (h ⟨y, hy⟩), fun h y ↦ Subtype.ext (h y.val y.property)⟩
 
 /-- When `wordValues G w` is finite of cardinality at most `m`, the centralizer of any `w`-value
 `s ∈ wordValues G w` has finite index at most `m` in `G`. -/
@@ -342,7 +347,7 @@ theorem finiteIndex_center_verbalSubgroup_of_finite_wordValues (hfin : (wordValu
   have hC_fi : C.FiniteIndex := by
     rw [hC_eq]
     exact Subgroup.finiteIndex_iInf fun s ↦
-      (index_centralizer_singleton_le_of_card_wordValues_le hfin le_rfl s.2).1
+      (index_centralizer_singleton_le_of_card_wordValues_le hfin le_rfl s.property).1
   rw [center_eq_centralizer_subgroupOf K]
   infer_instance
 
@@ -363,7 +368,7 @@ theorem index_center_verbalSubgroup_le_of_card_wordValues_le {m : ℕ}
   have hC_fi : C.FiniteIndex := by
     rw [hC_eq]
     exact Subgroup.finiteIndex_iInf fun s ↦
-      (index_centralizer_singleton_le_of_card_wordValues_le hfin hm s.2).1
+      (index_centralizer_singleton_le_of_card_wordValues_le hfin hm s.property).1
   have hC_le : C.index ≤ m ^ m := by
     rw [hC_eq]
     calc
@@ -372,7 +377,7 @@ theorem index_center_verbalSubgroup_le_of_card_wordValues_le {m : ℕ}
         Subgroup.index_iInf_le _
       _ ≤ ∏ _s : wordValues G w, m :=
         Finset.prod_le_prod fun s _ ↦
-          (index_centralizer_singleton_le_of_card_wordValues_le hfin hm s.2).2
+          (index_centralizer_singleton_le_of_card_wordValues_le hfin hm s.property).2
       _ = m ^ Nat.card (wordValues G w) := by
         rw [Finset.prod_const, Finset.card_univ, Nat.card_eq_fintype_card]
       _ ≤ m ^ m := Nat.pow_le_pow_right hm_pos hm
@@ -518,25 +523,26 @@ finite with `Nat.card K ≤ ∏ t ∈ T, orderOf t`. -/
 theorem card_le_prod_orderOf_of_commGroup_closure {K : Type*} [CommGroup K] (T : Finset K)
     (hT : Subgroup.closure (T : Set K) = ⊤) (hord : ∀ t ∈ T, IsOfFinOrder t) :
     Finite K ∧ Nat.card K ≤ ∏ t ∈ T, orderOf t := by
-  have hNeZero : ∀ t : T, NeZero (orderOf t.1) := fun t ↦ ⟨(hord t.1 t.2).orderOf_pos.ne'⟩
+  have hNeZero : ∀ t : T, NeZero (orderOf t.val) :=
+      fun t ↦ ⟨(hord t.val t.property).orderOf_pos.ne'⟩
   let f₀ (t : T) : ℤ →+ Additive K :=
-    { toFun := fun n ↦ Additive.ofMul (t.1 ^ n)
+    { toFun := fun n ↦ Additive.ofMul (t.val ^ n)
       map_zero' := by simp
       map_add' := fun m n ↦ by simp [zpow_add] }
-  have hf₀ (t : T) : f₀ t (orderOf t.1 : ℤ) = 0 := by
-    change Additive.ofMul (t.1 ^ (orderOf t.1 : ℤ)) = 0
+  have hf₀ (t : T) : f₀ t (orderOf t.val : ℤ) = 0 := by
+    change Additive.ofMul (t.val ^ (orderOf t.val : ℤ)) = 0
     rw [zpow_natCast, pow_orderOf_eq_one]
     rfl
-  let ψ (t : T) : Multiplicative (ZMod (orderOf t.1)) →* K :=
-    (ZMod.lift (orderOf t.1) ⟨f₀ t, hf₀ t⟩).toMultiplicativeLeft
-  let M := (t : T) → Multiplicative (ZMod (orderOf t.1))
+  let ψ (t : T) : Multiplicative (ZMod (orderOf t.val)) →* K :=
+    (ZMod.lift (orderOf t.val) ⟨f₀ t, hf₀ t⟩).toMultiplicativeLeft
+  let M := (t : T) → Multiplicative (ZMod (orderOf t.val))
   let Φ : M →* K :=
     { toFun := fun x ↦ ∏ t : T, ψ t (x t)
       map_one' := Finset.prod_eq_one fun t _ ↦ map_one (ψ t)
       map_mul' := fun x y ↦ by
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl fun t _ ↦ map_mul (ψ t) (x t) (y t) }
-  have hψ_one (t : T) : ψ t (Multiplicative.ofAdd (1 : ZMod (orderOf t.1))) = t.1 := by
+  have hψ_one (t : T) : ψ t (Multiplicative.ofAdd (1 : ZMod (orderOf t.val))) = t.val := by
     simp only [ψ, AddMonoidHom.coe_toMultiplicativeLeft, Function.comp_apply, toAdd_ofAdd]
     rw [← Int.cast_one, ZMod.lift_coe]
     simp [f₀]
@@ -545,7 +551,8 @@ theorem card_le_prod_orderOf_of_commGroup_closure {K : Type*} [CommGroup K] (T :
     rw [← MonoidHom.range_eq_top, eq_top_iff, ← hT, Subgroup.closure_le]
     intro t ht
     let t' : T := ⟨t, ht⟩
-    let v : Multiplicative (ZMod (orderOf t'.1)) := Multiplicative.ofAdd (1 : ZMod (orderOf t'.1))
+    let v : Multiplicative (ZMod (orderOf t'.val)) :=
+        Multiplicative.ofAdd (1 : ZMod (orderOf t'.val))
     let x₀ : M := fun s ↦ if h : s = t' then h ▸ v else 1
     refine ⟨x₀, ?_⟩
     change ∏ s : T, ψ s (x₀ s) = t
@@ -562,22 +569,23 @@ theorem card_le_prod_orderOf_of_commGroup_closure {K : Type*} [CommGroup K] (T :
     · intro hmem
       exact absurd (Finset.mem_univ t') hmem
   have hM_fin : Finite M := by
-    have _ : ∀ t : T, Fintype (ZMod (orderOf t.1)) := fun t ↦ by
+    have _ : ∀ t : T, Fintype (ZMod (orderOf t.val)) := fun t ↦ by
       have _ := hNeZero t
       infer_instance
-    have _ : ∀ t : T, Finite (Multiplicative (ZMod (orderOf t.1))) := fun t ↦
-      Finite.of_equiv (ZMod (orderOf t.1)) Multiplicative.toAdd
+    have _ : ∀ t : T, Finite (Multiplicative (ZMod (orderOf t.val))) := fun t ↦
+      Finite.of_equiv (ZMod (orderOf t.val)) Multiplicative.toAdd
     infer_instance
   have hK_fin : Finite K := Finite.of_surjective Φ hΦ_surj
   have hcard_le : Nat.card K ≤ Nat.card M :=
     Nat.le_of_dvd Nat.card_pos (Subgroup.card_dvd_of_surjective hΦ_surj)
   have hcard_M : Nat.card M = ∏ t ∈ T, orderOf t := by
-    have hfac : ∀ t : T, Nat.card (Multiplicative (ZMod (orderOf t.1))) = orderOf t.1 := fun t ↦ by
+    have hfac : ∀ t : T, Nat.card (Multiplicative (ZMod (orderOf t.val))) = orderOf t.val :=
+        fun t ↦ by
       have _ := hNeZero t
       rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
     calc
-      Nat.card M = ∏ t : T, Nat.card (Multiplicative (ZMod (orderOf t.1))) := Nat.card_pi
-      _ = ∏ t : T, orderOf t.1 := Finset.prod_congr rfl fun t _ ↦ hfac t
+      Nat.card M = ∏ t : T, Nat.card (Multiplicative (ZMod (orderOf t.val))) := Nat.card_pi
+      _ = ∏ t : T, orderOf t.val := Finset.prod_congr rfl fun t _ ↦ hfac t
       _ = ∏ t ∈ T, orderOf t := Finset.prod_coe_sort T (fun t ↦ orderOf t)
   exact ⟨hK_fin, hcard_le.trans_eq hcard_M⟩
 
@@ -736,7 +744,7 @@ theorem finite_commutator_of_bounded_conjugatesOf {M : ℕ}
     exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hncard_le g)), g, rfl⟩
   have hx_fin : (conjugatesOf x).Finite := (hM x).1
   have _ : Finite (conjugatesOf x) := hx_fin.to_subtype
-  choose a ha using fun z : conjugatesOf x ↦ isConj_iff.mp z.2
+  choose a ha using fun z : conjugatesOf x ↦ isConj_iff.mp z.property
   let U : Subgroup G := ⨅ z : conjugatesOf x, Subgroup.centralizer {a z}
   have hU_fi : U.FiniteIndex := by
     refine Subgroup.finiteIndex_iInf fun z ↦ ?_
@@ -849,15 +857,15 @@ private theorem exists_set_conj_ncard_eq {H : Type*} [Group H] [Finite H]
       S.ncard = Nat.card H - M.index := by
   classical
   let T := { x : M // x ≠ 1 }
-  let f : (H ⧸ M) × T → H := fun ⟨q, m⟩ ↦ q.out * m.1.1 * q.out⁻¹
+  let f : (H ⧸ M) × T → H := fun ⟨q, m⟩ ↦ q.out * m.val.val * q.out⁻¹
   have hf_inj : Function.Injective f := by
     rintro ⟨q₁, m₁⟩ ⟨q₂, m₂⟩ hfeq
     have hm₁ : f (q₁, m₁) ∈ M.map (MulAut.conj q₁.out : H →* H) :=
-      ⟨m₁.1.1, m₁.1.2, rfl⟩
+      ⟨m₁.val.val, m₁.val.property, rfl⟩
     have hm₂ : f (q₁, m₁) ∈ M.map (MulAut.conj q₂.out : H →* H) := by
       rw [hfeq]
-      exact ⟨m₂.1.1, m₂.1.2, rfl⟩
-    have hne1 : f (q₁, m₁) ≠ 1 := fun h1 ↦ m₁.2 (Subtype.ext <| by
+      exact ⟨m₂.val.val, m₂.val.property, rfl⟩
+    have hne1 : f (q₁, m₁) ≠ 1 := fun h1 ↦ m₁.property (Subtype.ext <| by
       have h1' := congrArg (fun z ↦ q₁.out⁻¹ * z * q₁.out) h1
       simpa [f, mul_assoc] using h1')
     have hMeq : M.map (MulAut.conj q₁.out : H →* H) =
@@ -887,7 +895,7 @@ private theorem exists_set_conj_ncard_eq {H : Type*} [Group H] [Finite H]
   · ext y
     constructor
     · rintro ⟨⟨q, m⟩, rfl⟩
-      refine ⟨fun h1 ↦ m.2 (Subtype.ext ?_), q.out, m.1.1, m.1.2, rfl⟩
+      refine ⟨fun h1 ↦ m.property (Subtype.ext ?_), q.out, m.val.val, m.val.property, rfl⟩
       have h1' := congrArg (fun z ↦ q.out⁻¹ * z * q.out) h1
       simpa [f, mul_assoc] using h1'
     · rintro ⟨hy1, g, m, hm, rfl⟩
@@ -905,8 +913,8 @@ private theorem exists_set_conj_ncard_eq {H : Type*} [Group H] [Finite H]
         group
   · let _ : Fintype M := Fintype.ofFinite M
     let eT : T ≃ { x : M // x ∈ Finset.univ.erase (1 : M) } :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩
-        invFun := fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩⟩
+        invFun := fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hT_card : Nat.card T = Nat.card M - 1 := by
@@ -956,8 +964,8 @@ private theorem isSimple_of_minimal_nonMetabelian {H : Type*} [Group H]
     have _ : IsMulCommutative Q := by
       rw [← hmap]
       exact ⟨⟨fun a b ↦ by
-        obtain ⟨a', ha', ha_eq⟩ := a.2
-        obtain ⟨b', hb', hb_eq⟩ := b.2
+        obtain ⟨a', ha', ha_eq⟩ := a.property
+        obtain ⟨b', hb', hb_eq⟩ := b.property
         exact Subtype.ext <| by
           change (a : H ⧸ N) * (b : H ⧸ N) = (b : H ⧸ N) * (a : H ⧸ N)
           rw [← ha_eq, ← hb_eq, ← map_mul, ← map_mul]

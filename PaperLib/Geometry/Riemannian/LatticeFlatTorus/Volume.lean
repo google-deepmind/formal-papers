@@ -32,6 +32,11 @@ divergence theorem and Green's first and second identities to `LatticeFlatTorus 
   `UnitAddTorus.integral_mul_laplaceBeltrami_latticeTorus`,
   `UnitAddTorus.integral_mul_laplaceBeltrami_latticeTorus_right_eq_left`: divergence theorem,
   integration by parts, and Green's first and second identities on `LatticeFlatTorus hB`.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -41,6 +41,12 @@ For finite positive-definite matrices over `[RCLike 𝕜]` and `ℝ`, this modul
   `Matrix.PosDef.one_sub_perturbed_kantorovich_le`,
   `Matrix.PosDef.one_sub_perturbed_kantorovich_le_notay`.
 - `Matrix.exists_kantorovich_and_perturbed_fin_two`.
+
+## References
+
+* Alexander Rudikov, Vladimir Fanaskov, Ekaterina Muravleva, Yuri M. Laevsky, Ivan Oseledets,
+  *Neural operators meet conjugate gradients: The FCG-NO method for efficient PDE solving*,
+  arXiv:2402.05598 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -22,7 +22,11 @@ import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Embedding
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.IntervalIndicator
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
@@ -45,6 +49,12 @@ Canonical Sobolev and uniformly-local Sobolev spaces on the 2D infinite channel 
 * `tsum_norm_sq_intSlice`, `tsum_norm_sq_tripleSlice`, `cutoffXFn`, `cutoffX`,
   `exists_subseq_tendsto_toWeakSpace_channelBox`: integer/triple-slice `ℓ²` identities, smooth
   horizontal cutoff truncation `cutoffX`, and diagonal slice weak compactness.
+
+## References
+
+* Giovanni P. Galdi, Filippo Gazzola, Mikhail V. Korobkov, Xiao Ren, Gianmarco Sperone, *On the
+  uniqueness and structural stability of Couette-Poiseuille flow in a channel for arbitrary
+  values of the flux*, arXiv:2602.16460 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,9 +533,13 @@ private theorem glueBoxesWkp {m : ℕ}
         ae_restrict_of_ae_restrict_of_subset inter_subset_right
           (hcompat (le_max_right n₁ n₂) ▸ Wkp.value_restrictL_ae _ m (w (max n₁ n₂)))
       exact h1.trans h2.symm
+  have hf_symm (n : ℕ) :
+      (Wkp.value m (w n) : EuclideanSpace ℝ (Fin 2) → ℝ)
+        =ᵐ[volume.restrict (channelBox (n + 1 : ℝ))] f :=
+    (hf n).mono fun _ h ↦ h.symm
   have hf_meas : AEStronglyMeasurable f (volume.restrict channelStrip) := by
     rw [← iUnion_channelBox_eq_channelStrip, aestronglyMeasurable_iUnion_iff]
-    exact fun n ↦ (Lp.aestronglyMeasurable _).congr (hf n).symm
+    exact fun n ↦ (Lp.aestronglyMeasurable _).congr (hf_symm n)
   let fAE := AEEqFun.mk f hf_meas
   have hloc : IsInLocalWkp m fAE := fun a b _ ↦ by
     obtain ⟨N, hN⟩ := exists_nat_gt (max |a| |b|)
@@ -537,7 +551,7 @@ private theorem glueBoxesWkp {m : ℕ}
       Wkp.value_restrictL_ae (channelSlice_mono ha hb) m _
     have h2 : (Wkp.value m (w N) : EuclideanSpace ℝ (Fin 2) → ℝ)
         =ᵐ[volume.restrict (channelSlice a b)] f :=
-      ae_restrict_of_ae_restrict_of_subset (channelSlice_mono ha hb) (hf N).symm
+      ae_restrict_of_ae_restrict_of_subset (channelSlice_mono ha hb) (hf_symm N)
     have h3 : f =ᵐ[volume.restrict (channelSlice a b)] fAE :=
       ae_restrict_of_ae_restrict_of_subset (channelSlice_subset_channelStrip a b)
         (AEEqFun.coeFn_mk f hf_meas).symm
@@ -546,7 +560,7 @@ private theorem glueBoxesWkp {m : ℕ}
   have h3 : f =ᵐ[volume.restrict (channelBox (n + 1 : ℝ))] fAE :=
     ae_restrict_of_ae_restrict_of_subset (channelSlice_subset_channelStrip _ _)
       (AEEqFun.coeFn_mk f hf_meas).symm
-  exact (hf n).symm.trans h3
+  exact (hf_symm n).trans h3
 
 private theorem norm_sliceWkp_le_mul_sup {m : ℕ} {u : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hu : IsInLocalWkp m u) {M : ℝ} (hM : 0 ≤ M)
@@ -623,7 +637,7 @@ instance instModule (m : ℕ) : Module ℝ (UniformLocalSobolev m) :=
 /-- Underlying almost-everywhere equivalence class on `channelStrip`. -/
 def toAEEqFun {m : ℕ} (u : UniformLocalSobolev m) :
     EuclideanSpace ℝ (Fin 2) →ₘ[volume.restrict (channelStrip :
-      Set (EuclideanSpace ℝ (Fin 2)))] ℝ := u.1
+      Set (EuclideanSpace ℝ (Fin 2)))] ℝ := u.val
 
 @[ext] theorem ext {m : ℕ} {u v : UniformLocalSobolev m} (h : u.toAEEqFun = v.toAEEqFun) :
     u = v := Subtype.ext h
@@ -642,10 +656,11 @@ def toAEEqFun {m : ℕ} (u : UniformLocalSobolev m) :
 @[simp] theorem toAEEqFun_sub {m : ℕ} (u v : UniformLocalSobolev m) :
     (u - v).toAEEqFun = u.toAEEqFun - v.toAEEqFun := by rfl
 
-theorem isInLocalWkp {m : ℕ} (u : UniformLocalSobolev m) : IsInLocalWkp m u.toAEEqFun := u.2.1
+theorem isInLocalWkp {m : ℕ} (u : UniformLocalSobolev m) : IsInLocalWkp m u.toAEEqFun :=
+    u.property.1
 
 theorem bddAbove_unitSliceNorm {m : ℕ} (u : UniformLocalSobolev m) :
-    BddAbove (Set.range fun a : ℝ ↦ ‖sliceWkp u.isInLocalWkp a (a + 1)‖) := u.2.2
+    BddAbove (Set.range fun a : ℝ ↦ ‖sliceWkp u.isInLocalWkp a (a + 1)‖) := u.property.2
 
 /-- Canonical `W^{m,2}(S_{a,b})` slice of an element of `UniformLocalSobolev m`. -/
 def slice {m : ℕ} (u : UniformLocalSobolev m) (a b : ℝ) :
@@ -831,7 +846,7 @@ theorem norm_lowerOrderL_le (k : ℕ) (u : UniformLocalSobolev (k + 1)) :
 
 private def ofWkpFun (m : ℕ) (u : Wkp volume channelStrip 2 m) : UniformLocalSobolev m :=
   let fAE : EuclideanSpace ℝ (Fin 2) →ₘ[volume.restrict (channelStrip : Set _)] ℝ :=
-    (Wkp.value m u).1
+    (Wkp.value m u).val
   have hae (a b : ℝ) :
       (Wkp.value m (Wkp.restrictL (channelSlice_le_channelStrip a b) m u) :
         EuclideanSpace ℝ (Fin 2) → ℝ) =ᵐ[volume.restrict (channelSlice a b)] fAE :=
@@ -847,11 +862,11 @@ def ofWkpL (m : ℕ) : Wkp volume channelStrip 2 m →L[ℝ] UniformLocalSobolev
     { toFun := ofWkpFun m
       map_add' := fun u v ↦ by
         apply UniformLocalSobolev.ext
-        change (Wkp.value m (u + v)).1 = (Wkp.value m u).1 + (Wkp.value m v).1
+        change (Wkp.value m (u + v)).val = (Wkp.value m u).val + (Wkp.value m v).val
         rw [Wkp.value_add]; rfl
       map_smul' := fun c u ↦ by
         apply UniformLocalSobolev.ext
-        change (Wkp.value m (c • u)).1 = c • (Wkp.value m u).1
+        change (Wkp.value m (c • u)).val = c • (Wkp.value m u).val
         rw [Wkp.value_smul]; rfl }
     1 fun u ↦ by
       rw [one_mul]; refine norm_le_of_forall_unitSlice fun a ↦ ?_
@@ -864,7 +879,7 @@ def ofWkpL (m : ℕ) : Wkp volume channelStrip 2 m →L[ℝ] UniformLocalSobolev
       exact Wkp.norm_restrictL_le _ m u
 
 @[simp] theorem toAEEqFun_ofWkpL (m : ℕ) (u : Wkp volume channelStrip 2 m) :
-    (ofWkpL m u).toAEEqFun = (Wkp.value m u).1 := by rfl
+    (ofWkpL m u).toAEEqFun = (Wkp.value m u).val := by rfl
 
 @[simp] theorem slice_ofWkpL (m : ℕ) (u : Wkp volume channelStrip 2 m) (a b : ℝ) :
     (ofWkpL m u).slice a b = Wkp.restrictL (channelSlice_le_channelStrip a b) m u :=
@@ -1319,7 +1334,7 @@ theorem norm_ofWkpL_cutoffX_le (M : ℝ) (f : UniformLocalSobolev 0) :
           (cutoffX_ae M f)] with p h1 h2 h3
       rw [Wkp.value_zero] at h1 h2 h3
       rw [h1, UniformLocalSobolev.toAEEqFun_ofWkpL]
-      have hval : ((Wkp.value 0 (cutoffX M f)).1 : EuclideanSpace ℝ (Fin 2) → ℝ) p =
+      have hval : ((Wkp.value 0 (cutoffX M f)).val : EuclideanSpace ℝ (Fin 2) → ℝ) p =
           (cutoffX M f : EuclideanSpace ℝ (Fin 2) → ℝ) p := by
         rw [Wkp.value_zero]
       rw [hval, h3, h2, norm_mul, Real.norm_of_nonneg (cutoffXFn_nonneg M (p 0))]
@@ -1334,7 +1349,7 @@ private theorem norm_le_of_tendsto_toWeakSpace {X : Type*} [NormedAddCommGroup X
   · simp [hx, hC]
   · obtain ⟨g, hg_norm, hg_x⟩ := exists_dual_vector ℝ x (norm_ne_zero_iff.2 hx)
     have hgt : Tendsto (fun k ↦ g (v k)) atTop (𝓝 (g x)) :=
-      (WeakBilin.eval_continuous (topDualPairing ℝ X).flip g).continuousAt.tendsto.comp ht
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) g).continuousAt.tendsto.comp ht
     have hlim : ‖g x‖ ≤ C := le_of_tendsto hgt.norm (Eventually.of_forall fun k ↦
       (g.le_opNorm (v k)).trans (by rw [hg_norm, one_mul]; exact hv k))
     simpa [hg_x] using hlim
@@ -1371,38 +1386,38 @@ theorem exists_subseq_tendsto_toWeakSpace_channelBox (m : ℕ)
           (mul_le_mul_of_nonneg_left (huC (ψ k)) (Nat.cast_nonneg _))⟩
     exact Wkp.exists_subseq_tendsto_toWeakSpace (p := 2) (by norm_num) ENNReal.ofNat_ne_top m hbd
   let seq : ℕ → { f : ℕ → ℕ // StrictMono f } := Nat.rec ⟨id, strictMono_id⟩ fun N prev ↦
-    ⟨prev.1 ∘ (hstep N prev.1).choose_spec.choose,
-      prev.2.comp (hstep N prev.1).choose_spec.choose_spec.1⟩
-  let limBox (N : ℕ) : Wkp volume (channelBox (N + 1 : ℝ)) 2 m := (hstep N (seq N).1).choose
-  have hlimBox (N : ℕ) := (hstep N (seq N).1).choose_spec.choose_spec.2
-  have hstep_sub (N : ℕ) : ∃ η : ℕ → ℕ, StrictMono η ∧ (seq (N + 1)).1 = (seq N).1 ∘ η :=
-    ⟨(hstep N (seq N).1).choose_spec.choose, (hstep N (seq N).1).choose_spec.choose_spec.1, rfl⟩
-  have hsub_ge (N d : ℕ) : ∃ η : ℕ → ℕ, StrictMono η ∧ (seq (N + d)).1 = (seq N).1 ∘ η := by
+    ⟨prev.val ∘ (hstep N prev.val).choose_spec.choose,
+      prev.property.comp (hstep N prev.val).choose_spec.choose_spec.1⟩
+  let limBox (N : ℕ) : Wkp volume (channelBox (N + 1 : ℝ)) 2 m := (hstep N (seq N).val).choose
+  have hlimBox (N : ℕ) := (hstep N (seq N).val).choose_spec.choose_spec.2
+  have hstep_sub (N : ℕ) : ∃ η : ℕ → ℕ, StrictMono η ∧ (seq (N + 1)).val = (seq N).val ∘ η :=
+    ⟨(hstep N (seq N).val).choose_spec.choose, (hstep N (seq N).val).choose_spec.choose_spec.1, rfl⟩
+  have hsub_ge (N d : ℕ) : ∃ η : ℕ → ℕ, StrictMono η ∧ (seq (N + d)).val = (seq N).val ∘ η := by
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
         obtain ⟨η₁, hη₁, heq₁⟩ := ih; obtain ⟨η₂, hη₂, heq₂⟩ := hstep_sub (N + d)
         exact ⟨η₁ ∘ η₂, hη₁.comp hη₂, by rw [← Nat.add_assoc, heq₂, heq₁]; rfl⟩
-  let φ : ℕ → ℕ := fun k ↦ (seq (k + 1)).1 k
+  let φ : ℕ → ℕ := fun k ↦ (seq (k + 1)).val k
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ by
     obtain ⟨η, hη, heq⟩ := hstep_sub (k + 1)
-    change (seq (k + 1)).1 k < (seq (k + 2)).1 (k + 1)
+    change (seq (k + 1)).val k < (seq (k + 2)).val (k + 1)
     rw [heq, Function.comp_apply]
-    exact (seq (k + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self k) (hη.id_le (k + 1)))
+    exact (seq (k + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self k) (hη.id_le (k + 1)))
   have hdiag (N : ℕ) :
       Tendsto (fun k ↦ toWeakSpace ℝ (Wkp volume (channelBox (N + 1 : ℝ)) 2 m)
           ((u (φ k)).slice (-(N + 1 : ℝ)) (N + 1 : ℝ)))
         atTop (𝓝 (toWeakSpace ℝ (Wkp volume (channelBox (N + 1 : ℝ)) 2 m) (limBox N))) := by
     rw [← tendsto_add_atTop_iff_nat N]
-    have hidx (j : ℕ) : ∃ r : ℕ, j + N ≤ r ∧ φ (j + N) = (seq (N + 1)).1 r := by
+    have hidx (j : ℕ) : ∃ r : ℕ, j + N ≤ r ∧ φ (j + N) = (seq (N + 1)).val r := by
       obtain ⟨η, hη, heq⟩ := hsub_ge (N + 1) j
       refine ⟨η (j + N), hη.id_le _, ?_⟩
-      change (seq (j + N + 1)).1 (j + N) = (seq (N + 1)).1 (η (j + N))
+      change (seq (j + N + 1)).val (j + N) = (seq (N + 1)).val (η (j + N))
       rw [show j + N + 1 = (N + 1) + j by omega, heq, Function.comp_apply]
     choose r hr_ge hr_eq using hidx
     have hlimBox' :
         Tendsto (fun k ↦ toWeakSpace ℝ (Wkp volume (channelBox (N + 1 : ℝ)) 2 m)
-            ((u ((seq (N + 1)).1 k)).slice (-(N + 1 : ℝ)) (N + 1 : ℝ)))
+            ((u ((seq (N + 1)).val k)).slice (-(N + 1 : ℝ)) (N + 1 : ℝ)))
           atTop (𝓝 (toWeakSpace ℝ (Wkp volume (channelBox (N + 1 : ℝ)) 2 m) (limBox N))) :=
       hlimBox N
     simpa only [Function.comp_def, hr_eq] using hlimBox'.comp

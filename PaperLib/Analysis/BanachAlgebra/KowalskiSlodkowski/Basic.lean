@@ -60,6 +60,7 @@ complex Banach algebras (without assuming `‖(1 : A)‖ = 1`), proved under sta
   `NormedAlgebra.IsAdditiveSpectral.map_one`,
   `NormedAlgebra.IsAdditiveSpectral.map_algebraMap`,
   `NormedAlgebra.IsAdditiveSpectral.map_add_algebraMap`,
+  `NormedAlgebra.norm_le_norm_of_mem_spectrum`,
   `NormedAlgebra.IsAdditiveSpectral.norm_sub_le`,
   `NormedAlgebra.IsAdditiveSpectral.lipschitzWith`,
   `NormedAlgebra.IsAdditiveSpectral.continuous`.
@@ -67,6 +68,11 @@ complex Banach algebras (without assuming `‖(1 : A)‖ = 1`), proved under sta
 * `NormedAlgebra.separableSpace_topologicalClosure_adjoin_pair`.
 * `Complex.measurableSet_differentiableAt_zero_of_continuous`,
   `Complex.differentiableOn_unitSquare_of_ae_cauchyRiemann`.
+
+## References
+
+* Jaikishan, Sneh Lata, Dinesh Singh, *A several variables Kowalski-Słodkowski theorem for
+  topological spaces*, arXiv:2410.04131 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +145,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 
 /-- Spectral radius bound `‖c‖ ≤ ‖a‖` in any unital complex Banach algebra, without assuming
 `NormOneClass A`. -/
-private lemma norm_le_norm_of_mem_spectrum {a : A} {c : ℂ} (hc : c ∈ spectrum ℂ a) :
+theorem norm_le_norm_of_mem_spectrum {a : A} {c : ℂ} (hc : c ∈ spectrum ℂ a) :
     ‖c‖ ≤ ‖a‖ := by
   by_contra! h
   have hc0 : c ≠ 0 := ne_zero_of_norm_ne_zero ((norm_nonneg a).trans_lt h).ne'
@@ -480,7 +486,7 @@ theorem separableSpace_topologicalClosure_adjoin_pair {A : Type*} [NormedRing A]
   have hb_cl : (b : A) ∈ closure (Set.range (evalRatPoly x y)) := by
     have h1 : (b : A) ∈ closure (Algebra.adjoin ℂ ({x, y} : Set A) : Set A) := by
       rw [← Subalgebra.topologicalClosure_coe]
-      exact b.2
+      exact b.property
     exact (closure_minimal (adjoin_subset_closure_range_evalRatPoly x y) isClosed_closure) h1
   rw [Metric.mem_closure_iff] at hb_cl ⊢
   intro ε hε

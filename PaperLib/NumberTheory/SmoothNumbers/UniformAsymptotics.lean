@@ -39,6 +39,11 @@ $x \ge y \ge 2$, following:
 - `Nat.exists_abs_card_smoothUpToReal_sub_mul_dickmanRho_le_div_log`: Tenenbaum's unconditional
   uniform bound $\bigl||\mathcal{S}(x, y)| - x\,\rho(\log x / \log y)\bigr| \le C (x / \log y)$
   for all $x \ge y \ge 2$
+
+## References
+
+* Qiyu Yang, Shengbo Zhao, *An Omega result for partial sums of the Riemann zeta function*,
+  arXiv:2609.18938 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +382,8 @@ private lemma sum_primesLE_prime_power_tail_le {x y : ℝ} (hx : 0 ≤ x) :
     have hinj : Function.Injective (fun p : Nat.Primes ↦ (p : ℕ)) := Subtype.val_injective
     refine (hinj.summable_iff fun n hn ↦ ?_).mp ?_
     · exact ite_eq_right_iff.mpr fun hpr ↦ False.elim (hn ⟨⟨n, hpr⟩, rfl⟩)
-    · exact ArithmeticFunction.summable_primePowerLogDefect.congr fun p ↦ (ite_eq_left p.2).symm
+    · exact ArithmeticFunction.summable_primePowerLogDefect.congr fun p ↦
+        (ite_eq_left p.property).symm
   have hsum_le_one :
       (∑ p ∈ Nat.primesLE ⌊y⌋₊, Real.log (p : ℝ) / ((p : ℝ) * ((p : ℝ) - 1))) ≤ 1 := by
     have hcongr : (∑ p ∈ Nat.primesLE ⌊y⌋₊, Real.log (p : ℝ) / ((p : ℝ) * ((p : ℝ) - 1))) =

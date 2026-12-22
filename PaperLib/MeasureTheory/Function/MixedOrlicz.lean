@@ -50,6 +50,11 @@ a single variable via `youngInvENN Φ`.
   `MeasureTheory.eLuxemburgNorm_prod_snd_Icc_two_one`,
   `MeasureTheory.eLuxemburgNorm_quadPlusLinearYoung_prod_lt_eMixedOrliczNorm`,
   `MeasureTheory.eMixedOrliczNorm_lt_swap_indicator_Icc`.
+
+## References
+
+* Lucas Yong, *Weighted Orlicz-Poincaré inequalities in product spaces*, arXiv:2409.19102 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

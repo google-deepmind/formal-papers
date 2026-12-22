@@ -68,6 +68,8 @@ additive geometry on compact tori, all proved unconditionally under standard Lea
   Springer-Verlag, Berlin, 1980, doi:10.1007/BFb0087376.
 * T. Tao and V. Vu, *Additive Combinatorics*, Cambridge Studies in Advanced Mathematics **105**,
   Cambridge University Press, Cambridge, 2006, doi:10.1017/CBO9780511755149.
+* Victor Shirandami, *Dense Forests Constructed from Grids*, arXiv:2303.14719 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +203,7 @@ theorem volume_image_torus_of_injOn {ι : Type*} [Fintype ι] {K : Set (ι → �
       change q ∈ π '' K ↔ π (fun i ↦ ((e q i : Set.Ioc (0 : ℝ) (0 + 1)) : ℝ)) ∈ π '' K
       rw [hπ]
     exact h_eq ▸ e.measurable
-      ((measurable_pi_iff.mpr fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i))
+      ((measurable_pi_iff.mpr fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i))
         hpre_meas)
   -- Step 3: Injectivity of `π` on `K` makes the translates `(z +ᵥ K) ∩ F` pairwise disjoint, and
   -- the fundamental-domain translates `-z +ᵥ F` partition `K`.
@@ -280,7 +282,7 @@ private lemma measurableSet_torusCell1D (p : ℕ) [Fact p.Prime] (k : ZMod p) :
         ((AddCircle.measurableEquivIoc (1 : ℝ) 0 x : Set.Ioc (0 : ℝ) (0 + 1)) : ℝ)) ⁻¹'
         Set.Ioc ((k.val : ℝ) / (p : ℝ)) (((k.val : ℝ) + 1) / (p : ℝ)) :=
     Set.ext fun _ ↦ mem_torusCell1D_iff
-  exact h ▸ (measurable_subtype_coe.comp (AddCircle.measurableEquivIoc (1 : ℝ) 0).measurable)
+  exact h ▸ (measurable_subtypeVal.comp (AddCircle.measurableEquivIoc (1 : ℝ) 0).measurable)
     measurableSet_Ioc
 
 private lemma volume_torusCell1D (p : ℕ) [Fact p.Prime] (k : ZMod p) :
@@ -317,7 +319,7 @@ private lemma exists_mem_torusCell1D (p : ℕ) [Fact p.Prime] (x : AddCircle (1 
   have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   set r : ℝ := ((AddCircle.equivIoc (1 : ℝ) 0 x : Set.Ioc (0 : ℝ) (0 + 1)) : ℝ)
   have hr : r ∈ Set.Ioc (0 : ℝ) 1 := by
-    simpa only [zero_add] using (AddCircle.equivIoc (1 : ℝ) 0 x).2
+    simpa only [zero_add] using (AddCircle.equivIoc (1 : ℝ) 0 x).property
   have hc_pos : 1 ≤ ⌈r * p⌉₊ := Nat.one_le_iff_ne_zero.mpr fun h0 ↦
     by linarith [mul_pos hr.1 hp, show r * p ≤ 0 by simpa [h0] using Nat.le_ceil (r * p)]
   have hc_le : ⌈r * p⌉₊ ≤ p := Nat.ceil_le.mpr (by nlinarith [hr.2])

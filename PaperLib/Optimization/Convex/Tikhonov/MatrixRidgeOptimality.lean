@@ -66,6 +66,8 @@ matrices), together with private concrete $2 \times 2$ positive and non-optimal 
 - E. De Vito, S. Pereverzyev, and L. Rosasco, *Adaptive Kernel Methods Using the Balancing
   Principle*, Foundations of Computational Mathematics 10 (2010), 455–479,
   DOI `10.1007/s10208-010-9064-2`.
+* Hanyu Hu, Xiaoming Yuan, *SPAP: Structured Pruning via Alternating Optimization and Penalty
+  Methods*, arXiv:2505.03373 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

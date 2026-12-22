@@ -754,10 +754,10 @@ private lemma continuous_swapLead_zeroPair {N : ℕ}
       twoMinor (hermOfCoord (zeroPair g a b) + D) p q) :=
     continuous_pi fun i ↦ continuous_pi fun j ↦ by
       have : (fun g : Fin N × Fin N → ℝ ↦ twoMinor (hermOfCoord (zeroPair g a b) + D) p q i j) =
-          fun g ↦ (hermOfCoord (zeroPair g a b) + D) i.1 j.1 :=
+          fun g ↦ (hermOfCoord (zeroPair g a b) + D) i.val j.val :=
         funext fun g ↦ twoMinor_apply _ p q i j
       rw [this]
-      exact ((continuous_apply j.1).comp ((continuous_apply i.1).comp hA_cont))
+      exact ((continuous_apply j.val).comp ((continuous_apply i.val).comp hA_cont))
   have hinv_cont (p q : Fin N) (z : ℂ) (hz : z.im ≠ 0) :
       Continuous (fun g : Fin N × Fin N → ℝ ↦
         (twoMinor (hermOfCoord (zeroPair g a b) + D) p q - z • 1)⁻¹) := by
@@ -788,10 +788,10 @@ private lemma continuous_swapLead_zeroPair {N : ℕ}
       swapQuad (hermOfCoord (zeroPair g a b) + D) ((Ev : ℂ) + (η : ℂ) * I) p q) := by
     simp_rw [swapQuad_def]
     refine hcsum Finset.univ fun k _ ↦ hcsum Finset.univ fun l _ ↦ ?_
-    have h1 := (continuous_apply k.1).comp ((continuous_apply p).comp hA_cont)
+    have h1 := (continuous_apply k.val).comp ((continuous_apply p).comp hA_cont)
     have h2 := (continuous_apply l).comp ((continuous_apply k).comp
       (hinv_cont p q ((Ev : ℂ) + (η : ℂ) * I) (by simp [hη])))
-    have h3 := (continuous_apply q).comp ((continuous_apply l.1).comp hA_cont)
+    have h3 := (continuous_apply q).comp ((continuous_apply l.val).comp hA_cont)
     exact (h1.mul h2).mul h3
   have hsc_cont : Continuous (fun g : Fin N × Fin N → ℝ ↦
       smoothedCount (twoMinor (hermOfCoord (zeroPair g a b) + D) a b) E₁ E₂ η) := by
@@ -870,8 +870,8 @@ private lemma abs_integral_singleOffDiagSwap_decoupled_aux {N : ℕ}
     let F := fun g : Fin N × Fin N → ℝ ↦ gueEdgeCut (smoothedCount (E.mat g) E₁ E₂ η)
     let m₃₁ : ℝ := (∫ s, s ^ 3 ∂(ν (a, b))) - (∫ s, s ^ 3 ∂μ₁)
     let m₃₂ : ℝ := (∫ t, t ^ 3 ∂(ν (b, a))) - (∫ t, t ^ 3 ∂μ₂)
-    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2)
-    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.1 b‖ ^ 2)
+    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2)
+    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.val b‖ ^ 2)
     let L_max : ℝ := (|m₃₁| + |m₃₂|) * (12 * edgeCutoffDerivMax * ((N : ℝ) * M_A ^ 2 / η))
     |∫ g, F g ∂(Measure.pi ν) -
         ∫ g, F g ∂(Measure.pi (Function.update (Function.update ν (a, b) μ₁) (b, a) μ₂))| ≤
@@ -1248,8 +1248,8 @@ theorem abs_integral_singleOffDiagSwap_decoupled_le {N : ℕ}
     let F := fun g : Fin N × Fin N → ℝ ↦ gueEdgeCut (smoothedCount (E.mat g) E₁ E₂ η)
     let m₃₁ : ℝ := (∫ s, s ^ 3 ∂(E.ν (a, b))) - (∫ s, s ^ 3 ∂μ₁)
     let m₃₂ : ℝ := (∫ t, t ^ 3 ∂(E.ν (b, a))) - (∫ t, t ^ 3 ∂μ₂)
-    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2)
-    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.1 b‖ ^ 2)
+    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2)
+    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.val b‖ ^ 2)
     let L_max : ℝ := (|m₃₁| + |m₃₂|) * (12 * edgeCutoffDerivMax * ((N : ℝ) * M_A ^ 2 / η))
     |∫ g, F g ∂(Measure.pi E.ν) -
         ∫ g, F g ∂(Measure.pi (Function.update (Function.update E.ν (a, b) μ₁) (b, a) μ₂))| ≤

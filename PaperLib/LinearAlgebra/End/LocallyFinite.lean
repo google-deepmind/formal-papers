@@ -50,6 +50,11 @@ insertion criterion (`Module.End.IsLocallyFiniteSet.insert_of_lie_mem`).
 - `Module.End.isLocallyFinite_derivative_ratPoly`,
   `Module.End.not_isLocallyFinite_mulLeft_X_ratPoly`:
   concrete positive and negative local-finiteness witnesses on $\mathbb{Q}[X]$.
+
+## References
+
+* Michael Chitayat, Daniel Daigle, Andriy Regeta, *Locally finite sets of derivations*,
+  arXiv:2606.08677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,7 +296,7 @@ theorem _root_.LinearEquiv.isLocallyFiniteSet_conjRingEquiv_iff (e : V ≃ₗ[R]
     refine ⟨U.comap e.toLinearMap, ?_, hxU, fun F hF u hu ↦ ?_⟩
     · have hmap : U.comap e.toLinearMap = U.map e.symm.toLinearMap := by
         ext v
-        simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_coe]
+        simp only [Submodule.mem_comap, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
         exact ⟨fun hv ↦ ⟨e v, hv, e.symm_apply_apply v⟩,
           fun ⟨w, hw, hwe⟩ ↦ by rw [← hwe, e.apply_symm_apply]; exact hw⟩
       rw [hmap]
@@ -422,7 +427,7 @@ theorem isLocallyFiniteSet_subalgebra_iff_isLocallyFiniteModule {A : Subalgebra 
   refine forall_congr' fun v ↦ ?_
   rw [PaperLib.Module.isMonoidFinite_iff_exists_fg_invariant]
   exact exists_congr fun U ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    ⟨fun hU a u hu ↦ hU a a.2 u hu, fun hU F hF u hu ↦ hU ⟨F, hF⟩ u hu⟩
+    ⟨fun hU a u hu ↦ hU a a.property u hu, fun hU F hF u hu ↦ hU ⟨F, hF⟩ u hu⟩
 
 /-- Over a Noetherian commutative ring, `locfinSubmodule V Δ` coincides with
 `PaperLib.Module.monoidFiniteSubmodule R (Submonoid.closure Δ) V`. -/
@@ -483,7 +488,7 @@ private theorem isWeaklyLocallyFiniteSet_of_closure
     IsWeaklyLocallyFiniteSet (closure Δ) := by
   rw [isWeaklyLocallyFiniteSet_iff_finset]
   intro S hS
-  choose G hGsub hGS using fun F : S ↦ hfin (hS F.2)
+  choose G hGsub hGS using fun F : S ↦ hfin (hS F.property)
   classical
   let G₀ : Finset (End R V) := S.attach.biUnion G
   have hG₀sub : (G₀ : Set (End R V)) ⊆ Δ := by
@@ -779,7 +784,7 @@ theorem IsLocallyFiniteSet.insert_of_sub_comm_mem {Δ : Set (End R V)} (hΔ : Is
   intro x
   obtain ⟨U, hUFG, hxU, hUΔ⟩ := hΔ x
   obtain ⟨s, hs⟩ := hUFG
-  choose M hMFG huM hMT using fun u : s ↦ isLocallyFinite_iff.mp hT u.1
+  choose M hMFG huM hMT using fun u : s ↦ isLocallyFinite_iff.mp hT u.val
   let Wbound : Submodule R V := ⨆ u : s, M u
   have hWboundFG : Wbound.FG := Submodule.fg_iSup _ fun u ↦ hMFG u
   have hUWbound : U ≤ Wbound := by

@@ -52,6 +52,8 @@ unconditionally under standard Lean axioms.
 * M. Drmota, M. Kauers, and L. Spiegelhofer, *On a conjecture of Cusick concerning the sum of digits
   of $n$ and $n+t$*, SIAM J. Discrete Math. **30** (2016), no. 2, 621–649,
   doi:10.1137/15m1041857.
+* Bartosz Sobolewski, *On the behavior of binary block-counting functions under addition*,
+  arXiv:2412.15851 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

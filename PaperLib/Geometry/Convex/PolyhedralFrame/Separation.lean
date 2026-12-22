@@ -87,6 +87,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   `ISBN 978-0-521-83378-3`, `doi:10.1017/cbo9780511804441`.
 - G. M. Ziegler, *Lectures on Polytopes*, Springer, 1995, `doi:10.1007/978-1-4613-8431-1`.
+* Gregory Koronakos, José H. Dulá, Dimitris K. Despotis, *Competing DEA procedures: analysis,
+  testing, and comparisons*, arXiv:2407.15585 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -590,7 +592,7 @@ theorem exists_hyperplane_translation_extremePoint [Fintype m]
     {a : κ → (m → K)} {F : Finset κ} {j₀ : κ} {w : m → K} {β : K}
     (hF : F.Nonempty)
     (hb : a j₀ ∉ freeDisposabilityHull K (a '' (F : Set κ)))
-    (hd : IsSlackSepDualOptimal (fun i : F ↦ a i.1) (a j₀) w β) :
+    (hd : IsSlackSepDualOptimal (fun i : F ↦ a i.val) (a j₀) w β) :
     ∃ jStar : κ,
       jStar ∉ F ∧
       a jStar ∉ freeDisposabilityHull K (a '' (F : Set κ)) ∧
@@ -600,9 +602,9 @@ theorem exists_hyperplane_translation_extremePoint [Fintype m]
   classical
   let _ := Fintype.ofFinite κ
   have : Nonempty F := hF.to_subtype
-  have hrange : Set.range (fun i : F ↦ a i.1) = a '' (F : Set κ) := by
+  have hrange : Set.range (fun i : F ↦ a i.val) = a '' (F : Set κ) := by
     ext x; simp
-  have hb' : a j₀ ∉ freeDisposabilityHull K (Set.range fun i : F ↦ a i.1) := by
+  have hb' : a j₀ ∉ freeDisposabilityHull K (Set.range fun i : F ↦ a i.val) := by
     rwa [hrange]
   obtain ⟨hw_nn, -, -, hsep_hull, hsep_b⟩ := hd.separates_of_notMem hb'
   have hS_ne : (Finset.univ.image a : Finset (m → K)).Nonempty :=
@@ -637,7 +639,7 @@ theorem exists_hyperplane_translation_extremePoint [Fintype m]
       (hjStar_eq ▸ Set.mem_range_self jStar) hmax_all hlex_all
   have hxStar_not_hull : xStar ∉ freeDisposabilityHull K (a '' (F : Set κ)) := by
     intro hmem
-    have hmem' : xStar ∈ freeDisposabilityHull K (Set.range fun i : F ↦ a i.1) := by
+    have hmem' : xStar ∈ freeDisposabilityHull K (Set.range fun i : F ↦ a i.val) := by
       rwa [hrange]
     have hle1 : w ⬝ᵥ xStar ≤ -β := hsep_hull xStar hmem'
     have hle2 : w ⬝ᵥ a j₀ ≤ w ⬝ᵥ xStar := hmax_all (a j₀) (Set.mem_range_self j₀)
@@ -662,7 +664,7 @@ theorem exists_new_frame_point_of_notMem_hull [Finite m]
   let _ := Fintype.ofFinite κ
   have : Nonempty F := hF.to_subtype
   obtain ⟨_, _, w, β, _, hd, _, _⟩ :=
-    exists_isSlackSepPrimalOptimal_and_isSlackSepDualOptimal (fun i : F ↦ a i.1) (a j₀)
+    exists_isSlackSepPrimalOptimal_and_isSlackSepDualOptimal (fun i : F ↦ a i.val) (a j₀)
   obtain ⟨jStar, hjStar_not_F, hjStar_not_hull, hjStar_ext, _, _⟩ :=
     exists_hyperplane_translation_extremePoint hF hb hd
   exact ⟨jStar, hjStar_not_F, hjStar_not_hull, hjStar_ext⟩

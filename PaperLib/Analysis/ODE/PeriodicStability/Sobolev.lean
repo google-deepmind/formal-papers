@@ -40,6 +40,11 @@ sets and continuous positive periodic envelopes:
   `ODE.mul_sq_le_integral_derivWithin_sq_add_sq`,
   `ODE.torresSobolevConst_mul_rpow_integral_le`,
   `ODE.quarter_mul_integral_sq_le_integral_derivWithin_sq`.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,7 +317,7 @@ theorem exists_continuous_periodic_gt_memDampedTorresSet {k : ℝ≥0∞} {c : �
     exact hb₀_le
   have hb₀_eLp : eLpNorm b₀ k μ ≤ eLpNorm f k μ :=
     eLpNorm_mono_ae hb₀_cont.aestronglyMeasurable hb₀_ae
-  have hb₀_mem : MemLp b₀ k μ := lt_of_le_of_lt hb₀_eLp hf_mem.eLpNorm_lt_top
+  have hb₀_mem : MemLp b₀ k μ := hf_mem.of_le hb₀_cont.aestronglyMeasurable hb₀_ae
   have hb₀_lp_le : lpNorm b₀ k μ ≤ lpNorm f k μ := by
     rw [← toReal_eLpNorm, ← toReal_eLpNorm]
     exact ENNReal.toReal_mono hf_mem.eLpNorm_ne_top hb₀_eLp

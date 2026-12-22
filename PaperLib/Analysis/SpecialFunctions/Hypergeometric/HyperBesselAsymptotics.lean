@@ -42,6 +42,11 @@ order-`1` consistency against classical Hankel asymptotics and phase-sign sharpn
   `Hypergeometric.isLittleO_hyperBessel_sub_hyperBesselAsympLeading`.
 * `Hypergeometric.not_hyperBesselAsymp_sign_plus_sum`,
   `Hypergeometric.not_hyperBesselAsymp_sign_plus_sum_finOne`.
+
+## References
+
+* R B Paris, *Asymptotics of some integrals involving modified Bessel and hyper-Bessel
+  functions*, arXiv:2102.02663 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1033,7 +1038,7 @@ private lemma hbModel_quad_integral_eq {m : ℕ} (hm : 2 ≤ m) {σ : Fin m → 
     ((Real.sqrt (2 * Real.pi / x) : ℝ) : ℂ) * Complex.exp (((θ / 2 : ℝ) : ℂ) * Complex.I)
   have hw_sq_eq : w_sq ^ 2 = (Real.pi : ℂ) / ((x : ℂ) / (2 * w₀)) := by
     dsimp [w_sq]; rw [mul_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by positivity),
-      ← Complex.exp_nat_mul, show (2 : ℕ) * (((θ / 2 : ℝ) : ℂ) * Complex.I) =
+      ← Complex.exp_natCast_mul, show (2 : ℕ) * (((θ / 2 : ℝ) : ℂ) * Complex.I) =
         (θ : ℂ) * Complex.I by push_cast; ring, ← hw₀_exp]; push_cast; field_simp [hx.ne', hw₀_ne]
   have hw_sq_re : 0 < w_sq.re := by
     have hθ2_lt : θ / 2 < Real.pi / 2 := by

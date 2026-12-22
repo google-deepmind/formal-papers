@@ -195,38 +195,38 @@ theorem exists_doublecross_rotated_seq
     (hcw : Ω.IsClockwiseSeq
       ((List.ofFn a_idx).reverse ++
         [b_idx ⟨1, by omega⟩, b_idx ⟨0, by omega⟩] ++
-        List.ofFn (fun j : Fin (τ₂ - 4) => b_idx ⟨j.1 + 2, by omega⟩) ++
+        List.ofFn (fun j : Fin (τ₂ - 4) => b_idx ⟨j.val + 2, by omega⟩) ++
         [b_idx ⟨τ₂ - 1, by omega⟩, b_idx ⟨τ₂ - 2, by omega⟩])) :
     ∃ w_α : Fin (2 * τ₂) → α,
       (List.ofFn (inv_v ∘ w_α)).Nodup ∧
       GM12.IsListedInOrderOn (subBd Λ) (List.ofFn (inv_v ∘ w_α)) ∧
       (∀ m : Fin (2 * τ₂), (∃ idx, w_α m = a_idx idx) ∨ (∃ idx, w_α m = b_idx idx)) ∧
-      (∀ (m : Fin (2 * τ₂)) (_ : m.1 < τ₂ - 2), w_α m = a_idx ⟨τ₂ - 3 - m.1, by omega⟩) ∧
+      (∀ (m : Fin (2 * τ₂)) (_ : m.val < τ₂ - 2), w_α m = a_idx ⟨τ₂ - 3 - m.val, by omega⟩) ∧
       w_α ⟨τ₂ - 2, by omega⟩ = b_idx ⟨1, by omega⟩ ∧
       w_α ⟨τ₂ - 1, by omega⟩ = b_idx ⟨0, by omega⟩ ∧
-      (∀ (m : Fin (2 * τ₂)) (_ : τ₂ ≤ m.1) (_ : m.1 < 2 * τ₂ - 4),
-        w_α m = b_idx ⟨m.1 - τ₂ + 2, by omega⟩) ∧
+      (∀ (m : Fin (2 * τ₂)) (_ : τ₂ ≤ m.val) (_ : m.val < 2 * τ₂ - 4),
+        w_α m = b_idx ⟨m.val - τ₂ + 2, by omega⟩) ∧
       w_α ⟨2 * τ₂ - 4, by omega⟩ = b_idx ⟨τ₂ - 1, by omega⟩ ∧
       w_α ⟨2 * τ₂ - 3, by omega⟩ = b_idx ⟨τ₂ - 2, by omega⟩ ∧
       w_α ⟨2 * τ₂ - 2, by omega⟩ = a_idx ⟨τ₂ - 1, by omega⟩ ∧
       w_α ⟨2 * τ₂ - 1, by omega⟩ = a_idx ⟨τ₂ - 2, by omega⟩ := by
   let w_α : Fin (2 * τ₂) → α := fun m =>
-    if hm1 : m.1 < τ₂ - 2 then a_idx ⟨τ₂ - 3 - m.1, by omega⟩
-    else if hm2 : m.1 = τ₂ - 2 then b_idx ⟨1, by omega⟩
-    else if hm3 : m.1 = τ₂ - 1 then b_idx ⟨0, by omega⟩
-    else if hm4 : m.1 < 2 * τ₂ - 4 then b_idx ⟨m.1 - τ₂ + 2, by omega⟩
-    else if hm5 : m.1 = 2 * τ₂ - 4 then b_idx ⟨τ₂ - 1, by omega⟩
-    else if hm6 : m.1 = 2 * τ₂ - 3 then b_idx ⟨τ₂ - 2, by omega⟩
-    else if hm7 : m.1 = 2 * τ₂ - 2 then a_idx ⟨τ₂ - 1, by omega⟩
+    if hm1 : m.val < τ₂ - 2 then a_idx ⟨τ₂ - 3 - m.val, by omega⟩
+    else if hm2 : m.val = τ₂ - 2 then b_idx ⟨1, by omega⟩
+    else if hm3 : m.val = τ₂ - 1 then b_idx ⟨0, by omega⟩
+    else if hm4 : m.val < 2 * τ₂ - 4 then b_idx ⟨m.val - τ₂ + 2, by omega⟩
+    else if hm5 : m.val = 2 * τ₂ - 4 then b_idx ⟨τ₂ - 1, by omega⟩
+    else if hm6 : m.val = 2 * τ₂ - 3 then b_idx ⟨τ₂ - 2, by omega⟩
+    else if hm7 : m.val = 2 * τ₂ - 2 then a_idx ⟨τ₂ - 1, by omega⟩
     else a_idx ⟨τ₂ - 2, by omega⟩
   let L₁ : List α := [a_idx ⟨τ₂ - 1, by omega⟩, a_idx ⟨τ₂ - 2, by omega⟩]
   let L₂ : List α :=
-    List.ofFn (fun j : Fin (τ₂ - 2) => a_idx ⟨τ₂ - 3 - j.1, by omega⟩) ++
+    List.ofFn (fun j : Fin (τ₂ - 2) => a_idx ⟨τ₂ - 3 - j.val, by omega⟩) ++
       [b_idx ⟨1, by omega⟩, b_idx ⟨0, by omega⟩] ++
-      List.ofFn (fun j : Fin (τ₂ - 4) => b_idx ⟨j.1 + 2, by omega⟩) ++
+      List.ofFn (fun j : Fin (τ₂ - 4) => b_idx ⟨j.val + 2, by omega⟩) ++
       [b_idx ⟨τ₂ - 1, by omega⟩, b_idx ⟨τ₂ - 2, by omega⟩]
   have hrev_split : (List.ofFn a_idx).reverse =
-      L₁ ++ List.ofFn (fun j : Fin (τ₂ - 2) => a_idx ⟨τ₂ - 3 - j.1, by omega⟩) := by
+      L₁ ++ List.ofFn (fun j : Fin (τ₂ - 2) => a_idx ⟨τ₂ - 3 - j.val, by omega⟩) := by
     apply List.ext_getElem (by simp [L₁]; omega)
     intro m hm1 hm2
     simp only [List.length_reverse, List.length_ofFn] at hm1
@@ -243,7 +243,7 @@ theorem exists_doublecross_rotated_seq
   have hcw_L₁₂ : Ω.IsClockwiseSeq (L₁ ++ L₂) := by
     have hEq : (List.ofFn a_idx).reverse ++
         [b_idx ⟨1, by omega⟩, b_idx ⟨0, by omega⟩] ++
-        List.ofFn (fun j : Fin (τ₂ - 4) => b_idx ⟨j.1 + 2, by omega⟩) ++
+        List.ofFn (fun j : Fin (τ₂ - 4) => b_idx ⟨j.val + 2, by omega⟩) ++
         [b_idx ⟨τ₂ - 1, by omega⟩, b_idx ⟨τ₂ - 2, by omega⟩] = L₁ ++ L₂ := by
       rw [hrev_split]
       simp only [L₂, List.append_assoc]
@@ -321,25 +321,25 @@ theorem exists_doublecross_rotated_seq
     exact isListedInOrderOn_rotate (by simp [L₁]) (by simp [L₂]) hOrder_L₁₂
   · intro m
     dsimp only [w_α]
-    by_cases h1 : m.1 < τ₂ - 2
+    by_cases h1 : m.val < τ₂ - 2
     · rw [dite_eq_left h1]; exact Or.inl ⟨_, rfl⟩
     · rw [dite_eq_right h1]
-      by_cases h2 : m.1 = τ₂ - 2
+      by_cases h2 : m.val = τ₂ - 2
       · rw [dite_eq_left h2]; exact Or.inr ⟨_, rfl⟩
       · rw [dite_eq_right h2]
-        by_cases h3 : m.1 = τ₂ - 1
+        by_cases h3 : m.val = τ₂ - 1
         · rw [dite_eq_left h3]; exact Or.inr ⟨_, rfl⟩
         · rw [dite_eq_right h3]
-          by_cases h4 : m.1 < 2 * τ₂ - 4
+          by_cases h4 : m.val < 2 * τ₂ - 4
           · rw [dite_eq_left h4]; exact Or.inr ⟨_, rfl⟩
           · rw [dite_eq_right h4]
-            by_cases h5 : m.1 = 2 * τ₂ - 4
+            by_cases h5 : m.val = 2 * τ₂ - 4
             · rw [dite_eq_left h5]; exact Or.inr ⟨_, rfl⟩
             · rw [dite_eq_right h5]
-              by_cases h6 : m.1 = 2 * τ₂ - 3
+              by_cases h6 : m.val = 2 * τ₂ - 3
               · rw [dite_eq_left h6]; exact Or.inr ⟨_, rfl⟩
               · rw [dite_eq_right h6]
-                by_cases h7 : m.1 = 2 * τ₂ - 2
+                by_cases h7 : m.val = 2 * τ₂ - 2
                 · rw [dite_eq_left h7]; exact Or.inl ⟨_, rfl⟩
                 · rw [dite_eq_right h7]; exact Or.inl ⟨_, rfl⟩
   · intro m hm
@@ -426,12 +426,12 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
   let k_34 : ℕ := τ₂ - 3
   have hk_34_ge : 3 ≤ k_34 := by omega
   let f_34 : Fin (2 * k_34) → Fin (2 * τ₂) := fun j =>
-    if hj1 : j.1 < k_34 then ⟨j.1, by omega⟩
-    else if hj2 : j.1 < 2 * k_34 - 1 then ⟨j.1 + 3, by omega⟩
+    if hj1 : j.val < k_34 then ⟨j.val, by omega⟩
+    else if hj2 : j.val < 2 * k_34 - 1 then ⟨j.val + 3, by omega⟩
     else ⟨2 * τ₂ - 4, by omega⟩
   have hf_34_mono : StrictMono f_34 := by
     intro j₁ j₂ hj
-    change (f_34 j₁).1 < (f_34 j₂).1
+    change (f_34 j₁).val < (f_34 j₂).val
     dsimp only [f_34]
     split_ifs <;> dsimp <;> omega
   let v_34 : Fin (2 * k_34) → S := w ∘ f_34
@@ -447,26 +447,26 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
     refine hFreeX.subset D_i.isCleared.hasMetric.1.2.1 ?_
     rintro _ ⟨j, rfl⟩
     exact (hinv_mem_X (w_α (f_34 j)) (hw_α_ends (f_34 j))).1
-  let P_sub : Fin (k_34 - 1) → Graph α β := fun j => P_idx ⟨τ₂ - 3 - j.1, by omega⟩
+  let P_sub : Fin (k_34 - 1) → Graph α β := fun j => P_idx ⟨τ₂ - 3 - j.val, by omega⟩
   have hP_sub_paths : ∀ j : Fin (k_34 - 1), ∃ i₁ i₂ : Fin (2 * k_34),
-      i₁.1 = j.1 ∧ i₂.1 = 2 * k_34 - 2 - j.1 ∧
+      i₁.val = j.val ∧ i₂.val = 2 * k_34 - 2 - j.val ∧
       IsHPathWithEnds G D_i.η_Λ.imageGraph (P_sub j)
         (D_i.η_Λ.vMap (v_34 i₁)) (D_i.η_Λ.vMap (v_34 i₂)) := by
     intro j
-    let i₁ : Fin (2 * k_34) := ⟨j.1, by omega⟩
-    let i₂ : Fin (2 * k_34) := ⟨2 * k_34 - 2 - j.1, by omega⟩
+    let i₁ : Fin (2 * k_34) := ⟨j.val, by omega⟩
+    let i₂ : Fin (2 * k_34) := ⟨2 * k_34 - 2 - j.val, by omega⟩
     refine ⟨i₁, i₂, rfl, rfl, ?_⟩
     change IsHPathWithEnds G D_i.η_Λ.imageGraph (P_sub j)
       (D_i.η_Λ.vMap (w (f_34 i₁))) (D_i.η_Λ.vMap (w (f_34 i₂)))
     rw [hw_vMap (f_34 i₁), hw_vMap (f_34 i₂)]
-    have hf_i₁ : f_34 i₁ = ⟨j.1, by omega⟩ := by
+    have hf_i₁ : f_34 i₁ = ⟨j.val, by omega⟩ := by
       dsimp only [f_34, i₁]; rw [dite_eq_left (by omega)]
-    have hf_i₂ : f_34 i₂ = ⟨2 * k_34 - 2 - j.1 + 3, by omega⟩ := by
+    have hf_i₂ : f_34 i₂ = ⟨2 * k_34 - 2 - j.val + 3, by omega⟩ := by
       dsimp only [f_34, i₂]; rw [dite_eq_right (by omega), dite_eq_left (by omega)]
-    have hi₁_eq : w_α (f_34 i₁) = a_idx ⟨τ₂ - 3 - j.1, by omega⟩ := by
-      rw [hf_i₁, hw_α_lt ⟨j.1, by omega⟩ (by dsimp; omega)]
-    have hi₂_eq : w_α (f_34 i₂) = b_idx ⟨τ₂ - 3 - j.1, by omega⟩ := by
-      rw [hf_i₂, hw_α_mid ⟨2 * k_34 - 2 - j.1 + 3, by omega⟩ (by dsimp; omega) (by dsimp; omega)]
+    have hi₁_eq : w_α (f_34 i₁) = a_idx ⟨τ₂ - 3 - j.val, by omega⟩ := by
+      rw [hf_i₁, hw_α_lt ⟨j.val, by omega⟩ (by dsimp; omega)]
+    have hi₂_eq : w_α (f_34 i₂) = b_idx ⟨τ₂ - 3 - j.val, by omega⟩ := by
+      rw [hf_i₂, hw_α_mid ⟨2 * k_34 - 2 - j.val + 3, by omega⟩ (by dsimp; omega) (by dsimp; omega)]
       congr 1; ext; dsimp; omega
     rw [hi₁_eq, hi₂_eq]
     exact hPathsP (P_sub j) (hP_range ▸ mem_range_self _) _ _ (hEnds_idx _).2.2
@@ -526,12 +526,12 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
     let w₂ := w ⟨τ₂ - 3, by omega⟩
     let w₃ := w ⟨τ₂ - 2, by omega⟩
     let w₄ := w ⟨τ₂ - 1, by omega⟩
-    let f_r₁ : Fin (2 * τ₂ - 3) → Fin (2 * τ₂) := fun j => ⟨j.1, by omega⟩
+    let f_r₁ : Fin (2 * τ₂ - 3) → Fin (2 * τ₂) := fun j => ⟨j.val, by omega⟩
     have hf_r₁_mono : StrictMono f_r₁ := fun _ _ h => h
     have hList_r₁_eq :
-        (List.ofFn fun j : Fin (k_34 - 1) => v_34 ⟨j.1, by omega⟩) ++
+        (List.ofFn fun j : Fin (k_34 - 1) => v_34 ⟨j.val, by omega⟩) ++
           [w₁, w₂, w₃, w₄] ++
-          (List.ofFn fun j : Fin k_34 => v_34 ⟨k_34 + j.1, by omega⟩) =
+          (List.ofFn fun j : Fin k_34 => v_34 ⟨k_34 + j.val, by omega⟩) =
         List.ofFn (w ∘ f_r₁) := by
       apply List.ext_getElem (by simp [k_34]; omega)
       intro m hm1 hm2
@@ -560,15 +560,15 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
           split_ifs <;> try omega
           · congr 1; ext; dsimp; omega
           · congr 1; ext; dsimp; omega
-    have hNodup_r₁ : ((List.ofFn fun j : Fin (k_34 - 1) => v_34 ⟨j.1, by omega⟩) ++
+    have hNodup_r₁ : ((List.ofFn fun j : Fin (k_34 - 1) => v_34 ⟨j.val, by omega⟩) ++
         [w₁, w₂, w₃, w₄] ++
-        (List.ofFn fun j : Fin k_34 => v_34 ⟨k_34 + j.1, by omega⟩)).Nodup := by
+        (List.ofFn fun j : Fin k_34 => v_34 ⟨k_34 + j.val, by omega⟩)).Nodup := by
       rw [hList_r₁_eq, List.nodup_ofFn]
       exact (List.nodup_ofFn.mp hNodup_w).comp hf_r₁_mono.injective
     have hOrder_r₁ : GM12.IsListedInOrderOn (subBd D_i.Λ)
-        ((List.ofFn fun j : Fin (k_34 - 1) => v_34 ⟨j.1, by omega⟩) ++
+        ((List.ofFn fun j : Fin (k_34 - 1) => v_34 ⟨j.val, by omega⟩) ++
           [w₁, w₂, w₃, w₄] ++
-          (List.ofFn fun j : Fin k_34 => v_34 ⟨k_34 + j.1, by omega⟩)) := by
+          (List.ofFn fun j : Fin k_34 => v_34 ⟨k_34 + j.val, by omega⟩)) := by
       rw [hList_r₁_eq]
       exact isListedInOrderOn_of_strictMono (by omega) hf_r₁_mono hOrder_w
     obtain ⟨hw₁_V, hw₂_V, hw₃_V, hw₄_V, hOcc_r₁⟩ :=
@@ -620,15 +620,15 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
     let u₃ := w ⟨2 * τ₂ - 2, by omega⟩
     let u₄ := w ⟨2 * τ₂ - 1, by omega⟩
     let f_r₂ : Fin (2 * k_34 + 3) → Fin (2 * τ₂) := fun j =>
-      if hj1 : j.1 < k_34 then ⟨j.1, by omega⟩
-      else ⟨j.1 + 3, by omega⟩
+      if hj1 : j.val < k_34 then ⟨j.val, by omega⟩
+      else ⟨j.val + 3, by omega⟩
     have hf_r₂_mono : StrictMono f_r₂ := by
       intro j₁ j₂ hj
-      change (f_r₂ j₁).1 < (f_r₂ j₂).1
+      change (f_r₂ j₁).val < (f_r₂ j₂).val
       dsimp only [f_r₂]
       split_ifs <;> dsimp <;> omega
     have hList_r₂_eq :
-        (List.ofFn fun j : Fin (2 * k_34 - 1) => v_34 ⟨j.1, by omega⟩) ++
+        (List.ofFn fun j : Fin (2 * k_34 - 1) => v_34 ⟨j.val, by omega⟩) ++
           [u₁, u₂, u₃, u₄] =
         List.ofFn (w ∘ f_r₂) := by
       apply List.ext_getElem (by simp [k_34]; omega)
@@ -656,12 +656,12 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
         · simp only [h3, List.getElem_cons_succ, List.getElem_cons_zero, u₄]
           rw [dite_eq_right (by omega)]
           exact congrArg w (Fin.ext (by dsimp; omega))
-    have hNodup_r₂ : ((List.ofFn fun j : Fin (2 * k_34 - 1) => v_34 ⟨j.1, by omega⟩) ++
+    have hNodup_r₂ : ((List.ofFn fun j : Fin (2 * k_34 - 1) => v_34 ⟨j.val, by omega⟩) ++
         [u₁, u₂, u₃, u₄]).Nodup := by
       rw [hList_r₂_eq, List.nodup_ofFn]
       exact (List.nodup_ofFn.mp hNodup_w).comp hf_r₂_mono.injective
     have hOrder_r₂ : GM12.IsListedInOrderOn (subBd D_i.Λ)
-        ((List.ofFn fun j : Fin (2 * k_34 - 1) => v_34 ⟨j.1, by omega⟩) ++
+        ((List.ofFn fun j : Fin (2 * k_34 - 1) => v_34 ⟨j.val, by omega⟩) ++
           [u₁, u₂, u₃, u₄]) := by
       rw [hList_r₂_eq]
       exact isListedInOrderOn_of_strictMono (by omega) hf_r₂_mono hOrder_w
@@ -893,48 +893,48 @@ theorem theorem_7_11_proof : GM15Theorem711Statement.{u, v, w} := by
       T_star T T' d d' (r i) hFlat (by omega) (by omega) hlam'4 hlam_ge hRearr'
   -- Assemble the `k + 1` eyes `r'` of `H', η', T'` at distance `≥ θ'` and apply (7.1).
   let r' : Fin (k + 1) → Set S := fun m =>
-    if hm : m.1 < k then
-      if m.1 = i.1 then r₁ else r ⟨m.1, hm⟩
+    if hm : m.val < k then
+      if m.val = i.val then r₁ else r ⟨m.val, hm⟩
     else r₂
   have hr'_eye : ∀ m : Fin (k + 1), IsDrawingEye G H' η' θ₁ T' (r' m) := by
     intro m
     dsimp only [r']
     split_ifs with hm hmi
     · exact hr₁_eye
-    · exact hr_other_eye ⟨m.1, hm⟩ (fun h => hmi (congrArg Fin.val h))
+    · exact hr_other_eye ⟨m.val, hm⟩ (fun h => hmi (congrArg Fin.val h))
     · exact hr₂_eye
   have hr'_dist : ∀ m₁ m₂ : Fin (k + 1), m₁ ≠ m₂ → θ' ≤ d' (r' m₁) (r' m₂) := by
     intro m₁ m₂ hm_ne
-    have hm_val_ne : m₁.1 ≠ m₂.1 := fun h => hm_ne (Fin.ext h)
-    by_cases hm₁ : m₁.1 < k
-    · by_cases hmi₁ : m₁.1 = i.1
-      · by_cases hm₂ : m₂.1 < k
-        · have hmi₂ : m₂.1 ≠ i.1 := by omega
+    have hm_val_ne : m₁.val ≠ m₂.val := fun h => hm_ne (Fin.ext h)
+    by_cases hm₁ : m₁.val < k
+    · by_cases hmi₁ : m₁.val = i.val
+      · by_cases hm₂ : m₂.val < k
+        · have hmi₂ : m₂.val ≠ i.val := by omega
           simp only [r', hmi₁, hm₂, hmi₂, i.isLt, ↓reduceDIte, ↓reduceIte]
-          exact hdist_new_other hr₁_R hr₁_sub ⟨m₂.1, hm₂⟩ (fun h => hmi₂ (congrArg Fin.val h))
+          exact hdist_new_other hr₁_R hr₁_sub ⟨m₂.val, hm₂⟩ (fun h => hmi₂ (congrArg Fin.val h))
         · simp only [r', hmi₁, hm₂, i.isLt, ↓reduceDIte, ↓reduceIte]
           exact hdist_r₁r₂_θ'
-      · by_cases hm₂ : m₂.1 < k
-        · by_cases hmi₂ : m₂.1 = i.1
+      · by_cases hm₂ : m₂.val < k
+        · by_cases hmi₂ : m₂.val = i.val
           · simp only [r', hm₁, hmi₁, hmi₂, i.isLt, ↓reduceDIte, ↓reduceIte]
-            rw [hd'_symm (r ⟨m₁.1, hm₁⟩) (Or.inr (hr_other_eye ⟨m₁.1, hm₁⟩
+            rw [hd'_symm (r ⟨m₁.val, hm₁⟩) (Or.inr (hr_other_eye ⟨m₁.val, hm₁⟩
               (fun h => hmi₁ (congrArg Fin.val h))).1) r₁ (Or.inr hr₁_R)]
-            exact hdist_new_other hr₁_R hr₁_sub ⟨m₁.1, hm₁⟩ (fun h => hmi₁ (congrArg Fin.val h))
+            exact hdist_new_other hr₁_R hr₁_sub ⟨m₁.val, hm₁⟩ (fun h => hmi₁ (congrArg Fin.val h))
           · simp only [r', hm₁, hmi₁, hm₂, hmi₂, ↓reduceDIte, ↓reduceIte]
-            exact hdist_other_other ⟨m₁.1, hm₁⟩ ⟨m₂.1, hm₂⟩
+            exact hdist_other_other ⟨m₁.val, hm₁⟩ ⟨m₂.val, hm₂⟩
               (fun h => hmi₁ (congrArg Fin.val h)) (fun h => hmi₂ (congrArg Fin.val h))
               (fun h => hm_val_ne (Fin.mk.inj h))
         · simp only [r', hm₁, hmi₁, hm₂, ↓reduceDIte, ↓reduceIte]
-          rw [hd'_symm (r ⟨m₁.1, hm₁⟩) (Or.inr (hr_other_eye ⟨m₁.1, hm₁⟩
+          rw [hd'_symm (r ⟨m₁.val, hm₁⟩) (Or.inr (hr_other_eye ⟨m₁.val, hm₁⟩
             (fun h => hmi₁ (congrArg Fin.val h))).1) r₂ (Or.inr hr₂_R)]
-          exact hdist_new_other hr₂_R hr₂_sub ⟨m₁.1, hm₁⟩ (fun h => hmi₁ (congrArg Fin.val h))
-    · have hm₂ : m₂.1 < k := by omega
-      by_cases hmi₂ : m₂.1 = i.1
+          exact hdist_new_other hr₂_R hr₂_sub ⟨m₁.val, hm₁⟩ (fun h => hmi₁ (congrArg Fin.val h))
+    · have hm₂ : m₂.val < k := by omega
+      by_cases hmi₂ : m₂.val = i.val
       · simp only [r', hm₁, hmi₂, i.isLt, ↓reduceDIte, ↓reduceIte]
         rw [hd'_symm r₂ (Or.inr hr₂_R) r₁ (Or.inr hr₁_R)]
         exact hdist_r₁r₂_θ'
       · simp only [r', hm₁, hm₂, hmi₂, ↓reduceDIte, ↓reduceIte]
-        exact hdist_new_other hr₂_R hr₂_sub ⟨m₂.1, hm₂⟩ (fun h => hmi₂ (congrArg Fin.val h))
+        exact hdist_new_other hr₂_R hr₂_sub ⟨m₂.val, hm₂⟩ (fun h => hmi₂ (congrArg Fin.val h))
   have hr'_inj : Injective r' := by
     intro m₁ m₂ hEq
     by_contra hm_ne

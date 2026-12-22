@@ -318,7 +318,7 @@ lemma IsConformalIFS.norm_fderiv_wordMap_le_pow (h : IsConformalIFS S X V) {ξ :
 lemma IsConformalIFS.bddAbove_norm_fderiv_wordMap (h : IsConformalIFS S X V) (w : Word ι) :
     BddAbove (range fun x : V ↦ ‖fderiv ℝ (wordMap S w) x‖) := by
   obtain ⟨ξ, hξI, hξ⟩ := h.contraction_lt_one; refine ⟨ξ ^ w.length, ?_⟩; rintro _ ⟨x, rfl⟩
-  exact h.norm_fderiv_wordMap_le_pow hξI.1.le (fun i y hy ↦ (hξ i y hy).le) w x.2
+  exact h.norm_fderiv_wordMap_le_pow hξI.1.le (fun i y hy ↦ (hξ i y hy).le) w x.property
 
 /-- Pointwise upper bound `‖fderiv ℝ (wordMap S w) x‖ ≤ derivSupNorm S V w` for `x ∈ V`. -/
 theorem IsConformalIFS.le_derivSupNorm (h : IsConformalIFS S X V) (w : Word ι) {x : E}
@@ -330,7 +330,7 @@ theorem IsConformalIFS.derivSupNorm_le_pow (h : IsConformalIFS S X V) {ξ : ℝ}
     (hξ : ∀ i, ∀ y ∈ V, ‖fderiv ℝ (S i) y‖ ≤ ξ) (w : Word ι) :
     derivSupNorm S V w ≤ ξ ^ w.length :=
   have _ : Nonempty V := h.nonempty_V.to_subtype
-  ciSup_le fun x ↦ h.norm_fderiv_wordMap_le_pow hξ0 hξ w x.2
+  ciSup_le fun x ↦ h.norm_fderiv_wordMap_le_pow hξ0 hξ w x.property
 
 /-- Strict positivity `0 < derivSupNorm S V w` over any nontrivial Euclidean space `E`. -/
 theorem IsConformalIFS.derivSupNorm_pos [Nontrivial E] (h : IsConformalIFS S X V) (w : Word ι) :
@@ -347,15 +347,15 @@ theorem IsConformalIFS.derivSupNorm_bdp_lower (h : IsConformalIFS S X V) {K : �
     (w : Word ι) {x : E} (hx : x ∈ V) :
     K⁻¹ * derivSupNorm S V w ≤ ‖fderiv ℝ (wordMap S w) x‖ := by
   have _ : Nonempty V := h.nonempty_V.to_subtype
-  rw [inv_mul_le_iff₀ hK, derivSupNorm_def]; exact ciSup_le fun y ↦ hbdp w x hx y.1 y.2
+  rw [inv_mul_le_iff₀ hK, derivSupNorm_def]; exact ciSup_le fun y ↦ hbdp w x hx y.val y.property
 
 /-- Submultiplicativity `derivSupNorm S V (u ++ v) ≤ derivSupNorm S V u * derivSupNorm S V v`. -/
 theorem IsConformalIFS.derivSupNorm_append_le (h : IsConformalIFS S X V) (u v : Word ι) :
     derivSupNorm S V (u ++ v) ≤ derivSupNorm S V u * derivSupNorm S V v := by
   have _ : Nonempty V := h.nonempty_V.to_subtype
-  refine ciSup_le fun x ↦ ?_; rw [h.norm_fderiv_wordMap_append u v x.2]
-  exact mul_le_mul (h.le_derivSupNorm u (h.wordMap_mapsTo_V v x.2))
-    (h.le_derivSupNorm v x.2) (norm_nonneg _) (derivSupNorm_nonneg S V u)
+  refine ciSup_le fun x ↦ ?_; rw [h.norm_fderiv_wordMap_append u v x.property]
+  exact mul_le_mul (h.le_derivSupNorm u (h.wordMap_mapsTo_V v x.property))
+    (h.le_derivSupNorm v x.property) (norm_nonneg _) (derivSupNorm_nonneg S V u)
 
 /-- Quasi-supermultiplicativity of `derivSupNorm` from conformality and BDP:
 `K⁻¹ * derivSupNorm S V u * derivSupNorm S V v ≤ derivSupNorm S V (u ++ v)`. -/
@@ -369,8 +369,8 @@ theorem IsConformalIFS.le_derivSupNorm_append (h : IsConformalIFS S X V) {K : �
   · have hKu : 0 < K⁻¹ * derivSupNorm S V u := mul_pos (inv_pos.mpr hK) hu_pos
     rw [← le_inv_mul_iff₀ hKu, derivSupNorm_def]
     refine ciSup_le fun x ↦ (le_inv_mul_iff₀ hKu).mpr ((mul_le_mul_of_nonneg_right
-      (h.derivSupNorm_bdp_lower hK hbdp u (h.wordMap_mapsTo_V v x.2)) (norm_nonneg _)).trans
-      ((h.norm_fderiv_wordMap_append u v x.2).symm ▸ h.le_derivSupNorm (u ++ v) x.2))
+      (h.derivSupNorm_bdp_lower hK hbdp u (h.wordMap_mapsTo_V v x.property)) (norm_nonneg _)).trans
+      ((h.norm_fderiv_wordMap_append u v x.property).symm ▸ h.le_derivSupNorm (u ++ v) x.property))
 
 /-! ### Section 3: Compact Distortion Bounds -/
 
@@ -428,7 +428,7 @@ private lemma exists_upper_dist_bound_on_compact (h : IsConformalIFS S X V) {K�
     simp only [edist_dist, ENNReal.toReal_ofReal dist_nonneg, ENNReal.coe_toReal,
       Real.coe_toNNReal _ (half_pos hr₁).le] at htr; linarith
   choose C_p _ hC_le using fun p : Cfin × Cfin ↦ exists_dist_wordMap_le_on_V h
-    (hK₀_sub (hCf_sub p.1.2)) (hK₀_sub (hCf_sub p.2.2))
+    (hK₀_sub (hCf_sub p.1.property)) (hK₀_sub (hCf_sub p.2.property))
   obtain ⟨c₀, hc₀, _⟩ := hCf_cov x₀ hx₀
   let C_max : ℝ := Finset.univ.sup' ⟨(⟨c₀, hc₀⟩, ⟨c₀, hc₀⟩), Finset.mem_univ _⟩ C_p
   let D₁ : ℝ := max 1 ((2 * r₁ + C_max) / r₁)
@@ -467,9 +467,10 @@ private lemma hasFDerivAt_invFunOn_wordMap [Nontrivial E] (h : IsConformalIFS S 
     ⟨c, hc, li, hli_eq⟩
   let lie := LinearIsometryEquiv.ofSurjective li
     (LinearMap.injective_iff_surjective.mp li.injective)
-  let e : E ≃L[ℝ] E := ContinuousLinearEquiv.equivOfInverse (c • lie.toContinuousLinearMap)
-    (c⁻¹ • lie.symm.toContinuousLinearMap) (fun v ↦ by simp [smul_smul, mul_inv_cancel₀ hc])
-    (fun v ↦ by simp [smul_smul, inv_mul_cancel₀ hc])
+  let e : E ≃L[ℝ] E := ContinuousLinearEquiv.ofContinuousLinearMap
+    (c • lie.toContinuousLinearMap) (c⁻¹ • lie.symm.toContinuousLinearMap)
+    (by ext v; simp [smul_smul, inv_mul_cancel₀ hc])
+    (by ext v; simp [smul_smul, mul_inv_cancel₀ hc])
   refine ⟨(e.symm : E →L[ℝ] E),
     (((show (e : E →L[ℝ] E) = fderiv ℝ (wordMap S w) z by ext v; simp [hli_eq, e, lie]).symm
       ▸ hstrict).to_local_left_inverse (eventually_of_mem (h.isOpen_V.mem_nhds hz)
@@ -530,13 +531,13 @@ private lemma ball_subset_image_wordMap_ball (h : IsConformalIFS S X V) {K_bdp :
   let g : E → E := Function.invFunOn (wordMap S w) V
   let M_lip : ℝ := (K_bdp⁻¹ * derivSupNorm S V w)⁻¹ * dist (wordMap S w y) (wordMap S w x)
   choose d hd hd_norm using fun s : Icc (0 : ℝ) t₁ ↦ show ∃ d : E,
-      HasDerivAt (g ∘ seg) d s.1 ∧ ‖d‖ ≤ M_lip from by
-    obtain ⟨z', hz'_CB, hz'_eq⟩ := hseg_CB s.1 s.2
+      HasDerivAt (g ∘ seg) d s.val ∧ ‖d‖ ≤ M_lip from by
+    obtain ⟨z', hz'_CB, hz'_eq⟩ := hseg_CB s.val s.property
     obtain ⟨L, hL, hL_norm⟩ := hasFDerivAt_invFunOn_wordMap h w (hcball hz'_CB)
     refine ⟨L (wordMap S w y - wordMap S w x), ?_, (L.le_opNorm _).trans (by
       rw [← dist_eq_norm]; exact mul_le_mul_of_nonneg_right (hL_norm.trans
         (inv_anti₀ hpos_c (h.derivSupNorm_bdp_lower hK_pos hbdp w (hcball hz'_CB)))) dist_nonneg)⟩
-    convert ((hz'_eq ▸ hL).comp s.1 AffineMap.hasDerivAt_lineMap.hasFDerivAt).hasDerivAt using 1
+    convert ((hz'_eq ▸ hL).comp s.val AffineMap.hasDerivAt_lineMap.hasFDerivAt).hasDerivAt using 1
     simp
   have hsub_le := norm_image_sub_le_of_norm_deriv_le_segment' (f := g ∘ seg)
     (f' := fun s ↦ if hs : s ∈ Icc (0 : ℝ) t₁ then d ⟨s, hs⟩ else 0)
@@ -968,8 +969,8 @@ private lemma exists_local_volume_expansion_at_fixpoint [Nontrivial E] (h : IsCo
     ⟨p, mem_ball_self hδ₁p, hw_fix⟩
   let g : E → E := Function.invFunOn (wordMap S w) V
   choose Lg hLg hLg_le using fun u : ball p δ₂ ↦ show ∃ L : E →L[ℝ] E,
-      HasFDerivAt g L u.1 ∧ ‖L‖ ≤ ((1 - η) * lam)⁻¹ from by
-    obtain ⟨y, hy_b, hy_eq⟩ := hδ₂_sub u.2
+      HasFDerivAt g L u.val ∧ ‖L‖ ≤ ((1 - η) * lam)⁻¹ from by
+    obtain ⟨y, hy_b, hy_eq⟩ := hδ₂_sub u.property
     obtain ⟨L, hL, hL_le⟩ := hasFDerivAt_invFunOn_wordMap h w (hδ₁ hy_b).1
     exact ⟨L, hy_eq ▸ hL, hL_le.trans (inv_anti₀ hlow (hδ₁ hy_b).2.1.le)⟩
   refine ⟨min δ₁ (δ₂ / q), lt_min hδ₁p (div_pos hδ₂p hq), fun r hr ↦ ?_⟩
@@ -1132,54 +1133,54 @@ theorem IsConformalIFS.exists_bounded_overlap [Nontrivial E] (h : IsConformalIFS
   refine ⟨max 1 M, le_max_left _ _, fun z {r} hr s hpair hs ↦ ?_⟩
   rcases s.eq_empty_or_nonempty with rfl | _; · simp
   choose U hU_open hU_int hU_ball hU_vol using fun w : s ↦ show ∃ U_w : Set E,
-      IsOpen U_w ∧ U_w ⊆ wordMap S w.1 '' interior X ∧ U_w ⊆ ball z (2 * r) ∧
+      IsOpen U_w ∧ U_w ⊆ wordMap S w.val '' interior X ∧ U_w ⊆ ball z (2 * r) ∧
         c_vol * r ^ d ≤ (volume U_w).toReal from by
-    obtain ⟨⟨_, hp_ball, x_w, hx_w, rfl⟩, hdiam_ge⟩ := hs w.1 w.2
-    have hsn : 0 < derivSupNorm S V w.1 := h.derivSupNorm_pos w.1
-    let ρ_w : ℝ := min (1 / 2) (r / (2 * D₀ * derivSupNorm S V w.1))
+    obtain ⟨⟨_, hp_ball, x_w, hx_w, rfl⟩, hdiam_ge⟩ := hs w.val w.property
+    have hsn : 0 < derivSupNorm S V w.val := h.derivSupNorm_pos w.val
+    let ρ_w : ℝ := min (1 / 2) (r / (2 * D₀ * derivSupNorm S V w.val))
     let A_w : Set E := ball x_w ρ_w ∩ interior X
     have hAw_X : A_w ⊆ X := inter_subset_right.trans interior_subset
-    let U_w : Set E := wordMap S w.1 '' A_w
+    let U_w : Set E := wordMap S w.val '' A_w
     have hUw_ball : U_w ⊆ ball z (2 * r) := by
       rintro _ ⟨y, ⟨hy_ball, hy_int⟩, rfl⟩; rw [mem_ball]
-      have hdist_yw : dist (wordMap S w.1 y) (wordMap S w.1 x_w) ≤ r / 2 :=
-        (((hdist w.1 y (interior_subset hy_int) x_w hx_w).2).trans
+      have hdist_yw : dist (wordMap S w.val y) (wordMap S w.val x_w) ≤ r / 2 :=
+        (((hdist w.val y (interior_subset hy_int) x_w hx_w).2).trans
           (mul_le_mul_of_nonneg_left ((mem_ball.mp hy_ball).le.trans (min_le_right _ _))
             (by positivity))).trans_eq (by field_simp [hD₀_pos.ne', hsn.ne'])
-      linarith [dist_triangle (wordMap S w.1 y) (wordMap S w.1 x_w) z, mem_ball.mp hp_ball]
-    have hprod_ge : c_scale * r ≤ derivSupNorm S V w.1 * ρ_w := by
-      rcases le_total (r / (2 * D₀ * derivSupNorm S V w.1)) (1 / 2) with hle | hge
-      · exact (show derivSupNorm S V w.1 * ρ_w = (1 / (2 * D₀)) * r by
+      linarith [dist_triangle (wordMap S w.val y) (wordMap S w.val x_w) z, mem_ball.mp hp_ball]
+    have hprod_ge : c_scale * r ≤ derivSupNorm S V w.val * ρ_w := by
+      rcases le_total (r / (2 * D₀ * derivSupNorm S V w.val)) (1 / 2) with hle | hge
+      · exact (show derivSupNorm S V w.val * ρ_w = (1 / (2 * D₀)) * r by
           dsimp [ρ_w]; rw [min_eq_right hle]; field_simp [hD₀_pos.ne', hsn.ne']) ▸
           mul_le_mul_of_nonneg_right (min_le_left _ _) hr.le
-      · have hsn_ge : r / (2 * D₁) ≤ derivSupNorm S V w.1 := by
-          rw [div_le_iff₀ (by positivity)]; linarith [(hdiamX w.1).2]
+      · have hsn_ge : r / (2 * D₁) ≤ derivSupNorm S V w.val := by
+          rw [div_le_iff₀ (by positivity)]; linarith [(hdiamX w.val).2]
         have hcs : c_scale * r ≤ (r / (2 * D₁)) / 2 :=
           (mul_le_mul_of_nonneg_right (min_le_right _ _) hr.le).trans_eq (by ring)
-        have : derivSupNorm S V w.1 * ρ_w = derivSupNorm S V w.1 / 2 := by
+        have : derivSupNorm S V w.val * ρ_w = derivSupNorm S V w.val / 2 := by
           dsimp [ρ_w]; rw [min_eq_left hge]; ring
         linarith [div_le_div_of_nonneg_right hsn_ge zero_le_two]
-    have hgw_lip : LipschitzOnWith (Real.toNNReal (D₀ / derivSupNorm S V w.1))
-        (Function.invFunOn (wordMap S w.1) V) U_w :=
+    have hgw_lip : LipschitzOnWith (Real.toNNReal (D₀ / derivSupNorm S V w.val))
+        (Function.invFunOn (wordMap S w.val) V) U_w :=
       LipschitzOnWith.of_dist_le_mul fun _ ⟨y₁, hy₁, hu_eq⟩ _ ⟨y₂, hy₂, hv_eq⟩ ↦ by
         subst hu_eq hv_eq
-        rw [(h.wordMap_injOn_V w.1).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₁)),
-          (h.wordMap_injOn_V w.1).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₂)),
+        rw [(h.wordMap_injOn_V w.val).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₁)),
+          (h.wordMap_injOn_V w.val).leftInvOn_invFunOn (h.X_subset_V (hAw_X hy₂)),
           Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div, le_div_iff₀ hsn,
-          show dist y₁ y₂ * derivSupNorm S V w.1 =
-            D₀ * (D₀⁻¹ * derivSupNorm S V w.1 * dist y₁ y₂) by field_simp [hD₀_pos.ne']]
-        exact mul_le_mul_of_nonneg_left (hdist w.1 y₁ (hAw_X hy₁) y₂ (hAw_X hy₂)).1 hD₀_pos.le
+          show dist y₁ y₂ * derivSupNorm S V w.val =
+            D₀ * (D₀⁻¹ * derivSupNorm S V w.val * dist y₁ y₂) by field_simp [hD₀_pos.ne']]
+        exact mul_le_mul_of_nonneg_left (hdist w.val y₁ (hAw_X hy₁) y₂ (hAw_X hy₂)).1 hD₀_pos.le
     have htr_rel := toReal_volume_le_of_invFunOn_lipschitz h (hAw_X.trans h.X_subset_V)
       (by positivity) (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono inter_subset_left))
       (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hUw_ball)) hgw_lip
-    refine ⟨U_w, h.wordMap_isOpen_image_of_subset_V w.1 (isOpen_ball.inter isOpen_interior)
+    refine ⟨U_w, h.wordMap_isOpen_image_of_subset_V w.val (isOpen_ball.inter isOpen_interior)
       (hAw_X.trans h.X_subset_V), image_mono inter_subset_right, hUw_ball, ?_⟩
     calc c_vol * r ^ d = c₀ * ((c_scale * r) / D₀) ^ d := by dsimp [c_vol]; ring
-      _ ≤ (c₀ * ρ_w ^ d) / (D₀ / derivSupNorm S V w.1) ^ d := by
+      _ ≤ (c₀ * ρ_w ^ d) / (D₀ / derivSupNorm S V w.val) ^ d := by
           have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
             (div_le_div_of_nonneg_right hprod_ge hD₀_pos.le) d) hc₀_pos.le
           convert this using 1; rw [div_pow, div_pow, mul_pow]; field_simp [hD₀_pos.ne', hsn.ne']
-      _ ≤ (volume A_w).toReal / (D₀ / derivSupNorm S V w.1) ^ d := div_le_div_of_nonneg_right
+      _ ≤ (volume A_w).toReal / (D₀ / derivSupNorm S V w.val) ^ d := div_le_div_of_nonneg_right
           (hcone x_w hx_w ρ_w ⟨lt_min (by norm_num) (by positivity),
             (min_le_left _ _).trans_lt (by norm_num)⟩) (by positivity)
       _ ≤ (volume U_w).toReal := (div_le_iff₀' (by positivity)).mpr htr_rel
@@ -1235,13 +1236,13 @@ private lemma coveringNumber_image_le_of_dist_le {A : Set E} {f : E → E} {C_li
   let ε : ℝ≥0 := L * r; have hε_pos : 0 < ε := mul_pos hL hr
   let R_ball : ℝ≥0 := Real.toNNReal (2 * C_lip) * ε
   choose Nc hNc_sub hNc_cov hNc_card using fun c : hC_fin.toFinset ↦ show ∃ Nc : Finset E,
-      (Nc : Set E) ⊆ f '' (A ∩ closedBall c.1 (2 * (r : ℝ))) ∧
-        IsCover ε (f '' (A ∩ closedBall c.1 (2 * (r : ℝ)))) Nc ∧ Nc.card ≤ M_cov from by
+      (Nc : Set E) ⊆ f '' (A ∩ closedBall c.val (2 * (r : ℝ))) ∧
+        IsCover ε (f '' (A ∩ closedBall c.val (2 * (r : ℝ)))) Nc ∧ Nc.card ≤ M_cov from by
     obtain ⟨Nc, hNc_sub, hNc_cov, hNc_card⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall
-      hε_pos.ne' (show f '' (A ∩ closedBall c.1 (2 * (r : ℝ))) ⊆ closedBall (f c.1) R_ball by
+      hε_pos.ne' (show f '' (A ∩ closedBall c.val (2 * (r : ℝ))) ⊆ closedBall (f c.val) R_ball by
         rintro _ ⟨x, ⟨hxA, hxc⟩, rfl⟩
         rw [mem_closedBall, NNReal.coe_mul, Real.coe_toNNReal _ (by positivity)]
-        have := (hf_lip x hxA c.1 (minimalCover_subset (hC_fin.mem_toFinset.mp c.2))).trans
+        have := (hf_lip x hxA c.val (minimalCover_subset (hC_fin.mem_toFinset.mp c.property))).trans
           (mul_le_mul_of_nonneg_left (mem_closedBall.mp hxc) (by positivity))
         convert this using 1; dsimp [ε]; ring)
     have heq : 1 + 2 * (R_ball : ℝ) / (ε : ℝ) = 1 + 4 * C_lip := by

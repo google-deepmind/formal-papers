@@ -43,6 +43,11 @@ operations, together with dimension-one coherence criteria and separation witnes
    `Ring.isNoetherianRing_of_isCoherentRing_of_isMoriDomain`), and coherent $v$-domains are Prüfer
    (`Ring.isPruferDomain_of_isCoherentRing_of_isVDomain`). Witnesses on $\mathbb{Z}$ and
    `(HahnSeries.valuation ℚ ℚ).integer` separate all classes.
+
+## References
+
+* Viet-Hoang Tran, Thieu N. Vo, Tan M. Nguyen, *A one-dimensional coherent domain with
+  non-Prüfer integral closure*, arXiv:2609.21013 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ private lemma isTClosed_canonicalEquiv_iff {A K K' : Type*} [CommRing A] [IsDoma
     refine ⟨φ' x, hx', ?_⟩
     obtain ⟨⟨a, s⟩, has⟩ := IsLocalization.surj A⁰ x
     have hs0 : (algebraMap A K' (s : A)) ≠ 0 :=
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.2
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.property
     apply mul_right_cancel₀ hs0
     have hcomm : φ (φ' (algebraMap A K' (s : A))) = algebraMap A K' (s : A) := by
       rw [AlgEquiv.commutes, AlgEquiv.commutes]
@@ -185,8 +190,8 @@ private lemma exists_pow_le_of_fg_le_radical {A : Type*} [CommRing A] {J I : Ide
     (hJfg : J.FG) (hJrad : J ≤ I.radical) : ∃ m : ℕ, J ^ m ≤ I := by
   classical
   obtain ⟨T, rfl⟩ := hJfg
-  have hgen : ∀ t : T, ∃ n : ℕ, t.1 ^ n ∈ I := fun t ↦
-    Ideal.mem_radical_iff.mp (hJrad (Ideal.subset_span t.2))
+  have hgen : ∀ t : T, ∃ n : ℕ, t.val ^ n ∈ I := fun t ↦
+    Ideal.mem_radical_iff.mp (hJrad (Ideal.subset_span t.property))
   choose n hn using hgen
   let N : ℕ := T.attach.sup n + 1
   refine ⟨T.card * N + 1, span_pow_le_of_forall_pow_mem T I N fun t ht ↦ ?_⟩
@@ -211,9 +216,9 @@ private lemma inv_coeIdeal_ne_one_of_fg_of_le_maximal_of_ringKrullDim_le_one
   have haM : Ideal.span {a} ≤ M := ((Ideal.span_singleton_le_iff_mem L).mpr haL).trans hLM
   let RM := Localization.AtPrime M
   obtain ⟨s, hs⟩ := hLfg
-  have hgen_dvd : ∀ g : s, ∃ n : ℕ, algebraMap R RM a ∣ algebraMap R RM (g.1 ^ n) :=
+  have hgen_dvd : ∀ g : s, ∃ n : ℕ, algebraMap R RM a ∣ algebraMap R RM (g.val ^ n) :=
     fun g ↦ PaperLib.Ring.DimensionLEOne.exists_localization_dvd_pow_of_mem M
-      (hLM (hs ▸ Ideal.subset_span g.2)) ha0
+      (hLM (hs ▸ Ideal.subset_span g.property)) ha0
   choose n hn using hgen_dvd
   let N : ℕ := s.attach.sup n + 1
   have hN_pow : ∀ g ∈ s.image (algebraMap R RM), g ^ N ∈ Ideal.span {algebraMap R RM a} := by
@@ -229,24 +234,24 @@ private lemma inv_coeIdeal_ne_one_of_fg_of_le_maximal_of_ringKrullDim_le_one
     rw [Ideal.map_pow, ← hs, Ideal.map_span, ← Finset.coe_image]
     exact span_pow_le_of_forall_pow_mem _ _ N hN_pow
   obtain ⟨t, ht⟩ := Submodule.FG.pow ⟨s, hs⟩ m
-  have ht_elem : ∀ y : t, ∃ b : R, ∃ u : M.primeCompl, (u : R) * y.1 = b * a := by
+  have ht_elem : ∀ y : t, ∃ b : R, ∃ u : M.primeCompl, (u : R) * y.val = b * a := by
     intro y
     obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp
-      (hLm_RM (Ideal.mem_map_of_mem _ (ht ▸ Submodule.subset_span y.2)))
+      (hLm_RM (Ideal.mem_map_of_mem _ (ht ▸ Submodule.subset_span y.property)))
     obtain ⟨⟨b, u⟩, hru⟩ := IsLocalization.surj M.primeCompl r
     dsimp only at hru
     obtain ⟨w, hw⟩ := (IsLocalization.eq_iff_exists M.primeCompl RM).mp
       (by rw [map_mul, map_mul, hr, mul_assoc, hru] :
-        algebraMap R RM (y.1 * (u : R)) = algebraMap R RM (a * b))
+        algebraMap R RM (y.val * (u : R)) = algebraMap R RM (a * b))
     refine ⟨(w : R) * b, w * u, ?_⟩
-    calc ((w * u : M.primeCompl) : R) * y.1 = (w : R) * (y.1 * (u : R)) := by
+    calc ((w * u : M.primeCompl) : R) * y.val = (w : R) * (y.val * (u : R)) := by
           rw [Submonoid.coe_mul]; ring
       _ = (w : R) * (a * b) := hw
       _ = (w : R) * b * a := by ring
   choose b u hbu using ht_elem
   let U : R := ∏ y ∈ t.attach, (u y : R)
   have hP_exists : ∃ k : ℕ, ∃ v : R, v ∉ M ∧ ∀ z ∈ L ^ k, v * z ∈ Ideal.span {a} := by
-    refine ⟨m, U, Submonoid.prod_mem M.primeCompl fun y _ ↦ (u y).2, fun z hz ↦ ?_⟩
+    refine ⟨m, U, Submonoid.prod_mem M.primeCompl fun y _ ↦ (u y).property, fun z hz ↦ ?_⟩
     rw [← ht] at hz
     refine Submodule.span_induction ?_ (by rw [mul_zero]; exact (Ideal.span {a}).zero_mem)
       (fun x y _ _ hx hy ↦ by rw [mul_add]; exact (Ideal.span {a}).add_mem hx hy)
@@ -357,14 +362,15 @@ class IsMoriDomain (R : Type*) [CommRing R] [IsDomain R] : Prop where
   wf_divisorial :
     WellFounded
       (fun I J : {I : Ideal R //
-        FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ (FractionRing R))} ↦ J.1 < I.1)
+        FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ (FractionRing R))} ↦ J.val < I.val)
 
 /-- Definitional characterization of `Ring.IsMoriDomain R` in `FractionRing R`. -/
 theorem isMoriDomain_def (R : Type*) [CommRing R] [IsDomain R] :
     IsMoriDomain R ↔
       WellFounded
         (fun I J : {I : Ideal R //
-          FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ (FractionRing R))} ↦ J.1 < I.1) :=
+          FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰
+              (FractionRing R))} ↦ J.val < I.val) :=
   ⟨fun h ↦ h.wf_divisorial, fun h ↦ ⟨h⟩⟩
 
 /-- Every monotone sequence of integral divisorial ideals in a Mori domain stabilizes, and
@@ -382,23 +388,23 @@ theorem isMoriDomain_iff_monotone {R : Type*} [CommRing R] [IsDomain R] :
       hwf.has_min (Set.range fun n ↦ (⟨f n, hf n⟩ : Div)) ⟨⟨f 0, hf 0⟩, 0, rfl⟩
     refine ⟨n, fun m hnm ↦ le_antisymm ?_ (f.monotone hnm)⟩
     by_contra hlt
-    have hlt' : xmin.1 < f m := by
-      have hn' : f n = xmin.1 := congrArg Subtype.val hn_eq
+    have hlt' : xmin.val < f m := by
+      have hn' : f n = xmin.val := congrArg Subtype.val hn_eq
       exact hn' ▸ lt_of_le_of_ne (f.monotone hnm) fun heq ↦ hlt heq.symm.le
     exact hmin ⟨f m, hf m⟩ ⟨m, rfl⟩ hlt'
   · by_contra hnot_acc
-    have hstep : ∀ y : Div, ¬ Acc (fun I J : Div ↦ J.1 < I.1) y →
-        ∃ z : Div, y.1 < z.1 ∧ ¬ Acc (fun I J : Div ↦ J.1 < I.1) z := by
+    have hstep : ∀ y : Div, ¬ Acc (fun I J : Div ↦ J.val < I.val) y →
+        ∃ z : Div, y.val < z.val ∧ ¬ Acc (fun I J : Div ↦ J.val < I.val) z := by
       intro y hy
       by_contra! hall
       exact hy ⟨y, hall⟩
-    let P := { y : Div // ¬ Acc (fun I J : Div ↦ J.1 < I.1) y }
-    choose next hnext_lt hnext_acc using fun p : P ↦ hstep p.1 p.2
+    let P := { y : Div // ¬ Acc (fun I J : Div ↦ J.val < I.val) y }
+    choose next hnext_lt hnext_acc using fun p : P ↦ hstep p.val p.property
     let seq : ℕ → P := Nat.rec ⟨x, hnot_acc⟩ fun _ p ↦ ⟨next p, hnext_acc p⟩
-    have hseq_lt : ∀ n : ℕ, (seq n).1.1 < (seq (n + 1)).1.1 := fun n ↦ hnext_lt (seq n)
+    have hseq_lt : ∀ n : ℕ, (seq n).val.val < (seq (n + 1)).val.val := fun n ↦ hnext_lt (seq n)
     obtain ⟨n, hn⟩ := hstab
-      ⟨fun n ↦ (seq n).1.1, monotone_nat_of_le_succ fun n ↦ (hseq_lt n).le⟩
-      (fun n ↦ (seq n).1.2)
+      ⟨fun n ↦ (seq n).val.val, monotone_nat_of_le_succ fun n ↦ (hseq_lt n).le⟩
+      (fun n ↦ (seq n).val.property)
     exact (hseq_lt n).ne (hn (n + 1) (Nat.le_succ n)).symm
 
 private lemma wf_transport {α β : Type*} (f : α ≃ β) (r : α → α → Prop) (s : β → β → Prop)
@@ -419,7 +425,7 @@ theorem isMoriDomain_iff {R : Type*} [CommRing R] [IsDomain R] (K : Type*) [Fiel
     IsMoriDomain R ↔
       WellFounded
         (fun I J : {I : Ideal R // FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ K)} ↦
-          J.1 < I.1) := by
+          J.val < I.val) := by
   rw [isMoriDomain_def]
   have hdiv_iff : ∀ I : Ideal R,
       FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ (FractionRing R)) ↔
@@ -429,8 +435,8 @@ theorem isMoriDomain_iff {R : Type*} [CommRing R] [IsDomain R] (K : Type*) [Fiel
   let e :
       {I : Ideal R // FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ (FractionRing R))} ≃
         {I : Ideal R // FractionalIdeal.IsDivisorial (I : FractionalIdeal R⁰ K)} :=
-    { toFun := fun I ↦ ⟨I.1, (hdiv_iff I.1).mp I.2⟩
-      invFun := fun I ↦ ⟨I.1, (hdiv_iff I.1).mpr I.2⟩
+    { toFun := fun I ↦ ⟨I.val, (hdiv_iff I.val).mp I.property⟩
+      invFun := fun I ↦ ⟨I.val, (hdiv_iff I.val).mpr I.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   constructor
@@ -464,10 +470,10 @@ instance (priority := 100) IsMoriDomain.toIsHDomain {R : Type*} [CommRing R] [Is
     let Div := {J : Ideal R // FractionalIdeal.IsDivisorial (J : FractionalIdeal R⁰ K)}
     let S : Set Div :=
       { J | ∃ L : Ideal R, L ≤ I ∧ L.FG ∧ L ≠ ⊥ ∧
-        (J.1 : FractionalIdeal R⁰ K) = FractionalIdeal.vClosure R K (L : FractionalIdeal R⁰ K) }
+        (J.val : FractionalIdeal R⁰ K) = FractionalIdeal.vClosure R K (L : FractionalIdeal R⁰ K) }
     have hv_div : ∀ L : Ideal R,
         ∃ J : Div,
-          (J.1 : FractionalIdeal R⁰ K) =
+          (J.val : FractionalIdeal R⁰ K) =
             FractionalIdeal.vClosure R K (L : FractionalIdeal R⁰ K) := by
       intro L
       have hle : FractionalIdeal.vClosure R K (L : FractionalIdeal R⁰ K) ≤ 1 :=
@@ -486,26 +492,26 @@ instance (priority := 100) IsMoriDomain.toIsHDomain {R : Type*} [CommRing R] [Is
         (Submodule.ne_bot_iff _).mpr ⟨a, Ideal.mem_span_singleton_self a, ha0⟩, hJ₀⟩
     obtain ⟨Jmax, ⟨L, hLI, hLfg, hLne, hJmax⟩, hmax⟩ :=
       (isMoriDomain_def R).mp ‹_› |>.has_min S hS_ne
-    have hJmax_top : Jmax.1 = ⊤ := by
+    have hJmax_top : Jmax.val = ⊤ := by
       by_contra hne_top
-      have hnot_le : ¬ I ≤ Jmax.1 := by
+      have hnot_le : ¬ I ≤ Jmax.val := by
         intro hIJ
         have hvv : ((I : FractionalIdeal R⁰ K)⁻¹)⁻¹ ≤
-            ((Jmax.1 : FractionalIdeal R⁰ K)⁻¹)⁻¹ :=
+            ((Jmax.val : FractionalIdeal R⁰ K)⁻¹)⁻¹ :=
           FractionalIdeal.inv_inv_mono ((FractionalIdeal.coeIdeal_le_coeIdeal K).mpr hIJ)
-        rw [hIinv, inv_one, FractionalIdeal.isDivisorial_iff.mp Jmax.2] at hvv
+        rw [hIinv, inv_one, FractionalIdeal.isDivisorial_iff.mp Jmax.property] at hvv
         obtain ⟨r, hr, hr_eq⟩ := (FractionalIdeal.mem_coeIdeal R⁰).mp
           (hvv (FractionalIdeal.one_mem_one R⁰))
         have hr1 : r = 1 := IsFractionRing.injective R K (hr_eq.trans (map_one _).symm)
-        exact hne_top ((Ideal.eq_top_iff_one Jmax.1).mpr (hr1 ▸ hr))
-      obtain ⟨x, hxI, hxJ⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+        exact hne_top ((Ideal.eq_top_iff_one Jmax.val).mpr (hr1 ▸ hr))
+      obtain ⟨x, hxI, hxJ⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
       let L' : Ideal R := L ⊔ Ideal.span {x}
       obtain ⟨J', hJ'⟩ := hv_div L'
-      have hJmax_le : Jmax.1 ≤ J'.1 := by
+      have hJmax_le : Jmax.val ≤ J'.val := by
         rw [← FractionalIdeal.coeIdeal_le_coeIdeal K, hJmax, hJ']
         exact (FractionalIdeal.vClosure R K).mono
           ((FractionalIdeal.coeIdeal_le_coeIdeal K).mpr le_sup_left)
-      have hx_J' : x ∈ J'.1 := by
+      have hx_J' : x ∈ J'.val := by
         have hxv := (FractionalIdeal.vClosure R K).le_closure (L' : FractionalIdeal R⁰ K)
           (FractionalIdeal.mem_coeIdeal_of_mem R⁰
             (Ideal.mem_sup_right (Ideal.mem_span_singleton_self x)))
@@ -848,7 +854,7 @@ theorem isNoetherianRing_of_isCoherentRing_of_isHDomain {R : Type*} [CommRing R]
       exact PaperLib.FractionalIdeal.div_antitone_right (1 : FractionalIdeal R⁰ K)
         (FractionalIdeal.coeIdeal_ne_zero.mpr hPne)
         (FractionalIdeal.coeIdeal_le_one (I := P) (S := R⁰) (P := K))
-    obtain ⟨x, hxP, hx1⟩ := IsConcreteLE.not_le_iff_exists.mp
+    obtain ⟨x, hxP, hx1⟩ := not_le_iff_exists_mem_notMem.mp
       (fun hle ↦ hPinv (le_antisymm hle h1_le))
     obtain ⟨a, b, hb_mem, hcab⟩ := IsFractionRing.div_surjective R x
     have hbK : algebraMap R K b ≠ 0 :=
@@ -959,7 +965,7 @@ private lemma valuationRing_of_isLocalRing_of_isCoherentRing_of_isIntegrallyClos
           have h1 : (1 : A) ∈ Ix := hJxk (by simp [hk0])
           simpa [hIx_mem_iff] using h1)
       obtain ⟨r, hk_eq⟩ := Nat.exists_eq_succ_of_ne_zero hk_ne
-      obtain ⟨y, hyJr, hyIx⟩ := IsConcreteLE.not_le_iff_exists.mp
+      obtain ⟨y, hyJr, hyIx⟩ := not_le_iff_exists_mem_notMem.mp
         (Nat.find_min hP_exists (hk_eq ▸ Nat.lt_succ_self r))
       let M_Ix : Submodule A K := Submodule.map (Algebra.linearMap A K) Ix
       have hMIx_ne : M_Ix ≠ ⊥ := (Submodule.ne_bot_iff M_Ix).mpr
@@ -1032,14 +1038,14 @@ private lemma ringKrullDim_hahnSeries_valuation_integer_rat_le_one :
     ((Ring.krullDimLE_one_iff_of_noZeroDivisors (R := V)).mpr fun P hPne hP ↦ ?_)
   rw [Ideal.isMaximal_def]
   refine ⟨hP.ne_top, fun Q hPQ ↦ ?_⟩
-  obtain ⟨y, hyQ, hyP⟩ := IsConcreteLE.not_le_iff_exists.mp (not_le_of_gt hPQ)
+  obtain ⟨y, hyQ, hyP⟩ := not_le_iff_exists_mem_notMem.mp (not_le_of_gt hPQ)
   by_cases hy_unit : IsUnit y
   · exact Ideal.eq_top_of_isUnit_mem Q hyQ hy_unit
   · exfalso
     have hy0 : y ≠ 0 := fun hy0 ↦ hyP (hy0 ▸ P.zero_mem)
     have hyH0 : (y : HahnSeries ℚ ℚ) ≠ 0 := fun h ↦ hy0 (Subtype.ext h)
     have hy_val_lt : HahnSeries.valuation ℚ ℚ (y : HahnSeries ℚ ℚ) < 1 := by
-      refine lt_of_le_of_ne y.2 fun heq ↦ hy_unit ?_
+      refine lt_of_le_of_ne y.property fun heq ↦ hy_unit ?_
       have hinv_mem : (y : HahnSeries ℚ ℚ)⁻¹ ∈ V := by
         rw [Valuation.mem_integer_iff, map_inv₀, heq, inv_one]
       exact isUnit_iff_exists_inv.mpr ⟨⟨(y : HahnSeries ℚ ℚ)⁻¹, hinv_mem⟩,

@@ -51,6 +51,12 @@ $\ell^\infty$-Lipschitz bound, a third-order Taylor remainder bound, and a `Fin 
 - `ProbabilityTheory.abs_smoothMaxTest_sub_le`,
   `ProbabilityTheory.abs_smoothMaxTest_taylor2_remainder_le`,
   `ProbabilityTheory.smoothMax_fin_two_witness`: Lipschitz, Taylor remainder, and `Fin 2` witness.
+
+## References
+
+* Yunyi Zhang, Efstathios Paparoditis, Dimitris N. Politis, *Simultaneous statistical inference
+  for second order parameters of time series under weak conditions*, arXiv:2110.14067 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1474,7 +1480,7 @@ theorem smoothMax_fin_two_witness :
     rw [Real.log_le_iff_le_exp (by norm_num)]
     have he : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have h4 : (2 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) he 2
-    rw [← Real.exp_nat_mul] at h4; norm_num at h4; exact h4
+    rw [← Real.exp_natCast_mul] at h4; norm_num at h4; exact h4
   have hx_test : smoothMaxTest 1 1 2 x = 1 := by
     rw [smoothMaxTest_def, hx_abs]; exact smoothIndicator_eq_one_of_le one_pos hlog4
   have hy_sup : (4 : ℝ) ≤ Finset.univ.sup' Finset.univ_nonempty (fun i : Fin 2 ↦ |y i|) := by

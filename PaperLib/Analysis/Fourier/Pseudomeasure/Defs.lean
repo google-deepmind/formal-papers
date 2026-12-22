@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -44,6 +45,12 @@ zero-mean subspaces `Fourier.ZeroMeanPM d E a` ($PM^a_0$).
   `Fourier.exists_zeroMeanPM_two_not_wienerDeriv`,
   `Fourier.exists_wienerDeriv_not_memPseudomeasure_two`: Banach spaces $PM^a(\mathbb{T}^d; E)$ and
   $PM^a_0(\mathbb{T}^d; E)$, completeness, monotonicity, and $d = 3$ critical-space separation.
+
+## References
+
+* David M. Ambrose, Milton C. Lopes Filho, Helena J. Nussenzveig Lopes, *Improved regularity and
+  analyticity of Cannone-Karch solutions of the three-dimensional Navier-Stokes equations on the
+  torus*, arXiv:2402.01038 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -179,23 +186,24 @@ theorem twoPiToUnit_twoPiQuot {d : ℕ} (x : EuclideanSpace ℝ (Fin d)) :
 /-- The $2\pi$-periodic exponential character $e_k(x) = \prod_{j=1}^d e^{i k_j x_j}$ on
 `TwoPiTorus d` as a bundled continuous map. -/
 def twoPiChar {d : ℕ} (k : Fin d → ℤ) : C(TwoPiTorus d, ℂ) :=
-  ⟨fun x ↦ ∏ j : Fin d, fourier (k j) (x j), by fun_prop⟩
+  ⟨fun x ↦ ∏ j : Fin d, AddCircle.fourier (k j) (x j), by fun_prop⟩
 
 theorem twoPiChar_def {d : ℕ} (k : Fin d → ℤ) (x : TwoPiTorus d) :
-    twoPiChar k x = ∏ j : Fin d, fourier (k j) (x j) := rfl
+    twoPiChar k x = ∏ j : Fin d, AddCircle.fourier (k j) (x j) := rfl
 @[simp, grind =] theorem twoPiChar_apply {d : ℕ} (k : Fin d → ℤ) (x : TwoPiTorus d) :
-    twoPiChar k x = ∏ j : Fin d, fourier (k j) (x j) := rfl
+    twoPiChar k x = ∏ j : Fin d, AddCircle.fourier (k j) (x j) := rfl
 
 theorem twoPiChar_eq_mFourier_comp {d : ℕ} (k : Fin d → ℤ) (x : TwoPiTorus d) :
     twoPiChar k x = UnitAddTorus.mFourier k (twoPiToUnit d x) := by
   rw [twoPiChar_apply]
-  change (∏ j : Fin d, fourier (k j) (x j)) = ∏ j : Fin d, fourier (k j) (twoPiToUnit d x j)
+  change (∏ j : Fin d, AddCircle.fourier (k j) (x j)) =
+    ∏ j : Fin d, AddCircle.fourier (k j) (twoPiToUnit d x j)
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   obtain ⟨r, hr⟩ := QuotientAddGroup.mk_surjective (x j)
   rw [twoPiToUnit_apply, ← hr, AddCircle.equivAddCircle_apply_mk]
-  change fourier (k j) (r : AddCircle (2 * π)) =
-    fourier (k j) ((r * ((2 * π)⁻¹ * 1) : ℝ) : UnitAddCircle)
-  rw [fourier_coe_apply, fourier_coe_apply]; congr 1
+  change AddCircle.fourier (k j) (r : AddCircle (2 * π)) =
+    AddCircle.fourier (k j) ((r * ((2 * π)⁻¹ * 1) : ℝ) : UnitAddCircle)
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]; congr 1
   have hpi : (2 * π : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   push_cast; field_simp [hpi]
 
@@ -204,13 +212,13 @@ theorem twoPiChar_twoPiQuot {d : ℕ} (k : Fin d → ℤ) (x : EuclideanSpace �
     twoPiChar k (twoPiQuot x) = cexp (I * (⟪intVec k, x⟫_ℝ : ℂ)) := by
   rw [twoPiChar_apply, inner_intVec]; push_cast; rw [Finset.mul_sum, Complex.exp_sum]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [twoPiQuot_apply, fourier_coe_apply]; congr 1
+  rw [twoPiQuot_apply, AddCircle.fourier_coe_apply]; congr 1
   have hpi : (2 * π : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   push_cast; field_simp [hpi]
 
 /-- Every torus character `twoPiChar k` has pointwise complex norm `1`. -/
 theorem norm_twoPiChar_apply {d : ℕ} (k : Fin d → ℤ) (x : TwoPiTorus d) :
-    ‖twoPiChar k x‖ = 1 := by simp [twoPiChar_apply, fourier_apply]
+    ‖twoPiChar k x‖ = 1 := by simp [twoPiChar_apply]
 @[simp] theorem twoPiChar_zero {d : ℕ} : twoPiChar (0 : Fin d → ℤ) = 1 := by ext x; simp
 /-- Multiplicativity of `twoPiChar` in the frequency vector. -/
 theorem twoPiChar_add {d : ℕ} (k m : Fin d → ℤ) (x : TwoPiTorus d) :
@@ -248,7 +256,7 @@ def smoothTwoPiLinearEquiv (d : ℕ) :
         (fun x : Fin d → ℝ ↦ (φ : TwoPiTorus d → ℂ) fun j ↦ (x j : AddCircle (2 * π))) ∘
           fun y : Fin d → ℝ ↦ fun j ↦ y j * (2 * π) :=
       funext fun y ↦ congrArg (φ : TwoPiTorus d → ℂ) (funext fun j ↦ by simp)
-    rw [hcomp]; exact (mem_smoothTwoPiFun.1 φ.2).comp
+    rw [hcomp]; exact (mem_smoothTwoPiFun.1 φ.property).comp
       (contDiff_pi.2 fun j ↦ (contDiff_apply ℝ (fun _ : Fin d ↦ ℝ) j).mul contDiff_const)⟩
   invFun ψ := ⟨(ψ : UnitAddTorus (Fin d) → ℂ) ∘ twoPiToUnit d, by
     rw [mem_smoothTwoPiFun]
@@ -257,7 +265,7 @@ def smoothTwoPiLinearEquiv (d : ℕ) :
         (fun y : Fin d → ℝ ↦ (ψ : UnitAddTorus (Fin d) → ℂ) fun j ↦ (y j : UnitAddCircle)) ∘
           fun x : Fin d → ℝ ↦ fun j ↦ x j * (2 * π)⁻¹ :=
       funext fun x ↦ congrArg (ψ : UnitAddTorus (Fin d) → ℂ) (funext fun j ↦ by simp)
-    rw [hcomp]; exact (TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.2).comp
+    rw [hcomp]; exact (TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.property).comp
       (contDiff_pi.2 fun j ↦ (contDiff_apply ℝ (fun _ : Fin d ↦ ℝ) j).mul contDiff_const)⟩
   map_add' _ _ := rfl; map_smul' _ _ := rfl
   left_inv φ := Subtype.ext <| funext fun x ↦ by simp
@@ -274,7 +282,7 @@ theorem continuous_of_mem_smoothTwoPiFun {d : ℕ} (φ : SmoothTwoPiFun d) :
   have heq : (φ : TwoPiTorus d → ℂ) =
       (smoothTwoPiLinearEquiv d φ : UnitAddTorus (Fin d) → ℂ) ∘ twoPiToUnit d := by funext x; simp
   exact heq ▸ (TauCeti.UnitAddTorus.continuous_of_mem_smoothFunctions
-    (smoothTwoPiLinearEquiv d φ).2).comp (twoPiToUnit d).continuous
+    (smoothTwoPiLinearEquiv d φ).property).comp (twoPiToUnit d).continuous
 
 /-- The $2\pi$-periodic character `twoPiChar k` as an element of `SmoothTwoPiFun d`. -/
 def twoPiCharSmooth {d : ℕ} (k : Fin d → ℤ) : SmoothTwoPiFun d :=
@@ -466,7 +474,7 @@ private theorem norm_mFourierCoeff_neg_smul_le {c : (Fin d → ℤ) → E} {C M 
       C * (1 + √(d : ℝ)) ^ N * 2 ^ (N + Fintype.card (Fin d) + 2) * M *
         ((1 + ‖k‖) ^ (Fintype.card (Fin d) + 1))⁻¹ := by
   have hdecay := TauCeti.UnitAddTorus.one_add_norm_pow_mul_norm_mFourierCoeff_le_mul_inv
-    ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.2).of_le (mod_cast le_top)) hM (-k)
+    ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.property).of_le (mod_cast le_top)) hM (-k)
   rw [norm_neg] at hdecay
   have hvec : 1 + ‖intVec k‖ ≤ (1 + √(d : ℝ)) * (1 + ‖k‖) := by
     nlinarith [norm_intVec_le_sqrt_card_mul_norm k, Real.sqrt_nonneg d, norm_nonneg k]
@@ -486,10 +494,10 @@ private theorem summable_mFourierCoeff_neg_smul {c : (Fin d → ℤ) → E} {C :
     (ψ : TauCeti.UnitAddTorus.smoothFunctions (Fin d)) :
     Summable fun k : Fin d → ℤ ↦
       ‖UnitAddTorus.mFourierCoeff (ψ : UnitAddTorus (Fin d) → ℂ) (-k) • c k‖ := by
-  obtain ⟨M, hM⟩ := TauCeti.UnitAddTorus.exists_derivBound ψ.2 (N + Fintype.card (Fin d) + 1)
+  obtain ⟨M, hM⟩ := TauCeti.UnitAddTorus.exists_derivBound ψ.property (N + Fintype.card (Fin d) + 1)
   exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (norm_mFourierCoeff_neg_smul_le hC hc ψ hM)
-    ((TauCeti.summable_pi_int_inv_one_add_norm_pow (d := Fin d)).mul_left _)
+    ((TauCeti.summable_pi_int_one_add_norm_pow_inv (d := Fin d) (Nat.lt_succ_self _)).mul_left _)
 
 /-- **Fourier synthesis of a periodic distribution**: when `E` is complete, every temperate
 sequence `c : (Fin d → ℤ) → E` is the Fourier coefficient sequence of a periodic distribution. -/
@@ -507,8 +515,8 @@ def PeriodicDist.ofFourierCoeffs [CompleteSpace E] (c : (Fin d → ℤ) → E)
             UnitAddTorus.mFourierCoeff (ψ₁ : UnitAddTorus (Fin d) → ℂ) (-k) • c k +
               UnitAddTorus.mFourierCoeff (ψ₂ : UnitAddTorus (Fin d) → ℂ) (-k) • c k := by
           rw [map_add, Submodule.coe_add, UnitAddTorus.mFourierCoeff_add
-            (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions ψ₁.2)
-            (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions ψ₂.2), add_smul]
+            (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions ψ₁.property)
+            (TauCeti.UnitAddTorus.integrable_of_mem_smoothFunctions ψ₂.property), add_smul]
         simp_rw [hadd]
         exact (summable_mFourierCoeff_neg_smul hC hck ψ₁).of_norm.tsum_add
           (summable_mFourierCoeff_neg_smul hC hck ψ₂).of_norm
@@ -527,7 +535,8 @@ def PeriodicDist.ofFourierCoeffs [CompleteSpace E] (c : (Fin d → ℤ) → E)
     exact (norm_tsum_le_tsum_norm (summable_mFourierCoeff_neg_smul hC hck ψ)).trans <|
       (Summable.tsum_le_tsum (norm_mFourierCoeff_neg_smul_le hC hck ψ hM)
         (summable_mFourierCoeff_neg_smul hC hck ψ)
-        ((TauCeti.summable_pi_int_inv_one_add_norm_pow (d := Fin d)).mul_left _)).trans_eq
+        ((TauCeti.summable_pi_int_one_add_norm_pow_inv
+          (d := Fin d) (Nat.lt_succ_self _)).mul_left _)).trans_eq
         (by rw [tsum_mul_left]; ring)
 
 /-- The Fourier coefficients of `PeriodicDist.ofFourierCoeffs c hc` equal `c`. -/
@@ -596,7 +605,7 @@ private theorem derivBound_lineDeriv_single {d : ℕ} (j : Fin d)
       (UnitAddTorus.lineDeriv (ψ : UnitAddTorus (Fin d) → ℂ) (Pi.single j 1)) := by
   set w : Fin d → ℝ := Pi.single j 1
   set F : (Fin d → ℝ) → ℂ := fun y ↦ (ψ : UnitAddTorus (Fin d) → ℂ) fun i ↦ (y i : UnitAddCircle)
-  have hF : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.2
+  have hF : ContDiff ℝ ∞ F := TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.property
   let L : ((Fin d → ℝ) →L[ℝ] ℂ) →L[ℝ] ℂ := ContinuousLinearMap.apply ℝ ℂ w
   have hL : ‖L‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun T ↦ by
     simpa [L, w, Pi.norm_single] using T.le_opNorm w
@@ -615,19 +624,28 @@ def smoothPartialDeriv {d : ℕ} (j : Fin d) : SmoothTwoPiFun d →ₗ[ℂ] Smoo
     ⟨((2 * π : ℝ) : ℂ)⁻¹ • UnitAddTorus.lineDeriv
         (smoothTwoPiLinearEquiv d φ : UnitAddTorus (Fin d) → ℂ) (Pi.single j 1),
       Submodule.smul_mem _ _
-        (UnitAddTorus.lineDeriv_mem_smoothFunctions (smoothTwoPiLinearEquiv d φ).2 _)⟩
+        (UnitAddTorus.lineDeriv_mem_smoothFunctions (smoothTwoPiLinearEquiv d φ).property _)⟩
   map_add' φ₁ φ₂ := by
     ext x; simp only [smoothTwoPiLinearEquiv_symm_apply, Submodule.coe_add, Pi.add_apply,
       Pi.smul_apply, ← smul_add]; congr 1
     let ψ₁ := smoothTwoPiLinearEquiv d φ₁; let ψ₂ := smoothTwoPiLinearEquiv d φ₂
-    exact (UnitAddTorus.hasDerivAt_lineDeriv (ψ₁ + ψ₂).2 (Pi.single j 1)).unique
-      ((UnitAddTorus.hasDerivAt_lineDeriv ψ₁.2 _).add (UnitAddTorus.hasDerivAt_lineDeriv ψ₂.2 _))
+    exact (UnitAddTorus.hasDerivAt_lineDeriv
+        ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 (ψ₁ + ψ₂).property).differentiable (by simp))
+        (Pi.single j 1)).unique
+      ((UnitAddTorus.hasDerivAt_lineDeriv
+          ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ₁.property).differentiable (by simp)) _).add
+        (UnitAddTorus.hasDerivAt_lineDeriv
+          ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ₂.property).differentiable (by simp)) _))
   map_smul' c φ := by
     ext x; simp only [smoothTwoPiLinearEquiv_symm_apply, Submodule.coe_smul_of_tower,
       Pi.smul_apply, RingHom.id_apply]; rw [smul_comm]; congr 1
     let ψ := smoothTwoPiLinearEquiv d φ
-    exact (UnitAddTorus.hasDerivAt_lineDeriv (c • ψ).2 (Pi.single j 1)).unique
-      ((UnitAddTorus.hasDerivAt_lineDeriv ψ.2 _).const_smul c)
+    exact (UnitAddTorus.hasDerivAt_lineDeriv
+        ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 (c • ψ).property).differentiable (by simp))
+        (Pi.single j 1)).unique
+      ((UnitAddTorus.hasDerivAt_lineDeriv
+          ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 ψ.property).differentiable (by simp))
+          _).const_smul c)
 
 @[simp] theorem smoothPartialDeriv_twoPiCharSmooth {d : ℕ} (j : Fin d) (n : Fin d → ℤ) :
     smoothPartialDeriv j (twoPiCharSmooth n) = (I * (n j : ℂ)) • twoPiCharSmooth n := by
@@ -637,20 +655,32 @@ def smoothPartialDeriv {d : ℕ} (j : Fin d) : SmoothTwoPiFun d →ₗ[ℂ] Smoo
       UnitAddTorus.lineDeriv (UnitAddTorus.mFourier n) (Pi.single j 1) by simp [smoothPartialDeriv],
     show (smoothTwoPiLinearEquiv d ((I * (n j : ℂ)) • twoPiCharSmooth n) :
       UnitAddTorus (Fin d) → ℂ) = (I * (n j : ℂ)) • ⇑(UnitAddTorus.mFourier n) by simp [map_smul]]
-  refine TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq
-    (Submodule.smul_mem _ _ (UnitAddTorus.lineDeriv_mem_smoothFunctions
-      (TauCeti.UnitAddTorus.mFourier_mem_smoothFunctions n) _))
-    (Submodule.smul_mem _ _ (TauCeti.UnitAddTorus.mFourier_mem_smoothFunctions n)) fun m ↦ ?_
-  rw [UnitAddTorus.mFourierCoeff_smul, UnitAddTorus.mFourierCoeff_smul,
-    UnitAddTorus.mFourierCoeff_lineDeriv (TauCeti.UnitAddTorus.mFourier_mem_smoothFunctions n),
-    TauCeti.UnitAddTorus.mFourierCoeff_mFourier]
-  rw [show (∑ i : Fin d, (m i : ℂ) * ((Pi.single j (1 : ℝ) : Fin d → ℝ) i : ℂ)) = m j by
-    rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]; simp]
-  by_cases hmn : m = n
-  · subst hmn; have hpi : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
-    simp only [Pi.single_eq_same, smul_eq_mul, mul_one, Complex.ofReal_mul, Complex.ofReal_ofNat]
-    field_simp [hpi]
-  · simp [Pi.single_eq_of_ne hmn]
+  have hmem₁ : (((2 * π : ℝ) : ℂ)⁻¹ •
+      UnitAddTorus.lineDeriv (UnitAddTorus.mFourier n) (Pi.single j 1)) ∈
+      TauCeti.UnitAddTorus.smoothFunctions (Fin d) :=
+    Submodule.smul_mem _ _ (UnitAddTorus.lineDeriv_mem_smoothFunctions
+      (TauCeti.UnitAddTorus.mFourier_mem_smoothFunctions n) _)
+  have hmem₂ : ((I * (n j : ℂ)) • ⇑(UnitAddTorus.mFourier n)) ∈
+      TauCeti.UnitAddTorus.smoothFunctions (Fin d) :=
+    Submodule.smul_mem _ _ (TauCeti.UnitAddTorus.mFourier_mem_smoothFunctions n)
+  have hcoeff : ∀ m : Fin d → ℤ,
+      UnitAddTorus.mFourierCoeff (((2 * π : ℝ) : ℂ)⁻¹ •
+        UnitAddTorus.lineDeriv (UnitAddTorus.mFourier n) (Pi.single j 1)) m =
+      UnitAddTorus.mFourierCoeff ((I * (n j : ℂ)) • ⇑(UnitAddTorus.mFourier n)) m := fun m ↦ by
+    rw [UnitAddTorus.mFourierCoeff_smul, UnitAddTorus.mFourierCoeff_smul,
+      UnitAddTorus.mFourierCoeff_lineDeriv
+        ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+          (TauCeti.UnitAddTorus.mFourier_mem_smoothFunctions n)).of_le (by simp)),
+      TauCeti.UnitAddTorus.mFourierCoeff_mFourier]
+    rw [show (∑ i : Fin d, (m i : ℂ) * ((Pi.single j (1 : ℝ) : Fin d → ℝ) i : ℂ)) = m j by
+      rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]; simp]
+    by_cases hmn : m = n
+    · subst hmn; have hpi : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
+      simp only [Pi.single_eq_same, smul_eq_mul, mul_one, Complex.ofReal_mul, Complex.ofReal_ofNat]
+      field_simp [hpi]
+    · simp [Pi.single_eq_of_ne hmn]
+  exact (TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier hmem₁).unique
+    (by simpa only [hcoeff] using TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier hmem₂)
 
 /-- Distributional partial derivative $\partial_j u$ on `PeriodicDist d E`, defined genuinely by
 duality: $(\partial_j u)(\varphi) = -u(\partial_j \varphi)$. -/
@@ -661,7 +691,7 @@ def periodicPartialDeriv {d : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpa
     obtain ⟨C, N, hu⟩ := u.bound'; refine ⟨max C 0 * (2 * π)⁻¹, N + 1, fun φ M hM ↦ ?_⟩
     have hline := derivBound_lineDeriv_single j (smoothTwoPiLinearEquiv d φ) hM
     have hcd := (TauCeti.UnitAddTorus.mem_smoothFunctions.1
-      (UnitAddTorus.lineDeriv_mem_smoothFunctions (smoothTwoPiLinearEquiv d φ).2
+      (UnitAddTorus.lineDeriv_mem_smoothFunctions (smoothTwoPiLinearEquiv d φ).property
         (Pi.single j 1))).of_le (WithTop.coe_le_coe.2 (le_top : (N : ℕ∞) ≤ ⊤))
     have hψ : TauCeti.UnitAddTorus.DerivBound N (‖(((2 * π : ℝ) : ℂ)⁻¹)‖ * M)
         (smoothTwoPiLinearEquiv d (smoothPartialDeriv j φ) : UnitAddTorus (Fin d) → ℂ) := by
@@ -947,13 +977,16 @@ variable {d : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {a : �
 /-- Zero element of `Pseudomeasure d E a`. -/
 instance instZero : Zero (Pseudomeasure d E a) := ⟨⟨0, .zero a⟩⟩
 /-- Addition on `Pseudomeasure d E a`. -/
-instance instAdd : Add (Pseudomeasure d E a) := ⟨fun f g ↦ ⟨f.toDist + g.toDist, f.2.add g.2⟩⟩
+instance instAdd : Add (Pseudomeasure d E a) :=
+    ⟨fun f g ↦ ⟨f.toDist + g.toDist, f.mem_pm.add g.mem_pm⟩⟩
 /-- Negation on `Pseudomeasure d E a`. -/
-instance instNeg : Neg (Pseudomeasure d E a) := ⟨fun f ↦ ⟨-f.toDist, f.2.neg⟩⟩
+instance instNeg : Neg (Pseudomeasure d E a) := ⟨fun f ↦ ⟨-f.toDist, f.mem_pm.neg⟩⟩
 /-- Subtraction on `Pseudomeasure d E a`. -/
-instance instSub : Sub (Pseudomeasure d E a) := ⟨fun f g ↦ ⟨f.toDist - g.toDist, f.2.sub g.2⟩⟩
+instance instSub : Sub (Pseudomeasure d E a) :=
+    ⟨fun f g ↦ ⟨f.toDist - g.toDist, f.mem_pm.sub g.mem_pm⟩⟩
 /-- Complex scalar multiplication on `Pseudomeasure d E a`. -/
-instance instSMulComplex : SMul ℂ (Pseudomeasure d E a) := ⟨fun c f ↦ ⟨c • f.toDist, f.2.smul c⟩⟩
+instance instSMulComplex : SMul ℂ (Pseudomeasure d E a) :=
+    ⟨fun c f ↦ ⟨c • f.toDist, f.mem_pm.smul c⟩⟩
 
 @[simp] theorem toDist_zero : (0 : Pseudomeasure d E a).toDist = 0 := rfl
 @[simp] theorem toDist_add (f g : Pseudomeasure d E a) : (f + g).toDist = f.toDist + g.toDist := rfl
@@ -1376,10 +1409,10 @@ theorem exists_zeroMeanPM_two_not_wienerDeriv :
         have hne : ι ⟨n, x⟩ ≠ 0 := fun h ↦ by have := congrFun h 0; simp [ι] at this; omega
         have hsq_le : ‖intVec (ι ⟨n, x⟩)‖ ^ 2 ≤ (2 * (n + 1 : ℝ)) ^ 2 := by
           rw [norm_intVec_sq, Fin.sum_univ_three]
-          have ha : (x.1.1 : ℝ) ≤ n + 1 := by exact_mod_cast x.1.2.le
-          have hb : (x.2.1 : ℝ) ≤ n + 1 := by exact_mod_cast x.2.2.le
-          rw [show (ι ⟨n, x⟩ 0 : ℝ) = n + 1 by simp [ι], show (ι ⟨n, x⟩ 1 : ℝ) = x.1.1 from rfl,
-            show (ι ⟨n, x⟩ 2 : ℝ) = x.2.1 from rfl]; nlinarith
+          have ha : (x.1.val : ℝ) ≤ n + 1 := by exact_mod_cast x.1.isLt.le
+          have hb : (x.2.val : ℝ) ≤ n + 1 := by exact_mod_cast x.2.isLt.le
+          rw [show (ι ⟨n, x⟩ 0 : ℝ) = n + 1 by simp [ι], show (ι ⟨n, x⟩ 1 : ℝ) = x.1.val from rfl,
+            show (ι ⟨n, x⟩ 2 : ℝ) = x.2.val from rfl]; nlinarith
         have hnorm_le := (abs_le_of_sq_le_sq' hsq_le (by positivity)).2
         have hpos := norm_intVec_pos_of_ne_zero hne
         rw [ZeroMeanPM.fourierCoeffDist_ofBoundedCoeffs, hcnorm _ hne, ← mul_inv]

@@ -92,6 +92,9 @@ Cruz-Uribe–Fiorenza tail modular bounds, and general measurable-set indicator 
 * L. Diening (2004), maximal function on generalized Lebesgue spaces.
 * A. Nekvinda (2004), Hardy–Littlewood maximal operator and decay at infinity.
 * E. Dalmasso and R. Scotto (2017), Gaussian variable-exponent harmonic analysis.
+* Ferit Gurbuz, *The boundedness of rough generalized commutators with Lipschitz functions on
+  homogeneous variable exponent Herz type spaces*, arXiv:2506.12164 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

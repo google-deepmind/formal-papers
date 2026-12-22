@@ -47,6 +47,11 @@ geometry:
 - Positive and sharpness witnesses on `ℝ` (`Metric.minimalDisplacement_add_one_Ici`,
   `Metric.kohlbergNeyman_tendsto_add_one_Ici`,
   `NormedSpace.exists_subseq_deltaConvergesToLimsup_neg_one_pow`).
+
+## References
+
+* Armando W. Gutiérrez, Olavi Nevanlinna, *Subinvariant metric functionals for nonexpansive
+  mappings*, arXiv:2407.04234 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,10 +194,10 @@ private lemma exists_nonexpansive_extension_closure
     intro ε hε
     obtain ⟨x, hxX, hzx⟩ := Metric.mem_closure_iff.1 hz ε hε
     exact ⟨⟨x, subset_closure hxX⟩, hxX, hzx⟩
-  let f : D → closure X := fun x ↦ ⟨T x.1, subset_closure (hMaps x.2)⟩
+  let f : D → closure X := fun x ↦ ⟨T x.val, subset_closure (hMaps x.property)⟩
   have hf_lip : LipschitzWith 1 f := LipschitzWith.of_dist_le_mul fun x₁ x₂ ↦ by
     simpa only [NNReal.coe_one, one_mul, Subtype.dist_eq, dist_eq_norm] using
-      hT x₁.1 x₁.2 x₂.1 x₂.2
+      hT x₁.val x₁.property x₂.val x₂.property
   have hf_uc : UniformContinuous f := hf_lip.uniformContinuous
   let Tbar : closure X → closure X := hD.extend f
   have hTbar_cont : Continuous Tbar := (hD.uniformContinuous_extend hf_uc).continuous
@@ -236,13 +241,13 @@ private lemma exists_nonexpansive_extension_closure
       have hnorm_lim :
           Tendsto (fun n ↦ ‖((sz n : closure X) : E) - (Tbar (sz n : closure X) : E)‖)
             atTop (𝓝 ‖(z : E) - (Tbar z : E)‖) :=
-        ((continuous_subtype_val.tendsto z).comp hsz |>.sub
-          ((continuous_subtype_val.tendsto (Tbar z)).comp hTz)).norm
+        ((continuous_subtypeVal.tendsto z).comp hsz |>.sub
+          ((continuous_subtypeVal.tendsto (Tbar z)).comp hTz)).norm
       have hle : ∀ n : ℕ,
           minimalDisplacement T X ≤ ‖((sz n : closure X) : E) - (Tbar (sz n : closure X) : E)‖ :=
         fun n ↦ by
-          rw [hTbar_eq (sz n).1 (sz n).2]
-          exact minimalDisplacement_le T (sz n).2
+          rw [hTbar_eq (sz n).val (sz n).property]
+          exact minimalDisplacement_le T (sz n).property
       exact le_of_tendsto_of_tendsto tendsto_const_nhds hnorm_lim (Eventually.of_forall hle)
   exact ⟨Tbar, hTbar_lip, hTbar_eq, hmin_le_Tbar⟩
 
@@ -271,7 +276,7 @@ theorem kohlbergNeyman_tendsto
       have hr_lt : r < 1 := (div_lt_one (by positivity)).2 (lt_one_add t)
       let S_t : closure X → closure X := fun x ↦
         ⟨(1 / (1 + t)) • y + r • (Tbar x : E),
-          hX_conv.closure (subset_closure hy) (Tbar x).2 (by positivity) hr_pos.le
+          hX_conv.closure (subset_closure hy) (Tbar x).property (by positivity) hr_pos.le
             (by dsimp [r]; field_simp)⟩
       let q : ℝ≥0 := ⟨r, hr_pos.le⟩
       have hContract : ContractingWith q S_t := by
@@ -882,13 +887,13 @@ theorem exists_subseq_metricDeltaConvergesTo_of_isBounded
       (Classical.choose_spec (exists_strictMono_asympRadius_lt x
         (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1)))).1⟩
   let σ : ℕ → (ℕ → ℕ) :=
-    Nat.rec (nextSubseq a 0).1 (fun n s ↦ s ∘ (nextSubseq (a ∘ s) (n + 1)).1)
+    Nat.rec (nextSubseq a 0).val (fun n s ↦ s ∘ (nextSubseq (a ∘ s) (n + 1)).val)
   let τ : ℕ → (ℕ → ℕ) :=
-    Nat.rec (nextSubseq a 0).1 (fun n _ ↦ (nextSubseq (a ∘ σ n) (n + 1)).1)
+    Nat.rec (nextSubseq a 0).val (fun n _ ↦ (nextSubseq (a ∘ σ n) (n + 1)).val)
   have hτ : ∀ n : ℕ, StrictMono (τ n) := fun n ↦ by
     cases n with
-    | zero => exact (nextSubseq a 0).2
-    | succ k => exact (nextSubseq (a ∘ σ k) (k + 1)).2
+    | zero => exact (nextSubseq a 0).property
+    | succ k => exact (nextSubseq (a ∘ σ k) (k + 1)).property
   have hσ_succ : ∀ n : ℕ, σ (n + 1) = σ n ∘ τ (n + 1) := fun _ ↦ rfl
   have hσ : ∀ n : ℕ, StrictMono (σ n) := fun n ↦ by
     induction n with

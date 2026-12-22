@@ -59,6 +59,9 @@ Extreme-point structure, combinatorial enumeration, and extreme-point linear max
   DOI:10.1287/opre.1030.0065.
 - O. El Housni and V. Goyal, *On the Optimality of Affine Policies for Budgeted Uncertainty Sets*,
   Mathematics of Operations Research 46 (2021), 674--711, DOI:10.1287/moor.2020.1082.
+* Carolin Bauerhenne, Jonathan Bard, Rainer Kolisch, *Robust Routing and Scheduling of Home
+  Healthcare Workers: A Nested Branch-and-Price Approach*, arXiv:2407.06215 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

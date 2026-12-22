@@ -184,7 +184,7 @@ def IsLine {S : Type u} [TopologicalSpace S] (L : Set S) : Prop :=
 $f \colon [0, 1] \simeq_t L$ mapping $0$ to $u$ and $1$ to $v$.
 Graph Minors VII, Section 2 (page 214); Graph Minors XI, Section 3 (page 74). -/
 def IsLineWithEnds {S : Type u} [TopologicalSpace S] (L : Set S) (u v : S) : Prop :=
-  ∃ f : unitInterval ≃ₜ L, (f 0).1 = u ∧ (f 1).1 = v
+  ∃ f : unitInterval ≃ₜ L, (f 0).val = u ∧ (f 1).val = v
 
 /-- The set of ends of a line $L \subseteq \Sigma$.
 Graph Minors XI, Section 3 (page 74); Graph Minors XIX, Section 15 (page 381). -/
@@ -243,7 +243,7 @@ def Curve.support {S : Type u} [TopologicalSpace S] (f : Curve S) : Set S :=
 /-- The *interior* $f((0, 1))$ of a curve $f$ (paraphrasing Graph Minors VI, Section 4, page 123,
 and Graph Minors VII, Section 2, page 214). -/
 def Curve.interiorSupport {S : Type u} [TopologicalSpace S] (f : Curve S) : Set S :=
-  f '' {t : unitInterval | (0 : ℝ) < t.1 ∧ t.1 < 1}
+  f '' {t : unitInterval | (0 : ℝ) < t.val ∧ t.val < 1}
 
 /-- A curve $f$ is *internal* if its interior $f((0, 1))$ is disjoint from
 $\operatorname{bd}(\Sigma)$
@@ -314,7 +314,7 @@ null-homotopic in $Z$.
 Graph Minors VII, Section 2 (page 214); Graph Minors XI, Section 3 (page 76). -/
 def IsNullHomotopicOArcIn {S : Type u} [TopologicalSpace S] (Z : Set S) (F : Set S) : Prop :=
   ∃ φ : Circle ≃ₜ F,
-    ClosedCurveIsNullHomotopicIn Z ⟨fun x => (φ x).1, continuous_subtype_val.comp φ.continuous⟩
+    ClosedCurveIsNullHomotopicIn Z ⟨fun x => (φ x).val, continuous_subtypeVal.comp φ.continuous⟩
 
 /-- An $O$-arc $F \subseteq \Sigma$ is *null-homotopic* in $\Sigma$ if it is null-homotopic in
 `Set.univ`.
@@ -509,7 +509,7 @@ structure GraftDrawing {α : Type u} {β : Type v} (G : Graph α β) (T : Set α
   /-- $T$ is a subset of $V(G)$. -/
   T_subset_V : T ⊆ V(G)
   /-- A vertex $v \in V(G)$ maps to $\operatorname{bd}(\Sigma)$ if and only if $v \in T$. -/
-  mem_bd_iff : ∀ (v : α) (hv : v ∈ V(G)), (iso.vertexEquiv ⟨v, hv⟩).1 ∈ bd S ↔ v ∈ T
+  mem_bd_iff : ∀ (v : α) (hv : v ∈ V(G)), (iso.vertexEquiv ⟨v, hv⟩).val ∈ bd S ↔ v ∈ T
 
 /-! ## 5. Paintings and Radial / Dual Drawings -/
 
@@ -686,10 +686,10 @@ inductive CurveTracesWalk {S : Type u} [TopologicalSpace S] (Γ : Drawing S) :
       (hlink : Γ.toGraph.IsLink e u v) (φ₁ φ₂ φ : Curve S)
       (hφ₁ : φ₁ 0 = u ∧ φ₁ 1 = v ∧ Set.range φ₁ ⊆ closure e)
       (hφ₂ : CurveTracesWalk Γ φ₂ W)
-      (hconcat : ∃ t₀ : unitInterval, (0 : ℝ) < t₀.1 ∧ t₀.1 < 1 ∧
+      (hconcat : ∃ t₀ : unitInterval, (0 : ℝ) < t₀.val ∧ t₀.val < 1 ∧
         φ 0 = u ∧ φ t₀ = v ∧ φ 1 = w ∧
-        (∀ x : unitInterval, x.1 ≤ t₀.1 → φ x ∈ closure e) ∧
-        (∀ x : unitInterval, t₀.1 ≤ x.1 → φ x ∈ Set.range φ₂)) :
+        (∀ x : unitInterval, x.val ≤ t₀.val → φ x ∈ closure e) ∧
+        (∀ x : unitInterval, t₀.val ≤ x.val → φ x ∈ Set.range φ₂)) :
       CurveTracesWalk Γ φ (.cons hlink W)
 
 /-- Two forests $H_1, H_2$ properly drawn on $\Sigma$ are *homotopic* if:

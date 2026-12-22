@@ -33,6 +33,12 @@ the cube theorem.
 * `MeasureTheory.localClustering_ball`: ball-to-ball local clustering via finite subcube covering.
 * `MeasureTheory.localClustering_openCube_const_witness`: non-vacuity sanity witness on
   `openCube 0 1`.
+
+## References
+
+* Mariia O. Savchenko, Igor I. Skrypnik, Yevgeniia A. Yevgenieva, *A note on the weak Harnack
+  inequality for unbounded minimizers of elliptic functionals with generalized Orlicz growth*,
+  arXiv:2304.04499 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

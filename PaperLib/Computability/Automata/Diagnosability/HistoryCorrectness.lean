@@ -52,7 +52,7 @@ private lemma stepCode0_def (M : MicroCompiled tm) (x : List Bool) (B pos : ℕ)
           else match tok with
             | .cellNone => (pos + 1, c)
             | .cellSome sym =>
-              if idx / (B + 1) = (M.eK tm.k₁).1 ∧ (c = 3 ∨ c = 4) then
+              if idx / (B + 1) = (M.eK tm.k₁).val ∧ (c = 3 ∨ c = 4) then
                 (pos + 1, if ((M.ev tm.k₁ sym).map e₂ == some true) then 4 else 3)
               else (pos + 1, c)
             | _ => (0, 5)
@@ -149,7 +149,7 @@ private lemma acceptCode2_def (M : MicroCompiled tm) (c : HistCode2 M) :
 
 private lemma encodeHistState_def (M : MicroCompiled tm) (B pos code : ℕ)
     (hpos : pos < histStateMod M B) (hcode : code < histCodeCount M) :
-    (encodeHistState M B pos code hpos hcode).1 = pos + histStateMod M B * code := rfl
+    (encodeHistState M B pos code hpos hcode).val = pos + histStateMod M B * code := rfl
 
 private lemma cfgCellAt_def (M : MicroCompiled tm) (B : ℕ) (cfg : HistCfg M) (idx : ℕ) :
     cfgCellAt M B cfg idx =
@@ -391,8 +391,8 @@ private lemma runCode0_last_block_halt (M : MicroCompiled tm) (x : List Bool) (B
     (u : HistWord M) (hu_len : u.length = histBlockLen M B)
     (hc'3 : (runCode0 e₁ e₂ M x B 0 2 u).2 = 3) :
     blockGet M u 0 = .opcNone ∧
-    ∀ r < M.nK * (B + 1), r / (B + 1) = (M.eK tm.k₁).1 →
-      (∀ r' < M.nK * (B + 1), r < r' → r' / (B + 1) = (M.eK tm.k₁).1 →
+    ∀ r < M.nK * (B + 1), r / (B + 1) = (M.eK tm.k₁).val →
+      (∀ r' < M.nK * (B + 1), r < r' → r' / (B + 1) = (M.eK tm.k₁).val →
         blockGet M u (2 + r') = .cellNone) →
       ∀ sym, blockGet M u (2 + r) = .cellSome sym →
         ((M.ev tm.k₁ sym).map e₂ == some true) = false := by
@@ -491,7 +491,7 @@ private lemma runCode0_last_block_halt (M : MicroCompiled tm) (x : List Bool) (B
           show p ≠ histBlockLen M B by omega, show p < histBlockLen M B by omega,
           show (4 : Fin 6) ≠ 0 by decide, show (4 : Fin 6) ≠ 1 by decide,
           show p ≠ 0 by omega, show p ≠ 1 by omega, ↓reduceIte] at hp_ne5 ⊢
-        by_cases hkr' : (p - 2) / (B + 1) = (M.eK tm.k₁).1
+        by_cases hkr' : (p - 2) / (B + 1) = (M.eK tm.k₁).val
         · have hb' := hblank (p - 2) (by rw [histBlockLen_def] at hj; omega)
             (by omega) hkr'
           rw [show 2 + (p - 2) = p by omega, blockGet_eq _ _ p hp_lt] at hb'
@@ -516,8 +516,8 @@ private lemma runCode0_extract_blocks (M : MicroCompiled tm) (x : List Bool) (B 
         (∀ blk ∈ blks, IsValidRawBlock M B blk) ∧
         (∀ blk, blks.getLast? = some blk →
           blockGet M blk 0 = .opcNone ∧
-          ∀ r < M.nK * (B + 1), r / (B + 1) = (M.eK tm.k₁).1 →
-            (∀ r' < M.nK * (B + 1), r < r' → r' / (B + 1) = (M.eK tm.k₁).1 →
+          ∀ r < M.nK * (B + 1), r / (B + 1) = (M.eK tm.k₁).val →
+            (∀ r' < M.nK * (B + 1), r < r' → r' / (B + 1) = (M.eK tm.k₁).val →
               blockGet M blk (2 + r') = .cellNone) →
             ∀ sym, blockGet M blk (2 + r) = .cellSome sym →
               ((M.ev tm.k₁ sym).map e₂ == some true) = false) ∧
@@ -743,14 +743,14 @@ private lemma runCode2_cfgs (M : MicroCompiled tm) (B idx : ℕ) (hidx : idx < M
     simp [Function.iterate_succ_apply']
 
 private lemma accepts_dfa0_iff (M : MicroCompiled tm) (x : List Bool) (B : ℕ)
-    (i : Fin (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata) (hi : i.1 = 0) (w : HistWord M) :
+    (i : Fin (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata) (hi : i.val = 0) (w : HistWord M) :
     (buildHistoryDFAFamily e₁ e₂ M x B).Accepts i (toDFAWord M w) ↔
       runCode0 e₁ e₂ M x B (histBlockLen M B) 0 w = (0, 3) := by
   rcases i with ⟨ival, hival⟩; dsimp only at hi; subst hi
   have hlt : histBlockLen M B < histStateMod M B := by simp [histStateMod_def]
   have hinit : (buildHistoryDFAFamily e₁ e₂ M x B).init ⟨0, hival⟩ =
-      encodeHistState M B (histBlockLen M B) (0 : Fin 6).1 hlt
-        ((0 : Fin 6).2.trans_le (six_le_histCodeCount M)) := rfl
+      encodeHistState M B (histBlockLen M B) (0 : Fin 6).val hlt
+        ((0 : Fin 6).isLt.trans_le (six_le_histCodeCount M)) := rfl
   have hev : (buildHistoryDFAFamily e₁ e₂ M x B).accept ⟨0, hival⟩
       ((buildHistoryDFAFamily e₁ e₂ M x B).run ⟨0, hival⟩
         ((buildHistoryDFAFamily e₁ e₂ M x B).init ⟨0, hival⟩) (toDFAWord M w)) = true ↔
@@ -759,13 +759,13 @@ private lemma accepts_dfa0_iff (M : MicroCompiled tm) (x : List Bool) (B : ℕ)
     rw [hinit, historyDFA_run_zero e₁ e₂ M x B hival (histBlockLen M B) hlt 0 w]
     rw [encodeHistState_mod, encodeHistState_div]
     simp only [Bool.and_eq_true, decide_eq_true_eq, ↓reduceIte,
-      dite_eq_left (runCode0 e₁ e₂ M x B (histBlockLen M B) 0 w).2.2, beq_iff_eq, Fin.ext_iff]
+      dite_eq_left (runCode0 e₁ e₂ M x B (histBlockLen M B) 0 w).2.isLt, beq_iff_eq, Fin.ext_iff]
     exact ⟨fun h ↦ Prod.ext h.1 (Fin.ext h.2),
       fun h ↦ ⟨congrArg Prod.fst h, congrArg Fin.val (congrArg Prod.snd h)⟩⟩
   exact ⟨fun h ↦ hev.mp h, fun h ↦ hev.mpr h⟩
 
 private lemma accepts_dfa1_iff (M : MicroCompiled tm) (x : List Bool) (B : ℕ)
-    (i : Fin (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata) (hi : i.1 = 1) (w : HistWord M) :
+    (i : Fin (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata) (hi : i.val = 1) (w : HistWord M) :
     (buildHistoryDFAFamily e₁ e₂ M x B).Accepts i (toDFAWord M w) ↔
       (runCode1 M B (histBlockLen M B) (initCode1 M) w).1 = 0 ∧
       (runCode1 M B (histBlockLen M B) (initCode1 M) w).2.1 = 2 := by
@@ -773,8 +773,8 @@ private lemma accepts_dfa1_iff (M : MicroCompiled tm) (x : List Bool) (B : ℕ)
   let eC := Fintype.equivFin (HistCode1 M)
   have hlt : histBlockLen M B < histStateMod M B := by simp [histStateMod_def]
   have hinit : (buildHistoryDFAFamily e₁ e₂ M x B).init ⟨1, hival⟩ =
-      encodeHistState M B (histBlockLen M B) (eC (initCode1 M)).1 hlt
-        ((eC (initCode1 M)).2.trans_le (card_histCode1_le M)) := by
+      encodeHistState M B (histBlockLen M B) (eC (initCode1 M)).val hlt
+        ((eC (initCode1 M)).isLt.trans_le (card_histCode1_le M)) := by
     ext; rw [buildHistoryDFAFamily_init_def, encodeHistState_def]; simp [eC]
   have hev : (buildHistoryDFAFamily e₁ e₂ M x B).accept ⟨1, hival⟩
       ((buildHistoryDFAFamily e₁ e₂ M x B).run ⟨1, hival⟩
@@ -783,12 +783,13 @@ private lemma accepts_dfa1_iff (M : MicroCompiled tm) (x : List Bool) (B : ℕ)
       (runCode1 M B (histBlockLen M B) (initCode1 M) w).2.1 = 2 := by
     rw [buildHistoryDFAFamily_accept_def]; dsimp only [acceptCode1_def]
     rw [hinit, historyDFA_run_one e₁ e₂ M x B hival (histBlockLen M B) hlt (initCode1 M) w]
-    rw [encodeHistState_mod, encodeHistState_div, ite_eq_right one_ne_zero, dite_eq_left (eC _).2]
+    rw [encodeHistState_mod, encodeHistState_div, ite_eq_right one_ne_zero,
+      dite_eq_left (eC _).isLt]
     simp [eC]
   exact ⟨fun h ↦ hev.mp h, fun h ↦ hev.mpr h⟩
 
 private lemma accepts_dfa2_iff (M : MicroCompiled tm) (x : List Bool) (B idx : ℕ)
-    (i : Fin (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata) (hi : i.1 = 2 + idx)
+    (i : Fin (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata) (hi : i.val = 2 + idx)
     (w : HistWord M) :
     (buildHistoryDFAFamily e₁ e₂ M x B).Accepts i (toDFAWord M w) ↔
       (runCode2 M B idx (histBlockLen M B) (initCode2 M) w).1 = 0 ∧
@@ -797,8 +798,8 @@ private lemma accepts_dfa2_iff (M : MicroCompiled tm) (x : List Bool) (B idx : �
   let eC := Fintype.equivFin (HistCode2 M)
   have hlt : histBlockLen M B < histStateMod M B := by simp [histStateMod_def]
   have hinit : (buildHistoryDFAFamily e₁ e₂ M x B).init ⟨2 + idx, hival⟩ =
-      encodeHistState M B (histBlockLen M B) (eC (initCode2 M)).1 hlt
-        ((eC (initCode2 M)).2.trans_le (card_histCode2_le M)) := by
+      encodeHistState M B (histBlockLen M B) (eC (initCode2 M)).val hlt
+        ((eC (initCode2 M)).isLt.trans_le (card_histCode2_le M)) := by
     ext; rw [buildHistoryDFAFamily_init_def, encodeHistState_def]
     rw [ite_eq_right (by dsimp only; omega), ite_eq_right (by dsimp only; omega)]
   have hev : (buildHistoryDFAFamily e₁ e₂ M x B).accept ⟨2 + idx, hival⟩
@@ -809,7 +810,7 @@ private lemma accepts_dfa2_iff (M : MicroCompiled tm) (x : List Bool) (B idx : �
     rw [buildHistoryDFAFamily_accept_def]; dsimp only [acceptCode2_def]
     rw [hinit, historyDFA_run_cell e₁ e₂ M x B idx hival (histBlockLen M B) hlt (initCode2 M) w]
     rw [encodeHistState_mod, encodeHistState_div, ite_eq_right (by omega),
-      ite_eq_right (by omega), dite_eq_left (eC _).2]
+      ite_eq_right (by omega), dite_eq_left (eC _).isLt]
     simp [eC]
   exact ⟨fun h ↦ hev.mp h, fun h ↦ hev.mpr h⟩
 
@@ -984,7 +985,7 @@ theorem buildHistoryDFAFamily_isIntersectionEmpty_iff
     obtain ⟨i, hi_not⟩ := hemp (toDFAWord M (encodeTrace M B cfgs)); apply hi_not
     have hsp_t : ∀ t ≤ d_steps, ∀ k : Fin M.nK, (((microStep M.prog)^[t] cfg₀).2.2 k).length ≤ B :=
       fun t ht k ↦ (hlen_all t ht k).trans hSB
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · rw [accepts_dfa0_iff e₁ e₂ M x B i hi0]
       have hsplit_cfgs : cfgs =
           cfg₀ :: (List.range d_steps).map (fun t ↦ (microStep M.prog)^[t + 1] cfg₀) := by
@@ -1010,12 +1011,12 @@ theorem buildHistoryDFAFamily_isIntersectionEmpty_iff
           List.getLast?_append_of_ne_nil _ (by simp)]; simp
       rw [htail_eq, Option.some.injEq] at hcfg; subst hcfg
       dsimp only [outAcceptCode_def]; rw [hpc_none, hout_head]; simp
-    · by_cases hi1 : i.1 = 1
+    · by_cases hi1 : i.val = 1
       · rw [accepts_dfa1_iff e₁ e₂ M x B i hi1]; dsimp only [encodeTrace_def, cfgs]
         rw [runCode1_cfgs M B cfg₀ d_steps hsp_t]; exact ⟨rfl, rfl⟩
-      · let idx := i.1 - 2
+      · let idx := i.val - 2
         have hidx_lt : idx < M.nK * (B + 1) := by
-          have hi := i.2
+          have hi := i.isLt
           have hnum : (buildHistoryDFAFamily e₁ e₂ M x B).numAutomata = 2 + M.nK * (B + 1) := by
             rw [buildHistoryDFAFamily_numAutomata, histBlockLen_def]
           omega
@@ -1024,8 +1025,8 @@ theorem buildHistoryDFAFamily_isIntersectionEmpty_iff
   · intro hd_true; by_contra hnot_emp
     simp only [FinDFAFamily.isIntersectionEmpty_iff] at hnot_emp
     push Not at hnot_emp; obtain ⟨w, hw_acc⟩ := hnot_emp
-    let w' : HistWord M := w.map fun a ↦ ⟨a.1, by
-      have ha := a.2
+    let w' : HistWord M := w.map fun a ↦ ⟨a.val, by
+      have ha := a.isLt
       have hsym : (buildHistoryDFAFamily e₁ e₂ M x B).nSymPred = histSymCount M - 1 :=
         buildHistoryDFAFamily_nSymPred e₁ e₂ M x B
       have := histSymCount_pos M; omega⟩
@@ -1119,20 +1120,21 @@ theorem buildHistoryDFAFamily_isIntersectionEmpty_iff
                   have hcm := hcell_match (pos - 2) hr
                   rwa [show 2 + (pos - 2) = pos by omega] at hcm
             have hsp_next : ∀ j : Fin M.nK, (cfg_next.2.2 j).length ≤ B := fun j ↦ by
-              let r := j.1 * (B + 1) + B
+              let r := j.val * (B + 1) + B
               have hr : r < M.nK * (B + 1) := by
-                have hmul : (j.1 + 1) * (B + 1) ≤ M.nK * (B + 1) := Nat.mul_le_mul_right _ j.2
+                have hmul : (j.val + 1) * (B + 1) ≤ M.nK * (B + 1) := Nat.mul_le_mul_right _ j.isLt
                 dsimp only [r]; nlinarith
               obtain ⟨cell, hcellB, htok⟩ := hblk_next_valid.2.2.2 r hr
-              rw [hcellB (mod_block_eq j.1 B B (Nat.lt_succ_self B)), hblk_next_eq,
+              rw [hcellB (mod_block_eq j.val B B (Nat.lt_succ_self B)), hblk_next_eq,
                 encodeCfgBlock_getElem M B cfg_next (2 + r)
                   (by dsimp only [histBlockLen_def]; omega)] at htok
-              have hdiv_j : r / (B + 1) = j.1 := div_block_eq j.1 B B (Nat.lt_succ_self B)
-              have hfin_j : (⟨r / (B + 1), by have := j.2; omega⟩ : Fin M.nK) = j := Fin.ext hdiv_j
+              have hdiv_j : r / (B + 1) = j.val := div_block_eq j.val B B (Nat.lt_succ_self B)
+              have hfin_j : (⟨r / (B + 1), by have := j.isLt; omega⟩ : Fin M.nK) = j :=
+                Fin.ext hdiv_j
               simp only [cfgTokenAt_def, show 2 + r ≠ 0 by omega, show 2 + r ≠ 1 by omega,
                 Nat.add_sub_cancel_left, ↓reduceIte,
                 dite_eq_left (show r / (B + 1) < M.nK by omega), hfin_j] at htok
-              rw [mod_block_eq j.1 B B (Nat.lt_succ_self B)] at htok
+              rw [mod_block_eq j.val B B (Nat.lt_succ_self B)] at htok
               cases hrev : (cfg_next.2.2 j).reverse[B]? with
               | none =>
                 have hlen_lt : (cfg_next.2.2 j).reverse.length < B + 1 := by
@@ -1182,22 +1184,22 @@ theorem buildHistoryDFAFamily_isIntersectionEmpty_iff
         have hlen_k1 : (topSym :: restStk).length ≤ B :=
           hstk_k1 ▸ hsp_all tEnd htEnd_lt (M.eK tm.k₁)
         simp only [List.length_cons] at hlen_k1
-        let r_top := (M.eK tm.k₁).1 * (B + 1) + restStk.length
+        let r_top := (M.eK tm.k₁).val * (B + 1) + restStk.length
         have hr_top : r_top < M.nK * (B + 1) := by
-          have hmul : ((M.eK tm.k₁).1 + 1) * (B + 1) ≤ M.nK * (B + 1) :=
-            Nat.mul_le_mul_right _ (M.eK tm.k₁).2
+          have hmul : ((M.eK tm.k₁).val + 1) * (B + 1) ≤ M.nK * (B + 1) :=
+            Nat.mul_le_mul_right _ (M.eK tm.k₁).isLt
           dsimp only [r_top]; nlinarith
-        have hdiv_top : r_top / (B + 1) = (M.eK tm.k₁).1 :=
-          div_block_eq (M.eK tm.k₁).1 restStk.length B (by omega)
+        have hdiv_top : r_top / (B + 1) = (M.eK tm.k₁).val :=
+          div_block_eq (M.eK tm.k₁).val restStk.length B (by omega)
         have hmod_top : r_top % (B + 1) = restStk.length :=
-          mod_block_eq (M.eK tm.k₁).1 restStk.length B (by omega)
-        have hblank_top : ∀ r' < M.nK * (B + 1), r_top < r' → r' / (B + 1) = (M.eK tm.k₁).1 →
+          mod_block_eq (M.eK tm.k₁).val restStk.length B (by omega)
+        have hblank_top : ∀ r' < M.nK * (B + 1), r_top < r' → r' / (B + 1) = (M.eK tm.k₁).val →
             blockGet M blks[tEnd] (2 + r') = .cellNone := by
           intro r' hr' hlt' hdiv'
           rw [hblk_end,
             encodeCfgBlock_getElem M B _ (2 + r') (by dsimp only [histBlockLen_def]; omega)]
           simp only [cfgTokenAt_def, show 2 + r' ≠ 0 by omega, show 2 + r' ≠ 1 by omega,
-            Nat.add_sub_cancel_left, ↓reduceIte, dite_eq_left (M.eK tm.k₁).2, hdiv', hstk_k1]
+            Nat.add_sub_cancel_left, ↓reduceIte, dite_eq_left (M.eK tm.k₁).isLt, hdiv', hstk_k1]
           have hdm := Nat.div_add_mod r' (B + 1); have hm := Nat.mul_comm (B + 1) (r' / (B + 1))
           rw [hm, hdiv'] at hdm
           have hmod_gt : restStk.length < r' % (B + 1) := by dsimp only [r_top] at hlt'; omega
@@ -1206,7 +1208,7 @@ theorem buildHistoryDFAFamily_isIntersectionEmpty_iff
           rw [hblk_end,
             encodeCfgBlock_getElem M B _ (2 + r_top) (by dsimp only [histBlockLen_def]; omega)]
           simp only [cfgTokenAt_def, show 2 + r_top ≠ 0 by omega, show 2 + r_top ≠ 1 by omega,
-            Nat.add_sub_cancel_left, ↓reduceIte, dite_eq_left (M.eK tm.k₁).2, hdiv_top, hmod_top,
+            Nat.add_sub_cancel_left, ↓reduceIte, dite_eq_left (M.eK tm.k₁).isLt, hdiv_top, hmod_top,
             hstk_k1, List.reverse_cons]
           rw [List.getElem?_append_right (by simp), List.length_reverse, Nat.sub_self,
             List.getElem?_singleton]; simp)

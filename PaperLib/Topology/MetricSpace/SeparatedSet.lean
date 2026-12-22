@@ -30,34 +30,34 @@ positive and negative witnesses on `ℝ`.
 * `Metric.exists_superset_maximal_isSeparatedBy`, `Metric.exists_maximal_isSeparatedBy`:
   Zorn maximal `s`-separated extension and existence of relatively dense `s`-nets.
 * `Metric.exists_monotone_isSeparatedBy_exhaustion`: nested `δ k`-separated net exhaustion of a
-  monotone cover `C : ℕ → Set X` whose union is dense in `⋃ k, C k`.
+  monotone cover `C: ℕ → Set X` whose union is dense in `⋃ k, C k`.
 * `Metric.isSeparatedBy_one_range_intCast`, `Metric.isUniformlySeparated_range_intCast`,
   `Metric.not_isUniformlySeparated_Ioo`, `Metric.not_isUniformlySeparated_Ioo_zero_one`:
   nontrivial positive and negative witnesses on `ℝ`.
 
 ## Source correspondence
 
-* `\label{sec:separated_sets_and_nets}` — `Metric.IsSeparatedBy`, `Metric.IsUniformlySeparated`,
+* — `Metric.IsSeparatedBy`, `Metric.IsUniformlySeparated`,
   `Metric.exists_superset_maximal_isSeparatedBy`, `Metric.exists_monotone_isSeparatedBy_exhaustion`.
-* `\label{def:separated_set}` — `Metric.IsSeparatedBy`, `Metric.isSeparatedBy_def`,
+* — `Metric.IsSeparatedBy`, `Metric.isSeparatedBy_def`,
   `Metric.isSeparatedBy_iff`, `Metric.IsUniformlySeparated`, `Metric.isUniformlySeparated_def`,
   `Metric.isUniformlySeparated_iff`.
-* `\label{prop:separated_set_basic}` — `Metric.IsSeparatedBy.empty`,
+* — `Metric.IsSeparatedBy.empty`,
   `Metric.IsSeparatedBy.singleton`, `Metric.IsSeparatedBy.of_subsingleton`,
   `Metric.IsSeparatedBy.subset`, `Metric.IsSeparatedBy.anti`, `Metric.IsUniformlySeparated.empty`,
   `Metric.IsUniformlySeparated.singleton`, `Metric.IsUniformlySeparated.subset`,
   `Metric.IsSeparatedBy.isUniformlySeparated`, `Metric.IsSeparatedBy.disjoint_ball`,
   `Metric.IsSeparatedBy.eq_of_mem_ball`.
-* `\label{prop:separated_set_infimum_bridges}` — `Metric.IsSeparated.isSeparatedBy`,
+* — `Metric.IsSeparated.isSeparatedBy`,
   `Metric.IsSeparatedBy.isSeparated_of_lt`, `Metric.isUniformlySeparated_iff_exists_isSeparated`,
   `Metric.isSeparatedBy_iff_le_sInf_dist`, `Metric.isUniformlySeparated_iff_sInf_dist_pos`,
   `Metric.isSeparatedBy_iff_le_infsep`, `Metric.isUniformlySeparated_iff_infsep_pos`,
   `Metric.isUniformlySeparated_iff_einfsep_pos`.
-* `\label{thm:maximal_separated_extension}` — `Metric.exists_superset_maximal_isSeparatedBy`,
+* — `Metric.exists_superset_maximal_isSeparatedBy`,
   `Metric.exists_maximal_isSeparatedBy`.
-* `\label{thm:monotone_separated_exhaustion}` —
+* —
   `Metric.exists_monotone_isSeparatedBy_exhaustion`.
-* `\label{prop:separated_set_witnesses}` — `Metric.isSeparatedBy_one_range_intCast`,
+* — `Metric.isSeparatedBy_one_range_intCast`,
   `Metric.isUniformlySeparated_range_intCast`, `Metric.not_isUniformlySeparated_Ioo`,
   `Metric.not_isUniformlySeparated_Ioo_zero_one`.
 -/
@@ -358,22 +358,22 @@ theorem exists_monotone_isSeparatedBy_exhaustion
     exact ⟨B, hBC, hsep, hcov⟩
   let step : ∀ k, P k → P (k + 1) := fun k Bk ↦
     let hex := exists_superset_maximal_isSeparatedBy (hδ_pos (k + 1))
-      (Bk.2.1.trans (hC (Nat.le_succ k)))
-      (Bk.2.2.1.anti (hδ_anti (Nat.le_succ k)))
+      (Bk.property.1.trans (hC (Nat.le_succ k)))
+      (Bk.property.2.1.anti (hδ_anti (Nat.le_succ k)))
     ⟨Classical.choose hex,
       (Classical.choose_spec hex).2.1,
       (Classical.choose_spec hex).2.2.1,
       (Classical.choose_spec hex).2.2.2⟩
   let seq : ∀ k, P k := Nat.rec ⟨Classical.choose h0, Classical.choose_spec h0⟩ step
-  have hsucc : ∀ k, (seq k).1 ⊆ (seq (k + 1)).1 := fun k ↦ by
+  have hsucc : ∀ k, (seq k).val ⊆ (seq (k + 1)).val := fun k ↦ by
     dsimp only [seq, step]
     exact (Classical.choose_spec (exists_superset_maximal_isSeparatedBy (hδ_pos (k + 1))
-      ((seq k).2.1.trans (hC (Nat.le_succ k)))
-      ((seq k).2.2.1.anti (hδ_anti (Nat.le_succ k))))).1
-  refine ⟨fun k ↦ (seq k).1, monotone_nat_of_le_succ hsucc,
-    fun k ↦ (seq k).2.1, fun k ↦ (seq k).2.2.1, fun k ↦ (seq k).2.2.2, ?_, ?_⟩
+      ((seq k).property.1.trans (hC (Nat.le_succ k)))
+      ((seq k).property.2.1.anti (hδ_anti (Nat.le_succ k))))).1
+  refine ⟨fun k ↦ (seq k).val, monotone_nat_of_le_succ hsucc,
+    fun k ↦ (seq k).property.1, fun k ↦ (seq k).property.2.1, fun k ↦ (seq k).property.2.2, ?_, ?_⟩
   · intro k ⟨x, hx⟩
-    rcases mem_iUnion₂.mp ((seq k).2.2.2 hx) with ⟨b, hb, -⟩
+    rcases mem_iUnion₂.mp ((seq k).property.2.2 hx) with ⟨b, hb, -⟩
     exact ⟨b, hb⟩
   · intro x hx
     rcases mem_iUnion.mp hx with ⟨k₀, hxk₀⟩
@@ -382,7 +382,7 @@ theorem exists_monotone_isSeparatedBy_exhaustion
     obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hδ_lim) ε hε
     let k := max k₀ N
     have hxk : x ∈ C k := hC (le_max_left k₀ N) hxk₀
-    rcases mem_iUnion₂.mp ((seq k).2.2.2 hxk) with ⟨y, hy, hxy⟩
+    rcases mem_iUnion₂.mp ((seq k).property.2.2 hxk) with ⟨y, hy, hxy⟩
     refine ⟨y, mem_iUnion.mpr ⟨k, hy⟩, ?_⟩
     have hδk : δ k < ε := by
       have h := hN k (le_max_right k₀ N)

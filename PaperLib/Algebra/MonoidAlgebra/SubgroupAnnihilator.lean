@@ -4,7 +4,9 @@ public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 
@@ -482,10 +484,13 @@ private theorem proj_sum_coset_rep_eq_coeff {R G Q : Type*} [Ring R] [DecidableE
     (hconst : ∀ g : G, x.coeff g = x.coeff (s (q g))) (g : G) :
     P (∑ C ∈ x.coeff.support.image q, single (s C) (x.coeff (s C))) (q g) = x.coeff g := by
   set Cset := x.coeff.support.image q
-  rw [map_sum, Finset.sum_apply']
+  rw [map_sum, sum_apply]
   have hterm : ∀ C ∈ Cset, P (single (s C) (x.coeff (s C))) (q g) =
       if C = q g then x.coeff (s (q g)) else 0 := fun C _ ↦ by
-    rw [hPs, Finsupp.single_apply]; by_cases hC : C = q g <;> simp [hC]
+    rw [hPs, Finsupp.single_apply]
+    by_cases hC : C = q g
+    · simp [hC]
+    · simp [hC, Ne.symm hC]
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' Cset (q g)]
   by_cases hmem : q g ∈ Cset
   · simp [hmem, hconst g]
@@ -645,17 +650,17 @@ private theorem coeff_mul_subgroupNorm (z : MonoidAlgebra R G) (g : G) :
   | single u r =>
     classical
     rw [subgroupNorm_def, Finset.mul_sum, coeff_sum, leftCosetProj_single, Finsupp.single_apply]
-    simp only [single_mul_single, mul_one, coeff_single, Finset.sum_apply', Finsupp.single_apply]
+    simp only [single_mul_single, mul_one, coeff_single, sum_apply, Finsupp.single_apply]
     by_cases hcoset : (u : G ⧸ H) = (g : G ⧸ H)
-    · rw [ite_eq_left_iff.mpr fun hc ↦ absurd hcoset hc]
+    · rw [ite_eq_left hcoset.symm]
       have hu : u⁻¹ * g ∈ H := QuotientGroup.eq.mp hcoset
-      have huniq : ∀ h : H, (u * (h : G) = g) = (h = ⟨u⁻¹ * g, hu⟩) := fun h ↦ propext
-        ⟨fun heq ↦ Subtype.ext (mul_left_cancel (by rw [mul_inv_cancel_left, heq])),
-         fun h' ↦ h' ▸ mul_inv_cancel_left u g⟩
+      have huniq : ∀ h : H, (g = u * (h : G)) = (h = ⟨u⁻¹ * g, hu⟩) := fun h ↦ propext
+        ⟨fun heq ↦ Subtype.ext (mul_left_cancel (by rw [mul_inv_cancel_left, ← heq])),
+         fun h' ↦ h' ▸ (mul_inv_cancel_left u g).symm⟩
       simp_rw [huniq]; simp
-    · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc hcoset]
+    · rw [ite_eq_right (Ne.symm hcoset)]
       refine Finset.sum_eq_zero fun h _ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd ?_ hcoset
-      rw [← heq, QuotientGroup.mk_mul_of_mem u h.property]
+      rw [heq, QuotientGroup.mk_mul_of_mem u h.property]
 
 private theorem coeff_subgroupNorm_mul (z : MonoidAlgebra R G) (g : G) :
     (subgroupNorm R H * z).coeff g =
@@ -666,18 +671,18 @@ private theorem coeff_subgroupNorm_mul (z : MonoidAlgebra R G) (g : G) :
   | single u r =>
     classical
     rw [subgroupNorm_def, Finset.sum_mul, coeff_sum, rightCosetProj_single, Finsupp.single_apply]
-    simp only [single_mul_single, one_mul, coeff_single, Finset.sum_apply', Finsupp.single_apply]
+    simp only [single_mul_single, one_mul, coeff_single, sum_apply, Finsupp.single_apply]
     by_cases hcoset :
         Quotient.mk (QuotientGroup.rightRel H) u = Quotient.mk (QuotientGroup.rightRel H) g
-    · rw [ite_eq_left_iff.mpr fun hc ↦ absurd hcoset hc]
+    · rw [ite_eq_left hcoset.symm]
       have hu : g * u⁻¹ ∈ H := QuotientGroup.rightRel_apply.mp (Quotient.exact hcoset)
-      have huniq : ∀ h : H, ((h : G) * u = g) = (h = ⟨g * u⁻¹, hu⟩) := fun h ↦ propext
-        ⟨fun heq ↦ Subtype.ext (mul_right_cancel (by rw [inv_mul_cancel_right, heq])),
-         fun h' ↦ h' ▸ inv_mul_cancel_right g u⟩
+      have huniq : ∀ h : H, (g = (h : G) * u) = (h = ⟨g * u⁻¹, hu⟩) := fun h ↦ propext
+        ⟨fun heq ↦ Subtype.ext (mul_right_cancel (by rw [inv_mul_cancel_right, ← heq])),
+         fun h' ↦ h' ▸ (inv_mul_cancel_right g u).symm⟩
       simp_rw [huniq]; simp
-    · rw [ite_eq_right_iff.mpr fun hc ↦ absurd hc hcoset]
+    · rw [ite_eq_right (Ne.symm hcoset)]
       refine Finset.sum_eq_zero fun h _ ↦ ite_eq_right_iff.mpr fun heq ↦ absurd ?_ hcoset
-      rw [← heq, rightRel_mk_mul_of_mem h.property u]
+      rw [heq, rightRel_mk_mul_of_mem h.property u]
 
 /-- For finite `H ≤ G`, `Ann^L(Δ_R^R(G, H)) = Ideal.span {subgroupNorm R H}`. -/
 theorem leftAnnihilatorIdeal_rightSubgroupAugIdeal_eq_span_subgroupNorm : leftAnnihilatorIdeal
@@ -781,9 +786,10 @@ theorem leftSubgroupAugIdeal_fg_iff [Nontrivial R] {H : Subgroup G} :
       rwa [← leftSubgroupAugIdeal_def]
     obtain ⟨s', hs'sub, hs'eq⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).mp hspan
     choose f hf_mem hf_eq using fun z (hz : z ∈ s') ↦ hs'sub hz
-    let F : Set G := (fun z : {z // z ∈ s'} ↦ f z.1 z.2) '' Set.univ
+    let F : Set G := (fun z : {z // z ∈ s'} ↦ f z.val z.property) '' Set.univ
     let K : Subgroup G := Subgroup.closure F
-    have hK_le : K ≤ H := by rw [Subgroup.closure_le]; rintro _ ⟨z, -, rfl⟩; exact hf_mem z.1 z.2
+    have hK_le : K ≤ H := by
+        rw [Subgroup.closure_le]; rintro _ ⟨z, -, rfl⟩; exact hf_mem z.val z.property
     have hH_le_K : leftSubgroupAugIdeal R H ≤ leftSubgroupAugIdeal R K := by
       rw [leftSubgroupAugIdeal_def]
       change Submodule.span (MonoidAlgebra R G) _ ≤ leftSubgroupAugIdeal R K
@@ -840,7 +846,7 @@ private theorem int_single_sub_one_pow_ne_zero {G : Type*} [Group G] {g : G} (hg
       Multiplicative.toAdd.injective ((injective_zpow_iff_not_isOfFinOrder.mpr hfin) hab)
     let u₁ : Multiplicative ℤ := Multiplicative.ofAdd (1 : ℤ)
     let x₀ : MonoidAlgebra ℤ (Multiplicative ℤ) := single u₁ 1 - 1
-    intro h0; apply pow_ne_zero m (TauCeti.single_sub_one_ne_zero (by decide) : x₀ ≠ 0)
+    intro h0; apply pow_ne_zero m (TauCeti.single_sub_one_ne_zero_iff.mpr (by decide) : x₀ ≠ 0)
     refine mapDomain_injective hψ_inj ?_
     change mapDomainRingHom ℤ ψ (x₀ ^ m) = _
     rw [map_pow, map_sub, map_one, mapDomainRingHom_apply, mapDomain_single, mapDomain_zero]
@@ -962,11 +968,11 @@ theorem subgroupNorm_mem_cross_annihilators_and_notMem_left_perm_fin_three :
           simp [hg, one_def, hg1.symm, hg2.symm]
       rw [hnorm]; dsimp only [s]
       simp only [add_mul, one_mul, mul_sub, mul_one, single_mul_single, coeff_add, coeff_sub,
-        coeff_single, Finsupp.add_apply, Finsupp.sub_apply, Finsupp.single_apply]
-      simp [show Equiv.swap (0 : Fin 3) 2 * Equiv.swap 0 1 ≠ Equiv.swap 0 2 by decide,
-        show Equiv.swap (0 : Fin 3) 1 * (Equiv.swap 0 2 * Equiv.swap 0 1) ≠ Equiv.swap 0 2 by
+        coeff_single, add_apply, sub_apply, Finsupp.single_apply]
+      simp [show Equiv.swap (0 : Fin 3) 2 ≠ Equiv.swap 0 2 * Equiv.swap 0 1 by decide,
+        show Equiv.swap (0 : Fin 3) 2 ≠ Equiv.swap 0 1 * (Equiv.swap 0 2 * Equiv.swap 0 1) by
           decide,
-        show Equiv.swap (0 : Fin 3) 1 * Equiv.swap 0 2 ≠ Equiv.swap 0 2 by decide]
+        show Equiv.swap (0 : Fin 3) 2 ≠ Equiv.swap 0 1 * Equiv.swap 0 2 by decide]
     rw [hprod, coeff_zero] at hcoeff; exact absurd hcoeff (by decide)
 
 /-- Contrast on `Equiv.Perm (Fin 3)`: `(single (swap 0 1) 1 - 1) ^ 2 ≠ 0` over `ℤ`, whereas
@@ -975,6 +981,7 @@ theorem swap_sub_one_sq_ne_zero_int_and_eq_zero_zmod_two :
     (single (Equiv.swap (0 : Fin 3) 1) (1 : ℤ) - 1) ^ 2 ≠ 0 ∧
       (single (Equiv.swap (0 : Fin 3) 1) (1 : ZMod 2) - 1) ^ 2 = 0 :=
   ⟨single_sub_one_pow_ne_zero (by decide) 2,
-    TauCeti.single_sub_one_pow_eq_zero 2 (Equiv.swap_mul_self 0 1)⟩
+    TauCeti.single_sub_one_pow_eq_zero (n := 1) 2
+      (by rw [pow_one, sq, Equiv.swap_mul_self])⟩
 end Witnesses
 end MonoidAlgebra

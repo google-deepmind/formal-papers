@@ -671,7 +671,7 @@ theorem phiMinus_div_eq_tsum {u : ℝ} (hu : 0 < u) :
   have hfun : (fun n : ℕ ↦ Real.exp (-u) * Real.exp (-u) ^ n) =
       fun n : ℕ ↦ Real.exp (-((n + 1 : ℕ) : ℝ) * u) := by
     ext n
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    rw [← exp_natCast_mul, ← Real.exp_add]
     congr 1; push_cast; ring
   rw [hfun] at hmul
   rw [hmul.tsum_eq]
@@ -695,7 +695,7 @@ theorem phiPlus_div_eq_tsum {u : ℝ} (hu : 0 < u) :
     hasSum_geometric_of_lt_one hge hlt
   have hfun : (fun n : ℕ ↦ Real.exp (-u) ^ n) = fun n : ℕ ↦ Real.exp (-(n : ℝ) * u) := by
     ext n
-    rw [← Real.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1; ring
   rw [hfun] at hgeom
   rw [hgeom.tsum_eq]

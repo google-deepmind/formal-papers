@@ -40,6 +40,11 @@ proved unconditionally under standard Lean axioms.
   `HigherOrderElliptic.integral_localWeakMultiDeriv_mul_contDiffOn_compactSupport`:
   classical and local weak integration by parts against compactly supported `C^{|α|}` functions via
   Meyers–Serrin smooth approximation.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,8 +287,8 @@ def ellipticOpLpL (U : Opens (EuclideanSpace ℝ (Fin N))) (p : ℝ≥0∞) [Fac
   (-1 : ℂ) ^ m • ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
     (((ContinuousLinearMap.mul ℂ ℂ).holderL
         (volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))) ⊤ p p
-        ((ha α.1 (mem_multiIndicesLe.1 α.2)).toLp (a α.1))).comp
-      (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2)))
+        ((ha α.val (mem_multiIndicesLe.1 α.property)).toLp (a α.val))).comp
+      (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property)))
 
 theorem coeFn_ellipticOpLpL_ae (U : Opens (EuclideanSpace ℝ (Fin N))) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (m : ℕ) (a : MultiIndex N → EuclideanSpace ℝ (Fin N) → ℂ)
@@ -293,22 +298,23 @@ theorem coeFn_ellipticOpLpL_ae (U : Opens (EuclideanSpace ℝ (Fin N))) (p : ℝ
     (ellipticOpLpL U p m a ha u : EuclideanSpace ℝ (Fin N) → ℂ)
       =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))]
       fun x ↦ (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-        a α.1 x * weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u x := by
+        a α.val x * weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u x := by
   let ν := volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))
   let B := ContinuousLinearMap.mul ℂ ℂ
   let term : {α // α ∈ multiIndicesLe N (2 * m)} → Lp ℂ p ν := fun α ↦
-    B.holder p ((ha α.1 (mem_multiIndicesLe.1 α.2)).toLp (a α.1))
-      (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u)
+    B.holder p ((ha α.val (mem_multiIndicesLe.1 α.property)).toLp (a α.val))
+      (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u)
   have happly : ellipticOpLpL U p m a ha u =
       (-1 : ℂ) ^ m • ∑ α ∈ (multiIndicesLe N (2 * m)).attach, term α := by
     simp [ellipticOpLpL, sum_apply, term, B, ν]
   have hterms : ∀ᵐ x ∂ν, ∀ α : {α // α ∈ multiIndicesLe N (2 * m)},
       (term α : EuclideanSpace ℝ (Fin N) → ℂ) x =
-        a α.1 x * weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u x := by
+        a α.val x * weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u x := by
     refine ae_all_iff.2 fun α ↦ ?_
-    filter_upwards [B.coeFn_holder (r := p) ((ha α.1 (mem_multiIndicesLe.1 α.2)).toLp (a α.1))
-        (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u),
-      (ha α.1 (mem_multiIndicesLe.1 α.2)).coeFn_toLp] with x h1 h2
+    filter_upwards [B.coeFn_holder (r :=
+        p) ((ha α.val (mem_multiIndicesLe.1 α.property)).toLp (a α.val))
+        (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u),
+      (ha α.val (mem_multiIndicesLe.1 α.property)).coeFn_toLp] with x h1 h2
     simpa [term, B, h2] using h1
   rw [happly]
   filter_upwards [Lp.coeFn_smul ((-1 : ℂ) ^ m)
@@ -334,34 +340,35 @@ theorem ellipticOpLpL_cutoff_ae_eq (U : Opens (EuclideanSpace ℝ (Fin N))) (p :
       =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))]
       fun x ↦ (η x : ℂ) * ellipticOpLpL U p m a ha u x +
         (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-          a α.1 x * ∑ β ∈ (MultiIndex.iicFinset α.1).erase α.1,
-            (α.1.choose β : ℂ) * ((coordMultiDeriv (α.1 - β) η x : ℝ) : ℂ) *
+          a α.val x * ∑ β ∈ (MultiIndex.iicFinset α.val).erase α.val,
+            (α.val.choose β : ℂ) * ((coordMultiDeriv (α.val - β) η x : ℝ) : ℂ) *
               if hβ : MultiIndex.degree β ≤ 2 * m then
                 (weakMultiDeriv β hβ u : EuclideanSpace ℝ (Fin N) → ℂ) x
               else 0 := by
   have hsplit : ∀ᵐ x ∂volume.restrict (U : Set (EuclideanSpace ℝ (Fin N))),
       ∀ α : {α // α ∈ multiIndicesLe N (2 * m)},
-      (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) v : EuclideanSpace ℝ (Fin N) → ℂ) x =
+      (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) v : EuclideanSpace ℝ (Fin N) → ℂ) x =
         (η x : ℂ) *
-          (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u : EuclideanSpace ℝ (Fin N) → ℂ) x +
-          ∑ β ∈ (MultiIndex.iicFinset α.1).erase α.1,
-            (α.1.choose β : ℂ) * ((coordMultiDeriv (α.1 - β) η x : ℝ) : ℂ) *
+          (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u : EuclideanSpace ℝ (Fin N) →
+              ℂ) x +
+          ∑ β ∈ (MultiIndex.iicFinset α.val).erase α.val,
+            (α.val.choose β : ℂ) * ((coordMultiDeriv (α.val - β) η x : ℝ) : ℂ) *
               if hβ : MultiIndex.degree β ≤ 2 * m then
                 (weakMultiDeriv β hβ u : EuclideanSpace ℝ (Fin N) → ℂ) x
               else 0 :=
     ae_all_iff.2 fun α ↦
-      weakMultiDeriv_cutoff_split_ae_eq hη hv α.1 (mem_multiIndicesLe.1 α.2)
+      weakMultiDeriv_cutoff_split_ae_eq hη hv α.val (mem_multiIndicesLe.1 α.property)
   filter_upwards [coeFn_ellipticOpLpL_ae U p m a ha v, coeFn_ellipticOpLpL_ae U p m a ha u,
     hsplit] with x hv_op hu_op hsp
   rw [hv_op, hu_op]
   have hsum :
       ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-          a α.1 x * weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) v x =
+          a α.val x * weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) v x =
         (η x : ℂ) * ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-            a α.1 x * weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u x +
+            a α.val x * weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u x +
           ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-            a α.1 x * ∑ β ∈ (MultiIndex.iicFinset α.1).erase α.1,
-              (α.1.choose β : ℂ) * ((coordMultiDeriv (α.1 - β) η x : ℝ) : ℂ) *
+            a α.val x * ∑ β ∈ (MultiIndex.iicFinset α.val).erase α.val,
+              (α.val.choose β : ℂ) * ((coordMultiDeriv (α.val - β) η x : ℝ) : ℂ) *
                 if hβ : MultiIndex.degree β ≤ 2 * m then
                   (weakMultiDeriv β hβ u : EuclideanSpace ℝ (Fin N) → ℂ) x
                 else 0 := by

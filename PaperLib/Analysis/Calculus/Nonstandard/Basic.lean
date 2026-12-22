@@ -53,6 +53,11 @@ Bergelson's circle-group accumulation property), and entire real-analytic functi
   `Real.IsEntire.comp`, `Real.isEntire_const`, `Real.isEntire_id`, `Real.IsEntire.add`,
   `Real.IsEntire.mul`, `Real.IsEntire.smul`: global power series, smoothness, identity principle,
   and algebraic/differential closure of entire real functions.
+
+## References
+
+* Samuel Allen Alexander, Bryan Dawson, *Hyperreal differentiation with an idempotent
+  ultrafilter*, arXiv:2411.14689 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,12 +318,12 @@ theorem isFree_of_isRightZeroLimit {p : Ultrafilter ℝ} (hp : IsRightZeroLimit 
 theorem exists_idempotent_isRightZeroLimit :
     ∃ p : Ultrafilter ℝ, IsRightZeroLimit p ∧ p + p = p := by
   let S : Set (Ultrafilter ℝ) := {p | IsRightZeroLimit p}
-  have hS_eq : S = ⋂ ε : {r : ℝ // 0 < r}, {p : Ultrafilter ℝ | Set.Ioo 0 ε.1 ∈ p} := by
+  have hS_eq : S = ⋂ ε : {r : ℝ // 0 < r}, {p : Ultrafilter ℝ | Set.Ioo 0 ε.val ∈ p} := by
     ext p
     simp only [S, isRightZeroLimit_def, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall]
   have hS_closed : IsClosed S := by
     rw [hS_eq]
-    exact isClosed_iInter fun ε ↦ ultrafilter_isClosed_basic (Set.Ioo 0 ε.1)
+    exact isClosed_iInter fun ε ↦ ultrafilter_isClosed_basic (Set.Ioo 0 ε.val)
   have hS_nonempty : S.Nonempty := by
     refine ⟨Ultrafilter.of (𝓝[>] (0 : ℝ)), ?_⟩
     rw [Set.mem_ofPred_eq, isRightZeroLimit_iff]
@@ -398,7 +403,7 @@ private theorem mem_abs_toIcoMod_lt_of_idempotent_pnat_aux {q : Ultrafilter ℕ+
     have heq := (AddCircle.coe_eq_coe_iff_of_mem_Ico h0_mem ha_mem).mp h
     linarith [hγ.out]
   have hcont : ContinuousAt (fun z : AddCircle γ ↦ (AddCircle.equivIco γ (-γ / 2) z : ℝ)) 0 :=
-    continuousAt_subtype_val.comp (AddCircle.continuousAt_equivIco γ (-γ / 2) hne)
+    continuousAt_subtypeVal.comp (AddCircle.continuousAt_equivIco γ (-γ / 2) hne)
   have h0_val : (AddCircle.equivIco γ (-γ / 2) (0 : AddCircle γ) : ℝ) = 0 := by
     have h0_mem : (0 : ℝ) ∈ Set.Ico (-γ / 2) (-γ / 2 + γ) :=
       ⟨by linarith [hγ.out], by linarith [hγ.out]⟩
@@ -420,7 +425,7 @@ private theorem mem_abs_toIcoMod_lt_of_idempotent_pnat_aux {q : Ultrafilter ℕ+
     have h1_mem :
         (AddCircle.equivIco γ (-γ / 2) ((n : ℝ) : AddCircle γ) : ℝ) ∈
           Set.Ico (-γ / 2) (-γ / 2 + γ) :=
-      (AddCircle.equivIco γ (-γ / 2) ((n : ℝ) : AddCircle γ)).2
+      (AddCircle.equivIco γ (-γ / 2) ((n : ℝ) : AddCircle γ)).property
     have h2_mem : toIcoMod hγ.out (-γ / 2) (n : ℝ) ∈ Set.Ico (-γ / 2) (-γ / 2 + γ) :=
       toIcoMod_mem_Ico hγ.out (-γ / 2) (n : ℝ)
     refine (AddCircle.coe_eq_coe_iff_of_mem_Ico h1_mem h2_mem).mp ?_

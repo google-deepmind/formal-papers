@@ -508,7 +508,7 @@ theorem transversalWeightedEnergy_top (H : UniformHypergraph r V) (hr : 2 ≤ r)
   let i₀ : Fin r := ⟨0, by omega⟩
   let i₁ : Fin r := ⟨1, by omega⟩
   have hcell : A i₀ = A i₁ :=
-    Subtype.ext (parts_top_subsingleton (univ : Finset V) (A i₀).2 (A i₁).2)
+    Subtype.ext (parts_top_subsingleton (univ : Finset V) (A i₀).property (A i₁).property)
   have h01 : i₀ = i₁ := hinj hcell
   simp [i₀, i₁] at h01
 
@@ -526,7 +526,7 @@ theorem diagWeightedEnergy_bot (H : UniformHypergraph r V) : H.diagWeightedEnerg
   rw [diagWeightedEnergy_def]
   refine sum_eq_zero fun A hA ↦ ?_
   obtain ⟨i, j, hAij, hij⟩ := Function.not_injective_iff.mp (mem_filter.mp hA).2
-  obtain ⟨v, -, hv⟩ := mem_bot_iff.mp (A i).2
+  obtain ⟨v, -, hv⟩ := mem_bot_iff.mp (A i).property
   have hbox : H.boxEdges (A ·) = ∅ := by
     rw [eq_empty_iff_forall_notMem]
     intro x hx

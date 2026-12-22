@@ -32,6 +32,12 @@ $\mathbb{R}$.
   and strong plasticity of compact and finite spaces.
 - `Metric.isStronglyPlastic_Icc`, `Metric.not_isStronglyPlastic_real`: strong plasticity of closed
   bounded real intervals `Set.Icc a b` and failure of strong plasticity on $\mathbb{R}$.
+
+## References
+
+* Maksym Levchenko, Olesia Zavarzina, *On the plasticity of the unit spheres of $\ell_1$,
+  $\ell_{\infty}$, $c$, and Hilbert spaces*, arXiv:2605.06622 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -181,22 +187,22 @@ theorem dist_eq_of_noncontractive_of_totallyBounded {X : Type*} [PseudoMetricSpa
   let c : ℕ → ↥s × ↥s := fun n ↦
     (⟨Classical.choose (hmem (xseq n)), (Classical.choose_spec (hmem (xseq n))).1⟩,
      ⟨Classical.choose (hmem (yseq n)), (Classical.choose_spec (hmem (yseq n))).1⟩)
-  have hcx : ∀ n : ℕ, dist (xseq n) (c n).1.1 < ε / 4 := fun n ↦
+  have hcx : ∀ n : ℕ, dist (xseq n) (c n).1.val < ε / 4 := fun n ↦
     (Classical.choose_spec (hmem (xseq n))).2
-  have hcy : ∀ n : ℕ, dist (yseq n) (c n).2.1 < ε / 4 := fun n ↦
+  have hcy : ∀ n : ℕ, dist (yseq n) (c n).2.val < ε / 4 := fun n ↦
     (Classical.choose_spec (hmem (yseq n))).2
   have : Finite ↥s := hsfin
   obtain ⟨m, n, hne_mn, hcmn⟩ := Finite.exists_ne_map_eq_of_infinite c
   have hcm1 : (c m).1 = (c n).1 := congrArg Prod.fst hcmn
   have hcm2 : (c m).2 = (c n).2 := congrArg Prod.snd hcmn
   have hclose_x : dist (xseq m) (xseq n) < ε / 2 := by
-    have h1 : dist (xseq m) (c n).1.1 < ε / 4 := by rw [← hcm1]; exact hcx m
-    have h2 : dist (c n).1.1 (xseq n) < ε / 4 := by rw [dist_comm]; exact hcx n
-    linarith [dist_triangle (xseq m) (c n).1.1 (xseq n)]
+    have h1 : dist (xseq m) (c n).1.val < ε / 4 := by rw [← hcm1]; exact hcx m
+    have h2 : dist (c n).1.val (xseq n) < ε / 4 := by rw [dist_comm]; exact hcx n
+    linarith [dist_triangle (xseq m) (c n).1.val (xseq n)]
   have hclose_y : dist (yseq m) (yseq n) < ε / 2 := by
-    have h1 : dist (yseq m) (c n).2.1 < ε / 4 := by rw [← hcm2]; exact hcy m
-    have h2 : dist (c n).2.1 (yseq n) < ε / 4 := by rw [dist_comm]; exact hcy n
-    linarith [dist_triangle (yseq m) (c n).2.1 (yseq n)]
+    have h1 : dist (yseq m) (c n).2.val < ε / 4 := by rw [← hcm2]; exact hcy m
+    have h2 : dist (c n).2.val (yseq n) < ε / 4 := by rw [dist_comm]; exact hcy n
+    linarith [dist_triangle (yseq m) (c n).2.val (yseq n)]
   have hclose : dist (xseq m, yseq m) (xseq n, yseq n) < ε / 2 := by
     rw [Prod.dist_eq]
     exact max_lt hclose_x hclose_y

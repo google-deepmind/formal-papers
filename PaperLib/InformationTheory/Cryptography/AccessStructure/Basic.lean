@@ -67,6 +67,8 @@ ideal schemes, and concrete non-vacuity witnesses.
   **2** (1992), 357–390, doi:10.1007/bf00125203.
 - A. Beimel, T. Tassa, and E. Weinreb, "Characterizing Ideal Weighted Threshold Secret Sharing",
   *SIAM Journal on Discrete Mathematics* **22** (2008), 360–397, doi:10.1137/s0895480104445654.
+* Diego Munuera-Merayo, *On Mignotte Secret Sharing Schemes over Gaussian Integers*,
+  arXiv:2104.06361 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

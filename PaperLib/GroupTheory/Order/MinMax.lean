@@ -39,6 +39,11 @@ the maximum permutation order on $\mathrm{Sym}(n)$.
 - `Equiv.Perm.mem_orderSpectrum_fin_iff`, `Equiv.Perm.isGreatest_landau`, `Equiv.Perm.landau_mono`,
   `Equiv.Perm.lcm_landau_le_landau_add`: Landau's partition-LCM characterization of $\omega(S_n)$
   and $g(n)$, monotonicity, super-LCM inequality, and initial values $g(0), \dots, g(5)$.
+
+## References
+
+* Xuanlong Ma, Samir Zahirović, Yubo Lv, Yanhong She, *Forbidden subgraphs in enhanced power
+  graphs of finite groups*, arXiv:2104.04754 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,7 +244,7 @@ of order $p$ attaining `Monoid.minOrder M = p`. -/
 theorem exists_prime_orderOf_eq_minOrder (h : minOrder M < ⊤) :
     ∃ p ∈ primeSpectrum M, ∃ x : M, orderOf x = p ∧ minOrder M = p := by
   have hne : (primeSpectrum M).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     rintro hemp
     have htop : minOrder M = ⊤ :=
       minOrder_eq_top_iff_forall_isOfFinOrder.mpr (primeSpectrum_eq_empty_iff.mp hemp)

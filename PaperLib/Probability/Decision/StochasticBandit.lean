@@ -66,6 +66,11 @@ integrals):
   `ProbabilityTheory.expected_banditPullCount_banditIndexPolicy_le`,
   `ProbabilityTheory.exists_nontrivial_banditRegret_witness`: constructive UCB policies, expected
   suboptimal pull-count union bound, and two-arm Bernoulli witness.
+
+## References
+
+* Keqin Liu, Tianshuo Zheng, Zhi-Hua Zhou, *Extended UCB Policies for Multi-armed Bandit
+  Problems*, arXiv:1112.1768 (2011) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -887,7 +892,7 @@ private lemma le_argmaxFinAux {N : ℕ} (f : Fin N → ℝ) :
 /-- Optimality of `ProbabilityTheory.argmaxFin`: `f n ≤ f (argmaxFin f)` for every `n : Fin N`. -/
 lemma le_argmaxFin {N : ℕ} [NeZero N] (f : Fin N → ℝ) (n : Fin N) :
     f n ≤ f (argmaxFin f) :=
-  le_argmaxFinAux f (N - 1) (Nat.sub_lt (NeZero.pos N) Nat.one_pos) n.1 (Nat.le_pred_of_lt n.2)
+  le_argmaxFinAux f (N - 1) (Nat.sub_lt (NeZero.pos N) Nat.one_pos) n.val (Nat.le_pred_of_lt n.isLt)
 
 private lemma measurable_argmaxFinAux {N : ℕ} :
     ∀ (m : ℕ) (hm : m < N), Measurable (argmaxFinAux m hm)
@@ -990,7 +995,7 @@ lemma banditTraceCount_banditIndexPolicy_of_le {N : ℕ} [NeZero N] (bonus : ℕ
     rw [banditTraceCount_succ, ih (Nat.le_of_lt ht), harm]
     by_cases hnt : (n : ℕ) < t
     · have hne : (⟨t, ht_lt⟩ : Fin N) ≠ n := fun h ↦ by
-        have hval : t = n.1 := congrArg Fin.val h
+        have hval : t = n.val := congrArg Fin.val h
         omega
       have hnt1 : (n : ℕ) < t + 1 := Nat.lt_succ_of_lt hnt
       simp [hnt, hne, hnt1]
@@ -1016,7 +1021,7 @@ lemma one_le_banditPullCount_banditIndexPolicy {N : ℕ} [NeZero N]
     1 ≤ banditPullCount (banditIndexPolicy N bonus) X t n ω := by
   have hN : banditPullCount (banditIndexPolicy N bonus) X N n ω = 1 := by
     rw [banditPullCount_banditIndexPolicy_of_le bonus X le_rfl n ω]
-    simp [n.2]
+    simp [n.isLt]
   exact hN ▸ banditPullCount_mono (banditIndexPolicy N bonus) X n ω ht
 
 /-- When `2 ≤ N` and `N ≤ t`, every arm has at least one competing arm pulled at least once, so
@@ -1061,7 +1066,7 @@ private lemma banditPullCount_banditIndexPolicy_le_add_Ico {N : ℕ} [NeZero N]
     | base =>
       have hN : banditPullCount (banditIndexPolicy N bonus) X N n ω = 1 := by
         rw [banditPullCount_banditIndexPolicy_of_le bonus X le_rfl n ω]
-        simp [n.2]
+        simp [n.isLt]
       rw [hN, Finset.Ico_self, Finset.sum_empty, add_zero]
       exact hL
     | succ T hNT ih =>

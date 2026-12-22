@@ -7,7 +7,14 @@ import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaMellinKernel
 import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Meijer $G$-Kernel Specializations, Vertical-Strip Bounds, and Mellin Contour Shifts
@@ -44,6 +51,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * `Complex.tendsto_gamma_sub_residue_neg_nat`,
   `Complex.tendsto_gamma_one_sub_sub_residue_nat_succ`,
   `Complex.tendsto_mul_holomorphic_sub_residue`
+
+## References
+
+* K. A. Penson, K. Górska, A. Horzela, G. H. E. Duchamp, *Hausdorff moment problem for
+  combinatorial numbers of Brown and Tutte: exact solution*, arXiv:2209.06574 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,7 +323,7 @@ theorem exists_vertical_strip_meijerGKernel_bounds {m n p q : ℕ} (hmq : m ≤ 
     have hcard : (Finset.univ.filter (fun x : Fin N ↦ x.val < K)).card = K := by
       have hbij : Finset.univ.filter (fun x : Fin N ↦ x.val < K) =
           (Finset.range K).attach.image
-            (fun y ↦ ⟨y.1, Nat.lt_of_lt_of_le (Finset.mem_range.mp y.2) hKN⟩) := by
+            (fun y ↦ ⟨y.val, Nat.lt_of_lt_of_le (Finset.mem_range.mp y.property) hKN⟩) := by
         ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Fin.ext_iff, exists_prop, Subtype.exists, Finset.mem_range]
         exact ⟨fun h ↦ ⟨x.val, h, rfl⟩, fun ⟨k, hk, hkx⟩ ↦ hkx ▸ hk⟩

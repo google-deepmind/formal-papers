@@ -39,6 +39,11 @@ continuity, directional derivatives, and signed mixed second partial derivatives
   `ProbabilityTheory.continuous_gordonSmoothIndicatorPartial2`,
   `ProbabilityTheory.hasDerivAt_gordonSmoothIndicatorPartial_comp`: second partial derivatives,
   opposite off-diagonal signs within and across rows, uniform bound, and chain rule.
+
+## References
+
+* Mihailo Stojnic, *Exact objectives of random linear programs and mean widths of random
+  polyhedrons*, arXiv:2403.03637 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -49,6 +49,11 @@ and HJB Equations*, Chapter 3, Section 2.2), proved under standard Lean axioms:
 * `VariationalAnalysis.clarkeDirDerivOn_continuousLinearMap`,
   `VariationalAnalysis.clarkeSubdiffOn_continuousLinearMap`,
   `VariationalAnalysis.clarkeSubdiffOn_id_Icc_one`.
+
+## References
+
+* Ye Feng, Jianfeng Lu, *State-space models through the lens of ensemble control*,
+  arXiv:2603.13587 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

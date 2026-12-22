@@ -2,6 +2,10 @@ module
 
 public import PaperLib.NumberTheory.ArithmeticFunction.CompletelyMultiplicative
 
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Real.Sqrt
+
 /-!
 # Granville–Soundararajan Pretentious Distance and Multiplicative Twists
 
@@ -41,6 +45,11 @@ Foundational infrastructure for pretentious analytic number theory on `Arithmeti
 * `Pretentious.logCorrelationSum`, `Pretentious.logCorrelationSum_def`,
   `Pretentious.logCorrelationSum_of_lt_one`, `Pretentious.norm_logCorrelationSum_le`,
   `Pretentious.isPretentious_one_one`, `Pretentious.not_isPretentious_one_neg_one`.
+
+## References
+
+* Pierre-Alexandre Bazin, Ihor Pylaiev, Fred Tyrrell, *Bounded Exponential Sums with
+  Multiplicative Coefficients*, arXiv:2506.12845 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,7 +93,7 @@ theorem isCompletelyMultiplicative_archTwist (t : ℝ) :
   rw [archTwist_apply_of_ne_zero t (mul_ne_zero hm hn), archTwist_apply_of_ne_zero t hm,
     archTwist_apply_of_ne_zero t hn, Nat.cast_mul]
   simpa only [Complex.ofReal_natCast] using
-    Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg n) (Complex.I * t)
+    Complex.ofReal_mul_cpow (Nat.cast_nonneg m) (n : ℂ) (Complex.I * t)
 
 /-- At every nonzero `n : ℕ`, `Pretentious.archTwist t n` has norm `1`. -/
 theorem norm_archTwist_of_ne_zero (t : ℝ) {n : ℕ} (hn : n ≠ 0) : ‖archTwist t n‖ = 1 := by
@@ -232,8 +241,8 @@ private lemma re_mul_conj_self_eq_one {z : ℂ} (hz : ‖z‖ = 1) : (z * starRi
   rw [Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq, hz, one_pow]
 
 private lemma one_sub_re_mul_conj_nonneg {u v : ℂ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
-    0 ≤ 1 - (u * starRingEnd ℂ v).re := by
-  linarith [(Complex.re_le_norm _).trans (norm_mul_conj_le_one hu hv)]
+    0 ≤ 1 - (u * starRingEnd ℂ v).re :=
+  Complex.one_sub_re_mul_conj_nonneg_of_norm_le_one hu hv
 
 private lemma one_sub_re_mul_conj_le_two {u v : ℂ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
     1 - (u * starRingEnd ℂ v).re ≤ 2 := by
@@ -327,16 +336,17 @@ theorem distance_eq_distanceOn_one (f g : ℕ → ℂ) (x : ℝ) :
 \infty$) if $\sum_p \frac{1 - \mathrm{Re}(f(p)\overline{g(p)})}{p}$ is summable over
 `Nat.Primes`. -/
 def IsPretentious (f g : ℕ → ℂ) : Prop :=
-  Summable (fun p : Nat.Primes ↦ (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) / (p.1 : ℝ))
+  Summable (fun p : Nat.Primes ↦ (1 - (f p.val * starRingEnd ℂ (g p.val)).re) / (p.val : ℝ))
 
 theorem isPretentious_def (f g : ℕ → ℂ) :
     IsPretentious f g =
-      Summable (fun p : Nat.Primes ↦ (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) / (p.1 : ℝ)) := rfl
+      Summable (fun p : Nat.Primes ↦ (1 -
+          (f p.val * starRingEnd ℂ (g p.val)).re) / (p.val : ℝ)) := rfl
 
 @[simp]
 theorem isPretentious_iff (f g : ℕ → ℂ) :
     IsPretentious f g ↔
-      Summable (fun p : Nat.Primes ↦ (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) / (p.1 : ℝ)) :=
+      Summable (fun p : Nat.Primes ↦ (1 - (f p.val * starRingEnd ℂ (g p.val)).re) / (p.val : ℝ)) :=
   Iff.rfl
 
 /-- `IsPretentious f g` is equivalent to summability over `ℕ` extended by `0` on non-primes. -/
@@ -500,104 +510,26 @@ end PretentiousDistance
 
 section TriangleAndMultiplicative
 
-private lemma sqrt_sum_four_add_sq_le (x₁ x₂ x₃ x₄ y₁ y₂ y₃ y₄ : ℝ) :
-    Real.sqrt ((x₁ + y₁) ^ 2 + (x₂ + y₂) ^ 2 + (x₃ + y₃) ^ 2 + (x₄ + y₄) ^ 2) ≤
-      Real.sqrt (x₁ ^ 2 + x₂ ^ 2 + x₃ ^ 2 + x₄ ^ 2) +
-        Real.sqrt (y₁ ^ 2 + y₂ ^ 2 + y₃ ^ 2 + y₄ ^ 2) := by
-  let X := x₁ ^ 2 + x₂ ^ 2 + x₃ ^ 2 + x₄ ^ 2
-  let Y := y₁ ^ 2 + y₂ ^ 2 + y₃ ^ 2 + y₄ ^ 2
-  have hX : 0 ≤ X := by positivity
-  have hY : 0 ≤ Y := by positivity
-  have hlag : (x₁ * y₁ + x₂ * y₂ + x₃ * y₃ + x₄ * y₄) ^ 2 ≤ X * Y := by
-    nlinarith [sq_nonneg (x₁ * y₂ - x₂ * y₁), sq_nonneg (x₁ * y₃ - x₃ * y₁),
-      sq_nonneg (x₁ * y₄ - x₄ * y₁), sq_nonneg (x₂ * y₃ - x₃ * y₂),
-      sq_nonneg (x₂ * y₄ - x₄ * y₂), sq_nonneg (x₃ * y₄ - x₄ * y₃)]
-  have hcs : x₁ * y₁ + x₂ * y₂ + x₃ * y₃ + x₄ * y₄ ≤ Real.sqrt X * Real.sqrt Y := by
-    rw [← Real.sqrt_mul hX]
-    exact (le_abs_self _).trans (by rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt hlag)
-  have hsum : (x₁ + y₁) ^ 2 + (x₂ + y₂) ^ 2 + (x₃ + y₃) ^ 2 + (x₄ + y₄) ^ 2 ≤
-      (Real.sqrt X + Real.sqrt Y) ^ 2 := by
-    have := Real.sq_sqrt hX; have := Real.sq_sqrt hY; nlinarith
-  exact (Real.sqrt_le_sqrt hsum).trans (by rw [Real.sqrt_sq (by positivity)])
-
-private lemma two_mul_one_sub_re_mul_conj_eq {u v : ℂ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
-    2 * (1 - (u * starRingEnd ℂ v).re) =
-      (u.re - v.re) ^ 2 + (u.im - v.im) ^ 2 +
-        (Real.sqrt (1 - ‖u‖ ^ 2)) ^ 2 + (-Real.sqrt (1 - ‖v‖ ^ 2)) ^ 2 := by
-  rw [neg_sq, Real.sq_sqrt (sub_nonneg.mpr (pow_le_one₀ (norm_nonneg u) hu)),
-    Real.sq_sqrt (sub_nonneg.mpr (pow_le_one₀ (norm_nonneg v) hv)),
-    ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
-    Complex.normSq_apply, Complex.normSq_apply]
-  simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im, mul_neg, sub_neg_eq_add]; ring
-
-private lemma sqrt_sum_sq_le_of_le_add {ι : Type*} (s : Finset ι) {a b c : ι → ℝ}
-    (hc0 : ∀ i ∈ s, 0 ≤ c i) (hc : ∀ i ∈ s, c i ≤ a i + b i) :
-    Real.sqrt (∑ i ∈ s, c i ^ 2) ≤
-      Real.sqrt (∑ i ∈ s, a i ^ 2) + Real.sqrt (∑ i ∈ s, b i ^ 2) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert x s hxs ih =>
-    simp only [Finset.sum_insert hxs]
-    let A := Real.sqrt (∑ i ∈ s, a i ^ 2); let B := Real.sqrt (∑ i ∈ s, b i ^ 2)
-    have hsum_le : c x ^ 2 + ∑ i ∈ s, c i ^ 2 ≤ (a x + b x) ^ 2 + (A + B) ^ 2 := by
-      rw [← Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg (c i))]
-      exact add_le_add
-        (pow_le_pow_left₀ (hc0 x (Finset.mem_insert_self x s))
-          (hc x (Finset.mem_insert_self x s)) 2)
-        (pow_le_pow_left₀ (Real.sqrt_nonneg _)
-          (ih (fun i hi ↦ hc0 i (Finset.mem_insert_of_mem hi))
-            (fun i hi ↦ hc i (Finset.mem_insert_of_mem hi))) 2)
-    have h2 := sqrt_sum_four_add_sq_le (a x) A 0 0 (b x) B 0 0
-    simp only [add_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at h2
-    refine ((Real.sqrt_le_sqrt hsum_le).trans h2).trans_eq ?_
-    rw [Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg (a i)),
-      Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg (b i))]
-
 /-- Pointwise unit-disk triangle inequality: for $u, v, w \in \mathbb{C}$ with $\|u\|, \|v\|, \|w\|
 \le 1$, $\sqrt{1 - \mathrm{Re}(u\bar{w})} \le \sqrt{1 - \mathrm{Re}(u\bar{v})} +
 \sqrt{1 - \mathrm{Re}(v\bar{w})}$. -/
 theorem sqrt_one_sub_re_mul_conj_le {u v w : ℂ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (hw : ‖w‖ ≤ 1) :
     Real.sqrt (1 - (u * starRingEnd ℂ w).re) ≤
-      Real.sqrt (1 - (u * starRingEnd ℂ v).re) + Real.sqrt (1 - (v * starRingEnd ℂ w).re) := by
-  let a := Real.sqrt (1 - ‖u‖ ^ 2)
-  let b := Real.sqrt (1 - ‖v‖ ^ 2)
-  let c := Real.sqrt (1 - ‖w‖ ^ 2)
-  have h2 : 2 * (1 - (v * starRingEnd ℂ w).re) =
-      (v.re - w.re) ^ 2 + (v.im - w.im) ^ 2 + c ^ 2 + b ^ 2 := by
-    linarith [two_mul_one_sub_re_mul_conj_eq hv hw, neg_sq c]
-  have h3 : 2 * (1 - (u * starRingEnd ℂ w).re) ≤
-      ((u.re - v.re) + (v.re - w.re)) ^ 2 + ((u.im - v.im) + (v.im - w.im)) ^ 2 +
-        (a + c) ^ 2 + (-b + b) ^ 2 := by
-    have : 0 ≤ 2 * a * c := mul_nonneg (mul_nonneg zero_le_two (Real.sqrt_nonneg _))
-      (Real.sqrt_nonneg _)
-    linarith [two_mul_one_sub_re_mul_conj_eq hu hw, neg_sq c]
-  have h4 := (Real.sqrt_le_sqrt h3).trans
-    (sqrt_sum_four_add_sq_le (u.re - v.re) (u.im - v.im) a (-b) (v.re - w.re) (v.im - w.im) c b)
-  rw [← two_mul_one_sub_re_mul_conj_eq hu hv, ← h2, Real.sqrt_mul zero_le_two,
-    Real.sqrt_mul zero_le_two, Real.sqrt_mul zero_le_two, ← mul_add] at h4
-  exact le_of_mul_le_mul_left h4 (Real.sqrt_pos.mpr zero_lt_two)
+      Real.sqrt (1 - (u * starRingEnd ℂ v).re) + Real.sqrt (1 - (v * starRingEnd ℂ w).re) :=
+  Complex.sqrt_one_sub_re_mul_conj_le hu hv hw
 
 private lemma distanceOn_le_add_of_pointwise {f₁ g₁ f₂ g₂ f₃ g₃ : ℕ → ℂ} {y x : ℝ}
     (h1 : ∀ p ∈ primesInRange y x, ‖f₁ p‖ ≤ 1 ∧ ‖g₁ p‖ ≤ 1)
     (h2 : ∀ p ∈ primesInRange y x, ‖f₂ p‖ ≤ 1 ∧ ‖g₂ p‖ ≤ 1)
-    (h3 : ∀ p ∈ primesInRange y x, ‖f₃ p‖ ≤ 1 ∧ ‖g₃ p‖ ≤ 1)
     (hpt : ∀ p ∈ primesInRange y x,
       Real.sqrt (1 - (f₃ p * starRingEnd ℂ (g₃ p)).re) ≤
         Real.sqrt (1 - (f₁ p * starRingEnd ℂ (g₁ p)).re) +
           Real.sqrt (1 - (f₂ p * starRingEnd ℂ (g₂ p)).re)) :
-    distanceOn f₃ g₃ y x ≤ distanceOn f₁ g₁ y x + distanceOn f₂ g₂ y x := by
-  have hsq : ∀ (u v : ℕ → ℂ), (∀ p ∈ primesInRange y x, ‖u p‖ ≤ 1 ∧ ‖v p‖ ≤ 1) →
-      distanceSqOn u v y x = ∑ p ∈ primesInRange y x,
-        (Real.sqrt ((1 - (u p * starRingEnd ℂ (v p)).re) / (p : ℝ))) ^ 2 := fun u v huv ↦
-    Finset.sum_congr rfl fun p hp ↦ (Real.sq_sqrt (div_nonneg
-      (one_sub_re_mul_conj_nonneg (huv p hp).1 (huv p hp).2) (Nat.cast_nonneg p))).symm
-  rw [distanceOn, distanceOn, distanceOn, hsq f₃ g₃ h3, hsq f₁ g₁ h1, hsq f₂ g₂ h2]
-  refine sqrt_sum_sq_le_of_le_add (primesInRange y x) (fun _ _ ↦ Real.sqrt_nonneg _) fun p hp ↦ ?_
-  simp only [Real.sqrt_div (one_sub_re_mul_conj_nonneg (h3 p hp).1 (h3 p hp).2),
-    Real.sqrt_div (one_sub_re_mul_conj_nonneg (h1 p hp).1 (h1 p hp).2),
-    Real.sqrt_div (one_sub_re_mul_conj_nonneg (h2 p hp).1 (h2 p hp).2), ← add_div]
-  exact div_le_div_of_nonneg_right (hpt p hp) (Real.sqrt_nonneg _)
+    distanceOn f₃ g₃ y x ≤ distanceOn f₁ g₁ y x + distanceOn f₂ g₂ y x :=
+  Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum
+    (fun p hp ↦ div_nonneg (one_sub_re_mul_conj_nonneg (h1 p hp).1 (h1 p hp).2) (Nat.cast_nonneg p))
+    (fun p hp ↦ div_nonneg (one_sub_re_mul_conj_nonneg (h2 p hp).1 (h2 p hp).2) (Nat.cast_nonneg p))
+    fun p hp ↦ Real.sqrt_div_le_sqrt_div_add_sqrt_div (hpt p hp) (Nat.cast_nonneg p)
 
 /-- **Granville–Soundararajan triangle inequality** on `(y, x]`:
 $\mathbb{D}(f, h; y, x) \le \mathbb{D}(f, g; y, x) + \mathbb{D}(g, h; y, x)$. -/
@@ -606,8 +538,7 @@ theorem distanceOn_triangle {f g h : ℕ → ℂ} {y x : ℝ}
     (hh : ∀ p ∈ primesInRange y x, ‖h p‖ ≤ 1) :
     distanceOn f h y x ≤ distanceOn f g y x + distanceOn g h y x :=
   distanceOn_le_add_of_pointwise (fun p hp ↦ ⟨hf p hp, hg p hp⟩) (fun p hp ↦ ⟨hg p hp, hh p hp⟩)
-    (fun p hp ↦ ⟨hf p hp, hh p hp⟩) fun p hp ↦
-      sqrt_one_sub_re_mul_conj_le (hf p hp) (hg p hp) (hh p hp)
+    fun p hp ↦ Complex.sqrt_one_sub_re_mul_conj_le (hf p hp) (hg p hp) (hh p hp)
 
 /-- **Granville–Soundararajan triangle inequality** up to `x`:
 $\mathbb{D}(f, h; x) \le \mathbb{D}(f, g; x) + \mathbb{D}(g, h; x)$. -/
@@ -622,44 +553,30 @@ theorem isPretentious_trans {f g h : ℕ → ℂ}
     (hh : ∀ p : ℕ, p.Prime → ‖h p‖ ≤ 1)
     (hfg : IsPretentious f g) (hgh : IsPretentious g h) : IsPretentious f h := by
   refine ((hfg.mul_left 2).add (hgh.mul_left 2)).of_nonneg_of_le (fun p ↦ ?_) (fun p ↦ ?_)
-  · exact div_nonneg (one_sub_re_mul_conj_nonneg (hf p.1 p.2) (hh p.1 p.2)) (Nat.cast_nonneg p.1)
-  · change (1 - (f p.1 * starRingEnd ℂ (h p.1)).re) / (p.1 : ℝ) ≤
-      2 * ((1 - (f p.1 * starRingEnd ℂ (g p.1)).re) / (p.1 : ℝ)) +
-        2 * ((1 - (g p.1 * starRingEnd ℂ (h p.1)).re) / (p.1 : ℝ))
+  · exact div_nonneg (one_sub_re_mul_conj_nonneg (hf p.val p.property) (hh p.val p.property))
+      (Nat.cast_nonneg p.val)
+  · change (1 - (f p.val * starRingEnd ℂ (h p.val)).re) / (p.val : ℝ) ≤
+      2 * ((1 - (f p.val * starRingEnd ℂ (g p.val)).re) / (p.val : ℝ)) +
+        2 * ((1 - (g p.val * starRingEnd ℂ (h p.val)).re) / (p.val : ℝ))
     rw [← mul_div_assoc, ← mul_div_assoc, ← add_div]
-    refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg p.1)
+    refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg p.val)
     have h1 := pow_le_pow_left₀ (Real.sqrt_nonneg _)
-      (sqrt_one_sub_re_mul_conj_le (hf p.1 p.2) (hg p.1 p.2) (hh p.1 p.2)) 2
-    have hsq : Real.sqrt (1 - (f p.1 * starRingEnd ℂ (h p.1)).re) ^ 2 ≤
-        2 * Real.sqrt (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) ^ 2 +
-          2 * Real.sqrt (1 - (g p.1 * starRingEnd ℂ (h p.1)).re) ^ 2 := by
-      nlinarith [sq_nonneg (Real.sqrt (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) -
-        Real.sqrt (1 - (g p.1 * starRingEnd ℂ (h p.1)).re))]
-    rwa [Real.sq_sqrt (one_sub_re_mul_conj_nonneg (hf p.1 p.2) (hh p.1 p.2)),
-      Real.sq_sqrt (one_sub_re_mul_conj_nonneg (hf p.1 p.2) (hg p.1 p.2)),
-      Real.sq_sqrt (one_sub_re_mul_conj_nonneg (hg p.1 p.2) (hh p.1 p.2))] at hsq
+      (Complex.sqrt_one_sub_re_mul_conj_le (hf p.val p.property) (hg p.val p.property)
+        (hh p.val p.property)) 2
+    have hsq : Real.sqrt (1 - (f p.val * starRingEnd ℂ (h p.val)).re) ^ 2 ≤
+        2 * Real.sqrt (1 - (f p.val * starRingEnd ℂ (g p.val)).re) ^ 2 +
+          2 * Real.sqrt (1 - (g p.val * starRingEnd ℂ (h p.val)).re) ^ 2 := by
+      nlinarith [sq_nonneg (Real.sqrt (1 - (f p.val * starRingEnd ℂ (g p.val)).re) -
+        Real.sqrt (1 - (g p.val * starRingEnd ℂ (h p.val)).re))]
+    rwa [Real.sq_sqrt (one_sub_re_mul_conj_nonneg (hf p.val p.property) (hh p.val p.property)),
+      Real.sq_sqrt (one_sub_re_mul_conj_nonneg (hf p.val p.property) (hg p.val p.property)),
+      Real.sq_sqrt (one_sub_re_mul_conj_nonneg (hg p.val p.property) (hh p.val p.property))] at hsq
 
 /-- Pointwise multiplicative inequality on the closed unit disk: for $\|u\|, \|v\| \le 1$,
 $\sqrt{1 - \mathrm{Re}(u v)} \le \sqrt{1 - \mathrm{Re}(u)} + \sqrt{1 - \mathrm{Re}(v)}$. -/
 theorem sqrt_one_sub_re_mul_le {u v : ℂ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
-    Real.sqrt (1 - (u * v).re) ≤ Real.sqrt (1 - u.re) + Real.sqrt (1 - v.re) := by
-  let a := 1 - u.re; let b := 1 - v.re
-  have ha : 0 ≤ a := sub_nonneg.mpr ((Complex.re_le_norm u).trans hu)
-  have hb : 0 ≤ b := sub_nonneg.mpr ((Complex.re_le_norm v).trans hv)
-  have him_sq : ∀ z : ℂ, ‖z‖ ≤ 1 → z.im ^ 2 ≤ 2 * (1 - z.re) := fun z hz ↦ by
-    have hnorm : ‖z‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg z) hz
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply] at hnorm
-    nlinarith [(abs_le.mp ((Complex.abs_re_le_norm z).trans hz)).1]
-  have hprod_sq : (u.im * v.im) ^ 2 ≤ (2 * (Real.sqrt a * Real.sqrt b)) ^ 2 := by
-    have hmul := mul_le_mul (him_sq u hu) (him_sq v hv) (sq_nonneg _) (by positivity)
-    have := Real.sq_sqrt ha; have := Real.sq_sqrt hb; nlinarith [mul_pow u.im v.im 2]
-  have hprod : u.im * v.im ≤ 2 * (Real.sqrt a * Real.sqrt b) :=
-    (abs_le_of_sq_le_sq' hprod_sq (by positivity)).2
-  have hmain : 1 - (u * v).re ≤ (Real.sqrt a + Real.sqrt b) ^ 2 := by
-    have hre : 1 - (u * v).re = a + b - a * b + u.im * v.im := by
-      simp only [Complex.mul_re, a, b]; ring
-    nlinarith [Real.sq_sqrt ha, Real.sq_sqrt hb, mul_nonneg ha hb]
-  exact (Real.sqrt_le_sqrt hmain).trans (by rw [Real.sqrt_sq (by positivity)])
+    Real.sqrt (1 - (u * v).re) ≤ Real.sqrt (1 - u.re) + Real.sqrt (1 - v.re) :=
+  Complex.sqrt_one_sub_re_mul_le hu hv
 
 /-- **Multiplicative triangle inequality** for `Pretentious.distanceOn`:
 $\mathbb{D}(f_1 f_2, g_1 g_2; y, x) \le \mathbb{D}(f_1, g_1; y, x) + \mathbb{D}(f_2, g_2; y, x)$. -/
@@ -669,14 +586,11 @@ theorem distanceOn_mul_le {f₁ f₂ g₁ g₂ : ℕ → ℂ} {y x : ℝ}
     distanceOn (fun n ↦ f₁ n * f₂ n) (fun n ↦ g₁ n * g₂ n) y x ≤
       distanceOn f₁ g₁ y x + distanceOn f₂ g₂ y x := by
   refine distanceOn_le_add_of_pointwise (fun p hp ↦ ⟨hf₁ p hp, hg₁ p hp⟩)
-    (fun p hp ↦ ⟨hf₂ p hp, hg₂ p hp⟩)
-    (fun p hp ↦ ⟨by rw [norm_mul]; exact mul_le_one_of_le_one (hf₁ p hp) (norm_nonneg _) (hf₂ p hp),
-      by rw [norm_mul]; exact mul_le_one_of_le_one (hg₁ p hp) (norm_nonneg _) (hg₂ p hp)⟩)
-    fun p hp ↦ ?_
+    (fun p hp ↦ ⟨hf₂ p hp, hg₂ p hp⟩) fun p hp ↦ ?_
   have hfac : (f₁ p * f₂ p) * starRingEnd ℂ (g₁ p * g₂ p) =
       (f₁ p * starRingEnd ℂ (g₁ p)) * (f₂ p * starRingEnd ℂ (g₂ p)) := by rw [map_mul]; ring
   rw [hfac]
-  exact sqrt_one_sub_re_mul_le (norm_mul_conj_le_one (hf₁ p hp) (hg₁ p hp))
+  exact Complex.sqrt_one_sub_re_mul_le (norm_mul_conj_le_one (hf₁ p hp) (hg₁ p hp))
     (norm_mul_conj_le_one (hf₂ p hp) (hg₂ p hp))
 
 /-- Multiplicative subadditivity of pretentious distance from `1`:
@@ -829,16 +743,17 @@ theorem not_summable_norm_of_isPretentious {f g : ℕ → ℂ}
   refine Nat.Primes.not_summable_one_div
     ((hpret.add (hsum.comp_injective Subtype.val_injective)).of_nonneg_of_le
       (fun _ ↦ by positivity) fun p ↦ ?_)
-  have hp1 : (1 : ℝ) ≤ (p.1 : ℝ) := by exact_mod_cast p.2.one_lt.le
-  have hre : (f p.1 * starRingEnd ℂ (g p.1)).re ≤ ‖f p.1‖ := by
+  have hp1 : (1 : ℝ) ≤ (p.val : ℝ) := by exact_mod_cast p.property.one_lt.le
+  have hre : (f p.val * starRingEnd ℂ (g p.val)).re ≤ ‖f p.val‖ := by
     refine (Complex.re_le_norm _).trans ?_
     rw [norm_mul, Complex.norm_conj]
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left (hg p.1 p.2) (norm_nonneg _)
-  have hdiv1 : (1 - ‖f p.1‖) / (p.1 : ℝ) ≤ (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) / (p.1 : ℝ) :=
-    div_le_div_of_nonneg_right (by linarith) (Nat.cast_nonneg p.1)
-  have hsplit : 1 / (p.1 : ℝ) = (1 - ‖f p.1‖) / (p.1 : ℝ) + ‖f p.1‖ / (p.1 : ℝ) := by ring
-  change 1 / (p.1 : ℝ) ≤ (1 - (f p.1 * starRingEnd ℂ (g p.1)).re) / (p.1 : ℝ) + ‖f p.1‖
-  linarith [div_le_self (norm_nonneg (f p.1)) hp1]
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left (hg p.val p.property) (norm_nonneg _)
+  have hdiv1 : (1 - ‖f p.val‖) / (p.val : ℝ) ≤
+      (1 - (f p.val * starRingEnd ℂ (g p.val)).re) / (p.val : ℝ) :=
+    div_le_div_of_nonneg_right (by linarith) (Nat.cast_nonneg p.val)
+  have hsplit : 1 / (p.val : ℝ) = (1 - ‖f p.val‖) / (p.val : ℝ) + ‖f p.val‖ / (p.val : ℝ) := by ring
+  change 1 / (p.val : ℝ) ≤ (1 - (f p.val * starRingEnd ℂ (g p.val)).re) / (p.val : ℝ) + ‖f p.val‖
+  linarith [div_le_self (norm_nonneg (f p.val)) hp1]
 
 /-- If `f` is pretentious to a function `g` with `‖g p‖ ≤ 1` on primes, then for every `B : ℝ`
 there exists `H ≥ 1` such that $B \le \sum_{j=1}^H \|f(j)\|$. -/
@@ -908,7 +823,7 @@ theorem not_isPretentious_one_neg_one : ¬ IsPretentious (fun _ : ℕ ↦ 1) (fu
 /-- Every Archimedean twist `Pretentious.archTwist t` is pretentious to itself. -/
 theorem isPretentious_archTwist_self (t : ℝ) : IsPretentious (archTwist t) (archTwist t) :=
   summable_zero.congr fun p ↦ by
-    rw [re_mul_conj_self_eq_one (norm_archTwist_of_ne_zero t p.2.ne_zero)]; simp
+    rw [re_mul_conj_self_eq_one (norm_archTwist_of_ne_zero t p.property.ne_zero)]; simp
 
 end Witnesses
 

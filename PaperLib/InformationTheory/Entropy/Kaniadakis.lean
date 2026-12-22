@@ -71,6 +71,12 @@ calculus, strict concavity, interior critical-point bounds, and chord-slope anti
 ## Formalization Notes
 
 None.
+
+## References
+
+* Narayan S Iyer, Shraddha Sharma, *Quantum-Kaniadakis entropy as a measure of quantum
+  correlations through implicit bounds*, arXiv:2510.07241 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

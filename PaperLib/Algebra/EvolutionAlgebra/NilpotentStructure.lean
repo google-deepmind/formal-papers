@@ -128,7 +128,7 @@ private noncomputable def upperElimCoeff {K : Type*} [Field K]
     else if r + k + 1 < m then
       - (α (r + k) (r + k + 1))⁻¹ *
         ∑ s ∈ (Finset.range k).attach,
-          ih s.1 (Finset.mem_range.mp s.2) * α (r + s.1) (r + k + 1)
+          ih s.val (Finset.mem_range.mp s.property) * α (r + s.val) (r + k + 1)
     else 0
 
 private lemma upperElimCoeff_zero {K : Type*} [Field K] (m r : ℕ) (α : ℕ → ℕ → K) :
@@ -151,7 +151,7 @@ private lemma span_image_subset_not_set {ι K E : Type*} [Field K] [NonUnitalNon
     [Module K E] (b : Module.Basis ι K E) (S : Finset ι) {z : E}
     (hz : z ∈ Submodule.span K ((fun i : ι ↦ b i * b i) '' {i : ι | i ∉ S})) :
     ∃ (s : Finset {i : ι // b i * b i ≠ 0}) (coeff : {i : ι // b i * b i ≠ 0} → K),
-      (∀ j ∈ s, j.1 ∉ S) ∧ z = ∑ j ∈ s, coeff j • (b j.1 * b j.1) := by
+      (∀ j ∈ s, j.val ∉ S) ∧ z = ∑ j ∈ s, coeff j • (b j.val * b j.val) := by
   classical
   induction hz using Submodule.span_induction with
   | mem w hw =>
@@ -230,13 +230,13 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
   let W : Submodule K E := Submodule.span K ({v} : Set E) ⊔
     Submodule.span K ((fun i : ι ↦ b i * b i) '' {i : ι | i ∉ S})
   have hli := hcomp.linearIndependent_mul_self_of_ne_zero b hb
-  let fS : {i : ι // i ∈ S} → {i : ι // b i * b i ≠ 0} := fun i ↦ ⟨i.1, hsq i.1 i.2⟩
+  let fS : {i : ι // i ∈ S} → {i : ι // b i * b i ≠ 0} := fun i ↦ ⟨i.val, hsq i.val i.property⟩
   have hfS : Function.Injective fS := fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
   let S' : Finset {i : ι // b i * b i ≠ 0} := S.attach.map ⟨fS, hfS⟩
   have hu_repr : ∀ i : ι, b.repr u i = if i ∈ S then d i else 0 := fun i ↦ by
-    change Finsupp.applyAddHom i (b.repr (∑ k ∈ S, d k • b k)) = _
+    change FunLike.evalAddMonoidHom (ι →₀ K) i (b.repr (∑ k ∈ S, d k • b k)) = _
     rw [map_sum, map_sum]
-    simp only [Finsupp.applyAddHom_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    simp only [FunLike.evalAddMonoidHom_apply, map_smul, smul_apply, smul_eq_mul,
       b.repr_self]
     split_ifs with hi
     · rw [Finset.sum_eq_single i]
@@ -253,7 +253,7 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
     by_cases ht : ∃ x : U, f x = t
     · obtain ⟨x, rfl⟩ := ht
       rw [← hcompat x]
-      exact Submodule.mem_sup_left (hmul_span _ _ (bS x).2 (bS x).2)
+      exact Submodule.mem_sup_left (hmul_span _ _ (bS x).property (bS x).property)
     · push Not at ht
       let uS : SubAlg := ⟨u, Submodule.subset_span (Set.mem_insert u {v})⟩
       have hu_sum : u = ∑ x ∈ support bS uS, bS.repr uS x • c (f x) := by
@@ -264,7 +264,7 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
         refine Finset.sum_eq_zero fun x _ ↦ ?_
         rw [smul_mul_assoc, hc (f x) t (ht x), smul_zero]
       have huct_b : u * c t =
-          ∑ j ∈ S', (d j.1 * b.repr (c t) j.1) • (b j.1 * b j.1) := by
+          ∑ j ∈ S', (d j.val * b.repr (c t) j.val) • (b j.val * b j.val) := by
         rw [hb.mul_eq_sum_repr]
         have hsub : (b.repr u).support ⊆ S := by
           intro i hi
@@ -280,13 +280,13 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
             rw [Finsupp.notMem_support_iff.mp hni, zero_mul, zero_smul]
         rw [hsumS, Finset.sum_map, ← Finset.sum_attach S]
         rfl
-      have hS_sum : ∑ j ∈ S', (d j.1 * b.repr (c t) j.1) • (b j.1 * b j.1) = 0 :=
+      have hS_sum : ∑ j ∈ S', (d j.val * b.repr (c t) j.val) • (b j.val * b j.val) = 0 :=
         huct_b.symm.trans huct
       have hct_zero : ∀ i ∈ S, b.repr (c t) i = 0 := by
         intro i hi
         have hi' : (⟨i, hsq i hi⟩ : {k : ι // b k * b k ≠ 0}) ∈ S' :=
           Finset.mem_map.mpr ⟨⟨i, hi⟩, Finset.mem_attach S ⟨i, hi⟩, rfl⟩
-        have hmul0 := linearIndependent_iff'.mp hli S' (fun j ↦ d j.1 * b.repr (c t) j.1)
+        have hmul0 := linearIndependent_iff'.mp hli S' (fun j ↦ d j.val * b.repr (c t) j.val)
           hS_sum ⟨i, hsq i hi⟩ hi'
         have hd0 : d i ≠ 0 := fun h ↦ hcoeff i hi (by simpa [h] using (hd i).symm)
         exact (mul_eq_zero.mp hmul0).resolve_left hd0
@@ -310,43 +310,44 @@ private theorem not_sum_mul_self_mem_annihilator {ι K E : Type*} [Field K] [IsA
   have hj₁₂ : j₁ ≠ j₂ := Subtype.coe_ne_coe.mp hne
   let sAll : Finset {i : ι // b i * b i ≠ 0} := s ∪ S'
   let cAll : {i : ι // b i * b i ≠ 0} → K := fun j ↦
-    (if j = j₁ then 1 else 0) - lam * (if j.1 ∈ S then coeff j.1 else 0) -
+    (if j = j₁ then 1 else 0) - lam * (if j.val ∈ S then coeff j.val else 0) -
       (if j ∈ s then coeff' j else 0)
   have hj₁_mem : j₁ ∈ sAll :=
     Finset.mem_union_right s (Finset.mem_map.mpr ⟨⟨i₁, hi₁⟩, Finset.mem_attach S _, rfl⟩)
   have hj₂_mem : j₂ ∈ sAll :=
     Finset.mem_union_right s (Finset.mem_map.mpr ⟨⟨i₂, hi₂⟩, Finset.mem_attach S _, rfl⟩)
-  have hzero_comb : ∑ j ∈ sAll, cAll j • (b j.1 * b j.1) = 0 := by
-    have hsplit : ∑ j ∈ sAll, cAll j • (b j.1 * b j.1) =
-        (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.1 * b j.1)) -
-        (∑ j ∈ sAll, (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1)) -
-        (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.1 * b j.1)) := by
+  have hzero_comb : ∑ j ∈ sAll, cAll j • (b j.val * b j.val) = 0 := by
+    have hsplit : ∑ j ∈ sAll, cAll j • (b j.val * b j.val) =
+        (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.val * b j.val)) -
+        (∑ j ∈ sAll, (lam * (if j.val ∈ S then coeff j.val else 0)) • (b j.val * b j.val)) -
+        (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.val * b j.val)) := by
       simp_rw [cAll, sub_smul, Finset.sum_sub_distrib]
-    have hterm1 : (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.1 * b j.1)) =
+    have hterm1 : (∑ j ∈ sAll, (if j = j₁ then (1 : K) else 0) • (b j.val * b j.val)) =
         b i₁ * b i₁ := by
       rw [Finset.sum_eq_single j₁]
       · simp [j₁]
       · intro j _ hjj₁; simp [hjj₁]
       · intro hnj₁; exact (hnj₁ hj₁_mem).elim
-    have hterm2 : (∑ j ∈ sAll, (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1)) =
+    have hterm2 : (∑ j ∈ sAll, (lam * (if j.val ∈ S then coeff j.val else 0)) •
+        (b j.val * b j.val)) =
         lam • v := by
       have hsub2 :
-          (∑ j ∈ sAll, (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1)) =
-          ∑ j ∈ S', (lam * (if j.1 ∈ S then coeff j.1 else 0)) • (b j.1 * b j.1) := by
+          (∑ j ∈ sAll, (lam * (if j.val ∈ S then coeff j.val else 0)) • (b j.val * b j.val)) =
+          ∑ j ∈ S', (lam * (if j.val ∈ S then coeff j.val else 0)) • (b j.val * b j.val) := by
         refine (Finset.sum_subset Finset.subset_union_right fun j _ hnj ↦ ?_).symm
-        have hns : j.1 ∉ S := fun hjS ↦
-          hnj (Finset.mem_map.mpr ⟨⟨j.1, hjS⟩, Finset.mem_attach S _, Subtype.ext rfl⟩)
+        have hns : j.val ∉ S := fun hjS ↦
+          hnj (Finset.mem_map.mpr ⟨⟨j.val, hjS⟩, Finset.mem_attach S _, Subtype.ext rfl⟩)
         simp [hns]
       rw [hsub2]
-      have hv_eq : v = ∑ j ∈ S', coeff j.1 • (b j.1 * b j.1) := by
+      have hv_eq : v = ∑ j ∈ S', coeff j.val • (b j.val * b j.val) := by
         rw [Finset.sum_map]
         simpa [fS] using (Finset.sum_attach S fun i ↦ coeff i • (b i * b i)).symm
       rw [hv_eq, Finset.smul_sum]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       obtain ⟨⟨i, hiS⟩, _, rfl⟩ := Finset.mem_map.mp hj
       simp [fS, hiS, smul_smul]
-    have hterm3 : (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.1 * b j.1)) =
-        ∑ j ∈ s, coeff' j • (b j.1 * b j.1) := by
+    have hterm3 : (∑ j ∈ sAll, (if j ∈ s then coeff' j else 0) • (b j.val * b j.val)) =
+        ∑ j ∈ s, coeff' j • (b j.val * b j.val) := by
       rw [← Finset.sum_subset Finset.subset_union_left fun j _ hnj ↦ by simp [hnj]]
       exact Finset.sum_congr rfl fun j hj ↦ by simp [hj]
     rw [hsplit, hterm1, hterm2, hterm3, ← hsum_eq, sub_sub, add_comm (lam • v), sub_self]
@@ -546,8 +547,8 @@ theorem superdiag_ne_zero_of_isNilpotent_of_isComplete {K E : Type*} [Field K] [
           exact one_ne_zero⟩
       by_cases hcard2 : 2 ≤ T_nz.card
       · let fT : {s : ℕ // s ∈ T_nz} → Fin n := fun s ↦
-          ord ⟨r₀ + s.1, by
-            have hmem := Finset.mem_range.mp (Finset.mem_filter.mp s.2).1
+          ord ⟨r₀ + s.val, by
+            have hmem := Finset.mem_range.mp (Finset.mem_filter.mp s.property).1
             omega⟩
         have hfT : Function.Injective fT := fun s₁ s₂ hs ↦ Subtype.ext (by
           have := Fin.mk.inj (ord.injective hs)
@@ -556,8 +557,8 @@ theorem superdiag_ne_zero_of_isNilpotent_of_isComplete {K E : Type*} [Field K] [
         have hS_card : 2 ≤ S.card := by
           rw [Finset.card_map, Finset.card_attach]
           exact hcard2
-        let coeff : Fin n → K := fun j ↦ ∑ s ∈ T_nz.attach, if fT s = j then c s.1 else 0
-        have hcoeff_val : ∀ s : {s : ℕ // s ∈ T_nz}, coeff (fT s) = c s.1 := fun s ↦ by
+        let coeff : Fin n → K := fun j ↦ ∑ s ∈ T_nz.attach, if fT s = j then c s.val else 0
+        have hcoeff_val : ∀ s : {s : ℕ // s ∈ T_nz}, coeff (fT s) = c s.val := fun s ↦ by
           dsimp only [coeff]
           rw [Finset.sum_eq_single s]
           · simp
@@ -572,7 +573,7 @@ theorem superdiag_ne_zero_of_isNilpotent_of_isComplete {K E : Type*} [Field K] [
           obtain ⟨s, _, rfl⟩ := Finset.mem_map.mp hj
           change coeff (fT s) ≠ 0
           rw [hcoeff_val s]
-          exact (Finset.mem_filter.mp s.2).2
+          exact (Finset.mem_filter.mp s.property).2
         have hsq_ne : ∀ j ∈ S, b₀ j * b₀ j ≠ 0 := by
           intro j hj
           dsimp only [S] at hj
@@ -583,18 +584,18 @@ theorem superdiag_ne_zero_of_isNilpotent_of_isComplete {K E : Type*} [Field K] [
           rw [Finset.sum_map]
           have h1 : (∑ s ∈ T_nz.attach,
               coeff (fT s) • (b₀ (fT s) * b₀ (fT s))) =
-              ∑ s ∈ T_nz.attach, c s.1 • (b₀ (fT s) * b₀ (fT s)) :=
+              ∑ s ∈ T_nz.attach, c s.val • (b₀ (fT s) * b₀ (fT s)) :=
             Finset.sum_congr rfl fun s _ ↦ by rw [hcoeff_val s]
           change (∑ s ∈ T_nz.attach, coeff (fT s) • (b₀ (fT s) * b₀ (fT s))) = v
           rw [h1]
-          have h2 : (∑ s ∈ T_nz.attach, c s.1 • (b₀ (fT s) * b₀ (fT s))) =
+          have h2 : (∑ s ∈ T_nz.attach, c s.val • (b₀ (fT s) * b₀ (fT s))) =
               ∑ s ∈ T_nz, c s • (if hrs : r₀ + s < m then
                 b₀ (ord ⟨r₀ + s, hrs⟩) * b₀ (ord ⟨r₀ + s, hrs⟩) else 0) := by
-            refine Finset.sum_bij (fun s _ ↦ s.1) (fun s _ ↦ s.2)
+            refine Finset.sum_bij (fun s _ ↦ s.val) (fun s _ ↦ s.property)
               (fun a _ b _ h ↦ Subtype.ext h) (fun s hs ↦ ⟨⟨s, hs⟩, Finset.mem_attach _ _, rfl⟩)
               (fun s _ ↦ ?_)
-            have hrs : r₀ + s.1 < m := by
-              have := Finset.mem_range.mp (Finset.mem_filter.mp s.2).1
+            have hrs : r₀ + s.val < m := by
+              have := Finset.mem_range.mp (Finset.mem_filter.mp s.property).1
               omega
             simp [fT, dite_eq_left hrs]
           rw [h2]
@@ -687,7 +688,7 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
         have hmem : i ∈ sI := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩
         have hpos : 0 < m := Finset.card_pos.mpr ⟨i, hmem⟩
         omega
-      rw [hbi0, map_zero, Finsupp.zero_apply]
+      rw [hbi0, map_zero, zero_apply]
     exact (equivOfMatrix b hb).trans (ofMatrixCastEquiv hmat0)
   · refine Or.inr ?_
     have hm_pos : 1 ≤ m := Nat.pos_of_ne_zero hm0
@@ -700,7 +701,7 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
       have hlast0 : b last * b last = 0 := by
         apply b.repr.injective
         ext j
-        rw [map_zero, Finsupp.zero_apply]
+        rw [map_zero, zero_apply]
         by_contra hne0
         have hlt : last.val < j.val := Fin.lt_def.mp (hupper last j hne0)
         have hlast_val : last.val = n - 1 := rfl
@@ -743,12 +744,12 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
         simpa only [Fintype.card_fin] using Module.finrank_eq_card_basis w
       let sZ := Finset.univ.filter (fun j : Fin n ↦ b j * b j = 0)
       have hspan_ann : NonAssocAlgebra.annihilator K E =
-          Submodule.span K (Set.range fun j : sZ ↦ b j.1) := by
+          Submodule.span K (Set.range fun j : sZ ↦ b j.val) := by
         rw [annihilator_eq_span_mul_self_eq_zero hcomp b hb]
         congr 1
         ext x
         simp [sZ]
-      have hli_ann : LinearIndependent K (fun j : sZ ↦ b j.1) :=
+      have hli_ann : LinearIndependent K (fun j : sZ ↦ b j.val) :=
         b.linearIndependent.comp Subtype.val Subtype.val_injective
       let bAnn := Module.Basis.span hli_ann
       have hfin_sZ : Module.finrank K (NonAssocAlgebra.annihilator K E) = sZ.card := by
@@ -905,7 +906,7 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
           exact (add_sub_cancel_right _ _).symm
         rw [hsum_b]
         exact Submodule.sub_mem _ (Submodule.subset_span ⟨Sum.inl ⟨q.val, by omega⟩, rfl⟩)
-          (hann_le (z q.val).2)
+          (hann_le (z q.val).property)
     have hc_card : Fintype.card (Fin s ⊕ Fin d) = Module.finrank K E := by
       rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin, hdim]
       omega
@@ -919,24 +920,24 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
       rcases idx₁ with r₁ | j₁ <;> rcases idx₂ with r₂ | j₂
       · by_cases hr₁ : r₁.val < m <;> by_cases hr₂ : r₂.val < m
         · simp only [c, Sum.elim_inl, dite_eq_left hr₁, dite_eq_left hr₂]
-          have hz₁ := NonAssocAlgebra.mem_annihilator_iff.mp (z r₁.val).2
-          have hz₂ := NonAssocAlgebra.mem_annihilator_iff.mp (z r₂.val).2
+          have hz₁ := NonAssocAlgebra.mem_annihilator_iff.mp (z r₁.val).property
+          have hz₂ := NonAssocAlgebra.mem_annihilator_iff.mp (z r₂.val).property
           have hord_ne : ord ⟨r₁.val, hr₁⟩ ≠ ord ⟨r₂.val, hr₂⟩ := fun h ↦
             hne (congrArg Sum.inl (Fin.ext (Fin.mk.inj (ord.injective h))))
           rw [add_mul, mul_add, mul_add, hb _ _ hord_ne, (hz₂ _).2, (hz₁ _).1, (hz₁ _).1,
             add_zero, add_zero]
         · simp only [c, Sum.elim_inl, dite_eq_left hr₁, dite_eq_right hr₂]
-          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).2) _).2
+          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).property) _).2
         · simp only [c, Sum.elim_inl, dite_eq_right hr₁, dite_eq_left hr₂]
-          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).2) _).1
+          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).property) _).1
         · exfalso
           exact hne (congrArg Sum.inl (Fin.ext (by omega)))
       · simp only [c, Sum.elim_inl, Sum.elim_inr]
-        exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₂.val, by omega⟩).2) _).2
+        exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₂.val, by omega⟩).property) _).2
       · simp only [c, Sum.elim_inr, Sum.elim_inl]
-        exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).2) _).1
+        exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).property) _).1
       · simp only [c, Sum.elim_inr]
-        exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).2) _).1
+        exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).property) _).1
     let ω : Matrix (Fin s) (Fin s) K := Matrix.of fun r t ↦
       if hr : r.val < m then
         if ht : t.val < m then
@@ -952,7 +953,7 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
         · have hsq_r₁ : c (Sum.inl r₁) * c (Sum.inl r₁) =
               b (ord ⟨r₁.val, hr₁⟩) * b (ord ⟨r₁.val, hr₁⟩) := by
             simp only [c, Sum.elim_inl, dite_eq_left hr₁]
-            have hz := NonAssocAlgebra.mem_annihilator_iff.mp (z r₁.val).2
+            have hz := NonAssocAlgebra.mem_annihilator_iff.mp (z r₁.val).property
             rw [add_mul, mul_add, mul_add, (hz _).2, (hz _).1, (hz _).1,
               add_zero, add_zero, add_zero]
           have hsum_ω : (∑ t : Fin s, ω r₁ t • c (Sum.inl t)) =
@@ -1045,8 +1046,8 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
         · have hr₁_eq : r₁.val = m := by omega
           have hsq0 : c (Sum.inl r₁) * c (Sum.inl r₁) = 0 := by
             simp only [c, Sum.elim_inl, dite_eq_right hr₁]
-            exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).2) _).1
-          rw [hsq0, map_zero, Finsupp.zero_apply]
+            exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).property) _).1
+          rw [hsq0, map_zero, zero_apply]
           simp [ω, hr₁]
       · rw [Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
         have hmem_span : c (Sum.inl r₁) * c (Sum.inl r₁) ∈
@@ -1055,7 +1056,7 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
           · have hsq_r₁ : c (Sum.inl r₁) * c (Sum.inl r₁) =
                 b (ord ⟨r₁.val, hr₁⟩) * b (ord ⟨r₁.val, hr₁⟩) := by
               simp only [c, Sum.elim_inl, dite_eq_left hr₁]
-              have hz := NonAssocAlgebra.mem_annihilator_iff.mp (z r₁.val).2
+              have hz := NonAssocAlgebra.mem_annihilator_iff.mp (z r₁.val).property
               rw [add_mul, mul_add, mul_add, (hz _).2, (hz _).1, (hz _).1,
                 add_zero, add_zero, add_zero]
             have hsum_ω : (∑ t : Fin s, ω r₁ t • c (Sum.inl t)) =
@@ -1136,7 +1137,7 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
               Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, hbNew_apply (Sum.inl t)⟩)
           · have hsq0 : c (Sum.inl r₁) * c (Sum.inl r₁) = 0 := by
               simp only [c, Sum.elim_inl, dite_eq_right hr₁]
-              exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).2) _).1
+              exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w 0).property) _).1
             rw [hsq0]
             exact Submodule.zero_mem _
         by_contra hne0
@@ -1152,13 +1153,13 @@ theorem exists_iso_zero_or_nilMax_of_isNilpotent_of_isComplete {K : Type u} {E :
       · rw [Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
         have hsq0 : c (Sum.inr j₁) * c (Sum.inr j₁) = 0 := by
           simp only [c, Sum.elim_inr]
-          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).2) _).1
-        rw [hsq0, map_zero, Finsupp.zero_apply]
+          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).property) _).1
+        rw [hsq0, map_zero, zero_apply]
       · rw [Matrix.fromBlocks_apply₂₂, Matrix.zero_apply]
         have hsq0 : c (Sum.inr j₁) * c (Sum.inr j₁) = 0 := by
           simp only [c, Sum.elim_inr]
-          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).2) _).1
-        rw [hsq0, map_zero, Finsupp.zero_apply]
+          exact ((NonAssocAlgebra.mem_annihilator_iff.mp (w ⟨1 + j₁.val, by omega⟩).property) _).1
+        rw [hsq0, map_zero, zero_apply]
     have hω_upper : ∀ i j : Fin s, ω i j ≠ 0 → i < j := by
       intro i j hij
       simp only [ω, Matrix.of_apply] at hij

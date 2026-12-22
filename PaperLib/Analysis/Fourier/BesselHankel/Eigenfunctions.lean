@@ -630,7 +630,7 @@ theorem integrable_laguerreBesselFunPi_mul_hankelKernel {N : ℕ} {α : Fin N �
     (Complex.continuous_ofReal.measurable.comp (measurable_laguerreBesselFun (α j) (n j))).mul
       (Complex.continuous_ofReal.measurable.comp
         ((measurable_hankelKernel1D (α j)).comp (measurable_id.mul_const (ξ.val j))))
-  refine ⟨(hm.comp continuous_subtype_val.measurable).aestronglyMeasurable, ?_⟩
+  refine ⟨(hm.comp continuous_subtypeVal.measurable).aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral, lintegral_besselMeasure1DSub_eq_setLIntegral (α j) hm.eNorm]
   have heq : ∫⁻ x in Set.Ioi (0 : ℝ), ENNReal.ofReal (x ^ α j) *
       ‖(laguerreBesselFun (α j) (n j) x : ℂ) * (hankelKernel1D (α j) (x * ξ.val j) : ℂ)‖ₑ =

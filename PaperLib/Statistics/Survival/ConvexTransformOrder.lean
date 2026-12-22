@@ -52,6 +52,12 @@ shape-monotone parametric families (Weibull, log-logistic, uniform vs. exponenti
   `ProbabilityTheory.not_samePosAffineType_logLogisticMeasure_of_lt`,
   `ProbabilityTheory.convexTransformLe_uniformMeasure_expMeasure`,
   `ProbabilityTheory.not_samePosAffineType_uniformMeasure_expMeasure`.
+
+## References
+
+* Tommaso Lando, Mohammed Es-Salih Benjrada, *A new class of tests for convex-ordered families
+  based on expected order statistics*, arXiv:2501.14075 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

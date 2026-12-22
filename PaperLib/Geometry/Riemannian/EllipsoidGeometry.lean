@@ -60,6 +60,12 @@ Riemannian geometry and spectral foundations for triaxial and biaxial ellipsoids
   `TauCeti.Manifold.laplaceEigenvalue_sphere_two`,
   `TauCeti.Manifold.firstLaplaceEigenvalue_le_laplaceEigenvalue_one`,
   `TauCeti.Manifold.firstLaplaceEigenvalue_eq_laplaceEigenvalue_one`.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section
@@ -208,7 +214,7 @@ theorem ellipsoidImmersion_mem_ellipsoidSet {A B C : ℝ} (hA : A ≠ 0) (hB : B
     (u : UnitSphereTwo) :
     ellipsoidImmersion A B C u ∈ EllipsoidSet A B C := by
   have hu : ‖(u : EllipsoidAmbient)‖ ^ 2 = 1 := by
-    rw [mem_sphere_zero_iff_norm.mp u.2, one_pow]
+    rw [mem_sphere_zero_iff_norm.mp u.property, one_pow]
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] at hu
   rw [mem_ellipsoidSet_iff, ellipsoidQuad_def, ellipsoidImmersion_apply, ellipsoidImmersion_apply,
     ellipsoidImmersion_apply, ellipsoidWeight_zero, ellipsoidWeight_one, ellipsoidWeight_two,
@@ -619,7 +625,7 @@ private lemma ellipsoidCoe_inner_ellipsoidDualVec {A B C : ℝ}
     (hA : 0 < A) (hB : 0 < B) (hC : 0 < C) (p : Ellipsoid hA hB hC) :
     inner ℝ (ellipsoidCoe p) (ellipsoidDualVec p) = 1 := by
   have hu : ‖(p.ofWithMetric : EllipsoidAmbient)‖ = 1 :=
-    mem_sphere_zero_iff_norm.mp p.ofWithMetric.2
+    mem_sphere_zero_iff_norm.mp p.ofWithMetric.property
   change inner ℝ (ellipsoidScale A B C (p.ofWithMetric : EllipsoidAmbient))
     (ellipsoidScale A⁻¹ B⁻¹ C⁻¹ (p.ofWithMetric : EllipsoidAmbient)) = 1
   rw [ellipsoidScale_symm, ← ContinuousLinearMap.comp_apply, ellipsoidScale_comp,
@@ -656,7 +662,7 @@ private lemma ellipsoidUnitNormal_mem_orthogonal {A B C : ℝ}
   rw [inner_tangentSpace_vectorSpace]
   dsimp only [ellipsoidUnitNormal]
   rw [ContinuousLinearEquiv.apply_symm_apply, real_inner_smul_right,
-    NormedSpace.fromTangentSpace_apply, ← mvfderiv_apply_eq_mfderiv_apply,
+    ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     inner_mvfderiv_ellipsoidCoe_dual hA hB hC p v, mul_zero]
 
 /-- Helper computing the scalar second fundamental form of `ellipsoidCoe` at `p` along
@@ -764,7 +770,7 @@ private lemma gaussianCurvature_ellipsoid_det_aux {A B C : ℝ}
   set e₀ : EllipsoidAmbient := mvfderiv (𝓡 2) φ p (e 0)
   set e₁ : EllipsoidAmbient := mvfderiv (𝓡 2) φ p (e 1)
   have hν₀_norm : ‖ν₀‖ = 1 := norm_smul_inv_norm (ellipsoidDualVec_ne_zero hA hB hC p)
-  have hu_norm : ‖u‖ = 1 := mem_sphere_zero_iff_norm.mp p.ofWithMetric.2
+  have hu_norm : ‖u‖ = 1 := mem_sphere_zero_iff_norm.mp p.ofWithMetric.property
   have he_inner (a b : Fin 2) :
       inner ℝ (mvfderiv (𝓡 2) φ p (e a)) (mvfderiv (𝓡 2) φ p (e b)) = inner ℝ (e a) (e b) := by
     rw [← inner_mfderiv_eq_inner_mvfderiv, hφ.inner_mfderiv]
@@ -1004,7 +1010,7 @@ private def harmonicLpToSmooth (k : ℕ) :
   toFun f :=
     ⟨((MvPolynomial.sphericalHarmonicEquivLp k).symm f : C(SphereTwoSucc, ℝ)),
       MvPolynomial.contMDiff_of_mem_sphericalHarmonicSubmodule
-        ((MvPolynomial.sphericalHarmonicEquivLp k).symm f).2⟩
+        ((MvPolynomial.sphericalHarmonicEquivLp k).symm f).property⟩
   map_add' f g := ContMDiffMap.ext fun x ↦ by
     change (((MvPolynomial.sphericalHarmonicEquivLp k).symm (f + g) :
         MvPolynomial.sphericalHarmonicSubmodule (Fin (2 + 1)) k) :
@@ -1042,7 +1048,7 @@ private lemma mem_harmonicSmoothSubmoduleTwo_iff {d : ℕ}
   constructor
   · rintro ⟨f, rfl⟩
     obtain ⟨p, hp, hpf⟩ := MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp
-      ((MvPolynomial.sphericalHarmonicEquivLp d).symm f).2
+      ((MvPolynomial.sphericalHarmonicEquivLp d).symm f).property
     refine ⟨p, hp, ContMDiffMap.ext fun x ↦ ?_⟩
     rw [harmonicSmooth_apply]
     exact congrArg (fun Y : C(SphereTwoSucc, ℝ) ↦ Y x) hpf.symm
@@ -1061,7 +1067,7 @@ private lemma toLpProb_mem_of_mem_harmonicSmoothSubmoduleTwo {d : ℕ}
       MvPolynomial.sphericalHarmonicLpSubmodule (Fin (2 + 1)) d := by
   obtain ⟨f, rfl⟩ := hw
   rw [toLpProb_harmonicLpToSmooth]
-  exact f.2
+  exact f.property
 
 private lemma finrank_harmonicSmoothSubmoduleTwo (d : ℕ) :
     Module.finrank ℝ (harmonicSmoothSubmoduleTwo d) = 2 * d + 1 := by
@@ -1166,7 +1172,8 @@ private lemma harmonicSmoothSumTwo_dirichlet_le {k : ℕ}
         MvPolynomial.sphericalHarmonicLpSubmodule (Fin (2 + 1)) k := by
       rw [hv_lp_eq]
       exact (MvPolynomial.sphericalHarmonicEquivLp k
-        ⟨MvPolynomial.sphereEval p, MvPolynomial.sphereEval_mem_sphericalHarmonicSubmodule hp⟩).2
+        ⟨MvPolynomial.sphereEval p, MvPolynomial.sphereEval_mem_sphericalHarmonicSubmodule
+            hp⟩).property
     have horth_lp : ⟪toLpProb (SobolevH1.ofSmooth u),
         toLpProb (SobolevH1.ofSmooth v₀)⟫_ℝ = 0 := by
       rw [real_inner_comm]
@@ -1311,7 +1318,7 @@ private theorem laplaceEigenvalue_sphere_two_succ (l j : ℕ) (hj : j < 2 * l + 
     rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
     have hi := hv_orth (Fin.castLE (Nat.le_add_right _ j) i)
     have hei : e (Fin.castLE (Nat.le_add_right _ j) i) =
-        (b i : C^∞⟮𝓡 2, SphereTwoSucc; ℝ⟯) := by simp [e, i.2]
+        (b i : C^∞⟮𝓡 2, SphereTwoSucc; ℝ⟯) := by simp [e, i.isLt]
     rw [hei] at hi
     rw [hi, mul_zero]
   exact le_antisymm hupper hlower
@@ -1462,7 +1469,7 @@ theorem firstLaplaceEigenvalue_eq_laplaceEigenvalue_one [ConnectedSpace M] {m : 
     rw [LinearMap.BilinForm.rayleighQuotient_def]
     simp only [e, Matrix.cons_val_one, Matrix.cons_val_zero, ContinuousLinearMap.toBilinForm_apply]
     rw [hdir_f, mul_div_cancel_right₀ _ hmass_f_pos.ne']
-  have hcf := LinearMap.BilinForm.courantFischer_le_of_diag e (fun _ ↦ trivial) hene
+  have hcf := LinearMap.BilinForm.courantFischer_le_of_diag e (fun _ ↦ Submodule.mem_top) hene
     SobolevH1.isPosDefOn_massForm hdiag_m hdiag_d
     (LinearMap.BilinForm.bddBelow_courantFischerSet_of_nonneg
       SobolevH1.dirichletForm_isNonnegOn SobolevH1.isPosDefOn_massForm 1)

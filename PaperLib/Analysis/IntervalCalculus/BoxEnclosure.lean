@@ -44,6 +44,12 @@ This module extends `PaperLib.Analysis.IntervalCalculus.Extension` with:
   `NonemptyInterval.isBoxIntervalEnclosure_of_extension_of_mono`, `NonemptyInterval.IsBoxHolder`.
 * `NonemptyInterval.boxVertex`, `NonemptyInterval.boxVertices`,
   `NonemptyInterval.convexHull_boxVertices_eq_boxSet`.
+
+## References
+
+* Johannes Gründler, Moritz Maibaum, Philipp Petersen, *Certified and accurate computation of
+  function space norms of deep neural networks*, arXiv:2603.06431 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

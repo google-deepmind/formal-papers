@@ -33,6 +33,11 @@ variable-coefficient small-oscillation `W^{k + 1, r}` existence and regularity u
   `L^r(ℝ^N; ℂ)` with Bessel and resolvent Mihlin–Hörmander multipliers.
 
 Everything is proved unconditionally under standard Lean axioms.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -560,8 +565,9 @@ private lemma integral_toLp_mul_contDiff_mul_coordMultiDeriv_test {N k : ℕ} {r
     {a : Euc N → ℂ} (ha : ContDiff ℝ (MultiIndex.degree β₂) a) (ψ : 𝓓((⊤ : Opens (Euc N)), ℂ)) :
     ∫ x, (ComplexWkp.toLp w : Euc N → ℂ) x * a x * coordMultiDeriv β₂ (ψ : Euc N → ℂ) x =
       (-1 : ℂ) ^ MultiIndex.degree β₂ * ∑ γ ∈ (MultiIndex.iicFinset β₂).attach,
-        (β₂.choose γ.1 : ℂ) * ∫ x, coordMultiDeriv (β₂ - γ.1) a x *
-          (weakMultiDeriv γ.1 ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂)
+        (β₂.choose γ.val : ℂ) * ∫ x, coordMultiDeriv (β₂ - γ.val) a x *
+          (weakMultiDeriv γ.val ((degree_le_of_le
+              (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂)
             w : Euc N → ℂ) x * ψ x := by
   let r' : ℝ≥0∞ := r.conjExponent
   have hrr' : r.HolderConjugate r' := ENNReal.HolderConjugate.conjExponent hr1.le
@@ -575,22 +581,24 @@ private lemma integral_toLp_mul_contDiff_mul_coordMultiDeriv_test {N k : ℕ} {r
       integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ by dsimp only; rw [hx, mul_comm])]
     exact continuous_integral_mul_lp hrr'.symm (hmem.toLp ϕ)
   have ha_cont : ∀ γ ∈ (MultiIndex.iicFinset β₂).attach,
-      Continuous (coordMultiDeriv (β₂ - γ.1) a) := fun γ _ ↦
-    (contDiff_iff_contDiffAt.2 fun x ↦ contDiffAt_coordMultiDeriv (k := 0) (β₂ - γ.1) ha.contDiffAt
-      (by rw [MultiIndex.degree_sub (MultiIndex.mem_iicFinset_iff.1 γ.2)]; omega)).continuous
+      Continuous (coordMultiDeriv (β₂ - γ.val) a) := fun γ _ ↦
+    (contDiff_iff_contDiffAt.2 fun x ↦ contDiffAt_coordMultiDeriv (k :=
+        0) (β₂ - γ.val) ha.contDiffAt
+      (by rw [MultiIndex.degree_sub (MultiIndex.mem_iicFinset_iff.1 γ.property)]; omega)).continuous
   let F₁ : ComplexWkp (vol N) ⊤ r (k + 1) → ℂ := fun u ↦
     ∫ x, (ComplexWkp.toLp u : _ → ℂ) x * (a x * coordMultiDeriv β₂ (ψ : _ → ℂ) x)
   let F₂ : ComplexWkp (vol N) ⊤ r (k + 1) → ℂ := fun u ↦ (-1 : ℂ) ^ MultiIndex.degree β₂ *
-    ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (β₂.choose γ.1 : ℂ) *
-      ∫ x, (weakMultiDeriv γ.1 ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂)
-        u : _ → ℂ) x * (coordMultiDeriv (β₂ - γ.1) a x * ψ x)
+    ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (β₂.choose γ.val : ℂ) *
+      ∫ x, (weakMultiDeriv γ.val ((degree_le_of_le
+          (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂)
+        u : _ → ℂ) x * (coordMultiDeriv (β₂ - γ.val) a x * ψ x)
   have hF₁_cont : Continuous F₁ :=
     (hcont_pair _ (ha.continuous.mul (contDiff_coordMultiDeriv ψ.contDiff β₂).continuous)
       ((coordMultiDerivTest β₂ ψ).hasCompactSupport.mul_left)).comp ComplexWkp.toLp.continuous
   have hF₂_cont : Continuous F₂ :=
     continuous_const.mul (continuous_sum_finset _ _ fun γ hγ ↦ continuous_const.mul
       ((hcont_pair _ ((ha_cont γ hγ).mul ψ.contDiff.continuous)
-        (ψ.hasCompactSupport.mul_left)).comp (weakMultiDeriv γ.1 _).continuous))
+        (ψ.hasCompactSupport.mul_left)).comp (weakMultiDeriv γ.val _).continuous))
   have htest : ∀ η : 𝓓((⊤ : Opens (Euc N)), ℂ), F₁ (ComplexWkp.ofComplexTestFunction (k + 1) η) =
       F₂ (ComplexWkp.ofComplexTestFunction (k + 1) η) := fun η ↦ by
     let uη := ComplexWkp.ofComplexTestFunction (μ := vol N) (Ω := ⊤) (p := r) (k + 1) η
@@ -602,28 +610,30 @@ private lemma integral_toLp_mul_contDiff_mul_coordMultiDeriv_test {N k : ℕ} {r
     have hibp := integral_mul_coordMultiDeriv_eq (μ := volume) β₂
       (((η.contDiff.of_le (WithTop.coe_le_coe.2 le_top)).mul ha).contDiffOn) ψ
     have hleib : ∀ x, coordMultiDeriv β₂ (fun y ↦ η y * a y) x * ψ x =
-        ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (β₂.choose γ.1 : ℂ) *
-          (coordMultiDeriv γ.1 (η : _ → ℂ) x * (coordMultiDeriv (β₂ - γ.1) a x * ψ x)) := fun x ↦ by
+        ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (β₂.choose γ.val : ℂ) *
+          (coordMultiDeriv γ.val (η : _ → ℂ) x * (coordMultiDeriv (β₂ - γ.val) a x * ψ x)) :=
+              fun x ↦ by
       change coordMultiDeriv β₂ ((η : _ → ℂ) * a) x * ψ x = _
       rw [coordMultiDeriv_mul_complex β₂
         (η.contDiff.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)) ha.contDiffAt,
         Finset.sum_mul, ← Finset.sum_attach (MultiIndex.iicFinset β₂)]
       exact Finset.sum_congr rfl fun γ _ ↦ by ring
     have hint_γ : ∀ γ ∈ (MultiIndex.iicFinset β₂).attach,
-        Integrable (fun x ↦ (β₂.choose γ.1 : ℂ) * (coordMultiDeriv γ.1 (η : _ → ℂ) x *
-          (coordMultiDeriv (β₂ - γ.1) a x * ψ x))) volume := fun γ hγ ↦
-      (continuous_const.mul ((contDiff_coordMultiDeriv η.contDiff γ.1).continuous.mul
+        Integrable (fun x ↦ (β₂.choose γ.val : ℂ) * (coordMultiDeriv γ.val (η : _ → ℂ) x *
+          (coordMultiDeriv (β₂ - γ.val) a x * ψ x))) volume := fun γ hγ ↦
+      (continuous_const.mul ((contDiff_coordMultiDeriv η.contDiff γ.val).continuous.mul
         ((ha_cont γ hγ).mul ψ.contDiff.continuous))).integrable_of_hasCompactSupport
           (((ψ.hasCompactSupport.mul_left).mul_left).mul_left)
     rw [h1, hibp, integral_congr_ae (.of_forall hleib), integral_sum_finset _ _ hint_γ]
     dsimp only [F₂]; congr 1
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     rw [integral_const_mul]; congr 1
-    have hcompat : (weakMultiDeriv γ.1
-        ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂) uη : _ → ℂ) =ᵐ[volume]
-        coordMultiDeriv γ.1 (η : _ → ℂ) := by
+    have hcompat : (weakMultiDeriv γ.val
+        ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂) uη : _ →
+            ℂ) =ᵐ[volume]
+        coordMultiDeriv γ.val (η : _ → ℂ) := by
       simpa only [Opens.coe_top, Measure.restrict_univ] using
-        weakMultiDeriv_contDiff_compat γ.1 _ uη (f := (η : _ → ℂ))
+        weakMultiDeriv_contDiff_compat γ.val _ uη (f := (η : _ → ℂ))
           (η.contDiff.contDiffOn.of_le (WithTop.coe_le_coe.2 le_top))
           (ComplexWkp.toLp_ofComplexTestFunction_ae (k + 1) η)
     exact integral_congr_ae (hcompat.symm.mono fun x hx ↦ by dsimp only; rw [hx])
@@ -795,18 +805,18 @@ private def upgradeTermCLM {N m k : ℕ} (hN : 1 ≤ N) (hk : k < 2 * m) {r : �
       MemLp (coordMultiDeriv ((splitMultiIndex β (2 * m - 1 - k)).2 - γ)
         (fun x ↦ b β x - if MultiIndex.degree β = 2 * m then c β else 0)) ⊤ volume)
     (β : {β // β ∈ multiIndicesLe N (2 * m)})
-    (γ : {γ // γ ∈ MultiIndex.iicFinset (splitMultiIndex β.1 (2 * m - 1 - k)).2}) :
+    (γ : {γ // γ ∈ MultiIndex.iicFinset (splitMultiIndex β.val (2 * m - 1 - k)).2}) :
     Lp ℂ r (vol N) →L[ℂ] Lp ℂ r (vol N) :=
-  have hβle : MultiIndex.degree β.1 ≤ 2 * m := mem_multiIndicesLe.1 β.2
-  have hγdeg : MultiIndex.degree γ.1 + (2 * m - 1 - k) ≤ 2 * m := by
-    have h1 := degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)
+  have hβle : MultiIndex.degree β.val ≤ 2 * m := mem_multiIndicesLe.1 β.property
+  have hγdeg : MultiIndex.degree γ.val + (2 * m - 1 - k) ≤ 2 * m := by
+    have h1 := degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.property)
     have h2 := degree_splitMultiIndex_snd_le hk hβle; omega
-  ((-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β.1 *
-      ((splitMultiIndex β.1 (2 * m - 1 - k)).2.choose γ.1 : ℂ)) •
-    (besselLpCLM hN hr1 hr_top hμ (splitMultiIndex β.1 (2 * m - 1 - k)).1 (2 * m - 1 - k)
-        (degree_splitMultiIndex_fst_le β.1 _)).comp
-      (((ContinuousLinearMap.mul ℂ ℂ).holderL volume ⊤ r r ((haCoeff β.1 hβle γ.1).toLp _)).comp
-        (resLpCLM hN hr1 hr_top hc hμ γ.1 (2 * m - 1 - k) hγdeg))
+  ((-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β.val *
+      ((splitMultiIndex β.val (2 * m - 1 - k)).2.choose γ.val : ℂ)) •
+    (besselLpCLM hN hr1 hr_top hμ (splitMultiIndex β.val (2 * m - 1 - k)).1 (2 * m - 1 - k)
+        (degree_splitMultiIndex_fst_le β.val _)).comp
+      (((ContinuousLinearMap.mul ℂ ℂ).holderL volume ⊤ r r ((haCoeff β.val hβle γ.val).toLp _)).comp
+        (resLpCLM hN hr1 hr_top hc hμ γ.val (2 * m - 1 - k) hγdeg))
 
 private lemma opNorm_upgradeTermCLM_le {N m k : ℕ} (hN : 1 ≤ N) (hk : k < 2 * m) {r : ℝ≥0∞}
     [Fact (1 ≤ r)] (hr1 : 1 < r) (hr_top : r ≠ ⊤) {c : MultiIndex N → ℂ}
@@ -825,83 +835,87 @@ private lemma opNorm_upgradeTermCLM_le {N m k : ℕ} (hN : 1 ≤ N) (hk : k < 2 
       MemLp (coordMultiDeriv ((splitMultiIndex β (2 * m - 1 - k)).2 - γ)
         (fun x ↦ b β x - if MultiIndex.degree β = 2 * m then c β else 0)) ⊤ volume)
     (β : {β // β ∈ multiIndicesLe N (2 * m)})
-    (γ : {γ // γ ∈ MultiIndex.iicFinset (splitMultiIndex β.1 (2 * m - 1 - k)).2}) :
+    (γ : {γ // γ ∈ MultiIndex.iicFinset (splitMultiIndex β.val (2 * m - 1 - k)).2}) :
     ‖upgradeTermCLM (r := r) hN hk hr1 hr_top hc (lt_of_lt_of_le zero_lt_one hμ1) b haCoeff β γ‖ ≤
-      (if MultiIndex.degree β.1 = 2 * m ∧ γ.1 = (splitMultiIndex β.1 (2 * m - 1 - k)).2 then
+      (if MultiIndex.degree β.val = 2 * m ∧ γ.val = (splitMultiIndex β.val (2 * m - 1 - k)).2 then
         C_bes * C_res * ε₀ else 0) +
-      (((splitMultiIndex β.1 (2 * m - 1 - k)).2).choose γ.1 : ℝ) *
-        ‖(haCoeff β.1 (mem_multiIndicesLe.1 β.2) γ.1).toLp _‖ * (C_bes * C_res / μ) := by
+      (((splitMultiIndex β.val (2 * m - 1 - k)).2).choose γ.val : ℝ) *
+        ‖(haCoeff β.val (mem_multiIndicesLe.1 β.property) γ.val).toLp _‖ * (C_bes * C_res / μ) := by
   have hμpos : 0 < μ := lt_of_lt_of_le zero_lt_one hμ1
-  let j := 2 * m - 1 - k; let β₁ := (splitMultiIndex β.1 j).1; let β₂ := (splitMultiIndex β.1 j).2
-  have hβle : MultiIndex.degree β.1 ≤ 2 * m := mem_multiIndicesLe.1 β.2
-  have hγle : γ.1 ≤ β₂ := MultiIndex.mem_iicFinset_iff.1 γ.2
-  have hγdeg_le : MultiIndex.degree γ.1 ≤ MultiIndex.degree β₂ := degree_le_of_le hγle
+  let j := 2 * m - 1 - k; let β₁ := (splitMultiIndex β.val j).1; let β₂ :=
+      (splitMultiIndex β.val j).2
+  have hβle : MultiIndex.degree β.val ≤ 2 * m := mem_multiIndicesLe.1 β.property
+  have hγle : γ.val ≤ β₂ := MultiIndex.mem_iicFinset_iff.1 γ.property
+  have hγdeg_le : MultiIndex.degree γ.val ≤ MultiIndex.degree β₂ := degree_le_of_le hγle
   have hβ₂le : MultiIndex.degree β₂ ≤ k + 1 := degree_splitMultiIndex_snd_le hk hβle
-  have hγdeg : MultiIndex.degree γ.1 + j ≤ 2 * m := by dsimp only [j]; omega
-  have hadd_deg : MultiIndex.degree β₁ + MultiIndex.degree β₂ = MultiIndex.degree β.1 := by
+  have hγdeg : MultiIndex.degree γ.val + j ≤ 2 * m := by dsimp only [j]; omega
+  have hadd_deg : MultiIndex.degree β₁ + MultiIndex.degree β₂ = MultiIndex.degree β.val := by
     dsimp only [β₁, β₂]; rw [← MultiIndex.degree_add, splitMultiIndex_add]
   have hbase : ‖upgradeTermCLM (r := r) hN hk hr1 hr_top hc hμpos b haCoeff β γ‖ ≤
-      (β₂.choose γ.1 : ℝ) * ‖(haCoeff β.1 hβle γ.1).toLp _‖ *
+      (β₂.choose γ.val : ℝ) * ‖(haCoeff β.val hβle γ.val).toLp _‖ *
         (C_bes * C_res * μ ^ ((MultiIndex.degree β₁ +
-          MultiIndex.degree γ.1 : ℤ) - (2 * m : ℤ))) := by
+          MultiIndex.degree γ.val : ℤ) - (2 * m : ℤ))) := by
     have hpow : μ ^ ((MultiIndex.degree β₁ : ℤ) - (j : ℤ)) *
-        μ ^ ((MultiIndex.degree γ.1 + (j : ℤ)) - (2 * m : ℤ)) =
-        μ ^ ((MultiIndex.degree β₁ + MultiIndex.degree γ.1 : ℤ) - (2 * m : ℤ)) := by
+        μ ^ ((MultiIndex.degree γ.val + (j : ℤ)) - (2 * m : ℤ)) =
+        μ ^ ((MultiIndex.degree β₁ + MultiIndex.degree γ.val : ℤ) - (2 * m : ℤ)) := by
       rw [← zpow_add₀ hμpos.ne']; congr 1; ring
     have hinner : ‖(besselLpCLM (r := r) hN hr1 hr_top hμpos β₁ j
-        (degree_splitMultiIndex_fst_le β.1 j)).comp
-        (((ContinuousLinearMap.mul ℂ ℂ).holderL volume ⊤ r r ((haCoeff β.1 hβle γ.1).toLp _)).comp
-          (resLpCLM hN hr1 hr_top hc hμpos γ.1 j hγdeg))‖ ≤
+        (degree_splitMultiIndex_fst_le β.val j)).comp
+        (((ContinuousLinearMap.mul ℂ ℂ).holderL volume ⊤ r r
+            ((haCoeff β.val hβle γ.val).toLp _)).comp
+          (resLpCLM hN hr1 hr_top hc hμpos γ.val j hγdeg))‖ ≤
         (C_bes * μ ^ ((MultiIndex.degree β₁ : ℤ) - (j : ℤ))) *
-          (‖(haCoeff β.1 hβle γ.1).toLp _‖ *
-            (C_res * μ ^ ((MultiIndex.degree γ.1 + (j : ℤ)) - (2 * m : ℤ)))) := by
+          (‖(haCoeff β.val hβle γ.val).toLp _‖ *
+            (C_res * μ ^ ((MultiIndex.degree γ.val + (j : ℤ)) - (2 * m : ℤ)))) := by
       refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
         ((mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
           (norm_nonneg _)).trans ?_)
-      exact mul_le_mul (hC_bes hμpos β₁ (degree_splitMultiIndex_fst_le β.1 j))
-        (mul_le_mul (opNorm_mul_holderL_le (p := r) ((haCoeff β.1 hβle γ.1).toLp _))
-          (hC_res hμpos γ.1 hγdeg) (norm_nonneg _) (norm_nonneg _))
+      exact mul_le_mul (hC_bes hμpos β₁ (degree_splitMultiIndex_fst_le β.val j))
+        (mul_le_mul (opNorm_mul_holderL_le (p := r) ((haCoeff β.val hβle γ.val).toLp _))
+          (hC_res hμpos γ.val hγdeg) (norm_nonneg _) (norm_nonneg _))
         (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (by positivity)
-    rw [upgradeTermCLM, norm_smul, show ‖(-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β.1 *
-        (β₂.choose γ.1 : ℂ)‖ = (β₂.choose γ.1 : ℝ) by simp [norm_pow]]
-    calc (β₂.choose γ.1 : ℝ) * _
-        ≤ (β₂.choose γ.1 : ℝ) * ((C_bes * μ ^ ((MultiIndex.degree β₁ : ℤ) - (j : ℤ))) *
-            (‖(haCoeff β.1 hβle γ.1).toLp _‖ *
-              (C_res * μ ^ ((MultiIndex.degree γ.1 + (j : ℤ)) - (2 * m : ℤ))))) :=
+    rw [upgradeTermCLM, norm_smul, show ‖(-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β.val *
+        (β₂.choose γ.val : ℂ)‖ = (β₂.choose γ.val : ℝ) by simp [norm_pow]]
+    calc (β₂.choose γ.val : ℝ) * _
+        ≤ (β₂.choose γ.val : ℝ) * ((C_bes * μ ^ ((MultiIndex.degree β₁ : ℤ) - (j : ℤ))) *
+            (‖(haCoeff β.val hβle γ.val).toLp _‖ *
+              (C_res * μ ^ ((MultiIndex.degree γ.val + (j : ℤ)) - (2 * m : ℤ))))) :=
           mul_le_mul_of_nonneg_left hinner (Nat.cast_nonneg _)
-      _ = (β₂.choose γ.1 : ℝ) * ‖(haCoeff β.1 hβle γ.1).toLp _‖ *
+      _ = (β₂.choose γ.val : ℝ) * ‖(haCoeff β.val hβle γ.val).toLp _‖ *
             (C_bes * C_res * (μ ^ ((MultiIndex.degree β₁ : ℤ) - (j : ℤ)) *
-              μ ^ ((MultiIndex.degree γ.1 + (j : ℤ)) - (2 * m : ℤ)))) := by ring
+              μ ^ ((MultiIndex.degree γ.val + (j : ℤ)) - (2 * m : ℤ)))) := by ring
       _ = _ := by rw [hpow]
-  by_cases htop : MultiIndex.degree β.1 = 2 * m ∧ γ.1 = β₂
+  by_cases htop : MultiIndex.degree β.val = 2 * m ∧ γ.val = β₂
   · rcases htop with ⟨hdeg, hγeq⟩
-    have hcoeff_le : ‖(haCoeff β.1 hβle γ.1).toLp _‖ ≤ ε₀ :=
+    have hcoeff_le : ‖(haCoeff β.val hβle γ.val).toLp _‖ ≤ ε₀ :=
       norm_toLp_top_le_of_ae_norm_le _ hε₀_pos.le (by
-        filter_upwards [hb_osc β.1 hdeg] with x hx
-        have hsub0 : (splitMultiIndex β.1 (2 * m - 1 - k)).2 - γ.1 = 0 := by
+        filter_upwards [hb_osc β.val hdeg] with x hx
+        have hsub0 : (splitMultiIndex β.val (2 * m - 1 - k)).2 - γ.val = 0 := by
           rw [hγeq]; exact funext fun i ↦ Nat.sub_self _
         simpa [hsub0, hdeg] using hx)
     rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h ⟨hdeg, hγeq⟩)]
     refine hbase.trans ?_
-    rw [show β₂.choose γ.1 = 1 by rw [hγeq, MultiIndex.choose_self], Nat.cast_one, one_mul,
-      show (MultiIndex.degree β₁ + MultiIndex.degree γ.1 : ℤ) - (2 * m : ℤ) = 0 by rw [hγeq]; omega,
+    rw [show β₂.choose γ.val = 1 by rw [hγeq, MultiIndex.choose_self], Nat.cast_one, one_mul,
+      show (MultiIndex.degree β₁ + MultiIndex.degree γ.val : ℤ) - (2 * m : ℤ) =
+          0 by rw [hγeq]; omega,
       zpow_zero, mul_one]
-    exact (show ‖(haCoeff β.1 hβle γ.1).toLp _‖ * (C_bes * C_res) ≤ C_bes * C_res * ε₀ by
+    exact (show ‖(haCoeff β.val hβle γ.val).toLp _‖ * (C_bes * C_res) ≤ C_bes * C_res * ε₀ by
       nlinarith [mul_pos hC_bes_pos hC_res_pos]).trans (le_add_of_nonneg_right (by positivity))
-  · have hlt : MultiIndex.degree β₁ + MultiIndex.degree γ.1 < 2 * m := by
-      by_cases hdeg : MultiIndex.degree β.1 = 2 * m
-      · have hγlt : MultiIndex.degree γ.1 < MultiIndex.degree β₂ :=
+  · have hlt : MultiIndex.degree β₁ + MultiIndex.degree γ.val < 2 * m := by
+      by_cases hdeg : MultiIndex.degree β.val = 2 * m
+      · have hγlt : MultiIndex.degree γ.val < MultiIndex.degree β₂ :=
           lt_of_le_of_ne hγdeg_le fun heq ↦ htop ⟨hdeg, by
             have h0 := MultiIndex.eq_zero_of_degree_eq_zero
               (by rw [MultiIndex.degree_sub hγle]; omega)
-            ext i; have hi : (β₂ - γ.1) i = 0 := congrFun h0 i
-            have hgi : γ.1 i ≤ β₂ i := hγle i; simp only [Pi.sub_apply] at hi; omega⟩
+            ext i; have hi : (β₂ - γ.val) i = 0 := congrFun h0 i
+            have hgi : γ.val i ≤ β₂ i := hγle i; simp only [Pi.sub_apply] at hi; omega⟩
         omega
       · omega
-    have hpow_le : μ ^ ((MultiIndex.degree β₁ + MultiIndex.degree γ.1 : ℤ) - (2 * m : ℤ)) ≤ μ⁻¹ :=
+    have hpow_le : μ ^ ((MultiIndex.degree β₁ + MultiIndex.degree γ.val : ℤ) - (2 * m : ℤ)) ≤ μ⁻¹ :=
       (zpow_le_zpow_right₀ hμ1 (by omega)).trans_eq (zpow_neg_one μ)
     rw [ite_eq_right_iff.mpr fun h ↦ False.elim (htop h), zero_add]
-    exact hbase.trans ((by gcongr : _ ≤ (β₂.choose γ.1 : ℝ) * ‖(haCoeff β.1 hβle γ.1).toLp _‖ *
+    exact hbase.trans ((by gcongr : _ ≤
+        (β₂.choose γ.val : ℝ) * ‖(haCoeff β.val hβle γ.val).toLp _‖ *
       (C_bes * C_res * μ⁻¹)).trans_eq (by rw [div_eq_mul_inv]))
 
 private lemma eval_upgradePerturbation_beta {N m k : ℕ} (hN : 1 ≤ N) (hk : k < 2 * m)
@@ -919,17 +933,19 @@ private lemma eval_upgradePerturbation_beta {N m k : ℕ} (hN : 1 ≤ N) (hk : k
     (β : {β // β ∈ multiIndicesLe N (2 * m)}) (φ : 𝓓((⊤ : Opens (Euc N)), ℂ)) :
     TemperedDistribution.fourierMultiplierCLM ℂ
       (fun ξ : Euc N ↦ (((μ ^ 2 + ‖ξ‖ ^ 2) ^ (((2 * m - 1 - k : ℕ) : ℝ) / 2) : ℝ) : ℂ))
-      ((∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.1 (2 * m - 1 - k)).2).attach,
+      ((∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.val (2 * m - 1 - k)).2).attach,
           upgradeTermCLM hN hk hr1 hr_top hc hμ b haCoeff β γ g : Lp ℂ r (vol N)) : 𝓢'(Euc N, ℂ))
       (φ.hasCompactSupport.toSchwartzMap φ.contDiff) =
       (-1 : ℂ) ^ m * ∫ x, (ComplexWkp.toLp w : Euc N → ℂ) x *
-        (b β.1 x - if MultiIndex.degree β.1 = 2 * m then c β.1 else 0) *
-        coordMultiDeriv β.1 (φ : Euc N → ℂ) x := by
-  let j := 2 * m - 1 - k; let β₁ := (splitMultiIndex β.1 j).1; let β₂ := (splitMultiIndex β.1 j).2
-  let bTilde_β : Euc N → ℂ := fun x ↦ b β.1 x - if MultiIndex.degree β.1 = 2 * m then c β.1 else 0
-  have hβle : MultiIndex.degree β.1 ≤ 2 * m := mem_multiIndicesLe.1 β.2
+        (b β.val x - if MultiIndex.degree β.val = 2 * m then c β.val else 0) *
+        coordMultiDeriv β.val (φ : Euc N → ℂ) x := by
+  let j := 2 * m - 1 - k; let β₁ := (splitMultiIndex β.val j).1; let β₂ :=
+      (splitMultiIndex β.val j).2
+  let bTilde_β : Euc N → ℂ :=
+      fun x ↦ b β.val x - if MultiIndex.degree β.val = 2 * m then c β.val else 0
+  have hβle : MultiIndex.degree β.val ≤ 2 * m := mem_multiIndicesLe.1 β.property
   have hβ₂le : MultiIndex.degree β₂ ≤ k + 1 := degree_splitMultiIndex_snd_le hk hβle
-  have hdeg_add : MultiIndex.degree β.1 = MultiIndex.degree β₁ + MultiIndex.degree β₂ := by
+  have hdeg_add : MultiIndex.degree β.val = MultiIndex.degree β₁ + MultiIndex.degree β₂ := by
     dsimp only [β₁, β₂]; rw [← MultiIndex.degree_add, splitMultiIndex_add]
   let B_j : Euc N → ℂ := fun ξ ↦ (((μ ^ 2 + ‖ξ‖ ^ 2) ^ ((j : ℝ) / 2) : ℝ) : ℂ)
   let Sφ := φ.hasCompactSupport.toSchwartzMap φ.contDiff
@@ -937,67 +953,71 @@ private lemma eval_upgradePerturbation_beta {N m k : ℕ} (hN : 1 ≤ N) (hk : k
   have hterm_eval : ∀ γ ∈ (MultiIndex.iicFinset β₂).attach,
       TemperedDistribution.fourierMultiplierCLM ℂ B_j
         ((upgradeTermCLM hN hk hr1 hr_top hc hμ b haCoeff β γ g : Lp ℂ r (vol N)) : 𝓢'(_, ℂ)) Sφ =
-        (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ * (β₂.choose γ.1 : ℂ) *
-          ∫ x, coordMultiDeriv (β₂ - γ.1) bTilde_β x *
-            (weakMultiDeriv γ.1 ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂le)
+        (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ * (β₂.choose γ.val : ℂ) *
+          ∫ x, coordMultiDeriv (β₂ - γ.val) bTilde_β x *
+            (weakMultiDeriv γ.val ((degree_le_of_le
+                (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂le)
               w : _ → ℂ) x * coordMultiDeriv β₁ (φ : _ → ℂ) x := fun γ _ ↦ by
-    have hγdeg_k : MultiIndex.degree γ.1 ≤ k + 1 :=
-      (degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂le
-    have hγdeg : MultiIndex.degree γ.1 + j ≤ 2 * m := by dsimp only [j]; omega
+    have hγdeg_k : MultiIndex.degree γ.val ≤ k + 1 :=
+      (degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂le
+    have hγdeg : MultiIndex.degree γ.val + j ≤ 2 * m := by dsimp only [j]; omega
     rw [upgradeTermCLM, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       Lp.toTemperedDistribution_smul, map_smul, smul_apply, smul_eq_mul,
-      bessel_pair_testFunction hN hr1 hr_top hμ β₁ j (degree_splitMultiIndex_fst_le β.1 j) _ φ]
-    have hsign : ((-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β.1 * (β₂.choose γ.1 : ℂ)) *
+      bessel_pair_testFunction hN hr1 hr_top hμ β₁ j (degree_splitMultiIndex_fst_le β.val j) _ φ]
+    have hsign : ((-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β.val * (β₂.choose γ.val : ℂ)) *
         (-1 : ℂ) ^ MultiIndex.degree β₁ =
-        (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ * (β₂.choose γ.1 : ℂ) := by
+        (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ * (β₂.choose γ.val : ℂ) := by
       have h1 : (-1 : ℂ) ^ MultiIndex.degree β₁ * (-1 : ℂ) ^ MultiIndex.degree β₁ = 1 := by
         rw [← mul_pow]; norm_num
       rw [hdeg_add, pow_add]; linear_combination
-        (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ * (β₂.choose γ.1 : ℂ) * h1
+        (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ * (β₂.choose γ.val : ℂ) * h1
     rw [← mul_assoc, hsign]; congr 1
     refine integral_congr_ae ?_
     filter_upwards [(ContinuousLinearMap.mul ℂ ℂ).coeFn_holder (r := r)
-        ((haCoeff β.1 hβle γ.1).toLp _) (resLpCLM hN hr1 hr_top hc hμ γ.1 j hγdeg g),
-      (haCoeff β.1 hβle γ.1).coeFn_toLp, hw_deriv γ.1 hγdeg_k] with x h1 h2 h3
-    change (((ContinuousLinearMap.mul ℂ ℂ).holder r ((haCoeff β.1 hβle γ.1).toLp _)
-      (resLpCLM hN hr1 hr_top hc hμ γ.1 j hγdeg g) : Lp ℂ r (vol N)) : _ → ℂ) x * _ = _
+        ((haCoeff β.val hβle γ.val).toLp _) (resLpCLM hN hr1 hr_top hc hμ γ.val j hγdeg g),
+      (haCoeff β.val hβle γ.val).coeFn_toLp, hw_deriv γ.val hγdeg_k] with x h1 h2 h3
+    change (((ContinuousLinearMap.mul ℂ ℂ).holder r ((haCoeff β.val hβle γ.val).toLp _)
+      (resLpCLM hN hr1 hr_top hc hμ γ.val j hγdeg g) : Lp ℂ r (vol N)) : _ → ℂ) x * _ = _
     rw [h1, ContinuousLinearMap.mul_apply', h2, h3]
   rw [Finset.sum_congr rfl hterm_eval,
     show ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (-1 : ℂ) ^ m * (-1 : ℂ) ^ MultiIndex.degree β₂ *
-        (β₂.choose γ.1 : ℂ) * ∫ x, coordMultiDeriv (β₂ - γ.1) bTilde_β x *
-          (weakMultiDeriv γ.1 ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂le)
+        (β₂.choose γ.val : ℂ) * ∫ x, coordMultiDeriv (β₂ - γ.val) bTilde_β x *
+          (weakMultiDeriv γ.val ((degree_le_of_le
+              (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂le)
             w : _ → ℂ) x * coordMultiDeriv β₁ (φ : _ → ℂ) x =
       (-1 : ℂ) ^ m * ((-1 : ℂ) ^ MultiIndex.degree β₂ * ∑ γ ∈ (MultiIndex.iicFinset β₂).attach,
-        (β₂.choose γ.1 : ℂ) * ∫ x, coordMultiDeriv (β₂ - γ.1) bTilde_β x *
-          (weakMultiDeriv γ.1 ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂le)
+        (β₂.choose γ.val : ℂ) * ∫ x, coordMultiDeriv (β₂ - γ.val) bTilde_β x *
+          (weakMultiDeriv γ.val ((degree_le_of_le
+              (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂le)
             w : _ → ℂ) x * coordMultiDeriv β₁ (φ : _ → ℂ) x) by
       rw [Finset.mul_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun γ _ ↦ by ring]
   congr 1
-  by_cases hβ0 : MultiIndex.degree β.1 = 0
-  · have hβeq : β.1 = 0 := MultiIndex.eq_zero_of_degree_eq_zero hβ0
+  by_cases hβ0 : MultiIndex.degree β.val = 0
+  · have hβeq : β.val = 0 := MultiIndex.eq_zero_of_degree_eq_zero hβ0
     have hβ₁eq : β₁ = 0 := MultiIndex.eq_zero_of_degree_eq_zero (by omega)
     have hβ₂deg0 : MultiIndex.degree β₂ = 0 := by omega
     have hβ₂eq : β₂ = 0 := MultiIndex.eq_zero_of_degree_eq_zero hβ₂deg0
-    have hsum0 : ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (β₂.choose γ.1 : ℂ) *
-        ∫ x, coordMultiDeriv (β₂ - γ.1) bTilde_β x *
-          (weakMultiDeriv γ.1 ((degree_le_of_le (MultiIndex.mem_iicFinset_iff.1 γ.2)).trans hβ₂le)
+    have hsum0 : ∑ γ ∈ (MultiIndex.iicFinset β₂).attach, (β₂.choose γ.val : ℂ) *
+        ∫ x, coordMultiDeriv (β₂ - γ.val) bTilde_β x *
+          (weakMultiDeriv γ.val ((degree_le_of_le
+              (MultiIndex.mem_iicFinset_iff.1 γ.property)).trans hβ₂le)
             w : _ → ℂ) x * coordMultiDeriv β₁ (φ : _ → ℂ) x =
-        ∫ x, (ComplexWkp.toLp w : _ → ℂ) x * bTilde_β x * coordMultiDeriv β.1 (φ : _ → ℂ) x := by
+        ∫ x, (ComplexWkp.toLp w : _ → ℂ) x * bTilde_β x * coordMultiDeriv β.val (φ : _ → ℂ) x := by
       rw [Finset.sum_eq_single ⟨0, MultiIndex.zero_mem_iicFinset β₂⟩]
       · rw [weakMultiDeriv_zero (k + 1) w, show β₂ - (0 : MultiIndex N) = 0 by
             rw [hβ₂eq]; exact funext fun _ ↦ rfl, hβeq, hβ₁eq, MultiIndex.choose_zero_right,
           Nat.cast_one, one_mul, coordMultiDeriv_zero, coordMultiDeriv_zero]
         exact integral_congr_ae (.of_forall fun x ↦ by ring)
       · intro γ _ hne
-        have hle : γ.1 ≤ β₂ := MultiIndex.mem_iicFinset_iff.1 γ.2
+        have hle : γ.val ≤ β₂ := MultiIndex.mem_iicFinset_iff.1 γ.property
         exact False.elim (hne (Subtype.ext (funext fun i ↦
           Nat.eq_zero_of_le_zero (by simpa [hβ₂eq] using hle i))))
       · intro hmem; exact False.elim (hmem (Finset.mem_attach _ _))
     rw [hsum0, hβ₂deg0, pow_zero, one_mul]
-  · have hβpos : 0 < MultiIndex.degree β.1 := Nat.pos_of_ne_zero hβ0
+  · have hβpos : 0 < MultiIndex.degree β.val := Nat.pos_of_ne_zero hβ0
     have ha_cd : ContDiff ℝ (MultiIndex.degree β₂) bTilde_β :=
-      ((hb_cd β.1 hβpos hβle).sub contDiff_const).of_le
-        (mod_cast (by omega : MultiIndex.degree β₂ ≤ MultiIndex.degree β.1))
+      ((hb_cd β.val hβpos hβle).sub contDiff_const).of_le
+        (mod_cast (by omega : MultiIndex.degree β₂ ≤ MultiIndex.degree β.val))
     have hibp := (integral_toLp_mul_contDiff_mul_coordMultiDeriv_test hr1 hr_top w β₂ hβ₂le
       ha_cd (coordMultiDerivTest β₁ φ)).symm
     rw [coe_coordMultiDerivTest] at hibp; rw [hibp]
@@ -1060,9 +1080,9 @@ theorem exists_complexWkp_succ_of_distributional_wholeSpace {N m k : ℕ} (hN : 
     huniq b hb_bdd fun β hβ ↦ (hb_osc β hβ).mono fun _ hx ↦ hx.trans (min_le_left _ _)
   have haCoeff := fun β hβ γ ↦ memLp_bTilde_deriv (k := k) (c := c) hb_bdd hb_cd hb_deriv_bdd β hβ γ
   let M_low : ℝ := ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-    ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.1 j).2).attach,
-      (((splitMultiIndex β.1 j).2).choose γ.1 : ℝ) *
-        ‖(haCoeff β.1 (mem_multiIndicesLe.1 β.2) γ.1).toLp _‖
+    ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.val j).2).attach,
+      (((splitMultiIndex β.val j).2).choose γ.val : ℝ) *
+        ‖(haCoeff β.val (mem_multiIndicesLe.1 β.property) γ.val).toLp _‖
   have hM_low : 0 ≤ M_low := Finset.sum_nonneg fun _ _ ↦
     Finset.sum_nonneg fun _ _ ↦ mul_nonneg (Nat.cast_nonneg _) (norm_nonneg _)
   let μ₀ : ℝ := max μ_uniq (max 1 (4 * (M_low + 1) * C_bes * C_res))
@@ -1071,15 +1091,15 @@ theorem exists_complexWkp_succ_of_distributional_wholeSpace {N m k : ℕ} (hN : 
   have hμ1 : 1 ≤ μ := ((le_max_left _ _).trans (le_max_right _ _)).trans hμ
   have hμpos : 0 < μ := lt_of_lt_of_le zero_lt_one hμ1
   let K : Lp ℂ r (vol N) →L[ℂ] Lp ℂ r (vol N) := ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-    ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.1 j).2).attach,
+    ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.val j).2).attach,
       upgradeTermCLM hN hk hr1 hr_top hc hμpos b haCoeff β γ
   have hK_norm : ‖K‖ ≤ 1 / 2 := by
     have hinner_top : ∀ β : {β // β ∈ multiIndicesLe N (2 * m)},
-        ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.1 j).2).attach,
-          (if MultiIndex.degree β.1 = 2 * m ∧ γ.1 = (splitMultiIndex β.1 j).2 then
+        ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.val j).2).attach,
+          (if MultiIndex.degree β.val = 2 * m ∧ γ.val = (splitMultiIndex β.val j).2 then
             C_bes * C_res * ε₀ else 0) ≤ C_bes * C_res * ε₀ := fun β ↦ by
-      by_cases hdeg : MultiIndex.degree β.1 = 2 * m
-      · rw [Finset.sum_eq_single ⟨(splitMultiIndex β.1 j).2, MultiIndex.self_mem_iicFinset _⟩]
+      by_cases hdeg : MultiIndex.degree β.val = 2 * m
+      · rw [Finset.sum_eq_single ⟨(splitMultiIndex β.val j).2, MultiIndex.self_mem_iicFinset _⟩]
         · simp [hdeg]
         · intro γ _ hne; rw [ite_eq_right_iff.mpr fun h ↦ False.elim (hne (Subtype.ext h.2))]
         · intro hmem; exact False.elim (hmem (Finset.mem_attach _ _))
@@ -1088,8 +1108,8 @@ theorem exists_complexWkp_succ_of_distributional_wholeSpace {N m k : ℕ} (hN : 
       (Finset.sum_le_sum fun γ _ ↦ opNorm_upgradeTermCLM_le hN hk hr1 hr_top hc hC_res_pos
         hC_bes_pos hC_res hC_bes hε₀_pos hμ1 b hb_osc haCoeff β γ)).trans ?_)
     calc _ = ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-            (∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.1 j).2).attach,
-              (if MultiIndex.degree β.1 = 2 * m ∧ γ.1 = (splitMultiIndex β.1 j).2 then
+            (∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.val j).2).attach,
+              (if MultiIndex.degree β.val = 2 * m ∧ γ.val = (splitMultiIndex β.val j).2 then
                 C_bes * C_res * ε₀ else 0)) + M_low * (C_bes * C_res / μ) := by
           dsimp only [M_low]; simp_rw [Finset.sum_add_distrib, ← Finset.sum_mul]; rfl
       _ ≤ ((multiIndicesLe N (2 * m)).card : ℝ) * (C_bes * C_res * ε₀) +
@@ -1111,8 +1131,8 @@ theorem exists_complexWkp_succ_of_distributional_wholeSpace {N m k : ℕ} (hN : 
       _ = 1 / 2 := by norm_num
   obtain ⟨S, hS_right, _⟩ := exists_twoSidedInv_one_add K (by linarith)
   let g₀ : Lp ℂ r (vol N) := ∑ δ ∈ (multiIndicesLe N j).attach,
-    (-1 : ℂ) ^ MultiIndex.degree δ.1 •
-      besselLpCLM hN hr1 hr_top hμpos δ.1 j (mem_multiIndicesLe.1 δ.2) (G δ.1)
+    (-1 : ℂ) ^ MultiIndex.degree δ.val •
+      besselLpCLM hN hr1 hr_top hμpos δ.val j (mem_multiIndicesLe.1 δ.property) (G δ.val)
   let g : Lp ℂ r (vol N) := S g₀
   have hg_eq : g + K g = g₀ := by
     simpa [g] using congrArg (fun T : Lp ℂ r (vol N) →L[ℂ] Lp ℂ r (vol N) ↦ T g₀) hS_right
@@ -1139,8 +1159,10 @@ theorem exists_complexWkp_succ_of_distributional_wholeSpace {N m k : ℕ} (hN : 
           ← Finset.sum_attach (multiIndicesLe N j)]
         refine Finset.sum_congr rfl fun δ _ ↦ ?_
         rw [Lp.toTemperedDistribution_smul, map_smul, smul_apply, smul_eq_mul,
-          bessel_pair_testFunction hN hr1 hr_top hμpos δ.1 j (mem_multiIndicesLe.1 δ.2) (G δ.1) φ,
-          ← mul_assoc, show (-1 : ℂ) ^ MultiIndex.degree δ.1 * (-1 : ℂ) ^ MultiIndex.degree δ.1 = 1
+          bessel_pair_testFunction hN hr1 hr_top hμpos δ.val j (mem_multiIndicesLe.1 δ.property)
+              (G δ.val) φ,
+          ← mul_assoc, show (-1 : ℂ) ^ MultiIndex.degree δ.val *
+              (-1 : ℂ) ^ MultiIndex.degree δ.val = 1
             by rw [← mul_pow]; norm_num, one_mul]
       have hlhs_g : TemperedDistribution.fourierMultiplierCLM ℂ B_j ((g : Lp ℂ r (vol N)) : 𝓢'(_,
         ℂ)) Sφ =
@@ -1154,7 +1176,7 @@ theorem exists_complexWkp_succ_of_distributional_wholeSpace {N m k : ℕ} (hN : 
             ∫ x, (w_vol : _ → ℂ) x * (b β x - if MultiIndex.degree β = 2 * m then c β else 0) *
               coordMultiDeriv β (φ : _ → ℂ) x := by
         have hKg : K g = ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-            ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.1 j).2).attach,
+            ∑ γ ∈ (MultiIndex.iicFinset (splitMultiIndex β.val j).2).attach,
               upgradeTermCLM hN hk hr1 hr_top hc hμpos b haCoeff β γ g := by
                 simp only [K, sum_apply]
         rw [hKg, Lp.toTemperedDistribution_sum, map_sum, sum_apply,

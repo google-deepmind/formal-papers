@@ -8,7 +8,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 
 This module formalizes the global Lipschitz predicate (`Metric.IsLipschitz`) and the optimal
 real-valued Lipschitz seminorm (`Metric.lipschitzSeminorm`) on maps between pseudometric spaces.
-The seminorm of $f : X \to Y$ is defined as the infimum of all nonnegative real Lipschitz constants
+The seminorm of $f: X \to Y$ is defined as the infimum of all nonnegative real Lipschitz constants
 for $f$, so every Lipschitz map attains its optimal Lipschitz constant in `ℝ≥0`, while every
 non-Lipschitz map receives the explicit totalized default value `0`.
 
@@ -57,21 +57,21 @@ provide nontrivial positive and negative witnesses on `ℝ`.
 
 ## Source correspondence
 
-* `\label{sec:lipschitz_seminorm}` — `Metric.IsLipschitz`, `Metric.lipschitzSeminorm`,
+* — `Metric.IsLipschitz`, `Metric.lipschitzSeminorm`,
   `Metric.lipschitzSeminorm_smul`, `Metric.convex_lipschitzSeminorm_le`,
   `Metric.IsLipschitz.exists_extension_lipschitzSeminorm_eq`.
-* `\label{def:lipschitz_seminorm}` — `Metric.IsLipschitz`, `Metric.isLipschitz_def`,
+* — `Metric.IsLipschitz`, `Metric.isLipschitz_def`,
   `Metric.isLipschitz_iff`, `Metric.isLipschitz_iff_exists_real`, `Metric.lipschitzSeminorm`,
   `Metric.lipschitzSeminorm_def`, `Metric.lipschitzSeminorm_nonneg`,
   `Metric.lipschitzSeminorm_eq_zero_of_not_isLipschitz`.
-* `\label{prop:lipschitz_seminorm_calculus}` — `Metric.dist_le_lipschitzSeminorm_mul_dist`,
+* — `Metric.dist_le_lipschitzSeminorm_mul_dist`,
   `Metric.lipschitzSeminorm_le_iff`, `Metric.IsLipschitz.lipschitzWith_lipschitzSeminorm`,
   `Metric.lipschitzSeminorm_const`, `Metric.lipschitzSeminorm_id_le_one`,
   `Metric.lipschitzSeminorm_comp_le`, `Metric.lipschitzSeminorm_eq_zero_iff_const`,
   `Metric.lipschitzSeminorm_neg`, `Metric.lipschitzSeminorm_add_le`,
   `Metric.lipschitzSeminorm_sub_le`, `Metric.lipschitzSeminorm_smul`,
   `Metric.lipschitzSeminorm_convex_comb_le`, `Metric.convex_lipschitzSeminorm_le`.
-* `\label{thm:lipschitz_seminorm_mcshane_and_witnesses}` — `Metric.lipschitzSeminorm_restrict_le`,
+* — `Metric.lipschitzSeminorm_restrict_le`,
   `Metric.lipschitzSeminorm_abs_le`, `Metric.exists_isLipschitz_extension_of_lipschitzOnWith`,
   `Metric.IsLipschitz.exists_extension_lipschitzSeminorm_eq`, `Metric.isLipschitz_mul_left`,
   `Metric.lipschitzSeminorm_mul_left`, `Metric.not_isLipschitz_sq`,
@@ -452,14 +452,14 @@ variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 /-- Restricting a Lipschitz map to any subset `s : Set X` yields a Lipschitz map on `s`. -/
 theorem IsLipschitz.restrict {f : X → Y} (hf : IsLipschitz f) (s : Set X) :
     IsLipschitz (fun x : s ↦ f x) :=
-  let ⟨_, hL⟩ := hf; (hL.comp (LipschitzWith.subtype_val s)).isLipschitz
+  let ⟨_, hL⟩ := hf; (hL.comp (LipschitzWith.subtypeVal s)).isLipschitz
 
 /-- Restriction monotonicity: restricting a Lipschitz map to a subset `s : Set X` does not
 increase its Lipschitz seminorm. -/
 theorem lipschitzSeminorm_restrict_le {f : X → Y} (hf : IsLipschitz f) (s : Set X) :
     lipschitzSeminorm (fun x : s ↦ f x) ≤ lipschitzSeminorm f :=
   lipschitzSeminorm_le_of_forall (lipschitzSeminorm_nonneg f) fun x y ↦
-    dist_le_lipschitzSeminorm_mul_dist hf x.1 y.1
+    dist_le_lipschitzSeminorm_mul_dist hf x.val y.val
 
 /-- Taking absolute values preserves `Metric.IsLipschitz` for real-valued maps. -/
 theorem IsLipschitz.abs {f : X → ℝ} (hf : IsLipschitz f) : IsLipschitz (fun x ↦ |f x|) :=
@@ -522,8 +522,8 @@ theorem IsLipschitz.exists_extension_lipschitzSeminorm_eq {s : Set X} {f : s →
     exact dist_le_lipschitzSeminorm_mul_dist hf ⟨x, hx⟩ ⟨y, hy⟩
   obtain ⟨g, hg, hle, hEq⟩ := exists_isLipschitz_extension_of_lipschitzOnWith hf₀
   have hagree : ∀ x : s, g x = f x := fun x ↦ by
-    have h1 : f₀ x.1 = g x.1 := hEq x.2
-    simpa only [f₀, dite_eq_left, x.2] using h1.symm
+    have h1 : f₀ x.val = g x.val := hEq x.property
+    simpa only [f₀, dite_eq_left, x.property] using h1.symm
   have hge : lipschitzSeminorm f ≤ lipschitzSeminorm g := by
     rw [lipschitzSeminorm_congr (fun x : s ↦ (hagree x).symm)]
     exact lipschitzSeminorm_restrict_le hg s

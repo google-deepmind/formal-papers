@@ -38,6 +38,12 @@ For `1 ≤ p ≤ ∞` (`p : ℝ≥0∞`, `[Fact (1 ≤ p)]`), finite index sets,
   `Matrix.exists_norm_sub_le_lpCondNumber_mul_of_hasEigenvalue`,
   `Matrix.exists_norm_sub_le_lpOpNorm_of_lpCondNumber_eq_one`.
 - `Matrix.lpOpNorm_diag_fin_two_witness`, `Matrix.bauerFike_lp_cond_amplification_twoByTwo`.
+
+## References
+
+* Sergey Dolgov, Dante Kalise, Luca Saluzzi, *Statistical Proper Orthogonal Decomposition for
+  model reduction in feedback control*, arXiv:2311.16332 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -380,7 +386,8 @@ theorem isUnit_add_and_lpOpNorm_inv_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {A E : 
   have hu_clm : IsUnit (toLpCLMAlgEquiv p (1 - -(A⁻¹ * E))) := by
     rw [map_sub, map_one]
     exact _root_.isUnit_one_sub_of_norm_lt_one hnorm
-  have hu_mat : IsUnit (1 - -(A⁻¹ * E)) := (MulEquiv.isUnit_map (toLpCLMAlgEquiv p)).mp hu_clm
+  have hu_mat : IsUnit (1 - -(A⁻¹ * E)) :=
+    (MulEquiv.isUnit_map (toLpCLMAlgEquiv (n := n) (𝕜 := 𝕜) p)).mp hu_clm
   obtain ⟨hunit, hid⟩ := isUnit_add_and_inv_eq_sub_lp hA hu_mat
   refine ⟨hunit, (le_div_iff₀ (sub_pos.mpr hAE)).mpr ?_⟩
   have hsub := lpOpNorm_sub_le p A⁻¹ (A⁻¹ * E * (A + E)⁻¹)
@@ -415,7 +422,7 @@ theorem exists_norm_sub_le_lpCondNumber_mul_of_mulVec_eq_smul (p : ℝ≥0∞) [
     have hu_clm : IsUnit (toLpCLMAlgEquiv p (1 - diagonal w * (V⁻¹ * E * V))) := by
       rw [map_sub, map_one]
       exact _root_.isUnit_one_sub_of_norm_lt_one hlt'
-    exact hnot ((MulEquiv.isUnit_map (toLpCLMAlgEquiv p)).mp hu_clm)
+    exact hnot ((MulEquiv.isUnit_map (toLpCLMAlgEquiv (n := n) (𝕜 := 𝕜) p)).mp hu_clm)
   have hprod : 1 ≤ ‖w‖ * (lpCondNumber p V * lpOpNorm p E) := by
     calc
       1 ≤ lpOpNorm p (diagonal w * (V⁻¹ * E * V)) := h1le

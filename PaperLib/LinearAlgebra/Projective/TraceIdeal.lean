@@ -19,8 +19,8 @@ rings, universal evaluation homomorphisms and the six-way characterization of ge
 ideal theorem, and central trace idempotents and annihilator complements for finitely generated
 projective modules over commutative rings:
 
-1. **Trace ideals and functorial properties (`\label{def:la-proj-trace-ideal}`,
-   `\label{prop:la-proj-trace-ideal-properties}`)**:
+1. **Trace ideals and functorial properties (
+ )**:
    Over any semiring $R$ and left $R$-module $M$, `Module.traceIdeal R M` is defined as
    $\mathrm{tr}_R(M) = \sum_{\varphi \in \mathrm{Hom}_R(M, R)} \mathrm{im}(\varphi) \subseteq R$,
    bridged to `TauCeti.Module.IsGenerator R M` via `Module.one_mem_traceIdeal_iff` and
@@ -31,9 +31,9 @@ projective modules over commutative rings:
    (`Module.traceIdeal_le_of_retract`) and invariance under linear equivalences
    (`Module.traceIdeal_congr`), and commutes with binary products (`Module.traceIdeal_prod`) and
    arbitrary direct sums (`Module.traceIdeal_dfinsupp`, `Module.traceIdeal_directSum`).
-2. **Universal evaluation and generator characterizations (`\label{thm:la-proj-generator-tfae}`)**:
+2. **Universal evaluation and generator characterizations**:
    Over any semiring $R$, `Module.generatorEval R M N` implements the canonical evaluation
-   homomorphism $\mathrm{ev}_{M, N} : M^{(\mathrm{Hom}_R(M, N))} \to_R N$ sending
+   homomorphism $\mathrm{ev}_{M, N}: M^{(\mathrm{Hom}_R(M, N))} \to_R N$ sending
    $(m_g)_g \mapsto \sum_g g(m_g)$, with `Module.range_generatorEval_eq_iSup_range`, the five-way
    semiring equivalence `Module.isGenerator_semiring_tfae`, and vanishing of the annihilator
    (`Module.annihilator_eq_bot_of_isGenerator`). Over any ring $R$, `Module.isGenerator_ring_tfae`
@@ -45,7 +45,7 @@ projective modules over commutative rings:
    `Module.traceIdeal_primeCyclicDirectSum` ($\mathrm{tr}_{\mathbb{Z}}(T) = \{0\}$) and is not a
    generator (`Module.not_isGenerator_primeCyclicDirectSum`).
 3. **Whitehead–Bass projective trace theorem and central trace idempotents
-   (`\label{thm:la-proj-whitehead-trace}`)**:
+**:
    Over any semiring $R$ and projective left $R$-module $P$, `Module.traceIdeal_smul_top` proves
    $\mathrm{tr}_R(P) \cdot P = P$, `Module.traceIdeal_mul_self` proves idempotence
    $\mathrm{tr}_R(P)^2 = \mathrm{tr}_R(P)$, and `Module.traceIdeal_eq_bot_iff` characterizes
@@ -465,14 +465,14 @@ open DirectSum
 a nontrivial, faithful `ℤ`-module whose trace ideal vanishes and which is therefore not a
 generator of `ℤ-Mod`. -/
 abbrev primeCyclicDirectSum : Type :=
-  ⨁ p : {p : ℕ // p.Prime}, ZMod p.1
+  ⨁ p : {p : ℕ // p.Prime}, ZMod p.val
 
 /-- `Module.primeCyclicDirectSum` is nontrivial, witnessed at the prime `2`. -/
 instance instNontrivialPrimeCyclicDirectSum : Nontrivial primeCyclicDirectSum := by
   classical
   let p2 : {p : ℕ // p.Prime} := ⟨2, Nat.prime_two⟩
-  refine ⟨DirectSum.of (fun p : {p : ℕ // p.Prime} ↦ ZMod p.1) p2 1, 0, fun h ↦ ?_⟩
-  have hval : (DirectSum.of (fun p : {p : ℕ // p.Prime} ↦ ZMod p.1) p2 1 :
+  refine ⟨DirectSum.of (fun p : {p : ℕ // p.Prime} ↦ ZMod p.val) p2 1, 0, fun h ↦ ?_⟩
+  have hval : (DirectSum.of (fun p : {p : ℕ // p.Prime} ↦ ZMod p.val) p2 1 :
       primeCyclicDirectSum) p2 = (0 : primeCyclicDirectSum) p2 :=
     congrArg (fun x : primeCyclicDirectSum ↦ x p2) h
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -491,7 +491,7 @@ theorem annihilator_primeCyclicDirectSum :
   obtain ⟨p, hle, hp⟩ := Nat.exists_infinite_primes (z.natAbs + 1)
   let ps : {q : ℕ // q.Prime} := ⟨p, hp⟩
   have hz_ann := Module.mem_annihilator.mp hz
-    (DirectSum.of (fun q : {q : ℕ // q.Prime} ↦ ZMod q.1) ps 1)
+    (DirectSum.of (fun q : {q : ℕ // q.Prime} ↦ ZMod q.val) ps 1)
   have hval := congrArg (fun x : primeCyclicDirectSum ↦ x ps) hz_ann
   simp only [DirectSum.smul_apply, DirectSum.of_eq_same, zsmul_eq_mul, mul_one,
     DirectSum.zero_apply] at hval
@@ -525,7 +525,7 @@ theorem traceIdeal_primeCyclicDirectSum :
   rw [traceIdeal_directSum]
   simp only [iSup_eq_bot]
   intro p
-  exact traceIdeal_zmod_eq_bot p.2.ne_zero
+  exact traceIdeal_zmod_eq_bot p.property.ne_zero
 
 /-- `Module.primeCyclicDirectSum` is not a generator of `ℤ-Mod`, separating faithfulness from the
 generator property. -/
@@ -555,7 +555,7 @@ theorem traceIdeal_smul_top : traceIdeal R P • (⊤ : Submodule R P) = ⊤ := 
   rw [← hp, Finsupp.sum]
   refine Submodule.sum_mem _ fun q _ ↦ ?_
   have hmem : (s p) q ∈ traceIdeal R P :=
-    apply_mem_traceIdeal (Finsupp.lapply q ∘ₗ s) p
+    apply_mem_traceIdeal (FunLike.evalLinearMap R (P →₀ R) q ∘ₗ s) p
   exact Submodule.smul_mem_smul hmem Submodule.mem_top
 
 /-- Whitehead–Bass trace ideal idempotence: for any projective left `R`-module `P` over a semiring
@@ -572,7 +572,7 @@ theorem traceIdeal_mul_self : traceIdeal R P * traceIdeal R P = traceIdeal R P :
   refine Submodule.sum_mem _ fun q _ ↦ ?_
   rw [map_smul, smul_eq_mul]
   exact Ideal.mul_mem_mul
-    (apply_mem_traceIdeal (Finsupp.lapply q ∘ₗ s) p)
+    (apply_mem_traceIdeal (FunLike.evalLinearMap R (P →₀ R) q ∘ₗ s) p)
     (apply_mem_traceIdeal φ q)
 
 /-- The trace ideal of a projective left `R`-module is an idempotent element of `Ideal R`. -/
@@ -795,7 +795,7 @@ instance instFiniteRatProdFstIdeal : Module.Finite (ℚ × ℚ) ratProdFstIdeal 
 /-- `Module.ratProdFstIdeal` is nontrivial. -/
 instance instNontrivialRatProdFstIdeal : Nontrivial ratProdFstIdeal := by
   refine ⟨⟨((1 : ℚ), (0 : ℚ)), Ideal.mem_span_singleton_self _⟩, 0, fun h ↦ ?_⟩
-  have h1 := congrArg (fun x : ratProdFstIdeal ↦ x.1.1) h
+  have h1 := congrArg (fun x : ratProdFstIdeal ↦ x.val.1) h
   norm_num at h1
 
 /-- The trace ideal of `Module.ratProdFstIdeal` over `ℚ × ℚ` equals `Module.ratProdFstIdeal`. -/

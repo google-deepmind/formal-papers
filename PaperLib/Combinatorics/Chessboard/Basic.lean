@@ -44,6 +44,11 @@ and canonical bundled graph isomorphisms (`≃g`) realizing symmetries and domai
   `Combinatorics.Chessboard.isRectangularBoard_squareBoard_two`,
   `Combinatorics.Chessboard.not_isRectangularBoard_diagPair`, and concrete adjacency/non-adjacency
   witnesses on `squareBoard 3` for `queenGraph`, `rookGraph`, `bishopGraph`, and `kingGraph`.
+
+## References
+
+* Fernando Martin-Maroto, Gonzalo G. de Polavieja, *Algebraic Machine Learning*,
+  arXiv:1803.05252 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -382,25 +387,25 @@ lemma kingAdj_comm {u v : ℤ × ℤ} : kingAdj u v ↔ kingAdj v u := rKingAdj_
 
 /-- The Rook simple graph on a subset $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def rookGraph (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := rookAdj u.1 v.1
+  Adj u v := rookAdj u.val v.val
   symm := ⟨fun _ _ h ↦ rookAdj_symm h⟩
   loopless := ⟨fun _ h ↦ rookAdj_irrefl _ h⟩
 
 /-- The Bishop simple graph on a subset $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def bishopGraph (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := bishopAdj u.1 v.1
+  Adj u v := bishopAdj u.val v.val
   symm := ⟨fun _ _ h ↦ bishopAdj_symm h⟩
   loopless := ⟨fun _ h ↦ bishopAdj_irrefl _ h⟩
 
 /-- The Queen simple graph on a subset $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def queenGraph (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := queenAdj u.1 v.1
+  Adj u v := queenAdj u.val v.val
   symm := ⟨fun _ _ h ↦ queenAdj_symm h⟩
   loopless := ⟨fun _ h ↦ queenAdj_irrefl _ h⟩
 
 /-- The $r$-King simple graph on a subset $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def rKingGraph (r : ℕ) (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := rKingAdj r u.1 v.1
+  Adj u v := rKingAdj r u.val v.val
   symm := ⟨fun _ _ h ↦ rKingAdj_symm h⟩
   loopless := ⟨fun _ h ↦ rKingAdj_irrefl r _ h⟩
 
@@ -409,36 +414,36 @@ def rKingGraph (r : ℕ) (B : Set (ℤ × ℤ)) : SimpleGraph B where
 def kingGraph (B : Set (ℤ × ℤ)) : SimpleGraph B := rKingGraph 1 B
 
 @[simp, grind =] lemma rookGraph_adj {B : Set (ℤ × ℤ)} {u v : B} :
-    (rookGraph B).Adj u v ↔ rookAdj u.1 v.1 := Iff.rfl
+    (rookGraph B).Adj u v ↔ rookAdj u.val v.val := Iff.rfl
 
 @[simp, grind =] lemma bishopGraph_adj {B : Set (ℤ × ℤ)} {u v : B} :
-    (bishopGraph B).Adj u v ↔ bishopAdj u.1 v.1 := Iff.rfl
+    (bishopGraph B).Adj u v ↔ bishopAdj u.val v.val := Iff.rfl
 
 @[simp, grind =] lemma queenGraph_adj {B : Set (ℤ × ℤ)} {u v : B} :
-    (queenGraph B).Adj u v ↔ queenAdj u.1 v.1 := Iff.rfl
+    (queenGraph B).Adj u v ↔ queenAdj u.val v.val := Iff.rfl
 
 @[simp, grind =] lemma rKingGraph_adj {r : ℕ} {B : Set (ℤ × ℤ)} {u v : B} :
-    (rKingGraph r B).Adj u v ↔ rKingAdj r u.1 v.1 := Iff.rfl
+    (rKingGraph r B).Adj u v ↔ rKingAdj r u.val v.val := Iff.rfl
 
 @[simp, grind =] lemma kingGraph_adj {B : Set (ℤ × ℤ)} {u v : B} :
-    (kingGraph B).Adj u v ↔ kingAdj u.1 v.1 := Iff.rfl
+    (kingGraph B).Adj u v ↔ kingAdj u.val v.val := Iff.rfl
 
 /-- Decidability of adjacency in `Combinatorics.Chessboard.rookGraph`. -/
 instance instDecidableRelRookGraphAdj (B : Set (ℤ × ℤ)) : DecidableRel (rookGraph B).Adj :=
-  fun u v ↦ instDecidableRelRookAdj u.1 v.1
+  fun u v ↦ instDecidableRelRookAdj u.val v.val
 
 /-- Decidability of adjacency in `Combinatorics.Chessboard.bishopGraph`. -/
 instance instDecidableRelBishopGraphAdj (B : Set (ℤ × ℤ)) : DecidableRel (bishopGraph B).Adj :=
-  fun u v ↦ instDecidableRelBishopAdj u.1 v.1
+  fun u v ↦ instDecidableRelBishopAdj u.val v.val
 
 /-- Decidability of adjacency in `Combinatorics.Chessboard.queenGraph`. -/
 instance instDecidableRelQueenGraphAdj (B : Set (ℤ × ℤ)) : DecidableRel (queenGraph B).Adj :=
-  fun u v ↦ instDecidableRelQueenAdj u.1 v.1
+  fun u v ↦ instDecidableRelQueenAdj u.val v.val
 
 /-- Decidability of adjacency in `Combinatorics.Chessboard.rKingGraph`. -/
 instance instDecidableRelRKingGraphAdj (r : ℕ) (B : Set (ℤ × ℤ)) :
     DecidableRel (rKingGraph r B).Adj :=
-  fun u v ↦ instDecidableRelRKingAdj r u.1 v.1
+  fun u v ↦ instDecidableRelRKingAdj r u.val v.val
 
 /-- Decidability of adjacency in `Combinatorics.Chessboard.kingGraph`. -/
 instance instDecidableRelKingGraphAdj (B : Set (ℤ × ℤ)) : DecidableRel (kingGraph B).Adj :=
@@ -535,16 +540,16 @@ open SimpleGraph
 `((a - 1).toNat, (b - 1).toNat)`. -/
 def rectBoardEquivFin (p q : ℕ) : rectBoard p q ≃ Fin p × Fin q where
   toFun u :=
-    ( ⟨(u.1.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩,
-      ⟨(u.1.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩ )
+    ( ⟨(u.val.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩,
+      ⟨(u.val.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩ )
   invFun w := ⟨((w.1 : ℤ) + 1, (w.2 : ℤ) + 1), by rw [mem_rectBoard_iff]; omega⟩
-  left_inv u := by have := mem_rectBoard_iff.mp u.2; ext <;> dsimp <;> omega
+  left_inv u := by have := mem_rectBoard_iff.mp u.property; ext <;> dsimp <;> omega
   right_inv w := by ext <;> dsimp <;> omega
 
 @[simp] lemma rectBoardEquivFin_apply {p q : ℕ} (u : rectBoard p q) :
     rectBoardEquivFin p q u =
-      ( ⟨(u.1.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩,
-        ⟨(u.1.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩ ) := rfl
+      ( ⟨(u.val.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩,
+        ⟨(u.val.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩ ) := rfl
 
 @[simp] lemma rectBoardEquivFin_symm_apply {p q : ℕ} (w : Fin p × Fin q) :
     ((rectBoardEquivFin p q).symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := rfl
@@ -557,22 +562,22 @@ def rookGraphRectIso (p q : ℕ) :
   toEquiv := rectBoardEquivFin p q
   map_rel_iff' {u v} := by
     rw [boxProd_adj, top_adj, top_adj, rookGraph_adj, rookAdj_def]
-    have hu := mem_rectBoard_iff.mp u.2; have hv := mem_rectBoard_iff.mp v.2
-    have h1 : (rectBoardEquivFin p q u).1 = (rectBoardEquivFin p q v).1 ↔ u.1.1 = v.1.1 := by
+    have hu := mem_rectBoard_iff.mp u.property; have hv := mem_rectBoard_iff.mp v.property
+    have h1 : (rectBoardEquivFin p q u).1 = (rectBoardEquivFin p q v).1 ↔ u.val.1 = v.val.1 := by
       simp only [rectBoardEquivFin, Equiv.coe_fn_mk, Fin.ext_iff]; omega
-    have h2 : (rectBoardEquivFin p q u).2 = (rectBoardEquivFin p q v).2 ↔ u.1.2 = v.1.2 := by
+    have h2 : (rectBoardEquivFin p q u).2 = (rectBoardEquivFin p q v).2 ↔ u.val.2 = v.val.2 := by
       simp only [rectBoardEquivFin, Equiv.coe_fn_mk, Fin.ext_iff]; omega
     change ((rectBoardEquivFin p q u).1 ≠ (rectBoardEquivFin p q v).1 ∧
           (rectBoardEquivFin p q u).2 = (rectBoardEquivFin p q v).2 ∨
         (rectBoardEquivFin p q u).2 ≠ (rectBoardEquivFin p q v).2 ∧
           (rectBoardEquivFin p q u).1 = (rectBoardEquivFin p q v).1) ↔
-      u.1 ≠ v.1 ∧ (u.1.1 = v.1.1 ∨ u.1.2 = v.1.2)
+      u.val ≠ v.val ∧ (u.val.1 = v.val.1 ∨ u.val.2 = v.val.2)
     simp only [ne_eq, h1, h2, Prod.ext_iff]; tauto
 
 @[simp, grind =] lemma rookGraphRectIso_apply {p q : ℕ} (u : rectBoard p q) :
     rookGraphRectIso p q u =
-      ( ⟨(u.1.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩,
-        ⟨(u.1.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩ ) := rfl
+      ( ⟨(u.val.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩,
+        ⟨(u.val.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩ ) := rfl
 
 @[simp, grind =] lemma rookGraphRectIso_symm_apply {p q : ℕ} (w : Fin p × Fin q) :
     ((rookGraphRectIso p q).symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := rfl
@@ -585,8 +590,8 @@ def rookGraphSquareIso (n : ℕ) :
 
 @[simp, grind =] lemma rookGraphSquareIso_apply {n : ℕ} (u : squareBoard n) :
     rookGraphSquareIso n u =
-      ( ⟨(u.1.1 - 1).toNat, by have := mem_squareBoard_iff.mp u.2; omega⟩,
-        ⟨(u.1.2 - 1).toNat, by have := mem_squareBoard_iff.mp u.2; omega⟩ ) := rfl
+      ( ⟨(u.val.1 - 1).toNat, by have := mem_squareBoard_iff.mp u.property; omega⟩,
+        ⟨(u.val.2 - 1).toNat, by have := mem_squareBoard_iff.mp u.property; omega⟩ ) := rfl
 
 @[simp, grind =] lemma rookGraphSquareIso_symm_apply {n : ℕ} (w : Fin n × Fin n) :
     ((rookGraphSquareIso n).symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := rfl
@@ -597,13 +602,13 @@ def queenGraphRectFinIso (p q : ℕ) :
   toEquiv := rectBoardEquivFin p q
   map_rel_iff' {u v} := by
     rw [queenGraphRectFin_adj, queenGraph_adj, queenAdj_def, queenAdj_def]
-    have hu := mem_rectBoard_iff.mp u.2; have hv := mem_rectBoard_iff.mp v.2
+    have hu := mem_rectBoard_iff.mp u.property; have hv := mem_rectBoard_iff.mp v.property
     simp only [rectBoardEquivFin_apply, ne_eq, Prod.ext_iff]; omega
 
 @[simp, grind =] lemma queenGraphRectFinIso_apply {p q : ℕ} (u : rectBoard p q) :
     queenGraphRectFinIso p q u =
-      ( ⟨(u.1.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩,
-        ⟨(u.1.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.2; omega⟩ ) := rfl
+      ( ⟨(u.val.1 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩,
+        ⟨(u.val.2 - 1).toNat, by have := mem_rectBoard_iff.mp u.property; omega⟩ ) := rfl
 
 @[simp, grind =] lemma queenGraphRectFinIso_symm_apply {p q : ℕ} (w : Fin p × Fin q) :
     ((queenGraphRectFinIso p q).symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := rfl
@@ -614,8 +619,8 @@ def queenGraphFinIso (n : ℕ) : queenGraph (squareBoard n) ≃g queenGraphFin n
 
 @[simp, grind =] lemma queenGraphFinIso_apply {n : ℕ} (u : squareBoard n) :
     queenGraphFinIso n u =
-      ( ⟨(u.1.1 - 1).toNat, by have := mem_squareBoard_iff.mp u.2; omega⟩,
-        ⟨(u.1.2 - 1).toNat, by have := mem_squareBoard_iff.mp u.2; omega⟩ ) := rfl
+      ( ⟨(u.val.1 - 1).toNat, by have := mem_squareBoard_iff.mp u.property; omega⟩,
+        ⟨(u.val.2 - 1).toNat, by have := mem_squareBoard_iff.mp u.property; omega⟩ ) := rfl
 
 @[simp, grind =] lemma queenGraphFinIso_symm_apply {n : ℕ} (w : Fin n × Fin n) :
     ((queenGraphFinIso n).symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := rfl
@@ -623,17 +628,19 @@ def queenGraphFinIso (n : ℕ) : queenGraph (squareBoard n) ≃g queenGraphFin n
 /-- Canonical graph isomorphism `queenGraph quarterPlaneBoard ≃g queenGraphNat`. -/
 def queenGraphNatIso : queenGraph quarterPlaneBoard ≃g queenGraphNat where
   toEquiv :=
-    { toFun := fun u ↦ ((u.1.1 - 1).toNat, (u.1.2 - 1).toNat)
+    { toFun := fun u ↦ ((u.val.1 - 1).toNat, (u.val.2 - 1).toNat)
       invFun := fun w ↦ ⟨((w.1 : ℤ) + 1, (w.2 : ℤ) + 1), by rw [mem_quarterPlaneBoard_iff]; omega⟩
-      left_inv := fun u ↦ by have := mem_quarterPlaneBoard_iff.mp u.2; ext <;> dsimp <;> omega
+      left_inv := fun u ↦ by have :=
+        mem_quarterPlaneBoard_iff.mp u.property; ext <;> dsimp <;> omega
       right_inv := fun w ↦ by ext <;> dsimp <;> omega }
   map_rel_iff' {u v} := by
     rw [queenGraphNat_adj, queenGraph_adj, queenAdj_def, queenAdj_def]
-    have hu := mem_quarterPlaneBoard_iff.mp u.2; have hv := mem_quarterPlaneBoard_iff.mp v.2
+    have hu := mem_quarterPlaneBoard_iff.mp u.property; have hv :=
+      mem_quarterPlaneBoard_iff.mp v.property
     simp only [Equiv.coe_fn_mk, ne_eq, Prod.ext_iff]; omega
 
 @[simp, grind =] lemma queenGraphNatIso_apply (u : quarterPlaneBoard) :
-    queenGraphNatIso u = ((u.1.1 - 1).toNat, (u.1.2 - 1).toNat) := rfl
+    queenGraphNatIso u = ((u.val.1 - 1).toNat, (u.val.2 - 1).toNat) := rfl
 
 @[simp, grind =] lemma queenGraphNatIso_symm_apply (w : ℕ × ℕ) :
     (queenGraphNatIso.symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := rfl
@@ -654,10 +661,10 @@ def queenGraphIntIso : queenGraph wholePlaneBoard ≃g queenGraphInt where
 def queenGraphTranslateIso (B : Set (ℤ × ℤ)) (u v : ℤ) :
     queenGraph B ≃g queenGraph ((u, v) +ᵥ B) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨(u, v) +ᵥ w.1, Set.vadd_mem_vadd_set w.2⟩
+    { toFun := fun w ↦ ⟨(u, v) +ᵥ w.val, Set.vadd_mem_vadd_set w.property⟩
       invFun := fun z ↦
-        ⟨(z.1.1 - u, z.1.2 - v), by
-          obtain ⟨w, hw, hzw⟩ := Set.mem_vadd_set.mp z.2
+        ⟨(z.val.1 - u, z.val.2 - v), by
+          obtain ⟨w, hw, hzw⟩ := Set.mem_vadd_set.mp z.property
           have h1 := congr_arg Prod.fst hzw; have h2 := congr_arg Prod.snd hzw
           dsimp [vadd_eq_add] at h1 h2
           convert hw using 1; ext <;> omega⟩
@@ -668,65 +675,67 @@ def queenGraphTranslateIso (B : Set (ℤ × ℤ)) (u v : ℤ) :
     simp only [Equiv.coe_fn_mk, vadd_eq_add, Prod.fst_add, Prod.snd_add, ne_eq, Prod.ext_iff]; omega
 
 @[simp, grind =] lemma queenGraphTranslateIso_apply (B : Set (ℤ × ℤ)) (u v : ℤ) (w : B) :
-    (queenGraphTranslateIso B u v w : ℤ × ℤ) = (u + w.1.1, v + w.1.2) := rfl
+    (queenGraphTranslateIso B u v w : ℤ × ℤ) = (u + w.val.1, v + w.val.2) := rfl
 
 @[simp, grind =] lemma queenGraphTranslateIso_symm_apply (B : Set (ℤ × ℤ)) (u v : ℤ)
     (z : ↑((u, v) +ᵥ B)) :
-    ((queenGraphTranslateIso B u v).symm z : ℤ × ℤ) = (z.1.1 - u, z.1.2 - v) := rfl
+    ((queenGraphTranslateIso B u v).symm z : ℤ × ℤ) = (z.val.1 - u, z.val.2 - v) := rfl
 
 /-- Coordinate transposition `Prod.swap` induces a canonical graph isomorphism
 `queenGraph B ≃g queenGraph (Prod.swap '' B)`. -/
 def queenGraphSwapIso (B : Set (ℤ × ℤ)) :
     queenGraph B ≃g queenGraph (Prod.swap '' B) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨Prod.swap w.1, Set.mem_image_of_mem Prod.swap w.2⟩
-      invFun := fun z ↦ ⟨Prod.swap z.1, by obtain ⟨w, hw, hzw⟩ := z.2; rwa [← hzw, Prod.swap_swap]⟩
-      left_inv := fun w ↦ Subtype.ext (Prod.swap_swap w.1)
-      right_inv := fun z ↦ Subtype.ext (Prod.swap_swap z.1) }
+    { toFun := fun w ↦ ⟨Prod.swap w.val, Set.mem_image_of_mem Prod.swap w.property⟩
+      invFun := fun z ↦ ⟨Prod.swap z.val, by
+        obtain ⟨w, hw, hzw⟩ := z.property
+        rwa [← hzw, Prod.swap_swap]⟩
+      left_inv := fun w ↦ Subtype.ext (Prod.swap_swap w.val)
+      right_inv := fun z ↦ Subtype.ext (Prod.swap_swap z.val) }
   map_rel_iff' {w₁ w₂} := by
     rw [queenGraph_adj, queenGraph_adj, queenAdj_def, queenAdj_def]
     simp only [Equiv.coe_fn_mk, Prod.fst_swap, Prod.snd_swap, ne_eq, Prod.ext_iff]; omega
 
 @[simp, grind =] lemma queenGraphSwapIso_apply (B : Set (ℤ × ℤ)) (w : B) :
-    (queenGraphSwapIso B w : ℤ × ℤ) = Prod.swap w.1 := rfl
+    (queenGraphSwapIso B w : ℤ × ℤ) = Prod.swap w.val := rfl
 
 @[simp, grind =] lemma queenGraphSwapIso_symm_apply (B : Set (ℤ × ℤ)) (z : ↑(Prod.swap '' B)) :
-    ((queenGraphSwapIso B).symm z : ℤ × ℤ) = Prod.swap z.1 := rfl
+    ((queenGraphSwapIso B).symm z : ℤ × ℤ) = Prod.swap z.val := rfl
 
 /-- Central inversion `-` induces a canonical graph isomorphism
 `queenGraph B ≃g queenGraph (-B)`. -/
 def queenGraphNegIso (B : Set (ℤ × ℤ)) : queenGraph B ≃g queenGraph (-B) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨-w.1, Set.neg_mem_neg.mpr w.2⟩
-      invFun := fun z ↦ ⟨-z.1, Set.mem_neg.mp z.2⟩
-      left_inv := fun w ↦ Subtype.ext (neg_neg w.1)
-      right_inv := fun z ↦ Subtype.ext (neg_neg z.1) }
+    { toFun := fun w ↦ ⟨-w.val, Set.neg_mem_neg.mpr w.property⟩
+      invFun := fun z ↦ ⟨-z.val, Set.mem_neg.mp z.property⟩
+      left_inv := fun w ↦ Subtype.ext (neg_neg w.val)
+      right_inv := fun z ↦ Subtype.ext (neg_neg z.val) }
   map_rel_iff' {w₁ w₂} := by
     rw [queenGraph_adj, queenGraph_adj, queenAdj_def, queenAdj_def]
     simp only [Equiv.coe_fn_mk, Prod.fst_neg, Prod.snd_neg, ne_eq, Prod.ext_iff]; omega
 
 @[simp, grind =] lemma queenGraphNegIso_apply (B : Set (ℤ × ℤ)) (w : B) :
-    (queenGraphNegIso B w : ℤ × ℤ) = -w.1 := rfl
+    (queenGraphNegIso B w : ℤ × ℤ) = -w.val := rfl
 
 @[simp, grind =] lemma queenGraphNegIso_symm_apply (B : Set (ℤ × ℤ)) (z : ↑(-B)) :
-    ((queenGraphNegIso B).symm z : ℤ × ℤ) = -z.1 := rfl
+    ((queenGraphNegIso B).symm z : ℤ × ℤ) = -z.val := rfl
 
 /-- Central inversion is a canonical automorphism of `queenGraph wholePlaneBoard`. -/
 def queenGraphWholePlaneNegIso : queenGraph wholePlaneBoard ≃g queenGraph wholePlaneBoard where
   toEquiv :=
-    { toFun := fun w ↦ ⟨-w.1, Set.mem_univ _⟩
-      invFun := fun z ↦ ⟨-z.1, Set.mem_univ _⟩
-      left_inv := fun w ↦ Subtype.ext (neg_neg w.1)
-      right_inv := fun z ↦ Subtype.ext (neg_neg z.1) }
+    { toFun := fun w ↦ ⟨-w.val, Set.mem_univ _⟩
+      invFun := fun z ↦ ⟨-z.val, Set.mem_univ _⟩
+      left_inv := fun w ↦ Subtype.ext (neg_neg w.val)
+      right_inv := fun z ↦ Subtype.ext (neg_neg z.val) }
   map_rel_iff' {w₁ w₂} := by
     rw [queenGraph_adj, queenGraph_adj, queenAdj_def, queenAdj_def]
     simp only [Equiv.coe_fn_mk, Prod.fst_neg, Prod.snd_neg, ne_eq, Prod.ext_iff]; omega
 
 @[simp, grind =] lemma queenGraphWholePlaneNegIso_apply (w : wholePlaneBoard) :
-    (queenGraphWholePlaneNegIso w : ℤ × ℤ) = -w.1 := rfl
+    (queenGraphWholePlaneNegIso w : ℤ × ℤ) = -w.val := rfl
 
 @[simp, grind =] lemma queenGraphWholePlaneNegIso_symm_apply (z : wholePlaneBoard) :
-    (queenGraphWholePlaneNegIso.symm z : ℤ × ℤ) = -z.1 := rfl
+    (queenGraphWholePlaneNegIso.symm z : ℤ × ℤ) = -z.val := rfl
 
 end GraphIsomorphisms
 

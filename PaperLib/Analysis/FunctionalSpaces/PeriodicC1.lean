@@ -46,6 +46,11 @@ minimum bound with a derivative-slope domination inequality.
   `FunctionalSpaces.const_one_mem_posPeriodicCone`,
   `FunctionalSpaces.neg_const_one_notMem_posPeriodicCone`: positive periodic cone, properness, and
   witnesses.
+
+## References
+
+* Xiaoxiao Cui, Yonghui Xia, *Second-order differential equation with indefinite and repulsive
+  singularities*, arXiv:2204.03908 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -766,11 +771,11 @@ private lemma periodicC1_has_subseq_of_bounds_of_equicontinuousDeriv (hT : 0 < T
         exact ((u n).derivFun.norm_coe_le_norm t).trans (hu1 n)
   let F : ℕ → C(Icc (0 : ℝ) T, E × E) := fun n ↦
     ⟨fun t ↦ (u n t, (u n).derivFun t),
-      ((u n).continuous.prodMk (u n).continuous_derivFun).comp continuous_subtype_val⟩
+      ((u n).continuous.prodMk (u n).continuous_derivFun).comp continuous_subtypeVal⟩
   have h0 : Equicontinuous fun n (s : Icc (0 : ℝ) T) ↦ u n s :=
     (LipschitzWith.uniformEquicontinuous (fun n (s : Icc (0 : ℝ) T) ↦ u n s) M₁' fun n ↦ by
       rw [← mul_one M₁']
-      exact (hLip n).comp (LipschitzWith.subtype_val (Icc (0 : ℝ) T))) |>.equicontinuous
+      exact (hLip n).comp (LipschitzWith.subtypeVal (Icc (0 : ℝ) T))) |>.equicontinuous
   have hFeq : Equicontinuous fun n ↦ ⇑(F n) := fun t ↦ by
     rw [Metric.equicontinuousAt_iff]
     intro ε hε
@@ -825,7 +830,7 @@ private lemma periodicC1_has_subseq_of_bounds_of_equicontinuousDeriv (hT : 0 < T
 equicontinuous family has compact closure in `PeriodicC1 T E`. -/
 theorem isCompact_closure_of_isBounded_of_equicontinuousDeriv (hT : 0 < T)
     {S : Set (PeriodicC1 T E)} (hbdd : Bornology.IsBounded S)
-    (hequi : Equicontinuous fun u : S ↦ (u.1.derivFun : ℝ → E)) :
+    (hequi : Equicontinuous fun u : S ↦ (u.val.derivFun : ℝ → E)) :
     IsCompact (closure S) := by
   rcases S.eq_empty_or_nonempty with rfl | ⟨u₀, hu₀⟩
   · simp
@@ -833,18 +838,20 @@ theorem isCompact_closure_of_isBounded_of_equicontinuousDeriv (hT : 0 < T)
   have hM0 : 0 ≤ M := (norm_nonneg u₀).trans (by simpa [mem_closedBall_zero_iff] using hM hu₀)
   have hseq : IsSeqCompact (closure S) := by
     intro v hv
-    have hex : ∀ n : ℕ, ∃ w : S, dist w.1 (v n) < 1 / ((n : ℝ) + 1) := fun n ↦ by
+    have hex : ∀ n : ℕ, ∃ w : S, dist w.val (v n) < 1 / ((n : ℝ) + 1) := fun n ↦ by
       obtain ⟨w, hwS, hwv⟩ := Metric.mem_closure_iff.mp (hv n) (1 / ((n : ℝ) + 1)) (by positivity)
       exact ⟨⟨w, hwS⟩, by simpa [dist_comm] using hwv⟩
     choose w hwdist using hex
     obtain ⟨φ, hφ, l, hl⟩ := periodicC1_has_subseq_of_bounds_of_equicontinuousDeriv hT M M hM0
-      (fun n ↦ (w n).1.norm_toFun_le.trans (by simpa [mem_closedBall_zero_iff] using hM (w n).2))
-      (fun n ↦ (w n).1.norm_derivFun_le.trans
-        (by simpa [mem_closedBall_zero_iff] using hM (w n).2))
+      (fun n ↦ (w n).val.norm_toFun_le.trans
+        (by simpa [mem_closedBall_zero_iff] using hM (w n).property))
+      (fun n ↦ (w n).val.norm_derivFun_le.trans
+        (by simpa [mem_closedBall_zero_iff] using hM (w n).property))
       (hequi.comp fun n ↦ w n)
     have hlmem : l ∈ closure S :=
-      isClosed_closure.mem_of_tendsto hl (Eventually.of_forall fun n ↦ subset_closure (w (φ n)).2)
-    have hdist0 : Tendsto (fun n ↦ dist (w (φ n)).1 (v (φ n))) atTop (𝓝 0) := by
+      isClosed_closure.mem_of_tendsto hl
+        (Eventually.of_forall fun n ↦ subset_closure (w (φ n)).property)
+    have hdist0 : Tendsto (fun n ↦ dist (w (φ n)).val (v (φ n))) atTop (𝓝 0) := by
       refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hwdist (φ n)).le) ?_
       have htend : Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
         tendsto_one_div_add_atTop_nhds_zero_nat
@@ -852,7 +859,7 @@ theorem isCompact_closure_of_isBounded_of_equicontinuousDeriv (hT : 0 < T)
     have hvlim : Tendsto (v ∘ φ) atTop (𝓝 l) := by
       rw [tendsto_iff_dist_tendsto_zero] at hl ⊢
       refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) (by simpa using hdist0.add hl)
-      simpa [Function.comp_def] using dist_triangle_left (v (φ n)) l (w (φ n)).1
+      simpa [Function.comp_def] using dist_triangle_left (v (φ n)) l (w (φ n)).val
     exact ⟨l, hlmem, φ, hφ, hvlim⟩
   exact hseq.isCompact
 
@@ -862,8 +869,8 @@ theorem isCompact_closure_of_isBounded_of_lipschitzDeriv (hT : 0 < T) {S : Set (
     (hL : ∀ u ∈ S, LipschitzWith L (u.derivFun : ℝ → E)) :
     IsCompact (closure S) :=
   isCompact_closure_of_isBounded_of_equicontinuousDeriv hT hbdd
-    ((LipschitzWith.uniformEquicontinuous (fun u : S ↦ (u.1.derivFun : ℝ → E)) L
-      fun u ↦ hL u.1 u.2).equicontinuous)
+    ((LipschitzWith.uniformEquicontinuous (fun u : S ↦ (u.val.derivFun : ℝ → E)) L
+      fun u ↦ hL u.val u.property).equicontinuous)
 
 end ArzelaAscoli
 

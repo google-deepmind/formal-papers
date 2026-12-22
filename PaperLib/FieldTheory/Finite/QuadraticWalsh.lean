@@ -42,6 +42,12 @@ even-degree finite-field extensions:
   `FiniteField.quadLinearizedLinearMap_apply`,
   `FiniteField.normSq_walshTransform_quadTrace_general`,
   `FiniteField.normSq_walshTransform_quadTrace`
+
+## References
+
+* Kirpa Garg, Sartaj Ul Hasan, Pantelimon Stanica, *The differential properties of certain
+  permutation polynomials over finite fields*, arXiv:2310.20205 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -514,15 +520,15 @@ private noncomputable def quadTraceKerAddHom {K : Type*} [Field K] [Finite K] (p
     [Fact p.Prime] [CharP K p] [Algebra (ZMod p) K] {m : ℕ} (hcard : Nat.card K = p ^ (2 * m))
     (a : ℕ → K) (v : K) :
     LinearMap.ker (quadLinearizedLinearMap p m a) →+ ZMod p where
-  toFun z := quadTraceForm (p := p) m a z.1 + Algebra.trace (ZMod p) K (-v * z.1)
+  toFun z := quadTraceForm (p := p) m a z.val + Algebra.trace (ZMod p) K (-v * z.val)
   map_zero' := by
     simp [quadTraceForm_def, zero_pow (Nat.succ_ne_zero _)]
   map_add' z₁ z₂ := by
-    have hpol := trace_polar_quadTraceForm p hcard a z₁.1 z₂.1
-    have hLz₂ : quadLinearized p m a z₂.1 = 0 := LinearMap.mem_ker.mp z₂.2
+    have hpol := trace_polar_quadTraceForm p hcard a z₁.val z₂.val
+    have hLz₂ : quadLinearized p m a z₂.val = 0 := LinearMap.mem_ker.mp z₂.property
     rw [hLz₂, mul_zero, map_zero] at hpol
-    have hadd_f : quadTraceForm (p := p) m a (z₁.1 + z₂.1) =
-        quadTraceForm (p := p) m a z₁.1 + quadTraceForm (p := p) m a z₂.1 := by
+    have hadd_f : quadTraceForm (p := p) m a (z₁.val + z₂.val) =
+        quadTraceForm (p := p) m a z₁.val + quadTraceForm (p := p) m a z₂.val := by
       linear_combination hpol
     rw [Submodule.coe_add, hadd_f, mul_add, map_add]
     ring

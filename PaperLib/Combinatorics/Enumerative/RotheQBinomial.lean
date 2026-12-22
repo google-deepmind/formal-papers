@@ -47,6 +47,11 @@ resulting weighted partition moment identities.
   `QAnalogue.sum_mul_strictExactLenCount`, `QAnalogue.sum_sq_mul_strictExactLenCount`,
   `QAnalogue.sum_mul_boundedLenCount`, `QAnalogue.sum_sq_mul_boundedLenCount`: exact first and
   second $q$-derivatives at $q = 1$ and weighted partition moments.
+
+## References
+
+* Andrew V. Sills, *On integer partitions and the Wilcoxon rank-sum statistic*, arXiv:2409.05741
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -199,8 +204,8 @@ private lemma sum_Icc_one (N : ℕ) : ∑ i ∈ Finset.Icc 1 N, i = N * (N + 1) 
 
 /-- Every `i : Fin ℓ` indexes a valid part of a length-`ℓ` partition via `getD`. -/
 theorem sort_getD_mem {w ℓ : ℕ} {p : Nat.Partition w} (hcard : p.parts.card = ℓ) (i : Fin ℓ) :
-    (p.parts.sort (· ≥ ·)).getD i.1 0 ∈ p.parts := by
-  have hi : i.1 < (p.parts.sort (· ≥ ·)).length := by simp [hcard]
+    (p.parts.sort (· ≥ ·)).getD i.val 0 ∈ p.parts := by
+  have hi : i.val < (p.parts.sort (· ≥ ·)).length := by simp [hcard]
   rw [← Multiset.mem_sort (· ≥ ·), List.getD_eq_getElem _ _ hi]
   exact List.getElem_mem hi
 
@@ -208,26 +213,26 @@ theorem sort_getD_mem {w ℓ : ℕ} {p : Nat.Partition w} (hcard : p.parts.card 
 `Fin ℓ` is strictly antitone. -/
 theorem strictAnti_sort_getD {w ℓ : ℕ} {p : Nat.Partition w}
     (hnodup : p.parts.Nodup) (hcard : p.parts.card = ℓ) :
-    StrictAnti (fun i : Fin ℓ ↦ (p.parts.sort (· ≥ ·)).getD i.1 0) := by
+    StrictAnti (fun i : Fin ℓ ↦ (p.parts.sort (· ≥ ·)).getD i.val 0) := by
   intro a b hab
   let L := p.parts.sort (· ≥ ·)
   have hlen : L.length = ℓ := by simp [L, hcard]
-  have ha : a.1 < L.length := hlen ▸ a.2
-  have hb : b.1 < L.length := hlen ▸ b.2
-  have hge : L[b.1] ≤ L[a.1] :=
-    List.pairwise_iff_getElem.mp (Multiset.pairwise_sort p.parts (· ≥ ·)) a.1 b.1 ha hb hab
+  have ha : a.val < L.length := hlen ▸ a.isLt
+  have hb : b.val < L.length := hlen ▸ b.isLt
+  have hge : L[b.val] ≤ L[a.val] :=
+    List.pairwise_iff_getElem.mp (Multiset.pairwise_sort p.parts (· ≥ ·)) a.val b.val ha hb hab
   have hnodupL : L.Nodup := Multiset.coe_nodup.mp (by rw [Multiset.sort_eq]; exact hnodup)
-  have hne : L[a.1] ≠ L[b.1] := fun heq ↦ hab.ne (Fin.ext (hnodupL.getElem_inj_iff.mp heq))
-  change L.getD b.1 0 < L.getD a.1 0
+  have hne : L[a.val] ≠ L[b.val] := fun heq ↦ hab.ne (Fin.ext (hnodupL.getElem_inj_iff.mp heq))
+  change L.getD b.val 0 < L.getD a.val 0
   rw [List.getD_eq_getElem _ _ ha, List.getD_eq_getElem _ _ hb]; omega
 
 /-- Summing the first `ℓ` decreasingly sorted parts of a length-`ℓ` partition recovers `w`. -/
 theorem sum_sort_getD {w ℓ : ℕ} {p : Nat.Partition w} (hcard : p.parts.card = ℓ) :
-    ∑ i : Fin ℓ, (p.parts.sort (· ≥ ·)).getD i.1 0 = w := by
+    ∑ i : Fin ℓ, (p.parts.sort (· ≥ ·)).getD i.val 0 = w := by
   let L := p.parts.sort (· ≥ ·)
   have hlen : L.length = ℓ := by simp [L, hcard]
-  calc ∑ i : Fin ℓ, L.getD i.1 0
-      = (List.ofFn fun i : Fin ℓ ↦ L.getD i.1 0).sum := List.sum_ofFn.symm
+  calc ∑ i : Fin ℓ, L.getD i.val 0
+      = (List.ofFn fun i : Fin ℓ ↦ L.getD i.val 0).sum := List.sum_ofFn.symm
     _ = L.sum := by
         congr 1; refine List.ext_getElem (by simp [hlen]) fun i _ hi₂ ↦ ?_
         rw [List.getElem_ofFn, List.getD_eq_getElem _ _ hi₂]
@@ -236,13 +241,14 @@ theorem sum_sort_getD {w ℓ : ℕ} {p : Nat.Partition w} (hcard : p.parts.card 
 /-- The `i`-th largest part of a strict length-`ℓ` partition is at least `ℓ - i`. -/
 theorem strictAnti_parts_bound {w ℓ : ℕ} {p : Nat.Partition w}
     (hnodup : p.parts.Nodup) (hcard : p.parts.card = ℓ) (i : Fin ℓ) :
-    ℓ - (i : ℕ) ≤ (p.parts.sort (· ≥ ·)).getD i.1 0 := by
-  let last : Fin ℓ := ⟨ℓ - 1, Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.zero_lt_one⟩
+    ℓ - (i : ℕ) ≤ (p.parts.sort (· ≥ ·)).getD i.val 0 := by
+  let last : Fin ℓ :=
+    ⟨ℓ - 1, Nat.sub_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.zero_lt_one⟩
   have hgap := (strictAnti_sort_getD hnodup hcard).add_sub_le_nat
-    (Fin.le_def.mpr (Nat.le_pred_of_lt i.2) : i ≤ last)
-  have hlast_pos : 1 ≤ (p.parts.sort (· ≥ ·)).getD last.1 0 :=
+    (Fin.le_def.mpr (Nat.le_pred_of_lt i.isLt) : i ≤ last)
+  have hlast_pos : 1 ≤ (p.parts.sort (· ≥ ·)).getD last.val 0 :=
     p.parts_pos (sort_getD_mem hcard last)
-  have hilast : (i : ℕ) ≤ ℓ - 1 := Nat.le_pred_of_lt i.2
+  have hilast : (i : ℕ) ≤ ℓ - 1 := Nat.le_pred_of_lt i.isLt
   dsimp only [last] at hgap hlast_pos
   omega
 
@@ -334,7 +340,7 @@ theorem boundedLenIccEquivRectPartitions_apply_coe (ℓ m w : ℕ)
     (p : {p : Nat.Partition w // p.parts.card ≤ ℓ ∧ ∀ a ∈ p.parts, a ∈ Set.Icc 1 m})
     (i : Fin ℓ) :
     (boundedLenIccEquivRectPartitions ℓ m w p : Fin ℓ → ℕ) i =
-      (p.1.parts.sort (· ≥ ·)).getD (i : ℕ) 0 := by
+      (p.val.parts.sort (· ≥ ·)).getD (i : ℕ) 0 := by
   dsimp [boundedLenIccEquivRectPartitions]
   exact rectPartitionsEquivPartition_symm_apply_coe ℓ m w _ i
 
@@ -342,7 +348,7 @@ theorem boundedLenIccEquivRectPartitions_apply_coe (ℓ m w : ℕ)
 @[simp]
 theorem boundedLenIccEquivRectPartitions_symm_apply_parts (ℓ m w : ℕ)
     (lam : rectPartitions ℓ m w) :
-    ((boundedLenIccEquivRectPartitions ℓ m w).symm lam).1.parts =
+    ((boundedLenIccEquivRectPartitions ℓ m w).symm lam).val.parts =
       ↑((List.ofFn (lam : Fin ℓ → ℕ)).filter (· != 0)) := by
   dsimp [boundedLenIccEquivRectPartitions]
   exact rectPartitionsEquivPartition_apply_parts ℓ m w lam
@@ -399,36 +405,38 @@ def strictPartitionIccEquivRect (w ℓ m : ℕ) (hℓm : ℓ ≤ m) (hw : ℓ * 
     {p : Nat.Partition w // p.parts.Nodup ∧ p.parts.card = ℓ ∧ ∀ a ∈ p.parts, a ∈ Set.Icc 1 m} ≃
       rectPartitions ℓ (m - ℓ) (w - ℓ * (ℓ + 1) / 2) where
   toFun p :=
-    let μ : Fin ℓ → ℕ := fun i ↦ (p.1.parts.sort (· ≥ ·)).getD i.1 0
-    have hμ_strict : StrictAnti μ := strictAnti_sort_getD p.2.1 p.2.2.1
+    let μ : Fin ℓ → ℕ := fun i ↦ (p.val.parts.sort (· ≥ ·)).getD i.val 0
+    have hμ_strict : StrictAnti μ := strictAnti_sort_getD p.property.1 p.property.2.1
     have hμ_mem : ∀ i : Fin ℓ, μ i ∈ Set.Icc 1 m :=
-      fun i ↦ p.2.2.2 _ (sort_getD_mem p.2.2.1 i)
-    have hsub_le : ∀ i : Fin ℓ, ℓ - i.1 ≤ μ i := fun i ↦ strictAnti_parts_bound p.2.1 p.2.2.1 i
-    have hanti : Antitone fun i : Fin ℓ ↦ μ i - (ℓ - i.1) := fun i₁ i₂ hij ↦ by
+      fun i ↦ p.property.2.2 _ (sort_getD_mem p.property.2.1 i)
+    have hsub_le : ∀ i : Fin ℓ, ℓ - i.val ≤ μ i :=
+      fun i ↦ strictAnti_parts_bound p.property.1 p.property.2.1 i
+    have hanti : Antitone fun i : Fin ℓ ↦ μ i - (ℓ - i.val) := fun i₁ i₂ hij ↦ by
       dsimp only
       have hgap := hμ_strict.add_sub_le_nat hij
       have hs1 := hsub_le i₁; have hs2 := hsub_le i₂
-      have hi12 : i₁.1 ≤ i₂.1 := hij; have hi2lt : i₂.1 < ℓ := i₂.2; omega
-    have hbound : ∀ i : Fin ℓ, μ i - (ℓ - i.1) ≤ m - ℓ := fun i ↦ by
-      let z : Fin ℓ := ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) i.2⟩
-      have hgap := hμ_strict.add_sub_le_nat (Fin.le_def.mpr (Nat.zero_le i.1) : z ≤ i)
-      have hz := (hμ_mem z).2; have hi_lt : i.1 < ℓ := i.2; dsimp only [z] at hgap hz; omega
-    have hsum_lam : ∑ i : Fin ℓ, (μ i - (ℓ - i.1)) = w - ℓ * (ℓ + 1) / 2 := by
-      have hadd : ∑ i : Fin ℓ, (μ i - (ℓ - i.1)) + ∑ i : Fin ℓ, (ℓ - i.1) = w := by
+      have hi12 : i₁.val ≤ i₂.val := hij; have hi2lt : i₂.val < ℓ := i₂.isLt; omega
+    have hbound : ∀ i : Fin ℓ, μ i - (ℓ - i.val) ≤ m - ℓ := fun i ↦ by
+      let z : Fin ℓ := ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩
+      have hgap := hμ_strict.add_sub_le_nat (Fin.le_def.mpr (Nat.zero_le i.val) : z ≤ i)
+      have hz := (hμ_mem z).2; have hi_lt : i.val < ℓ := i.isLt; dsimp only [z] at hgap hz; omega
+    have hsum_lam : ∑ i : Fin ℓ, (μ i - (ℓ - i.val)) = w - ℓ * (ℓ + 1) / 2 := by
+      have hadd : ∑ i : Fin ℓ, (μ i - (ℓ - i.val)) + ∑ i : Fin ℓ, (ℓ - i.val) = w := by
         rw [← Finset.sum_add_distrib]
-        calc ∑ i : Fin ℓ, (μ i - (ℓ - i.1) + (ℓ - i.1))
+        calc ∑ i : Fin ℓ, (μ i - (ℓ - i.val) + (ℓ - i.val))
             = ∑ i : Fin ℓ, μ i := Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hsub_le i)
-          _ = w := sum_sort_getD p.2.2.1
+          _ = w := sum_sort_getD p.property.2.1
       rw [sum_fin_sub] at hadd; omega
-    ⟨fun i ↦ μ i - (ℓ - i.1), mem_rectPartitions_iff.mpr ⟨hanti, hbound, hsum_lam⟩⟩
+    ⟨fun i ↦ μ i - (ℓ - i.val), mem_rectPartitions_iff.mpr ⟨hanti, hbound, hsum_lam⟩⟩
   invFun lam :=
-    let hlam := mem_rectPartitions_iff.mp lam.2
-    let μ : Fin ℓ → ℕ := fun i ↦ lam.1 i + (ℓ - i.1)
+    let hlam := mem_rectPartitions_iff.mp lam.property
+    let μ : Fin ℓ → ℕ := fun i ↦ lam.val i + (ℓ - i.val)
     have hμ_strict : StrictAnti μ := fun i₁ i₂ hij ↦ by
-      have ha := hlam.1 hij.le; have hi12 : i₁.1 < i₂.1 := hij
-      have hi2lt : i₂.1 < ℓ := i₂.2; dsimp only [μ]; omega
+      have ha := hlam.1 hij.le; have hi12 : i₁.val < i₂.val := hij
+      have hi2lt : i₂.val < ℓ := i₂.isLt; dsimp only [μ]; omega
     have hμ_mem : ∀ i : Fin ℓ, μ i ∈ Set.Icc 1 m := fun i ↦ by
-      have hb := hlam.2.1 i; have hilt : i.1 < ℓ := i.2; dsimp only [μ]; exact ⟨by omega, by omega⟩
+      have hb := hlam.2.1 i; have hilt : i.val < ℓ := i.isLt
+      dsimp only [μ]; exact ⟨by omega, by omega⟩
     have hsum_μ : ∑ i : Fin ℓ, μ i = w := by
       rw [Finset.sum_add_distrib, hlam.2.2, sum_fin_sub, Nat.sub_add_cancel hw]
     ⟨⟨↑(List.ofFn μ), fun ha ↦ by
@@ -438,25 +446,26 @@ def strictPartitionIccEquivRect (w ℓ m : ℕ) (hℓm : ℓ ≤ m) (hw : ℓ * 
         obtain ⟨i, rfl⟩ := List.mem_ofFn.mp (Multiset.mem_coe.mp ha); exact hμ_mem i⟩
   left_inv p := by
     apply Subtype.ext; apply Nat.Partition.ext; dsimp only
-    let L := p.1.parts.sort (· ≥ ·)
-    have hlen : L.length = ℓ := by simp [L, p.2.2.1]
-    have hofFn : List.ofFn (fun i : Fin ℓ ↦ L.getD i.1 0 - (ℓ - i.1) + (ℓ - i.1)) = L := by
+    let L := p.val.parts.sort (· ≥ ·)
+    have hlen : L.length = ℓ := by simp [L, p.property.2.1]
+    have hofFn : List.ofFn (fun i : Fin ℓ ↦ L.getD i.val 0 - (ℓ - i.val) + (ℓ - i.val)) = L := by
       refine List.ext_getElem (by simp [hlen]) fun i hi₁ hi₂ ↦ ?_
       rw [List.getElem_ofFn, Nat.sub_add_cancel
-        (strictAnti_parts_bound p.2.1 p.2.2.1 ⟨i, by omega⟩), List.getD_eq_getElem _ _ hi₂]
-    rw [hofFn]; exact Multiset.sort_eq p.1.parts (· ≥ ·)
+        (strictAnti_parts_bound p.property.1 p.property.2.1 ⟨i, by omega⟩),
+        List.getD_eq_getElem _ _ hi₂]
+    rw [hofFn]; exact Multiset.sort_eq p.val.parts (· ≥ ·)
   right_inv lam := by
     apply Subtype.ext; funext i; dsimp only
-    let hlam := mem_rectPartitions_iff.mp lam.2
-    let μ : Fin ℓ → ℕ := fun j ↦ lam.1 j + (ℓ - j.1)
+    let hlam := mem_rectPartitions_iff.mp lam.property
+    let μ : Fin ℓ → ℕ := fun j ↦ lam.val j + (ℓ - j.val)
     have hμ_strict : StrictAnti μ := fun i₁ i₂ hij ↦ by
-      have ha := hlam.1 hij.le; have hi12 : i₁.1 < i₂.1 := hij
-      have hi2lt : i₂.1 < ℓ := i₂.2; dsimp only [μ]; omega
+      have ha := hlam.1 hij.le; have hi12 : i₁.val < i₂.val := hij
+      have hi2lt : i₂.val < ℓ := i₂.isLt; dsimp only [μ]; omega
     have hsort : (↑(List.ofFn μ) : Multiset ℕ).sort (· ≥ ·) = List.ofFn μ :=
       List.Perm.eq_of_pairwise (fun _ _ _ _ h₁ h₂ ↦ le_antisymm h₂ h₁)
         (Multiset.pairwise_sort _ _) (List.pairwise_ofFn.mpr fun _ _ hij ↦ (hμ_strict hij).le)
         (Multiset.coe_eq_coe.mp (Multiset.sort_eq (↑(List.ofFn μ) : Multiset ℕ) (· ≥ ·)))
-    rw [hsort, List.getD_eq_getElem _ _ (by simp : i.1 < (List.ofFn μ).length), List.getElem_ofFn]
+    rw [hsort, List.getD_eq_getElem _ _ (by simp : i.val < (List.ofFn μ).length), List.getElem_ofFn]
     exact Nat.add_sub_cancel _ _
 
 /-- Staircase-shift bijection between strict partitions of `w` into `ℓ` parts in `{1, ..., m}`
@@ -478,7 +487,7 @@ theorem strictPartitionEquivBoundedLen_apply_coe (w ℓ m : ℕ) (hℓm : ℓ �
     (i : Fin ℓ) :
     (boundedLenIccEquivRectPartitions ℓ (m - ℓ) (w - ℓ * (ℓ + 1) / 2)
       (strictPartitionEquivBoundedLen w ℓ m hℓm hw p) : Fin ℓ → ℕ) i =
-      (p.1.parts.sort (· ≥ ·)).getD (i : ℕ) 0 - (ℓ - (i : ℕ)) := by
+      (p.val.parts.sort (· ≥ ·)).getD (i : ℕ) 0 - (ℓ - (i : ℕ)) := by
   dsimp [strictPartitionEquivBoundedLen]
   rw [Equiv.apply_symm_apply]
   dsimp [strictPartitionIccEquivRect]
@@ -489,9 +498,9 @@ theorem strictPartitionEquivBoundedLen_apply_parts (w ℓ m : ℕ) (hℓm : ℓ 
     (hw : ℓ * (ℓ + 1) / 2 ≤ w)
     (p : {p : Nat.Partition w //
       p.parts.Nodup ∧ p.parts.card = ℓ ∧ ∀ a ∈ p.parts, a ∈ Set.Icc 1 m}) :
-    (strictPartitionEquivBoundedLen w ℓ m hℓm hw p).1.parts =
+    (strictPartitionEquivBoundedLen w ℓ m hℓm hw p).val.parts =
       ↑((List.ofFn fun i : Fin ℓ ↦
-        (p.1.parts.sort (· ≥ ·)).getD (i : ℕ) 0 - (ℓ - (i : ℕ))).filter (· != 0)) := by
+        (p.val.parts.sort (· ≥ ·)).getD (i : ℕ) 0 - (ℓ - (i : ℕ))).filter (· != 0)) := by
   dsimp [strictPartitionEquivBoundedLen]
   simp [strictPartitionIccEquivRect]
 
@@ -501,8 +510,8 @@ theorem strictPartitionEquivBoundedLen_symm_apply_parts (w ℓ m : ℕ) (hℓm :
     (hw : ℓ * (ℓ + 1) / 2 ≤ w)
     (q : {q : Nat.Partition (w - ℓ * (ℓ + 1) / 2) //
       q.parts.card ≤ ℓ ∧ ∀ b ∈ q.parts, b ∈ Set.Icc 1 (m - ℓ)}) :
-    ((strictPartitionEquivBoundedLen w ℓ m hℓm hw).symm q).1.parts =
-      ↑(List.ofFn fun i : Fin ℓ ↦ (q.1.parts.sort (· ≥ ·)).getD (i : ℕ) 0 + (ℓ - (i : ℕ))) := by
+    ((strictPartitionEquivBoundedLen w ℓ m hℓm hw).symm q).val.parts =
+      ↑(List.ofFn fun i : Fin ℓ ↦ (q.val.parts.sort (· ≥ ·)).getD (i : ℕ) 0 + (ℓ - (i : ℕ))) := by
   dsimp [strictPartitionEquivBoundedLen]
   simp [strictPartitionIccEquivRect]
 
@@ -604,42 +613,42 @@ private lemma eval_finset_sum {ι R : Type*} [CommRing R] (s : Finset ι) (f : �
 /-! ### Gaussian $q$-Binomial Generating Polynomial, Euler's Product, and Rothe's Theorem -/
 
 private lemma card_boxDiagram_le (ℓ m : ℕ) (μ : YoungDiagram.BoxDiagram ℓ m) :
-    μ.1.card ≤ ℓ * m := by
-  rw [YoungDiagram.card_eq_sum_range_rowLen μ.1 μ.colLen_zero_le,
-    ← Fin.sum_univ_eq_sum_range (fun i ↦ μ.1.rowLen i) ℓ]
-  calc ∑ i : Fin ℓ, μ.1.rowLen i
+    μ.val.card ≤ ℓ * m := by
+  rw [YoungDiagram.card_eq_sum_range_rowLen μ.val μ.colLen_zero_le,
+    ← Fin.sum_univ_eq_sum_range (fun i ↦ μ.val.rowLen i) ℓ]
+  calc ∑ i : Fin ℓ, μ.val.rowLen i
       ≤ ∑ _ : Fin ℓ, m := Finset.sum_le_sum fun i _ ↦
-        (μ.1.rowLen_anti (0 : ℕ) (i : ℕ) (Nat.zero_le _)).trans (μ.rowLen_le 0)
+        (μ.val.rowLen_anti (0 : ℕ) (i : ℕ) (Nat.zero_le _)).trans (μ.rowLen_le 0)
     _ = ℓ * m := by simp
 
 private def boxDiagramEquivSigmaRect (ℓ m : ℕ) :
     YoungDiagram.BoxDiagram ℓ m ≃
-      Σ w : Finset.range (ℓ * m + 1), rectPartitions ℓ m w.1 where
+      Σ w : Finset.range (ℓ * m + 1), rectPartitions ℓ m w.val where
   toFun μ :=
-    let lam : Fin ℓ → ℕ := fun i ↦ μ.1.rowLen i
-    have hsum : ∑ i : Fin ℓ, lam i = μ.1.card := by
-      rw [YoungDiagram.card_eq_sum_range_rowLen μ.1 μ.colLen_zero_le,
-        ← Fin.sum_univ_eq_sum_range (fun i ↦ μ.1.rowLen i) ℓ]
-    ⟨⟨μ.1.card, Finset.mem_range.mpr (Nat.lt_succ_of_le (card_boxDiagram_le ℓ m μ))⟩,
+    let lam : Fin ℓ → ℕ := fun i ↦ μ.val.rowLen i
+    have hsum : ∑ i : Fin ℓ, lam i = μ.val.card := by
+      rw [YoungDiagram.card_eq_sum_range_rowLen μ.val μ.colLen_zero_le,
+        ← Fin.sum_univ_eq_sum_range (fun i ↦ μ.val.rowLen i) ℓ]
+    ⟨⟨μ.val.card, Finset.mem_range.mpr (Nat.lt_succ_of_le (card_boxDiagram_le ℓ m μ))⟩,
       ⟨lam, mem_rectPartitions_iff.mpr
-        ⟨fun _ _ h ↦ μ.1.rowLen_anti _ _ h,
-         fun i ↦ (μ.1.rowLen_anti (0 : ℕ) (i : ℕ) (Nat.zero_le _)).trans (μ.rowLen_le 0), hsum⟩⟩⟩
+        ⟨fun _ _ h ↦ μ.val.rowLen_anti _ _ h,
+         fun i ↦ (μ.val.rowLen_anti (0 : ℕ) (i : ℕ) (Nat.zero_le _)).trans (μ.rowLen_le 0), hsum⟩⟩⟩
   invFun s :=
-    let hs := mem_rectPartitions_iff.mp s.2.2
-    have hrow0 : (YoungDiagram.ofRowLensFin s.2.1 hs.1).rowLen 0 ≤ m := by
+    let hs := mem_rectPartitions_iff.mp s.2.property
+    have hrow0 : (YoungDiagram.ofRowLensFin s.2.val hs.1).rowLen 0 ≤ m := by
       rcases Nat.eq_zero_or_pos ℓ with rfl | hℓ
       · exact (YoungDiagram.rowLen_ofRowLensFin_eq_zero_of_le _ _ le_rfl).symm ▸ Nat.zero_le m
       · exact (YoungDiagram.rowLen_ofRowLensFin _ _ ⟨0, hℓ⟩).symm ▸ hs.2.1 ⟨0, hℓ⟩
-    ⟨YoungDiagram.ofRowLensFin s.2.1 hs.1, YoungDiagram.fitsInBox_iff.mpr
-      ⟨YoungDiagram.colLen_zero_ofRowLensFin_le s.2.1 hs.1, hrow0⟩⟩
-  left_inv μ := Subtype.ext (YoungDiagram.ofRowLensFin_rowLen μ.1 μ.colLen_zero_le)
+    ⟨YoungDiagram.ofRowLensFin s.2.val hs.1, YoungDiagram.fitsInBox_iff.mpr
+      ⟨YoungDiagram.colLen_zero_ofRowLensFin_le s.2.val hs.1, hrow0⟩⟩
+  left_inv μ := Subtype.ext (YoungDiagram.ofRowLensFin_rowLen μ.val μ.colLen_zero_le)
   right_inv s := by
     rcases s with ⟨⟨w, hw⟩, ⟨lam, hlam⟩⟩
     have hs := mem_rectPartitions_iff.mp hlam
     have hcard : (YoungDiagram.ofRowLensFin lam hs.1).card = w := by
       rw [YoungDiagram.card_ofRowLensFin, hs.2.2]
-    have hheq : ∀ {a b : Finset.range (ℓ * m + 1)} (hab : a = b) (x : rectPartitions ℓ m a.1)
-        (y : rectPartitions ℓ m b.1), (x : Fin ℓ → ℕ) = (y : Fin ℓ → ℕ) → HEq x y := by
+    have hheq : ∀ {a b : Finset.range (ℓ * m + 1)} (hab : a = b) (x : rectPartitions ℓ m a.val)
+        (y : rectPartitions ℓ m b.val), (x : Fin ℓ → ℕ) = (y : Fin ℓ → ℕ) → HEq x y := by
       rintro a _ rfl ⟨x, _⟩ ⟨y, _⟩ hxy; subst hxy; rfl
     refine Sigma.ext (Subtype.ext hcard) (hheq (Subtype.ext hcard) _ _ ?_)
     funext i; exact YoungDiagram.rowLen_ofRowLensFin _ _ i
@@ -650,7 +659,7 @@ private lemma sum_boundedLenCount_mul_pow_comm {A : Type*} [CommRing A] (q : A) 
       qBinom q (m + ℓ) ℓ := by
   rw [← YoungDiagram.BoxDiagram.sum_pow_card_eq_qBinom q ℓ m,
     Fintype.sum_equiv (boxDiagramEquivSigmaRect ℓ m)
-      (fun μ ↦ q ^ μ.1.card) (fun s ↦ q ^ s.1.1) (fun _ ↦ rfl),
+      (fun μ ↦ q ^ μ.val.card) (fun s ↦ q ^ s.1.val) (fun _ ↦ rfl),
     Fintype.sum_sigma, ← Finset.sum_coe_sort (Finset.range (ℓ * m + 1))]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]

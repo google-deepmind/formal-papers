@@ -5,6 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.NumberTheory.ArithmeticFunction.PowerfulNumbers.Basic
+public import PaperLib.NumberTheory.ArithmeticFunction.PowerfulNumbers.Powered
 public import PaperLib.NumberTheory.ArithmeticFunction.PrimeDivisorSum
 
 /-!
@@ -14,11 +16,13 @@ This module develops the theory of squarefull (powerful) positive integers, the 
 multiplicative decomposition $n = \mathrm{sf}(n)\,\mathrm{sfp}(n)$ into squarefull and squarefree
 parts, and sharp structural bounds for the prime-divisor excess $B(n) - \beta(n)$:
 
-1. **Squarefull integers (`Nat.IsSquarefull`)**: predicates and basic closure properties under
-   coprime multiplication and prime powers $p^k$ ($k \ge 2$), together with the Golomb
-   representation `Nat.exists_sq_mul_cube_of_isSquarefull` ($s = a^2 b^3$ for $a, b \ge 1$).
+1. **Squarefull integers (`Nat.IsSquarefull`)**: positive `2`-full (`PaperLib.Nat.IsRFull 2`)
+   integers and basic closure properties under coprime multiplication and prime powers $p^k$
+   ($k \ge 2$), together with the Golomb representation `Nat.exists_sq_mul_cube_of_isSquarefull`
+   ($s = a^2 b^3$ for $a, b \ge 1$).
 2. **Squarefull/squarefree decomposition (`Nat.squarefullPart`, `Nat.squarefreeCofactor`)**:
-   exact coprime factorization $n = \mathrm{sf}(n)\,\mathrm{sfp}(n)$
+   exact coprime factorization $n = \mathrm{sf}(n)\,\mathrm{sfp}(n)$ backed by
+   `PaperLib.Nat.powerfulPart` and `PaperLib.Nat.squarefreePart`
    (`Nat.squarefullPart_mul_squarefreeCofactor`) and uniqueness
    (`Nat.eq_squarefullPart_and_squarefreeCofactor_of_mul_eq`).
 3. **Excess $B(n) - \beta(n)$ and finiteness of squarefull fibres**: dependence solely on
@@ -33,10 +37,11 @@ parts, and sharp structural bounds for the prime-divisor excess $B(n) - \beta(n)
 
 ## Main definitions
 
-* `Nat.IsSquarefull`: predicate asserting `1 ≤ s` and `2 ≤ s.factorization p` for every prime
-  factor `p ∈ s.primeFactors`.
+* `Nat.IsSquarefull`: predicate asserting `1 ≤ s ∧ PaperLib.Nat.IsRFull 2 s` (equivalently `1 ≤ s`
+  and `2 ≤ s.factorization p` for every prime factor `p ∈ s.primeFactors`).
 * `Nat.squarefullPart`, `Nat.squarefreeCofactor`: canonical projections to the squarefull part
-  $\mathrm{sf}(n)$ and unitary squarefree cofactor $\mathrm{sfp}(n)$.
+  `PaperLib.Nat.powerfulPart n` and unitary squarefree cofactor (`0` at `n = 0`, and
+  `PaperLib.Nat.squarefreePart n` for `n ≥ 1`).
 * `ArithmeticFunction.squarefullDiffFinset`: finite set `{s ∈ Icc 1 (3 ^ N) | s.IsSquarefull ∧
   B(s) - β(s) = N}` realizing each squarefull fibre of $B - \beta$.
 
@@ -75,6 +80,8 @@ parts, and sharp structural bounds for the prime-divisor excess $B(n) - \beta(n)
   University Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., Grad. Stud.
   Math. **163**, American Mathematical Society, 2015, `doi:10.1090/gsm/163`.
+* Snehal Shekatkar, Tian An Wong, *Shifts of the prime divisor function of Alladi and
+  Erd\H{o}s*, arXiv:1710.10875 (2017) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -90,18 +97,27 @@ namespace Nat
 
 section Squarefull
 
-/-- A positive integer `s` is *squarefull* (or *powerful*) if `1 ≤ s` and every prime factor of
-`s` divides `s` with multiplicity at least `2`. -/
+/-- A positive integer `s` is *squarefull* (or *powerful*) if `1 ≤ s` and `s` is `2`-full
+(`PaperLib.Nat.IsRFull 2 s`), i.e., every prime factor of `s` divides `s` with multiplicity at
+least `2`. -/
 @[expose] def IsSquarefull (s : ℕ) : Prop :=
-  1 ≤ s ∧ ∀ p ∈ s.primeFactors, 2 ≤ s.factorization p
-
-/-- Definitional unfolding of `Nat.IsSquarefull`. -/
-theorem isSquarefull_def (s : ℕ) :
-    s.IsSquarefull = (1 ≤ s ∧ ∀ p ∈ s.primeFactors, 2 ≤ s.factorization p) := rfl
+  1 ≤ s ∧ PaperLib.Nat.IsRFull 2 s
 
 /-- Logical characterization of `Nat.IsSquarefull`. -/
 theorem isSquarefull_iff {s : ℕ} :
-    s.IsSquarefull ↔ 1 ≤ s ∧ ∀ p ∈ s.primeFactors, 2 ≤ s.factorization p := Iff.rfl
+    s.IsSquarefull ↔ 1 ≤ s ∧ ∀ p ∈ s.primeFactors, 2 ≤ s.factorization p := by
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simp [IsSquarefull]
+  have hs1 : 1 ≤ s := Nat.pos_of_ne_zero hs0
+  simp only [IsSquarefull, hs1, true_and, PaperLib.Nat.isRFull_iff_le_factorization hs0]
+  refine ⟨fun h p hp ↦ ?_, fun h p hp hps ↦ ?_⟩
+  · exact h p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp)
+  · exact h p (Nat.mem_primeFactors.mpr ⟨hp, hps, hs0⟩)
+
+/-- Definitional unfolding of `Nat.IsSquarefull`. -/
+theorem isSquarefull_def (s : ℕ) :
+    s.IsSquarefull = (1 ≤ s ∧ ∀ p ∈ s.primeFactors, 2 ≤ s.factorization p) :=
+  propext isSquarefull_iff
 
 /-- Decidability of `Nat.IsSquarefull`. -/
 instance instDecidablePredIsSquarefull : DecidablePred Nat.IsSquarefull := fun s ↦
@@ -115,220 +131,142 @@ theorem IsSquarefull.ne_zero {s : ℕ} (hs : s.IsSquarefull) : s ≠ 0 :=
   Nat.pos_iff_ne_zero.mp hs.one_le
 
 /-- `0` is not squarefull. -/
-@[simp] theorem not_isSquarefull_zero : ¬ IsSquarefull 0 := by simp [isSquarefull_iff]
+@[simp] theorem not_isSquarefull_zero : ¬ IsSquarefull 0 := by simp [IsSquarefull]
 
 /-- `1` is squarefull. -/
-@[simp] theorem isSquarefull_one : IsSquarefull 1 := by simp [isSquarefull_iff]
+@[simp] theorem isSquarefull_one : IsSquarefull 1 :=
+  ⟨le_rfl, PaperLib.Nat.isRFull_one_right 2⟩
 
 /-- No prime is squarefull. -/
-@[simp] theorem not_isSquarefull_prime {p : ℕ} (hp : p.Prime) : ¬ IsSquarefull p := by
-  rw [isSquarefull_iff]
-  rintro ⟨_, h⟩
-  have h2 := h p (hp.primeFactors ▸ mem_singleton_self p)
-  rw [hp.factorization_self] at h2
-  omega
+@[simp] theorem not_isSquarefull_prime {p : ℕ} (hp : p.Prime) : ¬ IsSquarefull p :=
+  fun h ↦ PaperLib.Nat.not_isRFull_prime hp le_rfl h.2
+
+/-- For a prime `p` and exponent `k ≥ 2`, `p ^ k` is squarefull. -/
+theorem isSquarefull_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) :
+    IsSquarefull (p ^ k) :=
+  ⟨Nat.one_le_pow k p hp.pos, PaperLib.Nat.isRFull_prime_pow hp hk⟩
 
 /-- A prime power `p ^ k` is squarefull if and only if `k = 0` or `2 ≤ k`. -/
 theorem isSquarefull_prime_pow_iff {p k : ℕ} (hp : p.Prime) :
     IsSquarefull (p ^ k) ↔ k = 0 ∨ 2 ≤ k := by
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
-  · refine ⟨fun hs ↦ Or.inr ?_, fun h ↦ ?_⟩
-    · have hp_mem : p ∈ (p ^ k).primeFactors := by
-        rw [Nat.primeFactors_pow p hk0, hp.primeFactors]
-        exact mem_singleton_self p
-      have h2 := hs.2 p hp_mem
-      rwa [Nat.factorization_pow_self hp] at h2
-    · rcases h with rfl | hk2
-      · exact (hk0 rfl).elim
-      · refine ⟨Nat.one_le_pow k p hp.pos, fun q hq ↦ ?_⟩
-        rw [Nat.primeFactors_pow p hk0, hp.primeFactors, mem_singleton] at hq
-        subst hq
-        rwa [Nat.factorization_pow_self hp]
-
-/-- For a prime `p` and exponent `k ≥ 2`, `p ^ k` is squarefull. -/
-theorem isSquarefull_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 2 ≤ k) :
-    IsSquarefull (p ^ k) :=
-  (isSquarefull_prime_pow_iff hp).mpr (Or.inr hk)
+  · refine ⟨fun hs ↦ Or.inr ?_, fun h ↦ isSquarefull_prime_pow hp (h.resolve_left hk0)⟩
+    have hdvd : p ^ 2 ∣ p ^ k := hs.2 p hp (dvd_pow_self p hk0)
+    exact (Nat.pow_dvd_pow_iff_le_right hp.one_lt).mp hdvd
 
 /-- Every squarefull integer `s ≠ 1` satisfies `4 ≤ s`. -/
 theorem IsSquarefull.four_le_of_ne_one {s : ℕ} (hs : s.IsSquarefull) (hs1 : s ≠ 1) : 4 ≤ s := by
   set p := s.minFac
   have hp : p.Prime := Nat.minFac_prime hs1
-  have hmem : p ∈ s.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, Nat.minFac_dvd s, hs.ne_zero⟩
-  have hpow : p ^ 2 ∣ p ^ s.factorization p := Nat.pow_dvd_pow p (hs.2 p hmem)
-  have hdvd : p ^ 2 ∣ s := hpow.trans (Nat.ordProj_dvd s p)
+  have hdvd : p ^ 2 ∣ s := hs.2 p hp (Nat.minFac_dvd s)
   have hp2 : 4 ≤ p ^ 2 := by nlinarith [hp.two_le]
   exact hp2.trans (Nat.le_of_dvd hs.one_le hdvd)
 
 /-- A product of coprime integers is squarefull if and only if both factors are squarefull. -/
 theorem isSquarefull_mul_iff_of_coprime {a b : ℕ} (hab : a.Coprime b) :
     IsSquarefull (a * b) ↔ IsSquarefull a ∧ IsSquarefull b := by
-  rcases eq_or_ne a 0 with rfl | ha0; · simp
-  rcases eq_or_ne b 0 with rfl | hb0; · simp
-  have ha1 : 1 ≤ a := Nat.pos_of_ne_zero ha0
-  have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hb0
-  have hab1 : 1 ≤ a * b := Nat.mul_pos ha1 hb1
-  simp only [isSquarefull_iff, ha1, hb1, hab1, true_and, hab.primeFactors_mul]
-  refine ⟨fun h ↦ ⟨fun p hp ↦ ?_, fun p hp ↦ ?_⟩, fun ⟨ha, hb⟩ p hp ↦ ?_⟩
-  · have h2 := h p (mem_union_left _ hp)
-    have hbp : b.factorization p = 0 := Finsupp.notMem_support_iff.mp
-      (Nat.support_factorization b ▸ Finset.disjoint_left.mp hab.disjoint_primeFactors hp)
-    simpa [Nat.factorization_mul ha0 hb0, hbp] using h2
-  · have h2 := h p (mem_union_right _ hp)
-    have hap : a.factorization p = 0 := Finsupp.notMem_support_iff.mp
-      (Nat.support_factorization a ▸ Finset.disjoint_right.mp hab.disjoint_primeFactors hp)
-    simpa [Nat.factorization_mul ha0 hb0, hap] using h2
-  · rw [Nat.factorization_mul ha0 hb0, Finsupp.add_apply]
-    rcases mem_union.mp hp with hpa | hpb
-    · exact (ha p hpa).trans (Nat.le_add_right _ _)
-    · exact (hb p hpb).trans (Nat.le_add_left _ _)
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hb⟩ ↦
+    ⟨Nat.mul_pos ha.one_le hb.one_le, PaperLib.Nat.isRFull_mul ha.2 hb.2⟩⟩
+  have ha1 : 1 ≤ a := Nat.pos_of_ne_zero (left_ne_zero_of_mul h.ne_zero)
+  have hb1 : 1 ≤ b := Nat.pos_of_ne_zero (right_ne_zero_of_mul h.ne_zero)
+  refine ⟨⟨ha1, fun p hp hpa ↦ ?_⟩, ⟨hb1, fun p hp hpb ↦ ?_⟩⟩
+  · have hp2 : p ^ 2 ∣ a * b := h.2 p hp (hpa.trans (dvd_mul_right a b))
+    exact ((hab.coprime_dvd_left hpa).pow_left 2).dvd_of_dvd_mul_right hp2
+  · have hp2 : p ^ 2 ∣ a * b := h.2 p hp (hpb.trans (dvd_mul_left b a))
+    exact ((hab.symm.coprime_dvd_left hpb).pow_left 2).dvd_of_dvd_mul_left hp2
 
 /-- Coprime squarefull integers multiply to a squarefull integer. -/
 theorem isSquarefull_mul_of_coprime {a b : ℕ} (ha : a.IsSquarefull) (hb : b.IsSquarefull)
     (hab : a.Coprime b) : (a * b).IsSquarefull :=
   (isSquarefull_mul_iff_of_coprime hab).mpr ⟨ha, hb⟩
 
-/-- The *squarefull part* of `n`: `0` at `n = 0`, and
+/-- The *squarefull part* of `n`: `PaperLib.Nat.powerfulPart n`, equal to `0` at `n = 0`, and
 $\prod_{p \mid n,\, v_p(n) \ge 2} p^{v_p(n)}$ for `n ≥ 1`. -/
 @[expose] def squarefullPart (n : ℕ) : ℕ :=
-  if n = 0 then 0 else ∏ p ∈ n.primeFactors with 2 ≤ n.factorization p, p ^ n.factorization p
+  PaperLib.Nat.powerfulPart n
 
 /-- Definitional unfolding of `Nat.squarefullPart`. -/
 theorem squarefullPart_def (n : ℕ) :
     n.squarefullPart =
       if n = 0 then 0
-      else ∏ p ∈ n.primeFactors with 2 ≤ n.factorization p, p ^ n.factorization p := rfl
+      else ∏ p ∈ n.primeFactors with 2 ≤ n.factorization p, p ^ n.factorization p := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [squarefullPart]
+  · simpa [squarefullPart, hn] using PaperLib.Nat.powerfulPart_eq_prod_factorization_ge_two hn
 
 /-- The *squarefree cofactor* (unitary squarefree part) of `n`: `0` at `n = 0`, and
-$\prod_{p \mid n,\, v_p(n) = 1} p$ for `n ≥ 1`. -/
+`PaperLib.Nat.squarefreePart n = ∏_{p ∣ n, v_p(n) = 1} p` for `n ≥ 1`. -/
 @[expose] def squarefreeCofactor (n : ℕ) : ℕ :=
-  if n = 0 then 0 else ∏ p ∈ n.primeFactors with n.factorization p = 1, p
+  if n = 0 then 0 else PaperLib.Nat.squarefreePart n
 
 /-- Definitional unfolding of `Nat.squarefreeCofactor`. -/
 theorem squarefreeCofactor_def (n : ℕ) :
     n.squarefreeCofactor =
-      if n = 0 then 0 else ∏ p ∈ n.primeFactors with n.factorization p = 1, p := rfl
+      if n = 0 then 0 else ∏ p ∈ n.primeFactors with n.factorization p = 1, p := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [squarefreeCofactor]
+  · simp [squarefreeCofactor, hn, PaperLib.Nat.squarefreePart_eq_prod_factorization_eq_one]
 
 /-- The squarefull part of `0` is `0`. -/
-@[simp, grind =] theorem squarefullPart_zero : squarefullPart 0 = 0 := rfl
+@[simp, grind =] theorem squarefullPart_zero : squarefullPart 0 = 0 :=
+  PaperLib.Nat.powerfulPart_zero
 
 /-- The squarefree cofactor of `0` is `0`. -/
 @[simp, grind =] theorem squarefreeCofactor_zero : squarefreeCofactor 0 = 0 := rfl
 
 /-- The squarefull part of `1` is `1`. -/
-@[grind =] theorem squarefullPart_one : squarefullPart 1 = 1 := by simp [squarefullPart_def]
+@[grind =] theorem squarefullPart_one : squarefullPart 1 = 1 :=
+  PaperLib.Nat.powerfulPart_one
 
 /-- The squarefree cofactor of `1` is `1`. -/
 @[grind =] theorem squarefreeCofactor_one : squarefreeCofactor 1 = 1 := by
-  simp [squarefreeCofactor_def]
+  simp [squarefreeCofactor]
 
 /-- Exact multiplicative decomposition `n.squarefullPart * n.squarefreeCofactor = n` for all
 `n : ℕ`. -/
 theorem squarefullPart_mul_squarefreeCofactor (n : ℕ) :
     n.squarefullPart * n.squarefreeCofactor = n := by
-  rcases eq_or_ne n 0 with rfl | hn; · simp
-  rw [squarefullPart_def, squarefreeCofactor_def]
-  simp only [hn, ↓reduceIte]
-  have h1 : (∏ p ∈ n.primeFactors with n.factorization p = 1, p) =
-      ∏ p ∈ n.primeFactors with ¬ 2 ≤ n.factorization p, p ^ n.factorization p := by
-    refine prod_congr ?_ fun p hp ↦ ?_
-    · ext p
-      simp only [mem_filter]
-      refine and_congr_right fun hp ↦ ?_
-      have hpos : 0 < n.factorization p :=
-        Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Nat.support_factorization n ▸ hp))
-      omega
-    · simp only [mem_filter] at hp
-      have hpos : 0 < n.factorization p :=
-        Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Nat.support_factorization n ▸ hp.1))
-      have heq1 : n.factorization p = 1 := by omega
-      rw [heq1, pow_one]
-  rw [h1, prod_filter_mul_prod_filter_not]
-  exact (Nat.prod_primeFactors_pow_factorization hn).symm
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · simpa [squarefullPart, squarefreeCofactor, hn] using
+      PaperLib.Nat.powerfulPart_mul_squarefreePart n
 
-private lemma factorization_prod_primeFactors_filter {n : ℕ} (P : ℕ → Prop) [DecidablePred P]
-    (e : ℕ → ℕ) (p : ℕ) :
-    (∏ q ∈ n.primeFactors with P q, q ^ e q).factorization p =
-      if p ∈ n.primeFactors ∧ P p then e p else 0 := by
-  rw [Nat.factorization_prod_apply fun q hq ↦
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (mem_filter.mp hq).1).ne_zero]
-  by_cases hp : p ∈ n.primeFactors ∧ P p
-  · simp only [hp]
-    rw [sum_eq_single p]
-    · exact Nat.factorization_pow_self (Nat.prime_of_mem_primeFactors hp.1)
-    · intro q hq hne
-      have hqp := Nat.prime_of_mem_primeFactors (mem_filter.mp hq).1
-      simp [Nat.factorization_pow, hqp.factorization, hne]
-    · exact fun hnot ↦ (hnot (mem_filter.mpr hp)).elim
-  · simp only [hp]
-    refine sum_eq_zero fun q hq ↦ ?_
-    have hne : q ≠ p := fun hqp ↦ hp (hqp ▸ mem_filter.mp hq)
-    have hqp := Nat.prime_of_mem_primeFactors (mem_filter.mp hq).1
-    simp [Nat.factorization_pow, hqp.factorization, hne]
+/-- Prime factorization of `n.squarefreeCofactor` for `1 ≤ n`. -/
+theorem factorization_squarefreeCofactor {n : ℕ} (hn : 1 ≤ n) (p : ℕ) :
+    n.squarefreeCofactor.factorization p = if n.factorization p = 1 then 1 else 0 := by
+  simp only [squarefreeCofactor, Nat.ne_of_gt hn, ↓reduceIte,
+    PaperLib.Nat.factorization_squarefreePart]
 
 /-- Prime factorization of `n.squarefullPart` for `1 ≤ n`. -/
 theorem factorization_squarefullPart {n : ℕ} (hn : 1 ≤ n) (p : ℕ) :
     n.squarefullPart.factorization p =
       if 2 ≤ n.factorization p then n.factorization p else 0 := by
-  have hn0 : n ≠ 0 := by omega
-  rw [squarefullPart_def]
-  simp only [hn0, ↓reduceIte]
-  rw [factorization_prod_primeFactors_filter (fun q ↦ 2 ≤ n.factorization q) n.factorization p]
-  by_cases h2 : 2 ≤ n.factorization p
-  · have hmem : p ∈ n.primeFactors :=
-      Nat.support_factorization n ▸ Finsupp.mem_support_iff.mpr (by omega)
-    simp [hmem, h2]
-  · simp [h2]
-
-/-- Prime factorization of `n.squarefreeCofactor` for `1 ≤ n`. -/
-theorem factorization_squarefreeCofactor {n : ℕ} (hn : 1 ≤ n) (p : ℕ) :
-    n.squarefreeCofactor.factorization p = if n.factorization p = 1 then 1 else 0 := by
-  have hn0 : n ≠ 0 := by omega
-  have hpow : (∏ q ∈ n.primeFactors with n.factorization q = 1, q) =
-      ∏ q ∈ n.primeFactors with n.factorization q = 1, q ^ 1 := by simp
-  rw [squarefreeCofactor_def]
-  simp only [hn0, ↓reduceIte]
-  rw [hpow, factorization_prod_primeFactors_filter (fun q ↦ n.factorization q = 1) (fun _ ↦ 1) p]
-  by_cases h1 : n.factorization p = 1
-  · have hmem : p ∈ n.primeFactors :=
-      Nat.support_factorization n ▸ Finsupp.mem_support_iff.mpr (by omega)
-    simp [hmem, h1]
-  · simp [h1]
+  have hs0 : n.squarefullPart ≠ 0 := (PaperLib.Nat.powerfulPart_pos hn).ne'
+  have hq0 : n.squarefreeCofactor ≠ 0 := by
+    simp only [squarefreeCofactor, Nat.ne_of_gt hn, ↓reduceIte]
+    exact (PaperLib.Nat.squarefreePart_pos n).ne'
+  have hmul : n.squarefullPart.factorization p + n.squarefreeCofactor.factorization p =
+      n.factorization p := by
+    rw [← add_apply, ← Nat.factorization_mul hs0 hq0,
+      squarefullPart_mul_squarefreeCofactor]
+  rw [factorization_squarefreeCofactor hn p] at hmul
+  split_ifs at hmul ⊢ <;> omega
 
 /-- For `1 ≤ n`, `n.squarefullPart` is squarefull. -/
-theorem isSquarefull_squarefullPart {n : ℕ} (hn : 1 ≤ n) : n.squarefullPart.IsSquarefull := by
-  have hne : n.squarefullPart ≠ 0 :=
-    left_ne_zero_of_mul (squarefullPart_mul_squarefreeCofactor n ▸ (by omega : n ≠ 0))
-  refine ⟨Nat.pos_of_ne_zero hne, fun p hp ↦ ?_⟩
-  have hfp_ne : n.squarefullPart.factorization p ≠ 0 :=
-    Finsupp.mem_support_iff.mp (Nat.support_factorization _ ▸ hp)
-  rw [factorization_squarefullPart hn p] at hfp_ne ⊢
-  split_ifs at hfp_ne ⊢ with h2
-  · exact h2
-  · exact (hfp_ne rfl).elim
+theorem isSquarefull_squarefullPart {n : ℕ} (hn : 1 ≤ n) : n.squarefullPart.IsSquarefull :=
+  ⟨PaperLib.Nat.powerfulPart_pos hn, PaperLib.Nat.isRFull_two_powerfulPart n⟩
 
 /-- For `1 ≤ n`, `n.squarefreeCofactor` is squarefree. -/
 theorem squarefree_squarefreeCofactor {n : ℕ} (hn : 1 ≤ n) :
     Squarefree n.squarefreeCofactor := by
-  have hne : n.squarefreeCofactor ≠ 0 :=
-    right_ne_zero_of_mul (squarefullPart_mul_squarefreeCofactor n ▸ (by omega : n ≠ 0))
-  refine Nat.squarefree_of_factorization_le_one hne fun p ↦ ?_
-  rw [factorization_squarefreeCofactor hn p]
-  split_ifs <;> decide
+  simpa [squarefreeCofactor, Nat.ne_of_gt hn] using PaperLib.Nat.squarefree_squarefreePart n
 
 /-- For `1 ≤ n`, `n.squarefullPart` and `n.squarefreeCofactor` are coprime. -/
 theorem coprime_squarefullPart_squarefreeCofactor {n : ℕ} (hn : 1 ≤ n) :
     n.squarefullPart.Coprime n.squarefreeCofactor := by
-  have hs0 : n.squarefullPart ≠ 0 := (isSquarefull_squarefullPart hn).ne_zero
-  have hq0 : n.squarefreeCofactor ≠ 0 := (squarefree_squarefreeCofactor hn).ne_zero
-  refine Nat.coprime_of_dvd fun p hp hds hdq ↦ ?_
-  have hs1 : 1 ≤ n.squarefullPart.factorization p := (hp.dvd_iff_one_le_factorization hs0).mp hds
-  have hq1 : 1 ≤ n.squarefreeCofactor.factorization p :=
-    (hp.dvd_iff_one_le_factorization hq0).mp hdq
-  rw [factorization_squarefullPart hn p] at hs1
-  rw [factorization_squarefreeCofactor hn p] at hq1
-  split_ifs at hs1 hq1 <;> omega
+  simpa [squarefullPart, squarefreeCofactor, Nat.ne_of_gt hn] using
+    (PaperLib.Nat.coprime_squarefreePart_powerfulPart n).symm
 
 /-- Uniqueness of the coprime squarefull/squarefree decomposition: if `s` is squarefull, `q` is
 squarefree, `s.Coprime q`, and `s * q = n`, then `s = n.squarefullPart` and
@@ -336,125 +274,48 @@ squarefree, `s.Coprime q`, and `s * q = n`, then `s = n.squarefullPart` and
 theorem eq_squarefullPart_and_squarefreeCofactor_of_mul_eq {n s q : ℕ}
     (hs : s.IsSquarefull) (hq : Squarefree q) (hcop : s.Coprime q) (hmul : s * q = n) :
     s = n.squarefullPart ∧ q = n.squarefreeCofactor := by
-  have hs0 : s ≠ 0 := hs.ne_zero
-  have hq0 : q ≠ 0 := hq.ne_zero
-  have hn1 : 1 ≤ n := hmul ▸ Nat.mul_pos hs.one_le (Nat.pos_of_ne_zero hq0)
-  have hval : ∀ p, (s.factorization p = 0 ∧ q.factorization p ≤ 1) ∨
-      (2 ≤ s.factorization p ∧ q.factorization p = 0) := fun p ↦ by
-    by_cases hps : s.factorization p = 0
-    · exact Or.inl ⟨hps, hq.natFactorization_le_one p⟩
-    · have hp_mem : p ∈ s.primeFactors :=
-        Nat.support_factorization s ▸ Finsupp.mem_support_iff.mpr hps
-      exact Or.inr ⟨hs.2 p hp_mem, Finsupp.notMem_support_iff.mp
-        (Nat.support_factorization q ▸ Finset.disjoint_left.mp hcop.disjoint_primeFactors hp_mem)⟩
-  refine ⟨Nat.eq_of_factorization_eq hs0 (isSquarefull_squarefullPart hn1).ne_zero fun p ↦ ?_,
-    Nat.eq_of_factorization_eq hq0 (squarefree_squarefreeCofactor hn1).ne_zero fun p ↦ ?_⟩
-  · rw [factorization_squarefullPart hn1 p, ← hmul, Nat.factorization_mul hs0 hq0,
-      Finsupp.add_apply]
-    rcases hval p with ⟨hps, hqp⟩ | ⟨hps, hqp⟩ <;> split_ifs <;> omega
-  · rw [factorization_squarefreeCofactor hn1 p, ← hmul, Nat.factorization_mul hs0 hq0,
-      Finsupp.add_apply]
-    rcases hval p with ⟨hps, hqp⟩ | ⟨hps, hqp⟩ <;> split_ifs <;> omega
+  have hn0 : n ≠ 0 := hmul ▸ mul_ne_zero hs.ne_zero hq.ne_zero
+  obtain ⟨hq_eq, hs_eq⟩ := PaperLib.Nat.eq_squarefreePart_and_powerfulPart_of_mul_eq hq hs.2
+    hcop.symm (mul_comm s q ▸ hmul)
+  exact ⟨hs_eq, by simp [squarefreeCofactor, hn0, hq_eq]⟩
 
 /-- A squarefull integer equals its own `squarefullPart`. -/
 @[simp] theorem squarefullPart_eq_self_of_isSquarefull {s : ℕ} (hs : s.IsSquarefull) :
     s.squarefullPart = s :=
-  ((eq_squarefullPart_and_squarefreeCofactor_of_mul_eq hs squarefree_one
-    (Nat.coprime_one_right s) (mul_one s)).1).symm
+  PaperLib.Nat.powerfulPart_eq_self_of_isRFull_two hs.2
 
 /-- A squarefree integer equals its own `squarefreeCofactor`. -/
 @[simp] theorem squarefreeCofactor_eq_self_of_squarefree {q : ℕ} (hq : Squarefree q) :
-    q.squarefreeCofactor = q :=
-  ((eq_squarefullPart_and_squarefreeCofactor_of_mul_eq isSquarefull_one hq
-    (Nat.coprime_one_left q) (one_mul q)).2).symm
+    q.squarefreeCofactor = q := by
+  simp [squarefreeCofactor, hq.ne_zero, PaperLib.Nat.squarefreePart_eq_self_of_squarefree hq]
 
 /-- `n.squarefullPart = 1` if and only if `n` is squarefree. -/
-theorem squarefullPart_eq_one_iff {n : ℕ} : n.squarefullPart = 1 ↔ Squarefree n := by
-  rcases eq_or_ne n 0 with rfl | hn0
-  · simp [not_squarefree_zero]
-  have hn1 : 1 ≤ n := Nat.pos_of_ne_zero hn0
-  refine ⟨fun h ↦ ?_, fun hq ↦ ?_⟩
-  · have hmul : n.squarefreeCofactor = n := by
-      simpa [h] using squarefullPart_mul_squarefreeCofactor n
-    exact hmul ▸ squarefree_squarefreeCofactor hn1
-  · exact ((eq_squarefullPart_and_squarefreeCofactor_of_mul_eq isSquarefull_one hq
-      (Nat.coprime_one_left n) (one_mul n)).1).symm
+theorem squarefullPart_eq_one_iff {n : ℕ} : n.squarefullPart = 1 ↔ Squarefree n :=
+  PaperLib.Nat.powerfulPart_eq_one_iff
 
 /-- `n.squarefreeCofactor = 1` if and only if `n` is squarefull. -/
 theorem squarefreeCofactor_eq_one_iff {n : ℕ} : n.squarefreeCofactor = 1 ↔ n.IsSquarefull := by
   rcases eq_or_ne n 0 with rfl | hn0
   · simp
-  have hn1 : 1 ≤ n := Nat.pos_of_ne_zero hn0
-  refine ⟨fun h ↦ ?_, fun hs ↦ ?_⟩
-  · have hmul : n.squarefullPart = n := by
-      simpa [h] using squarefullPart_mul_squarefreeCofactor n
-    exact hmul ▸ isSquarefull_squarefullPart hn1
-  · exact ((eq_squarefullPart_and_squarefreeCofactor_of_mul_eq hs squarefree_one
-      (Nat.coprime_one_right n) (mul_one n)).2).symm
+  · simp [squarefreeCofactor, IsSquarefull, hn0, Nat.one_le_iff_ne_zero.mpr hn0,
+      PaperLib.Nat.squarefreePart_eq_one_iff_isRFull_two]
 
 /-- Every product `a ^ 2 * b ^ 3` of positive integers `1 ≤ a`, `1 ≤ b` is squarefull. -/
 theorem isSquarefull_sq_mul_cube {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
     (a ^ 2 * b ^ 3).IsSquarefull := by
-  have ha0 : a ≠ 0 := by omega
-  have hb0 : b ≠ 0 := by omega
-  have ha2 : a ^ 2 ≠ 0 := pow_ne_zero 2 ha0
-  have hb3 : b ^ 3 ≠ 0 := pow_ne_zero 3 hb0
-  refine ⟨Nat.mul_pos (Nat.pos_of_ne_zero ha2) (Nat.pos_of_ne_zero hb3), fun p hp ↦ ?_⟩
-  have hpr : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hdvd : p ∣ a ^ 2 * b ^ 3 := Nat.dvd_of_mem_primeFactors hp
-  rw [Nat.factorization_mul ha2 hb3, Finsupp.add_apply, Nat.factorization_pow,
-    Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul]
-  rcases hpr.dvd_mul.mp hdvd with hpa | hpb
-  · have hpa1 : 1 ≤ a.factorization p :=
-      (hpr.dvd_iff_one_le_factorization ha0).mp (hpr.dvd_of_dvd_pow hpa)
-    omega
-  · have hpb1 : 1 ≤ b.factorization p :=
-      (hpr.dvd_iff_one_le_factorization hb0).mp (hpr.dvd_of_dvd_pow hpb)
-    omega
+  refine ⟨Nat.mul_pos (pow_pos ha 2) (pow_pos hb 3), PaperLib.Nat.isRFull_mul ?_ ?_⟩
+  · intro p hp hpa
+    exact pow_dvd_pow_of_dvd (hp.dvd_of_dvd_pow hpa) 2
+  · intro p hp hpb
+    exact (pow_dvd_pow p (by decide : 2 ≤ 3)).trans
+      (pow_dvd_pow_of_dvd (hp.dvd_of_dvd_pow hpb) 3)
 
 /-- Every squarefull integer `s` has a representation `s = a ^ 2 * b ^ 3` with `1 ≤ a` and
 `1 ≤ b`. -/
 theorem exists_sq_mul_cube_of_isSquarefull {s : ℕ} (hs : s.IsSquarefull) :
     ∃ a b : ℕ, 1 ≤ a ∧ 1 ≤ b ∧ s = a ^ 2 * b ^ 3 := by
-  let a : ℕ := ∏ p ∈ s.primeFactors,
-    p ^ (if Odd (s.factorization p) then (s.factorization p - 3) / 2 else s.factorization p / 2)
-  let b : ℕ := ∏ p ∈ s.primeFactors with Odd (s.factorization p), p
-  have ha : 1 ≤ a := Finset.prod_pos fun p hp ↦
-    Nat.pow_pos (Nat.prime_of_mem_primeFactors hp).pos
-  have hb : 1 ≤ b := Finset.prod_pos fun p hp ↦
-    (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
-  refine ⟨a, b, ha, hb, ?_⟩
-  have hb3 : b ^ 3 =
-      ∏ p ∈ s.primeFactors, p ^ (3 * if Odd (s.factorization p) then 1 else 0) := by
-    dsimp only [b]
-    rw [← Finset.prod_pow, Finset.prod_filter]
-    refine Finset.prod_congr rfl fun p _ ↦ ?_
-    split_ifs <;> simp
-  have ha2 : a ^ 2 = ∏ p ∈ s.primeFactors,
-      p ^ (2 * if Odd (s.factorization p)
-        then (s.factorization p - 3) / 2 else s.factorization p / 2) := by
-    dsimp only [a]
-    rw [← Finset.prod_pow]
-    refine Finset.prod_congr rfl fun p _ ↦ ?_
-    rw [← pow_mul, mul_comm]
-  rw [ha2, hb3, ← Finset.prod_mul_distrib]
-  symm
-  calc
-    (∏ p ∈ s.primeFactors,
-        p ^ (2 * if Odd (s.factorization p)
-          then (s.factorization p - 3) / 2 else s.factorization p / 2) *
-          p ^ (3 * if Odd (s.factorization p) then 1 else 0))
-        = ∏ p ∈ s.primeFactors, p ^ s.factorization p := by
-      refine Finset.prod_congr rfl fun p hp ↦ ?_
-      rw [← pow_add]
-      congr 1
-      have h2 : 2 ≤ s.factorization p := hs.2 p hp
-      split_ifs with hodd
-      · rcases hodd with ⟨k, hk⟩
-        omega
-      · rcases Nat.not_odd_iff_even.mp hodd with ⟨k, hk⟩
-        omega
-    _ = s := (Nat.prod_primeFactors_pow_factorization hs.ne_zero).symm
+  obtain ⟨a, b, ha, hb, _, hab⟩ := PaperLib.Nat.exists_sq_mul_cube_of_isRFull_two hs.one_le hs.2
+  exact ⟨a, b, ha, hb, hab⟩
 
 /-- Characterization of squarefull integers: `s.IsSquarefull` if and only if `s = a ^ 2 * b ^ 3`
 for some positive integers `1 ≤ a` and `1 ≤ b`. -/
@@ -465,7 +326,7 @@ theorem isSquarefull_iff_exists_sq_mul_cube {s : ℕ} :
 
 /-- `72 = 3 ^ 2 * 2 ^ 3` is squarefull. -/
 theorem isSquarefull_seventyTwo : (72 : ℕ).IsSquarefull :=
-  isSquarefull_iff_exists_sq_mul_cube.mpr ⟨3, 2, by decide, by decide, by decide⟩
+  ⟨by decide, PaperLib.Nat.isRFull_two_seventyTwo⟩
 
 end Squarefull
 

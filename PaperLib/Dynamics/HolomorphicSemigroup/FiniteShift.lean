@@ -44,6 +44,12 @@ inscribed sectors. The logarithmic total speed theorem and concrete witnesses ar
   `Complex.IsFiniteShiftSemigroup.outerArg_eq_pi`: if `φ` is of finite shift with
   `BddBelow (koenigsImRange (koenigsDomain φ))`, then `koenigsDomain φ` contains translates of
   every sector `openAngleSector 0 θ` (`θ ∈ (0, π)`), and `innerArg = outerArg = π`.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Rates of convergence for
+  holomorphic semigroups of finite shift*, arXiv:2403.06883 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -383,7 +389,7 @@ private lemma max_principle_circleAverage_im {u v : ℝ} (huv : u < v) {d : ℝ 
     have hS_eq : S = Subtype.val '' {y : Icc u v | d y = M} := by ext y; simp [S, and_comm]
     rw [hS_eq]
     have : CompactSpace (Icc u v) := isCompact_iff_compactSpace.mp isCompact_Icc
-    exact (hcl.isCompact.image continuous_subtype_val).isClosed
+    exact (hcl.isCompact.image continuous_subtypeVal).isClosed
   have hyStar_mem : yStar ∈ S := hS_closed.csSup_mem hS_ne hS_bdd
   have hyStar_ne_u : yStar ≠ u := fun h ↦ by have := hyStar_mem.2; rw [h, hdu] at this; linarith
   have hyStar_ne_v : yStar ≠ v := fun h ↦ by have := hyStar_mem.2; rw [h, hdv] at this; linarith

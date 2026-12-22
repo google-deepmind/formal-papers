@@ -63,6 +63,11 @@ extending `Matrix.IsHadamard` and `PaperLib.Matrix.ExistsHadamard`.
   `PaperLib.Matrix.not_isProperHadamardCube_of_gt_two_of_not_four_dvd`,
   `PaperLib.Matrix.IsHadamardHypercube3.card_le_one_of_one`: class-`1` vs. class-`2`
   characterizations and obstructions.
+
+## References
+
+* Amin Bahmanian, Sho Suda, *A Hadamard Cube of Order 22*, arXiv:2610.01065 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

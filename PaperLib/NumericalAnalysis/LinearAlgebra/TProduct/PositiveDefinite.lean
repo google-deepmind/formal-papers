@@ -6,7 +6,6 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Spectral.KyFanTrace
-public import PaperLib.LinearAlgebra.Matrix.BlockEigenvalue
 public import PaperLib.NumericalAnalysis.LinearAlgebra.TProduct.Decompositions
 public import PaperLib.NumericalAnalysis.LinearAlgebra.TProduct.Pseudoinverse
 public import Mathlib.Analysis.Matrix.PosDef
@@ -14,6 +13,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Tensor Positive Definiteness, Spectral Square Roots, and Slice Lifting
@@ -31,6 +31,12 @@ Kilmer–Martin t-product (`Matrix.tMul`):
    conjugate-invariant Fourier-slice predicate to a real third-order tensor.
 4. **Non-degenerate witness**: `2 × 2 × 2` off-diagonal `IsTPD` square-root witness
    `Matrix.exists_isTPD_tPosDefSqrt_witness_fin_two`.
+
+## References
+
+* Mohamed El Guide, Alaa El Ichi, Khalide Jbilou, Lothar Reichel, Hessah Alqahtani, *A Unified
+  Trace-Optimization Framework for Multidimensionality Reduction*, arXiv:2601.00729 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -235,7 +241,7 @@ theorem exists_tTensor_of_tFftReal_prop (P : Fin p → Matrix m n ℂ → Prop)
   refine ⟨tIfftReal (tConjSymmLift pick), fun ξ ↦ ?_⟩
   have hcs := isConjSymmFreq_tConjSymmLift hpick_self
   rw [congrFun (tFftReal_tIfftReal_of_isConjSymmFreq hcs) ξ]
-  by_cases h2 : 2 * ξ.1 ≤ p
+  by_cases h2 : 2 * ξ.val ≤ p
   · rw [tConjSymmLift_apply_of_two_mul_le pick h2]
     exact hpick_P ξ
   · rw [tConjSymmLift_apply_of_lt_two_mul pick (Nat.lt_of_not_le h2)]

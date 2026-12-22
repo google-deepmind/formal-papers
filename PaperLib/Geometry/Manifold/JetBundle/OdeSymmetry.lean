@@ -26,6 +26,12 @@ Coordinate-level jet-bundle symmetry infrastructure on canonical carriers `‚Ñù √
 - `IsSecondOrderOdeSymmetryOn`, `isSecondOrderOdeSymmetryOn_iff_prolong2Action`,
   `isSecondOrderOdeSymmetryOn_paramTrans`, `isSecondOrderOdeSymmetryOn_paramScale`,
   and `m = 1` witnesses (`freeParticleLagrangian`, `*_free`, `*_zero`).
+
+## References
+
+* Davood Farrokhi, Rohollah Bakhshandeh-Chamazkoti, Mehdi Nadjafikhah, *On the invariance
+  properties of Vaidya-Bonner geodesics via symmetry operators*, arXiv:2103.03838 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

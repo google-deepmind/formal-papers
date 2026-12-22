@@ -44,6 +44,12 @@ saturated and Arf submonoids relative to `C`.
   `ConeSemigroup.IsSaturatedConeSemigroup.isArfConeSemigroup`: cone partial order, order-ideal
   boxes, genus lower bound, special-gap over-semigroups, characterization of irreducibility by a
   unique special gap, and saturation implying the Arf property.
+
+## References
+
+* J. C. Rosales, R. Tapia-Ramos, A. Vigneron-Tenorio, *A computational approach to the study of
+  finite-complement submonoids of an affine cone*, arXiv:2409.06376 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -430,7 +436,7 @@ private lemma ratCone_nonneg (A : Finset (Fin p →₀ ℕ))
   | mem _ hw => obtain ⟨a, _, rfl⟩ := hw; exact orthantToRat_nonneg a
   | zero => exact le_rfl
   | add _ _ _ _ hu hw => exact add_nonneg hu hw
-  | smul c _ _ hu => exact fun i ↦ mul_nonneg c.2 (hu i)
+  | smul c _ _ hu => exact fun i ↦ mul_nonneg c.val_nonneg (hu i)
 
 private lemma ratCone_salient (A : Finset (Fin p →₀ ℕ)) :
     ((PointedCone.hull ℚ (orthantToRat p '' (A : Set (Fin p →₀ ℕ)))) :
@@ -520,7 +526,7 @@ private lemma hull_rayGen_isFaceOf {A : Finset (Fin p →₀ ℕ)} {C τ : AddSu
     have h1 := congrFun hx₁_eq i
     have h2 := congrFun hx₂_eq i
     simp only [Pi.smul_apply, smul_eq_mul, orthantToRat_apply] at h1 h2
-    simp only [orthantToRat_apply, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
+    simp only [orthantToRat_apply, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul, Nat.cast_add, Nat.cast_mul]
     rw [← h1, ← h2]; ring
   have hsum_mem : D₂ • x₁ + D₁ • x₂ ∈ τ := by
@@ -535,7 +541,7 @@ private lemma hull_rayGen_isFaceOf {A : Finset (Fin p →₀ ℕ)} {C τ : AddSu
       ext i
       have h1 := congrFun hx₁_eq i
       simp only [Pi.smul_apply, smul_eq_mul, orthantToRat_apply] at h1
-      simp only [orthantToRat_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Nat.cast_mul]
+      simp only [orthantToRat_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Nat.cast_mul]
       rw [← h1]; ring
     rwa [heq] at hF₁
   exact (F.smul_mem_iff (mul_pos (Nat.cast_pos.mpr (Nat.mul_pos hD₂ hD₁)) ha)).mp hmemF
@@ -603,17 +609,17 @@ theorem finite_isExtremalRay (C : AddSubmonoid (Fin p →₀ ℕ)) [IsAffineInte
   have hFG : K.FG := Submodule.fg_span (A.finite_toSet.image (orthantToRat p))
   let _ : Finite K.Face := PointedCone.FG.finite_face hFG
   let toFace : {τ // IsExtremalRay C τ} → K.Face := fun τ ↦
-    ⟨PointedCone.hull ℚ {orthantToRat p (rayGen τ.2)}, hull_rayGen_isFaceOf hK τ.2⟩
+    ⟨PointedCone.hull ℚ {orthantToRat p (rayGen τ.property)}, hull_rayGen_isFaceOf hK τ.property⟩
   have hinj : Function.Injective toFace := by
     intro τ₁ τ₂ h
-    have hhull : PointedCone.hull ℚ {orthantToRat p (rayGen τ₁.2)} =
-        PointedCone.hull ℚ {orthantToRat p (rayGen τ₂.2)} :=
+    have hhull : PointedCone.hull ℚ {orthantToRat p (rayGen τ₁.property)} =
+        PointedCone.hull ℚ {orthantToRat p (rayGen τ₂.property)} :=
       congrArg PointedCone.Face.toPointedCone h
     apply Subtype.ext
-    have h₁ := (hull_primitive_latticePoints (isPrimitiveInCone_rayGen τ₁.2)).trans
-      (closure_singleton_rayGen τ₁.2)
-    have h₂ := (hull_primitive_latticePoints (isPrimitiveInCone_rayGen τ₂.2)).trans
-      (closure_singleton_rayGen τ₂.2)
+    have h₁ := (hull_primitive_latticePoints (isPrimitiveInCone_rayGen τ₁.property)).trans
+      (closure_singleton_rayGen τ₁.property)
+    have h₂ := (hull_primitive_latticePoints (isPrimitiveInCone_rayGen τ₂.property)).trans
+      (closure_singleton_rayGen τ₂.property)
     rw [← h₁, ← h₂, hhull]
   exact Set.finite_coe_iff.mp (Finite.of_injective toFace hinj)
 
@@ -639,7 +645,7 @@ theorem exists_nonneg_rat_sum_rayGen {C : AddSubmonoid (Fin p →₀ ℕ)} [IsAf
     ∃ q : {τ // τ ∈ extremalRays C} → ℚ, (∀ τ, 0 ≤ q τ) ∧
       orthantToRat p x =
         ∑ τ : {τ // τ ∈ extremalRays C},
-          q τ • orthantToRat p (rayGen (mem_extremalRays.mp τ.2)) := by
+          q τ • orthantToRat p (rayGen (mem_extremalRays.mp τ.property)) := by
   classical
   obtain ⟨A, -, -, hK⟩ := IsAffineIntegerCone.exists_rat_hull_latticePoints C
   set K := PointedCone.hull ℚ (orthantToRat p '' (A : Set (Fin p →₀ ℕ)))
@@ -647,7 +653,7 @@ theorem exists_nonneg_rat_sum_rayGen {C : AddSubmonoid (Fin p →₀ ℕ)} [IsAf
   obtain ⟨s, hs_hull, hs_face⟩ :=
     PointedCone.FG.exists_finset_hull_eq_isFaceOf hFG (ratCone_salient A)
   let g : {τ // τ ∈ extremalRays C} → Fin p → ℚ :=
-    fun τ ↦ orthantToRat p (rayGen (mem_extremalRays.mp τ.2))
+    fun τ ↦ orthantToRat p (rayGen (mem_extremalRays.mp τ.property))
   have hs_span : ∀ v ∈ s, ∃ q : {τ // τ ∈ extremalRays C} → ℚ,
       (∀ τ, 0 ≤ q τ) ∧ v = ∑ τ, q τ • g τ := by
     intro v hv

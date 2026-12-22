@@ -38,6 +38,11 @@ This module develops ordered `k`-tuple representation counts `Set.tupleRepCount 
   `Set.strictMono_tupleRepCount_univ`, `Set.not_strictMono_tupleRepCount_univ_one`,
   `Set.not_strictMono_tupleRepCount_even`: counting bounds, universal stars-and-bars formula,
   and positive/sharpness monotonicity witnesses.
+
+## References
+
+* Jeffrey Shallit, *A Dombi Counterexample with Positive Lower Density*, arXiv:2302.02138 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

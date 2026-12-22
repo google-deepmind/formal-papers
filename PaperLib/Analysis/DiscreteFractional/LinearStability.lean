@@ -43,6 +43,11 @@ fractional difference equations of order $0 < \alpha \le 1$ under standard Lean 
    `DiscreteFractional.isAsymptoticallyStable_of_deriv_mem_Ioo`, boundedness for bounded maps
    `DiscreteFractional.volterraMapSol_bounded_of_map_bounded`, and boundary sharpness witnesses at
    $a = 1$ and $a = 1 - 2^1 = -1$.
+
+## References
+
+* Sachin Bhalekar, Janardhan Chevala, Prashant M. Gade, *Dynamical Analysis Of Fractional Order
+  Generalized Logistic Map*, arXiv:2409.07174 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -544,20 +549,21 @@ section Resolvent
 
 private lemma norm_fourierCoeff_sub_le (f g : UnitAddCircle → ℂ) (hf : Continuous f)
     (hg : Continuous g) (n : ℤ) {ε : ℝ} (hε : ∀ x : UnitAddCircle, ‖f x - g x‖ ≤ ε) :
-    ‖fourierCoeff f n - fourierCoeff g n‖ ≤ ε := by
+    ‖AddCircle.fourierCoeff f n - AddCircle.fourierCoeff g n‖ ≤ ε := by
   have h1 : MeasureTheory.Integrable f AddCircle.haarAddCircle :=
     hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have h2 : MeasureTheory.Integrable g AddCircle.haarAddCircle :=
     hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hsub : fourierCoeff f n - fourierCoeff g n = fourierCoeff (fun x ↦ f x - g x) n := by
+  have hsub : AddCircle.fourierCoeff f n - AddCircle.fourierCoeff g n =
+      AddCircle.fourierCoeff (fun x ↦ f x - g x) n := by
     rw [show (fun x : UnitAddCircle ↦ f x - g x) = f + -g from funext fun x ↦ sub_eq_add_neg _ _,
-      congrFun (fourierCoeff.add h1 h2.neg) n, Pi.add_apply,
-      show fourierCoeff (-g) n = -fourierCoeff g n by
-        simpa using fourierCoeff.const_smul g (-1 : ℂ) n, sub_eq_add_neg]
-  rw [hsub, fourierCoeff]
+      congrFun (AddCircle.fourierCoeff_add h1 h2.neg) n, Pi.add_apply,
+      show AddCircle.fourierCoeff (-g) n = -AddCircle.fourierCoeff g n by
+        simpa using AddCircle.fourierCoeff_const_smul g (-1 : ℂ) n, sub_eq_add_neg]
+  rw [hsub, AddCircle.fourierCoeff]
   have hbound : ∀ᵐ x ∂(AddCircle.haarAddCircle : MeasureTheory.Measure UnitAddCircle),
-      ‖fourier (-n) x • (f x - g x)‖ ≤ ε := Filter.Eventually.of_forall fun x ↦ by
-    rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]; exact hε x
+      ‖AddCircle.fourier (-n) x • (f x - g x)‖ ≤ ε := Filter.Eventually.of_forall fun x ↦ by
+    rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]; exact hε x
   exact (MeasureTheory.norm_integral_le_of_norm_le_const hbound).trans_eq (by simp)
 
 private lemma hasSum_int_of_nat_of_neg_zero {f : ℤ → ℂ} {L : ℂ}
@@ -597,9 +603,9 @@ theorem exists_causal_resolvent {α a : ℝ} (h0 : 0 < α) (h1 : α ≤ 1)
     intro x; rw [AddCircle.fourierSynthesis_apply]
     have hhas := hasSum_volterraCharCoeff_mul_zpow h0 h1 a
       (z := (AddCircle.toCircle x : ℂ)) (Circle.norm_coe _).le
-    have hpos : HasSum (fun m : ℕ ↦ C.ofConv (m : ℤ) * fourier (T := 1) (m : ℤ) x)
+    have hpos : HasSum (fun m : ℕ ↦ C.ofConv (m : ℤ) * AddCircle.fourier (T := 1) (m : ℤ) x)
         (g (AddCircle.toCircle x : ℂ)) := hhas.congr_fun fun m ↦ by
-      rw [fourier_apply, AddCircle.toCircle_zsmul, zpow_natCast, Circle.coe_pow]
+      rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, zpow_natCast, Circle.coe_pow]; rfl
     exact (hasSum_int_of_nat_of_neg_zero hpos fun m ↦ by
       rw [show (-(m + 1 : ℤ)) = Int.negSucc m by omega, show C.ofConv (Int.negSucc m) = 0 from rfl,
         zero_mul]).tsum_eq
@@ -626,7 +632,7 @@ theorem exists_causal_resolvent {α a : ℝ} (h0 : 0 < α) (h1 : α ≤ 1)
       rw [DiscreteConvolution.AddLpOneAlgebra.ofConv_mul_apply]
       have hsum : (∑' k : ℤ, C.ofConv k * Rc.ofConv (n - k)) =
           starRingEnd ℂ (∑' k : ℤ, C.ofConv k * R.ofConv (n - k)) := by
-        rw [Complex.conj_tsum]; refine tsum_congr fun k ↦ ?_; rw [map_mul, hCn k]
+        rw [Complex.conj_tsum]; refine tsum_congr fun k ↦ ?_; rw [map_mul, hCn k]; rfl
       rw [hsum, ← DiscreteConvolution.AddLpOneAlgebra.ofConv_mul_apply, hCR, h1r]
     have hReq : R = Rc := by
       calc R = R * 1 := (mul_one R).symm
@@ -650,8 +656,8 @@ theorem exists_causal_resolvent {α a : ℝ} (h0 : 0 < α) (h1 : α ≤ 1)
       AddCircle.fourierSynthesis 1 R x = h (AddCircle.toCircle x : ℂ) := by
     intro x
     have hmul : AddCircle.fourierSynthesis 1 C x * AddCircle.fourierSynthesis 1 R x = 1 := by
-      rw [← ContinuousMap.mul_apply, ← AddCircle.fourierSynthesis_mul, hCR,
-        AddCircle.fourierSynthesis_one, ContinuousMap.one_apply]
+      rw [← mul_apply, ← AddCircle.fourierSynthesis_mul, hCR,
+        AddCircle.fourierSynthesis_one, one_apply]
     rw [hC_synth x] at hmul; exact (inv_eq_of_mul_eq_one_right hmul).symm
   have hR_causal : ∀ n : ℤ, n < 0 → R.ofConv n = 0 := by
     intro n hn; rw [← norm_eq_zero]; refine le_antisymm ?_ (norm_nonneg _)
@@ -684,21 +690,22 @@ theorem exists_causal_resolvent {α a : ℝ} (h0 : 0 < α) (h1 : α ≤ 1)
     let p := cauchyPowerSeries h 0 Rnn
     let fρ : UnitAddCircle → ℂ := fun x ↦ h ((ρ : ℂ) * (AddCircle.toCircle x : ℂ))
     let fterm : ℕ → UnitAddCircle → ℂ :=
-      fun k x ↦ (p.coeff k * (ρ : ℂ) ^ k) * fourier (T := 1) (k : ℤ) x
+      fun k x ↦ (p.coeff k * (ρ : ℂ) ^ k) * AddCircle.fourier (T := 1) (k : ℤ) x
     let P : UnitAddCircle → ℂ := fun x ↦ ∑ k ∈ Finset.range N, fterm k x
     have hfρ_mem : ∀ x : UnitAddCircle,
         (ρ : ℂ) * (AddCircle.toCircle x : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := fun x ↦ by
       rw [Metric.mem_closedBall, dist_zero_right, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hρ0.le, Circle.norm_coe, mul_one]; exact hρ1.le
     have hfρ_cont : Continuous fρ := hh_cont.comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)) hfρ_mem
+      (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)) hfρ_mem
     have hP_cont : Continuous P := by
       have hM : ∀ M : ℕ, Continuous fun x : UnitAddCircle ↦ ∑ k ∈ Finset.range M, fterm k x := by
         intro M; induction M with
         | zero => simp only [Finset.range_zero, Finset.sum_empty]; exact continuous_const
         | succ M ih =>
           simp_rw [Finset.sum_range_succ]
-          exact Continuous.add ih (continuous_const.mul (fourier (T := 1) (M : ℤ)).continuous)
+          exact Continuous.add ih (continuous_const.mul (AddCircle.fourier (T :=
+              1) (M : ℤ)).continuous)
       exact hM N
     have hfρ_P : ∀ x : UnitAddCircle, ‖fρ x - P x‖ ≤ ε / 2 := fun x ↦ by
       set w : ℂ := (ρ : ℂ) * (AddCircle.toCircle x : ℂ)
@@ -714,28 +721,31 @@ theorem exists_causal_resolvent {α a : ℝ} (h0 : 0 < α) (h1 : α ≤ 1)
           simp only [smul_eq_mul, mul_one, Finset.prod_const, Finset.card_univ,
             Fintype.card_fin] at hm
           exact hm
-        rw [hmap, smul_eq_mul, fourier_apply, AddCircle.toCircle_zsmul, zpow_natCast,
+        rw [hmap, smul_eq_mul, AddCircle.fourier_apply, AddCircle.toCircle_zsmul, zpow_natCast,
           Circle.coe_pow]
         dsimp [w]; rw [mul_pow]; ring
       have hdist := (hN N le_rfl w hw_ball).le
       rw [zero_add] at hdist; rw [← hsum_eq, ← dist_eq_norm]; exact hdist
-    have hP_coeff : fourierCoeff P n = 0 := by
+    have hP_coeff : AddCircle.fourierCoeff P n = 0 := by
       have hint : ∀ k ∈ Finset.range N,
           MeasureTheory.Integrable (fterm k) AddCircle.haarAddCircle := fun k _ ↦
-        (continuous_const.mul (fourier (T := 1) (k : ℤ)).continuous).integrable_of_hasCompactSupport
+        (continuous_const.mul (AddCircle.fourier (T :=
+            1) (k : ℤ)).continuous).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _)
       have hP_eq : P = ∑ k ∈ Finset.range N, fterm k := by ext x; simp [P]
-      rw [hP_eq, congrFun (fourierCoeff.sum (Finset.range N) fterm hint) n, Finset.sum_apply]
+      rw [hP_eq, congrFun (AddCircle.fourierCoeff_sum
+          (Finset.range N) fterm hint) n, Finset.sum_apply]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      have hsm := fourierCoeff.const_smul (fun x : UnitAddCircle ↦ fourier (T := 1) (k : ℤ) x)
+      have hsm := AddCircle.fourierCoeff_const_smul
+        (fun x : UnitAddCircle ↦ AddCircle.fourier (T := 1) (k : ℤ) x)
         (p.coeff k * (ρ : ℂ) ^ k) n
       rw [smul_eq_mul] at hsm
       rw [show fterm k = (p.coeff k * (ρ : ℂ) ^ k) • fun x : UnitAddCircle ↦
-        fourier (T := 1) (k : ℤ) x from rfl, hsm,
-        congrFun (fourierCoeff_fourier (T := 1) (k : ℤ)) n]
+          AddCircle.fourier (T := 1) (k : ℤ) x from rfl, hsm,
+        congrFun (AddCircle.fourierCoeff_fourier (T := 1) (k : ℤ)) n]
       have hne : (k : ℤ) ≠ n := by omega
       simp [Pi.single_eq_of_ne (Ne.symm hne)]
-    have hfρ_coeff : ‖fourierCoeff fρ n‖ ≤ ε / 2 := by
+    have hfρ_coeff : ‖AddCircle.fourierCoeff fρ n‖ ≤ ε / 2 := by
       have hb := norm_fourierCoeff_sub_le fρ P hfρ_cont hP_cont n hfρ_P
       rwa [hP_coeff, sub_zero] at hb
     have hS_fρ : ∀ x : UnitAddCircle, ‖AddCircle.fourierSynthesis 1 R x - fρ x‖ ≤ ε / 2 := by
@@ -751,8 +761,11 @@ theorem exists_causal_resolvent {α a : ℝ} (h0 : 0 < α) (h1 : α ≤ 1)
     have hb2 := norm_fourierCoeff_sub_le (AddCircle.fourierSynthesis 1 R) fρ
       (AddCircle.fourierSynthesis 1 R).continuous hfρ_cont n hS_fρ
     rw [AddCircle.fourierCoeff_fourierSynthesis R n] at hb2
-    calc ‖R.ofConv n‖ = ‖(R.ofConv n - fourierCoeff fρ n) + fourierCoeff fρ n‖ := by ring_nf
-      _ ≤ ‖R.ofConv n - fourierCoeff fρ n‖ + ‖fourierCoeff fρ n‖ := norm_add_le _ _
+    calc ‖R.ofConv n‖
+        = ‖(R.ofConv n - AddCircle.fourierCoeff fρ n) + AddCircle.fourierCoeff fρ n‖ := by
+          ring_nf
+      _ ≤ ‖R.ofConv n - AddCircle.fourierCoeff fρ n‖ + ‖AddCircle.fourierCoeff fρ n‖ :=
+          norm_add_le _ _
       _ ≤ ε / 2 + ε / 2 := add_le_add hb2 hfρ_coeff
       _ = ε := add_halves ε
   refine ⟨fun k ↦ (R.ofConv (k : ℤ)).re, ?_, fun n ↦ ?_⟩

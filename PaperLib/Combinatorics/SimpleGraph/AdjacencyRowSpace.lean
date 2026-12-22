@@ -47,6 +47,11 @@ and Khosrovshahi (2004).
   `SimpleGraph.hasAckRowSpaceVec_of_isUnit_det`, `SimpleGraph.not_hasAckRowSpaceVec_bot`,
   `SimpleGraph.AkbariCameronKhosrovshahiConjecture`,
   `SimpleGraph.AkbariCameronKhosrovshahiConjecture.hasAckRowSpaceVec`.
+
+## References
+
+* S. Akansha, K. C. Sivakumar, *Affirmative Results on a Conjecture on the Column Space of the
+  Adjacency Matrix*, arXiv:2601.02746 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -106,8 +111,8 @@ theorem adjNullity_le_card {V : Type*} [Fintype V] (G : SimpleGraph V) :
 theorem rank_adjMatrix_add_adjNullity {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
     (G.adjMatrix ℝ).rank + G.adjNullity = Fintype.card V := by
-  rw [Matrix.rank, adjNullity_eq_finrank_ker, LinearMap.finrank_range_add_finrank_ker,
-    Module.finrank_fintype_fun_eq_card]
+  rw [← Matrix.finrank_range_mulVecLin, adjNullity_eq_finrank_ker,
+    LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 
 /-- Graph isomorphisms preserve real adjacency nullity. -/
 theorem Iso.adjNullity_eq {V W : Type*} [Fintype V] [Fintype W]
@@ -639,13 +644,13 @@ theorem IsNutGraph.isUnit_det_induce_ne {V : Type*} [Fintype V] [DecidableEq V]
       simp only [mulVec, dotProduct]
       have h1 :
           (∑ w : {w : V | w ≠ v}, B ⟨u, hu⟩ w * z w) =
-            ∑ w : {w : V | w ≠ v}, G.adjMatrix ℝ u w.1 * zHat w.1 := by
+            ∑ w : {w : V | w ≠ v}, G.adjMatrix ℝ u w.val * zHat w.val := by
         refine Finset.sum_congr rfl fun ⟨w, hw⟩ _ ↦ ?_
         have hw' : w ≠ v := hw
         simp [B, zHat, hw', adjMatrix_apply]
       rw [h1, ← Finset.sum_erase_add _ _ (Finset.mem_univ v), hzHat_v, mul_zero, add_zero]
-      refine Finset.sum_bij (fun (w : {w : V | w ≠ v}) _ ↦ w.1)
-        (fun w _ ↦ Finset.mem_erase.mpr ⟨w.2, Finset.mem_univ _⟩)
+      refine Finset.sum_bij (fun (w : {w : V | w ≠ v}) _ ↦ w.val)
+        (fun w _ ↦ Finset.mem_erase.mpr ⟨w.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun w hw ↦ ⟨⟨w, (Finset.mem_erase.mp hw).1⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -850,7 +855,7 @@ theorem AkbariCameronKhosrovshahiConjecture.hasAckRowSpaceVec {V : Type*} [Finit
   let φ : G ≃g G.map f.toEmbedding := Iso.map f G
   obtain ⟨e₀, he₀⟩ := he
   have hne' : (G.map f.toEmbedding).edgeSet.Nonempty :=
-    ⟨(φ.mapEdgeSet ⟨e₀, he₀⟩).1, (φ.mapEdgeSet ⟨e₀, he₀⟩).2⟩
+    ⟨(φ.mapEdgeSet ⟨e₀, he₀⟩).val, (φ.mapEdgeSet ⟨e₀, he₀⟩).property⟩
   exact φ.hasAckRowSpaceVec_iff.mpr (h (Fintype.card V) (G.map f.toEmbedding) hne')
 
 end SimpleGraph

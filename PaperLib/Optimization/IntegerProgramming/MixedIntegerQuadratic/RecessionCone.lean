@@ -39,6 +39,11 @@ matrices `Q : Matrix ι ι ℝ` and `A : Matrix κ ι ℝ`.
   `PaperLib.Optimization.isUpperSemicontinuousSetValuedOn_mixedIntQuadEpsOptSet_empty`
 - `PaperLib.Optimization.exists_indefinite_irrational_empty_qp_stability_fin_two`,
   `PaperLib.Optimization.exists_noncopositive_cone_empty_dom_fin_two`
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1180,12 +1185,12 @@ private lemma exists_strictMono_const_on_finset_of_bdd {α : Type*} (Z : Finset 
     (m : ℕ → α → ℕ) (hbdd : ∀ z ∈ Z, ∃ M : ℕ, ∀ᶠ k in atTop, m k z ≤ M) :
     ∃ (mStar : α → ℕ) (φ : ℕ → ℕ), StrictMono φ ∧ ∀ k, ∀ z ∈ Z, m (φ k) z = mStar z := by
   classical
-  choose M hM using fun z : Z ↦ hbdd z.1 z.2
+  choose M hM using fun z : Z ↦ hbdd z.val z.property
   obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp (Filter.eventually_all.mpr hM)
   let g : ℕ → (z : Z) → Fin (M z + 1) := fun k z ↦
-    ⟨m (k + N₀) z.1, Nat.lt_succ_of_le (hN₀ (k + N₀) (Nat.le_add_left N₀ k) z)⟩
+    ⟨m (k + N₀) z.val, Nat.lt_succ_of_le (hN₀ (k + N₀) (Nat.le_add_left N₀ k) z)⟩
   obtain ⟨cStar, ψ, hψ_mono, hcStar⟩ := exists_strictMono_const_of_finite g
-  refine ⟨fun z ↦ if hz : z ∈ Z then (cStar ⟨z, hz⟩).1 else 0, fun k ↦ ψ k + N₀,
+  refine ⟨fun z ↦ if hz : z ∈ Z then (cStar ⟨z, hz⟩).val else 0, fun k ↦ ψ k + N₀,
     fun a b hab ↦ Nat.add_lt_add_right (hψ_mono hab) N₀, fun k z hz ↦ ?_⟩
   simpa [hz, g] using congrArg Fin.val (congrFun (hcStar k) ⟨z, hz⟩)
 

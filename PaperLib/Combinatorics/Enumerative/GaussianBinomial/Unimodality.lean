@@ -61,6 +61,11 @@ reductions, base cases, concrete positive instances, and hypothesis-sharpness co
   `QAnalogue.not_coeffLe_polyQBinom_product_order_witness`: unconditional palindromicity,
   conjecture implications, boundary base cases, `(1, 2, 3, 6)` verification, and sharpness
   witnesses.
+
+## References
+
+* Tewodros Amdeberhan, David Callan, *Gaussian inequality*, arXiv:2304.03395 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -343,8 +348,8 @@ lemma proctorExtFn_def {n k : ℕ} (f : ProctorSpace n k) (S : Finset (Fin n)) :
       if h : S ∈ (Finset.univ : Finset (Fin n)).powersetCard k then f ⟨S, h⟩ else 0 := rfl
 
 private lemma extFn_coe {n k : ℕ} (f : ProctorSpace n k) (T : ProctorBasis n k) :
-    proctorExtFn f T.1 = f T := by
-  simp [proctorExtFn, T.2]
+    proctorExtFn f T.val = f T := by
+  simp [proctorExtFn, T.property]
 
 private lemma extFn_add {n k : ℕ} (f g : ProctorSpace n k) (S : Finset (Fin n)) :
     proctorExtFn (f + g) S = proctorExtFn f S + proctorExtFn g S := by
@@ -358,7 +363,8 @@ private lemma extFn_smul {n k : ℕ} (r : ℚ) (f : ProctorSpace n k) (S : Finse
 def proctorSwapStep (n k : ℕ) (u v : Fin n × Fin n → Fin n)
     (wt : Fin n × Fin n → ℚ) : ProctorSpace n k →ₗ[ℚ] ProctorSpace n k where
   toFun f T := ∑ p ∈ proctorAdjPairs n,
-    if u p ∈ T.1 ∧ v p ∉ T.1 then wt p * proctorExtFn f (proctorSwapFinset T.1 (u p) (v p)) else 0
+    if u p ∈ T.val ∧
+        v p ∉ T.val then wt p * proctorExtFn f (proctorSwapFinset T.val (u p) (v p)) else 0
   map_add' f g := by
     ext T; simp only [Pi.add_apply, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
@@ -398,8 +404,8 @@ lemma proctorX_def (n k : ℕ) :
 /-- Pointwise evaluation formula for `QAnalogue.proctorX`. -/
 lemma proctorX_apply (n k : ℕ) (f : ProctorSpace n k) (T : ProctorBasis n k) :
     proctorX n k f T = ∑ p ∈ proctorAdjPairs n,
-      if p.2 ∈ T.1 ∧ p.1 ∉ T.1 then
-        proctorCX n p * proctorExtFn f (proctorSwapFinset T.1 p.2 p.1)
+      if p.2 ∈ T.val ∧ p.1 ∉ T.val then
+        proctorCX n p * proctorExtFn f (proctorSwapFinset T.val p.2 p.1)
       else 0 := rfl
 
 /-- Proctor's $\mathfrak{sl}_2(\mathbb{Q})$ lowering operator $Y$ on `ProctorSpace n k`,
@@ -414,21 +420,21 @@ lemma proctorY_def (n k : ℕ) :
 /-- Pointwise evaluation formula for `QAnalogue.proctorY`. -/
 lemma proctorY_apply (n k : ℕ) (f : ProctorSpace n k) (T : ProctorBasis n k) :
     proctorY n k f T = ∑ p ∈ proctorAdjPairs n,
-      if p.1 ∈ T.1 ∧ p.2 ∉ T.1 then
-        proctorCY p * proctorExtFn f (proctorSwapFinset T.1 p.1 p.2)
+      if p.1 ∈ T.val ∧ p.2 ∉ T.val then
+        proctorCY p * proctorExtFn f (proctorSwapFinset T.val p.1 p.2)
       else 0 := rfl
 
 /-- Proctor's Cartan weight operator $H$ on `ProctorSpace n k`, scaling functions supported in
 weight $j$ by $2 j - k(n - k)$. -/
 def proctorH (n k : ℕ) : ProctorSpace n k →ₗ[ℚ] ProctorSpace n k where
-  toFun f T := (2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T
+  toFun f T := (2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T
   map_add' _ _ := by ext; simp only [Pi.add_apply, mul_add]
   map_smul' _ _ := by ext; simp only [Pi.smul_apply, RingHom.id_apply, smul_eq_mul, mul_left_comm]
 
 /-- Pointwise evaluation formula for `QAnalogue.proctorH`. -/
 lemma proctorH_def (n k : ℕ) (f : ProctorSpace n k) (T : ProctorBasis n k) :
     proctorH n k f T =
-      (2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T := rfl
+      (2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T := rfl
 
 private lemma subsetShiftWeight_swap_down {n k : ℕ} {S : Finset (Fin n)}
     (hS : S ∈ (Finset.univ : Finset (Fin n)).powersetCard k)
@@ -457,18 +463,18 @@ private lemma subsetShiftWeight_swap_up {n k : ℕ} {S : Finset (Fin n)}
 
 private def termXY {n k : ℕ} (f : ProctorSpace n k) (T : ProctorBasis n k)
     (p q : Fin n × Fin n) : ℚ :=
-  if (p.2 ∈ T.1 ∧ p.1 ∉ T.1) ∧
-      q.1 ∈ proctorSwapFinset T.1 p.2 p.1 ∧ q.2 ∉ proctorSwapFinset T.1 p.2 p.1 then
+  if (p.2 ∈ T.val ∧ p.1 ∉ T.val) ∧
+      q.1 ∈ proctorSwapFinset T.val p.2 p.1 ∧ q.2 ∉ proctorSwapFinset T.val p.2 p.1 then
     proctorCX n p * proctorCY q *
-      proctorExtFn f (proctorSwapFinset (proctorSwapFinset T.1 p.2 p.1) q.1 q.2)
+      proctorExtFn f (proctorSwapFinset (proctorSwapFinset T.val p.2 p.1) q.1 q.2)
   else 0
 
 private def termYX {n k : ℕ} (f : ProctorSpace n k) (T : ProctorBasis n k)
     (p q : Fin n × Fin n) : ℚ :=
-  if (q.1 ∈ T.1 ∧ q.2 ∉ T.1) ∧
-      p.2 ∈ proctorSwapFinset T.1 q.1 q.2 ∧ p.1 ∉ proctorSwapFinset T.1 q.1 q.2 then
+  if (q.1 ∈ T.val ∧ q.2 ∉ T.val) ∧
+      p.2 ∈ proctorSwapFinset T.val q.1 q.2 ∧ p.1 ∉ proctorSwapFinset T.val q.1 q.2 then
     proctorCX n p * proctorCY q *
-      proctorExtFn f (proctorSwapFinset (proctorSwapFinset T.1 q.1 q.2) p.2 p.1)
+      proctorExtFn f (proctorSwapFinset (proctorSwapFinset T.val q.1 q.2) p.2 p.1)
   else 0
 
 private lemma proctorX_proctorY_apply {n k : ℕ} (f : ProctorSpace n k) (T : ProctorBasis n k) :
@@ -476,17 +482,17 @@ private lemma proctorX_proctorY_apply {n k : ℕ} (f : ProctorSpace n k) (T : Pr
       ∑ p ∈ proctorAdjPairs n, ∑ q ∈ proctorAdjPairs n, termXY f T p q := by
   change ∑ p ∈ proctorAdjPairs n, _ = _
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  by_cases hp : p.2 ∈ T.1 ∧ p.1 ∉ T.1
-  · have hmem := swapFinset_mem_powersetCard T.2 hp.1 hp.2
+  by_cases hp : p.2 ∈ T.val ∧ p.1 ∉ T.val
+  · have hmem := swapFinset_mem_powersetCard T.property hp.1 hp.2
     rw [ite_eq_left hp]
-    have hext : proctorExtFn (proctorY n k f) (proctorSwapFinset T.1 p.2 p.1) =
-        proctorY n k f ⟨proctorSwapFinset T.1 p.2 p.1, hmem⟩ := dite_eq_left hmem
+    have hext : proctorExtFn (proctorY n k f) (proctorSwapFinset T.val p.2 p.1) =
+        proctorY n k f ⟨proctorSwapFinset T.val p.2 p.1, hmem⟩ := dite_eq_left hmem
     rw [hext]
     change proctorCX n p * ∑ q ∈ proctorAdjPairs n, _ = _
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     dsimp only [termXY]
-    by_cases hq : q.1 ∈ proctorSwapFinset T.1 p.2 p.1 ∧ q.2 ∉ proctorSwapFinset T.1 p.2 p.1
+    by_cases hq : q.1 ∈ proctorSwapFinset T.val p.2 p.1 ∧ q.2 ∉ proctorSwapFinset T.val p.2 p.1
     · rw [ite_eq_left hq, ite_eq_left ⟨hp, hq⟩]; ring
     · rw [ite_eq_right hq, ite_eq_right (fun h ↦ hq h.2), mul_zero]
   · rw [ite_eq_right hp]
@@ -499,17 +505,17 @@ private lemma proctorY_proctorX_apply {n k : ℕ} (f : ProctorSpace n k) (T : Pr
   rw [Finset.sum_comm]
   change ∑ q ∈ proctorAdjPairs n, _ = _
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  by_cases hq : q.1 ∈ T.1 ∧ q.2 ∉ T.1
-  · have hmem := swapFinset_mem_powersetCard T.2 hq.1 hq.2
+  by_cases hq : q.1 ∈ T.val ∧ q.2 ∉ T.val
+  · have hmem := swapFinset_mem_powersetCard T.property hq.1 hq.2
     rw [ite_eq_left hq]
-    have hext : proctorExtFn (proctorX n k f) (proctorSwapFinset T.1 q.1 q.2) =
-        proctorX n k f ⟨proctorSwapFinset T.1 q.1 q.2, hmem⟩ := dite_eq_left hmem
+    have hext : proctorExtFn (proctorX n k f) (proctorSwapFinset T.val q.1 q.2) =
+        proctorX n k f ⟨proctorSwapFinset T.val q.1 q.2, hmem⟩ := dite_eq_left hmem
     rw [hext]
     change proctorCY q * ∑ p ∈ proctorAdjPairs n, _ = _
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     dsimp only [termYX]
-    by_cases hp : p.2 ∈ proctorSwapFinset T.1 q.1 q.2 ∧ p.1 ∉ proctorSwapFinset T.1 q.1 q.2
+    by_cases hp : p.2 ∈ proctorSwapFinset T.val q.1 q.2 ∧ p.1 ∉ proctorSwapFinset T.val q.1 q.2
     · rw [ite_eq_left hp, ite_eq_left ⟨hq, hp⟩]; ring
     · rw [ite_eq_right hp, ite_eq_right (fun h ↦ hp h.2), mul_zero]
   · rw [ite_eq_right hq]
@@ -528,20 +534,20 @@ private lemma termXY_eq_termYX_of_ne {n k : ℕ} (f : ProctorSpace n k) (T : Pro
   have h22 : p.2 ≠ q.2 := fun h2 ↦ hne <| by
     have hv := congrArg Fin.val h2; ext <;> omega
   have hc1 :
-      ((p.2 ∈ T.1 ∧ p.1 ∉ T.1) ∧
-          q.1 ∈ proctorSwapFinset T.1 p.2 p.1 ∧ q.2 ∉ proctorSwapFinset T.1 p.2 p.1) ↔
-        p.2 ∈ T.1 ∧ p.1 ∉ T.1 ∧ q.1 ∈ T.1 ∧ q.2 ∉ T.1 ∧ p.2 ≠ q.1 ∧ p.1 ≠ q.2 := by
+      ((p.2 ∈ T.val ∧ p.1 ∉ T.val) ∧
+          q.1 ∈ proctorSwapFinset T.val p.2 p.1 ∧ q.2 ∉ proctorSwapFinset T.val p.2 p.1) ↔
+        p.2 ∈ T.val ∧ p.1 ∉ T.val ∧ q.1 ∈ T.val ∧ q.2 ∉ T.val ∧ p.2 ≠ q.1 ∧ p.1 ≠ q.2 := by
     simp only [proctorSwapFinset, Finset.mem_insert, Finset.mem_erase]; grind
   have hc2 :
-      ((q.1 ∈ T.1 ∧ q.2 ∉ T.1) ∧
-          p.2 ∈ proctorSwapFinset T.1 q.1 q.2 ∧ p.1 ∉ proctorSwapFinset T.1 q.1 q.2) ↔
-        p.2 ∈ T.1 ∧ p.1 ∉ T.1 ∧ q.1 ∈ T.1 ∧ q.2 ∉ T.1 ∧ p.2 ≠ q.1 ∧ p.1 ≠ q.2 := by
+      ((q.1 ∈ T.val ∧ q.2 ∉ T.val) ∧
+          p.2 ∈ proctorSwapFinset T.val q.1 q.2 ∧ p.1 ∉ proctorSwapFinset T.val q.1 q.2) ↔
+        p.2 ∈ T.val ∧ p.1 ∉ T.val ∧ q.1 ∈ T.val ∧ q.2 ∉ T.val ∧ p.2 ≠ q.1 ∧ p.1 ≠ q.2 := by
     simp only [proctorSwapFinset, Finset.mem_insert, Finset.mem_erase]; grind
   dsimp only [termXY, termYX]
-  by_cases hcond : p.2 ∈ T.1 ∧ p.1 ∉ T.1 ∧ q.1 ∈ T.1 ∧ q.2 ∉ T.1 ∧ p.2 ≠ q.1 ∧ p.1 ≠ q.2
+  by_cases hcond : p.2 ∈ T.val ∧ p.1 ∉ T.val ∧ q.1 ∈ T.val ∧ q.2 ∉ T.val ∧ p.2 ≠ q.1 ∧ p.1 ≠ q.2
   · rw [ite_eq_left (hc1.mpr hcond), ite_eq_left (hc2.mpr hcond)]
-    have hcomm : proctorSwapFinset (proctorSwapFinset T.1 p.2 p.1) q.1 q.2 =
-        proctorSwapFinset (proctorSwapFinset T.1 q.1 q.2) p.2 p.1 := by
+    have hcomm : proctorSwapFinset (proctorSwapFinset T.val p.2 p.1) q.1 q.2 =
+        proctorSwapFinset (proctorSwapFinset T.val q.1 q.2) p.2 p.1 := by
       ext z; simp only [proctorSwapFinset, Finset.mem_insert, Finset.mem_erase]; grind
     rw [hcomm]
   · rw [ite_eq_right (mt hc1.mp hcond), ite_eq_right (mt hc2.mp hcond)]
@@ -549,18 +555,18 @@ private lemma termXY_eq_termYX_of_ne {n k : ℕ} (f : ProctorSpace n k) (T : Pro
 private lemma termXY_sub_termYX_diag {n k : ℕ} (f : ProctorSpace n k) (T : ProctorBasis n k)
     {p : Fin n × Fin n} (hp : p ∈ proctorAdjPairs n) :
     termXY f T p p - termYX f T p p =
-      ((if p.2 ∈ T.1 then (1 : ℚ) else 0) - (if p.1 ∈ T.1 then (1 : ℚ) else 0)) *
+      ((if p.2 ∈ T.val then (1 : ℚ) else 0) - (if p.1 ∈ T.val then (1 : ℚ) else 0)) *
         (proctorCX n p * proctorCY p) * f T := by
   have hp_ne := fst_ne_snd_of_mem_adjPairs hp
   dsimp only [termXY, termYX]
-  by_cases hp2 : p.2 ∈ T.1 <;> by_cases hp1 : p.1 ∈ T.1
+  by_cases hp2 : p.2 ∈ T.val <;> by_cases hp1 : p.1 ∈ T.val
   · simp [hp2, hp1]
-  · have hc : p.1 ∈ proctorSwapFinset T.1 p.2 p.1 ∧ p.2 ∉ proctorSwapFinset T.1 p.2 p.1 := by
+  · have hc : p.1 ∈ proctorSwapFinset T.val p.2 p.1 ∧ p.2 ∉ proctorSwapFinset T.val p.2 p.1 := by
       simp [proctorSwapFinset, hp_ne.symm]
     simp only [hp2, hp1, not_false_eq_true, and_self, false_and, ↓reduceIte, hc,
       swapFinset_invol hp2 hp1, extFn_coe]
     ring
-  · have hc : p.2 ∈ proctorSwapFinset T.1 p.1 p.2 ∧ p.1 ∉ proctorSwapFinset T.1 p.1 p.2 := by
+  · have hc : p.2 ∈ proctorSwapFinset T.val p.1 p.2 ∧ p.1 ∉ proctorSwapFinset T.val p.1 p.2 := by
       simp [proctorSwapFinset, hp_ne]
     simp only [hp2, hp1, not_false_eq_true, and_self, false_and, ↓reduceIte, hc,
       swapFinset_invol hp1 hp2, extFn_coe]
@@ -665,22 +671,22 @@ theorem proctor_commutator_XY {n k : ℕ} (hk : k ≤ n) :
     rw [hzero, add_zero]
   rw [hdiag, show ∑ p ∈ proctorAdjPairs n, (termXY f T p p - termYX f T p p) =
       (∑ p ∈ proctorAdjPairs n,
-        ((if p.2 ∈ T.1 then (1 : ℚ) else 0) - (if p.1 ∈ T.1 then (1 : ℚ) else 0)) *
+        ((if p.2 ∈ T.val then (1 : ℚ) else 0) - (if p.1 ∈ T.val then (1 : ℚ) else 0)) *
           (proctorCX n p * proctorCY p)) * f T from by
       rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun p hp ↦ termXY_sub_termYX_diag f T hp]
   have hcoeff : ∑ p ∈ proctorAdjPairs n,
-      ((if p.2 ∈ T.1 then (1 : ℚ) else 0) - (if p.1 ∈ T.1 then (1 : ℚ) else 0)) *
+      ((if p.2 ∈ T.val then (1 : ℚ) else 0) - (if p.1 ∈ T.val then (1 : ℚ) else 0)) *
         (proctorCX n p * proctorCY p) =
-      2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ) := by
+      2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ) := by
     simp only [sub_mul, Finset.sum_sub_distrib]
     rw [sum_adjPairs_snd, sum_adjPairs_fst, ← Finset.sum_sub_distrib]
-    have hpt : ∑ x ∈ T.1,
+    have hpt : ∑ x ∈ T.val,
         (((n : ℚ) - (x : ℕ)) * (x : ℕ) - ((n : ℚ) - 1 - (x : ℕ)) * ((x : ℕ) + 1)) =
-        ∑ x ∈ T.1, (2 * ((x : ℕ) : ℚ) - ((n : ℚ) - 1)) :=
+        ∑ x ∈ T.val, (2 * ((x : ℕ) : ℚ) - ((n : ℚ) - 1)) :=
       Finset.sum_congr rfl fun _ _ ↦ by ring
-    have hcard : T.1.card = k := (Finset.mem_powersetCard.mp T.2).2
-    have hsum_cast : (∑ x ∈ T.1, ((x : ℕ) : ℚ)) =
-        (k.choose 2 : ℚ) + (subsetShiftWeight k T.1 : ℚ) := by
+    have hcard : T.val.card = k := (Finset.mem_powersetCard.mp T.property).2
+    have hsum_cast : (∑ x ∈ T.val, ((x : ℕ) : ℚ)) =
+        (k.choose 2 : ℚ) + (subsetShiftWeight k T.val : ℚ) := by
       rw [← Nat.cast_sum, subsetShiftWeight_def,
         Nat.cast_sub (choose_two_le_sum_val_of_card_eq hcard)]; ring
     rw [hpt, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, hcard, nsmul_eq_mul,
@@ -697,16 +703,16 @@ theorem proctor_commutator_HX (n k : ℕ) :
     Pi.sub_apply, Pi.smul_apply, smul_eq_mul, proctorH_def, proctorX_apply, proctorX_apply]
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
-  by_cases hpT : p.2 ∈ T.1 ∧ p.1 ∉ T.1
-  · have hmem := swapFinset_mem_powersetCard T.2 hpT.1 hpT.2
-    have hwt := subsetShiftWeight_swap_down T.2 hp hpT.1 hpT.2
+  by_cases hpT : p.2 ∈ T.val ∧ p.1 ∉ T.val
+  · have hmem := swapFinset_mem_powersetCard T.property hpT.1 hpT.2
+    have hwt := subsetShiftWeight_swap_down T.property hp hpT.1 hpT.2
     rw [ite_eq_left hpT, ite_eq_left hpT]
     dsimp only [proctorExtFn]
     rw [dite_eq_left hmem, dite_eq_left hmem]
-    change (2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ)) *
-        (proctorCX n p * f ⟨proctorSwapFinset T.1 p.2 p.1, hmem⟩) -
-      proctorCX n p * proctorH n k f ⟨proctorSwapFinset T.1 p.2 p.1, hmem⟩ =
-      2 * (proctorCX n p * f ⟨proctorSwapFinset T.1 p.2 p.1, hmem⟩)
+    change (2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ)) *
+        (proctorCX n p * f ⟨proctorSwapFinset T.val p.2 p.1, hmem⟩) -
+      proctorCX n p * proctorH n k f ⟨proctorSwapFinset T.val p.2 p.1, hmem⟩ =
+      2 * (proctorCX n p * f ⟨proctorSwapFinset T.val p.2 p.1, hmem⟩)
     rw [proctorH_def, hwt, Nat.cast_add, Nat.cast_one]
     ring
   · simp [hpT]
@@ -720,16 +726,16 @@ theorem proctor_commutator_HY (n k : ℕ) :
     Pi.sub_apply, Pi.smul_apply, smul_eq_mul, proctorH_def, proctorY_apply, proctorY_apply]
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun q hq ↦ ?_
-  by_cases hqT : q.1 ∈ T.1 ∧ q.2 ∉ T.1
-  · have hmem := swapFinset_mem_powersetCard T.2 hqT.1 hqT.2
-    have hwt := subsetShiftWeight_swap_up T.2 hq hqT.1 hqT.2
+  by_cases hqT : q.1 ∈ T.val ∧ q.2 ∉ T.val
+  · have hmem := swapFinset_mem_powersetCard T.property hqT.1 hqT.2
+    have hwt := subsetShiftWeight_swap_up T.property hq hqT.1 hqT.2
     rw [ite_eq_left hqT, ite_eq_left hqT]
     dsimp only [proctorExtFn]
     rw [dite_eq_left hmem, dite_eq_left hmem]
-    change (2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ)) *
-        (proctorCY q * f ⟨proctorSwapFinset T.1 q.1 q.2, hmem⟩) -
-      proctorCY q * proctorH n k f ⟨proctorSwapFinset T.1 q.1 q.2, hmem⟩ =
-      (-2 : ℚ) * (proctorCY q * f ⟨proctorSwapFinset T.1 q.1 q.2, hmem⟩)
+    change (2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ)) *
+        (proctorCY q * f ⟨proctorSwapFinset T.val q.1 q.2, hmem⟩) -
+      proctorCY q * proctorH n k f ⟨proctorSwapFinset T.val q.1 q.2, hmem⟩ =
+      (-2 : ℚ) * (proctorCY q * f ⟨proctorSwapFinset T.val q.1 q.2, hmem⟩)
     rw [proctorH_def, hwt, Nat.cast_add, Nat.cast_one]
     ring
   · simp [hqT]
@@ -777,7 +783,7 @@ private lemma proctorX_iterate_succ_proctorY_of_eq_zero {n k : ℕ} (hk : k ≤ 
 /-- The weight-$j$ subspace $V_j \subseteq \mathbb{Q}^{\binom{\mathrm{Fin}\, n}{k}}$ spanned by
 subsets of shifted weight $j$. -/
 def proctorWeightSubspace (n k j : ℕ) : Submodule ℚ (ProctorSpace n k) where
-  carrier := {f | ∀ S : ProctorBasis n k, subsetShiftWeight k S.1 ≠ j → f S = 0}
+  carrier := {f | ∀ S : ProctorBasis n k, subsetShiftWeight k S.val ≠ j → f S = 0}
   add_mem' {f g} hf hg S hS := by simp [hf S hS, hg S hS]
   zero_mem' _ _ := rfl
   smul_mem' _ {f} hf S hS := by simp [hf S hS]
@@ -785,21 +791,21 @@ def proctorWeightSubspace (n k j : ℕ) : Submodule ℚ (ProctorSpace n k) where
 /-- Explicit unfolding of `QAnalogue.proctorWeightSubspace`. -/
 lemma proctorWeightSubspace_def (n k j : ℕ) :
     (proctorWeightSubspace n k j : Set (ProctorSpace n k)) =
-      {f | ∀ S : ProctorBasis n k, subsetShiftWeight k S.1 ≠ j → f S = 0} := rfl
+      {f | ∀ S : ProctorBasis n k, subsetShiftWeight k S.val ≠ j → f S = 0} := rfl
 
 /-- Membership characterization for `QAnalogue.proctorWeightSubspace`. -/
 @[simp, grind =]
 lemma mem_proctorWeightSubspace_iff {n k j : ℕ} {f : ProctorSpace n k} :
     f ∈ proctorWeightSubspace n k j ↔
-      ∀ S : ProctorBasis n k, subsetShiftWeight k S.1 ≠ j → f S = 0 := Iff.rfl
+      ∀ S : ProctorBasis n k, subsetShiftWeight k S.val ≠ j → f S = 0 := Iff.rfl
 
 private lemma proctorH_eq_smul_of_mem_weightSubspace {n k j : ℕ} {f : ProctorSpace n k}
     (hf : f ∈ proctorWeightSubspace n k j) :
     proctorH n k f = (2 * (j : ℚ) - ((k * (n - k) : ℕ) : ℚ)) • f := by
   ext T
-  by_cases hT : subsetShiftWeight k T.1 = j
-  · change (2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T = _; rw [hT]; rfl
-  · change (2 * (subsetShiftWeight k T.1 : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T = _; simp [hf T hT]
+  by_cases hT : subsetShiftWeight k T.val = j
+  · change (2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T = _; rw [hT]; rfl
+  · change (2 * (subsetShiftWeight k T.val : ℚ) - ((k * (n - k) : ℕ) : ℚ)) * f T = _; simp [hf T hT]
 
 /-- The raising operator `proctorX` maps weight subspace $V_j$ into $V_{j + 1}$. -/
 theorem proctorX_mem_weightSubspace {n k j : ℕ} {f : ProctorSpace n k}
@@ -808,23 +814,23 @@ theorem proctorX_mem_weightSubspace {n k j : ℕ} {f : ProctorSpace n k}
   change ∑ p ∈ proctorAdjPairs n, _ = 0
   refine Finset.sum_eq_zero fun p hp ↦ ?_
   split_ifs with hpT
-  · have hmem := swapFinset_mem_powersetCard T.2 hpT.1 hpT.2
-    have hwt := subsetShiftWeight_swap_down T.2 hp hpT.1 hpT.2
-    have hne : subsetShiftWeight k (proctorSwapFinset T.1 p.2 p.1) ≠ j := by omega
-    simp [proctorExtFn, hmem, hf ⟨proctorSwapFinset T.1 p.2 p.1, hmem⟩ hne]
+  · have hmem := swapFinset_mem_powersetCard T.property hpT.1 hpT.2
+    have hwt := subsetShiftWeight_swap_down T.property hp hpT.1 hpT.2
+    have hne : subsetShiftWeight k (proctorSwapFinset T.val p.2 p.1) ≠ j := by omega
+    simp [proctorExtFn, hmem, hf ⟨proctorSwapFinset T.val p.2 p.1, hmem⟩ hne]
   · rfl
 
 private lemma proctorY_apply_eq_zero {n k m : ℕ} {f : ProctorSpace n k}
     (hf : f ∈ proctorWeightSubspace n k m) {T : ProctorBasis n k}
-    (hT : subsetShiftWeight k T.1 + 1 ≠ m) :
+    (hT : subsetShiftWeight k T.val + 1 ≠ m) :
     proctorY n k f T = 0 := by
   change ∑ q ∈ proctorAdjPairs n, _ = 0
   refine Finset.sum_eq_zero fun q hq ↦ ?_
   split_ifs with hqT
-  · have hmem := swapFinset_mem_powersetCard T.2 hqT.1 hqT.2
-    have hwt := subsetShiftWeight_swap_up T.2 hq hqT.1 hqT.2
-    have hne : subsetShiftWeight k (proctorSwapFinset T.1 q.1 q.2) ≠ m := by omega
-    simp [proctorExtFn, hmem, hf ⟨proctorSwapFinset T.1 q.1 q.2, hmem⟩ hne]
+  · have hmem := swapFinset_mem_powersetCard T.property hqT.1 hqT.2
+    have hwt := subsetShiftWeight_swap_up T.property hq hqT.1 hqT.2
+    have hne : subsetShiftWeight k (proctorSwapFinset T.val q.1 q.2) ≠ m := by omega
+    simp [proctorExtFn, hmem, hf ⟨proctorSwapFinset T.val q.1 q.2, hmem⟩ hne]
   · rfl
 
 /-- The lowering operator `proctorY` maps weight subspace $V_{j + 1}$ into $V_j$. -/
@@ -871,13 +877,13 @@ private lemma eq_zero_of_proctorX_eq_zero_of_two_mul_lt {n k j : ℕ} (hk : k �
 /-- Restriction of Proctor's raising operator $X$ to a linear map $V_j \to V_{j + 1}$. -/
 def proctorXRestrict (n k j : ℕ) :
     proctorWeightSubspace n k j →ₗ[ℚ] proctorWeightSubspace n k (j + 1) where
-  toFun v := ⟨proctorX n k v.1, proctorX_mem_weightSubspace v.2⟩
-  map_add' u v := Subtype.ext <| map_add (proctorX n k) u.1 v.1
-  map_smul' r v := Subtype.ext <| map_smul (proctorX n k) r v.1
+  toFun v := ⟨proctorX n k v.val, proctorX_mem_weightSubspace v.property⟩
+  map_add' u v := Subtype.ext <| map_add (proctorX n k) u.val v.val
+  map_smul' r v := Subtype.ext <| map_smul (proctorX n k) r v.val
 
 /-- Explicit unfolding of `QAnalogue.proctorXRestrict`. -/
 lemma proctorXRestrict_def (n k j : ℕ) (v : proctorWeightSubspace n k j) :
-    (proctorXRestrict n k j v : ProctorSpace n k) = proctorX n k v.1 := rfl
+    (proctorXRestrict n k j v : ProctorSpace n k) = proctorX n k v.val := rfl
 
 /-- Injectivity of the restricted raising map $X|_{V_j} : V_j \to V_{j + 1}$ below the middle
 weight $2 j < k(n - k)$. -/
@@ -885,25 +891,25 @@ theorem injective_proctorXRestrict {n k j : ℕ} (hk : k ≤ n) (hj : 2 * j < k 
     Function.Injective (proctorXRestrict n k j) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro v hv
-  exact Subtype.ext <| eq_zero_of_proctorX_eq_zero_of_two_mul_lt hk hj v.2
+  exact Subtype.ext <| eq_zero_of_proctorX_eq_zero_of_two_mul_lt hk hj v.property
     (congrArg Subtype.val (LinearMap.mem_ker.mp hv))
 
 private def weightFiberEquiv (n k m : ℕ) :
-    ({S : ProctorBasis n k // subsetShiftWeight k S.1 = m} → ℚ) ≃ₗ[ℚ]
+    ({S : ProctorBasis n k // subsetShiftWeight k S.val = m} → ℚ) ≃ₗ[ℚ]
       proctorWeightSubspace n k m where
-  toFun g := ⟨fun S ↦ if h : subsetShiftWeight k S.1 = m then g ⟨S, h⟩ else 0,
+  toFun g := ⟨fun S ↦ if h : subsetShiftWeight k S.val = m then g ⟨S, h⟩ else 0,
     fun _ hS ↦ dite_eq_right hS⟩
   map_add' _ _ := by ext; dsimp only [Submodule.coe_add, Pi.add_apply]; split_ifs <;> simp
   map_smul' _ _ := by
     ext; dsimp only [SetLike.val_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
     split_ifs <;> simp
-  invFun v x := v.1 x.1
+  invFun v x := v.val x.val
   left_inv g := by ext ⟨S, hS⟩; exact dite_eq_left hS
   right_inv v := by
     ext S; dsimp only
-    by_cases hS : subsetShiftWeight k S.1 = m
+    by_cases hS : subsetShiftWeight k S.val = m
     · exact dite_eq_left hS
-    · exact (dite_eq_right hS).trans (v.2 S hS).symm
+    · exact (dite_eq_right hS).trans (v.property S hS).symm
 
 private lemma finrank_weightSubspace (n k m : ℕ) :
     Module.finrank ℚ (proctorWeightSubspace n k m) =
@@ -911,8 +917,8 @@ private lemma finrank_weightSubspace (n k m : ℕ) :
         fun S : Finset (Fin n) ↦ (∑ x ∈ S, (x : ℕ)) - k.choose 2 = m).card := by
   rw [← (weightFiberEquiv n k m).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Fintype.card_subtype]
-  refine Finset.card_bij (fun S _ ↦ S.1)
-    (fun S hS ↦ Finset.mem_filter.mpr ⟨S.2, (Finset.mem_filter.mp hS).2⟩)
+  refine Finset.card_bij (fun S _ ↦ S.val)
+    (fun S hS ↦ Finset.mem_filter.mpr ⟨S.property, (Finset.mem_filter.mp hS).2⟩)
     (fun _ _ _ _ ↦ Subtype.ext) fun S hS ↦ ?_
   obtain ⟨hpow, hm⟩ := Finset.mem_filter.mp hS
   exact ⟨⟨S, hpow⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm⟩, rfl⟩

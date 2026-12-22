@@ -31,6 +31,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - `BrouwerDegree.brouwerDegree_odd_of_odd_on`: the Brouwer degree at `0` of a boundary-odd map on a
   bounded symmetric open neighborhood of `0` is odd.
 - `BrouwerDegree.brouwerDegree_ne_zero_of_odd_on`: every such map has nonzero Brouwer degree at `0`.
+
+## References
+
+* Liejun Shen, Marco Squassina, Xiaoyu Zeng, *Infinitely many solutions for a class of
+  fractional Schrodinger equations coupled with neutral scalar field*, arXiv:2402.12006 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +74,7 @@ private lemma exists_contDiff_approx_euclidean {d : ℕ} {U : Set (EuclideanSpac
   let K : Set M_d := closure U
   have : CompactSpace K := isCompact_iff_compactSpace.1 hU_bdd.isCompact_closure
   let A : Subalgebra ℝ C(↥K, ℝ) :=
-    { carrier := {φ : C(↥K, ℝ) | ∃ ψ : M_d → ℝ, ContDiff ℝ ⊤ ψ ∧ ∀ x : K, φ x = ψ x.1}
+    { carrier := {φ : C(↥K, ℝ) | ∃ ψ : M_d → ℝ, ContDiff ℝ ⊤ ψ ∧ ∀ x : K, φ x = ψ x.val}
       mul_mem' := by
         rintro φ₁ φ₂ ⟨ψ₁, hψ₁, h₁⟩ ⟨ψ₂, hψ₂, h₂⟩
         exact ⟨ψ₁ * ψ₂, hψ₁.mul hψ₂, fun x ↦ by simp [h₁ x, h₂ x]⟩
@@ -81,30 +87,30 @@ private lemma exists_contDiff_approx_euclidean {d : ℕ} {U : Set (EuclideanSpac
   have hA_sep : A.SeparatesPoints := by
     intro x y hxy
     have hne : (x : M_d) ≠ (y : M_d) := Subtype.coe_ne_coe.mpr hxy
-    have hcoord : ∃ i : Fin d, x.1 i ≠ y.1 i := by
+    have hcoord : ∃ i : Fin d, x.val i ≠ y.val i := by
       by_contra! hall
       exact hne (WithLp.equiv 2 (Fin d → ℝ) |>.injective (funext hall))
     obtain ⟨i, hi⟩ := hcoord
     let π : M_d →L[ℝ] ℝ := EuclideanSpace.proj i
-    let φ : C(↥K, ℝ) := ⟨fun z ↦ π z.1, π.continuous.comp continuous_subtype_val⟩
+    let φ : C(↥K, ℝ) := ⟨fun z ↦ π z.val, π.continuous.comp continuous_subtypeVal⟩
     refine ⟨⇑φ, ⟨φ, ⟨π, π.contDiff, fun _ ↦ rfl⟩, rfl⟩, hi⟩
   let δ : ℝ := ε / ((d : ℝ) + 1)
   have hδ : 0 < δ := div_pos hε (by positivity)
   have hfK : Continuous (K.domRestrict f) := hf.domRestrict
   have happrox : ∀ i : Fin d, ∃ ψ : M_d → ℝ,
-      ContDiff ℝ ⊤ ψ ∧ ∀ x : K, ‖ψ x.1 - f x.1 i‖ < δ := by
+      ContDiff ℝ ⊤ ψ ∧ ∀ x : K, ‖ψ x.val - f x.val i‖ < δ := by
     intro i
     let fi : C(↥K, ℝ) :=
-      ⟨fun x : K ↦ f x.1 i, (EuclideanSpace.proj i).continuous.comp hfK⟩
+      ⟨fun x : K ↦ f x.val i, (EuclideanSpace.proj i).continuous.comp hfK⟩
     obtain ⟨gi, hgi⟩ :=
       ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints A hA_sep fi δ hδ
-    obtain ⟨ψ, hψ_cd, hψ_eq⟩ := gi.2
+    obtain ⟨ψ, hψ_cd, hψ_eq⟩ := gi.property
     refine ⟨ψ, hψ_cd, fun x ↦ ?_⟩
     have hx := (ContinuousMap.norm_lt_iff _ hδ).1 hgi x
-    have hsub : (gi : C(↥K, ℝ)) x - fi x = ψ x.1 - f x.1 i := by
+    have hsub : (gi : C(↥K, ℝ)) x - fi x = ψ x.val - f x.val i := by
       rw [hψ_eq x]
       rfl
-    rwa [ContinuousMap.sub_apply, hsub] at hx
+    rwa [sub_apply, hsub] at hx
   choose ψ hψ_cd hψ_close using happrox
   let g : M_d → M_d := fun x ↦ WithLp.toLp 2 (fun i ↦ ψ i x)
   have hg_cd : ContDiff ℝ ⊤ g := by

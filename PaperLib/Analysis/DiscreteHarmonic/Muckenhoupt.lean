@@ -25,6 +25,11 @@ witnesses, and the step-weight bridge to continuous Muckenhoupt classes on `(0, 
   `MeasureTheory.isDiscreteAp_dual_iff`, `MeasureTheory.discreteStepWeight`,
   `MeasureTheory.isMuckenhouptA1_discreteStepWeight_iff`,
   `MeasureTheory.isMuckenhouptAp_discreteStepWeight_iff`.
+
+## References
+
+* Xuebing Hao, Shuai Yang, Baode Li, *The Hardy-Littlewood Maximal Operator on Discrete Weighted
+  Morrey Spaces*, arXiv:2309.00804 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

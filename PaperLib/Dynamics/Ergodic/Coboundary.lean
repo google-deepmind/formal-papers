@@ -39,6 +39,11 @@ sharpness counterexample on `(ℤ, Measure.count)`.
   `MeasureTheory.exists_sigmaFinite_isAdditiveCoboundary_integral_ne_zero`: `[Nontrivial]`
   positive/negative witnesses on `AddCircle (1 : ℝ)` and the sharp $\sigma$-finite
   infinite-measure counterexample on `(ℤ, Measure.count)`.
+
+## References
+
+* Mark Mordechai Etkind, Nir Lev, *Functions tiling simultaneously with two arithmetic
+  progressions*, arXiv:2211.16058 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

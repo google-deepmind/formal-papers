@@ -32,6 +32,11 @@ insertion along an arc of a simple face cycle (`exists_planarMap_insertVertex_in
   `PaperLib.Combinatorics.GraphMinor.exists_planarMap_of_threeConnected_planar`,
   `PaperLib.Combinatorics.GraphMinor.exists_link_faceWalk`,
   `PaperLib.Combinatorics.GraphMinor.exists_planarMap_insertVertex_in_simpleFace`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,10 +51,10 @@ section CyclicArcTrichotomy
 
 /-- Closed cyclic interval from `p` to `q` in `Fin n` (inclusive of both endpoints `p` and `q`). -/
 @[expose] def InCyclicArc (n : ℕ) (p q i : Fin n) : Prop :=
-  (i.1 + n - p.1) % n ≤ (q.1 + n - p.1) % n
+  (i.val + n - p.val) % n ≤ (q.val + n - p.val) % n
 
 theorem inCyclicArc_iff (n : ℕ) (p q i : Fin n) :
-    InCyclicArc n p q i ↔ (i.1 + n - p.1) % n ≤ (q.1 + n - p.1) % n := Iff.rfl
+    InCyclicArc n p q i ↔ (i.val + n - p.val) % n ≤ (q.val + n - p.val) % n := Iff.rfl
 
 private lemma exists_three_sorted_fin {n : ℕ} {S : Finset (Fin n)} (hcard : 3 ≤ S.card) :
     ∃ i₁ i₂ i₃ : Fin n, i₁ < i₂ ∧ i₂ < i₃ ∧ i₁ ∈ S ∧ i₂ ∈ S ∧ i₃ ∈ S := by
@@ -97,15 +102,16 @@ theorem cyclic_split_or_obstruction {n : ℕ} (A B : Finset (Fin n))
       · exact Or.inl ⟨ha1, hb1, ha2, hb2⟩
       · exact Or.inr ⟨hb1, ha1, hb2, ha2⟩
     · right; right
-      let q : Fin n := ⟨(p.1 + s) % n, Nat.mod_lt _ (by omega)⟩
+      let q : Fin n := ⟨(p.val + s) % n, Nat.mod_lt _ (by omega)⟩
       have hpq_dist : SimpleGraph.cycDist p q = s := SimpleGraph.cycDist_shift p hsn
       have hpq : p ≠ q := fun heq ↦ by
         rw [← heq, SimpleGraph.cycDist_self] at hpq_dist; omega
       have hqp_dist : SimpleGraph.cycDist q p = n - s := by
-        have hmod : (q.1 + (n - s)) % n = p.1 := by
+        have hmod : (q.val + (n - s)) % n = p.val := by
           dsimp only [q]
           rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-            show p.1 + s + (n - s) = p.1 + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt p.2]
+            show p.val + s + (n - s) =
+                p.val + n by omega, Nat.add_mod_right, Nat.mod_eq_of_lt p.isLt]
         have hs' := SimpleGraph.cycDist_shift q (k := n - s) (by omega)
         convert hs' using 2
         exact Fin.ext hmod.symm
@@ -118,10 +124,11 @@ theorem cyclic_split_or_obstruction {n : ℕ} (A B : Finset (Fin n))
         rcases hB_out j hj with h0 | hge
         · rw [(SimpleGraph.cycDist_eq_zero_iff p j).mp h0, hqp_dist]
         · have hlt := SimpleGraph.cycDist_lt p j
-          have hmod : (q.1 + (SimpleGraph.cycDist p j - s)) % n = j.1 := by
+          have hmod : (q.val + (SimpleGraph.cycDist p j - s)) % n = j.val := by
             dsimp only [q]
             rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-              show p.1 + s + (SimpleGraph.cycDist p j - s) = p.1 + SimpleGraph.cycDist p j by omega,
+              show p.val + s + (SimpleGraph.cycDist p j - s) =
+                  p.val + SimpleGraph.cycDist p j by omega,
               SimpleGraph.shift_cycDist_val]
           have hs' := SimpleGraph.cycDist_shift q (k := SimpleGraph.cycDist p j - s) (by omega)
           have hqj : SimpleGraph.cycDist q j = SimpleGraph.cycDist p j - s := by
@@ -145,7 +152,7 @@ variable {V W : Type*}
 /-- Ordered vertex list around the forward face cycle of `M` starting at `d₀.fst`. -/
 noncomputable def faceWalkList {G : SimpleGraph V}
     (M : PlanarMap G) (d₀ : G.Dart) : List V :=
-  List.ofFn (fun i : Fin (Function.minimalPeriod M.facePerm d₀) ↦ ((M.facePerm ^ i.1) d₀).fst)
+  List.ofFn (fun i : Fin (Function.minimalPeriod M.facePerm d₀) ↦ ((M.facePerm ^ i.val) d₀).fst)
 
 @[simp]
 theorem length_faceWalkList {G : SimpleGraph V}
@@ -236,9 +243,10 @@ theorem getElem_faceWalkList_pow [Finite V] {G : SimpleGraph V}
 theorem faceWalk_adj_mod {G : SimpleGraph V}
     (M : PlanarMap G) (d₀ : G.Dart) (_hnd : (faceWalkList M d₀).Nodup)
     (hlen : 3 ≤ (faceWalkList M d₀).length) (k : Fin (faceWalkList M d₀).length) :
-    G.Adj ((faceWalkList M d₀)[k.1]'k.2)
-      ((faceWalkList M d₀)[(k.1 + 1) % (faceWalkList M d₀).length]'(Nat.mod_lt _ (by omega))) := by
-  let kv : ℕ := k.1
+    G.Adj ((faceWalkList M d₀)[k.val]'k.isLt)
+      ((faceWalkList M d₀)[(k.val +
+          1) % (faceWalkList M d₀).length]'(Nat.mod_lt _ (by omega))) := by
+  let kv : ℕ := k.val
   rw [getElem_faceWalkList, getElem_faceWalkList]
   change G.Adj ((M.facePerm ^ kv) d₀).fst
     ((M.facePerm ^ ((kv + 1) % (faceWalkList M d₀).length)) d₀).fst
@@ -278,7 +286,7 @@ theorem exists_link_faceWalk {U : Type*} [Finite U] {H : SimpleGraph U}
     (h3 : H.IsVertexConnected 3) (M : PlanarMap H) (v₀ : U) :
     ∃ (MH : PlanarMap (H.induce ({v₀}ᶜ : Set U))) (d₀ : (H.induce ({v₀}ᶜ : Set U)).Dart),
       (faceWalkList MH d₀).Nodup ∧ 3 ≤ (faceWalkList MH d₀).length ∧
-      ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.1 → w ∈ faceWalkList MH d₀ := by
+      ∀ w : ({v₀}ᶜ : Set U), H.Adj v₀ w.val → w ∈ faceWalkList MH d₀ := by
   classical
   let _ := Fintype.ofFinite U
   have h2 : H.IsVertexConnected 2 := h3.anti (by norm_num)
@@ -316,7 +324,7 @@ theorem exists_link_faceWalk {U : Type*} [Finite U] {H : SimpleGraph U}
     rw [getElem_faceWalkList, getElem_faceWalkList] at heq
     exact Fin.ext (congrArg (Fin.val (n := m)) (hc_inj (a₁ := ⟨i, hi_m⟩) (a₂ := ⟨j, hj_m⟩) heq))
   refine ⟨MH, d₀, hnd, by rw [length_faceWalkList, hm_eq]; exact hm3, fun w hw ↦ ?_⟩
-  let e_w : H.Dart := ⟨(v₀, w.1), hw⟩
+  let e_w : H.Dart := ⟨(v₀, w.val), hw⟩
   have hdisj_w := M.facePerm_disjoint_of_fst_eq h2 (e := e_w) rfl
   let d_w : (H.induce ({v₀}ᶜ : Set U)).Dart :=
     dartLiftCompl v₀ (M.facePerm e_w) hdisj_w.1 hdisj_w.2
@@ -324,11 +332,12 @@ theorem exists_link_faceWalk {U : Type*} [Finite U] {H : SimpleGraph U}
     refine (M.deleteVertex_mem_merged_iff h2 (e := e₀) rfl d_w).mpr ⟨e_w, rfl, ?_⟩
     exact M.sameFace_symm ⟨1, by dsimp only [d_w, e₀]; rw [zpow_one, dartInclCompl_dartLiftCompl]⟩
   obtain ⟨i, hi⟩ := (hsame d_w).mp hsc
-  have hi_lt : i.1 < (faceWalkList MH d₀).length := by rw [length_faceWalkList, hm_eq]; exact i.2
-  have hget : (faceWalkList MH d₀)[i.1]'hi_lt = w := by
+  have hi_lt : i.val < (faceWalkList MH d₀).length := by
+      rw [length_faceWalkList, hm_eq]; exact i.isLt
+  have hget : (faceWalkList MH d₀)[i.val]'hi_lt = w := by
     rw [getElem_faceWalkList, hi]
     apply Subtype.ext
-    change (M.facePerm e_w).fst = w.1
+    change (M.facePerm e_w).fst = w.val
     exact M.facePerm_fst e_w
   exact hget ▸ List.getElem_mem hi_lt
 
@@ -542,16 +551,17 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
     (hnd : (faceWalkList M₀ d₀).Nodup)
     (hlen : 3 ≤ (faceWalkList M₀ d₀).length)
     (hdeg : ∃ u₁ u₂ : V, u₁ ≠ u₂ ∧ G.Adj v₀ u₁ ∧ G.Adj v₀ u₂)
-    (hcov : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.1 → w ∈ faceWalkList M₀ d₀)
+    (hcov : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.val → w ∈ faceWalkList M₀ d₀)
     (q : ℕ)
     (hq : ∀ k : Fin (faceWalkList M₀ d₀).length,
-      G.Adj v₀ ((faceWalkList M₀ d₀)[k.1]'k.2).1 → k.1 ≤ q) :
+      G.Adj v₀ ((faceWalkList M₀ d₀)[k.val]'k.isLt).val → k.val ≤ q) :
     ∃ (MG : PlanarMap G) (d₁ : G.Dart),
       (faceWalkList MG d₁).Nodup ∧
       3 ≤ (faceWalkList MG d₁).length ∧
       v₀ ∈ faceWalkList MG d₁ ∧
       ∀ k : Fin (faceWalkList M₀ d₀).length,
-        (q ≤ k.1 ∨ k.1 = 0) → ((faceWalkList M₀ d₀)[k.1]'k.2).1 ∈ faceWalkList MG d₁ := by
+        (q ≤ k.val ∨ k.val = 0) →
+            ((faceWalkList M₀ d₀)[k.val]'k.isLt).val ∈ faceWalkList MG d₁ := by
   classical
   let G₀ := G.induce ({v₀}ᶜ : Set V)
   let _ : Finite G₀.Dart := M₀.finite_dart
@@ -573,20 +583,20 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
     · exact (hmem i j hlt hj heq).elim
     · rfl
     · exact (hmem j i hgt hi heq.symm).elim
-  let c : Fin m → ({v₀}ᶜ : Set V) := fun i ↦ ((M₀.facePerm ^ i.1) d₀).fst
+  let c : Fin m → ({v₀}ᶜ : Set V) := fun i ↦ ((M₀.facePerm ^ i.val) d₀).fst
   have hc_inj : Function.Injective c := by
     intro i j hij
-    have hi_lt : i.1 < (faceWalkList M₀ d₀).length := by omega
-    have hj_lt : j.1 < (faceWalkList M₀ d₀).length := by omega
-    have h1 : (faceWalkList M₀ d₀)[i.1]'hi_lt = c i := getElem_faceWalkList M₀ d₀ i.1 hi_lt
-    have h2 : (faceWalkList M₀ d₀)[j.1]'hj_lt = c j := getElem_faceWalkList M₀ d₀ j.1 hj_lt
+    have hi_lt : i.val < (faceWalkList M₀ d₀).length := by omega
+    have hj_lt : j.val < (faceWalkList M₀ d₀).length := by omega
+    have h1 : (faceWalkList M₀ d₀)[i.val]'hi_lt = c i := getElem_faceWalkList M₀ d₀ i.val hi_lt
+    have h2 : (faceWalkList M₀ d₀)[j.val]'hj_lt = c j := getElem_faceWalkList M₀ d₀ j.val hj_lt
     exact Fin.ext (hnd.getElem_inj_iff.mp (h1.trans (hij.trans h2.symm)))
-  have hnbr_on_c : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.1 → ∃ i : Fin m, c i = w := by
+  have hnbr_on_c : ∀ w : ({v₀}ᶜ : Set V), G.Adj v₀ w.val → ∃ i : Fin m, c i = w := by
     intro w hw
     obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem (hcov w hw)
     refine ⟨⟨k, hm_len ▸ hk⟩, ?_⟩
     simpa only [c, getElem_faceWalkList] using hkw
-  let N_idx : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ G.Adj v₀ (c i).1)
+  let N_idx : Finset (Fin m) := Finset.univ.filter (fun i : Fin m ↦ G.Adj v₀ (c i).val)
   obtain ⟨u₁, u₂, hu12_ne, hv₁, hv₂⟩ := hdeg
   obtain ⟨i₁, hi₁⟩ := hnbr_on_c ⟨u₁, hv₁.ne'⟩ hv₁
   obtain ⟨i₂, hi₂⟩ := hnbr_on_c ⟨u₂, hv₂.ne'⟩ hv₂
@@ -598,34 +608,35 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
   let p₁ := N_idx.max' hN_ne
   have hp₀_mem : p₀ ∈ N_idx := Finset.min'_mem N_idx hN_ne
   have hp₁_mem : p₁ ∈ N_idx := Finset.max'_mem N_idx hN_ne
-  have hp₀_adj : G.Adj v₀ (c p₀).1 := (Finset.mem_filter.mp hp₀_mem).2
-  have hp₁_adj : G.Adj v₀ (c p₁).1 := (Finset.mem_filter.mp hp₁_mem).2
+  have hp₀_adj : G.Adj v₀ (c p₀).val := (Finset.mem_filter.mp hp₀_mem).2
+  have hp₁_adj : G.Adj v₀ (c p₁).val := (Finset.mem_filter.mp hp₁_mem).2
   have hp01_lt : p₀ < p₁ := by
     have hle : p₀ ≤ p₁ := Finset.min'_le N_idx p₁ hp₁_mem
     refine lt_of_le_of_ne hle fun heq ↦ hi12_ne ?_
-    have h1l : p₀.1 ≤ i₁.1 := Finset.min'_le N_idx i₁ hi₁_mem
-    have h1u : i₁.1 ≤ p₁.1 := Finset.le_max' N_idx i₁ hi₁_mem
-    have h2l : p₀.1 ≤ i₂.1 := Finset.min'_le N_idx i₂ hi₂_mem
-    have h2u : i₂.1 ≤ p₁.1 := Finset.le_max' N_idx i₂ hi₂_mem
-    have : p₀.1 = p₁.1 := congrArg Fin.val heq
+    have h1l : p₀.val ≤ i₁.val := Finset.min'_le N_idx i₁ hi₁_mem
+    have h1u : i₁.val ≤ p₁.val := Finset.le_max' N_idx i₁ hi₁_mem
+    have h2l : p₀.val ≤ i₂.val := Finset.min'_le N_idx i₂ hi₂_mem
+    have h2u : i₂.val ≤ p₁.val := Finset.le_max' N_idx i₂ hi₂_mem
+    have : p₀.val = p₁.val := congrArg Fin.val heq
     exact Fin.ext (by omega)
-  have hp₁_le_q : p₁.1 ≤ q :=
-    hq ⟨p₁.1, hm_len.symm ▸ p₁.2⟩ (by simpa only [getElem_faceWalkList] using hp₁_adj)
-  let s : ℕ := p₁.1 - p₀.1
-  have hs0 : 0 < s := by change 0 < p₁.1 - p₀.1; omega
-  have hsm : s < m := by have := p₁.2; omega
-  let d_st : G₀.Dart := (M₀.facePerm ^ p₀.1) d₀
-  have hpow_st : ∀ k : ℕ, (M₀.facePerm ^ k) d_st = (M₀.facePerm ^ ((p₀.1 + k) % m)) d₀ := by
-    intro k; dsimp only [d_st]; rw [← Perm.mul_apply, ← pow_add, add_comm k p₀.1]
-    have hmod := Function.iterate_mod_minimalPeriod_eq (f := M₀.facePerm) (x := d₀) (n := p₀.1 + k)
+  have hp₁_le_q : p₁.val ≤ q :=
+    hq ⟨p₁.val, hm_len.symm ▸ p₁.isLt⟩ (by simpa only [getElem_faceWalkList] using hp₁_adj)
+  let s : ℕ := p₁.val - p₀.val
+  have hs0 : 0 < s := by change 0 < p₁.val - p₀.val; omega
+  have hsm : s < m := by have := p₁.isLt; omega
+  let d_st : G₀.Dart := (M₀.facePerm ^ p₀.val) d₀
+  have hpow_st : ∀ k : ℕ, (M₀.facePerm ^ k) d_st = (M₀.facePerm ^ ((p₀.val + k) % m)) d₀ := by
+    intro k; dsimp only [d_st]; rw [← Perm.mul_apply, ← pow_add, add_comm k p₀.val]
+    have hmod := Function.iterate_mod_minimalPeriod_eq (f := M₀.facePerm) (x := d₀) (n :=
+        p₀.val + k)
     simpa only [m, Perm.coe_pow] using hmod.symm
   have hper_st : (M₀.facePerm ^ m) d_st = d_st := by
-    rw [hpow_st m, Nat.add_mod_right, Nat.mod_eq_of_lt p₀.2]
+    rw [hpow_st m, Nat.add_mod_right, Nat.mod_eq_of_lt p₀.isLt]
   have hinj_st : ∀ i j : ℕ, i < m → j < m →
       (M₀.facePerm ^ i) d_st = (M₀.facePerm ^ j) d_st → i = j := by
     intro i j hi hj heq
     rw [hpow_st i, hpow_st j] at heq
-    have hmod := hinj₀ ((p₀.1 + i) % m) ((p₀.1 + j) % m)
+    have hmod := hinj₀ ((p₀.val + i) % m) ((p₀.val + j) % m)
       (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) heq
     have hd1 := SimpleGraph.cycDist_shift p₀ hi
     have hd2 := SimpleGraph.cycDist_shift p₀ hj
@@ -680,7 +691,7 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
     · rfl
   have hfst₁_lt : ∀ j : ℕ, j < m →
       ((M₁.facePerm ^ (j + 1)) d_x0).fst =
-        some (c ⟨(p₀.1 + j) % m, Nat.mod_lt _ (by omega)⟩) := by
+        some (c ⟨(p₀.val + j) % m, Nat.mod_lt _ (by omega)⟩) := by
     intro j hj; rw [harc₁ j (by omega)]; dsimp only [e₁]; rw [dartEquivAddLeaf_inl]
     change some (((M₀.facePerm ^ j) d_st).fst) = _; rw [hpow_st j]
   have hfst₁_m : ((M₁.facePerm ^ (m + 1)) d_x0).fst = some (c p₀) := by
@@ -692,14 +703,14 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
     · have him : i = m := by omega
       subst him; rw [hfst₁_m]; simp
   let S_x : Finset ℕ := (Finset.Ioo 0 m).filter fun j ↦
-    G.Adj v₀ (c ⟨(p₀.1 + j) % m, Nat.mod_lt _ (by omega)⟩).1
+    G.Adj v₀ (c ⟨(p₀.val + j) % m, Nat.mod_lt _ (by omega)⟩).val
   have hS_x_range : ∀ j ∈ S_x, 0 < j ∧ j < m := fun j hj ↦
     (Finset.mem_Ioo.mp (Finset.mem_filter.mp hj).1)
   have hS_x_nadj : ∀ j ∈ S_x, ¬ G₁.Adj d_x0.fst ((M₁.facePerm ^ (j + 1)) d_x0).fst := by
     intro j hj; have hjr := hS_x_range j hj
     rw [hd_x0_fst, hfst₁_lt j hjr.2]; intro hadj
-    change c ⟨(p₀.1 + j) % m, Nat.mod_lt _ (by omega)⟩ = d_st.fst at hadj
-    have hEq : (⟨(p₀.1 + j) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p₀ := hc_inj hadj
+    change c ⟨(p₀.val + j) % m, Nat.mod_lt _ (by omega)⟩ = d_st.fst at hadj
+    have hEq : (⟨(p₀.val + j) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p₀ := hc_inj hadj
     have h0 := SimpleGraph.cycDist_shift p₀ hjr.2
     rw [hEq, SimpleGraph.cycDist_self] at h0; omega
   have hS_x_inj : ∀ i ∈ S_x, ∀ j ∈ S_x, i ≠ j →
@@ -714,25 +725,26 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
   have hs_mem_Sx : s ∈ S_x := by
     simp only [S_x, Finset.mem_filter, Finset.mem_Ioo]
     refine ⟨⟨hs0, hsm⟩, ?_⟩
-    have hidx : (⟨(p₀.1 + s) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p₁ := by
+    have hidx : (⟨(p₀.val + s) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p₁ := by
       apply Fin.ext; dsimp only [s]
-      rw [show p₀.1 + (p₁.1 - p₀.1) = p₁.1 by omega, Nat.mod_eq_of_lt p₁.2]
+      rw [show p₀.val + (p₁.val - p₀.val) = p₁.val by omega, Nat.mod_eq_of_lt p₁.isLt]
     rw [hidx]; exact hp₁_adj
   have hSx_ne : S_x.Nonempty := ⟨s, hs_mem_Sx⟩
   have hSx_max : S_x.max' hSx_ne = s := by
     apply le_antisymm
     · apply Finset.max'_le; intro j hj
       simp only [S_x, Finset.mem_filter, Finset.mem_Ioo] at hj
-      let idx : Fin m := ⟨(p₀.1 + j) % m, Nat.mod_lt _ (by omega)⟩
+      let idx : Fin m := ⟨(p₀.val + j) % m, Nat.mod_lt _ (by omega)⟩
       have hidxN : idx ∈ N_idx := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2⟩
-      have hmin_idx : p₀.1 ≤ idx.1 := Finset.min'_le N_idx idx hidxN
-      have hmax_idx : idx.1 ≤ p₁.1 := Finset.le_max' N_idx idx hidxN
-      have hlt_sum : p₀.1 + j < m := by
+      have hmin_idx : p₀.val ≤ idx.val := Finset.min'_le N_idx idx hidxN
+      have hmax_idx : idx.val ≤ p₁.val := Finset.le_max' N_idx idx hidxN
+      have hlt_sum : p₀.val + j < m := by
         by_contra hge
-        have hval : idx.1 = p₀.1 + j - m := by
-          change (p₀.1 + j) % m = _; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+        have hval : idx.val = p₀.val + j - m := by
+          change (p₀.val + j) % m =
+              _; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
         omega
-      have hval : idx.1 = p₀.1 + j := Nat.mod_eq_of_lt hlt_sum
+      have hval : idx.val = p₀.val + j := Nat.mod_eq_of_lt hlt_sum
       dsimp only [s]; omega
     · exact Finset.le_max' S_x s hs_mem_Sx
   obtain ⟨G_x, M_x, d_x, hGx_adj, hdx_fst, hper_x, hinj_x, harc_x⟩ :=
@@ -756,7 +768,7 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
     omega
   have hfst_x_succ : ∀ u : ℕ, u ≤ m - s →
       ((M_x.facePerm ^ (u + 1)) d_x).fst =
-        some (c ⟨(p₁.1 + u) % m, Nat.mod_lt _ (by omega)⟩) := by
+        some (c ⟨(p₁.val + u) % m, Nat.mod_lt _ (by omega)⟩) := by
     intro u hu
     rw [harc_x u hu]
     by_cases hlt : u < m - s
@@ -769,8 +781,8 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
       congr 2
       apply Fin.ext
       dsimp only [s]
-      have : p₁.1 + (m - (p₁.1 - p₀.1)) = p₀.1 + m := by have := p₁.2; omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt p₀.2]
+      have : p₁.val + (m - (p₁.val - p₀.val)) = p₀.val + m := by have := p₁.isLt; omega
+      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt p₀.isLt]
   have hnd_x : (faceWalkList M_x d_x).Nodup := by
     rw [List.nodup_iff_injective_getElem]
     intro ⟨a, ha0⟩ ⟨b, hb0⟩ heq
@@ -800,7 +812,7 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
   -- Graph isomorphism `isoG : G_x ≃g G`
   let g : Option ({v₀}ᶜ : Set V) → V
     | none => v₀
-    | some w => w.1
+    | some w => w.val
   have hg_bij : Function.Bijective g :=
     ⟨fun a b hab ↦ by
       rcases a with _ | ⟨a, ha⟩ <;> rcases b with _ | ⟨b, hb⟩
@@ -833,20 +845,20 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
       · intro hadj
         obtain ⟨i, hi⟩ := hnbr_on_c w₂ hadj
         have hiN : i ∈ N_idx := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hi]; exact hadj⟩
-        have hmin_i : p₀.1 ≤ i.1 := Finset.min'_le N_idx i hiN
+        have hmin_i : p₀.val ≤ i.val := Finset.min'_le N_idx i hiN
         by_cases hip : i = p₀
         · left; subst hip; exact hi.symm
         · right; left
-          have hij_pos : 0 < i.1 - p₀.1 := by
-            have hne_val : i.1 ≠ p₀.1 := fun h ↦ hip (Fin.ext h)
+          have hij_pos : 0 < i.val - p₀.val := by
+            have hne_val : i.val ≠ p₀.val := fun h ↦ hip (Fin.ext h)
             omega
-          have hij_lt : i.1 - p₀.1 < m := by have := i.2; omega
-          have hsh : (⟨(p₀.1 + (i.1 - p₀.1)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
-            Fin.ext (by dsimp only; rw [Nat.add_sub_cancel' hmin_i, Nat.mod_eq_of_lt i.2])
-          refine ⟨rfl, i.1 - p₀.1, ?_, ?_⟩
+          have hij_lt : i.val - p₀.val < m := by have := i.isLt; omega
+          have hsh : (⟨(p₀.val + (i.val - p₀.val)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
+            Fin.ext (by dsimp only; rw [Nat.add_sub_cancel' hmin_i, Nat.mod_eq_of_lt i.isLt])
+          refine ⟨rfl, i.val - p₀.val, ?_, ?_⟩
           · simp only [S_x, Finset.mem_filter, Finset.mem_Ioo]
             exact ⟨⟨hij_pos, hij_lt⟩, by rw [hsh, hi]; exact hadj⟩
-          · rw [hfst₁_lt (i.1 - p₀.1) hij_lt, hsh, hi]
+          · rw [hfst₁_lt (i.val - p₀.val) hij_lt, hsh, hi]
     · dsimp only [g]
       constructor
       · rintro (h | ⟨hcon, _⟩ | ⟨_, j, hj, heq⟩)
@@ -858,20 +870,20 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
         obtain ⟨i, hi⟩ := hnbr_on_c w₁ hadj.symm
         have hiN : i ∈ N_idx :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hi]; exact hadj.symm⟩
-        have hmin_i : p₀.1 ≤ i.1 := Finset.min'_le N_idx i hiN
+        have hmin_i : p₀.val ≤ i.val := Finset.min'_le N_idx i hiN
         by_cases hip : i = p₀
         · left; subst hip; exact hi.symm
         · right; right
-          have hij_pos : 0 < i.1 - p₀.1 := by
-            have hne_val : i.1 ≠ p₀.1 := fun h ↦ hip (Fin.ext h)
+          have hij_pos : 0 < i.val - p₀.val := by
+            have hne_val : i.val ≠ p₀.val := fun h ↦ hip (Fin.ext h)
             omega
-          have hij_lt : i.1 - p₀.1 < m := by have := i.2; omega
-          have hsh : (⟨(p₀.1 + (i.1 - p₀.1)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
-            Fin.ext (by dsimp only; rw [Nat.add_sub_cancel' hmin_i, Nat.mod_eq_of_lt i.2])
-          refine ⟨rfl, i.1 - p₀.1, ?_, ?_⟩
+          have hij_lt : i.val - p₀.val < m := by have := i.isLt; omega
+          have hsh : (⟨(p₀.val + (i.val - p₀.val)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = i :=
+            Fin.ext (by dsimp only; rw [Nat.add_sub_cancel' hmin_i, Nat.mod_eq_of_lt i.isLt])
+          refine ⟨rfl, i.val - p₀.val, ?_, ?_⟩
           · simp only [S_x, Finset.mem_filter, Finset.mem_Ioo]
             exact ⟨⟨hij_pos, hij_lt⟩, by rw [hsh, hi]; exact hadj.symm⟩
-          · rw [hfst₁_lt (i.1 - p₀.1) hij_lt, hsh, hi]
+          · rw [hfst₁_lt (i.val - p₀.val) hij_lt, hsh, hi]
     · dsimp only [g]
       exact ⟨fun h ↦ h.elim id fun h' ↦ h'.elim (fun hc ↦ nomatch hc.1)
         (fun hc ↦ nomatch hc.1), fun hadj ↦ Or.inl hadj⟩
@@ -893,30 +905,30 @@ theorem exists_planarMap_insertVertex_in_simpleFace [Finite V] {G : SimpleGraph 
     exact hget0 ▸ List.getElem_mem h0_lt
   · intro k hk_ord
     rw [hwalk_MG, List.mem_map]
-    have hk_lt : k.1 < m := hm_len ▸ k.2
-    have hck_eq : ((faceWalkList M₀ d₀)[k.1]'k.2).1 = (c ⟨k.1, hk_lt⟩).1 := by
+    have hk_lt : k.val < m := hm_len ▸ k.isLt
+    have hck_eq : ((faceWalkList M₀ d₀)[k.val]'k.isLt).val = (c ⟨k.val, hk_lt⟩).val := by
       simp only [c, getElem_faceWalkList]
     rw [hck_eq]
-    refine ⟨some (c ⟨k.1, hk_lt⟩), ?_, rfl⟩
+    refine ⟨some (c ⟨k.val, hk_lt⟩), ?_, rfl⟩
     rcases hk_ord with hq_le | hk0
-    · let u := k.1 - p₁.1
+    · let u := k.val - p₁.val
       have hu_le : u ≤ m - s := by dsimp only [u, s]; omega
       have hu1_lt : u + 1 < (faceWalkList M_x d_x).length := by
         rw [length_faceWalkList, hmin_x]; omega
-      have hget_u : (faceWalkList M_x d_x)[u + 1]'hu1_lt = some (c ⟨k.1, hk_lt⟩) := by
+      have hget_u : (faceWalkList M_x d_x)[u + 1]'hu1_lt = some (c ⟨k.val, hk_lt⟩) := by
         rw [getElem_faceWalkList, hfst_x_succ u hu_le]
         congr 2; apply Fin.ext; dsimp only [u]
         rw [Nat.add_sub_cancel' (hp₁_le_q.trans hq_le), Nat.mod_eq_of_lt hk_lt]
       exact hget_u ▸ List.getElem_mem hu1_lt
-    · let u := m - p₁.1
-      have : 1 ≤ p₁.1 := by have : p₀.1 < p₁.1 := hp01_lt; omega
+    · let u := m - p₁.val
+      have : 1 ≤ p₁.val := by have : p₀.val < p₁.val := hp01_lt; omega
       have hu_le : u ≤ m - s := by dsimp only [u, s]; omega
       have hu1_lt : u + 1 < (faceWalkList M_x d_x).length := by
         rw [length_faceWalkList, hmin_x]; omega
-      have hget_u : (faceWalkList M_x d_x)[u + 1]'hu1_lt = some (c ⟨k.1, hk_lt⟩) := by
+      have hget_u : (faceWalkList M_x d_x)[u + 1]'hu1_lt = some (c ⟨k.val, hk_lt⟩) := by
         rw [getElem_faceWalkList, hfst_x_succ u hu_le]
         congr 2; apply Fin.ext; dsimp only [u]
-        rw [Nat.add_sub_cancel' p₁.2.le, Nat.mod_self, hk0]
+        rw [Nat.add_sub_cancel' p₁.isLt.le, Nat.mod_self, hk0]
       exact hget_u ▸ List.getElem_mem hu1_lt
 
 end StarInsertion

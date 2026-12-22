@@ -137,12 +137,12 @@ private lemma exp_sector_step {m : ℕ} (hm : 0 < m) (k : ℕ) (hk : 2 * k + 1 <
     rw [div_lt_iff₀ (by positivity : (0 : ℝ) < 4 * m)]
     have hlt : (2 * (k : ℝ) + 1) < 4 * (m : ℝ) := by exact_mod_cast hk
     nlinarith [Real.pi_pos]
-  · rw [← Complex.exp_nat_mul]
+  · rw [← Complex.exp_natCast_mul]
     have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
     have hmul : (m : ℂ) * ((((2 * (k : ℝ) + 1) * Real.pi / (4 * m : ℝ) : ℝ) : ℂ) * Complex.I) =
         (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) + (k : ℂ) * ((Real.pi : ℂ) / 2 * Complex.I) := by
       push_cast; field_simp [hm0]; ring
-    rw [hmul, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_pi_div_two_mul_I]
+    rw [hmul, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_pi_div_two_mul_I]
 
 private lemma sector_im_nonneg_contradiction {c : ℂ} (hc : c ≠ 0) {m : ℕ} (hm : 2 ≤ m)
     (h : ∀ u : ℂ, 0 < u.im → 0 ≤ (c * u ^ m).im) : False := by
@@ -465,7 +465,7 @@ private lemma exists_stable_box_truncate {f : MvPolynomial ι ℂ} (hf : f.IsHal
   let g₂ : MvPolynomial ι ℂ := multiPDeriv γ g₁
   have hflip : ∀ {m : ι →₀ ℕ}, (∀ i, m i ≤ u i) → flipOn S d (m + γ) = flipOn S u m := by
     intro m hle; ext i; by_cases hi : i ∈ S
-    · simp only [flipOn_apply, hi, ↓reduceIte, Finsupp.add_apply, γ, Finsupp.onFinset_apply]
+    · simp only [flipOn_apply, hi, ↓reduceIte, add_apply, γ, Finsupp.onFinset_apply]
       have hmi := hle i; have hud : u i ≤ d i := le_max_right _ _; omega
     · simp [flipOn_apply, hi, γ]
   have hsupp₂ : ∀ m : ι →₀ ℕ, m ∈ g₂.support ↔
@@ -475,13 +475,13 @@ private lemma exists_stable_box_truncate {f : MvPolynomial ι ℂ} (hf : f.IsHal
     · have hle : ∀ i, m i ≤ u i := fun i ↦ by
         by_cases hi : i ∈ S
         · have hadd := h1 i hi; have hud : u i ≤ d i := le_max_right _ _
-          simp only [Finsupp.add_apply, γ, Finsupp.onFinset_apply, hi, ↓reduceIte] at hadd
+          simp only [add_apply, γ, Finsupp.onFinset_apply, hi, ↓reduceIte] at hadd
           omega
         · have hm0 := hS_f _ h2 i hi
-          simp only [flipOn_apply, hi, ↓reduceIte, Finsupp.add_apply, γ, Finsupp.onFinset_apply,
+          simp only [flipOn_apply, hi, ↓reduceIte, add_apply, γ, Finsupp.onFinset_apply,
             add_zero] at hm0; omega
       exact ⟨hle, hflip hle ▸ h2⟩
-    · simp only [Finsupp.add_apply, γ, Finsupp.onFinset_apply, hi, ↓reduceIte]
+    · simp only [add_apply, γ, Finsupp.onFinset_apply, hi, ↓reduceIte]
       have hmi := hle i; have hud : u i ≤ d i := le_max_right _ _; omega
   have hg₂_ne : g₂ ≠ 0 := by
     obtain ⟨m₀, hm₀f, hm₀le⟩ := hm₀; intro h0
@@ -518,7 +518,7 @@ private lemma mapDomain_collapse_apply_zero [DecidableEq ι] (k : ι) (m : ι �
   induction m using Finsupp.induction with
   | zero => simp
   | single_add i a m _ _ ih =>
-    rw [Finsupp.mapDomain_add, Finsupp.add_apply, Finsupp.mapDomain_single, ih, Finsupp.add_apply]
+    rw [Finsupp.mapDomain_add, add_apply, Finsupp.mapDomain_single, ih, add_apply]
     by_cases hik : i = k <;> simp [hik]
 
 private lemma coeff_rename_collapse [DecidableEq ι] (k : ι) (h : MvPolynomial ι ℂ)
@@ -527,7 +527,8 @@ private lemma coeff_rename_collapse [DecidableEq ι] (k : ι) (h : MvPolynomial 
       ∑ m ∈ h.support,
         if m.mapDomain (fun i ↦ if i = k then (0 : Fin 2) else 1) = n then h.coeff m else 0 := by
   conv_lhs => rw [h.as_sum, map_sum, coeff_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by rw [rename_monomial, coeff_monomial]
+  exact Finset.sum_congr rfl fun _ _ ↦ by
+    rw [rename_monomial, coeff_monomial]; exact if_congr eq_comm rfl rfl
 
 private lemma eq_single_of_mapDomain_collapse [DecidableEq ι] {k : ι} {m : ι →₀ ℕ} {r : ℕ}
     (h : m.mapDomain (fun i ↦ if i = k then (0 : Fin 2) else 1) = Finsupp.single 0 r) :
@@ -691,7 +692,7 @@ theorem IsHalfPlaneStable.isJumpSystem_exponentSupportInt {ι : Type*} [Fintype 
           stepSet (T (finsuppToInt α + σ)) (T (finsuppToInt β)) := by
         rw [hT_add, ← hT_flip α hαd, ← hT_flip β hβd,
           PaperLib.Combinatorics.piSingle_one_mem_stepSet_iff]
-        have hbj := hjle j; simp only [Finsupp.add_apply, β', Finsupp.tsub_apply] at hbj
+        have hbj := hjle j; simp only [add_apply, β', Finsupp.tsub_apply] at hbj
         simp only [Pi.add_apply, PaperLib.Combinatorics.finsuppToInt_apply]
         change ((α₁ j : ℤ) + σ' j) < (β₁ j : ℤ); rw [hσ'_eq]
         by_cases hjk : j = k
@@ -755,7 +756,7 @@ theorem IsHalfPlaneStable.exchange_of_isHomogeneous {ι : Type*} {f : MvPolynomi
       finsupp_sub_add_single hα'i, hα_eq]
   have hsub : (α' - Finsupp.single i' 1).mapDomain Subtype.val = α - Finsupp.single i 1 := by
     ext k; have := DFunLike.congr_fun hsub_add k
-    simp only [Finsupp.add_apply] at this; simp only [Finsupp.tsub_apply]; omega
+    simp only [add_apply] at this; simp only [Finsupp.tsub_apply]; omega
   refine ⟨j'.val, hj_lt, ?_⟩
   rw [hsupp_eq]
   refine Finset.mem_image.mpr ⟨_, hmem', ?_⟩
@@ -945,14 +946,14 @@ theorem IsHalfPlaneStable.arg_coeff_eq_arg_coeff {f : MvPolynomial ι ℂ} {d : 
     (hα : α ∈ f.support) (hβ : β ∈ f.support) :
     Complex.arg (f.coeff α) = Complex.arg (f.coeff β) := by
   obtain ⟨r, hr, heq⟩ := hf.exists_pos_real_coeff_eq_mul hdeg hα hβ
-  rw [heq, Complex.arg_real_mul _ hr]
+  rw [heq, Complex.arg_ofReal_mul hr]
 
 /-- Every homogeneous half-plane stable polynomial has a common unit-modulus phase `u` such that
 every nonzero coefficient is a strictly positive real multiple of `u`. -/
 theorem IsHalfPlaneStable.exists_unit_coeff_eq_pos_mul {f : MvPolynomial ι ℂ} {d : ℕ}
     (hf : f.IsHalfPlaneStable) (hdeg : f.IsHomogeneous d) :
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ m ∈ f.support, ∃ r : ℝ, 0 < r ∧ f.coeff m = (r : ℂ) * u := by
-  obtain ⟨m₀, hm₀⟩ := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦
+  obtain ⟨m₀, hm₀⟩ := Finset.ne_empty_iff_nonempty.mp fun hemp ↦
     hf.ne_zero (support_eq_empty.mp hemp)
   have hpos : 0 < ‖f.coeff m₀‖ := norm_pos_iff.mpr (mem_support_iff.mp hm₀)
   refine ⟨f.coeff m₀ / (‖f.coeff m₀‖ : ℂ), by simp [div_self hpos.ne'], fun m hm ↦ ?_⟩
@@ -1245,8 +1246,8 @@ theorem same_phase_witness_finTwo :
     (isHomogeneous_X ℂ (0 : Fin 2)).add (isHomogeneous_X ℂ (1 : Fin 2))
   refine ⟨isHalfPlaneStable_X_add_X_finTwo, hdeg,
     isHalfPlaneStable_X_add_X_finTwo.exists_pos_real_coeff_eq_mul hdeg ?_ ?_⟩
-  · rw [mem_support_iff]; simp [coeff_X, single_one_ne_single_one (by decide : (1 : Fin 2) ≠ 0)]
   · rw [mem_support_iff]; simp [coeff_X, single_one_ne_single_one (by decide : (0 : Fin 2) ≠ 1)]
+  · rw [mem_support_iff]; simp [coeff_X, single_one_ne_single_one (by decide : (1 : Fin 2) ≠ 0)]
 
 end Witnesses
 

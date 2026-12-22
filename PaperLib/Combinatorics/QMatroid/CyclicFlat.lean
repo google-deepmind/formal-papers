@@ -19,6 +19,11 @@ and their rank values.
   `QMatroid.IsFlat.isFlat_cyc`, `QMatroid.IsOpen.isOpen_closure`.
 - `QMatroid.isIndep_iff_forall_isCyclicFlat`, `QMatroid.rk_eq_sInf_isCyclicFlat`,
   `QMatroid.ext_of_isCyclicFlat`, `QMatroid.uniform_isCyclicFlat_iff`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ theorem isCyclic_iff_forall_codim_one (M : QMatroid F E) (V : Submodule F E) :
   rw [isCyclic_def]
   refine ⟨fun hcyc W hWV hdim ↦ ?_, fun hcodim ↦ le_antisymm (M.cyc_le V) fun x hxV ↦ ?_⟩
   · have hnotle : ¬ V ≤ W := fun hVW ↦ by have := Submodule.finrank_mono hVW; omega
-    obtain ⟨x, hxV, hxW⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨x, hxV, hxW⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     exact (M.mem_cyc_iff V x).mp (hcyc.symm ▸ hxV) |>.2 W hWV (Submodule.eq_of_le_of_finrank_eq
       (sup_le hWV (span_le.mpr (Set.singleton_subset_iff.mpr hxV)))
       (by rw [Submodule.finrank_sup_span_singleton hxW, hdim]))
@@ -139,7 +144,7 @@ theorem IsFlat.isFlat_cyc {M : QMatroid F E} {U : Submodule F E} (hU : M.IsFlat 
     obtain ⟨W, hWU, hsup, hrkne⟩ := hex
     have hnotle : ¬ M.cyc U ≤ W := fun hCW ↦
       hrkne (by simpa only [hsup] using (M.rk_sup_span_singleton_of_le hCW heq).symm)
-    obtain ⟨y, hyC, hyW⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨y, hyC, hyW⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     have hxW : x ∉ W := fun hxW ↦ hrkne (congrArg M.rk
       (by rwa [sup_eq_left.mpr (span_le.mpr (Set.singleton_subset_iff.mpr hxW))] at hsup))
     exact hrkne (hyC.2 W hWU (Submodule.eq_of_le_of_finrank_eq
@@ -271,7 +276,7 @@ private lemma cyc_eq_sSup_isCircuit_of_bilin (M : QMatroid F E)
       have hnotclW : ¬ (M.dual B hB hBsymm).closure (B.orthogonal W) ≤ B.orthogonal C := fun h ↦
         hxW (((B.orthogonal_le_orthogonal_iff hB hBsymm).mp
           (((M.dual B hB hBsymm).le_closure _).trans h)) hxC)
-      obtain ⟨y, hyW, hyV⟩ := IsConcreteLE.not_le_iff_exists.mp
+      obtain ⟨y, hyW, hyV⟩ := not_le_iff_exists_mem_notMem.mp
         (lt_of_le_of_ne ((M.dual B hB hBsymm).closure_mono (B.orthogonal_le hWV))
           fun heq ↦ hnotclW (heq ▸ hclV)).not_ge
       have hflat := ((M.dual B hB hBsymm).isFlat_closure (B.orthogonal V)) y hyV

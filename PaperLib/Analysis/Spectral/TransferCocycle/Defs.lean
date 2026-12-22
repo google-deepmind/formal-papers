@@ -78,8 +78,7 @@ private lemma l2_opNorm_map_conj_le (A : Mat2ℂ) : ‖A.map (starRingEnd ℂ)�
 /-- Entrywise complex conjugation preserves the Euclidean operator norm on $2 \times 2$ matrices. -/
 theorem l2_opNorm_map_conj (A : Mat2ℂ) : ‖A.map (starRingEnd ℂ)‖ = ‖A‖ := by
   refine le_antisymm (l2_opNorm_map_conj_le A) ?_
-  simpa [show (A.map (starRingEnd ℂ)).map (starRingEnd ℂ) = A by ext; simp] using
-    l2_opNorm_map_conj_le (A.map (starRingEnd ℂ))
+  simp
 
 private lemma l2_opNorm_unitary_mul {U : Mat2ℂ} (hU : U ∈ Matrix.unitaryGroup (Fin 2) ℂ)
     (A : Mat2ℂ) : ‖U * A‖ = ‖A‖ := by

@@ -78,6 +78,11 @@ The main components are:
   `ODE.hasLocalPointwiseAttractionToSet_of_shiftInvariant_isHurwitzStable`.
 * `ODE.shiftInvariant_nonlinear_planar_witness`,
   `ODE.not_isLyapunovStableSet_unstable_planar_witness`.
+
+## References
+
+* Yemi Ojo, Khaled Laib, Ioannis Lestas, *On the synchronization of the Kuramoto-type model of
+  oscillators with lossy couplings*, arXiv:2212.09634 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -353,7 +358,7 @@ private lemma exists_ball_localExpDecay_innerProductSpace_Icc {H : Type*} [Norme
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hc₁]
     linarith
   have hsq_exp : (Real.exp (-α * t)) ^ 2 = Real.exp (-μ * t) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     dsimp [α]
     ring
@@ -773,20 +778,20 @@ def shiftSplittingEquiv (ℓ : E →L[ℝ] ℝ) {v₀ : E} (hℓv : ℓ v₀ = 1
     · simp
     · change r • u - ℓ (r • u) • v₀ = r • (u - ℓ u • v₀)
       rw [map_smul, smul_eq_mul, mul_smul, smul_sub]
-  invFun p := p.1 • v₀ + p.2.1
+  invFun p := p.1 • v₀ + p.2.val
   left_inv u := by simp
   right_inv p := by
     ext
-    · have hp : ℓ p.2.1 = 0 := p.2.2
+    · have hp : ℓ p.2.val = 0 := p.2.property
       simp [map_add, map_smul, hℓv, hp]
-    · have hp : ℓ p.2.1 = 0 := p.2.2
-      change p.1 • v₀ + p.2.1 - ℓ (p.1 • v₀ + p.2.1) • v₀ = p.2.1
+    · have hp : ℓ p.2.val = 0 := p.2.property
+      change p.1 • v₀ + p.2.val - ℓ (p.1 • v₀ + p.2.val) • v₀ = p.2.val
       simp [map_add, map_smul, hℓv, hp]
   continuous_toFun := by
     refine ℓ.continuous.prodMk ?_
     exact (continuous_id.sub (ℓ.continuous.smul continuous_const)).subtype_mk _
   continuous_invFun :=
-    (continuous_fst.smul continuous_const).add (continuous_subtype_val.comp continuous_snd)
+    (continuous_fst.smul continuous_const).add (continuous_subtypeVal.comp continuous_snd)
 
 /-- Forward evaluation of `ODE.shiftSplittingEquiv`. -/
 @[simp, grind =] theorem shiftSplittingEquiv_apply (ℓ : E →L[ℝ] ℝ) {v₀ : E} (hℓv : ℓ v₀ = 1)
@@ -799,7 +804,7 @@ def shiftSplittingEquiv (ℓ : E →L[ℝ] ℝ) {v₀ : E} (hℓv : ℓ v₀ = 1
 /-- Inverse evaluation of `ODE.shiftSplittingEquiv`. -/
 @[simp, grind =] theorem shiftSplittingEquiv_symm_apply (ℓ : E →L[ℝ] ℝ) {v₀ : E} (hℓv : ℓ v₀ = 1)
     (p : ℝ × LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) :
-    (shiftSplittingEquiv ℓ hℓv).symm p = p.1 • v₀ + p.2.1 := rfl
+    (shiftSplittingEquiv ℓ hℓv).symm p = p.1 • v₀ + p.2.val := rfl
 
 /-- Upper metric bound for the affine line `M = {x | ∃ c : ℝ, x = x₀ + c • v₀}`: the distance from
 `x` to `M` is bounded above by the norm of its transverse projection
@@ -876,23 +881,23 @@ private lemma exists_nhd_finiteHorizon_and_global_bounds
             Filter.Tendsto (fun t ↦ ‖x t - x_dag‖) Filter.atTop (𝓝 0)) := by
   intro M e
   let W := LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)
-  let g₁ : W → ℝ := fun w ↦ ℓ (f (x₀ + w.1))
-  let g₂ : W → W := fun w ↦ (e (f (x₀ + w.1))).2
+  let g₁ : W → ℝ := fun w ↦ ℓ (f (x₀ + w.val))
+  let g₂ : W → W := fun w ↦ (e (f (x₀ + w.val))).2
   let A₁ : W →L[ℝ] ℝ := ℓ.comp (A.domRestrict W)
   let B : W →L[ℝ] W := A.restrict hinv
   have hg₁0 : g₁ 0 = 0 := by simp [g₁, hf0]
   have hg₂0 : g₂ 0 = 0 := by simp [g₂, hf0]
-  have hfw_deriv : HasFDerivAt (fun w : W ↦ f (x₀ + w.1)) (A.domRestrict W) 0 := by
-    have hadd : HasFDerivAt (fun w : W ↦ x₀ + w.1) W.subtypeL 0 := by
+  have hfw_deriv : HasFDerivAt (fun w : W ↦ f (x₀ + w.val)) (A.domRestrict W) 0 := by
+    have hadd : HasFDerivAt (fun w : W ↦ x₀ + w.val) W.subtypeL 0 := by
       simpa using (hasFDerivAt_const x₀ (0 : W)).fun_add W.subtypeL.hasFDerivAt
-    have hf' : HasFDerivAt f A (x₀ + (0 : W).1) := by simpa using hfderiv
+    have hf' : HasFDerivAt f A (x₀ + (0 : W).val) := by simpa using hfderiv
     exact hf'.comp (0 : W) hadd
   have hg₁deriv : HasFDerivAt g₁ A₁ 0 := ℓ.hasFDerivAt.comp 0 hfw_deriv
   have hproj_eq :
       (ContinuousLinearMap.snd ℝ ℝ W).comp ((e : E →L[ℝ] ℝ × W).comp (A.domRestrict W)) = B := by
     ext w
-    change (A w.1 - ℓ (A w.1) • v₀) = A w.1
-    have hAw : ℓ (A w.1) = 0 := hinv w.1 w.2
+    change (A w.val - ℓ (A w.val) • v₀) = A w.val
+    have hAw : ℓ (A w.val) = 0 := hinv w.val w.property
     simp [hAw]
   have hg₂deriv : HasFDerivAt g₂ B 0 := by
     have hcomp := (ContinuousLinearMap.snd ℝ ℝ W).hasFDerivAt.comp 0
@@ -938,13 +943,13 @@ private lemma exists_nhd_finiteHorizon_and_global_bounds
   have hK_b2 : 2 * C_symm * KW * C_trans ≤ K :=
     (le_max_right _ _).trans (le_max_right _ _)
   have hpair_eq : ∀ y : E, e (f y) = (g₁ (e (y - x₀)).2, g₂ (e (y - x₀)).2) := fun y ↦ by
-    have hdecomp : y = (x₀ + (e (y - x₀)).2.1) + (e (y - x₀)).1 • v₀ := by
-      have hback : (e (y - x₀)).1 • v₀ + (e (y - x₀)).2.1 = y - x₀ :=
+    have hdecomp : y = (x₀ + (e (y - x₀)).2.val) + (e (y - x₀)).1 • v₀ := by
+      have hback : (e (y - x₀)).1 • v₀ + (e (y - x₀)).2.val = y - x₀ :=
         e.symm_apply_apply (y - x₀)
       calc y = x₀ + (y - x₀) := by abel
-        _ = x₀ + ((e (y - x₀)).1 • v₀ + (e (y - x₀)).2.1) := congrArg (x₀ + ·) hback.symm
-        _ = (x₀ + (e (y - x₀)).2.1) + (e (y - x₀)).1 • v₀ := by abel
-    have hfy : f y = f (x₀ + (e (y - x₀)).2.1) := by
+        _ = x₀ + ((e (y - x₀)).1 • v₀ + (e (y - x₀)).2.val) := congrArg (x₀ + ·) hback.symm
+        _ = (x₀ + (e (y - x₀)).2.val) + (e (y - x₀)).1 • v₀ := by abel
+    have hfy : f y = f (x₀ + (e (y - x₀)).2.val) := by
       conv_lhs => rw [hdecomp]
       exact hshift _ _
     rw [hfy]
@@ -1040,7 +1045,7 @@ private lemma exists_nhd_finiteHorizon_and_global_bounds
     intro t
     have hback : e.symm (u t) = x t - x₀ := e.symm_apply_apply (x t - x₀)
     have hdag : e.symm (c_inf, (0 : W)) = c_inf • v₀ := by
-      change c_inf • v₀ + (0 : W).1 = c_inf • v₀
+      change c_inf • v₀ + (0 : W).val = c_inf • v₀
       simp
     rw [map_sub, hback, hdag]
     dsimp only [x_dag]
@@ -1072,7 +1077,7 @@ private lemma exists_nhd_finiteHorizon_and_global_bounds
     have hadd := hmap.const_add x₀
     have hfun : (fun t ↦ x₀ + e.symm (u t)) = x := by funext t; simp [u]
     have hval : x₀ + e.symm (c_inf, (0 : W)) = x_dag := by
-      change x₀ + (c_inf • v₀ + (0 : W).1) = x₀ + c_inf • v₀
+      change x₀ + (c_inf • v₀ + (0 : W).val) = x₀ + c_inf • v₀
       simp
     rwa [Function.comp_def, hfun, hval] at hadd
   have hnorm_lim : Filter.Tendsto (fun t ↦ ‖x t - x_dag‖) Filter.atTop (𝓝 0) := by
@@ -1367,10 +1372,10 @@ theorem shiftInvariant_nonlinear_planar_witness :
   have hB_eq :
       A.restrict hinv = -(ContinuousLinearMap.id ℝ (LinearMap.ker (ℓ : ℝ × ℝ →ₗ[ℝ] ℝ))) := by
     ext w
-    · have hw : w.1.1 + w.1.2 = 0 := w.2
-      change w.1.2 = -w.1.1
+    · have hw : w.val.1 + w.val.2 = 0 := w.property
+      change w.val.2 = -w.val.1
       linarith
-    · change -w.1.2 = -w.1.2
+    · change -w.val.2 = -w.val.2
       rfl
   have hB : (A.restrict hinv).IsHurwitzStable := by
     rw [hB_eq]

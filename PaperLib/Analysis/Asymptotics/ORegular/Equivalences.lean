@@ -41,6 +41,11 @@ $+\infty$ (Bingham--Goldie--Teugels, *Regular Variation*, Chapter 2, Cambridge U
   `Asymptotics.exists_not_isORegular_ratio_one_one`,
   `Asymptotics.exists_positiveMeasureUpperBound_not_isORegular`:
   power-function benchmarks and sharpness witnesses.
+
+## References
+
+* Carl D. Offner, *A Best Possible General Form of the "Master Theorem" for Divide-and-Conquer
+  Recurrences*, arXiv:2507.16064 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +493,7 @@ theorem HasORegularPositiveMeasureUpperBound.exists_tail_oRegularUpperIndex_lt_t
     ⟨(lt_div_iff₀ (Nat.cast_pos.mpr hn_pos)).mpr (by linarith),
       (div_lt_iff₀ (Nat.cast_pos.mpr hn_pos)).mpr (by linarith [hn_spec.2])⟩
   have hexp_eq : lam = (Real.exp (t / (n : ℝ))) ^ n := by
-    rw [← Real.exp_nat_mul, mul_div_cancel₀ _ (Nat.cast_pos.mpr hn_pos).ne']
+    rw [← Real.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_pos.mpr hn_pos).ne']
     exact (Real.exp_log hlam_pos).symm
   rw [hexp_eq]
   exact (oRegularUpperIndex_pow_le hf_pos (Real.exp_pos _) (hIoo_bd _ htn_mem) n).trans_lt

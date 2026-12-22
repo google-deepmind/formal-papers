@@ -30,6 +30,12 @@ independent centered Gaussians with uniformly bounded variances.
 - **Non-vacuity and sharpness witnesses**:
   `ProbabilityTheory.gaussianLinearForm_stdNormal_witness`,
   `ProbabilityTheory.gaussianLinearForm_zeroVar_witness`.
+
+## References
+
+* Yuchen He, Namjoon Suh, Xiaoming Huo, Sungha Kang, Yajun Mei, *Asymptotic Theory of
+  $\ell_1$-Regularized PDE Identification from a Single Noisy Trajectory*, arXiv:2103.07045
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,7 +199,7 @@ private lemma ae_eventually_abs_inv_mul_sum_lt_of_pos
               (Finset.range m) (mul_nonneg hm_pos.le hε.le) hVm_pos hvar_le
         _ = 2 * q ^ m := by
             congr 1
-            rw [← Real.exp_nat_mul]
+            rw [← exp_natCast_mul]
             congr 1
             have hm_ne : (m : ℝ) ≠ 0 := hm_pos.ne'
             have hK_ne : K ≠ 0 := hK_pos.ne'

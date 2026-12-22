@@ -65,6 +65,9 @@ $0 \le v \le \lfloor (n - 1) / 2 \rfloor$ via adjacent-pair-reversal involutions
 - T. K. Petersen, *Eulerian Numbers*, Springer, 2015, DOI `10.1007/978-1-4939-3091-3`.
 - M. Bóna, *Combinatorics of Permutations*, Chapman and Hall/CRC, 2022,
   DOI `10.1201/9780429274107`.
+* Nicolle González, Pamela E. Harris, Gordon Rojas Kirby, Mariana Smit Vega Garcia, Bridget
+  Eileen Tenner, *Pinnacle sets of signed permutations*, arXiv:2301.02628 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

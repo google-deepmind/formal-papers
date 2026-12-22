@@ -310,13 +310,6 @@ theorem quantumInteger_plucker {K : Type*} [Field K] (q : K) (a b c d : ℤ) :
   rw [e1, e2, e3, e4, quantumInteger_neg, quantumInteger_neg] at h
   linear_combination h
 
-private theorem laurentQuantumInteger_natCast_eq_sum (m : ℕ) :
-    laurentQuantumInteger m = ∑ k ∈ Finset.range m, T (2 * (k : ℤ) + 1 - (m : ℤ)) := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu ↦ ?_
-  rw [laurentEval_laurentQuantumInteger hu, quantumInteger_natCast_eq_sum hu, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [laurentEval_T, Units.val_zpow_eq_zpow_val]
-
 /-- Clebsch–Gordan product-to-sum decomposition for Laurent quantum integers in `ℤ[T;T⁻¹]`:
 for `m : ℕ` and `r : ℤ`, `[m]_v [r]_v = ∑ k ∈ range m, [r - m + 1 + 2k]_v`. -/
 theorem laurentQuantumInteger_natCast_mul (m : ℕ) (r : ℤ) :
@@ -541,9 +534,7 @@ section QuantumOrder
 @[simp, grind =]
 theorem quantumOrder_neg {R : Type*} [CommRing R] (δ : R) :
     quantumOrder (-δ) = quantumOrder δ := by
-  have hzero (n : ℕ) : qInt R (-δ) n = 0 ↔ qInt R δ n = 0 := by
-    rw [qInt_neg_left, (isUnit_one.neg.pow (n + 1)).mul_right_eq_zero]
-  simp only [quantumOrder_def, iInf_subtype, hzero]
+  simp only [quantumOrder_def, iInf_subtype, qInt_neg_eq_zero_iff]
 
 /-- Over an arbitrary commutative ring `R` (without domain or unit-splitting assumptions), if the
 quantum order of `δ : R` is a natural number `ℓ`, then `[n]_δ = 0` if and only if `ℓ ∣ n`. -/

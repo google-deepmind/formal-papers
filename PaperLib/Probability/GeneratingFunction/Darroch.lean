@@ -37,6 +37,11 @@ non-binomial separation witnesses.
   `ProbabilityTheory.not_isDiscreteMode_poissonBinomial_fin2_one_third_two_thirds`,
   `ProbabilityTheory.poissonBinomialMeasure_fin2_one_third_two_thirds_ne_binomial`: positive,
   negative, and non-binomial separation witnesses on `Fin 2`.
+
+## References
+
+* Francesco Cellarosi, *Density of large holes among power-free lattice points*,
+  arXiv:2609.25457 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +222,7 @@ private lemma filter_not_one_unitInterval {ι : Type*} [Fintype ι] (p : ι → 
   · exact ⟨fun h ↦ h.2, fun h ↦ ⟨fun h1 ↦ one_ne_zero (h1.symm.trans h), h⟩⟩
   · constructor
     · rintro ⟨hne1, hne0⟩
-      refine ⟨lt_of_le_of_ne (p i).2.1 ?_, lt_of_le_of_ne (p i).2.2 ?_⟩
+      refine ⟨lt_of_le_of_ne (p i).property.1 ?_, lt_of_le_of_ne (p i).property.2 ?_⟩
       · exact fun h ↦ hne0 (Subtype.ext h.symm)
       · exact fun h ↦ hne1 (Subtype.ext h)
     · rintro ⟨h0, h1⟩
@@ -229,14 +234,14 @@ private lemma prod_unitInterval_split {ι : Type*} [Fintype ι] (p : ι → unit
     ∏ i : ι, f i =
       (∏ i ∈ Finset.univ.filter fun i ↦ p i = 1, f i) *
         (∏ i ∈ Finset.univ.filter fun i ↦ p i = 0, f i) *
-        (∏ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.1) := by
+        (∏ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.val) := by
   have h1 := (Finset.prod_filter_mul_prod_filter_not (Finset.univ : Finset ι)
     (fun i ↦ p i = 1) f).symm
   have h2 := (Finset.prod_filter_mul_prod_filter_not
     (Finset.univ.filter fun i ↦ ¬ p i = 1) (fun i ↦ p i = 0) f).symm
   obtain ⟨hf0, hf'⟩ := filter_not_one_unitInterval p
   have hsub : (∏ i ∈ Finset.univ.filter fun i ↦ 0 < (p i : ℝ) ∧ (p i : ℝ) < 1, f i) =
-      ∏ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.1 :=
+      ∏ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.val :=
     Finset.prod_subtype (Finset.univ.filter fun i ↦ 0 < (p i : ℝ) ∧ (p i : ℝ) < 1)
       (p := fun i ↦ 0 < (p i : ℝ) ∧ (p i : ℝ) < 1) (fun x ↦ by simp) f
   rw [h1, h2, hf0, hf', hsub]
@@ -247,14 +252,14 @@ private lemma sum_unitInterval_split {ι : Type*} [Fintype ι] (p : ι → unitI
     ∑ i : ι, f i =
       (∑ i ∈ Finset.univ.filter fun i ↦ p i = 1, f i) +
         (∑ i ∈ Finset.univ.filter fun i ↦ p i = 0, f i) +
-        (∑ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.1) := by
+        (∑ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.val) := by
   have h1 := (Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset ι)
     (fun i ↦ p i = 1) f).symm
   have h2 := (Finset.sum_filter_add_sum_filter_not
     (Finset.univ.filter fun i ↦ ¬ p i = 1) (fun i ↦ p i = 0) f).symm
   obtain ⟨hf0, hf'⟩ := filter_not_one_unitInterval p
   have hsub : (∑ i ∈ Finset.univ.filter fun i ↦ 0 < (p i : ℝ) ∧ (p i : ℝ) < 1, f i) =
-      ∑ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.1 :=
+      ∑ i : {i : ι // 0 < (p i : ℝ) ∧ (p i : ℝ) < 1}, f i.val :=
     Finset.sum_subtype (Finset.univ.filter fun i ↦ 0 < (p i : ℝ) ∧ (p i : ℝ) < 1)
       (p := fun i ↦ 0 < (p i : ℝ) ∧ (p i : ℝ) < 1) (fun x ↦ by simp) f
   rw [h1, h2, hf0, hf', hsub]
@@ -381,14 +386,14 @@ private lemma poissonBinomialElemPoly_extract_one {ι : Type*} [Fintype ι] [Dec
       · intro A hA
         simp only [Finset.mem_filter, Finset.mem_powersetCard] at hA
         have hiAc : i ∈ Aᶜ := Finset.mem_compl.mpr hA.2
-        have hprodA : ∏ k ∈ A, r k = ∏ k ∈ A.subtype (· ≠ i), r k.1 := by
+        have hprodA : ∏ k ∈ A, r k = ∏ k ∈ A.subtype (· ≠ i), r k.val := by
           rw [Finset.prod_subtype_eq_prod_filter]
           congr 1
           ext k
           simp only [Finset.mem_filter]
           exact ⟨fun hk ↦ ⟨hk, fun hki ↦ hA.2 (hki ▸ hk)⟩, fun ⟨hk, _⟩ ↦ hk⟩
         have hprodAc : ∏ k ∈ Aᶜ, (1 - r k) =
-            (1 - r i) * ∏ k ∈ (A.subtype (· ≠ i))ᶜ, (1 - r k.1) := by
+            (1 - r i) * ∏ k ∈ (A.subtype (· ≠ i))ᶜ, (1 - r k.val) := by
           rw [← Finset.mul_prod_erase Aᶜ (fun k ↦ 1 - r k) hiAc]
           congr 1
           have hsub : (A.subtype (· ≠ i))ᶜ = Aᶜ.subtype (· ≠ i) := by
@@ -472,7 +477,7 @@ private lemma poissonBinomialElemPoly_replaceTwo_affine {n : ℕ} (q : Fin n →
     ∃ c₀ c₁ c₂ : ℝ, ∀ x y : ℝ,
       poissonBinomialElemPoly s (replaceTwo q i j x y) = c₀ + c₁ * (x + y) + c₂ * (x * y) := by
   let j' : {k : Fin n // k ≠ i} := ⟨j, hij.symm⟩
-  let rRest : {u : {k : Fin n // k ≠ i} // u ≠ j'} → ℝ := fun u ↦ q u.1.1
+  let rRest : {u : {k : Fin n // k ≠ i} // u ≠ j'} → ℝ := fun u ↦ q u.val.val
   let e : ℕ → ℝ := fun t ↦ poissonBinomialElemPoly t rRest
   let e1 : ℕ → ℝ := fun t ↦ if 1 ≤ t then e (t - 1) else 0
   let e2 : ℕ → ℝ := fun t ↦ if 2 ≤ t then e (t - 2) else 0
@@ -481,16 +486,16 @@ private lemma poissonBinomialElemPoly_replaceTwo_affine {n : ℕ} (q : Fin n →
   have hi_val : replaceTwo q i j x y i = x := by simp [replaceTwo]
   have hj_val : replaceTwo q i j x y j = y := by simp [replaceTwo, hij.symm]
   have hr₁_rest : ∀ t : ℕ,
-      poissonBinomialElemPoly t (fun k : {k : Fin n // k ≠ i} ↦ replaceTwo q i j x y k.1) =
+      poissonBinomialElemPoly t (fun k : {k : Fin n // k ≠ i} ↦ replaceTwo q i j x y k.val) =
         (1 - y) * e t + y * e1 t := by
     intro t
     have h2 := poissonBinomialElemPoly_extract_one j' t
-      (fun k : {k : Fin n // k ≠ i} ↦ replaceTwo q i j x y k.1)
+      (fun k : {k : Fin n // k ≠ i} ↦ replaceTwo q i j x y k.val)
     have hfun : (fun u : {u : {k : Fin n // k ≠ i} // u ≠ j'} ↦
-        replaceTwo q i j x y u.1.1) = rRest := by
+        replaceTwo q i j x y u.val.val) = rRest := by
       ext u
-      have hui : u.1.1 ≠ i := u.1.2
-      have huj : u.1.1 ≠ j := fun h ↦ u.2 (Subtype.ext h)
+      have hui : u.val.val ≠ i := u.val.property
+      have huj : u.val.val ≠ j := fun h ↦ u.property (Subtype.ext h)
       simp [replaceTwo, rRest, hui, huj]
     rw [h2, hj_val, hfun]
   rw [h1, hi_val, hr₁_rest s]
@@ -831,7 +836,7 @@ private lemma lt_add_one_of_interior_poissonBinomial {n m : ℕ} (hn : 0 < n) (h
   set Q : (Fin n → ℝ) → ℝ := fun q ↦ ∑ i : Fin n, (q i) ^ 2
   set S : Set (Fin n → ℝ) :=
     (Set.pi Set.univ fun _ ↦ Set.Icc (0 : ℝ) 1) ∩ {q | ∑ i : Fin n, q i = μ}
-  have hp_mem_S : pReal ∈ S := ⟨fun i _ ↦ (p i).2, rfl⟩
+  have hp_mem_S : pReal ∈ S := ⟨fun i _ ↦ (p i).property, rfl⟩
   have hsum_cont : Continuous (fun q : Fin n → ℝ ↦ ∑ i : Fin n, q i) := by fun_prop
   have hf_cont : Continuous f :=
     (continuous_poissonBinomialElemPoly m).sub (continuous_poissonBinomialElemPoly (m - 1))
@@ -996,10 +1001,10 @@ theorem lt_add_one_of_isDiscreteMode_poissonBinomial {ι : Type*} [Fintype ι]
       rcases Nat.eq_zero_or_pos (m - k₁) with hm0 | hm1
       · rw [hm0, Nat.cast_zero]
         have hnonneg : 0 ≤ ∑ i : Fin n, (qFin i : ℝ) :=
-          Finset.sum_nonneg fun i _ ↦ (qFin i).2.1
+          Finset.sum_nonneg fun i _ ↦ (qFin i).property.1
         linarith
       · exact lt_add_one_of_interior_poissonBinomial hn_pos hm1
-          (fun i ↦ (e i).2) hmode_fin
+          (fun i ↦ (e i).property) hmode_fin
   linarith
 
 /-- Lower one-sided Darroch mode inequality for general Poisson–binomial laws: every discrete
@@ -1127,12 +1132,12 @@ theorem poissonBinomialMeasure_fin2_one_third_two_thirds_ne_binomial (n : ℕ) (
     exact (fin2OneThirdTwoThirds_real_singleton 3).trans (by norm_num)
   have hq_pos : 0 < (q : ℝ) := by
     by_contra hq0
-    have hqeq0 : (q : ℝ) = 0 := le_antisymm (not_lt.mp hq0) q.2.1
+    have hqeq0 : (q : ℝ) = 0 := le_antisymm (not_lt.mp hq0) q.property.1
     rw [binomial_real_singleton, hqeq0, zero_pow (by omega : 1 ≠ 0)] at h1
     norm_num at h1
   have hq_lt1 : (q : ℝ) < 1 := by
     by_contra hq1
-    have hqeq1 : (q : ℝ) = 1 := le_antisymm q.2.2 (not_lt.mp hq1)
+    have hqeq1 : (q : ℝ) = 1 := le_antisymm q.property.2 (not_lt.mp hq1)
     rcases Nat.eq_zero_or_pos n with rfl | hn_pos
     · rw [binomial_real_singleton, Nat.choose_zero_succ] at h1
       norm_num at h1

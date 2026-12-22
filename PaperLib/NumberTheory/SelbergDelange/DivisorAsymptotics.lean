@@ -8,7 +8,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Sum
 import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.NumberTheory.LSeries.WienerIkehara.SharpCutoff
 
 /-!
@@ -29,6 +30,11 @@ and the quantitative Piltz error bound at all integer orders $k \ge 1$.
 - `ArithmeticFunction.exists_abs_sum_Icc_divisorPow_natCast_sub_le`,
   `ArithmeticFunction.exists_abs_sum_Icc_zeta_pow_sub_le`,
   `ArithmeticFunction.exists_norm_sum_Icc_divisorPow_natCast_complex_sub_le`
+
+## References
+
+* Bikram Misra, Biswajyoti Saha, *Triple convolution sums of the generalised divisor functions
+  and related sums over primes*, arXiv:2509.04610 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -635,7 +635,7 @@ theorem skQuenchedFreeEnergy_le_annealed {N : ℕ} (hN : 0 < N) (β h : ℝ) :
       rw [mul_pow, mul_pow, mul_pow, inv_pow, Real.sq_sqrt (by positivity), isingSpin_sq,
         isingSpin_sq]; field_simp [hNpos.ne']; ring
     simp_rw [hfac, Finset.prod_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-      ← Real.exp_nat_mul]; congr 1; push_cast; field_simp [hNpos.ne']
+      ← Real.exp_natCast_mul]; congr 1; push_cast; field_simp [hNpos.ne']
   have hsplit : skPartition N β h = fun g ↦ ∑ σ : Fin N → Bool,
       Real.exp (h * ∑ i : Fin N, isingSpin (σ i)) * Real.exp (β * skHamiltonian g σ) :=
     funext fun g ↦ by

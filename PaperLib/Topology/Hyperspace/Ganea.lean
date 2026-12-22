@@ -66,6 +66,11 @@ subspace embedding `TopologicalSpace.ExactFiniteSubsets.toFiniteSubsets`
   `TopologicalSpace.ExactFiniteSubsets.not_surjective_toCoordSetQuotient`:
   factorization of the exact-cardinality embedding `ExactFiniteSubsets.toFiniteSubsets` through
   `CoordSetQuotient.ganeaMap` and non-surjectivity distinction for $n \ge 2$.
+
+## References
+
+* Sebastián Barría, *Hyperspaces of the double arrow*, arXiv:2404.13741 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,7 +233,7 @@ theorem FiniteSubsets.ofFn_surjective (hn : 1 ≤ n) :
   rw [FiniteSubsets.coe_ofFn, ← ha_range]
   ext z
   simp only [Set.mem_range]
-  refine ⟨?_, fun ⟨j, hj⟩ ↦ ⟨⟨j.1, j.2.trans_le hrn⟩, by simp [x, j.2, hj]⟩⟩
+  refine ⟨?_, fun ⟨j, hj⟩ ↦ ⟨⟨j.val, j.isLt.trans_le hrn⟩, by simp [x, j.isLt, hj]⟩⟩
   rintro ⟨i, rfl⟩
   by_cases hi : (i : ℕ) < r
   · exact ⟨⟨i, hi⟩, by simp [x, hi]⟩
@@ -472,13 +477,13 @@ theorem CoordSetQuotient.isOpenMap_ganeaMap [T2Space X] (hn : 1 ≤ n) :
   have hD_disj : ∀ j₁ j₂, j₁ ≠ j₂ → Disjoint (D j₁) (D j₂) := fun j₁ j₂ hne ↦
     hdisj₀ (Set.mem_range_self j₁) (Set.mem_range_self j₂) (ha_inj.ne hne)
   let S := {ρ : Fin n → Fin r // Function.Surjective ρ}
-  have h_sat : ∀ ρ : S, a ∘ ρ.1 ∈ Ω := fun ρ ↦ by
-    change CoordSetQuotient.mk (a ∘ ρ.1) ∈ W
-    have h_rng : Set.range (a ∘ ρ.1) = Set.range x₀ := by
-      rw [ρ.2.range_comp a, ha_range, FiniteSubsets.coe_ofFn]
+  have h_sat : ∀ ρ : S, a ∘ ρ.val ∈ Ω := fun ρ ↦ by
+    change CoordSetQuotient.mk (a ∘ ρ.val) ∈ W
+    have h_rng : Set.range (a ∘ ρ.val) = Set.range x₀ := by
+      rw [ρ.property.range_comp a, ha_range, FiniteSubsets.coe_ofFn]
     rwa [CoordSetQuotient.mk_eq_mk_iff.mpr h_rng]
   choose V hV_mem hV_sub using fun ρ : S ↦ exists_univ_pi_subset_of_isOpen hΩ_open (h_sat ρ)
-  let U : Fin r → Set X := fun j ↦ D j ∩ ⋂ (ρ : S) (i : Fin n) (_ : ρ.1 i = j), V ρ i
+  let U : Fin r → Set X := fun j ↦ D j ∩ ⋂ (ρ : S) (i : Fin n) (_ : ρ.val i = j), V ρ i
   have hU_open : ∀ j, IsOpen (U j) := fun j ↦
     (hD_mem j).2.inter
       (isOpen_iInter_of_finite fun ρ ↦

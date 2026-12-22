@@ -55,6 +55,11 @@ and Newman's unit-circle $L^2$ identity for the Lagrange basis:
   `Polynomial.norm_linearMap_le_sum_norm_of_eq_sum_eval`,
   `Polynomial.exists_circleSupNorm_eq_one_norm_linearMap_eq_sum_norm`,
   `Polynomial.sSup_norm_linearMap_eq_sum_norm`.
+
+## References
+
+* Marc Technau, *Shapiro's problem on polynomials with large partial sums of coefficients*,
+  arXiv:2603.24405 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -185,11 +190,11 @@ public theorem sum_zpow_shiftedRootsOfUnity {n : ℕ} (hn : 1 ≤ n) {ε : ℂ} 
       nsmul_eq_mul, Int.mul_ediv_cancel_left k (Int.natCast_ne_zero.mpr hn0)]
   · let ζ : ℂ := Complex.exp (((2 * π / n : ℝ) : ℂ) * Complex.I)
     have hζ_pow : ζ ^ n = 1 := by
-      rw [← Complex.exp_nat_mul, show (n : ℂ) * (((2 * π / n : ℝ) : ℂ) * Complex.I) =
+      rw [← exp_natCast_mul, show (n : ℂ) * (((2 * π / n : ℝ) : ℂ) * Complex.I) =
         2 * π * Complex.I by push_cast; field_simp [Nat.cast_ne_zero.mpr hn0],
         Complex.exp_two_pi_mul_I]
     have hζ_ne1 : ζ ^ m ≠ 1 := by
-      rw [← Complex.exp_int_mul, Ne, Complex.exp_eq_one_iff]
+      rw [← exp_intCast_mul, Ne, Complex.exp_eq_one_iff]
       rintro ⟨k, hk⟩
       have hreal : (m : ℝ) * (2 * π / n) = (k : ℝ) * (2 * π) := by
         simpa [mul_assoc] using congrArg Complex.im hk
@@ -676,7 +681,7 @@ private lemma degreeLT_eq_sum_fin {d : ℕ} (f : degreeLT ℂ d) :
     simp [smul_eq_C_mul]
   · have hm_ge : d ≤ m := le_of_not_gt hm
     have hf_deg : (f : ℂ[X]).degree < m :=
-      (mem_degreeLT.mp f.2).trans_le (Nat.cast_le.mpr hm_ge)
+      (mem_degreeLT.mp f.property).trans_le (Nat.cast_le.mpr hm_ge)
     rw [coeff_eq_zero_of_degree_lt hf_deg, Finset.sum_eq_zero]
     intro k hk
     have hkm : k ≠ m := ne_of_lt (lt_of_lt_of_le (Finset.mem_range.mp hk) hm_ge)

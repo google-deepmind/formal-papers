@@ -678,7 +678,7 @@ theorem projArea_eq_innerWidth_planarRot90 (K : ConvexBody (EuclideanSpace ℝ (
         change inner ℝ (t • e) e = t
         rw [real_inner_smul_left, real_inner_self_eq_norm_sq, he_norm]
         ring
-      right_inv := fun y ↦ Subtype.ext (inner_smul_eq_self_of_mem_orthogonal_fin_two hu y.2)
+      right_inv := fun y ↦ Subtype.ext (inner_smul_eq_self_of_mem_orthogonal_fin_two hu y.property)
       norm_map' := fun t ↦ by
         change ‖t • e'‖ = ‖t‖
         rw [norm_smul, he'_norm, mul_one] }

@@ -193,21 +193,21 @@ theorem Valid.weaklyValid {K : RootedKripkePoset.{u, v} P} {φ : IntFormula P}
 def generated (K : RootedKripkePoset.{u, v} P) (w : K.World) : RootedKripkePoset.{u, v} P where
   World := Set.Ici w
   root := ⟨w, le_rfl⟩
-  root_le' u := u.2
-  val p := UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (K.val p)
+  root_le' u := u.property
+  val p := UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (K.val p)
 
 /-- Underlying world of `(K.generated w).root` is `w`. -/
 @[simp, grind =] lemma generated_root_val (K : RootedKripkePoset.{u, v} P) (w : K.World) :
-    (K.generated w).root.1 = w := rfl
+    (K.generated w).root.val = w := rfl
 
 /-- Atomic valuation on `K.generated w` is the restriction of `K.val`. -/
 @[simp, grind =] lemma mem_generated_val_iff (K : RootedKripkePoset.{u, v} P) (w : K.World)
-    (u : (K.generated w).World) (p : P) : u ∈ (K.generated w).val p ↔ u.1 ∈ K.val p := Iff.rfl
+    (u : (K.generated w).World) (p : P) : u ∈ (K.generated w).val p ↔ u.val ∈ K.val p := Iff.rfl
 
 /-- Forcing in `K.generated w` coincides with forcing in `K`. -/
 @[simp, grind =] theorem forces_generated_iff (K : RootedKripkePoset.{u, v} P) (w : K.World)
     (u : (K.generated w).World) (φ : IntFormula P) :
-    (K.generated w).Forces u φ ↔ K.Forces u.1 φ :=
+    (K.generated w).Forces u φ ↔ K.Forces u.val φ :=
   IntFormula.forces_subtype_Ici_iff K.val w u φ
 
 /-- Validity of `φ` in `K.generated w` coincides with forcing `φ` at `w` in `K`. -/
@@ -231,7 +231,7 @@ theorem card_generated_lt_of_ne_root (K : RootedKripkePoset.{u, v} P) {w : K.Wor
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   refine Fintype.card_lt_of_injective_of_notMem Subtype.val Subtype.val_injective (b := K.root) ?_
   rintro ⟨u, hu⟩
-  exact hw (le_antisymm (hu ▸ u.2) (K.root_le w))
+  exact hw (le_antisymm (hu ▸ u.property) (K.root_le w))
 
 /-- Substitution pullback $\sigma^*(K)$: same frame and root as `K`, with valuation
 `p ↦ forcingUpperSet K.val (σ p)`. -/
@@ -312,8 +312,8 @@ theorem generated_withRootVal_eq_of_ne (K : RootedKripkePoset.{u, v} P) (S : Set
     (K.withRootVal S hS).generated w = K.generated w := by
   dsimp [generated, withRootVal]
   congr 1; funext p; ext u
-  have hu : u.1 ≠ K.root := K.ne_root_of_le u.2 hw
-  change (u.1 = K.root ∧ p ∈ S) ∨ (u.1 ≠ K.root ∧ u.1 ∈ K.val p) ↔ u.1 ∈ K.val p
+  have hu : u.val ≠ K.root := K.ne_root_of_le u.property hw
+  change (u.val = K.root ∧ p ∈ S) ∨ (u.val ≠ K.root ∧ u.val ∈ K.val p) ↔ u.val ∈ K.val p
   simp [hu]
 
 /-- Forcing at any non-root world of `K.withRootVal S hS` coincides with forcing in `K`. -/
@@ -373,8 +373,7 @@ def coneSum {ι : Type v} [Finite ι] (M : ι → RootedKripkePoset.{u, v} P) :
       (M i).Forces w φ := by
   let f := Order.AczelCone.inlPseudoEpimorphism (W := fun j ↦ (M j).World) i
   have h := IntFormula.forces_comap_iff f (coneSum M).val w φ
-  have hval : (fun p ↦ UpperSet.comap
-      (f : (M i).World →o Order.AczelCone (fun j ↦ (M j).World)) ((coneSum M).val p)) =
+  have hval : (fun p ↦ UpperSet.comap f.toOrderHom ((coneSum M).val p)) =
       (M i).val := by funext p; ext u; rfl
   exact (hval ▸ h).symm
 
@@ -484,7 +483,7 @@ theorem KripkeIso.trans {K₁ : RootedKripkePoset.{u, v} P} {K₂ : RootedKripke
 theorem KripkeIso.valid_iff {K₁ : RootedKripkePoset.{u, v} P} {K₂ : RootedKripkePoset.{u, w} P}
     (h : K₁.KripkeIso K₂) (φ : IntFormula P) : K₁.Valid φ ↔ K₂.Valid φ := by
   rcases kripkeIso_iff.mp h with ⟨e, he⟩
-  have hval : (fun p ↦ UpperSet.comap (e : K₁.World →o K₂.World) (K₂.val p)) = K₁.val := by
+  have hval : (fun p ↦ UpperSet.comap (OrderHom.ofClass e) (K₂.val p)) = K₁.val := by
     funext p; ext u; exact (he u p).symm
   rw [valid_iff_forces_root, valid_iff_forces_root, ← orderIso_map_root e]
   have hf := IntFormula.forces_comap_iff e K₂.val K₁.root φ
@@ -495,7 +494,7 @@ theorem KripkeIso.weaklyValid_iff {K₁ : RootedKripkePoset.{u, v} P}
     {K₂ : RootedKripkePoset.{u, w} P} (h : K₁.KripkeIso K₂) (φ : IntFormula P) :
     K₁.WeaklyValid φ ↔ K₂.WeaklyValid φ := by
   rcases kripkeIso_iff.mp h with ⟨e, he⟩
-  have hval : (fun p ↦ UpperSet.comap (e : K₁.World →o K₂.World) (K₂.val p)) = K₁.val := by
+  have hval : (fun p ↦ UpperSet.comap (OrderHom.ofClass e) (K₂.val p)) = K₁.val := by
     funext p; ext u; exact (he u p).symm
   have hforce : ∀ u : K₁.World, K₁.Forces u φ ↔ K₂.Forces (e u) φ := fun u ↦ by
     have hf := IntFormula.forces_comap_iff e K₂.val u φ; rw [hval] at hf; exact hf
@@ -516,9 +515,10 @@ theorem generated_root_kripkeIso (K : RootedKripkePoset.{u, v} P) :
 
 /-- Iterated generated submodels satisfy `(K.generated w).generated u ≃ K.generated u.1`. -/
 theorem generated_generated_kripkeIso (K : RootedKripkePoset.{u, v} P) (w : K.World)
-    (u : (K.generated w).World) : ((K.generated w).generated u).KripkeIso (K.generated u.1) :=
+    (u : (K.generated w).World) : ((K.generated w).generated u).KripkeIso (K.generated u.val) :=
   kripkeIso_iff.mpr
-    ⟨⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, u.2.trans y.2⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+    ⟨⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, u.property.trans y.property⟩, y.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩,
       Iff.rfl⟩, fun _ _ ↦ Iff.rfl⟩
 
 /-- The submodel of `coneSum M` generated by `Order.AczelCone.inl i w` is Kripke-isomorphic to
@@ -531,7 +531,7 @@ theorem generated_coneSum_inl_kripkeIso {ι : Type v} [Finite ι]
   apply KripkeIso.symm
   rw [kripkeIso_iff]
   let invF : Set.Ici w → Set.Ici (Order.AczelCone.inl (W := fun j ↦ (M j).World) i w) :=
-    fun y ↦ ⟨Order.AczelCone.inl i y.1, Order.AczelCone.inl_le_inl_iff.mpr y.2⟩
+    fun y ↦ ⟨Order.AczelCone.inl i y.val, Order.AczelCone.inl_le_inl_iff.mpr y.property⟩
   have hbij : Function.Bijective invF := by
     refine ⟨fun a b h ↦ Subtype.ext (Order.AczelCone.inl_injective i (congrArg Subtype.val h)),
       fun ⟨x, hx⟩ ↦ ?_⟩
@@ -545,12 +545,12 @@ theorem generated_coneSum_inl_kripkeIso {ι : Type v} [Finite ι]
     OrderIso.ofRelIsoLT
       { toEquiv := Equiv.ofBijective invF hbij
         map_rel_iff' := fun {a b} ↦ by
-          change (Order.AczelCone.inl (W := fun j ↦ (M j).World) i a.1 <
-            Order.AczelCone.inl i b.1) ↔ a.1 < b.1
+          change (Order.AczelCone.inl (W := fun j ↦ (M j).World) i a.val <
+            Order.AczelCone.inl i b.val) ↔ a.val < b.val
           simp only [lt_iff_le_not_ge, Order.AczelCone.inl_le_inl_iff] }
   refine ⟨e, fun y p ↦ ?_⟩
-  change y.1 ∈ (M i).val p ↔
-    Order.AczelCone.inl (W := fun j ↦ (M j).World) i y.1 ∈ (coneSum M).val p
+  change y.val ∈ (M i).val p ↔
+    Order.AczelCone.inl (W := fun j ↦ (M j).World) i y.val ∈ (coneSum M).val p
   rfl
 
 /-- `K₁` is an `X`-variant of `K₂` (`IsVariantOn X K₁ K₂`) if there is an order isomorphism
@@ -681,8 +681,8 @@ theorem empty_iff_forall_rootedKripkePoset_valid {φ : IntFormula P} :
   let K : RootedKripkePoset.{u, 0} P :=
     { World := Set.Ici w
       root := ⟨w, le_rfl⟩
-      root_le' := fun u ↦ u.2
-      val := fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p) }
+      root_le' := fun u ↦ u.property
+      val := fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p) }
   exact hnw ((IntFormula.forces_subtype_Ici_iff V w ⟨w, le_rfl⟩ φ).mp (hall K ⟨w, le_rfl⟩))
 
 /-- Finite rooted Kripke completeness for implication: `∅ ⊢_IPC φ → ψ` holds iff every finite
@@ -879,14 +879,14 @@ private lemma kripkeIso_generated_of_orderIso {K₁ : RootedKripkePoset.{u, v} P
     (K₁.generated w).KripkeIso (K₂.generated (e w)) := by
   rw [kripkeIso_iff]
   let e' : Set.Ici w ≃o Set.Ici (e w) :=
-    { toFun := fun u ↦ ⟨e u.1, e.monotone u.2⟩
-      invFun := fun u' ↦ ⟨e.symm u'.1, by
-        have h : e.symm (e w) ≤ e.symm u'.1 := e.symm.monotone u'.2
+    { toFun := fun u ↦ ⟨e u.val, e.monotone u.property⟩
+      invFun := fun u' ↦ ⟨e.symm u'.val, by
+        have h : e.symm (e w) ≤ e.symm u'.val := e.symm.monotone u'.property
         rwa [e.symm_apply_apply] at h⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun u' ↦ Subtype.ext (e.apply_symm_apply u'.1)
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun u' ↦ Subtype.ext (e.apply_symm_apply u'.val)
       map_rel_iff' := fun {a b} ↦ e.map_rel_iff }
-  exact ⟨e', fun u p ↦ he u.1 p⟩
+  exact ⟨e', fun u p ↦ he u.val p⟩
 
 /-- Kripke-isomorphic rooted Kripke posets are depth-`n` bisimilar for every `n : ℕ`. -/
 theorem BoundedBisim.of_kripkeIso (n : ℕ) {K₁ : RootedKripkePoset.{u, v} P}
@@ -903,7 +903,8 @@ theorem BoundedBisim.of_kripkeIso (n : ℕ) {K₁ : RootedKripkePoset.{u, v} P}
 
 /-- Iterated generated submodels are depth-`n` bisimilar to the directly generated submodel. -/
 theorem BoundedBisim.generated_generated (n : ℕ) (K : RootedKripkePoset.{u, v} P) (w : K.World)
-    (u : (K.generated w).World) : ((K.generated w).generated u).BoundedBisim n (K.generated u.1) :=
+    (u : (K.generated w).World) : ((K.generated w).generated u).BoundedBisim n (K.generated u.val)
+      :=
   BoundedBisim.of_kripkeIso n (generated_generated_kripkeIso K w u)
 
 /-- Every generated submodel `K.generated w` is depth-`n` sub-bisimilar to `K`. -/
@@ -911,7 +912,7 @@ theorem boundedSubBisim_generated_self (n : ℕ) (K : RootedKripkePoset.{u, v} P
     (K.generated w).BoundedSubBisim n K := by
   cases n with
   | zero => exact fun p hp ↦ (K.val p).upper (K.root_le w) hp
-  | succ n => exact fun u ↦ ⟨u.1, BoundedBisim.generated_generated n K w u⟩
+  | succ n => exact fun u ↦ ⟨u.val, BoundedBisim.generated_generated n K w u⟩
 
 end BoundedBisimulation
 
@@ -981,8 +982,8 @@ theorem exists_finset_boundedBisim_reps [Finite P] (n : ℕ)
       ∀ K ∈ 𝒦, ∃ K' ∈ F, K.BoundedBisim n K' := by
   classical
   let S : Finset (SigType P n) := (Set.toFinite ((sig n) '' 𝒦)).toFinset
-  have hS : ∀ s : {s // s ∈ S}, ∃ K ∈ 𝒦, K.sig n = s.1 := fun s ↦
-    (Set.Finite.mem_toFinset _).mp s.2
+  have hS : ∀ s : {s // s ∈ S}, ∃ K ∈ 𝒦, K.sig n = s.val := fun s ↦
+    (Set.Finite.mem_toFinset _).mp s.property
   let F : Finset (RootedKripkePoset.{u, v} P) := S.attach.image fun s ↦ Classical.choose (hS s)
   refine ⟨F, fun K hK ↦ ?_, fun K hK ↦ ?_⟩
   · rcases Finset.mem_image.mp (Finset.mem_coe.mp hK) with ⟨s, _, rfl⟩
@@ -1264,7 +1265,7 @@ private lemma impDepth_excludeSig_le [Finite P] :
     · exact (impDepth_atomDisjCompl_eq_zero ∅).trans (Nat.zero_le 1)
     · rw [IntFormula.impDepth_imp]
       exact Nat.succ_le_succ (max_le
-        (impDepth_atomConj_eq_zero (Set.nonempty_iff_ne_empty.mpr hs))
+        (impDepth_atomConj_eq_zero (Set.ne_empty_iff_nonempty.mp hs))
         (impDepth_atomDisjCompl_eq_zero s))
   | n + 1, t => by
     change max (listConj ((finList tᶜ).map (excludeSig n))).impDepth
@@ -1426,7 +1427,7 @@ theorem RootedKripkePoset.exists_impDepth_zero_and_mod_eq_iff [Finite P]
       rcases List.mem_map.mp hφ with ⟨s, hs, rfl⟩
       rcases (RootedKripkePoset.mem_finList_iff 𝒟 s).mp hs with ⟨K', hK', rfl⟩
       refine RootedKripkePoset.impDepth_atomConj_eq_zero
-        (Set.nonempty_iff_ne_empty.mpr fun hempty ↦ hK₀ ?_)
+        (Set.ne_empty_iff_nonempty.mp fun hempty ↦ hK₀ ?_)
       exact hdc K₀ K' hK'
         (RootedKripkePoset.boundedSubBisim_zero_iff_sig_subset.mpr
           (by rw [hempty]; exact Set.empty_subset _))
@@ -1449,8 +1450,8 @@ theorem exists_finset_biimp_of_impDepth_le [Finite P] (n : ℕ)
   let modSig : IntFormula P → Set (RootedKripkePoset.SigType P n) :=
     fun φ ↦ {s | ∃ K : RootedKripkePoset.{u, 0} P, K.sig n = s ∧ K.Valid φ}
   let T : Finset (Set (RootedKripkePoset.SigType P n)) := (Set.toFinite (modSig '' S)).toFinset
-  have hT : ∀ t : {t // t ∈ T}, ∃ ψ ∈ S, modSig ψ = t.1 := fun t ↦
-    (Set.Finite.mem_toFinset _).mp t.2
+  have hT : ∀ t : {t // t ∈ T}, ∃ ψ ∈ S, modSig ψ = t.val := fun t ↦
+    (Set.Finite.mem_toFinset _).mp t.property
   let F : Finset (IntFormula P) := T.attach.image fun t ↦ Classical.choose (hT t)
   refine ⟨F, fun ψ hψ ↦ ?_, fun φ hφ ↦ ?_⟩
   · rcases Finset.mem_image.mp (Finset.mem_coe.mp hψ) with ⟨t, _, rfl⟩

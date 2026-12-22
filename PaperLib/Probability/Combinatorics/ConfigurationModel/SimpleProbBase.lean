@@ -141,7 +141,7 @@ lemma pow_le_three_pow_mul_factorial (k : ℕ) :
           calc (1 + 1 / (n : ℝ)) ^ n
               ≤ (Real.exp (1 / (n : ℝ))) ^ n :=
                 pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (1 / (n : ℝ))]) n
-            _ = Real.exp (n * (1 / (n : ℝ))) := by rw [← Real.exp_nat_mul]
+            _ = Real.exp (n * (1 / (n : ℝ))) := by rw [← Real.exp_natCast_mul]
         have h3 : (n : ℝ) * (1 / (n : ℝ)) = 1 := by field_simp
         rw [h3] at h2
         exact h2.trans (Real.exp_one_lt_d9.le.trans (by norm_num))
@@ -309,7 +309,7 @@ lemma exp_le_one_add_four_mul {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 2) :
     Real.exp x ≤ 1 + 4 * x := by
   have hy := exp_le_one_add_two_mul_of_le_one (y := x / 2) (by linarith) (by linarith)
   have hsq : Real.exp x = (Real.exp (x / 2)) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [hsq]
   have h1 : (Real.exp (x / 2)) ^ 2 ≤ (1 + 2 * (x / 2)) ^ 2 :=
     pow_le_pow_left₀ (Real.exp_pos _).le hy 2
@@ -1095,7 +1095,7 @@ lemma card_pairingClass_multi_le_sharp (d : V → ℕ) (l K₂ : ℕ)
           have hinv1 := inv_one_sub_le_exp_two_mul (by positivity) hx_half
           calc ((1 - x) ^ 2)⁻¹ = (1 - x)⁻¹ ^ 2 := by rw [inv_pow]
             _ ≤ (Real.exp (2 * x)) ^ 2 := pow_le_pow_left₀ (by positivity) hinv1 2
-            _ = Real.exp (4 * x) := by rw [← Real.exp_nat_mul]; ring_nf
+            _ = Real.exp (4 * x) := by rw [← Real.exp_natCast_mul]; ring_nf
         have h4x_eq : 4 * x = 4 * (2 * (l : ℝ) + 10 * (Δ : ℝ) ^ 2) / (L : ℝ) +
             (16 / (L : ℝ)) * (k : ℝ) := by
           simp only [x, m]; push_cast; ring

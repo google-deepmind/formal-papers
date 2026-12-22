@@ -35,6 +35,11 @@ $$S_k(t) = \sum_{\ell = 0}^{k} (8t)^\ell H_k(\{1, \overline{2}\}_\ell^{\mathrm{r
 - `MultipleZeta.altOneTwoPolyReal_even_le_poly_mul_cubicPartialProd`: uniform upper bound
   $S_{2m}(t) \le (2M^2 + 3M) \prod_{j=1}^m (1 + t / j^3)$ for $m \ge M$ when
   $(M - 1)^3 \le t \le M^3$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,35 +66,36 @@ theorem multipleHarmonic_cons_succ (n : ℕ) (x : SignedIndex) (s : List SignedI
       {k : Fin (s.length + 1) → Fin (n + 1) // StrictAnti k} :=
     { toFun := fun y ↦ match y with
         | Sum.inl k =>
-          ⟨fun i ↦ (k.1 i).castSucc, fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.2 hij)⟩
+          ⟨fun i ↦ (k.val i).castSucc, fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr
+              (k.property hij)⟩
         | Sum.inr k =>
-          ⟨Fin.cons (Fin.last n) (fun i ↦ (k.1 i).castSucc), by
+          ⟨Fin.cons (Fin.last n) (fun i ↦ (k.val i).castSucc), by
             intro i₁ i₂
             refine Fin.cases ?_ (fun i₁' ↦ ?_) i₁ <;>
               refine Fin.cases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hij
             · exact (lt_irrefl _ hij).elim
             · simp only [Fin.cons_zero, Fin.cons_succ]
-              exact (k.1 i₂').castSucc_lt_last
+              exact (k.val i₂').castSucc_lt_last
             · exact (not_lt_of_gt (Fin.succ_pos i₁') hij).elim
             · simp only [Fin.cons_succ]
-              exact Fin.castSucc_lt_castSucc_iff.mpr (k.2 (Fin.succ_lt_succ_iff.mp hij))⟩
+              exact Fin.castSucc_lt_castSucc_iff.mpr (k.property (Fin.succ_lt_succ_iff.mp hij))⟩
       invFun := fun k ↦
-        if h : (k.1 0 : ℕ) < n then
-          Sum.inl ⟨fun i ↦ ⟨(k.1 i : ℕ), by
+        if h : (k.val 0 : ℕ) < n then
+          Sum.inl ⟨fun i ↦ ⟨(k.val i : ℕ), by
               rcases eq_or_lt_of_le (Fin.zero_le i) with rfl | hi
               · exact h
-              · exact lt_trans (k.2 hi) h⟩,
-            fun _ _ hij ↦ k.2 hij⟩
+              · exact lt_trans (k.property hi) h⟩,
+            fun _ _ hij ↦ k.property hij⟩
         else
-          Sum.inr ⟨fun i ↦ ⟨(k.1 i.succ : ℕ), by
-              have h0 : (k.1 0 : ℕ) = n := by omega
-              have hlt : (k.1 i.succ : ℕ) < (k.1 0 : ℕ) := k.2 (Fin.succ_pos i)
+          Sum.inr ⟨fun i ↦ ⟨(k.val i.succ : ℕ), by
+              have h0 : (k.val 0 : ℕ) = n := by omega
+              have hlt : (k.val i.succ : ℕ) < (k.val 0 : ℕ) := k.property (Fin.succ_pos i)
               omega⟩,
-            fun _ _ hij ↦ k.2 (Fin.succ_lt_succ_iff.mpr hij)⟩
+            fun _ _ hij ↦ k.property (Fin.succ_lt_succ_iff.mpr hij)⟩
       left_inv := fun y ↦ by
         rcases y with k | k
         · dsimp only
-          have h : ((k.1 0).castSucc : ℕ) < n := (k.1 0).2
+          have h : ((k.val 0).castSucc : ℕ) < n := (k.val 0).isLt
           simp only [h, ↓reduceDIte]
           rfl
         · dsimp only
@@ -100,7 +106,7 @@ theorem multipleHarmonic_cons_succ (n : ℕ) (x : SignedIndex) (s : List SignedI
         dsimp only
         split_ifs with h
         · rfl
-        · have h0 : (k.1 0 : ℕ) = n := by omega
+        · have h0 : (k.val 0 : ℕ) = n := by omega
           refine Subtype.ext (funext fun i ↦ ?_)
           refine Fin.cases ?_ (fun _ ↦ rfl) i
           exact Fin.ext h0.symm }

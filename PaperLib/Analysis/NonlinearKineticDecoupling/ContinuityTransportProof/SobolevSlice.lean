@@ -14,7 +14,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationTh
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Spatial Sobolev Slices
@@ -524,7 +525,7 @@ lemma ae_hasWeakFDerivOn_of_sobolev {d : ℕ} {T : ℝ}
       hN.trans (Metric.closedBall_subset_closedBall (by linarith))
     set Ksupp : Set (EuclideanSpace ℝ (Fin d)) := Metric.closedBall 0 ((N : ℝ) + 4)
     have hKsupp : IsCompact Ksupp := isCompact_closedBall 0 ((N : ℝ) + 4)
-    have hφ_KN : Continuous (fun x : KN N ↦ φ x) := hφ.continuous.comp continuous_subtype_val
+    have hφ_KN : Continuous (fun x : KN N ↦ φ x) := hφ.continuous.comp continuous_subtypeVal
     let φ_C : C(KN N, ℝ) := ⟨fun x ↦ φ x, hφ_KN⟩
     have hdens := TopologicalSpace.denseRange_denseSeq C(KN N, ℝ)
     have h_approx : ∀ δ > 0, ∃ k m : ℕ,

@@ -24,6 +24,11 @@ axioms.
   `commCoeff`, and `IsBijective`.
 - `SkewPBWExtension.ofOreExtension`: canonical 1-indeterminate SPBW structure on a one-variable
   Ore extension `TauCeti.OreExtension σ δ` when `σ` is injective and `R` is nontrivial.
+
+## References
+
+* Karol Herrera, Sebastián Higuera, Andrés Rubiano, *On the annihilator condition for skew PBW
+  extensions*, arXiv:2509.09220 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

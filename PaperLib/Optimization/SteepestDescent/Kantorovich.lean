@@ -75,6 +75,12 @@ problems:
   `Optimization.leastSquaresObj_steepestDescentStep_le`.
 - `Optimization.fin2_kantorovich_sharp_witness`, `Optimization.fin2_kantorovich_rate_witness`,
   `Optimization.fin2_leastSquares_rate_witness`.
+
+## References
+
+* Xi Gao, Jinxin Xiong, Akang Wang, Qihong Duan, Jiang Xue, et al., *IPM-LSTM: A Learning-Based
+  Interior Point Method for Solving Nonlinear Programs*, arXiv:2410.15731 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

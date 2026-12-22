@@ -4,8 +4,10 @@ public import PaperLib.NumericalAnalysis.FiniteElement.SimplexW2Inf
 public import Mathlib.Geometry.Euclidean.Triangle
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Geometry.Euclidean.Angle.Sphere
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -50,6 +52,11 @@ together with an explicit obtuse isosceles cap sharpness witness under standard 
 * `FiniteElement.isoscelesCapTriangle2D`, `FiniteElement.capQuadraticFun2D`,
   `FiniteElement.exists_capQuadratic_wkp_interp_lower_bound`,
   `FiniteElement.not_exists_uniform_diam_grad_interp_bound_fin_two`.
+
+## References
+
+* Antoine Quiriny, Václav Kučera, Jonathan Lambrechts, Nicolas Moës, Jean-François Remacle, *The
+  Tempered Finite Element Method*, arXiv:2411.17564 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1222,7 +1229,7 @@ theorem exists_capQuadratic_wkp_interp_lower_bound {h hbar : ℝ} (hh : 0 < h)
           ‖TauCeti.Wkp.iteratedGradient 1 u x‖ = 1 := by
       filter_upwards [hae_hess] with x hx
       rw [hx, TauCeti.norm_iteratedGradientChain, norm_iteratedFDeriv_two_capQuadraticFun2D]
-    refine le_antisymm (MeasureTheory.Lp.norm_top_le_of_ae_bound zero_le_one
+    refine le_antisymm (MeasureTheory.Lp.norm_le_of_ae_bound_top zero_le_one
       (hae_one.mono fun _ hx ↦ hx.le)) ?_
     have hμ_ne : volume.restrict (simplexOpenInterior K : Set (EuclideanSpace ℝ (Fin 2))) ≠ 0 :=
       fun h0 ↦ by

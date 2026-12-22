@@ -35,6 +35,12 @@ $z^2 Q_m(z^2) / P_m(z^2)$ across trigonometric, zero, and hyperbolic regimes.
   `Polynomial.tendsto_padeCot_all_eval_sq_mulCot`, `Polynomial.tendsto_padeTan_eval_sq_mul_tan`:
   uniform convergence on pole-free compact subsets of $\mathbb{R}$ and pointwise convergence to
   $\psi_{\cot}(z)$, $\psi_{\coth}(y)$, and $z \tan z$.
+
+## References
+
+* Nicolas Marsic, Christophe Geuzaine, Herbert De Gersem, *Transmission operators for the
+  non-overlapping Schwarz method for solving Helmholtz problems in rectangular cavities*,
+  arXiv:2205.06518 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,28 +273,28 @@ theorem tendsto_padeCotPoleNat (i : ℕ) :
     constructor <;> linarith [hx.1, hx.2]
   choose δk hδk_pos hδk_bound using hball
   let δ_min : ℝ := Finset.univ.inf' Finset.univ_nonempty
-    (fun k : Fin (i + 1) ↦ δk k.1 (Nat.le_of_lt_succ k.2))
+    (fun k : Fin (i + 1) ↦ δk k.val (Nat.le_of_lt_succ k.isLt))
   have hδ_min_pos : 0 < δ_min :=
-    (Finset.lt_inf'_iff _).mpr fun k _ ↦ hδk_pos k.1 (Nat.le_of_lt_succ k.2)
+    (Finset.lt_inf'_iff _).mpr fun k _ ↦ hδk_pos k.val (Nat.le_of_lt_succ k.isLt)
   let δ : ℝ := min (ε / 2) (min (Real.pi ^ 2 / 3) δ_min)
   have hδ_pos : 0 < δ :=
     lt_min (half_pos hε) (lt_min (div_pos (sq_pos_of_pos Real.pi_pos) (by norm_num)) hδ_min_pos)
   have hδ_le_ε : δ < ε := (min_le_left _ _).trans_lt (half_lt_self hε)
   have hδ_le_pi : δ ≤ Real.pi ^ 2 / 3 := (min_le_right _ _).trans (min_le_left _ _)
-  have hδ_le_k : ∀ k : Fin (i + 1), δ ≤ δk k.1 (Nat.le_of_lt_succ k.2) := fun k ↦
+  have hδ_le_k : ∀ k : Fin (i + 1), δ ≤ δk k.val (Nat.le_of_lt_succ k.isLt) := fun k ↦
     (min_le_right _ _).trans ((min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ k)))
   let R : ℝ := w i + δ
   let K : Set ℝ := Set.Icc 0 R
-  let J : Fin (i + 1) → Set ℝ := fun k ↦ Set.Icc (w k.1 - δ) (w k.1 + δ)
-  let K_out : Set ℝ := K \ ⋃ k : Fin (i + 1), Set.Ioo (w k.1 - δ) (w k.1 + δ)
+  let J : Fin (i + 1) → Set ℝ := fun k ↦ Set.Icc (w k.val - δ) (w k.val + δ)
+  let K_out : Set ℝ := K \ ⋃ k : Fin (i + 1), Set.Ioo (w k.val - δ) (w k.val + δ)
   have hpi_le_w : ∀ k : ℕ, Real.pi ^ 2 ≤ w k := fun k ↦ by simpa [w] using hw_mono (Nat.zero_le k)
   have hJ_sub : ∀ k : Fin (i + 1), J k ⊆ K := fun k x hx ↦ by
-    have hk_le : w k.1 ≤ w i := hw_mono (Nat.le_of_lt_succ k.2)
-    have hlo : 0 < w k.1 - δ := by linarith [hpi_le_w k.1, sq_pos_of_pos Real.pi_pos]
+    have hk_le : w k.val ≤ w i := hw_mono (Nat.le_of_lt_succ k.isLt)
+    have hlo : 0 < w k.val - δ := by linarith [hpi_le_w k.val, sq_pos_of_pos Real.pi_pos]
     exact ⟨hlo.le.trans hx.1, hx.2.trans (by linarith)⟩
   have hK_out_ne : K_out.Nonempty := ⟨0, ⟨le_rfl, by positivity⟩, by
     simp only [Set.mem_iUnion, Set.mem_Ioo, not_exists, not_and]
-    intro k hk_lo; linarith [hpi_le_w k.1, sq_pos_of_pos Real.pi_pos]⟩
+    intro k hk_lo; linarith [hpi_le_w k.val, sq_pos_of_pos Real.pi_pos]⟩
   have h_evenSinc_ne_out : ∀ x ∈ K_out, evenSinc x ≠ 0 := by
     rintro x ⟨⟨hx0, hxR⟩, hx_not⟩ hzero
     obtain ⟨k, hk⟩ := (evenSinc_eq_zero_nonneg_iff hx0).mp hzero
@@ -302,9 +308,9 @@ theorem tendsto_padeCotPoleNat (i : ℕ) :
   let m0 : ℝ := |evenSinc x0_min|
   have hm0_pos : 0 < m0 := abs_pos.mpr (h_evenSinc_ne_out x0_min hx0_mem)
   let m1 : ℝ := Finset.univ.inf' Finset.univ_nonempty
-    (fun k : Fin (i + 1) ↦ |evenSincDeriv (w k.1)| / 2)
+    (fun k : Fin (i + 1) ↦ |evenSincDeriv (w k.val)| / 2)
   have hm1_pos : 0 < m1 :=
-    (Finset.lt_inf'_iff _).mpr fun k _ ↦ half_pos (abs_pos.mpr (hderiv_ne k.1))
+    (Finset.lt_inf'_iff _).mpr fun k _ ↦ half_pos (abs_pos.mpr (hderiv_ne k.val))
   obtain ⟨M0, hM0⟩ := eventually_atTop.mp <|
     ((Metric.tendstoUniformlyOn_iff.mp (tendstoUniformlyOn_padeCotDen_div R)) (m0 / 2)
       (half_pos hm0_pos)).and
@@ -319,24 +325,26 @@ theorem tendsto_padeCotPoleNat (i : ℕ) :
     have hm0_le : m0 ≤ |evenSinc x| := hx0_isMin hx
     rw [Real.dist_eq, hev, zero_div, sub_zero] at hbd
     linarith [abs_nonneg (evenSinc x)]
-  have h_endpoints_out : ∀ k : Fin (i + 1), w k.1 - δ ∈ K_out ∧ w k.1 + δ ∈ K_out := fun k ↦ by
+  have h_endpoints_out :
+      ∀ k : Fin (i + 1), w k.val - δ ∈ K_out ∧ w k.val + δ ∈ K_out := fun k ↦ by
     refine ⟨⟨hJ_sub k ⟨le_rfl, by linarith⟩, ?_⟩, ⟨hJ_sub k ⟨by linarith, le_rfl⟩, ?_⟩⟩
     all_goals
       simp only [Set.mem_iUnion, Set.mem_Ioo, not_exists, not_and]
       intro j hj_lo hj_hi
-      rcases lt_trichotomy j.1 k.1 with hjk | hjk | hjk
+      rcases lt_trichotomy j.val k.val with hjk | hjk | hjk
       · linarith [hw_sep hjk]
       · rw [hjk] at hj_lo hj_hi; linarith
       · linarith [hw_sep hjk]
   have h_unique_in_J : ∀ k : Fin (i + 1),
-      ∃ x ∈ Set.Ioo (w k.1 - δ) (w k.1 + δ), (padeCotDen (2 * N)).eval x = 0 ∧
-        ∀ y ∈ Set.Ioo (w k.1 - δ) (w k.1 + δ), (padeCotDen (2 * N)).eval y = 0 → y = x := fun k ↦
-    exists_unique_root_padeCotDen_in_Ioo k.1 rfl hδ_pos hδ_le_pi
+      ∃ x ∈ Set.Ioo (w k.val - δ) (w k.val + δ), (padeCotDen (2 * N)).eval x = 0 ∧
+        ∀ y ∈ Set.Ioo (w k.val - δ) (w k.val + δ),
+          (padeCotDen (2 * N)).eval y = 0 → y = x := fun k ↦
+    exists_unique_root_padeCotDen_in_Ioo k.val rfl hδ_pos hδ_le_pi
       (hx0_isMin (h_endpoints_out k).1) (hx0_isMin (h_endpoints_out k).2)
       (by simpa [Real.dist_eq] using hval_N _ (hK_sub (hJ_sub k ⟨le_rfl, by linarith⟩)))
       (by simpa [Real.dist_eq] using hval_N _ (hK_sub (hJ_sub k ⟨by linarith, le_rfl⟩)))
       (fun c hc ↦ (Finset.inf'_le _ (Finset.mem_univ k)).trans
-        (hδk_bound k.1 (Nat.le_of_lt_succ k.2) c
+        (hδk_bound k.val (Nat.le_of_lt_succ k.isLt) c
           ⟨by linarith [hc.1, hδ_le_k k], by linarith [hc.2, hδ_le_k k]⟩))
       (fun c hc ↦ by simpa [Real.dist_eq] using hder_N c (hK_sub (hJ_sub k hc)))
   choose rk hrk_mem hrk_ev hrk_uniq using h_unique_in_J
@@ -344,7 +352,8 @@ theorem tendsto_padeCotPoleNat (i : ℕ) :
     linarith [hw_sep hab, (hrk_mem a).2, (hrk_mem b).1]
   have hall_in_K_mem : ∀ j : Fin N, padeCotPole N j ∈ K →
       ∃ k : Fin (i + 1), padeCotPole N j = rk k := fun j hjK ↦ by
-    have hj_in_union : padeCotPole N j ∈ ⋃ k : Fin (i + 1), Set.Ioo (w k.1 - δ) (w k.1 + δ) := by
+    have hj_in_union :
+        padeCotPole N j ∈ ⋃ k : Fin (i + 1), Set.Ioo (w k.val - δ) (w k.val + δ) := by
       by_contra hnot
       exact hno_root_out (padeCotPole N j) ⟨hjK, hnot⟩ (eval_padeCotPole N j)
     obtain ⟨k, hk_mem⟩ := Set.mem_iUnion.mp hj_in_union
@@ -363,13 +372,13 @@ theorem tendsto_padeCotPoleNat (i : ℕ) :
           rw [hj_eq]; exact strictMono_padeCotPole N (Fin.lt_def.mpr hk_lt_j)
         obtain ⟨k', hk'_eq⟩ := hall_in_K_mem ⟨k, Nat.lt_of_lt_of_le hk hN_ge_i⟩
           ⟨(padeCotPole_pos N _).le, hlt_rk.le.trans hk_mem_K.2⟩
-        have hk'_lt : k'.1 < k := by
+        have hk'_lt : k'.val < k := by
           by_contra! hle
           exact not_lt_of_ge (hrk_mono.monotone (Fin.le_def.mpr hle)) (hk'_eq ▸ hlt_rk)
-        have hinj : (⟨k'.1, Nat.lt_of_lt_of_le (Nat.lt_trans hk'_lt hk) hN_ge_i⟩ : Fin N) =
+        have hinj : (⟨k'.val, Nat.lt_of_lt_of_le (Nat.lt_trans hk'_lt hk) hN_ge_i⟩ : Fin N) =
             ⟨k, Nat.lt_of_lt_of_le hk hN_ge_i⟩ :=
           (strictMono_padeCotPole N).injective
-            ((ih k'.1 hk'_lt (Nat.lt_trans hk'_lt hk)).trans hk'_eq.symm)
+            ((ih k'.val hk'_lt (Nat.lt_trans hk'_lt hk)).trans hk'_eq.symm)
         have hval := congrArg Fin.val hinj; dsimp at hval; omega
       have hk_le_j : k ≤ j.val := by
         by_contra! hj_lt_k
@@ -793,7 +802,7 @@ theorem tendsto_padeCot_eval_neg_sq_mulCoth (y : ℝ) :
     rw [evenCos_neg_sq, evenSinc_neg_sq]
     by_cases hy : y = 0
     · simp [hy]
-    · rw [ite_eq_right hy, Real.mulCoth_of_ne_zero hy, Real.coth_def]
+    · rw [ite_eq_right hy, Real.mulCoth_of_ne_zero hy, Real.coth_eq_cosh_div_sinh]
       field_simp [hy, Real.sinh_ne_zero.mpr hy]
   exact ⟨hne, hlim ▸ h⟩
 

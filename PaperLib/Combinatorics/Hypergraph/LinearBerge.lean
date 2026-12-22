@@ -191,11 +191,11 @@ theorem IsLinear.sdiff [DecidableEq V] {H₁ : UniformHypergraph k V} (h : H₁.
 /-- Pushing forward a linear `k`-uniform hypergraph along a vertex embedding `f : U ↪ V` preserves
 linearity. -/
 theorem IsLinear.mapEmb {H : UniformHypergraph k U} (h : H.IsLinear) (f : U ↪ V) :
-    (H.mapEmb f).IsLinear := by
+    (H.map f).IsLinear := by
   rw [isLinear_iff_forall_ne_not_mem_both]
   intro e₁ he₁ e₂ he₂ hne u v huv ⟨hu₁, hv₁, hu₂, hv₂⟩
-  rcases mem_mapEmb_edges_iff.mp he₁ with ⟨f₁, hf₁, rfl⟩
-  rcases mem_mapEmb_edges_iff.mp he₂ with ⟨f₂, hf₂, rfl⟩
+  rcases mem_map_edges.mp he₁ with ⟨f₁, hf₁, rfl⟩
+  rcases mem_map_edges.mp he₂ with ⟨f₂, hf₂, rfl⟩
   rcases mem_map.mp hu₁ with ⟨u₁, hu₁', rfl⟩
   rcases mem_map.mp hv₁ with ⟨v₁, hv₁', rfl⟩
   rcases mem_map.mp hu₂ with ⟨u₂, hu₂', huEq⟩
@@ -209,7 +209,7 @@ theorem IsLinear.mapEmb {H : UniformHypergraph k U} (h : H.IsLinear) (f : U ↪ 
 linearity. -/
 theorem IsLinear.mapEquiv {H : UniformHypergraph k U} (h : H.IsLinear) (φ : U ≃ V) :
     (H.mapEquiv φ).IsLinear := by
-  rw [← mapEmb_toEmbedding_eq_mapEquiv]
+  rw [← map_toEmbedding_eq_mapEquiv]
   exact h.mapEmb φ.toEmbedding
 
 /-- Hypergraph isomorphisms preserve `IsLinear`. -/
@@ -295,7 +295,8 @@ lemma primalGraph_def (H : UniformHypergraph k V) :
 @[simp, grind =]
 theorem primalGraph_adj {H : UniformHypergraph k V} {u v : V} :
     H.primalGraph.Adj u v ↔ u ≠ v ∧ ∃ e ∈ H.edges, u ∈ e ∧ v ∈ e := by
-  rw [primalGraph_def, Hypergraph.primalGraph_adj, Hypergraph.Adj, toHypergraph_edgeSet]
+  rw [primalGraph_def, Hypergraph.primalGraph_adj, Hypergraph.Adj, toHypergraph_edgeSet,
+    and_self_left]
   refine and_congr_right' ⟨?_, ?_⟩
   · rintro ⟨_, ⟨e, he, rfl⟩, hu, hv⟩
     exact ⟨e, he, hu, hv⟩
@@ -528,7 +529,7 @@ theorem linearBergeExtremalNumber_le_of_forall {n M : ℕ} {F : SimpleGraph W}
   rw [linearBergeExtremalNumber_def]
   rcases ({m : ℕ | ∃ H : UniformHypergraph k (Fin n),
       H.IsLinear ∧ H.IsBergeFree F ∧ #H.edges = m}).eq_empty_or_nonempty with hemp | hne
-  · rw [hemp, csSup_empty]
+  · rw [hemp, sSup_empty]
     exact Nat.zero_le M
   · exact csSup_le hne fun _ ⟨H, hlin, hfree, hm⟩ ↦ hm ▸ h H hlin hfree
 
@@ -554,8 +555,9 @@ theorem linearBergeExtremalNumber_bot (k n : ℕ) (hW : Nonempty (W ↪ Fin n)) 
   rw [isBergeFree_iff, containsBerge_iff] at hfree
   exact hfree ⟨{
     toVert := emb
-    toEdge := ⟨fun e ↦ False.elim (by simpa using e.2), fun e ↦ False.elim (by simpa using e.2)⟩
-    mem_toEdge := fun e ↦ False.elim (by simpa using e.2) }⟩
+    toEdge := ⟨fun e ↦ False.elim (by simpa using e.property), fun e ↦ False.elim
+        (by simpa using e.property)⟩
+    mem_toEdge := fun e ↦ False.elim (by simpa using e.property) }⟩
 
 /-- On a finite vertex type `W` with `Nat.card W ≤ n`,
 `linearBergeExtremalNumber k n (⊥ : SimpleGraph W) = 0`. -/
@@ -585,9 +587,9 @@ theorem linearBergeExtremalNumber_congr (k n : ℕ) {F₁ : SimpleGraph W₁} {F
     simp only [isBergeFree_iff]
     exact not_congr (containsBerge_congr eF (Iso.refl H))
 
-private lemma isBergeFree_mapEmb_of_support_eq_univ {V₁ V₂ : Type*}
+private lemma isBergeFree_map_of_support_eq_univ {V₁ V₂ : Type*}
     {H : UniformHypergraph k V₁} {F : SimpleGraph W} (hsupp : F.support = Set.univ)
-    (hfree : H.IsBergeFree F) (f : V₁ ↪ V₂) : (H.mapEmb f).IsBergeFree F := by
+    (hfree : H.IsBergeFree F) (f : V₁ ↪ V₂) : (H.map f).IsBergeFree F := by
   rw [isBergeFree_iff, containsBerge_iff] at hfree ⊢
   rintro ⟨b⟩
   have hmemRange : ∀ w : W, b.toVert w ∈ Set.range f := by
@@ -595,16 +597,16 @@ private lemma isBergeFree_mapEmb_of_support_eq_univ {V₁ V₂ : Type*}
     have hw : w ∈ F.support := hsupp ▸ Set.mem_univ w
     rcases (F.mem_support).mp hw with ⟨w', hadj⟩
     let eF : F.edgeSet := ⟨s(w, w'), F.mem_edgeSet.mpr hadj⟩
-    have hwE : b.toVert w ∈ (b.toEdge eF).1 := b.mem_toEdge eF (Sym2.mem_mk_left w w')
-    rcases mem_mapEmb_edges_iff.mp (b.toEdge eF).2 with ⟨e₀, _, hEq⟩
+    have hwE : b.toVert w ∈ (b.toEdge eF).val := b.mem_toEdge eF (Sym2.mem_mk_left w w')
+    rcases mem_map_edges.mp (b.toEdge eF).property with ⟨e₀, _, hEq⟩
     rw [← hEq] at hwE
     rcases mem_map.mp hwE with ⟨v, _, hvEq⟩
     exact ⟨v, hvEq⟩
   choose g hg using hmemRange
   have hginj : Function.Injective g := fun w₁ w₂ hEq ↦
     b.toVert.injective (by rw [← hg w₁, ← hg w₂, hEq])
-  have heOrig : ∀ e : F.edgeSet, ∃ e₀ ∈ H.edges, e₀.map f = (b.toEdge e).1 :=
-    fun e ↦ mem_mapEmb_edges_iff.mp (b.toEdge e).2
+  have heOrig : ∀ e : F.edgeSet, ∃ e₀ ∈ H.edges, e₀.map f = (b.toEdge e).val :=
+    fun e ↦ mem_map_edges.mp (b.toEdge e).property
   choose eMap heMap_mem heMap_eq using heOrig
   refine hfree ⟨{
     toVert := ⟨g, hginj⟩
@@ -626,9 +628,9 @@ theorem linearBergeExtremalNumber_mono_n {n₁ n₂ : ℕ} {F : SimpleGraph W}
     linearBergeExtremalNumber k n₁ F ≤ linearBergeExtremalNumber k n₂ F := by
   refine linearBergeExtremalNumber_le_of_forall fun H hlin hfree ↦ ?_
   let ι : Fin n₁ ↪ Fin n₂ := Fin.castLEEmb hn
-  have hlin' : (H.mapEmb ι).IsLinear := hlin.mapEmb ι
-  have hfree' : (H.mapEmb ι).IsBergeFree F := isBergeFree_mapEmb_of_support_eq_univ hsupp hfree ι
-  simpa [card_edges_mapEmb] using hlin'.card_edges_le_linearBergeExtremalNumber hfree'
+  have hlin' : (H.map ι).IsLinear := hlin.mapEmb ι
+  have hfree' : (H.map ι).IsBergeFree F := isBergeFree_map_of_support_eq_univ hsupp hfree ι
+  simpa [card_edges_map] using hlin'.card_edges_le_linearBergeExtremalNumber hfree'
 
 /-- **Order monotonicity of `linearBergeExtremalNumber`** on finite pattern graphs once
 `Nat.card W ≤ n₁`: for `n₁ ≤ n₂`,
@@ -677,19 +679,19 @@ theorem linearBergeExtremalNumber_le_extremalNumber {k : ℕ} (hk : 2 ≤ k) (n 
     (F : SimpleGraph W) :
     linearBergeExtremalNumber k n F ≤ F.extremalNumber n := by
   refine linearBergeExtremalNumber_le_of_forall fun H hlin hfree ↦ ?_
-  have hne2 : ∀ e : H.edges, (e.1.powersetCard 2).Nonempty := fun e ↦ by
-    rw [← card_pos, card_powersetCard, H.edge_card e.1 e.2]
+  have hne2 : ∀ e : H.edges, (e.val.powersetCard 2).Nonempty := fun e ↦ by
+    rw [← card_pos, card_powersetCard, H.edge_card e.val e.property]
     exact Nat.choose_pos hk
   let σ : H.edges → Finset (Fin n) := fun e ↦ (hne2 e).choose
-  have hσ_mem : ∀ e : H.edges, σ e ∈ e.1.powersetCard 2 := fun e ↦ (hne2 e).choose_spec
-  have hσ_sub : ∀ e : H.edges, σ e ⊆ e.1 := fun e ↦ (mem_powersetCard.mp (hσ_mem e)).1
+  have hσ_mem : ∀ e : H.edges, σ e ∈ e.val.powersetCard 2 := fun e ↦ (hne2 e).choose_spec
+  have hσ_sub : ∀ e : H.edges, σ e ⊆ e.val := fun e ↦ (mem_powersetCard.mp (hσ_mem e)).1
   have hσ_card : ∀ e : H.edges, #(σ e) = 2 := fun e ↦ (mem_powersetCard.mp (hσ_mem e)).2
   have hσ_inj : Function.Injective σ := by
     intro e₁ e₂ hEq
     by_contra hne
-    have hne' : e₁.1 ≠ e₂.1 := fun h ↦ hne (Subtype.ext h)
-    have hsub : σ e₁ ⊆ e₁.1 ∩ e₂.1 := subset_inter (hσ_sub e₁) (hEq ▸ hσ_sub e₂)
-    have hle := (card_le_card hsub).trans (hlin.card_inter_le_one e₁.2 e₂.2 hne')
+    have hne' : e₁.val ≠ e₂.val := fun h ↦ hne (Subtype.ext h)
+    have hsub : σ e₁ ⊆ e₁.val ∩ e₂.val := subset_inter (hσ_sub e₁) (hEq ▸ hσ_sub e₂)
+    have hle := (card_le_card hsub).trans (hlin.card_inter_le_one e₁.property e₂.property hne')
     have hc := hσ_card e₁
     omega
   let G : SimpleGraph (Fin n) := {
@@ -699,22 +701,22 @@ theorem linearBergeExtremalNumber_le_extremalNumber {k : ℕ} (hk : 2 ≤ k) (n 
   classical
   have hGfree : F.Free G := by
     rintro ⟨c⟩
-    have hex : ∀ f : F.edgeSet, ∃ e : H.edges, (c.mapEdgeSet f).1.toFinset = σ e := by
+    have hex : ∀ f : F.edgeSet, ∃ e : H.edges, (c.mapEdgeSet f).val.toFinset = σ e := by
       intro f
       rcases f with ⟨s, hs⟩
       refine Sym2.ind (fun u v huv ↦ ?_) s hs
       have hadjG : G.Adj (c u) (c v) := c.toHom.map_adj (F.mem_edgeSet.mp huv)
       rcases hadjG.2 with ⟨e, heEq⟩
       refine ⟨e, ?_⟩
-      have htf : ((c.mapEdgeSet ⟨s(u, v), huv⟩).1).toFinset = {c u, c v} := by
+      have htf : ((c.mapEdgeSet ⟨s(u, v), huv⟩).val).toFinset = {c u, c v} := by
         ext x; simp [SimpleGraph.Copy.mapEdgeSet]
       exact htf.trans heEq
     choose eOf heOf using hex
     have heOf_inj : Function.Injective eOf := by
       intro f₁ f₂ hEq
-      have htfEq : (c.mapEdgeSet f₁).1.toFinset = (c.mapEdgeSet f₂).1.toFinset := by
+      have htfEq : (c.mapEdgeSet f₁).val.toFinset = (c.mapEdgeSet f₂).val.toFinset := by
         rw [heOf f₁, heOf f₂, hEq]
-      have hsEq : (c.mapEdgeSet f₁).1 = (c.mapEdgeSet f₂).1 :=
+      have hsEq : (c.mapEdgeSet f₁).val = (c.mapEdgeSet f₂).val :=
         Sym2.ext fun x ↦ by simpa using congrArg (x ∈ ·) htfEq
       exact c.mapEdgeSet.injective (Subtype.ext hsEq)
     rw [isBergeFree_iff, containsBerge_iff] at hfree
@@ -722,7 +724,7 @@ theorem linearBergeExtremalNumber_le_extremalNumber {k : ℕ} (hk : 2 ≤ k) (n 
       toVert := c.toEmbedding
       toEdge := ⟨eOf, heOf_inj⟩
       mem_toEdge := fun f {w} hw ↦ by
-        have hmem_tf : c w ∈ (c.mapEdgeSet f).1.toFinset := by
+        have hmem_tf : c w ∈ (c.mapEdgeSet f).val.toFinset := by
           rw [Sym2.mem_toFinset]
           exact Sym2.mem_map.mpr ⟨w, hw, rfl⟩
         rw [heOf f] at hmem_tf
@@ -817,10 +819,10 @@ theorem linearBergeExtremalNumber_three_four_top_fin3 :
   · exact linearBergeExtremalNumber_le_of_forall fun _ hlin _ ↦
       card_edges_le_one_of_isLinear_three_fin4 hlin
   · let ι : Fin 3 ↪ Fin 4 := Fin.castLEEmb (by decide)
-    let H₁ : UniformHypergraph 3 (Fin 4) := singleEdgeThreeFin3.mapEmb ι
+    let H₁ : UniformHypergraph 3 (Fin 4) := singleEdgeThreeFin3.map ι
     have hlin₁ : H₁.IsLinear := isLinear_singleEdgeThreeFin3.mapEmb ι
     have hcard₁ : #H₁.edges = 1 := by
-      rw [card_edges_mapEmb, edges_singleEdgeThreeFin3, card_singleton]
+      rw [card_edges_map, edges_singleEdgeThreeFin3, card_singleton]
     have hfree₁ : H₁.IsBergeFree (⊤ : SimpleGraph (Fin 3)) := by
       rw [isBergeFree_iff, containsBerge_iff]
       rintro ⟨b⟩

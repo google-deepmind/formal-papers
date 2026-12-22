@@ -46,6 +46,12 @@ the column vector `Matrix.of fun (_ : Fin 2) (_ : Fin 1) ↦ (1 : ℝ)` witnesse
 - **Concrete equality and strict inequality witnesses**:
   `Matrix.vaaler_identity_fin_two_witness`, `Matrix.allOnesCol`, `Matrix.allOnesCol_def`,
   `Matrix.allOnesCol_apply`, `Matrix.vaaler_strict_fin_two_witness`.
+
+## References
+
+* Afonso S. Bandeira, Antoine Maillard, Nikita Zhivotovskiy, *A remark on Kashin's discrepancy
+  argument and partial coloring in the Koml\'{o}s conjecture*, arXiv:2206.08734 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +136,7 @@ independent. -/
 theorem rank_eq_card_iff_linearIndependent_col {R κ ι : Type*} [CommSemiring R]
     [OrzechProperty R] [Nontrivial R] [Fintype ι] (A : Matrix κ ι R) :
     A.rank = Fintype.card ι ↔ LinearIndependent R A.col := by
-  rw [rank_eq_finrank_span_cols, linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
+  rw [← finrank_span_range_col, linearIndependent_iff_card_eq_finrank_span, Set.finrank, eq_comm]
 
 private lemma gram_toLp_col {κ ι : Type*} [Fintype κ] (A : Matrix κ ι ℝ) :
     Matrix.gram ℝ (fun j : ι ↦ (WithLp.toLp 2 (A.col j) : EuclideanSpace ℝ κ)) = Aᵀ * A := by

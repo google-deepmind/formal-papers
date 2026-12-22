@@ -39,6 +39,11 @@ $z_0 = \frac{1}{2} + i \frac{\sqrt{3}}{2}$.
 - `UpperHalfPlane.deriv_re_eq_zero_at_hexagonalPoint_of_invariant`,
   `UpperHalfPlane.deriv_im_eq_zero_at_hexagonalPoint_of_invariant`,
   `Real.deriv_latticeTheta_im_hexagonalPoint`.
+
+## References
+
+* Senping Luo, Juncheng Wei, *On lattice hexagonal crystallization for non-monotone potentials*,
+  arXiv:2302.05042 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,7 +194,7 @@ theorem dual_toUnitLattice (z : ℍ) :
       ZLattice.comap ℝ z.toUnitLattice Complex.mulIIsometry.toLinearEquiv.toLinearMap := by
   have hy : 0 < Real.sqrt z.im := Real.sqrt_pos.mpr z.im_pos
   ext x
-  simp only [ZLattice.mem_dual, ZLattice.mem_comap, LinearEquiv.coe_coe,
+  simp only [ZLattice.mem_dual, ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, Complex.mulIIsometry_apply]
   constructor
   · intro hx
@@ -240,7 +245,7 @@ theorem toUnitLattice_J_smul (z : ℍ) :
       ZLattice.comap ℝ z.toUnitLattice Complex.conjLIE.toLinearEquiv.toLinearMap := by
   have him : (J • z).im = z.im := by rw [← UpperHalfPlane.coe_im, UpperHalfPlane.coe_J_smul]; simp
   ext w
-  simp only [mem_toUnitLattice_iff, ZLattice.mem_comap, LinearEquiv.coe_coe,
+  simp only [mem_toUnitLattice_iff, ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, Complex.conjLIE_apply, him]
   constructor
   · rintro ⟨m, n, rfl⟩; refine ⟨-m, n, ?_⟩; rw [UpperHalfPlane.coe_J_smul]; simp
@@ -420,7 +425,8 @@ theorem exists_linearIsometryEquiv_toUnitLattice {E : Type*} [NormedAddCommGroup
   let e₁ : E ≃ₗᵢ[ℝ] ℂ := e₀.trans eRot
   have hcomap_r :
       ZLattice.comap ℝ (r • z₀.periodPair.lattice) e₁.toLinearEquiv.toLinearMap = L := by
-    ext v; rw [ZLattice.mem_comap, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+    ext v; rw [ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
+        LinearIsometryEquiv.coe_toLinearEquiv]
     change (r : ℂ) / (u : ℂ) * e₀ v ∈ r • z₀.periodPair.lattice ↔ v ∈ L
     rw [mem_real_smul_iff _ hr.ne', ← show e₀ v ∈ L₁ ↔ v ∈ L by simp [L₁, ZLattice.mem_comap],
       hL₁_u, PeriodPair.lattice_smul, Submodule.mem_map]
@@ -446,7 +452,7 @@ theorem exists_linearIsometryEquiv_toUnitLattice {E : Type*} [NormedAddCommGroup
     have hmem : ∀ w : E, w ∈ L ↔ r⁻¹ • e₁ w ∈ z₀.periodPair.lattice := fun w ↦ by
       conv_lhs => rw [← hcomap_r]
       simp [ZLattice.mem_comap, mem_real_smul_iff _ hr.ne']
-    rw [ZLattice.mem_comap, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+    rw [ZLattice.mem_comap, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
       UpperHalfPlane.toUnitLattice_def,
       mem_real_smul_iff _ (inv_ne_zero (Real.sqrt_ne_zero'.mpr z₀.im_pos)), inv_inv,
       mem_real_smul_iff _ (inv_ne_zero (Real.sqrt_ne_zero'.mpr hcovL_pos)), inv_inv, hmem,

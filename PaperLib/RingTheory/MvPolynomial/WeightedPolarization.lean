@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RingTheory.MvPolynomial.Polarization
+public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.RingTheory.GradedAlgebra.Quotient
 public import TauCeti.RingTheory.PowerSeries.PiTopology
 
@@ -33,9 +34,8 @@ alphabets:
    - `MvPolynomial.weightedExponents` and `MvPolynomial.nonIdealExponents`: finite sets of
      exponents `α : V →₀ ℕ` of fixed weighted degree `n` (resp. outside a monomial ideal `I`)
      under positivity and local finiteness of `w`.
-   - `MvPolynomial.finite_weightedHomogeneousSubmodule` and
-     `MvPolynomial.finite_quotientPiece_weighted`: finite-dimensionality of every weighted graded
-     piece and quotient piece over a field `k`.
+   - `MvPolynomial.finite_quotientPiece_weighted`: finite-dimensionality of every weighted graded
+     quotient piece over a field `k`.
    - `MvPolynomial.finrank_quotientPiece_weighted_eq_card_nonIdealExponents`: for every monomial
      ideal `I`, the `k`-dimension of the weight-`n` quotient piece equals the cardinality of
      `nonIdealExponents k w hw_pos hw_fin I n`.
@@ -74,8 +74,7 @@ alphabets:
 - `MvPolynomial.IsMonomialIdeal.isHomogeneous_weighted`
 - `MvPolynomial.weightedExponents`, `MvPolynomial.mem_weightedExponents_iff`,
   `MvPolynomial.nonIdealExponents`, `MvPolynomial.mem_nonIdealExponents_iff`
-- `MvPolynomial.finite_weightedHomogeneousSubmodule`,
-  `MvPolynomial.finite_quotientPiece_weighted`,
+- `MvPolynomial.finite_quotientPiece_weighted`,
   `MvPolynomial.finrank_quotientPiece_weighted_eq_card_nonIdealExponents`
 - `MvPolynomial.weightedHilbertSeries`, `MvPolynomial.weightedHilbertSeries_def`,
   `MvPolynomial.coeff_weightedHilbertSeries`,
@@ -89,6 +88,11 @@ alphabets:
   `MvPolynomial.weightedHilbertSeries_polarizeIdeal_mul_tprod`,
   `MvPolynomial.weightedHilbertSeries_bot_mul_tprod`
 - `MvPolynomial.polarWitnessWeight`, `MvPolynomial.weightedHilbertSeries_polarWitnessIdeal`
+
+## References
+
+* Pooneh Afsharijoo, Hussein Mourtada, *Neighborly partitions, hypergraphs and Gordon's
+  identities*, arXiv:2309.13334 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -136,41 +140,19 @@ private lemma weight_mapDomain_eq {α β : Type*} (w : β → ℕ) (f : α → �
   rw [Finsupp.weight_apply, Finsupp.weight_apply]
   exact Finsupp.sum_mapDomain_index (fun _ ↦ zero_smul _ _) (fun _ _ _ ↦ add_smul _ _ _)
 
-/-- Under a positive locally-finite weight `w : V → ℕ`, only finitely many exponent tuples
-`α : V →₀ ℕ` have weighted degree `Finsupp.weight w α = n`. -/
-theorem finite_weight_eq (w : V → ℕ) (hw_pos : ∀ v, 1 ≤ w v)
-    (hw_fin : ∀ n, {v : V | w v ≤ n}.Finite) (n : ℕ) :
-    {α : V →₀ ℕ | Finsupp.weight w α = n}.Finite := by
-  let S : Finset V := (hw_fin n).toFinset
-  let wS : S → ℕ := w ∘ Subtype.val
-  have hwS : ∀ v : S, wS v ≠ 0 := fun v ↦ Nat.one_le_iff_ne_zero.mp (hw_pos v.1)
-  have hfinS : {β : S →₀ ℕ | Finsupp.weight wS β = n}.Finite :=
-    Finsupp.finite_of_nat_weight_eq wS hwS n
-  refine (hfinS.image (Finsupp.mapDomain (Subtype.val : S → V))).subset ?_
-  intro α hα
-  have hsupp : ∀ v ∈ α.support, v ∈ Set.range (Subtype.val : S → V) := by
-    intro v hv
-    have hvS : v ∈ S := (Set.Finite.mem_toFinset _).mpr
-      (hα ▸ Finsupp.le_weight_of_ne_zero' w (Finsupp.mem_support_iff.mp hv))
-    exact ⟨⟨v, hvS⟩, rfl⟩
-  let β : S →₀ ℕ := α.comapDomain Subtype.val Subtype.val_injective.injOn
-  have hmap : β.mapDomain (Subtype.val : S → V) = α :=
-    mapDomain_comapDomain_eq_self Subtype.val_injective α hsupp
-  refine ⟨β, ?_, hmap⟩
-  change Finsupp.weight (w ∘ Subtype.val) β = n
-  rw [← weight_mapDomain_eq, hmap]
-  exact hα
-
 /-- The finite set of exponent tuples `α : V →₀ ℕ` of exact weighted degree `n` for a positive
 locally-finite weight `w : V → ℕ`. -/
 noncomputable def weightedExponents (w : V → ℕ) (hw_pos : ∀ v, 1 ≤ w v)
     (hw_fin : ∀ n, {v : V | w v ≤ n}.Finite) (n : ℕ) : Finset (V →₀ ℕ) :=
-  (finite_weight_eq w hw_pos hw_fin n).toFinset
+  (Finsupp.finite_of_nat_weight_eq_of_finite_le w
+    (fun v ↦ Nat.one_le_iff_ne_zero.mp (hw_pos v)) n (hw_fin n)).toFinset
 
 /-- Definitional unfolding of `MvPolynomial.weightedExponents`. -/
 lemma weightedExponents_def (w : V → ℕ) (hw_pos : ∀ v, 1 ≤ w v)
     (hw_fin : ∀ n, {v : V | w v ≤ n}.Finite) (n : ℕ) :
-    weightedExponents w hw_pos hw_fin n = (finite_weight_eq w hw_pos hw_fin n).toFinset := rfl
+    weightedExponents w hw_pos hw_fin n =
+      (Finsupp.finite_of_nat_weight_eq_of_finite_le w
+        (fun v ↦ Nat.one_le_iff_ne_zero.mp (hw_pos v)) n (hw_fin n)).toFinset := rfl
 
 /-- Membership characterization of `MvPolynomial.weightedExponents`:
 `α ∈ weightedExponents w hw_pos hw_fin n ↔ Finsupp.weight w α = n`. -/
@@ -211,24 +193,16 @@ section WeightedHilbertSeries
 
 variable {V : Type*}
 
-/-- Every weighted homogeneous piece `weightedHomogeneousSubmodule k w n` is finite-dimensional
-over a field `k` whenever `w : V → ℕ` is positive and locally finite. -/
-theorem finite_weightedHomogeneousSubmodule (k : Type*) [Field k] (w : V → ℕ)
-    (hw_pos : ∀ v, 1 ≤ w v) (hw_fin : ∀ n, {v : V | w v ≤ n}.Finite) (n : ℕ) :
-    Module.Finite k (weightedHomogeneousSubmodule k w n) := by
-  rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
-  have : Finite {α : V →₀ ℕ // Finsupp.weight w α = n} :=
-    (finite_weight_eq w hw_pos hw_fin n).to_subtype
-  exact Module.Finite.of_basis
-    (MvPolynomial.basisRestrictSupport k {α : V →₀ ℕ | Finsupp.weight w α = n})
-
 /-- Every weighted quotient piece `quotientPiece (weightedHomogeneousSubmodule k w) I n` is
 finite-dimensional over a field `k` whenever `w : V → ℕ` is positive and locally finite. -/
 theorem finite_quotientPiece_weighted (k : Type*) [Field k] (w : V → ℕ)
     (hw_pos : ∀ v, 1 ≤ w v) (hw_fin : ∀ n, {v : V | w v ≤ n}.Finite)
     (I : Ideal (MvPolynomial V k)) (n : ℕ) :
     Module.Finite k (quotientPiece (weightedHomogeneousSubmodule k w) I n) := by
-  have := finite_weightedHomogeneousSubmodule k w hw_pos hw_fin n
+  have : Module.Finite k (weightedHomogeneousSubmodule k w n) :=
+    Module.Finite.iff_fg.mpr <|
+      weightedHomogeneousSubmodule_fg_of_finite_le w
+        (fun v ↦ Nat.one_le_iff_ne_zero.mp (hw_pos v)) n (hw_fin n)
   infer_instance
 
 /-- **Monomial counting for weighted quotient pieces.** For any monomial ideal
@@ -243,7 +217,7 @@ theorem finrank_quotientPiece_weighted_eq_card_nonIdealExponents (k : Type*) [Fi
   classical
   let A : Finset (V →₀ ℕ) := nonIdealExponents k w hw_pos hw_fin I n
   let toPoly : (A → k) →ₗ[k] MvPolynomial V k :=
-    { toFun := fun c ↦ ∑ α : A, monomial α.1 (c α)
+    { toFun := fun c ↦ ∑ α : A, monomial α.val (c α)
       map_add' := fun c d ↦ by
         simp only [Pi.add_apply, map_add, Finset.sum_add_distrib]
       map_smul' := fun r c ↦ by
@@ -252,8 +226,8 @@ theorem finrank_quotientPiece_weighted_eq_card_nonIdealExponents (k : Type*) [Fi
     intro c
     refine Submodule.sum_mem _ fun α _ ↦ ?_
     rw [mem_weightedHomogeneousSubmodule]
-    exact isWeightedHomogeneous_monomial w α.1 (c α)
-      ((mem_nonIdealExponents_iff k w hw_pos hw_fin I n α.1).mp α.2).1
+    exact isWeightedHomogeneous_monomial w α.val (c α)
+      ((mem_nonIdealExponents_iff k w hw_pos hw_fin I n α.val).mp α.property).1
   let φ : (A → k) →ₗ[k] quotientPiece (weightedHomogeneousSubmodule k w) I n :=
     { toFun := fun c ↦
         ⟨Ideal.Quotient.mk I (toPoly c),
@@ -271,11 +245,11 @@ theorem finrank_quotientPiece_weighted_eq_card_nonIdealExponents (k : Type*) [Fi
     by_cases hβ : β ∈ A
     · rw [dite_eq_left hβ, Finset.sum_eq_single (⟨β, hβ⟩ : A)]
       · simp
-      · intro α _ hα; exact ite_eq_right (fun h : α.1 = β ↦ hα (Subtype.ext h))
+      · intro α _ hα; exact ite_eq_right (fun h : β = α.val ↦ hα (Subtype.ext h.symm))
       · intro hnot; exact False.elim (hnot (Finset.mem_univ _))
     · rw [dite_eq_right hβ]
       refine Finset.sum_eq_zero fun α _ ↦ ?_
-      exact ite_eq_right (fun h : α.1 = β ↦ hβ (h ▸ α.2))
+      exact ite_eq_right (fun h : β = α.val ↦ hβ (h.symm ▸ α.property))
   have hφ_inj : Function.Injective φ := by
     intro c d hcd
     have hsub : toPoly (c - d) ∈ I := by
@@ -284,19 +258,19 @@ theorem finrank_quotientPiece_weighted_eq_card_nonIdealExponents (k : Type*) [Fi
       rw [map_sub]; exact Ideal.Quotient.eq.mp heq
     funext α
     by_contra hne
-    have hc : (toPoly (c - d)).coeff α.1 ≠ 0 := by
-      rw [hcoeff_toPoly, dite_eq_left α.2]; exact sub_ne_zero.mpr hne
-    exact ((mem_nonIdealExponents_iff k w hw_pos hw_fin I n α.1).mp α.2).2
-      (hI.mem_iff.mp hsub α.1 (mem_support_iff.mpr hc))
+    have hc : (toPoly (c - d)).coeff α.val ≠ 0 := by
+      rw [hcoeff_toPoly, dite_eq_left α.property]; exact sub_ne_zero.mpr hne
+    exact ((mem_nonIdealExponents_iff k w hw_pos hw_fin I n α.val).mp α.property).2
+      (hI.mem_iff.mp hsub α.val (mem_support_iff.mpr hc))
   have hφ_surj : Function.Surjective φ := by
     rintro ⟨x, hx⟩
     obtain ⟨p, hp, rfl⟩ := (mem_quotientPiece_iff (weightedHomogeneousSubmodule k w) I).mp hx
-    refine ⟨fun α ↦ p.coeff α.1, Subtype.ext ?_⟩
-    change Ideal.Quotient.mk I (toPoly fun α ↦ p.coeff α.1) = Ideal.Quotient.mk I p
+    refine ⟨fun α ↦ p.coeff α.val, Subtype.ext ?_⟩
+    change Ideal.Quotient.mk I (toPoly fun α ↦ p.coeff α.val) = Ideal.Quotient.mk I p
     symm; rw [Ideal.Quotient.eq, hI.mem_iff]
     intro β hβ
-    have hβ_coeff : (p - toPoly fun α ↦ p.coeff α.1).coeff β ≠ 0 := mem_support_iff.mp hβ
-    rw [coeff_sub, hcoeff_toPoly] at hβ_coeff
+    have hβ_coeff : (p - toPoly fun α ↦ p.coeff α.val).coeff β ≠ 0 := mem_support_iff.mp hβ
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, hcoeff_toPoly] at hβ_coeff
     by_cases hβA : β ∈ A
     · rw [dite_eq_left hβA, sub_self] at hβ_coeff; exact False.elim (hβ_coeff rfl)
     · rw [dite_eq_right hβA, sub_zero] at hβ_coeff
@@ -350,18 +324,20 @@ theorem weightedHilbertSeries_map_rename {V₁ V₂ : Type*} (k : Type*) [Field 
   ext n
   rw [coeff_weightedHilbertSeries, coeff_weightedHilbertSeries]
   congr 1
+  generalize hJ : Ideal.map (rename e).toRingHom I = J
   let φ : MvPolynomial V₁ k ≃ₐ[k] MvPolynomial V₂ k := renameEquiv k e
-  let ψ : (MvPolynomial V₁ k ⧸ I) ≃ₐ[k]
-      (MvPolynomial V₂ k ⧸ Ideal.map (rename e).toRingHom I) :=
-    Ideal.quotientEquivAlg I (Ideal.map (rename e).toRingHom I) φ rfl
+  have hmap : J = Ideal.map (φ : MvPolynomial V₁ k →+* MvPolynomial V₂ k) I := by
+    rw [← hJ]; congr 1
+  let ψ : (MvPolynomial V₁ k ⧸ I) ≃ₐ[k] (MvPolynomial V₂ k ⧸ J) :=
+    Ideal.quotientEquivAlg I J φ hmap
   have hpiece :
       (quotientPiece (weightedHomogeneousSubmodule k w₁) I n).map ψ.toLinearMap =
-        quotientPiece (weightedHomogeneousSubmodule k w₂) (Ideal.map (rename e).toRingHom I) n := by
+        quotientPiece (weightedHomogeneousSubmodule k w₂) J n := by
     have hcomp :
         ψ.toLinearMap.comp (Ideal.Quotient.mkₐ k I).toLinearMap =
-          (Ideal.Quotient.mkₐ k (Ideal.map (rename e).toRingHom I)).toLinearMap.comp
-            φ.toLinearMap := by
-      ext p; rfl
+          (Ideal.Quotient.mkₐ k J).toLinearMap.comp φ.toLinearMap := by
+      apply LinearMap.ext; intro p
+      exact Ideal.quotientEquivAlg_mk J φ hmap p
     have hsub :
         (weightedHomogeneousSubmodule k w₁ n).map φ.toLinearMap =
           weightedHomogeneousSubmodule k w₂ n := by
@@ -574,7 +550,8 @@ private lemma finrank_quotientPiece_map_some_sup_X_none (k : Type*) [Field k]
     (Ideal.Quotient.mkₐ k I).comp ev
   have hqmap_surj : Function.Surjective qmap :=
     (Ideal.Quotient.mkₐ_surjective k I).comp hev_surj
-  have hker_qmap : RingHom.ker qmap.toRingHom = J := by
+  have hker_qmap :
+      RingHom.ker (qmap : MvPolynomial (Option V) k →+* MvPolynomial V k ⧸ I) = J := by
     refine le_antisymm ?_ ?_
     · intro p hp
       have h1 : rename Option.some (ev p) ∈ Ideal.map (rename Option.some).toRingHom I :=
@@ -593,8 +570,9 @@ private lemma finrank_quotientPiece_map_some_sup_X_none (k : Type*) [Field k]
   let e : (MvPolynomial (Option V) k ⧸ J) ≃ₐ[k] (MvPolynomial V k ⧸ I) :=
     (Ideal.quotientEquivAlgOfEq k hker_qmap.symm).trans
       (Ideal.quotientKerAlgEquivOfSurjective hqmap_surj)
-  have he_mk : ∀ p : MvPolynomial (Option V) k, e (Ideal.Quotient.mk J p) = qmap p := fun p ↦
-    Ideal.quotientKerAlgEquivOfSurjective_mk hqmap_surj p
+  have he_mk : ∀ p : MvPolynomial (Option V) k, e (Ideal.Quotient.mk J p) = qmap p := fun p ↦ by
+    rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+      Ideal.quotientKerAlgEquivOfSurjective_mk]
   have hpiece :
       (quotientPiece (weightedHomogeneousSubmodule k (peelWeight w x)) J n).map e.toLinearMap =
         quotientPiece (weightedHomogeneousSubmodule k w) I n := by
@@ -655,7 +633,7 @@ theorem weightedHilbertSeries_peelIdeal_mul_one_sub_X_pow (k : Type*) [Field k]
     mk_mem_quotientPiece (weightedHomogeneousSubmodule k w') P hlin_mem
   have hf_reg : IsLeftRegular f := by
     intro a b hab
-    refine Quotient.inductionOn₂' a b (fun p q hpq ↦ ?_) hab
+    refine Quotient.inductionOn₂ a b (fun p q hpq ↦ ?_) hab
     have hmul : lin * (p - q) ∈ P := by
       have h0 : Ideal.Quotient.mk P (lin * (p - q)) = 0 := by
         change f * (Ideal.Quotient.mk P p - Ideal.Quotient.mk P q) = 0
@@ -692,45 +670,44 @@ theorem weightedHilbertSeries_peelIdeal_mul_one_sub_X_pow (k : Type*) [Field k]
     have hσlin : σ.toRingHom lin = X (none : Option V) := peelShearEquiv_sub_X k x
     rw [hσlin]
     exact map_peelShearEquiv_peelIdeal_sup_X_none k x hI
-  let ψ : (MvPolynomial (Option V) k ⧸ (P ⊔ Ideal.span {lin})) ≃ₐ[k]
-      (MvPolynomial (Option V) k ⧸
-        (Ideal.map (rename Option.some).toRingHom I ⊔
-          Ideal.span ({X (none : Option V)} : Set (MvPolynomial (Option V) k)))) :=
-    Ideal.quotientEquivAlg (P ⊔ Ideal.span {lin})
-      (Ideal.map (rename Option.some).toRingHom I ⊔ Ideal.span {X (none : Option V)})
-      σ hmap_sup.symm
-  have hpiece_shear :
-      (quotientPiece (weightedHomogeneousSubmodule k w') (P ⊔ Ideal.span {lin}) n).map
-          ψ.toLinearMap =
-        quotientPiece (weightedHomogeneousSubmodule k w')
-          (Ideal.map (rename Option.some).toRingHom I ⊔ Ideal.span {X (none : Option V)}) n := by
-    have hcomp :
-        ψ.toLinearMap.comp (Ideal.Quotient.mkₐ k (P ⊔ Ideal.span {lin})).toLinearMap =
-          (Ideal.Quotient.mkₐ k
-            (Ideal.map (rename Option.some).toRingHom I ⊔
-              Ideal.span {X (none : Option V)})).toLinearMap.comp σ.toLinearMap := by
-      ext p; rfl
-    have hsub :
-        (weightedHomogeneousSubmodule k w' n).map σ.toLinearMap =
-          weightedHomogeneousSubmodule k w' n := by
-      ext q
-      simp only [Submodule.mem_map, AlgEquiv.toLinearMap_apply]
-      constructor
-      · rintro ⟨p, hp, rfl⟩
-        exact (peelShearEquiv_mem_weightedHomogeneousSubmodule_iff k w x n p).mpr hp
-      · intro hq
-        refine ⟨σ.symm q, ?_, σ.apply_symm_apply q⟩
-        have hq' : peelShearEquiv k x (σ.symm q) ∈
-            weightedHomogeneousSubmodule k (peelWeight w x) n := by
-          change σ (σ.symm q) ∈ weightedHomogeneousSubmodule k w' n
-          simpa using hq
-        exact (peelShearEquiv_mem_weightedHomogeneousSubmodule_iff k w x n (σ.symm q)).mp hq'
-    rw [quotientPiece_def, quotientPiece_def, ← Submodule.map_comp, hcomp, Submodule.map_comp, hsub]
   have hstep2 :
       Module.finrank k (quotientPiece (weightedHomogeneousSubmodule k w')
           (P ⊔ Ideal.span {lin}) n) =
         Module.finrank k (quotientPiece (weightedHomogeneousSubmodule k w')
           (Ideal.map (rename Option.some).toRingHom I ⊔ Ideal.span {X (none : Option V)}) n) := by
+    generalize hJ₁ : (P ⊔ Ideal.span ({lin} : Set (MvPolynomial (Option V) k))) = J₁
+    generalize hJ₂ : (Ideal.map (rename Option.some).toRingHom I ⊔
+      Ideal.span ({X (none : Option V)} : Set (MvPolynomial (Option V) k))) = J₂
+    have hmap :
+        J₂ = Ideal.map (σ : MvPolynomial (Option V) k →+* MvPolynomial (Option V) k) J₁ := by
+      rw [← hJ₁, ← hJ₂, ← hmap_sup]; congr 1
+    let ψ : (MvPolynomial (Option V) k ⧸ J₁) ≃ₐ[k] (MvPolynomial (Option V) k ⧸ J₂) :=
+      Ideal.quotientEquivAlg J₁ J₂ σ hmap
+    have hpiece_shear :
+        (quotientPiece (weightedHomogeneousSubmodule k w') J₁ n).map ψ.toLinearMap =
+          quotientPiece (weightedHomogeneousSubmodule k w') J₂ n := by
+      have hcomp :
+          ψ.toLinearMap.comp (Ideal.Quotient.mkₐ k J₁).toLinearMap =
+            (Ideal.Quotient.mkₐ k J₂).toLinearMap.comp σ.toLinearMap := by
+        apply LinearMap.ext; intro p
+        exact Ideal.quotientEquivAlg_mk J₂ σ hmap p
+      have hsub :
+          (weightedHomogeneousSubmodule k w' n).map σ.toLinearMap =
+            weightedHomogeneousSubmodule k w' n := by
+        ext q
+        simp only [Submodule.mem_map, AlgEquiv.toLinearMap_apply]
+        constructor
+        · rintro ⟨p, hp, rfl⟩
+          exact (peelShearEquiv_mem_weightedHomogeneousSubmodule_iff k w x n p).mpr hp
+        · intro hq
+          refine ⟨σ.symm q, ?_, σ.apply_symm_apply q⟩
+          have hq' : peelShearEquiv k x (σ.symm q) ∈
+              weightedHomogeneousSubmodule k (peelWeight w x) n := by
+            change σ (σ.symm q) ∈ weightedHomogeneousSubmodule k w' n
+            simpa using hq
+          exact (peelShearEquiv_mem_weightedHomogeneousSubmodule_iff k w x n (σ.symm q)).mp hq'
+      rw [quotientPiece_def, quotientPiece_def, ← Submodule.map_comp, hcomp, Submodule.map_comp,
+        hsub]
     rw [← hpiece_shear, ψ.toLinearEquiv.finrank_map_eq]
   rw [hstep1, hstep2]
   exact finrank_quotientPiece_map_some_sup_X_none k w x I n
@@ -906,7 +883,7 @@ private lemma coeff_tprod_polarFactor_eq_finset {w : V → ℕ}
         (∏' v : V, (1 - PowerSeries.X ^ w v : PowerSeries ℤ) ^ (max 1 (b v) - 1)) =
       PowerSeries.coeff n
         (∏ v : (hw_fin N).toFinset,
-          (1 - PowerSeries.X ^ w v.1 : PowerSeries ℤ) ^ (max 1 (b v.1) - 1)) := by
+          (1 - PowerSeries.X ^ w v.val : PowerSeries ℤ) ^ (max 1 (b v.val) - 1)) := by
   classical
   let g : V → PowerSeries ℤ := fun v ↦ (1 - PowerSeries.X ^ w v) ^ (max 1 (b v) - 1)
   have hprod := PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one
@@ -1001,11 +978,11 @@ theorem weightedHilbertSeries_polarizeIdeal_mul_tprod (k : Type*) [Field k]
   have hbN : ∀ β ∈ minimalMonomialExponents IN, ∀ v : VN, β v ≤ max 1 (bN v) := by
     intro β hβ v
     have hβSN : β ∈ SN := IsMonomialIdeal.minimalMonomialExponents_subset_of_eq_span rfl hβ
-    have hbound := hb _ hβSN v.1
+    have hbound := hb _ hβSN v.val
     rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective] at hbound
     exact hbound
   have hfin_N := congrArg (PowerSeries.coeff N)
-    (weightedHilbertSeries_polarizeIdeal_mul_prod_of_fintype k wN (fun v ↦ hw_pos v.1) bN hIN hbN)
+    (weightedHilbertSeries_polarizeIdeal_mul_prod_of_fintype k wN (fun v ↦ hw_pos v.val) bN hIN hbN)
   -- Membership equivalence on `VN ↪ V`.
   have hmem_base : ∀ β : VN →₀ ℕ,
       monomial (β.mapDomain (Subtype.val : VN → V)) (1 : k) ∈ I ↔ monomial β (1 : k) ∈ IN := by
@@ -1030,7 +1007,7 @@ theorem weightedHilbertSeries_polarizeIdeal_mul_tprod (k : Type*) [Field k]
       have hαN_map : αN.mapDomain (Subtype.val : VN → V) = α :=
         mapDomain_comapDomain_eq_self Subtype.val_injective α hα_range
       have hαN_le : αN ≤ β := fun v ↦ by
-        have hle := hαβ v.1
+        have hle := hαβ v.val
         rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective] at hle
         exact hle
       have hαN_SN : αN ∈ SN := by change αN.mapDomain Subtype.val ∈ S; rw [hαN_map]; exact hαS
@@ -1040,7 +1017,7 @@ theorem weightedHilbertSeries_polarizeIdeal_mul_tprod (k : Type*) [Field k]
       exact monomial_one_mem_of_le (Finsupp.mapDomain_mono hαNβ)
         (Ideal.subset_span ⟨_, hαNSN, rfl⟩)
   -- Membership equivalence on `PolarVar bN ↪ PolarVar b`.
-  let ιP : PolarVar bN → PolarVar b := fun p ↦ ⟨p.1.1, p.2⟩
+  let ιP : PolarVar bN → PolarVar b := fun p ↦ ⟨p.1.val, p.2⟩
   have hιP_inj : Function.Injective ιP := by
     rintro ⟨⟨_, _⟩, _⟩ ⟨⟨_, _⟩, _⟩ h; cases h; rfl
   have hιP_pol : ∀ β : VN →₀ ℕ,
@@ -1143,7 +1120,7 @@ theorem weightedHilbertSeries_bot_mul_tprod (k : Type*) [Field k]
   ext N
   let VN : Finset V := (hw_fin N).toFinset
   let wN : VN → ℕ := w ∘ Subtype.val
-  have hwN_pos : ∀ v : VN, 1 ≤ wN v := fun v ↦ hw_pos v.1
+  have hwN_pos : ∀ v : VN, 1 ≤ wN v := fun v ↦ hw_pos v.val
   have hwN_ne : ∀ v : VN, wN v ≠ 0 := fun v ↦ Nat.one_le_iff_ne_zero.mp (hwN_pos v)
   have hwN_fin : ∀ n, {v : VN | wN v ≤ n}.Finite := fun _ ↦ Set.toFinite _
   have hfin_bot :
@@ -1233,8 +1210,8 @@ private lemma polarWitnessIdeal_minimal_le :
       · exact Or.inr h2
   have hsub := IsMonomialIdeal.minimalMonomialExponents_subset_of_eq_span hspan hα
   rcases hsub with rfl | rfl <;> fin_cases v
-  · simp only [Finsupp.add_apply, Finsupp.single_apply]; decide
-  · simp only [Finsupp.add_apply, Finsupp.single_apply]; decide
+  · simp only [add_apply, Finsupp.single_apply]; decide
+  · simp only [add_apply, Finsupp.single_apply]; decide
   · simp only [Finsupp.single_apply]; decide
   · simp only [Finsupp.single_apply]; decide
 

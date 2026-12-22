@@ -111,6 +111,12 @@ processes:
   `PaperLib.InformationTheory.exists_bool_shannonFanoElias_strict_gt_one`,
   `PaperLib.InformationTheory.exists_bool_not_isCompletePrefixCode`: concrete positive and negative
   witnesses.
+
+## References
+
+* Antonio A. Ginart, Naveen Kodali, Jason Lee, Caiming Xiong, Silvio Savarese, et al., *LZ
+  Penalty: An information-theoretic repetition penalty for autoregressive language models*,
+  arXiv:2504.20131 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -826,11 +832,11 @@ abbrev CausalSource (V : Type*) := List V → PMF V
 /-- Strict length-`i` prefix `[x 0, ..., x (i - 1)]` preceding index `i : Fin n` in a finite
 sequence `x : Fin n → V`. -/
 def seqPrefix {V : Type*} {n : ℕ} (x : Fin n → V) (i : Fin n) : List V :=
-  List.ofFn (fun j : Fin i.1 ↦ x ⟨j.1, j.2.trans i.2⟩)
+  List.ofFn (fun j : Fin i.val ↦ x ⟨j.val, j.isLt.trans i.isLt⟩)
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.seqPrefix`. -/
 lemma seqPrefix_def {V : Type*} {n : ℕ} (x : Fin n → V) (i : Fin n) :
-    seqPrefix x i = List.ofFn (fun j : Fin i.1 ↦ x ⟨j.1, j.2.trans i.2⟩) := by
+    seqPrefix x i = List.ofFn (fun j : Fin i.val ↦ x ⟨j.val, j.isLt.trans i.isLt⟩) := by
   rw [seqPrefix]
 
 /-- At index `0 : Fin n` (`[NeZero n]`), `seqPrefix x 0` is the empty history `[]`. -/
@@ -842,7 +848,7 @@ lemma seqPrefix_zero {V : Type*} {n : ℕ} [NeZero n] (x : Fin n → V) :
 /-- The length of `seqPrefix x i` equals the index value `i.1`. -/
 @[simp, grind =]
 lemma length_seqPrefix {V : Type*} {n : ℕ} (x : Fin n → V) (i : Fin n) :
-    (seqPrefix x i).length = i.1 := by
+    (seqPrefix x i).length = i.val := by
   simp [seqPrefix_def]
 
 /-- Evaluation of `seqPrefix` on an appended tuple `Fin.snoc x a` via `Fin.lastCases`. -/
@@ -857,7 +863,7 @@ theorem seqPrefix_snoc {V : Type*} {n : ℕ} (x : Fin n → V) (a : V) (i : Fin 
     rw [Fin.lastCases_castSucc, seqPrefix_def, seqPrefix_def]
     congr 1
     funext k
-    simp [Fin.snoc, k.2.trans j.2]
+    simp [Fin.snoc, k.isLt.trans j.isLt]
 
 /-- Joint trajectory probability mass function on `Fin n → V` generated inductively from a causal
 source `src : CausalSource V`. -/

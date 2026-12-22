@@ -157,11 +157,11 @@ theorem isProbabilityMeasure_lazyWalkPrefixMeasure {q : ℝ} (hq0 : 0 ≤ q) (hq
 
 /-- The clamped partial sum after `k` steps of a finite increment word `w : Fin n → ℤ`. -/
 def lazyWalkPartialSum {n : ℕ} (w : Fin n → ℤ) (k : ℕ) : ℤ :=
-  ∑ i : Fin n, if i.1 < k then w i else 0
+  ∑ i : Fin n, if i.val < k then w i else 0
 
 /-- Definitional expansion of `lazyWalkPartialSum`. -/
 theorem lazyWalkPartialSum_def {n : ℕ} (w : Fin n → ℤ) (k : ℕ) :
-    lazyWalkPartialSum w k = ∑ i : Fin n, if i.1 < k then w i else 0 := by rfl
+    lazyWalkPartialSum w k = ∑ i : Fin n, if i.val < k then w i else 0 := by rfl
 
 @[simp, grind =]
 theorem lazyWalkPartialSum_zero {n : ℕ} (w : Fin n → ℤ) :
@@ -173,23 +173,23 @@ theorem lazyWalkPartialSum_succ_of_lt {n : ℕ} (w : Fin n → ℤ) {k : ℕ} (h
     lazyWalkPartialSum w (k + 1) = lazyWalkPartialSum w k + w ⟨k, hk⟩ := by
   unfold lazyWalkPartialSum
   have hsplit : ∀ i : Fin n,
-      (if i.1 < k + 1 then w i else 0) =
-        (if i.1 < k then w i else 0) + (if i = ⟨k, hk⟩ then w i else 0) := by
+      (if i.val < k + 1 then w i else 0) =
+        (if i.val < k then w i else 0) + (if i = ⟨k, hk⟩ then w i else 0) := by
     intro i
-    by_cases hi : i.1 < k
+    by_cases hi : i.val < k
     · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by subst h; exact Nat.lt_irrefl k hi
       simp [hi, Nat.lt_succ_of_lt hi, hne]
-    · by_cases heq : i.1 = k
+    · by_cases heq : i.val = k
       · obtain rfl : i = ⟨k, hk⟩ := Fin.ext heq; simp
       · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ heq (congrArg Fin.val h)
-        simp [hi, show ¬ i.1 < k + 1 by omega, hne]
+        simp [hi, show ¬ i.val < k + 1 by omega, hne]
   simp_rw [hsplit, Finset.sum_add_distrib]
   simp
 
 /-- Beyond the horizon `n`, `lazyWalkPartialSum w k` equals the full sum `∑ i : Fin n, w i`. -/
 theorem lazyWalkPartialSum_of_ge {n : ℕ} (w : Fin n → ℤ) {k : ℕ} (hk : n ≤ k) :
     lazyWalkPartialSum w k = ∑ i : Fin n, w i :=
-  Finset.sum_congr rfl fun i _ ↦ ite_eq_left (lt_of_lt_of_le i.2 hk)
+  Finset.sum_congr rfl fun i _ ↦ ite_eq_left (lt_of_lt_of_le i.isLt hk)
 
 @[simp]
 theorem lazyWalkPartialSum_self {n : ℕ} (w : Fin n → ℤ) :
@@ -264,7 +264,7 @@ negate all increments `w i` with index `i` strictly after the first such `m`; ot
 unchanged. -/
 def reflectAfterHitOne {n : ℕ} (w : Fin n → ℤ) : Fin n → ℤ :=
   if h : ∃ m < n, lazyWalkPartialSum w (m + 1) = 1 then
-    fun i ↦ if Nat.find h < i.1 then -w i else w i
+    fun i ↦ if Nat.find h < i.val then -w i else w i
   else
     w
 
@@ -272,13 +272,13 @@ def reflectAfterHitOne {n : ℕ} (w : Fin n → ℤ) : Fin n → ℤ :=
 theorem reflectAfterHitOne_def {n : ℕ} (w : Fin n → ℤ) :
     reflectAfterHitOne w =
       if h : ∃ m < n, lazyWalkPartialSum w (m + 1) = 1 then
-        fun i ↦ if Nat.find h < i.1 then -w i else w i
+        fun i ↦ if Nat.find h < i.val then -w i else w i
       else
         w := by rfl
 
 private lemma reflectAfterHitOne_apply_of_hit {n : ℕ} {w : Fin n → ℤ}
     (h : ∃ m < n, lazyWalkPartialSum w (m + 1) = 1) (i : Fin n) :
-    reflectAfterHitOne w i = if Nat.find h < i.1 then -w i else w i := by
+    reflectAfterHitOne w i = if Nat.find h < i.val then -w i else w i := by
   unfold reflectAfterHitOne; rw [dite_eq_left h]
 
 private lemma reflectAfterHitOne_of_not_hit {n : ℕ} {w : Fin n → ℤ}
@@ -290,9 +290,9 @@ private lemma lazyWalkPartialSum_reflectAfterHitOne_of_le {n : ℕ} {w : Fin n �
     (h : ∃ m < n, lazyWalkPartialSum w (m + 1) = 1) {k : ℕ} (hk : k ≤ Nat.find h + 1) :
     lazyWalkPartialSum (reflectAfterHitOne w) k = lazyWalkPartialSum w k := by
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hik : i.1 < k
+  by_cases hik : i.val < k
   · rw [ite_eq_left hik, ite_eq_left hik, reflectAfterHitOne_apply_of_hit h,
-      ite_eq_right (show ¬ Nat.find h < i.1 by omega)]
+      ite_eq_right (show ¬ Nat.find h < i.val by omega)]
   · rw [ite_eq_right hik, ite_eq_right hik]
 
 private lemma lazyWalkPartialSum_reflectAfterHitOne_of_ge {n : ℕ} {w : Fin n → ℤ}
@@ -305,12 +305,13 @@ private lemma lazyWalkPartialSum_reflectAfterHitOne_of_ge {n : ℕ} {w : Fin n �
     simp only [lazyWalkPartialSum, ← Finset.sum_add_distrib, two_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [reflectAfterHitOne_apply_of_hit h]
-    change (if i.1 < k then if m₀ < i.1 then -w i else w i else 0) + (if i.1 < k then w i else 0) =
-      (if i.1 < m₀ + 1 then w i else 0) + (if i.1 < m₀ + 1 then w i else 0)
-    by_cases hi1 : i.1 < m₀ + 1
-    · simp only [hi1, lt_of_lt_of_le hi1 hk, show ¬ m₀ < i.1 by omega, ↓reduceIte]
-    · by_cases hik : i.1 < k
-      · simp only [hi1, hik, show m₀ < i.1 by omega, ↓reduceIte, neg_add_cancel, add_zero]
+    change (if i.val < k then if m₀ < i.val then -w i else w i else 0) +
+      (if i.val < k then w i else 0) =
+      (if i.val < m₀ + 1 then w i else 0) + (if i.val < m₀ + 1 then w i else 0)
+    by_cases hi1 : i.val < m₀ + 1
+    · simp only [hi1, lt_of_lt_of_le hi1 hk, show ¬ m₀ < i.val by omega, ↓reduceIte]
+    · by_cases hik : i.val < k
+      · simp only [hi1, hik, show m₀ < i.val by omega, ↓reduceIte, neg_add_cancel, add_zero]
       · simp only [hi1, hik, ↓reduceIte, add_zero]
   linarith
 
@@ -822,10 +823,10 @@ end UniformBounds
 section ProcessTransfer
 
 private lemma lazyWalkPartialSum_fin_eq_sum_range {n : ℕ} (f : ℕ → ℤ) {k : ℕ} (hk : k ≤ n) :
-    lazyWalkPartialSum (fun i : Fin n ↦ f i.1) k = ∑ i ∈ Finset.range k, f i := by
+    lazyWalkPartialSum (fun i : Fin n ↦ f i.val) k = ∑ i ∈ Finset.range k, f i := by
   unfold lazyWalkPartialSum
   rw [← Finset.sum_filter]
-  exact Finset.sum_bij (fun (i : Fin n) _ ↦ i.1)
+  exact Finset.sum_bij (fun (i : Fin n) _ ↦ i.val)
     (fun _ hi ↦ Finset.mem_range.2 (Finset.mem_filter.1 hi).2)
     (fun _ _ _ _ h ↦ Fin.ext h)
     (fun j hj ↦ ⟨⟨j, lt_of_lt_of_le (Finset.mem_range.1 hj) hk⟩,
@@ -841,10 +842,10 @@ theorem measureReal_forall_le_sum_lt_one_le_of_lazyWalk {Ω : Type*} [Measurable
     (hIndep : iIndepFun V P) (hLaw : ∀ i, HasLaw (V i) (lazyWalkStepMeasure q) P) (n : ℕ) :
     P.real {ω | ∀ k ≤ n, ∑ i ∈ Finset.range k, V i ω < 1} ≤
       2 / Real.sqrt (q * (n + 1)) := by
-  have hpi : HasLaw (fun ω (i : Fin n) ↦ V i.1 ω) (lazyWalkPrefixMeasure q n) P :=
-    (hIndep.precomp Fin.val_injective).hasLaw_pi fun i ↦ hLaw i.1
+  have hpi : HasLaw (fun ω (i : Fin n) ↦ V i.val ω) (lazyWalkPrefixMeasure q n) P :=
+    (hIndep.precomp Fin.val_injective).hasLaw_pi fun i ↦ hLaw i.val
   have hset : {ω | ∀ k ≤ n, ∑ i ∈ Finset.range k, V i ω < 1} =
-      {ω | ∀ k ≤ n, lazyWalkPartialSum (fun i : Fin n ↦ V i.1 ω) k < 1} := by
+      {ω | ∀ k ≤ n, lazyWalkPartialSum (fun i : Fin n ↦ V i.val ω) k < 1} := by
     ext ω; simp only [Set.mem_ofPred_eq]
     exact forall_congr' fun k ↦ imp_congr_right fun hk ↦ by
       rw [lazyWalkPartialSum_fin_eq_sum_range (fun i ↦ V i ω) hk]

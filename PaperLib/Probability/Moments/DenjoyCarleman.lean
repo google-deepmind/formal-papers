@@ -289,7 +289,7 @@ theorem sum_geom_mean_le_exp_mul_sum {x : ℕ → ℝ} (hx : ∀ k : ℕ, 0 ≤ 
     calc (1 + 1 / ((k : ℝ) + 1)) ^ (k + 1)
         ≤ (Real.exp (1 / ((k : ℝ) + 1))) ^ (k + 1) := by
           gcongr; linarith [Real.add_one_le_exp (1 / ((k : ℝ) + 1))]
-      _ = Real.exp 1 := by rw [← Real.exp_nat_mul]; congr 1; push_cast; field_simp
+      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; congr 1; push_cast; field_simp
   calc ∑ n ∈ Finset.range N, (∏ k ∈ Finset.range (n + 1), x k) ^ ((1 : ℝ) / ((n : ℝ) + 1))
       ≤ ∑ n ∈ Finset.range N, ∑ k ∈ Finset.range (n + 1),
           (1 / (((n : ℝ) + 1) * ((n : ℝ) + 2))) * (c k * x k) :=

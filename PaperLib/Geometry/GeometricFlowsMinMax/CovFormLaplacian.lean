@@ -73,9 +73,9 @@ theorem mvfderiv_covFormInner :
       have hprod_md (i : Fin (finrank ℝ E)) :
           MDifferentiableAt I 𝓘(ℝ) (fun y ↦ S y (U i y) * T y (U i y)) x := (hSU i).mul (hTU i)
       rw [hev.mvfderiv_eq,
-        mvfderiv_finset_sum_apply I M Finset.univ (f := fun i y ↦ S y (U i y) * T y (U i y))
-          (fun i _ ↦ hprod_md i) v,
-        covFormInner_zero_eq_sum I M b, covFormInner_zero_eq_sum I M b]
+        TauCeti.mvfderiv_fun_sum (f := fun i y ↦ S y (U i y) * T y (U i y))
+          (fun i _ ↦ hprod_md i),
+        sum_apply, covFormInner_zero_eq_sum I M b, covFormInner_zero_eq_sum I M b]
       simp_rw [hbx]
       have hterm (i : Fin (finrank ℝ E)) :
           mvfderiv I (fun y ↦ S y (U i y) * T y (U i y)) x v =
@@ -116,10 +116,10 @@ theorem mvfderiv_covFormInner :
             (covFormSection I M p (fun y ↦ T y (U i y))) :=
         (TauCeti.Manifold.contMDiff_hom_iff T).1 hT (U i) (hU i)
       rw [hev.mvfderiv_eq,
-        mvfderiv_finset_sum_apply I M Finset.univ
+        TauCeti.mvfderiv_fun_sum
           (f := fun i y ↦ covFormInner I M p (S y (U i y)) (T y (U i y)))
-          (fun i _ ↦ (contMDiff_covFormInner I M p (hSU i) (hTU i)).mdifferentiableAt (by simp)) v,
-        covFormInner_succ_eq_sum I M p b, covFormInner_succ_eq_sum I M p b]
+          (fun i _ ↦ (contMDiff_covFormInner I M p (hSU i) (hTU i)).mdifferentiableAt (by simp)),
+        sum_apply, covFormInner_succ_eq_sum I M p b, covFormInner_succ_eq_sum I M p b]
       simp_rw [hbx]
       have hterm (i : Fin (finrank ℝ E)) :
           mvfderiv I (fun y ↦ covFormInner I M p (S y (U i y)) (T y (U i y))) x v =
@@ -353,11 +353,11 @@ theorem covFormDeriv_covFormLaplacian_eq_sum {ι : Type*} [Fintype ι] (p : ℕ)
       (fun _ _ _ ↦ by simp [evalCov_add]) (fun _ _ _ ↦ by simp [evalCov_smul])
       (fun _ _ _ ↦ by simp [evalCov_add]) (fun _ _ _ ↦ by simp [evalCov_smul])
   have heB : ∑ j, evalCov I M p (covFormDeriv I M (p + 2) S2 x u (U j x) (U j x)) w =
-      TauCeti.bilinFormTrace B := by
-    rw [TauCeti.bilinFormTrace_eq_sum B e]
+      LinearMap.BilinMap.metricTrace B := by
+    rw [LinearMap.BilinMap.metricTrace_eq_sum B e]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp [e, B]
-  rw [heB, TauCeti.bilinFormTrace_eq_sum B b]
+  rw [heB, LinearMap.BilinMap.metricTrace_eq_sum B b]
   rfl
 
 /-- Smoothness of `covFormLaplacian I M p T` for a smooth `(0, p + 1)`-tensor `T`. -/

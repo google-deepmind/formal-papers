@@ -59,6 +59,9 @@ Every definition and theorem in this module is proved constructively without `Cl
   DOI: 10.1007/978-0-387-38147-3.
 * H. Ishihara, *Reverse Mathematics in Bishop's Constructive Mathematics*, Philosophia Scientiæ
   CS 6 (2006), 43–59. DOI: 10.4000/philosophiascientiae.406.
+* Melanija Mitrovic, Mahouton Norbert Hounkonnou, Marian Alexandru Baroni, *Theory of
+  constructive semigroups with apartness -- foundations, development and practice*,
+  arXiv:2008.11008 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,10 +258,10 @@ theorem bishopCauchySeq_def :
 @[constructive_zf] def mk (f : ℕ → ℚ) (hf : IsBishopRegular f) : BishopCauchySeq := ⟨f, hf⟩
 
 /-- Underlying rational sequence of a `BishopCauchySeq`. -/
-@[constructive_zf] def seq (f : BishopCauchySeq) : ℕ → ℚ := f.1
+@[constructive_zf] def seq (f : BishopCauchySeq) : ℕ → ℚ := f.val
 
 /-- Regularity proof of a `BishopCauchySeq`. -/
-@[constructive_zf] theorem regular (f : BishopCauchySeq) : IsBishopRegular f.seq := f.2
+@[constructive_zf] theorem regular (f : BishopCauchySeq) : IsBishopRegular f.seq := f.property
 
 /-- Simplification of `(BishopCauchySeq.mk f hf).seq`. -/
 @[simp, constructive_zf]

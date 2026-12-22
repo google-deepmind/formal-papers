@@ -32,6 +32,12 @@ convolution formulas, and postcomposition laws:
    `ColorAlgebra.comp_gradedTwistMultilinear`, and `ColorAlgebra.comp_homogeneousExtend_linear`.
 4. **Concrete witnesses on `ℤ × ℤ`**: `ColorAlgebra.exists_homogeneousExtendMultilinear_witness_int`
    and `ColorAlgebra.exists_gradedTwist₂_witness_int`.
+
+## References
+
+* Othmen Ncib, Sergei Silvestrov, *Kupershmidt operators on $3$-BiHom-Poisson color algebras and
+  $3$-BiHom-pre-Poisson color algebras structures*, arXiv:2411.01413 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -218,7 +224,7 @@ theorem homogeneousExtendMultilinear_coe [Finite ι]
     (f : (i : ∀ k, I k) → MultilinearMap (RingHom.id R) (fun k ↦ ℳ k (i k)) N)
     {i : ∀ k, I k} (x : ∀ k, ℳ k (i k)) :
     homogeneousExtendMultilinear ℳ f (fun k ↦ (x k : M k)) = f i x := by
-  have hx : ∀ k, (x k : M k) ∈ ℳ k (i k) := fun k ↦ (x k).2
+  have hx : ∀ k, (x k : M k) ∈ ℳ k (i k) := fun k ↦ (x k).property
   simpa using homogeneousExtendMultilinear_of_mem ℳ f hx
 
 /-- Restricting `homogeneousExtendMultilinear ℳ f` along the `i`-th piece inclusions recovers
@@ -330,7 +336,7 @@ theorem homogeneousExtendMultilinearLinearEquiv_eq_fromDirectSumEquiv [Finite ι
         (MultilinearMap.fromDirectSumEquiv f) := by
   refine (homogeneousExtendMultilinear_unique ℳ f _ fun i x ↦ ?_).symm
   simp only [LinearEquiv.multilinearMapCongrLeft_apply, MultilinearMap.compLinearMap_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   have hdec : (fun k ↦ DirectSum.decomposeLinearEquiv (ℳ k) (x k : M k)) =
       fun k ↦ DirectSum.lof R (I k) (fun j ↦ ℳ k j) (i k) (x k) :=
     funext fun k ↦ DirectSum.decomposeLinearEquiv_apply_coe (ℳ k) (i k) (x k)
@@ -347,16 +353,16 @@ variable {R Γ ι : Type*} {M : ι → Type*} {N : Type*}
   (ℳ : ∀ k, Γ → Submodule R (M k)) [∀ k, DirectSum.Decomposition (ℳ k)]
 
 /-- A homogeneous multilinear extension `homogeneousExtendMultilinear ℳ f` is homogeneous of
-degree `d` if and only if each piece map `f γ` takes values in `𝒩 (d + ∑ k, γ k)`. -/
-theorem isHomogeneousMultilinear_homogeneousExtendMultilinear_iff [Fintype ι]
+degree `d` if and only if each piece map `f γ` takes values in `𝒩 ((∑ k, γ k) + d)`. -/
+theorem isHomogeneous_homogeneousExtendMultilinear_iff [Fintype ι]
     (𝒩 : Γ → Submodule R N) (d : Γ)
     (f : (γ : ι → Γ) → MultilinearMap (RingHom.id R) (fun k ↦ ℳ k (γ k)) N) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (homogeneousExtendMultilinear ℳ f) ↔
-      ∀ (γ : ι → Γ) (x : ∀ k, ℳ k (γ k)), f γ x ∈ 𝒩 (d + ∑ k, γ k) := by
-  rw [isHomogeneousMultilinear_iff]
+    MultilinearMap.IsHomogeneous (homogeneousExtendMultilinear ℳ f) ℳ 𝒩 d ↔
+      ∀ (γ : ι → Γ) (x : ∀ k, ℳ k (γ k)), f γ x ∈ 𝒩 ((∑ k, γ k) + d) := by
+  rw [MultilinearMap.isHomogeneous_def]
   constructor
   · intro h γ x
-    have hx : ∀ k, (x k : M k) ∈ ℳ k (γ k) := fun k ↦ (x k).2
+    have hx : ∀ k, (x k : M k) ∈ ℳ k (γ k) := fun k ↦ (x k).property
     simpa only [homogeneousExtendMultilinear_coe] using h γ (fun k ↦ (x k : M k)) hx
   · intro h γ x hx
     rw [homogeneousExtendMultilinear_of_mem ℳ f hx]
@@ -369,18 +375,18 @@ theorem isEvenMultilinear_homogeneousExtendMultilinear_iff [Fintype ι]
     (f : (γ : ι → Γ) → MultilinearMap (RingHom.id R) (fun k ↦ ℳ k (γ k)) N) :
     IsEvenMultilinear ℳ 𝒩 (homogeneousExtendMultilinear ℳ f) ↔
       ∀ (γ : ι → Γ) (x : ∀ k, ℳ k (γ k)), f γ x ∈ 𝒩 (∑ k, γ k) := by
-  rw [isEvenMultilinear_iff_isHomogeneous_zero, ← isHomogeneousMultilinear_def,
-    isHomogeneousMultilinear_homogeneousExtendMultilinear_iff ℳ 𝒩 0 f]
-  simp only [zero_add]
+  rw [isEvenMultilinear_iff_isHomogeneous_zero,
+    isHomogeneous_homogeneousExtendMultilinear_iff ℳ 𝒩 0 f]
+  simp only [add_zero]
 
-/-- Forward direction: if each piece map `f γ` lands in `𝒩 (d + ∑ k, γ k)`, then
+/-- Forward direction: if each piece map `f γ` lands in `𝒩 ((∑ k, γ k) + d)`, then
 `homogeneousExtendMultilinear ℳ f` is homogeneous of degree `d`. -/
-theorem IsHomogeneousMultilinear.homogeneousExtendMultilinear [Fintype ι]
+theorem isHomogeneous_homogeneousExtendMultilinear [Fintype ι]
     (𝒩 : Γ → Submodule R N) (d : Γ)
     (f : (γ : ι → Γ) → MultilinearMap (RingHom.id R) (fun k ↦ ℳ k (γ k)) N)
-    (hf : ∀ (γ : ι → Γ) (x : ∀ k, ℳ k (γ k)), f γ x ∈ 𝒩 (d + ∑ k, γ k)) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (homogeneousExtendMultilinear ℳ f) :=
-  (isHomogeneousMultilinear_homogeneousExtendMultilinear_iff ℳ 𝒩 d f).mpr hf
+    (hf : ∀ (γ : ι → Γ) (x : ∀ k, ℳ k (γ k)), f γ x ∈ 𝒩 ((∑ k, γ k) + d)) :
+    MultilinearMap.IsHomogeneous (homogeneousExtendMultilinear ℳ f) ℳ 𝒩 d :=
+  (isHomogeneous_homogeneousExtendMultilinear_iff ℳ 𝒩 d f).mpr hf
 
 /-- Forward direction: if each piece map `f γ` lands in `𝒩 (∑ k, γ k)`, then
 `homogeneousExtendMultilinear ℳ f` is even. -/
@@ -405,7 +411,7 @@ theorem isEvenLinear_homogeneousExtend_iff {R I U N : Type*} [Semiring R] [Decid
       ∀ (i : I) (x : 𝒰 i), f i x ∈ 𝒩 i := by
   constructor
   · intro hf i x
-    simpa only [DirectSum.homogeneousExtend_coe] using hf x.2
+    simpa only [DirectSum.homogeneousExtend_coe] using hf x.property
   · intro hf i x hx
     simpa only [DirectSum.homogeneousExtend_of_mem 𝒰 f hx] using hf i ⟨x, hx⟩
 
@@ -455,7 +461,7 @@ theorem homogeneousExtend₂_coe (ℳ : I₁ → Submodule R M) (𝒩 : I₂ →
     [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
     (f : ∀ (a : I₁) (b : I₂), ℳ a →ₗ[R] 𝒩 b →ₗ[R] P) {a : I₁} {b : I₂} (x : ℳ a) (y : 𝒩 b) :
     homogeneousExtend₂ ℳ 𝒩 f x y = f a b x y :=
-  homogeneousExtend₂_of_mem ℳ 𝒩 f x.2 y.2
+  homogeneousExtend₂_of_mem ℳ 𝒩 f x.property y.property
 
 /-- If each homogeneous piece map `f a b` takes values in `𝒬 (a + b)`, then
 `homogeneousExtend₂ ℳ 𝒩 f` is an even bilinear map. -/
@@ -486,7 +492,8 @@ noncomputable def homogeneousExtend₃ (ℳ₁ : I₁ → Submodule R M₁) (ℳ
           induction z using DirectSum.Decomposition.inductionOn ℳ₃ with
           | zero => simp
           | @homogeneous c m₃ =>
-            simp only [homogeneousExtend₂_of_mem ℳ₂ ℳ₃ _ m₂.2 m₃.2, LinearMap.add_apply, map_add]
+            simp only [homogeneousExtend₂_of_mem ℳ₂ ℳ₃ _ m₂.property m₃.property,
+              LinearMap.add_apply, map_add]
           | add z₁ z₂ hz₁ hz₂ =>
             simp only [map_add, LinearMap.add_apply] at hz₁ hz₂ ⊢
             rw [hz₁, hz₂]
@@ -501,7 +508,7 @@ noncomputable def homogeneousExtend₃ (ℳ₁ : I₁ → Submodule R M₁) (ℳ
           induction z using DirectSum.Decomposition.inductionOn ℳ₃ with
           | zero => simp
           | @homogeneous c m₃ =>
-            simp only [homogeneousExtend₂_of_mem ℳ₂ ℳ₃ _ m₂.2 m₃.2, RingHom.id_apply,
+            simp only [homogeneousExtend₂_of_mem ℳ₂ ℳ₃ _ m₂.property m₃.property, RingHom.id_apply,
               LinearMap.smul_apply, map_smul]
           | add z₁ z₂ hz₁ hz₂ =>
             simp only [RingHom.id_apply, LinearMap.smul_apply, map_add] at hz₁ hz₂ ⊢
@@ -532,7 +539,7 @@ theorem homogeneousExtend₃_coe (ℳ₁ : I₁ → Submodule R M₁) (ℳ₂ : 
     (f : ∀ (a : I₁) (b : I₂) (c : I₃), ℳ₁ a →ₗ[R] ℳ₂ b →ₗ[R] ℳ₃ c →ₗ[R] P)
     {a : I₁} {b : I₂} {c : I₃} (x : ℳ₁ a) (y : ℳ₂ b) (z : ℳ₃ c) :
     homogeneousExtend₃ ℳ₁ ℳ₂ ℳ₃ f x y z = f a b c x y z :=
-  homogeneousExtend₃_of_mem ℳ₁ ℳ₂ ℳ₃ f x.2 y.2 z.2
+  homogeneousExtend₃_of_mem ℳ₁ ℳ₂ ℳ₃ f x.property y.property z.property
 
 /-- If each homogeneous piece map `f a b c` takes values in `𝒬 (a + b + c)`, then
 `homogeneousExtend₃ ℳ₁ ℳ₂ ℳ₃ f` is an even trilinear map. -/
@@ -582,7 +589,7 @@ theorem gradedTwistMultilinear_coe [Finite ι]
     (c : (∀ k, I k) → R) (f : MultilinearMap (RingHom.id R) M N)
     {i : ∀ k, I k} (x : ∀ k, ℳ k (i k)) :
     gradedTwistMultilinear ℳ c f (fun k ↦ (x k : M k)) = c i • f (fun k ↦ (x k : M k)) :=
-  gradedTwistMultilinear_of_mem ℳ c f fun k ↦ (x k).2
+  gradedTwistMultilinear_of_mem ℳ c f fun k ↦ (x k).property
 
 /-- Twisting by the constant unit weight `1` is the identity on multilinear maps. -/
 @[simp]
@@ -640,14 +647,14 @@ noncomputable def gradedTwistMultilinearLinearEquiv [Finite ι]
     rw [gradedTwistMultilinear_mul]
     have hmul : (fun i ↦ (((w i)⁻¹ : Rˣ) : R)) * (fun i ↦ ((w i : Rˣ) : R)) = 1 := by
       funext i
-      change ((w i)⁻¹ : Rˣ).1 * (w i : Rˣ).1 = 1
+      change ((w i)⁻¹ : Rˣ).val * (w i : Rˣ).val = 1
       rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
     rw [hmul, gradedTwistMultilinear_one]
   right_inv f := by
     rw [gradedTwistMultilinear_mul]
     have hmul : (fun i ↦ ((w i : Rˣ) : R)) * (fun i ↦ (((w i)⁻¹ : Rˣ) : R)) = 1 := by
       funext i
-      change (w i : Rˣ).1 * ((w i)⁻¹ : Rˣ).1 = 1
+      change (w i : Rˣ).val * ((w i)⁻¹ : Rˣ).val = 1
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
     rw [hmul, gradedTwistMultilinear_one]
 
@@ -679,18 +686,19 @@ variable {R Γ ι : Type*} {M : ι → Type*} {N : Type*}
   [∀ k, DirectSum.Decomposition (ℳ k)]
 
 /-- Graded twisting preserves homogeneity of any degree `d : Γ`. -/
-theorem IsHomogeneousMultilinear.gradedTwistMultilinear
-    {d : Γ} {f : MultilinearMap (RingHom.id R) M N} (hf : IsHomogeneousMultilinear ℳ 𝒩 d f)
+theorem isHomogeneous_gradedTwistMultilinear
+    {d : Γ} {f : MultilinearMap (RingHom.id R) M N} (hf : MultilinearMap.IsHomogeneous f ℳ 𝒩 d)
     (c : (ι → Γ) → R) :
-    IsHomogeneousMultilinear ℳ 𝒩 d (gradedTwistMultilinear ℳ c f) := by
-  refine IsHomogeneousMultilinear.homogeneousExtendMultilinear ℳ 𝒩 d _ fun γ x ↦ ?_
-  simpa [smul_apply] using Submodule.smul_mem _ (c γ) (hf.map_mem fun k ↦ (x k).2)
+    MultilinearMap.IsHomogeneous (gradedTwistMultilinear ℳ c f) ℳ 𝒩 d := by
+  refine isHomogeneous_homogeneousExtendMultilinear ℳ 𝒩 d _ fun γ x ↦ ?_
+  simpa [smul_apply] using Submodule.smul_mem _ (c γ)
+    (hf.map_mem γ (fun k ↦ (x k : M k)) fun k ↦ (x k).property)
 
 /-- Graded twisting preserves evenness of multilinear maps. -/
 theorem IsEvenMultilinear.gradedTwistMultilinear
     {f : MultilinearMap (RingHom.id R) M N} (hf : IsEvenMultilinear ℳ 𝒩 f) (c : (ι → Γ) → R) :
     IsEvenMultilinear ℳ 𝒩 (gradedTwistMultilinear ℳ c f) :=
-  IsHomogeneousMultilinear.gradedTwistMultilinear hf c
+  isHomogeneous_gradedTwistMultilinear hf c
 
 end GradedTwistEven
 
@@ -727,7 +735,7 @@ theorem gradedTwist₂_coe (ℳ : I₁ → Submodule R M) (𝒩 : I₂ → Submo
     [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
     (w : I₁ → I₂ → R) (B : M →ₗ[R] N →ₗ[R] P) {a : I₁} {b : I₂} (x : ℳ a) (y : 𝒩 b) :
     gradedTwist₂ ℳ 𝒩 w B x y = w a b • B x y :=
-  gradedTwist₂_of_mem ℳ 𝒩 w B x.2 y.2
+  gradedTwist₂_of_mem ℳ 𝒩 w B x.property y.property
 
 /-- Twisting an even bilinear map preserves evenness. -/
 theorem IsEvenBilinear.gradedTwist₂ {Γ : Type*} [AddCommMonoid Γ] [DecidableEq Γ]
@@ -737,7 +745,7 @@ theorem IsEvenBilinear.gradedTwist₂ {Γ : Type*} [AddCommMonoid Γ] [Decidable
     IsEvenBilinear ℳ 𝒩 𝒬 (gradedTwist₂ ℳ 𝒩 w B) := by
   refine homogeneousExtend₂_isEvenBilinear ℳ 𝒩 𝒬 _ fun a b x y ↦ ?_
   simpa only [LinearMap.smul_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
-    Submodule.coe_subtype] using Submodule.smul_mem _ (w a b) (hB x.2 y.2)
+    Submodule.coe_subtype] using Submodule.smul_mem _ (w a b) (hB x.property y.property)
 
 /-- Graded scalar twist of a trilinear map `T : M₁ →ₗ[R] M₂ →ₗ[R] M₃ →ₗ[R] P` by a degree
 weight `w : I₁ → I₂ → I₃ → R`, acting on `x ∈ ℳ₁ a`, `y ∈ ℳ₂ b`, `z ∈ ℳ₃ c` as
@@ -776,7 +784,7 @@ theorem gradedTwist₃_coe (ℳ₁ : I₁ → Submodule R M₁) (ℳ₂ : I₂ �
     (w : I₁ → I₂ → I₃ → R) (T : M₁ →ₗ[R] M₂ →ₗ[R] M₃ →ₗ[R] P)
     {a : I₁} {b : I₂} {c : I₃} (x : ℳ₁ a) (y : ℳ₂ b) (z : ℳ₃ c) :
     gradedTwist₃ ℳ₁ ℳ₂ ℳ₃ w T x y z = w a b c • T x y z :=
-  gradedTwist₃_of_mem ℳ₁ ℳ₂ ℳ₃ w T x.2 y.2 z.2
+  gradedTwist₃_of_mem ℳ₁ ℳ₂ ℳ₃ w T x.property y.property z.property
 
 /-- Twisting an even trilinear map preserves evenness. -/
 theorem IsEvenTrilinear.gradedTwist₃ {Γ : Type*} [AddCommMonoid Γ] [DecidableEq Γ]
@@ -788,7 +796,8 @@ theorem IsEvenTrilinear.gradedTwist₃ {Γ : Type*} [AddCommMonoid Γ] [Decidabl
     IsEvenTrilinear ℳ₁ ℳ₂ ℳ₃ 𝒬 (gradedTwist₃ ℳ₁ ℳ₂ ℳ₃ w T) := by
   refine homogeneousExtend₃_isEvenTrilinear ℳ₁ ℳ₂ ℳ₃ 𝒬 _ fun a b c x y z ↦ ?_
   simpa only [LinearMap.smul_apply, LinearMap.mk₂_apply, LinearMap.comp_apply,
-    Submodule.coe_subtype] using Submodule.smul_mem _ (w a b c) (hT x.2 y.2 z.2)
+    Submodule.coe_subtype] using
+    Submodule.smul_mem _ (w a b c) (hT x.property y.property z.property)
 
 end GradedTwistCurried
 
@@ -812,7 +821,8 @@ theorem homogeneous_multilinearMap_ext [Finite ι] {f g : MultilinearMap (RingHo
   let _ : Fintype ι := Fintype.ofFinite ι
   ext x
   rw [multilinearMap_eq_sum_decompose ℳ f x, multilinearMap_eq_sum_decompose ℳ g x]
-  exact Finset.sum_congr rfl fun i _ ↦ h i _ fun k ↦ (DirectSum.decompose (ℳ k) (x k) (i k)).2
+  exact Finset.sum_congr rfl fun i _ ↦ h i _ fun k ↦
+    (DirectSum.decompose (ℳ k) (x k) (i k)).property
 
 /-- Vanishing criterion: a multilinear map vanishes globally iff it vanishes on every homogeneous
 tuple. -/
@@ -830,7 +840,8 @@ theorem homogeneous_multilinearMap_mem_addSubmonoid_iff [Finite ι]
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
   rw [multilinearMap_eq_sum_decompose ℳ f x]
-  exact AddSubmonoid.sum_mem U fun i _ ↦ h i _ fun k ↦ (DirectSum.decompose (ℳ k) (x k) (i k)).2
+  exact AddSubmonoid.sum_mem U fun i _ ↦ h i _ fun k ↦
+    (DirectSum.decompose (ℳ k) (x k) (i k)).property
 
 /-- Postcomposing `homogeneousExtendMultilinear ℳ f` with a linear map `h : N →ₗ[R] L` yields the
 homogeneous extension of `fun i ↦ h.compMultilinearMap (f i)`. -/
@@ -907,7 +918,7 @@ theorem homogeneous_linearMap_ext (ℳ : I₁ → Submodule R M) [DirectSum.Deco
   refine ⟨fun h _ _ _ ↦ by rw [h], fun h ↦ LinearMap.ext fun x ↦ ?_⟩
   induction x using DirectSum.Decomposition.inductionOn ℳ with
   | zero => simp
-  | @homogeneous a m => exact h a m m.2
+  | @homogeneous a m => exact h a m m.property
   | add x₁ x₂ hx₁ hx₂ => simp [hx₁, hx₂]
 
 /-- Two `R`-bilinear maps out of internally decomposed modules `M` and `N` are equal if and only if
@@ -925,7 +936,7 @@ theorem homogeneous_bilinearMap_ext (ℳ : I₁ → Submodule R M) (𝒩 : I₂ 
   | @homogeneous a m =>
     induction y using DirectSum.Decomposition.inductionOn 𝒩 with
     | zero => simp
-    | @homogeneous b n => exact h a b m n m.2 n.2
+    | @homogeneous b n => exact h a b m n m.property n.property
     | add y₁ y₂ hy₁ hy₂ => simp [hy₁, hy₂]
   | add x₁ x₂ hx₁ hx₂ => simp [hx₁, hx₂]
 
@@ -947,7 +958,7 @@ theorem homogeneous_trilinearMap_ext (ℳ₁ : I₁ → Submodule R M₁) (ℳ�
     | @homogeneous b m₂ =>
       induction z using DirectSum.Decomposition.inductionOn ℳ₃ with
       | zero => simp
-      | @homogeneous c m₃ => exact h a b c m₁ m₂ m₃ m₁.2 m₂.2 m₃.2
+      | @homogeneous c m₃ => exact h a b c m₁ m₂ m₃ m₁.property m₂.property m₃.property
       | add z₁ z₂ hz₁ hz₂ => simp [hz₁, hz₂]
     | add y₁ y₂ hy₁ hy₂ => simp [hy₁, hy₂]
   | add x₁ x₂ hx₁ hx₂ => simp [hx₁, hx₂]
@@ -989,7 +1000,7 @@ theorem isEvenMultilinear_iff_decompose_apply
     rw [hadd, Finset.sum_filter]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     have hmem : f (fun k ↦ (DirectSum.decompose (ℳ k) (x k) (γ k) : M k)) ∈ 𝒩 (∑ k, γ k) :=
-      hf γ _ fun k ↦ (DirectSum.decompose (ℳ k) (x k) (γ k)).2
+      hf γ _ fun k ↦ (DirectSum.decompose (ℳ k) (x k) (γ k)).property
     split_ifs with hsum
     · rw [← hsum, DirectSum.decompose_of_mem_same 𝒩 hmem]
     · exact DirectSum.decompose_of_mem_ne 𝒩 hmem hsum
@@ -1029,7 +1040,7 @@ theorem isEvenMultilinear_iff_decompose_apply
         simp [DirectSum.decompose_of_mem_same (ℳ k) (hx k)]
       rw [hterm] at hconv
       rw [← hconv]
-      exact (DirectSum.decompose 𝒩 (f x) (∑ k, γ k)).2
+      exact (DirectSum.decompose 𝒩 (f x) (∑ k, γ k)).property
 
 end ConvolutionFormula
 
@@ -1071,7 +1082,7 @@ theorem IsEvenBilinear.decompose_apply
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   have hmem : B (DirectSum.decompose ℳ₁ x a : M₁) (DirectSum.decompose ℳ₂ y b : M₂) ∈
       𝒩 (a + b) :=
-    hB (DirectSum.decompose ℳ₁ x a).2 (DirectSum.decompose ℳ₂ y b).2
+    hB (DirectSum.decompose ℳ₁ x a).property (DirectSum.decompose ℳ₂ y b).property
   split_ifs with hab
   · rw [← hab, DirectSum.decompose_of_mem_same 𝒩 hmem]
   · exact DirectSum.decompose_of_mem_ne 𝒩 hmem hab
@@ -1120,7 +1131,7 @@ private noncomputable def decompositionExtIntAxisGrading :
         LinearMap.add_apply, LinearMap.id_apply]
       by_cases ha0 : a = 0
       · subst ha0
-        have hy2 : (y : ℤ × ℤ).2 = 0 := mem_extIntAxisGrading_zero.mp y.2
+        have hy2 : (y : ℤ × ℤ).2 = 0 := mem_extIntAxisGrading_zero.mp y.property
         have h0 : ((LinearMap.inl ℤ ℤ ℤ).comp (LinearMap.fst ℤ ℤ ℤ)).codRestrict
             (extIntAxisGrading 0) (fun _ ↦ mem_extIntAxisGrading_zero.mpr rfl) (y : ℤ × ℤ) = y :=
           Subtype.ext (Prod.ext rfl hy2.symm)
@@ -1130,7 +1141,7 @@ private noncomputable def decompositionExtIntAxisGrading :
         rw [h0, h1, map_zero, add_zero]
       · by_cases ha1 : a = 1
         · subst ha1
-          have hy1 : (y : ℤ × ℤ).1 = 0 := mem_extIntAxisGrading_one.mp y.2
+          have hy1 : (y : ℤ × ℤ).1 = 0 := mem_extIntAxisGrading_one.mp y.property
           have h0 : ((LinearMap.inl ℤ ℤ ℤ).comp (LinearMap.fst ℤ ℤ ℤ)).codRestrict
               (extIntAxisGrading 0) (fun _ ↦ mem_extIntAxisGrading_zero.mpr rfl) (y : ℤ × ℤ) = 0 :=
             Subtype.ext (Prod.ext hy1 rfl)
@@ -1139,7 +1150,7 @@ private noncomputable def decompositionExtIntAxisGrading :
             Subtype.ext (Prod.ext hy1.symm rfl)
           rw [h0, h1, map_zero, zero_add]
         · have hybot : extIntAxisGrading a = ⊥ := by simp [extIntAxisGrading, ha0, ha1]
-          have hy0 : y = 0 := Subtype.ext ((Submodule.mem_bot ℤ).mp (hybot ▸ y.2))
+          have hy0 : y = 0 := Subtype.ext ((Submodule.mem_bot ℤ).mp (hybot ▸ y.property))
           subst hy0
           simp)
 
@@ -1234,7 +1245,7 @@ theorem exists_homogeneousExtendMultilinear_witness_int :
     rw [homogeneousExtendMultilinear_of_mem (i := fun _ ↦ 0) _ _ hx]
     simp [piece, baseMul]
   · refine IsEvenMultilinear.homogeneousExtendMultilinear _ _ _ fun γ x ↦ ?_
-    have hm := hbase_even.map_mem fun k ↦ (x k).2
+    have hm := hbase_even.map_mem fun k ↦ (x k).property
     dsimp [piece]
     split_ifs with h
     · exact Submodule.smul_mem _ 2 hm

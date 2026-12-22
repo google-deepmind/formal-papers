@@ -35,6 +35,11 @@ $(\Omega, \Sigma, \mu)$ (Pakhrou, *Math. Nachr.* **281**(3) (2008), Proposition 
 * `MeasureTheory.Lp.norm_toBochnerDual_le`
 * `MeasureTheory.Lp.range_toBochnerDual_eq_range_precomp`
 * `MeasureTheory.Lp.isClosed_weakStar_range_of_isReflexive`
+
+## References
+
+* Syamantak Das, Tanmoy Paul, *A study on various generalizations of Generalized centers
+  $\bm{(GC)}$ in Banach spaces*, arXiv:2311.15818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -48,20 +53,21 @@ section Helpers
 
 private lemma exists_nat_strongRec_seq {α : Type*} (P : ∀ n : ℕ, (Fin n → α) → α → Prop)
     (hstep : ∀ (n : ℕ) (prev : Fin n → α),
-      (∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ prev ⟨j.1, lt_trans j.2 i.2⟩) (prev i)) →
+      (∀ i : Fin n, P i.val (fun j : Fin i.val ↦ prev ⟨j.val, lt_trans j.isLt i.isLt⟩) (prev i)) →
       ∃ a : α, P n prev a) :
-    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.1) (u n) := by
+    ∃ u : ℕ → α, ∀ n : ℕ, P n (fun i : Fin n ↦ u i.val) (u n) := by
   classical
   let a₀ : α := Classical.choose (hstep 0 Fin.elim0 fun i ↦ Fin.elim0 i)
   let u : ℕ → α := Nat.strongRec fun n ih ↦
-    if h : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ ih j.1 (lt_trans j.2 i.2)) (ih i.1 i.2) then
-      Classical.choose (hstep n (fun i : Fin n ↦ ih i.1 i.2) h)
+    if h : ∀ i : Fin n,
+        P i.val (fun j : Fin i.val ↦ ih j.val (lt_trans j.isLt i.isLt)) (ih i.val i.isLt) then
+      Classical.choose (hstep n (fun i : Fin n ↦ ih i.val i.isLt) h)
     else a₀
   refine ⟨u, fun n ↦ Nat.strong_induction_on n fun n ih ↦ ?_⟩
-  have hp : ∀ i : Fin n, P i.1 (fun j : Fin i.1 ↦ u j.1) (u i.1) := fun i ↦ ih i.1 i.2
-  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.1) hp) := by
+  have hp : ∀ i : Fin n, P i.val (fun j : Fin i.val ↦ u j.val) (u i.val) := fun i ↦ ih i.val i.isLt
+  have heq : u n = Classical.choose (hstep n (fun i : Fin n ↦ u i.val) hp) := by
     unfold u; rw [Nat.strongRec_eq]; exact dite_eq_left hp
-  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.1) hp)
+  rw [heq]; exact Classical.choose_spec (hstep n (fun i : Fin n ↦ u i.val) hp)
 
 private lemma dist_eq_norm_sub {Z : Type*} [NormedAddCommGroup Z] (x y : Z) :
     dist x y = ‖x - y‖ := by
@@ -135,7 +141,7 @@ private lemma surjective_of_dense_approx_lift {E₁ E₂ : Type*}
     | zero => simp
     | succ m =>
       have h_eq : ∑ i ∈ Finset.range (m + 1), R (u_seq i) =
-          (∑ i : Fin m, R (u_seq i.1)) + R (u_seq m) := by
+          (∑ i : Fin m, R (u_seq i.val)) + R (u_seq m) := by
         rw [Finset.sum_range_succ, Finset.sum_range]
       have h1 := (hu_spec m).1
       rw [h_eq, ← sub_sub]
@@ -364,7 +370,7 @@ theorem isClosed_weakStar_range_of_isReflexive {Ω X : Type*} [MeasurableSpace �
     ext φ; simp
   rw [h_set_eq]
   exact isClosed_iInter fun f ↦ isClosed_iInter fun _ ↦
-    isClosed_eq (WeakDual.eval_continuous f) continuous_const
+    isClosed_eq (WeakDual.continuous_eval continuous_id f) continuous_const
 
 end WeakStarClosedSubmodule
 

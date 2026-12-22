@@ -69,7 +69,7 @@ variable {X A Y : Type*} [TopologicalSpace X] [TopologicalSpace A]
 @[expose] def parametricSliceOpens (U : TopologicalSpace.Opens (X × A)) (a : A) :
     TopologicalSpace.Opens X where
   carrier := {x : X | (x, a) ∈ U}
-  is_open' := U.2.preimage (continuous_id.prodMk continuous_const)
+  is_open' := U.is_open'.preimage (continuous_id.prodMk continuous_const)
 
 /-- Defining carrier formula for `Manifold.parametricSliceOpens`. -/
 theorem parametricSliceOpens_def (U : TopologicalSpace.Opens (X × A)) (a : A) :
@@ -86,7 +86,7 @@ theorem mem_parametricSliceOpens {U : TopologicalSpace.Opens (X × A)} {a : A} {
 @[expose] def parametricSndOpens (U : TopologicalSpace.Opens (X × A)) :
     TopologicalSpace.Opens A where
   carrier := Prod.snd '' (U : Set (X × A))
-  is_open' := isOpenMap_snd _ U.2
+  is_open' := isOpenMap_snd _ U.is_open'
 
 /-- Defining carrier formula for `Manifold.parametricSndOpens`. -/
 theorem parametricSndOpens_def (U : TopologicalSpace.Opens (X × A)) :
@@ -102,24 +102,24 @@ theorem mem_parametricSndOpens {U : TopologicalSpace.Opens (X × A)} {a : A} :
 
 /-- The parameter coordinate of any point `u : U` belongs to `Manifold.parametricSndOpens U`. -/
 theorem snd_mem_parametricSndOpens {U : TopologicalSpace.Opens (X × A)} (u : U) :
-    u.1.2 ∈ parametricSndOpens U :=
-  mem_parametricSndOpens.2 ⟨u.1.1, u.2⟩
+    u.val.2 ∈ parametricSndOpens U :=
+  mem_parametricSndOpens.2 ⟨u.val.1, u.property⟩
 
 /-- The slice map `x ↦ F (x, a)` associated to `F : U → Y` at parameter `a : A`. -/
 @[expose] def parametricSliceMap {U : TopologicalSpace.Opens (X × A)} (F : U → Y) (a : A) :
     parametricSliceOpens U a → Y :=
-  fun x ↦ F ⟨(x.1, a), x.2⟩
+  fun x ↦ F ⟨(x.val, a), x.property⟩
 
 /-- Defining formula for `Manifold.parametricSliceMap`. -/
 theorem parametricSliceMap_def {U : TopologicalSpace.Opens (X × A)} (F : U → Y) (a : A) :
-    parametricSliceMap F a = fun x ↦ F ⟨(x.1, a), x.2⟩ := by
+    parametricSliceMap F a = fun x ↦ F ⟨(x.val, a), x.property⟩ := by
   rfl
 
 /-- Evaluation of `Manifold.parametricSliceMap`. -/
 @[simp]
 theorem parametricSliceMap_apply {U : TopologicalSpace.Opens (X × A)} (F : U → Y) (a : A)
     (x : parametricSliceOpens U a) :
-    parametricSliceMap F a x = F ⟨(x.1, a), x.2⟩ :=
+    parametricSliceMap F a x = F ⟨(x.val, a), x.property⟩ :=
   rfl
 
 end ParametricSlices
@@ -142,12 +142,12 @@ variable {E_X H_X X E_A H_A A E_Y H_Y Y : Type*}
 /-- The slice embedding `x ↦ ⟨(x.1, a), x.2⟩` from `parametricSliceOpens U a` into `U`. -/
 private def sliceInclusion (U : TopologicalSpace.Opens (X × A)) (a : A) :
     parametricSliceOpens U a → U :=
-  fun x ↦ ⟨(x.1, a), x.2⟩
+  fun x ↦ ⟨(x.val, a), x.property⟩
 
 private theorem contMDiff_sliceInclusion {r : ℕ∞ω} (U : TopologicalSpace.Opens (X × A)) (a : A) :
     ContMDiff I_X (I_X.prod I_A) r (sliceInclusion U a) :=
   (TauCeti.ContMDiff.subtypeVal_comp_iff U (sliceInclusion U a)).1
-    (contMDiff_subtype_val.prodMk contMDiff_const)
+    (contMDiff_subtypeVal.prodMk contMDiff_const)
 
 private theorem mfderiv_sliceInclusion_apply (U : TopologicalSpace.Opens (X × A)) (a : A)
     (x : parametricSliceOpens U a) (v : TangentSpace I_X x) :
@@ -159,10 +159,10 @@ private theorem mfderiv_sliceInclusion_apply (U : TopologicalSpace.Opens (X × A
   have hcomp : ((Subtype.val : U → X × A) ∘ sliceInclusion U a) =
       (fun z : X ↦ (z, a)) ∘ (Subtype.val : parametricSliceOpens U a → X) := rfl
   rw [hcomp, TauCeti.Manifold.mfderiv_comp_subtype_val_apply (I := I_X.prod I_A) (J := I_X) v]
-  have hprod : HasMFDerivAt I_X (I_X.prod I_A) (fun z : X ↦ (z, a)) x.1
-      ((ContinuousLinearMap.id ℝ (TangentSpace I_X x.1)).prod
-        (0 : TangentSpace I_X x.1 →L[ℝ] TangentSpace I_A a)) :=
-    (hasMFDerivAt_id (I := I_X) x.1).prodMk (hasMFDerivAt_const (I := I_X) (I' := I_A) a x.1)
+  have hprod : HasMFDerivAt I_X (I_X.prod I_A) (fun z : X ↦ (z, a)) x.val
+      ((ContinuousLinearMap.id ℝ (TangentSpace I_X x.val)).prod
+        (0 : TangentSpace I_X x.val →L[ℝ] TangentSpace I_A a)) :=
+    (hasMFDerivAt_id (I := I_X) x.val).prodMk (hasMFDerivAt_const (I := I_X) (I' := I_A) a x.val)
   rw [hprod.mfderiv]
   rfl
 
@@ -176,9 +176,9 @@ theorem _root_.ContMDiff.parametricSliceMap {r : ℕ∞ω} {U : TopologicalSpace
 differential of `F` to the horizontal tangent subspace `E_X × {0}`. -/
 theorem mfderiv_parametricSliceMap_apply {U : TopologicalSpace.Opens (X × A)} {F : U → Y} {a : A}
     {x : parametricSliceOpens U a}
-    (hF : MDifferentiableAt (I_X.prod I_A) J F ⟨(x.1, a), x.2⟩) (v : TangentSpace I_X x) :
+    (hF : MDifferentiableAt (I_X.prod I_A) J F ⟨(x.val, a), x.property⟩) (v : TangentSpace I_X x) :
     mfderiv I_X J (parametricSliceMap F a) x v =
-      mfderiv (I_X.prod I_A) J F ⟨(x.1, a), x.2⟩ (v, (0 : TangentSpace I_A a)) := by
+      mfderiv (I_X.prod I_A) J F ⟨(x.val, a), x.property⟩ (v, (0 : TangentSpace I_A a)) := by
   have hι : MDifferentiableAt I_X (I_X.prod I_A) (sliceInclusion U a) x :=
     ((contMDiff_sliceInclusion (I_X := I_X) (I_A := I_A) (r := 1) U a) x).mdifferentiableAt
       one_ne_zero
@@ -191,17 +191,18 @@ is transverse to `Z` at `u`. -/
 theorem IsTransverseToSubmanifoldAt.of_parametricSliceMap {U : TopologicalSpace.Opens (X × A)}
     {F : U → Y} {Z : Set Y} {u : U}
     (hF : MDifferentiableAt (I_X.prod I_A) J F u)
-    (hslice : IsTransverseToSubmanifoldAt I_X J (parametricSliceMap F u.1.2) Z ⟨u.1.1, u.2⟩) :
+    (hslice : IsTransverseToSubmanifoldAt I_X J
+        (parametricSliceMap F u.val.2) Z ⟨u.val.1, u.property⟩) :
     IsTransverseToSubmanifoldAt (I_X.prod I_A) J F Z u := by
   rw [isTransverseToSubmanifoldAt_def] at hslice ⊢
   intro huZ
   have hle : LinearMap.range
-        (mfderiv I_X J (parametricSliceMap F u.1.2) ⟨u.1.1, u.2⟩).toLinearMap ≤
+        (mfderiv I_X J (parametricSliceMap F u.val.2) ⟨u.val.1, u.property⟩).toLinearMap ≤
       LinearMap.range (mfderiv (I_X.prod I_A) J F u).toLinearMap := by
     rintro _ ⟨v, rfl⟩
     refine ⟨(v, 0), ?_⟩
     exact (mfderiv_parametricSliceMap_apply (I_X := I_X) (I_A := I_A) (J := J)
-      (x := ⟨u.1.1, u.2⟩) hF v).symm
+      (x := ⟨u.val.1, u.property⟩) hF v).symm
   exact top_le_iff.1 ((hslice huZ).symm.le.trans (sup_le_sup_right hle _))
 
 /-- **Slice defect inequality.** At every differentiability point `u : U` of `F : U → Y`, the joint
@@ -211,17 +212,17 @@ theorem transversalityDefectAt_le_parametricSliceMap [FiniteDimensional ℝ E_Y]
     {U : TopologicalSpace.Opens (X × A)} {F : U → Y} {Z : Set Y} {u : U}
     (hF : MDifferentiableAt (I_X.prod I_A) J F u) :
     transversalityDefectAt (I_X.prod I_A) J F Z u ≤
-      transversalityDefectAt I_X J (parametricSliceMap F u.1.2) Z ⟨u.1.1, u.2⟩ := by
+      transversalityDefectAt I_X J (parametricSliceMap F u.val.2) Z ⟨u.val.1, u.property⟩ := by
   by_cases huZ : F u ∈ Z
   · rw [transversalityDefectAt_of_mem huZ,
       transversalityDefectAt_of_mem (by simpa only [parametricSliceMap_apply] using huZ)]
     have hle : LinearMap.range
-          (mfderiv I_X J (parametricSliceMap F u.1.2) ⟨u.1.1, u.2⟩).toLinearMap ≤
+          (mfderiv I_X J (parametricSliceMap F u.val.2) ⟨u.val.1, u.property⟩).toLinearMap ≤
         LinearMap.range (mfderiv (I_X.prod I_A) J F u).toLinearMap := by
       rintro _ ⟨v, rfl⟩
       refine ⟨(v, 0), ?_⟩
       exact (mfderiv_parametricSliceMap_apply (I_X := I_X) (I_A := I_A) (J := J)
-        (x := ⟨u.1.1, u.2⟩) hF v).symm
+        (x := ⟨u.val.1, u.property⟩) hF v).symm
     exact Nat.sub_le_sub_left (Submodule.finrank_mono (sup_le_sup_right hle _)) _
   · rw [transversalityDefectAt_eq_zero_of_notMem huZ]
     exact Nat.zero_le _
@@ -302,8 +303,8 @@ private theorem exists_thickening_projection {E_U E_Y : Type*}
       simp [dgS]
     have hker_eq : Module.finrank ℝ (LinearMap.ker dgS) = d := by
       let eK : LinearMap.ker dg.toLinearMap ≃ₗ[ℝ] LinearMap.ker dgS :=
-        { toFun := fun z ↦ ⟨⟨z.1, Submodule.mem_sup_right z.2⟩, z.2⟩
-          invFun := fun z ↦ ⟨z.1.1, z.2⟩
+        { toFun := fun z ↦ ⟨⟨z.val, Submodule.mem_sup_right z.property⟩, z.property⟩
+          invFun := fun z ↦ ⟨z.val.val, z.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
@@ -325,17 +326,17 @@ private theorem exists_thickening_projection {E_U E_Y : Type*}
     (LinearEquiv.ofFinrankEq W (Fin (c - ρ) → ℝ)
       (by rw [hW_dim, Module.finrank_fin_fun])).toContinuousLinearEquiv
   let π : (Fin c → ℝ) →L[ℝ] (Fin (c - ρ) → ℝ) := eW.toContinuousLinearMap.comp pW
-  have hpW_on_W : ∀ w : W, pW w.1 = w := fun w ↦ by
-    change ((W.prodEquivOfIsCompl K hWK).symm (w.1 : Fin c → ℝ)).1 = w
-    have h1 : (W.prodEquivOfIsCompl K hWK) (w, 0) = w.1 := by simp
+  have hpW_on_W : ∀ w : W, pW w.val = w := fun w ↦ by
+    change ((W.prodEquivOfIsCompl K hWK).symm (w.val : Fin c → ℝ)).1 = w
+    have h1 : (W.prodEquivOfIsCompl K hWK) (w, 0) = w.val := by simp
     rw [← h1, LinearEquiv.symm_apply_apply]
   have hπ_comp_surj : Surjective (π.comp (dg.comp dF)) := by
     intro y
     let w : W := eW.symm y
-    obtain ⟨u, hu⟩ := w.2
+    obtain ⟨u, hu⟩ := w.property
     refine ⟨u, ?_⟩
     change eW (pW ((dg.comp dF) u)) = y
-    have hwu : (dg.comp dF) u = w.1 := hu
+    have hwu : (dg.comp dF) u = w.val := hu
     rw [hwu, hpW_on_W w, eW.apply_symm_apply]
   have hπ_surj : Surjective π := fun y ↦ by
     obtain ⟨u, hu⟩ := hπ_comp_surj y
@@ -373,10 +374,12 @@ theorem exists_local_thickening_submanifold
       u₀ ∈ U' ∧
       IsEmbeddedSubmanifold J r (d + ρ) Z' ∧
       F '' (U' : Set U) ∩ Z ⊆ Z' ∧
-      IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.1) Z' ∧
+      IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.val) Z' ∧
       ∀ v : U',
-        transversalityDefectAt I_X J (parametricSliceMap F v.1.1.2) Z ⟨v.1.1.1, v.1.2⟩ ≤
-          transversalityDefectAt I_X J (parametricSliceMap F v.1.1.2) Z' ⟨v.1.1.1, v.1.2⟩ + ρ := by
+        transversalityDefectAt I_X J
+            (parametricSliceMap F v.val.val.2) Z ⟨v.val.val.1, v.val.property⟩ ≤
+          transversalityDefectAt I_X J
+              (parametricSliceMap F v.val.val.2) Z' ⟨v.val.val.1, v.val.property⟩ + ρ := by
   have hr0 : r ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hr
   have hd_le : d ≤ Module.finrank ℝ E_Y := ((isEmbeddedSubmanifold_def J r d Z).1 hZ).1
   let c : ℕ := Module.finrank ℝ E_Y - d
@@ -457,36 +460,38 @@ theorem exists_local_thickening_submanifold
   have hImg_sub : F '' (U' : Set U) ∩ Z ⊆ Z' := by
     rintro _ ⟨⟨u, huU', rfl⟩, huZ⟩
     exact hZV₁_sub ⟨huZ, huU'.2⟩
-  have htrans' : IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.1) Z' := by
+  have htrans' : IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.val) Z' := by
     rw [isTransverseToSubmanifold_def]
     intro v
     rw [isTransverseToSubmanifoldAt_comp_subtypeVal_iff v, isTransverseToSubmanifoldAt_def]
     intro hvZ'
-    rw [hZ'_tan (F v.1) hvZ', Submodule.eq_top_iff']
+    rw [hZ'_tan (F v.val) hvZ', Submodule.eq_top_iff']
     intro w
-    have hsurj_v : Surjective (mfderiv (I_X.prod I_A) 𝓘(ℝ, G') (g' ∘ F) v.1) :=
-      hsub_g'F.surjective_mfderiv_of_mem hr0 v.2.1
-    obtain ⟨ξ, hξ⟩ := hsurj_v (mfderiv J 𝓘(ℝ, G') g' (F v.1) w)
-    rw [hg'F_mfderiv v.1 v.2.2, ContinuousLinearMap.comp_apply] at hξ
-    refine Submodule.mem_sup.2 ⟨mfderiv (I_X.prod I_A) J F v.1 ξ, ⟨ξ, rfl⟩,
-      w - mfderiv (I_X.prod I_A) J F v.1 ξ, ?_, add_sub_cancel _ _⟩
+    have hsurj_v : Surjective (mfderiv (I_X.prod I_A) 𝓘(ℝ, G') (g' ∘ F) v.val) :=
+      hsub_g'F.surjective_mfderiv_of_mem hr0 v.property.1
+    obtain ⟨ξ, hξ⟩ := hsurj_v (mfderiv J 𝓘(ℝ, G') g' (F v.val) w)
+    rw [hg'F_mfderiv v.val v.property.2, ContinuousLinearMap.comp_apply] at hξ
+    refine Submodule.mem_sup.2 ⟨mfderiv (I_X.prod I_A) J F v.val ξ, ⟨ξ, rfl⟩,
+      w - mfderiv (I_X.prod I_A) J F v.val ξ, ?_, add_sub_cancel _ _⟩
     simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, hξ, sub_self]
   have hdefect : ∀ v : U',
-      transversalityDefectAt I_X J (parametricSliceMap F v.1.1.2) Z ⟨v.1.1.1, v.1.2⟩ ≤
-        transversalityDefectAt I_X J (parametricSliceMap F v.1.1.2) Z' ⟨v.1.1.1, v.1.2⟩ + ρ := by
+      transversalityDefectAt I_X J
+          (parametricSliceMap F v.val.val.2) Z ⟨v.val.val.1, v.val.property⟩ ≤
+        transversalityDefectAt I_X J
+            (parametricSliceMap F v.val.val.2) Z' ⟨v.val.val.1, v.val.property⟩ + ρ := by
     intro v
-    by_cases hvZ : F v.1 ∈ Z
-    · have hvZ' : F v.1 ∈ Z' := hZV₁_sub ⟨hvZ, v.2.2⟩
+    by_cases hvZ : F v.val ∈ Z
+    · have hvZ' : F v.val ∈ Z' := hZV₁_sub ⟨hvZ, v.property.2⟩
       rw [transversalityDefectAt_of_mem (by simpa only [parametricSliceMap_apply] using hvZ),
         transversalityDefectAt_of_mem (by simpa only [parametricSliceMap_apply] using hvZ')]
       let R : Submodule ℝ E_Y := LinearMap.range
-        (mfderiv I_X J (parametricSliceMap F v.1.1.2) ⟨v.1.1.1, v.1.2⟩).toLinearMap
-      let T : Submodule ℝ E_Y := submanifoldTangentSubspace J Z (F v.1)
-      let T' : Submodule ℝ E_Y := submanifoldTangentSubspace J Z' (F v.1)
+        (mfderiv I_X J (parametricSliceMap F v.val.val.2) ⟨v.val.val.1, v.val.property⟩).toLinearMap
+      let T : Submodule ℝ E_Y := submanifoldTangentSubspace J Z (F v.val)
+      let T' : Submodule ℝ E_Y := submanifoldTangentSubspace J Z' (F v.val)
       have htan_le : T ≤ T' := by
-        change submanifoldTangentSubspace J Z (F v.1) ≤ submanifoldTangentSubspace J Z' (F v.1)
-        rw [← submanifoldTangentSubspace_inter_isOpen hV₁_open v.2.2]
-        exact submanifoldTangentSubspace_mono hZV₁_sub (F v.1)
+        change submanifoldTangentSubspace J Z (F v.val) ≤ submanifoldTangentSubspace J Z' (F v.val)
+        rw [← submanifoldTangentSubspace_inter_isOpen hV₁_open v.property.2]
+        exact submanifoldTangentSubspace_mono hZV₁_sub (F v.val)
       have hdim_T : Module.finrank ℝ T = d :=
         hZ.finrank_submanifoldTangentSubspace hr hvZ
       have hdim_T' : Module.finrank ℝ T' = d + ρ :=
@@ -572,61 +577,61 @@ theorem isRegularPoint_snd_on_preimage_iff
     {U : TopologicalSpace.Opens (X × A)} {U' : TopologicalSpace.Opens U}
     {F : U → Y} (hF : ContMDiff (I_X.prod I_A) J r F)
     {d' : ℕ} {Z' : Set Y} (hZ' : IsEmbeddedSubmanifold J r d' Z')
-    (htrans : IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.1) Z')
-    [ChartedSpace H_B ((fun v : U' ↦ F v.1) ⁻¹' Z')]
+    (htrans : IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.val) Z')
+    [ChartedSpace H_B ((fun v : U' ↦ F v.val) ⁻¹' Z')]
     (hEmb : IsSmoothEmbedding I_B (I_X.prod I_A) r
-      (Subtype.val : ((fun v : U' ↦ F v.1) ⁻¹' Z') → U'))
+      (Subtype.val : ((fun v : U' ↦ F v.val) ⁻¹' Z') → U'))
     (hdim_B : Module.finrank ℝ E_B =
       Module.finrank ℝ (E_X × E_A) + d' - Module.finrank ℝ E_Y)
-    (b : ((fun v : U' ↦ F v.1) ⁻¹' Z')) :
-    TauCeti.IsRegularPoint I_B I_A (fun q : ((fun v : U' ↦ F v.1) ⁻¹' Z') ↦ q.1.1.1.2) b ↔
-      IsTransverseToSubmanifoldAt I_X J (parametricSliceMap F b.1.1.1.2) Z'
-        ⟨b.1.1.1.1, b.1.1.2⟩ := by
+    (b : ((fun v : U' ↦ F v.val) ⁻¹' Z')) :
+    TauCeti.IsRegularPoint I_B I_A (fun q : ((fun v : U' ↦ F v.val) ⁻¹' Z') ↦ q.val.val.val.2) b ↔
+      IsTransverseToSubmanifoldAt I_X J (parametricSliceMap F b.val.val.val.2) Z'
+        ⟨b.val.val.val.1, b.val.val.property⟩ := by
   have hr0 : r ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hr
-  let F' : U' → Y := fun v ↦ F v.1
+  let F' : U' → Y := fun v ↦ F v.val
   let B : Set U' := F' ⁻¹' Z'
-  have hF' : ContMDiff (I_X.prod I_A) J r F' := hF.comp contMDiff_subtype_val
-  have htrans_b : IsTransverseToSubmanifoldAt (I_X.prod I_A) J F' Z' b.1 :=
-    (isTransverseToSubmanifold_def (I_X.prod I_A) J F' Z').1 htrans b.1
+  have hF' : ContMDiff (I_X.prod I_A) J r F' := hF.comp contMDiff_subtypeVal
+  have htrans_b : IsTransverseToSubmanifoldAt (I_X.prod I_A) J F' Z' b.val :=
+    (isTransverseToSubmanifold_def (I_X.prod I_A) J F' Z').1 htrans b.val
   have hB_sub : IsEmbeddedSubmanifold (I_X.prod I_A) r
       (Module.finrank ℝ (E_X × E_A) + d' - Module.finrank ℝ E_Y) B :=
-    hZ'.preimage_of_isTransverseToSubmanifold_of_nonempty hr hF' htrans ⟨b.1, b.2⟩
-  have htan_B : submanifoldTangentSubspace (I_X.prod I_A) B b.1 =
-      (submanifoldTangentSubspace J Z' (F b.1.1)).comap
-        (mfderiv (I_X.prod I_A) J F' b.1).toLinearMap :=
-    submanifoldTangentSubspace_preimage_of_isTransverseToSubmanifold hr hF' hZ' b.2 htrans_b
+    hZ'.preimage_of_isTransverseToSubmanifold_of_nonempty hr hF' htrans ⟨b.val, b.property⟩
+  have htan_B : submanifoldTangentSubspace (I_X.prod I_A) B b.val =
+      (submanifoldTangentSubspace J Z' (F b.val.val)).comap
+        (mfderiv (I_X.prod I_A) J F' b.val).toLinearMap :=
+    submanifoldTangentSubspace_preimage_of_isTransverseToSubmanifold hr hF' hZ' b.property htrans_b
   have hrange_emb :
       LinearMap.range (mfderiv I_B (I_X.prod I_A) (Subtype.val : B → U') b).toLinearMap =
-        submanifoldTangentSubspace (I_X.prod I_A) B b.1 :=
+        submanifoldTangentSubspace (I_X.prod I_A) B b.val :=
     range_mfderiv_subtypeVal_eq_submanifoldTangentSubspace hr hB_sub hEmb hdim_B b
   have hproj_deriv : ∀ w : TangentSpace I_B b,
-      mfderiv I_B I_A (fun q : B ↦ q.1.1.1.2) b w =
+      mfderiv I_B I_A (fun q : B ↦ q.val.val.val.2) b w =
         (mfderiv I_B (I_X.prod I_A) (Subtype.val : B → U') b w).2 := by
     intro w
     have hval1 : MDifferentiableAt I_B (I_X.prod I_A) (Subtype.val : B → U') b :=
       (hEmb.contMDiff b).mdifferentiableAt hr0
-    have hval2 : MDifferentiableAt I_B (I_X.prod I_A) (fun q : B ↦ q.1.1) b :=
+    have hval2 : MDifferentiableAt I_B (I_X.prod I_A) (fun q : B ↦ q.val.val) b :=
       (TauCeti.Manifold.mdifferentiableAt_subtype_val_comp_iff (I := I_X.prod I_A) (J := I_B)).2
         hval1
-    have hval3 : MDifferentiableAt I_B (I_X.prod I_A) (fun q : B ↦ q.1.1.1) b :=
+    have hval3 : MDifferentiableAt I_B (I_X.prod I_A) (fun q : B ↦ q.val.val.val) b :=
       (TauCeti.Manifold.mdifferentiableAt_subtype_val_comp_iff (I := I_X.prod I_A) (J := I_B)).2
         hval2
-    have hcomp : (fun q : B ↦ q.1.1.1.2) = Prod.snd ∘ (fun q : B ↦ q.1.1.1) := rfl
+    have hcomp : (fun q : B ↦ q.val.val.val.2) = Prod.snd ∘ (fun q : B ↦ q.val.val.val) := rfl
     rw [hcomp, mfderiv_comp_apply b mdifferentiableAt_snd hval3 w, TauCeti.mfderiv_snd_apply]
-    have hstep1 : mfderiv I_B (I_X.prod I_A) (fun q : B ↦ q.1.1.1) b w =
-        mfderiv I_B (I_X.prod I_A) (fun q : B ↦ q.1.1) b w :=
+    have hstep1 : mfderiv I_B (I_X.prod I_A) (fun q : B ↦ q.val.val.val) b w =
+        mfderiv I_B (I_X.prod I_A) (fun q : B ↦ q.val.val) b w :=
       TauCeti.Manifold.mfderiv_subtype_val_comp_apply (I := I_X.prod I_A) (J := I_B) w
-    have hstep2 : mfderiv I_B (I_X.prod I_A) (fun q : B ↦ q.1.1) b w =
+    have hstep2 : mfderiv I_B (I_X.prod I_A) (fun q : B ↦ q.val.val) b w =
         mfderiv I_B (I_X.prod I_A) (Subtype.val : B → U') b w :=
       TauCeti.Manifold.mfderiv_subtype_val_comp_apply (I := I_X.prod I_A) (J := I_B) w
     rw [hstep1, hstep2]
   have hdF_eq : ∀ p : E_X × E_A,
-      mfderiv (I_X.prod I_A) J F' b.1 p = mfderiv (I_X.prod I_A) J F b.1.1 p :=
+      mfderiv (I_X.prod I_A) J F' b.val p = mfderiv (I_X.prod I_A) J F b.val.val p :=
     fun p ↦ TauCeti.Manifold.mfderiv_comp_subtype_val_apply (I := J) (J := I_X.prod I_A) (f := F) p
-  let dF_lin : (E_X × E_A) →ₗ[ℝ] E_Y := (mfderiv (I_X.prod I_A) J F b.1.1).toLinearMap
-  let T_Z : Submodule ℝ E_Y := submanifoldTangentSubspace J Z' (F b.1.1)
+  let dF_lin : (E_X × E_A) →ₗ[ℝ] E_Y := (mfderiv (I_X.prod I_A) J F b.val.val).toLinearMap
+  let T_Z : Submodule ℝ E_Y := submanifoldTangentSubspace J Z' (F b.val.val)
   have hreg_iff :
-      TauCeti.IsRegularPoint I_B I_A (fun q : B ↦ q.1.1.1.2) b ↔
+      TauCeti.IsRegularPoint I_B I_A (fun q : B ↦ q.val.val.val.2) b ↔
         ∀ η : E_A, ∃ ξ : E_X, dF_lin (ξ, η) ∈ T_Z := by
     rw [TauCeti.isRegularPoint_iff]
     constructor
@@ -634,48 +639,50 @@ theorem isRegularPoint_snd_on_preimage_iff
       obtain ⟨w, hw⟩ := hsurj η
       rw [hproj_deriv w] at hw
       set p : E_X × E_A := mfderiv I_B (I_X.prod I_A) (Subtype.val : B → U') b w
-      have hp_mem : p ∈ submanifoldTangentSubspace (I_X.prod I_A) B b.1 := by
+      have hp_mem : p ∈ submanifoldTangentSubspace (I_X.prod I_A) B b.val := by
         rw [← hrange_emb]; exact ⟨w, rfl⟩
       rw [htan_B] at hp_mem
       refine ⟨p.1, ?_⟩
       have hp_eta : (p.1, η) = p := Prod.ext rfl hw.symm
       rw [hp_eta]
-      change mfderiv (I_X.prod I_A) J F b.1.1 p ∈ submanifoldTangentSubspace J Z' (F b.1.1)
+      change mfderiv (I_X.prod I_A) J F b.val.val p ∈ submanifoldTangentSubspace J Z' (F b.val.val)
       rw [← hdF_eq p]
       exact hp_mem
     · intro hproj η
       obtain ⟨ξ, hξ⟩ := hproj η
-      have hp_mem : ((ξ, η) : TangentSpace (I_X.prod I_A) b.1) ∈
+      have hp_mem : ((ξ, η) : TangentSpace (I_X.prod I_A) b.val) ∈
           LinearMap.range (mfderiv I_B (I_X.prod I_A) (Subtype.val : B → U') b).toLinearMap := by
         rw [hrange_emb, htan_B]
-        change mfderiv (I_X.prod I_A) J F' b.1 (ξ, η) ∈ submanifoldTangentSubspace J Z' (F b.1.1)
+        change mfderiv (I_X.prod I_A) J F' b.val (ξ, η) ∈ submanifoldTangentSubspace J Z'
+            (F b.val.val)
         rw [hdF_eq]
         exact hξ
       obtain ⟨w, hw⟩ := hp_mem
       refine ⟨w, ?_⟩
       rw [hproj_deriv w]
       exact congrArg Prod.snd hw
-  have hF_mdiff : MDifferentiableAt (I_X.prod I_A) J F b.1.1 := (hF b.1.1).mdifferentiableAt hr0
+  have hF_mdiff : MDifferentiableAt (I_X.prod I_A) J F b.val.val :=
+      (hF b.val.val).mdifferentiableAt hr0
   have htrans_u : LinearMap.range dF_lin ⊔ T_Z = ⊤ :=
-    (isTransverseToSubmanifoldAt_def (I_X.prod I_A) J F Z' b.1.1).1
-      ((isTransverseToSubmanifoldAt_comp_subtypeVal_iff b.1).1 htrans_b) b.2
+    (isTransverseToSubmanifoldAt_def (I_X.prod I_A) J F Z' b.val.val).1
+      ((isTransverseToSubmanifoldAt_comp_subtypeVal_iff b.val).1 htrans_b) b.property
   have hrange_slice :
       LinearMap.range (dF_lin.comp (LinearMap.inl ℝ E_X E_A)) =
-        (LinearMap.range (mfderiv I_X J (parametricSliceMap F b.1.1.1.2)
-          ⟨b.1.1.1.1, b.1.1.2⟩).toLinearMap : Submodule ℝ E_Y) := by
+        (LinearMap.range (mfderiv I_X J (parametricSliceMap F b.val.val.val.2)
+          ⟨b.val.val.val.1, b.val.val.property⟩).toLinearMap : Submodule ℝ E_Y) := by
     ext y
     constructor
     · rintro ⟨ξ, rfl⟩
       refine ⟨ξ, ?_⟩
       exact mfderiv_parametricSliceMap_apply (I_X := I_X) (I_A := I_A) (J := J)
-        (x := ⟨b.1.1.1.1, b.1.1.2⟩) hF_mdiff ξ
+        (x := ⟨b.val.val.val.1, b.val.val.property⟩) hF_mdiff ξ
     · rintro ⟨ξ, rfl⟩
       refine ⟨ξ, ?_⟩
       exact (mfderiv_parametricSliceMap_apply (I_X := I_X) (I_A := I_A) (J := J)
-        (x := ⟨b.1.1.1.1, b.1.1.2⟩) hF_mdiff ξ).symm
+        (x := ⟨b.val.val.val.1, b.val.val.property⟩) hF_mdiff ξ).symm
   rw [hreg_iff, exists_fst_mem_iff_sup_eq_top dF_lin T_Z htrans_u, hrange_slice,
     isTransverseToSubmanifoldAt_def]
-  exact ⟨fun h _ ↦ h, fun h ↦ h b.2⟩
+  exact ⟨fun h _ ↦ h, fun h ↦ h b.property⟩
 
 /-- **Critical point equivalence for the parameter projection on a transverse preimage.**
 Under the hypotheses of `Manifold.isRegularPoint_snd_on_preimage_iff`, a point `b` of the
@@ -688,16 +695,16 @@ theorem not_isRegularPoint_snd_on_preimage_iff
     {U : TopologicalSpace.Opens (X × A)} {U' : TopologicalSpace.Opens U}
     {F : U → Y} (hF : ContMDiff (I_X.prod I_A) J r F)
     {d' : ℕ} {Z' : Set Y} (hZ' : IsEmbeddedSubmanifold J r d' Z')
-    (htrans : IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.1) Z')
-    [ChartedSpace H_B ((fun v : U' ↦ F v.1) ⁻¹' Z')]
+    (htrans : IsTransverseToSubmanifold (I_X.prod I_A) J (fun v : U' ↦ F v.val) Z')
+    [ChartedSpace H_B ((fun v : U' ↦ F v.val) ⁻¹' Z')]
     (hEmb : IsSmoothEmbedding I_B (I_X.prod I_A) r
-      (Subtype.val : ((fun v : U' ↦ F v.1) ⁻¹' Z') → U'))
+      (Subtype.val : ((fun v : U' ↦ F v.val) ⁻¹' Z') → U'))
     (hdim_B : Module.finrank ℝ E_B =
       Module.finrank ℝ (E_X × E_A) + d' - Module.finrank ℝ E_Y)
-    (b : ((fun v : U' ↦ F v.1) ⁻¹' Z')) :
-    ¬ TauCeti.IsRegularPoint I_B I_A (fun q : ((fun v : U' ↦ F v.1) ⁻¹' Z') ↦ q.1.1.1.2) b ↔
-      ¬ IsTransverseToSubmanifoldAt I_X J (parametricSliceMap F b.1.1.1.2) Z'
-        ⟨b.1.1.1.1, b.1.1.2⟩ :=
+    (b : ((fun v : U' ↦ F v.val) ⁻¹' Z')) :
+    ¬ TauCeti.IsRegularPoint I_B I_A (fun q : ((fun v : U' ↦ F v.val) ⁻¹' Z') ↦ q.val.val.val.2) b ↔
+      ¬ IsTransverseToSubmanifoldAt I_X J (parametricSliceMap F b.val.val.val.2) Z'
+        ⟨b.val.val.val.1, b.val.val.property⟩ :=
   not_congr (isRegularPoint_snd_on_preimage_iff hr hF hZ' htrans hEmb hdim_B b)
 
 end ProjectionCriticality
@@ -711,13 +718,13 @@ section Witnesses
 slice map at `a = 0` is not. -/
 theorem transversalityDefectAt_add_sq_witness :
     transversalityDefectAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ)
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) ({0} : Set ℝ)
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) ({0} : Set ℝ)
         ⟨(0, 0), trivial⟩ = 0 ∧
       transversalityDefectAt 𝓘(ℝ) 𝓘(ℝ)
         (parametricSliceMap
-          (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (0 : ℝ))
+          (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (0 : ℝ))
         ({0} : Set ℝ) ⟨0, trivial⟩ = 1 := by
-  let F : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) → ℝ := fun u ↦ u.1.1 ^ 2 + u.1.2
+  let F : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) → ℝ := fun u ↦ u.val.1 ^ 2 + u.val.2
   constructor
   · rw [transversalityDefectAt_eq_zero_iff]
     rw [isTransverseToSubmanifoldAt_comp_subtypeVal_iff (f := fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2)
@@ -741,7 +748,7 @@ theorem transversalityDefectAt_add_sq_witness :
     exact (DFunLike.congr_fun hcomp y).symm
   · have hslice_eq :
         parametricSliceMap F (0 : ℝ) =
-          fun x : parametricSliceOpens ⊤ (0 : ℝ) ↦ x.1 ^ 2 := by
+          fun x : parametricSliceOpens ⊤ (0 : ℝ) ↦ x.val ^ 2 := by
       funext x
       simp [F]
     change transversalityDefectAt 𝓘(ℝ) 𝓘(ℝ) (parametricSliceMap F (0 : ℝ)) {0} ⟨0, trivial⟩ = 1

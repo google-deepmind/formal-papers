@@ -54,6 +54,12 @@ All declarations live in `namespace PaperLib.ProbabilityTheory`:
   `not_exists_uniform_consistent_systematic`: systematic unbiasedness, unit count discrepancy,
   marginal count variance dominance, variance-inflation witness, and uniform $L^2$-consistency
   failure.
+
+## References
+
+* Xun Su, Jianming Huang, Yang Yusen, Zhongxi Fang, Hiroyuki Kasai, *Navigating the
+  Exploration-Exploitation Tradeoff in Inference-Time Scaling of Diffusion Models*,
+  arXiv:2508.12361 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

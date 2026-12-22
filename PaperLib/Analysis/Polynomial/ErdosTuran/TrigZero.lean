@@ -40,6 +40,11 @@ proving:
 - `Real.trigZeroCount`, `Real.trigZeroCount_def`, `Real.trigZeroCount_eq_zero_of_lt`,
   `Real.IsExtremalCosTrigPoly.finite_zeroSet`, `Real.IsExtremalCosTrigPoly.ncard_le_trigZeroCount`.
 - `Real.trigZeroCount_sub_le`, `Real.trigZeroCount_sub_le_soundararajan`.
+
+## References
+
+* Tamás Erdélyi, *On the oscillations of the modulus of Rudin-Shapiro polynomials around the
+  middle of their ranges*, arXiv:2210.04385 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,7 +241,7 @@ theorem two_le_trigMaxNorm {m : ℕ} {T : ℝ → ℂ} (hT : IsExtremalCosTrigPo
         omega
       have hw_pow : w ^ (2 * m) = 1 := by
         dsimp [w]
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         have harg : ((2 * m : ℕ) : ℂ) * ((((j + m : ℤ) : ℂ) * Real.pi / m) * Complex.I) =
             ((j + m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
           push_cast
@@ -249,10 +254,10 @@ theorem two_le_trigMaxNorm {m : ℕ} {T : ℝ → ℂ} (hT : IsExtremalCosTrigPo
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         have h1 : (-1 : ℂ) = Complex.exp (Real.pi * Complex.I) := Complex.exp_pi_mul_I.symm
         have hpow_neg : (-1 : ℂ) ^ r = Complex.exp ((r : ℂ) * Real.pi * Complex.I) := by
-          rw [h1, ← Complex.exp_nat_mul, mul_assoc]
+          rw [h1, ← Complex.exp_natCast_mul, mul_assoc]
         have hwr : w ^ r =
             Complex.exp ((r : ℂ) * (((j + m : ℤ) : ℂ) * Real.pi / m) * Complex.I) := by
-          dsimp [w]; rw [← Complex.exp_nat_mul]; congr 1; ring
+          dsimp [w]; rw [← Complex.exp_natCast_mul]; congr 1; ring
         rw [mul_left_comm ((-1 : ℂ) ^ r) (a j), hpow_neg, hwr, ← Complex.exp_add]
         congr 2
         dsimp [θ]
@@ -405,9 +410,9 @@ private lemma extremalTrigPoly_props {m : ℕ} (hm : 1 ≤ m) {σ : ℝ} (hσ : 
       refine Finset.sum_eq_zero fun k hk ↦ ?_
       rw [Finset.mem_Icc] at hk
       rw [Polynomial.coeff_C_mul_X_pow, ite_eq_right (by omega)]
-    dsimp [P, extremalTrigPoly]
-    rw [Polynomial.coeff_C, ite_eq_right (by omega), hsum, zero_add, zero_add,
-      Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl]
+    dsimp only [P, extremalTrigPoly]
+    rw [Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_C, ite_eq_right (by omega),
+      hsum, zero_add, zero_add, Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl]
   have hdeg : P.natDegree = 2 * m := by
     have hcoeff_hi : ∀ n, 2 * m < n → P.coeff n = 0 := fun n hn ↦ by
       have hsum : (∑ k ∈ Finset.Icc 1 (2 * m - 1),
@@ -416,9 +421,9 @@ private lemma extremalTrigPoly_props {m : ℕ} (hm : 1 ≤ m) {σ : ℝ} (hσ : 
         refine Finset.sum_eq_zero fun k hk ↦ ?_
         rw [Finset.mem_Icc] at hk
         rw [Polynomial.coeff_C_mul_X_pow, ite_eq_right (by omega)]
-      dsimp [P, extremalTrigPoly]
-      rw [Polynomial.coeff_C, ite_eq_right (by omega), hsum, zero_add, zero_add,
-        Polynomial.coeff_C_mul_X_pow, ite_eq_right (by omega)]
+      dsimp only [P, extremalTrigPoly]
+      rw [Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_C, ite_eq_right (by omega),
+        hsum, zero_add, zero_add, Polynomial.coeff_C_mul_X_pow, ite_eq_right (by omega)]
     refine le_antisymm (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr hcoeff_hi)
       (Polynomial.le_natDegree_of_ne_zero (hcoeff_2m.symm ▸ hσ_ne))
   have hlc : P.leadingCoeff = (σ : ℂ) := by
@@ -437,7 +442,7 @@ private lemma eq_exp_mul_eval_extremalTrigPoly {m : ℕ} (hm : 1 ≤ m) {σ : �
       Complex.exp (-(m : ℂ) * θ * Complex.I) * (1 + z ^ (2 * m)) := by
     rw [Complex.ofReal_cos, Complex.cos]
     have hz2m : z ^ (2 * m) = Complex.exp (2 * (m : ℂ) * θ * Complex.I) := by
-      dsimp [z]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      dsimp [z]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hz2m, mul_add, mul_one, ← Complex.exp_add]
     push_cast
     have harg : -(m : ℂ) * θ * Complex.I + 2 * (m : ℂ) * θ * Complex.I =
@@ -461,7 +466,7 @@ private lemma eq_exp_mul_eval_extremalTrigPoly {m : ℕ} (hm : 1 ≤ m) {σ : �
         exact_mod_cast (by omega : ((j + (m : ℤ)).toNat : ℤ) = j + m)
       have hpow : z ^ (j + (m : ℤ)).toNat =
           Complex.exp (((j + (m : ℤ) : ℤ) : ℂ) * θ * Complex.I) := by
-        dsimp [z]; rw [← Complex.exp_nat_mul, hcastC]; ring_nf
+        dsimp [z]; rw [← Complex.exp_natCast_mul, hcastC]; ring_nf
       rw [hjm, hpow, mul_left_comm, ← Complex.exp_add]
       congr 2; push_cast; ring
   have hev : (extremalTrigPoly m σ a).eval z = (σ : ℂ) +

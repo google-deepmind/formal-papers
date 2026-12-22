@@ -31,6 +31,11 @@ deviation between `log ‖g (r e^{iθ})‖` and `r ^ q * expSupportFun (W.image 
   deviation for the single exponential `exp z`.
 * `Complex.isLittleO_intervalIntegral_abs_log_norm_cexp_add_cexp_neg`: concrete multi-frequency
   witness of the Steinmetz $L^1$ circle asymptotic for `exp z + exp (-z)`.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -435,7 +440,7 @@ private lemma good_set_integrand_bound {q : ℕ} {W : Finset ℂ} (hW : W.Nonemp
   have hr_pos : 0 < r := zero_lt_one.trans_le hr1
   have hz_pow : z ^ q = (r ^ q : ℝ) * Complex.exp (((q : ℝ) * θ : ℝ) * Complex.I) := by
     dsimp only [z, circleMap]
-    rw [zero_add, mul_pow, ← Complex.exp_nat_mul, ← Complex.ofReal_pow]
+    rw [zero_add, mul_pow, ← exp_natCast_mul, ← Complex.ofReal_pow]
     congr 2
     push_cast
     ring
@@ -558,10 +563,11 @@ private lemma posLog_inv_bound_on_sphere {g : ℂ → ℂ} (hg_diff : Differenti
   have hd_cast : ∀ u : ℂ, (d u : ℤ) = D u := fun u ↦ Int.toNat_of_nonneg (hD_nn u)
   obtain ⟨g₀, hg₀_an, hg₀_ne, hfg_cod⟩ :=
     hg_mero.meromorphicOn.extract_zeros_poles hord_ne_top hD_fin
-  have hfinprod_eq : (∏ᶠ u, (· - u) ^ D u) = fun z ↦ ∏ u ∈ S, (z - u) ^ (d u) := by
+  have hfinprod_eq : factorizedRational (D : ℂ → ℤ) = fun z ↦ ∏ u ∈ S, (z - u) ^ (d u) := by
+    rw [Function.FactorizedRational.finprod_eq_fun hD_fin]
     ext z
-    rw [finprod_eq_prod_of_mulSupport_subset _ (s := S), Finset.prod_apply]
-    · exact Finset.prod_congr rfl fun u _ ↦ by simp only [← hd_cast u, zpow_natCast]; rfl
+    rw [finprod_eq_prod_of_mulSupport_subset _ (s := S)]
+    · exact Finset.prod_congr rfl fun u _ ↦ by simp only [← hd_cast u, zpow_natCast]
     · intro u hu
       have hDu : D u ≠ 0 := fun h0 ↦ hu (by simp [h0])
       exact Finset.mem_coe.mpr (hD_fin.mem_toFinset.mpr hDu)
@@ -666,11 +672,11 @@ private lemma posLog_inv_bound_on_sphere {g : ℂ → ℂ} (hg_diff : Differenti
     · exact mul_nonneg (Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _) Real.posLog_nonneg
     · exact Finset.sum_nonneg fun _ _ ↦ mul_nonneg (Nat.cast_nonneg _)
         (mul_nonneg (by positivity) (Real.rpow_nonneg (norm_nonneg _) _))
-  · have hPg_an : AnalyticAt ℂ ((∏ᶠ u, (· - u) ^ D u) • g₀) z :=
+  · have hPg_an : AnalyticAt ℂ (factorizedRational (D : ℂ → ℤ) • g₀) z :=
       (Function.FactorizedRational.analyticAt (hD_nn z)).smul (hg₀_an z hz_CB)
     have hz_acc : AccPt z (𝓟 CB) := accPt_iff_frequently_nhdsNE.mpr <| compl_notMem <|
       mem_nhdsWithin.mpr ⟨ball 0 R', isOpen_ball, hz_ball, fun _ hx ↦ ball_subset_closedBall hx.1⟩
-    have hnhds : g =ᶠ[𝓝 z] ((∏ᶠ u, (· - u) ^ D u) • g₀) :=
+    have hnhds : g =ᶠ[𝓝 z] (factorizedRational (D : ℂ → ℤ) • g₀) :=
       ((hg_an z trivial).continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
         hPg_an.continuousAt).mp <|
         (hg_mero.meromorphicOn z hz_CB).eventuallyEq_nhdsNE_of_eventuallyEq_codiscreteWithin

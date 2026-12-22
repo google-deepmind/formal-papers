@@ -55,6 +55,12 @@ Krull dimension foundations on finite-dimensional algebra varieties `AlgStruct K
   `AlgebraVariety.topologicalKrullDim_zariskiClosure_orbit_heisenbergLieStruct`,
   `AlgebraVariety.finrank_derivationLieAlgebra_nullFiliformNovikovStruct`,
   `AlgebraVariety.topologicalKrullDim_zariskiClosure_orbit_nullFiliformNovikovStruct`
+
+## References
+
+* Jobir Adashev, Ivan Kaygorodov, Abror Khudoyberdiyev, Aloberdi Sattarov, *The algebraic and
+  geometric classification of nilpotent left-symmetric algebras*, arXiv:2106.00336 (2021)
+  (source licensed under CC0 1.0).
 -/
 
 open scoped Matrix TensorProduct
@@ -74,19 +80,19 @@ topological Krull dimension equals the supremum over `irreducibleComponentsIn V`
 theorem topologicalKrullDim_eq_iSup_irreducibleComponentsIn {K : Type*} [Field K] {n : ℕ}
     (V : Set (AlgStruct K n)) :
     let _ := zariskiTopology K n
-    topologicalKrullDim V = ⨆ W : irreducibleComponentsIn V, topologicalKrullDim W.1 := by
+    topologicalKrullDim V = ⨆ W : irreducibleComponentsIn V, topologicalKrullDim W.val := by
   dsimp only; let _ := zariskiTopology K n
   rw [TauCeti.topologicalKrullDim_eq_iSup_irreducibleComponents]
   refine le_antisymm (iSup_le fun C ↦ ?_) (iSup_le fun W ↦ ?_)
-  · let img : Set (AlgStruct K n) := (Subtype.val : ↥V → AlgStruct K n) '' C.1
+  · let img : Set (AlgStruct K n) := (Subtype.val : ↥V → AlgStruct K n) '' C.val
     have himg : img ∈ irreducibleComponentsIn V := by
-      rw [irreducibleComponentsIn_def]; exact ⟨C.1, C.2, rfl⟩
+      rw [irreducibleComponentsIn_def]; exact ⟨C.val, C.property, rfl⟩
     have h := (Topology.IsEmbedding.subtypeVal (p := (· ∈ V))).topologicalKrullDim_preimage img
     rw [Set.preimage_image_eq _ Subtype.val_injective, Subtype.range_val,
-      Set.inter_eq_left.mpr (Subtype.coe_image_subset V C.1)] at h
+      Set.inter_eq_left.mpr (Subtype.coe_image_subset V C.val)] at h
     rw [h]; exact le_iSup_of_le ⟨img, himg⟩ le_rfl
-  · have hmem : W.1 ∈ (fun S : Set ↥V ↦ (Subtype.val : ↥V → AlgStruct K n) '' S) ''
-        irreducibleComponents ↥V := by simpa only [irreducibleComponentsIn_def] using W.2
+  · have hmem : W.val ∈ (fun S : Set ↥V ↦ (Subtype.val : ↥V → AlgStruct K n) '' S) ''
+        irreducibleComponents ↥V := by simpa only [irreducibleComponentsIn_def] using W.property
     rcases hmem with ⟨S, hS, hEq⟩; dsimp only at hEq
     have h := (Topology.IsEmbedding.subtypeVal (p := (· ∈ V))).topologicalKrullDim_preimage
       ((Subtype.val : ↥V → AlgStruct K n) '' S)
@@ -102,21 +108,21 @@ variable {K : Type*} [Field K] {n : ℕ}
 noncomputable def toPrimeSpectrumQuot (V : Set (AlgStruct K n)) (c : ↥V) :
     PrimeSpectrum (MvPolynomial (Fin n × Fin n × Fin n) K ⧸ MvPolynomial.vanishingIdeal K V) :=
   let ev : (MvPolynomial (Fin n × Fin n × Fin n) K ⧸ MvPolynomial.vanishingIdeal K V) →+* K :=
-    Ideal.Quotient.lift (MvPolynomial.vanishingIdeal K V) (MvPolynomial.aeval c.1).toRingHom
-      fun _ hp ↦ MvPolynomial.mem_vanishingIdeal_iff.mp hp c.1 c.2
+    Ideal.Quotient.lift (MvPolynomial.vanishingIdeal K V) (MvPolynomial.aeval c.val).toRingHom
+      fun _ hp ↦ MvPolynomial.mem_vanishingIdeal_iff.mp hp c.val c.property
   ⟨RingHom.ker ev, RingHom.ker_isPrime ev⟩
 
 theorem toPrimeSpectrumQuot_def (V : Set (AlgStruct K n)) (c : ↥V) :
     toPrimeSpectrumQuot V c =
       ⟨RingHom.ker (Ideal.Quotient.lift (MvPolynomial.vanishingIdeal K V)
-        (MvPolynomial.aeval c.1).toRingHom
-        fun _ hp ↦ MvPolynomial.mem_vanishingIdeal_iff.mp hp c.1 c.2),
+        (MvPolynomial.aeval c.val).toRingHom
+        fun _ hp ↦ MvPolynomial.mem_vanishingIdeal_iff.mp hp c.val c.property),
        RingHom.ker_isPrime _⟩ := rfl
 
 @[simp, grind =] theorem mem_asIdeal_toPrimeSpectrumQuot_iff {V : Set (AlgStruct K n)} {c : ↥V}
     {p : MvPolynomial (Fin n × Fin n × Fin n) K} :
     Ideal.Quotient.mk (MvPolynomial.vanishingIdeal K V) p ∈
-        (toPrimeSpectrumQuot V c).asIdeal ↔ MvPolynomial.aeval c.1 p = 0 := Iff.rfl
+        (toPrimeSpectrumQuot V c).asIdeal ↔ MvPolynomial.aeval c.val p = 0 := Iff.rfl
 
 /-- `toPrimeSpectrumQuot V` is continuous with respect to the subspace Zariski topology on `V`. -/
 theorem continuous_toPrimeSpectrumQuot (V : Set (AlgStruct K n)) :
@@ -153,29 +159,30 @@ noncomputable def closedsOrderIsoPrimeSpectrum {V : Set (AlgStruct K n)} (hV : I
         (PrimeSpectrum
           (MvPolynomial (Fin n × Fin n × Fin n) K ⧸ MvPolynomial.vanishingIdeal K V)) :=
     ⟨PrimeSpectrum.zeroLocus
-      ((MvPolynomial.vanishingIdeal K ((Subtype.val : ↥V → AlgStruct K n) '' D.1)).map π : Set _),
+      ((MvPolynomial.vanishingIdeal K ((Subtype.val : ↥V →
+          AlgStruct K n) '' D.carrier)).map π : Set _),
       PrimeSpectrum.isClosed_zeroLocus _⟩
   let bwd (C : TopologicalSpace.Closeds
         (PrimeSpectrum
           (MvPolynomial (Fin n × Fin n × Fin n) K ⧸ MvPolynomial.vanishingIdeal K V))) :
       TopologicalSpace.Closeds ↥V :=
-    ⟨toPrimeSpectrumQuot V ⁻¹' C.1, C.2.preimage (continuous_toPrimeSpectrumQuot V)⟩
+    ⟨toPrimeSpectrumQuot V ⁻¹' C.carrier, C.isClosed'.preimage (continuous_toPrimeSpectrumQuot V)⟩
   have hD_closed (D : TopologicalSpace.Closeds ↥V) :
-      IsZariskiClosed ((Subtype.val : ↥V → AlgStruct K n) '' D.1) := by
-    rcases isClosed_induced_iff.mp D.2 with ⟨C₀, hC₀, hEq⟩
+      IsZariskiClosed ((Subtype.val : ↥V → AlgStruct K n) '' D.carrier) := by
+    rcases isClosed_induced_iff.mp D.isClosed' with ⟨C₀, hC₀, hEq⟩
     rw [← hEq, Subtype.image_preimage_coe, ← isClosed_zariskiTopology_iff]
     exact (isClosed_zariskiTopology_iff.mpr hV).inter hC₀
   have hleft (D : TopologicalSpace.Closeds ↥V) : bwd (fwd D) = D := by
     apply SetLike.ext; intro c
-    let W := (Subtype.val : ↥V → AlgStruct K n) '' D.1
+    let W := (Subtype.val : ↥V → AlgStruct K n) '' D.carrier
     have hW : MvPolynomial.zeroLocus K (MvPolynomial.vanishingIdeal K W) = W := by
       have hc := (hD_closed D).closure_eq; rwa [MvPolynomial.zariskiClosure_apply] at hc
     change toPrimeSpectrumQuot V c ∈
-      PrimeSpectrum.zeroLocus ((MvPolynomial.vanishingIdeal K W).map π : Set _) ↔ c ∈ D.1
+      PrimeSpectrum.zeroLocus ((MvPolynomial.vanishingIdeal K W).map π : Set _) ↔ c ∈ D.carrier
     rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe, Ideal.map_le_iff_le_comap]
     have hiff : MvPolynomial.vanishingIdeal K W ≤
         (toPrimeSpectrumQuot V c).asIdeal.comap π ↔
-          c.1 ∈ MvPolynomial.zeroLocus K (MvPolynomial.vanishingIdeal K W) :=
+          c.val ∈ MvPolynomial.zeroLocus K (MvPolynomial.vanishingIdeal K W) :=
       ⟨fun h q hq ↦ mem_asIdeal_toPrimeSpectrumQuot_iff.mp (h hq),
        fun h q hq ↦ mem_asIdeal_toPrimeSpectrumQuot_iff.mpr (h q hq)⟩
     rw [hiff, hW]
@@ -184,15 +191,16 @@ noncomputable def closedsOrderIsoPrimeSpectrum {V : Set (AlgStruct K n)} (hV : I
       (PrimeSpectrum
         (MvPolynomial (Fin n × Fin n × Fin n) K ⧸ MvPolynomial.vanishingIdeal K V))) :
       fwd (bwd C) = C := by
-    let J := PrimeSpectrum.vanishingIdeal C.1
-    have hCJ : PrimeSpectrum.zeroLocus (J : Set _) = C.1 := by
-      rw [PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure, C.2.closure_eq]
-    have hJrad : J.IsRadical := PrimeSpectrum.isRadical_vanishingIdeal C.1
+    let J := PrimeSpectrum.vanishingIdeal C.carrier
+    have hCJ : PrimeSpectrum.zeroLocus (J : Set _) = C.carrier := by
+      rw [PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure, C.isClosed'.closure_eq]
+    have hJrad : J.IsRadical := PrimeSpectrum.isRadical_vanishingIdeal C.carrier
     let I := J.comap π
     have hIrad : I.radical = I := (hJrad.comap π).radical
     have hVI : MvPolynomial.vanishingIdeal K V ≤ I := by
       rw [← Ideal.mk_ker (I := MvPolynomial.vanishingIdeal K V)]; exact Ideal.ker_le_comap π
-    have himg : (Subtype.val : ↥V → AlgStruct K n) '' (bwd C).1 = MvPolynomial.zeroLocus K I := by
+    have himg : (Subtype.val : ↥V →
+        AlgStruct K n) '' (bwd C).carrier = MvPolynomial.zeroLocus K I := by
       apply Set.Subset.antisymm
       · rintro _ ⟨y, hy, rfl⟩ q hq
         have hyC : toPrimeSpectrumQuot V y ∈ PrimeSpectrum.zeroLocus (J : Set _) := by
@@ -203,13 +211,14 @@ noncomputable def closedsOrderIsoPrimeSpectrum {V : Set (AlgStruct K n)} (hV : I
           rw [← hV.closure_eq, MvPolynomial.zariskiClosure_apply, MvPolynomial.mem_zeroLocus_iff]
           exact fun q hq ↦ hx q (hVI hq)
         refine ⟨⟨x, hxV⟩, ?_, rfl⟩
-        change toPrimeSpectrumQuot V ⟨x, hxV⟩ ∈ C.1
+        change toPrimeSpectrumQuot V ⟨x, hxV⟩ ∈ C.carrier
         rw [← hCJ, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
         intro y hy; obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective y; exact hx q hy
     apply SetLike.ext; intro q
     change q ∈ PrimeSpectrum.zeroLocus
-      ((MvPolynomial.vanishingIdeal K ((Subtype.val : ↥V → AlgStruct K n) '' (bwd C).1)).map π :
-        Set _) ↔ q ∈ C.1
+      ((MvPolynomial.vanishingIdeal K ((Subtype.val : ↥V →
+          AlgStruct K n) '' (bwd C).carrier)).map π :
+        Set _) ↔ q ∈ C.carrier
     rw [himg, MvPolynomial.vanishingIdeal_zeroLocus_eq_radical, hIrad,
       Ideal.map_comap_of_surjective π Ideal.Quotient.mk_surjective, hCJ]
   exact
@@ -231,11 +240,12 @@ noncomputable def closedsOrderIsoPrimeSpectrum {V : Set (AlgStruct K n)} (hV : I
 /-- Characterization of irreducible closed sets in `TopologicalSpace.Closeds`. -/
 theorem isIrreducible_closeds_iff {X : Type*} [TopologicalSpace X]
     (C : TopologicalSpace.Closeds X) :
-    IsIrreducible C.1 ↔
+    IsIrreducible C.carrier ↔
       C ≠ ⊥ ∧ ∀ C₁ C₂ : TopologicalSpace.Closeds X, C ≤ C₁ ⊔ C₂ → C ≤ C₁ ∨ C ≤ C₂ := by
   refine ⟨fun ⟨hne, hpre⟩ ↦ ⟨by rintro rfl; exact Set.not_nonempty_empty hne,
-      fun C₁ C₂ hle ↦ isPreirreducible_iff_isClosed_union_isClosed.mp hpre C₁ C₂ C₁.2 C₂.2 hle⟩,
-    fun ⟨hne, hjoin⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mpr fun h0 ↦ hne (SetLike.ext' h0),
+      fun C₁ C₂ hle ↦ isPreirreducible_iff_isClosed_union_isClosed.mp hpre C₁ C₂ C₁.isClosed'
+          C₂.isClosed' hle⟩,
+    fun ⟨hne, hjoin⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mp fun h0 ↦ hne (SetLike.ext' h0),
       isPreirreducible_iff_isClosed_union_isClosed.mpr fun Z₁ Z₂ hZ₁ hZ₂ hle ↦
         hjoin ⟨Z₁, hZ₁⟩ ⟨Z₂, hZ₂⟩ hle⟩⟩
 
@@ -252,7 +262,7 @@ noncomputable def irreducibleClosedsOrderIsoPrimeSpectrum {V : Set (AlgStruct K 
   let _ : TopologicalSpace (AlgStruct K n) := zariskiTopology K n
   let eCl := closedsOrderIsoPrimeSpectrum hV
   have hirr (D : TopologicalSpace.Closeds ↥V) :
-      IsIrreducible D.1 ↔ IsIrreducible (eCl D).1 := by
+      IsIrreducible D.carrier ↔ IsIrreducible (eCl D).carrier := by
     rw [isIrreducible_closeds_iff, isIrreducible_closeds_iff]
     refine and_congr (not_congr ⟨fun h ↦ by rw [h, map_bot],
         fun h ↦ eCl.injective (h.trans (map_bot eCl).symm)⟩)
@@ -266,14 +276,18 @@ noncomputable def irreducibleClosedsOrderIsoPrimeSpectrum {V : Set (AlgStruct K 
       TopologicalSpace.IrreducibleCloseds
         (PrimeSpectrum
           (MvPolynomial (Fin n × Fin n × Fin n) K ⧸ MvPolynomial.vanishingIdeal K V)) :=
-    { toFun := fun Z ↦ ⟨(eCl ⟨Z.1, Z.3⟩).1, (hirr ⟨Z.1, Z.3⟩).mp Z.2, (eCl ⟨Z.1, Z.3⟩).2⟩
-      invFun := fun W ↦ ⟨(eCl.symm ⟨W.1, W.3⟩).1,
-        (hirr (eCl.symm ⟨W.1, W.3⟩)).mpr (by simpa using W.2), (eCl.symm ⟨W.1, W.3⟩).2⟩
+    { toFun := fun Z ↦ ⟨(eCl ⟨Z.carrier, Z.isClosed'⟩).carrier,
+        (hirr ⟨Z.carrier, Z.isClosed'⟩).mp Z.isIrreducible',
+            (eCl ⟨Z.carrier, Z.isClosed'⟩).isClosed'⟩
+      invFun := fun W ↦ ⟨(eCl.symm ⟨W.carrier, W.isClosed'⟩).carrier,
+        (hirr (eCl.symm ⟨W.carrier, W.isClosed'⟩)).mpr (by simpa using W.isIrreducible'),
+            (eCl.symm ⟨W.carrier, W.isClosed'⟩).isClosed'⟩
       left_inv := fun Z ↦ TopologicalSpace.IrreducibleCloseds.ext <|
-        congrArg TopologicalSpace.Closeds.carrier (eCl.symm_apply_apply ⟨Z.1, Z.3⟩)
+        congrArg TopologicalSpace.Closeds.carrier (eCl.symm_apply_apply ⟨Z.carrier, Z.isClosed'⟩)
       right_inv := fun W ↦ TopologicalSpace.IrreducibleCloseds.ext <|
-        congrArg TopologicalSpace.Closeds.carrier (eCl.apply_symm_apply ⟨W.1, W.3⟩)
-      map_rel_iff' := @fun Z₁ Z₂ ↦ eCl.map_rel_iff (a := ⟨Z₁.1, Z₁.3⟩) (b := ⟨Z₂.1, Z₂.3⟩) }
+        congrArg TopologicalSpace.Closeds.carrier (eCl.apply_symm_apply ⟨W.carrier, W.isClosed'⟩)
+      map_rel_iff' := @fun Z₁ Z₂ ↦ eCl.map_rel_iff (a := ⟨Z₁.carrier, Z₁.isClosed'⟩) (b :=
+          ⟨Z₂.carrier, Z₂.isClosed'⟩) }
   exact eIrr.dual.trans (PrimeSpectrum.pointsEquivIrreducibleCloseds _).symm
 
 /-- **Topological vs. coordinate-ring Krull dimension.** Over an algebraically closed field `K`,
@@ -451,7 +465,7 @@ private lemma ringKrullDim_quotient_orbit_vanishingIdeal
       · intro q _ hne; simp [hne]
       · intro hp; exact False.elim (hp (Finset.mem_univ p))
   have h1 : Away.mk 𝒜 ht 1 t (by rw [one_smul]; exact ht) = 1 := by
-    apply val_injective; simp [Away.val_mk]
+    apply val_injective; simp
   have hι (Φ : N) : bwd (deh (SymmetricAlgebra.ι K N Φ)) =
       Away.mk 𝒜 ht 1 (SymmetricAlgebra.ι K N Φ)
         (by rw [one_smul]; exact TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule K N Φ) := by
@@ -677,12 +691,12 @@ private noncomputable def kerDiffEquivDerivation (c : AlgStruct K n) :
         (hD (LinearMap.toBilinAlg c.toBilinMap x) (LinearMap.toBilinAlg c.toBilinMap y))
       simpa [eAll, hsymm, LinearMap.BilinAlg.mul_val] using hxy
   exact
-    { toFun := fun d ↦ ⟨eAll d.1, (hmem d.1).mp d.2⟩
-      invFun := fun D ↦ ⟨eAll.symm D.1, (hmem (eAll.symm D.1)).mpr (by simp)⟩
-      left_inv := fun d ↦ Subtype.ext (eAll.symm_apply_apply d.1)
-      right_inv := fun D ↦ Subtype.ext (eAll.apply_symm_apply D.1)
-      map_add' := fun d₁ d₂ ↦ Subtype.ext (map_add eAll d₁.1 d₂.1)
-      map_smul' := fun r d ↦ Subtype.ext (map_smul eAll r d.1) }
+    { toFun := fun d ↦ ⟨eAll d.val, (hmem d.val).mp d.property⟩
+      invFun := fun D ↦ ⟨eAll.symm D.val, (hmem (eAll.symm D.val)).mpr (by simp)⟩
+      left_inv := fun d ↦ Subtype.ext (eAll.symm_apply_apply d.val)
+      right_inv := fun D ↦ Subtype.ext (eAll.apply_symm_apply D.val)
+      map_add' := fun d₁ d₂ ↦ Subtype.ext (map_add eAll d₁.val d₂.val)
+      map_smul' := fun r d ↦ Subtype.ext (map_smul eAll r d.val) }
 
 /-- **Exact Krull dimension of single orbit closures in characteristic zero.** Over an
 algebraically closed field `K` of characteristic zero, the topological Krull dimension of
@@ -878,7 +892,7 @@ theorem topologicalKrullDim_zariskiClosure_rationalFamily_le
       have hp' : p ∈ RingHom.ker φ.toRingHom := hker ▸ hp
       exact hp'
   have hψinj : Function.Injective ψ := by
-    rw [RingHom.injective_iff_ker_eq_bot]; ext x
+    rw [← AlgHom.coe_toRingHom, RingHom.injective_iff_ker_eq_bot]; ext x
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
     change φ p = 0 ↔ Ideal.Quotient.mk (MvPolynomial.vanishingIdeal K Z₀) p = 0
     rw [Ideal.Quotient.eq_zero_iff_mem, ← hker, RingHom.mem_ker]; rfl
@@ -985,9 +999,10 @@ theorem finrank_derivationLieAlgebra_heisenbergLieStruct (K : Type*) [Field K] :
   let e : (Fin 6 → K) ≃ₗ[K]
       LinearMap.ker (derivationSystemMatrix (heisenbergLieStruct K)).mulVecLin :=
     { toFun := fun u ↦ ⟨mkVec u, hmem u⟩
-      invFun := fun v ↦ ![v.1 (0, 0), v.1 (0, 1), v.1 (1, 0), v.1 (1, 1), v.1 (2, 0), v.1 (2, 1)]
+      invFun := fun v ↦ ![v.val (0, 0), v.val (0, 1), v.val (1, 0), v.val (1, 1), v.val
+          (2, 0), v.val (2, 1)]
       left_inv := fun u ↦ by ext m; fin_cases m <;> rfl
-      right_inv := fun v ↦ Subtype.ext (hker v.1 v.2)
+      right_inv := fun v ↦ Subtype.ext (hker v.val v.property)
       map_add' := fun u₁ u₂ ↦ Subtype.ext <| funext fun ⟨p, q⟩ ↦ by
         fin_cases p <;> fin_cases q <;> simp [mkVec, add_add_add_comm]
       map_smul' := fun r u ↦ Subtype.ext <| funext fun ⟨p, q⟩ ↦ by
@@ -1062,9 +1077,9 @@ theorem finrank_derivationLieAlgebra_nullFiliformNovikovStruct (K : Type*) [Fiel
   let e : (Fin 3 → K) ≃ₗ[K]
       LinearMap.ker (derivationSystemMatrix (nullFiliformNovikovStruct K)).mulVecLin :=
     { toFun := fun u ↦ ⟨mkVec u, hmem u⟩
-      invFun := fun v ↦ ![v.1 (0, 0), v.1 (1, 0), v.1 (2, 0)]
+      invFun := fun v ↦ ![v.val (0, 0), v.val (1, 0), v.val (2, 0)]
       left_inv := fun u ↦ by ext m; fin_cases m <;> rfl
-      right_inv := fun v ↦ Subtype.ext (hker v.1 v.2)
+      right_inv := fun v ↦ Subtype.ext (hker v.val v.property)
       map_add' := fun u₁ u₂ ↦ Subtype.ext <| funext fun ⟨p, q⟩ ↦ by
         fin_cases p <;> fin_cases q <;> simp [mkVec, mul_add]
       map_smul' := fun r u ↦ Subtype.ext <| funext fun ⟨p, q⟩ ↦ by

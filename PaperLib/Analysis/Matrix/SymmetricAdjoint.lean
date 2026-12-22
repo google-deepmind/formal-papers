@@ -42,7 +42,7 @@ polar-similarity invariance of logarithmic Gram spectra, and row-major matrix ve
   `Matrix.eigenProjector_mem_ker_adCommutator`, `Matrix.linearIndependent_eigenProjector`,
   `Matrix.card_le_finrank_ker_adCommutator`, `Matrix.finrank_ker_adCommutator_eq_card_of_injective`
 - `Matrix.posDef_mul_transpose_of_isUnit_det`, `Matrix.posDef_transpose_mul_of_isUnit_det`,
-  `Matrix.mul_transpose_eq_conj_transpose_mul`, `Matrix.isSymm_cfc_log_of_posDef`,
+  `Matrix.mul_transpose_eq_conj_transpose_mul`,
   `Matrix.eigenvalues₀_cfc_log_mul_transpose_eq`, `Matrix.eigenvalues₀_smul_of_nonneg`,
   `Matrix.sum_eigenvalues₀_eq_trace`
 - `Matrix.rowVecEquiv`, `Matrix.rowVecFinTwoEquiv`,
@@ -172,18 +172,6 @@ private lemma spectral_eq_orthogonal_conj {ι : Type*} [Fintype ι] [DecidableEq
     conjTranspose_eq_transpose_of_trivial, RCLike.ofReal_real_eq_id, Function.id_comp] using
     (isHermitian_iff_isSymm.mpr hL).spectral_theorem
 
-/-- Unitary similarity preserves the decreasing sorted eigenvalue tuple `eigenvalues₀`. -/
-theorem eigenvalues₀_eq_of_unitary_conj {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
-    {A B Q : Matrix ι ι 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
-    (hQ : Q ∈ unitaryGroup ι 𝕜) (hconj : A = Q * B * Qᴴ) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  have hQQ : Qᴴ * Q = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp hQ
-  have hchar : A.charpoly = B.charpoly := by
-    rw [hconj, charpoly_mul_comm, ← Matrix.mul_assoc, hQQ, Matrix.one_mul]
-  apply List.ofFn_injective
-  rw [← hA.sort_roots_charpoly_eq_eigenvalues₀, ← hB.sort_roots_charpoly_eq_eigenvalues₀, hchar]
-
 section LaxFrobenius
 
 open scoped Matrix.Norms.Frobenius InnerProductSpace
@@ -267,8 +255,12 @@ theorem eigenvalues₀_eq_of_lax {ι : Type*} [Fintype ι] [DecidableEq ι] {L �
     (isHermitian_iff_isSymm.mpr (isSymm_of_lax hL hω hω_cont hL0 t)).eigenvalues₀ =
       (isHermitian_iff_isSymm.mpr hL0).eigenvalues₀ := by
   obtain ⟨Q, hQ, hconj⟩ := exists_mem_unitaryGroup_eq_conj_of_lax hL hω hω_cont t
-  exact eigenvalues₀_eq_of_unitary_conj _ _ hQ (by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hconj)
+  have hstar : L t = Q * L 0 * star Q := by
+    simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using hconj
+  have hLt := isHermitian_iff_isSymm.mpr (isSymm_of_lax hL hω hω_cont hL0 t)
+  have hQ0 : (Q * L 0 * star Q).IsHermitian := hstar ▸ hLt
+  exact (hLt.eigenvalues₀_congr hstar hQ0).trans
+    ((isHermitian_iff_isSymm.mpr hL0).eigenvalues₀_mul_mul_star hQ hQ0)
 
 end LaxPropagator
 
@@ -382,7 +374,7 @@ theorem adSpectralMap_eq_orthogonal_conj (f : ℝ → ℝ) {L Q : Matrix ι ι �
           ((hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ * X *
             (hH.eigenvectorUnitary : Matrix ι ι ℝ)) i j) *
         (hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ := by
-    rw [aeval_adCommutator_eq_orthogonal_conj hH.eigenvectorUnitary.2
+    rw [aeval_adCommutator_eq_orthogonal_conj hH.eigenvectorUnitary.property
       (spectral_eq_orthogonal_conj hSymm) p X]
     congr 2; ext i j
     simp only [Matrix.of_apply, hp _ (Finset.mem_union_right _
@@ -450,16 +442,16 @@ theorem adSpectralMap_one {L : Matrix ι ι ℝ} (hL : L.IsSymm) (X : Matrix ι 
   set hH := isHermitian_iff_isSymm.mpr hL
   set U : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
   have hof : Matrix.of (fun i j ↦ (1 : ℝ) * (Uᵀ * X * U) i j) = Uᵀ * X * U := by ext i j; simp
-  rw [hof, conj_self_mul_transpose_cancel hH.eigenvectorUnitary.2]
+  rw [hof, conj_self_mul_transpose_cancel hH.eigenvectorUnitary.property]
 
 /-- The identity symbol recovers `adCommutator`: `adSpectralMap id L X = adCommutator L X`. -/
 theorem adSpectralMap_id {L : Matrix ι ι ℝ} (hL : L.IsSymm) (X : Matrix ι ι ℝ) :
     adSpectralMap id L X = adCommutator L X := by
   set hH := isHermitian_iff_isSymm.mpr hL
   have hLU := spectral_eq_orthogonal_conj hL
-  have h1 := adCommutator_pow_eq_orthogonal_conj hH.eigenvectorUnitary.2 hLU 1 X
+  have h1 := adCommutator_pow_eq_orthogonal_conj hH.eigenvectorUnitary.property hLU 1 X
   simp only [pow_one] at h1
-  rw [adSpectralMap_eq_orthogonal_conj id hH.eigenvectorUnitary.2 hLU X, h1]; rfl
+  rw [adSpectralMap_eq_orthogonal_conj id hH.eigenvectorUnitary.property hLU X, h1]; rfl
 
 /-- Composition of adjoint spectral operators corresponds to pointwise multiplication of symbols. -/
 theorem adSpectralMap_comp (f g : ℝ → ℝ) (L X : Matrix ι ι ℝ) :
@@ -467,7 +459,7 @@ theorem adSpectralMap_comp (f g : ℝ → ℝ) (L X : Matrix ι ι ℝ) :
   by_cases hL : L.IsSymm
   · simp only [adSpectralMap_eq_of_isSymm _ hL]
     congr 2; ext i j
-    rw [conj_transpose_mul_self_cancel (isHermitian_iff_isSymm.mpr hL).eigenvectorUnitary.2]
+    rw [conj_transpose_mul_self_cancel (isHermitian_iff_isSymm.mpr hL).eigenvectorUnitary.property]
     simp only [Matrix.of_apply, mul_assoc]
   · simp [adSpectralMap_of_not_isSymm _ hL]
 
@@ -477,9 +469,9 @@ theorem trace_adSpectralMap (f : ℝ → ℝ) {L : Matrix ι ι ℝ} (hL : L.IsS
   rw [adSpectralMap_eq_of_isSymm f hL]
   set hH := isHermitian_iff_isSymm.mpr hL
   set U : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
-  rw [trace_mul_cycle, unitary_transpose_mul_self hH.eigenvectorUnitary.2, Matrix.one_mul]
+  rw [trace_mul_cycle, unitary_transpose_mul_self hH.eigenvectorUnitary.property, Matrix.one_mul]
   have htrX : (Uᵀ * X * U).trace = X.trace := by
-    rw [trace_mul_cycle, unitary_mul_transpose_self hH.eigenvectorUnitary.2, Matrix.one_mul]
+    rw [trace_mul_cycle, unitary_mul_transpose_self hH.eigenvectorUnitary.property, Matrix.one_mul]
   rw [← htrX, trace, trace, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by simp only [diag_apply, Matrix.of_apply, sub_self]
 
@@ -522,7 +514,7 @@ theorem adSpectralMap_conj_orthogonal (f : ℝ → ℝ) {L Q : Matrix ι ι ℝ}
   set hH := isHermitian_iff_isSymm.mpr hL
   set U : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
   have hLU : L = U * diagonal hH.eigenvalues * Uᵀ := spectral_eq_orthogonal_conj hL
-  have hQU : Q * U ∈ unitaryGroup ι ℝ := Submonoid.mul_mem _ hQ hH.eigenvectorUnitary.2
+  have hQU : Q * U ∈ unitaryGroup ι ℝ := Submonoid.mul_mem _ hQ hH.eigenvectorUnitary.property
   have hQLQT : Q * L * Qᵀ = (Q * U) * diagonal hH.eigenvalues * (Q * U)ᵀ := by
     conv_lhs => rw [hLU]
     rw [transpose_mul]; simp only [Matrix.mul_assoc]
@@ -533,7 +525,7 @@ theorem adSpectralMap_conj_orthogonal (f : ℝ → ℝ) {L Q : Matrix ι ι ℝ}
       _ = Uᵀ * X * U := by
           rw [unitary_transpose_mul_self hQ, Matrix.mul_one, Matrix.mul_one, Matrix.mul_assoc]
   rw [adSpectralMap_eq_orthogonal_conj f hQU hQLQT (Q * X * Qᵀ), hconjX,
-    adSpectralMap_eq_orthogonal_conj f hH.eigenvectorUnitary.2 hLU X, transpose_mul]
+    adSpectralMap_eq_orthogonal_conj f hH.eigenvectorUnitary.property hLU X, transpose_mul]
   simp only [Matrix.mul_assoc, U]
 
 end AdSpectralMap
@@ -551,7 +543,7 @@ private lemma exp_smul_eq_orthogonal_conj {L : Matrix ι ι ℝ} (hL : L.IsSymm)
         ((isHermitian_iff_isSymm.mpr hL).eigenvectorUnitary : Matrix ι ι ℝ)ᵀ := by
   set hH := isHermitian_iff_isSymm.mpr hL
   set U : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
-  have hU := hH.eigenvectorUnitary.2
+  have hU := hH.eigenvectorUnitary.property
   have hU_unit : IsUnit U :=
     ⟨⟨U, Uᵀ, unitary_mul_transpose_self hU, unitary_transpose_mul_self hU⟩, rfl⟩
   have hU_inv : U⁻¹ = Uᵀ := inv_eq_right_inv (unitary_mul_transpose_self hU)
@@ -615,12 +607,12 @@ theorem exp_neg_mul_expFDeriv_eq_adSpectralMap {L : Matrix ι ι ℝ} (hL : L.Is
     ext i j; simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
   have he_exp : e (NormedSpace.exp (-(c • L))) = diagonal (fun i ↦ Real.exp (-c * d i)) := by
     rw [he_apply, ← neg_smul, exp_smul_eq_orthogonal_conj hL (-c),
-      conj_transpose_mul_self_cancel hH.eigenvectorUnitary.2]
+      conj_transpose_mul_self_cancel hH.eigenvectorUnitary.property]
   have hconj : e (NormedSpace.exp (-(c • L)) * TauCeti.expFDeriv ℝ (c • L) (c • Y)) =
       e (adSpectralMap (fun u ↦ c * dslope Real.exp 0 (-c * u)) L Y) := by
     rw [map_mul, he_exp, hf_expFDeriv,
       adSpectralMap_eq_of_isSymm (fun u ↦ c * dslope Real.exp 0 (-c * u)) hL Y,
-      he_apply, conj_transpose_mul_self_cancel hH.eigenvectorUnitary.2]
+      he_apply, conj_transpose_mul_self_cancel hH.eigenvectorUnitary.property]
     ext i j; simp only [diagonal_mul, Matrix.of_apply, U, d]
     set a := c * hH.eigenvalues i; set b := c * hH.eigenvalues j
     have hneg : -c * hH.eigenvalues i = -a := by simp [a]
@@ -679,7 +671,7 @@ theorem adCommutator_eigenvector_single {L : Matrix ι ι ℝ} (hL : L.IsSymm) (
       (hH.eigenvalues i - hH.eigenvalues j) • (U * Matrix.single i j 1 * Uᵀ) := by
   intro hH U
   rw [← adSpectralMap_id hL, adSpectralMap_eq_of_isSymm id hL,
-    conj_transpose_mul_self_cancel hH.eigenvectorUnitary.2]
+    conj_transpose_mul_self_cancel hH.eigenvectorUnitary.property]
   have hsingle : Matrix.of (fun r s ↦
       id (hH.eigenvalues r - hH.eigenvalues s) * (Matrix.single i j (1 : ℝ)) r s) =
       (hH.eigenvalues i - hH.eigenvalues j) • Matrix.single i j 1 := by
@@ -705,7 +697,7 @@ theorem linearIndependent_eigenProjector {L : Matrix ι ι ℝ} (hL : L.IsSymm) 
   have hterm : ∀ j : ι, (Uᵀ * (c j • eigenProjector hL j) * U) i i = if j = i then c i else 0 := by
     intro j
     rw [Matrix.mul_smul, Matrix.smul_mul, eigenProjector_def,
-      conj_transpose_mul_self_cancel hH.eigenvectorUnitary.2, Matrix.smul_apply, smul_eq_mul,
+      conj_transpose_mul_self_cancel hH.eigenvectorUnitary.property, Matrix.smul_apply, smul_eq_mul,
       Matrix.single_apply]
     by_cases hji : j = i <;> simp [hji]
   simp_rw [hterm] at hentry
@@ -734,27 +726,28 @@ theorem finrank_ker_adCommutator_eq_card_of_injective {ι : Type*} [Fintype ι] 
   set hH := isHermitian_iff_isSymm.mpr hL
   set U : Matrix ι ι ℝ := ↑hH.eigenvectorUnitary
   let diagProj : LinearMap.ker (adCommutator L) →ₗ[ℝ] (ι → ℝ) :=
-    { toFun := fun X i ↦ (Uᵀ * X.1 * U) i i
+    { toFun := fun X i ↦ (Uᵀ * X.val * U) i i
       map_add' := fun X Y ↦ by ext i; simp [Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun c X ↦ by
         ext i; rw [SetLike.val_smul, Matrix.mul_smul, Matrix.smul_mul]; rfl }
   have hproj_inj : Function.Injective diagProj := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro X hX
-    have hkerX : adSpectralMap id L X.1 = 0 := by rw [adSpectralMap_id hL]; exact X.2
+    have hkerX : adSpectralMap id L X.val = 0 := by rw [adSpectralMap_id hL]; exact X.property
     rw [adSpectralMap_eq_of_isSymm id hL] at hkerX
     set M : Matrix ι ι ℝ := Matrix.of fun i j ↦
-      id (hH.eigenvalues i - hH.eigenvalues j) * (Uᵀ * X.1 * U) i j
+      id (hH.eigenvalues i - hH.eigenvalues j) * (Uᵀ * X.val * U) i j
     have hmid : M = 0 := by
-      rw [← conj_transpose_mul_self_cancel hH.eigenvectorUnitary.2 M, hkerX, Matrix.mul_zero,
+      rw [← conj_transpose_mul_self_cancel hH.eigenvectorUnitary.property M, hkerX, Matrix.mul_zero,
         Matrix.zero_mul]
-    have hUXU : Uᵀ * X.1 * U = 0 := by
+    have hUXU : Uᵀ * X.val * U = 0 := by
       ext i j; by_cases hij : i = j
       · subst hij; exact congrFun hX i
       · have hij' := congrFun (congrFun hmid i) j
         simp only [M, Matrix.of_apply, id_eq, Matrix.zero_apply] at hij'
         exact (mul_eq_zero.mp hij').resolve_left (sub_ne_zero.mpr (hinj.ne hij))
     apply Subtype.ext
-    rw [ZeroMemClass.coe_zero, ← conj_self_mul_transpose_cancel hH.eigenvectorUnitary.2 X.1, hUXU,
+    rw [ZeroMemClass.coe_zero, ← conj_self_mul_transpose_cancel hH.eigenvectorUnitary.property
+        X.val, hUXU,
       Matrix.mul_zero, Matrix.zero_mul]
   exact (LinearMap.finrank_le_finrank_of_injective hproj_inj).trans_eq (Module.finrank_pi ℝ)
 
@@ -786,42 +779,39 @@ theorem mul_transpose_eq_conj_transpose_mul {F : Matrix ι ι ℝ} (hF : IsUnit 
   obtain ⟨⟨P, Q⟩, ⟨hP, hPQ⟩, _⟩ := GeneralLinearGroup.existsUnique_posDef_mul_unitary A
   have hF_eq : P * (Q : Matrix ι ι ℝ) = F := hPQ
   have hPsymm : Pᵀ = P := hP.isHermitian.isSymm.eq
-  refine ⟨(Q : Matrix ι ι ℝ), Q.2, ?_⟩
+  refine ⟨(Q : Matrix ι ι ℝ), Q.property, ?_⟩
   have hFFt : F * Fᵀ = P * P := by
     rw [← hF_eq, transpose_mul, hPsymm]
     calc P * (Q : Matrix ι ι ℝ) * ((Q : Matrix ι ι ℝ)ᵀ * P)
         = P * ((Q : Matrix ι ι ℝ) * (Q : Matrix ι ι ℝ)ᵀ) * P := by simp only [Matrix.mul_assoc]
-      _ = P * P := by rw [unitary_mul_transpose_self Q.2, Matrix.mul_one]
+      _ = P * P := by rw [unitary_mul_transpose_self Q.property, Matrix.mul_one]
   have hFtF : Fᵀ * F = (Q : Matrix ι ι ℝ)ᵀ * (P * P) * (Q : Matrix ι ι ℝ) := by
     rw [← hF_eq, transpose_mul, hPsymm]; simp only [Matrix.mul_assoc]
-  rw [hFFt, hFtF, conj_self_mul_transpose_cancel Q.2]
-
-/-- The real matrix logarithm `cfc Real.log P` of a positive definite matrix `P` is symmetric. -/
-theorem isSymm_cfc_log_of_posDef {P : Matrix ι ι ℝ} (hP : P.PosDef) : (cfc Real.log P).IsSymm := by
-  rw [hP.isHermitian.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply,
-    ← isHermitian_iff_isSymm]
-  exact isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal _)
+  rw [hFFt, hFtF, conj_self_mul_transpose_cancel Q.property]
 
 /-- The sorted eigenvalues of `cfc Real.log (F * Fᵀ)` and `cfc Real.log (Fᵀ * F)` coincide for
 every invertible real square matrix `F`. -/
 theorem eigenvalues₀_cfc_log_mul_transpose_eq {F : Matrix ι ι ℝ} (hF : IsUnit F.det) :
-    (isHermitian_iff_isSymm.mpr
-        (isSymm_cfc_log_of_posDef (posDef_mul_transpose_of_isUnit_det hF))).eigenvalues₀ =
-      (isHermitian_iff_isSymm.mpr
-        (isSymm_cfc_log_of_posDef (posDef_transpose_mul_of_isUnit_det hF))).eigenvalues₀ := by
+    (IsSelfAdjoint.cfc (R := ℝ) (f := Real.log) (a := F * Fᵀ)).isHermitian.eigenvalues₀ =
+      (IsSelfAdjoint.cfc (R := ℝ) (f := Real.log) (a := Fᵀ * F)).isHermitian.eigenvalues₀ := by
   obtain ⟨Q, hQ, hsim⟩ := mul_transpose_eq_conj_transpose_mul hF
   have hint : (F * Fᵀ) * Q = Q * (Fᵀ * F) := by
     rw [hsim, Matrix.mul_assoc, unitary_transpose_mul_self hQ, Matrix.mul_one]
   have hcfc_int :=
     (posDef_mul_transpose_of_isUnit_det hF).isHermitian.cfc_mul_eq_mul_cfc
       (posDef_transpose_mul_of_isUnit_det hF).isHermitian hint Real.log
-  have hcfc_sim : cfc Real.log (F * Fᵀ) = Q * cfc Real.log (Fᵀ * F) * Qᴴ := by
-    rw [conjTranspose_eq_transpose_of_trivial]
+  have hcfc_sim : cfc Real.log (F * Fᵀ) = Q * cfc Real.log (Fᵀ * F) * star Q := by
+    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
     calc cfc Real.log (F * Fᵀ) = cfc Real.log (F * Fᵀ) * (Q * Qᵀ) := by
           rw [unitary_mul_transpose_self hQ, Matrix.mul_one]
       _ = (cfc Real.log (F * Fᵀ) * Q) * Qᵀ := by rw [Matrix.mul_assoc]
       _ = Q * cfc Real.log (Fᵀ * F) * Qᵀ := by rw [hcfc_int]
-  exact eigenvalues₀_eq_of_unitary_conj _ _ hQ hcfc_sim
+  have hL : (cfc Real.log (F * Fᵀ)).IsHermitian :=
+    (IsSelfAdjoint.cfc (R := ℝ) (f := Real.log) (a := F * Fᵀ)).isHermitian
+  have hR : (cfc Real.log (Fᵀ * F)).IsHermitian :=
+    (IsSelfAdjoint.cfc (R := ℝ) (f := Real.log) (a := Fᵀ * F)).isHermitian
+  have hQ' : (Q * cfc Real.log (Fᵀ * F) * star Q).IsHermitian := hcfc_sim ▸ hL
+  exact (hL.eigenvalues₀_congr hcfc_sim hQ').trans (hR.eigenvalues₀_mul_mul_star hQ hQ')
 
 /-- Nonnegative real scalar multiplication scales every sorted eigenvalue `eigenvalues₀` by `c`. -/
 theorem eigenvalues₀_smul_of_nonneg {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
@@ -865,10 +855,7 @@ theorem eigenvalues₀_smul_of_nonneg {𝕜 : Type*} [RCLike 𝕜] {A : Matrix �
 /-- The sum of the sorted eigenvalues `eigenvalues₀` of a real symmetric matrix equals its trace. -/
 theorem sum_eigenvalues₀_eq_trace {A : Matrix ι ι ℝ} (hA : A.IsHermitian) :
     ∑ i : Fin (Fintype.card ι), hA.eigenvalues₀ i = A.trace := by
-  rw [hA.trace_eq_sum_eigenvalues]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))
-  exact Fintype.sum_equiv e (fun i ↦ hA.eigenvalues₀ i) (fun j ↦ hA.eigenvalues j) fun i ↦
-    (hA.eigenvalues_apply_equivOfCardEq i).symm
+  simpa only [RCLike.re_to_real] using hA.sum_eigenvalues₀_eq_re_trace
 
 end GramLogarithm
 
@@ -937,8 +924,8 @@ theorem rowVecFinTwoEquiv_conj_adCommutator_diagonal {R : Type*} [CommRing R] (d
       Matrix.toLin' (diagonal ![0, d 0 - d 1, d 1 - d 0, 0]) := by
   refine LinearMap.ext fun v ↦ ?_
   ext k; fin_cases k <;>
-    (simp [adCommutator_apply, rowVecFinTwoEquiv_symm_eq, Matrix.toLin'_apply,
-      Matrix.mulVec_diagonal, diagonal_mul, mul_diagonal]; ring)
+    (simp [adCommutator_apply, rowVecFinTwoEquiv_symm_eq, Matrix.mulVec_diagonal, diagonal_mul,
+      mul_diagonal]; ring)
 
 /-- Under `rowVecFinTwoEquiv`, `adSpectralLinearMap f (diagonal d)` is represented on `Fin 4 → ℝ`
 by `diagonal ![f 0, f (d 0 - d 1), f (d 1 - d 0), f 0]`. -/
@@ -949,7 +936,7 @@ theorem rowVecFinTwoEquiv_conj_adSpectralLinearMap_diagonal (f : ℝ → ℝ) (d
   refine LinearMap.ext fun v ↦ ?_
   ext k; fin_cases k <;>
     simp [adSpectralLinearMap_apply, adSpectralMap_diagonal_apply, rowVecFinTwoEquiv_symm_eq,
-      Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+      Matrix.mulVec_diagonal]
 
 end RowVectorizationDiagonal
 

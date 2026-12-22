@@ -44,6 +44,11 @@ canonical `midpoint Dyadic`, `Convex Dyadic`, `convexHull Dyadic`, and `Set.extr
 - `Convex.map_sum_of_mapsTo_midpoint`, `Convex.isCommBinaryModeHom_midpoint_map_sum`,
   `Convex.mem_extremePoints_dyadic_iff_midpoint`,
   `Convex.bijOn_extremePoints_dyadic_of_midpoint_bijOn`
+
+## References
+
+* A. Mućka, A. B. Romanowska, *Geometry of dyadic polygons II: isomorphisms of dyadic
+  triangles*, arXiv:2510.07244 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

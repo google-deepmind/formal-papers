@@ -82,6 +82,8 @@ All results are proved unconditionally under standard Lean axioms.
   ISBN 978-1-4612-7346-2.
 - J. Wolfmann, *The number of solutions of certain diagonal equations over finite fields*,
   J. Number Theory **42** (1992), no. 3, 247–257, doi:10.1016/0022-314x(92)90091-3.
+* Neranga Fernando, Bhitali Kousik, *A further study of polynomial $g_{n,q}$ over finite
+  fields*, arXiv:2606.01037 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -536,7 +538,7 @@ private lemma card_filter_mulChar_eq {F : Type*} [Field F] [Fintype F] [Decidabl
   have hφ_surj : Function.Surjective φ := by
     intro z
     have hzd : (((z : ℂˣ) : ℂ)) ^ d = 1 := by
-      rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity d (z : ℂˣ)).mp z.2, Units.val_one]
+      rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity d (z : ℂˣ)).mp z.property, Units.val_one]
     obtain ⟨m, _, hm⟩ := hprim_g.eq_pow_of_pow_eq_one hzd
     exact ⟨g ^ m, by ext; simpa [φ] using hm⟩
   have hker_card : Nat.card φ.ker = q' := by

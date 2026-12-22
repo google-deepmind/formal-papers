@@ -1,17 +1,11 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.Fourier
-public import CslibFrontier.Foundations.BooleanAnalysis.LowDegree
-public import CslibFrontier.Foundations.Data.BitString.Threshold
-public import CslibFrontier.Foundations.Data.BitString.Weight
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.ZMod.Defs
-import CslibFrontier.Foundations.BooleanAnalysis.LowDegree.Choose
-import CslibFrontier.Foundations.Data.Finset.Expect
-import CslibFrontier.Foundations.Data.Finset.ExpectPi
+public import PaperLib.Combinatorics.BooleanFunction.ParitySpace
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Basic.Complex.BigOperators
@@ -77,8 +71,132 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib.BitString Finset
+open Finset
 open scoped BigOperators
+
+/-! ### Self-contained Hamming weight, binomial monomial, and Fourier helpers -/
+
+section DetachedHelpers
+
+/-- Hamming weight of a Boolean vector `x : ι → Bool`. -/
+@[expose]
+def weight {ι : Type*} [Fintype ι] (x : ι → Bool) : ℕ :=
+  #(univ.filter fun i ↦ x i = true)
+
+private theorem weight_le {ι : Type*} [Fintype ι] (x : ι → Bool) :
+    weight x ≤ Fintype.card ι := by
+  simpa [weight] using card_le_univ (univ.filter fun i ↦ x i = true)
+
+private theorem weight_eq_sum_toNat {ι : Type*} [Fintype ι] (x : ι → Bool) :
+    weight x = ∑ i : ι, (x i).toNat := by
+  simp only [weight, card_filter]
+  refine sum_congr rfl fun i _ ↦ ?_
+  cases x i <;> rfl
+
+private theorem card_filter_weight_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ) :
+    #{x : ι → Bool | weight x = w} = (Fintype.card ι).choose w := by
+  let e : (ι → Bool) ≃ Finset ι :=
+    { toFun := fun x ↦ univ.filter fun i ↦ x i = true
+      invFun := fun S i ↦ decide (i ∈ S)
+      left_inv := fun x ↦ funext fun i ↦ by cases h : x i <;> simp [h]
+      right_inv := fun S ↦ by ext i; simp }
+  have hbij : #{x : ι → Bool | weight x = w} = #{S : Finset ι | #S = w} := by
+    refine card_bij (fun x _ ↦ e x) ?_ ?_ ?_
+    · intro x hx; exact mem_filter.mpr ⟨mem_univ _, by simpa [e, weight] using (mem_filter.mp hx).2⟩
+    · intro x₁ _ x₂ _ h; exact e.injective h
+    · intro S hS
+      refine ⟨e.symm S, mem_filter.mpr ⟨mem_univ _, ?_⟩, e.apply_symm_apply S⟩
+      simpa [weight, e] using (mem_filter.mp hS).2
+  rw [hbij]
+  have hpow : (univ.filter fun S : Finset ι ↦ #S = w) = (univ : Finset ι).powersetCard w := by
+    ext S; simp
+  rw [hpow, card_powersetCard, card_univ]
+
+/-- Symmetry predicate for `BitString n → Bool`: depends only on Hamming weight. -/
+def IsSymmetricBoolFn {n : ℕ} (f : BitString n → Bool) : Prop :=
+  ∀ ⦃x y : BitString n⦄, weight x = weight y → f x = f y
+
+private theorem sum_powersetCard_monomial {R : Type*} [CommRing R] {ι : Type*}
+    (A : Finset ι) (r : ℕ) (x : ι → Bool) :
+    ∑ S ∈ A.powersetCard r, monomial R S x =
+      ((#(A.filter fun i ↦ x i = true)).choose r : R) := by
+  classical
+  have h : ∑ S ∈ A.powersetCard r, monomial R S x =
+      ∑ S ∈ A.powersetCard r, if S ⊆ A.filter (fun i ↦ x i = true) then (1 : R) else 0 := by
+    refine sum_congr rfl fun S hS ↦ ?_
+    have hSA : S ⊆ A := (mem_powersetCard.mp hS).1
+    rw [monomial_apply]
+    have hiff : (∀ i ∈ S, x i = true) ↔ S ⊆ A.filter (fun i ↦ x i = true) :=
+      ⟨fun hx i hi ↦ mem_filter.mpr ⟨hSA hi, hx i hi⟩,
+       fun hsub i hi ↦ (mem_filter.mp (hsub hi)).2⟩
+    by_cases h1 : ∀ i ∈ S, x i = true
+    · rw [ite_eq_left h1, ite_eq_left (hiff.mp h1)]
+    · rw [ite_eq_right h1, ite_eq_right (mt hiff.mpr h1)]
+  rw [h, ← sum_filter, sum_const, nsmul_eq_mul, mul_one]
+  congr 1
+  have hf : (A.powersetCard r).filter (fun S ↦ S ⊆ A.filter (fun i ↦ x i = true)) =
+      (A.filter fun i ↦ x i = true).powersetCard r := by
+    ext S
+    simp only [mem_filter, mem_powersetCard]
+    exact ⟨fun ⟨⟨_, hr⟩, hsub⟩ ↦ ⟨hsub, hr⟩,
+      fun ⟨hsub, hr⟩ ↦ ⟨⟨hsub.trans (filter_subset _ _), hr⟩, hsub⟩⟩
+  rw [hf, card_powersetCard]
+
+private theorem sum_powersetCard_monomial_mem_lowDegree {R : Type*} [CommRing R] {ι : Type*}
+    (A : Finset ι) (r : ℕ) :
+    (fun x : ι → Bool ↦ ∑ S ∈ A.powersetCard r, monomial R S x) ∈ lowDegree R ι r := by
+  have hfun : (fun x : ι → Bool ↦ ∑ S ∈ A.powersetCard r, monomial R S x) =
+      ∑ S ∈ A.powersetCard r, monomial R S := by
+    funext x; simp
+  rw [hfun]
+  exact Submodule.sum_mem _ fun S hS ↦ monomial_mem_lowDegree (mem_powersetCard.mp hS).2.le
+
+private theorem const_mem_lowDegree {R : Type*} [CommRing R] {ι : Type*} (d : ℕ) (c : R) :
+    (fun _ : ι → Bool ↦ c) ∈ lowDegree R ι d := by
+  have h : (fun _ : ι → Bool ↦ c) = c • (1 : (ι → Bool) → R) := by funext x; simp
+  rw [h]
+  exact Submodule.smul_mem _ c (one_mem_lowDegree d)
+
+private theorem expect_bool {R : Type*} [Semifield R] [CharZero R] (f : Bool → R) :
+    (𝔼 b : Bool, f b) = (f false + f true) / 2 := by
+  rw [Fintype.expect_eq_sum_div_card, Fintype.sum_bool, Fintype.card_bool, add_comm]
+  norm_num
+
+private theorem prod_expect_bool {ι R : Type*} [Fintype ι] [DecidableEq ι] [Semifield R]
+    [CharZero R] (f : ι → Bool → R) :
+    (∏ i : ι, 𝔼 b : Bool, f i b) = 𝔼 x : ι → Bool, ∏ i : ι, f i (x i) := by
+  simp_rw [Fintype.expect_eq_sum_div_card]
+  rw [prod_div_distrib, ← Fintype.prod_sum, prod_const, card_univ, Fintype.card_pi, prod_const,
+    card_univ, Nat.cast_pow]
+
+private theorem chi_eq_prod_signVal {ι : Type*} (S : Finset ι) (x : ι → Bool) :
+    chi ℝ S x = ∏ i ∈ S, signVal (x i) := by
+  rw [chi]
+  refine prod_congr rfl fun i _ ↦ ?_
+  cases x i <;> simp [signVal]
+
+private theorem fourierCoeff_sum_mul_chi {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (c : Finset ι → ℝ) (T : Finset ι) :
+    fourierCoeff (fun x ↦ ∑ U : Finset ι, c U * chi ℝ U x) T = c T := by
+  rw [fourierCoeff]
+  have h1 : ∀ x : ι → Bool, (∑ U : Finset ι, c U * chi ℝ U x) * chi ℝ T x =
+      ∑ U : Finset ι, c U * (chi ℝ U x * chi ℝ T x) := fun x ↦ by
+    rw [sum_mul]; exact sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
+  simp_rw [h1, expect_sum_comm, ← mul_expect, expect_chi_mul_chi]
+  simp
+
+private theorem sum_fourierCoeff_sq_signVal_le_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : (ι → Bool) → Bool) (s : Finset (Finset ι)) :
+    ∑ T ∈ s, fourierCoeff (fun x ↦ signVal (f x)) T ^ 2 ≤ 1 := by
+  have hparseval : ∑ T : Finset ι, fourierCoeff (fun x ↦ signVal (f x)) T ^ 2 = 1 := by
+    rw [← expect_sq_eq_sum_fourierCoeff_sq]
+    have hsq : ∀ x : ι → Bool, signVal (f x) ^ 2 = 1 := fun x ↦ by
+      rw [sq, signVal_mul_self]
+    simp [hsq]
+  rw [← hparseval]
+  exact sum_le_sum_of_subset_of_nonneg (subset_univ s) fun _ _ _ ↦ sq_nonneg _
+
+end DetachedHelpers
 
 /-! ### Weight symmetry and binomial basis for low-degree Boolean polynomials -/
 
@@ -102,11 +220,10 @@ theorem isWeightSymmetric_const {α : Type*} (c : α) :
   intro _ _ _
   rfl
 
-/-- On `Cslib.BooleanFunction n`, `IsWeightSymmetric` coincides with
-`Cslib.BooleanFunction.IsSymmetric`. -/
+/-- On `BitString n → Bool`, `IsWeightSymmetric` coincides with `IsSymmetricBoolFn`. -/
 theorem isWeightSymmetric_iff_booleanFunction_isSymmetric {n : ℕ}
-    {f : Cslib.BooleanFunction n} :
-    IsWeightSymmetric f ↔ f.IsSymmetric := by
+    {f : BitString n → Bool} :
+    IsWeightSymmetric f ↔ IsSymmetricBoolFn f := by
   rfl
 
 /-- Weight-symmetric functions are closed under pointwise addition. -/
@@ -168,41 +285,41 @@ theorem eq_zero_of_mem_lowDegree_of_forall_weight_le {R : Type*} [CommRing R] {d
     exact ⟨S, mem_coe.mpr (mem_filter.mpr ⟨mem_univ S, hS⟩), rfl⟩
   rw [Fintype.mem_span_image_iff_exists_fun] at hmem
   obtain ⟨c, hcf⟩ := hmem
-  have hc_zero : ∀ m : ℕ, ∀ S : (B : Set (Finset ι)), #S.1 = m → c S = 0 := by
+  have hc_zero : ∀ m : ℕ, ∀ S : (B : Set (Finset ι)), #S.val = m → c S = 0 := by
     intro m
     induction m using Nat.strong_induction_on with
     | ind m ih =>
       intro S hSm
-      have hSd : #S.1 ≤ d := (mem_filter.mp (mem_coe.mp S.2)).2
-      let xS : ι → Bool := fun i ↦ decide (i ∈ S.1)
-      have hwxS : weight xS = #S.1 := by
+      have hSd : #S.val ≤ d := (mem_filter.mp (mem_coe.mp S.property)).2
+      let xS : ι → Bool := fun i ↦ decide (i ∈ S.val)
+      have hwxS : weight xS = #S.val := by
         simp only [weight, xS, decide_eq_true_eq, filter_mem_eq_inter, univ_inter]
       have hfxS : f xS = 0 := h0 xS (hwxS ▸ hSd)
-      have heval : (∑ T : (B : Set (Finset ι)), c T • monomial R T.1) xS = c S := by
+      have heval : (∑ T : (B : Set (Finset ι)), c T • monomial R T.val) xS = c S := by
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         rw [sum_eq_single S]
         · rw [monomial_apply, ite_eq_left (fun i hi ↦ decide_eq_true hi), mul_one]
         · intro T _ hne
           rw [monomial_apply]
-          by_cases hsub : ∀ i ∈ T.1, xS i = true
-          · have hTS : T.1 ⊆ S.1 := fun i hi ↦ of_decide_eq_true (hsub i hi)
-            have hne_val : T.1 ≠ S.1 := fun h ↦ hne (Subtype.ext h)
-            have hlt : #T.1 < m :=
+          by_cases hsub : ∀ i ∈ T.val, xS i = true
+          · have hTS : T.val ⊆ S.val := fun i hi ↦ of_decide_eq_true (hsub i hi)
+            have hne_val : T.val ≠ S.val := fun h ↦ hne (Subtype.ext h)
+            have hlt : #T.val < m :=
               hSm ▸ card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTS, hne_val⟩)
-            rw [ih #T.1 hlt T rfl, zero_mul]
+            rw [ih #T.val hlt T rfl, zero_mul]
           · rw [ite_eq_right hsub, mul_zero]
         · intro habs
           exact absurd (mem_univ S) habs
       rw [hcf] at heval
       exact heval.symm.trans hfxS
   rw [← hcf]
-  exact sum_eq_zero fun S _ ↦ by rw [hc_zero #S.1 S rfl, zero_smul]
+  exact sum_eq_zero fun S _ ↦ by rw [hc_zero #S.val S rfl, zero_smul]
 
 private def triangularCoeffs {R : Type*} [CommRing R] (g : ℕ → R) : ℕ → R
   | 0 => g 0
   | m + 1 =>
-    have : ∀ r : Fin (m + 1), r.1 < m + 1 := fun r ↦ r.2
-    g (m + 1) - ∑ r : Fin (m + 1), triangularCoeffs g r.1 * ((m + 1).choose r.1 : R)
+    have : ∀ r : Fin (m + 1), r.val < m + 1 := fun r ↦ r.isLt
+    g (m + 1) - ∑ r : Fin (m + 1), triangularCoeffs g r.val * ((m + 1).choose r.val : R)
 termination_by m => m
 
 private lemma sum_triangularCoeffs_choose {R : Type*} [CommRing R] (g : ℕ → R) (m : ℕ) :
@@ -358,7 +475,7 @@ theorem modPhase_eq_exp (φ : ℝ) (x : ι → Bool) :
 theorem modPhase_eq_pow (φ : ℝ) (x : ι → Bool) :
     modPhase φ x = Complex.exp ((φ : ℂ) * Complex.I) ^ weight x := by
   unfold modPhase
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   ring
 
@@ -410,9 +527,9 @@ private lemma expect_pow_weight {R : Type*} [Semifield R] [CharZero R] (z : R) :
     intro x
     rw [weight_eq_sum_toNat, prod_pow_eq_pow_sum]
   simp_rw [hprod]
-  rw [← Fintype.prod_expect (fun _ : ι ↦ fun b : Bool ↦ z ^ b.toNat)]
+  rw [← prod_expect_bool (fun _ : ι ↦ fun b : Bool ↦ z ^ b.toNat)]
   have hcoord : ∀ _i : ι, (𝔼 b : Bool, z ^ b.toNat) = (1 + z) / 2 := fun _ ↦ by
-    rw [Fintype.expect_bool]
+    rw [expect_bool]
     simp
   rw [prod_congr rfl fun i _ ↦ hcoord i, prod_const, card_univ]
 
@@ -486,7 +603,7 @@ private lemma sum_roots_of_unity_indicator {m : ℕ} (hm : 1 ≤ m) (d : ℤ) :
   have hpow : ∀ j : ℕ, Complex.exp ((2 * Real.pi * j * d / m : ℝ) * Complex.I) = ζ ^ j := by
     intro j
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -530,7 +647,7 @@ private lemma sum_roots_of_unity_indicator {m : ℕ} (hm : 1 ≤ m) (d : ℤ) :
       exact hdvd ⟨q, heqZ⟩
     have hζm : ζ ^ m = 1 := by
       dsimp only [ζ]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hm_ne : (m : ℂ) ≠ 0 := by exact_mod_cast (by omega : m ≠ 0)
       have hexp : (m : ℂ) * (((2 * Real.pi * d / m : ℝ) : ℂ) * Complex.I) =
           (d : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -598,7 +715,7 @@ theorem abs_expect_weight_mod_sub_inv_le {m : ℕ} (hm : 2 ≤ m) (k : ℕ) :
           Complex.exp ((-2 * Real.pi * j * k / m : ℝ) * Complex.I) *
             Complex.exp ((2 * Real.pi * j / m : ℝ) * Complex.I) ^ weight x := by
       intro x
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
       congr 1
       push_cast
       ring

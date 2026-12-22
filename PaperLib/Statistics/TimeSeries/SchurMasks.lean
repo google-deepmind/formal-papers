@@ -43,6 +43,9 @@ This module develops matrix-analysis and probability infrastructure for:
 * P. Yaskov, *A LLN for quadratic forms of stationary sequences*, Probability and Mathematical
   Statistics 38 (2018), no. 2, 293–299.
 * J. Davidson, *Stochastic Limit Theory*, Oxford University Press, 1994, Theorems 21.9–21.10.
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,18 +65,18 @@ open scoped Matrix.Norms.L2Operator
 `blockAvgMask q n i j = max (1 - |i - j| / q) 0` for `0 < q`, and `0` when `q = 0`. -/
 noncomputable def blockAvgMask (q n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j : Fin n ↦
-    if q = 0 then 0 else max (1 - (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) / (q : ℝ)) 0
+    if q = 0 then 0 else max (1 - (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) / (q : ℝ)) 0
 
 /-- Definitional expansion of `blockAvgMask`. -/
 theorem blockAvgMask_def (q n : ℕ) :
     blockAvgMask q n = Matrix.of fun i j : Fin n ↦
-      if q = 0 then 0 else max (1 - (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) / (q : ℝ)) 0 := rfl
+      if q = 0 then 0 else max (1 - (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) / (q : ℝ)) 0 := rfl
 
 /-- Entrywise evaluation of `blockAvgMask`. -/
 @[simp, grind =]
 lemma blockAvgMask_apply (q n : ℕ) (i j : Fin n) :
     blockAvgMask q n i j =
-      if q = 0 then 0 else max (1 - (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) / (q : ℝ)) 0 := rfl
+      if q = 0 then 0 else max (1 - (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) / (q : ℝ)) 0 := rfl
 
 /-- Entries of `blockAvgMask` are non-negative. -/
 lemma blockAvgMask_nonneg (q n : ℕ) (i j : Fin n) : 0 ≤ blockAvgMask q n i j := by
@@ -84,15 +87,15 @@ lemma blockAvgMask_le_one (q n : ℕ) (i j : Fin n) : blockAvgMask q n i j ≤ 1
   by_cases hq : q = 0
   · simp [hq]
   · simp only [blockAvgMask_apply, hq, ↓reduceIte, max_le_iff, zero_le_one, and_true]
-    have hnn : (0 : ℝ) ≤ (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) / (q : ℝ) := by positivity
+    have hnn : (0 : ℝ) ≤ (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) / (q : ℝ) := by positivity
     linarith
 
 /-- Off-band entries (`q ≤ |i - j|`) of `blockAvgMask` vanish. -/
 lemma blockAvgMask_eq_zero_of_le {q n : ℕ} (hq : 0 < q) {i j : Fin n}
-    (hij : q ≤ Int.natAbs ((i.1 : ℤ) - (j.1 : ℤ))) :
+    (hij : q ≤ Int.natAbs ((i.val : ℤ) - (j.val : ℤ))) :
     blockAvgMask q n i j = 0 := by
   simp only [blockAvgMask_apply, hq.ne', ↓reduceIte, max_eq_right_iff, sub_nonpos]
-  have h1 : (q : ℝ) ≤ (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) := by
+  have h1 : (q : ℝ) ≤ (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) := by
     rw [← Int.cast_sub, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
     exact Nat.cast_le.mpr hij
   exact (one_le_div (Nat.cast_pos.mpr hq)).mpr h1
@@ -190,11 +193,12 @@ private lemma div_eq_add_div_iff {q : ℕ} (hq : 0 < q) (u d : ℕ) :
       _ = u / q := by rw [Nat.div_eq_of_lt h, add_zero]
 
 private lemma card_div_eq_sub_abs {q : ℕ} (hq : 0 < q) (i j : ℕ) :
-    (Finset.univ.filter fun r : Fin q ↦ (i + r.1) / q = (j + r.1) / q).card =
+    (Finset.univ.filter fun r : Fin q ↦ (i + r.val) / q = (j + r.val) / q).card =
       q - Int.natAbs ((i : ℤ) - (j : ℤ)) := by
   wlog hij : i ≤ j
-  · have hswap : (Finset.univ.filter fun r : Fin q ↦ (i + r.1) / q = (j + r.1) / q) =
-        Finset.univ.filter fun r : Fin q ↦ (j + r.1) / q = (i + r.1) / q := by ext r; simp [eq_comm]
+  · have hswap : (Finset.univ.filter fun r : Fin q ↦ (i + r.val) / q = (j + r.val) / q) =
+        Finset.univ.filter fun r : Fin q ↦ (j + r.val) / q = (i + r.val) / q := by
+          ext r; simp [eq_comm]
     have hcomm : Int.natAbs ((i : ℤ) - (j : ℤ)) = Int.natAbs ((j : ℤ) - (i : ℤ)) := by omega
     rw [hswap, hcomm]; exact this hq j i (le_of_not_ge hij)
   obtain ⟨d, rfl⟩ := Nat.le.dest hij
@@ -202,24 +206,24 @@ private lemma card_div_eq_sub_abs {q : ℕ} (hq : 0 < q) (i j : ℕ) :
   rw [habs]
   have : NeZero q := ⟨hq.ne'⟩
   let e : Fin q ≃ Fin q := Equiv.addLeft (⟨i % q, Nat.mod_lt i hq⟩ : Fin q)
-  have he_val : ∀ r : Fin q, (e r).1 = (i + r.1) % q := fun r ↦ by
-    change (i % q + r.1) % q = (i + r.1) % q; simp [Nat.add_mod]
-  have hcard1 : (Finset.univ.filter fun r : Fin q ↦ (i + r.1) / q = (i + d + r.1) / q).card =
-      (Finset.univ.filter fun s : Fin q ↦ s.1 < q - d).card := by
+  have he_val : ∀ r : Fin q, (e r).val = (i + r.val) % q := fun r ↦ by
+    change (i % q + r.val) % q = (i + r.val) % q; simp [Nat.add_mod]
+  have hcard1 : (Finset.univ.filter fun r : Fin q ↦ (i + r.val) / q = (i + d + r.val) / q).card =
+      (Finset.univ.filter fun s : Fin q ↦ s.val < q - d).card := by
     refine Finset.card_bij (fun r _ ↦ e r) (fun r hr ↦ ?_)
       (fun r₁ _ r₂ _ h ↦ e.injective h) (fun s hs ↦ ?_)
     · rw [Finset.mem_filter] at hr ⊢
       refine ⟨Finset.mem_univ _, ?_⟩
-      have hmod := (div_eq_add_div_iff hq (i + r.1) d).mp
+      have hmod := (div_eq_add_div_iff hq (i + r.val) d).mp
         (by simpa [Nat.add_right_comm] using hr.2)
       rw [he_val r]; omega
     · rw [Finset.mem_filter] at hs
       refine ⟨e.symm s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, e.apply_symm_apply s⟩
-      have hmod : (i + (e.symm s).1) % q + d < q := by
+      have hmod : (i + (e.symm s).val) % q + d < q := by
         have hv := he_val (e.symm s); rw [e.apply_symm_apply] at hv; omega
-      simpa [Nat.add_right_comm] using (div_eq_add_div_iff hq (i + (e.symm s).1) d).mpr hmod
+      simpa [Nat.add_right_comm] using (div_eq_add_div_iff hq (i + (e.symm s).val) d).mpr hmod
   rw [hcard1]
-  have himg : (Finset.univ.filter fun s : Fin q ↦ s.1 < q - d).image Fin.val =
+  have himg : (Finset.univ.filter fun s : Fin q ↦ s.val < q - d).image Fin.val =
       Finset.range (q - d) := by
     ext x
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
@@ -236,18 +240,18 @@ theorem l2OpNorm_hadamard_blockAvgMask_le (q n : ℕ) (A : Matrix (Fin n) (Fin n
     rw [hzero, norm_zero]; exact norm_nonneg A
   · have hq_pos : 0 < q := Nat.pos_of_ne_zero hq
     let maskR : Fin q → Matrix (Fin n) (Fin n) ℝ := fun r ↦
-      optionMask (fun i ↦ some ((i.1 + r.1) / q)) (fun j ↦ some ((j.1 + r.1) / q))
+      optionMask (fun i ↦ some ((i.val + r.val) / q)) (fun j ↦ some ((j.val + r.val) / q))
     have hdecomp : blockAvgMask q n = (1 / (q : ℝ)) • ∑ r : Fin q, maskR r := by
       ext i j
       simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, maskR, optionMask,
         Matrix.of_apply, Option.isSome_some, true_and, Option.some.injEq]
-      rw [show (∑ r : Fin q, if (i.1 + r.1) / q = (j.1 + r.1) / q then (1 : ℝ) else 0) =
-          ((q - Int.natAbs ((i.1 : ℤ) - (j.1 : ℤ)) : ℕ) : ℝ) by
-        rw [← Finset.sum_filter]; simp [card_div_eq_sub_abs hq_pos i.1 j.1], blockAvgMask_apply]
+      rw [show (∑ r : Fin q, if (i.val + r.val) / q = (j.val + r.val) / q then (1 : ℝ) else 0) =
+          ((q - Int.natAbs ((i.val : ℤ) - (j.val : ℤ)) : ℕ) : ℝ) by
+        rw [← Finset.sum_filter]; simp [card_div_eq_sub_abs hq_pos i.val j.val], blockAvgMask_apply]
       split_ifs
       have hq_ne : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hq
       rw [← Int.cast_sub, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-      by_cases hij : Int.natAbs ((i.1 : ℤ) - (j.1 : ℤ)) ≤ q
+      by_cases hij : Int.natAbs ((i.val : ℤ) - (j.val : ℤ)) ≤ q
       · rw [Nat.cast_sub hij, max_eq_left (by
           rw [sub_nonneg, div_le_one (Nat.cast_pos.mpr hq_pos)]; exact Nat.cast_le.mpr hij)]
         field_simp
@@ -318,11 +322,11 @@ private lemma nat_lt_iff_exists_bit {a b P : ℕ} (ha : a < 2 ^ P) (hb : b < 2 ^
 /-- Strictly sub-diagonal binary mask on `Fin n × Fin n` with offset `d : ℤ`:
 `strictSubDiagMask n d k l = 1` if `(l : ℤ) + d < (k : ℤ)`, and `0` otherwise. -/
 noncomputable def strictSubDiagMask (n : ℕ) (d : ℤ) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun k l : Fin n ↦ if (l.1 : ℤ) + d < (k.1 : ℤ) then 1 else 0
+  Matrix.of fun k l : Fin n ↦ if (l.val : ℤ) + d < (k.val : ℤ) then 1 else 0
 
 @[simp, grind =]
 lemma strictSubDiagMask_apply (n : ℕ) (d : ℤ) (k l : Fin n) :
-    strictSubDiagMask n d k l = if (l.1 : ℤ) + d < (k.1 : ℤ) then 1 else 0 := rfl
+    strictSubDiagMask n d k l = if (l.val : ℤ) + d < (k.val : ℤ) then 1 else 0 := rfl
 
 /-- Logarithmic $L^2$ operator-norm bound for Hadamard multiplication by `strictSubDiagMask`:
 `‖A ⊙ strictSubDiagMask n d‖ ≤ (Nat.log 2 (2 * n + 2 * d.natAbs + 1) + 1) * ‖A‖`. -/
@@ -334,20 +338,20 @@ theorem l2OpNorm_hadamard_strictSubDiagMask_le (n : ℕ) (d : ℤ)
   have hlt_pow : 2 * n + 2 * d.natAbs + 1 < 2 ^ P := Nat.lt_pow_succ_log_self (by norm_num) _
   let C₀ : ℕ := n + d.natAbs
   let bitMask : ℕ → Matrix (Fin n) (Fin n) ℝ := fun p ↦
-    optionMask (fun k : Fin n ↦ some ((k.1 + C₀) / 2 ^ p)) fun l : Fin n ↦
-      let b := (l.1 + C₀ : ℤ) + d
+    optionMask (fun k : Fin n ↦ some ((k.val + C₀) / 2 ^ p)) fun l : Fin n ↦
+      let b := (l.val + C₀ : ℤ) + d
       if (b.toNat / 2 ^ p) % 2 = 0 then some (b.toNat / 2 ^ p + 1) else none
   have hdecomp : strictSubDiagMask n d = ∑ p ∈ Finset.range P, bitMask p := by
     ext k l
     simp only [strictSubDiagMask, Matrix.of_apply, Matrix.sum_apply, bitMask, optionMask,
       Option.isSome_some, true_and]
-    let a : ℕ := k.1 + C₀
-    let bZ : ℤ := (l.1 + C₀ : ℤ) + d
+    let a : ℕ := k.val + C₀
+    let bZ : ℤ := (l.val + C₀ : ℤ) + d
     have hbZ_nn : 0 ≤ bZ := by omega
     let b : ℕ := bZ.toNat
     have ha_lt : a < 2 ^ P := by omega
     have hb_lt : b < 2 ^ P := by omega
-    have hlt_iff : (l.1 : ℤ) + d < (k.1 : ℤ) ↔ b < a := by omega
+    have hlt_iff : (l.val : ℤ) + d < (k.val : ℤ) ↔ b < a := by omega
     split_ifs with hkl
     · obtain ⟨p₀, hp₀P, hp₀1, hp₀2⟩ := (nat_lt_iff_exists_bit ha_lt hb_lt).mp (hlt_iff.mp hkl)
       symm

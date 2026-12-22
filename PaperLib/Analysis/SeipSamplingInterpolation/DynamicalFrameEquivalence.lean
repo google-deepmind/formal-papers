@@ -39,6 +39,11 @@ equivalence in finite-dimensional and empty-generator cases.
   `commutingOrbit_finTwo`, `isHilbertFrame_commutingOrbit_of_comm_equiv`,
   `exists_comm_equiv_commutingOrbit_of_finiteDimensional`,
   `exists_comm_equiv_commutingOrbit_of_isEmpty`, `separableSpace_of_countable_isHilbertFrame`.
+
+## References
+
+* Victor Bailey, Carlos Cabrelli, *Submodules of $H^2(\mathbb{T}^2)$ and Frames by Pairs of
+  Bounded Commuting Operators*, arXiv:2507.04992 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -308,7 +313,8 @@ private lemma dense_span_lp_single_one [DecidableEq ι] :
     (Filter.Eventually.of_forall fun F ↦ Submodule.sum_mem _ fun i _ ↦ ?_)
   have hsmul : lp.single (E := fun _ : ι ↦ 𝕜) 2 i (c i) =
       c i • lp.single (E := fun _ : ι ↦ 𝕜) 2 i (1 : 𝕜) := by
-    ext k; simp only [lp.coeFn_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply, smul_eq_mul]
+    ext k
+    simp only [FunLike.coe_smul, Pi.smul_apply, lp.single_apply, Pi.single_apply, smul_eq_mul]
     split_ifs <;> simp
   rw [hsmul]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
@@ -421,7 +427,7 @@ theorem isParsevalFrame_orthogonalProjectionOnto_hilbertBasis (b : HilbertBasis 
   have hinner : ∀ i : ι, ‖⟪K.orthogonalProjectionOnto (b i), x⟫_𝕜‖ ^ 2 = ‖⟪b i, (x : H)⟫_𝕜‖ ^ 2 :=
     fun i ↦ by
       have hsub : ⟪(b i) - K.starProjection (b i), (x : H)⟫_𝕜 = 0 :=
-        Submodule.starProjection_inner_eq_zero (b i) (x : H) x.2
+        Submodule.starProjection_inner_eq_zero (b i) (x : H) x.property
       rw [inner_sub_left, sub_eq_zero] at hsub
       change ‖⟪(K.orthogonalProjectionOnto (b i) : H), (x : H)⟫_𝕜‖ ^ 2 = _
       rw [Submodule.coe_orthogonalProjectionOnto_apply, ← hsub]
@@ -457,12 +463,12 @@ theorem isOvercompleteFrame_orthogonalProjectionOnto_hilbertBasis (b : HilbertBa
     ext i
     rw [hp.isBesselFamily.analysisCLM_apply, b.repr_apply_apply]
     have hsub : ⟪b i - K.starProjection (b i), (x : H)⟫_𝕜 = 0 :=
-      Submodule.starProjection_inner_eq_zero (b i) (x : H) x.2
+      Submodule.starProjection_inner_eq_zero (b i) (x : H) x.property
     rw [inner_sub_left, sub_eq_zero] at hsub
     change ⟪(K.orthogonalProjectionOnto (b i) : H), (x : H)⟫_𝕜 = ⟪b i, (x : H)⟫_𝕜
     rw [Submodule.coe_orthogonalProjectionOnto_apply, ← hsub]
   rw [hTx, b.repr.inner_map_map]
-  exact inner_eq_zero_symm.mpr ((Submodule.mem_orthogonal K y).mp hyK (x : H) x.2)
+  exact inner_eq_zero_symm.mpr ((Submodule.mem_orthogonal K y).mp hyK (x : H) x.property)
 
 /-- Characterization of when the orthogonal projection of a Hilbert basis onto a complete submodule
 `K` is an overcomplete frame: iff `K ≠ ⊤`. -/
@@ -734,7 +740,8 @@ theorem exists_comm_equiv_commutingOrbit_of_finiteDimensional [FiniteDimensional
       _ = (C * (A * B)) f := by rw [hS_comm (A * B) (mul_mem hA hB) C hC]
       _ = C (A (B f)) := rfl
       _ = C f := by rw [hBf, hAφ]
-  refine ⟨ContinuousLinearEquiv.equivOfInverse A B hBA hAB, fun i ↦ ?_, hAφ⟩
+  refine ⟨ContinuousLinearEquiv.ofContinuousLinearMap A B
+    (ContinuousLinearMap.ext hAB) (ContinuousLinearMap.ext hBA), fun i ↦ ?_, hAφ⟩
   exact hS_comm A hA (T i) (Algebra.subset_adjoin ⟨i, rfl⟩)
 
 /-- Unconditional dynamical frame-vector equivalence when the semigroup generator set `d` is

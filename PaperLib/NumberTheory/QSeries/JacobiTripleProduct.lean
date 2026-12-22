@@ -44,6 +44,11 @@ Four foundational layers for formal $q$-series over arbitrary (commutative) semi
   `PowerSeries.hasProd_one_add_right_mul_pow`, `PowerSeries.hasSum_jacobiTerm`,
   `PowerSeries.coeff_tsum_jacobiTerm`, `PowerSeries.hasProd_jacobi_triple_product`,
   `PowerSeries.jacobi_triple_product`.
+
+## References
+
+* Isaac Konan, *A Bijective Proof of a Generalization of the Non-Negative Crank-Odd Mex
+  Identity*, arXiv:2203.04267 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

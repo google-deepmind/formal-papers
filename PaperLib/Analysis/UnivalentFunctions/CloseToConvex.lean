@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 
@@ -37,6 +38,11 @@ derivatives, and harmonic maximum principle rigidity for `Re ≤ 1`.
   `Complex.IsNormalizedAnalytic.isStarlikeOfOrder_of_re_mul_deriv_div_gt`.
 - Harmonic maximum principle rigidity: `Complex.eqOn_const_of_differentiableOn_re_le`,
   `Complex.IsNormalizedAnalytic.eqOn_id_of_re_deriv_add_mul_deriv_deriv_le_one`.
+
+## References
+
+* M. M. Motamedinezhad, R. Kargar, *Some new inequalities for univalent functions*,
+  arXiv:1809.03022 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

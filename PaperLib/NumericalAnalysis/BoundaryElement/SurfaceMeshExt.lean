@@ -50,6 +50,12 @@ axioms.
 - `BoundaryElement.tetrahedronMesh`, `BoundaryElement.octahedronMesh`,
   `BoundaryElement.torus7Mesh`: concrete triangulated genus-`0` and genus-`1` surface meshes and
   their vertex/edge/face cardinalities and quasi-harmonic dimensions.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,7 +364,7 @@ theorem starSubspace_def :
 @[simp, grind =] theorem mem_starSubspace_iff {x : EuclideanSpace ℝ M.E} :
     x ∈ M.starSubspace ↔ ∃ c : M.F → ℝ, M.faceEdgeMatrix *ᵥ c = x.ofLp := by
   simp only [starSubspace, Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply,
-    LinearEquiv.coe_coe, WithLp.linearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_symm_apply]
   exact ⟨fun ⟨_, ⟨c, rfl⟩, hy⟩ ↦ ⟨c, congrArg WithLp.ofLp hy⟩,
     fun ⟨c, hc⟩ ↦ ⟨x.ofLp, ⟨c, hc⟩, WithLp.toLp_ofLp 2 x⟩⟩
 
@@ -377,7 +383,7 @@ theorem localLoopSubspace_def :
 @[simp, grind =] theorem mem_localLoopSubspace_iff {x : EuclideanSpace ℝ M.E} :
     x ∈ M.localLoopSubspace ↔ ∃ c : M.V → ℝ, M.vertexEdgeMatrix *ᵥ c = x.ofLp := by
   simp only [localLoopSubspace, Submodule.mem_map, LinearMap.mem_range, mulVecLin_apply,
-    LinearEquiv.coe_coe, WithLp.linearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_symm_apply]
   exact ⟨fun ⟨_, ⟨c, rfl⟩, hy⟩ ↦ ⟨c, congrArg WithLp.ofLp hy⟩,
     fun ⟨c, hc⟩ ↦ ⟨x.ofLp, ⟨c, hc⟩, WithLp.toLp_ofLp 2 x⟩⟩
 
@@ -492,7 +498,7 @@ theorem quasiHarmonicSubspace_eq_inf_ker :
           LinearMap.ker M.vertexEdgeMatrixᵀ.mulVecLin) := by
   ext x
   simp only [mem_quasiHarmonicSubspace_iff, Submodule.mem_comap, Submodule.mem_inf,
-    LinearMap.mem_ker, mulVecLin_apply, LinearEquiv.coe_coe, WithLp.linearEquiv_apply]
+    LinearMap.mem_ker, mulVecLin_apply, LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_apply]
   rfl
 
 /-- The orthogonal complement of the star subspace is the direct sum of the quasi-harmonic and

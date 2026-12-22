@@ -53,6 +53,8 @@ circulant decompositions used in the proof of the Alspach–Gavlas cycle decompo
 
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,9 +68,9 @@ open _root_.SimpleGraph
 private lemma subgraph_map_ofLE_iso {V : Type*} {G₁ G₂ : SimpleGraph V} (hle : G₁ ≤ G₂)
     (B : G₁.Subgraph) : Nonempty ((B.map (Hom.ofLE hle)).coe ≃g B.coe) := by
   have hveq : (B.map (Hom.ofLE hle)).verts = B.verts := by ext x; simp [Subgraph.map]
-  refine ⟨⟨⟨fun x ↦ ⟨x.1, hveq ▸ x.2⟩, fun x ↦ ⟨x.1, hveq.symm ▸ x.2⟩,
+  refine ⟨⟨⟨fun x ↦ ⟨x.val, hveq ▸ x.property⟩, fun x ↦ ⟨x.val, hveq.symm ▸ x.property⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩, fun {x y} ↦ by
-      change B.Adj x.1 y.1 ↔ (B.map (Hom.ofLE hle)).Adj x.1 y.1; simp [Subgraph.map_adj]⟩⟩
+      change B.Adj x.val y.val ↔ (B.map (Hom.ofLE hle)).Adj x.val y.val; simp [Subgraph.map_adj]⟩⟩
 
 /-- If `G₁` and `G₂` are edge-disjoint simple graphs on `V` and each admits an `H`-decomposition,
 then their union `G₁ ⊔ G₂` admits an `H`-decomposition. -/
@@ -144,7 +146,7 @@ theorem hasHDecomposition_map_embedding {U V W : Type*} {G : SimpleGraph U} {H :
       (Equiv.Set.image f (B i).verts f.injective).symm_apply_apply ⟨a, ha⟩
     have hevb : ev ⟨φ b, ⟨b, hb, rfl⟩⟩ = ⟨b, hb⟩ :=
       (Equiv.Set.image f (B i).verts f.injective).symm_apply_apply ⟨b, hb⟩
-    change (B i).Adj (ev ⟨φ a, ⟨a, ha, rfl⟩⟩).1 (ev ⟨φ b, ⟨b, hb, rfl⟩⟩).1 ↔
+    change (B i).Adj (ev ⟨φ a, ⟨a, ha, rfl⟩⟩).val (ev ⟨φ b, ⟨b, hb, rfl⟩⟩).val ↔
       ((B i).map φ).Adj (φ a) (φ b)
     rw [heva, hevb]; simp only [Subgraph.map_adj]
     exact ⟨fun hab ↦ ⟨a, b, hab, rfl, rfl⟩,
@@ -557,7 +559,7 @@ private lemma zigZagStep_edge_eq_imp {h L : ℕ} {t : ℕ → ℕ}
     · exact zmod_two_mul_step_ne_neg (hpos i₁ hi₁) (hlt i₁ hi₁) (by linear_combination -hd)
 
 private lemma zmod_shift_eq_imp {h : ℕ} (j₁ j₂ : Fin h)
-    (heq : (j₁.1 : ZMod (2 * h)) = (j₂.1 : ZMod (2 * h))) : j₁ = j₂ := by
+    (heq : (j₁.val : ZMod (2 * h)) = (j₂.val : ZMod (2 * h))) : j₁ = j₂ := by
   have : NeZero (2 * h) := ⟨by have := j₁.isLt; omega⟩
   apply Fin.ext
   have hval := congrArg ZMod.val heq
@@ -565,18 +567,18 @@ private lemma zmod_shift_eq_imp {h : ℕ} (j₁ j₂ : Fin h)
   exact hval
 
 private lemma zmod_shift_ne_add_h {h : ℕ} (j₁ j₂ : Fin h) :
-    (j₁.1 : ZMod (2 * h)) ≠ (j₂.1 : ZMod (2 * h)) + (h : ZMod (2 * h)) := by
+    (j₁.val : ZMod (2 * h)) ≠ (j₂.val : ZMod (2 * h)) + (h : ZMod (2 * h)) := by
   have : NeZero (2 * h) := ⟨by have := j₁.isLt; omega⟩
   intro heq
   have hval := congrArg ZMod.val heq
   rw [ZMod.val_natCast_of_lt (by omega)] at hval
-  have hsum : ((j₂.1 + h : ℕ) : ZMod (2 * h)).val = j₂.1 + h :=
+  have hsum : ((j₂.val + h : ℕ) : ZMod (2 * h)).val = j₂.val + h :=
     ZMod.val_natCast_of_lt (by omega)
   rw [← Nat.cast_add, hsum] at hval
   omega
 
 private lemma zmod_decomp_half {h : ℕ} (hh : 1 ≤ h) (z : ZMod (2 * h)) :
-    ∃ j : Fin h, z = (j.1 : ZMod (2 * h)) ∨ z = (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)) := by
+    ∃ j : Fin h, z = (j.val : ZMod (2 * h)) ∨ z = (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)) := by
   have : NeZero (2 * h) := ⟨by omega⟩
   by_cases hlt : z.val < h
   · exact ⟨⟨z.val, hlt⟩, Or.inl (ZMod.natCast_zmod_val z).symm⟩
@@ -619,8 +621,8 @@ private lemma zigZagStep_circulant_adj {h L : ℕ} {T : Finset ℕ} {t : ℕ →
     · exact Or.inr (by linear_combination -hdiff)
 
 private lemma zmod_bool_shift_ne {h : ℕ} {j₁ j₂ : Fin h} (hne : j₁ ≠ j₂) (b₁ b₂ : Bool) :
-    (if b₁ then (h : ZMod (2 * h)) else 0) + (j₁.1 : ZMod (2 * h)) ≠
-    (if b₂ then (h : ZMod (2 * h)) else 0) + (j₂.1 : ZMod (2 * h)) := by
+    (if b₁ then (h : ZMod (2 * h)) else 0) + (j₁.val : ZMod (2 * h)) ≠
+    (if b₂ then (h : ZMod (2 * h)) else 0) + (j₂.val : ZMod (2 * h)) := by
   intro he
   cases b₁ <;> cases b₂ <;> simp only [Bool.false_eq_true, ↓reduceIte, zero_add] at he
   · exact hne (zmod_shift_eq_imp j₁ j₂ he)
@@ -675,17 +677,17 @@ private lemma finset_zigZag_seq {h L : ℕ} (hh : 2 ≤ h) {T : Finset ℕ}
         (zigZagVertex t r : ZMod (2 * h)) ≠
           (zigZagVertex t s : ZMod (2 * h)) + (h : ZMod (2 * h))) := by
   let eT : Fin L ≃o T := T.orderIsoOfFin hT_card
-  let t : ℕ → ℕ := fun i ↦ if hi : i < L then (eT ⟨i, hi⟩).1 else 0
+  let t : ℕ → ℕ := fun i ↦ if hi : i < L then (eT ⟨i, hi⟩).val else 0
   have hpos : ∀ i < L, 0 < t i := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).2).1
+    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).property).1
   have hlt : ∀ i < L, t i < h := fun i hi ↦ by
-    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).2).2
+    simp only [t, hi, ↓reduceDIte]; exact (hT_sub _ (eT ⟨i, hi⟩).property).2
   have hmono : ∀ i j, i < j → j < L → t i < t j := fun i j hij hj ↦ by
     simp only [t, lt_trans hij hj, hj, ↓reduceDIte]; exact eT.strictMono (Fin.mk_lt_mk.2 hij)
   refine ⟨t, hpos, hlt, hmono,
-    fun i hi ↦ by simp only [t, hi, ↓reduceDIte, Finset.mem_coe]; exact (eT ⟨i, hi⟩).2,
-    fun d hd ↦ ⟨(eT.symm ⟨d, hd⟩).1, (eT.symm ⟨d, hd⟩).2, by
-      simp only [t, (eT.symm ⟨d, hd⟩).2, ↓reduceDIte, Fin.eta, OrderIso.apply_symm_apply]⟩,
+    fun i hi ↦ by simp only [t, hi, ↓reduceDIte, Finset.mem_coe]; exact (eT ⟨i, hi⟩).property,
+    fun d hd ↦ ⟨(eT.symm ⟨d, hd⟩).val, (eT.symm ⟨d, hd⟩).isLt, by
+      simp only [t, (eT.symm ⟨d, hd⟩).isLt, ↓reduceDIte, Fin.eta, OrderIso.apply_symm_apply]⟩,
     fun r hr s hs heq ↦ zigZagVertex_injective_zmod (by omega) hpos hmono hlt hr hs
       (by simpa using congrArg (ZMod.castHom ⟨2, by ring⟩ (ZMod h)) heq),
     fun r hr s hs ↦ zigZagVertex_disjoint_shift_zmod (by omega) hpos hmono hlt hr hs⟩
@@ -702,11 +704,11 @@ theorem reflectedZigZag_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k)
   let f : Fin h → ZMod (2 * k) → ZMod (2 * h) ⊕ Fin 2 := fun j r ↦
     if r.val = 0 then Sum.inr 0
     else if r.val ≤ k - 1 then
-      Sum.inl ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+      Sum.inl ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
     else if r.val = k then Sum.inr 1
     else
       Sum.inl ((zigZagVertex t (2 * k - 1 - r.val) : ZMod (2 * h)) +
-        (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+        (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
   have hf_inj : ∀ j : Fin h, Function.Injective (f j) := by
     intro j r₁ r₂ heq; have hr₁ := r₁.val_lt; have hr₂ := r₂.val_lt
     apply ZMod.val_injective (2 * k); dsimp only [f] at heq
@@ -748,7 +750,7 @@ theorem reflectedZigZag_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k)
       · simp only [h0, ↓reduceIte, show r.val ≤ k - 1 by omega,
           show r.val + 1 < 2 * k by omega, show r.val + 1 ≠ 0 by omega, h1, reflectedEvenGraph]
         rw [show r.val + 1 - 1 = (r.val - 1) + 1 by omega]
-        exact zigZagStep_circulant_adj hpos hlt ht_mem (by omega) (j.1 : ZMod (2 * h))
+        exact zigZagStep_circulant_adj hpos hlt ht_mem (by omega) (j.val : ZMod (2 * h))
       · by_cases h2 : r.val = k - 1
         · simp only [h2, show k - 1 ≠ 0 by omega, le_rfl, show k - 1 + 1 = k by omega,
             show k < 2 * k by omega, show k ≠ 0 by omega, show ¬ k ≤ k - 1 by omega,
@@ -764,22 +766,22 @@ theorem reflectedZigZag_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k)
               rw [show 2 * k - 1 - r.val = (2 * k - 1 - (r.val + 1)) + 1 by omega,
                 add_assoc, add_assoc]
               exact (zigZagStep_circulant_adj hpos hlt ht_mem (by omega)
-                ((h : ZMod (2 * h)) + j.1)).symm
+                ((h : ZMod (2 * h)) + j.val)).symm
             · simp only [show r.val = 2 * k - 1 by omega, show 2 * k - 1 ≠ 0 by omega,
                 show ¬ 2 * k - 1 ≤ k - 1 by omega, show 2 * k - 1 ≠ k by omega,
                 show ¬ 2 * k - 1 + 1 < 2 * k by omega, ↓reduceIte, reflectedEvenGraph]
   · intro j₁ j₂ hne r₁ r₂ heq
     have hcase : ∀ (j : Fin h) (r : ZMod (2 * k)),
         (∃ b : Bool, s(φ j r, φ j (r + 1)) =
-          s(Sum.inr 0, Sum.inl ((if b then (h : ZMod (2 * h)) else 0) + j.1))) ∨
+          s(Sum.inr 0, Sum.inl ((if b then (h : ZMod (2 * h)) else 0) + j.val))) ∨
         (∃ b : Bool, s(φ j r, φ j (r + 1)) =
           s(Sum.inr 1, Sum.inl ((zigZagVertex t L : ZMod (2 * h)) +
-            (if b then (h : ZMod (2 * h)) else 0) + j.1))) ∨
+            (if b then (h : ZMod (2 * h)) else 0) + j.val))) ∨
         (∃ i < L, ∃ b : Bool, s(φ j r, φ j (r + 1)) =
           s(Sum.inl ((zigZagVertex t i : ZMod (2 * h)) +
-              ((if b then (h : ZMod (2 * h)) else 0) + j.1)),
+              ((if b then (h : ZMod (2 * h)) else 0) + j.val)),
             Sum.inl ((zigZagVertex t (i + 1) : ZMod (2 * h)) +
-              ((if b then (h : ZMod (2 * h)) else 0) + j.1)))) := by
+              ((if b then (h : ZMod (2 * h)) else 0) + j.val)))) := by
       intro j r; have hr := r.val_lt
       simp only [φ, Function.Embedding.coeFn_mk, f, hval_s]
       by_cases h0 : r.val = 0
@@ -826,13 +828,13 @@ theorem reflectedZigZag_even_decomp {h k : ℕ} (hh : 2 ≤ h) (hk : 2 ≤ k)
         reduceCtorEq, false_and, or_false, true_and] at heq
       exact zmod_bool_shift_ne hne b₁ b₂ (by linear_combination heq)
     · have heq' : s((zigZagVertex t i₁ : ZMod (2 * h)) +
-            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.1),
+            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.val),
           (zigZagVertex t (i₁ + 1) : ZMod (2 * h)) +
-            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.1)) =
+            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.val)) =
           s((zigZagVertex t i₂ : ZMod (2 * h)) +
-            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.1),
+            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.val),
           (zigZagVertex t (i₂ + 1) : ZMod (2 * h)) +
-            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.1)) := by
+            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.val)) := by
         rw [Sym2.eq_iff] at heq ⊢
         rcases heq with ⟨e1, e2⟩ | ⟨e1, e2⟩
         · exact Or.inl ⟨Sum.inl.inj e1, Sum.inl.inj e2⟩
@@ -971,10 +973,10 @@ theorem reflectedZigZag_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 ≤ �
   let f : Fin h → ZMod (2 * ℓ + 1) → Option (ZMod (2 * h)) := fun j r ↦
     if r.val = 0 then none
     else if r.val ≤ ℓ then
-      some ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+      some ((zigZagVertex t (r.val - 1) : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
     else
       some ((zigZagVertex t (2 * ℓ - r.val) : ZMod (2 * h)) +
-        (h : ZMod (2 * h)) + (j.1 : ZMod (2 * h)))
+        (h : ZMod (2 * h)) + (j.val : ZMod (2 * h)))
   have hf_inj : ∀ j : Fin h, Function.Injective (f j) := by
     intro j r₁ r₂ heq
     have hr₁ := r₁.val_lt; have hr₂ := r₂.val_lt
@@ -1022,7 +1024,7 @@ theorem reflectedZigZag_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 ≤ �
       · simp only [h0, ↓reduceIte, show r.val ≤ ℓ by omega,
           show r.val + 1 < 2 * ℓ + 1 by omega, show r.val + 1 ≠ 0 by omega, h1, reflectedOddGraph]
         rw [show r.val + 1 - 1 = (r.val - 1) + 1 by omega]
-        exact Or.inl (zigZagStep_circulant_adj hpos hlt ht_mem (by omega) (j.1 : ZMod (2 * h)))
+        exact Or.inl (zigZagStep_circulant_adj hpos hlt ht_mem (by omega) (j.val : ZMod (2 * h)))
       · by_cases h2 : r.val = ℓ
         · simp only [h2, show ℓ ≠ 0 by omega, le_rfl, ↓reduceIte,
             show ℓ + 1 < 2 * ℓ + 1 by omega, show ℓ + 1 ≠ 0 by omega,
@@ -1033,21 +1035,21 @@ theorem reflectedZigZag_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 ≤ �
               h3, show r.val + 1 ≠ 0 by omega, show ¬ r.val + 1 ≤ ℓ by omega, reflectedOddGraph]
             rw [show 2 * ℓ - r.val = (2 * ℓ - (r.val + 1)) + 1 by omega, add_assoc, add_assoc]
             exact Or.inl (zigZagStep_circulant_adj hpos hlt ht_mem (by omega)
-              ((h : ZMod (2 * h)) + j.1)).symm
+              ((h : ZMod (2 * h)) + j.val)).symm
           · simp only [show r.val = 2 * ℓ by omega, show 2 * ℓ ≠ 0 by omega,
               show ¬ 2 * ℓ ≤ ℓ by omega, lt_irrefl, ↓reduceIte, reflectedOddGraph]
   · intro j₁ j₂ hne r₁ r₂ heq
     have hcase : ∀ (j : Fin h) (r : ZMod (2 * ℓ + 1)),
         (∃ b : Bool, s(φ j r, φ j (r + 1)) =
-          s(none, some ((if b then (h : ZMod (2 * h)) else 0) + j.1))) ∨
+          s(none, some ((if b then (h : ZMod (2 * h)) else 0) + j.val))) ∨
         (s(φ j r, φ j (r + 1)) =
-          s(some ((zigZagVertex t L : ZMod (2 * h)) + j.1),
-            some ((zigZagVertex t L : ZMod (2 * h)) + h + j.1))) ∨
+          s(some ((zigZagVertex t L : ZMod (2 * h)) + j.val),
+            some ((zigZagVertex t L : ZMod (2 * h)) + h + j.val))) ∨
         (∃ i < L, ∃ b : Bool, s(φ j r, φ j (r + 1)) =
           s(some ((zigZagVertex t i : ZMod (2 * h)) +
-              ((if b then (h : ZMod (2 * h)) else 0) + j.1)),
+              ((if b then (h : ZMod (2 * h)) else 0) + j.val)),
             some ((zigZagVertex t (i + 1) : ZMod (2 * h)) +
-              ((if b then (h : ZMod (2 * h)) else 0) + j.1)))) := by
+              ((if b then (h : ZMod (2 * h)) else 0) + j.val)))) := by
       intro j r; have hr := r.val_lt
       simp only [φ, Function.Embedding.coeFn_mk, f, hval_s]
       by_cases h0 : r.val = 0
@@ -1104,18 +1106,18 @@ theorem reflectedZigZag_odd_decomp {h ℓ : ℕ} (hh : 2 ≤ h) (hℓ : 1 ≤ �
       rcases heq with ⟨e1, _⟩ | ⟨e1, _⟩
       · exact hne (zmod_shift_eq_imp j₁ j₂ (by linear_combination Option.some.inj e1))
       · exact zmod_shift_ne_add_h j₁ j₂ (by linear_combination Option.some.inj e1)
-    · exact hantip_ne_step hi₂ (x := (zigZagVertex t L : ZMod (2 * h)) + j₁.1)
+    · exact hantip_ne_step hi₂ (x := (zigZagVertex t L : ZMod (2 * h)) + j₁.val)
         (by convert heq using 2; ring)
-    · exact hantip_ne_step hi₁ (x := (zigZagVertex t L : ZMod (2 * h)) + j₂.1)
+    · exact hantip_ne_step hi₁ (x := (zigZagVertex t L : ZMod (2 * h)) + j₂.val)
         (by convert heq.symm using 2; ring)
     · have heq' : s((zigZagVertex t i₁ : ZMod (2 * h)) +
-            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.1),
+            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.val),
           (zigZagVertex t (i₁ + 1) : ZMod (2 * h)) +
-            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.1)) =
+            ((if b₁ then (h : ZMod (2 * h)) else 0) + j₁.val)) =
           s((zigZagVertex t i₂ : ZMod (2 * h)) +
-            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.1),
+            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.val),
           (zigZagVertex t (i₂ + 1) : ZMod (2 * h)) +
-            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.1)) := by
+            ((if b₂ then (h : ZMod (2 * h)) else 0) + j₂.val)) := by
         rw [Sym2.eq_iff] at heq ⊢
         rcases heq with ⟨e1, e2⟩ | ⟨e1, e2⟩
         · exact Or.inl ⟨Option.some.inj e1, Option.some.inj e2⟩
@@ -1239,7 +1241,7 @@ theorem blockOrbit_circulant_decomp {a B M : ℕ} (ha : 2 ≤ a) (hB : 2 ≤ B) 
     (hd_range : ∀ i, 1 ≤ d i ∧ 2 * d i < B * M)
     (hd_inj : Function.Injective d)
     (hP_inj : Function.Injective fun i : Fin a ↦
-      (blockPartialSum (fun r ↦ σ r * (d r : ℤ)) i.1 : ZMod M))
+      (blockPartialSum (fun r ↦ σ r * (d r : ℤ)) i.val : ZMod M))
     (u : ℤ)
     (hsum : Finset.univ.sum (fun r : Fin a ↦ σ r * (d r : ℤ)) = u * (M : ℤ))
     (hcop : Nat.Coprime u.natAbs B) :
@@ -1264,8 +1266,10 @@ theorem blockOrbit_circulant_decomp {a B M : ℕ} (ha : 2 ≤ a) (hB : 2 ≤ B) 
     · rw [h]; exact (ZMod.isUnit_iff_coprime u.natAbs B).2 hcop
     · rw [h]; exact ((ZMod.isUnit_iff_coprime u.natAbs B).2 hcop).neg
   have hct_inj : ∀ (c₁ c₂ : Fin M) (t₁ t₂ : Fin B),
-      ((c₁.1 : ZMod (B * M)) + (t₁.1 : ZMod (B * M)) * (u : ZMod (B * M)) * (M : ZMod (B * M))) =
-      ((c₂.1 : ZMod (B * M)) + (t₂.1 : ZMod (B * M)) * (u : ZMod (B * M)) * (M : ZMod (B * M))) →
+      ((c₁.val : ZMod (B * M)) +
+          (t₁.val : ZMod (B * M)) * (u : ZMod (B * M)) * (M : ZMod (B * M))) =
+      ((c₂.val : ZMod (B * M)) +
+          (t₂.val : ZMod (B * M)) * (u : ZMod (B * M)) * (M : ZMod (B * M))) →
       c₁ = c₂ ∧ t₁ = t₂ := by
     intro c₁ c₂ t₁ t₂ heq
     have hmodM := congrArg (ZMod.castHom ⟨B, by ring⟩ (ZMod M)) heq
@@ -1276,33 +1280,33 @@ theorem blockOrbit_circulant_decomp {a B M : ℕ} (ha : 2 ≤ a) (hB : 2 ≤ B) 
       rw [ZMod.val_natCast_of_lt c₁.isLt, ZMod.val_natCast_of_lt c₂.isLt] at hval; exact hval
     subst hc
     refine ⟨rfl, ?_⟩
-    have hsub : (((((t₁.1 : ℤ) - (t₂.1 : ℤ)) * u * (M : ℤ)) : ℤ) : ZMod (B * M)) = 0 := by
+    have hsub : (((((t₁.val : ℤ) - (t₂.val : ℤ)) * u * (M : ℤ)) : ℤ) : ZMod (B * M)) = 0 := by
       push_cast; linear_combination heq
     have hdvdBM := (ZMod.intCast_zmod_eq_zero_iff_dvd _ (B * M)).1 hsub
-    have hdvdB : (B : ℤ) ∣ ((t₁.1 : ℤ) - (t₂.1 : ℤ)) * u := by
+    have hdvdB : (B : ℤ) ∣ ((t₁.val : ℤ) - (t₂.val : ℤ)) * u := by
       rcases hdvdBM with ⟨q, hq⟩
       refine ⟨q, ?_⟩
       push_cast at hq
       exact mul_right_cancel₀ (by omega : (M : ℤ) ≠ 0) (by linarith)
-    have hmodB : ((t₁.1 : ZMod B) - (t₂.1 : ZMod B)) * (u : ZMod B) = 0 := by
+    have hmodB : ((t₁.val : ZMod B) - (t₂.val : ZMod B)) * (u : ZMod B) = 0 := by
       simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd _ B).2 hdvdB
-    have hteqB : (t₁.1 : ZMod B) = (t₂.1 : ZMod B) :=
+    have hteqB : (t₁.val : ZMod B) = (t₂.val : ZMod B) :=
       sub_eq_zero.1 (hu_unit.mul_left_eq_zero.1 hmodB)
     apply Fin.ext
     have hval := congrArg ZMod.val hteqB
     rw [ZMod.val_natCast_of_lt t₁.isLt, ZMod.val_natCast_of_lt t₂.isLt] at hval; exact hval
   have hct_surj : ∀ z : ZMod (B * M), ∃ (c : Fin M) (t : Fin B),
-      z = (c.1 : ZMod (B * M)) + (t.1 : ZMod (B * M)) * (u : ZMod (B * M)) *
+      z = (c.val : ZMod (B * M)) + (t.val : ZMod (B * M)) * (u : ZMod (B * M)) *
         (M : ZMod (B * M)) := by
     let g : Fin M × Fin B → ZMod (B * M) := fun p ↦
-      (p.1.1 : ZMod (B * M)) + (p.2.1 : ZMod (B * M)) * (u : ZMod (B * M)) * (M : ZMod (B * M))
+      (p.1.val : ZMod (B * M)) + (p.2.val : ZMod (B * M)) * (u : ZMod (B * M)) * (M : ZMod (B * M))
     have hg_bij : Function.Bijective g :=
       (Fintype.bijective_iff_injective_and_card g).2
         ⟨fun ⟨c₁, t₁⟩ ⟨c₂, t₂⟩ h ↦ by obtain ⟨rfl, rfl⟩ := hct_inj c₁ c₂ t₁ t₂ h; rfl,
          by simp [Fintype.card_prod, ZMod.card, mul_comm]⟩
     intro z; obtain ⟨⟨c, t⟩, hct⟩ := hg_bij.2 z; exact ⟨c, t, hct.symm⟩
   let f : Fin M → ZMod (a * B) → ZMod (B * M) := fun c r ↦
-    (c.1 : ZMod (B * M)) + ((r.val / a : ℕ) : ZMod (B * M)) * (u : ZMod (B * M)) *
+    (c.val : ZMod (B * M)) + ((r.val / a : ℕ) : ZMod (B * M)) * (u : ZMod (B * M)) *
       (M : ZMod (B * M)) + (P (r.val % a) : ZMod (B * M))
   have hf_inj : ∀ c : Fin M, Function.Injective (f c) := by
     intro c r₁ r₂ heq
@@ -1317,9 +1321,9 @@ theorem blockOrbit_circulant_decomp {a B M : ℕ} (ha : 2 ≤ a) (hB : 2 ≤ B) 
     have hieq : r₁.val % a = r₂.val % a :=
       congrArg Fin.val (hP_inj (a₁ := ⟨r₁.val % a, hi₁⟩) (a₂ := ⟨r₂.val % a, hi₂⟩)
         (add_left_cancel hmodM))
-    have heq2 : (c.1 : ZMod (B * M)) + ((r₁.val / a : ℕ) : ZMod (B * M)) * (u : ZMod (B * M)) *
+    have heq2 : (c.val : ZMod (B * M)) + ((r₁.val / a : ℕ) : ZMod (B * M)) * (u : ZMod (B * M)) *
         (M : ZMod (B * M)) =
-        (c.1 : ZMod (B * M)) + ((r₂.val / a : ℕ) : ZMod (B * M)) * (u : ZMod (B * M)) *
+        (c.val : ZMod (B * M)) + ((r₂.val / a : ℕ) : ZMod (B * M)) * (u : ZMod (B * M)) *
         (M : ZMod (B * M)) := by
       simp only [f, hieq] at heq; exact add_right_cancel heq
     have hteq' : r₁.val / a = r₂.val / a :=
@@ -1469,13 +1473,13 @@ theorem blockOrbit_circulant_decomp {a B M : ℕ} (ha : 2 ≤ a) (hB : 2 ≤ B) 
         · exact ⟨y, x, Sym2.eq_swap, by linear_combination -h⟩
         · exact ⟨x, y, rfl, by linear_combination -h⟩
     rcases hbase with ⟨a₀, b₀, hsab, hba⟩
-    obtain ⟨c, t, hct⟩ := hct_surj (a₀ - (P i.1 : ZMod (B * M)))
-    let r : ZMod (a * B) := ((t.1 * a + i.1 : ℕ) : ZMod (a * B))
-    have hr_val : r.val = t.1 * a + i.1 :=
+    obtain ⟨c, t, hct⟩ := hct_surj (a₀ - (P i.val : ZMod (B * M)))
+    let r : ZMod (a * B) := ((t.val * a + i.val : ℕ) : ZMod (a * B))
+    have hr_val : r.val = t.val * a + i.val :=
       ZMod.val_natCast_of_lt (by have := t.isLt; have := i.isLt; nlinarith)
-    have hr_div : r.val / a = t.1 := by
+    have hr_div : r.val / a = t.val := by
       rw [hr_val, mul_comm, Nat.mul_add_div (by omega), Nat.div_eq_of_lt i.isLt, add_zero]
-    have hr_mod : r.val % a = i.1 := by
+    have hr_mod : r.val % a = i.val := by
       rw [hr_val, mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
     have hφ1 : φ c r = a₀ := by
       simp only [φ, Function.Embedding.coeFn_mk, f, hr_div, hr_mod]; linear_combination -hct

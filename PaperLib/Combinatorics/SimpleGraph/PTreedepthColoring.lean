@@ -29,6 +29,12 @@ classes.
   `SimpleGraph.IsBoundedTreedepthClass.isBoundedExpansionClass`,
   `SimpleGraph.IsBoundedExpansionClass.isBoundedDegeneracyClass`
 - `SimpleGraph.treedepth_pathGraph_four`, `SimpleGraph.isBoundedTreedepthClass_hasTreedepthLe`
+
+## References
+
+* Samuel Humeau, Mamadou Moustapha Kanté, Daniel Mock, Timothé Picavet, Alexandre Vigny,
+  *Testing H-freeness on sparse graphs, the case of bounded expansion*, arXiv:2511.10230 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +90,7 @@ theorem IsPTreedepthColoring.comp_embedding [Finite V] {G : SimpleGraph V} {p : 
     Finset.card_le_card_of_injOn f (fun _ ha ↦ Finset.mem_preimage.mp ha)
       (fun _ _ _ _ h ↦ f.injective h)
   let e : {v : V | (f ∘ c) v ∈ S} ↪ {v : V | c v ∈ S'} :=
-    ⟨fun v ↦ ⟨v.1, Finset.mem_preimage.mpr v.2⟩,
+    ⟨fun v ↦ ⟨v.val, Finset.mem_preimage.mpr v.property⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {v : V | c v ∈ S'} → V) h)⟩
   have hcomap : G.induce {v : V | (f ∘ c) v ∈ S} = (G.induce {v : V | c v ∈ S'}).comap e := rfl
   rw [hcomap]
@@ -98,7 +104,7 @@ theorem IsPTreedepthColoring.of_hom_injective [Finite V] [Finite W] {G : SimpleG
     IsPTreedepthColoring H p (c ∘ f) := by
   intro S hS
   let f' : (H.induce {w : W | (c ∘ f) w ∈ S}) →g (G.induce {v : V | c v ∈ S}) :=
-    ⟨fun w ↦ ⟨f w.1, w.2⟩, fun hadj ↦ f.map_adj hadj⟩
+    ⟨fun w ↦ ⟨f w.val, w.property⟩, fun hadj ↦ f.map_adj hadj⟩
   have hf' : Function.Injective f' := fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
   exact (hc S hS).of_hom_injective f' hf'
 
@@ -112,7 +118,7 @@ theorem IsPTreedepthColoring.comap [Finite V] [Finite W] {G : SimpleGraph V} {p 
 /-- Passing to an induced subgraph preserves `IsPTreedepthColoring`. -/
 theorem IsPTreedepthColoring.induce [Finite V] {G : SimpleGraph V} {p : ℕ} {α : Type*} {c : V → α}
     (s : Set V) (hc : IsPTreedepthColoring G p c) :
-    IsPTreedepthColoring (G.induce s) p (fun v : s ↦ c v.1) :=
+    IsPTreedepthColoring (G.induce s) p (fun v : s ↦ c v.val) :=
   hc.comap (Function.Embedding.subtype (· ∈ s))
 
 /-- A finite graph `G` *admits a $p$-treedepth coloring with at most `m` colors* if there exists a
@@ -159,7 +165,7 @@ theorem AdmitsPTreedepthColoring.comap [Finite V] [Finite W] {G : SimpleGraph V}
 theorem AdmitsPTreedepthColoring.induce [Finite V] {G : SimpleGraph V} {p m : ℕ}
     (s : Set V) (h : AdmitsPTreedepthColoring G p m) :
     AdmitsPTreedepthColoring (G.induce s) p m :=
-  let ⟨c, hc⟩ := h; ⟨fun v : s ↦ c v.1, hc.induce s⟩
+  let ⟨c, hc⟩ := h; ⟨fun v : s ↦ c v.val, hc.induce s⟩
 
 /-- Graph isomorphisms preserve `AdmitsPTreedepthColoring`. -/
 theorem Iso.admitsPTreedepthColoring_iff [Finite V] [Finite W] {G : SimpleGraph V}
@@ -189,37 +195,37 @@ theorem admitsPTreedepthColoring_of_hasTreedepthLe [Finite V] {G : SimpleGraph V
   let T' : TreeOrder {v : V | c v ∈ S} := T.comap emb
   refine hasTreedepthLe_iff_exists_treeOrder.mpr ⟨T', hT.induce {v : V | c v ∈ S}, fun w ↦ ?_⟩
   have hfinW : (T'.closedAncestors w).Finite :=
-    (T.closedAncestors_comap_finite_and_ncard_le emb w (hanc w.1).1).1
-  have hmaps : Set.MapsTo (fun u : {v : V | c v ∈ S} ↦ c u.1)
+    (T.closedAncestors_comap_finite_and_ncard_le emb w (hanc w.val).1).1
+  have hmaps : Set.MapsTo (fun u : {v : V | c v ∈ S} ↦ c u.val)
       (T'.closedAncestors w) (S : Set (Fin d)) :=
-    fun u _ ↦ u.2
-  have hinj : Set.InjOn (fun u : {v : V | c v ∈ S} ↦ c u.1) (T'.closedAncestors w) := by
+    fun u _ ↦ u.property
+  have hinj : Set.InjOn (fun u : {v : V | c v ∈ S} ↦ c u.val) (T'.closedAncestors w) := by
     intro u₁ hu₁ u₂ hu₂ hceq
-    have hle₁ : T.le u₁.1 w.1 :=
+    have hle₁ : T.le u₁.val w.val :=
       (T.comap_le emb).mp (TreeOrder.mem_closedAncestors.mp hu₁)
-    have hle₂ : T.le u₂.1 w.1 :=
+    have hle₂ : T.le u₂.val w.val :=
       (T.comap_le emb).mp (TreeOrder.mem_closedAncestors.mp hu₂)
-    have hnc : (T.strictAncestors u₁.1).ncard = (T.strictAncestors u₂.1).ncard :=
+    have hnc : (T.strictAncestors u₁.val).ncard = (T.strictAncestors u₂.val).ncard :=
       congrArg Fin.val hceq
     rcases T.le_total_of_le hle₁ hle₂ with h12 | h21
-    · by_cases heq : u₁.1 = u₂.1
+    · by_cases heq : u₁.val = u₂.val
       · exact Subtype.ext heq
-      · have hlt : (T.strictAncestors u₁.1).ncard < (T.strictAncestors u₂.1).ncard :=
+      · have hlt : (T.strictAncestors u₁.val).ncard < (T.strictAncestors u₂.val).ncard :=
           Set.ncard_lt_ncard (T.strictAncestors_ssubset_of_lt h12 heq)
-            ((hanc u₂.1).1.subset fun _ hx ↦
+            ((hanc u₂.val).1.subset fun _ hx ↦
               TreeOrder.mem_closedAncestors.mpr (TreeOrder.mem_strictAncestors.mp hx).1)
         omega
-    · by_cases heq : u₂.1 = u₁.1
+    · by_cases heq : u₂.val = u₁.val
       · exact Subtype.ext heq.symm
-      · have hlt : (T.strictAncestors u₂.1).ncard < (T.strictAncestors u₁.1).ncard :=
+      · have hlt : (T.strictAncestors u₂.val).ncard < (T.strictAncestors u₁.val).ncard :=
           Set.ncard_lt_ncard (T.strictAncestors_ssubset_of_lt h21 heq)
-            ((hanc u₁.1).1.subset fun _ hx ↦
+            ((hanc u₁.val).1.subset fun _ hx ↦
               TreeOrder.mem_closedAncestors.mpr (TreeOrder.mem_strictAncestors.mp hx).1)
         omega
   refine ⟨hfinW, ?_⟩
   calc (T'.closedAncestors w).ncard
       ≤ (S : Set (Fin d)).ncard :=
-        Set.ncard_le_ncard_of_injOn (fun u ↦ c u.1) hmaps hinj (Set.toFinite _)
+        Set.ncard_le_ncard_of_injOn (fun u ↦ c u.val) hmaps hinj (Set.toFinite _)
     _ = S.card := Set.ncard_coe_finset S
 
 /-- Dot-notation alias for `admitsPTreedepthColoring_of_hasTreedepthLe`. -/
@@ -243,7 +249,7 @@ theorem AdmitsPTreedepthColoring.card_edgeFinset_le_of_two [Fintype V] {G : Simp
     intro e he
     rw [mem_edgeFinset] at he
     induction e with
-    | h u v =>
+    | mk u v =>
       rw [mem_edgeSet] at he
       rw [Finset.mem_biUnion]
       refine ⟨(c u, c v), Finset.mem_univ _, Finset.mem_image.mpr ?_⟩
@@ -293,8 +299,8 @@ theorem AdmitsPTreedepthColoring.isSubgraphDegenerate_of_two [Finite V] {G : Sim
         _ = Fintype.card S * (2 * m ^ 2) := by rw [← Nat.mul_assoc, Nat.mul_comm (2 * m ^ 2)]
     omega
   obtain ⟨v, hvdeg⟩ := hex
-  refine ⟨v.1, v.2, ?_⟩
-  have himg : Subtype.val '' G'.neighborSet v = {w ∈ S | G.Adj v.1 w} := by
+  refine ⟨v.val, v.property, ?_⟩
+  have himg : Subtype.val '' G'.neighborSet v = {w ∈ S | G.Adj v.val w} := by
     ext w
     exact ⟨fun ⟨⟨_, hw⟩, hadj, rfl⟩ ↦ ⟨hw, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective, ncard_neighborSet]

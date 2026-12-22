@@ -35,6 +35,12 @@ identity (`ProbabilityTheory.continuousBranchingPGF_add`).
   `ProbabilityTheory.hasDerivAt_continuousBranchingPGF`,
   `ProbabilityTheory.eq_continuousBranchingPGF_of_hasDerivWithinAt`,
   `ProbabilityTheory.continuousBranchingPGF_add`, `ProbabilityTheory.continuousOn_pmf_pgf_Icc`.
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

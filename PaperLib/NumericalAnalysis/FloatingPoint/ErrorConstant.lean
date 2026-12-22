@@ -45,6 +45,11 @@ Numerical Algorithms*, 2nd ed., SIAM, 2002, Sections 3.1 and 4.1):
   `FloatingPoint.abs_dot_sub_flDot_le_gammaConst_norm`,
   `FloatingPoint.exists_not_one_add_pow_sub_one_le_gammaConst_of_gt_one`,
   `FloatingPoint.exists_strict_lt_gammaConst`.
+
+## References
+
+* Longfei Gao, Frimpong Baidoo, *Dekker's floating point number system and compensated summation
+  algorithms*, arXiv:2602.19452 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ namespace FloatingPoint
 section GammaDefinition
 
 /-- Real-parameter rounding-error function $\gamma(t, u) = (t u) / (1 - t u)$. -/
-noncomputable def gammaReal (t u : ℝ) : ℝ := (t * u) / (1 - t * u)
+@[expose] noncomputable def gammaReal (t u : ℝ) : ℝ := (t * u) / (1 - t * u)
 
 /-- Definitional expansion of `FloatingPoint.gammaReal`. -/
 theorem gammaReal_def (t u : ℝ) : gammaReal t u = (t * u) / (1 - t * u) := by rfl
@@ -70,7 +75,7 @@ theorem gammaReal_def (t u : ℝ) : gammaReal t u = (t * u) / (1 - t * u) := by 
 @[simp, grind =] theorem gammaReal_zero_right (t : ℝ) : gammaReal t 0 = 0 := by simp [gammaReal_def]
 
 /-- Higham's integer-indexed rounding-error constant $\gamma_n(u) = (n u) / (1 - n u)$. -/
-noncomputable def gammaConst (n : ℕ) (u : ℝ) : ℝ := ((n : ℝ) * u) / (1 - (n : ℝ) * u)
+@[expose] noncomputable def gammaConst (n : ℕ) (u : ℝ) : ℝ := gammaReal (n : ℝ) u
 
 /-- Definitional expansion of `FloatingPoint.gammaConst`. -/
 theorem gammaConst_def (n : ℕ) (u : ℝ) :

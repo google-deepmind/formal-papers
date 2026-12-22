@@ -68,7 +68,9 @@ private theorem isVanishingOn_of_forall_hasCompactSupport {F : Type*} [NormedAdd
   let g : ℕ → E → ℂ := fun N ξ ↦ (φ₀ (((2 : ℝ) ^ N)⁻¹ • ξ) : ℂ)
   let ψseq : ℕ → 𝓢(E, ℂ) := fun N ↦ SchwartzMap.smulLeftCLM ℂ (g N) ψ
   have hlim : Tendsto (fun N ↦ T (ψseq N)) atTop (𝓝 (T ψ)) :=
-    (T.continuous.tendsto ψ).comp (SchwartzMap.tendsto_smulLeftCLM_contDiffBump_two_pow φ₀ ψ)
+    (T.continuous.tendsto ψ).comp
+      (SchwartzMap.tendsto_smulLeftCLM_contDiffBump
+        (tendsto_pow_atTop_atTop_of_one_lt one_lt_two) φ₀ ψ)
   refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (.of_forall fun N ↦ ?_))
   have hgt : (g N).HasTemperateGrowth :=
     Complex.ofRealCLM.hasTemperateGrowth.comp

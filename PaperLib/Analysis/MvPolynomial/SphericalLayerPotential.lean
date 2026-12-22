@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.InnerProductSpace.BlockOperator
 public import PaperLib.Analysis.MvPolynomial.FunkHecke
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
@@ -649,8 +650,8 @@ private lemma sphere_abs_inner_le_one (x y : sphere (0 : EuclideanSpace ℝ (Fin
 /-- Measurability of `MvPolynomial.sphereDoubleLayerKernel`. -/
 theorem measurable_sphereDoubleLayerKernel :
     Measurable (Function.uncurry sphereDoubleLayerKernel) :=
-  measurable_const.mul (((continuous_subtype_val.comp continuous_fst).sub
-    (continuous_subtype_val.comp continuous_snd)).norm.measurable.inv)
+  measurable_const.mul (((continuous_subtypeVal.comp continuous_fst).sub
+    (continuous_subtypeVal.comp continuous_snd)).norm.measurable.inv)
 
 /-- Exact Schur $L^1$ row bound for `MvPolynomial.sphereDoubleLayerKernel`. -/
 theorem lintegral_sphereDoubleLayerKernel (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
@@ -926,8 +927,8 @@ theorem mem_sphereMeanZeroLp_iff
     rw [← totalDegree_eq_zero_iff_eq_C, totalDegree_zero_iff_isHomogeneous]
     exact (mem_harmonicSubmodule_iff.mp hp).1
   have hconst : sphereEval p = p.coeff 0 • oneC := by
-    ext u; simp only [sphereEval_apply, ContinuousMap.smul_apply, oneC, map_one,
-      ContinuousMap.one_apply, smul_eq_mul, mul_one]; conv_lhs => rw [hp0]; exact eval_C _
+    ext u; simp only [sphereEval_apply, smul_apply, oneC, map_one,
+      one_apply, smul_eq_mul, mul_one]; conv_lhs => rw [hp0]; exact eval_C _
   rw [hconst, map_smul, inner_smul_left, conj_trivial, hinner_one, hint, mul_zero]
 
 /-- Every spherical harmonic of degree `n ≥ 1` belongs to `sphereMeanZeroLp`. -/
@@ -946,12 +947,12 @@ abbrev SphereMeanZeroIndex : Type :=
 /-- Complete pure-degree orthonormal `HilbertBasis` of `sphereMeanZeroLp`. -/
 def sphereMeanZeroHilbertBasis : HilbertBasis SphereMeanZeroIndex ℝ sphereMeanZeroLp :=
   let v : SphereMeanZeroIndex → sphereMeanZeroLp := fun i ↦
-    ⟨sphericalHarmonicToSphereHilbertBasis (σ := Fin 3) i.1,
-      mem_sphereMeanZeroLp_of_mem_sphericalHarmonic i.2
-        (sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin 3) i.1)⟩
+    ⟨sphericalHarmonicToSphereHilbertBasis (σ := Fin 3) i.val,
+      mem_sphereMeanZeroLp_of_mem_sphericalHarmonic i.property
+        (sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin 3) i.val)⟩
   .mkOfOrthogonalEqBot (v := v)
     (show Orthonormal ℝ v from
-      ⟨fun i ↦ (sphericalHarmonicToSphereHilbertBasis (σ := Fin 3)).orthonormal.1 i.1,
+      ⟨fun i ↦ (sphericalHarmonicToSphereHilbertBasis (σ := Fin 3)).orthonormal.1 i.val,
         fun i j hij ↦ (sphericalHarmonicToSphereHilbertBasis (σ := Fin 3)).orthonormal.2
           (Subtype.coe_ne_coe.mpr hij)⟩)
     (by
@@ -961,7 +962,7 @@ def sphereMeanZeroHilbertBasis : HilbertBasis SphereMeanZeroIndex ℝ sphereMean
       ext idx
       simp only [HilbertBasis.repr_apply_apply, ZeroMemClass.coe_zero, inner_zero_right]
       by_cases h0 : idx.1 = 0
-      · exact (Submodule.mem_orthogonal _ _).mp x.2 _ (by
+      · exact (Submodule.mem_orthogonal _ _).mp x.property _ (by
           simpa only [h0] using sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin 3) idx)
       · exact hx _ (Submodule.subset_span ⟨⟨idx, by omega⟩, rfl⟩))
 
@@ -969,9 +970,9 @@ def sphereMeanZeroHilbertBasis : HilbertBasis SphereMeanZeroIndex ℝ sphereMean
 theorem sphereMeanZeroHilbertBasis_mem (idx : SphereMeanZeroIndex) :
     (sphereMeanZeroHilbertBasis idx :
         Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) ∈
-      sphericalHarmonicToSphereLpSubmodule (Fin 3) idx.1.1 := by
+      sphericalHarmonicToSphereLpSubmodule (Fin 3) idx.val.1 := by
   rw [sphereMeanZeroHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin 3) idx.1
+  exact sphericalHarmonicToSphereHilbertBasis_mem (σ := Fin 3) idx.val
 
 /-- Any bounded modal operator on $L^2(S^2)$ maps `sphereMeanZeroLp` into itself. -/
 theorem mapsTo_sphereMeanZeroLp_of_modal
@@ -995,31 +996,6 @@ theorem mapsTo_sphereMeanZeroLp_of_modal
         ⟨g, hg⟩ ⟨b idx, sphericalHarmonicToSphereHilbertBasis_mem idx⟩
     rw [horth, smul_zero, smul_zero]
 
-/-- Restrict an invariant bounded operator on $L^2(S^2)$ to `sphereMeanZeroLp`. -/
-def restrictToSphereMeanZero
-    (A : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere →L[ℝ]
-      Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere)
-    (hA : ∀ f ∈ sphereMeanZeroLp, A f ∈ sphereMeanZeroLp) :
-    sphereMeanZeroLp →L[ℝ] sphereMeanZeroLp :=
-  (A.comp sphereMeanZeroLp.subtypeL).codRestrict sphereMeanZeroLp fun x ↦ hA x.1 x.2
-
-/-- Underlying $L^2(S^2)$ coercion of `restrictToSphereMeanZero A hA x`. -/
-@[simp, grind =]
-theorem coe_restrictToSphereMeanZero_apply
-    (A : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere →L[ℝ]
-      Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere)
-    (hA : ∀ f ∈ sphereMeanZeroLp, A f ∈ sphereMeanZeroLp) (x : sphereMeanZeroLp) :
-    (restrictToSphereMeanZero A hA x :
-        Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) = A x.1 := rfl
-
-/-- Restriction to `sphereMeanZeroLp` does not increase operator norm. -/
-theorem norm_restrictToSphereMeanZero_le
-    (A : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere →L[ℝ]
-      Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere)
-    (hA : ∀ f ∈ sphereMeanZeroLp, A f ∈ sphereMeanZeroLp) :
-    ‖restrictToSphereMeanZero A hA‖ ≤ ‖A‖ :=
-  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x ↦ A.le_opNorm x.1
-
 /-- `sphereDoubleLayerOp` maps `sphereMeanZeroLp` into itself. -/
 theorem sphereDoubleLayerOp_mem_sphereMeanZeroLp
     {f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere}
@@ -1042,18 +1018,18 @@ theorem concentricOuterInnerOp_mem_sphereMeanZeroLp {ρ : ℝ} (hρ : |ρ| < 1)
 
 /-- Double-layer integral operator restricted to `sphereMeanZeroLp`. -/
 def sphereDoubleLayerMeanZeroOp : sphereMeanZeroLp →L[ℝ] sphereMeanZeroLp :=
-  restrictToSphereMeanZero sphereDoubleLayerOp fun _ ↦ sphereDoubleLayerOp_mem_sphereMeanZeroLp
+  sphereDoubleLayerOp.restrict fun _ ↦ sphereDoubleLayerOp_mem_sphereMeanZeroLp
 
 /-- Concentric inner-to-outer operator restricted to `sphereMeanZeroLp` (`|ρ| < 1`). -/
 def concentricInnerOuterMeanZeroOp (ρ : ℝ) (hρ : |ρ| < 1) :
     sphereMeanZeroLp →L[ℝ] sphereMeanZeroLp :=
-  restrictToSphereMeanZero (concentricInnerOuterOp ρ hρ) fun _ ↦
+  (concentricInnerOuterOp ρ hρ).restrict fun _ ↦
     concentricInnerOuterOp_mem_sphereMeanZeroLp hρ
 
 /-- Concentric outer-to-inner operator restricted to `sphereMeanZeroLp` (`|ρ| < 1`). -/
 def concentricOuterInnerMeanZeroOp (ρ : ℝ) (hρ : |ρ| < 1) :
     sphereMeanZeroLp →L[ℝ] sphereMeanZeroLp :=
-  restrictToSphereMeanZero (concentricOuterInnerOp ρ hρ) fun _ ↦
+  (concentricOuterInnerOp ρ hρ).restrict fun _ ↦
     concentricOuterInnerOp_mem_sphereMeanZeroLp hρ
 
 /-- Modal eigenvalue of `sphereDoubleLayerMeanZeroOp` on degree-$n$ harmonics (`n ≥ 1`). -/
@@ -1095,95 +1071,41 @@ theorem eq_of_forall_mem_sphericalHarmonic_eq {S₁ S₂ : sphereMeanZeroLp →L
   refine ((b.hasSum_repr x).map S₁ S₁.continuous).unique
     (((b.hasSum_repr x).map S₂ S₂.continuous).congr_fun fun idx ↦ ?_)
   simp only [Function.comp_apply, map_smul]; congr 1
-  exact h idx.1.1 idx.2 _ (sphereMeanZeroHilbertBasis_mem idx)
-
-/-- Bounded diagonal multiplication operator on `lp (fun _ : ι ↦ ℝ) 2` by a bounded weight `w`. -/
-def lpDiagMulOp {ι : Type*} (w : ι → ℝ) {C : ℝ} (hC : 0 ≤ C) (hw : ∀ i, |w i| ≤ C) :
-    lp (fun _ : ι ↦ ℝ) 2 →L[ℝ] lp (fun _ : ι ↦ ℝ) 2 :=
-  have hsq (i : ι) (x : ℝ) : ‖w i * x‖ ^ 2 ≤ C ^ 2 * ‖x‖ ^ 2 := by
-    simp only [Real.norm_eq_abs, abs_mul, mul_pow]
-    exact mul_le_mul_of_nonneg_right
-      (sq_le_sq.mpr (by rw [abs_of_nonneg hC, abs_abs]; exact hw i)) (sq_nonneg _)
-  have hmem (v : lp (fun _ : ι ↦ ℝ) 2) : Memℓp (fun i : ι ↦ w i * v i) 2 := by
-    rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    have hv := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp v.2
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hv ⊢
-    exact Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun i ↦ hsq i (v i)) (hv.mul_left _)
-  LinearMap.mkContinuous
-    { toFun := fun v ↦ ⟨fun i ↦ w i * v i, hmem v⟩
-      map_add' := fun u v ↦ by ext i; exact mul_add (w i) (u i) (v i)
-      map_smul' := fun c u ↦ by ext i; change w i * (c * u i) = c * (w i * u i); ring }
-    C fun v ↦ by
-      have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-      rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two, one_div]
-      have hv := (memℓp_gen_iff h2).mp v.2; have hmv := (memℓp_gen_iff h2).mp (hmem v)
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two] at hv hmv
-      have htsum : ∑' i : ι, ‖w i * v i‖ ^ 2 ≤ C ^ 2 * ∑' i : ι, ‖v i‖ ^ 2 := by
-        rw [← tsum_mul_left]; exact hmv.tsum_le_tsum (fun i ↦ hsq i (v i)) (hv.mul_left _)
-      refine (Real.rpow_le_rpow (tsum_nonneg fun _ ↦ by positivity) htsum (by norm_num)).trans_eq ?_
-      rw [Real.mul_rpow (sq_nonneg C) (tsum_nonneg fun _ ↦ by positivity),
-        ← Real.rpow_natCast C 2, ← Real.rpow_mul hC]; norm_num
-
-/-- Pointwise coordinate action of `lpDiagMulOp`. -/
-@[simp, grind =]
-theorem lpDiagMulOp_apply {ι : Type*} (w : ι → ℝ) {C : ℝ} (hC : 0 ≤ C) (hw : ∀ i, |w i| ≤ C)
-    (v : lp (fun _ : ι ↦ ℝ) 2) (i : ι) : (lpDiagMulOp w hC hw v) i = w i * v i := rfl
-
-private lemma norm_lpDiagMulOp_le {ι : Type*} (w : ι → ℝ) {C : ℝ} (hC : 0 ≤ C)
-    (hw : ∀ i, |w i| ≤ C) : ‖lpDiagMulOp w hC hw‖ ≤ C := by
-  unfold lpDiagMulOp; exact LinearMap.mkContinuous_norm_le _ hC _
-
-private lemma norm_hilbertBasis_diag_le {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] (b : HilbertBasis ι ℝ H) (w : ι → ℝ) {C : ℝ} (hC : 0 ≤ C)
-    (hw : ∀ i, |w i| ≤ C) :
-    ‖b.repr.symm.toLinearIsometry.toContinuousLinearMap ∘L
-      lpDiagMulOp w hC hw ∘L b.repr.toLinearIsometry.toContinuousLinearMap‖ ≤ C := by
-  refine ContinuousLinearMap.opNorm_le_bound _ hC fun x ↦ ?_
-  change ‖b.repr.symm (lpDiagMulOp w hC hw (b.repr x))‖ ≤ C * ‖x‖
-  rw [LinearIsometryEquiv.norm_map]
-  refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-  rw [LinearIsometryEquiv.norm_map]
-  exact mul_le_mul_of_nonneg_right (norm_lpDiagMulOp_le _ hC _) (norm_nonneg x)
-
-private lemma hilbertBasis_diag_eq_smul {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] (b : HilbertBasis ι ℝ H) (w : ι → ℝ) {C : ℝ} (hC : 0 ≤ C)
-    (hw : ∀ i, |w i| ≤ C) {c : ℝ} {x : H} (hx : ∀ i, w i = c ∨ ⟪b i, x⟫ = 0) :
-    (b.repr.symm.toLinearIsometry.toContinuousLinearMap ∘L
-      lpDiagMulOp w hC hw ∘L b.repr.toLinearIsometry.toContinuousLinearMap) x = c • x := by
-  refine b.repr.injective ?_; ext i
-  have hL : b.repr ((b.repr.symm.toLinearIsometry.toContinuousLinearMap ∘L
-      lpDiagMulOp w hC hw ∘L b.repr.toLinearIsometry.toContinuousLinearMap) x) i =
-      w i * b.repr x i := by
-    change (b.repr (b.repr.symm (lpDiagMulOp w hC hw (b.repr x)))) i = _
-    rw [LinearIsometryEquiv.apply_symm_apply, lpDiagMulOp_apply]
-  rw [hL, show b.repr (c • x) i = c * b.repr x i by rw [map_smul]; rfl]
-  rcases hx i with h | h <;> [rw [h]; rw [b.repr_apply_apply, h, mul_zero, mul_zero]]
+  exact h idx.val.1 idx.property _ (sphereMeanZeroHilbertBasis_mem idx)
 
 /-- Bounded modal multiplier operator on `sphereMeanZeroLp` acting by `μ n` on mode `n ≥ 1`. -/
-def modalMeanZeroOp (μ : ℕ → ℝ) {C : ℝ} (hC : 0 ≤ C) (hμ : ∀ n ≥ 1, |μ n| ≤ C) :
+def modalMeanZeroOp (μ : ℕ → ℝ) {C : ℝ} (hμ : ∀ n ≥ 1, |μ n| ≤ C) :
     sphereMeanZeroLp →L[ℝ] sphereMeanZeroLp :=
-  sphereMeanZeroHilbertBasis.repr.symm.toLinearIsometry.toContinuousLinearMap ∘L
-    lpDiagMulOp (fun i : SphereMeanZeroIndex ↦ μ i.1.1) hC (fun i ↦ hμ i.1.1 i.2) ∘L
-    sphereMeanZeroHilbertBasis.repr.toLinearIsometry.toContinuousLinearMap
+  sphereMeanZeroHilbertBasis.diagonal
+    ⟨fun i : SphereMeanZeroIndex ↦ μ i.val.1, memℓp_infty ⟨C, by
+      rintro _ ⟨i, rfl⟩; simpa [Real.norm_eq_abs] using hμ i.val.1 i.property⟩⟩
 
-/-- Operator norm bound `‖modalMeanZeroOp μ hC hμ‖ ≤ C`. -/
-theorem norm_modalMeanZeroOp_le (μ : ℕ → ℝ) {C : ℝ} (hC : 0 ≤ C) (hμ : ∀ n ≥ 1, |μ n| ≤ C) :
-    ‖modalMeanZeroOp μ hC hμ‖ ≤ C :=
-  norm_hilbertBasis_diag_le sphereMeanZeroHilbertBasis _ hC _
+/-- Operator norm bound `‖modalMeanZeroOp μ hμ‖ ≤ C`. -/
+theorem norm_modalMeanZeroOp_le (μ : ℕ → ℝ) {C : ℝ} (hμ : ∀ n ≥ 1, |μ n| ≤ C) :
+    ‖modalMeanZeroOp μ hμ‖ ≤ C := by
+  rw [modalMeanZeroOp, HilbertBasis.norm_diagonal]
+  exact lp.norm_le_of_forall_le ((abs_nonneg (μ 1)).trans (hμ 1 le_rfl)) fun i ↦ by
+    simpa [Real.norm_eq_abs] using hμ i.val.1 i.property
 
-/-- Exact modal action of `modalMeanZeroOp μ hC hμ` on degree-$n$ spherical harmonics (`n ≥ 1`). -/
-theorem modalMeanZeroOp_apply_of_mem_sphericalHarmonic (μ : ℕ → ℝ) {C : ℝ} (hC : 0 ≤ C)
+/-- Exact modal action of `modalMeanZeroOp μ hμ` on degree-$n$ spherical harmonics (`n ≥ 1`). -/
+theorem modalMeanZeroOp_apply_of_mem_sphericalHarmonic (μ : ℕ → ℝ) {C : ℝ}
     (hμ : ∀ n ≥ 1, |μ n| ≤ C) {n : ℕ} (hn : 1 ≤ n)
     {p : Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere}
     (hp : p ∈ sphericalHarmonicToSphereLpSubmodule (Fin 3) n) :
-    modalMeanZeroOp μ hC hμ ⟨p, mem_sphereMeanZeroLp_of_mem_sphericalHarmonic hn hp⟩ =
-      μ n • ⟨p, mem_sphereMeanZeroLp_of_mem_sphericalHarmonic hn hp⟩ :=
-  hilbertBasis_diag_eq_smul sphereMeanZeroHilbertBasis _ hC _ fun idx ↦ by
-    by_cases heq : idx.1.1 = n
-    · exact Or.inl (congrArg μ heq)
-    · exact Or.inr (orthogonalFamily_sphericalHarmonicToSphereLpSubmodule (σ := Fin 3) heq
-        ⟨_, sphereMeanZeroHilbertBasis_mem idx⟩ ⟨p, hp⟩)
+    modalMeanZeroOp μ hμ ⟨p, mem_sphereMeanZeroLp_of_mem_sphericalHarmonic hn hp⟩ =
+      μ n • ⟨p, mem_sphereMeanZeroLp_of_mem_sphericalHarmonic hn hp⟩ := by
+  refine sphereMeanZeroHilbertBasis.repr.injective ?_
+  ext idx
+  rw [modalMeanZeroOp, HilbertBasis.repr_diagonal, map_smul, FunLike.coe_smul, Pi.smul_apply,
+    smul_eq_mul]
+  change μ idx.val.1 * _ = _
+  by_cases heq : idx.val.1 = n
+  · rw [heq]
+  · have horth : ⟪sphereMeanZeroHilbertBasis idx,
+        ⟨p, mem_sphereMeanZeroLp_of_mem_sphericalHarmonic hn hp⟩⟫ = 0 :=
+      orthogonalFamily_sphericalHarmonicToSphereLpSubmodule (σ := Fin 3) heq
+        ⟨_, sphereMeanZeroHilbertBasis_mem idx⟩ ⟨p, hp⟩
+    rw [HilbertBasis.repr_apply_apply, horth, mul_zero, mul_zero]
 
 private lemma norm_blockOp_le_two_mul {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {A B C D : H →L[ℝ] H} {K : ℝ} (hK : 0 ≤ K)
@@ -1289,27 +1211,26 @@ def modalBlockInverse :
     WithLp 2 (sphereMeanZeroLp × sphereMeanZeroLp) →L[ℝ]
       WithLp 2 (sphereMeanZeroLp × sphereMeanZeroLp) :=
   let hM : 0 ≤ M := (abs_nonneg (a 1)).trans (hbound 1 le_rfl).1
-  let hC : 0 ≤ M / δ := div_nonneg hM hδ.le
   let hdiv (f : ℕ → ℝ) (hf : ∀ n ≥ 1, |f n| ≤ M) :
       ∀ n ≥ 1, |f n / (a n * d n - b n * c n)| ≤ M / δ := fun n hn ↦ by
     rw [abs_div]; exact div_le_div₀ hM (hf n hn) hδ (hdet n hn)
   ContinuousLinearMap.blockOp
-    (modalMeanZeroOp (fun n ↦ d n / (a n * d n - b n * c n)) hC
+    (modalMeanZeroOp (fun n ↦ d n / (a n * d n - b n * c n))
       (hdiv d fun n hn ↦ (hbound n hn).2.2.2))
-    (modalMeanZeroOp (fun n ↦ -b n / (a n * d n - b n * c n)) hC
+    (modalMeanZeroOp (fun n ↦ -b n / (a n * d n - b n * c n))
       (hdiv (fun n ↦ -b n) fun n hn ↦ by rw [abs_neg]; exact (hbound n hn).2.1))
-    (modalMeanZeroOp (fun n ↦ -c n / (a n * d n - b n * c n)) hC
+    (modalMeanZeroOp (fun n ↦ -c n / (a n * d n - b n * c n))
       (hdiv (fun n ↦ -c n) fun n hn ↦ by rw [abs_neg]; exact (hbound n hn).2.2.1))
-    (modalMeanZeroOp (fun n ↦ a n / (a n * d n - b n * c n)) hC
+    (modalMeanZeroOp (fun n ↦ a n / (a n * d n - b n * c n))
       (hdiv a fun n hn ↦ (hbound n hn).1))
 
 /-- Operator norm bound `‖modalBlockInverse ...‖ ≤ 2 * M / δ`. -/
 theorem norm_modalBlockInverse_le :
     ‖modalBlockInverse a b c d M δ hbound hδ hdet‖ ≤ 2 * M / δ := by
   have hM : 0 ≤ M := (abs_nonneg (a 1)).trans (hbound 1 le_rfl).1
-  exact (norm_blockOp_le_two_mul (div_nonneg hM hδ.le) (norm_modalMeanZeroOp_le _ _ _)
-    (norm_modalMeanZeroOp_le _ _ _) (norm_modalMeanZeroOp_le _ _ _)
-    (norm_modalMeanZeroOp_le _ _ _)).trans_eq (by ring)
+  exact (norm_blockOp_le_two_mul (div_nonneg hM hδ.le) (norm_modalMeanZeroOp_le _ _)
+    (norm_modalMeanZeroOp_le _ _) (norm_modalMeanZeroOp_le _ _)
+    (norm_modalMeanZeroOp_le _ _)).trans_eq (by ring)
 
 include h11 h12 h21 h22 in
 /-- Right inverse identity `T ∘L modalBlockInverse ... = id`. -/
@@ -1317,15 +1238,15 @@ theorem comp_modalBlockInverse_eq_id :
     T ∘L modalBlockInverse a b c d M δ hbound hδ hdet = ContinuousLinearMap.id ℝ _ := by
   have hΔ (n : ℕ) (hn : 1 ≤ n) : a n * d n - b n * c n ≠ 0 :=
     abs_pos.mp (lt_of_lt_of_le hδ (hdet n hn))
-  let m μ C hC hμ n hn p hp := @modalMeanZeroOp_apply_of_mem_sphericalHarmonic μ C hC hμ n hn p hp
+  let m μ C hμ n hn p hp := @modalMeanZeroOp_apply_of_mem_sphericalHarmonic μ C hμ n hn p hp
   refine blockOp_comp_eq_id (ContinuousLinearMap.blockOp_blockEntries T).symm rfl ?_ ?_ ?_ ?_
-  · exact (modal_comp_add_comp_eq_smul_id h11 h12 (m _ _ _ _) (m _ _ _ _)
+  · exact (modal_comp_add_comp_eq_smul_id h11 h12 (m _ _ _) (m _ _ _)
       fun n hn ↦ by rw [← div_self (hΔ n hn)]; ring).trans (one_smul _ _)
-  · exact (modal_comp_add_comp_eq_smul_id h11 h12 (m _ _ _ _) (m _ _ _ _)
+  · exact (modal_comp_add_comp_eq_smul_id h11 h12 (m _ _ _) (m _ _ _)
       fun _ _ ↦ by ring).trans (zero_smul _ _)
-  · exact (modal_comp_add_comp_eq_smul_id h21 h22 (m _ _ _ _) (m _ _ _ _)
+  · exact (modal_comp_add_comp_eq_smul_id h21 h22 (m _ _ _) (m _ _ _)
       fun _ _ ↦ by ring).trans (zero_smul _ _)
-  · exact (modal_comp_add_comp_eq_smul_id h21 h22 (m _ _ _ _) (m _ _ _ _)
+  · exact (modal_comp_add_comp_eq_smul_id h21 h22 (m _ _ _) (m _ _ _)
       fun n hn ↦ by rw [← div_self (hΔ n hn)]; ring).trans (one_smul _ _)
 
 include h11 h12 h21 h22 in
@@ -1334,15 +1255,15 @@ theorem modalBlockInverse_comp_eq_id :
     modalBlockInverse a b c d M δ hbound hδ hdet ∘L T = ContinuousLinearMap.id ℝ _ := by
   have hΔ (n : ℕ) (hn : 1 ≤ n) : a n * d n - b n * c n ≠ 0 :=
     abs_pos.mp (lt_of_lt_of_le hδ (hdet n hn))
-  let m μ C hC hμ n hn p hp := @modalMeanZeroOp_apply_of_mem_sphericalHarmonic μ C hC hμ n hn p hp
+  let m μ C hμ n hn p hp := @modalMeanZeroOp_apply_of_mem_sphericalHarmonic μ C hμ n hn p hp
   refine blockOp_comp_eq_id rfl (ContinuousLinearMap.blockOp_blockEntries T).symm ?_ ?_ ?_ ?_
-  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _ _) (m _ _ _ _) h11 h21
+  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _) (m _ _ _) h11 h21
       fun n hn ↦ by rw [← div_self (hΔ n hn)]; ring).trans (one_smul _ _)
-  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _ _) (m _ _ _ _) h12 h22
+  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _) (m _ _ _) h12 h22
       fun _ _ ↦ by ring).trans (zero_smul _ _)
-  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _ _) (m _ _ _ _) h11 h21
+  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _) (m _ _ _) h11 h21
       fun _ _ ↦ by ring).trans (zero_smul _ _)
-  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _ _) (m _ _ _ _) h12 h22
+  · exact (modal_comp_add_comp_eq_smul_id (m _ _ _) (m _ _ _) h12 h22
       fun n hn ↦ by rw [← div_self (hΔ n hn)]; ring).trans (one_smul _ _)
 
 /-- **Modal $2 \times 2$ block invertibility on $L_0^2(S^2) \times L_0^2(S^2)$**: a bounded block
@@ -1351,11 +1272,9 @@ entries and determinant bounded away from zero promotes to a `ContinuousLinearEq
 def modalBlockContinuousLinearEquiv :
     WithLp 2 (sphereMeanZeroLp × sphereMeanZeroLp) ≃L[ℝ]
       WithLp 2 (sphereMeanZeroLp × sphereMeanZeroLp) :=
-  ContinuousLinearEquiv.equivOfInverse T (modalBlockInverse a b c d M δ hbound hδ hdet)
-    (fun x ↦ DFunLike.congr_fun
-      (modalBlockInverse_comp_eq_id T a b c d M δ h11 h12 h21 h22 hbound hδ hdet) x)
-    (fun x ↦ DFunLike.congr_fun
-      (comp_modalBlockInverse_eq_id T a b c d M δ h11 h12 h21 h22 hbound hδ hdet) x)
+  ContinuousLinearEquiv.ofContinuousLinearMap T (modalBlockInverse a b c d M δ hbound hδ hdet)
+    (comp_modalBlockInverse_eq_id T a b c d M δ h11 h12 h21 h22 hbound hδ hdet)
+    (modalBlockInverse_comp_eq_id T a b c d M δ h11 h12 h21 h22 hbound hδ hdet)
 
 /-- The underlying forward map of `modalBlockContinuousLinearEquiv` is `T`. -/
 @[simp, grind =]

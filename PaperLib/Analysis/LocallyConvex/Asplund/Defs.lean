@@ -44,6 +44,11 @@ Sharp's theorem for separable Baire real topological vector spaces.
   `IsWeakAsplundTVS.of_separableSpace_baireSpace`, `Real.instIsAsplundTVS`,
   `Real.instIsWeakAsplundTVS`, `not_bornDifferentiableAt_abs_zero`,
   `not_tvsGateauxDifferentiableAt_abs_zero`.
+
+## References
+
+* Jerzy Kakol, Arkady Leiderman, *On the product of Weak Asplund locally convex spaces*,
+  arXiv:2412.10221 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -647,7 +652,7 @@ class IsAsplundTVS (E : Type*) [AddCommGroup E] [Module ℝ E] [TopologicalSpace
   /-- Existence of a dense $G_\delta$ subset of bornological Fréchet differentiability points. -/
   exists_dense_isGδ_bornDifferentiableAt : ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D →
     ∀ ⦃f : E → ℝ⦄, ContinuousOn f D → ConvexOn ℝ D f →
-      ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, BornDifferentiableAt ℝ f x.1
+      ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, BornDifferentiableAt ℝ f x.val
 
 /-- A real topological vector space `E` is a *weak Asplund space* (`IsWeakAsplundTVS E`,
 $\mathrm{WASP}$) if every continuous convex `f : E → ℝ` on any nonempty open convex `D ⊆ E` is TVS
@@ -656,7 +661,7 @@ class IsWeakAsplundTVS (E : Type*) [AddCommGroup E] [Module ℝ E] [TopologicalS
   /-- Existence of a dense $G_\delta$ subset of TVS Gâteaux differentiability points. -/
   exists_dense_isGδ_tvsGateauxDifferentiableAt : ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D →
     ∀ ⦃f : E → ℝ⦄, ContinuousOn f D → ConvexOn ℝ D f →
-      ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, TVSGateauxDifferentiableAt ℝ f x.1
+      ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, TVSGateauxDifferentiableAt ℝ f x.val
 
 /-- A real topological vector space `E` is a *Fréchet differentiability space*
 (`IsFrechetDiffTVS E`, $\mathrm{FDS}$) if bornological Fréchet differentiability points are dense in
@@ -664,7 +669,8 @@ every nonempty open convex `D ⊆ E` for every continuous convex `f : E → ℝ`
 class IsFrechetDiffTVS (E : Type*) [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] : Prop where
   /-- Density of bornological Fréchet differentiability points on every nonempty open convex set. -/
   dense_bornDifferentiableAt : ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D →
-    ∀ ⦃f : E → ℝ⦄, ContinuousOn f D → ConvexOn ℝ D f → Dense {x : D | BornDifferentiableAt ℝ f x.1}
+    ∀ ⦃f : E → ℝ⦄, ContinuousOn f D → ConvexOn ℝ D f →
+      Dense {x : D | BornDifferentiableAt ℝ f x.val}
 
 /-- A real topological vector space `E` is a *Gâteaux differentiability space*
 (`IsGateauxDiffTVS E`, $\mathrm{GDS}$) if TVS Gâteaux differentiability points are dense in every
@@ -673,7 +679,7 @@ class IsGateauxDiffTVS (E : Type*) [AddCommGroup E] [Module ℝ E] [TopologicalS
   /-- Density of TVS Gâteaux differentiability points on every nonempty open convex set. -/
   dense_tvsGateauxDifferentiableAt : ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D →
     ∀ ⦃f : E → ℝ⦄, ContinuousOn f D → ConvexOn ℝ D f →
-      Dense {x : D | TVSGateauxDifferentiableAt ℝ f x.1}
+      Dense {x : D | TVSGateauxDifferentiableAt ℝ f x.val}
 
 section ClassAPI
 
@@ -682,23 +688,23 @@ variable (E : Type*) [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 /-- Ambient characterization of `IsAsplundTVS E`. -/
 theorem isAsplundTVS_iff : IsAsplundTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ ⦃f : E → ℝ⦄, ContinuousOn f D →
-      ConvexOn ℝ D f → ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, BornDifferentiableAt ℝ f x.1 :=
+      ConvexOn ℝ D f → ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, BornDifferentiableAt ℝ f x.val :=
   ⟨fun h ↦ h.exists_dense_isGδ_bornDifferentiableAt, fun h ↦ ⟨h⟩⟩
 /-- Ambient characterization of `IsWeakAsplundTVS E`. -/
 theorem isWeakAsplundTVS_iff : IsWeakAsplundTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ ⦃f : E → ℝ⦄, ContinuousOn f D →
       ConvexOn ℝ D f →
-        ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, TVSGateauxDifferentiableAt ℝ f x.1 :=
+        ∃ G : Set D, IsGδ G ∧ Dense G ∧ ∀ x ∈ G, TVSGateauxDifferentiableAt ℝ f x.val :=
   ⟨fun h ↦ h.exists_dense_isGδ_tvsGateauxDifferentiableAt, fun h ↦ ⟨h⟩⟩
 /-- Ambient characterization of `IsFrechetDiffTVS E`. -/
 theorem isFrechetDiffTVS_iff : IsFrechetDiffTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ ⦃f : E → ℝ⦄, ContinuousOn f D →
-      ConvexOn ℝ D f → Dense {x : D | BornDifferentiableAt ℝ f x.1} :=
+      ConvexOn ℝ D f → Dense {x : D | BornDifferentiableAt ℝ f x.val} :=
   ⟨fun h ↦ h.dense_bornDifferentiableAt, fun h ↦ ⟨h⟩⟩
 /-- Ambient characterization of `IsGateauxDiffTVS E`. -/
 theorem isGateauxDiffTVS_iff : IsGateauxDiffTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ ⦃f : E → ℝ⦄, ContinuousOn f D →
-      ConvexOn ℝ D f → Dense {x : D | TVSGateauxDifferentiableAt ℝ f x.1} :=
+      ConvexOn ℝ D f → Dense {x : D | TVSGateauxDifferentiableAt ℝ f x.val} :=
   ⟨fun h ↦ h.dense_tvsGateauxDifferentiableAt, fun h ↦ ⟨h⟩⟩
 
 omit [AddCommGroup E] [Module ℝ E] in
@@ -716,50 +722,50 @@ private lemma extend_domRestrict_eqOn (D : Set E) (f : E → ℝ) :
 theorem isAsplundTVS_iff_subtype [ContinuousAdd E] : IsAsplundTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ g : D → ℝ, Continuous g →
       ConvexOn ℝ D (Function.extend Subtype.val g 0) → ∃ G : Set D, IsGδ G ∧ Dense G ∧
-        ∀ x ∈ G, BornDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.1 := by
+        ∀ x ∈ G, BornDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.val := by
   rw [isAsplundTVS_iff]
   refine ⟨fun h D hDo hDne hDc g hg hc ↦ h hDo hDne hDc (extend_subtype_continuousOn E hg) hc,
     fun h D hDo hDne hDc f hf_cont hf_conv ↦ ?_⟩
   have heq := extend_domRestrict_eqOn E D f
   rcases h hDo hDne hDc (D.domRestrict f) (continuousOn_iff_continuous_domRestrict.mp hf_cont)
     (hf_conv.congr heq.symm) with ⟨G, hGδ, hGdense, hG⟩
-  exact ⟨G, hGδ, hGdense, fun x hx ↦ (hG x hx).congr_of_isOpen heq hDo x.2⟩
+  exact ⟨G, hGδ, hGdense, fun x hx ↦ (hG x hx).congr_of_isOpen heq hDo x.property⟩
 /-- Intrinsic subtype characterization of `IsWeakAsplundTVS E`. -/
 theorem isWeakAsplundTVS_iff_subtype [ContinuousAdd E] [ContinuousSMul ℝ E] : IsWeakAsplundTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ g : D → ℝ, Continuous g →
       ConvexOn ℝ D (Function.extend Subtype.val g 0) → ∃ G : Set D, IsGδ G ∧ Dense G ∧
-        ∀ x ∈ G, TVSGateauxDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.1 := by
+        ∀ x ∈ G, TVSGateauxDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.val := by
   rw [isWeakAsplundTVS_iff]
   refine ⟨fun h D hDo hDne hDc g hg hc ↦ h hDo hDne hDc (extend_subtype_continuousOn E hg) hc,
     fun h D hDo hDne hDc f hf_cont hf_conv ↦ ?_⟩
   have heq := extend_domRestrict_eqOn E D f
   rcases h hDo hDne hDc (D.domRestrict f) (continuousOn_iff_continuous_domRestrict.mp hf_cont)
     (hf_conv.congr heq.symm) with ⟨G, hGδ, hGdense, hG⟩
-  exact ⟨G, hGδ, hGdense, fun x hx ↦ (hG x hx).congr_of_isOpen heq hDo x.2⟩
+  exact ⟨G, hGδ, hGdense, fun x hx ↦ (hG x hx).congr_of_isOpen heq hDo x.property⟩
 /-- Intrinsic subtype characterization of `IsFrechetDiffTVS E`. -/
 theorem isFrechetDiffTVS_iff_subtype [ContinuousAdd E] : IsFrechetDiffTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ g : D → ℝ, Continuous g →
       ConvexOn ℝ D (Function.extend Subtype.val g 0) →
-        Dense {x : D | BornDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.1} := by
+        Dense {x : D | BornDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.val} := by
   rw [isFrechetDiffTVS_iff]
   refine ⟨fun h D hDo hDne hDc g hg hc ↦ h hDo hDne hDc (extend_subtype_continuousOn E hg) hc,
     fun h D hDo hDne hDc f hf_cont hf_conv ↦ ?_⟩
   have heq := extend_domRestrict_eqOn E D f
   exact (h hDo hDne hDc (D.domRestrict f) (continuousOn_iff_continuous_domRestrict.mp hf_cont)
     (hf_conv.congr heq.symm)).mono fun x hx ↦
-      (hx : BornDifferentiableAt ℝ _ x.1).congr_of_isOpen heq hDo x.2
+      (hx : BornDifferentiableAt ℝ _ x.val).congr_of_isOpen heq hDo x.property
 /-- Intrinsic subtype characterization of `IsGateauxDiffTVS E`. -/
 theorem isGateauxDiffTVS_iff_subtype [ContinuousAdd E] [ContinuousSMul ℝ E] : IsGateauxDiffTVS E ↔
     ∀ ⦃D : Set E⦄, IsOpen D → D.Nonempty → Convex ℝ D → ∀ g : D → ℝ, Continuous g →
       ConvexOn ℝ D (Function.extend Subtype.val g 0) →
-        Dense {x : D | TVSGateauxDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.1} := by
+        Dense {x : D | TVSGateauxDifferentiableAt ℝ (Function.extend Subtype.val g 0) x.val} := by
   rw [isGateauxDiffTVS_iff]
   refine ⟨fun h D hDo hDne hDc g hg hc ↦ h hDo hDne hDc (extend_subtype_continuousOn E hg) hc,
     fun h D hDo hDne hDc f hf_cont hf_conv ↦ ?_⟩
   have heq := extend_domRestrict_eqOn E D f
   exact (h hDo hDne hDc (D.domRestrict f) (continuousOn_iff_continuous_domRestrict.mp hf_cont)
     (hf_conv.congr heq.symm)).mono fun x hx ↦
-      (hx : TVSGateauxDifferentiableAt ℝ _ x.1).congr_of_isOpen heq hDo x.2
+      (hx : TVSGateauxDifferentiableAt ℝ _ x.val).congr_of_isOpen heq hDo x.property
 
 end ClassAPI
 
@@ -795,23 +801,24 @@ instance IsFrechetDiffTVS.toIsGateauxDiffTVS [ContinuousSMul ℝ E] [IsFrechetDi
     IsGateauxDiffTVS E where
   dense_tvsGateauxDifferentiableAt _ hDo hDne hDc _ hf_cont hf_conv :=
     (IsFrechetDiffTVS.dense_bornDifferentiableAt hDo hDne hDc hf_cont hf_conv).mono
-      fun x hx ↦ (hx : BornDifferentiableAt ℝ _ x.1).tvsGateauxDifferentiableAt
+      fun x hx ↦ (hx : BornDifferentiableAt ℝ _ x.val).tvsGateauxDifferentiableAt
 
 private def preimageDomainHomeomorph (e : E ≃L[ℝ] F) (D : Set F) : (e ⁻¹' D) ≃ₜ D :=
-  { toFun x := ⟨e x.1, x.2⟩
-    invFun y := ⟨e.symm y.1, show e (e.symm y.1) ∈ D from (e.apply_symm_apply y.1).symm ▸ y.2⟩
-    left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-    right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-    continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-    continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+  { toFun x := ⟨e x.val, x.property⟩
+    invFun y :=
+      ⟨e.symm y.val, show e (e.symm y.val) ∈ D from (e.apply_symm_apply y.val).symm ▸ y.property⟩
+    left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+    right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+    continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+    continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
 private lemma surj_dense_image_domain (T : E →L[ℝ] F) (hsurj : Function.Surjective T) {D : Set F}
-    {S : Set (T ⁻¹' D)} (hd : Dense S) {Q : F → Prop} (hQ : ∀ x ∈ S, Q (T x.1)) :
-    Dense {y : D | Q y.1} := by
-  let p : (T ⁻¹' D) → D := fun x ↦ ⟨T x.1, x.2⟩
+    {S : Set (T ⁻¹' D)} (hd : Dense S) {Q : F → Prop} (hQ : ∀ x ∈ S, Q (T x.val)) :
+    Dense {y : D | Q y.val} := by
+  let p : (T ⁻¹' D) → D := fun x ↦ ⟨T x.val, x.property⟩
   have hp_surj : Function.Surjective p := fun y ↦
-    let ⟨x, hx⟩ := hsurj y.1; ⟨⟨x, by simp [hx, y.2]⟩, Subtype.ext hx⟩
+    let ⟨x, hx⟩ := hsurj y.val; ⟨⟨x, by simp [hx, y.property]⟩, Subtype.ext hx⟩
   refine (hp_surj.denseRange.dense_image
-    ((T.continuous.comp continuous_subtype_val).subtype_mk _) hd).mono ?_
+    ((T.continuous.comp continuous_subtypeVal).subtype_mk _) hd).mono ?_
   rintro _ ⟨x, hx, rfl⟩; exact hQ x hx
 
 /-- Transfer of `IsAsplundTVS` along a continuous linear equivalence `e : E ≃L[ℝ] F`. -/
@@ -904,8 +911,9 @@ theorem ContinuousLinearEquiv.isGateauxDiffTVS_iff (e : E ≃L[ℝ] F) :
 instance Subsingleton.instIsAsplundTVS [Subsingleton E] : IsAsplundTVS E where
   exists_dense_isGδ_bornDifferentiableAt _ _ _ _ f _ _ :=
     ⟨univ, IsGδ.univ, dense_univ, fun x _ ↦ by
-      have hconst : f = fun _ ↦ f x.1 := funext fun y ↦ congr_arg f (Subsingleton.elim y x.1)
-      exact hconst ▸ bornDifferentiableAt_const (f x.1) x.1⟩
+      have hconst : f = fun _ ↦ f x.val :=
+        funext fun y ↦ congr_arg f (Subsingleton.elim y x.val)
+      exact hconst ▸ bornDifferentiableAt_const (f x.val) x.val⟩
 
 end HierarchyAndPermanence
 
@@ -964,14 +972,14 @@ private lemma not_countable_Ioo_real {a b : ℝ} (hab : a < b) : ¬ Countable (I
     by_cases hzy : z = y
     · subst hzy
       rcases Metric.isOpen_iff.mp hWo z hzW with ⟨ε, hε, hball⟩
-      let δ : ℝ := min (ε / 2) (min ((z.1 - a) / 2) ((b - z.1) / 2))
+      let δ : ℝ := min (ε / 2) (min ((z.val - a) / 2) ((b - z.val) / 2))
       have hδ : 0 < δ := lt_min (half_pos hε)
-        (lt_min (half_pos (sub_pos.mpr z.2.1)) (half_pos (sub_pos.mpr z.2.2)))
-      let w : Ioo a b := ⟨z.1 + δ, ⟨by linarith [z.2.1], by
-        have : δ ≤ (b - z.1) / 2 := (min_le_right _ _).trans (min_le_right _ _)
-        linarith [z.2.2]⟩⟩
+        (lt_min (half_pos (sub_pos.mpr z.property.1)) (half_pos (sub_pos.mpr z.property.2)))
+      let w : Ioo a b := ⟨z.val + δ, ⟨by linarith [z.property.1], by
+        have : δ ≤ (b - z.val) / 2 := (min_le_right _ _).trans (min_le_right _ _)
+        linarith [z.property.2]⟩⟩
       have hw_ball : w ∈ Metric.ball z ε := by
-        change |w.1 - z.1| < ε
+        change |w.val - z.val| < ε
         have h2 : δ ≤ ε / 2 := min_le_left _ _
         rw [add_sub_cancel_left, abs_of_pos hδ]; linarith
       exact ⟨w, hball hw_ball, fun h ↦ hδ.ne' (by simpa [w] using congr_arg Subtype.val h)⟩
@@ -1001,18 +1009,20 @@ private lemma exists_hasDerivAt_of_convexOn_Ioo {r : ℝ} (hr : 0 < r) {φ : ℝ
     exact ⟨s₀, hs₀, _, hunion⟩
   · push Not at hex
     have hlt : ∀ s : Ioo (-r / 2) (r / 2),
-        derivWithin φ (Iio s.1) s.1 < derivWithin φ (Ioi s.1) s.1 := fun s ↦
-      lt_of_le_of_ne (hφ.leftDeriv_le_rightDeriv_of_mem_interior (hsub s.2)) (hex s.1 s.2)
+        derivWithin φ (Iio s.val) s.val < derivWithin φ (Ioi s.val) s.val := fun s ↦
+      lt_of_le_of_ne (hφ.leftDeriv_le_rightDeriv_of_mem_interior (hsub s.property))
+        (hex s.val s.property)
     choose q hq using fun s : Ioo (-r / 2) (r / 2) ↦ exists_rat_btwn (hlt s)
     have hq_inj : Function.Injective q := by
       intro s₁ s₂ hq_eq
       by_contra hne
-      have hord_of_lt : ∀ {a b : Ioo (-r / 2) (r / 2)}, a.1 < b.1 → (q a : ℝ) < (q b : ℝ) := by
+      have hord_of_lt : ∀ {a b : Ioo (-r / 2) (r / 2)},
+          a.val < b.val → (q a : ℝ) < (q b : ℝ) := by
         intro a b hab
-        have hm1 := hφ.rightDeriv_le_slope_of_mem_interior (hsub a.2)
-          (interior_subset (hsub b.2)) hab
+        have hm1 := hφ.rightDeriv_le_slope_of_mem_interior (hsub a.property)
+          (interior_subset (hsub b.property)) hab
         have hm2 := hφ.slope_le_leftDeriv_of_mem_interior
-          (interior_subset (hsub a.2)) (hsub b.2) hab
+          (interior_subset (hsub a.property)) (hsub b.property) hab
         exact (hq a).2.trans_le (hm1.trans (hm2.trans (hq b).1.le))
       rcases lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h)) with h12 | h21
       · exact (hord_of_lt h12).ne (congr_arg (Rat.cast : ℚ → ℝ) hq_eq)
@@ -1088,28 +1098,30 @@ theorem IsWeakAsplundTVS.of_separableSpace_baireSpace (E : Type*) [AddCommGroup 
     have : Nonempty E := hDne.nonempty
     obtain ⟨d, hd_dense⟩ := TopologicalSpace.exists_dense_seq E
     let U : ℕ → ℕ → Set D := fun n m ↦
-      {x : D | ∃ t : ℝ, 0 < t ∧ x.1 + t • d n ∈ D ∧ x.1 - t • d n ∈ D ∧
-        (f (x.1 + t • d n) + f (x.1 - t • d n) - 2 * f x.1) / t < 1 / ((m : ℝ) + 1)}
+      {x : D | ∃ t : ℝ, 0 < t ∧ x.val + t • d n ∈ D ∧ x.val - t • d n ∈ D ∧
+        (f (x.val + t • d n) + f (x.val - t • d n) - 2 * f x.val) / t < 1 / ((m : ℝ) + 1)}
     have hUo : ∀ n m, IsOpen (U n m) := fun n m ↦ by
       have heq : U n m = ⋃ t : {t : ℝ // 0 < t},
-          {x : D | x.1 + t.1 • d n ∈ D ∧ x.1 - t.1 • d n ∈ D ∧
-            (f (x.1 + t.1 • d n) + f (x.1 - t.1 • d n) - 2 * f x.1) / t.1 <
+          {x : D | x.val + t.val • d n ∈ D ∧ x.val - t.val • d n ∈ D ∧
+            (f (x.val + t.val • d n) + f (x.val - t.val • d n) - 2 * f x.val) / t.val <
               1 / ((m : ℝ) + 1)} := by
         ext x
         exact ⟨fun ⟨t, ht, h⟩ ↦ mem_iUnion.mpr ⟨⟨t, ht⟩, h⟩,
           fun h ↦ let ⟨⟨t, ht⟩, hx⟩ := mem_iUnion.mp h; ⟨t, ht, hx⟩⟩
       rw [heq]
       refine isOpen_iUnion fun t ↦ ?_
-      let S : Set D := {x : D | x.1 + t.1 • d n ∈ D ∧ x.1 - t.1 • d n ∈ D}
+      let S : Set D := {x : D | x.val + t.val • d n ∈ D ∧ x.val - t.val • d n ∈ D}
       have hSo : IsOpen S := (hDo.preimage (by fun_prop)).inter (hDo.preimage (by fun_prop))
-      let g : S → ℝ := fun z ↦ (f (z.1.1 + t.1 • d n) + f (z.1.1 - t.1 • d n) - 2 * f z.1.1) / t.1
+      let g : S → ℝ := fun z ↦
+        (f (z.val.val + t.val • d n) + f (z.val.val - t.val • d n) - 2 * f z.val.val) / t.val
       have hg_cont : Continuous g := by
-        have hc1 := hf_cont.comp_continuous (by fun_prop) fun z : S ↦ z.2.1
-        have hc2 := hf_cont.comp_continuous (by fun_prop) fun z : S ↦ z.2.2
-        have hc0 := hf_cont.comp_continuous (by fun_prop) fun z : S ↦ z.1.2
-        exact ((hc1.add hc2).sub (continuous_const.mul hc0)).div_const t.1
-      have hset : {x : D | x.1 + t.1 • d n ∈ D ∧ x.1 - t.1 • d n ∈ D ∧
-          (f (x.1 + t.1 • d n) + f (x.1 - t.1 • d n) - 2 * f x.1) / t.1 < 1 / ((m : ℝ) + 1)} =
+        have hc1 := hf_cont.comp_continuous (by fun_prop) fun z : S ↦ z.property.1
+        have hc2 := hf_cont.comp_continuous (by fun_prop) fun z : S ↦ z.property.2
+        have hc0 := hf_cont.comp_continuous (by fun_prop) fun z : S ↦ z.val.property
+        exact ((hc1.add hc2).sub (continuous_const.mul hc0)).div_const t.val
+      have hset : {x : D | x.val + t.val • d n ∈ D ∧ x.val - t.val • d n ∈ D ∧
+          (f (x.val + t.val • d n) + f (x.val - t.val • d n) - 2 * f x.val) / t.val <
+            1 / ((m : ℝ) + 1)} =
           Subtype.val '' (g ⁻¹' Iio (1 / ((m : ℝ) + 1))) := Set.ext fun x ↦
         ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨⟨x, h1, h2⟩, h3, rfl⟩, fun ⟨⟨_, h1, h2⟩, h3, rfl⟩ ↦ ⟨h1, h2, h3⟩⟩
       exact hset ▸ hSo.isOpenEmbedding_subtypeVal.isOpenMap _ (isOpen_Iio.preimage hg_cont)
@@ -1117,15 +1129,15 @@ theorem IsWeakAsplundTVS.of_separableSpace_baireSpace (E : Type*) [AddCommGroup 
       rw [dense_iff_inter_open]
       intro W hWo ⟨x₀, hx₀W⟩
       have hWE_open := hDo.isOpenEmbedding_subtypeVal.isOpenMap W hWo
-      have h0_mem : (0 : ℝ) ∈ (fun s : ℝ ↦ x₀.1 + s • d n) ⁻¹' (Subtype.val '' W) := by
+      have h0_mem : (0 : ℝ) ∈ (fun s : ℝ ↦ x₀.val + s • d n) ⁻¹' (Subtype.val '' W) := by
         simpa using mem_image_of_mem Subtype.val hx₀W
       rcases Metric.isOpen_iff.mp (hWE_open.preimage (by fun_prop)) 0 h0_mem with ⟨r, hr, hr_sub⟩
-      have hIoo_W : ∀ s ∈ Ioo (-r) r, x₀.1 + s • d n ∈ Subtype.val '' W := fun s hs ↦
+      have hIoo_W : ∀ s ∈ Ioo (-r) r, x₀.val + s • d n ∈ Subtype.val '' W := fun s hs ↦
         hr_sub (by rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_lt]; exact hs)
-      have hIoo_D : ∀ s ∈ Ioo (-r) r, x₀.1 + s • d n ∈ D := fun s hs ↦
-        let ⟨y, _, hy⟩ := hIoo_W s hs; hy ▸ y.2
-      let φ : ℝ → ℝ := fun s ↦ f (x₀.1 + s • d n)
-      have hφ_conv := line_convexOn hf_conv (convex_Ioo (-r) r) x₀.1 (d n) hIoo_D
+      have hIoo_D : ∀ s ∈ Ioo (-r) r, x₀.val + s • d n ∈ D := fun s hs ↦
+        let ⟨y, _, hy⟩ := hIoo_W s hs; hy ▸ y.property
+      let φ : ℝ → ℝ := fun s ↦ f (x₀.val + s • d n)
+      have hφ_conv := line_convexOn hf_conv (convex_Ioo (-r) r) x₀.val (d n) hIoo_D
       rcases exists_hasDerivAt_of_convexOn_Ioo hr hφ_conv with ⟨s₀, hs₀, α, hα⟩
       rcases hIoo_W s₀ ⟨by linarith [hs₀.1], by linarith [hs₀.2]⟩ with ⟨y₀, hy₀W, hy₀_eq⟩
       have hsum : Tendsto (fun t : ℝ ↦ (φ (s₀ + t) + φ (s₀ - t) - 2 * φ s₀) / t)
@@ -1149,13 +1161,13 @@ theorem IsWeakAsplundTVS.of_separableSpace_baireSpace (E : Type*) [AddCommGroup 
           (nhdsWithin_le_nhds (eventually_lt_nhds (half_pos hr)))
       obtain ⟨t, ⟨ht_lt, ht_r2⟩, ht_mem⟩ := (hev.and self_mem_nhdsWithin).exists
       have ht_pos : 0 < t := mem_Ioi.mp ht_mem
-      have hp_eq : y₀.1 + t • d n = x₀.1 + (s₀ + t) • d n := by
+      have hp_eq : y₀.val + t • d n = x₀.val + (s₀ + t) • d n := by
         rw [hy₀_eq, add_assoc, ← add_smul]
-      have hm_eq : y₀.1 - t • d n = x₀.1 + (s₀ - t) • d n := by
+      have hm_eq : y₀.val - t • d n = x₀.val + (s₀ - t) • d n := by
         rw [hy₀_eq, sub_eq_add_neg, add_assoc, ← neg_smul, ← add_smul, ← sub_eq_add_neg]
-      have hp_D : y₀.1 + t • d n ∈ D :=
+      have hp_D : y₀.val + t • d n ∈ D :=
         hp_eq ▸ hIoo_D (s₀ + t) ⟨by linarith [hs₀.1], by linarith [hs₀.2]⟩
-      have hm_D : y₀.1 - t • d n ∈ D :=
+      have hm_D : y₀.val - t • d n ∈ D :=
         hm_eq ▸ hIoo_D (s₀ - t) ⟨by linarith [hs₀.1], by linarith [hs₀.2]⟩
       exact ⟨y₀, mem_inter hy₀W
         ⟨t, ht_pos, hp_D, hm_D, by rw [hp_eq, hm_eq, hy₀_eq]; exact ht_lt⟩⟩
@@ -1163,8 +1175,8 @@ theorem IsWeakAsplundTVS.of_separableSpace_baireSpace (E : Type*) [AddCommGroup 
     let G : Set D := ⋂ p : ℕ × ℕ, U p.1 p.2
     refine ⟨G, IsGδ.iInter_of_isOpen (fun p ↦ hUo p.1 p.2),
       dense_iInter_of_isOpen (fun p ↦ hUo p.1 p.2) (fun p ↦ hUd p.1 p.2), fun x hxG ↦ ?_⟩
-    let x₀ : E := x.1
-    have hx₀D : x₀ ∈ D := x.2
+    let x₀ : E := x.val
+    have hx₀D : x₀ ∈ D := x.property
     let W₀ : Set E := {u : E | x₀ + u ∈ D ∧ |f (x₀ + u) - f x₀| ≤ 1}
     have hW₀ : W₀ ∈ 𝓝 (0 : E) := by
       have h1 : {y : E | y ∈ D ∧ |f y - f x₀| ≤ 1} ∈ 𝓝 x₀ :=

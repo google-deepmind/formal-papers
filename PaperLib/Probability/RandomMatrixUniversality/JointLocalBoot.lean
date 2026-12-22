@@ -198,7 +198,8 @@ theorem im_normalized_trace_ge_of_eigenvalue {N : ℕ} (hN : 1 ≤ N)
     hA.notMem_spectrum_of_im_ne_zero (by simpa [hz_im] using hη.ne')
   have htr : ((N : ℂ)⁻¹) * (A - z • 1)⁻¹.trace =
       resolventTransform (A.spectralMeasure hA : Measure ℝ) z := by
-    simpa [Fintype.card_fin] using (Matrix.resolventTransform_spectralMeasure A hA hz_not).symm
+    simpa [Matrix.normalizedResolventTrace_def, Fintype.card_fin] using
+      (Matrix.resolventTransform_spectralMeasure A hA hz_not).symm
   have hsm : StronglyMeasurable (fun x : ℝ ↦ z.im / ((x - z.re) ^ 2 + z.im ^ 2)) := by
     refine Continuous.stronglyMeasurable ?_
     exact continuous_const.div
@@ -336,7 +337,7 @@ theorem measureReal_exists_entry_gt_le {N : ℕ} (hN : 1 ≤ N)
     linarith
   have hcard : (Fintype.card (UpperTri N) : ℝ) ≤ (N : ℝ) ^ 2 := by
     have h1 : Fintype.card (UpperTri N) ≤ Fintype.card (Fin N × Fin N) :=
-      Fintype.card_le_of_injective (fun e ↦ e.1) Subtype.val_injective
+      Fintype.card_le_of_injective (fun e ↦ e.val) Subtype.val_injective
     have h2 : Fintype.card (Fin N × Fin N) = N ^ 2 := by simp [sq]
     exact_mod_cast (h1.trans_eq h2)
   calc (Measure.pi ν).real {x : UpperTri N → ℝ | ∃ e : UpperTri N, r < |x e|}
@@ -538,14 +539,14 @@ private lemma norm_mul_trace_bias_le_sharp {N : ℕ} (hN : 1 ≤ N)
     have h2 := hA.im_neg_inv_inv_sub_smul_one_apply_self hz.ne' i
     have hsum_nn : 0 ≤ z.im * ∑ j : {a : Fin N // a ≠ i},
         ‖((((symmMatrixOfUpper N x).submatrix (↑) (↑) - z • 1)⁻¹) *ᵥ
-          fun a : {a : Fin N // a ≠ i} ↦ symmMatrixOfUpper N x a.1 i) j‖ ^ 2 := by
+          fun a : {a : Fin N // a ≠ i} ↦ symmMatrixOfUpper N x a.val i) j‖ ^ 2 := by
       positivity
     linarith [show z.im * (1 + ∑ j : {a : Fin N // a ≠ i},
         ‖((((symmMatrixOfUpper N x).submatrix (↑) (↑) - z • 1)⁻¹) *ᵥ
-          fun a : {a : Fin N // a ≠ i} ↦ symmMatrixOfUpper N x a.1 i) j‖ ^ 2) =
+          fun a : {a : Fin N // a ≠ i} ↦ symmMatrixOfUpper N x a.val i) j‖ ^ 2) =
       z.im + z.im * ∑ j : {a : Fin N // a ≠ i},
         ‖((((symmMatrixOfUpper N x).submatrix (↑) (↑) - z • 1)⁻¹) *ᵥ
-          fun a : {a : Fin N // a ≠ i} ↦ symmMatrixOfUpper N x a.1 i) j‖ ^ 2 by ring]
+          fun a : {a : Fin N // a ≠ i} ↦ symmMatrixOfUpper N x a.val i) j‖ ^ 2 by ring]
   have him_tot : m_i.im + (schurQuadFluct N x ∅ z i).im ≤
       2 * (m.im + Λ) + (2 + t ^ 2) / ((N : ℝ) * z.im) := by
     linarith [show 1 / ((N : ℝ) * z.im) + (1 + t ^ 2) / ((N : ℝ) * z.im) =

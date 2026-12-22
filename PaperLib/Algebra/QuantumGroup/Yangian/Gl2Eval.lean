@@ -40,6 +40,11 @@ for every weight sequence.
   vectors, sufficiency of Drinfeld polynomials for finite-dimensional
   $Y(\mathfrak{sl}_2)$-modules, and nontriviality of the $Y(\mathfrak{sl}_2)$ Verma ideal for
   arbitrary weights.
+
+## References
+
+* Mikhail Gradov, Aleksei Ilin, *Finite-dimensional irreducible representations of Yangians*,
+  arXiv:2610.39589 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,7 @@ private lemma matUnit_gl2_rel (i j k l : Fin 2) :
       (if i = l then Matrix.toLin' (Matrix.single k j (1 : ℂ)) else 0) := by
   ext m n
   fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;> fin_cases m <;> fin_cases n <;>
-    simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.single, Function.swap]
+    simp [Matrix.mulVec, dotProduct, Matrix.single, Function.swap]
 
 /-- Fundamental 2-dimensional evaluation representation `ℂ²(a)` of `YangianGl2`, normalized so
 that its highest-weight vector has $Y(\mathfrak{sl}_2)$ Drinfeld polynomial `X - C a`. -/
@@ -450,10 +455,10 @@ theorem isGl2PrimVector_evalFundGl2 (a : ℂ) :
     gl2PrimWeight α β = (fun r ↦ a ^ r) ∧
     HasDrinfeldPoly 1 (gl2PrimWeight α β) (Polynomial.X - Polynomial.C a) := by
   intro α β
-  have hE : ∀ i j : Fin 2, Matrix.toLin' (Matrix.single i j (1 : ℂ)) (Pi.single 0 1) =
+  have hE : ∀ i j : Fin 2, (Matrix.single i j (1 : ℂ)).col 0 =
       if j = 0 then Pi.single i 1 else 0 := fun i j ↦ by
     ext k; fin_cases i <;> fin_cases j <;> fin_cases k <;>
-      simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Matrix.single]
+      simp [Matrix.single]
   have hprim : IsGl2PrimVector (evalFundGl2 a) α β (Pi.single 0 1) := by
     refine ⟨by intro h; simpa using congrFun h 0, rfl, rfl, fun r ↦ by simp [evalFundGl2, hE],
       fun m ↦ by cases m <;> simp [evalFundGl2, hE, α],
@@ -499,7 +504,7 @@ theorem not_isGl2PrimVector_evalFundGl2_lower (α β : ℕ → ℂ) :
     ¬ IsGl2PrimVector (evalFundGl2 1) α β (Pi.single 1 1) := by
   rintro ⟨_, _, _, h01, _, _⟩
   have h := congrFun (h01 0) 0
-  simp [evalFundGl2, Matrix.toLin'_apply, Matrix.single] at h
+  simp [evalFundGl2, Matrix.single] at h
 
 private def trivialGl2Rep : YangianGl2 →ₐ[ℂ] Module.End ℂ ℂ :=
   evalGl2 (fun _ _ ↦ (0 : Module.End ℂ ℂ)) (by intro i j k l; simp) 0
@@ -691,11 +696,12 @@ theorem one_notMem_sl2VermaIdeal (μ : ℕ → ℂ) :
       · exact ⟨0, Or.inl ⟨r, rfl⟩⟩
       · exact ⟨r + 1, Or.inr ⟨r, Nat.lt_succ_self r, rfl⟩⟩
     choose k hk using hfin
-    refine ⟨F.attach.sup (fun x ↦ k x.1 x.2), fun x hx ↦ ?_⟩
+    refine ⟨F.attach.sup (fun x ↦ k x.val x.property), fun x hx ↦ ?_⟩
     rcases hk x hx with hE | ⟨r, hr, hH⟩
     · exact Or.inl hE
-    · exact Or.inr ⟨r, lt_of_lt_of_le hr (Finset.le_sup (f := fun y : {y // y ∈ F} ↦ k y.1 y.2)
-        (Finset.mem_attach F ⟨x, hx⟩)), hH⟩
+    · exact Or.inr ⟨r, lt_of_lt_of_le hr
+        (Finset.le_sup (f := fun y : {y // y ∈ F} ↦ k y.val y.property)
+          (Finset.mem_attach F ⟨x, hx⟩)), hH⟩
   obtain ⟨N, hN⟩ := hN
   let P : Polynomial ℂ := 1 + ∑ r ∈ Finset.range N, Polynomial.C (μ r) * Polynomial.X ^ (r + 1)
   have hP0 : P.coeff 0 = 1 := by simp [P]

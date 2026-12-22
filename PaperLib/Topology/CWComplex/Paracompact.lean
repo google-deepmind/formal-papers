@@ -10,16 +10,13 @@ import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 /-!
 # Paracompactness of Hausdorff CW Complexes
 
-Every CW complex in a Hausdorff space is normal and paracompact (Miyazaki's theorem), proved
+Every CW complex in a Hausdorff space is paracompact (Miyazaki's theorem), proved
 unconditionally without countability or local finiteness assumptions via $\sigma$-locally finite
-open refinements constructed by radial collar extension across the skeletal filtration.
+open refinements constructed by radial collar extension across the skeletal filtration (using
+normality from `TauCeti.Topology.CWComplex.Classical.Normal`).
 
 ## Main declarations
 
-- `Topology.CWComplex.normalSpace_of_cwComplex`: every classical CW complex in a Hausdorff space
-  is normal.
-- `Topology.CWComplex.normalSpace_univ`: every Hausdorff space with a classical CW structure on
-  `Set.univ` is normal.
 - `Topology.CWComplex.paracompactSpace_of_cwComplex`: every classical CW complex in a Hausdorff
   space is paracompact (Miyazaki's theorem).
 - `Topology.CWComplex.paracompactSpace_univ`: every Hausdorff space with a classical CW structure
@@ -253,7 +250,7 @@ characteristic map of dimension `< m` is open in the closed unit ball. -/
 private lemma isOpen_preimage_skeletonLT_of_forall {m : ℕ} {S : Set X}
     (hS_open :
       ∀ l < m, ∀ i : cell C l,
-        IsOpen { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.1 ∈ S }) :
+        IsOpen { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.val ∈ S }) :
     IsOpen (((↑) : ↥(skeletonLT C (m : ℕ∞) : Set X) → X) ⁻¹' S) := by
   rw [← isClosed_compl_iff]
   have hcompl :
@@ -262,9 +259,9 @@ private lemma isOpen_preimage_skeletonLT_of_forall {m : ℕ} {S : Set X}
           ((skeletonLT C (m : ℕ∞) : Set X) \ S) := by
     ext x
     simp only [mem_compl_iff, mem_preimage, Set.mem_sdiff]
-    exact ⟨fun hx ↦ ⟨x.2, hx⟩, fun hx ↦ hx.2⟩
+    exact ⟨fun hx ↦ ⟨x.property, hx⟩, fun hx ↦ hx.2⟩
   rw [hcompl]
-  refine IsClosed.preimage continuous_subtype_val ?_
+  refine IsClosed.preimage continuous_subtypeVal ?_
   refine isClosed_of_disjoint_openCell_or_isClosed_inter_closedCell
     (sdiff_subset.trans (skeletonLT C _).subset_complex) fun l _ i ↦ ?_
   by_cases hlm : l < m
@@ -273,14 +270,14 @@ private lemma isOpen_preimage_skeletonLT_of_forall {m : ℕ} {S : Set X}
       (closedCell_subset_skeletonLT l i).trans
         (skeletonLT_mono (by exact_mod_cast Nat.succ_le_of_lt hlm))
     let K : Set (closedBall (0 : Fin l → ℝ) 1) :=
-      { y | map (C := C) l i y.1 ∉ S }
+      { y | map (C := C) l i y.val ∉ S }
     have hK_cl : IsClosed K := (hS_open l hlm i).isClosed_compl
     have : CompactSpace (closedBall (0 : Fin l → ℝ) 1) :=
       isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
     have hK_cpt : IsCompact K := hK_cl.isCompact
     have himg :
         ((skeletonLT C (m : ℕ∞) : Set X) \ S) ∩ closedCell (C := C) l i =
-          (fun y : closedBall (0 : Fin l → ℝ) 1 ↦ map (C := C) l i y.1) '' K := by
+          (fun y : closedBall (0 : Fin l → ℝ) 1 ↦ map (C := C) l i y.val) '' K := by
       ext x
       constructor
       · rintro ⟨⟨_, hxS⟩, y, hy, rfl⟩
@@ -299,25 +296,25 @@ the closed unit ball. -/
 private lemma isOpen_preimage_complex_of_forall {S : Set X}
     (hS_open :
       ∀ l : ℕ, ∀ i : cell C l,
-        IsOpen { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.1 ∈ S }) :
+        IsOpen { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.val ∈ S }) :
     IsOpen (((↑) : C → X) ⁻¹' S) := by
   rw [← isClosed_compl_iff]
   have hcompl :
       (((↑) : C → X) ⁻¹' S)ᶜ = ((↑) : C → X) ⁻¹' (C \ S) := by
     ext x
     simp only [mem_compl_iff, mem_preimage, Set.mem_sdiff]
-    exact ⟨fun hx ↦ ⟨x.2, hx⟩, fun hx ↦ hx.2⟩
+    exact ⟨fun hx ↦ ⟨x.property, hx⟩, fun hx ↦ hx.2⟩
   rw [hcompl]
-  refine IsClosed.preimage continuous_subtype_val ?_
+  refine IsClosed.preimage continuous_subtypeVal ?_
   refine (CWComplex.closed C (C \ S) sdiff_subset).mpr fun l i ↦ ?_
-  let K : Set (closedBall (0 : Fin l → ℝ) 1) := { y | map (C := C) l i y.1 ∉ S }
+  let K : Set (closedBall (0 : Fin l → ℝ) 1) := { y | map (C := C) l i y.val ∉ S }
   have hK_cl : IsClosed K := (hS_open l i).isClosed_compl
   have : CompactSpace (closedBall (0 : Fin l → ℝ) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 1)
   have hK_cpt : IsCompact K := hK_cl.isCompact
   have himg :
       (C \ S) ∩ closedCell (C := C) l i =
-        (fun y : closedBall (0 : Fin l → ℝ) 1 ↦ map (C := C) l i y.1) '' K := by
+        (fun y : closedBall (0 : Fin l → ℝ) 1 ↦ map (C := C) l i y.val) '' K := by
     ext x
     constructor
     · rintro ⟨⟨_, hxS⟩, y, hy, rfl⟩
@@ -333,13 +330,13 @@ openness on every closed ball of dimension `< m`. -/
 private lemma forall_isOpen_preimage_map_of_isOpen_skeletonLT {m : ℕ} {S : Set X}
     (hS_open : IsOpen (((↑) : ↥(skeletonLT C (m : ℕ∞) : Set X) → X) ⁻¹' S)) :
     ∀ l < m, ∀ i : cell C l,
-      IsOpen { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.1 ∈ S } := by
+      IsOpen { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.val ∈ S } := by
   intro l hlm i
   have hcl_sub : closedCell (C := C) l i ⊆ skeletonLT C (m : ℕ∞) :=
     (closedCell_subset_skeletonLT l i).trans
       (skeletonLT_mono (by exact_mod_cast Nat.succ_le_of_lt hlm))
   let f : closedBall (0 : Fin l → ℝ) 1 → ↥(skeletonLT C (m : ℕ∞) : Set X) :=
-    fun y ↦ ⟨map (C := C) l i y.1, hcl_sub ⟨y.1, y.2, rfl⟩⟩
+    fun y ↦ ⟨map (C := C) l i y.val, hcl_sub ⟨y.val, y.property, rfl⟩⟩
   have hf_cont : Continuous f := (TauCeti.continuous_map_closedBall i).subtype_mk _
   exact hS_open.preimage hf_cont
 
@@ -354,13 +351,13 @@ private lemma isOpen_preimage_skeletonLT_map_ball {n : ℕ} (j : cell C n) {r : 
   by_cases hlt : l < n
   · have hemp :
         { y : closedBall (0 : Fin l → ℝ) 1 |
-          map (C := C) l i y.1 ∈ map (C := C) n j '' ball 0 r } = ∅ := by
+          map (C := C) l i y.val ∈ map (C := C) n j '' ball 0 r } = ∅ := by
       ext y
       simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
       intro hy
-      have h1 : map (C := C) l i y.1 ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
+      have h1 : map (C := C) l i y.val ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
         (closedCell_subset_skeletonLT l i).trans
-          (skeletonLT_mono (by exact_mod_cast Nat.succ_le_of_lt hlt)) ⟨y.1, y.2, rfl⟩
+          (skeletonLT_mono (by exact_mod_cast Nat.succ_le_of_lt hlt)) ⟨y.val, y.property, rfl⟩
       exact (disjoint_skeletonLT_openCell (C := C) le_rfl).notMem_of_mem_left h1 (hsub_open hy)
     rw [hemp]
     exact isOpen_empty
@@ -369,7 +366,7 @@ private lemma isOpen_preimage_skeletonLT_map_ball {n : ℕ} (j : cell C n) {r : 
     · subst hij
       have heq :
           { y : closedBall (0 : Fin l → ℝ) 1 |
-            map (C := C) l i y.1 ∈ map (C := C) l i '' ball 0 r } =
+            map (C := C) l i y.val ∈ map (C := C) l i '' ball 0 r } =
             Subtype.val ⁻¹' ball 0 r := by
         ext y
         simp only [mem_ofPred_eq, mem_preimage, mem_image]
@@ -377,42 +374,42 @@ private lemma isOpen_preimage_skeletonLT_map_ball {n : ℕ} (j : cell C n) {r : 
         · rintro ⟨z, hz, hzy⟩
           have hz1 : z ∈ ball (0 : Fin l → ℝ) 1 := ball_subset_ball hr hz
           have hop : map (C := C) l i z ∈ openCell (C := C) l i := ⟨z, hz1, rfl⟩
-          have hy_norm : ‖y.1‖ < 1 := by
-            rcases (mem_closedBall_zero_iff.mp y.2).lt_or_eq with hy_lt | hy_eq
+          have hy_norm : ‖y.val‖ < 1 := by
+            rcases (mem_closedBall_zero_iff.mp y.property).lt_or_eq with hy_lt | hy_eq
             · exact hy_lt
             · exfalso
-              have hfr : map (C := C) l i y.1 ∈ cellFrontier (C := C) l i :=
-                ⟨y.1, mem_sphere_zero_iff_norm.mpr hy_eq, rfl⟩
+              have hfr : map (C := C) l i y.val ∈ cellFrontier (C := C) l i :=
+                ⟨y.val, mem_sphere_zero_iff_norm.mpr hy_eq, rfl⟩
               have hsk := cellFrontier_subset_skeletonLT l i hfr
               rw [← hzy] at hsk
               exact (disjoint_skeletonLT_openCell (C := C) le_rfl).notMem_of_mem_left hsk hop
-          have hy1 : y.1 ∈ (map (C := C) l i).source := by
+          have hy1 : y.val ∈ (map (C := C) l i).source := by
             rw [source_eq]
             exact mem_ball_zero_iff.mpr hy_norm
           have hz_src : z ∈ (map (C := C) l i).source := by
             rw [source_eq]
             exact hz1
-          have hyz : y.1 = z := (map (C := C) l i).injOn hy1 hz_src hzy.symm
+          have hyz : y.val = z := (map (C := C) l i).injOn hy1 hz_src hzy.symm
           exact hyz ▸ hz
         · intro hy
-          exact ⟨y.1, hy, rfl⟩
+          exact ⟨y.val, hy, rfl⟩
       rw [heq]
-      exact isOpen_ball.preimage continuous_subtype_val
+      exact isOpen_ball.preimage continuous_subtypeVal
     · have hemp :
           { y : closedBall (0 : Fin l → ℝ) 1 |
-            map (C := C) l i y.1 ∈ map (C := C) l j '' ball 0 r } = ∅ := by
+            map (C := C) l i y.val ∈ map (C := C) l j '' ball 0 r } = ∅ := by
         ext y
         simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
         intro hy
-        have hop_j : map (C := C) l i y.1 ∈ openCell (C := C) l j := hsub_open hy
-        rcases (mem_closedBall_zero_iff.mp y.2).lt_or_eq with hy_lt | hy_eq
-        · have hop_i : map (C := C) l i y.1 ∈ openCell (C := C) l i :=
-            ⟨y.1, mem_ball_zero_iff.mpr hy_lt, rfl⟩
+        have hop_j : map (C := C) l i y.val ∈ openCell (C := C) l j := hsub_open hy
+        rcases (mem_closedBall_zero_iff.mp y.property).lt_or_eq with hy_lt | hy_eq
+        · have hop_i : map (C := C) l i y.val ∈ openCell (C := C) l i :=
+            ⟨y.val, mem_ball_zero_iff.mpr hy_lt, rfl⟩
           have hne : (⟨l, i⟩ : Σ m, cell C m) ≠ ⟨l, j⟩ := fun h ↦
             hij (eq_of_heq (Sigma.mk.inj_iff.mp h).2)
           exact (disjoint_openCell_of_ne hne).notMem_of_mem_left hop_i hop_j
-        · have hsk : map (C := C) l i y.1 ∈ (skeletonLT C (l : ℕ∞) : Set X) :=
-            cellFrontier_subset_skeletonLT l i ⟨y.1, mem_sphere_zero_iff_norm.mpr hy_eq, rfl⟩
+        · have hsk : map (C := C) l i y.val ∈ (skeletonLT C (l : ℕ∞) : Set X) :=
+            cellFrontier_subset_skeletonLT l i ⟨y.val, mem_sphere_zero_iff_norm.mpr hy_eq, rfl⟩
           exact (disjoint_skeletonLT_openCell (C := C) le_rfl).notMem_of_mem_left hsk hop_j
       rw [hemp]
       exact isOpen_empty
@@ -428,16 +425,16 @@ private lemma isOpen_preimage_skeletonLT_extendStep {U : Set X} {n : ℕ} {S : S
   by_cases hlt : l < n
   · have heq :
         { y : closedBall (0 : Fin l → ℝ) 1 |
-          map (C := C) l i y.1 ∈ extendStep (C := C) U n S } =
-          { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.1 ∈ S } := by
+          map (C := C) l i y.val ∈ extendStep (C := C) U n S } =
+          { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.val ∈ S } := by
       ext y
-      have hsk : map (C := C) l i y.1 ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
+      have hsk : map (C := C) l i y.val ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
         (closedCell_subset_skeletonLT l i).trans
-          (skeletonLT_mono (by exact_mod_cast Nat.succ_le_of_lt hlt)) ⟨y.1, y.2, rfl⟩
+          (skeletonLT_mono (by exact_mod_cast Nat.succ_le_of_lt hlt)) ⟨y.val, y.property, rfl⟩
       constructor
       · intro hy
         have hmem :
-            map (C := C) l i y.1 ∈ extendStep (C := C) U n S ∩ (skeletonLT C (n : ℕ∞) : Set X) :=
+            map (C := C) l i y.val ∈ extendStep (C := C) U n S ∩ (skeletonLT C (n : ℕ∞) : Set X) :=
           ⟨hy, hsk⟩
         rwa [extendStep_inter_skeletonLT hS_sub] at hmem
       · exact fun hy ↦ Or.inl hy
@@ -446,36 +443,36 @@ private lemma isOpen_preimage_skeletonLT_extendStep {U : Set X} {n : ℕ} {S : S
   · obtain rfl : l = n := by omega
     have heq :
         { y : closedBall (0 : Fin l → ℝ) 1 |
-          map (C := C) l i y.1 ∈ extendStep (C := C) U l S } =
+          map (C := C) l i y.val ∈ extendStep (C := C) U l S } =
           { y : closedBall (0 : Fin l → ℝ) 1 |
-            1 / 2 < ‖y.1‖ ∧ map (C := C) l i (‖y.1‖⁻¹ • y.1) ∈ S } ∩
-            { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.1 ∈ U } := by
+            1 / 2 < ‖y.val‖ ∧ map (C := C) l i (‖y.val‖⁻¹ • y.val) ∈ S } ∩
+            { y : closedBall (0 : Fin l → ℝ) 1 | map (C := C) l i y.val ∈ U } := by
       ext y
       simpa only [mem_ofPred_eq, mem_inter_iff, and_assoc] using
-        mem_extendStep_map_iff hS_sub hSU i y.2
+        mem_extendStep_map_iff hS_sub hSU i y.property
     rw [heq]
     refine IsOpen.inter ?_ ?_
-    · let O : Set (closedBall (0 : Fin l → ℝ) 1) := { y | 1 / 2 < ‖y.1‖ }
-      have hO : IsOpen O := isOpen_lt continuous_const continuous_subtype_val.norm
+    · let O : Set (closedBall (0 : Fin l → ℝ) 1) := { y | 1 / 2 < ‖y.val‖ }
+      have hO : IsOpen O := isOpen_lt continuous_const continuous_subtypeVal.norm
       let g₁ : O → closedBall (0 : Fin l → ℝ) 1 := fun y ↦
-        ⟨‖y.1.1‖⁻¹ • y.1.1, by
-          have hpos : (0 : ℝ) < ‖y.1.1‖ := lt_trans (by norm_num) y.2
+        ⟨‖y.val.val‖⁻¹ • y.val.val, by
+          have hpos : (0 : ℝ) < ‖y.val.val‖ := lt_trans (by norm_num) y.property
           rw [mem_closedBall_zero_iff, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hpos.ne']⟩
       have hg₁ : Continuous g₁ := by
         refine Continuous.subtype_mk ?_ _
-        exact ((continuous_subtype_val.comp continuous_subtype_val).norm.inv₀
-          (fun y : O ↦ (lt_trans (by norm_num : (0 : ℝ) < 1 / 2) y.2).ne')).smul
-          (continuous_subtype_val.comp continuous_subtype_val)
+        exact ((continuous_subtypeVal.comp continuous_subtypeVal).norm.inv₀
+          (fun y : O ↦ (lt_trans (by norm_num : (0 : ℝ) < 1 / 2) y.property).ne')).smul
+          (continuous_subtypeVal.comp continuous_subtypeVal)
       let g : O → ↥(skeletonLT C (l : ℕ∞) : Set X) := fun y ↦
-        ⟨map (C := C) l i (g₁ y).1, by
-          have hpos : (0 : ℝ) < ‖y.1.1‖ := lt_trans (by norm_num) y.2
-          have hsph : (g₁ y).1 ∈ sphere (0 : Fin l → ℝ) 1 := by
+        ⟨map (C := C) l i (g₁ y).val, by
+          have hpos : (0 : ℝ) < ‖y.val.val‖ := lt_trans (by norm_num) y.property
+          have hsph : (g₁ y).val ∈ sphere (0 : Fin l → ℝ) 1 := by
             rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hpos.ne']
-          exact cellFrontier_subset_skeletonLT l i ⟨(g₁ y).1, hsph, rfl⟩⟩
+          exact cellFrontier_subset_skeletonLT l i ⟨(g₁ y).val, hsph, rfl⟩⟩
       have hg : Continuous g := ((TauCeti.continuous_map_closedBall i).comp hg₁).subtype_mk _
       have hpre :
           { y : closedBall (0 : Fin l → ℝ) 1 |
-            1 / 2 < ‖y.1‖ ∧ map (C := C) l i (‖y.1‖⁻¹ • y.1) ∈ S } =
+            1 / 2 < ‖y.val‖ ∧ map (C := C) l i (‖y.val‖⁻¹ • y.val) ∈ S } =
             Subtype.val '' (g ⁻¹' (((↑) : ↥(skeletonLT C (l : ℕ∞) : Set X) → X) ⁻¹' S)) := by
         ext y
         simp only [mem_ofPred_eq, mem_image, mem_preimage]
@@ -487,7 +484,7 @@ private lemma isOpen_preimage_skeletonLT_extendStep {U : Set X} {n : ℕ} {S : S
       rw [hpre]
       exact hO.isOpenEmbedding_subtypeVal.isOpenMap _ (hS_open.preimage hg)
     · let f : closedBall (0 : Fin l → ℝ) 1 → C :=
-        fun y ↦ ⟨map (C := C) l i y.1, closedCell_subset_complex l i ⟨y.1, y.2, rfl⟩⟩
+        fun y ↦ ⟨map (C := C) l i y.val, closedCell_subset_complex l i ⟨y.val, y.property, rfl⟩⟩
       have hf : Continuous f := (TauCeti.continuous_map_closedBall i).subtype_mk _
       exact hU_open.preimage hf
 
@@ -517,13 +514,14 @@ private lemma isOpen_preimage_complex_extendLimit {U : Set X} {k : ℕ} {S₀ : 
     l (by omega) i
   have heq :
       { y : closedBall (0 : Fin l → ℝ) 1 |
-        map (C := C) l i y.1 ∈ extendLimit (C := C) U k S₀ } =
+        map (C := C) l i y.val ∈ extendLimit (C := C) U k S₀ } =
         { y : closedBall (0 : Fin l → ℝ) 1 |
-          map (C := C) l i y.1 ∈ extendFrom (C := C) U k S₀ (l + 1) } := by
+          map (C := C) l i y.val ∈ extendFrom (C := C) U k S₀ (l + 1) } := by
     ext y
-    have hsk : map (C := C) l i y.1 ∈ (skeletonLT C ((k + (l + 1) : ℕ) : ℕ∞) : Set X) :=
+    have hsk : map (C := C) l i y.val ∈ (skeletonLT C ((k + (l + 1) : ℕ) : ℕ∞) : Set X) :=
       (closedCell_subset_skeletonLT l i).trans
-        (skeletonLT_mono (by exact_mod_cast (by omega : l + 1 ≤ k + (l + 1)))) ⟨y.1, y.2, rfl⟩
+        (skeletonLT_mono (by exact_mod_cast (by omega : l + 1 ≤
+            k + (l + 1)))) ⟨y.val, y.property, rfl⟩
     constructor
     · intro hy
       exact (extendLimit_inter_skeletonLT hS₀_sub (l + 1)).subset ⟨hy, hsk⟩
@@ -547,8 +545,8 @@ private lemma locallyFinite_extendFrom {ι : Type u} {W U : ι → Set X} {k : �
     have ih := locallyFinite_extendFrom hW_sub hW_open hWU hU_open hW_lf d
     intro x
     obtain hx | ⟨j, y, hy, hxy⟩ :=
-      TauCeti.mem_skeletonLT_or_exists_map (C := C) (n := k + d) x.2
-    · obtain ⟨Nsub, hNsub_nhds, hNsub_fin⟩ := ih ⟨x.1, hx⟩
+      (TauCeti.mem_skeletonLT_succ_iff (C := C) (n := k + d)).mp x.property
+    · obtain ⟨Nsub, hNsub_nhds, hNsub_fin⟩ := ih ⟨x.val, hx⟩
       obtain ⟨Nopen, hNopen_sub, hNopen_isOpen, hxN⟩ := mem_nhds_iff.mp hNsub_nhds
       let N : Set X := ((↑) : ↥(skeletonLT C ((k + d : ℕ) : ℕ∞) : Set X) → X) '' Nopen
       have hN_sub : N ⊆ skeletonLT C ((k + d : ℕ) : ℕ∞) := Subtype.coe_image_subset _ _
@@ -564,13 +562,13 @@ private lemma locallyFinite_extendFrom {ι : Type u} {W U : ι → Set X} {k : �
           isOpen_preimage_skeletonLT_extendStep hN_sub hN_open
             (hN_sub.trans (skeletonLT C _).subset_complex) (by simp)
       have hxN' : x ∈ ((↑) : ↥(skeletonLT C ((k + d + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' N' :=
-        Or.inl ⟨⟨x.1, hx⟩, hxN, rfl⟩
+        Or.inl ⟨⟨x.val, hx⟩, hxN, rfl⟩
       refine ⟨((↑) : ↥(skeletonLT C ((k + d + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' N',
         hN'_open.mem_nhds hxN', hNsub_fin.subset fun b ⟨z, hzW, hzN'⟩ ↦ ?_⟩
       have hne :
           (N' ∩ extendStep (C := C) (U b) (k + d)
             (extendFrom (C := C) (U b) k (W b) d)).Nonempty :=
-        ⟨z.1, hzN', hzW⟩
+        ⟨z.val, hzN', hzW⟩
       obtain ⟨w, hwN, hwW⟩ := extendStep_inter_nonempty_imp hN_sub
         (extendFrom_subset_skeletonLT (hW_sub b) d) hne
       obtain ⟨w', hw'N, rfl⟩ := hwN
@@ -622,9 +620,9 @@ private lemma locallyFinite_extendLimit {ι : Type u} {W U : ι → Set X} {k : 
       LocallyFinite fun b ↦ ((↑) : ↥(skeletonLT C (k : ℕ∞) : Set X) → X) ⁻¹' W b) :
     LocallyFinite fun b ↦ ((↑) : C → X) ⁻¹' extendLimit (C := C) (U b) k (W b) := by
   intro x
-  obtain ⟨d, hxd⟩ := TauCeti.exists_mem_skeletonLT_add k x.2
+  obtain ⟨d, hxd⟩ := TauCeti.exists_mem_skeletonLT_add k x.property
   have hlf_d := locallyFinite_extendFrom hW_sub hW_open hWU hU_open hW_lf d
-  obtain ⟨Nsub, hNsub_nhds, hNsub_fin⟩ := hlf_d ⟨x.1, hxd⟩
+  obtain ⟨Nsub, hNsub_nhds, hNsub_fin⟩ := hlf_d ⟨x.val, hxd⟩
   obtain ⟨Nopen, hNopen_sub, hNopen_isOpen, hxN⟩ := mem_nhds_iff.mp hNsub_nhds
   let N₀ : Set X := ((↑) : ↥(skeletonLT C ((k + d : ℕ) : ℕ∞) : Set X) → X) '' Nopen
   have hN₀_sub : N₀ ⊆ skeletonLT C ((k + d : ℕ) : ℕ∞) := Subtype.coe_image_subset _ _
@@ -638,37 +636,26 @@ private lemma locallyFinite_extendLimit {ι : Type u} {W U : ι → Set X} {k : 
     isOpen_preimage_complex_extendLimit hN₀_sub hN₀_open
       (hN₀_sub.trans (skeletonLT C _).subset_complex) (by simp)
   have hxN_inf : x ∈ ((↑) : C → X) ⁻¹' N_inf :=
-    subset_extendLimit ⟨⟨x.1, hxd⟩, hxN, rfl⟩
+    subset_extendLimit ⟨⟨x.val, hxd⟩, hxN, rfl⟩
   refine ⟨((↑) : C → X) ⁻¹' N_inf, hN_inf_open.mem_nhds hxN_inf,
     hNsub_fin.subset fun b ⟨y, hyW, hyN⟩ ↦ ?_⟩
   obtain ⟨t, hyt⟩ := mem_iUnion.mp hyN
-  have hys : y.1 ∈ extendFrom (C := C) (U b) k (W b) (d + t) := by
-    have hsk : y.1 ∈ (skeletonLT C ((k + (d + t) : ℕ) : ℕ∞) : Set X) := by
+  have hys : y.val ∈ extendFrom (C := C) (U b) k (W b) (d + t) := by
+    have hsk : y.val ∈ (skeletonLT C ((k + (d + t) : ℕ) : ℕ∞) : Set X) := by
       simpa only [Nat.add_assoc] using extendFrom_subset_skeletonLT hN₀_sub t hyt
     exact (extendLimit_inter_skeletonLT (hW_sub b) (d + t)).subset ⟨hyW, hsk⟩
   obtain ⟨w, hwN₀, hwW⟩ :=
-    extendFrom_inter_nonempty_imp (hW_sub b) hN₀_sub t ⟨y.1, hyt, hys⟩
+    extendFrom_inter_nonempty_imp (hW_sub b) hN₀_sub t ⟨y.val, hyt, hys⟩
   obtain ⟨w', hw'N, rfl⟩ := hwN₀
   exact ⟨w', hwW, hNopen_sub hw'N⟩
 
 end CollarExtension
-
-/-- Every classical CW complex `C` in a Hausdorff ambient space `X` is a normal space. -/
-theorem normalSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space X]
-    (C : Set X) [CWComplex C] : NormalSpace C :=
-  TauCeti.normalSpace_of_relCWComplex
-
-/-- Every Hausdorff space carrying a classical CW structure on `Set.univ` is a normal space. -/
-theorem normalSpace_univ {X : Type u} [TopologicalSpace X] [T2Space X]
-    [CWComplex (Set.univ : Set X)] : NormalSpace X :=
-  (Homeomorph.Set.univ X).normalSpace
 
 /-- **Miyazaki's theorem**: every classical CW complex `C` in a Hausdorff ambient space `X` is
 paracompact (without countability or local finiteness assumptions). -/
 theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space X]
     (C : Set X) [CWComplex C] : ParacompactSpace C := by
   classical
-  have : NormalSpace C := normalSpace_of_cwComplex C
   have : T4Space C := {}
   refine paracompactSpace_iff_sigmaLocallyFinite_open_refinement.mpr fun α U hUo hUcov ↦ ?_
   let ρ₀ (r : ℕ) : ℝ := 1 - 1 / ((r : ℝ) + 2)
@@ -699,7 +686,7 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
   let β : Type u := Σ (n : ℕ) (r : ℕ) (j : cell C n), { a : α // a ∈ F n r j }
   let U_X (a : α) : Set X := ((↑) : C → X) '' U a
   let W₀ (n r : ℕ) (p : Σ j : cell C n, { a : α // a ∈ F n r j }) : Set X :=
-    (map (C := C) n p.1 '' ball 0 (ρ₁ r)) ∩ U_X p.2.1
+    (map (C := C) n p.1 '' ball 0 (ρ₁ r)) ∩ U_X p.2.val
   have hW₀_sub (n r : ℕ) (p : Σ j : cell C n, { a : α // a ∈ F n r j }) :
       W₀ n r p ⊆ skeletonLT C ((n + 1 : ℕ) : ℕ∞) := by
     refine inter_subset_left.trans ((image_mono (ball_subset_ball (hρ₁_lt r).le)).trans ?_)
@@ -709,20 +696,21 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
       IsOpen (((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' W₀ n r p) := by
     have h1 := isOpen_preimage_skeletonLT_map_ball (C := C) p.1 (hρ₁_lt r).le
     have h2 :
-        IsOpen (((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' U_X p.2.1) := by
+        IsOpen (((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' U_X p.2.val) := by
       let incl : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → C :=
-        fun x ↦ ⟨x.1, (skeletonLT C _).subset_complex x.2⟩
+        fun x ↦ ⟨x.val, (skeletonLT C _).subset_complex x.property⟩
       have hpre :
-          ((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' U_X p.2.1 =
-            incl ⁻¹' U p.2.1 := by
+          ((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' U_X p.2.val =
+            incl ⁻¹' U p.2.val := by
         ext x
         simp only [mem_preimage, mem_image, U_X, incl]
         exact ⟨fun ⟨y, hyU, hyx⟩ ↦ by
-          have hxy : (⟨x.1, (skeletonLT C _).subset_complex x.2⟩ : C) = y := Subtype.ext hyx.symm
+          have hxy : (⟨x.val, (skeletonLT C _).subset_complex x.property⟩ : C) = y :=
+              Subtype.ext hyx.symm
           rwa [hxy],
-          fun hxU ↦ ⟨⟨x.1, (skeletonLT C _).subset_complex x.2⟩, hxU, rfl⟩⟩
+          fun hxU ↦ ⟨⟨x.val, (skeletonLT C _).subset_complex x.property⟩, hxU, rfl⟩⟩
       rw [hpre]
-      exact (hUo p.2.1).preimage (continuous_subtype_val.subtype_mk _)
+      exact (hUo p.2.val).preimage (continuous_subtypeVal.subtype_mk _)
     simpa only [W₀, preimage_inter] using h1.inter h2
   have hW₀_lf (n r : ℕ) :
       LocallyFinite
@@ -730,7 +718,7 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
           ((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' W₀ n r p := by
     intro x
     obtain hx | ⟨j₀, y, hy, hxy⟩ :=
-      TauCeti.mem_skeletonLT_or_exists_map (C := C) (n := n) x.2
+      (TauCeti.mem_skeletonLT_succ_iff (C := C) (n := n)).mp x.property
     · let K_union : Set X := ⋃ j : cell C n, map (C := C) n j '' closedBall 0 (ρ₁ r)
       have hK_union_sub : K_union ⊆ C := iUnion_subset fun j ↦
         (image_mono (closedBall_subset_closedBall (hρ₁_lt r).le)).trans
@@ -779,11 +767,11 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
           x ∉ ((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' K_union := by
         intro hxK
         obtain ⟨j, hj⟩ := mem_iUnion.mp hxK
-        have hop : x.1 ∈ openCell (C := C) n j :=
+        have hop : x.val ∈ openCell (C := C) n j :=
           image_mono (closedBall_subset_ball (hρ₁_lt r)) hj
         exact (disjoint_skeletonLT_openCell (C := C) le_rfl).notMem_of_mem_left hx hop
       refine ⟨(((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' K_union)ᶜ,
-        (hK_union_cl.preimage continuous_subtype_val).isOpen_compl.mem_nhds hx_not_K, ?_⟩
+        (hK_union_cl.preimage continuous_subtypeVal).isOpen_compl.mem_nhds hx_not_K, ?_⟩
       have hemp :
           { p : Σ j : cell C n, { a : α // a ∈ F n r j } |
             ((((↑) : ↥(skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) → X) ⁻¹' W₀ n r p) ∩
@@ -813,7 +801,7 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
         by_contra hne
         have hne_sig : (⟨n, p.1⟩ : Σ l, cell C l) ≠ ⟨n, j₀⟩ := fun h ↦
           hne (eq_of_heq (Sigma.mk.inj_iff.mp h).2)
-        have hop_p : z.1 ∈ openCell (C := C) n p.1 :=
+        have hop_p : z.val ∈ openCell (C := C) n p.1 :=
           image_mono (ball_subset_ball (hρ₁_lt r).le) hzW.1
         exact (disjoint_openCell_of_ne hne_sig).notMem_of_mem_left hop_p hzO
       rcases p with ⟨j, a⟩
@@ -822,18 +810,18 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
       exact ⟨a, rfl⟩
   let V (b : β) : Set C :=
     ((↑) : C → X) ⁻¹'
-      extendLimit (C := C) (U_X b.2.2.2.1) (b.1 + 1) (W₀ b.1 b.2.1 ⟨b.2.2.1, b.2.2.2⟩)
+      extendLimit (C := C) (U_X b.2.2.2.val) (b.1 + 1) (W₀ b.1 b.2.1 ⟨b.2.2.1, b.2.2.2⟩)
   refine ⟨β, V, fun b ↦ ?_, ?_, ?_, fun b ↦ ?_⟩
   · refine isOpen_preimage_complex_extendLimit (hW₀_sub b.1 b.2.1 ⟨b.2.2.1, b.2.2.2⟩)
       (hW₀_open b.1 b.2.1 ⟨b.2.2.1, b.2.2.2⟩) inter_subset_right ?_
-    have hpre : ((↑) : C → X) ⁻¹' U_X b.2.2.2.1 = U b.2.2.2.1 :=
+    have hpre : ((↑) : C → X) ⁻¹' U_X b.2.2.2.val = U b.2.2.2.val :=
       Subtype.val_injective.preimage_image _
     rw [hpre]
     exact hUo _
   · refine iUnion_eq_univ_iff.mpr fun x ↦ ?_
-    have hxC : x.1 ∈ ⋃ (n : ℕ) (j : cell C n), openCell (C := C) n j := by
+    have hxC : x.val ∈ ⋃ (n : ℕ) (j : cell C n), openCell (C := C) n j := by
       rw [CWComplex.iUnion_openCell_eq_complex]
-      exact x.2
+      exact x.property
     obtain ⟨n, j, y, hy, hyx⟩ := mem_iUnion₂.mp hxC
     have hy_norm : ‖y‖ < 1 := mem_ball_zero_iff.mp hy
     obtain ⟨r, hr⟩ := exists_nat_one_div_lt (sub_pos.mpr hy_norm)
@@ -868,30 +856,30 @@ theorem paracompactSpace_of_cwComplex {X : Type u} [TopologicalSpace X] [T2Space
       have hlf_m :
           LocallyFinite
             fun p : Σ j : cell C n, { a : α // a ∈ F n r j } ↦
-              ((↑) : C → X) ⁻¹' extendLimit (C := C) (U_X p.2.1) (n + 1) (W₀ n r p) := by
+              ((↑) : C → X) ⁻¹' extendLimit (C := C) (U_X p.2.val) (n + 1) (W₀ n r p) := by
         refine locallyFinite_extendLimit (hW₀_sub n r) (hW₀_open n r) (fun p ↦ inter_subset_right)
           (fun p ↦ ?_) (hW₀_lf n r)
-        have hpre : ((↑) : C → X) ⁻¹' U_X p.2.1 = U p.2.1 :=
+        have hpre : ((↑) : C → X) ⁻¹' U_X p.2.val = U p.2.val :=
           Subtype.val_injective.preimage_image _
         rw [hpre]
         exact hUo _
       have heq :
-          (fun b : S m ↦ V b.1) =
+          (fun b : S m ↦ V b.val) =
             (fun p : Σ j : cell C n, { a : α // a ∈ F n r j } ↦
-              ((↑) : C → X) ⁻¹' extendLimit (C := C) (U_X p.2.1) (n + 1) (W₀ n r p)) ∘ e := by
+              ((↑) : C → X) ⁻¹' extendLimit (C := C) (U_X p.2.val) (n + 1) (W₀ n r p)) ∘ e := by
         funext ⟨⟨n', r', j, a⟩, hn, hr⟩
         dsimp only at hn hr
         subst hn hr
         rfl
       rw [heq]
       exact hlf_m.comp_injective he_inj
-  · refine ⟨b.2.2.2.1, ?_⟩
+  · refine ⟨b.2.2.2.val, ?_⟩
     intro x hx
     have hsub :
-        extendLimit (C := C) (U_X b.2.2.2.1) (b.1 + 1) (W₀ b.1 b.2.1 ⟨b.2.2.1, b.2.2.2⟩) ⊆
-          U_X b.2.2.2.1 :=
+        extendLimit (C := C) (U_X b.2.2.2.val) (b.1 + 1) (W₀ b.1 b.2.1 ⟨b.2.2.1, b.2.2.2⟩) ⊆
+          U_X b.2.2.2.val :=
       extendLimit_subset inter_subset_right
-    have hx' : x.1 ∈ U_X b.2.2.2.1 := hsub hx
+    have hx' : x.val ∈ U_X b.2.2.2.val := hsub hx
     obtain ⟨y, hyU, hyx⟩ := hx'
     exact Subtype.ext hyx ▸ hyU
 

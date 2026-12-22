@@ -84,7 +84,7 @@ theorem merrifieldSimmonsIndex_top [Fintype V] :
     · intro hI
       by_cases h0 : I = ∅
       · exact Or.inl h0
-      · obtain ⟨v, hv⟩ := Finset.nonempty_iff_ne_empty.mpr h0
+      · obtain ⟨v, hv⟩ := Finset.ne_empty_iff_nonempty.mp h0
         refine Or.inr ⟨v, ?_⟩
         ext w
         simp only [Finset.mem_singleton]
@@ -347,9 +347,9 @@ theorem IsRegularOfDegree.bot_boxProd {ι : Type*} {G : SimpleGraph V} [G.Locall
   rintro ⟨i, v⟩
   rw [← card_neighborSet_eq_degree, ← hG v, ← card_neighborSet_eq_degree]
   refine Fintype.card_congr
-    { toFun := fun x ↦ ⟨x.1.2, (bot_boxProd_adj.mp x.2).2⟩
-      invFun := fun y ↦ ⟨(i, y.1), bot_boxProd_adj.mpr ⟨rfl, y.2⟩⟩
-      left_inv := fun x ↦ Subtype.ext (Prod.ext (bot_boxProd_adj.mp x.2).1 rfl)
+    { toFun := fun x ↦ ⟨x.val.2, (bot_boxProd_adj.mp x.property).2⟩
+      invFun := fun y ↦ ⟨(i, y.val), bot_boxProd_adj.mpr ⟨rfl, y.property⟩⟩
+      left_inv := fun x ↦ Subtype.ext (Prod.ext (bot_boxProd_adj.mp x.property).1 rfl)
       right_inv := fun _ ↦ rfl }
 
 /-- If `G` has bipartition `(s, u)`, then `(⊥ : SimpleGraph ι) □ G` has bipartition
@@ -393,12 +393,6 @@ theorem isRegularOfDegree_completeBipartiteGraph (d : ℕ)
         invFun := fun w ↦ ⟨Sum.inl w, by simp⟩
         left_inv := fun ⟨x, hx⟩ ↦ by rcases x with w | w <;> [rfl; exact False.elim (by simp at hx)]
         right_inv := fun _ ↦ rfl }).trans (Fintype.card_fin d)
-
-/-- The complete bipartite graph $K_{d,d}$ is bipartite. -/
-theorem isBipartite_completeBipartiteGraph (V W : Type*) :
-    (completeBipartiteGraph V W).IsBipartite := by
-  refine ⟨⟨fun x ↦ match x with | Sum.inl _ => 0 | Sum.inr _ => 1, ?_⟩⟩
-  rintro (u | u) (v | v) hadj <;> simp at hadj ⊢
 
 private lemma sum_pow_card_powerset {R : Type*} [CommRing R] (d : ℕ) (r : R) :
     ∑ s ∈ (Finset.univ : Finset (Fin d)).powerset, r ^ s.card = (1 + r) ^ d := by

@@ -3,7 +3,8 @@ module
 public import PaperLib.GroupTheory.Pushout.Category
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 public import TauCeti.GroupTheory.Abelianization.Basic
@@ -225,6 +226,7 @@ theorem homeomorphAbelianizationMulEquivOfEq_rfl (e : X ≃ₜ Y) (x : X) :
   refine Group.Abelianization.mulEquiv_ext fun g ↦ ?_
   simp only [homeomorphAbelianizationMulEquivOfEq_of, homeomorphAbelianizationMulEquiv_of,
     homeomorphMulEquivOfEq_apply, homeomorphMulEquiv_apply]
+  rfl
 
 /-- The identity homeomorphism induces the identity isomorphism under
 `FundamentalGroup.homeomorphAbelianizationMulEquivOfEq`. -/
@@ -254,13 +256,15 @@ theorem homeomorphAbelianizationMulEquiv_trans (e : X ≃ₜ Y) (e' : Y ≃ₜ Z
     homeomorphAbelianizationMulEquiv (e.trans e') x =
       (homeomorphAbelianizationMulEquiv e x).trans
         (homeomorphAbelianizationMulEquiv e' (e x)) := by
-  refine Group.Abelianization.mulEquiv_ext fun g ↦ ?_
-  refine (homeomorphAbelianizationMulEquiv_of (e.trans e') x g).trans ?_
-  rw [homeomorphMulEquiv_apply]
-  refine (congrArg Group.Abelianization.of
-    (mapOfEq_comp ⟨e', e'.continuous⟩ ⟨e, e.continuous⟩ rfl rfl g).symm).trans ?_
-  rw [← homeomorphMulEquiv_apply e x g, ← homeomorphMulEquiv_apply e' (e x)]
-  rfl
+  refine Group.Abelianization.mulEquiv_ext fun g ↦ congrArg Group.Abelianization.of ?_
+  have he : e.toContinuousMap x = e x := rfl
+  have he' : e'.toContinuousMap (e x) = e' (e x) := rfl
+  have hee' : (e.trans e').toContinuousMap x = e' (e x) := rfl
+  exact (homeomorphMulEquiv_apply (e.trans e') x g).trans <|
+    (mapOfEq_mapOfEq_eq_mapOfEq (Homeomorph.toContinuousMap_trans e e').symm
+      he he' hee' g).symm.trans <|
+      (congrArg (mapOfEq e'.toContinuousMap he') (homeomorphMulEquiv_apply e x g).symm).trans
+        (homeomorphMulEquiv_apply e' (e x) _).symm
 
 end Functoriality
 
@@ -1130,12 +1134,12 @@ theorem not_surjective_mayerVietorisAbSum_circle_punctured :
               ContinuousMap.id Unit := by ext
           rw [hcomp] }⟩⟩
   let eAB : A ≃ₜ B :=
-    { toFun := fun z ↦ ⟨-z.1, fun h ↦ z.2 (by simpa using congrArg Neg.neg h)⟩
-      invFun := fun z ↦ ⟨-z.1, fun h ↦ z.2 (by simpa using congrArg Neg.neg h)⟩
-      left_inv := fun z ↦ Subtype.ext (neg_neg z.1)
-      right_inv := fun z ↦ Subtype.ext (neg_neg z.1)
-      continuous_toFun := continuous_subtype_val.neg.subtype_mk _
-      continuous_invFun := continuous_subtype_val.neg.subtype_mk _ }
+    { toFun := fun z ↦ ⟨-z.val, fun h ↦ z.property (by simpa using congrArg Neg.neg h)⟩
+      invFun := fun z ↦ ⟨-z.val, fun h ↦ z.property (by simpa using congrArg Neg.neg h)⟩
+      left_inv := fun z ↦ Subtype.ext (neg_neg z.val)
+      right_inv := fun z ↦ Subtype.ext (neg_neg z.val)
+      continuous_toFun := continuous_subtypeVal.neg.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.neg.subtype_mk _ }
   have hA_contract : ContractibleSpace A := eAB.contractibleSpace
   have hA_sc : SimplyConnectedSpace A := inferInstance
   have hB_sc : SimplyConnectedSpace B := inferInstance
@@ -1146,9 +1150,9 @@ theorem not_surjective_mayerVietorisAbSum_circle_punctured :
     let U : Set Circle := {z | 0 < (z : ℂ).im}
     let V : Set Circle := {z | (z : ℂ).im < 0}
     have hUo : IsOpen U :=
-      isOpen_lt continuous_const (Complex.continuous_im.comp continuous_subtype_val)
+      isOpen_lt continuous_const (Complex.continuous_im.comp continuous_subtypeVal)
     have hVo : IsOpen V :=
-      isOpen_lt (Complex.continuous_im.comp continuous_subtype_val) continuous_const
+      isOpen_lt (Complex.continuous_im.comp continuous_subtypeVal) continuous_const
     have hsub : A ∩ B ⊆ U ∪ V := by
       intro z ⟨hzA, hzB⟩
       rcases lt_trichotomy (z : ℂ).im 0 with him | him | him

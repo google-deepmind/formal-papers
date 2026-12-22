@@ -19,7 +19,7 @@ hypothesis-sharpness counterexamples, and Carleson's corona theorem on $B(0, 1)$
 together with its upper-half-plane, rescaled, maximal-ideal, and Gelfand character-space density
 consequences.
 
-Architectural note (`\label{rem:ccb-carleson-corona-architecture}`): Carleson's 1962 proof (and
+Architectural note: Carleson's 1962 proof (and
 Wolff's $\bar{\partial}$ proof) of `carleson_corona_ball` combines Blaschke-outer factorizations,
 Koszul anti-symmetric corrections $g_j = \varphi_j + \sum_k (a_{j,k} - a_{k,j}) f_k$ of smooth
 partitions of unity $\varphi_j = \overline{f_j} / \sum_k |f_k|^2$, Carleson measure estimates along
@@ -52,6 +52,11 @@ $\partial_{\bar{z}} a_{j,k} = \varphi_j \partial_{\bar{z}} \varphi_k$.
   `Complex.denseRange_evalCharacter_ball`: Carleson's corona theorem on $B(0, 1)$
   and its consequences on $\mathbb{H}$, rescaled $H^\infty$ tuples,
   unit-ideal generation in $H^\infty_b(B(0, 1))$, and Gelfand spectrum density.
+
+## References
+
+* Y. Estaremi, A. Ebadian, S. Esmaeili, *Composition operators on Harmonic Bloch-type spaces*,
+  arXiv:2202.06553 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,9 +140,9 @@ on $\Omega \subseteq \mathbb{C}$ into an element of `HInftyBanachAlg`. -/
 noncomputable def toHInftyBanachAlg {Ω : Set ℂ} {f : ℂ → ℂ}
     (hf : IsBoundedHolomorphicOn Ω f) : HInftyBanachAlg Ω := by
   refine ⟨BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun z : Ω ↦ f z.1)
-    (hf.differentiableOn.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2)
-    hf.exists_norm_le.choose (fun z ↦ hf.exists_norm_le.choose_spec.2 z.1 z.2), ?_⟩
+    (fun z : Ω ↦ f z.val)
+    (hf.differentiableOn.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property)
+    hf.exists_norm_le.choose (fun z ↦ hf.exists_norm_le.choose_spec.2 z.val z.property), ?_⟩
   refine hf.differentiableOn.congr fun z hz ↦ ?_
   rw [bcfZeroExtend_of_mem _ hz]
   rfl
@@ -146,47 +151,48 @@ noncomputable def toHInftyBanachAlg {Ω : Set ℂ} {f : ℂ → ℂ}
 @[simp, grind =]
 lemma coe_toHInftyBanachAlg_apply {Ω : Set ℂ} {f : ℂ → ℂ}
     (hf : IsBoundedHolomorphicOn Ω f) (z : Ω) :
-    (toHInftyBanachAlg hf).1 z = f z.1 := rfl
+    (toHInftyBanachAlg hf).val z = f z.val := rfl
 
 /-- Explicit underlying function formula for `toHInftyBanachAlg`. -/
 lemma coe_toHInftyBanachAlg_def {Ω : Set ℂ} {f : ℂ → ℂ}
     (hf : IsBoundedHolomorphicOn Ω f) :
-    ((toHInftyBanachAlg hf).1 : Ω → ℂ) = fun z : Ω ↦ f z.1 := rfl
+    ((toHInftyBanachAlg hf).val : Ω → ℂ) = fun z : Ω ↦ f z.val := rfl
 
 /-- Zero-extension of any element $F \in H^\infty_b(\Omega)$ satisfies `IsBoundedHolomorphicOn` on
 $\Omega$ with modulus bound $\|F\|$. -/
 theorem isBoundedHolomorphicOn_bcfZeroExtend {Ω : Set ℂ} (F : HInftyBanachAlg Ω) :
-    IsBoundedHolomorphicOn Ω (bcfZeroExtend F.1) := by
-  refine isBoundedHolomorphicOn_iff.mpr ⟨F.2, ‖F.1‖, norm_nonneg F.1, fun z hz ↦ ?_⟩
-  rw [bcfZeroExtend_of_mem F.1 hz]
-  exact BoundedContinuousFunction.norm_coe_le_norm F.1 ⟨z, hz⟩
+    IsBoundedHolomorphicOn Ω (bcfZeroExtend F.val) := by
+  refine isBoundedHolomorphicOn_iff.mpr ⟨F.property, ‖F.val‖, norm_nonneg F.val, fun z hz ↦ ?_⟩
+  rw [bcfZeroExtend_of_mem F.val hz]
+  exact BoundedContinuousFunction.norm_coe_le_norm F.val ⟨z, hz⟩
 
 /-- Pointwise norm bound $\|\mathrm{bcfZeroExtend}\, f.1\, z\| \le \|f\|$ for
 $f \in H^\infty_b(\Omega)$. -/
 lemma norm_bcfZeroExtend_le_norm {Ω : Set ℂ} (f : HInftyBanachAlg Ω) (z : ℂ) :
-    ‖bcfZeroExtend f.1 z‖ ≤ ‖f‖ := by
+    ‖bcfZeroExtend f.val z‖ ≤ ‖f‖ := by
   by_cases hz : z ∈ Ω
-  · rw [bcfZeroExtend_of_mem f.1 hz]; exact BoundedContinuousFunction.norm_coe_le_norm f.1 ⟨z, hz⟩
-  · rw [bcfZeroExtend_of_notMem f.1 hz, norm_zero]; exact norm_nonneg f
+  · rw [bcfZeroExtend_of_mem f.val hz]; exact BoundedContinuousFunction.norm_coe_le_norm f.val ⟨z,
+      hz⟩
+  · rw [bcfZeroExtend_of_notMem f.val hz, norm_zero]; exact norm_nonneg f
 
 /-- Scalar multiplication rule for `bcfZeroExtend` at interior points of $\Omega$. -/
 lemma bcfZeroExtend_smul_of_mem {Ω : Set ℂ} (c : ℂ) (f : HInftyBanachAlg Ω) {z : ℂ} (hz : z ∈ Ω) :
-    bcfZeroExtend (c • f).1 z = c * bcfZeroExtend f.1 z := by
+    bcfZeroExtend (c • f).val z = c * bcfZeroExtend f.val z := by
   rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]; rfl
 
 /-- Multiplicativity of `bcfZeroExtend` on `HInftyBanachAlg Ω` at points of $\Omega$. -/
 lemma bcfZeroExtend_mul_of_mem {Ω : Set ℂ} (f g : HInftyBanachAlg Ω) {z : ℂ} (hz : z ∈ Ω) :
-    bcfZeroExtend (f * g).1 z = bcfZeroExtend f.1 z * bcfZeroExtend g.1 z := by
+    bcfZeroExtend (f * g).val z = bcfZeroExtend f.val z * bcfZeroExtend g.val z := by
   rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]; rfl
 
 /-- Additivity of `bcfZeroExtend` on `HInftyBanachAlg Ω` at points of $\Omega$. -/
 lemma bcfZeroExtend_add_of_mem {Ω : Set ℂ} (f g : HInftyBanachAlg Ω) {z : ℂ} (hz : z ∈ Ω) :
-    bcfZeroExtend (f + g).1 z = bcfZeroExtend f.1 z + bcfZeroExtend g.1 z := by
+    bcfZeroExtend (f + g).val z = bcfZeroExtend f.val z + bcfZeroExtend g.val z := by
   rw [bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz, bcfZeroExtend_of_mem _ hz]; rfl
 
 /-- Evaluation of `bcfZeroExtend` on `1 : HInftyBanachAlg Ω` at points of $\Omega$. -/
 lemma bcfZeroExtend_one_of_mem {Ω : Set ℂ} {z : ℂ} (hz : z ∈ Ω) :
-    bcfZeroExtend (1 : HInftyBanachAlg Ω).1 z = 1 := by rw [bcfZeroExtend_of_mem _ hz]; rfl
+    bcfZeroExtend (1 : HInftyBanachAlg Ω).val z = 1 := by rw [bcfZeroExtend_of_mem _ hz]; rfl
 
 /-- The coordinate element $z \mapsto z$ in `HInftyBanachAlg (Metric.ball (0 : ℂ) 1)`. -/
 noncomputable def hInftyCoord : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) :=
@@ -197,23 +203,23 @@ lemma hInftyCoord_def : hInftyCoord = toHInftyBanachAlg isBoundedHolomorphicOn_i
 
 /-- Evaluation of `hInftyCoord` on `Metric.ball (0 : ℂ) 1`. -/
 @[simp, grind =]
-lemma coe_hInftyCoord_apply (z : Metric.ball (0 : ℂ) 1) : hInftyCoord.1 z = z.1 := rfl
+lemma coe_hInftyCoord_apply (z : Metric.ball (0 : ℂ) 1) : hInftyCoord.val z = z.val := rfl
 
 /-- Evaluation of `bcfZeroExtend hInftyCoord.1` at points of `Metric.ball (0 : ℂ) 1`. -/
 lemma bcfZeroExtend_hInftyCoord_of_mem {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
-    bcfZeroExtend hInftyCoord.1 z = z := by rw [bcfZeroExtend_of_mem _ hz, coe_hInftyCoord_apply]
+    bcfZeroExtend hInftyCoord.val z = z := by rw [bcfZeroExtend_of_mem _ hz, coe_hInftyCoord_apply]
 
 /-- The supremum norm of `hInftyCoord` equals `1`. -/
 lemma norm_hInftyCoord : ‖hInftyCoord‖ = 1 := by
   refine le_antisymm ((BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦
-    coe_hInftyCoord_apply z ▸ (mem_ball_zero_iff.mp z.2).le)
+    coe_hInftyCoord_apply z ▸ (mem_ball_zero_iff.mp z.property).le)
     (le_of_forall_lt_imp_le_of_dense fun r hr1 ↦ ?_)
   rcases le_or_gt r 0 with hr0 | hr0
   · exact hr0.trans (norm_nonneg _)
   · have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
       rwa [mem_ball_zero_iff, Complex.norm_of_nonneg hr0.le]
     exact (Complex.norm_of_nonneg hr0.le).symm.trans_le
-      (BoundedContinuousFunction.norm_coe_le_norm hInftyCoord.1 ⟨(r : ℂ), hrmem⟩)
+      (BoundedContinuousFunction.norm_coe_le_norm hInftyCoord.val ⟨(r : ℂ), hrmem⟩)
 
 /-- The norm of the unit element `1` in `HInftyBanachAlg (Metric.ball (0 : ℂ) 1)` equals `1`. -/
 lemma norm_one_hInftyBanachAlg_ball :
@@ -221,7 +227,7 @@ lemma norm_one_hInftyBanachAlg_ball :
   apply le_antisymm
   · exact (BoundedContinuousFunction.norm_le zero_le_one).mpr fun _ ↦ by simp
   · calc (1 : ℝ)
-        = ‖(1 : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)).1 ⟨0, mem_ball_self zero_lt_one⟩‖ := by
+        = ‖(1 : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)).val ⟨0, mem_ball_self zero_lt_one⟩‖ := by
           simp
       _ ≤ ‖(1 : HInftyBanachAlg (Metric.ball (0 : ℂ) 1))‖ :=
           BoundedContinuousFunction.norm_coe_le_norm _ _
@@ -231,10 +237,10 @@ lemma norm_one_hInftyBanachAlg_ball :
 noncomputable def evalCharacter {Ω : Set ℂ} (z : Ω) :
     characterSpace ℂ (HInftyBanachAlg Ω) where
   val :=
-    { toFun := fun F ↦ F.1 z
+    { toFun := fun F ↦ F.val z
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      cont := (BoundedContinuousFunction.evalCLM ℂ z).continuous.comp continuous_subtype_val }
+      cont := (BoundedContinuousFunction.evalCLM ℂ z).continuous.comp continuous_subtypeVal }
   property := by
     rw [CharacterSpace.eq_set_map_one_map_mul]
     exact ⟨rfl, fun _ _ ↦ rfl⟩
@@ -242,19 +248,18 @@ noncomputable def evalCharacter {Ω : Set ℂ} (z : Ω) :
 /-- Evaluating `evalCharacter` at $F \in H^\infty_b(\Omega)$ returns $F(z)$. -/
 @[simp, grind =]
 lemma evalCharacter_apply {Ω : Set ℂ} (z : Ω) (F : HInftyBanachAlg Ω) :
-    evalCharacter z F = F.1 z := rfl
+    evalCharacter z F = F.val z := rfl
 
 /-- Explicit underlying function formula for `evalCharacter`. -/
 lemma evalCharacter_def {Ω : Set ℂ} (z : Ω) :
-    (evalCharacter z : HInftyBanachAlg Ω → ℂ) = fun F ↦ F.1 z := rfl
+    (evalCharacter z : HInftyBanachAlg Ω → ℂ) = fun F ↦ F.val z := rfl
 
 /-- Every Gelfand character on $H^\infty_b(B(0, 1))$ is contractive: $\|\varphi(f)\| \le \|f\|$. -/
 theorem norm_character_apply_le
     (φ : characterSpace ℂ (HInftyBanachAlg (Metric.ball (0 : ℂ) 1)))
     (f : HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) :
-    ‖φ f‖ ≤ ‖f‖ := by
-  have h := spectrum.norm_le_norm_mul_of_mem (WeakDual.CharacterSpace.apply_mem_spectrum φ f)
-  rwa [norm_one_hInftyBanachAlg_ball, mul_one] at h
+    ‖φ f‖ ≤ ‖f‖ :=
+  spectrum.norm_le_norm_of_mem (WeakDual.CharacterSpace.apply_mem_spectrum φ f)
 
 /-- Weak-$*$ neighborhood basis lemma for the Gelfand character space $\mathfrak{M}(A)$ of a
 commutative complex normed algebra $A$: every neighborhood $U$ of $\varphi \in \mathfrak{M}(A)$
@@ -266,7 +271,7 @@ theorem nhds_characterSpace_basis {A : Type*} [NormedCommRing A] [NormedAlgebra 
       {ψ : characterSpace ℂ A | ∀ j : Fin n, ‖ψ (a j) - φ (a j)‖ < δ} ⊆ U := by
   classical
   have hemb_wd : Topology.IsEmbedding (fun (x : WeakDual ℂ A) (y : A) ↦ x y) :=
-    WeakBilin.isEmbedding ContinuousLinearMap.coe_injective
+    WeakDual.isWeak.isEmbedding ContinuousLinearMap.coe_injective
   have hemb : Topology.IsEmbedding (fun (ψ : characterSpace ℂ A) (x : A) ↦ ψ x) :=
     hemb_wd.comp Topology.IsEmbedding.subtypeVal
   rw [hemb.nhds_eq_comap, Filter.mem_comap] at hU
@@ -280,14 +285,14 @@ theorem nhds_characterSpace_basis {A : Type*} [NormedCommRing A] [NormedAlgebra 
   have hJ_ne : J.Nonempty := Finset.insert_nonempty 0 _
   let e : Fin J.card ≃ J := (Finset.equivFin J).symm
   obtain ⟨x₀, _, hmin⟩ := J.exists_min_image r hJ_ne
-  refine ⟨J.card, Finset.card_pos.mpr hJ_ne, fun j ↦ (e j).1, r x₀, hr_pos x₀, ?_⟩
+  refine ⟨J.card, Finset.card_pos.mpr hJ_ne, fun j ↦ (e j).val, r x₀, hr_pos x₀, ?_⟩
   intro ψ hψ
   refine hW_sub (ht_sub fun x hx ↦ ?_)
   have hxJ : x ∈ J := Finset.mem_insert_of_mem (hI_fin.mem_toFinset.mpr hx)
   let j : Fin J.card := e.symm ⟨x, hxJ⟩
-  have hej : (e j).1 = x := by simp [j]
+  have hej : (e j).val = x := by simp [j]
   have hlt : ‖ψ x - φ x‖ < r x := by
-    calc ‖ψ x - φ x‖ = ‖ψ (e j).1 - φ (e j).1‖ := by rw [hej]
+    calc ‖ψ x - φ x‖ = ‖ψ (e j).val - φ (e j).val‖ := by rw [hej]
       _ < r x₀ := hψ j
       _ ≤ r x := hmin x hxJ
   exact hr_sub x (by simpa only [Metric.mem_ball, dist_eq_norm] using hlt)
@@ -317,11 +322,11 @@ theorem denseRange_eval_iff_corona_bezout {A : Type*} [NormedCommRing A] [Normed
     have hφ0 : ∀ j : Fin n, φ (f j) = 0 := fun j ↦
       M.toCharacterSpace_apply_eq_zero_of_mem (hsub (Ideal.subset_span ⟨j, rfl⟩))
     have hsub_val : Continuous (Subtype.val : characterSpace ℂ A → WeakDual ℂ A) :=
-      continuous_subtype_val
+      continuous_subtypeVal
     have hopen : IsOpen {ψ : characterSpace ℂ A | ∀ j : Fin n, ‖ψ (f j)‖ < δ} := by
       rw [Set.ofPred_forall]
       exact isOpen_iInter_of_finite fun j ↦
-        isOpen_lt (continuous_norm.comp ((WeakDual.eval_continuous (f j)).comp hsub_val))
+        isOpen_lt (continuous_norm.comp (WeakDual.continuous_eval hsub_val (f j)))
           continuous_const
     have hmem : φ ∈ {ψ : characterSpace ℂ A | ∀ j : Fin n, ‖ψ (f j)‖ < δ} := by
       intro j
@@ -404,27 +409,27 @@ theorem hasCoronaBezoutSolutionOn_fin_one_inv {Ω : Set ℂ} {δ : ℝ} {f : Fin
 $F \in H^\infty_b(\Omega)$ is invertible if and only if $\|F(z)\|$ is uniformly bounded below by a
 positive constant $\delta > 0$ on $\Omega$. -/
 theorem isUnit_hInftyBanachAlg_iff_exists_pos_lower_bound {Ω : Set ℂ} (F : HInftyBanachAlg Ω) :
-    IsUnit F ↔ ∃ δ : ℝ, 0 < δ ∧ ∀ z : Ω, δ ≤ ‖F.1 z‖ := by
+    IsUnit F ↔ ∃ δ : ℝ, 0 < δ ∧ ∀ z : Ω, δ ≤ ‖F.val z‖ := by
   constructor
   · intro hF
     rcases isUnit_iff_exists_inv.mp hF with ⟨G, hFG⟩
-    have hM_pos : 0 < ‖G.1‖ + 1 := add_pos_of_nonneg_of_pos (norm_nonneg G.1) zero_lt_one
-    refine ⟨(‖G.1‖ + 1)⁻¹, inv_pos.mpr hM_pos, fun z ↦ ?_⟩
+    have hM_pos : 0 < ‖G.val‖ + 1 := add_pos_of_nonneg_of_pos (norm_nonneg G.val) zero_lt_one
+    refine ⟨(‖G.val‖ + 1)⁻¹, inv_pos.mpr hM_pos, fun z ↦ ?_⟩
     rw [inv_le_iff_one_le_mul₀ hM_pos]
-    have hmul : F.1 z * G.1 z = 1 := congr_arg (fun H : HInftyBanachAlg Ω ↦ H.1 z) hFG
-    calc (1 : ℝ) = ‖F.1 z * G.1 z‖ := by rw [hmul, norm_one]
-      _ = ‖F.1 z‖ * ‖G.1 z‖ := norm_mul _ _
-      _ ≤ ‖F.1 z‖ * (‖G.1‖ + 1) := mul_le_mul_of_nonneg_left
-          ((BoundedContinuousFunction.norm_coe_le_norm G.1 z).trans (by linarith)) (norm_nonneg _)
+    have hmul : F.val z * G.val z = 1 := congr_arg (fun H : HInftyBanachAlg Ω ↦ H.val z) hFG
+    calc (1 : ℝ) = ‖F.val z * G.val z‖ := by rw [hmul, norm_one]
+      _ = ‖F.val z‖ * ‖G.val z‖ := norm_mul _ _
+      _ ≤ ‖F.val z‖ * (‖G.val‖ + 1) := mul_le_mul_of_nonneg_left
+          ((BoundedContinuousFunction.norm_coe_le_norm G.val z).trans (by linarith)) (norm_nonneg _)
   · rintro ⟨δ, hδ, hlow⟩
     obtain ⟨_, g, hg_hol, _, hg_sum⟩ :=
       hasCoronaBezoutSolutionOn_iff.mp
         (hasCoronaBezoutSolutionOn_of_exists_uniform_lower_bound (n := 1) hδ
-          (f := fun _ ↦ bcfZeroExtend F.1) (fun _ ↦ isBoundedHolomorphicOn_bcfZeroExtend F)
-          ⟨0, fun z hz ↦ by simpa [bcfZeroExtend_of_mem F.1 hz] using hlow ⟨z, hz⟩⟩)
+          (f := fun _ ↦ bcfZeroExtend F.val) (fun _ ↦ isBoundedHolomorphicOn_bcfZeroExtend F)
+          ⟨0, fun z hz ↦ by simpa [bcfZeroExtend_of_mem F.val hz] using hlow ⟨z, hz⟩⟩)
     refine isUnit_iff_exists_inv.mpr ⟨toHInftyBanachAlg (hg_hol 0), Subtype.ext ?_⟩
     ext z
-    simpa [bcfZeroExtend_of_mem F.1 z.2] using hg_sum z.1 z.2
+    simpa [bcfZeroExtend_of_mem F.val z.property] using hg_sum z.val z.property
 
 /-- Under standard Lean axioms, non-constant $n = 2$ base case on $B(0, 1)$: the pair
 $f(z) = (1 / 2 + z / 4,\, z)$ is a $(1 / 4)$-corona tuple on $B(0, 1)$ admitting an explicit corona
@@ -613,18 +618,18 @@ $\max_j \|F_j(z)\| \ge \delta > 0$ generates the unit ideal $\sum_{j=1}^n F_j G_
 $H^\infty_b(B(0, 1))$. -/
 theorem carleson_corona_HInftyBanachAlg_ball {n : ℕ} (hn : 0 < n) {δ : ℝ} (hδ : 0 < δ)
     (F : Fin n → HInftyBanachAlg (Metric.ball (0 : ℂ) 1))
-    (hlow : ∀ z : Metric.ball (0 : ℂ) 1, ∃ j : Fin n, δ ≤ ‖(F j).1 z‖) :
+    (hlow : ∀ z : Metric.ball (0 : ℂ) 1, ∃ j : Fin n, δ ≤ ‖(F j).val z‖) :
     ∃ G : Fin n → HInftyBanachAlg (Metric.ball (0 : ℂ) 1), ∑ j : Fin n, F j * G j = 1 := by
   have hlow_ext : ∀ z ∈ Metric.ball (0 : ℂ) 1,
-      ∃ j : Fin n, δ ≤ ‖bcfZeroExtend (F j).1 z‖ := fun z hz ↦ by
+      ∃ j : Fin n, δ ≤ ‖bcfZeroExtend (F j).val z‖ := fun z hz ↦ by
     rcases hlow ⟨z, hz⟩ with ⟨j, hj⟩
-    exact ⟨j, by rwa [bcfZeroExtend_of_mem (F j).1 hz]⟩
+    exact ⟨j, by rwa [bcfZeroExtend_of_mem (F j).val hz]⟩
   obtain ⟨g, hg_hol, hg_sum⟩ := carleson_corona_ball_rescaled hn hδ
     (fun j ↦ isBoundedHolomorphicOn_bcfZeroExtend (F j)) hlow_ext
   refine ⟨fun j ↦ toHInftyBanachAlg (hg_hol j), Subtype.ext ?_⟩
   ext z
-  have hsum := hg_sum z.1 z.2
-  simp only [bcfZeroExtend_of_mem _ z.2] at hsum
+  have hsum := hg_sum z.val z.property
+  simp only [bcfZeroExtend_of_mem _ z.property] at hsum
   simpa [AddSubmonoidClass.coe_finsetSum] using hsum
 
 /-- Unit-ideal characterization in $H^\infty_b(B(0, 1))$: a finite tuple
@@ -634,29 +639,29 @@ theorem ideal_span_eq_top_iff_exists_pos_lower_bound_ball {n : ℕ} (hn : 0 < n)
     (F : Fin n → HInftyBanachAlg (Metric.ball (0 : ℂ) 1)) :
     Ideal.span (Set.range F) = ⊤ ↔
       ∃ δ : ℝ, 0 < δ ∧
-        ∀ z : Metric.ball (0 : ℂ) 1, ∃ j : Fin n, δ ≤ ‖(F j).1 z‖ := by
+        ∀ z : Metric.ball (0 : ℂ) 1, ∃ j : Fin n, δ ≤ ‖(F j).val z‖ := by
   constructor
   · intro htop
     rw [Ideal.eq_top_iff_one, Finsupp.mem_span_range_iff_exists_finsupp] at htop
     rcases htop with ⟨c, hc⟩
     have hsum : ∑ j : Fin n, F j * c j = 1 := by
       simpa [Finsupp.sum_fintype, mul_comm, smul_eq_mul] using hc
-    let M : ℝ := 1 + ∑ j : Fin n, ‖(c j).1‖
+    let M : ℝ := 1 + ∑ j : Fin n, ‖(c j).val‖
     have hM_pos : 0 < M := add_pos_of_pos_of_nonneg zero_lt_one
-      (Finset.sum_nonneg fun j _ ↦ norm_nonneg (c j).1)
+      (Finset.sum_nonneg fun j _ ↦ norm_nonneg (c j).val)
     refine ⟨M⁻¹, inv_pos.mpr hM_pos, fun z ↦ ?_⟩
     by_contra! hall
-    have heval : ∑ j : Fin n, (F j).1 z * (c j).1 z = 1 := by
-      have h := congr_arg (fun H : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ H.1 z) hsum
+    have heval : ∑ j : Fin n, (F j).val z * (c j).val z = 1 := by
+      have h := congr_arg (fun H : HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ H.val z) hsum
       simpa [AddSubmonoidClass.coe_finsetSum] using h
     have h1 : (1 : ℝ) < 1 := calc
-      (1 : ℝ) = ‖∑ j : Fin n, (F j).1 z * (c j).1 z‖ := by rw [heval, norm_one]
-        _ ≤ ∑ j : Fin n, ‖(F j).1 z * (c j).1 z‖ := norm_sum_le _ _
-        _ = ∑ j : Fin n, ‖(F j).1 z‖ * ‖(c j).1 z‖ := by simp only [norm_mul]
-        _ ≤ ∑ j : Fin n, M⁻¹ * ‖(c j).1‖ := Finset.sum_le_sum fun j _ ↦
-            mul_le_mul (hall j).le (BoundedContinuousFunction.norm_coe_le_norm (c j).1 z)
+      (1 : ℝ) = ‖∑ j : Fin n, (F j).val z * (c j).val z‖ := by rw [heval, norm_one]
+        _ ≤ ∑ j : Fin n, ‖(F j).val z * (c j).val z‖ := norm_sum_le _ _
+        _ = ∑ j : Fin n, ‖(F j).val z‖ * ‖(c j).val z‖ := by simp only [norm_mul]
+        _ ≤ ∑ j : Fin n, M⁻¹ * ‖(c j).val‖ := Finset.sum_le_sum fun j _ ↦
+            mul_le_mul (hall j).le (BoundedContinuousFunction.norm_coe_le_norm (c j).val z)
               (norm_nonneg _) (inv_nonneg.mpr hM_pos.le)
-        _ = M⁻¹ * ∑ j : Fin n, ‖(c j).1‖ := by rw [← Finset.mul_sum]
+        _ = M⁻¹ * ∑ j : Fin n, ‖(c j).val‖ := by rw [← Finset.mul_sum]
         _ < M⁻¹ * M := mul_lt_mul_of_pos_left (by dsimp only [M]; linarith) (inv_pos.mpr hM_pos)
         _ = 1 := inv_mul_cancel₀ hM_pos.ne'
     exact lt_irrefl 1 h1

@@ -42,6 +42,12 @@ This module establishes the canonical two-way correspondence between smooth prin
   isomorphism
   `SmoothLineBundleEquiv IK ((slitLineBundleQuotient IK V).AssociatedLine unitsChar) IK V`
   covering `Diffeomorph.refl IK K ∞`.
+
+## References
+
+* A. Bravetti, S. Grillo, J. C. Marrero, E. Padrón, *Kirillov structures and reduction of
+  Hamiltonian systems by scaling and standard symmetries*, arXiv:2307.04177 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +83,7 @@ private theorem triv_eq_of_snd_eq (e : Trivialization ℝ (π ℝ V)) [e.IsLinea
 
 private theorem triv_snd_ne_zero_iff (e : Trivialization ℝ (π ℝ V)) [e.IsLinear ℝ]
     {z : TotalSpace ℝ V} (hz : z.proj ∈ e.baseSet) :
-    (e z).2 ≠ 0 ↔ z.2 ≠ 0 := by
+    (e z).2 ≠ 0 ↔ z.snd ≠ 0 := by
   cases z with
   | mk k v =>
     dsimp only at hz ⊢
@@ -161,7 +167,7 @@ structure SlitLineBundle {K : Type*} (V : K → Type*) [∀ k, Zero (V k)] where
   /-- Underlying point of the total space `Bundle.TotalSpace ℝ V`. -/
   toTotalSpace : TotalSpace ℝ V
   /-- The fiber element is nonzero. -/
-  ne_zero : toTotalSpace.2 ≠ 0
+  ne_zero : toTotalSpace.snd ≠ 0
 
 namespace SlitLineBundle
 
@@ -175,7 +181,7 @@ abbrev proj (x : SlitLineBundle V) : K :=
 
 /-- Fiber coordinate of `x : SlitLineBundle V` in `V x.proj`. -/
 abbrev fiber (x : SlitLineBundle V) : V x.proj :=
-  x.toTotalSpace.2
+  x.toTotalSpace.snd
 
 /-- Constructor for `SlitLineBundle V` from base point `k`, fiber vector `v`, and `v ≠ 0`. -/
 abbrev mk' (k : K) (v : V k) (hv : v ≠ 0) : SlitLineBundle V :=
@@ -192,7 +198,8 @@ theorem toTotalSpace_injective : Function.Injective (toTotalSpace : SlitLineBund
   fun _ _ h ↦ SlitLineBundle.ext h
 
 theorem range_toTotalSpace :
-    range (toTotalSpace : SlitLineBundle V → TotalSpace ℝ V) = {z : TotalSpace ℝ V | z.2 ≠ 0} := by
+    range (toTotalSpace : SlitLineBundle V →
+        TotalSpace ℝ V) = {z : TotalSpace ℝ V | z.snd ≠ 0} := by
   ext z
   exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.ne_zero, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
 
@@ -222,7 +229,7 @@ variable {EK HK K : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
 
 /-- The complement of the zero section in `TotalSpace ℝ V` is open. -/
 theorem isOpen_nonzero_totalSpace :
-    IsOpen {z : TotalSpace ℝ V | z.2 ≠ 0} := by
+    IsOpen {z : TotalSpace ℝ V | z.snd ≠ 0} := by
   rw [isOpen_iff_forall_mem_open]
   intro z₀ hz₀
   let e := trivializationAt ℝ V z₀.proj
@@ -517,7 +524,7 @@ private theorem contMDiffOn_trivialization_snd
   refine (hcc.clm_apply hfst).congr_of_eventuallyEq ?_
   filter_upwards [hnbhd] with z hz
   have h1 := e₀.coordChangeL_apply (R := ℝ) e hz (e₀ z).2
-  rw [e₀.symm_apply_apply_mk hz.1 z.2] at h1
+  rw [e₀.symm_apply_apply_mk hz.1 z.snd] at h1
   exact h1.symm
 
 /-- **Converse principal `ℝˣ`-bundle**: for any smooth real line bundle `V → K`, the slit line
@@ -843,7 +850,7 @@ variable {EK HK K : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
 omit [TopologicalSpace K] [TopologicalSpace (TotalSpace ℝ V)] [∀ k, TopologicalSpace (V k)]
   [∀ k, AddCommGroup (V k)] [∀ k, Module ℝ (V k)] [FiberBundle ℝ V] [VectorBundle ℝ ℝ V] in
 private theorem mk_cast_snd_slit {z : TotalSpace ℝ V} {k : K} (h : z.proj = k) :
-    (⟨k, h ▸ z.2⟩ : TotalSpace ℝ V) = z := by
+    (⟨k, h ▸ z.snd⟩ : TotalSpace ℝ V) = z := by
   cases z with
   | mk k' v =>
     dsimp only at h

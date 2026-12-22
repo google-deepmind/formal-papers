@@ -325,7 +325,7 @@ noncomputable def rankOne (ξ : F) (η : E) : AdjointableMap A E F where
   adjoint := rankOneCLM A η ξ
   inner_map_left' ζ ω := by
     change ⟪⟪η, ζ⟫_A • ξ, ω⟫_A = ⟪ζ, ⟪ξ, ω⟫_A • η⟫_A
-    rw [inner_op_smul_left, inner_op_smul_right, star_inner]
+    rw [inner_smul_left, inner_smul_right, star_inner]
 
 end RankOneDef
 

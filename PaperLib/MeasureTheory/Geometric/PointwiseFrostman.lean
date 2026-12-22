@@ -56,6 +56,11 @@ and `ENNReal.ofReal s ≤ dimH E` on Borel metric spaces.
   `MeasureTheory.lowerLocalDim_volume_restrict_Icc`,
   `MeasureTheory.one_le_dimH_Icc_of_pointwiseFrostman`,
   `MeasureTheory.not_le_lowerLocalDim_dirac_zero`: positive and negative witnesses.
+
+## References
+
+* Mumtaz Hussain, Benjamin Ward, *Liminf approximation sets for abstract rationals*,
+  arXiv:2309.13338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

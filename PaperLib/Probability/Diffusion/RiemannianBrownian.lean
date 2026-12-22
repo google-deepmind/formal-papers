@@ -59,6 +59,11 @@ under standard Lean axioms.
   `ProbabilityTheory.not_tendsto_integral_div_max_log_exp_cube`,
   `ProbabilityTheory.tendsto_integral_div_max_log_one_of_tendsto_integral_div_log`: super-quadratic
   Azencott volume-profile sharpness and clamped-logarithm reduction for Grigor'yan's integral.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,7 +394,7 @@ theorem eq_infty_of_explosionTime_le {M Ω : Type*} [TopologicalSpace M]
   have hseq_infty : ∀ n : ℕ, X (seq n) ω = OnePoint.infty := fun n ↦ by
     have hlt : explosionTime X ω < (seq n : ℝ≥0∞) :=
       hle.trans_lt (ENNReal.coe_lt_coe.mpr (lt_add_of_pos_right t
-        (Subtype.mk_lt_mk.mpr (by positivity))))
+        (Nonneg.mk_lt_mk.mpr (by positivity))))
     obtain ⟨_, ⟨s, rfl, hs⟩, hslt⟩ := sInf_lt_iff.mp hlt
     exact habs (ENNReal.coe_lt_coe.mp hslt).le hs
   have htend : Tendsto seq atTop (𝓝 t) := by

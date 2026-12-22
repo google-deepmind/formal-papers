@@ -57,6 +57,11 @@ Problem #824 under standard Lean axioms, following:
   `Nat.squarefreeEqualSigmaCoprimeCountReal`: coprime equal-$\sigma$ pair sets and counts
 - `Nat.ErdosProblem824`, `Nat.erdosProblem824_iff_nat`,
   `Nat.erdosProblem824_iff_tendsto_log_div_log`: Erdős Problem #824 and its equivalences
+
+## References
+
+* Shisheng Li, Zhong Zhuang, *Coprime pairs with equal sum of divisors, assuming smooth shifted
+  primes*, arXiv:2610.15674 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

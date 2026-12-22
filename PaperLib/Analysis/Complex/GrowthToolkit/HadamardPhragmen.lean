@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Hadamard
 public import PaperLib.Analysis.Complex.SectorPhragmenLindelof
 public import PaperLib.Analysis.Complex.ThreeCircles
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -42,6 +43,11 @@ All proofs use standard Lean axioms.
   `Complex.GrowthToolkit.phragmen_lindelof_strip_subexp_sharpness`,
   `Complex.GrowthToolkit.hadamard_three_circles_zpow_sharpness`: sharpness and non-vacuity
   witnesses.
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,12 +360,12 @@ private lemma log_sSupNormIm_combo_le_of_lt {a b x y p q : ℝ} {f : ℂ → E}
         q * Real.log (Complex.HadamardThreeLines.sSupNormIm f y) := by
   have hab : a < b := lt_of_le_of_lt hx.1 (lt_of_lt_of_le hxy hy.2)
   have hf_sub : DiffContOnCl ℂ f (Complex.re ⁻¹' Set.Ioo x y) := by
-    refine ⟨hf.1.mono (Set.preimage_mono (Set.Ioo_subset_Ioo hx.1 hy.2)), ?_⟩
+    refine ⟨hf.differentiableOn.mono (Set.preimage_mono (Set.Ioo_subset_Ioo hx.1 hy.2)), ?_⟩
     have hcl : closure (Complex.re ⁻¹' Set.Ioo x y) ⊆ closure (Complex.re ⁻¹' Set.Ioo a b) :=
       (closure_preimage_re_Ioo_subset x y).trans
         ((Set.preimage_mono (Set.Icc_subset_Icc hx.1 hy.2)).trans
           (preimage_re_Icc_subset_closure_Ioo hab))
-    exact hf.2.mono hcl
+    exact hf.continuousOn.mono hcl
   have hB_sub : BddAbove ((norm ∘ f) '' (Complex.re ⁻¹' Set.Icc x y)) :=
     hB.mono (Set.image_mono (Set.preimage_mono (Set.Icc_subset_Icc hx.1 hy.2)))
   have hp_eq : 1 - q = p := by linarith

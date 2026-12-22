@@ -52,6 +52,11 @@ reparametrized log-likelihood derivative as the upper bound goes to $+\infty$ (R
   `ProbabilityTheory.not_isProbabilityMeasure_johnsonSBMeasure_nonpos_shape`,
   `ProbabilityTheory.not_isProbabilityMeasure_johnsonSBMeasure_nonpos_scale`: non-vacuity and
   parameter-sharpness witnesses.
+
+## References
+
+* Jan-Hendrik Lorenz, Florian Wörz, *Towards an Understanding of Long-Tailed Runtimes of SLS
+  Algorithms*, arXiv:2210.13159 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,9 +406,9 @@ theorem cdf_johnsonSBMeasure_eq {γ δ lam ξ : ℝ} (hδ : 0 < δ) (hlam : 0 < 
 theorem hasPDF_of_hasLaw_johnsonSBMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} {γ δ lam ξ : ℝ} (hX : HasLaw X (johnsonSBMeasure γ δ lam ξ) P) :
     HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_johnsonSBPDF γ δ lam ξ).aemeasurable
+  HasLaw.hasPDF
     (by rwa [← johnsonSBMeasure_eq_withDensity])
+    (measurable_johnsonSBPDF γ δ lam ξ).aemeasurable
 
 /-- The PDF of a `johnsonSBMeasure γ δ lam ξ` random variable is `johnsonSBPDF γ δ lam ξ` almost
 everywhere. -/
@@ -411,9 +416,9 @@ theorem pdf_eq_johnsonSBPDF_of_hasLaw_johnsonSBMeasure {Ω : Type*} [MeasurableS
     {P : Measure Ω} {X : Ω → ℝ} {γ δ lam ξ : ℝ}
     (hX : HasLaw X (johnsonSBMeasure γ δ lam ξ) P) :
     pdf X P volume =ᵐ[volume] johnsonSBPDF γ δ lam ξ :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_johnsonSBPDF γ δ lam ξ).aemeasurable
+  HasLaw.pdf_eq
     (by rwa [← johnsonSBMeasure_eq_withDensity])
+    (measurable_johnsonSBPDF γ δ lam ξ).aemeasurable
 
 /-- If `X` has law `johnsonSBMeasure γ δ lam ξ` (`0 < δ`, `0 < lam`), then
 `γ + δ * Real.log ((X - ξ) / (ξ + lam - X))` has the standard Gaussian law. -/
@@ -1042,11 +1047,11 @@ theorem tendsto_probabilityMeasure_johnsonSBMeasure_shiftedLogNormalMeasure (a �
         @Measure.toProbabilityMeasure ℝ _
           (johnsonSBMeasure (δ * (Real.log ((t : ℝ)⁻¹ - a) - μ)) δ ((t : ℝ)⁻¹ - a) a)
           (isProbabilityMeasure_johnsonSBMeasure hδ (by
-            have h1 : 0 < 1 - a * (t : ℝ) := sub_pos.mpr t.2.2
+            have h1 : 0 < 1 - a * (t : ℝ) := sub_pos.mpr t.property.2
             have h2 : (t : ℝ)⁻¹ - a = (1 - a * (t : ℝ)) / (t : ℝ) := by
-              field_simp [t.2.1.ne']
+              field_simp [t.property.1.ne']
             rw [h2]
-            exact div_pos h1 t.2.1)))
+            exact div_pos h1 t.property.1)))
       (comap Subtype.val (𝓝[>] 0))
       (𝓝 ((shiftedLogNormalMeasure μ
         (NNReal.mk ((δ⁻¹) ^ 2) (sq_nonneg _)) a).toProbabilityMeasure)) := by

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Combinatorics.Additive.AbelianFolnerDensity
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Data.Set.Card
@@ -71,6 +72,11 @@ equal-cardinality bound follows immediately by deleting a single element from on
   `ZMod.card_restrictedAdd_unequal_mod_seven`,
   `ZMod.card_restrictedAdd_even_mod_eight`: concrete non-vacuity and sharpness witnesses for
   arithmetic progressions, singletons, unequal-size pairs, and composite moduli (`ZMod 8`).
+
+## References
+
+* Krishnendu Paul, Shameek Paul, *$Q_p$-weighted zero-sum constants*, arXiv:2601.14122 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,20 +93,18 @@ variable {α β : Type*} [Mul α]
 
 /-- The restricted pointwise product `Set.restrictedMul A B` of two subsets `A, B : Set α` is the
 set `{a * b | a ∈ A, b ∈ B, a ≠ b}` of products of distinct elements. -/
-@[to_additive
-/-- The restricted sumset `Set.restrictedAdd A B` of two subsets `A, B : Set α` is the set
-`{a + b | a ∈ A, b ∈ B, a ≠ b}` of sums of distinct elements. -/]
+@[to_additive existing]
 def restrictedMul (A B : Set α) : Set α :=
   {z | ∃ a ∈ A, ∃ b ∈ B, a ≠ b ∧ a * b = z}
 
 /-- Definitional unfolding of `Set.restrictedMul`. -/
-@[to_additive /-- Definitional unfolding of `Set.restrictedAdd`. -/]
+@[to_additive existing]
 lemma restrictedMul_def (A B : Set α) :
     A.restrictedMul B = {z | ∃ a ∈ A, ∃ b ∈ B, a ≠ b ∧ a * b = z} :=
   rfl
 
 /-- Membership characterization for `Set.restrictedMul`. -/
-@[to_additive (attr := simp, grind =) /-- Membership characterization for `Set.restrictedAdd`. -/]
+@[to_additive /-- Membership characterization for `Set.restrictedAdd`. -/, simp, grind =]
 lemma mem_restrictedMul {A B : Set α} {z : α} :
     z ∈ A.restrictedMul B ↔ ∃ a ∈ A, ∃ b ∈ B, a ≠ b ∧ a * b = z :=
   Iff.rfl
@@ -112,13 +116,13 @@ lemma mul_mem_restrictedMul {A B : Set α} {a b : α} (ha : a ∈ A) (hb : b ∈
   ⟨a, ha, b, hb, hne, rfl⟩
 
 /-- Every restricted product lies in the ordinary pointwise product `A * B`. -/
-@[to_additive /-- Every restricted sum lies in the ordinary sumset `A + B`. -/]
+@[to_additive existing]
 lemma restrictedMul_subset_mul (A B : Set α) : A.restrictedMul B ⊆ A * B := by
   rintro _ ⟨a, ha, b, hb, _, rfl⟩
   exact mul_mem_mul ha hb
 
 /-- Monotonicity of `Set.restrictedMul` in both arguments. -/
-@[to_additive /-- Monotonicity of `Set.restrictedAdd` in both arguments. -/]
+@[to_additive existing]
 lemma restrictedMul_mono {A₁ A₂ B₁ B₂ : Set α} (hA : A₁ ⊆ A₂) (hB : B₁ ⊆ B₂) :
     A₁.restrictedMul B₁ ⊆ A₂.restrictedMul B₂ := by
   rintro _ ⟨a, ha, b, hb, hne, rfl⟩
@@ -137,19 +141,19 @@ lemma restrictedMul_subset_restrictedMul_left (A : Set α) {B₁ B₂ : Set α} 
   restrictedMul_mono Subset.rfl hB
 
 /-- Left empty-set absorbing law for `Set.restrictedMul`. -/
-@[to_additive (attr := simp) /-- Left empty-set absorbing law for `Set.restrictedAdd`. -/]
+@[to_additive /-- Left empty-set absorbing law for `Set.restrictedAdd`. -/, simp]
 lemma empty_restrictedMul (B : Set α) : (∅ : Set α).restrictedMul B = ∅ := by
   ext z
   simp
 
 /-- Right empty-set absorbing law for `Set.restrictedMul`. -/
-@[to_additive (attr := simp) /-- Right empty-set absorbing law for `Set.restrictedAdd`. -/]
+@[to_additive /-- Right empty-set absorbing law for `Set.restrictedAdd`. -/, simp]
 lemma restrictedMul_empty (A : Set α) : A.restrictedMul ∅ = ∅ := by
   ext z
   simp
 
 /-- The restricted self-product of a singleton is empty. -/
-@[to_additive (attr := simp) /-- The restricted self-sumset of a singleton is empty. -/]
+@[to_additive /-- The restricted self-sumset of a singleton is empty. -/, simp]
 lemma singleton_restrictedMul_singleton (x : α) : ({x} : Set α).restrictedMul {x} = ∅ := by
   ext z
   simp
@@ -193,7 +197,7 @@ section CommMagma
 variable {α : Type*} [CommMagma α]
 
 /-- Commutativity of `Set.restrictedMul` in a commutative magma. -/
-@[to_additive /-- Commutativity of `Set.restrictedAdd` in an additive commutative magma. -/]
+@[to_additive existing]
 lemma restrictedMul_comm (A B : Set α) : A.restrictedMul B = B.restrictedMul A := by
   ext z
   constructor <;>
@@ -560,7 +564,7 @@ private lemma coeff_X_add_X_pow {R : Type*} [CommSemiring R] (m a b : ℕ)
     intro heq
     have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
     simp only [pairExp_apply_zero] at h0
-    exact hjne h0
+    exact hjne h0.symm
   · intro hnot
     exact (hnot hmem).elim
 
@@ -584,7 +588,7 @@ private lemma coeff_X_add_X_pow_right {R : Type*} [CommSemiring R] (m a b : ℕ)
       intro heq
       have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
       simp only [pairExp_apply_zero] at h0
-      exact hjne h0
+      exact hjne h0.symm
     · intro hnot
       exact (hnot hmem).elim
   · have hb0 : b = 0 := by omega

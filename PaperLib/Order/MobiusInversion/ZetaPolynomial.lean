@@ -18,8 +18,8 @@ This module develops closed Möbius formulas on canonical order-theoretic constr
 Stanley's polynomial interpolation of convolution powers $\zeta^n$ over $\mathbb{Q}$:
 
 - **Indexed finite products, linear orders, and disjoint sums**: `IncidenceAlgebra.pi`, product
-  convolution and Möbius formulas, cover and linear-order evaluations (`mu_of_covBy`,
-  `mu_linearOrder_apply`, `mu_nat_apply`), and disjoint-sum restriction on $\alpha \oplus \beta$.
+  convolution and Möbius formulas, linear-order evaluations (`mu_linearOrder_apply`,
+  `mu_nat_apply`), and disjoint-sum restriction on $\alpha \oplus \beta$.
 - **Rota–Hall bounded suspension and prime-exponent lattices**: ray-finite `WithTop`/`WithBot`
   interval instances, boundary ray formulas and Euler characteristic on `WithBot (WithTop α)`, and
   closed `ι →₀ ℕ` Möbius evaluation bridged to `ArithmeticFunction.moebius` via `Nat.factorization`.
@@ -153,45 +153,6 @@ end PiPartialOrder
 
 section LinearOrderAndSum
 
-/-- In any locally finite partial order, $\mu(a, b) = -1$ on every covering pair $a \lessdot b$. -/
-theorem mu_of_covBy {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [PartialOrder α]
-    [LocallyFiniteOrder α] [DecidableEq α] {a b : α} (h : a ⋖ b) :
-    mu 𝕜 a b = -1 := by
-  rw [mu_eq_neg_sum_Ico_of_ne h.ne]
-  have hIco : Ico a b = {a} := by
-    ext x
-    simp only [mem_Ico, mem_singleton]
-    exact ⟨fun hx ↦ (hx.1.eq_or_lt.resolve_right fun hlt ↦ h.2 hlt hx.2).symm,
-      by rintro rfl; exact ⟨le_rfl, h.1⟩⟩
-  rw [hIco, sum_singleton, mu_self]
-
-/-- In a locally finite linear order, $a < c < b$ implies $\mu(a, b) = 0$. -/
-theorem mu_eq_zero_of_lt_of_lt {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜]
-    [LinearOrder α] [LocallyFiniteOrder α] {a c b : α} (hac : a < c) (hcb : c < b) :
-    mu 𝕜 a b = 0 := by
-  induction hn : #(Icc a b) using Nat.strong_induction_on generalizing c b with
-  | _ n ih =>
-    have hab : a < b := hac.trans hcb
-    rw [mu_eq_neg_sum_Ico_of_ne hab.ne, neg_eq_zero]
-    let d := (Ioc a b).min' (nonempty_Ioc.2 hab)
-    have had : a ⋖ d := by
-      have hmem := min'_mem (Ioc a b) (nonempty_Ioc.2 hab)
-      exact ⟨(mem_Ioc.1 hmem).1, fun x hax hxd ↦
-        not_le_of_gt hxd (min'_le _ _ (mem_Ioc.2 ⟨hax, hxd.le.trans (mem_Ioc.1 hmem).2⟩))⟩
-    have hdb : d < b := (not_lt.1 fun hcd ↦ had.2 hac hcd).trans_lt hcb
-    have hpair : ({a, d} : Finset α) ⊆ Ico a b := fun x hx ↦ by
-      rcases mem_insert.1 hx with rfl | hx
-      · exact mem_Ico.2 ⟨le_rfl, hab⟩
-      · exact (mem_singleton.1 hx) ▸ mem_Ico.2 ⟨had.le, hdb⟩
-    rw [← sum_subset hpair, sum_pair had.ne, mu_self, mu_of_covBy had, add_neg_cancel]
-    intro x hx hnot
-    rw [mem_insert, mem_singleton, not_or] at hnot
-    have hax : a < x := (mem_Ico.1 hx).1.lt_of_ne (Ne.symm hnot.1)
-    have hdx : d < x := (not_lt.1 fun hxd ↦ had.2 hax hxd).lt_of_ne (Ne.symm hnot.2)
-    have hlt : #(Icc a x) < #(Icc a b) :=
-      card_lt_card (Icc_ssubset_Icc_right hab.le le_rfl (mem_Ico.1 hx).2)
-    exact ih _ (hn ▸ hlt) had.lt hdx rfl
-
 /-- Closed Möbius formula for any locally finite linear order: $\mu(a, b)$ equals $1$ when
 $a = b$, $-1$ when $a \lessdot b$, and $0$ otherwise. -/
 theorem mu_linearOrder_apply {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜]
@@ -199,7 +160,7 @@ theorem mu_linearOrder_apply {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜]
     mu 𝕜 a b = if a = b then 1 else if a ⋖ b then -1 else 0 := by
   split_ifs with hab hcov
   · subst b; simp
-  · exact mu_of_covBy hcov
+  · exact mu_eq_neg_one_of_covBy 𝕜 hcov
   · by_cases hle : a ≤ b
     · have hlt : a < b := hle.lt_of_ne hab
       have ⟨c, hac, hcb⟩ : ∃ c, a < c ∧ c < b := by
@@ -484,7 +445,7 @@ private lemma forall_le_add_one_iff {ι : Type*} (f g : ι →₀ ℕ) :
 
 private lemma sum_single_one_apply {ι : Type*} [DecidableEq ι] (t : Finset ι) (i : ι) :
     (t.sum (fun j ↦ Finsupp.single j (1 : ℕ))) i = if i ∈ t then 1 else 0 := by
-  rw [Finsupp.finsetSum_apply]
+  rw [sum_apply]
   simp [Finsupp.single_apply]
 
 /-- Closed Möbius formula on the finitely supported exponent lattice $\iota \to_0 \mathbb{N}$
@@ -511,7 +472,7 @@ theorem mu_finsupp_nat_apply {ι 𝕜 : Type*} [DecidableEq ι] [Ring 𝕜]
         split_ifs at hi <;> simp_all⟩
     have hemb_apply (t : Finset ι) (i : ι) : emb t i = a i + if i ∈ t then 1 else 0 := by
       change ((a + t.sum (fun j ↦ Finsupp.single j (1 : ℕ)) : ι →₀ ℕ)) i = _
-      rw [Finsupp.add_apply, sum_single_one_apply]
+      rw [_root_.add_apply, sum_single_one_apply]
     have hsub : S.powerset.map emb ⊆ Icc a b := fun h hh ↦ by
       rcases mem_map.1 hh with ⟨t, ht, rfl⟩
       refine mem_Icc.2 ⟨fun i ↦ by rw [hemb_apply]; omega, fun i ↦ ?_⟩
@@ -573,7 +534,7 @@ theorem mu_factorization_eq_moebius {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
       rw [← Nat.factorization_mul ha hq0, Nat.mul_div_cancel' hdvd]
     have hsq : (∀ p, b.factorization p ≤ a.factorization p + 1) ↔ Squarefree (b / a) := by
       rw [Nat.squarefree_iff_factorization_le_one hq0, hfac]
-      exact forall_congr' fun p ↦ by rw [Finsupp.add_apply]; omega
+      exact forall_congr' fun p ↦ by rw [_root_.add_apply]; omega
     simp only [hdvd, hle, true_and, ↓reduceIte, hsq]
     split_ifs with hsqf
     · rw [ArithmeticFunction.moebius_apply_of_squarefree hsqf, ← Nat.factorization_div hdvd,
@@ -902,7 +863,7 @@ theorem withBot_withTop_fin2_and_disjoint_witness :
   have hfin2 : ∑ x : Fin 2, ∑ y : Fin 2, mu ℤ x y = 1 := by
     rw [Fin.sum_univ_two]; simp only [Fin.sum_univ_two, mu_self]
     have h01 : mu ℤ (0 : Fin 2) 1 = -1 :=
-      mu_of_covBy ⟨by decide, fun c h0 h1 ↦ by fin_cases c <;> simp_all⟩
+      mu_eq_neg_one_of_covBy ℤ ⟨by decide, fun c h0 h1 ↦ by fin_cases c <;> simp_all⟩
     have h10 : mu ℤ (1 : Fin 2) 0 = 0 := apply_eq_zero_of_not_le (by decide) _
     rw [h01, h10]; norm_num
   refine ⟨by rw [eulerChar_withBot_withTop, hfin2]; norm_num, ?_⟩

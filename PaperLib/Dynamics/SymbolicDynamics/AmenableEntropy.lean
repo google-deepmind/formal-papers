@@ -42,6 +42,11 @@ infimum equal to their global infimum over all nonempty finite subsets of `G`.
   `topEntropy_top_bool_multiplicative_zmod_two`, `exists_isEntropyMinimal_bool_multiplicative_int`,
   `exists_not_isEntropyMinimal_bool_multiplicative_int`,
   `log_two_mem_and_neg_one_notMem_sftEntropySet_multiplicative_int`.
+
+## References
+
+* Jacob Raymond, *Shifts of Finite Type on Locally Finite Groups*, arXiv:2304.07582 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,11 +294,11 @@ end RightFoelner
 section ShearerHelpers
 
 private lemma card_filter_inv_mul_mem {G : Type*} [Group G] [DecidableEq G] (E F : Finset G)
-    (x : F) : ((F * E⁻¹).filter fun g : G ↦ g⁻¹ * x.1 ∈ E).card = E.card := by
-  have heq : (F * E⁻¹).filter (fun g : G ↦ g⁻¹ * x.1 ∈ E) = E.image (fun e ↦ x.1 * e⁻¹) := by
+    (x : F) : ((F * E⁻¹).filter fun g : G ↦ g⁻¹ * x.val ∈ E).card = E.card := by
+  have heq : (F * E⁻¹).filter (fun g : G ↦ g⁻¹ * x.val ∈ E) = E.image (fun e ↦ x.val * e⁻¹) := by
     ext g; simp only [Finset.mem_filter, Finset.mem_image]
-    exact ⟨fun ⟨_, hgx⟩ ↦ ⟨g⁻¹ * x.1, hgx, by simp⟩, fun ⟨e, he, hge⟩ ↦
-      ⟨hge ▸ Finset.mul_mem_mul x.2 (Finset.mem_inv.mpr ⟨e, he, rfl⟩), by simp [← hge, he]⟩⟩
+    exact ⟨fun ⟨_, hgx⟩ ↦ ⟨g⁻¹ * x.val, hgx, by simp⟩, fun ⟨e, he, hge⟩ ↦
+      ⟨hge ▸ Finset.mul_mem_mul x.property (Finset.mem_inv.mpr ⟨e, he, rfl⟩), by simp [← hge, he]⟩⟩
   rw [heq, Finset.card_image_of_injective E fun _ _ h ↦ inv_injective (mul_left_cancel h)]
 
 private lemma tendsto_div_card_sInf_of_isRightFoelnerSeq {G : Type*} [Group G] {φ : Finset G → ℝ}
@@ -451,7 +456,8 @@ theorem MulSubshift.topEntropy_eq_zero_of_finite_of_infinite [Infinite G] {X : M
     · rw [h0, Nat.cast_zero, Real.log_zero]; exact log_natCard_nonneg X
     · have _ : Finite X := hX.to_subtype
       let _ : Fintype X := Fintype.ofFinite X
-      let f : X → admissibleBlocks (X : Set (G → A)) F := fun y ↦ ⟨fun u ↦ y.1 u.1, ⟨y.1, y.2, rfl⟩⟩
+      let f : X → admissibleBlocks (X : Set (G → A)) F :=
+          fun y ↦ ⟨fun u ↦ y.val u.val, ⟨y.val, y.property, rfl⟩⟩
       have hf : Function.Surjective f := fun ⟨_, hw⟩ ↦ by
         rcases mem_admissibleBlocks_iff.mp hw with ⟨y, hy, rfl⟩; exact ⟨⟨y, hy⟩, rfl⟩
       have _ : Finite (admissibleBlocks (X : Set (G → A)) F) := Finite.of_surjective f hf
@@ -476,7 +482,7 @@ theorem MulSubshift.topEntropy_top [Finite A] :
       simp only [mem_admissibleBlocks_iff, MulSubshift.coe_top, Set.mem_univ, true_and, iff_true]
       classical
       exact ⟨fun g ↦ if hg : g ∈ F then w ⟨g, hg⟩ else Classical.arbitrary A,
-        funext fun u ↦ dite_eq_left u.2⟩
+        funext fun u ↦ dite_eq_left u.property⟩
     have hcard : Nat.card (admissibleBlocks ((⊤ : MulSubshift A G) : Set (G → A)) F) =
         (Nat.card A) ^ F.card := by
       have hFcard : Nat.card F = F.card := by
@@ -503,11 +509,12 @@ theorem MulSubshift.topEntropy_eq_of_mulEquiv_equiv {A₁ A₂ G₁ G₂ : Type*
       Nat.card (admissibleBlocks (X₁ : Set (G₁ → A₁)) F₁) =
         Nat.card (admissibleBlocks (X₂ : Set (G₂ → A₂)) (F₁.map eG.toEmbedding)) := fun F₁ ↦
     Nat.card_congr
-      { toFun := fun ⟨w, hw⟩ ↦ ⟨fun u₂ ↦ eA (w ⟨eG.symm u₂.1, by
-          rcases Finset.mem_map.mp u₂.2 with ⟨g₁, hg₁, hge⟩; simpa [← hge] using hg₁⟩), by
+      { toFun := fun ⟨w, hw⟩ ↦ ⟨fun u₂ ↦ eA (w ⟨eG.symm u₂.val, by
+          rcases Finset.mem_map.mp u₂.property with ⟨g₁, hg₁, hge⟩; simpa [← hge] using hg₁⟩), by
             rcases mem_admissibleBlocks_iff.mp hw with ⟨x, hx, rfl⟩
             exact ⟨fun g₂ ↦ eA (x (eG.symm g₂)), (hX x).mp hx, rfl⟩⟩
-        invFun := fun ⟨w, hw⟩ ↦ ⟨fun u₁ ↦ eA.symm (w ⟨eG u₁.1, Finset.mem_map_of_mem _ u₁.2⟩), by
+        invFun := fun ⟨w, hw⟩ ↦ ⟨fun u₁ ↦ eA.symm
+            (w ⟨eG u₁.val, Finset.mem_map_of_mem _ u₁.property⟩), by
             rcases mem_admissibleBlocks_iff.mp hw with ⟨y, hy, rfl⟩
             refine ⟨fun g₁ ↦ eA.symm (y (eG g₁)), (hX _).mpr ?_, rfl⟩
             have hy' : (fun g₂ ↦ eA (eA.symm (y (eG (eG.symm g₂))))) = y := funext fun _ ↦ by simp
@@ -515,7 +522,7 @@ theorem MulSubshift.topEntropy_eq_of_mulEquiv_equiv {A₁ A₂ G₁ G₂ : Type*
         left_inv := fun ⟨_, _⟩ ↦ Subtype.ext <| funext fun _ ↦ by simp
         right_inv := fun ⟨w, _⟩ ↦ Subtype.ext <| funext fun u₂ ↦ by
           simp only [Equiv.apply_symm_apply]
-          exact congrArg w (Subtype.ext (MulEquiv.apply_symm_apply eG u₂.1)) }
+          exact congrArg w (Subtype.ext (MulEquiv.apply_symm_apply eG u₂.val)) }
   rw [MulSubshift.topEntropy_def, MulSubshift.topEntropy_def]
   congr 1; ext r; simp only [Set.mem_ofPred_eq]
   constructor
@@ -547,21 +554,22 @@ theorem log_card_admissibleBlocks_div_le [DecidableEq G] (X : MulSubshift A G) {
     have hB_pos : (0 : ℝ) < B.ncard :=
       Nat.cast_pos.mpr ((Set.ncard_pos hB_fin).mpr (admissibleBlocks_nonempty_iff.mpr hX))
     let S : Finset G := F * E⁻¹
-    let T : G → Finset F := fun g ↦ Finset.univ.filter fun x : F ↦ g⁻¹ * x.1 ∈ E
+    let T : G → Finset F := fun g ↦ Finset.univ.filter fun x : F ↦ g⁻¹ * x.val ∈ E
     have hE_pos : (0 : ℝ) < E.card := Nat.cast_pos.mpr hE.card_pos
     have hF_pos : (0 : ℝ) < F.card := Nat.cast_pos.mpr hF.card_pos
     have hcov : ∀ x : F, (E.card : ℝ) ≤ ∑ g ∈ S with x ∈ T g, (1 : ℝ) := fun x ↦ by
       rw [Finset.sum_const, nsmul_eq_mul, mul_one]
-      have hfilt : S.filter (fun g ↦ x ∈ T g) = S.filter (fun g ↦ g⁻¹ * x.1 ∈ E) := by
+      have hfilt : S.filter (fun g ↦ x ∈ T g) = S.filter (fun g ↦ g⁻¹ * x.val ∈ E) := by
         ext g; simp [T]
       rw [hfilt, card_filter_inv_mul_mem E F x]
     have hsh := InformationTheory.ncard_rpow_le_prod_ncard_image_restrict_rpow hB_fin S T
       (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) hE_pos hcov
     have hfactor : ∀ g : G, (((T g).restrict '' B).ncard : ℝ) ≤ (BE.ncard : ℝ) := fun g ↦ by
-      let ψ : (E → A) → (T g → A) := fun w y ↦ w ⟨g⁻¹ * y.1.1, (Finset.mem_filter.mp y.2).2⟩
+      let ψ : (E → A) → (T g → A) :=
+          fun w y ↦ w ⟨g⁻¹ * y.val.val, (Finset.mem_filter.mp y.property).2⟩
       have hsub : (T g).restrict '' B ⊆ ψ '' BE := by
         rintro _ ⟨w, hw, rfl⟩; rcases mem_admissibleBlocks_iff.mp hw with ⟨x, hx, rfl⟩
-        exact ⟨fun e : E ↦ x (g * e.1), ⟨mulShift g x, X.mapsTo g hx, rfl⟩,
+        exact ⟨fun e : E ↦ x (g * e.val), ⟨mulShift g x, X.mapsTo g hx, rfl⟩,
           funext fun y ↦ by simp [ψ, Finset.restrict]⟩
       exact_mod_cast (Set.ncard_le_ncard hsub (hBE_fin.image ψ)).trans (Set.ncard_image_le hBE_fin)
     have hprod_le : ∀ T₀ : Finset G,
@@ -597,7 +605,7 @@ theorem MulSubshift.topEntropy_of_finite [Finite G] (X : MulSubshift A G) :
     Nat.card_congr
       { toFun := fun ⟨w, hw⟩ ↦ ⟨fun g ↦ w ⟨g, Finset.mem_univ g⟩, by
           rcases mem_admissibleBlocks_iff.mp hw with ⟨x, hx, rfl⟩; exact hx⟩
-        invFun := fun x ↦ ⟨fun u ↦ x.1 u.1, ⟨x.1, x.2, rfl⟩⟩
+        invFun := fun x ↦ ⟨fun u ↦ x.val u.val, ⟨x.val, x.property, rfl⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hGcard : ((Finset.univ : Finset G).card : ℝ) = (Nat.card G : ℝ) := by
     rw [Finset.card_univ, Nat.card_eq_fintype_card]
@@ -665,7 +673,7 @@ theorem MulSubshift.isEntropyMinimal_top [Finite A] :
   obtain ⟨U, hdisj⟩ := exists_cylinder_disjoint_of_isClosed_of_notMem Y.isClosed hxY
   let E : Finset G := insert 1 U
   have hEne : E.Nonempty := Finset.insert_nonempty 1 U
-  let w₀ : E → A := fun u ↦ x u.1
+  let w₀ : E → A := fun u ↦ x u.val
   have hw₀ : w₀ ∉ admissibleBlocks (Y : Set (G → A)) E := by
     rintro ⟨y, hyY, hyw⟩
     exact Set.disjoint_left.mp hdisj

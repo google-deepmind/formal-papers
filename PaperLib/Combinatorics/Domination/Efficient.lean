@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Additive.MaximalSumFree
 public import PaperLib.Combinatorics.Domination.Basic
+public import PaperLib.Combinatorics.Domination.OpenPacking
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Combinatorics.SimpleGraph.Circulant
@@ -14,9 +15,9 @@ import Mathlib.GroupTheory.Perm.Cycle.Type
 # Efficient and Efficient Open Domination, Subset Direct Sums, and Cayley Graphs
 
 Theory of efficient dominating sets ($1$-perfect codes), efficient open dominating sets (total
-$1$-perfect codes), subset direct sums in additive groups, setwise translation periodicity via
-`AddAction.stabilizer`, Sands' coprime multiplier theorem, and efficient (open) domination on
-Cayley and circulant graphs.
+$1$-perfect codes, imported from `PaperLib.Combinatorics.Domination.OpenPacking`), subset direct
+sums in additive groups, setwise translation periodicity via `AddAction.stabilizer`, Sands' coprime
+multiplier theorem, and efficient (open) domination on Cayley and circulant graphs.
 
 ## Main declarations
 
@@ -28,14 +29,12 @@ Cayley and circulant graphs.
   `card_eq_of_isEfficientDominatingSet_of_isRegularOfDegree`,
   `isEfficientDominatingSet_cycleGraph_three_singleton_zero`,
   `not_isEfficientDominatingSet_cycleGraph_three_pair`,
-  `not_isEfficientDominatingSet_cycleGraph_four_zero_two`, `IsEfficientOpenDominatingSet`,
-  `IsEfficientOpenDominatingSet.isDominatingSet`, `Iso.isEfficientOpenDominatingSet_image_iff`,
-  `decidableIsEfficientOpenDominatingSetCoe`,
+  `not_isEfficientDominatingSet_cycleGraph_four_zero_two`,
   `card_eq_of_isEfficientOpenDominatingSet_of_isRegularOfDegree`,
   `IsEfficientOpenDominatingSet.existsUnique_mem_edgesWithin`,
   `IsEfficientOpenDominatingSet.isMatchingSet_edgesWithin`,
   `IsEfficientOpenDominatingSet.isRegularOfDegree_induce_one`,
-  `IsEfficientOpenDominatingSet.even_card`, `isEfficientOpenDominatingSet_cycleGraph_four_zero_one`,
+  `IsEfficientOpenDominatingSet.even_card`,
   `not_isEfficientOpenDominatingSet_cycleGraph_four_zero_two`.
 - **Subset direct sums and translation stabilizers**: `IsComplement.symm_set`,
   `isComplement_comm_set`, `IsComplement.add_singleton_right`, `IsComplement.add_singleton_left`,
@@ -49,14 +48,20 @@ Cayley and circulant graphs.
   `isComplement_iff_quotient_stabilizer`, `IsComplement.zsmul_left`,
   `IsComplement.injOn_zsmul_left`, `IsComplement.zsmul_right`, `IsComplement.injOn_zsmul_right`.
 - **Cayley and circulant graph bridges**: `addCayley_eq_circulantGraph`, `addCayley_adj_of_symm`,
-  `circulantGraph_adj_of_symm`, `isRegularOfDegree_addCayley`, `isRegularOfDegree_circulantGraph`,
+  `circulantGraph_adj_of_symm`, `isRegularOfDegree_addCayley_finset`,
+  `isRegularOfDegree_circulantGraph`,
   `isEfficientDominatingSet_addCayley_iff_isComplement`,
   `isEfficientDominatingSet_circulantGraph_iff_isComplement`,
   `isEfficientOpenDominatingSet_addCayley_iff_isComplement`,
   `isEfficientOpenDominatingSet_circulantGraph_iff_isComplement`.
+
+## References
+
+* Yun-Ping Deng, Xuanlong Ma, *Notes on efficient dominating sets and efficient open dominating
+  sets in circulant graphs*, arXiv:2610.37167 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -81,6 +86,7 @@ private lemma existsUnique_mem_coe_iff_card_filter (D : Finset V) (P : V → Pro
 
 /-- A vertex set `D` is an **efficient dominating set** ($1$-perfect code) of `G` if `D` is an
 independent set and every vertex outside `D` has a unique neighbor in `D`. -/
+@[expose]
 def IsEfficientDominatingSet (G : SimpleGraph V) (D : Set V) : Prop :=
   G.IsIndepSet D ∧ ∀ v, v ∉ D → ∃! d, d ∈ D ∧ G.Adj v d
 
@@ -201,44 +207,6 @@ theorem not_isEfficientDominatingSet_cycleGraph_three_pair :
 theorem not_isEfficientDominatingSet_cycleGraph_four_zero_two :
     ¬ (cycleGraph 4).IsEfficientDominatingSet (({0, 2} : Finset (Fin 4)) : Set (Fin 4)) := by decide
 
-/-- A vertex set `D` is an **efficient open dominating set** (total $1$-perfect code) of `G` if
-every vertex in `G` has a unique open neighbor in `D`. -/
-def IsEfficientOpenDominatingSet (G : SimpleGraph V) (D : Set V) : Prop :=
-  ∀ v, ∃! d, d ∈ D ∧ G.Adj v d
-
-lemma isEfficientOpenDominatingSet_def (G : SimpleGraph V) (D : Set V) :
-    G.IsEfficientOpenDominatingSet D = ∀ v, ∃! d, d ∈ D ∧ G.Adj v d := rfl
-
-@[grind =] lemma isEfficientOpenDominatingSet_iff (G : SimpleGraph V) (D : Set V) :
-    G.IsEfficientOpenDominatingSet D ↔ ∀ v, ∃! d, d ∈ D ∧ G.Adj v d := Iff.rfl
-
-/-- Every efficient open dominating set is a dominating set. -/
-theorem IsEfficientOpenDominatingSet.isDominatingSet {G : SimpleGraph V} {D : Set V}
-    (hD : G.IsEfficientOpenDominatingSet D) : G.IsDominatingSet D :=
-  isDominatingSet_iff.mpr fun v ↦ Or.inr (hD v).exists
-
-/-- Graph isomorphisms preserve and reflect efficient open dominating sets. -/
-theorem Iso.isEfficientOpenDominatingSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (D : Set V) :
-    H.IsEfficientOpenDominatingSet (e '' D) ↔ G.IsEfficientOpenDominatingSet D := by
-  simp only [isEfficientOpenDominatingSet_iff]
-  refine ⟨fun h v ↦ ?_, fun h w ↦ ?_⟩
-  · obtain ⟨y, ⟨⟨d, hdD, rfl⟩, hadj⟩, huniq⟩ := h (e v)
-    exact ⟨d, ⟨hdD, e.map_adj_iff.mp hadj⟩, fun d' ⟨hd'D, hadj'⟩ ↦
-      e.injective (huniq (e d') ⟨⟨d', hd'D, rfl⟩, e.map_adj_iff.mpr hadj'⟩)⟩
-  · obtain ⟨d, ⟨hdD, hadj⟩, huniq⟩ := h (e.symm w)
-    refine ⟨e d, ⟨⟨d, hdD, rfl⟩, by simpa using e.map_adj_iff.mpr hadj⟩, ?_⟩
-    rintro _ ⟨⟨d', hd'D, rfl⟩, hadj'⟩; congr 1
-    exact huniq d' ⟨hd'D, e.map_adj_iff.mp (by simpa using hadj')⟩
-
-/-- Decidability of `IsEfficientOpenDominatingSet` for a finset in a finite decidable graph. -/
-instance decidableIsEfficientOpenDominatingSetCoe [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (D : Finset V) :
-    Decidable (G.IsEfficientOpenDominatingSet (D : Set V)) :=
-  decidable_of_iff' (∀ v : V, (D.filter fun d ↦ G.Adj v d).card = 1) <| by
-    rw [isEfficientOpenDominatingSet_iff]
-    exact forall_congr' fun v ↦ existsUnique_mem_coe_iff_card_filter D fun d ↦ G.Adj v d
-
 /-- In a finite `k`-regular graph `G`, any efficient open dominating finset `D` satisfies
 `|V| = k * |D|`. -/
 theorem card_eq_of_isEfficientOpenDominatingSet_of_isRegularOfDegree [Fintype V]
@@ -267,7 +235,7 @@ theorem IsEfficientOpenDominatingSet.existsUnique_mem_edgesWithin {G : SimpleGra
   refine ⟨s(u, d), ⟨⟨G.mem_edgeSet.mpr hadj, ?_⟩, Sym2.mem_mk_left u d⟩, ?_⟩
   · intro x hx; rcases Sym2.mem_iff.mp hx with rfl | rfl <;> assumption
   · rintro e ⟨⟨heE, heD⟩, hue⟩
-    induction e with | h a b =>
+    induction e with | mk a b =>
     rw [mem_edgeSet] at heE
     rcases Sym2.mem_iff.mp hue with rfl | rfl
     · rw [huniq b ⟨heD (Sym2.mem_mk_right u b), heE⟩]
@@ -287,12 +255,12 @@ theorem IsEfficientOpenDominatingSet.isRegularOfDegree_induce_one {G : SimpleGra
     (G.induce (D : Set V)).IsRegularOfDegree 1 := by
   classical
   intro x
-  obtain ⟨d, ⟨hdD, hadj⟩, huniq⟩ := hD x.1
+  obtain ⟨d, ⟨hdD, hadj⟩, huniq⟩ := hD x.val
   have hnb : (G.induce (D : Set V)).neighborFinset x = {⟨d, hdD⟩} := by
     ext y
     simp only [mem_neighborFinset, comap_adj, Function.Embedding.coe_subtype, Finset.mem_singleton,
       Subtype.ext_iff]
-    exact ⟨fun hy ↦ huniq y.1 ⟨y.2, hy⟩, fun hy ↦ hy ▸ hadj⟩
+    exact ⟨fun hy ↦ huniq y.val ⟨y.property, hy⟩, fun hy ↦ hy ▸ hadj⟩
   rw [← card_neighborFinset_eq_degree, hnb, Finset.card_singleton]
 
 /-- Every finite efficient open dominating set has even cardinality. -/
@@ -304,11 +272,6 @@ theorem IsEfficientOpenDominatingSet.even_card {G : SimpleGraph V} {D : Finset V
   rw [Finset.sum_congr rfl fun x _ ↦ hreg x, Finset.sum_const, Finset.card_univ] at hsum
   simp only [Finset.coe_sort_coe, Fintype.card_coe, smul_eq_mul, mul_one] at hsum
   exact ⟨(G.induce (D : Set V)).edgeFinset.card, by omega⟩
-
-/-- Positive witness: `{0, 1}` is an efficient open dominating set of `cycleGraph 4`. -/
-theorem isEfficientOpenDominatingSet_cycleGraph_four_zero_one :
-    (cycleGraph 4).IsEfficientOpenDominatingSet (({0, 1} : Finset (Fin 4)) : Set (Fin 4)) := by
-  decide
 
 /-- Negative witness: `{0, 2}` is not an efficient open dominating set of `cycleGraph 4`. -/
 theorem not_isEfficientOpenDominatingSet_cycleGraph_four_zero_two :
@@ -326,7 +289,7 @@ variable {G : Type*} [Group G]
 
 /-- A subset `M` of a group `G` is **multiplicatively periodic** if its left-translation stabilizer
 `MulAction.stabilizer G M` is nontrivial (`≠ ⊥`). -/
-@[to_additive
+@[expose, to_additive
 /-- A subset `M` of an additive group `G` is **additively periodic** if its translation stabilizer
 `AddAction.stabilizer G M` is nontrivial (`≠ ⊥`). -/]
 def IsMulPeriodic (M : Set G) : Prop := MulAction.stabilizer G M ≠ ⊥
@@ -393,12 +356,12 @@ theorem isComplement_comm_set {M N : Set G} : IsComplement M N ↔ IsComplement 
 private lemma isComplement_vadd_left {M N : Set G} (h : IsComplement M N) (g : G) :
     IsComplement (g +ᵥ M) N := by
   let eM : M ≃ (g +ᵥ M : Set G) :=
-    { toFun := fun m ↦ ⟨g + m.1, ⟨m.1, m.2, rfl⟩⟩
-      invFun := fun m' ↦ ⟨-g + m'.1, by
-        rcases m'.2 with ⟨m, hm, hm_eq⟩; have h_eq : g + m = m'.1 := hm_eq
+    { toFun := fun m ↦ ⟨g + m.val, ⟨m.val, m.property, rfl⟩⟩
+      invFun := fun m' ↦ ⟨-g + m'.val, by
+        rcases m'.property with ⟨m, hm, hm_eq⟩; have h_eq : g + m = m'.val := hm_eq
         rwa [← h_eq, neg_add_cancel_left]⟩
-      left_inv := fun m ↦ Subtype.ext (neg_add_cancel_left g m.1)
-      right_inv := fun m' ↦ Subtype.ext (add_neg_cancel_left g m'.1) }
+      left_inv := fun m ↦ Subtype.ext (neg_add_cancel_left g m.val)
+      right_inv := fun m' ↦ Subtype.ext (add_neg_cancel_left g m'.val) }
   have heq : (fun x : (g +ᵥ M : Set G) × N ↦ (x.1 : G) + (x.2 : G)) ∘
       (Equiv.prodCongr eM (Equiv.refl N)) =
       (Equiv.addLeft g) ∘ (fun x : M × N ↦ (x.1 : G) + (x.2 : G)) :=
@@ -424,7 +387,7 @@ theorem IsComplement.add_singleton_left {M N : Set G} (h : IsComplement M N) (g 
 private lemma add_surjective_iff_add_eq_univ {M N : Set G} :
     Function.Surjective (fun x : M × N ↦ (x.1 : G) + (x.2 : G)) ↔ M + N = Set.univ := by
   rw [Set.eq_univ_iff_forall]; refine ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
-  · obtain ⟨⟨m, n⟩, rfl⟩ := h g; exact ⟨m.1, m.2, n.1, n.2, rfl⟩
+  · obtain ⟨⟨m, n⟩, rfl⟩ := h g; exact ⟨m.val, m.property, n.val, n.property, rfl⟩
   · obtain ⟨m, hm, n, hn, rfl⟩ := h g; exact ⟨(⟨m, hm⟩, ⟨n, hn⟩), rfl⟩
 
 private lemma add_injective_iff_sub_inter_eq_zero {M N : Set G} (hM : M.Nonempty)
@@ -444,7 +407,8 @@ private lemma add_injective_iff_sub_inter_eq_zero {M N : Set G} (hM : M.Nonempty
     have hsub : (x.1 : G) - (y.1 : G) = (y.2 : G) - (x.2 : G) := by
       rw [sub_eq_sub_iff_add_eq_add, add_comm (y.2 : G)]; exact hxy'
     have hmem : (x.1 : G) - (y.1 : G) ∈ (M - M) ∩ (N - N) :=
-      ⟨⟨x.1.1, x.1.2, y.1.1, y.1.2, rfl⟩, ⟨y.2.1, y.2.2, x.2.1, x.2.2, hsub.symm⟩⟩
+      ⟨⟨x.1.val, x.1.property, y.1.val, y.1.property, rfl⟩, ⟨y.2.val, y.2.property, x.2.val,
+          x.2.property, hsub.symm⟩⟩
     rw [hinter, Set.mem_singleton_iff] at hmem
     have hx1 : (x.1 : G) = (y.1 : G) := sub_eq_zero.mp hmem
     exact Prod.ext (Subtype.ext hx1) (Subtype.ext <| add_left_cancel (hx1 ▸ hxy'))
@@ -513,17 +477,20 @@ theorem IsComplement.univ_pi {ι : Type*} {G : ι → Type*} [∀ i, AddGroup (G
     {S D : ∀ i, Set (G i)} (h : ∀ i, IsComplement (S i) (D i)) :
     IsComplement (Set.univ.pi S) (Set.univ.pi D) := by
   refine ⟨fun x y hxy ↦ ?_, fun g ↦ ?_⟩
-  · have hcoord : ∀ i, (⟨x.1.1 i, x.1.2 i trivial⟩ : S i) = ⟨y.1.1 i, y.1.2 i trivial⟩ ∧
-        (⟨x.2.1 i, x.2.2 i trivial⟩ : D i) = ⟨y.2.1 i, y.2.2 i trivial⟩ := fun i ↦ by
-      have hi : (x.1.1 i + x.2.1 i : G i) = y.1.1 i + y.2.1 i := congrFun hxy i
-      have hp := (h i).1 (a₁ := (⟨x.1.1 i, x.1.2 i trivial⟩, ⟨x.2.1 i, x.2.2 i trivial⟩))
-        (a₂ := (⟨y.1.1 i, y.1.2 i trivial⟩, ⟨y.2.1 i, y.2.2 i trivial⟩)) hi
+  · have hcoord : ∀ i, (⟨x.1.val i, x.1.property i trivial⟩ : S i) =
+      ⟨y.1.val i, y.1.property i trivial⟩ ∧
+        (⟨x.2.val i, x.2.property i trivial⟩ : D i) = ⟨y.2.val i, y.2.property i trivial⟩ :=
+            fun i ↦ by
+      have hi : (x.1.val i + x.2.val i : G i) = y.1.val i + y.2.val i := congrFun hxy i
+      have hp := (h i).1 (a₁ :=
+          (⟨x.1.val i, x.1.property i trivial⟩, ⟨x.2.val i, x.2.property i trivial⟩))
+        (a₂ := (⟨y.1.val i, y.1.property i trivial⟩, ⟨y.2.val i, y.2.property i trivial⟩)) hi
       exact Prod.ext_iff.mp hp
     exact Prod.ext (Subtype.ext <| funext fun i ↦ congrArg Subtype.val (hcoord i).1)
       (Subtype.ext <| funext fun i ↦ congrArg Subtype.val (hcoord i).2)
   · choose p hp using fun i ↦ (h i).2 (g i)
-    exact ⟨(⟨fun i ↦ (p i).1.1, fun i _ ↦ (p i).1.2⟩,
-      ⟨fun i ↦ (p i).2.1, fun i _ ↦ (p i).2.2⟩), funext hp⟩
+    exact ⟨(⟨fun i ↦ (p i).1.val, fun i _ ↦ (p i).1.property⟩,
+      ⟨fun i ↦ (p i).2.val, fun i _ ↦ (p i).2.property⟩), funext hp⟩
 
 /-- A Cartesian product `Set.univ.pi S` in `∀ i, G i` admits a direct-sum complement iff every
 coordinate factor `S i` admits a direct-sum complement in `G i`. -/
@@ -552,8 +519,8 @@ theorem isComplement_univ_pi_iff {ι : Type*} {G : ι → Type*} [∀ i, AddGrou
         (a₁ := (⟨Function.update t₁ i s₁, hmem_pi ht₁ hs₁⟩, ⟨Function.update (-t₁) i u₁, hd₁⟩))
         (a₂ := (⟨Function.update t₂ i s₂, hmem_pi ht₂ hs₂⟩, ⟨Function.update (-t₂) i u₂, hd₂⟩))
         heq
-      have hs_eq : s₁ = s₂ := by simpa using congrFun (congrArg (fun p ↦ p.1.1) hprod) i
-      have hu_eq : u₁ = u₂ := by simpa using congrFun (congrArg (fun p ↦ p.2.1) hprod) i
+      have hs_eq : s₁ = s₂ := by simpa using congrFun (congrArg (fun p ↦ p.1.val) hprod) i
+      have hu_eq : u₁ = u₂ := by simpa using congrFun (congrArg (fun p ↦ p.2.val) hprod) i
       exact Prod.ext (Subtype.ext hs_eq) (Subtype.ext hu_eq)
     · intro x
       obtain ⟨⟨⟨s, hs⟩, ⟨d, hd⟩⟩, hsd⟩ := hD.2 (Function.update 0 i x)
@@ -688,7 +655,7 @@ private lemma isComplement_nsmul_prime_left {M N : Set G} (h : IsComplement M N)
   have hsum_univ : ((p • ·) '' M) + N = Set.univ := Set.eq_univ_iff_forall.mpr fun y ↦ by
     let X := {t : (ZMod p → M) × N // (∑ i : ZMod p, (t.1 i : G)) + (t.2 : G) = y}
     have hsplit : ∀ g : ZMod p → M,
-        (∑ i : ZMod p, (g i : G)) = (g 0 : G) + ∑ j : {i : ZMod p // i ≠ 0}, (g j.1 : G) :=
+        (∑ i : ZMod p, (g i : G)) = (g 0 : G) + ∑ j : {i : ZMod p // i ≠ 0}, (g j.val : G) :=
       fun g ↦ Fintype.sum_eq_add_sum_subtype_ne (fun i : ZMod p ↦ (g i : G)) 0
     let eX : ({i : ZMod p // i ≠ 0} → M) ≃ X :=
       { toFun := fun f ↦
@@ -701,32 +668,33 @@ private lemma isComplement_nsmul_prime_left {M N : Set G} (h : IsComplement M N)
               · rfl
               · exact absurd rfl h0
             have hs_eq : (∑ j : {i : ZMod p // i ≠ 0},
-                ((if hi : j.1 = 0 then (eqv (y - s)).1 else f ⟨j.1, hi⟩ : M) : G)) = s :=
+                ((if hi : j.val = 0 then (eqv (y - s)).1 else f ⟨j.val, hi⟩ : M) : G)) = s :=
               Finset.sum_congr rfl fun j _ ↦ by
                 split_ifs with hi
-                · exact absurd hi j.2
+                · exact absurd hi j.property
                 · rfl
             rw [h0_eq, hs_eq]
             calc ((eqv (y - s)).1 : G) + s + ((eqv (y - s)).2 : G)
                 = (((eqv (y - s)).1 : G) + ((eqv (y - s)).2 : G)) + s := by abel
               _ = (y - s) + s := by rw [heqv_add]
               _ = y := sub_add_cancel y s⟩
-        invFun := fun t j ↦ t.1.1 j.1
+        invFun := fun t j ↦ t.val.1 j.val
         left_inv := fun f ↦ funext fun j ↦ by
           dsimp only
           split_ifs with hi
-          · exact absurd hi j.2
+          · exact absurd hi j.property
           · rfl
         right_inv := fun t ↦ by
-          let s : G := ∑ j : {i : ZMod p // i ≠ 0}, (t.1.1 j.1 : G)
-          have hpair : eqv (y - s) = (t.1.1 0, t.1.2) := by
+          let s : G := ∑ j : {i : ZMod p // i ≠ 0}, (t.val.1 j.val : G)
+          have hpair : eqv (y - s) = (t.val.1 0, t.val.2) := by
             apply eqv.symm.injective; rw [eqv.symm_apply_apply]
-            have ht : (∑ i : ZMod p, (t.1.1 i : G)) + (t.1.2 : G) = y := t.2
-            rw [hsplit t.1.1] at ht; symm
-            change ((t.1.1 0 : G) + (t.1.2 : G)) = y - s
+            have ht : (∑ i : ZMod p, (t.val.1 i : G)) + (t.val.2 : G) = y := t.property
+            rw [hsplit t.val.1] at ht; symm
+            change ((t.val.1 0 : G) + (t.val.2 : G)) = y - s
             rw [eq_sub_iff_add_eq]
-            calc ((t.1.1 0 : G) + (t.1.2 : G)) + s
-                = (t.1.1 0 : G) + (∑ j : {i : ZMod p // i ≠ 0}, (t.1.1 j.1 : G)) + (t.1.2 : G) :=
+            calc ((t.val.1 0 : G) + (t.val.2 : G)) + s
+                = (t.val.1 0 : G) + (∑ j : {i : ZMod p // i ≠ 0}, (t.val.1 j.val : G)) +
+                    (t.val.2 : G) :=
                   by abel
               _ = y := ht
           refine Subtype.ext <| Prod.ext (funext fun i ↦ ?_) (by simp [s, hpair])
@@ -740,13 +708,13 @@ private lemma isComplement_nsmul_prime_left {M N : Set G} (h : IsComplement M N)
         (∑ i : ZMod p, (g (i + c) : G)) = ∑ i : ZMod p, (g i : G) := fun g c ↦
       Equiv.sum_comp (Equiv.addRight c) fun i : ZMod p ↦ (g i : G)
     let σ : Equiv.Perm X :=
-      { toFun := fun t ↦ ⟨(fun i ↦ t.1.1 (i + 1), t.1.2), by rw [hshift, t.2]⟩
-        invFun := fun t ↦ ⟨(fun i ↦ t.1.1 (i - 1), t.1.2), by
-          simp only [sub_eq_add_neg]; rw [hshift, t.2]⟩
+      { toFun := fun t ↦ ⟨(fun i ↦ t.val.1 (i + 1), t.val.2), by rw [hshift, t.property]⟩
+        invFun := fun t ↦ ⟨(fun i ↦ t.val.1 (i - 1), t.val.2), by
+          simp only [sub_eq_add_neg]; rw [hshift, t.property]⟩
         left_inv := fun t ↦ Subtype.ext <| Prod.ext (funext fun i ↦ by simp) rfl
         right_inv := fun t ↦ Subtype.ext <| Prod.ext (funext fun i ↦ by simp) rfl }
     have hσ_iter : ∀ (r : ℕ) (t : X),
-        ((σ ^ r) t).1.1 = (fun i ↦ t.1.1 (i + (r : ZMod p))) ∧ ((σ ^ r) t).1.2 = t.1.2 := by
+        ((σ ^ r) t).val.1 = (fun i ↦ t.val.1 (i + (r : ZMod p))) ∧ ((σ ^ r) t).val.2 = t.val.2 := by
       intro r; induction r with
       | zero => intro t; simp
       | succ r ih =>
@@ -760,19 +728,20 @@ private lemma isComplement_nsmul_prime_left {M N : Set G} (h : IsComplement M N)
       refine Subtype.ext <| Prod.ext (funext fun i ↦ ?_) h2
       simpa [ZMod.natCast_self] using congrFun h1 i
     obtain ⟨x, hx⟩ := Equiv.Perm.exists_fixed_point_of_prime hX_ndvd hσ_pow
-    have hx_step : ∀ i : ZMod p, x.1.1 (i + 1) = x.1.1 i := fun i ↦
-      congrFun (congrArg (fun t : X ↦ t.1.1) hx) i
-    have hx_nat : ∀ r : ℕ, x.1.1 (r : ZMod p) = x.1.1 0 := fun r ↦ by
+    have hx_step : ∀ i : ZMod p, x.val.1 (i + 1) = x.val.1 i := fun i ↦
+      congrFun (congrArg (fun t : X ↦ t.val.1) hx) i
+    have hx_nat : ∀ r : ℕ, x.val.1 (r : ZMod p) = x.val.1 0 := fun r ↦ by
       induction r with
       | zero => simp
       | succ r ih => rw [Nat.cast_add, Nat.cast_one, hx_step, ih]
-    have hx_const : ∀ i : ZMod p, x.1.1 i = x.1.1 0 := fun i ↦ by
+    have hx_const : ∀ i : ZMod p, x.val.1 i = x.val.1 0 := fun i ↦ by
       rw [← ZMod.natCast_zmod_val i, hx_nat]
-    have hy_eq : p • (x.1.1 0 : G) + (x.1.2 : G) = y := by
-      have hx2 := x.2
+    have hy_eq : p • (x.val.1 0 : G) + (x.val.2 : G) = y := by
+      have hx2 := x.property
       rwa [Finset.sum_congr rfl fun i _ ↦ congrArg Subtype.val (hx_const i), Finset.sum_const,
         Finset.card_univ, ZMod.card] at hx2
-    exact ⟨p • (x.1.1 0 : G), ⟨(x.1.1 0 : G), (x.1.1 0).2, rfl⟩, (x.1.2 : G), x.1.2.2, hy_eq⟩
+    exact ⟨p • (x.val.1 0 : G), ⟨(x.val.1 0 : G), (x.val.1 0).property, rfl⟩,
+        (x.val.2 : G), x.val.2.property, hy_eq⟩
   have hle1 : Nat.card G ≤ ((p • ·) '' M).ncard * N.ncard := by
     rw [Nat.card_eq_fintype_card, ← card_prod_eq_ncard_mul]
     exact Fintype.card_le_of_surjective _ (add_surjective_iff_add_eq_univ.mpr hsum_univ)
@@ -897,7 +866,7 @@ theorem circulantGraph_adj_of_symm {G : Type*} [AddCommGroup G] {S : Set G} (h0 
     show -u + v = -(u - v) by abel, ← Set.mem_neg, hsym]
 
 /-- A finite abelian Cayley graph `addCayley S` with `0 ∉ S` and `-S = S` is `S.card`-regular. -/
-theorem isRegularOfDegree_addCayley {G : Type*} [AddCommGroup G] [Fintype G]
+theorem isRegularOfDegree_addCayley_finset {G : Type*} [AddCommGroup G] [Fintype G]
     {S : Finset G} [DecidableRel (addCayley (S : Set G)).Adj] (h0 : (0 : G) ∉ S)
     (hsym : -(S : Set G) = (S : Set G)) :
     (addCayley (S : Set G)).IsRegularOfDegree S.card := by
@@ -928,10 +897,10 @@ private theorem isRegularOfDegree_circulantGraph {G : Type*} [AddCommGroup G] [F
   rw [← card_neighborFinset_eq_degree, hnb, Finset.card_map]
 
 private lemma existsUnique_mem_iff_subtype {α : Type*} {D : Set α} {P Q : α → Prop}
-    (hPQ : ∀ d, P d ↔ Q d) : (∃! d, d ∈ D ∧ P d) ↔ ∃! d : D, Q d.1 :=
+    (hPQ : ∀ d, P d ↔ Q d) : (∃! d, d ∈ D ∧ P d) ↔ ∃! d : D, Q d.val :=
   ⟨fun ⟨d, ⟨hdD, hdP⟩, huniq⟩ ↦ ⟨⟨d, hdD⟩, (hPQ d).mp hdP,
-    fun d' hd'Q ↦ Subtype.ext (huniq d'.1 ⟨d'.2, (hPQ d'.1).mpr hd'Q⟩)⟩,
-   fun ⟨d, hdQ, huniq⟩ ↦ ⟨d.1, ⟨d.2, (hPQ d.1).mpr hdQ⟩,
+    fun d' hd'Q ↦ Subtype.ext (huniq d'.val ⟨d'.property, (hPQ d'.val).mpr hd'Q⟩)⟩,
+   fun ⟨d, hdQ, huniq⟩ ↦ ⟨d.val, ⟨d.property, (hPQ d.val).mpr hdQ⟩,
     fun d' ⟨hd'D, hd'P⟩ ↦ congrArg Subtype.val (huniq ⟨d', hd'D⟩ ((hPQ d').mp hd'P))⟩⟩
 
 /-- For a symmetric generating set `S` (`-S = S`) in an abelian group `G`, `D` is an efficient

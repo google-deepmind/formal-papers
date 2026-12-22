@@ -30,6 +30,12 @@ $y \mapsto (\|\nabla v(y)\|^2 + \varepsilon)^{\beta/2} \nabla v(y)$:
 * `NormalizedPLaplace.contDiffOn_powerGradient_gradient`
 * `NormalizedPLaplace.memW1pLoc_powerGradient_gradient`
 * `NormalizedPLaplace.setIntegral_sigma2Matrix_powerGradient_mul_eq`
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -321,7 +327,7 @@ private lemma exists_testFunction_l2_approx_of_memW1pLoc {n : ℕ}
   refine ⟨φ_seq, ?_, fun r ↦ ?_⟩
   · have hnorm0 : Tendsto (fun m ↦ ‖W1p.value (w_seq m - w)‖ ^ 2) atTop (𝓝 0) := by
       have ht := tendsto_iff_norm_sub_tendsto_zero.mp hv_lim
-      simpa [← W1p.valueL_apply, map_sub] using ht.pow 2
+      simpa using ht.pow 2
     refine hnorm0.congr fun m ↦ ?_
     rw [← W1p.integral_value_sq_eq_norm_value_sq]
     refine integral_congr_ae ?_
@@ -369,7 +375,7 @@ private lemma exists_testFunction_l2_approx_of_memW1pLoc {n : ℕ}
     have hcoord : (W1p.gradient (w_seq m - w) x) r =
         fderiv ℝ (φ_seq m : EuclideanSpace ℝ (Fin n) → ℝ) x (EuclideanSpace.single r 1) -
           weakJacobianMatrix U F x k r := by
-      rw [W1p.gradient_sub, hsub, Pi.sub_apply, PiLp.sub_apply, hx_seq, hx_w, hgrad_w', ← hx_jac,
+      rw [map_sub, hsub, Pi.sub_apply, PiLp.sub_apply, hx_seq, hx_w, hgrad_w', ← hx_jac,
         gradient_apply_eq_fderiv_single]
     rw [← hcoord, ← sum_sq_euclideanSpace_apply]
     exact Finset.single_le_sum (fun t _ ↦ sq_nonneg _) (Finset.mem_univ r)

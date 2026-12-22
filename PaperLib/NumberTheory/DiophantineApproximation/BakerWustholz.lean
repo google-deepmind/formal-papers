@@ -399,7 +399,7 @@ theorem exp_linearFormLog {K : Type*} [Field K]
     Complex.exp (linearFormLog σ α b) = ∏ i, σ (α i) ^ b i := by
   rw [linearFormLog_def, Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Complex.exp_int_mul, Complex.exp_log ((map_ne_zero σ).mpr (hα i))]
+  rw [Complex.exp_intCast_mul, Complex.exp_log ((map_ne_zero σ).mpr (hα i))]
 
 /-- The Baker–Wüstholz multiplicative-form exponent constant associated to an embedding `σ` and a
 tuple `α : Fin n → K`, incorporating the auxiliary `-1` factor used to adjust the imaginary part
@@ -1292,14 +1292,15 @@ theorem finite_unitEquation_solutions
   have hF_fin : F.Finite := Set.toFinite F
   let φ : ((torsion K × (Fin (rank K) → I)) × (torsion K × (Fin (rank K) → I))) →
       (𝓞 K)ˣ × (𝓞 K)ˣ :=
-    fun q ↦ (q.1.1.1 * ∏ j, u j ^ (q.1.2 j : ℤ), q.2.1.1 * ∏ j, u j ^ (q.2.2 j : ℤ))
+    fun q ↦ (q.1.1.val * ∏ j, u j ^ (q.1.2 j : ℤ), q.2.1.val * ∏ j, u j ^ (q.2.2 j : ℤ))
   refine (hF_fin.image φ).subset ?_
   rintro ⟨x, y⟩ hxy
   obtain ⟨⟨ζx, ex⟩, hx, -⟩ := exist_unique_eq_mul_prod K x
   obtain ⟨⟨ζy, ey⟩, hy, -⟩ := exist_unique_eq_mul_prod K y
   have hbound : ∀ j : Fin (rank K), ex j ∈ I ∧ ey j ∈ I := by
     intro j
-    have hle := bakerWustholz_max_abs_le_of_mul_add_mul_eq_one hu hα hβ hxy ζx.2 ζy.2 hx hy j
+    have hle := bakerWustholz_max_abs_le_of_mul_add_mul_eq_one hu hα hβ hxy ζx.property
+        ζy.property hx hy j
     have hN : B ≤ (N : ℝ) := Nat.le_ceil B
     have hex_le : |(ex j : ℝ)| ≤ (N : ℝ) := (le_max_left _ _).trans (hle.trans hN)
     have hey_le : |(ey j : ℝ)| ≤ (N : ℝ) := (le_max_right _ _).trans (hle.trans hN)

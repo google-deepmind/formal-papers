@@ -183,7 +183,7 @@ theorem nativeWindowAtoms_at_vertex (σ : Substitution) (ℓ : Letter → ℝ) (
   classical
   let a := nativeVertex σ ℓ v j
   let i := nativeVertexLabel σ ℓ v j
-  change Finsupp.applyAddHom a (nativeWindowAtoms σ ℓ R _ i) = _
+  change FunLike.evalAddMonoidHom (ℝ →₀ ℤ) a (nativeWindowAtoms σ ℓ R _ i) = _
   rw [map_nativeWindowAtoms_mk σ ℓ hℓ, finsum_eq_single _ j]
   · have hR : |((roofReturn σ ℓ ^ j) v).2| ≤ R := by simpa [nativeVertex] using hj
     simp [windowAtom, a, i, nativeVertexLabel, nativeVertex, hR]
@@ -203,7 +203,7 @@ theorem nativeWindowAtoms_ne_zero_iff (σ : Substitution) (ℓ : Letter → ℝ)
   constructor
   · contrapose!
     intro h
-    change Finsupp.applyAddHom a (nativeWindowAtoms σ ℓ R _ i) = _
+    change FunLike.evalAddMonoidHom (ℝ →₀ ℤ) a (nativeWindowAtoms σ ℓ R _ i) = _
     rw [map_nativeWindowAtoms_mk σ ℓ hℓ]
     apply finsum_eq_zero_of_forall_eq_zero
     intro j
@@ -231,7 +231,7 @@ theorem continuous_nativeWindowAtoms_probe (σ : Substitution) (ℓ : Letter →
   let F (v : Subshift σ × ℝ) := color (v.1.val 0) * max 0 (r - dist (-v.2) b)
   have hcolor : Continuous color := continuous_of_discreteTopology
   have hcont : Continuous F := (hcolor.comp ((continuous_apply (0 : ℤ)).comp
-    (continuous_subtype_val.comp continuous_fst))).mul
+    (continuous_subtypeVal.comp continuous_fst))).mul
     (continuous_const.max (continuous_const.sub (continuous_snd.neg.dist continuous_const)))
   have hcut (v : Subshift σ × ℝ) (h : ¬ |v.2| ≤ R) : r - dist (-v.2) b ≤ 0 := by
     have htri : |v.2| ≤ dist (-v.2) b + |b| := by

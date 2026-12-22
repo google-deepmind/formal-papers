@@ -55,6 +55,12 @@ This module establishes:
   `MvPolynomial.mooreDetPoly_ne_zero`, `MvPolynomial.isHomogeneous_mooreDetPoly`,
   `MvPolynomial.mooreDetPoly_zmod_two_two`: Moore's root-product factorization, nonvanishing,
   homogeneity, and $\mathbb{F}_2[X_0, X_1]$ evaluation.
+
+## References
+
+* Nguyen Thai Hoa, Pham Thi Kim Minh, Nguyen Sum, *On the action of the Steenrod-Milnor
+  operations on the invariants of the general linear groups*, arXiv:1710.05326 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

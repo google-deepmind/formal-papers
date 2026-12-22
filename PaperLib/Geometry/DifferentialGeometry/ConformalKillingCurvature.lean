@@ -41,8 +41,8 @@ Riemannian manifolds.
 
 ## Source correspondence
 
-- `\label{sec:conformal_killing_curvature}`: all declarations in this module.
-- `\label{def:skew_covariant_deriv_and_closed_conformal}`: `skewCovariantDeriv`,
+- all declarations in this module.
+- `skewCovariantDeriv`,
   `skewCovariantDeriv_def`, `skewCovariantDeriv_apply`, `inner_skewCovariantDeriv_left`,
   `inner_skewCovariantDeriv_right`, `inner_skewCovariantDeriv_self`, `skewCovariantDeriv_zero`,
   `IsConformalKillingFieldWith.leviCivitaConnection_eq_smul_add_skewCovariantDeriv`,
@@ -50,7 +50,7 @@ Riemannian manifolds.
   `IsClosedConformalFieldWith.congr`, `isClosedConformalFieldWith_congr`,
   `IsClosedConformalField`, `isClosedConformalField_def`, `isClosedConformalField_iff`,
   `IsClosedConformalFieldWith.isClosedConformalField`, `IsClosedConformalField.contMDiff`
-- `\label{prop:closed_conformal_witnesses}`:
+-
   `IsClosedConformalFieldWith.isConformalKillingFieldWith`,
   `IsClosedConformalField.isConformalKillingField`,
   `IsClosedConformalFieldWith.skewCovariantDeriv_eq_zero`,
@@ -64,9 +64,9 @@ Riemannian manifolds.
   `skewCovariantDeriv_euclideanRotation_ne_zero`,
   `not_isClosedConformalField_euclideanRotation`,
   `exists_isConformalKillingField_not_isClosedConformalField_euclideanSpace`
-- `\label{def:div_skew_covariant_deriv}`: `divSkewCovariantDeriv`,
+- `divSkewCovariantDeriv`,
   `divSkewCovariantDeriv_eq_sum`, `IsConformalKillingFieldWith.contMDiff_divSkewCovariantDeriv`
-- `\label{thm:conformal_curvature_and_yano}`:
+-
   `IsConformalKillingFieldWith.lieDerivConnTensor_eq`,
   `IsConformalKillingFieldWith.hom_skewCovariantDeriv_eq`,
   `IsConformalKillingFieldWith.ricciTensor_eq`, `IsConformalKillingFieldWith.lieDerivRicci_eq`,
@@ -75,7 +75,7 @@ Riemannian manifolds.
   `scalarCurvature_eq_of_ricciTensor_eq_finrank_sub_one_mul`,
   `IsConformalKillingFieldWith.laplaceBeltrami_conformalFactor_of_einstein`,
   `IsConformalKillingFieldWith.hessian_conformalFactor_of_einstein`
-- `\label{thm:rellich_pohozaev_and_bochner_conformal}`:
+-
   `IsConformalKillingFieldWith.divergence_rellichPohozaev`,
   `IsConformalKillingFieldWith.divergence_smul_field`,
   `IsConformalKillingFieldWith.divergence_sq_smul_field`,
@@ -84,6 +84,11 @@ Riemannian manifolds.
   `IsClosedConformalFieldWith.divergence_cov_mgradient`,
   `IsConformalKillingFieldWith.laplaceBeltrami_inner_mgradient`,
   `IsConformalKillingFieldWith.laplaceBeltrami_inner_mgradient_of_serrin`
+
+## References
+
+* Maria Andrade, Allan Freitas, Diego A. Marín, *Rigidity results for Serrin's overdetermined
+  problems in Riemannian manifolds*, arXiv:2405.17312 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,8 +293,9 @@ theorem isClosedConformalFieldWith_mgradient_iff [T2Space M]
     isConformalKillingFieldWith_mgradient_iff hf]
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun x ↦ ?_⟩⟩
   ext u; apply ext_inner_right ℝ; intro v
-  rw [skewCovariantDeriv_apply, ← hessian_def,
-    real_inner_comm (leviCivitaConnection I M (mgradient I f) x v) u, ← hessian_def,
+  rw [skewCovariantDeriv_apply, ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+    real_inner_comm (leviCivitaConnection I M (mgradient I f) x v) u,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
     hessian_symm x hf2.contMDiffAt v u]; simp
 
 /-- A gradient conformal Killing field is automatically closed conformal. -/
@@ -708,12 +714,12 @@ theorem divSkewCovariantDeriv_eq_sum {ι : Type*} [Fintype ι]
       (fun _ _ _ ↦ by simp only [map_smul, smul_apply, real_inner_smul_left, smul_eq_mul])
       (fun _ _ _ ↦ by simp only [map_add, inner_add_left])
       (fun _ _ _ ↦ by simp only [map_smul, real_inner_smul_left, smul_eq_mul])
-  have h1 : inner ℝ (divSkewCovariantDeriv I X x) w = TauCeti.bilinFormTrace B := by
-    rw [TauCeti.bilinFormTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x)),
+  have h1 : inner ℝ (divSkewCovariantDeriv I X x) w = LinearMap.BilinMap.metricTrace B := by
+    rw [LinearMap.BilinMap.metricTrace_eq_sum B (stdOrthonormalBasis ℝ (TangentSpace I x)),
       divSkewCovariantDeriv, sum_inner]; simp only [B, LinearMap.mk₂_apply, cov]
   have h2 : inner ℝ (∑ i, cov.hom cov (skewCovariantDeriv I X) x (b i) (b i)) w =
-      TauCeti.bilinFormTrace B := by
-    rw [TauCeti.bilinFormTrace_eq_sum B b, sum_inner]; simp only [B, LinearMap.mk₂_apply]
+      LinearMap.BilinMap.metricTrace B := by
+    rw [LinearMap.BilinMap.metricTrace_eq_sum B b, sum_inner]; simp only [B, LinearMap.mk₂_apply]
   exact h1.trans h2.symm
 
 /-- **Conformal Ricci contraction**:
@@ -846,21 +852,21 @@ theorem IsConformalKillingFieldWith.lieDerivRicci_eq
       covDerivLieDerivConn_conformal hX hdim hU hV x,
       covDerivLieDerivConn_conformal hX hdim (hF_ext i) hV x, hF_eq i,
       inner_sub_left, inner_sub_left, inner_add_left, inner_sub_left, inner_add_left]
-    simp only [real_inner_smul_left, ← hessian_def]
+    simp only [real_inner_smul_left, ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
     rw [hessian_symm x hσ2 (b i) (U x), hessian_symm x hσ2 (b i) (V x),
       hessian_symm x hσ2 (U x) (b i), b.inner_eq_one, mul_one]; ring
   simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
   have hs1 : ∑ i, hessian I σ x (b i) (V x) * inner ℝ (U x) (b i) =
       hessian I σ x (V x) (U x) := by
     conv_rhs => rw [← b.sum_repr' (U x)]
-    rw [hessian_def, inner_sum]
+    rw [I.hessian_eq_inner_leviCivitaConnection_mgradient, inner_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [real_inner_smul_right, ← hessian_def, hessian_symm x hσ2 (b i) (V x),
-      real_inner_comm (U x) (b i), mul_comm]
+    rw [real_inner_smul_right, ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      hessian_symm x hσ2 (b i) (V x), real_inner_comm (U x) (b i), mul_comm]
   have hs2 : ∑ i, inner ℝ (b i) (V x) * hessian I σ x (U x) (b i) =
       hessian I σ x (U x) (V x) := by
     conv_rhs => rw [← b.sum_repr' (V x)]
-    rw [hessian_def, inner_sum]; simp only [real_inner_smul_right, ← hessian_def]
+    simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, inner_sum, real_inner_smul_right]
   rw [hs1, hs2, ← laplaceBeltrami_eq_sum_hessian I σ x b, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, TauCeti.finrank_tangentSpace, nsmul_eq_mul, hessian_symm x hσ2 (V x) (U x)]
   ring
@@ -1097,13 +1103,15 @@ theorem IsConformalKillingFieldWith.divergence_rellichPohozaev [T2Space M]
     have hm := hcov.mvfderiv_inner_eq (mgradient I u) hXd hGd
     dsimp only at hm
     rw [hm, hX.inner_covariantDerivative_self hcov ht x (mgradient I u x),
-      real_inner_comm (cov (mgradient I u) x (mgradient I u x)) (X x), ← hessian_def]
+      real_inner_comm (cov (mgradient I u) x (mgradient I u x)) (X x),
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient]
   have hd2 : mvfderiv I (fun y ↦ (1 / 2 : ℝ) * ‖mgradient I u y‖ ^ 2) x (X x) =
       hessian I u x (X x) (mgradient I u x) := by
     have hm := hcov.mvfderiv_inner_eq X hGd hGd
     dsimp only at hm
     rw [hnorm, mvfderiv_const_mul_apply (1 / 2) (mdifferentiableAt_inner hGd hGd) (X x), hm,
-      real_inner_comm (cov (mgradient I u) x (X x)) (mgradient I u x), ← hessian_def]; ring
+      real_inner_comm (cov (mgradient I u) x (X x)) (mgradient I u x),
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient]; ring
   have hsub : (fun y ↦ inner ℝ (X y) (mgradient I u y) • mgradient I u y -
         ((1 / 2 : ℝ) * ‖mgradient I u y‖ ^ 2) • X y) =
       ((fun y ↦ inner ℝ (X y) (mgradient I u y)) • mgradient I u) -
@@ -1199,8 +1207,9 @@ theorem IsConformalKillingFieldWith.mgradient_inner_mgradient [T2Space M]
   have hconf := hX.add_inner_covariantDerivative_eq hcov ht x v (mgradient I u x)
   have hhess : inner ℝ (X x) (cov (mgradient I u) x v) =
       inner ℝ (cov (mgradient I u) x (X x)) v := by
-    rw [real_inner_comm (cov (mgradient I u) x v) (X x), ← hessian_def,
-      hessian_symm x hu v (X x), hessian_def]
+    rw [real_inner_comm (cov (mgradient I u) x v) (X x),
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      hessian_symm x hu v (X x), I.hessian_eq_inner_leviCivitaConnection_mgradient]
   rw [real_inner_comm (cov X x (mgradient I u x)) v,
     real_inner_comm (mgradient I u x) v] at hconf
   rw [inner_mgradient, hm, inner_add_left, inner_sub_left, real_inner_smul_left, hhess]
@@ -1293,12 +1302,15 @@ theorem IsConformalKillingFieldWith.laplaceBeltrami_inner_mgradient [T2Space M]
       rw [hsub2, inner_add_left,
         inner_secondCovariantDerivative_mgradient_comm hu x (b i) (X x) (b i),
         hX.leviCivitaConnection_eq_smul_add_skewCovariantDeriv x (b i), map_add, map_smul,
-        inner_add_left, real_inner_smul_left, ← hessian_def, ← hessian_def]; ring
+        inner_add_left, real_inner_smul_left,
+        ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+        ← I.hessian_eq_inner_leviCivitaConnection_mgradient]; ring
     have hSkew : ∑ i, hessian I u x (skewCovariantDeriv I X x (b i)) (b i) = 0 := by
       have hexp (i) : hessian I u x (skewCovariantDeriv I X x (b i)) (b i) =
           ∑ j, inner ℝ (skewCovariantDeriv I X x (b i)) (b j) * hessian I u x (b j) (b i) := by
         conv_lhs => rw [← b.sum_repr' (skewCovariantDeriv I X x (b i))]
-        simp only [hessian_def, map_sum, map_smul, sum_inner, real_inner_smul_left,
+        simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient, map_sum, map_smul,
+          sum_inner, real_inner_smul_left,
           real_inner_comm (skewCovariantDeriv I X x (b i)) (b _)]
       rw [Finset.sum_congr rfl fun i _ ↦ hexp i]
       exact sum_inner_skew_mul_symm b (inner_skewCovariantDeriv_left X x)

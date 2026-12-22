@@ -42,6 +42,11 @@ This module develops the polyhedral and simplicial structure theory for regular 
   `ProperCone.isSimplexCone_of_isPolyhedralCone_of_le_two`,
   `ProperCone.exists_minimal_normalized_fgSpan`, `ProperCone.exists_disjoint_rank_two_face`.
 - `Matrix.exists_unitary_blockDiagSplit_of_facet`, `Matrix.exists_blockDiagSplit_of_facet`.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +141,7 @@ private lemma isPolyhedralCone_iff_fg {d : ℕ} (C : ProperCone ℝ (EuclideanSp
     let e := s.equivFin
     let f : Fin s.card → EuclideanSpace ℝ (Fin d) :=
       fun j ↦ (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm
-        (e.symm j).1.toContinuousLinearMap
+        (e.symm j).val.toContinuousLinearMap
     refine ⟨s.card, f, fun x ↦ ?_⟩
     have hmem : x ∈ (C : PointedCone ℝ (EuclideanSpace ℝ (Fin d))) ↔
         x ∈ PointedCone.dual (LinearMap.id :
@@ -145,7 +150,7 @@ private lemma isPolyhedralCone_iff_fg {d : ℕ} (C : ProperCone ℝ (EuclideanSp
     change x ∈ (C : PointedCone ℝ (EuclideanSpace ℝ (Fin d))) ↔ _
     rw [hmem, PointedCone.mem_dual]
     refine ⟨fun h j ↦ ?_, fun h φ hφ ↦ ?_⟩
-    · have h0 := h (e.symm j).2
+    · have h0 := h (e.symm j).property
       simpa [f, InnerProductSpace.toDual_symm_apply] using h0
     · have h0 := h (e ⟨φ, hφ⟩)
       simpa [f, InnerProductSpace.toDual_symm_apply, e] using h0
@@ -160,13 +165,13 @@ theorem isPolyhedralCone_iff_exists_fgSpan {d : ℕ} (C : ProperCone ℝ (Euclid
   constructor
   · intro ⟨s, hs⟩
     let e := s.equivFin
-    let g : Fin s.card → EuclideanSpace ℝ (Fin d) := fun j ↦ (e.symm j).1
+    let g : Fin s.card → EuclideanSpace ℝ (Fin d) := fun j ↦ (e.symm j).val
     refine ⟨s.card, g, ProperCone.ext fun x ↦ ?_⟩
     change x ∈ (C : PointedCone ℝ (EuclideanSpace ℝ (Fin d))) ↔ x ∈ fgSpan g
     rw [← hs, fgSpan_def, mem_ofFG_iff]
     have hrange : Set.range g = (s : Set (EuclideanSpace ℝ (Fin d))) := by
       ext y; simp only [Set.mem_range, Finset.mem_coe, g]
-      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e.symm j).2, fun hy ↦ ⟨e ⟨y, hy⟩, by simp [e]⟩⟩
+      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e.symm j).property, fun hy ↦ ⟨e ⟨y, hy⟩, by simp [e]⟩⟩
     rw [hrange]
   · rintro ⟨m, g, rfl⟩
     rw [fgSpan_def, ofFG_def]
@@ -374,19 +379,21 @@ theorem isSimplexCone_of_isPolyhedralCone_of_le_two {d : ℕ}
       exact hj₀ (hC.isSalient (gen_mem_fgSpan g j₀) hneg_mem)
     · let Sne := {j : Fin m // g j ≠ 0}
       have hSne : Nonempty Sne := ⟨⟨j₀, hj₀⟩⟩
-      let u : Sne → EuclideanSpace ℝ (Fin 2) := fun j ↦ ‖g j.1‖⁻¹ • g j.1
+      let u : Sne → EuclideanSpace ℝ (Fin 2) := fun j ↦ ‖g j.val‖⁻¹ • g j.val
       have hu_norm (j : Sne) : ‖u j‖ = 1 := by
         simp only [u, norm_smul, Real.norm_eq_abs, abs_inv, abs_norm]
-        exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr j.2)
+        exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr j.property)
       have hC_eq_u : fgSpan g = fgSpan u := by
         ext x; simp only [mem_fgSpan_iff]
         refine ⟨fun ⟨lam, hlam, hsum⟩ ↦ ?_, fun ⟨mu, hmu, hsum⟩ ↦ ?_⟩
-        · refine ⟨fun j ↦ lam j.1 * ‖g j.1‖, fun j ↦ mul_nonneg (hlam j.1) (norm_nonneg _), ?_⟩
-          have hterm (j : Sne) : (lam j.1 * ‖g j.1‖) • u j = lam j.1 • g j.1 := by
-            simp only [u, smul_smul, mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.mpr j.2), mul_one]
+        · refine ⟨fun j ↦ lam j.val * ‖g j.val‖, fun j ↦ mul_nonneg (hlam j.val)
+            (norm_nonneg _), ?_⟩
+          have hterm (j : Sne) : (lam j.val * ‖g j.val‖) • u j = lam j.val • g j.val := by
+            simp only [u, smul_smul, mul_assoc, mul_inv_cancel₀
+                (norm_ne_zero_iff.mpr j.property), mul_one]
           simp_rw [hterm]
           let Sfin := Finset.univ.filter fun j : Fin m ↦ g j ≠ 0
-          have hsub : (∑ j : Sne, lam j.1 • g j.1) = ∑ j ∈ Sfin, lam j • g j :=
+          have hsub : (∑ j : Sne, lam j.val • g j.val) = ∑ j ∈ Sfin, lam j • g j :=
             (Finset.sum_subtype Sfin (fun j ↦ by simp [Sfin]) (fun j ↦ lam j • g j)).symm
           rw [hsub, ← hsum]
           refine Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_
@@ -406,11 +413,11 @@ theorem isSimplexCone_of_isPolyhedralCone_of_le_two {d : ℕ}
             have hsub2 : (∑ j ∈ Sfin, (if hj : g j ≠ 0 then mu ⟨j, hj⟩ * ‖g j‖⁻¹ else 0) • g j) =
                 ∑ j : Sne, mu j • u j := by
               symm
-              refine Finset.sum_bij (i := fun (j : Sne) _ ↦ j.1)
-                (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+              refine Finset.sum_bij (i := fun (j : Sne) _ ↦ j.val)
+                (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩)
                 (fun _ _ _ _ h ↦ Subtype.ext h)
                 (fun j hj ↦ ⟨⟨j, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
-                (fun j _ ↦ by simp [j.2, u, smul_smul])
+                (fun j _ ↦ by simp [j.property, u, smul_smul])
             rw [hsub2, hsum]
       obtain ⟨ω, hω⟩ := (isSolid_innerDual_iff_isSalient.mpr hC.isSalient)
       have hα_pos (j : Sne) : 0 < inner ℝ ω (u j) :=
@@ -613,7 +620,7 @@ theorem exists_minimal_normalized_fgSpan {d : ℕ}
     ∃ (m : ℕ) (c : Fin m → EuclideanSpace ℝ (Fin d)),
       K = ProperCone.fgSpan c ∧
         (∀ j, inner ℝ u (c j) = 1) ∧
-        (∀ j₀ : Fin m, c j₀ ∉ ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.1)) ∧
+        (∀ j₀ : Fin m, c j₀ ∉ ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.val)) ∧
         Function.Injective c ∧
         ∀ j₀ : Fin m, ∃ h ∈ ProperCone.innerDual (K : Set (EuclideanSpace ℝ (Fin d))),
           inner ℝ h (c j₀) = 0 ∧ ∀ k : Fin m, k ≠ j₀ → 0 < inner ℝ h (c k) := by
@@ -623,23 +630,23 @@ theorem exists_minimal_normalized_fgSpan {d : ℕ}
       (∀ j, inner ℝ u (c j) = 1) ∧ K = ProperCone.fgSpan c := by
     let S₀ := Finset.univ.filter fun j : Fin m₀ ↦ g₀ j ≠ 0
     let e₀ := S₀.equivFin
-    have hpos (j : S₀) : 0 < inner ℝ u (g₀ j.1) :=
+    have hpos (j : S₀) : 0 < inner ℝ u (g₀ j.val) :=
       ProperCone.inner_pos_of_mem_interior_of_mem_innerDual hu
-        (K.innerDual_innerDual.symm ▸ hK_g₀ ▸ ProperCone.gen_mem_fgSpan g₀ j.1)
-        (Finset.mem_filter.mp j.2).2
+        (K.innerDual_innerDual.symm ▸ hK_g₀ ▸ ProperCone.gen_mem_fgSpan g₀ j.val)
+        (Finset.mem_filter.mp j.property).2
     let c₀ : Fin S₀.card → EuclideanSpace ℝ (Fin d) := fun l ↦
-      (inner ℝ u (g₀ (e₀.symm l).1))⁻¹ • g₀ (e₀.symm l).1
+      (inner ℝ u (g₀ (e₀.symm l).val))⁻¹ • g₀ (e₀.symm l).val
     refine ⟨S₀.card, c₀, fun l ↦ ?_, ProperCone.ext fun x ↦ ?_⟩
     · simp only [c₀, real_inner_smul_right]; exact inv_mul_cancel₀ (hpos (e₀.symm l)).ne'
     · rw [hK_g₀, ProperCone.mem_fgSpan_iff, ProperCone.mem_fgSpan_iff]
       constructor
       · rintro ⟨lam, hlam, rfl⟩
-        refine ⟨fun l ↦ lam (e₀.symm l).1 * inner ℝ u (g₀ (e₀.symm l).1),
+        refine ⟨fun l ↦ lam (e₀.symm l).val * inner ℝ u (g₀ (e₀.symm l).val),
           fun l ↦ mul_nonneg (hlam _) (hpos (e₀.symm l)).le, ?_⟩
         rw [← e₀.sum_comp]
         have hterm (j : S₀) :
-            (lam (e₀.symm (e₀ j)).1 * inner ℝ u (g₀ (e₀.symm (e₀ j)).1)) • c₀ (e₀ j) =
-              lam j.1 • g₀ j.1 := by
+            (lam (e₀.symm (e₀ j)).val * inner ℝ u (g₀ (e₀.symm (e₀ j)).val)) • c₀ (e₀ j) =
+              lam j.val • g₀ j.val := by
           simp only [c₀, e₀.symm_apply_apply, smul_smul, mul_assoc,
             mul_inv_cancel₀ (hpos j).ne', mul_one]
         simp_rw [hterm]
@@ -657,39 +664,39 @@ theorem exists_minimal_normalized_fgSpan {d : ℕ}
           · dsimp only; split_ifs; exact zero_smul _ _
           · symm
             rw [← e₀.sum_comp]
-            exact Finset.sum_bij (i := fun (j : S₀) _ ↦ j.1)
-              (fun j _ ↦ j.2) (fun _ _ _ _ h ↦ Subtype.ext h)
+            exact Finset.sum_bij (i := fun (j : S₀) _ ↦ j.val)
+              (fun j _ ↦ j.property) (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun j hj ↦ ⟨⟨j, hj⟩, Finset.mem_univ _, rfl⟩)
-              (fun j _ ↦ by simp [j.2, c₀, smul_smul])
+              (fun j _ ↦ by simp [j.property, c₀, smul_smul])
   let m : ℕ := Nat.find hex
   obtain ⟨c, hc_u, hK_eq⟩ := Nat.find_spec hex
   have hc_min (j₀ : Fin m) :
-      c j₀ ∉ ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.1) := by
+      c j₀ ∉ ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.val) := by
     intro hmem
     let S₁ := Finset.univ.erase j₀
     let e₁ := S₁.equivFin
     have hcard : S₁.card < m := by
       rw [Finset.card_erase_of_mem (Finset.mem_univ j₀), Finset.card_fin]
       exact Nat.sub_lt j₀.pos Nat.one_pos
-    let c' : Fin S₁.card → EuclideanSpace ℝ (Fin d) := fun l ↦ c (e₁.symm l).1
+    let c' : Fin S₁.card → EuclideanSpace ℝ (Fin d) := fun l ↦ c (e₁.symm l).val
     have hle₁ : ProperCone.fgSpan c' ≤ K := fun x hx ↦ by
       rw [ProperCone.mem_fgSpan_iff] at hx
       obtain ⟨lam, hlam, rfl⟩ := hx
       exact Submodule.sum_mem K.toSubmodule fun l _ ↦
-        K.smul_mem (hK_eq ▸ ProperCone.gen_mem_fgSpan c (e₁.symm l).1) (hlam l)
+        K.smul_mem (hK_eq ▸ ProperCone.gen_mem_fgSpan c (e₁.symm l).val) (hlam l)
     have hcj_mem (j : Fin m) : c j ∈ ProperCone.fgSpan c' := by
       by_cases hj : j = j₀
       · subst hj
         rw [ProperCone.mem_fgSpan_iff] at hmem ⊢
         obtain ⟨lam, hlam, hsum⟩ := hmem
-        refine ⟨fun l ↦ lam ⟨(e₁.symm l).1, (Finset.mem_erase.mp (e₁.symm l).2).1⟩,
+        refine ⟨fun l ↦ lam ⟨(e₁.symm l).val, (Finset.mem_erase.mp (e₁.symm l).property).1⟩,
           fun _ ↦ hlam _, ?_⟩
         rw [← hsum, ← e₁.sum_comp]
-        exact Finset.sum_bij (i := fun (j : S₁) _ ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩)
+        exact Finset.sum_bij (i := fun (j : S₁) _ ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun (j₁ : S₁) _ (j₂ : S₁) _ h ↦
             Subtype.ext (congrArg (Subtype.val : {k : Fin m // k ≠ j} → Fin m) h))
-          (fun k _ ↦ ⟨⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩,
+          (fun k _ ↦ ⟨⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩,
             Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ by simp [c'])
       · have hjS : j ∈ S₁ := Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩
@@ -699,15 +706,15 @@ theorem exists_minimal_normalized_fgSpan {d : ℕ}
       obtain ⟨lam, hlam, rfl⟩ := hx
       exact Submodule.sum_mem (ProperCone.fgSpan c').toSubmodule fun j _ ↦
         (ProperCone.fgSpan c').smul_mem (hcj_mem j) (hlam j)
-    exact Nat.find_min hex hcard ⟨c', fun l ↦ hc_u (e₁.symm l).1, le_antisymm hK_le hle₁⟩
+    exact Nat.find_min hex hcard ⟨c', fun l ↦ hc_u (e₁.symm l).val, le_antisymm hK_le hle₁⟩
   have hc_inj : Function.Injective c := fun j₁ j₂ heq ↦ by
     by_contra hne
     exact hc_min j₁ (by
       simpa [heq] using ProperCone.gen_mem_fgSpan
-        (fun k : {k : Fin m // k ≠ j₁} ↦ c k.1) ⟨j₂, Ne.symm hne⟩)
+        (fun k : {k : Fin m // k ≠ j₁} ↦ c k.val) ⟨j₂, Ne.symm hne⟩)
   refine ⟨m, c, hK_eq, hc_u, hc_min, hc_inj, fun j₀ ↦ ?_⟩
   obtain ⟨w, hw_dual, hw_neg⟩ := exists_innerDual_inner_neg_of_not_mem
-    (K := ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.1)) (hc_min j₀)
+    (K := ProperCone.fgSpan (fun k : {k : Fin m // k ≠ j₀} ↦ c k.val)) (hc_min j₀)
   let h : EuclideanSpace ℝ (Fin d) := w + (-inner ℝ w (c j₀)) • u
   have hh_j₀ : inner ℝ h (c j₀) = 0 := by
     simp [h, inner_add_left, real_inner_smul_left, hc_u j₀]
@@ -925,7 +932,8 @@ private lemma unitary_blockDiagSplit_one_of_eigenvector {d r : ℕ} (hr : 1 ≤ 
   have hvp_orth (l : Fin (r - 1)) :
       ⟪vp, (b (eIdx l) : EuclideanSpace ℂ (Fin r))⟫_ℂ = 0 := by
     rw [← inner_conj_symm,
-      (Submodule.mem_orthogonal' K _).mp (b (eIdx l)).2 vp (Submodule.mem_span_singleton_self vp),
+      (Submodule.mem_orthogonal' K _).mp (b (eIdx l)).property vp
+          (Submodule.mem_span_singleton_self vp),
       map_zero]
   have hUm_unitary : Um ∈ Matrix.unitaryGroup (Fin r) ℂ := by
     rw [Matrix.mem_unitaryGroup_iff']
@@ -1078,7 +1086,7 @@ theorem exists_unitary_blockDiagSplit_of_facet {d r : ℕ}
       ∃ c : EuclideanSpace ℝ (Fin d) →₀ ℝ,
         (c.support : Set (EuclideanSpace ℝ (Fin d))) ⊆ Fset ∧
         (∑ x ∈ c.support, c x • x) = (bS l : EuclideanSpace ℝ (Fin d)) :=
-    Submodule.mem_span_set.mp (bS l).2
+    Submodule.mem_span_set.mp (bS l).property
   choose cS hcS_sub hcS_sum using hbS_mem
   let T : Finset (EuclideanSpace ℝ (Fin d)) := Finset.univ.biUnion fun l ↦ (cS l).support
   have hT_sub : (T : Set (EuclideanSpace ℝ (Fin d))) ⊆ Fset := by
@@ -1265,7 +1273,7 @@ theorem exists_blockDiagSplit_of_facet {d r : ℕ}
   let C₁inv : Matrix (Fin r₁) (Fin r) ℂ :=
     (U₁ : Matrix (Fin r₁) (Fin r₁) ℂ)ᴴ * (W₁ᴴ * W₂ᴴ) * W₂
   have hU₁_id : (U₁ : Matrix (Fin r₁) (Fin r₁) ℂ)ᴴ * (U₁ : Matrix (Fin r₁) (Fin r₁) ℂ) = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U₁.2
+    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.mp U₁.property
   have hC₁inv_C₁ : C₁inv * C₁ = 1 := by
     dsimp only [C₁inv, C₁, W₁U]
     calc ((U₁ : Matrix (Fin r₁) (Fin r₁) ℂ)ᴴ * (W₁ᴴ * W₂ᴴ) * W₂) *
@@ -1310,7 +1318,7 @@ theorem exists_blockDiagSplit_of_facet {d r : ℕ}
   have hW₂V₀ : W₂ * V₀ = 0 := by
     ext l j
     have hmem : (b₀ j : EuclideanSpace ℂ (Fin r)) ∈ LinearMap.ker (Matrix.toEuclideanLin W₂) := by
-      rw [← hK_eq_kerW₂]; exact (b₀ j).2
+      rw [← hK_eq_kerW₂]; exact (b₀ j).property
     have hker : W₂ *ᵥ (fun x ↦ V₀ x j) = 0 := congrArg WithLp.ofLp hmem
     exact congrFun hker l
   have hMV₀ (i : Fin d) : M i * V₀ = 0 := by

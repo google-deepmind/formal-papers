@@ -157,7 +157,7 @@ private lemma exists_uniform_attracting_semigroup_bound {Ef Es : Type*}
         ‖NormedSpace.exp (s • L y)‖ ≤ Kx * Real.exp (-αx * s) := by
     intro x
     have hchar : ∀ z : ℂ, Polynomial.aeval z (L x).toLinearMap.charpoly = 0 → z.re < 0 :=
-      fun z hz ↦ hspec x x.2 z ((mem_complexifiedSpectrum_iff_aeval_charpoly _ z).mpr hz)
+      fun z hz ↦ hspec x x.property z ((mem_complexifiedSpectrum_iff_aeval_charpoly _ z).mpr hz)
     have hch_ann : Polynomial.aeval (L x) (L x).toLinearMap.charpoly = 0 := by
       refine ContinuousLinearMap.coe_injective ?_
       rw [ContinuousLinearMap.toLinearMap_aeval, ContinuousLinearMap.toLinearMap_zero]
@@ -169,7 +169,7 @@ private lemma exists_uniform_attracting_semigroup_bound {Ef Es : Type*}
     have hexp₁ : ∀ τ : ℝ, 0 ≤ τ → ‖NormedSpace.exp (τ • L x)‖ ≤ K₁ * Real.exp (-α₀ * τ) :=
       fun τ hτ ↦ (hexp₀ τ hτ).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_nonneg _))
-    obtain ⟨ρ, hρ_pos, hρ_bd⟩ := Metric.continuousWithinAt_iff.1 (hL_cont x x.2)
+    obtain ⟨ρ, hρ_pos, hρ_bd⟩ := Metric.continuousWithinAt_iff.1 (hL_cont x x.property)
       (α₀ / (2 * K₁)) (by positivity)
     refine ⟨Metric.ball (x : Es) ρ, K₁, α₀ / 2, Metric.isOpen_ball, Metric.mem_ball_self hρ_pos,
       hK₁_ge, half_pos hα₀_pos, fun y hy s hs ↦ ?_⟩
@@ -311,7 +311,7 @@ private lemma exists_attracting_decay_core {Ef Es : Type*}
     hVs_cpt.image_of_continuousOn (hh0_cont.mono hVs_cl_sub)
   have hrad_f : ∀ z : K_img, ∃ ρ : ℝ, 0 < ρ ∧ Metric.closedBall (z : Ef) (3 * ρ) ⊆ Uf := by
     intro z
-    rcases z.2 with ⟨y, hy, hzy⟩
+    rcases z.property with ⟨y, hy, hzy⟩
     obtain ⟨ρ₀, hρ₀_pos, hρ₀_sub⟩ := Metric.isOpen_iff.1 hUf z
       (hzy ▸ hh0_Uf y (hVs_cl_sub hy))
     refine ⟨ρ₀ / 4, by positivity, fun w hw ↦ hρ₀_sub (Metric.mem_ball.2 ?_)⟩

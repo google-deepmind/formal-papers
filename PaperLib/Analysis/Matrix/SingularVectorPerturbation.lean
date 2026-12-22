@@ -41,6 +41,11 @@ the matrix perturbation bounds in `namespace Matrix`).
 * `Matrix.singularValueGap_pos_and_zero_fin_three`,
   `Matrix.exists_sin_angle_rightSingularVector_gt_div_fin_three`: `Fin 3` non-vacuity and
   factor-`1` counterexample witness showing that the `√2` constant cannot be improved to `1`.
+
+## References
+
+* Haibo Li, *The Joint Bidiagonalization of a Matrix Pair with Inaccurate Inner Iterations*,
+  arXiv:2303.06943 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -638,7 +643,7 @@ theorem FullSVD.IsFullSVD.transpose_mul_self_toEuclideanLin_col_V {m n : ℕ} {D
       by_cases hkm : (k : ℕ) < m
       · rw [Finset.sum_eq_single ⟨(k : ℕ), hkm⟩]
         · simp only [↓reduceDIte, ← sq]
-          have hsv := h.singularValues_eq ⟨(k : ℕ), Nat.lt_min.2 ⟨hkm, k.2⟩⟩
+          have hsv := h.singularValues_eq ⟨(k : ℕ), Nat.lt_min.2 ⟨hkm, k.isLt⟩⟩
           rw [singularValue_def, hsv]
         · intro r _ hr
           have hne : (r : ℕ) ≠ (k : ℕ) := fun hEq ↦ hr (Fin.ext hEq)
@@ -651,7 +656,7 @@ theorem FullSVD.IsFullSVD.transpose_mul_self_toEuclideanLin_col_V {m n : ℕ} {D
             (by rw [finrank_euclideanSpace_fin]; omega)
         rw [hzero, zero_pow two_ne_zero]
         refine Finset.sum_eq_zero fun r _ ↦ ?_
-        have hne : (r : ℕ) ≠ (k : ℕ) := fun hEq ↦ hkm (hEq ▸ r.2)
+        have hne : (r : ℕ) ≠ (k : ℕ) := fun hEq ↦ hkm (hEq ▸ r.isLt)
         simp [hne]
     · simp only [hkl, ↓reduceIte, Matrix.transpose_apply, FullSVD.sigmaMatrix_apply]
       have hkl' : (k : ℕ) ≠ (l : ℕ) := fun hEq ↦ hkl (Fin.ext hEq)

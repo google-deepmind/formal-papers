@@ -47,6 +47,8 @@ tagged `@[constructive_zf]`.
   Science 4(3:3) (2008). DOI: 10.2168/lmcs-4(3:3)2008.
 * A. S. Troelstra and D. van Dalen, *Constructivism in Mathematics: An Introduction*, Vol. I,
   North-Holland, 1988. DOI: 10.1016/s0049-237x(09)x7019-9.
+* Cécilia Pradic, Chad E. Brown, *Cantor-Bernstein implies Excluded Middle*, arXiv:1904.09193
+  (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -73,11 +75,11 @@ theorem conat_def :
 /-- Underlying binary sequence of a conatural number. -/
 @[expose]
 def toFun (p : Conat) : ℕ → Bool :=
-  p.1
+  p.val
 
 /-- Definitional unfolding of `Conat.toFun`. -/
 @[constructive_zf]
-theorem toFun_def (p : Conat) : p.toFun = p.1 :=
+theorem toFun_def (p : Conat) : p.toFun = p.val :=
   rfl
 
 /-- Function coercion viewing a `Conat` as a binary sequence `ℕ → Bool`. -/
@@ -110,7 +112,7 @@ theorem toFun_mk (p : ℕ → Bool) (hp : ∀ ⦃m n : ℕ⦄, m < n → p n = t
 /-- Antitonicity (downward closure) of a conatural number with respect to strict inequality. -/
 @[constructive_zf]
 theorem antitone' (p : Conat) ⦃m n : ℕ⦄ (h : m < n) (hn : p n = true) : p m = true :=
-  p.2 h hn
+  p.property h hn
 
 /-- Antitonicity (downward closure) of a conatural number with respect to non-strict inequality. -/
 @[constructive_zf]

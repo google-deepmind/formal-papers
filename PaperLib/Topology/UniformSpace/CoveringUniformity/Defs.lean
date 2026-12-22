@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.SelectionPrinciples.Covers
+public import Mathlib.Topology.Metrizable.Basic
 
 /-!
 # Covering Uniformities, Point and Set Stars, and Barycentric and Star Refinements
@@ -11,8 +12,10 @@ $\mathrm{St}(x, \mathcal{U})$, set stars $\mathrm{St}(A, \mathcal{U})$, binary m
 $\mathcal{U}_1 \wedge \mathcal{U}_2$, preimage covers $f^{-1}(\mathcal{V})$, barycentric and star
 refinements, Tukey's double barycentric refinement theorem, the bundled structure
 `PaperLib.CoveringUniformity X`, bases and generation from bases, discrete and indiscrete covering
-uniformities, induced topologies, covering uniform continuity, and strict separation witnesses for
-the refinement hierarchy.
+uniformities, induced topologies, covering uniform continuity, cover relations $R_{\mathcal{U}}$,
+the associated entourage uniformity `PaperLib.CoveringUniformity.toEntourageUniformSpace`,
+countable-basis pseudometrizability and metrizability, and strict separation witnesses for the
+refinement hierarchy.
 
 ## Main definitions
 
@@ -29,6 +32,10 @@ the refinement hierarchy.
   `PaperLib.CoveringUniformity.toTopologicalSpace`,
   `PaperLib.CoveringUniformity.IsUniformContinuous`: extremal covering uniformities, induced
   topology via point stars, and covering uniform continuity.
+- `PaperLib.CoveringUniformity.coverRel`, `PaperLib.CoveringUniformity.coverRelFilterBasis`,
+  `PaperLib.CoveringUniformity.toUniformSpaceCore`,
+  `PaperLib.CoveringUniformity.toEntourageUniformSpace`: cover relations and the associated
+  entourage uniformity on arbitrary types.
 
 ## Main results
 
@@ -41,6 +48,13 @@ the refinement hierarchy.
   `PaperLib.CoveringUniformity.hasBasis_nhds_toTopologicalSpace`,
   `PaperLib.CoveringUniformity.IsUniformContinuous.continuous`: unconditional star-refinement
   existence, point-star neighborhood basis, and continuity of covering uniformly continuous maps.
+- `PaperLib.CoveringUniformity.hasBasis_uniformity_toEntourageUniformSpace`,
+  `PaperLib.CoveringUniformity.HasBasis.hasBasis_uniformity_toEntourageUniformSpace`,
+  `PaperLib.CoveringUniformity.t0Space_toTopologicalSpace_iff`,
+  `PaperLib.CoveringUniformity.pseudoMetrizableSpace_of_countable_basis`,
+  `PaperLib.CoveringUniformity.metrizableSpace_of_countable_basis`: basis independence of the
+  associated entourage uniformity, point-star $T_0$ characterization, and metrizability from a
+  countable basis of covers.
 - `PaperLib.CoveringUniformity.exists_isRefinement_and_not_isBarycentricRefinement_fin3`,
   `PaperLib.CoveringUniformity.exists_isBarycentricRefinement_and_not_isStarRefinement_fin4`:
   strict separation of ordinary, barycentric, and star refinements on `Fin 3` and `Fin 4`.
@@ -53,6 +67,8 @@ the refinement hierarchy.
 - S. Willard, *General Topology*, Dover Publications, 2004 (reprint of 1970 ed.),
   ISBN `0-486-43479-6`, §§35--36.
 - R. Engelking, *General Topology*, Heldermann Verlag, 1989, ISBN `3-88538-006-4`.
+* Daniel Windisch, *Equivalent characterizations of non-Archimedean uniform spaces*,
+  arXiv:2111.09722 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1040,6 +1056,238 @@ theorem IsUniformContinuous.continuous {μX : CoveringUniformity X} {μY : Cover
     (CoveringUniformity.coverPointStar_coverPreimage_subset f 𝒱 x).trans (Set.preimage_mono hsub)⟩
 
 end ExtremalAndTopology
+
+/-! ### Cover relations, associated entourage uniformity, and countable-basis metrizability -/
+
+section CoverRelations
+
+open scoped SetRel
+
+variable {X : Type u}
+
+/-- The **cover relation** $R_{\mathcal{U}} = \{(x, y) \in X \times X \mid \exists U \in
+\mathcal{U},\; x \in U \wedge y \in U\}$ associated to a family $\mathcal{U} \subseteq
+\mathcal{P}(X)$. -/
+@[expose] def coverRel (𝒰 : Set (Set X)) : SetRel X X :=
+  {p : X × X | ∃ U ∈ 𝒰, p.1 ∈ U ∧ p.2 ∈ U}
+
+theorem coverRel_def (𝒰 : Set (Set X)) :
+    coverRel 𝒰 = {p : X × X | ∃ U ∈ 𝒰, p.1 ∈ U ∧ p.2 ∈ U} := by rfl
+
+theorem mem_coverRel_iff {𝒰 : Set (Set X)} {p : X × X} :
+    p ∈ coverRel 𝒰 ↔ ∃ U ∈ 𝒰, p.1 ∈ U ∧ p.2 ∈ U := Iff.rfl
+
+/-- Every cover relation `coverRel 𝒰` is symmetric. -/
+instance isSymm_coverRel (𝒰 : Set (Set X)) : (coverRel 𝒰).IsSymm where
+  symm _ _ h := by
+    obtain ⟨U, hU, h₁, h₂⟩ := mem_coverRel_iff.mp h
+    exact mem_coverRel_iff.mpr ⟨U, hU, h₂, h₁⟩
+
+/-- The converse `(coverRel 𝒰).inv` of any cover relation coincides with `coverRel 𝒰`. -/
+theorem coverRel_inv (𝒰 : Set (Set X)) : (coverRel 𝒰).inv = coverRel 𝒰 := by
+  ext ⟨x, y⟩
+  simp [mem_coverRel_iff, and_comm]
+
+/-- For an unrestricted cover $\mathcal{U}$ of $X$, `coverRel 𝒰` is reflexive. -/
+theorem isRefl_coverRel_of_isUnrestrictedCover {𝒰 : Set (Set X)}
+    (h𝒰 : Topology.IsUnrestrictedCover 𝒰) : (coverRel 𝒰).IsRefl where
+  refl x := by
+    have hx : x ∈ ⋃₀ 𝒰 := (Topology.isUnrestrictedCover_iff.mp h𝒰).symm ▸ Set.mem_univ x
+    obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.mp hx
+    exact mem_coverRel_iff.mpr ⟨U, hU, hxU, hxU⟩
+
+/-- Monotonicity of `coverRel` along a set refinement. -/
+theorem coverRel_mono_of_isRefinement {𝒱 𝒰 : Set (Set X)} (h : Topology.IsRefinement 𝒱 𝒰) :
+    coverRel 𝒱 ⊆ coverRel 𝒰 := by
+  rintro ⟨x, y⟩ ⟨V, hV, hxV, hyV⟩
+  obtain ⟨U, hU, hVU⟩ := Topology.isRefinement_iff.mp h V hV
+  exact ⟨U, hU, hVU hxV, hVU hyV⟩
+
+/-- If $\mathcal{V}$ is a barycentric refinement of $\mathcal{U}$, then $R_{\mathcal{V}} \circ
+R_{\mathcal{V}} \subseteq R_{\mathcal{U}}$. -/
+theorem coverRel_comp_subset_of_isBarycentricRefinement {𝒱 𝒰 : Set (Set X)}
+    (h : CoveringUniformity.IsBarycentricRefinement 𝒱 𝒰) :
+    coverRel 𝒱 ○ coverRel 𝒱 ⊆ coverRel 𝒰 := by
+  rintro ⟨x, z⟩ ⟨y, ⟨V₁, hV₁, hxV₁, hyV₁⟩, ⟨V₂, hV₂, hyV₂, hzV₂⟩⟩
+  obtain ⟨U, hU, hsub⟩ := h y
+  exact ⟨U, hU,
+    hsub (CoveringUniformity.mem_coverPointStar_iff.mpr ⟨V₁, hV₁, hyV₁, hxV₁⟩),
+    hsub (CoveringUniformity.mem_coverPointStar_iff.mpr ⟨V₂, hV₂, hyV₂, hzV₂⟩)⟩
+
+end CoverRelations
+
+section EntourageUniformityAndMetrizability
+
+open scoped Uniformity SetRel
+
+variable {X : Type u}
+
+/-- The filter basis `{coverRel 𝒰 | 𝒰 ∈ μ}` on $X \times X$ associated to a covering uniformity
+$\mu$. -/
+@[expose] def coverRelFilterBasis (μ : CoveringUniformity X) : FilterBasis (X × X) where
+  sets := coverRel '' μ.covers
+  nonempty :=
+    let ⟨𝒰₀, h𝒰₀⟩ := μ.nonempty
+    ⟨coverRel 𝒰₀, 𝒰₀, h𝒰₀, rfl⟩
+  inter_sets := by
+    rintro _ _ ⟨𝒰₁, h₁, rfl⟩ ⟨𝒰₂, h₂, rfl⟩
+    obtain ⟨𝒲, h𝒲, h𝒲₁, h𝒲₂⟩ := μ.exists_common_refinement h₁ h₂
+    exact ⟨coverRel 𝒲, ⟨𝒲, h𝒲, rfl⟩,
+      Set.subset_inter (coverRel_mono_of_isRefinement h𝒲₁) (coverRel_mono_of_isRefinement h𝒲₂)⟩
+
+/-- `UniformSpace.Core` constructed from `{coverRel 𝒰 | 𝒰 ∈ μ}`. -/
+@[expose] def toUniformSpaceCore (μ : CoveringUniformity X) : _root_.UniformSpace.Core X :=
+  _root_.UniformSpace.Core.mkOfBasis (coverRelFilterBasis μ)
+    (by
+      rintro _ ⟨𝒰, h𝒰, rfl⟩ x
+      exact (isRefl_coverRel_of_isUnrestrictedCover (μ.isUnrestrictedCover h𝒰)).refl x)
+    (by
+      rintro _ ⟨𝒰, h𝒰, rfl⟩
+      exact ⟨coverRel 𝒰, ⟨𝒰, h𝒰, rfl⟩, (coverRel_inv 𝒰).symm.subset⟩)
+    (by
+      rintro _ ⟨𝒰, h𝒰, rfl⟩
+      obtain ⟨𝒱, h𝒱, h𝒱𝒰⟩ := μ.exists_isBarycentricRefinement h𝒰
+      exact ⟨coverRel 𝒱, ⟨𝒱, h𝒱, rfl⟩, coverRel_comp_subset_of_isBarycentricRefinement h𝒱𝒰⟩)
+
+/-- Agreement of `μ.toTopologicalSpace` with `(toUniformSpaceCore μ).toTopologicalSpace`. -/
+theorem toTopologicalSpace_eq_core_toTopologicalSpace (μ : CoveringUniformity X) :
+    μ.toTopologicalSpace = (toUniformSpaceCore μ).toTopologicalSpace := by
+  refine TopologicalSpace.ext_nhds fun x ↦ ?_
+  rw [(toUniformSpaceCore μ).nhds_toTopologicalSpace]
+  have hB : (toUniformSpaceCore μ).uniformity.HasBasis (· ∈ μ) coverRel := by
+    refine Filter.hasBasis_iff.mpr fun S ↦ ?_
+    rw [toUniformSpaceCore, _root_.UniformSpace.Core.mkOfBasis, FilterBasis.mem_filter_iff]
+    change (∃ s ∈ coverRel '' μ.covers, s ⊆ S) ↔ ∃ 𝒰 ∈ μ, coverRel 𝒰 ⊆ S
+    simp
+  refine (hasBasis_nhds_toTopologicalSpace μ x).eq_of_same_basis ?_
+  have hcomap := hB.comap (Prod.mk x)
+  convert hcomap using 1
+  ext 𝒰 y
+  simp [mem_coverRel_iff, mem_coverPointStar_iff]
+
+/-- The **entourage uniformity associated to a covering uniformity** $\mu$ on $X$, generated by
+the cover-relation basis `{coverRel 𝒰 | 𝒰 ∈ μ}` and carrying `μ.toTopologicalSpace` definitionally
+as its underlying topology. -/
+@[expose, instance_reducible]
+def toEntourageUniformSpace (μ : CoveringUniformity X) : UniformSpace X :=
+  _root_.UniformSpace.ofCoreEq (toUniformSpaceCore μ) μ.toTopologicalSpace
+    (toTopologicalSpace_eq_core_toTopologicalSpace μ)
+
+/-- The topology induced by `μ.toEntourageUniformSpace` coincides definitionally with
+`μ.toTopologicalSpace`. -/
+@[simp]
+theorem toEntourageUniformSpace_toTopologicalSpace (μ : CoveringUniformity X) :
+    (μ.toEntourageUniformSpace).toTopologicalSpace = μ.toTopologicalSpace := rfl
+
+/-- `(𝓤[μ.toEntourageUniformSpace])` has basis `{coverRel 𝒰 | 𝒰 ∈ μ}`. -/
+theorem hasBasis_uniformity_toEntourageUniformSpace (μ : CoveringUniformity X) :
+    (𝓤[μ.toEntourageUniformSpace]).HasBasis (· ∈ μ) coverRel := by
+  refine Filter.hasBasis_iff.mpr fun S ↦ ?_
+  change S ∈ (coverRelFilterBasis μ).filter ↔ ∃ 𝒰 ∈ μ, coverRel 𝒰 ⊆ S
+  rw [FilterBasis.mem_filter_iff]
+  change (∃ s ∈ coverRel '' μ.covers, s ⊆ S) ↔ ∃ 𝒰 ∈ μ, coverRel 𝒰 ⊆ S
+  simp
+
+/-- Membership characterization for entourages in `𝓤[μ.toEntourageUniformSpace]`. -/
+theorem mem_uniformity_toEntourageUniformSpace_iff {μ : CoveringUniformity X}
+    {S : SetRel X X} :
+    S ∈ 𝓤[μ.toEntourageUniformSpace] ↔ ∃ 𝒰 ∈ μ, coverRel 𝒰 ⊆ S :=
+  (hasBasis_uniformity_toEntourageUniformSpace μ).mem_iff
+
+/-- **Basis independence for `toEntourageUniformSpace` (indexed form)**: for any basis `β` of `μ`,
+`(𝓤[μ.toEntourageUniformSpace]).HasBasis (· ∈ β) coverRel`. -/
+theorem HasBasis.hasBasis_uniformity_toEntourageUniformSpace {μ : CoveringUniformity X}
+    {β : Set (Set (Set X))} (hβ : μ.HasBasis β) :
+    (𝓤[μ.toEntourageUniformSpace]).HasBasis (· ∈ β) coverRel := by
+  refine Filter.hasBasis_iff.mpr fun S ↦ ?_
+  rw [mem_uniformity_toEntourageUniformSpace_iff]
+  constructor
+  · rintro ⟨𝒰, h𝒰, hsub⟩
+    obtain ⟨ℬ, hℬ, href⟩ := hβ.2 𝒰 h𝒰
+    exact ⟨ℬ, hℬ, (coverRel_mono_of_isRefinement href).trans hsub⟩
+  · rintro ⟨ℬ, hℬ, hsub⟩
+    exact ⟨ℬ, hβ.1 hℬ, hsub⟩
+
+/-- **Basis independence for `toEntourageUniformSpace` (image-set form)**: for any basis `β` of
+`μ`, `(𝓤[μ.toEntourageUniformSpace]).HasBasis (· ∈ coverRel '' β) id`. -/
+theorem HasBasis.hasBasis_uniformity_toEntourageUniformSpace_image {μ : CoveringUniformity X}
+    {β : Set (Set (Set X))} (hβ : μ.HasBasis β) :
+    (𝓤[μ.toEntourageUniformSpace]).HasBasis (· ∈ coverRel '' β) id := by
+  refine Filter.hasBasis_iff.mpr fun S ↦ ?_
+  rw [(hβ.hasBasis_uniformity_toEntourageUniformSpace).mem_iff]
+  simp
+
+/-- If a covering uniformity $\mu$ admits a countable basis of covers, then its associated
+entourage filter `𝓤[μ.toEntourageUniformSpace]` is countably generated. -/
+theorem isCountablyGenerated_uniformity_toEntourageUniformSpace_of_countable_basis
+    (μ : CoveringUniformity X) (hcount : ∃ β : Set (Set (Set X)), β.Countable ∧ μ.HasBasis β) :
+    (𝓤[μ.toEntourageUniformSpace]).IsCountablyGenerated := by
+  rcases hcount with ⟨β, hβ_count, hβ⟩
+  have hbas := hβ.hasBasis_uniformity_toEntourageUniformSpace_image
+  refine ⟨coverRel '' β, hβ_count.image coverRel, le_antisymm ?_ ?_⟩
+  · refine Filter.le_generate_iff.mpr ?_
+    rintro _ ⟨ℬ, hℬ, rfl⟩
+    exact mem_uniformity_toEntourageUniformSpace_iff.mpr ⟨ℬ, hβ.mem_of_mem hℬ, Set.Subset.rfl⟩
+  · intro S hS
+    obtain ⟨_, ⟨ℬ, hℬ, rfl⟩, hsub⟩ := hbas.mem_iff.mp hS
+    exact Filter.mem_of_superset (Filter.mem_generate_of_mem ⟨ℬ, hℬ, rfl⟩) hsub
+
+/-- Characterization of the $T_0$ separation axiom for `μ.toTopologicalSpace` via point stars:
+$(X, \tau(\mu))$ is $T_0$ if and only if distinct points are separated by some point star of a
+uniform cover in $\mu$. -/
+theorem t0Space_toTopologicalSpace_iff (μ : CoveringUniformity X) :
+    @T0Space X μ.toTopologicalSpace ↔
+      ∀ x y : X, x ≠ y → ∃ 𝒰 ∈ μ, x ∉ coverPointStar 𝒰 y := by
+  let _ : TopologicalSpace X := μ.toTopologicalSpace
+  rw [t0Space_iff_inseparable]
+  constructor
+  · intro ht0 x y hxy
+    have hninsep : ¬ Inseparable x y := fun h ↦ hxy (ht0 _ _ h)
+    rw [inseparable_iff_forall_isOpen] at hninsep
+    push Not at hninsep
+    obtain ⟨G, hGopen, ⟨hxG, hyG⟩ | ⟨hxG, hyG⟩⟩ := hninsep
+    · obtain ⟨𝒰, h𝒰, hsub⟩ := isOpen_toTopologicalSpace_iff.mp hGopen x hxG
+      exact ⟨𝒰, h𝒰, fun hxstar ↦ hyG (hsub (mem_coverPointStar_comm.mp hxstar))⟩
+    · obtain ⟨𝒰, h𝒰, hsub⟩ := isOpen_toTopologicalSpace_iff.mp hGopen y hyG
+      exact ⟨𝒰, h𝒰, fun hxstar ↦ hxG (hsub hxstar)⟩
+  · intro hsep x y hxy
+    by_contra hne
+    obtain ⟨𝒰, h𝒰, hx⟩ := hsep x y hne
+    have hnhds : coverPointStar 𝒰 y ∈ nhds y := coverPointStar_mem_nhds_toTopologicalSpace h𝒰 y
+    rw [← hxy.nhds_eq] at hnhds
+    exact hx (mem_of_mem_nhds hnhds)
+
+/-- Every covering uniformity admitting a countable basis of covers induces a pseudometrizable
+topology on $X$. -/
+theorem pseudoMetrizableSpace_of_countable_basis (μ : CoveringUniformity X)
+    (hcount : ∃ β : Set (Set (Set X)), β.Countable ∧ μ.HasBasis β) :
+    @TopologicalSpace.PseudoMetrizableSpace X μ.toTopologicalSpace := by
+  let _ : _root_.UniformSpace X := μ.toEntourageUniformSpace
+  have : (𝓤 X).IsCountablyGenerated :=
+    μ.isCountablyGenerated_uniformity_toEntourageUniformSpace_of_countable_basis hcount
+  exact _root_.UniformSpace.pseudoMetrizableSpace
+
+/-- Every covering uniformity admitting a countable basis of covers and separating points by point
+stars induces a metrizable topology on $X$. -/
+theorem metrizableSpace_of_countable_basis (μ : CoveringUniformity X)
+    (hcount : ∃ β : Set (Set (Set X)), β.Countable ∧ μ.HasBasis β)
+    (ht0 : ∀ x y : X, x ≠ y → ∃ 𝒰 ∈ μ, x ∉ coverPointStar 𝒰 y) :
+    @TopologicalSpace.MetrizableSpace X μ.toTopologicalSpace := by
+  let _ : TopologicalSpace X := μ.toTopologicalSpace
+  have : TopologicalSpace.PseudoMetrizableSpace X :=
+    μ.pseudoMetrizableSpace_of_countable_basis hcount
+  have : T0Space X := μ.t0Space_toTopologicalSpace_iff.mpr ht0
+  exact TopologicalSpace.PseudoMetrizableSpace.toMetrizableSpace
+
+/-- Every covering uniformity admitting a countable basis of covers whose induced topology is $T_0$
+induces a metrizable topology on $X$. -/
+theorem metrizableSpace_of_countable_basis_of_t0 (μ : CoveringUniformity X)
+    (hcount : ∃ β : Set (Set (Set X)), β.Countable ∧ μ.HasBasis β)
+    (ht0 : @T0Space X μ.toTopologicalSpace) :
+    @TopologicalSpace.MetrizableSpace X μ.toTopologicalSpace :=
+  μ.metrizableSpace_of_countable_basis hcount (μ.t0Space_toTopologicalSpace_iff.mp ht0)
+
+end EntourageUniformityAndMetrizability
 
 end CoveringUniformity
 

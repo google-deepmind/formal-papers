@@ -64,6 +64,11 @@ ring-theoretic hierarchy surrounding relative injectivity, pseudo-injectivity, a
   `Ring.isQIRing_iff_forall_isFullyInvariant_exists_isCompl`,
   `Ring.forall_isQuasiInjective_prod_iff_forall_isFullyInvariant_exists_isCompl`,
   `Ring.isQIRing_tfae`, `Ring.isQIRing_rat`, `Ring.not_isQIRing_int`.
+
+## References
+
+* Mohammad Adarbeh, Mohammad Saleh, *Uniformly S-pseudo-injective modules*, arXiv:2509.05843
+  (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -273,25 +278,25 @@ theorem Module.isRelInjective_prod_left_iff :
       (LinearMap.inr_injective (R := R) (M := M₁) (M₂ := M₂))
   · let K₁ : Submodule R M₁ := K.comap (LinearMap.inl R M₁ M₂)
     let j₁ : K₁ →ₗ[R] K :=
-      ((LinearMap.inl R M₁ M₂) ∘ₗ K₁.subtype).codRestrict K fun x ↦ x.2
+      ((LinearMap.inl R M₁ M₂) ∘ₗ K₁.subtype).codRestrict K fun x ↦ x.property
     obtain ⟨g₁, hg₁⟩ := (LinearMap.isRelInjective_iff _ _).mp (h₁.isRelInjective_subtype K₁)
       (f ∘ₗ j₁)
     let δ : K →ₗ[R] E := f - g₁ ∘ₗ (LinearMap.fst R M₁ M₂) ∘ₗ K.subtype
     let K₂ : Submodule R M₂ := K.map (LinearMap.snd R M₁ M₂)
     let π : K →ₗ[R] K₂ :=
-      ((LinearMap.snd R M₁ M₂) ∘ₗ K.subtype).codRestrict K₂ fun x ↦ ⟨x.1, x.2, rfl⟩
+      ((LinearMap.snd R M₁ M₂) ∘ₗ K.subtype).codRestrict K₂ fun x ↦ ⟨x.val, x.property, rfl⟩
     have hπ_surj : Function.Surjective π := by
       rintro ⟨m₂, ⟨p, hpK, rfl⟩⟩
       exact ⟨⟨p, hpK⟩, rfl⟩
     have hker : LinearMap.ker π ≤ LinearMap.ker δ := by
       intro x hx
-      have hx2 : x.1.2 = 0 := congrArg Subtype.val hx
-      have hx1_mem : x.1.1 ∈ K₁ := by
-        change (x.1.1, (0 : M₂)) ∈ K
-        exact (Prod.ext rfl hx2.symm : (x.1.1, (0 : M₂)) = x.1) ▸ x.2
-      have hj₁ : j₁ ⟨x.1.1, hx1_mem⟩ = x := Subtype.ext (Prod.ext rfl hx2.symm)
-      have hg₁_eq : g₁ x.1.1 = f x :=
-        (LinearMap.congr_fun hg₁ ⟨x.1.1, hx1_mem⟩).trans (congrArg f hj₁)
+      have hx2 : x.val.2 = 0 := congrArg Subtype.val hx
+      have hx1_mem : x.val.1 ∈ K₁ := by
+        change (x.val.1, (0 : M₂)) ∈ K
+        exact (Prod.ext rfl hx2.symm : (x.val.1, (0 : M₂)) = x.val) ▸ x.property
+      have hj₁ : j₁ ⟨x.val.1, hx1_mem⟩ = x := Subtype.ext (Prod.ext rfl hx2.symm)
+      have hg₁_eq : g₁ x.val.1 = f x :=
+        (LinearMap.congr_fun hg₁ ⟨x.val.1, hx1_mem⟩).trans (congrArg f hj₁)
       rw [LinearMap.mem_ker]
       exact sub_eq_zero.mpr hg₁_eq.symm
     let eπ : (K ⧸ LinearMap.ker π) ≃ₗ[R] K₂ := π.quotKerEquivOfSurjective hπ_surj
@@ -300,15 +305,15 @@ theorem Module.isRelInjective_prod_left_iff :
     refine ⟨g₁.coprod g₂, LinearMap.ext fun x ↦ ?_⟩
     have hπ_symm : eπ.symm (π x) = Submodule.Quotient.mk x :=
       eπ.injective (by simp [eπ])
-    have hg₂_eq : g₂ x.1.2 = δ x := by
+    have hg₂_eq : g₂ x.val.2 = δ x := by
       calc
-        g₂ x.1.2 = (g₂ ∘ₗ K₂.subtype) (π x) := rfl
+        g₂ x.val.2 = (g₂ ∘ₗ K₂.subtype) (π x) := rfl
         _ = α₂ (π x) := LinearMap.congr_fun hg₂ (π x)
         _ = (LinearMap.ker π).liftQ δ hker (eπ.symm (π x)) := rfl
         _ = δ x := by rw [hπ_symm, Submodule.liftQ_apply]
-    change g₁ x.1.1 + g₂ x.1.2 = f x
+    change g₁ x.val.1 + g₂ x.val.2 = f x
     rw [hg₂_eq]
-    exact add_sub_cancel (g₁ x.1.1) (f x)
+    exact add_sub_cancel (g₁ x.val.1) (f x)
 
 /-- Finite-power Azumaya–Harada permanence in the first variable: if `E` is `M`-injective, then `E`
 is `(Fin n → M)`-injective for every `n : ℕ`. -/
@@ -640,21 +645,23 @@ private lemma isQuasiInjective_ringEquivPullback (e : R ≃+* S) {N : Type u}
           rw [hsmul]
           exact K.smul_mem (e.symm s) hy }
     let gS : KS →ₗ[S] N :=
-      { toFun := fun y ↦ (g ⟨⟨y.1⟩, y.2⟩).val
-        map_add' := fun x y ↦ congrArg RingEquivPullback.val (g.map_add ⟨⟨x.1⟩, x.2⟩ ⟨⟨y.1⟩, y.2⟩)
+      { toFun := fun y ↦ (g ⟨⟨y.val⟩, y.property⟩).val
+        map_add' := fun x y ↦ congrArg RingEquivPullback.val
+            (g.map_add ⟨⟨x.val⟩, x.property⟩ ⟨⟨y.val⟩, y.property⟩)
         map_smul' := fun s y ↦ by
-          have harg : (⟨⟨s • y.1⟩, KS.smul_mem s y.2⟩ : K) = e.symm s • ⟨⟨y.1⟩, y.2⟩ :=
+          have harg : (⟨⟨s • y.val⟩, KS.smul_mem s y.property⟩ : K) =
+              e.symm s • ⟨⟨y.val⟩, y.property⟩ :=
             Subtype.ext (congrArg RingEquivPullback.mk (by simp))
           calc
-            (g ⟨⟨s • y.1⟩, KS.smul_mem s y.2⟩).val
-                = (g (e.symm s • ⟨⟨y.1⟩, y.2⟩)).val := by rw [harg]
-            _ = e (e.symm s) • (g ⟨⟨y.1⟩, y.2⟩).val :=
-                congrArg RingEquivPullback.val (g.map_smul (e.symm s) ⟨⟨y.1⟩, y.2⟩)
-            _ = s • (g ⟨⟨y.1⟩, y.2⟩).val := by simp }
+            (g ⟨⟨s • y.val⟩, KS.smul_mem s y.property⟩).val
+                = (g (e.symm s • ⟨⟨y.val⟩, y.property⟩)).val := by rw [harg]
+            _ = e (e.symm s) • (g ⟨⟨y.val⟩, y.property⟩).val :=
+                congrArg RingEquivPullback.val (g.map_smul (e.symm s) ⟨⟨y.val⟩, y.property⟩)
+            _ = s • (g ⟨⟨y.val⟩, y.property⟩).val := by simp }
     obtain ⟨hS, hhS⟩ := (LinearMap.isRelInjective_iff _ _).mp
       (Module.IsQuasiInjective.isRelInjective_subtype KS) gS
     refine ⟨pullLinearMap e hS, LinearMap.ext fun k ↦ ?_⟩
-    exact congrArg RingEquivPullback.mk (LinearMap.congr_fun hhS ⟨k.1.val, k.2⟩)
+    exact congrArg RingEquivPullback.mk (LinearMap.congr_fun hhS ⟨k.val.val, k.property⟩)
 
 /-- Ring equivalences preserve the left `QI`-ring property. -/
 theorem Ring.IsQIRing.of_ringEquiv [Ring.IsQIRing R] (e : R ≃+* S) : Ring.IsQIRing S := by

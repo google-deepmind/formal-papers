@@ -5,19 +5,20 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 
-import PaperLib.NumericalAnalysis.SaddlePoint.Spectral
+public import TauCeti.LinearAlgebra.Matrix.OfReal
+
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Coupled Block Generalized Eigenpairs, Schur Condensation, and Real-to-Complex Lifting
 
 This module develops reusable linear-algebraic infrastructure for coupled `2 × 2` block generalized
 eigenvalue problems and real-to-complex lifting of positive (semi)definiteness, building directly on
-`PaperLib.LinearAlgebra.Matrix.SchurComplement`, `TauCeti.LinearAlgebra.Matrix.OfReal`,
-`TauCeti.LinearAlgebra.Eigenspace.Matrix`, and `PaperLib.NumericalAnalysis.SaddlePoint.Spectral`:
+`PaperLib.LinearAlgebra.Matrix.SchurComplement`, `TauCeti.LinearAlgebra.Matrix.OfReal`, and
+`TauCeti.LinearAlgebra.Eigenspace.Matrix`:
 
 1. **Coupled block generalized eigenpairs and sign invariance**:
    `Matrix.IsBlockGeneralizedEigenpair K S L G H lam x y` models the coupled system
@@ -47,12 +48,10 @@ eigenvalue problems and real-to-complex lifting of positive (semi)definiteness, 
    closed field on a nonempty index type `m` with `IsUnit G` and `IsUnit S`, at least one coupled
    eigenpair exists unconditionally (`exists_isBlockGeneralizedEigenpair_of_isAlgClosed`, and over
    `ℂ` for real matrices `exists_isBlockGeneralizedEigenpair_map_ofReal`).
-4. **Real-to-complex `PosSemidef`/`PosDef` lifting and shifted positive-definiteness**:
-   exact equivalences `(A.map Complex.ofReal).PosSemidef ↔ A.PosSemidef` and
-   `(A.map Complex.ofReal).PosDef ↔ A.PosDef` (together with `PosSemidef.map_re`,
-   `PosSemidef.map_ofReal`, `PosDef.map_ofReal`, `PosDef.isUnit_map_ofReal`,
-   `PosDef.isUnit_det_map_ofReal`), non-definiteness of `-A` for positive-semidefinite `A` on a
-   nonempty index type (`not_posDef_neg_of_posSemidef`), positive-definiteness of `c • M + D`
+4. **Real-to-complex `PosDef` unit lifting and shifted positive-definiteness**:
+   invertibility lifting (`PosDef.isUnit_map_ofReal`, `PosDef.isUnit_det_map_ofReal`),
+   non-definiteness of `-A` for positive-semidefinite `A` on a nonempty index type
+   (`not_posDef_neg_of_posSemidef`), positive-definiteness of `c • M + D`
    (`posDef_smul_add_of_posDef_of_posSemidef`, `posDef_smul_add_iff_pos`), and sharp shifted
    positive-definiteness characterizations `(α ^ 2 • M + D).PosDef ↔ α ≠ 0` over `ℝ` and lifted to
    `ℂ` (`posDef_sq_smul_add_iff`, `posDef_sq_smul_add_map_ofReal_iff`,
@@ -89,9 +88,7 @@ eigenvalue problems and real-to-complex lifting of positive (semi)definiteness, 
   `Matrix.exists_isBlockGeneralizedEigenpair_iff_det_fromBlocks_eq_zero`,
   `Matrix.exists_isBlockGeneralizedEigenpair_of_isAlgClosed`,
   `Matrix.exists_isBlockGeneralizedEigenpair_map_ofReal`.
-* `Matrix.PosSemidef.map_re`, `Matrix.PosSemidef.map_ofReal`,
-  `Matrix.posSemidef_map_ofReal_iff`, `Matrix.PosDef.map_ofReal`,
-  `Matrix.posDef_map_ofReal_iff`, `Matrix.PosDef.isUnit_map_ofReal`,
+* `Matrix.PosDef.isUnit_map_ofReal`,
   `Matrix.PosDef.isUnit_det_map_ofReal`, `Matrix.not_posDef_neg_of_posSemidef`,
   `Matrix.posDef_smul_add_of_posDef_of_posSemidef`, `Matrix.posDef_smul_add_iff_pos`,
   `Matrix.posDef_sq_smul_add_iff`, `Matrix.posDef_sq_smul_add_map_ofReal_iff`,
@@ -360,11 +357,13 @@ variable {m n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Over `ℝ`, complexification commutes with `blockSchurMatrix` whenever `G` is invertible. -/
 theorem blockSchurMatrix_map_ofReal (K : Matrix m m ℝ) (L : Matrix m n ℝ) {G : Matrix n n ℝ}
-    (H : Matrix n m ℝ) (hG : IsUnit G) :
+    (H : Matrix n m ℝ) (_hG : IsUnit G) :
     (blockSchurMatrix K L G H).map Complex.ofReal =
       blockSchurMatrix (K.map Complex.ofReal) (L.map Complex.ofReal) (G.map Complex.ofReal)
         (H.map Complex.ofReal) := by
-  rw [blockSchurMatrix_def, blockSchurMatrix_def, inv_map_ofReal hG]
+  have hinv : (G.map Complex.ofReal)⁻¹ = G⁻¹.map Complex.ofReal :=
+    (Matrix.map_nonsing_inv Complex.ofRealHom G).symm
+  rw [blockSchurMatrix_def, blockSchurMatrix_def, hinv]
   ext i j
   simp [Matrix.mul_apply]
 
@@ -484,7 +483,10 @@ theorem exists_isBlockGeneralizedEigenpair_iff_hasEigenvector {K S : Matrix m m 
     (∃ y, IsBlockGeneralizedEigenpair K S L G H lam x y) ↔
       Module.End.HasEigenvector (Matrix.toLin' (S⁻¹ * blockSchurMatrix K L G H)) lam x := by
   rw [exists_isBlockGeneralizedEigenpair_iff_standard hG hS, Module.End.hasEigenvector_iff,
-    Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+    Module.End.mem_eigenspace_iff]
+  change (x ≠ 0 ∧ (S⁻¹ * blockSchurMatrix K L G H) *ᵥ x = lam • x) ↔
+    (S⁻¹ * blockSchurMatrix K L G H).mulVecLin x = lam • x ∧ x ≠ 0
+  rw [Matrix.mulVecLin_apply]
   exact and_comm
 
 /-- Over a field, when `G` and `S` are invertible, a coupled block generalized eigenpair with
@@ -564,109 +566,6 @@ section ComplexPosDefLift
 
 variable {I : Type*}
 
-/-- The entrywise real part of a complex positive-semidefinite matrix is positive semidefinite. -/
-theorem PosSemidef.map_re [Finite I] {K : Matrix I I ℂ} (hK : K.PosSemidef) :
-    (K.map Complex.re).PosSemidef := by
-  have := Fintype.ofFinite I
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_
-  · ext i j
-    have hij := congrFun (congrFun hK.isHermitian.eq i) j
-    simp only [conjTranspose_apply, RCLike.star_def] at hij
-    simp only [conjTranspose_apply, map_apply, star_trivial, ← hij, Complex.conj_re]
-  · let xc : I → ℂ := fun i ↦ (x i : ℂ)
-    have hre : (star xc ⬝ᵥ (K *ᵥ xc)).re = star x ⬝ᵥ (K.map Complex.re *ᵥ x) := by
-      simp [xc, dotProduct, mulVec, Complex.re_sum, Finset.mul_sum]
-    rw [← hre]
-    exact (Complex.nonneg_iff.mp (hK.dotProduct_mulVec_nonneg xc)).1
-
-/-- Complexifying a real positive-semidefinite matrix via `Complex.ofReal` preserves `PosSemidef`.
--/
-theorem PosSemidef.map_ofReal {A : Matrix I I ℝ} (hA : A.PosSemidef) :
-    (A.map Complex.ofReal).PosSemidef := by
-  refine ⟨hA.isHermitian.map_ofReal, fun x ↦ ?_⟩
-  let u : I →₀ ℝ := x.mapRange Complex.re rfl
-  let v : I →₀ ℝ := x.mapRange Complex.im rfl
-  have hsym (i j : I) : A j i = A i j := by
-    have := congrFun (congrFun hA.isHermitian.eq i) j
-    simpa [conjTranspose_apply] using this
-  have hu_supp : u.support ⊆ x.support := Finsupp.support_mapRange
-  have hv_supp : v.support ⊆ x.support := Finsupp.support_mapRange
-  have hu_eval (i : I) : u i = (x i).re := rfl
-  have hv_eval (i : I) : v i = (x i).im := rfl
-  have hquad_u : (u.sum fun i ui ↦ u.sum fun j uj ↦ star ui * A i j * uj) =
-      ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).re * A i j * (x j).re := by
-    rw [Finsupp.sum_of_support_subset u hu_supp _ (fun _ _ ↦ by simp)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finsupp.sum_of_support_subset u hu_supp _ (fun _ _ ↦ by simp)]
-    simp only [star_trivial, hu_eval]
-  have hquad_v : (v.sum fun i vi ↦ v.sum fun j vj ↦ star vi * A i j * vj) =
-      ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).im * A i j * (x j).im := by
-    rw [Finsupp.sum_of_support_subset v hv_supp _ (fun _ _ ↦ by simp)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finsupp.sum_of_support_subset v hv_supp _ (fun _ _ ↦ by simp)]
-    simp only [star_trivial, hv_eval]
-  have hcross :
-      ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).re * A i j * (x j).im =
-        ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).im * A i j * (x j).re := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hsym i j]; ring
-  have hquad_x :
-      (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * (A.map Complex.ofReal) i j * xj) =
-        (((u.sum fun i ui ↦ u.sum fun j uj ↦ star ui * A i j * uj) +
-          (v.sum fun i vi ↦ v.sum fun j vj ↦ star vi * A i j * vj) : ℝ) : ℂ) := by
-    rw [hquad_u, hquad_v]
-    simp only [Finsupp.sum, map_apply]
-    apply Complex.ext
-    · rw [Complex.re_sum, Complex.ofReal_re, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Complex.re_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [Complex.mul_re, Complex.mul_im, Complex.star_def, Complex.conj_re,
-        Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
-      ring
-    · rw [Complex.im_sum, Complex.ofReal_im]
-      have hterm :
-          (∑ i ∈ x.support, (∑ j ∈ x.support, star (x i) * ↑(A i j) * x j).im) =
-            (∑ i ∈ x.support, ∑ j ∈ x.support, (x i).re * A i j * (x j).im) -
-              ∑ i ∈ x.support, ∑ j ∈ x.support, (x i).im * A i j * (x j).re := by
-        rw [← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [Complex.im_sum, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp only [Complex.mul_im, Complex.mul_re, Complex.star_def, Complex.conj_re,
-          Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
-        ring
-      rw [hterm, hcross, sub_self]
-  rw [hquad_x]
-  exact Complex.zero_le_real.mpr (add_nonneg (hA.2 u) (hA.2 v))
-
-/-- Complexification preserves and reflects positive semidefiniteness for real matrices. -/
-@[simp, grind =]
-theorem posSemidef_map_ofReal_iff [Finite I] {A : Matrix I I ℝ} :
-    (A.map Complex.ofReal).PosSemidef ↔ A.PosSemidef := by
-  refine ⟨fun h ↦ ?_, PosSemidef.map_ofReal⟩
-  have hmap : (A.map Complex.ofReal).map Complex.re = A := by
-    ext i j; simp
-  simpa only [hmap] using h.map_re
-
-/-- Complexifying a real positive-definite matrix via `Complex.ofReal` preserves `PosDef`. -/
-theorem PosDef.map_ofReal [Finite I] {A : Matrix I I ℝ} (hA : A.PosDef) :
-    (A.map Complex.ofReal).PosDef := by
-  have := Fintype.ofFinite I
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos hA.isHermitian.map_ofReal fun x hx ↦ ?_
-  rw [hA.isHermitian.isSymm.star_dotProduct_map_ofReal_mulVec_eq_ofReal x]
-  exact Complex.zero_lt_real.mpr (hA.complexQuadForm_pos hx)
-
-/-- Complexification preserves and reflects positive definiteness for real matrices. -/
-@[simp, grind =]
-theorem posDef_map_ofReal_iff [Finite I] {A : Matrix I I ℝ} :
-    (A.map Complex.ofReal).PosDef ↔ A.PosDef := by
-  refine ⟨fun h ↦ ?_, PosDef.map_ofReal⟩
-  have hmap : (A.map Complex.ofReal).map Complex.re = A := by
-    ext i j; simp
-  simpa only [hmap] using h.map_re
-
 /-- The complexification of a real positive-definite matrix is a unit in `Matrix I I ℂ`. -/
 theorem PosDef.isUnit_map_ofReal [Fintype I] [DecidableEq I] {A : Matrix I I ℝ} (hA : A.PosDef) :
     IsUnit (A.map Complex.ofReal) :=
@@ -740,7 +639,7 @@ holds if and only if `α ≠ 0`. -/
 theorem posDef_sq_smul_add_map_ofReal_iff {M D : Matrix I I ℝ} (hM : M.PosDef) (hD : D.PosSemidef)
     (hker : ∃ v : I → ℝ, v ≠ 0 ∧ D *ᵥ v = 0) (α : ℝ) :
     ((α ^ 2 • M + D).map Complex.ofReal).PosDef ↔ α ≠ 0 :=
-  posDef_map_ofReal_iff.trans (posDef_sq_smul_add_iff hM hD hker α)
+  TauCeti.Matrix.posDef_map_ofReal_iff.trans (posDef_sq_smul_add_iff hM hD hker α)
 
 /-- Expanded complexified sharp shifted positive-definiteness:
 `((↑(α ^ 2) : ℂ) • M.map Complex.ofReal + D.map Complex.ofReal).PosDef ↔ α ≠ 0`. -/
@@ -848,7 +747,7 @@ theorem exists_posDef_map_ofReal_witness_fin_two :
     not_posDef_neg_of_posSemidef hA.posSemidef,
     not_posDef_neg_of_posSemidef hA.posSemidef.map_ofReal,
     hB_psd, hB_npd, ?_, not_posDef_neg_of_posSemidef hB_psd⟩
-  rwa [posDef_map_ofReal_iff]
+  rwa [TauCeti.Matrix.posDef_map_ofReal_iff]
 
 /-- **Concrete `Fin 2` graph-Laplacian sharpness witness for `posDef_sq_smul_add_iff`**:
 for `M = 1` and the non-diagonal `2 × 2` graph Laplacian `D = [[1, -1], [-1, 1]]` with null vector

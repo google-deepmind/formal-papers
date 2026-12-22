@@ -44,6 +44,12 @@ isomorphism.
   `Subsemigroup.not_isoSetoid_bot_top_multiplicative_int`,
   `Subsemigroup.not_isoSetoid_closure_one_top_multiplicative_int`,
   `Subsemigroup.isoSetoid_top_even_multiplicative_int`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Ashley Clayton, Catherine Reilly, Nik Ruškuc, *A characterisation of semigroups with only
+  countably many subdirect products with $\mathbb{Z}$*, arXiv:2404.18122 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,11 +437,11 @@ theorem countable_quotient_isoSetoidOn_iff_exists_countable {M : Type*} [Mul M]
     · rintro _ ⟨⟨V, hV⟩, -, rfl⟩
       exact hV
     · let q : Quotient (isoSetoidOn 𝒞) := Quotient.mk (isoSetoidOn 𝒞) ⟨U, hU⟩
-      refine ⟨(Quotient.out q).1, ⟨Quotient.out q, ⟨q, rfl⟩, rfl⟩, ?_⟩
+      refine ⟨(Quotient.out q).val, ⟨Quotient.out q, ⟨q, rfl⟩, rfl⟩, ?_⟩
       exact Quotient.exact (Quotient.out_eq q).symm
   · rintro ⟨ℱ, hℱ_sub, hℱ_cnt, hℱ_rep⟩
     let φ : ℱ → Quotient (isoSetoidOn 𝒞) :=
-      fun V ↦ Quotient.mk (isoSetoidOn 𝒞) ⟨V.1, hℱ_sub V.2⟩
+      fun V ↦ Quotient.mk (isoSetoidOn 𝒞) ⟨V.val, hℱ_sub V.property⟩
     have hφ : Function.Surjective φ := by
       intro q
       obtain ⟨⟨U, hU⟩, rfl⟩ := Quotient.exists_rep q
@@ -456,9 +462,10 @@ theorem countable_quotient_isoSetoidOn_mono {M : Type*} [Mul M]
     intro q₁ q₂ hq
     obtain ⟨U, rfl⟩ := Quotient.exists_rep q₁
     obtain ⟨V, rfl⟩ := Quotient.exists_rep q₂
-    change Quotient.mk (isoSetoidOn 𝒟) ⟨U.1, hCD U.2⟩ =
-      Quotient.mk (isoSetoidOn 𝒟) ⟨V.1, hCD V.2⟩ at hq
-    have hrel : (isoSetoidOn 𝒟).r ⟨U.1, hCD U.2⟩ ⟨V.1, hCD V.2⟩ := Quotient.exact hq
+    change Quotient.mk (isoSetoidOn 𝒟) ⟨U.val, hCD U.property⟩ =
+      Quotient.mk (isoSetoidOn 𝒟) ⟨V.val, hCD V.property⟩ at hq
+    have hrel : (isoSetoidOn 𝒟).r ⟨U.val, hCD U.property⟩ ⟨V.val, hCD V.property⟩ :=
+      Quotient.exact hq
     exact Quotient.sound hrel
   exact hψ.countable
 
@@ -497,7 +504,7 @@ def quotientIsoSetoidOnUnivEquiv (M : Type*) [Mul M] :
 theorem quotientIsoSetoidOnUnivEquiv_mk {M : Type*} [Mul M]
     (U : (Set.univ : Set (Subsemigroup M))) :
     quotientIsoSetoidOnUnivEquiv M (Quotient.mk (isoSetoidOn Set.univ) U) =
-      Quotient.mk (isoSetoid M) U.1 := rfl
+      Quotient.mk (isoSetoid M) U.val := rfl
 
 @[simp]
 theorem quotientIsoSetoidOnUnivEquiv_symm_mk {M : Type*} [Mul M] (U : Subsemigroup M) :
@@ -629,7 +636,7 @@ sending `𝒞` into `𝒟`. -/
 def quotientIsoSetoidOnMap (g : M →ₙ* N) (hg : Function.Injective g)
     {𝒞 : Set (Subsemigroup M)} {𝒟 : Set (Subsemigroup N)} (hmap : ∀ U ∈ 𝒞, U.map g ∈ 𝒟) :
     Quotient (isoSetoidOn 𝒞) → Quotient (isoSetoidOn 𝒟) :=
-  Quotient.map (fun U ↦ ⟨U.1.map g, hmap U.1 U.2⟩) fun _ _ h ↦
+  Quotient.map (fun U ↦ ⟨U.val.map g, hmap U.val U.property⟩) fun _ _ h ↦
     (nonempty_mulEquiv_map_iff_of_injective hg).mpr h
 
 @[simp, grind =]
@@ -637,7 +644,7 @@ theorem quotientIsoSetoidOnMap_mk (g : M →ₙ* N) (hg : Function.Injective g)
     {𝒞 : Set (Subsemigroup M)} {𝒟 : Set (Subsemigroup N)} (hmap : ∀ U ∈ 𝒞, U.map g ∈ 𝒟)
     (U : 𝒞) :
     quotientIsoSetoidOnMap g hg hmap (Quotient.mk (isoSetoidOn 𝒞) U) =
-      Quotient.mk (isoSetoidOn 𝒟) ⟨U.1.map g, hmap U.1 U.2⟩ := rfl
+      Quotient.mk (isoSetoidOn 𝒟) ⟨U.val.map g, hmap U.val U.property⟩ := rfl
 
 /-- The relative map `Subsemigroup.quotientIsoSetoidOnMap g hg hmap` is injective. -/
 theorem quotientIsoSetoidOnMap_injective (g : M →ₙ* N) (hg : Function.Injective g)
@@ -785,7 +792,7 @@ theorem not_isoSetoid_bot_top_multiplicative_int :
   rw [isoSetoid_iff]
   rintro ⟨e⟩
   let x := e.symm ⟨(1 : Multiplicative ℤ), Subsemigroup.mem_top 1⟩
-  exact Subsemigroup.notMem_bot x.2
+  exact Subsemigroup.notMem_bot x.property
 
 /-- Nonempty separation witness: `Subsemigroup.isoSetoid (Multiplicative ℤ)` distinguishes the
 trivial subsemigroup `closure {1}` from `⊤`. -/
@@ -800,8 +807,8 @@ theorem not_isoSetoid_closure_one_top_multiplicative_int :
          mul_mem' := by rintro u v rfl rfl; exact mul_one 1 } :
         Subsemigroup (Multiplicative ℤ)) :=
     Subsemigroup.closure_le.mpr (Set.Subset.refl _)
-  have ha1 : (e.symm a).1 = 1 := hle (e.symm a).2
-  have hb1 : (e.symm b).1 = 1 := hle (e.symm b).2
+  have ha1 : (e.symm a).val = 1 := hle (e.symm a).property
+  have hb1 : (e.symm b).val = 1 := hle (e.symm b).property
   have hab : e.symm a = e.symm b := Subtype.ext (ha1.trans hb1.symm)
   have h01 : (0 : ℤ) = 1 :=
     Multiplicative.ofAdd.injective (congrArg Subtype.val (e.symm.injective hab))

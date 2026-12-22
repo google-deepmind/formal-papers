@@ -7,6 +7,7 @@ public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 import PaperLib.Analysis.Complex.UnivalentDistortion.Distortion
 import PaperLib.Analysis.Complex.StarlikeRadius.ExponentialSubclasses
 import PaperLib.Analysis.UnivalentFunctions.LogarithmicHankel
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -52,6 +53,11 @@ univalent (*schlicht*) class $\mathcal{S}$ (`Complex.IsSchlicht`) on `Metric.bal
   `Complex.norm_logCoeff_koebeFun_sub_le`,
   `Complex.norm_logCoeff_oddKoebeFun_four_sub_three`,
   `Complex.not_forall_isNormalizedAnalytic_logCoeff_three_sub_two_le`
+
+## References
+
+* Milutin Obradovic, Nikola Tuneski, *On the difference of initial logarithmic coefficients for
+  the class of univalent functions*, arXiv:2311.16178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +174,7 @@ theorem logCoeff_rotatedKoebeFun (θ : ℝ) {n : ℕ} (hn : 1 ≤ n) :
   have hm1 : ((m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hexp : c ^ (m + 1) = Complex.exp (((m + 1 : ℕ) : ℂ) * θ * I) := by
     dsimp [c]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   simp only [mul_zero, sub_zero, one_pow, inv_one, mul_one, hexp, Nat.factorial_succ, Nat.cast_mul]

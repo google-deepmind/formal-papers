@@ -290,23 +290,23 @@ instance instNonemptySpace [Nonempty X] [CompactSpace X] : Nonempty (SubsystemSp
 /-- Restriction of `f : X ≃ₜ X` to an invariant subsystem `Y : SubsystemSpace f`, as a
 self-homeomorphism `Y ≃ₜ Y`. -/
 def restrictHomeomorph (Y : SubsystemSpace f) : Y ≃ₜ Y where
-  toFun y := ⟨f y.1, Y.mapsTo y.2⟩
-  invFun y := ⟨f.symm y.1, Y.mapsTo_symm y.2⟩
-  left_inv y := Subtype.ext (f.symm_apply_apply y.1)
-  right_inv y := Subtype.ext (f.apply_symm_apply y.1)
-  continuous_toFun := (f.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (f.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun y := ⟨f y.val, Y.mapsTo y.property⟩
+  invFun y := ⟨f.symm y.val, Y.mapsTo_symm y.property⟩
+  left_inv y := Subtype.ext (f.symm_apply_apply y.val)
+  right_inv y := Subtype.ext (f.apply_symm_apply y.val)
+  continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (f.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Coercion of `Y.restrictHomeomorph y` to `X` equals `f y`. -/
 @[simp, grind =]
 lemma coe_restrictHomeomorph (Y : SubsystemSpace f) (y : Y) :
-    ((Y.restrictHomeomorph y : Y) : X) = f y.1 :=
+    ((Y.restrictHomeomorph y : Y) : X) = f y.val :=
   rfl
 
 /-- Coercion of `Y.restrictHomeomorph.symm y` to `X` equals `f.symm y`. -/
 @[simp, grind =]
 lemma coe_restrictHomeomorph_symm (Y : SubsystemSpace f) (y : Y) :
-    ((Y.restrictHomeomorph.symm y : Y) : X) = f.symm y.1 :=
+    ((Y.restrictHomeomorph.symm y : Y) : X) = f.symm y.val :=
   rfl
 
 /-- `Subtype.val` semiconjugates `Y.restrictHomeomorph` to `f`. -/
@@ -317,13 +317,13 @@ theorem semiconj_subtype_val_restrictHomeomorph (Y : SubsystemSpace f) :
 /-- Coercion of the `n`-th forward iterate of `Y.restrictHomeomorph` equals `(⇑f)^[n]`. -/
 @[simp]
 theorem coe_restrictHomeomorph_iterate (Y : SubsystemSpace f) (n : ℕ) (y : Y) :
-    (((⇑Y.restrictHomeomorph)^[n] y : Y) : X) = (⇑f)^[n] y.1 :=
+    (((⇑Y.restrictHomeomorph)^[n] y : Y) : X) = (⇑f)^[n] y.val :=
   (Y.semiconj_subtype_val_restrictHomeomorph.iterate_right n).eq y
 
 /-- Coercion of the `n`-th integer power of `Y.restrictHomeomorph` equals `(f ^ n)`. -/
 @[simp]
 theorem coe_restrictHomeomorph_zpow (Y : SubsystemSpace f) (n : ℤ) (y : Y) :
-    (((Y.restrictHomeomorph ^ n) y : Y) : X) = (f ^ n) y.1 := by
+    (((Y.restrictHomeomorph ^ n) y : Y) : X) = (f ^ n) y.val := by
   cases n with
   | ofNat k =>
     rw [Int.ofNat_eq_natCast, homeomorph_zpow_natCast_eq_iterate,
@@ -976,14 +976,14 @@ theorem mem_minimalSubsystems_iff_isMinimalSubset_univ [T2Space X] {f : X ≃ₜ
     have heq := hmin (Subtype.val '' K) himg_sub (hKne.image _) himg_cl himg_inv
     ext y
     refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
-    have hy : y.1 ∈ Subtype.val '' K := heq.symm ▸ y.2
+    have hy : y.val ∈ Subtype.val '' K := heq.symm ▸ y.property
     rcases hy with ⟨z, hzK, hzy⟩
     exact Subtype.ext hzy ▸ hzK
   · let K' : Set Y := Subtype.val ⁻¹' K
     have hK'ne : K'.Nonempty := by
       rcases hKne with ⟨x, hxK⟩
       exact ⟨⟨x, hKY hxK⟩, hxK⟩
-    have hK'cl : IsClosed K' := hKcl.preimage continuous_subtype_val
+    have hK'cl : IsClosed K' := hKcl.preimage continuous_subtypeVal
     have hK'inv : MapsTo (⇑Y.restrictHomeomorph) K' K' := fun y hy ↦ hKinv hy
     have heq := hmin K' (subset_univ K') hK'ne hK'cl hK'inv
     refine Subset.antisymm hKY fun x hxY ↦ ?_
@@ -1016,7 +1016,7 @@ theorem mem_totallyDisconnectedSubsystems_iff_totallyDisconnectedSpace {f : X �
   · intro h
     refine ⟨fun t _ ht ↦ ?_⟩
     have hsub := h (Subtype.val '' t) (Subtype.coe_image_subset (Y : Set X) t)
-      (ht.image Subtype.val continuous_subtype_val.continuousOn)
+      (ht.image Subtype.val continuous_subtypeVal.continuousOn)
     intro x hx y hy
     exact Subtype.ext (hsub (mem_image_of_mem _ hx) (mem_image_of_mem _ hy))
   · intro h t htY ht

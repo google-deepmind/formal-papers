@@ -83,6 +83,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Mathematicae **4** (1970), 338–352, `doi:10.1007/bf01844166`.
 * I. Faragó and R. Horváth, *Discrete Maximum Principle and Adequate Discretizations of Linear
   Parabolic Problems*, SIAM J. Sci. Comput. **28** (2006), 2313–2336, `doi:10.1137/050627241`.
+* Bingyin Zhang, Hong Wang, Hongfei Fu, *High-order nonuniform time-stepping and MBP-preserving
+  linear schemes for the time-fractional Allen-Cahn equation*, arXiv:2508.19965 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

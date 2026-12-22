@@ -35,6 +35,11 @@ connectivity, and gives nontrivial positive (`Combinatorics.Grid.xPentomino`) an
   `Combinatorics.Grid.hollowRing3x3`, `Combinatorics.Grid.isPolyomino_hollowRing3x3`,
   `Combinatorics.Grid.not_isSimplyConnectedPolyomino_hollowRing3x3`: nontrivial positive and
   negative witnesses.
+
+## References
+
+* David Ellison, Bertrand Jouve, Lewi Stone, *Switching checkerboards in (0,1)-matrices*,
+  arXiv:2212.07706 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,34 +102,37 @@ $(x_1, x_2, y_1, y_2)$ and $(x_1', x_2', y_1', y_2')$ are adjacent iff
 $\max(x_1, x_1') < \min(x_2, x_2')$ and either $y_2 = y_1'$ or $y_2' = y_1$. -/
 def horizStackGraph (P : Finset (ℤ × ℤ)) : SimpleGraph (HorizStack P) where
   Adj S T :=
-    max S.1.1 T.1.1 < min S.1.2.1 T.1.2.1 ∧ (S.1.2.2.2 = T.1.2.2.1 ∨ T.1.2.2.2 = S.1.2.2.1)
+    max S.val.1 T.val.1 < min S.val.2.1 T.val.2.1 ∧
+      (S.val.2.2.2 = T.val.2.2.1 ∨ T.val.2.2.2 = S.val.2.2.1)
   symm := ⟨fun _ _ ⟨hx, hy⟩ ↦ ⟨by simpa only [max_comm, min_comm] using hx, hy.symm⟩⟩
-  loopless := ⟨fun S ⟨_, hy⟩ ↦ by have := S.2.2.1; omega⟩
+  loopless := ⟨fun S ⟨_, hy⟩ ↦ by have := S.property.2.1; omega⟩
 
 /-- Definitional unfolding of `Combinatorics.Grid.horizStackGraph`. -/
 lemma horizStackGraph_def (P : Finset (ℤ × ℤ)) :
     horizStackGraph P =
       { Adj := fun S T ↦
-          max S.1.1 T.1.1 < min S.1.2.1 T.1.2.1 ∧ (S.1.2.2.2 = T.1.2.2.1 ∨ T.1.2.2.2 = S.1.2.2.1)
+          max S.val.1 T.val.1 < min S.val.2.1 T.val.2.1 ∧
+            (S.val.2.2.2 = T.val.2.2.1 ∨ T.val.2.2.2 = S.val.2.2.1)
         symm := ⟨fun _ _ ⟨hx, hy⟩ ↦ ⟨by simpa only [max_comm, min_comm] using hx, hy.symm⟩⟩
-        loopless := ⟨fun S ⟨_, hy⟩ ↦ by have := S.2.2.1; omega⟩ } := rfl
+        loopless := ⟨fun S ⟨_, hy⟩ ↦ by have := S.property.2.1; omega⟩ } := rfl
 
 /-- Adjacency characterization for `Combinatorics.Grid.horizStackGraph`. -/
 @[simp, grind =] lemma horizStackGraph_adj {P : Finset (ℤ × ℤ)} {S T : HorizStack P} :
     (horizStackGraph P).Adj S T ↔
-      max S.1.1 T.1.1 < min S.1.2.1 T.1.2.1 ∧ (S.1.2.2.2 = T.1.2.2.1 ∨ T.1.2.2.2 = S.1.2.2.1) :=
+      max S.val.1 T.val.1 < min S.val.2.1 T.val.2.1 ∧
+        (S.val.2.2.2 = T.val.2.2.1 ∨ T.val.2.2.2 = S.val.2.2.1) :=
   Iff.rfl
 
 instance instDecidableRelHorizStackGraphAdj (P : Finset (ℤ × ℤ)) :
     DecidableRel (horizStackGraph P).Adj :=
-  fun S T ↦ inferInstanceAs (Decidable (max S.1.1 T.1.1 < min S.1.2.1 T.1.2.1 ∧
-    (S.1.2.2.2 = T.1.2.2.1 ∨ T.1.2.2.2 = S.1.2.2.1)))
+  fun S T ↦ inferInstanceAs (Decidable (max S.val.1 T.val.1 < min S.val.2.1 T.val.2.1 ∧
+    (S.val.2.2.2 = T.val.2.2.1 ∨ T.val.2.2.2 = S.val.2.2.1)))
 
 /-- Two maximal horizontal stacks in `Combinatorics.Grid.HorizStack` $P$ with identical
 horizontal bounds $(x_1, x_2)$ and overlapping vertical intervals must coincide. -/
 lemma horizStack_eq_of_overlap {P : Finset (ℤ × ℤ)} {S T : HorizStack P}
-    (hx₁ : S.1.1 = T.1.1) (hx₂ : S.1.2.1 = T.1.2.1)
-    (hy : max S.1.2.2.1 T.1.2.2.1 < min S.1.2.2.2 T.1.2.2.2) : S = T := by
+    (hx₁ : S.val.1 = T.val.1) (hx₂ : S.val.2.1 = T.val.2.1)
+    (hy : max S.val.2.2.1 T.val.2.2.1 < min S.val.2.2.2 T.val.2.2.2) : S = T := by
   rcases S with ⟨⟨x₁, x₂, y₁, y₂⟩, hS⟩; rcases T with ⟨⟨x₁', x₂', y₁', y₂'⟩, hT⟩
   dsimp only at hx₁ hx₂ hy hS hT
   rw [isHorizStack_iff] at hS hT
@@ -143,66 +151,67 @@ lemma horizStack_eq_of_overlap {P : Finset (ℤ × ℤ)} {S T : HorizStack P}
   subst hy1; subst hy2; rfl
 
 private lemma exists_horizStack_of_run (P : Finset (ℤ × ℤ)) (I : HorizRun P) :
-    ∃ y₁ y₂ : ℤ, y₁ ≤ I.1.1 ∧ I.1.1 < y₂ ∧ IsHorizStack P I.1.2.1 I.1.2.2 y₁ y₂ := by
-  have hmem : (I.1.2.1, I.1.1) ∈ P := I.2.2.1 I.1.2.1 ⟨le_rfl, I.2.1⟩
-  let ymin := (projY P).min' ⟨I.1.1, mem_projY.mpr ⟨I.1.2.1, hmem⟩⟩
-  let ymax := (projY P).max' ⟨I.1.1, mem_projY.mpr ⟨I.1.2.1, hmem⟩⟩
+    ∃ y₁ y₂ : ℤ, y₁ ≤ I.val.1 ∧ I.val.1 < y₂ ∧ IsHorizStack P I.val.2.1 I.val.2.2 y₁ y₂ := by
+  have hmem : (I.val.2.1, I.val.1) ∈ P := I.property.2.1 I.val.2.1 ⟨le_rfl, I.property.1⟩
+  let ymin := (projY P).min' ⟨I.val.1, mem_projY.mpr ⟨I.val.2.1, hmem⟩⟩
+  let ymax := (projY P).max' ⟨I.val.1, mem_projY.mpr ⟨I.val.2.1, hmem⟩⟩
   obtain ⟨y₁, y₂, hy1, hy2, hm, hbl, hbr⟩ := exists_max_int_interval
-    (fun y ↦ IsHorizRun P y I.1.2.1 I.1.2.2) ymin ymax I.1.1
-    (Finset.min'_le _ _ (mem_projY.mpr ⟨I.1.2.1, hmem⟩))
-    (Finset.le_max' _ _ (mem_projY.mpr ⟨I.1.2.1, hmem⟩)) I.2
-    (fun hr ↦ by have h := Finset.min'_le _ _ (mem_projY.mpr ⟨I.1.2.1, hr.2.1 I.1.2.1
+    (fun y ↦ IsHorizRun P y I.val.2.1 I.val.2.2) ymin ymax I.val.1
+    (Finset.min'_le _ _ (mem_projY.mpr ⟨I.val.2.1, hmem⟩))
+    (Finset.le_max' _ _ (mem_projY.mpr ⟨I.val.2.1, hmem⟩)) I.property
+    (fun hr ↦ by have h := Finset.min'_le _ _ (mem_projY.mpr ⟨I.val.2.1, hr.2.1 I.val.2.1
       ⟨le_rfl, hr.1⟩⟩); omega)
-    (fun hr ↦ by have h := Finset.le_max' _ _ (mem_projY.mpr ⟨I.1.2.1, hr.2.1 I.1.2.1
+    (fun hr ↦ by have h := Finset.le_max' _ _ (mem_projY.mpr ⟨I.val.2.1, hr.2.1 I.val.2.1
       ⟨le_rfl, hr.1⟩⟩); omega)
-  exact ⟨y₁, y₂, hy1, hy2, I.2.1, by omega, hm, hbl, hbr⟩
+  exact ⟨y₁, y₂, hy1, hy2, I.property.1, by omega, hm, hbl, hbr⟩
 
 private noncomputable def horizStackOfRun (P : Finset (ℤ × ℤ)) (I : HorizRun P) : HorizStack P :=
   let hex := exists_horizStack_of_run P I
-  ⟨(I.1.2.1, I.1.2.2, hex.choose, hex.choose_spec.choose), hex.choose_spec.choose_spec.2.2⟩
+  ⟨(I.val.2.1, I.val.2.2, hex.choose, hex.choose_spec.choose), hex.choose_spec.choose_spec.2.2⟩
 
 private lemma horizStackOfRun_spec {P : Finset (ℤ × ℤ)} (I : HorizRun P) :
-    (horizStackOfRun P I).1.1 = I.1.2.1 ∧ (horizStackOfRun P I).1.2.1 = I.1.2.2 ∧
-      (horizStackOfRun P I).1.2.2.1 ≤ I.1.1 ∧ I.1.1 < (horizStackOfRun P I).1.2.2.2 := by
+    (horizStackOfRun P I).val.1 = I.val.2.1 ∧ (horizStackOfRun P I).val.2.1 = I.val.2.2 ∧
+      (horizStackOfRun P I).val.2.2.1 ≤ I.val.1 ∧ I.val.1 < (horizStackOfRun P I).val.2.2.2 := by
   classical
   have h := (exists_horizStack_of_run P I).choose_spec.choose_spec
   exact ⟨rfl, rfl, h.1, h.2.1⟩
 
 private lemma horizStackOfRun_unique {P : Finset (ℤ × ℤ)} {S : HorizStack P} {y : ℤ}
-    (hy : S.1.2.2.1 ≤ y ∧ y < S.1.2.2.2) :
-    horizStackOfRun P ⟨(y, S.1.1, S.1.2.1), S.2.2.2.1 y hy⟩ = S := by
-  have hs := horizStackOfRun_spec ⟨(y, S.1.1, S.1.2.1), S.2.2.2.1 y hy⟩
+    (hy : S.val.2.2.1 ≤ y ∧ y < S.val.2.2.2) :
+    horizStackOfRun P ⟨(y, S.val.1, S.val.2.1), S.property.2.2.1 y hy⟩ = S := by
+  have hs := horizStackOfRun_spec ⟨(y, S.val.1, S.val.2.1), S.property.2.2.1 y hy⟩
   exact horizStack_eq_of_overlap hs.1 hs.2.1 (by dsimp only at hs ⊢; omega)
 
 private def nextHorizRun {P : Finset (ℤ × ℤ)} (I : HorizRun P)
-    (h : IsHorizRun P (I.1.1 + 1) I.1.2.1 I.1.2.2) : HorizRun P :=
-  ⟨(I.1.1 + 1, I.1.2.1, I.1.2.2), h⟩
+    (h : IsHorizRun P (I.val.1 + 1) I.val.2.1 I.val.2.2) : HorizRun P :=
+  ⟨(I.val.1 + 1, I.val.2.1, I.val.2.2), h⟩
 
 private def stackTopRun (P : Finset (ℤ × ℤ)) (S : HorizStack P) : HorizRun P :=
-  ⟨(S.1.2.2.2 - 1, S.1.1, S.1.2.1), S.2.2.2.1 (S.1.2.2.2 - 1) ⟨by have := S.2.2.1; omega, by omega⟩⟩
+  ⟨(S.val.2.2.2 - 1, S.val.1, S.val.2.1),
+    S.property.2.2.1 (S.val.2.2.2 - 1) ⟨by have := S.property.2.1; omega, by omega⟩⟩
 
 private def stackBotRun (P : Finset (ℤ × ℤ)) (S : HorizStack P) : HorizRun P :=
-  ⟨(S.1.2.2.1, S.1.1, S.1.2.1), S.2.2.2.1 S.1.2.2.1 ⟨le_rfl, S.2.2.1⟩⟩
+  ⟨(S.val.2.2.1, S.val.1, S.val.2.1), S.property.2.2.1 S.val.2.2.1 ⟨le_rfl, S.property.2.1⟩⟩
 
 private lemma horizStackOfRun_bounds_of_adj {P : Finset (ℤ × ℤ)} {I J : HorizRun P}
-    (hIJ : (horizRunGraph P).Adj I J) (hlt : I.1.1 + 1 = J.1.1) (hne : I.1.2 ≠ J.1.2) :
-    (horizStackOfRun P I).1.2.2.2 = J.1.1 ∧ (horizStackOfRun P J).1.2.2.1 = J.1.1 := by
+    (hIJ : (horizRunGraph P).Adj I J) (hlt : I.val.1 + 1 = J.val.1) (hne : I.val.2 ≠ J.val.2) :
+    (horizStackOfRun P I).val.2.2.2 = J.val.1 ∧ (horizStackOfRun P J).val.2.2.1 = J.val.1 := by
   rw [horizRunGraph_adj] at hIJ
   have hsI := horizStackOfRun_spec I; have hsJ := horizStackOfRun_spec J
   refine ⟨?_, ?_⟩
   · by_contra hne'
-    have hr := (horizStackOfRun P I).2.2.2.1 J.1.1 ⟨by omega, by omega⟩
+    have hr := (horizStackOfRun P I).property.2.2.1 J.val.1 ⟨by omega, by omega⟩
     rw [hsI.1, hsI.2.1] at hr
-    let I' : HorizRun P := ⟨(J.1.1, I.1.2.1, I.1.2.2), hr⟩
+    let I' : HorizRun P := ⟨(J.val.1, I.val.2.1, I.val.2.2), hr⟩
     have heq : I' = J := horizRun_eq_of_overlap rfl hIJ.2
-    have h12 : I'.1.2 = J.1.2 := congrArg (fun z : HorizRun P ↦ z.1.2) heq
+    have h12 : I'.val.2 = J.val.2 := congrArg (fun z : HorizRun P ↦ z.val.2) heq
     exact hne h12
   · by_contra hne'
-    have hr := (horizStackOfRun P J).2.2.2.1 I.1.1 ⟨by omega, by omega⟩
+    have hr := (horizStackOfRun P J).property.2.2.1 I.val.1 ⟨by omega, by omega⟩
     rw [hsJ.1, hsJ.2.1] at hr
-    let J' : HorizRun P := ⟨(I.1.1, J.1.2.1, J.1.2.2), hr⟩
+    let J' : HorizRun P := ⟨(I.val.1, J.val.2.1, J.val.2.2), hr⟩
     have heq : I = J' := horizRun_eq_of_overlap rfl hIJ.2
-    have h12 : I.1.2 = J'.1.2 := congrArg (fun z : HorizRun P ↦ z.1.2) heq
+    have h12 : I.val.2 = J'.val.2 := congrArg (fun z : HorizRun P ↦ z.val.2) heq
     exact hne h12
 
 /-- For any connected polyomino $P$, the horizontal stack graph `Combinatorics.Grid.horizStackGraph`
@@ -222,23 +231,23 @@ theorem IsPolyomino.connected_horizStackGraph {P : Finset (ℤ × ℤ)} (hP : Is
       refine SimpleGraph.Reachable.trans ?_ ih
       have hsx := horizStackOfRun_spec X; have hsy := horizStackOfRun_spec Y
       have hXY' := horizRunGraph_adj.mp hXY
-      by_cases hwidth : X.1.2 = Y.1.2
-      · have hw1 : X.1.2.1 = Y.1.2.1 := congrArg Prod.fst hwidth
-        have hw2 : X.1.2.2 = Y.1.2.2 := congrArg Prod.snd hwidth
-        have hY_run : IsHorizRun P Y.1.1 X.1.2.1 X.1.2.2 := by
+      by_cases hwidth : X.val.2 = Y.val.2
+      · have hw1 : X.val.2.1 = Y.val.2.1 := congrArg Prod.fst hwidth
+        have hw2 : X.val.2.2 = Y.val.2.2 := congrArg Prod.snd hwidth
+        have hY_run : IsHorizRun P Y.val.1 X.val.2.1 X.val.2.2 := by
           rcases Y with ⟨⟨_, _, _⟩, hY⟩; dsimp only at hw1 hw2 ⊢; rwa [hw1, hw2]
         have hSxy : horizStackOfRun P X = horizStackOfRun P Y := by
           refine horizStack_eq_of_overlap (hsx.1.trans (hw1.trans hsy.1.symm))
             (hsx.2.1.trans (hw2.trans hsy.2.1.symm)) ?_
           rcases hXY'.1 with h1 | h1
           · by_contra hle
-            have htop : (horizStackOfRun P X).1.2.2.2 = Y.1.1 := by omega
+            have htop : (horizStackOfRun P X).val.2.2.2 = Y.val.1 := by omega
             rw [← htop, ← hsx.1, ← hsx.2.1] at hY_run
-            exact (horizStackOfRun P X).2.2.2.2.2 hY_run
+            exact (horizStackOfRun P X).property.2.2.2.2 hY_run
           · by_contra hle
-            have hbot : (horizStackOfRun P X).1.2.2.1 - 1 = Y.1.1 := by omega
+            have hbot : (horizStackOfRun P X).val.2.2.1 - 1 = Y.val.1 := by omega
             rw [← hbot, ← hsx.1, ← hsx.2.1] at hY_run
-            exact (horizStackOfRun P X).2.2.2.2.1 hY_run
+            exact (horizStackOfRun P X).property.2.2.2.1 hY_run
         rw [hSxy]
       · refine SimpleGraph.Adj.reachable (horizStackGraph_adj.mpr ?_)
         rw [hsx.1, hsx.2.1, hsy.1, hsy.2.1]
@@ -250,21 +259,21 @@ theorem IsPolyomino.connected_horizStackGraph {P : Finset (ℤ × ℤ)} (hP : Is
           exact Or.inr (by omega)
   have hr := hreach w
   rwa [show horizStackOfRun P (stackBotRun P S) = S from
-      horizStackOfRun_unique ⟨le_rfl, S.2.2.1⟩,
+      horizStackOfRun_unique ⟨le_rfl, S.property.2.1⟩,
     show horizStackOfRun P (stackBotRun P T) = T from
-      horizStackOfRun_unique ⟨le_rfl, T.2.2.1⟩] at hr
+      horizStackOfRun_unique ⟨le_rfl, T.property.2.1⟩] at hr
 
 private lemma horizRun_interEdge_inj {P : Finset (ℤ × ℤ)} {I₁ J₁ I₂ J₂ : HorizRun P}
-    (h1 : (horizRunGraph P).Adj I₁ J₁) (hne₁ : I₁.1.2 ≠ J₁.1.2)
-    (h2 : (horizRunGraph P).Adj I₂ J₂) (hne₂ : I₂.1.2 ≠ J₂.1.2)
+    (h1 : (horizRunGraph P).Adj I₁ J₁) (hne₁ : I₁.val.2 ≠ J₁.val.2)
+    (h2 : (horizRunGraph P).Adj I₂ J₂) (hne₂ : I₂.val.2 ≠ J₂.val.2)
     (heq : s(horizStackOfRun P I₁, horizStackOfRun P J₁) =
       s(horizStackOfRun P I₂, horizStackOfRun P J₂)) :
     s(I₁, J₁) = s(I₂, J₂) := by
-  wlog hlt₁ : I₁.1.1 + 1 = J₁.1.1 generalizing I₁ J₁
+  wlog hlt₁ : I₁.val.1 + 1 = J₁.val.1 generalizing I₁ J₁
   · rw [Sym2.eq_swap]
     exact this h1.symm hne₁.symm (by rwa [Sym2.eq_swap] at heq)
       ((horizRunGraph_adj.mp h1).1.resolve_left hlt₁)
-  wlog hlt₂ : I₂.1.1 + 1 = J₂.1.1 generalizing I₂ J₂
+  wlog hlt₂ : I₂.val.1 + 1 = J₂.val.1 generalizing I₂ J₂
   · rw [Sym2.eq_swap (a := I₂)]
     exact this h2.symm hne₂.symm (by rwa [Sym2.eq_swap (a := horizStackOfRun P I₂)] at heq)
       ((horizRunGraph_adj.mp h2).1.resolve_left hlt₂)
@@ -272,18 +281,20 @@ private lemma horizRun_interEdge_inj {P : Finset (ℤ × ℤ)} {I₁ J₁ I₂ J
   obtain ⟨htop₂, hbot₂⟩ := horizStackOfRun_bounds_of_adj h2 hlt₂ hne₂
   rw [Sym2.eq_iff] at heq
   rcases heq with ⟨hS, hT⟩ | ⟨hS, hT⟩
-  · have hyJ : J₁.1.1 = J₂.1.1 := by rw [← htop₁, hS, htop₂]
+  · have hyJ : J₁.val.1 = J₂.val.1 := by rw [← htop₁, hS, htop₂]
     have hs1 := horizStackOfRun_spec I₁; have hs2 := horizStackOfRun_spec I₂
     have ht1 := horizStackOfRun_spec J₁; have ht2 := horizStackOfRun_spec J₂
     have hI : I₁ = I₂ := Subtype.ext (Prod.ext (by omega) (Prod.ext
-      (hs1.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.1.1) hS).trans hs2.1))
-      (hs1.2.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.1.2.1) hS).trans hs2.2.1))))
+      (hs1.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.val.1) hS).trans hs2.1))
+      (hs1.2.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.val.2.1) hS).trans hs2.2.1))))
     have hJ : J₁ = J₂ := Subtype.ext (Prod.ext hyJ (Prod.ext
-      (ht1.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.1.1) hT).trans ht2.1))
-      (ht1.2.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.1.2.1) hT).trans ht2.2.1))))
+      (ht1.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.val.1) hT).trans ht2.1))
+      (ht1.2.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.val.2.1) hT).trans ht2.2.1))))
     rw [hI, hJ]
-  · have hle1 := (horizStackOfRun P I₁).2.2.1; have hle2 := (horizStackOfRun P J₁).2.2.1
-    have hle3 := (horizStackOfRun P I₂).2.2.1; have hle4 := (horizStackOfRun P J₂).2.2.1
+  · have hle1 := (horizStackOfRun P I₁).property.2.1
+    have hle2 := (horizStackOfRun P J₁).property.2.1
+    have hle3 := (horizStackOfRun P I₂).property.2.1
+    have hle4 := (horizStackOfRun P J₂).property.2.1
     rw [hS] at htop₁; rw [hT] at hbot₁; omega
 
 /-- **Horizontal Stack Tree Theorem**: for any simply connected polyomino $P$, its maximal
@@ -294,49 +305,55 @@ theorem IsSimplyConnectedPolyomino.isTree_horizStackGraph {P : Finset (ℤ × �
   have htreeRun := hP.isTree_horizRunGraph
   have hcardRun := htreeRun.card_edgeFinset
   let intraEdges : Finset (Sym2 (HorizRun P)) :=
-    (horizRunGraph P).edgeFinset.filter (Sym2.lift ⟨fun I J ↦ I.1.2 = J.1.2,
+    (horizRunGraph P).edgeFinset.filter (Sym2.lift ⟨fun I J ↦ I.val.2 = J.val.2,
       fun _ _ ↦ propext eq_comm⟩)
   have hV_split : Fintype.card (HorizRun P) =
-      (Finset.univ.filter fun I : HorizRun P ↦ ¬ IsHorizRun P (I.1.1 + 1) I.1.2.1 I.1.2.2).card +
-      (Finset.univ.filter fun I : HorizRun P ↦ IsHorizRun P (I.1.1 + 1) I.1.2.1 I.1.2.2).card := by
+      (Finset.univ.filter fun I : HorizRun P ↦
+        ¬ IsHorizRun P (I.val.1 + 1) I.val.2.1 I.val.2.2).card +
+      (Finset.univ.filter fun I : HorizRun P ↦
+        IsHorizRun P (I.val.1 + 1) I.val.2.1 I.val.2.2).card := by
     rw [add_comm, Finset.card_filter_add_card_filter_not, Finset.card_univ]
   have hTop_card :
-      (Finset.univ.filter fun I : HorizRun P ↦ ¬ IsHorizRun P (I.1.1 + 1) I.1.2.1 I.1.2.2).card =
+      (Finset.univ.filter fun I : HorizRun P ↦
+        ¬ IsHorizRun P (I.val.1 + 1) I.val.2.1 I.val.2.2).card =
       Fintype.card (HorizStack P) := by
     refine Finset.card_bij (fun I _ ↦ horizStackOfRun P I)
       (fun _ _ ↦ Finset.mem_univ _) (fun I₁ hI₁ I₂ hI₂ h ↦ ?_) (fun S _ ↦ ?_)
     · have hy_of : ∀ I ∈ Finset.univ.filter
-          (fun I : HorizRun P ↦ ¬ IsHorizRun P (I.1.1 + 1) I.1.2.1 I.1.2.2),
-          (horizStackOfRun P I).1.2.2.2 = I.1.1 + 1 := by
+          (fun I : HorizRun P ↦ ¬ IsHorizRun P (I.val.1 + 1) I.val.2.1 I.val.2.2),
+          (horizStackOfRun P I).val.2.2.2 = I.val.1 + 1 := by
         intro I hI
         have hnot := (Finset.mem_filter.mp hI).2
         have hs := horizStackOfRun_spec I
         by_contra hne
-        have hr := (horizStackOfRun P I).2.2.2.1 (I.1.1 + 1) ⟨by omega, by omega⟩
+        have hr := (horizStackOfRun P I).property.2.2.1 (I.val.1 + 1) ⟨by omega, by omega⟩
         rw [hs.1, hs.2.1] at hr
         exact hnot hr
       have hy1 := hy_of I₁ hI₁; have hy2 := hy_of I₂ hI₂
       have hs1 := horizStackOfRun_spec I₁; have hs2 := horizStackOfRun_spec I₂
       rw [h] at hy1
       exact Subtype.ext (Prod.ext (by omega) (Prod.ext
-        (hs1.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.1.1) h).trans hs2.1))
-        (hs1.2.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.1.2.1) h).trans hs2.2.1))))
+        (hs1.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.val.1) h).trans hs2.1))
+        (hs1.2.1.symm.trans ((congrArg (fun z : HorizStack P ↦ z.val.2.1) h).trans hs2.2.1))))
     · refine ⟨stackTopRun P S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
-        horizStackOfRun_unique ⟨by have := S.2.2.1; omega, by omega⟩⟩
-      simpa [stackTopRun] using S.2.2.2.2.2
+        horizStackOfRun_unique ⟨by have := S.property.2.1; omega, by omega⟩⟩
+      simpa [stackTopRun] using S.property.2.2.2.2
   have hIntra_card :
-      (Finset.univ.filter fun I : HorizRun P ↦ IsHorizRun P (I.1.1 + 1) I.1.2.1 I.1.2.2).card =
+      (Finset.univ.filter fun I : HorizRun P ↦
+        IsHorizRun P (I.val.1 + 1) I.val.2.1 I.val.2.2).card =
       intraEdges.card := by
     refine Finset.card_bij
       (fun I hI ↦ s(I, nextHorizRun I (Finset.mem_filter.mp hI).2))
       (fun I hI ↦ ?_) (fun I₁ _ I₂ _ h ↦ ?_) (fun s hs ↦ ?_)
     · refine Finset.mem_filter.mpr ⟨SimpleGraph.mem_edgeFinset.mpr ?_, rfl⟩
-      exact horizRunGraph_adj.mpr ⟨Or.inl rfl, by simpa [nextHorizRun] using I.2.1⟩
+      exact horizRunGraph_adj.mpr ⟨Or.inl rfl, by simpa [nextHorizRun] using I.property.1⟩
     · rw [Sym2.eq_iff] at h
       rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
       · exact h1
-      · have hy1 : I₁.1.1 = (nextHorizRun I₂ _).1.1 := congrArg (fun x : HorizRun P ↦ x.1.1) h1
-        have hy2 : (nextHorizRun I₁ _).1.1 = I₂.1.1 := congrArg (fun x : HorizRun P ↦ x.1.1) h2
+      · have hy1 : I₁.val.1 = (nextHorizRun I₂ _).val.1 :=
+          congrArg (fun x : HorizRun P ↦ x.val.1) h1
+        have hy2 : (nextHorizRun I₁ _).val.1 = I₂.val.1 :=
+          congrArg (fun x : HorizRun P ↦ x.val.1) h2
         dsimp [nextHorizRun] at hy1 hy2; omega
     · induction s using Sym2.ind with
       | _ I J =>
@@ -364,7 +381,7 @@ theorem IsSimplyConnectedPolyomino.isTree_horizStackGraph {P : Finset (ℤ × �
       | _ I J =>
         rw [Finset.mem_sdiff, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet,
           horizRunGraph_adj] at hs
-        have hne : I.1.2 ≠ J.1.2 := fun hwid ↦ hs.2 (Finset.mem_filter.mpr
+        have hne : I.val.2 ≠ J.val.2 := fun hwid ↦ hs.2 (Finset.mem_filter.mpr
           ⟨SimpleGraph.mem_edgeFinset.mpr (horizRunGraph_adj.mpr hs.1), hwid⟩)
         rw [Sym2.map_mk, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, horizStackGraph_adj]
         have hsI := horizStackOfRun_spec I; have hsJ := horizStackOfRun_spec J
@@ -382,9 +399,9 @@ theorem IsSimplyConnectedPolyomino.isTree_horizStackGraph {P : Finset (ℤ × �
         | _ I₂ J₂ =>
           rw [Finset.mem_sdiff, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet,
             horizRunGraph_adj] at hs₁ hs₂
-          have hne₁ : I₁.1.2 ≠ J₁.1.2 := fun hwid ↦ hs₁.2 (Finset.mem_filter.mpr
+          have hne₁ : I₁.val.2 ≠ J₁.val.2 := fun hwid ↦ hs₁.2 (Finset.mem_filter.mpr
             ⟨SimpleGraph.mem_edgeFinset.mpr (horizRunGraph_adj.mpr hs₁.1), hwid⟩)
-          have hne₂ : I₂.1.2 ≠ J₂.1.2 := fun hwid ↦ hs₂.2 (Finset.mem_filter.mpr
+          have hne₂ : I₂.val.2 ≠ J₂.val.2 := fun hwid ↦ hs₂.2 (Finset.mem_filter.mpr
             ⟨SimpleGraph.mem_edgeFinset.mpr (horizRunGraph_adj.mpr hs₂.1), hwid⟩)
           rw [Sym2.map_mk, Sym2.map_mk] at h
           exact horizRun_interEdge_inj (horizRunGraph_adj.mpr hs₁.1) hne₁
@@ -392,29 +409,30 @@ theorem IsSimplyConnectedPolyomino.isTree_horizStackGraph {P : Finset (ℤ × �
     · induction e using Sym2.ind with
       | _ S T =>
         rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet, horizStackGraph_adj] at he
-        wlog hy : S.1.2.2.2 = T.1.2.2.1 generalizing S T
+        wlog hy : S.val.2.2.2 = T.val.2.2.1 generalizing S T
         · rw [Sym2.eq_swap]
           exact this T S ⟨by simpa only [max_comm, min_comm] using he.1, he.2.symm⟩
             (he.2.resolve_left hy)
         let I := stackTopRun P S; let J := stackBotRun P T
         have hIJ_adj : (horizRunGraph P).Adj I J :=
           horizRunGraph_adj.mpr ⟨Or.inl (by dsimp [I, J, stackTopRun, stackBotRun]; omega), he.1⟩
-        have hne : I.1.2 ≠ J.1.2 := fun hwid ↦ by
-          have hr : IsHorizRun P S.1.2.2.2 S.1.1 S.1.2.1 := by
+        have hne : I.val.2 ≠ J.val.2 := fun hwid ↦ by
+          have hr : IsHorizRun P S.val.2.2.2 S.val.1 S.val.2.1 := by
             dsimp only [I, J, stackTopRun, stackBotRun] at hwid
             obtain ⟨hl, hr⟩ := Prod.mk.inj hwid
-            have hJr := J.2
+            have hJr := J.property
             dsimp only [J, stackBotRun] at hJr
             rwa [← hy, ← hl, ← hr] at hJr
-          exact S.2.2.2.2.2 hr
+          exact S.property.2.2.2.2 hr
         refine ⟨s(I, J), Finset.mem_sdiff.mpr ⟨SimpleGraph.mem_edgeFinset.mpr hIJ_adj, ?_⟩, ?_⟩
         · intro hm
           obtain ⟨_, hwid⟩ := Finset.mem_filter.mp hm
           exact hne hwid
         · rw [Sym2.map_mk,
             show horizStackOfRun P I = S from
-              horizStackOfRun_unique (S := S) ⟨by have := S.2.2.1; omega, by omega⟩,
-            show horizStackOfRun P J = T from horizStackOfRun_unique (S := T) ⟨le_rfl, T.2.2.1⟩]
+              horizStackOfRun_unique (S := S) ⟨by have := S.property.2.1; omega, by omega⟩,
+            show horizStackOfRun P J = T from
+              horizStackOfRun_unique (S := T) ⟨le_rfl, T.property.2.1⟩]
   rw [SimpleGraph.isTree_iff_connected_and_card]
   refine ⟨hP.isPolyomino.connected_horizStackGraph, ?_⟩
   rw [Nat.card_eq_fintype_card, ← SimpleGraph.edgeFinset_card, Nat.card_eq_fintype_card]
@@ -817,14 +835,17 @@ private lemma reachable_sdiff_of_walk {P : Finset (ℤ × ℤ)} {x₁ x₂ y₁ 
           fun hm ↦ by obtain ⟨_, _, hy1, _⟩ := mem_rectFinset.mp hm; omega⟩
       · exact Finset.mem_sdiff.mpr ⟨hp, hpR⟩
     (polyominoGraph (P \ R)).Reachable
-      (⟨proj a.1, hp a.1 a.2⟩ : ↥(P \ R)) (⟨proj b.1, hp b.1 b.2⟩ : ↥(P \ R)) := by
+      (⟨proj a.val, hp a.val a.property⟩ : ↥(P \ R))
+      (⟨proj b.val, hp b.val b.property⟩ : ↥(P \ R)) := by
   intro R proj hp
   induction wk with
   | nil => exact SimpleGraph.Reachable.rfl
   | @cons x y z hxy w ih =>
     refine SimpleGraph.Reachable.trans ?_ ih
-    rcases sdiff_proj_step htop hleft hright x.2 y.2 (polyominoGraph_adj.mp hxy) with heq | hadj
-    · have hsub : (⟨proj x.1, hp x.1 x.2⟩ : ↥(P \ R)) = ⟨proj y.1, hp y.1 y.2⟩ := Subtype.ext heq
+    rcases sdiff_proj_step htop hleft hright x.property y.property
+      (polyominoGraph_adj.mp hxy) with heq | hadj
+    · have hsub : (⟨proj x.val, hp x.val x.property⟩ : ↥(P \ R)) =
+          ⟨proj y.val, hp y.val y.property⟩ := Subtype.ext heq
       rw [hsub]
     · exact SimpleGraph.Adj.reachable (polyominoGraph_adj.mpr hadj)
 
@@ -840,27 +861,29 @@ theorem IsExposedRectBottom.isSimplyConnectedPolyomino_sdiff {P : Finset (ℤ ×
   rcases hM with ⟨hx, hy, hss, hbot, htop, hleft, hright, _⟩
   have hnePR : (P \ R).Nonempty := Finset.sdiff_nonempty.mpr hss.2
   refine ⟨⟨hnePR, @SimpleGraph.Connected.mk _ _ (fun u v ↦ ?_) ⟨⟨_, hnePR.choose_spec⟩⟩⟩, ?_⟩
-  · obtain ⟨w⟩ := hP.isPolyomino.connected ⟨u.1, (Finset.mem_sdiff.mp u.2).1⟩
-      ⟨v.1, (Finset.mem_sdiff.mp v.2).1⟩
+  · obtain ⟨w⟩ := hP.isPolyomino.connected ⟨u.val, (Finset.mem_sdiff.mp u.property).1⟩
+      ⟨v.val, (Finset.mem_sdiff.mp v.property).1⟩
     have hr := reachable_sdiff_of_walk hbot htop hleft hright w
     have hpid : ∀ q (hq : q ∈ P \ R),
         (if q ∈ R then (q.1, y₁ - 1) else q) = q := fun q hq ↦ by
       have hqR : q ∉ R := (Finset.mem_sdiff.mp hq).2
       simp only [hqR, ↓reduceIte]
-    have hu_eq : ∀ hpu, (⟨if u.1 ∈ R then (u.1.1, y₁ - 1) else u.1, hpu⟩ : ↥(P \ R)) = u :=
-      fun _ ↦ Subtype.ext (hpid u.1 u.2)
-    have hv_eq : ∀ hpv, (⟨if v.1 ∈ R then (v.1.1, y₁ - 1) else v.1, hpv⟩ : ↥(P \ R)) = v :=
-      fun _ ↦ Subtype.ext (hpid v.1 v.2)
+    have hu_eq : ∀ hpu,
+        (⟨if u.val ∈ R then (u.val.1, y₁ - 1) else u.val, hpu⟩ : ↥(P \ R)) = u :=
+      fun _ ↦ Subtype.ext (hpid u.val u.property)
+    have hv_eq : ∀ hpv,
+        (⟨if v.val ∈ R then (v.val.1, y₁ - 1) else v.val, hpv⟩ : ↥(P \ R)) = v :=
+      fun _ ↦ Subtype.ext (hpid v.val v.property)
     exact (SimpleGraph.Reachable.symm (by rw [hu_eq _])).trans
       (hr.trans (by rw [hv_eq _]))
   · let C : Set (ℤ × ℤ) := ((P \ R : Finset (ℤ × ℤ))ᶜ : Set (ℤ × ℤ))
     have hPC : ∀ p ∉ P, p ∈ C := fun p hp hm ↦ hp (Finset.mem_sdiff.mp hm).1
     have hRC : ∀ p ∈ R, p ∈ C := fun p hp hm ↦ (Finset.mem_sdiff.mp hm).2 hp
     let incl : gridGraphZ2.induce (Pᶜ : Set (ℤ × ℤ)) →g gridGraphZ2.induce C :=
-      { toFun := fun v ↦ ⟨v.1, hPC v.1 v.2⟩
+      { toFun := fun v ↦ ⟨v.val, hPC v.val v.property⟩
         map_rel' := fun h ↦ h }
     have hto_compl : ∀ v : C, ∃ w : (Pᶜ : Set (ℤ × ℤ)),
-        (gridGraphZ2.induce C).Reachable v ⟨w.1, hPC w.1 w.2⟩ := by
+        (gridGraphZ2.induce C).Reachable v ⟨w.val, hPC w.val w.property⟩ := by
       rintro ⟨⟨x, y⟩, hxy⟩
       by_cases hp : (x, y) ∈ P
       · have hxyR : (x, y) ∈ R := by
@@ -932,28 +955,29 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
   · obtain ⟨p₀, hp₀⟩ := hP.isPolyomino.nonempty
     obtain ⟨l₀, r₀, _, _, hrun₀⟩ := exists_horizRun_of_cell P p₀ hp₀
     let S := horizStackOfRun P ⟨(p₀.2, l₀, r₀), hrun₀⟩
-    have hPR : P = rectFinset S.1.1 S.1.2.1 S.1.2.2.1 S.1.2.2.2 := by
+    have hPR : P = rectFinset S.val.1 S.val.2.1 S.val.2.2.1 S.val.2.2.2 := by
       ext p
       rw [mem_rectFinset]
       refine ⟨fun hpP ↦ ?_, fun ⟨hx1, hx2, hy1, hy2⟩ ↦
-        (S.2.2.2.1 p.2 ⟨hy1, hy2⟩).2.1 p.1 ⟨hx1, hx2⟩⟩
+        (S.property.2.2.1 p.2 ⟨hy1, hy2⟩).2.1 p.1 ⟨hx1, hx2⟩⟩
       obtain ⟨l, r, hl, hr, hrun⟩ := exists_horizRun_of_cell P p hpP
       have hTs := horizStackOfRun_spec ⟨(p.2, l, r), hrun⟩
       rw [Subsingleton.elim (horizStackOfRun P ⟨(p.2, l, r), hrun⟩) S] at hTs
-      have hs1 : S.1.1 = l := hTs.1
-      have hs2 : S.1.2.1 = r := hTs.2.1
+      have hs1 : S.val.1 = l := hTs.1
+      have hs2 : S.val.2.1 = r := hTs.2.1
       exact ⟨by omega, by omega, hTs.2.2.1, hTs.2.2.2⟩
-    refine ⟨S.1.1, S.1.2.1, S.1.2.2.1, S.1.2.2.2, S.2.1, S.2.2.1, hPR.symm.subset,
-      rectFinset_nonempty_iff.mpr ⟨S.2.1, S.2.2.1⟩, Or.inl hPR, Or.inl hPR⟩
+    refine ⟨S.val.1, S.val.2.1, S.val.2.2.1, S.val.2.2.2, S.property.1, S.property.2.1,
+      hPR.symm.subset, rectFinset_nonempty_iff.mpr ⟨S.property.1, S.property.2.1⟩,
+      Or.inl hPR, Or.inl hPR⟩
   · rw [not_subsingleton_iff_nontrivial] at hsub
     obtain ⟨S, hdeg⟩ := (hP.isTree_horizStackGraph).exists_vert_degree_one_of_nontrivial
     obtain ⟨S', hSS', huniq⟩ := SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hdeg
-    let x₁ := S.1.1; let x₂ := S.1.2.1; let y₁ := S.1.2.2.1; let y₂ := S.1.2.2.2
-    let x₁' := S'.1.1; let x₂' := S'.1.2.1; let y₁' := S'.1.2.2.1; let y₂' := S'.1.2.2.2
+    let x₁ := S.val.1; let x₂ := S.val.2.1; let y₁ := S.val.2.2.1; let y₂ := S.val.2.2.2
+    let x₁' := S'.val.1; let x₂' := S'.val.2.1; let y₁' := S'.val.2.2.1; let y₂' := S'.val.2.2.2
     have hS_sub : ∀ x y, x₁ ≤ x → x < x₂ → y₁ ≤ y → y < y₂ → (x, y) ∈ P :=
-      fun x y hx1 hx2 hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.1 x ⟨hx1, hx2⟩
+      fun x y hx1 hx2 hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.1 x ⟨hx1, hx2⟩
     have hS'_sub : ∀ x y, x₁' ≤ x → x < x₂' → y₁' ≤ y → y < y₂' → (x, y) ∈ P :=
-      fun x y hx1 hx2 hy1 hy2 ↦ (S'.2.2.2.1 y ⟨hy1, hy2⟩).2.1 x ⟨hx1, hx2⟩
+      fun x y hx1 hx2 hy1 hy2 ↦ (S'.property.2.2.1 y ⟨hy1, hy2⟩).2.1 x ⟨hx1, hx2⟩
     have hAbove : ∀ x, x₁ ≤ x → x < x₂ → (x, y₂) ∈ P → y₁' = y₂ ∧ x₁' ≤ x ∧ x < x₂' := by
       intro x hx1 hx2 hmem
       obtain ⟨l, r, hl, hr, hrun⟩ := exists_horizRun_of_cell P (x, y₂) hmem
@@ -961,19 +985,20 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
       let I : HorizRun P := stackTopRun P S
       have hIJ : (horizRunGraph P).Adj I J := horizRunGraph_adj.mpr
         ⟨Or.inl (by change (y₂ - 1) + 1 = y₂; omega), by change max x₁ l < min x₂ r; omega⟩
-      have hne : I.1.2 ≠ J.1.2 := fun heq ↦ by
+      have hne : I.val.2 ≠ J.val.2 := fun heq ↦ by
         have h1 : x₁ = l := congrArg Prod.fst heq
         have h2 : x₂ = r := congrArg Prod.snd heq
-        exact S.2.2.2.2.2 (by rwa [← h1, ← h2] at hrun)
+        exact S.property.2.2.2.2 (by rwa [← h1, ← h2] at hrun)
       obtain ⟨_, hbotJ⟩ := horizStackOfRun_bounds_of_adj hIJ
         (by change (y₂ - 1) + 1 = y₂; omega) hne
       have hJs := horizStackOfRun_spec J
       have hJT : (horizStackGraph P).Adj S (horizStackOfRun P J) := by
         rw [horizStackGraph_adj]
-        have hx1_eq : (horizStackOfRun P J).1.1 = l := hJs.1
-        have hx2_eq : (horizStackOfRun P J).1.2.1 = r := hJs.2.1
-        refine ⟨(by change max x₁ (horizStackOfRun P J).1.1 < min x₂ (horizStackOfRun P J).1.2.1;
-                     omega), Or.inl hbotJ.symm⟩
+        have hx1_eq : (horizStackOfRun P J).val.1 = l := hJs.1
+        have hx2_eq : (horizStackOfRun P J).val.2.1 = r := hJs.2.1
+        refine ⟨(by
+            change max x₁ (horizStackOfRun P J).val.1 < min x₂ (horizStackOfRun P J).val.2.1
+            omega), Or.inl hbotJ.symm⟩
       have hTS' : horizStackOfRun P J = S' := huniq (horizStackOfRun P J) hJT
       rw [hTS'] at hbotJ hJs
       have hx1'_eq : x₁' = l := hJs.1
@@ -986,19 +1011,20 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
       let I : HorizRun P := stackBotRun P S
       have hJI : (horizRunGraph P).Adj J I := horizRunGraph_adj.mpr
         ⟨Or.inl (by change y₁ - 1 + 1 = y₁; omega), by change max l x₁ < min r x₂; omega⟩
-      have hne : J.1.2 ≠ I.1.2 := fun heq ↦ by
+      have hne : J.val.2 ≠ I.val.2 := fun heq ↦ by
         have h1 : l = x₁ := congrArg Prod.fst heq
         have h2 : r = x₂ := congrArg Prod.snd heq
-        exact S.2.2.2.2.1 (by rwa [h1, h2] at hrun)
+        exact S.property.2.2.2.1 (by rwa [h1, h2] at hrun)
       obtain ⟨htopJ, _⟩ := horizStackOfRun_bounds_of_adj hJI
         (by change y₁ - 1 + 1 = y₁; omega) hne
       have hJs := horizStackOfRun_spec J
       have hJT : (horizStackGraph P).Adj S (horizStackOfRun P J) := by
         rw [horizStackGraph_adj]
-        have hx1_eq : (horizStackOfRun P J).1.1 = l := hJs.1
-        have hx2_eq : (horizStackOfRun P J).1.2.1 = r := hJs.2.1
-        refine ⟨(by change max x₁ (horizStackOfRun P J).1.1 < min x₂ (horizStackOfRun P J).1.2.1;
-                     omega), Or.inr htopJ⟩
+        have hx1_eq : (horizStackOfRun P J).val.1 = l := hJs.1
+        have hx2_eq : (horizStackOfRun P J).val.2.1 = r := hJs.2.1
+        refine ⟨(by
+            change max x₁ (horizStackOfRun P J).val.1 < min x₂ (horizStackOfRun P J).val.2.1
+            omega), Or.inr htopJ⟩
       have hTS' : horizStackOfRun P J = S' := huniq (horizStackOfRun P J) hJT
       rw [hTS'] at htopJ hJs
       have hx1'_eq : x₁' = l := hJs.1
@@ -1008,21 +1034,21 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
     have hne_width : x₁ ≠ x₁' ∨ x₂ ≠ x₂' := by
       by_contra hsame; rw [not_or, not_ne_iff, not_ne_iff] at hsame
       rcases hAdj.2 with hy_top | hy_bot
-      · have hr : IsHorizRun P y₁' x₁' x₂' := S'.2.2.2.1 y₁' ⟨le_rfl, S'.2.2.1⟩
+      · have hr : IsHorizRun P y₁' x₁' x₂' := S'.property.2.2.1 y₁' ⟨le_rfl, S'.property.2.1⟩
         have hy_top' : y₂ = y₁' := hy_top
         rw [← hy_top', ← hsame.1, ← hsame.2] at hr
-        exact S.2.2.2.2.2 hr
+        exact S.property.2.2.2.2 hr
       · have hr : IsHorizRun P (y₂' - 1) x₁' x₂' :=
-          S'.2.2.2.1 (y₂' - 1) ⟨by have := S'.2.2.1; omega, by omega⟩
+          S'.property.2.2.1 (y₂' - 1) ⟨by have := S'.property.2.1; omega, by omega⟩
         rw [show y₂' - 1 = y₁ - 1 by omega, ← hsame.1, ← hsame.2] at hr
-        exact S.2.2.2.2.1 hr
-    have hxS := S.2.1; have hyS := S.2.2.1
-    have hxS' := S'.2.1; have hyS' := S'.2.2.1
+        exact S.property.2.2.2.1 hr
+    have hxS := S.property.1; have hyS := S.property.2.1
+    have hxS' := S'.property.1; have hyS' := S'.property.2.1
     by_cases hx1_lt : x₁ < x₁'
     · have hM : IsExposedRectRight P x₁ x₁' y₁ y₂ := by
         refine ⟨hx1_lt, hyS, Finset.ssubset_iff_subset_ne.mpr ⟨?_, fun heq ↦ ?_⟩,
           fun y hy1 hy2 ↦ hS_sub x₁' y (by omega) (by omega) hy1 hy2,
-          fun y hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.2.1,
+          fun y hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.2.1,
           fun x hx1 hx2 hm ↦ by obtain ⟨_, hx', _⟩ := hBelow x hx1 (by omega) hm; omega,
           fun x hx1 hx2 hm ↦ by obtain ⟨_, hx', _⟩ := hAbove x hx1 (by omega) hm; omega, ?_⟩
         · intro p hp; obtain ⟨ha1, ha2, hb1, hb2⟩ := mem_rectFinset.mp hp
@@ -1039,7 +1065,7 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
       · have hM : IsExposedRectLeft P x₂' x₂ y₁ y₂ := by
           refine ⟨hx2_lt, hyS, Finset.ssubset_iff_subset_ne.mpr ⟨?_, fun heq ↦ ?_⟩,
             fun y hy1 hy2 ↦ hS_sub (x₂' - 1) y (by omega) (by omega) hy1 hy2,
-            fun y hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.2.2,
+            fun y hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.2.2,
             fun x hx1 hx2 hm ↦ by obtain ⟨_, _, hx'⟩ := hBelow x (by omega) hx2 hm; omega,
             fun x hx1 hx2 hm ↦ by obtain ⟨_, _, hx'⟩ := hAbove x (by omega) hx2 hm; omega, ?_⟩
           · intro p hp; obtain ⟨ha1, ha2, hb1, hb2⟩ := mem_rectFinset.mp hp
@@ -1058,8 +1084,8 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
             refine ⟨hxS, hyS, Finset.ssubset_iff_subset_ne.mpr ⟨?_, fun heq ↦ ?_⟩,
               fun x hx1 hx2 ↦ hS'_sub x y₂ (by omega) (by omega) (by omega) (by omega),
               fun x hx1 hx2 hm ↦ by obtain ⟨hy', _, _⟩ := hBelow x hx1 hx2 hm; omega,
-              fun y hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.2.1,
-              fun y hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.2.2, ?_⟩
+              fun y hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.2.1,
+              fun y hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.2.2, ?_⟩
             · intro p hp; obtain ⟨ha1, ha2, hb1, hb2⟩ := mem_rectFinset.mp hp
               exact hS_sub p.1 p.2 ha1 ha2 hb1 hb2
             · have hin : (x₁, y₂) ∈ P := hS'_sub x₁ y₂ (by omega) (by omega) (by omega) (by omega)
@@ -1074,8 +1100,8 @@ theorem IsSimplyConnectedPolyomino.exists_leaf_rect_crop {P : Finset (ℤ × ℤ
             refine ⟨hxS, hyS, Finset.ssubset_iff_subset_ne.mpr ⟨?_, fun heq ↦ ?_⟩,
               fun x hx1 hx2 ↦ hS'_sub x (y₁ - 1) (by omega) (by omega) (by omega) (by omega),
               fun x hx1 hx2 hm ↦ by obtain ⟨hy', _, _⟩ := hAbove x hx1 hx2 hm; omega,
-              fun y hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.2.1,
-              fun y hy1 hy2 ↦ (S.2.2.2.1 y ⟨hy1, hy2⟩).2.2.2, ?_⟩
+              fun y hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.2.1,
+              fun y hy1 hy2 ↦ (S.property.2.2.1 y ⟨hy1, hy2⟩).2.2.2, ?_⟩
             · intro p hp; obtain ⟨ha1, ha2, hb1, hb2⟩ := mem_rectFinset.mp hp
               exact hS_sub p.1 p.2 ha1 ha2 hb1 hb2
             · have hin : (x₁, y₁ - 1) ∈ P :=
@@ -1123,8 +1149,8 @@ theorem isSimplyConnectedPolyomino_xPentomino : IsSimplyConnectedPolyomino xPent
   · let C : Set (ℤ × ℤ) := (xPentominoᶜ : Set (ℤ × ℤ))
     let incl : gridGraphZ2.induce ((rectFinset 0 3 0 3 : Finset (ℤ × ℤ))ᶜ : Set (ℤ × ℤ)) →g
         gridGraphZ2.induce C :=
-      { toFun := fun v ↦ ⟨v.1, fun hm ↦ by
-          have hv := v.2
+      { toFun := fun v ↦ ⟨v.val, fun hm ↦ by
+          have hv := v.property
           simp only [Set.mem_compl_iff, Finset.mem_coe, mem_rectFinset] at hv
           rw [xPentomino_def] at hm
           rcases Finset.mem_insert.mp hm with h | hm
@@ -1244,12 +1270,12 @@ theorem not_isSimplyConnectedPolyomino_hollowRing3x3 :
     ((hollowRing3x3 : Finset (ℤ × ℤ))ᶜ : Set (ℤ × ℤ))) = u at w
   cases w with
   | nil =>
-    have h02 : (0 : ℤ) = 2 := congrArg (fun z ↦ z.1.1) hu
+    have h02 : (0 : ℤ) = 2 := congrArg (fun z ↦ z.val.1) hu
     omega
   | @cons _ z _ hadj _ =>
     rw [← hu, SimpleGraph.comap_adj, Function.Embedding.coe_subtype, ← mem_gridNeighbors,
       mem_gridNeighbors_iff] at hadj
-    have hz := z.2
+    have hz := z.property
     simp only [Set.mem_compl_iff, Finset.mem_coe, hollowRing3x3_def, Finset.mem_erase, ne_eq,
       mem_rectFinset] at hz
     rcases hadj with h1 | h1 | h1 | h1 <;> rw [h1] at hz <;>

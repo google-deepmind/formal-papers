@@ -39,6 +39,11 @@ Foundational definitions and regularity theory for maps of class $\mathbb{K}$ on
   `Dynamics.IsClassK.mdifferentiableOn_iterate_iterateDom`,
   `Dynamics.IsClassK.not_eventuallyConst_iterateDom`,
   `Dynamics.IsClassK.exists_localBiholomorph_iterate`
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +155,7 @@ theorem isOpen_compl (hf : IsClassK E f) : IsOpen Eᶜ := hf.isClosed.isOpen_com
 
 theorem interior_eq_empty (hf : IsClassK E f) : interior E = ∅ := by
   by_contra hne
-  exact not_countable_of_nonempty_isOpen isOpen_interior (nonempty_iff_ne_empty.mpr hne)
+  exact not_countable_of_nonempty_isOpen isOpen_interior (ne_empty_iff_nonempty.mp hne)
     (hf.countable.mono interior_subset)
 
 theorem dense_compl (hf : IsClassK E f) : Dense Eᶜ :=

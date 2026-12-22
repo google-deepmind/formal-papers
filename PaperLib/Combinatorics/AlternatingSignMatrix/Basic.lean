@@ -272,7 +272,7 @@ theorem nonzeroVecEntries_zero (v : Fin 0 → ℤ) : nonzeroVecEntries v = [] :=
   rfl
 
 private theorem sum_le_eq_take_ofFn_sum {n : ℕ} (v : Fin n → ℤ) (j : Fin n) :
-    (∑ k : Fin n with k ≤ j, v k) = ((List.ofFn v).take (j.1 + 1)).sum := by
+    (∑ k : Fin n with k ≤ j, v k) = ((List.ofFn v).take (j.val + 1)).sum := by
   induction n with
   | zero => exact j.elim0
   | succ n ih =>
@@ -301,7 +301,7 @@ private theorem isAlternatingOneList_nonzeroVecEntries_iff {n : ℕ} (v : Fin n 
     · have hsum := sum_le_eq_take_ofFn_sum v ⟨k - 1, by omega⟩
       simp only [Nat.sub_add_cancel hkpos] at hsum
       exact hsum ▸ h ⟨k - 1, by omega⟩
-  · simpa only [sum_le_eq_take_ofFn_sum] using h (j.1 + 1) (Nat.succ_le_of_lt j.2)
+  · simpa only [sum_le_eq_take_ofFn_sum] using h (j.val + 1) (Nat.succ_le_of_lt j.isLt)
 
 /-- An `n × n` integer matrix `A` is an **alternating sign matrix** (`IsAlternatingSign A`) if:
 1. Every entry `A i j` belongs to `{-1, 0, 1}`;
@@ -446,7 +446,7 @@ private theorem sum_gt_add_sum_le {n : ℕ} (v : Fin n → ℤ) (j : Fin n) :
   · congr 1; ext k
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def,
       Fin.le_def, iff_true]
-    exact Nat.lt_or_ge j.1 k.1
+    exact Nat.lt_or_ge j.val k.val
   · rw [Finset.disjoint_filter]
     exact fun _ _ h1 h2 ↦ not_le_of_gt h1 h2
 
@@ -463,12 +463,12 @@ private theorem suffix_sum_eq_zero_or_one_of_prefix {n : ℕ} {v : Fin n → ℤ
     (hpref : ∀ j : Fin n, (∑ k : Fin n with k ≤ j, v k) = 0 ∨ (∑ k : Fin n with k ≤ j, v k) = 1)
     (htot : ∑ k : Fin n, v k = 1) (j : Fin n) :
     (∑ k : Fin n with j ≤ k, v k) = 0 ∨ (∑ k : Fin n with j ≤ k, v k) = 1 := by
-  by_cases hj : j.1 = 0
+  by_cases hj : j.val = 0
   · have hset : Finset.univ.filter (fun k : Fin n ↦ j ≤ k) = Finset.univ := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
       exact Fin.le_def.mpr (by omega)
     rw [hset, htot]; exact Or.inr rfl
-  · let j' : Fin n := ⟨j.1 - 1, by omega⟩
+  · let j' : Fin n := ⟨j.val - 1, by omega⟩
     have hset : Finset.univ.filter (fun k : Fin n ↦ j ≤ k) =
         Finset.univ.filter (fun k : Fin n ↦ j' < k) := by
       ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.lt_def, j']
@@ -571,7 +571,7 @@ def equivBoundedGrid (n : ℕ) :
     ⟨fun p ↦ ⟨A p.1 p.2, Finset.mem_Icc.mpr
       ⟨A.isAlternatingSign.entry_ge_neg_one p.1 p.2,
         A.isAlternatingSign.entry_le_one p.1 p.2⟩⟩, A.isAlternatingSign⟩
-  invFun f := ⟨Matrix.of fun i j ↦ (f.1 (i, j) : ℤ), f.2⟩
+  invFun f := ⟨Matrix.of fun i j ↦ (f.val (i, j) : ℤ), f.property⟩
   left_inv A := by ext i j; rfl
   right_inv f := Subtype.ext (funext fun ⟨_, _⟩ ↦ rfl)
 
@@ -889,7 +889,7 @@ theorem card_two : Fintype.card (AlternatingSignMatrix 2) = 2 := by
 `((0, 1, 0), (1, -1, 1), (0, 1, 0))`, with `-1` at the center `(1, 1)`. -/
 def centerMatrix3 : Matrix (Fin 3) (Fin 3) ℤ :=
   Matrix.of fun i j : Fin 3 ↦
-    if i = 1 ∧ j = 1 then -1 else if (i.1 + j.1) % 2 = 1 then 1 else 0
+    if i = 1 ∧ j = 1 then -1 else if (i.val + j.val) % 2 = 1 then 1 else 0
 
 /-- `centerMatrix3` satisfies `Matrix.IsAlternatingSign`. -/
 theorem isAlternatingSign_centerMatrix3 : centerMatrix3.IsAlternatingSign := by decide

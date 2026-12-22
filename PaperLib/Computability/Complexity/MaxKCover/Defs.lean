@@ -50,6 +50,11 @@ extractors and constructors over multi-stack Turing machines.
   `PaperLib.Computability.Complexity.MaxKCover.computableInPolyTime_maxKCoverDecision_fst`,
   `PaperLib.Computability.Complexity.MaxKCover.computableInPolyTime_maxKCoverDecision_snd`,
   `PaperLib.Computability.Complexity.MaxKCover.ComputableInPolyTime.mkMaxKCover`.
+
+## References
+
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,13 +121,13 @@ instance instDecidablePredIsFeasible (I : MaxKCoverInstance) : DecidablePred I.I
 /-- Covered ground subset $\bigcup_{i \in J,\, i < m} S_i \subseteq \mathrm{Fin}\,n$ of an index
 set `J : Finset ℕ`. -/
 @[expose] def coverSet (I : MaxKCoverInstance) (J : Finset ℕ) : Finset (Fin I.n) :=
-  (Finset.univ.filter fun i : Fin I.m ↦ i.1 ∈ J).biUnion I.sets
+  (Finset.univ.filter fun i : Fin I.m ↦ i.val ∈ J).biUnion I.sets
 
 lemma coverSet_def (I : MaxKCoverInstance) (J : Finset ℕ) :
-    I.coverSet J = (Finset.univ.filter fun i : Fin I.m ↦ i.1 ∈ J).biUnion I.sets := by rfl
+    I.coverSet J = (Finset.univ.filter fun i : Fin I.m ↦ i.val ∈ J).biUnion I.sets := by rfl
 
 @[grind =] lemma mem_coverSet_iff (I : MaxKCoverInstance) (J : Finset ℕ) (j : Fin I.n) :
-    j ∈ I.coverSet J ↔ ∃ i : Fin I.m, i.1 ∈ J ∧ j ∈ I.sets i := by simp [coverSet_def]
+    j ∈ I.coverSet J ↔ ∃ i : Fin I.m, i.val ∈ J ∧ j ∈ I.sets i := by simp [coverSet_def]
 
 @[simp, grind =] lemma coverSet_empty (I : MaxKCoverInstance) : I.coverSet ∅ = ∅ := by
   ext j; simp [mem_coverSet_iff]

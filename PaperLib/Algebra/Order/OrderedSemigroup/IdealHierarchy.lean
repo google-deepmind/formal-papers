@@ -54,6 +54,8 @@ Extends `PaperLib.Algebra.Order.OrderedSemigroup.Basic` (`IsLeftSemigroupIdeal`,
   groups*, J. Math. Sci. 112 (2002), 4353–4354, DOI `10.1023/a:1020347003781`.
 - N. Kehayopulu and M. Tsingelis, *On left regular ordered semigroups*, Southeast Asian Bull. Math.
   25 (2002), 609–615, DOI `10.1007/s100120200005`.
+* Susmita Mallick, *On m-quasi-ideals in m-regular ordered semigroups*, arXiv:2203.10389 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

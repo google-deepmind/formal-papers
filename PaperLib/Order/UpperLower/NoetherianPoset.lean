@@ -15,8 +15,8 @@ elementwise chain conditions plus finite antichains, and descending subsequence 
 under functorial operations and order refinements, the characterization of finite partially ordered
 sets via both chain conditions on ideals, and `[Nontrivial]` separation witnesses:
 
-1. **Bundled Birkhoff poset ideals (`\label{def:poset-ideal-and-noetherian-poset}`,
-   `\label{prop:poset-ideal-lattice-and-principal}`)** — `Order.PosetIdeal P` packages a bundled
+1. **Bundled Birkhoff poset ideals (
+ )** — `Order.PosetIdeal P` packages a bundled
    `LowerSet P` together with nonemptiness, equipped with `SetLike`, inclusion `PartialOrder`,
    `SemilatticeSup`, nonempty indexed joins `Order.PosetIdeal.iSup`, principal ideals
    `Order.PosetIdeal.principal` (`Order.PosetIdeal.principalOrderEmbedding`), finite generation
@@ -24,26 +24,26 @@ sets via both chain conditions on ideals, and `[Nontrivial]` separation witnesse
    order embeddings/isomorphisms `Order.PosetIdeal.toLowerSetOrderEmbedding`,
    `Order.PosetIdeal.orderIsoLowerSetNeBot`, `Order.PosetIdeal.withBotOrderIsoLowerSet`, and
    `LowerSet.dualOrderIso`.
-2. **Noetherian posets and six-way equivalences (`\label{thm:noetherian-poset-equivalences}`)** —
+2. **Noetherian posets and six-way equivalences** —
    `Order.IsNoetherianPoset P` (`WellFoundedGT (Order.PosetIdeal P)`) is proved equivalent on any
    preorder to `WellFoundedGT (LowerSet P)`, to finite generation of all poset ideals / lower sets,
    to `WellQuasiOrderedLE Pᵒᵈ`, to `WellFoundedGT P` together with finiteness of all antichains,
-   and to descending subsequence extraction (`∀ x : ℕ → P, ∃ ν : ℕ → ℕ, StrictMono ν ∧ ∀ i < j,
+   and to descending subsequence extraction (`∀ x: ℕ → P, ∃ ν: ℕ → ℕ, StrictMono ν ∧ ∀ i < j,
    x (ν j) ≤ x (ν i)`), specializing on partial orders to finite maximal-antichain generation and on
    linear orders to `WellFoundedGT P`.
 3. **Functoriality, product/sum closure, and order refinement
-   (`\label{prop:noetherian-poset-functoriality-and-refinement}`)** — Preservation of
+** — Preservation of
    `Order.IsNoetherianPoset` along finite carriers, order embeddings, order isomorphisms, subtypes,
    surjective monotone maps, products, finite `Pi` types, disjoint sums, and order refinements
    `≤₁ → ≤₂` (`Order.PosetIdeal.mapOfLEImp`, `Order.IsNoetherianPoset.of_le_imp`,
    `Order.IsNoetherianPoset.of_lt_imp_le`, `Order.IsNoetherianPoset.wellFoundedGT_of_le_imp`,
    `Order.IsNoetherianPoset.exists_maximal_of_le_imp`).
 4. **Both chain conditions on ideals characterize finite posets
-   (`\label{thm:poset-ideal-both-chain-conditions-finite}`)** — On any partially ordered set `P`,
+** — On any partially ordered set `P`,
    `WellFoundedGT (Order.PosetIdeal P) ∧ WellFoundedLT (Order.PosetIdeal P)`,
    `WellFoundedGT (LowerSet P) ∧ WellFoundedLT (LowerSet P)`, and
    `Order.IsNoetherianPoset P ∧ Order.IsNoetherianPoset Pᵒᵈ` are all equivalent to `Finite P`.
-5. **Nontrivial witnesses and sharpness counterexamples (`\label{ex:noetherian-poset-witnesses}`)**
+5. **Nontrivial witnesses and sharpness counterexamples**
    — Positive and negative witnesses on `ℕᵒᵈ`, `ℕ`, `Bool`, `Bool × Bool`, and the discrete
    antichain `Order.DiscreteAntichain α` (separating `WellFoundedGT P` and `WellFoundedLT P` from
    `Order.IsNoetherianPoset P` and refuting refinement preservation of `WellFoundedGT` without
@@ -318,7 +318,7 @@ lemma toLowerSetOrderEmbedding_def :
 /-- Canonical order isomorphism `Order.PosetIdeal P ≃o {L : LowerSet P // L ≠ ⊥}`. -/
 def orderIsoLowerSetNeBot : PosetIdeal P ≃o {L : LowerSet P // L ≠ ⊥} where
   toFun I := ⟨I.toLowerSet, I.toLowerSet_ne_bot⟩
-  invFun L := ⟨L.1, LowerSet.coe_nonempty.mpr L.2⟩
+  invFun L := ⟨L.val, LowerSet.coe_nonempty.mpr L.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -327,10 +327,10 @@ lemma orderIsoLowerSetNeBot_def (I : PosetIdeal P) :
     orderIsoLowerSetNeBot I = ⟨I.toLowerSet, I.toLowerSet_ne_bot⟩ := rfl
 
 @[simp, grind =] lemma val_orderIsoLowerSetNeBot_apply (I : PosetIdeal P) :
-    (orderIsoLowerSetNeBot I).1 = I.toLowerSet := rfl
+    (orderIsoLowerSetNeBot I).val = I.toLowerSet := rfl
 
 @[simp, grind =] lemma toLowerSet_orderIsoLowerSetNeBot_symm (L : {L : LowerSet P // L ≠ ⊥}) :
-    (orderIsoLowerSetNeBot.symm L).toLowerSet = L.1 := rfl
+    (orderIsoLowerSetNeBot.symm L).toLowerSet = L.val := rfl
 
 /-- Canonical order isomorphism `WithBot (Order.PosetIdeal P) ≃o LowerSet P` sending `⊥ ↦ ⊥` and
 `↑I ↦ I.toLowerSet`. -/
@@ -428,7 +428,7 @@ theorem principal_strictMono : StrictMono (principal : P → PosetIdeal P) :=
 ideals of its elements. -/
 theorem iSup_principal_coe (I : PosetIdeal P) :
     have : Nonempty I := I.nonempty.to_subtype
-    PosetIdeal.iSup (fun x : I ↦ principal x.1) = I := by
+    PosetIdeal.iSup (fun x : I ↦ principal x.val) = I := by
   have : Nonempty I := I.nonempty.to_subtype
   ext y
   simp only [mem_iSup_iff, mem_principal_iff, Subtype.exists]
@@ -488,7 +488,7 @@ theorem isFG_iff_exists_spanFinset {I : PosetIdeal P} :
 `lowerClosure (s : Set P) = I.toLowerSet`. -/
 theorem isFG_iff_exists_finset_lowerClosure_eq {I : PosetIdeal P} :
     I.IsFG ↔ ∃ s : Finset P, lowerClosure (s : Set P) = I.toLowerSet := by
-  refine ⟨fun ⟨s, _, h⟩ ↦ ⟨s, h⟩, fun ⟨s, h⟩ ↦ ⟨s, Finset.nonempty_iff_ne_empty.mpr ?_, h⟩⟩
+  refine ⟨fun ⟨s, _, h⟩ ↦ ⟨s, h⟩, fun ⟨s, h⟩ ↦ ⟨s, Finset.ne_empty_iff_nonempty.mp ?_, h⟩⟩
   rintro rfl
   exact I.toLowerSet_ne_bot (by simpa using h.symm)
 

@@ -39,6 +39,11 @@ an arbitrary universe `U`:
   `IntuitionisticFuzzy.AIFS.ofFuzzyOrderEmbedding`.
 - `IntuitionisticFuzzy.AIFS.instCompleteLattice`, `IntuitionisticFuzzy.AIFS.instInhabited`,
   `IntuitionisticFuzzy.AIFS.instNontrivial`.
+
+## References
+
+* Q. M. Danish Lohani, Ashutosh Tiwari, Mohd Shoaib Khan, *Spatial Metric Space for Pattern
+  Recognition Problems*, arXiv:2312.12020 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -164,8 +169,8 @@ theorem exists_not_isFuzzy [Nonempty U] : ∃ A : AIFS U, ¬ A.IsFuzzy := by
 def ofFuzzy (f : U → unitInterval) : AIFS U where
   mem u := (f u : ℝ)
   nonMem u := 1 - (f u : ℝ)
-  mem_nonneg u := (f u).2.1
-  nonMem_nonneg u := sub_nonneg.mpr (f u).2.2
+  mem_nonneg u := (f u).property.1
+  nonMem_nonneg u := sub_nonneg.mpr (f u).property.2
   mem_add_nonMem_le_one u := by linarith
 
 /-- The membership grade of `ofFuzzy f` at `u` is `(f u : ℝ)`. -/

@@ -41,6 +41,12 @@ period-three chaos and positive topological entropy theorem, and concrete non-de
 - `Dynamics.exists_isIntervalHorseshoe_real`, `Dynamics.exists_not_isIntervalHorseshoe_real`,
   `Dynamics.exists_isLiYorkeChaoticOn_real`, `Dynamics.exists_not_isLiYorkeChaoticOn_real`:
   `[Nontrivial]` positive and negative witnesses on $\mathbb{R}$.
+
+## References
+
+* José M. Amigó, Angel Giménez, Oscar Martínez-Bonastre, José Valero, *Internet congestion
+  control: from stochastic to dynamical models*, arXiv:2001.08482 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -415,8 +421,8 @@ private lemma exists_horseshoe_iterate_three_of_cycle_up {f : ℝ → ℝ} (hf :
   have hp_lt : p < x₃ := hp_mem.2.lt_of_ne fun hEq ↦ by
     have : f x₃ = x₃ := hEq ▸ hfp.eq
     exact hx13.ne' (this.symm.trans hf3)
-  let a : Fin 2 → ℝ := fun i ↦ if i.1 = 0 then x₁ else p
-  let b : Fin 2 → ℝ := fun i ↦ if i.1 = 0 then x₂ else x₃
+  let a : Fin 2 → ℝ := fun i ↦ if i.val = 0 then x₁ else p
+  let b : Fin 2 → ℝ := fun i ↦ if i.val = 0 then x₂ else x₃
   have cov0_mid :=
     intervalCovers_of_le_of_le h12.le hp_gt.le hf.continuousOn hf1.le (hf2 ▸ hp_lt.le)
   have cov0_1 := intervalCovers_of_le_of_le h12.le hp_lt.le hf.continuousOn (hf1 ▸ hp_gt.le) hf2.ge

@@ -37,6 +37,11 @@ and proves that it is a triangulated functor (`IsTriangulated`), by constructing
 * `TauCeti.totBoundedFunctor`: bounded `R`-linear triangulated totalization functor
   `H⁰(pretr(C)) ⥤ Kᵇ(V)` together with its full-faithfulness criteria for quasi-fully faithful DG
   functors.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -657,9 +662,9 @@ noncomputable def totConeIso
       rw [← h1, ← EnrichedFunctor.dgMap_dgDifferential, hαLift_dg, map_zero])
   let βLift : Cochain (totObj R V (DGTwistedObject.cone u hu)) (totObj R V Q) 0 :=
     (dgTwistedComplexToCochainComplex R V).dgMap 0 fstC
-  have hLift : δ 0 1 βLift + αLift.1.comp (Cochain.ofHom (totMap R V u hu)) (add_zero 1) = 0 := by
+  have hLift : δ 0 1 βLift + αLift.val.comp (Cochain.ofHom (totMap R V u hu)) (add_zero 1) = 0 := by
     have hcomp :
-        αLift.1.comp (Cochain.ofHom (totMap R V u hu)) (add_zero 1) =
+        αLift.val.comp (Cochain.ofHom (totMap R V u hu)) (add_zero 1) =
           ((dgTwistedComplexToCochainComplex R V).dgMap 1
             (dgComp R sndC (DGTwistedObject.coneMorphism R u) (zero_add 1)) :
             Cochain (totObj R V (DGTwistedObject.cone u hu)) (totObj R V Q) 1) := by
@@ -667,7 +672,7 @@ noncomputable def totConeIso
           (dgComp R ((dgTwistedComplexToCochainComplex R V).dgMap 1 αLift_dg)
               ((dgTwistedComplexToCochainComplex R V).dgMap 0 u) (add_zero 1) :
             Cochain (totObj R V (DGTwistedObject.cone u hu)) (totObj R V Q) 1) =
-            αLift.1.comp (Cochain.ofHom (totMap R V u hu)) (add_zero 1) := by
+            αLift.val.comp (Cochain.ofHom (totMap R V u hu)) (add_zero 1) := by
         rw [dgComp_linearHomComplex, mul_zero, Int.negOnePow_zero, one_smul, ofHom_totMap]
         rfl
       rw [← h1, ← EnrichedFunctor.dgMap_dgComp]
@@ -713,7 +718,7 @@ noncomputable def totConeIso
       rw [Cochain.ofHom_comp, CochainComplex.mappingCone.ofHom_lift,
         CochainComplex.mappingCone.ofHom_desc]
       dsimp only [CochainComplex.mappingCone.liftCochain]
-      change (αLift.1.comp (CochainComplex.mappingCone.inl (totMap R V u hu)) (add_neg_cancel 1) +
+      change (αLift.val.comp (CochainComplex.mappingCone.inl (totMap R V u hu)) (add_neg_cancel 1) +
           βLift.comp (Cochain.ofHom (CochainComplex.mappingCone.inr (totMap R V u hu)))
             (add_zero 0)).comp
           (CochainComplex.mappingCone.descCochain (totMap R V u hu) αDesc
@@ -724,7 +729,7 @@ noncomputable def totConeIso
         Cochain.comp_assoc _ _ _ (add_zero 0) (zero_add 0) (add_zero 0),
         CochainComplex.mappingCone.inr_descCochain]
       have hterm1 :
-          αLift.1.comp αDesc (add_neg_cancel 1) =
+          αLift.val.comp αDesc (add_neg_cancel 1) =
             ((dgTwistedComplexToCochainComplex R V).dgMap 0
               (dgComp R sndC inrC (add_zero 0)) :
               Cochain (totObj R V (DGTwistedObject.cone u hu))
@@ -734,7 +739,7 @@ noncomputable def totConeIso
                 ((dgTwistedComplexToCochainComplex R V).dgMap (-1) αDesc_dg)
                 (add_neg_cancel 1) :
               Cochain _ _ 0) =
-              -(αLift.1.comp
+              -(αLift.val.comp
                 ((dgTwistedComplexToCochainComplex R V).dgMap (-1) αDesc_dg :
                   Cochain _ _ (-1)) (add_neg_cancel 1)) := by
           rw [dgComp_linearHomComplex]
@@ -783,7 +788,7 @@ noncomputable def totConeIso
                   (neg_add_cancel 1) :
                 Cochain _ _ 0) =
                 -(((dgTwistedComplexToCochainComplex R V).dgMap (-1) αDesc_dg :
-                  Cochain _ _ (-1)).comp αLift.1 (neg_add_cancel 1)) := by
+                  Cochain _ _ (-1)).comp αLift.val (neg_add_cancel 1)) := by
             rw [dgComp_linearHomComplex]
             simp only [neg_mul, one_mul, Int.negOnePow_neg, Int.negOnePow_one, Units.neg_smul,
               one_smul]
@@ -827,7 +832,7 @@ noncomputable def totConeIso
           have h1 :
               (dgComp R ((dgTwistedComplexToCochainComplex R V).dgMap 0 inlC)
                   ((dgTwistedComplexToCochainComplex R V).dgMap 1 αLift_dg) (zero_add 1) :
-                Cochain _ _ 1) = (Cochain.ofHom βDesc).comp αLift.1 (zero_add 1) := by
+                Cochain _ _ 1) = (Cochain.ofHom βDesc).comp αLift.val (zero_add 1) := by
             rw [dgComp_linearHomComplex, zero_mul, Int.negOnePow_zero, one_smul, ofHom_totMap]
             rfl
           rw [← h1, ← EnrichedFunctor.dgMap_dgComp]
@@ -877,14 +882,14 @@ theorem totConeIso_hom_comp_mappingCone_triangle_mor₃
   rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f]
   have hmor₃ :
       ((CochainComplex.mappingCone.triangle (totMap R V u hu)).mor₃).f p =
-        -((CochainComplex.mappingCone.fst (totMap R V u hu)).1.v p (p + 1) rfl) := by
+        -((CochainComplex.mappingCone.fst (totMap R V u hu)).val.v p (p + 1) rfl) := by
     simp [CochainComplex.mappingCone.triangle, Cochain.rightShift_neg, Cochain.neg_v,
       Cochain.rightShift_v _ 1 0 (zero_add 1) p p (add_zero p) (p + 1) rfl,
       CochainComplex.shiftFunctorObjXIso]
   rw [hmor₃, Preadditive.comp_neg]
   have hfst :
       (totConeIso R V u hu).hom.f p ≫
-          (CochainComplex.mappingCone.fst (totMap R V u hu)).1.v p (p + 1) rfl =
+          (CochainComplex.mappingCone.fst (totMap R V u hu)).val.v p (p + 1) rfl =
         ((dgTwistedComplexToCochainComplex R V).dgMap 1
           (dgComp R
             (DGTwistedObject.extensionSnd R (DGTwistedObject.dgDifferential_coneMorphism hu))

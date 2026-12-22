@@ -45,6 +45,11 @@ standard Lean axioms) from the second-barycentric-subdivision join obstruction
 - `ZpTucker.FaceLE`, `ZpTucker.NonzeroZpVec`, `ZpTucker.vecSupport`, `ZpTucker.vecFiber`
 - `ZpTucker.zp_tucker`
 - `ZpTucker.exists_zp_tucker_threshold_counterexample`
+
+## References
+
+* Andrei Krokhin, Danny Vagnozzi, *Approximating 1-in-3 SAT by linearly ordered hypergraph
+  3-colouring is NP-hard*, arXiv:2508.14606 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,21 +122,21 @@ abbrev NonzeroZpVec (ι : Type*) (p : ℕ) : Type _ :=
 /-- Coordinatewise `ZMod p`-shift on `ZpTucker.NonzeroZpVec ι p`. -/
 @[expose]
 def shiftNonzeroVec {ι : Type*} {p : ℕ} (g : ZMod p) (x : NonzeroZpVec ι p) : NonzeroZpVec ι p :=
-  ⟨shiftVec g x.1, let ⟨i, hi⟩ := x.2; ⟨i, by simpa using hi⟩⟩
+  ⟨shiftVec g x.val, let ⟨i, hi⟩ := x.property; ⟨i, by simpa using hi⟩⟩
 
 @[simp, grind =]
 theorem shiftNonzeroVec_coe {ι : Type*} {p : ℕ} (g : ZMod p) (x : NonzeroZpVec ι p) :
-    (shiftNonzeroVec g x).1 = shiftVec g x.1 := by rfl
+    (shiftNonzeroVec g x).val = shiftVec g x.val := by rfl
 
 @[simp]
 theorem shiftNonzeroVec_zero {ι : Type*} {p : ℕ} (x : NonzeroZpVec ι p) :
     shiftNonzeroVec (0 : ZMod p) x = x :=
-  Subtype.ext (shiftVec_zero x.1)
+  Subtype.ext (shiftVec_zero x.val)
 
 @[simp]
 theorem shiftNonzeroVec_add {ι : Type*} {p : ℕ} (g h : ZMod p) (x : NonzeroZpVec ι p) :
     shiftNonzeroVec (g + h) x = shiftNonzeroVec g (shiftNonzeroVec h x) :=
-  Subtype.ext (shiftVec_add g h x.1)
+  Subtype.ext (shiftVec_add g h x.val)
 
 /-- Support `{i : ι | x i ≠ none}` of a partial `ZMod p`-vector over a finite index type. -/
 @[expose]
@@ -144,8 +149,8 @@ theorem mem_vecSupport {ι : Type*} [Fintype ι] {p : ℕ} {x : ι → Option (Z
   simp [vecSupport]
 
 theorem vecSupport_nonempty {ι : Type*} [Fintype ι] {p : ℕ} (x : NonzeroZpVec ι p) :
-    (vecSupport x.1).Nonempty :=
-  let ⟨i, hi⟩ := x.2
+    (vecSupport x.val).Nonempty :=
+  let ⟨i, hi⟩ := x.property
   ⟨i, mem_vecSupport.mpr hi⟩
 
 @[simp]
@@ -243,7 +248,7 @@ private noncomputable def baryToVec {ι : Type*} {p : ℕ}
 
 private lemma baryToVec_eq_some_iff {ι : Type*} {p : ℕ}
     (s : ZpJoin.BarySimplex (ZpJoin.IsJoinFace (ι := ι) (p := p))) (i : ι) (a : ZMod p) :
-    (baryToVec s).1 i = some a ↔ (i, a) ∈ s.carrier := by
+    (baryToVec s).val i = some a ↔ (i, a) ∈ s.carrier := by
   classical
   dsimp only [baryToVec]
   by_cases h : ∃ b : ZMod p, (i, b) ∈ s.carrier
@@ -276,12 +281,12 @@ private lemma baryToVec_shiftSd1 {ι : Type*} [DecidableEq ι] {p : ℕ} (g : ZM
     obtain ⟨u, hu, heq⟩ := Finset.mem_image.mp hb
     have hu1 : u.1 = i := congrArg Prod.fst heq
     have hu2 : g + u.2 = b := congrArg Prod.snd heq
-    have hsome : (baryToVec s).1 i = some u.2 :=
+    have hsome : (baryToVec s).val i = some u.2 :=
       (baryToVec_eq_some_iff s i u.2).mpr (hu1 ▸ hu)
     rw [hsome]
     simp [hu2]
   · intro hb
-    cases hx : (baryToVec s).1 i with
+    cases hx : (baryToVec s).val i with
     | none => simp [hx] at hb
     | some a =>
       simp only [hx, Option.map_some, Option.some.injEq] at hb
@@ -290,12 +295,12 @@ private lemma baryToVec_shiftSd1 {ι : Type*} [DecidableEq ι] {p : ℕ} (g : ZM
 
 private lemma subset_iff_faceLE_baryToVec {ι : Type*} {p : ℕ}
     {s t : ZpJoin.BarySimplex (ZpJoin.IsJoinFace (ι := ι) (p := p))} :
-    s.carrier ⊆ t.carrier ↔ FaceLE (baryToVec s).1 (baryToVec t).1 := by
+    s.carrier ⊆ t.carrier ↔ FaceLE (baryToVec s).val (baryToVec t).val := by
   constructor
   · intro hst i a hs
     exact (baryToVec_eq_some_iff t i a).mpr (hst ((baryToVec_eq_some_iff s i a).mp hs))
   · intro hface u hu
-    have hs : (baryToVec s).1 u.1 = some u.2 := (baryToVec_eq_some_iff s u.1 u.2).mpr hu
+    have hs : (baryToVec s).val u.1 = some u.2 := (baryToVec_eq_some_iff s u.1 u.2).mpr hu
     exact (baryToVec_eq_some_iff t u.1 u.2).mp (hface u.1 u.2 hs)
 
 /-- **Combinatorial $\mathbb{Z}/p\mathbb{Z}$-Tucker Lemma**: for any prime `p`, parameters
@@ -312,9 +317,9 @@ theorem zp_tucker {ι : Type*} [Fintype ι] {p m₁ m₂ : ℕ}
     (hα : ∀ (g : ZMod p) (x : NonzeroZpVec ι p), α (shiftNonzeroVec g x) = g + α x)
     (hβ : ∀ (g : ZMod p) (x : NonzeroZpVec ι p), β (shiftNonzeroVec g x) = β x) :
     (∃ (x y : NonzeroZpVec ι p) (j : Fin m₁),
-      FaceLE x.1 y.1 ∧ β x = Sum.inl j ∧ β y = Sum.inl j ∧ α x ≠ α y) ∨
+      FaceLE x.val y.val ∧ β x = Sum.inl j ∧ β y = Sum.inl j ∧ α x ≠ α y) ∨
     (∃ (chain : Fin p → NonzeroZpVec ι p) (i : Fin m₂),
-      (∀ a b : Fin p, a ≤ b → FaceLE (chain a).1 (chain b).1) ∧
+      (∀ a b : Fin p, a ≤ b → FaceLE (chain a).val (chain b).val) ∧
       (∀ a : Fin p, β (chain a) = Sum.inr i) ∧
       Function.Injective (fun a : Fin p ↦ α (chain a))) := by
   classical
@@ -402,12 +407,12 @@ theorem zp_tucker {ι : Type*} [Fintype ι] {p m₁ m₂ : ℕ}
     have heq_p : (valSet A).card = p := by omega
     have huniv : valSet A = Finset.univ :=
       Finset.eq_univ_of_card (valSet A) (by simpa [ZMod.card] using heq_p)
-    have hex (a : Fin p) : ∃ u ∈ active A, α₁ u = (a.1 : ZMod p) := by
-      have hm : (a.1 : ZMod p) ∈ valSet A := by rw [huniv]; exact Finset.mem_univ _
+    have hex (a : Fin p) : ∃ u ∈ active A, α₁ u = (a.val : ZMod p) := by
+      have hm : (a.val : ZMod p) ∈ valSet A := by rw [huniv]; exact Finset.mem_univ _
       exact Finset.mem_image.mp hm
     let u (a : Fin p) : V₁ := (hex a).choose
     have hu_act (a : Fin p) : u a ∈ active A := (hex a).choose_spec.1
-    have hu_val (a : Fin p) : α₁ (u a) = (a.1 : ZMod p) := (hex a).choose_spec.2
+    have hu_val (a : Fin p) : α₁ (u a) = (a.val : ZMod p) := (hex a).choose_spec.2
     let σ := Tuple.sort (fun a : Fin p ↦ (u a).carrier.card)
     let chain (a : Fin p) : NonzeroZpVec ι p := baryToVec (u (σ a))
     refine hno2 chain i (fun a b hab ↦ ?_) (fun a ↦ ?_) (fun a b hab ↦ ?_)
@@ -424,7 +429,7 @@ theorem zp_tucker {ι : Type*} [Fintype ι] {p m₁ m₂ : ℕ}
       rw [hu_val, hu_val] at hab
       have hv1 := ZMod.val_natCast_of_lt (σ a).isLt
       have hv2 := ZMod.val_natCast_of_lt (σ b).isLt
-      have hval_eq : (σ a).1 = (σ b).1 := by rw [← hv1, ← hv2, hab]
+      have hval_eq : (σ a).val = (σ b).val := by rw [← hv1, ← hv2, hab]
       exact σ.injective (Fin.ext hval_eq)
   have hcard_lt_p (A : V₂) : (valSet A).card < p := by
     cases hb : bMin A with
@@ -511,27 +516,27 @@ theorem exists_zp_tucker_threshold_counterexample (p m₁ m₂ : ℕ) (hp2 : 2 �
       (∀ (g : ZMod p) (x), α (shiftNonzeroVec g x) = g + α x) ∧
       (∀ (g : ZMod p) (x), β (shiftNonzeroVec g x) = β x) ∧
       (¬ ∃ (x y : NonzeroZpVec (Fin m₁ ⊕ (Fin m₂ × Fin (p - 1))) p) (j : Fin m₁),
-          FaceLE x.1 y.1 ∧ β x = Sum.inl j ∧ β y = Sum.inl j ∧ α x ≠ α y) ∧
+          FaceLE x.val y.val ∧ β x = Sum.inl j ∧ β y = Sum.inl j ∧ α x ≠ α y) ∧
       (¬ ∃ (chain : Fin p → NonzeroZpVec (Fin m₁ ⊕ (Fin m₂ × Fin (p - 1))) p) (i : Fin m₂),
-          (∀ a b : Fin p, a ≤ b → FaceLE (chain a).1 (chain b).1) ∧
+          (∀ a b : Fin p, a ≤ b → FaceLE (chain a).val (chain b).val) ∧
           (∀ a : Fin p, β (chain a) = Sum.inr i) ∧
           Function.Injective (fun a : Fin p ↦ α (chain a))) := by
   classical
   let ι := Fin m₁ ⊕ (Fin m₂ × Fin (p - 1))
   let leftSupp (x : NonzeroZpVec ι p) : Finset (Fin m₁) :=
-    Finset.univ.filter fun j ↦ x.1 (Sum.inl j) ≠ none
+    Finset.univ.filter fun j ↦ x.val (Sum.inl j) ≠ none
   let rightIdx (x : NonzeroZpVec ι p) : Finset (Fin m₂) :=
-    Finset.univ.filter fun i ↦ ∃ r : Fin (p - 1), x.1 (Sum.inr (i, r)) ≠ none
+    Finset.univ.filter fun i ↦ ∃ r : Fin (p - 1), x.val (Sum.inr (i, r)) ≠ none
   have hright_ne (x : NonzeroZpVec ι p) (hl : ¬ (leftSupp x).Nonempty) :
       (rightIdx x).Nonempty := by
-    obtain ⟨coord, hc⟩ := x.2
+    obtain ⟨coord, hc⟩ := x.property
     cases coord with
     | inl j =>
       exact absurd ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hc⟩⟩ hl
     | inr q =>
       exact ⟨q.1, Finset.mem_filter.mpr ⟨Finset.mem_univ q.1, ⟨q.2, hc⟩⟩⟩
   let rightBlock (x : NonzeroZpVec ι p) (i : Fin m₂) : Finset (Fin (p - 1)) :=
-    Finset.univ.filter fun r ↦ x.1 (Sum.inr (i, r)) ≠ none
+    Finset.univ.filter fun r ↦ x.val (Sum.inr (i, r)) ≠ none
   have hblock_ne (x : NonzeroZpVec ι p) {i : Fin m₂} (hi : i ∈ rightIdx x) :
       (rightBlock x i).Nonempty := by
     obtain ⟨r, hr⟩ := (Finset.mem_filter.mp hi).2
@@ -543,7 +548,7 @@ theorem exists_zp_tucker_threshold_counterexample (p m₁ m₂ : ℕ) (hp2 : 2 �
       let i₀ := (rightIdx x).min' (hright_ne x hl)
       let r₀ := (rightBlock x i₀).min' (hblock_ne x (Finset.min'_mem (rightIdx x) _))
       Sum.inr (i₀, r₀)
-  have hpivot_ne (x : NonzeroZpVec ι p) : x.1 (pivot x) ≠ none := by
+  have hpivot_ne (x : NonzeroZpVec ι p) : x.val (pivot x) ≠ none := by
     dsimp only [pivot]
     by_cases hl : (leftSupp x).Nonempty
     · rw [dite_eq_left hl]
@@ -553,7 +558,7 @@ theorem exists_zp_tucker_threshold_counterexample (p m₁ m₂ : ℕ) (hp2 : 2 �
       exact (Finset.mem_filter.mp
         (Finset.min'_mem (rightBlock x i₀) (hblock_ne x (Finset.min'_mem (rightIdx x) _)))).2
   let α (x : NonzeroZpVec ι p) : ZMod p := (Option.ne_none_iff_exists'.mp (hpivot_ne x)).choose
-  have hα_spec (x : NonzeroZpVec ι p) : x.1 (pivot x) = some (α x) :=
+  have hα_spec (x : NonzeroZpVec ι p) : x.val (pivot x) = some (α x) :=
     (Option.ne_none_iff_exists'.mp (hpivot_ne x)).choose_spec
   let β (x : NonzeroZpVec ι p) : Fin m₁ ⊕ Fin m₂ :=
     match pivot x with
@@ -590,8 +595,8 @@ theorem exists_zp_tucker_threshold_counterexample (p m₁ m₂ : ℕ) (hp2 : 2 �
       cases hp : pivot y with
       | inl j' => rw [hp] at hβy; exact congrArg Sum.inl (Sum.inl.inj hβy)
       | inr q => rw [hp] at hβy; exact nomatch hβy
-    have hx_val : x.1 (Sum.inl j) = some (α x) := hpiv_x ▸ hα_spec x
-    have hy_val : y.1 (Sum.inl j) = some (α y) := hpiv_y ▸ hα_spec y
+    have hx_val : x.val (Sum.inl j) = some (α x) := hpiv_x ▸ hα_spec x
+    have hy_val : y.val (Sum.inl j) = some (α y) := hpiv_y ▸ hα_spec y
     have hsame : some (α y) = some (α x) := hy_val.symm.trans (hxy (Sum.inl j) (α x) hx_val)
     exact hne (Option.some.inj hsame).symm
   · rintro ⟨chain, i, hmono, hβc, hinj⟩
@@ -615,9 +620,9 @@ theorem exists_zp_tucker_threshold_counterexample (p m₁ m₂ : ℕ) (hp2 : 2 �
     obtain ⟨a, b, hr_eq, hab_ne⟩ := hnot_inj
     have hpair : ∀ u v : Fin p, u ≤ v → rOf u = rOf v → α (chain u) = α (chain v) := by
       intro u v huv hruv
-      have hpu : (chain u).1 (Sum.inr (i, rOf u)) = some (α (chain u)) :=
+      have hpu : (chain u).val (Sum.inr (i, rOf u)) = some (α (chain u)) :=
         hrOf_spec u ▸ hα_spec (chain u)
-      have hpv : (chain v).1 (Sum.inr (i, rOf u)) = some (α (chain v)) := by
+      have hpv : (chain v).val (Sum.inr (i, rOf u)) = some (α (chain v)) := by
         rw [hruv]; exact hrOf_spec v ▸ hα_spec (chain v)
       have hsame := hpv.symm.trans (hmono u v huv (Sum.inr (i, rOf u)) (α (chain u)) hpu)
       exact Option.some.inj hsame.symm

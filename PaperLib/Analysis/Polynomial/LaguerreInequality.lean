@@ -536,7 +536,7 @@ theorem fosterKrasikovSum_two_nonneg {f : ℝ[X]} (hf : f.Splits) (hn : 4 ≤ f.
   set c : ℝ := f.leadingCoeff
   obtain ⟨l, hl⟩ : ∃ l : List ℝ, (l : Multiset ℝ) = f.roots := Quotient.exists_rep f.roots
   have hlen : l.length = n := by rw [← Multiset.coe_card, hl, hf.natDegree_eq_card_roots.symm]
-  set a : Fin n → ℝ := fun i ↦ l[i.1]'(i.2.trans_eq hlen.symm)
+  set a : Fin n → ℝ := fun i ↦ l[i.val]'(i.isLt.trans_eq hlen.symm)
   set p : ℝ[X] := ∏ i : Fin n, (X - C (a i))
   have hp_eq : (f.roots.map (X - C ·)).prod = p := by
     rw [← hl, Multiset.map_coe, Multiset.prod_coe, ← Fin.prod_univ_getElem (l.map (X - C ·))]

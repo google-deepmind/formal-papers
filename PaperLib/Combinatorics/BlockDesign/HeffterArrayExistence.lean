@@ -51,6 +51,11 @@ Complete existence spectrum for square integer Heffter arrays $H(n; k)$
   `BlockDesign.not_exists_isShiftableHeffterArray_four_three`,
   `BlockDesign.not_exists_isShiftableHeffterArray_seven_six`: base cases and hypothesis-sharpness
   obstructions.
+
+## References
+
+* Marco Buratti, Anita Pasotti, *Shiftable Heffter spaces*, arXiv:2412.15685 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

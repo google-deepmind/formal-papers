@@ -34,6 +34,12 @@ $\sum_{k = 0}^{\infty} \eta_k < \infty$:
 - `Optimization.tendsto_of_nonneg_quasiFejer`
 - `Optimization.quasiFejer_geometric_witness`
 - `Optimization.not_bddAbove_of_non_summable_quasiFejer`
+
+## References
+
+* Stephan Dempe, Joydeep Dutta, Tanushree Pandit, K. S. Mallikarjuna Rao, *A simple algorithm
+  for the simple bilevel programming (SBP) problem*, arXiv:2504.12168 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

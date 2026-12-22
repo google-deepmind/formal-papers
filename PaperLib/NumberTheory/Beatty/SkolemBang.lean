@@ -41,6 +41,11 @@ counterexamples.
   `Beatty.not_disjoint_posSet_three_three_halves`,
   `Beatty.not_disjoint_posSet_two_self`: concrete non-dilation golden-ratio witnesses and
   rational sharpness counterexamples.
+
+## References
+
+* Alex Ashburn, *On three conjectures of Kimberling concerning the array $\lfloor kφ^n\rfloor$*,
+  arXiv:2610.05776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

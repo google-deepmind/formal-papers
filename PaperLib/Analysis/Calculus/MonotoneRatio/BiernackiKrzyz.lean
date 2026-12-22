@@ -75,6 +75,12 @@ Specifically, we establish:
 * **Two-sided endpoint sandwich bounds**:
   `PaperLib.Real.tsum_pow_div_bounds_of_strictMono`,
   `PaperLib.Real.tsum_pow_div_bounds_of_strictAnti`.
+
+## References
+
+* Christophe Chesneau, Marko Kostic, Branko Malesevic, Bojan Banjac, Yogesh J. Bagul, *New
+  Refinements of Cusa-Huygens inequality*, arXiv:2009.01688 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

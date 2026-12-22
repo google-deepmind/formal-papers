@@ -38,6 +38,11 @@ Following Dyer and Bao–He, we develop the **$J$-twisted length**
 * `CoxeterSystem.TwistedBruhatPoset`, `CoxeterSystem.TwistedBruhatIntervalPoset`: bundled locally
   finite posets `(W, ≤_J)` and `ʲQ = {(v, w) | v ≤_J w}` with graded covers on `ʲQ` and
   `WithBot (ʲQ)`, plus concrete `[Nontrivial]` witnesses on `Equiv.Perm (Fin 3)`.
+
+## References
+
+* Huanchen Bao, Xuhua He, *Product structure and regularity theorem for totally nonnegative flag
+  varieties*, arXiv:2203.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,10 +239,10 @@ theorem not_isLeftDescent_mul_simple_of_isRightDescent {J : Set B} {y : W}
 /-- Bruhat order on `cs.parabolicSystem J` coincides with the restriction of the ambient Bruhat
 order. -/
 theorem parabolicSystem_bruhatLE_iff {J : Set B} {u v : cs.parabolic J} :
-    (cs.parabolicSystem J).BruhatLE u v ↔ cs.BruhatLE u.1 v.1 := by
+    (cs.parabolicSystem J).BruhatLE u v ↔ cs.BruhatLE u.val v.val := by
   obtain ⟨ω, hω, hωv⟩ := (cs.parabolicSystem J).exists_isReduced v
   have hω_amb : cs.IsReduced (ω.map Subtype.val) := (cs.parabolicSystem_isReduced_iff J ω).mp hω
-  have hv_amb : cs.wordProd (ω.map Subtype.val) = v.1 := by
+  have hv_amb : cs.wordProd (ω.map Subtype.val) = v.val := by
     rw [← cs.parabolicSystem_wordProd J ω, ← hωv]
   rw [hωv, (cs.parabolicSystem J).bruhatLE_iff_exists_sublist_wordProd_eq hω,
     ← hωv, ← hv_amb, cs.bruhatLE_iff_exists_sublist_wordProd_eq hω_amb]
@@ -601,7 +606,8 @@ theorem twistedLength_eq_sub_of_finite_parabolic {J : Set B} [Finite (cs.parabol
       cs.length (wJ * cs.leftParabolicPart J w) + cs.length (cs.minimalRightCosetRep J w) := by
     rw [show wJ * w = (wJ * cs.leftParabolicPart J w) * cs.minimalRightCosetRep J w by
       rw [mul_assoc, cs.leftParabolicPart_mul_minimalRightCosetRep]]
-    exact cs.length_mul_of_forall_not_isLeftDescent (mul_mem wJSub.2 (cs.leftParabolicPart_mem J w))
+    exact cs.length_mul_of_forall_not_isLeftDescent (mul_mem wJSub.property
+        (cs.leftParabolicPart_mem J w))
       (cs.not_isLeftDescent_minimalRightCosetRep J w)
   change cs.length (wJ * cs.leftParabolicPart J w) + cs.length (cs.leftParabolicPart J w) =
     cs.length wJ at hcomp
@@ -627,15 +633,16 @@ theorem twistedBruhatLE_iff_bruhatLE_longestElement_mul {J : Set B} [Finite (cs.
     rw [hfac v, hfac w, show (wJ * cs.leftParabolicPart J v) * cs.minimalRightCosetRep J v =
       (wJ * (cs.leftParabolicPart J v * u⁻¹)) * (u * cs.minimalRightCosetRep J v) by group,
       ← demazureMul_eq_mul_of_length_add_aux cs (cs.length_mul_of_forall_not_isLeftDescent
-        (mul_mem wJSub.2 (cs.leftParabolicPart_mem J w))
+        (mul_mem wJSub.property (cs.leftParabolicPart_mem J w))
         (cs.not_isLeftDescent_minimalRightCosetRep J w))]
     exact (bruhatLE_mul_demazureMul cs _ _).trans (demazureMul_mono_aux cs hrev hR)
   · intro hle; rw [hfac v, hfac w] at hle
     obtain ⟨a, b, ha, hb, heq⟩ := exists_mul_eq_of_bruhatLE_mul cs hle
-    have ha_mem := cs.mem_parabolic_of_bruhatLE (mul_mem wJSub.2 (cs.leftParabolicPart_mem J w)) ha
+    have ha_mem := cs.mem_parabolic_of_bruhatLE (mul_mem wJSub.property
+        (cs.leftParabolicPart_mem J w)) ha
     set u : W := a⁻¹ * (wJ * cs.leftParabolicPart J v)
     have hu_mem : u ∈ cs.parabolic J :=
-      mul_mem (inv_mem ha_mem) (mul_mem wJSub.2 (cs.leftParabolicPart_mem J v))
+      mul_mem (inv_mem ha_mem) (mul_mem wJSub.property (cs.leftParabolicPart_mem J v))
     refine ⟨u, hu_mem, ?_, (show u * cs.minimalRightCosetRep J v = b by
       dsimp only [u]; rw [mul_assoc, heq, inv_mul_cancel_left]) ▸ hb⟩
     have ha_eq : wJ * (cs.leftParabolicPart J v * u⁻¹) = a := by simp only [u]; group

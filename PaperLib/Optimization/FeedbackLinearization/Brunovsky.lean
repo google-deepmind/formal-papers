@@ -95,6 +95,11 @@ Routh–Hurwitz criterion from `PaperLib`:
   `Matrix.tendsto_coupled_tracking_brunovsky`.
 * `Matrix.exists_fin_three_brunovsky_triple_pole_witness`,
   `Matrix.exists_fin_three_brunovsky_sharpness_witnesses`.
+
+## References
+
+* Alexey Starykh, *Nonlinear Control Synthesis for a Self-energizing Electro-Hydraulic Brake*,
+  arXiv:1005.2694 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -113,42 +118,42 @@ section BrunovskyCanonical
 /-- The `r × r` Brunovsky integrator-chain state matrix with `1` on the first superdiagonal
 (`j = i + 1`) and `0` elsewhere. -/
 def brunovskyA (r : ℕ) : Matrix (Fin r) (Fin r) ℝ :=
-  Matrix.of fun i j ↦ if i.1 + 1 = j.1 then 1 else 0
+  Matrix.of fun i j ↦ if i.val + 1 = j.val then 1 else 0
 
 /-- Definitional unfolding of `Matrix.brunovskyA`. -/
 theorem brunovskyA_def (r : ℕ) :
-    brunovskyA r = Matrix.of fun i j : Fin r ↦ if i.1 + 1 = j.1 then (1 : ℝ) else 0 := rfl
+    brunovskyA r = Matrix.of fun i j : Fin r ↦ if i.val + 1 = j.val then (1 : ℝ) else 0 := rfl
 
 /-- Entrywise evaluation of `Matrix.brunovskyA`. -/
 @[simp, grind =]
 theorem brunovskyA_apply (r : ℕ) (i j : Fin r) :
-    brunovskyA r i j = if i.1 + 1 = j.1 then 1 else 0 := rfl
+    brunovskyA r i j = if i.val + 1 = j.val then 1 else 0 := rfl
 
 /-- The `r`-dimensional Brunovsky canonical input vector `[0, …, 0, 1]ᵀ`. -/
 def brunovskyB (r : ℕ) : Fin r → ℝ :=
-  fun i ↦ if i.1 + 1 = r then 1 else 0
+  fun i ↦ if i.val + 1 = r then 1 else 0
 
 /-- Definitional unfolding of `Matrix.brunovskyB`. -/
 theorem brunovskyB_def (r : ℕ) :
-    brunovskyB r = fun i : Fin r ↦ if i.1 + 1 = r then (1 : ℝ) else 0 := rfl
+    brunovskyB r = fun i : Fin r ↦ if i.val + 1 = r then (1 : ℝ) else 0 := rfl
 
 /-- Entrywise evaluation of `Matrix.brunovskyB`. -/
 @[simp, grind =]
 theorem brunovskyB_apply (r : ℕ) (i : Fin r) :
-    brunovskyB r i = if i.1 + 1 = r then 1 else 0 := rfl
+    brunovskyB r i = if i.val + 1 = r then 1 else 0 := rfl
 
 /-- The `r`-dimensional Brunovsky canonical output vector `[1, 0, …, 0]`. -/
 def brunovskyC (r : ℕ) : Fin r → ℝ :=
-  fun i ↦ if i.1 = 0 then 1 else 0
+  fun i ↦ if i.val = 0 then 1 else 0
 
 /-- Definitional unfolding of `Matrix.brunovskyC`. -/
 theorem brunovskyC_def (r : ℕ) :
-    brunovskyC r = fun i : Fin r ↦ if i.1 = 0 then (1 : ℝ) else 0 := rfl
+    brunovskyC r = fun i : Fin r ↦ if i.val = 0 then (1 : ℝ) else 0 := rfl
 
 /-- Entrywise evaluation of `Matrix.brunovskyC`. -/
 @[simp, grind =]
 theorem brunovskyC_apply (r : ℕ) (i : Fin r) :
-    brunovskyC r i = if i.1 = 0 then 1 else 0 := rfl
+    brunovskyC r i = if i.val = 0 then 1 else 0 := rfl
 
 /-- The `r × 1` Brunovsky input column matrix `Matrix.replicateCol (Fin 1) (brunovskyB r)`. -/
 def brunovskyBCol (r : ℕ) : Matrix (Fin r) (Fin 1) ℝ :=
@@ -161,7 +166,7 @@ theorem brunovskyBCol_def (r : ℕ) :
 /-- Entrywise evaluation of `Matrix.brunovskyBCol`. -/
 @[simp, grind =]
 theorem brunovskyBCol_apply (r : ℕ) (i : Fin r) (j : Fin 1) :
-    brunovskyBCol r i j = if i.1 + 1 = r then 1 else 0 := rfl
+    brunovskyBCol r i j = if i.val + 1 = r then 1 else 0 := rfl
 
 /-- The `1 × r` Brunovsky output row matrix `Matrix.replicateRow (Fin 1) (brunovskyC r)`. -/
 def brunovskyCRow (r : ℕ) : Matrix (Fin 1) (Fin r) ℝ :=
@@ -174,40 +179,40 @@ theorem brunovskyCRow_def (r : ℕ) :
 /-- Entrywise evaluation of `Matrix.brunovskyCRow`. -/
 @[simp, grind =]
 theorem brunovskyCRow_apply (r : ℕ) (i : Fin 1) (j : Fin r) :
-    brunovskyCRow r i j = if j.1 = 0 then 1 else 0 := rfl
+    brunovskyCRow r i j = if j.val = 0 then 1 else 0 := rfl
 
 /-- Action of `Matrix.brunovskyA r` on a vector `x : Fin r → ℝ`: each coordinate shifts upward
 and the final coordinate maps to `0`. -/
 theorem brunovskyA_mulVec (r : ℕ) (x : Fin r → ℝ) :
-    brunovskyA r *ᵥ x = fun i ↦ if h : i.1 + 1 < r then x ⟨i.1 + 1, h⟩ else 0 := by
+    brunovskyA r *ᵥ x = fun i ↦ if h : i.val + 1 < r then x ⟨i.val + 1, h⟩ else 0 := by
   ext i
   rw [mulVec, dotProduct]
-  by_cases hi : i.1 + 1 < r
-  · rw [dite_eq_left hi, Finset.sum_eq_single ⟨i.1 + 1, hi⟩]
+  by_cases hi : i.val + 1 < r
+  · rw [dite_eq_left hi, Finset.sum_eq_single ⟨i.val + 1, hi⟩]
     · simp
     · intro j _ hji
-      have hne : i.1 + 1 ≠ j.1 := fun h ↦ hji (Fin.ext h.symm)
+      have hne : i.val + 1 ≠ j.val := fun h ↦ hji (Fin.ext h.symm)
       simp [hne]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   · rw [dite_eq_right hi]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : i.1 + 1 ≠ j.1 := by omega
+    have hne : i.val + 1 ≠ j.val := by omega
     simp [hne]
 
 /-- Coordinatewise action of `(brunovskyA r) ^ k` on any vector `x : Fin r → ℝ`. -/
 theorem brunovskyA_pow_mulVec_apply (r k : ℕ) (x : Fin r → ℝ) (i : Fin r) :
-    ((brunovskyA r ^ k) *ᵥ x) i = if h : i.1 + k < r then x ⟨i.1 + k, h⟩ else 0 := by
+    ((brunovskyA r ^ k) *ᵥ x) i = if h : i.val + k < r then x ⟨i.val + k, h⟩ else 0 := by
   induction k generalizing i with
   | zero =>
     rw [pow_zero, one_mulVec]
-    simp [i.2]
+    simp [i.isLt]
   | succ k ih =>
     rw [pow_succ', ← mulVec_mulVec, brunovskyA_mulVec]
-    by_cases h1 : i.1 + 1 < r
+    by_cases h1 : i.val + 1 < r
     · dsimp only
-      rw [dite_eq_left h1, ih ⟨i.1 + 1, h1⟩]
-      by_cases h2 : i.1 + 1 + k < r
+      rw [dite_eq_left h1, ih ⟨i.val + 1, h1⟩]
+      by_cases h2 : i.val + 1 + k < r
       · rw [dite_eq_left h2, dite_eq_left (by omega)]
         congr 1; ext; dsimp; omega
       · rw [dite_eq_right h2, dite_eq_right (by omega)]
@@ -217,23 +222,23 @@ theorem brunovskyA_pow_mulVec_apply (r k : ℕ) (x : Fin r → ℝ) (i : Fin r) 
 /-- Constant vectors supported in coordinate `0` (such as `[p*, 0, …, 0]ᵀ`) lie in the kernel of
 `Matrix.brunovskyA r`. -/
 theorem brunovskyA_mulVec_eq_zero_of_tail_zero {r : ℕ} {zRef : Fin r → ℝ}
-    (hz : ∀ i : Fin r, 0 < i.1 → zRef i = 0) :
+    (hz : ∀ i : Fin r, 0 < i.val → zRef i = 0) :
     brunovskyA r *ᵥ zRef = 0 := by
   rw [brunovskyA_mulVec]
   ext i
-  by_cases h : i.1 + 1 < r
+  by_cases h : i.val + 1 < r
   · rw [dite_eq_left h, Pi.zero_apply]
-    exact hz ⟨i.1 + 1, h⟩ (Nat.succ_pos i.1)
+    exact hz ⟨i.val + 1, h⟩ (Nat.succ_pos i.val)
   · rw [dite_eq_right h, Pi.zero_apply]
 
 /-- Exact action of `(brunovskyA r) ^ k` on the canonical input vector `brunovskyB r`. -/
 theorem brunovskyA_pow_mulVec_brunovskyB (r k : ℕ) :
-    (brunovskyA r ^ k) *ᵥ brunovskyB r = fun i : Fin r ↦ if i.1 + 1 + k = r then 1 else 0 := by
+    (brunovskyA r ^ k) *ᵥ brunovskyB r = fun i : Fin r ↦ if i.val + 1 + k = r then 1 else 0 := by
   ext i
   rw [brunovskyA_pow_mulVec_apply]
-  by_cases h : i.1 + k < r
+  by_cases h : i.val + k < r
   · rw [dite_eq_left h, brunovskyB_apply]
-    have heq : (i.1 + k + 1 = r) ↔ (i.1 + 1 + k = r) := by omega
+    have heq : (i.val + k + 1 = r) ↔ (i.val + 1 + k = r) := by omega
     simp only [heq]
   · rw [dite_eq_right h]
     exact (ite_eq_right_iff.mpr fun heq ↦ by omega).symm
@@ -244,11 +249,11 @@ theorem brunovskyA_pow_mulVec_brunovskyB_of_lt {r k : ℕ} (hk : k < r) :
     (brunovskyA r ^ k) *ᵥ brunovskyB r = Pi.single ⟨r - 1 - k, by omega⟩ (1 : ℝ) := by
   ext i
   rw [brunovskyA_pow_mulVec_brunovskyB, Pi.single_apply]
-  have hiff : (i = ⟨r - 1 - k, by omega⟩) ↔ (i.1 + 1 + k = r) := by
+  have hiff : (i = ⟨r - 1 - k, by omega⟩) ↔ (i.val + 1 + k = r) := by
     rw [Fin.ext_iff]
     dsimp
     omega
-  by_cases h : i.1 + 1 + k = r
+  by_cases h : i.val + 1 + k = r
   · dsimp only
     rw [ite_eq_left h, ite_eq_left (hiff.mpr h)]
   · dsimp only
@@ -273,7 +278,7 @@ theorem markovParam_brunovsky (r k : ℕ) :
     rw [Finset.sum_eq_single (0 : Fin (d + 1))]
     · simp [brunovskyC_apply, add_comm]
     · intro i _ hi
-      have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
+      have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
       simp [brunovskyC_apply, hi0]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
@@ -300,7 +305,7 @@ theorem isControllable_brunovsky (r : ℕ) :
   have hB : brunovskyBCol r *ᵥ (fun _ : Fin 1 ↦ (1 : ℝ)) = brunovskyB r := by
     ext j
     simp [mulVec, dotProduct, brunovskyBCol_apply, brunovskyB_apply]
-  have hpow : (brunovskyA r ^ (r - 1 - i.1) * brunovskyBCol r) *ᵥ (fun _ : Fin 1 ↦ (1 : ℝ)) =
+  have hpow : (brunovskyA r ^ (r - 1 - i.val) * brunovskyBCol r) *ᵥ (fun _ : Fin 1 ↦ (1 : ℝ)) =
       Pi.single i (1 : ℝ) := by
     rw [← mulVec_mulVec, hB, brunovskyA_pow_mulVec_brunovskyB_of_lt (by omega)]
     congr 1
@@ -308,7 +313,7 @@ theorem isControllable_brunovsky (r : ℕ) :
     dsimp
     omega
   rw [← hpow]
-  exact pow_mul_mulVec_mem_reachableSubmodule (brunovskyA r) (brunovskyBCol r) (r - 1 - i.1) _
+  exact pow_mul_mulVec_mem_reachableSubmodule (brunovskyA r) (brunovskyBCol r) (r - 1 - i.val) _
 
 /-- The Brunovsky pair `(brunovskyA r, brunovskyCRow r)` is Kalman observable for every `r : ℕ`. -/
 theorem isObservable_brunovsky (r : ℕ) :
@@ -316,14 +321,14 @@ theorem isObservable_brunovsky (r : ℕ) :
   rw [isObservable_iff_forall_fin]
   intro v hv
   ext k
-  have hk := congrFun (hv ⟨k.1, (Fintype.card_fin r).symm ▸ k.2⟩) 0
+  have hk := congrFun (hv ⟨k.val, (Fintype.card_fin r).symm ▸ k.isLt⟩) 0
   rw [← mulVec_mulVec, mulVec, dotProduct, Finset.sum_eq_single (⟨0, k.pos⟩ : Fin r)] at hk
-  · have hpow := brunovskyA_pow_mulVec_apply r k.1 v ⟨0, k.pos⟩
-    have hk_lt : (⟨0, k.pos⟩ : Fin r).1 + k.1 < r := by dsimp; omega
+  · have hpow := brunovskyA_pow_mulVec_apply r k.val v ⟨0, k.pos⟩
+    have hk_lt : (⟨0, k.pos⟩ : Fin r).val + k.val < r := by dsimp; omega
     rw [dite_eq_left hk_lt] at hpow
     simpa [brunovskyCRow_apply, hpow] using hk
   · intro j _ hj0
-    have hj_ne : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+    have hj_ne : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
     simp [brunovskyCRow_apply, hj_ne]
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
@@ -346,7 +351,7 @@ theorem brunovskyStateFeedbackMatrix_def (r : ℕ) (K : Fin r → ℝ) :
 @[simp, grind =]
 theorem brunovskyStateFeedbackMatrix_apply (r : ℕ) (K : Fin r → ℝ) (i j : Fin r) :
     brunovskyStateFeedbackMatrix r K i j =
-      (if i.1 + 1 = j.1 then 1 else 0) - (if i.1 + 1 = r then 1 else 0) * K j := rfl
+      (if i.val + 1 = j.val then 1 else 0) - (if i.val + 1 = r then 1 else 0) * K j := rfl
 
 /-- Closed-loop Brunovsky Luenberger observer error matrix `A - L cᵀ` for observer gain column
 `L : Fin r → ℝ`. -/
@@ -361,7 +366,7 @@ theorem brunovskyObserverMatrix_def (r : ℕ) (L : Fin r → ℝ) :
 @[simp, grind =]
 theorem brunovskyObserverMatrix_apply (r : ℕ) (L : Fin r → ℝ) (i j : Fin r) :
     brunovskyObserverMatrix r L i j =
-      (if i.1 + 1 = j.1 then 1 else 0) - L i * (if j.1 = 0 then 1 else 0) := rfl
+      (if i.val + 1 = j.val then 1 else 0) - L i * (if j.val = 0 then 1 else 0) := rfl
 
 /-- **Brunovsky observer-controller duality**: transposing `brunovskyObserverMatrix r L` and
 reindexing both rows and columns by order reversal `Fin.revPerm` produces
@@ -373,10 +378,10 @@ theorem transpose_brunovskyObserverMatrix_reindex (r : ℕ) (L : Fin r → ℝ) 
   simp only [reindex_apply, submatrix_apply, Fin.revPerm_symm, Fin.revPerm_apply, transpose_apply,
     brunovskyObserverMatrix_apply, brunovskyStateFeedbackMatrix_apply, Function.comp_apply,
     Fin.val_rev]
-  have hi : i.1 < r := i.2
-  have hj : j.1 < r := j.2
-  have h1 : (r - (j.1 + 1) + 1 = r - (i.1 + 1)) ↔ (i.1 + 1 = j.1) := by omega
-  have h2 : (r - (i.1 + 1) = 0) ↔ (i.1 + 1 = r) := by omega
+  have hi : i.val < r := i.isLt
+  have hj : j.val < r := j.isLt
+  have h1 : (r - (j.val + 1) + 1 = r - (i.val + 1)) ↔ (i.val + 1 = j.val) := by omega
+  have h2 : (r - (i.val + 1) = 0) ↔ (i.val + 1 = r) := by omega
   simp only [h1, h2]
   ring
 
@@ -389,10 +394,10 @@ theorem transpose_brunovskyStateFeedbackMatrix_reindex (r : ℕ) (K : Fin r → 
   simp only [reindex_apply, submatrix_apply, Fin.revPerm_symm, Fin.revPerm_apply, transpose_apply,
     brunovskyStateFeedbackMatrix_apply, brunovskyObserverMatrix_apply, Function.comp_apply,
     Fin.val_rev]
-  have hi : i.1 < r := i.2
-  have hj : j.1 < r := j.2
-  have h1 : (r - (j.1 + 1) + 1 = r - (i.1 + 1)) ↔ (i.1 + 1 = j.1) := by omega
-  have h2 : (r - (j.1 + 1) + 1 = r) ↔ (j.1 = 0) := by omega
+  have hi : i.val < r := i.isLt
+  have hj : j.val < r := j.isLt
+  have h1 : (r - (j.val + 1) + 1 = r - (i.val + 1)) ↔ (i.val + 1 = j.val) := by omega
+  have h2 : (r - (j.val + 1) + 1 = r) ↔ (j.val = 0) := by omega
   simp only [h1, h2]
   ring
 
@@ -417,13 +422,13 @@ private lemma brunovskyStateFeedbackMatrix_eq_transpose_companion (r : ℕ) (K :
       (companion r (X ^ r + ∑ j : Fin r, C (K j) * X ^ (j : ℕ)))ᵀ := by
   ext i j
   rw [brunovskyStateFeedbackMatrix_apply, transpose_apply, companion_apply]
-  have hi : i.1 < r := i.2
-  have hj : j.1 < r := j.2
-  by_cases hlt : i.1 + 1 < r
+  have hi : i.val < r := i.isLt
+  have hj : j.val < r := j.isLt
+  by_cases hlt : i.val + 1 < r
   · rw [ite_eq_left hlt, ite_eq_right (Nat.ne_of_lt hlt), zero_mul, sub_zero]
     simp only [eq_comm]
-  · have hlast : i.1 + 1 = r := by omega
-    have hne : i.1 + 1 ≠ j.1 := by omega
+  · have hlast : i.val + 1 = r := by omega
+    have hne : i.val + 1 ≠ j.val := by omega
     rw [ite_eq_right hlt, ite_eq_right hne, ite_eq_left hlast, one_mul, zero_sub,
       coeff_add, coeff_X_pow, ite_eq_right (Nat.ne_of_lt hj), zero_add,
       coeff_sum_fin_C_mul_X_pow, dite_eq_left hj]
@@ -437,25 +442,25 @@ theorem charpoly_brunovskyStateFeedbackMatrix (r : ℕ) (K : Fin r → ℝ) :
     charpoly_companion_eq]
   congr 1
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [coeff_add, coeff_X_pow, ite_eq_right (Nat.ne_of_lt k.2), zero_add,
-    coeff_sum_fin_C_mul_X_pow, dite_eq_left k.2]
+  rw [coeff_add, coeff_X_pow, ite_eq_right (Nat.ne_of_lt k.isLt), zero_add,
+    coeff_sum_fin_C_mul_X_pow, dite_eq_left k.isLt]
 
 /-- **Exact characteristic polynomial of the Brunovsky observer matrix** for every `r : ℕ`:
 `(brunovskyObserverMatrix r L).charpoly = X ^ r + ∑ i : Fin r, C (L i) * X ^ (r - 1 - i.1)`. -/
 theorem charpoly_brunovskyObserverMatrix (r : ℕ) (L : Fin r → ℝ) :
     (brunovskyObserverMatrix r L).charpoly =
-      X ^ r + ∑ i : Fin r, C (L i) * X ^ (r - 1 - i.1) := by
+      X ^ r + ∑ i : Fin r, C (L i) * X ^ (r - 1 - i.val) := by
   rw [← charpoly_transpose, ← charpoly_reindex Fin.revPerm,
     transpose_brunovskyObserverMatrix_reindex, charpoly_brunovskyStateFeedbackMatrix]
   congr 1
   refine Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ ?_
   simp only [Function.comp_apply, Fin.revPerm_apply, Fin.val_rev]
   congr 2
-  have hi : i.1 < r := i.2
+  have hi : i.val < r := i.isLt
   omega
 
 private lemma monic_natDegree_eq_sum (r : ℕ) {p : ℝ[X]} (hp : p.Monic) (hdeg : p.natDegree = r) :
-    X ^ r + ∑ i : Fin r, C (p.coeff i.1) * X ^ (i : ℕ) = p := by
+    X ^ r + ∑ i : Fin r, C (p.coeff i.val) * X ^ (i : ℕ) = p := by
   ext m
   rw [coeff_add, coeff_X_pow, coeff_sum_fin_C_mul_X_pow]
   rcases lt_trichotomy m r with hm | rfl | hm
@@ -470,15 +475,15 @@ private lemma monic_natDegree_eq_sum (r : ℕ) {p : ℝ[X]} (hp : p.Monic) (hdeg
 theorem existsUnique_brunovskyStateFeedback_charpoly_eq {r : ℕ} {p : ℝ[X]}
     (hp : p.Monic) (hdeg : p.natDegree = r) :
     ∃! K : Fin r → ℝ, (brunovskyStateFeedbackMatrix r K).charpoly = p := by
-  refine ⟨fun i ↦ p.coeff i.1, ?_, fun K' hK' ↦ ?_⟩
+  refine ⟨fun i ↦ p.coeff i.val, ?_, fun K' hK' ↦ ?_⟩
   · dsimp only
     rw [charpoly_brunovskyStateFeedbackMatrix]
     exact monic_natDegree_eq_sum r hp hdeg
   · ext i
-    have hcoeff := congrArg (fun q : ℝ[X] ↦ q.coeff i.1) hK'
+    have hcoeff := congrArg (fun q : ℝ[X] ↦ q.coeff i.val) hK'
     rw [charpoly_brunovskyStateFeedbackMatrix, coeff_add, coeff_X_pow,
-      ite_eq_right (Nat.ne_of_lt i.2), zero_add, coeff_sum_fin_C_mul_X_pow,
-      dite_eq_left i.2] at hcoeff
+      ite_eq_right (Nat.ne_of_lt i.isLt), zero_add, coeff_sum_fin_C_mul_X_pow,
+      dite_eq_left i.isLt] at hcoeff
     exact hcoeff
 
 /-- **Unique Brunovsky observer pole placement**: for any monic polynomial `p : ℝ[X]` of
@@ -487,19 +492,19 @@ theorem existsUnique_brunovskyStateFeedback_charpoly_eq {r : ℕ} {p : ℝ[X]}
 theorem existsUnique_brunovskyObserver_charpoly_eq {r : ℕ} {p : ℝ[X]}
     (hp : p.Monic) (hdeg : p.natDegree = r) :
     ∃! L : Fin r → ℝ, (brunovskyObserverMatrix r L).charpoly = p := by
-  refine ⟨fun i ↦ p.coeff (r - 1 - i.1), ?_, fun L' hL' ↦ ?_⟩
+  refine ⟨fun i ↦ p.coeff (r - 1 - i.val), ?_, fun L' hL' ↦ ?_⟩
   · dsimp only
     rw [charpoly_brunovskyObserverMatrix]
-    have hsum : ∑ i : Fin r, C (p.coeff (r - 1 - i.1)) * X ^ (r - 1 - i.1) =
-        ∑ j : Fin r, C (p.coeff j.1) * X ^ (j : ℕ) := by
+    have hsum : ∑ i : Fin r, C (p.coeff (r - 1 - i.val)) * X ^ (r - 1 - i.val) =
+        ∑ j : Fin r, C (p.coeff j.val) * X ^ (j : ℕ) := by
       refine Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ ?_
-      have hi : i.1 < r := i.2
-      rw [Fin.revPerm_apply, Fin.val_rev, show r - 1 - i.1 = r - (i.1 + 1) by omega]
+      have hi : i.val < r := i.isLt
+      rw [Fin.revPerm_apply, Fin.val_rev, show r - 1 - i.val = r - (i.val + 1) by omega]
     rw [hsum]
     exact monic_natDegree_eq_sum r hp hdeg
   · ext i
-    have hlt : r - 1 - i.1 < r := by omega
-    have hcoeff := congrArg (fun q : ℝ[X] ↦ q.coeff (r - 1 - i.1)) hL'
+    have hlt : r - 1 - i.val < r := by omega
+    have hcoeff := congrArg (fun q : ℝ[X] ↦ q.coeff (r - 1 - i.val)) hL'
     rw [charpoly_brunovskyObserverMatrix, coeff_add, coeff_X_pow,
       ite_eq_right (Nat.ne_of_lt hlt), zero_add, finsetSum_coeff] at hcoeff
     simp_rw [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero] at hcoeff
@@ -721,7 +726,7 @@ theorem tendsto_brunovskyOutputTracking_of_stateFeedback {r : ℕ} (hr : 0 < r) 
     rw [mulVec, dotProduct, Finset.sum_eq_single (⟨0, hr⟩ : Fin r)]
     · simp [brunovskyCRow_apply, brunovskyC_apply]
     · intro j _ hj0
-      have hj_ne : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+      have hj_ne : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
       simp [brunovskyCRow_apply, hj_ne]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem

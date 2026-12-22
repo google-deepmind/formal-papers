@@ -63,12 +63,12 @@ theorem curry0_iteratedFDeriv_zero_eq {m k : ℕ} {α : ℝ≥0} {U : Opens (Euc
       (f.iteratedFDeriv ⟨0, k.succ_pos⟩).continuous
   have h2 : Continuous fun z : closure (U : Set (Euc m)) ↦ f z :=
     (continuousOn_iff_continuous_domRestrict.1 f.continuousOn_closure).congr fun z ↦ by
-      change f.toAmbientFun z.1 = f z
-      rw [f.toAmbientFun_of_mem z.2, DomainCkHolderSpace.toFun_eq_coe]
+      change f.toAmbientFun z.val = f z
+      rw [f.toAmbientFun_of_mem z.property, DomainCkHolderSpace.toFun_eq_coe]
   have hsub : {z : closure (U : Set (Euc m)) | (z : Euc m) ∈ (U : Set (Euc m))} ⊆
       {z : closure (U : Set (Euc m)) | (f.iteratedFDeriv ⟨0, k.succ_pos⟩ z).curry0 = f z} := by
     intro z hz
-    have hzeq : z = ⟨z.1, subset_closure hz⟩ := rfl
+    have hzeq : z = ⟨z.val, subset_closure hz⟩ := rfl
     change (f.iteratedFDeriv ⟨0, k.succ_pos⟩ z).curry0 = f z
     rw [hzeq, ← f.iteratedFDeriv_toAmbientFun_eq ⟨0, k.succ_pos⟩ hz,
       ContinuousMultilinearMap.curry0_apply, iteratedFDeriv_zero_apply,
@@ -235,7 +235,7 @@ public def negLaplacianZeroCLM {m : ℕ} {α : ℝ≥0} {U : Opens (EuclideanSpa
 public theorem negLaplacianZeroCLM_apply {m : ℕ} {α : ℝ≥0}
     {U : Opens (EuclideanSpace ℝ (Fin (m + 1)))}
     (u : DomainCkHolderSpace.zeroBoundarySubmodule 2 α U ℝ) :
-    negLaplacianZeroCLM u = negLaplacianCLM u.1 := by
+    negLaplacianZeroCLM u = negLaplacianCLM u.val := by
   simp only [negLaplacianZeroCLM, ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL]
   rfl
 
@@ -246,21 +246,23 @@ public theorem injective_negLaplacianZeroCLM {m : ℕ} {α : ℝ≥0}
     Function.Injective (negLaplacianZeroCLM (m := m) (α := α) (U := U)) := by
   intro u v huv
   apply Subtype.ext
-  have hΔ : ∀ x ∈ (U : Set (Euc m)), Δ u.1.toAmbientFun x = Δ v.1.toAmbientFun x := fun x hx ↦ by
+  have hΔ : ∀ x ∈ (U : Set (Euc m)), Δ u.val.toAmbientFun x = Δ v.val.toAmbientFun x :=
+      fun x hx ↦ by
     have h1 := congrArg (fun g : DomainCkHolderSpace 0 α U ℝ ↦ g ⟨x, subset_closure hx⟩) huv
     simp only [negLaplacianZeroCLM_apply, negLaplacianCLM_apply_mem _ hx] at h1
     linarith
-  have hfr : EqOn u.1.toAmbientFun v.1.toAmbientFun (frontier (U : Set (Euc m))) := fun z hz ↦ by
-    rw [u.1.toAmbientFun_of_mem (frontier_subset_closure hz),
-      v.1.toAmbientFun_of_mem (frontier_subset_closure hz)]
-    have hu0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.2) z hz
-    have hv0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 v.2) z hz
+  have hfr : EqOn u.val.toAmbientFun v.val.toAmbientFun (frontier (U : Set (Euc m))) :=
+      fun z hz ↦ by
+    rw [u.val.toAmbientFun_of_mem (frontier_subset_closure hz),
+      v.val.toAmbientFun_of_mem (frontier_subset_closure hz)]
+    have hu0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.property) z hz
+    have hv0 := (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 v.property) z hz
     simpa [DomainCkHolderSpace.toFun_eq_coe] using hu0.trans hv0.symm
   have heq := TauCeti.eqOn_closure_of_laplacian_eq_of_eqOn_frontier U.isOpen hU_bdd
-    u.1.contDiffOn v.1.contDiffOn u.1.continuousOn_closure v.1.continuousOn_closure hΔ hfr
+    u.val.contDiffOn v.val.contDiffOn u.val.continuousOn_closure v.val.continuousOn_closure hΔ hfr
   refine DomainCkHolderSpace.ext fun y ↦ ?_
-  have h := heq y.2
-  rw [u.1.toAmbientFun_of_mem y.2, v.1.toAmbientFun_of_mem y.2] at h
+  have h := heq y.property
+  rw [u.val.toAmbientFun_of_mem y.property, v.val.toAmbientFun_of_mem y.property] at h
   exact h
 
 end NegLaplacianCLM
@@ -347,8 +349,8 @@ def liftDirichletC2Alpha {m : ℕ} {Ω : Set (Euc m)} {α : ℝ≥0} (hα : 0 < 
 theorem liftDirichletC2Alpha_apply_mem {m : ℕ} {Ω : Set (Euc m)} {α : ℝ≥0}
     (hα : 0 < α) (hα1 : α < 1) (hΩ : IsC2AlphaDomain (Nat.succ_pos m) Ω α)
     (u : DirichletC2AlphaSpace α hΩ.isOpen) {x : Euc m} (hx : x ∈ Ω) :
-    (liftDirichletC2Alpha hα hα1 hΩ u).1.toAmbientFun x = u x := by
-  rw [(liftDirichletC2Alpha hα hα1 hΩ u).1.toAmbientFun_of_mem (subset_closure hx),
+    (liftDirichletC2Alpha hα hα1 hΩ u).val.toAmbientFun x = u x := by
+  rw [(liftDirichletC2Alpha hα hα1 hΩ u).val.toAmbientFun_of_mem (subset_closure hx),
     DomainCkHolderSpace.toFun_eq_coe]
   unfold liftDirichletC2Alpha
   exact DomainCkHolderSpace.ofContDiffOnUniform_apply_of_mem (U := ⟨Ω, hΩ.isOpen⟩) (u : Euc m → ℝ)
@@ -366,7 +368,7 @@ public theorem exists_negLaplacianZeroCLM_eq {m : ℕ} {Ω : Set (EuclideanSpace
   refine ⟨liftDirichletC2Alpha hα hα1 hΩ u, DomainCkHolderSpace.ext_on_open fun x hx ↦ ?_⟩
   simp only [DomainCkHolderSpace.toFun_eq_coe, negLaplacianZeroCLM_apply,
     negLaplacianCLM_apply_mem _ hx]
-  have hev : (liftDirichletC2Alpha hα hα1 hΩ u).1.toAmbientFun =ᶠ[𝓝 x] (u : Euc m → ℝ) :=
+  have hev : (liftDirichletC2Alpha hα hα1 hΩ u).val.toAmbientFun =ᶠ[𝓝 x] (u : Euc m → ℝ) :=
     Filter.eventually_of_mem (hΩ.isOpen.mem_nhds hx) fun y hy ↦
       liftDirichletC2Alpha_apply_mem hα hα1 hΩ u hy
   rw [(laplacian_congr_nhds hev).self_of_nhds, hu_lap ⟨x, hx⟩, negToHolderSpace,

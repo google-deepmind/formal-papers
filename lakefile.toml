@@ -1,4 +1,4 @@
-name = "FormalPapers"
+name = "PaperLib"
 defaultTargets = ["PaperLib"]
 lintDriver = "runLinter"
 lintDriverArgs = ["PaperLib"]
@@ -18,29 +18,20 @@ weak.linter.structurePropField = true
 weak.linter.style.header = false
 weak.linter.style.longFile = 1500
 weak.linter.style.longFileDefValue = 1500
+weak.linter.longDeclaration = false
 
 # Layer 1: Mathlib pinned identically to TauCeti's lake-manifest.json.
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "v4.36.0"
+rev = "v4.37.0"
 
-# Layer 2: TauCeti pinned at its v4.36.0 release tag.
+# Layer 2: TauCeti pinned at official v4.37.0 release.
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "v4.36.0"
+rev = "v4.37.0"
 
-# Upstream Computer Science & Complexity libraries (Apache-2.0, Lean v4.36.0).
-[[require]]
-name = "cslib"
-git = "https://github.com/leanprover/cslib"
-rev = "v4.36.0"
-
-[[require]]
-name = "cslib-frontier"
-git = "https://github.com/cslib-community/cslib-frontier.git"
-rev = "release-v4.36.0"
 
 # Layer 3: Shared reusable mathematical library (PaperLib).
 # PaperLib.lean stays an intentionally empty `module` root so parallel agents

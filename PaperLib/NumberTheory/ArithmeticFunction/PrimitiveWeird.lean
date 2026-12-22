@@ -27,6 +27,12 @@ Arithmetic theory of primitive weird natural numbers built on Mathlib's `Nat.Wei
   `Nat.exists_weird_not_primitiveWeird`.
 - Canonical open conjectures: `Nat.InfinitelyManyPrimitiveWeirdConjecture`,
   `Nat.WeirdAbundancyBoundedConjecture`.
+
+## References
+
+* Gianluca Amato, Maximilian F. Hasler, Giuseppe Melfi, Maurizio Parton, *Primitive abundant and
+  weird numbers with many prime factors*, arXiv:1802.07178 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -233,7 +239,7 @@ theorem Weird.mul_prime_of_sigma_lt {n p : ℕ} (hn : n.Weird) (hp : p.Prime)
     have hS₁_zero : ∑ d ∈ S₁, d = 0 := Nat.eq_zero_of_dvd_of_lt hp_dvd_S₁ hS₁_lt
     have hS₁_empty : S₁ = ∅ := by
       by_contra hne
-      obtain ⟨d, hd⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨d, hd⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hd_pos : 0 < d := pos_of_mem_divisors (hS₁_sub hd)
       have hd_le : d ≤ ∑ x ∈ S₁, x :=
         Finset.single_le_sum (f := fun x : ℕ ↦ x) (fun _ _ ↦ Nat.zero_le _) hd

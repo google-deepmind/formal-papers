@@ -17,6 +17,12 @@ if some numerical-radius-attaining unit vector `x` satisfies `Aᴴ *ᵥ x.ofLp =
 - `Matrix.isStrongNumericalRadiusOrthogonal_finTwo_of_sq_ne_zero`: when `T ^ 2 ≠ 0`, `T ⊥_w^s A`
   holds if and only if some unit vector `x` attaining `T.numericalRadius` satisfies
   `Aᴴ *ᵥ x.ofLp = 0`.
+
+## References
+
+* Shaoxing Sun, Jinchuan Hou, Xiaofei Qi, *Orthograph related to mutual (strong) numerical
+  radius orthogonality on operator algebra*, arXiv:2610.33422 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

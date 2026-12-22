@@ -33,6 +33,11 @@ join-irreducible decomposition in distributive lattices with bottom and filter l
   `ResiduatedLattice.RLFilter.existsUnique_irredundantSupIrredDecomp`: Birkhoff's unique finite
   irredundant join-irreducible decomposition in distributive lattices with `⊥` satisfying
   `WellFoundedLT`, specialized to `RLFilter L`.
+
+## References
+
+* Jiang Yang, Pengfei He, Juntao Wang, *On profiniteness and Hausdorffness of topological
+  residuated lattices*, arXiv:2302.11333 (2023) (source licensed under CC BY 4.0).
 -/
 
 section DescendingChainAndMinimalCondition
@@ -431,7 +436,7 @@ theorem not_exists_irredundantSupIrredDecomp_set_nat_univ :
   rintro ⟨S, hS_irred, hS_sup, -⟩
   have hfinite_mem : ∀ s ∈ S, s.Finite := fun s hs ↦ by
     have hs_irred := hS_irred s hs
-    have hne : s.Nonempty := Set.nonempty_iff_ne_empty.mpr hs_irred.ne_bot
+    have hne : s.Nonempty := Set.ne_empty_iff_nonempty.mp hs_irred.ne_bot
     obtain ⟨n, hn⟩ := hne
     have heq : {n} ∪ (s \ {n}) = s := by
       ext m; simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_sdiff]

@@ -60,6 +60,11 @@ spaces:
 - `LinearMap.mixedDiscriminant_mdTuple_mul_le_sq`
 - `LinearMap.mixedDiscriminant_mdTuple_mul_le_sq_of_posSemidef`
 - `LinearMap.mixedDiscriminant_mdTuple_mul_eq_sq_iff`
+
+## References
+
+* Mohammad N. Ivaki, Emanuel Milman, *Uniqueness of solutions to a class of isotropic curvature
+  problems*, arXiv:2304.12839 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,14 +114,14 @@ section TupleAndBilinForm
 in slot `r + 2` for `r : Fin (m - 2)`. -/
 def mdTuple {m : ℕ} (X Y : Matrix (Fin m) (Fin m) ℝ)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) : Fin m → Matrix (Fin m) (Fin m) ℝ :=
-  fun i ↦ if hi0 : i.1 = 0 then X else if hi1 : i.1 = 1 then Y else P ⟨i.1 - 2, by omega⟩
+  fun i ↦ if hi0 : i.val = 0 then X else if hi1 : i.val = 1 then Y else P ⟨i.val - 2, by omega⟩
 
 /-- Definitional unfolding of `Matrix.mdTuple`. -/
 theorem mdTuple_def {m : ℕ} (X Y : Matrix (Fin m) (Fin m) ℝ)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) :
     mdTuple X Y P =
-      fun i ↦ if hi0 : i.1 = 0 then X else if hi1 : i.1 = 1 then Y
-        else P ⟨i.1 - 2, by omega⟩ :=
+      fun i ↦ if hi0 : i.val = 0 then X else if hi1 : i.val = 1 then Y
+        else P ⟨i.val - 2, by omega⟩ :=
   rfl
 
 /-- Evaluating `Matrix.mdTuple X Y P` at index `0` returns `X`. -/
@@ -136,8 +141,8 @@ theorem mdTuple_one {m : ℕ} (hm : 1 < m) (X Y : Matrix (Fin m) (Fin m) ℝ)
 /-- Evaluating `Matrix.mdTuple X Y P` at index `r + 2` returns `P r`. -/
 @[simp, grind =]
 theorem mdTuple_add_two {m : ℕ} (X Y : Matrix (Fin m) (Fin m) ℝ)
-    (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) (r : Fin (m - 2)) (hr : r.1 + 2 < m) :
-    mdTuple X Y P ⟨r.1 + 2, hr⟩ = P r := by
+    (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) (r : Fin (m - 2)) (hr : r.val + 2 < m) :
+    mdTuple X Y P ⟨r.val + 2, hr⟩ = P r := by
   simp [mdTuple]
 
 private lemma mdTuple_eq_update_zero {m : ℕ} (hm : 2 ≤ m) (X Y : Matrix (Fin m) (Fin m) ℝ)
@@ -146,7 +151,7 @@ private lemma mdTuple_eq_update_zero {m : ℕ} (hm : 2 ≤ m) (X Y : Matrix (Fin
   funext i
   by_cases hi : i = ⟨0, by omega⟩
   · subst hi; simp [mdTuple]
-  · simp [mdTuple, hi, show i.1 ≠ 0 from fun h ↦ hi (Fin.ext h)]
+  · simp [mdTuple, hi, show i.val ≠ 0 from fun h ↦ hi (Fin.ext h)]
 
 private lemma mdTuple_eq_update_one {m : ℕ} (hm : 2 ≤ m) (X Y : Matrix (Fin m) (Fin m) ℝ)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) :
@@ -154,8 +159,8 @@ private lemma mdTuple_eq_update_one {m : ℕ} (hm : 2 ≤ m) (X Y : Matrix (Fin 
   funext i
   by_cases hi : i = ⟨1, by omega⟩
   · subst hi; simp [mdTuple]
-  · have hi1 : i.1 ≠ 1 := fun h ↦ hi (Fin.ext h)
-    by_cases hi0 : i.1 = 0 <;> simp [mdTuple, hi, hi0, hi1]
+  · have hi1 : i.val ≠ 1 := fun h ↦ hi (Fin.ext h)
+    by_cases hi0 : i.val = 0 <;> simp [mdTuple, hi, hi0, hi1]
 
 /-- Additivity of `Matrix.mixedDiscriminant` in the first slot of `mdTuple` (`2 ≤ m`). -/
 theorem mixedDiscriminant_mdTuple_add_left {m : ℕ} (hm : 2 ≤ m)
@@ -200,8 +205,8 @@ theorem mixedDiscriminant_mdTuple_swap {m : ℕ} (hm : 2 ≤ m)
     · by_cases hi1 : i = i1
       · subst hi1; rw [Equiv.swap_apply_right]; simp [mdTuple, i0, i1]
       · rw [Equiv.swap_apply_of_ne_of_ne hi0 hi1]
-        simp [mdTuple, show i.1 ≠ 0 from fun h ↦ hi0 (Fin.ext h),
-          show i.1 ≠ 1 from fun h ↦ hi1 (Fin.ext h)]
+        simp [mdTuple, show i.val ≠ 0 from fun h ↦ hi0 (Fin.ext h),
+          show i.val ≠ 1 from fun h ↦ hi1 (Fin.ext h)]
   rw [← hcomp, mixedDiscriminant_comp_perm]
 
 /-- The symmetric bilinear form `(X, Y) ↦ D(X, Y, P₁, ..., P_{m-2})` on the real vector space
@@ -209,17 +214,17 @@ theorem mixedDiscriminant_mdTuple_swap {m : ℕ} (hm : 2 ≤ m)
 def mixedDiscriminantBilinForm {m : ℕ} (hm : 2 ≤ m)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) :
     LinearMap.BilinForm ℝ (Matrix.symmetricSubmodule (Fin m) ℝ) :=
-  LinearMap.mk₂ ℝ (fun X Y ↦ mixedDiscriminant (mdTuple X.1 Y.1 P))
-    (fun X₁ X₂ Y ↦ mixedDiscriminant_mdTuple_add_left hm X₁.1 X₂.1 Y.1 P)
-    (fun c X Y ↦ mixedDiscriminant_mdTuple_smul_left hm c X.1 Y.1 P)
-    (fun X Y₁ Y₂ ↦ mixedDiscriminant_mdTuple_add_right hm X.1 Y₁.1 Y₂.1 P)
-    (fun c X Y ↦ mixedDiscriminant_mdTuple_smul_right hm c X.1 Y.1 P)
+  LinearMap.mk₂ ℝ (fun X Y ↦ mixedDiscriminant (mdTuple X.val Y.val P))
+    (fun X₁ X₂ Y ↦ mixedDiscriminant_mdTuple_add_left hm X₁.val X₂.val Y.val P)
+    (fun c X Y ↦ mixedDiscriminant_mdTuple_smul_left hm c X.val Y.val P)
+    (fun X Y₁ Y₂ ↦ mixedDiscriminant_mdTuple_add_right hm X.val Y₁.val Y₂.val P)
+    (fun c X Y ↦ mixedDiscriminant_mdTuple_smul_right hm c X.val Y.val P)
 
 /-- Definitional evaluation formula for `Matrix.mixedDiscriminantBilinForm`. -/
 theorem mixedDiscriminantBilinForm_def {m : ℕ} (hm : 2 ≤ m)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ)
     (X Y : Matrix.symmetricSubmodule (Fin m) ℝ) :
-    mixedDiscriminantBilinForm hm P X Y = mixedDiscriminant (mdTuple X.1 Y.1 P) :=
+    mixedDiscriminantBilinForm hm P X Y = mixedDiscriminant (mdTuple X.val Y.val P) :=
   rfl
 
 /-- Evaluating `Matrix.mixedDiscriminantBilinForm hm P` on `(X, Y)` returns
@@ -228,14 +233,14 @@ theorem mixedDiscriminantBilinForm_def {m : ℕ} (hm : 2 ≤ m)
 theorem mixedDiscriminantBilinForm_apply {m : ℕ} (hm : 2 ≤ m)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ)
     (X Y : Matrix.symmetricSubmodule (Fin m) ℝ) :
-    mixedDiscriminantBilinForm hm P X Y = mixedDiscriminant (mdTuple X.1 Y.1 P) :=
+    mixedDiscriminantBilinForm hm P X Y = mixedDiscriminant (mdTuple X.val Y.val P) :=
   rfl
 
 /-- Symmetry of `Matrix.mixedDiscriminantBilinForm`. -/
 theorem mixedDiscriminantBilinForm_isSymm {m : ℕ} (hm : 2 ≤ m)
     (P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ) :
     (mixedDiscriminantBilinForm hm P).IsSymm :=
-  ⟨fun X Y ↦ mixedDiscriminant_mdTuple_swap hm X.1 Y.1 P⟩
+  ⟨fun X Y ↦ mixedDiscriminant_mdTuple_swap hm X.val Y.val P⟩
 
 end TupleAndBilinForm
 
@@ -291,8 +296,10 @@ private lemma prod_mdTuple_one_eq {m : ℕ} (hm : 2 ≤ m) (X Y : Matrix (Fin m)
   have hAq : A (τ q) = Y := by simp [A, q, i1]
   have hAother : ∀ k : Fin m, k ≠ p → k ≠ q → A (τ k) = 1 := by
     intro k hkp hkq
-    have h0 : (τ k).1 ≠ 0 := fun h ↦ hkp (τ.injective (by rw [τ.apply_symm_apply]; exact Fin.ext h))
-    have h1 : (τ k).1 ≠ 1 := fun h ↦ hkq (τ.injective (by rw [τ.apply_symm_apply]; exact Fin.ext h))
+    have h0 : (τ k).val ≠ 0 :=
+        fun h ↦ hkp (τ.injective (by rw [τ.apply_symm_apply]; exact Fin.ext h))
+    have h1 : (τ k).val ≠ 1 :=
+        fun h ↦ hkq (τ.injective (by rw [τ.apply_symm_apply]; exact Fin.ext h))
     simp [A, mdTuple, h0, h1]
   have hpair_ne : (1 : Equiv.Perm (Fin m)) ≠ Equiv.swap p q := fun h ↦ by
     have := congrArg (fun e : Equiv.Perm (Fin m) ↦ e p) h
@@ -423,24 +430,24 @@ private lemma mixedDiscriminantBilinForm_one_nondegenerate {m : ℕ} (hm : 2 ≤
   have hleft : (mixedDiscriminantBilinForm hm (fun _ ↦ 1)).SeparatingLeft := by
     intro X hX
     have hpair : ∀ Y : symmetricSubmodule (Fin m) ℝ,
-        X.1.trace * Y.1.trace - (X.1 * Y.1).trace = 0 := fun Y ↦ by
-      have h0 : mixedDiscriminant (mdTuple X.1 Y.1 (fun _ ↦ 1)) = 0 := hX Y
-      rw [← mul_mixedDiscriminant_mdTuple_one hm X.1 Y.1, h0, mul_zero]
-    have htrX : X.1.trace = 0 := by
+        X.val.trace * Y.val.trace - (X.val * Y.val).trace = 0 := fun Y ↦ by
+      have h0 : mixedDiscriminant (mdTuple X.val Y.val (fun _ ↦ 1)) = 0 := hX Y
+      rw [← mul_mixedDiscriminant_mdTuple_one hm X.val Y.val, h0, mul_zero]
+    have htrX : X.val.trace = 0 := by
       have h1 := hpair ⟨1, isSymm_one⟩
       simp only [Matrix.trace_one, Fintype.card_fin, Matrix.mul_one] at h1
       have hm1 : (m : ℝ) - 1 ≠ 0 := by
         have hm2 : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
         linarith
-      exact (mul_eq_zero.mp (show ((m : ℝ) - 1) * X.1.trace = 0 by linarith)).resolve_left hm1
-    have hsq : ∑ i : Fin m, ∑ j : Fin m, X.1 i j ^ 2 = 0 := by
+      exact (mul_eq_zero.mp (show ((m : ℝ) - 1) * X.val.trace = 0 by linarith)).resolve_left hm1
+    have hsq : ∑ i : Fin m, ∑ j : Fin m, X.val i j ^ 2 = 0 := by
       have hXX := hpair X
-      rwa [htrX, zero_mul, zero_sub, neg_eq_zero, trace_mul_self_eq_sum_sq X.2] at hXX
+      rwa [htrX, zero_mul, zero_sub, neg_eq_zero, trace_mul_self_eq_sum_sq X.property] at hXX
     ext i j
     have hrow := (Finset.sum_eq_zero_iff_of_nonneg (fun r _ ↦
-      Finset.sum_nonneg fun c _ ↦ sq_nonneg (X.1 r c))).mp hsq i (Finset.mem_univ i)
+      Finset.sum_nonneg fun c _ ↦ sq_nonneg (X.val r c))).mp hsq i (Finset.mem_univ i)
     exact eq_zero_of_pow_eq_zero ((Finset.sum_eq_zero_iff_of_nonneg
-      (fun c _ ↦ sq_nonneg (X.1 i c))).mp hrow j (Finset.mem_univ j))
+      (fun c _ ↦ sq_nonneg (X.val i c))).mp hrow j (Finset.mem_univ j))
   exact ⟨hleft, fun Y hY ↦ hleft Y fun X ↦
     ((mixedDiscriminantBilinForm_isSymm hm (fun _ ↦ 1)).eq Y X).trans (hY X)⟩
 
@@ -454,11 +461,11 @@ private lemma sigPos_mixedDiscriminantBilinForm_one {m : ℕ} (hm : 2 ≤ m) :
     (Matrix.traceLinearMap (Fin m) ℝ ℝ).comp (symmetricSubmodule (Fin m) ℝ).subtype
   have hker : ∀ X ∈ LinearMap.ker φ, B X X ≤ 0 := by
     intro X hX
-    have htr : X.1.trace = 0 := hX
+    have htr : X.val.trace = 0 := hX
     have hmul : (m : ℝ) * ((m : ℝ) - 1) * B X X ≤ 0 := by
-      change (m : ℝ) * ((m : ℝ) - 1) * mixedDiscriminant (mdTuple X.1 X.1 (fun _ ↦ 1)) ≤ 0
-      rw [mul_mixedDiscriminant_mdTuple_one hm X.1 X.1, htr, zero_mul, zero_sub,
-        trace_mul_self_eq_sum_sq X.2, neg_nonpos]
+      change (m : ℝ) * ((m : ℝ) - 1) * mixedDiscriminant (mdTuple X.val X.val (fun _ ↦ 1)) ≤ 0
+      rw [mul_mixedDiscriminant_mdTuple_one hm X.val X.val, htr, zero_mul, zero_sub,
+        trace_mul_self_eq_sum_sq X.property, neg_nonpos]
       exact Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ sq_nonneg _
     exact nonpos_of_mul_nonpos_right hmul hm_pos
   have hAF : B.IsHyperbolicForm :=
@@ -469,10 +476,10 @@ private lemma sigPos_mixedDiscriminantBilinForm_one {m : ℕ} (hm : 2 ≤ m) :
       (fun _ ↦ 1)).sigPos_toQuadraticMap_le_one_iff_isHyperbolicForm.mpr hAF
   let e₀ : symmetricSubmodule (Fin m) ℝ := ⟨1, isSymm_one⟩
   have he₀_ne : e₀ ≠ 0 := fun h0 ↦ by
-    have := congrArg (fun M : symmetricSubmodule (Fin m) ℝ ↦ M.1 ⟨0, by omega⟩ ⟨0, by omega⟩) h0
+    have := congrArg (fun M : symmetricSubmodule (Fin m) ℝ ↦ M.val ⟨0, by omega⟩ ⟨0, by omega⟩) h0
     simp [e₀] at this
   have hmd1 : mdTuple (1 : Matrix (Fin m) (Fin m) ℝ) 1 (fun _ ↦ 1) = fun _ ↦ 1 := by
-    funext i; by_cases hi0 : i.1 = 0 <;> by_cases hi1 : i.1 = 1 <;> simp [mdTuple, hi0, hi1]
+    funext i; by_cases hi0 : i.val = 0 <;> by_cases hi1 : i.val = 1 <;> simp [mdTuple, hi0, hi1]
   have hposDef : (B.toQuadraticMap.restrict (ℝ ∙ e₀)).PosDef := by
     rintro ⟨v, hv⟩ hv0
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv
@@ -505,11 +512,11 @@ private lemma mixedDiscriminant_mdTuple_pos_of_posDef {m : ℕ}
     (hH : H.PosDef) (hP : ∀ r, (P r).PosDef) :
     0 < mixedDiscriminant (mdTuple H H P) := by
   refine mixedDiscriminant_pos_of_posDef fun i ↦ ?_
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · simpa [mdTuple, hi0] using hH
-  · by_cases hi1 : i.1 = 1
+  · by_cases hi1 : i.val = 1
     · simpa [mdTuple, hi0, hi1] using hH
-    · simpa [mdTuple, hi0, hi1] using hP ⟨i.1 - 2, by omega⟩
+    · simpa [mdTuple, hi0, hi1] using hP ⟨i.val - 2, by omega⟩
 
 private lemma eq_smul_of_nondeg_and_hyperbolic {m : ℕ} (hm : 2 ≤ m)
     {P : Fin (m - 2) → Matrix (Fin m) (Fin m) ℝ}
@@ -656,12 +663,12 @@ private lemma sigPos_eq_one_of_forall_posDef_nondeg {m : ℕ} (hm : 2 ≤ m)
     exact (hnondeg_all (Pt t) (hPt_pos t ht)).toQuadraticMap hflip
   have hcont : Continuous (fun p : ℝ × symmetricSubmodule (Fin m) ℝ ↦ Q p.1 p.2) := by
     refine continuous_mixedDiscriminant.comp (continuous_pi fun i ↦ ?_)
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · simp only [mdTuple, hi0, ↓reduceDIte]
-      exact continuous_subtype_val.comp continuous_snd
-    · by_cases hi1 : i.1 = 1
+      exact continuous_subtypeVal.comp continuous_snd
+    · by_cases hi1 : i.val = 1
       · simp only [mdTuple, hi1, ↓reduceDIte]
-        exact continuous_subtype_val.comp continuous_snd
+        exact continuous_subtypeVal.comp continuous_snd
       · simp only [mdTuple, hi0, hi1, ↓reduceDIte, Pt]
         exact ((continuous_const.sub continuous_fst).smul continuous_const).add
           (continuous_fst.smul continuous_const)
@@ -685,7 +692,7 @@ private lemma cofactor_orth_and_sum_eq_zero {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤
     let Hsub : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ :=
       fun j ↦ (P' ⟨0, by omega⟩).submatrix (ι j) (ι j)
     let Psub : Fin (n + 1) → Fin (n - 2) → Matrix (Fin n) (Fin n) ℝ :=
-      fun j s ↦ (P' ⟨s.1 + 1, by omega⟩).submatrix (ι j) (ι j)
+      fun j s ↦ (P' ⟨s.val + 1, by omega⟩).submatrix (ι j) (ι j)
     (∀ j : Fin (n + 1), mixedDiscriminant (mdTuple (Xsub j) (Hsub j) (Psub j)) = 0) ∧
       ∑ j : Fin (n + 1),
         μ j * ((1 / ((n + 1 : ℕ) : ℝ)) *
@@ -706,12 +713,12 @@ private lemma cofactor_orth_and_sum_eq_zero {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤
             (ι j) (ι j)) =
         mdTuple (Xsub j) (Hsub j) (Psub j) := by
       funext i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp only [mdTuple, Fin.val_succ, hi0]; simp [Xsub]
-      · by_cases hi1 : i.1 = 1
+      · by_cases hi1 : i.val = 1
         · simp only [mdTuple, Fin.val_succ, hi1, ↓reduceDIte]; rfl
-        · have hs0 : (i.succ).1 ≠ 0 := Nat.succ_ne_zero i.1
-          have hs1 : (i.succ).1 ≠ 1 := fun h ↦ hi0 (Nat.succ.inj h)
+        · have hs0 : (i.succ).val ≠ 0 := Nat.succ_ne_zero i.val
+          have hs1 : (i.succ).val ≠ 1 := fun h ↦ hi0 (Nat.succ.inj h)
           simp only [mdTuple, hi0, hi1, hs0, hs1, ↓reduceDIte, Psub]
           congr 2; ext; simp only [Fin.val_succ]; omega
     rw [htail] at h0
@@ -730,21 +737,21 @@ private lemma cofactor_orth_and_sum_eq_zero {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤
     rw [mixedDiscriminant_update_smul, mixedDiscriminant_update_single_aux]
     congr 3
     funext i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hs : i.succ = ⟨1, by omega⟩ := Fin.ext (by simp [hi0])
       have hne0 : (⟨1, by omega⟩ : Fin (n + 1)) ≠ 0 := fun h ↦ by
         have := congrArg Fin.val h; simp at this
       have hne2 : (⟨1, by omega⟩ : Fin (n + 1)) ≠ i₂ := fun h ↦ by
         have := congrArg Fin.val h; simp [i₂] at this
       simp [M, hs, Equiv.swap_apply_of_ne_of_ne hne0 hne2, mdTuple, hi0, Xsub, ι]
-    · by_cases hi1 : i.1 = 1
+    · by_cases hi1 : i.val = 1
       · have hs : i.succ = i₂ := Fin.ext (by simp [hi1, i₂])
         simp [M, hs, Equiv.swap_apply_right, mdTuple, hi1, Xsub, ι]
       · have hs0 : i.succ ≠ 0 := Fin.succ_ne_zero i
         have hs2 : i.succ ≠ i₂ := fun h ↦ hi1 (Nat.succ.inj (congrArg Fin.val h))
         have hsw : Equiv.swap 0 i₂ i.succ = i.succ := Equiv.swap_apply_of_ne_of_ne hs0 hs2
-        have hv0 : (i.succ).1 ≠ 0 := Nat.succ_ne_zero i.1
-        have hv1 : (i.succ).1 ≠ 1 := fun h ↦ hi0 (Nat.succ.inj h)
+        have hv0 : (i.succ).val ≠ 0 := Nat.succ_ne_zero i.val
+        have hv1 : (i.succ).val ≠ 1 := fun h ↦ hi0 (Nat.succ.inj h)
         simp only [M, Function.comp_apply, hsw, mdTuple, hi0, hi1, hv0, hv1, ↓reduceDIte, Psub]
         congr 2; ext; simp only [Fin.val_succ]; omega
 
@@ -774,11 +781,11 @@ private lemma eq_zero_of_kernel_step {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤ n + 1)
         hUtU⟩
   have hU_inj : Function.Injective U.mulVec :=
     Matrix.mulVec_injective_of_isUnit (Unitary.isUnit_coe (U := hQ_herm.eigenvectorUnitary))
-  let X' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Uᵀ * X.1 * U
+  let X' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Uᵀ * X.val * U
   let P' : Fin ((n + 1) - 2) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := fun r ↦ Uᵀ * P r * U
   have hX'_symm : X'.IsSymm := by
     rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, X.2.eq, ← Matrix.mul_assoc]
+      Matrix.transpose_transpose, X.property.eq, ← Matrix.mul_assoc]
   have hP'_pos : ∀ r, (P' r).PosDef := fun r ↦ by
     simpa [P', Matrix.conjTranspose_eq_transpose_of_trivial] using
       (hP r).conjTranspose_mul_mul_same hU_inj
@@ -799,14 +806,14 @@ private lemma eq_zero_of_kernel_step {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤ n + 1)
       calc
         Uᵀ * (U * Z * Uᵀ) * U = (Uᵀ * U) * Z * (Uᵀ * U) := by simp only [Matrix.mul_assoc]
         _ = Z := by rw [hUtU, Matrix.one_mul, Matrix.mul_one]
-    have htuple : mdTuple X' Z P' = fun i ↦ Uᵀ * mdTuple X.1 Y P i * U := by
+    have htuple : mdTuple X' Z P' = fun i ↦ Uᵀ * mdTuple X.val Y P i * U := by
       funext i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp [mdTuple, hi0, X']
-      · by_cases hi1 : i.1 = 1
+      · by_cases hi1 : i.val = 1
         · simp [mdTuple, hi1, hZY]
         · simp [mdTuple, hi0, hi1, P']
-    have hconj := mixedDiscriminant_orthogonal_conj (mdTuple X.1 Y P) hU_orth_t
+    have hconj := mixedDiscriminant_orthogonal_conj (mdTuple X.val Y P) hU_orth_t
     simp only [Matrix.transpose_transpose] at hconj
     rw [htuple, hconj]
     exact hker ⟨Y, hY_symm⟩
@@ -816,7 +823,7 @@ private lemma eq_zero_of_kernel_step {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤ n + 1)
   let Xsub : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ := fun j ↦ X'.submatrix (ι j) (ι j)
   let Hsub : Fin (n + 1) → Matrix (Fin n) (Fin n) ℝ := fun j ↦ (P' r₀).submatrix (ι j) (ι j)
   let Psub : Fin (n + 1) → Fin (n - 2) → Matrix (Fin n) (Fin n) ℝ :=
-    fun j s ↦ (P' ⟨s.1 + 1, by omega⟩).submatrix (ι j) (ι j)
+    fun j s ↦ (P' ⟨s.val + 1, by omega⟩).submatrix (ι j) (ι j)
   obtain ⟨horth_raw, hsum_raw⟩ := cofactor_orth_and_sum_eq_zero hn hm hX'_symm hP'0 hker'
   have horth_sub : ∀ j : Fin (n + 1),
       mixedDiscriminant (mdTuple (Xsub j) (Hsub j) (Psub j)) = 0 := horth_raw
@@ -875,10 +882,10 @@ private lemma eq_zero_of_kernel_step {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤ n + 1)
   have hX'_zero : X' = 0 := by
     ext a b
     have hex_j : ∃ j : Fin (n + 1), a ≠ j ∧ b ≠ j := by
-      by_cases h0 : a.1 ≠ 0 ∧ b.1 ≠ 0
+      by_cases h0 : a.val ≠ 0 ∧ b.val ≠ 0
       · exact ⟨⟨0, by omega⟩, fun h ↦ h0.1 (congrArg Fin.val h),
           fun h ↦ h0.2 (congrArg Fin.val h)⟩
-      · by_cases h1 : a.1 ≠ 1 ∧ b.1 ≠ 1
+      · by_cases h1 : a.val ≠ 1 ∧ b.val ≠ 1
         · exact ⟨⟨1, by omega⟩, fun h ↦ h1.1 (congrArg Fin.val h),
             fun h ↦ h1.2 (congrArg Fin.val h)⟩
         · refine ⟨⟨2, by omega⟩, ?_, ?_⟩
@@ -891,7 +898,7 @@ private lemma eq_zero_of_kernel_step {n : ℕ} (hn : 2 ≤ n) (hm : 2 ≤ n + 1)
     simpa [Xsub, ι, Matrix.submatrix_apply, hr, hc] using hrc
   apply Subtype.ext
   calc
-    X.1 = (U * Uᵀ) * X.1 * (U * Uᵀ) := by rw [hUUt, Matrix.one_mul, Matrix.mul_one]
+    X.val = (U * Uᵀ) * X.val * (U * Uᵀ) := by rw [hUUt, Matrix.one_mul, Matrix.mul_one]
     _ = U * X' * Uᵀ := by simp only [X', Matrix.mul_assoc]
     _ = 0 := by rw [hX'_zero, Matrix.mul_zero, Matrix.zero_mul]
 
@@ -972,16 +979,16 @@ theorem isHyperbolicForm_mixedDiscriminantBilinForm {m : ℕ} (hm : 2 ≤ m)
           (𝓝 (mixedDiscriminantBilinForm hm P A B)) := by
       intro A B
       have hcont_t : Continuous (fun t : ℝ ↦
-          mixedDiscriminant (mdTuple A.1 B.1 (fun r ↦ P r + t • 1))) := by
+          mixedDiscriminant (mdTuple A.val B.val (fun r ↦ P r + t • 1))) := by
         refine continuous_mixedDiscriminant.comp (continuous_pi fun i ↦ ?_)
-        by_cases hi0 : i.1 = 0
+        by_cases hi0 : i.val = 0
         · simpa [mdTuple, hi0] using continuous_const
-        · by_cases hi1 : i.1 = 1
+        · by_cases hi1 : i.val = 1
           · simpa [mdTuple, hi1] using continuous_const
           · simp only [mdTuple, hi0, hi1, ↓reduceDIte]
             exact continuous_const.add (continuous_id.smul continuous_const)
-      have h0 : Tendsto (fun k ↦ mixedDiscriminant (mdTuple A.1 B.1 (Pε k))) atTop
-          (𝓝 (mixedDiscriminant (mdTuple A.1 B.1 (fun r ↦ P r + (0 : ℝ) • 1)))) :=
+      have h0 : Tendsto (fun k ↦ mixedDiscriminant (mdTuple A.val B.val (Pε k))) atTop
+          (𝓝 (mixedDiscriminant (mdTuple A.val B.val (fun r ↦ P r + (0 : ℝ) • 1)))) :=
         (hcont_t.tendsto 0).comp hε_tend
       have hP0 : (fun r ↦ P r + (0 : ℝ) • 1) = P := by ext r i j; simp
       rw [hP0] at h0
@@ -1023,11 +1030,11 @@ theorem mixedDiscriminant_mdTuple_mul_le_sq_of_posSemidef {m : ℕ} (hm : 2 ≤ 
       mixedDiscriminant (mdTuple X Y P) ^ 2 := by
   refine mixedDiscriminant_mdTuple_mul_le_sq hm hX (isSymm_of_posSemidef hY) hP
     (mixedDiscriminant_nonneg_of_posSemidef fun i ↦ ?_)
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · simpa [mdTuple, hi0] using hY
-  · by_cases hi1 : i.1 = 1
+  · by_cases hi1 : i.val = 1
     · simpa [mdTuple, hi1] using hY
-    · simpa [mdTuple, hi0, hi1] using hP ⟨i.1 - 2, by omega⟩
+    · simpa [mdTuple, hi0, hi1] using hP ⟨i.val - 2, by omega⟩
 
 /-- **Equality Characterization in Aleksandrov's Mixed-Discriminant Inequality**: for `2 ≤ m`,
 symmetric `X`, and strictly positive definite `H` and `P r`, equality
@@ -1194,13 +1201,13 @@ variable {W : Type*} [AddCommGroup W] [Module ℝ W]
 and `P r` in slot `r + 2` for `r : Fin (Module.finrank ℝ W - 2)`. -/
 def mdTuple (X Y : W →ₗ[ℝ] W) (P : Fin (Module.finrank ℝ W - 2) → W →ₗ[ℝ] W) :
     Fin (Module.finrank ℝ W) → W →ₗ[ℝ] W :=
-  fun i ↦ if hi0 : i.1 = 0 then X else if hi1 : i.1 = 1 then Y else P ⟨i.1 - 2, by omega⟩
+  fun i ↦ if hi0 : i.val = 0 then X else if hi1 : i.val = 1 then Y else P ⟨i.val - 2, by omega⟩
 
 /-- Definitional unfolding of `LinearMap.mdTuple`. -/
 theorem mdTuple_def (X Y : W →ₗ[ℝ] W) (P : Fin (Module.finrank ℝ W - 2) → W →ₗ[ℝ] W) :
     mdTuple X Y P =
-      fun i ↦ if hi0 : i.1 = 0 then X else if hi1 : i.1 = 1 then Y
-        else P ⟨i.1 - 2, by omega⟩ :=
+      fun i ↦ if hi0 : i.val = 0 then X else if hi1 : i.val = 1 then Y
+        else P ⟨i.val - 2, by omega⟩ :=
   rfl
 
 /-- Evaluating `LinearMap.mdTuple X Y P` at index `0` returns `X`. -/
@@ -1220,8 +1227,8 @@ theorem mdTuple_one (hm : 1 < Module.finrank ℝ W) (X Y : W →ₗ[ℝ] W)
 /-- Evaluating `LinearMap.mdTuple X Y P` at index `r + 2` returns `P r`. -/
 @[simp, grind =]
 theorem mdTuple_add_two (X Y : W →ₗ[ℝ] W) (P : Fin (Module.finrank ℝ W - 2) → W →ₗ[ℝ] W)
-    (r : Fin (Module.finrank ℝ W - 2)) (hr : r.1 + 2 < Module.finrank ℝ W) :
-    mdTuple X Y P ⟨r.1 + 2, hr⟩ = P r := by
+    (r : Fin (Module.finrank ℝ W - 2)) (hr : r.val + 2 < Module.finrank ℝ W) :
+    mdTuple X Y P ⟨r.val + 2, hr⟩ = P r := by
   simp [mdTuple]
 
 private lemma toMatrix_comp_mdTuple (b : Module.Basis (Fin (Module.finrank ℝ W)) ℝ W)
@@ -1230,9 +1237,9 @@ private lemma toMatrix_comp_mdTuple (b : Module.Basis (Fin (Module.finrank ℝ W
       Matrix.mdTuple (LinearMap.toMatrix b b X) (LinearMap.toMatrix b b Y)
         (fun r ↦ LinearMap.toMatrix b b (P r)) := by
   funext i
-  by_cases hi0 : i.1 = 0
+  by_cases hi0 : i.val = 0
   · simp [mdTuple, Matrix.mdTuple, hi0]
-  · by_cases hi1 : i.1 = 1
+  · by_cases hi1 : i.val = 1
     · simp [mdTuple, Matrix.mdTuple, hi1]
     · simp [mdTuple, Matrix.mdTuple, hi0, hi1]
 

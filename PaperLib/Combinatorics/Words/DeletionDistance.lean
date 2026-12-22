@@ -45,6 +45,11 @@ characterization of permutation deletion distance.
   `List.delDist_ne_editDist_pair_fin2`, `Equiv.Perm.delDist_revPerm_one_fin3`: concrete
   nontrivial witnesses separating `List.delDist` from `List.editDist` and illustrating
   inversion-graph vertex covers, cylinder counts, and reversal diameter.
+
+## References
+
+* Pat Devlin, Leo Douhovnikoff, *Diametric problem for permutations with the Ulam metric
+  (optimal anticodes)*, arXiv:2403.02276 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -719,38 +724,38 @@ private lemma dite_neg' {α : Sort*} {c : Prop} [Decidable c] {t : c → α} {e 
 private noncomputable def cylinderPerm {n : ℕ} (α : Equiv.Perm (Fin n)) (A P : Finset (Fin n))
     (ψ : ↥P ≃o ↥(Finset.univ.filter fun i : Fin n ↦ α i ∉ A))
     (e : ↥(Pᶜ) ≃ ↥A) : Equiv.Perm (Fin n) where
-  toFun i := if hi : i ∈ P then α (ψ ⟨i, hi⟩).1 else (e ⟨i, Finset.mem_compl.mpr hi⟩).1
+  toFun i := if hi : i ∈ P then α (ψ ⟨i, hi⟩).val else (e ⟨i, Finset.mem_compl.mpr hi⟩).val
   invFun x :=
-    if hx : x ∈ A then (e.symm ⟨x, hx⟩).1
-    else (ψ.symm ⟨α.symm x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩).1
+    if hx : x ∈ A then (e.symm ⟨x, hx⟩).val
+    else (ψ.symm ⟨α.symm x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩).val
   left_inv i := by
     dsimp only
     by_cases hi : i ∈ P
     · rw [dite_pos' hi]
-      have hnot : α (ψ ⟨i, hi⟩).1 ∉ A := (Finset.mem_filter.mp (ψ ⟨i, hi⟩).2).2
+      have hnot : α (ψ ⟨i, hi⟩).val ∉ A := (Finset.mem_filter.mp (ψ ⟨i, hi⟩).property).2
       rw [dite_neg' hnot]
-      have hsub : (⟨α.symm (α (ψ ⟨i, hi⟩).1),
+      have hsub : (⟨α.symm (α (ψ ⟨i, hi⟩).val),
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hnot]⟩⟩ :
           ↥(Finset.univ.filter fun k : Fin n ↦ α k ∉ A)) = ψ ⟨i, hi⟩ := Subtype.ext (by simp)
       rw [hsub, ψ.symm_apply_apply]
     · rw [dite_neg' hi]
-      have hmem : (e ⟨i, Finset.mem_compl.mpr hi⟩).1 ∈ A := (e ⟨i, _⟩).2
+      have hmem : (e ⟨i, Finset.mem_compl.mpr hi⟩).val ∈ A := (e ⟨i, _⟩).property
       rw [dite_pos' hmem]
       exact congrArg Subtype.val (e.symm_apply_apply ⟨i, Finset.mem_compl.mpr hi⟩)
   right_inv x := by
     dsimp only
     by_cases hx : x ∈ A
     · rw [dite_pos' hx]
-      have hnot : (e.symm ⟨x, hx⟩).1 ∉ P := Finset.mem_compl.mp (e.symm ⟨x, hx⟩).2
+      have hnot : (e.symm ⟨x, hx⟩).val ∉ P := Finset.mem_compl.mp (e.symm ⟨x, hx⟩).property
       rw [dite_neg' hnot]
       exact congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)
     · rw [dite_neg' hx]
       have hin : (ψ.symm ⟨α.symm x,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩).1 ∈ P :=
-        (ψ.symm _).2
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩).val ∈ P :=
+        (ψ.symm _).property
       rw [dite_pos' hin]
       have hsub : (⟨(ψ.symm ⟨α.symm x,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩).1, hin⟩ : ↥P) =
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩).val, hin⟩ : ↥P) =
           ψ.symm ⟨α.symm x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hx]⟩⟩ :=
         rfl
       rw [hsub, ψ.apply_symm_apply]
@@ -768,61 +773,62 @@ private noncomputable def cylinderFiberEquiv {n : ℕ} (α : Equiv.Perm (Fin n))
         refine ⟨del_eq_iff_forall_lt.mpr fun x y hx hy ↦ ?_, fun i ↦ ?_⟩
         · have hsymm (z : Fin n) (hz : z ∉ A) :
               (cylinderPerm α A P ψ e).symm z =
-                (ψ.symm ⟨α.symm z, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hz]⟩⟩).1 :=
+                (ψ.symm ⟨α.symm z, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hz]⟩⟩).val :=
             dite_neg' hz
           rw [hsymm x hx, hsymm y hy]
           rw [Subtype.coe_lt_coe, OrderIso.lt_iff_lt, Subtype.mk_lt_mk]
         · by_cases hi : i ∈ P
-          · have hval : cylinderPerm α A P ψ e i = α (ψ ⟨i, hi⟩).1 := dite_pos' hi
+          · have hval : cylinderPerm α A P ψ e i = α (ψ ⟨i, hi⟩).val := dite_pos' hi
             rw [hval]
-            exact ⟨fun _ ↦ hi, fun _ ↦ (Finset.mem_filter.mp (ψ ⟨i, hi⟩).2).2⟩
-          · have hval : cylinderPerm α A P ψ e i = (e ⟨i, Finset.mem_compl.mpr hi⟩).1 :=
+            exact ⟨fun _ ↦ hi, fun _ ↦ (Finset.mem_filter.mp (ψ ⟨i, hi⟩).property).2⟩
+          · have hval : cylinderPerm α A P ψ e i = (e ⟨i, Finset.mem_compl.mpr hi⟩).val :=
               dite_neg' hi
             rw [hval]
-            exact ⟨fun hnot ↦ absurd (e ⟨i, Finset.mem_compl.mpr hi⟩).2 hnot,
+            exact ⟨fun hnot ↦ absurd (e ⟨i, Finset.mem_compl.mpr hi⟩).property hnot,
               fun h ↦ absurd h hi⟩⟩
     invFun := fun ⟨γ, _, hpos⟩ ↦
-      { toFun := fun i ↦ ⟨γ i.1, not_not.mp ((hpos i.1).not.mpr (Finset.mem_compl.mp i.2))⟩
-        invFun := fun x ↦ ⟨γ.symm x.1, Finset.mem_compl.mpr
-          fun hmem ↦ ((hpos (γ.symm x.1)).mpr hmem) (by simp)⟩
-        left_inv := fun i ↦ Subtype.ext (γ.symm_apply_apply i.1)
-        right_inv := fun x ↦ Subtype.ext (γ.apply_symm_apply x.1) }
+      { toFun := fun i ↦ ⟨γ i.val,
+        not_not.mp ((hpos i.val).not.mpr (Finset.mem_compl.mp i.property))⟩
+        invFun := fun x ↦ ⟨γ.symm x.val, Finset.mem_compl.mpr
+          fun hmem ↦ ((hpos (γ.symm x.val)).mpr hmem) (by simp)⟩
+        left_inv := fun i ↦ Subtype.ext (γ.symm_apply_apply i.val)
+        right_inv := fun x ↦ Subtype.ext (γ.apply_symm_apply x.val) }
     left_inv := fun e ↦ by
       apply _root_.Equiv.ext
       rintro ⟨i, hi⟩
       apply Subtype.ext
-      change (if h : i ∈ P then _ else (e ⟨i, Finset.mem_compl.mpr h⟩).1) = (e ⟨i, hi⟩).1
+      change (if h : i ∈ P then _ else (e ⟨i, Finset.mem_compl.mpr h⟩).val) = (e ⟨i, hi⟩).val
       rw [dite_neg' (Finset.mem_compl.mp hi)]
     right_inv := fun ⟨γ, hγ, hpos⟩ ↦ by
       apply Subtype.ext
       apply Equiv.Perm.ext
       intro i
       by_cases hi : i ∈ P
-      · change (if h : i ∈ P then α (ψ ⟨i, h⟩).1 else _) = γ i
+      · change (if h : i ∈ P then α (ψ ⟨i, h⟩).val else _) = γ i
         rw [dite_pos' hi]
         let θ : ↥P ≃o ↥Q :=
-          { toFun := fun j ↦ ⟨α.symm (γ j.1),
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using (hpos j.1).mpr j.2⟩⟩
-            invFun := fun k ↦ ⟨γ.symm (α k.1), (hpos (γ.symm (α k.1))).mp
-              (by simpa using (Finset.mem_filter.mp k.2).2)⟩
+          { toFun := fun j ↦ ⟨α.symm (γ j.val),
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using (hpos j.val).mpr j.property⟩⟩
+            invFun := fun k ↦ ⟨γ.symm (α k.val), (hpos (γ.symm (α k.val))).mp
+              (by simpa using (Finset.mem_filter.mp k.property).2)⟩
             left_inv := fun j ↦ Subtype.ext (by simp)
             right_inv := fun k ↦ Subtype.ext (by simp)
             map_rel_iff' := fun {j₁ j₂} ↦ by
               rcases eq_or_ne j₁ j₂ with rfl | hne
               · simp
-              · have hj₁ : γ j₁.1 ∉ A := (hpos j₁.1).mpr j₁.2
-                have hj₂ : γ j₂.1 ∉ A := (hpos j₂.1).mpr j₂.2
-                have hord := (del_eq_iff_forall_lt.mp hγ) (γ j₁.1) (γ j₂.1) hj₁ hj₂
+              · have hj₁ : γ j₁.val ∉ A := (hpos j₁.val).mpr j₁.property
+                have hj₂ : γ j₂.val ∉ A := (hpos j₂.val).mpr j₂.property
+                have hord := (del_eq_iff_forall_lt.mp hγ) (γ j₁.val) (γ j₂.val) hj₁ hj₂
                 simp only [Equiv.symm_apply_apply] at hord
-                have hne_val : j₁.1 ≠ j₂.1 := fun h ↦ hne (Subtype.ext h)
-                have hne_img : α.symm (γ j₁.1) ≠ α.symm (γ j₂.1) :=
+                have hne_val : j₁.val ≠ j₂.val := fun h ↦ hne (Subtype.ext h)
+                have hne_img : α.symm (γ j₁.val) ≠ α.symm (γ j₂.val) :=
                   α.symm.injective.ne (γ.injective.ne hne_val)
                 simp only [Equiv.coe_fn_mk, Subtype.mk_le_mk]
                 rw [le_iff_lt_or_eq, le_iff_lt_or_eq]
                 simp only [hne_img, hne, or_false]
                 exact hord.symm.trans Subtype.coe_lt_coe }
         have hθ : θ = ψ := Subsingleton.elim θ ψ
-        have hpt : (ψ ⟨i, hi⟩).1 = α.symm (γ i) := by rw [← hθ]; rfl
+        have hpt : (ψ ⟨i, hi⟩).val = α.symm (γ i) := by rw [← hθ]; rfl
         rw [hpt, α.apply_symm_apply]
       · exact dite_neg' hi }
 

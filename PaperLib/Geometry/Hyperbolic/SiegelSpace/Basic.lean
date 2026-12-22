@@ -566,9 +566,9 @@ theorem existsUnique_smul_eq_of_mem_siegelFiniteBoundary {p q : ℂ × E}
 /-- Induced `MulAction` of `SiegelHeisenberg E` on `↥(siegelFiniteBoundary E)`. -/
 noncomputable instance instMulActionBoundary :
     MulAction (SiegelHeisenberg E) ↥(siegelFiniteBoundary E) where
-  smul ζ x := ⟨ζ • x.1, (smul_mem_siegelFiniteBoundary_iff ζ).mpr x.2⟩
-  one_smul x := Subtype.ext (one_smul _ x.1)
-  mul_smul ζ₁ ζ₂ x := Subtype.ext (mul_smul ζ₁ ζ₂ x.1)
+  smul ζ x := ⟨ζ • x.val, (smul_mem_siegelFiniteBoundary_iff ζ).mpr x.property⟩
+  one_smul x := Subtype.ext (one_smul _ x.val)
+  mul_smul ζ₁ ζ₂ x := Subtype.ext (mul_smul ζ₁ ζ₂ x.val)
 
 @[simp, grind =] theorem coe_smul_boundary (ζ : SiegelHeisenberg E)
     (x : ↥(siegelFiniteBoundary E)) :
@@ -578,11 +578,11 @@ noncomputable instance instMulActionBoundary :
 $(w, t) \mapsto (\tfrac{1}{2}\|w\|^2 + i t, w)$. -/
 noncomputable def boundaryEquiv : SiegelHeisenberg E ≃ ↥(siegelFiniteBoundary E) where
   toFun ζ := ⟨ζ • (0 : ℂ × E), by rw [smul_mem_siegelFiniteBoundary_iff]; simp⟩
-  invFun x := ⟨x.1.2, x.1.1.im⟩
+  invFun x := ⟨x.val.2, x.val.1.im⟩
   left_inv ζ := SiegelHeisenberg.ext (by simp) (by simp)
   right_inv x := Subtype.ext <| Prod.ext
     (Complex.ext (by
-      have hx := mem_siegelFiniteBoundary_iff.mp x.2
+      have hx := mem_siegelFiniteBoundary_iff.mp x.property
       simp only [fst_smul_ambient, Prod.fst_zero, Prod.snd_zero, inner_zero_right, zero_add,
         Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re,
         Complex.ofReal_im, ofReal_sq_re, ofReal_sq_im]; norm_num; linarith) (by simp)) (by simp)
@@ -593,7 +593,7 @@ noncomputable def boundaryEquiv : SiegelHeisenberg E ≃ ↥(siegelFiniteBoundar
   change ζ • (0 : ℂ × E) = _; simp [smul_ambient_def]
 
 @[simp, grind =] theorem boundaryEquiv_symm_apply (x : ↥(siegelFiniteBoundary E)) :
-    boundaryEquiv.symm x = ⟨x.1.2, x.1.1.im⟩ := (rfl)
+    boundaryEquiv.symm x = ⟨x.val.2, x.val.1.im⟩ := (rfl)
 
 /-- Left-multiplication equivariance of `boundaryEquiv`. -/
 @[simp, grind =] theorem boundaryEquiv_smul (ζ₁ ζ₂ : SiegelHeisenberg E) :

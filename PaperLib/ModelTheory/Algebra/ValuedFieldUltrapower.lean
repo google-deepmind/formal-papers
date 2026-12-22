@@ -51,6 +51,9 @@ All results are proved under standard Lean axioms.
   University Press, 1993. DOI: `10.1017/CBO9780511551574`.
 - A. Prestel and M. Ziegler, *Model theoretic methods in the theory of topological fields*,
   J. Reine Angew. Math. **299/300** (1978), 318–341. DOI: `10.1515/crll.1978.299-300.318`.
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -304,7 +307,7 @@ private noncomputable def residueFieldUltrapowerToFunAux {I : Type v} (U : Ultra
     {K : Type u} [_root_.Field K] (A : ValuationSubring K)
     (a : ultrapower U A) : UltrapowerField U (IsLocalRing.ResidueField A) := by
   classical
-  exact Quotient.liftOn' a.1
+  exact Quotient.liftOn' a.val
     (fun f ↦ UltrapowerField.ofFun U fun i ↦
       if h : f i ∈ A then IsLocalRing.residue A ⟨f i, h⟩ else 0)
     (fun _ _ hfg ↦ by
@@ -319,61 +322,37 @@ private noncomputable def residueFieldUltrapowerHom {I : Type v} (U : Ultrafilte
   toFun := residueFieldUltrapowerToFunAux U A
   map_one' := by
     classical
-    change residueFieldUltrapowerToFunAux U A
-        ⟨UltrapowerField.ofFun U (fun _ : I ↦ (1 : K)), (ultrapower U A).one_mem⟩ =
-      UltrapowerField.ofFun U (fun _ ↦ 1)
-    rw [residueFieldUltrapowerToFunAux]
-    change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U _
+    change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U (fun _ ↦ 1)
     rw [UltrapowerField.ofFun_eq_iff]
-    refine Filter.Eventually.of_forall fun _ ↦ ?_
-    simp only [A.one_mem, ↓reduceDIte]
-    exact map_one (IsLocalRing.residue A)
+    exact Filter.Eventually.of_forall fun _ ↦ by
+      simp only [A.one_mem, ↓reduceDIte]; exact map_one (IsLocalRing.residue A)
   map_zero' := by
     classical
-    change residueFieldUltrapowerToFunAux U A
-        ⟨UltrapowerField.ofFun U (fun _ : I ↦ (0 : K)), (ultrapower U A).zero_mem⟩ =
-      UltrapowerField.ofFun U (fun _ ↦ 0)
-    rw [residueFieldUltrapowerToFunAux]
-    change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U _
+    change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U (fun _ ↦ 0)
     rw [UltrapowerField.ofFun_eq_iff]
-    refine Filter.Eventually.of_forall fun _ ↦ ?_
-    simp only [A.zero_mem, ↓reduceDIte]
-    exact map_zero (IsLocalRing.residue A)
-  map_add' := fun a b ↦ by
+    exact Filter.Eventually.of_forall fun _ ↦ by
+      simp only [A.zero_mem, ↓reduceDIte]; exact map_zero (IsLocalRing.residue A)
+  map_add' := fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ by
     classical
-    rcases a with ⟨x, hx⟩
-    rcases b with ⟨y, hy⟩
     obtain ⟨f, rfl⟩ := UltrapowerField.exists_ofFun x
     obtain ⟨g, rfl⟩ := UltrapowerField.exists_ofFun y
-    have hf : ∀ᶠ i in (U : Filter I), f i ∈ A := (mem_ultrapower_ofFun_iff U A f).mp hx
-    have hg : ∀ᶠ i in (U : Filter I), g i ∈ A := (mem_ultrapower_ofFun_iff U A g).mp hy
-    change residueFieldUltrapowerToFunAux U A
-        ⟨UltrapowerField.ofFun U (fun i ↦ f i + g i), add_mem hx hy⟩ =
-      residueFieldUltrapowerToFunAux U A ⟨UltrapowerField.ofFun U f, hx⟩ +
-        residueFieldUltrapowerToFunAux U A ⟨UltrapowerField.ofFun U g, hy⟩
+    have hf := (mem_ultrapower_ofFun_iff U A f).mp hx
+    have hg := (mem_ultrapower_ofFun_iff U A g).mp hy
     change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U _ + UltrapowerField.ofFun U _
     rw [UltrapowerField.ofFun_add, UltrapowerField.ofFun_eq_iff]
     filter_upwards [hf, hg] with i hfi hgi
-    have hsum : f i + g i ∈ A := add_mem hfi hgi
-    simp only [hsum, hfi, hgi, ↓reduceDIte]
+    simp only [add_mem hfi hgi, hfi, hgi, ↓reduceDIte]
     exact map_add (IsLocalRing.residue A) ⟨f i, hfi⟩ ⟨g i, hgi⟩
-  map_mul' := fun a b ↦ by
+  map_mul' := fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ by
     classical
-    rcases a with ⟨x, hx⟩
-    rcases b with ⟨y, hy⟩
     obtain ⟨f, rfl⟩ := UltrapowerField.exists_ofFun x
     obtain ⟨g, rfl⟩ := UltrapowerField.exists_ofFun y
-    have hf : ∀ᶠ i in (U : Filter I), f i ∈ A := (mem_ultrapower_ofFun_iff U A f).mp hx
-    have hg : ∀ᶠ i in (U : Filter I), g i ∈ A := (mem_ultrapower_ofFun_iff U A g).mp hy
-    change residueFieldUltrapowerToFunAux U A
-        ⟨UltrapowerField.ofFun U (fun i ↦ f i * g i), mul_mem hx hy⟩ =
-      residueFieldUltrapowerToFunAux U A ⟨UltrapowerField.ofFun U f, hx⟩ *
-        residueFieldUltrapowerToFunAux U A ⟨UltrapowerField.ofFun U g, hy⟩
+    have hf := (mem_ultrapower_ofFun_iff U A f).mp hx
+    have hg := (mem_ultrapower_ofFun_iff U A g).mp hy
     change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U _ * UltrapowerField.ofFun U _
     rw [UltrapowerField.ofFun_mul, UltrapowerField.ofFun_eq_iff]
     filter_upwards [hf, hg] with i hfi hgi
-    have hprod : f i * g i ∈ A := mul_mem hfi hgi
-    simp only [hprod, hfi, hgi, ↓reduceDIte]
+    simp only [mul_mem hfi hgi, hfi, hgi, ↓reduceDIte]
     exact map_mul (IsLocalRing.residue A) ⟨f i, hfi⟩ ⟨g i, hgi⟩
 
 private lemma residueFieldUltrapowerHom_surjective {I : Type v} (U : Ultrafilter I)
@@ -383,12 +362,12 @@ private lemma residueFieldUltrapowerHom_surjective {I : Type v} (U : Ultrafilter
   obtain ⟨g, rfl⟩ := UltrapowerField.exists_ofFun r
   choose a ha using fun i ↦ IsLocalRing.residue_surjective (g i)
   have ha_mem : UltrapowerField.ofFun U (fun i ↦ (a i : K)) ∈ ultrapower U A :=
-    (mem_ultrapower_ofFun_iff U A _).mpr (Filter.Eventually.of_forall fun i ↦ (a i).2)
+    (mem_ultrapower_ofFun_iff U A _).mpr (Filter.Eventually.of_forall fun i ↦ (a i).property)
   refine ⟨⟨UltrapowerField.ofFun U (fun i ↦ (a i : K)), ha_mem⟩, ?_⟩
   change UltrapowerField.ofFun U _ = UltrapowerField.ofFun U g
   rw [UltrapowerField.ofFun_eq_iff]
   refine Filter.Eventually.of_forall fun i ↦ ?_
-  simp only [(a i).2, ↓reduceDIte, Subtype.coe_eta]
+  simp only [(a i).property, ↓reduceDIte, Subtype.coe_eta]
   exact ha i
 
 private lemma ker_residueFieldUltrapowerHom {I : Type v} (U : Ultrafilter I)
@@ -486,13 +465,14 @@ theorem residueFieldUltrapowerEquiv_residue_const {I : Type v} (U : Ultrafilter 
     residueFieldUltrapowerEquiv U A
         (IsLocalRing.residue (ultrapower U A)
           ⟨UltrapowerField.const U (a : K),
-            (mem_ultrapower_ofFun_iff U A _).mpr (Filter.Eventually.of_forall fun _ ↦ a.2)⟩) =
+            (mem_ultrapower_ofFun_iff U A _).mpr
+                (Filter.Eventually.of_forall fun _ ↦ a.property)⟩) =
       UltrapowerField.const U (IsLocalRing.residue A a) := by
   classical
   have h := residueFieldUltrapowerEquiv_residue_ofFun U A (fun _ ↦ (a : K))
-    ((mem_ultrapower_ofFun_iff U A _).mpr (Filter.Eventually.of_forall fun _ ↦ a.2))
+    ((mem_ultrapower_ofFun_iff U A _).mpr (Filter.Eventually.of_forall fun _ ↦ a.property))
   refine h.trans ?_
-  simp only [a.2, ↓reduceDIte, Subtype.coe_eta]
+  simp only [a.property, ↓reduceDIte, Subtype.coe_eta]
   rfl
 
 /-- Explicit-parameter form of `isRingDefinable_ultrapower_of_isRingDefinable`: if a formula
@@ -649,15 +629,15 @@ private def fieldAuxLang : Language.{0, 0} where
 private lemma card_fieldAuxLang_le_aleph0 : fieldAuxLang.card ≤ Cardinal.aleph0 := by
   have hfn : ∀ n, Cardinal.mk (fieldAuxLang.Functions n) ≤ Cardinal.aleph0 := fun n ↦ by
     rcases n with _ | _ | _ | n
-    · exact (@Cardinal.lt_aleph0_of_finite FieldAuxFun0 finite_fieldAuxFun0).le
-    · exact (@Cardinal.lt_aleph0_of_finite FieldAuxFun1 finite_fieldAuxFun1).le
-    · exact (@Cardinal.lt_aleph0_of_finite FieldAuxFun2 finite_fieldAuxFun2).le
-    · exact (Cardinal.lt_aleph0_of_finite Empty).le
+    · exact (@Cardinal.mk_lt_aleph0 FieldAuxFun0 finite_fieldAuxFun0).le
+    · exact (@Cardinal.mk_lt_aleph0 FieldAuxFun1 finite_fieldAuxFun1).le
+    · exact (@Cardinal.mk_lt_aleph0 FieldAuxFun2 finite_fieldAuxFun2).le
+    · exact (Cardinal.mk_lt_aleph0 Empty).le
   have hrel : ∀ n, Cardinal.mk (fieldAuxLang.Relations n) ≤ Cardinal.aleph0 := fun n ↦ by
     rcases n with _ | _ | n
-    · exact (Cardinal.lt_aleph0_of_finite Empty).le
-    · exact (@Cardinal.lt_aleph0_of_finite FieldAuxRel1 finite_fieldAuxRel1).le
-    · exact (Cardinal.lt_aleph0_of_finite Empty).le
+    · exact (Cardinal.mk_lt_aleph0 Empty).le
+    · exact (@Cardinal.mk_lt_aleph0 FieldAuxRel1 finite_fieldAuxRel1).le
+    · exact (Cardinal.mk_lt_aleph0 Empty).le
   have hf : Cardinal.sum (fun n ↦ Cardinal.mk (fieldAuxLang.Functions n)) ≤ Cardinal.aleph0 :=
     (Cardinal.sum_le_sum _ _ hfn).trans_eq <| by simp [Cardinal.sum_const]
   have hr : Cardinal.sum (fun n ↦ Cardinal.mk (fieldAuxLang.Relations n)) ≤ Cardinal.aleph0 :=
@@ -793,7 +773,7 @@ private lemma realize_relativizeSubPred {M : Type*} [_root_.Field M]
         change (∃ h : Term.realize _ (valToFieldAuxLHom.onTerm (ts 0)) ∈ E, ⟨_, h⟩ ∈ A) ↔ _
         simp_rw [hsum, ht0]
         exact ⟨fun ⟨_, ha⟩ ↦ ha,
-          fun ha ↦ ⟨(Term.realize (Sum.elim (Empty.elim : Empty → E) xs) (ts 0)).2, ha⟩⟩
+          fun ha ↦ ⟨(Term.realize (Sum.elim (Empty.elim : Empty → E) xs) (ts 0)).property, ha⟩⟩
       · exact Empty.elim r
   | imp φ₁ φ₂ ih₁ ih₂ =>
     intro xs
@@ -813,7 +793,7 @@ private lemma realize_relativizeSubPred {M : Type*} [_root_.Field M]
     simp_rw [hsub]
     constructor
     · intro h x
-      have hx := h (x : M) x.2
+      have hx := h (x : M) x.property
       have hsnoc : (fun i : Fin (_ + 1) ↦ (Fin.snoc (α := fun _ ↦ ↥E) xs x i : M)) =
           Fin.snoc (fun i ↦ (xs i : M)) (x : M) := by
         ext i; refine Fin.lastCases (by simp) (fun j ↦ by simp) i
@@ -864,6 +844,23 @@ private lemma realize_boundedFormula_ringToFieldAux {M : Type*} [_root_.Field M]
 private structure DownwardCarrier : Type w where
   val : ULift.{w} ℕ
 
+private lemma valuationSubring_eq_top_of_finite {K : Type*} [_root_.Field K] [Finite K]
+    (A : ValuationSubring K) : A = ⊤ := by
+  ext x
+  simp only [ValuationSubring.mem_top, iff_true]
+  by_cases hx0 : x = 0
+  · exact hx0 ▸ A.zero_mem
+  · rcases A.mem_or_inv_mem x with hx | hxi
+    · exact hx
+    · obtain ⟨n, hn, hpow⟩ :=
+        isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite (Units.mk0 x hx0))
+      have h1 : x * x ^ (n - 1) = 1 := by
+        rw [← pow_succ', Nat.sub_add_cancel hn]; exact congrArg Units.val hpow
+      have h2 : (x⁻¹) ^ (n - 1) * x ^ (n - 1) = 1 := by
+        rw [← mul_pow, inv_mul_cancel₀ hx0, one_pow]
+      rw [mul_right_cancel₀ (pow_ne_zero (n - 1) hx0) (h1.trans h2.symm)]
+      exact pow_mem hxi (n - 1)
+
 private lemma exists_downward_fieldAux {M : Type u} [_root_.Field M]
     (E : Subfield M) (A : ValuationSubring E) (hA_ne : A ≠ ⊤) (f g : M → M) :
     ∃ (M' : Type w) (_ : _root_.Field M') (E' : Subfield M') (A' : ValuationSubring E')
@@ -876,22 +873,8 @@ private lemma exists_downward_fieldAux {M : Type u} [_root_.Field M]
       RingElemEquiv M M' ∧ ValElemEquiv A' A ∧ A' ≠ ⊤ := by
   classical
   let _ := fieldAuxStructure E A f g
-  have hInfE : Infinite E := by
-    refine not_finite_iff_infinite.mp fun _ ↦ hA_ne ?_
-    ext x
-    simp only [ValuationSubring.mem_top, iff_true]
-    by_cases hx0 : x = 0
-    · exact hx0 ▸ A.zero_mem
-    · rcases A.mem_or_inv_mem x with hx | hxi
-      · exact hx
-      · obtain ⟨n, hn, hpow⟩ :=
-          isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite (Units.mk0 x hx0))
-        have h1 : x * x ^ (n - 1) = 1 := by
-          rw [← pow_succ', Nat.sub_add_cancel hn]; exact congrArg Units.val hpow
-        have h2 : (x⁻¹) ^ (n - 1) * x ^ (n - 1) = 1 := by
-          rw [← mul_pow, inv_mul_cancel₀ hx0, one_pow]
-        rw [mul_right_cancel₀ (pow_ne_zero (n - 1) hx0) (h1.trans h2.symm)]
-        exact pow_mem hxi (n - 1)
+  have hInfE : Infinite E :=
+    not_finite_iff_infinite.mp fun _ ↦ hA_ne (valuationSubring_eq_top_of_finite A)
   have _ : Infinite M := Infinite.of_injective (Subtype.val : E → M) Subtype.val_injective
   obtain ⟨S, -, hScard⟩ := fieldAuxLang.exists_elementarySubstructure_card_eq (∅ : Set M)
     (Cardinal.aleph0.{u}) le_rfl (by simp)
@@ -948,20 +931,20 @@ private lemma exists_downward_fieldAux {M : Type u} [_root_.Field M]
   let eR : S₀ ≃+* M' := equivRingEquiv eM₀
   let E' : Subfield M' := (E.comap S₀.subtype).comap eR.symm.toRingHom
   let ιE : E' →+* E :=
-    { toFun := fun x ↦ ⟨(eR.symm x.1 : S₀).1, x.2⟩
+    { toFun := fun x ↦ ⟨(eR.symm x.val : S₀).val, x.property⟩
       map_one' := Subtype.ext (congrArg (fun z : S₀ ↦ (z : M)) (map_one eR.symm))
       map_mul' := fun x y ↦ Subtype.ext
-        (congrArg (fun z : S₀ ↦ (z : M)) (map_mul eR.symm x.1 y.1))
+        (congrArg (fun z : S₀ ↦ (z : M)) (map_mul eR.symm x.val y.val))
       map_zero' := Subtype.ext (congrArg (fun z : S₀ ↦ (z : M)) (map_zero eR.symm))
       map_add' := fun x y ↦ Subtype.ext
-        (congrArg (fun z : S₀ ↦ (z : M)) (map_add eR.symm x.1 y.1)) }
+        (congrArg (fun z : S₀ ↦ (z : M)) (map_add eR.symm x.val y.val)) }
   let A' : ValuationSubring E' := A.comap ιE
-  let f' : M' → M' := fun x ↦ eM ⟨f (eM.symm x).1,
+  let f' : M' → M' := fun x ↦ eM ⟨f (eM.symm x).val,
     S.toSubstructure.fun_mem (n := 1) (FieldAuxFun1.resMap : fieldAuxLang.Functions 1)
-      ![(eM.symm x).1] (fun i ↦ by fin_cases i; exact (eM.symm x).2)⟩
-  let g' : M' → M' := fun x ↦ eM ⟨g (eM.symm x).1,
+      ![(eM.symm x).val] (fun i ↦ by fin_cases i; exact (eM.symm x).property)⟩
+  let g' : M' → M' := fun x ↦ eM ⟨g (eM.symm x).val,
     S.toSubstructure.fun_mem (n := 1) (FieldAuxFun1.invLift : fieldAuxLang.Functions 1)
-      ![(eM.symm x).1] (fun i ↦ by fin_cases i; exact (eM.symm x).2)⟩
+      ![(eM.symm x).val] (fun i ↦ by fin_cases i; exact (eM.symm x).property)⟩
   let _ := fieldAuxStructure E' A' f' g'
   let eAux : @Language.Equiv fieldAuxLang M' S
       (fieldAuxStructure E' A' f' g') (inferInstance : fieldAuxLang.Structure S) :=
@@ -1073,7 +1056,8 @@ private lemma exists_downward_singleField {M : Type u} [_root_.Field M]
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   let A_top : ValuationSubring (⊤ : Subfield M) := A.comap eTop.symm.toRingHom
   have hTopEquiv : A ≃+* A_top :=
-    { toFun := fun x ↦ ⟨eTop x.1, by simp [A_top]⟩, invFun := fun y ↦ ⟨eTop.symm y.1, y.2⟩,
+    { toFun := fun x ↦ ⟨eTop x.val, by simp [A_top]⟩, invFun :=
+        fun y ↦ ⟨eTop.symm y.val, y.property⟩,
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl,
       map_mul' := fun _ _ ↦ Subtype.ext rfl, map_add' := fun _ _ ↦ Subtype.ext rfl }
   have hA_top_ne : A_top ≠ ⊤ := fun htop ↦ hA <| by
@@ -1088,7 +1072,8 @@ private lemma exists_downward_singleField {M : Type u} [_root_.Field M]
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   let A'' : ValuationSubring M' := A'.comap eE'.toRingHom
   have hA''Equiv : A' ≃+* A'' :=
-    { toFun := fun x ↦ ⟨eE'.symm x.1, by simp [A'', eE']⟩, invFun := fun y ↦ ⟨eE' y.1, y.2⟩,
+    { toFun := fun x ↦ ⟨eE'.symm x.val, by simp [A'', eE']⟩, invFun :=
+        fun y ↦ ⟨eE' y.val, y.property⟩,
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl,
       map_mul' := fun _ _ ↦ Subtype.ext rfl, map_add' := fun _ _ ↦ Subtype.ext rfl }
   have hA''_ne : A'' ≠ ⊤ := fun htop ↦ hA'_ne <| by
@@ -1125,67 +1110,41 @@ theorem HasEmbeddedResidue.of_ringElemEquiv {K : Type u} {L : Type w}
   let f : M → M := fun x ↦ if hx : x ∈ A then ι (IsLocalRing.residue A ⟨x, hx⟩) else 0
   obtain ⟨M', _, A'', f', emb, hemb_inj, hmem_A, hf', hRingEq, _, hA''_ne⟩ :=
     exists_downward_singleField.{_, w} A hne f
-  have hf_val : ∀ (x : M') (hx : x ∈ A''),
-      emb (f' x) = ι (IsLocalRing.residue A ⟨emb x, (hmem_A x).mp hx⟩) := fun x hx ↦ by
-    rw [hf' x]
-    dsimp only [f]
-    rw [dite_eq_left ((hmem_A x).mp hx)]
+  let toA : A'' →+* A :=
+    { toFun := fun a ↦ ⟨emb a.val, (hmem_A a.val).mp a.property⟩
+      map_one' := Subtype.ext (map_one emb)
+      map_zero' := Subtype.ext (map_zero emb)
+      map_add' := fun a b ↦ Subtype.ext (map_add emb a.val b.val)
+      map_mul' := fun a b ↦ Subtype.ext (map_mul emb a.val b.val) }
+  have hf_val : ∀ a : A'', emb (f' a.val) = ι (IsLocalRing.residue A (toA a)) := fun a ↦ by
+    rw [hf' a.val]; dsimp only [f]; rw [dite_eq_left ((hmem_A a.val).mp a.property)]; rfl
   let φ : A'' →+* M' :=
-    { toFun := fun a ↦ f' a.1
-      map_one' := hemb_inj <| by
-        have h1 : (⟨emb 1, (hmem_A 1).mp A''.one_mem⟩ : A) = 1 := Subtype.ext (map_one emb)
-        rw [show ((1 : A'') : M') = 1 from rfl, hf_val 1 A''.one_mem, h1, map_one, map_one]
-        exact (map_one emb).symm
-      map_zero' := hemb_inj <| by
-        have h0 : (⟨emb 0, (hmem_A 0).mp A''.zero_mem⟩ : A) = 0 := Subtype.ext (map_zero emb)
-        rw [show ((0 : A'') : M') = 0 from rfl, hf_val 0 A''.zero_mem, h0, map_zero, map_zero]
-        exact (map_zero emb).symm
+    { toFun := fun a ↦ f' a.val
+      map_one' := hemb_inj <| by rw [hf_val 1, map_one, map_one, map_one, map_one]
+      map_zero' := hemb_inj <| by rw [hf_val 0, map_zero, map_zero, map_zero, map_zero]
       map_add' := fun a b ↦ hemb_inj <| by
-        rw [show ((a + b : A'') : M') = a.1 + b.1 from rfl,
-          hf_val (a.1 + b.1) (add_mem a.2 b.2), map_add (f := emb) (f' a.1) (f' b.1),
-          hf_val a.1 a.2, hf_val b.1 b.2]
-        have hadd : (⟨emb (a.1 + b.1), (hmem_A _).mp (add_mem a.2 b.2)⟩ : A) =
-            ⟨emb a.1, (hmem_A _).mp a.2⟩ + ⟨emb b.1, (hmem_A _).mp b.2⟩ :=
-          Subtype.ext (map_add emb a.1 b.1)
-        rw [hadd, map_add, map_add]
+        rw [hf_val (a + b), map_add emb, hf_val a, hf_val b, map_add, map_add, map_add]
       map_mul' := fun a b ↦ hemb_inj <| by
-        rw [show ((a * b : A'') : M') = a.1 * b.1 from rfl,
-          hf_val (a.1 * b.1) (mul_mem a.2 b.2), map_mul (f := emb) (f' a.1) (f' b.1),
-          hf_val a.1 a.2, hf_val b.1 b.2]
-        have hmul : (⟨emb (a.1 * b.1), (hmem_A _).mp (mul_mem a.2 b.2)⟩ : A) =
-            ⟨emb a.1, (hmem_A _).mp a.2⟩ * ⟨emb b.1, (hmem_A _).mp b.2⟩ :=
-          Subtype.ext (map_mul emb a.1 b.1)
-        rw [hmul, map_mul, map_mul] }
+        rw [hf_val (a * b), map_mul emb, hf_val a, hf_val b, map_mul, map_mul, map_mul] }
   have hker : ∀ a ∈ IsLocalRing.maximalIdeal A'', φ a = 0 := by
     intro a ha
     rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at ha
     apply hemb_inj
-    rw [map_zero]
-    change emb (f' a.1) = 0
-    rw [hf_val a.1 a.2]
-    have ha_nonunit : ¬ IsUnit (⟨emb a.1, (hmem_A _).mp a.2⟩ : A) := by
+    rw [map_zero]; change emb (f' a.val) = 0; rw [hf_val a]
+    have ha_nonunit : ¬ IsUnit (toA a) := by
       rintro ⟨u, h⟩
       apply ha
-      have ha0 : a.1 ≠ 0 := by
-        intro h0
-        have hmul : ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1 :=
-          (congrArg (fun z : A ↦ (z : M)) u.val_inv : ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1)
-        have huval : ((u : A) : M) = emb a.1 := congrArg (fun z : A ↦ (z : M)) h
-        rw [huval, h0, map_zero, zero_mul] at hmul
-        exact zero_ne_one hmul
-      have hinv_mem : a.1⁻¹ ∈ A'' := by
-        have hmem_inv : (emb a.1)⁻¹ ∈ A := by
-          have h1 : (emb a.1) * ((u⁻¹ : Aˣ) : M) = 1 := by
-            have hmul : ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1 :=
-              (congrArg (fun z : A ↦ (z : M)) u.val_inv :
-                ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1)
-            have huval : ((u : A) : M) = emb a.1 := congrArg (fun z : A ↦ (z : M)) h
-            rwa [huval] at hmul
-          rw [← eq_inv_of_mul_eq_one_right h1]
-          exact (u⁻¹ : Aˣ).1.2
-        refine (hmem_A (a.1⁻¹)).mpr ?_
-        rwa [map_inv₀]
-      exact isUnit_iff_exists_inv.mpr ⟨⟨a.1⁻¹, hinv_mem⟩, Subtype.ext (mul_inv_cancel₀ ha0)⟩
+      have ha0 : a.val ≠ 0 := fun h0 ↦ u.ne_zero <| Subtype.ext <| by
+        rw [congrArg Subtype.val h]; change emb a.val = 0; rw [h0, map_zero]
+      have hinv_mem : a.val⁻¹ ∈ A'' := by
+        refine (hmem_A a.val⁻¹).mpr ?_
+        rw [map_inv₀]
+        have h1 : emb a.val * ((u⁻¹ : Aˣ) : M) = 1 := by
+          have hmul : ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1 :=
+            congrArg (fun z : A ↦ (z : M)) u.val_inv
+          rwa [congrArg (fun z : A ↦ (z : M)) h] at hmul
+        rw [← eq_inv_of_mul_eq_one_right h1]; exact (u⁻¹ : Aˣ).val.property
+      exact isUnit_iff_exists_inv.mpr ⟨⟨a.val⁻¹, hinv_mem⟩, Subtype.ext (mul_inv_cancel₀ ha0)⟩
     rw [(IsLocalRing.residue_eq_zero_iff _).mpr ((IsLocalRing.mem_maximalIdeal _).mpr ha_nonunit),
       map_zero]
   exact ⟨M', inferInstance, A'', hKL.symm.trans (hKM.trans hRingEq), hA''_ne,
@@ -1208,82 +1167,51 @@ theorem IsZLarge.of_ringElemEquiv {K : Type u} {L : Type w} [_root_.Field K] [_r
       if ha : (⟨x, hx⟩ : E) ∈ A then eRes (IsLocalRing.residue A ⟨⟨x, hx⟩, ha⟩) else 0
     else 0
   let g : M → M := fun y ↦
-    ((Classical.choose (IsLocalRing.residue_surjective (eRes.symm y)) : A) : E).1
+    ((Classical.choose (IsLocalRing.residue_surjective (eRes.symm y)) : A) : E).val
   obtain ⟨M', _, E', A', f', g', emb, hemb_inj, hE', hA', hf', hg', hRingEq, hValEq, hA'_ne⟩ :=
     exists_downward_fieldAux.{_, w} E A hne f g
   have _ : HenselianLocalRing A' := henselianLocalRing_of_valElemEquiv hValEq.symm hHens
-  have hf_val : ∀ (x : M') (hx : x ∈ E') (ha : (⟨x, hx⟩ : E') ∈ A'), emb (f' x) =
-      eRes (IsLocalRing.residue A ⟨⟨emb x, (hE' x).mp hx⟩,
-        (hA' x hx ((hE' x).mp hx)).mp ha⟩) := fun x hx ha ↦ by
-    rw [hf' x]; dsimp only [f]
-    rw [dite_eq_left ((hE' x).mp hx), dite_eq_left ((hA' x hx ((hE' x).mp hx)).mp ha)]
+  let toA : A' →+* A :=
+    { toFun := fun a ↦
+        ⟨⟨emb a.val.val, (hE' _).mp a.val.property⟩, (hA' _ a.val.property _).mp a.property⟩
+      map_one' := Subtype.ext (Subtype.ext (map_one emb))
+      map_zero' := Subtype.ext (Subtype.ext (map_zero emb))
+      map_add' := fun a b ↦ Subtype.ext (Subtype.ext (map_add emb a.val.val b.val.val))
+      map_mul' := fun a b ↦ Subtype.ext (Subtype.ext (map_mul emb a.val.val b.val.val)) }
+  have hf_val : ∀ a : A', emb (f' a.val.val) = eRes (IsLocalRing.residue A (toA a)) := by
+    intro a
+    rw [hf' a.val.val]; dsimp only [f]
+    rw [dite_eq_left ((hE' _).mp a.val.property),
+      dite_eq_left ((hA' _ a.val.property _).mp a.property)]
+    rfl
   let φ : A' →+* M' :=
-    { toFun := fun a ↦ f' a.1.1
-      map_one' := hemb_inj <| by
-        have h1 : (⟨⟨emb 1, (hE' 1).mp (1 : A').1.2⟩,
-            (hA' 1 (1 : A').1.2 ((hE' 1).mp (1 : A').1.2)).mp (1 : A').2⟩ : A) = 1 :=
-          Subtype.ext (Subtype.ext (map_one emb))
-        rw [show ((1 : A') : E').1 = 1 from rfl, hf_val 1 (1 : A').1.2 (1 : A').2, h1,
-          map_one, map_one]
-        exact (map_one emb).symm
-      map_zero' := hemb_inj <| by
-        have h0 : (⟨⟨emb 0, (hE' 0).mp (0 : A').1.2⟩,
-            (hA' 0 (0 : A').1.2 ((hE' 0).mp (0 : A').1.2)).mp (0 : A').2⟩ : A) = 0 :=
-          Subtype.ext (Subtype.ext (map_zero emb))
-        rw [show ((0 : A') : E').1 = 0 from rfl, hf_val 0 (0 : A').1.2 (0 : A').2, h0,
-          map_zero, map_zero]
-        exact (map_zero emb).symm
+    { toFun := fun a ↦ f' a.val.val
+      map_one' := hemb_inj <| by rw [hf_val 1, map_one, map_one, map_one, map_one]
+      map_zero' := hemb_inj <| by rw [hf_val 0, map_zero, map_zero, map_zero, map_zero]
       map_add' := fun a b ↦ hemb_inj <| by
-        rw [show ((a + b : A') : E').1 = a.1.1 + b.1.1 from rfl,
-          hf_val (a.1.1 + b.1.1) (add_mem a.1.2 b.1.2) (add_mem a.2 b.2),
-          map_add (f := emb) (f' a.1.1) (f' b.1.1),
-          hf_val a.1.1 a.1.2 a.2, hf_val b.1.1 b.1.2 b.2]
-        have hadd : (⟨⟨emb (a.1.1 + b.1.1), (hE' (a.1.1 + b.1.1)).mp (add_mem a.1.2 b.1.2)⟩,
-            (hA' (a.1.1 + b.1.1) (add_mem a.1.2 b.1.2) _).mp (add_mem a.2 b.2)⟩ : A) =
-            ⟨⟨emb a.1.1, (hE' a.1.1).mp a.1.2⟩, (hA' a.1.1 a.1.2 _).mp a.2⟩ +
-            ⟨⟨emb b.1.1, (hE' b.1.1).mp b.1.2⟩, (hA' b.1.1 b.1.2 _).mp b.2⟩ :=
-          Subtype.ext (Subtype.ext (map_add emb a.1.1 b.1.1))
-        rw [hadd, map_add, map_add]
+        rw [hf_val (a + b), map_add emb, hf_val a, hf_val b, map_add, map_add, map_add]
       map_mul' := fun a b ↦ hemb_inj <| by
-        rw [show ((a * b : A') : E').1 = a.1.1 * b.1.1 from rfl,
-          hf_val (a.1.1 * b.1.1) (mul_mem a.1.2 b.1.2) (mul_mem a.2 b.2),
-          map_mul (f := emb) (f' a.1.1) (f' b.1.1),
-          hf_val a.1.1 a.1.2 a.2, hf_val b.1.1 b.1.2 b.2]
-        have hmul : (⟨⟨emb (a.1.1 * b.1.1), (hE' (a.1.1 * b.1.1)).mp (mul_mem a.1.2 b.1.2)⟩,
-            (hA' (a.1.1 * b.1.1) (mul_mem a.1.2 b.1.2) _).mp (mul_mem a.2 b.2)⟩ : A) =
-            ⟨⟨emb a.1.1, (hE' a.1.1).mp a.1.2⟩, (hA' a.1.1 a.1.2 _).mp a.2⟩ *
-            ⟨⟨emb b.1.1, (hE' b.1.1).mp b.1.2⟩, (hA' b.1.1 b.1.2 _).mp b.2⟩ :=
-          Subtype.ext (Subtype.ext (map_mul emb a.1.1 b.1.1))
-        rw [hmul, map_mul, map_mul] }
+        rw [hf_val (a * b), map_mul emb, hf_val a, hf_val b, map_mul, map_mul, map_mul] }
   have hker : ∀ a ∈ IsLocalRing.maximalIdeal A', φ a = 0 := by
     intro a ha
     rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at ha
     apply hemb_inj
-    rw [map_zero]; change emb (f' a.1.1) = 0; rw [hf_val a.1.1 a.1.2 a.2]
-    have ha_nonunit : ¬ IsUnit (⟨⟨emb a.1.1, (hE' a.1.1).mp a.1.2⟩,
-        (hA' a.1.1 a.1.2 ((hE' a.1.1).mp a.1.2)).mp a.2⟩ : A) := by
+    rw [map_zero]; change emb (f' a.val.val) = 0; rw [hf_val a]
+    have ha_nonunit : ¬ IsUnit (toA a) := by
       rintro ⟨u, h⟩
       apply ha
-      have ha0 : a.1.1 ≠ 0 := by
-        intro h0
-        have hmul : ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1 :=
-          (congrArg (fun z : A ↦ (z.1 : M)) u.val_inv : ((u : A) : M) * ((u⁻¹ : Aˣ) : M) = 1)
-        have huval : ((u : A) : M) = emb a.1.1 := congrArg (fun z : A ↦ (z.1 : M)) h
-        rw [huval, h0, map_zero, zero_mul] at hmul
-        exact zero_ne_one hmul
-      have haE0 : a.1 ≠ 0 := fun h0 ↦ ha0 (congrArg Subtype.val h0)
-      have hinv_mem : a.1⁻¹ ∈ A' := by
-        have h1 : (⟨emb a.1.1, (hE' a.1.1).mp a.1.2⟩ : E) * (u⁻¹ : Aˣ).1.1 = 1 := by
-          have hmul : (u : A).1 * (u⁻¹ : Aˣ).1.1 = 1 :=
-            (congrArg Subtype.val u.val_inv : (u : A).1 * (u⁻¹ : Aˣ).1.1 = 1)
-          have huval : (u : A).1 = ⟨emb a.1.1, (hE' a.1.1).mp a.1.2⟩ :=
-            congrArg Subtype.val h
-          rwa [huval] at hmul
-        have hmem_inv : (⟨emb a.1.1, (hE' a.1.1).mp a.1.2⟩ : E)⁻¹ ∈ A := by
-          rw [← eq_inv_of_mul_eq_one_right h1]; exact (u⁻¹ : Aˣ).1.2
-        refine (hA' a.1⁻¹.1 a.1⁻¹.2 ((hE' a.1⁻¹.1).mp a.1⁻¹.2)).mpr ?_
-        convert hmem_inv using 1; ext; exact map_inv₀ emb a.1.1
-      exact isUnit_iff_exists_inv.mpr ⟨⟨a.1⁻¹, hinv_mem⟩, Subtype.ext (mul_inv_cancel₀ haE0)⟩
+      have haE0 : a.val ≠ 0 := fun h0 ↦ u.ne_zero <| Subtype.ext <| Subtype.ext <| by
+        rw [congrArg (fun z : A ↦ z.val.val) h]
+        change emb a.val.val = 0; rw [congrArg Subtype.val h0]; exact map_zero emb
+      have hinv_mem : a.val⁻¹ ∈ A' := by
+        have h1 : (toA a).val * (u⁻¹ : Aˣ).val.val = 1 := by
+          have hmul : (u : A).val * (u⁻¹ : Aˣ).val.val = 1 := congrArg Subtype.val u.val_inv
+          rwa [congrArg Subtype.val h] at hmul
+        have hmem_inv : (toA a).val⁻¹ ∈ A := by
+          rw [← eq_inv_of_mul_eq_one_right h1]; exact (u⁻¹ : Aˣ).val.property
+        refine (hA' a.val⁻¹.val a.val⁻¹.property ((hE' a.val⁻¹.val).mp a.val⁻¹.property)).mpr ?_
+        convert hmem_inv using 1; ext; exact map_inv₀ emb a.val.val
+      exact isUnit_iff_exists_inv.mpr ⟨⟨a.val⁻¹, hinv_mem⟩, Subtype.ext (mul_inv_cancel₀ haE0)⟩
     rw [(IsLocalRing.residue_eq_zero_iff _).mpr ((IsLocalRing.mem_maximalIdeal _).mpr ha_nonunit),
       map_zero]
   let ψ : IsLocalRing.ResidueField A' →+* M' :=
@@ -1294,8 +1222,8 @@ theorem IsZLarge.of_ringElemEquiv {K : Type u} {L : Type w} [_root_.Field K] [_r
         let a₀ := Classical.choose (IsLocalRing.residue_surjective (eRes.symm z))
         have ha₀ : IsLocalRing.residue A a₀ = eRes.symm z :=
           Classical.choose_spec (IsLocalRing.residue_surjective (eRes.symm z))
-        refine ⟨a₀.1.2, ⟨a₀.1.2, a₀.2⟩, ?_⟩
-        dsimp only [f]; rw [dite_eq_left a₀.1.2, dite_eq_left a₀.2]
+        refine ⟨a₀.val.property, ⟨a₀.val.property, a₀.property⟩, ?_⟩
+        dsimp only [f]; rw [dite_eq_left a₀.val.property, dite_eq_left a₀.property]
         change eRes (IsLocalRing.residue A a₀) = z; rw [ha₀, eRes.apply_symm_apply]
     have hy_prop := hg_prop (emb y)
     have hg_E : g' y ∈ E' := (hE' (g' y)).mpr (by rw [hg' y]; exact hy_prop.1)
@@ -1318,21 +1246,9 @@ theorem isZLarge_iff_of_ringElemEquiv {K : Type u} {L : Type w}
 /-- No finite field is $t$-henselian, since every valuation subring of a finite field is trivial. -/
 theorem not_isTHenselian_of_finite {K : Type u} [_root_.Field K] [Finite K] :
     ¬ IsTHenselian K := by
-  rintro ⟨L, hL, A, hKL, hne, _⟩
-  have hfinL : Finite L := hKL.finite_iff.mp ‹Finite K›
-  apply hne; ext x; simp only [ValuationSubring.mem_top, iff_true]
-  by_cases hx0 : x = 0
-  · exact hx0 ▸ A.zero_mem
-  · rcases A.mem_or_inv_mem x with hx | hxi
-    · exact hx
-    · obtain ⟨n, hn, hpow⟩ :=
-        isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite (Units.mk0 x hx0))
-      have h1 : x * x ^ (n - 1) = 1 := by
-        rw [← pow_succ', Nat.sub_add_cancel hn]; exact congrArg Units.val hpow
-      have h2 : (x⁻¹) ^ (n - 1) * x ^ (n - 1) = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hx0, one_pow]
-      rw [mul_right_cancel₀ (pow_ne_zero (n - 1) hx0) (h1.trans h2.symm)]
-      exact pow_mem hxi (n - 1)
+  rintro ⟨L, _, A, hKL, hne, _⟩
+  have _ : Finite L := hKL.finite_iff.mp ‹Finite K›
+  exact hne (valuationSubring_eq_top_of_finite A)
 
 /-- Every algebraically closed field is $\mathbb{Z}$-large. -/
 theorem isZLarge_of_isAlgClosed {K : Type u} [_root_.Field K] [IsAlgClosed K] :
@@ -1346,7 +1262,7 @@ theorem isZLarge_of_isAlgClosed {K : Type u} [_root_.Field K] [IsAlgClosed K] :
     · have : Fact p.Prime := ⟨hprime⟩
       refine ⟨ULift.{u} (ZMod p), inferInstance, inferInstance, ?_⟩
       rw [Cardinal.mk_uLift]
-      exact (Cardinal.lift_le.{u}.mpr (Cardinal.lt_aleph0_of_finite (ZMod p)).le).trans_eq
+      exact (Cardinal.lift_le.{u}.mpr (Cardinal.mk_lt_aleph0 (ZMod p)).le).trans_eq
         Cardinal.lift_aleph0
     · have hchar0 : CharP ℚ p := hp0 ▸ inferInstance
       refine ⟨ULift.{u} ℚ, inferInstance, inferInstance, ?_⟩
@@ -1424,25 +1340,14 @@ theorem isZLarge_of_isAlgClosed {K : Type u} [_root_.Field K] [IsAlgClosed K] :
     hcard_algClos (HahnSeries ℤ F₀) (hcard_hahn F₀ hF₀_le)
   have hK'_card : Cardinal.mk K' = Cardinal.lift.{u} Cardinal.continuum :=
     hcard_algClos L₁ (hcard_hahn k hk_card.le)
-  have hchar_L0 : CharP (HahnSeries ℤ F₀) p :=
-    ⟨fun n ↦ by
-      rw [← map_natCast (HahnSeries.C : F₀ →+* HahnSeries ℤ F₀),
-        map_eq_zero_iff _ HahnSeries.C_injective, CharP.cast_eq_zero_iff F₀ p]⟩
-  have hchar_k : CharP k p :=
-    ⟨fun n ↦ by
-      rw [← map_natCast (algebraMap (HahnSeries ℤ F₀) k),
-        map_eq_zero_iff (algebraMap (HahnSeries ℤ F₀) k) (RingHom.injective _),
-        CharP.cast_eq_zero_iff (HahnSeries ℤ F₀) p]⟩
-  have hchar_L1 : CharP L₁ p :=
-    ⟨fun n ↦ by
-      rw [← map_natCast (HahnSeries.C : k →+* L₁),
-        map_eq_zero_iff (HahnSeries.C : k →+* L₁) HahnSeries.C_injective,
-        CharP.cast_eq_zero_iff k p]⟩
-  have hchar_K' : CharP K' p :=
-    ⟨fun n ↦ by
-      rw [← map_natCast (algebraMap L₁ K'),
-        map_eq_zero_iff (algebraMap L₁ K') (RingHom.injective _),
-        CharP.cast_eq_zero_iff L₁ p]⟩
+  have _ : CharP (HahnSeries ℤ F₀) p :=
+    (RingHom.charP_iff_charP (HahnSeries.C : F₀ →+* HahnSeries ℤ F₀) p).mp inferInstance
+  have _ : CharP k p :=
+    (RingHom.charP_iff_charP (algebraMap (HahnSeries ℤ F₀) k) p).mp inferInstance
+  have _ : CharP L₁ p :=
+    (RingHom.charP_iff_charP (HahnSeries.C : k →+* L₁) p).mp inferInstance
+  have _ : CharP K' p :=
+    (RingHom.charP_iff_charP (algebraMap L₁ K') p).mp inferInstance
   have hk_gt : Cardinal.aleph0.{u} < Cardinal.mk k := by
     rw [hk_card]
     simpa using Cardinal.lift_lt.{u}.mpr Cardinal.aleph0_lt_continuum
@@ -1458,12 +1363,12 @@ theorem isZLarge_of_isAlgClosed {K : Type u} [_root_.Field K] [IsAlgClosed K] :
   let O : ValuationSubring L₁ := (HahnSeries.valuation ℤ k).valuationSubring
   let A : ValuationSubring E := O.comap eE.symm.toRingHom
   have hOA_equiv : O ≃+* A :=
-    { toFun := fun x ↦ ⟨eE x.1, by simp [A]⟩
-      invFun := fun y ↦ ⟨eE.symm y.1, y.2⟩
-      left_inv := fun x ↦ Subtype.ext (eE.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eE.apply_symm_apply y.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul eE x.1 y.1)
-      map_add' := fun x y ↦ Subtype.ext (map_add eE x.1 y.1) }
+    { toFun := fun x ↦ ⟨eE x.val, by simp [A]⟩
+      invFun := fun y ↦ ⟨eE.symm y.val, y.property⟩
+      left_inv := fun x ↦ Subtype.ext (eE.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eE.apply_symm_apply y.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul eE x.val y.val)
+      map_add' := fun x y ↦ Subtype.ext (map_add eE x.val y.val) }
   have hA_ne : A ≠ ⊤ := by
     intro htop
     have hX : HahnSeries.single (-1 : ℤ) (1 : k) ∈ O := by
@@ -1472,7 +1377,7 @@ theorem isZLarge_of_isAlgClosed {K : Type u} [_root_.Field K] [IsAlgClosed K] :
       rwa [eE.symm_apply_apply] at hmem
     have hnonneg : HahnSeries.single (-1 : ℤ) (1 : k) ∈ HahnSeries.nonnegSubring ℤ k :=
       ((HahnSeries.nonnegSubringRingEquivValuationSubring ℤ k).symm
-        ⟨HahnSeries.single (-1 : ℤ) (1 : k), hX⟩).2
+        ⟨HahnSeries.single (-1 : ℤ) (1 : k), hX⟩).property
     have hge : (0 : ℤ) ≤ -1 :=
       (HahnSeries.single_mem_nonnegSubring_iff (one_ne_zero : (1 : k) ≠ 0)).mp hnonneg
     omega

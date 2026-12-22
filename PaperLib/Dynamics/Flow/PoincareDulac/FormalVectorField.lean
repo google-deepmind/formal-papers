@@ -57,6 +57,8 @@ gradings compatible with the Lie bracket.
   Cambridge University Press (1994), DOI `10.1017/cbo9780511665639`.
 - N. T. Zung, *Convergence versus integrability in Poincaré–Dulac normal form*,
   Math. Res. Lett. (2002), DOI `10.4310/mrl.2002.v9.n2.a8`.
+* Tatjana Petek, Valery G. Romanovski, *Computation of Normal Forms for Systems with Many
+  Parameters*, arXiv:2305.01739 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -568,7 +570,7 @@ private lemma monomial_mul_pderiv_monomial_series (i : σ) (α β : σ →₀ �
       by_cases hk : k = i
       · subst hk
         have hbi : 1 ≤ β k := Nat.one_le_iff_ne_zero.mpr hβ
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+        simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
       · simp [Finsupp.single_eq_of_ne hk]
     rw [hexp]
 

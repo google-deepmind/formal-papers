@@ -53,6 +53,11 @@ polynomials, and symmetric matrices with Lorentzian signature:
   `Matrix.IsHermitian.sigPos_toQuadraticForm'_eq_card_pos_eigenvalues`,
   `Matrix.IsHermitian.card_pos_eigenvalues_iff_hasLorentzianSignature`,
   `Matrix.IsHermitian.rank_offDiag_le_one`.
+
+## References
+
+* Ari Pomeranz, *Caged Retractions of Polymatroids*, arXiv:2608.17130 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -110,14 +115,14 @@ private lemma add_single_tsub_single_comm (a : I →₀ ℕ) {i j : I} (hij : i 
       a - Finsupp.single j 1 + Finsupp.single i 1 := by
   classical
   ext v
-  rw [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.add_apply, Finsupp.tsub_apply,
+  rw [Finsupp.tsub_apply, add_apply, add_apply, Finsupp.tsub_apply,
     Finsupp.single_apply, Finsupp.single_apply]
   split_ifs <;> subst_vars <;> omega
 
 private lemma degree_add_single_tsub_single (a : I →₀ ℕ) {i j : I} (hij : i ≠ j)
     (hj : 1 ≤ a j) : (a + Finsupp.single i 1 - Finsupp.single j 1).degree = a.degree := by
   have hle : Finsupp.single j 1 ≤ a + Finsupp.single i 1 := by
-    rw [Finsupp.single_le_iff, Finsupp.add_apply]; omega
+    rw [Finsupp.single_le_iff, add_apply]; omega
   have h := congr_arg Finsupp.degree (tsub_add_cancel_of_le hle)
   rw [map_add, map_add, Finsupp.degree_single, Finsupp.degree_single] at h
   have _ := hij; omega
@@ -129,7 +134,7 @@ private lemma degree_tsub_step_add_one {x y : I →₀ ℕ} {p q : I} (hp : x p 
   have hsub : y - (x + Finsupp.single p 1 - Finsupp.single q 1) = (y - x) - Finsupp.single p 1 :=
     by
       ext v
-      rw [Finsupp.tsub_apply, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.tsub_apply,
+      rw [Finsupp.tsub_apply, Finsupp.tsub_apply, add_apply, Finsupp.tsub_apply,
         Finsupp.tsub_apply, Finsupp.single_apply, Finsupp.single_apply]
       have hp' := hp; have hq' := hq
       split_ifs <;> subst_vars <;> omega
@@ -159,22 +164,23 @@ theorem forward_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I �
   · let z : I →₀ ℕ := x + Finsupp.single p 1 - Finsupp.single q 1
     have hzk : z k < y k := by
       have hz_eq : z k = (x + Finsupp.single p (1 : ℕ) - Finsupp.single q (1 : ℕ)) k := rfl
-      rw [hz_eq, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply]
-      split_ifs <;> subst_vars <;> omega
+      rw [hz_eq, Finsupp.tsub_apply, add_apply, Finsupp.single_eq_of_ne (Ne.symm hpk),
+        Finsupp.single_apply]
+      split_ifs <;> omega
     have hdeg_step := degree_tsub_step_add_one hxp hyq
     have hdeg_lt : (y - z).degree < n := by change (y - z).degree + 1 = _ at hdeg_step; omega
     obtain ⟨r, hyr, hw⟩ := ih (y - z).degree hdeg_lt z hz y hy rfl k hzk
-    have hyr_exp : y r < x r + (if p = r then 1 else 0) - (if q = r then 1 else 0) := by
-      simpa [z, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply] using hyr
+    have hyr_exp : y r < x r + (if r = p then 1 else 0) - (if r = q then 1 else 0) := by
+      simpa [z, Finsupp.tsub_apply, add_apply, Finsupp.single_apply] using hyr
     have hrp : r ≠ p := by
       rintro rfl; split_ifs at hyr_exp <;> subst_vars <;> first | contradiction | omega
-    have hyr' : y r < x r - (if q = r then 1 else 0) := by simpa [hrp.symm] using hyr_exp
+    have hyr' : y r < x r - (if r = q then 1 else 0) := by simpa [hrp] using hyr_exp
     have hyr_x : y r < x r := by split_ifs at hyr' <;> omega
     let w : I →₀ ℕ := z + Finsupp.single k 1 - Finsupp.single r 1
     have hxp_w : x p < w p := by
       have hw_eq : w p = ((x + Finsupp.single p (1 : ℕ) - Finsupp.single q (1 : ℕ)) +
         Finsupp.single k (1 : ℕ) - Finsupp.single r (1 : ℕ)) p := rfl
-      rw [hw_eq, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.add_apply]
+      rw [hw_eq, Finsupp.tsub_apply, add_apply, Finsupp.tsub_apply, add_apply]
       simp only [Finsupp.single_apply]
       split_ifs <;> subst_vars <;> first | contradiction | omega
     obtain ⟨s, hws, hmem⟩ := hS w hw x hx p hxp_w
@@ -182,7 +188,7 @@ theorem forward_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I �
       by_contra hnot; push Not at hnot
       change ((x + Finsupp.single p (1 : ℕ) - Finsupp.single q (1 : ℕ)) +
         Finsupp.single k (1 : ℕ) - Finsupp.single r (1 : ℕ)) s < x s at hws
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply] at hws
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply] at hws
       rw [Finsupp.single_eq_of_ne hnot.1, Finsupp.single_eq_of_ne hnot.2] at hws
       omega
     by_cases hsr : s = r
@@ -193,7 +199,7 @@ theorem forward_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I �
         (((x + Finsupp.single p (1 : ℕ) - Finsupp.single q (1 : ℕ)) +
           Finsupp.single k (1 : ℕ) - Finsupp.single s (1 : ℕ)) -
           Finsupp.single p (1 : ℕ) + Finsupp.single s (1 : ℕ)) v
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs at hyr' ⊢ <;> subst_vars <;> first | contradiction | omega
     · have hsq : s = q := hsq_or_r.resolve_right hsr
@@ -204,7 +210,7 @@ theorem forward_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I �
         (((x + Finsupp.single p (1 : ℕ) - Finsupp.single s (1 : ℕ)) +
           Finsupp.single k (1 : ℕ) - Finsupp.single r (1 : ℕ)) -
           Finsupp.single p (1 : ℕ) + Finsupp.single s (1 : ℕ)) v
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs at hyr' ⊢ <;> subst_vars <;> first | contradiction | omega
 
@@ -255,14 +261,15 @@ theorem iff_forward_exchange {S : Set (I →₀ ℕ)} :
   · let z : I →₀ ℕ := x + Finsupp.single q 1 - Finsupp.single p 1
     have hyk_z : y k < z k := by
       have hz_eq : z k = (x + Finsupp.single q (1 : ℕ) - Finsupp.single p (1 : ℕ)) k := rfl
-      rw [hz_eq, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply]
-      split_ifs <;> subst_vars <;> omega
+      rw [hz_eq, Finsupp.tsub_apply, add_apply, Finsupp.single_apply,
+        Finsupp.single_eq_of_ne (Ne.symm hpk)]
+      split_ifs <;> omega
     have hzy_lt : (z - y).degree < n := by
       have hsub : z - y = (x - y) - Finsupp.single p 1 := by
         ext v
         change (x + Finsupp.single q (1 : ℕ) - Finsupp.single p (1 : ℕ)) v - y v =
           (x v - y v) - Finsupp.single p (1 : ℕ) v
-        simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_apply]
         split_ifs <;> subst_vars <;> first | contradiction | omega
       rw [hsub, ← hdeg]
@@ -271,17 +278,17 @@ theorem iff_forward_exchange {S : Set (I →₀ ℕ)} :
       have h := congr_arg Finsupp.degree (tsub_add_cancel_of_le hle)
       rw [map_add, Finsupp.degree_single] at h; omega
     obtain ⟨r, hzr, hw⟩ := ih (z - y).degree hzy_lt z hz y hy rfl k hyk_z
-    have hzr_exp : x r + (if q = r then 1 else 0) - (if p = r then 1 else 0) < y r := by
-      simpa [z, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply] using hzr
+    have hzr_exp : x r + (if r = q then 1 else 0) - (if r = p then 1 else 0) < y r := by
+      simpa [z, Finsupp.tsub_apply, add_apply, Finsupp.single_apply] using hzr
     have hrp : r ≠ p := by
       rintro rfl; split_ifs at hzr_exp <;> subst_vars <;> first | contradiction | omega
-    have hzr' : x r + (if q = r then 1 else 0) < y r := by simpa [hrp.symm] using hzr_exp
+    have hzr' : x r + (if r = q then 1 else 0) < y r := by simpa [hrp] using hzr_exp
     have hxr : x r < y r := by split_ifs at hzr' <;> omega
     let w : I →₀ ℕ := z - Finsupp.single k 1 + Finsupp.single r 1
     have hwp : w p < x p := by
       change ((x + Finsupp.single q (1 : ℕ) - Finsupp.single p (1 : ℕ)) -
         Finsupp.single k (1 : ℕ) + Finsupp.single r (1 : ℕ)) p < x p
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs <;> subst_vars <;> first | contradiction | omega
     obtain ⟨s, hxs, hmem⟩ := hF w hw x hx p hwp
@@ -289,7 +296,7 @@ theorem iff_forward_exchange {S : Set (I →₀ ℕ)} :
       by_contra hnot; push Not at hnot
       change x s < ((x + Finsupp.single q (1 : ℕ) - Finsupp.single p (1 : ℕ)) -
         Finsupp.single k (1 : ℕ) + Finsupp.single r (1 : ℕ)) s at hxs
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply] at hxs
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply] at hxs
       rw [Finsupp.single_eq_of_ne hnot.1, Finsupp.single_eq_of_ne hnot.2] at hxs
       omega
     by_cases hsr : s = r
@@ -300,7 +307,7 @@ theorem iff_forward_exchange {S : Set (I →₀ ℕ)} :
         (((x + Finsupp.single q (1 : ℕ) - Finsupp.single p (1 : ℕ)) -
           Finsupp.single k (1 : ℕ) + Finsupp.single s (1 : ℕ)) +
           Finsupp.single p (1 : ℕ) - Finsupp.single s (1 : ℕ)) v
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs at hzr' ⊢ <;> subst_vars <;> (try contradiction) <;> omega
     · have hsq : s = q := hsq_or_r.resolve_right hsr
@@ -311,7 +318,7 @@ theorem iff_forward_exchange {S : Set (I →₀ ℕ)} :
         (((x + Finsupp.single s (1 : ℕ) - Finsupp.single p (1 : ℕ)) -
           Finsupp.single k (1 : ℕ) + Finsupp.single r (1 : ℕ)) +
           Finsupp.single p (1 : ℕ) - Finsupp.single s (1 : ℕ)) v
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs at hzr' ⊢ <;> subst_vars <;> (try contradiction) <;> omega
 
@@ -337,12 +344,12 @@ private lemma symmetric_exchange_of_degree_le_two {S : Set (I →₀ ℕ)} (hS :
     refine ⟨j, hbj, ?_, ?_⟩
     · convert hb using 1; ext v
       have h1 := Finsupp.ext_iff.mp hba1 v; have h2 := Finsupp.ext_iff.mp hab1 v
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply] at h1 h2 ⊢
       split_ifs at h1 h2 ⊢ <;> subst_vars <;> omega
     · convert ha using 1; ext v
       have h1 := Finsupp.ext_iff.mp hba1 v; have h2 := Finsupp.ext_iff.mp hab1 v
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply] at h1 h2 ⊢
       split_ifs at h1 h2 ⊢ <;> subst_vars <;> omega
   · have hba_deg : (b - a).degree = 2 := by omega
@@ -351,9 +358,9 @@ private lemma symmetric_exchange_of_degree_le_two {S : Set (I →₀ ℕ)} (hS :
     by_cases hj12 : j₁ = j₂
     · exact ⟨j₁, hj₁_lt, hx₁, hj12 ▸ hy₂⟩
     · have hab_le : Finsupp.single j₁ 1 + Finsupp.single j₂ 1 ≤ a - b := fun v ↦ by
-        rw [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Finsupp.single_apply]
-        by_cases hv1 : j₁ = v <;> by_cases hv2 : j₂ = v
-        · exact absurd (hv1.trans hv2.symm) hj12
+        rw [add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Finsupp.single_apply]
+        by_cases hv1 : v = j₁ <;> by_cases hv2 : v = j₂
+        · exact absurd (hv1.symm.trans hv2) hj12
         · subst hv1; simp [hv2]; omega
         · subst hv2; simp [hv1]; omega
         · simp [hv1, hv2]
@@ -376,7 +383,7 @@ private lemma symmetric_exchange_of_degree_le_two {S : Set (I →₀ ℕ)} (hS :
       have hr_ip : r = i ∨ r = p := by
         by_contra hnot; push Not at hnot
         have hpos : 0 < (b - a) r := by rw [Finsupp.tsub_apply]; omega
-        rw [hba_eq_two, Finsupp.add_apply, Finsupp.single_eq_of_ne hnot.1,
+        rw [hba_eq_two, add_apply, Finsupp.single_eq_of_ne hnot.1,
           Finsupp.single_eq_of_ne hnot.2] at hpos
         omega
       by_cases hri : r = i
@@ -389,7 +396,7 @@ private lemma symmetric_exchange_of_degree_le_two {S : Set (I →₀ ℕ)} (hS :
         refine ⟨j₁, hj₁_lt, hx₁, ?_⟩
         convert hz using 1; ext v
         have h1 := Finsupp.ext_iff.mp hba_eq_two v; have h2 := Finsupp.ext_iff.mp hab_eq_two v
-        simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_apply] at h1 h2 ⊢
         split_ifs at h1 h2 ⊢ <;> subst_vars <;> omega
 
@@ -407,14 +414,14 @@ private lemma step_two_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {x :
   have hxk_w : x k < w k := by
     change x k < ((x + Finsupp.single p (1 : ℕ) - Finsupp.single u₁ (1 : ℕ)) +
       Finsupp.single k (1 : ℕ) - Finsupp.single u₂ (1 : ℕ)) k
-    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
+    simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply]
     rw [Finsupp.single_eq_of_ne hku₁, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hku₂]
     omega
   have hw_le : w - x ≤ Finsupp.single p 1 + Finsupp.single k 1 := fun v ↦ by
     change ((x + Finsupp.single p (1 : ℕ) - Finsupp.single u₁ (1 : ℕ)) +
       Finsupp.single k (1 : ℕ) - Finsupp.single u₂ (1 : ℕ)) v - x v ≤
       (Finsupp.single p (1 : ℕ) + Finsupp.single k (1 : ℕ)) v
-    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
+    simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
     split_ifs <;> omega
   have hw_deg : (w - x).degree ≤ 2 := by
     have hle_sum : (w - x).degree ≤ (Finsupp.single p 1 + Finsupp.single k 1).degree := by
@@ -427,7 +434,7 @@ private lemma step_two_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {x :
   by_contra hnot; push Not at hnot
   change ((x + Finsupp.single p (1 : ℕ) - Finsupp.single u₁ (1 : ℕ)) +
     Finsupp.single k (1 : ℕ) - Finsupp.single u₂ (1 : ℕ)) r < x r at hxr_w
-  simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply] at hxr_w
+  simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply] at hxr_w
   rw [Finsupp.single_eq_of_ne hnot.1, Finsupp.single_eq_of_ne hnot.2] at hxr_w
   omega
 
@@ -461,11 +468,11 @@ theorem symmetric_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I 
           Finsupp.single_apply] at hp
         split_ifs at hp with hpk
         · subst hpk; omega
-        · exact ⟨p, by omega, fun h ↦ absurd h.symm hpk⟩
+        · exact ⟨p, by omega, fun h ↦ absurd h hpk⟩
     obtain ⟨p, hxp, hpk_cond⟩ := hex_p
     have z_lt_y : ∀ {q : I}, y q < x q →
         (x + Finsupp.single p (1 : ℕ) - Finsupp.single q (1 : ℕ)) k < y k := fun {q} hyq ↦ by
-      rw [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply]
+      rw [Finsupp.tsub_apply, add_apply, Finsupp.single_apply, Finsupp.single_apply]
       split_ifs with h1 h2
       · omega
       · subst h1; have := hpk_cond rfl; omega
@@ -474,13 +481,13 @@ theorem symmetric_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I 
     have j_lt_x : ∀ {q j : I}, y q < x q →
         y j < (x + Finsupp.single p (1 : ℕ) - Finsupp.single q (1 : ℕ)) j → y j < x j ∧ j ≠ p :=
       fun {q j} hyq hjz ↦ by
-        rw [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply,
+        rw [Finsupp.tsub_apply, add_apply, Finsupp.single_apply,
           Finsupp.single_apply] at hjz
         split_ifs at hjz with h1 h2
         · subst h1 h2; omega
         · subst h1; omega
-        · exact ⟨by omega, fun h ↦ h1 h.symm⟩
-        · exact ⟨by omega, fun h ↦ h1 h.symm⟩
+        · exact ⟨by omega, h1⟩
+        · exact ⟨by omega, h1⟩
     obtain ⟨q₁, hyq₁, hz₁⟩ := hS.forward_exchange hx hy hxp
     have hstep1 := degree_tsub_step_add_one hxp hyq₁
     obtain ⟨j₁, hyj₁_z₁, hw₁, hy_j₁⟩ := ih _ (by omega) _ hz₁ y hy rfl k (z_lt_y hyq₁)
@@ -498,7 +505,7 @@ theorem symmetric_exchange {S : Set (I →₀ ℕ)} (hS : IsMConvex S) {a b : I 
             Finsupp.single k 1 - Finsupp.single j₁ 1) -
             Finsupp.single k 1 + Finsupp.single r₁ 1 := by
         subst hr₁_eq_q₁; ext v
-        simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_apply]
         have _ := hxp; have _ := hyq₁; have _ := hyj₁; have _ := hq₁_ne_j₁
         split_ifs <;> subst_vars <;> (try contradiction) <;> omega
@@ -574,7 +581,7 @@ theorem upperTrunc {S : Set (I →₀ ℕ)} (hS : IsMConvex S) (u : I → ℕ) :
   rintro a ⟨ha, hau⟩ b ⟨hb, hbu⟩ i hbi
   obtain ⟨j, haj, hmem⟩ := hS a ha b hb i hbi
   refine ⟨j, haj, hmem, fun k ↦ ?_⟩
-  simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
+  simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
   have _ := hau i; have _ := hau k; have _ := hbu j
   split_ifs <;> subst_vars <;> omega
 
@@ -586,7 +593,7 @@ theorem lowerTrunc {S : Set (I →₀ ℕ)} (hS : IsMConvex S) (ℓ : I →₀ �
   rintro a ⟨ha, haℓ⟩ b ⟨hb, hbℓ⟩ i hbi
   obtain ⟨j, haj, hmem⟩ := hS a ha b hb i hbi
   refine ⟨j, haj, hmem, fun k ↦ ?_⟩
-  simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
+  simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
   have _ := haℓ j; have _ := haℓ k; have _ := hbℓ i
   split_ifs <;> subst_vars <;> omega
 
@@ -596,12 +603,12 @@ theorem add_single {S : Set (I →₀ ℕ)} (hS : IsMConvex S) (k : I) :
     IsMConvex ((· + Finsupp.single k 1) '' S) := by
   classical
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ i hbi
-  rw [Finsupp.add_apply, Finsupp.add_apply] at hbi
+  rw [add_apply, add_apply] at hbi
   obtain ⟨j, haj, hmem⟩ := hS a ha b hb i (by omega)
-  refine ⟨j, by rw [Finsupp.add_apply, Finsupp.add_apply]; omega,
+  refine ⟨j, by rw [add_apply, add_apply]; omega,
     a - Finsupp.single i 1 + Finsupp.single j 1, hmem, ?_⟩
   ext v
-  simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
+  simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
   split_ifs <;> subst_vars <;> omega
 
 end SymmetricExchange
@@ -637,13 +644,13 @@ theorem coeff_upperTrunc (u : I → ℕ) (f : MvPolynomial I R) (m : I →₀ �
   rw [upperTrunc_def, coeff_sum]; simp_rw [coeff_monomial]
   split_ifs with hle
   · by_cases hm : m ∈ f.support
-    · rw [Finset.sum_eq_single m (fun _ _ hb ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hb)
+    · rw [Finset.sum_eq_single m (fun _ _ hb ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hb)
         (fun hnot ↦ absurd (Finset.mem_filter.mpr ⟨hm, hle⟩) hnot),
         ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-    · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : b = m) ↦
-        False.elim (hm (h ▸ (Finset.mem_filter.mp hb).1)), notMem_support_iff.mp hm]
-  · exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : b = m) ↦
-      False.elim (hle (h ▸ (Finset.mem_filter.mp hb).2))
+    · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : m = b) ↦
+        False.elim (hm (h.symm ▸ (Finset.mem_filter.mp hb).1)), notMem_support_iff.mp hm]
+  · exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : m = b) ↦
+      False.elim (hle (h.symm ▸ (Finset.mem_filter.mp hb).2))
 
 @[simp]
 theorem upperTrunc_zero (u : I → ℕ) : upperTrunc u (0 : MvPolynomial I R) = 0 := by
@@ -666,9 +673,9 @@ theorem upperTrunc_monomial (u : I → ℕ) (m : I →₀ ℕ) (a : R) [Decidabl
     upperTrunc u (monomial m a) = if ∀ i : I, m i ≤ u i then monomial m a else 0 := by
   classical
   ext n; by_cases hm : ∀ i : I, m i ≤ u i <;> by_cases hn : ∀ i : I, n i ≤ u i <;>
-    by_cases hmn : m = n
+    by_cases hmn : n = m
   · subst hmn; simp [coeff_upperTrunc, hm]
-  · simp [coeff_upperTrunc, hm, hn, coeff_monomial, hmn]
+  · simp [coeff_upperTrunc, hm, hn]
   · subst hmn; exact absurd hm hn
   · simp [coeff_upperTrunc, hm, hn, coeff_monomial, hmn]
   · subst hmn; exact absurd hn hm
@@ -712,11 +719,11 @@ theorem pderiv_upperTrunc [DecidableEq I] (u : I → ℕ) (i : I) (f : MvPolynom
     have hiff : (∀ k : I, (m + Finsupp.single i (1 : ℕ)) k ≤ u k) ↔
         (∀ k : I, m k ≤ Function.update u i (u i - 1) k) := by
       refine ⟨fun h k ↦ ?_, fun h k ↦ ?_⟩
-      · have hk := h k; rw [Finsupp.add_apply] at hk
+      · have hk := h k; rw [add_apply] at hk
         by_cases hki : k = i
         · rw [hki, Finsupp.single_eq_same] at hk; rw [hki, Function.update_self]; omega
         · rw [Finsupp.single_eq_of_ne hki] at hk; rw [Function.update_of_ne hki]; omega
-      · have hk := h k; rw [Finsupp.add_apply]
+      · have hk := h k; rw [add_apply]
         by_cases hki : k = i
         · rw [hki, Function.update_self] at hk; rw [hki, Finsupp.single_eq_same]; omega
         · rw [Function.update_of_ne hki] at hk; rw [Finsupp.single_eq_of_ne hki]; omega
@@ -826,7 +833,7 @@ theorem coeff_integVar {I K : Type*} [Field K] (i : I) (f : MvPolynomial I K) (m
   classical
   rw [integVar_def, coeff_sum]; simp_rw [coeff_monomial]
   split_ifs with hmi
-  · refine Finset.sum_eq_zero fun n _ ↦ ite_eq_right_iff.mpr fun (h : n + _ = m) ↦ ?_
+  · refine Finset.sum_eq_zero fun n _ ↦ ite_eq_right_iff.mpr fun (h : m = n + _) ↦ ?_
     have hi := Finsupp.ext_iff.mp h i; simp [hmi] at hi
   · have hle : Finsupp.single i 1 ≤ m := Finsupp.single_le_iff.mpr (Nat.pos_of_ne_zero hmi)
     have hcast : (((m - Finsupp.single i (1 : ℕ)) i : K) + 1) = (m i : K) := by
@@ -834,12 +841,12 @@ theorem coeff_integVar {I K : Type*} [Field K] (i : I) (f : MvPolynomial I K) (m
         Nat.sub_add_cancel (Nat.pos_of_ne_zero hmi)]
     by_cases hm : m - Finsupp.single i 1 ∈ f.support
     · rw [Finset.sum_eq_single (m - Finsupp.single i 1)
-        (fun _ _ hne ↦ ite_eq_right_iff.mpr fun (h : _ = m) ↦
-          False.elim (hne (by rw [← h, add_tsub_cancel_right])))
+        (fun _ _ hne ↦ ite_eq_right_iff.mpr fun (h : m = _) ↦
+          False.elim (hne (by rw [h, add_tsub_cancel_right])))
         (fun hnot ↦ absurd hm hnot),
         tsub_add_cancel_of_le hle, ite_eq_left_iff.mpr fun h ↦ absurd rfl h, hcast]
-    · rw [Finset.sum_eq_zero fun n _ ↦ ite_eq_right_iff.mpr fun (h : _ = m) ↦
-        False.elim (hm (by rwa [← h, add_tsub_cancel_right])), notMem_support_iff.mp hm, zero_div]
+    · rw [Finset.sum_eq_zero fun n _ ↦ ite_eq_right_iff.mpr fun (h : m = _) ↦
+        False.elim (hm (by rwa [h, add_tsub_cancel_right])), notMem_support_iff.mp hm, zero_div]
 
 @[simp]
 theorem integVar_zero {I K : Type*} [Field K] (i : I) :
@@ -889,7 +896,7 @@ theorem support_integVar {I K : Type*} [Field K] [CharZero K] (i : I) (f : MvPol
   · simp only [ne_eq, not_true_eq_false, false_iff, not_exists, not_and]
     intro n _ hEq
     have hi := Finsupp.ext_iff.mp hEq i
-    rw [Finsupp.add_apply, Finsupp.single_eq_same, hmi] at hi; omega
+    rw [add_apply, Finsupp.single_eq_same, hmi] at hi; omega
   · rw [div_ne_zero_iff, and_iff_left (Nat.cast_ne_zero.mpr hmi)]
     have hle : Finsupp.single i 1 ≤ m := Finsupp.single_le_iff.mpr (Nat.pos_of_ne_zero hmi)
     exact ⟨fun h ↦ ⟨m - Finsupp.single i 1, h, tsub_add_cancel_of_le hle⟩,
@@ -917,10 +924,10 @@ theorem pderiv_integVar_same {I K : Type*} [Field K] [CharZero K] (i : I)
     (f : MvPolynomial I K) : pderiv i (integVar i f) = f := by
   ext m; rw [coeff_pderiv, coeff_integVar]
   have hne : (m + Finsupp.single i (1 : ℕ)) i ≠ 0 := by
-    rw [Finsupp.add_apply, Finsupp.single_eq_same]; omega
+    rw [add_apply, Finsupp.single_eq_same]; omega
   rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne, add_tsub_cancel_right,
     show (m + Finsupp.single i (1 : ℕ)) i = m i + 1 by
-      rw [Finsupp.add_apply, Finsupp.single_eq_same],
+      rw [add_apply, Finsupp.single_eq_same],
     Nat.cast_add, Nat.cast_one, div_mul_cancel₀ _ (Nat.cast_add_one_ne_zero (m i))]
 
 /-- Partial differentiation in $x_j$ ($j \ne i$) commutes with formal integration in $x_i$. -/
@@ -929,14 +936,14 @@ theorem pderiv_integVar_of_ne {I K : Type*} [Field K] {i j : I} (hij : j ≠ i)
   classical
   ext m; rw [coeff_pderiv, coeff_integVar, coeff_integVar]
   have hmi : (m + Finsupp.single j (1 : ℕ)) i = m i := by
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hij.symm, add_zero]
+    rw [add_apply, Finsupp.single_eq_of_ne hij.symm, add_zero]
   rw [hmi]; split_ifs with h0
   · exact zero_mul _
   · rw [coeff_pderiv]
     have hsub : m + Finsupp.single j 1 - Finsupp.single i 1 =
         (m - Finsupp.single i 1) + Finsupp.single j 1 := by
       ext k
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs <;> subst_vars <;> omega
     have hmj : (m - Finsupp.single i (1 : ℕ)) j = m j := by
@@ -996,7 +1003,7 @@ private lemma integSubmonoid_mul_comm {I K : Type*} [Field K]
 
 private noncomputable local instance instCommMonoidIntegSubmonoid (I K : Type*) [Field K] :
     CommMonoid (integSubmonoid I K) where
-  mul_comm a b := Subtype.ext (integSubmonoid_mul_comm a.2 b.2)
+  mul_comm a b := Subtype.ext (integSubmonoid_mul_comm a.property b.property)
 
 private lemma integVarLin_mem_integSubmonoid {I K : Type*} [Field K] (i : I) :
     integVarLin (K := K) i ∈ integSubmonoid I K := Submonoid.subset_closure ⟨i, rfl⟩
@@ -1006,7 +1013,7 @@ applying `MvPolynomial.integVar i` with multiplicity $\ell_i$ across $\mathrm{su
 noncomputable def iterInteg {I K : Type*} [Field K] (ℓ : I →₀ ℕ) :
     MvPolynomial I K →ₗ[K] MvPolynomial I K :=
   ((ℓ.prod fun i k ↦ (⟨integVarLin i, integVarLin_mem_integSubmonoid i⟩ :
-    integSubmonoid I K) ^ k) : integSubmonoid I K).1
+    integSubmonoid I K) ^ k) : integSubmonoid I K).val
 
 @[simp, grind =]
 theorem iterInteg_zero {I K : Type*} [Field K] :
@@ -1070,13 +1077,13 @@ theorem coeff_lowerTrunc {I R : Type*} [CommSemiring R] (ℓ : I →₀ ℕ) (f 
   rw [lowerTrunc_def, coeff_sum]; simp_rw [coeff_monomial]
   split_ifs with hle
   · by_cases hm : m ∈ f.support
-    · rw [Finset.sum_eq_single m (fun _ _ hb ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hb)
+    · rw [Finset.sum_eq_single m (fun _ _ hb ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hb)
         (fun hnot ↦ absurd (Finset.mem_filter.mpr ⟨hm, hle⟩) hnot),
         ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-    · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : b = m) ↦
-        False.elim (hm (h ▸ (Finset.mem_filter.mp hb).1)), notMem_support_iff.mp hm]
-  · exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : b = m) ↦
-      False.elim (hle (h ▸ (Finset.mem_filter.mp hb).2))
+    · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : m = b) ↦
+        False.elim (hm (h.symm ▸ (Finset.mem_filter.mp hb).1)), notMem_support_iff.mp hm]
+  · exact Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : m = b) ↦
+      False.elim (hle (h.symm ▸ (Finset.mem_filter.mp hb).2))
 
 @[simp]
 theorem lowerTrunc_zero_left {I R : Type*} [CommSemiring R] (f : MvPolynomial I R) :
@@ -1139,7 +1146,7 @@ theorem lowerTrunc_eq_iterInteg_iterPDeriv {I K : Type*} [Field K] [CharZero K] 
     · rw [coeff_lowerTrunc]
       have hle : α ≤ m - Finsupp.single i 1 := fun k ↦ by
         have hk := h1 k
-        simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_apply] at hk ⊢
         split_ifs at hk ⊢ <;> omega
       rw [ite_eq_left_iff.mpr fun h ↦ absurd hle h, coeff_pderiv,
@@ -1153,7 +1160,7 @@ theorem lowerTrunc_eq_iterInteg_iterPDeriv {I K : Type*} [Field K] [CharZero K] 
     · rw [coeff_lowerTrunc]
       have hnle : ¬ (α ≤ m - Finsupp.single i 1) := fun hle ↦ h1 fun k ↦ by
         have hk := hle k
-        simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+        simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_apply] at hk ⊢
         split_ifs at hk ⊢ <;> subst_vars <;> omega
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h hnle, zero_div]
@@ -1237,7 +1244,7 @@ theorem HasLorentzianSignature.rank_offDiag_le_one {K m n : Type*} [Field K] [Li
     (hM : (Matrix.fromBlocks A C Cᵀ 0).HasLorentzianSignature) :
     C.rank ≤ 1 := by
   classical
-  rw [← C.rank_transpose, Matrix.rank]
+  rw [← C.rank_transpose, ← Matrix.finrank_range_mulVecLin]
   by_contra hgt
   have hW_dim : 2 ≤ Module.finrank K (LinearMap.range Cᵀ.mulVecLin) := by omega
   rw [Matrix.hasLorentzianSignature_iff, ← QuadraticForm.hasLorentzianBound_iff,
@@ -1271,10 +1278,10 @@ theorem HasLorentzianSignature.rank_offDiag_le_one {K m n : Type*} [Field K] [Li
     have hker_ne : LinearMap.ker ψ ≠ ⊥ := fun hbot ↦ by
       rw [hbot, finrank_bot] at hker_pos; omega
     obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-    let y₀ : n → K := v.1
+    let y₀ : n → K := v.val
     have hy₀_ne : y₀ ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
     have hφ₂_y₀ : φ₂ y₀ = 0 := hv_mem
-    obtain ⟨x, hx⟩ := v.2
+    obtain ⟨x, hx⟩ := v.property
     have hCx : Cᵀ *ᵥ x = y₀ := hx
     have hy₀_pos : 0 < y₀ ⬝ᵥ y₀ := dot_pos hy₀_ne
     let y₁ : n → K := (-(φ₁ x / φ₂ u)) • u
@@ -1340,7 +1347,7 @@ private lemma spectralEquiv {I : Type*} [Fintype I] [DecidableEq I]
     QuadraticMap.Equivalent H.toQuadraticForm'
       (weightedSumSquares ℝ hH.eigenvalues : _root_.QuadraticForm ℝ (I → ℝ)) := by
   let U : Matrix I I ℝ := hH.eigenvectorUnitary
-  have hU_mem := hH.eigenvectorUnitary.2
+  have hU_mem := hH.eigenvectorUnitary.property
   have hU_right : U * Uᵀ = 1 := by
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
       Matrix.mem_unitaryGroup_iff.mp hU_mem

@@ -64,6 +64,8 @@ condition $(C)$ contractions.
   Springer, 2007, `doi:10.1007/978-3-540-72234-2`.
 * Kazimierz Goebel and W. A. Kirk, *Topics in Metric Fixed Point Theory*, Cambridge University
   Press, 1990, `doi:10.1017/cbo9780511526152`.
+* Ion Olaru, *Some common fixed points results on metric spaces over topological modules*,
+  arXiv:1111.4537 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section

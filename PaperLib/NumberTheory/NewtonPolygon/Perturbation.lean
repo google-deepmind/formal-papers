@@ -860,7 +860,7 @@ theorem newtonSlopes_X_sq_sub_p_add_p_sq_mul_X_padicRealValuation :
     · have hn_le : n ≤ 2 := le_of_not_gt fun hgt ↦
         hne (newtonPolygon_eq_top_of_natDegree_lt _ v (by rw [hdeg]; exact hgt))
       rcases n with _ | _ | n
-      · rw [coeff_C_mul, coeff_X, ite_eq_right one_ne_zero, mul_zero, v.map_zero]
+      · rw [coeff_C_mul, coeff_X, ite_eq_right zero_ne_one, mul_zero, v.map_zero]
         exact lt_top_iff_ne_top.mpr hne
       · rw [hN1, coeff_C_mul, coeff_X, ite_eq_left rfl, mul_one, v.map_pow]
         have hpv : v (p : ℚ_[p]) = ((1 : ℝ) : WithTop ℝ) := padicRealValuation_p
@@ -869,7 +869,7 @@ theorem newtonSlopes_X_sq_sub_p_add_p_sq_mul_X_padicRealValuation :
         rw [coeff_C_mul, coeff_X, ite_eq_right (by omega), mul_zero, v.map_zero]
         exact lt_top_iff_ne_top.mpr hne
     · have hn1 : n ≠ 1 := fun h ↦ WithTop.coe_ne_top (hN1.symm.trans (h ▸ htop))
-      rw [coeff_C_mul, coeff_X, ite_eq_right hn1.symm, mul_zero, v.map_zero]
+      rw [coeff_C_mul, coeff_X, ite_eq_right hn1, mul_zero, v.map_zero]
   rw [hstab, newtonSlopes_X_sq_sub_p_padicRealValuation p]
 
 /-- **Irreducibility witness via Rouché stability and Dumas's criterion over $\mathbb{Q}_p$.** The
@@ -931,12 +931,12 @@ theorem newtonSlopes_one_add_X_sq_ne_add_inv_p_mul_X_padicRealValuation :
             (by omega : 0 ≤ 1) (by omega : 1 ≤ 2)).trans ?_
           rw [newtonPolygon_apply_zero, newtonPolygon_eq_of_natDegree_le _ _ hd2, coeff_add,
             coeff_add, hc1_eq 0, hc1_eq 2, coeff_X_pow, coeff_X_pow]; simp
-        · rw [coeff_X, ite_eq_right hn1.symm, (padicRealValuation p).map_zero]; exact le_top
+        · rw [coeff_X, ite_eq_right hn1, (padicRealValuation p).map_zero]; exact le_top
       · rcases eq_or_ne n 1 with rfl | hn1
         · rw [coeff_add, hc1_eq 1, coeff_X_pow, ite_eq_right (by omega), ite_eq_right (by omega),
             add_zero, (padicRealValuation p).map_zero] at hcon
           exact (hne hcon).elim
-        · rw [coeff_X, ite_eq_right hn1.symm, (padicRealValuation p).map_zero, ← hcon]
+        · rw [coeff_X, ite_eq_right hn1, (padicRealValuation p).map_zero, ← hcon]
           exact lt_top_iff_ne_top.mpr hne
     rw [← hstab]
     exact newtonSlopes_quadratic_of_heights le_rfl

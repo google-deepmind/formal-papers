@@ -125,7 +125,7 @@ private lemma pairwiseDisjoint_piFinset_inter_parts (P : Finpartition (univ : Fi
   intro C _ D _ hCD
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hCD
   exact Fintype.piFinset_disjoint_of_disjoint _ _
-    ((P.disjoint (C i).2 (D i).2 (Subtype.coe_ne_coe.2 hi)).mono
+    ((P.disjoint (C i).property (D i).property (Subtype.coe_ne_coe.2 hi)).mono
       inter_subset_right inter_subset_right)
 
 /-- The **stepped box prediction** of an `r`-uniform hypergraph `H` relative to a finite vertex
@@ -203,7 +203,7 @@ theorem steppedBoxCount_eq_sum_part (H : UniformHypergraph r V)
   have heq : ∀ x ∈ Fintype.piFinset (fun i ↦ A i ∩ (C i : Finset V)),
       P.part ∘ x = fun i ↦ (C i : Finset V) := fun x hx ↦ by
     funext i
-    exact P.part_eq_of_mem (C i).2 (mem_inter.1 (Fintype.mem_piFinset.1 hx i)).2
+    exact P.part_eq_of_mem (C i).property (mem_inter.1 (Fintype.mem_piFinset.1 hx i)).2
   rw [sum_congr rfl fun x hx ↦ by rw [heq x hx], sum_const, Fintype.card_piFinset, nsmul_eq_mul]
   push_cast
   ring
@@ -300,7 +300,7 @@ theorem steppedBoxCount_eq_card_boxEdges (H : UniformHypergraph r V)
       boxDensity_mul_prod_card_eq]
   · push Not at hsub
     obtain ⟨j, hj⟩ := hsub
-    have hdisj_j : Disjoint (C j : Finset V) (A j) := (hA j (C j) (C j).2).resolve_left hj
+    have hdisj_j : Disjoint (C j : Finset V) (A j) := (hA j (C j) (C j).property).resolve_left hj
     have hempty : A j ∩ (C j : Finset V) = ∅ := by
       rw [inter_comm, disjoint_iff_inter_eq_empty.1 hdisj_j]
     have hprod : (∏ i, (#(A i ∩ (C i : Finset V)) : ℝ)) = 0 :=

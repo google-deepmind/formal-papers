@@ -73,7 +73,7 @@ private lemma finite_algHom_of_finiteType {k A L : Type*} [CommSemiring k] [Semi
     [Semiring L] [Algebra k A] [Algebra k L] [Algebra.FiniteType k A] [Finite L] :
     Finite (A →ₐ[k] L) := by
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := A)
-  refine Finite.of_injective (fun (φ : A →ₐ[k] L) (g : s) ↦ φ g.1) ?_
+  refine Finite.of_injective (fun (φ : A →ₐ[k] L) (g : s) ↦ φ g.val) ?_
   intro φ₁ φ₂ h
   have hle : (⊤ : Subalgebra k A) ≤ AlgHom.equalizer φ₁ φ₂ := by
     rw [← hs, Algebra.adjoin_le_iff]
@@ -120,87 +120,89 @@ theorem finite_rationalPoints {k : Type u} [CommRing k] (L : Type u) [Field L] [
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun p ↦ Set.range (g p))
     (fun p ↦ (g p).isOpenEmbedding.isOpen_range)
     (fun p _ ↦ Set.mem_iUnion.mpr ⟨p, hp p⟩)
-  let φ (i : t) : CommRingCat.of k ⟶ R i.1 := Spec.preimage (g i.1 ≫ fX)
-  let alg (i : t) : Algebra k (R i.1) := (φ i).hom.toAlgebra
-  have hft (i : t) : @Algebra.FiniteType k (R i.1) _ _ (alg i) := by
+  let φ (i : t) : CommRingCat.of k ⟶ R i.val := Spec.preimage (g i.val ≫ fX)
+  let alg (i : t) : Algebra k (R i.val) := (φ i).hom.toAlgebra
+  have hft (i : t) : @Algebra.FiniteType k (R i.val) _ _ (alg i) := by
     have hcomp_ft : LocallyOfFiniteType (Spec.map (φ i)) := by
-      have : LocallyOfFiniteType (g i.1) :=
-        have := hg i.1
+      have : LocallyOfFiniteType (g i.val) :=
+        have := hg i.val
         inferInstance
       rw [Spec.map_preimage]
       infer_instance
     exact (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType) (φ := φ i)).mp hcomp_ft
-  have hfin_sigma : Finite (Σ i : t, @AlgHom k (R i.1) L _ _ _ (alg i) _) := by
-    refine @Finite.instSigma t (fun i ↦ @AlgHom k (R i.1) L _ _ _ (alg i) _) inferInstance ?_
+  have hfin_sigma : Finite (Σ i : t, @AlgHom k (R i.val) L _ _ _ (alg i) _) := by
+    refine @Finite.instSigma t (fun i ↦ @AlgHom k (R i.val) L _ _ _ (alg i) _) inferInstance ?_
     intro i
-    let : Algebra k (R i.1) := alg i
-    have : Algebra.FiniteType k (R i.1) := hft i
+    let : Algebra k (R i.val) := alg i
+    have : Algebra.FiniteType k (R i.val) := hft i
     exact finite_algHom_of_finiteType
   let p₀ : Spec (.of L) := IsLocalRing.closedPoint L
-  have hmem (x : Spec (.of L) ⟶ X.left) : ∃ i : t, x p₀ ∈ Set.range (g i.1) := by
+  have hmem (x : Spec (.of L) ⟶ X.left) : ∃ i : t, x p₀ ∈ Set.range (g i.val) := by
     have hx : x p₀ ∈ ⋃ p ∈ t, Set.range (g p) := ht trivial
     obtain ⟨p, hp_mem, hxp⟩ := Set.mem_iUnion₂.mp hx
     exact ⟨⟨p, hp_mem⟩, hxp⟩
   let encodeAux (x : {x : Spec (.of L) ⟶ X.left //
         x ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k L))})
-      (i : t) (hi_mem : x.1 p₀ ∈ Set.range (g i.1)) :
-      @AlgHom k (R i.1) L _ _ _ (alg i) _ :=
-    have hi_open : IsOpenImmersion (g i.1) := hg i.1
-    have hsub : Set.range x.1 ⊆ Set.range (g i.1) := by
+      (i : t) (hi_mem : x.val p₀ ∈ Set.range (g i.val)) :
+      @AlgHom k (R i.val) L _ _ _ (alg i) _ :=
+    have hi_open : IsOpenImmersion (g i.val) := hg i.val
+    have hsub : Set.range x.val ⊆ Set.range (g i.val) := by
       rintro _ ⟨q, rfl⟩
       rw [Subsingleton.elim q p₀]
       exact hi_mem
-    let y : Spec (.of L) ⟶ Spec (R i.1) := IsOpenImmersion.lift (g i.1) x.1 hsub
-    let ψ : R i.1 ⟶ CommRingCat.of L := Spec.preimage y
+    let y : Spec (.of L) ⟶ Spec (R i.val) := IsOpenImmersion.lift (g i.val) x.val hsub
+    let ψ : R i.val ⟶ CommRingCat.of L := Spec.preimage y
     have hcomp_eq : φ i ≫ ψ = CommRingCat.ofHom (algebraMap k L) := by
       apply Spec.map_injective
       rw [Spec.map_comp, Spec.map_preimage, Spec.map_preimage, ← Category.assoc,
-        IsOpenImmersion.lift_fac, x.2]
+        IsOpenImmersion.lift_fac, x.property]
     { toRingHom := ψ.hom
       commutes' := fun c ↦ congr($hcomp_eq c) }
   let encode :
       {x : Spec (.of L) ⟶ X.left //
         x ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k L))} →
-      Σ i : t, @AlgHom k (R i.1) L _ _ _ (alg i) _ := fun x ↦
-    ⟨(hmem x.1).choose, encodeAux x (hmem x.1).choose (hmem x.1).choose_spec⟩
+      Σ i : t, @AlgHom k (R i.val) L _ _ _ (alg i) _ := fun x ↦
+    ⟨(hmem x.val).choose, encodeAux x (hmem x.val).choose (hmem x.val).choose_spec⟩
   refine Finite.of_injective encode ?_
   intro x₁ x₂ heq
-  have hi_eq : (hmem x₁.1).choose = (hmem x₂.1).choose := congrArg Sigma.fst heq
-  let i : t := (hmem x₁.1).choose
-  have hi_open : IsOpenImmersion (g i.1) := hg i.1
-  have hmem₁ : x₁.1 p₀ ∈ Set.range (g i.1) := (hmem x₁.1).choose_spec
-  have hmem₂ : x₂.1 p₀ ∈ Set.range (g i.1) := by
-    have hs := (hmem x₂.1).choose_spec
+  have hi_eq : (hmem x₁.val).choose = (hmem x₂.val).choose := congrArg Sigma.fst heq
+  let i : t := (hmem x₁.val).choose
+  have hi_open : IsOpenImmersion (g i.val) := hg i.val
+  have hmem₁ : x₁.val p₀ ∈ Set.range (g i.val) := (hmem x₁.val).choose_spec
+  have hmem₂ : x₂.val p₀ ∈ Set.range (g i.val) := by
+    have hs := (hmem x₂.val).choose_spec
     rwa [← hi_eq] at hs
   have halg_heq : HEq (encodeAux x₁ i hmem₁) (encodeAux x₂ i hmem₂) :=
     (Sigma.ext_iff.mp heq).2.trans (by
-      have hcongr : ∀ (j : t) (hj : x₂.1 p₀ ∈ Set.range (g j.1)), (hmem x₂.1).choose = j →
-          HEq (encodeAux x₂ (hmem x₂.1).choose (hmem x₂.1).choose_spec) (encodeAux x₂ j hj) := by
+      have hcongr : ∀ (j : t) (hj : x₂.val p₀ ∈ Set.range (g j.val)), (hmem x₂.val).choose = j →
+          HEq (encodeAux x₂ (hmem x₂.val).choose (hmem x₂.val).choose_spec)
+              (encodeAux x₂ j hj) := by
         rintro _ _ rfl
         rfl
       exact hcongr i hmem₂ hi_eq.symm)
   have halg_eq : encodeAux x₁ i hmem₁ = encodeAux x₂ i hmem₂ := eq_of_heq halg_heq
-  have hsub₁ : Set.range x₁.1 ⊆ Set.range (g i.1) := by
+  have hsub₁ : Set.range x₁.val ⊆ Set.range (g i.val) := by
     rintro _ ⟨q, rfl⟩
     rw [Subsingleton.elim q p₀]
     exact hmem₁
-  have hsub₂ : Set.range x₂.1 ⊆ Set.range (g i.1) := by
+  have hsub₂ : Set.range x₂.val ⊆ Set.range (g i.val) := by
     rintro _ ⟨q, rfl⟩
     rw [Subsingleton.elim q p₀]
     exact hmem₂
   have hψ :
-      (Spec.preimage (IsOpenImmersion.lift (g i.1) x₁.1 hsub₁)).hom =
-        (Spec.preimage (IsOpenImmersion.lift (g i.1) x₂.1 hsub₂)).hom :=
+      (Spec.preimage (IsOpenImmersion.lift (g i.val) x₁.val hsub₁)).hom =
+        (Spec.preimage (IsOpenImmersion.lift (g i.val) x₂.val hsub₂)).hom :=
     congrArg AlgHom.toRingHom halg_eq
   have hy :
-      IsOpenImmersion.lift (g i.1) x₁.1 hsub₁ = IsOpenImmersion.lift (g i.1) x₂.1 hsub₂ := by
-    rw [← Spec.map_preimage (IsOpenImmersion.lift (g i.1) x₁.1 hsub₁),
-      ← Spec.map_preimage (IsOpenImmersion.lift (g i.1) x₂.1 hsub₂)]
+      IsOpenImmersion.lift (g i.val) x₁.val hsub₁ =
+          IsOpenImmersion.lift (g i.val) x₂.val hsub₂ := by
+    rw [← Spec.map_preimage (IsOpenImmersion.lift (g i.val) x₁.val hsub₁),
+      ← Spec.map_preimage (IsOpenImmersion.lift (g i.val) x₂.val hsub₂)]
     congr 1
     exact CommRingCat.hom_ext hψ
   apply Subtype.ext
-  rw [← IsOpenImmersion.lift_fac (g i.1) x₁.1 hsub₁,
-    ← IsOpenImmersion.lift_fac (g i.1) x₂.1 hsub₂, hy]
+  rw [← IsOpenImmersion.lift_fac (g i.val) x₁.val hsub₁,
+    ← IsOpenImmersion.lift_fac (g i.val) x₂.val hsub₂, hy]
 
 private noncomputable def scissorRationalPointsEquiv {k : Type u} [CommRing k] (L : Type u)
     [Field L] [Algebra k L] {X Z U : FiniteTypeOver (Spec (.of k))} (i : Z ⟶ X) (j : U ⟶ X)
@@ -218,35 +220,35 @@ private noncomputable def scissorRationalPointsEquiv {k : Type u} [CommRing k] (
           {u : Spec (.of L) ⟶ U.left // u ≫ U.hom = sL} →
         {x : Spec (.of L) ⟶ X.left // x ≫ X.hom = sL} :=
     Sum.elim
-      (fun z ↦ ⟨z.1 ≫ i.left, by rw [Category.assoc, MorphismProperty.Over.w i, z.2]⟩)
-      (fun u ↦ ⟨u.1 ≫ j.left, by rw [Category.assoc, MorphismProperty.Over.w j, u.2]⟩)
+      (fun z ↦ ⟨z.val ≫ i.left, by rw [Category.assoc, MorphismProperty.Over.w i, z.property]⟩)
+      (fun u ↦ ⟨u.val ≫ j.left, by rw [Category.assoc, MorphismProperty.Over.w j, u.property]⟩)
   refine Equiv.ofBijective fwd ⟨?_, ?_⟩
   · rintro (z₁ | u₁) (z₂ | u₂) heq
     · congr 1
       apply Subtype.ext
       exact (cancel_mono i.left).mp (congrArg Subtype.val heq)
     · exfalso
-      have hpt : i.left (z₁.1 p₀) = j.left (u₂.1 p₀) :=
-        congrArg (fun x ↦ x.1 p₀) heq
-      exact Set.disjoint_left.mp hdisj ⟨z₁.1 p₀, rfl⟩ ⟨u₂.1 p₀, hpt.symm⟩
+      have hpt : i.left (z₁.val p₀) = j.left (u₂.val p₀) :=
+        congrArg (fun x ↦ x.val p₀) heq
+      exact Set.disjoint_left.mp hdisj ⟨z₁.val p₀, rfl⟩ ⟨u₂.val p₀, hpt.symm⟩
     · exfalso
-      have hpt : j.left (u₁.1 p₀) = i.left (z₂.1 p₀) :=
-        congrArg (fun x ↦ x.1 p₀) heq
-      exact Set.disjoint_left.mp hdisj ⟨z₂.1 p₀, hpt.symm⟩ ⟨u₁.1 p₀, rfl⟩
+      have hpt : j.left (u₁.val p₀) = i.left (z₂.val p₀) :=
+        congrArg (fun x ↦ x.val p₀) heq
+      exact Set.disjoint_left.mp hdisj ⟨z₂.val p₀, hpt.symm⟩ ⟨u₁.val p₀, rfl⟩
     · congr 1
       apply Subtype.ext
       exact (cancel_mono j.left).mp (congrArg Subtype.val heq)
   · intro x
-    have hx_mem : x.1 p₀ ∈ Set.range i.left ∪ Set.range j.left := by
+    have hx_mem : x.val p₀ ∈ Set.range i.left ∪ Set.range j.left := by
       rw [hcov]
       trivial
     rcases hx_mem with ⟨z₀, hz₀⟩ | ⟨u₀, hu₀⟩
-    · obtain ⟨z, hz⟩ := lift_spec_field_of_isPreimmersion i.left x.1 hz₀
+    · obtain ⟨z, hz⟩ := lift_spec_field_of_isPreimmersion i.left x.val hz₀
       refine ⟨Sum.inl ⟨z, ?_⟩, Subtype.ext hz⟩
-      rw [← MorphismProperty.Over.w i, ← Category.assoc, hz, x.2]
-    · obtain ⟨u, hu⟩ := lift_spec_field_of_isPreimmersion j.left x.1 hu₀
+      rw [← MorphismProperty.Over.w i, ← Category.assoc, hz, x.property]
+    · obtain ⟨u, hu⟩ := lift_spec_field_of_isPreimmersion j.left x.val hu₀
       refine ⟨Sum.inr ⟨u, ?_⟩, Subtype.ext hu⟩
-      rw [← MorphismProperty.Over.w j, ← Category.assoc, hu, x.2]
+      rw [← MorphismProperty.Over.w j, ← Category.assoc, hu, x.property]
 
 /-- Over a commutative ring $k$ and a finite field $L$ equipped with a $k$-algebra structure,
 counting $L$-rational points $X \mapsto |X(L)| \in \mathbb{Z}$ defines a motivic invariant on
@@ -263,24 +265,24 @@ theorem isMotivicInvariant_numberOfRationalPoints {k : Type u} [CommRing k] (L :
     intro X Y e
     rw [Scheme.Hom.numberOfRationalPoints_def, Scheme.Hom.numberOfRationalPoints_def]
     refine Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1 ≫ e.hom.left, by
-          rw [Category.assoc, MorphismProperty.Over.w e.hom, x.2]⟩
-        invFun := fun y ↦ ⟨y.1 ≫ e.inv.left, by
-          rw [Category.assoc, MorphismProperty.Over.w e.inv, y.2]⟩
+      { toFun := fun x ↦ ⟨x.val ≫ e.hom.left, by
+          rw [Category.assoc, MorphismProperty.Over.w e.hom, x.property]⟩
+        invFun := fun y ↦ ⟨y.val ≫ e.inv.left, by
+          rw [Category.assoc, MorphismProperty.Over.w e.inv, y.property]⟩
         left_inv := fun x ↦ Subtype.ext <| by
           dsimp only
           have hid : e.hom.left ≫ e.inv.left = 𝟙 (X.left : Scheme.{u}) := by
             rw [← MorphismProperty.Comma.comp_left, Iso.hom_inv_id]
             rfl
           rw [Category.assoc, hid]
-          exact Category.comp_id (x.1 : Spec (.of L) ⟶ X.left)
+          exact Category.comp_id (x.val : Spec (.of L) ⟶ X.left)
         right_inv := fun y ↦ Subtype.ext <| by
           dsimp only
           have hid : e.inv.left ≫ e.hom.left = 𝟙 (Y.left : Scheme.{u}) := by
             rw [← MorphismProperty.Comma.comp_left, Iso.inv_hom_id]
             rfl
           rw [Category.assoc, hid]
-          exact Category.comp_id (y.1 : Spec (.of L) ⟶ Y.left) }
+          exact Category.comp_id (y.val : Spec (.of L) ⟶ Y.left) }
   rw [isMotivicInvariant_iff]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have hcard :
@@ -291,19 +293,19 @@ theorem isMotivicInvariant_numberOfRationalPoints {k : Type u} [CommRing k] (L :
       exact @Nat.card_unique _
         ⟨⟨Spec.map (CommRingCat.ofHom (algebraMap k L)), Category.comp_id _⟩⟩
         ⟨fun x y ↦ Subtype.ext <| by
-          have hx : (x.1 : Spec (.of L) ⟶ Spec (.of k)) =
+          have hx : (x.val : Spec (.of L) ⟶ Spec (.of k)) =
               Spec.map (CommRingCat.ofHom (algebraMap k L)) :=
-            (Category.comp_id (x.1 : Spec (.of L) ⟶ Spec (.of k))).symm.trans x.2
-          have hy : (y.1 : Spec (.of L) ⟶ Spec (.of k)) =
+            (Category.comp_id (x.val : Spec (.of L) ⟶ Spec (.of k))).symm.trans x.property
+          have hy : (y.val : Spec (.of L) ⟶ Spec (.of k)) =
               Spec.map (CommRingCat.ofHom (algebraMap k L)) :=
-            (Category.comp_id (y.1 : Spec (.of L) ⟶ Spec (.of k))).symm.trans y.2
+            (Category.comp_id (y.val : Spec (.of L) ⟶ Spec (.of k))).symm.trans y.property
           exact hx.trans hy.symm⟩
     exact_mod_cast hcard
   · intro E hE
     have hcard :
         (E.hom : E.left ⟶ Spec (.of k)).numberOfRationalPoints L = 0 := by
       rw [Scheme.Hom.numberOfRationalPoints_def]
-      exact @Nat.card_of_isEmpty _ ⟨fun x ↦ hE.false (x.1 (IsLocalRing.closedPoint L))⟩
+      exact @Nat.card_of_isEmpty _ ⟨fun x ↦ hE.false (x.val (IsLocalRing.closedPoint L))⟩
     exact_mod_cast hcard
   · intro X Y ⟨e⟩
     exact congrArg Nat.cast (hiso_eq e)
@@ -371,7 +373,7 @@ theorem numberOfRationalPoints_affineSpace {k : Type u} [CommRing k] (L : Type u
           x ≫ (𝔸(ULift.{u} (Fin n); Spec (.of k)) ↘ Spec (.of k)) =
             Spec.map (CommRingCat.ofHom (algebraMap k L))} ≃
         (Fin n → L) :=
-    (Equiv.subtypeEquivRight fun x ↦ ⟨fun h ↦ ⟨h⟩, fun h ↦ h.1⟩).trans <|
+    (Equiv.subtypeEquivRight fun x ↦ ⟨fun h ↦ ⟨h⟩, fun h ↦ h.comp_over⟩).trans <|
       (AffineSpace.homOverEquiv (n := ULift.{u} (Fin n)) (S := Spec (.of k))
         (X := Spec (.of L))).trans <|
       Equiv.arrowCongr Equiv.ulift

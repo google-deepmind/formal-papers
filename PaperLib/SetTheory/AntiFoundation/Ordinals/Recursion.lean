@@ -28,6 +28,11 @@ inside any first-order model `(V : Type u) [Language.set.Structure V]` of `zfcMi
   `exists_min_ordinal_of_FODef`, `exists_unique_min_ordinal_of_FODef`, `ordinal_induction`.
 * `FirstOrder.Language.IsFnOn`, `restrictFn`, `IsOrdRecApprox`, `exists_unique_ordRecApprox`,
   `ordRecApprox`, `ordRec`, `ordRec_spec`, `ordRec_eq_iff`, `UniformFODef.isOrdinal_and_eq_ordRec`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

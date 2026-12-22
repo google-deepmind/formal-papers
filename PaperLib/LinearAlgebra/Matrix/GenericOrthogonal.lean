@@ -68,6 +68,8 @@ axioms.
   2013, ISBN 978-1-4214-0794-4, doi:10.56021/9781421407944.
 * S. M. Fallat and C. R. Johnson, *Totally Nonnegative Matrices*, Princeton University Press, 2011,
   ISBN 978-0-691-12157-4, doi:10.23943/princeton/9780691121574.001.0001.
+* Denys Bulavka, Martin Tancer, Mykhaylo Tyomkyn, *Weak Saturation of Multipartite Hypergraphs*,
+  arXiv:2109.03703 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -626,9 +628,9 @@ private lemma exists_perm_image_eq_of_card_eq {n : ℕ}
   refine ⟨σ, Finset.ext fun y ↦ ⟨fun hy ↦ ?_, fun hy ↦ ?_⟩⟩
   · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
     rw [hσ_mem x hx]
-    exact (e₁ ⟨x, hx⟩).2
-  · refine Finset.mem_image.mpr ⟨(e₁.symm ⟨y, hy⟩).1, (e₁.symm ⟨y, hy⟩).2, ?_⟩
-    rw [hσ_mem _ (e₁.symm ⟨y, hy⟩).2]
+    exact (e₁ ⟨x, hx⟩).property
+  · refine Finset.mem_image.mpr ⟨(e₁.symm ⟨y, hy⟩).val, (e₁.symm ⟨y, hy⟩).property, ?_⟩
+    rw [hσ_mem _ (e₁.symm ⟨y, hy⟩).property]
     simp
 
 private lemma exists_eval_givensProdPoly_eq_smul_signedPerm {n : ℕ} {K : Type*} [Field K]
@@ -791,7 +793,7 @@ theorem exists_orthogonalGroup_hasAllMinorsNeZero_of_two_ne_zero {K : Type*} [Fi
     refine Finset.prod_eq_zero (Finset.mem_univ (S, T)) ?_
     simp only [hST, ↓reduceDIte]
     simpa [minorPoly, RingHom.map_det_submatrix] using hzero
-  refine ⟨(U : Matrix (Fin n) (Fin n) K), U.2, ?_⟩
+  refine ⟨(U : Matrix (Fin n) (Fin n) K), U.property, ?_⟩
   have hU_eq : (U : Matrix (Fin n) (Fin n) K) =
       c⁻¹ • (givensProdPoly K n).map (MvPolynomial.eval x) := by
     rw [heval, smul_smul, inv_mul_cancel₀ hc, one_smul]

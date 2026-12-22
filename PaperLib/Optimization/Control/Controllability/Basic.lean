@@ -37,6 +37,11 @@ hypotheses:
 - `Matrix.pow_mem_span_range_card`, `Matrix.reachableSubmoduleUpTo_card`,
   `Matrix.unobservableSubmoduleUpTo_card`, `Matrix.isControllable_iff_reachableSubmoduleUpTo_card`,
   `Matrix.isObservable_iff_unobservableSubmoduleUpTo_card`.
+
+## References
+
+* Mingwang Zhao, *Analytical Factors for Describing the Control Ability of Linear Discrete-time
+  Systems*, arXiv:2004.07982 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,7 +317,7 @@ theorem range_forcedResponseLinearMap (A : Matrix n n R) (B : Matrix n m R) (N :
     rintro y ⟨v, rfl⟩
     refine ⟨fun k ↦ if k = N - 1 - j then v else 0, ?_⟩
     rw [forcedResponseLinearMap_eq_sum, Finset.sum_eq_single (N - 1 - j)]
-    · simp [show N - 1 - (N - 1 - j) = j by omega]
+    · simp [show N - 1 - (N - 1 - j) = j by omega, -Matrix.mulVecLin_mul]
     · intro k _ hne; simp [hne]
     · exact fun h ↦ (h (Finset.mem_range.mpr (by omega))).elim
 
@@ -409,14 +414,14 @@ if and only if $(C A^k) x = 0$ for all $k < N$. -/
 lemma mem_unobservableSubmoduleUpTo_iff {A : Matrix n n R} {C : Matrix p n R} {N : ℕ}
     {x : n → R} :
     x ∈ unobservableSubmoduleUpTo A C N ↔ ∀ k < N, (C * A ^ k) *ᵥ x = 0 := by
-  simp [unobservableSubmoduleUpTo]
+  simp [unobservableSubmoduleUpTo, -Matrix.mulVecLin_mul]
 
 /-- Membership characterization of `Matrix.unobservableSubmodule`: $x \in \mathscr{U}(A, C)$ if
 and only if $(C A^k) x = 0$ for all $k \in \mathbb{N}$. -/
 @[simp, grind =]
 lemma mem_unobservableSubmodule_iff {A : Matrix n n R} {C : Matrix p n R} {x : n → R} :
     x ∈ unobservableSubmodule A C ↔ ∀ k : ℕ, (C * A ^ k) *ᵥ x = 0 := by
-  simp [unobservableSubmodule]
+  simp [unobservableSubmodule, -Matrix.mulVecLin_mul]
 
 /-- At horizon $0$, the finite-horizon unobservable submodule $\mathscr{U}_0(A, C)$ is `⊤`. -/
 @[simp, grind =]

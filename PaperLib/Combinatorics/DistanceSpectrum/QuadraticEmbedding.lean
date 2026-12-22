@@ -43,6 +43,11 @@ small path graphs (`P₂`, `P₃`, `P₄`), and complete bipartite graphs (`K₂
   `qec_completeBipartiteGraph_two_two`, `isOfQEClass_completeBipartiteGraph_two_two`,
   `two_div_five_le_qec_completeBipartiteGraph_two_three`,
   `qec_completeBipartiteGraph_two_three_pos`, `not_isOfQEClass_completeBipartiteGraph_two_three`.
+
+## References
+
+* Ferdi, Edy Tri Baskoro, Nobuaki Obata, Aditya Purwa Santika, *Quadratic Embedding Constants of
+  Corona Graphs*, arXiv:2512.17258 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ theorem coe_qecZeroSumProj_apply {V : Type*} [Fintype V] (z : EuclideanSpace ℝ
 @[simp, grind =]
 theorem qecZeroSumProj_coe_self {V : Type*} [Fintype V] (x : qecZeroSumSubspace V) :
     qecZeroSumProj V (x : EuclideanSpace ℝ V) = x := by
-  ext v; simp [mem_qecZeroSumSubspace_iff.mp x.2]
+  ext v; simp [mem_qecZeroSumSubspace_iff.mp x.property]
 
 @[simp, grind =]
 theorem qecZeroSumProj_ones {V : Type*} [Fintype V] :
@@ -214,7 +219,7 @@ theorem inner_qecZeroSumProj_left {V : Type*} [Fintype V] (z : EuclideanSpace �
   change ⟪(qecZeroSumProj V z : EuclideanSpace ℝ V), (y : EuclideanSpace ℝ V)⟫ = _
   rw [coe_qecZeroSumProj_apply, inner_sub_left, real_inner_smul_left]
   have hy0 : ⟪WithLp.toLp 2 (1 : V → ℝ), (y : EuclideanSpace ℝ V)⟫ = 0 := by
-    rw [PiLp.inner_apply]; simpa using mem_qecZeroSumSubspace_iff.mp y.2
+    rw [PiLp.inner_apply]; simpa using mem_qecZeroSumSubspace_iff.mp y.property
   rw [hy0, mul_zero, sub_zero]
 
 /-- The compressed distance operator `P_W ∘ D(G)|_W` on the zero-sum hyperplane
@@ -253,7 +258,8 @@ theorem inner_qecCompressedOp_apply {V : Type*} [Fintype V] (G : SimpleGraph V)
   have hA_symm : (Matrix.toEuclideanLin (G.distanceMatrix ℝ)).IsSymmetric :=
     Matrix.isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_distanceMatrix ℝ)
   rw [qecCompressedOp_def, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-    inner_qecZeroSumProj_left, hA_symm x.1 y.1, PiLp.inner_apply, Matrix.toLpLin_apply, dotProduct]
+    inner_qecZeroSumProj_left, hA_symm x.val y.val, PiLp.inner_apply, Matrix.toLpLin_apply,
+    dotProduct]
   exact Finset.sum_congr rfl fun v _ ↦ by rw [RCLike.inner_apply, conj_trivial, mul_comm]
 
 /-- For any finite simple graph `G`, the compressed distance operator `G.qecCompressedOp` is
@@ -266,13 +272,13 @@ theorem isSymmetric_qecCompressedOp {V : Type*} [Fintype V] (G : SimpleGraph V) 
   intro x y
   rw [qecCompressedOp_def]
   calc
-    ⟪qecZeroSumProj V (Matrix.toEuclideanLin (G.distanceMatrix ℝ) x.1), y⟫ =
-        ⟪Matrix.toEuclideanLin (G.distanceMatrix ℝ) x.1, y.1⟫ := inner_qecZeroSumProj_left _ _
-    _ = ⟪x.1, Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.1⟫ := hA_symm x.1 y.1
-    _ = ⟪Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.1, x.1⟫ := real_inner_comm _ _
-    _ = ⟪qecZeroSumProj V (Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.1), x⟫ :=
+    ⟪qecZeroSumProj V (Matrix.toEuclideanLin (G.distanceMatrix ℝ) x.val), y⟫ =
+        ⟪Matrix.toEuclideanLin (G.distanceMatrix ℝ) x.val, y.val⟫ := inner_qecZeroSumProj_left _ _
+    _ = ⟪x.val, Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.val⟫ := hA_symm x.val y.val
+    _ = ⟪Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.val, x.val⟫ := real_inner_comm _ _
+    _ = ⟪qecZeroSumProj V (Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.val), x⟫ :=
         (inner_qecZeroSumProj_left _ _).symm
-    _ = ⟪x, qecZeroSumProj V (Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.1)⟫ :=
+    _ = ⟪x, qecZeroSumProj V (Matrix.toEuclideanLin (G.distanceMatrix ℝ) y.val)⟫ :=
         real_inner_comm _ _
 
 /-- For any finite simple graph `G`, `lam` belongs to `G.qecLagrangeSpectrum` if and only if
@@ -300,7 +306,7 @@ theorem mem_qecLagrangeSpectrum_iff_exists_unit_eigenvector {V : Type*} [Fintype
       have hsq := norm_sq_qecZeroSumSubspace x; rw [hx_norm, one_pow] at hsq; exact hsq.symm
     let c : ℝ := (∑ v : V, ((G.distanceMatrix ℝ) *ᵥ f) v) / (Fintype.card V : ℝ)
     refine ⟨f, 2 * c, isQECLagrangeSolution_iff_mulVec.mpr
-      ⟨?_, mem_qecZeroSumSubspace_iff.mp x.2, hf1⟩⟩
+      ⟨?_, mem_qecZeroSumSubspace_iff.mp x.property, hf1⟩⟩
     ext v
     have hcoe := congrArg (fun w : qecZeroSumSubspace V ↦ (w : EuclideanSpace ℝ V).ofLp v) hTx
     rw [qecCompressedOp_apply, coe_qecZeroSumProj_apply] at hcoe

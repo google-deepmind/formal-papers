@@ -43,6 +43,11 @@ Chatterjea fixed-point theorems on $b$-metric spaces:
 - `BMetric.IsChatterjeaContraction`, `BMetric.IsChatterjeaContraction.existsUnique_fixedPt`,
   `BMetric.IsChatterjeaContraction.fixedPoint`, `BMetric.IsChatterjeaContraction.tendsto_iterate`.
 - `BMetric.discontStepMap`, `BMetric.exists_discont_kannan_chatterjea_not_isContraction_sqDist`.
+
+## References
+
+* Hezekiah Seun Adewinbi, *Fixed Point Theorems for Paired Contractive Mappings in $b$-Metric
+  Spaces*, arXiv:2609.04586 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ theorem IsComplete.subtype {s : ℝ} {d : X → X → ℝ} (hc : IsComplete d) (
     exact hx
   obtain ⟨l, hl⟩ := (isComplete_iff.mp hc) _ hy_cauchy
   have hlS : l ∈ S := (hd.isClosedSet_iff_seq.mp hS) (fun n ↦ (x n : X)) l
-    (fun n ↦ (x n).2) hl
+    (fun n ↦ (x n).property) hl
   refine ⟨⟨l, hlS⟩, ?_⟩
   rw [convergesTo_iff] at hl ⊢
   exact hl
@@ -145,7 +150,7 @@ theorem isBMetric_rpowDist [MetricSpace X] {r : ℝ} (hr : 1 ≤ r) :
   · have htri : dist x y ≤ dist x z + dist z y := dist_triangle x z y
     have hpow_le : dist x y ^ r ≤ (dist x z + dist z y) ^ r :=
       Real.rpow_le_rpow dist_nonneg htri hr_pos.le
-    have hnn := NNReal.rpow_add_le_mul_rpow_add_rpow (nndist x z) (nndist z y) hr
+    have hnn := NNReal.rpow_add_le_mul_rpow_add_rpow (nnDist x z) (nnDist z y) hr
     have hreal : (dist x z + dist z y) ^ r ≤
         2 ^ (r - 1) * (dist x z ^ r + dist z y ^ r) := by
       exact_mod_cast hnn

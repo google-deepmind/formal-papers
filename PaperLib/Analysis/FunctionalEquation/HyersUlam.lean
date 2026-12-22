@@ -53,6 +53,11 @@ boundedness rigidity, and sharpness witnesses.
   `Real.abs_log_add_sin_mul_sub_le`, `Real.log_add_sin_apply_one_mul_one_ne`,
   `Real.not_isLogarithmicPos_log_add_sin`, `Real.not_isLogarithmicIoo_log_add_sin`:
   positive, negative, and approximate-logarithmic sharpness witnesses.
+
+## References
+
+* Eszter Gselmann, *Recent results on the stability of the parametric fundamental equation of
+  information*, arXiv:1307.0657 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

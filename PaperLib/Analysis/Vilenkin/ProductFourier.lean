@@ -30,6 +30,11 @@ Multi-Dimensional Fourier Series and Hardy Spaces* (2002).
 - `Vilenkin.integral_vilenkinFun2D_mul_conj`, `Vilenkin.integral_norm_partialSum2D_sq_le`,
   `Vilenkin.setIntegral_zeroCylinder_vilenkinFun_mul_conj`,
   `Vilenkin.bessel_diag_radix_squareCylinder`.
+
+## References
+
+* George Tephnadze, *A note on the strong convergence of two-dimensional Walsh-Fourier series*,
+  arXiv:1410.7634 (2014) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -696,10 +701,10 @@ theorem setIntegral_zeroCylinder_vilenkinFun_mul_conj {m : ℕ → ℕ} (hm : �
       ((Finset.univ : Finset (∀ k : Finset.range N, ZMod (m k))) : Set _).PairwiseDisjoint
         fun a ↦ cylinder m N (embed a) := fun a₁ _ a₂ _ hne ↦ by
     rcases cylinder_eq_cylinder_or_disjoint m N (embed a₁) (embed a₂) with heq | hd
-    · exfalso; apply hne; ext k
-      have hk := mem_cylinder_iff.1 (heq ▸ mem_cylinder_self m N (embed a₁)) k.1
-        (Finset.mem_range.1 k.2)
-      simpa [embed, Function.updateFinset, k.2] using hk
+    · exfalso; apply hne; ext ⟨k, hk'⟩
+      have hk := mem_cylinder_iff.1 (heq ▸ mem_cylinder_self m N (embed a₁)) k
+        (Finset.mem_range.1 hk')
+      simpa [embed, Function.updateFinset, hk'] using hk
     · exact hd
   have hsum : ∫ x, g x ∂haarMeasure m hm =
       (radix m N : ℂ) * ∫ y in zeroCylinder m N, g y ∂haarMeasure m hm := by

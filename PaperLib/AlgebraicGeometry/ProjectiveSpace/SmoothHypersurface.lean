@@ -15,7 +15,12 @@ import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.RingTheory.MvPolynomial.Dehomogenization
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Smooth Projective Hypersurfaces, Threefold Classification, and Graded Coordinate Automorphisms
@@ -52,6 +57,11 @@ rational points.
   - `TauCeti.AlgebraicGeometry.projectiveHypersurface.fermatQuadricThree_smooth_and_isIntegral`
   - `TauCeti.AlgebraicGeometry.projectiveHypersurface`
     `.degenerateQuadricThree_not_smooth_and_reducible`
+
+## References
+
+* Benson Farb, *Irrationality of the general smooth quartic $3$-fold using intermediate
+  Jacobians*, arXiv:2407.16084 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -433,7 +443,7 @@ theorem pointHomOfTuple_comp_coordAut_hom {σ : Equiv.Perm (Fin (m + 1))} {u : F
     rw [coordQuotientAlgEquiv_mk, quotientEvalAlgHom_mk, quotientEvalAlgHom_mk]
     exact AlgHom.congr_fun hcomp_alg p
   have hFj_deg : F (Ideal.Quotient.mk (ideal hG).toIdeal (X j)) ∈ (ideal hG).quotientGrading 1 :=
-    F.2 ((ideal hG).mk_X_mem_quotientGrading j)
+    F.map_mem ((ideal hG).mk_X_mem_quotientGrading j)
   have hFj_unit : IsUnit ((quotientEvalAlgHom hG hvG).toRingHom
       (F (Ideal.Quotient.mk (ideal hG).toIdeal (X j)))) := by
     change IsUnit (((quotientEvalAlgHom hG hvG).toRingHom.comp F.toRingHom)

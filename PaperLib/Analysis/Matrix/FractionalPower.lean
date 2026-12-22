@@ -309,8 +309,9 @@ theorem posSemidefRpow_zero_of_posDef {A : Matrix ι ι ℝ} (hA : A.PosDef) :
 private lemma star_eigenvectorUnitary_mulVec_apply {A : Matrix ι ι ℝ} (hA : A.IsHermitian)
     (x : ι → ℝ) (i : ι) :
     (star (hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x) i = ⇑(hA.eigenvectorBasis i) ⬝ᵥ x := by
-  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, mulVec,
-    hA.eigenvectorUnitary_transpose_apply i]
+  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  change (hA.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ i ⬝ᵥ x = ⇑(hA.eigenvectorBasis i) ⬝ᵥ x
+  rw [hA.eigenvectorUnitary_transpose_apply i]
 
 private lemma eig_diag_mulVec_eq_zero_iff {A : Matrix ι ι ℝ} (hA : A.IsHermitian)
     (d x : ι → ℝ) :

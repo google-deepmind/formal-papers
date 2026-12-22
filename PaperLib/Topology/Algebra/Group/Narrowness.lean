@@ -65,6 +65,8 @@ All results are proved unconditionally under standard Lean axioms.
 - M. Sanchis and M. Tkachenko, *Totally Lindelöf and totally $\omega$-narrow paratopological
   groups*, Topology and its Applications **155** (2007), no. 4, 322–334,
   doi:10.1016/j.topol.2007.05.017.
+* Tarun Kumar Chauhan, Varun Jindal, *Cardinal Functions, Bornologies and Strong Whitney
+  convergence*, arXiv:2202.02023 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -373,13 +375,13 @@ theorem IsNarrow.subgroup {κ : Cardinal.{u}} {G : Type u} [Group G] [Topologica
   -- Step 2: Cover `G` by `≤ κ` right translates of `V` and pick one witness in `H ∩ V * s`.
   obtain ⟨S, hS, hcov⟩ := hG V (hVo.mem_nhds h1V)
   let P : Set G := {s : G | s ∈ S ∧ ∃ h : H, ∃ v ∈ V, (h : G) = v * s}
-  let pick : P → H := fun p ↦ p.2.2.choose
+  let pick : P → H := fun p ↦ p.property.2.choose
   have hP_le : #P ≤ #S := Cardinal.mk_le_mk_of_subset fun _ hp ↦ hp.1
   refine ⟨Set.range pick, Cardinal.mk_range_le.trans (hP_le.trans hS), fun x ↦ ?_⟩
   -- Step 3: For `x ∈ H`, compare `x` with the chosen representative `pick p` in the same translate.
   obtain ⟨v, hvV, s, hsS, hxs⟩ := hcov (x : G)
   let p : P := ⟨s, hsS, x, v, hvV, hxs⟩
-  obtain ⟨v', hv'V, hys⟩ := p.2.2.choose_spec
+  obtain ⟨v', hv'V, hys⟩ := p.property.2.choose_spec
   have hmemU : ((x * (pick p)⁻¹ : H) : G) ∈ U := by
     have hEq : ((x * (pick p)⁻¹ : H) : G) = v * v'⁻¹ := by
       change (x : G) * (pick p : G)⁻¹ = v * v'⁻¹
@@ -545,7 +547,7 @@ theorem isNarrow_lindelofDegree (G : Type u) [Group G] [TopologicalSpace G] [IsT
       exact (Homeomorph.mulRight s).isOpen_image.mpr hVo
     · exact Set.mem_sUnion.mpr ⟨(· * x) '' V, ⟨x, rfl⟩, 1, h1V, one_mul x⟩
   obtain ⟨𝒱, h𝒱sub, h𝒱card, h𝒱cov⟩ := lindelofDegree_spec h𝒰
-  choose pick hpick using fun W : 𝒱 ↦ h𝒱sub W.2
+  choose pick hpick using fun W : 𝒱 ↦ h𝒱sub W.property
   refine ⟨Set.range pick, Cardinal.mk_range_le.trans h𝒱card, fun x ↦ ?_⟩
   rcases Set.mem_sUnion.mp (h𝒱cov.symm ▸ Set.mem_univ x) with ⟨W, hW𝒱, hxW⟩
   have hW_eq : (· * pick ⟨W, hW𝒱⟩) '' V = W := hpick ⟨W, hW𝒱⟩
@@ -601,16 +603,16 @@ theorem topologicalWeight_le_spaceCharacter_mul_indexOfNarrowness (G : Type u) [
   -- translates covering `G` for each `U ∈ ℬ₀`.
   obtain ⟨ℬ₀, ⟨hℬ₀_sub, hℬ₀_base⟩, hℬ₀_card⟩ := exists_eq_pointCharacter (1 : G)
   have hS_ex : ∀ U : ℬ₀, ∃ S : Set G,
-      #S ≤ indexOfNarrowness G ∧ ∀ x : G, ∃ u ∈ U.1, ∃ s ∈ S, x = u * s :=
-    fun U ↦ indexOfNarrowness_spec G U.1 ((hℬ₀_sub U.2).1.mem_nhds (hℬ₀_sub U.2).2)
+      #S ≤ indexOfNarrowness G ∧ ∀ x : G, ∃ u ∈ U.val, ∃ s ∈ S, x = u * s :=
+    fun U ↦ indexOfNarrowness_spec G U.val ((hℬ₀_sub U.property).1.mem_nhds (hℬ₀_sub U.property).2)
   choose S hS_card hS_cov using hS_ex
   let Idx := Σ U : ℬ₀, S U
-  let ℬ : Set (Set G) := Set.range fun p : Idx ↦ (· * p.2.1) '' p.1.1
+  let ℬ : Set (Set G) := Set.range fun p : Idx ↦ (· * p.2.val) '' p.1.val
   -- Step 2: Verify that `{U * s | U ∈ ℬ₀, s ∈ S U}` is a topological basis for `G`.
   have hℬ_basis : IsTopologicalBasis ℬ := by
     refine isTopologicalBasis_of_isOpen_of_nhds ?_ fun x O hxO hOo ↦ ?_
     · rintro _ ⟨⟨U, s⟩, rfl⟩
-      exact (Homeomorph.mulRight s.1).isOpen_image.mpr (hℬ₀_sub U.2).1
+      exact (Homeomorph.mulRight s.val).isOpen_image.mpr (hℬ₀_sub U.property).1
     · have hO' : (· * x) ⁻¹' O ∈ openNhds (1 : G) :=
         ⟨hOo.preimage (Homeomorph.mulRight x).continuous, by change 1 * x ∈ O; rwa [one_mul]⟩
       obtain ⟨U₁, hU₁_mem, hU₁_sub⟩ := hℬ₀_base _ hO'

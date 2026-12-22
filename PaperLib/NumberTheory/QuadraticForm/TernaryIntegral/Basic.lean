@@ -44,6 +44,12 @@ Gram matrix `gramMatrix f`, primitivity, discriminant, cofactors, divisor, level
   `TernaryIntegral.TernaryForm.SameGenus.isIsotropicAt_iff`,
   `TernaryIntegral.GenusClassSet`, `TernaryIntegral.finite_genusClassSet`.
 * `TernaryIntegral.sumThreeSquaresForm`, `TernaryIntegral.sum_three_squares_witness`.
+
+## References
+
+* Yichuan Cao, Dakai Guo, Ruichen Qiu, Ruyong Feng, Xiao-Shan Gao, *Every Nonnegative Integer Is
+  a Sum of a Triangular, a Pentagonal, and a Heptagonal Number*, arXiv:2606.26035 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -575,8 +581,8 @@ noncomputable def isometryOfMatrix {f g : TernaryForm} (U : Matrix (Fin 3) (Fin 
   TauCeti.IntegralLattice.Isometry.ofCarrierEquiv φ (fun x y ↦ by
     have hmat : LinearMap.toMatrix g.toIntegralLatticeBasis f.toIntegralLatticeBasis
         (φ : g.toIntegralLattice →ₗ[ℤ] f.toIntegralLattice) = U := by
-      ext i j; rw [LinearMap.toMatrix_apply, LinearEquiv.coe_coe, matrix_equiv_basis_apply,
-        map_sum]; simp [Finsupp.single_apply, Finset.sum_ite_eq']
+      ext i j; rw [LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, matrix_equiv_basis_apply,
+        map_sum]; simp [Finsupp.single_apply]
     have hforms : g.toIntegralLattice.integralForm = f.toIntegralLattice.integralForm.comp
         (φ : g.toIntegralLattice →ₗ[ℤ] f.toIntegralLattice)
         (φ : g.toIntegralLattice →ₗ[ℤ] f.toIntegralLattice) := by
@@ -623,7 +629,7 @@ noncomputable def matrixOfIsometry {f g : TernaryForm}
 
 theorem matrixOfIsometry_apply {f g : TernaryForm}
     (e : TauCeti.IntegralLattice.Isometry f.toIntegralLattice g.toIntegralLattice) :
-    (matrixOfIsometry e).1 = LinearMap.toMatrix g.toIntegralLatticeBasis f.toIntegralLatticeBasis
+    (matrixOfIsometry e).val = LinearMap.toMatrix g.toIntegralLatticeBasis f.toIntegralLatticeBasis
       e.symm.carrierEquiv.toLinearMap := rfl
 
 /-- `Equiv f g` is equivalent to `Nonempty (f.toIntegralLattice.Isometry g.toIntegralLattice)`. -/
@@ -736,7 +742,7 @@ abbrev Aut (f : TernaryForm) : Type :=
 noncomputable def autEquivMatrix (f : TernaryForm) : Aut f ≃
     {U : Matrix (Fin 3) (Fin 3) ℤ // IsUnit U.det ∧ Uᵀ * f.gramMatrix * U = f.gramMatrix} where
   toFun := matrixOfIsometry
-  invFun U := (isometryOfMatrix U.1 U.2.1 U.2.2).symm
+  invFun U := (isometryOfMatrix U.val U.property.1 U.property.2).symm
   left_inv e := by
     apply TauCeti.IntegralLattice.Isometry.carrierEquiv_injective
     apply LinearEquiv.symm_bijective.injective; apply LinearEquiv.toLinearMap_injective
@@ -744,14 +750,14 @@ noncomputable def autEquivMatrix (f : TernaryForm) : Aut f ≃
     rw [← TauCeti.IntegralLattice.Isometry.carrierEquiv_symm,
       ← TauCeti.IntegralLattice.Isometry.carrierEquiv_symm,
       TauCeti.IntegralLattice.Isometry.symm_symm]
-    simp only [LinearEquiv.coe_coe, carrierEquiv_isometryOfMatrix, matrixOfIsometry_apply,
+    simp only [LinearEquiv.coe_toLinearMap, carrierEquiv_isometryOfMatrix, matrixOfIsometry_apply,
       LinearMap.toMatrix_apply]
     exact f.toIntegralLatticeBasis.sum_repr (e.symm.carrierEquiv (f.toIntegralLatticeBasis i))
   right_inv U := by
     ext i j; dsimp only
-    rw [matrixOfIsometry_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_coe,
+    rw [matrixOfIsometry_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap,
       TauCeti.IntegralLattice.Isometry.symm_symm, carrierEquiv_isometryOfMatrix, map_sum]
-    simp [Finsupp.single_apply, Finset.sum_ite_eq']
+    simp [Finsupp.single_apply]
 
 /-- For positive definite `f`, `Aut f` is finite. -/
 theorem IsPosDef.finite_aut {f : TernaryForm} (hf : f.IsPosDef) : Finite (Aut f) :=
@@ -807,7 +813,8 @@ private theorem bilinForm_equivalent_iff_matrix_congr {R : Type*} [CommRing R] {
   · rintro ⟨U, hU, hM⟩
     let e := Matrix.toLinearEquiv (Pi.basisFun R (Fin n)) U hU
     have hmat : LinearMap.toMatrix' (e : (Fin n → R) →ₗ[R] Fin n → R) = U := by
-      ext i j; rw [LinearMap.toMatrix'_apply, LinearEquiv.coe_coe, Matrix.toLinearEquiv_apply]
+      ext i j; rw [LinearMap.toMatrix'_apply, LinearEquiv.coe_toLinearMap,
+          Matrix.toLinearEquiv_apply]
       change (Matrix.toLin (Pi.basisFun R (Fin n)) (Pi.basisFun R (Fin n)) U
         (Pi.single j 1)) i = U i j
       rw [← Pi.basisFun_apply R (Fin n) j, Matrix.toLin_self]
@@ -1017,7 +1024,7 @@ def GenusClassSet (N d : ℕ) (S : Finset ℕ) : Set FormClass :=
 /-- Every genus class set `G_{N, d, S}` of positive definite forms is finite. -/
 theorem finite_genusClassSet (N d : ℕ) (S : Finset ℕ) : (GenusClassSet N d S).Finite := by
   have hrep : ∀ c : GenusClassSet N d S, ∃ f : TernaryForm,
-      c.1 = toClass f ∧ f.IsPosDef ∧ f.discriminant = (d : ℤ) :=
+      c.val = toClass f ∧ f.IsPosDef ∧ f.discriminant = (d : ℤ) :=
     fun ⟨_, f, rfl, _, hpos, _, hd, _⟩ ↦ ⟨f, rfl, hpos, hd⟩
   choose rep hrep_eq hrep_pos hrep_det using hrep
   refine Set.finite_coe_iff.mp (TauCeti.IntegralLattice.finite_of_pairwise_isEmpty_isometry
@@ -1112,9 +1119,9 @@ private theorem natCard_aut_sumThreeSquaresForm : Nat.card (Aut sumThreeSquaresF
   let S := {U : Matrix (Fin 3) (Fin 3) ℤ //
     IsUnit U.det ∧ Uᵀ * sumThreeSquaresForm.gramMatrix * U = sumThreeSquaresForm.gramMatrix}
   have hS : S ≃ (Equiv.Perm (Fin 3) × (Fin 3 → Bool)) :=
-    { toFun := fun U ↦ (Equiv.ofBijective (colIdx U.1)
-        (Finite.injective_iff_bijective.mp (hinj U.1 ((horth U.1).mp U.2.2))),
-        fun j ↦ decide (U.1 (colIdx U.1 j) j = 1))
+    { toFun := fun U ↦ (Equiv.ofBijective (colIdx U.val)
+        (Finite.injective_iff_bijective.mp (hinj U.val ((horth U.val).mp U.property.2))),
+        fun j ↦ decide (U.val (colIdx U.val j) j = 1))
       invFun := fun p ↦ ⟨signMat p, by
         have hUU : (signMat p)ᵀ * signMat p = 1 := by
           ext j k; by_cases hjk : j = k
@@ -1128,11 +1135,11 @@ private theorem natCard_aut_sumThreeSquaresForm : Nat.card (Aut sumThreeSquaresF
           simpa [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] using
             congrArg Matrix.det hUU⟩, (horth _).mpr hUU⟩⟩
       left_inv := fun U ↦ by
-        have hU := (horth U.1).mp U.2.2; ext i j
+        have hU := (horth U.val).mp U.property.2; ext i j
         simp only [signMat, Matrix.of_apply, Equiv.ofBijective_apply]
-        by_cases hij : i = colIdx U.1 j
-        · subst hij; rcases sq_eq_one_iff.mp (hcol U.1 hU j).1 with h1 | h1 <;> simp [h1]
-        · simp [hij, (hcol U.1 hU j).2 i hij]
+        by_cases hij : i = colIdx U.val j
+        · subst hij; rcases sq_eq_one_iff.mp (hcol U.val hU j).1 with h1 | h1 <;> simp [h1]
+        · simp [hij, (hcol U.val hU j).2 i hij]
       right_inv := fun p ↦ by
         have hcj (j : Fin 3) : colIdx (signMat p) j = p.1 j := by
           generalize hpj : p.1 j = k

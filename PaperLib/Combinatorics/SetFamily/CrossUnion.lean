@@ -61,6 +61,11 @@ finite ground types:
   inequality, exact partition uniqueness, and nested equality rigidity.
 - `Finset.exists_crossUnion_witnesses_fin_five`: concrete `[Nontrivial]` non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Stijn Cambie, Jaehoon Kim, Hong Liu, Tuan Tran, *A proof of Frankl's conjecture on cross-union
+  families*, arXiv:2202.10365 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -333,16 +338,16 @@ theorem isCrossUnion_const_iff_setMatchingNum_le {α : Type*} [Fintype α]
     have hN : IsSetMatching N ℱ := ⟨hNsub.trans hM.1, fun A hA B hB hne' ↦ hM.2 (hNsub hA)
       (hNsub hB) hne'⟩
     let e : Fin (s + 1) ≃ N := (Fintype.equivFinOfCardEq (by simpa using hNcard)).symm
-    let F : Fin (s + 1) → Finset α := fun i ↦ (e i).1
+    let F : Fin (s + 1) → Finset α := fun i ↦ (e i).val
     have hdisj : Pairwise fun i j ↦ Disjoint (F i) (F j) := fun i j hij ↦
-      hN.2 (e i).2 (e j).2 fun heq ↦ hij (e.injective (Subtype.ext heq))
+      hN.2 (e i).property (e j).property fun heq ↦ hij (e.injective (Subtype.ext heq))
     have hunion_card : #(univ.biUnion F) = Fintype.card α := by
       rw [card_biUnion (fun i _ j _ hij ↦ hdisj hij)]
       calc ∑ i : Fin (s + 1), #(F i) = ∑ _i : Fin (s + 1), k :=
-            sum_congr rfl fun i _ ↦ hsz (hN.1 (e i).2)
+            sum_congr rfl fun i _ ↦ hsz (hN.1 (e i).property)
         _ = (s + 1) * k := by simp
         _ = Fintype.card α := by rw [hn, mul_comm]
-    exact hcu F (fun i ↦ hN.1 (e i).2) (eq_univ_of_card _ (by simpa using hunion_card))
+    exact hcu F (fun i ↦ hN.1 (e i).property) (eq_univ_of_card _ (by simpa using hunion_card))
   · intro hm F hF heq
     have hcard_eq : #(univ.biUnion F) = ∑ i : Fin (s + 1), #(F i) := by
       rw [heq, card_univ, hn]

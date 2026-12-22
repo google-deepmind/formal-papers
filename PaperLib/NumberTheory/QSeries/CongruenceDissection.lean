@@ -38,6 +38,11 @@ Reusable congruence and dissection machinery for Euler's pentagonal series
   `PowerSeries.pentagonalSeries_sq_eq_dissect_two`.
 - `PowerSeries.gDissectSeries`, `PowerSeries.gDissectSeries_mul_expand`,
   `PowerSeries.pentagonalSeries_sq_mul_inverse_eq_dissect_three`.
+
+## References
+
+* G. Kavya Keerthana, S. Ananya, Ranganatha D, *Congruences modulo powers of 2 and 3 for
+  overpartition $k$-tuples*, arXiv:2509.17705 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

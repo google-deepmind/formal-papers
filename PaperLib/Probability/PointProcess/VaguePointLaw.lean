@@ -185,9 +185,9 @@ theorem isClosed_isIntegerValued_locallyFiniteMeasure
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense X
   have : Countable D := hD_count.to_subtype
   choose r hrIoo hrsph using fun (x : D) (m : ℕ) ↦
-    exists_radius_sphere_measure_zero (η : Measure X) x.1
+    exists_radius_sphere_measure_zero (η : Measure X) x.val
       (one_div_lt_one_div_of_lt (by positivity) (by linarith : (m : ℝ) + 1 < m + 2))
-  let B : D × ℕ → Set X := fun p ↦ Metric.ball p.1.1 (r p.1 p.2)
+  let B : D × ℕ → Set X := fun p ↦ Metric.ball p.1.val (r p.1 p.2)
   let S : Set (Set X) := {U : Set X | ∃ F : Finset (D × ℕ), U = ⋂ p ∈ F, B p}
   have hpi : IsPiSystem S := fun _ ⟨F₁, h₁⟩ _ ⟨F₂, h₂⟩ _ ↦
     ⟨F₁ ∪ F₂, by subst h₁ h₂; ext x; simp [or_imp, forall_and]⟩
@@ -424,8 +424,8 @@ theorem ae_simple_of_isIntegerValued_of_second_factorial_le
       (fun x hx ↦ Set.mem_biUnion hx (Metric.mem_ball_self (by positivity)))
     let tf : Finset X := ht_fin.toFinset; let m : ℕ := tf.card
     let e : Fin m ≃ tf := (Fintype.equivFinOfCardEq (Fintype.card_coe tf)).symm
-    let c : Fin m → X := fun i ↦ (e i).1
-    have hcB (i : Fin m) : c i ∈ B := htB ((ht_fin.mem_toFinset).mp (e i).2)
+    let c : Fin m → X := fun i ↦ (e i).val
+    have hcB (i : Fin m) : c i ∈ B := htB ((ht_fin.mem_toFinset).mp (e i).property)
     have hB_cov : B ⊆ ⋃ i : Fin m, Metric.ball (c i) (δ / 4) := fun x hx ↦ by
       obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.mp (hB_sub hx)
       exact Set.mem_iUnion.mpr ⟨e.symm ⟨y, ht_fin.mem_toFinset.mpr hyt⟩, by simpa [c] using hxy⟩
@@ -1062,14 +1062,14 @@ private lemma pgf_eq_measureFredholmDetC_of_Icc_half
       rw [← hω_eq, PointConfig.integral_toMeasure ω
         (show Measurable (fun x ↦ f n x) from (f n).continuous.measurable)
         (hω_eq ▸ (f n).integrable), tsum_eq_sum (s := Fχ.subtype fun x ↦ x ∈ ω.pts),
-        Finset.sum_bij (fun x _ ↦ x.1) (fun _ hx ↦ Finset.mem_subtype.mp hx)
+        Finset.sum_bij (fun x _ ↦ x.val) (fun _ hx ↦ Finset.mem_subtype.mp hx)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun y hy ↦ ⟨⟨y, ((ω.finite_inter hBχ_comp.isBounded).mem_toFinset.mp hy).1⟩,
             Finset.mem_subtype.mpr hy, rfl⟩)
           (fun _ _ ↦ rfl), ← Finset.sum_neg_distrib, Real.exp_sum]
       intro x hx; by_contra hne
       exact hx (Finset.mem_subtype.mpr
-        ((ω.finite_inter hBχ_comp.isBounded).mem_toFinset.mpr ⟨x.2, hf_supp n hne⟩))
+        ((ω.finite_inter hBχ_comp.isBounded).mem_toFinset.mpr ⟨x.property, hf_supp n hne⟩))
     have hprod_eq : ∏ x ∈ Fχ, Real.exp (- h x) =
         ∏ x ∈ (ω.finite_inter hbdd).toFinset, (1 - g x) := by
       simp_rw [show ∀ x, Real.exp (- h x) = 1 - g x from fun x ↦ by
@@ -1209,7 +1209,7 @@ private lemma differentiable_integral_pgf_left
           _ ≤ (1 + R₀) ^ (F η).card := prod_le_pow_card_real (F η) _ (fun _ _ ↦ norm_nonneg _)
               fun x _ ↦ hfac s₀ (Metric.mem_ball_self zero_lt_one) x
           _ ≤ Real.exp (R₀ * (η : Measure X).real B) := by
-              rw [← hcard_eq η hint hsimp, mul_comm, Real.exp_nat_mul]
+              rw [← hcard_eq η hint hsimp, mul_comm, Real.exp_natCast_mul]
               exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp R₀]) _))
     hΦ'_meas.aestronglyMeasurable
     (hQ_simple.mono fun η ⟨hint, hsimp⟩ s hs ↦ by
@@ -1230,7 +1230,7 @@ private lemma differentiable_integral_pgf_left
                 (pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp R₀]) _) hC0)
               (by positivity) (Real.exp_pos _).le
         _ = C * Real.exp ((1 + R₀) * (η : Measure X).real B) := by
-            rw [← Real.exp_nat_mul, hcard_eq η hint hsimp, mul_left_comm, ← Real.exp_add]
+            rw [← Real.exp_natCast_mul, hcard_eq η hint hsimp, mul_left_comm, ← Real.exp_add]
             congr 2; ring)
     ((hexp B hB_bdd hB_meas (1 + R₀) (by positivity)).const_mul C)
     (ae_of_all _ fun η s _ ↦ hderiv_pt η s)).2.differentiableAt
@@ -1372,7 +1372,7 @@ theorem pgf_eq_measureFredholmDetC_of_laplace_compactlySupported
             (abs_sub _ _).trans (by rw [abs_one]; linarith [hC x])
         _ ≤ (Real.exp C) ^ F.card :=
             pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp C]) _
-        _ = Real.exp (C * (F.card : ℝ)) := by rw [← Real.exp_nat_mul, mul_comm]
+        _ = Real.exp (C * (F.card : ℝ)) := by rw [← Real.exp_natCast_mul, mul_comm]
         _ ≤ Real.exp (C * (η : Measure X).real B) :=
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hF_le hC0)), ?_⟩
   let g₁ (x : X) : ℝ := max (g x) 0; let g₂ (x : X) : ℝ := max (-g x) 0

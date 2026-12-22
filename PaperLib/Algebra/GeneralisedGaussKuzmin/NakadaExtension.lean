@@ -42,6 +42,11 @@ establishes that both coordinate projections are measure-preserving factors onto
   `GenContFract.measurePreserving_nakadaMap`, `GenContFract.nakadaMeasure_preimage_nakadaMap`.
 - **Concrete witnesses**: `GenContFract.nakadaMap_eval_witness`,
   `GenContFract.nakadaMeasure_Icc_witness`.
+
+## References
+
+* Slade Sanderson, *Superoptimal continued fractions*, arXiv:2508.19743 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

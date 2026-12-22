@@ -9,7 +9,9 @@ import PaperLib.Analysis.Gabor.Multidim.Witnesses
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 /-!
 # Multidimensional Metaplectic Operators and Symplectic STFT Covariance
@@ -53,6 +55,11 @@ and `TauCeti` under standard Lean axioms.
 
 References: K. Gröchenig, *Foundations of Time-Frequency Analysis*, Birkhäuser, 2001, §9.4;
 G. B. Folland, *Harmonic Analysis in Phase Space*, Princeton University Press, 1989, Chapter 4.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Non-uniqueness theory in sampled STFT phase retrieval*,
+  arXiv:2207.05628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,14 +79,14 @@ section MatrixAndSymplectic
 `SymplecticGroup.neg_mem`. -/
 scoped instance instHasDistribNegSymplecticGroup {l R : Type*} [DecidableEq l] [Fintype l]
     [CommRing R] : HasDistribNeg (Matrix.symplecticGroup l R) where
-  neg S := ⟨-S.1, SymplecticGroup.neg_mem S.2⟩
-  neg_neg S := Subtype.ext (neg_neg S.1)
-  neg_mul S T := Subtype.ext (neg_mul S.1 T.1)
-  mul_neg S T := Subtype.ext (mul_neg S.1 T.1)
+  neg S := ⟨-S.val, SymplecticGroup.neg_mem S.property⟩
+  neg_neg S := Subtype.ext (neg_neg S.val)
+  neg_mul S T := Subtype.ext (neg_mul S.val T.val)
+  mul_neg S T := Subtype.ext (mul_neg S.val T.val)
 
 @[simp] theorem coe_neg_symplecticGroup {l R : Type*} [DecidableEq l] [Fintype l] [CommRing R]
     (S : Matrix.symplecticGroup l R) :
-    ((-S : Matrix.symplecticGroup l R) : Matrix (l ⊕ l) (l ⊕ l) R) = -S.1 := rfl
+    ((-S : Matrix.symplecticGroup l R) : Matrix (l ⊕ l) (l ⊕ l) R) = -S.val := rfl
 
 variable {d : ℕ}
 
@@ -242,16 +249,16 @@ theorem euclidPhaseAct_smul (M : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) ℝ)
 /-- Every symplectic matrix `S : Matrix.symplecticGroup (Fin d) ℝ` acts injectively on phase
 space via `euclidPhaseAct S.1`. -/
 theorem euclidPhaseAct_symplectic_injective (S : Matrix.symplecticGroup (Fin d) ℝ) :
-    Function.Injective (euclidPhaseAct S.1) := fun p q hpq ↦ by
-  have hinv : (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).1 * S.1 = 1 :=
+    Function.Injective (euclidPhaseAct S.val) := fun p q hpq ↦ by
+  have hinv : (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).val * S.val = 1 :=
     congrArg Subtype.val (inv_mul_cancel S)
   rw [← euclidPhaseAct_one p, ← hinv, euclidPhaseAct_mul, hpq, ← euclidPhaseAct_mul, hinv,
     euclidPhaseAct_one]
 
 private lemma symplecticForm_euclidPhaseAct (S : Matrix.symplecticGroup (Fin d) ℝ)
     (p q : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
-    ⟪(euclidPhaseAct S.1 q).1, (euclidPhaseAct S.1 p).2⟫_ℝ -
-        ⟪(euclidPhaseAct S.1 p).1, (euclidPhaseAct S.1 q).2⟫_ℝ =
+    ⟪(euclidPhaseAct S.val q).1, (euclidPhaseAct S.val p).2⟫_ℝ -
+        ⟪(euclidPhaseAct S.val p).1, (euclidPhaseAct S.val q).2⟫_ℝ =
       ⟪q.1, p.2⟫_ℝ - ⟪p.1, q.2⟫_ℝ := by
   have hdot : ∀ u v : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d),
       (Sum.elim u.1.ofLp u.2.ofLp) ⬝ᵥ (Matrix.J (Fin d) ℝ *ᵥ Sum.elim v.1.ofLp v.2.ofLp) =
@@ -262,24 +269,24 @@ private lemma symplecticForm_euclidPhaseAct (S : Matrix.symplecticGroup (Fin d) 
       star_trivial, dotProduct, Fintype.sum_sum_type, Function.comp_apply, Sum.elim_inl,
       Sum.elim_inr, Pi.neg_apply, mul_neg, Finset.sum_neg_distrib, mul_comm (v.2.ofLp _)]
     ring
-  rw [← hdot (euclidPhaseAct S.1 p) (euclidPhaseAct S.1 q), ← hdot p q,
+  rw [← hdot (euclidPhaseAct S.val p) (euclidPhaseAct S.val q), ← hdot p q,
     sumElim_euclidPhaseAct, sumElim_euclidPhaseAct, mulVec_dotProduct,
-    mulVec_mulVec, mulVec_mulVec, SymplecticGroup.mem_iff'.mp S.2]
+    mulVec_mulVec, mulVec_mulVec, SymplecticGroup.mem_iff'.mp S.property]
 
 private lemma gl_transpose_nonsing_inv (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
-    (A.1ᵀ)⁻¹ = ((A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1)ᵀ :=
+    (A.valᵀ)⁻¹ = ((A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val)ᵀ :=
   Matrix.inv_eq_right_inv (by rw [← Matrix.transpose_mul, Units.inv_mul, Matrix.transpose_one])
 
 /-- Block-diagonal symplectic matrix `diag(A, (Aᵀ)⁻¹) ∈ Sp_{2d}(ℝ)` for `A ∈ GL_d(ℝ)`. -/
 @[expose] def symplecticBlockDiag (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
     Matrix.symplecticGroup (Fin d) ℝ :=
-  ⟨Matrix.fromBlocks A.1 0 0 (A.1ᵀ)⁻¹,
-    SymplecticGroup.fromBlocks_diagonal_mem (by
+  ⟨Matrix.fromBlocks A.val 0 0 (A.valᵀ)⁻¹,
+    SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr (by
       rw [gl_transpose_nonsing_inv, ← Matrix.transpose_mul, Units.inv_mul, Matrix.transpose_one])⟩
 
 @[simp] theorem coe_symplecticBlockDiag (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
     (symplecticBlockDiag A : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) ℝ) =
-      Matrix.fromBlocks A.1 0 0 (A.1ᵀ)⁻¹ := rfl
+      Matrix.fromBlocks A.val 0 0 (A.valᵀ)⁻¹ := rfl
 
 @[simp] theorem symplecticBlockDiag_one :
     symplecticBlockDiag (1 : Matrix.GeneralLinearGroup (Fin d) ℝ) = 1 :=
@@ -331,7 +338,7 @@ theorem symplecticBlockDiag_injective : Function.Injective (symplecticBlockDiag 
 /-- Lower-triangular symplectic chirp shear `fromBlocks 1 0 C 1 ∈ Sp_{2d}(ℝ)` for symmetric `C`. -/
 @[expose] def symplecticLowerShear (C : Matrix (Fin d) (Fin d) ℝ) (hC : C.IsSymm) :
     Matrix.symplecticGroup (Fin d) ℝ :=
-  ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem hC.eq⟩
+  ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem_iff.mpr hC.eq⟩
 
 @[simp] theorem coe_symplecticLowerShear (C : Matrix (Fin d) (Fin d) ℝ) (hC : C.IsSymm) :
     (symplecticLowerShear C hC : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) ℝ) =
@@ -340,7 +347,7 @@ theorem symplecticBlockDiag_injective : Function.Injective (symplecticBlockDiag 
 /-- Upper-triangular symplectic shear `fromBlocks 1 B 0 1 ∈ Sp_{2d}(ℝ)` for symmetric `B`. -/
 @[expose] def symplecticUpperShear (B : Matrix (Fin d) (Fin d) ℝ) (hB : B.IsSymm) :
     Matrix.symplecticGroup (Fin d) ℝ :=
-  ⟨Matrix.fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem hB.eq⟩
+  ⟨Matrix.fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem_iff.mpr hB.eq⟩
 
 @[simp] theorem coe_symplecticUpperShear (B : Matrix (Fin d) (Fin d) ℝ) (hB : B.IsSymm) :
     (symplecticUpperShear B hB : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) ℝ) =
@@ -353,7 +360,7 @@ theorem symplecticUpperShear_eq_conj (B : Matrix (Fin d) (Fin d) ℝ) (hB : B.Is
     symplecticUpperShear B hB =
       symplecticNegJ d * symplecticLowerShear (-B) hB.neg * (symplecticNegJ d)⁻¹ := by
   apply Subtype.ext
-  have hinv : ((symplecticNegJ d)⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).1 =
+  have hinv : ((symplecticNegJ d)⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).val =
       Matrix.J (Fin d) ℝ := by
     rw [SymplecticGroup.coe_inv]; simp [coe_symplecticNegJ, Matrix.J_transpose, Matrix.J_squared]
   rw [coe_symplecticUpperShear, Submonoid.coe_mul, Submonoid.coe_mul, coe_symplecticNegJ,
@@ -475,8 +482,8 @@ def IsMetaplecticIntertwiner (S : Matrix.symplecticGroup (Fin d) ℝ)
   (∀ (x ω : EuclideanSpace ℝ (Fin d))
       (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
       U (euclidSymmetricShiftLp x ω f) =
-        euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, ω)).1
-          (euclidPhaseAct S.1 (x, ω)).2 (U f)) ∧
+        euclidSymmetricShiftLp (euclidPhaseAct S.val (x, ω)).1
+          (euclidPhaseAct S.val (x, ω)).2 (U f)) ∧
     ∀ f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))),
       U (euclidReflectLp f) = euclidReflectLp (U f)
 
@@ -487,8 +494,8 @@ theorem isMetaplecticIntertwiner_def (S : Matrix.symplecticGroup (Fin d) ℝ)
       ((∀ (x ω : EuclideanSpace ℝ (Fin d))
           (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
           U (euclidSymmetricShiftLp x ω f) =
-            euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, ω)).1
-              (euclidPhaseAct S.1 (x, ω)).2 (U f)) ∧
+            euclidSymmetricShiftLp (euclidPhaseAct S.val (x, ω)).1
+              (euclidPhaseAct S.val (x, ω)).2 (U f)) ∧
         ∀ f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))),
           U (euclidReflectLp f) = euclidReflectLp (U f)) := by rfl
 
@@ -499,8 +506,8 @@ theorem isMetaplecticIntertwiner_def (S : Matrix.symplecticGroup (Fin d) ℝ)
       (∀ (x ω : EuclideanSpace ℝ (Fin d))
           (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
           U (euclidSymmetricShiftLp x ω f) =
-            euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, ω)).1
-              (euclidPhaseAct S.1 (x, ω)).2 (U f)) ∧
+            euclidSymmetricShiftLp (euclidPhaseAct S.val (x, ω)).1
+              (euclidPhaseAct S.val (x, ω)).2 (U f)) ∧
         ∀ f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))),
           U (euclidReflectLp f) = euclidReflectLp (U f) := by rfl
 
@@ -528,7 +535,7 @@ theorem IsMetaplecticIntertwiner.inv {S : Matrix.symplecticGroup (Fin d) ℝ}
     (h : IsMetaplecticIntertwiner S U) : IsMetaplecticIntertwiner S⁻¹ U.symm := by
   refine ⟨fun x ω f ↦ U.injective ?_, fun f ↦ U.injective ?_⟩
   · rw [U.apply_symm_apply, h.1, U.apply_symm_apply, ← euclidPhaseAct_mul,
-      show S.1 * (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).1 = 1 from
+      show S.val * (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).val = 1 from
         congrArg Subtype.val (mul_inv_cancel S), euclidPhaseAct_one]
   · rw [U.apply_symm_apply, h.2, U.apply_symm_apply]
 
@@ -537,9 +544,9 @@ private lemma isMetaplecticIntertwiner_of_translate_modulate
     (U : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) ≃ₗᵢ[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (htr : ∀ x f, U (euclidTranslateLp x f) =
-      euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, 0)).1 (euclidPhaseAct S.1 (x, 0)).2 (U f))
+      euclidSymmetricShiftLp (euclidPhaseAct S.val (x, 0)).1 (euclidPhaseAct S.val (x, 0)).2 (U f))
     (hmod : ∀ ω f, U (euclidModulateLp ω f) =
-      euclidSymmetricShiftLp (euclidPhaseAct S.1 (0, ω)).1 (euclidPhaseAct S.1 (0, ω)).2 (U f))
+      euclidSymmetricShiftLp (euclidPhaseAct S.val (0, ω)).1 (euclidPhaseAct S.val (0, ω)).2 (U f))
     (href : ∀ f, U (euclidReflectLp f) = euclidReflectLp (U f)) :
     IsMetaplecticIntertwiner S U := by
   refine ⟨fun x ω f ↦ ?_, href⟩
@@ -547,16 +554,16 @@ private lemma isMetaplecticIntertwiner_of_translate_modulate
     euclidSymmetricShiftLp_comp, smul_smul, ← Complex.exp_add]
   have hsymp := symplecticForm_euclidPhaseAct S ((0 : EuclideanSpace ℝ (Fin d)), ω) (x, 0)
   simp only [inner_zero_right, sub_zero] at hsymp
-  have hsum : euclidPhaseAct S.1 (0, ω) + euclidPhaseAct S.1 (x, 0) =
-      euclidPhaseAct S.1 (x, ω) := by rw [← euclidPhaseAct_add]; simp
-  have hfst : (euclidPhaseAct S.1 (0, ω)).1 + (euclidPhaseAct S.1 (x, 0)).1 =
-      (euclidPhaseAct S.1 (x, ω)).1 := congrArg Prod.fst hsum
-  have hsnd : (euclidPhaseAct S.1 (0, ω)).2 + (euclidPhaseAct S.1 (x, 0)).2 =
-      (euclidPhaseAct S.1 (x, ω)).2 := congrArg Prod.snd hsum
+  have hsum : euclidPhaseAct S.val (0, ω) + euclidPhaseAct S.val (x, 0) =
+      euclidPhaseAct S.val (x, ω) := by rw [← euclidPhaseAct_add]; simp
+  have hfst : (euclidPhaseAct S.val (0, ω)).1 + (euclidPhaseAct S.val (x, 0)).1 =
+      (euclidPhaseAct S.val (x, ω)).1 := congrArg Prod.fst hsum
+  have hsnd : (euclidPhaseAct S.val (0, ω)).2 + (euclidPhaseAct S.val (x, 0)).2 =
+      (euclidPhaseAct S.val (x, ω)).2 := congrArg Prod.snd hsum
   have hexp : -(Real.pi * Complex.I * (⟪x, ω⟫_ℝ : ℂ)) +
       Real.pi * Complex.I *
-        ((⟪(euclidPhaseAct S.1 (x, 0)).1, (euclidPhaseAct S.1 (0, ω)).2⟫_ℝ : ℂ) -
-          (⟪(euclidPhaseAct S.1 (0, ω)).1, (euclidPhaseAct S.1 (x, 0)).2⟫_ℝ : ℂ)) = 0 := by
+        ((⟪(euclidPhaseAct S.val (x, 0)).1, (euclidPhaseAct S.val (0, ω)).2⟫_ℝ : ℂ) -
+          (⟪(euclidPhaseAct S.val (0, ω)).1, (euclidPhaseAct S.val (x, 0)).2⟫_ℝ : ℂ)) = 0 := by
     rw [← Complex.ofReal_sub, hsymp]; ring
   rw [hfst, hsnd, hexp, Complex.exp_zero, one_smul]
 
@@ -576,24 +583,24 @@ private lemma det_euclidMatrixLinearMap (M : Matrix (Fin d) (Fin d) ℝ) :
 private def euclidGLContinuousLinearEquiv (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
     EuclideanSpace ℝ (Fin d) ≃L[ℝ] EuclideanSpace ℝ (Fin d) :=
   LinearEquiv.toContinuousLinearEquiv
-    { euclidMatrixLinearMap A.1 with
-      invFun := euclidMatrixAct (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1
+    { euclidMatrixLinearMap A.val with
+      invFun := euclidMatrixAct (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val
       left_inv := fun x ↦ by simp [euclidMatrixLinearMap, ← euclidMatrixAct_mul]
       right_inv := fun x ↦ by simp [euclidMatrixLinearMap, ← euclidMatrixAct_mul] }
 
 private lemma coe_euclidGLContinuousLinearEquiv (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
     (euclidGLContinuousLinearEquiv A :
       EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) =
-      euclidMatrixLinearMap A.1 := rfl
+      euclidMatrixLinearMap A.val := rfl
 
-private lemma gl_det_ne_zero (A : Matrix.GeneralLinearGroup (Fin d) ℝ) : A.1.det ≠ 0 := by
+private lemma gl_det_ne_zero (A : Matrix.GeneralLinearGroup (Fin d) ℝ) : A.val.det ≠ 0 := by
   intro h0
   have h := congrArg Matrix.det (Units.mul_inv A)
   rw [Matrix.det_mul, h0, zero_mul, Matrix.det_one] at h; exact zero_ne_one h
 
 private lemma det_coe_euclidGL (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
     LinearMap.det (euclidGLContinuousLinearEquiv A :
-      EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) = A.1.det := by
+      EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)) = A.val.det := by
   rw [coe_euclidGLContinuousLinearEquiv, det_euclidMatrixLinearMap]
 
 private lemma map_volume_euclidGL_le (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
@@ -618,24 +625,24 @@ def metaplecticBlockDiag (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
   let e := euclidGLContinuousLinearEquiv A⁻¹
   let P : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) ≃L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-    Lp.compEquivOfMapLeSmul ℂ e.continuous.measurable ENNReal.ofReal_ne_top
-      (map_volume_euclidGL_le A⁻¹) e.symm.continuous.measurable ENNReal.ofReal_ne_top
+    Lp.compEquivOfMapLeSmul ℂ e.continuous.aemeasurable ENNReal.ofReal_ne_top
+      (map_volume_euclidGL_le A⁻¹) e.symm.continuous.aemeasurable ENNReal.ofReal_ne_top
       (map_volume_euclidGL_symm_le A⁻¹) e.symm_apply_apply e.apply_symm_apply
   { P.toLinearEquiv.trans (LinearEquiv.smulOfNeZero ℂ _
-      ((|A.1.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) (Complex.ofReal_ne_zero.mpr
+      ((|A.val.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) (Complex.ofReal_ne_zero.mpr
         (Real.rpow_pos_of_pos (abs_pos.mpr (gl_det_ne_zero A)) _).ne')) with
     norm_map' f := by
-      have habs_pos : 0 < |A.1.det| := abs_pos.mpr (gl_det_ne_zero A)
-      have hc_pos : 0 < |A.1.det| ^ (-(1 / 2 : ℝ)) := Real.rpow_pos_of_pos habs_pos _
+      have habs_pos : 0 < |A.val.det| := abs_pos.mpr (gl_det_ne_zero A)
+      have hc_pos : 0 < |A.val.det| ^ (-(1 / 2 : ℝ)) := Real.rpow_pos_of_pos habs_pos _
       have hae : (P f : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume] f ∘ e := by
         dsimp only [P]; rw [Lp.compEquivOfMapLeSmul_apply]
-        exact Lp.coeFn_compOfMapLeSmul e.continuous.measurable ENNReal.ofReal_ne_top
+        exact Lp.coeFn_compOfMapLeSmul e.continuous.aemeasurable ENNReal.ofReal_ne_top
           (map_volume_euclidGL_le A⁻¹) f
       have hdet_inv : (LinearMap.det (e :
-          EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)))⁻¹ = A.1.det := by
+          EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin d)))⁻¹ = A.val.det := by
         rw [det_coe_euclidGL A⁻¹]
         exact inv_eq_of_mul_eq_one_right (by rw [← Matrix.det_mul, Units.inv_mul, Matrix.det_one])
-      have hPf : ‖P f‖ = |A.1.det| ^ (1 / 2 : ℝ) * ‖f‖ := by
+      have hPf : ‖P f‖ = |A.val.det| ^ (1 / 2 : ℝ) * ‖f‖ := by
         rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hae,
           Measure.eLpNorm_comp_continuousLinearEquiv volume f e 2, hdet_inv,
           show (1 / (2 : ℝ≥0∞)).toReal = (1 / 2 : ℝ) by norm_num, ENNReal.toReal_mul,
@@ -648,29 +655,29 @@ def metaplecticBlockDiag (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
 theorem coeFn_metaplecticBlockDiag (A : Matrix.GeneralLinearGroup (Fin d) ℝ)
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
     (metaplecticBlockDiag A f : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume]
-      fun x ↦ ((|A.1.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
-        f (euclidMatrixAct (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1 x) := by
+      fun x ↦ ((|A.val.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
+        f (euclidMatrixAct (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val x) := by
   let e := euclidGLContinuousLinearEquiv A⁻¹
   let Q : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-    Lp.compOfMapLeSmul ℂ e.continuous.measurable ENNReal.ofReal_ne_top
+    Lp.compOfMapLeSmul ℂ e.continuous.aemeasurable ENNReal.ofReal_ne_top
       (map_volume_euclidGL_le A⁻¹)
-  let c : ℂ := ((|A.1.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)
+  let c : ℂ := ((|A.val.det| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)
   have h : metaplecticBlockDiag A f = c • Q f := by
     simp only [metaplecticBlockDiag, LinearIsometryEquiv.coe_mk, LinearEquiv.trans_apply,
       ContinuousLinearEquiv.coe_toLinearEquiv, Lp.compEquivOfMapLeSmul_apply,
-      LinearEquiv.smulOfNeZero_apply, e, Q, c]
+      LinearEquiv.smulOfNeZero_apply, Q, c]
   rw [h]
   filter_upwards [Lp.coeFn_smul c (Q f), Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ)
-    e.continuous.measurable ENNReal.ofReal_ne_top (map_volume_euclidGL_le A⁻¹) f] with x hx hq
+    e.continuous.aemeasurable ENNReal.ofReal_ne_top (map_volume_euclidGL_le A⁻¹) f] with x hx hq
   rw [hx, Pi.smul_apply, smul_eq_mul, hq]; rfl
 
 private lemma quasiMeasurePreserving_euclidGL (A : Matrix.GeneralLinearGroup (Fin d) ℝ) :
-    QuasiMeasurePreserving (euclidMatrixAct A.1)
+    QuasiMeasurePreserving (euclidMatrixAct A.val)
       (volume : Measure (EuclideanSpace ℝ (Fin d)))
       (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-  Measure.LinearMap.quasiMeasurePreserving volume (euclidMatrixLinearMap A.1)
-    (det_euclidMatrixLinearMap A.1 ▸ gl_det_ne_zero A)
+  Measure.LinearMap.quasiMeasurePreserving volume (euclidMatrixLinearMap A.val)
+    (det_euclidMatrixLinearMap A.val ▸ gl_det_ne_zero A)
 
 @[simp] theorem metaplecticBlockDiag_one :
     metaplecticBlockDiag (1 : Matrix.GeneralLinearGroup (Fin d) ℝ) =
@@ -687,7 +694,8 @@ theorem metaplecticBlockDiag_neg_one :
       (neg_neg 1))
   refine LinearIsometryEquiv.ext fun f ↦ Lp.ext ?_
   filter_upwards [coeFn_metaplecticBlockDiag (-1) f, coeFn_euclidReflectLp f] with x h1 h2
-  rw [h1, h2, show |(-1 : Matrix.GeneralLinearGroup (Fin d) ℝ).1.det| = 1 by simp [Matrix.det_neg],
+  rw [h1, h2, show |(-1 : Matrix.GeneralLinearGroup (Fin d) ℝ).val.det| =
+      1 by simp [Matrix.det_neg],
     hinv, Real.one_rpow, Complex.ofReal_one, one_mul, Units.val_neg, Units.val_one,
     euclidMatrixAct_neg_one, euclidReflectFun_apply]
 
@@ -721,9 +729,9 @@ theorem isMetaplecticIntertwiner_metaplecticBlockDiag (A : Matrix.GeneralLinearG
     apply Lp.ext
     filter_upwards [coeFn_metaplecticBlockDiag A (euclidTranslateLp x f),
       (quasiMeasurePreserving_euclidGL A⁻¹).ae_eq_comp (coeFn_euclidTranslateLp x f),
-      coeFn_euclidTranslateLp (euclidMatrixAct A.1 x) (metaplecticBlockDiag A f),
+      coeFn_euclidTranslateLp (euclidMatrixAct A.val x) (metaplecticBlockDiag A f),
       (measurePreserving_sub_right (volume : Measure (EuclideanSpace ℝ (Fin d)))
-        (euclidMatrixAct A.1 x)).quasiMeasurePreserving.ae_eq_comp
+        (euclidMatrixAct A.val x)).quasiMeasurePreserving.ae_eq_comp
         (coeFn_metaplecticBlockDiag A f)] with t h1 h2 h3 h4
     simp only [Function.comp_apply, euclidTranslateFun_apply] at h2 h3 h4
     rw [h1, h2, h3, h4, euclidMatrixAct_sub, ← euclidMatrixAct_mul, Units.inv_mul,
@@ -733,7 +741,7 @@ theorem isMetaplecticIntertwiner_metaplecticBlockDiag (A : Matrix.GeneralLinearG
     apply Lp.ext
     filter_upwards [coeFn_metaplecticBlockDiag A (euclidModulateLp ω f),
       (quasiMeasurePreserving_euclidGL A⁻¹).ae_eq_comp (coeFn_euclidModulateLp ω f),
-      coeFn_euclidModulateLp (euclidMatrixAct (A.1ᵀ)⁻¹ ω) (metaplecticBlockDiag A f),
+      coeFn_euclidModulateLp (euclidMatrixAct (A.valᵀ)⁻¹ ω) (metaplecticBlockDiag A f),
       coeFn_metaplecticBlockDiag A f] with t h1 h2 h3 h4
     simp only [Function.comp_apply, euclidModulateFun_apply] at h2 h3
     rw [h1, h2, h3, h4, inner_euclidMatrixAct, gl_transpose_nonsing_inv A, transpose_transpose]
@@ -792,8 +800,9 @@ private lemma coeFn_chirpSymbol (C : Matrix (Fin d) (Fin d) ℝ) :
   (memLp_top_chirpFun C).coeFn_toLp
 
 private lemma chirpSymbol_comp_cancel (C₁ C₂ : Matrix (Fin d) (Fin d) ℝ) (h : C₁ + C₂ = 0) :
-    Lp.multiplicationOperator (E := ℂ) (chirpSymbol C₁) ∘L
-      Lp.multiplicationOperator (E := ℂ) (chirpSymbol C₂) = ContinuousLinearMap.id ℂ _ := by
+    Lp.multiplicationOperator (E := ℂ) (p := 2) (chirpSymbol C₁) ∘L
+      Lp.multiplicationOperator (E := ℂ) (p := 2) (chirpSymbol C₂) =
+        ContinuousLinearMap.id ℂ _ := by
   rw [Lp.multiplicationOperator_comp_multiplicationOperator]
   have hm : (⇑(chirpSymbol C₁ * chirpSymbol C₂) : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume]
       fun _ ↦ (1 : ℂ) := by
@@ -912,18 +921,20 @@ private theorem exists_metaplecticIntertwiner_upperShear
     (isMetaplecticIntertwiner_fourierTransform d).inv⟩
 
 private theorem exists_metaplecticIntertwiner_of_isUnit_toBlocks₁₁
-    (M : Matrix.symplecticGroup (Fin d) ℝ) (hdet : IsUnit M.1.toBlocks₁₁.det) :
+    (M : Matrix.symplecticGroup (Fin d) ℝ) (hdet : IsUnit M.val.toBlocks₁₁.det) :
     ∃ U, IsMetaplecticIntertwiner M U := by
   let A : Matrix.GeneralLinearGroup (Fin d) ℝ :=
-    Matrix.GeneralLinearGroup.mk'' M.1.toBlocks₁₁ hdet
-  have hright : M.1.toBlocks₁₁ * (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1 = 1 :=
+    Matrix.GeneralLinearGroup.mk'' M.val.toBlocks₁₁ hdet
+  have hright : M.val.toBlocks₁₁ * (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val = 1 :=
     Units.mul_inv A
-  obtain ⟨hQ₁, hQ₂, hD⟩ := SymplecticGroup.symm_and_toBlocks₂₂_of_mem_symplecticGroup M.2 hright
-  set Q₁ := M.1.toBlocks₂₁ * (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1
-  set Q₂ := (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1 * M.1.toBlocks₁₂
-  have hQ₁A : Q₁ * A.1 = M.1.toBlocks₂₁ := by
+  have hQ₁ := SymplecticGroup.isSymm_toBlocks₂₁_mul M.property hright
+  have hQ₂ := SymplecticGroup.isSymm_mul_toBlocks₁₂ M.property hright
+  have hD := SymplecticGroup.toBlocks₂₂_eq_add_transpose M.property hright
+  set Q₁ := M.val.toBlocks₂₁ * (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val
+  set Q₂ := (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val * M.val.toBlocks₁₂
+  have hQ₁A : Q₁ * A.val = M.val.toBlocks₂₁ := by
     rw [Matrix.mul_assoc, Units.inv_mul A, Matrix.mul_one]
-  have hAQ₂ : A.1 * Q₂ = M.1.toBlocks₁₂ := by
+  have hAQ₂ : A.val * Q₂ = M.val.toBlocks₁₂ := by
     rw [← Matrix.mul_assoc, Units.mul_inv A, Matrix.one_mul]
   have hfact : M =
       symplecticLowerShear Q₁ hQ₁ * symplecticBlockDiag A * symplecticUpperShear Q₂ hQ₂ := by
@@ -932,22 +943,22 @@ private theorem exists_metaplecticIntertwiner_of_isUnit_toBlocks₁₁
       coe_symplecticUpperShear, fromBlocks_multiply, fromBlocks_multiply]
     simp only [Matrix.one_mul, Matrix.zero_mul, Matrix.mul_zero, Matrix.mul_one, add_zero,
       zero_add, hQ₁A, hAQ₂]
-    have h22 : M.1.toBlocks₂₁ * Q₂ + (A.1ᵀ)⁻¹ = M.1.toBlocks₂₂ := by
-      rw [gl_transpose_nonsing_inv A, hD, ← hQ₁A]; rfl
-    rw [h22]; exact M.1.fromBlocks_toBlocks.symm
+    have h22 : M.val.toBlocks₂₁ * Q₂ + (A.valᵀ)⁻¹ = M.val.toBlocks₂₂ := by
+      rw [gl_transpose_nonsing_inv A, hD, Matrix.mul_assoc]
+    rw [h22]; exact M.val.fromBlocks_toBlocks.symm
   obtain ⟨U_up, hU_up⟩ := exists_metaplecticIntertwiner_upperShear Q₂ hQ₂
   rw [hfact]
   exact ⟨_, ((isMetaplecticIntertwiner_metaplecticChirp Q₁ hQ₁).mul
     (isMetaplecticIntertwiner_metaplecticBlockDiag A)).mul hU_up⟩
 
 private lemma exists_real_isUnit_det_add_smul (S : Matrix.symplecticGroup (Fin d) ℝ) :
-    ∃ t : ℝ, IsUnit (S.1.toBlocks₁₁ + t • S.1.toBlocks₁₂).det := by
-  set A := S.1.toBlocks₁₁; set B := S.1.toBlocks₁₂
-  set C := S.1.toBlocks₂₁; set D := S.1.toBlocks₂₂
-  have hSblocks : Matrix.fromBlocks A B C D = S.1 := S.1.fromBlocks_toBlocks
+    ∃ t : ℝ, IsUnit (S.val.toBlocks₁₁ + t • S.val.toBlocks₁₂).det := by
+  set A := S.val.toBlocks₁₁; set B := S.val.toBlocks₁₂
+  set C := S.val.toBlocks₂₁; set D := S.val.toBlocks₂₂
+  have hSblocks : Matrix.fromBlocks A B C D = S.val := S.val.fromBlocks_toBlocks
   have hAB : A * Bᵀ = B * Aᵀ := by
     have hSt : Matrix.fromBlocks Aᵀ Cᵀ Bᵀ Dᵀ ∈ Matrix.symplecticGroup (Fin d) ℝ := by
-      rw [← Matrix.fromBlocks_transpose, hSblocks]; exact SymplecticGroup.transpose_mem S.2
+      rw [← Matrix.fromBlocks_transpose, hSblocks]; exact SymplecticGroup.transpose_mem S.property
     simpa only [Matrix.transpose_transpose] using (SymplecticGroup.fromBlocks_mem_iff.mp hSt).1
   have hpos_inj : Function.Injective (A * Aᵀ + B * Bᵀ).mulVec := by
     rw [← coe_mulVecLin, ← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
@@ -963,9 +974,9 @@ private lemma exists_real_isUnit_det_add_smul (S : Matrix.symplecticGroup (Fin d
         (fun j _ ↦ mul_self_nonneg (v j))).mp hv i (Finset.mem_univ i))
     have hAx : Aᵀ *ᵥ x = 0 := hv0 _ (le_antisymm (by linarith [hnn (Bᵀ *ᵥ x)]) (hnn (Aᵀ *ᵥ x)))
     have hBx : Bᵀ *ᵥ x = 0 := hv0 _ (le_antisymm (by linarith [hnn (Aᵀ *ᵥ x)]) (hnn (Bᵀ *ᵥ x)))
-    have hSt_unit : IsUnit S.1ᵀ := (S.1ᵀ.isUnit_iff_isUnit_det).mpr
-      (SymplecticGroup.symplectic_det (SymplecticGroup.transpose_mem S.2))
-    have hSt_vec : S.1ᵀ *ᵥ Sum.elim x 0 = S.1ᵀ *ᵥ Sum.elim 0 0 := by
+    have hSt_unit : IsUnit S.valᵀ := (S.valᵀ.isUnit_iff_isUnit_det).mpr
+      (SymplecticGroup.symplectic_det (SymplecticGroup.transpose_mem S.property))
+    have hSt_vec : S.valᵀ *ᵥ Sum.elim x 0 = S.valᵀ *ᵥ Sum.elim 0 0 := by
       rw [← hSblocks, Matrix.fromBlocks_transpose, fromBlocks_mulVec, fromBlocks_mulVec]
       simp [hAx, hBx]
     exact (Sum.elim_eq_iff.mp ((Matrix.mulVec_injective_iff_isUnit.mpr hSt_unit) hSt_vec)).1
@@ -1029,10 +1040,10 @@ theorem exists_metaplecticIntertwiner (S : Matrix.symplecticGroup (Fin d) ℝ) :
   have ht_symm : (t • (1 : Matrix (Fin d) (Fin d) ℝ)).IsSymm := Matrix.isSymm_one.smul t
   let L := symplecticLowerShear (t • (1 : Matrix (Fin d) (Fin d) ℝ)) ht_symm
   let M := S * L
-  have hM_blk : M.1.toBlocks₁₁ = S.1.toBlocks₁₁ + t • S.1.toBlocks₁₂ := by
-    rw [show M.1 = S.1 * Matrix.fromBlocks 1 0 (t • 1) 1 from by
+  have hM_blk : M.val.toBlocks₁₁ = S.val.toBlocks₁₁ + t • S.val.toBlocks₁₂ := by
+    rw [show M.val = S.val * Matrix.fromBlocks 1 0 (t • 1) 1 from by
       simp [M, L, Submonoid.coe_mul, coe_symplecticLowerShear],
-      ← S.1.fromBlocks_toBlocks, fromBlocks_multiply]; simp
+      ← S.val.fromBlocks_toBlocks, fromBlocks_multiply]; simp
   obtain ⟨U_M, hU_M⟩ := exists_metaplecticIntertwiner_of_isUnit_toBlocks₁₁ M (hM_blk ▸ ht)
   rw [show S = M * L⁻¹ by simp [M]]
   exact ⟨_, hU_M.mul (isMetaplecticIntertwiner_metaplecticChirp _ ht_symm).inv⟩
@@ -1101,13 +1112,13 @@ private lemma fourierTransform_euclideanFinZero :
     f (isClosed_eq (by fun_prop) continuous_id) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : E0 → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : E0 → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : E0 → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   have huniv : (Set.univ : Set E0) = unitCubeIco 0 := by
     ext x; simp only [Set.mem_univ, unitCubeIco_def, true_iff]; exact fun i ↦ Fin.elim0 i
   have hvol : (volume : Measure E0).real Set.univ = 1 := by
     rw [Measure.real, huniv, volume_unitCubeIco, ENNReal.toReal_one]
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl]
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero two_ne_zero]
   filter_upwards [hφ1.coeFn_fourier_toLp hφ2, hφ2.coeFn_toLp] with ξ hξ1 hξ2
   change ⇑(𝓕 (hφ2.toLp φ) : Lp ℂ 2 (volume : Measure E0)) ξ = _
   rw [hξ1, hξ2, Real.fourier_eq',
@@ -1130,8 +1141,8 @@ theorem metaplecticOp_symplecticNegJ (d : ℕ) :
       rw [coe_symplecticNegJ, coe_symplecticBlockDiag,
         show -Matrix.J (Fin d) ℝ = Matrix.fromBlocks 0 1 (-1) 0 by
           simp [Matrix.J, fromBlocks_neg]] at hmat
-      have hA0 : (0 : Matrix (Fin d) (Fin d) ℝ) = A.1 := (fromBlocks_inj.mp hmat).1
-      have hmul : A.1 * (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).1 = 1 := Units.mul_inv A
+      have hA0 : (0 : Matrix (Fin d) (Fin d) ℝ) = A.val := (fromBlocks_inj.mp hmat).1
+      have hmul : A.val * (A⁻¹ : Matrix.GeneralLinearGroup (Fin d) ℝ).val = 1 := Units.mul_inv A
       rw [← hA0, Matrix.zero_mul] at hmul
       exact zero_ne_one (congrFun (congrFun hmul ⟨0, hd⟩) ⟨0, hd⟩)
     simp only [metaplecticOp, hnot, ↓reduceDIte, ↓reduceIte]
@@ -1141,8 +1152,8 @@ theorem metaplecticOp_euclidSymmetricShiftLp (S : Matrix.symplecticGroup (Fin d)
     (x ω : EuclideanSpace ℝ (Fin d))
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
     metaplecticOp S (euclidSymmetricShiftLp x ω f) =
-      euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, ω)).1
-        (euclidPhaseAct S.1 (x, ω)).2 (metaplecticOp S f) :=
+      euclidSymmetricShiftLp (euclidPhaseAct S.val (x, ω)).1
+        (euclidPhaseAct S.val (x, ω)).2 (metaplecticOp S f) :=
   (isMetaplecticIntertwiner_metaplecticOp S).1 x ω f
 
 /-- Inverse intertwining of `(metaplecticOp S).symm` with `euclidSymmetricShiftLp`. -/
@@ -1150,8 +1161,8 @@ theorem metaplecticOp_symm_euclidSymmetricShiftLp (S : Matrix.symplecticGroup (F
     (x ω : EuclideanSpace ℝ (Fin d))
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
     (metaplecticOp S).symm (euclidSymmetricShiftLp x ω f) =
-      euclidSymmetricShiftLp (euclidPhaseAct (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).1 (x, ω)).1
-        (euclidPhaseAct (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).1 (x, ω)).2
+      euclidSymmetricShiftLp (euclidPhaseAct (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).val (x, ω)).1
+        (euclidPhaseAct (S⁻¹ : Matrix.symplecticGroup (Fin d) ℝ).val (x, ω)).2
         ((metaplecticOp S).symm f) :=
   (isMetaplecticIntertwiner_metaplecticOp S).inv.1 x ω f
 
@@ -1182,12 +1193,12 @@ theorem exists_sign_metaplecticOp_symm_reflect (S : Matrix.symplecticGroup (Fin 
 theorem euclidStft_euclidPhaseAct_symplectic
     (g f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (S : Matrix.symplecticGroup (Fin d) ℝ) (x ω : EuclideanSpace ℝ (Fin d)) :
-    euclidStft g f (euclidPhaseAct S.1 (x, ω)).1 (euclidPhaseAct S.1 (x, ω)).2 =
+    euclidStft g f (euclidPhaseAct S.val (x, ω)).1 (euclidPhaseAct S.val (x, ω)).2 =
       Complex.exp (Real.pi * Complex.I *
         ((⟪x, ω⟫_ℝ : ℂ) -
-          (⟪(euclidPhaseAct S.1 (x, ω)).1, (euclidPhaseAct S.1 (x, ω)).2⟫_ℝ : ℂ))) *
+          (⟪(euclidPhaseAct S.val (x, ω)).1, (euclidPhaseAct S.val (x, ω)).2⟫_ℝ : ℂ))) *
         euclidStft ((metaplecticOp S).symm g) ((metaplecticOp S).symm f) x ω := by
-  set p' := euclidPhaseAct S.1 (x, ω)
+  set p' := euclidPhaseAct S.val (x, ω)
   have h1 := inner_euclidSymmetricShiftLp_eq_stft g f p'.1 p'.2
   have h2 : ⟪euclidSymmetricShiftLp p'.1 p'.2 g, f⟫_ℂ =
       Complex.exp (Real.pi * Complex.I * (⟪x, ω⟫_ℝ : ℂ)) *
@@ -1216,14 +1227,14 @@ theorem norm_euclidStft_euclidPhaseAct_symplectic
     (g f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (S : Matrix.symplecticGroup (Fin d) ℝ)
     (z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
-    ‖euclidStft g f (euclidPhaseAct S.1 z).1 (euclidPhaseAct S.1 z).2‖ =
+    ‖euclidStft g f (euclidPhaseAct S.val z).1 (euclidPhaseAct S.val z).2‖ =
       ‖euclidStft ((metaplecticOp S).symm g) ((metaplecticOp S).symm f) z.1 z.2‖ := by
   rcases z with ⟨x, ω⟩
   rw [euclidStft_euclidPhaseAct_symplectic, norm_mul,
     show Real.pi * Complex.I * ((⟪x, ω⟫_ℝ : ℂ) -
-        (⟪(euclidPhaseAct S.1 (x, ω)).1, (euclidPhaseAct S.1 (x, ω)).2⟫_ℝ : ℂ)) =
-      ((Real.pi * (⟪x, ω⟫_ℝ - ⟪(euclidPhaseAct S.1 (x, ω)).1,
-        (euclidPhaseAct S.1 (x, ω)).2⟫_ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
+        (⟪(euclidPhaseAct S.val (x, ω)).1, (euclidPhaseAct S.val (x, ω)).2⟫_ℝ : ℂ)) =
+      ((Real.pi * (⟪x, ω⟫_ℝ - ⟪(euclidPhaseAct S.val (x, ω)).1,
+        (euclidPhaseAct S.val (x, ω)).2⟫_ℝ) : ℝ) : ℂ) * Complex.I by push_cast; ring,
     Complex.norm_exp_ofReal_mul_I, one_mul]
 
 /-- **Projective uniqueness** of metaplectic operators: any two unitary equivalences on
@@ -1236,13 +1247,13 @@ theorem exists_unit_smul_of_intertwines_symmetricShift
     (h₁ : ∀ (x ω : EuclideanSpace ℝ (Fin d))
       (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
       U₁ (euclidSymmetricShiftLp x ω f) =
-        euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, ω)).1
-          (euclidPhaseAct S.1 (x, ω)).2 (U₁ f))
+        euclidSymmetricShiftLp (euclidPhaseAct S.val (x, ω)).1
+          (euclidPhaseAct S.val (x, ω)).2 (U₁ f))
     (h₂ : ∀ (x ω : EuclideanSpace ℝ (Fin d))
       (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
       U₂ (euclidSymmetricShiftLp x ω f) =
-        euclidSymmetricShiftLp (euclidPhaseAct S.1 (x, ω)).1
-          (euclidPhaseAct S.1 (x, ω)).2 (U₂ f)) :
+        euclidSymmetricShiftLp (euclidPhaseAct S.val (x, ω)).1
+          (euclidPhaseAct S.val (x, ω)).2 (U₂ f)) :
     ∃ c : ℂ, ‖c‖ = 1 ∧
       ∀ f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))), U₁ f = c • U₂ f := by
   have hcomm : ∀ x ω f, (U₁.trans U₂.symm) (euclidTimeFreqShiftLp x ω f) =
@@ -1302,24 +1313,25 @@ theorem exists_eq_smul_metaplecticOp_iff (S : Matrix.symplecticGroup (Fin d) ℝ
   have hshift_eq : ∀ (p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d))
       (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
       euclidSymmetricShiftLp p.1 p.2 f =
-        euclidSymmetricShiftLp (euclidPhaseAct S.1 p).1 (euclidPhaseAct S.1 p).2 f := fun p f ↦ by
+        euclidSymmetricShiftLp (euclidPhaseAct S.val p).1 (euclidPhaseAct S.val p).2 f :=
+            fun p f ↦ by
     have hint := metaplecticOp_euclidSymmetricShiftLp S p.1 p.2 f
     rw [hc, hc, map_smul, smul_right_inj hc_ne] at hint; exact hint
   have hphase_id : ∀ p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d),
-      euclidPhaseAct S.1 p = p := fun p ↦ by
-    set w := euclidPhaseAct S.1 p - p
+      euclidPhaseAct S.val p = p := fun p ↦ by
+    set w := euclidPhaseAct S.val p - p
     suffices hw_zero : w = 0 from sub_eq_zero.mp hw_zero
     by_contra hw
     set α : ℂ := Real.pi * Complex.I *
-      ((⟪(euclidPhaseAct S.1 p).1, p.2⟫_ℝ : ℂ) - (⟪p.1, (euclidPhaseAct S.1 p).2⟫_ℝ : ℂ))
+      ((⟪(euclidPhaseAct S.val p).1, p.2⟫_ℝ : ℂ) - (⟪p.1, (euclidPhaseAct S.val p).2⟫_ℝ : ℂ))
     have hscalar : ∀ f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))),
         euclidSymmetricShiftLp w.1 w.2 f = Complex.exp α • f := fun f ↦ by
       have h1 := congrArg (euclidSymmetricShiftLp (-p.1) (-p.2)) (hshift_eq p f)
       rw [euclidSymmetricShiftLp_comp, euclidSymmetricShiftLp_comp] at h1
       simp only [inner_neg_left, inner_neg_right, neg_add_cancel,
         euclidSymmetricShiftLp_zero_right, euclidTranslateLp_zero] at h1
-      have hw1 : -p.1 + (euclidPhaseAct S.1 p).1 = w.1 := by simp [w, sub_eq_add_neg, add_comm]
-      have hw2 : -p.2 + (euclidPhaseAct S.1 p).2 = w.2 := by simp [w, sub_eq_add_neg, add_comm]
+      have hw1 : -p.1 + (euclidPhaseAct S.val p).1 = w.1 := by simp [w, sub_eq_add_neg, add_comm]
+      have hw2 : -p.2 + (euclidPhaseAct S.val p).2 = w.2 := by simp [w, sub_eq_add_neg, add_comm]
       have hlhs1 : Complex.exp (Real.pi * Complex.I *
           (((-⟪p.1, p.2⟫_ℝ : ℝ) : ℂ) - ((-⟪p.1, p.2⟫_ℝ : ℝ) : ℂ))) • f = f := by simp
       rw [hlhs1, hw1, hw2] at h1
@@ -1373,7 +1385,7 @@ theorem exists_eq_smul_metaplecticOp_iff (S : Matrix.symplecticGroup (Fin d) ℝ
   have hp : Sum.elim p.1.ofLp p.2.ofLp = Pi.single j 1 := by ext (k | k) <;> rfl
   have heq := congrArg (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
     Sum.elim z.1.ofLp z.2.ofLp) (hphase_id p)
-  have hcol : S.1 *ᵥ Pi.single j 1 = (1 : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) ℝ) *ᵥ
+  have hcol : S.val *ᵥ Pi.single j 1 = (1 : Matrix (Fin d ⊕ Fin d) (Fin d ⊕ Fin d) ℝ) *ᵥ
       Pi.single j 1 := by simpa only [sumElim_euclidPhaseAct, hp, one_mulVec] using heq
   simpa [mulVec_single] using congrFun hcol i
 
@@ -1387,16 +1399,17 @@ theorem isHilbertFrame_gabor_symplectic_iff
     (g : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))
     (ℒ : Set (EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d))) (A B : ℝ) :
     InnerProductSpace.IsHilbertFrame ℂ
-      (fun w : ↥(euclidPhaseAct S.1 '' ℒ) ↦ euclidTimeFreqShiftLp w.1.1 w.1.2 g) A B ↔
+      (fun w : ↥(euclidPhaseAct S.val '' ℒ) ↦ euclidTimeFreqShiftLp w.val.1 w.val.2 g) A B ↔
     InnerProductSpace.IsHilbertFrame ℂ
-      (fun z : ↥ℒ ↦ euclidTimeFreqShiftLp z.1.1 z.1.2 ((metaplecticOp S).symm g)) A B := by
-  let σ : ↥ℒ ≃ ↥(euclidPhaseAct S.1 '' ℒ) :=
-    Equiv.Set.image (euclidPhaseAct S.1) ℒ (euclidPhaseAct_symplectic_injective S)
+      (fun z : ↥ℒ ↦ euclidTimeFreqShiftLp z.val.1 z.val.2 ((metaplecticOp S).symm g)) A B := by
+  let σ : ↥ℒ ≃ ↥(euclidPhaseAct S.val '' ℒ) :=
+    Equiv.Set.image (euclidPhaseAct S.val) ℒ (euclidPhaseAct_symplectic_injective S)
   rw [← InnerProductSpace.isHilbertFrame_comp_equiv_iff σ]
   simp only [InnerProductSpace.isHilbertFrame_iff, Function.comp_apply, σ, Equiv.Set.image_apply]
   have hterm : ∀ (z : ↥ℒ) (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))),
-      ‖⟪euclidTimeFreqShiftLp (euclidPhaseAct S.1 z.1).1 (euclidPhaseAct S.1 z.1).2 g, f⟫_ℂ‖ ^ 2 =
-        ‖⟪euclidTimeFreqShiftLp z.1.1 z.1.2 ((metaplecticOp S).symm g),
+      ‖⟪euclidTimeFreqShiftLp (euclidPhaseAct S.val z.val).1
+          (euclidPhaseAct S.val z.val).2 g, f⟫_ℂ‖ ^ 2 =
+        ‖⟪euclidTimeFreqShiftLp z.val.1 z.val.2 ((metaplecticOp S).symm g),
           (metaplecticOp S).symm f⟫_ℂ‖ ^ 2 := fun z f ↦ by
     rw [← euclidStft_apply, ← euclidStft_apply, norm_euclidStft_euclidPhaseAct_symplectic]
   simp_rw [hterm]
@@ -1412,9 +1425,9 @@ over the symplectically deformed lattice `euclidPhaseAct S.1 '' (ℤ² × ℤ²)
 theorem isParsevalFrame_planarUnitSquareWindowLp_symplectic
     (S : Matrix.symplecticGroup (Fin 2) ℝ) :
     InnerProductSpace.IsHilbertFrame ℂ
-      (fun w : ↥(euclidPhaseAct S.1 ''
+      (fun w : ↥(euclidPhaseAct S.val ''
           (Set.range (zLatticeVec (d := 2)) ×ˢ Set.range (zLatticeVec (d := 2)))) ↦
-        euclidTimeFreqShiftLp w.1.1 w.1.2 (metaplecticOp S planarUnitSquareWindowLp)) 1 1 := by
+        euclidTimeFreqShiftLp w.val.1 w.val.2 (metaplecticOp S planarUnitSquareWindowLp)) 1 1 := by
   rw [isHilbertFrame_gabor_symplectic_iff, LinearIsometryEquiv.symm_apply_apply]
   obtain ⟨hg, honb⟩ :=
     isGaborOrthonormalBasis_iff.mp (isGaborOrthonormalBasis_indicator_unitCubeIco 2)
@@ -1428,7 +1441,7 @@ theorem isParsevalFrame_planarUnitSquareWindowLp_symplectic
     (Equiv.Set.prod (Set.range (zLatticeVec (d := 2))) (Set.range (zLatticeVec (d := 2)))).symm
   rw [← InnerProductSpace.isHilbertFrame_comp_equiv_iff e]
   have hfun : ((fun z : ↥(Set.range (zLatticeVec (d := 2)) ×ˢ Set.range (zLatticeVec (d := 2))) ↦
-      euclidTimeFreqShiftLp z.1.1 z.1.2 planarUnitSquareWindowLp) ∘ e) = ⇑honb.hilbertBasis :=
+      euclidTimeFreqShiftLp z.val.1 z.val.2 planarUnitSquareWindowLp) ∘ e) = ⇑honb.hilbertBasis :=
     funext fun ts ↦ by
       simp only [Function.comp_apply, honb.hilbertBasis_apply, gaborSetSystemLp_apply,
         euclidTimeFreqShiftLp_apply]; rfl

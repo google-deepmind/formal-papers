@@ -72,6 +72,9 @@ $$\min_{z \in \mathbb{R}^{\iota_z}} \; \tfrac{1}{2} z^\top P z + (F x + c)^\top 
   Cambridge University Press, 2017, DOI `10.1017/9781139061759`.
 - S. Boyd, L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   DOI `10.1017/CBO9780511804441`.
+* Marsalis Gibson, Yiling You, Alexandre Bayen, *Parallel Network Flow Allocation in Repeated
+  Routing Games via LQR Optimal Control*, arXiv:2112.14888 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -448,17 +451,17 @@ theorem isConvexPolyhedron_mpqpFeasibleParams [Finite ιq] (G : Matrix ιq ιz �
         (fun y hy ↦ neg_nonpos.mp (h y hy)) (by simp) (fun y₁ y₂ _ _ ih₁ ih₂ ↦ ?_)
         (fun t y _ ih ↦ ?_) hlamK
       · rw [add_dotProduct]; exact add_nonneg ih₁ ih₂
-      · rw [← Nonneg.coe_smul, smul_dotProduct, smul_eq_mul]; exact mul_nonneg t.2 ih
+      · rw [← Nonneg.coe_smul, smul_dotProduct, smul_eq_mul]; exact mul_nonneg t.val_nonneg ih
   let ℓ (lam : ιq → ℝ) : (ιx → ℝ) →L[ℝ] ℝ :=
     ∑ j : ιx, (-(Sᵀ *ᵥ lam) j) • ContinuousLinearMap.proj j
   let g (r : R) : (ιx → ℝ) →ᴬ[ℝ] ℝ :=
-    (ℓ r.1).toContinuousAffineMap - ContinuousAffineMap.const ℝ (ιx → ℝ) (r.1 ⬝ᵥ W)
-  have hg_apply : ∀ (r : R) (x : ιx → ℝ), g r x = -(r.1 ⬝ᵥ (W + S *ᵥ x)) := fun r x ↦ by
-    have hdot : (ℓ r.1) x = -(r.1 ⬝ᵥ (S *ᵥ x)) := by
-      have h1 : (ℓ r.1) x = -(Sᵀ *ᵥ r.1) ⬝ᵥ x := by
+    (ℓ r.val).toContinuousAffineMap - ContinuousAffineMap.const ℝ (ιx → ℝ) (r.val ⬝ᵥ W)
+  have hg_apply : ∀ (r : R) (x : ιx → ℝ), g r x = -(r.val ⬝ᵥ (W + S *ᵥ x)) := fun r x ↦ by
+    have hdot : (ℓ r.val) x = -(r.val ⬝ᵥ (S *ᵥ x)) := by
+      have h1 : (ℓ r.val) x = -(Sᵀ *ᵥ r.val) ⬝ᵥ x := by
         simp [ℓ, dotProduct, mul_comm]
       rw [h1, neg_dotProduct, transpose_mulVec_dotProduct_mpqp]
-    change (ℓ r.1) x - r.1 ⬝ᵥ W = _
+    change (ℓ r.val) x - r.val ⬝ᵥ W = _
     rw [hdot, dotProduct_add]
     ring
   have hset : mpqpFeasibleParams G W S = {x : ιx → ℝ | ∀ r : R, g r x ≤ 0} := by

@@ -230,21 +230,22 @@ theorem isOrientation_toSignFn {G : SimpleGraph V} (o : TauCeti.DoubledQuiver.Or
 `TauCeti.DoubledQuiver.Orientation G`. -/
 noncomputable def isOrientationEquivDoubledQuiver (G : SimpleGraph V) :
     {σ : V → V → ℤ // G.IsOrientation σ} ≃ TauCeti.DoubledQuiver.Orientation G where
-  toFun s := s.2.toDoubledQuiverOrientation
+  toFun s := s.property.toDoubledQuiverOrientation
   invFun o := ⟨toSignFn o, isOrientation_toSignFn o⟩
   left_inv s := by
     apply Subtype.ext
     funext i j
-    change toSignFn s.2.toDoubledQuiverOrientation i j = s.1 i j
+    change toSignFn s.property.toDoubledQuiverOrientation i j = s.val i j
     by_cases hij : G.Adj i j
-    · rcases s.2.eq_one_or_neg_one_of_adj hij with h | h
-      · rw [toSignFn_of_mem _ hij ((s.2.mem_toDoubledQuiverOrientation_iff ⟨(i, j), hij⟩).mpr h), h]
-      · have hne : (⟨(i, j), hij⟩ : G.Dart) ∉ s.2.toDoubledQuiverOrientation := by
-          rw [s.2.mem_toDoubledQuiverOrientation_iff]
-          change s.1 i j ≠ 1
+    · rcases s.property.eq_one_or_neg_one_of_adj hij with h | h
+      · rw [toSignFn_of_mem _ hij
+          ((s.property.mem_toDoubledQuiverOrientation_iff ⟨(i, j), hij⟩).mpr h), h]
+      · have hne : (⟨(i, j), hij⟩ : G.Dart) ∉ s.property.toDoubledQuiverOrientation := by
+          rw [s.property.mem_toDoubledQuiverOrientation_iff]
+          change s.val i j ≠ 1
           omega
         rw [toSignFn_of_notMem _ hij hne, h]
-    · rw [toSignFn_of_not_adj _ hij, s.2.eq_zero_of_not_adj hij]
+    · rw [toSignFn_of_not_adj _ hij, s.property.eq_zero_of_not_adj hij]
   right_inv o := by
     ext d
     change d ∈ (isOrientation_toSignFn o).toDoubledQuiverOrientation ↔ d ∈ o
@@ -257,14 +258,14 @@ noncomputable def isOrientationEquivDoubledQuiver (G : SimpleGraph V) :
 @[simp]
 theorem isOrientationEquivDoubledQuiver_apply (G : SimpleGraph V)
     (s : {σ : V → V → ℤ // G.IsOrientation σ}) :
-    G.isOrientationEquivDoubledQuiver s = s.2.toDoubledQuiverOrientation :=
+    G.isOrientationEquivDoubledQuiver s = s.property.toDoubledQuiverOrientation :=
   rfl
 
 /-- Inverse evaluation of `SimpleGraph.isOrientationEquivDoubledQuiver`. -/
 @[simp]
 theorem isOrientationEquivDoubledQuiver_symm_apply (G : SimpleGraph V)
     (o : TauCeti.DoubledQuiver.Orientation G) :
-    (G.isOrientationEquivDoubledQuiver.symm o).1 = toSignFn o :=
+    (G.isOrientationEquivDoubledQuiver.symm o).val = toSignFn o :=
   rfl
 
 /-- Canonical equivalence between sign-function orientations of `G` and multigraph edge orientations
@@ -310,10 +311,10 @@ theorem finite_setOf_isOrientation [Finite V] (G : SimpleGraph V) :
     ({σ : V → V → ℤ | G.IsOrientation σ}).Finite := by
   let S : Finset ℤ := {-1, 0, 1}
   let f : {σ : V → V → ℤ // G.IsOrientation σ} → (V × V → S) := fun s p ↦
-    ⟨s.1 p.1 p.2, by
+    ⟨s.val p.1 p.2, by
       by_cases h : G.Adj p.1 p.2
-      · rcases s.2.eq_one_or_neg_one_of_adj h with h1 | h1 <;> simp [S, h1]
-      · simp [S, s.2.eq_zero_of_not_adj h]⟩
+      · rcases s.property.eq_one_or_neg_one_of_adj h with h1 | h1 <;> simp [S, h1]
+      · simp [S, s.property.eq_zero_of_not_adj h]⟩
   have hf : Function.Injective f := by
     intro s₁ s₂ h
     apply Subtype.ext

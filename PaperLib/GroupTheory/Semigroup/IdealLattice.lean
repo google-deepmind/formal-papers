@@ -62,6 +62,8 @@ ideals. All results are proved under standard Lean axioms (`propext`, `Classical
   ISBN 0-19-851194-9, doi:10.1093/oso/9780198511946.001.0001.
 - D. Rees, *On semi-groups*, Mathematical Proceedings of the Cambridge Philosophical Society (1940),
   doi:10.1017/s0305004100017436.
+* Amartya Goswami, *Spectrality and monoids*, arXiv:2407.04644 (2024) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -179,9 +181,9 @@ theorem isCompactElement_iff_fg {I : SemigroupIdeal M} :
         refine iSup₂_le fun a ha ↦ le_sSup ?_
         exact ⟨{a}, ⟨a, ha, rfl⟩, rfl⟩
   obtain ⟨t, ht, hIt⟩ := (isCompactElement_iff_exists_le_sSup_of_le_sSup I).mp hI _ hle
-  have hchoose : ∀ J : t, ∃ a ∈ I, J.1 = closure ({a} : Set M) := by
+  have hchoose : ∀ J : t, ∃ a ∈ I, J.val = closure ({a} : Set M) := by
     intro J
-    obtain ⟨_, ⟨a, ha, rfl⟩, hJ⟩ := ht J.2
+    obtain ⟨_, ⟨a, ha, rfl⟩, hJ⟩ := ht J.property
     exact ⟨a, ha, hJ.symm⟩
   choose f hfI hf using hchoose
   refine ⟨Set.range f, Set.finite_range f, le_antisymm ?_ ?_⟩
@@ -348,17 +350,17 @@ nonemptiness of the intersection of all nonempty ideals. -/
 theorem nonempty_sInf_forall_iff_nonempty_iInf_nonempty :
     (∀ S : Set (SemigroupIdeal M), S.Nonempty → (∀ I ∈ S, (I : Set M).Nonempty) →
         ((sInf S : SemigroupIdeal M) : Set M).Nonempty) ↔
-      ((⨅ I : {I : SemigroupIdeal M // (I : Set M).Nonempty}, I.1 : SemigroupIdeal M) :
+      ((⨅ I : {I : SemigroupIdeal M // (I : Set M).Nonempty}, I.val : SemigroupIdeal M) :
         Set M).Nonempty := by
   constructor
   · intro h
     let S : Set (SemigroupIdeal M) := {I : SemigroupIdeal M | (I : Set M).Nonempty}
     have hSne : S.Nonempty := ⟨⊤, Set.univ_nonempty⟩
-    have hEq : (⨅ I : {I : SemigroupIdeal M // (I : Set M).Nonempty}, I.1) = sInf S := by
+    have hEq : (⨅ I : {I : SemigroupIdeal M // (I : Set M).Nonempty}, I.val) = sInf S := by
       refine le_antisymm ?_ ?_
       · exact le_sInf fun I hI ↦ iInf_le (fun J : {J : SemigroupIdeal M // (J : Set M).Nonempty} ↦
-          J.1) ⟨I, hI⟩
-      · exact le_iInf fun I ↦ sInf_le I.2
+          J.val) ⟨I, hI⟩
+      · exact le_iInf fun I ↦ sInf_le I.property
     rw [hEq]
     exact h S hSne fun _ hI ↦ hI
   · intro hK S _ hS
@@ -376,10 +378,10 @@ theorem nonempty_sInf_forall_iff_exists_least_nonempty :
   rw [nonempty_sInf_forall_iff_nonempty_iInf_nonempty]
   constructor
   · intro hK
-    refine ⟨⨅ I : {I : SemigroupIdeal M // (I : Set M).Nonempty}, I.1, hK, fun I hI ↦ ?_⟩
-    exact iInf_le (fun J : {J : SemigroupIdeal M // (J : Set M).Nonempty} ↦ J.1) ⟨I, hI⟩
+    refine ⟨⨅ I : {I : SemigroupIdeal M // (I : Set M).Nonempty}, I.val, hK, fun I hI ↦ ?_⟩
+    exact iInf_le (fun J : {J : SemigroupIdeal M // (J : Set M).Nonempty} ↦ J.val) ⟨I, hI⟩
   · rintro ⟨K, ⟨x, hx⟩, hKmin⟩
-    exact ⟨x, SubMulAction.mem_iInf.mpr fun I ↦ hKmin I.1 I.2 hx⟩
+    exact ⟨x, SubMulAction.mem_iInf.mpr fun I ↦ hKmin I.val I.property hx⟩
 
 end Kernel
 

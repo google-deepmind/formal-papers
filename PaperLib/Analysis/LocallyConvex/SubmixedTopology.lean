@@ -35,6 +35,11 @@ results are proved under standard Lean axioms.
   `LocallyConvex.SaksSpace.toSubmixedSaksOf`, `LocallyConvex.SaksSpace.toSubmixedSaks`.
 * `LocallyConvex.SaksSpace.submixedTopologyOf_eq_mixedTopology_of_decompose`,
   `LocallyConvex.SaksSpace.submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,21 +98,21 @@ pointwise bounded by the ambient norm `‖·‖`. -/
 theorem bddAbove_submixedTerm {𝕜 : Type u} [NormedField 𝕜] {X : Type v} [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖)
     (idx : SubmixedSeqIndex 𝕜 X Γ) (x : X) :
-    BddAbove (Set.range fun n : ℕ ↦ idx.weight n * (idx.seminormSeq n).1 x) := by
+    BddAbove (Set.range fun n : ℕ ↦ idx.weight n * (idx.seminormSeq n).val x) := by
   obtain ⟨C, hC_pos, hC⟩ := exists_bound_submixedWeight idx
   refine ⟨C * ‖x‖, ?_⟩
   rintro _ ⟨n, rfl⟩
-  exact mul_le_mul (hC n) (hΓ_le _ (idx.seminormSeq n).2 x) (apply_nonneg _ _) hC_pos.le
+  exact mul_le_mul (hC n) (hΓ_le _ (idx.seminormSeq n).property x) (apply_nonneg _ _) hC_pos.le
 
 /-- The countable-supremum submixed seminorm `x ↦ ⨆ n, idx.weight n * (idx.seminormSeq n).1 x`
 associated to `idx : SubmixedSeqIndex 𝕜 X Γ`. -/
 def submixedSeminorm {𝕜 : Type u} [NormedField 𝕜] {X : Type v} [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖)
     (idx : SubmixedSeqIndex 𝕜 X Γ) : Seminorm 𝕜 X :=
-  Seminorm.ofSMulLE (𝕜 := 𝕜) (fun x ↦ ⨆ n : ℕ, idx.weight n * (idx.seminormSeq n).1 x)
+  Seminorm.ofSMulLE (𝕜 := 𝕜) (fun x ↦ ⨆ n : ℕ, idx.weight n * (idx.seminormSeq n).val x)
     (by simp)
     (fun x y ↦ ciSup_le fun n ↦ by
-      have hadd := mul_le_mul_of_nonneg_left (map_add_le_add (idx.seminormSeq n).1 x y)
+      have hadd := mul_le_mul_of_nonneg_left (map_add_le_add (idx.seminormSeq n).val x y)
         (idx.weight_nonneg n)
       rw [mul_add] at hadd
       exact hadd.trans (add_le_add
@@ -122,20 +127,20 @@ theorem submixedSeminorm_def {𝕜 : Type u} [NormedField 𝕜] {X : Type v} [No
     [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖)
     (idx : SubmixedSeqIndex 𝕜 X Γ) :
     ⇑(submixedSeminorm hΓ_le idx) =
-      fun x ↦ ⨆ n : ℕ, idx.weight n * (idx.seminormSeq n).1 x := by rfl
+      fun x ↦ ⨆ n : ℕ, idx.weight n * (idx.seminormSeq n).val x := by rfl
 
 @[simp, grind =]
 theorem submixedSeminorm_apply {𝕜 : Type u} [NormedField 𝕜] {X : Type v} [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖)
     (idx : SubmixedSeqIndex 𝕜 X Γ) (x : X) :
-    submixedSeminorm hΓ_le idx x = ⨆ n : ℕ, idx.weight n * (idx.seminormSeq n).1 x := by rfl
+    submixedSeminorm hΓ_le idx x = ⨆ n : ℕ, idx.weight n * (idx.seminormSeq n).val x := by rfl
 
 /-- Each weighted term `idx.weight n * (idx.seminormSeq n).1 x` is bounded above by
 `submixedSeminorm hΓ_le idx x`. -/
 theorem le_submixedSeminorm {𝕜 : Type u} [NormedField 𝕜] {X : Type v} [NormedAddCommGroup X]
     [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖)
     (idx : SubmixedSeqIndex 𝕜 X Γ) (n : ℕ) (x : X) :
-    idx.weight n * (idx.seminormSeq n).1 x ≤ submixedSeminorm hΓ_le idx x :=
+    idx.weight n * (idx.seminormSeq n).val x ≤ submixedSeminorm hΓ_le idx x :=
   le_ciSup (bddAbove_submixedTerm hΓ_le idx x) n
 
 /-- Every unit-weight submixed seminorm is bounded pointwise by `‖·‖`. -/
@@ -143,7 +148,7 @@ theorem submixedSeminorm_le_norm {𝕜 : Type u} [NormedField 𝕜] {X : Type v}
     [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖)
     (idx : SubmixedUnitSeqIndex 𝕜 X Γ) (x : X) :
     submixedSeminorm hΓ_le idx.toSubmixedSeqIndex x ≤ ‖x‖ :=
-  ciSup_le fun n ↦ (mul_le_mul (idx.weight_le_one n) (hΓ_le _ (idx.seminormSeq n).2 x)
+  ciSup_le fun n ↦ (mul_le_mul (idx.weight_le_one n) (hΓ_le _ (idx.seminormSeq n).property x)
     (apply_nonneg _ _) zero_le_one).trans_eq (one_mul ‖x‖)
 
 /-- The set of all countable-supremum submixed seminorms over `Γ`. -/
@@ -283,7 +288,7 @@ private lemma withSeminorms_submixedSeminorms {𝕜 : Type u} [RCLike 𝕜] {X :
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)}
     (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖) :
     WithSeminorms (fun q : submixedSeminorms 𝕜 hΓ_le ↦
-      q.1.comp (toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm.toLinearMap) :=
+      q.val.comp (toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm.toLinearMap) :=
   WithSeminorms.mk rfl
 
 /-- Topological additive group structure on `WithLinTop (submixedTopology 𝕜 hΓ_le)`. -/
@@ -309,12 +314,12 @@ private lemma withSeminorms_submixedUnitSeminorms {𝕜 : Type u} [RCLike 𝕜] 
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] {Γ : Set (Seminorm 𝕜 X)}
     (hΓ_le : ∀ p ∈ Γ, ∀ x : X, p x ≤ ‖x‖) :
     WithSeminorms (fun q : submixedUnitSeminorms 𝕜 hΓ_le ↦
-      q.1.comp (toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm.toLinearMap) := by
+      q.val.comp (toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm.toLinearMap) := by
   refine (withSeminorms_submixedSeminorms hΓ_le).congr
-    (fun q ↦ ⟨{⟨q.1, submixedUnitSeminorms_subset_submixedSeminorms hΓ_le q.2⟩}, 1,
+    (fun q ↦ ⟨{⟨q.val, submixedUnitSeminorms_subset_submixedSeminorms hΓ_le q.property⟩}, 1,
       fun _ ↦ by simp⟩)
     (fun q ↦ ?_)
-  rcases q.2 with ⟨idx, hq⟩
+  rcases q.property with ⟨idx, hq⟩
   obtain ⟨C, hC_pos, hC⟩ := exists_bound_submixedWeight idx
   let idx_u : SubmixedUnitSeqIndex 𝕜 X Γ :=
     { seminormSeq := idx.seminormSeq, weight := fun n ↦ C⁻¹ * idx.weight n
@@ -326,14 +331,14 @@ private lemma withSeminorms_submixedUnitSeminorms {𝕜 : Type u} [RCLike 𝕜] 
     fun x ↦ ?_⟩
   simp only [Finset.sup_singleton, smul_apply, NNReal.smul_def, smul_eq_mul,
     Real.coe_toNNReal _ hC_pos.le]
-  change q.1 ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm x) ≤
+  change q.val ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm x) ≤
     C * submixedSeminorm hΓ_le idx_u.toSubmixedSeqIndex
       ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm x)
   rw [← hq, submixedSeminorm_apply]
   refine ciSup_le fun n ↦ ?_
-  have heq : idx.weight n * (idx.seminormSeq n).1
+  have heq : idx.weight n * (idx.seminormSeq n).val
       ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm x) =
-      C * (idx_u.weight n * (idx_u.seminormSeq n).1
+      C * (idx_u.weight n * (idx_u.seminormSeq n).val
         ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm x)) := by
     dsimp [idx_u]; rw [← mul_assoc, ← mul_assoc, mul_inv_cancel₀ hC_pos.ne', one_mul]
   exact heq.symm ▸ mul_le_mul_of_nonneg_left
@@ -428,9 +433,9 @@ theorem submixedTopology_le_of_subset {𝕜 : Type u} [RCLike 𝕜] {X : Type v}
       (withSeminorms_submixedSeminorms hΓ₁_le)
       ((toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ₁_le)).toLinearMap.comp
         (toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ₂_le)).symm.toLinearMap) fun q ↦ ?_
-  rcases q.2 with ⟨idx, hq⟩
+  rcases q.property with ⟨idx, hq⟩
   let idx' : SubmixedSeqIndex 𝕜 X Γ₂ :=
-    { seminormSeq := fun n ↦ ⟨(idx.seminormSeq n).1, hsub (idx.seminormSeq n).2⟩
+    { seminormSeq := fun n ↦ ⟨(idx.seminormSeq n).val, hsub (idx.seminormSeq n).property⟩
       weight := idx.weight, weight_nonneg := idx.weight_nonneg,
       tendsto_weight := idx.tendsto_weight }
   refine ⟨{⟨submixedSeminorm hΓ₂_le idx', ⟨idx', rfl⟩⟩}, 1, fun x ↦ ?_⟩
@@ -447,7 +452,7 @@ theorem submixedTopology_le_coarse_of_isNorming {𝕜 : Type u} [RCLike 𝕜] {X
     hsys.withSeminorms.continuous_of_isBounded hΓ.isSeminormSystem.withSeminorms
       ((toWithLinTop 𝕜 τ).toLinearMap.comp
         (toWithLinTop 𝕜 (submixedTopology 𝕜 hΓ_le)).symm.toLinearMap) fun p ↦
-    ⟨{⟨p.1, mem_submixedUnitSeminorms_of_mem hΓ_le p.2⟩}, 1, fun _ ↦ by simp⟩
+    ⟨{⟨p.val, mem_submixedUnitSeminorms_of_mem hΓ_le p.property⟩}, 1, fun _ ↦ by simp⟩
 
 end SubmixedDefs
 
@@ -516,26 +521,26 @@ theorem mem_mixedSeminorms_of_submixedSeminorm {Γ : Set (Seminorm 𝕜 X)}
   intro ε hε
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp idx.tendsto_weight ε hε
   let p : Seminorm 𝕜 X :=
-    (Finset.range N).sup fun n ↦ (idx.weight n).toNNReal • (idx.seminormSeq n).1
+    (Finset.range N).sup fun n ↦ (idx.weight n).toNNReal • (idx.seminormSeq n).val
   have hp_cont : @Continuous X ℝ S.coarseTopology _ p := by
     let _ : TopologicalSpace X := S.coarseTopology
     have _ : IsTopologicalAddGroup X := S.isHausdorffLCS_coarse.toIsTopologicalAddGroup
     exact Seminorm.continuous_finsetSup fun n _ ↦
-      (hΓ.isSeminormSystem.continuous_of_mem (idx.seminormSeq n).2).const_smul
+      (hΓ.isSeminormSystem.continuous_of_mem (idx.seminormSeq n).property).const_smul
         (idx.weight n).toNNReal
   refine ⟨p, hp_cont, fun x ↦ ciSup_le fun n ↦ ?_⟩
   by_cases hn : n < N
-  · have h1 : ((idx.weight n).toNNReal • (idx.seminormSeq n).1) x ≤ p x :=
+  · have h1 : ((idx.weight n).toNNReal • (idx.seminormSeq n).val) x ≤ p x :=
       Seminorm.le_finset_sup_apply
-        (p := fun k ↦ (idx.weight k).toNNReal • (idx.seminormSeq k).1) (Finset.mem_range.mpr hn)
-    have hle : idx.weight n * (idx.seminormSeq n).1 x ≤ p x := by
+        (p := fun k ↦ (idx.weight k).toNNReal • (idx.seminormSeq k).val) (Finset.mem_range.mpr hn)
+    have hle : idx.weight n * (idx.seminormSeq n).val x ≤ p x := by
       simpa [smul_apply, NNReal.smul_def, smul_eq_mul,
         Real.coe_toNNReal _ (idx.weight_nonneg n)] using h1
     exact hle.trans (le_add_of_nonneg_right (mul_nonneg hε.le (norm_nonneg x)))
   · push Not at hn
     have hwn : idx.weight n ≤ ε := by
       simpa [Real.dist_eq, abs_of_nonneg (idx.weight_nonneg n)] using (hN n hn).le
-    exact (mul_le_mul hwn (hΓ.le_norm_of_mem (idx.seminormSeq n).2 x)
+    exact (mul_le_mul hwn (hΓ.le_norm_of_mem (idx.seminormSeq n).property x)
       (apply_nonneg _ _) hε.le).trans (le_add_of_nonneg_left (apply_nonneg p x))
 
 /-- `S.mixedTopology` is finer than `S.submixedTopologyOf hΓ`. -/
@@ -551,7 +556,7 @@ theorem mixed_le_submixedOf {Γ : Set (Seminorm 𝕜 X)}
       ((toWithLinTop 𝕜 (LocallyConvex.submixedTopology 𝕜 hΓ_le)).toLinearMap.comp
         (toWithLinTop 𝕜 (LocallyConvex.mixedTopology 𝕜 S.coarseTopology)).symm.toLinearMap)
       fun q ↦ by
-    rcases q.2 with ⟨idx, hq⟩
+    rcases q.property with ⟨idx, hq⟩
     exact ⟨{⟨submixedSeminorm hΓ_le idx, S.mem_mixedSeminorms_of_submixedSeminorm hΓ idx⟩},
       1, fun x ↦ by simp [← hq]⟩
 
@@ -742,7 +747,7 @@ private lemma exists_mem_ge_finset_sup' {𝕜 : Type u} [NormedField 𝕜] {X : 
   induction s using Finset.cons_induction with
   | empty => obtain ⟨p₀, hp₀⟩ := hne; exact ⟨p₀, hp₀, by simp⟩
   | cons a s _ ih =>
-    obtain ⟨p₁, hp₁, hsp₁⟩ := ih; obtain ⟨p₂, hp₂, hap₂, hp₁p₂⟩ := hdir a.1 a.2 p₁ hp₁
+    obtain ⟨p₁, hp₁, hsp₁⟩ := ih; obtain ⟨p₂, hp₂, hap₂, hp₁p₂⟩ := hdir a.val a.property p₁ hp₁
     exact ⟨p₂, hp₂, by rw [Finset.sup_cons]; exact sup_le hap₂ (hsp₁.trans hp₁p₂)⟩
 
 private lemma seminorm_finset_sum_le {𝕜 : Type u} [NormedField 𝕜] {X : Type v}
@@ -781,27 +786,27 @@ theorem submixedTopologyOf_eq_mixedTopology_of_decompose {Γ : Set (Seminorm �
     hws_s.continuous_of_isBounded hws_m
       ((toWithLinTop 𝕜 S.mixedTopology).toLinearMap.comp
         (toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm.toLinearMap) fun q ↦ ?_
-  have hq_cont : @Continuous X ℝ S.mixedTopology _ q.1 :=
-    (continuous_seminorm_mixedTopology_iff (τ := S.coarseTopology)).mpr q.2
-  have hq_norm_cont : @Continuous X ℝ UniformSpace.toTopologicalSpace _ q.1 :=
+  have hq_cont : @Continuous X ℝ S.mixedTopology _ q.val :=
+    (continuous_seminorm_mixedTopology_iff (τ := S.coarseTopology)).mpr q.property
+  have hq_norm_cont : @Continuous X ℝ UniformSpace.toTopologicalSpace _ q.val :=
     @Continuous.comp X S.Mixed ℝ UniformSpace.toTopologicalSpace S.mixedTopology _ _ _ hq_cont
       ((@continuous_id_iff_le X UniformSpace.toTopologicalSpace S.mixedTopology).mpr
         S.norm_le_mixed)
-  obtain ⟨M, hM_pos, hM⟩ := Seminorm.bound_of_continuous_normedSpace q.1 hq_norm_cont
+  obtain ⟨M, hM_pos, hM⟩ := Seminorm.bound_of_continuous_normedSpace q.val hq_norm_cont
   choose p₀ hp₀ C₀ hle₀ using fun n : ℕ ↦
     (S.continuous_seminorm_mixedTopology_iff_forall_le hΓ.isSeminormSystem).mp hq_cont
       ((8⁻¹ : ℝ) ^ (n + 1)) (by positivity)
-  have hex (n : ℕ) (prev : Γ) : ∃ next : Γ, prev.1 ≤ next.1 ∧
-      ∀ w : X, q.1 w ≤ C₀ n * next.1 w + ((8⁻¹ : ℝ) ^ (n + 1)) * ‖w‖ := by
+  have hex (n : ℕ) (prev : Γ) : ∃ next : Γ, prev.val ≤ next.val ∧
+      ∀ w : X, q.val w ≤ C₀ n * next.val w + ((8⁻¹ : ℝ) ^ (n + 1)) * ‖w‖ := by
     obtain ⟨next, hnext_mem, hprev_le, hp₀_le⟩ :=
-      hΓ.isSeminormSystem.directedOn prev.1 prev.2 (p₀ n) (hp₀ n)
+      hΓ.isSeminormSystem.directedOn prev.val prev.property (p₀ n) (hp₀ n)
     exact ⟨⟨next, hnext_mem⟩, hprev_le, fun w ↦ (hle₀ n w).trans
       (add_le_add_left (mul_le_mul_of_nonneg_left (hp₀_le w) (C₀ n).coe_nonneg) _)⟩
   let build : ℕ → Γ := Nat.rec ⟨p₀ 0, hp₀ 0⟩ fun n prev ↦ Classical.choose (hex (n + 1) prev)
-  have hp_mono (n : ℕ) : (build n).1 ≤ (build (n + 1)).1 :=
+  have hp_mono (n : ℕ) : (build n).val ≤ (build (n + 1)).val :=
     (Classical.choose_spec (hex (n + 1) (build n))).1
   have hq_bound (n : ℕ) (w : X) :
-      q.1 w ≤ C₀ n * (build n).1 w + ((8⁻¹ : ℝ) ^ (n + 1)) * ‖w‖ := by
+      q.val w ≤ C₀ n * (build n).val w + ((8⁻¹ : ℝ) ^ (n + 1)) * ‖w‖ := by
     cases n with
     | zero => exact hle₀ 0 w
     | succ m => exact (Classical.choose_spec (hex (m + 1) (build m))).2 w
@@ -809,71 +814,71 @@ theorem submixedTopologyOf_eq_mixedTopology_of_decompose {Γ : Set (Seminorm �
     { seminormSeq := build, weight := fun n ↦ (2⁻¹ : ℝ) ^ n, weight_nonneg := fun _ ↦ by positivity
       tendsto_weight := tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num) }
   let s := submixedSeminorm hΓ_le idx
-  have hs_le : ∀ x : X, q.1 x ≤ (M + 1) * s x := fun x ↦ by
+  have hs_le : ∀ x : X, q.val x ≤ (M + 1) * s x := fun x ↦ by
     refine le_of_forall_pos_le_add fun η hη ↦ ?_
     let η' : ℝ := η / (M + 2)
     have hη'_pos : 0 < η' := div_pos hη (by linarith)
     have hdec_step (n : ℕ) (z : X) : ∃ yz : X × X,
-        z = yz.1 + yz.2 ∧ (build n).1 yz.2 = 0 ∧ ‖yz.1‖ ≤ (build n).1 z + η' := by
-      obtain ⟨y, z', h1, h2, h3⟩ := hdec z η' hη'_pos (build n).1 (build n).2
+        z = yz.1 + yz.2 ∧ (build n).val yz.2 = 0 ∧ ‖yz.1‖ ≤ (build n).val z + η' := by
+      obtain ⟨y, z', h1, h2, h3⟩ := hdec z η' hη'_pos (build n).val (build n).property
       exact ⟨(y, z'), h1, h2, h3⟩
     let yzSeq : ℕ → X × X := Nat.rec (Classical.choose (hdec_step 0 x))
       fun n prev ↦ Classical.choose (hdec_step (n + 1) prev.2)
     let y : ℕ → X := fun n ↦ (yzSeq n).1
     let z : ℕ → X := fun n ↦ (yzSeq n).2
-    have hspec0 : x = y 0 + z 0 ∧ (build 0).1 (z 0) = 0 ∧ ‖y 0‖ ≤ (build 0).1 x + η' :=
+    have hspec0 : x = y 0 + z 0 ∧ (build 0).val (z 0) = 0 ∧ ‖y 0‖ ≤ (build 0).val x + η' :=
       Classical.choose_spec (hdec_step 0 x)
-    have hspecS (n : ℕ) : z n = y (n + 1) + z (n + 1) ∧ (build (n + 1)).1 (z (n + 1)) = 0 ∧
-        ‖y (n + 1)‖ ≤ (build (n + 1)).1 (z n) + η' :=
+    have hspecS (n : ℕ) : z n = y (n + 1) + z (n + 1) ∧ (build (n + 1)).val (z (n + 1)) = 0 ∧
+        ‖y (n + 1)‖ ≤ (build (n + 1)).val (z n) + η' :=
       Classical.choose_spec (hdec_step (n + 1) (z n))
-    have hpz_zero (n : ℕ) : (build n).1 (z n) = 0 := by
+    have hpz_zero (n : ℕ) : (build n).val (z n) = 0 := by
       cases n with | zero => exact hspec0.2.1 | succ m => exact (hspecS m).2.1
     have hx_split (N : ℕ) : x = (∑ k ∈ Finset.range (N + 1), y k) + z N := by
       induction N with
       | zero => simp [hspec0.1]
       | succ N ih => rw [Finset.sum_range_succ, add_assoc]; conv_lhs => rw [ih, (hspecS N).1]
-    have hp_sum_bd (m : ℕ) : (build (m + 1)).1 (z m) ≤
-        (build (m + 1)).1 x + ∑ j ∈ Finset.range (m + 1), ‖y j‖ := by
+    have hp_sum_bd (m : ℕ) : (build (m + 1)).val (z m) ≤
+        (build (m + 1)).val x + ∑ j ∈ Finset.range (m + 1), ‖y j‖ := by
       rw [eq_sub_iff_add_eq'.mpr (hx_split m).symm]
       refine (seminorm_sub_le _ _ _).trans (add_le_add_right ?_ _)
-      exact (seminorm_finset_sum_le (build (m + 1)).1 _ _).trans
-        (Finset.sum_le_sum fun j _ ↦ hΓ.le_norm_of_mem (build (m + 1)).2 (y j))
+      exact (seminorm_finset_sum_le (build (m + 1)).val _ _).trans
+        (Finset.sum_le_sum fun j _ ↦ hΓ.le_norm_of_mem (build (m + 1)).property (y j))
     have hS_bound : ∀ m : ℕ, ∑ k ∈ Finset.range m, ‖y k‖ ≤
-        ((2 : ℝ) ^ m - 1) * ((build m).1 x + η') := by
+        ((2 : ℝ) ^ m - 1) * ((build m).val x + η') := by
       intro m; induction m with
       | zero => simp
       | succ m ih =>
         rw [Finset.sum_range_succ]
-        have hym : ‖y m‖ ≤ (build m).1 x + (∑ k ∈ Finset.range m, ‖y k‖) + η' := by
+        have hym : ‖y m‖ ≤ (build m).val x + (∑ k ∈ Finset.range m, ‖y k‖) + η' := by
           cases m with
           | zero => simpa using hspec0.2.2
           | succ k => linarith [hp_sum_bd k, (hspecS k).2.2]
         have hstep1 : ∑ k ∈ Finset.range m, ‖y k‖ + ‖y m‖ ≤
-            ((2 : ℝ) ^ (m + 1) - 1) * ((build m).1 x + η') := by
+            ((2 : ℝ) ^ (m + 1) - 1) * ((build m).val x + η') := by
           rw [show (2 : ℝ) ^ (m + 1) - 1 = 2 * ((2 : ℝ) ^ m - 1) + 1 by ring]; nlinarith
         exact hstep1.trans (mul_le_mul_of_nonneg_left (add_le_add_left (hp_mono m x) η')
           (by linarith [show (1 : ℝ) ≤ (2 : ℝ) ^ (m + 1) from one_le_pow₀ (by norm_num)]))
-    have hy_norm_le (n : ℕ) : ‖y n‖ ≤ (2 : ℝ) ^ n * ((build n).1 x + η') := by
+    have hy_norm_le (n : ℕ) : ‖y n‖ ≤ (2 : ℝ) ^ n * ((build n).val x + η') := by
       cases n with
       | zero => simpa using hspec0.2.2
       | succ m => linarith [hp_sum_bd m, (hspecS m).2.2, hS_bound (m + 1)]
-    have hp_y_zero (m : ℕ) : (build m).1 (y (m + 1)) = 0 := by
-      have h1 : (build m).1 (z (m + 1)) = 0 :=
+    have hp_y_zero (m : ℕ) : (build m).val (y (m + 1)) = 0 := by
+      have h1 : (build m).val (z (m + 1)) = 0 :=
         le_antisymm ((hp_mono m (z (m + 1))).trans_eq (hpz_zero (m + 1))) (apply_nonneg _ _)
       rw [show y (m + 1) = z m - z (m + 1) from eq_sub_iff_add_eq.mpr (hspecS m).1.symm]
-      have h3 := seminorm_sub_le (build m).1 (z m) (z (m + 1))
+      have h3 := seminorm_sub_le (build m).val (z m) (z (m + 1))
       rw [hpz_zero m, h1, add_zero] at h3; exact le_antisymm h3 (apply_nonneg _ _)
-    have hq_y0 : q.1 (y 0) ≤ M * s x + M * η' := by
-      have hs0 : (build 0).1 x ≤ s x := by simpa [s, idx] using le_submixedSeminorm hΓ_le idx 0 x
+    have hq_y0 : q.val (y 0) ≤ M * s x + M * η' := by
+      have hs0 : (build 0).val x ≤ s x := by simpa [s, idx] using le_submixedSeminorm hΓ_le idx 0 x
       nlinarith [hM (y 0), hy_norm_le 0, hM_pos]
     have hq_y_succ (m : ℕ) :
-        q.1 (y (m + 1)) ≤ (2⁻¹ : ℝ) ^ (m + 1) * s x + (4⁻¹ : ℝ) ^ (m + 1) * η' := by
+        q.val (y (m + 1)) ≤ (2⁻¹ : ℝ) ^ (m + 1) * s x + (4⁻¹ : ℝ) ^ (m + 1) * η' := by
       have hqb := hq_bound m (y (m + 1))
       rw [hp_y_zero m, mul_zero, zero_add] at hqb
       have hsm := le_submixedSeminorm hΓ_le idx (m + 1) x
       have hmul := hqb.trans (mul_le_mul_of_nonneg_left (hy_norm_le (m + 1)) (by positivity))
-      have hid1 : (8⁻¹ : ℝ) ^ (m + 1) * ((2 : ℝ) ^ (m + 1) * ((build (m + 1)).1 x + η')) =
-          (2⁻¹ : ℝ) ^ (m + 1) * ((2⁻¹ : ℝ) ^ (m + 1) * (build (m + 1)).1 x) +
+      have hid1 : (8⁻¹ : ℝ) ^ (m + 1) * ((2 : ℝ) ^ (m + 1) * ((build (m + 1)).val x + η')) =
+          (2⁻¹ : ℝ) ^ (m + 1) * ((2⁻¹ : ℝ) ^ (m + 1) * (build (m + 1)).val x) +
             (4⁻¹ : ℝ) ^ (m + 1) * η' := by
         have h1 : (8⁻¹ : ℝ) ^ (m + 1) * (2 : ℝ) ^ (m + 1) = (4⁻¹ : ℝ) ^ (m + 1) := by
           rw [← mul_pow]; norm_num
@@ -883,13 +888,15 @@ theorem submixedTopologyOf_eq_mixedTopology_of_decompose {Γ : Set (Seminorm �
       rw [hid1] at hmul
       exact hmul.trans (add_le_add_left (mul_le_mul_of_nonneg_left hsm (by positivity)) _)
     have hq_N (N : ℕ) :
-        q.1 x ≤ (M + 1) * s x + (M + 1) * η' + (4⁻¹ : ℝ) ^ (N + 1) * (‖x‖ + η') := by
-      have hsplit : q.1 x ≤ q.1 (y 0) + (∑ k ∈ Finset.range N, q.1 (y (k + 1))) + q.1 (z N) := by
-        calc q.1 x = q.1 ((∑ k ∈ Finset.range (N + 1), y k) + z N) := by rw [← hx_split N]
-          _ ≤ (∑ k ∈ Finset.range (N + 1), q.1 (y k)) + q.1 (z N) :=
-              (map_add_le_add q.1 _ _).trans (add_le_add_left (seminorm_finset_sum_le q.1 _ _) _)
-          _ = q.1 (y 0) + (∑ k ∈ Finset.range N, q.1 (y (k + 1))) + q.1 (z N) := by
-              rw [Finset.sum_range_succ', add_comm (∑ k ∈ Finset.range N, q.1 (y (k + 1)))]
+        q.val x ≤ (M + 1) * s x + (M + 1) * η' + (4⁻¹ : ℝ) ^ (N + 1) * (‖x‖ + η') := by
+      have hsplit : q.val x ≤
+          q.val (y 0) + (∑ k ∈ Finset.range N, q.val (y (k + 1))) + q.val (z N) := by
+        calc q.val x = q.val ((∑ k ∈ Finset.range (N + 1), y k) + z N) := by rw [← hx_split N]
+          _ ≤ (∑ k ∈ Finset.range (N + 1), q.val (y k)) + q.val (z N) :=
+              (map_add_le_add q.val _ _).trans (add_le_add_left
+                  (seminorm_finset_sum_le q.val _ _) _)
+          _ = q.val (y 0) + (∑ k ∈ Finset.range N, q.val (y (k + 1))) + q.val (z N) := by
+              rw [Finset.sum_range_succ', add_comm (∑ k ∈ Finset.range N, q.val (y (k + 1)))]
       have hsum2 : ∑ k ∈ Finset.range N, (2⁻¹ : ℝ) ^ (k + 1) ≤ 1 := by
         have h := geom_sum_mul_neg (2⁻¹ : ℝ) N
         have h1 : (∑ i ∈ Finset.range N, (2⁻¹ : ℝ) ^ i) ≤ 2 := by
@@ -900,8 +907,8 @@ theorem submixedTopologyOf_eq_mixedTopology_of_decompose {Γ : Set (Seminorm �
         nlinarith
       have hsum4 : ∑ k ∈ Finset.range N, (4⁻¹ : ℝ) ^ (k + 1) ≤ 1 :=
         (Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (by norm_num) (by norm_num) _).trans hsum2
-      have hsum_y : ∑ k ∈ Finset.range N, q.1 (y (k + 1)) ≤ s x + η' := by
-        calc ∑ k ∈ Finset.range N, q.1 (y (k + 1))
+      have hsum_y : ∑ k ∈ Finset.range N, q.val (y (k + 1)) ≤ s x + η' := by
+        calc ∑ k ∈ Finset.range N, q.val (y (k + 1))
             ≤ ∑ k ∈ Finset.range N, ((2⁻¹ : ℝ) ^ (k + 1) * s x + (4⁻¹ : ℝ) ^ (k + 1) * η') :=
               Finset.sum_le_sum fun k _ ↦ hq_y_succ k
           _ = (∑ k ∈ Finset.range N, (2⁻¹ : ℝ) ^ (k + 1)) * s x +
@@ -916,13 +923,13 @@ theorem submixedTopologyOf_eq_mixedTopology_of_decompose {Γ : Set (Seminorm �
         have h2 : ∑ k ∈ Finset.range (N + 1), ‖y k‖ ≤
             ∑ k ∈ Finset.range (N + 1), (2 : ℝ) ^ k * (‖x‖ + η') :=
           Finset.sum_le_sum fun k _ ↦ (hy_norm_le k).trans
-            (mul_le_mul_of_nonneg_left (add_le_add_left (hΓ.le_norm_of_mem (build k).2 x) η')
+            (mul_le_mul_of_nonneg_left (add_le_add_left (hΓ.le_norm_of_mem (build k).property x) η')
               (by positivity))
         have h3 : ∑ k ∈ Finset.range (N + 1), (2 : ℝ) ^ k * (‖x‖ + η') =
             ((2 : ℝ) ^ (N + 1) - 1) * (‖x‖ + η') := by
           rw [← Finset.sum_mul, geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]; norm_num
         linarith
-      have hq_zN : q.1 (z N) ≤ (4⁻¹ : ℝ) ^ (N + 1) * (‖x‖ + η') := by
+      have hq_zN : q.val (z N) ≤ (4⁻¹ : ℝ) ^ (N + 1) * (‖x‖ + η') := by
         have hqb := hq_bound N (z N); rw [hpz_zero N, mul_zero, zero_add] at hqb
         have h1 := hqb.trans (mul_le_mul_of_nonneg_left hz_norm (by positivity))
         rwa [← mul_assoc, ← mul_pow, show (8⁻¹ : ℝ) * 2 = 4⁻¹ by norm_num] at h1
@@ -939,9 +946,9 @@ theorem submixedTopologyOf_eq_mixedTopology_of_decompose {Γ : Set (Seminorm �
     linarith
   refine ⟨{⟨s, ⟨idx, rfl⟩⟩}, (M + 1).toNNReal, fun x ↦ ?_⟩
   simp only [Finset.sup_singleton, Seminorm.comp_apply, smul_apply, NNReal.smul_def,
-    smul_eq_mul, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply]
+    smul_eq_mul, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
   rw [Real.coe_toNNReal _ (by positivity)]
-  change q.1 ((toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm x) ≤
+  change q.val ((toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm x) ≤
     (M + 1) * s ((toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm x)
   exact hs_le _
 
@@ -989,10 +996,10 @@ theorem submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall {Γ : Set (S
     hws_s.continuous_of_isBounded hws_m
       ((toWithLinTop 𝕜 S.mixedTopology).toLinearMap.comp
         (toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm.toLinearMap) fun q ↦ ?_
-  have hq_cont : @Continuous X ℝ S.mixedTopology _ q.1 :=
-    (continuous_seminorm_mixedTopology_iff (τ := S.coarseTopology)).mpr q.2
+  have hq_cont : @Continuous X ℝ S.mixedTopology _ q.val :=
+    (continuous_seminorm_mixedTopology_iff (τ := S.coarseTopology)).mpr q.property
   have hpre := (S.continuous_seminorm_mixedTopology_iff_continuousAt_zero_closedBall.mp hq_cont)
-    (Iio_mem_nhds (by simp : q.1 0 < 1))
+    (Iio_mem_nhds (by simp : q.val 0 < 1))
   rw [@nhds_induced X (Metric.closedBall (0 : X) 1) S.coarseTopology Subtype.val
     ⟨0, Metric.mem_closedBall_self zero_le_one⟩] at hpre
   obtain ⟨U, hU_nhds, hU_sub⟩ := mem_comap.mp hpre
@@ -1001,47 +1008,50 @@ theorem submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall {Γ : Set (S
     hΓ.isSeminormSystem.directedOn s₀
   let R₀ : ℝ := δ / 2
   have hR₀_pos : 0 < R₀ := half_pos hδ_pos
-  have hP0 : ∀ x ∈ Metric.closedBall (0 : X) 1, p₀ x ≤ R₀ → q.1 x < 1 := fun x hx hpx ↦
+  have hP0 : ∀ x ∈ Metric.closedBall (0 : X) 1, p₀ x ≤ R₀ → q.val x < 1 := fun x hx hpx ↦
     hU_sub (a := ⟨x, hx⟩) (hs₀U ((Seminorm.mem_ball_zero _).mpr
       ((hsp₀ x).trans_lt (hpx.trans_lt (half_lt_self hδ_pos)))))
   have hstep : ∀ (k : ℕ) (pfin : ∀ j ≤ k, Γ),
-      (∀ x ∈ Metric.closedBall (0 : X) (k + 1 : ℝ), (pfin 0 (Nat.zero_le k)).1 x ≤ R₀ →
+      (∀ x ∈ Metric.closedBall (0 : X) (k + 1 : ℝ), (pfin 0 (Nat.zero_le k)).val x ≤ R₀ →
         (∀ j (hj : j ∈ Finset.Ico 1 (k + 1)),
-          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).1 x ≤ (j : ℝ)) → q.1 x < 1) →
+          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).val x ≤ (j : ℝ)) → q.val x < 1) →
       ∃ pnext : Γ, ∀ x ∈ Metric.closedBall (0 : X) (k + 2 : ℝ),
-        (pfin 0 (Nat.zero_le k)).1 x ≤ R₀ →
+        (pfin 0 (Nat.zero_le k)).val x ≤ R₀ →
         (∀ j (hj : j ∈ Finset.Ico 1 (k + 1)),
-          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).1 x ≤ (j : ℝ)) →
-        pnext.1 x ≤ (k + 1 : ℝ) → q.1 x < 1 := by
+          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).val x ≤ (j : ℝ)) →
+        pnext.val x ≤ (k + 1 : ℝ) → q.val x < 1 := by
     intro k pfin hPk
     let _ : TopologicalSpace X := S.coarseTopology
     let B : Set X := Metric.closedBall (0 : X) (k + 2 : ℝ)
-    let C : Set X := {x : X | x ∈ B ∧ (pfin 0 (Nat.zero_le k)).1 x ≤ R₀ ∧
+    let C : Set X := {x : X | x ∈ B ∧ (pfin 0 (Nat.zero_le k)).val x ≤ R₀ ∧
       (∀ j (hj : j ∈ Finset.Ico 1 (k + 1)),
-        (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).1 x ≤ (j : ℝ)) ∧ 1 ≤ q.1 x}
-    have hq_B_cont : Continuous (fun x : B ↦ q.1 x.1) := by
+        (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).val x ≤ (j : ℝ)) ∧ 1 ≤ q.val x}
+    have hq_B_cont : Continuous (fun x : B ↦ q.val x.val) := by
       change @Continuous B ℝ (TopologicalSpace.induced Subtype.val S.coarseTopology) _ _
       rw [← S.induced_mixedTopology_eq_coarse_of_isBounded Metric.isBounded_closedBall]
       exact @Continuous.comp B S.Mixed ℝ (TopologicalSpace.induced Subtype.val S.mixedTopology)
-        S.mixedTopology _ _ _ hq_cont continuous_subtype_val
+        S.mixedTopology _ _ _ hq_cont continuous_subtypeVal
     have hC_sub_closed : IsClosed (Subtype.val ⁻¹' C : Set B) := by
-      have h0cl : IsClosed ((fun x : B ↦ (pfin 0 (Nat.zero_le k)).1 x.1) ⁻¹' Iic R₀) :=
+      have h0cl : IsClosed ((fun x : B ↦ (pfin 0 (Nat.zero_le k)).val x.val) ⁻¹' Iic R₀) :=
         isClosed_Iic.preimage ((hΓ.isSeminormSystem.continuous_of_mem
-          (pfin 0 (Nat.zero_le k)).2).comp continuous_subtype_val)
+          (pfin 0 (Nat.zero_le k)).property).comp continuous_subtypeVal)
       have hjcl : IsClosed (⋂ j : Finset.Ico 1 (k + 1),
-          ((fun x : B ↦ (pfin j.1 (Nat.le_of_lt_succ (Finset.mem_Ico.mp j.2).2)).1 x.1) ⁻¹'
-            Iic (j.1 : ℝ))) :=
+          ((fun x : B ↦ (pfin j.val (Nat.le_of_lt_succ
+              (Finset.mem_Ico.mp j.property).2)).val x.val) ⁻¹'
+            Iic (j.val : ℝ))) :=
         isClosed_iInter fun j ↦ isClosed_Iic.preimage ((hΓ.isSeminormSystem.continuous_of_mem
-          (pfin j.1 (Nat.le_of_lt_succ (Finset.mem_Ico.mp j.2).2)).2).comp continuous_subtype_val)
+          (pfin j.val (Nat.le_of_lt_succ
+              (Finset.mem_Ico.mp j.property).2)).property).comp continuous_subtypeVal)
       have heq : (Subtype.val ⁻¹' C : Set B) =
-          ((fun x : B ↦ (pfin 0 (Nat.zero_le k)).1 x.1) ⁻¹' Iic R₀) ∩
+          ((fun x : B ↦ (pfin 0 (Nat.zero_le k)).val x.val) ⁻¹' Iic R₀) ∩
           (⋂ j : Finset.Ico 1 (k + 1),
-            ((fun x : B ↦ (pfin j.1 (Nat.le_of_lt_succ (Finset.mem_Ico.mp j.2).2)).1 x.1) ⁻¹'
-              Iic (j.1 : ℝ))) ∩ ((fun x : B ↦ q.1 x.1) ⁻¹' Ici (1 : ℝ)) := by
+            ((fun x : B ↦ (pfin j.val (Nat.le_of_lt_succ
+                (Finset.mem_Ico.mp j.property).2)).val x.val) ⁻¹'
+              Iic (j.val : ℝ))) ∩ ((fun x : B ↦ q.val x.val) ⁻¹' Ici (1 : ℝ)) := by
         ext x; simp only [C, B, mem_preimage, mem_ofPred_eq, mem_inter_iff, mem_Iic, mem_iInter,
           mem_Ici, Subtype.forall]
         exact ⟨fun ⟨_, h0, hj, hq1⟩ ↦ ⟨⟨h0, fun j hj1 ↦ hj j hj1⟩, hq1⟩,
-          fun ⟨⟨h0, hj⟩, hq1⟩ ↦ ⟨x.2, h0, fun j hj1 ↦ hj j hj1, hq1⟩⟩
+          fun ⟨⟨h0, hj⟩, hq1⟩ ↦ ⟨x.property, h0, fun j hj1 ↦ hj j hj1, hq1⟩⟩
       rw [heq]; exact (h0cl.inter hjcl).inter (isClosed_Ici.preimage hq_B_cont)
     have hC_cpt : IsCompact C := by
       have himg : (Subtype.val : B → X) '' (Subtype.val ⁻¹' C : Set B) = C := by
@@ -1057,48 +1067,49 @@ theorem submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall {Γ : Set (S
         exact (not_lt_of_ge hx.2.2.2) (hPk x (Metric.mem_closedBall.mpr
           (by simpa [dist_zero_right] using hle)) hx.2.1 hx.2.2.1)
     choose p_of hp_of_mem hp_of_gt using hcov
-    let U_of (x : C) : Set X := {y : X | (k + 1 : ℝ) < p_of x.1 x.2 y}
+    let U_of (x : C) : Set X := {y : X | (k + 1 : ℝ) < p_of x.val x.property y}
     obtain ⟨t, ht_cov⟩ := hC_cpt.elim_finite_subcover U_of
       (fun x ↦ isOpen_lt continuous_const
-        (hΓ.isSeminormSystem.continuous_of_mem (hp_of_mem x.1 x.2)))
+        (hΓ.isSeminormSystem.continuous_of_mem (hp_of_mem x.val x.property)))
       fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hp_of_gt x hx⟩
-    let s_t : Finset Γ := t.image fun x : ↑C ↦ ⟨p_of x.1 x.2, hp_of_mem x.1 x.2⟩
+    let s_t : Finset Γ := t.image fun x : ↑C ↦ ⟨p_of x.val x.property, hp_of_mem x.val x.property⟩
     have ⟨pnext, hpnext_mem, hpnext_ge⟩ := exists_mem_ge_finset_sup' hΓ.isSeminormSystem.nonempty
       hΓ.isSeminormSystem.directedOn s_t
     refine ⟨⟨pnext, hpnext_mem⟩, fun x hxB hx0 hxj hxnext ↦ ?_⟩
     by_contra hnot; push Not at hnot
     obtain ⟨y, hy_t, hy_mem⟩ := mem_iUnion₂.mp (ht_cov ⟨hxB, hx0, hxj, hnot⟩)
     have hle_sup := Finset.le_sup (f := Subtype.val)
-      (Finset.mem_image_of_mem (fun x : ↑C ↦ (⟨p_of x.1 x.2, hp_of_mem x.1 x.2⟩ : Γ)) hy_t)
+      (Finset.mem_image_of_mem (fun x : ↑C ↦
+          (⟨p_of x.val x.property, hp_of_mem x.val x.property⟩ : Γ)) hy_t)
     have hlt : (k + 1 : ℝ) < pnext x :=
-      (hy_mem : (k + 1 : ℝ) < p_of y.1 y.2 x).trans_le ((hle_sup x).trans (hpnext_ge x))
+      (hy_mem : (k + 1 : ℝ) < p_of y.val y.property x).trans_le ((hle_sup x).trans (hpnext_ge x))
     linarith
   let P (k : ℕ) (p : Fin (k + 1) → Γ) : Prop :=
     ∀ x ∈ Metric.closedBall (0 : X) (k + 1 : ℝ),
-      (p ⟨0, Nat.zero_lt_succ k⟩).1 x ≤ R₀ →
-      (∀ j : Fin (k + 1), 1 ≤ (j : ℕ) → (p j).1 x ≤ (j : ℝ)) → q.1 x < 1
+      (p ⟨0, Nat.zero_lt_succ k⟩).val x ≤ R₀ →
+      (∀ j : Fin (k + 1), 1 ≤ (j : ℕ) → (p j).val x ≤ (j : ℝ)) → q.val x < 1
   let step (k : ℕ) (prev : { p : Fin (k + 1) → Γ // P k p }) :
       { p : Fin (k + 2) → Γ // P (k + 1) p } :=
-    let pfin : ∀ j ≤ k, Γ := fun j hj ↦ prev.1 ⟨j, Nat.lt_succ_of_le hj⟩
+    let pfin : ∀ j ≤ k, Γ := fun j hj ↦ prev.val ⟨j, Nat.lt_succ_of_le hj⟩
     have hPk : ∀ x ∈ Metric.closedBall (0 : X) (k + 1 : ℝ),
-        (pfin 0 (Nat.zero_le k)).1 x ≤ R₀ →
+        (pfin 0 (Nat.zero_le k)).val x ≤ R₀ →
         (∀ j (hj : j ∈ Finset.Ico 1 (k + 1)),
-          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).1 x ≤ (j : ℝ)) →
-        q.1 x < 1 := fun x hx h0 hj ↦
-      prev.2 x hx h0 fun j hj1 ↦ hj j.1 (Finset.mem_Ico.mpr ⟨hj1, j.isLt⟩)
+          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj).2)).val x ≤ (j : ℝ)) →
+        q.val x < 1 := fun x hx h0 hj ↦
+      prev.property x hx h0 fun j hj1 ↦ hj j.val (Finset.mem_Ico.mpr ⟨hj1, j.isLt⟩)
     let pnext := Classical.choose (hstep k pfin hPk)
     let p' : Fin (k + 2) → Γ := fun j ↦
-      if hj : (j : ℕ) < k + 1 then prev.1 ⟨j.1, hj⟩ else pnext
+      if hj : (j : ℕ) < k + 1 then prev.val ⟨j.val, hj⟩ else pnext
     ⟨p', fun x hx h0 hj ↦ by
-      have h0' : (pfin 0 (Nat.zero_le k)).1 x ≤ R₀ := by simpa [pfin, p'] using h0
+      have h0' : (pfin 0 (Nat.zero_le k)).val x ≤ R₀ := by simpa [pfin, p'] using h0
       have hj' : ∀ j (hj_mem : j ∈ Finset.Ico 1 (k + 1)),
-          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj_mem).2)).1 x ≤ (j : ℝ) := by
+          (pfin j (Nat.le_of_lt_succ (Finset.mem_Ico.mp hj_mem).2)).val x ≤ (j : ℝ) := by
         intro j hj_mem
         have hjlt : j < k + 1 := (Finset.mem_Ico.mp hj_mem).2
         have hjj := hj ⟨j, hjlt.trans (Nat.lt_succ_self _)⟩ (Finset.mem_Ico.mp hj_mem).1
         simp only [p', hjlt, ↓reduceDIte] at hjj
         exact hjj
-      have hlast : pnext.1 x ≤ (k + 1 : ℝ) := by
+      have hlast : pnext.val x ≤ (k + 1 : ℝ) := by
         have hjj := hj ⟨k + 1, Nat.lt_succ_self _⟩ (Nat.succ_le_succ (Nat.zero_le k))
         simp only [p', Nat.lt_irrefl, ↓reduceDIte] at hjj
         exact_mod_cast hjj
@@ -1107,18 +1118,18 @@ theorem submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall {Γ : Set (S
       exact Classical.choose_spec (hstep k pfin hPk) x hx' h0' hj' hlast⟩
   let build : ∀ k : ℕ, { p : Fin (k + 1) → Γ // P k p } :=
     Nat.rec ⟨fun _ ↦ ⟨p₀, hp₀_mem⟩, fun x hx h0 _ ↦ hP0 x (by simpa using hx) h0⟩ step
-  let pseq : ℕ → Γ := fun k ↦ (build k).1 ⟨k, Nat.lt_succ_self k⟩
-  have hpseq_eq : ∀ (k : ℕ) (j : Fin (k + 1)), (build k).1 j = pseq j.1 := by
+  let pseq : ℕ → Γ := fun k ↦ (build k).val ⟨k, Nat.lt_succ_self k⟩
+  have hpseq_eq : ∀ (k : ℕ) (j : Fin (k + 1)), (build k).val j = pseq j.val := by
     intro k; induction k with
     | zero =>
       intro j; obtain rfl : j = ⟨0, Nat.zero_lt_succ 0⟩ :=
         Fin.ext (Nat.eq_zero_of_le_zero (Nat.lt_succ_iff.mp j.isLt)); rfl
     | succ k ih =>
       intro j; dsimp only [build, step]; split_ifs with hj
-      · exact ih ⟨j.1, hj⟩
-      · have hj_eq : j.1 = k + 1 := Nat.le_antisymm (Nat.lt_succ_iff.mp j.isLt) (Nat.not_lt.mp hj)
-        have hstep_eq : (build (k + 1)).1 ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ =
-            (step k (build k)).1 ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := rfl
+      · exact ih ⟨j.val, hj⟩
+      · have hj_eq : j.val = k + 1 := Nat.le_antisymm (Nat.lt_succ_iff.mp j.isLt) (Nat.not_lt.mp hj)
+        have hstep_eq : (build (k + 1)).val ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ =
+            (step k (build k)).val ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := rfl
         simp only [pseq, hj_eq, hstep_eq, step, Nat.lt_irrefl, ↓reduceDIte]
   let idx : SubmixedSeqIndex 𝕜 X Γ :=
     { seminormSeq := pseq, weight := fun k ↦ if k = 0 then R₀⁻¹ else (k : ℝ)⁻¹
@@ -1132,26 +1143,26 @@ theorem submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall {Γ : Set (S
           abs_of_nonneg (by positivity)]
         exact (inv_lt_comm₀ hε (by positivity)).mp hk_gt }
   let s := submixedSeminorm hΓ_le idx
-  have hs_unit_lt : ∀ x : X, s x ≤ 1 → q.1 x < 1 := fun x hsx ↦ by
+  have hs_unit_lt : ∀ x : X, s x ≤ 1 → q.val x < 1 := fun x hsx ↦ by
     obtain ⟨m, hm⟩ := exists_nat_ge ‖x‖
     have hxB : x ∈ Metric.closedBall (0 : X) (m + 1 : ℝ) := by
       rw [Metric.mem_closedBall, dist_zero_right]; linarith
-    have h0 : ((build m).1 ⟨0, Nat.zero_lt_succ m⟩).1 x ≤ R₀ := by
+    have h0 : ((build m).val ⟨0, Nat.zero_lt_succ m⟩).val x ≤ R₀ := by
       rw [hpseq_eq m ⟨0, Nat.zero_lt_succ m⟩]
       exact (inv_mul_le_one₀ hR₀_pos).mp ((le_submixedSeminorm hΓ_le idx 0 x).trans hsx)
-    have hj : ∀ j : Fin (m + 1), 1 ≤ (j : ℕ) → ((build m).1 j).1 x ≤ (j : ℝ) := fun j hj1 ↦ by
+    have hj : ∀ j : Fin (m + 1), 1 ≤ (j : ℕ) → ((build m).val j).val x ≤ (j : ℝ) := fun j hj1 ↦ by
       rw [hpseq_eq m j]
-      have hj0 : j.1 ≠ 0 := by omega
-      have hterm := (le_submixedSeminorm hΓ_le idx j.1 x).trans hsx
-      change (if j.1 = 0 then R₀⁻¹ else (j.1 : ℝ)⁻¹) * (pseq j.1).1 x ≤ 1 at hterm
+      have hj0 : j.val ≠ 0 := by omega
+      have hterm := (le_submixedSeminorm hΓ_le idx j.val x).trans hsx
+      change (if j.val = 0 then R₀⁻¹ else (j.val : ℝ)⁻¹) * (pseq j.val).val x ≤ 1 at hterm
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h hj0] at hterm
       exact (inv_mul_le_one₀ (by exact_mod_cast hj1)).mp hterm
-    exact (build m).2 x hxB h0 hj
-  have hs_le : ∀ x : X, q.1 x ≤ s x := fun x ↦ by
+    exact (build m).property x hxB h0 hj
+  have hs_le : ∀ x : X, q.val x ≤ s x := fun x ↦ by
     by_cases hsx : s x = 0
     · by_contra hgt; push Not at hgt
-      have hqx_pos : 0 < q.1 x := by linarith
-      have hqt := hs_unit_lt (((1 / q.1 x : ℝ) : 𝕜) • x) <| by
+      have hqx_pos : 0 < q.val x := by linarith
+      have hqt := hs_unit_lt (((1 / q.val x : ℝ) : 𝕜) • x) <| by
         rw [map_smul_eq_mul, hsx, mul_zero]; exact zero_le_one
       rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_of_pos (one_div_pos.mpr hqx_pos),
         one_div_mul_cancel hqx_pos.ne'] at hqt
@@ -1164,8 +1175,8 @@ theorem submixedTopologyOf_eq_mixedTopology_of_isCompact_closedBall {Γ : Set (S
       exact ((inv_mul_lt_iff₀ hsx_pos).mp hq_lt).le.trans_eq (mul_one _)
   refine ⟨{⟨s, ⟨idx, rfl⟩⟩}, 1, fun x ↦ ?_⟩
   simp only [Finset.sup_singleton, one_smul, Seminorm.comp_apply, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, Function.comp_apply]
-  change q.1 ((toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm x) ≤
+    LinearEquiv.coe_toLinearMap, Function.comp_apply]
+  change q.val ((toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm x) ≤
     s ((toWithLinTop 𝕜 (S.submixedTopologyOf hΓ)).symm x)
   exact hs_le _
 

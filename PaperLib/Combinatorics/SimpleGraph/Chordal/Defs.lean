@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.ArrowWalk
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
@@ -23,8 +24,13 @@ induced-cycle exclusion, and isomorphism invariance.
 - `SimpleGraph.IsVertexSep`, `SimpleGraph.isVertexSep_iff_not_reachable_induce_compl`,
   `SimpleGraph.IsMinVertexSep`, `SimpleGraph.exists_subset_isMinVertexSep`,
   `SimpleGraph.exists_isMinVertexSep_of_ne_of_not_adj`
-- `SimpleGraph.IsSimplicial`, `SimpleGraph.IsPerfectElimination`, `SimpleGraph.IsPerfect`,
-  `SimpleGraph.cliqueNum_congr`
+- `SimpleGraph.IsSimplicial`, `SimpleGraph.IsPerfectElimination`, `SimpleGraph.IsPerfect`
+
+## References
+
+* Eugene F. Dumitrescu, Allison L. Fisher, Timothy D. Goodrich, Travis S. Humble, Blair D.
+  Sullivan, et al., *Benchmarking treewidth as a practical component of tensor-network--based
+  quantum simulation*, arXiv:1807.04599 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,7 +98,7 @@ theorem isCycle_getVert_zero_two_notMem_edges {u : V} {c : G.Walk u u}
   rcases hc.isPath_dropLast.eq_snd_or_eq_penultimate_of_start_mem_edges hmem with hsnd | hpen
   · have : (2 : ℕ) = 1 := hc.getVert_injOn' (by simp; omega) (by simp; omega) hsnd
     omega
-  · have : (2 : ℕ) = c.length - 1 := hc.getVert_injOn' (by simp; omega) (by simp) hpen
+  · have : (2 : ℕ) = c.length - 1 := hc.getVert_injOn' (by simp; omega) (by simp; omega) hpen
     omega
 
 /-- The complete simple graph `⊤` on any vertex type is chordal. -/
@@ -111,7 +117,7 @@ private lemma Embedding.isChordless_map_iff (f : G ↪g H) {u v : V} {p : G.Walk
   · intro h x y hx hy hadj
     have hmem := h ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ (f.map_adj_iff.2 hadj)
     rcases hmem with ⟨e, he, heq⟩
-    induction e with | h a b =>
+    induction e with | mk a b =>
     have hab : s(a, b) = s(x, y) := Sym2.map.injective f.injective heq
     exact hab ▸ he
   · rintro h _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hadj
@@ -205,7 +211,7 @@ private lemma cycleGraph_cycle_isChordless (n : ℕ) : (cycleGraph.cycle n).IsCh
 private def embeddingCycleGraphOfIsChordless {u : V} {c : G.Walk u u}
     (hc : c.IsCycle) (hcl : c.IsChordless) : cycleGraph c.length ↪g G where
   toFun i := c.getVert i.val
-  inj' _ _ hij := Fin.ext <| hc.getVert_injOn' (by simp; omega) (by simp; omega) hij
+  inj' _ _ hij := Fin.ext <| hc.getVert_injOn' (by simp) (by simp) hij
   map_rel_iff' {i j} := by
     have h3 : 3 ≤ c.length := hc.three_le_length
     have key {a b : Fin c.length} (hab : (b - a).val = 1) : G.Adj (c.getVert a) (c.getVert b) := by
@@ -220,14 +226,14 @@ private def embeddingCycleGraphOfIsChordless {u : V} {c : G.Walk u u}
       (hcl.mem_edges (c.getVert_mem_support i.val) (c.getVert_mem_support j.val) hadj)
     have step {a b : Fin c.length} (ha : c.getVert k = c.getVert a.val)
         (hb : c.getVert (k + 1) = c.getVert b.val) : (b - a).val = 1 := by
-      have hka : k = a.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) ha
+      have hka : k = a.val := hc.getVert_injOn' (by simp; omega) (by simp) ha
       rw [hka] at hb
       by_cases hlast : a.val + 1 = c.length
       · rw [hlast, c.getVert_length] at hb
-        have hb0 : 0 = b.val := hc.getVert_injOn' (by simp) (by simp; omega)
+        have hb0 : 0 = b.val := hc.getVert_injOn' (by simp; omega) (by simp)
           (c.getVert_zero.trans hb)
         rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by omega))]; omega
-      · have hb1 : a.val + 1 = b.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) hb
+      · have hb1 : a.val + 1 = b.val := hc.getVert_injOn' (by simp; omega) (by simp) hb
         rw [Fin.sub_val_of_le (Fin.le_def.mpr (by omega))]; omega
     exact cycleGraph_adj'.mpr ((Sym2.eq_iff.mp heq).elim
       (fun ⟨hi, hj⟩ ↦ .inr (step hi hj)) (fun ⟨hj, hi⟩ ↦ .inl (step hj hi)))
@@ -458,20 +464,6 @@ theorem isPerfect_iff :
 theorem isPerfect_iff_forall_set [Finite V] :
     G.IsPerfect ↔ ∀ S : Set V, (G.induce S).chromaticNumber = (G.induce S).cliqueNum :=
   ⟨fun h S ↦ h (Set.toFinite S), fun h S _ ↦ h S⟩
-
-/-- Graph isomorphism preserves clique numbers. -/
-theorem cliqueNum_congr (e : G ≃g H) : G.cliqueNum = H.cliqueNum := by
-  have heq : {n | ∃ s, G.IsNClique n s} = {n | ∃ t, H.IsNClique n t} := by
-    ext n
-    refine ⟨fun ⟨s, hs⟩ ↦ ⟨s.map e.toEmbedding.toEmbedding, ⟨?_, by simp [hs.card_eq]⟩⟩,
-      fun ⟨t, ht⟩ ↦ ⟨t.map e.symm.toEmbedding.toEmbedding, ⟨?_, by simp [ht.card_eq]⟩⟩⟩
-    · rw [Finset.coe_map]
-      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne
-      exact e.map_adj_iff.2 (hs.isClique ha hb (e.injective.ne_iff.mp hne))
-    · rw [Finset.coe_map]
-      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hne
-      exact e.symm.map_adj_iff.2 (ht.isClique ha hb (e.symm.injective.ne_iff.mp hne))
-  simp only [cliqueNum, heq]
 
 /-- Pulling back along an induced graph embedding `G ↪g H` preserves Berge perfection. -/
 theorem Embedding.isPerfect (f : G ↪g H) (hH : H.IsPerfect) : G.IsPerfect := by

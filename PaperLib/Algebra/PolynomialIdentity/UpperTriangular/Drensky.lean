@@ -30,6 +30,11 @@ $T_m(K) = \mathrm{Matrix.blockTriangularSubalgebra}\;K\;K\;(\mathrm{id} : \mathr
 - `Matrix.not_satisfiesPoly_commutator_upperTriangular_fin_two`
 - `Matrix.satisfiesPoly_commutator_sq_upperTriangular_fin_two`
 - `Matrix.exists_mem_tIdeal_upperTriangular_fin_one_zmod_two_notMem_commutator`
+
+## References
+
+* Saikat Panja, Sachchidanand Prasad, *The image of polynomials and Waring type problems on
+  upper triangular matrix algebras*, arXiv:2206.08827 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,7 +66,7 @@ private noncomputable def subalgebraToSelf (R S : Type*) [CommRing R] [CommRing 
     (m : ℕ) :
     Matrix.blockTriangularSubalgebra R S (_root_.id : Fin m → Fin m) →+*
       Matrix.blockTriangularSubalgebra S S (_root_.id : Fin m → Fin m) where
-  toFun M := ⟨M.1, M.2⟩
+  toFun M := ⟨M.val, M.property⟩
   map_one' := rfl; map_mul' _ _ := rfl; map_zero' := rfl; map_add' _ _ := rfl
 
 private theorem lift_commutatorPow_mem_filter_of_commRing {R S X : Type*}
@@ -96,13 +101,14 @@ private def tailBlockHom (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] (
       Matrix.blockTriangularSubalgebra R S (_root_.id : Fin (k + 1) → Fin (k + 1)) where
   toFun M :=
     ⟨Matrix.of fun i j ↦ (M : Matrix (Fin (k + 2)) (Fin (k + 2)) S) i.succ j.succ,
-      fun i j hij ↦ (Matrix.mem_blockTriangularSubalgebra.mp M.2) (Fin.succ_lt_succ_iff.mpr hij)⟩
+      fun i j hij ↦ (Matrix.mem_blockTriangularSubalgebra.mp M.property)
+          (Fin.succ_lt_succ_iff.mpr hij)⟩
   map_one' := by apply Subtype.ext; ext i j; simp [Matrix.one_apply, Fin.succ_inj]
   map_mul' A B := by
     apply Subtype.ext; ext i j
     simp only [Subalgebra.coe_mul, Matrix.mul_apply, Matrix.of_apply, Fin.sum_univ_succ]
     have hA0 : (A : Matrix (Fin (k + 2)) (Fin (k + 2)) S) i.succ 0 = 0 :=
-      (Matrix.mem_blockTriangularSubalgebra.mp A.2) (Fin.succ_pos i)
+      (Matrix.mem_blockTriangularSubalgebra.mp A.property) (Fin.succ_pos i)
     rw [hA0, zero_mul, zero_add]
   map_zero' := by apply Subtype.ext; ext i j; simp
   map_add' A B := by apply Subtype.ext; ext i j; simp
@@ -115,7 +121,7 @@ private def mapUpperTriangular {R S₁ S₂ : Type*} [CommRing R] [CommRing S₁
     Matrix.blockTriangularSubalgebra R S₁ (_root_.id : Fin m → Fin m) →ₐ[R]
       Matrix.blockTriangularSubalgebra R S₂ (_root_.id : Fin m → Fin m) where
   toFun M := ⟨(M : Matrix (Fin m) (Fin m) S₁).map φ,
-    fun i j hij ↦ by simp [(Matrix.mem_blockTriangularSubalgebra.mp M.2) hij]⟩
+    fun i j hij ↦ by simp [(Matrix.mem_blockTriangularSubalgebra.mp M.property) hij]⟩
   map_one' := by
     apply Subtype.ext; ext i j; simp only [Subalgebra.coe_one, Matrix.map_apply, Matrix.one_apply]
     split_ifs <;> simp
@@ -241,8 +247,10 @@ private lemma adGen_adMon_sub_mem {R : Type*} [CommRing R] {n : ℕ} (a : Fin n)
       FreeAlgebra.commutatorTwoSidedIdealPow R (Fin n) 2 := by
   have hperm : (a :: canonList e).Perm (canonList (e + Finsupp.single a 1)) := by
     rw [List.perm_iff_count]; intro b
-    rw [List.count_cons, count_canonList, count_canonList, Finsupp.add_apply, Finsupp.single_apply]
-    by_cases h : a = b <;> simp [h, add_comm]
+    rw [List.count_cons, count_canonList, count_canonList, add_apply, Finsupp.single_apply]
+    by_cases h : a = b
+    · subst h; simp [add_comm]
+    · simp [h, Ne.symm h]
   exact foldAd_perm_sub_mem hperm hu
 
 private lemma list_prod_perm_sub_mem {R : Type*} [CommRing R] {n : ℕ} {l₁ l₂ : List (Fin n)}
@@ -271,7 +279,9 @@ private lemma exists_canonMon_decomp {R : Type*} [CommRing R] {n : ℕ}
     have hperm : [a].Perm (canonList (Finsupp.single a 1)) := by
       rw [List.perm_iff_count]; intro b
       rw [count_canonList, List.count_singleton, Finsupp.single_apply]
-      by_cases h : a = b <;> simp [h]
+      by_cases h : a = b
+      · subst h; simp
+      · simp [h, Ne.symm h]
     simpa [canonMon] using list_prod_perm_sub_mem (R := R) hperm
   | add f g hf hg =>
     obtain ⟨Sf, cf, hcf⟩ := hf; obtain ⟨Sg, cg, hcg⟩ := hg
@@ -310,7 +320,7 @@ private lemma exists_canonMon_decomp {R : Type*} [CommRing R] {n : ℕ}
       rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, smul_smul, ← smul_sub]
       have hperm : (canonList p.1 ++ canonList p.2).Perm (canonList (p.1 + p.2)) := by
         rw [List.perm_iff_count]; intro b
-        rw [List.count_append, count_canonList, count_canonList, count_canonList, Finsupp.add_apply]
+        rw [List.count_append, count_canonList, count_canonList, count_canonList, add_apply]
       have hsub := list_prod_perm_sub_mem (R := R) hperm
       simp only [List.map_append, List.prod_append] at hsub
       rw [Algebra.smul_def]; exact TwoSidedIdeal.mul_mem_left _ _ _ hsub
@@ -380,9 +390,9 @@ private lemma normalFormProp_mul_left_ι {R : Type*} [CommRing R] {k' n : ℕ} (
         have h2 := (Finset.mem_filter.mp he₂).2.1
         ext c; have hc := congrArg (fun d : Fin n →₀ ℕ ↦ d c) heq
         simp only [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_apply] at hc
-        by_cases hbc : b = c
-        · subst hbc; simp at hc ⊢; omega
-        · simp only [hbc, ↓reduceIte] at hc; exact hc
+        by_cases hcb : c = b
+        · subst hcb; simp at hc ⊢; omega
+        · simp only [hcb, ↓reduceIte] at hc; exact hc
       · intro e he
         refine ⟨e + Finsupp.single b 1, Finset.mem_filter.mpr
           ⟨Finset.mem_union_right _ (Finset.mem_image_of_mem _ he), by simp, by simp [he]⟩, ?_⟩
@@ -619,7 +629,7 @@ private theorem lift_genericVal_adMon_zero_one (R : Type*) [CommRing R] (k' n : 
         · have hx0 : (FreeAlgebra.lift R (genericVal R (k' + 1) n) (foldAd R as U) :
               Matrix (Fin (k' + 2)) (Fin (k' + 2)) P) x.succ (Fin.succ 0) = 0 :=
             (Matrix.mem_blockTriangularSubalgebra.mp
-              (FreeAlgebra.lift R (genericVal R (k' + 1) n) (foldAd R as U)).2)
+              (FreeAlgebra.lift R (genericVal R (k' + 1) n) (foldAd R as U)).property)
               (Fin.succ_lt_succ_iff.mpr (Fin.pos_iff_ne_zero.mpr hx))
           rw [hx0, mul_zero]
       have hrest2 : ∀ x : Fin (k' + 1),
@@ -635,7 +645,7 @@ private theorem lift_genericVal_adMon_zero_one (R : Type*) [CommRing R] (k' n : 
         · simp
         · have hx0 : (genericVal R (k' + 1) n a : Matrix (Fin (k' + 2)) (Fin (k' + 2)) P)
               x.succ (Fin.succ 0) = 0 :=
-            (Matrix.mem_blockTriangularSubalgebra.mp (genericVal R (k' + 1) n a).2)
+            (Matrix.mem_blockTriangularSubalgebra.mp (genericVal R (k' + 1) n a).property)
               (Fin.succ_lt_succ_iff.mpr (Fin.pos_iff_ne_zero.mpr hx))
           simp only [hx, ↓reduceIte, hx0, mul_zero]
       have hsum1 : (∑ x : Fin (k' + 1),
@@ -675,7 +685,7 @@ private theorem lift_genericVal_adMon_zero_one (R : Type*) [CommRing R] (k' n : 
               x.succ.succ (Fin.succ 0) = 0 := fun x ↦ by
         have hb0 : (genericVal R (k' + 1) n b : Matrix (Fin (k' + 2)) (Fin (k' + 2)) P)
             x.succ.succ (Fin.succ 0) = 0 :=
-          (Matrix.mem_blockTriangularSubalgebra.mp (genericVal R (k' + 1) n b).2)
+          (Matrix.mem_blockTriangularSubalgebra.mp (genericVal R (k' + 1) n b).property)
             (Fin.succ_lt_succ_iff.mpr (Fin.succ_pos x))
         rw [hb0, mul_zero]
       simp only [hrest, Finset.sum_const_zero, add_zero]
@@ -743,13 +753,13 @@ private theorem mem_commutatorTwoSidedIdeal_of_lift_zero (R : Type*) [CommRing R
     rw [hval_sum, Matrix.sum_apply, Finset.sum_congr rfl fun e' _ ↦ by
       rw [Matrix.smul_apply, hcanon e', Algebra.smul_def, MvPolynomial.algebraMap_eq,
         MvPolynomial.C_mul_monomial, mul_one]] at hcoeff
-    simp only [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+    simp only [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
     have hcoeff_mon : ∀ (e' : Fin n →₀ ℕ) (r : R),
         (MvPolynomial.monomial
           (e'.mapDomain (fun a ↦ Sum.inl ((0 : Fin 1), a) : Fin n → GenericVar 0 n)) r).coeff
           (e.mapDomain (fun a ↦ Sum.inl ((0 : Fin 1), a) : Fin n → GenericVar 0 n)) =
-        if e'.mapDomain (fun a ↦ Sum.inl ((0 : Fin 1), a) : Fin n → GenericVar 0 n) =
-          e.mapDomain (fun a ↦ Sum.inl ((0 : Fin 1), a) : Fin n → GenericVar 0 n)
+        if e.mapDomain (fun a ↦ Sum.inl ((0 : Fin 1), a) : Fin n → GenericVar 0 n) =
+          e'.mapDomain (fun a ↦ Sum.inl ((0 : Fin 1), a) : Fin n → GenericVar 0 n)
         then r else 0 :=
       fun _ _ ↦ MvPolynomial.coeff_monomial _ _ _
     have hinj : Function.Injective (fun e' : Fin n →₀ ℕ ↦
@@ -757,7 +767,7 @@ private theorem mem_commutatorTwoSidedIdeal_of_lift_zero (R : Type*) [CommRing R
       Finsupp.mapDomain_injective fun _ _ h ↦ by simpa using h
     rw [Finset.sum_congr rfl (fun e' _ ↦ hcoeff_mon e' (c e')), Finset.sum_eq_single e] at hcoeff
     · simpa using hcoeff
-    · intro e' _ he'e; simp [hinj.ne he'e]
+    · intro e' _ he'e; simp [hinj.ne he'e.symm]
     · exact fun hnot ↦ absurd he hnot
   have hsum0 : ∑ e ∈ S, c e • canonMon R e = 0 :=
     Finset.sum_eq_zero fun e he ↦ by rw [hc0 e he, zero_smul]
@@ -936,9 +946,9 @@ private theorem mem_commutatorTwoSidedIdealPow_succ_of_lift_zero (R : Type*) [Co
       induction g using Finsupp.induction with
       | zero => simp
       | single_add d w _ _ _ ih =>
-        simp only [map_add, htoMv_single, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+        simp only [map_add, htoMv_single, AddMonoidAlgebra.coeff_add, add_apply,
           MvPolynomial.coeff_monomial, Finsupp.single_apply, ih]
-        by_cases hde : d = e <;> simp [hde]
+        by_cases hed : e = d <;> simp [hed]
     have htoMv_inj : Function.Injective toMv := by
       rw [injective_iff_map_eq_zero]; intro f hf
       apply Finsupp.ext; intro e; apply Subtype.ext
@@ -1003,7 +1013,7 @@ private theorem mem_commutatorTwoSidedIdealPow_succ_of_lift_zero (R : Type*) [Co
       apply htoMv_inj; rw [map_sum, map_zero]; simp_rw [htoMv_mulX]
       have hcoeff_q := congrArg (fun p : MvPolynomial (Fin n) (MvPolynomial (Fin n) P₀) ↦
         p.coeff (Finsupp.single q 1)) hΦ_eq
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply,
         MvPolynomial.coeff_sum] at hcoeff_q
       have hcoeff_CX : ∀ (a : MvPolynomial (Fin n) P₀) (r : Fin n),
           (MvPolynomial.C a * MvPolynomial.X r).coeff (Finsupp.single q 1) =
@@ -1011,8 +1021,8 @@ private theorem mem_commutatorTwoSidedIdealPow_succ_of_lift_zero (R : Type*) [Co
         rw [MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
         by_cases hrq : r = q
         · subst hrq; simp
-        · have hne : (Finsupp.single r 1 : Fin n →₀ ℕ) ≠ Finsupp.single q 1 :=
-            fun h ↦ hrq (Finsupp.single_left_injective one_ne_zero h)
+        · have hne : (Finsupp.single q 1 : Fin n →₀ ℕ) ≠ Finsupp.single r 1 :=
+            fun h ↦ hrq (Finsupp.single_left_injective one_ne_zero h).symm
           simp [hrq, hne]
       have hcoeff_sub : ∀ p₁ p₂ : MvPolynomial (Fin n) (MvPolynomial (Fin n) P₀),
           (p₁ - p₂).coeff (Finsupp.single q 1) =
@@ -1089,11 +1099,11 @@ private theorem mem_commutatorTwoSidedIdealPow_succ_of_lift_zero (R : Type*) [Co
       Finset.univ.biUnion fun i ↦ Finset.univ.biUnion fun j ↦
         Finset.univ.biUnion fun c ↦ (B i j c).support
     let G₀ : Fin n → Fin n → Fin n → (Fin n →₀ ℕ) → FreeAlgebra R (Fin n) := fun i j c e ↦
-      Classical.choose (B i j c e).2
+      Classical.choose (B i j c e).property
     have hG₀_mem : ∀ i j c e, G₀ i j c e ∈ FreeAlgebra.commutatorTwoSidedIdealPow R (Fin n) k' :=
-      fun i j c e ↦ (Classical.choose_spec (B i j c e).2).1
+      fun i j c e ↦ (Classical.choose_spec (B i j c e).property).1
     have hG₀_eval : ∀ i j c e, evalImg (G₀ i j c e) = ((B i j c e : P₀)) :=
-      fun i j c e ↦ (Classical.choose_spec (B i j c e).2).2
+      fun i j c e ↦ (Classical.choose_spec (B i j c e).property).2
     let G_alt : Fin n → Fin n → Fin n → (Fin n →₀ ℕ) → FreeAlgebra R (Fin n) := fun i j c e ↦
       if i < j ∧ j < c then G₀ i j c e else if i < c ∧ c < j then -G₀ i c j e
       else if c < i ∧ i < j then G₀ c i j e else 0
@@ -1136,8 +1146,10 @@ private theorem mem_commutatorTwoSidedIdealPow_succ_of_lift_zero (R : Type*) [Co
         have hperm : (canonList (e + Finsupp.single c 1)).Perm (canonList e ++ [c]) := by
           rw [List.perm_iff_count]; intro b
           rw [List.count_append, count_canonList, count_canonList, List.count_singleton,
-            Finsupp.add_apply, Finsupp.single_apply]
-          by_cases hcb : c = b <;> simp [hcb]
+            add_apply, Finsupp.single_apply]
+          by_cases hcb : c = b
+          · subst hcb; simp
+          · simp [hcb, Ne.symm hcb]
         have hfold_append : ∀ (l : List (Fin n))
             (f : FreeAlgebra R (Fin n) →ₗ[R] FreeAlgebra R (Fin n)) (V : FreeAlgebra R (Fin n)),
             (l.foldr (fun a g ↦ (adGen R a).comp g) f) V = foldAd R l (f V) := by
@@ -1242,7 +1254,7 @@ private theorem mem_commutatorTwoSidedIdealPow_succ_of_lift_zero (R : Type*) [Co
           (map_sum W₀.subtype _ _).symm, hB_sum]; rfl
       rw [hG_eval, hB_sum']
       have hA_eval : ((A_poly i j e' : W₀) : P₀) = if e' ∈ S then evalImg (H i j e') else 0 := by
-        simp only [A_poly, hij, ↓reduceDIte, Finset.sum_apply']
+        simp only [A_poly, hij, ↓reduceDIte, sum_apply]
         by_cases heS : e' ∈ S
         · simp only [heS, ↓reduceIte]; rw [Finset.sum_eq_single e']
           · simp
@@ -1340,7 +1352,7 @@ private lemma exists_fin_rename_freeAlgebra {R X : Type*} [CommRing R] [Nonempty
   by_cases hSne : S.Nonempty
   · let eS := S.equivFin
     obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_ne_zero.mpr hSne)
-    let e : Fin (n + 1) → X := fun i ↦ (eS.symm (Fin.cast hn.symm i)).1
+    let e : Fin (n + 1) → X := fun i ↦ (eS.symm (Fin.cast hn.symm i)).val
     have he : Function.Injective e := fun i j hij ↦ Fin.ext <| by
       have hcast : Fin.cast hn.symm i = Fin.cast hn.symm j := eS.symm.injective (Subtype.ext hij)
       simpa using congrArg Fin.val hcast

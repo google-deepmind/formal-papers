@@ -37,6 +37,12 @@ Foundational combinatorial theory of fronts, barriers, and ordinal rank on finit
   `Combinatorics.IsBarrier.exists_restrict_eq_uniformBarrier_of_rank_natCast`,
   `Combinatorics.IsFront.exists_restrict_eq_uniformBarrier_of_rank_natCast`,
   `Combinatorics.exists_isFront_rank_two_not_restrict_uniformBarrier_two`
+
+## References
+
+* Vinicius de Oliveira Rodrigues, Paul Jan Szeptycki, Artur Hideyuki Tomita, *Countable
+  compactness in powers of topological groups and Ramsey theoretic variations of compactness*,
+  arXiv:2608.08943 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,8 +415,8 @@ theorem isRamsey_iff_finite_partition {ℱ : Set (Finset ℕ)} :
           (Classical.choose_spec (Set.mem_sUnion.mp (h𝒢cov.symm ▸ hs))).1⟩
       else (Fintype.equivFin 𝒢) ⟨G₀, hG₀⟩
     obtain ⟨M, hMN, hMinf, i, hi⟩ := hℱ c hN
-    refine ⟨M, hMN, hMinf, (e i).1, (e i).2, Set.Subset.antisymm (fun s hs ↦ ?_)
-      (restrict_mono_left ((Set.subset_sUnion_of_mem (e i).2).trans h𝒢cov.subset) M)⟩
+    refine ⟨M, hMN, hMinf, (e i).val, (e i).property, Set.Subset.antisymm (fun s hs ↦ ?_)
+      (restrict_mono_left ((Set.subset_sUnion_of_mem (e i).property).trans h𝒢cov.subset) M)⟩
     have hci : c s = i := hi s hs
     simp only [c, hs.1, ↓reduceDIte] at hci
     have heq : (⟨Classical.choose (Set.mem_sUnion.mp (h𝒢cov.symm ▸ hs.1)),
@@ -531,15 +537,16 @@ private lemma exists_subset_forall_nwDecides (ℬ : Set (Finset ℕ)) {N : Set �
   classical
   obtain ⟨A₀, hA₀N, hA₀inf, hDec₀⟩ := exists_subset_nwDecides ℬ ∅ hN
   have hstep : ∀ (u : Finset ℕ) (p : {A : Set ℕ // A.Infinite}),
-      ∃ A' : {A : Set ℕ // A.Infinite}, A'.1 ⊆ tailAbove p.1 (sInf p.1) ∧
-        ∀ v ∈ (insert (sInf p.1) u).powerset, NwDecides ℬ v A'.1 := fun u p ↦
+      ∃ A' : {A : Set ℕ // A.Infinite}, A'.val ⊆ tailAbove p.val (sInf p.val) ∧
+        ∀ v ∈ (insert (sInf p.val) u).powerset, NwDecides ℬ v A'.val := fun u p ↦
     let ⟨B, hBA, hBinf, hLB⟩ := exists_subset_forall_list_nwDecides ℬ
-      (insert (sInf p.1) u).powerset.toList (tailAbove_infinite p.2 (sInf p.1))
+      (insert (sInf p.val) u).powerset.toList (tailAbove_infinite p.property (sInf p.val))
     ⟨⟨B, hBinf⟩, hBA, fun v hv ↦ hLB v (Finset.mem_toList.mpr hv)⟩
   let state : ℕ → Finset ℕ × {A : Set ℕ // A.Infinite} :=
-    Nat.rec (∅, ⟨A₀, hA₀inf⟩) fun _ q ↦ (insert (sInf q.2.1) q.1, Classical.choose (hstep q.1 q.2))
+    Nat.rec (∅, ⟨A₀, hA₀inf⟩) fun _ q ↦ (insert (sInf q.2.val) q.1,
+      Classical.choose (hstep q.1 q.2))
   let u : ℕ → Finset ℕ := fun n ↦ (state n).1
-  let A : ℕ → Set ℕ := fun n ↦ (state n).2.1
+  let A : ℕ → Set ℕ := fun n ↦ (state n).2.val
   let a : ℕ → ℕ := fun n ↦ sInf (A n)
   have hA_sub_tail : ∀ n, A (n + 1) ⊆ tailAbove (A n) (a n) :=
     fun n ↦ (Classical.choose_spec (hstep (u n) (state n).2)).1
@@ -547,7 +554,7 @@ private lemma exists_subset_forall_nwDecides (ℬ : Set (Finset ℕ)) {N : Set �
     fun n v hv ↦ (Classical.choose_spec (hstep (u n) (state n).2)).2 v (Finset.mem_powerset.mpr hv)
   have hA_anti : Antitone A :=
     antitone_nat_of_succ_le fun n ↦ (hA_sub_tail n).trans (tailAbove_subset (A n) (a n))
-  have ha_mem : ∀ n, a n ∈ A n := fun n ↦ Nat.sInf_mem (state n).2.2.nonempty
+  have ha_mem : ∀ n, a n ∈ A n := fun n ↦ Nat.sInf_mem (state n).2.property.nonempty
   have ha_strictMono : StrictMono a :=
     strictMono_nat_of_lt_succ fun n ↦ (mem_tailAbove_iff.mp (hA_sub_tail n (ha_mem (n + 1)))).2
   have hu_eq : ∀ n, u n = (Finset.range n).image a := fun n ↦ by
@@ -623,23 +630,23 @@ private lemma exists_subset_rejects_empty {ℬ : Set (Finset ℕ)} {A : Set ℕ}
         ∀ v ⊆ u, NwRejects ℬ (insert b v) (tailAfter A (insert b v)))
   let seq : ℕ → ℕ × State := Nat.rec (0, ⟨∅, by simp, fun v hv ↦ by
     rw [Finset.subset_empty.mp hv, tailAfter_empty]; exact hRej⟩) fun _ p ↦
-      let res := stepFn p.2.1 p.2.2.1 p.2.2.2
-      have hsub' : ((insert res.1 p.2.1 : Finset ℕ) : Set ℕ) ⊆ A := by
+      let res := stepFn p.2.val p.2.property.1 p.2.property.2
+      have hsub' : ((insert res.1 p.2.val : Finset ℕ) : Set ℕ) ⊆ A := by
         rw [Finset.coe_insert, Set.insert_subset_iff]
-        exact ⟨(tailAfter_subset A p.2.1) res.2.1, p.2.2.1⟩
-      have hrej' : ∀ v ⊆ insert res.1 p.2.1, NwRejects ℬ v (tailAfter A v) := fun v hv ↦ by
+        exact ⟨(tailAfter_subset A p.2.val) res.2.1, p.2.property.1⟩
+      have hrej' : ∀ v ⊆ insert res.1 p.2.val, NwRejects ℬ v (tailAfter A v) := fun v hv ↦ by
         by_cases hbv : res.1 ∈ v
         · exact (Finset.insert_erase hbv) ▸ res.2.2 (v.erase res.1) fun x hx ↦
             (Finset.mem_insert.mp (hv (Finset.mem_erase.mp hx).2)).resolve_left
               (Finset.mem_erase.mp hx).1
-        · exact p.2.2.2 v fun x hx ↦ (Finset.mem_insert.mp (hv hx)).resolve_left
+        · exact p.2.property.2 v fun x hx ↦ (Finset.mem_insert.mp (hv hx)).resolve_left
             (fun h ↦ hbv (h ▸ hx))
-      (res.1, ⟨insert res.1 p.2.1, hsub', hrej'⟩)
-  have hst_eq : ∀ n, (seq (n + 1)).1 ∈ tailAfter A (seq n).2.1 ∧
-      (seq (n + 1)).2.1 = insert (seq (n + 1)).1 (seq n).2.1 := fun n ↦
-    ⟨(stepFn (seq n).2.1 (seq n).2.2.1 (seq n).2.2.2).2.1, rfl⟩
+      (res.1, ⟨insert res.1 p.2.val, hsub', hrej'⟩)
+  have hst_eq : ∀ n, (seq (n + 1)).1 ∈ tailAfter A (seq n).2.val ∧
+      (seq (n + 1)).2.val = insert (seq (n + 1)).1 (seq n).2.val := fun n ↦
+    ⟨(stepFn (seq n).2.val (seq n).2.property.1 (seq n).2.property.2).2.1, rfl⟩
   let b : ℕ → ℕ := fun n ↦ (seq (n + 1)).1
-  have hb_in_st : ∀ n, ∀ m ≤ n, b m ∈ (seq (n + 1)).2.1 := fun n ↦ by
+  have hb_in_st : ∀ n, ∀ m ≤ n, b m ∈ (seq (n + 1)).2.val := fun n ↦ by
     induction n with
     | zero => intro m hm; rw [Nat.le_zero.mp hm, (hst_eq 0).2]; exact Finset.mem_insert_self _ _
     | succ n ih =>
@@ -651,7 +658,7 @@ private lemma exists_subset_rejects_empty {ℬ : Set (Finset ℕ)} {A : Set ℕ}
     Set.infinite_range_of_injective hb_strict.injective,
     Set.eq_empty_iff_forall_notMem.mpr fun t ht ↦ ?_⟩
   obtain ⟨htℬ, htM⟩ := mem_restrict_iff.mp ht
-  have ht_sub : ∃ n : ℕ, t ⊆ (seq (n + 1)).2.1 := by
+  have ht_sub : ∃ n : ℕ, t ⊆ (seq (n + 1)).2.val := by
     by_cases hte : t.Nonempty
     · obtain ⟨n, hn⟩ : ∃ n, b n = t.max' hte := htM (Finset.max'_mem t hte)
       refine ⟨n, fun x hx ↦ ?_⟩
@@ -659,7 +666,7 @@ private lemma exists_subset_rejects_empty {ℬ : Set (Finset ℕ)} {A : Set ℕ}
       exact hb_in_st n m (hb_strict.le_iff_le.mp (hn.symm ▸ Finset.le_max' t (b m) hx))
     · rw [Finset.not_nonempty_iff_eq_empty.mp hte]; exact ⟨0, Finset.empty_subset _⟩
   obtain ⟨n, htn⟩ := ht_sub
-  exact (seq (n + 1)).2.2.2 t htn (tailAfter A t) Set.Subset.rfl (tailAfter_infinite hA t)
+  exact (seq (n + 1)).2.property.2 t htn (tailAfter A t) Set.Subset.rfl (tailAfter_infinite hA t)
     fun _ hW _ ↦ ⟨t, htℬ, isSetInitSeg_union_of_subset_tailAfter hW⟩
 
 end NashWilliamsProof
@@ -793,33 +800,34 @@ lemma IsFront.insert_mem_treeOf {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ : I
 
 /-- **Well-foundedness of strict extensions** on `treeOf ℱ`. -/
 theorem IsFront.wellFounded_extensions {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ : IsFront ℱ M) :
-    WellFounded (fun t s : treeOf ℱ ↦ IsProperInitSeg s.1 t.1) := by
+    WellFounded (fun t s : treeOf ℱ ↦ IsProperInitSeg s.val t.val) := by
   rw [wellFounded_iff_isEmpty_descending_chain]
   refine ⟨fun ⟨f, hf⟩ ↦ ?_⟩
-  have hinit_le : ∀ a b : ℕ, a ≤ b → IsInitSeg (f a).1 (f b).1 := fun a b hab ↦ by
+  have hinit_le : ∀ a b : ℕ, a ≤ b → IsInitSeg (f a).val (f b).val := fun a b hab ↦ by
     induction hab with
     | refl => exact isInitSeg_refl _
     | @step _ _ ih => exact ih.trans (hf _).isInitSeg
-  have hcard_le : ∀ n : ℕ, n ≤ (f n).1.card := fun n ↦ by
+  have hcard_le : ∀ n : ℕ, n ≤ (f n).val.card := fun n ↦ by
     induction n with
     | zero => exact Nat.zero_le _
     | succ n ih => exact Nat.succ_le_of_lt (ih.trans_lt (hf n).card_lt)
-  let N : Set ℕ := ⋃ n : ℕ, ((f n).1 : Set ℕ)
+  let N : Set ℕ := ⋃ n : ℕ, ((f n).val : Set ℕ)
   have hNinf : N.Infinite := fun hNfin ↦ by
     have hle := (hcard_le (hNfin.toFinset.card + 1)).trans (Finset.card_le_card fun x hx ↦
       hNfin.mem_toFinset.mpr (Set.mem_iUnion.mpr ⟨_, hx⟩))
     omega
   obtain ⟨s, hsℱ, hsN⟩ :=
-    hℱ.exists_isSetInitSeg (Set.iUnion_subset fun n ↦ hℱ.subset_of_mem_treeOf (f n).2) hNinf
+    hℱ.exists_isSetInitSeg (Set.iUnion_subset fun n ↦ hℱ.subset_of_mem_treeOf (f n).property) hNinf
   let n : ℕ := s.card + 1
-  have hfn_N : IsSetInitSeg (f n).1 N :=
-    ⟨Set.subset_iUnion (fun i ↦ ((f i).1 : Set ℕ)) n, fun x _ hx _ hxy hy ↦ by
+  have hfn_N : IsSetInitSeg (f n).val N :=
+    ⟨Set.subset_iUnion (fun i ↦ ((f i).val : Set ℕ)) n, fun x _ hx _ hxy hy ↦ by
       obtain ⟨k, hxk⟩ := Set.mem_iUnion.mp hx
       exact (hinit_le n (max k n) (le_max_right k n)).mem_of_lt
         ((hinit_le k (max k n) (le_max_left k n)).subset hxk) hy hxy⟩
-  have hcard_lt : s.card < (f n).1.card := Nat.lt_of_lt_of_le (Nat.lt_succ_self s.card) (hcard_le n)
+  have hcard_lt : s.card < (f n).val.card :=
+    Nat.lt_of_lt_of_le (Nat.lt_succ_self s.card) (hcard_le n)
   rcases hsN.linear hfn_N with hsf | hfs
-  · obtain ⟨t, htℱ, hft⟩ := (f n).2
+  · obtain ⟨t, htℱ, hft⟩ := (f n).property
     exact hcard_lt.not_ge (Finset.card_le_card ((hℱ.isThin hsℱ htℱ (hsf.trans hft)) ▸ hft.subset))
   · exact hcard_lt.not_ge (Finset.card_le_card hfs.subset)
 
@@ -828,7 +836,7 @@ on `M`. -/
 noncomputable def frontRank (ℱ : Set (Finset ℕ)) (M : Set ℕ) (s : Finset ℕ) : Ordinal.{0} := by
   classical
   exact if h : IsFront ℱ M ∧ s ∈ treeOf ℱ then
-    @WellFounded.rank (treeOf ℱ) (fun t u ↦ IsProperInitSeg u.1 t.1)
+    @WellFounded.rank (treeOf ℱ) (fun t u ↦ IsProperInitSeg u.val t.val)
       h.1.wellFounded_extensions ⟨s, h.2⟩
   else 0
 /-- The **rank** `rank ℱ M := frontRank ℱ M ∅` of a front `ℱ` on `M`. -/
@@ -837,14 +845,14 @@ lemma frontRank_def (ℱ : Set (Finset ℕ)) (M : Set ℕ) (s : Finset ℕ) :
     frontRank ℱ M s = by
       classical
       exact if h : IsFront ℱ M ∧ s ∈ treeOf ℱ then
-        @WellFounded.rank (treeOf ℱ) (fun t u ↦ IsProperInitSeg u.1 t.1)
+        @WellFounded.rank (treeOf ℱ) (fun t u ↦ IsProperInitSeg u.val t.val)
           h.1.wellFounded_extensions ⟨s, h.2⟩
       else 0 := rfl
 lemma rank_def (ℱ : Set (Finset ℕ)) (M : Set ℕ) : rank ℱ M = frontRank ℱ M ∅ := rfl
 lemma IsFront.frontRank_eq_rank {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ : IsFront ℱ M)
     {s : Finset ℕ} (hs : s ∈ treeOf ℱ) :
     frontRank ℱ M s =
-      @WellFounded.rank (treeOf ℱ) (fun t u ↦ IsProperInitSeg u.1 t.1)
+      @WellFounded.rank (treeOf ℱ) (fun t u ↦ IsProperInitSeg u.val t.val)
         hℱ.wellFounded_extensions ⟨s, hs⟩ := by
   dsimp only [frontRank]; split_ifs with h
   · rfl
@@ -861,7 +869,7 @@ theorem IsFront.frontRank_lt_of_isProperInitSeg {ℱ : Set (Finset ℕ)} {M : Se
     frontRank ℱ M t < frontRank ℱ M s := by
   have hs : s ∈ treeOf ℱ := isInitSeg_closed_treeOf ht hst.isInitSeg
   rw [hℱ.frontRank_eq_rank ht, hℱ.frontRank_eq_rank hs]
-  have : WellFounded (fun a b : treeOf ℱ ↦ IsProperInitSeg b.1 a.1) := hℱ.wellFounded_extensions
+  have : WellFounded (fun a b : treeOf ℱ ↦ IsProperInitSeg b.val a.val) := hℱ.wellFounded_extensions
   exact WellFounded.rank_lt_of_rel (a := (⟨t, ht⟩ : treeOf ℱ)) (b := (⟨s, hs⟩ : treeOf ℱ)) hst
 
 /-- Monotonicity of `frontRank` under `IsInitSeg` in `treeOf ℱ`. -/
@@ -875,8 +883,8 @@ theorem IsFront.frontRank_eq_iSup {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ :
     {s : Finset ℕ} (hs : s ∈ treeOf ℱ) :
     frontRank ℱ M s =
       ⨆ n : {n : ℕ // n ∈ tailAfter M s ∧ insert n s ∈ treeOf ℱ},
-        (frontRank ℱ M (insert n.1 s) + 1) := by
-  have : WellFounded (fun a b : treeOf ℱ ↦ IsProperInitSeg b.1 a.1) := hℱ.wellFounded_extensions
+        (frontRank ℱ M (insert n.val s) + 1) := by
+  have : WellFounded (fun a b : treeOf ℱ ↦ IsProperInitSeg b.val a.val) := hℱ.wellFounded_extensions
   rw [hℱ.frontRank_eq_rank hs, WellFounded.rank_eq]
   apply le_antisymm
   · rw [Ordinal.iSup_le_iff]
@@ -889,12 +897,12 @@ theorem IsFront.frontRank_eq_iSup {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ :
     refine (Order.succ_le_succ (hℱ.frontRank_le_of_isInitSeg ht hns_t)).trans ?_
     rw [Order.succ_eq_add_one]
     exact Ordinal.le_iSup (fun m : {m : ℕ // m ∈ tailAfter M s ∧ insert m s ∈ treeOf ℱ} ↦
-      frontRank ℱ M (insert m.1 s) + 1) ⟨n, hn_tail, hns_tree⟩
+      frontRank ℱ M (insert m.val s) + 1) ⟨n, hn_tail, hns_tree⟩
   · rw [Ordinal.iSup_le_iff]
     rintro ⟨n, hn_tail, hns_tree⟩
     rw [hℱ.frontRank_eq_rank hns_tree, ← Order.succ_eq_add_one]
-    exact Ordinal.le_iSup (fun t : {t : treeOf ℱ // IsProperInitSeg s t.1} ↦
-      Order.succ (WellFounded.rank (fun a b : treeOf ℱ ↦ IsProperInitSeg b.1 a.1) t.1))
+    exact Ordinal.le_iSup (fun t : {t : treeOf ℱ // IsProperInitSeg s t.val} ↦
+      Order.succ (WellFounded.rank (fun a b : treeOf ℱ ↦ IsProperInitSeg b.val a.val) t.val))
       ⟨⟨insert n s, hns_tree⟩, isInitSeg_insert_of_forall_lt (mem_tailAfter_iff.mp hn_tail).2⟩
 
 /-- Every front rank is strictly below `ω₁` (`Ordinal.omega 1`). -/
@@ -902,15 +910,16 @@ theorem frontRank_lt_omega1 (ℱ : Set (Finset ℕ)) (M : Set ℕ) (s : Finset �
     frontRank ℱ M s < Ordinal.omega.{0} 1 := by
   classical
   by_cases h : IsFront ℱ M ∧ s ∈ treeOf ℱ
-  · have hwf : WellFounded (fun a b : treeOf ℱ ↦ IsProperInitSeg b.1 a.1) :=
+  · have hwf : WellFounded (fun a b : treeOf ℱ ↦ IsProperInitSeg b.val a.val) :=
       h.1.wellFounded_extensions
     have hlt : ∀ t : treeOf ℱ,
-        WellFounded.rank (fun a b : treeOf ℱ ↦ IsProperInitSeg b.1 a.1) t <
+        WellFounded.rank (fun a b : treeOf ℱ ↦ IsProperInitSeg b.val a.val) t <
           Ordinal.omega.{0} 1 := fun t ↦ by
       induction t using hwf.induction with
       | h t ih =>
         rw [@WellFounded.rank_eq _ _ hwf t]
-        exact Ordinal.iSup_lt_omega_one fun u ↦ (Cardinal.isSuccLimit_omega 1).succ_lt (ih u.1 u.2)
+        exact Ordinal.iSup_lt_omega_one fun u ↦
+          (Cardinal.isSuccLimit_omega 1).succ_lt (ih u.val u.property)
     rw [h.1.frontRank_eq_rank h.2]
     exact hlt ⟨s, h.2⟩
   · have h0 : frontRank ℱ M s = 0 := by
@@ -933,7 +942,7 @@ theorem IsFront.frontRank_eq_zero_iff_mem {ℱ : Set (Finset ℕ)} {M : Set ℕ}
     have : IsEmpty {n : ℕ // n ∈ tailAfter M s ∧ insert n s ∈ treeOf ℱ} :=
       ⟨fun ⟨_, hn_tail, hns_tree⟩ ↦ hℱ.not_isProperInitSeg_of_mem hsℱ hns_tree
         (isInitSeg_insert_of_forall_lt (mem_tailAfter_iff.mp hn_tail).2)⟩
-    rw [ciSup_of_empty]; rfl
+    rw [iSup_of_empty]; rfl
 
 theorem IsFront.rank_eq_zero_iff_empty_mem {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ : IsFront ℱ M)
     (hM : M.Infinite) : rank ℱ M = 0 ↔ ∅ ∈ ℱ :=
@@ -972,45 +981,45 @@ theorem IsFront.frontRank_union_eq {ℱ : Set (Finset ℕ)} {M : Set ℕ} (hℱ 
     frontRank ℱ M (s ∪ t) = frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) t := by
   have hℱs : IsFront (Combinatorics.extensions ℱ s) (tailAfter M s) := hℱ.extensions hs
   have hwf : WellFounded
-      (fun a b : treeOf (Combinatorics.extensions ℱ s) ↦ IsProperInitSeg b.1 a.1) :=
+      (fun a b : treeOf (Combinatorics.extensions ℱ s) ↦ IsProperInitSeg b.val a.val) :=
     hℱs.wellFounded_extensions
   let p : treeOf (Combinatorics.extensions ℱ s) := ⟨t, ht⟩
-  change frontRank ℱ M (s ∪ p.1) = frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) p.1
+  change frontRank ℱ M (s ∪ p.val) = frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) p.val
   induction p using hwf.induction with
   | h q ih =>
-    have hq_ext : q.1 ∈ Combinatorics.extensions (treeOf ℱ) s :=
-      (Set.ext_iff.mp (treeOf_extensions ℱ s) q.1).mp q.2
+    have hq_ext : q.val ∈ Combinatorics.extensions (treeOf ℱ) s :=
+      (Set.ext_iff.mp (treeOf_extensions ℱ s) q.val).mp q.property
     obtain ⟨hlt_sq, hsq_tree⟩ := mem_extensions_iff_union.mp hq_ext
-    have hins_eq : ∀ n : ℕ, s ∪ insert n q.1 = insert n (s ∪ q.1) := fun n ↦ by
+    have hins_eq : ∀ n : ℕ, s ∪ insert n q.val = insert n (s ∪ q.val) := fun n ↦ by
       ext x; simp only [Finset.mem_union, Finset.mem_insert]; tauto
-    rw [hℱ.frontRank_eq_iSup hsq_tree, hℱs.frontRank_eq_iSup q.2]
+    rw [hℱ.frontRank_eq_iSup hsq_tree, hℱs.frontRank_eq_iSup q.property]
     apply le_antisymm
     · rw [Ordinal.iSup_le_iff]
       rintro ⟨n, hn_tail, hnsq_tree⟩
-      have hn_tail' : n ∈ tailAfter (tailAfter M s) q.1 := by rwa [tailAfter_union]
-      have hlt_s_ins : SetLt s (insert n q.1) := fun a ha b hb ↦ (Finset.mem_insert.mp hb).elim
-        (fun hbn ↦ hbn ▸ (mem_tailAfter_iff.mp hn_tail).2 a (Finset.mem_union_left q.1 ha))
+      have hn_tail' : n ∈ tailAfter (tailAfter M s) q.val := by rwa [tailAfter_union]
+      have hlt_s_ins : SetLt s (insert n q.val) := fun a ha b hb ↦ (Finset.mem_insert.mp hb).elim
+        (fun hbn ↦ hbn ▸ (mem_tailAfter_iff.mp hn_tail).2 a (Finset.mem_union_left q.val ha))
         (hlt_sq a ha b)
-      have hins_tree : insert n q.1 ∈ treeOf (Combinatorics.extensions ℱ s) :=
-        (Set.ext_iff.mp (treeOf_extensions ℱ s) (insert n q.1)).mpr
+      have hins_tree : insert n q.val ∈ treeOf (Combinatorics.extensions ℱ s) :=
+        (Set.ext_iff.mp (treeOf_extensions ℱ s) (insert n q.val)).mpr
           (mem_extensions_iff_union.mpr ⟨hlt_s_ins, hins_eq n ▸ hnsq_tree⟩)
-      rw [← hins_eq n, ih ⟨insert n q.1, hins_tree⟩
+      rw [← hins_eq n, ih ⟨insert n q.val, hins_tree⟩
         (isInitSeg_insert_of_forall_lt (mem_tailAfter_iff.mp hn_tail').2)]
-      exact Ordinal.le_iSup (fun m : {m : ℕ // m ∈ tailAfter (tailAfter M s) q.1 ∧
-          insert m q.1 ∈ treeOf (Combinatorics.extensions ℱ s)} ↦
-        frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) (insert m.1 q.1) + 1)
+      exact Ordinal.le_iSup (fun m : {m : ℕ // m ∈ tailAfter (tailAfter M s) q.val ∧
+          insert m q.val ∈ treeOf (Combinatorics.extensions ℱ s)} ↦
+        frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) (insert m.val q.val) + 1)
         ⟨n, hn_tail', hins_tree⟩
     · rw [Ordinal.iSup_le_iff]
       rintro ⟨n, hn_tail', hins_tree⟩
-      have hn_tail : n ∈ tailAfter M (s ∪ q.1) := by rwa [← tailAfter_union]
-      have hnsq_tree : insert n (s ∪ q.1) ∈ treeOf ℱ :=
+      have hn_tail : n ∈ tailAfter M (s ∪ q.val) := by rwa [← tailAfter_union]
+      have hnsq_tree : insert n (s ∪ q.val) ∈ treeOf ℱ :=
         hins_eq n ▸ (mem_extensions_iff_union.mp (treeOf_extensions ℱ s ▸ hins_tree)).2
-      have hih := ih ⟨insert n q.1, hins_tree⟩
+      have hih := ih ⟨insert n q.val, hins_tree⟩
         (isInitSeg_insert_of_forall_lt (mem_tailAfter_iff.mp hn_tail').2)
-      change frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) (insert n q.1) + 1 ≤ _
+      change frontRank (Combinatorics.extensions ℱ s) (tailAfter M s) (insert n q.val) + 1 ≤ _
       rw [← hih, hins_eq n]
-      exact Ordinal.le_iSup (fun m : {m : ℕ // m ∈ tailAfter M (s ∪ q.1) ∧
-          insert m (s ∪ q.1) ∈ treeOf ℱ} ↦ frontRank ℱ M (insert m.1 (s ∪ q.1)) + 1)
+      exact Ordinal.le_iSup (fun m : {m : ℕ // m ∈ tailAfter M (s ∪ q.val) ∧
+          insert m (s ∪ q.val) ∈ treeOf ℱ} ↦ frontRank ℱ M (insert m.val (s ∪ q.val)) + 1)
         ⟨n, hn_tail, hnsq_tree⟩
 
 /-- Extensions lemma (d, equality): `rank (extensions ℱ s) (tailAfter M s) = frontRank ℱ M s`. -/
@@ -1105,7 +1114,7 @@ lemma IsFront.exists_mem_card_eq_of_rank_natCast {ℱ : Set (Finset ℕ)} {M : S
     have hsup := hℱ.frontRank_eq_iSup hs; rw [hrk] at hsup
     obtain ⟨⟨a, ha_tail, ha_tree⟩, ha_lt⟩ := Ordinal.lt_iSup_iff.mp
       (show (m : Ordinal.{0}) < ⨆ a : {a : ℕ // a ∈ tailAfter M s ∧ insert a s ∈ treeOf ℱ},
-        (frontRank ℱ M (insert a.1 s) + 1) by rw [← hsup, Nat.cast_succ]; exact Order.lt_succ _)
+        (frontRank ℱ M (insert a.val s) + 1) by rw [← hsup, Nat.cast_succ]; exact Order.lt_succ _)
     have hle₁ : (m : Ordinal.{0}) ≤ frontRank ℱ M (insert a s) := by
       rwa [← Order.succ_eq_add_one, Order.lt_succ_iff] at ha_lt
     have hle₂ : frontRank ℱ M (insert a s) ≤ (m : Ordinal.{0}) := by
@@ -1150,7 +1159,7 @@ theorem frontRank_uniformBarrier {M : Set ℕ} (hM : M.Infinite) (n : ℕ) {s : 
       have hs_tree := (mem_treeOf_uniformBarrier_iff hM n).mpr ⟨hsM, hsn⟩
       rw [(isFront_uniformBarrier M n).frontRank_eq_iSup hs_tree]
       have hterm : ∀ a : {a : ℕ // a ∈ tailAfter M s ∧ insert a s ∈ treeOf (uniformBarrier M n)},
-          frontRank (uniformBarrier M n) M (insert a.1 s) + 1 = ((m + 1 : ℕ) : Ordinal.{0}) := by
+          frontRank (uniformBarrier M n) M (insert a.val s) + 1 = ((m + 1 : ℕ) : Ordinal.{0}) := by
         rintro ⟨a, ha_tail, _⟩
         have ha_not : a ∉ s := fun h ↦ ((mem_tailAfter_iff.mp ha_tail).2 a h).false
         have haM : ((insert a s : Finset ℕ) : Set ℕ) ⊆ M := by
@@ -1322,10 +1331,10 @@ theorem IsFront.exists_restrict_eq_uniformBarrier_of_rank_natCast {ℱ : Set (Fi
             · exact False.elim (hempty htℱ)
             · exact ⟨{a}, htℱ, isInitSeg_refl {a}⟩
         have hstep : ∀ p : {A : Set ℕ // A ⊆ M ∧ A.Infinite},
-            ∃ a ∈ p.1, ∃ k : Fin (m + 1), ∃ B : {B : Set ℕ // B ⊆ M ∧ B.Infinite},
-              B.1 ⊆ tailAbove p.1 a ∧
-                Combinatorics.restrict (Combinatorics.extensions ℱ {a}) B.1 =
-                  uniformBarrier B.1 k.1 := fun ⟨A, hAM, hAinf⟩ ↦ by
+            ∃ a ∈ p.val, ∃ k : Fin (m + 1), ∃ B : {B : Set ℕ // B ⊆ M ∧ B.Infinite},
+              B.val ⊆ tailAbove p.val a ∧
+                Combinatorics.restrict (Combinatorics.extensions ℱ {a}) B.val =
+                  uniformBarrier B.val k.val := fun ⟨A, hAM, hAinf⟩ ↦ by
           let a : ℕ := sInf A; have haA : a ∈ A := Nat.sInf_mem hAinf.nonempty
           have hℱa : IsFront (Combinatorics.restrict (Combinatorics.extensions ℱ {a})
               (tailAbove A a)) (tailAbove A a) :=
@@ -1348,13 +1357,13 @@ theorem IsFront.exists_restrict_eq_uniformBarrier_of_rank_natCast {ℱ : Set (Fi
               Classical.choose (Classical.choose_spec (Classical.choose_spec (hstep p.2.2)).2)⟩
         let a : ℕ → ℕ := fun i ↦ (seq (i + 1)).1
         let k : ℕ → Fin (m + 1) := fun i ↦ (seq (i + 1)).2.1
-        let B : ℕ → Set ℕ := fun i ↦ (seq i).2.2.1
+        let B : ℕ → Set ℕ := fun i ↦ (seq i).2.2.val
         have ha_mem : ∀ i, a i ∈ B i := fun i ↦ (Classical.choose_spec (hstep (seq i).2.2)).1
         have hB_sub : ∀ i, B (i + 1) ⊆ tailAbove (B i) (a i) := fun i ↦
           (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
             (hstep (seq i).2.2)).2)).1
         have hB_eq : ∀ i, Combinatorics.restrict (Combinatorics.extensions ℱ {a i}) (B (i + 1)) =
-            uniformBarrier (B (i + 1)) (k i).1 := fun i ↦
+            uniformBarrier (B (i + 1)) (k i).val := fun i ↦
           (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
             (hstep (seq i).2.2)).2)).2
         have hB_anti : Antitone B :=
@@ -1363,8 +1372,8 @@ theorem IsFront.exists_restrict_eq_uniformBarrier_of_rank_natCast {ℱ : Set (Fi
           strictMono_nat_of_lt_succ fun i ↦ (mem_tailAbove_iff.mp (hB_sub i (ha_mem (i + 1)))).2
         obtain ⟨k₀, hk₀_inf⟩ := Finite.exists_infinite_fiber k
         let N : Set ℕ := a '' (k ⁻¹' {k₀})
-        refine ⟨k₀.1 + 1, Nat.succ_le_of_lt k₀.isLt, N,
-          by rintro _ ⟨i, _, rfl⟩; exact (seq i).2.2.2.1 (ha_mem i),
+        refine ⟨k₀.val + 1, Nat.succ_le_of_lt k₀.isLt, N,
+          by rintro _ ⟨i, _, rfl⟩; exact (seq i).2.2.property.1 (ha_mem i),
           (Set.infinite_coe_iff.mp hk₀_inf).image ha_strict.injective.injOn, ?_⟩
         ext u; rw [mem_restrict_iff, mem_uniformBarrier_iff]
         have hlt_erase : ∀ {i} {v : Finset ℕ}, (hv_ne : v.Nonempty) → v.min' hv_ne = a i →
@@ -1380,24 +1389,24 @@ theorem IsFront.exists_restrict_eq_uniformBarrier_of_rank_natCast {ℱ : Set (Fi
               (hlt _ (Finset.mem_singleton_self _) _ hy))) (ha_mem j)
         constructor
         · rintro ⟨huℱ, huN⟩
-          have hu_ne : u.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ hempty (h ▸ huℱ)
+          have hu_ne : u.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ hempty (h ▸ huℱ)
           obtain ⟨i, hi_k, hmin⟩ := huN (Finset.min'_mem u hu_ne)
           have hlt := hlt_erase hu_ne hmin.symm
           have ha_u : a i ∈ u := hmin ▸ Finset.min'_mem u hu_ne
           have hu_eq : {a i} ∪ u.erase (a i) = u := by
             rw [Finset.singleton_union, Finset.insert_erase ha_u]
-          have her_unif : u.erase (a i) ∈ uniformBarrier (B (i + 1)) (k i).1 := by
+          have her_unif : u.erase (a i) ∈ uniformBarrier (B (i + 1)) (k i).val := by
             rw [← hB_eq i]
             exact ⟨mem_extensions_iff_union.mpr ⟨hlt, by rwa [hu_eq]⟩, her_B_of huN hlt⟩
           refine ⟨huN, ?_⟩
           rw [← Finset.insert_erase ha_u, Finset.card_insert_of_notMem (Finset.notMem_erase _ u),
             her_unif.2, hi_k]
         · rintro ⟨huN, hucard⟩
-          have hu_ne : u.Nonempty := Finset.card_pos.mp (hucard ▸ Nat.succ_pos k₀.1)
+          have hu_ne : u.Nonempty := Finset.card_pos.mp (hucard ▸ Nat.succ_pos k₀.val)
           obtain ⟨i, hi_k, hmin⟩ := huN (Finset.min'_mem u hu_ne)
           have hlt := hlt_erase hu_ne hmin.symm
           have ha_u : a i ∈ u := hmin ▸ Finset.min'_mem u hu_ne
-          have her_unif : u.erase (a i) ∈ uniformBarrier (B (i + 1)) (k i).1 :=
+          have her_unif : u.erase (a i) ∈ uniformBarrier (B (i + 1)) (k i).val :=
             ⟨her_B_of huN hlt, by rw [Finset.card_erase_of_mem ha_u, hucard, hi_k]; rfl⟩
           rw [← hB_eq i] at her_unif
           have hu_eq : {a i} ∪ u.erase (a i) = u := by
@@ -1447,7 +1456,7 @@ theorem exists_isFront_rank_two_not_restrict_uniformBarrier_two :
   have hrk0 : frontRank ℱ Set.univ {0} = 1 := by
     rw [hℱ_front.frontRank_eq_iSup h0_tree]
     have hterm : ∀ n : {n : ℕ // n ∈ tailAfter Set.univ {0} ∧ insert n {0} ∈ treeOf ℱ},
-        frontRank ℱ Set.univ (insert n.1 {0}) + 1 = 1 := fun ⟨n, hn_tail, _⟩ ↦ by
+        frontRank ℱ Set.univ (insert n.val {0}) + 1 = 1 := fun ⟨n, hn_tail, _⟩ ↦ by
       have hinsℱ : insert n ({0} : Finset ℕ) ∈ ℱ := Or.inl ⟨n,
         (mem_tailAfter_iff.mp hn_tail).2 0 (Finset.mem_singleton_self 0),
         by rw [Finset.pair_comm, Finset.insert_eq]⟩
@@ -1466,7 +1475,7 @@ theorem exists_isFront_rank_two_not_restrict_uniformBarrier_two :
       · have hnℱ : ({n} : Finset ℕ) ∈ ℱ := Or.inr ⟨n, Nat.pos_of_ne_zero hn0, rfl⟩
         rw [(hℱ_front.frontRank_eq_zero_iff_mem hn_tree).mpr hnℱ, zero_add]; exact one_le_two
     · simpa [hrk0, htwo] using Ordinal.le_iSup (fun m : {m : ℕ // m ∈ tailAfter Set.univ ∅ ∧
-        insert m ∅ ∈ treeOf ℱ} ↦ frontRank ℱ Set.univ (insert m.1 ∅) + 1)
+        insert m ∅ ∈ treeOf ℱ} ↦ frontRank ℱ Set.univ (insert m.val ∅) + 1)
         ⟨0, by simp, by simpa using h0_tree⟩
   refine ⟨ℱ, hℱ_front, hrk, fun N hNinf hEq ↦ ?_⟩
   obtain ⟨a, haN, ha0⟩ := (hNinf.sdiff (Set.finite_singleton 0)).nonempty

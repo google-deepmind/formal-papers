@@ -33,14 +33,19 @@ bivariate mean-value reduction lemmas for Kirila's dyadic Dirichlet blocks.
   simplification of the bivariate zero mean-value inequality for degree `≤ T^(3/40)`.
 
 *:
-  `\label{sec:zdm-ks}`,
-  `\label{lem:zdm-ks-prod-trunc}` (`integral_prod_truncExp_sq_le`),
-  `\label{lem:zdm-ks-prod-prime-pow}` (`integral_prod_truncExp_sq_mul_prime_pow_le`),
-  `\label{lem:zdm-ks-rel-err}` (`prod_one_add_two_exp_neg_half_sq_le`),
-  `\label{lem:zdm-ks-deg}` (`sum_kirilaAlpha_mul_ceil_r_le`),
-  `\label{lem:zdm-ks-mv}` (`biv_mean_value_of_IsBivPoly`).
+
+ (`integral_prod_truncExp_sq_le`),
+ (`integral_prod_truncExp_sq_mul_prime_pow_le`),
+ (`prod_one_add_two_exp_neg_half_sq_le`),
+ (`sum_kirilaAlpha_mul_ceil_r_le`),
+ (`biv_mean_value_of_IsBivPoly`).
 * S. Kirila (2020), *An upper bound for discrete moments of the derivative of the Riemann
   zeta-function*, *Mathematika* 66(2), 475–497, Section 5.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,9 +223,9 @@ private lemma kirilaSteinhausSum_props {T : ℝ} (hT : Real.exp (Real.exp 25) �
   intro P_l S_l
   have hT_gt1 : 1 < T := one_lt_of_exp_exp_25 hT
   have hcont_re : Continuous fun w : Circle ↦ (w : ℂ).re :=
-    Complex.continuous_re.comp continuous_subtype_val
+    Complex.continuous_re.comp continuous_subtypeVal
   have hcont_re2 : Continuous fun w : Circle ↦ ((w : ℂ) ^ 2).re :=
-    Complex.continuous_re.comp (continuous_subtype_val.pow 2)
+    Complex.continuous_re.comp (continuous_subtypeVal.pow 2)
   rcases eq_or_lt_of_le hl with rfl | hl2
   · have hfl0 : ⌊T ^ kirilaAlpha (1 - 1) T⌋₊ = 1 := by
       rw [Nat.sub_self, kirilaAlpha_zero_left, Real.rpow_zero]; norm_num
@@ -771,7 +776,7 @@ theorem prod_one_add_two_exp_neg_half_sq_le {k : ℝ} (hk : 0 < k) {M j : ℕ} {
       calc Real.exp (-((Nat.ceil (8 * k * kirilaAlpha l T ^ (-(3 / 4 : ℝ))) : ℝ) / 2))
           ≤ Real.exp (-(2 * ((j - l + 1 : ℕ) : ℝ))) := Real.exp_le_exp.mpr (by linarith)
         _ = (Real.exp (-2 : ℝ)) ^ (j - l + 1) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ (1 / 2 : ℝ) ^ (j - l + 1) := pow_le_pow_left₀ (Real.exp_nonneg _) hinv_e2 _
     have h1x : 1 + 2 * Real.exp (-((Nat.ceil (8 * k * kirilaAlpha l T ^ (-(3 / 4 : ℝ))) : ℝ) / 2)) ≤
         Real.exp (2 * (1 / 2 : ℝ) ^ (j - l + 1)) := by
@@ -780,7 +785,7 @@ theorem prod_one_add_two_exp_neg_half_sq_le {k : ℝ} (hk : 0 < k) {M j : ℕ} {
     calc _ ≤ (Real.exp (2 * (1 / 2 : ℝ) ^ (j - l + 1))) ^ 2 :=
             pow_le_pow_left₀ (by positivity) h1x 2
       _ = Real.exp (4 * (1 / 2 : ℝ) ^ (j - l + 1)) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
   have hsum_geom : ∑ l ∈ Finset.Icc 1 j, (1 / 2 : ℝ) ^ (j - l + 1) ≤ 1 := by
     have hbij : ∑ l ∈ Finset.Icc 1 j, (1 / 2 : ℝ) ^ (j - l + 1) =
         ∑ m ∈ Finset.range j, (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ m := by

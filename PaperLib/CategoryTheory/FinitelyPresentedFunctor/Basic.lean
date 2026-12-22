@@ -15,7 +15,9 @@ equivalence, universal cokernel completion, Auslander's formula, and injective-o
   `TauCeti.modCokernelIsColimit f`;
 - colimit cokernel coforks presenting `F : mod C` by `f : X ⟶ Y` transfer bidirectionally between
   `Cᵒᵖ ⥤ AddCommGrpCat` and `mod C` without biproduct hypotheses on `C`
-  (`TauCeti.isColimitModYonedaCokernelCofork`, `TauCeti.isColimitPreadditiveYonedaOfModYoneda`,
+  (`TauCeti.isColimitModYonedaCokernelCofork`, `TauCeti.isColimitPreadditiveYonedaOfModYoneda`),
+  and under `[HasFiniteBiproducts C]` every object of `mod C` admits a single-representable
+  colimit cokernel presentation (`TauCeti.isFinitelyPresentedFunctor_iff_exists_single_isColimit`,
   `TauCeti.exists_isColimit_cokernelCofork_modYoneda`);
 - vanishing of a precomposition `preadditiveYoneda.map f ≫ p = 0` is characterized pointwise by
   `p.app (op Y) f = 0` (`TauCeti.preadditiveYoneda_map_comp_eq_zero_iff`).
@@ -33,8 +35,10 @@ equivalence, universal cokernel completion, Auslander's formula, and injective-o
 - `TauCeti.isColimitPreadditiveYonedaOfModYoneda`: projects a colimit cokernel cofork of
   `modYoneda.map f` in `mod C` back to a colimit cokernel cofork of `preadditiveYoneda.map f` in
   `Cᵒᵖ ⥤ AddCommGrpCat` without assuming binary biproducts in `C`.
-- `TauCeti.exists_isColimit_cokernelCofork_modYoneda`: every `F : mod C` admits a colimit cokernel
-  presentation `modYoneda.obj X ⟶ modYoneda.obj Y ⟶ F` inside `mod C`.
+- `TauCeti.isFinitelyPresentedFunctor_iff_exists_single_isColimit`,
+  `TauCeti.exists_isColimit_cokernelCofork_modYoneda`: under `[HasFiniteBiproducts C]`, every
+  `F : mod C` admits a single-representable colimit cokernel presentation
+  `modYoneda.obj X ⟶ modYoneda.obj Y ⟶ F` inside `mod C`.
 - `TauCeti.preadditiveYoneda_map_comp_eq_zero_iff`: Yoneda vanishing criterion
   `preadditiveYoneda.map f ≫ p = 0 ↔ p.app (op Y) f = 0`.
 -/
@@ -55,8 +59,9 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 `preadditiveYoneda.map f` is a finitely presented contravariant functor. -/
 theorem isFinitelyPresentedFunctor_cokernel_preadditiveYoneda {X Y : C} (f : X ⟶ Y) :
     IsFinitelyPresentedFunctor (cokernel (preadditiveYoneda.map f)) :=
-  isFinitelyPresentedFunctor_iff_exists_isColimit.2
-    ⟨X, Y, f, cokernel.π (preadditiveYoneda.map f), cokernel.condition _, ⟨cokernelIsCokernel _⟩⟩
+  IsFinitelyPresentedFunctor.cokernel (preadditiveYoneda.map f)
+    (isFinitelyGeneratedFunctor_preadditiveYoneda_obj X)
+    (isFinitelyPresentedFunctor_preadditiveYoneda_obj Y)
 
 /-- A colimit cokernel cofork in `Cᵒᵖ ⥤ AddCommGrpCat` presenting `F.obj` as a cokernel of
 `preadditiveYoneda.map f` lifts to a colimit cokernel cofork of `modYoneda.map f` in `mod C`. -/
@@ -115,14 +120,29 @@ noncomputable def isColimitPreadditiveYonedaOfModYoneda
   exact IsColimit.ofIsoColimit (cokernelIsCokernel (preadditiveYoneda.map f))
     (Cofork.ext ((isFinitelyPresentedFunctor C).ι.mapIso e) (by simpa using he))
 
-/-- Every finitely presented functor `F : mod C` admits a colimit cokernel presentation
-`modYoneda.obj X ⟶ modYoneda.obj Y ⟶ F` inside `mod C`. -/
-theorem exists_isColimit_cokernelCofork_modYoneda
+/-- With finite biproducts, a functor `F : Cᵒᵖ ⥤ AddCommGrpCat` is finitely presented if and only
+if it is a cokernel of `preadditiveYoneda.map f` for a single morphism `f : X ⟶ Y` in `C`. -/
+theorem isFinitelyPresentedFunctor_iff_exists_single_isColimit [HasFiniteBiproducts C]
+    {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}} :
+    IsFinitelyPresentedFunctor F ↔
+      ∃ (X Y : C) (f : X ⟶ Y) (p : preadditiveYoneda.obj Y ⟶ F)
+        (h : preadditiveYoneda.map f ≫ p = 0),
+        Nonempty (IsColimit (CokernelCofork.ofπ p h)) := by
+  rw [isFinitelyPresentedFunctor_iff_exists_single]
+  constructor
+  · rintro ⟨X, Y, f, p, h, _, hS⟩
+    exact ⟨X, Y, f, p, h, ⟨hS.gIsCokernel⟩⟩
+  · rintro ⟨X, Y, f, p, h, ⟨hc⟩⟩
+    exact ⟨X, Y, f, p, h, Cofork.IsColimit.epi hc, ShortComplex.exact_of_g_is_cokernel _ hc⟩
+
+/-- Under `[HasFiniteBiproducts C]`, every finitely presented functor `F : mod C` admits a colimit
+cokernel presentation `modYoneda.obj X ⟶ modYoneda.obj Y ⟶ F` inside `mod C`. -/
+theorem exists_isColimit_cokernelCofork_modYoneda [HasFiniteBiproducts C]
     (F : (isFinitelyPresentedFunctor C).FullSubcategory) :
     ∃ (X Y : C) (f : X ⟶ Y) (p : modYoneda.obj Y ⟶ F) (hfp : modYoneda.map f ≫ p = 0),
       Nonempty (IsColimit (CokernelCofork.ofπ p hfp)) := by
   obtain ⟨X, Y, f, p, hfp, ⟨hc⟩⟩ :=
-    isFinitelyPresentedFunctor_iff_exists_isColimit.1 F.property
+    isFinitelyPresentedFunctor_iff_exists_single_isColimit.1 F.property
   exact ⟨X, Y, f, ObjectProperty.homMk p, ObjectProperty.hom_ext _ hfp,
     ⟨isColimitModYonedaCokernelCofork hc⟩⟩
 

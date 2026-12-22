@@ -60,13 +60,13 @@ lemma p_mul_rho_lt_p_div_sub_one {ρ : ℝ} (hρ : ρ < 1 / ((p : ℝ) - 1)) :
   rwa [mul_one_div] at h
 
 lemma one_lt_dworkRadius {n : ℕ} (hn : 0 < n) {ρ : ℝ} (hρ : 0 < ρ) :
-    1 < (dworkRadius p n ρ).1 := by
+    1 < (dworkRadius p n ρ).val := by
   have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt
   rw [dworkRadius_val]
   exact Real.one_lt_rpow hp1 (mul_pos (Nat.cast_pos.mpr hn) hρ)
 
 lemma dworkRadius_mul (k n : ℕ) (ρ : ℝ) :
-    (dworkRadius p n ((k : ℝ) * ρ)).1 = (PosReal.pow (dworkRadius p n ρ) k).1 := by
+    (dworkRadius p n ((k : ℝ) * ρ)).val = (PosReal.pow (dworkRadius p n ρ) k).val := by
   have hp : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   simp only [dworkRadius_val, PosReal.pow_val, ← Real.rpow_natCast, ← Real.rpow_mul hp.le]
   congr 1; ring
@@ -76,17 +76,17 @@ end RadiiAndTate
 section RadiiQ
 
 lemma one_lt_dworkRadius_dworkC (p m : ℕ) [Fact p.Prime] :
-    1 < (dworkRadius p (m + 1) (dworkC p)).1 :=
+    1 < (dworkRadius p (m + 1) (dworkC p)).val :=
   one_lt_dworkRadius (Nat.succ_pos m) dworkC_pos
 
 lemma dworkRadius_pow_dworkC_le (p m : ℕ) [Fact p.Prime] :
-    (PosReal.pow (dworkRadius p (m + 1) (dworkC p)) p).1 ≤
-      (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).1 :=
+    (PosReal.pow (dworkRadius p (m + 1) (dworkC p)) p).val ≤
+      (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).val :=
   le_of_eq (dworkRadius_mul p (m + 1) (dworkC p)).symm
 
 lemma dworkRadius_dworkC_le_pow (p m : ℕ) [Fact p.Prime] :
-    (dworkRadius p (m + 1) (dworkC p)).1 ≤
-      (PosReal.pow (dworkRadius p (m + 1) (dworkC p)) p).1 := by
+    (dworkRadius p (m + 1) (dworkC p)).val ≤
+      (PosReal.pow (dworkRadius p (m + 1) (dworkC p)) p).val := by
   rw [PosReal.pow_val]
   exact le_self_pow₀ (one_lt_dworkRadius_dworkC p m).le (Fact.out : p.Prime).ne_zero
 
@@ -129,7 +129,7 @@ lemma dworkCQ_lt_inv_sub_one (p d : ℕ) [Fact p.Prime] : dworkCQ p d < 1 / ((p 
 lemma dworkCQ_le_p_mul_dworkC (p d : ℕ) [Fact p.Prime] : dworkCQ p d ≤ (p : ℝ) * dworkC p :=
   (dworkCQ_le_dworkC p d).trans dworkC_le_p_mul_dworkC
 
-lemma one_lt_dworkRadiusQ (p m d : ℕ) [Fact p.Prime] : 1 < (dworkRadiusQ p m d).1 :=
+lemma one_lt_dworkRadiusQ (p m d : ℕ) [Fact p.Prime] : 1 < (dworkRadiusQ p m d).val :=
   one_lt_dworkRadius (Nat.succ_pos m) (dworkCQ_pos p d)
 
 lemma p_mul_dworkCQ_succ (p : ℕ) [Fact p.Prime] {d : ℕ} (hd : 1 ≤ d) :
@@ -162,33 +162,33 @@ lemma dworkCQ_antitone (p : ℕ) [Fact p.Prime] {d₁ d₂ : ℕ} (h1 : 1 ≤ d�
     (pow_le_pow_right₀ hp1 (by omega))
 
 lemma dworkRadiusQ_pow_eq (p m : ℕ) [Fact p.Prime] {d : ℕ} (hd : 1 ≤ d) :
-    (PosReal.pow (dworkRadiusQ p m d) (p ^ d)).1 =
-      (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).1 := by
+    (PosReal.pow (dworkRadiusQ p m d) (p ^ d)).val =
+      (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).val := by
   rw [dworkRadiusQ, ← dworkRadius_mul, pow_mul_dworkCQ p hd]
 
 lemma dworkRadiusQ_pow_le (p m : ℕ) [Fact p.Prime] {d : ℕ} (hd : 1 ≤ d) :
-    (PosReal.pow (dworkRadiusQ p m d) (p ^ d)).1 ≤
-      (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).1 :=
+    (PosReal.pow (dworkRadiusQ p m d) (p ^ d)).val ≤
+      (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).val :=
   le_of_eq (dworkRadiusQ_pow_eq p m hd)
 
 lemma dworkRadiusQ_succ_pow_le (p m : ℕ) [Fact p.Prime] {d : ℕ} (hd : 1 ≤ d) :
-    (PosReal.pow (dworkRadiusQ p m (d + 1)) p).1 ≤ (dworkRadiusQ p m d).1 := by
+    (PosReal.pow (dworkRadiusQ p m (d + 1)) p).val ≤ (dworkRadiusQ p m d).val := by
   rw [dworkRadiusQ, dworkRadiusQ, ← dworkRadius_mul, p_mul_dworkCQ_succ p hd]
 
 lemma dworkRadiusQ_add_pow_le (p m : ℕ) [Fact p.Prime] {d₁ d₂ : ℕ} (hd₁ : 1 ≤ d₁) :
-    (PosReal.pow (dworkRadiusQ p m (d₁ + d₂)) (p ^ d₂)).1 ≤ (dworkRadiusQ p m d₁).1 := by
+    (PosReal.pow (dworkRadiusQ p m (d₁ + d₂)) (p ^ d₂)).val ≤ (dworkRadiusQ p m d₁).val := by
   rw [dworkRadiusQ, dworkRadiusQ, ← dworkRadius_mul, pow_mul_dworkCQ_add p hd₁]
 
 lemma dworkRadiusQ_le_one (p m d : ℕ) [Fact p.Prime] :
-    (dworkRadiusQ p m d).1 ≤ (dworkRadius p (m + 1) (dworkC p)).1 :=
+    (dworkRadiusQ p m d).val ≤ (dworkRadius p (m + 1) (dworkC p)).val :=
   dworkRadius_mono (p := p) (dworkCQ_le_dworkC p d)
 
 lemma dworkRadiusQ_le_p_mul_dworkC (p m d : ℕ) [Fact p.Prime] :
-    (dworkRadiusQ p m d).1 ≤ (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).1 :=
+    (dworkRadiusQ p m d).val ≤ (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).val :=
   dworkRadius_mono (p := p) (dworkCQ_le_p_mul_dworkC p d)
 
 lemma dworkRadiusQ_antitone (p m : ℕ) [Fact p.Prime] {d₁ d₂ : ℕ} (h1 : 1 ≤ d₁) (h : d₁ ≤ d₂) :
-    (dworkRadiusQ p m d₂).1 ≤ (dworkRadiusQ p m d₁).1 :=
+    (dworkRadiusQ p m d₂).val ≤ (dworkRadiusQ p m d₁).val :=
   dworkRadius_mono (p := p) (dworkCQ_antitone p h1 h)
 
 end RadiiQ
@@ -198,24 +198,24 @@ section TateOps
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Frobenius pullback `f(T) ↦ f(T^k)` composed with radius restriction `r₁^k ≤ r₂`. -/
-def tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k) (h : (PosReal.pow r₁ k).1 ≤ r₂.1) :
+def tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k) (h : (PosReal.pow r₁ k).val ≤ r₂.val) :
     TateDisk p r₂ →ₐ[ℂ_[p]] TateDisk p r₁ :=
   (TateDisk.frob k hk).comp (TateDisk.restrict h)
 
 @[simp] lemma coeff_tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k)
-    (h : (PosReal.pow r₁ k).1 ≤ r₂.1) (f : TateDisk p r₂) (n : ℕ) :
+    (h : (PosReal.pow r₁ k).val ≤ r₂.val) (f : TateDisk p r₂) (n : ℕ) :
     (tateFrobRes k hk h f).coeff n = if k ∣ n then f.coeff (n / k) else 0 := rfl
 
 lemma evalZero_tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k)
-    (h : (PosReal.pow r₁ k).1 ≤ r₂.1) (f : TateDisk p r₂) :
+    (h : (PosReal.pow r₁ k).val ≤ r₂.val) (f : TateDisk p r₂) :
     TateDisk.evalZero (tateFrobRes k hk h f) = TateDisk.evalZero f := by
   simp [TateDisk.evalZero_apply]
 
 lemma eval_tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k)
-    (h : (PosReal.pow r₁ k).1 ≤ r₂.1) (z : ℂ_[p]) (hz : ‖z‖ ≤ r₁.1) (f : TateDisk p r₂) :
+    (h : (PosReal.pow r₁ k).val ≤ r₂.val) (z : ℂ_[p]) (hz : ‖z‖ ≤ r₁.val) (f : TateDisk p r₂) :
     TateDisk.eval z hz (tateFrobRes k hk h f) =
       TateDisk.eval (z ^ k)
-        ((show ‖z ^ k‖ ≤ (PosReal.pow r₁ k).1 by
+        ((show ‖z ^ k‖ ≤ (PosReal.pow r₁ k).val by
           rw [norm_pow, PosReal.pow_val]; exact pow_le_pow_left₀ (norm_nonneg z) hz k).trans h)
         f := by
   change ∑' n : ℕ, (tateFrobRes k hk h f).coeff n * z ^ n = ∑' q : ℕ, f.coeff q * (z ^ k) ^ q
@@ -230,22 +230,22 @@ lemma eval_tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k)
     · simp [coeff_tateFrobRes, hd] at hn
 
 lemma D_tateFrobRes {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k)
-    (h : (PosReal.pow r₁ k).1 ≤ r₂.1) (f : TateDisk p r₂) :
+    (h : (PosReal.pow r₁ k).val ≤ r₂.val) (f : TateDisk p r₂) :
     TateDisk.D (tateFrobRes k hk h f) = (k : ℂ_[p]) • tateFrobRes k hk h (TateDisk.D f) := by
   ext n; simp only [TateDisk.coeff_D, coeff_tateFrobRes, TateDisk.coeff_smul]
   split_ifs with hd
   · obtain ⟨q, rfl⟩ := hd; rw [Nat.mul_div_cancel_left q hk, Nat.cast_mul]; ring
   · simp
 
-lemma tateFrobRes_T {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k) (h : (PosReal.pow r₁ k).1 ≤ r₂.1) :
+lemma tateFrobRes_T {r₁ r₂ : PosReal} (k : ℕ) (hk : 0 < k) (h : (PosReal.pow r₁ k).val ≤ r₂.val) :
     tateFrobRes k hk h (TateDisk.T : TateDisk p r₂) = (TateDisk.T : TateDisk p r₁) ^ k := by
   have hT : TateDisk.restrict h (TateDisk.T : TateDisk p r₂) = TateDisk.T :=
     TateDisk.ext fun _ => rfl
   rw [tateFrobRes, AlgHom.comp_apply, hT, TateDisk.frob_T]
 
 lemma tateFrobRes_comp {r₁ r₂ r₃ : PosReal} {k₁ k₂ : ℕ} (hk₁ : 0 < k₁) (hk₂ : 0 < k₂)
-    (h₁₂ : (PosReal.pow r₁ k₁).1 ≤ r₂.1) (h₂₃ : (PosReal.pow r₂ k₂).1 ≤ r₃.1)
-    (h₁₃ : (PosReal.pow r₁ (k₁ * k₂)).1 ≤ r₃.1) (f : TateDisk p r₃) :
+    (h₁₂ : (PosReal.pow r₁ k₁).val ≤ r₂.val) (h₂₃ : (PosReal.pow r₂ k₂).val ≤ r₃.val)
+    (h₁₃ : (PosReal.pow r₁ (k₁ * k₂)).val ≤ r₃.val) (f : TateDisk p r₃) :
     tateFrobRes k₁ hk₁ h₁₂ (tateFrobRes k₂ hk₂ h₂₃ f) =
       tateFrobRes (k₁ * k₂) (Nat.mul_pos hk₁ hk₂) h₁₃ f := by
   ext n; simp only [coeff_tateFrobRes]
@@ -271,25 +271,25 @@ def tateUShift {r : PosReal} (k : ℕ) (hk : 0 < k) (u : ℕ) :
         have hmul : Tendsto (fun n : ℕ => k * n + u) atTop atTop :=
           tendsto_atTop_atTop.mpr fun b => ⟨b, fun n hn =>
             hn.trans ((Nat.le_mul_of_pos_left n hk).trans (Nat.le_add_right _ u))⟩
-        have hpos : (0 : ℝ) < r.1 ^ u := pow_pos r.2 u
-        have h := ((TateDisk.tendsto_coeff_zero f).comp hmul).mul_const (r.1 ^ u)⁻¹
+        have hpos : (0 : ℝ) < r.val ^ u := pow_pos r.property u
+        have h := ((TateDisk.tendsto_coeff_zero f).comp hmul).mul_const (r.val ^ u)⁻¹
         rw [zero_mul] at h
         refine h.congr fun n => ?_
         simp only [Function.comp_apply, PosReal.pow_val, pow_add, pow_mul]
         field_simp [hpos.ne']
       map_add' := fun _ _ => TateDisk.ext fun _ => rfl
       map_smul' := fun _ _ => TateDisk.ext fun _ => rfl }
-    (r.1 ^ u)⁻¹
+    (r.val ^ u)⁻¹
     fun f => (TateDisk.norm_le_iff
-        (mul_nonneg (inv_nonneg.mpr (pow_nonneg r.2.le u)) (norm_nonneg f))).mpr fun n => by
-      change ‖f.coeff (k * n + u)‖ * (r.1 ^ k) ^ n ≤ (r.1 ^ u)⁻¹ * ‖f‖
-      have hpos : 0 < r.1 ^ u := pow_pos r.2 u
+        (mul_nonneg (inv_nonneg.mpr (pow_nonneg r.property.le u)) (norm_nonneg f))).mpr fun n => by
+      change ‖f.coeff (k * n + u)‖ * (r.val ^ k) ^ n ≤ (r.val ^ u)⁻¹ * ‖f‖
+      have hpos : 0 < r.val ^ u := pow_pos r.property u
       have h := TateDisk.term_le_norm f (k * n + u)
       rw [pow_add, pow_mul] at h
-      calc ‖f.coeff (k * n + u)‖ * (r.1 ^ k) ^ n
-          = (r.1 ^ u)⁻¹ * (‖f.coeff (k * n + u)‖ * ((r.1 ^ k) ^ n * r.1 ^ u)) := by
+      calc ‖f.coeff (k * n + u)‖ * (r.val ^ k) ^ n
+          = (r.val ^ u)⁻¹ * (‖f.coeff (k * n + u)‖ * ((r.val ^ k) ^ n * r.val ^ u)) := by
             field_simp [hpos.ne']
-        _ ≤ (r.1 ^ u)⁻¹ * ‖f‖ := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hpos.le)
+        _ ≤ (r.val ^ u)⁻¹ * ‖f‖ := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hpos.le)
 
 @[simp] lemma coeff_tateUShift {r : PosReal} (k : ℕ) (hk : 0 < k) (u : ℕ)
     (f : TateDisk p r) (n : ℕ) :
@@ -297,18 +297,18 @@ def tateUShift {r : PosReal} (k : ℕ) (hk : 0 < k) (u : ℕ) :
 
 /-- Exact `k`-component decomposition `a = ∑_{u < k} T^u * frob k (tateUShift k u a)`. -/
 lemma tateDisk_eq_sum_frob_tateUShift {r : PosReal} (k : ℕ) (hk : 0 < k) (a : TateDisk p r) :
-    a = ∑ u : Fin k, TateDisk.T ^ u.1 * TateDisk.frob k hk (tateUShift k hk u.1 a) := by
+    a = ∑ u : Fin k, TateDisk.T ^ u.val * TateDisk.frob k hk (tateUShift k hk u.val a) := by
   ext n; rw [TateDisk.coeff_sum]
   let u₀ : Fin k := ⟨n % k, Nat.mod_lt n hk⟩
   rw [Finset.sum_eq_single u₀]
-  · rw [TateDisk.coeff_mul, Finset.sum_eq_single (u₀.1, n - u₀.1)]
-    · have hdiv : n - u₀.1 = k * (n / k) := by
+  · rw [TateDisk.coeff_mul, Finset.sum_eq_single (u₀.val, n - u₀.val)]
+    · have hdiv : n - u₀.val = k * (n / k) := by
         have := Nat.div_add_mod n k; dsimp only [u₀]; omega
       simp [TateDisk.coeff_T_pow, TateDisk.coeff_frob, hdiv, Nat.mul_div_cancel_left _ hk,
         u₀, Nat.div_add_mod n k]
     · intro kl hkl hne
       have hsum := Finset.mem_antidiagonal.mp hkl
-      have hne1 : kl.1 ≠ u₀.1 := fun h1 => hne (Prod.ext h1 (by dsimp; omega))
+      have hne1 : kl.1 ≠ u₀.val := fun h1 => hne (Prod.ext h1 (by dsimp; omega))
       simp [TateDisk.coeff_T_pow, hne1]
     · intro hnot
       exact absurd (Finset.mem_antidiagonal.mpr (Nat.add_sub_of_le (Nat.mod_le n k))) hnot
@@ -316,12 +316,12 @@ lemma tateDisk_eq_sum_frob_tateUShift {r : PosReal} (k : ℕ) (hk : 0 < k) (a : 
     rw [TateDisk.coeff_mul]
     refine Finset.sum_eq_zero fun kl hkl => ?_
     have hsum := Finset.mem_antidiagonal.mp hkl
-    by_cases h1 : kl.1 = u.1
+    by_cases h1 : kl.1 = u.val
     · rw [TateDisk.coeff_frob]; split_ifs with hd
       · exfalso; apply hu; apply Fin.ext; dsimp only [u₀]
         obtain ⟨q, hq⟩ := hd
-        have hneq : n = u.1 + k * q := by omega
-        rw [hneq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt u.2]
+        have hneq : n = u.val + k * q := by omega
+        rw [hneq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt u.isLt]
       · simp
     · simp [TateDisk.coeff_T_pow, h1]
   · exact fun hnot => absurd (Finset.mem_univ u₀) hnot
@@ -329,27 +329,28 @@ lemma tateDisk_eq_sum_frob_tateUShift {r : PosReal} (k : ℕ) (hk : 0 < k) (a : 
 /-- Convolution identity linking `T^r * frob k` sums to multiplication in `TateDisk p r`. -/
 lemma sum_T_pow_mul_frob_conv {r : PosReal} (k : ℕ) (hk : 0 < k)
     (a : TateDisk p r) (c : Fin k → TateDisk p (PosReal.pow r k)) :
-    (∑ u : Fin k, TateDisk.T ^ u.1 * TateDisk.frob k hk (tateUShift k hk u.1 a)) *
-      (∑ v : Fin k, TateDisk.T ^ v.1 * TateDisk.frob k hk (c v)) =
-    ∑ w : Fin k, TateDisk.T ^ w.1 * TateDisk.frob k hk
+    (∑ u : Fin k, TateDisk.T ^ u.val * TateDisk.frob k hk (tateUShift k hk u.val a)) *
+      (∑ v : Fin k, TateDisk.T ^ v.val * TateDisk.frob k hk (c v)) =
+    ∑ w : Fin k, TateDisk.T ^ w.val * TateDisk.frob k hk
       (∑ u : Fin k,
-        if h : u.1 ≤ w.1 then
-          tateUShift k hk u.1 a * c ⟨w.1 - u.1, by omega⟩
+        if h : u.val ≤ w.val then
+          tateUShift k hk u.val a * c ⟨w.val - u.val, by omega⟩
         else
-          TateDisk.T * tateUShift k hk u.1 a * c ⟨k + w.1 - u.1, by omega⟩) := by
+          TateDisk.T * tateUShift k hk u.val a * c ⟨k + w.val - u.val, by omega⟩) := by
   have hrhs : ∀ w : Fin k,
-      TateDisk.T ^ w.1 * TateDisk.frob k hk
+      TateDisk.T ^ w.val * TateDisk.frob k hk
         (∑ u : Fin k,
-          if h : u.1 ≤ w.1 then
-            tateUShift k hk u.1 a * c ⟨w.1 - u.1, by omega⟩
+          if h : u.val ≤ w.val then
+            tateUShift k hk u.val a * c ⟨w.val - u.val, by omega⟩
           else
-            TateDisk.T * tateUShift k hk u.1 a * c ⟨k + w.1 - u.1, by omega⟩) =
+            TateDisk.T * tateUShift k hk u.val a * c ⟨k + w.val - u.val, by omega⟩) =
       ∑ u : Fin k,
-        if h : u.1 ≤ w.1 then
-          TateDisk.T ^ w.1 * TateDisk.frob k hk (tateUShift k hk u.1 a * c ⟨w.1 - u.1, by omega⟩)
+        if h : u.val ≤ w.val then
+          TateDisk.T ^ w.val * TateDisk.frob k hk (tateUShift k hk u.val a * c ⟨w.val -
+              u.val, by omega⟩)
         else
-          TateDisk.T ^ (w.1 + k) *
-            TateDisk.frob k hk (tateUShift k hk u.1 a * c ⟨k + w.1 - u.1, by omega⟩) := by
+          TateDisk.T ^ (w.val + k) *
+            TateDisk.frob k hk (tateUShift k hk u.val a * c ⟨k + w.val - u.val, by omega⟩) := by
     intro w; rw [map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u _ => ?_
     split_ifs with h
@@ -359,46 +360,48 @@ lemma sum_T_pow_mul_frob_conv {r : PosReal} (k : ℕ) (hk : 0 < k)
   refine Finset.sum_congr rfl fun u _ => ?_
   rw [Finset.mul_sum]
   refine Finset.sum_nbij'
-    (fun v : Fin k => ⟨(u.1 + v.1) % k, Nat.mod_lt _ hk⟩)
+    (fun v : Fin k => ⟨(u.val + v.val) % k, Nat.mod_lt _ hk⟩)
     (fun w : Fin k =>
-      if h : u.1 ≤ w.1 then ⟨w.1 - u.1, by have := w.2; omega⟩
-      else ⟨k + w.1 - u.1, by have := u.2; have := w.2; omega⟩)
+      if h : u.val ≤ w.val then ⟨w.val - u.val, by have := w.isLt; omega⟩
+      else ⟨k + w.val - u.val, by have := u.isLt; have := w.isLt; omega⟩)
     (fun _ _ => Finset.mem_univ _) (fun _ _ => Finset.mem_univ _) ?_ ?_ ?_
   · intro v _
-    have hu := u.2; have hv := v.2
-    by_cases hlt : u.1 + v.1 < k
-    · have hm : (u.1 + v.1) % k = u.1 + v.1 := Nat.mod_eq_of_lt hlt
-      have hle : u.1 ≤ (u.1 + v.1) % k := by omega
+    have hu := u.isLt; have hv := v.isLt
+    by_cases hlt : u.val + v.val < k
+    · have hm : (u.val + v.val) % k = u.val + v.val := Nat.mod_eq_of_lt hlt
+      have hle : u.val ≤ (u.val + v.val) % k := by omega
       simp only [hle, ↓reduceDIte]; apply Fin.ext; dsimp; omega
-    · have hm : (u.1 + v.1) % k = u.1 + v.1 - k :=
-        calc (u.1 + v.1) % k = (k + (u.1 + v.1 - k)) % k := by congr 1; omega
-          _ = (u.1 + v.1 - k) % k := Nat.add_mod_left _ _
-          _ = u.1 + v.1 - k := Nat.mod_eq_of_lt (by omega)
-      have hnot : ¬ u.1 ≤ (u.1 + v.1) % k := by omega
+    · have hm : (u.val + v.val) % k = u.val + v.val - k :=
+        calc (u.val + v.val) % k = (k + (u.val + v.val - k)) % k := by congr 1; omega
+          _ = (u.val + v.val - k) % k := Nat.add_mod_left _ _
+          _ = u.val + v.val - k := Nat.mod_eq_of_lt (by omega)
+      have hnot : ¬ u.val ≤ (u.val + v.val) % k := by omega
       simp only [hnot, ↓reduceDIte]; apply Fin.ext; dsimp; omega
   · intro w _
-    have hu := u.2; have hw := w.2
-    by_cases hle : u.1 ≤ w.1
+    have hu := u.isLt; have hw := w.isLt
+    by_cases hle : u.val ≤ w.val
     · simp only [hle, ↓reduceDIte]; apply Fin.ext; dsimp
       rw [Nat.add_sub_of_le hle, Nat.mod_eq_of_lt hw]
     · simp only [hle, ↓reduceDIte]; apply Fin.ext; dsimp
-      rw [show u.1 + (k + w.1 - u.1) = k + w.1 by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hw]
+      rw [show u.val + (k + w.val - u.val) =
+          k + w.val by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hw]
   · intro v _
-    have hu := u.2; have hv := v.2
-    by_cases hlt : u.1 + v.1 < k
-    · have hm : (u.1 + v.1) % k = u.1 + v.1 := Nat.mod_eq_of_lt hlt
-      have hle : u.1 ≤ (u.1 + v.1) % k := by omega
+    have hu := u.isLt; have hv := v.isLt
+    by_cases hlt : u.val + v.val < k
+    · have hm : (u.val + v.val) % k = u.val + v.val := Nat.mod_eq_of_lt hlt
+      have hle : u.val ≤ (u.val + v.val) % k := by omega
       dsimp only; simp only [hle, ↓reduceDIte]
-      have hv' : (⟨(u.1 + v.1) % k - u.1, by omega⟩ : Fin k) = v := Fin.ext (by dsimp; omega)
+      have hv' : (⟨(u.val + v.val) % k - u.val, by omega⟩ : Fin k) = v := Fin.ext (by dsimp; omega)
       rw [hv', hm, pow_add, map_mul]; ring
-    · have hm : (u.1 + v.1) % k = u.1 + v.1 - k :=
-        calc (u.1 + v.1) % k = (k + (u.1 + v.1 - k)) % k := by congr 1; omega
-          _ = (u.1 + v.1 - k) % k := Nat.add_mod_left _ _
-          _ = u.1 + v.1 - k := Nat.mod_eq_of_lt (by omega)
-      have hnot : ¬ u.1 ≤ (u.1 + v.1) % k := by omega
+    · have hm : (u.val + v.val) % k = u.val + v.val - k :=
+        calc (u.val + v.val) % k = (k + (u.val + v.val - k)) % k := by congr 1; omega
+          _ = (u.val + v.val - k) % k := Nat.add_mod_left _ _
+          _ = u.val + v.val - k := Nat.mod_eq_of_lt (by omega)
+      have hnot : ¬ u.val ≤ (u.val + v.val) % k := by omega
       dsimp only; simp only [hnot, ↓reduceDIte]
-      have hv' : (⟨k + (u.1 + v.1) % k - u.1, by omega⟩ : Fin k) = v := Fin.ext (by dsimp; omega)
-      rw [hv', show (u.1 + v.1) % k + k = u.1 + v.1 by omega, pow_add, map_mul]; ring
+      have hv' : (⟨k + (u.val + v.val) % k - u.val, by omega⟩ : Fin k) = v :=
+          Fin.ext (by dsimp; omega)
+      rw [hv', show (u.val + v.val) % k + k = u.val + v.val by omega, pow_add, map_mul]; ring
 
 end TateOps
 
@@ -409,12 +412,12 @@ section MultivariateOperators
 variable {p : ℕ} [Fact p.Prime] {n : ℕ} {ρ : ℝ}
 
 private lemma dworkWeight_mul_pi (k : ℕ) (v : Fin n → ℕ) :
-    (dworkWeight p n ρ (fun j => k * v j)).1 = (dworkWeight p n ((k : ℝ) * ρ) v).1 := by
+    (dworkWeight p n ρ (fun j => k * v j)).val = (dworkWeight p n ((k : ℝ) * ρ) v).val := by
   simp only [dworkWeight_val, Nat.cast_mul, ← Finset.mul_sum]; congr 1; ring
 
 private lemma dworkWeight_mul_add_const (k r : ℕ) (v : Fin n → ℕ) :
-    (dworkWeight p n ρ (fun j => k * v j + r)).1 =
-      (dworkWeight p n ((k : ℝ) * ρ) v).1 * (dworkRadius p n ρ).1 ^ r := by
+    (dworkWeight p n ρ (fun j => k * v j + r)).val =
+      (dworkWeight p n ((k : ℝ) * ρ) v).val * (dworkRadius p n ρ).val ^ r := by
   have hp : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
   simp only [dworkWeight_val, dworkRadius_val, Nat.cast_add, Nat.cast_mul, Finset.sum_add_distrib,
     ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
@@ -433,13 +436,13 @@ def dworkFrob (k : ℕ) (hk : 0 < k) :
       set S : Finset (Fin n → ℕ) := hfin.toFinset.image fun w j => k * w j
       filter_upwards [S.finite_toSet.compl_mem_cofinite] with v hv
       rw [Real.dist_eq, sub_zero,
-        abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).2.le)]
+        abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).property.le)]
       split_ifs with hdiv
       · set w : Fin n → ℕ := fun j => v j / k
         have hvw : v = fun j => k * w j := funext fun j => (Nat.mul_div_cancel' (hdiv j)).symm
         have hnot : w ∉ hfin.toFinset := fun hm =>
           hv (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨w, hm, hvw.symm⟩))
-        have hlt : ‖f.coeff w‖ * (dworkWeight p n ((k : ℝ) * ρ) w).1 < ε :=
+        have hlt : ‖f.coeff w‖ * (dworkWeight p n ((k : ℝ) * ρ) w).val < ε :=
           lt_of_not_ge fun hge => hnot (hfin.mem_toFinset.mpr hge)
         rwa [hvw, dworkWeight_mul_pi]
       · simpa using hε
@@ -568,28 +571,29 @@ def dworkUpShift (k : ℕ) (hk : 0 < k) (r : ℕ) :
         have hinj : Function.Injective (fun v : Fin n → ℕ => fun j => k * v j + r) :=
           fun _ _ h => funext fun j =>
             Nat.eq_of_mul_eq_mul_left hk (Nat.add_right_cancel (congr_fun h j))
-        have hpos : (0 : ℝ) < (dworkRadius p n ρ).1 ^ r := pow_pos (dworkRadius p n ρ).2 r
+        have hpos : (0 : ℝ) < (dworkRadius p n ρ).val ^ r := pow_pos (dworkRadius p n ρ).property r
         have h := ((DworkSpace.tendsto_coeff_zero f).comp hinj.tendsto_cofinite).mul_const
-          ((dworkRadius p n ρ).1 ^ r)⁻¹
+          ((dworkRadius p n ρ).val ^ r)⁻¹
         rw [zero_mul] at h
         refine h.congr fun v => ?_
         simp only [Function.comp_apply, dworkWeight_mul_add_const]; field_simp [hpos.ne']
       map_add' := fun _ _ => DworkSpace.ext fun _ => rfl
       map_smul' := fun _ _ => DworkSpace.ext fun _ => rfl }
-    ((dworkRadius p n ρ).1 ^ r)⁻¹
+    ((dworkRadius p n ρ).val ^ r)⁻¹
     fun f => (DworkSpace.norm_le_iff
-        (mul_nonneg (inv_nonneg.mpr (pow_nonneg (dworkRadius p n ρ).2.le r)) (norm_nonneg f))).mpr
+        (mul_nonneg (inv_nonneg.mpr (pow_nonneg (dworkRadius p n ρ).property.le r))
+            (norm_nonneg f))).mpr
       fun v => by
-      change ‖f.coeff (fun j => k * v j + r)‖ * (dworkWeight p n ((k : ℝ) * ρ) v).1 ≤ _
-      have hpos : 0 < (dworkRadius p n ρ).1 ^ r := pow_pos (dworkRadius p n ρ).2 r
+      change ‖f.coeff (fun j => k * v j + r)‖ * (dworkWeight p n ((k : ℝ) * ρ) v).val ≤ _
+      have hpos : 0 < (dworkRadius p n ρ).val ^ r := pow_pos (dworkRadius p n ρ).property r
       have h := DworkSpace.term_le_norm f (fun j => k * v j + r)
       rw [dworkWeight_mul_add_const] at h
-      calc ‖f.coeff (fun j => k * v j + r)‖ * (dworkWeight p n ((k : ℝ) * ρ) v).1
-          = ((dworkRadius p n ρ).1 ^ r)⁻¹ *
+      calc ‖f.coeff (fun j => k * v j + r)‖ * (dworkWeight p n ((k : ℝ) * ρ) v).val
+          = ((dworkRadius p n ρ).val ^ r)⁻¹ *
               (‖f.coeff (fun j => k * v j + r)‖ *
-                ((dworkWeight p n ((k : ℝ) * ρ) v).1 * (dworkRadius p n ρ).1 ^ r)) := by
+                ((dworkWeight p n ((k : ℝ) * ρ) v).val * (dworkRadius p n ρ).val ^ r)) := by
             field_simp [hpos.ne']
-        _ ≤ ((dworkRadius p n ρ).1 ^ r)⁻¹ * ‖f‖ :=
+        _ ≤ ((dworkRadius p n ρ).val ^ r)⁻¹ * ‖f‖ :=
             mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hpos.le)
 
 /-- Standard multivariate Dwork contraction `U_k : DworkSpace p n ρ →L DworkSpace p n (k * ρ)`. -/
@@ -713,12 +717,12 @@ lemma dworkUpShift_mul_ofTateDisk [NeZero n] {k r : ℕ} (hk : 0 < k) (hr : r < 
     (a : TateDisk p (dworkRadius p n ρ)) (g : DworkSpace p n ρ) :
     dworkUpShift k hk r (DworkSpace.ofTateDisk a * g) =
       ∑ u : Fin k,
-        if u.1 ≤ r then
+        if u.val ≤ r then
           DworkSpace.ofTateDisk (TateDisk.restrict (le_of_eq (dworkRadius_mul k n ρ))
-            (tateUShift k hk u.1 a)) * dworkUpShift k hk (r - u.1) g
+            (tateUShift k hk u.val a)) * dworkUpShift k hk (r - u.val) g
         else
           DworkSpace.ofTateDisk (TateDisk.T * TateDisk.restrict (le_of_eq (dworkRadius_mul k n ρ))
-            (tateUShift k hk u.1 a)) * dworkUpShift k hk (k + r - u.1) g := by
+            (tateUShift k hk u.val a)) * dworkUpShift k hk (k + r - u.val) g := by
   have ha := tateDisk_eq_sum_frob_tateUShift k hk a
   conv_lhs => rw [ha]
   rw [map_sum, Finset.sum_mul, map_sum]
@@ -726,18 +730,18 @@ lemma dworkUpShift_mul_ofTateDisk [NeZero n] {k r : ℕ} (hk : 0 < k) (hr : r < 
   rw [map_mul (DworkSpace.ofTateDisk (p := p)), map_pow (DworkSpace.ofTateDisk (p := p)),
     DworkSpace.ofTateDisk_T]
   set b : TateDisk p (dworkRadius p n ((k : ℝ) * ρ)) :=
-    TateDisk.restrict (le_of_eq (dworkRadius_mul k n ρ)) (tateUShift k hk u.1 a)
-  have hfrob : (DworkSpace.ofTateDisk (TateDisk.frob k hk (tateUShift k hk u.1 a)) :
+    TateDisk.restrict (le_of_eq (dworkRadius_mul k n ρ)) (tateUShift k hk u.val a)
+  have hfrob : (DworkSpace.ofTateDisk (TateDisk.frob k hk (tateUShift k hk u.val a)) :
       DworkSpace p n ρ) = dworkFrob k hk (DworkSpace.ofTateDisk b) := by
     rw [dworkFrob_ofTateDisk]; congr 1
-  rw [hfrob, show (DworkSpace.tElem : DworkSpace p n ρ) ^ u.1 *
+  rw [hfrob, show (DworkSpace.tElem : DworkSpace p n ρ) ^ u.val *
       dworkFrob k hk (DworkSpace.ofTateDisk b) * g =
       dworkFrob k hk (DworkSpace.ofTateDisk b) *
-        ((DworkSpace.tElem : DworkSpace p n ρ) ^ u.1 * g) by ring,
+        ((DworkSpace.tElem : DworkSpace p n ρ) ^ u.val * g) by ring,
     dworkUpShift_mul_dworkFrob hk hr]
   split_ifs with h
   · rw [dworkUpShift_tElem_pow_mul_of_le hk h]
-  · rw [dworkUpShift_tElem_pow_mul_of_gt hk (lt_of_not_ge h) u.2,
+  · rw [dworkUpShift_tElem_pow_mul_of_gt hk (lt_of_not_ge h) u.isLt,
       map_mul (DworkSpace.ofTateDisk (p := p)), DworkSpace.ofTateDisk_T]
     ring
 
@@ -843,14 +847,14 @@ def dworkThetaSeries {n : ℕ} {ρ : ℝ} (hρ : ρ < 1 / ((p : ℝ) - 1)) (s : 
     set S : Finset (Fin n → ℕ) := Fintype.piFinset fun _ : Fin n => Finset.range N
     filter_upwards [S.finite_toSet.compl_mem_cofinite] with v hv
     rw [Real.dist_eq, sub_zero,
-      abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).2.le)]
+      abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p n ρ v).property.le)]
     have hge : N ≤ ∑ j : Fin n, v j := by
       by_contra hltN
       apply hv; rw [Finset.mem_coe, Fintype.mem_piFinset]
       intro j; rw [Finset.mem_range]
       exact lt_of_le_of_lt (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j))
         (lt_of_not_ge hltN)
-    have hbd : ‖∏ j : Fin n, dworkThetaCoeff p s (v j)‖ * (dworkWeight p n ρ v).1 ≤
+    have hbd : ‖∏ j : Fin n, dworkThetaCoeff p s (v j)‖ * (dworkWeight p n ρ v).val ≤
         ((p : ℝ) ^ (-δ)) ^ (∑ j : Fin n, v j) := by
       rw [norm_prod, dworkWeight_val, Finset.mul_sum, Real.rpow_sum_of_pos hp_pos,
         ← Finset.prod_mul_distrib]

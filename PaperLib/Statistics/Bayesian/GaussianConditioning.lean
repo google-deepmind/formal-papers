@@ -67,6 +67,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   ISBN `978-0-387-98629-6`.
 * N. A. C. Cressie, *Statistics for Spatial Data*, John Wiley & Sons, 1993,
   `doi:10.1002/9781119115151`.
+* Julien Pelamatti, Rodolphe Le Riche, Céline Helbert, Christophette Blanchet-Scalliet,
+  *Coupling and selecting constraints in Bayesian optimization under uncertainties*,
+  arXiv:2204.00527 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -156,8 +159,8 @@ theorem isCovarianceKernel_gpPosteriorCov_zero {k : T → T → ℝ} (hk : IsCov
     {D : ι → T} (hD : (gpGramMatrix k D).PosDef) :
     IsCovarianceKernel (gpPosteriorCov k D 0) := by
   intro I
-  let A : Matrix I I ℝ := Matrix.of fun a b ↦ k a.1 b.1
-  let B : Matrix I ι ℝ := Matrix.of fun a j ↦ k a.1 (D j)
+  let A : Matrix I I ℝ := Matrix.of fun a b ↦ k a.val b.val
+  let B : Matrix I ι ℝ := Matrix.of fun a j ↦ k a.val (D j)
   let G : Matrix ι ι ℝ := gpGramMatrix k D
   have hblk : Matrix.fromBlocks A B Bᴴ G = gpGramMatrix k (Sum.elim (Subtype.val : I → T) D) := by
     ext (a | i) (b | j) <;> simp [A, B, G, hk.symm]
@@ -165,7 +168,7 @@ theorem isCovarianceKernel_gpPosteriorCov_zero {k : T → T → ℝ} (hk : IsCov
     rw [Matrix.nonsing_inv_mul G ((Matrix.isUnit_iff_isUnit_det G).mp hD.isUnit), Matrix.one_mul]
   have hschur := (hblk.symm ▸ gpGramMatrix_posSemidef hk _).schur_complement₂₂ hD.inv.isHermitian
     hPGP
-  have hmat : (Matrix.of fun a b : I ↦ gpPosteriorCov k D 0 a.1 b.1) = A - B * G⁻¹ * Bᴴ := by
+  have hmat : (Matrix.of fun a b : I ↦ gpPosteriorCov k D 0 a.val b.val) = A - B * G⁻¹ * Bᴴ := by
     ext a b
     simp [Matrix.mul_assoc, Matrix.mul_apply, dotProduct, Matrix.mulVec, A, B, G, hk.symm]
   rwa [hmat]
@@ -229,8 +232,8 @@ theorem gpPosteriorMean_eq_gaussianCondMean (m : T → ℝ) {k : T → T → ℝ
       (toLp 2 y - (EuclideanSpace.sumEquivProd (toLp 2 (m ∘ Sum.elim q D))).2)).ofLp =
       ((gpGramMatrix k (Sum.elim q D)).submatrix Sum.inl Sum.inr *
         ((gpGramMatrix k (Sum.elim q D)).submatrix Sum.inr Sum.inr)⁻¹) *ᵥ
-        (toLp 2 y - (EuclideanSpace.sumEquivProd (toLp 2 (m ∘ Sum.elim q D))).2).ofLp := by
-    simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) _ _
+        (toLp 2 y - (EuclideanSpace.sumEquivProd (toLp 2 (m ∘ Sum.elim q D))).2).ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) _ _
   change gpPosteriorMean m k D 0 y (q a) =
     (EuclideanSpace.sumEquivProd (toLp 2 (m ∘ Sum.elim q D))).1.ofLp a +
       (((gpGramMatrix k (Sum.elim q D)).submatrix Sum.inl Sum.inr *
@@ -673,47 +676,50 @@ theorem isCovarianceKernel_integratedCov (μ : Measure U) [IsProbabilityMeasure 
   intro I
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (Matrix.IsHermitian.ext fun i j ↦ by
-      simpa using integratedCov_symm μ hk.symm (hprod j.1 i.1)) fun c ↦ ?_
+      simpa using integratedCov_symm μ hk.symm (hprod j.val i.val)) fun c ↦ ?_
   -- Step 1: Express the quadratic form `Q` as `∫ Kc ∂(μ × μ)` and bound `Kc u u` by `B u`.
-  let Q : ℝ := star c ⬝ᵥ ((Matrix.of fun i j : I ↦ integratedCov μ k i.1 j.1) *ᵥ c)
+  let Q : ℝ := star c ⬝ᵥ ((Matrix.of fun i j : I ↦ integratedCov μ k i.val j.val) *ᵥ c)
   change 0 ≤ Q
-  let Kc : U → U → ℝ := fun u u' ↦ ∑ i : I, ∑ j : I, c i * (k (i.1, u) (j.1, u') * c j)
+  let Kc : U → U → ℝ := fun u u' ↦ ∑ i : I, ∑ j : I, c i * (k (i.val, u) (j.val, u') * c j)
   let B : U → ℝ := fun u ↦
-    ∑ i : I, ∑ j : I, |c i * c j| * ((k (i.1, u) (i.1, u) + k (j.1, u) (j.1, u)) / 2)
+    ∑ i : I, ∑ j : I, |c i * c j| * ((k (i.val, u) (i.val, u) + k (j.val, u) (j.val, u)) / 2)
   have hSymm : ∀ u v, Kc u v = Kc v u := fun u v ↦ by
     dsimp only [Kc]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by
-      rw [hk.symm (i.1, u) (j.1, v)]; ring
+      rw [hk.symm (i.val, u) (j.val, v)]; ring
   have hB_int : Integrable B μ :=
     MeasureTheory.integrable_finsetSum _ fun i _ ↦ MeasureTheory.integrable_finsetSum _ fun j _ ↦
-      (((hdiag i.1).add (hdiag j.1)).div_const 2).const_mul _
+      (((hdiag i.val).add (hdiag j.val)).div_const 2).const_mul _
   have hKc_int : Integrable (Function.uncurry Kc) (μ.prod μ) :=
     MeasureTheory.integrable_finsetSum _ fun i _ ↦
       MeasureTheory.integrable_finsetSum _ fun j _ ↦
-        ((hprod i.1 j.1).mul_const (c j)).const_mul (c i)
+        ((hprod i.val j.val).mul_const (c j)).const_mul (c i)
   have hKc_integral : ∫ p, Function.uncurry Kc p ∂(μ.prod μ) = Q := by
     simp only [Function.uncurry, Kc]
     rw [MeasureTheory.integral_finsetSum _ fun i _ ↦
       MeasureTheory.integrable_finsetSum _ fun j _ ↦
-        ((hprod i.1 j.1).mul_const (c j)).const_mul (c i)]
-    have hterm (i : I) : ∫ p, (∑ j : I, c i * (k (i.1, p.1) (j.1, p.2) * c j)) ∂(μ.prod μ) =
-        c i * ∑ j : I, integratedCov μ k i.1 j.1 * c j := by
+        ((hprod i.val j.val).mul_const (c j)).const_mul (c i)]
+    have hterm (i : I) : ∫ p, (∑ j : I, c i * (k (i.val, p.1) (j.val, p.2) * c j)) ∂(μ.prod μ) =
+        c i * ∑ j : I, integratedCov μ k i.val j.val * c j := by
       rw [MeasureTheory.integral_finsetSum _ fun j _ ↦
-        ((hprod i.1 j.1).mul_const (c j)).const_mul (c i), Finset.mul_sum]
+        ((hprod i.val j.val).mul_const (c j)).const_mul (c i), Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by
-        rw [integral_const_mul, integral_mul_const, integral_prod _ (hprod i.1 j.1),
+        rw [integral_const_mul, integral_mul_const, integral_prod _ (hprod i.val j.val),
           integratedCov_def]
     simp only [hterm, Q, dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
       integratedCov_apply]
   have hdiag_le : ∀ u : U, Kc u u ≤ B u := fun u ↦
     Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ by
-      have hcs := hk.abs_le_sqrt_mul_sqrt (i.1, u) (j.1, u)
-      have ham := two_mul_le_add_sq (√(k (i.1, u) (i.1, u))) (√(k (j.1, u) (j.1, u)))
+      have hcs := hk.abs_le_sqrt_mul_sqrt (i.val, u) (j.val, u)
+      have ham := two_mul_le_add_sq (√(k (i.val, u) (i.val, u))) (√(k (j.val, u) (j.val, u)))
       rw [Real.sq_sqrt (hk.diag_nonneg _), Real.sq_sqrt (hk.diag_nonneg _)] at ham
-      have hk_le : |k (i.1, u) (j.1, u)| ≤ (k (i.1, u) (i.1, u) + k (j.1, u) (j.1, u)) / 2 := by
+      have hk_le : |k (i.val, u) (j.val, u)| ≤
+          (k (i.val, u) (i.val, u) + k (j.val, u) (j.val, u)) / 2 := by
         linarith
-      exact ((show c i * (k (i.1, u) (j.1, u) * c j) ≤ |c i * c j| * |k (i.1, u) (j.1, u)| by
-        rw [show c i * (k (i.1, u) (j.1, u) * c j) = (c i * c j) * k (i.1, u) (j.1, u) by ring,
+      exact ((show c i * (k (i.val, u) (j.val, u) * c j) ≤ |c i * c j| * |k (i.val, u)
+          (j.val, u)| by
+        rw [show c i * (k (i.val, u) (j.val, u) * c j) =
+            (c i * c j) * k (i.val, u) (j.val, u) by ring,
           ← abs_mul]
         exact le_abs_self _).trans (mul_le_mul_of_nonneg_left hk_le (abs_nonneg _)))
   -- Step 2: Obtain the finite-point lower bound on `B` plus off-diagonal `Kc` sums.
@@ -721,7 +727,7 @@ theorem isCovarianceKernel_integratedCov (μ : Measure U) [IsProbabilityMeasure 
       0 ≤ (∑ a ∈ Finset.range n, B (u a)) +
         ∑ a ∈ Finset.range n, ∑ b ∈ (Finset.range n).erase a, Kc (u a) (u b) := fun n u ↦ by
     have hpsd_u : 0 ≤ ∑ a : Fin n, ∑ b : Fin n, Kc (u a) (u b) := by
-      let f : Fin n × I → X × U := fun p ↦ (p.2.1, u p.1)
+      let f : Fin n × I → X × U := fun p ↦ (p.2.val, u p.1)
       let w : Fin n × I → ℝ := fun p ↦ c p.2
       have hq := (gpGramMatrix_posSemidef hk f).dotProduct_mulVec_nonneg w
       have heq : star w ⬝ᵥ (gpGramMatrix k f *ᵥ w) = ∑ a : Fin n, ∑ b : Fin n, Kc (u a) (u b) := by

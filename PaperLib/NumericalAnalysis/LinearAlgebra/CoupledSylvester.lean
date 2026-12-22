@@ -5,7 +5,6 @@ public import PaperLib.LinearAlgebra.Charpoly.SylvesterResultant.Operator
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Matrix Pencil Determinants, Coupled Sylvester Operators, and Field-of-Values Solvability
@@ -53,8 +52,6 @@ commutative rings, algebraically closed fields, $\mathbb{C}$, and $\mathbb{R}$:
   nonsingular reduction to characteristic polynomials.
 * `Matrix.sylvesterMap_vecMulVec`, `Matrix.sylvesterMap_vecMulVec_of_mulVec_eq_smul`,
   `Matrix.not_injective_sylvesterMap_of_mulVec_eq_smul`,
-  `Matrix.mem_spectrum_complex_iff_isRoot_charpoly`,
-  `Matrix.mem_spectrum_complex_iff_exists_mulVec_eq_smul`,
   `Matrix.isCoprime_charpoly_algClosed_iff_disjoint_spectrum`,
   `Matrix.isCoprime_charpoly_iff_disjoint_spectrum`,
   `Matrix.bijective_sylvesterMap_complex_iff_disjoint_spectrum`,
@@ -90,6 +87,11 @@ commutative rings, algebraically closed fields, $\mathbb{C}$, and $\mathbb{R}$:
   `Matrix.bijective_coupledSylvesterLinearMap_single_quarter_fin_two`,
   `Matrix.exists_coupledSylvester_fin_two_witnesses`: positive, negative, and sharpness witnesses
   on `Fin 2`.
+
+## References
+
+* Francesco Hrobat, Yuji Nakatsukasa, *Matrix Perturbation Theory in the Tangent Space of
+  Isospectral Matrices*, arXiv:2602.22084 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,18 +318,6 @@ theorem bijective_sylvesterMap_algClosed_iff_disjoint_spectrum
   (bijective_sylvesterMap_iff_isCoprime_charpoly A B).trans
     isCoprime_charpoly_algClosed_iff_disjoint_spectrum
 
-/-- Over `ℂ`, a scalar `μ` belongs to `spectrum ℂ A` if and only if `μ` is a root of `A.charpoly`.
--/
-theorem mem_spectrum_complex_iff_isRoot_charpoly {A : Matrix n n ℂ} {μ : ℂ} :
-    μ ∈ spectrum ℂ A ↔ A.charpoly.IsRoot μ :=
-  mem_spectrum_iff_isRoot_charpoly
-
-/-- Over `ℂ`, a scalar `μ` belongs to `spectrum ℂ A` if and only if `A *ᵥ v = μ • v` for some
-nonzero vector `v : n → ℂ`. -/
-theorem mem_spectrum_complex_iff_exists_mulVec_eq_smul {A : Matrix n n ℂ} {μ : ℂ} :
-    μ ∈ spectrum ℂ A ↔ ∃ v : n → ℂ, v ≠ 0 ∧ A *ᵥ v = μ • v :=
-  mem_spectrum_iff_exists_mulVec_eq_smul
-
 /-- Over `ℂ`, `A.charpoly` and `B.charpoly` are coprime in `Polynomial ℂ` if and only if
 `spectrum ℂ A` and `spectrum ℂ B` are disjoint. -/
 theorem isCoprime_charpoly_iff_disjoint_spectrum {A : Matrix m m ℂ} {B : Matrix n n ℂ} :
@@ -538,13 +528,13 @@ private noncomputable def coupledSylvesterInvLinearMap
     Matrix m n R × Matrix m n R →ₗ[R] Matrix m n R × Matrix m n R :=
   let S := sylvesterEquivOfIsCoprimeCharpoly (E₁⁻¹ * A₁) (E₂⁻¹ * A₂) hcop
   let rhsMap : Matrix m n R × Matrix m n R →ₗ[R] Matrix m n R :=
-    mulLeftLinearMap R n E₁⁻¹ ∘ₗ
+    mulLeftLinearMap n R E₁⁻¹ ∘ₗ
       (LinearMap.fst R (Matrix m n R) (Matrix m n R) -
-        mulRightLinearMap R m (E₂⁻¹ * A₂) ∘ₗ LinearMap.snd R (Matrix m n R) (Matrix m n R))
+        mulRightLinearMap m R (E₂⁻¹ * A₂) ∘ₗ LinearMap.snd R (Matrix m n R) (Matrix m n R))
   let xMap : Matrix m n R × Matrix m n R →ₗ[R] Matrix m n R := S.symm.toLinearMap ∘ₗ rhsMap
   let yMap : Matrix m n R × Matrix m n R →ₗ[R] Matrix m n R :=
-    mulRightLinearMap R m E₂⁻¹ ∘ₗ
-      (LinearMap.snd R (Matrix m n R) (Matrix m n R) - mulLeftLinearMap R n E₁ ∘ₗ xMap)
+    mulRightLinearMap m R E₂⁻¹ ∘ₗ
+      (LinearMap.snd R (Matrix m n R) (Matrix m n R) - mulLeftLinearMap n R E₁ ∘ₗ xMap)
   xMap.prod yMap
 
 /-- **Explicit coupled generalized Sylvester linear equivalence** over any commutative ring `R`:
@@ -582,10 +572,10 @@ noncomputable def coupledSylvesterEquivOfIsCoprimeCharpoly
       have hinv : coupledSylvesterInvLinearMap hcop (A₁ * X + Y * A₂, E₁ * X + Y * E₂) =
           (X, Y) := by
         refine Prod.ext ?_ ?_
-        · simp [coupledSylvesterInvLinearMap, S, ← Matrix.mul_assoc, hSX]
+        · simp [coupledSylvesterInvLinearMap, S, hSX]
         · have h2 : (coupledSylvesterInvLinearMap hcop (A₁ * X + Y * A₂, E₁ * X + Y * E₂)).2 =
               Y * E₂ * E₂⁻¹ := by
-            simp [coupledSylvesterInvLinearMap, S, ← Matrix.mul_assoc, hSX]
+            simp [coupledSylvesterInvLinearMap, S, hSX]
           rw [h2, Matrix.mul_assoc Y E₂ E₂⁻¹, mul_nonsing_inv E₂ hdet₂, Matrix.mul_one]
       simpa only [LinearMap.comp_apply, LinearMap.id_apply, coupledSylvesterLinearMap_apply]
         using hinv)

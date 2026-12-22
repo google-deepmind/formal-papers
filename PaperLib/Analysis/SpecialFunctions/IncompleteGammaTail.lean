@@ -44,6 +44,12 @@ $t \mapsto t^p \exp\bigl(-(t / A)^{1 / B}\bigr)$ on $(x, \infty)$.
 * `Real.upperIncompleteGamma_one_one_eq_max_bound`,
   `Real.upperIncompleteGamma_two_one_half_gt_gabcke`:
   concrete attainment and threshold sharpness witnesses.
+
+## References
+
+* David Krieg, Paweł Siedlecki, Mario Ullrich, Henryk Woźniakowski, *Exponential tractability of
+  $L_2$-approximation with function values*, arXiv:2205.04141 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

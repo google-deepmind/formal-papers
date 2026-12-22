@@ -32,6 +32,11 @@ Foundational definitions and theorems for the spectral analysis of fibered self-
    and `MeasureTheory.fiberedPVM μ P hP`, with pointwise functional calculus and
    preservation of local pure absolute continuity
    (`MeasureTheory.isPurelyAbsolutelyContinuousOn_fiberedPVM`).
+
+## References
+
+* Jonathan Ben-Artzi, Baptiste Morisse, *A uniform ergodic theorem for degenerate flows on the
+  annulus*, arXiv:1902.06681 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,43 +54,6 @@ section LocalACSubspace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-private lemma diag_add_le_two_smul (P : ProjValMeasure ℝ H) (ψ φ : H) :
-    P.diag (ψ + φ) ≤ (2 : ℝ≥0∞) • P.diag ψ + (2 : ℝ≥0∞) • P.diag φ := by
-  refine Measure.le_iff.2 fun B hB ↦ ?_
-  have hsq : ‖P.proj B hB (ψ + φ)‖ ^ 2 ≤
-      2 * ‖P.proj B hB ψ‖ ^ 2 + 2 * ‖P.proj B hB φ‖ ^ 2 := by
-    rw [map_add]
-    have htr : ‖P.proj B hB ψ + P.proj B hB φ‖ ≤ ‖P.proj B hB ψ‖ + ‖P.proj B hB φ‖ :=
-      norm_add_le _ _
-    have h1 : ‖P.proj B hB ψ + P.proj B hB φ‖ ^ 2 ≤
-        (‖P.proj B hB ψ‖ + ‖P.proj B hB φ‖) ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) htr 2
-    have h2 : (‖P.proj B hB ψ‖ + ‖P.proj B hB φ‖) ^ 2 ≤
-        2 * ‖P.proj B hB ψ‖ ^ 2 + 2 * ‖P.proj B hB φ‖ ^ 2 := by
-      nlinarith [sq_nonneg (‖P.proj B hB ψ‖ - ‖P.proj B hB φ‖)]
-    exact h1.trans h2
-  have hof : ENNReal.ofReal (‖P.proj B hB (ψ + φ)‖ ^ 2) ≤
-      2 * ENNReal.ofReal (‖P.proj B hB ψ‖ ^ 2) + 2 * ENNReal.ofReal (‖P.proj B hB φ‖ ^ 2) := by
-    simpa [ENNReal.ofReal_add (by positivity : 0 ≤ 2 * ‖P.proj B hB ψ‖ ^ 2)
-        (by positivity : 0 ≤ 2 * ‖P.proj B hB φ‖ ^ 2),
-      ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)] using ENNReal.ofReal_le_ofReal hsq
-  calc P.diag (ψ + φ) B
-      = ‖P.proj B hB (ψ + φ)‖ₑ ^ 2 := (P.enorm_sq_proj_apply B hB _).symm
-    _ = ENNReal.ofReal (‖P.proj B hB (ψ + φ)‖ ^ 2) := by
-        rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    _ ≤ 2 * ENNReal.ofReal (‖P.proj B hB ψ‖ ^ 2) + 2 * ENNReal.ofReal (‖P.proj B hB φ‖ ^ 2) := hof
-    _ = 2 * (P.diag ψ B) + 2 * (P.diag φ B) := by
-        rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, P.enorm_sq_proj_apply B hB,
-          ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, P.enorm_sq_proj_apply B hB]
-    _ = ((2 : ℝ≥0∞) • P.diag ψ + (2 : ℝ≥0∞) • P.diag φ) B := by
-        rw [add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
-
-private lemma diag_smul (P : ProjValMeasure ℝ H) (c : ℂ) (ψ : H) :
-    P.diag (c • ψ) = (‖c‖ₑ ^ 2) • P.diag ψ := by
-  refine Measure.ext fun B hB ↦ ?_
-  rw [← P.enorm_sq_proj_apply B hB, map_smul, eNorm_smul, mul_pow,
-    smul_apply, smul_eq_mul, ← P.enorm_sq_proj_apply B hB]
-
 /-- The local absolutely continuous spectral subspace of a Borel PVM `P` on `ℝ` over a subset
 `U ⊆ ℝ`: vectors `ψ` whose restricted diagonal measure `(P.diag ψ).restrict U` is absolutely
 continuous with respect to Lebesgue measure `volume`. -/
@@ -99,7 +67,7 @@ def absolutelyContinuousSubspaceOn (P : ProjValMeasure ℝ H) (U : Set ℝ) : Su
     change (P.diag (ψ + φ)).restrict U ≪ volume
     have hle : (P.diag (ψ + φ)).restrict U ≤
         (2 : ℝ≥0∞) • (P.diag ψ).restrict U + (2 : ℝ≥0∞) • (P.diag φ).restrict U := by
-      have h1 := Measure.restrict_mono_measure (P.diag_add_le_two_smul ψ φ) U
+      have h1 := Measure.restrict_mono_measure (P.diag_add_le ψ φ) U
       simpa only [Measure.restrict_add, Measure.restrict_smul] using h1
     refine (Measure.absolutelyContinuous_of_le hle).trans ?_
     exact (hψ.smul_left (2 : ℝ≥0∞)).add_left (hφ.smul_left (2 : ℝ≥0∞))
@@ -209,7 +177,7 @@ theorem norm_sq_smul_sub_apply_eq_integral_realSpectralPVM {A : H →ₗ.[ℂ] H
       ∫ t : ℝ, (r - t) ^ 2 ∂((A.realSpectralPVM hA).diag (x : H)) := by
   set P := A.realSpectralPVM hA
   have hsq : Integrable (fun t : ℝ ↦ t ^ 2) (P.diag (x : H)) :=
-    (mem_domain_iff_integrable_sq_realSpectralPVM hA (x : H)).1 x.2
+    (mem_domain_iff_integrable_sq_realSpectralPVM hA (x : H)).1 x.property
   have hid : Integrable (fun t : ℝ ↦ t) (P.diag (x : H)) :=
     integrable_id_of_integrable_sq hsq
   have hidC : Integrable (fun t : ℝ ↦ (t : ℂ)) (P.diag (x : H)) :=
@@ -255,7 +223,7 @@ theorem mem_range_realSpectralPVM_singleton_iff {A : H →ₗ.[ℂ] H} (hA : IsS
   constructor
   · rintro ⟨u, rfl⟩
     have hdiag : P.diag (P.proj {r} (measurableSet_singleton r) u) =
-        (P.diag u).restrict {r} := P.diag_proj (measurableSet_singleton r) u
+        (P.diag u).restrict {r} := P.diag_proj {r} (measurableSet_singleton r) u
     have hsq_mem : Integrable (fun t : ℝ ↦ t ^ 2)
         (P.diag (P.proj {r} (measurableSet_singleton r) u)) := by
       rw [hdiag]
@@ -302,7 +270,8 @@ theorem mem_domain_realSpectralPVM_ball {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
     (r ε : ℝ) (u : H) :
     (A.realSpectralPVM hA).proj (Metric.ball r ε) measurableSet_ball u ∈ A.domain := by
   set P := A.realSpectralPVM hA
-  rw [mem_domain_iff_integrable_sq_realSpectralPVM hA, P.diag_proj measurableSet_ball u]
+  rw [mem_domain_iff_integrable_sq_realSpectralPVM hA,
+    P.diag_proj (Metric.ball r ε) measurableSet_ball u]
   refine (integrable_const ((|r| + |ε|) ^ 2)).mono'
     (continuous_pow 2).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_ball] with t ht
@@ -325,7 +294,7 @@ theorem norm_smul_sub_realSpectralPVM_ball_le {A : H →ₗ.[ℂ] H} (hA : IsSel
   set P := A.realSpectralPVM hA
   refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hε (norm_nonneg x))).1 ?_
   rw [norm_sq_smul_sub_apply_eq_integral_realSpectralPVM hA r ⟨x, _⟩, mul_pow,
-    ← P.diag_real_univ x, P.diag_proj measurableSet_ball u]
+    ← P.diag_real_univ x, P.diag_proj (Metric.ball r ε) measurableSet_ball u]
   calc ∫ t : ℝ, (r - t) ^ 2 ∂((P.diag u).restrict (Metric.ball r ε))
       ≤ ∫ _ : ℝ, ε ^ 2 ∂((P.diag u).restrict (Metric.ball r ε)) := by
         refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
@@ -393,13 +362,12 @@ theorem isResolventAt_integral_of_disjoint_ball {A : H →ₗ.[ℂ] H} (hA : IsS
       have heq : t = r := by
         simpa using (Complex.ofReal_injective (sub_eq_zero.mp h0)).symm
       apply ht_not; simp [heq, hε]
-    simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-      BoundedBorelFunction.mul_apply, rNeg, φ]
+    simp only [_root_.sub_apply, _root_.smul_apply, _root_.mul_apply, rNeg, φ]
     rw [TauCeti.ProjValMeasure.resolventSymbol_apply, resolventOutsideBallSymbol_apply]
     classical
     by_cases ht' : t ∈ Metric.ball r ε
     · exact absurd ht' ht_not
-    · simp only [ht', ↓reduceIte]
+    · simp only [ht', ↓reduceIte, smul_eq_mul]
       field_simp [neg_I_sub_ofReal_ne_zero_fs t, hrt]
       ring
   have hmul : A.resolvent (-Complex.I) - P.integral φ =
@@ -418,7 +386,7 @@ theorem isResolventAt_integral_of_disjoint_ball {A : H →ₗ.[ℂ] H} (hA : IsS
       rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_smul]
       linear_combination (norm := module) -heq
     rw [hrew]
-    exact resolvent_mem_domain hA.neg_I_mem_resolventSet _
+    exact resolvent_mem_domain hA.neg_I_mem_continuousResolventSet _
   refine ⟨hdom, fun y ↦ ?_, fun x ↦ ?_⟩
   · have heq := congrArg (fun T : H →L[ℂ] H ↦ T y) hmul
     change A.resolvent (-Complex.I) y - P.integral φ y =
@@ -427,10 +395,10 @@ theorem isResolventAt_integral_of_disjoint_ball {A : H →ₗ.[ℂ] H} (hA : IsS
         A.resolvent (-Complex.I) (y - ((r : ℂ) + Complex.I) • P.integral φ y) := by
       rw [ContinuousLinearMap.map_sub, ContinuousLinearMap.map_smul]
       linear_combination (norm := module) -heq
-    have hs := smul_sub_apply_resolvent hA.neg_I_mem_resolventSet
+    have hs := smul_sub_apply_resolvent hA.neg_I_mem_continuousResolventSet
       (y - ((r : ℂ) + Complex.I) • P.integral φ y)
     have hsub : (⟨A.resolvent (-Complex.I) (y - ((r : ℂ) + Complex.I) • P.integral φ y),
-        resolvent_mem_domain hA.neg_I_mem_resolventSet _⟩ : A.domain) =
+        resolvent_mem_domain hA.neg_I_mem_continuousResolventSet _⟩ : A.domain) =
         ⟨P.integral φ y, hdom y⟩ :=
       Subtype.ext hrew.symm
     rw [hsub, ← hrew] at hs
@@ -438,7 +406,7 @@ theorem isResolventAt_integral_of_disjoint_ball {A : H →ₗ.[ℂ] H} (hA : IsS
     linear_combination (norm := module) hs
   · set u := (-Complex.I) • (x : H) - A x
     have hx : A.resolvent (-Complex.I) u = (x : H) :=
-      resolvent_smul_sub_apply hA.neg_I_mem_resolventSet x
+      resolvent_smul_sub_apply hA.neg_I_mem_continuousResolventSet x
     have heq := congrArg (fun T : H →L[ℂ] H ↦ T u) hmul'
     change A.resolvent (-Complex.I) u - P.integral φ u =
       ((r : ℂ) + Complex.I) • P.integral φ (A.resolvent (-Complex.I) u) at heq

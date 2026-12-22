@@ -31,6 +31,11 @@ diagonal perturbation stability:
 4. **Nonnegative diagonal perturbation bounds**:
    `Matrix.diagInv_mul_spectralRadius_add_diagonal_le` and
    `Matrix.approximation_property_add_diagonal`.
+
+## References
+
+* Yang Hu, Juan Zhang, *Data-driven accelerated multigrid method for Riesz space fractional
+  diffusion equations*, arXiv:2610.27017 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -262,12 +267,12 @@ theorem energyNorm1_pow_four_le [DecidableEq I] {A : Matrix I I ℝ} (hA : A.Pos
 /-- The `A`-energy operator norm `‖M‖_{1, A}` of `M : Matrix I I ℝ` with respect to
 `energyNorm1 A`. -/
 noncomputable def energyOpNorm1 (A M : Matrix I I ℝ) : ℝ :=
-  sSup (Set.range fun u : {u : I → ℝ // u ≠ 0} ↦ energyNorm1 A (M *ᵥ u.1) / energyNorm1 A u.1)
+  sSup (Set.range fun u : {u : I → ℝ // u ≠ 0} ↦ energyNorm1 A (M *ᵥ u.val) / energyNorm1 A u.val)
 
 theorem energyOpNorm1_def (A M : Matrix I I ℝ) :
     energyOpNorm1 A M =
       sSup (Set.range fun u : {u : I → ℝ // u ≠ 0} ↦
-        energyNorm1 A (M *ᵥ u.1) / energyNorm1 A u.1) := rfl
+        energyNorm1 A (M *ᵥ u.val) / energyNorm1 A u.val) := rfl
 
 theorem energyOpNorm1_nonneg (A M : Matrix I I ℝ) : 0 ≤ energyOpNorm1 A M := by
   rw [energyOpNorm1_def]; refine Real.sSup_nonneg ?_; rintro y ⟨u, hy⟩; rw [← hy]
@@ -278,7 +283,7 @@ for positive-definite `A` and `0 ≤ C`. -/
 theorem energyOpNorm1_le_iff {A M : Matrix I I ℝ} (hA : A.PosDef) {C : ℝ} (hC : 0 ≤ C) :
     energyOpNorm1 A M ≤ C ↔ ∀ u : I → ℝ, energyNorm1 A (M *ᵥ u) ≤ C * energyNorm1 A u := by
   classical
-  let f : {u : I → ℝ // u ≠ 0} → ℝ := fun u ↦ energyNorm1 A (M *ᵥ u.1) / energyNorm1 A u.1
+  let f : {u : I → ℝ // u ≠ 0} → ℝ := fun u ↦ energyNorm1 A (M *ᵥ u.val) / energyNorm1 A u.val
   change sSup (Set.range f) ≤ C ↔ ∀ u : I → ℝ, energyNorm1 A (M *ᵥ u) ≤ C * energyNorm1 A u
   have hexists :
       ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ u : I → ℝ, energyNorm1 A (M *ᵥ u) ≤ C₀ * energyNorm1 A u := by
@@ -402,7 +407,7 @@ theorem spectralRadius_le_energyOpNorm1 {A M : Matrix I I ℝ} (hA : A.PosDef) {
   classical
   refine ⟨(energyOpNorm1_le_iff hA hC).mpr hM, ?_⟩
   rw [spectralRadius_eq_of_unital]; refine iSup₂_le fun μ hμ ↦ ?_
-  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+  rw [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
   obtain ⟨v, hv_eig⟩ := hμ.exists_hasEigenvector; have hv_ne : v ≠ 0 := hv_eig.2
   have hmul_v : (M.map Complex.ofReal) *ᵥ v = μ • v := by
     simpa [Module.End.mem_eigenspace_iff] using hv_eig.1
@@ -445,8 +450,8 @@ theorem spectralRadius_le_energyOpNorm1 {A M : Matrix I I ℝ} (hA : A.PosDef) {
     rwa [mul_pow, energyNorm1_sq hA, energyNorm1_sq hA] at hsq
   have hμ_sq_le : ‖μ‖ ^ 2 ≤ C ^ 2 :=
     le_of_mul_le_mul_right (by linarith [hquad_sum, hMx_le, hMy_le]) hden_pos
-  have hμ_le : (‖μ‖₊ : ℝ) ≤ C := by change ‖μ‖ ≤ C; nlinarith [norm_nonneg μ]
-  exact (ENNReal.ofReal_coe_nnreal (p := ‖μ‖₊)).symm ▸ ENNReal.ofReal_le_ofReal hμ_le
+  have hμ_le : ‖μ‖ ≤ C := by nlinarith [norm_nonneg μ]
+  exact ofReal_norm μ ▸ ENNReal.ofReal_le_ofReal hμ_le
 
 end EnergyInnerAndNorms
 
@@ -720,7 +725,7 @@ private lemma spectralRadius_map_ofReal_posDef [DecidableEq I] [Nonempty I] {M :
   have hle : spectralRadius ℂ (M.map Complex.ofReal) ≤
       ENNReal.ofReal hM.isHermitian.maxEigenvalue := by
     rw [spectralRadius_eq_of_unital]; refine iSup₂_le fun μ hμ ↦ ?_
-    rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+    rw [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
     obtain ⟨v, hv_eig⟩ := hμ.exists_hasEigenvector; have hv_ne : v ≠ 0 := hv_eig.2
     have hmul_v : (M.map Complex.ofReal) *ᵥ v = μ • v := by
       simpa [Module.End.mem_eigenspace_iff] using hv_eig.1
@@ -754,10 +759,9 @@ private lemma spectralRadius_map_ofReal_posDef [DecidableEq I] [Nonempty I] {M :
         hM.isHermitian.dotProduct_le_maxEigenvalue_mul y]
     have hnorm_eq : ‖μ‖ = num / den := by
       rw [hμ_real, Complex.norm_real, Real.norm_of_nonneg (div_nonneg hnum_nonneg hden_pos.le)]
-    have hratio : (‖μ‖₊ : ℝ) ≤ hM.isHermitian.maxEigenvalue := by
-      change ‖μ‖ ≤ hM.isHermitian.maxEigenvalue
+    have hratio : ‖μ‖ ≤ hM.isHermitian.maxEigenvalue := by
       rw [hnorm_eq]; exact (div_le_iff₀ hden_pos).mpr hnum_le
-    exact (ENNReal.ofReal_coe_nnreal (p := ‖μ‖₊)).symm ▸ ENNReal.ofReal_le_ofReal hratio
+    exact ofReal_norm μ ▸ ENNReal.ofReal_le_ofReal hratio
   have hge : ENNReal.ofReal hM.isHermitian.maxEigenvalue ≤
       spectralRadius ℂ (M.map Complex.ofReal) := by
     obtain ⟨i₀, hi₀⟩ := hM.isHermitian.isGreatest_range_eigenvalues_maxEigenvalue.1
@@ -776,7 +780,7 @@ private lemma spectralRadius_map_ofReal_posDef [DecidableEq I] [Nonempty I] {M :
       simp only [mulVec, dotProduct, Matrix.map_apply, v, ← Complex.ofReal_mul,
         ← Complex.ofReal_sum, Pi.smul_apply, smul_eq_mul] at hi ⊢; exact congrArg Complex.ofReal hi
     have hspec : (hM.isHermitian.maxEigenvalue : ℂ) ∈ spectrum ℂ (M.map Complex.ofReal) := by
-      rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum]
+      rw [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum]
       exact Module.End.hasEigenvalue_of_hasEigenvector
         ⟨Module.End.mem_eigenspace_iff.mpr hv_eig, hv_ne⟩
     have hmax_nonneg : 0 ≤ hM.isHermitian.maxEigenvalue :=
@@ -852,9 +856,7 @@ theorem spectralRadius_diagInv_mul_eq_maxEigenvalue [DecidableEq I] [Nonempty I]
           rw [show S * (X * Y) * S_inv = S * X * (S_inv * S) * Y * S_inv by
             rw [hSS', Matrix.mul_one, Matrix.mul_assoc S X Y]]; simp only [Matrix.mul_assoc]
         map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul]
-        commutes' := fun r ↦ by
-          simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-            Matrix.mul_one, hSS] }
+        map_smul' := fun r X ↦ by simp only [Matrix.mul_smul, Matrix.smul_mul] }
     have hsp := AlgEquiv.spectrum_eq e (((Matrix.diagonal A.diag)⁻¹ * A).map fC)
     have he_eq : e (((Matrix.diagonal A.diag)⁻¹ * A).map fC) = A_norm.map fC := by
       change S * (((Matrix.diagonal A.diag)⁻¹ * A).map fC) * S_inv = A_norm.map fC

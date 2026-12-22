@@ -52,6 +52,11 @@ positive-definite Loewner matrix bounds:
   `Optimization.IsSelfConcordant.newtonDecrement_pureNewtonStep_lt_self`,
   `Optimization.IsSelfConcordant.newtonDecrement_iterate_pureNewtonStep_le`.
 * `Optimization.isSelfConcordant_halfNormSq2D_one`, `Optimization.nesterov_halfNormSq2D_witness`.
+
+## References
+
+* Nick Tsipinakis, Panos Parpas, *Convergence rates of Newton's method for strongly
+  self-concordant minimization*, arXiv:2507.23558 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

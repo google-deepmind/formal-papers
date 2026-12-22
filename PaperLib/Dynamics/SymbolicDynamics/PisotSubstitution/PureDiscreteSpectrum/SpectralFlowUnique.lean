@@ -116,7 +116,7 @@ def constantRoofShiftProj (σ : Substitution) (c : ℝ) (hc : 0 < c) :
 
 theorem measurable_constantRoofShiftProj (σ : Substitution) (c : ℝ) (hc : 0 < c) :
     Measurable (constantRoofShiftProj σ c hc) :=
-  (measurable_subtype_coe.comp (measurable_constantRoofRepresentative σ c hc)).fst
+  (measurable_subtypeVal.comp (measurable_constantRoofRepresentative σ c hc)).fst
 
 theorem semiconj_constantRoofShiftProj (σ : Substitution) (c : ℝ) (hc : 0 < c) :
     Function.Semiconj (constantRoofShiftProj σ c hc) (translate σ (fun _ ↦ c) c) (shift σ) :=
@@ -132,7 +132,7 @@ theorem shiftInvariantProbability_constantRoofMarginal (σ : Substitution) (c : 
     ShiftInvariantProbability σ (constantRoofMarginal σ c hc ν) := by
   let := hν.1
   have hm : Measurable (fun z ↦ (constantRoofRepresentative σ c hc z).val.1) :=
-    (measurable_subtype_coe.comp (measurable_constantRoofRepresentative σ c hc)).fst
+    (measurable_subtypeVal.comp (measurable_constantRoofRepresentative σ c hc)).fst
   exact ⟨(Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 hν.1,
     (hm.measurePreserving ν).of_semiconj (hν.2 c)
       (fun z ↦ congrArg Prod.fst (constantRoofRepresentative_translate_roof σ c hc z))
@@ -152,7 +152,7 @@ theorem eq_constantRoofMeasure_of_flowInvariantProbability (σ : Substitution) (
   let τ : Measure ℝ := volume.restrict (Ioc 0 c)
   let U (z : Suspension σ (fun _ ↦ c)) := ∫⁻ t in Ioc (r z).val.2 c, f (q ((r z).val.1, t))
   let V (z : Suspension σ (fun _ ↦ c)) := ∫⁻ t in Ioc 0 (r z).val.2, f (q ((r z).val.1, t))
-  have hr := measurable_subtype_coe.comp (measurable_constantRoofRepresentative σ c hc)
+  have hr := measurable_subtypeVal.comp (measurable_constantRoofRepresentative σ c hc)
   have hq := (continuous_constantRoofClass σ c).measurable
   have hV : Measurable V := by
     let S : Set (Suspension σ (fun _ ↦ c) × ℝ) := {p | p.2 ∈ Ioc 0 (r p.1).val.2}

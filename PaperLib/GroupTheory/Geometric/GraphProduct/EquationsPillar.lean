@@ -78,6 +78,11 @@ hypothesis-sharpness witnesses:
   `PaperLib.SimpleGraph.GraphProduct.not_isRecognisable_commutator_bot_fin2_int`,
   `PaperLib.SimpleGraph.GraphProduct.infinite_abelianization_bot_nat_zmod2`,
   `PaperLib.SimpleGraph.GraphProduct.not_finite_abelianization_bot_nat_zmod2`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -577,7 +582,7 @@ theorem computablePred_exists_solution_of_finite {H : Type*} [Group H] [Finite H
     · have hmq := hcon q hq
       simpa [memLFin] using hmq
   · rintro ⟨σ, hσeq, hσcon⟩
-    let t : List (Fin k) := List.ofFn fun i : Fin (sysVarBound c) ↦ e (σ i.1)
+    let t : List (Fin k) := List.ofFn fun i : Fin (sysVarBound c) ↦ e (σ i.val)
     have hget {n : ℕ} (hn : n < sysVarBound c) : e.symm (t.getD n oneFin) = σ n := by
       have hlen : n < t.length := by simpa [t] using hn
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen]

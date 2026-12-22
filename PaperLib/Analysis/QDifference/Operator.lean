@@ -40,6 +40,11 @@ power-series and Laurent-series rings (`K⟦X⟧`, `K⸨X⸩`, `PowerSeries.conv
   `QDifference.C_single_mul_orderOne`: action of $R[\sigma_q]$ and $x^r$-conjugation.
 * `QDifference.eulerSigmaDerivation`, `QDifference.EulerDiffOp`, `QDifference.diffApply`:
   Euler differential operators $\mathbb{C}[x^{-1}][[x]][x\partial_x]$.
+
+## References
+
+* Changgui Zhang, *On the positive powers of $q$-analogs of Euler series*, arXiv:2107.03536
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,33 +81,6 @@ theorem rescale_symm_iterate [CommSemiring R] (q : Rˣ) (k : ℕ) (f : R⸨X⸩)
       AlgEquiv.one_apply]
   rw [hsymm]
   exact rescale_iterate q⁻¹ k f
-
-/-- Rescaling by a unit preserves the integer order of a Laurent series. -/
-@[simp]
-theorem order_rescale [CommRing R] [IsDomain R] (q : Rˣ) (f : R⸨X⸩) :
-    (rescale q f).order = f.order := by
-  by_cases hf : f = 0
-  · subst hf; simp
-  have hrf : rescale q f ≠ 0 := fun h ↦ hf ((rescale q).injective (by simpa using h))
-  refine le_antisymm ?_ ?_
-  · refine HahnSeries.order_le_of_coeff_ne_zero ?_
-    rw [coeff_rescale, mul_ne_zero_iff]
-    exact ⟨(q ^ f.order).ne_zero, HahnSeries.coeff_order_eq_zero.not.mpr hf⟩
-  · refine HahnSeries.order_le_of_coeff_ne_zero ?_
-    have hnz : (rescale q f).coeff (rescale q f).order ≠ 0 :=
-      HahnSeries.coeff_order_eq_zero.not.mpr hrf
-    rw [coeff_rescale] at hnz
-    exact right_ne_zero_of_mul hnz
-
-/-- Rescaling by a unit preserves the order of a Laurent series. -/
-@[simp]
-theorem orderTop_rescale [CommRing R] [IsDomain R] (q : Rˣ) (f : R⸨X⸩) :
-    (rescale q f).orderTop = f.orderTop := by
-  by_cases hf : f = 0
-  · subst hf; simp
-  have hrf : rescale q f ≠ 0 := fun h ↦ hf ((rescale q).injective (by simpa using h))
-  rw [← HahnSeries.order_eq_orderTop_of_ne_zero hf,
-    ← HahnSeries.order_eq_orderTop_of_ne_zero hrf, order_rescale]
 
 /-- Rescaling by a unit preserves the real additive valuation on Laurent series. -/
 theorem realAddVal_rescale [CommRing R] [IsDomain R] (q : Rˣ) (f : R⸨X⸩) :
@@ -152,10 +130,10 @@ noncomputable def convergentRescale (q : Kˣ) :
     LaurentSeries.convergentSubalgebra K ≃ₐ[K] LaurentSeries.convergentSubalgebra K where
   toFun f := ⟨TauCeti.LaurentSeries.rescale q (f : K⸨X⸩),
     (LaurentSeries.isConvergent_rescale_iff q _).mpr
-      ((LaurentSeries.mem_convergentSubalgebra_iff _).mp f.2)⟩
+      ((LaurentSeries.mem_convergentSubalgebra_iff _).mp f.property)⟩
   invFun f := ⟨TauCeti.LaurentSeries.rescale q⁻¹ (f : K⸨X⸩),
     (LaurentSeries.isConvergent_rescale_iff q⁻¹ _).mpr
-      ((LaurentSeries.mem_convergentSubalgebra_iff _).mp f.2)⟩
+      ((LaurentSeries.mem_convergentSubalgebra_iff _).mp f.property)⟩
   left_inv f := Subtype.ext <| by
     change TauCeti.LaurentSeries.rescale q⁻¹ (TauCeti.LaurentSeries.rescale q (f : K⸨X⸩)) = f
     rw [← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel, map_one, AlgEquiv.one_apply]
@@ -164,7 +142,14 @@ noncomputable def convergentRescale (q : Kˣ) :
     rw [← AlgEquiv.mul_apply, ← map_mul, mul_inv_cancel, map_one, AlgEquiv.one_apply]
   map_mul' f g := Subtype.ext (map_mul _ _ _)
   map_add' f g := Subtype.ext (map_add _ _ _)
-  commutes' a := Subtype.ext <| by simp [AlgEquiv.commutes]
+  map_smul' a f := Subtype.ext <| by
+    change TauCeti.LaurentSeries.rescale q (algebraMap K K⸨X⸩ a * (f : K⸨X⸩)) =
+      algebraMap K K⸨X⸩ a * TauCeti.LaurentSeries.rescale q (f : K⸨X⸩)
+    rw [map_mul]
+    congr 1
+    change TauCeti.LaurentSeries.rescale q (HahnSeries.ofPowerSeries ℤ K (PowerSeries.C a)) = _
+    rw [TauCeti.LaurentSeries.rescale_coe, PowerSeries.rescale_C]
+    rfl
 
 @[simp, grind =]
 theorem coe_convergentRescale (q : Kˣ)
@@ -181,10 +166,25 @@ namespace QDifference
 
 /-! ### Non-commutative rings of $q$-difference operators $R[\sigma_q]$ -/
 
+/-- The rescaling $R$-algebra endomorphism $f(X) \mapsto f(q X)$ on
+$R\llparenthesis X\rrparenthesis$ for `HahnSeries.powerSeriesAlgebra`. -/
+noncomputable def laurentRescaleAlgHom {R : Type*} [CommSemiring R] (q : Rˣ) :
+    R⸨X⸩ →ₐ[R] R⸨X⸩ where
+  toRingHom := (TauCeti.LaurentSeries.rescale q : R⸨X⸩ ≃ₐ[R] R⸨X⸩).toRingEquiv.toRingHom
+  commutes' r := by
+    change TauCeti.LaurentSeries.rescale q (HahnSeries.ofPowerSeries ℤ R (PowerSeries.C r)) =
+      HahnSeries.ofPowerSeries ℤ R (PowerSeries.C r)
+    rw [TauCeti.LaurentSeries.rescale_coe, PowerSeries.rescale_C]
+
+@[simp]
+theorem laurentRescaleAlgHom_apply {R : Type*} [CommSemiring R] (q : Rˣ) (f : R⸨X⸩) :
+    laurentRescaleAlgHom q f = TauCeti.LaurentSeries.rescale q f :=
+  rfl
+
 /-- Ring of formal Laurent $q$-difference operators $(R\llparenthesis X\rrparenthesis)[\sigma_q]$
 for a unit $q \in R^\times$. -/
 abbrev LaurentOp (R : Type*) [CommRing R] (q : Rˣ) : Type _ :=
-  OreExtension ((TauCeti.LaurentSeries.rescale q : R⸨X⸩ ≃ₐ[R] R⸨X⸩).toAlgHom) 0
+  OreExtension (laurentRescaleAlgHom (R := R) q) 0
 
 /-- Ring of analytic $q$-difference operators $(K\{X\})[\sigma_q]$ with convergent power-series
 coefficients over a normed field `K`. -/
@@ -302,7 +302,7 @@ noncomputable def apply (q : Rˣ) (L : LaurentOp R q) (f : R⸨X⸩) : R⸨X⸩ 
        map_zero' := LinearMap.mulLeft_zero_eq_zero R R⸨X⸩
        map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ add_mul _ _ _ } :
         R⸨X⸩ →+* Module.End R R⸨X⸩)
-    ({ toFun := fun g ↦ (TauCeti.LaurentSeries.rescale q : R⸨X⸩ ≃ₐ[R] R⸨X⸩).toAlgHom g
+    ({ toFun := fun g ↦ laurentRescaleAlgHom q g
        map_add' := fun g h ↦ map_add _ g h
        map_smul' := fun c g ↦ by
          simp only [RingHom.id_apply, ← TauCeti.laurentSeries_algebraMap_mul_eq_smul, map_mul,
@@ -323,7 +323,7 @@ theorem apply_def (q : Rˣ) (L : LaurentOp R q) (f : R⸨X⸩) :
            map_zero' := LinearMap.mulLeft_zero_eq_zero R R⸨X⸩
            map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ add_mul _ _ _ } :
             R⸨X⸩ →+* Module.End R R⸨X⸩)
-        ({ toFun := fun g ↦ (TauCeti.LaurentSeries.rescale q : R⸨X⸩ ≃ₐ[R] R⸨X⸩).toAlgHom g
+        ({ toFun := fun g ↦ laurentRescaleAlgHom q g
            map_add' := fun g h ↦ map_add _ g h
            map_smul' := fun c g ↦ by
              simp only [RingHom.id_apply, ← TauCeti.laurentSeries_algebraMap_mul_eq_smul, map_mul,
@@ -732,8 +732,8 @@ theorem X_mul_C_single_one_ne :
   intro h
   have h1 := congrArg (fun p : LaurentOp ℂ (Units.mk0 2 (by norm_num)) ↦ p.coeff 1) h
   rw [OreExtension.X_mul_C, SigmaDerivation.coe_zero, Pi.zero_apply, map_zero, add_zero] at h1
-  have hX : ((TauCeti.LaurentSeries.rescale (Units.mk0 (2 : ℂ) (by norm_num)) :
-      ℂ⸨X⸩ ≃ₐ[ℂ] ℂ⸨X⸩).toAlgHom (single (1 : ℤ) (1 : ℂ))) = single (1 : ℤ) (2 : ℂ) :=
+  have hX : laurentRescaleAlgHom (Units.mk0 (2 : ℂ) (by norm_num)) (single (1 : ℤ) (1 : ℂ)) =
+      single (1 : ℤ) (2 : ℂ) :=
     TauCeti.LaurentSeries.rescale_X (Units.mk0 (2 : ℂ) (by norm_num))
   rw [hX, ← pow_one (OreExtension.X : LaurentOp ℂ _), OreExtension.C_mul_X_pow_eq_monomial,
     OreExtension.C_mul_X_pow_eq_monomial, OreExtension.coeff_monomial,

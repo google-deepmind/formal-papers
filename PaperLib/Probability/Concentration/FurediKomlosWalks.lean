@@ -20,6 +20,12 @@ injection, reducing the branching choice exponent from `6 * (e + 1 - v)` to `4 *
 * `ProbabilityTheory.card_canonicalClosedWalkAllowLoops_sharp_le`,
   `ProbabilityTheory.card_canonicalClosedWalks_sharp_le`: sharpened canonical walk counting bounds
   `4 ^ (2 * k) * (k + 1) ^ (4 * (e + 1 - v) + (2 * k - 2 * e))`.
+
+## References
+
+* Pierfrancesco Dionigi, Dániel Keliger, *The effects of initial conditions on the accuracy of
+  mean-field approximations of Markov processes on large random graphs*, arXiv:2506.12872 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -34,12 +40,12 @@ section ClosedWalkLift
 `Fin (2 * k + 1) → ι` starting and ending at `w ⟨0, by omega⟩`. -/
 def toClosedWalk {k : ℕ} (hk : 1 ≤ k) {ι : Type*} (w : Fin (2 * k) → ι)
     (s : Fin (2 * k + 1)) : ι :=
-  if hs : s.1 < 2 * k then w ⟨s.1, hs⟩ else w ⟨0, by omega⟩
+  if hs : s.val < 2 * k then w ⟨s.val, hs⟩ else w ⟨0, by omega⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.toClosedWalk`. -/
 theorem toClosedWalk_def {k : ℕ} (hk : 1 ≤ k) {ι : Type*} (w : Fin (2 * k) → ι)
     (s : Fin (2 * k + 1)) :
-    toClosedWalk hk w s = if hs : s.1 < 2 * k then w ⟨s.1, hs⟩ else w ⟨0, by omega⟩ := by rfl
+    toClosedWalk hk w s = if hs : s.val < 2 * k then w ⟨s.val, hs⟩ else w ⟨0, by omega⟩ := by rfl
 
 /-- Evaluation of `toClosedWalk hk w` at `t.castSucc` for `t : Fin (2 * k)`. -/
 @[simp, grind =]
@@ -57,11 +63,11 @@ theorem toClosedWalk_last {k : ℕ} (hk : 1 ≤ k) {ι : Type*} (w : Fin (2 * k)
 /-- Evaluation of `toClosedWalk hk w` at `t.succ` for `t : Fin (2 * k)`. -/
 theorem toClosedWalk_succ {k : ℕ} (hk : 1 ≤ k) {ι : Type*} (w : Fin (2 * k) → ι)
     {t : Fin (2 * k)} (hm : 1 ≤ 2 * k) :
-    toClosedWalk hk w t.succ = w ⟨(t.1 + 1) % (2 * k), Nat.mod_lt _ hm⟩ := by
+    toClosedWalk hk w t.succ = w ⟨(t.val + 1) % (2 * k), Nat.mod_lt _ hm⟩ := by
   dsimp only [toClosedWalk]
-  by_cases hlt : t.1 + 1 < 2 * k
+  by_cases hlt : t.val + 1 < 2 * k
   · simp only [Fin.val_succ, hlt, ↓reduceDIte, Nat.mod_eq_of_lt hlt]
-  · have heq : t.1 + 1 = 2 * k := by omega
+  · have heq : t.val + 1 = 2 * k := by omega
     simp only [Fin.val_succ, heq, lt_self_iff_false, ↓reduceDIte, Nat.mod_self]
 
 end ClosedWalkLift
@@ -93,21 +99,21 @@ private instance instFintypeStepTag : Fintype StepTag :=
   Fintype.ofEquiv (Fin 4) stepTagEquivFin4.symm
 
 private def pVisited {m v : ℕ} (w : Fin (m + 1) → Fin v) (t : ℕ) : Finset (Fin v) :=
-  (Finset.univ.filter fun s : Fin (m + 1) ↦ s.1 ≤ t).image w
+  (Finset.univ.filter fun s : Fin (m + 1) ↦ s.val ≤ t).image w
 
 private def pFirstTime {m v : ℕ} (w : Fin (m + 1) → Fin v) (t : ℕ)
     (x : Fin v) : Fin (m + 1) :=
-  if h : (Finset.univ.filter fun s : Fin (m + 1) ↦ s.1 ≤ t ∧ w s = x).Nonempty then
-    (Finset.univ.filter fun s : Fin (m + 1) ↦ s.1 ≤ t ∧ w s = x).min' h
+  if h : (Finset.univ.filter fun s : Fin (m + 1) ↦ s.val ≤ t ∧ w s = x).Nonempty then
+    (Finset.univ.filter fun s : Fin (m + 1) ↦ s.val ≤ t ∧ w s = x).min' h
   else 0
 
 private def pParent {m v : ℕ} (w : Fin (m + 1) → Fin v) (t : ℕ) (x : Fin v) : Fin v :=
   let s := pFirstTime w t x
-  if 0 < s.1 then w ⟨s.1 - 1, by omega⟩ else x
+  if 0 < s.val then w ⟨s.val - 1, by omega⟩ else x
 
 private def pEdgeCount {m v : ℕ} (w : Fin (m + 1) → Fin v) (t : ℕ)
     (a : Sym2 (Fin v)) : ℕ :=
-  #(Finset.univ.filter fun s : Fin m ↦ s.1 < t ∧ s(w s.castSucc, w s.succ) = a)
+  #(Finset.univ.filter fun s : Fin m ↦ s.val < t ∧ s(w s.castSucc, w s.succ) = a)
 
 private def pOneVisitChildren {m v : ℕ} (w : Fin (m + 1) → Fin v) (t : ℕ)
     (u : Fin v) : Finset (Fin v) :=
@@ -115,7 +121,7 @@ private def pOneVisitChildren {m v : ℕ} (w : Fin (m + 1) → Fin v) (t : ℕ)
     c.val ≠ 0 ∧ pParent w t c = u ∧ pEdgeCount w t s(u, c) = 1
 
 private lemma pVisited_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {t : ℕ}
-    (h : ∀ s : Fin (m + 1), s.1 ≤ t → w₁ s = w₂ s) :
+    (h : ∀ s : Fin (m + 1), s.val ≤ t → w₁ s = w₂ s) :
     pVisited w₁ t = pVisited w₂ t := by
   ext x
   simp only [pVisited, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -124,53 +130,53 @@ private lemma pVisited_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {t 
   · exact ⟨s, hst, h s hst⟩
 
 private lemma pFirstTime_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {t : ℕ}
-    (h : ∀ s : Fin (m + 1), s.1 ≤ t → w₁ s = w₂ s) (x : Fin v) :
+    (h : ∀ s : Fin (m + 1), s.val ≤ t → w₁ s = w₂ s) (x : Fin v) :
     pFirstTime w₁ t x = pFirstTime w₂ t x := by
-  have hfilt : Finset.univ.filter (fun s : Fin (m + 1) ↦ s.1 ≤ t ∧ w₁ s = x) =
-      Finset.univ.filter (fun s : Fin (m + 1) ↦ s.1 ≤ t ∧ w₂ s = x) := by
+  have hfilt : Finset.univ.filter (fun s : Fin (m + 1) ↦ s.val ≤ t ∧ w₁ s = x) =
+      Finset.univ.filter (fun s : Fin (m + 1) ↦ s.val ≤ t ∧ w₂ s = x) := by
     ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun hs ↦ ⟨hs.1, h s hs.1 ▸ hs.2⟩, fun hs ↦ ⟨hs.1, (h s hs.1).symm ▸ hs.2⟩⟩
   simp only [pFirstTime, hfilt]
 
 private lemma pFirstTime_le_of_eq {m v : ℕ} {w : Fin (m + 1) → Fin v} {t : ℕ}
-    {s : Fin (m + 1)} (hst : s.1 ≤ t) :
+    {s : Fin (m + 1)} (hst : s.val ≤ t) :
     pFirstTime w t (w s) ≤ s := by
-  have hne : (Finset.univ.filter fun s' : Fin (m + 1) ↦ s'.1 ≤ t ∧ w s' = w s).Nonempty :=
+  have hne : (Finset.univ.filter fun s' : Fin (m + 1) ↦ s'.val ≤ t ∧ w s' = w s).Nonempty :=
     ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hst, rfl⟩⟩
   simpa [pFirstTime, hne] using
     Finset.min'_le _ s (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hst, rfl⟩)
 
 private lemma pFirstTime_spec {m v : ℕ} {w : Fin (m + 1) → Fin v} {t : ℕ} {x : Fin v}
     (hx : x ∈ pVisited w t) :
-    (pFirstTime w t x).1 ≤ t ∧ w (pFirstTime w t x) = x := by
+    (pFirstTime w t x).val ≤ t ∧ w (pFirstTime w t x) = x := by
   simp only [pVisited, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hx
-  have hne : (Finset.univ.filter fun s : Fin (m + 1) ↦ s.1 ≤ t ∧ w s = x).Nonempty := by
+  have hne : (Finset.univ.filter fun s : Fin (m + 1) ↦ s.val ≤ t ∧ w s = x).Nonempty := by
     obtain ⟨s, hst, rfl⟩ := hx; exact ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hst, rfl⟩⟩
   have hmem := (Finset.mem_filter.mp (Finset.min'_mem _ hne)).2
   simpa [pFirstTime, hne] using hmem
 
 private lemma pParent_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {t : ℕ}
-    (h : ∀ s : Fin (m + 1), s.1 ≤ t → w₁ s = w₂ s) (x : Fin v) :
+    (h : ∀ s : Fin (m + 1), s.val ≤ t → w₁ s = w₂ s) (x : Fin v) :
     pParent w₁ t x = pParent w₂ t x := by
   have hft := pFirstTime_congr h x
   dsimp only [pParent]
-  by_cases h1 : 0 < (pFirstTime w₁ t x).1
-  · have h2 : 0 < (pFirstTime w₂ t x).1 := hft ▸ h1
-    have hle : (pFirstTime w₁ t x).1 ≤ t := by
+  by_cases h1 : 0 < (pFirstTime w₁ t x).val
+  · have h2 : 0 < (pFirstTime w₂ t x).val := hft ▸ h1
+    have hle : (pFirstTime w₁ t x).val ≤ t := by
       dsimp only [pFirstTime] at h1 ⊢
       split_ifs at h1 ⊢ with hne
       · exact (Finset.mem_filter.mp (Finset.min'_mem _ hne)).2.1
       · simp at h1
-    have hpre := h ⟨(pFirstTime w₁ t x).1 - 1, by omega⟩ (by simp; omega)
+    have hpre := h ⟨(pFirstTime w₁ t x).val - 1, by omega⟩ (by simp; omega)
     simp only [h1, h2, ↓reduceIte]
     rw [hpre]
     congr 1
     exact Fin.ext (by simp [hft])
-  · have h2 : ¬ 0 < (pFirstTime w₂ t x).1 := hft ▸ h1
+  · have h2 : ¬ 0 < (pFirstTime w₂ t x).val := hft ▸ h1
     simp only [h1, h2, ↓reduceIte]
 
 private lemma pEdgeCount_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {t : ℕ}
-    (h : ∀ s : Fin (m + 1), s.1 ≤ t → w₁ s = w₂ s) (a : Sym2 (Fin v)) :
+    (h : ∀ s : Fin (m + 1), s.val ≤ t → w₁ s = w₂ s) (a : Sym2 (Fin v)) :
     pEdgeCount w₁ t a = pEdgeCount w₂ t a := by
   dsimp only [pEdgeCount]
   congr 1
@@ -185,7 +191,7 @@ private lemma pEdgeCount_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {
     simpa [h1, h2] using hs.2
 
 private lemma pOneVisitChildren_congr {m v : ℕ} {w₁ w₂ : Fin (m + 1) → Fin v} {t : ℕ}
-    (h : ∀ s : Fin (m + 1), s.1 ≤ t → w₁ s = w₂ s) (u : Fin v) :
+    (h : ∀ s : Fin (m + 1), s.val ≤ t → w₁ s = w₂ s) (u : Fin v) :
     pOneVisitChildren w₁ t u = pOneVisitChildren w₂ t u := by
   dsimp only [pOneVisitChildren]
   rw [pVisited_congr h]
@@ -217,14 +223,14 @@ private lemma pParent_eq_of_mem {m v : ℕ} {w : Fin (m + 1) → Fin v} {t₁ t�
 
 private lemma pVisited_F_succ {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
     (hw : IsCanonicalClosedWalkAllowLoops k v e w) {t : Fin (2 * k)}
-    (hnew : w t.succ ∉ pVisited w t.1) :
-    (w t.succ).val = (pVisited w t.1).card := by
-  have hlt : ∀ x : Fin v, x < w t.succ → x ∈ pVisited w t.1 := by
+    (hnew : w t.succ ∉ pVisited w t.val) :
+    (w t.succ).val = (pVisited w t.val).card := by
+  have hlt : ∀ x : Fin v, x < w t.succ → x ∈ pVisited w t.val := by
     intro x hx
     obtain ⟨s, hs, rfl⟩ := hw.2.2.2.1 t.succ x hx
     refine Finset.mem_image.mpr ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, rfl⟩
-    change s.1 < t.1 + 1 at hs; omega
-  have hge : ∀ x ∈ pVisited w t.1, x < w t.succ := by
+    change s.val < t.val + 1 at hs; omega
+  have hge : ∀ x ∈ pVisited w t.val, x < w t.succ := by
     intro x hx
     by_contra hle
     push Not at hle
@@ -235,8 +241,8 @@ private lemma pVisited_F_succ {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
       obtain ⟨s', hs', hws'⟩ := hw.2.2.2.1 s (w t.succ) hgt
       apply hnew
       refine Finset.mem_image.mpr ⟨s', Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hws'⟩
-      have : s'.1 < s.1 := hs'; omega
-  have heq : pVisited w t.1 = Finset.univ.filter (fun x : Fin v ↦ x < w t.succ) := by
+      have : s'.val < s.val := hs'; omega
+  have heq : pVisited w t.val = Finset.univ.filter (fun x : Fin v ↦ x < w t.succ) := by
     ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨hge x, hlt x⟩
   rw [heq]
@@ -300,13 +306,13 @@ private lemma spanTree_isTree {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
         (x.val ≠ 0 ∧ pParent w (2 * k) x = y) ∨
           (y.val ≠ 0 ∧ pParent w (2 * k) y = x)) ∧
       (∀ x : Fin v, x.val ≠ 0 → pParent w (2 * k) x < x) ∧
-      (∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).1) := by
+      (∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).val) := by
   have hv_pos : 0 < v := Nat.zero_lt_of_lt (w 0).isLt
   have hmem_all : ∀ x : Fin v, x ∈ pVisited w (2 * k) := fun x ↦ by
     obtain ⟨s, hs⟩ := hw.2.2.1 x
     exact Finset.mem_image.mpr ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       Nat.lt_succ_iff.mp s.isLt⟩, hs⟩
-  have hft_pos : ∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).1 := fun x hx ↦ by
+  have hft_pos : ∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).val := fun x hx ↦ by
     obtain ⟨_, hweq⟩ := pFirstTime_spec (hmem_all x)
     by_contra h0
     have hz : pFirstTime w (2 * k) x = 0 := Fin.ext (Nat.eq_zero_of_not_pos h0)
@@ -317,22 +323,22 @@ private lemma spanTree_isTree {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
     have hpos := hft_pos x hx
     obtain ⟨_, hweq⟩ := pFirstTime_spec (hmem_all x)
     have hpar_eq : pParent w (2 * k) x =
-        w ⟨(pFirstTime w (2 * k) x).1 - 1, by omega⟩ := by simp [pParent, hpos]
+        w ⟨(pFirstTime w (2 * k) x).val - 1, by omega⟩ := by simp [pParent, hpos]
     rw [hpar_eq]
     by_contra hge
     push Not at hge
     rcases hge.eq_or_lt with heq | hgt
     · have hle := pFirstTime_le_of_eq (w := w) (t := 2 * k)
-        (s := ⟨(pFirstTime w (2 * k) x).1 - 1, by omega⟩) (by omega)
+        (s := ⟨(pFirstTime w (2 * k) x).val - 1, by omega⟩) (by omega)
       rw [← heq] at hle
-      change (pFirstTime w (2 * k) x).1 ≤ (pFirstTime w (2 * k) x).1 - 1 at hle; omega
+      change (pFirstTime w (2 * k) x).val ≤ (pFirstTime w (2 * k) x).val - 1 at hle; omega
     · obtain ⟨s, hs_lt, hws⟩ := hw.2.2.2.1
-        ⟨(pFirstTime w (2 * k) x).1 - 1, by omega⟩ x hgt
+        ⟨(pFirstTime w (2 * k) x).val - 1, by omega⟩ x hgt
       have hle := pFirstTime_le_of_eq (w := w) (t := 2 * k) (s := s) (by
         have := s.isLt; omega)
       rw [hws] at hle
-      have : s.1 < (pFirstTime w (2 * k) x).1 - 1 := hs_lt
-      have : (pFirstTime w (2 * k) x).1 ≤ s.1 := hle; omega
+      have : s.val < (pFirstTime w (2 * k) x).val - 1 := hs_lt
+      have : (pFirstTime w (2 * k) x).val ≤ s.val := hle; omega
   let T : SimpleGraph (Fin v) :=
     { Adj := fun x y ↦ (x.val ≠ 0 ∧ pParent w (2 * k) x = y) ∨
         (y.val ≠ 0 ∧ pParent w (2 * k) y = x)
@@ -531,14 +537,14 @@ private lemma pFirstTime_le_of_mem_subtreeSet {k v e : ℕ} {w : Fin (2 * k + 1)
     (hT_adj : ∀ x y : Fin v, T.Adj x y ↔
       (x.val ≠ 0 ∧ pParent w (2 * k) x = y) ∨
         (y.val ≠ 0 ∧ pParent w (2 * k) y = x))
-    (hft_pos : ∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).1)
+    (hft_pos : ∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).val)
     {y z : Fin v} (hz : z ∈ subtreeSet T ⟨0, Nat.zero_lt_of_lt (w 0).isLt⟩ y)
     {s : Fin (2 * k + 1)} (hws : w s = z) :
-    (pFirstTime w (2 * k) y).1 ≤ s.1 := by
+    (pFirstTime w (2 * k) y).val ≤ s.val := by
   let r : Fin v := ⟨0, Nat.zero_lt_of_lt (w 0).isLt⟩
   have hpath_ft : ∀ (n : ℕ) (z' : Fin v) (q : T.Walk r z'),
       q.length = n → q.IsPath → ∀ x ∈ q.support,
-        (pFirstTime w (2 * k) x).1 ≤ (pFirstTime w (2 * k) z').1 := by
+        (pFirstTime w (2 * k) x).val ≤ (pFirstTime w (2 * k) z').val := by
     intro n
     induction n with
     | zero =>
@@ -574,29 +580,29 @@ private lemma pFirstTime_le_of_mem_subtreeSet {k v e : ℕ} {w : Fin (2 * k + 1)
                 Nat.lt_succ_iff.mp s'.isLt⟩, hs'⟩
             obtain ⟨_, hwa⟩ := pFirstTime_spec hmem_a
             have hpeq : pParent w (2 * k) a =
-                w ⟨(pFirstTime w (2 * k) a).1 - 1, by omega⟩ := by simp [pParent, hp_pos]
+                w ⟨(pFirstTime w (2 * k) a).val - 1, by omega⟩ := by simp [pParent, hp_pos]
             rw [hpeq]; by_contra hge; push Not at hge
             rcases hge.eq_or_lt with heq | hgt
             · have hle := pFirstTime_le_of_eq (w := w) (t := 2 * k)
-                (s := ⟨(pFirstTime w (2 * k) a).1 - 1, by omega⟩) (by omega)
+                (s := ⟨(pFirstTime w (2 * k) a).val - 1, by omega⟩) (by omega)
               rw [← heq] at hle
-              change (pFirstTime w (2 * k) a).1 ≤ (pFirstTime w (2 * k) a).1 - 1 at hle; omega
+              change (pFirstTime w (2 * k) a).val ≤ (pFirstTime w (2 * k) a).val - 1 at hle; omega
             · obtain ⟨s', hs'_lt, hws'⟩ := hw.2.2.2.1
-                ⟨(pFirstTime w (2 * k) a).1 - 1, by omega⟩ a hgt
+                ⟨(pFirstTime w (2 * k) a).val - 1, by omega⟩ a hgt
               have hle := pFirstTime_le_of_eq (w := w) (t := 2 * k) (s := s')
                 (Nat.lt_succ_iff.mp s'.isLt)
               rw [hws'] at hle
-              have : s'.1 < (pFirstTime w (2 * k) a).1 - 1 := hs'_lt
-              have : (pFirstTime w (2 * k) a).1 ≤ s'.1 := hle; omega) z' hz0
+              have : s'.val < (pFirstTime w (2 * k) a).val - 1 := hs'_lt
+              have : (pFirstTime w (2 * k) a).val ≤ s'.val := hle; omega) z' hz0
         exact tree_treeChild_unique_parent hT ⟨hpar_adj, hpar_dist⟩ htc
       have hp_pos := hft_pos z' hz0
-      have hp_eq : p = w ⟨(pFirstTime w (2 * k) z').1 - 1, by omega⟩ := by
+      have hp_eq : p = w ⟨(pFirstTime w (2 * k) z').val - 1, by omega⟩ := by
         rw [← hpar_z]; simp [pParent, hp_pos]
-      have hft_p_le : (pFirstTime w (2 * k) p).1 ≤ (pFirstTime w (2 * k) z').1 := by
+      have hft_p_le : (pFirstTime w (2 * k) p).val ≤ (pFirstTime w (2 * k) z').val := by
         have hle := pFirstTime_le_of_eq (w := w) (t := 2 * k)
-          (s := ⟨(pFirstTime w (2 * k) z').1 - 1, by omega⟩) (by omega)
+          (s := ⟨(pFirstTime w (2 * k) z').val - 1, by omega⟩) (by omega)
         rw [← hp_eq] at hle
-        change (pFirstTime w (2 * k) p).1 ≤ (pFirstTime w (2 * k) z').1 - 1 at hle; omega
+        change (pFirstTime w (2 * k) p).val ≤ (pFirstTime w (2 * k) z').val - 1 at hle; omega
       have hadj := q.adj_penultimate hnil
       have hq_eq : q.dropLast.concat hadj = q := q.concat_dropLast hadj
       have hdrop_path : q.dropLast.IsPath :=
@@ -663,26 +669,26 @@ private lemma exists_firstExitStep {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
       (x.val ≠ 0 ∧ pParent w (2 * k) x = y) ∨
         (y.val ≠ 0 ∧ pParent w (2 * k) y = x))
     (hpar_lt : ∀ x : Fin v, x.val ≠ 0 → pParent w (2 * k) x < x)
-    (hft_pos : ∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).1)
+    (hft_pos : ∀ x : Fin v, x.val ≠ 0 → 0 < (pFirstTime w (2 * k) x).val)
     {t : Fin (2 * k)} {c : Fin v}
-    (hc : c ∈ pOneVisitChildren w t.1 (w t.castSucc)) :
+    (hc : c ∈ pOneVisitChildren w t.val (w t.castSucc)) :
     ∃ s₁ : Fin (2 * k),
-      (pFirstTime w (2 * k) c).1 ≤ s₁.1 ∧
-      s₁.1 < t.1 ∧
+      (pFirstTime w (2 * k) c).val ≤ s₁.val ∧
+      s₁.val < t.val ∧
       w s₁.castSucc ∈ subtreeSet T ⟨0, Nat.zero_lt_of_lt (w 0).isLt⟩ c ∧
       w s₁.succ ∉ subtreeSet T ⟨0, Nat.zero_lt_of_lt (w 0).isLt⟩ c ∧
-      (∀ j : Fin (2 * k + 1), (pFirstTime w (2 * k) c).1 ≤ j.1 → j.1 ≤ s₁.1 →
+      (∀ j : Fin (2 * k + 1), (pFirstTime w (2 * k) c).val ≤ j.val → j.val ≤ s₁.val →
         w j ∈ subtreeSet T ⟨0, Nat.zero_lt_of_lt (w 0).isLt⟩ c) ∧
       s(w s₁.castSucc, w s₁.succ) ∉ T.edgeSet := by
   classical
   let r : Fin v := ⟨0, Nat.zero_lt_of_lt (w 0).isLt⟩
   let u := w t.castSucc
   have hc_filt := Finset.mem_filter.mp hc
-  have hc_vis : c ∈ pVisited w t.1 := hc_filt.1
+  have hc_vis : c ∈ pVisited w t.val := hc_filt.1
   obtain ⟨hc0, hc_par, hc_cnt⟩ := hc_filt.2
-  have hle_t : t.1 ≤ 2 * k := by omega
+  have hle_t : t.val ≤ 2 * k := by omega
   have hft_c := pFirstTime_eq_of_mem hle_t hc_vis
-  have hft_c_pos : 0 < (pFirstTime w t.1 c).1 := by rw [hft_c]; exact hft_pos c hc0
+  have hft_c_pos : 0 < (pFirstTime w t.val c).val := by rw [hft_c]; exact hft_pos c hc0
   obtain ⟨hft_le_t, hw_ft_c⟩ := pFirstTime_spec hc_vis
   have hc_par_full : pParent w (2 * k) c = u :=
     (pParent_eq_of_mem hle_t hc_vis).symm.trans hc_par
@@ -691,16 +697,16 @@ private lemma exists_firstExitStep {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
     simpa [hc_par_full] using spanTree_dist_parent hw hT hT_adj hpar_lt c hc0
   have hu_not_Sc : u ∉ subtreeSet T r c := fun hu ↦ by
     have := dist_le_of_mem_subtreeSet hT hu; omega
-  have hft_lt_t : (pFirstTime w t.1 c).1 < t.1 := by
+  have hft_lt_t : (pFirstTime w t.val c).val < t.val := by
     rcases hft_le_t.eq_or_lt with heq | hlt
-    · have hfeq : pFirstTime w t.1 c = t.castSucc := Fin.ext heq
+    · have hfeq : pFirstTime w t.val c = t.castSucc := Fin.ext heq
       rw [hfeq] at hw_ft_c
       exact False.elim (hu_not_Sc (hw_ft_c ▸ mem_subtreeSet_self T r c))
     · exact hlt
   let exitSteps : Finset (Fin (2 * k)) := Finset.univ.filter fun s : Fin (2 * k) ↦
-    (pFirstTime w (2 * k) c).1 ≤ s.1 ∧ s.1 < t.1 ∧ w s.succ ∉ subtreeSet T r c
+    (pFirstTime w (2 * k) c).val ≤ s.val ∧ s.val < t.val ∧ w s.succ ∉ subtreeSet T r c
   have hex_ne : exitSteps.Nonempty := by
-    let slast : Fin (2 * k) := ⟨t.1 - 1, by omega⟩
+    let slast : Fin (2 * k) := ⟨t.val - 1, by omega⟩
     refine ⟨slast, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_, ?_⟩⟩
     · simp only [slast]; omega
     · simp only [slast]; omega
@@ -708,14 +714,14 @@ private lemma exists_firstExitStep {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
       rw [hsucc]; exact hu_not_Sc
   let s₁ := exitSteps.min' hex_ne
   have hs₁_mem := (Finset.mem_filter.mp (Finset.min'_mem exitSteps hex_ne)).2
-  have hstay : ∀ j : Fin (2 * k + 1), (pFirstTime w (2 * k) c).1 ≤ j.1 → j.1 ≤ s₁.1 →
+  have hstay : ∀ j : Fin (2 * k + 1), (pFirstTime w (2 * k) c).val ≤ j.val → j.val ≤ s₁.val →
       w j ∈ subtreeSet T r c := by
     intro j hj1 hj2
     rcases hj1.eq_or_lt with heq | hgt
     · have hj_ft : j = pFirstTime w (2 * k) c := Fin.ext heq.symm
       rw [hj_ft, ← hft_c, hw_ft_c]
       exact mem_subtreeSet_self T r c
-    · let s' : Fin (2 * k) := ⟨j.1 - 1, by omega⟩
+    · let s' : Fin (2 * k) := ⟨j.val - 1, by omega⟩
       by_contra hnot
       have hs'_mem : s' ∈ exitSteps := by
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_, ?_⟩
@@ -724,17 +730,17 @@ private lemma exists_firstExitStep {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
         · have hs'_succ : s'.succ = j := Fin.ext (by simp [s']; omega)
           rw [hs'_succ]; exact hnot
       have hle_min := Finset.min'_le exitSteps s' hs'_mem
-      change s₁.1 ≤ s'.1 at hle_min
+      change s₁.val ≤ s'.val at hle_min
       simp only [s'] at hle_min; omega
   have hs₁_in : w s₁.castSucc ∈ subtreeSet T r c :=
     hstay s₁.castSucc hs₁_mem.1 le_rfl
-  let s₀ : Fin (2 * k) := ⟨(pFirstTime w t.1 c).1 - 1, by omega⟩
-  have hs₀_lt : s₀.1 < t.1 := by simp only [s₀]; omega
+  let s₀ : Fin (2 * k) := ⟨(pFirstTime w t.val c).val - 1, by omega⟩
+  have hs₀_lt : s₀.val < t.val := by simp only [s₀]; omega
   have hs₀_edge : s(w s₀.castSucc, w s₀.succ) = s(u, c) := by
     have h1 : w s₀.castSucc = u := by
       change w s₀.castSucc = w t.castSucc
-      have hpar_eq : pParent w t.1 c =
-          w ⟨(pFirstTime w t.1 c).1 - 1, by omega⟩ := by simp [pParent, hft_c_pos]
+      have hpar_eq : pParent w t.val c =
+          w ⟨(pFirstTime w t.val c).val - 1, by omega⟩ := by simp [pParent, hft_c_pos]
       rw [← hc_par, hpar_eq]; rfl
     have h2 : w s₀.succ = c := by rw [← hw_ft_c]; congr 1; exact Fin.ext (by simp [s₀]; omega)
     rw [h1, h2]
@@ -744,9 +750,9 @@ private lemma exists_firstExitStep {k v e : ℕ} {w : Fin (2 * k + 1) → Fin v}
       hedge_subtreeSet hT ⟨hadj_uc, hdist_uc⟩ hmem hs₁_in hs₁_mem.2.2
     have hs_ne : s₀ ≠ s₁ := fun heq_s ↦ by
       have := congrArg Fin.val heq_s; simp only [s₀] at this; omega
-    have hcard_ge : 2 ≤ pEdgeCount w t.1 s(u, c) := by
+    have hcard_ge : 2 ≤ pEdgeCount w t.val s(u, c) := by
       have hsub : {s₀, s₁} ⊆ Finset.univ.filter
-          (fun s : Fin (2 * k) ↦ s.1 < t.1 ∧ s(w s.castSucc, w s.succ) = s(u, c)) := by
+          (fun s : Fin (2 * k) ↦ s.val < t.val ∧ s(w s.castSucc, w s.succ) = s(u, c)) := by
         intro s hs; rw [Finset.mem_insert, Finset.mem_singleton] at hs
         rcases hs with rfl | rfl
         · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₀_lt, hs₀_edge⟩
@@ -771,9 +777,9 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
   let stepTag (w : Fin (2 * k + 1) → Fin v) (t : Fin (2 * k)) : StepTag :=
     let u := w t.castSucc
     let y := w t.succ
-    if y ∉ pVisited w t.1 then StepTag.F
-    else if u.val ≠ 0 ∧ pParent w t.1 u = y then StepTag.P
-    else if y ∈ pOneVisitChildren w t.1 u ∧ (pOneVisitChildren w t.1 u).card = 1 then
+    if y ∉ pVisited w t.val then StepTag.F
+    else if u.val ≠ 0 ∧ pParent w t.val u = y then StepTag.P
+    else if y ∈ pOneVisitChildren w t.val u ∧ (pOneVisitChildren w t.val u).card = 1 then
       StepTag.D_unique
     else StepTag.Choice
   have hchoice_le : ∀ w ∈ Wset, #(Finset.univ.filter fun t : Fin (2 * k) ↦
@@ -795,7 +801,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
             Nat.lt_succ_iff.mp s.isLt⟩, hs⟩
         have hpos := hft_pos z hz0
         obtain ⟨_, hweq⟩ := pFirstTime_spec hmem_z
-        let s₀ : Fin (2 * k) := ⟨(pFirstTime w (2 * k) z).1 - 1, by omega⟩
+        let s₀ : Fin (2 * k) := ⟨(pFirstTime w (2 * k) z).val - 1, by omega⟩
         refine (mem_walkEdges_iff w).mpr ⟨s₀, ?_⟩
         have h1 : w s₀.castSucc = pParent w (2 * k) z := by
           dsimp only [pParent]; simp only [hpos, ↓reduceIte]; rfl
@@ -810,60 +816,60 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
       rw [Fintype.card_fin] at hT_card
       rw [Finset.card_sdiff_of_subset hT_sub, hw.2.2.2.2.1]; omega
     let C := Finset.univ.filter fun t : Fin (2 * k) ↦ stepTag w t = StepTag.Choice
-    let C_ex := C.filter fun t ↦ 2 ≤ pEdgeCount w t.1 s(w t.castSucc, w t.succ)
+    let C_ex := C.filter fun t ↦ 2 ≤ pEdgeCount w t.val s(w t.castSucc, w t.succ)
     let C_nt := C.filter fun t ↦
-      s(w t.castSucc, w t.succ) ∉ T.edgeSet ∧ pEdgeCount w t.1 s(w t.castSucc, w t.succ) < 2
+      s(w t.castSucc, w t.succ) ∉ T.edgeSet ∧ pEdgeCount w t.val s(w t.castSucc, w t.succ) < 2
     let C_br := C.filter fun t ↦
-      s(w t.castSucc, w t.succ) ∈ T.edgeSet ∧ pEdgeCount w t.1 s(w t.castSucc, w t.succ) < 2
+      s(w t.castSucc, w t.succ) ∈ T.edgeSet ∧ pEdgeCount w t.val s(w t.castSucc, w t.succ) < 2
     have hC_sub : C ⊆ C_ex ∪ (C_nt ∪ C_br) := fun t ht ↦ by
       simp only [C_ex, C_nt, C_br, Finset.mem_union, Finset.mem_filter]
-      by_cases h2 : 2 ≤ pEdgeCount w t.1 s(w t.castSucc, w t.succ)
+      by_cases h2 : 2 ≤ pEdgeCount w t.val s(w t.castSucc, w t.succ)
       · exact Or.inl ⟨ht, h2⟩
       · by_cases hT_mem : s(w t.castSucc, w t.succ) ∈ T.edgeSet
         · exact Or.inr (Or.inr ⟨ht, hT_mem, by omega⟩)
         · exact Or.inr (Or.inl ⟨ht, hT_mem, by omega⟩)
     have h_cnt_inj : ∀ (a : Sym2 (Fin v)) {t₁ t₂ : Fin (2 * k)},
         s(w t₁.castSucc, w t₁.succ) = a → s(w t₂.castSucc, w t₂.succ) = a →
-        t₁ < t₂ → pEdgeCount w t₁.1 a < pEdgeCount w t₂.1 a := by
+        t₁ < t₂ → pEdgeCount w t₁.val a < pEdgeCount w t₂.val a := by
       intro a t₁ t₂ h₁ h₂ hlt
-      have hsub : Finset.univ.filter (fun s : Fin (2 * k) ↦ s.1 < t₁.1 ∧
+      have hsub : Finset.univ.filter (fun s : Fin (2 * k) ↦ s.val < t₁.val ∧
           s(w s.castSucc, w s.succ) = a) ⊆
-          Finset.univ.filter (fun s : Fin (2 * k) ↦ s.1 < t₂.1 ∧
+          Finset.univ.filter (fun s : Fin (2 * k) ↦ s.val < t₂.val ∧
             s(w s.castSucc, w s.succ) = a) := fun s hs ↦ by
         rw [Finset.mem_filter] at hs ⊢; exact ⟨Finset.mem_univ _, hs.2.1.trans hlt, hs.2.2⟩
       refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq ↦ by
-        have ht₁_in : t₁ ∈ Finset.univ.filter (fun s : Fin (2 * k) ↦ s.1 < t₁.1 ∧
+        have ht₁_in : t₁ ∈ Finset.univ.filter (fun s : Fin (2 * k) ↦ s.val < t₁.val ∧
             s(w s.castSucc, w s.succ) = a) := by
           rw [heq]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, h₁⟩
-        exact lt_irrefl t₁.1 (Finset.mem_filter.mp ht₁_in).2.1⟩)
+        exact lt_irrefl t₁.val (Finset.mem_filter.mp ht₁_in).2.1⟩)
     have hC_ex_le : C_ex.card ≤ 2 * k - 2 * e := by
       have hpart_ex : C_ex ⊆ (walkEdges w).biUnion fun a ↦ Finset.univ.filter fun t : Fin (2 * k) ↦
-          s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.1 a := fun t ht ↦
+          s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.val a := fun t ht ↦
         Finset.mem_biUnion.mpr ⟨s(w t.castSucc, w t.succ), (mem_walkEdges_iff w).mpr ⟨t, rfl⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, (Finset.mem_filter.mp ht).2⟩⟩
       have hcard_a : ∀ a ∈ walkEdges w,
           #(Finset.univ.filter fun t : Fin (2 * k) ↦
-            s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.1 a) ≤
+            s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.val a) ≤
             walkEdgeMult w a - 2 := by
         intro a ha
-        let f : Fin (2 * k) → ℕ := fun t ↦ pEdgeCount w t.1 a - 2
+        let f : Fin (2 * k) → ℕ := fun t ↦ pEdgeCount w t.val a - 2
         refine (Finset.card_le_card_of_injOn f
           (t := Finset.range (walkEdgeMult w a - 2)) ?_ ?_).trans (by simp)
         · exact fun t ht ↦ by
             have ht' := (Finset.mem_filter.mp ht).2
             rw [Finset.mem_coe, Finset.mem_range]
-            have hlt_mult : pEdgeCount w t.1 a < walkEdgeMult w a := by
+            have hlt_mult : pEdgeCount w t.val a < walkEdgeMult w a := by
               rw [walkEdgeMult_def, pEdgeCount]
-              have hsub : Finset.univ.filter (fun s : Fin (2 * k) ↦ s.1 < t.1 ∧
+              have hsub : Finset.univ.filter (fun s : Fin (2 * k) ↦ s.val < t.val ∧
                   s(w s.castSucc, w s.succ) = a) ⊆
                   Finset.univ.filter (fun s : Fin (2 * k) ↦ s(w s.castSucc, w s.succ) = a) :=
                 fun s hs ↦ by rw [Finset.mem_filter] at hs ⊢; exact ⟨Finset.mem_univ _, hs.2.2⟩
               refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq ↦ by
-                have ht_in : t ∈ Finset.univ.filter (fun s : Fin (2 * k) ↦ s.1 < t.1 ∧
+                have ht_in : t ∈ Finset.univ.filter (fun s : Fin (2 * k) ↦ s.val < t.val ∧
                     s(w s.castSucc, w s.succ) = a) := by
                   rw [heq]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht'.1⟩
-                exact lt_irrefl t.1 (Finset.mem_filter.mp ht_in).2.1⟩)
-            change pEdgeCount w t.1 a - 2 < walkEdgeMult w a - 2; omega
+                exact lt_irrefl t.val (Finset.mem_filter.mp ht_in).2.1⟩)
+            change pEdgeCount w t.val a - 2 < walkEdgeMult w a - 2; omega
         · intro t₁ ht₁ t₂ ht₂ hfeq
           have ht₁' := (Finset.mem_filter.mp ht₁).2; have ht₂' := (Finset.mem_filter.mp ht₂).2
           rcases lt_trichotomy t₁ t₂ with hlt | rfl | hgt
@@ -872,10 +878,10 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
           · have := h_cnt_inj a ht₂'.1 ht₁'.1 hgt; dsimp only [f] at hfeq; omega
       calc C_ex.card
           ≤ #((walkEdges w).biUnion fun a ↦ Finset.univ.filter fun t : Fin (2 * k) ↦
-              s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.1 a) :=
+              s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.val a) :=
             Finset.card_le_card hpart_ex
         _ ≤ ∑ a ∈ walkEdges w, #(Finset.univ.filter fun t : Fin (2 * k) ↦
-              s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.1 a) :=
+              s(w t.castSucc, w t.succ) = a ∧ 2 ≤ pEdgeCount w t.val a) :=
             Finset.card_biUnion_le
         _ ≤ ∑ a ∈ walkEdges w, (walkEdgeMult w a - 2) := Finset.sum_le_sum hcard_a
         _ = 2 * k - 2 * e := by
@@ -899,15 +905,15 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
     have hC_nt_le : C_nt.card ≤ 2 * (e + 1 - v) := by
       let f : Fin (2 * k) → Sym2 (Fin v) × Fin 2 := fun t ↦
         (s(w t.castSucc, w t.succ),
-          ⟨min (pEdgeCount w t.1 s(w t.castSucc, w t.succ)) 1, by omega⟩)
+          ⟨min (pEdgeCount w t.val s(w t.castSucc, w t.succ)) 1, by omega⟩)
       have hinj : Set.InjOn f (C_nt : Set (Fin (2 * k))) := by
         intro t₁ ht₁ t₂ ht₂ hfeq
         have ht₁' := (Finset.mem_filter.mp ht₁).2; have ht₂' := (Finset.mem_filter.mp ht₂).2
         have hedge : s(w t₁.castSucc, w t₁.succ) = s(w t₂.castSucc, w t₂.succ) :=
           congrArg Prod.fst hfeq
-        have hcnt_eq : pEdgeCount w t₁.1 s(w t₁.castSucc, w t₁.succ) =
-            pEdgeCount w t₂.1 s(w t₁.castSucc, w t₁.succ) := by
-          have hv := congrArg (fun p : Sym2 (Fin v) × Fin 2 ↦ p.2.1) hfeq
+        have hcnt_eq : pEdgeCount w t₁.val s(w t₁.castSucc, w t₁.succ) =
+            pEdgeCount w t₂.val s(w t₁.castSucc, w t₁.succ) := by
+          have hv := congrArg (fun p : Sym2 (Fin v) × Fin 2 ↦ p.2.val) hfeq
           dsimp only [f] at hv; rw [← hedge] at hv
           have hlt1 := ht₁'.2; have hlt2 := ht₂'.2; rw [← hedge] at hlt2; omega
         rcases lt_trichotomy t₁ t₂ with hlt | rfl | hgt
@@ -929,26 +935,26 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
         _ = 2 * (e + 1 - v) := by rw [hN_card]
     have hC_br_le : C_br.card ≤ 2 * (e + 1 - v) := by
       have hbr_ovc : ∀ t ∈ C_br,
-          w t.succ ∈ pOneVisitChildren w t.1 (w t.castSucc) ∧
-          2 ≤ (pOneVisitChildren w t.1 (w t.castSucc)).card ∧
+          w t.succ ∈ pOneVisitChildren w t.val (w t.castSucc) ∧
+          2 ≤ (pOneVisitChildren w t.val (w t.castSucc)).card ∧
           (w t.succ).val ≠ 0 ∧
           pParent w (2 * k) (w t.succ) = w t.castSucc ∧
-          pEdgeCount w t.1 s(w t.castSucc, w t.succ) = 1 := by
+          pEdgeCount w t.val s(w t.castSucc, w t.succ) = 1 := by
         intro t ht
         have ht_filt := Finset.mem_filter.mp ht
         have ht_choice := (Finset.mem_filter.mp ht_filt.1).2
         obtain ⟨ht_T, ht_lt2⟩ := ht_filt.2
-        have hy_vis : w t.succ ∈ pVisited w t.1 := by
+        have hy_vis : w t.succ ∈ pVisited w t.val := by
           by_contra hnot
           have : stepTag w t = StepTag.F := by simp [stepTag, hnot]
           rw [this] at ht_choice; cases ht_choice
         have hnot_P :
-            ¬ ((w t.castSucc).val ≠ 0 ∧ pParent w t.1 (w t.castSucc) = w t.succ) := by
+            ¬ ((w t.castSucc).val ≠ 0 ∧ pParent w t.val (w t.castSucc) = w t.succ) := by
           intro hP
           have : stepTag w t = StepTag.P := by simp [stepTag, hy_vis, hP]
           rw [this] at ht_choice; cases ht_choice
-        have hle_t : t.1 ≤ 2 * k := by omega
-        have hu_vis : w t.castSucc ∈ pVisited w t.1 :=
+        have hle_t : t.val ≤ 2 * k := by omega
+        have hu_vis : w t.castSucc ∈ pVisited w t.val :=
           Finset.mem_image.mpr ⟨t.castSucc, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩, rfl⟩
         have hadj_uy : T.Adj (w t.castSucc) (w t.succ) := ht_T
         rw [hT_adj] at hadj_uy
@@ -956,37 +962,37 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
           rcases hadj_uy with ⟨hu0, hpu⟩ | hy
           · exact False.elim (hnot_P ⟨hu0, (pParent_eq_of_mem hle_t hu_vis).trans hpu⟩)
           · exact hy
-        have hy_par_t : pParent w t.1 (w t.succ) = w t.castSucc :=
+        have hy_par_t : pParent w t.val (w t.succ) = w t.castSucc :=
           (pParent_eq_of_mem hle_t hy_vis).trans hy_par.2
         have hft_y := pFirstTime_eq_of_mem hle_t hy_vis
-        have hft_y_pos : 0 < (pFirstTime w t.1 (w t.succ)).1 := by
+        have hft_y_pos : 0 < (pFirstTime w t.val (w t.succ)).val := by
           rw [hft_y]; exact hft_pos _ hy_par.1
         obtain ⟨_, hweq_y⟩ := pFirstTime_spec hy_vis
-        let s₀ : Fin (2 * k) := ⟨(pFirstTime w t.1 (w t.succ)).1 - 1, by omega⟩
-        have hs₀_lt : s₀.1 < t.1 := by simp only [s₀]; omega
+        let s₀ : Fin (2 * k) := ⟨(pFirstTime w t.val (w t.succ)).val - 1, by omega⟩
+        have hs₀_lt : s₀.val < t.val := by simp only [s₀]; omega
         have hs₀_edge : s(w s₀.castSucc, w s₀.succ) = s(w t.castSucc, w t.succ) := by
           have h1 : w s₀.castSucc = w t.castSucc := by
-            have hp : pParent w t.1 (w t.succ) =
-                w ⟨(pFirstTime w t.1 (w t.succ)).1 - 1, by omega⟩ := by
+            have hp : pParent w t.val (w t.succ) =
+                w ⟨(pFirstTime w t.val (w t.succ)).val - 1, by omega⟩ := by
               simp [pParent, hft_y_pos]
             rw [← hy_par_t, hp]; rfl
           have h2 : w s₀.succ = w t.succ := by rw [← hweq_y]; congr 1; ext; simp [s₀]; omega
           rw [h1, h2]
-        have hcnt_ge1 : 1 ≤ pEdgeCount w t.1 s(w t.castSucc, w t.succ) :=
+        have hcnt_ge1 : 1 ≤ pEdgeCount w t.val s(w t.castSucc, w t.succ) :=
           Finset.card_pos.mpr ⟨s₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₀_lt, hs₀_edge⟩⟩
-        have hcnt_eq1 : pEdgeCount w t.1 s(w t.castSucc, w t.succ) = 1 := by omega
-        have hy_ovc : w t.succ ∈ pOneVisitChildren w t.1 (w t.castSucc) :=
+        have hcnt_eq1 : pEdgeCount w t.val s(w t.castSucc, w t.succ) = 1 := by omega
+        have hy_ovc : w t.succ ∈ pOneVisitChildren w t.val (w t.castSucc) :=
           Finset.mem_filter.mpr ⟨hy_vis, hy_par.1, hy_par_t, hcnt_eq1⟩
-        have hovc_ne1 : (pOneVisitChildren w t.1 (w t.castSucc)).card ≠ 1 := by
+        have hovc_ne1 : (pOneVisitChildren w t.val (w t.castSucc)).card ≠ 1 := by
           intro heq1
           have : stepTag w t = StepTag.D_unique := by
             simp [stepTag, hy_vis, hnot_P, hy_ovc, heq1]
           rw [this] at ht_choice; cases ht_choice
-        have hovc_ge2 : 2 ≤ (pOneVisitChildren w t.1 (w t.castSucc)).card := by
+        have hovc_ge2 : 2 ≤ (pOneVisitChildren w t.val (w t.castSucc)).card := by
           have := Finset.card_pos.mpr ⟨w t.succ, hy_ovc⟩; omega
         exact ⟨hy_ovc, hovc_ge2, hy_par.1, hy_par.2, hcnt_eq1⟩
       let T_exit : Finset (Fin v) := Finset.univ.filter fun c : Fin v ↦
-        ∃ t ∈ C_br, c ∈ pOneVisitChildren w t.1 (w t.castSucc)
+        ∃ t ∈ C_br, c ∈ pOneVisitChildren w t.val (w t.castSucc)
       have hT_exit_treeChild : ∀ c ∈ T_exit,
           c.val ≠ 0 ∧ SimpleGraph.treeChild T r (pParent w (2 * k) c) c := by
         intro c hc
@@ -1010,10 +1016,10 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
         exact eq_of_mem_subtreeSet_of_dist_le hT hzSy (hy_max z hz_desc)
       have hL_exit_le : L_exit.card ≤ e + 1 - v := by
         have hex_wit : ∀ y ∈ L_exit, ∃ s₁ : Fin (2 * k),
-            (pFirstTime w (2 * k) y).1 ≤ s₁.1 ∧
+            (pFirstTime w (2 * k) y).val ≤ s₁.val ∧
             w s₁.castSucc ∈ subtreeSet T r y ∧
             w s₁.succ ∉ subtreeSet T r y ∧
-            (∀ j : Fin (2 * k + 1), (pFirstTime w (2 * k) y).1 ≤ j.1 → j.1 ≤ s₁.1 →
+            (∀ j : Fin (2 * k + 1), (pFirstTime w (2 * k) y).val ≤ j.val → j.val ≤ s₁.val →
               w j ∈ subtreeSet T r y) ∧
             s(w s₁.castSucc, w s₁.succ) ∈ N := by
           intro y hy
@@ -1034,7 +1040,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
           simpa [a_ex, s_ex, hy'] using hspec.2.2.2.2
         have ha_inj : Set.InjOn a_ex (L_exit : Set (Fin v)) := by
           have hord : ∀ y₁ y₂ : Fin v, y₁ ∈ L_exit → y₂ ∈ L_exit → y₁ ≠ y₂ →
-              (pFirstTime w (2 * k) y₂).1 < (pFirstTime w (2 * k) y₁).1 →
+              (pFirstTime w (2 * k) y₂).val < (pFirstTime w (2 * k) y₁).val →
               a_ex y₁ ≠ a_ex y₂ := by
             intro y₁ y₂ hy₁ hy₂ hne hft_lt
             have hy₁_L := (Finset.mem_filter.mp hy₁).2
@@ -1057,12 +1063,12 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
             have hy₁_not_Sy₂ : w (pFirstTime w (2 * k) y₁) ∉ subtreeSet T r y₂ := by
               rw [hw_ft₁]
               exact Set.disjoint_left.mp hdisj (mem_subtreeSet_self T r y₁)
-            have hs₂_lt_ft₁ : (s_ex y₂).1 < (pFirstTime w (2 * k) y₁).1 := by
+            have hs₂_lt_ft₁ : (s_ex y₂).val < (pFirstTime w (2 * k) y₁).val := by
               by_contra hge
               push Not at hge
               rw [hs₂_eq] at hge
               exact hy₁_not_Sy₂ (hsp₂.2.2.2.1 (pFirstTime w (2 * k) y₁) hft_lt.le hge)
-            have hs₂_succ_ne : (s_ex y₂).1 + 1 ≠ (pFirstTime w (2 * k) y₁).1 := by
+            have hs₂_succ_ne : (s_ex y₂).val + 1 ≠ (pFirstTime w (2 * k) y₁).val := by
               intro heq_succ
               have hsucc_ft : (s_ex y₂).succ = pFirstTime w (2 * k) y₁ := Fin.ext heq_succ
               have hw_succ : w (s_ex y₂).succ = y₁ := by rw [hsucc_ft, hw_ft₁]
@@ -1070,7 +1076,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
               have hy₁_pos := hft_pos y₁ hy₁0
               have hpar_eq : pParent w (2 * k) y₁ = w (s_ex y₂).castSucc := by
                 have hp : pParent w (2 * k) y₁ =
-                    w ⟨(pFirstTime w (2 * k) y₁).1 - 1, by omega⟩ := by
+                    w ⟨(pFirstTime w (2 * k) y₁).val - 1, by omega⟩ := by
                   simp [pParent, hy₁_pos]
                 rw [hp]; congr 1; ext; simp [Fin.val_castSucc]; omega
               have hadj_T : T.Adj (w (s_ex y₂).castSucc) (w (s_ex y₂).succ) := by
@@ -1080,13 +1086,13 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
                 have hmemN : a_ex y₂ ∈ N := by simpa [a_ex, hs₂_eq] using hsp₂.2.2.2.2
                 simpa [SimpleGraph.mem_edgeFinset] using (Finset.mem_sdiff.mp hmemN).2
               exact hnot_T hadj_T
-            have hs₂_succ_lt : (s_ex y₂).1 + 1 < (pFirstTime w (2 * k) y₁).1 := by omega
+            have hs₂_succ_lt : (s_ex y₂).val + 1 < (pFirstTime w (2 * k) y₁).val := by omega
             have hnot_end1 : w (s_ex y₂).castSucc ∉ subtreeSet T r y₁ := fun hm ↦ by
               have := pFirstTime_le_of_mem_subtreeSet hw hT hT_adj hft_pos hm rfl
-              change (pFirstTime w (2 * k) y₁).1 ≤ (s_ex y₂).1 at this; omega
+              change (pFirstTime w (2 * k) y₁).val ≤ (s_ex y₂).val at this; omega
             have hnot_end2 : w (s_ex y₂).succ ∉ subtreeSet T r y₁ := fun hm ↦ by
               have := pFirstTime_le_of_mem_subtreeSet hw hT hT_adj hft_pos hm rfl
-              change (pFirstTime w (2 * k) y₁).1 ≤ (s_ex y₂).1 + 1 at this; omega
+              change (pFirstTime w (2 * k) y₁).val ≤ (s_ex y₂).val + 1 at this; omega
             have hin_end1 : w (s_ex y₁).castSucc ∈ subtreeSet T r y₁ := by
               rw [hs₁_eq]; exact hsp₁.2.1
             intro ha_eq
@@ -1106,7 +1112,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
             obtain ⟨s, hs⟩ := hw.2.2.1 y₂
             exact Finset.mem_image.mpr ⟨s, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
               Nat.lt_succ_iff.mp s.isLt⟩, hs⟩
-          have hft_ne : (pFirstTime w (2 * k) y₁).1 ≠ (pFirstTime w (2 * k) y₂).1 := by
+          have hft_ne : (pFirstTime w (2 * k) y₁).val ≠ (pFirstTime w (2 * k) y₂).val := by
             intro heq
             have hfeq : pFirstTime w (2 * k) y₁ = pFirstTime w (2 * k) y₂ := Fin.ext heq
             exact hne ((pFirstTime_spec hmem₁).2.symm.trans
@@ -1145,7 +1151,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
           rw [hpy, SimpleGraph.activeChildCount_def]
           refine hovc_ge2.trans ?_
           refine @Finset.card_le_card (Fin v)
-            (pOneVisitChildren w t.1 (w t.castSucc))
+            (pOneVisitChildren w t.val (w t.castSucc))
             (@Finset.filter (Fin v) (fun c ↦
               SimpleGraph.treeChild T r (w t.castSucc) c ∧
                 ∃ x ∈ L_exit, ∀ q : T.Walk r x, q.IsPath → c ∈ q.support)
@@ -1153,7 +1159,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
             fun c hc ↦ ?_
           have hcT : c ∈ T_exit := Finset.mem_filter.mpr ⟨Finset.mem_univ _, t, ht, hc⟩
           obtain ⟨_, htc⟩ := hT_exit_treeChild c hcT
-          have hle_t : t.1 ≤ 2 * k := by omega
+          have hle_t : t.val ≤ 2 * k := by omega
           have hpar_c : pParent w (2 * k) c = w t.castSucc :=
             (pParent_eq_of_mem hle_t (Finset.mem_filter.mp hc).1).symm.trans
               (Finset.mem_filter.mp hc).2.2.1
@@ -1213,7 +1219,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
     #(Finset.univ.filter fun s : Fin (2 * k) ↦ s < t ∧ tags s = StepTag.Choice)
   let encode : (Fin (2 * k + 1) → Fin v) → (Fin (2 * k) → StepTag) × (Fin B → Fin v) :=
     fun w ↦ (stepTag w, fun j ↦
-      if h : ∃ t : Fin (2 * k), stepTag w t = StepTag.Choice ∧ choiceIdx (stepTag w) t = j.1
+      if h : ∃ t : Fin (2 * k), stepTag w t = StepTag.Choice ∧ choiceIdx (stepTag w) t = j.val
       then w (Classical.choose h).succ
       else ⟨0, hv1⟩)
   have henc_inj : Set.InjOn encode (Wset : Set (Fin (2 * k + 1) → Fin v)) := by
@@ -1222,7 +1228,7 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
     have hch : (encode w₁).2 = (encode w₂).2 := congrArg Prod.snd henc
     have hw₁' : IsCanonicalClosedWalkAllowLoops k v e w₁ := (Finset.mem_filter.mp hw₁).2
     have hw₂' : IsCanonicalClosedWalkAllowLoops k v e w₂ := (Finset.mem_filter.mp hw₂).2
-    have hind : ∀ n (s : Fin (2 * k + 1)), s.1 ≤ n → w₁ s = w₂ s := by
+    have hind : ∀ n (s : Fin (2 * k + 1)), s.val ≤ n → w₁ s = w₂ s := by
       intro n
       induction n with
       | zero =>
@@ -1231,24 +1237,24 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
         subst hs0; exact Fin.ext (hw₁'.1.trans hw₂'.1.symm)
       | succ n ih =>
         intro s hs
-        by_cases hsn : s.1 ≤ n
+        by_cases hsn : s.val ≤ n
         · exact ih s hsn
-        · have hs_eq : s.1 = n + 1 := by omega
+        · have hs_eq : s.val = n + 1 := by omega
           have hn_lt : n < 2 * k := by have := s.isLt; omega
           let t : Fin (2 * k) := ⟨n, hn_lt⟩
           have hs_succ : s = t.succ := Fin.ext (by simp [t, hs_eq])
           rw [hs_succ]
-          have hpref : ∀ s' : Fin (2 * k + 1), s'.1 ≤ t.1 → w₁ s' = w₂ s' := fun s' hs' ↦
+          have hpref : ∀ s' : Fin (2 * k + 1), s'.val ≤ t.val → w₁ s' = w₂ s' := fun s' hs' ↦
             ih s' hs'
           have htag_t : stepTag w₁ t = stepTag w₂ t := congrFun htag t
           cases hcase : stepTag w₁ t with
           | F =>
-            have h1 : w₁ t.succ ∉ pVisited w₁ t.1 := by
+            have h1 : w₁ t.succ ∉ pVisited w₁ t.val := by
               intro hm
               have hnot : stepTag w₁ t ≠ StepTag.F := by
                 simp only [stepTag, hm, not_true_eq_false, ↓reduceIte]; split_ifs <;> decide
               exact hnot hcase
-            have h2 : w₂ t.succ ∉ pVisited w₂ t.1 := by
+            have h2 : w₂ t.succ ∉ pVisited w₂ t.val := by
               intro hm
               have hnot : stepTag w₂ t ≠ StepTag.F := by
                 simp only [stepTag, hm, not_true_eq_false, ↓reduceIte]; split_ifs <;> decide
@@ -1257,19 +1263,19 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
               pVisited_congr hpref]
           | P =>
             have h1_p : (w₁ t.castSucc).val ≠ 0 ∧
-                pParent w₁ t.1 (w₁ t.castSucc) = w₁ t.succ := by
+                pParent w₁ t.val (w₁ t.castSucc) = w₁ t.succ := by
               dsimp only [stepTag] at hcase; split_ifs at hcase with h1 h2; exact h2
             have h2_p : (w₂ t.castSucc).val ≠ 0 ∧
-                pParent w₂ t.1 (w₂ t.castSucc) = w₂ t.succ := by
+                pParent w₂ t.val (w₂ t.castSucc) = w₂ t.succ := by
               have hcase2 : stepTag w₂ t = StepTag.P := htag_t.symm.trans hcase
               dsimp only [stepTag] at hcase2; split_ifs at hcase2 with h1 h2; exact h2
             have hu : w₁ t.castSucc = w₂ t.castSucc := hpref t.castSucc (by simp)
             rw [← h1_p.2, ← h2_p.2, pParent_congr hpref, hu]
           | D_unique =>
-            have h1_d : w₁ t.succ ∈ pOneVisitChildren w₁ t.1 (w₁ t.castSucc) ∧
-                (pOneVisitChildren w₁ t.1 (w₁ t.castSucc)).card = 1 := by
+            have h1_d : w₁ t.succ ∈ pOneVisitChildren w₁ t.val (w₁ t.castSucc) ∧
+                (pOneVisitChildren w₁ t.val (w₁ t.castSucc)).card = 1 := by
               dsimp only [stepTag] at hcase; split_ifs at hcase with h1 h2 h3; exact h3
-            have h2_d : w₂ t.succ ∈ pOneVisitChildren w₂ t.1 (w₂ t.castSucc) := by
+            have h2_d : w₂ t.succ ∈ pOneVisitChildren w₂ t.val (w₂ t.castSucc) := by
               have hcase2 : stepTag w₂ t = StepTag.D_unique := htag_t.symm.trans hcase
               dsimp only [stepTag] at hcase2; split_ifs at hcase2 with h1 h2 h3; exact h3.1
             have hu : w₁ t.castSucc = w₂ t.castSucc := hpref t.castSucc (by simp)
@@ -1295,8 +1301,8 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
             let j : Fin B := ⟨choiceIdx (stepTag w₁) t, hj1⟩
             have huniq : ∀ w (hw_tag : stepTag w t = StepTag.Choice)
                 (h : ∃ t' : Fin (2 * k), stepTag w t' = StepTag.Choice ∧
-                  choiceIdx (stepTag w) t' = j.1),
-                choiceIdx (stepTag w) t = j.1 → Classical.choose h = t := by
+                  choiceIdx (stepTag w) t' = j.val),
+                choiceIdx (stepTag w) t = j.val → Classical.choose h = t := by
               intro w hw_tag h hj_eq
               obtain ⟨ht'_tag, ht'_idx⟩ := Classical.choose_spec h
               have hci_inj : ∀ {a b : Fin (2 * k)},
@@ -1320,9 +1326,9 @@ theorem card_canonicalClosedWalkAllowLoops_sharp_le {k v e : ℕ} (hk : 1 ≤ k)
               · exact False.elim ((hci_inj hw_tag ht'_tag hgt).ne (hj_eq.trans ht'_idx.symm))
             have hval := congrFun hch j
             have hex1 : ∃ t' : Fin (2 * k), stepTag w₁ t' = StepTag.Choice ∧
-                choiceIdx (stepTag w₁) t' = j.1 := ⟨t, hcase, rfl⟩
+                choiceIdx (stepTag w₁) t' = j.val := ⟨t, hcase, rfl⟩
             have hex2 : ∃ t' : Fin (2 * k), stepTag w₂ t' = StepTag.Choice ∧
-                choiceIdx (stepTag w₂) t' = j.1 :=
+                choiceIdx (stepTag w₂) t' = j.val :=
               ⟨t, htag_t.symm.trans hcase, by simp [j, htag]⟩
             dsimp only [encode] at hval; simp only [hex1, hex2, ↓reduceDIte] at hval
             rw [huniq w₁ hcase hex1 rfl,
@@ -1351,7 +1357,7 @@ theorem card_canonicalClosedWalks_sharp_le {k v e : ℕ} (hk : 1 ≤ k) (hv1 : 1
   classical
   have hinj : Function.Injective
       (fun w : {w : Fin (2 * k + 1) → Fin v // IsCanonicalClosedWalk k v e w} ↦
-        (⟨w.1, w.2.allowLoops⟩ :
+        (⟨w.val, w.property.allowLoops⟩ :
           {w : Fin (2 * k + 1) → Fin v // IsCanonicalClosedWalkAllowLoops k v e w})) := by
     rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ h
     simpa [Subtype.ext_iff] using h

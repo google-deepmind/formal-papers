@@ -343,11 +343,12 @@ private lemma gaugeHausdorffMeasure_le_of_isOpen_aux
     rw [tsum_eq_iSup_sum]; refine iSup_le fun F ↦ ?_
     let F' : Finset X := F.map ⟨Subtype.val, Subtype.val_injective⟩
     have hF'u : (F' : Set X) ⊆ u := fun x hx ↦ by
-      rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩; exact y.2
+      rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩; exact y.property
     calc ∑ b ∈ F, ENNReal.ofReal (c₁ * g (r_fn b))
         ≤ ∑ b ∈ F, μ (Metric.closedBall (b : X) (r_fn b)) :=
-          Finset.sum_le_sum fun b _ ↦ h.le_measure_closedBall (hAK (huA b.2)) (hr_pos b b.2)
-            (hr_r0 b b.2)
+          Finset.sum_le_sum fun b _ ↦ h.le_measure_closedBall (hAK (huA b.property))
+              (hr_pos b b.property)
+            (hr_r0 b b.property)
       _ = ∑ x ∈ F', μ (Metric.closedBall x (r_fn x)) := by
           rw [Finset.sum_map]; rfl
       _ = μ (⋃ x ∈ F', Metric.closedBall x (r_fn x)) :=
@@ -358,7 +359,7 @@ private lemma gaugeHausdorffMeasure_le_of_isOpen_aux
       Summable.countable_support_ennreal (htsum_le.trans_lt (lt_top_iff_ne_top.mpr hfin)).ne
     have hsupp_univ : (Function.support fun b : u ↦ ENNReal.ofReal (c₁ * g (r_fn b))) = univ :=
       eq_univ_iff_forall.mpr fun b ↦
-        (ENNReal.ofReal_pos.mpr (mul_pos h.c₁_pos (hg.pos (hr_pos b b.2)))).ne'
+        (ENNReal.ofReal_pos.mpr (mul_pos h.c₁_pos (hg.pos (hr_pos b b.property)))).ne'
     exact countable_univ_iff.mp (hsupp_univ ▸ hsupp_cnt)
   have : Encodable u := Encodable.ofCountable u
   let t : ℕ → Set X := fun n ↦ match Encodable.decode₂ u n with
@@ -378,7 +379,7 @@ private lemma gaugeHausdorffMeasure_le_of_isOpen_aux
     dsimp only [t]; split
     · next b _ =>
       have h10 : 10 * r_fn b ≤ ρ := by
-        linarith [((hr_fn b (huA b.2)).2.1).trans (min_le_left _ _)]
+        linarith [((hr_fn b (huA b.property)).2.1).trans (min_le_left _ _)]
       exact (hed_le b).trans ((ENNReal.ofReal_le_ofReal h10).trans hρ_lt.le)
     · simp
   refine iInf₂_le_of_le t hst (iInf_le_of_le ht_δ ?_)
@@ -394,10 +395,10 @@ private lemma gaugeHausdorffMeasure_le_of_isOpen_aux
     dsimp only [w]
     rw [show t (Encodable.encode b) = Metric.closedBall (b : X) (5 * r_fn b) by simp [t]]
     refine iSup_le fun _ ↦ ?_
-    have h10_pos : 0 < 10 * r_fn b := by linarith [hr_pos b b.2]
+    have h10_pos : 0 < 10 * r_fn b := by linarith [hr_pos b b.property]
     have hgw := (gaugeWeight_mono hg.monotoneOn (hed_le b)).trans_eq
       (gaugeWeight_ofReal_pos g h10_pos)
-    have hsc := hscale (r_fn b) (hr_pos b b.2) (hr_r10 b b.2)
+    have hsc := hscale (r_fn b) (hr_pos b b.property) (hr_r10 b b.property)
     have halg : C₁₀ * g (r_fn b) = (C₁₀ / c₁) * (c₁ * g (r_fn b)) := by
       have hc₁ := h.c₁_pos.ne'; field_simp [hc₁]
     exact hgw.trans ((ENNReal.ofReal_le_ofReal hsc).trans_eq
@@ -428,7 +429,7 @@ theorem IsGaugeAhlforsRegularUpTo.gaugeHausdorffMeasure_eq_zero_of_measure_eq_ze
     let μx : Measure X := μ.restrict (Metric.ball (x : X) r₀)
     have hfin_ball : μ (Metric.ball (x : X) r₀) < ⊤ :=
       (measure_mono Metric.ball_subset_closedBall).trans_lt
-        ((h.measure_closedBall_le x.2 h.r₀_pos le_rfl).trans_lt ENNReal.ofReal_lt_top)
+        ((h.measure_closedBall_le x.property h.r₀_pos le_rfl).trans_lt ENNReal.ofReal_lt_top)
     have : IsFiniteMeasure μx := ⟨by rw [Measure.restrict_apply_univ]; exact hfin_ball⟩
     have hμx_zero : μx (A ∩ Metric.ball (x : X) r₀) = 0 := by
       have hle : μx (A ∩ Metric.ball (x : X) r₀) ≤ μ A := by

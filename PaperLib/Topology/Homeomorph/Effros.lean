@@ -68,6 +68,11 @@ transitive actions on Baire and compact homogeneous spaces:
 * `Homeomorph.not_isOpenMap_smul_discrete_real`
 * `Homeomorph.not_isOpenMap_smul_discrete_rat`
 * `Homeomorph.not_isCompactCoveringMap_discreteToReal`
+
+## References
+
+* Paweł Krupski, *On the descriptive complexity of homogeneous continua*, arXiv:2103.01202
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ private lemma refine_compact_cover {X Y : Type*} [MetricSpace X] [TopologicalSpa
       0 < ρ ∧ ρ < rBound ∧ closedBall x ρ ⊆ B ∧ IsOpen U ∧ IsOpen W ∧
       A \ φ '' ball x ρ ⊆ U ∧ (y : Y) ∈ W ∧ Disjoint U W := by
     intro y
-    obtain ⟨x, hxB, hfx⟩ := hAB y.2
+    obtain ⟨x, hxB, hfx⟩ := hAB y.property
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hBo x hxB
     let ρ : ℝ := min (ε / 2) (rBound / 2)
     have hρ0 : 0 < ρ := lt_min (half_pos hε) (half_pos hrB)
@@ -182,9 +187,9 @@ theorem _root_.IsOpenMap.isCompactCoveringMap_of_isCompletelyMetrizableSpace {X 
     intro n F ⟨hF, hFcov⟩
     have hchild : ∀ p : F, ∃ G : Finset (X × ℝ × Set Y),
         (∀ q ∈ G, 0 < q.2.1 ∧ q.2.1 < (1 / 2 : ℝ) ^ (n + 1) ∧
-          closedBall q.1 q.2.1 ⊆ closedBall p.1.1 p.1.2.1 ∧
+          closedBall q.1 q.2.1 ⊆ closedBall p.val.1 p.val.2.1 ∧
           IsClosed q.2.2 ∧ q.2.2 ⊆ K ∧ q.2.2 ⊆ φ '' ball q.1 q.2.1) ∧
-        p.1.2.2 ⊆ ⋃ q ∈ G, q.2.2 := by
+        p.val.2.2 ⊆ ⋃ q ∈ G, q.2.2 := by
       rintro ⟨p, hpF⟩
       obtain ⟨_, _, hcl, hpK, hpφ⟩ := hF p hpF
       obtain ⟨G, hG, hGcov⟩ := refine_compact_cover hopen isOpen_ball
@@ -206,77 +211,80 @@ theorem _root_.IsOpenMap.isCompactCoveringMap_of_isCompletelyMetrizableSpace {X 
         (hG ⟨p, hpF⟩ q hqG).2.2.1⟩
   let S : ∀ n : ℕ, {F : Finset (X × ℝ × Set Y) // StageProp n F} :=
     Nat.rec ⟨h0.choose, h0.choose_spec⟩
-      fun n prev ↦ ⟨(hstep n prev.1 prev.2).choose, (hstep n prev.1 prev.2).choose_spec.1⟩
-  let L : Set X := φ ⁻¹' K ∩ ⋂ n : ℕ, ⋃ p ∈ (S n).1, closedBall p.1 p.2.1
+      fun n prev ↦ ⟨(hstep n prev.val prev.property).choose,
+          (hstep n prev.val prev.property).choose_spec.1⟩
+  let L : Set X := φ ⁻¹' K ∩ ⋂ n : ℕ, ⋃ p ∈ (S n).val, closedBall p.1 p.2.1
   have hL_closed : IsClosed L := (hK.isClosed.preimage hcont).inter <|
     isClosed_iInter fun n ↦ isClosed_biUnion_finset fun _ _ ↦ isClosed_closedBall
   have hL_tb : TotallyBounded L := by
     rw [Metric.totallyBounded_iff]
     intro ε hε
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
-    refine ⟨((S n).1.image Prod.fst : Set X), Finset.finite_toSet _, fun x hxL ↦ ?_⟩
+    refine ⟨((S n).val.image Prod.fst : Set X), Finset.finite_toSet _, fun x hxL ↦ ?_⟩
     obtain ⟨p, hpS, hxp⟩ := mem_iUnion₂.mp (mem_iInter.mp hxL.2 n)
-    have hpr : p.2.1 < (1 / 2 : ℝ) ^ n := ((S n).2.1 p hpS).2.1
+    have hpr : p.2.1 < (1 / 2 : ℝ) ^ n := ((S n).property.1 p hpS).2.1
     exact mem_iUnion₂.mpr ⟨p.1, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hpS),
       mem_ball.mpr ((mem_closedBall.mp hxp).trans_lt (hpr.trans hn))⟩
   refine ⟨L, hL_tb.isCompact_of_isClosed hL_closed, Subset.antisymm ?_ fun y hyK ↦ ?_⟩
   · rintro _ ⟨x, ⟨hxK, _⟩, rfl⟩
     exact hxK
-  · let y0p := mem_iUnion₂.mp ((S 0).2.2 hyK)
-    let b0 : {p : X × ℝ × Set Y // p ∈ (S 0).1 ∧ y ∈ p.2.2} :=
+  · let y0p := mem_iUnion₂.mp ((S 0).property.2 hyK)
+    let b0 : {p : X × ℝ × Set Y // p ∈ (S 0).val ∧ y ∈ p.2.2} :=
       ⟨y0p.choose, y0p.choose_spec.1, y0p.choose_spec.2⟩
-    let stepBranch (n : ℕ) (p : {p : X × ℝ × Set Y // p ∈ (S n).1 ∧ y ∈ p.2.2}) :
-        {q : X × ℝ × Set Y // q ∈ (S (n + 1)).1 ∧ y ∈ q.2.2 ∧
-          closedBall q.1 q.2.1 ⊆ closedBall p.1.1 p.1.2.1} := by
-      have hex := (hstep n (S n).1 (S n).2).choose_spec.2 p.1 p.2.1 y p.2.2
+    let stepBranch (n : ℕ) (p : {p : X × ℝ × Set Y // p ∈ (S n).val ∧ y ∈ p.2.2}) :
+        {q : X × ℝ × Set Y // q ∈ (S (n + 1)).val ∧ y ∈ q.2.2 ∧
+          closedBall q.1 q.2.1 ⊆ closedBall p.val.1 p.val.2.1} := by
+      have hex := (hstep n (S n).val (S n).property).choose_spec.2 p.val p.property.1 y p.property.2
       exact ⟨hex.choose, hex.choose_spec.1, hex.choose_spec.2.1, hex.choose_spec.2.2⟩
-    let branch : ∀ n : ℕ, {p : X × ℝ × Set Y // p ∈ (S n).1 ∧ y ∈ p.2.2} :=
+    let branch : ∀ n : ℕ, {p : X × ℝ × Set Y // p ∈ (S n).val ∧ y ∈ p.2.2} :=
       Nat.rec b0 fun n prev ↦
-        ⟨(stepBranch n prev).1, (stepBranch n prev).2.1, (stepBranch n prev).2.2.1⟩
+        ⟨(stepBranch n prev).val, (stepBranch n prev).property.1, (stepBranch n prev).property.2.1⟩
     have hnest : ∀ n k : ℕ,
-        closedBall (branch (n + k)).1.1 (branch (n + k)).1.2.1 ⊆
-          closedBall (branch n).1.1 (branch n).1.2.1 := by
+        closedBall (branch (n + k)).val.1 (branch (n + k)).val.2.1 ⊆
+          closedBall (branch n).val.1 (branch n).val.2.1 := by
       intro n k
       induction k with
       | zero => exact Subset.rfl
-      | succ k ih => exact (stepBranch (n + k) (branch (n + k))).2.2.2.trans ih
+      | succ k ih => exact (stepBranch (n + k) (branch (n + k))).property.2.2.trans ih
     have hcenter_in : ∀ n m : ℕ, n ≤ m →
-        (branch m).1.1 ∈ closedBall (branch n).1.1 (branch n).1.2.1 := by
+        (branch m).val.1 ∈ closedBall (branch n).val.1 (branch n).val.2.1 := by
       intro n m hnm
       obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
-      have hrpos : 0 < (branch (n + k)).1.2.1 := ((S (n + k)).2.1 _ (branch (n + k)).2.1).1
+      have hrpos : 0 < (branch (n + k)).val.2.1 :=
+          ((S (n + k)).property.1 _ (branch (n + k)).property.1).1
       exact hnest n k (mem_closedBall_self hrpos.le)
-    have hcauchy : CauchySeq fun n : ℕ ↦ (branch n).1.1 := by
+    have hcauchy : CauchySeq fun n : ℕ ↦ (branch n).val.1 := by
       refine cauchySeq_of_le_tendsto_0 (fun N : ℕ ↦ 2 * (1 / 2 : ℝ) ^ N) (fun n m N hNn hNm ↦ ?_) ?_
-      · have h1 : dist (branch n).1.1 (branch N).1.1 ≤ (branch N).1.2.1 :=
+      · have h1 : dist (branch n).val.1 (branch N).val.1 ≤ (branch N).val.2.1 :=
           mem_closedBall.mp (hcenter_in N n hNn)
-        have h2 : dist (branch N).1.1 (branch m).1.1 ≤ (branch N).1.2.1 := by
+        have h2 : dist (branch N).val.1 (branch m).val.1 ≤ (branch N).val.2.1 := by
           rw [dist_comm]
           exact mem_closedBall.mp (hcenter_in N m hNm)
-        have hr : (branch N).1.2.1 < (1 / 2 : ℝ) ^ N := ((S N).2.1 _ (branch N).2.1).2.1
-        calc dist (branch n).1.1 (branch m).1.1
-            ≤ dist (branch n).1.1 (branch N).1.1 + dist (branch N).1.1 (branch m).1.1 :=
+        have hr : (branch N).val.2.1 < (1 / 2 : ℝ) ^ N :=
+            ((S N).property.1 _ (branch N).property.1).2.1
+        calc dist (branch n).val.1 (branch m).val.1
+            ≤ dist (branch n).val.1 (branch N).val.1 + dist (branch N).val.1 (branch m).val.1 :=
               dist_triangle _ _ _
-          _ ≤ 2 * (branch N).1.2.1 := by linarith
+          _ ≤ 2 * (branch N).val.2.1 := by linarith
           _ ≤ 2 * (1 / 2 : ℝ) ^ N := by linarith
       · simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
           (by norm_num : (1 / 2 : ℝ) < 1)).const_mul 2
     obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcauchy
-    have hx_balls : ∀ N : ℕ, x ∈ closedBall (branch N).1.1 (branch N).1.2.1 := fun N ↦
+    have hx_balls : ∀ N : ℕ, x ∈ closedBall (branch N).val.1 (branch N).val.2.1 := fun N ↦
       isClosed_closedBall.mem_of_tendsto hx
         (eventually_atTop.mpr ⟨N, fun m hm ↦ hcenter_in N m hm⟩)
-    have hz_ex : ∀ n : ℕ, ∃ z : X, z ∈ ball (branch n).1.1 (branch n).1.2.1 ∧ φ z = y := fun n ↦
-      ((S n).2.1 _ (branch n).2.1).2.2.2.2 (branch n).2.2
+    have hz_ex : ∀ n : ℕ, ∃ z : X, z ∈ ball (branch n).val.1 (branch n).val.2.1 ∧ φ z = y := fun n ↦
+      ((S n).property.1 _ (branch n).property.1).2.2.2.2 (branch n).property.2
     choose z hzball hzφ using hz_ex
-    have hzd : ∀ n : ℕ, dist (z n) x ≤ (1 / 2 : ℝ) ^ n + dist (branch n).1.1 x := fun n ↦ by
-      have hz1 : dist (z n) (branch n).1.1 < (1 / 2 : ℝ) ^ n :=
-        (mem_ball.mp (hzball n)).trans ((S n).2.1 _ (branch n).2.1).2.1
-      exact (dist_triangle _ (branch n).1.1 x).trans (by linarith)
+    have hzd : ∀ n : ℕ, dist (z n) x ≤ (1 / 2 : ℝ) ^ n + dist (branch n).val.1 x := fun n ↦ by
+      have hz1 : dist (z n) (branch n).val.1 < (1 / 2 : ℝ) ^ n :=
+        (mem_ball.mp (hzball n)).trans ((S n).property.1 _ (branch n).property.1).2.1
+      exact (dist_triangle _ (branch n).val.1 x).trans (by linarith)
     have hz_tend : Tendsto z atTop (𝓝 x) := by
       rw [tendsto_iff_dist_tendsto_zero]
       have h0_pow : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n) atTop (𝓝 0) :=
         tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-      have hsum : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n + dist (branch n).1.1 x) atTop (𝓝 0) := by
+      have hsum : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) ^ n + dist (branch n).val.1 x) atTop (𝓝 0) := by
         simpa using h0_pow.add (tendsto_iff_dist_tendsto_zero.mp hx)
       exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum
         (fun _ ↦ dist_nonneg) hzd
@@ -286,7 +294,7 @@ theorem _root_.IsOpenMap.isCompactCoveringMap_of_isCompletelyMetrizableSpace {X 
         simp [Function.comp_def, hzφ]
       exact tendsto_nhds_unique hφ_lim hφ_const
     refine ⟨x, ⟨show φ x ∈ K from hφx ▸ hyK, mem_iInter.mpr fun n ↦ ?_⟩, hφx⟩
-    exact mem_iUnion₂.mpr ⟨(branch n).1, (branch n).2.1, hx_balls n⟩
+    exact mem_iUnion₂.mpr ⟨(branch n).val, (branch n).property.1, hx_balls n⟩
 
 end CompactCoveringCompleteMetric
 
@@ -359,7 +367,7 @@ theorem isOpenMap_smul_of_polish_of_isPretransitive {G X : Type*} [Group G] [Top
         simp [A]
       rw [← hr]
       exact MeasureTheory.analyticSet_range_of_polishSpace
-        ((continuous_subtype_val).smul continuous_const)
+        ((continuous_subtypeVal).smul continuous_const)
     obtain ⟨O, hOo, hAO⟩ := hA_an.exists_isOpen_isMeagre_symmDiff
     have hA_notM : ¬ IsMeagre A := not_isMeagre_image_smul_of_isOpen_nonempty hWo ⟨1, h1W⟩ x
     have hO_notM : ¬ IsMeagre O := by
@@ -730,13 +738,13 @@ theorem not_isOpenMap_eval_Icc_zero_one :
   have hIoc_conn : IsPreconnected (Ioc (0 : ℝ) 1) := isPreconnected_Ioc
   have : PreconnectedSpace (Ioc (0 : ℝ) 1) :=
     isPreconnected_iff_preconnectedSpace.mp hIoc_conn
-  let inc : Ioc (0 : ℝ) 1 → Icc (0 : ℝ) 1 := fun t ↦ ⟨t.1, Ioc_subset_Icc_self t.2⟩
+  let inc : Ioc (0 : ℝ) 1 → Icc (0 : ℝ) 1 := fun t ↦ ⟨t.val, Ioc_subset_Icc_self t.property⟩
   have hrange_inc : range inc = ({x₀}ᶜ : Set (Icc (0 : ℝ) 1)) := by
     ext y
-    exact ⟨fun ⟨t, ht⟩ h0 ↦ t.2.1.ne' (congrArg Subtype.val (ht.trans h0)), fun hy0 ↦
-      ⟨⟨y.1, lt_of_le_of_ne y.2.1 fun h0 ↦ hy0 (Subtype.ext h0.symm), y.2.2⟩, rfl⟩⟩
+    exact ⟨fun ⟨t, ht⟩ h0 ↦ t.property.1.ne' (congrArg Subtype.val (ht.trans h0)), fun hy0 ↦
+      ⟨⟨y.val, lt_of_le_of_ne y.property.1 fun h0 ↦ hy0 (Subtype.ext h0.symm), y.property.2⟩, rfl⟩⟩
   have hS_pre : IsPreconnected ({x₀}ᶜ : Set (Icc (0 : ℝ) 1)) :=
-    hrange_inc ▸ isPreconnected_range (continuous_subtype_val.subtype_mk _)
+    hrange_inc ▸ isPreconnected_range (continuous_subtypeVal.subtype_mk _)
   let xh : Icc (0 : ℝ) 1 := ⟨δ / 2, hδhalf⟩
   have himg : h '' ({x₀}ᶜ : Set (Icc (0 : ℝ) 1)) = {xh}ᶜ := by
     ext z
@@ -746,7 +754,7 @@ theorem not_isOpenMap_eval_Icc_zero_one :
     rwa [h.apply_symm_apply, hh] at hz
   have hT_pre : IsPreconnected (Subtype.val '' ({xh}ᶜ : Set (Icc (0 : ℝ) 1))) :=
     himg ▸ (hS_pre.image h h.continuous.continuousOn).image Subtype.val
-      continuous_subtype_val.continuousOn
+      continuous_subtypeVal.continuousOn
   have h0_mem : (0 : ℝ) ∈ Subtype.val '' ({xh}ᶜ : Set (Icc (0 : ℝ) 1)) :=
     ⟨x₀, fun h0 ↦ by have := congrArg Subtype.val h0; norm_num [x₀, xh] at this; linarith, rfl⟩
   have h1_mem : (1 : ℝ) ∈ Subtype.val '' ({xh}ᶜ : Set (Icc (0 : ℝ) 1)) :=

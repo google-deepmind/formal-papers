@@ -18,6 +18,11 @@ axioms.
 * `SimpleGraph.exists_const_delta_extremalNumber_le_of_bipartite_maxDegree_two_free_cycleGraph_four`
 * `SimpleGraph.isBipartiteWith_cycleGraph_six_maxDegree_two_free_cycleGraph_four`
 * `SimpleGraph.not_exists_const_delta_extremalNumber_le_completeBipartiteGraph_two_two`
+
+## References
+
+* Dheer Noal Desai, *Spectral Turán problems for intersecting even cycles*, arXiv:2303.15635
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,7 +156,7 @@ private lemma card_nonedges_ge_of_cliqueFree {X : Type*} [DecidableEq X]
       _ = ∑ p ∈ nonedges, #((S.powersetCard a).filter fun R ↦ p ⊆ R) := by
           simp_rw [Finset.card_filter]; exact Finset.sum_comm
       _ = #nonedges * (#S - 2).choose (a - 2) := by
-          rw [Finset.sum_congr rfl hfiber]; simp [smul_eq_mul]
+          rw [Finset.sum_congr rfl hfiber]; simp
   have hid : (#S).choose a * (a * (a - 1)) = #S * (#S - 1) * (#S - 2).choose (a - 2) := by
     have hfac : a.factorial = a * (a - 1) * (a - 2).factorial := by
       conv_lhs => rw [show a = (a - 1) + 1 by omega, Nat.factorial_succ,
@@ -215,7 +220,7 @@ private lemma embed_from_heavy_clique {W V : Type*} [Fintype W] {H : SimpleGraph
   obtain ⟨φA⟩ : Nonempty (A ≃ U) := by
     rw [← Fintype.card_eq, Fintype.card_coe, Fintype.card_coe]; exact hUa.symm
   obtain ⟨v₀, hv₀⟩ := hV'ne
-  let g₀ : W → V' := fun w ↦ if hw : w ∈ A then (φA ⟨w, hw⟩).1 else ⟨v₀, hv₀⟩
+  let g₀ : W → V' := fun w ↦ if hw : w ∈ A then (φA ⟨w, hw⟩).val else ⟨v₀, hv₀⟩
   have hcopy : H ⊑ G.induce (V' : Set V) := greedy_extend_bipartite_copy A g₀
     (fun x hx y hy hxy ↦ by
       simp only [g₀, mem_coe.mp hx, mem_coe.mp hy, ↓reduceDIte] at hxy
@@ -287,7 +292,7 @@ private lemma sum_deg_sq_le_two_mul_a_sq_mul_L_mul_card_nonedges {V' : Type*}
         v (hSX ((mem_powersetCard.mp hpS).1 hv)) huv hnadj)
   have hsum_P_nat : ∑ y ∈ Ta, #(P.filter fun p ↦ ∀ x ∈ p, G₁.Adj x y) ≤ L * #P := by
     rw [hswap]
-    exact (Finset.sum_le_sum hfiber).trans (by simp [smul_eq_mul, mul_comm])
+    exact (Finset.sum_le_sum hfiber).trans (by simp [mul_comm])
   have hsum_P : (∑ y ∈ Ta, (#(P.filter fun p ↦ ∀ x ∈ p, G₁.Adj x y) : ℝ)) ≤
       (L : ℝ) * (#P : ℝ) := by exact_mod_cast hsum_P_nat
   calc ∑ y ∈ Ta, (#(S.filter fun x ↦ G₁.Adj x y) : ℝ) ^ 2
@@ -876,7 +881,7 @@ private lemma embed_from_light_clique {W V : Type*} [Fintype W] {H : SimpleGraph
   have hUa : #U = #A := by
     rw [Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_fin]
   have hUX : U ⊆ X := fun u hu ↦ by obtain ⟨i, _, rfl⟩ := mem_image.mp hu; exact hfX i
-  have hU_ex : ∀ p : ↥(U.powersetCard 2), ∃ y ∈ Y_low, ∀ x ∈ p.1, G₁.Adj x y := fun ⟨p, hp⟩ ↦ by
+  have hU_ex : ∀ p : ↥(U.powersetCard 2), ∃ y ∈ Y_low, ∀ x ∈ p.val, G₁.Adj x y := fun ⟨p, hp⟩ ↦ by
     obtain ⟨hpU, hp2⟩ := mem_powersetCard.mp hp
     obtain ⟨u, v, huv, rfl⟩ := Finset.card_eq_two.mp hp2
     obtain ⟨i, _, hi⟩ := mem_image.mp (hpU (mem_insert_self u {v}))
@@ -888,20 +893,20 @@ private lemma embed_from_light_clique {W V : Type*} [Fintype W] {H : SimpleGraph
       · rw [mem_singleton.mp hx, ← hj]; exact h2⟩
   let w : ↥(U.powersetCard 2) → V' := fun p ↦ (hU_ex p).choose
   have hw_mem : ∀ p, w p ∈ Y_low := fun p ↦ (hU_ex p).choose_spec.1
-  have hw_adj : ∀ p, ∀ x ∈ p.1, G₁.Adj x (w p) := fun p ↦ (hU_ex p).choose_spec.2
+  have hw_adj : ∀ p, ∀ x ∈ p.val, G₁.Adj x (w p) := fun p ↦ (hU_ex p).choose_spec.2
   have hw_inj : Function.Injective w := fun p₁ p₂ heq ↦ by
-    by_contra hne; have hne1 : p₁.1 ≠ p₂.1 := fun h ↦ hne (Subtype.ext h)
-    obtain ⟨x₀, hx₀₁, hx₀₂⟩ : ∃ x₀ ∈ p₁.1, x₀ ∉ p₂.1 := by
+    by_contra hne; have hne1 : p₁.val ≠ p₂.val := fun h ↦ hne (Subtype.ext h)
+    obtain ⟨x₀, hx₀₁, hx₀₂⟩ : ∃ x₀ ∈ p₁.val, x₀ ∉ p₂.val := by
       by_contra! hsub; exact hne1 (Finset.eq_of_subset_of_card_le hsub
-        (by rw [(mem_powersetCard.mp p₁.2).2, (mem_powersetCard.mp p₂.2).2]))
-    obtain ⟨x₁, x₂, hx12, hp2eq⟩ := Finset.card_eq_two.mp (mem_powersetCard.mp p₂.2).2
+        (by rw [(mem_powersetCard.mp p₁.property).2, (mem_powersetCard.mp p₂.property).2]))
+    obtain ⟨x₁, x₂, hx12, hp2eq⟩ := Finset.card_eq_two.mp (mem_powersetCard.mp p₂.property).2
     have hx₀₁_ne : x₀ ≠ x₁ := fun h ↦ hx₀₂ (hp2eq ▸ by simp [h])
     have hx₀₂_ne : x₀ ≠ x₂ := fun h ↦ hx₀₂ (hp2eq ▸ by simp [h])
-    obtain ⟨i₀, _, hi₀⟩ := mem_image.mp ((mem_powersetCard.mp p₁.2).1 hx₀₁)
+    obtain ⟨i₀, _, hi₀⟩ := mem_image.mp ((mem_powersetCard.mp p₁.property).1 hx₀₁)
     obtain ⟨i₁, _, hi₁⟩ := mem_image.mp
-      ((mem_powersetCard.mp p₂.2).1 (hp2eq ▸ mem_insert_self x₁ {x₂}))
+      ((mem_powersetCard.mp p₂.property).1 (hp2eq ▸ mem_insert_self x₁ {x₂}))
     obtain ⟨i₂, _, hi₂⟩ := mem_image.mp
-      ((mem_powersetCard.mp p₂.2).1 (hp2eq ▸ mem_insert_of_mem (mem_singleton_self x₂)))
+      ((mem_powersetCard.mp p₂.property).1 (hp2eq ▸ mem_insert_of_mem (mem_singleton_self x₂)))
     exact hf_good ⟨w p₁, hw_mem p₁, i₀, i₁, i₂,
       fun h ↦ hx₀₁_ne (hi₀.symm.trans (hi₁ ▸ congrArg f h)),
       fun h ↦ hx12 (hi₁.symm.trans (hi₂ ▸ congrArg f h)),
@@ -913,12 +918,12 @@ private lemma embed_from_light_clique {W V : Type*} [Fintype W] {H : SimpleGraph
     rw [← Fintype.card_eq, Fintype.card_coe, Fintype.card_coe]; exact hUa.symm
   let B₂ : Finset W := B.filter fun y ↦ H.degree y = 2
   let py : ∀ y ∈ B₂, ↥(U.powersetCard 2) := fun y hy ↦
-    ⟨(H.neighborFinset y).image fun x ↦ if hx : x ∈ A then (φA ⟨x, hx⟩).1 else f ⟨0, by omega⟩, by
+    ⟨(H.neighborFinset y).image fun x ↦ if hx : x ∈ A then (φA ⟨x, hx⟩).val else f ⟨0, by omega⟩, by
       have hyB : y ∈ B := (mem_filter.mp hy).1
       refine mem_powersetCard.mpr ⟨fun v hv ↦ ?_, ?_⟩
       · obtain ⟨x, hx, rfl⟩ := mem_image.mp hv
         have hxA : x ∈ A := hBip.mem_of_mem_adj' hyB ((H.mem_neighborFinset y x).mp hx).symm
-        simp only [hxA, ↓reduceDIte]; exact (φA ⟨x, hxA⟩).2
+        simp only [hxA, ↓reduceDIte]; exact (φA ⟨x, hxA⟩).property
       · rw [Finset.card_image_of_injOn, H.card_neighborFinset_eq_degree, (mem_filter.mp hy).2]
         intro x₁ hx₁ x₂ hx₂ heq
         have hx₁A : x₁ ∈ A := hBip.mem_of_mem_adj' hyB ((H.mem_neighborFinset y x₁).mp hx₁).symm
@@ -926,7 +931,7 @@ private lemma embed_from_light_clique {W V : Type*} [Fintype W] {H : SimpleGraph
         simp only [hx₁A, hx₂A, ↓reduceDIte] at heq
         exact congrArg Subtype.val (φA.injective (Subtype.ext heq))⟩
   let g₀ : W → V' := fun x ↦
-    if hx : x ∈ A then (φA ⟨x, hx⟩).1 else if hy : x ∈ B₂ then w (py x hy) else f ⟨0, by omega⟩
+    if hx : x ∈ A then (φA ⟨x, hx⟩).val else if hy : x ∈ B₂ then w (py x hy) else f ⟨0, by omega⟩
   have hg₀_inj : Set.InjOn g₀ ((A ∪ B₂ : Finset W) : Set W) := fun x₁ hx₁ x₂ hx₂ heq ↦ by
     rcases mem_union.mp (mem_coe.mp hx₁) with h₁ | h₁ <;>
       rcases mem_union.mp (mem_coe.mp hx₂) with h₂ | h₂
@@ -936,20 +941,20 @@ private lemma embed_from_light_clique {W V : Type*} [Fintype W] {H : SimpleGraph
       have h₂nA : x₂ ∉ A := fun h ↦ Set.disjoint_left.mp hBip.disjoint h (mem_filter.mp h₂).1
       simp only [g₀, h₁, h₂nA, h₂, ↓reduceDIte] at heq
       exact Finset.disjoint_left.mp (Finset.disjoint_coe.mp hG₁bip.disjoint)
-        (hUX (φA ⟨x₁, h₁⟩).2) (hYlow (heq ▸ hw_mem (py x₂ h₂)))
+        (hUX (φA ⟨x₁, h₁⟩).property) (hYlow (heq ▸ hw_mem (py x₂ h₂)))
     · exfalso
       have h₁nA : x₁ ∉ A := fun h ↦ Set.disjoint_left.mp hBip.disjoint h (mem_filter.mp h₁).1
       simp only [g₀, h₁nA, h₁, h₂, ↓reduceDIte] at heq
       exact Finset.disjoint_left.mp (Finset.disjoint_coe.mp hG₁bip.disjoint)
-        (hUX (φA ⟨x₂, h₂⟩).2) (hYlow (heq.symm ▸ hw_mem (py x₁ h₁)))
+        (hUX (φA ⟨x₂, h₂⟩).property) (hYlow (heq.symm ▸ hw_mem (py x₁ h₁)))
     · have h₁nA : x₁ ∉ A := fun h ↦ Set.disjoint_left.mp hBip.disjoint h (mem_filter.mp h₁).1
       have h₂nA : x₂ ∉ A := fun h ↦ Set.disjoint_left.mp hBip.disjoint h (mem_filter.mp h₂).1
       simp only [g₀, h₁nA, h₁, h₂nA, h₂, ↓reduceDIte] at heq
-      have hpy : (py x₁ h₁).1 = (py x₂ h₂).1 := congrArg Subtype.val (hw_inj heq)
+      have hpy : (py x₁ h₁).val = (py x₂ h₂).val := congrArg Subtype.val (hw_inj heq)
       have hnb_eq : H.neighborFinset x₁ = H.neighborFinset x₂ := by
         ext z
         have hmem_iff : ∀ y hy, z ∈ H.neighborFinset y ↔
-            ∃ hz : z ∈ A, (φA ⟨z, hz⟩).1 ∈ (py y hy).1 := fun y hy ↦ ⟨fun hz ↦ by
+            ∃ hz : z ∈ A, (φA ⟨z, hz⟩).val ∈ (py y hy).val := fun y hy ↦ ⟨fun hz ↦ by
           have hzA : z ∈ A := hBip.mem_of_mem_adj' (mem_filter.mp hy).1
             ((H.mem_neighborFinset y z).mp hz).symm
           exact ⟨hzA, mem_image.mpr ⟨z, hz, by simp [hzA]⟩⟩, fun ⟨hzA, hzpy⟩ ↦ by
@@ -1366,8 +1371,8 @@ theorem isBipartiteWith_cycleGraph_six_maxDegree_two_free_cycleGraph_four :
         (A : Set (Fin 6)) ∪ (B : Set (Fin 6)) = Set.univ ∧ 2 ≤ #A ∧
         (∀ y ∈ B, (cycleGraph 6).degree y ≤ 2) ∧
         (cycleGraph 4).Free (cycleGraph 6) ∧ cycleGraph 6 ≠ ⊥ := by
-  let A : Finset (Fin 6) := Finset.univ.filter fun i ↦ i.1 % 2 = 0
-  let B : Finset (Fin 6) := Finset.univ.filter fun i ↦ i.1 % 2 = 1
+  let A : Finset (Fin 6) := Finset.univ.filter fun i ↦ i.val % 2 = 0
+  let B : Finset (Fin 6) := Finset.univ.filter fun i ↦ i.val % 2 = 1
   refine ⟨A, B, ⟨Finset.disjoint_coe.mpr (by decide), by decide⟩, ?_, by decide,
     fun y _ ↦ by rw [cycleGraph_degree_three_le], ?_, ?_⟩
   · ext x; fin_cases x <;> simp [A, B]

@@ -15,7 +15,8 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Complex.Conformal.Rouche
 import TauCeti.Analysis.Complex.ImplicitFunction
-import TauCeti.Analysis.Complex.ParameterSeries
+import TauCeti.Analysis.Complex.Parameter.Deriv
+import TauCeti.Analysis.Complex.Parameter.Series
 
 /-!
 # Analytic Root Branches and Cauchy Power-Series Dominance for Polynomial Recurrences
@@ -34,6 +35,11 @@ dominant root:
   `Polynomial.isLimitOfZeros_iff_dominantCoeff_eq_zero_of_strict_dom`: complete Cauchy
   power-series and Rouché characterization of zero-limit points admitting a unique strictly
   dominant characteristic root (even when subdominant characteristic roots coalesce).
+
+## References
+
+* Marilena Jianu, Leonard Daus, Vlad-Florin Dragoi, Valeriu Beiu, *Consecutive k-out-of-n:F
+  Systems Have Unbounded Roots*, arXiv:2208.14173 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,15 +227,19 @@ theorem exists_analytic_isRoot_of_deriv_ne_zero {k : ℕ} (f : Fin k → ℂ[X])
       ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) d := hcomp₁.unique hcomp₂
   have hinv : (fderiv ℂ G u ∘L ContinuousLinearMap.inr ℂ ℂ ℂ).IsInvertible := by
     rw [hfderiv_eq]
-    let e : ℂ ≃L[ℂ] ℂ := ContinuousLinearEquiv.equivOfInverse
+    let e : ℂ ≃L[ℂ] ℂ := ContinuousLinearEquiv.ofContinuousLinearMap
       (ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) d)
       (ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ) d⁻¹)
-      (fun x ↦ by
-        simp only [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul]
-        rw [mul_assoc, mul_inv_cancel₀ hderiv, mul_one])
-      (fun x ↦ by
-        simp only [ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul]
-        rw [mul_assoc, inv_mul_cancel₀ hderiv, mul_one])
+      (by
+        ext
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul, one_mul]
+        exact inv_mul_cancel₀ hderiv)
+      (by
+        ext
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          ContinuousLinearMap.smulRight_apply, one_apply_eq_self, smul_eq_mul, one_mul]
+        exact mul_inv_cancel₀ hderiv)
     exact ⟨e, rfl⟩
   obtain ⟨ϕ, hϕ_an, hϕ_val, hϕ_eq, -⟩ :=
     TauCeti.exists_jointImplicitFunction_of_eventually_differentiableAt
@@ -358,16 +368,16 @@ private lemma revPoly_charPoly {k : ℕ} (f : Fin k → ℂ[X]) (w : ℂ) :
         -∑ j : Fin k, C ((f j).eval w) * X ^ ((j : ℕ) + 1) := by
     rw [← Fin.sum_univ_eq_sum_range, ← Finset.sum_neg_distrib]
     let e : Fin k ≃ Fin k :=
-      { toFun := fun i ↦ ⟨k - 1 - (i : ℕ), by have := i.2; omega⟩
-        invFun := fun j ↦ ⟨k - 1 - (j : ℕ), by have := j.2; omega⟩
-        left_inv := fun i ↦ by ext; dsimp; have := i.2; omega
-        right_inv := fun j ↦ by ext; dsimp; have := j.2; omega }
+      { toFun := fun i ↦ ⟨k - 1 - (i : ℕ), by have := i.isLt; omega⟩
+        invFun := fun j ↦ ⟨k - 1 - (j : ℕ), by have := j.isLt; omega⟩
+        left_inv := fun i ↦ by ext; dsimp; have := i.isLt; omega
+        right_inv := fun j ↦ by ext; dsimp; have := j.isLt; omega }
     rw [← Equiv.sum_comp e.symm]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hj : (j : ℕ) < k := j.2
-    rw [coeff_linearRecurrenceCharPoly_of_lt (e.symm j).2 f w]
+    have hj : (j : ℕ) < k := j.isLt
+    rw [coeff_linearRecurrenceCharPoly_of_lt (e.symm j).isLt f w]
     have hj_idx : (⟨k - 1 - ((e.symm j : Fin k) : ℕ),
-        by have := (e.symm j).2; omega⟩ : Fin k) = j := by
+        by have := (e.symm j).isLt; omega⟩ : Fin k) = j := by
       ext; dsimp [e]; omega
     have hpow : k - ((e.symm j : Fin k) : ℕ) = (j : ℕ) + 1 := by
       dsimp [e]; omega
@@ -381,7 +391,7 @@ private noncomputable def genNum {k : ℕ} (f init : Fin k → ℂ[X]) (w : ℂ)
   ∑ m : Fin k,
     C ((init m).eval w -
       ∑ j : Fin k, if (j : ℕ) < (m : ℕ) then
-        (f j).eval w * (init ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.2; omega⟩).eval w
+        (f j).eval w * (init ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.isLt; omega⟩).eval w
       else 0) *
       X ^ (m : ℕ)
 
@@ -390,7 +400,7 @@ private lemma natDegree_genNum_lt {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
   refine (natDegree_sum_le _ _).trans_lt ?_
   rw [Finset.fold_max_lt]
   refine ⟨hk, fun m _ ↦ ?_⟩
-  exact (natDegree_C_mul_X_pow_le _ _).trans_lt m.2
+  exact (natDegree_C_mul_X_pow_le _ _).trans_lt m.isLt
 
 private lemma coeff_genNum_of_lt {k m : ℕ} (hm : m < k) (f init : Fin k → ℂ[X]) (w : ℂ) :
     (genNum f init w).coeff m =
@@ -447,11 +457,11 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
   have hN : (genNum f init w).eval μ⁻¹ =
       (μ⁻¹) ^ (k - 1) * ∑ m : Fin k,
         (a m - ∑ j : Fin k, if (j : ℕ) < (m : ℕ) then
-          (f j).eval w * a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.2; omega⟩
+          (f j).eval w * a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.isLt; omega⟩
         else 0) * μ ^ (k - 1 - (m : ℕ)) := by
     rw [genNum, eval_finsetSum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    have hm : (m : ℕ) < k := m.2
+    have hm : (m : ℕ) < k := m.isLt
     rw [eval_mul, eval_C, eval_pow, eval_X, ← mul_assoc, mul_comm ((μ⁻¹) ^ (k - 1)), mul_assoc]
     congr 1
     have h1 : (m : ℕ) + (k - 1 - (m : ℕ)) = k - 1 := by omega
@@ -466,13 +476,13 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
   have hsplit_sum :
       (∑ m : Fin k,
         (a m - ∑ j : Fin k, if (j : ℕ) < (m : ℕ) then
-          (f j).eval w * a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.2; omega⟩
+          (f j).eval w * a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.isLt; omega⟩
         else 0) * μ ^ (k - 1 - (m : ℕ))) =
         (∑ r : Fin k, a r * μ ^ (k - 1 - (r : ℕ))) -
           ∑ m : Fin k, ∑ j : Fin k,
             (if (j : ℕ) < (m : ℕ) then
               (f j).eval w * μ ^ (k - 1 - (m : ℕ)) *
-                a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.2; omega⟩
+                a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.isLt; omega⟩
             else 0) := by
     simp_rw [sub_mul, Finset.sum_sub_distrib, Finset.sum_mul]
     congr 1
@@ -482,7 +492,7 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
       (∑ m : Fin k, ∑ j : Fin k,
         (if (j : ℕ) < (m : ℕ) then
           (f j).eval w * μ ^ (k - 1 - (m : ℕ)) *
-            a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.2; omega⟩
+            a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.isLt; omega⟩
         else 0)) =
         ∑ r : Fin k, a r * ∑ j : Fin k, if (j : ℕ) < k - 1 - (r : ℕ) then
           (f j).eval w * μ ^ (k - 2 - (r : ℕ) - (j : ℕ)) else 0 := by
@@ -491,17 +501,17 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
         (∑ m : Fin k, ∑ j : Fin k,
           (if (j : ℕ) < (m : ℕ) then
             (f j).eval w * μ ^ (k - 1 - (m : ℕ)) *
-              a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.2; omega⟩
+              a ⟨(m : ℕ) - 1 - (j : ℕ), by have := m.isLt; omega⟩
           else 0)) =
           ∑ p ∈ S,
             ((f p.2).eval w * μ ^ (k - 1 - (p.1 : ℕ))) *
-              a ⟨(p.1 : ℕ) - 1 - (p.2 : ℕ), by have := p.1.2; omega⟩ := by
+              a ⟨(p.1 : ℕ) - 1 - (p.2 : ℕ), by have := p.1.isLt; omega⟩ := by
       rw [Finset.sum_filter, Fintype.sum_prod_type]
     have hR :
         (∑ r : Fin k, a r * ∑ j : Fin k, if (j : ℕ) < k - 1 - (r : ℕ) then
           (f j).eval w * μ ^ (k - 2 - (r : ℕ) - (j : ℕ)) else 0) =
           ∑ p ∈ S,
-            a ⟨(p.1 : ℕ) - 1 - (p.2 : ℕ), by have := p.1.2; omega⟩ *
+            a ⟨(p.1 : ℕ) - 1 - (p.2 : ℕ), by have := p.1.isLt; omega⟩ *
               ((f p.2).eval w * μ ^ (k - 1 - (p.1 : ℕ))) := by
       let T := (Finset.univ : Finset (Fin k × Fin k)).filter
         fun p ↦ (p.2 : ℕ) < k - 1 - (p.1 : ℕ)
@@ -516,7 +526,7 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
         split_ifs <;> simp
       rw [hT]
       refine Finset.sum_bij (fun p hp ↦ (⟨(p.1 : ℕ) + 1 + (p.2 : ℕ), by
-          have := p.1.2; have := p.2.2; simp only [T, Finset.mem_filter, Finset.mem_univ,
+          have := p.1.isLt; have := p.2.isLt; simp only [T, Finset.mem_filter, Finset.mem_univ,
             true_and] at hp; omega⟩, p.2))
         (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ h ↦ ?_) (fun q hq ↦ ?_) (fun p hp ↦ ?_)
       · simp only [T, Finset.mem_filter, Finset.mem_univ, true_and] at hp
@@ -527,17 +537,17 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
         · exact by omega
         · exact h.2
       · simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hq
-        refine ⟨(⟨(q.1 : ℕ) - 1 - (q.2 : ℕ), by have := q.1.2; omega⟩, q.2), ?_, ?_⟩
+        refine ⟨(⟨(q.1 : ℕ) - 1 - (q.2 : ℕ), by have := q.1.isLt; omega⟩, q.2), ?_, ?_⟩
         · simp only [T, Finset.mem_filter, Finset.mem_univ, true_and]
-          have := q.1.2; omega
+          have := q.1.isLt; omega
         · ext
-          · dsimp; have := q.1.2; omega
+          · dsimp; have := q.1.isLt; omega
           · rfl
       · simp only [T, Finset.mem_filter, Finset.mem_univ, true_and] at hp
         have hr : (⟨(p.1 : ℕ) + 1 + (p.2 : ℕ) - 1 - (p.2 : ℕ), by
-            have := p.1.2; omega⟩ : Fin k) = p.1 := by ext; dsimp; omega
+            have := p.1.isLt; omega⟩ : Fin k) = p.1 := by ext; dsimp; omega
         have hpow : k - 2 - (p.1 : ℕ) - (p.2 : ℕ) = k - 1 - ((p.1 : ℕ) + 1 + (p.2 : ℕ)) := by
-          have := p.1.2; omega
+          have := p.1.isLt; omega
         dsimp only
         rw [hr, hpow]
     rw [hL, hR]
@@ -551,7 +561,7 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
     have hsplit_icc : Finset.Icc ((r : ℕ) + 1) k = insert k (Finset.Ico ((r : ℕ) + 1) k) := by
       ext i
       simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_Ico]
-      have hr : (r : ℕ) < k := r.2
+      have hr : (r : ℕ) < k := r.isLt
       omega
     rw [hsplit_icc, Finset.sum_insert (fun h ↦ by simp at h)]
     have hck : (linearRecurrenceCharPoly f w).coeff k = 1 := by
@@ -571,19 +581,19 @@ private lemma genNum_eval_inv_eq {k : ℕ} (hk : 1 ≤ k) (f init : Fin k → �
       (fun i hi ↦ ?_) (fun i₁ hi₁ i₂ hi₂ h ↦ ?_) (fun j hj ↦ ?_) (fun i hi ↦ ?_)
     · simp only [Finset.mem_Ico] at hi
       simp only [U, Finset.mem_filter, Finset.mem_univ, true_and]
-      have := r.2; omega
+      have := r.isLt; omega
     · simp only [Finset.mem_Ico] at hi₁ hi₂
       have hval := congrArg Fin.val h
       dsimp at hval
       omega
     · simp only [U, Finset.mem_filter, Finset.mem_univ, true_and] at hj
       refine ⟨k - 1 - (j : ℕ), ?_, ?_⟩
-      · simp only [Finset.mem_Ico]; have := j.2; have := r.2; omega
-      · ext; have := j.2; dsimp; omega
+      · simp only [Finset.mem_Ico]; have := j.isLt; have := r.isLt; omega
+      · ext; have := j.isLt; dsimp; omega
     · simp only [Finset.mem_Ico] at hi
       rw [coeff_linearRecurrenceCharPoly_of_lt hi.2 f w, mul_neg, mul_comm]
       have hpow : i - ((r : ℕ) + 1) = k - 2 - (r : ℕ) - (k - 1 - i) := by
-        have := r.2; omega
+        have := r.isLt; omega
       rw [hpow]
   rw [hsplit_sum, hswap]
   calc (∑ r : Fin k, a r * μ ^ (k - 1 - (r : ℕ))) -
@@ -700,7 +710,7 @@ private lemma eq_zero_of_ball_hasSum_zero {δ : ℝ} (hδ : 0 < δ) {e : ℕ →
   let t₀ : ℂ := ((r : ℝ) : ℂ)
   have ht₀ : t₀ ∈ Metric.ball (0 : ℂ) δ := by
     rw [Metric.mem_ball, dist_zero_right, Complex.norm_real,
-      Real.norm_of_nonneg (show 0 ≤ (r : ℝ) from r.2)]
+      Real.norm_of_nonneg (show 0 ≤ (r : ℝ) from r.val_nonneg)]
     change δ / 2 < δ; linarith
   have h_tend : Tendsto (fun n ↦ ‖FormalMultilinearSeries.ofScalars ℂ e n‖ * (r : ℝ) ^ n)
       atTop (𝓝 0) := by
@@ -926,7 +936,7 @@ private lemma linearRecurrenceSeq_eval_eq_cauchy_expansion {k : ℕ} (hk : 1 ≤
       change (∑ i : Fin k, (f i * linearRecurrenceSeq f init (n - 1 - (i : ℕ))).eval w) = b n
       rw [hdn]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj : (j : ℕ) < k := j.2
+      have hj : (j : ℕ) < k := j.isLt
       have hj1 : (j : ℕ) + 1 ≤ n := by omega
       simp only [hj1, ↓reduceIte]
       rw [eval_mul, ih (n - 1 - (j : ℕ)) (by omega)]

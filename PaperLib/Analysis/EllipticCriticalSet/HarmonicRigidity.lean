@@ -72,7 +72,7 @@ private lemma clm_eq_zero_of_apply_single {d : ℕ}
 private lemma exists_orthonormalBasis_extending {d : ℕ} (hd : 2 ≤ d)
     {v : Fin (d - 1) → EuclideanSpace ℝ (Fin d)} (hv : Orthonormal ℝ v) :
     ∃ b : OrthonormalBasis (Fin d) ℝ (EuclideanSpace ℝ (Fin d)),
-      ∀ j : Fin (d - 1), b ⟨j.1, by omega⟩ = v j := by
+      ∀ j : Fin (d - 1), b ⟨j.val, by omega⟩ = v j := by
   let S : Submodule ℝ (EuclideanSpace ℝ (Fin d)) := Submodule.span ℝ (Set.range v)
   have hfin_S : Module.finrank ℝ S = d - 1 := by
     rw [finrank_span_eq_card hv.linearIndependent, Fintype.card_fin]
@@ -91,14 +91,14 @@ private lemma exists_orthonormalBasis_extending {d : ℕ} (hd : 2 ≤ d)
     have hw_orth : ⟪v j, w⟫_ℝ = 0 := (Submodule.mem_orthogonal S w).mp hwS (v j) hmem
     simp [eLast, inner_smul_right, hw_orth]
   let f : Fin d → EuclideanSpace ℝ (Fin d) := fun i ↦
-    if h : i.1 < d - 1 then v ⟨i.1, h⟩ else eLast
+    if h : i.val < d - 1 then v ⟨i.val, h⟩ else eLast
   have hf_orth : Orthonormal ℝ f := by
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
     · dsimp only [f]; split_ifs with h
       · exact hv.1 _
       · exact heLast_norm
     · dsimp only [f]; split_ifs with hi hj
-      · exact hv.2 fun h ↦ hij (Fin.ext (congrArg (fun x : Fin (d - 1) ↦ x.1) h))
+      · exact hv.2 fun h ↦ hij (Fin.ext (congrArg (fun x : Fin (d - 1) ↦ x.val) h))
       · exact heLast_orth _
       · rw [real_inner_comm]; exact heLast_orth _
       · exfalso; exact hij (Fin.ext (by omega))
@@ -113,20 +113,20 @@ private lemma exists_orthonormalBasis_extending {d : ℕ} (hd : 2 ≤ d)
   refine ⟨b, fun j ↦ ?_⟩
   dsimp only [b]
   rw [OrthonormalBasis.coe_of_orthogonal_eq_bot_mk]
-  simp [f, j.2]
+  simp [f, j.isLt]
 
 private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
     {h : EuclideanSpace ℝ (Fin d) → ℝ} (hh : HarmonicOnNhd h (ball 0 5))
     (a b : Fin (d - 1) → ℝ)
     (hode : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5, ∀ j : Fin (d - 1),
-      ⟪EuclideanSpace.single ⟨j.1, by omega⟩ 1, ∇ h z⟫_ℝ + a j * h z = b j) :
+      ⟪EuclideanSpace.single ⟨j.val, by omega⟩ 1, ∇ h z⟫_ℝ + a j * h z = b j) :
     ∃ (U : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d))
       (κ : ℝ) (b' : Fin (d - 1) → ℝ), 0 ≤ κ ∧
       ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5,
         (⟪EuclideanSpace.single ⟨0, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ +
           κ * (h ∘ U) z = b' ⟨0, by omega⟩) ∧
-        (∀ j : Fin (d - 1), 0 < j.1 →
-          ⟪EuclideanSpace.single ⟨j.1, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ = b' j) := by
+        (∀ j : Fin (d - 1), 0 < j.val →
+          ⟪EuclideanSpace.single ⟨j.val, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ = b' j) := by
   let aVec : EuclideanSpace ℝ (Fin (d - 1)) := (EuclideanSpace.equiv (Fin (d - 1)) ℝ).symm a
   by_cases ha0 : aVec = 0
   · refine ⟨LinearIsometryEquiv.refl ℝ _, 0, b, le_rfl, fun z hz ↦ ?_⟩
@@ -149,8 +149,8 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
       rw [finrank_euclideanSpace_fin, hS0] at hadd
       omega
     let g' : Fin (d - 1) → EuclideanSpace ℝ (Fin (d - 1)) := fun j ↦
-      if hj : j.1 = 0 then u₀
-      else (bPerp ⟨j.1 - 1, by omega⟩ : EuclideanSpace ℝ (Fin (d - 1)))
+      if hj : j.val = 0 then u₀
+      else (bPerp ⟨j.val - 1, by omega⟩ : EuclideanSpace ℝ (Fin (d - 1)))
     have hg'_orth : Orthonormal ℝ g' := by
       refine ⟨fun j ↦ ?_, fun i j hij ↦ ?_⟩
       · dsimp only [g']; split_ifs with h
@@ -158,15 +158,15 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
         · exact bPerp.orthonormal.1 _
       · dsimp only [g']; split_ifs with hi hj
         · exfalso; exact hij (Fin.ext (by omega))
-        · have hmem := (bPerp ⟨j.1 - 1, by omega⟩).2
+        · have hmem := (bPerp ⟨j.val - 1, by omega⟩).property
           exact (Submodule.mem_orthogonal S₀ _).mp hmem u₀ (Submodule.subset_span rfl)
-        · have hmem := (bPerp ⟨i.1 - 1, by omega⟩).2
+        · have hmem := (bPerp ⟨i.val - 1, by omega⟩).property
           rw [real_inner_comm]
           exact (Submodule.mem_orthogonal S₀ _).mp hmem u₀ (Submodule.subset_span rfl)
         · exact bPerp.orthonormal.2 fun h ↦ hij (Fin.ext (by
             have := congrArg Fin.val h; dsimp at this; omega))
     let liftFun : EuclideanSpace ℝ (Fin (d - 1)) → EuclideanSpace ℝ (Fin d) :=
-      fun x ↦ WithLp.toLp 2 (fun i : Fin d ↦ if hi : i.1 < d - 1 then x ⟨i.1, hi⟩ else 0)
+      fun x ↦ WithLp.toLp 2 (fun i : Fin d ↦ if hi : i.val < d - 1 then x ⟨i.val, hi⟩ else 0)
     have hlift_norm : ∀ x, ‖liftFun x‖ = ‖x‖ := fun x ↦ by
       rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
         EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
@@ -186,7 +186,7 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
               ext i; simp only [liftFun, PiLp.smul_apply]; split_ifs <;> simp }
         norm_map' := hlift_norm }
     let fFull : Fin d → EuclideanSpace ℝ (Fin d) := fun i ↦
-      if hi : i.1 < d - 1 then lift (g' ⟨i.1, hi⟩)
+      if hi : i.val < d - 1 then lift (g' ⟨i.val, hi⟩)
       else EuclideanSpace.single ⟨d - 1, by omega⟩ 1
     have hfFull_orth : Orthonormal ℝ fFull := by
       refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
@@ -195,7 +195,7 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
         · simp
       · dsimp only [fFull]; split_ifs with hi hj
         · rw [lift.inner_map_map]
-          exact hg'_orth.2 fun h ↦ hij (Fin.ext (congrArg (fun x : Fin (d - 1) ↦ x.1) h))
+          exact hg'_orth.2 fun h ↦ hij (Fin.ext (congrArg (fun x : Fin (d - 1) ↦ x.val) h))
         · rw [EuclideanSpace.inner_single_right]; simp [lift, liftFun]
         · rw [EuclideanSpace.inner_single_left]; simp [lift, liftFun]
         · exfalso; exact hij (Fin.ext (by omega))
@@ -212,54 +212,54 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
     have hUz : U z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5 := by
       simpa [mem_ball_zero_iff] using hz
     have hgrad_U : ∀ j : Fin (d - 1),
-        ⟪EuclideanSpace.single ⟨j.1, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ =
+        ⟪EuclideanSpace.single ⟨j.val, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ =
           ∑ m : Fin (d - 1), g' j m *
-            ⟪EuclideanSpace.single ⟨m.1, by omega⟩ 1, ∇ h (U z)⟫_ℝ := by
+            ⟪EuclideanSpace.single ⟨m.val, by omega⟩ 1, ∇ h (U z)⟫_ℝ := by
       intro j
       have hdh : DifferentiableAt ℝ h (U z) :=
         ((hh (U z) hUz).1.of_le (by norm_num)).differentiableAt one_ne_zero
       have hcomp : HasFDerivAt (h ∘ U) ((fderiv ℝ h (U z)).comp U.toContinuousLinearMap) z :=
         hdh.hasFDerivAt.comp z U.toContinuousLinearMap.hasFDerivAt
       rw [inner_gradient_eq_fderiv, hcomp.fderiv, ContinuousLinearMap.comp_apply]
-      have hUe : U (EuclideanSpace.single ⟨j.1, by omega⟩ 1) = lift (g' j) := by
-        have h1 : U (EuclideanSpace.single ⟨j.1, by omega⟩ 1) = bFull ⟨j.1, by omega⟩ := by
+      have hUe : U (EuclideanSpace.single ⟨j.val, by omega⟩ 1) = lift (g' j) := by
+        have h1 : U (EuclideanSpace.single ⟨j.val, by omega⟩ 1) = bFull ⟨j.val, by omega⟩ := by
           dsimp only [U]
-          rw [← bFull.repr_self ⟨j.1, by omega⟩, LinearIsometryEquiv.symm_apply_apply]
+          rw [← bFull.repr_self ⟨j.val, by omega⟩, LinearIsometryEquiv.symm_apply_apply]
         rw [h1]
         dsimp only [bFull]
         rw [OrthonormalBasis.coe_of_orthogonal_eq_bot_mk]
-        simp [fFull, j.2]
-      change fderiv ℝ h (U z) (U (EuclideanSpace.single ⟨j.1, by omega⟩ 1)) = _
+        simp [fFull, j.isLt]
+      change fderiv ℝ h (U z) (U (EuclideanSpace.single ⟨j.val, by omega⟩ 1)) = _
       rw [hUe]
       have hsum_lift : lift (g' j) =
-          ∑ m : Fin (d - 1), g' j m • EuclideanSpace.single ⟨m.1, by omega⟩ (1 : ℝ) := by
+          ∑ m : Fin (d - 1), g' j m • EuclideanSpace.single ⟨m.val, by omega⟩ (1 : ℝ) := by
         ext i
         simp only [lift, liftFun, LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
           PiLp.toLp_apply]
         have hsum_i : (∑ m : Fin (d - 1),
-            g' j m • EuclideanSpace.single ⟨m.1, by omega⟩ (1 : ℝ)).ofLp i =
+            g' j m • EuclideanSpace.single ⟨m.val, by omega⟩ (1 : ℝ)).ofLp i =
             ∑ m : Fin (d - 1), g' j m *
-              Pi.single (M := fun _ : Fin d ↦ ℝ) (⟨m.1, by omega⟩ : Fin d) (1 : ℝ) i := by
+              Pi.single (M := fun _ : Fin d ↦ ℝ) (⟨m.val, by omega⟩ : Fin d) (1 : ℝ) i := by
           simp
         rw [hsum_i]
-        by_cases hi : i.1 < d - 1
+        by_cases hi : i.val < d - 1
         · simp only [hi, ↓reduceDIte]
-          rw [Finset.sum_eq_single ⟨i.1, hi⟩]
+          rw [Finset.sum_eq_single ⟨i.val, hi⟩]
           · simp
           · intro m _ hm
-            have hne : (⟨m.1, by omega⟩ : Fin d) ≠ i := fun h ↦
-              hm (Fin.ext (show m.1 = i.1 from congrArg Fin.val h))
+            have hne : (⟨m.val, by omega⟩ : Fin d) ≠ i := fun h ↦
+              hm (Fin.ext (show m.val = i.val from congrArg Fin.val h))
             simp [hne.symm]
           · intro h; exact absurd (Finset.mem_univ _) h
         · simp only [hi, ↓reduceDIte]
           refine (Finset.sum_eq_zero fun m _ ↦ ?_).symm
-          have hne : (⟨m.1, by omega⟩ : Fin d) ≠ i := fun h ↦ hi (by rw [← h]; exact m.2)
+          have hne : (⟨m.val, by omega⟩ : Fin d) ≠ i := fun h ↦ hi (by rw [← h]; exact m.isLt)
           simp [hne.symm]
       rw [hsum_lift, map_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [map_smul, smul_eq_mul, inner_gradient_eq_fderiv]
     have hcomb : ∀ j : Fin (d - 1),
-        ⟪EuclideanSpace.single ⟨j.1, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ +
+        ⟪EuclideanSpace.single ⟨j.val, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ +
           ⟪g' j, aVec⟫_ℝ * (h ∘ U) z = b' j := by
       intro j
       rw [hgrad_U j, PiLp.inner_apply]
@@ -272,9 +272,9 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
       have hm_ode := hode (U z) hUz m
       have havec : aVec m = a m := rfl
       rw [havec]
-      calc g' j m * ⟪EuclideanSpace.single ⟨m.1, by omega⟩ 1, ∇ h (U z)⟫_ℝ +
+      calc g' j m * ⟪EuclideanSpace.single ⟨m.val, by omega⟩ 1, ∇ h (U z)⟫_ℝ +
             a m * g' j m * h (U z)
-          = g' j m * (⟪EuclideanSpace.single ⟨m.1, by omega⟩ 1, ∇ h (U z)⟫_ℝ +
+          = g' j m * (⟪EuclideanSpace.single ⟨m.val, by omega⟩ 1, ∇ h (U z)⟫_ℝ +
               a m * h (U z)) := by ring
         _ = g' j m * b m := by rw [hm_ode]
     refine ⟨?_, fun j hj ↦ ?_⟩
@@ -291,7 +291,7 @@ private lemma exists_rotation_aligning_ode {d : ℕ} (hd : 2 ≤ d)
         have hmem : g' j ∈ S₀ᗮ := by
           dsimp only [g']
           rw [dite_eq_right_of_eq_false (eq_false (by omega))]
-          exact (bPerp ⟨j.1 - 1, by omega⟩).2
+          exact (bPerp ⟨j.val - 1, by omega⟩).property
         have haS : aVec ∈ S₀ := by
           have : aVec = κ • u₀ := by simp [u₀, smul_smul, mul_inv_cancel₀ hκ_pos.ne']
           rw [this]
@@ -305,7 +305,7 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
     {x₀ : EuclideanSpace ℝ (Fin d)} (hx₀ : x₀ ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5)
     (hcrit : ∇ h x₀ = 0) (a b : Fin (d - 1) → ℝ)
     (hode : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5, ∀ j : Fin (d - 1),
-      ⟪EuclideanSpace.single ⟨j.1, by omega⟩ 1, ∇ h z⟫_ℝ + a j * h z = b j) :
+      ⟪EuclideanSpace.single ⟨j.val, by omega⟩ 1, ∇ h z⟫_ℝ + a j * h z = b j) :
     ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5, h z = h 0 := by
   obtain ⟨U, κ, b', hκ0, hodeU⟩ := exists_rotation_aligning_ode hd hh a b hode
   let g : EuclideanSpace ℝ (Fin d) → ℝ := h ∘ U
@@ -343,15 +343,15 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
   have hg_const : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5, g z = g 0 := by
     rcases hκ0.eq_or_lt with rfl | hκ_pos
     · have hbj0 : ∀ j : Fin (d - 1), b' j = 0 := fun j ↦ by
-        rcases Nat.eq_zero_or_pos j.1 with hj0 | hjpos
+        rcases Nat.eq_zero_or_pos j.val with hj0 | hjpos
         · have h0 := (hodeU y₀ hy₀).1
           have hj_eq : j = ⟨0, by omega⟩ := Fin.ext hj0
           rw [hj_eq, ← h0, hgrad_y₀]; simp
         · have hj' := (hodeU y₀ hy₀).2 j hjpos
           rw [← hj', hgrad_y₀, inner_zero_right]
       have hdj0 : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5, ∀ j : Fin (d - 1),
-          ⟪e ⟨j.1, by omega⟩, ∇ g z⟫_ℝ = 0 := fun z hz j ↦ by
-        rcases Nat.eq_zero_or_pos j.1 with hj0 | hjpos
+          ⟪e ⟨j.val, by omega⟩, ∇ g z⟫_ℝ = 0 := fun z hz j ↦ by
+        rcases Nat.eq_zero_or_pos j.val with hj0 | hjpos
         · have h0 := (hodeU z hz).1
           have hj_eq : j = ⟨0, by omega⟩ := Fin.ext hj0
           rw [hj_eq]; simpa [e, g, hbj0 ⟨0, by omega⟩] using h0
@@ -364,7 +364,7 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         intro z hz
         refine clm_eq_zero_of_apply_single fun i ↦ ?_
         change fderiv ℝ pLast z (e i) = 0
-        by_cases hi : i.1 < d - 1
+        by_cases hi : i.val < d - 1
         · have hsymm := (hg_harm z hz).1.isSymmSndFDerivAt (by norm_num)
           have h1 : DifferentiableAt ℝ (fderiv ℝ g) z :=
             ((hg_harm z hz).1.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
@@ -380,25 +380,25 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
           have hrhs : fderiv ℝ (fderiv ℝ g) z (e ⟨d - 1, by omega⟩) (e i) = 0 := by
             have hev : (fun w ↦ fderiv ℝ g w (e i)) =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ) := by
               filter_upwards [isOpen_ball.mem_nhds hz] with w hw
-              rw [← inner_gradient_eq_fderiv]; exact hdj0 w hw ⟨i.1, hi⟩
+              rw [← inner_gradient_eq_fderiv]; exact hdj0 w hw ⟨i.val, hi⟩
             have hclm := (ContinuousLinearMap.apply ℝ ℝ (e i)).hasFDerivAt.comp z h1.hasFDerivAt
             have hzero : fderiv ℝ (fun w ↦ fderiv ℝ g w (e i)) z = 0 := by
               rw [hev.fderiv_eq]; exact fderiv_const_apply 0
             simpa using DFunLike.congr_fun (hclm.fderiv.symm.trans hzero) (e ⟨d - 1, by omega⟩)
           rw [hlhs, hsymm, hrhs]
-        · have hi_eq : i = ⟨d - 1, by omega⟩ := Fin.ext (by dsimp; have := i.2; omega)
+        · have hi_eq : i = ⟨d - 1, by omega⟩ := Fin.ext (by dsimp; have := i.isLt; omega)
           rw [hi_eq]
           have hsum := hlap_eq z hz
           have hother : ∀ m : Fin d, m ≠ ⟨d - 1, by omega⟩ →
               fderiv ℝ (fun w ↦ ⟪e m, ∇ g w⟫_ℝ) z (e m) = 0 := by
             intro m hm
-            have hm_lt : m.1 < d - 1 := by
-              have hne : m.1 ≠ d - 1 := fun h ↦ hm (Fin.ext h)
-              have hlt := m.2
+            have hm_lt : m.val < d - 1 := by
+              have hne : m.val ≠ d - 1 := fun h ↦ hm (Fin.ext h)
+              have hlt := m.isLt
               omega
             have hev : (fun w ↦ ⟪e m, ∇ g w⟫_ℝ) =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ) := by
               filter_upwards [isOpen_ball.mem_nhds hz] with w hw
-              exact hdj0 w hw ⟨m.1, hm_lt⟩
+              exact hdj0 w hw ⟨m.val, hm_lt⟩
             rw [hev.fderiv_eq, fderiv_const_apply]; simp
           rw [Finset.sum_eq_single ⟨d - 1, by omega⟩ (fun m _ hm ↦ hother m hm)
             (fun h ↦ absurd (Finset.mem_univ _) h)] at hsum
@@ -422,9 +422,9 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         intro z hz
         refine clm_eq_zero_of_apply_single fun i ↦ ?_
         rw [← inner_gradient_eq_fderiv]
-        by_cases hi : i.1 < d - 1
-        · exact hdj0 z hz ⟨i.1, hi⟩
-        · have hi_eq : i = ⟨d - 1, by omega⟩ := Fin.ext (by dsimp; have := i.2; omega)
+        by_cases hi : i.val < d - 1
+        · exact hdj0 z hz ⟨i.val, hi⟩
+        · have hi_eq : i = ⟨d - 1, by omega⟩ := Fin.ext (by dsimp; have := i.isLt; omega)
           rw [hi_eq]; exact hpLast_const z hz
       intro z hz
       exact (convex_ball (0 : EuclideanSpace ℝ (Fin d)) 5).is_const_of_fderivWithin_eq_zero
@@ -433,7 +433,7 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
           |>.differentiableWithinAt)
         (fun w hw ↦ by rw [fderivWithin_of_isOpen isOpen_ball hw]; exact hg_fderiv0 w hw)
         hz (mem_ball_self (by norm_num))
-    · have hbj0 : ∀ j : Fin (d - 1), 0 < j.1 → b' j = 0 := by
+    · have hbj0 : ∀ j : Fin (d - 1), 0 < j.val → b' j = 0 := by
         intro j hj
         have h1 : DifferentiableAt ℝ (fderiv ℝ g) y₀ :=
           ((hg_harm y₀ hy₀).1.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
@@ -441,7 +441,7 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         have hev0 : (fun w ↦ ⟪e ⟨0, by omega⟩, ∇ g w⟫_ℝ + κ * g w) =ᶠ[𝓝 y₀]
             fun _ ↦ b' ⟨0, by omega⟩ := by
           filter_upwards [isOpen_ball.mem_nhds hy₀] with w hw; exact (hodeU w hw).1
-        have hevj : (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ) =ᶠ[𝓝 y₀]
+        have hevj : (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ) =ᶠ[𝓝 y₀]
             fun _ ↦ b' j := by
           filter_upwards [isOpen_ball.mem_nhds hy₀] with w hw; exact (hodeU w hw).2 j hj
         have hdg_y₀ : DifferentiableAt ℝ g y₀ :=
@@ -459,24 +459,24 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         have hfd_zero :
             fderiv ℝ (fun w ↦ ⟪e ⟨0, by omega⟩, ∇ g w⟫_ℝ + κ * g w) y₀ = 0 := by
           rw [hev0.fderiv_eq]; exact fderiv_const_apply _
-        have hval := DFunLike.congr_fun (hfd_sum.fderiv.symm.trans hfd_zero) (e ⟨j.1, by omega⟩)
+        have hval := DFunLike.congr_fun (hfd_sum.fderiv.symm.trans hfd_zero) (e ⟨j.val, by omega⟩)
         have hmix :
-            fderiv ℝ (fderiv ℝ g) y₀ (e ⟨j.1, by omega⟩) (e ⟨0, by omega⟩) = 0 := by
+            fderiv ℝ (fderiv ℝ g) y₀ (e ⟨j.val, by omega⟩) (e ⟨0, by omega⟩) = 0 := by
           rw [hsymm]
           have hfdj_zero :
-              fderiv ℝ (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ) y₀ = 0 := by
+              fderiv ℝ (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ) y₀ = 0 := by
             rw [hevj.fderiv_eq]; exact fderiv_const_apply _
-          have hfdj : HasFDerivAt (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ)
-              ((ContinuousLinearMap.apply ℝ ℝ (e ⟨j.1, by omega⟩)).comp
+          have hfdj : HasFDerivAt (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ)
+              ((ContinuousLinearMap.apply ℝ ℝ (e ⟨j.val, by omega⟩)).comp
                 (fderiv ℝ (fderiv ℝ g) y₀)) y₀ := by
-            have heq : (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ) =
-                ⇑(ContinuousLinearMap.apply ℝ ℝ (e ⟨j.1, by omega⟩)) ∘ fderiv ℝ g :=
+            have heq : (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ) =
+                ⇑(ContinuousLinearMap.apply ℝ ℝ (e ⟨j.val, by omega⟩)) ∘ fderiv ℝ g :=
               funext fun w ↦ inner_gradient_eq_fderiv
             rw [heq]
-            exact (ContinuousLinearMap.apply ℝ ℝ (e ⟨j.1, by omega⟩)).hasFDerivAt.comp
+            exact (ContinuousLinearMap.apply ℝ ℝ (e ⟨j.val, by omega⟩)).hasFDerivAt.comp
               y₀ h1.hasFDerivAt
           simpa using DFunLike.congr_fun (hfdj.fderiv.symm.trans hfdj_zero) (e ⟨0, by omega⟩)
-        have hgej : fderiv ℝ g y₀ (e ⟨j.1, by omega⟩) = b' j := by
+        have hgej : fderiv ℝ g y₀ (e ⟨j.val, by omega⟩) = b' j := by
           rw [← inner_gradient_eq_fderiv]; exact (hodeU y₀ hy₀).2 j hj
         simp [hmix, hgej] at hval
         exact hval.resolve_left hκ_pos.ne'
@@ -492,8 +492,8 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         field_simp [hκ_pos.ne'] at h0 ⊢
         linarith
       have hgt_dj : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5,
-          ∀ j : Fin (d - 1), 0 < j.1 →
-          fderiv ℝ gt z (e ⟨j.1, by omega⟩) = 0 := fun z hz j hj ↦ by
+          ∀ j : Fin (d - 1), 0 < j.val →
+          fderiv ℝ gt z (e ⟨j.val, by omega⟩) = 0 := fun z hz j hj ↦ by
         have hfd : fderiv ℝ gt z = fderiv ℝ g z := by dsimp only [gt]; exact fderiv_sub_const _
         rw [hfd, ← inner_gradient_eq_fderiv, (hodeU z hz).2 j hj, hbj0 j hj]
       have hgt_dlast : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5,
@@ -543,34 +543,34 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         have : fderiv ℝ g z (e ⟨d - 1, by omega⟩) = pLast z := inner_gradient_eq_fderiv.symm
         rw [this] at hval; linarith
       have hpLast_dj : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5,
-          ∀ j : Fin (d - 1), 0 < j.1 →
-          fderiv ℝ pLast z (e ⟨j.1, by omega⟩) = 0 := by
+          ∀ j : Fin (d - 1), 0 < j.val →
+          fderiv ℝ pLast z (e ⟨j.val, by omega⟩) = 0 := by
         intro z hz j hj
         have h1 : DifferentiableAt ℝ (fderiv ℝ g) z :=
           ((hg_harm z hz).1.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
         have hsymm := (hg_harm z hz).1.isSymmSndFDerivAt (by norm_num)
-        have hlhs : fderiv ℝ pLast z (e ⟨j.1, by omega⟩) =
-            fderiv ℝ (fderiv ℝ g) z (e ⟨j.1, by omega⟩) (e ⟨d - 1, by omega⟩) := by
+        have hlhs : fderiv ℝ pLast z (e ⟨j.val, by omega⟩) =
+            fderiv ℝ (fderiv ℝ g) z (e ⟨j.val, by omega⟩) (e ⟨d - 1, by omega⟩) := by
           have heq : pLast = fun w ↦ fderiv ℝ g w (e ⟨d - 1, by omega⟩) :=
             funext fun w ↦ inner_gradient_eq_fderiv
           rw [heq]
           exact DFunLike.congr_fun
             (((ContinuousLinearMap.apply ℝ ℝ (e ⟨d - 1, by omega⟩)).hasFDerivAt.comp
               z h1.hasFDerivAt).fderiv) _
-        have hevj : (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ) =ᶠ[𝓝 z]
+        have hevj : (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ) =ᶠ[𝓝 z]
             fun _ ↦ (0 : ℝ) := by
           filter_upwards [isOpen_ball.mem_nhds hz] with w hw
           rw [(hodeU w hw).2 j hj, hbj0 j hj]
-        have hfdj : HasFDerivAt (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ)
-            ((ContinuousLinearMap.apply ℝ ℝ (e ⟨j.1, by omega⟩)).comp
+        have hfdj : HasFDerivAt (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ)
+            ((ContinuousLinearMap.apply ℝ ℝ (e ⟨j.val, by omega⟩)).comp
               (fderiv ℝ (fderiv ℝ g) z)) z := by
-          have heq : (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ) =
-              ⇑(ContinuousLinearMap.apply ℝ ℝ (e ⟨j.1, by omega⟩)) ∘ fderiv ℝ g :=
+          have heq : (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ) =
+              ⇑(ContinuousLinearMap.apply ℝ ℝ (e ⟨j.val, by omega⟩)) ∘ fderiv ℝ g :=
             funext fun w ↦ inner_gradient_eq_fderiv
           rw [heq]
-          exact (ContinuousLinearMap.apply ℝ ℝ (e ⟨j.1, by omega⟩)).hasFDerivAt.comp
+          exact (ContinuousLinearMap.apply ℝ ℝ (e ⟨j.val, by omega⟩)).hasFDerivAt.comp
             z h1.hasFDerivAt
-        have hfdj_zero : fderiv ℝ (fun w ↦ ⟪e ⟨j.1, by omega⟩, ∇ g w⟫_ℝ) z = 0 := by
+        have hfdj_zero : fderiv ℝ (fun w ↦ ⟪e ⟨j.val, by omega⟩, ∇ g w⟫_ℝ) z = 0 := by
           rw [hevj.fderiv_eq]; exact fderiv_const_apply 0
         have hval := DFunLike.congr_fun (hfdj.fderiv.symm.trans hfdj_zero) (e ⟨d - 1, by omega⟩)
         rw [hlhs, hsymm]
@@ -598,15 +598,15 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
         have hmid_2nd : ∀ m : Fin d, m ≠ ⟨0, by omega⟩ → m ≠ ⟨d - 1, by omega⟩ →
             fderiv ℝ (fun w ↦ ⟪e m, ∇ g w⟫_ℝ) z (e m) = 0 := by
           intro m hm0 hmL
-          have hm_lt : m.1 < d - 1 := by
-            have hne : m.1 ≠ d - 1 := fun h ↦ hmL (Fin.ext h)
-            have hlt := m.2
+          have hm_lt : m.val < d - 1 := by
+            have hne : m.val ≠ d - 1 := fun h ↦ hmL (Fin.ext h)
+            have hlt := m.isLt
             omega
-          have hm_pos : 0 < m.1 := by
-            have : m.1 ≠ 0 := fun h ↦ hm0 (Fin.ext h); omega
+          have hm_pos : 0 < m.val := by
+            have : m.val ≠ 0 := fun h ↦ hm0 (Fin.ext h); omega
           have hev : (fun w ↦ ⟪e m, ∇ g w⟫_ℝ) =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ) := by
             filter_upwards [isOpen_ball.mem_nhds hz] with w hw
-            rw [(hodeU w hw).2 ⟨m.1, hm_lt⟩ hm_pos, hbj0 ⟨m.1, hm_lt⟩ hm_pos]
+            rw [(hodeU w hw).2 ⟨m.val, hm_lt⟩ hm_pos, hbj0 ⟨m.val, hm_lt⟩ hm_pos]
           rw [hev.fderiv_eq, fderiv_const_apply]; simp
         have hne0L : (⟨0, by omega⟩ : Fin d) ≠ ⟨d - 1, by omega⟩ := by
           intro h; have := congrArg Fin.val h; dsimp at this; omega
@@ -689,13 +689,13 @@ private lemma harmonic_const_of_critPt_of_std_ode {d : ℕ} (hd : 2 ≤ d)
           by_cases hiL : i = ⟨d - 1, by omega⟩
           · subst hiL
             rw [hgt_dlast z hz, hpLast_dlast z hz]; ring
-          · have hi_lt : i.1 < d - 1 := by
-              have hne : i.1 ≠ d - 1 := fun h ↦ hiL (Fin.ext h)
-              have hlt := i.2
+          · have hi_lt : i.val < d - 1 := by
+              have hne : i.val ≠ d - 1 := fun h ↦ hiL (Fin.ext h)
+              have hlt := i.isLt
               omega
-            have hi_pos : 0 < i.1 := by
-              have : i.1 ≠ 0 := fun h ↦ hi0 (Fin.ext h); omega
-            rw [hgt_dj z hz ⟨i.1, hi_lt⟩ hi_pos, hpLast_dj z hz ⟨i.1, hi_lt⟩ hi_pos]; ring
+            have hi_pos : 0 < i.val := by
+              have : i.val ≠ 0 := fun h ↦ hi0 (Fin.ext h); omega
+            rw [hgt_dj z hz ⟨i.val, hi_lt⟩ hi_pos, hpLast_dj z hz ⟨i.val, hi_lt⟩ hi_pos]; ring
       have hgt_y₀ : gt y₀ = 0 := by
         have h0 := hgt_d0 y₀ hy₀
         have hfd0 : fderiv ℝ gt y₀ = 0 := by
@@ -787,7 +787,7 @@ theorem harmonic_const_of_critPt_of_indep_linear_ode {d : ℕ} (hd : 2 ≤ d)
     rw [← fderiv_eq_zero_iff_gradient, hcomp.fderiv, fderiv_eq_zero_iff_gradient.mpr hcrit,
       ContinuousLinearMap.zero_comp]
   have hU_ode : ∀ z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5, ∀ j : Fin (d - 1),
-      ⟪EuclideanSpace.single ⟨j.1, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ +
+      ⟪EuclideanSpace.single ⟨j.val, by omega⟩ 1, ∇ (h ∘ U) z⟫_ℝ +
         a j * (h ∘ U) z = b j := by
     intro z hz j
     have hUz : U z ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 5 := by
@@ -796,12 +796,12 @@ theorem harmonic_const_of_critPt_of_indep_linear_ode {d : ℕ} (hd : 2 ≤ d)
       ((hh (U z) hUz).1.of_le (by norm_num)).differentiableAt one_ne_zero
     have hcomp : HasFDerivAt (h ∘ U) ((fderiv ℝ h (U z)).comp U.toContinuousLinearMap) z :=
       hdh.hasFDerivAt.comp z U.toContinuousLinearMap.hasFDerivAt
-    have hUe : U (EuclideanSpace.single ⟨j.1, by omega⟩ 1) = v j := by
+    have hUe : U (EuclideanSpace.single ⟨j.val, by omega⟩ 1) = v j := by
       rw [← hbFull j]
       dsimp only [U]
-      rw [← bFull.repr_self ⟨j.1, by omega⟩, LinearIsometryEquiv.symm_apply_apply]
+      rw [← bFull.repr_self ⟨j.val, by omega⟩, LinearIsometryEquiv.symm_apply_apply]
     rw [inner_gradient_eq_fderiv, hcomp.fderiv, ContinuousLinearMap.comp_apply]
-    change fderiv ℝ h (U z) (U (EuclideanSpace.single ⟨j.1, by omega⟩ 1)) +
+    change fderiv ℝ h (U z) (U (EuclideanSpace.single ⟨j.val, by omega⟩ 1)) +
       a j * h (U z) = b j
     rw [hUe, ← inner_gradient_eq_fderiv]
     exact hode_all (U z) hUz j

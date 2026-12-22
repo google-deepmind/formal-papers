@@ -12,7 +12,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Hessian
-public import TauCeti.MeasureTheory.Integral.RieszPotential
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 import PaperLib.Analysis.ODE.BihariOsgood
 import PaperLib.Analysis.ODE.Halanay
@@ -668,14 +670,15 @@ theorem abs_coulombHessianKernel_le (z v w : EuclideanSpace ℝ (Fin 3)) :
 
 /-- **Zero spherical mean of the 3D Coulomb Hessian kernel** on the unit sphere $S^2$. -/
 theorem integral_sphere_coulombHessianKernel_eq_zero (v w : EuclideanSpace ℝ (Fin 3)) :
-    ∫ u : UnitSphere 3, coulombHessianKernel u.1 v w ∂sphereMeasure 3 = 0 := by
-  have hcongr : (fun u : UnitSphere 3 ↦ coulombHessianKernel u.1 v w) =
-      fun u ↦ (4 * Real.pi)⁻¹ * (⟪v, w⟫ - 3 * (⟪u.1, v⟫ * ⟪u.1, w⟫)) := funext fun u ↦ by
-    rw [coulombHessianKernel_def, mem_sphere_zero_iff_norm.mp u.2, Real.one_rpow, Real.one_rpow]
+    ∫ u : UnitSphere 3, coulombHessianKernel u.val v w ∂sphereMeasure 3 = 0 := by
+  have hcongr : (fun u : UnitSphere 3 ↦ coulombHessianKernel u.val v w) =
+      fun u ↦ (4 * Real.pi)⁻¹ * (⟪v, w⟫ - 3 * (⟪u.val, v⟫ * ⟪u.val, w⟫)) := funext fun u ↦ by
+    rw [coulombHessianKernel_def, mem_sphere_zero_iff_norm.mp u.property, Real.one_rpow,
+        Real.one_rpow]
     ring
   rw [hcongr, integral_const_mul, integral_sub (integrable_const _)
-      (((Continuous.mul (continuous_subtype_val.inner continuous_const)
-        (continuous_subtype_val.inner continuous_const)).integrable_of_hasCompactSupport
+      (((Continuous.mul (continuous_subtypeVal.inner continuous_const)
+        (continuous_subtypeVal.inner continuous_const)).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)).const_mul 3),
     integral_const, integral_const_mul, integral_sphere_inner_mul_inner (by omega) v w,
     sphereArea_def]
@@ -694,39 +697,40 @@ theorem setIntegral_coulombHessianKernel_annulus_eq_zero (δ R : ℝ)
   change ∫ z, g z = 0
   rw [← setIntegral_univ, ← setIntegral_congr_set hae,
     ← integral_subtype_comap (measurableSet_singleton (0 : E3)).compl g,
-    show ∫ x : (({0} : Set E3)ᶜ : Set E3), g x.1 ∂Measure.comap Subtype.val volume =
-        ∫ p : UnitSphere 3 × Ioi (0 : ℝ), g ((homeomorphUnitSphereProd E3).symm p).1
+    show ∫ x : (({0} : Set E3)ᶜ : Set E3), g x.val ∂Measure.comap Subtype.val volume =
+        ∫ p : UnitSphere 3 × Ioi (0 : ℝ), g ((homeomorphUnitSphereProd E3).symm p).val
           ∂(volume.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E3 - 1))) by
       rw [← (volume : Measure E3).measurePreserving_homeomorphUnitSphereProd.integral_comp
         (homeomorphUnitSphereProd E3).measurableEmbedding
-        (fun p : UnitSphere 3 × Ioi (0 : ℝ) ↦ g ((homeomorphUnitSphereProd E3).symm p).1)]
+        (fun p : UnitSphere 3 × Ioi (0 : ℝ) ↦ g ((homeomorphUnitSphereProd E3).symm p).val)]
       congr 1; funext x; rw [Homeomorph.symm_apply_apply]]
-  have hcomp : ∀ p : UnitSphere 3 × Ioi (0 : ℝ), g ((homeomorphUnitSphereProd E3).symm p).1 =
-      coulombHessianKernel p.1.1 v w * ((Ioc δ R).indicator (fun r : ℝ ↦ r ^ (-3 : ℝ)) p.2.1) := by
+  have hcomp : ∀ p : UnitSphere 3 × Ioi (0 : ℝ), g ((homeomorphUnitSphereProd E3).symm p).val =
+      coulombHessianKernel p.1.val v w * ((Ioc δ R).indicator (fun r : ℝ ↦ r ^
+          (-3 : ℝ)) p.2.val) := by
     rintro ⟨u, ⟨r, hr⟩⟩
     have hr0 : 0 < r := hr
-    have hu1 : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-    have hnorm : ‖r • u.1‖ = r := by rw [norm_smul, Real.norm_of_nonneg hr0.le, hu1, mul_one]
-    have hmem : r • u.1 ∈ A ↔ r ∈ Ioc δ R := by
+    have hu1 : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+    have hnorm : ‖r • u.val‖ = r := by rw [norm_smul, Real.norm_of_nonneg hr0.le, hu1, mul_one]
+    have hmem : r • u.val ∈ A ↔ r ∈ Ioc δ R := by
       simp only [A, Set.mem_sdiff, mem_closedBall, dist_zero_right, hnorm, not_le, mem_Ioc,
         and_comm]
-    change g (r • u.1) = _
+    change g (r • u.val) = _
     by_cases h : r ∈ Ioc δ R
-    · rw [show g (r • u.1) = coulombHessianKernel (r • u.1) v w from
+    · rw [show g (r • u.val) = coulombHessianKernel (r • u.val) v w from
           Set.indicator_of_mem (hmem.mpr h) _, Set.indicator_of_mem h]
       simp only [coulombHessianKernel_def, hnorm, hu1, Real.one_rpow, one_mul,
         inner_smul_left, RCLike.conj_to_real]
       have hpow : r ^ (-5 : ℝ) * r * r = r ^ (-3 : ℝ) := by
         rw [mul_assoc, ← sq, ← Real.rpow_two, ← Real.rpow_add hr0]; norm_num
       rw [show (4 * Real.pi)⁻¹ * (r ^ (-3 : ℝ) * ⟪v, w⟫ -
-          3 * r ^ (-5 : ℝ) * (r * ⟪u.1, v⟫) * (r * ⟪u.1, w⟫)) =
+          3 * r ^ (-5 : ℝ) * (r * ⟪u.val, v⟫) * (r * ⟪u.val, w⟫)) =
         (4 * Real.pi)⁻¹ * (r ^ (-3 : ℝ) * ⟪v, w⟫ -
-          3 * (r ^ (-5 : ℝ) * r * r) * ⟪u.1, v⟫ * ⟪u.1, w⟫) by ring, hpow]; ring
-    · rw [show g (r • u.1) = 0 from Set.indicator_of_notMem (mt hmem.mp h) _,
+          3 * (r ^ (-5 : ℝ) * r * r) * ⟪u.val, v⟫ * ⟪u.val, w⟫) by ring, hpow]; ring
+    · rw [show g (r • u.val) = 0 from Set.indicator_of_notMem (mt hmem.mp h) _,
         Set.indicator_of_notMem h, mul_zero]
   simp_rw [hcomp]
-  rw [integral_prod_mul (f := fun u : UnitSphere 3 ↦ coulombHessianKernel u.1 v w)
-      (g := fun r : Ioi (0 : ℝ) ↦ (Ioc δ R).indicator (fun r : ℝ ↦ r ^ (-3 : ℝ)) r.1),
+  rw [integral_prod_mul (f := fun u : UnitSphere 3 ↦ coulombHessianKernel u.val v w)
+      (g := fun r : Ioi (0 : ℝ) ↦ (Ioc δ R).indicator (fun r : ℝ ↦ r ^ (-3 : ℝ)) r.val),
     ← sphereMeasure_def, integral_sphere_coulombHessianKernel_eq_zero v w, zero_mul]
 
 /-- The regularized principal-value gradient operator of the 3D Coulomb field at threshold `δ > 0`,

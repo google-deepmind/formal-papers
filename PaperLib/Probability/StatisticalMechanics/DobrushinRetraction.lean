@@ -511,7 +511,7 @@ theorem satisfiesDobrushinOn_iff_iSup_tsum_ofReal_lt_one
 theorem tsum_ofReal_dobrushinEntryOn_eq_tsum_ne {π : ∀ i : I, Kernel (∀ k, Ξ k) (Ξ i)}
     (hπ : IsBoundaryOnlySiteKernel π) (A : Set (∀ k, Ξ k)) (i : I) :
     (∑' j : I, ENNReal.ofReal (dobrushinEntryOn π A i j)) =
-      ∑' j : {j : I // j ≠ i}, ENNReal.ofReal (dobrushinEntryOn π A i j.1) := by
+      ∑' j : {j : I // j ≠ i}, ENNReal.ofReal (dobrushinEntryOn π A i j.val) := by
   refine (Subtype.val_injective.tsum_eq fun j hj ↦ ?_).symm
   by_cases hji : j = i
   · subst hji; rw [Function.mem_support, dobrushinEntryOn_self_eq_zero hπ A j,
@@ -524,7 +524,7 @@ theorem satisfiesDobrushinOn_iff_iSup_tsum_ne_ofReal_lt_one
     {π : ∀ i : I, Kernel (∀ k, Ξ k) (Ξ i)} (hπ : IsBoundaryOnlySiteKernel π)
     {A : Set (∀ k, Ξ k)} :
     SatisfiesDobrushinOn π A ↔
-      (⨆ i : I, ∑' j : {j : I // j ≠ i}, ENNReal.ofReal (dobrushinEntryOn π A i j.1)) < 1 := by
+      (⨆ i : I, ∑' j : {j : I // j ≠ i}, ENNReal.ofReal (dobrushinEntryOn π A i j.val)) < 1 := by
   rw [satisfiesDobrushinOn_iff_iSup_tsum_ofReal_lt_one]
   simp_rw [tsum_ofReal_dobrushinEntryOn_eq_tsum_ne hπ A]
 
@@ -541,7 +541,7 @@ kernels. -/
 theorem satisfiesDobrushin_iff_iSup_tsum_ne_ofReal_lt_one
     {π : ∀ i : I, Kernel (∀ k, Ξ k) (Ξ i)} (hπ : IsBoundaryOnlySiteKernel π) :
     SatisfiesDobrushin π ↔
-      (⨆ i : I, ∑' j : {j : I // j ≠ i}, ENNReal.ofReal (dobrushinEntry π i j.1)) < 1 := by
+      (⨆ i : I, ∑' j : {j : I // j ≠ i}, ENNReal.ofReal (dobrushinEntry π i j.val)) < 1 := by
   have hfun : ∀ i j, dobrushinEntryOn π Set.univ i j = dobrushinEntry π i j := fun _ _ ↦ rfl
   rw [satisfiesDobrushin_def, satisfiesDobrushinOn_iff_iSup_tsum_ne_ofReal_lt_one hπ]
   simp_rw [hfun]

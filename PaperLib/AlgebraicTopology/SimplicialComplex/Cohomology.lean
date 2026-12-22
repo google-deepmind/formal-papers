@@ -12,7 +12,6 @@ import TauCeti.Data.Fin.Tuple.Sort
 
 /-!
 # Ordered Simplicial Cohomology, Functoriality, Duality, and Connected Components
-
 Develops ordered simplicial cochains, the alternating coboundary, categorical and concrete
 cohomology modules, contravariant functoriality under arbitrary simplicial maps and subcomplex
 inclusions, total-order independence, field duality against ordered simplicial homology,
@@ -20,7 +19,6 @@ finite-dimensionality and Betti-number agreement, and the `H^0` connected-compon
 characterization on `AbstractSimplicialComplex` and `PreAbstractSimplicialComplex`.
 
 ## Main declarations
-
 - Active-vertex simplicial equivalences: `PreAbstractSimplicialComplex.VertexSimplicialEquiv`,
   `PreAbstractSimplicialComplex.SimplicialEquiv.onVertexComplex`,
   `PreAbstractSimplicialComplex.VertexSimplicialEquiv.ofEquiv`,
@@ -50,10 +48,13 @@ characterization on `AbstractSimplicialComplex` and `PreAbstractSimplicialComple
   `simplicialCohomologyEquivDualHomology`, `finiteDimensional_simplicialCohomology_of_finite`,
   `finrank_simplicialCohomology_eq_bettiNumber`, `simplicialCohomologyZeroEquivComponents`,
   `finrank_simplicialCohomology_zero_eq_natCard_components`.
--/
+
+## References
+* Pablo Hernández-García, Daniel Hernández Serrano, Darío Sánchez Gómez, *From Persistence to
+  Resilience: New Betti Numbers for Analyzing Robustness in Simplicial Complex Networks*,
+  arXiv:2505.10467 (2025) (source licensed under CC BY 4.0). -/
 
 public section
-
 noncomputable section
 
 open CategoryTheory
@@ -81,12 +82,12 @@ abbrev VertexSimplicialEquiv [DecidableEq α] [DecidableEq β]
 def SimplicialEquiv.onVertexComplex [DecidableEq α] [DecidableEq β]
     (e : SimplicialEquiv K L) : VertexSimplicialEquiv K L :=
   let eqV : K.vertices ≃ L.vertices :=
-    { toFun := fun v ↦ ⟨e v.1, by
-        simpa [Finset.map_singleton] using (e.map_mem_iff {v.1}).mpr v.2⟩
-      invFun := fun w ↦ ⟨e.symm w.1, by
-        simpa [Finset.map_singleton] using (e.symm.map_mem_iff {w.1}).mpr w.2⟩
-      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1) }
+    { toFun := fun v ↦ ⟨e v.val, by
+        simpa [Finset.map_singleton] using (e.map_mem_iff {v.val}).mpr v.property⟩
+      invFun := fun w ↦ ⟨e.symm w.val, by
+        simpa [Finset.map_singleton] using (e.symm.map_mem_iff {w.val}).mpr w.property⟩
+      left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val) }
   { toEquiv := eqV
     map_mem_iff' := fun σ ↦ by
       change (σ.map eqV.toEmbedding).image Subtype.val ∈ L ↔ σ.image Subtype.val ∈ K
@@ -98,14 +99,14 @@ def SimplicialEquiv.onVertexComplex [DecidableEq α] [DecidableEq β]
           SimplicialEquiv.coe_toEquiv]
         constructor
         · rintro ⟨w, ⟨v, hv, hw⟩, rfl⟩
-          exact ⟨v.1, ⟨v, hv, rfl⟩, by rw [← hw]; rfl⟩
+          exact ⟨v.val, ⟨v, hv, rfl⟩, by rw [← hw]; rfl⟩
         · rintro ⟨x, ⟨v, hv, hx⟩, rfl⟩
           exact ⟨eqV v, ⟨v, hv, rfl⟩, by rw [← hx]; rfl⟩
       rw [hEq] }
 
 /-- Pointwise action of `SimplicialEquiv.onVertexComplex`. -/
 @[simp] theorem SimplicialEquiv.onVertexComplex_apply [DecidableEq α] [DecidableEq β]
-    (e : SimplicialEquiv K L) (v : K.vertices) : (e.onVertexComplex v).1 = e v.1 := by rfl
+    (e : SimplicialEquiv K L) (v : K.vertices) : (e.onVertexComplex v).val = e v.val := by rfl
 
 /-- `onVertexComplex` sends `refl` to `refl`. -/
 @[simp] theorem SimplicialEquiv.onVertexComplex_refl [DecidableEq α]
@@ -213,12 +214,12 @@ def vertexComplexEquiv {α : Type*} [DecidableEq α] (K : AbstractSimplicialComp
 
 /-- Pointwise evaluation of `AbstractSimplicialComplex.vertexComplexEquiv`. -/
 @[simp] theorem vertexComplexEquiv_apply {α : Type*} [DecidableEq α]
-    (K : AbstractSimplicialComplex α) (v : α) : (K.vertexComplexEquiv v).1 = v := by rfl
+    (K : AbstractSimplicialComplex α) (v : α) : (K.vertexComplexEquiv v).val = v := by rfl
 
 /-- Pointwise inverse evaluation of `AbstractSimplicialComplex.vertexComplexEquiv`. -/
 @[simp] theorem vertexComplexEquiv_symm_apply {α : Type*} [DecidableEq α]
     (K : AbstractSimplicialComplex α) (v : K.toPreAbstractSimplicialComplex.vertices) :
-    K.vertexComplexEquiv.symm v = v.1 := by rfl
+    K.vertexComplexEquiv.symm v = v.val := by rfl
 
 /-! ### 2. Ordered Simplicial Cochains, Coboundary, and Cohomology on `AbstractSimplicialComplex` -/
 
@@ -432,17 +433,17 @@ def simplicialCohomologyIsoHomology (K : AbstractSimplicialComplex ι) (R : Type
     let eX0 := (eqToIso (K.orderedSimplicialCochainComplex_X R 0)).toLinearEquiv
     let eX1 := (eqToIso (K.orderedSimplicialCochainComplex_X R 1)).toLinearEquiv
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R] LinearMap.ker (K.orderedCoboundary R 0) :=
-      { toFun := fun x ↦ ⟨eX0 x.1, LinearMap.mem_ker.mpr (by
-          rw [← d_cochain_apply_eq_coboundary K R 0 x.1]
-          have hx : (C.d 0 1).hom x.1 = 0 := LinearMap.mem_ker.mp x.2
+      { toFun := fun x ↦ ⟨eX0 x.val, LinearMap.mem_ker.mpr (by
+          rw [← d_cochain_apply_eq_coboundary K R 0 x.val]
+          have hx : (C.d 0 1).hom x.val = 0 := LinearMap.mem_ker.mp x.property
           rw [hx, map_zero])⟩
-        invFun := fun y ↦ ⟨eX0.symm y.1, LinearMap.mem_ker.mpr (by
+        invFun := fun y ↦ ⟨eX0.symm y.val, LinearMap.mem_ker.mpr (by
           apply eX1.injective
-          change eX1 ((C.d 0 1).hom (eX0.symm y.1)) = eX1 0
+          change eX1 ((C.d 0 1).hom (eX0.symm y.val)) = eX1 0
           rw [d_cochain_apply_eq_coboundary K R 0, eX0.apply_symm_apply, map_zero,
-            LinearMap.mem_ker.mp y.2])⟩
-        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.1)
+            LinearMap.mem_ker.mp y.property])⟩
+        left_inv := fun x ↦ Subtype.ext (eX0.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX0.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX0 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX0 _ _) }
     (e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -471,17 +472,17 @@ def simplicialCohomologyIsoHomology (K : AbstractSimplicialComplex ι) (R : Type
     let eX2 := (eqToIso (K.orderedSimplicialCochainComplex_X R (n + 2))).toLinearEquiv
     let fK : (S'.g.hom.ker : Type (max u v)) ≃ₗ[R]
         LinearMap.ker (K.orderedCoboundary R (n + 1)) :=
-      { toFun := fun x ↦ ⟨eX1 x.1, LinearMap.mem_ker.mpr (by
-          rw [← d_cochain_apply_eq_coboundary K R (n + 1) x.1]
-          have hx : (C.d (n + 1) (n + 2)).hom x.1 = 0 := LinearMap.mem_ker.mp x.2
+      { toFun := fun x ↦ ⟨eX1 x.val, LinearMap.mem_ker.mpr (by
+          rw [← d_cochain_apply_eq_coboundary K R (n + 1) x.val]
+          have hx : (C.d (n + 1) (n + 2)).hom x.val = 0 := LinearMap.mem_ker.mp x.property
           rw [hx, map_zero])⟩
-        invFun := fun y ↦ ⟨eX1.symm y.1, LinearMap.mem_ker.mpr (by
+        invFun := fun y ↦ ⟨eX1.symm y.val, LinearMap.mem_ker.mpr (by
           apply eX2.injective
-          change eX2 ((C.d (n + 1) (n + 2)).hom (eX1.symm y.1)) = eX2 0
+          change eX2 ((C.d (n + 1) (n + 2)).hom (eX1.symm y.val)) = eX2 0
           rw [d_cochain_apply_eq_coboundary K R (n + 1), eX1.apply_symm_apply, map_zero,
-            LinearMap.mem_ker.mp y.2])⟩
-        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.1)
+            LinearMap.mem_ker.mp y.property])⟩
+        left_inv := fun x ↦ Subtype.ext (eX1.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eX1.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eX1 _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eX1 _ _) }
     (e0.toLinearEquiv.trans (Submodule.Quotient.equiv _ _ fK (by
@@ -509,6 +510,42 @@ def simplicialCohomologyIsoHomology (K : AbstractSimplicialComplex ι) (R : Type
         rw [d_cochain_apply_eq_coboundary K R n (eX0.symm u'), eX0.apply_symm_apply,
           eX1.apply_symm_apply, hu']))).symm.toModuleIso
 
+/-- Action of `(K.simplicialCohomologyIsoHomology R j).inv` on a homology class represented by a
+cycle `z`. -/
+theorem simplicialCohomologyIsoHomology_inv_homologyπ
+    (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R] (j : ℕ)
+    (z : ((K.orderedSimplicialCochainComplex R).cycles j : Type (max u v))) :
+    (K.simplicialCohomologyIsoHomology R j).inv.hom
+        (((K.orderedSimplicialCochainComplex R).homologyπ j).hom z) =
+      Submodule.Quotient.mk
+        ⟨(eqToIso (K.orderedSimplicialCochainComplex_X R j)).hom.hom
+            (((K.orderedSimplicialCochainComplex R).iCycles j).hom z),
+          LinearMap.mem_ker.mpr (by
+            have hdz := ConcreteCategory.congr_hom
+              ((K.orderedSimplicialCochainComplex R).iCycles_d j (j + 1)) z
+            erw [← d_cochain_apply_eq_coboundary K R j, ← ConcreteCategory.comp_apply, hdz]
+            simp; rfl)⟩ := by
+  have he0 : ∀ {a b : ℕ} (ha : (ComplexShape.up ℕ).prev j = a)
+      (hb : (ComplexShape.up ℕ).next j = b),
+      let C := K.orderedSimplicialCochainComplex R; let S' := C.sc' a j b
+      (ShortComplex.homologyMapIso (C.isoSc' a j b ha hb) ≪≫ S'.moduleCatHomologyIso).hom.hom
+          ((C.homologyπ j).hom z) = Submodule.Quotient.mk ⟨(C.iCycles j).hom z,
+            LinearMap.mem_ker.mpr (ConcreteCategory.congr_hom (C.iCycles_d j b) z)⟩ := by
+    intro a b ha hb C S'
+    have h1 : C.homologyπ j ≫ (ShortComplex.homologyMapIso (C.isoSc' a j b ha hb)).hom =
+        (HomologicalComplex.cyclesIsoSc' C a j b ha hb).hom ≫ S'.homologyπ := by
+      rw [HomologicalComplex.homologyπ, ShortComplex.homologyMapIso_hom,
+        ShortComplex.homologyπ_naturality]; rfl
+    change ((C.homologyπ j ≫ ((ShortComplex.homologyMapIso (C.isoSc' a j b ha hb)).hom ≫
+      S'.moduleCatHomologyIso.hom))).hom z = _
+    rw [← Category.assoc, h1, Category.assoc, ShortComplex.π_moduleCatCyclesIso_hom]
+    exact congrArg Submodule.Quotient.mk (Subtype.ext
+      ((ConcreteCategory.congr_hom S'.moduleCatCyclesIso_hom_i _).trans
+        (ConcreteCategory.congr_hom (HomologicalComplex.cyclesIsoSc'_hom_iCycles C a j b ha hb) z)))
+  cases j <;> (dsimp only [simplicialCohomologyIsoHomology, LinearEquiv.toModuleIso,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
+    LinearEquiv.trans_apply, Iso.toLinearEquiv_apply]; rw [he0 (by simp) (by simp)]; rfl)
+
 end CochainCore
 
 /-! ### 3. Functoriality on `AbstractSimplicialComplex` -/
@@ -517,7 +554,7 @@ section Functoriality
 
 private theorem injOn_iff_injective_comp_vertexEmbedding {ι : Type u} {κ : Type w} [LinearOrder ι]
     {K : AbstractSimplicialComplex ι} {n : ℕ} (f : ι → κ) (c : K.RealizationCell n) :
-    Set.InjOn f (c.1.1 : Set ι) ↔ Function.Injective (f ∘ c.vertexEmbedding) := by
+    Set.InjOn f (c.val.val : Set ι) ↔ Function.Injective (f ∘ c.vertexEmbedding) := by
   refine ⟨fun hf i j hij ↦ c.vertexEmbedding.injective
     (hf (c.vertexEmbedding_mem i) (c.vertexEmbedding_mem j) hij), fun hf x hx y hy hxy ↦ ?_⟩
   have hx' : x ∈ Finset.univ.image c.vertexEmbedding := by
@@ -539,7 +576,7 @@ private theorem tupleChain_apply_commute {R : Type v} [Ring R] {n : ℕ}
   by_cases hinj : Function.Injective g
   · obtain ⟨c, σ, rfl⟩ := RealizationCell.exists_eq_vertexEmbedding_comp (K := L) hinj hg
     rw [TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp, Units.smul_def,
-      Finsupp.smul_apply, Finsupp.single_apply]
+      smul_apply, Finsupp.single_apply]
     split_ifs
     · rw [zsmul_eq_mul, mul_one]; exact Int.cast_comm (Equiv.Perm.sign σ : ℤ) r
     · simp
@@ -561,7 +598,7 @@ def cochainMap (R : Type v) [Ring R]
   map_smul' r y := by
     ext c
     have hc : Finset.univ.image (f ∘ c.vertexEmbedding) ∈ L :=
-      f.image_comp_mem (c.image_vertexEmbedding ▸ c.1.2)
+      f.image_comp_mem (c.image_vertexEmbedding ▸ c.val.property)
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, cochainEval,
       Finsupp.linearCombination_apply, TauCeti.OrderedSimplicialChain.map_single, one_smul]
     rw [Finsupp.sum, Finsupp.sum, Finset.mul_sum]
@@ -606,7 +643,7 @@ theorem cochainMap_apply_of_not_injOn (R : Type v) [Ring R]
     (f : PreAbstractSimplicialComplex.SimplicialMap
       K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : L.OrderedSimplicialCochain R n) (c : K.RealizationCell n)
-    (hf : ¬ Set.InjOn f (c.1.1 : Set ι)) :
+    (hf : ¬ Set.InjOn f (c.val.val : Set ι)) :
     cochainMap R f n y c = 0 := by
   have hni : ¬ Function.Injective (f ∘ c.vertexEmbedding) := by
     rwa [← injOn_iff_injective_comp_vertexEmbedding]
@@ -617,7 +654,7 @@ theorem cochainMap_apply_of_strictMonoOn (R : Type v) [Ring R]
     (f : PreAbstractSimplicialComplex.SimplicialMap
       K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : L.OrderedSimplicialCochain R n) (c : K.RealizationCell n)
-    (hc : StrictMonoOn f (c.1.1 : Set ι)) :
+    (hc : StrictMonoOn f (c.val.val : Set ι)) :
     cochainMap R f n y c = y (c.map f hc.injOn) := by
   rw [cochainMap_apply, TauCeti.OrderedSimplicialChain.map_single_of_strictMonoOn f c hc 1,
     cochainEval_single, one_mul]
@@ -628,22 +665,24 @@ theorem cochainMap_apply_of_injOn (R : Type v) [Ring R]
     (f : PreAbstractSimplicialComplex.SimplicialMap
       K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : L.OrderedSimplicialCochain R n) (c : K.RealizationCell n)
-    (hf : Set.InjOn f (c.1.1 : Set ι)) :
+    (hf : Set.InjOn f (c.val.val : Set ι)) :
     cochainMap R f n y c =
       Equiv.Perm.sign (Tuple.sort (f ∘ c.vertexEmbedding)) • y (c.map f hf) := by
   have hinj : Function.Injective (f ∘ c.vertexEmbedding) :=
     (injOn_iff_injective_comp_vertexEmbedding f c).mp hf
-  have himg : Finset.univ.image (f ∘ c.vertexEmbedding) = (c.map f hf).1.1 := by
+  have himg : Finset.univ.image (f ∘ c.vertexEmbedding) = (c.map f hf).val.val := by
     simp [← Finset.image_image]
   have hsort : (f ∘ c.vertexEmbedding) ∘ Tuple.sort (f ∘ c.vertexEmbedding) =
       (c.map f hf).vertexEmbedding := by
     have h1 := Tuple.comp_sort_eq_orderEmbOfFin hinj
     have hcard : (Finset.univ.image (f ∘ c.vertexEmbedding)).card = n + 1 := by
-      rw [himg, (c.map f hf).2]
+      rw [himg, (c.map f hf).property]
     have h2 : (Finset.univ.image (f ∘ c.vertexEmbedding)).orderEmbOfFin hcard =
-        (c.map f hf).1.1.orderEmbOfFin (c.map f hf).2 := by congr 1
-    have h3 : ⇑((c.map f hf).1.1.orderEmbOfFin (c.map f hf).2) = ⇑(c.map f hf).vertexEmbedding :=
-      (Finset.orderEmbOfFin_unique (c.map f hf).2 (fun i ↦ (c.map f hf).vertexEmbedding_mem i)
+        (c.map f hf).val.val.orderEmbOfFin (c.map f hf).property := by congr 1
+    have h3 : ⇑((c.map f hf).val.val.orderEmbOfFin (c.map f hf).property) =
+        ⇑(c.map f hf).vertexEmbedding :=
+      (Finset.orderEmbOfFin_unique (c.map f hf).property (fun i ↦
+          (c.map f hf).vertexEmbedding_mem i)
         (c.map f hf).strictMono_vertexEmbedding).symm
     exact h1.trans (by rw [h2, h3])
   let σ : Equiv.Perm (Fin (n + 1)) := Tuple.sort (f ∘ c.vertexEmbedding)
@@ -733,10 +772,10 @@ def cohomologyMap (R : Type v) [Ring R]
       K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : LinearMap.ker (L.orderedCoboundary R n)) :
     cohomologyMap R f n (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk ⟨cochainMap R f n y.1, by
-        have hc := LinearMap.congr_fun (orderedCoboundary_comp_cochainMap R f n) y.1
+      Submodule.Quotient.mk ⟨cochainMap R f n y.val, by
+        have hc := LinearMap.congr_fun (orderedCoboundary_comp_cochainMap R f n) y.val
         simp only [LinearMap.comp_apply] at hc
-        rw [LinearMap.mem_ker, hc, LinearMap.mem_ker.mp y.2, map_zero]⟩ := by rfl
+        rw [LinearMap.mem_ker, hc, LinearMap.mem_ker.mp y.property, map_zero]⟩ := by rfl
 
 /-- The identity simplicial map induces the identity on simplicial cohomology. -/
 @[simp] theorem cohomologyMap_id (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R] (n : ℕ) :
@@ -757,7 +796,7 @@ theorem cohomologyMap_comp (R : Type v) [Ring R]
 
 /-- Independence of total order: any two `LinearOrder` structures on `α` induce canonically
 isomorphic ordered simplicial cohomology modules via the identity simplicial map. -/
-def cohomologyEquivOfLinearOrder {α : Type u} (K : AbstractSimplicialComplex α)
+@[expose] def cohomologyEquivOfLinearOrder {α : Type u} (K : AbstractSimplicialComplex α)
     (lo₁ lo₂ : LinearOrder α) (R : Type v) [Ring R] (n : ℕ) :
     @SimplicialCohomology α lo₁ K R _ n ≃ₗ[R] @SimplicialCohomology α lo₂ K R _ n :=
   let id₁ : @PreAbstractSimplicialComplex.SimplicialMap α α lo₁.toDecidableEq
@@ -801,22 +840,23 @@ def simplicialCohomologyEquivDualHomology (K : AbstractSimplicialComplex ι)
       Module.Dual k (K.SimplicialHomology k n) :=
     { toFun := fun x ↦
         Submodule.liftQ _
-          ((K.cochainEval k n x.1).comp (LinearMap.ker (K.orderedOutBoundary k n)).subtype)
+          ((K.cochainEval k n x.val).comp (LinearMap.ker (K.orderedOutBoundary k n)).subtype)
           (by
             rintro ⟨z, hz⟩ hzb
             simp only [Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range] at hzb
             obtain ⟨w, rfl⟩ := hzb
             simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype]
-            rw [← K.cochainEval_orderedCoboundary k n x.1 w, LinearMap.mem_ker.mp x.2]
+            rw [← K.cochainEval_orderedCoboundary k n x.val w, LinearMap.mem_ker.mp x.property]
             simp [cochainEval])
       map_add' := fun x y ↦ by
         apply Submodule.linearMap_qext; ext ⟨z, hz⟩
-        change K.cochainEval k n (x.1 + y.1) z = K.cochainEval k n x.1 z + K.cochainEval k n y.1 z
+        change K.cochainEval k n (x.val + y.val) z =
+            K.cochainEval k n x.val z + K.cochainEval k n y.val z
         simp only [cochainEval, Finsupp.linearCombination_apply, Finsupp.sum, Pi.add_apply,
           smul_eq_mul, mul_add, Finset.sum_add_distrib]
       map_smul' := fun r x ↦ by
         apply Submodule.linearMap_qext; ext ⟨z, hz⟩
-        change K.cochainEval k n (r • x.1) z = r * K.cochainEval k n x.1 z
+        change K.cochainEval k n (r • x.val) z = r * K.cochainEval k n x.val z
         simp only [cochainEval, Finsupp.linearCombination_apply, Finsupp.sum, Pi.smul_apply,
           smul_eq_mul, Finset.mul_sum]
         refine Finset.sum_congr rfl fun c _ ↦ by ring }
@@ -894,6 +934,14 @@ def simplicialCohomologyEquivDualHomology (K : AbstractSimplicialComplex ι)
         rw [← hu', K.cochainEval_orderedCoboundary k m u' z, hz', map_zero]
   exact (Submodule.quotEquivOfEq _ _ hker.symm).trans (evalCocycle.quotKerEquivOfSurjective hsurj)
 
+/-- Evaluation of `simplicialCohomologyEquivDualHomology` on a cocycle class and homology class. -/
+@[simp] theorem simplicialCohomologyEquivDualHomology_mk_mk
+    (K : AbstractSimplicialComplex ι) (k : Type v) [Field k] (n : ℕ)
+    (x : LinearMap.ker (K.orderedCoboundary k n))
+    (z : LinearMap.ker (K.orderedOutBoundary k n)) :
+    K.simplicialCohomologyEquivDualHomology k n (Submodule.Quotient.mk x)
+        (Submodule.Quotient.mk z) = K.cochainEval k n x.val z.val := by rfl
+
 /-- If `K` has finitely many faces, `K.SimplicialCohomology k n` is finite-dimensional. -/
 theorem finiteDimensional_simplicialCohomology_of_finite (K : AbstractSimplicialComplex ι)
     (hK : K.faces.Finite) (k : Type v) [Field k] (n : ℕ) :
@@ -922,29 +970,26 @@ def simplicialCohomologyZeroEquivComponents (K : AbstractSimplicialComplex ι)
       (Quot (fun u v : ι ↦ ({u, v} : Finset ι) ∈ K) → R) :=
   let eKer : LinearMap.ker (K.orderedCoboundary R 0) ≃ₗ[R]
       (Quot (fun u v : ι ↦ ({u, v} : Finset ι) ∈ K) → R) :=
-    { toFun := fun x ↦ Quot.lift (fun v ↦ x.1 (RealizationCell.vertex K v)) fun u v huv ↦ by
+    { toFun := fun x ↦ Quot.lift (fun v ↦ x.val (RealizationCell.vertex K v)) fun u v huv ↦ by
         by_cases h : u = v
         · subst h; rfl
         · let e : K.RealizationCell 1 := ⟨⟨{u, v}, huv⟩, Finset.card_pair h⟩
-          have hx0 : ∑ j : Fin 2, (-1 : R) ^ (j : ℕ) * x.1 (e.face j) = 0 :=
-            congrFun (LinearMap.mem_ker.mp x.2) e
+          have hx0 : ∑ j : Fin 2, (-1 : R) ^ (j : ℕ) * x.val (e.face j) = 0 :=
+            congrFun (LinearMap.mem_ker.mp x.property) e
           rw [Fin.sum_univ_two] at hx0
           simp only [Fin.val_zero, pow_zero, one_mul, Fin.val_one, pow_one, neg_one_mul] at hx0
-          have heq : x.1 (e.face 0) = x.1 (e.face 1) :=
+          have heq : x.val (e.face 0) = x.val (e.face 1) :=
             eq_of_sub_eq_zero (by simpa [sub_eq_add_neg] using hx0)
           have hlt : e.vertexEmbedding 0 < e.vertexEmbedding 1 :=
             e.strictMono_vertexEmbedding (by decide : (0 : Fin 2) < 1)
           have h0m : e.vertexEmbedding 0 ∈ ({u, v} : Finset ι) := e.vertexEmbedding_mem 0
           have h1m : e.vertexEmbedding 1 ∈ ({u, v} : Finset ι) := e.vertexEmbedding_mem 1
-          have himg : e.1.1 = {e.vertexEmbedding 0, e.vertexEmbedding 1} := by
+          have himg : e.val.val = {e.vertexEmbedding 0, e.vertexEmbedding 1} := by
             rw [← e.image_vertexEmbedding]; ext w
             simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert,
               Finset.mem_singleton, eq_comm]
-            refine ⟨fun ⟨a, ha⟩ ↦ ?_,
+            refine ⟨fun ⟨a, ha⟩ ↦ by fin_cases a <;> simp [ha],
               fun h ↦ h.elim (fun h0 ↦ ⟨0, h0⟩) (fun h1 ↦ ⟨1, h1⟩)⟩
-            fin_cases a
-            · exact Or.inl ha
-            · exact Or.inr ha
           have hf0 : e.face 0 = RealizationCell.vertex K (e.vertexEmbedding 1) := by
             apply RealizationCell.ext
             rw [RealizationCell.face_val, RealizationCell.vertex_val, himg]
@@ -971,13 +1016,13 @@ def simplicialCohomologyZeroEquivComponents (K : AbstractSimplicialComplex ι)
             f (Quot.mk _ ((e.face j).vertexEmbedding 0)) = 0
           rw [Fin.sum_univ_two]
           simp only [Fin.val_zero, pow_zero, one_mul, Fin.val_one, pow_one, neg_one_mul]
-          have hsub : ({e.vertexEmbedding 1, e.vertexEmbedding 0} : Finset ι) ⊆ e.1.1 := by
+          have hsub : ({e.vertexEmbedding 1, e.vertexEmbedding 0} : Finset ι) ⊆ e.val.val := by
             intro w hw
             rcases Finset.mem_insert.mp hw with rfl | hw
             · exact e.vertexEmbedding_mem 1
             · rw [Finset.mem_singleton.mp hw]; exact e.vertexEmbedding_mem 0
           have hadj : ({e.vertexEmbedding 1, e.vertexEmbedding 0} : Finset ι) ∈ K :=
-            K.isRelLowerSet_faces.mem_of_le e.1.2 hsub (Finset.insert_nonempty _ _)
+            K.isRelLowerSet_faces.mem_of_le e.val.property hsub (Finset.insert_nonempty _ _)
           have hq : Quot.mk (fun u v : ι ↦ ({u, v} : Finset ι) ∈ K) (e.vertexEmbedding 1) =
               Quot.mk _ (e.vertexEmbedding 0) := Quot.sound hadj
           have h0 : (e.face 0).vertexEmbedding 0 = e.vertexEmbedding 1 := by simp
@@ -985,7 +1030,7 @@ def simplicialCohomologyZeroEquivComponents (K : AbstractSimplicialComplex ι)
           rw [h0, h1, hq, add_neg_cancel])⟩
       left_inv := fun x ↦ by
         apply Subtype.ext; ext c
-        change x.1 (RealizationCell.vertex K (c.vertexEmbedding 0)) = x.1 c
+        change x.val (RealizationCell.vertex K (c.vertexEmbedding 0)) = x.val c
         rw [← c.eq_vertex]
       right_inv := fun f ↦ by ext q; induction q using Quot.ind with | _ v => simp
       map_add' := fun _ _ ↦ by ext q; induction q using Quot.ind with | _ v => rfl
@@ -996,7 +1041,7 @@ def simplicialCohomologyZeroEquivComponents (K : AbstractSimplicialComplex ι)
 @[simp] theorem simplicialCohomologyZeroEquivComponents_mk (K : AbstractSimplicialComplex ι)
     (R : Type v) [Ring R] (x : LinearMap.ker (K.orderedCoboundary R 0)) (v : ι) :
     K.simplicialCohomologyZeroEquivComponents R (Submodule.Quotient.mk x) (Quot.mk _ v) =
-      x.1 (RealizationCell.vertex K v) := by rfl
+      x.val (RealizationCell.vertex K v) := by rfl
 
 end FieldDuality
 
@@ -1034,27 +1079,33 @@ def realizationCellEquivFace (K : PreAbstractSimplicialComplex α) (n : ℕ) :
   classical
   exact
     { toFun := fun c ↦
-        ⟨c.1.1.image Subtype.val, c.1.2, by
-          rw [Finset.card_image_of_injective _ Subtype.val_injective, c.2]⟩
+        ⟨c.val.val.image Subtype.val, c.val.property, by
+          rw [Finset.card_image_of_injective _ Subtype.val_injective, c.property]⟩
       invFun := fun s ↦
-        have heq : (s.1.subtype (· ∈ K.vertices)).image Subtype.val = s.1 := by
+        have heq : (s.val.subtype (· ∈ K.vertices)).image Subtype.val = s.val := by
           ext v
           simp only [Finset.mem_image, Finset.mem_subtype, Subtype.exists, exists_and_right,
             exists_eq_right]
-          exact ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨mem_vertices_of_mem s.2.1 hv, hv⟩⟩
-        ⟨⟨s.1.subtype (· ∈ K.vertices), by
-          change (s.1.subtype (· ∈ K.vertices)).image Subtype.val ∈ K; rw [heq]; exact s.2.1⟩,
-          by rw [← Finset.card_image_of_injective _ Subtype.val_injective, heq]; exact s.2.2⟩
+          exact ⟨fun ⟨_, hv⟩ ↦ hv, fun hv ↦ ⟨mem_vertices_of_mem s.property.1 hv, hv⟩⟩
+        ⟨⟨s.val.subtype (· ∈ K.vertices), by
+          change (s.val.subtype
+              (· ∈ K.vertices)).image Subtype.val ∈ K; rw [heq]; exact s.property.1⟩,
+          by rw [← Finset.card_image_of_injective _ Subtype.val_injective, heq]; exact s.property.2⟩
       left_inv := fun c ↦ by
         apply AbstractSimplicialComplex.RealizationCell.ext; ext v
         simp only [Finset.mem_subtype, Finset.mem_image, Subtype.exists, mem_vertices,
           exists_and_right, exists_eq_right, Subtype.coe_eta, exists_prop, and_iff_right_iff_imp]
-        exact fun _ ↦ v.2
+        exact fun _ ↦ v.property
       right_inv := fun s ↦ by
         apply Subtype.ext; ext v
         simp only [Finset.mem_image, Subtype.exists, exists_and_right, exists_eq_right]
         exact ⟨fun ⟨_, hv⟩ ↦ by simpa using hv,
-          fun hv ↦ ⟨mem_vertices_of_mem s.2.1 hv, by simpa⟩⟩ }
+          fun hv ↦ ⟨mem_vertices_of_mem s.property.1 hv, by simpa⟩⟩ }
+
+/-- Underlying ambient face of a realization cell under `realizationCellEquivFace`. -/
+@[simp] theorem realizationCellEquivFace_coe (K : PreAbstractSimplicialComplex α) (n : ℕ)
+    (c : K.vertexComplex.RealizationCell n) :
+    (K.realizationCellEquivFace n c).val = c.val.val.image Subtype.val := by rfl
 
 /-- Ordered simplicial `n`-cochains on a pre-abstract simplicial complex `K` with values in `R`. -/
 abbrev OrderedSimplicialCochain (K : PreAbstractSimplicialComplex α) (R : Type v) (n : ℕ) :
@@ -1063,7 +1114,8 @@ abbrev OrderedSimplicialCochain (K : PreAbstractSimplicialComplex α) (R : Type 
 
 /-- Canonical `R`-linear isomorphism between `OrderedSimplicialCochain K R n` and `R`-valued
 functions on `(n + 1)`-element faces `{σ : Finset α // σ ∈ K ∧ σ.card = n + 1}`. -/
-def cochainEquivFaceFun (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R] (n : ℕ) :
+@[expose] def cochainEquivFaceFun (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R]
+    (n : ℕ) :
     OrderedSimplicialCochain K R n ≃ₗ[R]
       ({σ : Finset α // σ ∈ K ∧ σ.card = n + 1} → R) :=
   LinearEquiv.funCongrLeft R R (K.realizationCellEquivFace n).symm
@@ -1077,7 +1129,8 @@ def cochainEquivDualChain (K : PreAbstractSimplicialComplex α) (R : Type v) [Co
   K.vertexComplex.cochainEquivDualChain R n
 
 /-- The ordered simplicial coboundary `δ^n : C^n(K; R) →ₗ[R] C^{n+1}(K; R)` on `K`. -/
-def orderedCoboundary (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R] (n : ℕ) :
+@[expose] def orderedCoboundary (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R]
+    (n : ℕ) :
     OrderedSimplicialCochain K R n →ₗ[R] OrderedSimplicialCochain K R (n + 1) :=
   K.vertexComplex.orderedCoboundary R n
 
@@ -1105,7 +1158,8 @@ theorem cochainEquivDualChain_orderedCoboundary (K : PreAbstractSimplicialComple
   K.vertexComplex.cochainEquivDualChain_orderedCoboundary R n x
 
 /-- The ordered simplicial cochain complex of `K` in `CochainComplex (ModuleCat R) ℕ`. -/
-def orderedSimplicialCochainComplex (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R] :
+@[expose] def orderedSimplicialCochainComplex (K : PreAbstractSimplicialComplex α)
+    (R : Type v) [Ring R] :
     CochainComplex (ModuleCat.{max u v} R) ℕ :=
   K.vertexComplex.orderedSimplicialCochainComplex R
 
@@ -1115,14 +1169,15 @@ abbrev SimplicialCohomology (K : PreAbstractSimplicialComplex α) (R : Type v) [
   K.vertexComplex.SimplicialCohomology R n
 
 /-- Canonical `R`-linear isomorphism `H^0(K; R) ≃ₗ[R] ker(δ^0)`. -/
-def simplicialCohomologyZeroEquiv (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R] :
+@[expose] def simplicialCohomologyZeroEquiv (K : PreAbstractSimplicialComplex α)
+    (R : Type v) [Ring R] :
     SimplicialCohomology K R 0 ≃ₗ[R] LinearMap.ker (orderedCoboundary K R 0) :=
   K.vertexComplex.simplicialCohomologyZeroEquiv R
 
 /-- Canonical isomorphism identifying `SimplicialCohomology K R n` with the categorical homology of
 `orderedSimplicialCochainComplex K R`. -/
-def simplicialCohomologyIsoHomology (K : PreAbstractSimplicialComplex α) (R : Type v) [Ring R]
-    (n : ℕ) :
+@[expose] def simplicialCohomologyIsoHomology (K : PreAbstractSimplicialComplex α)
+    (R : Type v) [Ring R] (n : ℕ) :
     ModuleCat.of R (SimplicialCohomology K R n) ≅
       (orderedSimplicialCochainComplex K R).homology n :=
   K.vertexComplex.simplicialCohomologyIsoHomology R n
@@ -1139,7 +1194,7 @@ def cochainMap (R : Type v) [Ring R]
   AbstractSimplicialComplex.cochainMap R (redecMap f) n
 
 /-- Convenience wrapper for the cochain map induced by an ambient simplicial map `f : K → L`. -/
-def cochainMapOfSimplicialMap (R : Type v) [Ring R] (f : SimplicialMap K L) (n : ℕ) :
+@[expose] def cochainMapOfSimplicialMap (R : Type v) [Ring R] (f : SimplicialMap K L) (n : ℕ) :
     OrderedSimplicialCochain L R n →ₗ[R] OrderedSimplicialCochain K R n :=
   cochainMap R f.onVertexComplex n
 
@@ -1148,7 +1203,7 @@ theorem cochainMap_apply_of_not_injOn (R : Type v) [Ring R]
     (f : SimplicialMap K.vertexComplex.toPreAbstractSimplicialComplex
       L.vertexComplex.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : OrderedSimplicialCochain L R n) (c : K.vertexComplex.RealizationCell n)
-    (hf : ¬ Set.InjOn f (c.1.1 : Set K.vertices)) :
+    (hf : ¬ Set.InjOn f (c.val.val : Set K.vertices)) :
     cochainMap R f n y c = 0 :=
   AbstractSimplicialComplex.cochainMap_apply_of_not_injOn R (redecMap f) n y c
     (by rwa [coe_redecMap])
@@ -1158,7 +1213,7 @@ theorem cochainMap_apply_of_strictMonoOn (R : Type v) [Ring R]
     (f : SimplicialMap K.vertexComplex.toPreAbstractSimplicialComplex
       L.vertexComplex.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : OrderedSimplicialCochain L R n) (c : K.vertexComplex.RealizationCell n)
-    (hc : StrictMonoOn f (c.1.1 : Set K.vertices)) :
+    (hc : StrictMonoOn f (c.val.val : Set K.vertices)) :
     cochainMap R f n y c = y (c.map f hc.injOn) := by
   have h1 := AbstractSimplicialComplex.cochainMap_apply_of_strictMonoOn R (redecMap f) n y c
     (by rwa [coe_redecMap])
@@ -1171,7 +1226,7 @@ theorem cochainMap_apply_of_injOn (R : Type v) [Ring R]
     (f : SimplicialMap K.vertexComplex.toPreAbstractSimplicialComplex
       L.vertexComplex.toPreAbstractSimplicialComplex)
     (n : ℕ) (y : OrderedSimplicialCochain L R n) (c : K.vertexComplex.RealizationCell n)
-    (hf : Set.InjOn f (c.1.1 : Set K.vertices)) :
+    (hf : Set.InjOn f (c.val.val : Set K.vertices)) :
     cochainMap R f n y c =
       Equiv.Perm.sign (Tuple.sort (f ∘ c.vertexEmbedding)) • y (c.map f hf) := by
   have h1 := AbstractSimplicialComplex.cochainMap_apply_of_injOn R (redecMap f) n y c
@@ -1274,7 +1329,7 @@ theorem cohomologyMap_comp (R : Type v) [Ring R]
   rw [cohomologyMap, hcomp, AbstractSimplicialComplex.cohomologyMap_comp]; rfl
 
 /-- An active-vertex simplicial isomorphism induces an `R`-linear isomorphism on cohomology. -/
-def cohomologyEquivOfVertexSimplicialEquiv (R : Type v) [Ring R]
+@[expose] def cohomologyEquivOfVertexSimplicialEquiv (R : Type v) [Ring R]
     (e : VertexSimplicialEquiv K L) (n : ℕ) :
     SimplicialCohomology L R n ≃ₗ[R] SimplicialCohomology K R n :=
   LinearEquiv.ofLinearMap
@@ -1297,13 +1352,13 @@ def cohomologyEquivOfVertexSimplicialEquiv (R : Type v) [Ring R]
 
 /-- An ambient simplicial equivalence `e : SimplicialEquiv K L` induces an `R`-linear isomorphism
 on simplicial cohomology in every degree. -/
-def cohomologyEquivOfSimplicialEquiv (R : Type v) [Ring R]
+@[expose] def cohomologyEquivOfSimplicialEquiv (R : Type v) [Ring R]
     (e : SimplicialEquiv K L) (n : ℕ) :
     SimplicialCohomology L R n ≃ₗ[R] SimplicialCohomology K R n :=
   cohomologyEquivOfVertexSimplicialEquiv R e.onVertexComplex n
 
 /-- Cochain restriction along a subcomplex inclusion `h : K' ≤ K`. -/
-def cochainRestrict (R : Type v) [Ring R] (h : K' ≤ K) (n : ℕ) :
+@[expose] def cochainRestrict (R : Type v) [Ring R] (h : K' ≤ K) (n : ℕ) :
     OrderedSimplicialCochain K R n →ₗ[R] OrderedSimplicialCochain K' R n :=
   cochainMap R (SimplicialMap.inclusion h).onVertexComplex n
 
@@ -1351,9 +1406,17 @@ def cohomologyEquivOfLinearOrder {V : Type u} (K : PreAbstractSimplicialComplex 
   e1.trans (@castCohomologyOfEq K.vertices (@Subtype.instLinearOrder V lo₂ (· ∈ K.vertices))
     _ _ hvc R _ n)
 
+/-- Changing to the same linear order induces the identity isomorphism on `SimplicialCohomology`. -/
+@[simp] theorem cohomologyEquivOfLinearOrder_self {V : Type u}
+    (K : PreAbstractSimplicialComplex V) (lo : LinearOrder V) (R : Type v) [Ring R] (n : ℕ) :
+    @cohomologyEquivOfLinearOrder V K lo lo R _ n = LinearEquiv.refl R _ := by
+  ext x
+  simp [cohomologyEquivOfLinearOrder, AbstractSimplicialComplex.cohomologyEquivOfLinearOrder,
+    castCohomologyOfEq]
+
 /-- Over any field `k`, `SimplicialCohomology K k n` is canonically `k`-linearly isomorphic to
 `Module.Dual k (K.vertexComplex.SimplicialHomology k n)`. -/
-def simplicialCohomologyEquivDualHomology (K : PreAbstractSimplicialComplex α)
+@[expose] def simplicialCohomologyEquivDualHomology (K : PreAbstractSimplicialComplex α)
     (k : Type v) [Field k] (n : ℕ) :
     SimplicialCohomology K k n ≃ₗ[k] Module.Dual k (K.vertexComplex.SimplicialHomology k n) :=
   K.vertexComplex.simplicialCohomologyEquivDualHomology k n
@@ -1375,15 +1438,15 @@ theorem finrank_simplicialCohomology_eq_bettiNumber (K : PreAbstractSimplicialCo
 
 /-- Over any ring `R`, `SimplicialCohomology K R 0` is canonically `R`-linearly isomorphic to
 `R`-valued functions on connected components of `K`. -/
-def simplicialCohomologyZeroEquivComponents (K : PreAbstractSimplicialComplex α)
+@[expose] def simplicialCohomologyZeroEquivComponents (K : PreAbstractSimplicialComplex α)
     (R : Type v) [Ring R] :
     SimplicialCohomology K R 0 ≃ₗ[R]
-      (Quot (fun u v : K.vertices ↦ ({u.1, v.1} : Finset α) ∈ K) → R) :=
+      (Quot (fun u v : K.vertices ↦ ({u.val, v.val} : Finset α) ∈ K) → R) :=
   let hrel :
       (fun u v : K.vertices ↦
         (@insert K.vertices (Finset K.vertices)
           (@Finset.instInsert K.vertices LinearOrder.toDecidableEq) u {v}) ∈ K.vertexComplex) =
-      (fun u v : K.vertices ↦ ({u.1, v.1} : Finset α) ∈ K) := by
+      (fun u v : K.vertices ↦ ({u.val, v.val} : Finset α) ∈ K) := by
     have hdec : (LinearOrder.toDecidableEq : DecidableEq K.vertices) =
         @Subtype.instDecidableEq α (· ∈ K.vertices) LinearOrder.toDecidableEq :=
       Subsingleton.elim _ _
@@ -1398,13 +1461,13 @@ components of `K`. -/
 theorem finrank_simplicialCohomology_zero_eq_natCard_components
     (K : PreAbstractSimplicialComplex α) (hK : K.faces.Finite) (k : Type v) [Field k] :
     Module.finrank k (SimplicialCohomology K k 0) =
-      Nat.card (Quot (fun u v : K.vertices ↦ ({u.1, v.1} : Finset α) ∈ K)) := by
+      Nat.card (Quot (fun u v : K.vertices ↦ ({u.val, v.val} : Finset α) ∈ K)) := by
   have hfinV : K.vertices.Finite :=
     hK.preimage (Finset.singleton_injective (α := α)).injOn
   have : Finite K.vertices := hfinV.to_subtype
-  have : Finite (Quot (fun u v : K.vertices ↦ ({u.1, v.1} : Finset α) ∈ K)) :=
+  have : Finite (Quot (fun u v : K.vertices ↦ ({u.val, v.val} : Finset α) ∈ K)) :=
     Finite.of_surjective _ Quot.mk_surjective
-  let := Fintype.ofFinite (Quot (fun u v : K.vertices ↦ ({u.1, v.1} : Finset α) ∈ K))
+  let := Fintype.ofFinite (Quot (fun u v : K.vertices ↦ ({u.val, v.val} : Finset α) ∈ K))
   rw [(K.simplicialCohomologyZeroEquivComponents k).finrank_eq, Module.finrank_pi,
     Nat.card_eq_fintype_card]
 
@@ -1420,15 +1483,13 @@ theorem finrank_simplicialCohomology_standardSuccSimplexBoundary_one (k : Type v
     Module.finrank k
         ((AbstractSimplicialComplex.standardSuccSimplexBoundary 1).SimplicialCohomology k 1) =
       1 := by
-  rw [AbstractSimplicialComplex.finrank_simplicialCohomology_eq_bettiNumber _
-    (Set.toFinite _) k 1]
+  rw [AbstractSimplicialComplex.finrank_simplicialCohomology_eq_bettiNumber _ (Set.toFinite _) k 1]
   exact AbstractSimplicialComplex.bettiNumber_standardSuccSimplexBoundary_one_one k
 
 /-- The full `2`-simplex on `Fin 3` has vanishing first cohomology over any field `k`. -/
 theorem finrank_simplicialCohomology_top_fin_three_one (k : Type v) [Field k] :
     Module.finrank k ((⊤ : AbstractSimplicialComplex (Fin 3)).SimplicialCohomology k 1) = 0 := by
-  rw [AbstractSimplicialComplex.finrank_simplicialCohomology_eq_bettiNumber _
-    (Set.toFinite _) k 1]
+  rw [AbstractSimplicialComplex.finrank_simplicialCohomology_eq_bettiNumber _ (Set.toFinite _) k 1]
   exact AbstractSimplicialComplex.bettiNumber_top_fin_three_one k
 
 end Witnesses

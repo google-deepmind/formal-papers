@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RingTheory.Derivation.Polynomial
+public import TauCeti.Algebra.MvPolynomial.PDeriv
 
 import Mathlib.Algebra.MvPolynomial.CommRing
 
@@ -8,7 +9,7 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 # Univariate Variable-Slice Coefficients and Linear Slice Decomposition
 
 This module develops univariate variable-slice coefficients on `MvPolynomial σ R` and variable-set
-preservation for formal partial derivatives and coefficient derivations:
+preservation for coefficient derivations:
 
 - **Univariate variable-slice coefficients (`MvPolynomial.coeffOf`)**: extracts the polynomial
   coefficient $c_{u, d}(P)$ of $X_u^d$ in $P$ without requiring `[DecidableEq σ]`, establishing
@@ -17,10 +18,10 @@ preservation for formal partial derivatives and coefficient derivations:
   `∑ d ∈ Finset.range (P.degreeOf u + 1), coeffOf u P d * X u ^ d = P`, partial-derivative
   expansions `pderiv_eq_sum_coeffOf`, and the linear slice decomposition
   `linear_slice_decomposition` for $P = A X_u + B$.
-- **Derivation variable bounds (`MvPolynomial.vars_pderiv_subset`,
-  `MvPolynomial.vars_coeffDerivation_subset`)**: shows that neither formal partial differentiation
-  along a coordinate `u` nor coefficient derivation along `d : Derivation k R R` introduces new
-  polynomial indeterminates.
+- **Derivation variable bounds (`MvPolynomial.vars_coeffDerivation_subset`)**: shows that
+  coefficient derivation along `d : Derivation k R R` introduces no new polynomial indeterminates
+  (while `MvPolynomial.vars_pderiv_subset` is provided upstream by
+  `TauCeti.Algebra.MvPolynomial.PDeriv`).
 
 ## Main declarations
 
@@ -34,8 +35,13 @@ preservation for formal partial derivatives and coefficient derivations:
   `MvPolynomial.pderiv_eq_coeffOf_one_of_degreeOf_eq_one`,
   `MvPolynomial.linear_slice_decomposition`: finite reconstruction, formal partial derivative
   expansion, and linear slice decomposition.
-- `MvPolynomial.vars_pderiv_subset`, `MvPolynomial.vars_coeffDerivation_subset`: variable-set
-  inclusions under `pderiv` and `coeffDerivation`.
+- `MvPolynomial.vars_coeffDerivation_subset`: variable-set inclusion under `coeffDerivation`.
+
+## References
+
+* C. Valencia-Negrete, J. Flores, M. Perez, M. Romero de Terreros, M. Favela, *A Differential
+  Algebraic Framework for Boundary Layer $α$-Models*, arXiv:2609.16442 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,18 +86,18 @@ theorem coeff_coeffOf (u : σ) (P : MvPolynomial σ R) (d : ℕ) (m : σ →₀ 
         rw [herase, coeff_monomial, ite_eq_left rfl]
       · intro s hs hne
         rw [coeff_monomial, ite_eq_right]; intro heq; apply hne
-        rw [← heq, ← (Finset.mem_filter.mp hs).2, Finsupp.erase_add_single]
+        rw [heq, ← (Finset.mem_filter.mp hs).2, Finsupp.erase_add_single]
       · intro hnot
         exact False.elim (hnot (Finset.mem_filter.mpr ⟨hmem, by simp [hmu]⟩))
     · rw [notMem_support_iff.mp hmem]
       refine Finset.sum_eq_zero fun s hs ↦ ?_
       rw [coeff_monomial, ite_eq_right]; intro heq; apply hmem
       have hsu : s = m + Finsupp.single u d := by
-        rw [← heq, ← (Finset.mem_filter.mp hs).2, Finsupp.erase_add_single]
+        rw [heq, ← (Finset.mem_filter.mp hs).2, Finsupp.erase_add_single]
       exact hsu ▸ (Finset.mem_filter.mp hs).1
   · refine Finset.sum_eq_zero fun s _ ↦ ?_
     rw [coeff_monomial, ite_eq_right]; intro heq; apply hmu
-    rw [← heq, Finsupp.erase_same]
+    rw [heq, Finsupp.erase_same]
 
 @[simp, grind =]
 theorem coeffOf_zero (u : σ) (d : ℕ) : coeffOf u (0 : MvPolynomial σ R) d = 0 := by ext m; simp
@@ -99,7 +105,7 @@ theorem coeffOf_zero (u : σ) (d : ℕ) : coeffOf u (0 : MvPolynomial σ R) d = 
 @[simp, grind =]
 theorem coeffOf_add (u : σ) (P Q : MvPolynomial σ R) (d : ℕ) :
     coeffOf u (P + Q) d = coeffOf u P d + coeffOf u Q d := by
-  ext m; simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]
+  ext m; simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply]
   split_ifs <;> simp
 
 @[simp, grind =]
@@ -119,7 +125,7 @@ theorem coeffOf_eq_of_notMem_vars {u : σ} {P : MvPolynomial σ R} (hu : u ∉ P
     · symm; by_contra hne
       exact hmu (mem_support_notMem_vars_zero (mem_support_iff.mpr hne) hu)
   · ext m
-    simp only [coeff_coeffOf, ite_eq_right hd, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+    simp only [coeff_coeffOf, ite_eq_right hd, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
       Pi.zero_apply]
     split_ifs with hmu
     · by_contra hne
@@ -145,17 +151,17 @@ theorem coeffOf_mul_X_pow (u : σ) (P : MvPolynomial σ R) (k d : ℕ) :
     split_ifs with hmu
     · rw [X_pow_eq_monomial, coeff_mul_monomial', mul_one, ite_eq_left]
       · congr 1; ext v
-        simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
+        simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
         split_ifs with huv
         · subst huv; omega
         · simp
-      · intro v; simp only [Finsupp.single_apply, Finsupp.add_apply]
+      · intro v; simp only [Finsupp.single_apply, add_apply]
         split_ifs with huv
         · subst huv; omega
         · exact Nat.zero_le _
     · rfl
   · rw [ite_eq_right hkd]; ext m
-    simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs with hmu
     · rw [X_pow_eq_monomial, coeff_mul_monomial', ite_eq_right]; intro hle
       have hu := hle u; simp [hmu] at hu; omega
@@ -206,7 +212,7 @@ theorem mem_vars_coeffOf_imp {u v : σ} {P : MvPolynomial σ R} {d : ℕ}
   by_cases hmu : m u = 0
   · rw [coeff_coeffOf, ite_eq_left hmu] at hcoeff
     refine (mem_vars_iff_mem_support v).mpr ⟨m + Finsupp.single u d, mem_support_iff.mpr hcoeff, ?_⟩
-    rw [Finsupp.mem_support_iff, Finsupp.add_apply]
+    rw [Finsupp.mem_support_iff, add_apply]
     have hpos : 0 < m v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hmv)
     omega
   · rw [coeff_coeffOf, ite_eq_right hmu] at hcoeff; exact False.elim (hcoeff rfl)
@@ -225,7 +231,7 @@ theorem degreeOf_coeffOf_le (u v : σ) (P : MvPolynomial σ R) (d : ℕ) :
 theorem coeffOf_eq_zero_of_degreeOf_lt {u : σ} {P : MvPolynomial σ R} {d : ℕ}
     (h : P.degreeOf u < d) : coeffOf u P d = 0 := by
   ext m
-  simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   split_ifs with hmu
   · exact notMem_support_iff.mp (notMem_support_of_degreeOf_lt u (by simpa [hmu] using h))
   · rfl
@@ -240,7 +246,7 @@ theorem coeffOf_degreeOf_ne_zero_of_mem_vars {u : σ} {P : MvPolynomial σ R} (h
   intro hzero
   have hc := congrArg (fun Q ↦ Q.coeff (s.erase u)) hzero
   simp only [coeff_coeffOf, Finsupp.erase_same, ↓reduceIte, AddMonoidAlgebra.coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply] at hc
+    FunLike.coe_zero, Pi.zero_apply] at hc
   rw [hsu, Finsupp.erase_add_single] at hc
   exact mem_support_iff.mp hs hc
 
@@ -278,19 +284,6 @@ theorem pderiv_eq_sum_coeffOf (u : σ) (P : MvPolynomial σ R) :
 theorem pderiv_eq_coeffOf_one_of_degreeOf_eq_one {u : σ} {P : MvPolynomial σ R}
     (hdeg : P.degreeOf u = 1) : pderiv u P = coeffOf u P 1 := by
   rw [pderiv_eq_sum_coeffOf u P, hdeg, Finset.sum_range_one, zero_add, one_smul, pow_zero, mul_one]
-
-/-- Every variable appearing in `pderiv u P` already belongs to `P.vars`. -/
-theorem vars_pderiv_subset (u : σ) (P : MvPolynomial σ R) : (pderiv u P).vars ⊆ P.vars := by
-  intro v hv
-  obtain ⟨m, hm, hmv⟩ := (mem_vars_iff_mem_support v).mp hv
-  have hne : (pderiv u P).coeff m ≠ 0 := mem_support_iff.mp hm
-  rw [coeff_pderiv] at hne
-  have hPcoeff : P.coeff (m + Finsupp.single u 1) ≠ 0 := fun h0 ↦ hne (by rw [h0, zero_mul])
-  refine (mem_vars_iff_mem_support v).mpr
-    ⟨m + Finsupp.single u 1, mem_support_iff.mpr hPcoeff, ?_⟩
-  rw [Finsupp.mem_support_iff, Finsupp.add_apply]
-  have hpos : 0 < m v := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hmv)
-  omega
 
 /-- First slice coefficient of $P = A X_u + B$ with $u \notin \mathrm{vars}(A) \cup
 \mathrm{vars}(B)$. -/
@@ -350,12 +343,16 @@ variable {R σ : Type*} [CommRing R]
 @[simp, grind =]
 theorem coeffOf_neg (u : σ) (P : MvPolynomial σ R) (d : ℕ) :
     coeffOf u (-P) d = -coeffOf u P d := by
-  ext m; simp only [coeff_coeffOf, coeff_neg]; split_ifs <;> simp
+  ext m
+  simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply]
+  split_ifs <;> simp
 
 @[simp, grind =]
 theorem coeffOf_sub (u : σ) (P Q : MvPolynomial σ R) (d : ℕ) :
     coeffOf u (P - Q) d = coeffOf u P d - coeffOf u Q d := by
-  ext m; simp only [coeff_coeffOf, coeff_sub]; split_ifs <;> simp
+  ext m
+  simp only [coeff_coeffOf, AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply]
+  split_ifs <;> simp
 
 end CoeffOfRing
 

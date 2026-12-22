@@ -47,6 +47,11 @@ graphs (2006) and Filipovski's lower bound in terms of the clique number (2021).
   Zhou's bound $M_1(G) \le n(n - 1)$ for triangle- and quadrangle-free graphs.
 * `SimpleGraph.filipovski_firstZagrebIndex_ge` and `SimpleGraph.filipovski_firstZagrebIndex_eq_iff`:
   Filipovski's bound $M_1(G) \ge 4mn + n^3/w^2 - n^3$ and its exact equality characterization.
+
+## References
+
+* Sanju Vaidya, Jeff Chang, *Sharp Bounds for Kulli-Basava Indices of Graphs*, arXiv:2609.28143
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -747,8 +752,8 @@ private lemma turan_real_bound [Nonempty V] :
   have hw_rpos : (0 : ℝ) < (G.cliqueNum : ℝ) := Nat.cast_pos.mpr hw_pos
   have hcf : G.CliqueFree (G.cliqueNum + 1) := by
     intro t ht
-    have hle := ht.1.card_le_cliqueNum
-    have hcard := ht.2
+    have hle := ht.isClique.card_le_cliqueNum
+    have hcard := ht.card_eq
     omega
   have hm_le : #G.edgeFinset ≤ turanNumber (Fintype.card V) G.cliqueNum :=
     hcf.card_edgeFinset_le

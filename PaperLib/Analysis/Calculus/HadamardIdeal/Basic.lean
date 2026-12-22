@@ -66,7 +66,7 @@ theorem smoothSubalgebra_def :
     f ∈ smoothSubalgebra E ↔ ContDiff ℝ ∞ f := Iff.rfl
 
 /-- Every element of `smoothSubalgebra E` coerces to a `C^∞` map `E → ℝ`. -/
-theorem contDiff_coe (f : smoothSubalgebra E) : ContDiff ℝ ∞ (f : E → ℝ) := f.2
+theorem contDiff_coe (f : smoothSubalgebra E) : ContDiff ℝ ∞ (f : E → ℝ) := f.property
 
 /-- Evaluating the constant smooth function `algebraMap ℝ (smoothSubalgebra E) c` at `x` gives `c`.
 -/
@@ -84,7 +84,7 @@ def smoothSubalgebraAlgEquivContMDiffMap :
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- Definitional unfolding of `ContDiff.smoothSubalgebraAlgEquivContMDiffMap`. -/
 theorem smoothSubalgebraAlgEquivContMDiffMap_def (f : smoothSubalgebra E) :
@@ -119,10 +119,10 @@ theorem evalAlgHom_surjective (a : E) : Function.Surjective (evalAlgHom a) :=
 
 /-- The ideal `𝔪_a` of smooth scalar functions on `E` vanishing at `a`. -/
 def vanishingIdeal (a : E) : Ideal (smoothSubalgebra E) :=
-  RingHom.ker (evalAlgHom a)
+  RingHom.ker (evalAlgHom a).toRingHom
 
 /-- The kernel of `evalAlgHom a` is `vanishingIdeal a`. -/
-theorem ker_evalAlgHom (a : E) : RingHom.ker (evalAlgHom a) = vanishingIdeal a := rfl
+theorem ker_evalAlgHom (a : E) : RingHom.ker (evalAlgHom a).toRingHom = vanishingIdeal a := rfl
 
 /-- Membership in `ContDiff.vanishingIdeal a` holds iff `f a = 0`. -/
 @[simp, grind =] theorem mem_vanishingIdeal_iff {a : E} {f : smoothSubalgebra E} :
@@ -148,7 +148,7 @@ def quotientVanishingIdealAlgEquiv (a : E) :
     (Ideal.Quotient.liftₐ (vanishingIdeal a) (evalAlgHom a) fun _ hf ↦ hf)
     (Algebra.ofId ℝ (smoothSubalgebra E ⧸ vanishingIdeal a))
     (AlgHom.ext fun _ ↦ rfl)
-    (AlgHom.ext fun q ↦ Quotient.inductionOn' q fun f ↦
+    (AlgHom.ext fun q ↦ Quotient.inductionOn q fun f ↦
       Ideal.Quotient.eq.mpr (mem_vanishingIdeal_iff.mpr (sub_self ((f : E → ℝ) a))))
 
 /-- Definitional unfolding of `ContDiff.quotientVanishingIdealAlgEquiv`. -/

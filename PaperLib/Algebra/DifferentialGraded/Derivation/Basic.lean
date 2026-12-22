@@ -535,7 +535,7 @@ theorem IsDGDerivation.map_mem_range_d {𝒜 : ℤ → Submodule R A} {dA : A �
     D b ∈ _root_.LinearMap.range dA := by
   obtain ⟨a, rfl⟩ := hb
   refine ⟨k.negOnePow • D a, ?_⟩
-  rw [LinearMap.map_smul_of_tower, hD.map_d_eq, negOnePow_smul_negOnePow_smul]
+  rw [LinearMap.map_smul_of_tower, hD.map_d_eq, Int.negOnePow_smul_negOnePow_smul]
 
 end DGDerivationGeneral
 
@@ -569,14 +569,15 @@ theorem IsDGAlgebra.adjointDifferential_mem_gradedDerivationSubmodule (hA : IsDG
 def IsDGAlgebra.derivationDifferential (hA : IsDGAlgebra 𝒜 dA) (k : ℤ) :
     gradedDerivationSubmodule 𝒜 k →ₗ[R] gradedDerivationSubmodule 𝒜 (k + 1) :=
   ((adjointDifferential dA k).comp (gradedDerivationSubmodule 𝒜 k).subtype).codRestrict
-    (gradedDerivationSubmodule 𝒜 (k + 1)) fun D ↦ hA.isGradedDerivation_adjointDifferential D.2
+    (gradedDerivationSubmodule 𝒜 (k +
+      1)) fun D ↦ hA.isGradedDerivation_adjointDifferential D.property
 
 /-- Definitional formula for `IsDGAlgebra.derivationDifferential`. -/
 theorem IsDGAlgebra.derivationDifferential_def (hA : IsDGAlgebra 𝒜 dA) (k : ℤ) :
     hA.derivationDifferential k =
       ((adjointDifferential dA k).comp (gradedDerivationSubmodule 𝒜 k).subtype).codRestrict
         (gradedDerivationSubmodule 𝒜 (k + 1))
-        fun D ↦ hA.isGradedDerivation_adjointDifferential D.2 :=
+        fun D ↦ hA.isGradedDerivation_adjointDifferential D.property :=
   rfl
 
 /-- Coercion of `hA.derivationDifferential k D` to `A →ₗ[R] A` equals `adjointDifferential dA k D`.
@@ -613,14 +614,14 @@ theorem IsDGDerivation.map_mem_cycles {k : ℤ} {D : A →ₗ[R] A}
 def IsDGDerivation.cyclesDerivation {k : ℤ} {D : A →ₗ[R] A}
     (hD : IsDGDerivation 𝒜 dA k D) (hA : IsDGAlgebra 𝒜 dA) : hA.cycles →ₗ[R] hA.cycles :=
   (D.comp hA.cycles.val.toLinearMap).codRestrict hA.cycles.toSubmodule fun z ↦
-    hD.map_mem_cycles hA z.2
+    hD.map_mem_cycles hA z.property
 
 /-- Definitional formula for `IsDGDerivation.cyclesDerivation`. -/
 theorem IsDGDerivation.cyclesDerivation_def {k : ℤ} {D : A →ₗ[R] A}
     (hD : IsDGDerivation 𝒜 dA k D) (hA : IsDGAlgebra 𝒜 dA) :
     hD.cyclesDerivation hA =
       (D.comp hA.cycles.val.toLinearMap).codRestrict hA.cycles.toSubmodule fun z ↦
-        hD.map_mem_cycles hA z.2 :=
+        hD.map_mem_cycles hA z.property :=
   rfl
 
 /-- Coercion of `hD.cyclesDerivation hA z` to `A` equals `D z`. -/

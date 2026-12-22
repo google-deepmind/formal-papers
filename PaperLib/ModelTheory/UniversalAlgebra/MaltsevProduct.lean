@@ -51,6 +51,11 @@ equational varieties over an arbitrary first-order language `L : Language.{u, v}
   `FirstOrder.Language.Variety.regularization_entails_iff`.
 - `FirstOrder.Language.boolXor_models_stronglyIrregular`,
   `FirstOrder.Language.boolAnd_models_tauSemilattice`.
+
+## References
+
+* Tomasz Penza, Anna B. Romanowska, *Mal'tsev products of varieties, II*, arXiv:2404.08843
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,15 +371,15 @@ theorem mem_maltsevProduct_iff_exists_congruence {V W : L.Variety}
   have hsub_theta : IsSubuniverse L A (equivClass θ a) :=
     isSubuniverse_equivClass_iff_isIdempotentElem_quotMk.mpr hidem_theta
   let incl : hsub_rep.substructure →[L] hsub_theta.substructure :=
-    { toFun := fun x ↦ ⟨x.1, by
+    { toFun := fun x ↦ ⟨x.val, by
         rw [← SetLike.mem_coe, IsSubuniverse.coe_substructure]
-        have hx : x.1 ∈ equivClass (W.replicaCong A) a := by
-          simpa only [← SetLike.mem_coe, IsSubuniverse.coe_substructure] using x.2
+        have hx : x.val ∈ equivClass (W.replicaCong A) a := by
+          simpa only [← SetLike.mem_coe, IsSubuniverse.coe_substructure] using x.property
         exact equivClass_mono hle a hx⟩
       map_fun' := fun _ _ ↦ rfl
       map_rel' := fun _ _ h ↦ h }
   have hinj : Function.Injective incl := fun _ _ h ↦
-    Subtype.ext (congrArg (fun z : hsub_theta.substructure ↦ z.1) h)
+    Subtype.ext (congrArg (fun z : hsub_theta.substructure ↦ z.val) h)
   exact (hθV a hsub_theta).of_injective incl hinj
 
 /-- Closure of `maltsevProduct V W` under `L`-embeddings (and hence substructures). -/
@@ -411,16 +416,16 @@ theorem mem_maltsevProduct_of_embedding {V W : L.Variety} {A B : Bundled.{w} L.S
   have hsub_eb : IsSubuniverse L A (equivClass (W.replicaCong A) (e b)) :=
     isSubuniverse_equivClass_iff_isIdempotentElem_quotMk.mpr hidem_eb
   let embSub : hsub_b.substructure →[L] hsub_eb.substructure :=
-    { toFun := fun x ↦ ⟨e x.1, by
+    { toFun := fun x ↦ ⟨e x.val, by
         rw [← SetLike.mem_coe, IsSubuniverse.coe_substructure, mem_equivClass_iff]
-        have hx : x.1 ∈ equivClass θ b := by
-          simpa only [← SetLike.mem_coe, IsSubuniverse.coe_substructure] using x.2
+        have hx : x.val ∈ equivClass θ b := by
+          simpa only [← SetLike.mem_coe, IsSubuniverse.coe_substructure] using x.property
         exact (Congruence.comap_rel e.toHom (W.replicaCong A)).mp
           (mem_equivClass_iff.mp hx)⟩
-      map_fun' := fun f x ↦ Subtype.ext (e.toHom.map_fun f (fun i ↦ (x i).1))
-      map_rel' := fun r x h ↦ (e.map_rel' r (fun i ↦ (x i).1)).mpr h }
+      map_fun' := fun f x ↦ Subtype.ext (e.toHom.map_fun f (fun i ↦ (x i).val))
+      map_rel' := fun r x h ↦ (e.map_rel' r (fun i ↦ (x i).val)).mpr h }
   have hinj : Function.Injective embSub := fun _ _ h ↦
-    Subtype.ext (e.injective (congrArg (fun z : hsub_eb.substructure ↦ z.1) h))
+    Subtype.ext (e.injective (congrArg (fun z : hsub_eb.substructure ↦ z.val) h))
   exact ((mem_maltsevProduct_iff.mp hA) (e b) hsub_eb).of_injective embSub hinj
 
 /-- **Mal'tsev (1967, Th. 1)**: `maltsevProduct V W` is closed under `classS`. -/
@@ -475,10 +480,10 @@ theorem pi_mem_maltsevProduct {V W : L.Variety} {ι : Type w}
     exact hfun i
   let πSub : hsub_x.substructure →[L] ∀ i : ι, (hsub_i i).substructure :=
     Hom.pi fun i ↦
-      { toFun := fun z ↦ ⟨z.1 i, by
+      { toFun := fun z ↦ ⟨z.val i, by
           rw [← SetLike.mem_coe, IsSubuniverse.coe_substructure, mem_equivClass_iff]
-          have hz0 : z.1 ∈ equivClass θ x := by
-            simpa only [← SetLike.mem_coe, IsSubuniverse.coe_substructure] using z.2
+          have hz0 : z.val ∈ equivClass θ x := by
+            simpa only [← SetLike.mem_coe, IsSubuniverse.coe_substructure] using z.property
           have hz := mem_equivClass_iff.mp hz0
           exact (hθ_rel.mp hz) i⟩
         map_fun' := fun _ _ ↦ rfl
@@ -826,7 +831,7 @@ theorem IsPlural.exists_binary_term (hL : IsPlural L) :
     ∃ t : L.Term (Fin 2), (0 : Fin 2) ∈ t.varSet ∧ (1 : Fin 2) ∈ t.varSet := by
   obtain ⟨_, n, hn, ⟨f⟩⟩ := isPlural_iff.mp hL
   let t : L.Term (Fin 2) :=
-    Term.func f fun i : Fin n ↦ if i.1 = 0 then Term.var 0 else Term.var 1
+    Term.func f fun i : Fin n ↦ if i.val = 0 then Term.var 0 else Term.var 1
   refine ⟨t, ?_, ?_⟩
   · rw [Term.varSet_func, Set.mem_iUnion]
     refine ⟨⟨0, by omega⟩, ?_⟩
@@ -1002,7 +1007,7 @@ private lemma exists_fin_subst_relabel {α : Type u'} (t₁ t₂ : L.Term α) :
     let e : S ≃ Fin n := S.equivFin
     let i₀ : Fin n := ⟨0, Finset.card_pos.mpr hS⟩
     let g : α → Fin n := fun a ↦ if ha : a ∈ S then e ⟨a, ha⟩ else i₀
-    let h : Fin n → α := fun i ↦ (e.symm i).1
+    let h : Fin n → α := fun i ↦ (e.symm i).val
     refine ⟨n, Term.var ∘ g, h, ?_, ?_, ?_⟩
     · rw [← Term.relabel_eq_subst]
       exact relabel_relabel_eq_self t₁ fun a ha ↦ by

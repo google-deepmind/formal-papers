@@ -46,6 +46,8 @@ and sharpness counterexamples.
   Cambridge University Press, 1989, doi:10.1017/CBO9781107359949.008.
 * C. McDiarmid, *Concentration*, Probabilistic Methods for Algorithmic Discrete Mathematics,
   Springer, Berlin–Heidelberg, 1998, doi:10.1007/978-3-662-12788-9_6.
+* Jurgen Aliaj, Michael Molloy, *Adaptable and conflict colouring multigraphs with no cycles of
+  length three or four*, arXiv:2107.04253 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

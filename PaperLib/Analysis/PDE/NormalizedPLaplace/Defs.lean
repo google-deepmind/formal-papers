@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -38,6 +39,12 @@ equations on Euclidean spaces and real normed spaces, built on canonical `Curvil
 * `NormalizedPLaplace.powerGradient`, `NormalizedPLaplace.jacobianMatrix_gradient_eq_hessianMatrix`,
   `NormalizedPLaplace.frobeniusNorm_sq_eq_trace_transpose_mul`, `NormalizedPLaplace.sigma2Matrix`.
 * `NormalizedPLaplace.MemScalarW2pLoc`, `NormalizedPLaplace.weakJacobianMatrix`.
+
+## References
+
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

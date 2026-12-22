@@ -15,12 +15,10 @@ import TauCeti.MeasureTheory.Measure.Support
 
 Matrix-valued nonnegative finite Radon renewal measures on $\mathbb{R}$, additive convolution
 powers, renewal measure matrices, simple-cycle path measures and closed renewal subgroups
-$\mathcal{G}_U$, discrete-shift specializations $U = \delta_T A$, unconditional (Lean with standard
-axioms) irreducible renewal asymptotics (repaired discrete-shift renewal theorem with the true
-multiplier
-$\varrho T B = \varrho\, u v^{\mathsf{T}}$), general Radon renewal reductions from Blackwell's
-interval limit (non-lattice and lattice), and concrete witnesses including a compiling
-counterexample to the missing factor $T$ in Corollary 7.3 of Gu–Qiu (2025).
+$\mathcal{G}_U$, discrete-shift specializations $U = \delta_T A$, unconditional (under standard
+Lean axioms) irreducible discrete-shift renewal asymptotics with multiplier
+$\varrho T B = \varrho\, u v^{\mathsf{T}}$, and general lattice Radon renewal reductions from
+Blackwell's interval limit.
 
 ## Main declarations
 
@@ -44,14 +42,19 @@ counterexample to the missing factor $T$ in Corollary 7.3 of Gu–Qiu (2025).
   `ProbabilityTheory.tendsto_discreteRenewalSol_irreducible`,
   `ProbabilityTheory.tendsto_diracRenewalMeasure_interval`,
   `ProbabilityTheory.tendsto_radonRenewal_lattice_of_blackwell`.
-* Witnesses: `ProbabilityTheory.not_tendsto_discreteRenewalSol_missing_T_factor`,
-  `ProbabilityTheory.isNonnegRadonMatrix_fin_two_swap`,
-  `ProbabilityTheory.isNondegenAtZeroMatrix_fin_two_swap`,
-  `ProbabilityTheory.not_isNondegenAtZeroMatrix_dirac_zero`,
-  `ProbabilityTheory.renewalClosedSubgroup_fin_two_swap`.
+
+## References
+
+* H. Kesten, *Random difference equations and Renewal theory for products of random matrices*,
+  Acta Math. **131** (1973), 207–248, DOI `10.1007/bf02392040`.
+* H. Kesten, *Renewal Theory for Functionals of a Markov Chain with General State Space*,
+  Ann. Probab. **2** (1974), no. 3, 355–386, DOI `10.1214/aop/1176996654`.
+* K. B. Athreya, D. McDonald, and P. Ney, *Limit Theorems for Semi-Markov Processes and Renewal
+  Theory for Markov Chains*, Ann. Probab. **6** (1978), no. 5, 788–797,
+  DOI `10.1214/aop/1176995429`.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Filter Set
 open scoped Matrix NNReal ENNReal Topology MeasureTheory
@@ -66,10 +69,10 @@ variable {ι : Type*}
 
 /-- A square matrix `U` of Borel measures on `ℝ` is a nonnegative Radon renewal matrix if every
 entry is a finite measure vanishing on `(-∞, 0)`. -/
-def IsNonnegRadonMatrix (U : Matrix ι ι (Measure ℝ)) : Prop :=
+@[expose] def IsNonnegRadonMatrix (U : Matrix ι ι (Measure ℝ)) : Prop :=
   ∀ i j, IsFiniteMeasure (U i j) ∧ U i j (Set.Iio 0) = 0
 
-@[simp, grind =]
+@[grind =]
 theorem isNonnegRadonMatrix_iff (U : Matrix ι ι (Measure ℝ)) :
     IsNonnegRadonMatrix U ↔ ∀ i j, IsFiniteMeasure (U i j) ∧ U i j (Set.Iio 0) = 0 := Iff.rfl
 
@@ -83,10 +86,10 @@ theorem IsNonnegRadonMatrix.measure_Iio_zero {U : Matrix ι ι (Measure ℝ)}
 
 /-- A matrix of measures on `ℝ` is non-degenerate at `0` if every nonzero entry assigns positive
 measure to `(0, ∞)`. -/
-def IsNondegenAtZeroMatrix (U : Matrix ι ι (Measure ℝ)) : Prop :=
+@[expose] def IsNondegenAtZeroMatrix (U : Matrix ι ι (Measure ℝ)) : Prop :=
   ∀ i j, U i j ≠ 0 → U i j (Set.Ioi 0) ≠ 0
 
-@[simp, grind =]
+@[grind =]
 theorem isNondegenAtZeroMatrix_iff (U : Matrix ι ι (Measure ℝ)) :
     IsNondegenAtZeroMatrix U ↔ ∀ i j, U i j ≠ 0 → U i j (Set.Ioi 0) ≠ 0 := Iff.rfl
 
@@ -114,7 +117,7 @@ theorem isNondegenAtZeroMatrix_iff_support_ne_singleton_zero {U : Matrix ι ι (
   rw [hsub, Set.compl_empty] at hcs; exact hne (Measure.measure_univ_eq_zero.mp hcs)
 
 /-- Total mass matrix `U(+∞)` with entries `(U i j).real Set.univ`. -/
-noncomputable def totalMassMatrix (U : Matrix ι ι (Measure ℝ)) : Matrix ι ι ℝ :=
+@[expose] noncomputable def totalMassMatrix (U : Matrix ι ι (Measure ℝ)) : Matrix ι ι ℝ :=
   Matrix.of fun i j ↦ (U i j).real Set.univ
 
 @[simp, grind =]
@@ -126,7 +129,7 @@ theorem totalMassMatrix_nonneg (U : Matrix ι ι (Measure ℝ)) (i j : ι) :
     0 ≤ totalMassMatrix U i j := measureReal_nonneg
 
 /-- First moment matrix `M` with entries `∫ x in Set.Ici 0, x ∂(U i j)`. -/
-noncomputable def firstMomentMatrix (U : Matrix ι ι (Measure ℝ)) : Matrix ι ι ℝ :=
+@[expose] noncomputable def firstMomentMatrix (U : Matrix ι ι (Measure ℝ)) : Matrix ι ι ℝ :=
   Matrix.of fun i j ↦ ∫ x in Set.Ici (0 : ℝ), x ∂(U i j)
 
 @[simp, grind =]
@@ -138,7 +141,7 @@ theorem firstMomentMatrix_nonneg (U : Matrix ι ι (Measure ℝ)) (i j : ι) :
     0 ≤ firstMomentMatrix U i j := setIntegral_nonneg measurableSet_Ici fun _ hx ↦ hx
 
 /-- Matrix additive convolution `(U * V) i j = ∑ k, (U i k) ∗ (V k j)`. -/
-noncomputable def matrixMeasureConv [Fintype ι] (U V : Matrix ι ι (Measure ℝ)) :
+@[expose] noncomputable def matrixMeasureConv [Fintype ι] (U V : Matrix ι ι (Measure ℝ)) :
     Matrix ι ι (Measure ℝ) :=
   Matrix.of fun i j ↦ ∑ k : ι, (U i k) ∗ (V k j)
 
@@ -191,8 +194,8 @@ theorem totalMassMatrix_matrixMeasureConv [Fintype ι] {U V : Matrix ι ι (Meas
 
 /-- The `k`-fold matrix additive convolution power `U^{*k}`, with `U^{*0} = diag(δ_0)` and
 `U^{*(k+1)} = U * U^{*k}`. -/
-noncomputable def matrixMeasureConvPow [Fintype ι] [DecidableEq ι] (U : Matrix ι ι (Measure ℝ)) :
-    ℕ → Matrix ι ι (Measure ℝ)
+@[expose] noncomputable def matrixMeasureConvPow [Fintype ι] [DecidableEq ι]
+    (U : Matrix ι ι (Measure ℝ)) : ℕ → Matrix ι ι (Measure ℝ)
   | 0 => Matrix.of fun i j ↦ if i = j then Measure.dirac 0 else 0
   | k + 1 => matrixMeasureConv U (matrixMeasureConvPow U k)
 
@@ -229,8 +232,8 @@ theorem totalMassMatrix_matrixMeasureConvPow [Fintype ι] [DecidableEq ι]
       pow_succ']
 
 /-- The matrix renewal measure `W = ∑_{k=0}^∞ U^{*k}`. -/
-noncomputable def matrixRenewalMeasure [Fintype ι] [DecidableEq ι] (U : Matrix ι ι (Measure ℝ)) :
-    Matrix ι ι (Measure ℝ) :=
+@[expose] noncomputable def matrixRenewalMeasure [Fintype ι] [DecidableEq ι]
+    (U : Matrix ι ι (Measure ℝ)) : Matrix ι ι (Measure ℝ) :=
   Matrix.of fun i j ↦ Measure.sum fun k : ℕ ↦ matrixMeasureConvPow U k i j
 
 @[simp, grind =]
@@ -239,7 +242,7 @@ theorem matrixRenewalMeasure_apply [Fintype ι] [DecidableEq ι] (U : Matrix ι 
     matrixRenewalMeasure U i j = Measure.sum fun k : ℕ ↦ matrixMeasureConvPow U k i j := rfl
 
 /-- Convolution measure along a state path `η = [i₁, ..., iₖ]`. -/
-noncomputable def pathMeasure (U : Matrix ι ι (Measure ℝ)) : List ι → Measure ℝ
+@[expose] noncomputable def pathMeasure (U : Matrix ι ι (Measure ℝ)) : List ι → Measure ℝ
   | [] => Measure.dirac 0
   | [_] => Measure.dirac 0
   | [i, j] => U i j
@@ -261,16 +264,16 @@ theorem pathMeasure_cons_cons_cons (U : Matrix ι ι (Measure ℝ)) (i j k : ι)
     pathMeasure U (i :: j :: k :: rest) = (U i j) ∗ pathMeasure U (j :: k :: rest) := rfl
 
 /-- A list `η = [i₁, ..., iₖ]` is a simple cycle if `k ≥ 2`, `i₁ = iₖ`, and `η.dropLast.Nodup`. -/
-def IsSimpleCycle (η : List ι) : Prop :=
+@[expose] def IsSimpleCycle (η : List ι) : Prop :=
   2 ≤ η.length ∧ η.head? = η.getLast? ∧ η.dropLast.Nodup
 
-@[simp, grind =]
+@[grind =]
 theorem isSimpleCycle_iff (η : List ι) :
     IsSimpleCycle η ↔ 2 ≤ η.length ∧ η.head? = η.getLast? ∧ η.dropLast.Nodup := Iff.rfl
 
 /-- The closed additive subgroup `𝒢_U ⊆ ℝ` generated by the supports of all simple-cycle
 path measures `U_η`. -/
-noncomputable def renewalClosedSubgroup (U : Matrix ι ι (Measure ℝ)) : AddSubgroup ℝ :=
+@[expose] noncomputable def renewalClosedSubgroup (U : Matrix ι ι (Measure ℝ)) : AddSubgroup ℝ :=
   (AddSubgroup.closure
     (⋃ η ∈ {η : List ι | IsSimpleCycle η}, (pathMeasure U η).support)).topologicalClosure
 
@@ -281,8 +284,8 @@ theorem renewalClosedSubgroup_def (U : Matrix ι ι (Measure ℝ)) :
   rfl
 
 /-- Vector-valued renewal convolution `(U * f)_i(x) = ∑_j ∫_{t ≥ 0} f_j(x - t) dU_{ij}(t)`. -/
-noncomputable def matrixConvVec [Fintype ι] (U : Matrix ι ι (Measure ℝ)) (f : ι → ℝ → ℝ)
-    (i : ι) (x : ℝ) : ℝ :=
+@[expose] noncomputable def matrixConvVec [Fintype ι] (U : Matrix ι ι (Measure ℝ))
+    (f : ι → ℝ → ℝ) (i : ι) (x : ℝ) : ℝ :=
   ∑ j : ι, ∫ t in Set.Ici (0 : ℝ), f j (x - t) ∂(U i j)
 
 @[simp, grind =]
@@ -291,10 +294,11 @@ theorem matrixConvVec_apply [Fintype ι] (U : Matrix ι ι (Measure ℝ)) (f : �
     matrixConvVec U f i x = ∑ j : ι, ∫ t in Set.Ici (0 : ℝ), f j (x - t) ∂(U i j) := rfl
 
 /-- Vector-valued Radon renewal equation `f(x) = z(x) + (U * f)(x)` for `x ≥ 0`. -/
-def SatisfiesRadonRenewalEq [Fintype ι] (U : Matrix ι ι (Measure ℝ)) (f z : ι → ℝ → ℝ) : Prop :=
+@[expose] def SatisfiesRadonRenewalEq [Fintype ι] (U : Matrix ι ι (Measure ℝ))
+    (f z : ι → ℝ → ℝ) : Prop :=
   ∀ i (x : ℝ), 0 ≤ x → f i x = z i x + matrixConvVec U f i x
 
-@[simp, grind =]
+@[grind =]
 theorem satisfiesRadonRenewalEq_iff [Fintype ι] (U : Matrix ι ι (Measure ℝ)) (f z : ι → ℝ → ℝ) :
     SatisfiesRadonRenewalEq U f z ↔ ∀ i (x : ℝ), 0 ≤ x → f i x = z i x + matrixConvVec U f i x :=
   Iff.rfl
@@ -309,7 +313,8 @@ variable {ι : Type*}
 
 /-- The discrete-shift Dirac matrix measure `U = δ_T A` with entries `ENNReal.ofReal (A i j) • δ_T`.
 -/
-noncomputable def diracMatrixMeasure (T : ℝ) (A : Matrix ι ι ℝ) : Matrix ι ι (Measure ℝ) :=
+@[expose] noncomputable def diracMatrixMeasure (T : ℝ) (A : Matrix ι ι ℝ) :
+    Matrix ι ι (Measure ℝ) :=
   Matrix.of fun i j ↦ ENNReal.ofReal (A i j) • Measure.dirac T
 
 @[simp, grind =]
@@ -565,7 +570,7 @@ theorem renewalClosedSubgroup_diracMatrixMeasure [Fintype ι] [DecidableEq ι] [
       isClosed_singleton.closure_eq, Set.mem_singleton_iff] at hxsupp
     subst hxsupp
     obtain ⟨a, tl, rfl⟩ : ∃ a tl, η = a :: tl := by
-      cases η with | nil => simp at hcyc | cons a tl => exact ⟨a, tl, rfl⟩
+      cases η with | nil => simp [isSimpleCycle_iff] at hcyc | cons a tl => exact ⟨a, tl, rfl⟩
     have hpow := pow_pos_of_positive_walk hA.nonneg (a :: tl) a a (by have := hcyc.1; omega) rfl
       hcyc.2.1.symm (hwpos.mp (ENNReal.ofReal_pos.mp (pos_iff_ne_zero.mpr hw_ne)))
     obtain ⟨q, hq⟩ : ϱ ∣ (a :: tl).length - 1 := by
@@ -595,8 +600,8 @@ theorem renewalClosedSubgroup_diracMatrixMeasure [Fintype ι] [DecidableEq ι] [
 
 /-- The canonical series solution `f_i(x) = ∑'_{k : ℕ} (A ^ k *ᵥ z(x - k T))_i` of the
 discrete-shift matrix renewal equation `f(x) = A f(x - T) + z(x)`. -/
-noncomputable def discreteRenewalSol [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℝ) (T : ℝ)
-    (z : ι → ℝ → ℝ) (i : ι) (x : ℝ) : ℝ :=
+@[expose] noncomputable def discreteRenewalSol [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℝ)
+    (T : ℝ) (z : ι → ℝ → ℝ) (i : ι) (x : ℝ) : ℝ :=
   ∑' k : ℕ, ((A ^ k) *ᵥ (fun j ↦ z j (x - (k : ℝ) * T))) i
 
 theorem discreteRenewalSol_def [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℝ) (T : ℝ)
@@ -1309,81 +1314,21 @@ theorem tendsto_radonRenewal_lattice_of_blackwell [Fintype ι]
 
 end GeneralRadonFromBlackwell
 
-/-! ### 5. Span-factor counterexample and nontrivial `Fin 2` witnesses -/
+/-! ### 5. Private non-vacuity witnesses -/
 
 section Witnesses
 
-/-- Sharpness witness for the span factor `T` in the discrete-shift renewal multiplier: for
-`A = (1)`, `T = 2`, and `z = 1_{[0, 2)}`, we have `discreteRenewalSol A 2 z 0 x = 1` and
-`periodicLatticeSum (z 0) 2 x = 1` for `x ≥ 0`, so omitting the factor `T = 2` from the limit
-multiplier `(ϱ * T) * B` (using `B = T⁻¹ u vᵀ = 1 / 2` instead) fails to converge to `0`. -/
-theorem not_tendsto_discreteRenewalSol_missing_T_factor :
-    let A : Matrix (Fin 1) (Fin 1) ℝ := 1
-    let z : Fin 1 → ℝ → ℝ := fun _ ↦ Set.indicator (Set.Ico (0 : ℝ) 2) (fun _ ↦ (1 : ℝ))
-    A.IsIrreducible ∧ Matrix.perronRoot A = 1 ∧ Matrix.matrixPeriod A = 1 ∧
-      IsDirectlyRiemannIntegrable (z 0) ∧ (∀ y < 0, z 0 y = 0) ∧
-      ¬ Tendsto
-        (fun x : ℝ ↦
-          discreteRenewalSol A 2 z 0 (x + (Matrix.firstPassageTime A 0 0 : ℝ) * 2) -
-            (1 / 2 : ℝ) * periodicLatticeSum (z 0) 2
-              (x + (Matrix.firstPassageTime A 0 0 : ℝ) * 2))
-        atTop (𝓝 0) := by
-  intro A z
-  have hA_irr : A.IsIrreducible := by
-    rw [Matrix.isIrreducible_iff_forall_hasAccess fun i j ↦ by fin_cases i; fin_cases j; simp [A]]
-    intro i j; fin_cases i; fin_cases j; exact ⟨1, le_rfl, by simp [A]⟩
-  have hA_perron : Matrix.perronRoot A = 1 :=
-    Matrix.perronRoot_eq_of_isIrreducible_mulVec hA_irr zero_le_one (u := fun _ ↦ 1)
-      (fun _ ↦ zero_lt_one) (by simp [A])
-  have hA_per : Matrix.matrixPeriod A = 1 := by
-    rw [Matrix.matrixPeriod_eq_statePeriod hA_irr 0]
-    exact Nat.dvd_one.mp (Matrix.statePeriod_dvd_of_pow_pos (A := A) (i := 0) (k := 1) le_rfl
-      (by simp [A]))
-  have hf_val (x : ℝ) (hx : 0 ≤ x) : discreteRenewalSol A 2 z 0 x = 1 := by
-    rw [discreteRenewalSol_def]; let k₀ : ℕ := Nat.floor (x / 2)
-    have hmem : x - (k₀ : ℝ) * 2 ∈ Set.Ico (0 : ℝ) 2 :=
-      ⟨by linarith [Nat.floor_le (by positivity : 0 ≤ x / 2)],
-       by linarith [Nat.lt_floor_add_one (x / 2)]⟩
-    rw [tsum_eq_single k₀]
-    · simp only [A, one_pow, Matrix.one_mulVec, z, Set.indicator_of_mem hmem]
-    · intro k hk; simp only [A, one_pow, Matrix.one_mulVec, z]
-      refine Set.indicator_of_notMem (fun (hkm : x - (k : ℝ) * 2 ∈ Set.Ico 0 2) ↦ hk ?_) _
-      have h3 : (k₀ : ℝ) ≤ x / 2 := Nat.floor_le (by positivity)
-      have h4 : x / 2 < (k₀ : ℝ) + 1 := Nat.lt_floor_add_one (x / 2)
-      have hlt1 : k < k₀ + 1 := by exact_mod_cast (show (k : ℝ) < (k₀ : ℝ) + 1 by linarith [hkm.1])
-      have hlt2 : k₀ < k + 1 := by exact_mod_cast (show (k₀ : ℝ) < (k : ℝ) + 1 by linarith [hkm.2])
-      omega
-  refine ⟨hA_irr, hA_perron, hA_per, isDirectlyRiemannIntegrable_indicator_Ico_zero_two,
-    fun y hy ↦ Set.indicator_of_notMem (fun (h : y ∈ Set.Ico 0 2) ↦ not_le.mpr hy h.1) _,
-    fun hlim ↦ ?_⟩
-  have hconst : Tendsto
-      (fun x : ℝ ↦
-        discreteRenewalSol A 2 z 0 (x + (Matrix.firstPassageTime A 0 0 : ℝ) * 2) -
-          (1 / 2 : ℝ) * periodicLatticeSum (z 0) 2
-            (x + (Matrix.firstPassageTime A 0 0 : ℝ) * 2))
-      atTop (𝓝 (1 / 2 : ℝ)) :=
-    tendsto_const_nhds.congr' <| by
-      filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-      rw [hf_val _ (by positivity), periodicLatticeSum_indicator_Ico_zero_two]; norm_num
-  have heq : (1 / 2 : ℝ) = 0 := tendsto_nhds_unique hconst hlim; norm_num at heq
-
-/-- Positive `[Nontrivial]` witness: `δ_2` times the `2 × 2` swap matrix is a nonnegative Radon
-matrix. -/
-theorem isNonnegRadonMatrix_fin_two_swap :
+private theorem isNonnegRadonMatrix_fin_two_swap :
     IsNonnegRadonMatrix
       (diracMatrixMeasure 2 (Matrix.of fun i j : Fin 2 ↦ if i = j then (0 : ℝ) else 1)) :=
   isNonnegRadonMatrix_diracMatrixMeasure (by norm_num) _
 
-/-- Positive `[Nontrivial]` witness: `δ_2` times the `2 × 2` swap matrix is non-degenerate at `0`.
--/
-theorem isNondegenAtZeroMatrix_fin_two_swap :
+private theorem isNondegenAtZeroMatrix_fin_two_swap :
     IsNondegenAtZeroMatrix
       (diracMatrixMeasure 2 (Matrix.of fun i j : Fin 2 ↦ if i = j then (0 : ℝ) else 1)) :=
   isNondegenAtZeroMatrix_diracMatrixMeasure (by norm_num) _
 
-/-- Negative `[Nontrivial]` witness: `δ_0` times the `2 × 2` identity matrix is degenerate at `0`.
--/
-theorem not_isNondegenAtZeroMatrix_dirac_zero :
+private theorem not_isNondegenAtZeroMatrix_dirac_zero :
     ¬ IsNondegenAtZeroMatrix (diracMatrixMeasure 0 (1 : Matrix (Fin 2) (Fin 2) ℝ)) := by
   intro h
   have hne : diracMatrixMeasure 0 (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 ≠ 0 := fun h0 ↦ by
@@ -1391,9 +1336,7 @@ theorem not_isNondegenAtZeroMatrix_dirac_zero :
   have hpos := h 0 0 hne
   simp [diracMatrixMeasure_apply, Measure.dirac_apply' _ measurableSet_Ioi] at hpos
 
-/-- Concrete `[Nontrivial]` witness: the closed renewal subgroup of `δ_2` times the `2 × 2` swap
-matrix equals `4 ℤ`. -/
-theorem renewalClosedSubgroup_fin_two_swap :
+private theorem renewalClosedSubgroup_fin_two_swap :
     renewalClosedSubgroup
         (diracMatrixMeasure 2 (Matrix.of fun i j : Fin 2 ↦ if i = j then (0 : ℝ) else 1)) =
       AddSubgroup.zmultiples (4 : ℝ) := by

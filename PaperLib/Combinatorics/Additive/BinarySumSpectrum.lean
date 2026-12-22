@@ -63,6 +63,11 @@ progression phenomena, and logarithmic almost-Sidon constructions for binary-sum
   `Finset.exists_isAlmostAddSidon_binarySumComplexity_le_clog`,
   `Finset.exists_isAlmostAddSidon_binarySumComplexity_lt_card_sub_one`: logarithmic-complexity
   almost-Sidon sets.
+
+## References
+
+* Vinayak Ramkumar, Netanel Raviv, Itzhak Tamo, *Access-Redundancy Tradeoffs in Quantized Linear
+  Computations*, arXiv:2305.06101 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem isOpen_strictMonoCone (M : ℕ) : IsOpen (strictMonoCone M) := by
 
 /-- `Real.strictMonoCone M` is nonempty for every `M : ℕ`. -/
 theorem nonempty_strictMonoCone (M : ℕ) : (strictMonoCone M).Nonempty :=
-  ⟨fun i : Fin M ↦ (i.1 : ℝ), fun _ _ hij ↦ Nat.cast_lt.mpr hij⟩
+  ⟨fun i : Fin M ↦ (i.val : ℝ), fun _ _ hij ↦ Nat.cast_lt.mpr hij⟩
 
 /-- `Real.strictMonoCone M` has strictly positive Lebesgue measure for every `M : ℕ`. -/
 theorem volume_strictMonoCone_pos (M : ℕ) :
@@ -358,7 +363,7 @@ theorem abs_det_le_zeroOneDetBound_of_allOnesCol {t : ℕ} (ht : 1 ≤ t)
       intro i j hij
       have hi0 : i ≠ zeroFin := fun h ↦ by
         subst h
-        have : j.1 < 0 := hij
+        have : j.val < 0 := hij
         omega
       have hσi : σ i ≠ j₀ := fun h ↦
         hi0 (σ.injective (h.trans (Equiv.swap_apply_left zeroFin j₀).symm))
@@ -534,7 +539,7 @@ section GeomProgLarge
 private noncomputable def geomProgEquiv {r : ℝ} (hr0 : r ≠ 0) (hr1 : r ≠ 1) (hrn1 : r ≠ -1)
     (M : ℕ) : Fin M ≃ geomProgFinset 1 r M :=
   Equiv.ofBijective
-    (fun i : Fin M ↦ ⟨r ^ i.1, mem_geomProgFinset.mpr ⟨i.1, i.2, one_mul _⟩⟩)
+    (fun i : Fin M ↦ ⟨r ^ i.val, mem_geomProgFinset.mpr ⟨i.val, i.isLt, one_mul _⟩⟩)
     ⟨fun i j h ↦ Fin.ext (geomProg_pow_inj hr0 hr1 hrn1 (congrArg Subtype.val h)),
       fun ⟨y, hy⟩ ↦ by
         rw [mem_geomProgFinset] at hy
@@ -547,7 +552,7 @@ private lemma exists_allOnes_col_zero_rep {M θ : ℕ} {r : ℝ} (hr0 : r ≠ 0)
     ∃ (B : Matrix (Fin (M + 1)) (Fin M) ℝ) (c : Fin M → ℝ),
       (∀ i j, B i j = 0 ∨ B i j = 1) ∧
       (∀ i, B i ⟨0, hM⟩ = 1) ∧
-      B *ᵥ c = fun i ↦ r ^ i.1 := by
+      B *ᵥ c = fun i ↦ r ^ i.val := by
   let e := geomProgEquiv hr0 hr1 hrn1 (M + 1)
   have hrep : (geomProgFinset 1 r (M + 1)).HasBinaryMatrixRepAlong e θ := by
     rw [← hasBinaryMatrixRep_iff_hasBinaryMatrixRepAlong,
@@ -575,7 +580,7 @@ private lemma det_last_minor_ne_zero {M : ℕ} (hM : 2 ≤ M) {r : ℝ} (hr1 : 1
     (hIH : (geomProgFinset 1 r M).binarySumComplexity = M - 1)
     (B : Matrix (Fin (M + 1)) (Fin M) ℝ) (c : Fin M → ℝ)
     (hB01 : ∀ i j, B i j = 0 ∨ B i j = 1) (hB0 : ∀ i, B i ⟨0, by omega⟩ = 1)
-    (hBc : B *ᵥ c = fun i : Fin (M + 1) ↦ r ^ i.1) :
+    (hBc : B *ᵥ c = fun i : Fin (M + 1) ↦ r ^ i.val) :
     (B.submatrix (Fin.last M).succAbove id).det ≠ 0 := by
   have hr0 : r ≠ 0 := by linarith
   have hr_ne1 : r ≠ 1 := by linarith
@@ -601,9 +606,9 @@ private lemma det_last_minor_ne_zero {M : ℕ} (hM : 2 ≤ M) {r : ℝ} (hr1 : 1
   obtain ⟨u, hu0, hαu⟩ := hα_nonzero_off
   let c' : Fin M → ℝ := fun k ↦ c k - (c u / α u) * α k
   have hc'u : c' u = 0 := by dsimp [c']; rw [div_mul_cancel₀ _ hαu, sub_self]
-  have hBc' : B_last *ᵥ c' = fun i : Fin M ↦ r ^ i.1 := by
+  have hBc' : B_last *ᵥ c' = fun i : Fin M ↦ r ^ i.val := by
     ext i
-    have hrow_c : (B_last *ᵥ c) i = r ^ i.1 := by
+    have hrow_c : (B_last *ᵥ c) i = r ^ i.val := by
       simpa [B_last, Matrix.mulVec_apply_eq_sum] using congrFun hBc i.castSucc
     have hrow_α : (B_last *ᵥ α) i = 0 := congrFun hBα i
     rw [Matrix.mulVec_apply_eq_sum]
@@ -613,9 +618,9 @@ private lemma det_last_minor_ne_zero {M : ℕ} (hM : 2 ≤ M) {r : ℝ} (hr1 : 1
               (c u / α u) * (∑ k : Fin M, B_last i k * α k) := by
             simp only [mul_sub, Finset.sum_sub_distrib, Finset.mul_sum]
             congr 1; refine Finset.sum_congr rfl fun k _ ↦ by ring
-      _ = r ^ i.1 - (c u / α u) * 0 := by
+      _ = r ^ i.val - (c u / α u) * 0 := by
             rw [← Matrix.mulVec_apply_eq_sum, ← Matrix.mulVec_apply_eq_sum, hrow_c, hrow_α]
-      _ = r ^ i.1 := by ring
+      _ = r ^ i.val := by ring
   obtain ⟨m, hm⟩ : ∃ m : ℕ, M = m + 1 := ⟨M - 1, by omega⟩
   subst hm
   have hm1 : 1 ≤ m := by omega
@@ -623,7 +628,7 @@ private lemma det_last_minor_ne_zero {M : ℕ} (hM : 2 ≤ M) {r : ℝ} (hr1 : 1
     Fin.succAbove_of_castSucc_lt u ⟨0, hm1⟩ (Fin.pos_of_ne_zero hu0)
   let B' : Matrix (Fin (m + 1)) (Fin m) ℝ := B_last.submatrix id u.succAbove
   let d' : Fin m → ℝ := fun j ↦ c' (u.succAbove j)
-  have hB'd' : B' *ᵥ d' = fun i : Fin (m + 1) ↦ r ^ i.1 := by
+  have hB'd' : B' *ᵥ d' = fun i : Fin (m + 1) ↦ r ^ i.val := by
     ext i
     have hi : (B' *ᵥ d') i = (B_last *ᵥ c') i := by
       simp only [Matrix.mulVec_apply_eq_sum, B', d', Matrix.submatrix_apply, id_eq]
@@ -719,7 +724,7 @@ private lemma binarySumComplexity_geomProg_one_eq_of_ge {M : ℕ} (hM : 2 ≤ M)
     obtain ⟨B, c, hB01, hB0, hBc⟩ := exists_allOnes_col_zero_rep hr0 hr_ne1 hrn1 hM_ge1
       (by omega : 1 ≤ M - 1) (by omega : (M - 1) + 1 = M) hlt
     let Bhat : Matrix (Fin (M + 1)) (Fin (M + 1)) ℝ :=
-      Matrix.of fun i j ↦ Fin.snoc (α := fun _ ↦ ℝ) (fun j' ↦ B i j') (r ^ i.1) j
+      Matrix.of fun i j ↦ Fin.snoc (α := fun _ ↦ ℝ) (fun j' ↦ B i j') (r ^ i.val) j
     have hBhat_det : Bhat.det = 0 := by
       rw [← Matrix.exists_mulVec_eq_zero_iff]
       refine ⟨Fin.snoc (α := fun _ ↦ ℝ) c (-1), fun h0 ↦ by
@@ -731,24 +736,24 @@ private lemma binarySumComplexity_geomProg_one_eq_of_ge {M : ℕ} (hM : 2 ≤ M)
         rw [Matrix.mulVec_apply_eq_sum]
         exact Finset.sum_congr rfl fun j _ ↦ by simp [Bhat]
       rw [h1, hBc]; simp [Bhat]
-    have hexpand : ∑ i : Fin (M + 1), (-1 : ℝ) ^ (i.1 + M) * r ^ i.1 *
+    have hexpand : ∑ i : Fin (M + 1), (-1 : ℝ) ^ (i.val + M) * r ^ i.val *
         (B.submatrix i.succAbove id).det = 0 := by
       rw [← hBhat_det, Matrix.det_succ_column Bhat (Fin.last M)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hcol : Bhat i (Fin.last M) = r ^ i.1 := by simp [Bhat]
+      have hcol : Bhat i (Fin.last M) = r ^ i.val := by simp [Bhat]
       have hsub : Bhat.submatrix i.succAbove (Fin.last M).succAbove =
           B.submatrix i.succAbove id := by ext p q; simp [Bhat, Fin.succAbove_last]
       rw [hcol, hsub, Fin.val_last]
     rw [Fin.sum_univ_castSucc] at hexpand
-    have hlast_sign : (-1 : ℝ) ^ ((Fin.last M).1 + M) = 1 := by
+    have hlast_sign : (-1 : ℝ) ^ ((Fin.last M).val + M) = 1 := by
       rw [Fin.val_last, ← two_mul, pow_mul]; norm_num
     rw [hlast_sign, one_mul, Fin.val_last] at hexpand
     simp only [Fin.val_castSucc] at hexpand
     have hisol : r ^ M * (B.submatrix (Fin.last M).succAbove id).det =
-        -∑ i : Fin M, (-1 : ℝ) ^ (i.1 + M) * r ^ i.1 *
+        -∑ i : Fin M, (-1 : ℝ) ^ (i.val + M) * r ^ i.val *
           (B.submatrix i.castSucc.succAbove id).det := by linarith
     have habs_eq : r ^ M * |(B.submatrix (Fin.last M).succAbove id).det| =
-        |∑ i : Fin M, (-1 : ℝ) ^ (i.1 + M) * r ^ i.1 *
+        |∑ i : Fin M, (-1 : ℝ) ^ (i.val + M) * r ^ i.val *
           (B.submatrix i.castSucc.succAbove id).det| := by
       rw [← abs_of_pos (pow_pos (by linarith : 0 < r) M), ← abs_mul, hisol, abs_neg]
     have hminor_bound : ∀ i : Fin (M + 1),
@@ -758,31 +763,31 @@ private lemma binarySumComplexity_geomProg_one_eq_of_ge {M : ℕ} (hM : 2 ≤ M)
     have hlast_ge1 : 1 ≤ |(B.submatrix (Fin.last M).succAbove id).det| :=
       abs_det_ge_one_of_zeroOne_ne_zero _ (fun p q ↦ hB01 _ _)
         (det_last_minor_ne_zero hM hr1 hIH B c hB01 hB0 hBc)
-    have htri : r ^ M ≤ Real.zeroOneDetBound M * ∑ i : Fin M, r ^ i.1 := by
+    have htri : r ^ M ≤ Real.zeroOneDetBound M * ∑ i : Fin M, r ^ i.val := by
       calc
         r ^ M ≤ r ^ M * |(B.submatrix (Fin.last M).succAbove id).det| :=
           le_mul_of_one_le_right (by positivity) hlast_ge1
-        _ = |∑ i : Fin M, (-1 : ℝ) ^ (i.1 + M) * r ^ i.1 *
+        _ = |∑ i : Fin M, (-1 : ℝ) ^ (i.val + M) * r ^ i.val *
               (B.submatrix i.castSucc.succAbove id).det| := habs_eq
-        _ ≤ ∑ i : Fin M, |(-1 : ℝ) ^ (i.1 + M) * r ^ i.1 *
+        _ ≤ ∑ i : Fin M, |(-1 : ℝ) ^ (i.val + M) * r ^ i.val *
               (B.submatrix i.castSucc.succAbove id).det| := Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ i : Fin M, r ^ i.1 * |(B.submatrix i.castSucc.succAbove id).det| := by
+        _ = ∑ i : Fin M, r ^ i.val * |(B.submatrix i.castSucc.succAbove id).det| := by
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-              abs_of_pos (pow_pos (by linarith : 0 < r) i.1)]
-        _ ≤ ∑ i : Fin M, r ^ i.1 * Real.zeroOneDetBound M := by
+              abs_of_pos (pow_pos (by linarith : 0 < r) i.val)]
+        _ ≤ ∑ i : Fin M, r ^ i.val * Real.zeroOneDetBound M := by
             gcongr with i; exact hminor_bound i.castSucc
-        _ = Real.zeroOneDetBound M * ∑ i : Fin M, r ^ i.1 := by
+        _ = Real.zeroOneDetBound M * ∑ i : Fin M, r ^ i.val := by
             rw [← Finset.sum_mul, mul_comm]
-    have hgeom : (∑ i : Fin M, r ^ i.1) * (r - 1) = r ^ M - 1 := by
+    have hgeom : (∑ i : Fin M, r ^ i.val) * (r - 1) = r ^ M - 1 := by
       have h := mul_geom_sum r M
       rw [← Fin.sum_univ_eq_sum_range (fun k ↦ r ^ k)] at h
       linarith
     have hmul : r ^ M * (r - 1) ≤ Real.zeroOneDetBound M * (r ^ M - 1) := by
       calc
-        r ^ M * (r - 1) ≤ (Real.zeroOneDetBound M * ∑ i : Fin M, r ^ i.1) * (r - 1) :=
+        r ^ M * (r - 1) ≤ (Real.zeroOneDetBound M * ∑ i : Fin M, r ^ i.val) * (r - 1) :=
           mul_le_mul_of_nonneg_right htri (sub_pos.mpr hr1).le
-        _ = Real.zeroOneDetBound M * ((∑ i : Fin M, r ^ i.1) * (r - 1)) := by ring
+        _ = Real.zeroOneDetBound M * ((∑ i : Fin M, r ^ i.val) * (r - 1)) := by ring
         _ = Real.zeroOneDetBound M * (r ^ M - 1) := by rw [hgeom]
     have hlt_strict : Real.zeroOneDetBound M * (r ^ M - 1) < Real.zeroOneDetBound M * r ^ M :=
       mul_lt_mul_of_pos_left (by linarith) (Real.zeroOneDetBound_pos M)
@@ -837,7 +842,7 @@ private lemma transpose_mulVec_nonzeroKerVec {m n : ℕ} (hnm : n < m)
   (Classical.choose_spec (exists_nonzeroKerVec hnm B)).2
 
 private noncomputable def geomProgPoly {M : ℕ} (u : Fin M → ℝ) : Polynomial ℝ :=
-  ∑ i : Fin M, Polynomial.C (u i) * Polynomial.X ^ i.1
+  ∑ i : Fin M, Polynomial.C (u i) * Polynomial.X ^ i.val
 
 private lemma geomProgPoly_ne_zero {M : ℕ} {u : Fin M → ℝ} (hu : u ≠ 0) :
     geomProgPoly u ≠ 0 := by
@@ -845,21 +850,22 @@ private lemma geomProgPoly_ne_zero {M : ℕ} {u : Fin M → ℝ} (hu : u ≠ 0) 
     by_contra h; push Not at h; exact hu (funext h)
   obtain ⟨i₀, hi₀⟩ := hex
   intro hp
-  have hcoeff : (geomProgPoly u).coeff i₀.1 = u i₀ := by
-    change (Polynomial.lcoeff ℝ i₀.1) (∑ i : Fin M, Polynomial.C (u i) * Polynomial.X ^ i.1) = u i₀
+  have hcoeff : (geomProgPoly u).coeff i₀.val = u i₀ := by
+    change (Polynomial.lcoeff ℝ i₀.val)
+      (∑ i : Fin M, Polynomial.C (u i) * Polynomial.X ^ i.val) = u i₀
     rw [map_sum]
     rw [Finset.sum_eq_single i₀]
     · simp [Polynomial.lcoeff_apply]
     · intro i _ hi
-      have hval : i₀.1 ≠ i.1 := Fin.val_ne_of_ne hi.symm
+      have hval : i₀.val ≠ i.val := Fin.val_ne_of_ne hi.symm
       simp [Polynomial.lcoeff_apply, hval]
     · simp
   rw [hp, Polynomial.coeff_zero] at hcoeff
   exact hi₀ hcoeff.symm
 
 private lemma geomProgPoly_eval_eq_dot {M : ℕ} (u : Fin M → ℝ) (r : ℝ) :
-    (geomProgPoly u).eval r = u ⬝ᵥ fun i : Fin M ↦ r ^ i.1 := by
-  change (Polynomial.evalRingHom r) (∑ i : Fin M, Polynomial.C (u i) * Polynomial.X ^ i.1) = _
+    (geomProgPoly u).eval r = u ⬝ᵥ fun i : Fin M ↦ r ^ i.val := by
+  change (Polynomial.evalRingHom r) (∑ i : Fin M, Polynomial.C (u i) * Polynomial.X ^ i.val) = _
   rw [map_sum]
   simp [dotProduct]
 
@@ -905,7 +911,7 @@ theorem finite_geomProg_binarySumComplexity_ne {M : ℕ} (hM : 3 ≤ M) {a : ℝ
       · simp [h1]
     refine Set.mem_iUnion.mpr ⟨b, ?_⟩
     rw [Set.mem_ofPred_eq, Polynomial.IsRoot.def, geomProgPoly_eval_eq_dot]
-    have hpow : (fun i : Fin M ↦ r ^ i.1) = boolMat b *ᵥ c := by rw [hB_eq, hBc]; rfl
+    have hpow : (fun i : Fin M ↦ r ^ i.val) = boolMat b *ᵥ c := by rw [hB_eq, hBc]; rfl
     rw [hpow, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
       transpose_mulVec_nonzeroKerVec hnm (boolMat b), zero_dotProduct]
 
@@ -946,7 +952,7 @@ private lemma goldenRow5_col0 (i : Fin 5) : goldenRow5 i 0 = 1 := by
 private lemma goldenRow5_eval (i : Fin 5) :
     goldenRow5 i 0 * Real.goldenRatio ^ 4 + goldenRow5 i 1 * (-Real.goldenRatio ^ 3) +
       goldenRow5 i 2 * (-Real.goldenRatio) + goldenRow5 i 3 * (-1) =
-    Real.goldenRatio ^ i.1 := by
+    Real.goldenRatio ^ i.val := by
   have h2 : Real.goldenRatio ^ 2 = Real.goldenRatio + 1 := Real.goldenRatio_sq
   have h3 : Real.goldenRatio ^ 3 = 2 * Real.goldenRatio + 1 := by
     calc Real.goldenRatio ^ 3 = Real.goldenRatio * Real.goldenRatio ^ 2 := by ring
@@ -971,62 +977,62 @@ theorem binarySumComplexity_geomProg_goldenRatio_lt {M : ℕ} (hM : 5 ≤ M) :
   have hφ_nen1 : φ ≠ -1 := by linarith [hφ1]
   let e := geomProgEquiv hφ0 hφ_ne1 hφ_nen1 M
   let B : Matrix (Fin M) (Fin ((M - 2) + 1)) ℝ := Matrix.of fun i j ↦
-    if hi : i.1 < 5 then
-      if hj : j.1 < 4 then goldenRow5 ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0
-    else if j.1 = 0 ∨ j.1 + 1 = i.1 then 1 else 0
+    if hi : i.val < 5 then
+      if hj : j.val < 4 then goldenRow5 ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
+    else if j.val = 0 ∨ j.val + 1 = i.val then 1 else 0
   let c : Fin ((M - 2) + 1) → ℝ := fun j ↦
-    if j.1 = 0 then φ ^ 4
-    else if j.1 = 1 then -φ ^ 3
-    else if j.1 = 2 then -φ
-    else if j.1 = 3 then -1
-    else φ ^ (j.1 + 1) - φ ^ 4
+    if j.val = 0 then φ ^ 4
+    else if j.val = 1 then -φ ^ 3
+    else if j.val = 2 then -φ
+    else if j.val = 3 then -1
+    else φ ^ (j.val + 1) - φ ^ 4
   have hrep : (geomProgFinset 1 φ M).HasBinaryMatrixRepAlong e (M - 2) := by
     rw [hasBinaryMatrixRepAlong_iff]
     refine ⟨B, fun i j ↦ ?_, ⟨0, fun i ↦ ?_⟩, c, ?_⟩
     · dsimp [B]
       split_ifs with hi hj
-      · exact goldenRow5_zero_or_one ⟨i.1, hi⟩ ⟨j.1, hj⟩
+      · exact goldenRow5_zero_or_one ⟨i.val, hi⟩ ⟨j.val, hj⟩
       · exact Or.inl rfl
       · exact Or.inr rfl
       · exact Or.inl rfl
     · dsimp [B]
-      by_cases hi : i.1 < 5
+      by_cases hi : i.val < 5
       · simp [hi, goldenRow5_col0]
       · simp [hi]
     · ext i
-      change (B *ᵥ c) i = φ ^ i.1
+      change (B *ᵥ c) i = φ ^ i.val
       rw [Matrix.mulVec_apply_eq_sum]
-      by_cases hi : i.1 < 5
+      by_cases hi : i.val < 5
       · have hsplit : (∑ j : Fin ((M - 2) + 1), B i j * c j) =
-            ∑ k : Fin 4, goldenRow5 ⟨i.1, hi⟩ k * c ⟨k.1, by omega⟩ := by
+            ∑ k : Fin 4, goldenRow5 ⟨i.val, hi⟩ k * c ⟨k.val, by omega⟩ := by
           have hsub : (∑ j : Fin ((M - 2) + 1), B i j * c j) =
-              ∑ j ∈ Finset.univ.filter (fun j : Fin ((M - 2) + 1) ↦ j.1 < 4),
+              ∑ j ∈ Finset.univ.filter (fun j : Fin ((M - 2) + 1) ↦ j.val < 4),
                 B i j * c j :=
             (Finset.sum_subset (Finset.filter_subset _ _) fun j _ hjf ↦ by
-              have hge4 : ¬ j.1 < 4 := fun hlt ↦ hjf (Finset.mem_filter.mpr ⟨mem_univ j, hlt⟩)
+              have hge4 : ¬ j.val < 4 := fun hlt ↦ hjf (Finset.mem_filter.mpr ⟨mem_univ j, hlt⟩)
               simp [B, hi, hge4]).symm
           rw [hsub]
-          refine Finset.sum_bij (fun j hj ↦ ⟨j.1, (Finset.mem_filter.mp hj).2⟩)
+          refine Finset.sum_bij (fun j hj ↦ ⟨j.val, (Finset.mem_filter.mp hj).2⟩)
             (fun _ _ ↦ Finset.mem_univ _)
             (fun j₁ _ j₂ _ h ↦ Fin.ext (congrArg (Fin.val : Fin 4 → ℕ) h))
-            (fun k _ ↦ ⟨⟨k.1, by omega⟩, Finset.mem_filter.mpr ⟨mem_univ _, k.2⟩, rfl⟩)
+            (fun k _ ↦ ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨mem_univ _, k.isLt⟩, rfl⟩)
             (fun j hj ↦ ?_)
-          have hj4 : j.1 < 4 := (Finset.mem_filter.mp hj).2
+          have hj4 : j.val < 4 := (Finset.mem_filter.mp hj).2
           simp [B, hi, hj4]
         rw [hsplit, Fin.sum_univ_four]
-        have hc0 : c ⟨(0 : Fin 4).1, by omega⟩ = φ ^ 4 := by simp [c]
-        have hc1 : c ⟨(1 : Fin 4).1, by omega⟩ = -φ ^ 3 := by simp [c]
-        have hc2 : c ⟨(2 : Fin 4).1, by omega⟩ = -φ := by simp [c]
-        have hc3 : c ⟨(3 : Fin 4).1, by omega⟩ = -1 := by simp [c]
+        have hc0 : c ⟨(0 : Fin 4).val, by omega⟩ = φ ^ 4 := by simp [c]
+        have hc1 : c ⟨(1 : Fin 4).val, by omega⟩ = -φ ^ 3 := by simp [c]
+        have hc2 : c ⟨(2 : Fin 4).val, by omega⟩ = -φ := by simp [c]
+        have hc3 : c ⟨(3 : Fin 4).val, by omega⟩ = -1 := by simp [c]
         rw [hc0, hc1, hc2, hc3]
-        exact goldenRow5_eval ⟨i.1, hi⟩
-      · have hi5 : 5 ≤ i.1 := Nat.le_of_not_lt hi
-        let j₁ : Fin ((M - 2) + 1) := ⟨i.1 - 1, by omega⟩
+        exact goldenRow5_eval ⟨i.val, hi⟩
+      · have hi5 : 5 ≤ i.val := Nat.le_of_not_lt hi
+        let j₁ : Fin ((M - 2) + 1) := ⟨i.val - 1, by omega⟩
         have hj01 : (0 : Fin ((M - 2) + 1)) ≠ j₁ := fun h ↦ by
-          have : (0 : ℕ) = i.1 - 1 := congrArg Fin.val h; omega
+          have : (0 : ℕ) = i.val - 1 := congrArg Fin.val h; omega
         have hzero : ∀ j : Fin ((M - 2) + 1), j ≠ 0 → j ≠ j₁ → B i j * c j = 0 := by
           intro j hj0 hj1
-          have hv1 : j.1 + 1 ≠ i.1 := fun h ↦ hj1 (Fin.ext (by dsimp [j₁]; omega))
+          have hv1 : j.val + 1 ≠ i.val := fun h ↦ hj1 (Fin.ext (by dsimp [j₁]; omega))
           have hBij : B i j = 0 := by simp [B, hi, hv1, hj0]
           rw [hBij, zero_mul]
         have hsum : (∑ j : Fin ((M - 2) + 1), B i j * c j) =
@@ -1041,13 +1047,13 @@ theorem binarySumComplexity_geomProg_goldenRatio_lt {M : ℕ} (hM : 5 ≤ M) :
           rw [hrest, add_zero]
         have hBj0 : B i 0 = 1 := by simp [B, hi]
         have hBj1 : B i j₁ = 1 := by
-          have : j₁.1 + 1 = i.1 := by dsimp [j₁]; omega
+          have : j₁.val + 1 = i.val := by dsimp [j₁]; omega
           simp [B, hi, this]
         have hcj0 : c 0 = φ ^ 4 := by simp [c]
-        have hcj1 : c j₁ = φ ^ i.1 - φ ^ 4 := by
+        have hcj1 : c j₁ = φ ^ i.val - φ ^ 4 := by
           dsimp [c]
           split_ifs with h0 h1 h2 h3 <;> try (exfalso; dsimp [j₁] at *; omega)
-          rw [show j₁.1 + 1 = i.1 by dsimp [j₁]; omega]
+          rw [show j₁.val + 1 = i.val by dsimp [j₁]; omega]
         rw [hsum, hBj0, hBj1, hcj0, hcj1]; ring
   have hle : (geomProgFinset 1 Real.goldenRatio M).binarySumComplexity ≤ M - 2 := by
     change (geomProgFinset 1 φ M).binarySumComplexity ≤ M - 2
@@ -1255,9 +1261,9 @@ theorem exists_isAlmostAddSidon_binarySumComplexity_le {m : ℕ} (hm : 3 ≤ m) 
   let b : Module.Basis (Fin m) (ZMod 2) K :=
     (Module.finBasis (ZMod 2) K).reindex (finCongr (GaloisField.finrank 2 hm0))
   let row (u : Kˣ) : Fin (2 * m + 1) → ℝ := fun k ↦
-    if k.1 = 0 then 1
-    else if hk : k.1 ≤ m then ((b.repr (u : K) ⟨k.1 - 1, by omega⟩).val : ℝ)
-    else ((b.repr ((u : K) ^ 3) ⟨k.1 - 1 - m, by omega⟩).val : ℝ)
+    if k.val = 0 then 1
+    else if hk : k.val ≤ m then ((b.repr (u : K) ⟨k.val - 1, by omega⟩).val : ℝ)
+    else ((b.repr ((u : K) ^ 3) ⟨k.val - 1 - m, by omega⟩).val : ℝ)
   have hrow01 : ∀ u k, row u k = 0 ∨ row u k = 1 := fun u k ↦ by
     dsimp [row]
     split_ifs
@@ -1269,9 +1275,9 @@ theorem exists_isAlmostAddSidon_binarySumComplexity_le {m : ℕ} (hm : 3 ≤ m) 
     intro u₁ u₂ hne h0
     have heq : row u₁ = row u₂ := sub_eq_zero.mp h0
     apply hne; apply Units.ext; apply b.repr.injective; ext i
-    have hk := congrFun heq ⟨1 + i.1, by omega⟩
-    have h1 : (1 + i.1 : ℕ) ≠ 0 := by omega
-    have h2 : (1 + i.1 : ℕ) ≤ m := by omega
+    have hk := congrFun heq ⟨1 + i.val, by omega⟩
+    have h1 : (1 + i.val : ℕ) ≠ 0 := by omega
+    have h2 : (1 + i.val : ℕ) ≤ m := by omega
     simp only [row, h1, ↓reduceIte, h2, Nat.add_sub_cancel_left] at hk
     exact zmod_two_val_eq_iff hk
   have hrow_sidon : ∀ {u₁ u₂ u₃ u₄ : Kˣ}, u₁ ≠ u₂ → u₃ ≠ u₄ →
@@ -1281,17 +1287,17 @@ theorem exists_isAlmostAddSidon_binarySumComplexity_le {m : ℕ} (hm : 3 ≤ m) 
     have heq : row u₁ + row u₂ = row u₃ + row u₄ := sub_eq_zero.mp h0
     have hsum : (u₁ : K) + u₂ = u₃ + u₄ := by
       apply b.repr.injective; ext i
-      have hk := congrFun heq ⟨1 + i.1, by omega⟩
-      have h1 : (1 + i.1 : ℕ) ≠ 0 := by omega
-      have h2 : (1 + i.1 : ℕ) ≤ m := by omega
+      have hk := congrFun heq ⟨1 + i.val, by omega⟩
+      have h1 : (1 + i.val : ℕ) ≠ 0 := by omega
+      have h2 : (1 + i.val : ℕ) ≤ m := by omega
       simp only [Pi.add_apply, row, h1, ↓reduceIte, h2, Nat.add_sub_cancel_left] at hk
       simpa using zmod_two_val_add_eq_iff hk
     have hcube : (u₁ : K) ^ 3 + u₂ ^ 3 = u₃ ^ 3 + u₄ ^ 3 := by
       apply b.repr.injective; ext i
-      have hk := congrFun heq ⟨1 + m + i.1, by omega⟩
-      have h1 : (1 + m + i.1 : ℕ) ≠ 0 := by omega
-      have h2 : ¬ (1 + m + i.1 : ℕ) ≤ m := by omega
-      have hidx : 1 + m + i.1 - 1 - m = i.1 := by omega
+      have hk := congrFun heq ⟨1 + m + i.val, by omega⟩
+      have h1 : (1 + m + i.val : ℕ) ≠ 0 := by omega
+      have h2 : ¬ (1 + m + i.val : ℕ) ≤ m := by omega
+      have hidx : 1 + m + i.val - 1 - m = i.val := by omega
       simp only [Pi.add_apply, row, h1, ↓reduceIte, h2, hidx] at hk
       simpa using zmod_two_val_add_eq_iff hk
     exact hnot (charTwo_cube_sum_rigidity hsum hcube h12)

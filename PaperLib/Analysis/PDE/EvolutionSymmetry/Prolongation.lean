@@ -29,6 +29,11 @@ Prolongation and total-derivative infrastructure on `(1+1)`-dimensional jet spac
   `totalDerivJ2X`, `totalDerivJ2T`, `IsSecondOrderPdeSymmetryOn`.
 * `EvolutionSymmetry.PointVectorField2D.characteristic`, `prolongX`, `prolongT`, `prolongXX`,
   `prolongXT`, `prolongTT`, `prolong2Action`.
+
+## References
+
+* Mehdi Nadjafikhah, Saeed Dodangeh, *Group analysis for generalized reaction-diffusion
+  convection equation*, arXiv:1007.1113 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

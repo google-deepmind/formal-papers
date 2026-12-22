@@ -38,6 +38,11 @@ $\mathbb{C}$:
   `Polynomial.apostolEuler_one`, `apostolEulerFun_one`, `Polynomial.apostolEuler_add`,
   `Polynomial.derivative_apostolEuler_add_one`: Apostol–Euler numbers, polynomials, generating
   series, and Appell/derivative identities ($\lambda \ne -1$)
+
+## References
+
+* Hacène Belbachir, Yahia Djemmada, Slimane Hadj-Brahim, *Unified Bernoulli-Euler polynomials of
+  Apostol type*, arXiv:2102.00137 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -412,7 +417,7 @@ theorem apostolBernoulli_one (n : ℕ) :
           have hk_le := mem_range_succ_iff.mp hkm
           exact absurd (by omega : k = n - m) hk)
         (fun hmem ↦ absurd (mem_range.mpr (by omega)) hmem),
-      ite_eq_left_iff.mpr (fun h ↦ absurd (by omega : n - (n - m) = m) h),
+      ite_eq_left_iff.mpr (fun h ↦ absurd (by omega : m = n - (n - m)) h),
       apostolBernoulliNumber_one, Nat.choose_symm hm, map_mul, map_natCast, mul_comm]
   · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hm), map_zero]
     exact Finset.sum_eq_zero fun k hk ↦ ite_eq_right_iff.mpr fun h ↦ by

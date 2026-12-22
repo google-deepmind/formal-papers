@@ -32,6 +32,12 @@ factors.
   covering number bounds on compact convex subsets of `x₀ + [0, R]^d`.
 - `Analysis.euclideanPartialDeriv_const`,
   `Analysis.exists_smoothBall_nontrivial_covering_witness`: non-vacuity and separation witnesses.
+
+## References
+
+* Eustasio del Barrio, Alberto Gonzalez-Sanz, Jean-Michel Loubes, Jonathan Niles-Weed, *An
+  improved central limit theorem and fast convergence rates for entropic transportation costs*,
+  arXiv:2204.09105 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -318,22 +324,22 @@ private lemma contDiff_and_iteratedFDeriv_eval {E F : Type*} [NormedAddCommGroup
     refine happ.trans ?_
     have hperm_eq : Fin.append w u = Fin.snoc (α := fun _ ↦ E) (Fin.append w (Fin.init u)) uk := by
       funext j
-      by_cases hj1 : j.1 < m
-      · have ha : j = Fin.castAdd (k + 1) ⟨j.1, hj1⟩ := Fin.ext rfl
-        have hb : j = (Fin.castAdd k ⟨j.1, hj1⟩).castSucc := Fin.ext rfl
-        have h1 : Fin.append w u j = w ⟨j.1, hj1⟩ := by conv_lhs => rw [ha, Fin.append_left]
-        have h2 : Fin.snoc (α := fun _ ↦ E) (Fin.append w (Fin.init u)) uk j = w ⟨j.1, hj1⟩ := by
+      by_cases hj1 : j.val < m
+      · have ha : j = Fin.castAdd (k + 1) ⟨j.val, hj1⟩ := Fin.ext rfl
+        have hb : j = (Fin.castAdd k ⟨j.val, hj1⟩).castSucc := Fin.ext rfl
+        have h1 : Fin.append w u j = w ⟨j.val, hj1⟩ := by conv_lhs => rw [ha, Fin.append_left]
+        have h2 : Fin.snoc (α := fun _ ↦ E) (Fin.append w (Fin.init u)) uk j = w ⟨j.val, hj1⟩ := by
           conv_lhs => rw [hb, Fin.snoc_castSucc, Fin.append_left]
         exact h1.trans h2.symm
-      · by_cases hj2 : j.1 < m + k
-        · let r : Fin k := ⟨j.1 - m, by omega⟩
+      · by_cases hj2 : j.val < m + k
+        · let r : Fin k := ⟨j.val - m, by omega⟩
           have ha : j = Fin.natAdd m r.castSucc := Fin.ext (by simp [r]; omega)
           have hb : j = (Fin.natAdd m r).castSucc := Fin.ext (by simp [r]; omega)
           have h1 : Fin.append w u j = u r.castSucc := by rw [ha, Fin.append_right]
           have h2 : Fin.snoc (α := fun _ ↦ E) (Fin.append w (Fin.init u)) uk j = u r.castSucc := by
             rw [hb, Fin.snoc_castSucc, Fin.append_right, Fin.init]
           exact h1.trans h2.symm
-        · have hj_eq : j.1 = m + k := by have := j.2; omega
+        · have hj_eq : j.val = m + k := by have := j.isLt; omega
           have ha : j = Fin.natAdd m (Fin.last k) := Fin.ext (by simp [hj_eq])
           have hb : j = Fin.last (m + k) := Fin.ext (by simp [hj_eq])
           have h1 : Fin.append w u j = uk := by rw [ha, Fin.append_right]
@@ -346,11 +352,11 @@ private lemma contDiff_and_iteratedFDeriv_eval {E F : Type*} [NormedAddCommGroup
     simp only [Fin.snoc_last, Fin.init_snoc] at hsucc
     exact hsucc.symm
 
-private abbrev JetIdx (s d : ℕ) : Type := Σ r : Fin s, (Fin r.1 → Fin d)
+private abbrev JetIdx (s d : ℕ) : Type := Σ r : Fin s, (Fin r.val → Fin d)
 
 private def jetEval {d s : ℕ} (f : EuclideanSpace ℝ (Fin d) → ℝ)
     (x : EuclideanSpace ℝ (Fin d)) (idx : JetIdx s d) : ℝ :=
-  iteratedFDeriv ℝ idx.1.1 f x (fun j ↦ EuclideanSpace.single (idx.2 j) (1 : ℝ))
+  iteratedFDeriv ℝ idx.1.val f x (fun j ↦ EuclideanSpace.single (idx.2 j) (1 : ℝ))
 
 private lemma jet_taylor_approx {d s : ℕ} {M : ℝ} (_hM : 0 ≤ M)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : Convex ℝ K)
@@ -358,10 +364,10 @@ private lemma jet_taylor_approx {d s : ℕ} {M : ℝ} (_hM : 0 ≤ M)
     (hb : ∀ y ∈ K, ‖iteratedFDeriv ℝ s f y‖ ≤ M)
     {z x : EuclideanSpace ℝ (Fin d)} (hz : z ∈ K) (hx : x ∈ K) (idx : JetIdx s d) :
     |jetEval f x idx -
-      ∑ m : Fin (s - idx.1.1), ((m.1.factorial : ℝ)⁻¹) *
-        ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (x - z) (q j)) *
-          jetEval f z ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q idx.2⟩| ≤
-      ((s - idx.1.1).factorial : ℝ)⁻¹ * M * ‖x - z‖ ^ (s - idx.1.1) := by
+      ∑ m : Fin (s - idx.1.val), ((m.val.factorial : ℝ)⁻¹) *
+        ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (x - z) (q j)) *
+          jetEval f z ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q idx.2⟩| ≤
+      ((s - idx.1.val).factorial : ℝ)⁻¹ * M * ‖x - z‖ ^ (s - idx.1.val) := by
   rcases idx with ⟨⟨k, hk⟩, p⟩
   dsimp only at p ⊢
   set n : ℕ := s - k - 1
@@ -383,28 +389,28 @@ private lemma jet_taylor_approx {d s : ℕ} {M : ℝ} (_hM : 0 ≤ M)
     (f := g) fun _ _ ↦ hcd_g.contDiffAt
   rw [hzv] at htaylor
   have hpoly_eq : ∀ m : Fin (s - k),
-      iteratedFDeriv ℝ m.1 g z (fun _ ↦ v) =
-        ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, v (q j)) *
-          jetEval f z ⟨⟨m.1 + k, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q p⟩ := by
+      iteratedFDeriv ℝ m.val g z (fun _ ↦ v) =
+        ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, v (q j)) *
+          jetEval f z ⟨⟨m.val + k, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q p⟩ := by
     intro m
-    rw [hg_der_le m.1 (by omega) z (fun _ ↦ v)]
-    have hv_exp : (Fin.append (fun _ : Fin m.1 ↦ v) u) =
-        fun r : Fin (m.1 + k) ↦ ∑ i : Fin d,
-          (if hr : r.1 < m.1 then v i else if p ⟨r.1 - m.1, by omega⟩ = i then 1 else 0) •
+    rw [hg_der_le m.val (by omega) z (fun _ ↦ v)]
+    have hv_exp : (Fin.append (fun _ : Fin m.val ↦ v) u) =
+        fun r : Fin (m.val + k) ↦ ∑ i : Fin d,
+          (if hr : r.val < m.val then v i else if p ⟨r.val - m.val, by omega⟩ = i then 1 else 0) •
             EuclideanSpace.single i (1 : ℝ) := by
       ext r coord
-      by_cases hr : r.1 < m.1
-      · have hr_eq : r = Fin.castAdd k ⟨r.1, hr⟩ := Fin.ext rfl
-        have h1 : Fin.append (fun _ : Fin m.1 ↦ v) u r = v := by rw [hr_eq, Fin.append_left]
+      by_cases hr : r.val < m.val
+      · have hr_eq : r = Fin.castAdd k ⟨r.val, hr⟩ := Fin.ext rfl
+        have h1 : Fin.append (fun _ : Fin m.val ↦ v) u r = v := by rw [hr_eq, Fin.append_left]
         rw [h1]; simp [hr, Finset.sum_apply, EuclideanSpace.single, Pi.single_apply]
-      · let jr : Fin k := ⟨r.1 - m.1, by omega⟩
-        have hr_eq : r = Fin.natAdd m.1 jr := Fin.ext (by simp [jr]; omega)
-        have h1 : Fin.append (fun _ : Fin m.1 ↦ v) u r =
+      · let jr : Fin k := ⟨r.val - m.val, by omega⟩
+        have hr_eq : r = Fin.natAdd m.val jr := Fin.ext (by simp [jr]; omega)
+        have h1 : Fin.append (fun _ : Fin m.val ↦ v) u r =
             EuclideanSpace.single (p jr) (1 : ℝ) := by rw [hr_eq, Fin.append_right]
         rw [h1]; simp [hr, jr, EuclideanSpace.single]
     conv_lhs => rw [hv_exp]
     rw [ContinuousMultilinearMap.map_sum]
-    let emb (q : Fin m.1 → Fin d) : Fin (m.1 + k) → Fin d := Fin.append q p
+    let emb (q : Fin m.val → Fin d) : Fin (m.val + k) → Fin d := Fin.append q p
     have hemb_inj : Function.Injective emb := fun q₁ q₂ h ↦ by
       funext j; simpa [emb, Fin.append_left] using congr_fun h (Fin.castAdd k j)
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image emb))]
@@ -412,22 +418,22 @@ private lemma jet_taylor_approx {d s : ℕ} {M : ℝ} (_hM : 0 ≤ M)
       refine Finset.sum_congr rfl fun q _ ↦ ?_
       rw [ContinuousMultilinearMap.map_smul_univ, smul_eq_mul]; congr 1
       rw [Fin.prod_univ_add]
-      have hp1 : (∏ j : Fin m.1,
-          (if hr : (Fin.castAdd k j).1 < m.1 then v (emb q (Fin.castAdd k j))
-            else if p ⟨(Fin.castAdd k j).1 - m.1, by omega⟩ = emb q (Fin.castAdd k j)
-              then (1 : ℝ) else 0)) = ∏ j : Fin m.1, v (q j) :=
+      have hp1 : (∏ j : Fin m.val,
+          (if hr : (Fin.castAdd k j).val < m.val then v (emb q (Fin.castAdd k j))
+            else if p ⟨(Fin.castAdd k j).val - m.val, by omega⟩ = emb q (Fin.castAdd k j)
+              then (1 : ℝ) else 0)) = ∏ j : Fin m.val, v (q j) :=
         Finset.prod_congr rfl fun j _ ↦ by simp [emb, Fin.append_left]
       have hp2 : (∏ j : Fin k,
-          (if hr : (Fin.natAdd m.1 j).1 < m.1 then v (emb q (Fin.natAdd m.1 j))
-            else if p ⟨(Fin.natAdd m.1 j).1 - m.1, by omega⟩ = emb q (Fin.natAdd m.1 j)
+          (if hr : (Fin.natAdd m.val j).val < m.val then v (emb q (Fin.natAdd m.val j))
+            else if p ⟨(Fin.natAdd m.val j).val - m.val, by omega⟩ = emb q (Fin.natAdd m.val j)
               then (1 : ℝ) else 0)) = 1 :=
         Finset.prod_eq_one fun j _ ↦ by simp [emb, Fin.append_right]
       rw [hp1, hp2, mul_one]
     · intro r _ hr_not
       rw [Finset.mem_image] at hr_not; push Not at hr_not
-      have hex_ne : ∃ j : Fin k, r (Fin.natAdd m.1 j) ≠ p j := by
+      have hex_ne : ∃ j : Fin k, r (Fin.natAdd m.val j) ≠ p j := by
         by_contra hall; push Not at hall
-        refine hr_not (fun j : Fin m.1 ↦ r (Fin.castAdd k j)) (Finset.mem_univ _) ?_
+        refine hr_not (fun j : Fin m.val ↦ r (Fin.castAdd k j)) (Finset.mem_univ _) ?_
         funext idx_r
         rcases Fin.addCases (motive := fun idx_r ↦
             emb (fun j ↦ r (Fin.castAdd k j)) idx_r = r idx_r)
@@ -436,22 +442,22 @@ private lemma jet_taylor_approx {d s : ℕ} {M : ℝ} (_hM : 0 ≤ M)
         exact h
       obtain ⟨j₀, hj₀⟩ := hex_ne
       rw [ContinuousMultilinearMap.map_smul_univ]
-      have hzero_fac : (∏ idx_r : Fin (m.1 + k),
-          (if hr : idx_r.1 < m.1 then v (r idx_r)
-            else if p ⟨idx_r.1 - m.1, by omega⟩ = r idx_r then (1 : ℝ) else 0)) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ (Fin.natAdd m.1 j₀)) <| by simp [hj₀.symm]
+      have hzero_fac : (∏ idx_r : Fin (m.val + k),
+          (if hr : idx_r.val < m.val then v (r idx_r)
+            else if p ⟨idx_r.val - m.val, by omega⟩ = r idx_r then (1 : ℝ) else 0)) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ (Fin.natAdd m.val j₀)) <| by simp [hj₀.symm]
       rw [hzero_fac, zero_smul]
   have hsum_congr :
       ∑ m ∈ Finset.range (n + 1), (m.factorial : ℝ)⁻¹ • iteratedFDeriv ℝ m g z (fun _ ↦ v) =
-        ∑ m : Fin (s - k), (m.1.factorial : ℝ)⁻¹ *
-          ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, v (q j)) *
-            jetEval f z ⟨⟨m.1 + k, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q p⟩ := by
+        ∑ m : Fin (s - k), (m.val.factorial : ℝ)⁻¹ *
+          ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, v (q j)) *
+            jetEval f z ⟨⟨m.val + k, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q p⟩ := by
     rw [hnk1, ← Fin.sum_univ_eq_sum_range]
     exact Finset.sum_congr rfl fun m _ ↦ by rw [smul_eq_mul, hpoly_eq m]
   have hdiff_eq : jetEval f x ⟨⟨k, hk⟩, p⟩ -
-      ∑ m : Fin (s - k), (m.1.factorial : ℝ)⁻¹ *
-        ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, v (q j)) *
-          jetEval f z ⟨⟨m.1 + k, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q p⟩ =
+      ∑ m : Fin (s - k), (m.val.factorial : ℝ)⁻¹ *
+        ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, v (q j)) *
+          jetEval f z ⟨⟨m.val + k, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q p⟩ =
       (n.factorial : ℝ)⁻¹ * ∫ t in (0 : ℝ)..1,
         (1 - t) ^ n * iteratedFDeriv ℝ (n + 1) g (z + t • v) (fun _ ↦ v) := by
     change g x - _ = _
@@ -617,7 +623,7 @@ private def smoothBallBounded {d : ℕ} (s : ℕ) (C : ℝ)
     (K : Set (EuclideanSpace ℝ (Fin d))) : Set (K →ᵇ ℝ) :=
   {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ s f ∧
     (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ x ∈ K, |euclideanPartialDeriv α f x| ≤ C) ∧
-    ∀ x : K, g x = f x.1}
+    ∀ x : K, g x = f x.val}
 
 /-- **Kolmogorov–Tikhomirov internal covering number bound** on nonempty compact convex subsets
 `K ⊆ x₀ + [0, R]^d` (`d ≥ 1`, `s ≥ 1`). -/
@@ -630,11 +636,11 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
         Metric.coveringNumber (Real.toNNReal ε)
             {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ s f ∧
               (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ x ∈ K, |euclideanPartialDeriv α f x| ≤ C) ∧
-              ∀ x : K, g x = f x.1} ≠ ⊤ ∧
+              ∀ x : K, g x = f x.val} ≠ ⊤ ∧
           Real.log ((Metric.coveringNumber (Real.toNNReal ε)
               {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ s f ∧
                 (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ x ∈ K, |euclideanPartialDeriv α f x| ≤ C) ∧
-                ∀ x : K, g x = f x.1}).toNat : ℝ) ≤
+                ∀ x : K, g x = f x.val}).toNat : ℝ) ≤
             K_sd * (1 + R ^ d) * (C / ε) ^ ((d : ℝ) / s) := by
   classical
   have hd_pos : 0 < d := NeZero.pos d
@@ -690,7 +696,7 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
       rw [Metric.mem_closedBall, Real.coe_toNNReal ε hε.le]
       refine (BoundedContinuousFunction.dist_le hε.le).2 fun x ↦ ?_
       simp only [FunLike.coe_zero, Pi.zero_apply, Real.dist_eq, sub_zero, hgf x]
-      simpa using (hfb 0 (by simp) x.1 x.2).trans hlarge
+      simpa using (hfb 0 (by simp) x.val x.property).trans hlarge
     have hle1 : Metric.coveringNumber (Real.toNNReal ε) (smoothBallBounded s C K) ≤ 1 := by
       simpa using hcov1.coveringNumber_le_encard (singleton_subset_iff.2 hzero_mem)
     have hltTop : Metric.coveringNumber (Real.toNNReal ε) (smoothBallBounded s C K) < ⊤ :=
@@ -858,10 +864,10 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
             hstep_adj j hj_lt⟩
       exact hpath_last ▸ hwalk L_seg le_rfl
     let T_ball := smoothBallBounded s C K
-    let pickF (g : T_ball) : EuclideanSpace ℝ (Fin d) → ℝ := g.2.choose
+    let pickF (g : T_ball) : EuclideanSpace ℝ (Fin d) → ℝ := g.property.choose
     have hpickF : ∀ g : T_ball, ContDiff ℝ s (pickF g) ∧
         (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ x ∈ K, |euclideanPartialDeriv α (pickF g) x| ≤ C) ∧
-        ∀ x : K, g.1 x = pickF g x.1 := fun g ↦ g.2.choose_spec
+        ∀ x : K, g.val x = pickF g x.val := fun g ↦ g.property.choose_spec
     have hiter_bound : ∀ (g : T_ball) (k : ℕ), k ≤ s → ∀ y ∈ K,
         ‖iteratedFDeriv ℝ k (pickF g) y‖ ≤ (d : ℝ) ^ s * C := fun g k hk y hy ↦ by
       have hcd : ContDiff ℝ k (pickF g) := (hpickF g).1.of_le (by norm_cast)
@@ -870,14 +876,14 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
       exact h1.trans (mul_le_mul_of_nonneg_right
         (pow_le_pow_right₀ (Nat.one_le_cast.2 hd_pos) hk) hC.le)
     let code (g : T_ball) (m : Fin d → Fin M_grid) (idx : JetIdx s d) : ℤ :=
-      Int.floor (jetEval (pickF g) (zPt m) idx * δ ^ idx.1.1 / η)
+      Int.floor (jetEval (pickF g) (zPt m) idx * δ ^ idx.1.val / η)
     have hcode_approx : ∀ (g : T_ball) m idx,
-        |jetEval (pickF g) (zPt m) idx - (code g m idx : ℝ) * η * (δ ^ idx.1.1)⁻¹| ≤
-          η * (δ ^ idx.1.1)⁻¹ := fun g m idx ↦ by
-      set val := jetEval (pickF g) (zPt m) idx * δ ^ idx.1.1 / η
+        |jetEval (pickF g) (zPt m) idx - (code g m idx : ℝ) * η * (δ ^ idx.1.val)⁻¹| ≤
+          η * (δ ^ idx.1.val)⁻¹ := fun g m idx ↦ by
+      set val := jetEval (pickF g) (zPt m) idx * δ ^ idx.1.val / η
       have h1 : (code g m idx : ℝ) ≤ val := Int.floor_le val
       have h2 : val < (code g m idx : ℝ) + 1 := Int.lt_floor_add_one val
-      have hval_eq : jetEval (pickF g) (zPt m) idx = val * η * (δ ^ idx.1.1)⁻¹ := by
+      have hval_eq : jetEval (pickF g) (zPt m) idx = val * η * (δ ^ idx.1.val)⁻¹ := by
         dsimp only [val]; field_simp [hη_pos.ne', (pow_pos hδ_pos _).ne']
       rw [hval_eq, ← sub_mul, ← sub_mul, abs_mul, abs_mul, abs_of_pos hη_pos,
         abs_of_pos (inv_pos.2 (pow_pos hδ_pos _))]
@@ -895,28 +901,30 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
       simp only [Pi.zero_apply, sub_zero]
       have hjet : |jetEval (pickF g) (zPt r₀) idx| ≤ (d : ℝ) ^ s * C := by
         have h1 : |jetEval (pickF g) (zPt r₀) idx| ≤
-            ‖iteratedFDeriv ℝ idx.1.1 (pickF g) (zPt r₀)‖ := by
+            ‖iteratedFDeriv ℝ idx.1.val (pickF g) (zPt r₀)‖ := by
           dsimp only [jetEval]; rw [← Real.norm_eq_abs]
-          have hu_norm : ∀ j : Fin idx.1.1,
+          have hu_norm : ∀ j : Fin idx.1.val,
               ‖EuclideanSpace.single (idx.2 j) (1 : ℝ)‖ ≤ (1 : ℝ) := fun j ↦
             (PiLp.norm_single 2 (fun _ : Fin d ↦ ℝ) (idx.2 j) (1 : ℝ)).trans (by simp) |>.le
-          simpa using (iteratedFDeriv ℝ idx.1.1 (pickF g) (zPt r₀)).le_opNorm_mul_prod_of_le hu_norm
-        exact h1.trans (hiter_bound g idx.1.1 idx.1.2.le (zPt r₀) (hzPt_mem r₀ hr₀).1)
-      have hpow_le1 : δ ^ idx.1.1 ≤ 1 := pow_le_one₀ hδ_pos.le hδ_lt1.le
-      have hval_abs : |jetEval (pickF g) (zPt r₀) idx * δ ^ idx.1.1 / η| ≤ (d : ℝ) ^ s * C / η := by
+          simpa using
+            (iteratedFDeriv ℝ idx.1.val (pickF g) (zPt r₀)).le_opNorm_mul_prod_of_le hu_norm
+        exact h1.trans (hiter_bound g idx.1.val idx.1.isLt.le (zPt r₀) (hzPt_mem r₀ hr₀).1)
+      have hpow_le1 : δ ^ idx.1.val ≤ 1 := pow_le_one₀ hδ_pos.le hδ_lt1.le
+      have hval_abs : |jetEval (pickF g) (zPt r₀) idx * δ ^ idx.1.val / η| ≤
+        (d : ℝ) ^ s * C / η := by
         rw [abs_div, abs_mul, abs_of_pos (pow_pos hδ_pos _), abs_of_pos hη_pos]
         exact div_le_div_of_nonneg_right
           ((mul_le_of_le_one_right (abs_nonneg _) hpow_le1).trans hjet) hη_pos.le
-      have hfl1 := Int.floor_le (jetEval (pickF g) (zPt r₀) idx * δ ^ idx.1.1 / η)
-      have hfl2 := Int.lt_floor_add_one (jetEval (pickF g) (zPt r₀) idx * δ ^ idx.1.1 / η)
+      have hfl1 := Int.floor_le (jetEval (pickF g) (zPt r₀) idx * δ ^ idx.1.val / η)
+      have hfl2 := Int.lt_floor_add_one (jetEval (pickF g) (zPt r₀) idx * δ ^ idx.1.val / η)
       rw [abs_le] at hval_abs ⊢
       dsimp only [code, R₀]
       exact ⟨by linarith, by linarith⟩
     let predJet (u v : Fin d → Fin M_grid) (cu : JetIdx s d → ℤ) (idx : JetIdx s d) : ℝ :=
-      (∑ m : Fin (s - idx.1.1), ((m.1.factorial : ℝ)⁻¹) *
-        ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
-          ((cu ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q idx.2⟩ : ℝ) * η *
-            (δ ^ (m.1 + idx.1.1))⁻¹)) * δ ^ idx.1.1 / η
+      (∑ m : Fin (s - idx.1.val), ((m.val.factorial : ℝ)⁻¹) *
+        ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
+          ((cu ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q idx.2⟩ : ℝ) * η *
+            (δ ^ (m.val + idx.1.val))⁻¹)) * δ ^ idx.1.val / η
     let stepF (u v : Fin d → Fin M_grid) (cu : JetIdx s d → ℤ) : Finset (JetIdx s d → ℤ) :=
       Fintype.piFinset fun idx ↦
         Finset.Icc (Int.floor (predJet u v cu idx) - (Nat.ceil R_step : ℤ))
@@ -935,110 +943,117 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
       have htay := jet_taylor_approx (by positivity : 0 ≤ (d : ℝ) ^ s * C) hK_conv (hpickF g).1
         (hiter_bound g s le_rfl) (hzPt_mem u hu).1 (hzPt_mem v hv).1 idx
       have hq_err :
-          |(∑ m : Fin (s - idx.1.1), ((m.1.factorial : ℝ)⁻¹) *
-              ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
+          |(∑ m : Fin (s - idx.1.val), ((m.val.factorial : ℝ)⁻¹) *
+              ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
                 jetEval (pickF g) (zPt u)
-                  ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q idx.2⟩) -
-            (∑ m : Fin (s - idx.1.1), ((m.1.factorial : ℝ)⁻¹) *
-              ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
-                ((code g u ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩,
+                  ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q idx.2⟩) -
+            (∑ m : Fin (s - idx.1.val), ((m.val.factorial : ℝ)⁻¹) *
+              ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
+                ((code g u ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩,
                     Fin.append q idx.2⟩ : ℝ) * η *
-                  (δ ^ (m.1 + idx.1.1))⁻¹))| ≤ P_poly * η * (δ ^ idx.1.1)⁻¹ := by
+                  (δ ^ (m.val + idx.1.val))⁻¹))| ≤ P_poly * η * (δ ^ idx.1.val)⁻¹ := by
         rw [← Finset.sum_sub_distrib]
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        have hsub_range : Finset.range (s - idx.1.1) ⊆ Finset.range s :=
-          Finset.range_mono (Nat.sub_le s idx.1.1)
-        calc ∑ m : Fin (s - idx.1.1),
-              |((m.1.factorial : ℝ)⁻¹) *
-                  (∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
+        have hsub_range : Finset.range (s - idx.1.val) ⊆ Finset.range s :=
+          Finset.range_mono (Nat.sub_le s idx.1.val)
+        calc ∑ m : Fin (s - idx.1.val),
+              |((m.val.factorial : ℝ)⁻¹) *
+                  (∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
                     jetEval (pickF g) (zPt u)
-                      ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q idx.2⟩) -
-                ((m.1.factorial : ℝ)⁻¹) *
-                  (∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
-                    ((code g u ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩,
+                      ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q idx.2⟩) -
+                ((m.val.factorial : ℝ)⁻¹) *
+                  (∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
+                    ((code g u ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩,
                         Fin.append q idx.2⟩ : ℝ) * η *
-                      (δ ^ (m.1 + idx.1.1))⁻¹))|
-          _ ≤ ∑ m : Fin (s - idx.1.1),
-                ((m.1.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m.1 * (η * (δ ^ idx.1.1)⁻¹) := by
+                      (δ ^ (m.val + idx.1.val))⁻¹))|
+          _ ≤ ∑ m : Fin (s - idx.1.val),
+                ((m.val.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m.val * (η * (δ ^ idx.1.val)⁻¹)
+                  := by
               refine Finset.sum_le_sum fun m _ ↦ ?_
-              let hm_lt : m.1 + idx.1.1 < s := Nat.add_lt_of_lt_sub m.2
+              let hm_lt : m.val + idx.1.val < s := Nat.add_lt_of_lt_sub m.isLt
               rw [← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
-                abs_of_pos (inv_pos.2 (Nat.cast_pos.2 (Nat.factorial_pos m.1)))]
+                abs_of_pos (inv_pos.2 (Nat.cast_pos.2 (Nat.factorial_pos m.val)))]
               have hinner :
-                  |∑ q : Fin m.1 → Fin d,
-                      ((∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
-                          jetEval (pickF g) (zPt u) ⟨⟨m.1 + idx.1.1, hm_lt⟩, Fin.append q idx.2⟩ -
-                        (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
-                          ((code g u ⟨⟨m.1 + idx.1.1, hm_lt⟩, Fin.append q idx.2⟩ : ℝ) * η *
-                            (δ ^ (m.1 + idx.1.1))⁻¹))| ≤
-                    (2 * (d : ℝ) ^ 2) ^ m.1 * (η * (δ ^ idx.1.1)⁻¹) := by
+                  |∑ q : Fin m.val → Fin d,
+                      ((∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
+                          jetEval (pickF g) (zPt u) ⟨⟨m.val +
+                            idx.1.val, hm_lt⟩, Fin.append q idx.2⟩ -
+                        (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
+                          ((code g u ⟨⟨m.val + idx.1.val, hm_lt⟩, Fin.append q idx.2⟩ : ℝ) * η *
+                            (δ ^ (m.val + idx.1.val))⁻¹))| ≤
+                    (2 * (d : ℝ) ^ 2) ^ m.val * (η * (δ ^ idx.1.val)⁻¹) := by
                 refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-                have hq_each : ∀ q : Fin m.1 → Fin d,
-                    |(∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
-                        (jetEval (pickF g) (zPt u) ⟨⟨m.1 + idx.1.1, hm_lt⟩, Fin.append q idx.2⟩ -
-                          (code g u ⟨⟨m.1 + idx.1.1, hm_lt⟩, Fin.append q idx.2⟩ : ℝ) * η *
-                            (δ ^ (m.1 + idx.1.1))⁻¹)| ≤
-                      (2 * δ) ^ m.1 * (η * (δ ^ (m.1 + idx.1.1))⁻¹) := fun q ↦ by
+                have hq_each : ∀ q : Fin m.val → Fin d,
+                    |(∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
+                        (jetEval (pickF g) (zPt u) ⟨⟨m.val +
+                          idx.1.val, hm_lt⟩, Fin.append q idx.2⟩ -
+                          (code g u ⟨⟨m.val + idx.1.val, hm_lt⟩, Fin.append q idx.2⟩ : ℝ) * η *
+                            (δ ^ (m.val + idx.1.val))⁻¹)| ≤
+                      (2 * δ) ^ m.val * (η * (δ ^ (m.val + idx.1.val))⁻¹) := fun q ↦ by
                   rw [abs_mul, Finset.abs_prod]
-                  have hp_le : (∏ j : Fin m.1, |(zPt v - zPt u) (q j)|) ≤ (2 * δ) ^ m.1 := by
-                    calc ∏ j : Fin m.1, |(zPt v - zPt u) (q j)|
-                      _ ≤ ∏ _ : Fin m.1, (2 * δ) :=
+                  have hp_le : (∏ j : Fin m.val, |(zPt v - zPt u) (q j)|) ≤ (2 * δ) ^ m.val := by
+                    calc ∏ j : Fin m.val, |(zPt v - zPt u) (q j)|
+                      _ ≤ ∏ _ : Fin m.val, (2 * δ) :=
                           Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ hcoord (q j)
-                      _ = (2 * δ) ^ m.1 := by simp
+                      _ = (2 * δ) ^ m.val := by simp
                   exact mul_le_mul hp_le
-                    (hcode_approx g u ⟨⟨m.1 + idx.1.1, hm_lt⟩, Fin.append q idx.2⟩)
+                    (hcode_approx g u ⟨⟨m.val + idx.1.val, hm_lt⟩, Fin.append q idx.2⟩)
                     (abs_nonneg _) (by positivity)
-                calc ∑ q : Fin m.1 → Fin d, _
-                  _ ≤ ∑ _ : Fin m.1 → Fin d, (2 * δ) ^ m.1 * (η * (δ ^ (m.1 + idx.1.1))⁻¹) :=
+                calc ∑ q : Fin m.val → Fin d, _
+                  _ ≤ ∑ _ : Fin m.val →
+                    Fin d, (2 * δ) ^ m.val * (η * (δ ^ (m.val + idx.1.val))⁻¹) :=
                       Finset.sum_le_sum fun q _ ↦ by rw [← mul_sub]; exact hq_each q
-                  _ = (d : ℝ) ^ m.1 * ((2 * δ) ^ m.1 * (η * (δ ^ (m.1 + idx.1.1))⁻¹)) := by
+                  _ = (d : ℝ) ^ m.val * ((2 * δ) ^ m.val * (η * (δ ^ (m.val + idx.1.val))⁻¹)) := by
                       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
                         Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow]
-                  _ = (2 * (d : ℝ)) ^ m.1 * (η * (δ ^ idx.1.1)⁻¹) := by
+                  _ = (2 * (d : ℝ)) ^ m.val * (η * (δ ^ idx.1.val)⁻¹) := by
                       rw [pow_add, mul_inv, mul_pow]
-                      field_simp [(pow_pos hδ_pos m.1).ne']; ring
-                  _ ≤ (2 * (d : ℝ) ^ 2) ^ m.1 * (η * (δ ^ idx.1.1)⁻¹) := by
+                      field_simp [(pow_pos hδ_pos m.val).ne']; ring
+                  _ ≤ (2 * (d : ℝ) ^ 2) ^ m.val * (η * (δ ^ idx.1.val)⁻¹) := by
                       refine mul_le_mul_of_nonneg_right
-                        (pow_le_pow_left₀ (mul_nonneg zero_le_two hd_rpos.le) ?_ m.1)
-                        (mul_nonneg hη_pos.le (inv_nonneg.2 (pow_nonneg hδ_pos.le idx.1.1)))
+                        (pow_le_pow_left₀ (mul_nonneg zero_le_two hd_rpos.le) ?_ m.val)
+                        (mul_nonneg hη_pos.le (inv_nonneg.2 (pow_nonneg hδ_pos.le idx.1.val)))
                       linarith [hd_sq]
-              calc ((m.1.factorial : ℝ)⁻¹) * _
-                _ ≤ ((m.1.factorial : ℝ)⁻¹) * ((2 * (d : ℝ) ^ 2) ^ m.1 * (η * (δ ^ idx.1.1)⁻¹)) :=
+              calc ((m.val.factorial : ℝ)⁻¹) * _
+                _ ≤ ((m.val.factorial : ℝ)⁻¹) * ((2 * (d : ℝ) ^ 2) ^ m.val * (η *
+                  (δ ^ idx.1.val)⁻¹)) :=
                     mul_le_mul_of_nonneg_left hinner (by positivity)
-                _ = ((m.1.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m.1 * (η * (δ ^ idx.1.1)⁻¹) := by
+                _ = ((m.val.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m.val * (η * (δ ^ idx.1.val)⁻¹)
+                  := by
                     ring
-          _ = ∑ m ∈ Finset.range (s - idx.1.1),
-                ((m.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m * (η * (δ ^ idx.1.1)⁻¹) :=
+          _ = ∑ m ∈ Finset.range (s - idx.1.val),
+                ((m.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m * (η * (δ ^ idx.1.val)⁻¹) :=
               Fin.sum_univ_eq_sum_range
-                (fun m ↦ ((m.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m * (η * (δ ^ idx.1.1)⁻¹)) _
+                (fun m ↦ ((m.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m * (η * (δ ^ idx.1.val)⁻¹)) _
           _ ≤ ∑ m ∈ Finset.range s,
-                ((m.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m * (η * (δ ^ idx.1.1)⁻¹) :=
+                ((m.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ m * (η * (δ ^ idx.1.val)⁻¹) :=
               Finset.sum_le_sum_of_subset_of_nonneg hsub_range fun _ _ _ ↦ by positivity
-          _ = P_poly * η * (δ ^ idx.1.1)⁻¹ := by rw [hP_poly, ← Finset.sum_mul]; ring
+          _ = P_poly * η * (δ ^ idx.1.val)⁻¹ := by rw [hP_poly, ← Finset.sum_mul]; ring
       have hrem_scaled :
-          ((s - idx.1.1).factorial : ℝ)⁻¹ * ((d : ℝ) ^ s * C) * ‖zPt v - zPt u‖ ^ (s - idx.1.1) *
-            δ ^ idx.1.1 / η ≤ (2 : ℝ) ^ s / c_eta := by
-        have hfac1 : ((s - idx.1.1).factorial : ℝ)⁻¹ ≤ 1 :=
+          ((s - idx.1.val).factorial : ℝ)⁻¹ * ((d : ℝ) ^ s * C) * ‖zPt v - zPt u‖ ^ (s -
+            idx.1.val) *
+            δ ^ idx.1.val / η ≤ (2 : ℝ) ^ s / c_eta := by
+        have hfac1 : ((s - idx.1.val).factorial : ℝ)⁻¹ ≤ 1 :=
           inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.factorial_pos _))
-        have huv_pow : ‖zPt v - zPt u‖ ^ (s - idx.1.1) ≤
-            (2 * (d : ℝ)) ^ s * δ ^ (s - idx.1.1) := by
-          calc ‖zPt v - zPt u‖ ^ (s - idx.1.1)
-            _ ≤ (2 * (d : ℝ) * δ) ^ (s - idx.1.1) :=
+        have huv_pow : ‖zPt v - zPt u‖ ^ (s - idx.1.val) ≤
+            (2 * (d : ℝ)) ^ s * δ ^ (s - idx.1.val) := by
+          calc ‖zPt v - zPt u‖ ^ (s - idx.1.val)
+            _ ≤ (2 * (d : ℝ) * δ) ^ (s - idx.1.val) :=
                 pow_le_pow_left₀ (norm_nonneg _) hnorm_uv_le _
-            _ = (2 * (d : ℝ)) ^ (s - idx.1.1) * δ ^ (s - idx.1.1) := mul_pow _ _ _
-            _ ≤ (2 * (d : ℝ)) ^ s * δ ^ (s - idx.1.1) :=
+            _ = (2 * (d : ℝ)) ^ (s - idx.1.val) * δ ^ (s - idx.1.val) := mul_pow _ _ _
+            _ ≤ (2 * (d : ℝ)) ^ s * δ ^ (s - idx.1.val) :=
                 mul_le_mul_of_nonneg_right
                   (pow_le_pow_right₀ (by have : (1 : ℝ) ≤ d := Nat.one_le_cast.2 hd_pos; linarith)
                     (Nat.sub_le s _)) (by positivity)
-        have hd_join : δ ^ (s - idx.1.1) * δ ^ idx.1.1 = δ ^ s := by
-          rw [← pow_add, Nat.sub_add_cancel idx.1.2.le]
-        have h1 : ((s - idx.1.1).factorial : ℝ)⁻¹ * ((d : ℝ) ^ s * C) *
-            ‖zPt v - zPt u‖ ^ (s - idx.1.1) * δ ^ idx.1.1 ≤
+        have hd_join : δ ^ (s - idx.1.val) * δ ^ idx.1.val = δ ^ s := by
+          rw [← pow_add, Nat.sub_add_cancel idx.1.isLt.le]
+        have h1 : ((s - idx.1.val).factorial : ℝ)⁻¹ * ((d : ℝ) ^ s * C) *
+            ‖zPt v - zPt u‖ ^ (s - idx.1.val) * δ ^ idx.1.val ≤
               ((d : ℝ) ^ s * C) * ((2 * (d : ℝ)) ^ s * δ ^ s) := by
-          calc ((s - idx.1.1).factorial : ℝ)⁻¹ * ((d : ℝ) ^ s * C) *
-                ‖zPt v - zPt u‖ ^ (s - idx.1.1) * δ ^ idx.1.1
-            _ ≤ 1 * ((d : ℝ) ^ s * C) * ((2 * (d : ℝ)) ^ s * δ ^ (s - idx.1.1)) *
-                  δ ^ idx.1.1 := mul_le_mul_of_nonneg_right
+          calc ((s - idx.1.val).factorial : ℝ)⁻¹ * ((d : ℝ) ^ s * C) *
+                ‖zPt v - zPt u‖ ^ (s - idx.1.val) * δ ^ idx.1.val
+            _ ≤ 1 * ((d : ℝ) ^ s * C) * ((2 * (d : ℝ)) ^ s * δ ^ (s - idx.1.val)) *
+                  δ ^ idx.1.val := mul_le_mul_of_nonneg_right
                     (mul_le_mul (mul_le_mul_of_nonneg_right hfac1 (by positivity)) huv_pow
                       (by positivity) (by positivity)) (by positivity)
             _ = ((d : ℝ) ^ s * C) * ((2 * (d : ℝ)) ^ s * δ ^ s) := by rw [← hd_join]; ring
@@ -1055,24 +1070,24 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
         rw [hsimpl, hrhs]
         have : (0 : ℝ) ≤ (2 : ℝ) ^ s * ε := by positivity
         linarith
-      have hfl1 := Int.floor_le (jetEval (pickF g) (zPt v) idx * δ ^ idx.1.1 / η)
-      have hfl2 := Int.lt_floor_add_one (jetEval (pickF g) (zPt v) idx * δ ^ idx.1.1 / η)
+      have hfl1 := Int.floor_le (jetEval (pickF g) (zPt v) idx * δ ^ idx.1.val / η)
+      have hfl2 := Int.lt_floor_add_one (jetEval (pickF g) (zPt v) idx * δ ^ idx.1.val / η)
       have hdiff_real :
-          |jetEval (pickF g) (zPt v) idx * δ ^ idx.1.1 / η - predJet u v (code g u) idx| ≤
+          |jetEval (pickF g) (zPt v) idx * δ ^ idx.1.val / η - predJet u v (code g u) idx| ≤
             P_poly + (2 : ℝ) ^ s / c_eta := by
         dsimp only [predJet]
         rw [← sub_div, ← sub_mul, abs_div, abs_mul, abs_of_pos (pow_pos hδ_pos _),
           abs_of_pos hη_pos]
         have htri := (abs_sub_le (jetEval (pickF g) (zPt v) idx)
-          (∑ m : Fin (s - idx.1.1), ((m.1.factorial : ℝ)⁻¹) *
-            ∑ q : Fin m.1 → Fin d, (∏ j : Fin m.1, (zPt v - zPt u) (q j)) *
+          (∑ m : Fin (s - idx.1.val), ((m.val.factorial : ℝ)⁻¹) *
+            ∑ q : Fin m.val → Fin d, (∏ j : Fin m.val, (zPt v - zPt u) (q j)) *
               jetEval (pickF g) (zPt u)
-                ⟨⟨m.1 + idx.1.1, Nat.add_lt_of_lt_sub m.2⟩, Fin.append q idx.2⟩) _).trans
+                ⟨⟨m.val + idx.1.val, Nat.add_lt_of_lt_sub m.isLt⟩, Fin.append q idx.2⟩) _).trans
           (add_le_add htay hq_err)
         have hmul_tri := div_le_div_of_nonneg_right
-          (mul_le_mul_of_nonneg_right htri (pow_nonneg hδ_pos.le idx.1.1)) hη_pos.le
+          (mul_le_mul_of_nonneg_right htri (pow_nonneg hδ_pos.le idx.1.val)) hη_pos.le
         rw [add_mul, add_div] at hmul_tri
-        have hq_cancel : P_poly * η * (δ ^ idx.1.1)⁻¹ * δ ^ idx.1.1 / η = P_poly := by
+        have hq_cancel : P_poly * η * (δ ^ idx.1.val)⁻¹ * δ ^ idx.1.val / η = P_poly := by
           field_simp [hη_pos.ne', (pow_pos hδ_pos _).ne']
         rw [hq_cancel] at hmul_tri
         linarith
@@ -1089,14 +1104,14 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
     let FA_nonempty : Finset ((Fin d → Fin M_grid) → JetIdx s d → ℤ) :=
       FA.filter fun c ↦ ∃ g : T_ball, fullCode g = c
     let repOf (c : (Fin d → Fin M_grid) → JetIdx s d → ℤ) : K →ᵇ ℝ :=
-      if hc : ∃ g : T_ball, fullCode g = c then hc.choose.1 else 0
+      if hc : ∃ g : T_ball, fullCode g = c then hc.choose.val else 0
     let Net : Finset (K →ᵇ ℝ) := FA_nonempty.image repOf
     have hNet_sub : (Net : Set (K →ᵇ ℝ)) ⊆ smoothBallBounded s C K := by
       intro g hg
       rcases Finset.mem_image.1 hg with ⟨c, hc, rfl⟩
       have hex : ∃ g' : T_ball, fullCode g' = c := (Finset.mem_filter.1 hc).2
       simp only [repOf, hex, ↓reduceDIte]
-      exact hex.choose.2
+      exact hex.choose.property
     have hNet_cover : Metric.IsCover (Real.toNNReal ε) (smoothBallBounded s C K) Net := by
       rw [Metric.isCover_iff_subset_iUnion_closedBall]
       intro g hg
@@ -1108,19 +1123,19 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
       have hex : ∃ g' : T_ball, fullCode g' = fullCode gT := ⟨gT, rfl⟩
       let g' : T_ball := hex.choose
       have hcode_eq : fullCode g' = fullCode gT := hex.choose_spec
-      have hrep_eq : repOf (fullCode gT) = g'.1 := by simp only [repOf, hex, ↓reduceDIte, g']
+      have hrep_eq : repOf (fullCode gT) = g'.val := by simp only [repOf, hex, ↓reduceDIte, g']
       rw [Metric.mem_closedBall, hrep_eq, Real.coe_toNNReal ε hε.le]
       refine (BoundedContinuousFunction.dist_le hε.le).2 fun x ↦ ?_
       rw [Real.dist_eq, (hpickF gT).2.2 x, (hpickF g').2.2 x]
-      let m := gridOf x.1 x.2
-      have hmA : m ∈ A := (hA_mem m).2 ⟨x.1, x.2, hmem_cube x.1 x.2⟩
+      let m := gridOf x.val x.property
+      have hmA : m ∈ A := (hA_mem m).2 ⟨x.val, x.property, hmem_cube x.val x.property⟩
       have hcm_eq : code gT m = code g' m := by
         simpa [fullCode, hmA] using (congr_fun hcode_eq m).symm
-      have hcoord_x : ∀ i, |(x.1 - zPt m) i| ≤ δ :=
-        hcube_coord_dist (hmem_cube x.1 x.2) (hzPt_mem m hmA).2
-      have hnorm_x : ‖x.1 - zPt m‖ ≤ Real.sqrt d * δ :=
-        hnorm_le_sup (x.1 - zPt m) hδ_pos.le hcoord_x
-      have hnorm_x_le : ‖x.1 - zPt m‖ ≤ (d : ℝ) * δ :=
+      have hcoord_x : ∀ i, |(x.val - zPt m) i| ≤ δ :=
+        hcube_coord_dist (hmem_cube x.val x.property) (hzPt_mem m hmA).2
+      have hnorm_x : ‖x.val - zPt m‖ ≤ Real.sqrt d * δ :=
+        hnorm_le_sup (x.val - zPt m) hδ_pos.le hcoord_x
+      have hnorm_x_le : ‖x.val - zPt m‖ ≤ (d : ℝ) * δ :=
         hnorm_x.trans (mul_le_mul_of_nonneg_right hsqrt_d hδ_pos.le)
       let f_diff := fun y ↦ pickF gT y - pickF g' y
       have hcd_diff : ContDiff ℝ s f_diff := (hpickF gT).1.sub (hpickF g').1
@@ -1137,89 +1152,90 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
           _ = 2 * (d : ℝ) ^ s * C := by ring
       let idx₀ : JetIdx s d := ⟨⟨0, hs⟩, Fin.elim0⟩
       have htay0 := jet_taylor_approx (by positivity : 0 ≤ 2 * (d : ℝ) ^ s * C) hK_conv hcd_diff
-        hb_diff (hzPt_mem m hmA).1 x.2 idx₀
-      have hjet0 : jetEval f_diff x.1 idx₀ = pickF gT x.1 - pickF g' x.1 := by
+        hb_diff (hzPt_mem m hmA).1 x.property idx₀
+      have hjet0 : jetEval f_diff x.val idx₀ = pickF gT x.val - pickF g' x.val := by
         dsimp only [jetEval, idx₀]; exact iteratedFDeriv_zero_apply _
       have hpoly_diff :
-          |∑ k : Fin (s - 0), ((k.1.factorial : ℝ)⁻¹) *
-            ∑ q : Fin k.1 → Fin d, (∏ j : Fin k.1, (x.1 - zPt m) (q j)) *
+          |∑ k : Fin (s - 0), ((k.val.factorial : ℝ)⁻¹) *
+            ∑ q : Fin k.val → Fin d, (∏ j : Fin k.val, (x.val - zPt m) (q j)) *
               jetEval f_diff (zPt m)
-                ⟨⟨k.1 + 0, Nat.add_lt_of_lt_sub k.2⟩, Fin.append q Fin.elim0⟩| ≤
+                ⟨⟨k.val + 0, Nat.add_lt_of_lt_sub k.isLt⟩, Fin.append q Fin.elim0⟩| ≤
             2 * P_poly * η := by
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
         calc ∑ k : Fin (s - 0), _
-          _ ≤ ∑ k : Fin (s - 0), ((k.1.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ k.1 * (2 * η) := by
+          _ ≤ ∑ k : Fin (s -
+            0), ((k.val.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ k.val * (2 * η) := by
               refine Finset.sum_le_sum fun k _ ↦ ?_
-              let hk_lt : k.1 + 0 < s := Nat.add_lt_of_lt_sub k.2
-              rw [abs_mul, abs_of_pos (inv_pos.2 (Nat.cast_pos.2 (Nat.factorial_pos k.1)))]
+              let hk_lt : k.val + 0 < s := Nat.add_lt_of_lt_sub k.isLt
+              rw [abs_mul, abs_of_pos (inv_pos.2 (Nat.cast_pos.2 (Nat.factorial_pos k.val)))]
               have hinner :
-                  |∑ q : Fin k.1 → Fin d, (∏ j : Fin k.1, (x.1 - zPt m) (q j)) *
-                      jetEval f_diff (zPt m) ⟨⟨k.1 + 0, hk_lt⟩, Fin.append q Fin.elim0⟩| ≤
-                    (2 * (d : ℝ) ^ 2) ^ k.1 * (2 * η) := by
+                  |∑ q : Fin k.val → Fin d, (∏ j : Fin k.val, (x.val - zPt m) (q j)) *
+                      jetEval f_diff (zPt m) ⟨⟨k.val + 0, hk_lt⟩, Fin.append q Fin.elim0⟩| ≤
+                    (2 * (d : ℝ) ^ 2) ^ k.val * (2 * η) := by
                 refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-                have hq_each : ∀ q : Fin k.1 → Fin d,
-                    |(∏ j : Fin k.1, (x.1 - zPt m) (q j)) *
-                        jetEval f_diff (zPt m) ⟨⟨k.1 + 0, hk_lt⟩, Fin.append q Fin.elim0⟩| ≤
-                      δ ^ k.1 * (2 * η * (δ ^ k.1)⁻¹) := fun q ↦ by
-                  let idx_q : JetIdx s d := ⟨⟨k.1 + 0, hk_lt⟩, Fin.append q Fin.elim0⟩
+                have hq_each : ∀ q : Fin k.val → Fin d,
+                    |(∏ j : Fin k.val, (x.val - zPt m) (q j)) *
+                        jetEval f_diff (zPt m) ⟨⟨k.val + 0, hk_lt⟩, Fin.append q Fin.elim0⟩| ≤
+                      δ ^ k.val * (2 * η * (δ ^ k.val)⁻¹) := fun q ↦ by
+                  let idx_q : JetIdx s d := ⟨⟨k.val + 0, hk_lt⟩, Fin.append q Fin.elim0⟩
                   have hjet_sub : jetEval f_diff (zPt m) idx_q =
                       jetEval (pickF gT) (zPt m) idx_q - jetEval (pickF g') (zPt m) idx_q := by
                     dsimp only [jetEval, f_diff]
-                    have hc1 : ContDiff ℝ (idx_q.1.1 : ℕ∞ω) (pickF gT) :=
-                      (hpickF gT).1.of_le (by norm_cast; exact idx_q.1.2.le)
-                    have hc2 : ContDiff ℝ (idx_q.1.1 : ℕ∞ω) (pickF g') :=
-                      (hpickF g').1.of_le (by norm_cast; exact idx_q.1.2.le)
+                    have hc1 : ContDiff ℝ (idx_q.1.val : ℕ∞ω) (pickF gT) :=
+                      (hpickF gT).1.of_le (by norm_cast; exact idx_q.1.isLt.le)
+                    have hc2 : ContDiff ℝ (idx_q.1.val : ℕ∞ω) (pickF g') :=
+                      (hpickF g').1.of_le (by norm_cast; exact idx_q.1.isLt.le)
                     have h1 := iteratedFDeriv_sub_apply (hc1.contDiffAt (x := zPt m))
                       (hc2.contDiffAt (x := zPt m))
                     exact DFunLike.congr_fun h1 _
-                  have hjet_le : |jetEval f_diff (zPt m) idx_q| ≤ 2 * η * (δ ^ k.1)⁻¹ := by
+                  have hjet_le : |jetEval f_diff (zPt m) idx_q| ≤ 2 * η * (δ ^ k.val)⁻¹ := by
                     rw [hjet_sub]
                     have ha1 : |jetEval (pickF gT) (zPt m) idx_q -
-                        (code gT m idx_q : ℝ) * η * (δ ^ k.1)⁻¹| ≤ η * (δ ^ k.1)⁻¹ :=
+                        (code gT m idx_q : ℝ) * η * (δ ^ k.val)⁻¹| ≤ η * (δ ^ k.val)⁻¹ :=
                       hcode_approx gT m idx_q
                     have ha2 : |jetEval (pickF g') (zPt m) idx_q -
-                        (code g' m idx_q : ℝ) * η * (δ ^ k.1)⁻¹| ≤ η * (δ ^ k.1)⁻¹ :=
+                        (code g' m idx_q : ℝ) * η * (δ ^ k.val)⁻¹| ≤ η * (δ ^ k.val)⁻¹ :=
                       hcode_approx g' m idx_q
                     rw [congr_fun hcm_eq idx_q] at ha1
                     rw [abs_le] at ha1 ha2 ⊢
                     exact ⟨by linarith, by linarith⟩
                   rw [abs_mul, Finset.abs_prod]
-                  have hp_le : (∏ j : Fin k.1, |(x.1 - zPt m) (q j)|) ≤ δ ^ k.1 := by
-                    calc ∏ j : Fin k.1, |(x.1 - zPt m) (q j)|
-                      _ ≤ ∏ _ : Fin k.1, δ :=
+                  have hp_le : (∏ j : Fin k.val, |(x.val - zPt m) (q j)|) ≤ δ ^ k.val := by
+                    calc ∏ j : Fin k.val, |(x.val - zPt m) (q j)|
+                      _ ≤ ∏ _ : Fin k.val, δ :=
                           Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ hcoord_x (q j)
-                      _ = δ ^ k.1 := by simp
+                      _ = δ ^ k.val := by simp
                   exact mul_le_mul hp_le hjet_le (abs_nonneg _) (by positivity)
-                calc ∑ q : Fin k.1 → Fin d, _
-                  _ ≤ ∑ _ : Fin k.1 → Fin d, δ ^ k.1 * (2 * η * (δ ^ k.1)⁻¹) :=
+                calc ∑ q : Fin k.val → Fin d, _
+                  _ ≤ ∑ _ : Fin k.val → Fin d, δ ^ k.val * (2 * η * (δ ^ k.val)⁻¹) :=
                       Finset.sum_le_sum fun q _ ↦ hq_each q
-                  _ = (d : ℝ) ^ k.1 * (2 * η) := by
+                  _ = (d : ℝ) ^ k.val * (2 * η) := by
                       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
                         Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow]
-                      field_simp [(pow_pos hδ_pos k.1).ne']
-                  _ ≤ (2 * (d : ℝ) ^ 2) ^ k.1 * (2 * η) := by
+                      field_simp [(pow_pos hδ_pos k.val).ne']
+                  _ ≤ (2 * (d : ℝ) ^ 2) ^ k.val * (2 * η) := by
                       refine mul_le_mul_of_nonneg_right
-                        (pow_le_pow_left₀ hd_rpos.le ?_ k.1)
+                        (pow_le_pow_left₀ hd_rpos.le ?_ k.val)
                         (mul_nonneg zero_le_two hη_pos.le)
                       linarith [hd_sq]
-              calc ((k.1.factorial : ℝ)⁻¹) * _
-                _ ≤ ((k.1.factorial : ℝ)⁻¹) * ((2 * (d : ℝ) ^ 2) ^ k.1 * (2 * η)) :=
+              calc ((k.val.factorial : ℝ)⁻¹) * _
+                _ ≤ ((k.val.factorial : ℝ)⁻¹) * ((2 * (d : ℝ) ^ 2) ^ k.val * (2 * η)) :=
                     mul_le_mul_of_nonneg_left hinner (by positivity)
-                _ = ((k.1.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ k.1 * (2 * η) := by ring
+                _ = ((k.val.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ k.val * (2 * η) := by ring
           _ = ∑ k ∈ Finset.range (s - 0),
                 ((k.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ k * (2 * η) :=
               Fin.sum_univ_eq_sum_range
                 (fun k ↦ ((k.factorial : ℝ)⁻¹) * (2 * (d : ℝ) ^ 2) ^ k * (2 * η)) _
           _ = 2 * P_poly * η := by simp only [Nat.sub_zero]; rw [hP_poly, ← Finset.sum_mul]; ring
-      have hrem0 : ((s - 0).factorial : ℝ)⁻¹ * (2 * (d : ℝ) ^ s * C) * ‖x.1 - zPt m‖ ^ (s - 0) ≤
+      have hrem0 : ((s - 0).factorial : ℝ)⁻¹ * (2 * (d : ℝ) ^ s * C) * ‖x.val - zPt m‖ ^ (s - 0) ≤
           ε / 2 := by
         simp only [Nat.sub_zero]
         have hfac1 : (s.factorial : ℝ)⁻¹ ≤ 1 :=
           inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.factorial_pos s))
-        have hx_pow : ‖x.1 - zPt m‖ ^ s ≤ (d : ℝ) ^ s * δ ^ s :=
+        have hx_pow : ‖x.val - zPt m‖ ^ s ≤ (d : ℝ) ^ s * δ ^ s :=
           (pow_le_pow_left₀ (norm_nonneg _) hnorm_x_le s).trans_eq (mul_pow _ _ _)
         have hds_eq : (d : ℝ) ^ (2 * s) = (d : ℝ) ^ s * (d : ℝ) ^ s := by rw [← pow_add, two_mul]
-        calc (s.factorial : ℝ)⁻¹ * (2 * (d : ℝ) ^ s * C) * ‖x.1 - zPt m‖ ^ s
+        calc (s.factorial : ℝ)⁻¹ * (2 * (d : ℝ) ^ s * C) * ‖x.val - zPt m‖ ^ s
           _ ≤ 1 * (2 * (d : ℝ) ^ s * C) * ((d : ℝ) ^ s * δ ^ s) :=
               mul_le_mul (mul_le_mul_of_nonneg_right hfac1 (by positivity)) hx_pow
                 (by positivity) (by positivity)
@@ -1230,12 +1246,12 @@ theorem coveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero d] (hs :
         rw [hη_eq, hc_eta]; field_simp [hP_pos'.ne']; ring
       dsimp only [idx₀] at htay0
       rw [hjet0] at htay0
-      set S_poly : ℝ := ∑ k : Fin (s - 0), ((k.1.factorial : ℝ)⁻¹) *
-        ∑ q : Fin k.1 → Fin d, (∏ j : Fin k.1, (x.1 - zPt m) (q j)) *
-          jetEval f_diff (zPt m) ⟨⟨k.1 + 0, Nat.add_lt_of_lt_sub k.2⟩, Fin.append q Fin.elim0⟩
-      have h1 : |pickF gT x.1 - pickF g' x.1| ≤
-          |pickF gT x.1 - pickF g' x.1 - S_poly| + |S_poly| := by
-        simpa using abs_sub_le (pickF gT x.1 - pickF g' x.1) S_poly 0
+      set S_poly : ℝ := ∑ k : Fin (s - 0), ((k.val.factorial : ℝ)⁻¹) *
+        ∑ q : Fin k.val → Fin d, (∏ j : Fin k.val, (x.val - zPt m) (q j)) *
+          jetEval f_diff (zPt m) ⟨⟨k.val + 0, Nat.add_lt_of_lt_sub k.isLt⟩, Fin.append q Fin.elim0⟩
+      have h1 : |pickF gT x.val - pickF g' x.val| ≤
+          |pickF gT x.val - pickF g' x.val - S_poly| + |S_poly| := by
+        simpa using abs_sub_le (pickF gT x.val - pickF g' x.val) S_poly 0
       linarith [h1, htay0, hpoly_diff, hrem0, hpoly_half]
     have hcov_le :
         Metric.coveringNumber (Real.toNNReal ε) (smoothBallBounded s C K) ≤ (Net.card : ℕ∞) := by
@@ -1382,11 +1398,11 @@ theorem externalCoveringNumber_smoothBall_compact_convex_le {d s : ℕ} [NeZero 
         Metric.externalCoveringNumber (Real.toNNReal ε)
             {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ s f ∧
               (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ x ∈ K, |euclideanPartialDeriv α f x| ≤ C) ∧
-              ∀ x : K, g x = f x.1} ≠ ⊤ ∧
+              ∀ x : K, g x = f x.val} ≠ ⊤ ∧
           Real.log ((Metric.externalCoveringNumber (Real.toNNReal ε)
               {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ s f ∧
                 (∀ α : Fin d → ℕ, ∑ i, α i ≤ s → ∀ x ∈ K, |euclideanPartialDeriv α f x| ≤ C) ∧
-                ∀ x : K, g x = f x.1}).toNat : ℝ) ≤
+                ∀ x : K, g x = f x.val}).toNat : ℝ) ≤
             K_sd * (1 + R ^ d) * (C / ε) ^ ((d : ℝ) / s) := by
   obtain ⟨K_sd, hK_pos, hK⟩ := coveringNumber_smoothBall_compact_convex_le (d := d) hs
   refine ⟨K_sd, hK_pos, fun x₀ R hR K hK_comp hK_conv hK_ne hK_box C ε hC hε ↦ ?_⟩
@@ -1429,7 +1445,7 @@ theorem exists_smoothBall_nontrivial_covering_witness :
         1 < Metric.coveringNumber (Real.toNNReal ε)
           {g : K →ᵇ ℝ | ∃ f : EuclideanSpace ℝ (Fin 1) → ℝ, ContDiff ℝ 1 f ∧
             (∀ α : Fin 1 → ℕ, ∑ i, α i ≤ 1 → ∀ x ∈ K, |euclideanPartialDeriv α f x| ≤ 1) ∧
-            ∀ x : K, g x = f x.1} := by
+            ∀ x : K, g x = f x.val} := by
   let K : Set (EuclideanSpace ℝ (Fin 1)) := {x | 0 ≤ x 0 ∧ x 0 ≤ 1}
   have hK_bdd : Bornology.IsBounded K := by
     rw [Metric.isBounded_iff_subset_closedBall 0]

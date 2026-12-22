@@ -5,7 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
-public import TauCeti.Analysis.PDE.Wave.DAlembert
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Duhamel
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Estimates
+public import TauCeti.Analysis.PDE.Wave.DAlembert.HalfWave
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Propagator
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -37,6 +41,11 @@ one-dimensional wave equation $\partial_t^2 u = a^2 \partial_x^2 u$ on space-tim
   time-translation and spatial-reflection invariance.
 * `Wave1D.isWave1DSolOn_of_contDiff`, `Wave1D.isWave1DSolOn_of_dAlembert`:
   bridges from global $C^2(\mathbb{R}^2)$ wave solutions and `TauCeti.PDE.dAlembert`.
+
+## References
+
+* Fei Wei, Anna Zhao, *A Non-iterative Overlapping Schwarz Waveform Relaxation Algorithm for
+  Wave Equation*, arXiv:2203.10477 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

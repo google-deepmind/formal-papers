@@ -47,6 +47,11 @@ Corollary 2.3) under standard Lean axioms.
   `ArithmeticFunction.not_exists_hasMeanValue_pow_I`,
   `ArithmeticFunction.exists_isMultiplicative_summable_prime_not_hasMeanValue`: sharpness witnesses
   establishing necessity and independence of both prime-sum hypotheses.
+
+## References
+
+* Mizan R. Khan, Riaz R. Khan, *To count clean triangles we count on $imph(n)$*,
+  arXiv:2012.11081 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,7 +340,7 @@ theorem IsMultiplicative.summable_dirichletEulerTerms {f : ArithmeticFunction �
     simpa only [b, add_comm (1 : ℝ), add_assoc] using
       Real.add_one_le_exp (a p + ∑' k : ℕ, a (p ^ (k + 2)))
   let embP : {p // p ∈ N.primesBelow} ↪ Nat.Primes :=
-    ⟨fun x ↦ ⟨x.1, Nat.prime_of_mem_primesBelow x.2⟩,
+    ⟨fun x ↦ ⟨x.val, Nat.prime_of_mem_primesBelow x.property⟩,
       fun x y h ↦ Subtype.ext (congrArg (fun q : Nat.Primes ↦ (q : ℕ)) h)⟩
   have hsmooth_le : ∑' m : N.smoothNumbers, a m ≤ Real.exp (∑' p : Nat.Primes, b p) := by
     rw [hprod.2.tsum_eq]
@@ -344,16 +349,16 @@ theorem IsMultiplicative.summable_dirichletEulerTerms {f : ArithmeticFunction �
     calc ∑ p ∈ N.primesBelow, (if hp : p.Prime then b (⟨p, hp⟩ : Nat.Primes) else 0)
         = ∑ x ∈ N.primesBelow.attach, b (embP x) := by
           rw [← Finset.sum_attach]; refine Finset.sum_congr rfl fun x _ ↦ ?_
-          have hx : x.1.Prime := Nat.prime_of_mem_primesBelow x.2
+          have hx : x.val.Prime := Nat.prime_of_mem_primesBelow x.property
           simp only [hx, ↓reduceDIte]; rfl
       _ = ∑ p ∈ N.primesBelow.attach.map embP, b p := (Finset.sum_map _ embP b).symm
       _ ≤ ∑' p : Nat.Primes, b p := hb_sum.sum_le_tsum _ fun _ _ ↦
           add_nonneg (norm_nonneg _) (tsum_nonneg fun _ ↦ norm_nonneg _)
   let emb : {m // m ∈ (Finset.range N).erase 0} ↪ N.smoothNumbers :=
-    ⟨fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1, fun p hp ↦
+    ⟨fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1, fun p hp ↦
         (Nat.le_of_mem_primeFactorsList hp).trans_lt
-          (Finset.mem_range.mp (Finset.mem_erase.mp x.2).2)⟩,
-      fun x y h ↦ Subtype.ext (congrArg (fun z : N.smoothNumbers ↦ z.1) h)⟩
+          (Finset.mem_range.mp (Finset.mem_erase.mp x.property).2)⟩,
+      fun x y h ↦ Subtype.ext (congrArg (fun z : N.smoothNumbers ↦ z.val) h)⟩
   have hsum_erase : ∑ m ∈ Finset.range N, a m = ∑ m ∈ (Finset.range N).erase 0, a m := by
     by_cases h0 : 0 ∈ Finset.range N
     · rw [← Finset.add_sum_erase (Finset.range N) a h0, ha0, zero_add]
@@ -361,10 +366,10 @@ theorem IsMultiplicative.summable_dirichletEulerTerms {f : ArithmeticFunction �
   have hsmooth_sum : Summable fun m : N.smoothNumbers ↦ a m :=
     hprod.1.congr fun m ↦ Real.norm_of_nonneg (norm_nonneg _)
   calc ∑ m ∈ Finset.range N, a m = ∑ m ∈ (Finset.range N).erase 0, a m := hsum_erase
-    _ = ∑ x ∈ ((Finset.range N).erase 0).attach, (fun z : N.smoothNumbers ↦ a z.1) (emb x) := by
+    _ = ∑ x ∈ ((Finset.range N).erase 0).attach, (fun z : N.smoothNumbers ↦ a z.val) (emb x) := by
         rw [← Finset.sum_attach]; rfl
-    _ = ∑ y ∈ ((Finset.range N).erase 0).attach.map emb, a y.1 :=
-        (Finset.sum_map _ emb (fun z : N.smoothNumbers ↦ a z.1)).symm
+    _ = ∑ y ∈ ((Finset.range N).erase 0).attach.map emb, a y.val :=
+        (Finset.sum_map _ emb (fun z : N.smoothNumbers ↦ a z.val)).symm
     _ ≤ ∑' m : N.smoothNumbers, a m := hsmooth_sum.sum_le_tsum _ (fun _ _ ↦ norm_nonneg _)
     _ ≤ Real.exp (∑' p : Nat.Primes, b p) := hsmooth_le
 
@@ -616,7 +621,7 @@ theorem isMultiplicative_pow_I :
       by simp [Complex.zero_cpow Complex.I_ne_zero]⟩ :=
   ⟨by simp, fun {m n} _ ↦ by
     simp only [ArithmeticFunction.coe_mk, Nat.cast_mul]
-    exact Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg n) Complex.I⟩
+    exact Complex.ofReal_mul_cpow (Nat.cast_nonneg m) (n : ℂ) Complex.I⟩
 
 /-- The bounded multiplicative function `n ↦ (n : ℂ) ^ I` satisfies Wintner's second prime-power
 summability condition. -/
@@ -625,34 +630,35 @@ theorem summable_pow_I_prime_pow_ge_two :
       ‖((pk.1 ^ (pk.2 + 2) : ℕ) : ℂ) ^ Complex.I‖ / (pk.1 : ℝ) ^ (pk.2 + 2) := by
   have hnorm_eq : ∀ pk : Nat.Primes × ℕ,
       ‖((pk.1 ^ (pk.2 + 2) : ℕ) : ℂ) ^ Complex.I‖ = 1 := fun ⟨p, k⟩ ↦ by
-    have hpos : (0 : ℝ) < ((p.1 ^ (k + 2) : ℕ) : ℝ) := Nat.cast_pos.mpr (pow_pos p.prop.pos _)
+    have hpos : (0 : ℝ) < ((p.val ^ (k + 2) : ℕ) : ℝ) := Nat.cast_pos.mpr (pow_pos p.prop.pos _)
     rw [← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos hpos]; simp
   simp_rw [hnorm_eq]; rw [summable_prod_of_nonneg (fun _ ↦ by positivity)]
   have hterm : ∀ (r : ℝ) (k : ℕ), (1 : ℝ) / r ^ (k + 2) = (r ^ 2)⁻¹ * (r⁻¹) ^ k := fun r k ↦ by
     rw [pow_add, one_div, mul_inv, ← inv_pow, mul_comm]
   refine ⟨fun p ↦ ?_, ?_⟩
-  · have hlt : ‖(p.1 : ℝ)⁻¹‖ < 1 := by
+  · have hlt : ‖(p.val : ℝ)⁻¹‖ < 1 := by
       rw [Real.norm_of_nonneg (by positivity), inv_lt_one_iff₀]; right; exact_mod_cast p.prop.one_lt
-    exact ((summable_geometric_of_norm_lt_one hlt).mul_left ((p.1 : ℝ) ^ 2)⁻¹).congr
-      (fun k ↦ (hterm (p.1 : ℝ) k).symm)
-  · have hzeta : Summable fun p : Nat.Primes ↦ (2 : ℝ) / (p.1 : ℝ) ^ 2 :=
+    exact ((summable_geometric_of_norm_lt_one hlt).mul_left ((p.val : ℝ) ^ 2)⁻¹).congr
+      (fun k ↦ (hterm (p.val : ℝ) k).symm)
+  · have hzeta : Summable fun p : Nat.Primes ↦ (2 : ℝ) / (p.val : ℝ) ^ 2 :=
       ((hasSum_zeta_two.summable.comp_injective Nat.Primes.coe_nat_injective).mul_left 2).congr
         (fun p ↦ by simp [div_eq_mul_inv])
-    have hsum_p : Summable fun p : Nat.Primes ↦ (1 : ℝ) / ((p.1 : ℝ) ^ 2 * (1 - (p.1 : ℝ)⁻¹)) := by
+    have hsum_p : Summable fun p : Nat.Primes ↦ (1 : ℝ) / ((p.val : ℝ) ^ 2 * (1 -
+        (p.val : ℝ)⁻¹)) := by
       refine Summable.of_nonneg_of_le (fun p ↦ ?_) (fun p ↦ ?_) hzeta
-      · have hp1 : (1 : ℝ) < p.1 := by exact_mod_cast p.prop.one_lt
-        have : (p.1 : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp1
+      · have hp1 : (1 : ℝ) < p.val := by exact_mod_cast p.prop.one_lt
+        have : (p.val : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp1
         positivity
-      · have hp2 : (2 : ℝ) ≤ p.1 := by exact_mod_cast p.prop.two_le
-        have hhalf : (1 : ℝ) / 2 ≤ 1 - (p.1 : ℝ)⁻¹ := by
-          have : (p.1 : ℝ)⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ zero_lt_two hp2
+      · have hp2 : (2 : ℝ) ≤ p.val := by exact_mod_cast p.prop.two_le
+        have hhalf : (1 : ℝ) / 2 ≤ 1 - (p.val : ℝ)⁻¹ := by
+          have : (p.val : ℝ)⁻¹ ≤ 1 / 2 := by rw [one_div]; exact inv_anti₀ zero_lt_two hp2
           linarith
         exact (one_div_le_one_div_of_le (by positivity)
           (mul_le_mul_of_nonneg_left hhalf (by positivity))).trans_eq (by ring)
     refine hsum_p.congr fun p ↦ ?_
-    have hp1 : (1 : ℝ) < p.1 := by exact_mod_cast p.prop.one_lt
-    have hp0 : (p.1 : ℝ) ≠ 0 := by positivity
-    simp_rw [hterm (p.1 : ℝ)]
+    have hp1 : (1 : ℝ) < p.val := by exact_mod_cast p.prop.one_lt
+    have hp0 : (p.val : ℝ) ≠ 0 := by positivity
+    simp_rw [hterm (p.val : ℝ)]
     rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hp1)]
     field_simp [hp0]
 
@@ -683,8 +689,8 @@ theorem not_exists_hasMeanValue_pow_I :
     rw [hdiff, mul_div_assoc', Finset.mul_sum]
     congr 1; refine Finset.sum_congr rfl fun n _ ↦ ?_
     have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hprod := (Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg N)
-      (by positivity : 0 ≤ (n : ℝ) / N) Complex.I).symm
+    have hprod := (Complex.ofReal_mul_cpow (Nat.cast_nonneg N)
+      (((n : ℝ) / N : ℝ) : ℂ) Complex.I).symm
     rw [← Complex.ofReal_mul, mul_div_cancel₀ _ hN_ne, Complex.ofReal_natCast,
       Complex.ofReal_div, Complex.ofReal_natCast, Complex.ofReal_natCast] at hprod
     exact hprod.symm
@@ -798,7 +804,7 @@ theorem exists_isMultiplicative_summable_prime_not_hasMeanValue :
     refine IsMultiplicative.iff_ne_zero.mpr ⟨by simp [f], fun {m n} hm hn hmn ↦ ?_⟩
     have hmn0 := mul_ne_zero hm hn
     have hfac : (m * n).factorization 2 = m.factorization 2 + n.factorization 2 := by
-      rw [Nat.factorization_mul hm hn, Finsupp.add_apply]
+      rw [Nat.factorization_mul hm hn, add_apply]
     have h2_or : m.factorization 2 = 0 ∨ n.factorization 2 = 0 := by
       by_contra h; push Not at h
       exact Nat.Prime.not_dvd_one Nat.prime_two <| hmn ▸ Nat.dvd_gcd
@@ -808,9 +814,9 @@ theorem exists_isMultiplicative_summable_prime_not_hasMeanValue :
     rcases h2_or with hm0 | hn0 <;> [rw [hm0]; rw [hn0]] <;> split_ifs <;> simp_all
   have hp1 : Summable fun p : Nat.Primes ↦ ‖f p - 1‖ / (p : ℝ) :=
     summable_zero.congr fun p ↦ by
-      have hlt : p.1.factorization 2 ≤ 1 := by
-        rw [p.prop.factorization]; by_cases h : p.1 = 2 <;> simp [h]
-      simp [f, p.prop.ne_zero, show ¬ 2 ≤ p.1.factorization 2 by omega]
+      have hlt : p.val.factorization 2 ≤ 1 := by
+        rw [p.prop.factorization]; by_cases h : p.val = 2 <;> simp [h]
+      simp [f, p.prop.ne_zero, show ¬ 2 ≤ p.val.factorization 2 by omega]
   have hno_mean : ¬ ∃ M : ℂ, HasMeanValue (fun n ↦ f n) M := by
     rintro ⟨M, hM⟩
     have hdiv : ∀ k : ℕ, (2 : ℝ) ^ (k + 2) ≤

@@ -88,6 +88,16 @@ $L^* = \{(\mu, \nu) \in [0, 1]^2 \mid \mu + \nu \le 1\}$):
   Fuzzy Sets and Systems, doi:10.1016/s0165-0114(98)00191-2.
 * Z. Xu and X. Cai, *Recent advances in intuitionistic fuzzy information aggregation* (2010),
   Fuzzy Optimization and Decision Making, doi:10.1007/s10700-010-9090-1.
+* Z. Xu (2007), Intuitionistic fuzzy aggregation operators, IEEE Trans. Fuzzy Syst. 15(6),
+  1179-1187 (coined 'intuitionistic fuzzy value (IFV)' and standardized the operational laws;
+  cited in paper as Xu2007)
+* S.-M. Chen and J.-M. Tan (1994), Handling multicriteria fuzzy decision-making problems based
+  on vague set theory, Fuzzy Sets Syst. 67(2), 163-172 (introduced the score function μ - ν)
+* D. H. Hong and C.-H. Choi (2000), Multicriteria fuzzy decision-making problems based on vague
+  set theory, Fuzzy Sets Syst. 114(1), 103-113 (introduced the accuracy function μ + ν)
+* Xinxing Wu, Zhiyi Zhu, Chuan Chen, Guanrong Chen, Peide Liu, *A Monotonous Intuitionistic
+  Fuzzy TOPSIS Method under General Linear Orders via Admissible Distance Measures*,
+  arXiv:2206.02567 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

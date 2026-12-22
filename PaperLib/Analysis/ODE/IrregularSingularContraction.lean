@@ -32,6 +32,11 @@ for every sufficiently large cone abscissa $M$.
   right-hand side at truncation order $N$ for characteristic root $\lambda = i$.
 - `ODE.exists_contraction_fixedPoint_at_order`: contraction fixed-point existence and bounded
   uniqueness on `ODE.openIrregularCone` at every truncation order $N \ge 1$.
+
+## References
+
+* Joshua Holroyd, Nalini Joshi, *On the Perturbed Second Painlevé Equation*, arXiv:2209.01523
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -501,8 +506,8 @@ private lemma contracting_prod_volterra
   let Bset : Set X := Metric.closedBall (0 : X) 1
   have hBset_complete : IsComplete Bset := Metric.isClosed_closedBall.isComplete
   have hmem_Bset_iff : ∀ x : X, x ∈ Bset ↔
-      (∀ z ∈ Ω, ‖Complex.bcfZeroExtend x.1.1 z‖ ≤ 1) ∧
-        (∀ z ∈ Ω, ‖Complex.bcfZeroExtend x.2.1 z‖ ≤ 1) := fun x ↦ by
+      (∀ z ∈ Ω, ‖Complex.bcfZeroExtend x.1.val z‖ ≤ 1) ∧
+        (∀ z ∈ Ω, ‖Complex.bcfZeroExtend x.2.val z‖ ≤ 1) := fun x ↦ by
     rw [Metric.mem_closedBall, Prod.dist_eq]
     simp only [max_le_iff, Prod.fst_zero, Prod.snd_zero, dist_zero_right]
     constructor
@@ -510,25 +515,25 @@ private lemma contracting_prod_volterra
       exact ⟨fun z _ ↦ (Complex.norm_bcfZeroExtend_le_norm x.1 z).trans h1,
         fun z _ ↦ (Complex.norm_bcfZeroExtend_le_norm x.2 z).trans h2⟩
     · rintro ⟨h1, h2⟩
-      change ‖x.1.1‖ ≤ 1 ∧ ‖x.2.1‖ ≤ 1
+      change ‖x.1.val‖ ≤ 1 ∧ ‖x.2.val‖ ≤ 1
       refine ⟨(BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ ?_,
         (BoundedContinuousFunction.norm_le zero_le_one).mpr fun z ↦ ?_⟩
-      · rw [← Complex.bcfZeroExtend_of_mem _ z.2]
-        exact h1 z.1 z.2
-      · rw [← Complex.bcfZeroExtend_of_mem _ z.2]
-        exact h2 z.1 z.2
+      · rw [← Complex.bcfZeroExtend_of_mem _ z.property]
+        exact h1 z.val z.property
+      · rw [← Complex.bcfZeroExtend_of_mem _ z.property]
+        exact h2 z.val z.property
   have hdist_X : ∀ x y : X, ∀ z ∈ Ω,
-      ‖Complex.bcfZeroExtend x.1.1 z - Complex.bcfZeroExtend y.1.1 z‖ ≤ dist x y ∧
-        ‖Complex.bcfZeroExtend x.2.1 z - Complex.bcfZeroExtend y.2.1 z‖ ≤ dist x y :=
+      ‖Complex.bcfZeroExtend x.1.val z - Complex.bcfZeroExtend y.1.val z‖ ≤ dist x y ∧
+        ‖Complex.bcfZeroExtend x.2.val z - Complex.bcfZeroExtend y.2.val z‖ ≤ dist x y :=
     fun x y z hz ↦ by
       rw [Complex.bcfZeroExtend_of_mem _ hz, Complex.bcfZeroExtend_of_mem _ hz,
         Complex.bcfZeroExtend_of_mem _ hz, Complex.bcfZeroExtend_of_mem _ hz]
-      have h1 : ‖x.1.1 ⟨z, hz⟩ - y.1.1 ⟨z, hz⟩‖ ≤ dist x.1 y.1 := by
+      have h1 : ‖x.1.val ⟨z, hz⟩ - y.1.val ⟨z, hz⟩‖ ≤ dist x.1 y.1 := by
         rw [← dist_eq_norm]
-        exact BoundedContinuousFunction.dist_coe_le_dist (f := x.1.1) (g := y.1.1) ⟨z, hz⟩
-      have h2 : ‖x.2.1 ⟨z, hz⟩ - y.2.1 ⟨z, hz⟩‖ ≤ dist x.2 y.2 := by
+        exact BoundedContinuousFunction.dist_coe_le_dist (f := x.1.val) (g := y.1.val) ⟨z, hz⟩
+      have h2 : ‖x.2.val ⟨z, hz⟩ - y.2.val ⟨z, hz⟩‖ ≤ dist x.2 y.2 := by
         rw [← dist_eq_norm]
-        exact BoundedContinuousFunction.dist_coe_le_dist (f := x.2.1) (g := y.2.1) ⟨z, hz⟩
+        exact BoundedContinuousFunction.dist_coe_le_dist (f := x.2.val) (g := y.2.val) ⟨z, hz⟩
       exact ⟨h1.trans (le_max_left (dist x.1 y.1) (dist x.2 y.2)),
         h2.trans (le_max_right (dist x.1 y.1) (dist x.2 y.2))⟩
   have hT_props : ∀ q₁ q₂ : ℂ → ℂ,
@@ -589,99 +594,101 @@ private lemma contracting_prod_volterra
     exact ⟨Complex.isBoundedHolomorphicOn_iff.mpr ⟨hd1, 1, zero_le_one, hbd1⟩,
       Complex.isBoundedHolomorphicOn_iff.mpr ⟨hd2, 1, zero_le_one, hbd2⟩, hbd1, hbd2⟩
   let T : X → X := fun x ↦ if hx : x ∈ Bset then
-    let h := hT_props (Complex.bcfZeroExtend x.1.1) (Complex.bcfZeroExtend x.2.1)
-      (Complex.mem_HInftyBanachAlg_iff.mp x.1.2)
-      (Complex.mem_HInftyBanachAlg_iff.mp x.2.2)
+    let h := hT_props (Complex.bcfZeroExtend x.1.val) (Complex.bcfZeroExtend x.2.val)
+      (Complex.mem_HInftyBanachAlg_iff.mp x.1.property)
+      (Complex.mem_HInftyBanachAlg_iff.mp x.2.property)
       ((hmem_Bset_iff x).mp hx).1 ((hmem_Bset_iff x).mp hx).2
     (Complex.toHInftyBanachAlg h.1, Complex.toHInftyBanachAlg h.2.1)
   else 0
   have hT_eval : ∀ x : X, x ∈ Bset → ∀ z ∈ Ω,
-      Complex.bcfZeroExtend (T x).1.1 z =
+      Complex.bcfZeroExtend (T x).1.val z =
         z ^ N * sectorVolterraOp Complex.I ψ_pos
-          (H (Complex.bcfZeroExtend x.1.1) (Complex.bcfZeroExtend x.2.1)) z ∧
-      Complex.bcfZeroExtend (T x).2.1 z =
+          (H (Complex.bcfZeroExtend x.1.val) (Complex.bcfZeroExtend x.2.val)) z ∧
+      Complex.bcfZeroExtend (T x).2.val z =
         z ^ N * sectorVolterraOp (-Complex.I) ψ_neg
-          (fun w ↦ -H (Complex.bcfZeroExtend x.1.1) (Complex.bcfZeroExtend x.2.1) w) z := by
+          (fun w ↦ -H (Complex.bcfZeroExtend x.1.val) (Complex.bcfZeroExtend x.2.val) w) z := by
     intro x hx z hz
     dsimp only [T]
     simp only [hx, ↓reduceDIte, Complex.bcfZeroExtend_of_mem _ hz,
       Complex.coe_toHInftyBanachAlg_apply, and_self]
   have hT_maps : MapsTo T Bset Bset := fun x hx ↦ by
     rw [hmem_Bset_iff]
-    have h := hT_props (Complex.bcfZeroExtend x.1.1) (Complex.bcfZeroExtend x.2.1)
-      (Complex.mem_HInftyBanachAlg_iff.mp x.1.2)
-      (Complex.mem_HInftyBanachAlg_iff.mp x.2.2)
+    have h := hT_props (Complex.bcfZeroExtend x.1.val) (Complex.bcfZeroExtend x.2.val)
+      (Complex.mem_HInftyBanachAlg_iff.mp x.1.property)
+      (Complex.mem_HInftyBanachAlg_iff.mp x.2.property)
       ((hmem_Bset_iff x).mp hx).1 ((hmem_Bset_iff x).mp hx).2
     exact ⟨fun z hz ↦ (hT_eval x hx z hz).1.symm ▸ h.2.2.1 z hz,
       fun z hz ↦ (hT_eval x hx z hz).2.symm ▸ h.2.2.2 z hz⟩
   have hT_contr : ContractingWith (1 / 2 : ℝ≥0) (hT_maps.restrict T Bset Bset) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-    change dist (T x.1) (T y.1) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x.1 y.1
-    have hD : 0 ≤ dist x.1 y.1 := dist_nonneg
-    have hx_b := (hmem_Bset_iff x.1).mp x.2
-    have hy_b := (hmem_Bset_iff y.1).mp y.2
-    let q₁ := Complex.bcfZeroExtend x.1.1.1
-    let q₂ := Complex.bcfZeroExtend x.1.2.1
-    let p₁ := Complex.bcfZeroExtend y.1.1.1
-    let p₂ := Complex.bcfZeroExtend y.1.2.1
-    have hH1_d := hH_hol q₁ q₂ (Complex.mem_HInftyBanachAlg_iff.mp x.1.1.2)
-      (Complex.mem_HInftyBanachAlg_iff.mp x.1.2.2) hx_b.1 hx_b.2
-    have hH2_d := hH_hol p₁ p₂ (Complex.mem_HInftyBanachAlg_iff.mp y.1.1.2)
-      (Complex.mem_HInftyBanachAlg_iff.mp y.1.2.2) hy_b.1 hy_b.2
+    change dist (T x.val) (T y.val) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x.val y.val
+    have hD : 0 ≤ dist x.val y.val := dist_nonneg
+    have hx_b := (hmem_Bset_iff x.val).mp x.property
+    have hy_b := (hmem_Bset_iff y.val).mp y.property
+    let q₁ := Complex.bcfZeroExtend x.val.1.val
+    let q₂ := Complex.bcfZeroExtend x.val.2.val
+    let p₁ := Complex.bcfZeroExtend y.val.1.val
+    let p₂ := Complex.bcfZeroExtend y.val.2.val
+    have hH1_d := hH_hol q₁ q₂ (Complex.mem_HInftyBanachAlg_iff.mp x.val.1.property)
+      (Complex.mem_HInftyBanachAlg_iff.mp x.val.2.property) hx_b.1 hx_b.2
+    have hH2_d := hH_hol p₁ p₂ (Complex.mem_HInftyBanachAlg_iff.mp y.val.1.property)
+      (Complex.mem_HInftyBanachAlg_iff.mp y.val.2.property) hy_b.1 hy_b.2
     have hH1_b : ∀ z ∈ Ω, ‖H q₁ q₂ z‖ ≤ K := fun z hz ↦
       (hH_bd q₁ q₂ hx_b.1 hx_b.2 z hz).trans (mul_le_of_le_one_right hK0
         (inv_le_one_of_one_le₀ (one_le_pow₀ (hM1.trans (hmem_norm z hz)))))
     have hH2_b : ∀ z ∈ Ω, ‖H p₁ p₂ z‖ ≤ K := fun z hz ↦
       (hH_bd p₁ p₂ hy_b.1 hy_b.2 z hz).trans (mul_le_of_le_one_right hK0
         (inv_le_one_of_one_le₀ (one_le_pow₀ (hM1.trans (hmem_norm z hz)))))
-    have hdiff_N : ∀ z ∈ Ω, ‖H q₁ q₂ z - H p₁ p₂ z‖ ≤ (L * dist x.1 y.1) * (‖z‖ ^ N)⁻¹ :=
-      hH_lip q₁ q₂ p₁ p₂ (dist x.1 y.1) hD hx_b.1 hx_b.2 hy_b.1 hy_b.2 (hdist_X x.1 y.1)
-    have hdiff_b : ∀ z ∈ Ω, ‖H q₁ q₂ z - H p₁ p₂ z‖ ≤ L * dist x.1 y.1 := fun z hz ↦
+    have hdiff_N : ∀ z ∈ Ω, ‖H q₁ q₂ z - H p₁ p₂ z‖ ≤ (L * dist x.val y.val) * (‖z‖ ^ N)⁻¹ :=
+      hH_lip q₁ q₂ p₁ p₂ (dist x.val y.val) hD hx_b.1 hx_b.2 hy_b.1 hy_b.2 (hdist_X x.val y.val)
+    have hdiff_b : ∀ z ∈ Ω, ‖H q₁ q₂ z - H p₁ p₂ z‖ ≤ L * dist x.val y.val := fun z hz ↦
       (hdiff_N z hz).trans (mul_le_of_le_one_right (mul_nonneg hL0 hD)
         (inv_le_one_of_one_le₀ (one_le_pow₀ (hM1.trans (hmem_norm z hz)))))
-    have hcomp1 : dist (T x.1).1 (T y.1).1 ≤ (1 / 2 : ℝ) * dist x.1 y.1 := by
+    have hcomp1 : dist (T x.val).1 (T y.val).1 ≤ (1 / 2 : ℝ) * dist x.val y.val := by
       refine (BoundedContinuousFunction.dist_le (by positivity)).mpr fun z ↦ ?_
-      rw [dist_eq_norm, ← Complex.bcfZeroExtend_of_mem _ z.2,
-        ← Complex.bcfZeroExtend_of_mem _ z.2,
-        (hT_eval x.1 x.2 z.1 z.2).1, (hT_eval y.1 y.2 z.1 z.2).1, ← mul_sub,
-        sectorVolterraOp_sub hη0 hη hψp hνp hH1_d hH2_d hH1_b hH2_b z.2, norm_mul, norm_pow]
+      rw [dist_eq_norm, ← Complex.bcfZeroExtend_of_mem _ z.property,
+        ← Complex.bcfZeroExtend_of_mem _ z.property,
+        (hT_eval x.val x.property z.val z.property).1,
+            (hT_eval y.val y.property z.val z.property).1, ← mul_sub,
+        sectorVolterraOp_sub hη0 hη hψp hνp hH1_d hH2_d hH1_b hH2_b z.property, norm_mul, norm_pow]
       have hw := norm_sectorVolterraOp_weighted_le hη0 hη hM_pos hψp hνp
-        (hH1_d.sub hH2_d) hdiff_b N (mul_nonneg hL0 hD) hdiff_N z.2
-      have hposz : 0 < ‖z.1‖ ^ N := pow_pos (hM_pos.trans_le (hmem_norm z.1 z.2)) N
-      calc ‖z.1‖ ^ N *
-              ‖sectorVolterraOp Complex.I ψ_pos (fun w ↦ H q₁ q₂ w - H p₁ p₂ w) z.1‖
-          ≤ ‖z.1‖ ^ N * ((Complex.I * Complex.exp ((ψ_pos : ℂ) * Complex.I)).re⁻¹ *
-              (Real.cos η ^ N)⁻¹ * (L * dist x.1 y.1) * (‖z.1‖ ^ N)⁻¹) :=
+        (hH1_d.sub hH2_d) hdiff_b N (mul_nonneg hL0 hD) hdiff_N z.property
+      have hposz : 0 < ‖z.val‖ ^ N := pow_pos (hM_pos.trans_le (hmem_norm z.val z.property)) N
+      calc ‖z.val‖ ^ N *
+              ‖sectorVolterraOp Complex.I ψ_pos (fun w ↦ H q₁ q₂ w - H p₁ p₂ w) z.val‖
+          ≤ ‖z.val‖ ^ N * ((Complex.I * Complex.exp ((ψ_pos : ℂ) * Complex.I)).re⁻¹ *
+              (Real.cos η ^ N)⁻¹ * (L * dist x.val y.val) * (‖z.val‖ ^ N)⁻¹) :=
             mul_le_mul_of_nonneg_left hw hposz.le
         _ = (Complex.I * Complex.exp ((ψ_pos : ℂ) * Complex.I)).re⁻¹ *
-              (Real.cos η ^ N)⁻¹ * L * dist x.1 y.1 := by field_simp [hposz.ne']
-        _ ≤ (1 / 2 : ℝ) * dist x.1 y.1 := mul_le_mul_of_nonneg_right hνp_L hD
-    have hcomp2 : dist (T x.1).2 (T y.1).2 ≤ (1 / 2 : ℝ) * dist x.1 y.1 := by
+              (Real.cos η ^ N)⁻¹ * L * dist x.val y.val := by field_simp [hposz.ne']
+        _ ≤ (1 / 2 : ℝ) * dist x.val y.val := mul_le_mul_of_nonneg_right hνp_L hD
+    have hcomp2 : dist (T x.val).2 (T y.val).2 ≤ (1 / 2 : ℝ) * dist x.val y.val := by
       refine (BoundedContinuousFunction.dist_le (by positivity)).mpr fun z ↦ ?_
-      rw [dist_eq_norm, ← Complex.bcfZeroExtend_of_mem _ z.2,
-        ← Complex.bcfZeroExtend_of_mem _ z.2,
-        (hT_eval x.1 x.2 z.1 z.2).2, (hT_eval y.1 y.2 z.1 z.2).2, ← mul_sub,
+      rw [dist_eq_norm, ← Complex.bcfZeroExtend_of_mem _ z.property,
+        ← Complex.bcfZeroExtend_of_mem _ z.property,
+        (hT_eval x.val x.property z.val z.property).2,
+            (hT_eval y.val y.property z.val z.property).2, ← mul_sub,
         sectorVolterraOp_sub hη0 hη hψn hνn hH1_d.fun_neg hH2_d.fun_neg
           (fun w hw ↦ by rw [norm_neg]; exact hH1_b w hw)
-          (fun w hw ↦ by rw [norm_neg]; exact hH2_b w hw) z.2, norm_mul, norm_pow]
+          (fun w hw ↦ by rw [norm_neg]; exact hH2_b w hw) z.property, norm_mul, norm_pow]
       have hneg_diff_N : ∀ w ∈ Ω, ‖-H q₁ q₂ w - -H p₁ p₂ w‖ ≤
-          (L * dist x.1 y.1) * (‖w‖ ^ N)⁻¹ := fun w hw ↦ by
+          (L * dist x.val y.val) * (‖w‖ ^ N)⁻¹ := fun w hw ↦ by
         rw [show -H q₁ q₂ w - -H p₁ p₂ w = -(H q₁ q₂ w - H p₁ p₂ w) by ring, norm_neg]
         exact hdiff_N w hw
-      have hneg_diff_b : ∀ w ∈ Ω, ‖-H q₁ q₂ w - -H p₁ p₂ w‖ ≤ L * dist x.1 y.1 := fun w hw ↦ by
+      have hneg_diff_b : ∀ w ∈ Ω, ‖-H q₁ q₂ w - -H p₁ p₂ w‖ ≤ L * dist x.val y.val := fun w hw ↦ by
         rw [show -H q₁ q₂ w - -H p₁ p₂ w = -(H q₁ q₂ w - H p₁ p₂ w) by ring, norm_neg]
         exact hdiff_b w hw
       have hw := norm_sectorVolterraOp_weighted_le hη0 hη hM_pos hψn hνn
-        (hH1_d.fun_neg.sub hH2_d.fun_neg) hneg_diff_b N (mul_nonneg hL0 hD) hneg_diff_N z.2
-      have hposz : 0 < ‖z.1‖ ^ N := pow_pos (hM_pos.trans_le (hmem_norm z.1 z.2)) N
-      calc ‖z.1‖ ^ N *
-              ‖sectorVolterraOp (-Complex.I) ψ_neg (fun w ↦ -H q₁ q₂ w - -H p₁ p₂ w) z.1‖
-          ≤ ‖z.1‖ ^ N * (((-Complex.I) * Complex.exp ((ψ_neg : ℂ) * Complex.I)).re⁻¹ *
-              (Real.cos η ^ N)⁻¹ * (L * dist x.1 y.1) * (‖z.1‖ ^ N)⁻¹) :=
+        (hH1_d.fun_neg.sub hH2_d.fun_neg) hneg_diff_b N (mul_nonneg hL0 hD) hneg_diff_N z.property
+      have hposz : 0 < ‖z.val‖ ^ N := pow_pos (hM_pos.trans_le (hmem_norm z.val z.property)) N
+      calc ‖z.val‖ ^ N *
+              ‖sectorVolterraOp (-Complex.I) ψ_neg (fun w ↦ -H q₁ q₂ w - -H p₁ p₂ w) z.val‖
+          ≤ ‖z.val‖ ^ N * (((-Complex.I) * Complex.exp ((ψ_neg : ℂ) * Complex.I)).re⁻¹ *
+              (Real.cos η ^ N)⁻¹ * (L * dist x.val y.val) * (‖z.val‖ ^ N)⁻¹) :=
             mul_le_mul_of_nonneg_left hw hposz.le
         _ = ((-Complex.I) * Complex.exp ((ψ_neg : ℂ) * Complex.I)).re⁻¹ *
-              (Real.cos η ^ N)⁻¹ * L * dist x.1 y.1 := by field_simp [hposz.ne']
-        _ ≤ (1 / 2 : ℝ) * dist x.1 y.1 := mul_le_mul_of_nonneg_right hνn_L hD
+              (Real.cos η ^ N)⁻¹ * L * dist x.val y.val := by field_simp [hposz.ne']
+        _ ≤ (1 / 2 : ℝ) * dist x.val y.val := mul_le_mul_of_nonneg_right hνn_L hD
     rw [Prod.dist_eq]
     have hhalf : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
     rw [hhalf]
@@ -689,8 +696,8 @@ private lemma contracting_prod_volterra
   have h0_mem : (0 : X) ∈ Bset := by simp [Bset]
   obtain ⟨xstar, hxstar_mem, hxstar_fp, _⟩ :=
     hT_contr.exists_fixedPoint' hBset_complete hT_maps h0_mem (edist_ne_top _ _)
-  let q₁ := Complex.bcfZeroExtend xstar.1.1
-  let q₂ := Complex.bcfZeroExtend xstar.2.1
+  let q₁ := Complex.bcfZeroExtend xstar.1.val
+  let q₂ := Complex.bcfZeroExtend xstar.2.val
   have hq_b := (hmem_Bset_iff xstar).mp hxstar_mem
   have hq₁_eq : ∀ z ∈ Ω, (z ^ N)⁻¹ * q₁ z = sectorVolterraOp Complex.I ψ_pos (H q₁ q₂) z := by
     intro z hz
@@ -705,12 +712,12 @@ private lemma contracting_prod_volterra
     rw [hxstar_fp] at h
     dsimp only [q₁, q₂] at h ⊢
     rw [h, ← mul_assoc, inv_mul_cancel₀ (pow_ne_zero N (hmem_ne z hz)), one_mul]
-  have hHstar_d := hH_hol q₁ q₂ (Complex.mem_HInftyBanachAlg_iff.mp xstar.1.2)
-    (Complex.mem_HInftyBanachAlg_iff.mp xstar.2.2) hq_b.1 hq_b.2
+  have hHstar_d := hH_hol q₁ q₂ (Complex.mem_HInftyBanachAlg_iff.mp xstar.1.property)
+    (Complex.mem_HInftyBanachAlg_iff.mp xstar.2.property) hq_b.1 hq_b.2
   have hHstar_b : ∀ z ∈ Ω, ‖H q₁ q₂ z‖ ≤ K := fun z hz ↦
     (hH_bd q₁ q₂ hq_b.1 hq_b.2 z hz).trans (mul_le_of_le_one_right hK0
       (inv_le_one_of_one_le₀ (one_le_pow₀ (hM1.trans (hmem_norm z hz)))))
-  refine ⟨⟨q₁, q₂, xstar.1.2, xstar.2.2, hq_b.1, hq_b.2, hq₁_eq, hq₂_eq, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨q₁, q₂, xstar.1.property, xstar.2.property, hq_b.1, hq_b.2, hq₁_eq, hq₂_eq, ?_, ?_⟩, ?_⟩
   · intro z hz
     have hd := hasDerivAt_sectorVolterraOp hη0 hη hψp hνp hHstar_d hHstar_b hz
     rw [← hq₁_eq z hz] at hd
@@ -732,12 +739,12 @@ private lemma contracting_prod_volterra
         (Complex.isBoundedHolomorphicOn_iff.mpr ⟨hb₁_d, 1, zero_le_one, hb₁_b⟩),
       Complex.toHInftyBanachAlg
         (Complex.isBoundedHolomorphicOn_iff.mpr ⟨hb₂_d, 1, zero_le_one, hb₂_b⟩))
-    have hxa_ext : ∀ w ∈ Ω, Complex.bcfZeroExtend xa.1.1 w = a₁ w ∧
-        Complex.bcfZeroExtend xa.2.1 w = a₂ w := fun w hw ↦ by
+    have hxa_ext : ∀ w ∈ Ω, Complex.bcfZeroExtend xa.1.val w = a₁ w ∧
+        Complex.bcfZeroExtend xa.2.val w = a₂ w := fun w hw ↦ by
       rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.bcfZeroExtend_of_mem _ hw]
       exact ⟨rfl, rfl⟩
-    have hxb_ext : ∀ w ∈ Ω, Complex.bcfZeroExtend xb.1.1 w = b₁ w ∧
-        Complex.bcfZeroExtend xb.2.1 w = b₂ w := fun w hw ↦ by
+    have hxb_ext : ∀ w ∈ Ω, Complex.bcfZeroExtend xb.1.val w = b₁ w ∧
+        Complex.bcfZeroExtend xb.2.val w = b₂ w := fun w hw ↦ by
       rw [Complex.bcfZeroExtend_of_mem _ hw, Complex.bcfZeroExtend_of_mem _ hw]
       exact ⟨rfl, rfl⟩
     have hxa_mem : xa ∈ Bset := (hmem_Bset_iff xa).mpr
@@ -759,43 +766,47 @@ private lemma contracting_prod_volterra
     have hxa_fp_val : T xa = xa := by
       refine Prod.ext (Subtype.ext (BoundedContinuousFunction.ext fun w ↦ ?_))
         (Subtype.ext (BoundedContinuousFunction.ext fun w ↦ ?_))
-      · rw [← Complex.bcfZeroExtend_of_mem _ w.2, ← Complex.bcfZeroExtend_of_mem _ w.2,
-          (hT_eval xa hxa_mem w.1 w.2).1, (hxa_ext w.1 w.2).1]
+      · rw [← Complex.bcfZeroExtend_of_mem _ w.property, ← Complex.bcfZeroExtend_of_mem _
+          w.property,
+          (hT_eval xa hxa_mem w.val w.property).1, (hxa_ext w.val w.property).1]
         have hcongr := sectorVolterraOp_congr hη0 hη (μ := Complex.I) hψp
-          (hcongr_H (Complex.bcfZeroExtend xa.1.1) (Complex.bcfZeroExtend xa.2.1) a₁ a₂
+          (hcongr_H (Complex.bcfZeroExtend xa.1.val) (Complex.bcfZeroExtend xa.2.val) a₁ a₂
             (fun u hu ↦ (hxa_ext u hu).1.symm ▸ ha₁_b u hu)
-            (fun u hu ↦ (hxa_ext u hu).2.symm ▸ ha₂_b u hu) ha₁_b ha₂_b hxa_ext) w.2
-        rw [hcongr, ← ha₁_eq w.1 w.2, ← mul_assoc,
-          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.1 w.2)), one_mul]
-      · rw [← Complex.bcfZeroExtend_of_mem _ w.2, ← Complex.bcfZeroExtend_of_mem _ w.2,
-          (hT_eval xa hxa_mem w.1 w.2).2, (hxa_ext w.1 w.2).2]
+            (fun u hu ↦ (hxa_ext u hu).2.symm ▸ ha₂_b u hu) ha₁_b ha₂_b hxa_ext) w.property
+        rw [hcongr, ← ha₁_eq w.val w.property, ← mul_assoc,
+          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.val w.property)), one_mul]
+      · rw [← Complex.bcfZeroExtend_of_mem _ w.property, ← Complex.bcfZeroExtend_of_mem _
+          w.property,
+          (hT_eval xa hxa_mem w.val w.property).2, (hxa_ext w.val w.property).2]
         have hcongr := sectorVolterraOp_congr hη0 hη (μ := -Complex.I) hψn
-          (fun u hu ↦ neg_inj.mpr (hcongr_H (Complex.bcfZeroExtend xa.1.1)
-            (Complex.bcfZeroExtend xa.2.1) a₁ a₂
+          (fun u hu ↦ neg_inj.mpr (hcongr_H (Complex.bcfZeroExtend xa.1.val)
+            (Complex.bcfZeroExtend xa.2.val) a₁ a₂
             (fun v hv ↦ (hxa_ext v hv).1.symm ▸ ha₁_b v hv)
-            (fun v hv ↦ (hxa_ext v hv).2.symm ▸ ha₂_b v hv) ha₁_b ha₂_b hxa_ext u hu)) w.2
-        rw [hcongr, ← ha₂_eq w.1 w.2, ← mul_assoc,
-          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.1 w.2)), one_mul]
+            (fun v hv ↦ (hxa_ext v hv).2.symm ▸ ha₂_b v hv) ha₁_b ha₂_b hxa_ext u hu)) w.property
+        rw [hcongr, ← ha₂_eq w.val w.property, ← mul_assoc,
+          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.val w.property)), one_mul]
     have hxb_fp_val : T xb = xb := by
       refine Prod.ext (Subtype.ext (BoundedContinuousFunction.ext fun w ↦ ?_))
         (Subtype.ext (BoundedContinuousFunction.ext fun w ↦ ?_))
-      · rw [← Complex.bcfZeroExtend_of_mem _ w.2, ← Complex.bcfZeroExtend_of_mem _ w.2,
-          (hT_eval xb hxb_mem w.1 w.2).1, (hxb_ext w.1 w.2).1]
+      · rw [← Complex.bcfZeroExtend_of_mem _ w.property, ← Complex.bcfZeroExtend_of_mem _
+          w.property,
+          (hT_eval xb hxb_mem w.val w.property).1, (hxb_ext w.val w.property).1]
         have hcongr := sectorVolterraOp_congr hη0 hη (μ := Complex.I) hψp
-          (hcongr_H (Complex.bcfZeroExtend xb.1.1) (Complex.bcfZeroExtend xb.2.1) b₁ b₂
+          (hcongr_H (Complex.bcfZeroExtend xb.1.val) (Complex.bcfZeroExtend xb.2.val) b₁ b₂
             (fun u hu ↦ (hxb_ext u hu).1.symm ▸ hb₁_b u hu)
-            (fun u hu ↦ (hxb_ext u hu).2.symm ▸ hb₂_b u hu) hb₁_b hb₂_b hxb_ext) w.2
-        rw [hcongr, ← hb₁_eq w.1 w.2, ← mul_assoc,
-          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.1 w.2)), one_mul]
-      · rw [← Complex.bcfZeroExtend_of_mem _ w.2, ← Complex.bcfZeroExtend_of_mem _ w.2,
-          (hT_eval xb hxb_mem w.1 w.2).2, (hxb_ext w.1 w.2).2]
+            (fun u hu ↦ (hxb_ext u hu).2.symm ▸ hb₂_b u hu) hb₁_b hb₂_b hxb_ext) w.property
+        rw [hcongr, ← hb₁_eq w.val w.property, ← mul_assoc,
+          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.val w.property)), one_mul]
+      · rw [← Complex.bcfZeroExtend_of_mem _ w.property, ← Complex.bcfZeroExtend_of_mem _
+          w.property,
+          (hT_eval xb hxb_mem w.val w.property).2, (hxb_ext w.val w.property).2]
         have hcongr := sectorVolterraOp_congr hη0 hη (μ := -Complex.I) hψn
-          (fun u hu ↦ neg_inj.mpr (hcongr_H (Complex.bcfZeroExtend xb.1.1)
-            (Complex.bcfZeroExtend xb.2.1) b₁ b₂
+          (fun u hu ↦ neg_inj.mpr (hcongr_H (Complex.bcfZeroExtend xb.1.val)
+            (Complex.bcfZeroExtend xb.2.val) b₁ b₂
             (fun v hv ↦ (hxb_ext v hv).1.symm ▸ hb₁_b v hv)
-            (fun v hv ↦ (hxb_ext v hv).2.symm ▸ hb₂_b v hv) hb₁_b hb₂_b hxb_ext u hu)) w.2
-        rw [hcongr, ← hb₂_eq w.1 w.2, ← mul_assoc,
-          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.1 w.2)), one_mul]
+            (fun v hv ↦ (hxb_ext v hv).2.symm ▸ hb₂_b v hv) hb₁_b hb₂_b hxb_ext u hu)) w.property
+        rw [hcongr, ← hb₂_eq w.val w.property, ← mul_assoc,
+          mul_inv_cancel₀ (pow_ne_zero N (hmem_ne w.val w.property)), one_mul]
     have hxa_fp : hT_maps.restrict T Bset Bset ⟨xa, hxa_mem⟩ = ⟨xa, hxa_mem⟩ :=
       Subtype.ext hxa_fp_val
     have hxb_fp : hT_maps.restrict T Bset Bset ⟨xb, hxb_mem⟩ = ⟨xb, hxb_mem⟩ :=
@@ -805,9 +816,9 @@ private lemma contracting_prod_volterra
         (edist_ne_top _ _)
     have heq : xa = xb := congrArg Subtype.val heq_sub
     have h1 := (hxa_ext z hz).1.symm.trans ((congrArg (fun u : X ↦
-      Complex.bcfZeroExtend u.1.1 z) heq).trans (hxb_ext z hz).1)
+      Complex.bcfZeroExtend u.1.val z) heq).trans (hxb_ext z hz).1)
     have h2 := (hxa_ext z hz).2.symm.trans ((congrArg (fun u : X ↦
-      Complex.bcfZeroExtend u.2.1 z) heq).trans (hxb_ext z hz).2)
+      Complex.bcfZeroExtend u.2.val z) heq).trans (hxb_ext z hz).2)
     exact ⟨h1, h2⟩
 
 /-- Weighted Banach contraction fixed-point existence and uniqueness on `openIrregularCone φ_m η M`

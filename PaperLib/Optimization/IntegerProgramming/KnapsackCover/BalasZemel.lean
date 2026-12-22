@@ -16,6 +16,12 @@ cover inequality (Balas and Zemel 1978; Conforti, Cornuéjols, and Zambelli 2014
 - `balasZemelOuterCoeffs`, `balasZemelLift_valid_knapsackPoints`,
   `balasZemelLift_valid_of_mem_polyhedron`, `balas_zemel_isFacet_iff`,
   `balas_zemel_facet_witness_fin_four`: validity, facet characterization, and `Fin 4` witness.
+
+## References
+
+* Siddharth Prasad, Ellen Vitercik, Maria-Florina Balcan, Tuomas Sandholm, *New
+  Sequence-Independent Lifting Techniques for Cutting Planes and When They Induce Facets*,
+  arXiv:2401.13773 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,17 +90,17 @@ private lemma sum_subset_le_prefixSum (a : ι → ℕ) (C : Finset ι) {T : Fins
     ∑ j ∈ T, a j ≤ prefixSum a C T.card := by
   classical
   obtain ⟨c, hc⟩ := exists_coverOrder a C; let I := Finset.univ.filter fun k ↦ (c k : ι) ∈ T
-  let eIT : T ≃ I := ⟨fun j ↦ ⟨c.symm ⟨j.1, hTC j.2⟩, by simp [I]⟩,
-    fun k ↦ ⟨c k.1, (Finset.mem_filter.mp k.2).2⟩,
+  let eIT : T ≃ I := ⟨fun j ↦ ⟨c.symm ⟨j.val, hTC j.property⟩, by simp [I]⟩,
+    fun k ↦ ⟨c k.val, (Finset.mem_filter.mp k.property).2⟩,
     fun _ ↦ Subtype.ext (by simp), fun _ ↦ Subtype.ext (by simp)⟩
   let e : Fin I.card ≃o I := I.orderIsoOfFin rfl
   have hmono : ∀ m : Fin I.card, (m : ℕ) ≤ (e m : ℕ) := fun ⟨m, hm⟩ ↦ by
     induction m with | zero => exact Nat.zero_le _ | succ m ih =>
       exact Nat.succ_le_of_lt (lt_of_le_of_lt (ih (Nat.lt_of_succ_lt hm))
         (e.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self m))))
-  rw [← Finset.sum_coe_sort T a, Fintype.sum_equiv eIT _ (fun k ↦ sortedWeights a C k.1)
+  rw [← Finset.sum_coe_sort T a, Fintype.sum_equiv eIT _ (fun k ↦ sortedWeights a C k.val)
       fun j ↦ by simp [eIT, sortedWeights_eq_of_bij a C c hc],
-    ← Fintype.sum_equiv e.toEquiv _ (fun k ↦ sortedWeights a C k.1) fun _ ↦ rfl]
+    ← Fintype.sum_equiv e.toEquiv _ (fun k ↦ sortedWeights a C k.val) fun _ ↦ rfl]
   refine (Finset.sum_le_sum fun m _ ↦ sortedWeights_antitone a C (hmono m)).trans_eq ?_
   rw [Fin.sum_univ_eq_sum_range, ← prefixSum_def, ← Fintype.card_coe I,
     ← Fintype.card_congr eIT, Fintype.card_coe]
@@ -171,7 +177,7 @@ private lemma sum_coe_ite_eq {ι : Type*} [DecidableEq ι] {J Q : Finset ι} (hQ
   have h1 : (∑ j : J, if (j : ι) ∈ Q then f j else 0) =
       ∑ j ∈ J, if j ∈ Q then (if hj : j ∈ J then f ⟨j, hj⟩ else 0) else 0 := by
     rw [← Finset.sum_coe_sort J]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-    split_ifs with _ hj <;> first | rfl | exact absurd j.2 hj
+    split_ifs with _ hj <;> first | rfl | exact absurd j.property hj
   rw [h1, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hQJ]
 
 private lemma sum_mul_indicator_eq {ι : Type*} [Fintype ι] {x : ι → ℝ}
@@ -614,14 +620,15 @@ theorem balas_zemel_isFacet_iff {a : ι → ℕ} {b : ℕ} {C : Finset ι}
         linarith [hlo j hjC]
     have hδ_poly : δ ∈ balasZemelPolyhedron a b C := by
       rw [mem_balasZemelPolyhedron_iff]; intro Q
-      have hQ_sub := (mem_balasZemelSubsets_iff.mp Q.2).1
+      have hQ_sub := (mem_balasZemelSubsets_iff.mp Q.property).1
       obtain ⟨_, _, _, hx_mem, hScard, hcut_x⟩ := exists_knapsackPoint_of_subset
-        ((balasZemelJ_disjoint_cover a b C).mono_left hQ_sub) (mem_balasZemelSubsets_iff.mp Q.2).2.2
+        ((balasZemelJ_disjoint_cover a b C).mono_left hQ_sub)
+            (mem_balasZemelSubsets_iff.mp Q.property).2.2
       have hval := (hcut_x α).symm.trans_le (hvalid _ hx_mem)
       rw [sum_eq_tierIndex_add_coe hα_eq hQ_sub] at hval; rw [balasZemelRhs_apply]; linarith
     refine ⟨δ, fun j ↦ by
-      have hjC := (mem_balasZemelJ_iff.mp j.2).1; have h2 := hhi j hjC
-      rw [liftingFn_eq_tierIndex_add_one_of_mem_balasZemelJ hC (ha j) j.2] at h2
+      have hjC := (mem_balasZemelJ_iff.mp j.property).1; have h2 := hhi j hjC
+      rw [liftingFn_eq_tierIndex_add_one_of_mem_balasZemelJ hC (ha j) j.property] at h2
       exact ⟨by dsimp [δ]; linarith [hlo j hjC], by dsimp [δ]; linarith⟩,
       mem_extremePoints_balasZemelPolyhedron_iff.mpr ⟨hδ_poly, fun wJ hwJ ↦ ?_⟩, hα_eq⟩
     let w : ι → ℝ := fun j ↦ if hj : j ∈ balasZemelJ a b C then wJ ⟨j, hj⟩ else 0
@@ -651,7 +658,7 @@ theorem balas_zemel_isFacet_iff {a : ι → ℕ} {b : ℕ} {C : Finset ι}
         have hw_act := hwJ ⟨Q_J, hQ_mem⟩ (by rw [balasZemelRhs_apply]; linarith)
         dsimp only at hw_act; rwa [sum_coe_ite_eq hQJ wJ] at hw_act
     ext j; have hj := congrFun hw_zero j; dsimp only [w, Pi.zero_apply] at hj
-    split_ifs at hj with hj'; exacts [hj, absurd j.2 hj']
+    split_ifs at hj with hj'; exacts [hj, absurd j.property hj']
   · have hδ_poly := (mem_extremePoints_balasZemelPolyhedron_iff.mp hδ_ext).1
     have hlifted_eq : liftedCutCoeffs C α = liftedCutCoeffs C (balasZemelOuterCoeffs a b C δ) := by
       ext j; by_cases hjC : j ∈ C <;> simp [hjC, hα_eq]
@@ -687,10 +694,10 @@ theorem balas_zemel_isFacet_iff {a : ι → ℕ} {b : ℕ} {C : Finset ι}
       exact hwx
     have hJ_zero (j : ι) (hj : j ∈ balasZemelJ a b C) : w j = 0 := congrFun
       ((mem_extremePoints_balasZemelPolyhedron_iff.mp hδ_ext).2 (fun j ↦ w j) fun Q hQact ↦ by
-        have hQ_sub := (mem_balasZemelSubsets_iff.mp Q.2).1
+        have hQ_sub := (mem_balasZemelSubsets_iff.mp Q.property).1
         obtain ⟨S, hSC, hSQ, hx_mem, hScard, hcut⟩ := exists_knapsackPoint_of_subset
           ((balasZemelJ_disjoint_cover a b C).mono_left hQ_sub)
-          (mem_balasZemelSubsets_iff.mp Q.2).2.2
+          (mem_balasZemelSubsets_iff.mp Q.property).2.2
         have hQ_α : ∑ j ∈ (Q : Finset ι), α j =
             liftingFn a b C (∑ j ∈ (Q : Finset ι), (a j : ℝ)) := by
           rw [sum_eq_tierIndex_add_coe hα_eq hQ_sub, hQact, balasZemelRhs_apply]; ring
@@ -733,8 +740,9 @@ theorem balas_zemel_facet_witness_fin_four :
   have hC : IsMinimalCover a 10 C := isMinimalCover_iff.mpr
     ⟨isCover_iff.mpr (by decide), fun i hi ↦ by fin_cases i <;> revert hi <;> decide⟩
   have ha : ∀ j, a j ≤ 10 := fun j ↦ by fin_cases j <;> decide
-  let c : Fin C.card ≃ C := ⟨fun k ↦ if k.1 = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩,
-    fun i ↦ if i.1.1 = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩, fun k ↦ by fin_cases k <;> rfl,
+  let c : Fin C.card ≃ C := ⟨fun k ↦ if k.val = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩,
+    fun i ↦ if i.val.val =
+        0 then ⟨0, by decide⟩ else ⟨1, by decide⟩, fun k ↦ by fin_cases k <;> rfl,
     fun ⟨i, hi⟩ ↦ by fin_cases i <;> revert hi <;> decide⟩
   have hc : Antitone (fun k ↦ a (c k)) := fun k₁ k₂ hle ↦ by
     fin_cases k₁ <;> fin_cases k₂ <;> first | decide | exact absurd hle (by decide)
@@ -752,19 +760,20 @@ theorem balas_zemel_facet_witness_fin_four :
   have hj3 : (3 : Fin 4) ∈ balasZemelJ a 10 C := mem_balasZemelJ_iff.mpr
     ⟨by decide, by rw [show a 3 = 5 from rfl, hti5, hps1, hex]; norm_num⟩
   have hj_mem (j : balasZemelJ a 10 C) : (j : Fin 4) = 2 ∨ (j : Fin 4) = 3 := by
-    have hnotC := (mem_balasZemelJ_iff.mp j.2).1; rcases j with ⟨⟨k, _⟩, _⟩
+    have hnotC := (mem_balasZemelJ_iff.mp j.property).1; rcases j with ⟨⟨k, _⟩, _⟩
     rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
     exacts [absurd (by decide : (⟨0, by decide⟩ : Fin 4) ∈ C) hnotC,
       absurd (by decide : (⟨1, by decide⟩ : Fin 4) ∈ C) hnotC, Or.inl rfl, Or.inr rfl]
   have hrhs_eq (Q : balasZemelSubsets a 10 C) : balasZemelRhs a 10 C Q = 1 := by
-    obtain ⟨k₀, hk₀⟩ := (mem_balasZemelSubsets_iff.mp Q.2).2.1
+    obtain ⟨k₀, hk₀⟩ := (mem_balasZemelSubsets_iff.mp Q.property).2.1
     have hQa (k) (hk : k ∈ (Q : Finset (Fin 4))) : a k = 5 := by
-      rcases hj_mem ⟨k, (mem_balasZemelSubsets_iff.mp Q.2).1 hk⟩ with rfl | rfl <;> rfl
+      rcases hj_mem ⟨k, (mem_balasZemelSubsets_iff.mp Q.property).1 hk⟩ with rfl | rfl <;> rfl
     have hlo : (5 : ℝ) ≤ ∑ j ∈ (Q : Finset (Fin 4)), (a j : ℝ) := by
       simpa [hQa k₀ hk₀] using
         Finset.single_le_sum (f := fun j ↦ (a j : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _) hk₀
     have hhi : ∑ j ∈ (Q : Finset (Fin 4)), (a j : ℝ) ≤ 10 := by
-      simpa [Nat.cast_sum] using Nat.cast_le (α := ℝ).mpr (mem_balasZemelSubsets_iff.mp Q.2).2.2
+      simpa [Nat.cast_sum] using Nat.cast_le (α :=
+          ℝ).mpr (mem_balasZemelSubsets_iff.mp Q.property).2.2
     have hlift : liftingFn a 10 C (∑ j ∈ (Q : Finset (Fin 4)), (a j : ℝ)) = 1 := by
       simpa using balas_liftingFn_eq_of_mem_Ioc (h := 1)
         (z := ∑ j ∈ (Q : Finset (Fin 4)), (a j : ℝ)) (by decide)
@@ -813,8 +822,9 @@ theorem balas_zemel_facet_witness_fin_four :
       (liftedCutCoeffs C (balasZemelOuterCoeffs a 10 C δ₁)) ((C.card : ℝ) - 1)) := fun hf ↦ by
     obtain ⟨δ', _, hδ'_ext, hα_eq⟩ := (balas_zemel_isFacet_iff ha hC).mp hf
     have hEq : δ' = δ₁ := by
-      ext j; have h := hα_eq j (mem_balasZemelJ_iff.mp j.2).1
-      rw [balasZemelOuterCoeffs_of_mem j.2, balasZemelOuterCoeffs_of_mem j.2] at h; linarith
+      ext j; have h := hα_eq j (mem_balasZemelJ_iff.mp j.property).1
+      rw [balasZemelOuterCoeffs_of_mem j.property, balasZemelOuterCoeffs_of_mem j.property] at h;
+          linarith
     exact hδ₁_not_ext (hEq ▸ hδ'_ext)
   exact ⟨hC, ha, hj2, hj3, fun j ↦ by rcases hj_mem j with hj | hj <;> simp [δ₀, hj],
     hδ₀_ext, (balas_zemel_isFacet_iff ha hC).mpr ⟨δ₀, fun j ↦ by

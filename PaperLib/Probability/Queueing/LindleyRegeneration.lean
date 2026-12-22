@@ -118,12 +118,12 @@ lemma lindleyCycleMax_succ (X : ℕ → Ω → ℝ) (k : ℕ) (ω : Ω) :
 
 /-- First positive return time to `0` of the zero-started Lindley recursion on `WalkStepSpace`. -/
 def lindleyFirstReturnWalk (ω : WalkStepSpace) : WithTop ℕ :=
-  hittingAfter (fun n ω ↦ lindleyWait 0 ω (fun _ ↦ 0) n) {0} 1 ω
+  Function.hittingAfter (fun n ↦ lindleyWait 0 ω (fun _ ↦ 0) n) {0} 1
 
 /-- Definitional unfolding of `ProbabilityTheory.lindleyFirstReturnWalk`. -/
 lemma lindleyFirstReturnWalk_def (ω : WalkStepSpace) :
     lindleyFirstReturnWalk ω =
-      hittingAfter (fun n ω ↦ lindleyWait 0 ω (fun _ ↦ 0) n) {0} 1 ω := by rfl
+      Function.hittingAfter (fun n ↦ lindleyWait 0 ω (fun _ ↦ 0) n) {0} 1 := by rfl
 
 /-- Natural-valued first return time $\tau(\omega) = \inf\{n \ge 1 \mid S_n(\omega) \le 0\}$. -/
 def lindleyWalkCycleLen (ω : WalkStepSpace) : ℕ := (lindleyFirstReturnWalk ω).untopD 0
@@ -141,27 +141,29 @@ lemma lindleyWalkCycleMax_def (ω : WalkStepSpace) :
     lindleyWalkCycleMax ω =
       lindleyWindowMax (fun j ω ↦ walkPartialSum j ω) 0 (lindleyWalkCycleLen ω) ω := by rfl
 
-/-- `lindleyRegenTimeWithTop X 0 ω = hittingAfter X {0} 1 ω`. -/
+/-- `lindleyRegenTimeWithTop X 0 ω = Function.hittingAfter (X · ω) {0} 1`. -/
 theorem lindleyRegenTimeWithTop_zero_eq_hittingAfter (X : ℕ → Ω → ℝ) (ω : Ω) :
-    lindleyRegenTimeWithTop X 0 ω = hittingAfter X {0} 1 ω := by
+    lindleyRegenTimeWithTop X 0 ω = Function.hittingAfter (X · ω) {0} 1 := by
   rw [lindleyRegenTimeWithTop_def, successiveVisit_zero]
   refine le_antisymm ?_ ?_
-  · cases h : hittingAfter X {0} 1 ω with
+  · cases h : Function.hittingAfter (X · ω) {0} 1 with
     | top => exact le_top
     | coe m =>
-      obtain ⟨j, ⟨hj1, hjm⟩, hj0⟩ := (hittingAfter_le_iff (i := m)).mp h.le
-      have hle : hittingAfter (fun n ω ↦ X (n + 1) ω) {0} 0 ω ≤ ((j - 1 : ℕ) : WithTop ℕ) :=
-        hittingAfter_le_of_mem (Nat.zero_le _) (by simpa [Nat.sub_add_cancel hj1] using hj0)
+      obtain ⟨j, ⟨hj1, hjm⟩, hj0⟩ := (Function.hittingAfter_le_iff (t := m)).mp h.le
+      have hle : Function.hittingAfter (fun n ↦ X (n + 1) ω) {0} 0 ≤ ((j - 1 : ℕ) : WithTop ℕ) :=
+        Function.hittingAfter_le_of_mem (Nat.zero_le _)
+          (by simpa [Nat.sub_add_cancel hj1] using hj0)
       have hadd : ((j - 1 : ℕ) : WithTop ℕ) + 1 = (j : WithTop ℕ) :=
         (WithTop.coe_add (j - 1) 1).symm.trans
           (congrArg ((↑) : ℕ → WithTop ℕ) (Nat.sub_add_cancel hj1))
       exact (add_le_add_left hle 1).trans (hadd.trans_le (WithTop.coe_le_coe.mpr hjm))
-  · cases h : hittingAfter (fun n ω ↦ X (n + 1) ω) {0} 0 ω with
+  · dsimp only
+    cases h : Function.hittingAfter (fun n ↦ X (n + 1) ω) {0} 0 with
     | top => simp
     | coe m =>
-      obtain ⟨j, ⟨_, hjm⟩, hj0⟩ := (hittingAfter_le_iff (i := m)).mp h.le
-      exact (hittingAfter_le_of_mem (Nat.succ_pos j) hj0).trans
-        (WithTop.coe_le_coe.mpr (Nat.succ_le_succ hjm))
+      obtain ⟨j, ⟨_, hjm⟩, hj0⟩ := (Function.hittingAfter_le_iff (t := m)).mp h.le
+      exact (Function.hittingAfter_le_of_mem (f := (X · ω)) (t := j + 1)
+        (Nat.succ_pos j) hj0).trans (WithTop.coe_le_coe.mpr (Nat.succ_le_succ hjm))
 
 /-- On `WalkStepSpace`, `n < lindleyFirstReturnWalk ω` iff `0 < S_j(ω)` for all `1 ≤ j ≤ n`. -/
 theorem lt_lindleyFirstReturnWalk_iff {n : ℕ} {ω : WalkStepSpace} :
@@ -197,13 +199,13 @@ theorem lt_lindleyFirstReturnWalk_iff {n : ℕ} {ω : WalkStepSpace} :
           have h0 : lindleyWait 0 ω (fun _ ↦ 0) (m + 1) = 0 := by
             rw [hwait, max_eq_left (not_lt.mp hle)]
           have hhit : lindleyFirstReturnWalk ω ≤ ((m + 1 : ℕ) : WithTop ℕ) :=
-            hittingAfter_le_of_mem (u := fun k ω ↦ lindleyWait 0 ω (fun _ ↦ 0) k)
-              (s := {0}) (n := 1) (Nat.succ_pos m) (Set.mem_singleton_iff.mpr h0)
+            Function.hittingAfter_le_of_mem (f := fun k ↦ lindleyWait 0 ω (fun _ ↦ 0) k)
+              (A := {0}) (t₀ := 1) (Nat.succ_pos m) (Set.mem_singleton_iff.mpr h0)
           exact (hlt.trans_le (hhit.trans (WithTop.coe_le_coe.mpr hmn))).false
     exact hall n le_rfl j hj
   · intro hpos
     by_contra hle
-    obtain ⟨j, ⟨hj1, hjn⟩, h0⟩ := (hittingAfter_le_iff (i := n)).mp (not_lt.mp hle)
+    obtain ⟨j, ⟨hj1, hjn⟩, h0⟩ := (Function.hittingAfter_le_iff (t := n)).mp (not_lt.mp hle)
     exact (hpos j (Finset.mem_Icc.mpr ⟨hj1, hjn⟩)).ne'
       (hrec n hpos j hjn ▸ Set.mem_singleton_iff.mp h0)
 
@@ -348,7 +350,7 @@ theorem isStoppingTime_lindleyRegenTimeWithTop (k : ℕ) :
 theorem markovChainLaw_dirac_hittingAfter_zero_ne_top {μZ : Measure ℝ} [IsProbabilityMeasure μZ]
     (hint : Integrable id μZ) (hneg : ∫ z, z ∂μZ < 0) (x : ℝ) :
     markovChainLaw (Measure.dirac x) (lindleyKernel μZ)
-      {y : ℕ → ℝ | hittingAfter (fun m y ↦ y m) {0} 1 y ≠ ⊤} = 1 := by
+      {y : ℕ → ℝ | Function.hittingAfter y {0} 1 ≠ ⊤} = 1 := by
   let Φ (ω : WalkStepSpace) (n : ℕ) : ℝ := lindleyWait x ω (fun _ ↦ 0) n
   have hΦ_meas : Measurable Φ := measurable_pi_iff.mpr fun _ ↦
     measurable_lindleyWait measurable_const (fun k _ ↦ measurable_pi_apply k)
@@ -372,7 +374,7 @@ theorem markovChainLaw_dirac_hittingAfter_zero_ne_top {μZ : Measure ℝ} [IsPro
       | succ m => simp only [Φ, lindleyWait_zero_interarrival_succ]; exact lindleyStep_nonneg _ _
     refine lt_of_le_of_ne hnn fun h0 ↦
       (ne_top_of_le_ne_top (WithTop.coe_ne_top (a := n))
-        (hittingAfter_le_of_mem (u := fun m (y : ℕ → ℝ) ↦ y m) (s := {0}) (n := 1) (ω := Φ ω)
+        (Function.hittingAfter_le_of_mem (f := Φ ω) (A := {0}) (t₀ := 1)
           hn (Set.mem_singleton_iff.mpr h0.symm))) htop
   have hle (n : ℕ) : Φ ω n ≤ max 0 x + walkPartialSum n ω := by
     induction n with
@@ -413,7 +415,7 @@ theorem ae_infinite_zero_visits_markovChainLaw {μZ ν : Measure ℝ} [IsProbabi
     [IsProbabilityMeasure ν] (hint : Integrable id μZ) (hneg : ∫ z, z ∂μZ < 0) :
     ∀ᵐ y ∂markovChainLaw ν (lindleyKernel μZ), {n : ℕ | y n = 0}.Infinite := by
   have h1 : markovChainLaw ν (lindleyKernel μZ)
-      {y : ℕ → ℝ | hittingAfter (fun m y ↦ y m) {0} 1 y ≠ ⊤} = 1 := by
+      {y : ℕ → ℝ | Function.hittingAfter y {0} 1 ≠ ⊤} = 1 := by
     rw [Measure.markovChainLaw_eq_comp,
       Measure.bind_apply (measurableSet_hittingAfter_coord_ne_top (.singleton 0) 1)
         (Kernel.aemeasurable _)]
@@ -421,11 +423,11 @@ theorem ae_infinite_zero_visits_markovChainLaw {μZ ν : Measure ℝ} [IsProbabi
       markovChainLaw_dirac_hittingAfter_zero_ne_top hint hneg]
     simp
   have hhit0 : ∀ᵐ y ∂markovChainLaw ν (lindleyKernel μZ),
-      hittingAfter (fun m y ↦ y m) {0} 0 y ≠ ⊤ := by
+      Function.hittingAfter y {0} 0 ≠ ⊤ := by
     have hprob0 : markovChainLaw ν (lindleyKernel μZ)
-        {y : ℕ → ℝ | hittingAfter (fun m y ↦ y m) {0} 0 y ≠ ⊤} = 1 :=
+        {y : ℕ → ℝ | Function.hittingAfter y {0} 0 ≠ ⊤} = 1 :=
       le_antisymm prob_le_one (h1.symm.trans_le (measure_mono fun y hy ↦ ne_top_of_le_ne_top hy
-        (hittingAfter_mono (fun m (y : ℕ → ℝ) ↦ y m) {0} (Nat.zero_le 1) y)))
+        (Function.hittingAfter_start_monotone y {0} (Nat.zero_le 1))))
     rw [ae_iff]
     simpa only [Set.compl_def, Set.mem_ofPred_eq, not_not] using
       (prob_compl_eq_zero_iff (measurableSet_hittingAfter_coord_ne_top (.singleton 0) 0)).mpr hprob0
@@ -451,11 +453,11 @@ theorem ae_lindleyRegenTimeWithTop_ne_top {μZ ν : Measure ℝ} [IsProbabilityM
 private lemma lintegral_lindleyKernel_preReturn_step {μZ : Measure ℝ} [IsProbabilityMeasure μZ]
     {s : Set ℝ} (hs : MeasurableSet s) (n : ℕ) :
     ∫⁻ x, lindleyKernel μZ x s ∂(((markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)).restrict
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y}).map (fun y ↦ y n)) =
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1}).map (fun y ↦ y n)) =
       markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y (n + 1) ∈ s} := by
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y (n + 1) ∈ s} := by
   set κ := lindleyKernel μZ
-  set τ : (ℕ → ℝ) → WithTop ℕ := hittingAfter (fun m y ↦ y m) {0} 1
+  set τ : (ℕ → ℝ) → WithTop ℕ := fun y ↦ Function.hittingAfter y {0} 1
   have hτ_st : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ℝ)) τ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (measurableSet_singleton 0)
   rw [lintegral_map (Kernel.measurable_coe _ hs) (measurable_pi_apply n)]
@@ -465,7 +467,7 @@ private lemma lintegral_lindleyKernel_preReturn_step {μZ : Measure ℝ} [IsProb
     exact (hτ_st n).compl
   obtain ⟨A, hA_meas, hA_eq⟩ := (Filtration.piLE_eq_comap_prefix (α := ℝ) n) ▸ hAn
   have hpref_m : Measurable (fun x : ℕ → ℝ ↦ fun i : Fin (n + 1) ↦ x i) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hrect := congrArg (fun ρ : Measure ((Fin (n + 1) → ℝ) × ℝ) ↦ ρ (A ×ˢ s))
     (markovChainLaw_map_prefix_succ_eq_compProd (Measure.dirac 0) κ n)
   rw [Measure.map_apply (hpref_m.prodMk (measurable_pi_apply (n + 1))) (hA_meas.prod hs),
@@ -482,13 +484,13 @@ private lemma lintegral_lindleyKernel_preReturn_step {μZ : Measure ℝ} [IsProb
 private lemma tsum_markovChainLaw_dirac_hittingAfter_eq_succ {μZ : Measure ℝ}
     [IsProbabilityMeasure μZ] (hint : Integrable id μZ) (hneg : ∫ z, z ∂μZ < 0) (s : Set ℝ) :
     ∑' n : ℕ, markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-        {y : ℕ → ℝ | hittingAfter (fun m y ↦ y m) {0} 1 y = ((n + 1 : ℕ) : WithTop ℕ) ∧
+        {y : ℕ → ℝ | Function.hittingAfter y {0} 1 = ((n + 1 : ℕ) : WithTop ℕ) ∧
           y (n + 1) ∈ s} =
       markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-        {y : ℕ → ℝ | ((0 : ℕ) : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y 0 ∈ s} := by
+        {y : ℕ → ℝ | ((0 : ℕ) : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y 0 ∈ s} := by
   set κ := lindleyKernel μZ
   set P₀ := markovChainLaw (Measure.dirac 0) κ
-  set τ : (ℕ → ℝ) → WithTop ℕ := hittingAfter (fun m y ↦ y m) {0} 1
+  set τ : (ℕ → ℝ) → WithTop ℕ := fun y ↦ Function.hittingAfter y {0} 1
   have hτ_st : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ℝ)) τ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (measurableSet_singleton 0)
   have hτ_fin : ∀ᵐ y ∂P₀, τ y ≠ ⊤ := by
@@ -497,12 +499,13 @@ private lemma tsum_markovChainLaw_dirac_hittingAfter_eq_succ {μZ : Measure ℝ}
     have hm := measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton (0 : ℝ)) 1
     simpa only [Set.compl_def, Set.mem_ofPred_eq, not_not] using (prob_compl_eq_zero_iff hm).mpr h1
   have hτ_pos (y : ℕ → ℝ) : (0 : WithTop ℕ) < τ y := by
-    by_contra hle; obtain ⟨j, ⟨hj1, hj0⟩, _⟩ := (hittingAfter_le_iff (i := 0)).mp (not_lt.mp hle)
+    by_contra hle
+    obtain ⟨j, ⟨hj1, hj0⟩, _⟩ := (Function.hittingAfter_le_iff (t := 0)).mp (not_lt.mp hle)
     omega
   have hy_zero {n : ℕ} {y : ℕ → ℝ} (hτn : τ y = ((n + 1 : ℕ) : WithTop ℕ)) : y (n + 1) = 0 := by
-    obtain ⟨j, ⟨hj1, hjn⟩, hj0⟩ := (hittingAfter_le_iff (i := n + 1)).mp hτn.le
+    obtain ⟨j, ⟨hj1, hjn⟩, hj0⟩ := (Function.hittingAfter_le_iff (t := n + 1)).mp hτn.le
     have hge_wt : τ y ≤ (j : WithTop ℕ) :=
-      hittingAfter_le_of_mem (u := fun m (y : ℕ → ℝ) ↦ y m) (s := {0}) (n := 1) hj1 hj0
+      Function.hittingAfter_le_of_mem (f := y) (A := {0}) (t₀ := 1) hj1 hj0
     rw [hτn] at hge_wt
     have hge : n + 1 ≤ j := WithTop.coe_le_coe.mp hge_wt
     rw [← Nat.le_antisymm hjn hge]; exact Set.mem_singleton_iff.mp hj0
@@ -526,7 +529,7 @@ private lemma tsum_markovChainLaw_dirac_hittingAfter_eq_succ {μZ : Measure ℝ}
         (congrArg ((↑) : ℕ → WithTop ℕ) (Nat.sub_add_cancel hmpos).symm)⟩
     rw [hL]
     exact ((measure_congr ((markovChainLaw_dirac_ae_apply_zero κ 0).mono fun y hy0 ↦ by
-      simp [hτ_pos y, hy0, h0s])).trans measure_univ).symm
+      simpa [hy0, h0s] using hτ_pos y)).trans measure_univ).symm
   · have hempty (n : ℕ) :
         {y : ℕ → ℝ | τ y = ((n + 1 : ℕ) : WithTop ℕ) ∧ y (n + 1) ∈ s} = ∅ := by
       ext y; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
@@ -540,14 +543,14 @@ private lemma tsum_markovChainLaw_dirac_hittingAfter_eq_succ {μZ : Measure ℝ}
 private lemma markovChainLaw_dirac_lt_hittingAfter_split {μZ : Measure ℝ}
     [IsProbabilityMeasure μZ] {s : Set ℝ} (hs : MeasurableSet s) (n : ℕ) :
     markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y (n + 1) ∈ s} =
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y (n + 1) ∈ s} =
       markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-          {y : ℕ → ℝ | hittingAfter (fun m y ↦ y m) {0} 1 y = ((n + 1 : ℕ) : WithTop ℕ) ∧
+          {y : ℕ → ℝ | Function.hittingAfter y {0} 1 = ((n + 1 : ℕ) : WithTop ℕ) ∧
             y (n + 1) ∈ s} +
         markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-          {y : ℕ → ℝ | ((n + 1 : ℕ) : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧
+          {y : ℕ → ℝ | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧
             y (n + 1) ∈ s} := by
-  let τ : (ℕ → ℝ) → WithTop ℕ := hittingAfter (fun m y ↦ y m) {0} 1
+  let τ : (ℕ → ℝ) → WithTop ℕ := fun y ↦ Function.hittingAfter y {0} 1
   have hτ_st : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ℝ)) τ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (measurableSet_singleton 0)
   have hlt_meas : MeasurableSet {y : ℕ → ℝ | ((n + 1 : ℕ) : WithTop ℕ) < τ y} := by
@@ -591,16 +594,16 @@ private lemma tsum_lintegral_lindleyKernel_preReturn {μZ : Measure ℝ} [IsProb
     (hint : Integrable id μZ) (hneg : ∫ z, z ∂μZ < 0) {s : Set ℝ} (hs : MeasurableSet s) :
     ∑' n : ℕ, ∫⁻ x, lindleyKernel μZ x s ∂(((markovChainLaw (Measure.dirac 0)
         (lindleyKernel μZ)).restrict
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y}).map (fun y ↦ y n)) =
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1}).map (fun y ↦ y n)) =
       ∑' n : ℕ, (((markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)).restrict
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y}).map
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1}).map
         (fun y ↦ y n)) s := by
   have hrhs (n : ℕ) :
       (((markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)).restrict
-          {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y}).map
+          {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1}).map
           (fun y ↦ y n)) s =
         markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-          {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y n ∈ s} := by
+          {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y n ∈ s} := by
     rw [Measure.map_apply (measurable_pi_apply n) hs,
       Measure.restrict_apply ((measurable_pi_apply n) hs)]
     congr 1; ext y; simp [and_comm]
@@ -609,14 +612,14 @@ private lemma tsum_lintegral_lindleyKernel_preReturn {μZ : Measure ℝ} [IsProb
     tsum_markovChainLaw_dirac_hittingAfter_eq_succ hint hneg s, tsum_congr hrhs]
   exact ennreal_tsum_zero_add fun n : ℕ ↦
     markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-      {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y n ∈ s}
+      {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y n ∈ s}
 
 /-- Pre-return occupation measure is invariant under `lindleyKernel μZ`. -/
 private lemma invariant_lindleyPreReturnOccupation {μZ : Measure ℝ} [IsProbabilityMeasure μZ]
     (hint : Integrable id μZ) (hneg : ∫ z, z ∂μZ < 0) :
     (lindleyKernel μZ).Invariant (Measure.sum fun n : ℕ ↦
       ((markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)).restrict
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y}).map
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1}).map
         (fun y ↦ y n)) := by
   rw [Kernel.Invariant]
   refine Measure.ext fun s hs ↦ ?_
@@ -624,18 +627,18 @@ private lemma invariant_lindleyPreReturnOccupation {μZ : Measure ℝ} [IsProbab
   exact tsum_lintegral_lindleyKernel_preReturn hint hneg hs
 
 /-- **Cycle-occupation identity**: under negative drift,
-`∑' n, P₀ {y | n < hittingAfter coord {0} 1 y ∧ y n ∈ B} = (π_L {0})⁻¹ * π_L B`. -/
+`∑' n, P₀ {y | n < Function.hittingAfter y {0} 1 ∧ y n ∈ B} = (π_L {0})⁻¹ * π_L B`. -/
 theorem tsum_markovChainLaw_dirac_lt_hittingAfter_and_mem {μZ : Measure ℝ}
     [IsProbabilityMeasure μZ] (hint : Integrable id μZ) (hneg : ∫ z, z ∂μZ < 0)
     {B : Set ℝ} (hB : MeasurableSet B) :
     ∑' n : ℕ, markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y n ∈ B} =
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y n ∈ B} =
       (lindleyStationaryMeasure μZ {0})⁻¹ * lindleyStationaryMeasure μZ B := by
   let κ := lindleyKernel μZ
   let π := lindleyStationaryMeasure μZ
   let P₀ := markovChainLaw (Measure.dirac 0) κ
   let Pπ := markovChainLaw π κ
-  let τ : (ℕ → ℝ) → WithTop ℕ := hittingAfter (fun m y ↦ y m) {0} 1
+  let τ : (ℕ → ℝ) → WithTop ℕ := fun y ↦ Function.hittingAfter y {0} 1
   have hτ_st : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ℝ)) τ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (measurableSet_singleton 0)
   have hlt_meas (n : ℕ) : MeasurableSet {y : ℕ → ℝ | (n : WithTop ℕ) < τ y} := by
@@ -663,10 +666,10 @@ theorem tsum_markovChainLaw_dirac_lt_hittingAfter_and_mem {μZ : Measure ℝ}
         {y | y 0 = 0 ∧ (n : WithTop ℕ) < τ y} ∪ {y | ∀ j < n + 1, y j ≠ 0} := by
       ext y; simp only [Set.mem_ofPred_eq, Set.mem_union]
       have hlt_iff : (n : WithTop ℕ) < τ y ↔ ∀ j < n, y (j + 1) ≠ 0 := by
-        refine ⟨fun hlt j hj h0 ↦ (hlt.trans_le ((hittingAfter_le_of_mem (Nat.succ_pos j)
+        refine ⟨fun hlt j hj h0 ↦ (hlt.trans_le ((Function.hittingAfter_le_of_mem (Nat.succ_pos j)
           (Set.mem_singleton_iff.mpr h0)).trans (WithTop.coe_le_coe.mpr hj))).false, fun hne ↦ ?_⟩
         by_contra hle
-        obtain ⟨j, ⟨hj1, hjn⟩, h0⟩ := (hittingAfter_le_iff (i := n)).mp (not_lt.mp hle)
+        obtain ⟨j, ⟨hj1, hjn⟩, h0⟩ := (Function.hittingAfter_le_iff (t := n)).mp (not_lt.mp hle)
         exact hne (j - 1) (by omega)
           (by rw [Nat.sub_add_cancel hj1]; exact Set.mem_singleton_iff.mp h0)
       rw [hlt_iff]
@@ -740,7 +743,7 @@ theorem lintegral_lindleyCycleLen_dirac_zero {μZ : Measure ℝ} [IsProbabilityM
       ∂markovChainLaw (Measure.dirac 0) (lindleyKernel μZ) =
       (lindleyStationaryMeasure μZ {0})⁻¹ := by
   let P₀ := markovChainLaw (Measure.dirac 0) (lindleyKernel μZ)
-  let τ : (ℕ → ℝ) → WithTop ℕ := hittingAfter (fun m y ↦ y m) {0} 1
+  let τ : (ℕ → ℝ) → WithTop ℕ := fun y ↦ Function.hittingAfter y {0} 1
   have hτ_st : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ℝ)) τ :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (measurableSet_singleton 0)
   have hlt_meas (n : ℕ) : MeasurableSet {y : ℕ → ℝ | (n : WithTop ℕ) < τ y} := by
@@ -818,14 +821,14 @@ theorem tsum_walkStepLaw_lt_firstReturn_and_mem {μZ : Measure ℝ} [IsProbabili
   rw [← tsum_markovChainLaw_dirac_lt_hittingAfter_and_mem hint hneg hB]
   refine tsum_congr fun n ↦ ?_
   have hst : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ ↦ ℝ))
-      (hittingAfter (fun m y ↦ y m) {0} 1) :=
+      (fun y ↦ Function.hittingAfter y {0} 1) :=
     Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) (measurableSet_singleton 0)
   have hm : MeasurableSet {y : ℕ → ℝ |
-      (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y ∧ y n ∈ B} := by
+      (n : WithTop ℕ) < Function.hittingAfter y {0} 1 ∧ y n ∈ B} := by
     have h1 : MeasurableSet
-        {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y} := by
-      rw [show {y : ℕ → ℝ | (n : WithTop ℕ) < hittingAfter (fun m y ↦ y m) {0} 1 y} =
-        {y | hittingAfter (fun m y ↦ y m) {0} 1 y ≤ (n : WithTop ℕ)}ᶜ by ext y; simp]
+        {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1} := by
+      rw [show {y : ℕ → ℝ | (n : WithTop ℕ) < Function.hittingAfter y {0} 1} =
+        {y | Function.hittingAfter y {0} 1 ≤ (n : WithTop ℕ)}ᶜ by ext y; simp]
       exact (Filtration.piLE.le n _ (hst n)).compl
     exact h1.inter ((measurable_pi_apply n) hB)
   rw [← (hasLaw_lindleyWait_zero_markovChainLaw μZ).map_eq, Measure.map_apply hΦ_meas hm]
@@ -886,7 +889,7 @@ private lemma lindleyCycle_succ_eq_shift {y : ℕ → ℝ} {k : ℕ}
       have hr'_eq : r' + 1 = m' :=
         WithTop.coe_injective (by simpa [lindleyRegenTimeWithTop_def, hs'] using hm'.symm)
       rw [hr_sv, hs'] at hlt_sv; have : r < r' := WithTop.coe_lt_coe.mp hlt_sv; omega
-  have hhit_eq : hittingAfter (fun n y ↦ y (n + 1)) {0} m y = ((m' - 1 : ℕ) : WithTop ℕ) := by
+  have hhit_eq : Function.hittingAfter (fun n ↦ y (n + 1)) {0} m = ((m' - 1 : ℕ) : WithTop ℕ) := by
     have h1 := successiveVisit_succ_eq_hittingAfter hr_sv
     rw [hr_eq] at h1
     cases hs' : successiveVisit (fun n y ↦ y (n + 1)) 0 (k + 1) y with
@@ -899,23 +902,23 @@ private lemma lindleyCycle_succ_eq_shift {y : ℕ → ℝ} {k : ℕ}
       ((m' - m : ℕ) : WithTop ℕ) := by
     rw [lindleyRegenTimeWithTop_zero_eq_hittingAfter]
     refine le_antisymm ?_ ?_
-    · obtain ⟨j, ⟨hjm, hjm'⟩, hj0⟩ := (hittingAfter_le_iff (i := m' - 1)).mp hhit_eq.le
-      have hge_wt := hittingAfter_le_of_mem (u := fun n (y : ℕ → ℝ) ↦ y (n + 1)) (s := {0})
-        (n := m) hjm hj0
+    · obtain ⟨j, ⟨hjm, hjm'⟩, hj0⟩ := (Function.hittingAfter_le_iff (t := m' - 1)).mp hhit_eq.le
+      have hge_wt := Function.hittingAfter_le_of_mem (f := fun n ↦ y (n + 1)) (A := {0})
+        (t₀ := m) hjm hj0
       rw [hhit_eq] at hge_wt
       have hge : m' - 1 ≤ j := WithTop.coe_le_coe.mp hge_wt
       have hj_eq : j + 1 = m' := by omega
       have hmem : y m' = 0 := hj_eq ▸ Set.mem_singleton_iff.mp hj0
-      exact hittingAfter_le_of_mem (u := fun n (y : ℕ → ℝ) ↦ y n) (s := {0}) (n := 1)
-        (i := m' - m) (by omega)
+      exact Function.hittingAfter_le_of_mem (f := ((shift ℝ)^[m] y)) (A := {0}) (t₀ := 1)
+        (t := m' - m) (by omega)
         (by simp [shift_iterate_apply, Nat.sub_add_cancel hlt_mm'.le, hmem])
-    · cases hh : hittingAfter (fun n (y : ℕ → ℝ) ↦ y n) {0} 1 ((shift ℝ)^[m] y) with
+    · cases hh : Function.hittingAfter ((shift ℝ)^[m] y) {0} 1 with
       | top => simp
       | coe d =>
-        obtain ⟨j, ⟨hj1, hjd⟩, hj0⟩ := (hittingAfter_le_iff (i := d)).mp hh.le
+        obtain ⟨j, ⟨hj1, hjd⟩, hj0⟩ := (Function.hittingAfter_le_iff (t := d)).mp hh.le
         have hmem : y (j + m) = 0 := by simpa [shift_iterate_apply] using hj0
-        have hle := hittingAfter_le_of_mem (u := fun n (z : ℕ → ℝ) ↦ z (n + 1)) (s := {0})
-          (n := m) (ω := y) (i := j + m - 1) (by omega)
+        have hle := Function.hittingAfter_le_of_mem (f := fun n ↦ y (n + 1)) (A := {0})
+          (t₀ := m) (t := j + m - 1) (by omega)
           (by simpa [Nat.sub_add_cancel (by omega : 1 ≤ j + m)] using hmem)
         rw [hhit_eq] at hle
         have hle_nat : m' - 1 ≤ j + m - 1 := WithTop.coe_le_coe.mp hle

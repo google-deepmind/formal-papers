@@ -62,6 +62,11 @@ reachable-cone finiteness under local degree finiteness, building on
 - `Digraph.exists_fin_two_isChainFinite_not_isAcyclic_not_wellFounded`,
   `Digraph.exists_nat_isAcyclic_locallyFinite_not_isChainFinite`,
   `Digraph.exists_option_nat_isAcyclic_isChainFinite_infinite_cone`
+
+## References
+
+* Pablo Arrighi, Marin Costes, Luidnel Maignan, *Causal graph rewriting*, arXiv:2609.25188
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,13 +224,13 @@ theorem IsAcyclic.not_exists_infinite_backward_walk {D : Digraph V} (hacyc : D.I
 private lemma wellFounded_of_not_exists_descending {r : V → V → Prop}
     (hno : ¬ ∃ f : ℕ → V, ∀ n : ℕ, r (f (n + 1)) (f n)) : WellFounded r := by
   refine ⟨fun a ↦ by_contra fun ha ↦ hno ?_⟩
-  have hstep : ∀ x : {v : V // ¬ Acc r v}, ∃ y : {v : V // ¬ Acc r v}, r y.1 x.1 := by
+  have hstep : ∀ x : {v : V // ¬ Acc r v}, ∃ y : {v : V // ¬ Acc r v}, r y.val x.val := by
     rintro ⟨x, hx⟩
     by_contra! hall
     exact hx (Acc.intro x fun y hyx ↦ by_contra fun hy ↦ hall ⟨y, hy⟩ hyx)
   choose next hnext using hstep
   let g : ℕ → {v : V // ¬ Acc r v} := fun n ↦ Nat.rec ⟨a, ha⟩ (fun _ cur ↦ next cur) n
-  exact ⟨fun n ↦ (g n).1, fun n ↦ hnext (g n)⟩
+  exact ⟨fun n ↦ (g n).val, fun n ↦ hnext (g n)⟩
 
 /-- On an acyclic chain-finite digraph `D`, the adjacency relation `D.Adj` is well-founded. -/
 theorem IsAcyclic.wellFounded_adj_of_isChainFinite {D : Digraph V} (hacyc : D.IsAcyclic)

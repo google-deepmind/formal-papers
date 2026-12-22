@@ -44,6 +44,12 @@ score-matching identity, and strict properness on `EuclideanSpace ℝ (Fin m)`.
   `InformationTheory.HasHyvarinenRegularity.integral_hyvarinenScore_lt`,
   `InformationTheory.integral_hyvarinenScore_diff`: Hyvärinen's score-matching identity,
   properness, and signed score-difference drift identity.
+
+## References
+
+* Wuxia Chen, Sean Moushegian, Vahid Tarokh, Taposh Banerjee, *Score-Based Quickest Change
+  Detection and Fault Identification for Multi-Stream Signals*, arXiv:2511.03967 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

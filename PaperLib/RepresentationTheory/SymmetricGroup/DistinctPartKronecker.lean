@@ -77,6 +77,8 @@ $\|E_{a, b} u\|^2 = \|E_{b, a} u\|^2 + (w_b - w_a)\|u\|^2$.
   1970–1975.
 * G. D. James, *The Representation Theory of the Symmetric Groups*, Lecture Notes in Mathematics
   682, Springer, 1978.
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,11 +431,11 @@ private lemma peelList_vExt_embedA {α : Type*} [Fintype α] [DecidableEq α] {k
   classical
   rw [peelList_eq_sum_assignList]
   symm
-  refine Finset.sum_nbij (fun (σ : ↥A ≃ Fin L.length) (t : Fin L.length) ↦ (σ.symm t).1)
+  refine Finset.sum_nbij (fun (σ : ↥A ≃ Fin L.length) (t : Fin L.length) ↦ (σ.symm t).val)
     ?_ ?_ ?_ ?_
   · intro σ _
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨Subtype.val_injective.comp σ.symm.injective, fun t ↦ dite_eq_left (σ.symm t).2⟩
+    exact ⟨Subtype.val_injective.comp σ.symm.injective, fun t ↦ dite_eq_left (σ.symm t).property⟩
   · intro σ₁ _ σ₂ _ h
     exact Equiv.symm_bijective.injective <| Equiv.ext fun t ↦ Subtype.ext (congrFun h t)
   · intro p hp
@@ -448,19 +450,19 @@ private lemma peelList_vExt_embedA {α : Type*} [Fintype α] [DecidableEq α] {k
       ⟨fun a b h ↦ hp.1 (congrArg Subtype.val h), by rw [Fintype.card_fin, Fintype.card_coe, hA]⟩
     exact ⟨(Equiv.ofBijective q hqbij).symm, Finset.mem_coe.mpr (Finset.mem_univ _), rfl⟩
   · intro σ _
-    have hinj : Function.Injective (fun t : Fin L.length ↦ (σ.symm t).1) :=
+    have hinj : Function.Injective (fun t : Fin L.length ↦ (σ.symm t).val) :=
       fun a b h ↦ σ.symm.injective (Subtype.ext h)
     have hasgn : ∀ x : α,
-        assignList L (fun t ↦ (σ.symm t).1)
+        assignList L (fun t ↦ (σ.symm t).val)
             (fun y ↦ if hy : y ∈ A then none else some (f' ⟨y, hy⟩)) x =
           some (if hx : x ∈ A then L.get (σ ⟨x, hx⟩) else f' ⟨x, hx⟩) := fun x ↦ by
       by_cases hx : x ∈ A
-      · have hpx : (σ.symm (σ ⟨x, hx⟩)).1 = x := congrArg Subtype.val (σ.symm_apply_apply _)
+      · have hpx : (σ.symm (σ ⟨x, hx⟩)).val = x := congrArg Subtype.val (σ.symm_apply_apply _)
         conv_lhs => rw [← hpx]
-        rw [assignList_apply_of_mem L (fun t ↦ (σ.symm t).1) hinj _ (σ ⟨x, hx⟩), dite_eq_left hx]
-      · rw [assignList_apply_of_forall_ne L _ _ x (fun t ht ↦ hx (ht ▸ (σ.symm t).2)),
+        rw [assignList_apply_of_mem L (fun t ↦ (σ.symm t).val) hinj _ (σ ⟨x, hx⟩), dite_eq_left hx]
+      · rw [assignList_apply_of_forall_ne L _ _ x (fun t ht ↦ hx (ht ▸ (σ.symm t).property)),
           dite_eq_right hx, dite_eq_right hx]
-    have hsome : ∀ x, (assignList L (fun t ↦ (σ.symm t).1)
+    have hsome : ∀ x, (assignList L (fun t ↦ (σ.symm t).val)
         (fun y ↦ if hy : y ∈ A then none else some (f' ⟨y, hy⟩)) x).isSome := fun x ↦ by
       rw [hasgn x]; rfl
     rw [dite_eq_left hsome]
@@ -500,30 +502,30 @@ private lemma sum_peel_transverse_eq {α : Type*} [Fintype α] [DecidableEq α] 
         simp only [c, dite_eq_right hx, dite_eq_right hy] at hxy
         exact congrArg Subtype.val (hs.2 ⟨x, hx⟩ ⟨y, hy⟩ (by omega) hfxy)
   · intro ⟨f₁, σ₁⟩ _ ⟨f₂, σ₂⟩ _ heq
-    have hf : f₁ = f₂ := funext fun y ↦ by simpa [y.2] using congrFun heq y.1
+    have hf : f₁ = f₂ := funext fun y ↦ by simpa [y.property] using congrFun heq y.val
     have hσ : σ₁ = σ₂ := Equiv.ext fun x ↦
-      (List.nodup_iff_injective_get.mp hLnodup) (by simpa [x.2] using congrFun heq x.1)
+      (List.nodup_iff_injective_get.mp hLnodup) (by simpa [x.property] using congrFun heq x.val)
     subst hf; subst hσ; rfl
   · intro f hf
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hf
-    let f' : {x : α // x ∉ A} → Fin k := fun y ↦ f y.1
-    have hmemL : ∀ x : ↥A, f x.1 ∈ L := fun x ↦
-      (hLmem _).mpr (by simpa [c, x.2] using hf.1 x.1)
+    let f' : {x : α // x ∉ A} → Fin k := fun y ↦ f y.val
+    have hmemL : ∀ x : ↥A, f x.val ∈ L := fun x ↦
+      (hLmem _).mpr (by simpa [c, x.property] using hf.1 x.val)
     let toIdx : ↥A → Fin L.length := fun x ↦
-      ⟨L.idxOf (f x.1), List.idxOf_lt_length_iff.mpr (hmemL x)⟩
-    have htoIdx_get : ∀ x : ↥A, L.get (toIdx x) = f x.1 := fun x ↦ by
+      ⟨L.idxOf (f x.val), List.idxOf_lt_length_iff.mpr (hmemL x)⟩
+    have htoIdx_get : ∀ x : ↥A, L.get (toIdx x) = f x.val := fun x ↦ by
       simp [toIdx, List.getElem_idxOf]
     have hbij : Function.Bijective toIdx := (Fintype.bijective_iff_injective_and_card toIdx).mpr
-      ⟨fun x₁ x₂ h ↦ Subtype.ext (hf.2 x₁.1 x₂.1 (by simp [c, x₁.2, x₂.2])
+      ⟨fun x₁ x₂ h ↦ Subtype.ext (hf.2 x₁.val x₂.val (by simp [c, x₁.property, x₂.property])
           (by rw [← htoIdx_get x₁, ← htoIdx_get x₂, h])),
         by rw [Fintype.card_coe, Fintype.card_fin, hA]⟩
     let σ : ↥A ≃ Fin L.length := Equiv.ofBijective toIdx hbij
     refine ⟨⟨f', σ⟩, ?_, funext fun x ↦ ?_⟩
     · simp only [Finset.mem_coe, Finset.mem_sigma, Finset.mem_filter, Finset.mem_univ,
         true_and, and_true]
-      refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun y₁ y₂ hc' hf' ↦ Subtype.ext (hf.2 y₁.1 y₂.1 ?_ hf')⟩
+      refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun y₁ y₂ hc' hf' ↦ Subtype.ext (hf.2 y₁.val y₂.val ?_ hf')⟩
       · have h := hf.1 y; simp only [c, dite_eq_right hy] at h; dsimp only [f']; omega
-      · simp only [c, dite_eq_right y₁.2, dite_eq_right y₂.2, hc']
+      · simp only [c, dite_eq_right y₁.property, dite_eq_right y₂.property, hc']
     · by_cases hx : x ∈ A
       · simp only [dite_eq_left hx]; exact htoIdx_get ⟨x, hx⟩
       · simp only [dite_eq_right hx, f']
@@ -612,9 +614,9 @@ private lemma eq_zero_of_sum_transverse_eq_zero :
         let uA : ({x : α // x ∉ A} → Fin k) → ℚ := fun f' ↦ u (embedA f')
         have huA_wt : ∀ f', uA f' ≠ 0 → ∀ i, fiberCard f' i = r' i := fun f' hf' i ↦ by
           rw [← show fiberCard (embedA f') (some i) = r' i from hu_wt _ hf' (some i)]
-          refine Finset.card_bij (fun y _ ↦ y.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+          refine Finset.card_bij (fun y _ ↦ y.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
           · intro y hy; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-            simp [embedA, y.2, hy]
+            simp [embedA, y.property, hy]
           · intro x hx; simp only [Finset.mem_filter, Finset.mem_univ, true_and, embedA] at hx
             by_cases hxA : x ∈ A
             · rw [dite_eq_left hxA] at hx; exact absurd hx.symm (Option.some_ne_none _)
@@ -640,7 +642,7 @@ private lemma eq_zero_of_sum_transverse_eq_zero :
                 · intro x hx; simp only [Finset.mem_filter, Finset.mem_univ, true_and, c] at hx ⊢
                   split_ifs at hx; omega
                 · intro y hy; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
-                  exact ⟨y.1, by simp [c, y.2, hy], Subtype.ext rfl⟩
+                  exact ⟨y.val, by simp [c, y.property, hy], Subtype.ext rfl⟩
               rw [hj, hc' j]; congr 1; ext i
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, r']; omega
           simp only [uA, u, vExt, embedA]
@@ -651,9 +653,9 @@ private lemma eq_zero_of_sum_transverse_eq_zero :
           (by rw [Fintype.card_subtype_compl, Fintype.card_coe, hcard, hAcard]) hr'sum
           (fun i j hi hij ↦ by dsimp only [r'] at hi hij; exact hr i j (by omega) (by omega))
           uA huA_wt huA_sum
-        let f' : {x : α // x ∉ A} → Fin k := fun y ↦ (g y.1).get <| by
-          cases hgx : g y.1 with
-          | none => exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ y.1, hgx⟩) y.2
+        let f' : {x : α // x ∉ A} → Fin k := fun y ↦ (g y.val).get <| by
+          cases hgx : g y.val with
+          | none => exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ y.val, hgx⟩) y.property
           | some _ => rfl
         have hgf' : embedA f' = g := funext fun x ↦ by
           by_cases hx : x ∈ A
@@ -890,10 +892,10 @@ private lemma exists_tableau_with_colIndex {D : YoungDiagram} {c : Fin D.card �
       ← YoungDiagram.colLen_eq_card])).some
   let eCod : (Σ j : ℕ, ↥(D.col j)) ≃ ↥D.cells :=
     { toFun := fun ⟨_, cell⟩ ↦
-        ⟨cell.1, (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_col_iff.mp cell.2).1⟩
+        ⟨cell.val, (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_col_iff.mp cell.property).1⟩
       invFun := fun cell ↦
-        ⟨cell.1.2, ⟨cell.1, YoungDiagram.mem_col_iff.mpr
-          ⟨(YoungDiagram.mem_cells _).mp cell.2, rfl⟩⟩⟩
+        ⟨cell.val.2, ⟨cell.val, YoungDiagram.mem_col_iff.mpr
+          ⟨(YoungDiagram.mem_cells _).mp cell.property, rfl⟩⟩⟩
       left_inv := fun ⟨j, cell⟩ ↦ by
         rcases cell with ⟨⟨a, b⟩, hmem⟩
         have hb : b = j := (YoungDiagram.mem_col_iff.mp hmem).2
@@ -903,7 +905,7 @@ private lemma exists_tableau_with_colIndex {D : YoungDiagram} {c : Fin D.card �
     (Equiv.sigmaFiberEquiv c).symm.trans ((Equiv.sigmaCongrRight eCol).trans eCod)
   refine ⟨e.symm, funext fun x ↦ ?_⟩
   rw [TauCeti.YoungTableau.colIndex_def, Equiv.symm_symm]
-  exact (YoungDiagram.mem_col_iff.mp (eCol (c x) ⟨x, rfl⟩).2).2
+  exact (YoungDiagram.mem_col_iff.mp (eCol (c x) ⟨x, rfl⟩).property).2
 
 private lemma sum_colSubgroup_eq_sum_transverse {D : YoungDiagram}
     (t : TauCeti.YoungTableau D) [Fintype (TauCeti.YoungTableau.colSubgroup t)]
@@ -924,7 +926,7 @@ private lemma sum_colSubgroup_eq_sum_transverse {D : YoungDiagram}
         (TauCeti.YoungTableau.relabel (q : Equiv.Perm (Fin D.card)) t) x =
         TauCeti.YoungTableau.colIndex t x := fun x ↦ by
       rw [TauCeti.YoungTableau.colIndex_relabel]
-      exact TauCeti.YoungTableau.mem_colSubgroup.mp (inv_mem q.2) x
+      exact TauCeti.YoungTableau.mem_colSubgroup.mp (inv_mem q.property) x
     refine ⟨fun x ↦ by rw [← hcolq x]; exact TauCeti.YoungTableau.colIndex_lt_rowLen _ x,
       fun x y hxy hfxy ↦ TauCeti.YoungTableau.rowIndex_colIndex_injective _
         (Prod.ext (congrArg Fin.val hfxy) ((hcolq x).trans (hxy.trans (hcolq y).symm)))⟩
@@ -994,8 +996,8 @@ theorem spechtSubrepresentationDiagMap_surjective_of_nodup {D : YoungDiagram}
     have hi : (i : ℕ) < D.rowLens.length := by rw [YoungDiagram.length_rowLens]; exact i.isLt
     have hj : (j : ℕ) < D.rowLens.length := by rw [YoungDiagram.length_rowLens]; exact j.isLt
     have hget : D.rowLens[(i : ℕ)] = D.rowLens[(j : ℕ)] := by
-      have hgi : D.rowLens.get ⟨i.1, hi⟩ = D.rowLen i.1 := YoungDiagram.get_rowLens
-      have hgj : D.rowLens.get ⟨j.1, hj⟩ = D.rowLen j.1 := YoungDiagram.get_rowLens
+      have hgi : D.rowLens.get ⟨i.val, hi⟩ = D.rowLen i.val := YoungDiagram.get_rowLens
+      have hgj : D.rowLens.get ⟨j.val, hj⟩ = D.rowLen j.val := YoungDiagram.get_rowLens
       simpa only [List.get_eq_getElem] using hgi.trans (hij.trans hgj.symm)
     exact Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp hget)
   let v : (Fin D.card → Fin (D.colLen 0)) → ℚ := fun f ↦
@@ -1225,7 +1227,8 @@ private noncomputable def baseChangeTprodEquiv {K L G V W : Type*}
     | tmul a x =>
       induction x using TensorProduct.inductionOn with
       | tmul p q =>
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Representation.baseChange_apply,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+            Representation.baseChange_apply,
           Representation.tprod_apply, LinearMap.baseChange_tmul, TensorProduct.map_tmul,
           TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
       | add p q hp hq =>

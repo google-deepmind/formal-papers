@@ -23,6 +23,11 @@ direct and semidirect products:
   `Group.IsFinitelyPresented.instProd`, `AddGroup.IsFinitelyPresented.instProd`,
   `Group.IsFinitelyPresented.instSemidirectProduct`: P. Hall's extension lemma and product
   closure instances.
+
+## References
+
+* Achyuth Jayadevan, *Finite presentations of metabelian groups: effective enumeration via
+  Laurent relations*, arXiv:2609.10281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,17 +123,17 @@ theorem Group.IsFinitelyPresented.of_quotient {G : Type*} [Group G] (N : Subgrou
     have hwN' : Φ (ιN wN) = g * (Φ (ιQ wQ))⁻¹ :=
       (DFunLike.congr_fun hΦN wN).trans (congrArg Subtype.val hwN)
     simp [map_mul, hwN']
-  have hRQ_mem : ∀ s : RQ, Φ (ιQ s.1) ∈ N := fun s ↦ by
+  have hRQ_mem : ∀ s : RQ, Φ (ιQ s.val) ∈ N := fun s ↦ by
     rw [← QuotientGroup.ker_mk' N, MonoidHom.mem_ker]
-    exact (DFunLike.congr_fun hqΦQ s.1).trans
-      (MonoidHom.mem_ker.mp (hRQ ▸ Subgroup.subset_normalClosure s.2))
-  choose uQ huQ using fun s : RQ ↦ hψN ⟨Φ (ιQ s.1), hRQ_mem s⟩
+    exact (DFunLike.congr_fun hqΦQ s.val).trans
+      (MonoidHom.mem_ker.mp (hRQ ▸ Subgroup.subset_normalClosure s.property))
+  choose uQ huQ using fun s : RQ ↦ hψN ⟨Φ (ιQ s.val), hRQ_mem s⟩
   choose cPos hcPos using fun p : Fin m × Fin k ↦
-    hψN ⟨b p.2 * a p.1 * (b p.2)⁻¹, hNnorm.conj_mem _ (ψN (FreeGroup.of p.1)).2 (b p.2)⟩
+    hψN ⟨b p.2 * a p.1 * (b p.2)⁻¹, hNnorm.conj_mem _ (ψN (FreeGroup.of p.1)).property (b p.2)⟩
   choose cNeg hcNeg using fun p : Fin m × Fin k ↦
-    hψN ⟨(b p.2)⁻¹ * a p.1 * b p.2, hNnorm.conj_mem' _ (ψN (FreeGroup.of p.1)).2 (b p.2)⟩
+    hψN ⟨(b p.2)⁻¹ * a p.1 * b p.2, hNnorm.conj_mem' _ (ψN (FreeGroup.of p.1)).property (b p.2)⟩
   let R₁ : Set (FreeGroup (Fin m ⊕ Fin k)) := ιN '' RN
-  let R₂ : Set (FreeGroup (Fin m ⊕ Fin k)) := Set.range fun s : RQ ↦ ιQ s.1 * (ιN (uQ s))⁻¹
+  let R₂ : Set (FreeGroup (Fin m ⊕ Fin k)) := Set.range fun s : RQ ↦ ιQ s.val * (ιN (uQ s))⁻¹
   let R₃ : Set (FreeGroup (Fin m ⊕ Fin k)) := Set.range fun p : Fin m × Fin k ↦
     FreeGroup.of (Sum.inr p.2) * FreeGroup.of (Sum.inl p.1) *
       (FreeGroup.of (Sum.inr p.2))⁻¹ * (ιN (cPos p))⁻¹
@@ -146,8 +151,8 @@ theorem Group.IsFinitelyPresented.of_quotient {G : Type*} [Group G] (N : Subgrou
     · change Φ (ιN r) = 1
       have hr' : r ∈ ψN.ker := hRN ▸ Subgroup.subset_normalClosure hr
       exact (DFunLike.congr_fun hΦN r).trans (by simp [MonoidHom.mem_ker.mp hr'])
-    · change Φ (ιQ s.1 * (ιN (uQ s))⁻¹) = 1
-      have huQ' : Φ (ιN (uQ s)) = Φ (ιQ s.1) :=
+    · change Φ (ιQ s.val * (ιN (uQ s))⁻¹) = 1
+      have huQ' : Φ (ιN (uQ s)) = Φ (ιQ s.val) :=
         (DFunLike.congr_fun hΦN (uQ s)).trans (congrArg Subtype.val (huQ s))
       simp [huQ']
     · change Φ _ = 1
@@ -193,7 +198,7 @@ theorem Group.IsFinitelyPresented.of_quotient {G : Type*} [Group G] (N : Subgrou
     rw [hRQ, MonoidHom.mem_ker]
     have hqN : q (Φ (ιN u₁)) = 1 := by
       rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk' N]
-      exact (DFunLike.congr_fun hΦN u₁) ▸ (ψN u₁).2
+      exact (DFunLike.congr_fun hΦN u₁) ▸ (ψN u₁).property
     calc
       ψQ (pQ w) = q (Φ (ιN u₁)) * q (Φ (ιQ (pQ w))) := by
         simp [hqN, (DFunLike.congr_fun hqΦQ (pQ w)).symm]
@@ -251,13 +256,13 @@ instance instProd {G H : Type*} [Group G] [Group H]
   let π : G × H →* H := MonoidHom.snd G H
   have eKer : G ≃* π.ker :=
     { toFun := fun g ↦ ⟨(g, 1), rfl⟩
-      invFun := fun x ↦ x.1.1
+      invFun := fun x ↦ x.val.1
       left_inv := fun _ ↦ rfl
-      right_inv := fun x ↦ Subtype.ext (Prod.ext rfl x.2.symm)
+      right_inv := fun x ↦ Subtype.ext (Prod.ext rfl x.property.symm)
       map_mul' := fun _ _ ↦ by ext <;> simp }
   have eRange : H ≃* π.range :=
     { toFun := fun h ↦ ⟨h, (1, h), rfl⟩
-      invFun := fun y ↦ y.1
+      invFun := fun y ↦ y.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -273,13 +278,13 @@ instance instSemidirectProduct {N Q : Type*} [Group N] [Group Q]
   let π : N ⋊[φ] Q →* Q := SemidirectProduct.rightHom
   have eKer : N ≃* π.ker :=
     { toFun := fun n ↦ ⟨SemidirectProduct.inl n, by simp [π]⟩
-      invFun := fun x ↦ x.1.left
+      invFun := fun x ↦ x.val.left
       left_inv := fun _ ↦ rfl
-      right_inv := fun x ↦ Subtype.ext (SemidirectProduct.ext rfl x.2.symm)
+      right_inv := fun x ↦ Subtype.ext (SemidirectProduct.ext rfl x.property.symm)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul SemidirectProduct.inl _ _) }
   have eRange : Q ≃* π.range :=
     { toFun := fun q ↦ ⟨q, SemidirectProduct.inr q, by simp [π]⟩
-      invFun := fun y ↦ y.1
+      invFun := fun y ↦ y.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }

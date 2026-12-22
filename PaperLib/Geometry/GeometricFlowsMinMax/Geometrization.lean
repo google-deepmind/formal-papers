@@ -2,20 +2,21 @@ module
 
 public import PaperLib.Geometry.GeometricFlowsMinMax.SpherePinching
 public import PaperLib.Meta.Megatheorem
-public import PaperLib.Topology.Manifold.Ellipticization
 public import TauCeti.Geometry.Manifold.ConnectedSum.Prime
 public import TauCeti.Geometry.Manifold.Riemannian.GeometricStructure.Hyperbolic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.LowDimTopology.Geometrization
 public import TauCeti.LowDimTopology.JSJDecomposition
 
 import PaperLib.Geometry.GeometricFlowsMinMax.HyperbolicKillingHopf
 import PaperLib.Geometry.GeometricFlowsMinMax.SphericalSpaceForm
 import PaperLib.Geometry.GeometricFlowsMinMax.ThreeManifoldSplitting
+import PaperLib.Topology.Manifold.Ellipticization
 import PaperLib.Topology.Manifold.GeometrizationDecomposition
 import PaperLib.Topology.Manifold.PerelmanGeometrization
 import PaperLib.Topology.ManifoldStabilization.MoiseMunkresUniqueness
-import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 
@@ -23,26 +24,27 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 # Perelman's Elliptization, Poincaré, and Thurston Geometrization Theorems
 
 Canonical Ricci flow PDE (`IsRicciFlowOn`) with (under standard Lean axioms) stationary flat,
-shrinking constant-curvature space-form, and linear-expansion non-solution witnesses;
-3-manifold topology predicates (`IsAtoroidalThreeManifold`, `IsSeifertFiberedThreeManifold`,
-`HasThurstonGeometricDecomposition`) built directly on `TauCeti`'s canonical carriers without
-circular or by-fiat clauses; base-case witnesses and hypothesis-sharpness counterexamples (`S³`,
-`TauCeti.LensSpace m ℓ`, `S² × S¹`, `ℝ³`); negative-curvature 3D Killing–Hopf and genuine
-standard-axioms Thurston decomposition transfers (`atoroidal_exists_modelGeometry`,
-`atoroidal_nonSeifert_hyperbolic`); and derived `@[megatheorem_corollary]` formulations of
-Perelman's elliptization, Perelman–Thurston geometrization, the smooth 3-dimensional Poincaré
-theorem, elliptization metric equivalences, and atoroidal hyperbolization.
+shrinking constant-curvature space-form, shrinking round `S³`, and linear-expansion non-solution
+witnesses; combined prime + Thurston geometric decomposition (`HasThurstonGeometricDecomposition`)
+built directly on `TauCeti`'s canonical carriers (`IsIteratedConnectedSum`, `IsAtoroidal`,
+`IsSeifertFibered`, `IsGeometricTorusDecomposition`, `HasGeometricStructure`); base-case witnesses
+and hypothesis-sharpness counterexamples (`S³`, `TauCeti.LensSpace m ℓ`, `S² × S¹`, `ℝ³`, `Bool`);
+negative-curvature 3D Killing–Hopf and genuine standard-axioms Thurston decomposition transfers
+(`atoroidal_exists_modelGeometry`, `atoroidal_nonSeifert_hyperbolic`); and derived
+`@[megatheorem_corollary]` formulations of Perelman's elliptization, Perelman–Thurston
+geometrization, the smooth 3-dimensional Poincaré theorem, elliptization metric equivalences, and
+atoroidal hyperbolization.
 
 ## Main declarations
 
 * standard Lean axioms Ricci flow PDE & witnesses: `IsRicciFlowOn`, `shrinkingMetricFamily`,
-  `linearExpandEuclideanMetric`, `isRicciFlowOn_const_euclideanSpace`,
+  `linearExpandEuclideanMetric`, `ricciTensor_withMetric_eq`,
+  `ricciTensor_eq_of_isConstantCurvatureTensor`, `isRicciFlowOn_const_euclideanSpace`,
   `isRicciFlowOn_shrinking_constantCurvature`, `isRicciFlowOn_shrinking_sphere_three`,
   `not_isRicciFlowOn_linearExpand_euclideanSpace`.
-* standard Lean axioms 3-manifold topology predicates & decomposition:
-  `IsAtoroidalThreeManifold`, `IsSeifertFiberedThreeManifold`,
-  `HasThurstonGeometricDecomposition`, `not_isAtoroidalThreeManifold_three_torus`,
-  `not_isSeifertFiberedThreeManifold_bool`.
+* standard Lean axioms 3-manifold topology witnesses & Thurston decomposition:
+  `not_isSeifertFibered_bool`, `HasThurstonGeometricDecomposition`,
+  `nonempty_orientation_three_iff_orientable`.
 * Base-case (under standard Lean axioms) witnesses & sharpness counterexamples:
   `witness_sphere_three`, `isSeifertFibered_lensSpace`, `witness_lensSpace`,
   `hasGeometricStructure_sphere_two_prod_circle`,
@@ -114,8 +116,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
-/-- The Ricci tensor on `WithMetric g` agrees with the Levi-Civita Ricci tensor computed directly
-on `M` with `g` installed as the tangent bundle metric. -/
+/-- The Ricci tensor on `WithMetric g` agrees with `g.ricciTensor`. -/
 theorem ricciTensor_withMetric_eq
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (x : M) (v w : TangentSpace I x) :
@@ -123,8 +124,8 @@ theorem ricciTensor_withMetric_eq
         (WithMetric.toWithMetric g x)
         (mfderiv I I (WithMetric.toWithMetric g) x v)
         (mfderiv I I (WithMetric.toWithMetric g) x w) =
-      (let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
-        (leviCivitaConnection I M).ricciTensor x v w) := by
+      g.ricciTensor x v w := by
+  rw [ContMDiffRiemannianMetric.ricciTensor_def]
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   have hisom : IsLocalRiemannianIsometry I I (WithMetric.ofWithMetric : WithMetric g → M) :=
     ⟨WithMetric.contMDiff_ofWithMetric,
@@ -147,10 +148,8 @@ theorem ricciTensor_withMetric_eq
 theorem ricciTensor_eq_of_isConstantCurvatureTensor
     {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)} {K : ℝ}
     (hg : g.IsConstantCurvatureTensor K) (x : M) (v w : TangentSpace I x) :
-    (let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x v w) =
-      ((finrank ℝ E : ℝ) - 1) * K * g.inner x v w := by
-  dsimp only
+    g.ricciTensor x v w = ((finrank ℝ E : ℝ) - 1) * K * g.inner x v w := by
+  rw [ContMDiffRiemannianMetric.ricciTensor_def]
   let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
   rw [ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub (leviCivitaConnection I M) x K
       (hg.curvatureTensor_eq g K x), finrank_tangentSpace]
@@ -159,27 +158,19 @@ theorem ricciTensor_eq_of_isConstantCurvatureTensor
 /-- A time-dependent family `g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I)` solves
 Hamilton's **Ricci flow PDE** `∂_t g(t) = -2 Ric_{g(t)}` on `s : Set ℝ` if for every `t ∈ s`,
 `x : M`, and `v, w ∈ T_x M`, the scalar function `τ ↦ g(τ)_x(v, w)` has derivative
-`-2 * Ric_{g(t)}(x)(v, w)` at `t`. -/
+`-2 * (g t).ricciTensor x v w` at `t`. -/
 def IsRicciFlowOn
     (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (s : Set ℝ) : Prop :=
   ∀ t ∈ s, ∀ (x : M) (v w : TangentSpace I x),
-    HasDerivAt (fun τ ↦ (g τ).inner x v w)
-      (-2 * (leviCivitaConnection I (WithMetric (g t))).ricciTensor
-        (WithMetric.toWithMetric (g t) x)
-        (mfderiv I I (WithMetric.toWithMetric (g t)) x v)
-        (mfderiv I I (WithMetric.toWithMetric (g t)) x w)) t
+    HasDerivAt (fun τ ↦ (g τ).inner x v w) (-2 * (g t).ricciTensor x v w) t
 
 @[grind =]
 theorem isRicciFlowOn_iff
     {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)} {s : Set ℝ} :
     IsRicciFlowOn g s ↔
       ∀ t ∈ s, ∀ (x : M) (v w : TangentSpace I x),
-        HasDerivAt (fun τ ↦ (g τ).inner x v w)
-          (-2 * (leviCivitaConnection I (WithMetric (g t))).ricciTensor
-            (WithMetric.toWithMetric (g t) x)
-            (mfderiv I I (WithMetric.toWithMetric (g t)) x v)
-            (mfderiv I I (WithMetric.toWithMetric (g t)) x w)) t :=
+        HasDerivAt (fun τ ↦ (g τ).inner x v w) (-2 * (g t).ricciTensor x v w) t :=
   Iff.rfl
 
 /-- Restricting a Ricci flow to a smaller time set preserves `IsRicciFlowOn`. -/
@@ -199,15 +190,14 @@ theorem isRicciFlowOn_shrinking_constantCurvature
       {t : ℝ | 0 < 1 - 2 * ((finrank ℝ E : ℝ) - 1) * K * t} := by
   intro t ht x v w
   have ht' : 0 < 1 - 2 * ((finrank ℝ E : ℝ) - 1) * K * t := ht
-  rw [ricciTensor_withMetric_eq, shrinkingMetricFamily_eq g₀ ht']
-  have hric : (let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) :=
-      ⟨(g₀.rescale (fun _ ↦ 1 - 2 * ((finrank ℝ E : ℝ) - 1) * K * t)
-        contMDiff_const (fun _ ↦ ht')).toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor x v w) =
+  rw [shrinkingMetricFamily_eq g₀ ht']
+  have hric : (g₀.rescale (fun _ ↦ 1 - 2 * ((finrank ℝ E : ℝ) - 1) * K * t)
+      contMDiff_const (fun _ ↦ ht')).ricciTensor x v w =
       ((finrank ℝ E : ℝ) - 1) * K * g₀.inner x v w := by
-    have hsc := congrArg (fun B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ ↦ B v w)
-      (ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const g₀ ht' x)
-    exact hsc.trans (ricciTensor_eq_of_isConstantCurvatureTensor hg₀ x v w)
+    rw [ContMDiffRiemannianMetric.ricciTensor_def,
+      ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const g₀ ht' x,
+      ← ContMDiffRiemannianMetric.ricciTensor_def]
+    exact ricciTensor_eq_of_isConstantCurvatureTensor hg₀ x v w
   rw [hric]
   have hopen : IsOpen {τ : ℝ | 0 < 1 - 2 * ((finrank ℝ E : ℝ) - 1) * K * τ} :=
     isOpen_lt continuous_const (continuous_const.sub (continuous_const.mul continuous_id))
@@ -233,19 +223,14 @@ attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
 
 private theorem ricciTensor_flat_innerProductSpace {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (x : F) :
-    (let _ : RiemannianBundle (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y) :=
-      ⟨((riemannianMetricVectorSpace F).ofLE (m := ∞) le_top).toRiemannianMetric⟩;
-      (leviCivitaConnection 𝓘(ℝ, F) F).ricciTensor x) = 0 := by
+    ((riemannianMetricVectorSpace F).ofLE (m := ∞) le_top).ricciTensor x = 0 := by
   let g := (riemannianMetricVectorSpace F).ofLE (m := ∞) le_top
   have hm : (inferInstance : RiemannianBundle (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)).g =
-      g.toRiemannianMetric :=
-    (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE (riemannianMetricVectorSpace F) _).symm
-  have hcurv :=
-    ContMDiffRiemannianMetric.curvatureTensor_leviCivitaConnection_eq_of_riemannianBundle_eq hm x
-  dsimp only
-  let _ : RiemannianBundle (fun y : F ↦ TangentSpace 𝓘(ℝ, F) y) := ⟨g.toRiemannianMetric⟩
-  exact ricciTensor_eq_zero_of_curvatureTensor_eq_zero _ x
-    (hcurv.trans (curvatureTensor_leviCivitaConnection_model_space x))
+      g.toRiemannianMetric := by
+    rw [ContMDiffRiemannianMetric.toRiemannianMetric_ofLE,
+      TauCeti.toRiemannianMetric_riemannianMetricVectorSpace]
+  exact (ContMDiffRiemannianMetric.ricciTensor_eq_ricciTensor_leviCivitaConnection g hm x).trans
+    (ricciTensor_leviCivitaConnection_model_space x)
 
 /-- **Stationary flat Ricci flow witness:** the constant flat Euclidean metric on
 `EuclideanSpace ℝ (Fin n)` solves Hamilton's Ricci flow on every time set `s : Set ℝ`. -/
@@ -254,8 +239,6 @@ theorem isRicciFlowOn_const_euclideanSpace (n : ℕ) (s : Set ℝ) :
       (fun _ : ℝ ↦ (riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin n))).ofLE (m := ∞) le_top)
       s := by
   intro t _ x v w
-  rw [ricciTensor_withMetric_eq]
-  dsimp only
   rw [ricciTensor_flat_innerProductSpace (F := EuclideanSpace ℝ (Fin n)) x]
   simpa using hasDerivAt_const t
     (((riemannianMetricVectorSpace (EuclideanSpace ℝ (Fin n))).ofLE (m := ∞) le_top).inner x v w)
@@ -315,18 +298,11 @@ theorem not_isRicciFlowOn_linearExpand_euclideanSpace (n : ℕ) {s : Set ℝ} (h
   have hpos : 0 < g₀.inner 0 v v := g₀.pos 0 v hv_ne
   have hd_flow := hflow 0 h0 0 v v
   have hpos0 : (0 : ℝ) < 1 + 0 := by norm_num
-  have hric : (leviCivitaConnection (𝓡 (n + 1))
-      (WithMetric (linearExpandEuclideanMetric (n + 1) 0))).ricciTensor
-      (WithMetric.toWithMetric (linearExpandEuclideanMetric (n + 1) 0) 0)
-      (mfderiv (𝓡 (n + 1)) (𝓡 (n + 1))
-        (WithMetric.toWithMetric (linearExpandEuclideanMetric (n + 1) 0)) 0 v)
-      (mfderiv (𝓡 (n + 1)) (𝓡 (n + 1))
-        (WithMetric.toWithMetric (linearExpandEuclideanMetric (n + 1) 0)) 0 v) = 0 := by
-    rw [ricciTensor_withMetric_eq, linearExpandEuclideanMetric_eq hpos0]
-    have hsc := congrArg (fun B : TangentSpace (𝓡 (n + 1)) 0 →ₗ[ℝ]
-        TangentSpace (𝓡 (n + 1)) 0 →ₗ[ℝ] ℝ ↦ B v v)
-      (ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const g₀ hpos0 0)
-    rw [hsc, ricciTensor_flat_innerProductSpace (F := EuclideanSpace ℝ (Fin (n + 1))) 0]
+  have hric : (linearExpandEuclideanMetric (n + 1) 0).ricciTensor 0 v v = 0 := by
+    rw [linearExpandEuclideanMetric_eq hpos0, ContMDiffRiemannianMetric.ricciTensor_def,
+      ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const g₀ hpos0 0,
+      ← ContMDiffRiemannianMetric.ricciTensor_def,
+      ricciTensor_flat_innerProductSpace (F := EuclideanSpace ℝ (Fin (n + 1))) 0]
     rfl
   rw [hric, mul_zero] at hd_flow
   have hev : (fun τ : ℝ ↦ (linearExpandEuclideanMetric (n + 1) τ).inner 0 v v) =ᶠ[𝓝 0]
@@ -342,86 +318,12 @@ theorem not_isRicciFlowOn_linearExpand_euclideanSpace (n : ℕ) {s : Set ℝ} (h
 
 end EuclideanAndSphereRicciFlow
 
-/-! ### 2. standard Lean axioms 3-Manifold Topology Predicates and Thurston Decomposition -/
+/-! ### 2. standard Lean axioms 3-Manifold Topology Witnesses and Thurston Decomposition -/
 
 section ThreeManifoldPredicates
 
-variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
-
-variable (M) in
-/-- A topological space `M` is **atoroidal** if it admits no incompressible continuous embedding
-of the standard 2-torus `Circle × Circle`. -/
-def IsAtoroidalThreeManifold : Prop :=
-  ∀ f : C(Circle × Circle, M), ¬ IsIncompressible f
-
-@[grind =]
-theorem isAtoroidalThreeManifold_iff :
-    IsAtoroidalThreeManifold M ↔ ∀ f : C(Circle × Circle, M), ¬ IsIncompressible f :=
-  Iff.rfl
-
-/-- Atoroidality is transported along homeomorphisms. -/
-theorem IsAtoroidalThreeManifold.of_homeomorph (h : IsAtoroidalThreeManifold M) (e : M ≃ₜ N) :
-    IsAtoroidalThreeManifold N := by
-  intro f hf
-  exact h ((e.symm : C(N, M)).comp f)
-    ((isIncompressible_of_leftInverse (r := (e : C(M, N))) (by ext; simp)).comp hf)
-
-/-- Atoroidality is invariant under homeomorphism. -/
-theorem IsAtoroidalThreeManifold.homeomorph_iff (e : M ≃ₜ N) :
-    IsAtoroidalThreeManifold M ↔ IsAtoroidalThreeManifold N :=
-  ⟨fun h ↦ h.of_homeomorph e, fun h ↦ h.of_homeomorph e.symm⟩
-
-/-- Every compact atoroidal space satisfies `TauCeti.IsAtoroidal`. -/
-theorem IsAtoroidalThreeManifold.isAtoroidal [CompactSpace M] (h : IsAtoroidalThreeManifold M) :
-    IsAtoroidal M :=
-  isAtoroidal_iff_of_compactSpace.mpr fun S _ ↦ h S
-
-/-- Every simply connected space is atoroidal, since `π₁(Circle × Circle)` is nontrivial. -/
-theorem isAtoroidalThreeManifold_of_simplyConnectedSpace [SimplyConnectedSpace M] :
-    IsAtoroidalThreeManifold M := by
-  intro f hf
-  have : Nontrivial (FundamentalGroup Circle (1 : Circle)) := Circle.nontrivial_fundamentalGroup 1
-  have : Nontrivial (FundamentalGroup (Circle × Circle) (1, 1)) :=
-    ((isIncompressible_of_leftInverse (f := ContinuousMap.prodMk (ContinuousMap.id Circle)
-      (ContinuousMap.const Circle (1 : Circle))) (r := ContinuousMap.fst) rfl
-      ).fundamentalGroup_injective 1).nontrivial
-  exact not_isIncompressible_of_simplyConnectedSpace f (1, 1) hf
-
-/-- Non-tautology witness: the 3-torus `(Circle × Circle) × Circle` is not atoroidal. -/
-theorem not_isAtoroidalThreeManifold_three_torus :
-    ¬ IsAtoroidalThreeManifold ((Circle × Circle) × Circle) :=
-  fun h ↦ h _ (isIncompressible_prodMk (1 : Circle))
-
-variable (M) in
-/-- A topological space `M` is a **Seifert-fibered 3-manifold** if it admits a topological Seifert
-fibration (`TauCeti.IsSeifertFibered`). -/
-def IsSeifertFiberedThreeManifold : Prop :=
-  IsSeifertFibered M
-
-@[grind =]
-theorem isSeifertFiberedThreeManifold_iff :
-    IsSeifertFiberedThreeManifold M ↔ IsSeifertFibered M :=
-  Iff.rfl
-
-/-- Every space carrying a topological Seifert fibration is a Seifert-fibered 3-manifold. -/
-theorem IsSeifertFiberedThreeManifold.of_isSeifertFibered (h : IsSeifertFibered M) :
-    IsSeifertFiberedThreeManifold M :=
-  h
-
-/-- Being a Seifert-fibered 3-manifold is transported along homeomorphisms. -/
-theorem IsSeifertFiberedThreeManifold.of_homeomorph
-    (h : IsSeifertFiberedThreeManifold M) (e : M ≃ₜ N) :
-    IsSeifertFiberedThreeManifold N :=
-  e.isSeifertFibered_iff.mp h
-
-/-- Being a Seifert-fibered 3-manifold is invariant under homeomorphism. -/
-theorem IsSeifertFiberedThreeManifold.homeomorph_iff (e : M ≃ₜ N) :
-    IsSeifertFiberedThreeManifold M ↔ IsSeifertFiberedThreeManifold N :=
-  e.isSeifertFibered_iff
-
-/-- Non-tautology witness: the nontrivial discrete space `Bool` is not a Seifert-fibered
-3-manifold. -/
-theorem not_isSeifertFiberedThreeManifold_bool : ¬ IsSeifertFiberedThreeManifold Bool := by
+/-- Non-tautology witness: the nontrivial discrete space `Bool` is not Seifert-fibered. -/
+theorem not_isSeifertFibered_bool : ¬ IsSeifertFibered Bool := by
   intro hS
   obtain ⟨r, hr⟩ := isSeifertFibered_iff.mp hS
   obtain ⟨φ⟩ := hr.nonempty_homeomorph_circle true
@@ -458,10 +360,10 @@ section ThurstonDecomposition
 
 /-- A smooth 3-manifold `M` (modelled on `𝓡 3`) admits a **Thurston geometric decomposition** if
 it is compact and decomposes as an iterated prime smooth connected sum
-`M ≃ P 0 # ⋯ # P (k - 1)` of finitely many closed, connected, orientable, prime smooth 3-manifolds
-(`k = 0` when `M ≃ S³`), each admitting a geometric torus decomposition `T` into Seifert-fibered
-and finite-volume hyperbolic complementary pieces carrying one of Thurston's eight model
-geometries. -/
+`M ≃ P 0 # ⋯ # P (k - 1)` (`TauCeti.IsIteratedConnectedSum 3 P M`) of finitely many closed,
+connected, orientable, prime smooth 3-manifolds (`k = 0` when `M ≃ S³`), each admitting a geometric
+torus decomposition `T` into Seifert-fibered and finite-volume hyperbolic complementary pieces
+carrying one of Thurston's eight model geometries. -/
 def HasThurstonGeometricDecomposition (M : Type u) [TopologicalSpace M]
     [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M] : Prop :=
   CompactSpace M ∧
@@ -469,7 +371,7 @@ def HasThurstonGeometricDecomposition (M : Type u) [TopologicalSpace M]
     (_ : ∀ i, CompactSpace (P i)) (_ : ∀ i, SecondCountableTopology (P i))
     (_ : ∀ i, ConnectedSpace (P i)) (_ : ∀ i, ChartedSpace (EuclideanSpace ℝ (Fin 3)) (P i))
     (_ : ∀ i, IsManifold (𝓡 3) ∞ (P i)),
-    PaperLib.Topology.Manifold.IsSmoothIteratedConnectedSum P M ∧
+    IsIteratedConnectedSum 3 P M ∧
     ∀ i, IsPrimeManifold 3 (P i) ∧ Nonempty (Orientation (𝓡 3) (P i) (Fin 3)) ∧
       ∃ (m : ℕ) (T : Fin m → C(Circle × Circle, P i)),
         IsGeometricTorusDecomposition T ∧
@@ -487,7 +389,7 @@ theorem hasThurstonGeometricDecomposition_iff {M : Type u} [TopologicalSpace M]
         (_ : ∀ i, CompactSpace (P i)) (_ : ∀ i, SecondCountableTopology (P i))
         (_ : ∀ i, ConnectedSpace (P i)) (_ : ∀ i, ChartedSpace (EuclideanSpace ℝ (Fin 3)) (P i))
         (_ : ∀ i, IsManifold (𝓡 3) ∞ (P i)),
-        PaperLib.Topology.Manifold.IsSmoothIteratedConnectedSum P M ∧
+        IsIteratedConnectedSum 3 P M ∧
         ∀ i, IsPrimeManifold 3 (P i) ∧ Nonempty (Orientation (𝓡 3) (P i) (Fin 3)) ∧
           ∃ (m : ℕ) (T : Fin m → C(Circle × Circle, P i)),
             IsGeometricTorusDecomposition T ∧
@@ -504,8 +406,7 @@ theorem HasThurstonGeometricDecomposition.of_diffeomorph {M N : Type u} [Topolog
     HasThurstonGeometricDecomposition N := by
   obtain ⟨hM, k, P, _, _, _, _, _, _, _, hsum, hfac⟩ := h
   exact ⟨Φ.toHomeomorph.compactSpace, k, P, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›,
-    PaperLib.Geometry.GeometricFlowsMinMax.isSmoothIteratedConnectedSum_trans_diffeomorph hsum Φ,
-    hfac⟩
+    hsum.trans_diffeomorph Φ, hfac⟩
 
 /-- `HasThurstonGeometricDecomposition` is invariant under smooth diffeomorphism. -/
 theorem HasThurstonGeometricDecomposition.diffeomorph_iff {M N : Type u} [TopologicalSpace M]
@@ -545,18 +446,6 @@ theorem nonempty_orientation_sphere_three :
     Nonempty (Orientation (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) (Fin 3)) :=
   nonempty_orientation_three_iff_orientable.mpr (orientable_sphere (E := EuclideanSpace ℝ (Fin 4)))
 
-/-- The round 3-sphere `S³` is atoroidal. -/
-theorem isAtoroidalThreeManifold_sphere_three :
-    IsAtoroidalThreeManifold (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
-  have : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
-    simplyConnectedSpace_sphere_euclideanSpace (by decide)
-  exact isAtoroidalThreeManifold_of_simplyConnectedSpace
-
-/-- The round 3-sphere `S³` is a Seifert-fibered 3-manifold (via the Hopf fibration). -/
-theorem isSeifertFiberedThreeManifold_sphere_three :
-    IsSeifertFiberedThreeManifold (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
-  PaperLib.Topology.Manifold.isSeifertFibered_sphere_three
-
 /-- The round 3-sphere `S³` satisfies `HasThurstonGeometricDecomposition` as the empty prime
 connected sum (`k = 0`). -/
 theorem hasThurstonGeometricDecomposition_sphere_three :
@@ -569,8 +458,8 @@ theorem hasThurstonGeometricDecomposition_sphere_three :
   let _ : ∀ i : Fin 0, ChartedSpace (EuclideanSpace ℝ (Fin 3)) (Fin.elim0 i) := fun i ↦ i.elim0
   let _ : ∀ i : Fin 0, IsManifold (𝓡 3) ∞ (Fin.elim0 i) := fun i ↦ i.elim0
   exact ⟨inferInstance, 0, Fin.elim0, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›,
-    (PaperLib.Topology.Manifold.isSmoothIteratedConnectedSum_zero_iff Fin.elim0).mpr
-      ⟨Diffeomorph.refl _ _ _⟩, fun i ↦ i.elim0⟩
+    (isIteratedConnectedSum_zero_iff (n := 3) Fin.elim0).mpr ⟨Diffeomorph.refl _ _ _⟩,
+    fun i ↦ i.elim0⟩
 
 /-- **Base-case witness 1 (`S³`):** the round 3-sphere is simply connected, has finite fundamental
 group at every basepoint, is orientable, is a smooth spherical space form, is atoroidal, and
@@ -580,13 +469,13 @@ theorem witness_sphere_three (x₀ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) 
     Finite (FundamentalGroup (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) x₀) ∧
     Nonempty (Orientation (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) (Fin 3)) ∧
     IsSmoothSphericalSpaceForm (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) 3 ∧
-    IsAtoroidalThreeManifold (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∧
+    IsAtoroidal (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∧
     HasThurstonGeometricDecomposition (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
   have hsc : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     simplyConnectedSpace_sphere_euclideanSpace (by decide)
   exact ⟨hsc, isSmoothSphericalSpaceForm_sphere_three.finite_fundamentalGroup (by decide) x₀,
     nonempty_orientation_sphere_three, isSmoothSphericalSpaceForm_sphere_three,
-    isAtoroidalThreeManifold_sphere_three, hasThurstonGeometricDecomposition_sphere_three⟩
+    isAtoroidal_of_simplyConnectedSpace, hasThurstonGeometricDecomposition_sphere_three⟩
 
 /-- Every 3-dimensional lens space `L(m; ℓ₀, ℓ₁)` admits a genuine topological Seifert fibration,
 built from two solid-torus charts covering the two open hemispheres `{z₀ ≠ 0}` and
@@ -599,23 +488,23 @@ theorem isSeifertFibered_lensSpace (m : ℕ) [NeZero m] (ℓ : Fin 2 → (ZMod m
 carries a spherical Thurston geometry and is Seifert-fibered. -/
 theorem witness_lensSpace (m : ℕ) [NeZero m] (ℓ : Fin 2 → (ZMod m)ˣ) :
     HasGeometricStructure (LensSpace m ℓ) .spherical ∧
-    IsSeifertFiberedThreeManifold (LensSpace m ℓ) :=
+    IsSeifertFibered (LensSpace m ℓ) :=
   ⟨LensSpace.hasGeometricStructure_spherical m ℓ, isSeifertFibered_lensSpace m ℓ⟩
 
 private theorem hasGeometricStructure_of_isQuotientMap_fun {M : Type*} [TopologicalSpace M]
     (G : ModelGeometry) (Γ : Subgroup (Isom G.model G.Space))
     (hfree : ∀ γ ∈ Γ, ∀ x : G.Space, γ x = x → γ = 1)
     (hpd : ∀ K₁ K₂ : Set G.Space, IsCompact K₁ → IsCompact K₂ →
-      {γ : Γ | (γ.1 '' K₁ ∩ K₂).Nonempty}.Finite)
+      {γ : Γ | (γ.val '' K₁ ∩ K₂).Nonempty}.Finite)
     {f : G.Space → M} (hf : IsQuotientMap f)
     (hfib : ∀ x y : G.Space, f x = f y ↔ ∃ γ ∈ Γ, γ y = x) :
     HasGeometricStructure M G := by
   have : IsCancelSMul Γ G.Space :=
-    isCancelSMul_iff_eq_one_of_smul_eq.mpr fun γ x hx ↦ Subtype.ext (hfree γ γ.2 x hx)
+    isCancelSMul_iff_eq_one_of_smul_eq.mpr fun γ x hx ↦ Subtype.ext (hfree γ γ.property x hx)
   have : ProperlyDiscontinuousSMul Γ G.Space := ⟨fun hK₁ hK₂ ↦ hpd _ _ hK₁ hK₂⟩
   exact hasGeometricStructure_of_isQuotientMap Γ hf fun x y ↦ by
     rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
-    exact (hfib x y).trans ⟨fun ⟨γ, hγ, h⟩ ↦ ⟨⟨γ, hγ⟩, h⟩, fun ⟨γ, h⟩ ↦ ⟨γ.1, γ.2, h⟩⟩
+    exact (hfib x y).trans ⟨fun ⟨γ, hγ, h⟩ ↦ ⟨⟨γ, hγ⟩, h⟩, fun ⟨γ, h⟩ ↦ ⟨γ.val, γ.property, h⟩⟩
 
 /-- `S² × S¹` carries a Thurston `.sphereProd` (`S² × ℝ`) geometric structure as the quotient of
 `S² × ℝ` by the deck group `2πℤ` acting by translation on the `ℝ` factor. -/
@@ -657,7 +546,7 @@ theorem hasGeometricStructure_sphere_two_prod_circle :
     have hfin : (Set.Icc (-M) M).Finite := Set.finite_Icc (-M) M
     refine (hfin.image (fun k : ℤ ↦ (⟨ρ (Multiplicative.ofAdd k), ⟨_, rfl⟩⟩ : ρ.range))).subset
       fun γ hγ ↦ ?_
-    obtain ⟨n, hn⟩ := γ.2
+    obtain ⟨n, hn⟩ := γ.property
     obtain ⟨q, ⟨p, hp, hqp⟩, hq⟩ := hγ
     have h2 := congrArg Prod.snd hqp
     rw [← hn, hρ_apply] at h2
@@ -694,11 +583,6 @@ theorem hasGeometricStructure_sphere_two_prod_circle :
       rw [hρ_apply, Prod.ext_iff] at hγ
       exact ⟨hγ.1.symm, n.toAdd, by linarith [hγ.2]⟩
 
-/-- `S² × S¹` is a Seifert-fibered 3-manifold (via the product circle fibration). -/
-theorem isSeifertFiberedThreeManifold_sphere_two_prod_circle :
-    IsSeifertFiberedThreeManifold (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × Circle) :=
-  isSeifertFibered_prod_circle (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-
 /-- **Sharpness counterexample 1 (`S² × S¹`):** `S² × S¹` is compact and connected with infinite
 fundamental group, so it fails the finite-`π₁` hypothesis of Perelman's elliptization theorem and
 is not a smooth spherical space form, yet carries a `.sphereProd` Thurston geometry and is
@@ -711,22 +595,17 @@ theorem sharpness_finite_fundamentalGroup_sphere_two_prod_circle
     ¬ IsSmoothSphericalSpaceForm ((𝓡 2).prod (𝓡 1))
         (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × Circle) 3 ∧
     HasGeometricStructure (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × Circle) .sphereProd ∧
-    IsSeifertFiberedThreeManifold (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × Circle) := by
+    IsSeifertFibered (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × Circle) := by
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) := connectedSpace_sphere 2
   exact ⟨inferInstance, inferInstance, infinite_fundamentalGroup_sphere_two_prod_circle p,
     not_isSmoothSphericalSpaceForm_sphere_two_prod_circle,
     hasGeometricStructure_sphere_two_prod_circle,
-    isSeifertFiberedThreeManifold_sphere_two_prod_circle⟩
+    isSeifertFibered_prod_circle (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)⟩
 
 /-- `EuclideanSpace ℝ (Fin 3)` is orientable (`Orientation (𝓡 3) ℝ³ (Fin 3)`). -/
 theorem nonempty_orientation_euclideanSpace_three :
     Nonempty (Orientation (𝓡 3) (EuclideanSpace ℝ (Fin 3)) (Fin 3)) :=
   nonempty_orientation_three_iff_orientable.mpr inferInstance
-
-/-- `EuclideanSpace ℝ (Fin 3)` is atoroidal. -/
-theorem isAtoroidalThreeManifold_euclideanSpace_three :
-    IsAtoroidalThreeManifold (EuclideanSpace ℝ (Fin 3)) :=
-  isAtoroidalThreeManifold_of_simplyConnectedSpace
 
 /-- `EuclideanSpace ℝ (Fin 3)` does not satisfy `HasThurstonGeometricDecomposition`, since every
 manifold with a compact prime decomposition is compact. -/
@@ -740,14 +619,14 @@ smooth spherical space form, nor a compact Thurston geometric decomposition. -/
 theorem sharpness_compactness_euclideanSpace_three :
     SimplyConnectedSpace (EuclideanSpace ℝ (Fin 3)) ∧
     Nonempty (Orientation (𝓡 3) (EuclideanSpace ℝ (Fin 3)) (Fin 3)) ∧
-    IsAtoroidalThreeManifold (EuclideanSpace ℝ (Fin 3)) ∧
+    IsAtoroidal (EuclideanSpace ℝ (Fin 3)) ∧
     ¬ CompactSpace (EuclideanSpace ℝ (Fin 3)) ∧
     IsEmpty (EuclideanSpace ℝ (Fin 3) ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯
       sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∧
     ¬ IsSmoothSphericalSpaceForm (𝓡 3) (EuclideanSpace ℝ (Fin 3)) 3 ∧
     ¬ HasThurstonGeometricDecomposition (EuclideanSpace ℝ (Fin 3)) :=
   ⟨inferInstance, nonempty_orientation_euclideanSpace_three,
-    isAtoroidalThreeManifold_euclideanSpace_three,
+    isAtoroidal_of_simplyConnectedSpace,
     not_compactSpace_iff.mpr inferInstance,
     PaperLib.Topology.Manifold.isEmpty_diffeomorph_euclideanSpace_three_sphere_three,
     not_isSmoothSphericalSpaceForm_euclideanSpace_three.2.2.2,
@@ -835,7 +714,7 @@ theorem perelman_elliptization_three_manifold
 /-- **Perelman–Thurston Geometrization Theorem:** every closed, connected, orientable smooth
 3-manifold admits a Thurston geometric decomposition (`HasThurstonGeometricDecomposition M`).
 
-Derived from `PaperLib.Topology.Manifold.thurston_perelman_geometrization`. -/
+Derived from `PaperLib.Topology.Manifold.perelman_prime_jsj_geometrization`. -/
 @[megatheorem_corollary]
 theorem perelman_thurston_geometrization
     {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M]
@@ -844,11 +723,12 @@ theorem perelman_thurston_geometrization
     HasThurstonGeometricDecomposition M := by
   have _ : Orientable (𝓡 3) M := nonempty_orientation_three_iff_orientable.mp hOri
   obtain ⟨k, P, _, _, _, _, _, _, _, hOriP, hPrimeP, hSum, hDecomp⟩ :=
-    PaperLib.Topology.Manifold.thurston_perelman_geometrization (M := M)
+    PaperLib.Topology.Manifold.perelman_prime_jsj_geometrization.{u} M
   refine ⟨inferInstance, k, P, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hSum, fun i ↦ ?_⟩
-  obtain ⟨m, T, hT⟩ := hDecomp i
+  obtain ⟨⟨m, T, -, hGeom, hStruct⟩, -⟩ :=
+    (PaperLib.Topology.Manifold.hasCanonicalGeometricJSJDecomposition_iff (P i)).mp (hDecomp i)
   exact ⟨hPrimeP i, nonempty_orientation_three_iff_orientable.mpr (hOriP i),
-    m, T, hT.toIsGeometricTorusDecomposition, hT.exists_hasGeometricStructure⟩
+    m, T, hGeom, hStruct⟩
 
 end HeadlineTheorems
 
@@ -871,13 +751,32 @@ theorem hasGeometricStructure_hyperbolic_of_isHyperbolic
     HasGeometricStructure M .hyperbolic :=
   hasGeometricStructure_hyperbolic_of_isHyperbolic_aux hHyp
 
+private theorem isSmoothIteratedConnectedSum_of_isIteratedConnectedSum :
+    ∀ {k : ℕ} {P : Fin k → Type u}
+      [∀ i, TopologicalSpace (P i)] [∀ i, T1Space (P i)]
+      [∀ i, ChartedSpace (EuclideanSpace ℝ (Fin 3)) (P i)]
+      {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M],
+      IsIteratedConnectedSum 3 P M → PaperLib.Topology.Manifold.IsSmoothIteratedConnectedSum P M
+  | 0, P, _, _, _, _, _, _, h =>
+    (PaperLib.Topology.Manifold.isSmoothIteratedConnectedSum_zero_iff P).mpr
+      ((isIteratedConnectedSum_zero_iff P).mp h)
+  | _ + 1, P, _, _, _, _, _, _, h => by
+    obtain ⟨N, _, _, _, _, _, hN, hsum⟩ := (isIteratedConnectedSum_succ_iff P).mp h
+    obtain ⟨e₁, e₂, h₁, h₂, d₁, d₂, hφ⟩ := isConnectedSumOf_iff.mp hsum
+    exact (PaperLib.Topology.Manifold.isSmoothIteratedConnectedSum_succ_iff P).mpr
+      ⟨N, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, isSmoothIteratedConnectedSum_of_isIteratedConnectedSum hN,
+        PaperLib.Topology.Manifold.isSmoothConnectedSum_iff.mpr ⟨e₁, e₂, h₁, h₂, d₁, d₂, hφ⟩⟩
+
 private lemma atoroidal_torusDecomp_top {P : Type u} [TopologicalSpace P] [ConnectedSpace P]
-    [T3Space P] [SecondCountableTopology P] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) P]
-    [IsManifold (𝓡 3) ∞ P] {m : ℕ} {T : Fin m → C(Circle × Circle, P)}
-    (hGeom : IsGeometricTorusDecomposition T) (hAtor : IsAtoroidalThreeManifold P) :
+    [CompactSpace P] [T3Space P] [SecondCountableTopology P]
+    [ChartedSpace (EuclideanSpace ℝ (Fin 3)) P] [IsManifold (𝓡 3) ∞ P]
+    {m : ℕ} {T : Fin m → C(Circle × Circle, P)}
+    (hGeom : IsGeometricTorusDecomposition T) (hAtor : IsAtoroidal P) :
     ∃ (x₀ : P) (_ : x₀ ∉ ⋃ j, range (T j)),
       ((⊤ : Opens P) : Set P) = connectedComponentIn (⋃ j, range (T j))ᶜ x₀ := by
-  have _ : IsEmpty (Fin m) := ⟨fun j ↦ hAtor (T j) (hGeom.isIncompressible j)⟩
+  have _ : IsEmpty (Fin m) :=
+    ⟨fun j ↦ (isAtoroidal_iff_of_compactSpace.mp hAtor) (T j) (hGeom.isLocallyFlat j)
+      (hGeom.isIncompressible j)⟩
   refine ⟨Classical.arbitrary P, by simp [iUnion_of_empty], ?_⟩
   rw [Opens.coe_top, iUnion_of_empty, compl_empty, connectedComponentIn_univ,
     PreconnectedSpace.connectedComponent_eq_univ]
@@ -885,17 +784,18 @@ private lemma atoroidal_torusDecomp_top {P : Type u} [TopologicalSpace P] [Conne
 private lemma exists_hyperbolic_homeomorph_of_atoroidal_nonSeifert
     {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M]
     (h : HasThurstonGeometricDecomposition M)
-    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidalThreeManifold M)
-    (hNonSeif : ¬ IsSeifertFiberedThreeManifold M) :
+    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidal M)
+    (hNonSeif : ¬ IsSeifertFibered M) :
     ∃ (P : Type u) (_ : TopologicalSpace P) (_ : T2Space P) (_ : CompactSpace P)
       (_ : SecondCountableTopology P) (_ : ConnectedSpace P)
       (_ : ChartedSpace (EuclideanSpace ℝ (Fin 3)) P) (_ : IsManifold (𝓡 3) ∞ P),
       Nonempty (M ≃ₜ P) ∧ IsHyperbolic (I := 𝓡 3) (M := P) := by
   obtain ⟨-, k, P, _, _, _, _, _, _, _, hsum, hfac⟩ := h
   rcases nonempty_homeomorph_sphere_or_factor_of_isSmoothIteratedConnectedSum
-      hIrr hsum with hS | ⟨i, ⟨eP⟩⟩
+      hIrr (isSmoothIteratedConnectedSum_of_isIteratedConnectedSum hsum) with hS | ⟨i, ⟨eP⟩⟩
   · obtain ⟨eS⟩ := hS
-    exact False.elim (hNonSeif (isSeifertFiberedThreeManifold_sphere_three.of_homeomorph eS.symm))
+    exact False.elim (hNonSeif
+      (eS.isSeifertFibered_iff.mpr PaperLib.Topology.Manifold.isSeifertFibered_sphere_three))
   · obtain ⟨-, -, m, T, hGeom, -⟩ := hfac i
     obtain ⟨x₀, hx₀, hU⟩ := atoroidal_torusDecomp_top hGeom (hAtor.of_homeomorph eP)
     have _ : PreconnectedSpace (⊤ : Opens (P i)) :=
@@ -914,11 +814,11 @@ carries one of Thurston's eight model geometries. -/
 theorem HasThurstonGeometricDecomposition.atoroidal_exists_modelGeometry
     {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M]
     (h : HasThurstonGeometricDecomposition M)
-    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidalThreeManifold M) :
+    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidal M) :
     ∃ G : ModelGeometry, HasGeometricStructure M G := by
   obtain ⟨-, k, P, _, _, _, _, _, _, _, hsum, hfac⟩ := h
   rcases nonempty_homeomorph_sphere_or_factor_of_isSmoothIteratedConnectedSum
-      hIrr hsum with hS | ⟨i, ⟨eP⟩⟩
+      hIrr (isSmoothIteratedConnectedSum_of_isIteratedConnectedSum hsum) with hS | ⟨i, ⟨eP⟩⟩
   · obtain ⟨eS⟩ := hS
     exact ⟨.spherical, eS.hasGeometricStructure_iff.mpr (hasGeometricStructure_space .spherical)⟩
   · obtain ⟨-, -, m, T, hGeom, hStruct⟩ := hfac i
@@ -932,8 +832,8 @@ decomposition carries a Thurston hyperbolic geometry. -/
 theorem HasThurstonGeometricDecomposition.atoroidal_nonSeifert_hyperbolic
     {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M]
     (h : HasThurstonGeometricDecomposition M)
-    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidalThreeManifold M)
-    (hNonSeif : ¬ IsSeifertFiberedThreeManifold M) :
+    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidal M)
+    (hNonSeif : ¬ IsSeifertFibered M) :
     HasGeometricStructure M .hyperbolic := by
   obtain ⟨P, _, _, _, _, _, _, _, ⟨eP⟩, hHypP⟩ :=
     exists_hyperbolic_homeomorph_of_atoroidal_nonSeifert h hIrr hAtor hNonSeif
@@ -1005,7 +905,7 @@ omit [SecondCountableTopology M] in
 @[megatheorem_corollary]
 theorem perelman_atoroidal_exists_modelGeometry [ConnectedSpace M]
     (hOri : Nonempty (Orientation (𝓡 3) M (Fin 3)))
-    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidalThreeManifold M) :
+    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidal M) :
     ∃ G : ModelGeometry, HasGeometricStructure M G :=
   (perelman_thurston_geometrization hOri).atoroidal_exists_modelGeometry hIrr hAtor
 
@@ -1015,8 +915,8 @@ structure and a smooth hyperbolic metric (`IsHyperbolic`). -/
 @[megatheorem_corollary]
 theorem perelman_atoroidal_nonSeifert_hyperbolic [ConnectedSpace M]
     (hOri : Nonempty (Orientation (𝓡 3) M (Fin 3)))
-    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidalThreeManifold M)
-    (hNonSeif : ¬ IsSeifertFiberedThreeManifold M) :
+    (hIrr : IsSphereBoundsBall M) (hAtor : IsAtoroidal M)
+    (hNonSeif : ¬ IsSeifertFibered M) :
     HasGeometricStructure M .hyperbolic ∧ IsHyperbolic (I := 𝓡 3) (M := M) := by
   obtain ⟨P, _, _, _, _, _, _, _, ⟨eP⟩, hHypP⟩ :=
     exists_hyperbolic_homeomorph_of_atoroidal_nonSeifert

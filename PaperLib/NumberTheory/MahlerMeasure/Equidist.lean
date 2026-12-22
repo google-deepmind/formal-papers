@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.MvPolynomial.TorusGelfond.Basic
 
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -32,6 +33,11 @@ supremum norms above the exponent diameter threshold.
   `MvPolynomial.card_support_kroneckerSubst`, `MvPolynomial.kroneckerSubst_ne_zero`,
   `MvPolynomial.sup_nnnorm_coeff_kroneckerSubst`: Kronecker substitution, circle evaluation,
   support bijection, non-vanishing, and coefficient supremum norm preservation.
+
+## References
+
+* Wayne Aitken, Kimberly Ayers, Hanson Smith, *General Boyd-Lawton Theorems with Multivariable
+  Limits*, arXiv:2508.05910 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -397,22 +403,23 @@ section FiniteTorus
 variable {σ : Type*} [Fintype σ]
 
 private lemma prod_fourier_eq_fourier_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ)
-    (θ : UnitAddCircle) : ∏ i ∈ s, fourier (f i) θ = fourier (∑ i ∈ s, f i) θ := by
+    (θ : UnitAddCircle) :
+    ∏ i ∈ s, AddCircle.fourier (f i) θ = AddCircle.fourier (∑ i ∈ s, f i) θ := by
   classical
   induction s using Finset.cons_induction with
   | empty => simp
-  | cons a s _ ih => rw [Finset.prod_cons, Finset.sum_cons, fourier_add, ih]
+  | cons a s _ ih => rw [Finset.prod_cons, Finset.sum_cons, AddCircle.fourier_add, ih]
 
 /-- Pulling back `UnitAddTorus.mFourier m` along `unitAddCircleCurve r` gives
-`fourier (∑ i, m i * r i)`. -/
+`AddCircle.fourier (∑ i, m i * r i)`. -/
 theorem mFourier_unitAddCircleCurve_apply (m r : σ → ℤ) (θ : UnitAddCircle) :
-    mFourier m (unitAddCircleCurve r θ) = fourier (∑ i, m i * r i) θ := by
+    mFourier m (unitAddCircleCurve r θ) = AddCircle.fourier (∑ i, m i * r i) θ := by
   rw [mFourier, ContinuousMap.coe_mk, ← prod_fourier_eq_fourier_sum]
-  exact Finset.prod_congr rfl fun i _ ↦ by simp [fourier_apply, mul_smul]
+  exact Finset.prod_congr rfl fun i _ ↦ by simp [AddCircle.fourier_apply, mul_smul]
 
 private lemma integral_fourier_unitAddCircle_eq_zero {k : ℤ} (hk : k ≠ 0) :
-    ∫ θ : UnitAddCircle, fourier k θ = 0 :=
-  integral_eq_zero_of_add_right_eq_neg (fourier_add_half_inv_index hk zero_lt_one)
+    ∫ θ : UnitAddCircle, AddCircle.fourier k θ = 0 :=
+  integral_eq_zero_of_add_right_eq_neg (AddCircle.fourier_add_half_inv_index hk zero_lt_one)
 
 /-- Character vanishing along `unitAddCircleCurve r`: every nonzero Fourier character of supremum
 norm strictly below `boydHeight r` has zero integral over `UnitAddCircle`. -/
@@ -465,7 +472,7 @@ theorem tendsto_integral_unitAddCircle_of_continuous (f : C(UnitAddTorus σ, ℂ
     refine Submodule.span_induction ?_ (by simp) ?_ ?_ hg
     · rintro _ ⟨m, rfl⟩; exact tendsto_integral_mFourier_unitAddCircle m
     · intro p q _ _ hp hq
-      simp only [ContinuousMap.add_apply]
+      simp only [add_apply]
       have ht (h : C(UnitAddTorus σ, ℂ)) : Integrable (fun θ ↦ h θ) volume :=
         h.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
       have hc (h : C(UnitAddTorus σ, ℂ)) (r : σ → ℤ) :
@@ -475,7 +482,7 @@ theorem tendsto_integral_unitAddCircle_of_continuous (f : C(UnitAddTorus σ, ℂ
       simp_rw [fun r ↦ integral_add (hc p r) (hc q r), integral_add (ht p) (ht q)]
       exact hp.add hq
     · intro c p _ hp
-      simp only [ContinuousMap.coe_smul, Pi.smul_apply, integral_smul]; exact hp.const_smul c
+      simp only [FunLike.coe_smul, Pi.smul_apply, integral_smul]; exact hp.const_smul c
   rw [tendsto_boydHeightFilter_iff]; intro ε hε
   have hmem : f ∈ closure (Submodule.span ℂ (Set.range (mFourier (d := σ))) :
       Set C(UnitAddTorus σ, ℂ)) := by
@@ -556,7 +563,7 @@ end CommSemiring
 /-- Compatibility of `kroneckerSubst` with torus evaluation along `unitAddCircleCurve`. -/
 theorem eval_fourier_kroneckerSubst {σ : Type*} (r : σ → ℕ) (P : MvPolynomial σ ℂ)
     (θ : UnitAddCircle) :
-    (kroneckerSubst r P).eval (fourier 1 θ) =
+    (kroneckerSubst r P).eval (AddCircle.fourier 1 θ) =
       toUnitAddTorus σ P (unitAddCircleCurve (fun i ↦ (r i : ℤ)) θ) := by
   rw [toUnitAddTorus_apply]
   induction P using MvPolynomial.induction_on with
@@ -565,7 +572,7 @@ theorem eval_fourier_kroneckerSubst {σ : Type*} (r : σ → ℕ) (P : MvPolynom
   | mul_X P i hP =>
     rw [map_mul, Polynomial.eval_mul, map_mul, hP, kroneckerSubst_X, Polynomial.eval_pow,
       Polynomial.eval_X, eval_X, unitAddCircleCurve_apply]
-    congr 1; simp [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul]
+    congr 1; simp [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul]
 
 section FiniteSupport
 variable {σ R : Type*} [Fintype σ] [CommSemiring R]
@@ -621,7 +628,7 @@ private lemma coeff_kroneckerSubst_eq_sum (P : MvPolynomial σ R) (r : σ → �
       ∑ α ∈ P.support, if (∑ i : σ, α i * r i) = n then P.coeff α else 0 := by
   conv_lhs => rw [P.as_sum]
   simp_rw [map_sum, kroneckerSubst_monomial_eq_sum, Polynomial.finsetSum_coeff,
-    Polynomial.coeff_monomial, Finsupp.single_apply]
+    Polynomial.coeff_monomial, Finsupp.single_apply, eq_comm (a := n)]
 
 /-- Under the Boyd-height separation bound, the `(∑ i, α i * r i)`-th coefficient of
 `kroneckerSubst r P` equals `P.coeff α` for every `α ∈ P.support`. -/

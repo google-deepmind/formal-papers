@@ -54,6 +54,12 @@ peak-power constraint $|x_i|^2 \le P$.
   `InformationTheory.isAchievableMaxRate_circularAWGN_of_lt_mutualInfo`: complex AWGN transition
   kernel, 2D entropy power mutual-information lower bound, quantized capacity approximation, and
   peak-power-constrained operational coding theorem.
+
+## References
+
+* Viswanathan Ramachandran, Gabriele Liga, Astrid Barreiro, Alex Alvarado, *Capacity Region
+  Bounds for the K user Dispersive Nonlinear Optical WDM Channel with Peak Power Constraints*,
+  arXiv:2110.09405 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -972,7 +978,7 @@ theorem circularAWGN_mutualInfo_diskUniform_ge (P : ℝ) (hP : 0 < P) (α : ℂ)
     have hcomp_mul : (fun z : ℂ ↦ α * z) = (fun z : ℂ ↦ r • z) ∘ eu := by
       ext z
       dsimp only [Function.comp_apply, eu, unitComplexLinearIsometryEquiv,
-        LinearIsometryEquiv.coe_mk, LinearEquiv.coe_coe, u]
+        LinearIsometryEquiv.coe_mk, LinearEquiv.coe_toLinearMap, u]
       change α * z = r • ((r⁻¹ : ℝ) • α * z)
       rw [Algebra.smul_def, Algebra.smul_def, ← mul_assoc, ← mul_assoc, ← map_mul,
         mul_inv_cancel₀ hr_pos.ne', map_one, one_mul]

@@ -69,6 +69,11 @@ Fibonacci weight `Nat.fib (i + 2)` (`F_2 = 1`, `F_3 = 2`, `F_4 = 3`, `F_5 = 5`, 
   `Digraph.zeckendorfPGame_single_zero_fuzzy_zero_iff`, `Digraph.zeckendorfPGame_equiv_nim_grundy`
 * `Digraph.zeckendorfOutcome`, `Digraph.zeckendorfOutcome_eq_P_iff_isPPosition`,
   `Digraph.zeckendorfOutcome_single_zero_eq_P_iff`
+
+## References
+
+* Caroline Cashman, Steven J. Miller, Jenna Shuffleton, Daeyoung Son, *Black Hole Zeckendorf
+  Games*, arXiv:2409.10981 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +203,7 @@ theorem zeckendorfListToBoard_def (l : List ℕ) :
 /-- The canonical Zeckendorf board configuration `Z(n) : ℕ →₀ ℕ` associated with `n : ℕ`, placing
 `1` piece at column `k - 2` for each Fibonacci index `k ∈ n.zeckendorf`. -/
 @[expose] noncomputable def zeckendorfBoard (n : ℕ) : ℕ →₀ ℕ :=
-  zeckendorfListToBoard (Nat.zeckendorfEquiv n).1
+  zeckendorfListToBoard (Nat.zeckendorfEquiv n).val
 
 /-- Definitional unfolding of `Digraph.zeckendorfBoard`. -/
 theorem zeckendorfBoard_def (n : ℕ) :
@@ -207,7 +212,7 @@ theorem zeckendorfBoard_def (n : ℕ) :
 /-- `Digraph.zeckendorfBoard n` factors as `zeckendorfListToBoard` applied to the canonical
 Zeckendorf representation `(Nat.zeckendorfEquiv n).1`. -/
 theorem zeckendorfBoard_eq_zeckendorfListToBoard (n : ℕ) :
-    zeckendorfBoard n = zeckendorfListToBoard (Nat.zeckendorfEquiv n).1 := rfl
+    zeckendorfBoard n = zeckendorfListToBoard (Nat.zeckendorfEquiv n).val := rfl
 
 /-- The canonical Zeckendorf configuration of `0` is `0`. -/
 @[simp, grind =] theorem zeckendorfBoard_zero : zeckendorfBoard 0 = 0 := by
@@ -220,11 +225,11 @@ private lemma list_sum_single_sub_two_apply {l : List ℕ} (hl : l.IsZeckendorfR
   | cons a t ih =>
     have ha2 : 2 ≤ a := hl.two_le_of_mem List.mem_cons_self
     have hanot : a ∉ t := fun him ↦ ((List.pairwise_cons.mp hl.pairwise_gt).1 a him).false
-    rw [List.map_cons, List.sum_cons, Finsupp.add_apply, ih hl.of_cons, Finsupp.single_apply]
+    rw [List.map_cons, List.sum_cons, add_apply, ih hl.of_cons, Finsupp.single_apply]
     by_cases hia : i + 2 = a
     · subst hia
       rw [Nat.add_sub_cancel, ite_eq_left rfl, ite_eq_right hanot, ite_eq_left List.mem_cons_self]
-    · have hne : ¬ a - 2 = i := by omega
+    · have hne : ¬ i = a - 2 := by omega
       have hmem : (i + 2 ∈ a :: t) ↔ i + 2 ∈ t := by simp [hia]
       rw [ite_eq_right hne, zero_add, if_congr hmem rfl rfl]
 
@@ -320,9 +325,9 @@ theorem zeckendorfMove_iff {b b' : ℕ →₀ ℕ} :
 private lemma single_add_single_succ_le_iff {b : ℕ →₀ ℕ} {i : ℕ} :
     Finsupp.single i 1 + Finsupp.single (i + 1) 1 ≤ b ↔ 1 ≤ b i ∧ 1 ≤ b (i + 1) := by
   rw [Finsupp.le_def]
-  refine ⟨fun h ↦ ⟨by have := h i; grind [Finsupp.add_apply],
-      by have := h (i + 1); grind [Finsupp.add_apply]⟩,
-    fun ⟨hi, hi1⟩ j ↦ by have := b.2; grind [Finsupp.add_apply]⟩
+  refine ⟨fun h ↦ ⟨by have := h i; grind,
+      by have := h (i + 1); grind⟩,
+    fun ⟨hi, hi1⟩ j ↦ by have := b.toFun; grind⟩
 
 private lemma zeckendorfMove_iff_sub {b b' : ℕ →₀ ℕ} :
     ZeckendorfMove b b' ↔
@@ -710,9 +715,9 @@ theorem zeckendorfDigraph_terminal_eq_zeckendorfBoard {n : ℕ} {b : ℕ →₀ 
 @[expose]
 noncomputable def zeckendorfBoardEquiv : ℕ ≃ {b : ℕ →₀ ℕ // zeckendorfDigraph.IsSink b} where
   toFun n := ⟨zeckendorfBoard n, zeckendorfDigraph_isSink_zeckendorfBoard n⟩
-  invFun b := zeckendorfWeight b.1
+  invFun b := zeckendorfWeight b.val
   left_inv n := zeckendorfWeight_zeckendorfBoard n
-  right_inv b := Subtype.ext (zeckendorfDigraph_isSink_iff_eq_zeckendorfBoard.mp b.2).symm
+  right_inv b := Subtype.ext (zeckendorfDigraph_isSink_iff_eq_zeckendorfBoard.mp b.property).symm
 
 /-- Applying `zeckendorfBoardEquiv` to `n : ℕ` yields `⟨zeckendorfBoard n, _⟩`. -/
 @[simp] theorem zeckendorfBoardEquiv_apply (n : ℕ) :
@@ -721,7 +726,7 @@ noncomputable def zeckendorfBoardEquiv : ℕ ≃ {b : ℕ →₀ ℕ // zeckendo
 /-- Applying `zeckendorfBoardEquiv.symm` to a sink board `b` yields `zeckendorfWeight b.1`. -/
 @[simp] theorem zeckendorfBoardEquiv_symm_apply
     (b : {b : ℕ →₀ ℕ // zeckendorfDigraph.IsSink b}) :
-    zeckendorfBoardEquiv.symm b = zeckendorfWeight b.1 := rfl
+    zeckendorfBoardEquiv.symm b = zeckendorfWeight b.val := rfl
 
 /-- Canonical equivalence between sink boards of `zeckendorfDigraph` and valid Zeckendorf
 representations, factoring through `zeckendorfBoardEquiv.symm` and `Nat.zeckendorfEquiv`. -/
@@ -741,11 +746,11 @@ zeckendorfWeight b₂.1`. -/
 theorem zeckendorfBoard_lex_iff_lt
     {b₁ b₂ : {b : ℕ →₀ ℕ // zeckendorfDigraph.IsSink b}} :
     List.Lex (· < ·)
-        (sinkBoardEquivZeckendorfRep b₁).1 (sinkBoardEquivZeckendorfRep b₂).1 ↔
-      zeckendorfWeight b₁.1 < zeckendorfWeight b₂.1 := by
+        (sinkBoardEquivZeckendorfRep b₁).val (sinkBoardEquivZeckendorfRep b₂).val ↔
+      zeckendorfWeight b₁.val < zeckendorfWeight b₂.val := by
   change List.Lex (· < ·)
-      (Nat.zeckendorf (zeckendorfWeight b₁.1)) (Nat.zeckendorf (zeckendorfWeight b₂.1)) ↔
-    zeckendorfWeight b₁.1 < zeckendorfWeight b₂.1
+      (Nat.zeckendorf (zeckendorfWeight b₁.val)) (Nat.zeckendorf (zeckendorfWeight b₂.val)) ↔
+    zeckendorfWeight b₁.val < zeckendorfWeight b₂.val
   exact Nat.zeckendorf_lex_iff_lt
 
 /-! ### Outgoing options of sparse boards and the Baird-Smith–Epstein–Flint–Miller theorem -/
@@ -773,14 +778,14 @@ theorem zeckendorfDigraph_adj_single_zero_add_single_one_iff {j : ℕ} (hj : 2 �
     zeckendorfDigraph.Adj (Finsupp.single 0 m + Finsupp.single j 1) b' ↔
       2 ≤ m ∧ b' = Finsupp.single 0 (m - 2) + Finsupp.single 1 1 + Finsupp.single j 1 := by
   rw [zeckendorfDigraph_adj, zeckendorfMove_iff_sub]
-  refine ⟨?_, fun ⟨h2, rfl⟩ ↦ .inl ⟨by grind [Finsupp.add_apply],
-    Finsupp.ext fun x ↦ by grind [Finsupp.add_apply, Finsupp.tsub_apply]⟩⟩
+  refine ⟨?_, fun ⟨h2, rfl⟩ ↦ .inl ⟨by grind,
+    Finsupp.ext fun x ↦ by grind [Finsupp.tsub_apply]⟩⟩
   rintro (⟨h2, rfl⟩ | ⟨i, hi, hi1, -⟩ | ⟨hs1, -⟩ | ⟨k, hsk, -⟩)
-  · exact ⟨by grind [Finsupp.add_apply],
-      Finsupp.ext fun x ↦ by grind [Finsupp.add_apply, Finsupp.tsub_apply]⟩
-  · grind [Finsupp.add_apply]
-  · grind [Finsupp.add_apply]
-  · grind [Finsupp.add_apply]
+  · exact ⟨by grind,
+      Finsupp.ext fun x ↦ by grind [Finsupp.tsub_apply]⟩
+  · grind
+  · grind
+  · grind
 
 /-- Outgoing options of `Finsupp.single 0 m + Finsupp.single 2 2`: either Interior Split at column
 `2` yields `Finsupp.single 0 (m + 1) + Finsupp.single 3 1`, or `2 ≤ m` and Merge at column `0`
@@ -792,18 +797,18 @@ theorem zeckendorfDigraph_adj_single_zero_add_single_two_two_iff (m : ℕ) {b' :
   rw [zeckendorfDigraph_adj, zeckendorfMove_iff_sub]
   constructor
   · rintro (⟨h2, rfl⟩ | ⟨i, hi, hi1, -⟩ | ⟨hs1, -⟩ | ⟨k, hsk, rfl⟩)
-    · exact .inr ⟨by grind [Finsupp.add_apply],
-        Finsupp.ext fun x ↦ by grind [Finsupp.add_apply, Finsupp.tsub_apply]⟩
-    · grind [Finsupp.add_apply]
-    · grind [Finsupp.add_apply]
+    · exact .inr ⟨by grind,
+        Finsupp.ext fun x ↦ by grind [Finsupp.tsub_apply]⟩
+    · grind
+    · grind
     · rcases k with _ | k
-      · exact .inl (Finsupp.ext fun x ↦ by grind [Finsupp.add_apply, Finsupp.tsub_apply])
-      · grind [Finsupp.add_apply]
+      · exact .inl (Finsupp.ext fun x ↦ by grind [Finsupp.tsub_apply])
+      · grind
   · rintro (rfl | ⟨h2, rfl⟩)
     · exact .inr (.inr (.inr ⟨0, by simp,
-        Finsupp.ext fun x ↦ by grind [Finsupp.add_apply, Finsupp.tsub_apply]⟩))
-    · exact .inl ⟨by grind [Finsupp.add_apply],
-        Finsupp.ext fun x ↦ by grind [Finsupp.add_apply, Finsupp.tsub_apply]⟩
+        Finsupp.ext fun x ↦ by grind [Finsupp.tsub_apply]⟩))
+    · exact .inl ⟨by grind,
+        Finsupp.ext fun x ↦ by grind [Finsupp.tsub_apply]⟩
 
 private lemma isSink_single (j : ℕ) : zeckendorfDigraph.IsSink (Finsupp.single j 1) :=
   zeckendorfDigraph_isSink_iff.mpr ⟨fun _ ↦ by grind, fun _ _ ↦ by grind⟩
@@ -811,7 +816,7 @@ private lemma isSink_single (j : ℕ) : zeckendorfDigraph.IsSink (Finsupp.single
 private lemma isSink_single_zero_add_single {j : ℕ} (hj : 2 ≤ j) :
     zeckendorfDigraph.IsSink (Finsupp.single 0 1 + Finsupp.single j 1) :=
   zeckendorfDigraph_isSink_iff.mpr
-    ⟨fun _ ↦ by grind [Finsupp.add_apply], fun _ _ ↦ by grind [Finsupp.add_apply]⟩
+    ⟨fun _ ↦ by grind, fun _ _ ↦ by grind⟩
 
 /-- For `n = 2`, the initial position `Finsupp.single 0 2` is an N-position (Player 1 wins in one
 move by merging `2 e_0 → e_1`). -/

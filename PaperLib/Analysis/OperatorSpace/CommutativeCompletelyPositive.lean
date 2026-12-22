@@ -9,31 +9,31 @@ public import Mathlib.Topology.UnitInterval
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Convex.PartitionOfUnity
 
 /-!
 # Paulsen's Complete Positivity Theorems for Commutative $C^*$-Algebras
 
 Complete positivity of positive linear maps whose domain or codomain is a commutative
-$C^*$-algebra $C(X, \mathbb{C})$ over a compact topological space $X$, together with automatic
-continuity and sharp noncommutative counterexamples (Paulsen, *Completely Bounded Maps and
-Operator Algebras*, 2002, Chapter 3):
+$C^*$-algebra $C(X, \mathbb{C})$ over a compact topological space $X$, together with sharp
+noncommutative counterexamples (Paulsen, *Completely Bounded Maps and Operator Algebras*, 2002,
+Chapter 3):
 
 1. **Pointwise Spectral Order and Matrix Identification over $C(X, \mathbb{C})$**: on $C(X, A)$
    for any topological space $X$ and (possibly non-unital) $C^*$-algebra $A$, continuity of the
    positive square root makes the pointwise partial order a `StarOrderedRing` coinciding (when $X$
    is compact) with `CStarAlgebra.spectralOrder`. Moreover, $M_n(C(X, \mathbb{C}))$ is isometrically
    $\star$-isomorphic to $C(X, M_n(\mathbb{C}))$, characterizing matrix positivity pointwise on $X$.
-2. **Automatic Continuity and Norm Bounds on Unital $C^*$-Algebras**: every positive
-   $\mathbb{C}$-linear map $\varphi : A \to B$ out of a unital $C^*$-algebra $A$ satisfies
+2. **Norm Bounds on Unital $C^*$-Algebras**: every positive $\mathbb{C}$-linear map
+   $\varphi: A \to B$ out of a unital $C^*$-algebra $A$ satisfies
    $\|\varphi(a)\| \le \|\varphi(1)\| \|a\|$ on self-adjoint elements and
-   $\|\varphi(a)\| \le 2 \|\varphi(1)\| \|a\|$ on general elements, and every positive linear map
-   between $C^*$-algebras is continuous.
+   $\|\varphi(a)\| \le 2 \|\varphi(1)\| \|a\|$ on general elements.
 3. **Paulsen's Theorem 3.9 (Commutative Target)**: every positive $\mathbb{C}$-linear map
-   $\varphi : A \to C(X, \mathbb{C})$ from a (possibly non-unital) $C^*$-algebra $A$ into
+   $\varphi: A \to C(X, \mathbb{C})$ from a (possibly non-unital) $C^*$-algebra $A$ into
    $C(X, \mathbb{C})$ ($X$ compact) is completely positive.
 4. **Paulsen's Theorem 3.11 (Commutative Domain)**: every positive $\mathbb{C}$-linear map
-   $\sigma : C(X, \mathbb{C}) \to B$ from $C(X, \mathbb{C})$ ($X$ compact) into a (possibly
+   $\sigma: C(X, \mathbb{C}) \to B$ from $C(X, \mathbb{C})$ ($X$ compact) into a (possibly
    non-unital) $C^*$-algebra $B$ is completely positive via uniform partition-of-unity
    approximation; unital positive maps ($\sigma(1) = 1$) lift to `CStarAlgebra.UCPMap` and satisfy
    $\|\sigma(f)\| \le \|f\|$.
@@ -46,8 +46,7 @@ Operator Algebras*, 2002, Chapter 3):
 - `ContinuousMap.nonneg_iff`, `ContinuousMap.starOrderedRing`,
   `ContinuousMap.nonneg_iff_of_starOrderedRing`, `ContinuousMap.cstarMatrixStarAlgEquiv`,
   `ContinuousMap.cstarMatrixLinearIsometryEquiv`, `ContinuousMap.cstarMatrix_nonneg_iff`.
-- `PositiveLinearMap.norm_apply_le_of_isSelfAdjoint`, `PositiveLinearMap.norm_apply_le_two_mul`,
-  `PositiveLinearMap.continuous_of_cstarAlgebra`.
+- `PositiveLinearMap.norm_apply_le_of_isSelfAdjoint`, `PositiveLinearMap.norm_apply_le_two_mul`.
 - `PositiveLinearMap.map_cstarMatrix_nonneg_of_continuousMap_target`,
   `PositiveLinearMap.toCompletelyPositiveMapOfContinuousMapTarget`,
   `PositiveLinearMap.norm_apply_le_of_continuousMap_target`.
@@ -63,27 +62,33 @@ Operator Algebras*, 2002, Chapter 3):
 Vern Paulsen,
 *Completely Bounded Maps and Operator Algebras*, Cambridge University Press, 2002, Theorems 3.9
 and 3.11:
-- `\label{sec:os-comm-cp}`: complete positivity of positive maps into or out of $C(X, \mathbb{C})$.
-- `\label{lem:os-continuous-map-matrix}`: `ContinuousMap.nonneg_iff`,
+- complete positivity of positive maps into or out of $C(X, \mathbb{C})$.
+- `ContinuousMap.nonneg_iff`,
   `ContinuousMap.starOrderedRing`, `ContinuousMap.nonneg_iff_of_starOrderedRing`,
   `ContinuousMap.cstarMatrixStarAlgEquiv`, `ContinuousMap.cstarMatrixLinearIsometryEquiv`,
   `ContinuousMap.cstarMatrix_nonneg_iff`.
-- `\label{prop:os-positive-map-continuity}`: `PositiveLinearMap.norm_apply_le_of_isSelfAdjoint`,
-  `PositiveLinearMap.norm_apply_le_two_mul`, `PositiveLinearMap.continuous_of_cstarAlgebra`.
-- `\label{thm:os-paulsen-target}`:
+- `PositiveLinearMap.norm_apply_le_of_isSelfAdjoint`,
+  `PositiveLinearMap.norm_apply_le_two_mul`.
+-
   `PositiveLinearMap.map_cstarMatrix_nonneg_of_continuousMap_target`,
   `PositiveLinearMap.toCompletelyPositiveMapOfContinuousMapTarget`,
   `PositiveLinearMap.norm_apply_le_of_continuousMap_target`.
-- `\label{thm:os-paulsen-domain}`:
+-
   `PositiveLinearMap.map_cstarMatrix_nonneg_of_continuousMap_domain`,
   `PositiveLinearMap.toCompletelyPositiveMapOfContinuousMapDomain`,
   `CStarAlgebra.UCPMap.ofPositiveLinearMapContinuousMap`,
   `PositiveLinearMap.norm_apply_le_of_map_one_continuousMap_domain`,
   `PositiveLinearMap.norm_apply_le_of_continuousMap_domain`.
-- `\label{prop:os-transpose-not-cp}`: `CStarMatrix.transposePositiveLinearMap`,
+- `CStarMatrix.transposePositiveLinearMap`,
   `CStarMatrix.not_exists_completelyPositiveMap_transposePositiveLinearMap`,
   `CStarMatrix.not_completelyPositive_transpose_fin_two`,
   `CStarMatrix.exists_ucpMap_continuousMap_unitInterval_fin_two`.
+
+## References
+
+* Tirthankar Bhattacharyya, Sushil Singla, *Sequences of operator algebras converging to odd
+  spheres in the quantum Gromov-Hausdorff distance*, arXiv:2211.04321 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ theorem starOrderedRing (X A : Type*) [TopologicalSpace X] [NonUnitalCStarAlgebr
     have hp_star : star (P x) = P x := (CFC.sqrt_nonneg ((G - F) x)).isSelfAdjoint.star_eq
     have hp_sq : P x * P x = (G - F) x := CFC.sqrt_mul_sqrt_self ((G - F) x) (hsub x)
     change G x = F x + star (P x) * P x
-    rw [hp_star, hp_sq, ContinuousMap.sub_apply, add_sub_cancel]
+    rw [hp_star, hp_sq, sub_apply, add_sub_cancel]
   · rintro ⟨P, rfl⟩ x
     exact le_add_of_nonneg_right (star_mul_self_nonneg (P x))
 
@@ -300,14 +305,6 @@ theorem norm_apply_le_two_mul (φ : A →ₚ[ℂ] B) (a : A) : ‖φ a‖ ≤ 2 
 
 end UnitalNormBounds
 
-/-- **Automatic Continuity of Positive Linear Maps**: every positive $\mathbb{C}$-linear map
-between (possibly non-unital) $C^*$-algebras is continuous. -/
-theorem continuous_of_cstarAlgebra {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (φ : A →ₚ[ℂ] B) : Continuous φ :=
-  map_continuous φ
-
 /-! ### 3. Paulsen's Theorem 3.9: positive maps into `C(X, ℂ)` are completely positive -/
 
 section ContinuousMapTarget
@@ -340,11 +337,11 @@ theorem map_cstarMatrix_nonneg_of_continuousMap_target {n : Type*} [Fintype n]
       φ (∑ r : n, star (y r) * y r) x =
         ∑ p : n, ∑ q : n, star (v p) * (ContinuousMap.cstarMatrixStarAlgEquiv X n
           ((star S * S).map φ) x p q) * v q := by
-    rw [hsum_eq, map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+    rw [hsum_eq, map_sum, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [map_sum, ContinuousMap.coe_sum, Finset.sum_apply]
+    rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+    simp only [map_smul, smul_apply, smul_eq_mul,
       ContinuousMap.cstarMatrixStarAlgEquiv_apply_apply, CStarMatrix.map_apply]
     ring
   rw [← hval]
@@ -383,37 +380,6 @@ section ContinuousMapDomain
 variable {X B : Type*} [TopologicalSpace X] [CompactSpace X]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
 
-private lemma rankOne_cstarMatrix_nonneg {n : Type*} [Fintype n] (v : n → ℂ) (b : B) :
-    0 ≤ (CStarMatrix.ofMatrix (Matrix.of fun p q : n ↦ (star (v p) * v q) • (star b * b)) :
-      CStarMatrix n n B) := by
-  rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
-  intro x
-  let w : B := ∑ q : n, v q • (b * x q)
-  have hw : star w * w = ∑ p : n, ∑ q : n, star (x p) *
-      (CStarMatrix.ofMatrix (Matrix.of fun p q : n ↦ (star (v p) * v q) • (star b * b)) p q) *
-      x q := by
-    simp_rw [w, star_sum, star_smul, star_mul, Finset.sum_mul, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
-    simp only [CStarMatrix.ofMatrix_apply, Matrix.of_apply, mul_smul_comm, smul_mul_assoc,
-      mul_assoc, smul_smul, mul_comm]
-  rw [← hw]
-  exact star_mul_self_nonneg w
-
-private lemma scalarPositive_cstarMatrix_nonneg {n : Type*} [Fintype n]
-    {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) {c : B} (hc : 0 ≤ c) :
-    0 ≤ (CStarMatrix.ofMatrix (Matrix.of fun p q : n ↦ P p q • c) : CStarMatrix n n B) := by
-  obtain ⟨S, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hP
-  obtain ⟨b, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hc
-  have hsum :
-      (CStarMatrix.ofMatrix (Matrix.of fun p q : n ↦ (star S * S) p q • (star b * b)) :
-        CStarMatrix n n B) =
-      ∑ r : n, CStarMatrix.ofMatrix
-        (Matrix.of fun p q : n ↦ (star (S r p) * S r q) • (star b * b)) := by
-    ext p q
-    simp [CStarMatrix.mul_apply, CStarMatrix.star_apply, CStarMatrix.sum_apply, Finset.sum_smul]
-  rw [hsum]
-  exact Finset.sum_nonneg fun r _ ↦ rankOne_cstarMatrix_nonneg (fun q ↦ S r q) b
-
 private lemma exists_cstarMatrix_approx_nonneg {n : Type*} [Fintype n]
     (σ : C(X, ℂ) →ₚ[ℂ] B) {M : CStarMatrix n n C(X, ℂ)} (hM : 0 ≤ M) {δ : ℝ} (hδ : 0 < δ) :
     ∃ N : CStarMatrix n n C(X, ℂ), ‖M - N‖ ≤ δ ∧ 0 ≤ N.map σ := by
@@ -441,7 +407,7 @@ private lemma exists_cstarMatrix_approx_nonneg {n : Type*} [Fintype n]
   have hN_pos : 0 ≤ N.map σ := by
     rw [hmap]
     exact Finset.sum_nonneg fun i _ ↦
-      scalarPositive_cstarMatrix_nonneg (hF_nonneg (i : X)) (σ.map_nonneg (hψ_nonneg i))
+      CStarMatrix.ofMatrix_smul_nonneg (hF_nonneg (i : X)) (σ.map_nonneg (hψ_nonneg i))
   exact ⟨N, hnorm, hN_pos⟩
 
 /-- **Paulsen's Theorem 3.11** (matrix amplification form): for any compact topological space $X$,
@@ -454,7 +420,7 @@ theorem map_cstarMatrix_nonneg_of_continuousMap_domain {n : Type*} [Fintype n]
     (fun N : CStarMatrix n n C(X, ℂ) ↦ N.map σ) ⁻¹' {K : CStarMatrix n n B | 0 ≤ K}
   have hcont : Continuous (fun N : CStarMatrix n n C(X, ℂ) ↦ N.map σ) :=
     continuous_pi fun p ↦ continuous_pi fun q ↦
-      σ.continuous_of_cstarAlgebra.comp ((continuous_apply q).comp (continuous_apply p))
+      (map_continuous σ).comp ((continuous_apply q).comp (continuous_apply p))
   have hP_closed : IsClosed P := CStarAlgebra.isClosed_nonneg.preimage hcont
   suffices hmem : M ∈ closure P by rwa [hP_closed.closure_eq] at hmem
   rw [Metric.mem_closure_iff]
@@ -604,7 +570,7 @@ theorem exists_ucpMap_continuousMap_unitInterval_fin_two :
       exact nonneg_twoByTwo_diag_iff.mpr ⟨hf' (0 : unitInterval), hf' (1 : unitInterval)⟩
   have h1 : σ 1 = 1 := by change twoByTwo (1 : ℂ) 0 0 1 = 1; exact twoByTwo_one
   refine ⟨CStarAlgebra.UCPMap.ofPositiveLinearMapContinuousMap σ h1, fun _ ↦ rfl, ?_⟩
-  let f : C(unitInterval, ℂ) := ⟨fun t ↦ (t.1 : ℂ), by fun_prop⟩
+  let f : C(unitInterval, ℂ) := ⟨fun t ↦ (t.val : ℂ), by fun_prop⟩
   refine ⟨f, ?_⟩
   change twoByTwo (0 : ℂ) 0 0 1 0 0 ≠ twoByTwo (0 : ℂ) 0 0 1 1 1
   simp

@@ -10,10 +10,14 @@ import PaperLib.Analysis.SeveralComplexVariablesDbar.ExhaustionHormander
 import PaperLib.Analysis.SeveralComplexVariablesDbar.HormanderL2
 import PaperLib.Analysis.SeveralComplexVariablesDbar.Hypoellipticity
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Hörmander's Weighted `L²` `∂̄`-Existence Theorem on Pseudoconvex Domains
@@ -509,7 +513,7 @@ theorem exists_hasWeakDelBarOn_hormander_l2_of_isPseudoconvex
       ext z
       by_cases hz : z ∈ D
       · simp only [v_m, indicator_of_mem hz, norm_mul, mul_pow, norm_real,
-          Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_nat_mul]
+          Real.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_natCast_mul]
         have hexp : Real.exp (2 * (-ρ z / 2)) * Real.exp (-φ z) = Real.exp (-(φ z + ρ z)) := by
           rw [← Real.exp_add]; congr 1; ring
         linear_combination ‖u_m z‖ ^ 2 * hexp

@@ -36,6 +36,11 @@ cohomology isomorphisms.
   `LieCohomology.SmoothCrossedHom.twistedCECohomologyIso`: identification of the infinitesimal Lie
   module of `D.twistedSmoothRep` with `D.lieCrossedHom.TwistedModule` and of their
   Chevalley–Eilenberg complexes and cohomology groups.
+
+## References
+
+* Jun Jiang, *Deformations of crossed homomorphisms on Lie groups*, arXiv:2512.12973 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ private lemma compAlternatingMap_d (e : M ≃ₗ⁅R,L⁆ N) (k : ℕ) (η : L [
   | zero =>
     ext v
     simp only [LinearMap.compAlternatingMap_apply, TauCeti.LieModule.Cohomology.d_zero_apply,
-      LinearEquiv.coe_coe, LieModuleEquiv.coe_toLinearEquiv]
+      LinearEquiv.coe_toLinearMap, LieModuleEquiv.coe_toLinearEquiv]
     exact e.toLieModuleHom.map_lie (v 0) (η ![])
   | succ k ih =>
     refine AlternatingMap.curryLeft_injective (LinearMap.ext fun x ↦ ?_)
@@ -80,7 +85,7 @@ private lemma compAlternatingMap_d (e : M ≃ₗ⁅R,L⁆ N) (k : ℕ) (η : L [
         ⁅x, e.toLinearEquiv.toLinearMap.compAlternatingMap η⁆ := by
       ext u
       simp only [LinearMap.compAlternatingMap_apply, AlternatingMap.lie_apply,
-        LinearEquiv.coe_coe, LieModuleEquiv.coe_toLinearEquiv, map_sub, map_sum]
+        LinearEquiv.coe_toLinearMap, LieModuleEquiv.coe_toLinearEquiv, map_sub, map_sum]
       congr 1
       exact e.toLieModuleHom.map_lie x (η u)
     rw [AlternatingMap.curryLeft_compAlternatingMap,

@@ -3,8 +3,7 @@ module
 public import PaperLib.FieldTheory.RealClosure.BudanFourier
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Polynomial.Sturm.Sequence
-public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Init
-public import TauCeti.Algebra.Polynomial.Sturm.GCD
+public import Mathlib.Data.Dyadic.Basic
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Polynomial.Derivative
@@ -13,6 +12,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Eval.OneSided
+import TauCeti.Algebra.Polynomial.Sturm.GCD
 import TauCeti.Algebra.Polynomial.Sturm.Local
 import TauCeti.Algebra.Polynomial.Sturm.OneSided
 import TauCeti.Algebra.Polynomial.Sturm.Sequence
@@ -73,12 +73,14 @@ bisection for real root isolation over ordered real closed fields:
   `Polynomial.exists_dyadic_root_bound`, `Polynomial.exists_sturmBisect_depth`,
   `Polynomial.isolateRealRoots`, `Polynomial.isDyadicIsolatingList_isolateRealRoots`,
   `Polynomial.exists_dyadic_isolating_intervals`, `Polynomial.isDyadicIsolatingList_of_sturmCount`
-- `Polynomial.sylvester_endpoint_sharpness_witness`,
-  `Polynomial.sturmMultiplicityCount_double_root_witness`,
-  `Polynomial.dyadic_isolation_sqrt_two_witness`
+
+## References
+
+* Jordy Lopez Garcia, Kelly Maluccio, Frank Sottile, Thomas Yahl, *Real solutions to systems of
+  polynomial equations in Macaulay2*, arXiv:2208.05576 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Polynomial
 
@@ -91,7 +93,7 @@ section Sequences
 variable {K : Type*} [Field K] [DecidableEq K]
 
 /-- The Sylvester signed remainder sequence `sturmSeq f (f.derivative * g)`. -/
-noncomputable def sylvesterSeq (f g : K[X]) : List K[X] :=
+@[expose] noncomputable def sylvesterSeq (f g : K[X]) : List K[X] :=
   sturmSeq f (f.derivative * g)
 
 /-- Definitional unfolding of `Polynomial.sylvesterSeq`. -/
@@ -119,7 +121,7 @@ theorem sylvesterSeq_ne_zero {f g s : K[X]} (hs : s ∈ sylvesterSeq f g) : s �
 
 /-- The reduced Sturm sequence of `p` and `q`, dividing every entry of `sturmSeq p q` by its
 final nonzero remainder so that the sequence ends at `1`. -/
-noncomputable def reducedSturmSeq (p q : K[X]) : List K[X] :=
+@[expose] noncomputable def reducedSturmSeq (p q : K[X]) : List K[X] :=
   match (sturmSeq p q).getLast? with
   | some s => (sturmSeq p q).map (· / s)
   | none => []
@@ -246,7 +248,7 @@ theorem reducedSturmSeq_consecutive_not_both_root {p q g₀ g₁ : K[X]} {i : �
   exact one_ne_zero hlast_eval
 
 /-- The reduced Sylvester sequence `reducedSturmSeq f (f.derivative * g)`. -/
-noncomputable def reducedSylvesterSeq (f g : K[X]) : List K[X] :=
+@[expose] noncomputable def reducedSylvesterSeq (f g : K[X]) : List K[X] :=
   reducedSturmSeq f (f.derivative * g)
 
 /-- Definitional unfolding of `Polynomial.reducedSylvesterSeq`. -/
@@ -626,7 +628,7 @@ theorem sturm_theorem {f : R[X]} (hf : f ≠ 0) {a b : WithBot (WithTop R)} (hab
   have h := sturm_theorem_int hf hab; omega
 
 /-- Sturm count `V(reducedSylvesterSeq f 1, a) - V(reducedSylvesterSeq f 1, b)` on `(a, b]`. -/
-noncomputable def sturmCountIoc {K : Type*} [Field K] [LinearOrder K]
+@[expose] noncomputable def sturmCountIoc {K : Type*} [Field K] [LinearOrder K]
     (f : K[X]) (a b : WithBot (WithTop K)) : ℕ :=
   signVariationsAtExt (reducedSylvesterSeq f 1) a -
     signVariationsAtExt (reducedSylvesterSeq f 1) b
@@ -928,7 +930,7 @@ structure IsDyadicIsolatingList {R : Type*} [Field R] [LinearOrder R]
     ∃ I ∈ intervals, (I.1.toRat : R) < r ∧ r ≤ (I.2.toRat : R)
 
 /-- Unfolding characterization of `Polynomial.IsDyadicIsolatingList`. -/
-@[simp, grind =]
+@[grind =]
 theorem isDyadicIsolatingList_iff {R : Type*} [Field R] [LinearOrder R]
     (f : R[X]) (ε : R) (intervals : List (Dyadic × Dyadic)) :
     IsDyadicIsolatingList f ε intervals ↔
@@ -958,7 +960,7 @@ theorem IsDyadicIsolatingList.disjoint_Ioc {R : Type*} [Field R] [LinearOrder R]
     linarith [hxj.2, hxi.1]
 
 /-- Exact dyadic midpoint `(p + q) / 2`. -/
-def dyadicMid (p q : Dyadic) : Dyadic := (p + q) * Dyadic.ofIntWithPrec 1 1
+@[expose] def dyadicMid (p q : Dyadic) : Dyadic := (p + q) * Dyadic.ofIntWithPrec 1 1
 
 /-- Definitional unfolding of `Polynomial.dyadicMid`. -/
 theorem dyadicMid_def (p q : Dyadic) : dyadicMid p q = (p + q) * Dyadic.ofIntWithPrec 1 1 := rfl
@@ -977,7 +979,7 @@ theorem dyadicMid_between {p q : Dyadic} (hpq : p < q) :
   constructor <;> rw [← Dyadic.toRat_lt_toRat_iff, toRat_dyadicMid] <;> linarith
 
 /-- Explicit Sturm bisection on `(p, q]` with recursion depth `fuel`. -/
-noncomputable def sturmBisect {R : Type*} [Field R] [LinearOrder R]
+@[expose] noncomputable def sturmBisect {R : Type*} [Field R] [LinearOrder R]
     (f : R[X]) (ε : R) : ℕ → Dyadic → Dyadic → List (Dyadic × Dyadic)
   | 0, p, q =>
     if sturmCountIoc f (extOf (p.toRat : R)) (extOf (q.toRat : R)) = 0 then [] else [(p, q)]
@@ -1038,10 +1040,10 @@ theorem isDyadicIsolatingList_of_sturmCount {f : R[X]} (hf : f ≠ 0) {ε : R}
     intro i j hij; by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · have hle : (intervals[i].2.toRat : R) ≤ (intervals[j].1.toRat : R) := by
-        exact_mod_cast Dyadic.toRat_le_toRat_iff.mpr (hpw i.1 j.1 i.2 j.2 hlt)
+        exact_mod_cast Dyadic.toRat_le_toRat_iff.mpr (hpw i.val j.val i.isLt j.isLt hlt)
       linarith [(hrOf_spec i).2.2, (hrOf_spec j).2.1, hij]
     · have hle : (intervals[j].2.toRat : R) ≤ (intervals[i].1.toRat : R) := by
-        exact_mod_cast Dyadic.toRat_le_toRat_iff.mpr (hpw j.1 i.1 j.2 i.2 hgt)
+        exact_mod_cast Dyadic.toRat_le_toRat_iff.mpr (hpw j.val i.val j.isLt i.isLt hgt)
       linarith [(hrOf_spec j).2.2, (hrOf_spec i).2.1, hij]
   have himg_sub : Finset.univ.image rOf ⊆ f.roots.toFinset := fun r hr ↦ by
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hr
@@ -1224,7 +1226,8 @@ private lemma sturmBisect_spec [IsRealClosed R] {f : R[X]} (hf : f ≠ 0) {ε δ
 
 /-- Explicit Sturm-bisection real root isolator returning a sorted list of dyadic isolating
 intervals of width `< ε` for all roots of `f` in `R`. -/
-noncomputable def isolateRealRoots [Archimedean R] (f : R[X]) (ε : R) : List (Dyadic × Dyadic) :=
+@[expose] noncomputable def isolateRealRoots [Archimedean R] (f : R[X]) (ε : R) :
+    List (Dyadic × Dyadic) :=
   if _ : f ≠ 0 then
     if hε : 0 < ε then
       let k := (exists_dyadic_root_bound f).choose
@@ -1296,7 +1299,7 @@ private lemma cubic_roots_witness :
 root at `b = 1` with `g(1) = 1 > 0` (`g = X`). Across `(-1, 0)` the drop is `-1` (left endpoint
 included for `g < 0`), across `(0, 1)` the drop is `1` (right endpoint included for `g > 0`),
 and across `(-1, 1)` both endpoints contribute to give `1 - 1 = 0`. -/
-theorem sylvester_endpoint_sharpness_witness :
+private theorem sylvester_endpoint_sharpness_witness :
     let f : ℝ[X] := (X + 1) ^ 2 * (X - 1)
     let g : ℝ[X] := X
     f.rootMultiplicity (-1) = 2 ∧ f.eval (-1) = 0 ∧ g.eval (-1) < 0 ∧
@@ -1341,7 +1344,7 @@ theorem sylvester_endpoint_sharpness_witness :
 /-- Multiplicity witness on `ℝ`: for `f = (X + 1) ^ 2 * (X - 1)`, `sturmCountIoc` counts distinct
 roots (`2` globally, `1` on `(-2, 0]`) while `sturmMultiplicityCount` counts with multiplicity
 (`3` globally, `2` on `(-2, 0]`). -/
-theorem sturmMultiplicityCount_double_root_witness :
+private theorem sturmMultiplicityCount_double_root_witness :
     let f : ℝ[X] := (X + 1) ^ 2 * (X - 1)
     sturmCountIoc f ⊥ ⊤ = 2 ∧ sturmMultiplicityCount f ⊥ ⊤ = 3 ∧
       sturmCountIoc f (extOf (-2)) (extOf 0) = 1 ∧
@@ -1373,7 +1376,7 @@ theorem sturmMultiplicityCount_double_root_witness :
 
 /-- Concrete dyadic isolation witness on `ℝ` for `X ^ 2 - 2` (irrational roots `±√2`):
 `[(-3/2, -5/4), (5/4, 3/2)]` isolates both roots to width `< 1/2`. -/
-theorem dyadic_isolation_sqrt_two_witness :
+private theorem dyadic_isolation_sqrt_two_witness :
     let f : ℝ[X] := X ^ 2 - 2
     let I₁ : Dyadic × Dyadic := (Dyadic.ofIntWithPrec (-3) 1, Dyadic.ofIntWithPrec (-5) 2)
     let I₂ : Dyadic × Dyadic := (Dyadic.ofIntWithPrec 5 2, Dyadic.ofIntWithPrec 3 1)

@@ -839,7 +839,7 @@ theorem isFaithfulPair_markovChainLaw_of_offDiag_eq_zero [MeasurableEq U]
         B ∩ (fun ω ↦ ω (n + 1)) ⁻¹' C := by
       ext ω
       simp [B, C, not_imp]
-    rw [hev, Measure.markovChainLaw_inter_preimage_eval_succ ρ KCheck n hBn hC]
+    rw [hev, Measure.markovChainLaw_inter_preimage_eval_add ρ KCheck n 1 hBn hC, pow_one]
     have hzero : EqOn (fun ω : ℕ → U × U ↦ KCheck (ω n) C) (fun _ ↦ 0) B := fun ω hω ↦ by
       have hp : ω n = ((ω n).1, (ω n).1) := Prod.ext rfl hω.symm
       dsimp only
@@ -934,7 +934,8 @@ private lemma eLpNorm_tsum_le {μ : Measure Ω} {f : ℕ → Ω → ℝ} {q : �
     eLpNorm (fun ω ↦ ∑' j : ℕ, f j ω) q μ ≤ ∑' j : ℕ, eLpNorm (f j) q μ := by
   have : Fact ((1 : ℝ≥0∞) ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast hq⟩
   have hmem : ∀ j, MemLp (f j) q μ := fun j ↦
-    (le_tsum (fun i ↦ eLpNorm (f i) q μ) j).trans_lt hf.lt_top
+    memLp_iff.mpr ((inhmgELpNorm_eq_eLpNorm (by exact_mod_cast hq)).trans_lt
+      ((le_tsum (fun i ↦ eLpNorm (f i) q μ) j).trans_lt hf.lt_top))
   let g : ℕ → Lp ℝ q μ := fun j ↦ (hmem j).toLp (f j)
   have hg : ∀ j, ‖g j‖ₑ = eLpNorm (f j) q μ := fun j ↦
     (MeasureTheory.Lp.eNorm_def _).trans (eLpNorm_congr_ae (hmem j).coeFn_toLp)
@@ -1091,7 +1092,8 @@ theorem memLp_glynnRheeEstimator_and_integral_sq_le {μ : Measure Ω} [IsProbabi
     refine (add_le_add hhead hmink).trans_eq ?_
     rw [← ENNReal.ofReal_add hB (by positivity)]
   have hmem : MemLp (glynnRheeEstimator φ k X Y) 2 μ :=
-    heLp_est.trans_lt ENNReal.ofReal_lt_top
+    memLp_iff.mpr ((inhmgELpNorm_eq_eLpNorm one_le_two).trans_lt
+      (heLp_est.trans_lt ENNReal.ofReal_lt_top))
   refine ⟨hmem, ?_⟩
   rw [integral_sq_eq_lpNorm_sq hmem, glynnRheeSecondMomentBound_def]
   have hlp_le : lpNorm (glynnRheeEstimator φ k X Y) 2 μ ≤
@@ -1223,7 +1225,8 @@ theorem integral_glynnRheeEstimator_eq {μ : Measure Ω} [IsProbabilityMeasure �
     rw [← memLp_one_iff_integrable]
     have hle := eLpNorm_tsum_le (by norm_num : (1 : ℝ≥0) ≤ 1) heLp_ne
     rw [ENNReal.coe_one] at hle
-    exact hle.trans_lt (by simpa using heLp_ne.lt_top)
+    exact memLp_iff.mpr ((inhmgELpNorm_eq_eLpNorm le_rfl).trans_lt
+      (hle.trans_lt (by simpa using heLp_ne.lt_top)))
   have hS_bound : ∀ N : ℕ, ∀ᵐ ω ∂μ, ‖S N ω‖ ≤ B + ∑' m : ℕ, tailBound m ω := by
     intro N
     filter_upwards [hfaith, hfin] with ω hω_faith hω_fin

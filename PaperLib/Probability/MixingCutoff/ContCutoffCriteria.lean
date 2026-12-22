@@ -32,6 +32,11 @@ profile mixing times with `Matrix.mixingTime`, following Guan-Yu Chen and Lauren
   specialized to `Matrix.ctmcMaxTvDist` and `Matrix.ctmcMixingTime`.
 * `ProbabilityTheory.profileMixingTime_maxTvDist_eq_mixingTime`:
   `profileMixingTime (P.maxTvDist π) ε = P.mixingTime π ε`.
+
+## References
+
+* Kazuki Okamura, *Cutoff on non-negatively curved chains without symmetric support condition*,
+  arXiv:2609.28518 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

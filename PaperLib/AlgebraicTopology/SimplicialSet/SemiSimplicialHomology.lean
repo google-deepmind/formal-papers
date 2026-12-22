@@ -78,6 +78,11 @@ All results are proved under standard Lean axioms.
 ## Literature
 
 - A. Hatcher (2002), *Algebraic Topology*, Cambridge University Press, pp. 103, 118.
+
+## References
+
+* Tamal K. Dey, Tao Hou, Dmitriy Morozov, *Apex Representatives*, arXiv:2502.17704 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,17 +239,17 @@ variable {R : Type v} [Ring R] {C : ChainComplex (ModuleCat.{w} R) ℕ}
 def toChainComplex (A : ChainSubcomplex C) : ChainComplex (ModuleCat.{w} R) ℕ where
   X n := ModuleCat.of R (A.level n)
   d p q := ModuleCat.ofHom <|
-    ((C.d p q).hom.comp (A.level p).subtype).codRestrict _ fun x ↦ A.d_mem_any p q x.2
+    ((C.d p q).hom.comp (A.level p).subtype).codRestrict _ fun x ↦ A.d_mem_any p q x.property
   shape _ _ h := ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ Subtype.ext (by simp [C.shape _ _ h])
   d_comp_d' p q r _ _ := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext <| by
-    change (C.d q r).hom ((C.d p q).hom x.1) = 0
+    change (C.d q r).hom ((C.d p q).hom x.val) = 0
     rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, C.d_comp_d]
     rfl
 
 /-- Action of the differential on `toChainComplex A`. -/
 @[simp]
 theorem toChainComplex_d (A : ChainSubcomplex C) (p q : ℕ) (x : A.level p) :
-    ((A.toChainComplex.d p q).hom x).1 = (C.d p q).hom x.1 := rfl
+    ((A.toChainComplex.d p q).hom x).val = (C.d p q).hom x.val := rfl
 
 /-- Canonical monic chain inclusion `A.toChainComplex ⟶ C`. -/
 @[expose, simps f]
@@ -263,7 +268,7 @@ def relChainComplex (A B : ChainSubcomplex C) (_hBA : B ≤ A) :
     ChainComplex (ModuleCat.{w} R) ℕ where
   X n := ModuleCat.of R (↥(A.level n) ⧸ (B.level n).comap (A.level n).subtype)
   d p q := ModuleCat.ofHom <| Submodule.mapQ _ _
-    (((C.d p q).hom.comp (A.level p).subtype).codRestrict _ fun x ↦ A.d_mem_any p q x.2)
+    (((C.d p q).hom.comp (A.level p).subtype).codRestrict _ fun x ↦ A.d_mem_any p q x.property)
     fun x hx ↦ B.d_mem_any p q hx
   shape _ _ h := ModuleCat.hom_ext <| LinearMap.ext fun z ↦ by
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z

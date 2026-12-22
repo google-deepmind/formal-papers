@@ -34,6 +34,11 @@ $s = 0, -1/2$.
   `NumberTheory.rectEpsteinLatticeZetaCont`, `NumberTheory.rectEpsteinQuadrantZetaCont`,
   `NumberTheory.rectEpsteinQuadrantZetaCont_neg_half`,
   `NumberTheory.rectEpsteinQuadrantZetaCont_zero`
+
+## References
+
+* Byron Droguett, Claudio Bórquez, *Casimir effect of a rough membrane in an Aether-like
+  Lorentz-violating scenario*, arXiv:2404.13187 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,17 +136,17 @@ theorem rectThetaTail_mul_eq_poisson {r₁ r₂ t : ℝ} (hr₁ : 0 < r₁) (hr�
 
 /-- Full 2D rectangular Epstein lattice zeta series $Z_{r_1, r_2}(s)$. -/
 def rectEpsteinLatticeZeta (r₁ r₂ : ℝ) (s : ℂ) : ℂ := ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)},
-  ((r₁ * (p.1.1 : ℝ) ^ 2 + r₂ * (p.1.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s)
+  ((r₁ * (p.val.1 : ℝ) ^ 2 + r₂ * (p.val.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s)
 
 /-- Unapplied definitional equality for `NumberTheory.rectEpsteinLatticeZeta`. -/
 theorem rectEpsteinLatticeZeta_def : rectEpsteinLatticeZeta = fun (r₁ r₂ : ℝ) (s : ℂ) ↦
     ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)},
-      ((r₁ * (p.1.1 : ℝ) ^ 2 + r₂ * (p.1.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s) := by rfl
+      ((r₁ * (p.val.1 : ℝ) ^ 2 + r₂ * (p.val.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s) := by rfl
 
 /-- Evaluation formula for `NumberTheory.rectEpsteinLatticeZeta`. -/
 @[grind =] theorem rectEpsteinLatticeZeta_apply (r₁ r₂ : ℝ) (s : ℂ) :
     rectEpsteinLatticeZeta r₁ r₂ s = ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)},
-      ((r₁ * (p.1.1 : ℝ) ^ 2 + r₂ * (p.1.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s) := by rfl
+      ((r₁ * (p.val.1 : ℝ) ^ 2 + r₂ * (p.val.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s) := by rfl
 
 /-- First-quadrant 2D rectangular Epstein zeta series $Z_{r_1, r_2}^+(s)$. -/
 def rectEpsteinQuadrantZeta (r₁ r₂ : ℝ) (s : ℂ) : ℂ := ∑' p : ℕ × ℕ,
@@ -161,11 +166,11 @@ private lemma quadrant_form_pos {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 
     0 < r₁ * ((p.1 + 1 : ℕ) : ℝ) ^ 2 + r₂ * ((p.2 + 1 : ℕ) : ℝ) ^ 2 := by positivity
 
 private lemma lattice_form_pos {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
-    (p : {p : ℤ × ℤ // p ≠ (0, 0)}) : 0 < r₁ * (p.1.1 : ℝ) ^ 2 + r₂ * (p.1.2 : ℝ) ^ 2 := by
-  by_cases h1 : p.1.1 = 0
-  · have h2 : p.1.2 ≠ 0 := fun h ↦ p.2 (Prod.ext h1 h)
-    nlinarith [sq_pos_of_ne_zero (Int.cast_ne_zero (α := ℝ).mpr h2), sq_nonneg (p.1.1 : ℝ)]
-  · nlinarith [sq_pos_of_ne_zero (Int.cast_ne_zero (α := ℝ).mpr h1), sq_nonneg (p.1.2 : ℝ)]
+    (p : {p : ℤ × ℤ // p ≠ (0, 0)}) : 0 < r₁ * (p.val.1 : ℝ) ^ 2 + r₂ * (p.val.2 : ℝ) ^ 2 := by
+  by_cases h1 : p.val.1 = 0
+  · have h2 : p.val.2 ≠ 0 := fun h ↦ p.property (Prod.ext h1 h)
+    nlinarith [sq_pos_of_ne_zero (Int.cast_ne_zero (α := ℝ).mpr h2), sq_nonneg (p.val.1 : ℝ)]
+  · nlinarith [sq_pos_of_ne_zero (Int.cast_ne_zero (α := ℝ).mpr h1), sq_nonneg (p.val.2 : ℝ)]
 
 private lemma summable_quadrant_rpow {r₁ r₂ σ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) (hσ : 1 < σ) :
     Summable fun p : ℕ × ℕ ↦
@@ -214,9 +219,10 @@ private def latticeEquiv :
     | .inl (b, m) => ⟨(0, nzInt b m), by simp [nzInt_ne_zero]⟩
     | .inr (.inl (b, n)) => ⟨(nzInt b n, 0), by simp [nzInt_ne_zero]⟩
     | .inr (.inr (b₁, b₂, n, m)) => ⟨(nzInt b₁ n, nzInt b₂ m), by simp [nzInt_ne_zero]⟩
-  invFun p := if p.1.1 = 0 then .inl (sgnNat p.1.2)
-    else if p.1.2 = 0 then .inr (.inl (sgnNat p.1.1))
-    else .inr (.inr ((sgnNat p.1.1).1, (sgnNat p.1.2).1, (sgnNat p.1.1).2, (sgnNat p.1.2).2))
+  invFun p := if p.val.1 = 0 then .inl (sgnNat p.val.2)
+    else if p.val.2 = 0 then .inr (.inl (sgnNat p.val.1))
+    else .inr (.inr ((sgnNat p.val.1).1, (sgnNat p.val.2).1, (sgnNat p.val.1).2,
+        (sgnNat p.val.2).2))
   left_inv | .inl _ | .inr (.inl _) | .inr (.inr _) => by simp [nzInt_ne_zero, sgnNat_nzInt]
   right_inv p := by
     obtain ⟨⟨n, m⟩, hnm⟩ := p; dsimp only; split_ifs with hn hm
@@ -246,14 +252,14 @@ private lemma lattice_sum_split {M : Type*} [AddCommMonoid M] [TopologicalSpace 
     (h₂ : Summable fun n : ℕ ↦ g 0 (((n + 1 : ℕ) : ℝ) ^ 2))
     (h₁ : Summable fun n : ℕ ↦ g (((n + 1 : ℕ) : ℝ) ^ 2) 0)
     (hq : Summable fun p : ℕ × ℕ ↦ g (((p.1 + 1 : ℕ) : ℝ) ^ 2) (((p.2 + 1 : ℕ) : ℝ) ^ 2)) :
-    (Summable fun p : {p : ℤ × ℤ // p ≠ (0, 0)} ↦ g ((p.1.1 : ℝ) ^ 2) ((p.1.2 : ℝ) ^ 2)) ∧
-      ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)}, g ((p.1.1 : ℝ) ^ 2) ((p.1.2 : ℝ) ^ 2) =
+    (Summable fun p : {p : ℤ × ℤ // p ≠ (0, 0)} ↦ g ((p.val.1 : ℝ) ^ 2) ((p.val.2 : ℝ) ^ 2)) ∧
+      ∑' p : {p : ℤ × ℤ // p ≠ (0, 0)}, g ((p.val.1 : ℝ) ^ 2) ((p.val.2 : ℝ) ^ 2) =
         2 • (∑' n : ℕ, g 0 (((n + 1 : ℕ) : ℝ) ^ 2)) + 2 • (∑' n : ℕ, g (((n + 1 : ℕ) : ℝ) ^ 2) 0)
           + 4 • (∑' p : ℕ × ℕ, g (((p.1 + 1 : ℕ) : ℝ) ^ 2) (((p.2 + 1 : ℕ) : ℝ) ^ 2)) := by
   let G : (Bool × ℕ) ⊕ (Bool × ℕ) ⊕ (Bool × Bool × ℕ × ℕ) → M
     | .inl x => g 0 (((x.2 + 1 : ℕ) : ℝ) ^ 2) | .inr (.inl x) => g (((x.2 + 1 : ℕ) : ℝ) ^ 2) 0
     | .inr (.inr x) => g (((x.2.2.1 + 1 : ℕ) : ℝ) ^ 2) (((x.2.2.2 + 1 : ℕ) : ℝ) ^ 2)
-  have hG : ∀ x, g (((latticeEquiv x).1.1 : ℝ) ^ 2) (((latticeEquiv x).1.2 : ℝ) ^ 2) = G x := by
+  have hG : ∀ x, g (((latticeEquiv x).val.1 : ℝ) ^ 2) (((latticeEquiv x).val.2 : ℝ) ^ 2) = G x := by
     rintro (⟨b, m⟩ | ⟨b, n⟩ | ⟨b₁, b₂, n, m⟩) <;> simp [G, latticeEquiv, nzInt_sq]
   obtain ⟨hs1, ht1⟩ := bool_snd_sum h₂; obtain ⟨hs2, ht2⟩ := bool_snd_sum h₁
   obtain ⟨hs3a, ht3a⟩ := bool_snd_sum hq; obtain ⟨hs3, ht3⟩ := bool_snd_sum hs3a
@@ -266,7 +272,7 @@ private lemma lattice_sum_split {M : Type*} [AddCommMonoid M] [TopologicalSpace 
 /-- Absolute convergence of `rectEpsteinLatticeZeta` ($r_1, r_2 > 0$, $\mathrm{Re}(s) > 1$). -/
 theorem summable_rectEpsteinLatticeZeta {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
     {s : ℂ} (hs : 1 < s.re) : Summable fun p : {p : ℤ × ℤ // p ≠ (0, 0)} ↦
-      ((r₁ * (p.1.1 : ℝ) ^ 2 + r₂ * (p.1.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s) :=
+      ((r₁ * (p.val.1 : ℝ) ^ 2 + r₂ * (p.val.2 : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s) :=
   .of_norm ((lattice_sum_split (g := fun a b : ℝ ↦ (r₁ * a + r₂ * b) ^ (-s.re))
     ((summable_axis_rpow hr₂ hs).congr fun _ ↦ by rw [mul_zero, zero_add])
     ((summable_axis_rpow hr₁ hs).congr fun _ ↦ by rw [mul_zero, add_zero])
@@ -282,7 +288,7 @@ theorem rectEpsteinQuadrantZeta_eq {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ :
   have hax : ∀ r > 0, (∑' k : ℕ, ((r * ((k + 1 : ℕ) : ℝ) ^ 2 : ℝ) : ℂ) ^ (-s)) =
       (r : ℂ) ^ (-s) * riemannZeta (2 * s) := fun r hr ↦ by
     rw [zeta_eq_tsum_one_div_nat_add_one_cpow hs2, ← tsum_mul_left]; refine tsum_congr fun k ↦ ?_
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hr.le (sq_nonneg _), one_div,
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hr.le, one_div,
       ← Complex.cpow_neg, show ((k + 1 : ℕ) : ℝ) ^ 2 = ((k + 1 : ℕ) : ℝ) ^ (2 : ℝ) by norm_num,
       ← Complex.cpow_mul_ofReal_nonneg (by positivity) 2 (-s), Complex.ofReal_natCast,
       Nat.cast_add, Nat.cast_one, Complex.ofReal_ofNat, show (2 : ℂ) * -s = -(2 * s) by ring,
@@ -307,8 +313,8 @@ private lemma integrableOn_cpow_mul_exp_neg_mul {s : ℂ} {Q : ℝ} (hs : 0 < s.
   have hcm : IntegrableOn (fun x : ℝ ↦ ((Q : ℂ) ^ (s - 1))⁻¹ * ((Q * x : ℝ) ^ (s - 1) *
       (Real.exp (-(Q * x)) : ℂ))) (Ioi 0) :=
     ((integrableOn_Ioi_comp_mul_left_iff _ 0 hQ).mpr hgam).const_mul _
-  exact hcm.congr_fun (fun t ht ↦ by dsimp only; rw [Complex.ofReal_mul,
-    Complex.mul_cpow_ofReal_nonneg hQ.le ht.le, mul_assoc, neg_mul,
+  exact hcm.congr_fun (fun t _ ↦ by dsimp only; rw [Complex.ofReal_mul,
+    Complex.ofReal_mul_cpow hQ.le, mul_assoc, neg_mul,
     ← mul_assoc _ ((Q : ℂ) ^ (s - 1)), inv_mul_cancel₀ hne, one_mul]) measurableSet_Ioi
 
 private lemma mellin_tsum_exp_neg_mul {ι : Type*} [Countable ι] {Q : ι → ℝ}

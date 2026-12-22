@@ -51,6 +51,9 @@ finite threshold scheme with approximation ratio `4831 / 10000 ∈ (0.483, 0.489
 
 - U. Feige and S. Jozeph, *Oblivious Algorithms for the Maximum Directed Cut Problem*,
   Algorithmica 71 (2015), no. 2, 409–428, doi:10.1007/s00453-013-9806-2.
+* Raghuvansh R. Saxena, Noah Singer, Madhu Sudan, Santhoshini Velusamy, *Streaming complexity of
+  CSPs with randomly ordered constraints*, arXiv:2207.07158 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

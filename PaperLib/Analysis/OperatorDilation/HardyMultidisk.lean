@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
@@ -44,6 +45,11 @@ with coefficient Hilbert space `E`, modeled canonically as `lp (fun _ : (ι →�
   `HardyMultidisk.differentiableOn_evalAt`: the `ℓ²`-multidisk domain, monomial evaluation,
   bounded evaluation operators, uniqueness principle, and Fréchet holomorphicity of point
   evaluation.
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *A Hilbert space approach to singularities of
+  functions*, arXiv:2205.05012 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -192,9 +198,11 @@ noncomputable def monomialShift (ι : Type*) (E : Type*) [NormedAddCommGroup E]
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨fun β ↦ if α ≤ β then f (β - α) else 0, memℓp_monomialShift α f⟩
       map_add' := fun f g ↦ by
-        ext β; simp only [lp.coeFn_add, Pi.add_apply]; split_ifs <;> simp
+        ext β; simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk]; split_ifs <;> simp
       map_smul' := fun c f ↦ by
-        ext β; simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp }
+        ext β
+        simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply, lp.coe_mk]
+        split_ifs <;> simp }
     1 fun f ↦ by
       rw [one_mul]
       refine lp.norm_le_of_forall_eq_indicator_comp (injOn_tsub α) fun β ↦ ?_
@@ -341,11 +349,11 @@ theorem coordShift_doublyCommuting {i j : ι} (hij : i ≠ j) :
   ext f α
   simp only [ContinuousLinearMap.comp_apply, coordShift_adjoint_apply_coe, coordShift_apply_coe]
   have hval : (α + Finsupp.single j 1 : ι →₀ ℕ) i = α i := by
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hij, add_zero]
+    rw [add_apply, Finsupp.single_eq_of_ne hij, add_zero]
   by_cases h : 1 ≤ α i
   · rw [ite_eq_left (hval.symm ▸ h), ite_eq_left h]
     refine congrArg (⇑f) (Finsupp.ext fun k ↦ ?_)
-    simp only [Finsupp.tsub_apply, Finsupp.add_apply]
+    simp only [Finsupp.tsub_apply, add_apply]
     by_cases hki : k = i
     · subst hki; simp [Finsupp.single_eq_of_ne hij]
     · by_cases hkj : k = j
@@ -409,7 +417,7 @@ theorem tendsto_coordShift_adjoint_pow (i : ι) (f : HardySpace ι E) :
       Finset.disjoint_right.mpr fun _ hmem hms ↦ by
         rcases Finset.mem_image.mp hmem with ⟨α, _, rfl⟩
         have hle := Finset.le_sup (f := fun β : ι →₀ ℕ ↦ β i) hms
-        simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hle; omega
+        simp only [add_apply, Finsupp.single_eq_same] at hle; omega
     calc (∑ α ∈ s, ‖f α‖ ^ 2) + (∑ α ∈ t, ‖f (α + Finsupp.single i n)‖ ^ 2)
         = ∑ β ∈ s ∪ t.image (fun α ↦ α + Finsupp.single i n), ‖f β‖ ^ 2 := by
           rw [Finset.sum_union hdisj, Finset.sum_image (fun _ _ _ _ h ↦ hinj h)]
@@ -478,8 +486,8 @@ noncomputable def hardySubspaceEquiv (E₀ : Submodule ℂ E) :
   toFun f :=
     ⟨⟨fun α ↦ (f α : E),
       memℓp_norm_iff.mp (by simpa only [Submodule.norm_coe] using (lp.memℓp f).norm)⟩,
-      fun α ↦ (f α).2⟩
-  invFun g := ⟨fun α ↦ ⟨g.1 α, g.2 α⟩, memℓp_norm_iff.mp ((lp.memℓp g.1).norm)⟩
+      fun α ↦ (f α).property⟩
+  invFun g := ⟨fun α ↦ ⟨g.val α, g.property α⟩, memℓp_norm_iff.mp ((lp.memℓp g.val).norm)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -495,7 +503,7 @@ theorem hardySubspaceEquiv_apply_coe (E₀ : Submodule ℂ E) (f : HardySpace ι
 @[simp]
 theorem hardySubspaceEquiv_symm_apply_coe (E₀ : Submodule ℂ E)
     (g : hardySubspace (ι := ι) E₀) (α : ι →₀ ℕ) :
-    ((hardySubspaceEquiv (ι := ι) E₀).symm g α : E) = g.1 α := rfl
+    ((hardySubspaceEquiv (ι := ι) E₀).symm g α : E) = g.val α := rfl
 
 /-- `hardySubspaceEquiv` intertwines the coordinate shifts on `HardySpace ι E₀` and
 `HardySpace ι E`. -/
@@ -562,7 +570,8 @@ theorem isJointReducing_coordShift_iff [CompleteSpace E]
         | empty => convert hg; ext β; simp [trunc]
         | insert i s _ ih =>
           convert L.sub_mem ih (hinv i _ (hadj i _ ih)) using 1; ext β
-          simp only [lp.coeFn_sub, Pi.sub_apply, coordShift_apply_coe, coordShift_adjoint_apply_coe]
+          simp only [FunLike.coe_sub, Pi.sub_apply, coordShift_apply_coe,
+            coordShift_adjoint_apply_coe]
           by_cases hbi : 1 ≤ β i
           · simp [trunc, hbi, tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr hbi),
               show β i ≠ 0 by omega]
@@ -655,7 +664,7 @@ theorem monomialEval_add (z : MultidiskAmbient ι) (α β : ι →₀ ℕ) :
   let s : Finset ι := α.support ∪ β.support
   rw [hprod (α + β) s (Finsupp.support_add), hprod α s Finset.subset_union_left,
     hprod β s Finset.subset_union_right, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ ↦ by rw [Finsupp.add_apply, pow_add]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [add_apply, pow_add]
 
 theorem norm_monomialEval (z : MultidiskAmbient ι) (α : ι →₀ ℕ) :
     ‖monomialEval z α‖ = ∏ i ∈ α.support, ‖z i‖ ^ (α i) := by
@@ -697,16 +706,17 @@ private theorem summable_and_tsum_prod_monomial_le {a : ι → ℝ} (ha0 : ∀ i
           Finset.le_sup (f := fun β : ι →₀ ℕ ↦ S.sup (fun j ↦ β j)) hα
         omega
       calc ∑ α ∈ u, ∏ i ∈ α.support, (a i) ^ (α i)
-          = ∑ α ∈ u, ∏ i ∈ S.attach, (a i.1) ^ (emb α i.1 i.2) :=
+          = ∑ α ∈ u, ∏ i ∈ S.attach, (a i.val) ^ (emb α i.val i.property) :=
             Finset.sum_congr rfl fun α hα ↦ by
               rw [Finset.prod_attach S (fun i ↦ (a i) ^ (α i))]
               exact Finset.prod_subset (hS_sub α hα) fun i _ hi ↦ by
                 rw [Finsupp.notMem_support_iff.mp hi, pow_zero]
-        _ = ∑ f ∈ u.image emb, ∏ i ∈ S.attach, (a i.1) ^ (f i.1 i.2) := by
+        _ = ∑ f ∈ u.image emb, ∏ i ∈ S.attach, (a i.val) ^ (f i.val i.property) := by
             rw [Finset.sum_image (fun α hα β hβ h ↦ hinj hα hβ h)]
-        _ ≤ ∑ f ∈ S.pi (fun _ ↦ Finset.range (N + 1)), ∏ i ∈ S.attach, (a i.1) ^ (f i.1 i.2) :=
+        _ ≤ ∑ f ∈ S.pi (fun _ ↦ Finset.range (N +
+          1)), ∏ i ∈ S.attach, (a i.val) ^ (f i.val i.property) :=
             Finset.sum_le_sum_of_subset_of_nonneg himg fun _ _ _ ↦
-              Finset.prod_nonneg fun i _ ↦ pow_nonneg (ha0 i.1) _
+              Finset.prod_nonneg fun i _ ↦ pow_nonneg (ha0 i.val) _
     refine hprod_ge.trans ?_
     rw [show ∏ i ∈ S, (1 - a i)⁻¹ = (∏ i ∈ s₀, (1 - a i)⁻¹) * (∏ i ∈ S \ s₀, (1 - a i)⁻¹) by
       rw [← Finset.prod_union Finset.disjoint_sdiff,
@@ -864,10 +874,11 @@ noncomputable def evalAt (z : MultidiskAmbient ι) (hz : z ∈ multidisk ι) :
   LinearMap.mkContinuous
     { toFun := fun f ↦ ∑' α : ι →₀ ℕ, monomialEval z α • f α
       map_add' := fun f g ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, smul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, smul_add]
         exact (summable_monomialEval_smul hz f).tsum_add (summable_monomialEval_smul hz g)
       map_smul' := fun c f ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply, smul_comm (monomialEval z _) c]
+        simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
+          smul_comm (monomialEval z _) c]
         exact (summable_monomialEval_smul hz f).tsum_const_smul c }
     (Real.sqrt (∑' α : ι →₀ ℕ, ‖monomialEval z α‖ ^ 2))
     fun f ↦ by
@@ -1007,7 +1018,7 @@ theorem eq_zero_of_forall_evalAt_eq_zero {f : HardySpace ι E}
         simp [lp.single_apply, hia, hwt i (fun h ↦ hi (Finset.mem_insert_of_mem h))]
       rw [← hf z hz_md hz_supp, evalAt_def]
       let e : ℕ × {β : ι →₀ ℕ // β a = 0} ≃ (ι →₀ ℕ) :=
-        { toFun := fun p ↦ p.2.1 + Finsupp.single a p.1
+        { toFun := fun p ↦ p.2.val + Finsupp.single a p.1
           invFun := fun γ ↦ (γ a, ⟨γ - Finsupp.single a (γ a), by simp⟩)
           left_inv := fun ⟨k, ⟨β, hβ⟩⟩ ↦ by ext <;> simp [hβ]
           right_inv := fun γ ↦ by
@@ -1121,24 +1132,24 @@ private theorem differentiableOn_evalAt_line {z h : MultidiskAmbient ι} {r : �
     rw [sub_apply, sum_apply, evalAt_def]
     let tc : Set (ι →₀ ℕ) := (t : Set (ι →₀ ℕ))ᶜ
     have hsub_eq : (∑' α : ι →₀ ℕ, monomialEval (z + ζ • h) α • f α) - ∑ α ∈ t, (T α ζ) f =
-        ∑' α : tc, monomialEval (z + ζ • h) α.1 • f α.1 := by
+        ∑' α : tc, monomialEval (z + ζ • h) α.val • f α.val := by
       have hT_eq : ∑ α ∈ t, (T α ζ) f = ∑ α ∈ t, monomialEval (z + ζ • h) α • f α :=
         Finset.sum_congr rfl fun _ _ ↦ rfl
       rw [hT_eq, ← (summable_monomialEval_smul hzζ f).sum_add_tsum_compl (s := t),
         add_sub_cancel_left]
     rw [hsub_eq]
-    have hz_c : Summable (fun α : tc ↦ ‖monomialEval (z + ζ • h) α.1‖ ^ 2) :=
+    have hz_c : Summable (fun α : tc ↦ ‖monomialEval (z + ζ • h) α.val‖ ^ 2) :=
       (summable_norm_monomialEval_sq hzζ).comp_injective Subtype.val_injective
-    have hf_c : Summable (fun α : tc ↦ ‖f α.1‖ ^ 2) :=
+    have hf_c : Summable (fun α : tc ↦ ‖f α.val‖ ^ 2) :=
       (hasSum_norm_sq_hardy f).summable.comp_injective Subtype.val_injective
     refine (norm_tsum_smul_le hz_c hf_c).trans
       (mul_le_mul (Real.sqrt_le_sqrt ?_) ?_ (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
-    · have hu_c : Summable (fun α : tc ↦ ‖monomialEval u α.1‖ ^ 2) :=
+    · have hu_c : Summable (fun α : tc ↦ ‖monomialEval u α.val‖ ^ 2) :=
         (summable_norm_monomialEval_sq hu_md).comp_injective Subtype.val_injective
       have hcomp := eq_sub_of_add_eq'
         ((summable_norm_monomialEval_sq hu_md).sum_add_tsum_compl (s := t))
-      have hpt : ∀ α : tc, ‖monomialEval (z + ζ • h) α.1‖ ^ 2 ≤ ‖monomialEval u α.1‖ ^ 2 :=
-        fun α ↦ pow_le_pow_left₀ (norm_nonneg _) (hdom ζ hζ α.1) 2
+      have hpt : ∀ α : tc, ‖monomialEval (z + ζ • h) α.val‖ ^ 2 ≤ ‖monomialEval u α.val‖ ^ 2 :=
+        fun α ↦ pow_le_pow_left₀ (norm_nonneg _) (hdom ζ hζ α.val) 2
       exact (Summable.tsum_le_tsum hpt hz_c hu_c).trans_eq hcomp
     · rw [← Real.sqrt_sq (norm_nonneg f), ← (hasSum_norm_sq_hardy f).tsum_eq]
       refine Real.sqrt_le_sqrt ?_
@@ -1313,8 +1324,9 @@ theorem differentiableOn_evalAt :
     rw [heval_clm]
     have hev : (fun ζ : ℂ ↦ F (z + ζ • h) (monomialVec ι α e)) =ᶠ[𝓝 0]
         fun ζ : ℂ ↦ monomialEval (z + ζ • h) α • e := by
-      filter_upwards [(isOpen_multidisk.preimage (continuous_const.add
-        (continuous_id.smul continuous_const))).mem_nhds (by simpa using hz)] with ζ hζ
+      have hcont : Continuous (fun ζ : ℂ ↦ z + ζ • h) :=
+        continuous_const.add (continuous_id.smul continuous_const)
+      filter_upwards [(isOpen_multidisk.preimage hcont).mem_nhds (by simpa using hz)] with ζ hζ
       dsimp only [F]; rw [dite_eq_left (show z + ζ • h ∈ multidisk ι from hζ), evalAt_monomialVec]
     rw [hev.deriv_eq]
     have hdiff_mono : DifferentiableAt ℂ (fun w : MultidiskAmbient ι ↦ monomialEval w α) z :=

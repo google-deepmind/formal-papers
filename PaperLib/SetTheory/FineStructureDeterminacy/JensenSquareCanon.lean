@@ -479,7 +479,7 @@ theorem isTowerHFD1_succ_of_reductParam_s1 {β : Ordinal.{u}} (hβ : 0 < β) (k 
   let idxQ : Fin (m + 10) := ⟨m + 7, by omega⟩
   let idxT : Fin (m + 10) := ⟨m + 9, by omega⟩
   let fTup : Fin (m + 1) → Fin (m + 10) :=
-    Fin.cases idxT (fun i : Fin m ↦ ⟨i.1 + 1, by omega⟩)
+    Fin.cases idxT (fun i : Fin m ↦ ⟨i.val + 1, by omega⟩)
   let eqBody : Delta0A (m + 10) :=
     (d0AEqPair.mapVars ![idxC, idxC0, idxA0]).and <|
       (d0AEqPair.mapVars ![idxP, idxC0, idxQ]).and <|

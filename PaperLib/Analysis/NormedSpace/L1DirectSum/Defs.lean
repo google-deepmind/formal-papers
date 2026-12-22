@@ -46,6 +46,11 @@ developed in `PaperLib.Analysis.NormedSpace.L1DirectSum.Theory`.
 - `NormedSpace.L1DirectSum.toDirectSumEquiv`, `NormedSpace.L1DirectSum.congr`,
   `NormedSpace.L1DirectSum.curryEquiv`, `NormedSpace.L1DirectSum.fintypeEquivPiLp`,
   `NormedSpace.L1DirectSum.finPrefixEquiv`: structural equivalences.
+
+## References
+
+* A. Ya. Helemskii, T. Oikhberg, *Free and projective generalized multinormed spaces*,
+  arXiv:2109.01786 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -704,30 +709,31 @@ contractions `(φ : ∀ i, X i →L[𝕜] M)` with `‖φ i‖ ≤ 1` correspond
 def coprodContractionEquiv :
     {φ : ∀ i, X i →L[𝕜] M // ∀ i, ‖φ i‖ ≤ 1} ≃
       {Φ : L1DirectSum 𝕜 X →L[𝕜] M // ‖Φ‖ ≤ 1} where
-  toFun φ := ⟨coprod φ.1 ⟨1, by rintro _ ⟨i, rfl⟩; exact φ.2 i⟩, norm_coprod_le_one φ.1 φ.2⟩
-  invFun Φ := ⟨fun i ↦ Φ.1.comp (single (𝕜 := 𝕜) i), fun i ↦ by
-    calc ‖Φ.1.comp (single (𝕜 := 𝕜) i)‖ ≤ ‖Φ.1‖ * ‖single (𝕜 := 𝕜) i‖ :=
+  toFun φ := ⟨coprod φ.val ⟨1, by rintro _ ⟨i, rfl⟩; exact φ.property i⟩,
+    norm_coprod_le_one φ.val φ.property⟩
+  invFun Φ := ⟨fun i ↦ Φ.val.comp (single (𝕜 := 𝕜) i), fun i ↦ by
+    calc ‖Φ.val.comp (single (𝕜 := 𝕜) i)‖ ≤ ‖Φ.val‖ * ‖single (𝕜 := 𝕜) i‖ :=
           ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ 1 * 1 := mul_le_mul Φ.2
+      _ ≤ 1 * 1 := mul_le_mul Φ.property
           (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp)
           (norm_nonneg _) zero_le_one
       _ = 1 := mul_one 1⟩
   left_inv φ := Subtype.ext <| funext fun i ↦
-    coprod_comp_single φ.1 ⟨1, by rintro _ ⟨j, rfl⟩; exact φ.2 j⟩ i
-  right_inv Φ := Subtype.ext <| (coprod_unique Φ.1).symm
+    coprod_comp_single φ.val ⟨1, by rintro _ ⟨j, rfl⟩; exact φ.property j⟩ i
+  right_inv Φ := Subtype.ext <| (coprod_unique Φ.val).symm
 
 /-- Forward map of `coprodContractionEquiv` evaluated on a vector. -/
 @[simp, grind =]
 theorem coprodContractionEquiv_apply (φ : {φ : ∀ i, X i →L[𝕜] M // ∀ i, ‖φ i‖ ≤ 1})
     (i : ι) (v : X i) :
-    (coprodContractionEquiv 𝕜 X M φ).1 (single (𝕜 := 𝕜) i v) = φ.1 i v :=
-  coprod_single φ.1 ⟨1, by rintro _ ⟨j, rfl⟩; exact φ.2 j⟩ i v
+    (coprodContractionEquiv 𝕜 X M φ).val (single (𝕜 := 𝕜) i v) = φ.val i v :=
+  coprod_single φ.val ⟨1, by rintro _ ⟨j, rfl⟩; exact φ.property j⟩ i v
 
 /-- Inverse map of `coprodContractionEquiv` at index `i`. -/
 @[simp, grind =]
 theorem coprodContractionEquiv_symm_apply (Φ : {Φ : L1DirectSum 𝕜 X →L[𝕜] M // ‖Φ‖ ≤ 1})
     (i : ι) :
-    ((coprodContractionEquiv 𝕜 X M).symm Φ).1 i = Φ.1.comp (single (𝕜 := 𝕜) i) :=
+    ((coprodContractionEquiv 𝕜 X M).symm Φ).val i = Φ.val.comp (single (𝕜 := 𝕜) i) :=
   rfl
 
 end NormedCoprod
@@ -797,15 +803,15 @@ def congr {ι κ : Type*} {X : ι → Type*}
       have hzero : ∀ {a b : ι} (h : a = b) (v : X a), v = 0 → (h ▸ v : X b) = 0 :=
         fun h v hv ↦ by subst h; exact hv
       refine x.toDirectSum.support'.map fun s ↦ ?_
-      refine ⟨s.1.map e, fun i ↦ ?_⟩
-      rcases s.2 (e.symm i) with hi | hz
+      refine ⟨s.val.map e, fun i ↦ ?_⟩
+      rcases s.property (e.symm i) with hi | hz
       · exact Or.inl (Multiset.mem_map.2 ⟨e.symm i, hi, e.apply_symm_apply i⟩)
       · exact Or.inr (hzero (e.apply_symm_apply i) _ hz)⟩
   invFun y :=
     mk ⟨fun k ↦ y (e k), by
       refine y.toDirectSum.support'.map fun s ↦ ?_
-      refine ⟨s.1.map e.symm, fun k ↦ ?_⟩
-      rcases s.2 (e k) with hk | hz
+      refine ⟨s.val.map e.symm, fun k ↦ ?_⟩
+      rcases s.property (e k) with hk | hz
       · exact Or.inl (Multiset.mem_map.2 ⟨e k, hk, e.symm_apply_apply k⟩)
       · exact Or.inr hz⟩
   left_inv x := by
@@ -827,8 +833,8 @@ def congr {ι κ : Type*} {X : ι → Type*}
     let z : L1DirectSum 𝕜 X :=
       mk ⟨fun i ↦ e.apply_symm_apply i ▸ x (e.symm i), by
         refine x.toDirectSum.support'.map fun s ↦ ?_
-        refine ⟨s.1.map e, fun i ↦ ?_⟩
-        rcases s.2 (e.symm i) with hi | hz
+        refine ⟨s.val.map e, fun i ↦ ?_⟩
+        rcases s.property (e.symm i) with hi | hz
         · exact Or.inl (Multiset.mem_map.2 ⟨e.symm i, hi, e.apply_symm_apply i⟩)
         · exact Or.inr (hzero (e.apply_symm_apply i) _ hz)⟩
     let s : Finset κ := x.finite_support.toFinset
@@ -902,14 +908,14 @@ def curryEquiv {ι₁ ι₂ : Type*} (X : ι₁ × ι₂ → Type*)
     L1DirectSum 𝕜 X ≃ₗᵢ[𝕜] L1DirectSum 𝕜 (fun i ↦ L1DirectSum 𝕜 (fun j ↦ X (i, j))) where
   toFun x :=
     mk ⟨fun i ↦ mk ⟨fun j ↦ x (i, j),
-      x.toDirectSum.support'.map fun s ↦ ⟨s.1.map Prod.snd, fun j ↦
-        (s.2 (i, j)).imp_left fun hij ↦ Multiset.mem_map.2 ⟨(i, j), hij, rfl⟩⟩⟩,
-      x.toDirectSum.support'.map fun s ↦ ⟨s.1.map Prod.fst, fun i ↦ by
-        by_cases hi : i ∈ s.1.map Prod.fst
+      x.toDirectSum.support'.map fun s ↦ ⟨s.val.map Prod.snd, fun j ↦
+        (s.property (i, j)).imp_left fun hij ↦ Multiset.mem_map.2 ⟨(i, j), hij, rfl⟩⟩⟩,
+      x.toDirectSum.support'.map fun s ↦ ⟨s.val.map Prod.fst, fun i ↦ by
+        by_cases hi : i ∈ s.val.map Prod.fst
         · exact Or.inl hi
         · right
           ext j
-          rcases s.2 (i, j) with hij | hz
+          rcases s.property (i, j) with hij | hz
           · exact False.elim (hi (Multiset.mem_map.2 ⟨(i, j), hij, rfl⟩))
           · exact hz⟩⟩
   invFun y :=
@@ -937,14 +943,14 @@ def curryEquiv {ι₁ ι₂ : Type*} (X : ι₁ × ι₂ → Type*)
     classical
     let y : L1DirectSum 𝕜 (fun i ↦ L1DirectSum 𝕜 (fun j ↦ X (i, j))) :=
       mk ⟨fun i ↦ mk ⟨fun j ↦ x (i, j),
-        x.toDirectSum.support'.map fun s ↦ ⟨s.1.map Prod.snd, fun j ↦
-          (s.2 (i, j)).imp_left fun hij ↦ Multiset.mem_map.2 ⟨(i, j), hij, rfl⟩⟩⟩,
-        x.toDirectSum.support'.map fun s ↦ ⟨s.1.map Prod.fst, fun i ↦ by
-          by_cases hi : i ∈ s.1.map Prod.fst
+        x.toDirectSum.support'.map fun s ↦ ⟨s.val.map Prod.snd, fun j ↦
+          (s.property (i, j)).imp_left fun hij ↦ Multiset.mem_map.2 ⟨(i, j), hij, rfl⟩⟩⟩,
+        x.toDirectSum.support'.map fun s ↦ ⟨s.val.map Prod.fst, fun i ↦ by
+          by_cases hi : i ∈ s.val.map Prod.fst
           · exact Or.inl hi
           · right
             ext j
-            rcases s.2 (i, j) with hij | hz
+            rcases s.property (i, j) with hij | hz
             · exact False.elim (hi (Multiset.mem_map.2 ⟨(i, j), hij, rfl⟩))
             · exact hz⟩⟩
     let s : Finset (ι₁ × ι₂) := x.finite_support.toFinset
@@ -990,7 +996,7 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
     (N : ℕ) :
     LinearMap.range (projFinset 𝕜 X (Finset.range N)).toLinearMap ≃ₗᵢ[𝕜]
       PiLp 1 (fun m : Fin N ↦ X m) where
-  toFun y := WithLp.toLp 1 (fun m : Fin N ↦ y.1 m)
+  toFun y := WithLp.toLp 1 (fun m : Fin N ↦ y.val m)
   invFun v :=
     let z : L1DirectSum 𝕜 X := ∑ m : Fin N, single (𝕜 := 𝕜) (m : ℕ) (WithLp.ofLp v m)
     ⟨z, ⟨z, by
@@ -1008,9 +1014,9 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
         intro m _
         exact single_eq_of_ne (fun heq ↦ hk (by subst heq; exact m.isLt)) _⟩⟩
   left_inv y := by
-    obtain ⟨x, hx⟩ := y.2
+    obtain ⟨x, hx⟩ := y.property
     ext k
-    change (∑ m : Fin N, single (𝕜 := 𝕜) (m : ℕ) (y.1 m)) k = y.1 k
+    change (∑ m : Fin N, single (𝕜 := 𝕜) (m : ℕ) (y.val m)) k = y.val k
     rw [sum_apply]
     by_cases hk : k < N
     · rw [Finset.sum_eq_single ⟨k, hk⟩]
@@ -1018,7 +1024,7 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
       · intro m _ hmk
         exact single_eq_of_ne (fun heq ↦ hmk (Fin.ext heq.symm)) _
       · intro hm; exact (hm (Finset.mem_univ _)).elim
-    · have hyk : y.1 k = 0 := by
+    · have hyk : y.val k = 0 := by
         rw [← hx]
         exact projFinset_apply_notMem (by simpa [Finset.mem_range] using hk) x
       rw [hyk, Finset.sum_eq_zero]
@@ -1035,23 +1041,23 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
   map_add' _ _ := by ext m; simp
   map_smul' _ _ := by ext m; simp
   norm_map' y := by
-    obtain ⟨x, hx⟩ := y.2
-    have hsupp : ∀ k : ℕ, y.1 k ≠ 0 → k ∈ Finset.range N := fun k hk ↦ by
+    obtain ⟨x, hx⟩ := y.property
+    have hsupp : ∀ k : ℕ, y.val k ≠ 0 → k ∈ Finset.range N := fun k hk ↦ by
       by_contra hkn
       apply hk
       rw [← hx]
       exact projFinset_apply_notMem hkn x
-    change ‖WithLp.toLp 1 (fun m : Fin N ↦ y.1 m)‖ = ‖y.1‖
-    rw [PiLp.norm_eq_of_L1, norm_eq_sum_of_support_subset y.1 hsupp]
+    change ‖WithLp.toLp 1 (fun m : Fin N ↦ y.val m)‖ = ‖y.val‖
+    rw [PiLp.norm_eq_of_L1, norm_eq_sum_of_support_subset y.val hsupp]
     symm
-    exact Finset.sum_range fun k ↦ ‖y.1 k‖
+    exact Finset.sum_range fun k ↦ ‖y.val k‖
 
 /-- Coordinate evaluation of `finPrefixEquiv X N y` at `m : Fin N`. -/
 @[simp, grind =]
 theorem finPrefixEquiv_apply (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)]
     [∀ i, NormedSpace 𝕜 (X i)] (N : ℕ)
     (y : LinearMap.range (projFinset 𝕜 X (Finset.range N)).toLinearMap) (m : Fin N) :
-    WithLp.ofLp (finPrefixEquiv (𝕜 := 𝕜) X N y) m = y.1 m :=
+    WithLp.ofLp (finPrefixEquiv (𝕜 := 𝕜) X N y) m = y.val m :=
   rfl
 
 end Equivs

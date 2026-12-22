@@ -39,12 +39,12 @@ variable {n : ℕ}
 cell `(r, c)` of `skylineDiagram α` at `(T r c, c)`. -/
 def diagramOfTableau {α : Fin n → ℕ} (T : SkylineFilling α) : Diagram n :=
   Finset.univ.biUnion fun r : Fin n ↦
-    Finset.univ.image fun c : Fin (α r) ↦ (T r c, c.1)
+    Finset.univ.image fun c : Fin (α r) ↦ (T r c, c.val)
 
 /-- Defining equation for `diagramOfTableau`. -/
 theorem diagramOfTableau_def {α : Fin n → ℕ} (T : SkylineFilling α) :
     diagramOfTableau T =
-      Finset.univ.biUnion fun r : Fin n ↦ Finset.univ.image fun c : Fin (α r) ↦ (T r c, c.1) :=
+      Finset.univ.biUnion fun r : Fin n ↦ Finset.univ.image fun c : Fin (α r) ↦ (T r c, c.val) :=
   rfl
 
 @[simp, grind =]
@@ -93,15 +93,15 @@ theorem diagramRowWeight_diagramOfTableau {α : Fin n → ℕ} {T : SkylineFilli
   · rcases Finset.mem_filter.mp hp₁ with ⟨_, hpv₁⟩
     rcases Finset.mem_filter.mp hp₂ with ⟨_, hpv₂⟩
     have h2 : p₁.2 = p₂.2 := by
-      have := congrArg (fun q : (r : Fin n) × Fin (α r) ↦ q.2.1) heq
+      have := congrArg (fun q : (r : Fin n) × Fin (α r) ↦ q.2.val) heq
       simpa using this
     exact Prod.ext (hpv₁.trans hpv₂.symm) h2
   · have hTv : T r c = v := (Finset.mem_filter.mp hrc).2
-    have hmem : (v, c.1) ∈ diagramOfTableau T := mem_diagramOfTableau_iff.mpr ⟨r, c.isLt, hTv⟩
-    refine ⟨(v, c.1), Finset.mem_filter.mpr ⟨hmem, rfl⟩, ?_⟩
+    have hmem : (v, c.val) ∈ diagramOfTableau T := mem_diagramOfTableau_iff.mpr ⟨r, c.isLt, hTv⟩
+    refine ⟨(v, c.val), Finset.mem_filter.mpr ⟨hmem, rfl⟩, ?_⟩
     dsimp only
     have hr_eq : (mem_diagramOfTableau_iff.mp hmem).choose = r :=
-      hT.col_injective c.1 _ r (mem_diagramOfTableau_iff.mp hmem).choose_spec.choose c.isLt
+      hT.col_injective c.val _ r (mem_diagramOfTableau_iff.mp hmem).choose_spec.choose c.isLt
         ((mem_diagramOfTableau_iff.mp hmem).choose_spec.choose_spec.trans hTv.symm)
     refine Sigma.ext hr_eq ?_
     exact (Fin.heq_ext_iff (congrArg α hr_eq)).mpr rfl
@@ -122,10 +122,10 @@ theorem kohnertReach_cascade {D : Diagram n} {r r' : Fin n} {c : ℕ}
     (hmid : ∀ s : Fin n, r' < s → s < r → (s, c) ∉ D → ∀ c' : ℕ, c ≤ c' → (s, c') ∉ D) :
     KohnertReach D (kohnertMove D r r' c) := by
   suffices h : ∀ (d : ℕ) (D : Diagram n) (r r' : Fin n),
-      r.1 - r'.1 = d → IsRightmostInRow D r c → r' < r → (r', c) ∉ D →
+      r.val - r'.val = d → IsRightmostInRow D r c → r' < r → (r', c) ∉ D →
       (∀ s : Fin n, r' < s → s < r → (s, c) ∉ D → ∀ c' : ℕ, c ≤ c' → (s, c') ∉ D) →
       KohnertReach D (kohnertMove D r r' c) from
-    h (r.1 - r'.1) D r r' rfl hrm hlt hnot hmid
+    h (r.val - r'.val) D r r' rfl hrm hlt hnot hmid
   intro d
   induction d using Nat.strongRecOn with
   | ind d ih =>
@@ -160,9 +160,9 @@ theorem kohnertReach_cascade {D : Diagram n} {r r' : Fin n} {c : ℕ}
         rcases mem_kohnertMove_iff.mp hmem₁ with heq | ⟨_, hwD'⟩
         · exact hws.ne (Prod.mk.inj heq).1
         · exact hmid w hr'w (hws.trans hsr) hwnot c' hcc' hwD'
-      have hsub_lt : s.1 - r'.1 < d := by
+      have hsub_lt : s.val - r'.val < d := by
         have := Fin.lt_def.mp hsr; have := Fin.lt_def.mp hr's; omega
-      have hreach2 := ih (s.1 - r'.1) hsub_lt D₁ s r' rfl hrm₁ hr's hnot₁ hmid₁
+      have hreach2 := ih (s.val - r'.val) hsub_lt D₁ s r' rfl hrm₁ hr's hnot₁ hmid₁
       have hkm : kohnertMove D₁ s r' c = kohnertMove D r r' c := by
         ext p; simp only [D₁, mem_kohnertMove_iff]
         constructor
@@ -279,18 +279,18 @@ theorem kohnertReach_skylineDiagram_of_isLeftSwap {α β : Fin n → ℕ} (h : I
 private def sweepDiagram {β : Fin n → ℕ} (T : SkylineFilling β) (t c : ℕ) : Diagram n :=
   Finset.univ.biUnion fun r : Fin n ↦
     Finset.univ.image fun k : Fin (β r) ↦
-      if (T r k).1 < t ∨ ((T r k).1 = t ∧ c ≤ k.1) then (T r k, k.1) else (r, k.1)
+      if (T r k).val < t ∨ ((T r k).val = t ∧ c ≤ k.val) then (T r k, k.val) else (r, k.val)
 
 private lemma mem_sweepDiagram_iff {β : Fin n → ℕ} {T : SkylineFilling β} {t c : ℕ}
     {v : Fin n} {col : ℕ} :
     (v, col) ∈ sweepDiagram T t c ↔
       ∃ (r : Fin n) (hc : col < β r),
-        (if (T r ⟨col, hc⟩).1 < t ∨ ((T r ⟨col, hc⟩).1 = t ∧ c ≤ col)
+        (if (T r ⟨col, hc⟩).val < t ∨ ((T r ⟨col, hc⟩).val = t ∧ c ≤ col)
           then T r ⟨col, hc⟩ else r) = v := by
   simp only [sweepDiagram, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_image]
   constructor
   · rintro ⟨r, ⟨k, hk⟩, h⟩
-    by_cases hcond : (T r ⟨k, hk⟩).1 < t ∨ ((T r ⟨k, hk⟩).1 = t ∧ c ≤ k)
+    by_cases hcond : (T r ⟨k, hk⟩).val < t ∨ ((T r ⟨k, hk⟩).val = t ∧ c ≤ k)
     · simp only [hcond, ite_true] at h
       have h1 : T r ⟨k, hk⟩ = v := (Prod.mk.inj h).1
       have h2 : k = col := (Prod.mk.inj h).2
@@ -303,7 +303,7 @@ private lemma mem_sweepDiagram_iff {β : Fin n → ℕ} {T : SkylineFilling β} 
       exact ⟨r, hk, by simp only [hcond, ite_false]; exact h1⟩
   · rintro ⟨r, hc, hv⟩
     refine ⟨r, ⟨col, hc⟩, ?_⟩
-    by_cases hcond : (T r ⟨col, hc⟩).1 < t ∨ ((T r ⟨col, hc⟩).1 = t ∧ c ≤ col)
+    by_cases hcond : (T r ⟨col, hc⟩).val < t ∨ ((T r ⟨col, hc⟩).val = t ∧ c ≤ col)
     · simp only [hcond, ite_true] at hv ⊢; exact Prod.ext hv rfl
     · simp only [hcond, ite_false] at hv ⊢; exact Prod.ext hv rfl
 
@@ -319,11 +319,11 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
     constructor
     · rintro ⟨r, hc, hv⟩
       have hltM : col < M := lt_of_lt_of_le hc (Finset.le_sup (f := β) (Finset.mem_univ r))
-      have hneg : ¬ ((T r ⟨col, hc⟩).1 < 0 ∨ ((T r ⟨col, hc⟩).1 = 0 ∧ M ≤ col)) := by omega
+      have hneg : ¬ ((T r ⟨col, hc⟩).val < 0 ∨ ((T r ⟨col, hc⟩).val = 0 ∧ M ≤ col)) := by omega
       simp only [hneg, ite_false] at hv; exact hv ▸ hc
     · intro hc
       have hltM : col < M := lt_of_lt_of_le hc (Finset.le_sup (f := β) (Finset.mem_univ v))
-      have hneg : ¬ ((T v ⟨col, hc⟩).1 < 0 ∨ ((T v ⟨col, hc⟩).1 = 0 ∧ M ≤ col)) := by omega
+      have hneg : ¬ ((T v ⟨col, hc⟩).val < 0 ∨ ((T v ⟨col, hc⟩).val = 0 ∧ M ≤ col)) := by omega
       exact ⟨v, hc, by simp only [hneg, ite_false]⟩
   have hend : sweepDiagram T n 0 = diagramOfTableau T := by
     ext ⟨v, col⟩
@@ -334,8 +334,8 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
     intro t; ext ⟨v, col⟩; rw [mem_sweepDiagram_iff, mem_sweepDiagram_iff]
     refine exists_congr fun r ↦ exists_congr fun hc ↦ ?_
     have hltM : col < M := lt_of_lt_of_le hc (Finset.le_sup (f := β) (Finset.mem_univ r))
-    have heq : ((T r ⟨col, hc⟩).1 < t ∨ ((T r ⟨col, hc⟩).1 = t ∧ 0 ≤ col)) ↔
-        ((T r ⟨col, hc⟩).1 < t + 1 ∨ ((T r ⟨col, hc⟩).1 = t + 1 ∧ M ≤ col)) := by omega
+    have heq : ((T r ⟨col, hc⟩).val < t ∨ ((T r ⟨col, hc⟩).val = t ∧ 0 ≤ col)) ↔
+        ((T r ⟨col, hc⟩).val < t + 1 ∨ ((T r ⟨col, hc⟩).val = t + 1 ∧ M ≤ col)) := by omega
     simp only [heq]
   have hcol_step : ∀ (t c : ℕ), t < n →
       KohnertReach (sweepDiagram T t (c + 1)) (sweepDiagram T t c) := by
@@ -350,30 +350,30 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
           refine exists_congr fun r₀ ↦ exists_congr fun hc₀ ↦ ?_
           by_cases hcol : col = c
           · subst hcol
-            by_cases hT0 : (T r₀ ⟨col, hc₀⟩).1 = t
+            by_cases hT0 : (T r₀ ⟨col, hc₀⟩).val = t
             · have hr0_eq : r₀ = r :=
                 hT.col_injective col r₀ r hc₀ hc ((Fin.ext hT0).trans hTr.symm)
               subst hr0_eq; simp [hTr, hEq]
-            · have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col + 1 ≤ col)) ↔
-                  ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col ≤ col)) := by omega
+            · have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col + 1 ≤ col)) ↔
+                  ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col ≤ col)) := by omega
               simp only [heq]
-          · have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c + 1 ≤ col)) ↔
-                ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c ≤ col)) := by omega
+          · have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c + 1 ≤ col)) ↔
+                ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c ≤ col)) := by omega
             simp only [heq]
         rw [hsame]; exact kohnertReach_refl _
       · have hrm : IsRightmostInRow (sweepDiagram T t (c + 1)) r c := by
           refine ⟨mem_sweepDiagram_iff.mpr ⟨r, hc, ?_⟩, fun c' hc' ↦ ?_⟩
-          · have hneg : ¬ ((T r ⟨c, hc⟩).1 < t ∨ ((T r ⟨c, hc⟩).1 = t ∧ c + 1 ≤ c)) := by
+          · have hneg : ¬ ((T r ⟨c, hc⟩).val < t ∨ ((T r ⟨c, hc⟩).val = t ∧ c + 1 ≤ c)) := by
               rw [hTr]; dsimp [r']; omega
             simp only [hneg, ite_false]
           · by_contra hgt; push Not at hgt
             rcases mem_sweepDiagram_iff.mp hc' with ⟨r₂, hc₂, hv₂⟩
             split_ifs at hv₂ with hcond
-            · have : r.1 ≤ t := by rw [← hv₂]; omega
-              have : t < r.1 := Fin.lt_def.mp hlt; omega
+            · have : r.val ≤ t := by rw [← hv₂]; omega
+              have : t < r.val := Fin.lt_def.mp hlt; omega
             · subst hv₂
               have hle := hT.row_antitone r₂ ⟨c, hc⟩ ⟨c', hc₂⟩ (le_of_lt hgt)
-              have h1 : (T r₂ ⟨c', hc₂⟩).1 ≤ t := by
+              have h1 : (T r₂ ⟨c', hc₂⟩).val ≤ t := by
                 have := Fin.le_def.mp hle; rw [hTr] at this; exact this
               exact hcond (by omega)
         have hnot : (r', c) ∉ sweepDiagram T t (c + 1) := by
@@ -382,8 +382,8 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
           split_ifs at hv₂ with hcond
           · have := hT.col_injective c r₂ r hc₂ hc (hv₂.trans hTr.symm)
             subst this; rw [hTr] at hcond; dsimp [r'] at hcond; omega
-          · have hr2_val : r₂.1 = t := by rw [hv₂]
-            have hle : (T r₂ ⟨c, hc₂⟩).1 ≤ t := by
+          · have hr2_val : r₂.val = t := by rw [hv₂]
+            have hle : (T r₂ ⟨c, hc₂⟩).val ≤ t := by
               have := Fin.le_def.mp (hT.entry_le_row r₂ ⟨c, hc₂⟩); omega
             rcases hle.eq_or_lt with hEq | hLt
             · have hr2r : r₂ = r :=
@@ -397,15 +397,15 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
           · exact hsnot hc'
           · rcases mem_sweepDiagram_iff.mp hc' with ⟨r₂, hc₂, hv₂⟩
             split_ifs at hv₂ with hcond
-            · have h1 : s.1 ≤ t := by rw [← hv₂]; omega
-              have h2 : t < s.1 := Fin.lt_def.mp hr's; omega
+            · have h1 : s.val ≤ t := by rw [← hv₂]; omega
+              have h2 : t < s.val := Fin.lt_def.mp hr's; omega
             · subst hv₂
               have hsc : c < β r₂ := lt_trans hclt hc₂
-              have hs_moved : (T r₂ ⟨c, hsc⟩).1 < t := by
+              have hs_moved : (T r₂ ⟨c, hsc⟩).val < t := by
                 by_contra hge; push Not at hge
                 exact hsnot (mem_sweepDiagram_iff.mpr ⟨r₂, hsc, by
-                  have hneg : ¬ ((T r₂ ⟨c, hsc⟩).1 < t ∨
-                      ((T r₂ ⟨c, hsc⟩).1 = t ∧ c + 1 ≤ c)) := by omega
+                  have hneg : ¬ ((T r₂ ⟨c, hsc⟩).val < t ∨
+                      ((T r₂ ⟨c, hsc⟩).val = t ∧ c + 1 ≤ c)) := by omega
                   simp only [hneg, ite_false]⟩)
               have hle := Fin.le_def.mp (hT.row_antitone r₂ ⟨c, hsc⟩ ⟨c', hc₂⟩ (le_of_lt hclt))
               exact hcond (Or.inl (lt_of_le_of_lt hle hs_moved))
@@ -417,35 +417,37 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
           · rintro (⟨rfl, hcol_eq⟩ | ⟨hne, r₀, hc₀, hv₀⟩)
             · subst hcol_eq
               refine ⟨r, hc, ?_⟩
-              have hcond : (T r ⟨col, hc⟩).1 < t ∨ ((T r ⟨col, hc⟩).1 = t ∧ col ≤ col) :=
+              have hcond : (T r ⟨col, hc⟩).val < t ∨ ((T r ⟨col, hc⟩).val = t ∧ col ≤ col) :=
                 Or.inr ⟨by rw [hTr], le_rfl⟩
               simp only [hcond, ite_true]; exact hTr
             · refine ⟨r₀, hc₀, ?_⟩
               by_cases hcol : col = c
               · subst hcol
-                by_cases hT0 : (T r₀ ⟨col, hc₀⟩).1 = t
+                by_cases hT0 : (T r₀ ⟨col, hc₀⟩).val = t
                 · have hr0_eq : r₀ = r :=
                     hT.col_injective col r₀ r hc₀ hc ((Fin.ext hT0).trans hTr.symm)
                   subst hr0_eq
-                  have hneg : ¬ ((T r₀ ⟨col, hc₀⟩).1 < t ∨
-                      ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col + 1 ≤ col)) := by omega
+                  have hneg : ¬ ((T r₀ ⟨col, hc₀⟩).val < t ∨
+                      ((T r₀ ⟨col, hc₀⟩).val = t ∧ col + 1 ≤ col)) := by omega
                   simp only [hneg, ite_false] at hv₀
                   exact absurd (by rw [hv₀]) hne
-                · have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col ≤ col)) ↔
-                      ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col + 1 ≤ col)) := by
+                · have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col ≤ col)) ↔
+                      ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧
+                          col + 1 ≤ col)) := by
                     omega
                   simpa only [heq] using hv₀
-              · have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c ≤ col)) ↔
-                    ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c + 1 ≤ col)) := by omega
+              · have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c ≤ col)) ↔
+                    ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c + 1 ≤ col)) := by
+                        omega
                 simpa only [heq] using hv₀
           · rintro ⟨r₀, hc₀, hv₀⟩
             by_cases hcol : col = c
             · subst hcol
-              by_cases hT0 : (T r₀ ⟨col, hc₀⟩).1 = t
+              by_cases hT0 : (T r₀ ⟨col, hc₀⟩).val = t
               · have hr0_eq : r₀ = r :=
                   hT.col_injective col r₀ r hc₀ hc ((Fin.ext hT0).trans hTr.symm)
                 subst hr0_eq
-                have hcond : (T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col ≤ col) :=
+                have hcond : (T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col ≤ col) :=
                   Or.inr ⟨hT0, le_rfl⟩
                 simp only [hcond, ite_true] at hv₀
                 rw [hTr] at hv₀
@@ -454,20 +456,21 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
                 · intro hpair
                   have hvr : v = r := (Prod.mk.inj hpair).1
                   subst hvr
-                  by_cases hlt0 : (T r₀ ⟨col, hc₀⟩).1 < t
+                  by_cases hlt0 : (T r₀ ⟨col, hc₀⟩).val < t
                   · simp only [hlt0, true_or, ite_true] at hv₀
-                    have : t < v.1 := Fin.lt_def.mp hlt; rw [hv₀] at hlt0; omega
-                  · have hneg : ¬ ((T r₀ ⟨col, hc₀⟩).1 < t ∨
-                        ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col ≤ col)) := by omega
+                    have : t < v.val := Fin.lt_def.mp hlt; rw [hv₀] at hlt0; omega
+                  · have hneg : ¬ ((T r₀ ⟨col, hc₀⟩).val < t ∨
+                        ((T r₀ ⟨col, hc₀⟩).val = t ∧ col ≤ col)) := by omega
                     simp only [hneg, ite_false] at hv₀
                     subst hv₀; rw [hTr] at hT0; exact hT0 rfl
-                · have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col + 1 ≤ col)) ↔
-                      ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col ≤ col)) := by
+                · have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧
+                    col + 1 ≤ col)) ↔
+                      ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col ≤ col)) := by
                     omega
                   simpa only [heq] using hv₀
             · refine Or.inr ⟨fun h ↦ hcol (Prod.mk.inj h).2, r₀, hc₀, ?_⟩
-              have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c + 1 ≤ col)) ↔
-                  ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c ≤ col)) := by omega
+              have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c + 1 ≤ col)) ↔
+                  ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c ≤ col)) := by omega
               simpa only [heq] using hv₀
         rwa [hmove] at hcas
     · have hsame : sweepDiagram T t (c + 1) = sweepDiagram T t c := by
@@ -475,12 +478,12 @@ theorem kohnertReach_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling �
         refine exists_congr fun r₀ ↦ exists_congr fun hc₀ ↦ ?_
         by_cases hcol : col = c
         · subst hcol
-          have hne : (T r₀ ⟨col, hc₀⟩).1 ≠ t := fun h ↦ hex ⟨r₀, hc₀, Fin.ext h⟩
-          have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col + 1 ≤ col)) ↔
-              ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ col ≤ col)) := by omega
+          have hne : (T r₀ ⟨col, hc₀⟩).val ≠ t := fun h ↦ hex ⟨r₀, hc₀, Fin.ext h⟩
+          have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col + 1 ≤ col)) ↔
+              ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ col ≤ col)) := by omega
           simp only [heq]
-        · have heq : ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c + 1 ≤ col)) ↔
-              ((T r₀ ⟨col, hc₀⟩).1 < t ∨ ((T r₀ ⟨col, hc₀⟩).1 = t ∧ c ≤ col)) := by omega
+        · have heq : ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c + 1 ≤ col)) ↔
+              ((T r₀ ⟨col, hc₀⟩).val < t ∨ ((T r₀ ⟨col, hc₀⟩).val = t ∧ c ≤ col)) := by omega
           simp only [heq]
       rw [hsame]; exact kohnertReach_refl _
   have hrow_step : ∀ t < n, KohnertReach (sweepDiagram T t M) (sweepDiagram T t 0) := by

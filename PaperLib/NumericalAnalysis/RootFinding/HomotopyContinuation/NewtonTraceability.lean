@@ -49,6 +49,12 @@ Appleyard step-chopping with box-clamping safeguards.
   `PaperLib.NumericalAnalysis.HomotopyContinuation.clampInterval`,
   `PaperLib.NumericalAnalysis.HomotopyContinuation.safeguardedUpdate`: maximum-step Appleyard
   damping, `1`-Lipschitz interval projection onto `[a, b]`, and non-expansive safeguarded updates.
+
+## References
+
+* Peter von Schultzendorff, Jakub Wiktor Both, Jan Martin Nordbotten, Tor Harald Sandve,
+  *Efficient design of continuation methods for hyperbolic transport problems in porous media*,
+  arXiv:2603.10730 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

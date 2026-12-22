@@ -202,27 +202,27 @@ private theorem pow_div_exp_le_factorial (k : ℕ) :
   have hexp := Real.pow_div_factorial_le_exp (k : ℝ) (Nat.cast_nonneg k) k
   rw [div_pow, div_le_iff₀ (pow_pos (Real.exp_pos 1) k)]
   rw [div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos k))] at hexp
-  have hexp' : Real.exp (k : ℝ) = Real.exp 1 ^ k := by rw [← Real.exp_nat_mul, mul_one]
+  have hexp' : Real.exp (k : ℝ) = Real.exp 1 ^ k := by rw [← Real.exp_natCast_mul, mul_one]
   linarith [hexp' ▸ hexp]
 
 private theorem orderEmbOfFin_add_le {S : Finset ℕ} {p : ℕ} (hcard : S.card = p)
     {i j : Fin p} (hij : i ≤ j) :
-    S.orderEmbOfFin hcard i + (j.1 - i.1) ≤ S.orderEmbOfFin hcard j := by
-  have hstep : ∀ d : ℕ, ∀ (a b : Fin p), b.1 = a.1 + d →
+    S.orderEmbOfFin hcard i + (j.val - i.val) ≤ S.orderEmbOfFin hcard j := by
+  have hstep : ∀ d : ℕ, ∀ (a b : Fin p), b.val = a.val + d →
       S.orderEmbOfFin hcard a + d ≤ S.orderEmbOfFin hcard b := fun d ↦ by
     induction d with
-    | zero => intro a b hab; cases Fin.ext (by omega : a.1 = b.1); simp
+    | zero => intro a b hab; cases Fin.ext (by omega : a.val = b.val); simp
     | succ d ih =>
-      intro a b hab; let c : Fin p := ⟨a.1 + d, by omega⟩
+      intro a b hab; let c : Fin p := ⟨a.val + d, by omega⟩
       have h1 := ih a c rfl
       have h2 := (S.orderEmbOfFin hcard).strictMono (show c < b from Fin.mk_lt_mk.mpr (by omega))
       omega
-  exact hstep (j.1 - i.1) i j (by omega)
+  exact hstep (j.val - i.val) i j (by omega)
 
 private theorem prod_grid_onesided_ge (S : Finset ℕ) {h : ℝ} (hh : 0 < h) (f : ℕ → ℝ)
-    (hdir : (∀ i : Fin S.card, ((i.1 : ℝ) + 1 / 2) * h ≤ f (S.orderEmbOfFin rfl i)) ∨
+    (hdir : (∀ i : Fin S.card, ((i.val : ℝ) + 1 / 2) * h ≤ f (S.orderEmbOfFin rfl i)) ∨
       (∀ i : Fin S.card,
-        (((S.card - 1 - i.1 : ℕ) : ℝ) + 1 / 2) * h ≤ f (S.orderEmbOfFin rfl i))) :
+        (((S.card - 1 - i.val : ℕ) : ℝ) + 1 / 2) * h ≤ f (S.orderEmbOfFin rfl i))) :
     (1 / 2 : ℝ) * (3 / 4 : ℝ) ^ S.card * (S.card.factorial : ℝ) * h ^ S.card ≤ ∏ t ∈ S, f t := by
   let p := S.card; let e := S.orderEmbOfFin (rfl : S.card = p)
   rw [show ∏ t ∈ S, f t = ∏ i : Fin p, f (e i) from
@@ -233,16 +233,16 @@ private theorem prod_grid_onesided_ge (S : Finset ℕ) {h : ℝ} (hh : 0 < h) (f
   refine (mul_le_mul_of_nonneg_right (half_shift_prod_ge p) (pow_nonneg hh.le p)).trans ?_
   rcases hdir with hinc | hdec
   · rw [show (∏ j ∈ Finset.range p, ((j : ℝ) + 1 / 2)) * h ^ p =
-        ∏ i : Fin p, (((i.1 : ℝ) + 1 / 2) * h) by
+        ∏ i : Fin p, (((i.val : ℝ) + 1 / 2) * h) by
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      congr 1; exact (Finset.prod_bij (fun (i : Fin p) _ ↦ i.1)
-        (fun i _ ↦ Finset.mem_range.mpr i.2) (fun _ _ _ _ hij ↦ Fin.ext hij)
+      congr 1; exact (Finset.prod_bij (fun (i : Fin p) _ ↦ i.val)
+        (fun i _ ↦ Finset.mem_range.mpr i.isLt) (fun _ _ _ _ hij ↦ Fin.ext hij)
         (fun j hj ↦ ⟨⟨j, Finset.mem_range.mp hj⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)).symm]
     exact Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦ hinc i
   · rw [show (∏ j ∈ Finset.range p, ((j : ℝ) + 1 / 2)) * h ^ p =
-        ∏ i : Fin p, ((((p - 1 - i.1 : ℕ) : ℝ) + 1 / 2) * h) by
+        ∏ i : Fin p, ((((p - 1 - i.val : ℕ) : ℝ) + 1 / 2) * h) by
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      congr 1; exact (Finset.prod_bij (fun (i : Fin p) _ ↦ p - 1 - i.1)
+      congr 1; exact (Finset.prod_bij (fun (i : Fin p) _ ↦ p - 1 - i.val)
         (fun i _ ↦ Finset.mem_range.mpr (by omega)) (fun i _ j _ hij ↦ Fin.ext (by omega))
         (fun j hj ↦ ⟨⟨p - 1 - j, by rw [Finset.mem_range] at hj; omega⟩, Finset.mem_univ _,
           by dsimp only; rw [Finset.mem_range] at hj; omega⟩) (fun _ _ ↦ rfl)).symm]
@@ -263,7 +263,7 @@ private theorem prod_dist_grid_ge {G : Finset ℕ} (hG7 : 7 ≤ G.card) {x₀ h 
   have hL : (1 / 2 : ℝ) * (3 / 4 : ℝ) ^ leftSet.card * (leftSet.card.factorial : ℝ) *
       h ^ leftSet.card ≤ ∏ t ∈ leftSet, |r t - a| :=
     prod_grid_onesided_ge leftSet hh (fun t ↦ |r t - a|) (Or.inr fun i ↦ by
-      have hi_bound := i.2; let last : Fin leftSet.card := ⟨leftSet.card - 1, by omega⟩
+      have hi_bound := i.isLt; let last : Fin leftSet.card := ⟨leftSet.card - 1, by omega⟩
       have hlast_mem := Finset.orderEmbOfFin_mem leftSet rfl last
       have hlast_lt := (Finset.mem_filter.mp hlast_mem).2
       have hlast_sep : h / 2 ≤ a - r (leftSet.orderEmbOfFin rfl last) := by
@@ -271,14 +271,14 @@ private theorem prod_dist_grid_ge {G : Finset ℕ} (hG7 : 7 ≤ G.card) {x₀ h 
         rwa [abs_of_neg (sub_neg.mpr hlast_lt), neg_sub] at hs
       have hi_lt := (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem leftSet rfl i)).2
       rw [abs_of_neg (sub_neg.mpr hi_lt), neg_sub]
-      have hmono : (leftSet.orderEmbOfFin rfl i : ℝ) + ((leftSet.card - 1 - i.1 : ℕ) : ℝ) ≤
+      have hmono : (leftSet.orderEmbOfFin rfl i : ℝ) + ((leftSet.card - 1 - i.val : ℕ) : ℝ) ≤
           (leftSet.orderEmbOfFin rfl last : ℝ) := by
         exact_mod_cast orderEmbOfFin_add_le (S := leftSet) rfl (Fin.mk_le_mk.mpr (by omega))
       dsimp only [r] at hlast_sep ⊢; nlinarith)
   have hR : (1 / 2 : ℝ) * (3 / 4 : ℝ) ^ rightSet.card * (rightSet.card.factorial : ℝ) *
       h ^ rightSet.card ≤ ∏ t ∈ rightSet, |r t - a| :=
     prod_grid_onesided_ge rightSet hh (fun t ↦ |r t - a|) (Or.inl fun i ↦ by
-      have hi_bound := i.2; let first : Fin rightSet.card := ⟨0, by omega⟩
+      have hi_bound := i.isLt; let first : Fin rightSet.card := ⟨0, by omega⟩
       have hfirst_mem := Finset.orderEmbOfFin_mem rightSet rfl first
       have hfirst_ge := not_lt.mp (Finset.mem_filter.mp hfirst_mem).2
       have hfirst_sep : h / 2 ≤ r (rightSet.orderEmbOfFin rfl first) - a := by
@@ -286,10 +286,10 @@ private theorem prod_dist_grid_ge {G : Finset ℕ} (hG7 : 7 ≤ G.card) {x₀ h 
         rwa [abs_of_nonneg (sub_nonneg.mpr hfirst_ge)] at hs
       have hi_ge := not_lt.mp (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem rightSet rfl i)).2
       rw [abs_of_nonneg (sub_nonneg.mpr hi_ge)]
-      have hmono_nat : rightSet.orderEmbOfFin rfl first + i.1 ≤ rightSet.orderEmbOfFin rfl i := by
+      have hmono_nat : rightSet.orderEmbOfFin rfl first + i.val ≤ rightSet.orderEmbOfFin rfl i := by
         simpa [first] using orderEmbOfFin_add_le (S := rightSet) rfl (i := first) (j := i)
-          (Fin.mk_le_mk.mpr (Nat.zero_le i.1))
-      have hmono : (rightSet.orderEmbOfFin rfl first : ℝ) + (i.1 : ℝ) ≤
+          (Fin.mk_le_mk.mpr (Nat.zero_le i.val))
+      have hmono : (rightSet.orderEmbOfFin rfl first : ℝ) + (i.val : ℝ) ≤
           (rightSet.orderEmbOfFin rfl i : ℝ) := by exact_mod_cast hmono_nat
       dsimp only [r] at hfirst_sep ⊢; nlinarith)
   have hchoose : (G.card.factorial : ℝ) ≤
@@ -730,7 +730,7 @@ theorem exists_turan_powerSum_ge {ι : Type*} (s : Finset ι) (hs : s.Nonempty) 
         _ ≤ Real.exp ((n : ℝ) / ((m' + 1 : ℕ) : ℝ)) := by
             simpa [add_comm] using Real.add_one_le_exp ((n : ℝ) / ((m' + 1 : ℕ) : ℝ))
       exact (pow_le_pow_left₀ (inv_nonneg.mpr hR0.le) hR_inv_le (m' + 1)).trans_eq
-        (by rw [← Real.exp_nat_mul, mul_div_cancel₀ _ hm_pos.ne'])
+        (by rw [← Real.exp_natCast_mul, mul_div_cancel₀ _ hm_pos.ne'])
   have hA_l1 := sum_norm_coeff_prod_X_sub_le sOut w fun i hi ↦ hw_le i (Finset.mem_filter.mp hi).1
   have hB_l1 := sum_norm_coeff_prod_X_sub_le sIn w fun j hj ↦ hw_le j (Finset.mem_filter.mp hj).1
   have hQ_l1 : ∑ j ∈ Finset.range r, ‖Q.coeff j‖ ≤
@@ -764,7 +764,7 @@ theorem exists_turan_powerSum_ge {ι : Type*} (s : Finset ι) (hs : s.Nonempty) 
                 field_simp [hδ0.ne', (Real.exp_pos 1).ne']]
             field_simp [hR0.ne']] at hqj_le
           exact hqj_le.trans <| (by gcongr : _ ≤ (2 : ℝ) ^ r * Real.exp (n : ℝ) * _).trans_eq
-            (by rw [mul_pow, ← Real.exp_nat_mul, mul_one, mul_assoc])
+            (by rw [mul_pow, ← Real.exp_natCast_mul, mul_one, mul_assoc])
       _ = _ := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_assoc]
   have hP_l1 : ∑ k ∈ Finset.Icc (m + 1) (m + n), ‖P.coeff k‖ ≤
       (r : ℝ) * (24 * Real.exp 1 * ((m : ℝ) + (n : ℝ)) / (n : ℝ)) ^ n := by
@@ -1314,9 +1314,9 @@ theorem sum_inv_absNorm_le_selbergG {z : ℝ} (_hz : 1 ≤ z) :
   rw [← Finset.sum_fiberwise_of_maps_to hrad_mem, selbergG_def]
   refine Finset.sum_le_sum fun 𝔡 _ ↦ ?_
   let S := (normalizedFactors 𝔡).toFinset; let M : ℕ := ⌊z⌋₊ + 1
-  let enc : Ideal (𝓞 K) → (S → ℕ) := fun 𝔞 𝔭 ↦ (normalizedFactors 𝔞).count 𝔭.1 - 1
+  let enc : Ideal (𝓞 K) → (S → ℕ) := fun 𝔞 𝔭 ↦ (normalizedFactors 𝔞).count 𝔭.val - 1
   let fib := (idealNormLeFinset K z).filter (fun 𝔞 ↦ rad 𝔞 = 𝔡)
-  let term : S → ℕ → ℝ := fun 𝔭 j ↦ ((Ideal.absNorm 𝔭.1 : ℝ)⁻¹) ^ (j + 1)
+  let term : S → ℕ → ℝ := fun 𝔭 j ↦ ((Ideal.absNorm 𝔭.val : ℝ)⁻¹) ^ (j + 1)
   have hpf_eq : ∀ 𝔞 ∈ fib, (normalizedFactors 𝔞).toFinset = S := fun 𝔞 h𝔞 ↦ by
     have h1 := pf_prod_primes (T := (normalizedFactors 𝔞).toFinset) (fun _ h ↦ prime_of_mem_pf h)
     change (normalizedFactors (rad 𝔞)).toFinset = (normalizedFactors 𝔞).toFinset at h1
@@ -1326,28 +1326,28 @@ theorem sum_inv_absNorm_le_selbergG {z : ℝ} (_hz : 1 ≤ z) :
     exact (Ideal.prod_normalizedFactors_eq_self
       (mem_idealNormLeFinset.mp (Finset.mem_filter.mp h𝔞).1).1).symm
   have hprod_a : ∀ 𝔞 ∈ fib, (Ideal.absNorm 𝔞 : ℝ)⁻¹ = ∏ 𝔭 : S, term 𝔭 (enc 𝔞 𝔭) := fun 𝔞 h𝔞 ↦ by
-    have hnorm_a : (Ideal.absNorm 𝔞 : ℝ) = ∏ 𝔭 : S, (Ideal.absNorm 𝔭.1 : ℝ) ^ (enc 𝔞 𝔭 + 1) := by
+    have hnorm_a : (Ideal.absNorm 𝔞 : ℝ) = ∏ 𝔭 : S, (Ideal.absNorm 𝔭.val : ℝ) ^ (enc 𝔞 𝔭 + 1) := by
       conv_lhs => rw [ha_prod 𝔞 h𝔞]
       rw [map_prod, Nat.cast_prod, ← Finset.prod_coe_sort S]
       refine Finset.prod_congr rfl fun 𝔭 _ ↦ ?_
       rw [map_pow, Nat.cast_pow]; dsimp only [enc]
       rw [Nat.sub_add_cancel (Multiset.count_pos.mpr
-        (Multiset.mem_toFinset.mp (by rw [hpf_eq 𝔞 h𝔞]; exact 𝔭.2)))]
+        (Multiset.mem_toFinset.mp (by rw [hpf_eq 𝔞 h𝔞]; exact 𝔭.property)))]
     rw [hnorm_a, ← Finset.prod_inv_distrib]
     exact Finset.prod_congr rfl fun _ _ ↦ (inv_pow _ _).symm
   have hmaps : ∀ 𝔞 ∈ fib, enc 𝔞 ∈ Fintype.piFinset fun _ : S ↦ Finset.range M := fun 𝔞 h𝔞 ↦ by
     have ⟨h𝔞0, h𝔞z⟩ := mem_idealNormLeFinset.mp (Finset.mem_filter.mp h𝔞).1
     rw [Fintype.mem_piFinset]; intro 𝔭; rw [Finset.mem_range]
-    have hpow_dvd : 𝔭.1 ^ ((normalizedFactors 𝔞).count 𝔭.1) ∣ 𝔞 := by
+    have hpow_dvd : 𝔭.val ^ ((normalizedFactors 𝔞).count 𝔭.val) ∣ 𝔞 := by
       conv_rhs => rw [ha_prod 𝔞 h𝔞]
-      exact Finset.dvd_prod_of_mem _ 𝔭.2
-    have hle1 : Ideal.absNorm 𝔭.1 ^ ((normalizedFactors 𝔞).count 𝔭.1) ≤ Ideal.absNorm 𝔞 := by
+      exact Finset.dvd_prod_of_mem _ 𝔭.property
+    have hle1 : Ideal.absNorm 𝔭.val ^ ((normalizedFactors 𝔞).count 𝔭.val) ≤ Ideal.absNorm 𝔞 := by
       rw [← map_pow]
       exact Nat.le_of_dvd (Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp h𝔞0))
         (map_dvd Ideal.absNorm hpow_dvd)
-    have hle2 := Nat.lt_two_pow_self (n := (normalizedFactors 𝔞).count 𝔭.1)
-    have hle3 := Nat.pow_le_pow_left (two_le_absNorm_of_prime (prime_of_mem_pf 𝔭.2))
-      ((normalizedFactors 𝔞).count 𝔭.1)
+    have hle2 := Nat.lt_two_pow_self (n := (normalizedFactors 𝔞).count 𝔭.val)
+    have hle3 := Nat.pow_le_pow_left (two_le_absNorm_of_prime (prime_of_mem_pf 𝔭.property))
+      ((normalizedFactors 𝔞).count 𝔭.val)
     have hfloor := Nat.le_floor h𝔞z; dsimp only [enc, M]; omega
   have hinj : Set.InjOn enc ↑fib := fun 𝔞₁ h1 𝔞₂ h2 heq ↦ by
     have h1' := Finset.mem_coe.mp h1; have h2' := Finset.mem_coe.mp h2
@@ -1375,9 +1375,10 @@ theorem sum_inv_absNorm_le_selbergG {z : ℝ} (_hz : 1 ≤ z) :
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hmaps)
             (fun _ _ _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity)
     _ = ∏ 𝔭 : S, ∑ j ∈ Finset.range M, term 𝔭 j := Finset.sum_prod_piFinset (Finset.range M) term
-    _ ≤ ∏ 𝔭 : S, ((Ideal.absNorm 𝔭.1 : ℝ) - 1)⁻¹ :=
+    _ ≤ ∏ 𝔭 : S, ((Ideal.absNorm 𝔭.val : ℝ) - 1)⁻¹ :=
           Finset.prod_le_prod₀ (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity) fun 𝔭 _ ↦
-            geom_sum_inv_le (by exact_mod_cast two_le_absNorm_of_prime (prime_of_mem_pf 𝔭.2)) M
+            geom_sum_inv_le
+              (by exact_mod_cast two_le_absNorm_of_prime (prime_of_mem_pf 𝔭.property)) M
     _ = (selbergPhi K 𝔡)⁻¹ := by
           rw [selbergPhi_def, ← Finset.prod_inv_distrib, ← Finset.prod_coe_sort S]
 

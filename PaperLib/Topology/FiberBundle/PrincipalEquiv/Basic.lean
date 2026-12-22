@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Topology.FiberBundle.IsHomeomorphicTrivialBundle
+public import TauCeti.Topology.FiberBundle.Principal.Equiv
+public import TauCeti.Topology.FiberBundle.Principal.Pullback
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Homotopy
 
 /-!
@@ -9,11 +11,12 @@ public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Homotopy
 Every morphism of topological principal `G`-bundles over a common base `B`—requiring neither
 manifold smoothness, Lie-group structure, nor separation hypotheses on `B` or `G`—is
 unconditionally bijective on fibers and, when `G` is a topological group, automatically has a
-continuous inverse on total spaces. Building on `TauCeti.PrincipalBundle` and
-`TauCeti.PrincipalBundle.GlobalTrivialization`, this module establishes unconditional fiberwise
-bijectivity, automatic inverse continuity, bundled principal-bundle isomorphisms `Equiv G P Q`
-with pullbacks, the identification with `GlobalTrivialization G P`, and the four-way equivalence
-characterizing global triviality of principal bundles.
+continuous inverse on total spaces. Building on `TauCeti.PrincipalBundle`,
+`TauCeti.PrincipalBundle.Equiv`, and `TauCeti.PrincipalBundle.GlobalTrivialization`, this module
+establishes unconditional fiberwise bijectivity, automatic inverse continuity, total-space
+homeomorphism and `ofEquivariant` constructors for `TauCeti.PrincipalBundle.Equiv G P Q`, the
+identification with `GlobalTrivialization G P`, and the four-way equivalence characterizing global
+triviality of principal bundles.
 
 ## Main declarations
 
@@ -30,9 +33,11 @@ characterizing global triviality of principal bundles.
   `TauCeti.PrincipalBundle.continuous_symm_of_equivAt`: automatic continuity on total spaces of the
   fiberwise inverse of any continuous right `G`-equivariant map of principal `G`-bundles when `G`
   is a topological group.
-* `TauCeti.PrincipalBundle.Equiv`: bundled right `G`-equivariant homeomorphisms of principal
-  bundles over `B`, equipped with `equivAt`, `toHomeomorph`, `refl`, `symm`, `trans`,
-  `ofEquivariant`, `pullback`, and `globalTrivializationEquiv`.
+* `TauCeti.PrincipalBundle.Equiv.toHomeomorph`,
+  `TauCeti.PrincipalBundle.Equiv.ofEquivariant`,
+  `TauCeti.PrincipalBundle.globalTrivializationEquiv`: total-space homeomorphism, equivariant
+  morphism upgrade, and equivalence with `GlobalTrivialization G P` for
+  `TauCeti.PrincipalBundle.Equiv`.
 * `TauCeti.PrincipalBundle.principal_triviality_tfae`: four-way equivalence between existence of a
   continuous global section, existence of a `GlobalTrivialization G P`, existence of a principal
   bundle isomorphism `Equiv G P (Bundle.Trivial B G)`, and topological triviality
@@ -190,9 +195,9 @@ continuous, then the inverse total-space map `⟨b, q⟩ ↦ ⟨b, (equivOfEquiv
 is automatically continuous. -/
 theorem continuous_symm_of_equivariant (ϕ : ∀ b, P b → Q b)
     (hϕ : ∀ b (p : P b) (g : G), ϕ b (op g • p) = op g • ϕ b p)
-    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.2⟩ : TotalSpace G Q)) :
+    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.snd⟩ : TotalSpace G Q)) :
     Continuous fun y : TotalSpace G Q ↦
-      (⟨y.proj, (equivOfEquivariant G ϕ hϕ y.proj).symm y.2⟩ : TotalSpace G P) := by
+      (⟨y.proj, (equivOfEquivariant G ϕ hϕ y.proj).symm y.snd⟩ : TotalSpace G P) := by
   rw [continuous_iff_continuousAt]
   intro y₀
   let _ : ∀ b, Nonempty (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
@@ -211,27 +216,27 @@ theorem continuous_symm_of_equivariant (ϕ : ∀ b, P b → Q b)
   have hϕσ :
       ContinuousAt (fun y : TotalSpace G Q ↦ TotalSpace.mk' G y.proj (ϕ y.proj (σ y.proj))) y₀ :=
     hcont.continuousAt.comp hσ
-  have hq : ContinuousAt (fun y : TotalSpace G Q ↦ TotalSpace.mk' G y.proj y.2) y₀ :=
+  have hq : ContinuousAt (fun y : TotalSpace G Q ↦ TotalSpace.mk' G y.proj y.snd) y₀ :=
     continuousAt_id
   have hdiv :
-      ContinuousAt (fun y : TotalSpace G Q ↦ division G (ϕ y.proj (σ y.proj)) y.2) y₀ :=
+      ContinuousAt (fun y : TotalSpace G Q ↦ division G (ϕ y.proj (σ y.proj)) y.snd) y₀ :=
     hϕσ.division hq
   have hsmul :
       ContinuousAt (fun y : TotalSpace G Q ↦
-        TotalSpace.mk' G y.proj (op (division G (ϕ y.proj (σ y.proj)) y.2) • σ y.proj)) y₀ :=
+        TotalSpace.mk' G y.proj (op (division G (ϕ y.proj (σ y.proj)) y.snd) • σ y.proj)) y₀ :=
     hσ.totalSpaceMk_smul hdiv
   refine hsmul.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
   exact congrArg (TotalSpace.mk' G y.proj)
-    (equivOfEquivariant_symm_apply ϕ hϕ y.proj (σ y.proj) y.2)
+    (equivOfEquivariant_symm_apply ϕ hϕ y.proj (σ y.proj) y.snd)
 
 /-- Automatic inverse continuity for an already-bundled family of right `G`-equivariant fiber
 equivalences `e : ∀ b, P b ≃ Q b`: continuity of `⟨b, p⟩ ↦ ⟨b, e b p⟩` implies continuity of
 `⟨b, q⟩ ↦ ⟨b, (e b).symm q⟩`. -/
 theorem continuous_symm_of_equivAt (e : ∀ b, P b ≃ Q b)
     (he : ∀ b (p : P b) (g : G), e b (op g • p) = op g • e b p)
-    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, e x.proj x.2⟩ : TotalSpace G Q)) :
+    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, e x.proj x.snd⟩ : TotalSpace G Q)) :
     Continuous fun y : TotalSpace G Q ↦
-      (⟨y.proj, (e y.proj).symm y.2⟩ : TotalSpace G P) := by
+      (⟨y.proj, (e y.proj).symm y.snd⟩ : TotalSpace G P) := by
   have hsymm : ∀ (b : B) (q : Q b),
       (equivOfEquivariant G (fun b ↦ e b) he b).symm q = (e b).symm q := by
     intro b q
@@ -242,66 +247,26 @@ theorem continuous_symm_of_equivAt (e : ∀ b, P b ≃ Q b)
 
 end AutomaticContinuity
 
-/-! ### Bundled principal bundle isomorphisms -/
+/-! ### Additional API for `TauCeti.PrincipalBundle.Equiv` -/
 
 section BundledEquiv
-
-/-- An isomorphism of principal `G`-bundles over a common base `B`: a family of fiber equivalences
-`equivAt : ∀ b, P b ≃ Q b` that is fiberwise right `G`-equivariant and induces mutually inverse
-continuous maps on total spaces covering the identity on `B`. -/
-structure Equiv (G : Type*) [Group G] [TopologicalSpace G]
-    {B : Type*}
-    (P Q : B → Type*) [TopologicalSpace (TotalSpace G P)] [TopologicalSpace (TotalSpace G Q)]
-    [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Gᵐᵒᵖ (Q b)] where
-  /-- The right `G`-equivariant equivalence on the fiber over `b`. -/
-  equivAt : ∀ b, P b ≃ Q b
-  /-- Continuity of the induced forward map on total spaces. -/
-  continuous_toFun :
-    Continuous fun x : TotalSpace G P ↦ (⟨x.proj, equivAt x.proj x.2⟩ : TotalSpace G Q)
-  /-- Continuity of the induced inverse map on total spaces. -/
-  continuous_invFun :
-    Continuous fun y : TotalSpace G Q ↦ (⟨y.proj, (equivAt y.proj).symm y.2⟩ : TotalSpace G P)
-  /-- Fiberwise right `G`-equivariance of `equivAt`. -/
-  equivAt_op_smul' : ∀ (b : B) (p : P b) (g : G), equivAt b (op g • p) = op g • equivAt b p
 
 namespace Equiv
 
 section Core
 
-variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type*}
+variable {G : Type*} [Group G] {B : Type*}
   {P Q R S : B → Type*}
   [TopologicalSpace (TotalSpace G P)] [TopologicalSpace (TotalSpace G Q)]
   [TopologicalSpace (TotalSpace G R)] [TopologicalSpace (TotalSpace G S)]
   [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
   [∀ b, MulAction Gᵐᵒᵖ (R b)] [∀ b, MulAction Gᵐᵒᵖ (S b)]
 
-/-- Principal bundle isomorphisms are uniquely determined by their fiberwise action. -/
-@[ext]
-theorem ext {Φ Ψ : Equiv G P Q} (h : ∀ b p, Φ.equivAt b p = Ψ.equivAt b p) : Φ = Ψ := by
-  cases Φ
-  cases Ψ
-  congr
-  funext b
-  exact _root_.Equiv.ext (h b)
-
-/-- Fiberwise right `G`-equivariance of a principal bundle isomorphism. -/
-@[simp, grind =]
-theorem equivAt_op_smul (Φ : Equiv G P Q) (b : B) (p : P b) (g : G) :
-    Φ.equivAt b (op g • p) = op g • Φ.equivAt b p :=
-  Φ.equivAt_op_smul' b p g
-
-/-- Fiberwise right `G`-equivariance of the inverse of a principal bundle isomorphism. -/
-@[simp, grind =]
-theorem equivAt_symm_op_smul (Φ : Equiv G P Q) (b : B) (q : Q b) (g : G) :
-    (Φ.equivAt b).symm (op g • q) = op g • (Φ.equivAt b).symm q := by
-  apply (Φ.equivAt b).injective
-  rw [_root_.Equiv.apply_symm_apply, Φ.equivAt_op_smul, _root_.Equiv.apply_symm_apply]
-
 /-- The total-space homeomorphism `TotalSpace G P ≃ₜ TotalSpace G Q` covering `id_B` induced by a
 principal bundle isomorphism `Φ : Equiv G P Q`. -/
 def toHomeomorph (Φ : Equiv G P Q) : TotalSpace G P ≃ₜ TotalSpace G Q where
-  toFun x := ⟨x.proj, Φ.equivAt x.proj x.2⟩
-  invFun y := ⟨y.proj, (Φ.equivAt y.proj).symm y.2⟩
+  toFun x := ⟨x.proj, Φ.toEquiv x.proj x.snd⟩
+  invFun y := ⟨y.proj, (Φ.toEquiv y.proj).symm y.snd⟩
   left_inv x := by simp
   right_inv y := by simp
   continuous_toFun := Φ.continuous_toFun
@@ -310,8 +275,8 @@ def toHomeomorph (Φ : Equiv G P Q) : TotalSpace G P ≃ₜ TotalSpace G Q where
 /-- Definitional unfolding of `Equiv.toHomeomorph`. -/
 theorem toHomeomorph_def (Φ : Equiv G P Q) :
     Φ.toHomeomorph =
-      { toFun := fun x ↦ ⟨x.proj, Φ.equivAt x.proj x.2⟩
-        invFun := fun y ↦ ⟨y.proj, (Φ.equivAt y.proj).symm y.2⟩
+      { toFun := fun x ↦ ⟨x.proj, Φ.toEquiv x.proj x.snd⟩
+        invFun := fun y ↦ ⟨y.proj, (Φ.toEquiv y.proj).symm y.snd⟩
         left_inv := fun x ↦ by simp
         right_inv := fun y ↦ by simp
         continuous_toFun := Φ.continuous_toFun
@@ -321,13 +286,13 @@ theorem toHomeomorph_def (Φ : Equiv G P Q) :
 /-- Forward evaluation formula for `Equiv.toHomeomorph`. -/
 @[simp, grind =]
 theorem toHomeomorph_apply (Φ : Equiv G P Q) (x : TotalSpace G P) :
-    Φ.toHomeomorph x = ⟨x.proj, Φ.equivAt x.proj x.2⟩ :=
+    Φ.toHomeomorph x = ⟨x.proj, Φ.toEquiv x.proj x.snd⟩ :=
   (rfl)
 
 /-- Inverse evaluation formula for `Equiv.toHomeomorph`. -/
 @[simp, grind =]
 theorem toHomeomorph_symm_apply (Φ : Equiv G P Q) (y : TotalSpace G Q) :
-    Φ.toHomeomorph.symm y = ⟨y.proj, (Φ.equivAt y.proj).symm y.2⟩ :=
+    Φ.toHomeomorph.symm y = ⟨y.proj, (Φ.toEquiv y.proj).symm y.snd⟩ :=
   (rfl)
 
 /-- `Equiv.toHomeomorph` preserves the base projection. -/
@@ -346,7 +311,7 @@ theorem proj_toHomeomorph_symm (Φ : Equiv G P Q) (y : TotalSpace G Q) :
 @[grind =]
 theorem toHomeomorph_op_smul (Φ : Equiv G P Q) (x : TotalSpace G P) (g : G) :
     Φ.toHomeomorph (op g • x) = op g • Φ.toHomeomorph x :=
-  TotalSpace.mk_inj.mpr (Φ.equivAt_op_smul x.proj x.2 g)
+  TotalSpace.mk_inj.mpr (Φ.map_smul x.proj x.snd g)
 
 /-- `EquivLike` instance viewing a principal bundle isomorphism as its total-space bijection. -/
 instance instEquivLike : EquivLike (Equiv G P Q) (TotalSpace G P) (TotalSpace G Q) where
@@ -367,36 +332,13 @@ instance instHomeomorphClass : HomeomorphClass (Equiv G P Q) (TotalSpace G P) (T
 /-- Function-coercion evaluation formula for `Equiv G P Q` on total-space points. -/
 @[simp, grind =]
 theorem apply_eq (Φ : Equiv G P Q) (x : TotalSpace G P) :
-    Φ x = ⟨x.proj, Φ.equivAt x.proj x.2⟩ :=
+    Φ x = ⟨x.proj, Φ.toEquiv x.proj x.snd⟩ :=
   (rfl)
 
 /-- A principal bundle isomorphism is uniquely determined by its total-space homeomorphism. -/
 theorem toHomeomorph_injective :
     Function.Injective (toHomeomorph : Equiv G P Q → TotalSpace G P ≃ₜ TotalSpace G Q) :=
   fun _ _ h ↦ DFunLike.ext _ _ fun x ↦ congrArg (· x) h
-
-variable (G P) in
-/-- The identity isomorphism of a principal `G`-bundle `P`. -/
-def refl : Equiv G P P where
-  equivAt _ := _root_.Equiv.refl _
-  continuous_toFun := continuous_id
-  continuous_invFun := continuous_id
-  equivAt_op_smul' _ _ _ := rfl
-
-variable (G P) in
-/-- Definitional unfolding of `Equiv.refl`. -/
-theorem refl_def :
-    refl G P =
-      { equivAt := fun _ ↦ _root_.Equiv.refl _
-        continuous_toFun := continuous_id
-        continuous_invFun := continuous_id
-        equivAt_op_smul' := fun _ _ _ ↦ rfl } :=
-  (rfl)
-
-/-- Fiberwise evaluation of the identity isomorphism `Equiv.refl`. -/
-@[simp, grind =]
-theorem equivAt_refl (b : B) (p : P b) : (refl G P).equivAt b p = p :=
-  (rfl)
 
 /-- The total-space homeomorphism of `Equiv.refl` is `Homeomorph.refl`. -/
 @[simp]
@@ -409,69 +351,14 @@ variable (G P) in
 instance instInhabited : Inhabited (Equiv G P P) :=
   ⟨refl G P⟩
 
-/-- The inverse principal bundle isomorphism `Equiv G Q P` of `Φ : Equiv G P Q`. -/
-def symm (Φ : Equiv G P Q) : Equiv G Q P where
-  equivAt b := (Φ.equivAt b).symm
-  continuous_toFun := Φ.continuous_invFun
-  continuous_invFun := Φ.continuous_toFun
-  equivAt_op_smul' := Φ.equivAt_symm_op_smul
-
-/-- Definitional unfolding of `Equiv.symm`. -/
-theorem symm_def (Φ : Equiv G P Q) :
-    Φ.symm =
-      { equivAt := fun b ↦ (Φ.equivAt b).symm
-        continuous_toFun := Φ.continuous_invFun
-        continuous_invFun := Φ.continuous_toFun
-        equivAt_op_smul' := Φ.equivAt_symm_op_smul } :=
-  (rfl)
-
-/-- Fiberwise equivalence of the inverse isomorphism `Φ.symm`. -/
-@[simp, grind =]
-theorem equivAt_symm (Φ : Equiv G P Q) (b : B) :
-    Φ.symm.equivAt b = (Φ.equivAt b).symm :=
-  (rfl)
-
-/-- Double inversion `Φ.symm.symm = Φ`. -/
-@[simp]
-theorem symm_symm (Φ : Equiv G P Q) : Φ.symm.symm = Φ :=
-  (rfl)
-
 /-- Inversion `Equiv.symm` is a bijection between `Equiv G P Q` and `Equiv G Q P`. -/
 theorem symm_bijective : Function.Bijective (symm : Equiv G P Q → Equiv G Q P) :=
   Function.bijective_iff_has_inverse.mpr ⟨symm, symm_symm, symm_symm⟩
-
-/-- The inverse of `Equiv.refl` is `Equiv.refl`. -/
-@[simp]
-theorem symm_refl : (refl G P).symm = refl G P :=
-  (rfl)
 
 /-- The total-space homeomorphism of `Φ.symm` is `Φ.toHomeomorph.symm`. -/
 @[simp]
 theorem toHomeomorph_symm (Φ : Equiv G P Q) :
     Φ.symm.toHomeomorph = Φ.toHomeomorph.symm :=
-  (rfl)
-
-/-- Diagrammatic composition of principal bundle isomorphisms: `Φ.trans Ψ` applies `Φ` followed by
-`Ψ`, matching `Equiv.trans` and `Homeomorph.trans`. -/
-def trans (Φ : Equiv G P Q) (Ψ : Equiv G Q R) : Equiv G P R where
-  equivAt b := (Φ.equivAt b).trans (Ψ.equivAt b)
-  continuous_toFun := Ψ.continuous_toFun.comp Φ.continuous_toFun
-  continuous_invFun := Φ.continuous_invFun.comp Ψ.continuous_invFun
-  equivAt_op_smul' b p g := by simp
-
-/-- Definitional unfolding of `Equiv.trans`. -/
-theorem trans_def (Φ : Equiv G P Q) (Ψ : Equiv G Q R) :
-    Φ.trans Ψ =
-      { equivAt := fun b ↦ (Φ.equivAt b).trans (Ψ.equivAt b)
-        continuous_toFun := Ψ.continuous_toFun.comp Φ.continuous_toFun
-        continuous_invFun := Φ.continuous_invFun.comp Ψ.continuous_invFun
-        equivAt_op_smul' := fun b p g ↦ by simp } :=
-  (rfl)
-
-/-- Fiberwise evaluation of the composite isomorphism `Φ.trans Ψ`. -/
-@[simp, grind =]
-theorem equivAt_trans (Φ : Equiv G P Q) (Ψ : Equiv G Q R) (b : B) (p : P b) :
-    (Φ.trans Ψ).equivAt b p = Ψ.equivAt b (Φ.equivAt b p) :=
   (rfl)
 
 /-- The total-space homeomorphism of `Φ.trans Ψ` is `Φ.toHomeomorph.trans Ψ.toHomeomorph`. -/
@@ -480,40 +367,10 @@ theorem toHomeomorph_trans (Φ : Equiv G P Q) (Ψ : Equiv G Q R) :
     (Φ.trans Ψ).toHomeomorph = Φ.toHomeomorph.trans Ψ.toHomeomorph :=
   (rfl)
 
-/-- Left identity law for `Equiv.trans`. -/
-@[simp]
-theorem refl_trans (Φ : Equiv G P Q) : (refl G P).trans Φ = Φ := by
-  ext b p
-  rfl
-
-/-- Right identity law for `Equiv.trans`. -/
-@[simp]
-theorem trans_refl (Φ : Equiv G P Q) : Φ.trans (refl G Q) = Φ := by
-  ext b p
-  rfl
-
 /-- Associativity of composition `Equiv.trans`. -/
 theorem trans_assoc (Φ : Equiv G P Q) (Ψ : Equiv G Q R) (Θ : Equiv G R S) :
     (Φ.trans Ψ).trans Θ = Φ.trans (Ψ.trans Θ) := by
   ext b p
-  rfl
-
-/-- Right inverse law `Φ.trans Φ.symm = refl G P`. -/
-@[simp]
-theorem trans_symm (Φ : Equiv G P Q) : Φ.trans Φ.symm = refl G P := by
-  ext b p
-  simp
-
-/-- Left inverse law `Φ.symm.trans Φ = refl G Q`. -/
-@[simp]
-theorem symm_trans (Φ : Equiv G P Q) : Φ.symm.trans Φ = refl G Q := by
-  ext b q
-  simp
-
-/-- Anti-distributivity of `Equiv.symm` over `Equiv.trans`. -/
-theorem symm_trans_rev (Φ : Equiv G P Q) (Ψ : Equiv G Q R) :
-    (Φ.trans Ψ).symm = Ψ.symm.trans Φ.symm := by
-  ext b r
   rfl
 
 end Core
@@ -529,9 +386,9 @@ variable {B G : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
 
 /-- Every principal bundle isomorphism preserves the principal division map on fibers. -/
 @[simp, grind =]
-theorem division_equivAt (Φ : Equiv G P Q) (b : B) (p₁ p₂ : P b) :
-    division G (Φ.equivAt b p₁) (Φ.equivAt b p₂) = division G p₁ p₂ :=
-  division_map_eq Φ.equivAt_op_smul b p₁ p₂
+theorem division_toEquiv (Φ : Equiv G P Q) (b : B) (p₁ p₂ : P b) :
+    division G (Φ.toEquiv b p₁) (Φ.toEquiv b p₂) = division G p₁ p₂ :=
+  division_map_eq Φ.map_smul b p₁ p₂
 
 variable (G) in
 /-- Construct a bundled principal `G`-bundle isomorphism `Equiv G P Q` from any continuous
@@ -539,103 +396,38 @@ fiberwise right `G`-equivariant map `ϕ : ∀ b, P b → Q b`, upgrading bijecti
 continuity automatically via `equivOfEquivariant` and `continuous_symm_of_equivariant`. -/
 noncomputable def ofEquivariant [IsTopologicalGroup G] (ϕ : ∀ b, P b → Q b)
     (hϕ : ∀ b (p : P b) (g : G), ϕ b (op g • p) = op g • ϕ b p)
-    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.2⟩ : TotalSpace G Q)) :
+    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.snd⟩ : TotalSpace G Q)) :
     Equiv G P Q where
-  equivAt := equivOfEquivariant G ϕ hϕ
+  toEquiv := equivOfEquivariant G ϕ hϕ
   continuous_toFun := hcont
   continuous_invFun := continuous_symm_of_equivariant ϕ hϕ hcont
-  equivAt_op_smul' := hϕ
+  map_smul := hϕ
 
 /-- Definitional unfolding of `Equiv.ofEquivariant`. -/
 theorem ofEquivariant_def [IsTopologicalGroup G] (ϕ : ∀ b, P b → Q b)
     (hϕ : ∀ b (p : P b) (g : G), ϕ b (op g • p) = op g • ϕ b p)
-    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.2⟩ : TotalSpace G Q)) :
-    (ofEquivariant G ϕ hϕ hcont).equivAt = equivOfEquivariant G ϕ hϕ :=
+    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.snd⟩ : TotalSpace G Q)) :
+    (ofEquivariant G ϕ hϕ hcont).toEquiv = equivOfEquivariant G ϕ hϕ :=
   (rfl)
 
 /-- Forward fiberwise evaluation of `Equiv.ofEquivariant`. -/
 @[simp, grind =]
-theorem equivAt_ofEquivariant [IsTopologicalGroup G] (ϕ : ∀ b, P b → Q b)
+theorem toEquiv_ofEquivariant [IsTopologicalGroup G] (ϕ : ∀ b, P b → Q b)
     (hϕ : ∀ b (p : P b) (g : G), ϕ b (op g • p) = op g • ϕ b p)
-    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.2⟩ : TotalSpace G Q))
+    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.snd⟩ : TotalSpace G Q))
     (b : B) (p : P b) :
-    (ofEquivariant G ϕ hϕ hcont).equivAt b p = ϕ b p :=
+    (ofEquivariant G ϕ hϕ hcont).toEquiv b p = ϕ b p :=
   (rfl)
 
 /-- Explicit inverse evaluation of `Equiv.ofEquivariant` at any reference point `p : P b`. -/
-theorem equivAt_ofEquivariant_symm [IsTopologicalGroup G] (ϕ : ∀ b, P b → Q b)
+theorem toEquiv_ofEquivariant_symm [IsTopologicalGroup G] (ϕ : ∀ b, P b → Q b)
     (hϕ : ∀ b (p : P b) (g : G), ϕ b (op g • p) = op g • ϕ b p)
-    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.2⟩ : TotalSpace G Q))
+    (hcont : Continuous fun x : TotalSpace G P ↦ (⟨x.proj, ϕ x.proj x.snd⟩ : TotalSpace G Q))
     (b : B) (p : P b) (q : Q b) :
-    ((ofEquivariant G ϕ hϕ hcont).equivAt b).symm q = op (division G (ϕ b p) q) • p :=
+    ((ofEquivariant G ϕ hϕ hcont).toEquiv b).symm q = op (division G (ϕ b p) q) • p :=
   equivOfEquivariant_symm_apply ϕ hϕ b p q
 
 end PrincipalAPI
-
-section Pullback
-
-variable {B B' G : Type*} [TopologicalSpace B] [TopologicalSpace B']
-  [Group G] [TopologicalSpace G]
-  {P Q R : B → Type*}
-  [TopologicalSpace (TotalSpace G P)] [TopologicalSpace (TotalSpace G Q)]
-  [TopologicalSpace (TotalSpace G R)]
-  [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [∀ b, MulAction Gᵐᵒᵖ (R b)]
-
-/-- Pull back a principal `G`-bundle isomorphism `Φ : Equiv G P Q` along a continuous base map
-`f : C(B', B)` to obtain `Equiv G ((⇑f) *ᵖ P) ((⇑f) *ᵖ Q)`. -/
-def pullback (Φ : Equiv G P Q) (f : C(B', B)) : Equiv G ((⇑f) *ᵖ P) ((⇑f) *ᵖ Q) where
-  equivAt b' := Φ.equivAt (f b')
-  continuous_toFun :=
-    Bundle.Pullback.continuous_iff.mpr
-      ⟨_root_.Pullback.continuous_proj G P f,
-        Φ.continuous_toFun.comp (_root_.Pullback.continuous_lift G P f)⟩
-  continuous_invFun :=
-    Bundle.Pullback.continuous_iff.mpr
-      ⟨_root_.Pullback.continuous_proj G Q f,
-        Φ.continuous_invFun.comp (_root_.Pullback.continuous_lift G Q f)⟩
-  equivAt_op_smul' b' p g := Φ.equivAt_op_smul (f b') p g
-
-/-- Definitional unfolding of `Equiv.pullback`. -/
-theorem pullback_def (Φ : Equiv G P Q) (f : C(B', B)) :
-    Φ.pullback f =
-      { equivAt := fun b' ↦ Φ.equivAt (f b')
-        continuous_toFun := Bundle.Pullback.continuous_iff.mpr
-          ⟨_root_.Pullback.continuous_proj G P f,
-            Φ.continuous_toFun.comp (_root_.Pullback.continuous_lift G P f)⟩
-        continuous_invFun := Bundle.Pullback.continuous_iff.mpr
-          ⟨_root_.Pullback.continuous_proj G Q f,
-            Φ.continuous_invFun.comp (_root_.Pullback.continuous_lift G Q f)⟩
-        equivAt_op_smul' := fun b' p g ↦ Φ.equivAt_op_smul (f b') p g } :=
-  (rfl)
-
-/-- Fiberwise evaluation of `Equiv.pullback`. -/
-@[simp, grind =]
-theorem equivAt_pullback (Φ : Equiv G P Q) (f : C(B', B)) (b' : B') (p : ((⇑f) *ᵖ P) b') :
-    (Φ.pullback f).equivAt b' p = Φ.equivAt (f b') p :=
-  (rfl)
-
-/-- Pulling back the identity isomorphism yields the identity isomorphism. -/
-@[simp]
-theorem pullback_refl (f : C(B', B)) :
-    (refl G P).pullback f = refl G ((⇑f) *ᵖ P) := by
-  ext b' p
-  rfl
-
-/-- Pullback commutes with inversion `Equiv.symm`. -/
-@[simp]
-theorem pullback_symm (Φ : Equiv G P Q) (f : C(B', B)) :
-    (Φ.pullback f).symm = Φ.symm.pullback f := by
-  ext b' q
-  rfl
-
-/-- Pullback preserves composition `Equiv.trans`. -/
-@[simp]
-theorem pullback_trans (Φ : Equiv G P Q) (Ψ : Equiv G Q R) (f : C(B', B)) :
-    (Φ.trans Ψ).pullback f = (Φ.pullback f).trans (Ψ.pullback f) := by
-  ext b' p
-  rfl
-
-end Pullback
 
 end Equiv
 
@@ -652,56 +444,52 @@ variable {B G : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
 principal `G`-bundle isomorphisms `Equiv G P (Bundle.Trivial B G)` onto the product bundle. -/
 noncomputable def globalTrivializationEquiv :
     GlobalTrivialization G P ≃ Equiv G P (Bundle.Trivial B G) where
-  toFun τ :=
-    { equivAt := τ.equivAt
-      continuous_toFun :=
-        (Bundle.Trivial.homeomorphProd B G).symm.continuous.comp τ.continuous_toFun
-      continuous_invFun :=
-        τ.continuous_invFun.comp (Bundle.Trivial.homeomorphProd B G).continuous
-      equivAt_op_smul' := fun b p g ↦ by
-        rw [τ.equivAt_op_smul, op_smul_eq_mul] }
+  toFun := GlobalTrivialization.toPrincipalEquiv
   invFun Φ :=
-    GlobalTrivialization.ofEquiv Φ.equivAt
+    GlobalTrivialization.ofEquiv Φ.toEquiv
       ((Bundle.Trivial.homeomorphProd B G).continuous.comp Φ.continuous_toFun)
       (Φ.continuous_invFun.comp (Bundle.Trivial.homeomorphProd B G).symm.continuous)
-      fun b p g ↦ by simpa only [op_smul_eq_mul] using Φ.equivAt_op_smul b p g
+      fun b p g ↦ by simpa only [op_smul_eq_mul] using Φ.map_smul b p g
   left_inv τ := by
     ext b p
-    exact GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p
+    exact (GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p).trans
+      (congrArg (· p) (GlobalTrivialization.toPrincipalEquiv_toEquiv τ b))
   right_inv Φ := by
     ext b p
+    rw [GlobalTrivialization.toPrincipalEquiv_toEquiv]
     exact GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p
 
 /-- Definitional unfolding of `globalTrivializationEquiv`. -/
 theorem globalTrivializationEquiv_def :
     (globalTrivializationEquiv (B := B) (G := G) (P := P)) =
-      { toFun := fun τ ↦
-          { equivAt := τ.equivAt
-            continuous_toFun :=
-              (Bundle.Trivial.homeomorphProd B G).symm.continuous.comp τ.continuous_toFun
-            continuous_invFun :=
-              τ.continuous_invFun.comp (Bundle.Trivial.homeomorphProd B G).continuous
-            equivAt_op_smul' := fun b p g ↦ by rw [τ.equivAt_op_smul, op_smul_eq_mul] }
+      { toFun := GlobalTrivialization.toPrincipalEquiv
         invFun := fun Φ ↦
-          GlobalTrivialization.ofEquiv Φ.equivAt
+          GlobalTrivialization.ofEquiv Φ.toEquiv
             ((Bundle.Trivial.homeomorphProd B G).continuous.comp Φ.continuous_toFun)
             (Φ.continuous_invFun.comp (Bundle.Trivial.homeomorphProd B G).symm.continuous)
-            fun b p g ↦ by simpa only [op_smul_eq_mul] using Φ.equivAt_op_smul b p g
-        left_inv := fun τ ↦ by ext b p; exact GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p
-        right_inv := fun Φ ↦ by ext b p; exact GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p } :=
+            fun b p g ↦ by simpa only [op_smul_eq_mul] using Φ.map_smul b p g
+        left_inv := fun τ ↦ by
+          ext b p
+          exact (GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p).trans
+            (congrArg (· p) (GlobalTrivialization.toPrincipalEquiv_toEquiv τ b))
+        right_inv := fun Φ ↦ by
+          ext b p
+          rw [GlobalTrivialization.toPrincipalEquiv_toEquiv]
+          exact GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p } :=
   (rfl)
 
 /-- Forward fiberwise evaluation of `globalTrivializationEquiv`. -/
 @[simp, grind =]
-theorem equivAt_globalTrivializationEquiv (τ : GlobalTrivialization G P) (b : B) (p : P b) :
-    (globalTrivializationEquiv τ).equivAt b p = τ.equivAt b p :=
-  (rfl)
+theorem toEquiv_globalTrivializationEquiv (τ : GlobalTrivialization G P) (b : B) (p : P b) :
+    (globalTrivializationEquiv τ).toEquiv b p = τ.equivAt b p := by
+  change τ.toPrincipalEquiv.toEquiv b p = τ.equivAt b p
+  rw [GlobalTrivialization.toPrincipalEquiv_toEquiv]
 
 /-- Inverse fiberwise evaluation of `globalTrivializationEquiv`. -/
 @[simp, grind =]
 theorem equivAt_globalTrivializationEquiv_symm
     (Φ : Equiv G P (Bundle.Trivial B G)) (b : B) (p : P b) :
-    (globalTrivializationEquiv.symm Φ).equivAt b p = Φ.equivAt b p :=
+    (globalTrivializationEquiv.symm Φ).equivAt b p = Φ.toEquiv b p :=
   GlobalTrivialization.equivAt_ofEquiv _ _ _ _ b p
 
 /-- A bundle `P` admits a `GlobalTrivialization G P` if and only if it is isomorphic via
@@ -715,7 +503,7 @@ end GlobalTrivializationEquiv
 /-- Helper converting a point `z : TotalSpace G P` satisfying `z.proj = b` into `⟨b, p⟩`. -/
 private theorem totalSpace_mk_cast_snd {B G : Type*} {P : B → Type*} {b : B}
     (z : TotalSpace G P) (hz : z.proj = b) :
-    (⟨b, hz ▸ z.2⟩ : TotalSpace G P) = z := by
+    (⟨b, hz ▸ z.snd⟩ : TotalSpace G P) = z := by
   rcases z with ⟨b', p'⟩
   dsimp only at hz ⊢
   cases hz
@@ -758,8 +546,8 @@ theorem nonempty_equiv_trivial_iff_isHomeomorphicTrivialFiberBundle :
       have hb := hh (h.symm (b, 1))
       rw [Homeomorph.apply_symm_apply] at hb
       exact hb.symm
-    refine ⟨fun b ↦ hproj b ▸ (h.symm (b, 1)).2, ?_⟩
-    have heq : (fun b : B ↦ (⟨b, hproj b ▸ (h.symm (b, 1)).2⟩ : TotalSpace G P)) =
+    refine ⟨fun b ↦ hproj b ▸ (h.symm (b, 1)).snd, ?_⟩
+    have heq : (fun b : B ↦ (⟨b, hproj b ▸ (h.symm (b, 1)).snd⟩ : TotalSpace G P)) =
         fun b : B ↦ h.symm (b, 1) :=
       funext fun b ↦ totalSpace_mk_cast_snd (h.symm (b, 1)) (hproj b)
     rw [heq]

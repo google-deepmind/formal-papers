@@ -89,12 +89,12 @@ private lemma card_noninjective_piFinset_le {h : ℕ} (P : Fin h → Finset V) {
         ∏ u : Fin h, (#(P u) : ℝ) := by
     intro ⟨a, b⟩ hab
     dsimp only at hab
-    let Q : {u : Fin h // u ≠ b} → Finset V := fun u ↦ P u.1
+    let Q : {u : Fin h // u ≠ b} → Finset V := fun u ↦ P u.val
     have hcard_le : #((Fintype.piFinset P).filter fun f ↦ f a = f b) ≤ #(Fintype.piFinset Q) := by
-      refine card_le_card_of_injOn (fun f (u : {u : Fin h // u ≠ b}) ↦ f u.1) ?_ ?_
+      refine card_le_card_of_injOn (fun f (u : {u : Fin h // u ≠ b}) ↦ f u.val) ?_ ?_
       · intro f hf
         rw [mem_coe, mem_filter, Fintype.mem_piFinset] at hf
-        exact mem_coe.mpr (Fintype.mem_piFinset.mpr fun u ↦ hf.1 u.1)
+        exact mem_coe.mpr (Fintype.mem_piFinset.mpr fun u ↦ hf.1 u.val)
       · intro f₁ hf₁ f₂ hf₂ heq
         rw [mem_coe, mem_filter] at hf₁ hf₂; funext u
         by_cases hu : u = b
@@ -307,29 +307,29 @@ variable {V : Type*} [DecidableEq V]
 
 /-- Cyclic permutation of `Fin r` fixing `0` and shifting nonzero indices by `a` modulo `r - 1`. -/
 private def cyclicShiftEquiv {r : ℕ} (hr : 2 ≤ r) (a : Fin (r - 1)) : Fin r ≃ Fin r where
-  toFun j := if hj : j.1 = 0 then ⟨0, by omega⟩
-    else ⟨1 + (j.1 - 1 + a.1) % (r - 1),
-      by have := Nat.mod_lt (j.1 - 1 + a.1) (by omega : 0 < r - 1); omega⟩
-  invFun j := if hj : j.1 = 0 then ⟨0, by omega⟩
-    else ⟨1 + (j.1 - 1 + (r - 1 - a.1)) % (r - 1),
-      by have := Nat.mod_lt (j.1 - 1 + (r - 1 - a.1)) (by omega : 0 < r - 1); omega⟩
+  toFun j := if hj : j.val = 0 then ⟨0, by omega⟩
+    else ⟨1 + (j.val - 1 + a.val) % (r - 1),
+      by have := Nat.mod_lt (j.val - 1 + a.val) (by omega : 0 < r - 1); omega⟩
+  invFun j := if hj : j.val = 0 then ⟨0, by omega⟩
+    else ⟨1 + (j.val - 1 + (r - 1 - a.val)) % (r - 1),
+      by have := Nat.mod_lt (j.val - 1 + (r - 1 - a.val)) (by omega : 0 < r - 1); omega⟩
   left_inv j := by
-    ext; by_cases hj : j.1 = 0
+    ext; by_cases hj : j.val = 0
     · simp [hj]
-    · have hnz : 1 + (j.1 - 1 + a.1) % (r - 1) ≠ 0 := by omega
+    · have hnz : 1 + (j.val - 1 + a.val) % (r - 1) ≠ 0 := by omega
       simp only [dite_eq_right hj, dite_eq_right hnz]
-      have hsub : 1 + (j.1 - 1 + a.1) % (r - 1) - 1 = (j.1 - 1 + a.1) % (r - 1) := by omega
-      have hadd : j.1 - 1 + a.1 + (r - 1 - a.1) = (j.1 - 1) + (r - 1) := by omega
+      have hsub : 1 + (j.val - 1 + a.val) % (r - 1) - 1 = (j.val - 1 + a.val) % (r - 1) := by omega
+      have hadd : j.val - 1 + a.val + (r - 1 - a.val) = (j.val - 1) + (r - 1) := by omega
       rw [hsub, Nat.mod_add_mod, hadd, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       omega
   right_inv j := by
-    ext; by_cases hj : j.1 = 0
+    ext; by_cases hj : j.val = 0
     · simp [hj]
-    · have hnz : 1 + (j.1 - 1 + (r - 1 - a.1)) % (r - 1) ≠ 0 := by omega
+    · have hnz : 1 + (j.val - 1 + (r - 1 - a.val)) % (r - 1) ≠ 0 := by omega
       simp only [dite_eq_right hj, dite_eq_right hnz]
-      have hsub : 1 + (j.1 - 1 + (r - 1 - a.1)) % (r - 1) - 1 =
-          (j.1 - 1 + (r - 1 - a.1)) % (r - 1) := by omega
-      have hadd : j.1 - 1 + (r - 1 - a.1) + a.1 = (j.1 - 1) + (r - 1) := by omega
+      have hsub : 1 + (j.val - 1 + (r - 1 - a.val)) % (r - 1) - 1 =
+          (j.val - 1 + (r - 1 - a.val)) % (r - 1) := by omega
+      have hadd : j.val - 1 + (r - 1 - a.val) + a.val = (j.val - 1) + (r - 1) := by omega
       rw [hsub, Nat.mod_add_mod, hadd, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       omega
 
@@ -342,7 +342,7 @@ private lemma sum_cyclicShiftEquiv_symm {r : ℕ} (hr : 2 ≤ r) (f : Fin r → 
     ∑ a : Fin (r - 1), f ((cyclicShiftEquiv hr a).symm i) =
       ∑ j ∈ Finset.univ.erase ⟨0, by omega⟩, f j := by
   set k : ℕ := r - 1
-  have hi0 : i.1 ≠ 0 := fun h0 ↦ hi (Fin.ext h0)
+  have hi0 : i.val ≠ 0 := fun h0 ↦ hi (Fin.ext h0)
   refine sum_bij (fun a _ ↦ (cyclicShiftEquiv hr a).symm i) ?_ ?_ ?_ (fun _ _ ↦ rfl)
   · intro a _
     refine mem_erase.mpr ⟨fun h0 ↦ hi ?_, mem_univ _⟩
@@ -351,25 +351,26 @@ private lemma sum_cyclicShiftEquiv_symm {r : ℕ} (hr : 2 ≤ r) (f : Fin r → 
   · intro a₁ _ a₂ _ heq
     have hval := congrArg Fin.val heq
     simp only [cyclicShiftEquiv, Equiv.coe_fn_symm_mk, dite_eq_right hi0] at hval
-    have hmod : (i.1 - 1 + (k - a₁.1)) % k = (i.1 - 1 + (k - a₂.1)) % k := by dsimp only [k]; omega
-    have hrew : ∀ a : Fin k, (i.1 - 1 + (k - a.1)) % k =
-        if i.1 - 1 < a.1 then i.1 - 1 + k - a.1 else i.1 - 1 - a.1 := fun a ↦ by
+    have hmod : (i.val - 1 + (k - a₁.val)) % k = (i.val - 1 + (k - a₂.val)) % k := by
+        dsimp only [k]; omega
+    have hrew : ∀ a : Fin k, (i.val - 1 + (k - a.val)) % k =
+        if i.val - 1 < a.val then i.val - 1 + k - a.val else i.val - 1 - a.val := fun a ↦ by
       split_ifs with hlt
       · rw [Nat.mod_eq_of_lt (by omega)]; omega
-      · have : i.1 - 1 + (k - a.1) = (i.1 - 1 - a.1) + k := by omega
+      · have : i.val - 1 + (k - a.val) = (i.val - 1 - a.val) + k := by omega
         rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [hrew a₁, hrew a₂] at hmod
     ext; split_ifs at hmod <;> omega
   · intro j hj
-    have hj0 : j.1 ≠ 0 := fun h0 ↦ (mem_erase.mp hj).1 (Fin.ext h0)
-    let aVal : ℕ := (i.1 - 1 + (k - (j.1 - 1))) % k
+    have hj0 : j.val ≠ 0 := fun h0 ↦ (mem_erase.mp hj).1 (Fin.ext h0)
+    let aVal : ℕ := (i.val - 1 + (k - (j.val - 1))) % k
     refine ⟨⟨aVal, Nat.mod_lt _ (by omega)⟩, mem_univ _, ?_⟩
     apply (cyclicShiftEquiv hr ⟨aVal, Nat.mod_lt _ (by omega)⟩).injective
     rw [Equiv.apply_symm_apply]
     ext
     simp only [cyclicShiftEquiv, Equiv.coe_fn_mk, dite_eq_right hj0]
-    have hadd : j.1 - 1 + (i.1 - 1 + (k - (j.1 - 1))) = (i.1 - 1) + k := by omega
-    have hmod : (j.1 - 1 + aVal) % k = i.1 - 1 := by
+    have hadd : j.val - 1 + (i.val - 1 + (k - (j.val - 1))) = (i.val - 1) + k := by omega
+    have hmod : (j.val - 1 + aVal) % k = i.val - 1 := by
       dsimp only [aVal]; rw [Nat.add_mod_mod, hadd, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [hmod]; omega
 
@@ -435,12 +436,12 @@ private lemma extract_cyclic_blocks_in_clique {h r : ℕ} (hh : 1 ≤ h) (hr : 2
         (∀ i : Fin r, U₁ i ⊆ U₀ i) ∧
         (∀ i : Fin r, Disjoint (U₁ i) (ℳ.biUnion id)) ∧
         (∀ i : Fin r, #(U₁ i) = #(U₀ i) -
-          N * ∑ a ∈ (Finset.univ : Finset (Fin k)).filter (fun a ↦ a.1 < t),
+          N * ∑ a ∈ (Finset.univ : Finset (Fin k)).filter (fun a ↦ a.val < t),
             cSize ((π a).symm i)) ∧
         #(ℳ.biUnion id) = t * (N * h) by
     obtain ⟨ℳ, U₁, hdisj, hcopy, hsub, hU₁_sub, hU₁_disj, hU₁_card, hMcard⟩ := hstep k le_rfl
-    have hfilt : (Finset.univ : Finset (Fin k)).filter (fun a ↦ a.1 < k) = Finset.univ :=
-      filter_true_of_mem fun a _ ↦ a.2
+    have hfilt : (Finset.univ : Finset (Fin k)).filter (fun a ↦ a.val < k) = Finset.univ :=
+      filter_true_of_mem fun a _ ↦ a.isLt
     refine ⟨ℳ, U₁, hdisj, hcopy, hsub, hU₁_sub, hU₁_disj,
       by rw [hU₁_card i0, hfilt, hsum0], fun i hi ↦ by rw [hU₁_card i, hfilt, hsum_shift i hi],
       by rw [hMcard]; ring⟩
@@ -453,11 +454,11 @@ private lemma extract_cyclic_blocks_in_clique {h r : ℕ} (hh : 1 ≤ h) (hr : 2
     obtain ⟨ℳ₁, U₁, hℳ₁_disj, hℳ₁_copy, hℳ₁_sub, hU₁_sub, hU₁_disj, hU₁_card, hℳ₁_card⟩ :=
       iht (by omega)
     let a : Fin k := ⟨t, ht⟩
-    have ha_notMem : a ∉ (Finset.univ : Finset (Fin k)).filter (fun b ↦ b.1 < t) := by simp [a]
+    have ha_notMem : a ∉ (Finset.univ : Finset (Fin k)).filter (fun b ↦ b.val < t) := by simp [a]
     have hroom_a : ∀ i : Fin r, s + N * cSize ((π a).symm i) ≤ #(U₁ i) := fun i ↦ by
       rw [hU₁_card i]
       have hsum_le :
-          (∑ b ∈ (Finset.univ : Finset (Fin k)).filter (fun b ↦ b.1 < t), cSize ((π b).symm i)) +
+          (∑ b ∈ (Finset.univ : Finset (Fin k)).filter (fun b ↦ b.val < t), cSize ((π b).symm i)) +
             cSize ((π a).symm i) ≤ ∑ b : Fin k, cSize ((π b).symm i) := by
         have hins := sum_insert (f := fun b : Fin k ↦ cSize ((π b).symm i)) ha_notMem
         rw [add_comm, ← hins]
@@ -481,8 +482,8 @@ private lemma extract_cyclic_blocks_in_clique {h r : ℕ} (hh : 1 ≤ h) (hr : 2
       obtain ⟨T, hT, hvT⟩ := mem_biUnion.mp hv2
       obtain ⟨i, -, hvi⟩ := mem_biUnion.mp (hℳ₂_sub T hT hvT)
       exact Finset.disjoint_left.mp (hU₁_disj i) hvi hv1
-    have hfilt_succ : (Finset.univ : Finset (Fin k)).filter (fun b ↦ b.1 < t + 1) =
-        insert a ((Finset.univ : Finset (Fin k)).filter (fun b ↦ b.1 < t)) := by
+    have hfilt_succ : (Finset.univ : Finset (Fin k)).filter (fun b ↦ b.val < t + 1) =
+        insert a ((Finset.univ : Finset (Fin k)).filter (fun b ↦ b.val < t)) := by
       ext b; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff, a]; omega
     refine ⟨ℳ₁ ∪ ℳ₂, U₂, ?_, ?_, ?_, fun i ↦ (hU₂_sub i).trans (hU₁_sub i), ?_, ?_, ?_⟩
     · rw [coe_union]
@@ -679,8 +680,8 @@ private lemma exists_clean_reduced_graph {n : ℕ} (G : SimpleGraph (Fin n)) [De
     (lt_of_lt_of_le (mul_pos (by linarith) (Nat.cast_pos.mpr hM_pos)) hgood_card)
   have hM'_le_M : M' ≤ M := card_le_card (filter_subset _ _)
   let eGood : Fin M' ≃ {A // A ∈ goodParts} := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
-  let orig : Fin M' → Finset (Fin n) := fun i ↦ (eGood i).1
-  have horig_mem_good : ∀ i : Fin M', orig i ∈ goodParts := fun i ↦ (eGood i).2
+  let orig : Fin M' → Finset (Fin n) := fun i ↦ (eGood i).val
+  have horig_mem_good : ∀ i : Fin M', orig i ∈ goodParts := fun i ↦ (eGood i).property
   have horig_mem_P : ∀ i : Fin M', orig i ∈ P.parts := fun i ↦
     (mem_filter.mp (horig_mem_good i)).1
   have horig_inj : Injective orig := fun i j h ↦ eGood.injective (Subtype.ext h)
@@ -954,18 +955,18 @@ private lemma extract_across_rootedCliques {h r M' m : ℕ} (hh : 1 ≤ h) (hr :
       (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard_erase])).symm
     let i0 : Fin r := ⟨0, by omega⟩
     let φ : Fin r → Fin M' := fun j ↦
-      if hj : j.1 = 0 then p.2 else (eRest ⟨j.1 - 1, by omega⟩).1
+      if hj : j.val = 0 then p.2 else (eRest ⟨j.val - 1, by omega⟩).val
     have hφ_zero : φ i0 = p.2 := by simp [φ, i0]
     have hφ_mem : ∀ j : Fin r, φ j ∈ p.1 := fun j ↦ by
       dsimp only [φ]; split_ifs with hj
       · exact hp_spec.2
-      · exact mem_of_mem_erase (eRest ⟨j.1 - 1, by omega⟩).2
+      · exact mem_of_mem_erase (eRest ⟨j.val - 1, by omega⟩).property
     have hφ_ne_root : ∀ j : Fin r, j ≠ i0 → φ j ≠ p.2 := fun j hj ↦ by
-      have hj0 : j.1 ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
+      have hj0 : j.val ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
       dsimp only [φ]; rw [dite_eq_right hj0]
-      exact (mem_erase.mp (eRest ⟨j.1 - 1, by omega⟩).2).1
+      exact (mem_erase.mp (eRest ⟨j.val - 1, by omega⟩).property).1
     have hφ_inj : Injective φ := fun a b hab ↦ by
-      by_cases ha : a.1 = 0 <;> by_cases hb : b.1 = 0
+      by_cases ha : a.val = 0 <;> by_cases hb : b.val = 0
       · exact Fin.ext (by omega)
       · exfalso
         have h1 : φ a = p.2 := by simp [φ, ha]
@@ -982,9 +983,9 @@ private lemma extract_across_rootedCliques {h r M' m : ℕ} (hh : 1 ≤ h) (hr :
       by_cases hvp : v = p.2
       · exact ⟨i0, by rw [hφ_zero, hvp]⟩
       · let j' : Fin (r - 1) := eRest.symm ⟨v, mem_erase.mpr ⟨hvp, hv⟩⟩
-        refine ⟨⟨j'.1 + 1, by omega⟩, ?_⟩
-        simp only [φ, dite_eq_right (by omega : j'.1 + 1 ≠ 0)]
-        have hsub : (⟨j'.1 + 1 - 1, by omega⟩ : Fin (r - 1)) = j' := Fin.ext (by simp)
+        refine ⟨⟨j'.val + 1, by omega⟩, ?_⟩
+        simp only [φ, dite_eq_right (by omega : j'.val + 1 ≠ 0)]
+        have hsub : (⟨j'.val + 1 - 1, by omega⟩ : Fin (r - 1)) = j' := Fin.ext (by simp)
         rw [hsub]
         exact congrArg Subtype.val (eRest.apply_symm_apply ⟨v, mem_erase.mpr ⟨hvp, hv⟩⟩)
     have hroom_root : s + N p * ((r - 1) * σ) ≤ #(U₁ (φ i0)) := by
@@ -1005,8 +1006,10 @@ private lemma extract_across_rootedCliques {h r M' m : ℕ} (hh : 1 ≤ h) (hr :
       extract_cyclic_blocks_in_clique hh hr H G c₀ hσ₀ (fun j ↦ C (φ j))
         (fun _ _ hab ↦ hC_disj (hφ_inj.ne hab)) (fun j ↦ hC_card (φ j))
         hα hd hε₁_le_α hε₁_le_d
-        (fun a b hab ↦ (hR_prop (φ a) (φ b) (hp_spec.1.1 (hφ_mem a) (hφ_mem b) (hφ_inj.ne hab))).1)
-        (fun a b hab ↦ (hR_prop (φ a) (φ b) (hp_spec.1.1 (hφ_mem a) (hφ_mem b) (hφ_inj.ne hab))).2)
+        (fun a b hab ↦ (hR_prop (φ a) (φ b) (hp_spec.1.isClique (hφ_mem a) (hφ_mem b)
+            (hφ_inj.ne hab))).1)
+        (fun a b hab ↦ (hR_prop (φ a) (φ b) (hp_spec.1.isClique (hφ_mem a) (hφ_mem b)
+            (hφ_inj.ne hab))).2)
         hε_count s hs hs_ge hs_large (fun j ↦ U₁ (φ j)) (fun j ↦ hU₁_sub (φ j))
         (N p) hroom_root hroom_rest
     let U₂ : Fin M' → Finset V := fun v ↦
@@ -1298,7 +1301,7 @@ theorem komlos_tiling {h : ℕ} (hh : 1 ≤ h) (H : SimpleGraph (Fin h))
       let toTup : Finset (Fin M') → (Fin r → Fin M') := fun Q ↦
         if hQ : #Q = r then
           fun j ↦ ((Fintype.equivFinOfCardEq (α := {x // x ∈ Q})
-            (by rw [Fintype.card_coe, hQ])).symm j).1
+            (by rw [Fintype.card_coe, hQ])).symm j).val
         else fun _ ↦ ⟨0, hM'_pos⟩
       have hcard_univ : #(Finset.univ : Finset (Fin r → Fin M')) = M' ^ r := by
         rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
@@ -1312,13 +1315,13 @@ theorem komlos_tiling {h : ℕ} (hh : 1 ≤ h) (H : SimpleGraph (Fin h))
       let e₂ := Fintype.equivFinOfCardEq (α := {x // x ∈ Q₂}) (by rw [Fintype.card_coe, h2])
       ext v; constructor
       · intro hv
-        have h : v = (e₂.symm (e₁ ⟨v, hv⟩)).1 := by
+        have h : v = (e₂.symm (e₁ ⟨v, hv⟩)).val := by
           have := congrFun heq (e₁ ⟨v, hv⟩); rwa [e₁.symm_apply_apply] at this
-        rw [h]; exact (e₂.symm (e₁ ⟨v, hv⟩)).2
+        rw [h]; exact (e₂.symm (e₁ ⟨v, hv⟩)).property
       · intro hv
-        have h : (e₁.symm (e₂ ⟨v, hv⟩)).1 = v := by
+        have h : (e₁.symm (e₂ ⟨v, hv⟩)).val = v := by
           have := congrFun heq (e₂ ⟨v, hv⟩); rwa [e₂.symm_apply_apply] at this
-        rw [← h]; exact (e₁.symm (e₂ ⟨v, hv⟩)).2
+        rw [← h]; exact (e₁.symm (e₂ ⟨v, hv⟩)).property
     calc #(R.rootedCliqueFinset r)
         ≤ #((R.cliqueFinset r) ×ˢ (Finset.univ : Finset (Fin M'))) := card_le_card hsub
       _ = #(R.cliqueFinset r) * M' := by rw [card_product, card_univ, Fintype.card_fin]
@@ -1436,10 +1439,10 @@ theorem komlos_tiling_of_eq_bot {h : ℕ} (hh : 1 ≤ h) (H : SimpleGraph (Fin h
   let q : ℕ := n / h
   have hqh : q * h ≤ n := Nat.div_mul_le_self n h
   let emb : Fin q → Fin h ↪ Fin n := fun k ↦
-    ⟨fun i ↦ ⟨k.1 * h + i.1, by
-        have hk : (k.1 + 1) * h ≤ q * h := Nat.mul_le_mul_right h k.2
-        have hi : i.1 < h := i.2
-        have hadd : k.1 * h + h = (k.1 + 1) * h := by ring
+    ⟨fun i ↦ ⟨k.val * h + i.val, by
+        have hk : (k.val + 1) * h ≤ q * h := Nat.mul_le_mul_right h k.isLt
+        have hi : i.val < h := i.isLt
+        have hadd : k.val * h + h = (k.val + 1) * h := by ring
         omega⟩,
       fun i₁ i₂ heq ↦ Fin.ext (by have hval := congrArg Fin.val heq; dsimp only at hval; omega)⟩
   let blk : Fin q → Finset (Fin n) := fun k ↦ Finset.univ.image (emb k)
@@ -1449,12 +1452,12 @@ theorem komlos_tiling_of_eq_bot {h : ℕ} (hh : 1 ≤ h) (H : SimpleGraph (Fin h
     intro v hv1 hv2
     obtain ⟨i₁, -, rfl⟩ := mem_image.mp hv1
     obtain ⟨i₂, -, heq⟩ := mem_image.mp hv2
-    have hval : k₂.1 * h + i₂.1 = k₁.1 * h + i₁.1 := congrArg Fin.val heq
-    have hdiv1 : (h * k₁.1 + i₁.1) / h = k₁.1 := by
-      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₁.2, add_zero]
-    have hdiv2 : (h * k₂.1 + i₂.1) / h = k₂.1 := by
-      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₂.2, add_zero]
-    rw [mul_comm k₂.1 h, mul_comm k₁.1 h] at hval
+    have hval : k₂.val * h + i₂.val = k₁.val * h + i₁.val := congrArg Fin.val heq
+    have hdiv1 : (h * k₁.val + i₁.val) / h = k₁.val := by
+      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₁.isLt, add_zero]
+    have hdiv2 : (h * k₂.val + i₂.val) / h = k₂.val := by
+      rw [Nat.mul_add_div hh, Nat.div_eq_of_lt i₂.isLt, add_zero]
+    rw [mul_comm k₂.val h, mul_comm k₁.val h] at hval
     exact hne (Fin.ext (by rw [← hdiv1, ← hdiv2, hval]))
   refine ⟨Finset.univ.image blk, ?_, ?_, ?_⟩
   · intro S hS T hT hST

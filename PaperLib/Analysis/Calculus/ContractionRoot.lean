@@ -62,6 +62,11 @@ counterexamples demonstrate that both $\varepsilon \gamma < 1$ and the residual 
   `ContractionRoot.not_exists_contractionRoot_of_delta_gt_threshold`: sharpness counterexamples
   showing that neither $\varepsilon \gamma < 1$ nor the residual threshold can be relaxed to
   equality or exceeded.
+
+## References
+
+* William W. Hager, *Extension of Switch Point Algorithm to Boundary-Value Problems*,
+  arXiv:2307.09722 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

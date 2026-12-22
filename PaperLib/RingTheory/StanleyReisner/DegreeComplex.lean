@@ -29,6 +29,11 @@ along with its application to links of degree complexes. All proofs use standard
 - `LowerSet.subsingleton_augChainHomology_of_coneApex`,
   `LowerSet.subsingleton_augCochainHomology_of_coneApex`,
   `MvPolynomial.coneApex_link_degreeComplex`.
+
+## References
+
+* Lizhong Chu, Dancheng Lu, *The $a_0$-invariants of powers of a two-dimensional squarefree
+  monomial ideal*, arXiv:2112.04844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,13 +171,7 @@ theorem finsetIndicator_def {V : Type u} (F : Finset V) :
 @[simp, grind =]
 theorem finsetIndicator_apply {V : Type u} [DecidableEq V] (F : Finset V) (v : V) :
     finsetIndicator F v = if v ∈ F then 1 else 0 := by
-  rw [finsetIndicator, show (F.sum fun w ↦ (Finsupp.single w 1 : V →₀ ℕ)) v =
-    ∑ w ∈ F, (Finsupp.single w 1 : V →₀ ℕ) v from
-      map_sum (Finsupp.lapply v : (V →₀ ℕ) →ₗ[ℕ] ℕ) _ F]
-  split_ifs with hv
-  · rw [Finset.sum_eq_single v (fun _ _ h ↦ Finsupp.single_eq_of_ne h.symm)
-      (fun h ↦ absurd hv h), Finsupp.single_eq_same]
-  · exact Finset.sum_eq_zero fun _ hw ↦ Finsupp.single_eq_of_ne (fun h : v = _ ↦ hv (h ▸ hw))
+  simp [finsetIndicator, Finsupp.single_apply]
 
 /-- `MvPolynomial.finsetIndicator ∅ = 0`. -/
 @[simp]
@@ -210,7 +209,7 @@ theorem mem_degreeComplex_iff_forall_not_mem_monomial {V : Type u} {K : Type v}
     obtain ⟨v, hvF, hlt⟩ := hF m hm
     have hvF' : v ∉ F := by simpa using hvF
     have hmv := hmle v
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, finsetIndicator_apply,
+    simp only [add_apply, smul_apply, smul_eq_mul, finsetIndicator_apply,
       ite_eq_right_iff.mpr (fun h ↦ absurd h hvF'), mul_zero, add_zero] at hmv
     exact absurd hmv (not_le_of_gt hlt)
   · intro hnot m hm
@@ -219,11 +218,11 @@ theorem mem_degreeComplex_iff_forall_not_mem_monomial {V : Type u} {K : Type v}
     have hmle : m ≤ a + k • finsetIndicator F := fun v ↦ by
       by_cases hv : v ∈ F
       · have hmk : m v ≤ k := Finset.le_sup hv
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, finsetIndicator_apply,
+        simp only [add_apply, smul_apply, smul_eq_mul, finsetIndicator_apply,
           ite_eq_left_iff.mpr (fun h ↦ absurd hv h), mul_one]
         omega
       · have hv' : v ∉ (F : Set V) := by simpa using hv
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, finsetIndicator_apply,
+        simp only [add_apply, smul_apply, smul_eq_mul, finsetIndicator_apply,
           ite_eq_right_iff.mpr (fun h ↦ absurd h hv), mul_zero, add_zero]
         exact hle v hv'
     exact hnot k (monomial_one_mem_of_le hmle hm.prop)
@@ -277,11 +276,11 @@ theorem stanleyReisnerIdeal_degreeComplex {V : Type u} {K : Type v} [CommRing K]
       · have hβv : 1 ≤ β v := Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hv)
         have hmkv : m v ≤ k := Finset.le_sup hv
         have hkmul : m v ≤ k * β v := hmkv.trans (Nat.le_mul_of_pos_right k hβv)
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+        simp only [add_apply, smul_apply, smul_eq_mul]
         omega
       · have hβ0 : β v = 0 := Finsupp.notMem_support_iff.mp hv
         have hmv : m v ≤ a v := hmle v (by simpa using hv)
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hβ0, mul_zero, add_zero]
+        simp only [add_apply, smul_apply, smul_eq_mul, hβ0, mul_zero, add_zero]
         exact hmv
     have hmemI : monomial (k • β) (1 : K) * monomial a (1 : K) ∈ I := by
       rw [monomial_mul_monomial, mul_one, add_comm]
@@ -306,7 +305,7 @@ theorem stanleyReisnerIdeal_degreeComplex {V : Type u} {K : Type v} [CommRing K]
     have hm_le_a : ∀ v : V, v ∉ (β.support : Set V) → m v ≤ a v := fun v hv ↦ by
       have hβ0 : β v = 0 := Finsupp.notMem_support_iff.mp (by simpa using hv)
       have hmv := hmle v
-      simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hβ0, mul_zero, add_zero] at hmv
+      simp only [add_apply, smul_apply, smul_eq_mul, hβ0, mul_zero, add_zero] at hmv
       exact hmv
     have hγmem' : (γ.support : Set V) ∈ degreeComplex I a := by simpa using hγmem
     obtain ⟨v, hvγ, hlt⟩ := hγmem' m hm
@@ -351,7 +350,7 @@ theorem degreeComplex_eq_iic_empty_iff {V : Type u} {K : Type v} [CommRing K]
     constructor
     · intro hF
       by_contra hne
-      obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp hne
       have hXv : (X v : MvPolynomial V K) ∈ stanleyReisnerIdeal K (degreeComplex I a) := by
         rw [hid, mem_coordVarIdeal_iff]
         intro m hm
@@ -373,7 +372,7 @@ theorem degreeComplex_eq_iic_empty_iff {V : Type u} {K : Type v} [CommRing K]
       obtain ⟨γ, hγ, hγmem⟩ := h1
       have hγ0 : γ = 0 := by
         rw [mem_support_iff, coeff_one] at hγ
-        exact by_contra fun hne ↦ hγ (ite_eq_right_iff.mpr fun heq ↦ absurd heq.symm hne)
+        exact by_contra fun hne ↦ hγ (ite_eq_right_iff.mpr fun heq ↦ absurd heq hne)
       subst hγ0
       have hemp : (∅ : Set V) ∈ degreeComplex I a := by simpa using hγmem
       exact hemp m hm
@@ -395,19 +394,20 @@ theorem subsingleton_augChainHomology_of_coneApex {V : Type u} [LinearOrder V]
   classical
   let s : (m : ℕ) → Δ.AugChain R m →ₗ[R] Δ.AugChain R (m + 1) := fun m ↦
     Finsupp.linearCombination R fun σ : Δ.OrderedFace m ↦
-      if h : v ∈ σ.1 then 0
-      else (insertSign σ.1 v : R) •
+      if h : v ∈ σ.val then 0
+      else (insertSign σ.val v : R) •
         (Finsupp.single
-          (⟨insert v σ.1, by rw [Finset.card_insert_of_notMem h, σ.2.1],
-            by simpa only [Finset.coe_insert] using hv σ.1 σ.2.2⟩ : Δ.OrderedFace (m + 1))
+          (⟨insert v σ.val, by rw [Finset.card_insert_of_notMem h, σ.property.1],
+            by simpa only [Finset.coe_insert] using hv σ.val σ.property.2⟩ : Δ.OrderedFace (m + 1))
           (1 : R))
   have hs_single : ∀ (m : ℕ) (σ : Δ.OrderedFace m),
       s m (Finsupp.single σ (1 : R)) =
-        if h : v ∈ σ.1 then 0
-        else (insertSign σ.1 v : R) •
+        if h : v ∈ σ.val then 0
+        else (insertSign σ.val v : R) •
           (Finsupp.single
-            (⟨insert v σ.1, by rw [Finset.card_insert_of_notMem h, σ.2.1],
-              by simpa only [Finset.coe_insert] using hv σ.1 σ.2.2⟩ : Δ.OrderedFace (m + 1))
+            (⟨insert v σ.val, by rw [Finset.card_insert_of_notMem h, σ.property.1],
+              by simpa only [Finset.coe_insert] using hv σ.val σ.property.2⟩ : Δ.OrderedFace
+                  (m + 1))
             (1 : R)) :=
     fun m σ ↦ by simp [s]
   have hzero_hom : ∀ (x : Δ.AugChain R 0), Δ.augBoundary R 0 (s 0 x) = x := by
@@ -416,15 +416,15 @@ theorem subsingleton_augChainHomology_of_coneApex {V : Type u} [LinearOrder V]
     | zero => simp
     | add x₁ x₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | single σ c =>
-      have hσ_empty : σ.1 = ∅ := Finset.card_eq_zero.mp σ.2.1
-      have hvσ : v ∉ σ.1 := by rw [hσ_empty]; simp
+      have hσ_empty : σ.val = ∅ := Finset.card_eq_zero.mp σ.property.1
+      have hvσ : v ∉ σ.val := by rw [hσ_empty]; simp
       have hsingle : Finsupp.single σ c = c • Finsupp.single σ (1 : R) := by
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-      have hface : insert v σ.1 = {v} := by rw [hσ_empty, Finset.insert_empty]
+      have hface : insert v σ.val = {v} := by rw [hσ_empty, Finset.insert_empty]
       have hv_mem : (({v} : Finset V) : Set V) ∈ Δ := by
-        simpa only [Finset.coe_singleton, ← hface, Finset.coe_insert] using hv σ.1 σ.2.2
-      have hτ_eq : (⟨insert v σ.1, by rw [Finset.card_insert_of_notMem hvσ, σ.2.1],
-          by simpa only [Finset.coe_insert] using hv σ.1 σ.2.2⟩ : Δ.OrderedFace 1) =
+        simpa only [Finset.coe_singleton, ← hface, Finset.coe_insert] using hv σ.val σ.property.2
+      have hτ_eq : (⟨insert v σ.val, by rw [Finset.card_insert_of_notMem hvσ, σ.property.1],
+          by simpa only [Finset.coe_insert] using hv σ.val σ.property.2⟩ : Δ.OrderedFace 1) =
           ⟨{v}, Finset.card_singleton v, hv_mem⟩ := Subtype.ext hface
       have hσ_eq : (⟨({v} : Finset V).erase v,
           (by rw [Finset.card_erase_of_mem (Finset.mem_singleton_self v),
@@ -453,120 +453,128 @@ theorem subsingleton_augChainHomology_of_coneApex {V : Type u} [LinearOrder V]
         rw [Finsupp.smul_single, smul_eq_mul, mul_one]
       rw [hsingle, map_smul, map_smul, map_smul, map_smul, ← smul_add]
       congr 1
-      by_cases hvσ : v ∈ σ.1
+      by_cases hvσ : v ∈ σ.val
       · rw [hs_single, dite_eq_left hvσ, map_zero, zero_add, augBoundary_single, map_sum]
-        have hterm : ∀ u : σ.1,
-            s m ((insertSign (σ.1.erase u.1) u.1 : R) •
+        have hterm : ∀ u : σ.val,
+            s m ((insertSign (σ.val.erase u.val) u.val : R) •
               Finsupp.single
-                (⟨σ.1.erase u.1, (by rw [Finset.card_erase_of_mem u.2, σ.2.1]; simp),
-                  Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.1 σ.1)) σ.2.2⟩ :
+                (⟨σ.val.erase u.val,
+                    (by rw [Finset.card_erase_of_mem u.property, σ.property.1]; simp),
+                  Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.val σ.val)) σ.property.2⟩ :
                   Δ.OrderedFace m) (1 : R)) =
-              if u.1 = v then Finsupp.single σ (1 : R) else 0 := by
+              if u.val = v then Finsupp.single σ (1 : R) else 0 := by
           rintro ⟨u, hu⟩
           dsimp only
           rw [map_smul, hs_single]
           by_cases huv : u = v
           · subst huv
-            have hvn : u ∉ σ.1.erase u := Finset.notMem_erase u σ.1
-            have hins : insert u (σ.1.erase u) = σ.1 := Finset.insert_erase hu
-            have hface : (⟨insert u (σ.1.erase u),
-                by rw [Finset.card_insert_of_notMem hvn, Finset.card_erase_of_mem hu, σ.2.1]
+            have hvn : u ∉ σ.val.erase u := Finset.notMem_erase u σ.val
+            have hins : insert u (σ.val.erase u) = σ.val := Finset.insert_erase hu
+            have hface : (⟨insert u (σ.val.erase u),
+                by rw [Finset.card_insert_of_notMem hvn, Finset.card_erase_of_mem hu, σ.property.1]
                    simp,
                 by simpa only [Finset.coe_insert] using
-                  hv _ (Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u σ.1))
-                    σ.2.2)⟩ : Δ.OrderedFace (m + 1)) = σ := Subtype.ext hins
+                  hv _ (Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u σ.val))
+                    σ.property.2)⟩ : Δ.OrderedFace (m + 1)) = σ := Subtype.ext hins
             rw [ite_eq_left_iff.mpr (fun h ↦ absurd rfl h), dite_eq_right hvn, smul_smul, hface,
               ← Int.cast_mul, insertSign_sq, Int.cast_one, one_smul]
-          · have hvm : v ∈ σ.1.erase u := Finset.mem_erase.mpr ⟨Ne.symm huv, hvσ⟩
+          · have hvm : v ∈ σ.val.erase u := Finset.mem_erase.mpr ⟨Ne.symm huv, hvσ⟩
             rw [ite_eq_right_iff.mpr (fun h ↦ absurd h huv), dite_eq_left hvm, smul_zero]
         simp_rw [hterm]
-        have hmem_v : (⟨v, hvσ⟩ : σ.1) ∈ σ.1.attach := Finset.mem_attach _ _
+        have hmem_v : (⟨v, hvσ⟩ : σ.val) ∈ σ.val.attach := Finset.mem_attach _ _
         rw [Finset.sum_eq_single ⟨v, hvσ⟩]
         · simp
         · intro u _ hne
           rw [ite_eq_right_iff.mpr (fun h ↦ absurd (Subtype.ext h) hne)]
         · intro h; exact (h hmem_v).elim
-      · have hv_ins : (insert v (σ.1 : Set V)) ∈ Δ := hv σ.1 σ.2.2
-        have hv_ins' : ((insert v σ.1 : Finset V) : Set V) ∈ Δ := by
+      · have hv_ins : (insert v (σ.val : Set V)) ∈ Δ := hv σ.val σ.property.2
+        have hv_ins' : ((insert v σ.val : Finset V) : Set V) ∈ Δ := by
           simpa only [Finset.coe_insert] using hv_ins
         rw [hs_single, dite_eq_right hvσ, map_smul, augBoundary_single, augBoundary_single,
           map_sum, Finset.smul_sum]
         let f₁ (u : V) : Δ.AugChain R (m + 1) :=
-          if hu : u ∈ insert v σ.1 then
-            ((insertSign σ.1 v : R) * (insertSign ((insert v σ.1).erase u) u : R)) •
+          if hu : u ∈ insert v σ.val then
+            ((insertSign σ.val v : R) * (insertSign ((insert v σ.val).erase u) u : R)) •
               Finsupp.single
-                (⟨(insert v σ.1).erase u,
-                  (by rw [Finset.card_erase_of_mem hu, Finset.card_insert_of_notMem hvσ, σ.2.1]
+                (⟨(insert v σ.val).erase u,
+                  (by rw [Finset.card_erase_of_mem hu, Finset.card_insert_of_notMem hvσ,
+                      σ.property.1]
                       simp),
                   Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u _)) hv_ins'⟩ :
                   Δ.OrderedFace (m + 1)) (1 : R)
           else 0
         have h1 :
-            (∑ u ∈ (insert v σ.1).attach, (insertSign σ.1 v : R) •
-              ((insertSign ((insert v σ.1).erase u.1) u.1 : R) • Finsupp.single
-                (⟨(insert v σ.1).erase u.1,
-                  (by rw [Finset.card_erase_of_mem u.2, Finset.card_insert_of_notMem hvσ, σ.2.1]
+            (∑ u ∈ (insert v σ.val).attach, (insertSign σ.val v : R) •
+              ((insertSign ((insert v σ.val).erase u.val) u.val : R) • Finsupp.single
+                (⟨(insert v σ.val).erase u.val,
+                  (by rw [Finset.card_erase_of_mem u.property, Finset.card_insert_of_notMem hvσ,
+                      σ.property.1]
                       simp),
-                  Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.1 _)) hv_ins'⟩ :
+                  Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.val _)) hv_ins'⟩ :
                   Δ.OrderedFace (m + 1)) (1 : R))) =
-              Finsupp.single σ (1 : R) + ∑ u ∈ σ.1, f₁ u := by
+              Finsupp.single σ (1 : R) + ∑ u ∈ σ.val, f₁ u := by
           have hsub :
-              (∑ u ∈ (insert v σ.1).attach, (insertSign σ.1 v : R) •
-                ((insertSign ((insert v σ.1).erase u.1) u.1 : R) • Finsupp.single
-                  (⟨(insert v σ.1).erase u.1,
-                    (by rw [Finset.card_erase_of_mem u.2, Finset.card_insert_of_notMem hvσ,
-                          σ.2.1]; simp),
-                    Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.1 _)) hv_ins'⟩ :
+              (∑ u ∈ (insert v σ.val).attach, (insertSign σ.val v : R) •
+                ((insertSign ((insert v σ.val).erase u.val) u.val : R) • Finsupp.single
+                  (⟨(insert v σ.val).erase u.val,
+                    (by rw [Finset.card_erase_of_mem u.property, Finset.card_insert_of_notMem hvσ,
+                          σ.property.1]; simp),
+                    Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.val _)) hv_ins'⟩ :
                     Δ.OrderedFace (m + 1)) (1 : R))) =
-                ∑ u ∈ insert v σ.1, f₁ u := by
-            rw [← Finset.sum_attach (insert v σ.1)]
+                ∑ u ∈ insert v σ.val, f₁ u := by
+            rw [← Finset.sum_attach (insert v σ.val)]
             refine Finset.sum_congr rfl fun u _ ↦ ?_
-            simp only [f₁, dite_eq_left u.2, smul_smul]
+            simp only [f₁, dite_eq_left u.property, smul_smul]
           rw [hsub, Finset.sum_insert hvσ]
           congr 1
-          have hve : (insert v σ.1).erase v = σ.1 := Finset.erase_insert hvσ
-          simp only [f₁, dite_eq_left (Finset.mem_insert_self v σ.1), hve,
+          have hve : (insert v σ.val).erase v = σ.val := Finset.erase_insert hvσ
+          simp only [f₁, dite_eq_left (Finset.mem_insert_self v σ.val), hve,
             ← Int.cast_mul, insertSign_sq, Int.cast_one, one_smul]
         have h2 :
-            (∑ u ∈ σ.1.attach, s m ((insertSign (σ.1.erase u.1) u.1 : R) • Finsupp.single
-              (⟨σ.1.erase u.1, (by rw [Finset.card_erase_of_mem u.2, σ.2.1]; simp),
-                Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.1 σ.1)) σ.2.2⟩ :
+            (∑ u ∈ σ.val.attach, s m ((insertSign (σ.val.erase u.val) u.val : R) • Finsupp.single
+              (⟨σ.val.erase u.val,
+                  (by rw [Finset.card_erase_of_mem u.property, σ.property.1]; simp),
+                Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.val σ.val)) σ.property.2⟩ :
                 Δ.OrderedFace m) (1 : R))) =
-              ∑ u ∈ σ.1, -f₁ u := by
-          rw [← Finset.sum_attach σ.1]
+              ∑ u ∈ σ.val, -f₁ u := by
+          rw [← Finset.sum_attach σ.val]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
-          have hu_ins : u.1 ∈ insert v σ.1 := Finset.mem_insert_of_mem u.2
-          have huv : u.1 ≠ v := fun h ↦ hvσ (h ▸ u.2)
-          have hvn : v ∉ σ.1.erase u.1 := fun h ↦ hvσ (Finset.mem_of_mem_erase h)
+          have hu_ins : u.val ∈ insert v σ.val := Finset.mem_insert_of_mem u.property
+          have huv : u.val ≠ v := fun h ↦ hvσ (h ▸ u.property)
+          have hvn : v ∉ σ.val.erase u.val := fun h ↦ hvσ (Finset.mem_of_mem_erase h)
           rw [map_smul, hs_single, dite_eq_right hvn, smul_smul]
-          have heq_set : insert v (σ.1.erase u.1) = (insert v σ.1).erase u.1 :=
+          have heq_set : insert v (σ.val.erase u.val) = (insert v σ.val).erase u.val :=
             (Finset.erase_insert_of_ne huv.symm).symm
-          have hface : (⟨insert v (σ.1.erase u.1),
-              by rw [Finset.card_insert_of_notMem hvn, Finset.card_erase_of_mem u.2, σ.2.1]; simp,
+          have hface : (⟨insert v (σ.val.erase u.val),
+              by rw [Finset.card_insert_of_notMem hvn, Finset.card_erase_of_mem u.property,
+                  σ.property.1]; simp,
               by simpa only [Finset.coe_insert] using
-                hv _ (Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.1 σ.1)) σ.2.2)⟩ :
+                hv _ (Δ.lower (Finset.coe_subset.mpr
+                    (Finset.erase_subset u.val σ.val)) σ.property.2)⟩ :
               Δ.OrderedFace (m + 1)) =
-              ⟨(insert v σ.1).erase u.1,
-                by rw [Finset.card_erase_of_mem hu_ins, Finset.card_insert_of_notMem hvσ, σ.2.1]
+              ⟨(insert v σ.val).erase u.val,
+                by rw [Finset.card_erase_of_mem hu_ins, Finset.card_insert_of_notMem hvσ,
+                    σ.property.1]
                    simp,
-                Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.1 _)) hv_ins'⟩ :=
+                Δ.lower (Finset.coe_subset.mpr (Finset.erase_subset u.val _)) hv_ins'⟩ :=
             Subtype.ext heq_set
           have hcomm :=
-            insertSign_comm (σ.1.erase u.1) huv.symm hvn (Finset.notMem_erase u.1 σ.1)
-          rw [Finset.insert_erase u.2, heq_set] at hcomm
-          have hsign : insertSign (σ.1.erase u.1) u.1 * insertSign (σ.1.erase u.1) v =
-              -(insertSign σ.1 v * insertSign ((insert v σ.1).erase u.1) u.1) := by
-            calc insertSign (σ.1.erase u.1) u.1 * insertSign (σ.1.erase u.1) v
-                = insertSign (σ.1.erase u.1) u.1 * insertSign (σ.1.erase u.1) v *
-                    (insertSign σ.1 v * insertSign σ.1 v) := by rw [insertSign_sq, mul_one]
-              _ = -(insertSign (σ.1.erase u.1) v * insertSign σ.1 v *
-                    -(insertSign (σ.1.erase u.1) u.1 * insertSign σ.1 v)) := by ring
-              _ = -(insertSign (σ.1.erase u.1) v * insertSign σ.1 v *
-                    (insertSign (σ.1.erase u.1) v *
-                      insertSign ((insert v σ.1).erase u.1) u.1)) := by rw [← hcomm]
-              _ = -(insertSign σ.1 v * insertSign ((insert v σ.1).erase u.1) u.1 *
-                    (insertSign (σ.1.erase u.1) v * insertSign (σ.1.erase u.1) v)) := by ring
-              _ = -(insertSign σ.1 v * insertSign ((insert v σ.1).erase u.1) u.1) := by
+            insertSign_comm (σ.val.erase u.val) huv.symm hvn (Finset.notMem_erase u.val σ.val)
+          rw [Finset.insert_erase u.property, heq_set] at hcomm
+          have hsign : insertSign (σ.val.erase u.val) u.val * insertSign (σ.val.erase u.val) v =
+              -(insertSign σ.val v * insertSign ((insert v σ.val).erase u.val) u.val) := by
+            calc insertSign (σ.val.erase u.val) u.val * insertSign (σ.val.erase u.val) v
+                = insertSign (σ.val.erase u.val) u.val * insertSign (σ.val.erase u.val) v *
+                    (insertSign σ.val v * insertSign σ.val v) := by rw [insertSign_sq, mul_one]
+              _ = -(insertSign (σ.val.erase u.val) v * insertSign σ.val v *
+                    -(insertSign (σ.val.erase u.val) u.val * insertSign σ.val v)) := by ring
+              _ = -(insertSign (σ.val.erase u.val) v * insertSign σ.val v *
+                    (insertSign (σ.val.erase u.val) v *
+                      insertSign ((insert v σ.val).erase u.val) u.val)) := by rw [← hcomm]
+              _ = -(insertSign σ.val v * insertSign ((insert v σ.val).erase u.val) u.val *
+                    (insertSign (σ.val.erase u.val) v * insertSign (σ.val.erase u.val) v)) := by
+                        ring
+              _ = -(insertSign σ.val v * insertSign ((insert v σ.val).erase u.val) u.val) := by
                   rw [insertSign_sq, mul_one]
           simp only [f₁, dite_eq_left hu_ins]
           rw [hface, ← Int.cast_mul, hsign, Int.cast_neg, Int.cast_mul, neg_smul]

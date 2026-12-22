@@ -35,6 +35,11 @@ for closed orientable hyperbolic surfaces of genus `g ≥ 2`.
 * **Marked Fuchsian surface representations and Teichmüller space**:
   `IsFuchsianSurfaceRep`, `basepointRep`, `isFuchsianSurfaceRep_basepoint`,
   `not_isFuchsianSurfaceRep_pslConjJ_basepoint`, `TeichmullerSpace`, and its quotient topology.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ theorem continuous_pslTraceSq : Continuous pslTraceSq := by
   refine isQuotientMap_quotient_mk'.continuous_iff.mpr ?_
   have hentry : ∀ a b : Fin 2,
       Continuous (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) a b) := fun a b ↦
-    (continuous_apply b).comp ((continuous_apply a).comp continuous_subtype_val)
+    (continuous_apply b).comp ((continuous_apply a).comp continuous_subtypeVal)
   have htr : Continuous (fun A : SL(2, ℝ) ↦ Matrix.trace (A : Matrix (Fin 2) (Fin 2) ℝ)) := by
     have heq : (fun A : SL(2, ℝ) ↦ Matrix.trace (A : Matrix (Fin 2) (Fin 2) ℝ)) =
         fun A : SL(2, ℝ) ↦
@@ -1004,7 +1009,7 @@ theorem IsFuchsianSurfaceRep.isCancelSMul {g : ℕ} {hg : 2 ≤ g}
     {ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ)}
     (hρ : IsFuchsianSurfaceRep hg ρ) : IsCancelSMul ρ.range ℍ := by
   refine ⟨fun {x y z} h ↦ ?_⟩
-  obtain ⟨a₁, ha₁⟩ := x.2; obtain ⟨a₂, ha₂⟩ := y.2
+  obtain ⟨a₁, ha₁⟩ := x.property; obtain ⟨a₂, ha₂⟩ := y.property
   obtain ⟨_, _, _, ⟨f, hf⟩, _⟩ := hρ
   have hsmul : f (((hyperbolicSurfaceGroupMulEquiv hg).symm a₁ : PSL(2, ℝ)) • f.symm z) =
       f (((hyperbolicSurfaceGroupMulEquiv hg).symm a₂ : PSL(2, ℝ)) • f.symm z) := by
@@ -1040,21 +1045,21 @@ theorem IsFuchsianSurfaceRep.conj {g : ℕ} {hg : 2 ≤ g}
   have hdisc : DiscreteTopology ρ'.range := by
     have : DiscreteTopology ρ.range := hρ.1
     let e : ρ.range ≃ₜ ρ'.range :=
-      { toFun := fun x ↦ ⟨h * x.1 * h⁻¹, by
-          obtain ⟨a, ha⟩ := x.2; exact ⟨a, by simp [ρ', ha]⟩⟩
-        invFun := fun y ↦ ⟨h⁻¹ * y.1 * h, by
-          obtain ⟨a, ha⟩ := y.2
+      { toFun := fun x ↦ ⟨h * x.val * h⁻¹, by
+          obtain ⟨a, ha⟩ := x.property; exact ⟨a, by simp [ρ', ha]⟩⟩
+        invFun := fun y ↦ ⟨h⁻¹ * y.val * h, by
+          obtain ⟨a, ha⟩ := y.property
           refine ⟨a, ?_⟩
           rw [← ha]; simp [ρ', mul_assoc]⟩
         left_inv := fun x ↦ Subtype.ext (by group)
         right_inv := fun y ↦ Subtype.ext (by group)
         continuous_toFun :=
-          ((continuous_const.mul continuous_subtype_val).mul continuous_const).subtype_mk
-            fun x ↦ by obtain ⟨a, ha⟩ := x.2; exact ⟨a, by simp [ρ', ha]⟩
+          ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
+            fun x ↦ by obtain ⟨a, ha⟩ := x.property; exact ⟨a, by simp [ρ', ha]⟩
         continuous_invFun :=
-          ((continuous_const.mul continuous_subtype_val).mul continuous_const).subtype_mk
+          ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
             fun y ↦ by
-              obtain ⟨a, ha⟩ := y.2
+              obtain ⟨a, ha⟩ := y.property
               refine ⟨a, ?_⟩
               change ρ a = h⁻¹ * (y : PSL(2, ℝ)) * h
               rw [← ha]; simp [ρ', mul_assoc] }
@@ -1178,7 +1183,7 @@ theorem basepointRep_range {g : ℕ} (hg : 2 ≤ g) :
     (basepointRep hg).range = hyperbolicSurfaceGroup hg := by
   ext x
   simp only [MonoidHom.mem_range, basepointRep_apply]
-  exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ ((hyperbolicSurfaceGroupMulEquiv hg).symm a).2,
+  exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ ((hyperbolicSurfaceGroupMulEquiv hg).symm a).property,
     fun hx ↦ ⟨hyperbolicSurfaceGroupMulEquiv hg ⟨x, hx⟩, by simp⟩⟩
 
 /-- The canonical basepoint representation `basepointRep hg` is a marked Fuchsian surface
@@ -1186,12 +1191,12 @@ representation. -/
 theorem isFuchsianSurfaceRep_basepoint {g : ℕ} (hg : 2 ≤ g) :
     IsFuchsianSurfaceRep hg (basepointRep hg) := by
   let eSub : (basepointRep hg).range ≃ₜ hyperbolicSurfaceGroup hg :=
-    { toFun := fun x ↦ ⟨x.1, (basepointRep_range hg) ▸ x.2⟩
-      invFun := fun x ↦ ⟨x.1, (basepointRep_range hg).symm ▸ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, (basepointRep_range hg) ▸ x.property⟩
+      invFun := fun x ↦ ⟨x.val, (basepointRep_range hg).symm ▸ x.property⟩
       left_inv := fun x ↦ Subtype.ext rfl
       right_inv := fun x ↦ Subtype.ext rfl
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   have hdisc : DiscreteTopology (basepointRep hg).range :=
     eSub.isEmbedding.discreteTopology
   have hcomp : CompactSpace (MulAction.orbitRel.Quotient (basepointRep hg).range ℍ) := by
@@ -1203,7 +1208,7 @@ theorem isFuchsianSurfaceRep_basepoint {g : ℕ} (hg : 2 ≤ g) :
           change (MulAction.orbitRel (basepointRep hg).range ℍ) z₁ z₂
           rw [MulAction.orbitRel_apply] at hz ⊢
           obtain ⟨γ, hγ⟩ := hz
-          exact ⟨⟨γ.1, (basepointRep_range hg).symm ▸ γ.2⟩, hγ⟩)
+          exact ⟨⟨γ.val, (basepointRep_range hg).symm ▸ γ.property⟩, hγ⟩)
     have hq_cont : Continuous q := Continuous.quotient_lift continuous_quotient_mk' _
     have hq_surj : Function.Surjective q := fun w ↦ Quotient.inductionOn w fun z ↦
       ⟨Quotient.mk (MulAction.orbitRel (hyperbolicSurfaceGroup hg) ℍ) z, rfl⟩
@@ -1251,7 +1256,7 @@ theorem not_isFuchsianSurfaceRep_pslConjJ_basepoint {g : ℕ} (hg : 2 ≤ g) :
 def teichmullerSetoid {g : ℕ} (hg : 2 ≤ g) :
     Setoid { ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ) //
       IsFuchsianSurfaceRep hg ρ } where
-  r ρ₁ ρ₂ := ∃ h : PSL(2, ℝ), ∀ a, ρ₂.1 a = h * ρ₁.1 a * h⁻¹
+  r ρ₁ ρ₂ := ∃ h : PSL(2, ℝ), ∀ a, ρ₂.val a = h * ρ₁.val a * h⁻¹
   iseqv :=
     ⟨fun _ ↦ ⟨1, fun _ ↦ by simp⟩,
      fun ⟨h, hh⟩ ↦ ⟨h⁻¹, fun a ↦ by rw [hh a]; group⟩,
@@ -1290,7 +1295,7 @@ theorem exists_rep {g : ℕ} {hg : 2 ≤ g} (q : TeichmullerSpace hg) :
 /-- Descent of a `PSL(2, ℝ)`-conjugacy invariant map out of `TeichmullerSpace hg`. -/
 def lift {g : ℕ} {hg : 2 ≤ g} {Y : Type*}
     (F : { ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } → Y)
-    (hF : ∀ ρ₁ ρ₂, (∃ h : PSL(2, ℝ), ∀ a, ρ₂.1 a = h * ρ₁.1 a * h⁻¹) → F ρ₁ = F ρ₂)
+    (hF : ∀ ρ₁ ρ₂, (∃ h : PSL(2, ℝ), ∀ a, ρ₂.val a = h * ρ₁.val a * h⁻¹) → F ρ₁ = F ρ₂)
     (q : TeichmullerSpace hg) : Y :=
   Quotient.lift F hF q
 
@@ -1298,7 +1303,7 @@ def lift {g : ℕ} {hg : 2 ≤ g} {Y : Type*}
 @[simp, grind =]
 theorem lift_mk {g : ℕ} {hg : 2 ≤ g} {Y : Type*}
     (F : { ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } → Y)
-    (hF : ∀ ρ₁ ρ₂, (∃ h : PSL(2, ℝ), ∀ a, ρ₂.1 a = h * ρ₁.1 a * h⁻¹) → F ρ₁ = F ρ₂)
+    (hF : ∀ ρ₁ ρ₂, (∃ h : PSL(2, ℝ), ∀ a, ρ₂.val a = h * ρ₁.val a * h⁻¹) → F ρ₁ = F ρ₂)
     (ρ : { ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) :
     lift F hF (mk ρ) = F ρ := by
   rfl
@@ -1307,7 +1312,7 @@ theorem lift_mk {g : ℕ} {hg : 2 ≤ g} {Y : Type*}
 theorem mk_eq_mk_iff {g : ℕ} {hg : 2 ≤ g}
     {ρ₁ ρ₂ : { ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ) //
       IsFuchsianSurfaceRep hg ρ }} :
-    mk ρ₁ = mk ρ₂ ↔ ∃ h : PSL(2, ℝ), ∀ a, ρ₂.1 a = h * ρ₁.1 a * h⁻¹ :=
+    mk ρ₁ = mk ρ₂ ↔ ∃ h : PSL(2, ℝ), ∀ a, ρ₂.val a = h * ρ₁.val a * h⁻¹ :=
   Quotient.eq (r := teichmullerSetoid hg)
 
 /-- The canonical basepoint of `TeichmullerSpace hg`. -/
@@ -1321,7 +1326,7 @@ instance instNonempty {g : ℕ} (hg : 2 ≤ g) : Nonempty (TeichmullerSpace hg) 
 local instance instTopologicalSpaceFuchsianRepSub {g : ℕ} (hg : 2 ≤ g) :
     TopologicalSpace { ρ : TauCeti.SurfaceGroup.Orientable g 0 →* PSL(2, ℝ) //
       IsFuchsianSurfaceRep hg ρ } :=
-  TopologicalSpace.induced (fun ρ a ↦ ρ.1 a) Pi.topologicalSpace
+  TopologicalSpace.induced (fun ρ a ↦ ρ.val a) Pi.topologicalSpace
 
 /-- Quotient topology on `TeichmullerSpace hg` induced by the pointwise convergence topology on
 representations `Orientable g 0 →* PSL(2, ℝ)`. -/
@@ -1345,12 +1350,14 @@ theorem continuous_lift {g : ℕ} {hg : 2 ≤ g} {Y : Type*} [TopologicalSpace Y
       (∃ h : PSL(2, ℝ), ∀ a, ρ₂ a = h * ρ₁ a * h⁻¹) → F ρ₁ = F ρ₂)
     (hF_cont : ∃ Φ : (TauCeti.SurfaceGroup.Orientable g 0 → PSL(2, ℝ)) → Y,
       Continuous Φ ∧ ∀ ρ, F ρ = Φ ρ) :
-    Continuous (lift (hg := hg) (fun r ↦ F r.1) fun r₁ r₂ h ↦ hF_conj r₁.1 r₂.1 r₁.2 r₂.2 h) := by
+    Continuous (lift (hg :=
+        hg) (fun r ↦ F r.val) fun r₁ r₂ h ↦ hF_conj r₁.val r₂.val r₁.property r₂.property h) := by
   obtain ⟨Φ, hΦ_cont, hΦ_eq⟩ := hF_cont
   refine isQuotientMap_mk.continuous_iff.mpr ?_
-  have heq : (lift (hg := hg) (fun r ↦ F r.1)
-      (fun r₁ r₂ h ↦ hF_conj r₁.1 r₂.1 r₁.2 r₂.2 h) ∘ mk) = fun r ↦ Φ (fun a ↦ r.1 a) :=
-    funext fun r ↦ hΦ_eq r.1
+  have heq : (lift (hg := hg) (fun r ↦ F r.val)
+      (fun r₁ r₂ h ↦ hF_conj r₁.val r₂.val r₁.property r₂.property h) ∘ mk) =
+          fun r ↦ Φ (fun a ↦ r.val a) :=
+    funext fun r ↦ hΦ_eq r.val
   rw [heq]
   exact hΦ_cont.comp continuous_induced_dom
 

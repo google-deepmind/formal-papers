@@ -85,6 +85,11 @@ submodule quotients, regular fractional ideals, and left-order bridges to `TauCe
   `Submodule.not_isRegularFractionalIdeal_bot`, `Submodule.toSubmodule_leftOrder`,
   `Submodule.instModuleLeftOrder`, `Submodule.coe_leftOrder_smul`,
   `Submodule.leftOrder_isEtaleOrder`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ variable (Z K : Type*) {A : Type*} [CommRing Z] [CommRing K] [CommRing A]
 lemma isEtaleOrder_iff (S : Subalgebra Z A) :
     S.IsEtaleOrder Z K ↔
       Module.Finite Z S ∧ Submodule.span K (S : Set A) = ⊤ ∧ Algebra.Etale K A :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.finite, h.span_eq_top, h.etale⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Equivalence between `Subalgebra.IsEtaleOrder` and `TauCeti.IntegralOrder.IsOrder` paired with
 `Algebra.Etale`. -/
@@ -650,13 +655,13 @@ variable {S E : Type*} [CommSemiring S] [Semiring E] [Algebra S E]
 /-- Any $S$-submodule $M \subseteq E$ of an $S$-algebra $E$ is canonically a left module over its
 left order `M.leftOrder`. -/
 instance instModuleLeftOrder (M : Submodule S E) : Module M.leftOrder M where
-  smul r y := ⟨r.1 * y.1, mem_leftOrder_iff.mp r.2 y.1 y.2⟩
-  one_smul y := Subtype.ext (one_mul y.1)
-  mul_smul r s y := Subtype.ext (mul_assoc r.1 s.1 y.1)
-  smul_zero r := Subtype.ext (mul_zero r.1)
-  smul_add r y z := Subtype.ext (mul_add r.1 y.1 z.1)
-  add_smul r s y := Subtype.ext (add_mul r.1 s.1 y.1)
-  zero_smul y := Subtype.ext (zero_mul y.1)
+  smul r y := ⟨r.val * y.val, mem_leftOrder_iff.mp r.property y.val y.property⟩
+  one_smul y := Subtype.ext (one_mul y.val)
+  mul_smul r s y := Subtype.ext (mul_assoc r.val s.val y.val)
+  smul_zero r := Subtype.ext (mul_zero r.val)
+  smul_add r y z := Subtype.ext (mul_add r.val y.val z.val)
+  add_smul r s y := Subtype.ext (add_mul r.val s.val y.val)
+  zero_smul y := Subtype.ext (zero_mul y.val)
 
 /-- Scalar multiplication on $M$ by `M.leftOrder` acts via left multiplication in $E$. -/
 @[simp, grind =]

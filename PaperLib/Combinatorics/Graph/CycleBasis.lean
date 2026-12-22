@@ -40,6 +40,11 @@ Lean axioms.
   `Graph.Orientation.exists_isUnimodularCycleBasis_banana`: unimodularity of the fundamental cycle
   matrix over `ℤ` and over any commutative ring `R`, together with a concrete witness on the
   two-edge banana multigraph.
+
+## References
+
+* Michael Borinsky, Mathijs Fraaije, *Tropical sampling from Feynman measures*, arXiv:2504.09613
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,17 +66,18 @@ private lemma sum_edgeSet_subtype [Fintype E(G)] {M : Type*} [AddCommMonoid M] (
     (∑ e : E(G), f e) = ∑ e ∈ (Set.toFinite E(G)).toFinset,
       @dite M (e ∈ E(G)) (Classical.propDecidable _) (fun he ↦ f ⟨e, he⟩) (fun _ ↦ 0) := by
   classical
-  refine Finset.sum_bij (fun e _ ↦ e.1) (fun e _ ↦ (Set.toFinite E(G)).mem_toFinset.mpr e.2)
+  refine Finset.sum_bij (fun e _ ↦ e.val) (fun e _ ↦
+      (Set.toFinite E(G)).mem_toFinset.mpr e.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Set.toFinite E(G)).mem_toFinset.mp hb⟩, Finset.mem_univ _, rfl⟩)
-    (fun e _ ↦ by simp [e.2])
+    (fun e _ ↦ by simp [e.property])
 
 /-- For any orientation `o` of a finite-edge multigraph `G`,
 `o.incidenceMatrix R * Matrix.diagonal (fun e ↦ c e.1) * (o.incidenceMatrix R)ᵀ` equals the
 weighted Laplacian `G.weightedLaplacian c`. -/
 theorem incidenceMatrix_mul_diagonal_transpose_eq_weightedLaplacian [Fintype E(G)]
     [DecidableEq β] [CommRing R] (o : G.Orientation) (c : β → R) :
-    o.incidenceMatrix R * Matrix.diagonal (fun e : E(G) ↦ c e.1) * (o.incidenceMatrix R)ᵀ =
+    o.incidenceMatrix R * Matrix.diagonal (fun e : E(G) ↦ c e.val) * (o.incidenceMatrix R)ᵀ =
       G.weightedLaplacian c := by
   classical
   ext x y; rw [Matrix.mul_apply]; simp only [Matrix.mul_diagonal, Matrix.transpose_apply]
@@ -88,7 +94,7 @@ theorem incidenceMatrix_mul_diagonal_transpose_eq_weightedLaplacian [Fintype E(G
       rcases hnl.inc.eq_or_eq_of_isLink (o.isLink e₀) with htx | hhx
       · rw [← Subtype.ext htx.symm, o.incidenceMatrix_apply_tail_of_ne hne]; ring
       · rw [← Subtype.ext hhx.symm, o.incidenceMatrix_apply_head_of_ne hne]; ring
-    · by_cases hinc : G.Inc e x.1
+    · by_cases hinc : G.Inc e x.val
       · have hloop := hinc.isLoopAt_or_isNonloopAt.resolve_right hnl
         rw [o.incidenceMatrix_apply_of_isLoopAt hloop, zero_mul, zero_mul]
       · rw [o.incidenceMatrix_apply_of_not_inc hinc, zero_mul, zero_mul]
@@ -117,7 +123,7 @@ theorem incidenceMatrix_mul_diagonal_transpose_eq_weightedLaplacian [Fintype E(G
 /-- The reduced incidence matrix factorization of `G.reducedLaplacian c v₀`. -/
 theorem reducedIncidenceMatrix_mul_diagonal_transpose_eq_reducedLaplacian [Fintype E(G)]
     [DecidableEq β] [CommRing R] (o : G.Orientation) (v₀ : V(G)) (c : β → R) :
-    o.reducedIncidenceMatrix v₀ R * Matrix.diagonal (fun e : E(G) ↦ c e.1) *
+    o.reducedIncidenceMatrix v₀ R * Matrix.diagonal (fun e : E(G) ↦ c e.val) *
         (o.reducedIncidenceMatrix v₀ R)ᵀ = G.reducedLaplacian c v₀ := by
   ext v w
   rw [reducedLaplacian_apply, ← o.incidenceMatrix_mul_diagonal_transpose_eq_weightedLaplacian c]
@@ -201,8 +207,8 @@ private noncomputable def walkChain (o : G.Orientation) {T₀ : Set β} (hT₀ :
   | _, _, .nil => fun _ ↦ 0
   | x, _, .cons e h p => fun e' ↦
     let heG : e ∈ E(G) := hT₀ (by rw [restrict_isLink] at h; exact h.1)
-    let s : ℤ := @ite ℤ ((o.tail ⟨e, heG⟩).1 = x) (Classical.propDecidable _) 1 (-1)
-    @ite ℤ (e'.1 = e) (Classical.propDecidable _) s 0 + walkChain o hT₀ p e'
+    let s : ℤ := @ite ℤ ((o.tail ⟨e, heG⟩).val = x) (Classical.propDecidable _) 1 (-1)
+    @ite ℤ (e'.val = e) (Classical.propDecidable _) s 0 + walkChain o hT₀ p e'
 
 private lemma walkChain_eq_walkRec (o : G.Orientation) {T₀ : Set β} (hT₀ : T₀ ⊆ E(G))
     {x y : α} (p : (G.restrict T₀).Walk x y) (e : E(G)) :
@@ -210,37 +216,37 @@ private lemma walkChain_eq_walkRec (o : G.Orientation) {T₀ : Set β} (hT₀ : 
       Graph.Walk.rec (motive := fun _ _ _ ↦ ℤ) 0
         (fun {x _ _} e' h _ acc ↦
           let heG : e' ∈ E(G) := hT₀ (by rw [restrict_isLink] at h; exact h.1)
-          let s : ℤ := @ite ℤ ((o.tail ⟨e', heG⟩).1 = x) (Classical.propDecidable _) 1 (-1)
-          @ite ℤ (e.1 = e') (Classical.propDecidable _) s 0 + acc) p := by
+          let s : ℤ := @ite ℤ ((o.tail ⟨e', heG⟩).val = x) (Classical.propDecidable _) 1 (-1)
+          @ite ℤ (e.val = e') (Classical.propDecidable _) s 0 + acc) p := by
   induction p with
   | nil => rfl
   | @cons x z y e' h p ih =>
     simp only [walkChain, ih]
 
 private lemma walkChain_eq_zero_of_notMem (o : G.Orientation) {T₀ : Set β} (hT₀ : T₀ ⊆ E(G))
-    {x y : α} (p : (G.restrict T₀).Walk x y) {e' : E(G)} (he' : e'.1 ∉ T₀) :
+    {x y : α} (p : (G.restrict T₀).Walk x y) {e' : E(G)} (he' : e'.val ∉ T₀) :
     walkChain o hT₀ p e' = 0 := by
   induction p with
   | nil => rfl
   | @cons x z y e h p ih =>
-    have hne : e'.1 ≠ e := fun heq ↦ he' (heq ▸ (by rw [restrict_isLink] at h; exact h.1))
+    have hne : e'.val ≠ e := fun heq ↦ he' (heq ▸ (by rw [restrict_isLink] at h; exact h.1))
     simp [walkChain, hne, ih]
 
 private lemma incidenceMatrix_mulVec_walkChain [Fintype E(G)] (o : G.Orientation) {T₀ : Set β}
     (hT₀ : T₀ ⊆ E(G)) {x y : α} (p : (G.restrict T₀).Walk x y) (w : V(G)) :
     (o.incidenceMatrix ℤ *ᵥ walkChain o hT₀ p) w =
-      @ite ℤ (w.1 = x) (Classical.propDecidable _) 1 0 -
-        @ite ℤ (w.1 = y) (Classical.propDecidable _) 1 0 := by
+      @ite ℤ (w.val = x) (Classical.propDecidable _) 1 0 -
+        @ite ℤ (w.val = y) (Classical.propDecidable _) 1 0 := by
   classical
   induction p with
   | nil => simp [walkChain, Matrix.mulVec, dotProduct]
   | @cons x z y e h p ih =>
     have hlink : e ∈ T₀ ∧ G.IsLink e x z := by rwa [restrict_isLink] at h
     set e₀ : E(G) := ⟨e, hT₀ hlink.1⟩
-    set s : ℤ := @ite ℤ ((o.tail e₀).1 = x) (Classical.propDecidable _) 1 (-1)
+    set s : ℤ := @ite ℤ ((o.tail e₀).val = x) (Classical.propDecidable _) 1 (-1)
     have hstep : o.incidenceMatrix ℤ w e₀ * s =
-        @ite ℤ (w.1 = x) (Classical.propDecidable _) 1 0 -
-          @ite ℤ (w.1 = z) (Classical.propDecidable _) 1 0 := by
+        @ite ℤ (w.val = x) (Classical.propDecidable _) 1 0 -
+          @ite ℤ (w.val = z) (Classical.propDecidable _) 1 0 := by
       by_cases hxz : x = z
       · subst hxz
         rw [o.incidenceMatrix_apply_of_isLoopAt (e := e₀) (x := x) hlink.2, zero_mul, sub_self]
@@ -251,42 +257,42 @@ private lemma incidenceMatrix_mulVec_walkChain [Fintype E(G)] (o : G.Orientation
         o.incidenceMatrix ℤ w e₀ * s + (o.incidenceMatrix ℤ *ᵥ walkChain o hT₀ p) w := by
       simp only [Matrix.mulVec, dotProduct, walkChain, mul_add]; rw [Finset.sum_add_distrib]
       congr 1; rw [Finset.sum_eq_single e₀ (fun e' _ hne ↦ by
-          simp [show e'.1 ≠ e from fun heq ↦ hne (Subtype.ext heq)])
+          simp [show e'.val ≠ e from fun heq ↦ hne (Subtype.ext heq)])
         (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))]; simp [e₀, s]
     rw [hmul, hstep, ih]; ring
 
 /-- The canonical fundamental cycle matrix associated to a spanning tree `T₀ ∈ G.spanningTreeSets`
 and orientation `o`, indexed by cotree edges `{e : E(G) // e.1 ∉ T₀}`. -/
 noncomputable def fundamentalCycleMatrix (o : G.Orientation) {T₀ : Set β}
-    (hT₀ : T₀ ∈ G.spanningTreeSets) : Matrix E(G) {e : E(G) // e.1 ∉ T₀} ℤ :=
+    (hT₀ : T₀ ∈ G.spanningTreeSets) : Matrix E(G) {e : E(G) // e.val ∉ T₀} ℤ :=
   fun e f ↦
-    let hv : (o.head f.1).1 ∈ V(G.restrict T₀) := by simp
-    let hu : (o.tail f.1).1 ∈ V(G.restrict T₀) := by simp
+    let hv : (o.head f.val).val ∈ V(G.restrict T₀) := by simp
+    let hu : (o.tail f.val).val ∈ V(G.restrict T₀) := by simp
     let p := (hT₀.2.isTree.existsUnique_isPath hv hu).choose
-    @ite ℤ (e = f.1) (Classical.propDecidable _) 1 0 + walkChain o hT₀.1 p e
+    @ite ℤ (e = f.val) (Classical.propDecidable _) 1 0 + walkChain o hT₀.1 p e
 
 /-- Unfolding characterization of `Graph.Orientation.fundamentalCycleMatrix`. -/
 theorem fundamentalCycleMatrix_def (o : G.Orientation) {T₀ : Set β}
     (hT₀ : T₀ ∈ G.spanningTreeSets) :
-    o.fundamentalCycleMatrix hT₀ = fun (e : E(G)) (f : {e : E(G) // e.1 ∉ T₀}) ↦
-      let hv : (o.head f.1).1 ∈ V(G.restrict T₀) := by simp
-      let hu : (o.tail f.1).1 ∈ V(G.restrict T₀) := by simp
+    o.fundamentalCycleMatrix hT₀ = fun (e : E(G)) (f : {e : E(G) // e.val ∉ T₀}) ↦
+      let hv : (o.head f.val).val ∈ V(G.restrict T₀) := by simp
+      let hu : (o.tail f.val).val ∈ V(G.restrict T₀) := by simp
       let p := (hT₀.2.isTree.existsUnique_isPath hv hu).choose
-      @ite ℤ (e = f.1) (Classical.propDecidable _) 1 0 +
+      @ite ℤ (e = f.val) (Classical.propDecidable _) 1 0 +
         Graph.Walk.rec (motive := fun _ _ _ ↦ ℤ) 0
           (fun {x _ _} e' h _ acc ↦
             let heG : e' ∈ E(G) := hT₀.1 (by rw [restrict_isLink] at h; exact h.1)
-            let s : ℤ := @ite ℤ ((o.tail ⟨e', heG⟩).1 = x) (Classical.propDecidable _) 1 (-1)
-            @ite ℤ (e.1 = e') (Classical.propDecidable _) s 0 + acc) p := by
+            let s : ℤ := @ite ℤ ((o.tail ⟨e', heG⟩).val = x) (Classical.propDecidable _) 1 (-1)
+            @ite ℤ (e.val = e') (Classical.propDecidable _) s 0 + acc) p := by
   ext e f
-  rw [fundamentalCycleMatrix]
-  exact congr_arg _ (walkChain_eq_walkRec o hT₀.1 _ e)
+  dsimp only [fundamentalCycleMatrix]
+  rw [walkChain_eq_walkRec]
 
 /-- On any cotree edge `e ∉ T₀`, `fundamentalCycleMatrix` equals the identity block. -/
 theorem fundamentalCycleMatrix_apply_cotree [DecidableEq β] (o : G.Orientation) {T₀ : Set β}
-    (hT₀ : T₀ ∈ G.spanningTreeSets) {e : E(G)} (he : e.1 ∉ T₀)
-    (f : {e : E(G) // e.1 ∉ T₀}) :
-    o.fundamentalCycleMatrix hT₀ e f = if e = f.1 then 1 else 0 := by
+    (hT₀ : T₀ ∈ G.spanningTreeSets) {e : E(G)} (he : e.val ∉ T₀)
+    (f : {e : E(G) // e.val ∉ T₀}) :
+    o.fundamentalCycleMatrix hT₀ e f = if e = f.val then 1 else 0 := by
   classical
   simp only [fundamentalCycleMatrix, walkChain_eq_zero_of_notMem _ _ _ he, add_zero]
   split_ifs <;> simp_all
@@ -298,45 +304,48 @@ theorem incidenceMatrix_mul_fundamentalCycleMatrix [Fintype E(G)] (o : G.Orienta
   classical
   ext w f; simp only [Matrix.mul_apply, Matrix.zero_apply, fundamentalCycleMatrix]
   set p := (hT₀.2.isTree.existsUnique_isPath
-    (show (o.head f.1).1 ∈ V(G.restrict T₀) by simp)
-    (show (o.tail f.1).1 ∈ V(G.restrict T₀) by simp)).choose
+    (show (o.head f.val).val ∈ V(G.restrict T₀) by simp)
+    (show (o.tail f.val).val ∈ V(G.restrict T₀) by simp)).choose
   have hsum : ∑ e : E(G), o.incidenceMatrix ℤ w e *
-      (@ite ℤ (e = f.1) (Classical.propDecidable _) 1 0 + walkChain o hT₀.1 p e) =
-      o.incidenceMatrix ℤ w f.1 + (o.incidenceMatrix ℤ *ᵥ walkChain o hT₀.1 p) w := by
+      (@ite ℤ (e = f.val) (Classical.propDecidable _) 1 0 + walkChain o hT₀.1 p e) =
+      o.incidenceMatrix ℤ w f.val + (o.incidenceMatrix ℤ *ᵥ walkChain o hT₀.1 p) w := by
     simp only [mul_add, Matrix.mulVec, dotProduct]; rw [Finset.sum_add_distrib]; congr 1
-    rw [Finset.sum_eq_single f.1 (fun _ _ hne ↦ by simp [hne])
+    rw [Finset.sum_eq_single f.val (fun _ _ hne ↦ by simp [hne])
       (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))]; simp
   rw [hsum, incidenceMatrix_mulVec_walkChain, o.incidenceMatrix_apply]
-  simp only [Subtype.ext_iff, @eq_comm _ (o.tail f.1).1 w.1, @eq_comm _ (o.head f.1).1 w.1]
+  simp only [Subtype.ext_iff, @eq_comm _ (o.tail f.val).val w.val, @eq_comm _
+      (o.head f.val).val w.val]
   split_ifs <;> ring
 
 /-- The fundamental cycle matrix of any spanning tree is a unimodular cycle basis over `ℤ`. -/
 theorem isUnimodularCycleBasis_fundamentalCycleMatrix [Fintype V(G)] [Fintype E(G)]
     [DecidableEq α] [DecidableEq β] (o : G.Orientation) (v₀ : V(G)) {T₀ : Set β}
-    (hT₀ : T₀ ∈ G.spanningTreeSets) [Fintype {e : E(G) // e.1 ∉ T₀}] :
+    (hT₀ : T₀ ∈ G.spanningTreeSets) [Fintype {e : E(G) // e.val ∉ T₀}] :
     o.IsUnimodularCycleBasis v₀ (o.fundamentalCycleMatrix hT₀) := by
   classical
   have hAM : o.reducedIncidenceMatrix v₀ ℤ * o.fundamentalCycleMatrix hT₀ = 0 := by
     ext v f
     simpa [Matrix.mul_apply, o.reducedIncidenceMatrix_apply] using
-      congr_fun (congr_fun (o.incidenceMatrix_mul_fundamentalCycleMatrix hT₀) v.1) f
+      congr_fun (congr_fun (o.incidenceMatrix_mul_fundamentalCycleMatrix hT₀) v.val) f
   refine ⟨hAM, ?_⟩
   let T := G.restrict T₀; have hST : T.IsSpanningTree G := hT₀.2; have hTree := hST.isTree
   let _ : Fintype V(T) := ‹Fintype V(G)›
   have _ : Finite E(T) := hTree.finite_edgeSet
   let _ : Fintype E(T) := Fintype.ofFinite E(T)
-  let rootT : V(T) := ⟨v₀.1, by simp [T, v₀.2]⟩
-  let T₁ := {e : E(G) // e.1 ∈ T₀}; let _ : Fintype T₁ := Fintype.ofFinite T₁
+  let rootT : V(T) := ⟨v₀.val, by simp [T, v₀.property]⟩
+  let T₁ := {e : E(G) // e.val ∈ T₀}; let _ : Fintype T₁ := Fintype.ofFinite T₁
   let eT₁ : T₁ ≃ E(T) :=
-    { toFun := fun e ↦ ⟨e.1.1, by rw [edgeSet_restrict]; exact ⟨e.1.2, e.2⟩⟩
+    { toFun := fun e ↦ ⟨e.val.val, by rw [edgeSet_restrict]; exact ⟨e.val.property, e.property⟩⟩
       invFun := fun e ↦
-        have he : e.1 ∈ E(G) ∧ e.1 ∈ T₀ := by simpa [T, edgeSet_restrict] using e.2
-        ⟨⟨e.1, he.1⟩, he.2⟩
+        have he : e.val ∈ E(G) ∧ e.val ∈ T₀ := by simpa [T, edgeSet_restrict] using e.property
+        ⟨⟨e.val, he.1⟩, he.2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let eV : {v : V(G) // v ≠ v₀} ≃ {v : V(T) // v ≠ rootT} :=
-    { toFun := fun v ↦ ⟨⟨v.1.1, by simp [T, v.1.2]⟩, fun h ↦ v.2 (Subtype.ext (congrArg _ h))⟩
+    { toFun := fun v ↦ ⟨⟨v.val.val, by simp [T, v.val.property]⟩, fun h ↦ v.property (Subtype.ext
+        (congrArg _ h))⟩
       invFun := fun v ↦
-        ⟨⟨v.1.1, by simpa [T] using v.1.2⟩, fun h ↦ v.2 (Subtype.ext (congrArg _ h))⟩
+        ⟨⟨v.val.val, by simpa [T] using v.val.property⟩, fun h ↦ v.property (Subtype.ext
+            (congrArg _ h))⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let eT : {v : V(G) // v ≠ v₀} ≃ T₁ := Fintype.equivOfCardEq <| by
     rw [Fintype.card_congr eV, hTree.card_ne_root_eq_card_edgeSet rootT, ← Fintype.card_congr eT₁]
@@ -345,22 +354,22 @@ theorem isUnimodularCycleBasis_fundamentalCycleMatrix [Fintype V(G)] [Fintype E(
     o.det_reducedIncidenceMatrix_eq_one_or_neg_one_of_isSpanningTree (R := ℤ) hST rootT eTree
   let A := o.reducedIncidenceMatrix v₀ ℤ
   let A_T : Matrix {v : V(G) // v ≠ v₀} {v : V(G) // v ≠ v₀} ℤ :=
-    A.submatrix id (fun v ↦ (eT v).1)
+    A.submatrix id (fun v ↦ (eT v).val)
   have hAT_eq :
       A_T = (((o.restrict hST.le).reducedIncidenceMatrix rootT ℤ).submatrix id eTree).submatrix
         eV eV := by
     ext v w; simp only [A_T, A, Matrix.submatrix_apply, id_eq]
     rw [o.reducedIncidenceMatrix_restrict_apply (R := ℤ) hST.le rootT (eV v) (eTree (eV w))]; rfl
   have hAT_pm : A_T.det = 1 ∨ A_T.det = -1 := by rwa [hAT_eq, Matrix.det_submatrix_equiv_self]
-  let ι := {e : E(G) // e.1 ∉ T₀}
+  let ι := {e : E(G) // e.val ∉ T₀}
   let eqv : ({v : V(G) // v ≠ v₀} ⊕ ι) ≃ E(G) :=
-    { toFun := Sum.elim (fun v ↦ (eT v).1) Subtype.val
-      invFun := fun e ↦ if he : e.1 ∈ T₀ then Sum.inl (eT.symm ⟨e, he⟩) else Sum.inr ⟨e, he⟩
+    { toFun := Sum.elim (fun v ↦ (eT v).val) Subtype.val
+      invFun := fun e ↦ if he : e.val ∈ T₀ then Sum.inl (eT.symm ⟨e, he⟩) else Sum.inr ⟨e, he⟩
       left_inv := fun x ↦ by
         rcases x with v | f <;> dsimp <;> split_ifs with h
         · exact congrArg Sum.inl (eT.symm_apply_apply v)
-        · exact absurd (eT v).2 h
-        · exact absurd h f.2
+        · exact absurd (eT v).property h
+        · exact absurd h f.property
         · rfl
       right_inv := fun e ↦ by
         dsimp; split_ifs with h
@@ -369,11 +378,11 @@ theorem isUnimodularCycleBasis_fundamentalCycleMatrix [Fintype V(G)] [Fintype E(
   refine ⟨eqv, ?_⟩
   let M := o.fundamentalCycleMatrix hT₀
   let A_C : Matrix {v : V(G) // v ≠ v₀} ι ℤ := A.submatrix id Subtype.val
-  let M_T : Matrix {v : V(G) // v ≠ v₀} ι ℤ := M.submatrix (fun v ↦ (eT v).1) id
+  let M_T : Matrix {v : V(G) // v ≠ v₀} ι ℤ := M.submatrix (fun v ↦ (eT v).val) id
   let B := (Matrix.fromRows A Mᵀ).submatrix id eqv
-  have hcot : ∀ f g : ι, M g.1 f = if g = f then 1 else 0 := fun f g ↦ by
+  have hcot : ∀ f g : ι, M g.val f = if g = f then 1 else 0 := fun f g ↦ by
     dsimp only [M]
-    rw [o.fundamentalCycleMatrix_apply_cotree hT₀ g.2 f]
+    rw [o.fundamentalCycleMatrix_apply_cotree hT₀ g.property f]
     simp [Subtype.coe_inj]
   have hB : B = Matrix.fromBlocks A_T A_C M_Tᵀ 1 := by
     ext r c; rcases r with v | f <;> rcases c with w | g <;>
@@ -404,7 +413,7 @@ theorem isUnimodularCycleBasis_fundamentalCycleMatrix [Fintype V(G)] [Fintype E(
 basis. -/
 theorem isUnimodularCycleBasis_map_fundamentalCycleMatrix [Fintype V(G)] [Fintype E(G)]
     [DecidableEq α] [DecidableEq β] (o : G.Orientation) (v₀ : V(G)) {T₀ : Set β}
-    (hT₀ : T₀ ∈ G.spanningTreeSets) [Fintype {e : E(G) // e.1 ∉ T₀}]
+    (hT₀ : T₀ ∈ G.spanningTreeSets) [Fintype {e : E(G) // e.val ∉ T₀}]
     (R : Type w) [CommRing R] :
     o.IsUnimodularCycleBasis v₀ ((o.fundamentalCycleMatrix hT₀).map (Int.castRingHom R)) :=
   (o.isUnimodularCycleBasis_fundamentalCycleMatrix v₀ hT₀).map (Int.castRingHom R)
@@ -439,7 +448,7 @@ theorem exists_isUnimodularCycleBasis_banana :
     let G : Graph (Fin 2) Bool := Graph.banana 0 1 Set.univ
     ∃ (_ : Fintype V(G)) (_ : Fintype E(G)) (o : G.Orientation) (v₀ : V(G))
       (T₀ : Set Bool) (hT₀ : T₀ ∈ G.spanningTreeSets)
-      (_ : Fintype {e : E(G) // e.1 ∉ T₀}),
+      (_ : Fintype {e : E(G) // e.val ∉ T₀}),
       o.IsUnimodularCycleBasis v₀ (o.fundamentalCycleMatrix hT₀) := by
   classical
   intro G
@@ -451,7 +460,7 @@ theorem exists_isUnimodularCycleBasis_banana :
   let T₀ : Set Bool := {false}
   have hT₀ : T₀ ∈ G.spanningTreeSets := by
     rw [spanningTreeSets_banana_univ_fin2]; simp [T₀]
-  let _ : Fintype {e : E(G) // e.1 ∉ T₀} := Fintype.ofFinite _
+  let _ : Fintype {e : E(G) // e.val ∉ T₀} := Fintype.ofFinite _
   exact ⟨inferInstance, inferInstance, o, ⟨0, by simp [G]⟩, T₀, hT₀, inferInstance,
     o.isUnimodularCycleBasis_fundamentalCycleMatrix ⟨0, by simp [G]⟩ hT₀⟩
 

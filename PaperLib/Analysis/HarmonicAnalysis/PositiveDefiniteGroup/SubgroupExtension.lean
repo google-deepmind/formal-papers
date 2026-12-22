@@ -49,6 +49,11 @@ autocorrelations on locally compact abelian (LCA) groups:
   `PaperLib.MeasureTheory.integrable_normIndicatorSelfConv`,
   `PaperLib.MeasureTheory.integral_normIndicatorSelfConv`,
   `PaperLib.MeasureTheory.isPositiveDefiniteSub_normIndicatorSelfConv`.
+
+## References
+
+* Mita Dimpho Ramabulana, *On the Existence of an Extremal Function for the Delsarte Extremal
+  Problem*, arXiv:2407.04410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ theorem extendZero_apply_of_mem [Zero R] {H : AddSubgroup G} {f : H → R} {g : 
 /-- Evaluation of `PaperLib.AddSubgroup.extendZero` at a subtype element of `H`. -/
 theorem extendZero_apply_coe [Zero R] (H : AddSubgroup G) (f : H → R) (h : H) :
     extendZero H f h = f h :=
-  extendZero_apply_of_mem h.2
+  extendZero_apply_of_mem h.property
 
 /-- Evaluation of `PaperLib.AddSubgroup.extendZero` at an element outside `H`. -/
 @[simp, grind =]
@@ -139,7 +144,7 @@ continuous if and only if `f` is continuous. -/
 theorem continuous_extendZero_iff {G R : Type*} [AddGroup G] [TopologicalSpace G]
     [IsTopologicalAddGroup G] [TopologicalSpace R] [Zero R] {H : AddSubgroup G}
     (hH : IsOpen (H : Set G)) (f : H → R) : Continuous (extendZero H f) ↔ Continuous f :=
-  ⟨fun hf ↦ by rw [← extendZero_comp_val H f]; exact hf.comp continuous_subtype_val,
+  ⟨fun hf ↦ by rw [← extendZero_comp_val H f]; exact hf.comp continuous_subtypeVal,
     continuous_extendZero hH⟩
 
 /-- If `H ≤ G` is a closed additive subgroup and `tsupport f ⊆ {h : H | (h : G) ∈ Ω}`, then
@@ -541,7 +546,7 @@ private lemma integral_addGroupConv_indicator_compact {K : Set G} (hK : IsCompac
     (fun z _ ↦ hW₁_open.preimage (continuous_id.sub continuous_const))
     (fun y hy ↦ Set.mem_iUnion₂.mpr ⟨y, hy, show y - y ∈ W₁ by simpa using h0W₁⟩)
   let _ : Fintype t := ht_fin.fintype; let N : ℕ := Fintype.card t
-  let e : Fin N ≃ t := (Fintype.equivFin t).symm; let x : Fin N → G := fun i ↦ (e i).1
+  let e : Fin N ≃ t := (Fintype.equivFin t).symm; let x : Fin N → G := fun i ↦ (e i).val
   let Bset : Fin N → Set G := fun i ↦ {y | y - x i ∈ W₁}
   have hB_meas : ∀ i, MeasurableSet (Bset i) := fun i ↦
     (hW₁_open.preimage (continuous_id.sub continuous_const)).measurableSet
@@ -665,7 +670,7 @@ private lemma integral_addGroupConv_indicator_compact {K : Set G} (hK : IsCompac
       have h2 : S_fn g = 0 := by
         dsimp only [S_fn]; refine Finset.sum_eq_zero fun i _ ↦ ?_
         have hgx : g - x i ∉ tsupport ψ := fun hgx ↦
-          hg ⟨x i, ht_sub (e i).2, g - x i, hgx, add_sub_cancel (x i) g⟩
+          hg ⟨x i, ht_sub (e i).property, g - x i, hgx, add_sub_cancel (x i) g⟩
         rw [image_eq_zero_of_notMem_tsupport (f := ψ) hgx]; simp
       rw [h1, h2]; simp
   have hint_dom : Integrable ((K + tsupport ψ).indicator fun _ ↦ δ * (μ K).toReal) μ :=

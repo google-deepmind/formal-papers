@@ -23,6 +23,11 @@ proves the first-step resolvent identity under standard Lean axioms.
   `ProbabilityTheory.MarkJumpProcess.resolvent_le_inv`: non-negativity and `λ⁻¹` upper bound.
 * `ProbabilityTheory.MarkJumpProcess.resolvent_identity`: first-step resolvent equation from the
   first jump holding time and winning mark.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

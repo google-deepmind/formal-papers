@@ -48,6 +48,12 @@ are nonzero.
   `TemperleyLiebRep.homCellModuleEquivLocalizedLast`,
   `TemperleyLiebRep.finrank_hom_cellModule_eq_localizedLast`: abstract corner localization functor,
   total module dimension decomposition, and multiplicity stability.
+
+## References
+
+* Jarmo Hietarinta, Paul Martin, Eric C. Rowell, *Solutions to the constant Yang-Baxter
+  equation: additive charge conservation in three dimensions*, arXiv:2310.03816 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,9 +73,9 @@ abbrev AdmissibleDefects (n : ℕ) : Type := {k : ℕ // k ≤ n ∧ Even (n - k
 
 /-- Canonical bijection between `AdmissibleDefects n` and `{k : Fin (n + 1) // Even (n - k.1)}`. -/
 def admissibleDefectsEquivFin (n : ℕ) :
-    AdmissibleDefects n ≃ {k : Fin (n + 1) // Even (n - k.1)} where
-  toFun k := ⟨⟨k.1, Nat.lt_succ_of_le k.2.1⟩, k.2.2⟩
-  invFun k := ⟨k.1.1, Nat.le_of_lt_succ k.1.isLt, k.2⟩
+    AdmissibleDefects n ≃ {k : Fin (n + 1) // Even (n - k.val)} where
+  toFun k := ⟨⟨k.val, Nat.lt_succ_of_le k.property.1⟩, k.property.2⟩
+  invFun k := ⟨k.val.val, Nat.le_of_lt_succ k.val.isLt, k.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (Fin.ext rfl)
 
@@ -83,37 +89,38 @@ open scoped TemperleyLiebRep
 terms vanish. -/
 theorem sum_admissibleDefects_eq_sum_range {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M)
     (hf : ∀ k ≤ n, ¬ Even (n - k) → f k = 0) :
-    (∑ k : AdmissibleDefects n, f k.1) = ∑ k ∈ Finset.range (n + 1), f k := by
+    (∑ k : AdmissibleDefects n, f k.val) = ∑ k ∈ Finset.range (n + 1), f k := by
   classical
-  let g : Fin (n + 1) → M := fun k ↦ f k.1
-  have h1 : (∑ k : AdmissibleDefects n, f k.1) =
-      ∑ x : {k : Fin (n + 1) // Even (n - k.1)}, g x.1 :=
-    Fintype.sum_equiv (admissibleDefectsEquivFin n) (fun k ↦ f k.1) (fun x ↦ g x.1) (fun _ ↦ rfl)
-  have h2 : (∑ x : {k : Fin (n + 1) // Even (n - k.1)}, g x.1) =
-      ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) ↦ Even (n - k.1)), g k := by
-    rw [← Finset.sum_subtype (Finset.univ.filter fun k : Fin (n + 1) ↦ Even (n - k.1))
+  let g : Fin (n + 1) → M := fun k ↦ f k.val
+  have h1 : (∑ k : AdmissibleDefects n, f k.val) =
+      ∑ x : {k : Fin (n + 1) // Even (n - k.val)}, g x.val :=
+    Fintype.sum_equiv (admissibleDefectsEquivFin n) (fun k ↦ f k.val)
+      (fun x ↦ g x.val) (fun _ ↦ rfl)
+  have h2 : (∑ x : {k : Fin (n + 1) // Even (n - k.val)}, g x.val) =
+      ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) ↦ Even (n - k.val)), g k := by
+    rw [← Finset.sum_subtype (Finset.univ.filter fun k : Fin (n + 1) ↦ Even (n - k.val))
       (fun _ ↦ by simp) g]
   rw [h1, h2, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_subset (Finset.filter_subset _ _) fun k _ hk ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-  exact hf k.1 (Nat.le_of_lt_succ k.isLt) hk
+  exact hf k.val (Nat.le_of_lt_succ k.isLt) hk
 
 /-- The Wedderburn–Artin block homomorphism from `TemperleyLieb K δ n` into the product of matrix
 algebras of all admissible cell modules. -/
 def wedderburnHom (K : Type u) [Field K] (δ : K) (n : ℕ) :
     TemperleyLieb K δ n →ₐ[K]
-      ∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K :=
-  AlgHom.pi fun k ↦ cellRep K δ n k.1
+      ∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K :=
+  AlgHom.pi fun k ↦ cellRep K δ n k.val
 
 /-- Unapplied characterization of `wedderburnHom`. -/
 theorem wedderburnHom_def (K : Type u) [Field K] (δ : K) (n : ℕ) :
-    wedderburnHom K δ n = AlgHom.pi fun k ↦ cellRep K δ n k.1 := by
+    wedderburnHom K δ n = AlgHom.pi fun k ↦ cellRep K δ n k.val := by
   rfl
 
 @[simp]
 theorem wedderburnHom_apply (K : Type u) [Field K] (δ : K) (n : ℕ)
     (x : TemperleyLieb K δ n) (k : AdmissibleDefects n) :
-    wedderburnHom K δ n x k = cellRep K δ n k.1 x := by
+    wedderburnHom K δ n x k = cellRep K δ n k.val x := by
   rw [wedderburnHom_def, AlgHom.pi_apply]
 
 private theorem surjective_of_injective_of_finrank_eq {K : Type u} [Field K] {V W : Type*}
@@ -245,16 +252,17 @@ private theorem exists_pLast_smul_smul_ne_zero {K : Type u} [Field K] {δ : K} {
 
 private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : K} {n : ℕ}
     (hsimple : ∀ k : AdmissibleDefects n,
-      IsSimpleModule (TemperleyLieb K δ n) (CellModule K δ n k.1))
+      IsSimpleModule (TemperleyLieb K δ n) (CellModule K δ n k.val))
     (hend : ∀ k : AdmissibleDefects n,
-      Module.finrank K (Module.End (TemperleyLieb K δ n) (CellModule K δ n k.1)) = 1)
+      Module.finrank K (Module.End (TemperleyLieb K δ n) (CellModule K δ n k.val)) = 1)
     (hnoniso : ∀ k₁ k₂ : AdmissibleDefects n,
-      Nonempty (CellModule K δ n k₁.1 ≃ₗ[TemperleyLieb K δ n] CellModule K δ n k₂.1) → k₁ = k₂) :
+      Nonempty (CellModule K δ n k₁.val ≃ₗ[TemperleyLieb K δ n] CellModule K δ n k₂.val) →
+        k₁ = k₂) :
     Function.Surjective (wedderburnHom K δ n) := by
   classical
-  let B := ∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K
-  let S_all := ∀ k : AdmissibleDefects n, CellModule K δ n k.1
-  let instModBCell (k : AdmissibleDefects n) : Module B (CellModule K δ n k.1) :=
+  let B := ∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K
+  let S_all := ∀ k : AdmissibleDefects n, CellModule K δ n k.val
+  let instModBCell (k : AdmissibleDefects n) : Module B (CellModule K δ n k.val) :=
     { smul := fun b v ↦ ⟨b k *ᵥ v.toFun⟩
       one_smul := fun v ↦ CellModule.ext fun D ↦ congrFun (Matrix.one_mulVec v.toFun) D
       mul_smul := fun b₁ b₂ v ↦
@@ -265,7 +273,7 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
       add_smul := fun b₁ b₂ v ↦
         CellModule.ext fun D ↦ congrFun (Matrix.add_mulVec (b₁ k) (b₂ k) v.toFun) D
       zero_smul := fun v ↦ CellModule.ext fun D ↦ congrFun (Matrix.zero_mulVec v.toFun) D }
-  let instTowerBCell (k : AdmissibleDefects n) : IsScalarTower K B (CellModule K δ n k.1) :=
+  let instTowerBCell (k : AdmissibleDefects n) : IsScalarTower K B (CellModule K δ n k.val) :=
     { smul_assoc := fun c b v ↦
         CellModule.ext fun D ↦ congrFun (Matrix.smul_mulVec c (b k) v.toFun) D }
   let instModB : Module B S_all := Pi.module _ _ _
@@ -273,36 +281,36 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
   let A : Subalgebra K B := (wedderburnHom K δ n).range
   let toA (x : TemperleyLieb K δ n) : A := (wedderburnHom K δ n).rangeRestrict x
   have hactA : ∀ (k : AdmissibleDefects n) (x : TemperleyLieb K δ n)
-      (v : CellModule K δ n k.1), toA x • v = x • v := fun k x v ↦
+      (v : CellModule K δ n k.val), toA x • v = x • v := fun k x v ↦
     CellModule.ext fun D ↦ by
-      have h1 : (toA x • v).toFun = (cellRep K δ n k.1 x) *ᵥ v.toFun := by
-        change ((toA x).1 k) *ᵥ v.toFun = _
-        have hx : (toA x).1 = wedderburnHom K δ n x := rfl
+      have h1 : (toA x • v).toFun = (cellRep K δ n k.val x) *ᵥ v.toFun := by
+        change ((toA x).val k) *ᵥ v.toFun = _
+        have hx : (toA x).val = wedderburnHom K δ n x := rfl
         rw [hx, wedderburnHom_apply]
       rw [h1]; rfl
-  have hsimpleA : ∀ k : AdmissibleDefects n, IsSimpleModule A (CellModule K δ n k.1) := by
+  have hsimpleA : ∀ k : AdmissibleDefects n, IsSimpleModule A (CellModule K δ n k.val) := by
     intro k
     have := hsimple k
-    have : Nontrivial (CellModule K δ n k.1) :=
-      IsSimpleModule.nontrivial (TemperleyLieb K δ n) (CellModule K δ n k.1)
+    have : Nontrivial (CellModule K δ n k.val) :=
+      IsSimpleModule.nontrivial (TemperleyLieb K δ n) (CellModule K δ n k.val)
     refine isSimpleModule_of_forall fun N ↦ ?_
-    let N_tl : Submodule (TemperleyLieb K δ n) (CellModule K δ n k.1) :=
+    let N_tl : Submodule (TemperleyLieb K δ n) (CellModule K δ n k.val) :=
       { carrier := N, zero_mem' := N.zero_mem, add_mem' := N.add_mem
         smul_mem' := fun x {v} hv ↦ hactA k x v ▸ N.smul_mem (toA x) hv }
     rcases eq_bot_or_eq_top N_tl with hbot | htop
     · left; ext v
-      have hv : v ∈ N_tl ↔ v ∈ (⊥ : Submodule (TemperleyLieb K δ n) (CellModule K δ n k.1)) := by
+      have hv : v ∈ N_tl ↔ v ∈ (⊥ : Submodule (TemperleyLieb K δ n) (CellModule K δ n k.val)) := by
         rw [hbot]
       exact hv
     · right; ext v
-      have hv : v ∈ N_tl ↔ v ∈ (⊤ : Submodule (TemperleyLieb K δ n) (CellModule K δ n k.1)) := by
+      have hv : v ∈ N_tl ↔ v ∈ (⊤ : Submodule (TemperleyLieb K δ n) (CellModule K δ n k.val)) := by
         rw [htop]
       exact hv
   have hendA : ∀ k : AdmissibleDefects n,
-      Module.finrank K (Module.End A (CellModule K δ n k.1)) = 1 := by
+      Module.finrank K (Module.End A (CellModule K δ n k.val)) = 1 := by
     intro k
-    let eEnd : Module.End A (CellModule K δ n k.1) ≃ₗ[K]
-        Module.End (TemperleyLieb K δ n) (CellModule K δ n k.1) :=
+    let eEnd : Module.End A (CellModule K δ n k.val) ≃ₗ[K]
+        Module.End (TemperleyLieb K δ n) (CellModule K δ n k.val) :=
       { toFun := fun f ↦
           { toFun := f, map_add' := f.map_add
             map_smul' := fun x v ↦ by
@@ -310,7 +318,7 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
         invFun := fun f ↦
           { toFun := f, map_add' := f.map_add
             map_smul' := fun a v ↦ by
-              obtain ⟨x, hx⟩ := a.2
+              obtain ⟨x, hx⟩ := a.property
               have ha : a = toA x := Subtype.ext hx.symm
               rw [RingHom.id_apply, ha, hactA k x v, hactA k x (f v), f.map_smul] }
         left_inv := fun _ ↦ LinearMap.ext fun _ ↦ rfl
@@ -319,7 +327,7 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
         map_smul' := fun _ _ ↦ LinearMap.ext fun _ ↦ rfl }
     rw [eEnd.finrank_eq, hend k]
   have hnonisoA : ∀ k₁ k₂ : AdmissibleDefects n,
-      Nonempty (CellModule K δ n k₁.1 ≃ₗ[A] CellModule K δ n k₂.1) → k₁ = k₂ := by
+      Nonempty (CellModule K δ n k₁.val ≃ₗ[A] CellModule K δ n k₂.val) → k₁ = k₂ := by
     intro k₁ k₂ ⟨e⟩
     refine hnoniso k₁ k₂ ⟨{ e with
       map_smul' := fun x v ↦ by
@@ -328,14 +336,14 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
   have : FaithfulSMul A S_all :=
     ⟨fun {a₁ a₂} h ↦ Subtype.ext <| funext fun k ↦ Matrix.ext fun D' D ↦ by
       have hk := congrArg (fun s : S_all ↦ (s k).toFun D')
-        (h (Pi.single k (cellBasis K δ n k.1 D)))
-      have h1 : ((a₁ • (Pi.single k (cellBasis K δ n k.1 D) : S_all)) k).toFun =
-          a₁.1 k *ᵥ Pi.single D 1 := by
-        change (a₁.1 k *ᵥ ((Pi.single k (cellBasis K δ n k.1 D) : S_all) k).toFun) = _
+        (h (Pi.single k (cellBasis K δ n k.val D)))
+      have h1 : ((a₁ • (Pi.single k (cellBasis K δ n k.val D) : S_all)) k).toFun =
+          a₁.val k *ᵥ Pi.single D 1 := by
+        change (a₁.val k *ᵥ ((Pi.single k (cellBasis K δ n k.val D) : S_all) k).toFun) = _
         rw [Pi.single_eq_same, toFun_cellBasis]
-      have h2 : ((a₂ • (Pi.single k (cellBasis K δ n k.1 D) : S_all)) k).toFun =
-          a₂.1 k *ᵥ Pi.single D 1 := by
-        change (a₂.1 k *ᵥ ((Pi.single k (cellBasis K δ n k.1 D) : S_all) k).toFun) = _
+      have h2 : ((a₂ • (Pi.single k (cellBasis K δ n k.val D) : S_all)) k).toFun =
+          a₂.val k *ᵥ Pi.single D 1 := by
+        change (a₂.val k *ᵥ ((Pi.single k (cellBasis K δ n k.val D) : S_all) k).toFun) = _
         rw [Pi.single_eq_same, toFun_cellBasis]
       rw [h1, h2, Matrix.mulVec_single_one, Matrix.mulVec_single_one] at hk
       exact hk⟩
@@ -349,7 +357,7 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
         map_smul' := fun c a ↦ LinearMap.ext fun s ↦ by
           rw [RingHom.id_apply]; exact smul_assoc c a s }
       hbij
-  have hsingleA : ∀ (k : AdmissibleDefects n) (a : A) (v : CellModule K δ n k.1),
+  have hsingleA : ∀ (k : AdmissibleDefects n) (a : A) (v : CellModule K δ n k.val),
       Pi.single k (a • v) = a • (Pi.single k v : S_all) := fun k a v ↦ by
     funext j; by_cases hj : j = k
     · subst hj; rw [Pi.single_eq_same, Pi.smul_apply, Pi.single_eq_same]
@@ -358,18 +366,18 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
       ∀ (s : S_all) (k : AdmissibleDefects n), g s k = c k • s k := by
     intro g
     have hblock : ∀ k : AdmissibleDefects n, ∃ ck : K,
-        ∀ v : CellModule K δ n k.1, g (Pi.single k v) k = ck • v := by
+        ∀ v : CellModule K δ n k.val, g (Pi.single k v) k = ck • v := by
       intro k
-      let gk : Module.End A (CellModule K δ n k.1) :=
+      let gk : Module.End A (CellModule K δ n k.val) :=
         { toFun := fun v ↦ g (Pi.single k v) k
           map_add' := fun v₁ v₂ ↦ by rw [Pi.single_add, map_add, Pi.add_apply]
           map_smul' := fun a v ↦ by rw [RingHom.id_apply, hsingleA, g.map_smul, Pi.smul_apply] }
-      have hpos_hd : 0 < halfCount n k.1 :=
-        halfCount_pos k.2.1 (by obtain ⟨r, hr⟩ := k.2.2; exact ⟨r + k.1, by omega⟩)
-      have : Nontrivial (CellModule K δ n k.1) :=
+      have hpos_hd : 0 < halfCount n k.val :=
+        halfCount_pos k.property.1 (by obtain ⟨r, hr⟩ := k.property.2; exact ⟨r + k.val, by omega⟩)
+      have : Nontrivial (CellModule K δ n k.val) :=
         Module.nontrivial_of_finrank_pos (by rw [finrank_cellModule]; exact hpos_hd)
       have hsurj_alg : Function.Surjective
-          (Algebra.ofId K (Module.End A (CellModule K δ n k.1))).toLinearMap :=
+          (Algebra.ofId K (Module.End A (CellModule K δ n k.val))).toLinearMap :=
         surjective_of_injective_of_finrank_eq _ (RingHom.injective _)
           (by rw [Module.finrank_self, hendA k])
       obtain ⟨ck, hck⟩ := hsurj_alg gk
@@ -384,17 +392,17 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
     rw [Finset.sum_eq_single k]
     · exact hc k (s k)
     · intro j _ hjk
-      let gjk : CellModule K δ n j.1 →ₗ[A] CellModule K δ n k.1 :=
+      let gjk : CellModule K δ n j.val →ₗ[A] CellModule K δ n k.val :=
         { toFun := fun v ↦ g (Pi.single j v) k
           map_add' := fun v₁ v₂ ↦ by rw [Pi.single_add, map_add, Pi.add_apply]
           map_smul' := fun a v ↦ by rw [RingHom.id_apply, hsingleA, g.map_smul, Pi.smul_apply] }
       have := hsimpleA j; have := hsimpleA k
-      have hemp : IsEmpty (CellModule K δ n j.1 ≃ₗ[A] CellModule K δ n k.1) :=
+      have hemp : IsEmpty (CellModule K δ n j.val ≃ₗ[A] CellModule K δ n k.val) :=
         ⟨fun e ↦ hjk (hnonisoA j k ⟨e⟩)⟩
-      exact congrArg (fun f : CellModule K δ n j.1 →ₗ[A] CellModule K δ n k.1 ↦ f (s j))
+      exact congrArg (fun f : CellModule K δ n j.val →ₗ[A] CellModule K δ n k.val ↦ f (s j))
         (TauCeti.hom_eq_zero_of_isEmpty_linearEquiv hemp gjk)
     · intro hk; exact False.elim (hk (Finset.mem_univ k))
-  let blockEnd : (∀ k : AdmissibleDefects n, Module.End K (CellModule K δ n k.1)) →ₗ[K]
+  let blockEnd : (∀ k : AdmissibleDefects n, Module.End K (CellModule K δ n k.val)) →ₗ[K]
       Module.End (Module.End A S_all) S_all :=
     { toFun := fun φ ↦
         { toFun := fun s k ↦ φ k (s k)
@@ -410,10 +418,10 @@ private theorem wedderburnHom_surjective_of_simple {K : Type u} [Field K] {δ : 
       f (Pi.single k v) k) h
   have hle1 : Module.finrank K B ≤ Module.finrank K (Module.End (Module.End A S_all) S_all) := by
     have hB : Module.finrank K B =
-        Module.finrank K (∀ k : AdmissibleDefects n, Module.End K (CellModule K δ n k.1)) := by
+        Module.finrank K (∀ k : AdmissibleDefects n, Module.End K (CellModule K δ n k.val)) := by
       simp only [B, Module.finrank_pi_fintype]
       exact Finset.sum_congr rfl fun k _ ↦
-        (LinearMap.toMatrix (cellBasis K δ n k.1) (cellBasis K δ n k.1)).finrank_eq.symm
+        (LinearMap.toMatrix (cellBasis K δ n k.val) (cellBasis K δ n k.val)).finrank_eq.symm
     rw [hB]; exact LinearMap.finrank_le_finrank_of_injective hblock_inj
   have hle2 : Module.finrank K (Module.End (Module.End A S_all) S_all) ≤ Module.finrank K B := by
     rw [← eDC.finrank_eq]; exact Submodule.finrank_le A.toSubmodule
@@ -429,39 +437,44 @@ private theorem wedderburn_induction :
     ∀ (n : ℕ) {K : Type u} [Field K] {δ : K},
       (∀ m ∈ Finset.Icc 1 n, qInt K δ m ≠ 0) →
       (∀ k : AdmissibleDefects n,
-        IsSimpleModule (TemperleyLieb K δ n) (CellModule K δ n k.1) ∧
-        Module.finrank K (Module.End (TemperleyLieb K δ n) (CellModule K δ n k.1)) = 1) ∧
+        IsSimpleModule (TemperleyLieb K δ n) (CellModule K δ n k.val) ∧
+        Module.finrank K (Module.End (TemperleyLieb K δ n) (CellModule K δ n k.val)) = 1) ∧
       (∀ k₁ k₂ : AdmissibleDefects n,
-        Nonempty (CellModule K δ n k₁.1 ≃ₗ[TemperleyLieb K δ n] CellModule K δ n k₂.1) → k₁ = k₂) ∧
+        Nonempty (CellModule K δ n k₁.val ≃ₗ[TemperleyLieb K δ n] CellModule K δ n k₂.val) →
+          k₁ = k₂) ∧
       Function.Surjective (wedderburnHom K δ n)
   | 0, K, _, δ, _ => by
-    have h0 : ∀ k : AdmissibleDefects 0, k.1 = 0 := fun k ↦ Nat.eq_zero_of_le_zero k.2.1
+    have h0 : ∀ k : AdmissibleDefects 0, k.val = 0 := fun k ↦ Nat.eq_zero_of_le_zero k.property.1
     have hsimp : ∀ k : AdmissibleDefects 0,
-        IsSimpleModule (TemperleyLieb K δ 0) (CellModule K δ 0 k.1) ∧
-        Module.finrank K (Module.End (TemperleyLieb K δ 0) (CellModule K δ 0 k.1)) = 1 := fun k ↦ by
-      have hdim : Module.finrank K (CellModule K δ 0 k.1) = 1 := by
+        IsSimpleModule (TemperleyLieb K δ 0) (CellModule K δ 0 k.val) ∧
+        Module.finrank K
+          (Module.End (TemperleyLieb K δ 0) (CellModule K δ 0 k.val)) = 1 := fun k ↦ by
+      have hdim : Module.finrank K (CellModule K δ 0 k.val) = 1 := by
         rw [h0 k, finrank_cellModule, halfCount_zero_zero]
       exact ⟨isSimpleModule_of_finrank_eq_one hdim, finrank_end_eq_one_of_finrank_eq_one hdim⟩
     have hni : ∀ k₁ k₂ : AdmissibleDefects 0,
-        Nonempty (CellModule K δ 0 k₁.1 ≃ₗ[TemperleyLieb K δ 0] CellModule K δ 0 k₂.1) → k₁ = k₂ :=
+        Nonempty (CellModule K δ 0 k₁.val ≃ₗ[TemperleyLieb K δ 0] CellModule K δ 0 k₂.val) →
+          k₁ = k₂ :=
       fun k₁ k₂ _ ↦ Subtype.ext ((h0 k₁).trans (h0 k₂).symm)
     exact ⟨hsimp, hni, wedderburnHom_surjective_of_simple (fun k ↦ (hsimp k).1)
       (fun k ↦ (hsimp k).2) hni⟩
   | 1, K, _, δ, _ => by
-    have h1 : ∀ k : AdmissibleDefects 1, k.1 = 1 := by
+    have h1 : ∀ k : AdmissibleDefects 1, k.val = 1 := by
       rintro ⟨k, hk1, r, hr⟩
       dsimp only
       have hk_le : k ≤ 1 := hk1
       have hr' : 1 - k = r + r := hr
       omega
     have hsimp : ∀ k : AdmissibleDefects 1,
-        IsSimpleModule (TemperleyLieb K δ 1) (CellModule K δ 1 k.1) ∧
-        Module.finrank K (Module.End (TemperleyLieb K δ 1) (CellModule K δ 1 k.1)) = 1 := fun k ↦ by
-      have hdim : Module.finrank K (CellModule K δ 1 k.1) = 1 := by
+        IsSimpleModule (TemperleyLieb K δ 1) (CellModule K δ 1 k.val) ∧
+        Module.finrank K
+          (Module.End (TemperleyLieb K δ 1) (CellModule K δ 1 k.val)) = 1 := fun k ↦ by
+      have hdim : Module.finrank K (CellModule K δ 1 k.val) = 1 := by
         rw [h1 k, finrank_cellModule, halfCount_self]
       exact ⟨isSimpleModule_of_finrank_eq_one hdim, finrank_end_eq_one_of_finrank_eq_one hdim⟩
     have hni : ∀ k₁ k₂ : AdmissibleDefects 1,
-        Nonempty (CellModule K δ 1 k₁.1 ≃ₗ[TemperleyLieb K δ 1] CellModule K δ 1 k₂.1) → k₁ = k₂ :=
+        Nonempty (CellModule K δ 1 k₁.val ≃ₗ[TemperleyLieb K δ 1] CellModule K δ 1 k₂.val) →
+          k₁ = k₂ :=
       fun k₁ k₂ _ ↦ Subtype.ext ((h1 k₁).trans (h1 k₂).symm)
     exact ⟨hsimp, hni, wedderburnHom_surjective_of_simple (fun k ↦ (hsimp k).1)
       (fun k ↦ (hsimp k).2) hni⟩
@@ -471,21 +484,21 @@ private theorem wedderburn_induction :
     obtain ⟨ih_simp, ih_ni, _⟩ := wedderburn_induction m hδ_m
     have hδ2 : δ ≠ 0 := by simpa [qInt_two] using hδ 2 (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
     have hsimp : ∀ k : AdmissibleDefects (m + 2),
-        IsSimpleModule (TemperleyLieb K δ (m + 2)) (CellModule K δ (m + 2) k.1) ∧
+        IsSimpleModule (TemperleyLieb K δ (m + 2)) (CellModule K δ (m + 2) k.val) ∧
         Module.finrank K
-          (Module.End (TemperleyLieb K δ (m + 2)) (CellModule K δ (m + 2) k.1)) = 1 := by
+          (Module.End (TemperleyLieb K δ (m + 2)) (CellModule K δ (m + 2) k.val)) = 1 := by
       intro k
-      rcases eq_or_lt_of_le k.2.1 with htop | hlt
-      · have hdim : Module.finrank K (CellModule K δ (m + 2) k.1) = 1 := by
+      rcases eq_or_lt_of_le k.property.1 with htop | hlt
+      · have hdim : Module.finrank K (CellModule K δ (m + 2) k.val) = 1 := by
           rw [htop, finrank_cellModule, halfCount_self]
         exact ⟨isSimpleModule_of_finrank_eq_one hdim, finrank_end_eq_one_of_finrank_eq_one hdim⟩
-      · obtain ⟨r, hr⟩ := k.2.2
-        have hkm : k.1 ≤ m := by omega
-        let k₀ : AdmissibleDefects m := ⟨k.1, hkm, ⟨r - 1, by omega⟩⟩
+      · obtain ⟨r, hr⟩ := k.property.2
+        have hkm : k.val ≤ m := by omega
+        let k₀ : AdmissibleDefects m := ⟨k.val, hkm, ⟨r - 1, by omega⟩⟩
         have := (ih_simp k₀).1
         have hend_m := (ih_simp k₀).2
-        have hpos : 0 < halfCount (m + 2) k.1 := halfCount_pos k.2.1 ⟨r + k.1, by omega⟩
-        have : Nontrivial (CellModule K δ (m + 2) k.1) :=
+        have hpos : 0 < halfCount (m + 2) k.val := halfCount_pos k.property.1 ⟨r + k.val, by omega⟩
+        have : Nontrivial (CellModule K δ (m + 2) k.val) :=
           Module.nontrivial_of_finrank_pos (by rw [finrank_cellModule]; exact hpos)
         refine ⟨?_, ?_⟩
         · refine isSimpleModule_of_forall fun N ↦ ?_
@@ -496,31 +509,31 @@ private theorem wedderburn_induction :
             obtain ⟨y, hy⟩ := exists_pLast_smul_smul_ne_zero hδ hlt hv0
             set v₁ := pLast K δ m • (y • v)
             have hv₁N : v₁ ∈ N := N.smul_mem _ (N.smul_mem _ hvN)
-            obtain ⟨w₁, hw₁⟩ : v₁ ∈ LinearMap.range (lastPairedIncl K δ m k.1) := by
+            obtain ⟨w₁, hw₁⟩ : v₁ ∈ LinearMap.range (lastPairedIncl K δ m k.val) := by
               rw [range_lastPairedIncl]; exact pLast_smul_mem_lastPairedSubmodule K δ (y • v)
             have hw₁0 : w₁ ≠ 0 := fun h ↦ hy (by rw [← hw₁, h, map_zero])
             have hspan_w₁ :
-                Submodule.span (TemperleyLieb K δ m) ({w₁} : Set (CellModule K δ m k.1)) = ⊤ := by
+                Submodule.span (TemperleyLieb K δ m) ({w₁} : Set (CellModule K δ m k.val)) = ⊤ := by
               refine (eq_bot_or_eq_top _).resolve_left fun hb ↦ hw₁0 ?_
-              have hmem : w₁ ∈ (⊥ : Submodule (TemperleyLieb K δ m) (CellModule K δ m k.1)) :=
+              have hmem : w₁ ∈ (⊥ : Submodule (TemperleyLieb K δ m) (CellModule K δ m k.val)) :=
                 hb ▸ Submodule.subset_span rfl
               simpa using hmem
-            have hbasis_lp : ∀ D₀ : HalfDiagram (m + 2) k.1, IsLastPaired D₀ →
-                cellBasis K δ (m + 2) k.1 D₀ ∈ N := by
+            have hbasis_lp : ∀ D₀ : HalfDiagram (m + 2) k.val, IsLastPaired D₀ →
+                cellBasis K δ (m + 2) k.val D₀ ∈ N := by
               intro D₀ hD₀
-              let d : HalfDiagram m k.1 := lastPairedEquiv m k.1 ⟨D₀, hD₀⟩
-              have hd_mem : cellBasis K δ m k.1 d ∈
-                  Submodule.span (TemperleyLieb K δ m) ({w₁} : Set (CellModule K δ m k.1)) := by
+              let d : HalfDiagram m k.val := lastPairedEquiv m k.val ⟨D₀, hD₀⟩
+              have hd_mem : cellBasis K δ m k.val d ∈
+                  Submodule.span (TemperleyLieb K δ m) ({w₁} : Set (CellModule K δ m k.val)) := by
                 rw [hspan_w₁]; trivial
               obtain ⟨x, hx⟩ := Submodule.mem_span_singleton.mp hd_mem
-              have hD₀_eq : ((lastPairedEquiv m k.1).symm d).1 = D₀ :=
-                congrArg Subtype.val ((lastPairedEquiv m k.1).left_inv ⟨D₀, hD₀⟩)
-              have hact : strandInclTwo K δ m x • v₁ = cellBasis K δ (m + 2) k.1 D₀ := by
+              have hD₀_eq : ((lastPairedEquiv m k.val).symm d).val = D₀ :=
+                congrArg Subtype.val ((lastPairedEquiv m k.val).left_inv ⟨D₀, hD₀⟩)
+              have hact : strandInclTwo K δ m x • v₁ = cellBasis K δ (m + 2) k.val D₀ := by
                 rw [← hw₁, ← lastPairedIncl_strandInclTwo_smul, hx, lastPairedIncl_cellBasis,
                   hD₀_eq]
               exact hact ▸ N.smul_mem _ hv₁N
             have htopK : N.restrictScalars K = ⊤ := by
-              rw [eq_top_iff, ← (cellBasis K δ (m + 2) k.1).span_eq, Submodule.span_le]
+              rw [eq_top_iff, ← (cellBasis K δ (m + 2) k.val).span_eq, Submodule.span_le]
               rintro _ ⟨D, rfl⟩
               obtain ⟨l, D₀, hD₀, hl⟩ := exists_list_prod_smul_cellBasis_eq K δ hkm D
               exact hl ▸ N.smul_mem _ (hbasis_lp D₀ hD₀)
@@ -530,40 +543,40 @@ private theorem wedderburn_induction :
             rw [htopK]; trivial
         · have hsurj : Function.Surjective
               (algebraMap K
-                (Module.End (TemperleyLieb K δ (m + 2)) (CellModule K δ (m + 2) k.1))) := by
+                (Module.End (TemperleyLieb K δ (m + 2)) (CellModule K δ (m + 2) k.val))) := by
             intro φ
-            have hinv : ∀ w : CellModule K δ m k.1,
-                ∃ w' : CellModule K δ m k.1,
-                  lastPairedIncl K δ m k.1 w' = φ (lastPairedIncl K δ m k.1 w) := fun w ↦ by
-              have hmem : φ (lastPairedIncl K δ m k.1 w) ∈
-                  LinearMap.range (lastPairedIncl K δ m k.1) := by
+            have hinv : ∀ w : CellModule K δ m k.val,
+                ∃ w' : CellModule K δ m k.val,
+                  lastPairedIncl K δ m k.val w' = φ (lastPairedIncl K δ m k.val w) := fun w ↦ by
+              have hmem : φ (lastPairedIncl K δ m k.val w) ∈
+                  LinearMap.range (lastPairedIncl K δ m k.val) := by
                 rw [range_lastPairedIncl, ← pLast_smul_lastPairedIncl hδ2 w, φ.map_smul]
                 exact pLast_smul_mem_lastPairedSubmodule K δ _
               exact hmem
             choose φ₀_fun hφ₀ using hinv
-            let φ₀ : Module.End (TemperleyLieb K δ m) (CellModule K δ m k.1) :=
+            let φ₀ : Module.End (TemperleyLieb K δ m) (CellModule K δ m k.val) :=
               { toFun := φ₀_fun
-                map_add' := fun w₁ w₂ ↦ lastPairedIncl_injective δ m k.1 (by
+                map_add' := fun w₁ w₂ ↦ lastPairedIncl_injective δ m k.val (by
                   rw [map_add, hφ₀, hφ₀, hφ₀, map_add, map_add])
-                map_smul' := fun x w ↦ lastPairedIncl_injective δ m k.1 (by
+                map_smul' := fun x w ↦ lastPairedIncl_injective δ m k.val (by
                   rw [RingHom.id_apply, hφ₀, lastPairedIncl_strandInclTwo_smul, φ.map_smul, ← hφ₀,
                     ← lastPairedIncl_strandInclTwo_smul]) }
-            have hpos_m : 0 < halfCount m k.1 := halfCount_pos hkm ⟨r - 1 + k.1, by omega⟩
-            have : Nontrivial (CellModule K δ m k.1) :=
+            have hpos_m : 0 < halfCount m k.val := halfCount_pos hkm ⟨r - 1 + k.val, by omega⟩
+            have : Nontrivial (CellModule K δ m k.val) :=
               Module.nontrivial_of_finrank_pos (by rw [finrank_cellModule]; exact hpos_m)
             have hsurj_m : Function.Surjective
                 (Algebra.ofId K
-                  (Module.End (TemperleyLieb K δ m) (CellModule K δ m k.1))).toLinearMap :=
+                  (Module.End (TemperleyLieb K δ m) (CellModule K δ m k.val))).toLinearMap :=
               surjective_of_injective_of_finrank_eq _ (RingHom.injective _)
                 (by rw [Module.finrank_self, hend_m])
             obtain ⟨c, hc⟩ := hsurj_m φ₀
             refine ⟨c, LinearMap.ext fun v ↦ ?_⟩
-            suffices hbasis : ∀ D : HalfDiagram (m + 2) k.1,
-                φ (cellBasis K δ (m + 2) k.1 D) = c • cellBasis K δ (m + 2) k.1 D by
-              have hv : v = ∑ D : HalfDiagram (m + 2) k.1,
-                  v.toFun D • cellBasis K δ (m + 2) k.1 D :=
+            suffices hbasis : ∀ D : HalfDiagram (m + 2) k.val,
+                φ (cellBasis K δ (m + 2) k.val D) = c • cellBasis K δ (m + 2) k.val D by
+              have hv : v = ∑ D : HalfDiagram (m + 2) k.val,
+                  v.toFun D • cellBasis K δ (m + 2) k.val D :=
                 CellModule.ext fun _ ↦ by simp [Pi.single_apply]
-              have hφ_smul : ∀ (a : K) (u : CellModule K δ (m + 2) k.1), φ (a • u) = a • φ u :=
+              have hφ_smul : ∀ (a : K) (u : CellModule K δ (m + 2) k.val), φ (a • u) = a • φ u :=
                 fun a u ↦ by
                   rw [← algebraMap_smul (TemperleyLieb K δ (m + 2)) a u, φ.map_smul,
                     algebraMap_smul]
@@ -573,26 +586,26 @@ private theorem wedderburn_induction :
             intro D
             obtain ⟨l, D₀, hD₀, hl⟩ := exists_list_prod_smul_cellBasis_eq K δ hkm D
             rw [← hl, φ.map_smul]
-            let d : HalfDiagram m k.1 := lastPairedEquiv m k.1 ⟨D₀, hD₀⟩
-            have hD₀_eq : cellBasis K δ (m + 2) k.1 D₀ =
-                lastPairedIncl K δ m k.1 (cellBasis K δ m k.1 d) := by
+            let d : HalfDiagram m k.val := lastPairedEquiv m k.val ⟨D₀, hD₀⟩
+            have hD₀_eq : cellBasis K δ (m + 2) k.val D₀ =
+                lastPairedIncl K δ m k.val (cellBasis K δ m k.val d) := by
               rw [lastPairedIncl_cellBasis]
               congr 1
-              exact congrArg Subtype.val ((lastPairedEquiv m k.1).left_inv ⟨D₀, hD₀⟩).symm
-            have hφ₀_d : lastPairedIncl K δ m k.1 (φ₀ (cellBasis K δ m k.1 d)) =
-                φ (lastPairedIncl K δ m k.1 (cellBasis K δ m k.1 d)) := hφ₀ _
-            have hc_d : φ₀ (cellBasis K δ m k.1 d) = c • cellBasis K δ m k.1 d := by
-              have h := LinearMap.congr_fun hc.symm (cellBasis K δ m k.1 d)
+              exact congrArg Subtype.val ((lastPairedEquiv m k.val).left_inv ⟨D₀, hD₀⟩).symm
+            have hφ₀_d : lastPairedIncl K δ m k.val (φ₀ (cellBasis K δ m k.val d)) =
+                φ (lastPairedIncl K δ m k.val (cellBasis K δ m k.val d)) := hφ₀ _
+            have hc_d : φ₀ (cellBasis K δ m k.val d) = c • cellBasis K δ m k.val d := by
+              have h := LinearMap.congr_fun hc.symm (cellBasis K δ m k.val d)
               simpa using h
             rw [hD₀_eq, ← hφ₀_d, hc_d, map_smul, smul_comm]
           have hbij : Function.Bijective
               (Algebra.ofId K (Module.End (TemperleyLieb K δ (m + 2))
-                (CellModule K δ (m + 2) k.1))).toLinearMap :=
+                (CellModule K δ (m + 2) k.val))).toLinearMap :=
             ⟨RingHom.injective _, hsurj⟩
           rw [← (LinearEquiv.ofBijective _ hbij).finrank_eq, Module.finrank_self]
     have hni : ∀ k₁ k₂ : AdmissibleDefects (m + 2),
-        Nonempty (CellModule K δ (m + 2) k₁.1 ≃ₗ[TemperleyLieb K δ (m + 2)]
-          CellModule K δ (m + 2) k₂.1) → k₁ = k₂ := by
+        Nonempty (CellModule K δ (m + 2) k₁.val ≃ₗ[TemperleyLieb K δ (m + 2)]
+          CellModule K δ (m + 2) k₂.val) → k₁ = k₂ := by
       have hnot_top : ∀ {k' : ℕ}, k' < m + 2 →
           (CellModule K δ (m + 2) (m + 2) ≃ₗ[TemperleyLieb K δ (m + 2)]
             CellModule K δ (m + 2) k') → False := fun hk' e ↦ by
@@ -645,7 +658,7 @@ private theorem wedderburn_induction :
               rw [RingHom.id_apply, hf, lastPairedIncl_strandInclTwo_smul, e.map_smul, ← hf,
                 ← lastPairedIncl_strandInclTwo_smul]) }
         have hk_eq : k₁_val = k₂_val :=
-          congrArg (fun x : AdmissibleDefects m ↦ x.1) (ih_ni k₁₀ k₂₀ ⟨e₀⟩)
+          congrArg (fun x : AdmissibleDefects m ↦ x.val) (ih_ni k₁₀ k₂₀ ⟨e₀⟩)
         exact Subtype.ext hk_eq
     exact ⟨hsimp, hni, wedderburnHom_surjective_of_simple (fun k ↦ (hsimp k).1)
       (fun k ↦ (hsimp k).2) hni⟩
@@ -682,7 +695,7 @@ theorem wedderburnHom_surjective (K : Type u) [Field K] (δ : K) {n : ℕ}
 
 private theorem finrank_wedderburn_codomain (K : Type u) [Field K] (n : ℕ) :
     Module.finrank K
-      (∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K) =
+      (∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K) =
       catalan n := by
   simp only [Module.finrank_pi_fintype, Module.finrank_matrix, card_halfDiagram, ← sq,
     Module.finrank_self, mul_one]
@@ -715,7 +728,7 @@ product of matrix algebras over its admissible cell modules. -/
 noncomputable def wedderburnEquiv (K : Type u) [Field K] (δ : K) {n : ℕ}
     (hδ : ∀ m ∈ Finset.Icc 1 n, qInt K δ m ≠ 0) :
     TemperleyLieb K δ n ≃ₐ[K]
-      ∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K :=
+      ∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K :=
   AlgEquiv.ofBijective (wedderburnHom K δ n) (wedderburnHom_bijective K δ hδ)
 
 @[simp]
@@ -743,19 +756,21 @@ theorem isSemisimpleRing_temperleyLieb (K : Type u) [Field K] (δ : K) {n : ℕ}
     (hδ : ∀ m ∈ Finset.Icc 1 n, qInt K δ m ≠ 0) :
     IsSemisimpleRing (TemperleyLieb K δ n) := by
   classical
-  have : ∀ k : AdmissibleDefects n, Nonempty (HalfDiagram n k.1) := fun k ↦
+  have : ∀ k : AdmissibleDefects n, Nonempty (HalfDiagram n k.val) := fun k ↦
     Fintype.card_pos_iff.mp (by
       rw [card_halfDiagram]
-      exact halfCount_pos k.2.1 (by obtain ⟨r, hr⟩ := k.2.2; exact ⟨r + k.1, by omega⟩))
+      exact halfCount_pos k.property.1
+        (by obtain ⟨r, hr⟩ := k.property.2; exact ⟨r + k.val, by omega⟩))
   have : ∀ k : AdmissibleDefects n,
-      IsSimpleRing (Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K) := fun _ ↦ inferInstance
+      IsSimpleRing (Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K) := fun _ ↦ inferInstance
   have : ∀ k : AdmissibleDefects n,
-      IsArtinianRing (Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K) := fun _ ↦
+      IsArtinianRing (Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K) := fun _ ↦
     IsArtinianRing.of_finite K _
   have : ∀ k : AdmissibleDefects n,
-      IsSemisimpleRing (Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K) := fun _ ↦ inferInstance
+      IsSemisimpleRing (Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K) := fun _ ↦
+    inferInstance
   have : IsSemisimpleRing
-      (∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K) :=
+      (∀ k : AdmissibleDefects n, Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K) :=
     inferInstance
   exact (wedderburnEquiv K δ hδ).symm.toRingEquiv.isSemisimpleRing
 
@@ -764,23 +779,6 @@ end Wedderburn
 /-! ### 4. Corner algebra isomorphisms `cornerEquivLast` and `cornerEquivZero` -/
 
 section CornerEquiv
-
-private def cornerAlgLinearEquiv {K : Type u} [Field K] {A B : Type*} [Ring A] [Ring B]
-    [Algebra K A] [Algebra K B] {e : A} (he : IsIdempotentElem e) (f : A ≃ₐ[K] B) :
-    he.Corner ≃ₗ[K] (he.map f.toRingEquiv.toNonUnitalRingHom).Corner where
-  toFun := he.cornerEquiv f.toRingEquiv
-  invFun := (he.cornerEquiv f.toRingEquiv).symm
-  left_inv := (he.cornerEquiv f.toRingEquiv).left_inv
-  right_inv := (he.cornerEquiv f.toRingEquiv).right_inv
-  map_add' := map_add (he.cornerEquiv f.toRingEquiv)
-  map_smul' r b := Subtype.ext <| by
-    have hL : ((he.cornerEquiv f.toRingEquiv) (r • b)).1 = f (r • b.1) := by
-      rw [IsIdempotentElem.val_cornerEquiv_apply, IsIdempotentElem.Corner.val_smul]; rfl
-    have hR : ((RingHom.id K r • (he.cornerEquiv f.toRingEquiv) b :
-        (he.map f.toRingEquiv.toNonUnitalRingHom).Corner)).1 = r • f b.1 := by
-      rw [RingHom.id_apply, IsIdempotentElem.Corner.val_smul,
-        IsIdempotentElem.val_cornerEquiv_apply]; rfl
-    exact hL.trans ((map_smul f r b.1).trans hR.symm)
 
 private def cornerPiLinearEquiv {K : Type u} [Field K] {ι : Type*} {A : ι → Type*}
     [∀ i, Ring (A i)] [∀ i, Algebra K (A i)] {e : ∀ i, A i} (he : IsIdempotentElem e) :
@@ -801,16 +799,16 @@ private theorem finrank_idempotent_corner_end {K : Type u} [Field K] {V : Type*}
   let R_P := LinearMap.range P
   let eCorner : hP.Corner ≃ₗ[K] Module.End K R_P :=
     { toFun := fun T ↦
-        { toFun := fun ⟨v, hv⟩ ↦ ⟨T.1 v, ⟨T.1 v, LinearMap.congr_fun (hP.mul_corner_val T) v⟩⟩
-          map_add' := fun _ _ ↦ Subtype.ext (T.1.map_add _ _)
-          map_smul' := fun _ _ ↦ Subtype.ext (T.1.map_smul _ _) }
+        { toFun := fun ⟨v, hv⟩ ↦ ⟨T.val v, ⟨T.val v, LinearMap.congr_fun (hP.mul_corner_val T) v⟩⟩
+          map_add' := fun _ _ ↦ Subtype.ext (T.val.map_add _ _)
+          map_smul' := fun _ _ ↦ Subtype.ext (T.val.map_smul _ _) }
       invFun := fun S ↦
         ⟨R_P.subtype.comp (S.comp P.rangeRestrict),
           (Subsemigroup.mem_corner_iff hP).mpr
             ⟨LinearMap.ext fun v ↦ by
               rw [mul_apply_eq_comp, LinearMap.comp_apply, LinearMap.comp_apply,
                 Submodule.coe_subtype]
-              obtain ⟨w, hw⟩ := (S (P.rangeRestrict v)).2
+              obtain ⟨w, hw⟩ := (S (P.rangeRestrict v)).property
               rw [← hw]
               exact LinearMap.congr_fun hP.eq w,
             LinearMap.ext fun v ↦ by
@@ -849,10 +847,10 @@ private theorem finrank_corner_cellRep_pLast {K : Type u} [Field K] {δ : K} (hu
     have hp0 : cellRep K δ (m + 2) (m + 2) (pLast K δ m) = 0 := by
       rw [pLast_field, map_smul, cellRep_self, aug_e, zero_smul, smul_zero]
     have : Subsingleton hp_rep.Corner := ⟨fun a b ↦ Subtype.ext <| by
-      have hzero : ∀ c : hp_rep.Corner, c.1 = 0 := fun c ↦ by
+      have hzero : ∀ c : hp_rep.Corner, c.val = 0 := fun c ↦ by
         have hc := hp_rep.mul_corner_val c
-        calc c.1 = cellRep K δ (m + 2) (m + 2) (pLast K δ m) * c.1 := hc.symm
-          _ = 0 * c.1 := congrArg (· * c.1) hp0
+        calc c.val = cellRep K δ (m + 2) (m + 2) (pLast K δ m) * c.val := hc.symm
+          _ = 0 * c.val := congrArg (· * c.val) hp0
           _ = 0 := zero_mul _
       rw [hzero a, hzero b]⟩
     exact Module.finrank_zero_of_subsingleton
@@ -889,8 +887,8 @@ private theorem finrank_corner_cellRep_pLast {K : Type u} [Field K] {δ : K} (hu
       rw [hrangeP, ← range_lastPairedIncl,
         (LinearEquiv.ofInjective (lastPairedIncl K δ m k)
           (lastPairedIncl_injective δ m k)).finrank_eq.symm, finrank_cellModule]
-    rw [(cornerAlgLinearEquiv hp_rep toEnd).finrank_eq, finrank_idempotent_corner_end hp_end,
-      hdim_range]
+    rw [(hp_rep.cornerAlgEquiv hp_end toEnd rfl).toLinearEquiv.finrank_eq,
+      finrank_idempotent_corner_end hp_end, hdim_range]
 
 private theorem finrank_corner_pLast (K : Type u) [Field K] {δ : K} (m : ℕ)
     (hδ : ∀ j ∈ Finset.Icc 1 (m + 2), qInt K δ j ≠ 0) (hu : IsUnit δ) :
@@ -898,25 +896,26 @@ private theorem finrank_corner_pLast (K : Type u) [Field K] {δ : K} (m : ℕ)
   let hp := isIdempotentElem_pLast hu m
   let eW := wedderburnEquiv K δ hδ
   let hpW := hp.map eW.toRingEquiv.toNonUnitalRingHom
-  rw [(cornerAlgLinearEquiv hp eW).finrank_eq, (cornerPiLinearEquiv hpW).finrank_eq,
-    Module.finrank_pi_fintype]
+  rw [(hp.cornerAlgEquiv hpW eW rfl).toLinearEquiv.finrank_eq,
+    (cornerPiLinearEquiv hpW).finrank_eq, Module.finrank_pi_fintype]
   have hblock : ∀ k : AdmissibleDefects (m + 2),
-      Module.finrank K (Pi.isIdempotentElem_iff.mp hpW k).Corner = halfCount m k.1 ^ 2 := fun k ↦ by
+      Module.finrank K (Pi.isIdempotentElem_iff.mp hpW k).Corner =
+        halfCount m k.val ^ 2 := fun k ↦ by
     have heq_elem : eW.toRingEquiv.toNonUnitalRingHom (pLast K δ m) k =
-        cellRep K δ (m + 2) k.1 (pLast K δ m) := by
+        cellRep K δ (m + 2) k.val (pLast K δ m) := by
       change wedderburnEquiv K δ hδ (pLast K δ m) k = _
       rw [wedderburnEquiv_apply, wedderburnHom_apply]
-    have hp_rep : IsIdempotentElem (cellRep K δ (m + 2) k.1 (pLast K δ m)) :=
+    have hp_rep : IsIdempotentElem (cellRep K δ (m + 2) k.val (pLast K δ m)) :=
       heq_elem ▸ Pi.isIdempotentElem_iff.mp hpW k
     let eCast : (Pi.isIdempotentElem_iff.mp hpW k).Corner ≃ₗ[K] hp_rep.Corner :=
-      { toFun := fun b ↦ ⟨b.1, heq_elem ▸ b.2⟩
-        invFun := fun b ↦ ⟨b.1, heq_elem.symm ▸ b.2⟩
+      { toFun := fun b ↦ ⟨b.val, heq_elem ▸ b.property⟩
+        invFun := fun b ↦ ⟨b.val, heq_elem.symm ▸ b.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_add' := fun _ _ ↦ Subtype.ext rfl
         map_smul' := fun _ _ ↦ Subtype.ext rfl }
     rw [eCast.finrank_eq]
-    exact finrank_corner_cellRep_pLast hu m k.1 k.2.1 hp_rep
+    exact finrank_corner_cellRep_pLast hu m k.val k.property.1 hp_rep
   simp_rw [hblock]
   rw [sum_admissibleDefects_eq_sum_range (m + 2) (fun k ↦ halfCount m k ^ 2)
     (fun k hk hodd ↦ by
@@ -984,8 +983,8 @@ noncomputable def cornerEquivZero (K : Type u) [Field K] (δ : K) (m : ℕ)
   let hpZ := isIdempotentElem_pZero hu m
   let e1 := (cornerEquivLast K δ m hδ).toLinearEquiv
   let e2 : hpL.Corner ≃ₗ[K] hpZ.Corner :=
-    { toFun := fun b ↦ hpZ.compress (strandReflect K δ (m + 2) b.1)
-      invFun := fun b ↦ hpL.compress (strandReflect K δ (m + 2) b.1)
+    { toFun := fun b ↦ hpZ.compress (strandReflect K δ (m + 2) b.val)
+      invFun := fun b ↦ hpL.compress (strandReflect K δ (m + 2) b.val)
       left_inv := fun b ↦ Subtype.ext <| by
         rw [IsIdempotentElem.val_compress, IsIdempotentElem.val_compress]
         exact strandReflect_corner_roundtrip hpZ (strandReflect_pZero K δ m)
@@ -1069,15 +1068,15 @@ noncomputable instance instSMulTemperleyLiebLocalizedLast {K : Type u} [Field K]
     {M : Type*} [AddCommGroup M] [Module K M] [Module (TemperleyLieb K δ (m + 2)) M]
     [IsScalarTower K (TemperleyLieb K δ (m + 2)) M] :
     SMul (TemperleyLieb K δ m) (LocalizedLast K δ m M) :=
-  ⟨fun x v ↦ ⟨strandInclTwo K δ m x • v.1, strandInclTwo_smul_mem_localizedLast x v.2⟩⟩
+  ⟨fun x v ↦ ⟨strandInclTwo K δ m x • v.val, strandInclTwo_smul_mem_localizedLast x v.property⟩⟩
 
 @[simp]
 theorem coe_smul_localizedLast {K : Type u} [Field K] {δ : K} {m : ℕ} {M : Type*}
     [AddCommGroup M] [Module K M] [Module (TemperleyLieb K δ (m + 2)) M]
     [IsScalarTower K (TemperleyLieb K δ (m + 2)) M]
     (x : TemperleyLieb K δ m) (v : LocalizedLast K δ m M) :
-    ((x • v : LocalizedLast K δ m M) : M) = strandInclTwo K δ m x • v.1 := by
-  change (instSMulTemperleyLiebLocalizedLast.smul x v).1 = _
+    ((x • v : LocalizedLast K δ m M) : M) = strandInclTwo K δ m x • v.val := by
+  change (instSMulTemperleyLiebLocalizedLast.smul x v).val = _
   rfl
 
 noncomputable instance instModuleTemperleyLiebLocalizedLast {K : Type u} [Field K] {δ : K} {m : ℕ}
@@ -1105,13 +1104,13 @@ noncomputable def localizedLastMap {K : Type u} [Field K] {δ : K} {m : ℕ} {M 
     [IsScalarTower K (TemperleyLieb K δ (m + 2)) N]
     (f : M →ₗ[TemperleyLieb K δ (m + 2)] N) :
     LocalizedLast K δ m M →ₗ[TemperleyLieb K δ m] LocalizedLast K δ m N where
-  toFun v := ⟨f v.1, by
-    obtain ⟨w, hw⟩ := (mem_localizedLastSubmodule_iff _).mp v.2
+  toFun v := ⟨f v.val, by
+    obtain ⟨w, hw⟩ := (mem_localizedLastSubmodule_iff _).mp v.property
     exact (mem_localizedLastSubmodule_iff _).mpr ⟨f w, by rw [← hw, f.map_smul]⟩⟩
   map_add' _ _ := Subtype.ext (f.map_add _ _)
   map_smul' x v := Subtype.ext <| by
-    change f (x • v : LocalizedLast K δ m M).1 =
-      (x • (⟨f v.1, _⟩ : LocalizedLast K δ m N)).1
+    change f (x • v : LocalizedLast K δ m M).val =
+      (x • (⟨f v.val, _⟩ : LocalizedLast K δ m N)).val
     rw [coe_smul_localizedLast, coe_smul_localizedLast, f.map_smul]
 
 /-- Functorial action of `LocalizedLast` on `TemperleyLieb K δ (m + 2)`-linear equivalences. -/
@@ -1130,8 +1129,8 @@ noncomputable def localizedLastCongr {K : Type u} [Field K] {δ : K} {m : ℕ} {
 theorem subsingleton_localizedLast_cellModule_self (K : Type u) [Field K] (δ : K) (m : ℕ) :
     Subsingleton (LocalizedLast K δ m (CellModule K δ (m + 2) (m + 2))) := by
   refine ⟨fun a b ↦ Subtype.ext ?_⟩
-  obtain ⟨wa, hwa⟩ := (mem_localizedLastSubmodule_iff _).mp a.2
-  obtain ⟨wb, hwb⟩ := (mem_localizedLastSubmodule_iff _).mp b.2
+  obtain ⟨wa, hwa⟩ := (mem_localizedLastSubmodule_iff _).mp a.property
+  obtain ⟨wb, hwb⟩ := (mem_localizedLastSubmodule_iff _).mp b.property
   have hzero : ∀ w : CellModule K δ (m + 2) (m + 2), pLast K δ m • w = 0 := fun w ↦
     CellModule.ext fun _ ↦ by simp [pLast_field, cellRep_self]
   rw [← hwa, ← hwb, hzero wa, hzero wb]
@@ -1169,7 +1168,7 @@ theorem coe_localizedLastCellModuleEquiv_apply (K : Type u) [Field K] {δ : K} (
       lastPairedIncl K δ m k w := by
   change (((LinearEquiv.ofInjective (lastPairedIncl K δ m k)
       (lastPairedIncl_injective δ m k)).trans
-      (LinearEquiv.ofEq _ _ (range_lastPairedIncl_eq_localizedLast K hδ m k))) w).1 = _
+      (LinearEquiv.ofEq _ _ (range_lastPairedIncl_eq_localizedLast K hδ m k))) w).val = _
   rfl
 
 private theorem finiteDimensional_linearMap_tl (K : Type u) [Field K] (δ : K) (n k : ℕ)
@@ -1230,28 +1229,30 @@ theorem exists_pi_fin_cellModule {K : Type u} [Field K] {δ : K} {n : ℕ}
     [FiniteDimensional K M] :
     ∃ mult : AdmissibleDefects n → ℕ,
       Nonempty (M ≃ₗ[TemperleyLieb K δ n]
-        ∀ k : AdmissibleDefects n, (Fin (mult k) → CellModule K δ n k.1)) := by
+        ∀ k : AdmissibleDefects n, (Fin (mult k) → CellModule K δ n k.val)) := by
   classical
   have : IsSemisimpleRing (TemperleyLieb K δ n) := isSemisimpleRing_temperleyLieb K δ hδ
-  have : ∀ k : AdmissibleDefects n, Nonempty (HalfDiagram n k.1) := fun k ↦
+  have : ∀ k : AdmissibleDefects n, Nonempty (HalfDiagram n k.val) := fun k ↦
     Fintype.card_pos_iff.mp (by
       rw [card_halfDiagram]
-      exact halfCount_pos k.2.1 (by obtain ⟨r, hr⟩ := k.2.2; exact ⟨r + k.1, by omega⟩))
+      exact halfCount_pos k.property.1
+        (by obtain ⟨r, hr⟩ := k.property.2; exact ⟨r + k.val, by omega⟩))
   have : ∀ k : AdmissibleDefects n,
-      IsSimpleRing (Matrix (HalfDiagram n k.1) (HalfDiagram n k.1) K) := fun _ ↦ inferInstance
+      IsSimpleRing (Matrix (HalfDiagram n k.val) (HalfDiagram n k.val) K) := fun _ ↦ inferInstance
   obtain ⟨S_ideal, _, _, hS_exh⟩ :=
     (wedderburnEquiv K δ hδ).toRingEquiv.exists_simpleSubmodule_of_pi
   have hcell_to_S : ∀ k : AdmissibleDefects n, ∃ j : AdmissibleDefects n,
-      Nonempty (CellModule K δ n k.1 ≃ₗ[TemperleyLieb K δ n] S_ideal j) := fun k ↦ by
-    have := isSimpleModule_cellModule hδ k.2.1 k.2.2
-    exact TauCeti.exists_nonempty_linearEquiv_of_forall_submodule hS_exh (CellModule K δ n k.1)
+      Nonempty (CellModule K δ n k.val ≃ₗ[TemperleyLieb K δ n] S_ideal j) := fun k ↦ by
+    have := isSimpleModule_cellModule hδ k.property.1 k.property.2
+    exact TauCeti.exists_nonempty_linearEquiv_of_forall_submodule hS_exh (CellModule K δ n k.val)
   choose φ hφ using hcell_to_S
   have hφ_inj : Function.Injective φ := fun k₁ k₂ heq ↦ by
     obtain ⟨e₁⟩ := hφ k₁
     obtain ⟨e₂⟩ := hφ k₂
-    have e₁₂ : CellModule K δ n k₁.1 ≃ₗ[TemperleyLieb K δ n] CellModule K δ n k₂.1 :=
+    have e₁₂ : CellModule K δ n k₁.val ≃ₗ[TemperleyLieb K δ n] CellModule K δ n k₂.val :=
       e₁.trans ((LinearEquiv.ofEq _ _ (congrArg S_ideal heq)).trans e₂.symm)
-    exact Subtype.ext (eq_of_nonempty_linearEquiv_cellModule hδ k₁.2.1 k₁.2.2 k₂.2.1 k₂.2.2 ⟨e₁₂⟩)
+    exact Subtype.ext (eq_of_nonempty_linearEquiv_cellModule hδ k₁.property.1 k₁.property.2
+      k₂.property.1 k₂.property.2 ⟨e₁₂⟩)
   have hφ_surj : Function.Surjective φ := Finite.injective_iff_surjective.mp hφ_inj
   have : IsSemisimpleModule (TemperleyLieb K δ n) M := inferInstance
   have : Module.Finite (TemperleyLieb K δ n) M :=
@@ -1260,7 +1261,7 @@ theorem exists_pi_fin_cellModule {K : Type u} [Field K] {δ : K} {n : ℕ}
     IsSemisimpleModule.exists_linearEquiv_pi_quotient M (R := TemperleyLieb K δ n)
   have hquot_cell : ∀ j : Fin r, ∃ k : AdmissibleDefects n,
       Nonempty ((TemperleyLieb K δ n ⧸ m_ideal j) ≃ₗ[TemperleyLieb K δ n]
-        CellModule K δ n k.1) := fun j ↦ by
+        CellModule K δ n k.val) := fun j ↦ by
     have : IsSimpleModule (TemperleyLieb K δ n) (TemperleyLieb K δ n ⧸ m_ideal j) :=
       isSimpleModule_iff_quot_maximal.mpr ⟨m_ideal j, hm_max j, ⟨LinearEquiv.refl _ _⟩⟩
     obtain ⟨i, ⟨e_i⟩⟩ := TauCeti.exists_nonempty_linearEquiv_of_forall_submodule hS_exh
@@ -1274,21 +1275,21 @@ theorem exists_pi_fin_cellModule {K : Type u} [Field K] {δ : K} {n : ℕ}
       Nonempty ({j : Fin r // κ j = k} ≃ Fin (mult k)) := fun k ↦
     ⟨Fintype.equivFin {j : Fin r // κ j = k}⟩
   let e_step1 : (∀ j : Fin r, TemperleyLieb K δ n ⧸ m_ideal j) ≃ₗ[TemperleyLieb K δ n]
-      (∀ j : Fin r, CellModule K δ n (κ j).1) :=
+      (∀ j : Fin r, CellModule K δ n (κ j).val) :=
     LinearEquiv.piCongrRight fun j ↦ (hκ j).some
-  let e_step2 : (∀ j : Fin r, CellModule K δ n (κ j).1) ≃ₗ[TemperleyLieb K δ n]
-      ∀ k : AdmissibleDefects n, ∀ j : {j : Fin r // κ j = k}, CellModule K δ n k.1 :=
+  let e_step2 : (∀ j : Fin r, CellModule K δ n (κ j).val) ≃ₗ[TemperleyLieb K δ n]
+      ∀ k : AdmissibleDefects n, ∀ j : {j : Fin r // κ j = k}, CellModule K δ n k.val :=
     { toFun := fun f k ⟨j, hj⟩ ↦ hj ▸ f j
       invFun := fun g j ↦ g (κ j) ⟨j, rfl⟩
       left_inv := fun f ↦ funext fun j ↦ rfl
       right_inv := fun g ↦ funext fun k ↦ funext fun ⟨j, hj⟩ ↦ by subst hj; rfl
       map_add' := fun f₁ f₂ ↦ funext fun k ↦ funext fun ⟨j, hj⟩ ↦ by subst hj; rfl
       map_smul' := fun x f ↦ funext fun k ↦ funext fun ⟨j, hj⟩ ↦ by subst hj; rfl }
-  let e_step3 : (∀ k : AdmissibleDefects n, ∀ _ : {j : Fin r // κ j = k}, CellModule K δ n k.1)
+  let e_step3 : (∀ k : AdmissibleDefects n, ∀ _ : {j : Fin r // κ j = k}, CellModule K δ n k.val)
       ≃ₗ[TemperleyLieb K δ n]
-      ∀ k : AdmissibleDefects n, Fin (mult k) → CellModule K δ n k.1 :=
+      ∀ k : AdmissibleDefects n, Fin (mult k) → CellModule K δ n k.val :=
     LinearEquiv.piCongrRight fun k ↦
-      LinearEquiv.piCongrLeft (TemperleyLieb K δ n) (fun _ ↦ CellModule K δ n k.1)
+      LinearEquiv.piCongrLeft (TemperleyLieb K δ n) (fun _ ↦ CellModule K δ n k.val)
         (heq_fiber k).some
   exact ⟨mult, ⟨e_quot.trans (e_step1.trans (e_step2.trans e_step3))⟩⟩
 
@@ -1297,18 +1298,18 @@ private theorem finrank_hom_of_pi_fin {K : Type u} [Field K] {δ : K} {n : ℕ}
     {M : Type*} [AddCommGroup M] [Module K M] [Module (TemperleyLieb K δ n) M]
     [IsScalarTower K (TemperleyLieb K δ n) M]
     (eM : M ≃ₗ[TemperleyLieb K δ n]
-      ∀ j : AdmissibleDefects n, Fin (mult j) → CellModule K δ n j.1)
+      ∀ j : AdmissibleDefects n, Fin (mult j) → CellModule K δ n j.val)
     (k : AdmissibleDefects n) :
-    Module.finrank K (CellModule K δ n k.1 →ₗ[TemperleyLieb K δ n] M) = mult k := by
-  have := isSimpleModule_cellModule hδ k.2.1 k.2.2
+    Module.finrank K (CellModule K δ n k.val →ₗ[TemperleyLieb K δ n] M) = mult k := by
+  have := isSimpleModule_cellModule hδ k.property.1 k.property.2
   rw [(homPiFinEquiv eM).finrank_eq, Module.finrank_pi_fintype, Finset.sum_eq_single k]
   · rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      smul_eq_mul, finrank_end_cellModule_eq_one hδ k.2.1 k.2.2, mul_one]
+      smul_eq_mul, finrank_end_cellModule_eq_one hδ k.property.1 k.property.2, mul_one]
   · intro j _ hjk
-    have := isSimpleModule_cellModule hδ j.2.1 j.2.2
-    have hemp : IsEmpty (CellModule K δ n k.1 ≃ₗ[TemperleyLieb K δ n] CellModule K δ n j.1) :=
-      ⟨fun e ↦ hjk (Subtype.ext (eq_of_nonempty_linearEquiv_cellModule hδ k.2.1 k.2.2
-        j.2.1 j.2.2 ⟨e⟩)).symm⟩
+    have := isSimpleModule_cellModule hδ j.property.1 j.property.2
+    have hemp : IsEmpty (CellModule K δ n k.val ≃ₗ[TemperleyLieb K δ n] CellModule K δ n j.val) :=
+      ⟨fun e ↦ hjk (Subtype.ext (eq_of_nonempty_linearEquiv_cellModule hδ k.property.1 k.property.2
+        j.property.1 j.property.2 ⟨e⟩)).symm⟩
     simp [Module.finrank_pi_fintype, TauCeti.finrank_linearMap_eq_zero_of_isEmpty_linearEquiv hemp]
   · intro hk; exact False.elim (hk (Finset.mem_univ k))
 
@@ -1322,7 +1323,8 @@ theorem finrank_eq_sum_finrank_hom_cellModule_mul {K : Type u} [Field K] {δ : K
     [FiniteDimensional K M] :
     Module.finrank K M =
       ∑ k : AdmissibleDefects n,
-        Module.finrank K (CellModule K δ n k.1 →ₗ[TemperleyLieb K δ n] M) * halfCount n k.1 := by
+        Module.finrank K (CellModule K δ n k.val →ₗ[TemperleyLieb K δ n] M) *
+          halfCount n k.val := by
   obtain ⟨mult, ⟨eM⟩⟩ := exists_pi_fin_cellModule hδ M
   simp_rw [finrank_hom_of_pi_fin hδ eM]
   rw [(eM.restrictScalars K).finrank_eq, Module.finrank_pi_fintype]
@@ -1394,14 +1396,14 @@ theorem finrank_hom_cellModule_eq_localizedLast {K : Type u} [Field K] {δ : K} 
   obtain ⟨mult, ⟨eM⟩⟩ := exists_pi_fin_cellModule hδ M
   let eLoc : LocalizedLast K δ m M ≃ₗ[TemperleyLieb K δ m]
       ∀ j : AdmissibleDefects (m + 2), Fin (mult j) →
-        LocalizedLast K δ m (CellModule K δ (m + 2) j.1) :=
+        LocalizedLast K δ m (CellModule K δ (m + 2) j.val) :=
     (localizedLastCongr eM).trans
-      { toFun := fun v j i ↦ ⟨v.1 j i, by
-          obtain ⟨w, hw⟩ := (mem_localizedLastSubmodule_iff _).mp v.2
+      { toFun := fun v j i ↦ ⟨v.val j i, by
+          obtain ⟨w, hw⟩ := (mem_localizedLastSubmodule_iff _).mp v.property
           exact (mem_localizedLastSubmodule_iff _).mpr ⟨w j i, by rw [← hw]; rfl⟩⟩
-        invFun := fun f ↦ ⟨fun j i ↦ (f j i).1, by
-          have hex : ∀ j i, ∃ w, pLast K δ m • w = (f j i).1 :=
-            fun j i ↦ (mem_localizedLastSubmodule_iff _).mp (f j i).2
+        invFun := fun f ↦ ⟨fun j i ↦ (f j i).val, by
+          have hex : ∀ j i, ∃ w, pLast K δ m • w = (f j i).val :=
+            fun j i ↦ (mem_localizedLastSubmodule_iff _).mp (f j i).property
           choose w hw using hex
           exact (mem_localizedLastSubmodule_iff _).mpr ⟨w, funext fun j ↦ funext fun i ↦ hw j i⟩⟩
         left_inv := fun _ ↦ Subtype.ext rfl

@@ -121,7 +121,7 @@ private theorem isRightKernelChain_of_polyVec {m n d : ℕ} {K : Type*} [CommRin
     {E A : Matrix (Fin m) (Fin n) K} {v : Fin n → K[X]}
     (hv_ne : v ≠ 0) (hv_deg : ∀ j k, d < k → (v j).coeff k = 0)
     (hv_ker : polyPencil E A *ᵥ v = 0) :
-    IsRightKernelChain E A (fun (r : Fin (d + 1)) (j : Fin n) ↦ (v j).coeff r.1) := by
+    IsRightKernelChain E A (fun (r : Fin (d + 1)) (j : Fin n) ↦ (v j).coeff r.val) := by
   have hcoeff : ∀ (i : Fin m) (k : ℕ),
       (∑ j : Fin n, E i j * (match k with | 0 => 0 | k' + 1 => (v j).coeff k')) -
         (∑ j : Fin n, A i j * (v j).coeff k) = 0 := fun i k ↦ by
@@ -138,7 +138,7 @@ private theorem isRightKernelChain_of_polyVec {m n d : ℕ} {K : Type*} [CommRin
     have hi := hcoeff i 0
     simp only [mul_zero, Finset.sum_const_zero, zero_sub, neg_eq_zero] at hi
     simpa [mulVec, dotProduct] using hi
-  · intro r; ext i; exact sub_eq_zero.mp (hcoeff i (r.1 + 1))
+  · intro r; ext i; exact sub_eq_zero.mp (hcoeff i (r.val + 1))
   · ext i
     have hi := hcoeff i (d + 1)
     have h2 : ∀ j, (v j).coeff (d + 1) = 0 := fun j ↦ hv_deg j (d + 1) (Nat.lt_succ_self d)
@@ -148,7 +148,7 @@ private theorem isRightKernelChain_of_polyVec {m n d : ℕ} {K : Type*} [CommRin
 /-- Convert a right kernel chain of degree `≤ d` into a polynomial vector in `ker(polyPencil)`. -/
 private noncomputable def polyVecOfChain {n d : ℕ} {K : Type*} [CommRing K]
     (x : Fin (d + 1) → Fin n → K) : Fin n → K[X] :=
-  fun j ↦ ∑ r : Fin (d + 1), Polynomial.C (x r j) * Polynomial.X ^ r.1
+  fun j ↦ ∑ r : Fin (d + 1), Polynomial.C (x r j) * Polynomial.X ^ r.val
 
 private theorem polyVecOfChain_coeff {n d : ℕ} {K : Type*} [CommRing K]
     (x : Fin (d + 1) → Fin n → K) (j : Fin n) (k : ℕ) :
@@ -157,14 +157,14 @@ private theorem polyVecOfChain_coeff {n d : ℕ} {K : Type*} [CommRing K]
   simp only [polyVecOfChain, coeff_finset_sum, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
   split_ifs with h
   · rw [Finset.sum_eq_single ⟨k, Nat.lt_succ_of_le h⟩
-      (fun r _ hr ↦ by have : k ≠ r.1 := fun heq ↦ hr (Fin.ext heq.symm); simp [this])
+      (fun r _ hr ↦ by have : k ≠ r.val := fun heq ↦ hr (Fin.ext heq.symm); simp [this])
       (fun habs ↦ absurd (Finset.mem_univ _) habs)]; simp
-  · exact Finset.sum_eq_zero fun r _ ↦ by have hne : k ≠ r.1 := (by omega); simp [hne]
+  · exact Finset.sum_eq_zero fun r _ ↦ by have hne : k ≠ r.val := (by omega); simp [hne]
 
 private theorem polyVecOfChain_ne_zero {n d : ℕ} {K : Type*} [CommRing K]
     {x : Fin (d + 1) → Fin n → K} (hx : ∃ r, x r ≠ 0) : polyVecOfChain x ≠ 0 := by
   rcases hx with ⟨r, hr⟩; intro h0; apply hr; funext j
-  have hc := congrArg (fun p : K[X] ↦ p.coeff r.1) (congrFun h0 j)
+  have hc := congrArg (fun p : K[X] ↦ p.coeff r.val) (congrFun h0 j)
   rw [polyVecOfChain_coeff] at hc; simpa [Nat.lt_succ_iff.mp r.isLt] using hc
 
 private theorem polyPencil_mulVec_polyVecOfChain {m n d : ℕ} {K : Type*} [CommRing K]
@@ -433,7 +433,7 @@ private theorem exists_unit_matrix_with_first_cols {k d d' : ℕ} {K : Type*} [F
       have hmem : ∑ i : Fin k, c (eD (Sum.inl i)) • v i ∈ S ⊓ W :=
         ⟨Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩),
           eq_neg_of_add_eq_zero_left hsplit ▸ Submodule.neg_mem W
-            (Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _ (bW r).2)⟩
+            (Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _ (bW r).property)⟩
       rw [hW.inf_eq_bot] at hmem; exact hmem
     have hW0 : ∑ r : Fin d', c (eD (Sum.inr r)) • (bW r : Fin d → K) = 0 := by
       rw [hS0, zero_add] at hsplit; exact hsplit
@@ -495,32 +495,32 @@ private theorem minimal_rightKernel_linearIndependent {m n ε : ℕ} {K : Type*}
       have hgt : ∀ i : Fin (ε' + 1), k < i → c i = 0 := fun i hi ↦ by
         by_contra hci
         exact not_le_of_gt hi (S.le_max' i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hci⟩))
-      apply hmin k.1 k.isLt
-      let v : Fin (k.1 + 1) → Fin n → K := fun r ↦
-        ∑ j : Fin (r.1 + 1), c ⟨k.1 - r.1 + j.1, by omega⟩ • x ⟨j.1, by omega⟩
+      apply hmin k.val k.isLt
+      let v : Fin (k.val + 1) → Fin n → K := fun r ↦
+        ∑ j : Fin (r.val + 1), c ⟨k.val - r.val + j.val, by omega⟩ • x ⟨j.val, by omega⟩
       have hv0 : v 0 = c k • x 0 := by
-        change ∑ j : Fin 1, c ⟨k.1 - 0 + j.1, by omega⟩ • x ⟨j.1, by omega⟩ = c k • x 0
+        change ∑ j : Fin 1, c ⟨k.val - 0 + j.val, by omega⟩ • x ⟨j.val, by omega⟩ = c k • x 0
         rw [Fin.sum_univ_one]; rfl
       refine ⟨v, ⟨0, hv0 ▸ smul_ne_zero hck hx0⟩, by rw [hv0, mulVec_smul, h0, smul_zero], ?_, ?_⟩
       · intro r
         simp only [v, mulVec_sum, mulVec_smul]
         conv_rhs => rw [Fin.sum_univ_succ]
         simp only [Fin.val_castSucc, Fin.val_succ, Fin.val_zero]
-        have hterm0 : c ⟨k.1 - (r.1 + 1) + 0, by omega⟩ • (A *ᵥ x ⟨0, by omega⟩) = 0 := by
+        have hterm0 : c ⟨k.val - (r.val + 1) + 0, by omega⟩ • (A *ᵥ x ⟨0, by omega⟩) = 0 := by
           change c _ • (A *ᵥ x 0) = 0; rw [h0, smul_zero]
         rw [hterm0, zero_add]
         refine Finset.sum_congr rfl fun j _ ↦
-          congrArg₂ (· • ·) (congrArg c (Fin.ext (by dsimp; omega))) (hstep ⟨j.1, by omega⟩)
+          congrArg₂ (· • ·) (congrArg c (Fin.ext (by dsimp; omega))) (hstep ⟨j.val, by omega⟩)
       · simp only [v, Fin.val_last, Nat.sub_self, zero_add, mulVec_sum, mulVec_smul]
-        have hsum_eq : ∑ j : Fin (k.1 + 1), c ⟨j.1, by omega⟩ • (E *ᵥ x ⟨j.1, by omega⟩) =
+        have hsum_eq : ∑ j : Fin (k.val + 1), c ⟨j.val, by omega⟩ • (E *ᵥ x ⟨j.val, by omega⟩) =
             ∑ i : Fin (ε' + 1), c i • (E *ᵥ x i.castSucc) := by
           rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image
-            (fun j : Fin (k.1 + 1) ↦ (⟨j.1, by omega⟩ : Fin (ε' + 1)))))]
+            (fun j : Fin (k.val + 1) ↦ (⟨j.val, by omega⟩ : Fin (ε' + 1)))))]
           · rw [Finset.sum_image (fun a _ b _ hab ↦ Fin.ext (Fin.mk.inj hab))]; rfl
           · intro i _ hi
             have hki : k < i := by
               by_contra hle; apply hi
-              exact Finset.mem_image.mpr ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+              exact Finset.mem_image.mpr ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
             rw [hgt i hki, zero_smul]
         rw [hsum_eq, hc]
     refine ⟨hli_y, Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_⟩
@@ -563,14 +563,14 @@ private theorem no_rightKernel_bottomRight_of_minimal {ε m' n' m n d : ℕ} {K 
     have h1 : ∀ j, (match k with | 0 => 0 | k' + 1 => (u j).coeff k') = 0 := fun j ↦ by
       cases k with | zero => omega | succ k' => exact hu_deg j k' (by omega)
     simp [h1, fun j ↦ hu_deg j k (by omega)]
-  let P : K[X] := ∑ i : Fin ε, Polynomial.X ^ (ε - 1 - i.1) * f i
+  let P : K[X] := ∑ i : Fin ε, Polynomial.X ^ (ε - 1 - i.val) * f i
   let q : K[X] := ∑ k ∈ Finset.range (P.natDegree + 1),
     Polynomial.C (P.coeff (k + ε)) * Polynomial.X ^ k
-  let r : K[X] := ∑ k : Fin ε, Polynomial.C (P.coeff k.1) * Polynomial.X ^ k.1
+  let r : K[X] := ∑ k : Fin ε, Polynomial.C (P.coeff k.val) * Polynomial.X ^ k.val
   have hr_deg : ∀ k, ε ≤ k → r.coeff k = 0 := fun k hk ↦ by
     simp only [r, coeff_finset_sum, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
     exact Finset.sum_eq_zero fun i _ ↦ by
-      have hne : k ≠ i.1 := by omega
+      have hne : k ≠ i.val := by omega
       simp [hne]
   have hP_split : P = Polynomial.X ^ ε * q + r := by
     ext k; rw [Polynomial.coeff_add, Polynomial.coeff_X_pow_mul']
@@ -580,7 +580,7 @@ private theorem no_rightKernel_bottomRight_of_minimal {ε m' n' m n d : ℕ} {K 
         Polynomial.coeff_X_pow]
       rw [Finset.sum_eq_single ⟨k, hk⟩]
       · simp
-      · intro i _ hi; have : k ≠ i.1 := fun h ↦ hi (Fin.ext h.symm); simp [this]
+      · intro i _ hi; have : k ≠ i.val := fun h ↦ hi (Fin.ext h.symm); simp [this]
       · intro h; exact absurd (Finset.mem_univ _) h
     · have hge : ε ≤ k := by omega
       simp only [hge, ↓reduceIte, hr_deg k hge, add_zero, q, coeff_finset_sum,
@@ -595,72 +595,81 @@ private theorem no_rightKernel_bottomRight_of_minimal {ε m' n' m n d : ℕ} {K 
         symm; exact Finset.sum_eq_zero fun b hb ↦ by
           have : k - ε ≠ b := fun h ↦ hdeg (h ▸ hb); simp [this]
   let w : Fin (ε + 1) → K[X] := fun j ↦
-    Polynomial.X ^ j.1 * q -
-      ∑ i : Fin ε, if i.1 < j.1 then Polynomial.X ^ (j.1 - 1 - i.1) * f i else 0
+    Polynomial.X ^ j.val * q -
+      ∑ i : Fin ε, if i.val < j.val then Polynomial.X ^ (j.val - 1 - i.val) * f i else 0
   have hw_step : ∀ i : Fin ε, Polynomial.X * w i.castSucc - w i.succ = f i := fun i ↦ by
     simp only [w, Fin.val_castSucc, Fin.val_succ, mul_sub, Finset.mul_sum]
-    have hX : Polynomial.X * (Polynomial.X ^ i.1 * q) = Polynomial.X ^ (i.1 + 1) * q := by
+    have hX : Polynomial.X * (Polynomial.X ^ i.val * q) = Polynomial.X ^ (i.val + 1) * q := by
       rw [← mul_assoc, ← pow_succ']
     rw [hX]
     have hsub : ∀ t : Fin ε,
-        (if t.1 < i.1 + 1 then Polynomial.X ^ (i.1 + 1 - 1 - t.1) * f t else 0) -
-          Polynomial.X * (if t.1 < i.1 then Polynomial.X ^ (i.1 - 1 - t.1) * f t else 0) =
+        (if t.val < i.val + 1 then Polynomial.X ^ (i.val + 1 - 1 - t.val) * f t else 0) -
+          Polynomial.X *
+            (if t.val < i.val then Polynomial.X ^ (i.val - 1 - t.val) * f t else 0) =
         if t = i then f i else 0 := fun t ↦ by
       by_cases hti : t = i
       · subst hti; simp
-      · have hne : t.1 ≠ i.1 := fun h ↦ hti (Fin.ext h)
-        by_cases hlt : t.1 < i.1
-        · have hlt' : t.1 < i.1 + 1 := by omega
+      · have hne : t.val ≠ i.val := fun h ↦ hti (Fin.ext h)
+        by_cases hlt : t.val < i.val
+        · have hlt' : t.val < i.val + 1 := by omega
           simp only [hlt, hlt', hti, ↓reduceIte, Nat.add_sub_cancel]
-          rw [show i.1 - t.1 = (i.1 - 1 - t.1) + 1 by omega, pow_succ', mul_assoc, sub_self]
-        · have hlt' : ¬(t.1 < i.1 + 1) := by omega
+          rw [show i.val - t.val = (i.val - 1 - t.val) + 1 by omega, pow_succ', mul_assoc,
+            sub_self]
+        · have hlt' : ¬(t.val < i.val + 1) := by omega
           simp [hlt, hlt', hti]
-    calc Polynomial.X ^ (i.1 + 1) * q -
+    calc Polynomial.X ^ (i.val + 1) * q -
           ∑ t : Fin ε, Polynomial.X *
-            (if t.1 < i.1 then Polynomial.X ^ (i.1 - 1 - t.1) * f t else 0) -
-          (Polynomial.X ^ (i.1 + 1) * q -
-            ∑ t : Fin ε, if t.1 < i.1 + 1 then Polynomial.X ^ (i.1 + 1 - 1 - t.1) * f t else 0)
-        = ∑ t : Fin ε, ((if t.1 < i.1 + 1 then Polynomial.X ^ (i.1 + 1 - 1 - t.1) * f t else 0) -
+            (if t.val < i.val then Polynomial.X ^ (i.val - 1 - t.val) * f t else 0) -
+          (Polynomial.X ^ (i.val + 1) * q -
+            ∑ t : Fin ε,
+              if t.val < i.val + 1 then Polynomial.X ^ (i.val + 1 - 1 - t.val) * f t else 0)
+        = ∑ t : Fin ε,
+            ((if t.val < i.val + 1 then Polynomial.X ^ (i.val + 1 - 1 - t.val) * f t else 0) -
             Polynomial.X *
-              (if t.1 < i.1 then Polynomial.X ^ (i.1 - 1 - t.1) * f t else 0)) := by
+              (if t.val < i.val then Polynomial.X ^ (i.val - 1 - t.val) * f t else 0)) := by
           rw [Finset.sum_sub_distrib]; ring
       _ = ∑ t : Fin ε, if t = i then f i else 0 := Finset.sum_congr rfl fun t _ ↦ hsub t
       _ = f i := by simp
   have hw_deg : ∀ j k, ε ≤ k → (w j).coeff k = 0 := fun j k hk ↦ by
-    have hmul : Polynomial.X ^ (ε - j.1) * w j =
-        (∑ i : Fin ε, if j.1 ≤ i.1 then Polynomial.X ^ (ε - 1 - i.1) * f i else 0) - r := by
-      have h1 : Polynomial.X ^ (ε - j.1) * (Polynomial.X ^ j.1 * q) = Polynomial.X ^ ε * q := by
+    have hmul : Polynomial.X ^ (ε - j.val) * w j =
+        (∑ i : Fin ε,
+          if j.val ≤ i.val then Polynomial.X ^ (ε - 1 - i.val) * f i else 0) - r := by
+      have h1 :
+          Polynomial.X ^ (ε - j.val) * (Polynomial.X ^ j.val * q) = Polynomial.X ^ ε * q := by
         rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp j.isLt)]
-      have h2 : Polynomial.X ^ (ε - j.1) *
-            ∑ i : Fin ε, (if i.1 < j.1 then Polynomial.X ^ (j.1 - 1 - i.1) * f i else 0) =
-          ∑ i : Fin ε, if i.1 < j.1 then Polynomial.X ^ (ε - 1 - i.1) * f i else 0 := by
+      have h2 : Polynomial.X ^ (ε - j.val) *
+            ∑ i : Fin ε,
+              (if i.val < j.val then Polynomial.X ^ (j.val - 1 - i.val) * f i else 0) =
+          ∑ i : Fin ε, if i.val < j.val then Polynomial.X ^ (ε - 1 - i.val) * f i else 0 := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
         split_ifs with hij
-        · rw [← mul_assoc, ← pow_add, show (ε - j.1) + (j.1 - 1 - i.1) = ε - 1 - i.1 by omega]
+        · rw [← mul_assoc, ← pow_add,
+            show (ε - j.val) + (j.val - 1 - i.val) = ε - 1 - i.val by omega]
         · simp
       have hPsplit : P - ∑ i : Fin ε,
-            (if i.1 < j.1 then Polynomial.X ^ (ε - 1 - i.1) * f i else 0) =
-          ∑ i : Fin ε, if j.1 ≤ i.1 then Polynomial.X ^ (ε - 1 - i.1) * f i else 0 := by
+            (if i.val < j.val then Polynomial.X ^ (ε - 1 - i.val) * f i else 0) =
+          ∑ i : Fin ε, if j.val ≤ i.val then Polynomial.X ^ (ε - 1 - i.val) * f i else 0 := by
         simp only [P, ← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-        by_cases hij : i.1 < j.1
-        · have hnot : ¬(j.1 ≤ i.1) := by omega
+        by_cases hij : i.val < j.val
+        · have hnot : ¬(j.val ≤ i.val) := by omega
           simp [hij, hnot]
-        · have hle : j.1 ≤ i.1 := by omega
+        · have hle : j.val ≤ i.val := by omega
           simp [hij, hle]
-      calc Polynomial.X ^ (ε - j.1) * w j
+      calc Polynomial.X ^ (ε - j.val) * w j
           = (P - ∑ i : Fin ε,
-              (if i.1 < j.1 then Polynomial.X ^ (ε - 1 - i.1) * f i else 0)) - r := by
+              (if i.val < j.val then Polynomial.X ^ (ε - 1 - i.val) * f i else 0)) - r := by
             simp only [w, mul_sub, h1, h2, eq_sub_of_add_eq hP_split.symm]; ring
         _ = _ := by rw [hPsplit]
-    have hc := congrArg (fun p : K[X] ↦ p.coeff (k + (ε - j.1))) hmul
-    have hlhs : (Polynomial.X ^ (ε - j.1) * w j).coeff (k + (ε - j.1)) = (w j).coeff k := by
+    have hc := congrArg (fun p : K[X] ↦ p.coeff (k + (ε - j.val))) hmul
+    have hlhs :
+        (Polynomial.X ^ (ε - j.val) * w j).coeff (k + (ε - j.val)) = (w j).coeff k := by
       rw [Polynomial.coeff_X_pow_mul']; simp
     rw [hlhs] at hc
     conv_rhs at hc => rw [Polynomial.coeff_sub, hr_deg _ (by omega), sub_zero, coeff_finset_sum]
     rw [hc]; refine Finset.sum_eq_zero fun i _ ↦ ?_
     split_ifs with hij
     · rw [Polynomial.coeff_X_pow_mul']
-      have hge : ε - 1 - i.1 ≤ k + (ε - j.1) := by omega
+      have hge : ε - 1 - i.val ≤ k + (ε - j.val) := by omega
       simp only [hge, ↓reduceIte]; exact hf_deg i _ (by omega)
     · simp
   let eM : Fin ε ⊕ Fin m' ≃ Fin m := finSumFinEquiv.trans (finCongr hm)
@@ -1001,7 +1010,8 @@ private theorem mulVec_injective_fractionRing_of_no_rightKernel {m n : ℕ} {K :
   let num : Fin n → K[X] := fun j ↦ (frac j).1
   let den : Fin n → nonZeroDivisors K[X] := fun j ↦ (frac j).2
   let D : K[X] := ∏ j : Fin n, (den j : K[X])
-  have hD_ne : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ ↦ nonZeroDivisors.ne_zero (den j).2
+  have hD_ne : D ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun j _ ↦ nonZeroDivisors.ne_zero (den j).property
   have hιD_ne : ι D ≠ 0 := (map_ne_zero_iff ι (IsFractionRing.injective K[X] F)).mpr hD_ne
   let w : Fin n → K[X] := fun j ↦ num j * ∏ k ∈ Finset.univ.erase j, (den k : K[X])
   have hιw : ∀ j, ι (w j) = ι D * v j := fun j ↦ by

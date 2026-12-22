@@ -436,7 +436,7 @@ lemma lowerDiamond_univ :
 lemma lowerDiamond_univ_of_notMem (h𝒢 : ∅ ∉ 𝒢) :
     (lowerDiamond (Set.univ : Set X) : Set (LowerVietorisSpace 𝒢)) = Set.univ := by
   ext K
-  simp only [mem_lowerDiamond_iff, inter_univ, mem_univ, iff_true, nonempty_iff_ne_empty]
+  simp only [mem_lowerDiamond_iff, inter_univ, mem_univ, iff_true, ← ne_empty_iff_nonempty]
   intro hK
   exact h𝒢 (hK ▸ K.mem_family)
 
@@ -506,9 +506,9 @@ theorem isOpen_iff_exists_isOpen_lowerDiamond (h𝒢 : ∀ K ∈ 𝒢, IsIrreduc
     exact ⟨U₁ ∩ U₂, hU₁.inter hU₂, lowerDiamond_inter h𝒢 hU₁ hU₂⟩
   | sUnion 𝒮 _ ih =>
     choose f hf_open hf_eq using ih
-    refine ⟨⋃ W : 𝒮, f W W.2, isOpen_iUnion fun W ↦ hf_open W W.2, ?_⟩
+    refine ⟨⋃ W : 𝒮, f W W.property, isOpen_iUnion fun W ↦ hf_open W W.property, ?_⟩
     rw [lowerDiamond_iUnion, sUnion_eq_iUnion]
-    exact iUnion_congr fun W ↦ hf_eq W W.2
+    exact iUnion_congr fun W ↦ hf_eq W W.property
 
 /-- Specialization in `LowerVietorisSpace 𝒢` is unconditionally characterized by inclusion into the
 topological closure: `K₂ ⤳ K₁ ↔ K₁.carrier ⊆ closure K₂.carrier`. -/

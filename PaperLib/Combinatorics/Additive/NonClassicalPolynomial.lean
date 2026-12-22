@@ -44,6 +44,11 @@ Non-classical polynomials over `𝔽_p^n` and Tidor's strong symmetry characteri
   `MultilinearMap.tidorApproxSymmUniformBoundFor_zero`,
   `MultilinearMap.tidorApproxSymmBoundFor_of_le_one`,
   `MultilinearMap.tidorApproxSymmBoundFor_of_lt_prime`.
+
+## References
+
+* Luka Milićević, *Approximately Symmetric Forms Far From Being Exactly Symmetric*,
+  arXiv:2112.14755 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -682,10 +687,10 @@ private lemma fwdDiff_iter_pred_prime_of_sum_zero {p : ℕ} [Fact p.Prime]
         ((Polynomial.X : Polynomial ℤ) ^ i)) h z = h (z + (i : ZMod p)) := by
       simpa [shiftPolyEval] using shiftPolyEval_pow_X i (1 : ZMod p) h z
     simp_rw [hpow, ← Fin.sum_univ_eq_sum_range fun i : ℕ ↦ h (z + (i : ZMod p))]
-    let e : Fin p ≃ ZMod p := ⟨fun i ↦ (i.1 : ZMod p), fun w ↦ ⟨w.val, ZMod.val_lt w⟩,
-      fun i ↦ Fin.ext (by dsimp; rw [ZMod.val_natCast, Nat.mod_eq_of_lt i.2]),
+    let e : Fin p ≃ ZMod p := ⟨fun i ↦ (i.val : ZMod p), fun w ↦ ⟨w.val, ZMod.val_lt w⟩,
+      fun i ↦ Fin.ext (by dsimp; rw [ZMod.val_natCast, Nat.mod_eq_of_lt i.isLt]),
       ZMod.natCast_zmod_val⟩
-    exact (Fintype.sum_equiv e (fun i : Fin p ↦ h (z + (i.1 : ZMod p))) (fun w ↦ h (z + w))
+    exact (Fintype.sum_equiv e (fun i : Fin p ↦ h (z + (i.val : ZMod p))) (fun w ↦ h (z + w))
       fun _ ↦ rfl).trans ((Fintype.sum_equiv (Equiv.addLeft z) _ h fun _ ↦ rfl).trans hsum)
   refine ⟨E, hE1, ?_⟩
   rw [← shiftPolyEval_X_sub_one_pow (p - 1) (1 : ZMod p) h, show (Polynomial.X - 1 : Polynomial ℤ) ^
@@ -1048,8 +1053,8 @@ private lemma exists_idx_of_sum_eq {d n : ℕ} {m : Fin n → ℕ} (hm : ∑ i, 
     ∃ idx : Fin d → Fin n, ∀ i : Fin n, #{t : Fin d | idx t = i} = m i := by
   let L : List (Fin n) := (List.ofFn fun i : Fin n ↦ List.replicate (m i) i).flatten
   have hlen : L.length = d := by simpa [L, Function.comp_def, Fin.sum_ofFn] using hm
-  refine ⟨fun t ↦ L[t.1]'(hlen ▸ t.2), fun i ↦ ?_⟩
-  rw [← List.count_ofFn, show List.ofFn (fun t : Fin d ↦ L[t.1]'(hlen ▸ t.2)) = L from
+  refine ⟨fun t ↦ L[t.val]'(hlen ▸ t.isLt), fun i ↦ ?_⟩
+  rw [← List.count_ofFn, show List.ofFn (fun t : Fin d ↦ L[t.val]'(hlen ▸ t.isLt)) = L from
     List.ext_getElem (by simp [hlen]) fun _ _ _ ↦ by simp, List.count_flatten, List.map_ofFn]
   simp only [Function.comp_def, List.count_replicate, Fin.sum_ofFn]
   rw [sum_eq_single i (fun _ _ hji ↦ by simp [hji]) (by simp)]; simp
@@ -1061,7 +1066,7 @@ private lemma apply_eq_of_card_filter_eq {p d n : ℕ}
     Equiv.sigmaCongrRight fun i ↦ Fintype.equivOfCardEq (by simp [Fintype.card_subtype, hcard i])
   let π : Equiv.Perm (Fin d) :=
     (Equiv.sigmaFiberEquiv idx₂).symm.trans (eF.symm.trans (Equiv.sigmaFiberEquiv idx₁))
-  have hπ (t : Fin d) : idx₁ (π t) = idx₂ t := (eF.symm ⟨idx₂ t, ⟨t, rfl⟩⟩).2.2
+  have hπ (t : Fin d) : idx₁ (π t) = idx₂ t := (eF.symm ⟨idx₂ t, ⟨t, rfl⟩⟩).2.property
   rw [show (fun t ↦ Pi.single (idx₂ t) (1 : ZMod p)) =
     (fun t ↦ Pi.single (idx₁ t) (1 : ZMod p)) ∘ π from funext fun t ↦ by dsimp; rw [hπ t],
     hα.apply_comp π]

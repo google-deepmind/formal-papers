@@ -3,7 +3,7 @@ module
 public import PaperLib.Probability.EmpiricalProcess.Shattering
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
-import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Analysis.Convex.Radon
 
 /-!
 # Vapnik–Chervonenkis Dimension of Closed Balls in Euclidean and Hilbert Spaces
@@ -34,13 +34,19 @@ one-dimensional witnesses.
   and `EuclideanSpace ℝ (Fin d)`.
 - `ProbabilityTheory.euclideanBallWitnessFinset`,
   `ProbabilityTheory.shattersSet_closedBallFamily_euclideanBallWitness`,
+  `ProbabilityTheory.shattersSet_closedBallFamily_insert_zero_range_single`,
   `ProbabilityTheory.not_hasVCDimLe_closedBallFamily_euclideanSpace`,
   `ProbabilityTheory.not_shattersSet_closedBallFamily_one_dim_triple`,
   `ProbabilityTheory.not_hasVCDimLe_closedBallFamily_one`: sharp $(d + 1)$-point shattering witness
   for $1 \le d$ and explicit $d = 1$ witnesses.
+
+## References
+
+* Petr Zamolodtchikov, *A Minimax Theory of Nonparametric Regression Under Covariate Shift*,
+  arXiv:2603.05897 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Filter MeasureTheory Real Set
@@ -54,7 +60,7 @@ section ClosedBallFamily
 
 /-- Family of all positive-radius closed metric balls
 $\mathcal{B}(E) := \{\overline{B}(c, r) : c \in E,\ r > 0\}$ in a pseudometric space $E$. -/
-def closedBallFamily (E : Type*) [PseudoMetricSpace E] : Set (Set E) :=
+@[expose] def closedBallFamily (E : Type*) [PseudoMetricSpace E] : Set (Set E) :=
   {B | ∃ c : E, ∃ r : ℝ, 0 < r ∧ B = Metric.closedBall c r}
 
 /-- Definitional expansion of `closedBallFamily`. -/
@@ -89,28 +95,6 @@ end ClosedBallFamily
 
 section RadonPartition
 
-private lemma sum_filter_pos_add_neg_eq {ι M : Type*} [AddCommMonoid M]
-    (s : Finset ι) (w : ι → ℝ) (f : ι → M) (hf0 : ∀ i, w i = 0 → f i = 0) :
-    ∑ i ∈ s, f i =
-      ∑ i ∈ s.filter (fun i ↦ 0 < w i), f i + ∑ i ∈ s.filter (fun i ↦ w i < 0), f i := by
-  classical
-  have h1 := (Finset.sum_filter_add_sum_filter_not s (fun i ↦ 0 < w i) f).symm
-  have h2 : ∑ i ∈ s.filter (fun i ↦ ¬ 0 < w i), f i =
-      ∑ i ∈ s.filter (fun i ↦ w i < 0), f i := by
-    have hsplit := (Finset.sum_filter_add_sum_filter_not (s.filter (fun i ↦ ¬ 0 < w i))
-      (fun i ↦ w i < 0) f).symm
-    have hzero : ∑ i ∈ (s.filter (fun i ↦ ¬ 0 < w i)).filter (fun i ↦ ¬ w i < 0), f i = 0 := by
-      refine Finset.sum_eq_zero fun i hi ↦ hf0 i ?_
-      simp only [Finset.mem_filter, not_lt] at hi
-      exact le_antisymm hi.1.2 hi.2
-    have hfilter : (s.filter (fun i ↦ ¬ 0 < w i)).filter (fun i ↦ w i < 0) =
-        s.filter (fun i ↦ w i < 0) := by
-      ext i
-      simp only [Finset.mem_filter]
-      exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.not_gt⟩, h.2⟩⟩
-    rw [hsplit, hzero, add_zero, hfilter]
-  rw [h1, h2]
-
 /-- **Radon's Affine-Partition Theorem**: in any finite-dimensional real vector space $E$, every
 finite subset $S \subseteq E$ of cardinality $|S| \ge \dim(E) + 2$ partitions into disjoint nonempty
 subsets $A, B \subseteq S$ admitting strictly positive weights $\alpha : A \to \mathbb{R}_{>0}$
@@ -131,123 +115,72 @@ theorem exists_radon_partition {E : Type*} [AddCommGroup E] [Module ℝ E] [Fini
         Module.finrank ℝ E := Submodule.finrank_le _
     rw [Fintype.card_coe] at hle
     omega
-  rw [affineIndependent_iff] at hdep
-  push Not at hdep
-  obtain ⟨s, w, h_wsum, h_vsum, i₀, hi₀, hw₀⟩ := hdep
-  let A_sub : Finset S := s.filter (fun x ↦ 0 < w x)
-  let B_sub : Finset S := s.filter (fun x ↦ w x < 0)
-  have hA_ne : A_sub.Nonempty := by
-    by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty] at hne
-    have hle : ∀ x ∈ s, w x ≤ 0 := fun x hx ↦ by
-      by_contra! hpos
-      have hxA : x ∈ A_sub := Finset.mem_filter.mpr ⟨hx, hpos⟩
-      rw [hne] at hxA
-      exact Finset.notMem_empty x hxA
-    have hnonneg : ∀ x ∈ s, 0 ≤ -w x := fun x hx ↦ neg_nonneg.mpr (hle x hx)
-    have hsum_neg : ∑ x ∈ s, -w x = 0 := by simp [h_wsum]
-    have hall := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).mp hsum_neg
-    exact hw₀ (neg_eq_zero.mp (hall i₀ hi₀))
-  have hB_ne : B_sub.Nonempty := by
-    by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty] at hne
-    have hge : ∀ x ∈ s, 0 ≤ w x := fun x hx ↦ by
-      by_contra! hneg
-      have hxB : x ∈ B_sub := Finset.mem_filter.mpr ⟨hx, hneg⟩
-      rw [hne] at hxB
-      exact Finset.notMem_empty x hxB
-    have hall := (Finset.sum_eq_zero_iff_of_nonneg hge).mp h_wsum
-    exact hw₀ (hall i₀ hi₀)
-  have hw_part := sum_filter_pos_add_neg_eq s w w fun _ hx ↦ hx
-  rw [h_wsum] at hw_part
-  have hB_wsum : ∑ x ∈ B_sub, -w x = ∑ x ∈ A_sub, w x := by
-    rw [Finset.sum_neg_distrib]
-    linarith
-  have hv_part := sum_filter_pos_add_neg_eq s w (fun x ↦ w x • (x : E)) fun x hx ↦ by
-    simp [hx]
-  rw [h_vsum] at hv_part
-  change 0 = ∑ x ∈ A_sub, w x • (x : E) + ∑ x ∈ B_sub, w x • (x : E) at hv_part
-  have hB_vsum : ∑ x ∈ B_sub, (-w x) • (x : E) = ∑ x ∈ A_sub, w x • (x : E) := by
-    have hneg : ∑ x ∈ B_sub, (-w x) • (x : E) = -∑ x ∈ B_sub, w x • (x : E) := by
-      simp [neg_smul, Finset.sum_neg_distrib]
-    rw [hneg]
-    exact (eq_neg_of_add_eq_zero_left hv_part.symm).symm
-  let W : ℝ := ∑ x ∈ A_sub, w x
-  have hW_pos : 0 < W := Finset.sum_pos (fun x hx ↦ (Finset.mem_filter.mp hx).2) hA_ne
-  let emb : S ↪ E := ⟨Subtype.val, Subtype.coe_injective⟩
-  let A : Finset E := A_sub.map emb
-  let B : Finset E := B_sub.map emb
-  have hAS : A ⊆ S := fun y hy ↦ by
-    obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hy
-    exact x.2
-  have hBS : B ⊆ S := fun y hy ↦ by
-    obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hy
-    exact x.2
-  have hdisj : Disjoint A B := Finset.disjoint_left.mpr fun y hyA hyB ↦ by
-    obtain ⟨x₁, hx₁, rfl⟩ := Finset.mem_map.mp hyA
-    obtain ⟨x₂, hx₂, hEq⟩ := Finset.mem_map.mp hyB
-    have hsub : x₂ = x₁ := Subtype.ext hEq
-    subst hsub
-    have hpos : 0 < w x₂ := (Finset.mem_filter.mp hx₁).2
-    have hneg : w x₂ < 0 := (Finset.mem_filter.mp hx₂).2
-    linarith
-  let wE : E → ℝ := fun y ↦ if hy : y ∈ S then w ⟨y, hy⟩ else 0
-  have hwE_coe : ∀ x : S, wE x.1 = w x := fun x ↦ by
-    dsimp only [wE]
+  obtain ⟨I, z, hzI, hzIc⟩ := Convex.radon_partition hdep
+  let If : Finset S := I.toFinset
+  let A₀ : Finset E := If.image Subtype.val
+  let B₀ : Finset E := Ifᶜ.image Subtype.val
+  have hA₀S : A₀ ⊆ S := fun y hy ↦ by
+    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
+    exact x.property
+  have hB₀S : B₀ ⊆ S := fun y hy ↦ by
+    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
+    exact x.property
+  have hdisj₀ : Disjoint A₀ B₀ := Finset.disjoint_left.mpr fun y hyA hyB ↦ by
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hyA
+    obtain ⟨b, hb, hbe⟩ := Finset.mem_image.mp hyB
+    exact (Finset.mem_compl.mp hb) (Subtype.ext hbe.symm ▸ ha)
+  have hzA₀ : z ∈ convexHull ℝ (A₀ : Set E) := by
+    rwa [show (A₀ : Set E) = Subtype.val '' I by simp [A₀, If, Finset.coe_image]]
+  have hzB₀ : z ∈ convexHull ℝ (B₀ : Set E) := by
+    rwa [show (B₀ : Set E) = Subtype.val '' Iᶜ by
+      simp [B₀, If, Finset.coe_image, Finset.coe_compl]]
+  obtain ⟨wA, hwA0, hwA1, hzwA⟩ := Finset.mem_convexHull'.mp hzA₀
+  obtain ⟨wB, hwB0, hwB1, hzwB⟩ := Finset.mem_convexHull'.mp hzB₀
+  let A : Finset E := A₀.filter fun a ↦ 0 < wA a
+  let B : Finset E := B₀.filter fun b ↦ 0 < wB b
+  have hAS : A ⊆ S := (Finset.filter_subset _ _).trans hA₀S
+  have hBS : B ⊆ S := (Finset.filter_subset _ _).trans hB₀S
+  have hdisj : Disjoint A B :=
+    hdisj₀.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _)
+  have hsumA_eq : ∑ a ∈ A, wA a = 1 := by
+    rw [← hwA1, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun a ha ↦ ?_
     split_ifs with h
     · rfl
-    · exact (h x.2).elim
-  let α : A → ℝ := fun a ↦ wE a.1 / W
-  let β : B → ℝ := fun b ↦ (-wE b.1) / W
-  refine ⟨A, B, α, β, hAS, hBS, hdisj, hA_ne.map, hB_ne.map, ?_, ?_, ?_, ?_, ?_⟩
-  · intro a
-    obtain ⟨x, hx, hEq⟩ := Finset.mem_map.mp a.2
-    have hpos : 0 < wE a.1 := by
-      change x.1 = a.1 at hEq
-      rw [← hEq, hwE_coe]
-      exact (Finset.mem_filter.mp hx).2
-    exact div_pos hpos hW_pos
-  · intro b
-    obtain ⟨x, hx, hEq⟩ := Finset.mem_map.mp b.2
-    have hneg : wE b.1 < 0 := by
-      change x.1 = b.1 at hEq
-      rw [← hEq, hwE_coe]
-      exact (Finset.mem_filter.mp hx).2
-    exact div_pos (neg_pos.mpr hneg) hW_pos
-  · calc ∑ a : A, α a = ∑ y ∈ A, (wE y / W) := Finset.sum_coe_sort A (fun y ↦ wE y / W)
-      _ = ∑ x ∈ A_sub, (w x / W) := by
-          rw [Finset.sum_map]
-          refine Finset.sum_congr rfl fun x _ ↦ by simp [emb, hwE_coe]
-      _ = (∑ x ∈ A_sub, w x) / W := (Finset.sum_div A_sub w W).symm
-      _ = 1 := div_self hW_pos.ne'
-  · calc ∑ b : B, β b = ∑ y ∈ B, (-wE y / W) := Finset.sum_coe_sort B (fun y ↦ -wE y / W)
-      _ = ∑ x ∈ B_sub, (-w x / W) := by
-          rw [Finset.sum_map]
-          refine Finset.sum_congr rfl fun x _ ↦ by simp [emb, hwE_coe]
-      _ = (∑ x ∈ B_sub, -w x) / W := (Finset.sum_div B_sub (fun x ↦ -w x) W).symm
-      _ = W / W := by rw [hB_wsum]
-      _ = 1 := div_self hW_pos.ne'
-  · have hsumA : ∑ a : A, α a • (a : E) = W⁻¹ • ∑ x ∈ A_sub, w x • (x : E) := by
-      calc ∑ a : A, α a • (a : E)
-          = ∑ y ∈ A, (wE y / W) • y := Finset.sum_coe_sort A (fun y ↦ (wE y / W) • y)
-        _ = ∑ x ∈ A_sub, (w x / W) • (x : E) := by
-            rw [Finset.sum_map]
-            refine Finset.sum_congr rfl fun x _ ↦ by simp [emb, hwE_coe]
-        _ = ∑ x ∈ A_sub, W⁻¹ • (w x • (x : E)) := by
-            refine Finset.sum_congr rfl fun x _ ↦ ?_
-            rw [smul_smul, div_eq_inv_mul]
-        _ = W⁻¹ • ∑ x ∈ A_sub, w x • (x : E) := (Finset.smul_sum).symm
-    have hsumB : ∑ b : B, β b • (b : E) = W⁻¹ • ∑ x ∈ B_sub, (-w x) • (x : E) := by
-      calc ∑ b : B, β b • (b : E)
-          = ∑ y ∈ B, (-wE y / W) • y := Finset.sum_coe_sort B (fun y ↦ (-wE y / W) • y)
-        _ = ∑ x ∈ B_sub, (-w x / W) • (x : E) := by
-            rw [Finset.sum_map]
-            refine Finset.sum_congr rfl fun x _ ↦ by simp [emb, hwE_coe]
-        _ = ∑ x ∈ B_sub, W⁻¹ • ((-w x) • (x : E)) := by
-            refine Finset.sum_congr rfl fun x _ ↦ ?_
-            rw [smul_smul, div_eq_inv_mul]
-        _ = W⁻¹ • ∑ x ∈ B_sub, (-w x) • (x : E) := (Finset.smul_sum).symm
-    rw [hsumA, hsumB, hB_vsum]
+    · exact (le_antisymm (not_lt.mp h) (hwA0 a ha)).symm
+  have hsumB_eq : ∑ b ∈ B, wB b = 1 := by
+    rw [← hwB1, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun b hb ↦ ?_
+    split_ifs with h
+    · rfl
+    · exact (le_antisymm (not_lt.mp h) (hwB0 b hb)).symm
+  have hvecA_eq : ∑ a ∈ A, wA a • a = z := by
+    rw [← hzwA, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun a ha ↦ ?_
+    split_ifs with h
+    · rfl
+    · simp [le_antisymm (not_lt.mp h) (hwA0 a ha)]
+  have hvecB_eq : ∑ b ∈ B, wB b • b = z := by
+    rw [← hzwB, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun b hb ↦ ?_
+    split_ifs with h
+    · rfl
+    · simp [le_antisymm (not_lt.mp h) (hwB0 b hb)]
+  have hAne : A.Nonempty := by
+    by_contra! h
+    rw [h, Finset.sum_empty] at hsumA_eq
+    norm_num at hsumA_eq
+  have hBne : B.Nonempty := by
+    by_contra! h
+    rw [h, Finset.sum_empty] at hsumB_eq
+    norm_num at hsumB_eq
+  refine ⟨A, B, fun a ↦ wA a.val, fun b ↦ wB b.val, hAS, hBS, hdisj, hAne, hBne,
+    fun a ↦ (Finset.mem_filter.mp a.property).2, fun b ↦
+        (Finset.mem_filter.mp b.property).2, ?_, ?_, ?_⟩
+  · rwa [Finset.sum_coe_sort A wA]
+  · rwa [Finset.sum_coe_sort B wB]
+  · rw [Finset.sum_coe_sort A (fun a ↦ wA a • a), Finset.sum_coe_sort B (fun b ↦ wB b • b),
+      hvecA_eq, hvecB_eq]
 
 end RadonPartition
 
@@ -293,7 +226,7 @@ private lemma sum_sq_norm_lt_of_separates_closedBall {E : Type*} [NormedAddCommG
     calc ∑ a : A, α a * ‖(a : E) - c‖ ^ 2
         ≤ ∑ a : A, α a * r ^ 2 := by
           refine Finset.sum_le_sum fun a _ ↦ ?_
-          have ha_mem := Metric.mem_closedBall.mp (hA a.1 a.2)
+          have ha_mem := Metric.mem_closedBall.mp (hA a.val a.property)
           rw [dist_eq_norm] at ha_mem
           have hsq : ‖(a : E) - c‖ ^ 2 ≤ r ^ 2 := by nlinarith [norm_nonneg ((a : E) - c)]
           exact mul_le_mul_of_nonneg_left hsq (hα_pos a).le
@@ -305,7 +238,7 @@ private lemma sum_sq_norm_lt_of_separates_closedBall {E : Type*} [NormedAddCommG
       ⟨⟨b₀, hb₀⟩, Finset.mem_univ _⟩
     have hlt_sum : ∑ b : B, β b * r ^ 2 < ∑ b : B, β b * ‖(b : E) - c‖ ^ 2 := by
       refine Finset.sum_lt_sum_of_nonempty huniv fun b _ ↦ ?_
-      have hb_not := hB b.1 b.2
+      have hb_not := hB b.val b.property
       rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hb_not
       have hsq : r ^ 2 < ‖(b : E) - c‖ ^ 2 := by nlinarith
       exact mul_lt_mul_of_pos_left hsq (hβ_pos b)
@@ -417,7 +350,7 @@ private lemma norm_sub_euclideanSingle_sq {d : ℕ} (i : Fin d) (c : EuclideanSp
 
 /-- Canonical $(d + 1)$-point simplex witness $\{0\} \cup \{e_i : i \in \mathrm{Fin}\,d\}$ in
 `EuclideanSpace ℝ (Fin d)`, where $e_i = \mathrm{EuclideanSpace.single}\,i\,1$. -/
-def euclideanBallWitnessFinset (d : ℕ) : Finset (EuclideanSpace ℝ (Fin d)) :=
+@[expose] def euclideanBallWitnessFinset (d : ℕ) : Finset (EuclideanSpace ℝ (Fin d)) :=
   Finset.cons 0 (Finset.univ.map ⟨fun i : Fin d ↦ EuclideanSpace.single i (1 : ℝ),
     fun i j hij ↦ by
       by_contra hne
@@ -589,8 +522,9 @@ theorem shattersSet_closedBallFamily_euclideanBallWitness {d : ℕ} (hd : 1 ≤ 
       · exact h0_not hxB
       · exact he_not i hxB
 
-/-- Set-union form of `shattersSet_closedBallFamily_euclideanBallWitness` on
-$\{0\} \cup \{e_i : i \in \mathrm{Fin}\,d\}$ for $1 \le d$. -/
+/-- **Sharp Lower-Bound Witness**: for every $1 \le d$,
+`closedBallFamily (EuclideanSpace ℝ (Fin d))` shatters the $(d + 1)$-element simplex
+$\{0\} \cup \{e_i : i \in \mathrm{Fin}\,d\}$. -/
 theorem shattersSet_closedBallFamily_insert_zero_range_single {d : ℕ} (hd : 1 ≤ d) :
     ShattersSet (closedBallFamily (EuclideanSpace ℝ (Fin d)))
       (insert 0 (Set.range fun i : Fin d ↦ EuclideanSpace.single i (1 : ℝ))) := by

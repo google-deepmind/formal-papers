@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.AlgebraicGeometry.Singularity.JacobianCotangent
+public import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -10,19 +11,21 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 
 This module develops the formal Jacobian calculus of multivariate polynomial maps, polynomial
 invertibility and its correspondence with `R`-algebra automorphisms of `MvPolynomial σ R`,
-order-at-least-two nonlinear perturbations, strictly lower triangular polynomial families, and
-explicit recursive polynomial inverses (including permutation-conjugated triangular maps).
+order-at-least-two nonlinear perturbations (via `MvPolynomial.orderAt`), strictly lower triangular
+polynomial families, and explicit recursive polynomial inverses (including permutation-conjugated
+triangular maps).
 
-Building on `MvPolynomial.jacobianMatrix`
-(`PaperLib.AlgebraicGeometry.Singularity.JacobianCotangent`), `TauCeti.jacobiMatrixAt`, and the
-multivariate chain rule `MvPolynomial.pderiv_aeval` (`TauCeti.Algebra.MvPolynomial.PDeriv`), every
-declaration in this file uses only standard Lean axioms.
+Building on `PaperLib.MvPolynomial.jacobianMatrix`
+(`PaperLib.AlgebraicGeometry.Singularity.JacobianCotangent`), `TauCeti.jacobiMatrixAt`,
+`MvPolynomial.orderAt` (`TauCeti.RingTheory.MvPolynomial.OrderAt`), and the multivariate chain rule
+`MvPolynomial.pderiv_aeval` (`TauCeti.Algebra.MvPolynomial.PDeriv`), every declaration in this file
+uses only standard Lean axioms.
 
 ## Main declarations
 
 - `MvPolynomial.jacobianMatrix_add`, `MvPolynomial.jacobianMatrix_smul`,
   `MvPolynomial.jacobianMatrix_C_mul_X`, `MvPolynomial.jacobianMatrix_rename_perm`: algebraic and
-  permutation-conjugation identities for `MvPolynomial.jacobianMatrix`.
+  permutation-conjugation identities for `PaperLib.MvPolynomial.jacobianMatrix`.
 - `MvPolynomial.compPoly`, `MvPolynomial.compPoly_def`, `MvPolynomial.compPoly_apply`,
   `MvPolynomial.compPoly_X`, `MvPolynomial.X_compPoly`, `MvPolynomial.compPoly_assoc`,
   `MvPolynomial.eval_compPoly`, `MvPolynomial.jacobiMatrixAt_compPoly`,
@@ -37,11 +40,13 @@ declaration in this file uses only standard Lean axioms.
   domains, and necessity of a unit (constant unit over an integral domain) Jacobian determinant.
 - `MvPolynomial.pderiv_eq_zero_iff_notMem_vars`: in characteristic zero over a cancel-mul-zero
   semiring, `pderiv j f = 0 ↔ j ∉ f.vars`.
-- `MvPolynomial.HasOrderAtLeastTwo`, `MvPolynomial.hasOrderAtLeastTwo_iff_coeff`,
-  `MvPolynomial.HasOrderAtLeastTwo.eval_zero`, `MvPolynomial.HasOrderAtLeastTwo.eval_zero_pderiv`,
-  `MvPolynomial.HasOrderAtLeastTwo.aeval_of_eval_zero`, `MvPolynomial.HasOrderAtLeastTwo.rename`,
-  `MvPolynomial.HasOrderAtLeastTwo.aeval_linear`,
-  `MvPolynomial.HasOrderAtLeastTwo.eq_zero_of_vars_eq_empty`: order-`≥ 2` polynomial perturbations.
+- `MvPolynomial.two_le_orderAt_zero_iff_coeff`, `MvPolynomial.orderAt_le_orderAt_smul`,
+  `MvPolynomial.eval_pderiv_eq_zero_of_two_le_orderAt`,
+  `MvPolynomial.orderAt_zero_le_orderAt_zero_aeval`,
+  `MvPolynomial.orderAt_zero_le_orderAt_zero_rename`,
+  `MvPolynomial.orderAt_zero_le_orderAt_zero_aeval_linear`,
+  `MvPolynomial.eq_zero_of_orderAt_zero_pos_of_vars_eq_empty`: order-`≥ 2` polynomial perturbations
+  over `MvPolynomial.orderAt`.
 - `MvPolynomial.IsStrictlyLowerTriangularPoly`,
   `MvPolynomial.isStrictlyLowerTriangularPoly_iff_mem_supported`,
   `MvPolynomial.IsStrictlyLowerTriangularPoly.pderiv_eq_zero_of_le`,
@@ -64,10 +69,16 @@ declaration in this file uses only standard Lean axioms.
   `MvPolynomial.hasPolyInverse_of_exists_perm_triangular`: simultaneous coordinate permutation
   conjugation and invertibility of permutation-triangular polynomial maps.
 - Concrete witnesses over `ℤ`: `MvPolynomial.isStrictlyLowerTriangularPoly_shearInt`,
-  `MvPolynomial.hasOrderAtLeastTwo_shearInt`, `MvPolynomial.triangularPolyInv_shearInt`,
+  `MvPolynomial.two_le_orderAt_zero_shearInt`, `MvPolynomial.triangularPolyInv_shearInt`,
   `MvPolynomial.isPolyInverse_shearInt`, `MvPolynomial.not_hasPolyInverse_sq_fin1_int`,
-  `MvPolynomial.not_hasPolyInverse_sq_fin2_int`, `MvPolynomial.not_hasOrderAtLeastTwo_X_zero_int`,
+  `MvPolynomial.not_hasPolyInverse_sq_fin2_int`,
+  `MvPolynomial.not_two_le_orderAt_zero_X_zero_int`,
   `MvPolynomial.not_isStrictlyLowerTriangularPoly_const_X_one_int`.
+
+## References
+
+* J. A. Vera, *Trivial Isochronous Centers in Odd Degrees: a Two--Branch Picture*,
+  arXiv:2510.25795 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,7 +120,7 @@ theorem compPoly_apply (Q : κ → MvPolynomial ι R) (P : ι → MvPolynomial �
 theorem compPoly_X (Q : κ → MvPolynomial ι R) :
     compPoly Q (X : ι → MvPolynomial ι R) = Q := by
   refine _root_.funext fun k ↦ ?_
-  simp
+  exact aeval_X_left_apply (Q k)
 
 /-- Left-composing the identity map `X` with a polynomial map `P` returns `P`. -/
 @[simp]
@@ -157,30 +168,34 @@ section JacobianRing
 
 variable {R σ ι κ : Type*} [CommRing R]
 
-/-- Additivity of the formal polynomial Jacobian matrix `MvPolynomial.jacobianMatrix`. -/
+/-- Additivity of the formal polynomial Jacobian matrix `PaperLib.MvPolynomial.jacobianMatrix`. -/
 theorem jacobianMatrix_add (P Q : ι → MvPolynomial σ R) :
-    jacobianMatrix (P + Q) = jacobianMatrix P + jacobianMatrix Q := by
+    PaperLib.MvPolynomial.jacobianMatrix (P + Q) = PaperLib.MvPolynomial.jacobianMatrix P
+      + PaperLib.MvPolynomial.jacobianMatrix Q := by
   refine Matrix.ext fun i j ↦ ?_
   simp
 
-/-- Scalar-linearity of the formal polynomial Jacobian matrix `MvPolynomial.jacobianMatrix`. -/
+/-- Scalar-linearity of the formal polynomial Jacobian matrix
+`PaperLib.MvPolynomial.jacobianMatrix`. -/
 theorem jacobianMatrix_smul (r : R) (P : ι → MvPolynomial σ R) :
-    jacobianMatrix (r • P) = r • jacobianMatrix P := by
+    PaperLib.MvPolynomial.jacobianMatrix (r • P) = r • PaperLib.MvPolynomial.jacobianMatrix P := by
   refine Matrix.ext fun i j ↦ ?_
   simp
 
 /-- The formal Jacobian matrix of a diagonal scaling map `i ↦ C (r i) * X i` is the diagonal
 matrix with entries `C (r i)`. -/
 theorem jacobianMatrix_C_mul_X [DecidableEq σ] (r : σ → R) :
-    jacobianMatrix (fun i ↦ C (r i) * X i) = Matrix.diagonal (fun i ↦ C (r i)) := by
+    PaperLib.MvPolynomial.jacobianMatrix (fun i ↦ C (r i) * X i) = Matrix.diagonal (fun i ↦
+      C (r i)) := by
   refine Matrix.ext fun i j ↦ ?_
   simp [pderiv_X, Pi.single_apply, Matrix.diagonal_apply]
 
-/-- Simultaneous coordinate permutation conjugation conjugates `MvPolynomial.jacobianMatrix` by
+/-- Simultaneous coordinate permutation conjugation conjugates
+`PaperLib.MvPolynomial.jacobianMatrix` by
 reindexing rows and columns along `e` and applying `rename e.symm` entrywise. -/
 theorem jacobianMatrix_rename_perm (e : Equiv.Perm σ) (P : σ → MvPolynomial σ R) :
-    jacobianMatrix (fun i ↦ rename e.symm (P (e i))) =
-      ((jacobianMatrix P).submatrix e e).map (rename e.symm) := by
+    PaperLib.MvPolynomial.jacobianMatrix (fun i ↦ rename e.symm (P (e i))) =
+      ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e).map (rename e.symm) := by
   refine Matrix.ext fun i j ↦ ?_
   simp only [jacobianMatrix_apply, Matrix.map_apply, Matrix.submatrix_apply]
   simpa using pderiv_rename (R := R) e.symm.injective (e j) (P (e i))
@@ -189,7 +204,9 @@ theorem jacobianMatrix_rename_perm (e : Equiv.Perm σ) (P : σ → MvPolynomial 
 `jacobianMatrix (compPoly Q P) = (jacobianMatrix Q).map (aeval P) * jacobianMatrix P`. -/
 theorem jacobianMatrix_compPoly [Fintype ι]
     (Q : κ → MvPolynomial ι R) (P : ι → MvPolynomial σ R) :
-    jacobianMatrix (compPoly Q P) = (jacobianMatrix Q).map (aeval P) * jacobianMatrix P := by
+    PaperLib.MvPolynomial.jacobianMatrix
+      (compPoly Q P) = (PaperLib.MvPolynomial.jacobianMatrix Q).map (aeval P)
+      * PaperLib.MvPolynomial.jacobianMatrix P := by
   refine Matrix.ext fun k j ↦ ?_
   simp only [jacobianMatrix_apply, compPoly_apply, Matrix.mul_apply, Matrix.map_apply,
     pderiv_aeval]
@@ -198,8 +215,9 @@ theorem jacobianMatrix_compPoly [Fintype ι]
 `(jacobianMatrix (compPoly Q P)).det = aeval P (jacobianMatrix Q).det * (jacobianMatrix P).det`. -/
 theorem det_jacobianMatrix_compPoly [Fintype σ] [DecidableEq σ]
     (Q P : σ → MvPolynomial σ R) :
-    (jacobianMatrix (compPoly Q P)).det =
-      aeval P (jacobianMatrix Q).det * (jacobianMatrix P).det := by
+    (PaperLib.MvPolynomial.jacobianMatrix (compPoly Q P)).det =
+      aeval P (PaperLib.MvPolynomial.jacobianMatrix Q).det * (PaperLib.MvPolynomial.jacobianMatrix
+        P).det := by
   rw [jacobianMatrix_compPoly, Matrix.det_mul, (aeval P).map_det]
   rfl
 
@@ -332,8 +350,9 @@ theorem isPolyInverse_iff_eval [IsDomain R] [Infinite R] (P Q : σ → MvPolynom
 `(jacobianMatrix P).det` is a unit in `MvPolynomial σ R`. -/
 theorem IsPolyInverse.isUnit_det_jacobianMatrix [Fintype σ] [DecidableEq σ]
     {P Q : σ → MvPolynomial σ R} (h : IsPolyInverse P Q) :
-    IsUnit (jacobianMatrix P).det := by
-  have hdet : (jacobianMatrix P).det * aeval P (jacobianMatrix Q).det = 1 := by
+    IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det := by
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix P).det * aeval P
+    (PaperLib.MvPolynomial.jacobianMatrix Q).det = 1 := by
     rw [mul_comm, ← det_jacobianMatrix_compPoly, h.1, jacobianMatrix_X, Matrix.det_one]
   exact isUnit_iff_exists_inv.mpr ⟨_, hdet⟩
 
@@ -341,7 +360,7 @@ theorem IsPolyInverse.isUnit_det_jacobianMatrix [Fintype σ] [DecidableEq σ]
 `MvPolynomial σ R`. -/
 theorem HasPolyInverse.isUnit_det_jacobianMatrix [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ R} (h : HasPolyInverse P) :
-    IsUnit (jacobianMatrix P).det := by
+    IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det := by
   obtain ⟨_, hQ⟩ := h
   exact hQ.isUnit_det_jacobianMatrix
 
@@ -360,8 +379,9 @@ theorem eq_C_of_isUnit [IsDomain R] {p : MvPolynomial σ R} (hp : IsUnit p) :
 determinant. -/
 theorem HasPolyInverse.det_jacobianMatrix_eq_C [IsDomain R] [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ R} (h : HasPolyInverse P) :
-    (jacobianMatrix P).det = C (eval 0 (jacobianMatrix P).det) ∧
-      IsUnit (eval 0 (jacobianMatrix P).det) :=
+    (PaperLib.MvPolynomial.jacobianMatrix P).det = C (eval 0 (PaperLib.MvPolynomial.jacobianMatrix
+      P).det) ∧
+      IsUnit (eval 0 (PaperLib.MvPolynomial.jacobianMatrix P).det) :=
   eq_C_of_isUnit h.isUnit_det_jacobianMatrix
 
 end PolyInverseRing
@@ -385,7 +405,7 @@ theorem pderiv_eq_zero_iff_notMem_vars [IsCancelMulZero R] [CharZero R]
     ext k
     by_cases hkj : k = j
     · subst hkj
-      simp only [m, Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [m, FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_eq_same]
       omega
     · simp [m, Finsupp.single_eq_of_ne hkj]
@@ -394,38 +414,26 @@ theorem pderiv_eq_zero_iff_notMem_vars [IsCancelMulZero R] [CharZero R]
   have hne : ((m j + 1 : ℕ) : R) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
   exact (mem_support_iff.mp hd) ((mul_eq_zero.mp h0).resolve_right hne)
 
-/-- A multivariate polynomial `f : MvPolynomial σ R` has order at least `2` at the origin if every
-monomial in its support has total degree at least `2`. -/
-def HasOrderAtLeastTwo (f : MvPolynomial σ R) : Prop :=
-  ∀ m ∈ f.support, 2 ≤ m.sum fun _ k ↦ k
-
-/-- Definitional expansion of `MvPolynomial.HasOrderAtLeastTwo`. -/
-theorem hasOrderAtLeastTwo_def (f : MvPolynomial σ R) :
-    HasOrderAtLeastTwo f ↔ ∀ m ∈ f.support, 2 ≤ m.sum fun _ k ↦ k := Iff.rfl
-
 /-- A polynomial has order at least `2` at the origin if and only if its constant term and all
 linear coefficients vanish. -/
-theorem hasOrderAtLeastTwo_iff_coeff (f : MvPolynomial σ R) :
-    HasOrderAtLeastTwo f ↔ f.coeff 0 = 0 ∧ ∀ j, f.coeff (Finsupp.single j 1) = 0 := by
+theorem two_le_orderAt_zero_iff_coeff (f : MvPolynomial σ R) :
+    (2 : ℕ∞) ≤ orderAt f 0 ↔ f.coeff 0 = 0 ∧ ∀ j, f.coeff (Finsupp.single j 1) = 0 := by
   classical
+  rw [le_orderAt_iff]
+  simp only [taylor_zero]
   constructor
   · intro hf
-    refine ⟨?_, fun j ↦ ?_⟩
-    · by_contra h0
-      have h2 := hf 0 (mem_support_iff.mpr h0)
-      simp at h2
-    · by_contra h1
-      have h2 := hf (Finsupp.single j 1) (mem_support_iff.mpr h1)
-      simp at h2
+    refine ⟨hf 0 (by simp), fun j ↦ hf (Finsupp.single j 1) (by simp)⟩
   · rintro ⟨h0, h1⟩ m hm
-    by_contra hlt
-    have hle : m.sum (fun _ k ↦ k) ≤ 1 := by omega
+    have hle : m.sum (fun _ k ↦ k) ≤ 1 := by
+      have hm' : m.degree < 2 := by exact_mod_cast hm
+      simpa [Finsupp.degree_apply, Finsupp.sum] using Nat.le_of_lt_succ hm'
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle with hsum0 | hsum1
     · have hm0 : m = 0 := by
         ext j
         by_contra hmj
         exact hmj (Finset.sum_eq_zero_iff.mp hsum0 j (Finsupp.mem_support_iff.mpr hmj))
-      exact mem_support_iff.mp (hm0 ▸ hm) h0
+      exact hm0 ▸ h0
     · obtain ⟨j, hj⟩ : m.support.Nonempty := by
         by_contra hempty
         rw [Finset.not_nonempty_iff_eq_empty] at hempty
@@ -442,90 +450,52 @@ theorem hasOrderAtLeastTwo_iff_coeff (f : MvPolynomial σ R) :
           by_contra hmk
           exact hmk (Finset.sum_eq_zero_iff.mp herase k
             (Finset.mem_erase.mpr ⟨hkj, Finsupp.mem_support_iff.mpr hmk⟩))
-      exact mem_support_iff.mp (hm_eq ▸ hm) (h1 j)
+      exact hm_eq ▸ h1 j
 
-/-- The zero polynomial has order at least `2`. -/
-theorem HasOrderAtLeastTwo.zero : HasOrderAtLeastTwo (0 : MvPolynomial σ R) := by
-  simp [hasOrderAtLeastTwo_iff_coeff]
+/-- Scalar multiplication does not decrease the order of vanishing at a point. -/
+theorem orderAt_le_orderAt_smul (r : R) (f : MvPolynomial σ R) (a : σ → R) :
+    orderAt f a ≤ orderAt (r • f) a := by
+  rw [smul_eq_C_mul]
+  exact le_trans (le_add_of_nonneg_left bot_le) (le_orderAt_mul (C r) f a)
 
-/-- Sum of two polynomials of order at least `2` has order at least `2`. -/
-theorem HasOrderAtLeastTwo.add {f g : MvPolynomial σ R}
-    (hf : HasOrderAtLeastTwo f) (hg : HasOrderAtLeastTwo g) :
-    HasOrderAtLeastTwo (f + g) := by
-  rw [hasOrderAtLeastTwo_iff_coeff] at hf hg ⊢
-  exact ⟨by simp [hf.1, hg.1], fun j ↦ by simp [hf.2 j, hg.2 j]⟩
+/-- Every first partial derivative of a polynomial of order at least `2` at `a` vanishes at `a`. -/
+theorem eval_pderiv_eq_zero_of_two_le_orderAt {f : MvPolynomial σ R} {a : σ → R}
+    (hf : (2 : ℕ∞) ≤ orderAt f a) (j : σ) : eval a (pderiv j f) = 0 := by
+  rw [← coeff_single_one_taylor]
+  exact (le_orderAt_iff.mp hf) (Finsupp.single j 1) (by simp)
 
-/-- Scalar multiple of a polynomial of order at least `2` has order at least `2`. -/
-theorem HasOrderAtLeastTwo.smul (r : R) {f : MvPolynomial σ R} (hf : HasOrderAtLeastTwo f) :
-    HasOrderAtLeastTwo (r • f) := by
-  rw [hasOrderAtLeastTwo_iff_coeff] at hf ⊢
-  exact ⟨by simp [hf.1], fun j ↦ by simp [hf.2 j]⟩
+/-- Substitution `aeval g` by a polynomial family vanishing at `0` does not decrease `orderAt · 0`
+over any commutative semiring. -/
+theorem orderAt_zero_le_orderAt_zero_aeval {g : σ → MvPolynomial τ R}
+    (hg : ∀ i, eval 0 (g i) = 0) (f : MvPolynomial σ R) :
+    orderAt f 0 ≤ orderAt (aeval g f) 0 := by
+  simp only [orderAt_def, taylor_zero]
+  exact order_coe_le_order_coe_aeval (fun i ↦ by simpa [MvPolynomial.eval_zero] using hg i) f
 
-/-- A polynomial of order at least `2` vanishes at `0`. -/
-theorem HasOrderAtLeastTwo.eval_zero {f : MvPolynomial σ R} (hf : HasOrderAtLeastTwo f) :
-    eval 0 f = 0 := by
-  rw [MvPolynomial.eval_zero, constantCoeff_eq]
-  exact ((hasOrderAtLeastTwo_iff_coeff f).mp hf).1
-
-/-- Every first partial derivative of a polynomial of order at least `2` vanishes at `0`. -/
-theorem HasOrderAtLeastTwo.eval_zero_pderiv {f : MvPolynomial σ R} (hf : HasOrderAtLeastTwo f)
-    (j : σ) : eval 0 (pderiv j f) = 0 := by
-  rw [MvPolynomial.eval_zero, constantCoeff_eq, coeff_pderiv, zero_add]
-  simp [((hasOrderAtLeastTwo_iff_coeff f).mp hf).2 j]
-
-/-- Order-`≥ 2` is preserved under substitution `aeval g` by any polynomial family vanishing at `0`.
--/
-theorem HasOrderAtLeastTwo.aeval_of_eval_zero {g : σ → MvPolynomial τ R}
-    (hg : ∀ i, eval 0 (g i) = 0) {f : MvPolynomial σ R} (hf : HasOrderAtLeastTwo f) :
-    HasOrderAtLeastTwo (aeval g f) := by
-  have hg0 : (fun i ↦ eval 0 (g i)) = (0 : σ → R) := _root_.funext hg
-  rw [hasOrderAtLeastTwo_iff_coeff]
-  refine ⟨?_, fun j ↦ ?_⟩
-  · have h0 : (aeval g f).coeff 0 = eval 0 (aeval g f) := by
-      rw [MvPolynomial.eval_zero, constantCoeff_eq]
-    rw [h0, show eval 0 (aeval g f) = eval (fun i ↦ eval 0 (g i)) f from
-      eval_compPoly (fun _ : Unit ↦ f) g 0 (), hg0, hf.eval_zero]
-  · have h1 : (aeval g f).coeff (Finsupp.single j 1) = eval 0 (pderiv j (aeval g f)) := by
-      rw [MvPolynomial.eval_zero, constantCoeff_eq, coeff_pderiv, zero_add]
-      simp
-    rw [h1, pderiv_aeval_of_vars_subset g j Finset.Subset.rfl, map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [map_mul, show eval 0 (aeval g (pderiv i f)) = eval (fun k ↦ eval 0 (g k)) (pderiv i f) from
-      eval_compPoly (fun _ : Unit ↦ pderiv i f) g 0 (), hg0, hf.eval_zero_pderiv i, zero_mul]
-
-/-- Renaming variables preserves `HasOrderAtLeastTwo`. -/
-theorem HasOrderAtLeastTwo.rename (e : σ → τ) {f : MvPolynomial σ R}
-    (hf : HasOrderAtLeastTwo f) : HasOrderAtLeastTwo (MvPolynomial.rename e f) := by
+/-- Renaming variables (not necessarily injectively) does not decrease `orderAt · 0`. -/
+theorem orderAt_zero_le_orderAt_zero_rename (e : σ → τ) (f : MvPolynomial σ R) :
+    orderAt f 0 ≤ orderAt (MvPolynomial.rename e f) 0 := by
   have hmap : (MvPolynomial.rename e : MvPolynomial σ R →ₐ[R] MvPolynomial τ R) =
       aeval (fun i ↦ (X (e i) : MvPolynomial τ R)) :=
     MvPolynomial.algHom_ext fun i ↦ by simp
   rw [AlgHom.congr_fun hmap f]
-  exact hf.aeval_of_eval_zero fun i ↦ by simp
+  exact orderAt_zero_le_orderAt_zero_aeval (fun i ↦ by simp) f
 
-/-- Linear change of variables `g j = ∑ k, C (A j k) * X k` preserves `HasOrderAtLeastTwo`. -/
-theorem HasOrderAtLeastTwo.aeval_linear [Fintype τ] {A : σ → τ → R} {g : σ → MvPolynomial τ R}
-    (hg : ∀ j, g j = ∑ k : τ, C (A j k) * X k) {f : MvPolynomial σ R}
-    (hf : HasOrderAtLeastTwo f) : HasOrderAtLeastTwo (aeval g f) :=
-  hf.aeval_of_eval_zero fun j ↦ by simp [hg j]
+/-- Linear change of variables `g j = ∑ k, C (A j k) * X k` does not decrease `orderAt · 0`. -/
+theorem orderAt_zero_le_orderAt_zero_aeval_linear [Fintype τ] {A : σ → τ → R}
+    {g : σ → MvPolynomial τ R} (hg : ∀ j, g j = ∑ k : τ, C (A j k) * X k)
+    (f : MvPolynomial σ R) :
+    orderAt f 0 ≤ orderAt (aeval g f) 0 :=
+  orderAt_zero_le_orderAt_zero_aeval (fun j ↦ by simp [hg j]) f
 
-/-- An order-`≥ 2` polynomial with no active variables is identically zero. -/
-theorem HasOrderAtLeastTwo.eq_zero_of_vars_eq_empty {f : MvPolynomial σ R}
-    (hf : HasOrderAtLeastTwo f) (hv : f.vars = ∅) : f = 0 := by
-  rw [vars_eq_empty_iff_eq_C.mp hv, ((hasOrderAtLeastTwo_iff_coeff f).mp hf).1, map_zero]
+/-- A polynomial of positive order at `0` with no active variables is identically zero. -/
+theorem eq_zero_of_orderAt_zero_pos_of_vars_eq_empty {f : MvPolynomial σ R}
+    (hf : 0 < orderAt f 0) (hv : f.vars = ∅) : f = 0 := by
+  have h0 : f.coeff 0 = 0 := by
+    simpa [MvPolynomial.eval_zero, constantCoeff_eq] using orderAt_pos_iff.mp hf
+  rw [vars_eq_empty_iff_eq_C.mp hv, h0, map_zero]
 
 end OrderTwoSemiring
-
-section OrderTwoRing
-
-variable {R σ : Type*} [CommRing R]
-
-/-- Negation of a polynomial of order at least `2` has order at least `2`. -/
-theorem HasOrderAtLeastTwo.neg {f : MvPolynomial σ R} (hf : HasOrderAtLeastTwo f) :
-    HasOrderAtLeastTwo (-f) := by
-  rw [hasOrderAtLeastTwo_iff_coeff] at hf ⊢
-  exact ⟨by simp [hf.1], fun j ↦ by simp [hf.2 j]⟩
-
-end OrderTwoRing
 
 /-! ### 4. Strictly lower triangular polynomial maps and explicit recursive inverses -/
 
@@ -561,7 +531,7 @@ theorem IsStrictlyLowerTriangularPoly.pderiv_eq_zero_of_le
 theorem IsStrictlyLowerTriangularPoly.vars_zero {g : Fin n → MvPolynomial (Fin n) R}
     (hg : IsStrictlyLowerTriangularPoly g) (hn : 0 < n) :
     (g ⟨0, hn⟩).vars = ∅ :=
-  Finset.eq_empty_iff_forall_notMem.mpr fun j hj ↦ Nat.not_lt_zero j.1 (hg ⟨0, hn⟩ j hj)
+  Finset.eq_empty_iff_forall_notMem.mpr fun j hj ↦ Nat.not_lt_zero j.val (hg ⟨0, hn⟩ j hj)
 
 /-- If a strictly lower triangular family has vanishing constant term at coordinate `0`, then its
 `0`-th coordinate is identically `0`. -/
@@ -575,9 +545,9 @@ theorem IsStrictlyLowerTriangularPoly.apply_zero_eq_zero_of_coeff_zero
 coordinate is identically `0`. -/
 theorem IsStrictlyLowerTriangularPoly.apply_zero_eq_zero
     {g : Fin n → MvPolynomial (Fin n) R} (hg : IsStrictlyLowerTriangularPoly g)
-    (hn : 0 < n) (ho : HasOrderAtLeastTwo (g ⟨0, hn⟩)) :
+    (hn : 0 < n) (ho : (2 : ℕ∞) ≤ orderAt (g ⟨0, hn⟩) 0) :
     g ⟨0, hn⟩ = 0 :=
-  ho.eq_zero_of_vars_eq_empty (hg.vars_zero hn)
+  eq_zero_of_orderAt_zero_pos_of_vars_eq_empty (lt_of_lt_of_le (by decide) ho) (hg.vars_zero hn)
 
 /-- Over a characteristic-zero commutative semiring without zero divisors, strict lower
 triangularity is equivalent to vanishing of all upper-triangular partial derivatives. -/
@@ -616,7 +586,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 lower triangular. -/
 theorem isLowerTriangular_jacobianMatrix_triangularPolyMap (r : Fin n → R)
     {g : Fin n → MvPolynomial (Fin n) R} (hg : IsStrictlyLowerTriangularPoly g) :
-    (jacobianMatrix (triangularPolyMap r g)).IsLowerTriangular := by
+    (PaperLib.MvPolynomial.jacobianMatrix (triangularPolyMap r g)).IsLowerTriangular := by
   intro i j hij
   have hij_lt : i < j := hij
   simp only [jacobianMatrix_apply, triangularPolyMap_apply, map_add, pderiv_C_mul,
@@ -627,7 +597,7 @@ theorem isLowerTriangular_jacobianMatrix_triangularPolyMap (r : Fin n → R)
 `triangularPolyMap r g` is the constant polynomial `C (∏ i, r i)`. -/
 theorem det_jacobianMatrix_triangularPolyMap (r : Fin n → R)
     {g : Fin n → MvPolynomial (Fin n) R} (hg : IsStrictlyLowerTriangularPoly g) :
-    (jacobianMatrix (triangularPolyMap r g)).det = C (∏ i, r i) := by
+    (PaperLib.MvPolynomial.jacobianMatrix (triangularPolyMap r g)).det = C (∏ i, r i) := by
   rw [Matrix.det_of_isLowerTriangular _ (isLowerTriangular_jacobianMatrix_triangularPolyMap r hg),
     map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -640,14 +610,14 @@ recursion on the coordinate index `i.1`. -/
 noncomputable def triangularPolyInv (r : Fin n → Rˣ) (g : Fin n → MvPolynomial (Fin n) R)
     (i : Fin n) : MvPolynomial (Fin n) R :=
   C (↑(r i)⁻¹ : R) *
-    (X i - aeval (fun j : Fin n ↦ if _ : j.1 < i.1 then triangularPolyInv r g j else 0) (g i))
-termination_by i.1
+    (X i - aeval (fun j : Fin n ↦ if _ : j.val < i.val then triangularPolyInv r g j else 0) (g i))
+termination_by i.val
 
 /-- Definitional one-step unfolding of `MvPolynomial.triangularPolyInv`. -/
 theorem triangularPolyInv_def (r : Fin n → Rˣ) (g : Fin n → MvPolynomial (Fin n) R) (i : Fin n) :
     triangularPolyInv r g i =
       C (↑(r i)⁻¹ : R) *
-        (X i - aeval (fun j : Fin n ↦ if _ : j.1 < i.1 then triangularPolyInv r g j else 0)
+        (X i - aeval (fun j : Fin n ↦ if _ : j.val < i.val then triangularPolyInv r g j else 0)
           (g i)) := by
   rw [triangularPolyInv]
 
@@ -660,7 +630,7 @@ theorem triangularPolyInv_eq (r : Fin n → Rˣ) {g : Fin n → MvPolynomial (Fi
   conv_lhs => rw [triangularPolyInv]
   congr 2
   refine aeval_congr_vars fun j hj ↦ ?_
-  have hji : j.1 < i.1 := hg i j hj
+  have hji : j.val < i.val := hg i j hj
   simp [hji]
 
 /-- Over any commutative ring `R`, `triangularPolyInv r g` is a two-sided polynomial inverse of
@@ -686,12 +656,12 @@ theorem isPolyInverse_triangularPolyMap_triangularPolyInv (r : Fin n → Rˣ)
         have hgi : aeval (compPoly Q P) (g i₀) = g i₀ := by
           trans aeval (X : Fin n → MvPolynomial (Fin n) R) (g i₀)
           · refine aeval_congr_vars fun j hj ↦ ?_
-            exact ih j.1 (hg i₀ j hj) j.2
-          · simp
+            exact ih j.val (hg i₀ j hj) j.isLt
+          · exact aeval_X_left_apply (g i₀)
         rw [hgi]
         simp only [P, triangularPolyMap_apply, add_sub_cancel_right, algebraMap_eq]
         rw [← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
-    exact hstrong i.1 i.2
+    exact hstrong i.val i.isLt
   · change aeval Q (C (r i : R) * X i + g i) = X i
     rw [map_add, map_mul, aeval_C, aeval_X,
       show Q i = C (↑(r i)⁻¹ : R) * (X i - aeval Q (g i)) from triangularPolyInv_eq r hg i]
@@ -798,11 +768,12 @@ variable {R ι : Type*} [CommRing R]
 formal Jacobian determinant of `P`. -/
 theorem det_jacobianMatrix_conjPermPoly [Fintype ι] [DecidableEq ι]
     (e : Equiv.Perm ι) (P : ι → MvPolynomial ι R) :
-    (jacobianMatrix (conjPermPoly e P)).det = rename e.symm (jacobianMatrix P).det := by
+    (PaperLib.MvPolynomial.jacobianMatrix (conjPermPoly e P)).det = rename e.symm
+      (PaperLib.MvPolynomial.jacobianMatrix P).det := by
   rw [conjPermPoly_def, jacobianMatrix_rename_perm]
-  have hmap : (((jacobianMatrix P).submatrix e e).map (rename e.symm)).det =
-      rename e.symm ((jacobianMatrix P).submatrix e e).det :=
-    ((rename e.symm).map_det ((jacobianMatrix P).submatrix e e)).symm
+  have hmap : (((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e).map (rename e.symm)).det =
+      rename e.symm ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e).det :=
+    ((rename e.symm).map_det ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e)).symm
   rw [hmap, Matrix.det_submatrix_equiv_self]
 
 /-- Explicit inverse formula for a polynomial map `triangularPolyMap (fun i ↦ (r i : R)) f` whose
@@ -852,14 +823,14 @@ theorem isStrictlyLowerTriangularPoly_shearInt :
     decide
 
 /-- Each coordinate of the quadratic shear perturbation `(0, X₀^2)` over `ℤ` has order at least
-`2`. -/
-theorem hasOrderAtLeastTwo_shearInt (i : Fin 2) :
-    HasOrderAtLeastTwo
-      (if i = 0 then (0 : MvPolynomial (Fin 2) ℤ) else (X 0 : MvPolynomial (Fin 2) ℤ) ^ 2) := by
+`2` at `0`. -/
+theorem two_le_orderAt_zero_shearInt (i : Fin 2) :
+    (2 : ℕ∞) ≤ orderAt
+      (if i = 0 then (0 : MvPolynomial (Fin 2) ℤ) else (X 0 : MvPolynomial (Fin 2) ℤ) ^ 2) 0 := by
   fin_cases i
-  · simpa using HasOrderAtLeastTwo.zero
+  · simp [orderAt_zero]
   · have hne : (1 : Fin 2) ≠ 0 := by decide
-    simp only [Fin.mk_one, hne, ↓reduceIte, hasOrderAtLeastTwo_iff_coeff]
+    simp only [Fin.mk_one, hne, ↓reduceIte, two_le_orderAt_zero_iff_coeff]
     have hsq : (X (0 : Fin 2) : MvPolynomial (Fin 2) ℤ) ^ 2 =
         monomial (Finsupp.single (0 : Fin 2) 2) 1 := by
       rw [sq, X, monomial_mul_monomial, one_mul, ← Finsupp.single_add]
@@ -913,11 +884,11 @@ theorem isPolyInverse_shearInt :
     fin_cases i <;> simp
   rwa [hmap] at hinv
 
-/-- Negative witness for `HasOrderAtLeastTwo`: `X 0` on `Fin 2` over `ℤ` does not have order at
-least `2`. -/
-theorem not_hasOrderAtLeastTwo_X_zero_int :
-    ¬ HasOrderAtLeastTwo (X (0 : Fin 2) : MvPolynomial (Fin 2) ℤ) := by
-  rw [hasOrderAtLeastTwo_iff_coeff]
+/-- Negative witness for order `≥ 2`: `X 0` on `Fin 2` over `ℤ` does not have order at least `2`
+at `0`. -/
+theorem not_two_le_orderAt_zero_X_zero_int :
+    ¬ (2 : ℕ∞) ≤ orderAt (X (0 : Fin 2) : MvPolynomial (Fin 2) ℤ) 0 := by
+  rw [two_le_orderAt_zero_iff_coeff]
   intro h
   have h1 := h.2 0
   simp [X] at h1
@@ -935,7 +906,8 @@ theorem not_isStrictlyLowerTriangularPoly_const_X_one_int :
 theorem not_hasPolyInverse_sq_fin1_int :
     ¬ HasPolyInverse (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) ℤ) ^ 2) := by
   intro hinv
-  have hdet : (jacobianMatrix (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) ℤ) ^ 2)).det =
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix (fun _ : Fin 1 ↦
+    (X 0 : MvPolynomial (Fin 1) ℤ) ^ 2)).det =
       2 * X 0 := by
     rw [Matrix.det_fin_one]
     simp
@@ -950,7 +922,7 @@ theorem not_hasPolyInverse_sq_fin2_int :
     ¬ HasPolyInverse
       (fun i : Fin 2 ↦ if i = 0 then (X 0 : MvPolynomial (Fin 2) ℤ) ^ 2 else X 1) := by
   intro hinv
-  have hdet : (jacobianMatrix
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix
       (fun i : Fin 2 ↦ if i = 0 then (X 0 : MvPolynomial (Fin 2) ℤ) ^ 2 else X 1)).det =
       2 * X 0 := by
     rw [Matrix.det_fin_two]

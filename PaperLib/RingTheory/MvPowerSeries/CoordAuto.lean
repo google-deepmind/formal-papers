@@ -44,6 +44,11 @@ sharpness counterexamples.
   `MvPowerSeries.homogCompFamily_succ_substComp_comm`: truncation calculus and uniqueness.
 - `MvPowerSeries.cutoff_sharpness_zero`, `MvPowerSeries.cutoff_sharpness_nonconstant`:
   sharpness witnesses at `k = 0` over nontrivial rings and for nilpotent constant terms.
+
+## References
+
+* Xue Zhang, *Periodic multivariate formal power series*, arXiv:2206.05525 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +184,7 @@ theorem isUnit_det_originJacobian [Fintype σ] [DecidableEq σ] (φ : CoordAuto 
 /-- Canonical equivalence between `CoordAuto σ R` and `{f // IsFormalCoordAuto f}`. -/
 def equivSubtype : CoordAuto σ R ≃ {f : σ → MvPowerSeries σ R // IsFormalCoordAuto f} where
   toFun φ := ⟨φ.toFun, φ.isFormalCoordAuto'⟩
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -188,7 +193,7 @@ def equivSubtype : CoordAuto σ R ≃ {f : σ → MvPowerSeries σ R // IsFormal
 
 @[simp, grind =] theorem equivSubtype_symm_apply
     (f : {f : σ → MvPowerSeries σ R // IsFormalCoordAuto f}) :
-    equivSubtype.symm f = ⟨f.1, f.2⟩ := by rfl
+    equivSubtype.symm f = ⟨f.val, f.property⟩ := by rfl
 
 end CoordAutoAPI
 
@@ -326,7 +331,7 @@ theorem eq_mul_linearSection (φ : CoordAuto σ R) :
 and `A : Matrix.GeneralLinearGroup σ R`. -/
 theorem existsUnique_ker_mul_linearSection (φ : CoordAuto σ R) :
     ∃! p : (jacobianHom (σ := σ) (R := R)).ker × Matrix.GeneralLinearGroup σ R,
-      φ = p.1.1 * linearSection p.2 := by
+      φ = p.1.val * linearSection p.2 := by
   refine ⟨⟨⟨φ * linearSection (jacobianHom φ)⁻¹, mul_linearSection_inv_mem_ker φ⟩,
     jacobianHom φ⟩, eq_mul_linearSection φ, ?_⟩
   rintro ⟨⟨ψ, hψ⟩, A⟩ h

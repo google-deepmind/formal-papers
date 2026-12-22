@@ -72,6 +72,8 @@ good ultrafilters (κ-goodness in the sense of Keisler):
   DOI: 10.2307/1970549.
 * W. W. Comfort and S. Negrepontis, *The Theory of Ultrafilters*, Grundlehren der mathematischen
   Wissenschaften **211**, Springer-Verlag, Berlin, 1974, DOI: 10.1007/978-3-642-65780-1.
+* Paul E. Lammert, *Good ultrafilters and highly saturated models: a friendly explanation*,
+  arXiv:1512.01827 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

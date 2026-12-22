@@ -46,6 +46,11 @@ probability laws and real random variables:
 * `ProbabilityTheory.eq_kendallTau_of_sklarCopula_eq`,
   `ProbabilityTheory.integrable_kendallUStat`, `ProbabilityTheory.integral_kendallUStat`: Sklar
   copula determination and U-statistic unbiasedness.
+
+## References
+
+* Francesca Arrigo, Desmond J. Higham, Vanni Noferini, *A Theory for Backtrack-Downweighted
+  Walks*, arXiv:2012.02999 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

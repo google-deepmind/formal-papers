@@ -273,53 +273,53 @@ private abbrev pMinor (A : Matrix n n ℂ) (i : n) : Matrix (MinorIdx n i) (Mino
 private abbrev minorCol (A : Matrix n n ℂ) (i : n) : MinorIdx n i → ℂ := fun a ↦ A a i
 
 private lemma sum_compl_singleton_add {M : Type*} [AddCommMonoid M] (i : n) (f : n → M) :
-    f i + ∑ j : MinorIdx n i, f j.1 = ∑ x, f x := by
+    f i + ∑ j : MinorIdx n i, f j.val = ∑ x, f x := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ i)]
-  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : MinorIdx n i) _ ↦ j.1)
-    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : MinorIdx n i) _ ↦ j.val)
+    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl))
 
 private lemma minor_offDiag_row_eq {R A' : Matrix n n ℂ} {i : n}
     {R' : Matrix (MinorIdx n i) (MinorIdx n i) ℂ} {aᵢ : MinorIdx n i → ℂ}
     (hinv_right : pMinor A' i * R' = 1) (hmul_left : R * A' = 1)
-    (hrow : ∀ m : MinorIdx n i, A' i m.1 = star (aᵢ m)) :
-    (fun l : MinorIdx n i ↦ R i l.1) = -(R i i • (star aᵢ ᵥ* R')) := by
-  have hsys : (fun l : MinorIdx n i ↦ R i l.1) ᵥ* pMinor A' i = -(R i i • star aᵢ) := by
-    ext m; have hm := congrFun (congrFun hmul_left i) m.1
+    (hrow : ∀ m : MinorIdx n i, A' i m.val = star (aᵢ m)) :
+    (fun l : MinorIdx n i ↦ R i l.val) = -(R i i • (star aᵢ ᵥ* R')) := by
+  have hsys : (fun l : MinorIdx n i ↦ R i l.val) ᵥ* pMinor A' i = -(R i i • star aᵢ) := by
+    ext m; have hm := congrFun (congrFun hmul_left i) m.val
     rw [Matrix.mul_apply, ← sum_compl_singleton_add i, hrow m,
-      show (1 : Matrix n n ℂ) i m.1 = 0 by simp [m.2.symm]] at hm
-    change ∑ l : MinorIdx n i, R i l.1 * A' l.1 m.1 = -(R i i * star (aᵢ m))
+      show (1 : Matrix n n ℂ) i m.val = 0 by simp [m.property.symm]] at hm
+    change ∑ l : MinorIdx n i, R i l.val * A' l.val m.val = -(R i i * star (aᵢ m))
     linear_combination hm
-  calc (fun l : MinorIdx n i ↦ R i l.1) = (fun l ↦ R i l.1) ᵥ* (pMinor A' i * R') := by
+  calc (fun l : MinorIdx n i ↦ R i l.val) = (fun l ↦ R i l.val) ᵥ* (pMinor A' i * R') := by
         rw [hinv_right, vecMul_one]
-    _ = ((fun l ↦ R i l.1) ᵥ* pMinor A' i) ᵥ* R' := (vecMul_vecMul _ _ _).symm
+    _ = ((fun l ↦ R i l.val) ᵥ* pMinor A' i) ᵥ* R' := (vecMul_vecMul _ _ _).symm
     _ = -(R i i • (star aᵢ ᵥ* R')) := by rw [hsys, neg_vecMul, smul_vecMul]
 
 private lemma minor_block_col_eq {R A' : Matrix n n ℂ} {i : n}
     {R' : Matrix (MinorIdx n i) (MinorIdx n i) ℂ} {aᵢ : MinorIdx n i → ℂ} (k : MinorIdx n i)
     (hinv_left : R' * pMinor A' i = 1) (hmul_right : A' * R = 1)
-    (hcol : ∀ m : MinorIdx n i, A' m.1 i = aᵢ m) :
-    (fun l : MinorIdx n i ↦ R l.1 k.1) = (fun l ↦ R' l k) - R i k.1 • (R' *ᵥ aᵢ) := by
-  have hsys : pMinor A' i *ᵥ (fun l : MinorIdx n i ↦ R l.1 k.1) =
-      (fun m ↦ (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k) - R i k.1 • aᵢ := by
-    ext m; have hm := congrFun (congrFun hmul_right m.1) k.1
+    (hcol : ∀ m : MinorIdx n i, A' m.val i = aᵢ m) :
+    (fun l : MinorIdx n i ↦ R l.val k.val) = (fun l ↦ R' l k) - R i k.val • (R' *ᵥ aᵢ) := by
+  have hsys : pMinor A' i *ᵥ (fun l : MinorIdx n i ↦ R l.val k.val) =
+      (fun m ↦ (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k) - R i k.val • aᵢ := by
+    ext m; have hm := congrFun (congrFun hmul_right m.val) k.val
     rw [Matrix.mul_apply, ← sum_compl_singleton_add i, hcol m,
-      show (1 : Matrix n n ℂ) m.1 k.1 = (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k by
+      show (1 : Matrix n n ℂ) m.val k.val = (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k by
         simp [Matrix.one_apply, Subtype.ext_iff]] at hm
-    change ∑ l : MinorIdx n i, A' m.1 l.1 * R l.1 k.1 =
-      (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k - R i k.1 * aᵢ m
+    change ∑ l : MinorIdx n i, A' m.val l.val * R l.val k.val =
+      (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k - R i k.val * aᵢ m
     linear_combination hm
   have hone_col : R' *ᵥ (fun m ↦ (1 : Matrix (MinorIdx n i) (MinorIdx n i) ℂ) m k) =
       fun l ↦ R' l k := by
     ext l; have hl := congrFun (congrFun (Matrix.mul_one R') l) k; rwa [Matrix.mul_apply] at hl
-  calc (fun l : MinorIdx n i ↦ R l.1 k.1) = R' *ᵥ (pMinor A' i *ᵥ (fun l ↦ R l.1 k.1)) := by
+  calc (fun l : MinorIdx n i ↦ R l.val k.val) = R' *ᵥ (pMinor A' i *ᵥ (fun l ↦ R l.val k.val)) := by
         rw [mulVec_mulVec, hinv_left, one_mulVec]
-    _ = (fun l ↦ R' l k) - R i k.1 • (R' *ᵥ aᵢ) := by rw [hsys, mulVec_sub, mulVec_smul, hone_col]
+    _ = (fun l ↦ R' l k) - R i k.val • (R' *ᵥ aᵢ) := by rw [hsys, mulVec_sub, mulVec_smul, hone_col]
 
 /-- Complementary block entry identity for `R = (A - z • 1)⁻¹` away from index `i`. -/
 theorem inv_sub_smul_one_apply_minor (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (i : n)
     (j k : {a // a ≠ i}) :
-    (A - z • 1)⁻¹ j.1 k.1 =
+    (A - z • 1)⁻¹ j.val k.val =
       ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ j k +
         (A - z • 1)⁻¹ i i *
           ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
@@ -335,13 +335,14 @@ theorem inv_sub_smul_one_apply_minor (hA : A.IsHermitian) {z : ℂ} (hz : z.im �
     rw [hsub]; exact Matrix.nonsing_inv_mul _ hu'
   have hinv_right : pMinor (A - z • 1) i * (pMinor A i - z • 1)⁻¹ = 1 := by
     rw [hsub]; exact Matrix.mul_nonsing_inv _ hu'
-  have hrow (m : MinorIdx n i) : (A - z • 1) i m.1 = star (minorCol A i m) := by
-    simp [minorCol, m.2.symm, ← hA.apply i m.1]
-  have hcol (m : MinorIdx n i) : (A - z • 1) m.1 i = minorCol A i m := by simp [minorCol, m.2]
+  have hrow (m : MinorIdx n i) : (A - z • 1) i m.val = star (minorCol A i m) := by
+    simp [minorCol, m.property.symm, ← hA.apply i m.val]
+  have hcol (m : MinorIdx n i) : (A - z • 1) m.val i = minorCol A i m := by
+    simp [minorCol, m.property]
   have hj := congrFun (minor_block_col_eq k hinv_left (Matrix.mul_nonsing_inv _ hu) hcol) j
   have hk := congrFun (minor_offDiag_row_eq hinv_right (Matrix.nonsing_inv_mul _ hu) hrow) k
   simp only [Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul] at hj hk
-  change (A - z • 1)⁻¹ j.1 k.1 = (pMinor A i - z • 1)⁻¹ j k + (A - z • 1)⁻¹ i i *
+  change (A - z • 1)⁻¹ j.val k.val = (pMinor A i - z • 1)⁻¹ j k + (A - z • 1)⁻¹ i i *
     (((pMinor A i - z • 1)⁻¹ *ᵥ minorCol A i) j * (star (minorCol A i) ᵥ* (pMinor A i - z • 1)⁻¹) k)
   rw [hj, hk]; ring
 
@@ -354,10 +355,10 @@ theorem trace_inv_sub_smul_one_sub_minor (hA : A.IsHermitian) {z : ℂ} (hz : z.
           ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
             fun a : {a // a ≠ i} ↦ A a i)) := by
   let R := (A - z • 1)⁻¹; let R' := (pMinor A i - z • 1)⁻¹
-  have htr : R.trace = R i i + ∑ j : MinorIdx n i, R j.1 j.1 :=
+  have htr : R.trace = R i i + ∑ j : MinorIdx n i, R j.val j.val :=
     (sum_compl_singleton_add i fun x ↦ R x x).symm
   have hdiag (j : MinorIdx n i) :
-      R j.1 j.1 = R' j j + R i i * ((R' *ᵥ minorCol A i) j * (star (minorCol A i) ᵥ* R') j) :=
+      R j.val j.val = R' j j + R i i * ((R' *ᵥ minorCol A i) j * (star (minorCol A i) ᵥ* R') j) :=
     hA.inv_sub_smul_one_apply_minor hz i j j
   have hquad : ∑ j : MinorIdx n i, (R' *ᵥ minorCol A i) j * (star (minorCol A i) ᵥ* R') j =
       star (minorCol A i) ⬝ᵥ ((R' * R') *ᵥ minorCol A i) :=
@@ -435,7 +436,7 @@ theorem im_neg_inv_inv_sub_smul_one_apply_self (hA : A.IsHermitian) {z : ℂ} (h
     z.im * (1 + ∑ j : MinorIdx n i, ‖((pMinor A i - z • 1)⁻¹ *ᵥ minorCol A i) j‖ ^ 2)
   rw [show -((A - z • 1)⁻¹ i i)⁻¹ =
       z - A i i + star (minorCol A i) ⬝ᵥ ((pMinor A i - z • 1)⁻¹ *ᵥ minorCol A i) by
-    rw [hA.inv_inv_sub_smul_one_apply_self (by simpa using hz) i]; ring,
+    rw [hA.inv_inv_sub_smul_one_apply_self (by simpa using hz) i, Matrix.minorResolvent_def]; ring,
     add_im, sub_im, hAii_im, sub_zero, hward]; ring
 
 private lemma norm_star_dotProduct_sq_inv_sub_smul_one_mulVec_le {m : Type*} [Fintype m]
@@ -504,7 +505,8 @@ theorem norm_normalized_minor_trace_sub_resolventTransform_spectralMeasure_le [N
         resolventTransform (A.spectralMeasure hA : Measure ℝ) z‖ ≤
       ((Fintype.card n : ℝ) * z.im)⁻¹ := by
   rw [Matrix.resolventTransform_spectralMeasure A hA
-    (hA.notMem_spectrum_of_im_ne_zero (by simpa using hz.ne'))]
+    (hA.notMem_spectrum_of_im_ne_zero (by simpa using hz.ne')),
+    Matrix.normalizedResolventTrace_def]
   exact hA.norm_normalized_minor_trace_sub_le hz i
 
 /-- Diagonal resolvent entry in terms of `Matrix.schurFluctuation` for `z.im ≠ 0`. -/
@@ -512,7 +514,8 @@ theorem inv_sub_smul_one_apply_self_eq_schurFluctuation (hA : A.IsHermitian) (v 
     (hz : z.im ≠ 0) (i : n) :
     (A - z • 1)⁻¹ i i = (A.schurFluctuation v z i - z -
       (v : ℂ) * (((Fintype.card n : ℂ)⁻¹) * (A - z • 1)⁻¹.trace))⁻¹ := by
-  rw [hA.inv_sub_smul_one_apply_self_eq (by simpa using hz) i, Matrix.schurFluctuation_def]
+  rw [hA.inv_sub_smul_one_apply_self_eq (by simpa using hz) i, Matrix.minorResolvent_def,
+    Matrix.schurFluctuation_def]
   congr 1; ring
 
 /-- Exact self-consistent semicircle residual identity for Hermitian `A` on `[Nonempty n]`. -/
@@ -532,7 +535,7 @@ theorem semicircleResidual_normalized_trace_eq [Nonempty n] (hA : A.IsHermitian)
       · have him := hA.im_inv_sub_smul_one_apply_self_pos (by simpa using hpos) i
         exact fun h0 ↦ by simp [h0] at him
     have hmul : ((A - z • 1)⁻¹ i i)⁻¹ * (A - z • 1)⁻¹ i i = 1 := inv_mul_cancel₀ hRii_ne
-    rw [hA.inv_inv_sub_smul_one_apply_self (by simpa using hz) i] at hmul
+    rw [hA.inv_inv_sub_smul_one_apply_self (by simpa using hz) i, Matrix.minorResolvent_def] at hmul
     rw [Matrix.schurFluctuation_def]
     change ((v : ℂ) * mA + z) * (A - z • 1)⁻¹ i i + 1 = (A i i -
       (star (minorCol A i) ⬝ᵥ ((pMinor A i - z • 1)⁻¹ *ᵥ minorCol A i) - (v : ℂ) * mA)) *
@@ -576,7 +579,8 @@ theorem semicircleResidual_resolventTransform_spectralMeasure_eq [Nonempty n] (h
         (resolventTransform (A.spectralMeasure hA : Measure ℝ) z) =
       ((Fintype.card n : ℂ)⁻¹) * ∑ i, A.schurFluctuation v z i * (A - z • 1)⁻¹ i i := by
   rw [Matrix.resolventTransform_spectralMeasure A hA
-    (hA.notMem_spectrum_of_im_ne_zero (by simpa using hz))]
+    (hA.notMem_spectrum_of_im_ne_zero (by simpa using hz)),
+    Matrix.normalizedResolventTrace_def]
   exact hA.semicircleResidual_normalized_trace_eq v hz
 
 /-- Active `Fin 2` witness for Hermitian Schur leave-one-out trace interlacing and self-consistent

@@ -80,6 +80,9 @@ nearest-neighbor birth–death chains on `ℕ`.
 
 * R. Durrett, *Probability: Theory and Examples*, 5th ed., Cambridge University Press (2019),
   §6.6–6.7 (Lemma 6.7.1, Theorem 6.6.4, and p. 304).
+* Maximilian Engel, Guillermo Olicón-Méndez, Nathalie Unger, Stefanie Winkelmann,
+  *Synchronization and random attractors for reaction jump processes*, arXiv:2207.00602 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,9 +326,9 @@ theorem isIrreducible_subtype_pow_period_cyclicClass (x₀ : α) (i : ℕ) :
       ((κ ^ κ.period x₀).subtype (κ.measurableSet_cyclicClass x₀ i)) := by
   rw [isIrreducible_count_iff_forall_reaches]
   intro y z
-  obtain ⟨n₁, hn₁_mod, hn₁⟩ := (mem_cyclicClass_iff κ x₀ y.1 i).mp y.2
-  obtain ⟨n₂, hn₂_mod, hn₂⟩ := (mem_cyclicClass_iff κ x₀ z.1 i).mp z.2
-  obtain ⟨a, ha⟩ := exists_pos_pow_apply_singleton (κ := κ) y.1 x₀
+  obtain ⟨n₁, hn₁_mod, hn₁⟩ := (mem_cyclicClass_iff κ x₀ y.val i).mp y.property
+  obtain ⟨n₂, hn₂_mod, hn₂⟩ := (mem_cyclicClass_iff κ x₀ z.val i).mp z.property
+  obtain ⟨a, ha⟩ := exists_pos_pow_apply_singleton (κ := κ) y.val x₀
   have hd₁ : κ.period x₀ ∣ n₁ + a := period_dvd_of_pos_pow_self κ (pow_add_apply_pos hn₁ ha)
   have hd₂ : κ.period x₀ ∣ a + n₂ := by
     refine Nat.dvd_of_mod_eq_zero ?_
@@ -345,8 +348,8 @@ theorem isAperiodic_subtype_pow_period_cyclicClass (x₀ : α) (i : ℕ) :
     ((κ ^ κ.period x₀).subtype (κ.measurableSet_cyclicClass x₀ i)).IsAperiodic := by
   rw [isAperiodic_iff]
   intro y
-  have hper : κ.period y.1 = κ.period x₀ := period_eq_period y.1 x₀
-  have hev := eventually_pos_pow_period_mul_apply_singleton κ y.1
+  have hper : κ.period y.val = κ.period x₀ := period_eq_period y.val x₀
+  have hev := eventually_pos_pow_period_mul_apply_singleton κ y.val
   rw [hper, eventually_atTop] at hev
   obtain ⟨K, hK⟩ := hev
   let m : ℕ := max K 1
@@ -587,31 +590,31 @@ theorem Invariant.tendsto_tvDist_pow_period_mul_comp {ρ : Measure α} [IsProbab
   have hπW_ae : ∀ᵐ x ∂μW, x ∈ Set.range (Subtype.val : W → α) := by
     simpa only [Subtype.range_coe] using (ae_iff.mpr hμW_compl : ∀ᵐ x ∂μW, x ∈ W)
   have : IsProbabilityMeasure πW :=
-    (MeasurableEmbedding.subtype_coe hW).isProbabilityMeasure_comap hπW_ae
+    (MeasurableEmbedding.subtypeVal hW).isProbabilityMeasure_comap hπW_ae
   have hπW_inv : η.Invariant πW :=
     (invariant_comap_subtype_iff (κ ^ κ.period x₀) hW hclosed μW hμW_compl).mpr hμW_inv
   have hπW_map : πW.map Subtype.val = μW := by
-    rw [map_comap_subtype_coe hW, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hμW_compl)]
+    rw [map_comap_subtypeVal hW, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hμW_compl)]
   let νW : Measure W := ν.comap Subtype.val
   have hνW_ae : ∀ᵐ x ∂ν, x ∈ Set.range (Subtype.val : W → α) := by
     simpa only [Subtype.range_coe] using (ae_iff.mpr hν : ∀ᵐ x ∂ν, x ∈ W)
   have : IsProbabilityMeasure νW :=
-    (MeasurableEmbedding.subtype_coe hW).isProbabilityMeasure_comap hνW_ae
+    (MeasurableEmbedding.subtypeVal hW).isProbabilityMeasure_comap hνW_ae
   have hνW_map : νW.map Subtype.val = ν := by
-    rw [map_comap_subtype_coe hW, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hν)]
+    rw [map_comap_subtypeVal hW, Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hν)]
   have hlim : Tendsto (fun n : ℕ ↦ tvDist ((η ^ n : Kernel W W) ∘ₘ νW) πW) atTop (𝓝 0) :=
     hπW_inv.tendsto_tvDist_pow_comp haper νW
   refine squeeze_zero (fun _ ↦ tvDist_nonneg) (fun n ↦ ?_) hlim
   have hmap_lhs : ((η ^ n : Kernel W W) ∘ₘ νW).map Subtype.val =
       (κ ^ (κ.period x₀ * n)) ∘ₘ ν := by
-    rw [Measure.map_comp _ _ measurable_subtype_coe,
+    rw [Measure.map_comp _ _ measurable_subtypeVal,
       map_subtype_pow (κ ^ κ.period x₀) hW hclosed n, ← comp_deterministic_eq_comap,
       ← Measure.comp_assoc, Measure.deterministic_comp_eq_map, hνW_map, ← pow_mul]
   calc tvDist ((κ ^ (κ.period x₀ * n)) ∘ₘ ν) μW
       = tvDist (((η ^ n : Kernel W W) ∘ₘ νW).map Subtype.val) (πW.map Subtype.val) := by
         rw [hmap_lhs, hπW_map]
     _ ≤ tvDist ((η ^ n : Kernel W W) ∘ₘ νW) πW :=
-        tvDist_map_le measurable_subtype_coe _ _ (by simp)
+        tvDist_map_le measurable_subtypeVal _ _ (by simp)
 
 /-- **Periodic total-variation convergence from a point in a cyclic class.**
 For any `κ`-invariant probability measure `ρ` and any state `x ∈ κ.cyclicClass x₀ i`,
@@ -836,7 +839,7 @@ theorem mod_two_eq_of_pos_pow_reflectingBirthDeathKernel :
     rw [hxy, add_zero]
   | succ n ih =>
     intro x y h
-    rw [Nat.add_comm n 1, pow_add_apply_singleton] at h
+    rw [Nat.add_comm n 1, pow_add_apply_eq_tsum] at h
     have hne0 : (∑' z : ℕ, (reflectingBirthDeathKernel p hp0 hp ^ 1) x {z} *
         (reflectingBirthDeathKernel p hp0 hp ^ n) z {y}) ≠ 0 := h.ne'
     rw [ne_eq, tsum_eq_zero_iff, not_forall] at hne0
@@ -1160,7 +1163,7 @@ theorem exists_invariant_probabilityMeasure_reflectingBirthDeathKernel_iff
   · rintro ⟨ρ, hprob, hinv⟩
     have := hprob
     have hirr := isIrreducible_reflectingBirthDeathKernel hp0 hp hp_pos
-    have h0_pos : 0 < ρ {0} := hinv.apply_singleton_pos_of_isIrreducible 0
+    have h0_pos : 0 < ρ {0} := hinv.apply_singleton_pos 0
     have hsum_univ : (∑' x : ℕ, ENNReal.ofReal (birthDeathWeight p x)) = (ρ {0})⁻¹ := by
       have h1 : (∑' x : ℕ, ENNReal.ofReal (birthDeathWeight p x)) * ρ {0} = 1 := by
         calc (∑' x : ℕ, ENNReal.ofReal (birthDeathWeight p x)) * ρ {0}
@@ -1201,7 +1204,7 @@ theorem existsUnique_invariant_probabilityMeasure_reflectingBirthDeathKernel
     invariant_reflectingBirthDeathKernel_birthDeathProbMeasure hp0 hp hp_pos
   refine ⟨birthDeathProbMeasure p, ⟨hprob, hinv,
     birthDeathProbMeasure_apply_singleton hp0 hp_pos hsum⟩, fun ρ ⟨hprob', hinv', _⟩ ↦ ?_⟩
-  have := hprob'; exact hinv'.eq_of_isProbabilityMeasure hinv
+  have := hprob'; exact invariant_eq_of_isProbabilityMeasure hinv' hinv
 
 /-- Every state `x : ℕ` is positive recurrent under `reflectingBirthDeathKernel` whenever
 `Summable (birthDeathWeight p)`. -/
@@ -1212,7 +1215,7 @@ theorem isPositiveRecurrent_reflectingBirthDeathKernel {p : ℕ → ℝ} (hp0 : 
   have hirr := isIrreducible_reflectingBirthDeathKernel hp0 hp hp_pos
   have := isProbabilityMeasure_birthDeathProbMeasure hp0 hp_pos hsum
   exact (invariant_reflectingBirthDeathKernel_birthDeathProbMeasure hp0 hp
-    hp_pos).isPositiveRecurrent_of_isIrreducible x
+    hp_pos).isPositiveRecurrent x
 
 /-- Every state `x : ℕ` is recurrent under `reflectingBirthDeathKernel` whenever
 `Summable (birthDeathWeight p)`. -/
@@ -1364,7 +1367,7 @@ theorem witness_reflectingBirthDeath_positive :
   refine ⟨inferInstance, inferInstance, hirr,
     period_reflectingBirthDeathKernel birthDeathPosProb_zero birthDeathPosProb_mem_Icc hp_pos,
     ⟨birthDeathProbMeasure birthDeathPosProb, ⟨inferInstance, hinv⟩,
-      fun ρ ⟨hprob, hρ⟩ ↦ by have := hprob; exact hρ.eq_of_isProbabilityMeasure hinv⟩,
+      fun ρ ⟨hprob, hρ⟩ ↦ by have := hprob; exact invariant_eq_of_isProbabilityMeasure hρ hinv⟩,
     isPositiveRecurrent_reflectingBirthDeathKernel birthDeathPosProb_zero
       birthDeathPosProb_mem_Icc hp_pos hsum,
     fun x ↦ ?_, ?_⟩
@@ -1436,8 +1439,9 @@ theorem witness_reflectingBirthDeath_negative :
     exact not_summable_birthDeathWeight_birthDeathNegProb
   refine ⟨inferInstance, inferInstance, hirr,
     period_reflectingBirthDeathKernel birthDeathNegProb_zero birthDeathNegProb_mem_Icc hp_pos,
-    hno, fun x hx ↦ hno ⟨κ.excursionProbMeasure x,
-      hx.isProbabilityMeasure_excursionProbMeasure, hx.invariant_excursionProbMeasure⟩⟩
+    hno, fun x hx ↦ hno ⟨(κ.meanReturnTime x)⁻¹ • κ.cycleOccupation x,
+      hx.isProbabilityMeasure_inv_meanReturnTime_smul_cycleOccupation,
+      hx.invariant_inv_meanReturnTime_smul_cycleOccupation⟩⟩
 
 end Witnesses
 

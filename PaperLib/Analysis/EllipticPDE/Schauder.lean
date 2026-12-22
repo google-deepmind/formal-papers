@@ -722,13 +722,13 @@ theorem exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closedBall
           HolderOnWith (C * (M_bdry + F₀ + K_f)).toNNReal α
             (iteratedFDeriv ℝ 2 u) (closedBall x₀ r) := by
   obtain ⟨C₀, hC₀_nonneg, hC₀⟩ :=
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := n) hα hα1 lam Lam (Ka * r.toNNReal ^ (α : ℝ))
   set rpow_fac : ℝ := r ^ (-(2 + (α : ℝ)))
   set diam_fac : ℝ := (Real.exp (Metric.diam Ω) - 1) / max lam 0
   set K_fac : ℝ := max 1 (max rpow_fac (rpow_fac * diam_fac))
   refine ⟨C₀ * K_fac, by positivity,
-    fun {a u M_bdry F₀ K_f} hEll ha hM hF₀ hu_cont hu_cd hqual hbdry hL hKf ↦ ?_⟩
+    fun {a u M_bdry F₀ K_f} hEll ha hM hF₀ hu_cont hu_cd _ hbdry hL hKf ↦ ?_⟩
   have hmax := abs_le_add_exp_diam_of_uniformlyEllipticOn_isOpen hopen hbdd hEll hF₀
     hu_cont hu_cd hbdry hL
   refine ⟨hmax, ?_⟩
@@ -741,13 +741,18 @@ theorem exists_abs_le_and_holderOnWith_iteratedFDeriv_two_closedBall
   have hscale : Ka * r ^ (α : ℝ) ≤ ((Ka * r.toNNReal ^ (α : ℝ) : ℝ≥0) : ℝ) := by
     push_cast
     rw [Real.coe_toNNReal r hr.le]
-  have hscaled := hC₀ hr (hEll.mono_set hball) (fun i j ↦ (ha i j).mono hball) hscale
+  have h0M : (0 : ℝ) ≤ (Ka * r.toNNReal ^ (α : ℝ) : ℝ≥0) := NNReal.coe_nonneg _
+  have hscaled := hC₀ (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0)
+    (Mu := Mu_real.toNNReal) hr (hEll.mono_set hball) (fun i j ↦ (ha i j).mono hball) hscale
+    (fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp)
+    (by simpa using h0M) (by simpa using h0M)
+    (fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp)
+    (by simpa using h0M) (by simpa using h0M)
     (hu_cd.mono hball)
-    (Mu := Mu_real.toNNReal)
     (fun x hx ↦ by
       rw [Real.coe_toNNReal Mu_real hMu_nonneg]
       exact hmax x (subset_closure (hball hx)))
-    hqual (by simpa [smul_eq_mul] using hKf)
+    (by simpa [smul_eq_mul] using hKf)
   refine hscaled.mono_const (Real.toNNReal_mono ?_)
   rw [Real.coe_toNNReal Mu_real hMu_nonneg]
   have h1 : (1 : ℝ) ≤ K_fac := le_max_left _ _

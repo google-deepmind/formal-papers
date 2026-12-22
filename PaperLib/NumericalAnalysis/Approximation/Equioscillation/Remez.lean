@@ -25,6 +25,11 @@ single-point Remez exchange.
   explicit level formulas for the Remez reference system.
 * `Polynomial.abs_remezLevel_le_bestUniformError` and `Polynomial.exists_remezExchange_lt_abs`:
   lower bound on `Polynomial.bestUniformError` and single-point exchange strict monotonicity.
+
+## References
+
+* Nathan A. Judd, Amedeo Roberto Esposito, *On the Impossibility of Estimating the Average
+  Mixing Time*, arXiv:2610.10860 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,7 +205,7 @@ in `Set.Icc a b`, there exists a unique pair `(p_R, η_R) ∈ Polynomial.degreeL
 theorem existsUnique_remezSystem {a b : ℝ} (f : C(Set.Icc a b, ℝ)) {n : ℕ}
     {t : Fin (n + 2) → ℝ} (ht_mono : StrictMono t) (ht : ∀ k, t k ∈ Set.Icc a b) :
     ∃! pη : Polynomial.degreeLE ℝ n × ℝ,
-      ∀ k : Fin (n + 2), f ⟨t k, ht k⟩ - pη.1.1.eval (t k) = (-1) ^ (k : ℕ) * pη.2 := by
+      ∀ k : Fin (n + 2), f ⟨t k, ht k⟩ - pη.1.val.eval (t k) = (-1) ^ (k : ℕ) * pη.2 := by
   have hdenom_pos : 0 < ∑ j : Fin (n + 2), |remezBarycentricWeight t j| :=
     Finset.sum_pos (fun j _ ↦ (remezBarycentricWeight_sign_and_pos ht_mono j).2)
       Finset.univ_nonempty
@@ -266,19 +271,19 @@ theorem existsUnique_remezSystem {a b : ℝ} (f : C(Set.Icc a b, ℝ)) {n : ℕ}
 strictly increasing nodes `t : Fin (n + 2) → ℝ` in `Set.Icc a b`. -/
 noncomputable def remezPolynomial (a b : ℝ) (n : ℕ) (f : C(Set.Icc a b, ℝ))
     (t : Fin (n + 2) → ℝ) (ht_mono : StrictMono t) (ht : ∀ k, t k ∈ Set.Icc a b) : ℝ[X] :=
-  (existsUnique_remezSystem f ht_mono ht).choose.1.1
+  (existsUnique_remezSystem f ht_mono ht).choose.1.val
 
 /-- Definitional unfolding of `Polynomial.remezPolynomial`. -/
 theorem remezPolynomial_def (a b : ℝ) (n : ℕ) (f : C(Set.Icc a b, ℝ))
     (t : Fin (n + 2) → ℝ) (ht_mono : StrictMono t) (ht : ∀ k, t k ∈ Set.Icc a b) :
     remezPolynomial a b n f t ht_mono ht =
-      (existsUnique_remezSystem f ht_mono ht).choose.1.1 := by rfl
+      (existsUnique_remezSystem f ht_mono ht).choose.1.val := by rfl
 
 /-- `Polynomial.remezPolynomial` has degree at most `n`. -/
 theorem remezPolynomial_mem_degreeLE (a b : ℝ) (n : ℕ) (f : C(Set.Icc a b, ℝ))
     (t : Fin (n + 2) → ℝ) (ht_mono : StrictMono t) (ht : ∀ k, t k ∈ Set.Icc a b) :
     remezPolynomial a b n f t ht_mono ht ∈ Polynomial.degreeLE ℝ n :=
-  (existsUnique_remezSystem f ht_mono ht).choose.1.2
+  (existsUnique_remezSystem f ht_mono ht).choose.1.property
 
 /-- The signed Remez reference level `η_R` associated with `f : C(Set.Icc a b, ℝ)` and strictly
 increasing nodes `t : Fin (n + 2) → ℝ` in `Set.Icc a b`. -/

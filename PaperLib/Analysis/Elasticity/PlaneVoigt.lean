@@ -194,15 +194,15 @@ theorem isSymm_ofVoigtStrain2 (v : Fin 3 → ℝ) : (ofVoigtStrain2 v).IsSymm :=
 /-- Linear isomorphism between symmetric `2 × 2` real matrices and stress Voigt vectors
 `Fin 3 → ℝ`. -/
 def voigtStress2LinearEquiv : SymmMatrix2 ≃ₗ[ℝ] (Fin 3 → ℝ) where
-  toFun σ := voigtStress2 σ.1
-  map_add' A B := voigtStress2_add A.1 B.1
-  map_smul' c A := voigtStress2_smul c A.1
+  toFun σ := voigtStress2 σ.val
+  map_add' A B := voigtStress2_add A.val B.val
+  map_smul' c A := voigtStress2_smul c A.val
   invFun v := ⟨ofVoigtStress2 v, isSymm_ofVoigtStress2 v⟩
-  left_inv σ := Subtype.ext (ofVoigtStress2_voigtStress2 σ.2)
+  left_inv σ := Subtype.ext (ofVoigtStress2_voigtStress2 σ.property)
   right_inv v := voigtStress2_ofVoigtStress2 v
 
 @[simp, grind =] theorem voigtStress2LinearEquiv_apply (σ : SymmMatrix2) :
-    voigtStress2LinearEquiv σ = voigtStress2 σ.1 := by rfl
+    voigtStress2LinearEquiv σ = voigtStress2 σ.val := by rfl
 
 @[simp, grind =] theorem voigtStress2LinearEquiv_symm_apply (v : Fin 3 → ℝ) :
     (voigtStress2LinearEquiv.symm v : Matrix (Fin 2) (Fin 2) ℝ) = ofVoigtStress2 v := by rfl
@@ -210,15 +210,15 @@ def voigtStress2LinearEquiv : SymmMatrix2 ≃ₗ[ℝ] (Fin 3 → ℝ) where
 /-- Linear isomorphism between symmetric `2 × 2` real matrices and engineering-strain Voigt vectors
 `Fin 3 → ℝ`. -/
 noncomputable def voigtStrain2LinearEquiv : SymmMatrix2 ≃ₗ[ℝ] (Fin 3 → ℝ) where
-  toFun ε := voigtStrain2 ε.1
-  map_add' A B := voigtStrain2_add A.1 B.1
-  map_smul' c A := voigtStrain2_smul c A.1
+  toFun ε := voigtStrain2 ε.val
+  map_add' A B := voigtStrain2_add A.val B.val
+  map_smul' c A := voigtStrain2_smul c A.val
   invFun v := ⟨ofVoigtStrain2 v, isSymm_ofVoigtStrain2 v⟩
-  left_inv ε := Subtype.ext (ofVoigtStrain2_voigtStrain2 ε.2)
+  left_inv ε := Subtype.ext (ofVoigtStrain2_voigtStrain2 ε.property)
   right_inv v := voigtStrain2_ofVoigtStrain2 v
 
 @[simp, grind =] theorem voigtStrain2LinearEquiv_apply (ε : SymmMatrix2) :
-    voigtStrain2LinearEquiv ε = voigtStrain2 ε.1 := by rfl
+    voigtStrain2LinearEquiv ε = voigtStrain2 ε.val := by rfl
 
 @[simp, grind =] theorem voigtStrain2LinearEquiv_symm_apply (v : Fin 3 → ℝ) :
     (voigtStrain2LinearEquiv.symm v : Matrix (Fin 2) (Fin 2) ℝ) = ofVoigtStrain2 v := by rfl

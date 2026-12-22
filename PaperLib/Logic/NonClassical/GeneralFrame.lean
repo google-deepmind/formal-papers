@@ -133,9 +133,9 @@ instance instBooleanAlgebraCoe (S : ModalAlgebra.Subalgebra α) : BooleanAlgebra
 
 /-- Induced `ModalAlgebra` structure on the subtype `↥S` of a modal subalgebra `S`. -/
 instance instModalAlgebraCoe (S : ModalAlgebra.Subalgebra α) : ModalAlgebra S where
-  box a := ⟨ModalAlgebra.box a.1, S.box_mem a.2⟩
+  box a := ⟨ModalAlgebra.box a.val, S.box_mem a.property⟩
   box_top := Subtype.ext ModalAlgebra.box_top
-  box_inf a b := Subtype.ext (ModalAlgebra.box_inf a.1 b.1)
+  box_inf a b := Subtype.ext (ModalAlgebra.box_inf a.val b.val)
 
 @[simp, norm_cast] lemma coe_bot (S : ModalAlgebra.Subalgebra α) : ((⊥ : S) : α) = ⊥ := rfl
 
@@ -180,7 +180,7 @@ def subtype (S : ModalAlgebra.Subalgebra α) : ModalHom S α where
   rfl
 
 @[simp, grind =] lemma subtype_apply (S : ModalAlgebra.Subalgebra α) (a : S) :
-    S.subtype a = a.1 := rfl
+    S.subtype a = a.val := rfl
 
 /-- `S.subtype` is injective. -/
 theorem subtype_injective (S : ModalAlgebra.Subalgebra α) : Function.Injective S.subtype :=
@@ -195,7 +195,7 @@ def inclusion {S T : ModalAlgebra.Subalgebra α} (h : S ≤ T) : ModalHom S T wh
     ⇑(inclusion h) = Set.inclusion h := rfl
 
 @[simp, grind =] lemma inclusion_apply {S T : ModalAlgebra.Subalgebra α} (h : S ≤ T) (a : S) :
-    inclusion h a = ⟨a.1, h a.2⟩ := rfl
+    inclusion h a = ⟨a.val, h a.property⟩ := rfl
 
 /-- `ModalAlgebra.Subalgebra.inclusion h` is injective. -/
 theorem inclusion_injective {S T : ModalAlgebra.Subalgebra α} (h : S ≤ T) :
@@ -215,7 +215,7 @@ def topEquiv : ModalEquiv (⊤ : ModalAlgebra.Subalgebra α) α where
   map_box' _ := rfl
 
 @[simp, grind =] lemma topEquiv_apply (a : (⊤ : ModalAlgebra.Subalgebra α)) :
-    topEquiv a = a.1 := rfl
+    topEquiv a = a.val := rfl
 
 @[simp, grind =] lemma topEquiv_symm_apply (a : α) : topEquiv.symm a = ⟨a, trivial⟩ := rfl
 
@@ -493,7 +493,7 @@ namespace ModalAlgebra.Subalgebra
 /-- Every modal subalgebra of a $K4$ modal algebra is a $K4$ modal algebra. -/
 instance instIsK4 {α : Type*} [ModalAlgebra α] [ModalAlgebra.IsK4 α]
     (S : ModalAlgebra.Subalgebra α) : ModalAlgebra.IsK4 S where
-  box_le_box_box a := ModalAlgebra.IsK4.box_le_box_box a.1
+  box_le_box_box a := ModalAlgebra.IsK4.box_le_box_box a.val
 
 end ModalAlgebra.Subalgebra
 
@@ -689,11 +689,12 @@ theorem generalFrameValid_iff_algebraValid {W P : Type*} {R : W → W → Prop}
   refine ⟨fun h v ↦ ?_, fun h v hv w ↦ ?_⟩
   · apply V.subtype_injective; rw [map_evalModalAlgebra, map_top]
     have hval : V.subtype ∘ v = fun p ↦ KripkeFrame.ComplexAlgebra.ofSet (R := R)
-        (KripkeFrame.ComplexAlgebra.ofSet.symm (v p).1) := rfl
+        (KripkeFrame.ComplexAlgebra.ofSet.symm (v p).val) := rfl
     rw [hval, ← ofSet_truthSet_eq_evalModalAlgebra]
     ext w
     exact ⟨fun _ ↦ trivial,
-      fun _ ↦ h (fun p ↦ KripkeFrame.ComplexAlgebra.ofSet.symm (v p).1) (fun p ↦ (v p).2) w⟩
+      fun _ ↦ h (fun p ↦ KripkeFrame.ComplexAlgebra.ofSet.symm (v p).val)
+        (fun p ↦ (v p).property) w⟩
   · let v' : P → V := fun p ↦ ⟨KripkeFrame.ComplexAlgebra.ofSet (R := R) (v p), hv p⟩
     have heq := congrArg V.subtype (h v')
     rw [map_evalModalAlgebra, map_top] at heq
@@ -879,24 +880,24 @@ variable {W : Type*} {R : W → W → Prop}
 
 private lemma exists_tuned_atom_partition_of_finite (S : GeneralFrame R) [Finite S] :
     let Q : Set (Set W) :=
-      (fun a : {a : S // IsAtom a} ↦ ComplexAlgebra.ofSet.symm a.1.1) '' Set.univ
+      (fun a : {a : S // IsAtom a} ↦ ComplexAlgebra.ofSet.symm a.val.val) '' Set.univ
     Q.Finite ∧ IsSetPartition Q Set.univ ∧ (∀ B ∈ Q, S.MemSet B) ∧
-      (∀ x : S, ∃ 𝒬 ⊆ Q, ComplexAlgebra.ofSet.symm x.1 = ⋃₀ 𝒬) ∧ IsRTuned R Q := by
+      (∀ x : S, ∃ 𝒬 ⊆ Q, ComplexAlgebra.ofSet.symm x.val = ⋃₀ 𝒬) ∧ IsRTuned R Q := by
   intro Q
   have hQfin : Q.Finite := Set.finite_univ.image _
-  have hQmem : ∀ B ∈ Q, S.MemSet B := by rintro _ ⟨a, -, rfl⟩; exact a.1.2
-  have hdecomp : ∀ x : S, ∃ 𝒬 ⊆ Q, ComplexAlgebra.ofSet.symm x.1 = ⋃₀ 𝒬 := by
+  have hQmem : ∀ B ∈ Q, S.MemSet B := by rintro _ ⟨a, -, rfl⟩; exact a.val.property
+  have hdecomp : ∀ x : S, ∃ 𝒬 ⊆ Q, ComplexAlgebra.ofSet.symm x.val = ⋃₀ 𝒬 := by
     intro x
-    refine ⟨(fun a : {a : S // IsAtom a} ↦ ComplexAlgebra.ofSet.symm a.1.1) ''
+    refine ⟨(fun a : {a : S // IsAtom a} ↦ ComplexAlgebra.ofSet.symm a.val.val) ''
         ↑(BooleanAlgebra.atomsBelow x), Set.image_mono (Set.subset_univ _), ?_⟩
-    have hsup := congrArg (fun z : S ↦ ComplexAlgebra.ofSet.symm z.1)
+    have hsup := congrArg (fun z : S ↦ ComplexAlgebra.ofSet.symm z.val)
       (BooleanAlgebra.sup_atomsBelow x).symm
     rw [ModalAlgebra.Subalgebra.coe_finset_sup] at hsup
     ext w; rw [hsup]
     simp only [Set.mem_sUnion, Set.mem_image, Finset.mem_coe, BooleanAlgebra.mem_atomsBelow]
     have hmem_sup : ∀ s : Finset {a : S // IsAtom a},
-        w ∈ ComplexAlgebra.ofSet.symm (s.sup fun a ↦ a.1.1) ↔
-          ∃ a ∈ s, w ∈ ComplexAlgebra.ofSet.symm a.1.1 := fun s ↦ by
+        w ∈ ComplexAlgebra.ofSet.symm (s.sup fun a ↦ a.val.val) ↔
+          ∃ a ∈ s, w ∈ ComplexAlgebra.ofSet.symm a.val.val := fun s ↦ by
       classical
       induction s using Finset.induction_on with
       | empty => simp
@@ -908,13 +909,13 @@ private lemma exists_tuned_atom_partition_of_finite (S : GeneralFrame R) [Finite
   have hQpart : IsSetPartition Q Set.univ := by
     refine ⟨?_, ?_, ?_⟩
     · rintro _ ⟨a, -, rfl⟩; by_contra hempty; rw [Set.not_nonempty_iff_eq_empty] at hempty
-      exact a.2.ne_bot (Subtype.ext (ComplexAlgebra.ofSet.symm.injective hempty))
+      exact a.property.ne_bot (Subtype.ext (ComplexAlgebra.ofSet.symm.injective hempty))
     · rintro _ ⟨a, -, rfl⟩ _ ⟨b, -, rfl⟩ hne
-      have hab : a.1 ≠ b.1 := Subtype.coe_ne_coe.mpr fun h ↦ hne (congrArg (fun z :
-        {a : S // IsAtom a} ↦ ComplexAlgebra.ofSet.symm z.1.1) h)
-      have hdisj : Disjoint a.1 b.1 := a.2.disjoint_of_ne b.2 hab
-      have hbot : a.1.1 ⊓ b.1.1 = ⊥ := congrArg Subtype.val (disjoint_iff.mp hdisj)
-      change Disjoint (ComplexAlgebra.ofSet.symm a.1.1) (ComplexAlgebra.ofSet.symm b.1.1)
+      have hab : a.val ≠ b.val := Subtype.coe_ne_coe.mpr fun h ↦ hne (congrArg (fun z :
+        {a : S // IsAtom a} ↦ ComplexAlgebra.ofSet.symm z.val.val) h)
+      have hdisj : Disjoint a.val b.val := a.property.disjoint_of_ne b.property hab
+      have hbot : a.val.val ⊓ b.val.val = ⊥ := congrArg Subtype.val (disjoint_iff.mp hdisj)
+      change Disjoint (ComplexAlgebra.ofSet.symm a.val.val) (ComplexAlgebra.ofSet.symm b.val.val)
       rw [Set.disjoint_iff_inter_eq_empty, ← ComplexAlgebra.ofSet_symm_inf, hbot]; rfl
     · obtain ⟨𝒬, h𝒬Q, htop⟩ := hdecomp ⊤
       refine Set.Subset.antisymm (Set.subset_univ _) ?_
@@ -923,22 +924,22 @@ private lemma exists_tuned_atom_partition_of_finite (S : GeneralFrame R) [Finite
   have hQtuned : IsRTuned R Q := by
     rw [isRTuned_iff_diamondRel]
     rintro _ ⟨a, -, rfl⟩ _ ⟨b, -, rfl⟩ ⟨w, hwa, hwb⟩
-    let db : S := ModalAlgebra.diamond b.1
-    rcases (BooleanAlgebra.isAtom_iff_le_or_disjoint.mp a.2).2 db with hle | hdisj
+    let db : S := ModalAlgebra.diamond b.val
+    rcases (BooleanAlgebra.isAtom_iff_le_or_disjoint.mp a.property).2 db with hle | hdisj
     · intro x hxa
-      have h1 : a.1.1 ≤ (ModalAlgebra.diamond b.1 : S).1 := hle
+      have h1 : a.val.val ≤ (ModalAlgebra.diamond b.val : S).val := hle
       rw [ModalAlgebra.Subalgebra.coe_diamond, ← ComplexAlgebra.ofSet_symm_le_ofSet_symm,
         ComplexAlgebra.ofSet_symm_diamond] at h1
       exact h1 hxa
     · exfalso
-      have h2 : a.1.1 ⊓ (ModalAlgebra.diamond b.1 : S).1 = ⊥ :=
+      have h2 : a.val.val ⊓ (ModalAlgebra.diamond b.val : S).val = ⊥ :=
         congrArg Subtype.val (disjoint_iff.mp hdisj)
       rw [ModalAlgebra.Subalgebra.coe_diamond] at h2
       have h3 := congrArg ComplexAlgebra.ofSet.symm h2
       rw [ComplexAlgebra.ofSet_symm_inf, ComplexAlgebra.ofSet_symm_diamond,
         ComplexAlgebra.ofSet_symm_bot] at h3
-      have hmem : w ∈ ComplexAlgebra.ofSet.symm a.1.1 ∩
-          diamondRel R (ComplexAlgebra.ofSet.symm b.1.1) := ⟨hwa, hwb⟩
+      have hmem : w ∈ ComplexAlgebra.ofSet.symm a.val.val ∩
+          diamondRel R (ComplexAlgebra.ofSet.symm b.val.val) := ⟨hwa, hwb⟩
       rw [h3] at hmem; exact hmem
   exact ⟨hQfin, hQpart, hQmem, hdecomp, hQtuned⟩
 
@@ -1010,7 +1011,7 @@ general frame `(W, R, V)` is locally finite if and only if `(W, R, V)` is tunabl
 theorem GeneralFrame.isLocallyFinite_iff_isTunable (V : GeneralFrame R) :
     ModalAlgebra.IsLocallyFinite V ↔ V.IsTunable := by
   refine ⟨fun _ P hPfin hPpart hPV ↦ ?_, fun hTun ↦ ⟨fun s hsfin ↦ ?_⟩⟩
-  · let sV : Set V := {x : V | ComplexAlgebra.ofSet.symm x.1 ∈ P}
+  · let sV : Set V := {x : V | ComplexAlgebra.ofSet.symm x.val ∈ P}
     have hsV_fin : sV.Finite :=
       (hPfin.preimage fun _ _ _ _ hxy ↦
         Subtype.ext (ComplexAlgebra.ofSet.symm.injective hxy)).subset fun _ hx ↦ hx
@@ -1021,43 +1022,44 @@ theorem GeneralFrame.isLocallyFinite_iff_isTunable (V : GeneralFrame R) :
     obtain ⟨hQfin, hQpart, hQmem, hdecomp, hQtuned⟩ := exists_tuned_atom_partition_of_finite S
     refine ⟨_, hQfin, hQpart, fun B hB ↦ ?_, fun A hA ↦ ?_, hQtuned⟩
     · obtain ⟨y, _, hyB⟩ := hQmem B hB
-      have hBy : ComplexAlgebra.ofSet (R := R) B = y.1 := hyB.symm
-      rw [GeneralFrame.memSet_iff, hBy]; exact y.2
+      have hBy : ComplexAlgebra.ofSet (R := R) B = y.val := hyB.symm
+      rw [GeneralFrame.memSet_iff, hBy]; exact y.property
     · let aV : V := ⟨ComplexAlgebra.ofSet (R := R) A, hPV A hA⟩
-      exact hdecomp ⟨aV.1, ⟨aV, ModalAlgebra.Subalgebra.subset_closure hA, rfl⟩⟩
+      exact hdecomp ⟨aV.val, ⟨aV, ModalAlgebra.Subalgebra.subset_closure hA, rfl⟩⟩
   · classical
     let n := s.ncard
     let : Fintype s := hsfin.fintype
     let e : Fin n ≃ s := (Fintype.equivFinOfCardEq (Set.fintypeCard_eq_ncard s)).symm
-    let x : Fin n → V := fun i ↦ (e i).1
+    let x : Fin n → V := fun i ↦ (e i).val
     let M : Set (Set W) :=
       {A : Set W | A.Nonempty ∧ ∃ σ : Fin n → Bool,
-        A = ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).1}
+        A = ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).val}
     have hMfin : M.Finite := by
       refine ((Set.finite_univ (α := Fin n → Bool)).image
-        (fun σ ↦ ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).1)).subset ?_
+        (fun σ ↦ ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).val)).subset ?_
       rintro A ⟨_, σ, rfl⟩
       exact ⟨σ, trivial, rfl⟩
-    have hMV : ∀ A ∈ M, V.MemSet A := by rintro _ ⟨_, σ, rfl⟩; exact (BooleanAlgebra.minterm x σ).2
+    have hMV : ∀ A ∈ M, V.MemSet A := by
+      rintro _ ⟨_, σ, rfl⟩; exact (BooleanAlgebra.minterm x σ).property
     have hMpart : IsSetPartition M Set.univ := by
       refine ⟨fun hA ↦ hA.1, ?_, ?_⟩
       · rintro A ⟨_, σ, rfl⟩ B ⟨_, τ, rfl⟩ hne
-        have hbot : (BooleanAlgebra.minterm x σ).1 ⊓ (BooleanAlgebra.minterm x τ).1 = ⊥ :=
+        have hbot : (BooleanAlgebra.minterm x σ).val ⊓ (BooleanAlgebra.minterm x τ).val = ⊥ :=
           congrArg Subtype.val (disjoint_iff.mp
             (BooleanAlgebra.disjoint_minterm_of_ne x (fun h ↦ hne (by subst h; rfl))))
-        change Disjoint (ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).1)
-          (ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x τ).1)
+        change Disjoint (ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).val)
+          (ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x τ).val)
         rw [Set.disjoint_iff_inter_eq_empty, ← ComplexAlgebra.ofSet_symm_inf, hbot]; rfl
       · ext w; simp only [Set.mem_sUnion, Set.mem_univ, iff_true]
-        have htop := congrArg (fun z : V ↦ ComplexAlgebra.ofSet.symm z.1)
+        have htop := congrArg (fun z : V ↦ ComplexAlgebra.ofSet.symm z.val)
           (BooleanAlgebra.sup_univ_minterm x)
         rw [ModalAlgebra.Subalgebra.coe_finset_sup] at htop
         have hw : w ∈ ComplexAlgebra.ofSet.symm
-            (Finset.univ.sup fun σ : Fin n → Bool ↦ (BooleanAlgebra.minterm x σ).1) := by
+            (Finset.univ.sup fun σ : Fin n → Bool ↦ (BooleanAlgebra.minterm x σ).val) := by
           rw [htop]; trivial
         have hmem_sup : ∀ u : Finset (Fin n → Bool),
-            w ∈ ComplexAlgebra.ofSet.symm (u.sup fun σ ↦ (BooleanAlgebra.minterm x σ).1) →
-              ∃ σ ∈ u, w ∈ ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).1 := fun u ↦ by
+            w ∈ ComplexAlgebra.ofSet.symm (u.sup fun σ ↦ (BooleanAlgebra.minterm x σ).val) →
+              ∃ σ ∈ u, w ∈ ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).val := fun u ↦ by
           induction u using Finset.induction_on with
           | empty => simp
           | insert σ u _ ih =>
@@ -1077,8 +1079,8 @@ theorem GeneralFrame.isLocallyFinite_iff_isTunable (V : GeneralFrame R) :
     have hxi : x i = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)
     rw [← hxi, BooleanAlgebra.eq_sup_filter_minterm x i]
     refine TV.finset_sup_mem _ _ fun σ _ ↦ ?_
-    change (BooleanAlgebra.minterm x σ).1 ∈ T
-    by_cases hne : (ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).1).Nonempty
+    change (BooleanAlgebra.minterm x σ).val ∈ T
+    by_cases hne : (ComplexAlgebra.ofSet.symm (BooleanAlgebra.minterm x σ).val).Nonempty
     · exact hQref _ ⟨hne, σ, rfl⟩
     · rw [Set.not_nonempty_iff_eq_empty] at hne
       exact ⟨∅, Set.empty_subset _, by simp [hne]⟩
@@ -1106,31 +1108,31 @@ noncomputable def IsSetPartition.blockOf {Q : Set (Set W)} (hQpart : IsSetPartit
 
 /-- Every world `w` belongs to `(hQpart.blockOf w).1`. -/
 @[simp] theorem IsSetPartition.mem_blockOf {Q : Set (Set W)} (hQpart : IsSetPartition Q Set.univ)
-    (w : W) : w ∈ (hQpart.blockOf w).1 :=
+    (w : W) : w ∈ (hQpart.blockOf w).val :=
   (Classical.choose_spec (hQpart.exists_mem_of_mem (Set.mem_univ w))).2
 
 /-- Characterization of `hQpart.blockOf w = B` by membership `w ∈ B.1`. -/
 @[simp] theorem IsSetPartition.blockOf_eq_iff {Q : Set (Set W)}
     (hQpart : IsSetPartition Q Set.univ) {w : W} {B : Q} :
-    hQpart.blockOf w = B ↔ w ∈ B.1 :=
+    hQpart.blockOf w = B ↔ w ∈ B.val :=
   ⟨fun h ↦ h ▸ hQpart.mem_blockOf w, fun hwB ↦ Subtype.ext <|
-    hQpart.eq_of_mem_of_mem (hQpart.blockOf w).2 B.2 (hQpart.mem_blockOf w) hwB⟩
+    hQpart.eq_of_mem_of_mem (hQpart.blockOf w).property B.property (hQpart.mem_blockOf w) hwB⟩
 
 /-- `hQpart.blockOf : W → Q` is surjective because every block in `Q` is nonempty. -/
 theorem IsSetPartition.blockOf_surjective {Q : Set (Set W)} (hQpart : IsSetPartition Q Set.univ) :
     Function.Surjective hQpart.blockOf := fun B ↦
-  let ⟨w, hwB⟩ := hQpart.nonempty_of_mem B.2; ⟨w, (hQpart.blockOf_eq_iff).mpr hwB⟩
+  let ⟨w, hwB⟩ := hQpart.nonempty_of_mem B.property; ⟨w, (hQpart.blockOf_eq_iff).mpr hwB⟩
 
 /-- Induced accessibility relation $\bar{R}$ on the blocks of `Q`:
 `quotientRel R Q A B ↔ ∃ a ∈ A.1, ∃ b ∈ B.1, R a b`. -/
 def IsRTuned.quotientRel (R : W → W → Prop) (Q : Set (Set W)) (A B : Q) : Prop :=
-  ∃ a ∈ A.1, ∃ b ∈ B.1, R a b
+  ∃ a ∈ A.val, ∃ b ∈ B.val, R a b
 
 lemma IsRTuned.quotientRel_def (R : W → W → Prop) (Q : Set (Set W)) (A B : Q) :
-    IsRTuned.quotientRel R Q A B = ∃ a ∈ A.1, ∃ b ∈ B.1, R a b := rfl
+    IsRTuned.quotientRel R Q A B = ∃ a ∈ A.val, ∃ b ∈ B.val, R a b := rfl
 
 @[simp, grind =] lemma IsRTuned.quotientRel_iff {Q : Set (Set W)} {A B : Q} :
-    IsRTuned.quotientRel R Q A B ↔ ∃ a ∈ A.1, ∃ b ∈ B.1, R a b := Iff.rfl
+    IsRTuned.quotientRel R Q A B ↔ ∃ a ∈ A.val, ∃ b ∈ B.val, R a b := Iff.rfl
 
 /-- Forth bounded-morphism condition: `R w u` implies `quotientRel R Q (blockOf w) (blockOf u)`. -/
 theorem IsRTuned.quotientRel_of_rel {Q : Set (Set W)} (hQpart : IsSetPartition Q Set.univ)
@@ -1143,7 +1145,8 @@ theorem IsRTuned.exists_rel_of_quotientRel {Q : Set (Set W)} (hQpart : IsSetPart
     (hQtuned : IsRTuned R Q) {w : W} {B : Q}
     (hrel : IsRTuned.quotientRel R Q (hQpart.blockOf w) B) :
     ∃ u : W, R w u ∧ hQpart.blockOf u = B := by
-  obtain ⟨u, huB, hwu⟩ := hQtuned (hQpart.blockOf w).1 (hQpart.blockOf w).2 B.1 B.2 hrel
+  obtain ⟨u, huB, hwu⟩ :=
+    hQtuned (hQpart.blockOf w).val (hQpart.blockOf w).property B.val B.property hrel
     w (hQpart.mem_blockOf w)
   exact ⟨u, hwu, (hQpart.blockOf_eq_iff).mpr huB⟩
 
@@ -1152,14 +1155,14 @@ theorem IsRTuned.quotientRel_trans {Q : Set (Set W)} (hQtuned : IsRTuned R Q) [I
     IsTrans Q (IsRTuned.quotientRel R Q) where
   trans A B C hAB hBC := by
     obtain ⟨a, haA, b, hbB, hab⟩ := hAB
-    obtain ⟨c, hcC, hbc⟩ := hQtuned B.1 B.2 C.1 C.2 hBC b hbB
+    obtain ⟨c, hcC, hbc⟩ := hQtuned B.val B.property C.val C.property hBC b hbB
     exact ⟨a, haA, c, hcC, IsTrans.trans a b c hab hbc⟩
 
 /-- If `Q` partitions `Set.univ` and `R` is reflexive, then `IsRTuned.quotientRel R Q` is
 reflexive. -/
 theorem IsRTuned.quotientRel_refl {Q : Set (Set W)} (hQpart : IsSetPartition Q Set.univ)
     [Std.Refl R] : Std.Refl (IsRTuned.quotientRel R Q) where
-  refl A := let ⟨a, haA⟩ := hQpart.nonempty_of_mem A.2; ⟨a, haA, a, haA, refl a⟩
+  refl A := let ⟨a, haA⟩ := hQpart.nonempty_of_mem A.property; ⟨a, haA, a, haA, refl a⟩
 
 /-- **Bounded-Morphism Truth Preservation for Tuned Partitions**: pulling back `VQ` along `blockOf`
 preserves satisfaction of every unimodal formula at every world. -/
@@ -1220,7 +1223,7 @@ theorem exists_finite_quotient_refuting_of_isTunable {P : Type*} (hTun : IsTunab
   let vars : Finset P := (formulaVars φ).toFinset
   let n := Fintype.card ↥vars
   let e : Fin n ≃ ↥vars := (Fintype.equivFin ↥vars).symm
-  let x : Fin n → Set W := fun i ↦ V (e i).1
+  let x : Fin n → Set W := fun i ↦ V (e i).val
   let M : Set (Set W) :=
     {A : Set W | A.Nonempty ∧ ∃ σ : Fin n → Bool, A = BooleanAlgebra.minterm x σ}
   have hMfin : M.Finite := by
@@ -1247,15 +1250,15 @@ theorem exists_finite_quotient_refuting_of_isTunable {P : Type*} (hTun : IsTunab
       exact ⟨_, ⟨⟨w, hwσ⟩, σ, rfl⟩, hwσ⟩
   obtain ⟨Q, hQfin, hQpart, hQref, hQtuned⟩ := hTun M hMfin hMpart
   refine ⟨Q, hQfin, hQpart, hQtuned, fun hQvalid ↦ hw₀ ?_⟩
-  let VQ : P → Set Q := fun p ↦ if _ : p ∈ vars then {B : Q | B.1 ⊆ V p} else ∅
+  let VQ : P → Set Q := fun p ↦ if _ : p ∈ vars then {B : Q | B.val ⊆ V p} else ∅
   have hV_pull : ∀ p ∈ formulaVars φ, (hQpart.blockOf ⁻¹' VQ p) = V p := fun p hp_list ↦ by
     have hp : p ∈ vars := List.mem_toFinset.mpr hp_list
     ext w; simp only [Set.mem_preimage, VQ, hp, ↓reduceDIte, Set.mem_ofPred_eq]
     refine ⟨fun hsub ↦ hsub (hQpart.mem_blockOf w), fun hwp ↦ ?_⟩
     let i : Fin n := e.symm ⟨p, hp⟩
-    have hxi : x i = V p := congrArg (fun q : vars ↦ V q.1) (e.apply_symm_apply ⟨p, hp⟩)
+    have hxi : x i = V p := congrArg (fun q : vars ↦ V q.val) (e.apply_symm_apply ⟨p, hp⟩)
     obtain ⟨A, ⟨_, σ, rfl⟩, hBA⟩ := (isPartitionRefinement_iff_forall_subset hQpart hMpart).mp hQref
-      (hQpart.blockOf w).1 (hQpart.blockOf w).2
+      (hQpart.blockOf w).val (hQpart.blockOf w).property
     have hwσ : w ∈ BooleanAlgebra.minterm x σ := hBA (hQpart.mem_blockOf w)
     cases hσi : σ i with
     | true => exact hBA.trans (hxi ▸ BooleanAlgebra.minterm_le_of_eq_true x hσi)

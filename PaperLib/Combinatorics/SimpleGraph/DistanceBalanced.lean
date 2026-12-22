@@ -7,70 +7,91 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
+public import Mathlib.Data.Set.Card
 
-import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 import PaperLib.Combinatorics.VertexSpan.Metric
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Closer Vertex Sets and $\ell$-Distance-Balanced Graphs
 
 This module develops closer vertex sets $W_{xy}^G$, equidistant vertex sets ${}_{x}W_{y}^G$,
-pairwise distance-balanced vertex pairs, and $\ell$-distance-balanced (including classical
-$1$-distance-balanced) simple graphs on `SimpleGraph V`:
+closer-vertex cardinalities `SimpleGraph.closerVertexCard`, pairwise distance-balanced vertex pairs,
+and $\ell$-distance-balanced (including classical $1$-distance-balanced) simple graphs on
+`SimpleGraph V`:
 
-1. **Closer and equidistant vertex sets (`SimpleGraph.closerSet`, `SimpleGraph.equidistantSet`)**:
+1. **Closer and equidistant vertex sets (`SimpleGraph.closerSet`, `SimpleGraph.equidistantSet`,
+   `SimpleGraph.closerVertexCard`)**:
    defined in full generality for an arbitrary vertex type `V` via `SimpleGraph.edist` without
    finiteness or decidability assumptions, with `Reachable` and `Connected` reductions to
    `SimpleGraph.dist`, diagonal/endpoint memberships, pairwise disjointness, the full-vertex-set
-   trichotomy partition `G.closerSet x y ∪ G.closerSet y x ∪ G.equidistantSet x y = Set.univ`, and
-   the extended and finite (`[Finite V]`) cardinality identities.
+   trichotomy partition `G.closerSet x y ∪ G.closerSet y x ∪ G.equidistantSet x y = Set.univ`,
+   extended and finite (`[Finite V]`) cardinality identities, isomorphism transport
+   (`Iso.closerSetEquiv`, `Iso.equidistantSetEquiv`, `Iso.ncard_*`), bipartite equidistant-set
+   emptiness (`Connected.equidistantSet_eq_empty_of_isBipartite_of_adj`), and
+   `SimpleGraph.closerVertexCard` properties.
 2. **Pairwise distance-balanced vertices (`SimpleGraph.AreDistanceBalanced`)**:
    bijection-based pairwise balance `Nonempty (G.closerSet x y ≃ G.closerSet y x)`, reflexivity and
-   symmetry, `[Finite V]` characterizations via `(G.closerSet x y).ncard = (G.closerSet y x).ncard`
-   and `2 * (G.closerSet x y).ncard + (G.equidistantSet x y).ncard = Nat.card V`, strict-majority
-   and unequal-cardinality refutations, isomorphism transport (`Iso.closerSetEquiv`,
-   `Iso.areDistanceBalanced_iff`), and the automorphism swap criterion
-   `SimpleGraph.areDistanceBalanced_of_iso_swap`.
+   symmetry, `[Finite V]` characterizations via `(G.closerSet x y).ncard = (G.closerSet y x).ncard`,
+   `G.closerVertexCard x y = G.closerVertexCard y x`, and
+   `2 * (G.closerSet x y).ncard + (G.equidistantSet x y).ncard = Nat.card V`, strict-majority
+   and unequal-cardinality refutations, isomorphism transport (`Iso.areDistanceBalanced_iff`),
+   and the automorphism swap criterion `SimpleGraph.areDistanceBalanced_of_iso_swap`.
 3. **$\ell$-distance-balanced and distance-balanced graphs (`SimpleGraph.IsLDistanceBalanced`,
    `SimpleGraph.IsDistanceBalanced`)**:
    connectedness and diameter-guarded ($1 \le \ell \le \mathrm{ediam}(G)$) $\ell$-distance balance,
-   isomorphism invariance, `[Finite V]` characterizations in terms of `G.diam`, `G.dist`, and
-   `G.Adj`, strict majority imbalance obstructions (`not_isLDistanceBalanced_of_card_lt`,
-   `not_isDistanceBalanced_of_adj_of_card_lt`), and bipartite parity
-   (`Connected.equidistantSet_eq_empty_of_isBipartite_of_adj`,
-   `IsDistanceBalanced.even_card_of_isBipartite`).
+   isomorphism invariance, `[Finite V]` characterizations in terms of `G.diam`, `G.dist`, `G.Adj`,
+   and `G.closerVertexCard`, strict majority imbalance obstructions
+   (`not_isLDistanceBalanced_of_card_lt`, `not_isDistanceBalanced_of_adj_of_card_lt`), and
+   bipartite parity (`IsDistanceBalanced.even_card_of_isBipartite`).
 4. **Canonical positive families and path separation witnesses**:
-   exact closer sets and distance balance on complete graphs (`isDistanceBalanced_top`,
-   `isLDistanceBalanced_top_iff`), dihedral swap automorphisms `cycleSwapIso`, exact diameters
-   `ediam_cycleGraph` / `diam_cycleGraph`, and $\ell$-distance balance across all admissible scales
-   on cycle graphs (`isLDistanceBalanced_cycleGraph`, `isDistanceBalanced_cycleGraph`), and the
-   complete characterization of $\ell$-distance-balanced path graphs
+   complete graphs (`closerSet_top_of_ne`, `isDistanceBalanced_top`, `isLDistanceBalanced_top_iff`),
+   dihedral swap automorphisms `cycleSwapIso`, exact diameters `ediam_cycleGraph` /
+   `diam_cycleGraph`, and $\ell$-distance balance across all admissible scales on cycle graphs
+   (`isLDistanceBalanced_cycleGraph`, `isDistanceBalanced_cycleGraph`), and the complete
+   characterization of $\ell$-distance-balanced path graphs
    (`isLDistanceBalanced_pathGraph_iff`, `isDistanceBalanced_pathGraph_iff`) together with concrete
    separation witnesses on `pathGraph 3`, `pathGraph 4`, and `⊤ : SimpleGraph (Fin 3)`.
 
 ## Main declarations
 
-- `SimpleGraph.closerSet`, `SimpleGraph.equidistantSet`, `SimpleGraph.Connected.mem_closerSet_iff`,
-  `SimpleGraph.Connected.mem_equidistantSet_iff`,
+- `SimpleGraph.closerSet`, `SimpleGraph.equidistantSet`, `SimpleGraph.closerSet_def`,
+  `SimpleGraph.equidistantSet_def`, `SimpleGraph.mem_closerSet`, `SimpleGraph.mem_equidistantSet`,
+  `SimpleGraph.Reachable.mem_closerSet_iff`, `SimpleGraph.Reachable.mem_equidistantSet_iff`,
+  `SimpleGraph.Connected.mem_closerSet_iff`, `SimpleGraph.Connected.mem_equidistantSet_iff`,
+  `SimpleGraph.Connected.closerSet_eq_setOf_dist_lt`,
+  `SimpleGraph.Connected.equidistantSet_eq_setOf_dist_eq`,
   `SimpleGraph.closerSet_union_closerSet_union_equidistantSet`,
   `SimpleGraph.encard_closerSet_add_encard_closerSet_add_encard_equidistantSet`,
-  `SimpleGraph.ncard_closerSet_add_ncard_closerSet_add_ncard_equidistantSet`
+  `SimpleGraph.ncard_closerSet_add_ncard_closerSet_add_ncard_equidistantSet`,
+  `SimpleGraph.closerSet_top_of_ne`, `SimpleGraph.equidistantSet_top_of_ne`,
+  `SimpleGraph.Iso.closerSetEquiv`, `SimpleGraph.Iso.equidistantSetEquiv`,
+  `SimpleGraph.Iso.ncard_closerSet`, `SimpleGraph.Iso.ncard_equidistantSet`,
+  `SimpleGraph.Connected.equidistantSet_eq_empty_of_isBipartite_of_adj`,
+  `SimpleGraph.closerVertexCard`, `SimpleGraph.closerVertexCard_eq_ncard_closerSet`,
+  `SimpleGraph.closerVertexCard_def`, `SimpleGraph.closerVertexCard_self`,
+  `SimpleGraph.Connected.closerVertexCard_eq_ncard_dist_lt`,
+  `SimpleGraph.one_le_closerVertexCard_of_ne`,
+  `SimpleGraph.IsBipartite.closerVertexCard_add_eq_card`,
+  `SimpleGraph.Iso.closerVertexCard_eq`
 - `SimpleGraph.AreDistanceBalanced`, `SimpleGraph.areDistanceBalanced_iff_ncard_eq`,
+  `SimpleGraph.areDistanceBalanced_iff_closerVertexCard_eq`,
   `SimpleGraph.areDistanceBalanced_iff_two_mul_ncard_add_ncard_eq`,
   `SimpleGraph.not_areDistanceBalanced_of_card_lt`,
-  `SimpleGraph.Iso.closerSetEquiv`, `SimpleGraph.Iso.ncard_closerSet`,
   `SimpleGraph.Iso.areDistanceBalanced_iff`, `SimpleGraph.areDistanceBalanced_of_iso_swap`
 - `SimpleGraph.IsLDistanceBalanced`, `SimpleGraph.IsDistanceBalanced`,
   `SimpleGraph.Iso.isLDistanceBalanced_iff`, `SimpleGraph.Iso.isDistanceBalanced_iff`,
   `SimpleGraph.isLDistanceBalanced_iff`, `SimpleGraph.isDistanceBalanced_iff`,
+  `SimpleGraph.isDistanceBalanced_iff_closerVertexCard`,
   `SimpleGraph.not_isLDistanceBalanced_of_edist_eq_of_card_lt`,
   `SimpleGraph.not_isLDistanceBalanced_of_card_lt`,
   `SimpleGraph.not_isDistanceBalanced_of_adj_of_card_lt`,
   `SimpleGraph.not_isDistanceBalanced_of_adj_of_ncard_ne`,
-  `SimpleGraph.Connected.equidistantSet_eq_empty_of_isBipartite_of_adj`,
   `SimpleGraph.IsDistanceBalanced.even_card_of_isBipartite`
-- `SimpleGraph.closerSet_top_of_ne`, `SimpleGraph.isDistanceBalanced_top`,
+- `SimpleGraph.areDistanceBalanced_top`, `SimpleGraph.isDistanceBalanced_top`,
   `SimpleGraph.isLDistanceBalanced_top_iff`, `SimpleGraph.cycleSwapIso`,
   `SimpleGraph.ediam_cycleGraph`, `SimpleGraph.diam_cycleGraph`,
   `SimpleGraph.isLDistanceBalanced_cycleGraph`, `SimpleGraph.isDistanceBalanced_cycleGraph`,
@@ -78,13 +99,18 @@ $1$-distance-balanced) simple graphs on `SimpleGraph V`:
   `SimpleGraph.not_isDistanceBalanced_pathGraph_three`,
   `SimpleGraph.isLDistanceBalanced_two_pathGraph_three`,
   `SimpleGraph.not_isLDistanceBalanced_two_pathGraph_four`
+
+## References
+
+* Gang Ma, Jianfeng Wang, Sandi Klavžar, *On $\{1,2\}$-distance-balancedness of generalized
+  Petersen graphs*, arXiv:2407.02635 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
-/-! ### 1. Closer and Equidistant Vertex Sets -/
+/-! ### 1. Closer and Equidistant Vertex Sets, Isomorphism Transport, and Cardinality -/
 
 section CloserAndEquidistant
 
@@ -92,11 +118,13 @@ variable {V : Type*}
 
 /-- The *closer vertex set* $W_{xy}^G = \{w \in V \mid \mathrm{edist}_G(w, x) <
 \mathrm{edist}_G(w, y)\}$ of vertices strictly closer to `x` than to `y` in `G`. -/
+@[expose]
 def closerSet (G : SimpleGraph V) (x y : V) : Set V :=
   {w : V | G.edist w x < G.edist w y}
 
 /-- The *equidistant vertex set* ${}_{x}W_{y}^G = \{w \in V \mid \mathrm{edist}_G(w, x) =
 \mathrm{edist}_G(w, y)\}$ of vertices at equal extended distance from `x` and `y` in `G`. -/
+@[expose]
 def equidistantSet (G : SimpleGraph V) (x y : V) : Set V :=
   {w : V | G.edist w x = G.edist w y}
 
@@ -250,7 +278,189 @@ theorem ncard_closerSet_add_ncard_closerSet_add_ncard_equidistantSet [Finite V]
     G.closerSet_union_closerSet_union_equidistantSet x y, Set.ncard_univ] at hu
   exact hu.symm
 
+/-- In the complete graph `⊤ : SimpleGraph V`, for any distinct vertices `x ≠ y`, the closer set of
+`x` relative to `y` is `{x}`. -/
+theorem closerSet_top_of_ne {x y : V} (hxy : x ≠ y) :
+    (⊤ : SimpleGraph V).closerSet x y = {x} := by
+  ext w
+  simp only [mem_closerSet, Set.mem_singleton_iff]
+  rcases eq_or_ne w x with rfl | hwx
+  · simp [edist_top_of_ne hxy]
+  · simp only [edist_top_of_ne hwx, hwx, iff_false, not_lt]
+    rcases eq_or_ne w y with rfl | hwy <;> simp [edist_top_of_ne, *]
+
+/-- In the complete graph `⊤ : SimpleGraph V`, for any distinct vertices `x ≠ y`, the equidistant
+set of `x` and `y` is `{x, y}ᶜ`. -/
+theorem equidistantSet_top_of_ne {x y : V} (hxy : x ≠ y) :
+    (⊤ : SimpleGraph V).equidistantSet x y = ({x, y} : Set V)ᶜ := by
+  ext w
+  simp only [mem_equidistantSet, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
+    not_or]
+  rcases eq_or_ne w x with rfl | hwx
+  · simp [edist_top_of_ne hxy]
+  · rcases eq_or_ne w y with rfl | hwy <;> simp [edist_top_of_ne, *]
+
 end CloserAndEquidistant
+
+section IsoAndBipartite
+
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+
+/-- Pulling `H.closerSet (φ x) (φ y)` back along `φ : G ≃g H` yields `G.closerSet x y`. -/
+theorem Iso.preimage_closerSet (φ : G ≃g H) (x y : V) :
+    φ ⁻¹' H.closerSet (φ x) (φ y) = G.closerSet x y := by ext w; simp
+
+/-- Pushing `G.closerSet x y` forward along `φ : G ≃g H` yields `H.closerSet (φ x) (φ y)`. -/
+theorem Iso.image_closerSet (φ : G ≃g H) (x y : V) :
+    φ '' G.closerSet x y = H.closerSet (φ x) (φ y) := by
+  rw [← φ.preimage_closerSet x y]; exact φ.toEquiv.image_preimage _
+
+/-- Pulling `H.equidistantSet (φ x) (φ y)` back along `φ : G ≃g H` yields `G.equidistantSet x y`. -/
+theorem Iso.preimage_equidistantSet (φ : G ≃g H) (x y : V) :
+    φ ⁻¹' H.equidistantSet (φ x) (φ y) = G.equidistantSet x y := by ext w; simp
+
+/-- Pushing `G.equidistantSet x y` forward along `φ : G ≃g H` yields
+`H.equidistantSet (φ x) (φ y)`. -/
+theorem Iso.image_equidistantSet (φ : G ≃g H) (x y : V) :
+    φ '' G.equidistantSet x y = H.equidistantSet (φ x) (φ y) := by
+  rw [← φ.preimage_equidistantSet x y]; exact φ.toEquiv.image_preimage _
+
+/-- Canonical bijection `G.closerSet x y ≃ H.closerSet (φ x) (φ y)` induced by `φ : G ≃g H`. -/
+@[expose]
+def Iso.closerSetEquiv (φ : G ≃g H) (x y : V) :
+    G.closerSet x y ≃ H.closerSet (φ x) (φ y) where
+  toFun w := ⟨φ w.val, mem_closerSet.mpr (by simpa using mem_closerSet.mp w.property)⟩
+  invFun w := ⟨φ.symm w.val, mem_closerSet.mpr
+      (by simpa [← φ.edist_eq] using mem_closerSet.mp w.property)⟩
+  left_inv w := Subtype.ext (φ.symm_apply_apply w.val)
+  right_inv w := Subtype.ext (φ.apply_symm_apply w.val)
+
+@[simp, grind =]
+theorem Iso.coe_closerSetEquiv_apply (φ : G ≃g H) (x y : V) (w : G.closerSet x y) :
+    (φ.closerSetEquiv x y w : W) = φ w := rfl
+
+@[simp, grind =]
+theorem Iso.coe_closerSetEquiv_symm_apply (φ : G ≃g H) (x y : V)
+    (w : H.closerSet (φ x) (φ y)) :
+    ((φ.closerSetEquiv x y).symm w : V) = φ.symm w := rfl
+
+/-- Canonical bijection `G.equidistantSet x y ≃ H.equidistantSet (φ x) (φ y)` induced by
+`φ : G ≃g H`. -/
+@[expose]
+def Iso.equidistantSetEquiv (φ : G ≃g H) (x y : V) :
+    G.equidistantSet x y ≃ H.equidistantSet (φ x) (φ y) where
+  toFun w := ⟨φ w.val, mem_equidistantSet.mpr (by simpa using mem_equidistantSet.mp w.property)⟩
+  invFun w := ⟨φ.symm w.val,
+    mem_equidistantSet.mpr (by simpa [← φ.edist_eq] using mem_equidistantSet.mp w.property)⟩
+  left_inv w := Subtype.ext (φ.symm_apply_apply w.val)
+  right_inv w := Subtype.ext (φ.apply_symm_apply w.val)
+
+@[simp, grind =]
+theorem Iso.coe_equidistantSetEquiv_apply (φ : G ≃g H) (x y : V) (w : G.equidistantSet x y) :
+    (φ.equidistantSetEquiv x y w : W) = φ w := rfl
+
+@[simp, grind =]
+theorem Iso.coe_equidistantSetEquiv_symm_apply (φ : G ≃g H) (x y : V)
+    (w : H.equidistantSet (φ x) (φ y)) :
+    ((φ.equidistantSetEquiv x y).symm w : V) = φ.symm w := rfl
+
+/-- Graph isomorphisms preserve `Set.ncard` of closer vertex sets. -/
+@[simp]
+theorem Iso.ncard_closerSet (φ : G ≃g H) (x y : V) :
+    (H.closerSet (φ x) (φ y)).ncard = (G.closerSet x y).ncard := by
+  rw [← φ.image_closerSet x y, Set.ncard_image_of_injective _ φ.injective]
+
+/-- Graph isomorphisms preserve `Set.ncard` of equidistant vertex sets. -/
+@[simp]
+theorem Iso.ncard_equidistantSet (φ : G ≃g H) (x y : V) :
+    (H.equidistantSet (φ x) (φ y)).ncard = (G.equidistantSet x y).ncard := by
+  rw [← φ.image_equidistantSet x y, Set.ncard_image_of_injective _ φ.injective]
+
+private lemma coloring_fin_two_even_length_iff {G : SimpleGraph V} (c : G.Coloring (Fin 2)) :
+    ∀ {u v : V} (p : G.Walk u v), Even p.length ↔ c u = c v
+  | _, _, .nil => by simp
+  | u, v, .cons (v := z) hadj q => by
+    have hne : c u ≠ c z := c.valid hadj
+    have hstep : c z = c v ↔ c u ≠ c v := by
+      revert hne
+      generalize c u = a, c z = b, c v = d
+      fin_cases a <;> fin_cases b <;> fin_cases d <;> decide
+    rw [Walk.length_cons, Nat.even_add_one, coloring_fin_two_even_length_iff c q, hstep, ne_eq,
+      not_not]
+
+/-- In a connected bipartite simple graph `G`, no vertex is equidistant from the two endpoints of
+an edge `x ~ y`. -/
+theorem Connected.equidistantSet_eq_empty_of_isBipartite_of_adj {G : SimpleGraph V}
+    (hconn : G.Connected) (hbip : G.IsBipartite) {x y : V} (hadj : G.Adj x y) :
+    G.equidistantSet x y = ∅ := by
+  obtain ⟨c⟩ := hbip
+  ext w
+  simp only [Set.mem_empty_iff_false, iff_false]
+  intro hw
+  have hdist : G.dist w x = G.dist w y := hconn.mem_equidistantSet_iff.mp hw
+  obtain ⟨px, hpx⟩ := hconn.exists_walk_length_eq_dist w x
+  obtain ⟨py, hpy⟩ := hconn.exists_walk_length_eq_dist w y
+  let closed : G.Walk x x := px.reverse.append (py.append hadj.symm.toWalk)
+  have hlen : closed.length = 2 * G.dist w x + 1 := by
+    simp only [closed, Walk.length_append, Walk.length_reverse, Walk.length_cons, Walk.length_nil]
+    omega
+  have heven : Even closed.length := (coloring_fin_two_even_length_iff c closed).mpr rfl
+  rw [hlen, Nat.even_add_one, Nat.not_even_iff_odd] at heven
+  exact Nat.not_odd_iff_even.mpr (even_two_mul _) heven
+
+end IsoAndBipartite
+
+section CloserVertexCard
+
+variable {V W : Type*}
+
+/-- The number of vertices strictly closer to `a` than to `b` in `G` under extended shortest-path
+distance (`(G.closerSet a b).ncard`, taking `0` when infinite). -/
+@[expose]
+noncomputable def closerVertexCard (G : SimpleGraph V) (a b : V) : ℕ :=
+  (G.closerSet a b).ncard
+
+/-- Characterization of `SimpleGraph.closerVertexCard` as `(G.closerSet a b).ncard`. -/
+theorem closerVertexCard_eq_ncard_closerSet (G : SimpleGraph V) (a b : V) :
+    G.closerVertexCard a b = (G.closerSet a b).ncard := rfl
+
+/-- Definitional expansion of `SimpleGraph.closerVertexCard`. -/
+theorem closerVertexCard_def (G : SimpleGraph V) (a b : V) :
+    G.closerVertexCard a b = {w : V | G.edist w a < G.edist w b}.ncard := by rfl
+
+@[simp]
+theorem closerVertexCard_self (G : SimpleGraph V) (a : V) :
+    G.closerVertexCard a a = 0 := by
+  simp [closerVertexCard_eq_ncard_closerSet]
+
+/-- On a connected graph, `closerVertexCard` reduces to natural-number `G.dist`. -/
+theorem Connected.closerVertexCard_eq_ncard_dist_lt {G : SimpleGraph V} (hconn : G.Connected)
+    (a b : V) : G.closerVertexCard a b = {w : V | G.dist w a < G.dist w b}.ncard := by
+  rw [closerVertexCard_eq_ncard_closerSet, hconn.closerSet_eq_setOf_dist_lt]
+
+/-- For distinct vertices `a ≠ b` in a finite graph, `1 ≤ G.closerVertexCard a b`. -/
+theorem one_le_closerVertexCard_of_ne [Finite V] {G : SimpleGraph V} {a b : V} (hab : a ≠ b) :
+    1 ≤ G.closerVertexCard a b := by
+  rw [closerVertexCard_eq_ncard_closerSet]
+  exact (Set.ncard_pos (Set.toFinite _)).mpr ⟨a, self_mem_closerSet_of_ne hab⟩
+
+/-- On a finite connected bipartite graph, for every edge `a ~ b`, the closer vertex sets
+partition all vertices of `G`. -/
+theorem IsBipartite.closerVertexCard_add_eq_card [Finite V] {G : SimpleGraph V}
+    (hconn : G.Connected) (hbip : G.IsBipartite) {a b : V} (hadj : G.Adj a b) :
+    G.closerVertexCard a b + G.closerVertexCard b a = Nat.card V := by
+  have hpart := G.ncard_closerSet_add_ncard_closerSet_add_ncard_equidistantSet a b
+  rw [hconn.equidistantSet_eq_empty_of_isBipartite_of_adj hbip hadj, Set.ncard_empty,
+    add_zero] at hpart
+  simpa [closerVertexCard_eq_ncard_closerSet] using hpart
+
+/-- Graph isomorphisms preserve `closerVertexCard`. -/
+@[simp]
+theorem Iso.closerVertexCard_eq {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H)
+    (a b : V) : H.closerVertexCard (f a) (f b) = G.closerVertexCard a b :=
+  f.ncard_closerSet a b
+
+end CloserVertexCard
 
 /-! ### 2. Pairwise Distance-Balanced Vertices and Isomorphism Transport -/
 
@@ -260,6 +470,7 @@ variable {V W : Type*}
 
 /-- Two vertices `x, y : V` are *distance-balanced* in `G : SimpleGraph V` if there exists a
 bijection (`Equiv`) between `G.closerSet x y` and `G.closerSet y x`. -/
+@[expose]
 def AreDistanceBalanced (G : SimpleGraph V) (x y : V) : Prop :=
   Nonempty (G.closerSet x y ≃ G.closerSet y x)
 
@@ -295,6 +506,12 @@ theorem areDistanceBalanced_iff_ncard_eq [Finite V] {G : SimpleGraph V} {x y : V
   exact ⟨Fintype.equivOfCardEq h⟩
 
 /-- On a finite vertex type `V`, `x` and `y` are distance-balanced in `G` if and only if
+`G.closerVertexCard x y = G.closerVertexCard y x`. -/
+theorem areDistanceBalanced_iff_closerVertexCard_eq [Finite V] {G : SimpleGraph V} {x y : V} :
+    G.AreDistanceBalanced x y ↔ G.closerVertexCard x y = G.closerVertexCard y x :=
+  areDistanceBalanced_iff_ncard_eq
+
+/-- On a finite vertex type `V`, `x` and `y` are distance-balanced in `G` if and only if
 `2 * (G.closerSet x y).ncard + (G.equidistantSet x y).ncard = Nat.card V`. -/
 theorem areDistanceBalanced_iff_two_mul_ncard_add_ncard_eq [Finite V] {G : SimpleGraph V}
     {x y : V} :
@@ -322,73 +539,6 @@ theorem not_areDistanceBalanced_of_ncard_ne [Finite V] {G : SimpleGraph V} {x y 
 section Iso
 
 variable {G : SimpleGraph V} {H : SimpleGraph W}
-
-/-- Pulling `H.closerSet (φ x) (φ y)` back along `φ : G ≃g H` yields `G.closerSet x y`. -/
-theorem Iso.preimage_closerSet (φ : G ≃g H) (x y : V) :
-    φ ⁻¹' H.closerSet (φ x) (φ y) = G.closerSet x y := by ext w; simp
-
-/-- Pushing `G.closerSet x y` forward along `φ : G ≃g H` yields `H.closerSet (φ x) (φ y)`. -/
-theorem Iso.image_closerSet (φ : G ≃g H) (x y : V) :
-    φ '' G.closerSet x y = H.closerSet (φ x) (φ y) := by
-  rw [← φ.preimage_closerSet x y]; exact φ.toEquiv.image_preimage _
-
-/-- Pulling `H.equidistantSet (φ x) (φ y)` back along `φ : G ≃g H` yields `G.equidistantSet x y`. -/
-theorem Iso.preimage_equidistantSet (φ : G ≃g H) (x y : V) :
-    φ ⁻¹' H.equidistantSet (φ x) (φ y) = G.equidistantSet x y := by ext w; simp
-
-/-- Pushing `G.equidistantSet x y` forward along `φ : G ≃g H` yields
-`H.equidistantSet (φ x) (φ y)`. -/
-theorem Iso.image_equidistantSet (φ : G ≃g H) (x y : V) :
-    φ '' G.equidistantSet x y = H.equidistantSet (φ x) (φ y) := by
-  rw [← φ.preimage_equidistantSet x y]; exact φ.toEquiv.image_preimage _
-
-/-- Canonical bijection `G.closerSet x y ≃ H.closerSet (φ x) (φ y)` induced by `φ : G ≃g H`. -/
-def Iso.closerSetEquiv (φ : G ≃g H) (x y : V) :
-    G.closerSet x y ≃ H.closerSet (φ x) (φ y) where
-  toFun w := ⟨φ w.1, mem_closerSet.mpr (by simpa using mem_closerSet.mp w.2)⟩
-  invFun w := ⟨φ.symm w.1, mem_closerSet.mpr (by simpa [← φ.edist_eq] using mem_closerSet.mp w.2)⟩
-  left_inv w := Subtype.ext (φ.symm_apply_apply w.1)
-  right_inv w := Subtype.ext (φ.apply_symm_apply w.1)
-
-@[simp, grind =]
-theorem Iso.coe_closerSetEquiv_apply (φ : G ≃g H) (x y : V) (w : G.closerSet x y) :
-    (φ.closerSetEquiv x y w : W) = φ w := rfl
-
-@[simp, grind =]
-theorem Iso.coe_closerSetEquiv_symm_apply (φ : G ≃g H) (x y : V)
-    (w : H.closerSet (φ x) (φ y)) :
-    ((φ.closerSetEquiv x y).symm w : V) = φ.symm w := rfl
-
-/-- Canonical bijection `G.equidistantSet x y ≃ H.equidistantSet (φ x) (φ y)` induced by
-`φ : G ≃g H`. -/
-def Iso.equidistantSetEquiv (φ : G ≃g H) (x y : V) :
-    G.equidistantSet x y ≃ H.equidistantSet (φ x) (φ y) where
-  toFun w := ⟨φ w.1, mem_equidistantSet.mpr (by simpa using mem_equidistantSet.mp w.2)⟩
-  invFun w := ⟨φ.symm w.1,
-    mem_equidistantSet.mpr (by simpa [← φ.edist_eq] using mem_equidistantSet.mp w.2)⟩
-  left_inv w := Subtype.ext (φ.symm_apply_apply w.1)
-  right_inv w := Subtype.ext (φ.apply_symm_apply w.1)
-
-@[simp, grind =]
-theorem Iso.coe_equidistantSetEquiv_apply (φ : G ≃g H) (x y : V) (w : G.equidistantSet x y) :
-    (φ.equidistantSetEquiv x y w : W) = φ w := rfl
-
-@[simp, grind =]
-theorem Iso.coe_equidistantSetEquiv_symm_apply (φ : G ≃g H) (x y : V)
-    (w : H.equidistantSet (φ x) (φ y)) :
-    ((φ.equidistantSetEquiv x y).symm w : V) = φ.symm w := rfl
-
-/-- Graph isomorphisms preserve `Set.ncard` of closer vertex sets. -/
-@[simp]
-theorem Iso.ncard_closerSet (φ : G ≃g H) (x y : V) :
-    (H.closerSet (φ x) (φ y)).ncard = (G.closerSet x y).ncard := by
-  rw [← φ.image_closerSet x y, Set.ncard_image_of_injective _ φ.injective]
-
-/-- Graph isomorphisms preserve `Set.ncard` of equidistant vertex sets. -/
-@[simp]
-theorem Iso.ncard_equidistantSet (φ : G ≃g H) (x y : V) :
-    (H.equidistantSet (φ x) (φ y)).ncard = (G.equidistantSet x y).ncard := by
-  rw [← φ.image_equidistantSet x y, Set.ncard_image_of_injective _ φ.injective]
 
 /-- Graph isomorphisms preserve and reflect pairwise distance balance. -/
 @[simp]
@@ -418,11 +568,13 @@ variable {V W : Type*}
 /-- A simple graph `G : SimpleGraph V` is *$\ell$-distance-balanced* (`ℓ : ℕ`) if `G` is connected,
 `1 ≤ ℓ`, `(ℓ : ℕ∞) ≤ G.ediam`, and every pair of vertices `x, y : V` at extended distance
 `G.edist x y = ℓ` is distance-balanced in `G`. -/
+@[expose]
 def IsLDistanceBalanced (G : SimpleGraph V) (ℓ : ℕ) : Prop :=
   G.Connected ∧ 1 ≤ ℓ ∧ (ℓ : ℕ∞) ≤ G.ediam ∧
     ∀ x y : V, G.edist x y = ℓ → G.AreDistanceBalanced x y
 
 /-- A simple graph `G : SimpleGraph V` is *distance-balanced* if it is $1$-distance-balanced. -/
+@[expose]
 def IsDistanceBalanced (G : SimpleGraph V) : Prop :=
   G.IsLDistanceBalanced 1
 
@@ -536,6 +688,14 @@ theorem isDistanceBalanced_iff {G : SimpleGraph V} :
         ∀ x y : V, G.Adj x y → (G.closerSet x y).ncard = (G.closerSet y x).ncard := by
   simp_rw [isDistanceBalanced_iff_adj_areDistanceBalanced, areDistanceBalanced_iff_ncard_eq]
 
+/-- Finite characterization of `SimpleGraph.IsDistanceBalanced` via `G.diam`, adjacency, and
+`SimpleGraph.closerVertexCard`. -/
+theorem isDistanceBalanced_iff_closerVertexCard {G : SimpleGraph V} :
+    G.IsDistanceBalanced ↔
+      G.Connected ∧ 1 ≤ G.diam ∧
+        ∀ x y : V, G.Adj x y → G.closerVertexCard x y = G.closerVertexCard y x :=
+  isDistanceBalanced_iff
+
 /-- Strict majority obstruction (extended distance): on `[Finite V]`, if `G.edist x y = ℓ` and
 `Nat.card V < 2 * (G.closerSet x y).ncard + (G.equidistantSet x y).ncard`, then `G` is not
 $\ell$-distance-balanced. -/
@@ -592,38 +752,6 @@ theorem not_isDistanceBalanced_of_adj_of_ncard_ne {G : SimpleGraph V} {x y : V}
 
 end Finite
 
-private lemma coloring_fin_two_even_length_iff {G : SimpleGraph V} (c : G.Coloring (Fin 2)) :
-    ∀ {u v : V} (p : G.Walk u v), Even p.length ↔ c u = c v
-  | _, _, .nil => by simp
-  | u, v, .cons (v := z) hadj q => by
-    have hne : c u ≠ c z := c.valid hadj
-    have hstep : c z = c v ↔ c u ≠ c v := by
-      revert hne
-      generalize c u = a, c z = b, c v = d
-      fin_cases a <;> fin_cases b <;> fin_cases d <;> decide
-    rw [Walk.length_cons, Nat.even_add_one, coloring_fin_two_even_length_iff c q, hstep, ne_eq,
-      not_not]
-
-/-- In a connected bipartite simple graph `G`, no vertex is equidistant from the two endpoints of
-an edge `x ~ y`. -/
-theorem Connected.equidistantSet_eq_empty_of_isBipartite_of_adj {G : SimpleGraph V}
-    (hconn : G.Connected) (hbip : G.IsBipartite) {x y : V} (hadj : G.Adj x y) :
-    G.equidistantSet x y = ∅ := by
-  obtain ⟨c⟩ := hbip
-  ext w
-  simp only [Set.mem_empty_iff_false, iff_false]
-  intro hw
-  have hdist : G.dist w x = G.dist w y := hconn.mem_equidistantSet_iff.mp hw
-  obtain ⟨px, hpx⟩ := hconn.exists_walk_length_eq_dist w x
-  obtain ⟨py, hpy⟩ := hconn.exists_walk_length_eq_dist w y
-  let closed : G.Walk x x := px.reverse.append (py.append hadj.symm.toWalk)
-  have hlen : closed.length = 2 * G.dist w x + 1 := by
-    simp only [closed, Walk.length_append, Walk.length_reverse, Walk.length_cons, Walk.length_nil]
-    omega
-  have heven : Even closed.length := (coloring_fin_two_even_length_iff c closed).mpr rfl
-  rw [hlen, Nat.even_add_one, Nat.not_even_iff_odd] at heven
-  exact Nat.not_odd_iff_even.mpr (even_two_mul _) heven
-
 /-- Every finite bipartite distance-balanced graph has an even number of vertices. -/
 theorem IsDistanceBalanced.even_card_of_isBipartite [Finite V] {G : SimpleGraph V}
     (hdb : G.IsDistanceBalanced) (hbip : G.IsBipartite) : Even (Nat.card V) := by
@@ -648,28 +776,6 @@ section CompleteAndCycleGraphs
 section CompleteGraph
 
 variable {V : Type*}
-
-/-- In the complete graph `⊤ : SimpleGraph V`, for any distinct vertices `x ≠ y`, the closer set of
-`x` relative to `y` is `{x}`. -/
-theorem closerSet_top_of_ne {x y : V} (hxy : x ≠ y) :
-    (⊤ : SimpleGraph V).closerSet x y = {x} := by
-  ext w
-  simp only [mem_closerSet, Set.mem_singleton_iff]
-  rcases eq_or_ne w x with rfl | hwx
-  · simp [edist_top_of_ne hxy]
-  · simp only [edist_top_of_ne hwx, hwx, iff_false, not_lt]
-    rcases eq_or_ne w y with rfl | hwy <;> simp [edist_top_of_ne, *]
-
-/-- In the complete graph `⊤ : SimpleGraph V`, for any distinct vertices `x ≠ y`, the equidistant
-set of `x` and `y` is `{x, y}ᶜ`. -/
-theorem equidistantSet_top_of_ne {x y : V} (hxy : x ≠ y) :
-    (⊤ : SimpleGraph V).equidistantSet x y = ({x, y} : Set V)ᶜ := by
-  ext w
-  simp only [mem_equidistantSet, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
-    not_or]
-  rcases eq_or_ne w x with rfl | hwx
-  · simp [edist_top_of_ne hxy]
-  · rcases eq_or_ne w y with rfl | hwy <;> simp [edist_top_of_ne, *]
 
 /-- Every pair of vertices in `(⊤ : SimpleGraph V)` is distance-balanced. -/
 theorem areDistanceBalanced_top (x y : V) : (⊤ : SimpleGraph V).AreDistanceBalanced x y := by
@@ -702,6 +808,7 @@ section CycleGraph
 
 /-- Dihedral reflection automorphism $z \mapsto x + y - z$ of `SimpleGraph.cycleGraph n` exchanging
 any two given vertices `x, y : Fin n`. -/
+@[expose]
 def cycleSwapIso {n : ℕ} (x y : Fin n) : cycleGraph n ≃g cycleGraph n where
   toFun z := x + y - z
   invFun z := x + y - z
@@ -779,6 +886,12 @@ end CompleteAndCycleGraphs
 /-! ### 5. Path Graph Characterization and Separation Witnesses -/
 
 section PathGraphs
+
+private lemma edist_pathGraph {n : ℕ} (i j : Fin n) :
+    (pathGraph n).edist i j = ((j : ℕ) - i + (i - j) : ℕ) := by
+  have hconn : (pathGraph n).Connected := connected_pathGraph.mpr (by have := i.isLt; omega)
+  rw [← (hconn i j).coe_dist_eq_edist, dist_pathGraph_eq_natDist, Nat.dist]
+  congr 1; omega
 
 private lemma ediam_pathGraph_eq (n : ℕ) : (pathGraph n).ediam = ((n - 1 : ℕ) : ℕ∞) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -887,7 +1000,7 @@ theorem isLDistanceBalanced_two_pathGraph_three : (pathGraph 3).IsLDistanceBalan
 /-- The 4-vertex path graph `SimpleGraph.pathGraph 4` is not $2$-distance-balanced (explicitly
 witnessed at `(2, 0)` via strict majority imbalance). -/
 theorem not_isLDistanceBalanced_two_pathGraph_four : ¬ (pathGraph 4).IsLDistanceBalanced 2 := by
-  have hd : (pathGraph 4).dist 2 0 = 2 := by rw [dist_pathGraph]; decide
+  have hed : (pathGraph 4).edist 2 0 = 2 := by rw [edist_pathGraph]; decide
   have hcloser : (pathGraph 4).closerSet 2 0 = ({2, 3} : Set (Fin 4)) := by
     ext w; rw [mem_closerSet, edist_pathGraph, edist_pathGraph, Nat.cast_lt]
     fin_cases w <;> decide
@@ -897,7 +1010,8 @@ theorem not_isLDistanceBalanced_two_pathGraph_four : ¬ (pathGraph 4).IsLDistanc
   have hc1 : ((pathGraph 4).closerSet 2 0).ncard = 2 := by
     rw [hcloser]; exact Set.ncard_pair (by decide)
   have hc2 : ((pathGraph 4).equidistantSet 2 0).ncard = 1 := by rw [heq, Set.ncard_singleton]
-  exact not_isLDistanceBalanced_of_card_lt hd (by rw [Nat.card_fin, hc1, hc2]; omega)
+  exact not_isLDistanceBalanced_of_edist_eq_of_card_lt hed
+    (by rw [Nat.card_fin, hc1, hc2]; omega)
 
 /-- The 4-vertex path graph `SimpleGraph.pathGraph 4` is $3$-distance-balanced. -/
 theorem isLDistanceBalanced_three_pathGraph_four : (pathGraph 4).IsLDistanceBalanced 3 :=

@@ -66,6 +66,11 @@ generalizing single-map ergodicity and `ErgodicSMul` and complementing
   `MeasureTheory.exists_nontrivial_isFamilyWeaklyMixing`,
   `MeasureTheory.exists_nontrivial_isNullFamily`,
   `MeasureTheory.exists_nontrivial_isFamilyErgodic_not_isNullFamily`.
+
+## References
+
+* Nachi Avraham-Re'em, Emmanuel Roy, *Ergodicity and weak mixing for group-indexed infinitely
+  divisible stationary processes*, arXiv:2601.17988 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -837,10 +842,10 @@ theorem IsNullFamily.no_nontrivial_finiteDimensional_invariant_subspace
       Lp.compMeasurePreservingₗᵢ ℂ (T θ) (hT θ)
     let U_W : W →ₗᵢ[ℂ] W :=
       { toLinearMap :=
-          { toFun := fun w ↦ ⟨U w.1, hW θ w.1 w.2⟩
-            map_add' := fun u v ↦ Subtype.ext (U.map_add u.1 v.1)
-            map_smul' := fun c u ↦ Subtype.ext (U.map_smul c u.1) }
-        norm_map' := fun u ↦ U.norm_map u.1 }
+          { toFun := fun w ↦ ⟨U w.val, hW θ w.val w.property⟩
+            map_add' := fun u v ↦ Subtype.ext (U.map_add u.val v.val)
+            map_smul' := fun c u ↦ Subtype.ext (U.map_smul c u.val) }
+        norm_map' := fun u ↦ U.norm_map u.val }
     let U_eq : W ≃ₗᵢ[ℂ] W :=
       LinearIsometryEquiv.ofSurjective U_W (LinearMap.injective_iff_surjective.mp U_W.injective)
     let e' : OrthonormalBasis (Fin n) ℂ W := e.map U_eq

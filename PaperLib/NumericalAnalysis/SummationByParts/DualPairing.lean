@@ -11,21 +11,21 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 Reusable dual-pairing summation-by-parts (DP-SBP) operator theory on canonical Mathlib carriers
 (`Matrix (Fin N) (Fin N) ℝ` and `Matrix ι ι ℝ`), proved under standard Lean axioms:
 
-1. **Dual-pairing SBP operators on an interval** (`\label{def:sbp-dp-operator}`,
-   `\label{prop:sbp-dp-properties}`, `\label{prop:sbp-dp-fsbp-equiv}`):
+1. **Dual-pairing SBP operators on an interval** (
+  ):
    symmetric average `dpAverage`, upwind dissipation `dpDissipation`, shifted stiffness
    `shiftedStiffness`, interval DP-SBP predicate `IsDPSBPOperator`, discrete integration by parts
    and its converse endpoint characterization `sbp_eq_iff_discrete_ibp_endpoints`, shifted
    stiffness skew-pairing, symmetry and negative semidefiniteness of the dissipation stiffness
    matrix, and equivalence with traditional FSBP operators (`IsFSBPOperator.isDPSBPOperator`,
    `IsDPSBPOperator.isFSBPOperator_dpAverage`).
-2. **General periodic DP-SBP operators** (`\label{def:sbp-dp-periodic-operator}`,
-   `\label{prop:sbp-dp-periodic-properties}`):
+2. **General periodic DP-SBP operators** (
+ ):
    general weighted inner product `genWeightedInner` and squared norm `genWeightedNormSq`,
    periodic DP-SBP predicate `IsPeriodicDPSBPOperator`, boundary-free discrete integration by
    parts, skew-symmetry of the averaged operator, symmetry and non-positivity of dissipation, and
    diagonal-multiplier skew cancellation `IsPeriodicDPSBPOperator.weighted_skew_mul_diag`.
-3. **Non-vacuity and sharpness witnesses** (`\label{prop:sbp-dp-witness}`):
+3. **Non-vacuity and sharpness witnesses**:
    central trapezoidal witness `isDPSBPOperator_trapezoidal`, strictly upwind ($D_+ \neq D_-$)
    $\mathcal{P}_1$-exact 3-node operator (`upwind3Grid`, `upwind3Weights`, `upwind3CentralDiff`,
    `upwind3DissStiffness`, `upwind3Dplus`, `upwind3Dminus`, `isDPSBPOperator_upwind3`), strict
@@ -48,6 +48,12 @@ Reusable dual-pairing summation-by-parts (DP-SBP) operator theory on canonical M
   `upwind3Weights`, `upwind3CentralDiff`, `upwind3DissStiffness`, `upwind3Dplus`, `upwind3Dminus`,
   `isDPSBPOperator_upwind3`, `upwind3Dplus_ne_upwind3Dminus`,
   `weightedInner_upwind3_dissipation_neg`, `not_isDPSBPOperator_upwind3_swapped`.
+
+## References
+
+* Dougal Stewart, Kenneth Duru, *Local linear stability of dual-pairing summation-by-parts
+  methods for nonlinear conservation laws*, arXiv:2603.21457 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -534,7 +540,7 @@ noncomputable def upwind3Weights : Fin 3 → ℝ := ![4⁻¹, 2⁻¹, 4⁻¹]
 /-- Central 3-node second-order SBP differentiation matrix on `upwind3Grid`. -/
 def upwind3CentralDiff : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j : Fin 3 ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => -2
     | 0, 1 => 2
     | 1, 0 => -1
@@ -562,7 +568,7 @@ theorem upwind3Weights_def : upwind3Weights = ![4⁻¹, 2⁻¹, 4⁻¹] := by rf
 
 theorem upwind3CentralDiff_def :
     upwind3CentralDiff = Matrix.of fun i j : Fin 3 ↦
-      match i.1, j.1 with
+      match i.val, j.val with
       | 0, 0 => -2 | 0, 1 => 2 | 1, 0 => -1 | 1, 2 => 1 | 2, 1 => -2 | 2, 2 => 2 | _, _ => 0 := by
   rfl
 

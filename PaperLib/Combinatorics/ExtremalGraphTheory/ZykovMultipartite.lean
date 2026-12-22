@@ -31,6 +31,10 @@ target graphs inside `K_{k+1}`-free finite simple graphs.
   `SimpleGraph.balancedPartSizes`, `SimpleGraph.balancedPartSizes_def`,
   `SimpleGraph.sum_balancedPartSizes`, `SimpleGraph.completeMultipartiteBalancedIsoTuranGraph`.
 * Zykov symmetrization: `SimpleGraph.exists_copyCount_completeMultipartiteGraph_le`.
+
+## References
+
+* Dániel Gerbner, *On Turán-good graphs*, arXiv:2012.12646 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,29 +82,29 @@ theorem isNClique_turanFirstClique (n r : ℕ) (hn : r ≤ n) :
 def turanGraphInduceComplCliqueIso (n r : ℕ) (hn : r ≤ n) :
     (turanGraph n r).induce (turanFirstClique n r hn : Set (Fin n))ᶜ ≃g
       turanGraph (n - r) r where
-  toFun v := ⟨v.1.val - r, by
-    have hv : ¬ v.1.val < r := fun h ↦ v.2 ((mem_turanFirstClique_iff hn v.1).mpr h)
+  toFun v := ⟨v.val.val - r, by
+    have hv : ¬ v.val.val < r := fun h ↦ v.property ((mem_turanFirstClique_iff hn v.val).mpr h)
     omega⟩
   invFun w := ⟨⟨w.val + r, by omega⟩, by simp [mem_turanFirstClique_iff]⟩
   left_inv v := by
     apply Subtype.ext; apply Fin.ext
-    have hv : ¬ v.1.val < r := fun h ↦ v.2 ((mem_turanFirstClique_iff hn v.1).mpr h)
+    have hv : ¬ v.val.val < r := fun h ↦ v.property ((mem_turanFirstClique_iff hn v.val).mpr h)
     dsimp only; omega
   right_inv w := by
     apply Fin.ext; dsimp only; omega
   map_rel_iff' {a b} := by
-    have ha : ¬ a.1.val < r := fun h ↦ a.2 ((mem_turanFirstClique_iff hn a.1).mpr h)
-    have hb : ¬ b.1.val < r := fun h ↦ b.2 ((mem_turanFirstClique_iff hn b.1).mpr h)
+    have ha : ¬ a.val.val < r := fun h ↦ a.property ((mem_turanFirstClique_iff hn a.val).mpr h)
+    have hb : ¬ b.val.val < r := fun h ↦ b.property ((mem_turanFirstClique_iff hn b.val).mpr h)
     simp only [comap_adj, Function.Embedding.coe_subtype, turanGraph_adj, ne_eq]
-    have hma : (a.1.val - r) % r = a.1.val % r := by
-      have h1 := Nat.add_mod_right (a.1.val - r) r
+    have hma : (a.val.val - r) % r = a.val.val % r := by
+      have h1 := Nat.add_mod_right (a.val.val - r) r
       rw [Nat.sub_add_cancel (by omega)] at h1
       exact h1.symm
-    have hmb : (b.1.val - r) % r = b.1.val % r := by
-      have h1 := Nat.add_mod_right (b.1.val - r) r
+    have hmb : (b.val.val - r) % r = b.val.val % r := by
+      have h1 := Nat.add_mod_right (b.val.val - r) r
       rw [Nat.sub_add_cancel (by omega)] at h1
       exact h1.symm
-    change (a.1.val - r) % r ≠ (b.1.val - r) % r ↔ a.1.val % r ≠ b.1.val % r
+    change (a.val.val - r) % r ≠ (b.val.val - r) % r ↔ a.val.val % r ≠ b.val.val % r
     rw [hma, hmb]
 
 /-- Balanced `k`-part sizes summing to `N`: the first `N % k` parts have size `N / k + 1` and
@@ -313,14 +317,14 @@ private lemma cliqueFree_comap_of_cliqueFree {V : Type*} {G : SimpleGraph V}
   intro t ht
   have hinj : Set.InjOn f (t : Set V) := fun x hx y hy hxy ↦ by
     by_contra hne
-    have hadj : G.Adj (f x) (f y) := ht.1 hx hy hne
+    have hadj : G.Adj (f x) (f y) := ht.isClique hx hy hne
     rw [hxy] at hadj
     exact G.loopless.irrefl _ hadj
-  refine hcf (t.image f) ⟨?_, by rw [Finset.card_image_of_injOn hinj]; exact ht.2⟩
+  refine hcf (t.image f) ⟨?_, by rw [Finset.card_image_of_injOn hinj]; exact ht.card_eq⟩
   intro x hx y hy hne
   rcases Finset.mem_image.mp hx with ⟨x₀, hx₀, rfl⟩
   rcases Finset.mem_image.mp hy with ⟨y₀, hy₀, rfl⟩
-  exact ht.1 hx₀ hy₀ (fun h ↦ hne (congrArg f h))
+  exact ht.isClique hx₀ hy₀ (fun h ↦ hne (congrArg f h))
 
 private noncomputable def numTwinClasses {V : Type*} [Fintype V]
     (G : SimpleGraph V) : ℕ := by
@@ -409,8 +413,8 @@ private lemma numTwinClasses_comap_collapse_lt {V : Type*} [Fintype V]
 
 private lemma card_avoid_eq_comap {V U : Type*} {G : SimpleGraph V} {H : SimpleGraph U}
     (AB : Finset V) (f : V → V) (hf : ∀ x ∉ AB, f x = x) :
-    Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∀ z, φ.1 z ∉ AB} =
-      Nat.card {φ : {ψ : H →g G.comap f // Function.Injective ψ} // ∀ z, φ.1 z ∉ AB} :=
+    Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∀ z, φ.val z ∉ AB} =
+      Nat.card {φ : {ψ : H →g G.comap f // Function.Injective ψ} // ∀ z, φ.val z ∉ AB} :=
   Nat.card_congr
     { toFun := fun ⟨⟨φ, hinj⟩, hav⟩ ↦
         ⟨⟨{ toFun := φ
@@ -429,63 +433,63 @@ private lemma card_avoid_eq_comap {V U : Type*} {G : SimpleGraph V} {H : SimpleG
 private lemma card_hom_eq_avoid_add_hit {V U : Type*} [Finite V] [Finite U]
     {G : SimpleGraph V} {H : SimpleGraph U} (AB : Finset V) :
     Nat.card {ψ : H →g G // Function.Injective ψ} =
-      Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∀ z, φ.1 z ∉ AB} +
-        Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} := by
+      Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∀ z, φ.val z ∉ AB} +
+        Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB} := by
   classical
   have hfinHom : Finite {ψ : H →g G // Function.Injective ψ} :=
-    Finite.of_injective (fun φ ↦ (φ.1 : U → V)) fun a b h ↦
+    Finite.of_injective (fun φ ↦ (φ.val : U → V)) fun a b h ↦
       Subtype.ext (RelHom.ext (congrFun h))
-  have : Finite {φ : {ψ : H →g G // Function.Injective ψ} // ∀ z, φ.1 z ∉ AB} :=
+  have : Finite {φ : {ψ : H →g G // Function.Injective ψ} // ∀ z, φ.val z ∉ AB} :=
     Subtype.finite
-  have : Finite {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} :=
+  have : Finite {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB} :=
     Subtype.finite
   rw [← Nat.card_sum]
   exact Nat.card_congr
     { toFun := fun φ ↦
-        if h : ∀ z, φ.1 z ∉ AB then .inl ⟨φ, h⟩ else .inr ⟨φ, by push Not at h; exact h⟩
-      invFun := fun x ↦ match x with | .inl y => y.1 | .inr y => y.1
+        if h : ∀ z, φ.val z ∉ AB then .inl ⟨φ, h⟩ else .inr ⟨φ, by push Not at h; exact h⟩
+      invFun := fun x ↦ match x with | .inl y => y.val | .inr y => y.val
       left_inv := fun φ ↦ by dsimp only; split_ifs <;> rfl
       right_inv := fun x ↦ by
         rcases x with ⟨φ, h⟩ | ⟨φ, h⟩
         · simp [h]
-        · have hnot : ¬ ∀ z, φ.1 z ∉ AB := by push Not; exact h
+        · have hnot : ¬ ∀ z, φ.val z ∉ AB := by push Not; exact h
           simp [hnot] }
 
 private noncomputable def hitProj {V U : Type*} [Fintype U]
     {G : SimpleGraph V} {H : SimpleGraph U} (AB : Finset V)
-    (φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB}) :
+    (φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB}) :
     Σ (S : Finset U), {z // z ∉ S} → {x : V // x ∉ AB} := by
   classical
-  let S := Finset.univ.filter fun z ↦ φ.1.1 z ∈ AB
-  exact ⟨S, fun z ↦ ⟨φ.1.1 z.1, by
-    have hz := z.2
+  let S := Finset.univ.filter fun z ↦ φ.val.val z ∈ AB
+  exact ⟨S, fun z ↦ ⟨φ.val.val z.val, by
+    have hz := z.property
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hz
     exact hz⟩⟩
 
 private lemma mem_hitProj_fst_iff {V U : Type*} [Fintype U]
     {G : SimpleGraph V} {H : SimpleGraph U} (AB : Finset V)
-    (φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB})
+    (φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB})
     {K : Σ (S : Finset U), {z // z ∉ S} → {x : V // x ∉ AB}}
-    (h : hitProj AB φ = K) (z : U) : z ∈ K.1 ↔ φ.1.1 z ∈ AB := by
+    (h : hitProj AB φ = K) (z : U) : z ∈ K.1 ↔ φ.val.val z ∈ AB := by
   subst h
   classical
   simp [hitProj]
 
 private lemma hitProj_snd_val {V U : Type*} [Fintype U]
     {G : SimpleGraph V} {H : SimpleGraph U} (AB : Finset V)
-    (φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB})
+    (φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB})
     {K : Σ (S : Finset U), {z // z ∉ S} → {x : V // x ∉ AB}}
     (h : hitProj AB φ = K) (z : U) (hz : z ∉ K.1) :
-    (K.2 ⟨z, hz⟩).1 = φ.1.1 z := by
+    (K.2 ⟨z, hz⟩).val = φ.val.val z := by
   subst h
   rfl
 
 private lemma hitProj_eq_of {V U : Type*} [Fintype U]
     {G : SimpleGraph V} {H : SimpleGraph U} {AB : Finset V}
-    {φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB}}
+    {φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB}}
     {K : Σ (S : Finset U), {z // z ∉ S} → {x : V // x ∉ AB}}
-    (hmem : ∀ z, φ.1.1 z ∈ AB ↔ z ∈ K.1)
-    (hval : ∀ z : {z // z ∉ K.1}, φ.1.1 z.1 = (K.2 z).1) :
+    (hmem : ∀ z, φ.val.val z ∈ AB ↔ z ∈ K.1)
+    (hval : ∀ z : {z // z ∉ K.1}, φ.val.val z.val = (K.2 z).val) :
     hitProj AB φ = K := by
   rcases K with ⟨S, g⟩
   dsimp only at hmem hval
@@ -495,20 +499,20 @@ private lemma hitProj_eq_of {V U : Type*} [Fintype U]
     simp only [hitProj, Finset.mem_filter, Finset.mem_univ, true_and]
     exact hmem z
   have hsub : ∀ {S₀ S₁ : Finset U} (h : S₀ = S₁)
-      {z₁ : {z // z ∉ S₀}} {z₂ : {z // z ∉ S₁}}, z₁ ≍ z₂ → z₁.1 = z₂.1 := by
+      {z₁ : {z // z ∉ S₀}} {z₂ : {z // z ∉ S₁}}, z₁ ≍ z₂ → z₁.val = z₂.val := by
     rintro S₀ _ rfl ⟨a, _⟩ ⟨b, _⟩ h
     exact congrArg Subtype.val (eq_of_heq h)
   refine Sigma.ext hS (Function.hfunext (by rw [hS]) fun z₁ z₂ hz ↦ ?_)
   exact heq_of_eq (Subtype.ext (by
-    change φ.1.1 z₁.1 = (g z₂).1
+    change φ.val.val z₁.val = (g z₂).val
     rw [hsub hS hz, hval z₂]))
 
 private lemma card_hit_eq_sum_fiber {V U : Type*} [Fintype V] [Fintype U]
     [DecidableEq V] [DecidableEq U]
     (G : SimpleGraph V) (H : SimpleGraph U) (AB : Finset V) :
-    Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} =
+    Nat.card {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB} =
       ∑ K : Σ (S : Finset U), {z // z ∉ S} → {x : V // x ∉ AB},
-        Nat.card {φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} //
+        Nat.card {φ : {φ : {ψ : H →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB} //
           hitProj AB φ = K} := by
   rw [← Nat.card_sigma]
   exact Nat.card_congr
@@ -521,9 +525,9 @@ private def ValidKey {V : Type*} {k : ℕ} (G : SimpleGraph V) (s : Fin k → �
     (AB : Finset V) (w : V)
     (K : Σ (S : Finset (Σ i : Fin k, Fin (s i))), {z // z ∉ S} → {x : V // x ∉ AB}) : Prop :=
   K.1.Nonempty ∧ (∀ z₁ ∈ K.1, ∀ z₂ ∈ K.1, z₁.1 = z₂.1) ∧
-  (∀ z₁ z₂ : {z // z ∉ K.1}, (PartGraph s).Adj z₁.1 z₂.1 → G.Adj (K.2 z₁).1 (K.2 z₂).1) ∧
+  (∀ z₁ z₂ : {z // z ∉ K.1}, (PartGraph s).Adj z₁.val z₂.val → G.Adj (K.2 z₁).val (K.2 z₂).val) ∧
   Function.Injective K.2 ∧
-  (∀ z : {z // z ∉ K.1}, (∃ y ∈ K.1, (PartGraph s).Adj y z.1) → G.Adj w (K.2 z).1)
+  (∀ z : {z // z ∉ K.1}, (∃ y ∈ K.1, (PartGraph s).Adj y z.val) → G.Adj w (K.2 z).val)
 
 private lemma card_hit_comap_fiber_ge
     {V : Type*} [Finite V] (G : SimpleGraph V) {k : ℕ} (s : Fin k → ℕ) (AB : Finset V) (w : V)
@@ -532,34 +536,34 @@ private lemma card_hit_comap_fiber_ge
     (hV : ValidKey G s AB w K) :
     AB.card.descFactorial K.1.card ≤
       Nat.card {φ : {φ : {ψ : PartGraph s →g G.comap f // Function.Injective ψ} //
-        ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K} := by
+        ∃ z, φ.val z ∈ AB} // hitProj AB φ = K} := by
   classical
   rcases hV with ⟨hne, hpart, hout1, hout2, hPw⟩
   have hfinHom : Finite (PartGraph s →g G.comap f) :=
     Finite.of_injective (fun ψ ↦ (ψ : (Σ i : Fin k, Fin (s i)) → V)) DFunLike.coe_injective
   have : Finite {ψ : PartGraph s →g G.comap f // Function.Injective ψ} := Subtype.finite
   have : Finite {φ : {ψ : PartGraph s →g G.comap f // Function.Injective ψ} //
-      ∃ z, φ.1 z ∈ AB} := Subtype.finite
+      ∃ z, φ.val z ∈ AB} := Subtype.finite
   have : Finite {φ : {φ : {ψ : PartGraph s →g G.comap f // Function.Injective ψ} //
-      ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K} := Subtype.finite
+      ∃ z, φ.val z ∈ AB} // hitProj AB φ = K} := Subtype.finite
   rw [← Fintype.card_coe AB, ← Fintype.card_coe K.1, ← Fintype.card_embedding_eq,
     ← Nat.card_eq_fintype_card]
   let fromEmb : (K.1 ↪ AB) →
-      {φ : {φ : {ψ : PartGraph s →g G.comap f // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} //
+      {φ : {φ : {ψ : PartGraph s →g G.comap f // Function.Injective ψ} // ∃ z, φ.val z ∈ AB} //
         hitProj AB φ = K} := fun g ↦
     let fn (z : Σ i : Fin k, Fin (s i)) : V :=
-      if hz : z ∈ K.1 then (g ⟨z, hz⟩).1 else (K.2 ⟨z, hz⟩).1
+      if hz : z ∈ K.1 then (g ⟨z, hz⟩).val else (K.2 ⟨z, hz⟩).val
     have hfn_mem : ∀ z, fn z ∈ AB ↔ z ∈ K.1 := fun z ↦ by
       by_cases hz' : z ∈ K.1
-      · simp [fn, hz', (g ⟨z, hz'⟩).2]
-      · simp [fn, hz', (K.2 ⟨z, hz'⟩).2]
-    have hf_fn : ∀ z, f (fn z) = if hz : z ∈ K.1 then w else (K.2 ⟨z, hz⟩).1 := by
+      · simp [fn, hz', (g ⟨z, hz'⟩).property]
+      · simp [fn, hz', (K.2 ⟨z, hz'⟩).property]
+    have hf_fn : ∀ z, f (fn z) = if hz : z ∈ K.1 then w else (K.2 ⟨z, hz⟩).val := by
       intro z
       by_cases hz' : z ∈ K.1
       · simp only [hz', ↓reduceDIte]
         exact hf_in (fn z) ((hfn_mem z).mpr hz')
       · simp only [hz', ↓reduceDIte, fn]
-        exact hf_out _ (K.2 ⟨z, hz'⟩).2
+        exact hf_out _ (K.2 ⟨z, hz'⟩).property
     let hhom : PartGraph s →g G.comap f :=
       { toFun := fn
         map_rel' := fun {a b} hab ↦ by
@@ -581,16 +585,16 @@ private lemma card_hit_comap_fiber_ge
         exact congrArg Subtype.val (hout2 (Subtype.ext hEq))
     ⟨⟨⟨hhom, hinj⟩, ⟨hne.choose, (hfn_mem hne.choose).mpr hne.choose_spec⟩⟩,
       hitProj_eq_of hfn_mem (fun z ↦ by
-        change fn z.1 = (K.2 z).1
-        simp [fn, z.2])⟩
+        change fn z.val = (K.2 z).val
+        simp [fn, z.property])⟩
   have hinj_fromEmb : Function.Injective fromEmb := fun g₁ g₂ hEq ↦ by
     ext w'
     have hfn_eq := congrArg
       (fun x : {φ : {φ : {ψ : PartGraph s →g G.comap f // Function.Injective ψ} //
-        ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K} ↦ x.1.1.1 w'.1) hEq
-    change (if hz : w'.1 ∈ K.1 then (g₁ ⟨w'.1, hz⟩).1 else (K.2 ⟨w'.1, hz⟩).1) =
-      (if hz : w'.1 ∈ K.1 then (g₂ ⟨w'.1, hz⟩).1 else (K.2 ⟨w'.1, hz⟩).1) at hfn_eq
-    simp only [w'.2, ↓reduceDIte] at hfn_eq
+        ∃ z, φ.val z ∈ AB} // hitProj AB φ = K} ↦ x.val.val.val w'.val) hEq
+    change (if hz : w'.val ∈ K.1 then (g₁ ⟨w'.val, hz⟩).val else (K.2 ⟨w'.val, hz⟩).val) =
+      (if hz : w'.val ∈ K.1 then (g₂ ⟨w'.val, hz⟩).val else (K.2 ⟨w'.val, hz⟩).val) at hfn_eq
+    simp only [w'.property, ↓reduceDIte] at hfn_eq
     exact hfn_eq
   exact Nat.card_le_card_of_injective fromEmb hinj_fromEmb
 
@@ -603,7 +607,7 @@ private lemma card_hit_fiber_le {V : Type*} [Fintype V]
     let B := twinClass G v
     let AB := twinUnion G u v
     let N := Nat.card {φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} //
-      ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K}
+      ∃ z, φ.val z ∈ AB} // hitProj AB φ = K}
     (ValidKey G s AB u K ∧ ValidKey G s AB v K → N ≤ AB.card.descFactorial K.1.card) ∧
     (ValidKey G s AB u K ∧ ¬ ValidKey G s AB v K → N ≤ A.card.descFactorial K.1.card) ∧
     (¬ ValidKey G s AB u K ∧ ValidKey G s AB v K → N ≤ B.card.descFactorial K.1.card) ∧
@@ -619,13 +623,13 @@ private lemma card_hit_fiber_le {V : Type*} [Fintype V]
     · exact fun h ↦ not_adj_between_twinClasses huv_nadj hyA hxB h.symm
     · exact not_adj_of_mem_twinClass hxB hyB
   let mkInj {T : Finset V}
-      (hmem : ∀ φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB},
-        hitProj AB φ = K → ∀ w ∈ K.1, φ.1.1 w ∈ T) :
+      (hmem : ∀ φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB},
+        hitProj AB φ = K → ∀ w ∈ K.1, φ.val.val w ∈ T) :
       N ≤ T.card.descFactorial K.1.card := by
     let toEmb : {φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} //
-        ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K} → (K.1 ↪ T) := fun ⟨φ, hφ⟩ ↦
-      { toFun := fun w ↦ ⟨φ.1.1 w.1, hmem φ hφ w.1 w.2⟩
-        inj' := fun w₁ w₂ hEq ↦ Subtype.ext (φ.1.2 (congrArg Subtype.val hEq)) }
+        ∃ z, φ.val z ∈ AB} // hitProj AB φ = K} → (K.1 ↪ T) := fun ⟨φ, hφ⟩ ↦
+      { toFun := fun w ↦ ⟨φ.val.val w.val, hmem φ hφ w.val w.property⟩
+        inj' := fun w₁ w₂ hEq ↦ Subtype.ext (φ.val.property (congrArg Subtype.val hEq)) }
     have hinj : Function.Injective toEmb := by
       rintro ⟨φ₁, hφ₁⟩ ⟨φ₂, hφ₂⟩ hEq
       refine Subtype.ext (Subtype.ext (Subtype.ext (RelHom.ext fun z ↦ ?_)))
@@ -636,18 +640,18 @@ private lemma card_hit_fiber_le {V : Type*} [Fintype V]
       ← Nat.card_eq_fintype_card]
     exact Nat.card_le_card_of_injective toEmb hinj
   have hcheck : ∀ (w₀ : V)
-      (φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} // ∃ z, φ.1 z ∈ AB})
+      (φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} // ∃ z, φ.val z ∈ AB})
       (hφ : hitProj AB φ = K) (w : Σ i : Fin k, Fin (s i)) (hw : w ∈ K.1)
-      (hwT : φ.1.1 w ∈ twinClass G w₀)
+      (hwT : φ.val.val w ∈ twinClass G w₀)
       (hPart : ∀ z₁ ∈ K.1, ∀ z₂ ∈ K.1, z₁.1 = z₂.1),
-      ∀ z : {z // z ∉ K.1}, (∃ y ∈ K.1, (PartGraph s).Adj y z.1) → G.Adj w₀ (K.2 z).1 := by
+      ∀ z : {z // z ∉ K.1}, (∃ y ∈ K.1, (PartGraph s).Adj y z.val) → G.Adj w₀ (K.2 z).val := by
     intro w₀ φ hφ w hw hwT hPart z ⟨y₀, hy₀, hadj⟩
     have hy_part : y₀.1 = w.1 := hPart y₀ hy₀ w hw
-    have hadj_wz : (PartGraph s).Adj w z.1 := by
+    have hadj_wz : (PartGraph s).Adj w z.val := by
       rw [partGraph_adj_iff] at hadj ⊢; exact hy_part ▸ hadj
-    have hz_eq := hitProj_snd_val AB φ hφ z.1 z.2
-    have hGadj : G.Adj (φ.1.1 w) (K.2 z).1 := hz_eq ▸ φ.1.1.map_rel' hadj_wz
-    exact (mem_twinClass_iff.mp hwT (K.2 z).1).mpr hGadj
+    have hz_eq := hitProj_snd_val AB φ hφ z.val z.property
+    have hGadj : G.Adj (φ.val.val w) (K.2 z).val := hz_eq ▸ φ.val.val.map_rel' hadj_wz
+    exact (mem_twinClass_iff.mp hwT (K.2 z).val).mpr hGadj
   refine ⟨fun ⟨hA, _⟩ ↦ ?_, fun ⟨hA, hnB⟩ ↦ ?_, fun ⟨hnA, hB⟩ ↦ ?_, fun ⟨hnA, hnB⟩ ↦ ?_⟩
   · exact mkInj fun φ hφ w hw ↦ (mem_hitProj_fst_iff AB φ hφ w).mp hw
   · refine mkInj fun φ hφ w hw ↦ ?_
@@ -661,25 +665,25 @@ private lemma card_hit_fiber_le {V : Type*} [Fintype V]
         (fun h ↦ hnA ⟨hB.1, hB.2.1, hB.2.2.1, hB.2.2.2.1, h⟩)
     · exact hwB
   · have hemp : IsEmpty {φ : {φ : {ψ : PartGraph s →g G // Function.Injective ψ} //
-        ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K} := ⟨fun ⟨φ, hφ⟩ ↦ by
+        ∃ z, φ.val z ∈ AB} // hitProj AB φ = K} := ⟨fun ⟨φ, hφ⟩ ↦ by
       have hne : K.1.Nonempty := by
-        obtain ⟨z, hz⟩ := φ.2
+        obtain ⟨z, hz⟩ := φ.property
         exact ⟨z, (mem_hitProj_fst_iff AB φ hφ z).mpr hz⟩
       have hpart : ∀ z₁ ∈ K.1, ∀ z₂ ∈ K.1, z₁.1 = z₂.1 := by
         intro z₁ hz₁ z₂ hz₂
         by_contra hne_part
-        have h1 : φ.1.1 z₁ ∈ AB := (mem_hitProj_fst_iff AB φ hφ z₁).mp hz₁
-        have h2 : φ.1.1 z₂ ∈ AB := (mem_hitProj_fst_iff AB φ hφ z₂).mp hz₂
-        exact hAB_indep _ h1 _ h2 (φ.1.1.map_rel' hne_part)
+        have h1 : φ.val.val z₁ ∈ AB := (mem_hitProj_fst_iff AB φ hφ z₁).mp hz₁
+        have h2 : φ.val.val z₂ ∈ AB := (mem_hitProj_fst_iff AB φ hφ z₂).mp hz₂
+        exact hAB_indep _ h1 _ h2 (φ.val.val.map_rel' hne_part)
       have hout1 : ∀ z₁ z₂ : {z // z ∉ K.1},
-          (PartGraph s).Adj z₁.1 z₂.1 → G.Adj (K.2 z₁).1 (K.2 z₂).1 := by
+          (PartGraph s).Adj z₁.val z₂.val → G.Adj (K.2 z₁).val (K.2 z₂).val := by
         intro z₁ z₂ hadj
-        rw [hitProj_snd_val AB φ hφ z₁.1 z₁.2, hitProj_snd_val AB φ hφ z₂.1 z₂.2]
-        exact φ.1.1.map_rel' hadj
+        rw [hitProj_snd_val AB φ hφ z₁.val z₁.property, hitProj_snd_val AB φ hφ z₂.val z₂.property]
+        exact φ.val.val.map_rel' hadj
       have hout2 : Function.Injective K.2 := fun z₁ z₂ hEq ↦ by
-        have h1 := hitProj_snd_val AB φ hφ z₁.1 z₁.2
-        have h2 := hitProj_snd_val AB φ hφ z₂.1 z₂.2
-        exact Subtype.ext (φ.1.2 (h1.symm.trans ((congrArg Subtype.val hEq).trans h2)))
+        have h1 := hitProj_snd_val AB φ hφ z₁.val z₁.property
+        have h2 := hitProj_snd_val AB φ hφ z₂.val z₂.property
+        exact Subtype.ext (φ.val.property (h1.symm.trans ((congrArg Subtype.val hEq).trans h2)))
       obtain ⟨w, hw⟩ := hne
       rcases mem_twinUnion_iff.mp ((mem_hitProj_fst_iff AB φ hφ w).mp hw) with hwA | hwB
       · exact hnA ⟨⟨w, hw⟩, hpart, hout1, hout2, hcheck u φ hφ w hw hwA hpart⟩
@@ -720,11 +724,11 @@ private lemma zykov_clone_step_labelledCopyCount {V : Type*} [Fintype V]
     card_hit_eq_sum_fiber (G.comap fB) (PartGraph s) AB,
     card_hit_eq_sum_fiber (G.comap fA) (PartGraph s) AB]
   let FG (K : Key) : ℕ := Nat.card {φ : {φ : {ψ : PartGraph s →g G //
-    Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K}
+    Function.Injective ψ} // ∃ z, φ.val z ∈ AB} // hitProj AB φ = K}
   let FGB (K : Key) : ℕ := Nat.card {φ : {φ : {ψ : PartGraph s →g G.comap fB //
-    Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K}
+    Function.Injective ψ} // ∃ z, φ.val z ∈ AB} // hitProj AB φ = K}
   let FGA (K : Key) : ℕ := Nat.card {φ : {φ : {ψ : PartGraph s →g G.comap fA //
-    Function.Injective ψ} // ∃ z, φ.1 z ∈ AB} // hitProj AB φ = K}
+    Function.Injective ψ} // ∃ z, φ.val z ∈ AB} // hitProj AB φ = K}
   change ∑ K : Key, FG K ≤ max (∑ K : Key, FGB K) (∑ K : Key, FGA K)
   let W11 := ∑ K : Key, if ValidKey G s AB u K ∧ ValidKey G s AB v K
     then AB.card.descFactorial K.1.card else 0
@@ -838,11 +842,11 @@ private lemma exists_partGraph_of_isCompleteMultipartite {V : Type*} [Fintype V]
     have hS_ne : ∀ C ∈ S, C.Nonempty := fun C hC ↦ by
       rcases Finset.mem_image.mp (hS_sub hC) with ⟨u, -, rfl⟩
       exact ⟨u, mem_twinClass_self G u⟩
-    let rep (C : S) : V := (hS_ne C.1 C.2).choose
-    have hrep_mem (C : S) : rep C ∈ C.1 := (hS_ne C.1 C.2).choose_spec
+    let rep (C : S) : V := (hS_ne C.val C.property).choose
+    have hrep_mem (C : S) : rep C ∈ C.val := (hS_ne C.val C.property).choose_spec
     have hrep_inj : Function.Injective rep := fun C₁ C₂ hEq ↦ by
       by_contra hne
-      have hadj := hadj_classes C₁.1 (hS_sub C₁.2) C₂.1 (hS_sub C₂.2)
+      have hadj := hadj_classes C₁.val (hS_sub C₁.property) C₂.val (hS_sub C₂.property)
         (Subtype.coe_ne_coe.mpr hne) (rep C₁) (hrep_mem C₁) (rep C₂) (hrep_mem C₂)
       rw [hEq] at hadj
       exact G.loopless.irrefl _ hadj
@@ -852,7 +856,7 @@ private lemma exists_partGraph_of_isCompleteMultipartite {V : Type*} [Fintype V]
       rcases Finset.mem_image.mp hx with ⟨C₁, -, rfl⟩
       rcases Finset.mem_image.mp hy with ⟨C₂, -, rfl⟩
       have hne : C₁ ≠ C₂ := fun h ↦ hxy (congrArg rep h)
-      exact hadj_classes C₁.1 (hS_sub C₁.2) C₂.1 (hS_sub C₂.2)
+      exact hadj_classes C₁.val (hS_sub C₁.property) C₂.val (hS_sub C₂.property)
         (Subtype.coe_ne_coe.mpr hne) (rep C₁) (hrep_mem C₁) (rep C₂) (hrep_mem C₂)
     · rw [Finset.card_image_of_injOn (fun a _ b _ h ↦ hrep_inj h), Finset.card_univ,
         Fintype.card_coe, hS_card]
@@ -860,8 +864,8 @@ private lemma exists_partGraph_of_isCompleteMultipartite {V : Type*} [Fintype V]
     (by rw [Fintype.card_coe, Fintype.card_fin]; exact hClasses_le :
       Fintype.card Classes ≤ Fintype.card (Fin k))
   let n (i : Fin k) : ℕ :=
-    if h : ∃ C : Classes, embC C = i then h.choose.1.card else 0
-  have hn_eq : ∀ C : Classes, n (embC C) = C.1.card := fun C ↦ by
+    if h : ∃ C : Classes, embC C = i then h.choose.val.card else 0
+  have hn_eq : ∀ C : Classes, n (embC C) = C.val.card := fun C ↦ by
     dsimp only [n]
     split_ifs with hex
     · have hC' : hex.choose = C := embC.injective hex.choose_spec
@@ -897,10 +901,10 @@ private lemma exists_partGraph_of_isCompleteMultipartite {V : Type*} [Fintype V]
     rw [← hcard_univ, Finset.card_univ]
   refine ⟨n, hn_sum, ?_⟩
   let clsOf (x : V) : Classes := ⟨twinClass G x, Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩⟩
-  let equivClass (C : Classes) : C.1 ≃ Fin (n (embC C)) :=
-    (Fintype.equivFin C.1).trans (finCongr (by rw [Fintype.card_coe, hn_eq C]))
-  have hinj_cls : ∀ (C₁ C₂ : Classes) (hC : C₁ = C₂) (a : C₁.1) (b : C₂.1),
-      (equivClass C₁ a).val = (equivClass C₂ b).val → a.1 = b.1 := by
+  let equivClass (C : Classes) : C.val ≃ Fin (n (embC C)) :=
+    (Fintype.equivFin C.val).trans (finCongr (by rw [Fintype.card_coe, hn_eq C]))
+  have hinj_cls : ∀ (C₁ C₂ : Classes) (hC : C₁ = C₂) (a : C₁.val) (b : C₂.val),
+      (equivClass C₁ a).val = (equivClass C₂ b).val → a.val = b.val := by
     intro C₁ C₂ hC a b hval
     subst hC
     exact congrArg Subtype.val ((equivClass C₁).injective (Fin.ext hval))
@@ -916,15 +920,15 @@ private lemma exists_partGraph_of_isCompleteMultipartite {V : Type*} [Fintype V]
         simp only [PartGraph, completeMultipartiteGraph, comap_adj]
         constructor
         · intro hne
-          have hcls_ne : (clsOf x).1 ≠ (clsOf y).1 :=
+          have hcls_ne : (clsOf x).val ≠ (clsOf y).val :=
             fun h ↦ hne (congrArg embC (Subtype.ext h))
-          exact hadj_classes _ (clsOf x).2 _ (clsOf y).2 hcls_ne
+          exact hadj_classes _ (clsOf x).property _ (clsOf y).property hcls_ne
             x (mem_twinClass_self G x) y (mem_twinClass_self G y)
         · intro hadj hemb
-          have hcls_eq : (clsOf x).1 = (clsOf y).1 :=
+          have hcls_eq : (clsOf x).val = (clsOf y).val :=
             congrArg Subtype.val (embC.injective hemb)
           have hy_mem : y ∈ twinClass G x := by
-            change y ∈ (clsOf x).1; rw [hcls_eq]; exact mem_twinClass_self G y
+            change y ∈ (clsOf x).val; rw [hcls_eq]; exact mem_twinClass_self G y
           exact not_adj_of_mem_twinClass (mem_twinClass_self G x) hy_mem hadj }⟩
 
 private lemma labelledCopyCount_le_of_embedding {V W U : Type*} [Fintype V] [Fintype W]
@@ -933,11 +937,11 @@ private lemma labelledCopyCount_le_of_embedding {V W U : Type*} [Fintype V] [Fin
     G.labelledCopyCount H ≤ G'.labelledCopyCount H := by
   rw [← card_injective_hom_eq_labelledCopyCount, ← card_injective_hom_eq_labelledCopyCount]
   let f : {ψ : H →g G // Function.Injective ψ} → {ψ : H →g G' // Function.Injective ψ} :=
-    fun φ ↦ ⟨emb.toHom.comp φ.1, emb.injective.comp φ.2⟩
+    fun φ ↦ ⟨emb.toHom.comp φ.val, emb.injective.comp φ.property⟩
   have hf_inj : Function.Injective f := by
     rintro ⟨φ₁, hi₁⟩ ⟨φ₂, hi₂⟩ hEq
     refine Subtype.ext (RelHom.ext fun z ↦ emb.injective ?_)
-    exact congrArg (fun x : {ψ : H →g G' // Function.Injective ψ} ↦ x.1 z) hEq
+    exact congrArg (fun x : {ψ : H →g G' // Function.Injective ψ} ↦ x.val z) hEq
   exact Nat.card_le_card_of_injective f hf_inj
 
 private lemma zykov_symmetrization_aux {V : Type*} [Fintype V]

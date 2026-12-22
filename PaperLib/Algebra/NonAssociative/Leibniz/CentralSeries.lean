@@ -39,6 +39,11 @@ on `CyclicLeibniz`.
   `CyclicLeibniz.upperDCentralLength_adSubalgebra_eq_two`, `CyclicLeibniz.adScaleSubalgebra`,
   `CyclicLeibniz.upperDCentralLength_adScaleSubalgebra_eq_zero_rat`,
   `CyclicLeibniz.upperDCentralLength_top_eq_zero_rat`: concrete witnesses on `CyclicLeibniz`.
+
+## References
+
+* Aleksandr A. Pypka, *Relationships between the generalized central series of Leibniz
+  algebras*, arXiv:2105.02610 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -187,7 +192,7 @@ theorem mem_upperDCentralStep_iff_mkQ_mem_dCenter
     · obtain ⟨y, rfl⟩ := I.mkQ_surjective q
       rw [← I.mkQ.map_lie, I.mkQ_eq_zero_iff]; exact hL y
     · obtain ⟨α, rfl⟩ := (I.mem_quotientDerivSubalgebra_iff D hI).mp hβ
-      rw [I.quotientDerivHom_apply_mkQ, I.mkQ_eq_zero_iff]; exact hD α.1 α.2
+      rw [I.quotientDerivHom_apply_mkQ, I.mkQ_eq_zero_iff]; exact hD α.val α.property
   · rintro ⟨hL, hD⟩
     refine ⟨fun α hα ↦ ?_, fun y ↦ ?_⟩
     · have hm := hD (I.quotientDerivHom D hI ⟨α, hα⟩)
@@ -205,7 +210,7 @@ variable (D : LieSubalgebra R (LeftLeibnizDerivation R L)) (hAd : adSubalgebra R
 /-- The transfinite upper `D`-central series `(ζ_ν(L, D))` indexed by ordinals `ν : Ordinal.{v}`. -/
 noncomputable def upperDCentralSeries (ν : Ordinal.{v}) : LeftLeibnizIdeal R L :=
   Ordinal.limitRecOn ν ⊥ (fun _ IH ↦ upperDCentralStep L D hAd IH)
-    fun o _ rec ↦ ⨆ μ : Set.Iio o, rec μ.1 μ.2
+    fun o _ rec ↦ ⨆ μ : Set.Iio o, rec μ.val μ.property
 
 @[simp] theorem upperDCentralSeries_zero : upperDCentralSeries L D hAd 0 = ⊥ :=
   Ordinal.limitRecOn_zero ..
@@ -217,7 +222,7 @@ noncomputable def upperDCentralSeries (ν : Ordinal.{v}) : LeftLeibnizIdeal R L 
 
 /-- Limit ordinal value of `upperDCentralSeries L D hAd`. -/
 theorem upperDCentralSeries_limit {o : Ordinal.{v}} (ho : Order.IsSuccLimit o) :
-    upperDCentralSeries L D hAd o = ⨆ μ : Set.Iio o, upperDCentralSeries L D hAd μ.1 :=
+    upperDCentralSeries L D hAd o = ⨆ μ : Set.Iio o, upperDCentralSeries L D hAd μ.val :=
   Ordinal.limitRecOn_limit _ _ _ _ ho
 
 @[simp] theorem upperDCentralSeries_one : upperDCentralSeries L D hAd 1 = dCenter L D hAd := by
@@ -232,7 +237,7 @@ theorem upperDCentralSeries_isDInvariant (ν : Ordinal.{v}) :
   | add_one _ ih => rw [upperDCentralSeries_add_one]; exact upperDCentralStep_isDInvariant hAd ih
   | limit o ho ih =>
     rw [upperDCentralSeries_limit L D hAd ho, LeftLeibnizIdeal.iSup_toSubmodule]
-    exact LeftLeibnizDerivation.isDInvariant_iSup fun μ ↦ ih μ.1 μ.2
+    exact LeftLeibnizDerivation.isDInvariant_iSup fun μ ↦ ih μ.val μ.property
 
 /-- Each term of `upperDCentralSeries L D hAd` is contained in the next successor term. -/
 theorem upperDCentralSeries_le_add_one (ν : Ordinal.{v}) :
@@ -244,7 +249,7 @@ theorem upperDCentralSeries_le_add_one (ν : Ordinal.{v}) :
 theorem upperDCentralSeries_mono : Monotone (upperDCentralSeries L D hAd) := by
   intro μ ν hμν
   induction ν using Ordinal.limitRecOn generalizing μ with
-  | zero => rw [le_zero_iff.mp hμν]
+  | zero => rw [nonpos_iff_eq_zero.mp hμν]
   | add_one ν ih =>
     rcases eq_or_lt_of_le hμν with rfl | hlt
     · exact le_rfl
@@ -253,7 +258,7 @@ theorem upperDCentralSeries_mono : Monotone (upperDCentralSeries L D hAd) := by
     rcases eq_or_lt_of_le hμν with rfl | hlt
     · exact le_rfl
     · rw [upperDCentralSeries_limit L D hAd ho]
-      exact le_iSup (fun x : Set.Iio o ↦ upperDCentralSeries L D hAd x.1) ⟨μ, hlt⟩
+      exact le_iSup (fun x : Set.Iio o ↦ upperDCentralSeries L D hAd x.val) ⟨μ, hlt⟩
 
 /-- Membership at a limit ordinal `o` in `upperDCentralSeries` is the directed union over
 `μ < o`. -/
@@ -263,10 +268,10 @@ theorem mem_upperDCentralSeries_limit_iff {o : Ordinal.{v}} (ho : Order.IsSuccLi
     LeftLeibnizIdeal.iSup_toSubmodule]
   have hne : Nonempty (Set.Iio o) := ⟨⟨0, ho.bot_lt⟩⟩
   have hdir : Directed (· ≤ ·)
-      (fun μ : Set.Iio o ↦ (upperDCentralSeries L D hAd μ.1).toSubmodule) := fun μ₁ μ₂ ↦
-    ⟨⟨max μ₁.1 μ₂.1, Set.mem_Iio.mpr (max_lt μ₁.2 μ₂.2)⟩,
-      upperDCentralSeries_mono L D hAd (le_max_left μ₁.1 μ₂.1),
-      upperDCentralSeries_mono L D hAd (le_max_right μ₁.1 μ₂.1)⟩
+      (fun μ : Set.Iio o ↦ (upperDCentralSeries L D hAd μ.val).toSubmodule) := fun μ₁ μ₂ ↦
+    ⟨⟨max μ₁.val μ₂.val, Set.mem_Iio.mpr (max_lt μ₁.property μ₂.property)⟩,
+      upperDCentralSeries_mono L D hAd (le_max_left μ₁.val μ₂.val),
+      upperDCentralSeries_mono L D hAd (le_max_right μ₁.val μ₂.val)⟩
   rw [Submodule.mem_iSup_of_directed _ hdir]
   simp only [LeftLeibnizIdeal.mem_toSubmodule, Subtype.exists, Set.mem_Iio]
   exact exists_congr fun μ ↦ exists_prop
@@ -309,8 +314,8 @@ theorem upperDCentralSeries_quotient_add (μ ν : Ordinal.{v}) :
     · rintro ⟨hD, hL⟩
       refine ⟨fun β hβ ↦ ?_, fun q' ↦ ?_⟩
       · obtain ⟨α, rfl⟩ := (I.mem_quotientDerivSubalgebra_iff D hI).mp hβ
-        rw [I.quotientDerivHom_apply_mkQ, ← ih, mem_map_mkQ_iff_mem L hIJ (α.1 x)]
-        exact hD α.1 α.2
+        rw [I.quotientDerivHom_apply_mkQ, ← ih, mem_map_mkQ_iff_mem L hIJ (α.val x)]
+        exact hD α.val α.property
       · obtain ⟨y, rfl⟩ := I.mkQ_surjective q'
         rw [← I.mkQ.map_lie, ← ih, mem_map_mkQ_iff_mem L hIJ ⁅x, y⁆]; exact hL y
     · rintro ⟨hD', hL'⟩
@@ -440,7 +445,7 @@ theorem upperDCentralSeries_eq_of_eq_add_one {δ ν : Ordinal.{v}}
     (hδ : upperDCentralSeries L D hAd δ = upperDCentralSeries L D hAd (δ + 1)) (hδν : δ ≤ ν) :
     upperDCentralSeries L D hAd ν = upperDCentralSeries L D hAd δ := by
   induction ν using Ordinal.limitRecOn with
-  | zero => rw [le_zero_iff.mp hδν]
+  | zero => rw [nonpos_iff_eq_zero.mp hδν]
   | add_one μ ih =>
     rcases eq_or_lt_of_le hδν with rfl | hlt
     · rfl
@@ -451,10 +456,10 @@ theorem upperDCentralSeries_eq_of_eq_add_one {δ ν : Ordinal.{v}}
     · rfl
     · rw [upperDCentralSeries_limit L D hAd ho]
       refine le_antisymm (iSup_le fun μ ↦ ?_)
-        (le_iSup (fun x : Set.Iio o ↦ upperDCentralSeries L D hAd x.1) ⟨δ, hlt⟩)
-      rcases le_total μ.1 δ with hle | hge
+        (le_iSup (fun x : Set.Iio o ↦ upperDCentralSeries L D hAd x.val) ⟨δ, hlt⟩)
+      rcases le_total μ.val δ with hle | hge
       · exact upperDCentralSeries_mono L D hAd hle
-      · exact (ih μ.1 μ.2 hge).le
+      · exact (ih μ.val μ.property hge).le
 
 /-- Beyond `upperDCentralLength L D hAd`, `upperDCentralSeries` is constant at
 `upperDHypercenter L D hAd`. -/
@@ -610,7 +615,7 @@ noncomputable def quotientUpperDCentralSeriesEquiv (n : ℕ) :
         (congrArg LeftLeibnizIdeal.toSubmodule
           (upperDCentralSeries_nat_succ_map_mkQ L D hAd n).symm)
       map_lie' := fun a b ↦ by
-        induction a, b using Quotient.inductionOn₂' with | _ a' b' => rfl }
+        induction a, b using Quotient.inductionOn₂ with | _ a' b' => rfl }
   eqv₁.trans
     (LeftLeibnizIdeal.quotientQuotientEquivQuotient
       (dCenter_le_upperDCentralSeries_nat_succ L D hAd n))
@@ -696,7 +701,7 @@ in `1`-based convention (`γ_0 = γ_1 = ⊤`, `γ_2 = [L, D]`, `γ_{ν + 1} = [�
 infima at limit ordinals). -/
 noncomputable def lowerDCentralSeries (ν : Ordinal.{v}) : Submodule R L :=
   Ordinal.limitRecOn ν ⊤ (fun o IH ↦ if o = 0 then ⊤ else dBracket L D IH)
-    fun o _ rec ↦ ⨅ μ : Set.Iio o, rec μ.1 μ.2
+    fun o _ rec ↦ ⨅ μ : Set.Iio o, rec μ.val μ.property
 
 @[simp] theorem lowerDCentralSeries_zero : lowerDCentralSeries L D 0 = ⊤ :=
   Ordinal.limitRecOn_zero ..
@@ -728,7 +733,7 @@ theorem lowerDCentralSeries_nat_succ_succ (n : ℕ) :
 
 /-- Limit ordinal value of `lowerDCentralSeries L D`. -/
 theorem lowerDCentralSeries_limit {o : Ordinal.{v}} (ho : Order.IsSuccLimit o) :
-    lowerDCentralSeries L D o = ⨅ μ : Set.Iio o, lowerDCentralSeries L D μ.1 :=
+    lowerDCentralSeries L D o = ⨅ μ : Set.Iio o, lowerDCentralSeries L D μ.val :=
   Ordinal.limitRecOn_limit _ _ _ _ ho
 
 /-- Every term `lowerDCentralSeries L D ν` is `D`-invariant. -/
@@ -744,7 +749,7 @@ theorem lowerDCentralSeries_isDInvariant (ν : Ordinal.{v}) :
       exact LeftLeibnizDerivation.isDInvariant_dBracket ih
   | limit o ho ih =>
     rw [lowerDCentralSeries_limit L D ho]
-    exact LeftLeibnizDerivation.isDInvariant_iInf fun μ ↦ ih μ.1 μ.2
+    exact LeftLeibnizDerivation.isDInvariant_iInf fun μ ↦ ih μ.val μ.property
 
 /-- Every successor step of `lowerDCentralSeries` is contained in the previous term. -/
 theorem lowerDCentralSeries_add_one_le (ν : Ordinal.{v}) :
@@ -758,7 +763,7 @@ theorem lowerDCentralSeries_add_one_le (ν : Ordinal.{v}) :
 theorem lowerDCentralSeries_antitone : Antitone (lowerDCentralSeries L D) := by
   intro μ ν hμν
   induction ν using Ordinal.limitRecOn generalizing μ with
-  | zero => rw [le_zero_iff.mp hμν]
+  | zero => rw [nonpos_iff_eq_zero.mp hμν]
   | add_one ν ih =>
     rcases eq_or_lt_of_le hμν with rfl | hlt
     · exact le_rfl
@@ -767,7 +772,7 @@ theorem lowerDCentralSeries_antitone : Antitone (lowerDCentralSeries L D) := by
     rcases eq_or_lt_of_le hμν with rfl | hlt
     · exact le_rfl
     · rw [lowerDCentralSeries_limit L D ho]
-      exact iInf_le (fun x : Set.Iio o ↦ lowerDCentralSeries L D x.1) ⟨μ, hlt⟩
+      exact iInf_le (fun x : Set.Iio o ↦ lowerDCentralSeries L D x.val) ⟨μ, hlt⟩
 
 /-- Monotonicity of `lowerDCentralSeries` in `D`. -/
 theorem lowerDCentralSeries_mono_deriv {D₁ D₂ : LieSubalgebra R (LeftLeibnizDerivation R L)}
@@ -783,7 +788,7 @@ theorem lowerDCentralSeries_mono_deriv {D₁ D₂ : LieSubalgebra R (LeftLeibniz
       exact dBracket_mono L hD ih
   | limit o ho ih =>
     rw [lowerDCentralSeries_limit L D₁ ho, lowerDCentralSeries_limit L D₂ ho]
-    exact iInf_mono fun μ ↦ ih μ.1 μ.2
+    exact iInf_mono fun μ ↦ ih μ.val μ.property
 
 /-- Every term `lowerDCentralSeries L D ν` is a left Leibniz subalgebra when
 `adSubalgebra R L ≤ D`. -/
@@ -894,7 +899,7 @@ private lemma map_dBracket_mkQ (I : LeftLeibnizIdeal R L)
     obtain ⟨x, hx, rfl⟩ := hq
     change I.quotientDerivHom D hI α (I.mkQ x) ∈ (dBracket L D M).map (I.mkQ : L →ₗ[R] L ⧸ I)
     rw [I.quotientDerivHom_apply_mkQ]
-    exact Submodule.mem_map_of_mem (apply_mem_dBracket L α.2 hx)
+    exact Submodule.mem_map_of_mem (apply_mem_dBracket L α.property hx)
 
 /-- Quotient compatibility of the finite lower `D`-central series:
 `γ_{n + 1}(L / I, D̄) = (γ_{n + 1}(L, D) + I) / I`. -/
@@ -1165,7 +1170,7 @@ theorem upperDCentralSeries_antitone_deriv
       (upperDCentralStep_mono D₁ hAd₁ ih)
   | limit o ho ih =>
     rw [upperDCentralSeries_limit L D₂ hAd₂ ho, upperDCentralSeries_limit L D₁ hAd₁ ho]
-    exact iSup_mono fun μ ↦ ih μ.1 μ.2
+    exact iSup_mono fun μ ↦ ih μ.val μ.property
 
 /-- Every term of `upperDCentralSeries` is contained in `upperCentralSeries`. -/
 theorem upperDCentralSeries_le_upperCentralSeries
@@ -1427,7 +1432,7 @@ theorem lowerDCentralSeries_adScaleSubalgebra_eq_top_rat (ν : Ordinal.{0}) :
         ih, ← LeftLeibnizAlgebra.dDerived_def, dDerived_adScaleSubalgebra_eq_top_rat]
   | limit o ho ih =>
     rw [LeftLeibnizAlgebra.lowerDCentralSeries_limit _ _ ho, eq_top_iff]
-    exact le_iInf fun μ ↦ (ih μ.1 μ.2).ge
+    exact le_iInf fun μ ↦ (ih μ.val μ.property).ge
 
 /-- Over `ℚ`, every ordinal term of the lower `⊤`-central series of `CyclicLeibniz ℚ` equals
 `⊤`. -/

@@ -6,7 +6,12 @@ Authors: The PaperLib contributors
 module
 public import PaperLib.Geometry.PseudoRiemannian.Conformal.ConformalChange
 public import PaperLib.Geometry.PseudoRiemannian.Soliton
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Second
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Trace
 
 import PaperLib.Geometry.PseudoRiemannian.VolumeDensity
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -14,7 +19,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.Algebra.Module.Trace
@@ -692,7 +700,7 @@ theorem contMDiff_traceBilin {U : (x : M) → TangentSpace I x →L[ℝ] Tangent
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (U x))) :
     ContMDiff I 𝓘(ℝ) ∞ (g.traceBilin U) := by
   let Q : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x := fun x ↦ (g x).inverse.comp (U x)
-  have hQ := g.contMDiff_inverse.clm_bundle_comp hU
+  have hQ := g.isStrong.contMDiff_inverse.clm_bundle_comp hU
   intro x
   let e := trivializationAt E (TangentSpace I) x; let eh := e.continuousLinearMap (RingHom.id ℝ) e
   have heh : ContMDiffOn I 𝓘(ℝ, E →L[ℝ] E) ∞ (fun y ↦ (eh ⟨y, Q y⟩).2) e.baseSet := by
@@ -742,7 +750,7 @@ private theorem contMDiff_divBilin_clm
       TotalSpace.mk' (E →L[ℝ] ℝ) x
         (LinearMap.toContinuousLinearMap (g.divBilin g.leviCivitaConnection U x))) := by
   let Q : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x := fun x ↦ (g x).inverse.comp (U x)
-  have hQ := g.contMDiff_inverse.clm_bundle_comp hU
+  have hQ := g.isStrong.contMDiff_inverse.clm_bundle_comp hU
   have hUQ (y : M) (u v : TangentSpace I y) : U y u v = g y (Q y u) v := by
     change U y u v = g y ((g y).inverse (U y u)) v
     rw [g.inverse_apply, g.apply_sharp_apply]; rfl
@@ -826,7 +834,7 @@ theorem IsConformalKillingTensor2With.eq_cktAssociatedOneForm
   let Q : (y : M) → TangentSpace I y →L[ℝ] TangentSpace I y := fun y ↦ (g y).inverse.comp (U y)
   have hQx : MDifferentiableAt I (I.prod 𝓘(ℝ, E →L[ℝ] E))
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (Q y)) x :=
-    ((g.contMDiff_inverse.clm_bundle_comp h.contMDiff) x).mdifferentiableAt (by simp)
+    ((g.isStrong.contMDiff_inverse.clm_bundle_comp h.contMDiff) x).mdifferentiableAt (by simp)
   have hUQ (y : M) (p q : TangentSpace I y) : U y p q = g y (Q y p) q := by
     change U y p q = g y ((g y).inverse (U y p)) q
     rw [g.inverse_apply, g.apply_sharp_apply]; rfl
@@ -1060,7 +1068,7 @@ private theorem mdiff_pair_of_contMDiff_bilin
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (U x))) (x : M) :
     ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
       MDiffAt (fun y ↦ U y (σ y) (τ y)) x := fun _ _ hσ hτ ↦ by
-  simpa [mdifferentiableAt_section] using
+  simpa [mdifferentiableAt_section_iff] using
     ((hU x).mdifferentiableAt (by simp)).clm_bundle_apply₂ hσ hτ
 private theorem derivBilinearTensor_add_diag
     {U₁ U₂ : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ}
@@ -1188,7 +1196,8 @@ theorem isConformalKillingTensor2With_smul_metric {f : M → ℝ} (hf : ContMDif
   rw [g.leviCivitaConnection.derivBilinearTensor_apply_eq_extend
     (mdiff_pair_of_contMDiff_bilin hfg x)]
   have hfun : (fun y ↦ (f y • g y) (V y) (V y)) = f * fun y ↦ g y (V y) (V y) := rfl
-  rw [hfun, mvfderiv_mul ((hf x).mdifferentiableAt (by simp)) (g.mdifferentiableAt_apply hV hV),
+  rw [hfun, mvfderiv_mul ((hf x).mdifferentiableAt (by simp))
+      (g.mdifferentiableAt_apply (by simp) hV hV),
     _root_.add_apply, _root_.smul_apply, _root_.smul_apply]
   have hm := g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible.mvfderiv_eq hV hV v
   simp only [V, extend_apply_self, _root_.smul_apply, smul_eq_mul] at hm ⊢; rw [hm]; ring
@@ -1244,7 +1253,8 @@ theorem isConformalKillingTensor2With_symmProductOneForm
   have hfun : (fun y ↦ symmProductOneForm (fun z ↦ g z (X z)) (fun z ↦ g z (Y z)) y (V y) (V y)) =
       (fun y ↦ g y (X y) (V y)) * fun y ↦ g y (Y y) (V y) := by
     funext y; simp only [Pi.mul_apply, symmProductOneForm_apply]; ring
-  rw [hfun, mvfderiv_mul (g.mdifferentiableAt_apply hXx hV) (g.mdifferentiableAt_apply hYx hV),
+  rw [hfun, mvfderiv_mul (g.mdifferentiableAt_apply (by simp) hXx hV)
+      (g.mdifferentiableAt_apply (by simp) hYx hV),
     _root_.add_apply, _root_.smul_apply, _root_.smul_apply,
     g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible.mvfderiv_eq hXx hV v,
     g.isLeviCivitaConnection_leviCivitaConnection.isMetricCompatible.mvfderiv_eq hYx hV v]

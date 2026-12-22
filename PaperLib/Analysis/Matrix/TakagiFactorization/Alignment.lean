@@ -42,6 +42,12 @@ signal-subspace partial-isometry properties for symmetrized outer products
 - `Matrix.exists_ordered_svd`, `Matrix.svd_signal_projection_isSymm_and_contractive`,
   `Matrix.svd_nullspace_extension_dotProduct_mulVec_eq`.
 - `Matrix.symmOuterProduct_fin_three_witness`.
+
+## References
+
+* Ignacio Santamaria, Jesus Gutierrez, Mohammad Soleymani, Eduard Jorswieck, *Rate Analysis and
+  Optimization of LoS Beyond Diagonal RIS-assisted MIMO Systems*, arXiv:2504.07647 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +109,7 @@ private lemma norm_toLp_unitary_mulVec_align {ι : Type*} [Fintype ι] [Decidabl
     (U : unitaryGroup ι ℂ) (v : ι → ℂ) :
     ‖WithLp.toLp 2 ((U : Matrix ι ι ℂ) *ᵥ v)‖ = ‖WithLp.toLp 2 v‖ := by
   have hU : (U : Matrix ι ι ℂ)ᴴ * (U : Matrix ι ι ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
   have hdot : star ((U : Matrix ι ι ℂ) *ᵥ v) ⬝ᵥ ((U : Matrix ι ι ℂ) *ᵥ v) = star v ⬝ᵥ v := by
@@ -139,7 +145,7 @@ private lemma conj_transpose_mul_self_of_unitary {ι : Type*} [Fintype ι] [Deci
     (Q : unitaryGroup ι ℂ) :
     ((Q : Matrix ι ι ℂ)ᴴ)ᵀ * (Q : Matrix ι ι ℂ)ᵀ = 1 := by
   have hQr : (Q : Matrix ι ι ℂ) * (Q : Matrix ι ι ℂ)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Q.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Q.property
   ext i j
   have hij := congrArg star (congrFun (congrFun hQr i) j)
   simpa [Matrix.mul_apply, conjTranspose_apply, transpose_apply, Matrix.one_apply,
@@ -150,7 +156,7 @@ private lemma conj_mul_transpose_mem_complexSymmetricUnitarySet {ι : Type*}
     (hD_symm : Dᵀ = D) (hD_unit : Dᴴ * D = 1) :
     (Q : Matrix ι ι ℂ) * D * (Q : Matrix ι ι ℂ)ᵀ ∈ complexSymmetricUnitarySet ι := by
   have hQl : (Q : Matrix ι ι ℂ)ᴴ * (Q : Matrix ι ι ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Q.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Q.property
   have hQT : ((Q : Matrix ι ι ℂ)ᵀ)ᴴ * (Q : Matrix ι ι ℂ)ᵀ = 1 := by
     have h1 : ((Q : Matrix ι ι ℂ)ᵀ)ᴴ = ((Q : Matrix ι ι ℂ)ᴴ)ᵀ := by
       ext i j; simp [conjTranspose_apply]
@@ -173,7 +179,7 @@ private lemma unitary_transpose_mulVec_star_col {M : ℕ} (Q : unitaryGroup (Fin
     (Q : Matrix (Fin M) (Fin M) ℂ)ᵀ *ᵥ
       star ((Q : Matrix (Fin M) (Fin M) ℂ).col a) = Pi.single a 1 := by
   have hQl : (Q : Matrix (Fin M) (Fin M) ℂ)ᴴ * (Q : Matrix (Fin M) (Fin M) ℂ) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Q.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp Q.property
   have hq : (Q : Matrix (Fin M) (Fin M) ℂ)ᴴ *ᵥ
       ((Q : Matrix (Fin M) (Fin M) ℂ).col a) = Pi.single a 1 := by
     rw [← mulVec_single_one, mulVec_mulVec, hQl, one_mulVec]
@@ -665,7 +671,7 @@ theorem sum_singularValues_symmOuterProduct {M : ℕ} (f g : Fin M → ℂ) :
   rw [Finset.sum_congr rfl fun i _ ↦ hsv i]
   let Wm : Matrix (Fin M) (Fin M) ℂ := W
   have hWl : Wmᴴ * Wm = 1 := by
-    simpa only [Wm, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.2
+    simpa only [Wm, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.property
   have hWtWs : Wmᵀ * Wm.map star = 1 := by
     have h1 : Wm.map star = (Wmᴴ)ᵀ := by ext i j; simp [conjTranspose_apply]
     rw [h1, ← transpose_mul, hWl, transpose_one]
@@ -719,7 +725,7 @@ theorem sum_singularValues_symmOuterProduct {M : ℕ} (f g : Fin M → ℂ) :
             rw [h1, conjTranspose_conjTranspose]; simp only [Matrix.mul_assoc]
         _ = Wmᵀ * (Θ₀ᴴ * Θ₀) * Wm.map star := by
             have hWr : Wm * Wmᴴ = 1 := by
-              simpa only [Wm, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp W.2
+              simpa only [Wm, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp W.property
             rw [hWr, Matrix.mul_one]; simp only [Matrix.mul_assoc]
         _ = 1 := by rw [hΘ₀_mem.2, Matrix.mul_one, hWtWs]
     have htr1 : (Tᴴ * Θ₀).trace =
@@ -754,26 +760,27 @@ end AlignmentAttainment
 section RankTwoSVDAndSignalProjection
 
 private lemma sum_fin_add_sub {M r : ℕ} (hr : r ≤ M) (d : Fin M → ℝ)
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0) :
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0) :
     ∑ i : Fin M, d i = ∑ i : Fin r, d (Fin.castLE hr i) := by
   let e : Fin r ⊕ Fin (M - r) ≃ Fin M :=
-    { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.1, by omega⟩)
-      invFun := fun a ↦ if ha : a.1 < r then Sum.inl ⟨a.1, ha⟩ else Sum.inr ⟨a.1 - r, by omega⟩
+    { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.val, by omega⟩)
+      invFun := fun a ↦ if ha : a.val < r then Sum.inl ⟨a.val, ha⟩ else Sum.inr ⟨a.val -
+          r, by omega⟩
       left_inv := by
         rintro (k | k)
         · simp
-        · have hnot : ¬ (r + k.1 < r) := by omega
+        · have hnot : ¬ (r + k.val < r) := by omega
           simp [hnot]
       right_inv := by
         intro a
-        by_cases ha : a.1 < r
+        by_cases ha : a.val < r
         · simp [ha]
-        · have hplus : r + (a.1 - r) = a.1 := by omega
+        · have hplus : r + (a.val - r) = a.val := by omega
           simp [ha, hplus] }
   have h1 : (∑ x : Fin r ⊕ Fin (M - r), d (e x)) = ∑ i : Fin M, d i :=
     Fintype.sum_equiv e _ _ (fun _ ↦ rfl)
-  have hright : (∑ k : Fin (M - r), d ⟨r + k.1, by omega⟩) = 0 :=
-    Finset.sum_eq_zero fun k _ ↦ hzero ⟨r + k.1, by omega⟩ (by simp)
+  have hright : (∑ k : Fin (M - r), d ⟨r + k.val, by omega⟩) = 0 :=
+    Finset.sum_eq_zero fun k _ ↦ hzero ⟨r + k.val, by omega⟩ (by simp)
   rw [← h1, Fintype.sum_sum_type]
   simp only [e, Equiv.coe_fn_mk, Sum.elim_inl, Sum.elim_inr]
   rw [hright, add_zero]
@@ -787,8 +794,8 @@ private lemma subColsLeft_mul_conjTranspose_eq_symm_of_takagi {M r : ℕ} (hr : 
     (hd : ∀ i, 0 ≤ d i) (hd_anti : Antitone d)
     (hTak : T = (W : Matrix (Fin M) (Fin M) ℂ) * diagonal (fun i ↦ (d i : ℂ)) *
       (W : Matrix (Fin M) (Fin M) ℂ)ᵀ)
-    (hpos : ∀ i : Fin M, i.1 < r → 0 < d i)
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0) :
+    (hpos : ∀ i : Fin M, i.val < r → 0 < d i)
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0) :
     (subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ) *
       (subColsLeft hr (V : Matrix (Fin M) (Fin M) ℂ))ᴴ)ᵀ =
       subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ) *
@@ -811,8 +818,8 @@ theorem svd_signal_projection_isSymm_and_contractive {M r : ℕ} (hr : r ≤ M)
     (hd : ∀ i, 0 ≤ d i) (hd_anti : Antitone d)
     (hTak : T = (W : Matrix (Fin M) (Fin M) ℂ) * diagonal (fun i ↦ (d i : ℂ)) *
       (W : Matrix (Fin M) (Fin M) ℂ)ᵀ)
-    (hpos : ∀ i : Fin M, i.1 < r → 0 < d i)
-    (hzero : ∀ i : Fin M, r ≤ i.1 → d i = 0) :
+    (hpos : ∀ i : Fin M, i.val < r → 0 < d i)
+    (hzero : ∀ i : Fin M, r ≤ i.val → d i = 0) :
     let U₁ := subColsLeft hr (U : Matrix (Fin M) (Fin M) ℂ)
     let V₁ := subColsLeft hr (V : Matrix (Fin M) (Fin M) ℂ)
     let P : Matrix (Fin M) (Fin M) ℂ := U₁ * V₁ᴴ
@@ -856,19 +863,19 @@ theorem svd_signal_projection_isSymm_and_contractive {M r : ℕ} (hr : r ≤ M)
           Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, conjTranspose_apply, U₁, V₁,
           subColsLeft_apply]
         let e : Fin r ⊕ Fin (M - r) ≃ Fin M :=
-          { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.1, by omega⟩)
+          { toFun := Sum.elim (Fin.castLE hr) (fun k : Fin (M - r) ↦ ⟨r + k.val, by omega⟩)
             invFun := fun a ↦
-              if ha : a.1 < r then Sum.inl ⟨a.1, ha⟩ else Sum.inr ⟨a.1 - r, by omega⟩
+              if ha : a.val < r then Sum.inl ⟨a.val, ha⟩ else Sum.inr ⟨a.val - r, by omega⟩
             left_inv := by
               rintro (k | k)
               · simp
-              · have hnot : ¬ (r + k.1 < r) := by omega
+              · have hnot : ¬ (r + k.val < r) := by omega
                 simp [hnot]
             right_inv := by
               intro a
-              by_cases ha : a.1 < r
+              by_cases ha : a.val < r
               · simp [ha]
-              · have hplus : r + (a.1 - r) = a.1 := by omega
+              · have hplus : r + (a.val - r) = a.val := by omega
                 simp [ha, hplus] }
         have hsum_eq : (∑ x : Fin r ⊕ Fin (M - r),
             (U : Matrix _ _ ℂ) i (e x) * (d (e x) : ℂ) * star ((V : Matrix _ _ ℂ) j (e x))) =
@@ -877,12 +884,12 @@ theorem svd_signal_projection_isSymm_and_contractive {M r : ℕ} (hr : r ≤ M)
         rw [← hsum_eq, Fintype.sum_sum_type]
         simp only [e, Equiv.coe_fn_mk, Sum.elim_inl, Sum.elim_inr]
         have hright : (∑ k : Fin (M - r),
-            (U : Matrix (Fin M) (Fin M) ℂ) i ⟨r + k.1, by omega⟩ *
-              (d ⟨r + k.1, by omega⟩ : ℂ) *
-              star ((V : Matrix (Fin M) (Fin M) ℂ) j ⟨r + k.1, by omega⟩)) = 0 :=
+            (U : Matrix (Fin M) (Fin M) ℂ) i ⟨r + k.val, by omega⟩ *
+              (d ⟨r + k.val, by omega⟩ : ℂ) *
+              star ((V : Matrix (Fin M) (Fin M) ℂ) j ⟨r + k.val, by omega⟩)) = 0 :=
           Finset.sum_eq_zero fun k _ ↦ by
-            let idx : Fin M := ⟨r + k.1, by omega⟩
-            have hle : r ≤ idx.1 := by simp [idx]
+            let idx : Fin M := ⟨r + k.val, by omega⟩
+            have hle : r ≤ idx.val := by simp [idx]
             change (U : Matrix (Fin M) (Fin M) ℂ) i idx * (d idx : ℂ) *
               star ((V : Matrix (Fin M) (Fin M) ℂ) j idx) = 0
             rw [hzero idx hle, Complex.ofReal_zero, mul_zero, zero_mul]

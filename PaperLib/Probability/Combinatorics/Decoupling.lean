@@ -64,6 +64,11 @@ $2^r$ probabilistic decoupling inequality:
   Costello–Tao–Vu decoupling inequalities.
 - `ProbabilityTheory.ctv_decoupling_witness_fin2`,
   `ProbabilityTheory.not_ctv_decoupling_without_indep`: concrete positive and sharpness witnesses.
+
+## References
+
+* Marcus Michelen, Xuan-Truong Vu, *Almost sure behavior of the zeros of iterated derivatives of
+  random polynomials*, arXiv:2307.06788 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -715,9 +720,9 @@ theorem ctv_decoupling_le {r : ℕ} {β : Fin r → Type*} [∀ i, MeasurableSpa
       cases b
       · simpa [Z] using hY i
       · simpa [Z] using hY' i
-    let γk := ∀ p : Bool × {j : Fin r // j ≠ k}, β p.2.1
-    let X : Ω → γk := fun ω p ↦ Z (p.1, p.2.1) ω
-    have hX : Measurable X := Measurable.of_eval fun p ↦ hZ (p.1, p.2.1)
+    let γk := ∀ p : Bool × {j : Fin r // j ≠ k}, β p.2.val
+    let X : Ω → γk := fun ω p ↦ Z (p.1, p.2.val) ω
+    have hX : Measurable X := Measurable.of_eval fun p ↦ hZ (p.1, p.2.val)
     have hUU' : IndepFun (Y k) (Y' k) P := by
       simpa [Z] using hind.indepFun (by simp : (false, k) ≠ (true, k))
     have hUX : IndepFun (fun ω ↦ (Y k ω, Y' k ω)) X P := by
@@ -727,15 +732,15 @@ theorem ctv_decoupling_le {r : ℕ} {β : Fin r → Type*} [∀ i, MeasurableSpa
         rw [Set.disjoint_left]
         rintro p (rfl | rfl) hp <;> simp [T] at hp
       have hset := hind.indepFun_set S T hST hZ
-      let φ : (∀ p : S, β p.1.2) → β k × β k :=
+      let φ : (∀ p : S, β p.val.2) → β k × β k :=
         fun z ↦ (z ⟨(false, k), by simp [S]⟩, z ⟨(true, k), by simp [S]⟩)
-      let ψ : (∀ p : T, β p.1.2) → γk := fun z p ↦ z ⟨(p.1, p.2.1), p.2.2⟩
+      let ψ : (∀ p : T, β p.val.2) → γk := fun z p ↦ z ⟨(p.1, p.2.val), p.2.property⟩
       have hφ : Measurable φ := (measurable_pi_apply _).prodMk (measurable_pi_apply _)
       have hψ : Measurable ψ := Measurable.of_eval fun _ ↦ measurable_pi_apply _
       have hcomp := hset.comp hφ hψ
-      have hL : (φ ∘ fun ω (i : S) ↦ Z i.1 ω) = fun ω ↦ (Y k ω, Y' k ω) := by
+      have hL : (φ ∘ fun ω (i : S) ↦ Z i.val ω) = fun ω ↦ (Y k ω, Y' k ω) := by
         ext1 ω; simp [φ, Z]
-      have hR : (ψ ∘ fun ω (j : T) ↦ Z j.1 ω) = X := rfl
+      have hR : (ψ ∘ fun ω (j : T) ↦ Z j.val ω) = X := rfl
       rwa [hL, hR] at hcomp
     let assemble : β k → γk → Finset (Fin r) → ∀ i : Fin r, β i :=
       fun u x α i ↦

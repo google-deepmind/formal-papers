@@ -49,6 +49,11 @@ defines the exact Rosenthal constant `rosenthalConst p` and optimal order consta
   `ProbabilityTheory.one_le_rosenthalConst`, `ProbabilityTheory.rosenthalConst_two`,
   `ProbabilityTheory.rosenthalOrderConst_pos`.
 - `ProbabilityTheory.exists_nontrivial_rosenthal_witness`.
+
+## References
+
+* M. R. Formica, E. Ostrovsky, L. Sirota, *Generalization and refinement of Khintchin's
+  inequality*, arXiv:2110.01996 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ private lemma two_lt_exp_one : (2 : ℝ) < Real.exp 1 := lt_trans (by norm_num) 
 
 private lemma three_lt_log_32 : (3 : ℝ) < Real.log 32 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num : (0 : ℝ) < 32)]
-  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← exp_natCast_mul]; norm_num
   have hlt : Real.exp 1 ^ 3 < (3 : ℝ) ^ 3 := by gcongr; exact exp_one_lt_three
   linarith [show (3 : ℝ) ^ 3 = 27 by norm_num]
 
@@ -695,26 +700,26 @@ private lemma eLpNorm_heavy_abs_sum_le [IsProbabilityMeasure μ] {X : ι → Ω 
           (∫⁻ ω, ENNReal.ofReal (V i ω ^ p) ∂μ) *
             (∫⁻ ω, ENNReal.ofReal ((1 + ∑ j ∈ s.erase i, I j ω) ^ (p - 1)) ∂μ) := fun i hi ↦ by
       let g : s → ℝ → ℝ := fun j x ↦
-        if j.1 = i then (if 1 < |x| then |x| else 0) else (if 1 < |x| then 1 else 0)
+        if j.val = i then (if 1 < |x| then |x| else 0) else (if 1 < |x| then 1 else 0)
       have hg_m : ∀ j : s, Measurable (g j) := fun j ↦ by
         dsimp only [g]; split_ifs <;> [exact hV_m; exact hI_m]
-      have hg_ae : ∀ j : s, AEMeasurable (g j ∘ X j.1) μ :=
-        fun j ↦ (hg_m j).comp_aemeasurable (hLp j.1 j.2).aemeasurable
+      have hg_ae : ∀ j : s, AEMeasurable (g j ∘ X j.val) μ :=
+        fun j ↦ (hg_m j).comp_aemeasurable (hLp j.val j.property).aemeasurable
       have hind_raw := ((h_indep.precomp Subtype.val_injective).comp g
         hg_m).indepFun_finsetSum_of_notMem₀ hg_ae (Finset.notMem_erase (⟨i, hi⟩ : s) Finset.univ)
-      have hsum_eq : (∑ j ∈ Finset.univ.erase (⟨i, hi⟩ : s), g j ∘ X j.1) =
+      have hsum_eq : (∑ j ∈ Finset.univ.erase (⟨i, hi⟩ : s), g j ∘ X j.val) =
           fun ω ↦ ∑ j ∈ s.erase i, I j ω := by
         ext ω; simp only [Finset.sum_apply, Function.comp_apply]
         refine Finset.sum_nbij Subtype.val
           (fun j hj ↦ Finset.mem_erase.mpr
-            ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h), j.2⟩)
+            ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h), j.property⟩)
           (fun _ _ _ _ hab ↦ Subtype.ext hab)
           (fun j hj ↦ ⟨⟨j, (Finset.mem_erase.mp hj).2⟩,
             by simp [Subtype.ext_iff, (Finset.mem_erase.mp hj).1], rfl⟩)
           (fun j hj ↦ by
-            have hne : j.1 ≠ i := fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h)
+            have hne : j.val ≠ i := fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h)
             simp [g, I, hne])
-      have hV_eq : g ⟨i, hi⟩ ∘ X (⟨i, hi⟩ : s).1 = V i := by ext ω; simp [g, V]
+      have hV_eq : g ⟨i, hi⟩ ∘ X (⟨i, hi⟩ : s).val = V i := by ext ω; simp [g, V]
       rw [hsum_eq, hV_eq] at hind_raw
       exact lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun'
         (hφ1.comp_aemeasurable (hV_ae i hi))
@@ -945,19 +950,20 @@ theorem eLpNorm_sum_le_rosenthalConst {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
   by_cases hM0 : M = 0
   · rw [eLpNorm_sum_eq_zero_of_max_eq_zero hM0]; exact bot_le
   · let e : Fin s.card ≃ s := s.equivFin.symm
-    let Y : Fin s.card → Ω → ℝ := fun k ↦ X (e k).1
+    let Y : Fin s.card → Ω → ℝ := fun k ↦ X (e k).val
     let ν : Fin s.card → Measure ℝ := fun k ↦ μ.map (Y k)
-    have hY_ae : ∀ k, AEMeasurable (Y k) μ := fun k ↦ (hLp (e k).1 (e k).2).aemeasurable
+    have hY_ae : ∀ k, AEMeasurable (Y k) μ := fun k ↦ (hLp (e k).val (e k).property).aemeasurable
     have hν_prob : ∀ k, IsProbabilityMeasure (ν k) :=
       fun k ↦ (Measure.isProbabilityMeasure_map_iff (hY_ae k)).mpr inferInstance
     have hν_mean : ∀ k, ∫ x, x ∂(ν k) = 0 := fun k ↦ by
       change ∫ x, id x ∂(μ.map (Y k)) = 0
-      rw [integral_map (hY_ae k) aestronglyMeasurable_id]; exact hmean (e k).1 (e k).2
+      rw [integral_map (hY_ae k) aestronglyMeasurable_id]; exact hmean (e k).val (e k).property
     have hν_eLp : ∀ k, eLpNorm id (ENNReal.ofReal p) (ν k) =
         eLpNorm (Y k) (ENNReal.ofReal p) μ :=
       fun k ↦ eLpNorm_map_measure aestronglyMeasurable_id (hY_ae k)
     have hν_Lp : ∀ k, MemLp id (ENNReal.ofReal p) (ν k) := fun k ↦ by
-      rw [memLp_iff, hν_eLp k]; exact (hLp (e k).1 (e k).2).eLpNorm_lt_top
+      rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (by linarith)), hν_eLp k]
+      exact (hLp (e k).val (e k).property).eLpNorm_lt_top
     have hpi_eq : μ.map (fun ω k ↦ Y k ω) = Measure.pi ν :=
       (h_indep.precomp (Subtype.val_injective.comp e.injective)).map_fun_eq_pi_map hY_ae
     have hsum_eLp : ∀ q : ℝ≥0∞,
@@ -969,7 +975,7 @@ theorem eLpNorm_sum_le_rosenthalConst {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
       exact eLpNorm_congr_ae (Eventually.of_forall fun ω ↦ by
         dsimp only [Function.comp_apply]
         rw [← Finset.sum_attach s fun i ↦ X i ω]
-        exact Fintype.sum_equiv e (fun k ↦ Y k ω) (fun x ↦ X x.1 ω) fun _ ↦ rfl)
+        exact Fintype.sum_equiv e (fun k ↦ Y k ω) (fun x ↦ X x.val ω) fun _ ↦ rfl)
     have hsum_rpow : ∑ k : Fin s.card, (eLpNorm id (ENNReal.ofReal p) (ν k)) ^ p =
         ∑ i ∈ s, (eLpNorm (X i) (ENNReal.ofReal p) μ) ^ p := by
       simp_rw [hν_eLp]
@@ -1005,7 +1011,8 @@ theorem rosenthalConst_le_explicit {p : ℝ} (hp : 2 ≤ p) :
     rw [← hmp.map_eq, eLpNorm_map_measure aestronglyMeasurable_id hmp.aemeasurable]; rfl
   have hLp' : ∀ i ∈ (Finset.univ : Finset (Fin n)),
       MemLp (fun x : Fin n → ℝ ↦ x i) (ENNReal.ofReal p) (Measure.pi ν) := fun i _ ↦ by
-    rw [memLp_iff, heLp' i]; exact (hLp i).eLpNorm_lt_top
+    rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (by linarith)), heLp' i]
+    exact (hLp i).eLpNorm_lt_top
   have hbound := eLpNorm_sum_le_explicit_rosenthal hp hindep hmean' hLp'
   simp_rw [heLp'] at hbound
   exact ENNReal.div_le_of_le_mul hbound
@@ -1068,7 +1075,7 @@ theorem one_le_rosenthalConst {p : ℝ} (hp : 2 ≤ p) : 1 ≤ rosenthalConst p 
   have heLp_p : ∀ i : Fin 1, eLpNorm id (ENNReal.ofReal p) (ν i) = 1 :=
     fun _ ↦ eLpNorm_id_rademacherMeasure hp0
   have hLp : ∀ i : Fin 1, MemLp id (ENNReal.ofReal p) (ν i) := fun i ↦ by
-    rw [memLp_iff, heLp_p i]; exact ENNReal.one_lt_top
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, heLp_p i]; exact ENNReal.one_lt_top
   have hsum_eval : ∀ q : ℝ≥0∞, q ≠ 0 →
       eLpNorm (fun x : Fin 1 → ℝ ↦ ∑ i, x i) q (Measure.pi ν) = 1 := fun q hq0 ↦ by
     have hmp := measurePreserving_eval ν 0
@@ -1147,7 +1154,8 @@ theorem exists_nontrivial_rosenthal_witness :
     have hp0 : ENNReal.ofReal p ≠ 0 := by simp [show 0 < p by linarith]
     have h2le : (2 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
     have hLp : ∀ i : Fin 2, MemLp (X i) (ENNReal.ofReal p) μ := fun i ↦ by
-      rw [memLp_iff, heLp_q (ENNReal.ofReal p) hp0 i]; exact ENNReal.one_lt_top
+      rw [memLp_iff_eLpNorm_of_ne_zero hp0, heLp_q (ENNReal.ofReal p) hp0 i]
+      exact ENNReal.one_lt_top
     have hpos : 0 < eLpNorm (fun ω ↦ ∑ i, X i ω) (ENNReal.ofReal p) μ := by
       refine lt_of_lt_of_le ?_ (eLpNorm_le_eLpNorm_of_exponent_le (μ := μ) h2le)
       rw [hindep.eLpNorm_sum_two_eq (s := Finset.univ)

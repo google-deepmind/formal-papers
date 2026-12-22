@@ -4,21 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.RegularLocalRing.GeometricallyRegular
 
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.KrullDimension.PowerSeries
-import TauCeti.RingTheory.MvPowerSeries.Evaluation
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
+import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
-import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Completion Geometric Regularity, Multivariate Power Series, and Flatness of `p`-Power Subrings
 
 Core characteristic-`p` ingredients for Néron–Popescu general desingularization: geometric
-regularity of `𝔪`-adic completions, regularity and Cohen structure of multivariate power series
+regularity of `𝔪`-adic completions, Cohen structure of multivariate power series
 over fields, and flatness of `p`-power subrings in `MvPowerSeries (Fin D) κ`.
 
 ## Main declarations
@@ -27,14 +29,10 @@ over fields, and flatness of `p`-power subrings in `MvPowerSeries (Fin D) κ`.
   preserves local rings and induces a local homomorphism.
 * `Algebra.geometricallyRegular_adicCompletion`: geometric regularity passes to `𝔪`-adic
   completions of Noetherian local algebras over a field.
-* `Algebra.mvPowerSeries_isRegularLocalRing`, `Algebra.mvPowerSeries_ringKrullDim`,
-  `Algebra.mvPowerSeries_maximalIdeal_eq_span`, `Algebra.mvPowerSeries_isWeaklyRegular_X`:
-  regularity, Krull dimension, maximal ideal, and regular sequence for `MvPowerSeries (Fin D) κ`.
 * `Algebra.mvPowerSeries_equiv_of_isRegularLocalRing`: Cohen structure isomorphism for complete
   regular local rings of Krull dimension `D`.
-* `Algebra.flat_mvPowerSeries_map_of_field`,
-  `Algebra.flat_of_injective_range_eq_mvPowerSeriesSubring`: flatness of coefficient extensions
-  and of `p`-power subrings in `MvPowerSeries (Fin D) κ`.
+* `Algebra.flat_of_injective_range_eq_mvPowerSeriesSubring`: flatness of `p`-power subrings in
+  `MvPowerSeries (Fin D) κ`.
 -/
 
 public section
@@ -49,27 +47,14 @@ namespace Algebra
 
 section CompletionGeometricallyRegular
 
-/-- For any field `k`, field extension `L / k`, and `k`-algebra `S`, the left inclusion
-`S → S ⊗[k] L` is injective. -/
-private theorem includeLeft_injective_of_field {k L S : Type*} [Field k] [Field L] [Algebra k L]
-    [CommRing S] [Algebra k S] :
-    Function.Injective (Algebra.TensorProduct.includeLeft : S →ₐ[k] S ⊗[k] L) := by
-  have hL : Function.Injective (Algebra.linearMap k L) := (algebraMap k L).injective
-  have hmap := Module.Flat.lTensor_preserves_injective_linearMap (M := S) (Algebra.linearMap k L) hL
-  intro s₁ s₂ hs
-  have h1 : (LinearMap.lTensor S (Algebra.linearMap k L)) (s₁ ⊗ₜ[k] (1 : k)) =
-      (LinearMap.lTensor S (Algebra.linearMap k L)) (s₂ ⊗ₜ[k] (1 : k)) := by
-    simpa [LinearMap.lTensor_tmul] using hs
-  have h2 := hmap h1
-  simpa using congrArg (_root_.TensorProduct.rid k S) h2
-
 /-- For a local `k`-algebra `S` and a purely inseparable field extension `L / k`, the tensor
 product `S ⊗[k] L` is a local ring and `S → S ⊗[k] L` is a local homomorphism. -/
 theorem isLocalRing_tensorProduct_of_isPurelyInseparable {k L S : Type*} [Field k]
     [Field L] [Algebra k L] [IsPurelyInseparable k L] [CommRing S] [IsLocalRing S] [Algebra k S] :
     IsLocalRing (S ⊗[k] L) ∧ IsLocalHom (algebraMap S (S ⊗[k] L)) := by
   have hNontriv_SL : Nontrivial (S ⊗[k] L) :=
-    (includeLeft_injective_of_field (k := k) (L := L) (S := S)).nontrivial
+    (Algebra.TensorProduct.includeLeft_injective (R := k) (S := k) (A := S) (B := L)
+      (algebraMap k L).injective).nontrivial
   have hLocal : IsLocalHom (algebraMap S (S ⊗[k] L)) := by
     refine ⟨fun s hs ↦ ?_⟩
     by_contra hnot
@@ -89,8 +74,8 @@ theorem isLocalRing_tensorProduct_of_isPurelyInseparable {k L S : Type*} [Field 
       rw [this, TensorProduct.zero_tmul]
     rw [hq_zero] at hq_unit
     have hNontriv_res : Nontrivial (IsLocalRing.ResidueField S ⊗[k] L) :=
-      (includeLeft_injective_of_field (k := k) (L := L)
-        (S := IsLocalRing.ResidueField S)).nontrivial
+      (Algebra.TensorProduct.includeLeft_injective (R := k) (S := k)
+        (A := IsLocalRing.ResidueField S) (B := L) (algebraMap k L).injective).nontrivial
     exact not_isUnit_zero hq_unit
   let q := ringExpChar k
   have hq_pos : 0 < q := by
@@ -326,8 +311,10 @@ end CompletionGeometricallyRegular
 
 section MvPowerSeriesStructure
 
-/-- `MvPowerSeries (Fin D) κ` over a field `κ` is a regular local ring. -/
-theorem mvPowerSeries_isRegularLocalRing (κ : Type u) [Field κ] (D : ℕ) :
+/-- `MvPowerSeries (Fin D) κ` over a field `κ` is a regular local ring.
+(Superseded by `TauCeti.MvPowerSeries.isRegularLocalRing`, whose `.olean` is absent from the
+sparse upstream cache; kept `private` for internal use.) -/
+private theorem mvPowerSeries_isRegularLocalRing (κ : Type u) [Field κ] (D : ℕ) :
     IsRegularLocalRing (MvPowerSeries (Fin D) κ) := by
   induction D with
   | zero =>
@@ -336,134 +323,6 @@ theorem mvPowerSeries_isRegularLocalRing (κ : Type u) [Field κ] (D : ℕ) :
     have : IsRegularLocalRing (PowerSeries (MvPowerSeries (Fin D) κ)) :=
       TauCeti.PowerSeries.isRegularLocalRing
     exact IsRegularLocalRing.of_ringEquiv (MvPowerSeries.finSuccEquiv κ D).symm.toRingEquiv
-
-/-- The Krull dimension of `MvPowerSeries (Fin D) κ` over a field `κ` is `D`. -/
-theorem mvPowerSeries_ringKrullDim (κ : Type u) [Field κ] (D : ℕ) :
-    ringKrullDim (MvPowerSeries (Fin D) κ) = (D : WithBot ℕ∞) := by
-  induction D with
-  | zero =>
-    rw [ringKrullDim_eq_of_ringEquiv (MvPowerSeries.isEmptyEquiv (Fin 0) κ).toRingEquiv,
-      ringKrullDim_eq_zero_of_isField (Field.toIsField κ)]
-    rfl
-  | succ D ih =>
-    have := mvPowerSeries_isRegularLocalRing κ D
-    rw [ringKrullDim_eq_of_ringEquiv (MvPowerSeries.finSuccEquiv κ D).toRingEquiv,
-      PowerSeries.ringKrullDim_of_isNoetherianRing, ih]
-    norm_cast
-
-private theorem mvPowerSeries_maximalIdeal_eq_span_aux (κ : Type u) [Field κ] (D : ℕ) :
-    @IsLocalRing.maximalIdeal (MvPowerSeries (Fin D) κ) _
-      (mvPowerSeries_isRegularLocalRing κ D).toIsLocalRing =
-      Ideal.span (Set.range (MvPowerSeries.X : Fin D → MvPowerSeries (Fin D) κ)) := by
-  induction D with
-  | zero =>
-    let : IsLocalRing (MvPowerSeries (Fin 0) κ) :=
-      (mvPowerSeries_isRegularLocalRing κ 0).toIsLocalRing
-    let e := (MvPowerSeries.isEmptyEquiv (Fin 0) κ).toRingEquiv
-    have hField : IsField (MvPowerSeries (Fin 0) κ) :=
-      e.toMulEquiv.isField (Field.toIsField κ)
-    rw [IsLocalRing.isField_iff_maximalIdeal_eq.mp hField]
-    have hEmpty : Set.range (MvPowerSeries.X : Fin 0 → MvPowerSeries (Fin 0) κ) = ∅ :=
-      Set.range_eq_empty _
-    rw [hEmpty, Ideal.span_empty]
-  | succ D ih =>
-    have hRegD : IsRegularLocalRing (MvPowerSeries (Fin D) κ) :=
-      mvPowerSeries_isRegularLocalRing κ D
-    have hRegPS : IsRegularLocalRing (PowerSeries (MvPowerSeries (Fin D) κ)) :=
-      TauCeti.PowerSeries.isRegularLocalRing
-    let : IsLocalRing (MvPowerSeries (Fin (D + 1)) κ) :=
-      (mvPowerSeries_isRegularLocalRing κ (D + 1)).toIsLocalRing
-    let e := (MvPowerSeries.finSuccEquiv κ D).toRingEquiv
-    have hmap_max : (IsLocalRing.maximalIdeal (MvPowerSeries (Fin (D + 1)) κ)).map e.toRingHom =
-        IsLocalRing.maximalIdeal (PowerSeries (MvPowerSeries (Fin D) κ)) := by
-      refine le_antisymm ?_ ?_
-      · exact Ideal.map_le_iff_le_comap.mpr fun f hf ↦ (IsLocalRing.mem_maximalIdeal _).mpr
-          fun hu ↦ (IsLocalRing.mem_maximalIdeal f).mp hf (by simpa using hu.map e.symm.toRingHom)
-      · intro g hg
-        rw [show g = e (e.symm g) from (e.apply_symm_apply g).symm]
-        exact Ideal.mem_map_of_mem e.toRingHom ((IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
-          (IsLocalRing.mem_maximalIdeal g).mp hg (by simpa using hu.map e.toRingHom))
-    have hmap : (IsLocalRing.maximalIdeal (MvPowerSeries (Fin (D + 1)) κ)).map e.toRingHom =
-        (Ideal.span (Set.range
-          (MvPowerSeries.X : Fin (D + 1) → MvPowerSeries (Fin (D + 1)) κ))).map e.toRingHom := by
-      rw [hmap_max, TauCeti.PowerSeries.maximalIdeal_eq_span_insert_X ih.symm, Ideal.map_span]
-      congr 1
-      ext f
-      simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, Set.mem_insert_iff]
-      constructor
-      · rintro (rfl | ⟨j, rfl⟩)
-        · exact ⟨0, MvPowerSeries.finSuccEquiv_X_zero⟩
-        · exact ⟨j.succ, MvPowerSeries.finSuccEquiv_X_succ j⟩
-      · rintro ⟨i, rfl⟩
-        exact Fin.cases (Or.inl MvPowerSeries.finSuccEquiv_X_zero)
-          (fun j ↦ Or.inr ⟨j, (MvPowerSeries.finSuccEquiv_X_succ j).symm⟩) i
-    have hback := congrArg (Ideal.map e.symm.toRingHom) hmap
-    simpa [Ideal.map_map] using hback
-
-/-- The maximal ideal of `MvPowerSeries (Fin D) κ` is generated by the variables `X i`. -/
-theorem mvPowerSeries_maximalIdeal_eq_span (κ : Type u) [Field κ] (D : ℕ)
-    [IsLocalRing (MvPowerSeries (Fin D) κ)] :
-    IsLocalRing.maximalIdeal (MvPowerSeries (Fin D) κ) =
-      Ideal.span (Set.range (MvPowerSeries.X : Fin D → MvPowerSeries (Fin D) κ)) := by
-  convert mvPowerSeries_maximalIdeal_eq_span_aux κ D
-
-/-- The variables `X 0, ..., X (D - 1)` form a weakly regular sequence in
-`MvPowerSeries (Fin D) κ`. -/
-theorem mvPowerSeries_isWeaklyRegular_X (κ : Type u) [Field κ] (D : ℕ) :
-    RingTheory.Sequence.IsWeaklyRegular (MvPowerSeries (Fin D) κ)
-      ((List.finRange D).map (MvPowerSeries.X : Fin D → MvPowerSeries (Fin D) κ)) := by
-  induction D with
-  | zero => simp
-  | succ D ih =>
-    let A := MvPowerSeries (Fin D) κ
-    let e := (MvPowerSeries.finSuccEquiv κ D).toRingEquiv
-    have hlist : (List.finRange (D + 1)).map
-          (MvPowerSeries.X : Fin (D + 1) → MvPowerSeries (Fin (D + 1)) κ) =
-        MvPowerSeries.X 0 :: ((List.finRange D).map fun j : Fin D ↦ MvPowerSeries.X j.succ) := by
-      rw [List.finRange_succ, List.map_cons, List.map_map]
-      rfl
-    rw [hlist]
-    have heq := (e.toAddEquiv).isWeaklyRegular_congr
-        (as := MvPowerSeries.X 0 ::
-          ((List.finRange D).map fun j : Fin D ↦ MvPowerSeries.X j.succ))
-        (bs := PowerSeries.X ::
-          ((List.finRange D).map fun j : Fin D ↦ PowerSeries.C (MvPowerSeries.X j))) (by
-      refine List.Forall₂.cons (fun x ↦ by
-        rw [smul_eq_mul, smul_eq_mul]
-        exact (map_mul e _ x).trans (by rw [show e (MvPowerSeries.X 0) = PowerSeries.X from
-          MvPowerSeries.finSuccEquiv_X_zero]; rfl)) ?_
-      refine List.forall₂_iff_get.mpr ⟨by simp, fun i h1 h2 ↦ fun x ↦ ?_⟩
-      simp only [List.get_eq_getElem, List.getElem_map]
-      rw [smul_eq_mul, smul_eq_mul]
-      have hi : i < (List.finRange D).length := by simpa using h1
-      exact (map_mul e _ x).trans (by
-        rw [show e (MvPowerSeries.X (List.finRange D)[i].succ : MvPowerSeries (Fin (D + 1)) κ) =
-          PowerSeries.C (MvPowerSeries.X (List.finRange D)[i] : A) from
-          MvPowerSeries.finSuccEquiv_X_succ _]; rfl))
-    rw [heq, RingTheory.Sequence.isWeaklyRegular_cons_iff]
-    refine ⟨?_, ?_⟩
-    · intro x y hxy
-      exact mul_left_cancel₀ (PowerSeries.X_ne_zero (R := A)) hxy
-    · have hspan : (PowerSeries.X : PowerSeries A) •
-          (⊤ : Submodule (PowerSeries A) (PowerSeries A)) =
-          RingHom.ker (PowerSeries.constantCoeff (R := A)) := by
-        rw [PowerSeries.ker_constantCoeff, ← Submodule.ideal_span_singleton_smul]
-        simp
-      let qEquiv : QuotSMulTop (PowerSeries.X : PowerSeries A) (PowerSeries A) ≃+* A :=
-        (Ideal.quotientEquivAlgOfEq (PowerSeries A) hspan).toRingEquiv.trans
-          (RingHom.quotientKerEquivOfSurjective PowerSeries.constantCoeff_surj)
-      have hcongr := qEquiv.toAddEquiv.isWeaklyRegular_congr
-          (as := (List.finRange D).map fun j : Fin D ↦ PowerSeries.C (MvPowerSeries.X j : A))
-          (bs := (List.finRange D).map (MvPowerSeries.X : Fin D → A))
-      refine (hcongr ?_).mpr ih
-      refine List.forall₂_iff_get.mpr ⟨by simp, fun i h1 h2 ↦ fun z ↦ ?_⟩
-      obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-      simp only [List.get_eq_getElem, List.getElem_map]
-      change qEquiv (Submodule.Quotient.mk (PowerSeries.C (MvPowerSeries.X _) * g)) =
-        MvPowerSeries.X _ * qEquiv (Submodule.Quotient.mk g)
-      have hq (f : PowerSeries A) :
-          qEquiv (Submodule.Quotient.mk f) = PowerSeries.constantCoeff f := rfl
-      rw [hq, hq, map_mul, PowerSeries.constantCoeff_C]
 
 /-- **Cohen Structure Isomorphism for Complete Regular Local Rings**: Let `R` be a complete
 regular local ring of Krull dimension `D`, `s : κ →+* R` a homomorphism from a field `κ`
@@ -492,9 +351,13 @@ theorem mvPowerSeries_equiv_of_isRegularLocalRing {κ R : Type u} [Field κ] [Co
       exact not_isUnit_zero h0
     have hg_reg : IsSMulRegular (MvPowerSeries (Fin D) κ) g :=
       fun x y hxy ↦ mul_left_cancel₀ hg0 hxy
+    have hdim_PS : ringKrullDim (MvPowerSeries (Fin D) κ) = (D : WithBot ℕ∞) := by
+      rw [TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
+        ringKrullDim_eq_zero_of_isField (Field.toIsField κ), zero_add,
+        Nat.card_eq_fintype_card, Fintype.card_fin]
     have hdim_quot : ringKrullDim (MvPowerSeries (Fin D) κ ⧸ Ideal.span {g}) + 1 =
         (D : WithBot ℕ∞) := by
-      rw [← mvPowerSeries_ringKrullDim κ D]
+      rw [← hdim_PS]
       exact ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim hg_reg hg_mem
     have hle : Ideal.span {g} ≤ RingHom.ker φ :=
       Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (RingHom.mem_ker.mpr hg))
@@ -523,11 +386,15 @@ end MvPowerSeriesStructure
 section FlatMvPowerSeriesSubring
 
 /-- Any field extension `f : F →+* K` induces a flat homomorphism
-`MvPowerSeries (Fin D) F →+* MvPowerSeries (Fin D) K`. -/
-theorem flat_mvPowerSeries_map_of_field {F K : Type u} [Field F] [Field K]
+`MvPowerSeries (Fin D) F →+* MvPowerSeries (Fin D) K`.
+(Superseded by `RingHom.faithfullyFlat_mvPowerSeries_map`, whose `.olean` is absent from the
+sparse upstream cache; kept `private` for internal use.) -/
+private theorem flat_mvPowerSeries_map_of_field {F K : Type u} [Field F] [Field K]
     (f : F →+* K) (D : ℕ) : (MvPowerSeries.map (σ := Fin D) f).Flat := by
-  have hRegF := mvPowerSeries_isRegularLocalRing F D
-  have hRegK := mvPowerSeries_isRegularLocalRing K D
+  have hRegF : IsRegularLocalRing (MvPowerSeries (Fin D) F) :=
+    mvPowerSeries_isRegularLocalRing F D
+  have hRegK : IsRegularLocalRing (MvPowerSeries (Fin D) K) :=
+    mvPowerSeries_isRegularLocalRing K D
   have hLoc : IsLocalHom (MvPowerSeries.map (σ := Fin D) f) := by
     refine ⟨fun g hg ↦ ?_⟩
     rw [MvPowerSeries.isUnit_iff_constantCoeff] at hg ⊢
@@ -537,19 +404,27 @@ theorem flat_mvPowerSeries_map_of_field {F K : Type u} [Field F] [Field K]
     exact not_isUnit_zero hg
   have hlist : Ideal.ofList ((List.finRange D).map (MvPowerSeries.X : Fin D → _)) =
       IsLocalRing.maximalIdeal (MvPowerSeries (Fin D) F) := by
-    rw [Ideal.ofList, mvPowerSeries_maximalIdeal_eq_span F D]
+    rw [Ideal.ofList, MvPowerSeries.maximalIdeal_eq_span_range_X]
     congr 1
     ext x
     simp
-  have hmap_list : ((List.finRange D).map (MvPowerSeries.X : Fin D → MvPowerSeries (Fin D) F)).map
-      (MvPowerSeries.map (σ := Fin D) f) =
-      (List.finRange D).map (MvPowerSeries.X : Fin D → MvPowerSeries (Fin D) K) := by
+  have hcard : Nat.card (Fin D) ≤
+      (IsLocalRing.maximalIdeal (MvPowerSeries (Fin D) K)).spanFinrank := by
+    have h := IsRegularLocalRing.spanFinrank_maximalIdeal (R := MvPowerSeries (Fin D) K)
+    rw [TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
+      ringKrullDim_eq_zero_of_isField (Field.toIsField K), zero_add] at h
+    exact_mod_cast h.ge
+  have hreg : RingTheory.Sequence.IsWeaklyRegular (MvPowerSeries (Fin D) K)
+      (((List.finRange D).map (MvPowerSeries.X : Fin D → MvPowerSeries (Fin D) F)).map
+        (MvPowerSeries.map (σ := Fin D) f)) := by
     rw [List.map_map]
-    refine List.map_congr_left fun i _ ↦ ?_
+    convert (TauCeti.IsRegularLocalRing.isRegular_map_of_span_range_eq_maximalIdeal
+      MvPowerSeries.maximalIdeal_eq_span_range_X.symm hcard
+      (List.nodup_finRange D)).toIsWeaklyRegular using 2
+    funext i
     simp
-  refine RingHom.Flat.of_isWeaklyRegular_map (MvPowerSeries.map (σ := Fin D) f) hlist ?_
-  rw [hmap_list]
-  exact mvPowerSeries_isWeaklyRegular_X K D
+  exact RingHom.Flat.of_isWeaklyRegular_map (MvPowerSeries.map (σ := Fin D) f) hlist hreg
+
 
 /-- The canonical ring homomorphism `L ⊗[F] MvPowerSeries (Fin D) F →+* MvPowerSeries (Fin D) L`
 sending `c ⊗ₜ g ↦ C c * map (algebraMap F L) g`. -/
@@ -585,16 +460,16 @@ private theorem mvPowerSeriesTensorHom_injective (F L : Type u) [Field F] [Field
       (LinearMap.mk₂ F (fun c g ↦ (b.repr c).mapRange (fun a : F ↦ a • g) (zero_smul F g))
         (fun c₁ c₂ g ↦ by
           ext i
-          simp only [map_add, Finsupp.mapRange_apply, Finsupp.add_apply, add_smul])
+          simp only [map_add, Finsupp.mapRange_apply, add_apply, add_smul])
         (fun a c g ↦ by
           ext i
-          simp only [map_smul, Finsupp.mapRange_apply, Finsupp.smul_apply, smul_eq_mul, mul_smul])
+          simp only [map_smul, Finsupp.mapRange_apply, smul_apply, smul_eq_mul, mul_smul])
         (fun c g₁ g₂ ↦ by
           ext i
-          simp only [Finsupp.mapRange_apply, Finsupp.add_apply, smul_add])
+          simp only [Finsupp.mapRange_apply, add_apply, smul_add])
         (fun a c g ↦ by
           apply Finsupp.ext; intro i
-          rw [Finsupp.mapRange_apply, Finsupp.smul_apply, Finsupp.mapRange_apply]
+          rw [Finsupp.mapRange_apply, smul_apply, Finsupp.mapRange_apply]
           exact smul_comm ((b.repr c) i) a g))
   have hsum_all (z : L ⊗[F] MvPowerSeries (Fin D) F) :
       z = (coordsMap z).sum fun i g ↦ b i ⊗ₜ[F] g := by
@@ -783,9 +658,9 @@ private theorem flat_and_injective_adjoinRoot_map {A B : Type u} [CommRing A] [C
       rw [map_pow, AdjoinRoot.lift_root]
     have hmapG_of (a : A) : mapG (algebraMap A (AdjoinRoot g) a) =
         algebraMap B (AdjoinRoot (g.map ι)) (ι a) := AdjoinRoot.lift_of _
-    have hpbA_basis (i : Fin pbA.dim) : pbA.basis i = AdjoinRoot.root g ^ i.1 :=
+    have hpbA_basis (i : Fin pbA.dim) : pbA.basis i = AdjoinRoot.root g ^ i.val :=
       pbA.basis_eq_pow i
-    have hpbB_basis (i : Fin pbB.dim) : pbB.basis i = AdjoinRoot.root (g.map ι) ^ i.1 :=
+    have hpbB_basis (i : Fin pbB.dim) : pbB.basis i = AdjoinRoot.root (g.map ι) ^ i.val :=
       pbB.basis_eq_pow i
     have hinj : Function.Injective mapG := by
       rw [injective_iff_map_eq_zero]
@@ -793,7 +668,7 @@ private theorem flat_and_injective_adjoinRoot_map {A B : Type u} [CommRing A] [C
       have hz_sum := pbA.basis.sum_repr z
       have hmap_sum : mapG z =
           ∑ i : Fin pbA.dim, algebraMap B (AdjoinRoot (g.map ι)) (ι (pbA.basis.repr z i)) *
-            AdjoinRoot.root (g.map ι) ^ i.1 := by
+            AdjoinRoot.root (g.map ι) ^ i.val := by
         conv_lhs => rw [← hz_sum]
         rw [map_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -838,7 +713,7 @@ private theorem flat_and_injective_adjoinRoot_map {A B : Type u} [CommRing A] [C
         rw [Algebra.TensorProduct.productMap_apply_tmul]; rfl
       have hfwd_bij : Function.Bijective fwd := by
         let bwd : AdjoinRoot (g.map ι) → AdjoinRoot g ⊗[A] B := fun w ↦
-          ∑ i : Fin pbB.dim, (AdjoinRoot.root g ^ i.1) ⊗ₜ[A] (pbB.basis.repr w i)
+          ∑ i : Fin pbB.dim, (AdjoinRoot.root g ^ i.val) ⊗ₜ[A] (pbB.basis.repr w i)
         refine ⟨Function.LeftInverse.injective (g := bwd) fun z ↦ ?_,
           Function.RightInverse.surjective (g := bwd) fun w ↦ ?_⟩
         · induction z using TensorProduct.inductionOn with
@@ -867,11 +742,11 @@ private theorem flat_and_injective_adjoinRoot_map {A B : Type u} [CommRing A] [C
                 induction s using Finset.induction_on with
                 | empty => simp
                 | insert a s ha ih =>
-                  rw [Finset.sum_insert ha, map_add, Finsupp.add_apply, map_smul,
-                    pbB.basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, ih]
+                  rw [Finset.sum_insert ha, map_add, add_apply, map_smul,
+                    pbB.basis.repr_self, smul_apply, Finsupp.single_apply, smul_eq_mul, ih]
                   by_cases hia : a = i
                   · subst hia; simp [ha]
-                  · simp [hia, Ne.symm hia]
+                  · simp [Ne.symm hia]
               simpa using haux Finset.univ
             dsimp only [bwd]
             rw [hfx]
@@ -880,16 +755,16 @@ private theorem flat_and_injective_adjoinRoot_map {A B : Type u} [CommRing A] [C
               (fun _ _ _ _ h ↦ Fin.ext (by simpa [Fin.val_cast] using congrArg Fin.val h))
               (fun j _ ↦ ⟨Fin.cast hdeg.symm j, Finset.mem_univ _, Fin.ext rfl⟩) fun i _ ↦ ?_
             rw [hrep_sum, hpbA_basis]
-            change (AdjoinRoot.root g ^ i.1) ⊗ₜ[A]
+            change (AdjoinRoot.root g ^ i.val) ⊗ₜ[A]
                 (algebraMap A B (pbA.basis.repr x (Fin.cast hdeg i)) * b) =
-              (pbA.basis.repr x (Fin.cast hdeg i) • AdjoinRoot.root g ^ i.1) ⊗ₜ[A] b
+              (pbA.basis.repr x (Fin.cast hdeg i) • AdjoinRoot.root g ^ i.val) ⊗ₜ[A] b
             rw [← Algebra.smul_def, TensorProduct.smul_tmul]
           | add z₁ z₂ hz₁ hz₂ =>
             have hbwd_add (u v : AdjoinRoot (g.map ι)) : bwd (u + v) = bwd u + bwd v := by
               dsimp only [bwd]
               rw [map_add, ← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun i _ ↦ ?_
-              rw [Finsupp.add_apply, TensorProduct.tmul_add]
+              rw [add_apply, TensorProduct.tmul_add]
             rw [map_add, hbwd_add, hz₁, hz₂]
         · dsimp only [bwd]
           rw [map_sum]
@@ -939,10 +814,10 @@ private theorem prod_X_pow_eq_monomial {κ : Type u} [Field κ] {D : ℕ} (e : F
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finsupp.add_apply, Finsupp.single_apply, ih]
+      rw [Finset.sum_insert ha, add_apply, Finsupp.single_apply, ih]
       by_cases hja : a = j
       · subst hja; simp [ha]
-      · simp [hja, Ne.symm hja]
+      · simp [Ne.symm hja]
   simpa using hsum Finset.univ
 
 /-- Predicate stating that `MvPowerSeries (Fin D) κ` is free over `TR` via `ψ` with basis
@@ -951,7 +826,7 @@ private def HasPowerBasisComplement {κ TR : Type u} [Field κ] [CommRing TR] (p
     (l : List (Fin D)) (ψ : TR →+* MvPowerSeries (Fin D) κ) : Prop :=
   let : Algebra TR (MvPowerSeries (Fin D) κ) := ψ.toAlgebra
   ∃ b : Module.Basis ({j : Fin D // j ∉ l} → Fin p) TR (MvPowerSeries (Fin D) κ),
-    ∀ η, b η = ∏ j : {j : Fin D // j ∉ l}, MvPowerSeries.X j.1 ^ (η j).1
+    ∀ η, b η = ∏ j : {j : Fin D // j ∉ l}, MvPowerSeries.X j.val ^ (η j).val
 
 /-- Inductive construction of a flat-injective map `ι : T →+* TR` and injective `ψ : TR →+* R`
 with `R` free over `TR` and `range (ψ ∘ ι)` equal to the subring generated by `C '' K'`,
@@ -1021,29 +896,29 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
     let toExp (e : Fin D → ℕ) : Fin D →₀ ℕ := Finsupp.equivFunOnFinite.symm e
     have htoExp (e : Fin D → ℕ) (j : Fin D) : toExp e j = e j := rfl
     let mon (η : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p) : R :=
-      ∏ j : {j : Fin D // j ∉ ([] : List (Fin D))}, MvPowerSeries.X j.1 ^ (η j).1
+      ∏ j : {j : Fin D // j ∉ ([] : List (Fin D))}, MvPowerSeries.X j.val ^ (η j).val
     have hmon_eq (η : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p) :
-        mon η = MvPowerSeries.monomial (toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).1) (1 : κ) := by
+        mon η = MvPowerSeries.monomial (toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).val) (1 : κ) := by
       dsimp only [mon]
       rw [← prod_X_pow_eq_monomial]
-      refine Finset.prod_bij (fun j _ ↦ j.1) (fun _ _ ↦ Finset.mem_univ _)
+      refine Finset.prod_bij (fun j _ ↦ j.val) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun j _ ↦ ⟨⟨j, List.not_mem_nil⟩, Finset.mem_univ _, rfl⟩)
         fun j _ ↦ rfl
     have hcoeff_smul_mon (f : TR) (η : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p)
         (ν : Fin D →₀ ℕ) :
         MvPowerSeries.coeff ν (f • mon η) =
-          if ∀ j : Fin D, ν j % p = (η ⟨j, List.not_mem_nil⟩).1 then
+          if ∀ j : Fin D, ν j % p = (η ⟨j, List.not_mem_nil⟩).val then
             MvPowerSeries.coeff (toExp fun j ↦ ν j / p) f.val
           else 0 := by
       change MvPowerSeries.coeff ν (MvPowerSeries.expand p hp0 f.val * mon η) = _
       rw [hmon_eq, mul_comm, MvPowerSeries.coeff_monomial_mul]
-      let rem : Fin D →₀ ℕ := toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).1
+      let rem : Fin D →₀ ℕ := toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).val
       split_ifs with hle hmod hmod
       · rw [one_mul]
         have hdiv : ν - rem = p • toExp (fun j ↦ ν j / p) := by
           ext j
-          simp only [Finsupp.tsub_apply, Finsupp.smul_apply, smul_eq_mul, rem, htoExp]
+          simp only [Finsupp.tsub_apply, smul_apply, smul_eq_mul, rem, htoExp]
           have h1 := Nat.div_add_mod (ν j) p
           have h2 := hmod j
           omega
@@ -1052,18 +927,18 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
         push Not at hmod
         obtain ⟨j, hj⟩ := hmod
         refine MvPowerSeries.coeff_expand_of_not_dvd p hp0 f.val (i := j) fun hdvd ↦ hj ?_
-        have hrem_j : rem j = (η ⟨j, List.not_mem_nil⟩).1 := rfl
-        have hle_j : (η ⟨j, List.not_mem_nil⟩).1 ≤ ν j := hrem_j ▸ hle j
-        have hsub_j : (ν - rem) j = ν j - (η ⟨j, List.not_mem_nil⟩).1 := rfl
+        have hrem_j : rem j = (η ⟨j, List.not_mem_nil⟩).val := rfl
+        have hle_j : (η ⟨j, List.not_mem_nil⟩).val ≤ ν j := hrem_j ▸ hle j
+        have hsub_j : (ν - rem) j = ν j - (η ⟨j, List.not_mem_nil⟩).val := rfl
         rw [hsub_j] at hdvd
         obtain ⟨q, hq⟩ := hdvd
-        have hlt : (η ⟨j, List.not_mem_nil⟩).1 < p := (η ⟨j, List.not_mem_nil⟩).2
-        have hνj : ν j = (η ⟨j, List.not_mem_nil⟩).1 + p * q := by omega
+        have hlt : (η ⟨j, List.not_mem_nil⟩).val < p := (η ⟨j, List.not_mem_nil⟩).isLt
+        have hνj : ν j = (η ⟨j, List.not_mem_nil⟩).val + p * q := by omega
         rw [hνj, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
       · exfalso
         apply hle
         intro j
-        change (η ⟨j, List.not_mem_nil⟩).1 ≤ ν j
+        change (η ⟨j, List.not_mem_nil⟩).val ≤ ν j
         rw [← hmod j]
         exact Nat.mod_le (ν j) p
       · rfl
@@ -1072,7 +947,7 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
       intro s c hc η hη
       apply eTR.injective
       ext ν
-      let ν' : Fin D →₀ ℕ := p • ν + toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).1
+      let ν' : Fin D →₀ ℕ := p • ν + toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).val
       have h0 := congrArg (MvPowerSeries.coeff ν') hc
       rw [map_sum, map_zero] at h0
       have hterm : ∀ η' ∈ s, MvPowerSeries.coeff ν' (c η' • mon η') =
@@ -1081,22 +956,22 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
         rw [hcoeff_smul_mon]
         by_cases heq : η' = η
         · subst heq
-          have hcond : ∀ j : Fin D, ν' j % p = (η' ⟨j, List.not_mem_nil⟩).1 := by
+          have hcond : ∀ j : Fin D, ν' j % p = (η' ⟨j, List.not_mem_nil⟩).val := by
             intro j
-            change (p * ν j + (η' ⟨j, List.not_mem_nil⟩).1) % p = (η' ⟨j, List.not_mem_nil⟩).1
-            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (η' ⟨j, List.not_mem_nil⟩).2]
+            change (p * ν j + (η' ⟨j, List.not_mem_nil⟩).val) % p = (η' ⟨j, List.not_mem_nil⟩).val
+            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (η' ⟨j, List.not_mem_nil⟩).isLt]
           simp only [hcond, implies_true, ↓reduceIte]
           refine congrArg (fun μ ↦ MvPowerSeries.coeff μ (c η').val) ?_
           ext j
-          change (p * ν j + (η' ⟨j, List.not_mem_nil⟩).1) / p = ν j
-          rw [Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (η' ⟨j, List.not_mem_nil⟩).2, add_zero]
-        · have hnot : ¬ ∀ j : Fin D, ν' j % p = (η' ⟨j, List.not_mem_nil⟩).1 := by
+          change (p * ν j + (η' ⟨j, List.not_mem_nil⟩).val) / p = ν j
+          rw [Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (η' ⟨j, List.not_mem_nil⟩).isLt, add_zero]
+        · have hnot : ¬ ∀ j : Fin D, ν' j % p = (η' ⟨j, List.not_mem_nil⟩).val := by
             intro hcond
             apply heq
             ext j
-            have hj := hcond j.1
-            change (p * ν j.1 + (η ⟨j.1, List.not_mem_nil⟩).1) % p = (η' j).1 at hj
-            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (η ⟨j.1, List.not_mem_nil⟩).2] at hj
+            have hj := hcond j.val
+            change (p * ν j.val + (η ⟨j.val, List.not_mem_nil⟩).val) % p = (η' j).val at hj
+            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (η ⟨j.val, List.not_mem_nil⟩).isLt] at hj
             exact hj.symm
           simp only [heq, hnot, ↓reduceIte]
       rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq'] at h0
@@ -1106,20 +981,20 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
       intro f _
       let coeffSlice (η : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p) : TR :=
         ⟨fun μ ↦ MvPowerSeries.coeff
-          (p • μ + toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).1) f⟩
+          (p • μ + toExp fun j ↦ (η ⟨j, List.not_mem_nil⟩).val) f⟩
       have hdecomp : f = ∑ η : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p,
           coeffSlice η • mon η := by
         ext ν
         rw [map_sum]
         let η₀ : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p :=
-          fun j ↦ ⟨ν j.1 % p, Nat.mod_lt _ hp.pos⟩
+          fun j ↦ ⟨ν j.val % p, Nat.mod_lt _ hp.pos⟩
         have hterm (η : {j : Fin D // j ∉ ([] : List (Fin D))} → Fin p) :
             MvPowerSeries.coeff ν (coeffSlice η • mon η) =
               if η = η₀ then MvPowerSeries.coeff ν f else 0 := by
           rw [hcoeff_smul_mon]
           by_cases heq : η = η₀
           · subst heq
-            have hcond : ∀ j : Fin D, ν j % p = (η₀ ⟨j, List.not_mem_nil⟩).1 := fun _ ↦ rfl
+            have hcond : ∀ j : Fin D, ν j % p = (η₀ ⟨j, List.not_mem_nil⟩).val := fun _ ↦ rfl
             simp only [hcond, implies_true, ↓reduceIte]
             change MvPowerSeries.coeff
               (p • (toExp fun j ↦ ν j / p) + toExp fun j ↦ ν j % p) f = MvPowerSeries.coeff ν f
@@ -1127,8 +1002,8 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
             ext j
             change p * (ν j / p) + ν j % p = ν j
             exact Nat.div_add_mod (ν j) p
-          · have hnot : ¬ ∀ j : Fin D, ν j % p = (η ⟨j, List.not_mem_nil⟩).1 := fun hcond ↦
-              heq (funext fun j ↦ Fin.ext (hcond j.1).symm)
+          · have hnot : ¬ ∀ j : Fin D, ν j % p = (η ⟨j, List.not_mem_nil⟩).val := fun hcond ↦
+              heq (funext fun j ↦ Fin.ext (hcond j.val).symm)
             simp only [heq, hnot, ↓reduceIte]
         rw [Finset.sum_congr rfl (fun η _ ↦ hterm η), Finset.sum_ite_eq']
         simp
@@ -1148,7 +1023,7 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
             Set.range (fun g : R ↦ g ^ p)) by
         exact congrArg SetLike.coe hsr
       have hcomp_tmul (c : K') (g : MvPowerSeries (Fin D) F) :
-          (ψ.comp ι) (c ⊗ₜ[F] g) = MvPowerSeries.C c.1 *
+          (ψ.comp ι) (c ⊗ₜ[F] g) = MvPowerSeries.C c.val *
             MvPowerSeries.expand p hp0 (MvPowerSeries.map F.subtype g) := by
         change MvPowerSeries.expand p hp0
           (MvPowerSeries.map K'.subtype (mvPowerSeriesTensorHom F K' D (c ⊗ₜ[F] g))) = _
@@ -1160,10 +1035,10 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
         induction z using TensorProduct.inductionOn with
         | tmul c g =>
           rw [hcomp_tmul]
-          refine mul_mem (Subring.subset_closure (Or.inl ⟨c.1, c.2, rfl⟩)) ?_
-          let h : R := fun ν ↦ (MvPowerSeries.coeff ν g).2.choose
-          have hh (ν : Fin D →₀ ℕ) : (h ν) ^ p = (MvPowerSeries.coeff ν g).1 :=
-            (MvPowerSeries.coeff ν g).2.choose_spec
+          refine mul_mem (Subring.subset_closure (Or.inl ⟨c.val, c.property, rfl⟩)) ?_
+          let h : R := fun ν ↦ (MvPowerSeries.coeff ν g).property.choose
+          have hh (ν : Fin D →₀ ℕ) : (h ν) ^ p = (MvPowerSeries.coeff ν g).val :=
+            (MvPowerSeries.coeff ν g).property.choose_spec
           have hmap_h : MvPowerSeries.map F.subtype g =
               MvPowerSeries.map (frobenius κ p) h := by
             ext ν
@@ -1217,55 +1092,56 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
       exact Polynomial.natDegree_X_pow_sub_C a
     let eIdx : {j : Fin D // j ∉ l} ≃ Option {j : Fin D // j ∉ i :: l} :=
       { toFun := fun j ↦
-          if hji : j.1 = i then none
-          else some ⟨j.1, fun h ↦ by
+          if hji : j.val = i then none
+          else some ⟨j.val, fun h ↦ by
             rw [List.mem_cons] at h
-            exact h.elim hji j.2⟩
+            exact h.elim hji j.property⟩
         invFun := fun o ↦ match o with
           | none => ⟨i, hi_not_mem⟩
-          | some j => ⟨j.1, fun h ↦ j.2 (List.mem_cons_of_mem i h)⟩
+          | some j => ⟨j.val, fun h ↦ j.property (List.mem_cons_of_mem i h)⟩
         left_inv := fun j ↦ by
-          by_cases hji : j.1 = i
+          by_cases hji : j.val = i
           · simp only [hji, ↓reduceDIte]; exact Subtype.ext hji.symm
           · simp only [hji, ↓reduceDIte]
         right_inv := fun o ↦ by
           cases o with
           | none => simp
           | some j =>
-            have hne : j.1 ≠ i := fun h ↦ j.2 (by rw [h]; exact List.mem_cons_self)
+            have hne : j.val ≠ i := fun h ↦ j.property (by rw [h]; exact List.mem_cons_self)
             simp [hne] }
     let eFun : ({j : Fin D // j ∉ l} → Fin p) ≃
         Fin p × ({j : Fin D // j ∉ i :: l} → Fin p) :=
       { toFun := fun η ↦
-          (η ⟨i, hi_not_mem⟩, fun j ↦ η ⟨j.1, fun h ↦ j.2 (List.mem_cons_of_mem i h)⟩)
+          (η ⟨i, hi_not_mem⟩, fun j ↦ η ⟨j.val, fun h ↦ j.property (List.mem_cons_of_mem i h)⟩)
         invFun := fun ⟨k, η'⟩ j ↦
-          if hji : j.1 = i then k
-          else η' ⟨j.1, fun h ↦ (List.mem_cons.mp h).elim hji j.2⟩
+          if hji : j.val = i then k
+          else η' ⟨j.val, fun h ↦ (List.mem_cons.mp h).elim hji j.property⟩
         left_inv := fun η ↦ by
           funext j
-          by_cases hji : j.1 = i
+          by_cases hji : j.val = i
           · simp only [hji, ↓reduceDIte]
             exact congrArg η (Subtype.ext hji.symm)
           · simp only [hji, ↓reduceDIte]
         right_inv := fun ⟨k, η'⟩ ↦ by
           refine Prod.ext (by simp) (funext fun j ↦ ?_)
-          have hne : j.1 ≠ i := fun h ↦ j.2 (by rw [h]; exact List.mem_cons_self)
+          have hne : j.val ≠ i := fun h ↦ j.property (by rw [h]; exact List.mem_cons_self)
           simp [hne] }
     let : Algebra TR R := ψ.toAlgebra
     let : Algebra TR' R := ψ'.toAlgebra
     have hmon_split (k : Fin p) (η' : {j : Fin D // j ∉ i :: l} → Fin p) :
-        b (eFun.symm (k, η')) = MvPowerSeries.X i ^ k.1 *
-          ∏ j : {j : Fin D // j ∉ i :: l}, MvPowerSeries.X j.1 ^ (η' j).1 := by
+        b (eFun.symm (k, η')) = MvPowerSeries.X i ^ k.val *
+          ∏ j : {j : Fin D // j ∉ i :: l}, MvPowerSeries.X j.val ^ (η' j).val := by
       rw [hb]
-      have hprod : ∏ j : {j : Fin D // j ∉ l}, (MvPowerSeries.X j.1 : R) ^ (eFun.symm (k, η') j).1 =
+      have hprod : ∏ j : {j : Fin D // j ∉ l}, (MvPowerSeries.X j.val : R) ^ (eFun.symm (k,
+        η') j).val =
           ∏ o : Option {j : Fin D // j ∉ i :: l},
-            (MvPowerSeries.X (eIdx.symm o).1 : R) ^ (eFun.symm (k, η') (eIdx.symm o)).1 :=
+            (MvPowerSeries.X (eIdx.symm o).val : R) ^ (eFun.symm (k, η') (eIdx.symm o)).val :=
         (Equiv.prod_comp eIdx.symm _).symm
       rw [hprod, Fintype.prod_option]
       have hnone : eFun.symm (k, η') (eIdx.symm none) = k := by simp [eFun, eIdx]
       have hsome (j : {j : Fin D // j ∉ i :: l}) :
           eFun.symm (k, η') (eIdx.symm (some j)) = η' j := by
-        have hne : j.1 ≠ i := fun h ↦ j.2 (by rw [h]; exact List.mem_cons_self)
+        have hne : j.val ≠ i := fun h ↦ j.property (by rw [h]; exact List.mem_cons_self)
         simp [eFun, eIdx, hne]
       rw [hnone]
       congr 1
@@ -1274,11 +1150,11 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
       rfl
     have hψ'_of (r : TR) : ψ' (algebraMap TR TR' r) = ψ r := AdjoinRoot.lift_of _
     have hψ'_root : ψ' (AdjoinRoot.root (gA.map ι)) = MvPowerSeries.X i := AdjoinRoot.lift_root _
-    have hpb_basis (j : Fin pb.dim) : pb.basis j = AdjoinRoot.root (gA.map ι) ^ j.1 :=
+    have hpb_basis (j : Fin pb.dim) : pb.basis j = AdjoinRoot.root (gA.map ι) ^ j.val :=
       pb.basis_eq_pow j
     have hψ'_eq (z : TR') :
         ψ' z = ∑ k : Fin p,
-          ψ (pb.basis.repr z (Fin.cast hdeg_pb.symm k)) * MvPowerSeries.X i ^ k.1 := by
+          ψ (pb.basis.repr z (Fin.cast hdeg_pb.symm k)) * MvPowerSeries.X i ^ k.val := by
       conv_lhs => rw [← pb.basis.sum_repr z]
       rw [map_sum]
       refine Finset.sum_bij (fun j _ ↦ Fin.cast hdeg_pb j) (fun _ _ ↦ Finset.mem_univ _)
@@ -1298,7 +1174,7 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [hmon_split]
         have hprod1 :
-            ∏ j : {j : Fin D // j ∉ i :: l}, MvPowerSeries.X j.1 ^ (η₀ j).1 = (1 : R) := by
+            ∏ j : {j : Fin D // j ∉ i :: l}, MvPowerSeries.X j.val ^ (η₀ j).val = (1 : R) := by
           simp [η₀]
         rw [hprod1, mul_one]
         rfl
@@ -1313,7 +1189,7 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
       rw [hcast] at hj
       rw [hj, zero_smul]
     let mon' (η' : {j : Fin D // j ∉ i :: l} → Fin p) : R :=
-      ∏ j : {j : Fin D // j ∉ i :: l}, MvPowerSeries.X j.1 ^ (η' j).1
+      ∏ j : {j : Fin D // j ∉ i :: l}, MvPowerSeries.X j.val ^ (η' j).val
     have hli' : LinearIndependent TR' mon' := by
       rw [linearIndependent_iff']
       intro s c hc η' hη'
@@ -1340,13 +1216,13 @@ private theorem exists_flat_tower_mvPowerSeries {κ : Type u} [Field κ] (p : �
       have hf := b.sum_repr f
       have hdecomp : f = ∑ η' : {j : Fin D // j ∉ i :: l} → Fin p,
           (∑ k : Fin p, AdjoinRoot.of (gA.map ι) (b.repr f (eFun.symm (k, η'))) *
-            AdjoinRoot.root (gA.map ι) ^ k.1) • mon' η' := by
+            AdjoinRoot.root (gA.map ι) ^ k.val) • mon' η' := by
         conv_lhs => rw [← hf]
         rw [← Equiv.sum_comp eFun.symm, Fintype.sum_prod_type_right]
         refine Finset.sum_congr rfl fun η' _ ↦ ?_
         change ∑ k : Fin p, ψ (b.repr f (eFun.symm (k, η'))) * b (eFun.symm (k, η')) =
           ψ' (∑ k : Fin p, AdjoinRoot.of (gA.map ι) (b.repr f (eFun.symm (k, η'))) *
-            AdjoinRoot.root (gA.map ι) ^ k.1) * mon' η'
+            AdjoinRoot.root (gA.map ι) ^ k.val) * mon' η'
         rw [map_sum, Finset.sum_mul]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [map_mul, show ψ' (AdjoinRoot.of (gA.map ι) _) = ψ _ from AdjoinRoot.lift_of _,

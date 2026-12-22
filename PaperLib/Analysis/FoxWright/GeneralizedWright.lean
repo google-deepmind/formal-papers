@@ -4,6 +4,7 @@ public import PaperLib.Analysis.FoxWright.Wright
 public import PaperLib.Analysis.SpecialFunctions.MittagLeffler
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Generalized Wright Hypergeometric Function ${}_p\Psi_q$
@@ -36,6 +37,11 @@ condition $\sum_{j=1}^{q} \beta_j - \sum_{i=1}^{p} \alpha_i > -1$ for $\alpha_i 
   `Real.contDiff_genWright`: global absolute convergence, entire holomorphy on $\mathbb{C}$, and
   real analyticity and $C^\infty$-smoothness on $\mathbb{R}$ when
   $\sum_{j=1}^{q} \beta_j - \sum_{i=1}^{p} \alpha_i > -1$ and $\alpha_i \ge 0$.
+
+## References
+
+* Dharmendra Kumar Singh, *On Poisson Distribution*, arXiv:2410.15914 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -303,12 +309,14 @@ private lemma exists_upper_stirling_const (c : ℂ) {lam : ℝ} (hlam : 0 ≤ la
       have hre : 0 < (s k).re := by linarith
       have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast le_trans (le_max_left 1 N) hk
       have hs_ne : s k ≠ 0 := fun h ↦ by simp [h] at hre
-      have harg : |(s k).arg| ≤ π - π / 2 := by
-        linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre)]
-      have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-        (by positivity) (by linarith [Real.pi_pos]) harg hs_ne
-      rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-      have herr : 2 / ‖s k‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
+      have hst : |Real.log ‖Complex.Gamma (s k)‖ -
+          (((s k).re - 1 / 2) * Real.log ‖s k‖ - (s k).im * (s k).arg - (s k).re +
+            Real.log (2 * π) / 2)| ≤ 2 := by
+        rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hre))]
+        refine ((Complex.abs_re_le_norm _).trans
+          (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre.le hs_ne).le).trans ?_
+        rw [div_le_iff₀ (by positivity)]
+        linarith
       have hlog_sn : Real.log ‖s k‖ ≤ Real.log (k : ℝ) + Real.log (lam + ‖c‖ + 1) := by
         have hpos_rhs : 0 < (lam + ‖c‖ + 1) * (k : ℝ) := by positivity
         calc Real.log ‖s k‖ ≤ Real.log ((lam + ‖c‖ + 1) * (k : ℝ)) :=
@@ -439,12 +447,14 @@ private lemma exists_inv_stirling_bound (b : ℂ) (β : ℝ) :
     have hre : 0 < (s k).re := by linarith
     have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast le_trans (le_max_left 1 N₀) hk
     have hs_ne : s k ≠ 0 := fun h ↦ by simp [h] at hre
-    have harg : |(s k).arg| ≤ π - π / 2 := by
-      linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre)]
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-      (by positivity) (by linarith [Real.pi_pos]) harg hs_ne
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-    have herr : 2 / ‖s k‖ ≤ 2 := div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
+    have hst : |Real.log ‖Complex.Gamma (s k)‖ -
+        (((s k).re - 1 / 2) * Real.log ‖s k‖ - (s k).im * (s k).arg - (s k).re +
+          Real.log (2 * π) / 2)| ≤ 2 := by
+      rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hre))]
+      refine ((Complex.abs_re_le_norm _).trans
+        (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre.le hs_ne).le).trans ?_
+      rw [div_le_iff₀ (by positivity)]
+      linarith
     have hlog_sn : Real.log (k : ℝ) - |Real.log (β / 2)| ≤ Real.log ‖s k‖ := by
       have h1 : Real.log ((β / 2) * (k : ℝ)) ≤ Real.log ‖s k‖ :=
         Real.log_le_log (by positivity) hnorm_ge

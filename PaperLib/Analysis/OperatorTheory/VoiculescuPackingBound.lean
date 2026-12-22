@@ -187,7 +187,7 @@ private lemma isHyponormal_lp_unilateralShift : lp.unilateralShift.IsHyponormal 
   refine ⟨lp.isStarProjection_zeroCoordProj.isSelfAdjoint, fun x ↦ ?_⟩
   have hinner : ⟪lp.zeroCoordProj x, x⟫_ℂ = ((‖x 0‖ ^ 2 : ℝ) : ℂ) := by
     have hid : lp.zeroCoordProj * lp.zeroCoordProj = lp.zeroCoordProj :=
-      lp.isStarProjection_zeroCoordProj.1
+      lp.isStarProjection_zeroCoordProj.isIdempotentElem
     have hadj : lp.zeroCoordProj.adjoint = lp.zeroCoordProj :=
       lp.isStarProjection_zeroCoordProj.isSelfAdjoint.adjoint_eq
     calc ⟪lp.zeroCoordProj x, x⟫_ℂ = ⟪lp.zeroCoordProj (lp.zeroCoordProj x), x⟫_ℂ := by
@@ -348,7 +348,7 @@ theorem isUnit_sub_and_norm_inv_lt_of_disjoint_spectrum
   have hδ : ∃ δ : ℝ, r < δ ∧ ∀ μ ∈ spectrum ℂ T, δ ≤ ‖μ - z‖ := by
     by_cases hne : (spectrum ℂ T).Nonempty
     · obtain ⟨μ₀, hμ₀_mem, hμ₀_min⟩ :=
-        (spectrum.isCompact T).exists_isMinOn hne
+        (spectrum.isCompact ℂ T).exists_isMinOn hne
           (continuous_id.sub continuous_const).norm.continuousOn
       have hμ₀_not : μ₀ ∉ Metric.closedBall z r := Set.disjoint_right.mp hdisj hμ₀_mem
       rw [Metric.mem_closedBall, dist_eq_norm, not_le] at hμ₀_not
@@ -1107,7 +1107,7 @@ private lemma tendsto_starProjection_krylov_some
                 rw [norm_unilateralShift_pow_apply, norm_e0Ell2]
                 gcongr
                 cases N with
-                | zero => simpa using (norm_one_clm_le (E := Ell2))
+                | zero => simp
                 | succ k =>
                   exact (norm_pow_le' _ (Nat.succ_pos k)).trans
                     (pow_le_pow_left₀ (norm_nonneg _) (huS_le j j₀ (Ne.symm hjj)) _)

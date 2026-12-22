@@ -76,6 +76,9 @@ All definitions and theorems are proved unconditionally under standard Lean axio
   Industr. Appl. Math. **11** (1963), no. 2, 431–441, `doi:10.1137/0111030`.
 - J. M. Nocedal and S. J. Wright, *Numerical Optimization*, Springer Series in Operations Research,
   Springer, 1999, `doi:10.1007/b98874`.
+* Timir Karmakar, Amrita Mandal, *Intelligent backpropagated neural networks application on
+  Couette-Poiseuille flow of variable viscosity in a composite porous channel filled with an
+  anisotropic porous layer*, arXiv:2510.08745 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -96,28 +99,28 @@ section Parameterization
 /-- Hidden-layer input weight `w₁ k` extracted from `θ : EuclideanSpace ℝ (Fin (3 * N + 1))`. -/
 @[expose] def paramHiddenWeight (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1)))
     (k : Fin N) : ℝ :=
-  θ ⟨k.1, by omega⟩
+  θ ⟨k.val, by omega⟩
 
 /-- Definitional expansion of `PaperLib.NeuralNetwork.paramHiddenWeight`. -/
 lemma paramHiddenWeight_def (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1))) (k : Fin N) :
-    paramHiddenWeight N θ k = θ ⟨k.1, by omega⟩ := rfl
+    paramHiddenWeight N θ k = θ ⟨k.val, by omega⟩ := rfl
 
 /-- Hidden-layer bias `b₁ k` extracted from `θ : EuclideanSpace ℝ (Fin (3 * N + 1))`. -/
 @[expose] def paramHiddenBias (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1))) (k : Fin N) : ℝ :=
-  θ ⟨N + k.1, by omega⟩
+  θ ⟨N + k.val, by omega⟩
 
 /-- Definitional expansion of `PaperLib.NeuralNetwork.paramHiddenBias`. -/
 lemma paramHiddenBias_def (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1))) (k : Fin N) :
-    paramHiddenBias N θ k = θ ⟨N + k.1, by omega⟩ := rfl
+    paramHiddenBias N θ k = θ ⟨N + k.val, by omega⟩ := rfl
 
 /-- Readout-layer weight `w₂ k` extracted from `θ : EuclideanSpace ℝ (Fin (3 * N + 1))`. -/
 @[expose] def paramReadoutWeight (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1)))
     (k : Fin N) : ℝ :=
-  θ ⟨2 * N + k.1, by omega⟩
+  θ ⟨2 * N + k.val, by omega⟩
 
 /-- Definitional expansion of `PaperLib.NeuralNetwork.paramReadoutWeight`. -/
 lemma paramReadoutWeight_def (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1))) (k : Fin N) :
-    paramReadoutWeight N θ k = θ ⟨2 * N + k.1, by omega⟩ := rfl
+    paramReadoutWeight N θ k = θ ⟨2 * N + k.val, by omega⟩ := rfl
 
 /-- Scalar readout bias `b₂` extracted from `θ : EuclideanSpace ℝ (Fin (3 * N + 1))`. -/
 @[expose] def paramReadoutBias (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1))) : ℝ :=
@@ -132,18 +135,18 @@ lemma paramReadoutBias_def (N : ℕ) (θ : EuclideanSpace ℝ (Fin (3 * N + 1)))
 @[expose] def paramsOfSingleHiddenLayer1D {N : ℕ} (w₁ b₁ w₂ : Fin N → ℝ) (b₂ : ℝ) :
     EuclideanSpace ℝ (Fin (3 * N + 1)) :=
   WithLp.toLp 2 fun idx : Fin (3 * N + 1) ↦
-    if h1 : idx.1 < N then w₁ ⟨idx.1, h1⟩
-    else if h2 : idx.1 < 2 * N then b₁ ⟨idx.1 - N, by omega⟩
-    else if h3 : idx.1 < 3 * N then w₂ ⟨idx.1 - 2 * N, by omega⟩
+    if h1 : idx.val < N then w₁ ⟨idx.val, h1⟩
+    else if h2 : idx.val < 2 * N then b₁ ⟨idx.val - N, by omega⟩
+    else if h3 : idx.val < 3 * N then w₂ ⟨idx.val - 2 * N, by omega⟩
     else b₂
 
 /-- Definitional expansion of `PaperLib.NeuralNetwork.paramsOfSingleHiddenLayer1D`. -/
 lemma paramsOfSingleHiddenLayer1D_def {N : ℕ} (w₁ b₁ w₂ : Fin N → ℝ) (b₂ : ℝ) :
     paramsOfSingleHiddenLayer1D w₁ b₁ w₂ b₂ =
       WithLp.toLp 2 (fun idx : Fin (3 * N + 1) ↦
-        if h1 : idx.1 < N then w₁ ⟨idx.1, h1⟩
-        else if h2 : idx.1 < 2 * N then b₁ ⟨idx.1 - N, by omega⟩
-        else if h3 : idx.1 < 3 * N then w₂ ⟨idx.1 - 2 * N, by omega⟩
+        if h1 : idx.val < N then w₁ ⟨idx.val, h1⟩
+        else if h2 : idx.val < 2 * N then b₁ ⟨idx.val - N, by omega⟩
+        else if h3 : idx.val < 3 * N then w₂ ⟨idx.val - 2 * N, by omega⟩
         else b₂) := rfl
 
 @[simp, grind =]
@@ -273,15 +276,15 @@ section SigmoidParamCalculus
 
 private noncomputable abbrev hiddenWeightCLM (N : ℕ) (k : Fin N) :
     EuclideanSpace ℝ (Fin (3 * N + 1)) →L[ℝ] ℝ :=
-  EuclideanSpace.proj (𝕜 := ℝ) ⟨k.1, by omega⟩
+  EuclideanSpace.proj (𝕜 := ℝ) ⟨k.val, by omega⟩
 
 private noncomputable abbrev hiddenBiasCLM (N : ℕ) (k : Fin N) :
     EuclideanSpace ℝ (Fin (3 * N + 1)) →L[ℝ] ℝ :=
-  EuclideanSpace.proj (𝕜 := ℝ) ⟨N + k.1, by omega⟩
+  EuclideanSpace.proj (𝕜 := ℝ) ⟨N + k.val, by omega⟩
 
 private noncomputable abbrev readoutWeightCLM (N : ℕ) (k : Fin N) :
     EuclideanSpace ℝ (Fin (3 * N + 1)) →L[ℝ] ℝ :=
-  EuclideanSpace.proj (𝕜 := ℝ) ⟨2 * N + k.1, by omega⟩
+  EuclideanSpace.proj (𝕜 := ℝ) ⟨2 * N + k.val, by omega⟩
 
 private noncomputable abbrev readoutBiasCLM (N : ℕ) :
     EuclideanSpace ℝ (Fin (3 * N + 1)) →L[ℝ] ℝ :=
@@ -363,7 +366,7 @@ lemma paramReadoutBias_singleHiddenLayer1DGrad (N : ℕ) (x : ℝ)
   simp [singleHiddenLayer1DGrad_def]
 
 private lemma sum_range_shift_eq {N : ℕ} (F : ℕ → ℝ) (f : Fin N → ℝ)
-    (hf : ∀ k : Fin N, F k.1 = f k) : (∑ k ∈ Finset.range N, F k) = ∑ k : Fin N, f k := by
+    (hf : ∀ k : Fin N, F k.val = f k) : (∑ k ∈ Finset.range N, F k) = ∑ k : Fin N, f k := by
   rw [← Fin.sum_univ_eq_sum_range F N]
   exact Finset.sum_congr rfl fun k _ ↦ hf k
 
@@ -380,25 +383,25 @@ private lemma inner_paramsOfSingleHiddenLayer1D {N : ℕ} (gw₁ gb₁ gw₂ : F
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp only [star_trivial, dotProduct]
     rw [← Fin.sum_univ_eq_sum_range F (3 * N + 1)]
-    exact Finset.sum_congr rfl fun idx _ ↦ by rw [hF idx.1 idx.isLt, mul_comm]
+    exact Finset.sum_congr rfl fun idx _ ↦ by rw [hF idx.val idx.isLt, mul_comm]
   have hlast : F (3 * N) = gb₂ * paramReadoutBias N u := by
     rw [hF (3 * N) (by omega)]
     exact congrArg (· * paramReadoutBias N u) (paramReadoutBias_paramsOfSingleHiddenLayer1D ..)
   have h1 : (∑ k ∈ Finset.range N, F k) = ∑ k : Fin N, gw₁ k * paramHiddenWeight N u k :=
     sum_range_shift_eq F _ fun k ↦ by
-      rw [hF k.1 (by omega)]
+      rw [hF k.val (by omega)]
       exact congrArg (· * paramHiddenWeight N u k)
         (paramHiddenWeight_paramsOfSingleHiddenLayer1D _ _ _ _ k)
   have h2 : (∑ k ∈ Finset.range N, F (N + k)) =
       ∑ k : Fin N, gb₁ k * paramHiddenBias N u k :=
     sum_range_shift_eq (fun k ↦ F (N + k)) _ fun k ↦ by
-      rw [hF (N + k.1) (by omega)]
+      rw [hF (N + k.val) (by omega)]
       exact congrArg (· * paramHiddenBias N u k)
         (paramHiddenBias_paramsOfSingleHiddenLayer1D _ _ _ _ k)
   have h3 : (∑ k ∈ Finset.range N, F (2 * N + k)) =
       ∑ k : Fin N, gw₂ k * paramReadoutWeight N u k :=
     sum_range_shift_eq (fun k ↦ F (2 * N + k)) _ fun k ↦ by
-      rw [hF (2 * N + k.1) (by omega)]
+      rw [hF (2 * N + k.val) (by omega)]
       exact congrArg (· * paramReadoutWeight N u k)
         (paramReadoutWeight_paramsOfSingleHiddenLayer1D _ _ _ _ k)
   rw [hsum_all, Finset.sum_range_succ, hlast,

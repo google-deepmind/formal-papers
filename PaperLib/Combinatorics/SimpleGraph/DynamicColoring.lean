@@ -53,6 +53,11 @@ on canonical `Mathlib` `SimpleGraph` carriers:
   `SimpleGraph.rDynamicChromaticNumber_cycleGraph_of_dvd_three`,
   `SimpleGraph.rDynamicChromaticNumber_cycleGraph_of_not_dvd_three`,
   `SimpleGraph.rDynamicChromaticNumber_cycleGraph`
+
+## References
+
+* Gomathi C S, Mohanapriya N, Vernold Vivin J, *On $r$-dynamic coloring on lexicographic product
+  of star graphs*, arXiv:2105.08225 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

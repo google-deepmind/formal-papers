@@ -35,6 +35,9 @@ uniform closed-ball bounds, and continuity for `g ∈ C^k(ℝ, ℝ)`.
 ## References
 
 * M. E. Taylor, *Partial Differential Equations III*, Chapter 13, Section 3.
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -258,11 +261,11 @@ private theorem weak_deriv_comp_truncate_one {g : ℝ → ℝ} (hg : ContDiff �
         (toRealContinuousMap h1 (truncate N 1 u) x) :=
       ((hg.differentiable one_ne_zero).differentiableAt).hasDerivAt
     have hd_real : HasDerivAt (fun y : ℝ ↦ FN y) ((dgN * duN) x) x := by
-      simpa [Function.comp_def, FN, dgN, ContinuousMap.mul_apply] using hd_g.comp x hd_u
+      simpa [Function.comp_def, FN, dgN, mul_apply] using hd_g.comp x hd_u
     exact Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt x hd_real
   rw [hmul_eq, coeff_ofRealContinuousMap, coeff_ofRealContinuousMap]
-  change fourierCoeff (Complex.ofReal ∘ ⇑(dgN * duN)) n =
-    (I * n : ℂ) * fourierCoeff (Complex.ofReal ∘ ⇑FN) n
+  change AddCircle.fourierCoeff (Complex.ofReal ∘ ⇑(dgN * duN)) n =
+    (I * n : ℂ) * AddCircle.fourierCoeff (Complex.ofReal ∘ ⇑FN) n
   rw [TauCeti.fourierCoeff_of_hasDerivAt (f := Complex.ofReal ∘ ⇑FN) hderiv_N
     (Complex.continuous_ofReal.comp (dgN * duN).continuous) n, smul_eq_mul]
   congr 1
@@ -619,7 +622,7 @@ private theorem aux_nat_reg (k : ℕ) (hk : 1 ≤ k) :
         have hcomp := hd_g.comp x hd_u
         have hval : deriv g (toRealContinuousMap hk1_half u x) *
             toRealContinuousMap hk_half u' x = gC x := by
-          simp only [gC, v, toRealContinuousMap_mul, ContinuousMap.mul_apply]
+          simp only [gC, v, toRealContinuousMap_mul, mul_apply]
           rw [toRealContinuousMap_nemytskii_of_exists hk_half (hmem_dg u_k)]
           simp [u_k]
         simpa [Function.comp_def, F, hval] using hcomp

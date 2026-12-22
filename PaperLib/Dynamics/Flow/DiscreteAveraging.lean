@@ -4,19 +4,20 @@ public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
+import Mathlib.Analysis.ODE.DiscreteGronwall
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
 # Averaging Theory for Discrete-Time Difference Equations
-
 Finite- and infinite-horizon averaging theory for discrete-time Euler-scaled difference equations
 $x_{k+1} = x_k + \varepsilon f(k, x_k, \varepsilon)$ on real normed spaces (Bai–Fu–Sastry 1988;
 Plotnikov–Plotnikova–Yarovoi 2004):
 
 1. **Orbits and discrete Grönwall** (`eulerOrbit`, `avgEulerOrbit`, `le_pow_of_discrete_gronwall`,
-   `le_exp_of_discrete_gronwall`): trajectories, shift/telescoping formulas, and Grönwall bounds.
+   `le_exp_of_discrete_gronwall`): trajectories, shift/telescoping formulas, and finite-horizon
+   specializations of `Mathlib.Analysis.ODE.DiscreteGronwall`.
 2. **Finite-horizon averaging** (`tendsto_eulerOrbit_sub_avgEulerOrbit_of_averaging`,
    `eulerOrbit_sub_avgEulerOrbit_le_mul_of_periodic`): uniform $\Psi(\varepsilon) \to 0$ closeness
    and $O(\varepsilon)$ sharpening under $p$-periodicity with zero mean discrepancy.
@@ -28,7 +29,6 @@ Plotnikov–Plotnikova–Yarovoi 2004):
    alternating $2$-periodic linear scalar system and the $(k+1)^{-1/2}$ sharpness witness.
 
 ## Main declarations
-
 - Orbits: `Dynamics.eulerOrbit`, `Dynamics.eulerOrbit_add`, `Dynamics.eulerOrbit_sub_eq_smul_sum`,
   `Dynamics.avgEulerOrbit`, `Dynamics.avgEulerOrbit_eq_iterate`, `Dynamics.avgEulerOrbit_add`,
   `Dynamics.avgEulerOrbit_sub_eq_smul_sum` (with `_def`/`_zero`/`_succ` APIs).
@@ -48,9 +48,13 @@ Plotnikov–Plotnikova–Yarovoi 2004):
   `Dynamics.eulerOrbit_alternatingLinear_zero_one`, `Dynamics.invSqrtStepField`,
   `Dynamics.invSqrtStepField_satisfies_averaging`, `Dynamics.eulerOrbit_invSqrtStep_ge_sqrt`,
   `Dynamics.not_linear_bound_invSqrtStep`.
--/
 
-@[expose] public section
+## References
+* Victor Hugo Pereira Rodrigues, Tiago Roux Oliveira, Miroslav Krstić, Frank Allgöwer,
+  *Event-Triggered Discrete-Time Multivariable Extremum Seeking Systems*, arXiv:2607.25223
+  (2026) (source licensed under CC BY 4.0). -/
+
+public section
 
 open Filter Metric
 open scoped Topology
@@ -62,7 +66,7 @@ namespace Dynamics
 section Orbits
 
 /-- Discrete-time Euler orbit $x_{k+1} = x_k + \varepsilon f(k, x_k, \varepsilon)$ from `x₀`. -/
-def eulerOrbit {E : Type*} [Add E] [SMul ℝ E]
+@[expose] def eulerOrbit {E : Type*} [Add E] [SMul ℝ E]
     (f : ℕ → E → ℝ → E) (ε : ℝ) (x₀ : E) (k : ℕ) : E :=
   Nat.rec x₀ (fun j x ↦ x + ε • f j x ε) k
 
@@ -82,7 +86,8 @@ theorem eulerOrbit_succ {E : Type*} [Add E] [SMul ℝ E]
     eulerOrbit f ε x₀ (k + 1) = eulerOrbit f ε x₀ k + ε • f k (eulerOrbit f ε x₀ k) ε := rfl
 
 /-- Discrete-time Euler orbit $y_{k+1} = y_k + \varepsilon f_{\mathrm{av}}(y_k)$ from `x₀`. -/
-def avgEulerOrbit {E : Type*} [Add E] [SMul ℝ E] (fAv : E → E) (ε : ℝ) (x₀ : E) (k : ℕ) : E :=
+@[expose] def avgEulerOrbit {E : Type*} [Add E] [SMul ℝ E]
+    (fAv : E → E) (ε : ℝ) (x₀ : E) (k : ℕ) : E :=
   Nat.rec x₀ (fun _ y ↦ y + ε • fAv y) k
 
 /-- Definitional unfolding of `avgEulerOrbit` in terms of `Nat.rec`. -/
@@ -153,19 +158,31 @@ theorem one_add_pow_le_exp_mul {a : ℝ} (ha : 0 ≤ a) (k : ℕ) :
     (1 + a) ^ k ≤ Real.exp ((k : ℝ) * a) := by
   calc (1 + a) ^ k ≤ (Real.exp a) ^ k :=
         pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp a]) k
-    _ = Real.exp ((k : ℝ) * a) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp ((k : ℝ) * a) := by rw [← Real.exp_natCast_mul]
 
 /-- Contraction exponential majorant `(1 - a) ^ k ≤ Real.exp (-((k : ℝ) * a))` for `a ≤ 1`. -/
 theorem one_sub_pow_le_exp_neg_mul {a : ℝ} (ha : a ≤ 1) (k : ℕ) :
     (1 - a) ^ k ≤ Real.exp (-((k : ℝ) * a)) := by
   calc (1 - a) ^ k ≤ (Real.exp (-a)) ^ k :=
         pow_le_pow_left₀ (sub_nonneg.mpr ha) (by linarith [Real.add_one_le_exp (-a)]) k
-    _ = Real.exp (-((k : ℝ) * a)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp (-((k : ℝ) * a)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- Contraction exponential majorant `(1 - c * ε) ^ k ≤ Real.exp (-c * ε * k)` for `c * ε ≤ 1`. -/
 theorem one_sub_mul_pow_le_exp_neg_mul {c ε : ℝ} (hce1 : c * ε ≤ 1) (k : ℕ) :
     (1 - c * ε) ^ k ≤ Real.exp (-c * ε * (k : ℝ)) :=
   (one_sub_pow_le_exp_neg_mul hce1 k).trans_eq (by congr 1; ring)
+
+private lemma exists_gronwall_ext {u : ℕ → ℝ} {a b c₀ : ℝ} {N : ℕ}
+    (hu0 : u 0 ≤ c₀) (hstep : ∀ k < N, u (k + 1) ≤ (1 + a) * u k + b) (ha : 0 ≤ a) :
+    ∃ v : ℕ → ℝ, v 0 = c₀ ∧ (∀ k ≤ N, u k ≤ v k) ∧ ∀ n ≥ 0, v (n + 1) ≤ (1 + a) * v n + b := by
+  let v : ℕ → ℝ := Nat.rec c₀ (fun j cur ↦ if j < N then u (j + 1) else (1 + a) * cur + b)
+  have hu : ∀ k ≤ N, u k ≤ v k := fun k hk ↦ by
+    cases k with | zero => exact hu0 | succ k => simp [v, Nat.lt_of_succ_le hk]
+  refine ⟨v, rfl, hu, fun n _ ↦ ?_⟩
+  change (if n < N then u (n + 1) else (1 + a) * v n + b) ≤ (1 + a) * v n + b
+  split_ifs with hn
+  · exact (hstep n hn).trans (by gcongr; exact hu n hn.le)
+  · exact le_rfl
 
 /-- **Discrete Grönwall inequality (power form)**: if `u 0 ≤ c₀` and
 `u (k + 1) ≤ (1 + a) * u k + b` for `k < N` with `0 ≤ a, b`, then
@@ -173,25 +190,29 @@ theorem one_sub_mul_pow_le_exp_neg_mul {c ε : ℝ} (hce1 : c * ε ≤ 1) (k : �
 theorem le_pow_of_discrete_gronwall {u : ℕ → ℝ} {a b c₀ : ℝ} {N : ℕ}
     (hu0 : u 0 ≤ c₀) (hstep : ∀ k < N, u (k + 1) ≤ (1 + a) * u k + b)
     (ha : 0 ≤ a) (hb : 0 ≤ b) : ∀ k ≤ N, u k ≤ (1 + a) ^ k * (c₀ + (k : ℝ) * b) := by
-  intro k hk; induction k with
-  | zero => simpa using hu0
-  | succ k ih =>
-    have hb_le : b ≤ (1 + a) ^ (k + 1) * b := le_mul_of_one_le_left hb (one_le_pow₀ (by linarith))
-    have hmul := mul_le_mul_of_nonneg_left (ih (Nat.le_of_lt hk)) (by linarith : 0 ≤ 1 + a)
-    calc u (k + 1) ≤ (1 + a) * u k + b := hstep k hk
-      _ ≤ (1 + a) * ((1 + a) ^ k * (c₀ + (k : ℝ) * b)) + b := add_le_add hmul le_rfl
-      _ = (1 + a) ^ (k + 1) * (c₀ + (k : ℝ) * b) + b := by rw [pow_succ', mul_assoc]
-      _ ≤ (1 + a) ^ (k + 1) * (c₀ + (k : ℝ) * b) + (1 + a) ^ (k + 1) * b := add_le_add le_rfl hb_le
-      _ = (1 + a) ^ (k + 1) * (c₀ + ((k + 1 : ℕ) : ℝ) * b) := by push_cast; ring
+  obtain ⟨v, hv0, huv, hvstep⟩ := exists_gronwall_ext hu0 hstep ha; intro k hk
+  have hprod := discrete_gronwall_prod_general (u := v) (c := fun _ ↦ 1 + a) (b := fun _ ↦ b)
+    hvstep (fun _ _ ↦ by linarith) (Nat.zero_le k)
+  have hsum : ∑ j ∈ Finset.Ico 0 k, b * ∏ _ ∈ Finset.Ico (j + 1) k, (1 + a) ≤
+      (k : ℝ) * (b * (1 + a) ^ k) := (Finset.sum_le_sum (g := fun _ ↦ b * (1 + a) ^ k) fun j _ ↦ by
+    rw [Finset.prod_const, Nat.card_Ico]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by linarith) (Nat.sub_le k _)) hb).trans_eq
+    (by simp)
+  rw [hv0, Finset.prod_const, Nat.card_Ico, Nat.sub_zero] at hprod
+  exact ((huv k hk).trans (hprod.trans (add_le_add le_rfl hsum))).trans_eq (by ring)
 
 /-- **Discrete Grönwall inequality (exponential form)**: under the hypotheses of
 `le_pow_of_discrete_gronwall` and `0 ≤ c₀`, `u k ≤ Real.exp (k * a) * (c₀ + k * b)` for `k ≤ N`. -/
 theorem le_exp_of_discrete_gronwall {u : ℕ → ℝ} {a b c₀ : ℝ} {N : ℕ}
     (hu0 : u 0 ≤ c₀) (hstep : ∀ k < N, u (k + 1) ≤ (1 + a) * u k + b)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hc₀ : 0 ≤ c₀) :
-    ∀ k ≤ N, u k ≤ Real.exp ((k : ℝ) * a) * (c₀ + (k : ℝ) * b) :=
-  fun k hk ↦ (le_pow_of_discrete_gronwall hu0 hstep ha hb k hk).trans
-    (mul_le_mul_of_nonneg_right (one_add_pow_le_exp_mul ha k) (by positivity))
+    ∀ k ≤ N, u k ≤ Real.exp ((k : ℝ) * a) * (c₀ + (k : ℝ) * b) := by
+  obtain ⟨v, hv0, huv, hvstep⟩ := exists_gronwall_ext hu0 hstep ha; intro k hk
+  have hgron := discrete_gronwall (u := v) (c := fun _ ↦ a) (b := fun _ ↦ b)
+    (hv0.symm ▸ hc₀) hvstep (fun _ _ ↦ ha) (fun _ _ ↦ hb) (Nat.zero_le k)
+  rw [hv0, Finset.sum_const, Finset.sum_const, Nat.card_Ico, Nat.sub_zero,
+    nsmul_eq_mul, nsmul_eq_mul, mul_comm] at hgron
+  exact (huv k hk).trans hgron
 
 end DiscreteGronwall
 
@@ -1020,7 +1041,7 @@ private lemma eulerOrbit_infinite_horizon_of_shift_bound
         _ = ((n + 1 : ℕ) : ℝ) * T := by push_cast; ring
     have hexp_le : (1 / 4 : ℝ) ^ (n + 1) ≤ Real.exp (-(Real.log 4 / T) * ε * (k : ℝ)) := by
       rw [show (1 / 4 : ℝ) = Real.exp (-Real.log 4) by
-        rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num, ← Real.exp_nat_mul]
+        rw [Real.exp_neg, Real.exp_log (by norm_num)]; norm_num, ← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       have hdiv := mul_le_mul_of_nonneg_left ((div_le_iff₀ hT).mpr hk_le)
         (Real.log_pos (by norm_num : (1 : ℝ) < 4)).le
@@ -1254,7 +1275,7 @@ section Witnesses
 
 /-- Scalar $2$-periodic linear vector field $f(k, x, \varepsilon) = -x + (-1)^k$ on
 $\mathbb{R}$. -/
-def alternatingLinearField (k : ℕ) (x _ε : ℝ) : ℝ := -x + (-1 : ℝ) ^ k
+@[expose] def alternatingLinearField (k : ℕ) (x _ε : ℝ) : ℝ := -x + (-1 : ℝ) ^ k
 
 @[simp, grind =]
 theorem alternatingLinearField_apply (k : ℕ) (x ε : ℝ) :
@@ -1333,7 +1354,7 @@ theorem eulerOrbit_alternatingLinear_zero_one (ε : ℝ) :
 
 /-- Non-periodic forcing $f(k, x, \varepsilon) = (k + 1)^{-1/2}$ on $\mathbb{R}$ with zero
 limiting average and unbounded partial sums. -/
-noncomputable def invSqrtStepField (k : ℕ) (_x _ε : ℝ) : ℝ := (Real.sqrt ((k : ℝ) + 1))⁻¹
+@[expose] noncomputable def invSqrtStepField (k : ℕ) (_x _ε : ℝ) : ℝ := (Real.sqrt ((k : ℝ) + 1))⁻¹
 
 @[simp, grind =]
 theorem invSqrtStepField_apply (k : ℕ) (x ε : ℝ) :

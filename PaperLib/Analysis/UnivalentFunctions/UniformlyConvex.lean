@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.DiscStarlike
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import PaperLib.Analysis.Complex.StarlikeRadius.TranscendentalKernels
 
 /-!
@@ -37,6 +38,12 @@ obstruction witnesses.
   `Complex.not_isUniformlyConvex_koebeFun`, `Complex.not_isParabolicStarlike_koebeFun`,
   `Complex.isParabolicStarlike_add_mul_sq`, `Complex.isUniformlyConvex_add_mul_sq`: positive,
   constant, Koebe obstruction, and quadratic polynomial witnesses.
+
+## References
+
+* Koneri Chandrasekran, Devasir John Prabhakaran, *Geometric properties of Clausen's
+  Hypergeometric Function $_3F_2(a,b,c;d,e;z)$*, arXiv:1912.11821 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

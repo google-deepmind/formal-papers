@@ -5,7 +5,8 @@ public import TauCeti.Geometry.RealAnalytic.Semianalytic.Manifold
 
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Topology.Instances.Irrational
-import TauCeti.Geometry.RealAnalytic.Semianalytic.Real
+import TauCeti.Geometry.RealAnalytic.Semianalytic.Real.Basic
+import TauCeti.Geometry.RealAnalytic.Semianalytic.Real.Components
 
 /-!
 # Products, Slices, and Semianalytic Maps
@@ -23,11 +24,8 @@ projection.
 * `TauCeti.IsAnalyticBooleanCombination.prod`, `TauCeti.SemianalyticAt.prod`,
   `TauCeti.IsSemianalytic.prod`, `TauCeti.isSemianalytic_prod_iff`: Cartesian products and
   coordinate slices (`preimage_prodMk_left`, `preimage_prodMk_right`) of semianalytic sets.
-* `TauCeti.MSemianalyticAt.biUnion`, `TauCeti.MSemianalyticAt.biInter`,
-  `TauCeti.IsMSemianalytic.biUnion`, `TauCeti.IsMSemianalytic.biInter`,
-  `LocallyFinite.isMSemianalytic_iUnion`, `TauCeti.MSemianalyticAt.prod`,
-  `TauCeti.IsMSemianalytic.prod`: finite set-indexed operations, unconditional locally finite
-  unions, and boundaryless products for manifold semianalytic sets.
+* `TauCeti.MSemianalyticAt.prod`, `TauCeti.IsMSemianalytic.prod`: boundaryless products for
+  manifold semianalytic sets.
 * `TauCeti.IsSemianalyticOn`, `TauCeti.IsSemianalyticMap`, `TauCeti.IsMSemianalyticOn`,
   `TauCeti.IsMSemianalyticMap`: semianalytic maps on domains and globally on real normed spaces and
   charted spaces via `Set.graphOn`.
@@ -227,46 +225,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
-
-/-- A finite set-indexed union of sets manifold semianalytic at `x` is manifold semianalytic at
-`x`. -/
-protected theorem MSemianalyticAt.biUnion {ι : Type*} {J : Set ι} (hJ : J.Finite)
-    {s : ι → Set M} {x : M} (hs : ∀ i ∈ J, MSemianalyticAt I (s i) x) :
-    MSemianalyticAt I (⋃ i ∈ J, s i) x := by
-  simpa using (isSetAlgebra_setOf_mSemianalyticAt (I := I) x).biUnion_mem hJ.toFinset
-    fun i hi ↦ hs i (hJ.mem_toFinset.1 hi)
-
-/-- A finite set-indexed intersection of sets manifold semianalytic at `x` is manifold semianalytic
-at `x`. -/
-protected theorem MSemianalyticAt.biInter {ι : Type*} {J : Set ι} (hJ : J.Finite)
-    {s : ι → Set M} {x : M} (hs : ∀ i ∈ J, MSemianalyticAt I (s i) x) :
-    MSemianalyticAt I (⋂ i ∈ J, s i) x := by
-  simpa using (isSetAlgebra_setOf_mSemianalyticAt (I := I) x).biInter_mem hJ.toFinset
-    fun i hi ↦ hs i (hJ.mem_toFinset.1 hi)
-
-/-- A finite set-indexed union of manifold semianalytic subsets is manifold semianalytic. -/
-protected theorem IsMSemianalytic.biUnion {ι : Type*} {J : Set ι} (hJ : J.Finite)
-    {s : ι → Set M} (hs : ∀ i ∈ J, IsMSemianalytic I (s i)) :
-    IsMSemianalytic I (⋃ i ∈ J, s i) :=
-  isMSemianalytic_iff.2 fun x ↦ .biUnion hJ fun i hi ↦ (hs i hi).mSemianalyticAt x
-
-/-- A finite set-indexed intersection of manifold semianalytic subsets is manifold semianalytic. -/
-protected theorem IsMSemianalytic.biInter {ι : Type*} {J : Set ι} (hJ : J.Finite)
-    {s : ι → Set M} (hs : ∀ i ∈ J, IsMSemianalytic I (s i)) :
-    IsMSemianalytic I (⋂ i ∈ J, s i) :=
-  isMSemianalytic_iff.2 fun x ↦ .biInter hJ fun i hi ↦ (hs i hi).mSemianalyticAt x
-
-/-- The union of any locally finite family of manifold semianalytic subsets of a charted space is
-manifold semianalytic, without boundarylessness assumptions on the model. -/
-theorem _root_.LocallyFinite.isMSemianalytic_iUnion {ι : Type*} {s : ι → Set M}
-    (hfin : LocallyFinite s) (hs : ∀ i, IsMSemianalytic I (s i)) :
-    IsMSemianalytic I (⋃ i, s i) := by
-  refine isMSemianalytic_iff.2 fun x ↦ ?_
-  obtain ⟨V, hV, hJ⟩ := hfin x
-  refine (MSemianalyticAt.biUnion hJ fun i _ ↦ (hs i).mSemianalyticAt x).congr ?_
-  filter_upwards [hV] with y hy
-  simp only [mem_iUnion, exists_prop]
-  exact ⟨fun ⟨i, _, hyi⟩ ↦ ⟨i, hyi⟩, fun ⟨i, hyi⟩ ↦ ⟨i, ⟨y, hyi, hy⟩, hyi⟩⟩
 
 /-- On charted spaces modeled on boundaryless models `I` and `I'`, Cartesian products preserve
 manifold semianalyticity at a point. -/

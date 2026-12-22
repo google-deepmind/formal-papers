@@ -50,7 +50,7 @@ namespace Real
 /-! ### Banach fixed-point construction on `[0, 1]` -/
 
 private noncomputable def reflectUnit (x : Icc (0 : ℝ) 1) : Icc (0 : ℝ) 1 :=
-  ⟨1 - x.1, by linarith [x.2.1, x.2.2], by linarith [x.2.1, x.2.2]⟩
+  ⟨1 - x.val, by linarith [x.property.1, x.property.2], by linarith [x.property.1, x.property.2]⟩
 
 private noncomputable def evenExt (f : C(Icc (0 : ℝ) 1, ℝ)) (u : ℝ) : ℝ :=
   f (Set.projIcc (0 : ℝ) 1 zero_le_one (1 - |u - 1|))
@@ -119,7 +119,7 @@ private lemma isClosed_fabiusMonoSet : IsClosed fabiusMonoSet := by
   exact (h0.inter h1).inter h2
 
 private lemma id_mem_fabiusMonoSet :
-    (⟨fun x : Icc (0 : ℝ) 1 ↦ x.1, continuous_subtype_val⟩ : C(Icc (0 : ℝ) 1, ℝ)) ∈
+    (⟨fun x : Icc (0 : ℝ) 1 ↦ x.val, continuous_subtypeVal⟩ : C(Icc (0 : ℝ) 1, ℝ)) ∈
       fabiusMonoSet :=
   ⟨⟨rfl, fun _ ↦ rfl⟩, fun _ _ h ↦ h⟩
 
@@ -153,52 +153,52 @@ private lemma integral_evenExt_zero_two {f : C(Icc (0 : ℝ) 1, ℝ)} (hf : f �
   norm_num
 
 private noncomputable def fabiusOp (f : C(Icc (0 : ℝ) 1, ℝ)) : C(Icc (0 : ℝ) 1, ℝ) where
-  toFun x := ∫ u in (0 : ℝ)..(2 * x.1), evenExt f u
+  toFun x := ∫ u in (0 : ℝ)..(2 * x.val), evenExt f u
   continuous_toFun :=
     (intervalIntegral.continuous_primitive
       (fun a b ↦ (continuous_evenExt f).intervalIntegrable a b) 0).comp
-      (continuous_const.mul continuous_subtype_val)
+      (continuous_const.mul continuous_subtypeVal)
 
 private lemma fabiusOp_mem_symmSet {f : C(Icc (0 : ℝ) 1, ℝ)} (hf : f ∈ fabiusSymmSet) :
     fabiusOp f ∈ fabiusSymmSet := by
   refine ⟨by simp [fabiusOp], fun x ↦ ?_⟩
-  change (∫ u in (0 : ℝ)..(2 * (1 - x.1)), evenExt f u) =
-    1 - ∫ u in (0 : ℝ)..(2 * x.1), evenExt f u
+  change (∫ u in (0 : ℝ)..(2 * (1 - x.val)), evenExt f u) =
+    1 - ∫ u in (0 : ℝ)..(2 * x.val), evenExt f u
   have hcont := continuous_evenExt f
-  have hsub : ∫ u in (0 : ℝ)..(2 * x.1), evenExt f u =
-      ∫ v in (2 - 2 * x.1)..2, evenExt f v := by
+  have hsub : ∫ u in (0 : ℝ)..(2 * x.val), evenExt f u =
+      ∫ v in (2 - 2 * x.val)..2, evenExt f v := by
     have hcomp := intervalIntegral.integral_comp_sub_left (fun u ↦ evenExt f u) (2 : ℝ)
-      (a := 0) (b := 2 * x.1)
+      (a := 0) (b := 2 * x.val)
     rw [show (fun u ↦ evenExt f (2 - u)) = evenExt f from funext (evenExt_symm_two f)] at hcomp
     simpa [sub_zero] using hcomp
   have hadd := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
-    (hcont.intervalIntegrable 0 (2 - 2 * x.1)) (hcont.intervalIntegrable (2 - 2 * x.1) 2)
+    (hcont.intervalIntegrable 0 (2 - 2 * x.val)) (hcont.intervalIntegrable (2 - 2 * x.val) 2)
   rw [integral_evenExt_zero_two hf] at hadd
-  rw [show 2 * (1 - x.1) = 2 - 2 * x.1 by ring, hsub]
+  rw [show 2 * (1 - x.val) = 2 - 2 * x.val by ring, hsub]
   linarith
 
 private lemma fabiusOp_mem_monoSet {f : C(Icc (0 : ℝ) 1, ℝ)} (hf : f ∈ fabiusMonoSet) :
     fabiusOp f ∈ fabiusMonoSet := by
   have hcont := continuous_evenExt f
   refine ⟨fabiusOp_mem_symmSet hf.1, fun x y hxy ↦ ?_⟩
-  change (∫ u in (0 : ℝ)..(2 * x.1), evenExt f u) ≤ ∫ u in (0 : ℝ)..(2 * y.1), evenExt f u
+  change (∫ u in (0 : ℝ)..(2 * x.val), evenExt f u) ≤ ∫ u in (0 : ℝ)..(2 * y.val), evenExt f u
   have hsplit := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
-    (hcont.intervalIntegrable 0 (2 * x.1)) (hcont.intervalIntegrable (2 * x.1) (2 * y.1))
-  have hnonneg : 0 ≤ ∫ u in (2 * x.1)..(2 * y.1), evenExt f u :=
-    intervalIntegral.integral_nonneg (by linarith [show x.1 ≤ y.1 from hxy]) fun u _ ↦ by
+    (hcont.intervalIntegrable 0 (2 * x.val)) (hcont.intervalIntegrable (2 * x.val) (2 * y.val))
+  have hnonneg : 0 ≤ ∫ u in (2 * x.val)..(2 * y.val), evenExt f u :=
+    intervalIntegral.integral_nonneg (by linarith [show x.val ≤ y.val from hxy]) fun u _ ↦ by
       rw [← hf.1.1]
-      exact hf.2 (Set.projIcc (0 : ℝ) 1 zero_le_one (1 - |u - 1|)).2.1
+      exact hf.2 (Set.projIcc (0 : ℝ) 1 zero_le_one (1 - |u - 1|)).property.1
   linarith
 
 private lemma dist_fabiusOp_le {f g : C(Icc (0 : ℝ) 1, ℝ)}
     (hf : f ∈ fabiusSymmSet) (hg : g ∈ fabiusSymmSet) :
     dist (fabiusOp f) (fabiusOp g) ≤ (1 / 2 : ℝ) * dist f g := by
-  have hhalf : ∀ x : Icc (0 : ℝ) 1, x.1 ≤ 1 / 2 →
+  have hhalf : ∀ x : Icc (0 : ℝ) 1, x.val ≤ 1 / 2 →
       dist (fabiusOp f x) (fabiusOp g x) ≤ (1 / 2 : ℝ) * dist f g := by
     intro x hx
     rw [Real.dist_eq]
-    change |((∫ u in (0 : ℝ)..(2 * x.1), evenExt f u) -
-      ∫ u in (0 : ℝ)..(2 * x.1), evenExt g u)| ≤ (1 / 2 : ℝ) * dist f g
+    change |((∫ u in (0 : ℝ)..(2 * x.val), evenExt f u) -
+      ∫ u in (0 : ℝ)..(2 * x.val), evenExt g u)| ≤ (1 / 2 : ℝ) * dist f g
     have hcf := continuous_evenExt f
     have hcg := continuous_evenExt g
     rw [← intervalIntegral.integral_sub (hcf.intervalIntegrable _ _) (hcg.intervalIntegrable _ _)]
@@ -209,9 +209,9 @@ private lemma dist_fabiusOp_le {f g : C(Icc (0 : ℝ) 1, ℝ)}
         (a := a) (b := b) (f := fun u ↦ evenExt f u - evenExt g u)
         fun u _ ↦ by simpa [Real.norm_eq_abs] using abs_evenExt_sub_le_dist f g u
       rwa [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hab)] at hbd
-    by_cases hx4 : 2 * x.1 ≤ 1 / 2
-    · calc |∫ u in (0 : ℝ)..(2 * x.1), (evenExt f u - evenExt g u)|
-          ≤ dist f g * (2 * x.1 - 0) := hnorm 0 (2 * x.1) (by linarith [x.2.1])
+    by_cases hx4 : 2 * x.val ≤ 1 / 2
+    · calc |∫ u in (0 : ℝ)..(2 * x.val), (evenExt f u - evenExt g u)|
+          ≤ dist f g * (2 * x.val - 0) := hnorm 0 (2 * x.val) (by linarith [x.property.1])
         _ ≤ dist f g * (1 / 2) := mul_le_mul_of_nonneg_left (by linarith) dist_nonneg
         _ = (1 / 2 : ℝ) * dist f g := mul_comm _ _
     · push Not at hx4
@@ -219,18 +219,18 @@ private lemma dist_fabiusOp_le {f g : C(Icc (0 : ℝ) 1, ℝ)}
         rw [intervalIntegral.integral_sub (hcf.intervalIntegrable _ _) (hcg.intervalIntegrable _ _),
           integral_evenExt_zero_one hf, integral_evenExt_zero_one hg, sub_self]
       have hsplit := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
-        ((hcf.sub hcg).intervalIntegrable 0 (2 * x.1))
-        ((hcf.sub hcg).intervalIntegrable (2 * x.1) 1)
+        ((hcf.sub hcg).intervalIntegrable 0 (2 * x.val))
+        ((hcf.sub hcg).intervalIntegrable (2 * x.val) 1)
       dsimp only [Pi.sub_apply] at hsplit
-      rw [show (∫ u in (0 : ℝ)..(2 * x.1), (evenExt f u - evenExt g u)) =
-          -(∫ u in (2 * x.1)..1, (evenExt f u - evenExt g u)) by linarith, abs_neg]
-      calc |∫ u in (2 * x.1)..1, (evenExt f u - evenExt g u)|
-          ≤ dist f g * (1 - 2 * x.1) := hnorm (2 * x.1) 1 (by linarith)
+      rw [show (∫ u in (0 : ℝ)..(2 * x.val), (evenExt f u - evenExt g u)) =
+          -(∫ u in (2 * x.val)..1, (evenExt f u - evenExt g u)) by linarith, abs_neg]
+      calc |∫ u in (2 * x.val)..1, (evenExt f u - evenExt g u)|
+          ≤ dist f g * (1 - 2 * x.val) := hnorm (2 * x.val) 1 (by linarith)
         _ ≤ dist f g * (1 / 2) := mul_le_mul_of_nonneg_left (by linarith) dist_nonneg
         _ = (1 / 2 : ℝ) * dist f g := mul_comm _ _
   rw [ContinuousMap.dist_le (by positivity)]
   intro x
-  rcases le_total x.1 (1 / 2) with hx | hx
+  rcases le_total x.val (1 / 2) with hx | hx
   · exact hhalf x hx
   · have heq : dist (fabiusOp f x) (fabiusOp g x) =
         dist (fabiusOp f (reflectUnit x)) (fabiusOp g (reflectUnit x)) := by
@@ -238,7 +238,7 @@ private lemma dist_fabiusOp_le {f g : C(Icc (0 : ℝ) 1, ℝ)}
         show (1 - fabiusOp f x) - (1 - fabiusOp g x) = -(fabiusOp f x - fabiusOp g x) by ring,
         abs_neg]
     rw [heq]
-    exact hhalf (reflectUnit x) (by change 1 - x.1 ≤ 1 / 2; linarith)
+    exact hhalf (reflectUnit x) (by change 1 - x.val ≤ 1 / 2; linarith)
 
 private lemma fabiusOp_mapsTo_monoSet : Set.MapsTo fabiusOp fabiusMonoSet fabiusMonoSet :=
   fun _ hf ↦ fabiusOp_mem_monoSet hf
@@ -247,12 +247,12 @@ private lemma contractingWith_fabiusOp :
     ContractingWith (1 / 2 : NNReal)
       (fabiusOp_mapsTo_monoSet.restrict fabiusOp fabiusMonoSet fabiusMonoSet) := by
   refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun f g ↦ ?_⟩
-  change dist (fabiusOp f.1) (fabiusOp g.1) ≤ ((1 / 2 : NNReal) : ℝ) * dist f.1 g.1
-  simpa using dist_fabiusOp_le f.2.1 g.2.1
+  change dist (fabiusOp f.val) (fabiusOp g.val) ≤ ((1 / 2 : NNReal) : ℝ) * dist f.val g.val
+  simpa using dist_fabiusOp_le f.property.1 g.property.1
 
 private lemma exists_fabiusUnit :
     ∃ f ∈ fabiusMonoSet, Function.IsFixedPt fabiusOp f := by
-  let x₀ : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ x.1, continuous_subtype_val⟩
+  let x₀ : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ x.val, continuous_subtypeVal⟩
   rcases contractingWith_fabiusOp.exists_fixedPoint' isClosed_fabiusMonoSet.isComplete
       fabiusOp_mapsTo_monoSet id_mem_fabiusMonoSet (edist_ne_top x₀ (fabiusOp x₀)) with
     ⟨f, hf, hfix, _, _⟩
@@ -637,10 +637,10 @@ theorem eqOn_fabius_Icc {f : ℝ → ℝ} (hf_cont : ContinuousOn f (Set.Icc 0 1
     (hf_deriv : ∀ x ∈ Set.Ioo (0 : ℝ) (1 / 2), HasDerivAt f (2 * f (2 * x)) x) :
     Set.EqOn f fabius (Set.Icc 0 1) := by
   let g : C(Icc (0 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, continuousOn_iff_continuous_domRestrict.mp hf_cont⟩
-  have hg_symm : g ∈ fabiusSymmSet := ⟨hf0, fun x ↦ hf_symm x.1 x.2⟩
+    ⟨fun x ↦ f x.val, continuousOn_iff_continuous_domRestrict.mp hf_cont⟩
+  have hg_symm : g ∈ fabiusSymmSet := ⟨hf0, fun x ↦ hf_symm x.val x.property⟩
   have hfix : fabiusOp g = g := by
-    have hhalf : ∀ x : Icc (0 : ℝ) 1, x.1 ≤ 1 / 2 → fabiusOp g x = g x := by
+    have hhalf : ∀ x : Icc (0 : ℝ) 1, x.val ≤ 1 / 2 → fabiusOp g x = g x := by
       intro x hx
       let φ : ℝ → ℝ := fun t ↦ f t - ∫ u in (0 : ℝ)..(2 * t), evenExt g u
       have hφ_cont : ContinuousOn φ (Icc 0 (1 / 2)) :=
@@ -663,22 +663,22 @@ theorem eqOn_fabius_Icc {f : ℝ → ℝ} (hf_cont : ContinuousOn f (Set.Icc 0 1
         rw [evenExt_eq_apply g ⟨by linarith [ht.1], by linarith [ht.2]⟩] at hprim
         exact ((hf_deriv t ht).fun_sub hprim).congr_deriv (sub_self _)
       have h0mem : (0 : ℝ) ∈ Icc (0 : ℝ) (1 / 2) := left_mem_Icc.mpr (by norm_num)
-      have hxmem : x.1 ∈ Icc (0 : ℝ) (1 / 2) := ⟨x.2.1, hx⟩
+      have hxmem : x.val ∈ Icc (0 : ℝ) (1 / 2) := ⟨x.property.1, hx⟩
       have hmono := monotoneOn_of_deriv_nonneg (convex_Icc 0 (1 / 2)) hφ_cont
         (fun t ht ↦ (hφ_deriv t ht).differentiableAt.differentiableWithinAt)
-        (fun t ht ↦ by rw [(hφ_deriv t ht).deriv]) h0mem hxmem x.2.1
+        (fun t ht ↦ by rw [(hφ_deriv t ht).deriv]) h0mem hxmem x.property.1
       have hanti := antitoneOn_of_deriv_nonpos (convex_Icc 0 (1 / 2)) hφ_cont
         (fun t ht ↦ (hφ_deriv t ht).differentiableAt.differentiableWithinAt)
-        (fun t ht ↦ by rw [(hφ_deriv t ht).deriv]) h0mem hxmem x.2.1
-      have hφx : φ x.1 = 0 := (le_antisymm hanti hmono).trans (by simp [φ, hf0])
-      change (∫ u in (0 : ℝ)..(2 * x.1), evenExt g u) = f x.1
-      linarith [show f x.1 - ∫ u in (0 : ℝ)..(2 * x.1), evenExt g u = 0 from hφx]
+        (fun t ht ↦ by rw [(hφ_deriv t ht).deriv]) h0mem hxmem x.property.1
+      have hφx : φ x.val = 0 := (le_antisymm hanti hmono).trans (by simp [φ, hf0])
+      change (∫ u in (0 : ℝ)..(2 * x.val), evenExt g u) = f x.val
+      linarith [show f x.val - ∫ u in (0 : ℝ)..(2 * x.val), evenExt g u = 0 from hφx]
     ext x
-    rcases le_total x.1 (1 / 2) with hx | hx
+    rcases le_total x.val (1 / 2) with hx | hx
     · exact hhalf x hx
     · have h1 := (fabiusOp_mem_symmSet hg_symm).2 x
       have h2 := hg_symm.2 x
-      have h3 := hhalf (reflectUnit x) (by change 1 - x.1 ≤ 1 / 2; linarith)
+      have h3 := hhalf (reflectUnit x) (by change 1 - x.val ≤ 1 / 2; linarith)
       linarith
   have hg_eq : g = fabiusUnit := eq_fabiusUnit_of_fixedPt hg_symm hfix
   intro x hx

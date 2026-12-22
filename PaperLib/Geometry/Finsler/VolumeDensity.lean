@@ -207,11 +207,11 @@ variable {n : ℕ}
 private noncomputable def matLin (P : Matrix (Fin n) (Fin n) ℝ) :
     EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n) :=
   (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm.toLinearMap.comp
-    ((Matrix.toLin' P).comp (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).toLinearMap)
+    (P.mulVecLin.comp (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).toLinearMap)
 
 private lemma det_matLin (P : Matrix (Fin n) (Fin n) ℝ) : LinearMap.det (matLin P) = P.det :=
-  (LinearMap.det_conj (Matrix.toLin' P) (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm).trans
-    (LinearMap.det_toLin' P)
+  (LinearMap.det_conj P.mulVecLin (WithLp.linearEquiv 2 ℝ (Fin n → ℝ)).symm).trans
+    (Matrix.det_mulVecLin P)
 
 private lemma matLin_inj {P : Matrix (Fin n) (Fin n) ℝ} (hP : P.det ≠ 0) :
     Function.Injective (matLin P) := fun x y hxy ↦ by

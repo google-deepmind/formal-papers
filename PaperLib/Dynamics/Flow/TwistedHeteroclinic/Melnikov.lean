@@ -110,6 +110,8 @@ All declarations in this module are proved strictly under **standard Lean axioms
 * B. Sandstede, *Stability of N-fronts bifurcating from a twisted heteroclinic loop and an
   application to the FitzHugh–Nagumo equation* (1998), SIAM J. Math. Anal. 29(1), 183–207,
   doi:10.1137/s0036141096297388.
+* Christian Kuehn, Pascal Sedlmeier, *Stability of N-front and N-back solutions in the Barkley
+  model*, arXiv:2502.08349 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

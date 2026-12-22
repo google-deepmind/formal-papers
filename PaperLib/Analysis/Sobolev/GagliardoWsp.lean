@@ -49,6 +49,11 @@ Gagliardo--Nirenberg--Sobolev inequality.
 * `TauCeti.exists_ne_zero_memWspZero`, `TauCeti.memWsp_const_of_measure_lt_top`,
   `TauCeti.not_memWsp_const_univ`, `TauCeti.memWsp_and_not_memWspZero_const_of_isBounded`:
   positive and negative non-vacuity and sharpness witnesses.
+
+## References
+
+* Prashanta Garain, Juha Kinnunen, *On the regularity theory for mixed local and nonlocal
+  quasilinear elliptic equations*, arXiv:2102.13365 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -882,8 +887,8 @@ theorem W1p0.exists_gagliardoEnergy_indicator_le [Nontrivial E] {Ω : Opens E}
   have hq₀_real : (q₀ : ℝ) = p.toReal := ENNReal.coe_toNNReal_eq_toReal p
   have hpoinc_base := fun u : W1p0 (volume : Measure E) Ω p ↦
     W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := volume) (Omega := Ω)
-      (p := p) hp_top hΩ.ne (q := q₀) hq₀.ge (δ := 0) (by rw [hq₀_real, sub_self])
-      (inv_pos.mpr (Nat.cast_pos.mpr (Module.finrank_pos (R := ℝ) (M := E)))) u.2
+      (p := p) hΩ.ne (q := q₀) hq₀.ge (δ := 0) (by rw [hq₀_real, sub_self])
+      (inv_pos.mpr (Nat.cast_pos.mpr (Module.finrank_pos (R := ℝ) (M := E)))) u.property
   have hexp_nn : (0 : ℝ) ≤ (Module.finrank ℝ E : ℝ)⁻¹ - 0 := by
     rw [sub_zero]; positivity
   set A_p : ℝ≥0∞ :=
@@ -1167,7 +1172,7 @@ theorem W1p0.exists_eLpNorm_sobolevGainKappa_le {p : ℝ≥0∞} [Fact (1 ≤ p)
     dsimp only
     rw [hexp_zero, ENNReal.rpow_zero, mul_one]
     refine (W1p.eLpNorm_value_le_mul_enorm_gradient (mu := volume) (Omega := Ω) (p := p)
-      ENNReal.ofReal_ne_top hexp_enn u.2).trans (mul_le_mul_left ?_ _)
+      ENNReal.ofReal_ne_top hexp_enn u.property).trans (mul_le_mul_left ?_ _)
     rw [← ENNReal.ofReal_coe_nnreal]
     exact ENNReal.ofReal_le_ofReal (by linarith)
   · have hnp : (n : ℝ) ≤ p.toReal := not_lt.mp hpn
@@ -1203,7 +1208,7 @@ theorem W1p0.exists_eLpNorm_sobolevGainKappa_le {p : ℝ≥0∞} [Fact (1 ≤ p)
     dsimp only
     rw [← hq_enn, ← hexp_eq]
     exact W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt (mu := volume)
-      (Omega := Ω) (p := p) hp_top hΩ.ne hpq hδ_q hδn u.2
+      (Omega := Ω) (p := p) hΩ.ne hpq hδ_q hδn u.property
 
 /-- **Unified finite-measure Gagliardo--Nirenberg--Sobolev inequality (`setIntegral` form).**
 For any `1 ≤ p < ∞` and any open set `Ω ⊆ E` with finite Lebesgue measure, letting
@@ -1257,7 +1262,7 @@ theorem W1p0.exists_setIntegral_sobolevGainKappa_le {p : ℝ≥0∞} [Fact (1 �
       (ENNReal.rpow_ne_top_of_nonneg hexp_nn hΩ.ne)) eNorm_lt_top.ne
   have hmem_q : MemLp (W1p.value (u : W1p (volume : Measure E) Ω p) : E → ℝ)
       (ENNReal.ofReal (κ * p.toReal)) (volume.restrict (Ω : Set E)) :=
-    lt_of_le_of_lt hbd hfin_rhs.lt_top
+    (memLp_iff_eLpNorm_of_ne_zero hq0).mpr (lt_of_le_of_lt hbd hfin_rhs.lt_top)
   have hLHS : (eLpNorm (W1p.value (u : W1p (volume : Measure E) Ω p) : E → ℝ)
       (ENNReal.ofReal (κ * p.toReal)) (volume.restrict (Ω : Set E))).toReal =
       (∫ x in (Ω : Set E),

@@ -86,7 +86,7 @@ namespace PaperLib.CongruenceSubgroup
 private lemma gamma1Cusp_elim_injective {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p) :
     Function.Injective (Sum.elim
       (fun _ : Unit ↦ gamma1CuspEquiv hp hp5 (Sum.inr ⟨0, by omega⟩))
-      (fun i : gamma1MinorIdx p hp5 ↦ gamma1CuspEquiv hp hp5 i.1)) := by
+      (fun i : gamma1MinorIdx p hp5 ↦ gamma1CuspEquiv hp hp5 i.val)) := by
   intro x y hxy
   cases x with
   | inl u =>
@@ -94,12 +94,12 @@ private lemma gamma1Cusp_elim_injective {p : ℕ} [NeZero p] (hp : p.Prime) (hp5
     | inl v => rfl
     | inr j =>
       simp only [Sum.elim_inl, Sum.elim_inr] at hxy
-      exact absurd ((gamma1CuspEquiv hp hp5).injective hxy).symm j.2
+      exact absurd ((gamma1CuspEquiv hp hp5).injective hxy).symm j.property
   | inr i =>
     cases y with
     | inl v =>
       simp only [Sum.elim_inl, Sum.elim_inr] at hxy
-      exact absurd ((gamma1CuspEquiv hp hp5).injective hxy) i.2
+      exact absurd ((gamma1CuspEquiv hp hp5).injective hxy) i.property
     | inr j =>
       simp only [Sum.elim_inr] at hxy
       exact congrArg Sum.inr (Subtype.ext ((gamma1CuspEquiv hp hp5).injective hxy))
@@ -107,7 +107,7 @@ private lemma gamma1Cusp_elim_injective {p : ℕ} [NeZero p] (hp : p.Prime) (hp5
 private lemma gamma1Cusp_elim_surjective {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 : 5 ≤ p) :
     Function.Surjective (Sum.elim
       (fun _ : Unit ↦ gamma1CuspEquiv hp hp5 (Sum.inr ⟨0, by omega⟩))
-      (fun i : gamma1MinorIdx p hp5 ↦ gamma1CuspEquiv hp hp5 i.1)) := by
+      (fun i : gamma1MinorIdx p hp5 ↦ gamma1CuspEquiv hp hp5 i.val)) := by
   intro C
   let x := (gamma1CuspEquiv hp hp5).symm C
   by_cases hx : x = Sum.inr ⟨0, by omega⟩
@@ -121,13 +121,13 @@ private lemma gamma1Cusp_elim_surjective {p : ℕ} [NeZero p] (hp : p.Prime) (hp
 private def gamma1Proj {p : ℕ} (hp5 : 5 ≤ p) :
     ((Fin ((p - 1) / 2) → ℤ) × (Fin ((p - 1) / 2) → ℤ)) →ₗ[ℤ]
       (gamma1MinorIdx p hp5 → ℤ) where
-  toFun ef i := Sum.elim ef.1 ef.2 i.1 - ef.2 ⟨0, by omega⟩
+  toFun ef i := Sum.elim ef.1 ef.2 i.val - ef.2 ⟨0, by omega⟩
   map_add' x y := by
     ext i
-    cases hi : i.1 <;> simp [hi] <;> ring
+    cases hi : i.val <;> simp [hi] <;> ring
   map_smul' r x := by
     ext i
-    cases hi : i.1 <;> simp [hi] <;> ring
+    cases hi : i.val <;> simp [hi] <;> ring
 
 private lemma gamma1Proj_surjective {p : ℕ} (hp5 : 5 ≤ p) :
     Function.Surjective (gamma1Proj hp5) := by
@@ -212,7 +212,7 @@ private lemma coeff_gamma1SiegelUnit_eq_bernoulliMatrix {p : ℕ} [NeZero p]
           ModularForm.cuspidalDivisors (Gamma1 p)) : WeilDivisor _)
         (ofCusp (gamma1CuspEquiv hp hp5 y)) : ℝ) =
       ∑ z : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2),
-        gamma1BernoulliMatrix p y z * ((Sum.elim ef.1.1 ef.1.2 z : ℤ) : ℝ) := by
+        gamma1BernoulliMatrix p y z * ((Sum.elim ef.val.1 ef.val.2 z : ℤ) : ℝ) := by
   rw [gamma1CuspEquiv_apply, Fintype.sum_sum_type]
   cases y with
   | inl b =>
@@ -247,19 +247,19 @@ private lemma coeff_gamma1SiegelUnit_eq_minor_mul {p : ℕ} [NeZero p]
         ((ModularForm.modularUnitDivisorHom (Gamma1 p)
           (Additive.ofMul (gamma1SiegelUnit hp hp5 ef)) :
           ModularForm.cuspidalDivisors (Gamma1 p)) : WeilDivisor _)
-        (ofCusp (gamma1CuspEquiv hp hp5 i.1)) : ℝ) =
+        (ofCusp (gamma1CuspEquiv hp hp5 i.val)) : ℝ) =
       ∑ j : gamma1MinorIdx p hp5,
-        gamma1BernoulliMinor hp5 i j * (gamma1Proj hp5 ef.1 j : ℝ) := by
+        gamma1BernoulliMinor hp5 i j * (gamma1Proj hp5 ef.val j : ℝ) := by
   classical
-  rw [coeff_gamma1SiegelUnit_eq_bernoulliMatrix hp hp5 ef i.1]
-  have hrow := row_sum_gamma1BernoulliMatrix hp hp5 i.1
+  rw [coeff_gamma1SiegelUnit_eq_bernoulliMatrix hp hp5 ef i.val]
+  have hrow := row_sum_gamma1BernoulliMatrix hp hp5 i.val
   have hsub : ∑ z : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2),
-      gamma1BernoulliMatrix p i.1 z * ((Sum.elim ef.1.1 ef.1.2 z : ℤ) : ℝ) =
+      gamma1BernoulliMatrix p i.val z * ((Sum.elim ef.val.1 ef.val.2 z : ℤ) : ℝ) =
       ∑ z : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2),
-        gamma1BernoulliMatrix p i.1 z *
-          (((Sum.elim ef.1.1 ef.1.2 z : ℤ) - ef.1.2 ⟨0, by omega⟩ : ℤ) : ℝ) := by
+        gamma1BernoulliMatrix p i.val z *
+          (((Sum.elim ef.val.1 ef.val.2 z : ℤ) - ef.val.2 ⟨0, by omega⟩ : ℤ) : ℝ) := by
     have hzero : ∑ z : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2),
-        gamma1BernoulliMatrix p i.1 z * (ef.1.2 ⟨0, by omega⟩ : ℝ) = 0 := by
+        gamma1BernoulliMatrix p i.val z * (ef.val.2 ⟨0, by omega⟩ : ℝ) = 0 := by
       rw [← Finset.sum_mul, hrow, zero_mul]
     rw [← sub_zero (∑ z, _), ← hzero, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
@@ -267,15 +267,15 @@ private lemma coeff_gamma1SiegelUnit_eq_minor_mul {p : ℕ} [NeZero p]
   rw [hsub]
   let c₀Idx : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2) := Sum.inr ⟨0, by omega⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ c₀Idx)]
-  have hc0 : gamma1BernoulliMatrix p i.1 c₀Idx *
-      (((Sum.elim ef.1.1 ef.1.2 c₀Idx : ℤ) - ef.1.2 ⟨0, by omega⟩ : ℤ) : ℝ) = 0 := by
+  have hc0 : gamma1BernoulliMatrix p i.val c₀Idx *
+      (((Sum.elim ef.val.1 ef.val.2 c₀Idx : ℤ) - ef.val.2 ⟨0, by omega⟩ : ℤ) : ℝ) = 0 := by
     simp [c₀Idx]
   rw [hc0, zero_add]
   refine Finset.sum_bij (fun (z : Fin ((p - 1) / 2) ⊕ Fin ((p - 1) / 2)) hz ↦
       (⟨z, (Finset.mem_erase.mp hz).1⟩ : gamma1MinorIdx p hp5))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩, rfl⟩)
+    (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩, rfl⟩)
     (fun z hz ↦ by simp [gamma1BernoulliMinor_apply, gamma1Proj])
 
 private lemma finrank_submodule_of_index_ne_zero {ι : Type*} [Fintype ι]
@@ -310,7 +310,7 @@ theorem index_gamma1SiegelPrincipalDivisors {p : ℕ} [NeZero p]
   classical
   let ι := gamma1MinorIdx p hp5
   let c₀ := gamma1CuspEquiv hp hp5 (Sum.inr ⟨0, by omega⟩)
-  let c : ι → ((Gamma1 p).map sl2zToPSL2R).CuspOrbit := fun i ↦ gamma1CuspEquiv hp hp5 i.1
+  let c : ι → ((Gamma1 p).map sl2zToPSL2R).CuspOrbit := fun i ↦ gamma1CuspEquiv hp hp5 i.val
   let b_div : Module.Basis ι ℤ (ModularForm.cuspidalDivisors (Gamma1 p)) :=
     cuspidalDivisorsBasis (gamma1Cusp_elim_injective hp hp5) (gamma1Cusp_elim_surjective hp hp5)
   let L := gamma1SiegelLattice p
@@ -331,13 +331,13 @@ theorem index_gamma1SiegelPrincipalDivisors {p : ℕ} [NeZero p]
         (Additive.ofMul (gamma1SiegelUnit hp hp5 ef)) := fun ef ↦ by
     dsimp only [divMap, AddMonoidHom.comp_apply]
     rw [gamma1SiegelUnitHom_apply]
-  have hdiv_eq : ∀ ef₁ ef₂ : L, gamma1Proj hp5 ef₁.1 = gamma1Proj hp5 ef₂.1 →
+  have hdiv_eq : ∀ ef₁ ef₂ : L, gamma1Proj hp5 ef₁.val = gamma1Proj hp5 ef₂.val →
       divMap ef₁ = divMap ef₂ := by
     intro ef₁ ef₂ hproj
-    have hker : ef₁.1 - ef₂.1 ∈ LinearMap.ker (gamma1Proj hp5) := by
+    have hker : ef₁.val - ef₂.val ∈ LinearMap.ker (gamma1Proj hp5) := by
       rw [LinearMap.mem_ker, map_sub, hproj, sub_self]
-    have hconst : ef₁.1 - ef₂.1 =
-        (ef₁.1.2 ⟨0, by omega⟩ - ef₂.1.2 ⟨0, by omega⟩) •
+    have hconst : ef₁.val - ef₂.val =
+        (ef₁.val.2 ⟨0, by omega⟩ - ef₂.val.2 ⟨0, by omega⟩) •
           ((fun _ ↦ (1 : ℤ)), (fun _ ↦ (1 : ℤ))) := by
       apply Prod.ext <;> ext a
       · have hi := congrFun hker ⟨Sum.inl a, by simp⟩
@@ -350,7 +350,7 @@ theorem index_gamma1SiegelPrincipalDivisors {p : ℕ} [NeZero p]
           simp only [gamma1Proj, LinearMap.coe_mk, AddHom.coe_mk, Sum.elim_inr, Pi.zero_apply,
             Prod.snd_sub, Pi.sub_apply, sub_eq_zero] at hi
           simp [hi]
-    let k : ℤ := ef₁.1.2 ⟨0, by omega⟩ - ef₂.1.2 ⟨0, by omega⟩
+    let k : ℤ := ef₁.val.2 ⟨0, by omega⟩ - ef₂.val.2 ⟨0, by omega⟩
     let ef1 : L := ⟨(fun _ ↦ 1, fun _ ↦ 1), ones_mem_gamma1SiegelLattice hp hp5⟩
     have hsub : ef₁ - ef₂ = k • ef1 := Subtype.ext hconst
     have hzero : divMap ef1 = 0 := by
@@ -360,28 +360,29 @@ theorem index_gamma1SiegelPrincipalDivisors {p : ℕ} [NeZero p]
       rw [← map_sub, hsub, map_zsmul, hzero, smul_zero]
     exact sub_eq_zero.mp hdiff
   let Φ_fun : Λ' → ModularForm.cuspidalDivisors (Gamma1 p) := fun x ↦
-    divMap ⟨Classical.choose x.2, (Classical.choose_spec x.2).1⟩
-  have hΦ_apply : ∀ (ef : L) (hmem : gamma1Proj hp5 ef.1 ∈ Λ'),
-      Φ_fun ⟨gamma1Proj hp5 ef.1, hmem⟩ = divMap ef := fun ef hmem ↦ by
+    divMap ⟨Classical.choose x.property, (Classical.choose_spec x.property).1⟩
+  have hΦ_apply : ∀ (ef : L) (hmem : gamma1Proj hp5 ef.val ∈ Λ'),
+      Φ_fun ⟨gamma1Proj hp5 ef.val, hmem⟩ = divMap ef := fun ef hmem ↦ by
     dsimp only [Φ_fun]
     exact hdiv_eq _ ef (Classical.choose_spec hmem).2
   let Φ : Λ' →ₗ[ℤ] ModularForm.cuspidalDivisors (Gamma1 p) :=
     AddMonoidHom.toIntLinearMap
       { toFun := Φ_fun
         map_zero' := by
-          have hz : (0 : Λ') = ⟨gamma1Proj hp5 (0 : L).1, by simp [Λ']⟩ := Subtype.ext (by simp)
+          have hz : (0 : Λ') = ⟨gamma1Proj hp5 (0 : L).val, by simp [Λ']⟩ := Subtype.ext (by simp)
           rw [hz, hΦ_apply (0 : L) (by simp [Λ']), map_zero]
         map_add' := fun x y ↦ by
           rcases x with ⟨_, ⟨efx, hfx, rfl⟩⟩
           rcases y with ⟨_, ⟨efy, hfy, rfl⟩⟩
           let ex : L := ⟨efx, hfx⟩
           let ey : L := ⟨efy, hfy⟩
-          have hmemx : gamma1Proj hp5 ex.1 ∈ Λ' := ⟨efx, hfx, rfl⟩
-          have hmemy : gamma1Proj hp5 ey.1 ∈ Λ' := ⟨efy, hfy, rfl⟩
-          have hmemxy : gamma1Proj hp5 (ex + ey).1 ∈ Λ' := ⟨(ex + ey).1, (ex + ey).2, rfl⟩
-          have hadd : (⟨gamma1Proj hp5 ex.1, hmemx⟩ : Λ') +
-              ⟨gamma1Proj hp5 ey.1, hmemy⟩ =
-              ⟨gamma1Proj hp5 (ex + ey).1, hmemxy⟩ :=
+          have hmemx : gamma1Proj hp5 ex.val ∈ Λ' := ⟨efx, hfx, rfl⟩
+          have hmemy : gamma1Proj hp5 ey.val ∈ Λ' := ⟨efy, hfy, rfl⟩
+          have hmemxy : gamma1Proj hp5 (ex + ey).val ∈ Λ' :=
+              ⟨(ex + ey).val, (ex + ey).property, rfl⟩
+          have hadd : (⟨gamma1Proj hp5 ex.val, hmemx⟩ : Λ') +
+              ⟨gamma1Proj hp5 ey.val, hmemy⟩ =
+              ⟨gamma1Proj hp5 (ex + ey).val, hmemxy⟩ :=
             Subtype.ext (by simp [ex, ey, map_add])
           rw [hadd, hΦ_apply (ex + ey) hmemxy, hΦ_apply ex hmemx, hΦ_apply ey hmemy, map_add] }
   have hrange : (LinearMap.range Φ).toAddSubgroup = gamma1SiegelPrincipalDivisors hp hp5 := by
@@ -395,9 +396,9 @@ theorem index_gamma1SiegelPrincipalDivisors {p : ℕ} [NeZero p]
         (Additive.ofMul (gamma1SiegelUnit hp hp5 ⟨ef, hef⟩)) = Φ_fun ⟨gamma1Proj hp5 ef, _⟩
       rw [← hdivMap, hΦ_apply ⟨ef, hef⟩ ⟨ef, hef, rfl⟩]
     · rintro ⟨ef, rfl⟩
-      refine ⟨⟨gamma1Proj hp5 ef.1, ⟨ef.1, ef.2, rfl⟩⟩, ?_⟩
-      change Φ_fun ⟨gamma1Proj hp5 ef.1, _⟩ = _
-      rw [hΦ_apply ef ⟨ef.1, ef.2, rfl⟩, hdivMap]
+      refine ⟨⟨gamma1Proj hp5 ef.val, ⟨ef.val, ef.property, rfl⟩⟩, ?_⟩
+      change Φ_fun ⟨gamma1Proj hp5 ef.val, _⟩ = _
+      rw [hΦ_apply ef ⟨ef.val, ef.property, rfl⟩, hdivMap]
   have hmat_eq :
       (LinearMap.toMatrix b_Λ b_div Φ).map (Int.castRingHom ℝ) =
         gamma1BernoulliMinor hp5 *
@@ -405,7 +406,7 @@ theorem index_gamma1SiegelPrincipalDivisors {p : ℕ} [NeZero p]
     ext i k
     simp only [Matrix.map_apply, Int.coe_castRingHom, LinearMap.toMatrix_apply,
       Matrix.mul_apply, Pi.basisFun_repr, Submodule.coe_subtype]
-    obtain ⟨ef, hef, hbk⟩ : ∃ ef ∈ L, gamma1Proj hp5 ef = (b_Λ k).1 := (b_Λ k).2
+    obtain ⟨ef, hef, hbk⟩ : ∃ ef ∈ L, gamma1Proj hp5 ef = (b_Λ k).val := (b_Λ k).property
     have hΦk : Φ (b_Λ k) = divMap ⟨ef, hef⟩ := by
       have hk : b_Λ k = ⟨gamma1Proj hp5 ef, ⟨ef, hef, rfl⟩⟩ := Subtype.ext hbk.symm
       rw [hk]
@@ -520,17 +521,17 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
         (fun b _ hb ↦ by simp [e₀, Pi.single_eq_of_ne hb])
         (fun h0 ↦ absurd (Finset.mem_univ a0) h0)]
       simp only [e₀, Pi.single_eq_same]
-      exact ⟨12 * ((a0.1 + 1 : ℤ) ^ 2), by ring⟩
+      exact ⟨12 * ((a0.val + 1 : ℤ) ^ 2), by ring⟩
     · simp [f₀]
   let ef₀ : gamma1SiegelLattice p := ⟨(e₀, f₀), he₀f₀⟩
   let u₀ := gamma1SiegelUnit hp hp5 ef₀
-  let F₀ : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient := u₀.1.1
+  let F₀ : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient := u₀.val.val
   have hF₀_val : ∀ τ : ℍ,
       F₀ (ofQuotient (Quotient.mk _ τ)) =
         (((∏ a : Fin h, (∏ k : Fin p, TauCeti.ModularForm.siegelFunction
-            ![(a.1 + 1 : ℝ) / p, (k.1 : ℝ) / p] τ) ^ e₀ a) *
+            ![(a.val + 1 : ℝ) / p, (k.val : ℝ) / p] τ) ^ e₀ a) *
           (∏ a : Fin h, TauCeti.ModularForm.siegelFunction
-            ![0, (a.1 + 1 : ℝ) / p] τ ^ f₀ a) : ℂ) : OnePoint ℂ) := fun τ ↦ by
+            ![0, (a.val + 1 : ℝ) / p] τ ^ f₀ a) : ℂ) : OnePoint ℂ) := fun τ ↦ by
     change ((gamma1SiegelUnit hp hp5 ef₀ :
       (MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)ˣ) :
         MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)
@@ -629,7 +630,7 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
         (p : ℝ) ^ 2 - 6 * (p : ℝ) + 6 := by
       rw [coeff_gamma1SiegelUnit_of_dvd hp hp5 ef₀ 1 (by simp)]
       have hsumE : ∑ a : Fin h, (e₀ a : ℝ) *
-          ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 +
+          ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val +
             1 : ℤ) * (1 : SL(2, ℤ)) 0 0 : ℝ) / p))) =
           (12 * (p : ℝ)) * ((p : ℝ) / 2 * bernoulliFun 2 (1 / (p : ℝ))) := by
         rw [Finset.sum_eq_single a0
@@ -639,7 +640,7 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
           Int.fract_eq_self.mpr ⟨by positivity, inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)⟩
         simp [e₀, a0, hf1]
       have hsumF : ∑ a : Fin h, (f₀ a : ℝ) * (1 / 12) = 0 := by simp [f₀]
-      rw [show ef₀.1.1 = e₀ from rfl, show ef₀.1.2 = f₀ from rfl, hsumE, hsumF, add_zero,
+      rw [show ef₀.val.1 = e₀ from rfl, show ef₀.val.2 = f₀ from rfl, hsumE, hsumF, add_zero,
         bernoulliFun_two]
       field_simp [hpR]; ring
     by_cases hdiv : (p : ℤ) ∣ γ 1 0
@@ -655,7 +656,7 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
           6 * (p : ℝ) ^ 2 * bernoulliFun 2 (Int.fract ((γ 0 0 : ℝ) / p)) := by
         rw [coeff_gamma1SiegelUnit_of_dvd hp hp5 ef₀ γ hdiv]
         have hsumE : ∑ a : Fin h, (e₀ a : ℝ) *
-            ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 0 0 : ℝ) / p))) =
+            ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 0 0 : ℝ) / p))) =
             6 * (p : ℝ) ^ 2 * bernoulliFun 2 (Int.fract ((γ 0 0 : ℝ) / p)) := by
           rw [Finset.sum_eq_single a0
             (fun b _ hb ↦ by simp [e₀, Pi.single_eq_of_ne hb])
@@ -664,7 +665,7 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
             Int.cast_ofNat, Int.cast_natCast]
           ring_nf
         have hsumF : ∑ a : Fin h, (f₀ a : ℝ) * (1 / 12) = 0 := by simp [f₀]
-        rw [show ef₀.1.1 = e₀ from rfl, show ef₀.1.2 = f₀ from rfl, hsumE, hsumF, add_zero]
+        rw [show ef₀.val.1 = e₀ from rfl, show ef₀.val.2 = f₀ from rfl, hsumE, hsumF, add_zero]
       rw [hordγ, hw1, one_mul, hord1, bernoulliFun_two] at hcoeff_real
       set r : ℝ := Int.fract ((γ 0 0 : ℝ) / p)
       have hfac : (r - 1 / (p : ℝ)) * (r + 1 / (p : ℝ) - 1) = 0 := by
@@ -731,9 +732,9 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
           simp only [e₀, Pi.single_eq_same, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
           ring
         have hsumF : ∑ a : Fin h, (f₀ a : ℝ) *
-            ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.1 + 1 : ℤ) * γ 1 0 : ℝ) / p))) = 0 := by
+            ((p : ℝ) / 2 * bernoulliFun 2 (Int.fract (((a.val + 1 : ℤ) * γ 1 0 : ℝ) / p))) = 0 := by
           simp [f₀]
-        rw [show ef₀.1.1 = e₀ from rfl, show ef₀.1.2 = f₀ from rfl, hsumE, hsumF, add_zero]
+        rw [show ef₀.val.1 = e₀ from rfl, show ef₀.val.2 = f₀ from rfl, hsumE, hsumF, add_zero]
       rw [hordγ, hwp, hord1] at hcoeff_real
       have hp7R : (7 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp7
       have hcancel : (p : ℝ) ^ 2 - 6 * (p : ℝ) + 6 = 1 := by
@@ -753,11 +754,11 @@ private lemma exists_stabilizer_generator {p : ℕ} [NeZero p] (hp : p.Prime) (h
         zero_add, inv_mul_cancel₀ hc_g]
       congr 1
       have hprodF : ∏ a : Fin h,
-          (siegelFSeries p (Complex.exp (2 * Real.pi * Complex.I / p)) (a.1 + 1) :
+          (siegelFSeries p (Complex.exp (2 * Real.pi * Complex.I / p)) (a.val + 1) :
             LaurentSeries ℂ) ^ f₀ a = 1 := by
         simp [f₀]
       have hprodE : ∏ a : Fin h,
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom ℂ) : LaurentSeries ℂ) ^ e₀ a =
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom ℂ) : LaurentSeries ℂ) ^ e₀ a =
           ((((siegelEIntSeries p 1) ^ (12 * p)).map (Int.castRingHom ℂ) : PowerSeries ℂ) :
             LaurentSeries ℂ) := by
         rw [Finset.prod_eq_single a0
@@ -839,34 +840,34 @@ private lemma continuous_siegelEFProd {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
   have hcont_sf : ∀ r : Fin 2 → ℝ,
       Continuous (fun τ : ℍ ↦ TauCeti.ModularForm.siegelFunction r τ) := fun r ↦
     (TauCeti.ModularForm.mdifferentiable_siegelFunction r).continuous
-  have hdiv_ne : ∀ a : Fin ((p - 1) / 2), ∀ t : ℤ, ((a.1 + 1 : ℕ) : ℝ) / p ≠ (t : ℝ) := by
+  have hdiv_ne : ∀ a : Fin ((p - 1) / 2), ∀ t : ℤ, ((a.val + 1 : ℕ) : ℝ) / p ≠ (t : ℝ) := by
     intro a t h
     have hp0 : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
     have h1 : (0 : ℝ) < (t : ℝ) := by rw [← h]; positivity
     have h2 : (t : ℝ) < 1 := by
       rw [← h, div_lt_one hp0]
-      have := a.2
-      exact_mod_cast (by omega : a.1 + 1 < p)
+      have := a.isLt
+      exact_mod_cast (by omega : a.val + 1 < p)
     have ht0 : (0 : ℤ) < t := by exact_mod_cast h1
     have ht1 : t < 1 := by exact_mod_cast h2
     omega
-  have hE : ∀ a : Fin ((p - 1) / 2), Continuous (fun τ : ℍ ↦ siegelE p (a.1 + 1) τ ^ e a) := by
+  have hE : ∀ a : Fin ((p - 1) / 2), Continuous (fun τ : ℍ ↦ siegelE p (a.val + 1) τ ^ e a) := by
     intro a
-    have hc : Continuous (fun τ : ℍ ↦ siegelE p (a.1 + 1) τ) := by
+    have hc : Continuous (fun τ : ℍ ↦ siegelE p (a.val + 1) τ) := by
       simp_rw [siegelE_def]
       exact continuous_finset_prod' _ fun k _ ↦ hcont_sf _
-    have hne : ∀ τ : ℍ, siegelE p (a.1 + 1) τ ≠ 0 := fun τ ↦ by
+    have hne : ∀ τ : ℍ, siegelE p (a.val + 1) τ ≠ 0 := fun τ ↦ by
       rw [siegelE_def]
       exact Finset.prod_ne_zero_iff.mpr fun k _ ↦
         TauCeti.ModularForm.siegelFunction_ne_zero (fun t ht ↦
           hdiv_ne a (t 0) (by simpa using congrFun ht 0)) τ.im_pos
     exact hc.zpow₀ (e a) (fun τ ↦ Or.inl (hne τ))
-  have hF : ∀ a : Fin ((p - 1) / 2), Continuous (fun τ : ℍ ↦ siegelF p (a.1 + 1) τ ^ f a) := by
+  have hF : ∀ a : Fin ((p - 1) / 2), Continuous (fun τ : ℍ ↦ siegelF p (a.val + 1) τ ^ f a) := by
     intro a
-    have hc : Continuous (fun τ : ℍ ↦ siegelF p (a.1 + 1) τ) := by
+    have hc : Continuous (fun τ : ℍ ↦ siegelF p (a.val + 1) τ) := by
       simp_rw [siegelF_def]
       exact hcont_sf _
-    have hne : ∀ τ : ℍ, siegelF p (a.1 + 1) τ ≠ 0 := fun τ ↦ by
+    have hne : ∀ τ : ℍ, siegelF p (a.val + 1) τ ≠ 0 := fun τ ↦ by
       rw [siegelF_def]
       exact TauCeti.ModularForm.siegelFunction_ne_zero (fun t ht ↦
         hdiv_ne a (t 1) (by simpa using congrFun ht 1)) τ.im_pos
@@ -884,19 +885,19 @@ private lemma siegelProd_units_map {R S : Type*} [CommRing R] [CommRing S] (ψ :
     {p : ℕ} (ζ : R) (e f : Fin ((p - 1) / 2) → ℤ) :
     (((∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R))
-          (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ e a) *
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R))
+          (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ e a) *
       (∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
+          (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
         (PowerSeries R)ˣ) : PowerSeries R).map ψ =
     (((∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom S))
-          (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ e a) *
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom S))
+          (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ e a) *
       (∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          (siegelFSeries p (ψ ζ) (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
+          (siegelFSeries p (ψ ζ) (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
         (PowerSeries S)ˣ) : PowerSeries S) := by
   let m : (PowerSeries R)ˣ →* (PowerSeries S)ˣ := Units.map (PowerSeries.map ψ).toMonoidHom
   change ((m _ : (PowerSeries S)ˣ) : PowerSeries S) = _
@@ -918,17 +919,17 @@ private lemma siegelProd_units_toLaurent {R : Type*} [Field R]
     {p : ℕ} (ζ : R) (e f : Fin ((p - 1) / 2) → ℤ) :
     ((((∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R))
-          (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ e a) *
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R))
+          (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ e a) *
       (∏ a : Fin ((p - 1) / 2),
         (PowerSeries.unitOfConstantCoeffOne
-          (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
+          (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
         (PowerSeries R)ˣ) : PowerSeries R) : LaurentSeries R) =
     (∏ a : Fin ((p - 1) / 2),
-        (((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R) : PowerSeries R) :
+        (((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R) : PowerSeries R) :
           LaurentSeries R) ^ e a) *
       (∏ a : Fin ((p - 1) / 2),
-        ((siegelFSeries p ζ (a.1 + 1) : PowerSeries R) : LaurentSeries R) ^ f a) := by
+        ((siegelFSeries p ζ (a.val + 1) : PowerSeries R) : LaurentSeries R) ^ f a) := by
   let toL : (PowerSeries R)ˣ →* (LaurentSeries R)ˣ :=
     Units.map (HahnSeries.ofPowerSeries ℤ R : PowerSeries R →+* LaurentSeries R).toMonoidHom
   change Units.coeHom (LaurentSeries R) (toL _) = _
@@ -946,41 +947,41 @@ private lemma siegelProd_units_constantCoeff {R : Type*} [CommRing R]
     PowerSeries.constantCoeff
       (((∏ a : Fin ((p - 1) / 2),
           (PowerSeries.unitOfConstantCoeffOne
-            ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R))
-            (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ e a) *
+            ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R))
+            (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ e a) *
         (∏ a : Fin ((p - 1) / 2),
           (PowerSeries.unitOfConstantCoeffOne
-            (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
+            (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) :
           (PowerSeries R)ˣ) : PowerSeries R) = 1 := by
   let cHom : (PowerSeries R)ˣ →* Rˣ := Units.map PowerSeries.constantCoeff.toMonoidHom
   change ((cHom _ : Rˣ) : R) = 1
   have h1 : cHom
       ((∏ a : Fin ((p - 1) / 2),
           (PowerSeries.unitOfConstantCoeffOne
-            ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R))
-            (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ e a) *
+            ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R))
+            (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ e a) *
         (∏ a : Fin ((p - 1) / 2),
           (PowerSeries.unitOfConstantCoeffOne
-            (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a)) = 1 := by
+            (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a)) = 1 := by
     rw [map_mul, map_prod, map_prod]
     have hE : ∀ a : Fin ((p - 1) / 2),
         cHom ((PowerSeries.unitOfConstantCoeffOne
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R))
-          (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ e a) = 1 := fun a ↦ by
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R))
+          (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ e a) = 1 := fun a ↦ by
       rw [map_zpow]
       have : cHom (PowerSeries.unitOfConstantCoeffOne
-          ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom R))
-          (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) = 1 := by
+          ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom R))
+          (siegelEIntSeries_map_constantCoeff p (a.val + 1))) = 1 := by
         apply Units.ext
         simp [cHom, PowerSeries.val_unitOfConstantCoeffOne, siegelEIntSeries_map_constantCoeff]
       rw [this, _root_.one_zpow]
     have hF : ∀ a : Fin ((p - 1) / 2),
         cHom ((PowerSeries.unitOfConstantCoeffOne
-          (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) = 1 :=
+          (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ f a) = 1 :=
             fun a ↦ by
       rw [map_zpow]
       have : cHom (PowerSeries.unitOfConstantCoeffOne
-          (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) = 1 := by
+          (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) = 1 := by
         apply Units.ext
         simp [cHom, PowerSeries.val_unitOfConstantCoeffOne, siegelFSeries_constantCoeff]
       rw [this, _root_.one_zpow]
@@ -992,10 +993,10 @@ private lemma exists_dvd_sub_of_pow_mem_constantUnits {p : ℕ} [NeZero p]
     {ℓ : ℕ} (hℓ : ℓ.Prime) {u : ModularForm.modularUnitSubgroup (Gamma1 p)}
     {ef : gamma1SiegelLattice p}
     (hker_mem : u ^ ℓ * (gamma1SiegelUnit hp hp5 ef)⁻¹ ∈ ModularForm.constantUnits (Gamma1 p)) :
-    ∃ c : ℤ, ∀ a : Fin ((p - 1) / 2), (ℓ : ℤ) ∣ ef.1.1 a - c ∧ (ℓ : ℤ) ∣ ef.1.2 a - c := by
-  let uMero : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient := u.1.1
+    ∃ c : ℤ, ∀ a : Fin ((p - 1) / 2), (ℓ : ℤ) ∣ ef.val.1 a - c ∧ (ℓ : ℤ) ∣ ef.val.2 a - c := by
+  let uMero : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient := u.val.val
   let efMero : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient :=
-    (gamma1SiegelUnit hp hp5 ef).1.1
+    (gamma1SiegelUnit hp hp5 ef).val.val
   obtain ⟨c₀, hc₀⟩ := ModularForm.mem_constantUnits.mp hker_mem
   have hu_pow_eq : uMero ^ ℓ = algebraMap ℂ _ (c₀ : ℂ) * efMero := by
     have h1 : algebraMap ℂ _ (c₀ : ℂ) = uMero ^ ℓ * efMero⁻¹ := by
@@ -1005,9 +1006,9 @@ private lemma exists_dvd_sub_of_pow_mem_constantUnits {p : ℕ} [NeZero p]
   have hef_val : ∀ τ : ℍ,
       efMero (ofQuotient (Quotient.mk _ τ)) =
         (((∏ a : Fin ((p - 1) / 2), (∏ k : Fin p, TauCeti.ModularForm.siegelFunction
-            ![(a.1 + 1 : ℝ) / p, (k.1 : ℝ) / p] τ) ^ ef.1.1 a) *
+            ![(a.val + 1 : ℝ) / p, (k.val : ℝ) / p] τ) ^ ef.val.1 a) *
           (∏ a : Fin ((p - 1) / 2), TauCeti.ModularForm.siegelFunction
-            ![0, (a.1 + 1 : ℝ) / p] τ ^ ef.1.2 a) : ℂ) : OnePoint ℂ) := fun τ ↦ by
+            ![0, (a.val + 1 : ℝ) / p] τ ^ ef.val.2 a) : ℂ) : OnePoint ℂ) := fun τ ↦ by
     change ((gamma1SiegelUnit hp hp5 ef :
       (MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)ˣ) :
         MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient)
@@ -1015,7 +1016,7 @@ private lemma exists_dvd_sub_of_pow_mem_constantUnits {p : ℕ} [NeZero p]
     rw [gamma1SiegelUnit_apply, siegelEFProd_def]
     simp only [siegelE_def, siegelF_def, Nat.cast_add, Nat.cast_one]
   obtain ⟨c_ef, d_ef, hc_ef, hq_ef⟩ := exists_const_laurentQExpansion_siegelEF
-    ef.1.1 ef.1.2 efMero hef_val
+    ef.val.1 ef.val.2 efMero hef_val
   let K := CyclotomicField p ℚ
   have : NeZero (p : ℚ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne p)⟩
   have : IsCyclotomicExtension {p} ℚ K := CyclotomicField.isCyclotomicExtension p ℚ
@@ -1026,51 +1027,52 @@ private lemma exists_dvd_sub_of_pow_mem_constantUnits {p : ℕ} [NeZero p]
   let S_O_unit : (PowerSeries (NumberField.RingOfIntegers K))ˣ :=
     (∏ a : Fin ((p - 1) / 2),
       (PowerSeries.unitOfConstantCoeffOne
-        ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom (NumberField.RingOfIntegers K)))
-        (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ ef.1.1 a) *
+        ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom (NumberField.RingOfIntegers K)))
+        (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ ef.val.1 a) *
     (∏ a : Fin ((p - 1) / 2),
       (PowerSeries.unitOfConstantCoeffOne
-        (siegelFSeries p hζ.toInteger (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ ef.1.2 a)
+        (siegelFSeries p hζ.toInteger (a.val +
+            1)) (siegelFSeries_constantCoeff _ _ _)) ^ ef.val.2 a)
   let S_K_unit : (PowerSeries K)ˣ :=
     (∏ a : Fin ((p - 1) / 2),
       (PowerSeries.unitOfConstantCoeffOne
-        ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom K))
-        (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ ef.1.1 a) *
+        ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom K))
+        (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ ef.val.1 a) *
     (∏ a : Fin ((p - 1) / 2),
       (PowerSeries.unitOfConstantCoeffOne
-        (siegelFSeries p ζ (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ ef.1.2 a)
+        (siegelFSeries p ζ (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ ef.val.2 a)
   let S_C_unit : (PowerSeries ℂ)ˣ :=
     (∏ a : Fin ((p - 1) / 2),
       (PowerSeries.unitOfConstantCoeffOne
-        ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom ℂ))
-        (siegelEIntSeries_map_constantCoeff p (a.1 + 1))) ^ ef.1.1 a) *
+        ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom ℂ))
+        (siegelEIntSeries_map_constantCoeff p (a.val + 1))) ^ ef.val.1 a) *
     (∏ a : Fin ((p - 1) / 2),
       (PowerSeries.unitOfConstantCoeffOne
-        (siegelFSeries p ζC (a.1 + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ ef.1.2 a)
+        (siegelFSeries p ζC (a.val + 1)) (siegelFSeries_constantCoeff _ _ _)) ^ ef.val.2 a)
   have hSO_map : (S_O_unit : PowerSeries _).map (algebraMap (NumberField.RingOfIntegers K) K) =
       (S_K_unit : PowerSeries K) := by
     have h := siegelProd_units_map (algebraMap (NumberField.RingOfIntegers K) K)
-      hζ.toInteger ef.1.1 ef.1.2
+      hζ.toInteger ef.val.1 ef.val.2
     have hζ_eq : (algebraMap (NumberField.RingOfIntegers K) K) hζ.toInteger = ζ := rfl
     rw [hζ_eq] at h
     exact h
   have hSK_map : (S_K_unit : PowerSeries K).map φ = (S_C_unit : PowerSeries ℂ) := by
-    have h := siegelProd_units_map φ ζ ef.1.1 ef.1.2
+    have h := siegelProd_units_map φ ζ ef.val.1 ef.val.2
     rw [hφ] at h
     exact h
   have hSC_toL : ((S_C_unit : PowerSeries ℂ) : LaurentSeries ℂ) =
       (∏ a : Fin ((p - 1) / 2),
-        ((siegelEIntSeries p (a.1 + 1)).map (Int.castRingHom ℂ) : LaurentSeries ℂ) ^ ef.1.1 a) *
+        ((siegelEIntSeries p (a.val + 1)).map (Int.castRingHom ℂ) : LaurentSeries ℂ) ^ ef.val.1 a) *
       (∏ a : Fin ((p - 1) / 2),
-        (siegelFSeries p ζC (a.1 + 1) : LaurentSeries ℂ) ^ ef.1.2 a) :=
-    siegelProd_units_toLaurent ζC ef.1.1 ef.1.2
+        (siegelFSeries p ζC (a.val + 1) : LaurentSeries ℂ) ^ ef.val.2 a) :=
+    siegelProd_units_toLaurent ζC ef.val.1 ef.val.2
   have hSK_c0 : PowerSeries.constantCoeff (S_K_unit : PowerSeries K) = 1 :=
-    siegelProd_units_constantCoeff ζ ef.1.1 ef.1.2
+    siegelProd_units_constantCoeff ζ ef.val.1 ef.val.2
   have hSC_c0 : PowerSeries.constantCoeff (S_C_unit : PowerSeries ℂ) = 1 :=
-    siegelProd_units_constantCoeff ζC ef.1.1 ef.1.2
+    siegelProd_units_constantCoeff ζC ef.val.1 ef.val.2
   let w : ℂ := Complex.exp (Complex.log (((c₀ : ℂ) * c_ef)⁻¹) / (ℓ : ℂ))
   have hw_pow : w ^ ℓ = ((c₀ : ℂ) * c_ef)⁻¹ := by
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hℓC : (ℓ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hℓ.ne_zero
     rw [mul_div_cancel₀ _ hℓC, Complex.exp_log (inv_ne_zero (mul_ne_zero c₀.ne_zero hc_ef))]
   let u₁ : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient :=
@@ -1101,7 +1103,7 @@ private lemma exists_dvd_sub_of_pow_mem_constantUnits {p : ℕ} [NeZero p]
   have hSC_ord : ((S_C_unit : PowerSeries ℂ) : LaurentSeries ℂ).orderTop = 0 := by
     rw [PowerSeries.orderTop_coe]
     have hord0 : (S_C_unit : PowerSeries ℂ).order = 0 :=
-      le_zero_iff.mp (PowerSeries.order_le 0 (by
+      nonpos_iff_eq_zero.mp (PowerSeries.order_le 0 (by
         rw [PowerSeries.coeff_zero_eq_constantCoeff, hSC_c0]; exact one_ne_zero))
     rw [hord0]
     rfl
@@ -1214,25 +1216,25 @@ private lemma exists_siegelUnit_mul_inv_mem_constantUnits {p : ℕ} [NeZero p]
     {ℓ : ℕ} (hℓ : ℓ.Prime) {u : ModularForm.modularUnitSubgroup (Gamma1 p)}
     {ef : gamma1SiegelLattice p} {c : ℤ}
     (hker_mem : u ^ ℓ * (gamma1SiegelUnit hp hp5 ef)⁻¹ ∈ ModularForm.constantUnits (Gamma1 p))
-    (hc : ∀ a : Fin ((p - 1) / 2), (ℓ : ℤ) ∣ ef.1.1 a - c ∧ (ℓ : ℤ) ∣ ef.1.2 a - c) :
+    (hc : ∀ a : Fin ((p - 1) / 2), (ℓ : ℤ) ∣ ef.val.1 a - c ∧ (ℓ : ℤ) ∣ ef.val.2 a - c) :
     ∃ ef' : gamma1SiegelLattice p,
       (gamma1SiegelUnit hp hp5 ef' : _) * u⁻¹ ∈ ModularForm.constantUnits (Gamma1 p) := by
-  let uMero : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient := u.1.1
+  let uMero : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient := u.val.val
   let efMero : MeromorphicFunction ((Gamma1 p).map sl2zToPSL2R).CompactifiedQuotient :=
-    (gamma1SiegelUnit hp hp5 ef).1.1
+    (gamma1SiegelUnit hp hp5 ef).val.val
   obtain ⟨c₀, hc₀⟩ := ModularForm.mem_constantUnits.mp hker_mem
   have hu_pow_eq : uMero ^ ℓ = algebraMap ℂ _ (c₀ : ℂ) * efMero := by
     have h1 : algebraMap ℂ _ (c₀ : ℂ) = uMero ^ ℓ * efMero⁻¹ := by
       simpa [uMero, efMero] using hc₀
     have hef_ne : efMero ≠ 0 := Units.ne_zero _
     rw [h1, mul_assoc, inv_mul_cancel₀ hef_ne, mul_one]
-  let e' : Fin ((p - 1) / 2) → ℤ := fun a ↦ (ef.1.1 a - c) / (ℓ : ℤ)
-  let f' : Fin ((p - 1) / 2) → ℤ := fun a ↦ (ef.1.2 a - c) / (ℓ : ℤ)
-  have he_eq : ∀ a, ef.1.1 a = (ℓ : ℤ) * e' a + c := fun a ↦ by
-    have hmul : (ℓ : ℤ) * e' a = ef.1.1 a - c := Int.mul_ediv_cancel' (hc a).1
+  let e' : Fin ((p - 1) / 2) → ℤ := fun a ↦ (ef.val.1 a - c) / (ℓ : ℤ)
+  let f' : Fin ((p - 1) / 2) → ℤ := fun a ↦ (ef.val.2 a - c) / (ℓ : ℤ)
+  have he_eq : ∀ a, ef.val.1 a = (ℓ : ℤ) * e' a + c := fun a ↦ by
+    have hmul : (ℓ : ℤ) * e' a = ef.val.1 a - c := Int.mul_ediv_cancel' (hc a).1
     linarith
-  have hf_eq : ∀ a, ef.1.2 a = (ℓ : ℤ) * f' a + c := fun a ↦ by
-    have hmul : (ℓ : ℤ) * f' a = ef.1.2 a - c := Int.mul_ediv_cancel' (hc a).2
+  have hf_eq : ∀ a, ef.val.2 a = (ℓ : ℤ) * f' a + c := fun a ↦ by
+    have hmul : (ℓ : ℤ) * f' a = ef.val.2 a - c := Int.mul_ediv_cancel' (hc a).2
     linarith
   let ef1 : gamma1SiegelLattice p :=
     ⟨(fun _ ↦ 1, fun _ ↦ 1), ones_mem_gamma1SiegelLattice hp hp5⟩
@@ -1250,13 +1252,15 @@ private lemma exists_siegelUnit_mul_inv_mem_constantUnits {p : ℕ} [NeZero p]
     exact OnePoint.coe_injective h.symm
   let u_fun : ℍ → ℂ := fun τ ↦ uMero.finitePart (ofQuotient (Quotient.mk _ τ))
   have hu_eq : ∀ τ : ℍ, uMero (ofQuotient (Quotient.mk _ τ)) = (u_fun τ : OnePoint ℂ) := fun τ ↦
-    (MeromorphicFunction.coe_finitePart (ModularForm.mem_modularUnitSubgroup.mp u.2 τ).2).symm
+    (MeromorphicFunction.coe_finitePart
+        (ModularForm.mem_modularUnitSubgroup.mp u.property τ).2).symm
   have hu_isUnit : ModularForm.IsModularUnit (Gamma1 p) u_fun := by
     rw [ModularForm.isModularUnit_def]
-    exact ⟨u.1, u.2, hu_eq⟩
+    exact ⟨u.val, u.property, hu_eq⟩
   obtain ⟨hu_mdiff, hu_fun_ne, hu_fun_inv, -⟩ :=
     (ModularForm.isModularUnit_iff_mdifferentiable (Gamma1 p)).mp hu_isUnit
-  have hu_pow_val : ∀ τ : ℍ, u_fun τ ^ ℓ = (c₀ : ℂ) * siegelEFProd p ef.1.1 ef.1.2 τ := fun τ ↦ by
+  have hu_pow_val : ∀ τ : ℍ, u_fun τ ^ ℓ = (c₀ : ℂ) * siegelEFProd p ef.val.1 ef.val.2 τ :=
+      fun τ ↦ by
     have h1 := congrFun (congrArg DFunLike.coe hu_pow_eq) (ofQuotient (Quotient.mk _ τ))
     have hL : (uMero ^ ℓ) (ofQuotient (Quotient.mk _ τ)) = ((u_fun τ ^ ℓ : ℂ) : OnePoint ℂ) := by
       have hpow_apply : ∀ (n : ℕ),
@@ -1267,38 +1271,38 @@ private lemma exists_siegelUnit_mul_inv_mem_constantUnits {p : ℕ} [NeZero p]
           rw [pow_succ, pow_succ, MeromorphicFunction.mul_apply_of_eq_coe ih (hu_eq τ)]
       exact hpow_apply ℓ
     have hR : (algebraMap ℂ _ (c₀ : ℂ) * efMero) (ofQuotient (Quotient.mk _ τ)) =
-        (((c₀ : ℂ) * siegelEFProd p ef.1.1 ef.1.2 τ : ℂ) : OnePoint ℂ) :=
+        (((c₀ : ℂ) * siegelEFProd p ef.val.1 ef.val.2 τ : ℂ) : OnePoint ℂ) :=
       MeromorphicFunction.mul_apply_of_eq_coe (congrFun (MeromorphicFunction.coe_algebraMap _) _)
         (gamma1SiegelUnit_apply hp hp5 ef τ)
     rw [hL, hR] at h1
     exact OnePoint.coe_injective h1
   have hfactor : ∀ τ : ℍ,
-      siegelEFProd p ef.1.1 ef.1.2 τ =
+      siegelEFProd p ef.val.1 ef.val.2 τ =
         siegelEFProd p e' f' τ ^ ℓ * (c₁ : ℂ) ^ c := fun τ ↦ by
     rw [← h1_val τ]
     simp only [siegelEFProd_def, mul_pow, mul_zpow, zpow_one]
-    have hE_ne : ∀ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ ≠ 0 := fun a ↦ by
+    have hE_ne : ∀ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ ≠ 0 := fun a ↦ by
       have h1 := siegelEFProd_ne_zero hp5 (Pi.single a 1) 0 τ
       rw [siegelEFProd_def, Finset.prod_eq_single a
         (fun b _ hb ↦ by simp [Pi.single_eq_of_ne hb])
         (fun h0 ↦ absurd (Finset.mem_univ a) h0)] at h1
       simpa using h1
-    have hF_ne : ∀ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ ≠ 0 := fun a ↦ by
+    have hF_ne : ∀ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ ≠ 0 := fun a ↦ by
       have h1 := siegelEFProd_ne_zero hp5 0 (Pi.single a 1) τ
       simp only [siegelEFProd_def, Pi.zero_apply, zpow_zero, Finset.prod_const_one, one_mul] at h1
       rw [Finset.prod_eq_single a
         (fun b _ hb ↦ by simp [Pi.single_eq_of_ne hb])
         (fun h0 ↦ absurd (Finset.mem_univ a) h0)] at h1
       simpa using h1
-    have hE_split : ∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ ^ ef.1.1 a =
-        (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ ^ e' a) ^ ℓ *
-          (∏ a : Fin ((p - 1) / 2), siegelE p (a.1 + 1) τ) ^ c := by
+    have hE_split : ∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ ^ ef.val.1 a =
+        (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ ^ e' a) ^ ℓ *
+          (∏ a : Fin ((p - 1) / 2), siegelE p (a.val + 1) τ) ^ c := by
       rw [← Finset.prod_pow, ← Finset.prod_zpow, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun a _ ↦ ?_
       rw [he_eq a, zpow_add₀ (hE_ne a), ← zpow_natCast, ← _root_.zpow_mul, mul_comm (e' a)]
-    have hF_split : ∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ ^ ef.1.2 a =
-        (∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ ^ f' a) ^ ℓ *
-          (∏ a : Fin ((p - 1) / 2), siegelF p (a.1 + 1) τ) ^ c := by
+    have hF_split : ∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ ^ ef.val.2 a =
+        (∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ ^ f' a) ^ ℓ *
+          (∏ a : Fin ((p - 1) / 2), siegelF p (a.val + 1) τ) ^ c := by
       rw [← Finset.prod_pow, ← Finset.prod_zpow, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun a _ ↦ ?_
       rw [hf_eq a, zpow_add₀ (hF_ne a), ← zpow_natCast, ← _root_.zpow_mul, mul_comm (f' a)]
@@ -1378,13 +1382,13 @@ theorem gamma1SiegelPrincipalDivisors_eq_principalCuspidalDivisors {p : ℕ} [Ne
     intro x hx
     induction x using QuotientAddGroup.induction_on with
     | H D =>
-      change QuotientAddGroup.mk D.1 = 0 at hx
+      change QuotientAddGroup.mk D.val = 0 at hx
       rw [QuotientAddGroup.eq_zero_iff] at hx
       exact (QuotientAddGroup.eq_zero_iff D).mpr hx
   have : Finite Q := Finite.of_injective qInj hqInj
   have hnt : Nontrivial Q := by
     have hlt : S < P := lt_of_le_of_ne hle hne
-    obtain ⟨D₀, hD₀P, hD₀S⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨D₀, hD₀P, hD₀S⟩ := exists_mem_notMem_of_lt hlt
     refine ⟨⟨QuotientAddGroup.mk ⟨D₀, hD₀P⟩, 0, ?_⟩⟩
     rw [Ne, QuotientAddGroup.eq_zero_iff]
     exact hD₀S

@@ -30,6 +30,12 @@ Over a measure space $(\Omega, \Sigma, \mu)$ with $L^0(\mu)$ (`Ω →ₘ[μ] ℝ
   `Lp.instHasIsometricFatouProperty`, `Lp.instIsBanachFunctionSpaceTop`,
   `Lp.instIsBanachFunctionSpaceOfIsFiniteMeasure`,
   `nontrivial_and_isBanachFunctionSpace_lp_two_Icc`, `not_isBanachFunctionSpace_lp_one_real`.
+
+## References
+
+* Roger Arnau, Jose M. Calabuig, Ezgi Erdoğan, Enrique A. Sánchez Pérez, *Lattice Lipschitz
+  superposition operators on Banach function spaces*, arXiv:2406.03895 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -910,14 +916,17 @@ instance instHasIsometricFatouProperty [Fact (1 ≤ p)] :
     obtain ⟨M, hM⟩ := hbdd
     have hg_lt : eLpNorm g p μ < ∞ :=
       (heLp_le M fun n ↦ hM (Set.mem_range_self n)).trans_lt ENNReal.ofReal_lt_top
-    refine ⟨⟨g, hg_lt⟩, rfl, fun C hC ↦ ?_⟩
+    have hp : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+    refine ⟨⟨g, (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero hp).mpr hg_lt⟩, rfl, fun C hC ↦ ?_⟩
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top (heLp_le C hC)).trans_eq
       (ENNReal.toReal_ofReal ((norm_nonneg (f 0)).trans (hC 0)))
 
 /-- `Lp ℝ ∞ μ` is unconditionally a Banach function space over any measure space `(Ω, μ)`. -/
 instance instIsBanachFunctionSpaceTop : IsBanachFunctionSpace μ (Lp ℝ ∞ μ) where
   exists_toAEEqFun_eq_const_one :=
-    ⟨⟨AEEqFun.const Ω (1 : ℝ), (memLp_top_const (1 : ℝ)).eLpNorm_mk_lt_top⟩, rfl⟩
+    ⟨⟨AEEqFun.const Ω (1 : ℝ),
+      (Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero ENNReal.top_ne_zero).mpr
+        (memLp_top_const (1 : ℝ)).eLpNorm_mk_lt_top⟩, rfl⟩
 
 /-- Over a finite measure space `(Ω, μ)`, `Lp ℝ p μ` is a Banach function space for `1 ≤ p ≤ ∞`. -/
 instance instIsBanachFunctionSpaceOfIsFiniteMeasure [Fact (1 ≤ p)] [IsFiniteMeasure μ] :
@@ -953,8 +962,8 @@ theorem not_isBanachFunctionSpace_lp_one_real :
   rintro ⟨u, hu⟩
   let c1 : ℝ →ₘ[volume] ℝ := AEEqFun.const ℝ (1 : ℝ)
   have hmem : c1 ∈ Lp ℝ 1 (volume : Measure ℝ) := by
-    rw [show c1 = (u : ℝ →ₘ[volume] ℝ) from hu.symm]; exact u.2
-  rw [Lp.mem_Lp_iff_eLpNorm_lt_top] at hmem
+    rw [show c1 = (u : ℝ →ₘ[volume] ℝ) from hu.symm]; exact u.property
+  rw [Lp.mem_Lp_iff_eLpNorm_lt_top_of_ne_zero one_ne_zero] at hmem
   have heLp : eLpNorm c1 1 (volume : Measure ℝ) = ∞ := by
     change eLpNorm (AEEqFun.mk (fun _ : ℝ ↦ (1 : ℝ)) aestronglyMeasurable_const)
       1 (volume : Measure ℝ) = ∞

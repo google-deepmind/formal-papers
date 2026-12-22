@@ -4,7 +4,9 @@ public import Mathlib.GroupTheory.Frattini
 public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import TauCeti.GroupTheory.PLowerCentralSeries
 
-import TauCeti.GroupTheory.ExponentPrime
+import Mathlib.GroupTheory.IndexNormal
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 import TauCeti.GroupTheory.Frattini
 
 /-!
@@ -38,6 +40,11 @@ ideals.
   `Ideal.primesOver_base_eq_singleton_of_isFrattiniExtension`,
   `Ideal.inertia_eq_top_of_isFrattiniExtension`, `Ideal.inertiaDeg_eq_one_of_isFrattiniExtension`,
   `Ideal.ramificationIdx_eq_card_of_isFrattiniExtension`: Frattini total ramification.
+
+## References
+
+* Xuanlong Ma, Samir Zahirović, Yubo Lv, Yanhong She, *Forbidden subgraphs in enhanced power
+  graphs of finite groups*, arXiv:2104.04754 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,11 +76,12 @@ theorem isDGenerated_iff_exists_fin_range {G : Type*} [Group G] {d : ℕ} :
   · rcases S.eq_empty_or_nonempty with rfl | ⟨x₀, _⟩
     · exact ⟨fun _ ↦ 1, by rw [Set.range_const, Subgroup.closure_singleton_one]; simpa using hcl⟩
     · let e := S.equivFin
-      refine ⟨fun i ↦ if h : i.1 < S.card then (e.symm ⟨i.1, h⟩).1 else x₀,
+      refine ⟨fun i ↦ if h : i.val < S.card then (e.symm ⟨i.val, h⟩).val else x₀,
         top_unique (hcl ▸ Subgroup.closure_mono fun g hg ↦ ?_)⟩
       let idx := e ⟨g, hg⟩
-      exact ⟨⟨idx.1, idx.2.trans_le hcard⟩,
-        by simp only [idx.2, ↓reduceDIte]; exact congr_arg Subtype.val (e.symm_apply_apply ⟨g, hg⟩)⟩
+      exact ⟨⟨idx.val, idx.isLt.trans_le hcard⟩,
+        by simp only [idx.isLt, ↓reduceDIte]; exact congr_arg Subtype.val (e.symm_apply_apply ⟨g,
+          hg⟩)⟩
 
 /-- Monotonicity of `Group.IsDGenerated` in the generator bound. -/
 theorem IsDGenerated.mono {G : Type*} [Group G] {d₁ d₂ : ℕ} (h : IsDGenerated G d₁)
@@ -291,7 +299,7 @@ theorem IsFrattiniExtension.closure_range_eq_top [IsCoatomic (Subgroup G)] {π :
         QuotientGroup.mk (s := π.ker) (Sum.elim y (Subtype.val : π.ker → G) x) := by
     rintro (i | k)
     · rfl
-    · exact QuotientGroup.eq.mpr (by simp [k.2])
+    · exact QuotientGroup.eq.mpr (by simp [k.property])
   have htau := TauCeti.closure_range_eq_top_of_le_frattini hs hπ.ker_le_frattini hmod
   rw [hsum] at htau
   refine top_unique (htau ▸ (Subgroup.closure_le _).mpr
@@ -759,7 +767,7 @@ theorem primesOver_eq_singleton_of_isFrattiniExtension {C B G Gbar : Type*} [Com
     have hk_top : (k : G) ∈ stabilizer G Q := hstab_G.symm ▸ Subgroup.mem_top (k : G)
     exact mem_stabilizer_iff.mpr (mem_stabilizer_iff.mp hk_top)
   have : SMulCommClass π.ker C B := ⟨fun h c b ↦ by
-    have hπh : π h = 1 := h.2; simp [Algebra.smul_def, Subgroup.smul_def, ← hcompat, hπh]⟩
+    have hπh : π h = 1 := h.property; simp [Algebra.smul_def, Subgroup.smul_def, ← hcompat, hπh]⟩
   rw [← Algebra.IsInvariant.orbit_eq_primesOver C B π.ker q Q]
   exact orbit_eq_singleton_of_stabilizer_eq_top hstab_ker
 

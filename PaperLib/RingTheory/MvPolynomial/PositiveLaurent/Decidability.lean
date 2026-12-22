@@ -33,6 +33,8 @@ given an oracle `hExistPos` for rational positive box positivity `ExistPosOnBox`
 * M. Einsiedler, R. Mouat, and S. Tuncel, *When Does a Submodule of
   $(\mathbb{R}[x_1, \dots, x_k])^n$ Contain a Positive Element?*, Monatshefte für Mathematik 140
   (2003), no. 4, 267–283, Lemma 5.3 & Procedure 6.3.
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -737,9 +739,9 @@ private lemma exists_mem_of_mem_support_ofMonomialList {m : ℕ} (p : RatPoly)
   | nil => simp [MvPolynomial.ofMonomialList_nil] at hβ
   | cons t ps ih =>
     rw [ofMonomialList_cons_ofExpList, MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, MvPolynomial.coeff_monomial] at hβ
-    by_cases hEq : ofExpList m t.1 = β
-    · exact ⟨t, List.mem_cons_self .., hEq⟩
+      add_apply, MvPolynomial.coeff_monomial] at hβ
+    by_cases hEq : β = ofExpList m t.1
+    · exact ⟨t, List.mem_cons_self .., hEq.symm⟩
     · simp only [hEq, ↓reduceIte, zero_add] at hβ
       obtain ⟨s, hs, hsEq⟩ := ih (MvPolynomial.mem_support_iff.mpr hβ)
       exact ⟨s, List.mem_cons_of_mem t hs, hsEq⟩
@@ -1031,7 +1033,7 @@ private theorem exists_validTrace_aux (k : ℕ) :
       refine ⟨fun m ↦ ?_, fun hzero ↦ ?_⟩
       · have hm : m = 0 := by ext j; exact Fin.elim0 j
         rw [hm]; exact le_of_lt hcoeff
-      · rw [hzero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+      · rw [hzero, AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
         exact lt_irrefl 0 hcoeff
     refine ⟨[(((0, n), G), Sum.inl ((1 : ℚ), (1 : ℚ)))], by simp, ?_, ?_, by simp⟩
     · intro idx hidx

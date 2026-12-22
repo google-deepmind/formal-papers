@@ -29,6 +29,11 @@ Doob inequality, and the Hilbert-space upper BDG inequality from
 * `MeasureTheory.discreteBdgLowerConst`, `MeasureTheory.discreteBdgLowerConst_def`,
   `MeasureTheory.discreteBdgLowerConst_two`, `MeasureTheory.discreteBdgLowerConst_pos`.
 * `MeasureTheory.Martingale.bdg_lower_gt_two`, `MeasureTheory.Martingale.bdg_lower_lt_two`.
+
+## References
+
+* Yue Wu, *A randomised trapezoidal quadrature*, arXiv:2011.15086 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -721,7 +726,8 @@ theorem Martingale.bdg_lower_lt_two [IsFiniteMeasure μ]
         ← Real.rpow_natCast (V ω) 2, ← Real.rpow_add hV0]
       congr 1; push_cast; ring
   have hV_Lq_rpow : MemLp (fun ω ↦ V ω ^ (p - 1)) (ENNReal.ofReal q) μ := by
-    have hdiv := hV_Lp.norm_rpow_div (ENNReal.ofReal (p - 1))
+    have hdiv := hV_Lp.norm_rpow_div (q := ENNReal.ofReal (p - 1))
+      (Or.inl (ENNReal.ofReal_ne_zero_iff.mpr hp0)) ENNReal.ofReal_ne_top
     rw [ENNReal.toReal_ofReal hpm1.le, ← ENNReal.ofReal_div_of_pos hpm1] at hdiv
     exact hdiv.ae_eq (.of_forall fun ω ↦ by dsimp only; rw [Real.norm_of_nonneg (hV_nn ω)])
   have hZ_Lq : ∀ k < N, MemLp (Z k) (ENNReal.ofReal q) μ := fun k hk ↦
@@ -770,7 +776,7 @@ theorem Martingale.bdg_lower_lt_two [IsFiniteMeasure μ]
     have hint : ∀ n, Integrable (Nmg n) μ := fun n ↦ by
       rw [show Nmg n = ∑ k ∈ Finset.range n, D k by ext ω; simp [Nmg]]
       exact integrable_finsetSum' _ fun k _ ↦ hD_int k
-    refine ⟨hadp, fun s t hst ↦ ?_⟩
+    refine ⟨hadp, fun {s t} hst ↦ ?_⟩
     induction t, hst using Nat.le_induction with
     | base => exact (condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hint s)).eventuallyEq
     | succ k hsk ih =>
@@ -922,7 +928,8 @@ theorem Martingale.bdg_lower_lt_two [IsFiniteMeasure μ]
     have hS1_Lp : MemLp S₁ (ENNReal.ofReal (q / 2)) μ :=
       memLp_finsetSum (Finset.range N) fun k hk ↦ by
         have hZsq_Lp : MemLp (fun ω ↦ ‖Z k ω‖ ^ 2) (ENNReal.ofReal (q / 2)) μ := by
-          have hpow := (hZ_Lq k (Finset.mem_range.mp hk)).norm_rpow_div (ENNReal.ofReal 2)
+          have hpow := (hZ_Lq k (Finset.mem_range.mp hk)).norm_rpow_div (q := ENNReal.ofReal 2)
+            (Or.inl (ENNReal.ofReal_ne_zero_iff.mpr hq0)) ENNReal.ofReal_ne_top
           rw [ENNReal.toReal_ofReal zero_le_two, ← ENNReal.ofReal_div_of_pos two_pos] at hpow
           exact hpow.ae_eq (.of_forall fun ω ↦ by
             dsimp only; rw [Real.rpow_two])
@@ -936,7 +943,8 @@ theorem Martingale.bdg_lower_lt_two [IsFiniteMeasure μ]
     have hS2_Lp : MemLp S₂ (ENNReal.ofReal (q / 2)) μ :=
       memLp_finsetSum (Finset.range N) fun k hk ↦ by
         have hZsq_Lp : MemLp (fun ω ↦ ‖Z k ω‖ ^ 2) (ENNReal.ofReal (q / 2)) μ := by
-          have hpow := (hZ_Lq k (Finset.mem_range.mp hk)).norm_rpow_div (ENNReal.ofReal 2)
+          have hpow := (hZ_Lq k (Finset.mem_range.mp hk)).norm_rpow_div (q := ENNReal.ofReal 2)
+            (Or.inl (ENNReal.ofReal_ne_zero_iff.mpr hq0)) ENNReal.ofReal_ne_top
           rw [ENNReal.toReal_ofReal zero_le_two, ← ENNReal.ofReal_div_of_pos two_pos] at hpow
           exact hpow.ae_eq (.of_forall fun ω ↦ by
             dsimp only; rw [Real.rpow_two])

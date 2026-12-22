@@ -65,6 +65,12 @@ together with the quadratic cardinality example and concrete `Fin 2` sharpness c
   `Optimization.exists_not_hasSubmodularityRatio_add_of_not`,
   `Optimization.exists_not_hasSubmodularityRatio_smul_neg`,
   `Optimization.exists_not_hasSubmodularityRatio_min_const_of_not_monotone`.
+
+## References
+
+* Jayanth Bhargav, Mahsa Ghasemi, Shreyas Sundaram, *Submodular Information Selection for
+  Hypothesis Testing with Misclassification Penalties*, arXiv:2405.10930 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

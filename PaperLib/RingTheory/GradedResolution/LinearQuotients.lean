@@ -51,6 +51,11 @@ monomial ideals:
 * `TauCeti.herzog_hibi_linearQuotients`, `TauCeti.isLinearResolution_of_hasLinearQuotients`,
   `TauCeti.isQuasiLinear_of_isLinearResolution`, `TauCeti.isQuasiLinear_of_hasLinearQuotients`.
 * `TauCeti.witness_linearQuotients_finThree_rat`, `TauCeti.witness_not_quasiLinear_finFour_rat`.
+
+## References
+
+* Jiawen Shan, Dancheng Lu, *Regularity of powers of path ideals of line graphs*,
+  arXiv:2305.00670 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,7 +448,7 @@ private lemma span_monomial_le_idealOfVars_of_pos {W : Type*} {B : Set (W →₀
   change MvPolynomial.monomial α (1 : k) ∈ MvPolynomial.idealOfVars W k
   rw [← MvPolynomial.ker_constantCoeff, RingHom.mem_ker, MvPolynomial.constantCoeff_eq,
     MvPolynomial.coeff_monomial, ite_eq_right_iff]
-  intro h0; have := hpos α hα; rw [h0, map_zero] at this; omega
+  intro h0; have := hpos α hα; rw [← h0, map_zero] at this; omega
 
 private noncomputable def quotientIdealObjIsoOfEq {W : Type u} {I J : Ideal (MvPolynomial W k)}
     (hI : I.IsHomogeneous (mvPolynomialGrade W k))
@@ -552,7 +557,7 @@ private lemma prefixIdeal_eq_top_of_hasLinearQuotientsSeq {q : ℕ}
       {i : Fin q | (i : ℕ) < q} =
       (fun α : V →₀ ℕ ↦ MvPolynomial.monomial α (1 : k)) ''
         MvPolynomial.minimalMonomialExponents I := by
-    rw [show {i : Fin q | (i : ℕ) < q} = Set.univ from Set.eq_univ_of_forall fun i ↦ i.2,
+    rw [show {i : Fin q | (i : ℕ) < q} = Set.univ from Set.eq_univ_of_forall fun i ↦ i.isLt,
       Set.image_univ, ← hlq.2.2.1]; ext p; simp
   rw [prefixIdeal, hset, ← hlq.1.eq_span_minimalMonomialExponents]
 
@@ -568,7 +573,7 @@ private lemma polyBetti_quotientIdealObj_prefixIdeal_ind [Finite V] {q : ℕ}
           (isHomogeneous_ideal_of_isMonomialIdeal V k (prefixIdeal_isMonomialIdeal f m)))
           (n + 1) b =
           if b = (d : ℤ) + n then
-            ∑ j : Fin m, (S ⟨j.1, lt_of_lt_of_le j.2 hm⟩).card.choose n
+            ∑ j : Fin m, (S ⟨j.val, lt_of_lt_of_le j.isLt hm⟩).card.choose n
           else 0) := by
   intro m; induction m with
   | zero =>
@@ -591,9 +596,9 @@ private lemma polyBetti_quotientIdealObj_prefixIdeal_ind [Finite V] {q : ℕ}
       have hSC : SC.ShortExact := colonShortComplex_shortExact hu hIm
       have hcol : Im.colon ({u} : Set (MvPolynomial V k)) =
           MvPolynomial.coordVarIdeal k (S j : Set V) := by
-        rw [show Im = prefixIdeal (k := k) f j.1 from rfl, prefixIdeal,
+        rw [show Im = prefixIdeal (k := k) f j.val from rfl, prefixIdeal,
           show ((fun i : Fin q ↦ MvPolynomial.monomial (f i) (1 : k)) ''
-            {i : Fin q | (i : ℕ) < j.1}) =
+            {i : Fin q | (i : ℕ) < j.val}) =
             {MvPolynomial.monomial (f i) (1 : k) | (i : Fin q) (_ : i < j)} from by
               ext x; simp only [Set.mem_image, Set.mem_ofPred_eq, Fin.lt_def, exists_prop]]
         exact hlq.2.2.2 j
@@ -674,8 +679,8 @@ theorem herzog_hibi_linearQuotients [Finite V] {q : ℕ}
       · have hIbot : I = ⊥ := by
           rw [← prefixIdeal_eq_top_of_hasLinearQuotientsSeq (k := k) hlq]; simp [prefixIdeal]
         have : Subsingleton (ofIdealObj V k I hI) := ⟨fun x y ↦ Subtype.ext <| by
-          have hx : x.1 = 0 := (Submodule.mem_bot (R := MvPolynomial V k)).mp (hIbot ▸ x.2)
-          have hy : y.1 = 0 := (Submodule.mem_bot (R := MvPolynomial V k)).mp (hIbot ▸ y.2)
+          have hx : x.val = 0 := (Submodule.mem_bot (R := MvPolynomial V k)).mp (hIbot ▸ x.property)
+          have hy : y.val = 0 := (Submodule.mem_bot (R := MvPolynomial V k)).mp (hIbot ▸ y.property)
           exact hx.trans hy.symm⟩
         have hreg : polyReg (ofIdealObj V k I hI) = ⊥ := (polyReg_eq_bot_iff _).mpr inferInstance
         intro i b; rw [(polyReg_le_withBot_iff _ ⊥).mp hreg.le i b (WithBot.bot_lt_coe _)]; simp
@@ -790,34 +795,35 @@ private lemma polyBetti_ofIdealObj_zero_ne_zero_of_mem_minimal [Finite V]
   let M := ofIdealObj V k I hIhom; let K := mvPolynomialResidueObj V k
   let mk := Ideal.Quotient.mk (idealOfVars V k)
   let φlin : ↥M →ₗ[MvPolynomial V k] ↥(K.shiftObj (α.degree : ℤ)) :=
-    { toFun := fun x ↦ mk (MvPolynomial.C (x.1.coeff α))
+    { toFun := fun x ↦ mk (MvPolynomial.C (x.val.coeff α))
       map_add' := fun x y ↦ by
-        change mk (MvPolynomial.C ((x.1 + y.1).coeff α)) = _
-        rw [show (x.1 + y.1).coeff α = x.1.coeff α + y.1.coeff α from
-          congrArg (fun g : (V →₀ ℕ) →₀ k ↦ g α) (AddMonoidAlgebra.coeff_add x.1 y.1),
+        change mk (MvPolynomial.C ((x.val + y.val).coeff α)) = _
+        rw [show (x.val + y.val).coeff α = x.val.coeff α + y.val.coeff α from
+          congrArg (fun g : (V →₀ ℕ) →₀ k ↦ g α) (AddMonoidAlgebra.coeff_add x.val y.val),
           map_add, map_add]
       map_smul' := fun r x ↦ by
-        change mk (MvPolynomial.C ((r * x.1).coeff α)) = mk r * mk (MvPolynomial.C (x.1.coeff α))
-        rw [coeff_mul_eq_constantCoeff_mul_of_minimal hI hα r x.2, map_mul, map_mul]
+        change mk (MvPolynomial.C ((r * x.val).coeff α)) =
+            mk r * mk (MvPolynomial.C (x.val.coeff α))
+        rw [coeff_mul_eq_constantCoeff_mul_of_minimal hI hα r x.property, map_mul, map_mul]
         congr 1; exact (mvPolynomialResidueAlgEquiv V k).injective (by simp [mk]) }
   let φ : M ⟶ K.shiftObj (α.degree : ℤ) :=
     GradedModuleCat.ofHom φlin <| LinearMap.isHomogeneous_def.mpr fun p x hx ↦ by
       rw [add_zero, GradedModuleCat.mem_shiftObj_piece_iff]
-      have hxm : x.1 ∈ mvPolynomialGrade V k p :=
+      have hxm : x.val ∈ mvPolynomialGrade V k p :=
         (GradedModuleCat.mem_ofIdeal_piece_iff hIhom).mp hx
       by_cases hp : p = (α.degree : ℤ)
       · subst hp; rw [sub_self]
         refine (mem_quotientIdealGrading_piece_iff V k (isHomogeneous_idealOfVars V k)).mpr
-          ⟨MvPolynomial.C (x.1.coeff α), ?_, rfl⟩
+          ⟨MvPolynomial.C (x.val.coeff α), ?_, rfl⟩
         rw [← Nat.cast_zero, mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule]
-        exact MvPolynomial.isHomogeneous_C V (x.1.coeff α)
-      · have hcoeff0 : x.1.coeff α = 0 := by
+        exact MvPolynomial.isHomogeneous_C V (x.val.coeff α)
+      · have hcoeff0 : x.val.coeff α = 0 := by
           rcases lt_or_ge p 0 with hneg | hnn
           · rw [mvPolynomialGrade_of_neg V k hneg, Submodule.mem_bot] at hxm; simp [hxm]
           · lift p to ℕ using hnn
             rw [mvPolynomialGrade_natCast, MvPolynomial.mem_homogeneousSubmodule] at hxm
             exact hxm.coeff_eq_zero fun heq ↦ hp (congrArg Nat.cast heq.symm)
-        change mk (MvPolynomial.C (x.1.coeff α)) ∈ _; rw [hcoeff0, map_zero, map_zero]
+        change mk (MvPolynomial.C (x.val.coeff α)) ∈ _; rw [hcoeff0, map_zero, map_zero]
         exact Submodule.zero_mem _
   have hφne : φ ≠ 0 := fun h0 ↦ by
     have hev := LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h0)

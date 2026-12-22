@@ -43,6 +43,8 @@ Turing jump `Set.jump^[n] Z` under standard Lean axioms.
   641–642.
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapter IV.2
   (Theorem IV.2.2).
+* Jinwoo Kim, *Program Synthesis is $\Sigma_3^0$-Complete*, arXiv:2405.16997 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +220,7 @@ private theorem dom_eval_jump_iff (Z : Set ℕ) (c : Code) (n : ℕ) :
       obtain ⟨t, dt, hdt, -⟩ := (Code.mem_eval_iff_exists_evaln hZans).1 hv
       exact ⟨t, by simp [hdt]⟩
     choose fW hfW using hfuel
-    let W : ℕ := posSet.attach.sup (fun i ↦ fW i.1 i.2)
+    let W : ℕ := posSet.attach.sup (fun i ↦ fW i.val i.property)
     refine ⟨Nat.pair k (Nat.pair m W), fun t ↦ ?_⟩
     simp only [Nat.unpair_pair]
     refine ⟨?_, ?_, ?_⟩
@@ -250,7 +252,7 @@ private theorem dom_eval_jump_iff (Z : Set ℕ) (c : Code) (n : ℕ) :
       have hi_pos : i ∈ posSet :=
         Finset.mem_filter.2 ⟨Finset.mem_range.2 hik, ((hm_iff i).1 him').2⟩
       have hle : fW i hi_pos ≤ W :=
-        Finset.le_sup (f := fun j : {x // x ∈ posSet} ↦ fW j.1 j.2)
+        Finset.le_sup (f := fun j : {x // x ∈ posSet} ↦ fW j.val j.property)
           (Finset.mem_attach posSet ⟨i, hi_pos⟩)
       obtain ⟨di, hdi⟩ := Option.isSome_iff_exists.1 (hfW i hi_pos)
       rw [Code.evaln_mono hle hdi]

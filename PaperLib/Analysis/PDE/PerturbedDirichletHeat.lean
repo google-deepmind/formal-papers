@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.PDE.DirichletInhomogeneousHeat
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -25,6 +25,11 @@ real inner product space under standard Lean axioms.
   `MeasureTheory.eqOn_of_isPerturbedDirichletHeatOn`,
   `MeasureTheory.eqOn_of_isPerturbedDirichletHeat`: forward `L²` exponential growth bound and
   uniqueness from initial data under a relative form bound.
+
+## References
+
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ private lemma continuousOn_Icc_memLp_Ioo {F : Type*} [NormedAddCommGroup F] (a b
 
 private def w1p0GradientL (Ω : Opens E) :
     TauCeti.W1p0 volume Ω 2 →L[ℝ] Lp E 2 (volume.restrict (Ω : Set E)) :=
-  (TauCeti.W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).comp
+  (TauCeti.W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).comp
     (TauCeti.w1p0Submodule volume Ω 2).toSubmodule.subtypeL
 
 private lemma w1p0GradientL_apply (Ω : Opens E) (w : TauCeti.W1p0 volume Ω 2) :
@@ -299,8 +304,8 @@ theorem norm_sq_le_exp_mul_of_isPerturbedDirichletHeatOn {Ω : Opens E}
     linarith
   have hφ : ContinuousOn (fun τ ↦ ‖u τ‖ ^ 2) (Icc s t) :=
     (hcont.mono (Icc_subset_Icc hs0 htT)).norm.pow 2
-  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hφ (by positivity) hgron t
-    ⟨hst, le_rfl⟩
+  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc (by positivity)
+    ((ae_restrict_mem measurableSet_Icc).mono hgron) ⟨hst, le_rfl⟩ (hgron t ⟨hst, le_rfl⟩)
   linarith [mul_comm (‖u s‖ ^ 2) (Real.exp (2 * C₀ * (t - s)))]
 
 /-- **Uniqueness on `[0, T]`:** two perturbed Dirichlet heat evolutions with the same initial

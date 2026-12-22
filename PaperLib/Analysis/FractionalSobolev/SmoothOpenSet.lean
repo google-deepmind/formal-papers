@@ -38,6 +38,11 @@ Calderón and unique continuation problems.
 * `PaperLib.FractionalSobolev.not_isSmoothOpenSet_compl_singleton`:
   negative sharpness witness showing that punctured spaces `{x₀}ᶜ` fail `IsSmoothOpenSet` in any
   nontrivial finite-dimensional real inner product space.
+
+## References
+
+* Giovanni Covi, *Uniqueness for the fractional Calderón problem with quasilocal perturbations*,
+  arXiv:2110.11063 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

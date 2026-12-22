@@ -42,6 +42,11 @@ norm `N : Seminorm ℝ (Fin d → ℝ)` on $\mathbb{R}^d$:
   `TauCeti.IsBestApproxSeq.eventually_num_eq`, `TauCeti.isBestApproxSeq_smul_iff`,
   `TauCeti.IsBestApproxSeq.norm_shortDisplacement_lt_longDisplacement`,
   `TauCeti.IsBestApproxSeq.norm_longDisplacement_le_uniformDirichletConst`
+
+## References
+
+* Alon Agin, *Constructing Displacement Vectors*, arXiv:2308.03049 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -963,9 +968,9 @@ theorem exists_isBestApproxSeq {d : ℕ} {N : Seminorm ℝ (Fin d → ℝ)} (hN 
         latticeDist N ((R : ℝ) • v) < latticeDist N ((Q : ℝ) • v) := ⟨Q', hQ'1, hlt_Q'⟩
     exact ⟨Nat.find hne_set, Nat.find_spec hne_set, fun R hR ↦ by
       by_contra hlt; exact Nat.find_min hne_set (not_le.mp hlt) hR⟩
-  choose next hnext using fun Q : {Q : ℕ // 1 ≤ Q} ↦ hstep Q.1 Q.2
+  choose next hnext using fun Q : {Q : ℕ // 1 ≤ Q} ↦ hstep Q.val Q.property
   let qSub : ℕ → {Q : ℕ // 1 ≤ Q} := Nat.rec ⟨1, le_rfl⟩ (fun _ cur ↦ ⟨next cur, (hnext cur).1.1⟩)
-  let q : ℕ → ℕ := fun n ↦ (qSub n).1
+  let q : ℕ → ℕ := fun n ↦ (qSub n).val
   have hleast : ∀ n : ℕ, IsLeast
       {R : ℕ | 1 ≤ R ∧ latticeDist N ((R : ℝ) • v) < latticeDist N ((q n : ℝ) • v)}
       (q (n + 1)) := fun n ↦ hnext (qSub n)

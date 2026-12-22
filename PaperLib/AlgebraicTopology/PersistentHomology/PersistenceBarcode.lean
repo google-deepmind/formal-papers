@@ -47,6 +47,12 @@ matchings extracted from $\mathcal{M}_f$.
   `AlgebraicTopology.IntervalDecomp.exists_isInducedPartialMatching`,
   `AlgebraicTopology.IntervalDecomp.card_pairs_eq_card_blockTargetSupport`: partial matchings
   induced by a block function and their invariant cardinality.
+
+## References
+
+* Álvaro Torras-Casas, Eduardo Paluzo-Hidalgo, Rocio Gonzalez-Diaz, *Topological Quality of
+  Subsets via Persistence Matching Diagrams*, arXiv:2306.02411 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -529,10 +535,10 @@ structure IntervalDecomp (V : ℝ ⥤ ModuleCat K) where
   /-- The finite barcode $\mathbf{B}(V)$ (without repeated intervals). -/
   barcode : Finset PersistenceInterval
   /-- Objectwise $K$-linear equivalence with the finite product of interval modules. -/
-  equiv : ∀ t : ℝ, V.obj t ≃ₗ[K] (∀ I : barcode, (intervalModule K I.1.toSet).obj t)
+  equiv : ∀ t : ℝ, V.obj t ≃ₗ[K] (∀ I : barcode, (intervalModule K I.val.toSet).obj t)
   /-- Naturality: the equivalence intertwines transition maps along every $s \le t$. -/
   map_equiv : ∀ ⦃s t : ℝ⦄ (h : s ≤ t) (v : V.obj s) (I : barcode),
-    equiv t (V.map (homOfLE h) v) I = (intervalModule K I.1.toSet).map (homOfLE h) (equiv s v I)
+    equiv t (V.map (homOfLE h) v) I = (intervalModule K I.val.toSet).map (homOfLE h) (equiv s v I)
 
 namespace IntervalDecomp
 
@@ -544,16 +550,16 @@ noncomputable def orderIsoFin {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) :
 /-- The `j`-th interval in the ordered barcode of `d`. -/
 noncomputable def intervalAt {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V)
     (j : Fin d.barcode.card) : PersistenceInterval :=
-  (d.orderIsoFin j).1
+  (d.orderIsoFin j).val
 
 /-- Definitional unfolding of `IntervalDecomp.intervalAt`. -/
 lemma intervalAt_def {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (j : Fin d.barcode.card) :
-    d.intervalAt j = (d.orderIsoFin j).1 := rfl
+    d.intervalAt j = (d.orderIsoFin j).val := rfl
 
 /-- Every `d.intervalAt j` belongs to `d.barcode`. -/
 lemma intervalAt_mem {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (j : Fin d.barcode.card) :
     d.intervalAt j ∈ d.barcode :=
-  (d.orderIsoFin j).2
+  (d.orderIsoFin j).property
 
 /-- Strict monotonicity of `d.intervalAt`. -/
 lemma strictMono_intervalAt {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) :
@@ -582,14 +588,14 @@ noncomputable def mapIso {V V' : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V) (e
 /-- Canonical persistence basis element `basisVec d I ht : V.obj t` corresponding to generator `1`
 of interval `I ∈ d.barcode` at parameter `t ∈ I.toSet`. -/
 noncomputable def basisVec {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V)
-    (I : d.barcode) {t : ℝ} (ht : t ∈ I.1.toSet) : V.obj t := by
+    (I : d.barcode) {t : ℝ} (ht : t ∈ I.val.toSet) : V.obj t := by
   classical
   exact (d.equiv t).symm (Pi.single I ((intervalModuleObjLinearEquiv K ht).symm 1))
 
 /-- Coordinate evaluation of `basisVec d I ht` under `d.equiv t`. -/
 @[simp]
 lemma equiv_basisVec {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (I : d.barcode)
-    {t : ℝ} (ht : t ∈ I.1.toSet) (J : d.barcode) :
+    {t : ℝ} (ht : t ∈ I.val.toSet) (J : d.barcode) :
     d.equiv t (d.basisVec I ht) J =
       have := Classical.decEq d.barcode
       if h : J = I then h ▸ (intervalModuleObjLinearEquiv K ht).symm 1 else 0 := by
@@ -602,7 +608,7 @@ lemma equiv_basisVec {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (I : d.bar
 /-- Transition maps carry `basisVec d I hs` to `basisVec d I ht` when `s ≤ t` and both lie in
 `I.toSet`. -/
 lemma map_basisVec {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (I : d.barcode)
-    {s t : ℝ} (hst : s ≤ t) (hs : s ∈ I.1.toSet) (ht : t ∈ I.1.toSet) :
+    {s t : ℝ} (hst : s ≤ t) (hs : s ∈ I.val.toSet) (ht : t ∈ I.val.toSet) :
     V.map (homOfLE hst) (d.basisVec I hs) = d.basisVec I ht := by
   classical
   apply (d.equiv t).injective
@@ -616,7 +622,7 @@ lemma map_basisVec {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (I : d.barco
 
 /-- Transition maps kill `basisVec d I hs` when `t ∉ I.toSet`. -/
 lemma map_basisVec_eq_zero {V : ℝ ⥤ ModuleCat K} (d : IntervalDecomp V) (I : d.barcode)
-    {s t : ℝ} (hst : s ≤ t) (hs : s ∈ I.1.toSet) (ht : t ∉ I.1.toSet) :
+    {s t : ℝ} (hst : s ≤ t) (hs : s ∈ I.val.toSet) (ht : t ∉ I.val.toSet) :
     V.map (homOfLE hst) (d.basisVec I hs) = 0 := by
   classical
   apply (d.equiv t).injective
@@ -634,19 +640,19 @@ persistence modules. -/
 noncomputable def matrixEntry {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) (J : dU.barcode) (I : dV.barcode) : K := by
   classical
-  exact if h : I.1.birth ∈ J.1.toSet then
+  exact if h : I.val.birth ∈ J.val.toSet then
     intervalModuleObjLinearEquiv K h
-      (dU.equiv I.1.birth (f.app I.1.birth (dV.basisVec I I.1.birth_mem_toSet)) J)
+      (dU.equiv I.val.birth (f.app I.val.birth (dV.basisVec I I.val.birth_mem_toSet)) J)
   else 0
 
 /-- Definitional unfolding of `IntervalDecomp.matrixEntry`. -/
 lemma matrixEntry_def {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) (J : dU.barcode) (I : dV.barcode) :
     matrixEntry dV dU f J I =
-      have := Classical.propDecidable (I.1.birth ∈ J.1.toSet)
-      if h : I.1.birth ∈ J.1.toSet then
+      have := Classical.propDecidable (I.val.birth ∈ J.val.toSet)
+      if h : I.val.birth ∈ J.val.toSet then
         intervalModuleObjLinearEquiv K h
-          (dU.equiv I.1.birth (f.app I.1.birth (dV.basisVec I I.1.birth_mem_toSet)) J)
+          (dU.equiv I.val.birth (f.app I.val.birth (dV.basisVec I I.val.birth_mem_toSet)) J)
       else 0 := by
   unfold matrixEntry
   split_ifs <;> rfl
@@ -654,7 +660,7 @@ lemma matrixEntry_def {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
 /-- `matrixEntry dV dU f J I = 0` whenever `I.birth ∉ J.toSet`. -/
 lemma matrixEntry_eq_zero_of_notMem {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) {J : dU.barcode} {I : dV.barcode}
-    (h : I.1.birth ∉ J.1.toSet) :
+    (h : I.val.birth ∉ J.val.toSet) :
     matrixEntry dV dU f J I = 0 := by
   simp [matrixEntry, h]
 
@@ -662,24 +668,24 @@ lemma matrixEntry_eq_zero_of_notMem {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDe
 `matrixEntry dV dU f J I`. -/
 theorem matrixEntry_eq_coord_at {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) (J : dU.barcode) (I : dV.barcode)
-    {t : ℝ} (htI : t ∈ I.1.toSet) (htJ : t ∈ J.1.toSet) :
+    {t : ℝ} (htI : t ∈ I.val.toSet) (htJ : t ∈ J.val.toSet) :
     intervalModuleObjLinearEquiv K htJ (dU.equiv t (f.app t (dV.basisVec I htI)) J) =
       matrixEntry dV dU f J I := by
   classical
-  have hle : I.1.birth ≤ t := htI.1
-  have hnat := congrArg (fun φ : V.obj I.1.birth ⟶ U.obj t ↦
-    φ (dV.basisVec I I.1.birth_mem_toSet)) (f.naturality (homOfLE hle))
+  have hle : I.val.birth ≤ t := htI.1
+  have hnat := congrArg (fun φ : V.obj I.val.birth ⟶ U.obj t ↦
+    φ (dV.basisVec I I.val.birth_mem_toSet)) (f.naturality (homOfLE hle))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
-  rw [dV.map_basisVec I hle I.1.birth_mem_toSet htI] at hnat
+  rw [dV.map_basisVec I hle I.val.birth_mem_toSet htI] at hnat
   have hcoord : dU.equiv t (f.app t (dV.basisVec I htI)) J =
-      (intervalModule K J.1.toSet).map (homOfLE hle)
-        (dU.equiv I.1.birth (f.app I.1.birth (dV.basisVec I I.1.birth_mem_toSet)) J) := by
+      (intervalModule K J.val.toSet).map (homOfLE hle)
+        (dU.equiv I.val.birth (f.app I.val.birth (dV.basisVec I I.val.birth_mem_toSet)) J) := by
     rw [← dU.map_equiv hle]
     exact congrArg (fun u ↦ dU.equiv t u J) hnat
-  by_cases hbirthJ : I.1.birth ∈ J.1.toSet
+  by_cases hbirthJ : I.val.birth ∈ J.val.toSet
   · rw [hcoord, intervalModuleObjLinearEquiv_map_apply K (homOfLE hle) hbirthJ htJ]
     simp [matrixEntry, hbirthJ]
-  · have hzero : (intervalModule K J.1.toSet).map (homOfLE hle) = 0 :=
+  · have hzero : (intervalModule K J.val.toSet).map (homOfLE hle) = 0 :=
       intervalModule_map_eq_zero_of_notMem_left K (homOfLE hle) hbirthJ
     rw [hcoord, hzero]
     simp only [matrixEntry, hbirthJ, ↓reduceDIte]
@@ -689,20 +695,20 @@ theorem matrixEntry_eq_coord_at {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp
 `I.1.right < J.1.right`. -/
 theorem matrixEntry_eq_zero_of_right_lt {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) (J : dU.barcode) (I : dV.barcode)
-    (h : I.1.right < J.1.right) :
+    (h : I.val.right < J.val.right) :
     matrixEntry dV dU f J I = 0 := by
   classical
-  by_cases hbirthJ : I.1.birth ∈ J.1.toSet
+  by_cases hbirthJ : I.val.birth ∈ J.val.toSet
   · obtain ⟨t, htJ, htI⟩ := RightBound.lt_iff_exists_not_imp.mp h
-    have hle : I.1.birth ≤ t := by
+    have hle : I.val.birth ≤ t := by
       by_contra hnot
-      exact htI (RightBound.toPred_anti (le_of_not_ge hnot) I.1.birth_valid)
-    have ht_memJ : t ∈ J.1.toSet := ⟨hbirthJ.1.trans hle, htJ⟩
-    have ht_notI : t ∉ I.1.toSet := fun hmem ↦ htI hmem.2
-    have hnat := congrArg (fun φ : V.obj I.1.birth ⟶ U.obj t ↦
-      φ (dV.basisVec I I.1.birth_mem_toSet)) (f.naturality (homOfLE hle))
+      exact htI (RightBound.toPred_anti (le_of_not_ge hnot) I.val.birth_valid)
+    have ht_memJ : t ∈ J.val.toSet := ⟨hbirthJ.1.trans hle, htJ⟩
+    have ht_notI : t ∉ I.val.toSet := fun hmem ↦ htI hmem.2
+    have hnat := congrArg (fun φ : V.obj I.val.birth ⟶ U.obj t ↦
+      φ (dV.basisVec I I.val.birth_mem_toSet)) (f.naturality (homOfLE hle))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
-    rw [dV.map_basisVec_eq_zero I hle I.1.birth_mem_toSet ht_notI, map_zero] at hnat
+    rw [dV.map_basisVec_eq_zero I hle I.val.birth_mem_toSet ht_notI, map_zero] at hnat
     have hcoord := congrArg (fun u ↦ dU.equiv t u J) hnat.symm
     rw [dU.map_equiv hle, map_zero, Pi.zero_apply] at hcoord
     have heq := congrArg (intervalModuleObjLinearEquiv K ht_memJ) hcoord
@@ -716,19 +722,19 @@ theorem matrixEntry_eq_zero_of_right_lt {V U : ℝ ⥤ ModuleCat K} (dV : Interv
 theorem support_of_matrixEntry_ne_zero {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) {J : dU.barcode} {I : dV.barcode}
     (hne : matrixEntry dV dU f J I ≠ 0) :
-    J.1.birth ≤ I.1.birth ∧ I.1.birth ∈ J.1.toSet ∧ J.1.right ≤ I.1.right := by
+    J.val.birth ≤ I.val.birth ∧ I.val.birth ∈ J.val.toSet ∧ J.val.right ≤ I.val.right := by
   classical
-  have hbirthJ : I.1.birth ∈ J.1.toSet := by
+  have hbirthJ : I.val.birth ∈ J.val.toSet := by
     by_contra hnot
     exact hne (by simp [matrixEntry, hnot])
-  have hright : J.1.right ≤ I.1.right := by
+  have hright : J.val.right ≤ I.val.right := by
     by_contra hnot
     exact hne (matrixEntry_eq_zero_of_right_lt dV dU f J I (lt_of_not_ge hnot))
   exact ⟨hbirthJ.1, hbirthJ, hright⟩
 
 /-- `matrixEntry dV dU f J I = 0` whenever `I < J` in the barcode order. -/
 theorem matrixEntry_eq_zero_of_lt {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
-    (dU : IntervalDecomp U) (f : V ⟶ U) {J : dU.barcode} {I : dV.barcode} (h : I.1 < J.1) :
+    (dU : IntervalDecomp U) (f : V ⟶ U) {J : dU.barcode} {I : dV.barcode} (h : I.val < J.val) :
     matrixEntry dV dU f J I = 0 := by
   by_contra hne
   obtain ⟨hb, _, hd⟩ := support_of_matrixEntry_ne_zero dV dU f hne
@@ -754,22 +760,22 @@ lemma associatedMatrix_apply {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
 /-- Reconstruction of `(f.app t) v` at `t ∈ J` from `matrixEntry`. -/
 theorem equiv_app_eq_sum_matrixEntry {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (f : V ⟶ U) (t : ℝ) (v : V.obj t) (J : dU.barcode)
-    (htJ : t ∈ J.1.toSet) :
+    (htJ : t ∈ J.val.toSet) :
     intervalModuleObjLinearEquiv K htJ (dU.equiv t (f.app t v) J) =
       ∑ I : dV.barcode,
-        have := Classical.propDecidable (t ∈ I.1.toSet)
-        if htI : t ∈ I.1.toSet then
+        have := Classical.propDecidable (t ∈ I.val.toSet)
+        if htI : t ∈ I.val.toSet then
           matrixEntry dV dU f J I * intervalModuleObjLinearEquiv K htI (dV.equiv t v I)
         else 0 := by
   classical
   have hv_eq : v = ∑ I : dV.barcode,
-      if htI : t ∈ I.1.toSet then
+      if htI : t ∈ I.val.toSet then
         (intervalModuleObjLinearEquiv K htI (dV.equiv t v I)) • dV.basisVec I htI
       else 0 := by
     apply (dV.equiv t).injective
     funext I'
     rw [map_sum, Finset.sum_apply, Finset.sum_eq_single I']
-    · by_cases htI' : t ∈ I'.1.toSet
+    · by_cases htI' : t ∈ I'.val.toSet
       · simp only [htI', ↓reduceDIte, map_smul, Pi.smul_apply, dV.equiv_basisVec]
         funext ⟨_⟩
         change (dV.equiv t v I') ⟨_⟩ =
@@ -780,14 +786,14 @@ theorem equiv_app_eq_sum_matrixEntry {V U : ℝ ⥤ ModuleCat K} (dV : IntervalD
         have hsub := subsingleton_intervalModule_obj_of_notMem K htI'
         exact Subsingleton.elim _ _
     · intro I _ hII'
-      by_cases htI : t ∈ I.1.toSet
+      by_cases htI : t ∈ I.val.toSet
       · simp [htI, hII'.symm]
       · simp [htI]
     · intro h; exact (h (Finset.mem_univ I')).elim
   conv_lhs => rw [hv_eq]
   rw [map_sum, map_sum, Finset.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun I _ ↦ ?_
-  by_cases htI : t ∈ I.1.toSet
+  by_cases htI : t ∈ I.val.toSet
   · simp only [htI, ↓reduceDIte, map_smul, Pi.smul_apply, smul_eq_mul]
     rw [matrixEntry_eq_coord_at dV dU f J I htI htJ, mul_comm]
   · simp only [htI, ↓reduceDIte, map_zero, Pi.zero_apply]
@@ -795,22 +801,22 @@ theorem equiv_app_eq_sum_matrixEntry {V U : ℝ ⥤ ModuleCat K} (dV : IntervalD
 /-- Composition formula for `matrixEntry` whenever `I_int.birth ∈ K_int`. -/
 theorem matrixEntry_comp_of_birth_mem {V U W : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (dU : IntervalDecomp U) (dW : IntervalDecomp W) (f : V ⟶ U) (g : U ⟶ W)
-    (K_int : dW.barcode) (I_int : dV.barcode) (hbirth : I_int.1.birth ∈ K_int.1.toSet) :
+    (K_int : dW.barcode) (I_int : dV.barcode) (hbirth : I_int.val.birth ∈ K_int.val.toSet) :
     matrixEntry dV dW (f ≫ g) K_int I_int =
       ∑ J : dU.barcode, matrixEntry dU dW g K_int J * matrixEntry dV dU f J I_int := by
   classical
   have hLHS : matrixEntry dV dW (f ≫ g) K_int I_int =
       intervalModuleObjLinearEquiv K hbirth
-        (dW.equiv I_int.1.birth (g.app I_int.1.birth
-          (f.app I_int.1.birth (dV.basisVec I_int I_int.1.birth_mem_toSet))) K_int) := by
+        (dW.equiv I_int.val.birth (g.app I_int.val.birth
+          (f.app I_int.val.birth (dV.basisVec I_int I_int.val.birth_mem_toSet))) K_int) := by
     simp [matrixEntry, hbirth]
-  rw [hLHS, equiv_app_eq_sum_matrixEntry dU dW g I_int.1.birth _ K_int hbirth]
+  rw [hLHS, equiv_app_eq_sum_matrixEntry dU dW g I_int.val.birth _ K_int hbirth]
   refine Finset.sum_congr rfl fun J _ ↦ ?_
-  by_cases hJ : I_int.1.birth ∈ J.1.toSet
+  by_cases hJ : I_int.val.birth ∈ J.val.toSet
   · simp only [hJ, ↓reduceDIte]
     have hcoord : intervalModuleObjLinearEquiv K hJ
-        (dU.equiv I_int.1.birth (f.app I_int.1.birth
-          (dV.basisVec I_int I_int.1.birth_mem_toSet)) J) =
+        (dU.equiv I_int.val.birth (f.app I_int.val.birth
+          (dV.basisVec I_int I_int.val.birth_mem_toSet)) J) =
         matrixEntry dV dU f J I_int := by
       simp [matrixEntry, hJ]
     rw [hcoord]
@@ -828,9 +834,9 @@ theorem matrixEntry_id_eq {V : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
   simp only [matrixEntry, NatTrans.id_app, ModuleCat.hom_id, LinearMap.id_apply, dV.equiv_basisVec]
   by_cases hJI : J = I
   · subst hJI
-    rw [dite_eq_left J.1.birth_mem_toSet]
+    rw [dite_eq_left J.val.birth_mem_toSet]
     simp
-  · by_cases hmem : I.1.birth ∈ J.1.toSet
+  · by_cases hmem : I.val.birth ∈ J.val.toSet
     · rw [dite_eq_left hmem, dite_eq_right hJI, ite_eq_right hJI, map_zero]
     · rw [dite_eq_right hmem, ite_eq_right hJI]
 
@@ -861,26 +867,26 @@ theorem matrixEntry_mapIso {V V' U U' : ℝ ⥤ ModuleCat K} (dV : IntervalDecom
     have h := congrArg (fun φ : U ⟶ U ↦ φ.app t y) eU.hom_inv_id
     simpa only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply, NatTrans.id_app,
       ModuleCat.hom_id, LinearMap.id_apply] using h
-  have hbasis : (dV.mapIso eV).basisVec I I.1.birth_mem_toSet =
-      eV.hom.app I.1.birth (dV.basisVec I I.1.birth_mem_toSet) := by
-    apply ((dV.mapIso eV).equiv I.1.birth).injective
-    have hL : ((dV.mapIso eV).equiv I.1.birth) ((dV.mapIso eV).basisVec I I.1.birth_mem_toSet) =
-        Pi.single I ((intervalModuleObjLinearEquiv K I.1.birth_mem_toSet).symm 1) := by
+  have hbasis : (dV.mapIso eV).basisVec I I.val.birth_mem_toSet =
+      eV.hom.app I.val.birth (dV.basisVec I I.val.birth_mem_toSet) := by
+    apply ((dV.mapIso eV).equiv I.val.birth).injective
+    have hL : ((dV.mapIso eV).equiv I.val.birth) ((dV.mapIso eV).basisVec I I.val.birth_mem_toSet) =
+        Pi.single I ((intervalModuleObjLinearEquiv K I.val.birth_mem_toSet).symm 1) := by
       unfold basisVec
-      exact ((dV.mapIso eV).equiv I.1.birth).apply_symm_apply _
+      exact ((dV.mapIso eV).equiv I.val.birth).apply_symm_apply _
     rw [hL]
-    change Pi.single I _ = dV.equiv I.1.birth (eV.inv.app I.1.birth
-      (eV.hom.app I.1.birth (dV.basisVec I I.1.birth_mem_toSet)))
+    change Pi.single I _ = dV.equiv I.val.birth (eV.inv.app I.val.birth
+      (eV.hom.app I.val.birth (dV.basisVec I I.val.birth_mem_toSet)))
     rw [hVinv]
     unfold basisVec
-    exact ((dV.equiv I.1.birth).apply_symm_apply _).symm
+    exact ((dV.equiv I.val.birth).apply_symm_apply _).symm
   unfold matrixEntry
   split_ifs with h
   · congr 1
-    change dU.equiv I.1.birth (eU.inv.app I.1.birth (f'.app I.1.birth
-      ((dV.mapIso eV).basisVec I I.1.birth_mem_toSet))) J = _
+    change dU.equiv I.val.birth (eU.inv.app I.val.birth (f'.app I.val.birth
+      ((dV.mapIso eV).basisVec I I.val.birth_mem_toSet))) J = _
     rw [hbasis]
-    have h1 := congrArg (fun φ : V ⟶ U' ↦ φ.app I.1.birth (dV.basisVec I I.1.birth_mem_toSet))
+    have h1 := congrArg (fun φ : V ⟶ U' ↦ φ.app I.val.birth (dV.basisVec I I.val.birth_mem_toSet))
       hcomm.symm
     simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply] at h1
     rw [h1, hUinv]
@@ -895,35 +901,35 @@ theorem rank_associatedMatrix_eq_finrank_range_at {V U : ℝ ⥤ ModuleCat K} (d
   classical
   let eV : V.obj t ≃ₗ[K] (Fin dV.barcode.card → K) :=
     (dV.equiv t).trans
-      ((LinearEquiv.piCongrLeft' K (fun I : dV.barcode ↦ (intervalModule K I.1.toSet).obj t)
+      ((LinearEquiv.piCongrLeft' K (fun I : dV.barcode ↦ (intervalModule K I.val.toSet).obj t)
         dV.orderIsoFin.symm.toEquiv).trans
         (LinearEquiv.piCongrRight fun c : Fin dV.barcode.card ↦
-          intervalModuleObjLinearEquiv K (htV (dV.orderIsoFin c).1 (dV.orderIsoFin c).2)))
+          intervalModuleObjLinearEquiv K (htV (dV.orderIsoFin c).val (dV.orderIsoFin c).property)))
   let eU : U.obj t ≃ₗ[K] (Fin dU.barcode.card → K) :=
     (dU.equiv t).trans
-      ((LinearEquiv.piCongrLeft' K (fun J : dU.barcode ↦ (intervalModule K J.1.toSet).obj t)
+      ((LinearEquiv.piCongrLeft' K (fun J : dU.barcode ↦ (intervalModule K J.val.toSet).obj t)
         dU.orderIsoFin.symm.toEquiv).trans
         (LinearEquiv.piCongrRight fun r : Fin dU.barcode.card ↦
-          intervalModuleObjLinearEquiv K (htU (dU.orderIsoFin r).1 (dU.orderIsoFin r).2)))
+          intervalModuleObjLinearEquiv K (htU (dU.orderIsoFin r).val (dU.orderIsoFin r).property)))
   have hcomm : ∀ v : V.obj t,
       eU ((f.app t).hom v) = (associatedMatrix dV dU f).mulVecLin (eV v) := by
     intro v
     funext r
     simp only [eU, eV, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
       LinearEquiv.piCongrLeft'_apply]
-    have hhtU := htU (dU.orderIsoFin r).1 (dU.orderIsoFin r).2
+    have hhtU := htU (dU.orderIsoFin r).val (dU.orderIsoFin r).property
     change intervalModuleObjLinearEquiv K hhtU (dU.equiv t (f.app t v) (dU.orderIsoFin r)) = _
     rw [equiv_app_eq_sum_matrixEntry dV dU f t v (dU.orderIsoFin r) hhtU,
       Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
       ← Equiv.sum_comp dV.orderIsoFin.toEquiv]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hhtV := htV (dV.orderIsoFin c).1 (dV.orderIsoFin c).2
+    have hhtV := htV (dV.orderIsoFin c).val (dV.orderIsoFin c).property
     simp only [RelIso.coe_fn_toEquiv, associatedMatrix_apply, hhtV, ↓reduceDIte]
     rfl
   have hlin : eU.toLinearMap.comp (f.app t).hom =
       (associatedMatrix dV dU f).mulVecLin.comp eV.toLinearMap :=
     LinearMap.ext hcomm
-  rw [Matrix.rank]
+  rw [← Matrix.finrank_range_mulVecLin]
   have hrange : LinearMap.range ((associatedMatrix dV dU f).mulVecLin) =
       (LinearMap.range (f.app t).hom).map eU.toLinearMap := by
     rw [← LinearMap.range_comp, hlin, LinearMap.range_comp_of_range_eq_top]
@@ -943,10 +949,11 @@ theorem rank_associatedMatrix_eq_card_of_injective_at {V U : ℝ ⥤ ModuleCat K
   have hfinV : Module.finrank K (V.obj t) = dV.barcode.card := by
     let eV : V.obj t ≃ₗ[K] (Fin dV.barcode.card → K) :=
       (dV.equiv t).trans
-        ((LinearEquiv.piCongrLeft' K (fun I : dV.barcode ↦ (intervalModule K I.1.toSet).obj t)
+        ((LinearEquiv.piCongrLeft' K (fun I : dV.barcode ↦ (intervalModule K I.val.toSet).obj t)
           dV.orderIsoFin.symm.toEquiv).trans
           (LinearEquiv.piCongrRight fun c : Fin dV.barcode.card ↦
-            intervalModuleObjLinearEquiv K (htV (dV.orderIsoFin c).1 (dV.orderIsoFin c).2)))
+            intervalModuleObjLinearEquiv K (htV (dV.orderIsoFin c).val
+                (dV.orderIsoFin c).property)))
     rw [eV.finrank_eq, Module.finrank_fin_fun]
   rw [LinearMap.finrank_range_of_inj hinj, hfinV]
 
@@ -960,7 +967,7 @@ noncomputable def submatrixAt {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V
   let ordA := (PersistenceInterval.lowerCorner dV.barcode I).orderIsoOfFin rfl
   Matrix.of fun r c ↦
     matrixEntry dV dU f (dU.orderIsoFin r)
-      ⟨(ordA c).1, (PersistenceInterval.mem_lowerCorner_iff.mp (ordA c).2).1⟩
+      ⟨(ordA c).val, (PersistenceInterval.mem_lowerCorner_iff.mp (ordA c).property).1⟩
 
 /-- Entry evaluation of `IntervalDecomp.submatrixAt`. -/
 @[simp]
@@ -969,9 +976,9 @@ lemma submatrixAt_apply {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     (r : Fin dU.barcode.card) (c : Fin (PersistenceInterval.lowerCorner dV.barcode I).card) :
     submatrixAt dV dU f I r c =
       matrixEntry dV dU f (dU.orderIsoFin r)
-        ⟨(((PersistenceInterval.lowerCorner dV.barcode I).orderIsoOfFin rfl) c).1,
+        ⟨(((PersistenceInterval.lowerCorner dV.barcode I).orderIsoOfFin rfl) c).val,
           (PersistenceInterval.mem_lowerCorner_iff.mp
-            (((PersistenceInterval.lowerCorner dV.barcode I).orderIsoOfFin rfl) c).2).1⟩ :=
+            (((PersistenceInterval.lowerCorner dV.barcode I).orderIsoOfFin rfl) c).property).1⟩ :=
   rfl
 
 /-- Last column index of `submatrixAt dV dU f I` when `I ∈ dV.barcode`. -/
@@ -985,26 +992,26 @@ noncomputable def lastColOfMem {V : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
 @[simp]
 lemma val_lastColOfMem {V : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     {I : PersistenceInterval} (hI : I ∈ dV.barcode) :
-    (lastColOfMem dV hI).1 = (PersistenceInterval.lowerCorner dV.barcode I).card - 1 := rfl
+    (lastColOfMem dV hI).val = (PersistenceInterval.lowerCorner dV.barcode I).card - 1 := rfl
 
 /-- In `lowerCorner dV.barcode I`, the last index `lastColOfMem dV hI` maps to `I`. -/
 lemma orderIsoOfFin_lastColOfMem {V : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
     {I : PersistenceInterval} (hI : I ∈ dV.barcode) :
     (((PersistenceInterval.lowerCorner dV.barcode I).orderIsoOfFin rfl)
-      (lastColOfMem dV hI)).1 = I := by
+      (lastColOfMem dV hI)).val = I := by
   set S := PersistenceInterval.lowerCorner dV.barcode I
   set iso := S.orderIsoOfFin rfl
   have hIS : I ∈ S := PersistenceInterval.mem_lowerCorner_self hI
   set jI := iso.symm ⟨I, hIS⟩
   have hle : jI ≤ lastColOfMem dV hI := by
-    change jI.1 ≤ S.card - 1
+    change jI.val ≤ S.card - 1
     omega
-  have h1 : I ≤ (iso (lastColOfMem dV hI)).1 := by
+  have h1 : I ≤ (iso (lastColOfMem dV hI)).val := by
     have h : (⟨I, hIS⟩ : S) ≤ iso (lastColOfMem dV hI) := by
       simpa [jI] using iso.monotone hle
     exact h
-  have h2 : (iso (lastColOfMem dV hI)).1 ≤ I :=
-    PersistenceInterval.le_of_mem_lowerCorner (iso (lastColOfMem dV hI)).2
+  have h2 : (iso (lastColOfMem dV hI)).val ≤ I :=
+    PersistenceInterval.le_of_mem_lowerCorner (iso (lastColOfMem dV hI)).property
   exact le_antisymm h2 h1
 
 /-- Induced block function $\mathcal{M}_f : \mathbf{B}(V) \times \mathbf{B}(U) \to \mathbb{N}$
@@ -1047,7 +1054,7 @@ noncomputable def blockMap {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
   classical
   exact if hI : I ∈ dV.barcode then
     ((submatrixAt dV dU f I).columnReduce.columnPivot (lastColOfMem dV hI)).map
-      fun r ↦ (dU.orderIsoFin r).1
+      fun r ↦ (dU.orderIsoFin r).val
   else none
 
 /-- Definitional unfolding of `IntervalDecomp.blockMap`. -/
@@ -1057,7 +1064,7 @@ lemma blockMap_def {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
       have := Classical.propDecidable (I ∈ dV.barcode)
       if hI : I ∈ dV.barcode then
         ((submatrixAt dV dU f I).columnReduce.columnPivot (lastColOfMem dV hI)).map
-          fun r ↦ (dU.orderIsoFin r).1
+          fun r ↦ (dU.orderIsoFin r).val
       else none := by
   unfold blockMap
   split_ifs <;> rfl
@@ -1086,7 +1093,7 @@ lemma blockFunction_eq_one_iff {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp 
     | none => rw [hp] at hmap; cases hmap
     | some r =>
       rw [hp, Option.map_some, Option.some.injEq] at hmap
-      exact hJ (hmap ▸ (dU.orderIsoFin r).2)
+      exact hJ (hmap ▸ (dU.orderIsoFin r).property)
   · simp
 
 /-- `blockFunction` takes values in `{0, 1}`. -/
@@ -1123,7 +1130,7 @@ lemma mem_of_blockMap_eq_some {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V
     | none => rw [hp] at h; cases h
     | some r =>
       rw [hp, Option.map_some, Option.some.injEq] at h
-      exact ⟨hI, h ▸ (dU.orderIsoFin r).2⟩
+      exact ⟨hI, h ▸ (dU.orderIsoFin r).property⟩
 
 /-- Block function row-sum bound: $\sum_{J \in \mathbf{B}(U)} \mathcal{M}_f(I, J) \le 1$. -/
 theorem sum_blockFunction_le_one {V U : ℝ ⥤ ModuleCat K} (dV : IntervalDecomp V)
@@ -1213,14 +1220,14 @@ theorem blockMap_eq_global_pivot_of_birth_const {V U : ℝ ⥤ ModuleCat K} (dV 
     (hV : ∀ L ∈ dV.barcode, L.birth = a₀) (c : Fin dV.barcode.card) :
     blockMap dV dU f (dV.intervalAt c) =
       ((associatedMatrix dV dU f).columnReduce.columnPivot c).map
-        fun r ↦ (dU.orderIsoFin r).1 := by
+        fun r ↦ (dU.orderIsoFin r).val := by
   classical
   set I := dV.intervalAt c
   have hI : I ∈ dV.barcode := dV.intervalAt_mem c
   have hI_birth : I.birth = a₀ := hV I hI
   have hlc : PersistenceInterval.lowerCorner dV.barcode I = dV.barcode.filter (fun L ↦ L ≤ I) :=
     PersistenceInterval.lowerCorner_eq_filter_le_of_birth_const hV hI_birth
-  have hcard : (PersistenceInterval.lowerCorner dV.barcode I).card = c.1 + 1 := by
+  have hcard : (PersistenceInterval.lowerCorner dV.barcode I).card = c.val + 1 := by
     rw [hlc]
     have hbij : dV.barcode.filter (fun L ↦ L ≤ I) =
         (Finset.univ.filter fun j : Fin dV.barcode.card ↦ j ≤ c).image dV.intervalAt := by
@@ -1238,7 +1245,7 @@ theorem blockMap_eq_global_pivot_of_birth_const {V U : ℝ ⥤ ModuleCat K} (dV 
         Finset.Iic c := by ext j; simp
     rw [hfin, Fin.card_Iic]
   have hle_card : (PersistenceInterval.lowerCorner dV.barcode I).card ≤ dV.barcode.card := by
-    have := c.2; omega
+    have := c.isLt; omega
   let F := associatedMatrix dV dU f
   let R := F.columnReduce
   have hR : R.IsColumnReductionOf F := Matrix.isColumnReductionOf_columnReduce F
@@ -1250,9 +1257,10 @@ theorem blockMap_eq_global_pivot_of_birth_const {V U : ℝ ⥤ ModuleCat K} (dV 
     congr 1
     apply Subtype.ext
     let S := PersistenceInterval.lowerCorner dV.barcode I
-    have hScard : S.card = c.1 + 1 := hcard
-    let f₁ : Fin S.card → PersistenceInterval := fun k ↦ (S.orderIsoOfFin rfl k).1
-    let f₂ : Fin S.card → PersistenceInterval := fun k ↦ (dV.orderIsoFin (Fin.castLE hle_card k)).1
+    have hScard : S.card = c.val + 1 := hcard
+    let f₁ : Fin S.card → PersistenceInterval := fun k ↦ (S.orderIsoOfFin rfl k).val
+    let f₂ : Fin S.card → PersistenceInterval :=
+        fun k ↦ (dV.orderIsoFin (Fin.castLE hle_card k)).val
     have hf₁_mono : StrictMono f₁ := fun _ _ h ↦ (S.orderIsoOfFin rfl).strictMono h
     have hf₂_mono : StrictMono f₂ := fun _ _ h ↦ dV.orderIsoFin.strictMono h
     have hrange : Set.range f₁ = Set.range f₂ := by
@@ -1260,32 +1268,32 @@ theorem blockMap_eq_global_pivot_of_birth_const {V U : ℝ ⥤ ModuleCat K} (dV 
       simp only [Set.mem_range, f₁, f₂]
       constructor
       · rintro ⟨k, rfl⟩
-        have hkS : (S.orderIsoOfFin rfl k).1 ∈ S := (S.orderIsoOfFin rfl k).2
-        have hLB : (S.orderIsoOfFin rfl k).1 ∈ dV.barcode :=
+        have hkS : (S.orderIsoOfFin rfl k).val ∈ S := (S.orderIsoOfFin rfl k).property
+        have hLB : (S.orderIsoOfFin rfl k).val ∈ dV.barcode :=
           (PersistenceInterval.mem_lowerCorner_iff.mp hkS).1
-        have hLI : (S.orderIsoOfFin rfl k).1 ≤ I := PersistenceInterval.le_of_mem_lowerCorner hkS
-        let idx := dV.orderIsoFin.symm ⟨(S.orderIsoOfFin rfl k).1, hLB⟩
+        have hLI : (S.orderIsoOfFin rfl k).val ≤ I := PersistenceInterval.le_of_mem_lowerCorner hkS
+        let idx := dV.orderIsoFin.symm ⟨(S.orderIsoOfFin rfl k).val, hLB⟩
         have hidx_le : idx ≤ c := by
-          have hsub : (⟨(S.orderIsoOfFin rfl k).1, hLB⟩ : dV.barcode) ≤ dV.orderIsoFin c := hLI
+          have hsub : (⟨(S.orderIsoOfFin rfl k).val, hLB⟩ : dV.barcode) ≤ dV.orderIsoFin c := hLI
           exact dV.orderIsoFin.le_iff_le.mp (by simpa [idx] using hsub)
-        have hidx_lt : idx.1 < S.card := by
-          have : idx.1 ≤ c.1 := hidx_le
+        have hidx_lt : idx.val < S.card := by
+          have : idx.val ≤ c.val := hidx_le
           omega
-        refine ⟨⟨idx.1, hidx_lt⟩, ?_⟩
-        change (dV.orderIsoFin idx).1 = _
+        refine ⟨⟨idx.val, hidx_lt⟩, ?_⟩
+        change (dV.orderIsoFin idx).val = _
         simp [idx]
       · rintro ⟨k, rfl⟩
-        have hk_lt : k.1 < c.1 + 1 := hScard ▸ k.2
+        have hk_lt : k.val < c.val + 1 := hScard ▸ k.isLt
         have hkc : Fin.castLE hle_card k ≤ c := by
-          change k.1 ≤ c.1; omega
-        have hmemS : (dV.orderIsoFin (Fin.castLE hle_card k)).1 ∈ S :=
+          change k.val ≤ c.val; omega
+        have hmemS : (dV.orderIsoFin (Fin.castLE hle_card k)).val ∈ S :=
           (Finset.ext_iff.mp hlc _).mpr
-            (Finset.mem_filter.mpr ⟨(dV.orderIsoFin _).2, dV.orderIsoFin.monotone hkc⟩)
+            (Finset.mem_filter.mpr ⟨(dV.orderIsoFin _).property, dV.orderIsoFin.monotone hkc⟩)
         refine ⟨(S.orderIsoOfFin rfl).symm ⟨_, hmemS⟩, ?_⟩
         simp
     have hfun : ∀ k : Fin S.card, f₁ k = f₂ k := by
       intro k
-      suffices ∀ m : ℕ, ∀ (hm : m < S.card), f₁ ⟨m, hm⟩ = f₂ ⟨m, hm⟩ from this k.1 k.2
+      suffices ∀ m : ℕ, ∀ (hm : m < S.card), f₁ ⟨m, hm⟩ = f₂ ⟨m, hm⟩ from this k.val k.isLt
       intro m
       induction m using Nat.strong_induction_on with
       | ind m ih =>
@@ -1294,16 +1302,16 @@ theorem blockMap_eq_global_pivot_of_birth_const {V U : ℝ ⥤ ModuleCat K} (dV 
         have h2_in : f₂ ⟨m, hm⟩ ∈ Set.range f₁ := hrange.symm ▸ ⟨⟨m, hm⟩, rfl⟩
         rcases h1_in with ⟨k₂, hk₂⟩
         rcases h2_in with ⟨k₁, hk₁⟩
-        have hm_le_k₂ : m ≤ k₂.1 := by
+        have hm_le_k₂ : m ≤ k₂.val := by
           by_contra hlt
-          have hlt' : k₂.1 < m := Nat.lt_of_not_ge hlt
-          have heq := ih k₂.1 hlt' k₂.2
+          have hlt' : k₂.val < m := Nat.lt_of_not_ge hlt
+          have heq := ih k₂.val hlt' k₂.isLt
           have : f₁ k₂ = f₁ ⟨m, hm⟩ := heq.trans hk₂
           exact ne_of_lt hlt' (congrArg Fin.val (hf₁_mono.injective this))
-        have hm_le_k₁ : m ≤ k₁.1 := by
+        have hm_le_k₁ : m ≤ k₁.val := by
           by_contra hlt
-          have hlt' : k₁.1 < m := Nat.lt_of_not_ge hlt
-          have heq := ih k₁.1 hlt' k₁.2
+          have hlt' : k₁.val < m := Nat.lt_of_not_ge hlt
+          have heq := ih k₁.val hlt' k₁.isLt
           have : f₂ k₁ = f₂ ⟨m, hm⟩ := heq.symm.trans hk₁
           exact ne_of_lt hlt' (congrArg Fin.val (hf₂_mono.injective this))
         have hle1 : f₂ ⟨m, hm⟩ ≤ f₁ ⟨m, hm⟩ := hk₂ ▸ hf₂_mono.monotone hm_le_k₂
@@ -1348,7 +1356,7 @@ theorem blockMap_isSome_and_injective_of_birth_const_of_full_rank {V U : ℝ ⥤
     | none => rw [hp] at hisSome; simp at hisSome
     | some r =>
       rw [hp, Option.map_some] at hbm
-      refine ⟨(dU.orderIsoFin r).1, (dU.orderIsoFin r).2, ?_⟩
+      refine ⟨(dU.orderIsoFin r).val, (dU.orderIsoFin r).property, ?_⟩
       exact (blockFunction_eq_one_iff dV dU f).mpr hbm
   · intro I₁ hI₁ I₂ hI₂ J h₁ h₂
     rw [blockFunction_eq_one_iff] at h₁ h₂
@@ -1382,12 +1390,12 @@ theorem card_blockTargetSupport_eq_of_birth_const_of_full_rank {V U : ℝ ⥤ Mo
   classical
   obtain ⟨htot, hinj⟩ :=
     blockMap_isSome_and_injective_of_birth_const_of_full_rank dV dU f hV hrank
-  let g : dV.barcode → PersistenceInterval := fun I ↦ (htot I.1 I.2).choose
-  have hg_mem : ∀ I : dV.barcode, g I ∈ dU.barcode := fun I ↦ (htot I.1 I.2).choose_spec.1
-  have hg_bf : ∀ I : dV.barcode, blockFunction dV dU f I.1 (g I) = 1 :=
-    fun I ↦ (htot I.1 I.2).choose_spec.2
+  let g : dV.barcode → PersistenceInterval := fun I ↦ (htot I.val I.property).choose
+  have hg_mem : ∀ I : dV.barcode, g I ∈ dU.barcode := fun I ↦ (htot I.val I.property).choose_spec.1
+  have hg_bf : ∀ I : dV.barcode, blockFunction dV dU f I.val (g I) = 1 :=
+    fun I ↦ (htot I.val I.property).choose_spec.2
   have hg_inj : Function.Injective g := fun I₁ I₂ heq ↦
-    Subtype.ext (hinj I₁.1 I₁.2 I₂.1 I₂.2 (g I₁) (hg_bf I₁) (heq ▸ hg_bf I₂))
+    Subtype.ext (hinj I₁.val I₁.property I₂.val I₂.property (g I₁) (hg_bf I₁) (heq ▸ hg_bf I₂))
   have himg : blockTargetSupport dV dU f = Finset.univ.image g := by
     ext J
     simp only [mem_blockTargetSupport_iff, Finset.mem_image, Finset.mem_univ, true_and]
@@ -1400,7 +1408,7 @@ theorem card_blockTargetSupport_eq_of_birth_const_of_full_rank {V U : ℝ ⥤ Mo
       refine ⟨⟨I, hI⟩, ?_⟩
       exact blockFunction_unique_right dV dU f (hg_bf ⟨I, hI⟩) h1
     · rintro ⟨I, rfl⟩
-      exact ⟨hg_mem I, I.1, I.2, by rw [hg_bf I]; exact one_ne_zero⟩
+      exact ⟨hg_mem I, I.val, I.property, by rw [hg_bf I]; exact one_ne_zero⟩
   rw [himg, Finset.card_image_of_injective _ hg_inj, Finset.card_univ, Fintype.card_coe]
 
 /-- A partial matching `M` between `dV.barcode` and `dU.barcode` is *obtained from* (induced by)
@@ -1418,20 +1426,20 @@ theorem exists_isInducedPartialMatching {V U : ℝ ⥤ ModuleCat K} (dV : Interv
     ∃ M : PartialMatching dV.barcode dU.barcode, IsInducedPartialMatching dV dU f M := by
   classical
   let src : ∀ J : blockTargetSupport dV dU f, PersistenceInterval :=
-    fun J ↦ ((mem_blockTargetSupport_iff dV dU f).mp J.2).2.choose
+    fun J ↦ ((mem_blockTargetSupport_iff dV dU f).mp J.property).2.choose
   have hsrc_mem : ∀ J : blockTargetSupport dV dU f, src J ∈ dV.barcode :=
-    fun J ↦ ((mem_blockTargetSupport_iff dV dU f).mp J.2).2.choose_spec.1
-  have hsrc_bf : ∀ J : blockTargetSupport dV dU f, blockFunction dV dU f (src J) J.1 = 1 := by
+    fun J ↦ ((mem_blockTargetSupport_iff dV dU f).mp J.property).2.choose_spec.1
+  have hsrc_bf : ∀ J : blockTargetSupport dV dU f, blockFunction dV dU f (src J) J.val = 1 := by
     intro J
-    have hnz := ((mem_blockTargetSupport_iff dV dU f).mp J.2).2.choose_spec.2
-    rcases blockFunction_eq_zero_or_one dV dU f (src J) J.1 with h0 | h1
+    have hnz := ((mem_blockTargetSupport_iff dV dU f).mp J.property).2.choose_spec.2
+    rcases blockFunction_eq_zero_or_one dV dU f (src J) J.val with h0 | h1
     · exact (hnz h0).elim
     · exact h1
-  let pairs := Finset.univ.image fun J : blockTargetSupport dV dU f ↦ (src J, J.1)
+  let pairs := Finset.univ.image fun J : blockTargetSupport dV dU f ↦ (src J, J.val)
   refine ⟨⟨pairs, ?_, ?_, ?_⟩, ?_, ?_⟩
   · intro p hp
     rcases Finset.mem_image.mp hp with ⟨J, _, rfl⟩
-    exact ⟨hsrc_mem J, ((mem_blockTargetSupport_iff dV dU f).mp J.2).1⟩
+    exact ⟨hsrc_mem J, ((mem_blockTargetSupport_iff dV dU f).mp J.property).1⟩
   · intro p₁ hp₁ p₂ hp₂ h1
     rcases Finset.mem_image.mp hp₁ with ⟨J₁, _, rfl⟩
     rcases Finset.mem_image.mp hp₂ with ⟨J₂, _, rfl⟩

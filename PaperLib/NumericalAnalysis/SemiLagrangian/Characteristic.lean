@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.NumericalAnalysis.SemiLagrangian.GridNorm
+public import Mathlib.Topology.MetricSpace.Contracting
 public import TauCeti.Analysis.Calculus.Taylor.Basic
 public import TauCeti.Analysis.ODE.GlobalSolution
 

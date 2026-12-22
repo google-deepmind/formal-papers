@@ -56,6 +56,11 @@ counterexamples, and `@[megatheorem_corollary]` consequences.
 - `Group.osin_exists_twoConjugacyClasses_embedding`: Osin's 2010 embedding `megatheorem`.
 - `Group.exists_twoGen_twoConjugacyClasses_infiniteOrder_elem`: `@[megatheorem_corollary]`
   producing a $2$-generated group with two conjugacy classes containing an infinite-order element.
+
+## References
+
+* Sebastián Barbieri, *Aperiodic subshifts of finite type on groups which are not finitely
+  generated*, arXiv:2204.02447 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,11 @@ products.
   `ProbabilityTheory.welchSatterthwaite_witness_scale`,
   `ProbabilityTheory.variance_add_self_gammaScaleMeasure_ne`: nontrivial positive and
   independence-sharpness witnesses.
+
+## References
+
+* Wilson de Souza Junior, Taufik Abrao, *NOMA-aided double RIS under Nakagami-m fading: Channel
+  and System Modelling*, arXiv:2304.03862 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

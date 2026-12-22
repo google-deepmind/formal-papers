@@ -46,9 +46,15 @@ basis `R : Matrix ι κ ℝ`:
   `Matrix.unbalancedCycle3_not_isDissipative_fin_three`,
   `Matrix.unbalancedCycle3_reducedOutLaplacian_isDissipative_fin_three`,
   `Matrix.exists_unbalanced_reducedOutLaplacian_not_isDissipative_fin_three`
+
+## References
+
+* Guido Carnevale, Nicola Mimmo, Giuseppe Notarstefano, *Nonconvex Distributed Feedback
+  Optimization for Aggregative Cooperative Robotics*, arXiv:2302.01892 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -62,7 +68,7 @@ variable {ι κ E : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The reduced out-Laplacian `Rᵀ * A.outLaplacian * R` of a square weight matrix `A` along a
 disagreement matrix `R : Matrix ι κ ℝ`. -/
-def reducedOutLaplacian (A : Matrix ι ι ℝ) (R : Matrix ι κ ℝ) : Matrix κ κ ℝ :=
+@[expose] def reducedOutLaplacian (A : Matrix ι ι ℝ) (R : Matrix ι κ ℝ) : Matrix κ κ ℝ :=
   Rᵀ * A.outLaplacian * R
 
 /-- Definitional unfolding of `Matrix.reducedOutLaplacian`. -/
@@ -290,7 +296,8 @@ Hurwitz stable. -/
 theorem isHurwitzStable_neg_reducedOutLaplacian {A : Matrix ι ι ℝ} (hnn : A.IsNonnegWeightMatrix)
     (hbal : A.IsWeightBalanced) (hconn : A.IsStronglyConnected) {R : Matrix ι κ ℝ}
     (hR : IsDisagreementBasis R) : (-(A.reducedOutLaplacian R)).IsHurwitzStable :=
-  (isStrictlyAccretive_reducedOutLaplacian hnn hbal hconn hR).isHurwitzStable_neg
+  (_root_.Matrix.IsStrictlyAccretive.isHurwitzStable_neg
+    (isStrictlyAccretive_reducedOutLaplacian hnn hbal hconn hR))
 
 end SpectralDissipationAndStability
 
@@ -341,14 +348,33 @@ theorem directedCycle3_reducedOutLaplacian_stable :
     rw [kronIdMap_neg, LinearMap.neg_apply, inner_neg_right, hinner, neg_mul]
   exact ⟨le_of_eq hinner.symm, le_of_eq hneg⟩
 
-/-- Sharpness witness for strong connectivity on `Fin 3`: the disconnected balanced graph from
-`disconnected_balanced_three_witness` has non-Hurwitz negated reduced out-Laplacian. -/
+/-- Sharpness witness for strong connectivity on `Fin 3`: a disconnected balanced graph with a
+single undirected edge on `{0, 1}` has non-Hurwitz negated reduced out-Laplacian. -/
 theorem disconnected_balanced_not_isHurwitzStable_fin_three :
     ∃ A : Matrix (Fin 3) (Fin 3) ℝ,
       A ≠ 0 ∧ A.IsNonnegWeightMatrix ∧ A.IsSymm ∧ A.IsWeightBalanced ∧
         ¬ A.IsStronglyConnected ∧
         ¬ (-(A.reducedOutLaplacian (householderDisagreementBasis 2))).IsHurwitzStable := by
-  obtain ⟨-, A, hAne, hnn, hsym, hbal, hnc, x, hAx, hx02⟩ := disconnected_balanced_three_witness
+  obtain ⟨A, hAne, hnn, hsym, hbal, hnc, x, hAx, hx02⟩ :
+      ∃ A : Matrix (Fin 3) (Fin 3) ℝ, A ≠ 0 ∧ A.IsNonnegWeightMatrix ∧ A.IsSymm ∧
+        A.IsWeightBalanced ∧ ¬ A.IsStronglyConnected ∧
+        ∃ x : Fin 3 → ℝ, A.outLaplacian *ᵥ x = 0 ∧ x 0 ≠ x 2 := by
+    let A : Matrix (Fin 3) (Fin 3) ℝ :=
+      Matrix.of fun i j ↦ if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) then 1 else 0
+    have hnn : A.IsNonnegWeightMatrix := fun i j ↦ by
+      simp only [A, of_apply]; split_ifs <;> norm_num
+    have hsym : A.IsSymm := ext fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [A]
+    have hnc : ¬ A.IsStronglyConnected := fun hc ↦ by
+      refine (isStronglyConnected_iff_no_cut fun i j _ ↦ hnn i j).mp hc {0, 1} ⟨0, by simp⟩
+        (fun hu ↦ by
+          have : (2 : Fin 3) ∈ ({0, 1} : Set (Fin 3)) := hu.symm ▸ trivial
+          simp at this)
+        fun i hi j hj ↦ ?_
+      have hj2 : j = 2 := by fin_cases j <;> simp_all
+      subst hj2; fin_cases i <;> simp [A]
+    refine ⟨A, fun h ↦ by have h01 := congrFun₂ h 0 1; simp [A] at h01, hnn, hsym,
+      hsym.isWeightBalanced, hnc, ![(0 : ℝ), 0, 1], ?_, by norm_num⟩
+    ext i; fin_cases i <;> simp [A, outLaplacian_mulVec_apply]
   refine ⟨A, hAne, hnn, hsym, hbal, hnc, fun hH ↦ ?_⟩
   set R₀ := householderDisagreementBasis 2
   have hR₀ : IsDisagreementBasis R₀ := isDisagreementBasis_householderDisagreementBasis 2

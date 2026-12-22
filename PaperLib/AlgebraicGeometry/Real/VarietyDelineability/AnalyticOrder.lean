@@ -23,7 +23,10 @@ import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.Polynomial.Order
 import TauCeti.Geometry.RealAlgebraic.Stack.Discriminant.Global
 import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -66,6 +69,12 @@ and analytic variety delineability:
   `AlgebraicGeometry.EquationalVarietyDelineabilityConjecture`,
   `AlgebraicGeometry.fiberUnivariate`,
   `AlgebraicGeometry.isAnalyticVarietyDelineable_fin_one_of_orderAt_discr_eq`.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

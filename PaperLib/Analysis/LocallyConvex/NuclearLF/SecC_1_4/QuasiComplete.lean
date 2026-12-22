@@ -123,7 +123,7 @@ theorem isPrecompact_iff_compactSpace_completion {X : Type*} [UniformSpace X] {s
   rw [hcl, ← image_univ,
     totallyBounded_image_iff (UniformSpace.Completion.isUniformInducing_coe s),
     ← totallyBounded_image_iff
-      (isUniformEmbedding_subtype_val (p := (· ∈ s))).isUniformInducing,
+      (isUniformEmbedding_subtypeVal (p := (· ∈ s))).isUniformInducing,
     image_univ, Subtype.range_coe_subtype, Set.ofPred_mem_eq]
 
 /-- Equivalent characterizations of pre-compactness for a subset $s$ of a uniform space $X$:
@@ -369,7 +369,7 @@ theorem QuasiCompleteSpace.of_isClosed_submodule {𝕜 E : Type*} [SeminormedRin
     [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [QuasiCompleteSpace 𝕜 E] {S : Submodule 𝕜 E}
     (hS : IsClosed (S : Set E)) : QuasiCompleteSpace 𝕜 S :=
   QuasiCompleteSpace.of_isUniformEmbedding_of_isClosed_range S.subtype
-    isUniformEmbedding_subtype_val (by simpa using hS)
+    isUniformEmbedding_subtypeVal (by simpa using hS)
 
 /-- Quasi-completeness transfers along a continuous linear equivalence between uniform additive
 groups. -/
@@ -642,8 +642,8 @@ theorem WeakSpace.hasBasis_nhds_zero_inner (𝕜 H : Type*) [RCLike 𝕜] [Norme
     (𝓝 (0 : WeakSpace 𝕜 H)).HasBasis (fun p : Finset H × ℝ ↦ 0 < p.2)
       (fun p ↦ toWeakSpace 𝕜 H '' {y : H | ∀ x ∈ p.1, ‖inner 𝕜 x y‖ < p.2}) := by
   let q : SeminormFamily 𝕜 (WeakSpace 𝕜 H) (StrongDual 𝕜 H) :=
-    LinearMap.toSeminormFamily (topDualPairing 𝕜 H).flip
-  have hws : WithSeminorms q := (topDualPairing 𝕜 H).flip.weakBilin_withSeminorms
+    LinearMap.toSeminormFamily (WeakSpace.pairing 𝕜 H)
+  have hws : WithSeminorms q := LinearMap.IsWeak.withSeminorms (WeakSpace.pairing 𝕜 H)
   let e := InnerProductSpace.toDual 𝕜 H
   refine hws.hasBasis.to_hasBasis ?_ ?_
   · intro U hU
@@ -665,8 +665,8 @@ theorem WeakSpace.hasBasis_nhds_zero_inner (𝕜 H : Type*) [RCLike 𝕜] [Norme
     intro x hx
     have hzx : q (e x) z < r :=
       lt_of_le_of_lt (Seminorm.le_finset_sup_apply (Finset.mem_map.mpr ⟨x, hx, rfl⟩)) hz
-    change ‖e x ((toWeakSpace 𝕜 H).symm z)‖ < r at hzx
-    simpa [e, InnerProductSpace.toDual_apply_apply] using hzx
+    change ‖InnerProductSpace.toDual 𝕜 H x ((toWeakSpace 𝕜 H).symm z)‖ < r at hzx
+    rwa [InnerProductSpace.toDual_apply_apply] at hzx
 
 /-- In any Hilbert space $H$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, the Fréchet–Riesz
 isomorphism `InnerProductSpace.toDual 𝕜 H` induces a canonical homeomorphism
@@ -684,18 +684,18 @@ noncomputable def WeakSpace.homeomorphWeakDual (𝕜 H : Type*) [RCLike 𝕜]
         (fun x : WeakSpace 𝕜 H ↦
             (StrongDual.toWeakDual (InnerProductSpace.toDual 𝕜 H ((toWeakSpace 𝕜 H).symm x))) y) =
           fun x : WeakSpace 𝕜 H ↦
-            star ((topDualPairing 𝕜 H).flip x (InnerProductSpace.toDual 𝕜 H y)) := by
+            star (WeakSpace.pairing 𝕜 H x (InnerProductSpace.toDual 𝕜 H y)) := by
       ext x
       change inner 𝕜 ((toWeakSpace 𝕜 H).symm x) y =
         starRingEnd 𝕜 (inner 𝕜 y ((toWeakSpace 𝕜 H).symm x))
       exact (inner_conj_symm _ _).symm
     rw [heq]
-    exact continuous_star.comp (WeakBilin.eval_continuous (topDualPairing 𝕜 H).flip _)
+    exact continuous_star.comp (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 H) _)
   continuous_invFun := by
-    refine WeakBilin.continuous_of_continuous_eval (topDualPairing 𝕜 H).flip fun ℓ ↦ ?_
+    refine WeakSpace.continuous_of_continuous_eval fun ℓ ↦ ?_
     have heq :
         (fun f : WeakDual 𝕜 H ↦
-            (topDualPairing 𝕜 H).flip
+            WeakSpace.pairing 𝕜 H
               (toWeakSpace 𝕜 H ((InnerProductSpace.toDual 𝕜 H).symm (WeakDual.toStrongDual f)))
               ℓ) =
           fun f : WeakDual 𝕜 H ↦
@@ -707,7 +707,7 @@ noncomputable def WeakSpace.homeomorphWeakDual (𝕜 H : Type*) [RCLike 𝕜]
         InnerProductSpace.toDual_symm_apply]
       rfl
     rw [heq]
-    exact continuous_star.comp (WeakDual.eval_continuous _)
+    exact continuous_star.comp (WeakDual.continuous_eval continuous_id _)
 
 @[simp]
 theorem WeakSpace.homeomorphWeakDual_apply {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
@@ -819,8 +819,9 @@ theorem weakSpace_lp_two_quasiComplete_not_complete (𝕜 : Type*) [RCLike 𝕜]
   have hnt : Nontrivial (WeakSpace 𝕜 L) := by
     let e0 : L := lp.single 2 0 (1 : 𝕜)
     refine ⟨toWeakSpace 𝕜 L 0, toWeakSpace 𝕜 L e0, fun h ↦ ?_⟩
-    have h0 := congr_fun (congr_arg Subtype.val ((toWeakSpace 𝕜 L).injective h.symm)) 0
-    simp [e0] at h0
+    have h0 : e0 0 = (0 : L) 0 := congr_arg (fun f : L ↦ f 0) ((toWeakSpace 𝕜 L).injective h.symm)
+    rw [lp.single_apply_self] at h0
+    simp at h0
   exact ⟨hnt, inferInstance, WeakBilin.locallyConvexSpace (B := (topDualPairing 𝕜 L).flip),
     WeakSpace.montelSpace_hilbert, WeakSpace.quasiCompleteSpace_hilbert,
     WeakSpace.seqCompleteSpace_hilbert,
@@ -925,14 +926,14 @@ theorem exists_dense_not_quasiComplete_submodule {𝕜 E : Type*} [RCLike 𝕜] 
     obtain ⟨u, huM, hu_lim⟩ := mem_closure_iff_seq_limit.mp (hM_dense x)
     let v : ℕ → M := fun n ↦ ⟨u n, huM n⟩
     have hv_cauchy : CauchySeq v :=
-      (isUniformEmbedding_subtype_val (p := (· ∈ M))).isUniformInducing.cauchy_map_iff.mp (by
+      (isUniformEmbedding_subtypeVal (p := (· ∈ M))).isUniformInducing.cauchy_map_iff.mp (by
         rw [Filter.map_map]
         exact hu_lim.cauchySeq)
     obtain ⟨y, hy⟩ := hseq.cauchySeq_tendsto v hv_cauchy
     have hy_coe : Tendsto u atTop (𝓝 (y : E)) :=
-      (continuous_subtype_val.tendsto y).comp hy
+      (continuous_subtypeVal.tendsto y).comp hy
     have hxy : x = (y : E) := tendsto_nhds_unique hu_lim hy_coe
-    exact hx (hxy ▸ y.2)
+    exact hx (hxy ▸ y.property)
   have hnot_qc : ¬ QuasiCompleteSpace 𝕜 M := fun h ↦
     hnot_seq (QuasiCompleteSpace.toSeqCompleteSpace (𝕜 := 𝕜))
   have hnot_comp : ¬ CompleteSpace M := fun h ↦

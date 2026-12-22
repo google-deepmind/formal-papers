@@ -147,7 +147,7 @@ namespace NonzeroMaciasSpace
 @[expose] def equivSubtype (R : Type*) [Zero R] :
     NonzeroMaciasSpace R ≃ {x : R // x ≠ 0} where
   toFun x := ⟨x.val, x.ne_zero⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
 
 /-- Forward application of `NonzeroMaciasSpace.equivSubtype`. -/
 @[simp, grind =]
@@ -157,7 +157,7 @@ theorem equivSubtype_apply {R : Type*} [Zero R] (x : NonzeroMaciasSpace R) :
 /-- Backward application of `NonzeroMaciasSpace.equivSubtype`. -/
 @[simp, grind =]
 theorem equivSubtype_symm_apply {R : Type*} [Zero R] (x : {x : R // x ≠ 0}) :
-    (equivSubtype R).symm x = ⟨x.1, x.2⟩ := rfl
+    (equivSubtype R).symm x = ⟨x.val, x.property⟩ := rfl
 
 /-- Natural embedding of $M(R)$ into $\widetilde{M(R)}$. -/
 @[expose] def toMacias {R : Type*} [Zero R] (x : NonzeroMaciasSpace R) : MaciasSpace R :=
@@ -250,7 +250,7 @@ namespace NonzeroGolombRingSpace
 @[expose] def equivSubtype (R : Type*) [Zero R] :
     NonzeroGolombRingSpace R ≃ {x : R // x ≠ 0} where
   toFun x := ⟨x.val, x.ne_zero⟩
-  invFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.val, x.property⟩
 
 /-- Forward application of `NonzeroGolombRingSpace.equivSubtype`. -/
 @[simp, grind =]
@@ -260,7 +260,7 @@ theorem equivSubtype_apply {R : Type*} [Zero R] (x : NonzeroGolombRingSpace R) :
 /-- Backward application of `NonzeroGolombRingSpace.equivSubtype`. -/
 @[simp, grind =]
 theorem equivSubtype_symm_apply {R : Type*} [Zero R] (x : {x : R // x ≠ 0}) :
-    (equivSubtype R).symm x = ⟨x.1, x.2⟩ := rfl
+    (equivSubtype R).symm x = ⟨x.val, x.property⟩ := rfl
 
 /-- Natural embedding of $G(R)$ into $\widetilde{G(R)}$. -/
 @[expose] def toGolomb {R : Type*} [Zero R] (x : NonzeroGolombRingSpace R) : GolombRingSpace R :=

@@ -43,6 +43,11 @@ $z$-asymmetric (orthogonal, self-conjugate, and symplectic) Young diagrams:
   `YoungDiagram.isFrobeniusAsymmetric_zero_iff`, `YoungDiagram.card_eq_of_isFrobeniusAsymmetric`,
   `YoungDiagram.even_card_of_isOrthogonalDiagram`, `YoungDiagram.even_card_of_isSymplecticDiagram`,
   `YoungDiagram.frobeniusAsymmetry_witnesses`.
+
+## References
+
+* Seamus P. Albion, *Universal characters twisted by roots of unity*, arXiv:2212.07343 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,17 +63,17 @@ section MacdonaldCoreQuotient
 /-- The **$t$-core** $\mathrm{core}_t(\mu)$ of a Young diagram `μ`, defined for $1 \le t$ via
 `YoungDiagram.pCoreQuotientEquiv` and returning `μ` when $t = 0$. -/
 noncomputable def macdonaldCore (t : ℕ) (μ : YoungDiagram) : YoungDiagram :=
-  if ht : 1 ≤ t then (pCoreQuotientEquiv t ht μ).1.1 else μ
+  if ht : 1 ≤ t then (pCoreQuotientEquiv t ht μ).1.val else μ
 
 /-- Definitional formula for `YoungDiagram.macdonaldCore`. -/
 theorem macdonaldCore_def (t : ℕ) (μ : YoungDiagram) :
-    μ.macdonaldCore t = if ht : 1 ≤ t then (pCoreQuotientEquiv t ht μ).1.1 else μ := (rfl)
+    μ.macdonaldCore t = if ht : 1 ≤ t then (pCoreQuotientEquiv t ht μ).1.val else μ := (rfl)
 
 /-- For $1 \le t$, `μ.macdonaldCore t` is a $t$-core Young diagram. -/
 theorem isCore_macdonaldCore {t : ℕ} (ht : 1 ≤ t) (μ : YoungDiagram) :
     (μ.macdonaldCore t).IsCore t := by
   rw [macdonaldCore_def, dite_eq_left ht]
-  exact (pCoreQuotientEquiv t ht μ).1.2
+  exact (pCoreQuotientEquiv t ht μ).1.property
 
 /-- At $t = 0$, `μ.macdonaldCore 0 = μ`. -/
 @[simp, grind =]
@@ -114,11 +119,11 @@ theorem macdonaldCore_one (μ : YoungDiagram) : μ.macdonaldCore 1 = ⊥ :=
 /-- Helper index map implementing Macdonald's cyclic convention $r \mapsto (r + 1) \bmod t$
 on `Fin t`. -/
 def macdonaldToAbacusIdx {t : ℕ} (r : Fin t) : Fin t :=
-  ⟨(r.1 + 1) % t, Nat.mod_lt _ (Nat.zero_lt_of_lt r.isLt)⟩
+  ⟨(r.val + 1) % t, Nat.mod_lt _ (Nat.zero_lt_of_lt r.isLt)⟩
 
 /-- Inverse index map of `macdonaldToAbacusIdx` on `Fin t`. -/
 def abacusToMacdonaldIdx {t : ℕ} (s : Fin t) : Fin t :=
-  ⟨(s.1 + t - 1) % t, Nat.mod_lt _ (Nat.zero_lt_of_lt s.isLt)⟩
+  ⟨(s.val + t - 1) % t, Nat.mod_lt _ (Nat.zero_lt_of_lt s.isLt)⟩
 
 /-- Cyclic index equivalence `r ↦ (r + 1) % t` between Macdonald $t$-quotient indices and
 James–Kerber abacus runner indices. -/
@@ -128,22 +133,22 @@ def macdonaldIdxEquiv (t : ℕ) : Fin t ≃ Fin t where
   left_inv r := by
     ext
     dsimp [macdonaldToAbacusIdx, abacusToMacdonaldIdx]
-    have hr : r.1 < t := r.2
+    have hr : r.val < t := r.isLt
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hr) with h | h
-    · have hr1 : r.1 + 1 = t := h
-      have hm : (r.1 + 1) % t = 0 := by rw [hr1, Nat.mod_self]
+    · have hr1 : r.val + 1 = t := h
+      have hm : (r.val + 1) % t = 0 := by rw [hr1, Nat.mod_self]
       rw [hm, zero_add, Nat.mod_eq_of_lt (by omega : t - 1 < t)]
       omega
-    · rw [Nat.mod_eq_of_lt h, show r.1 + 1 + t - 1 = r.1 + t by omega,
+    · rw [Nat.mod_eq_of_lt h, show r.val + 1 + t - 1 = r.val + t by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt hr]
   right_inv s := by
     ext
     dsimp [macdonaldToAbacusIdx, abacusToMacdonaldIdx]
-    have hs : s.1 < t := s.2
+    have hs : s.val < t := s.isLt
     rw [Nat.mod_add_mod]
-    by_cases hs0 : s.1 = 0
+    by_cases hs0 : s.val = 0
     · rw [hs0, zero_add, Nat.sub_add_cancel (Nat.pos_of_ne_zero (by omega)), Nat.mod_self]
-    · have : s.1 + t - 1 + 1 = s.1 + t := by omega
+    · have : s.val + t - 1 + 1 = s.val + t := by omega
       rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt hs]
 
 /-- The **Macdonald $r$-th $t$-quotient** $\mu^{(r)}$ of a Young diagram `μ` for `r : Fin t`,
@@ -181,7 +186,7 @@ theorem macdonaldQuot_def (t : ℕ) (μ : YoungDiagram) (r : ℕ) :
 `YoungDiagram.macdonaldQuotient`. -/
 @[simp, grind =]
 theorem macdonaldQuot_val (t : ℕ) (μ : YoungDiagram) (r : Fin t) :
-    μ.macdonaldQuot t r.1 = μ.macdonaldQuotient t r := by
+    μ.macdonaldQuot t r.val = μ.macdonaldQuotient t r := by
   rw [macdonaldQuot_def, dite_eq_left (Nat.one_le_of_lt r.isLt)]
   congr 1
   exact Fin.ext (Nat.mod_eq_of_lt r.isLt)
@@ -237,7 +242,7 @@ theorem tCoreMacdonaldQuotientEquiv_snd (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiag
 @[simp, grind =]
 theorem macdonaldCore_tCoreMacdonaldQuotientEquiv_symm (t : ℕ) (ht : 1 ≤ t)
     (x : {μ : YoungDiagram // μ.IsCore t} × (Fin t → YoungDiagram)) :
-    ((tCoreMacdonaldQuotientEquiv t ht).symm x).macdonaldCore t = x.1.1 := by
+    ((tCoreMacdonaldQuotientEquiv t ht).symm x).macdonaldCore t = x.1.val := by
   have h : (tCoreMacdonaldQuotientEquiv t ht ((tCoreMacdonaldQuotientEquiv t ht).symm x)).1 = x.1 :=
     congrArg Prod.fst ((tCoreMacdonaldQuotientEquiv t ht).apply_symm_apply x)
   rw [← tCoreMacdonaldQuotientEquiv_fst t ht ((tCoreMacdonaldQuotientEquiv t ht).symm x)]
@@ -398,7 +403,7 @@ theorem val_runnerSortPerm_symm_apply (t : ℕ) (μ : YoungDiagram) (N : ℕ) (i
       ((Finset.univ : Finset (Fin N)).filter fun i' : Fin N ↦
         μ.betaNumber N i' % t < μ.betaNumber N i % t ∨
           (μ.betaNumber N i' % t = μ.betaNumber N i % t ∧ (i' : ℕ) < (i : ℕ))).card := by
-  rw [runnerSortPerm_def, Tuple.val_sort_symm_apply (runnerKey_injective t μ N) i]
+  rw [runnerSortPerm_def, Tuple.val_sort_symm_apply (k := i) fun _ h ↦ runnerKey_injective t μ N h]
   simp [Prod.Lex.toLex_lt_toLex]
 
 /-- The finite set of indices `< N` whose bounded $\beta$-number has residue `r` modulo `t`. -/
@@ -472,22 +477,22 @@ theorem runnerSortPerm_block_offset_eq_orderEmbOfFin (t : ℕ) (μ : YoungDiagra
           rw [Finset.sum_range_succ] at hsum; omega⟩ : ℕ) =
       (μ.runnerIndexSet t N r).orderEmbOfFin (card_runnerIndexSet t μ N r) ⟨k, hk⟩ := by
   let off : ℕ := ∑ s ∈ Finset.range r, μ.runnerCount t N s
-  have hbound (m : Fin (μ.runnerCount t N r)) : off + m.1 < N := by
+  have hbound (m : Fin (μ.runnerCount t N r)) : off + m.val < N := by
     rw [Finset.sum_range_succ] at hsum; omega
   let f : Fin (μ.runnerCount t N r) → ℕ := fun m ↦
-    (μ.runnerSortPerm t N ⟨off + m.1, hbound m⟩ : ℕ)
+    (μ.runnerSortPerm t N ⟨off + m.val, hbound m⟩ : ℕ)
   have hf_mem : ∀ m : Fin (μ.runnerCount t N r), f m ∈ μ.runnerIndexSet t N r := fun m ↦ by
     rw [mem_runnerIndexSet_iff]
-    refine ⟨(μ.runnerSortPerm t N ⟨off + m.1, hbound m⟩).isLt, ?_⟩
+    refine ⟨(μ.runnerSortPerm t N ⟨off + m.val, hbound m⟩).isLt, ?_⟩
     rw [mem_block_iff_mod_eq, Finset.sum_range_succ]
     exact ⟨Nat.le_add_right _ _, by dsimp [off]; omega⟩
   have hf_sm : StrictMono f := fun m₁ m₂ hm ↦ by
-    have hm' : (⟨off + m₁.1, hbound m₁⟩ : Fin N) < ⟨off + m₂.1, hbound m₂⟩ := by
+    have hm' : (⟨off + m₁.val, hbound m₁⟩ : Fin N) < ⟨off + m₂.val, hbound m₂⟩ := by
       simp [Fin.lt_def, hm]
-    have hmod₁ : μ.betaNumber N (μ.runnerSortPerm t N ⟨off + m₁.1, hbound m₁⟩) % t = r := by
+    have hmod₁ : μ.betaNumber N (μ.runnerSortPerm t N ⟨off + m₁.val, hbound m₁⟩) % t = r := by
       rw [mem_block_iff_mod_eq, Finset.sum_range_succ]
       exact ⟨Nat.le_add_right _ _, by dsimp [off]; omega⟩
-    have hmod₂ : μ.betaNumber N (μ.runnerSortPerm t N ⟨off + m₂.1, hbound m₂⟩) % t = r := by
+    have hmod₂ : μ.betaNumber N (μ.runnerSortPerm t N ⟨off + m₂.val, hbound m₂⟩) % t = r := by
       rw [mem_block_iff_mod_eq, Finset.sum_range_succ]
       exact ⟨Nat.le_add_right _ _, by dsimp [off]; omega⟩
     exact val_runnerSortPerm_lt_of_mod_eq hm' (hmod₁.trans hmod₂.symm)
@@ -605,35 +610,35 @@ theorem card_inversions_runnerSortPerm_bot_mul {t : ℕ} (ht : 1 ≤ t) (n : ℕ
       exact Prod.ext (Fin.ext h1) (Fin.ext h2)
     · simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def,
         Fin.lt_def] at hqr
-      have hp1 : q₁.1 * t + r₁.1 < N := by
-        have hq : q₁.1 + 1 ≤ n := q₁.isLt
-        have hr : r₁.1 < t := r₁.isLt
-        calc q₁.1 * t + r₁.1 < q₁.1 * t + t := by omega
-          _ = (q₁.1 + 1) * t := by ring
+      have hp1 : q₁.val * t + r₁.val < N := by
+        have hq : q₁.val + 1 ≤ n := q₁.isLt
+        have hr : r₁.val < t := r₁.isLt
+        calc q₁.val * t + r₁.val < q₁.val * t + t := by omega
+          _ = (q₁.val + 1) * t := by ring
           _ ≤ n * t := Nat.mul_le_mul_right t hq
-      have hp2 : q₂.1 * t + r₂.1 < N := by
-        have hq : q₂.1 + 1 ≤ n := q₂.isLt
-        have hr : r₂.1 < t := r₂.isLt
-        calc q₂.1 * t + r₂.1 < q₂.1 * t + t := by omega
-          _ = (q₂.1 + 1) * t := by ring
+      have hp2 : q₂.val * t + r₂.val < N := by
+        have hq : q₂.val + 1 ≤ n := q₂.isLt
+        have hr : r₂.val < t := r₂.isLt
+        calc q₂.val * t + r₂.val < q₂.val * t + t := by omega
+          _ = (q₂.val + 1) * t := by ring
           _ ≤ n * t := Nat.mul_le_mul_right t hq
-      refine ⟨(⟨q₁.1 * t + r₁.1, hp1⟩, ⟨q₂.1 * t + r₂.1, hp2⟩), ?_, ?_⟩
+      refine ⟨(⟨q₁.val * t + r₁.val, hp1⟩, ⟨q₂.val * t + r₂.val, hp2⟩), ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def]
-        have hm1 : (q₁.1 * t + r₁.1) % t = r₁.1 := by
+        have hm1 : (q₁.val * t + r₁.val) % t = r₁.val := by
           rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r₁.isLt]
-        have hm2 : (q₂.1 * t + r₂.1) % t = r₂.1 := by
+        have hm2 : (q₂.val * t + r₂.val) % t = r₂.val := by
           rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r₂.isLt]
         rw [hm1, hm2]
         refine ⟨?_, hqr.2⟩
-        have hq : q₁.1 * t ≤ q₂.1 * t := Nat.mul_le_mul_right t hqr.1
+        have hq : q₁.val * t ≤ q₂.val * t := Nat.mul_le_mul_right t hqr.1
         omega
-      · have hd1 : (q₁.1 * t + r₁.1) / t = q₁.1 := by
+      · have hd1 : (q₁.val * t + r₁.val) / t = q₁.val := by
           rw [Nat.add_comm, Nat.add_mul_div_right _ _ ht, Nat.div_eq_of_lt r₁.isLt, zero_add]
-        have hd2 : (q₂.1 * t + r₂.1) / t = q₂.1 := by
+        have hd2 : (q₂.val * t + r₂.val) / t = q₂.val := by
           rw [Nat.add_comm, Nat.add_mul_div_right _ _ ht, Nat.div_eq_of_lt r₂.isLt, zero_add]
-        have hm1 : (q₁.1 * t + r₁.1) % t = r₁.1 := by
+        have hm1 : (q₁.val * t + r₁.val) % t = r₁.val := by
           rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r₁.isLt]
-        have hm2 : (q₂.1 * t + r₂.1) % t = r₂.1 := by
+        have hm2 : (q₂.val * t + r₂.val) % t = r₂.val := by
           rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt r₂.isLt]
         simp only [hd1, hd2, hm1, hm2]
   rw [hbij2]

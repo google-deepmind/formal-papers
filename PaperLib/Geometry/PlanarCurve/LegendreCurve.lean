@@ -90,6 +90,12 @@ Takahashi, *J. Geom.* 104 (2013), 297–307; Nakatsuyama and Takahashi, *Bull. B
   `Geometry.IsLegendreCurveOn.neg_curve`, `Geometry.IsLegendreCurveOn.comp_target_diffeomorph`,
   `Geometry.IsLegendreCurveOn.comp_linear`, `Geometry.IsLegendreCurveOn.swap_coords`.
 * `Geometry.IsClosedLegendreCurve`.
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, Minoru Yamamoto, *Curvature equivalence for Legendre
+  curves in the unit tangent bundle over Euclidean plane*, arXiv:2604.07898 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

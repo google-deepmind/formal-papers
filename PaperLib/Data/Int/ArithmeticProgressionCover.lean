@@ -58,6 +58,8 @@ Bollobás, Morris, Sahasrabudhe, and Tiba (2020), and the dyadic partial cover
   doi:10.1007/s10474-019-00980-z.
 * R. K. Guy, *Unsolved Problems in Number Theory*, 3rd ed., Problem Books in Mathematics,
   Springer, New York, 2004, doi:10.1007/978-0-387-26677-0.
+* Rafael Miyazaki, Eion Mulrenin, Cosmin Pohoata, Michael Zheng, *Improved Ramsey bounds for
+  generalized Schur equations*, arXiv:2605.15147 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -362,8 +364,8 @@ theorem crittenden_vanden_eynden_finset {𝒜 : Finset (Set ℤ)} {k : ℕ} (hk 
     (hcov : ∀ z : ℤ, 1 ≤ z → z ≤ (2 ^ k : ℤ) → ∃ A ∈ 𝒜, z ∈ A) :
     ∀ z : ℤ, ∃ A ∈ 𝒜, z ∈ A := by
   have hpow : (2 ^ 𝒜.card : ℤ) ≤ (2 ^ k : ℤ) := pow_le_pow_right₀ (by norm_num) hk
-  have huniv : (⋃ x : {A // A ∈ 𝒜}, x.1) = Set.univ :=
-    iUnion_eq_univ_of_isArithProg_of_Icc_subset (fun x ↦ hA x.1 x.2) 0 fun z hz1 hz2 ↦ by
+  have huniv : (⋃ x : {A // A ∈ 𝒜}, x.val) = Set.univ :=
+    iUnion_eq_univ_of_isArithProg_of_Icc_subset (fun x ↦ hA x.val x.property) 0 fun z hz1 hz2 ↦ by
       rw [Nat.card_eq_fintype_card.trans (Fintype.card_coe 𝒜)] at hz2
       obtain ⟨A, hAmem, hzA⟩ := hcov z (by omega) (by linarith)
       exact ⟨⟨A, hAmem⟩, hzA⟩
@@ -437,7 +439,7 @@ theorem covers_dyadicPartialCover_of_Icc {k : ℕ} {z : ℤ} (hz1 : 1 ≤ z)
         linarith
       obtain ⟨i', hi'⟩ := ih hz_div_pos hz_div_le
       have hi'_lt : (i' : ℕ) + 1 < (dyadicPartialCover (k + 1)).length := by
-        have hi'_bound : (i' : ℕ) < k := by simpa only [length_dyadicPartialCover] using i'.2
+        have hi'_bound : (i' : ℕ) < k := by simpa only [length_dyadicPartialCover] using i'.isLt
         rw [length_dyadicPartialCover (k + 1)]
         omega
       refine ⟨⟨(i' : ℕ) + 1, hi'_lt⟩, ?_⟩

@@ -91,6 +91,11 @@ covering, and Reiher's Kneser disjoint-sumset coset-confinement theorem across m
   `ZMod.aperiodicMaxSumFreeCard_two`, `ZMod.aperiodicMaxSumFreeCard_three`,
   `Set.not_isAddAperiodic_of_isMaximalSumFree_fin_two_zmod_two`,
   `aperiodicMaxSumFreeCard_fin_two_zmod_two`: concrete witnesses and exact evaluations.
+
+## References
+
+* Christian Reiher, Sofia Zotova, *Large sum-free sets in finite vector spaces I*,
+  arXiv:2408.11232 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,13 +217,13 @@ theorem not_isMaximalMulFree_empty : ¬ (∅ : Set G).IsMaximalMulFree := by
     rw [isMulFree_singleton_iff]
     exact fun h ↦ hx (mul_eq_left.mp h)
   have heq : (∅ : Set G) = {x} := hmax.eq_of_subset hsingle (empty_subset _)
-  exact singleton_ne_empty x heq.symm
+  exact (singleton_nonempty x).ne_empty heq.symm
 
 /-- Every maximal product-free subset of a nontrivial group is nonempty. -/
 @[to_additive
 /-- Every maximal sum-free subset of a nontrivial additive group is nonempty. -/]
 theorem IsMaximalMulFree.nonempty {A : Set G} (hA : A.IsMaximalMulFree) : A.Nonempty := by
-  rw [nonempty_iff_ne_empty]
+  rw [← ne_empty_iff_nonempty]
   rintro rfl
   exact not_isMaximalMulFree_empty hA
 
@@ -668,7 +673,7 @@ theorem mulAperiodicMaxFreeCard_le {G : Type*} [Group G] {m : ℕ}
   · refine csSup_le hne ?_
     rintro _ ⟨A, ⟨hmax, haper⟩, rfl⟩
     exact h A hmax haper
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le m
 
 /-- In any finite group `G`, `2 * mulAperiodicMaxFreeCard G ≤ Nat.card G`. -/

@@ -68,6 +68,11 @@ derivative tensor `TauCeti.Manifold.lieDerivMetric`:
   `RiemannianGeometry.not_isYamabeSoliton_euclideanAnisotropic`,
   `RiemannianGeometry.isQuasiYamabeSoliton_euclideanZero_nonconst`: Euclidean soliton and
   non-soliton witnesses.
+
+## References
+
+* Dibakar Dey, Pradip Majhi, *Almost Kenmotsu metric as quasi Yamabe soliton*, arXiv:2005.01552
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,7 +347,8 @@ theorem isYamabeSoliton_iff_isQuasiYamabeSoliton_zero {V : Π x : M, TangentSpac
     {lam : ℝ} :
     IsYamabeSoliton I V lam ↔ IsQuasiYamabeSoliton I V lam 0 := by
   have h0 : ContMDiff I 𝓘(ℝ) ∞ (0 : M → ℝ) := contMDiff_const (c := (0 : ℝ))
-  simp [h0]
+  simp only [isYamabeSoliton_iff, isQuasiYamabeSoliton_iff, h0, true_and,
+    Pi.zero_apply, zero_mul, add_zero]
 
 /-- A gradient quasi-Yamabe soliton with weight `α = 0` is equivalent to a gradient Yamabe
 soliton. -/

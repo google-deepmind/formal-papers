@@ -79,6 +79,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Ch. XV, §§1–5, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and Its
   Applications 20, Cambridge University Press, 1997, Ch. 2 and Ch. 6.
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 
 ## Tags
 

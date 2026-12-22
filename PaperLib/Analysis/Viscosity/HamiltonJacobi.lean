@@ -51,6 +51,11 @@ domains $I \times \Omega \subseteq \mathbb{R} \times E$:
   `TauCeti.PDE.isEvolutiveHJSolutionOn_of_tendstoLocallyUniformlyOn`.
 * `TauCeti.PDE.exists_isEvolutiveHJSolutionOn_fin1`,
   `TauCeti.PDE.not_isEvolutiveHJSolutionOn_zero_fin1`.
+
+## References
+
+* Nadia Loy, Benoit Perthame, *A Hamilton-Jacobi approach to nonlocal kinetic equations*,
+  arXiv:2401.17176 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

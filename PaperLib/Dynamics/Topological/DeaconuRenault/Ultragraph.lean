@@ -64,6 +64,9 @@ topology `instTopologicalSpaceShiftPoint`.
   Bull. Sci. Math. **158** (2020), 102807, DOI: `10.1016/j.bulsci.2019.102807`.
 * I. Raeburn, *Graph Algebras*, CBMS Regional Conference Series in Mathematics, vol. 103,
   American Mathematical Society, 2005.
+* Daniel Gonçalves, Danilo Royer, Felipe Augusto Tasca, *Entropy of local homeomorphisms with
+  applications to infinite alphabet shift spaces*, arXiv:2301.09238 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -394,25 +397,28 @@ theorem pathSource_def (l : List E) (hne : l ≠ []) :
 abbrev InfPath (G : Ultragraph V E) := {γ : ℕ → E // ∀ i, G.source (γ (i + 1)) ∈ G.range (γ i)}
 
 theorem infPath_take_isPath (γ : G.InfPath) (n : ℕ) :
-    G.IsPath (List.ofFn fun i : Fin n ↦ γ.1 i) := fun i hi ↦ by
-  simp only [List.length_ofFn] at hi; simpa using γ.2 i
+    G.IsPath (List.ofFn fun i : Fin n ↦ γ.val i) := fun i hi ↦ by
+  simp only [List.length_ofFn] at hi; simpa using γ.property i
 
 /-- Shifting an infinite path left by one edge. -/
 @[expose] def infPathShift (γ : G.InfPath) : G.InfPath :=
-  ⟨fun i ↦ γ.1 (i + 1), fun i ↦ γ.2 (i + 1)⟩
+  ⟨fun i ↦ γ.val (i + 1), fun i ↦ γ.property (i + 1)⟩
 
 @[simp, grind =] theorem infPathShift_val (γ : G.InfPath) (i : ℕ) :
-    (G.infPathShift γ).1 i = γ.1 (i + 1) := rfl
+    (G.infPathShift γ).val i = γ.val (i + 1) := rfl
 
 /-- Prepending a compatible edge `e` to an infinite path `γ`. -/
-@[expose] def infPathCons (e : E) (γ : G.InfPath) (h : G.source (γ.1 0) ∈ G.range e) : G.InfPath :=
-  ⟨fun i ↦ match i with | 0 => e | n + 1 => γ.1 n, fun i ↦ match i with | 0 => h | n + 1 => γ.2 n⟩
+@[expose] def infPathCons (e : E) (γ : G.InfPath) (h : G.source (γ.val 0) ∈ G.range e) :
+    G.InfPath :=
+  ⟨fun i ↦ match i with | 0 => e | n + 1 => γ.val n,
+    fun i ↦ match i with | 0 => h | n + 1 => γ.property n⟩
 
 @[simp, grind =] theorem infPathCons_zero (e : E) (γ : G.InfPath)
-    (h : G.source (γ.1 0) ∈ G.range e) : (G.infPathCons e γ h).1 0 = e := rfl
+    (h : G.source (γ.val 0) ∈ G.range e) : (G.infPathCons e γ h).val 0 = e := rfl
 
 @[simp, grind =] theorem infPathCons_succ (e : E) (γ : G.InfPath)
-    (h : G.source (γ.1 0) ∈ G.range e) (n : ℕ) : (G.infPathCons e γ h).1 (n + 1) = γ.1 n := rfl
+    (h : G.source (γ.val 0) ∈ G.range e) (n : ℕ) : (G.infPathCons e γ h).val (n + 1) = γ.val n :=
+      rfl
 
 /-- An *ultrapath* in `G`: length-`0` `(A, A)` (`A ∈ 𝒢⁰`) or positive-length `(α, A)`. -/
 inductive Ultrapath (G : Ultragraph V E) where
@@ -520,7 +526,7 @@ theorem countable_ultrapath [Countable V] [Countable E] : Countable G.Ultrapath 
   have := G.countable_memSetAlg
   exact Function.Injective.countable
     (f := fun p : G.Ultrapath ↦ (p.edges, (⟨p.range, p.range_memSetAlg⟩ : {A // G.MemSetAlg A})))
-    fun _ _ h ↦ Ultrapath.ext (congrArg Prod.fst h) (congrArg (fun x ↦ x.2.1) h)
+    fun _ _ h ↦ Ultrapath.ext (congrArg Prod.fst h) (congrArg (fun x ↦ x.2.val) h)
 
 end Paths
 
@@ -569,9 +575,9 @@ theorem isFin_def (x : G.ShiftPoint) : x.IsFin ↔ x.length < ⊤ := Iff.rfl
 
 /-- The `i`-th edge (0-indexed) of a shift point, or `none` if `x.length ≤ i`. -/
 @[expose] def edgeAt? : G.ShiftPoint → ℕ → Option E
-  | .inf γ, i => some (γ.1 i) | .finZero _ _, _ => none | .finPos α _ _ _ _ _, i => α[i]?
+  | .inf γ, i => some (γ.val i) | .finZero _ _, _ => none | .finPos α _ _ _ _ _, i => α[i]?
 
-@[simp, grind =] theorem edgeAt?_inf (i : ℕ) : (ShiftPoint.inf γ).edgeAt? i = some (γ.1 i) := rfl
+@[simp, grind =] theorem edgeAt?_inf (i : ℕ) : (ShiftPoint.inf γ).edgeAt? i = some (γ.val i) := rfl
 
 @[simp, grind =] theorem edgeAt?_finZero (i : ℕ) : (ShiftPoint.finZero A hA).edgeAt? i = none := rfl
 
@@ -589,17 +595,17 @@ theorem edgeAt?_eq_some_lt_length {x : G.ShiftPoint} {i : ℕ} {e : E} (h : x.ed
 theorem exists_edgeAt?_of_lt_length {x : G.ShiftPoint} {i : ℕ} (h : (i : ℕ∞) < x.length) :
     ∃ e : E, x.edgeAt? i = some e := by
   cases x with
-  | inf γ => exact ⟨γ.1 i, rfl⟩ | finZero _ _ => exact absurd h (not_lt_of_ge (OrderBot.bot_le _))
+  | inf γ => exact ⟨γ.val i, rfl⟩ | finZero _ _ => exact absurd h (not_lt_of_ge (OrderBot.bot_le _))
   | finPos α _ _ _ _ _ =>
     have hlt : i < α.length := ENat.natCast_lt_natCast.mp h; exact ⟨α[i], by simp [hlt]⟩
 
 /-- The list of the first `n` edges of a shift point. -/
 @[expose] def prefixList : G.ShiftPoint → ℕ → List E
-  | .inf γ, n => List.ofFn fun i : Fin n ↦ γ.1 i | .finZero _ _, _ => []
+  | .inf γ, n => List.ofFn fun i : Fin n ↦ γ.val i | .finZero _ _, _ => []
   | .finPos α _ _ _ _ _, n => α.take n
 
 @[simp, grind =] theorem prefixList_inf (n : ℕ) :
-    (ShiftPoint.inf γ).prefixList n = List.ofFn fun i : Fin n ↦ γ.1 i := rfl
+    (ShiftPoint.inf γ).prefixList n = List.ofFn fun i : Fin n ↦ γ.val i := rfl
 
 @[simp, grind =] theorem prefixList_finZero (n : ℕ) :
     (ShiftPoint.finZero A hA).prefixList n = [] := rfl
@@ -702,19 +708,19 @@ private theorem prefix_agree_transfer {z y : G.ShiftPoint} {k n : ℕ} (hkn : k 
   match p with
   | .zero B _ => {x | match x with
       | .finZero A _ => A ⊆ B | .finPos α hne _ _ _ _ => G.pathSource α hne ∈ B
-      | .inf γ => G.source (γ.1 0) ∈ B}
+      | .inf γ => G.source (γ.val 0) ∈ B}
   | .pos β _ _ B _ _ => {x | match x with
       | .finZero _ _ => False
       | .finPos α _ _ A _ _ => (α = β ∧ A ⊆ B) ∨ (β.length < α.length ∧ α.take β.length = β ∧
           ∃ h : β.length < α.length, G.source α[β.length] ∈ B)
-      | .inf γ => List.ofFn (fun i : Fin β.length ↦ γ.1 i) = β ∧ G.source (γ.1 β.length) ∈ B}
+      | .inf γ => List.ofFn (fun i : Fin β.length ↦ γ.val i) = β ∧ G.source (γ.val β.length) ∈ B}
 
 section CylinderSimp
 variable {G} {γ : G.InfPath} {A B : Set V} {hA : G.IsMinInfEmitter A} {hB : G.MemSetAlg B}
   {α β : List E} {hneα : α ≠ []} {hneβ : β ≠ []} {hpathα : G.IsPath α} {hpathβ : G.IsPath β}
   {hsubα : A ⊆ G.pathRange α hneα} {hsubβ : B ⊆ G.pathRange β hneβ}
 @[simp, grind =] theorem mem_cylinder_zero_inf :
-    ShiftPoint.inf γ ∈ G.cylinder (.zero B hB) ↔ G.source (γ.1 0) ∈ B := Iff.rfl
+    ShiftPoint.inf γ ∈ G.cylinder (.zero B hB) ↔ G.source (γ.val 0) ∈ B := Iff.rfl
 
 @[simp, grind =] theorem mem_cylinder_zero_finZero :
     ShiftPoint.finZero A hA ∈ G.cylinder (.zero B hB) ↔ A ⊆ B := Iff.rfl
@@ -725,7 +731,7 @@ variable {G} {γ : G.InfPath} {A B : Set V} {hA : G.IsMinInfEmitter A} {hB : G.M
 
 @[simp, grind =] theorem mem_cylinder_pos_inf :
     ShiftPoint.inf γ ∈ G.cylinder (.pos β hneβ hpathβ B hB hsubβ) ↔
-      List.ofFn (fun i : Fin β.length ↦ γ.1 i) = β ∧ G.source (γ.1 β.length) ∈ B := Iff.rfl
+      List.ofFn (fun i : Fin β.length ↦ γ.val i) = β ∧ G.source (γ.val β.length) ∈ B := Iff.rfl
 
 @[simp, grind =] theorem mem_cylinder_pos_finZero :
     ShiftPoint.finZero A hA ∈ G.cylinder (.pos β hneβ hpathβ B hB hsubβ) ↔ False := Iff.rfl
@@ -981,15 +987,17 @@ theorem cylinder_eq_union_rfum (hns : G.HasNoSinks) (hrfum : G.SatisfiesRFUM) (p
   classical
   obtain ⟨⟨F, J⟩, ⟨hF, hJ, _, hA⟩, _⟩ := G.existsUnique_rfum_decomp hns hrfum p.range_memSetAlg
   let S₁ : Finset G.Ultrapath := F.attach.image fun v ↦
-    p.withRange {v.1} (.singleton v.1) (by rw [hA]; exact singleton_subset_iff.mpr (Or.inl v.2))
-  let S₂ : Finset G.Ultrapath := J.attach.image fun M ↦ p.withRange M.1 (hJ M.1 M.2).memSetAlg
-    (by rw [hA]; exact fun _ hx ↦ Or.inr (mem_biUnion M.2 hx))
+    p.withRange {v.val} (.singleton v.val)
+      (by rw [hA]; exact singleton_subset_iff.mpr (Or.inl v.property))
+  let S₂ : Finset G.Ultrapath :=
+    J.attach.image fun M ↦ p.withRange M.val (hJ M.val M.property).memSetAlg
+    (by rw [hA]; exact fun _ hx ↦ Or.inr (mem_biUnion M.property hx))
   refine ⟨S₁ ∪ S₂, fun q hq ↦ ?_, ?_⟩
   · rcases Finset.mem_union.mp hq with hq | hq
     · obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hq
-      exact Or.inl ⟨v.1, Ultrapath.withRange_range _ _⟩
+      exact Or.inl ⟨v.val, Ultrapath.withRange_range _ _⟩
     · obtain ⟨M, _, rfl⟩ := Finset.mem_image.mp hq
-      exact Or.inr (by rw [Ultrapath.withRange_range]; exact hJ M.1 M.2)
+      exact Or.inr (by rw [Ultrapath.withRange_range]; exact hJ M.val M.property)
   · rw [G.cylinder_eq_rfum_decomp p hF hJ hA]; ext y
     simp only [mem_union, mem_iUnion, exists_prop, Finset.mem_union, S₁, S₂,
       Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
@@ -1051,7 +1059,7 @@ theorem simple_cylinder_separates_points {x y : G.ShiftPoint}
       | inf γ₁ => cases y with
         | finZero _ _ => simp at heq | finPos _ _ _ _ _ _ => simp at heq
         | inf γ₂ =>
-          have hex : ∃ k : ℕ, γ₁.1 k ≠ γ₂.1 k := by
+          have hex : ∃ k : ℕ, γ₁.val k ≠ γ₂.val k := by
             by_contra hall; push Not at hall
             exact hne (congrArg ShiftPoint.inf (Subtype.ext (funext hall)))
           obtain ⟨k, hk⟩ := hex
@@ -1149,8 +1157,9 @@ theorem puncturedCylinder_mem_cylinderBasis (x : G.ShiftPoint) (hx : x.IsFin) (F
 theorem countable_cylinderBasis [Countable V] [Countable E] : G.cylinderBasis.Countable := by
   have := G.countable_ultrapath
   have : Countable {x : G.ShiftPoint // x.IsFin} :=
-    Function.Injective.countable (f := fun x : {x : G.ShiftPoint // x.IsFin} ↦ x.1.toUltrapath x.2)
-      fun x y h ↦ Subtype.ext (ShiftPoint.toUltrapath_injective x.2 y.2 h)
+    Function.Injective.countable (f :=
+      fun x : {x : G.ShiftPoint // x.IsFin} ↦ x.val.toUltrapath x.property)
+      fun x y h ↦ Subtype.ext (ShiftPoint.toUltrapath_injective x.property y.property h)
   rw [cylinderBasis_def, Set.ofPred_or]
   have h₁ : {U : Set G.ShiftPoint |
       ∃ p : G.Ultrapath, 1 ≤ p.length ∧ U = G.cylinder p}.Countable :=
@@ -1158,7 +1167,7 @@ theorem countable_cylinderBasis [Countable V] [Countable E] : G.cylinderBasis.Co
   have h₂ : {U : Set G.ShiftPoint | ∃ (x : G.ShiftPoint) (hx : x.IsFin) (F : Finset E),
       U = G.puncturedCylinder x hx F}.Countable :=
     (Set.countable_range fun q : {x : G.ShiftPoint // x.IsFin} × Finset E ↦
-      G.puncturedCylinder q.1.1 q.1.2 q.2).mono (by
+      G.puncturedCylinder q.1.val q.1.property q.2).mono (by
         rintro _ ⟨x, hx, F, rfl⟩; exact ⟨(⟨x, hx⟩, F), rfl⟩)
   exact h₁.union h₂
 
@@ -1243,7 +1252,7 @@ theorem isTopologicalBasis_cylinderBasis : TopologicalSpace.IsTopologicalBasis G
         G.puncturedCylinder_mem_cylinderBasis z hz ∅, G.self_mem_puncturedCylinder z hz ∅⟩
     · cases z with
       | finZero _ _ => simp at hz | finPos _ _ _ _ _ _ => simp at hz
-      | inf γ => exact mem_sUnion.mpr ⟨G.cylinder (Ultrapath.ofEdge G (γ.1 0)),
+      | inf γ => exact mem_sUnion.mpr ⟨G.cylinder (Ultrapath.ofEdge G (γ.val 0)),
           G.cylinder_mem_cylinderBasis (by simp), G.mem_cylinder_ofEdge_iff.mpr rfl⟩
 
 /-- Every punctured cylinder `D_{x, F}` is open in the cylinder topology. -/
@@ -1267,7 +1276,7 @@ theorem isOpen_cylinder (p : G.Ultrapath) : IsOpen (G.cylinder p) := by
       | inf γ =>
         simp only [mem_cylinder_zero_inf, ShiftPoint.edgeAt?_inf, Option.some.injEq,
           ShiftPoint.toUltrapath_finZero]
-        exact ⟨fun h ↦ Or.inl ⟨γ.1 0, h, rfl⟩,
+        exact ⟨fun h ↦ Or.inl ⟨γ.val 0, h, rfl⟩,
           fun h ↦ h.elim (fun ⟨_, he, hEq⟩ ↦ hEq ▸ he) fun ⟨_, _, hMB, hγM⟩ ↦ hMB hγM⟩
       | finZero A hA =>
         simp only [mem_cylinder_zero_finZero, ShiftPoint.edgeAt?_finZero, reduceCtorEq, and_false,

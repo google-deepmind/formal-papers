@@ -89,6 +89,12 @@ bilinear saddle-point operators in real Hilbert spaces:
   `isMonotoneOperator_planarSkew`, `not_isCocoercive_planarSkew`,
   `not_isStronglyMonotoneOperator_planarSkew`,
   `Optimization.matrixBilinearSaddleOp_fin_two_witness`.
+
+## References
+
+* Daniil Medyakov, Gleb Molodtsov, Aleksandr Beznosikov, *Effective Method with Compression for
+  Distributed and Federated Cocoercive Variational Inequalities*, arXiv:2412.14935 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

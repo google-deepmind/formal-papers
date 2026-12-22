@@ -50,6 +50,11 @@ top-ended chains of classical subgroups:
   `PaperLib.NormalFuzzySubgroup.toTopChain`, `PaperLib.NormalFuzzySubgroup.ofTopChain`.
 - `PaperLib.FuzzySubgroup.natCard_supportChain_eq_two_mul_sub_one`,
   `PaperLib.NormalFuzzySubgroup.natCard_supportChain_eq_two_mul_sub_one`.
+
+## References
+
+* Marek Hyčko, *An algorithm for counting number of all (normal) fuzzy subgroups in $U_{6n}$*,
+  arXiv:2402.12543 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,12 +149,12 @@ abbrev Normalized (G : Type*) [Group G] : Type _ :=
 /-- Murali–Makamba equivalence relation on normalized fuzzy subgroups: level-order equivalence
 together with equality of supports `{x : G | 0 < μ x}`. -/
 @[expose] def SupportChainEquiv {G : Type*} [Group G] (μ ν : Normalized G) : Prop :=
-  ChainEquiv μ.1 ν.1 ∧ {x : G | 0 < μ.1 x} = {x : G | 0 < ν.1 x}
+  ChainEquiv μ.val ν.val ∧ {x : G | 0 < μ.val x} = {x : G | 0 < ν.val x}
 
 /-- Definitional unfolding of `FuzzySubgroup.SupportChainEquiv`. -/
 @[simp, grind =] lemma supportChainEquiv_iff {G : Type*} [Group G] {μ ν : Normalized G} :
     SupportChainEquiv μ ν ↔
-      ChainEquiv μ.1 ν.1 ∧ {x : G | 0 < μ.1 x} = {x : G | 0 < ν.1 x} :=
+      ChainEquiv μ.val ν.val ∧ {x : G | 0 < μ.val x} = {x : G | 0 < ν.val x} :=
   Iff.rfl
 
 /-- Setoid on `FuzzySubgroup.Normalized G` induced by `SupportChainEquiv`. -/
@@ -193,12 +198,12 @@ abbrev Normalized (G : Type*) [Group G] : Type _ :=
 
 /-- Murali–Makamba equivalence relation on normalized normal fuzzy subgroups of `G`. -/
 @[expose] def SupportChainEquiv {G : Type*} [Group G] (μ ν : Normalized G) : Prop :=
-  ChainEquiv μ.1 ν.1 ∧ {x : G | 0 < μ.1 x} = {x : G | 0 < ν.1 x}
+  ChainEquiv μ.val ν.val ∧ {x : G | 0 < μ.val x} = {x : G | 0 < ν.val x}
 
 /-- Definitional unfolding of `NormalFuzzySubgroup.SupportChainEquiv`. -/
 @[simp, grind =] lemma supportChainEquiv_iff {G : Type*} [Group G] {μ ν : Normalized G} :
     SupportChainEquiv μ ν ↔
-      ChainEquiv μ.1 ν.1 ∧ {x : G | 0 < μ.1 x} = {x : G | 0 < ν.1 x} :=
+      ChainEquiv μ.val ν.val ∧ {x : G | 0 < μ.val x} = {x : G | 0 < ν.val x} :=
   Iff.rfl
 
 /-- Setoid on `NormalFuzzySubgroup.Normalized G` induced by `SupportChainEquiv`. -/
@@ -238,9 +243,9 @@ instance instDecidableEq [DecidableEq α] : DecidableEq (TopChain S) :=
 instance instFintype [DecidableEq α] [DecidableRel (· ≤ · : α → α → Prop)] :
     Fintype (TopChain S) :=
   Fintype.ofEquiv
-    {C : S.powerset // ⊤ ∈ C.1 ∧ ∀ x ∈ C.1, ∀ y ∈ C.1, x ≤ y ∨ y ≤ x}
-    { toFun := fun C ↦ ⟨C.1.1, Finset.mem_powerset.mp C.1.2, C.2.1,
-        fun _ hx _ hy _ ↦ C.2.2 _ hx _ hy⟩
+    {C : S.powerset // ⊤ ∈ C.val ∧ ∀ x ∈ C.val, ∀ y ∈ C.val, x ≤ y ∨ y ≤ x}
+    { toFun := fun C ↦ ⟨C.val.val, Finset.mem_powerset.mp C.val.property, C.property.1,
+        fun _ hx _ hy _ ↦ C.property.2 _ hx _ hy⟩
       invFun := fun C ↦ ⟨⟨C.carrier, Finset.mem_powerset.mpr C.subset'⟩,
         C.top_mem', fun _ hx _ hy ↦ C.isChain'.total hx hy⟩
       left_inv := fun ⟨⟨_, _⟩, _, _⟩ ↦ rfl
@@ -593,7 +598,7 @@ lemma FuzzySubgroup.carrier_toTopChain_ofTopChain [Finite G] {S : Finset (Subgro
           exact ⟨H, Finset.mem_filter.mpr ⟨hHC, hHK⟩⟩)
       obtain ⟨hK'C, hK'lt⟩ := Finset.mem_filter.mp hK'erase
       have hnotle : ¬ (K ≤ K') := not_le_of_gt hK'lt
-      rw [IsConcreteLE.not_le_iff_exists] at hnotle
+      rw [not_le_iff_exists_mem_notMem] at hnotle
       obtain ⟨g, hgK, hgK'⟩ := hnotle
       refine ⟨g, ?_⟩
       rw [hcut g]
@@ -842,7 +847,7 @@ private lemma FuzzySubgroup.support_ofTopChainZero_ne_univ {S : Finset (Subgroup
   classical
   obtain ⟨K, hKC, hKlt, hKmax⟩ := C.exists_max_lt_top hTop hC
   have hnot : ¬ (⊤ ≤ K) := not_le_of_gt hKlt
-  rw [IsConcreteLE.not_le_iff_exists] at hnot
+  rw [not_le_iff_exists_mem_notMem] at hnot
   obtain ⟨x, _, hxK⟩ := hnot
   have hfilt : C.carrier.filter (fun H : Subgroup G ↦ x ∈ H) = {⊤} := by
     ext H
@@ -870,61 +875,61 @@ private lemma FuzzySubgroup.support_ofTopChainZero_ne_univ {S : Finset (Subgroup
 
 private lemma FuzzySubgroup.support_of_singletonTop [Finite G]
     {μ : FuzzySubgroup.Normalized G}
-    (hC : μ.1.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)) :
-    {x : G | 0 < μ.1 x} = Set.univ := by
+    (hC : μ.val.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)) :
+    {x : G | 0 < μ.val x} = Set.univ := by
   ext x
   rw [Set.mem_ofPred_eq]
   simp only [Set.mem_univ, iff_true]
-  have hmem : μ.1.principalCut 1 ∈ μ.1.toTopChain.carrier :=
+  have hmem : μ.val.principalCut 1 ∈ μ.val.toTopChain.carrier :=
     FuzzySubgroup.mem_toTopChain.mpr ⟨1, rfl⟩
   rw [hC, TopChain.carrier_singletonTop, Finset.mem_singleton] at hmem
-  have hle : μ.1 1 ≤ μ.1 x := by
-    change x ∈ μ.1.principalCut 1
+  have hle : μ.val 1 ≤ μ.val x := by
+    change x ∈ μ.val.principalCut 1
     rw [hmem]
     exact Subgroup.mem_top x
-  rw [μ.2] at hle
+  rw [μ.property] at hle
   exact lt_of_lt_of_le zero_lt_one hle
 
 private lemma FuzzySubgroup.support_eq_univ_or_max_proper [Finite G]
     {μ : FuzzySubgroup.Normalized G}
-    (hC : μ.1.toTopChain ≠ TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)) :
-    ∃ K ∈ μ.1.toTopChain.carrier, K < ⊤ ∧
-      (∀ H ∈ μ.1.toTopChain.carrier, H < ⊤ → H ≤ K) ∧
-      ({x : G | 0 < μ.1 x} = Set.univ ∨ {x : G | 0 < μ.1 x} = (K : Set G)) := by
+    (hC : μ.val.toTopChain ≠ TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)) :
+    ∃ K ∈ μ.val.toTopChain.carrier, K < ⊤ ∧
+      (∀ H ∈ μ.val.toTopChain.carrier, H < ⊤ → H ≤ K) ∧
+      ({x : G | 0 < μ.val x} = Set.univ ∨ {x : G | 0 < μ.val x} = (K : Set G)) := by
   obtain ⟨K, hKC, hKlt, hKmax⟩ :=
-    μ.1.toTopChain.exists_max_lt_top (Subgroup.mem_allSubgroups ⊤) hC
+    μ.val.toTopChain.exists_max_lt_top (Subgroup.mem_allSubgroups ⊤) hC
   refine ⟨K, hKC, hKlt, hKmax, ?_⟩
   rcases FuzzySubgroup.mem_toTopChain.mp hKC with ⟨_, hgK⟩
   have hnot : ¬ (⊤ ≤ K) := not_le_of_gt hKlt
-  rw [IsConcreteLE.not_le_iff_exists] at hnot
+  rw [not_le_iff_exists_mem_notMem] at hnot
   obtain ⟨y₀, _, hy₀K⟩ := hnot
-  have hy₀_cut : ∀ y : G, y ∉ K → μ.1.principalCut y = ⊤ := by
+  have hy₀_cut : ∀ y : G, y ∉ K → μ.val.principalCut y = ⊤ := by
     intro y hyK
     by_contra htop
-    have hle : μ.1.principalCut y ≤ K :=
+    have hle : μ.val.principalCut y ≤ K :=
       hKmax _ (FuzzySubgroup.mem_toTopChain.mpr ⟨y, rfl⟩) (lt_top_iff_ne_top.mpr htop)
-    exact hyK (hle (le_rfl : μ.1 y ≤ μ.1 y))
-  have hy₀_eq : ∀ y : G, y ∉ K → μ.1 y = μ.1 y₀ := by
+    exact hyK (hle (le_rfl : μ.val y ≤ μ.val y))
+  have hy₀_eq : ∀ y : G, y ∉ K → μ.val y = μ.val y₀ := by
     intro y hyK
     have h1 := hy₀_cut y hyK
     have h2 := hy₀_cut y₀ hy₀K
-    have ha : μ.1 y₀ ≤ μ.1 y := by
+    have ha : μ.val y₀ ≤ μ.val y := by
       rw [← FuzzySubgroup.principalCut_le_iff, h1, h2]
-    have hb : μ.1 y ≤ μ.1 y₀ := by
+    have hb : μ.val y ≤ μ.val y₀ := by
       rw [← FuzzySubgroup.principalCut_le_iff, h1, h2]
     exact le_antisymm hb ha
-  have hx_pos : ∀ x ∈ K, 0 < μ.1 x := by
+  have hx_pos : ∀ x ∈ K, 0 < μ.val x := by
     intro x hxK
-    have hlt_cut : μ.1.principalCut x < μ.1.principalCut y₀ := by
+    have hlt_cut : μ.val.principalCut x < μ.val.principalCut y₀ := by
       rw [hy₀_cut y₀ hy₀K]
-      have hleK : μ.1.principalCut x ≤ K := by
+      have hleK : μ.val.principalCut x ≤ K := by
         rw [← hgK, FuzzySubgroup.principalCut_le_iff]
         rw [← hgK, FuzzySubgroup.mem_principalCut] at hxK
         exact hxK
       exact lt_of_le_of_lt hleK hKlt
     rw [FuzzySubgroup.principalCut_lt_iff] at hlt_cut
-    exact lt_of_le_of_lt (μ.1 y₀).2.1 hlt_cut
-  by_cases hy₀pos : 0 < μ.1 y₀
+    exact lt_of_le_of_lt (μ.val y₀).property.1 hlt_cut
+  by_cases hy₀pos : 0 < μ.val y₀
   · left
     ext x
     rw [Set.mem_ofPred_eq]
@@ -951,39 +956,40 @@ private noncomputable def FuzzySubgroup.supportClassEquiv (G : Type*) [Group G] 
   toFun := Quotient.lift
     (fun μ : FuzzySubgroup.Normalized G ↦ by
       classical
-      exact if h : μ.1.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) then
-        Sum.inl ⟨μ.1.toTopChain, h⟩
+      exact if h : μ.val.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) then
+        Sum.inl ⟨μ.val.toTopChain, h⟩
       else
-        Sum.inr (⟨μ.1.toTopChain, h⟩, decide ({x : G | 0 < μ.1 x} = Set.univ)))
+        Sum.inr (⟨μ.val.toTopChain, h⟩, decide ({x : G | 0 < μ.val x} = Set.univ)))
     (fun μ ν h ↦ by
       classical
-      have hchain : μ.1.toTopChain = ν.1.toTopChain := FuzzySubgroup.toTopChain_congr h.1
-      by_cases h1 : μ.1.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)
-      · have h2 : ν.1.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) :=
+      have hchain : μ.val.toTopChain = ν.val.toTopChain := FuzzySubgroup.toTopChain_congr h.1
+      by_cases h1 : μ.val.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)
+      · have h2 : ν.val.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) :=
           hchain.symm.trans h1
         rw [dite_eq_left h1, dite_eq_left h2]
         congr 1
         exact Subtype.ext hchain
-      · have h2 : ν.1.toTopChain ≠ TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) :=
+      · have h2 : ν.val.toTopChain ≠ TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) :=
           fun h' ↦ h1 (hchain.trans h')
         rw [dite_eq_right h1, dite_eq_right h2]
         simp only [Sum.inr.injEq, Prod.mk.injEq, Subtype.mk.injEq]
         exact ⟨hchain, by simp [h.2]⟩)
   invFun
     | Sum.inl C => Quotient.mk (FuzzySubgroup.supportChainSetoid G)
-        ⟨FuzzySubgroup.ofTopChain C.1, FuzzySubgroup.ofTopChain_one C.1⟩
+        ⟨FuzzySubgroup.ofTopChain C.val, FuzzySubgroup.ofTopChain_one C.val⟩
     | Sum.inr (C, true) => Quotient.mk (FuzzySubgroup.supportChainSetoid G)
-        ⟨FuzzySubgroup.ofTopChain C.1, FuzzySubgroup.ofTopChain_one C.1⟩
+        ⟨FuzzySubgroup.ofTopChain C.val, FuzzySubgroup.ofTopChain_one C.val⟩
     | Sum.inr (C, false) => Quotient.mk (FuzzySubgroup.supportChainSetoid G)
-        ⟨FuzzySubgroup.ofTopChainZero C.1, FuzzySubgroup.ofTopChainZero_one C.1⟩
+        ⟨FuzzySubgroup.ofTopChainZero C.val, FuzzySubgroup.ofTopChainZero_one C.val⟩
   left_inv q := by
     classical
     induction q using Quotient.inductionOn with
     | h μ =>
-      have hretract : (FuzzySubgroup.ofTopChain μ.1.toTopChain).toTopChain = μ.1.toTopChain := by
+      have hretract : (FuzzySubgroup.ofTopChain μ.val.toTopChain).toTopChain =
+          μ.val.toTopChain := by
         ext H
-        exact (FuzzySubgroup.carrier_toTopChain_ofTopChain μ.1.toTopChain).symm ▸ Iff.rfl
-      by_cases h1 : μ.1.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)
+        exact (FuzzySubgroup.carrier_toTopChain_ofTopChain μ.val.toTopChain).symm ▸ Iff.rfl
+      by_cases h1 : μ.val.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤)
       · rw [Quotient.lift_mk, dite_eq_left h1]
         apply Quotient.sound
         refine ⟨FuzzySubgroup.chainEquiv_of_toTopChain_eq hretract, ?_⟩
@@ -991,7 +997,7 @@ private noncomputable def FuzzySubgroup.supportClassEquiv (G : Type*) [Group G] 
         ext x
         simp [FuzzySubgroup.ofTopChain_pos]
       · obtain ⟨K, hKC, hKlt, hKmax, hsupp⟩ := FuzzySubgroup.support_eq_univ_or_max_proper h1
-        by_cases huniv : {x : G | 0 < μ.1 x} = Set.univ
+        by_cases huniv : {x : G | 0 < μ.val x} = Set.univ
         · rw [Quotient.lift_mk, dite_eq_right h1]
           simp only [huniv, decide_true]
           apply Quotient.sound
@@ -1003,7 +1009,8 @@ private noncomputable def FuzzySubgroup.supportClassEquiv (G : Type*) [Group G] 
           simp only [huniv, decide_false]
           apply Quotient.sound
           have hce0 := FuzzySubgroup.chainEquiv_ofTopChainZero (Subgroup.mem_allSubgroups ⊤) h1
-          have hce : FuzzySubgroup.ChainEquiv (FuzzySubgroup.ofTopChainZero μ.1.toTopChain) μ.1 :=
+          have hce : FuzzySubgroup.ChainEquiv
+              (FuzzySubgroup.ofTopChainZero μ.val.toTopChain) μ.val :=
             FuzzySubgroup.chainEquiv_trans hce0
               (FuzzySubgroup.chainEquiv_of_toTopChain_eq hretract)
           refine ⟨hce, ?_⟩
@@ -1011,13 +1018,13 @@ private noncomputable def FuzzySubgroup.supportClassEquiv (G : Type*) [Group G] 
           · exact absurd huniv' huniv
           · rw [hKeq]
             let ν₀ : FuzzySubgroup.Normalized G :=
-              ⟨FuzzySubgroup.ofTopChainZero μ.1.toTopChain,
-                FuzzySubgroup.ofTopChainZero_one μ.1.toTopChain⟩
-            have h0norm : ν₀.1.toTopChain = μ.1.toTopChain :=
+              ⟨FuzzySubgroup.ofTopChainZero μ.val.toTopChain,
+                FuzzySubgroup.ofTopChainZero_one μ.val.toTopChain⟩
+            have h0norm : ν₀.val.toTopChain = μ.val.toTopChain :=
               (FuzzySubgroup.toTopChain_congr hce0).trans hretract
             obtain ⟨K', hK'C, hK'lt, hK'max, hsupp0⟩ :=
               FuzzySubgroup.support_eq_univ_or_max_proper
-                (h0norm ▸ h1 : ν₀.1.toTopChain ≠
+                (h0norm ▸ h1 : ν₀.val.toTopChain ≠
                   TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤))
             rw [h0norm] at hK'C hK'max
             have hKK' : K = K' := le_antisymm (hK'max K hKC hKlt) (hKmax K' hK'C hK'lt)
@@ -1143,46 +1150,46 @@ private noncomputable def NormalFuzzySubgroup.supportClassEquiv
   toFun := Quotient.lift
     (fun μ : NormalFuzzySubgroup.Normalized G ↦ by
       classical
-      exact if h : μ.1.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups then
-        Sum.inl ⟨μ.1.toTopChain, h⟩
+      exact if h : μ.val.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups then
+        Sum.inl ⟨μ.val.toTopChain, h⟩
       else
-        Sum.inr (⟨μ.1.toTopChain, h⟩, decide ({x : G | 0 < μ.1 x} = Set.univ)))
+        Sum.inr (⟨μ.val.toTopChain, h⟩, decide ({x : G | 0 < μ.val x} = Set.univ)))
     (fun μ ν h ↦ by
       classical
-      have hchain : μ.1.toTopChain = ν.1.toTopChain := by
+      have hchain : μ.val.toTopChain = ν.val.toTopChain := by
         ext H
         exact (congrArg (fun C ↦ H ∈ C.carrier) (FuzzySubgroup.toTopChain_congr h.1)).to_iff
-      by_cases h1 : μ.1.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups
-      · have h2 : ν.1.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups :=
+      by_cases h1 : μ.val.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups
+      · have h2 : ν.val.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups :=
           hchain.symm.trans h1
         rw [dite_eq_left h1, dite_eq_left h2]
         congr 1
         exact Subtype.ext hchain
-      · have h2 : ν.1.toTopChain ≠ TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups :=
+      · have h2 : ν.val.toTopChain ≠ TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups :=
           fun h' ↦ h1 (hchain.trans h')
         rw [dite_eq_right h1, dite_eq_right h2]
         simp only [Sum.inr.injEq, Prod.mk.injEq, Subtype.mk.injEq]
         exact ⟨hchain, by simp [h.2]⟩)
   invFun
     | Sum.inl C => Quotient.mk (NormalFuzzySubgroup.supportChainSetoid G)
-        ⟨NormalFuzzySubgroup.ofTopChain C.1, NormalFuzzySubgroup.ofTopChain_one C.1⟩
+        ⟨NormalFuzzySubgroup.ofTopChain C.val, NormalFuzzySubgroup.ofTopChain_one C.val⟩
     | Sum.inr (C, true) => Quotient.mk (NormalFuzzySubgroup.supportChainSetoid G)
-        ⟨NormalFuzzySubgroup.ofTopChain C.1, NormalFuzzySubgroup.ofTopChain_one C.1⟩
+        ⟨NormalFuzzySubgroup.ofTopChain C.val, NormalFuzzySubgroup.ofTopChain_one C.val⟩
     | Sum.inr (C, false) => Quotient.mk (NormalFuzzySubgroup.supportChainSetoid G)
-        ⟨NormalFuzzySubgroup.ofTopChainZero C.1, NormalFuzzySubgroup.ofTopChainZero_one C.1⟩
+        ⟨NormalFuzzySubgroup.ofTopChainZero C.val, NormalFuzzySubgroup.ofTopChainZero_one C.val⟩
   left_inv q := by
     classical
     induction q using Quotient.inductionOn with
     | h μ =>
-      let μ₀ : FuzzySubgroup.Normalized G := ⟨μ.1.toFuzzySubgroup, μ.2⟩
+      let μ₀ : FuzzySubgroup.Normalized G := ⟨μ.val.toFuzzySubgroup, μ.property⟩
       have hretract :
-          (FuzzySubgroup.ofTopChain μ.1.toTopChain).toTopChain = μ₀.1.toTopChain := by
+          (FuzzySubgroup.ofTopChain μ.val.toTopChain).toTopChain = μ₀.val.toTopChain := by
         ext H
-        exact (FuzzySubgroup.carrier_toTopChain_ofTopChain μ.1.toTopChain).symm ▸ Iff.rfl
-      by_cases h1 : μ.1.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups
-      · have h1' : μ₀.1.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) := by
+        exact (FuzzySubgroup.carrier_toTopChain_ofTopChain μ.val.toTopChain).symm ▸ Iff.rfl
+      by_cases h1 : μ.val.toTopChain = TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups
+      · have h1' : μ₀.val.toTopChain = TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) := by
           ext H
-          have hmem : H ∈ μ.1.toTopChain.carrier ↔
+          have hmem : H ∈ μ.val.toTopChain.carrier ↔
               H ∈ (TopChain.singletonTop Subgroup.top_mem_allNormalSubgroups).carrier :=
             (congrArg (fun C ↦ H ∈ C.carrier) h1).to_iff
           exact hmem
@@ -1193,16 +1200,16 @@ private noncomputable def NormalFuzzySubgroup.supportClassEquiv
         rw [FuzzySubgroup.support_of_singletonTop h1']
         ext x
         simp [FuzzySubgroup.ofTopChain_pos]
-      · have h1' : μ₀.1.toTopChain ≠ TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) := by
+      · have h1' : μ₀.val.toTopChain ≠ TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤) := by
           intro h'
           apply h1
           ext H
-          have hmem : H ∈ μ₀.1.toTopChain.carrier ↔
+          have hmem : H ∈ μ₀.val.toTopChain.carrier ↔
               H ∈ (TopChain.singletonTop (Subgroup.mem_allSubgroups (⊤ : Subgroup G))).carrier :=
             (congrArg (fun C ↦ H ∈ C.carrier) h').to_iff
           exact hmem
         obtain ⟨K, hKC, hKlt, hKmax, hsupp⟩ := FuzzySubgroup.support_eq_univ_or_max_proper h1'
-        by_cases huniv : {x : G | 0 < μ.1 x} = Set.univ
+        by_cases huniv : {x : G | 0 < μ.val x} = Set.univ
         · rw [Quotient.lift_mk, dite_eq_right h1]
           simp only [huniv, decide_true]
           apply Quotient.sound
@@ -1218,8 +1225,8 @@ private noncomputable def NormalFuzzySubgroup.supportClassEquiv
           have hce0 :=
             FuzzySubgroup.chainEquiv_ofTopChainZero Subgroup.top_mem_allNormalSubgroups h1
           have hce : FuzzySubgroup.ChainEquiv
-              (NormalFuzzySubgroup.ofTopChainZero μ.1.toTopChain).toFuzzySubgroup
-              μ.1.toFuzzySubgroup :=
+              (NormalFuzzySubgroup.ofTopChainZero μ.val.toTopChain).toFuzzySubgroup
+              μ.val.toFuzzySubgroup :=
             FuzzySubgroup.chainEquiv_trans hce0
               (FuzzySubgroup.chainEquiv_of_toTopChain_eq hretract)
           refine ⟨hce, ?_⟩
@@ -1227,13 +1234,13 @@ private noncomputable def NormalFuzzySubgroup.supportClassEquiv
           · exact absurd huniv' huniv
           · rw [hKeq]
             let ν₀ : FuzzySubgroup.Normalized G :=
-              ⟨FuzzySubgroup.ofTopChainZero μ.1.toTopChain,
-                FuzzySubgroup.ofTopChainZero_one μ.1.toTopChain⟩
-            have h0norm : ν₀.1.toTopChain = μ₀.1.toTopChain :=
+              ⟨FuzzySubgroup.ofTopChainZero μ.val.toTopChain,
+                FuzzySubgroup.ofTopChainZero_one μ.val.toTopChain⟩
+            have h0norm : ν₀.val.toTopChain = μ₀.val.toTopChain :=
               (FuzzySubgroup.toTopChain_congr hce0).trans hretract
             obtain ⟨K', hK'C, hK'lt, hK'max, hsupp0⟩ :=
               FuzzySubgroup.support_eq_univ_or_max_proper
-                (h0norm.symm ▸ h1' : ν₀.1.toTopChain ≠
+                (h0norm.symm ▸ h1' : ν₀.val.toTopChain ≠
                   TopChain.singletonTop (Subgroup.mem_allSubgroups ⊤))
             rw [h0norm] at hK'C hK'max
             have hKK' : K = K' := le_antisymm (hK'max K hKC hKlt) (hKmax K' hK'C hK'lt)

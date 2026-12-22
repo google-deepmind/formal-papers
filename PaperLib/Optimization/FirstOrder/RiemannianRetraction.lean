@@ -88,6 +88,11 @@ and Riemannian manifolds for Riemannian optimization algorithms:
   `Optimization.quadraticScalarRetraction`,
   `Optimization.not_isIsometricVectorTransport_quadraticScalarRetraction`,
   `Optimization.exists_vectorTransport_not_isLinearVectorTransport`.
+
+## References
+
+* Jonas Püschel, *Metric-Free Riemannian Optimization*, arXiv:2606.09465 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ structure Retraction
   /-- Underlying retraction map sending `(x, v)` to `R_x(v) ∈ M`. -/
   toFun : (x : M) → TangentSpace I x → M
   /-- Joint `C^1` smoothness of `(x, v) ↦ R_x(v)` on the tangent bundle `TM`. -/
-  contMDiff : ContMDiff I.tangent I 1 (fun p : TangentBundle I M ↦ toFun p.proj p.2)
+  contMDiff : ContMDiff I.tangent I 1 (fun p : TangentBundle I M ↦ toFun p.proj p.snd)
   /-- Centering property: `R_x(0) = x` for every `x : M`. -/
   apply_zero : ∀ x : M, toFun x 0 = x
   /-- Local rigidity along rays: `d/dt|_{t=0} R_x(t v) = v` for every `x : M` and `v ∈ T_x M`. -/
@@ -189,7 +194,7 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 /-- Construct a `Retraction` from the standard Riemannian-bundle `mfderiv_zero_apply` axiom. -/
 def Retraction.ofMfderivZero
     (toFun : (x : M) → TangentSpace I x → M)
-    (contMDiff : ContMDiff I.tangent I 1 (fun p : TangentBundle I M ↦ toFun p.proj p.2))
+    (contMDiff : ContMDiff I.tangent I 1 (fun p : TangentBundle I M ↦ toFun p.proj p.snd))
     (apply_zero : ∀ x : M, toFun x 0 = x)
     (mfderiv_zero_apply : ∀ (x : M) (v : TangentSpace I x),
       mfderiv 𝓘(ℝ, TangentSpace I x) I (toFun x) 0 v = v) :
@@ -783,7 +788,7 @@ def Retraction.euclidean : Retraction 𝓘(ℝ, E) E where
   toFun x v := x + NormedSpace.fromTangentSpace x v
   contMDiff := by
     have hmap : (fun p : TangentBundle 𝓘(ℝ, E) E ↦
-        p.proj + NormedSpace.fromTangentSpace p.proj p.2) =
+        p.proj + NormedSpace.fromTangentSpace p.proj p.snd) =
         (fun z : ModelProd E E ↦ z.1 + z.2) ∘
           (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, E)) := by
       funext p
@@ -949,7 +954,7 @@ def Retraction.riemannianExp
     Retraction I M where
   toFun := TauCeti.Manifold.riemannianExp I M
   contMDiff := by
-    have huniv : {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj} = Set.univ := by
+    have huniv : {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} = Set.univ := by
       ext z
       simp only [mem_ofPred_eq, mem_univ, iff_true]
       rw [expDomain_eq_univ_iff.mpr (hcomp z.proj)]
@@ -1075,8 +1080,8 @@ def quadraticScalarRetraction : Retraction 𝓘(ℝ, ℝ) ℝ where
     x + NormedSpace.fromTangentSpace x v + (NormedSpace.fromTangentSpace x v) ^ 2
   contMDiff := by
     have hmap : (fun p : TangentBundle 𝓘(ℝ, ℝ) ℝ ↦
-        p.proj + NormedSpace.fromTangentSpace p.proj p.2 +
-          (NormedSpace.fromTangentSpace p.proj p.2) ^ 2) =
+        p.proj + NormedSpace.fromTangentSpace p.proj p.snd +
+          (NormedSpace.fromTangentSpace p.proj p.snd) ^ 2) =
         (fun z : ModelProd ℝ ℝ ↦ z.1 + z.2 + z.2 ^ 2) ∘
           (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ℝ)) := by
       funext p

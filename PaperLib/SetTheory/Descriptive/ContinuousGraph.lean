@@ -35,6 +35,11 @@ induced subgraphs, and power-graph permanence on acyclic continuous graphs.
   `SimpleGraph.IsContinuousGraph.exists_locallyConstant_rDiscrete_coloring`.
 - `Descriptive.isContinuousGraph_intStepGraph`, `Descriptive.onePointDoubleTreeGraph`,
   `Descriptive.not_isContinuousGraph_powerGraph_two_onePointDoubleTreeGraph`.
+
+## References
+
+* Felix Weilacher, *Computable vs Descriptive Combinatorics of Local Problems on Trees*,
+  arXiv:2208.06689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -292,7 +297,7 @@ theorem IsClopenNeighborPreserving.exists_isClopen_mem_isIndepSet [TopologicalSp
     ∃ U : Set X, IsClopen U ∧ x ∈ U ∧ G.IsIndepSet U := by
   have : Finite (G.neighborSet x) := hfin.to_subtype
   choose W hWc hyW hWx using fun y : G.neighborSet x ↦
-    exists_isClopen_mem_of_isOpen (x := y.1) (U := ({x}ᶜ : Set X)) isOpen_compl_singleton y.2.ne'
+    exists_isClopen_mem_of_isOpen (x := y.val) (U := {x}ᶜ) isOpen_compl_singleton y.property.ne'
   let V : Set X := ⋃ y : G.neighborSet x, W y
   have hVc : IsClopen V := isClopen_iUnion_of_finite hWc
   exact ⟨{z : X | G.neighborSet z ⊆ V} ∩ Vᶜ,
@@ -558,17 +563,17 @@ theorem IsContinuousGraph.exists_local_continuous_neighbor_selectors [Topologica
       IsClopen U ∧ x ∈ U ∧ (∀ i : Fin k, IsClopen (V i)) ∧ Pairwise (Disjoint on V) ∧
       (∀ i : Fin k, Disjoint U (V i)) ∧ (∀ i : Fin k, Continuous (ν i)) ∧
       ∀ u : U, (∀ i : Fin k, ν i u ∈ V i) ∧ Function.Injective (fun i : Fin k ↦ ν i u) ∧
-        G.neighborSet u.1 = Set.range (fun i : Fin k ↦ ν i u) := by
+        G.neighborSet u.val = Set.range (fun i : Fin k ↦ ν i u) := by
   classical
   have := hG.zeroDimensionalSpace
   let Nfin := hdeg.finite_neighborSet x
   let e : Fin k ≃ Nfin.toFinset :=
     (Finset.equivFinOfCardEq (by rw [← Set.ncard_eq_toFinset_card _ Nfin, hk])).symm
-  let p : Option (Fin k) → X | none => x | some i => (e i).1
+  let p : Option (Fin k) → X | none => x | some i => (e i).val
   have hp_inj : Function.Injective p := by
     rintro (_ | i) (_ | j) hpij
-    exacts [rfl, False.elim ((Nfin.mem_toFinset.mp (e j).2).ne hpij),
-      False.elim ((Nfin.mem_toFinset.mp (e i).2).ne' hpij),
+    exacts [rfl, False.elim ((Nfin.mem_toFinset.mp (e j).property).ne hpij),
+      False.elim ((Nfin.mem_toFinset.mp (e i).property).ne' hpij),
       congrArg some (e.injective (Subtype.ext hpij))]
   obtain ⟨W, hWc, hpW, hW_disj⟩ := exists_pairwiseDisjoint_isClopen_of_injective hp_inj
   let V : Fin k → Set X := fun i ↦ W (some i)
@@ -584,33 +589,33 @@ theorem IsContinuousGraph.exists_local_continuous_neighbor_selectors [Topologica
   have hxU : x ∈ U := ⟨⟨⟨hpW none, hk⟩, fun y hy ↦ mem_iUnion.mpr
       ⟨e.symm ⟨y, Nfin.mem_toFinset.mpr hy⟩,
         by simpa [V, p] using hpW (some (e.symm ⟨y, Nfin.mem_toFinset.mpr hy⟩))⟩⟩,
-    mem_iInter.mpr fun i ↦ ⟨p (some i), hpW (some i), (Nfin.mem_toFinset.mp (e i).2).symm⟩⟩
+    mem_iInter.mpr fun i ↦ ⟨p (some i), hpW (some i), (Nfin.mem_toFinset.mp (e i).property).symm⟩⟩
   have hUV_disj (i : Fin k) : Disjoint U (V i) :=
     (hW_disj (by simp)).mono_left
       (inter_subset_left.trans (inter_subset_left.trans inter_subset_left))
-  have hex_uniq (u : U) (i : Fin k) : ∃! y : X, y ∈ G.neighborSet u.1 ∧ y ∈ V i :=
-    existsUnique_mem_inter_of_ncard_eq (hdeg.finite_neighborSet u.1)
-      (by rw [Fintype.card_fin]; exact u.2.1.1.2) hV_disj u.2.1.2
-      (fun j ↦ let ⟨w, hwV, hwu⟩ := mem_neighborSetUnion.mp (mem_iInter.mp u.2.2 j);
+  have hex_uniq (u : U) (i : Fin k) : ∃! y : X, y ∈ G.neighborSet u.val ∧ y ∈ V i :=
+    existsUnique_mem_inter_of_ncard_eq (hdeg.finite_neighborSet u.val)
+      (by rw [Fintype.card_fin]; exact u.property.1.1.2) hV_disj u.property.1.2
+      (fun j ↦ let ⟨w, hwV, hwu⟩ := mem_neighborSetUnion.mp (mem_iInter.mp u.property.2 j);
         ⟨w, hwu.symm, hwV⟩) i
   let ν : Fin k → U → X := fun i u ↦ Classical.choose (hex_uniq u i)
-  have hν_spec (i : Fin k) (u : U) : ν i u ∈ G.neighborSet u.1 ∧ ν i u ∈ V i :=
+  have hν_spec (i : Fin k) (u : U) : ν i u ∈ G.neighborSet u.val ∧ ν i u ∈ V i :=
     (Classical.choose_spec (hex_uniq u i)).1
-  have hν_eq (i : Fin k) (u : U) {y : X} (hyN : y ∈ G.neighborSet u.1) (hyV : y ∈ V i) :
+  have hν_eq (i : Fin k) (u : U) {y : X} (hyN : y ∈ G.neighborSet u.val) (hyV : y ∈ V i) :
       y = ν i u := (Classical.choose_spec (hex_uniq u i)).2 y ⟨hyN, hyV⟩
   have hν_cont (i : Fin k) : Continuous (ν i) := by
     rw [continuous_def]; intro O hOo; rw [isOpen_iff_forall_mem_open]; intro u₀ hu₀O
     obtain ⟨C, hCc, hyC, hCO⟩ :=
       exists_isClopen_mem_of_isOpen (hOo.inter (hVc i).isOpen) ⟨hu₀O, (hν_spec i u₀).2⟩
     refine ⟨(Subtype.val : U → X) ⁻¹' G.neighborSetUnion C, fun u hu ↦ ?_,
-      (hG.isClopen_neighborSetUnion hCc).isOpen.preimage continuous_subtype_val,
+      (hG.isClopen_neighborSetUnion hCc).isOpen.preimage continuous_subtypeVal,
       ⟨ν i u₀, hyC, (hν_spec i u₀).1.symm⟩⟩
     rcases mem_neighborSetUnion.mp hu with ⟨w, hwC, hwu⟩
     have hw_eq : w = ν i u := hν_eq i u hwu.symm (hCO hwC).2
     change ν i u ∈ O; exact hw_eq ▸ (hCO hwC).1
   refine ⟨U, V, ν, hUc, hxU, hVc, hV_disj, hUV_disj, hν_cont, fun u ↦ ⟨fun i ↦ (hν_spec i u).2,
     fun i j hij ↦ by_contra fun hne ↦ ?_,
-    Set.ext fun y ↦ ⟨fun hy ↦ let ⟨i, hyVi⟩ := mem_iUnion.mp (u.2.1.2 hy);
+    Set.ext fun y ↦ ⟨fun hy ↦ let ⟨i, hyVi⟩ := mem_iUnion.mp (u.property.1.2 hy);
       ⟨i, (hν_eq i u hy hyVi).symm⟩, fun ⟨i, hi⟩ ↦ hi ▸ (hν_spec i u).1⟩⟩⟩
   have hij' : ν i u = ν j u := hij
   exact Set.disjoint_left.mp (hV_disj hne) (hν_spec i u).2 (hij'.symm ▸ (hν_spec j u).2)
@@ -642,8 +647,8 @@ theorem IsContinuousGraph.exists_continuous_neighbor_selectors_of_regular [Topol
   have hν_cont (i : Fin Δ) : Continuous (ν i) := by
     rw [continuous_def]; intro O hOo; rw [isOpen_iff_forall_mem_open]; intro x₀ hx₀O
     obtain ⟨C₀, hC₀c, hyC₀, hC₀O⟩ := exists_isClopen_mem_of_isOpen hOo hx₀O
-    choose A B' hAc hB'c hA_mem hB'_mem hAB_lt using
-      fun p : {p : Fin Δ × Fin Δ // p.1 < p.2} ↦ exists_isClopen_clopenLexLT hBc (hν_lt x₀ p.2)
+    choose A B' hAc hB'c hA_mem hB'_mem hAB_lt using fun p : {p : Fin Δ × Fin Δ // p.1 < p.2} ↦
+      exists_isClopen_clopenLexLT hBc (hν_lt x₀ p.property)
     let V : Fin Δ → Set X := fun j ↦ (if j = i then C₀ else Set.univ) ∩
       (⋂ (j₂ : Fin Δ) (h : j < j₂), A ⟨(j, j₂), h⟩) ∩
       (⋂ (j₁ : Fin Δ) (h : j₁ < j), B' ⟨(j₁, j), h⟩)
@@ -703,9 +708,9 @@ theorem IsContinuousGraph.induce_of_isClopen [TopologicalSpace X] {G : SimpleGra
   have heq : (G.induce A).neighborSetUnion U =
       (Subtype.val : A → X) ⁻¹' G.neighborSetUnion ((Subtype.val : A → X) '' U) := by
     ext y; simp only [mem_neighborSetUnion, mem_preimage, mem_image]
-    exact ⟨fun ⟨x, hxU, hadj⟩ ↦ ⟨x.1, ⟨x, hxU, rfl⟩, hadj⟩,
+    exact ⟨fun ⟨x, hxU, hadj⟩ ↦ ⟨x.val, ⟨x, hxU, rfl⟩, hadj⟩,
       fun ⟨_, ⟨x, hxU, rfl⟩, hadj⟩ ↦ ⟨x, hxU, hadj⟩⟩
-  exact heq ▸ (hG.isClopen_neighborSetUnion hU_img).preimage continuous_subtype_val
+  exact heq ▸ (hG.isClopen_neighborSetUnion hU_img).preimage continuous_subtypeVal
 
 /-- **Clopen induced subgraph permanence (`HasContinuousDegree`)**: if `G` is a continuous graph
 with continuous degree on a Hausdorff space `X` and `A` is clopen, then `G.induce A` has continuous
@@ -715,13 +720,13 @@ theorem HasContinuousDegree.induce_of_isClopen [TopologicalSpace X] [T2Space X]
     (hA : IsClopen A) : (G.induce A).HasContinuousDegree := by
   classical
   have hfin_ind (u : A) : ((G.induce A).neighborSet u).Finite :=
-    (hdeg.finite_neighborSet u.1).preimage Subtype.coe_injective.injOn
+    (hdeg.finite_neighborSet u.val).preimage Subtype.coe_injective.injOn
   have hncard_ind (u : A) :
-      ((G.induce A).neighborSet u).ncard = (G.neighborSet u.1 ∩ A).ncard := by
-    have himg : (Subtype.val : A → X) '' ((G.induce A).neighborSet u) = G.neighborSet u.1 ∩ A := by
+      ((G.induce A).neighborSet u).ncard = (G.neighborSet u.val ∩ A).ncard := by
+    have himg : (Subtype.val : A → X) '' (G.induce A).neighborSet u = G.neighborSet u.val ∩ A := by
       ext y; simp only [mem_image, mem_neighborSet, comap_adj, Function.Embedding.coe_subtype,
         mem_inter_iff]
-      exact ⟨fun ⟨z, hz, hzy⟩ ↦ hzy ▸ ⟨hz, z.2⟩, fun ⟨hy, hyA⟩ ↦ ⟨⟨y, hyA⟩, hy, rfl⟩⟩
+      exact ⟨fun ⟨z, hz, hzy⟩ ↦ hzy ▸ ⟨hz, z.property⟩, fun ⟨hy, hyA⟩ ↦ ⟨⟨y, hyA⟩, hy, rfl⟩⟩
     rw [← himg, Set.ncard_image_of_injective _ Subtype.coe_injective]
   have hlc_ambient : IsLocallyConstant (fun x : X ↦ (G.neighborSet x ∩ A).ncard) := by
     rw [IsLocallyConstant.iff_exists_open]; intro x₀
@@ -739,7 +744,7 @@ theorem HasContinuousDegree.induce_of_isClopen [TopologicalSpace X] [T2Space X]
     rintro _ ⟨u, huW, rfl⟩
     have hiff (i : Fin (G.neighborSet x₀).ncard) : ν i u ∈ A ↔ ν i u₀ ∈ A := by
       have hi := mem_iInter.mp huW i; by_cases h₀ : ν i u₀ ∈ A <;> simp_all
-    have hset (z : U) : G.neighborSet z.1 ∩ A =
+    have hset (z : U) : G.neighborSet z.val ∩ A =
         (fun i : Fin (G.neighborSet x₀).ncard ↦ ν i z) '' {i | ν i z ∈ A} := by
       ext y; rw [(hν_spec z).2.2]; simp only [mem_inter_iff, mem_range, mem_image, mem_ofPred_eq]
       exact ⟨fun ⟨⟨i, hi⟩, hyA⟩ ↦ ⟨i, hi ▸ hyA, hi⟩, fun ⟨i, hiA, hi⟩ ↦ ⟨⟨i, hi⟩, hi ▸ hiA⟩⟩
@@ -749,22 +754,22 @@ theorem HasContinuousDegree.induce_of_isClopen [TopologicalSpace X] [T2Space X]
       ← Set.ncard_image_of_injective _ (hν_spec u₀).2.1, ← hset u₀]
   exact ⟨hfin_ind, (funext hncard_ind : (fun u : A ↦ ((G.induce A).neighborSet u).ncard) =
     (fun x : X ↦ (G.neighborSet x ∩ A).ncard) ∘ Subtype.val) ▸
-    hlc_ambient.comp_continuous continuous_subtype_val⟩
+    hlc_ambient.comp_continuous continuous_subtypeVal⟩
 
 private lemma exists_indexed_neighbor_selectors [TopologicalSpace X] [T2Space X]
     {G : SimpleGraph X} (hG : G.IsContinuousGraph) (hdeg : G.HasContinuousDegree) (x : X) :
     ∃ (O : Set X) (hxO : x ∈ O) (V : G.neighborSet x → Set X) (ψ : G.neighborSet x → O → X),
-      IsClopen O ∧ (∀ y : G.neighborSet x, IsClopen (V y) ∧ y.1 ∈ V y) ∧
+      IsClopen O ∧ (∀ y : G.neighborSet x, IsClopen (V y) ∧ y.val ∈ V y) ∧
       Pairwise (Disjoint on V) ∧ (∀ y : G.neighborSet x, Continuous (ψ y)) ∧
-      (∀ y : G.neighborSet x, ψ y ⟨x, hxO⟩ = y.1) ∧
+      (∀ y : G.neighborSet x, ψ y ⟨x, hxO⟩ = y.val) ∧
       (∀ (z : O) (y : G.neighborSet x), ψ y z ∈ V y) ∧
-      (∀ z : O, G.neighborSet z.1 = Set.range (fun y : G.neighborSet x ↦ ψ y z)) := by
+      (∀ z : O, G.neighborSet z.val = Set.range (fun y : G.neighborSet x ↦ ψ y z)) := by
   classical
   obtain ⟨O, V₀, ν₀, hOc, hxO, hV₀c, hV₀_disj, -, hν₀_cont, hν₀_spec⟩ :=
     hG.exists_local_continuous_neighbor_selectors hdeg x rfl
   let z₀ : O := ⟨x, hxO⟩
   choose idx hidx using fun y : G.neighborSet x ↦
-    ((hν₀_spec z₀).2.2 ▸ y.2 : y.1 ∈ Set.range (fun i : Fin (G.neighborSet x).ncard ↦ ν₀ i z₀))
+    ((hν₀_spec z₀).2.2 ▸ y.property : y.val ∈ Set.range (fun i ↦ ν₀ i z₀))
   have hidx_inj : Function.Injective idx := fun y₁ y₂ h ↦
     Subtype.ext (((hidx y₁).symm.trans (congrArg (fun i ↦ ν₀ i z₀) h)).trans (hidx y₂))
   have hidx_surj : Function.Surjective idx := fun i ↦
@@ -795,14 +800,15 @@ private lemma not_adj_of_edist_eq_succ_of_isAcyclic {G : SimpleGraph X} (hacyc :
   have hz₂_notMem : z₂ ∉ p₁.support := fun hmem ↦ by
     have := p₁.length_takeUntil_lt_length hmem hadj.ne'
     have := Nat.cast_le.mp (hz₂ ▸ (p₁.takeUntil z₂ hmem).edist_le); omega
-  have hlen_eq : (p₁.concat hadj).length = p₂.length := congrArg (fun q : G.Path x₀ z₂ ↦ q.1.length)
+  have hlen_eq : (p₁.concat hadj).length = p₂.length :=
+      congrArg (fun q : G.Path x₀ z₂ ↦ q.val.length)
     ((hacyc.subsingleton_path x₀ z₂).elim ⟨p₁.concat hadj, hp₁_path.concat hz₂_notMem hadj⟩
       ⟨p₂, hp₂_path⟩)
   rw [Walk.length_concat, hp₁_len, hp₂_len] at hlen_eq; omega
 
 private lemma existsUnique_adj_in_ball_of_isAcyclic {G : SimpleGraph X} (hacyc : G.IsAcyclic)
     {x₀ w : X} {r : ℕ} (hw : G.edist x₀ w = ((r + 1 : ℕ) : ℕ∞)) :
-    ∃! p : {v : X | G.edist x₀ v ≤ (r : ℕ)}, G.Adj p.1 w := by
+    ∃! p : {v : X | G.edist x₀ v ≤ (r : ℕ)}, G.Adj p.val w := by
   classical
   obtain ⟨q, hq_len⟩ := G.exists_walk_of_edist_eq_coe hw
   have hq_path : q.IsPath := isPath_of_edist_eq_coe_length q hw hq_len
@@ -835,17 +841,17 @@ private lemma exists_local_ball_parametrization_step [TopologicalSpace X] [T2Spa
     {G : SimpleGraph X} (hacyc : G.IsAcyclic) (hG : G.IsContinuousGraph)
     (hdeg : G.HasContinuousDegree) (x₀ : X) (r : ℕ)
     (ih : ∃ (U : Set X) (hx₀U : x₀ ∈ U) (μ : {v : X | G.edist x₀ v ≤ (r : ℕ)} → U → X),
-      IsClopen U ∧ (∀ v, Continuous (μ v)) ∧ (∀ v, μ v ⟨x₀, hx₀U⟩ = v.1) ∧
-      (∀ u : U, μ ⟨x₀, by simp⟩ u = u.1) ∧ (∀ u : U, Function.Injective (fun v ↦ μ v u)) ∧
-      (∀ u : U, {y : X | G.edist u.1 y ≤ (r : ℕ)} = Set.range (fun v ↦ μ v u)) ∧
+      IsClopen U ∧ (∀ v, Continuous (μ v)) ∧ (∀ v, μ v ⟨x₀, hx₀U⟩ = v.val) ∧
+      (∀ u : U, μ ⟨x₀, by simp⟩ u = u.val) ∧ (∀ u : U, Function.Injective (fun v ↦ μ v u)) ∧
+      (∀ u : U, {y : X | G.edist u.val y ≤ (r : ℕ)} = Set.range (fun v ↦ μ v u)) ∧
       (∀ (u : U) (v₁ v₂ : {v : X | G.edist x₀ v ≤ (r : ℕ)}),
-        G.Adj v₁.1 v₂.1 → G.Adj (μ v₁ u) (μ v₂ u))) :
+        G.Adj v₁.val v₂.val → G.Adj (μ v₁ u) (μ v₂ u))) :
     ∃ (U : Set X) (hx₀U : x₀ ∈ U) (μ : {v : X | G.edist x₀ v ≤ ((r + 1 : ℕ) : ℕ∞)} → U → X),
-      IsClopen U ∧ (∀ v, Continuous (μ v)) ∧ (∀ v, μ v ⟨x₀, hx₀U⟩ = v.1) ∧
-      (∀ u : U, μ ⟨x₀, by simp⟩ u = u.1) ∧ (∀ u : U, Function.Injective (fun v ↦ μ v u)) ∧
-      (∀ u : U, {y : X | G.edist u.1 y ≤ ((r + 1 : ℕ) : ℕ∞)} = Set.range (fun v ↦ μ v u)) ∧
+      IsClopen U ∧ (∀ v, Continuous (μ v)) ∧ (∀ v, μ v ⟨x₀, hx₀U⟩ = v.val) ∧
+      (∀ u : U, μ ⟨x₀, by simp⟩ u = u.val) ∧ (∀ u : U, Function.Injective (fun v ↦ μ v u)) ∧
+      (∀ u : U, {y : X | G.edist u.val y ≤ ((r + 1 : ℕ) : ℕ∞)} = Set.range (fun v ↦ μ v u)) ∧
       (∀ (u : U) (v₁ v₂ : {v : X | G.edist x₀ v ≤ ((r + 1 : ℕ) : ℕ∞)}),
-        G.Adj v₁.1 v₂.1 → G.Adj (μ v₁ u) (μ v₂ u)) := by
+        G.Adj v₁.val v₂.val → G.Adj (μ v₁ u) (μ v₂ u)) := by
   classical
   have := hG.zeroDimensionalSpace
   let Br : Set X := {v : X | G.edist x₀ v ≤ (r : ℕ)}
@@ -854,55 +860,56 @@ private lemma exists_local_ball_parametrization_step [TopologicalSpace X] [T2Spa
     (G.finite_edist_le_of_finite_neighborSet hdeg.finite_neighborSet r x₀).to_subtype
   have : Finite Br1 :=
     (G.finite_edist_le_of_finite_neighborSet hdeg.finite_neighborSet (r + 1) x₀).to_subtype
-  have hBr_sub (v : Br) : v.1 ∈ Br1 := by
-    have hv_le : G.edist x₀ v.1 ≤ (r : ℕ) := v.2
+  have hBr_sub (v : Br) : v.val ∈ Br1 := by
+    have hv_le : G.edist x₀ v.val ≤ (r : ℕ) := v.property
     exact hv_le.trans (Nat.cast_le.mpr (Nat.le_succ r))
-  have hstep_Br1 (v : Br) (y : G.neighborSet v.1) : y.1 ∈ Br1 :=
-    (G.edist_triangle (v := v.1)).trans
-      ((add_le_add (v.2 : G.edist x₀ v.1 ≤ (r : ℕ))
-        (G.edist_eq_one_iff_adj.mpr y.2).le).trans_eq (by push_cast; rfl))
+  have hstep_Br1 (v : Br) (y : G.neighborSet v.val) : y.val ∈ Br1 :=
+    (G.edist_triangle (v := v.val)).trans
+      ((add_le_add (v.property : G.edist x₀ v.val ≤ (r : ℕ))
+        (G.edist_eq_one_iff_adj.mpr y.property).le).trans_eq (by push_cast; rfl))
   obtain ⟨W, hWc, hzW, hW_disj⟩ := exists_pairwiseDisjoint_isClopen_of_injective
     (Subtype.coe_injective : Function.Injective (Subtype.val : Br1 → X))
   obtain ⟨Ur, hx₀Ur, μr, hUrc, hμr_cont, hμr_base, hμr_root, -, hμr_range, hμr_adj⟩ := ih
   choose O hxO V ψ hOc hVc hV_disj hψ_cont hψ_base hψ_mem hψ_range using
-    fun v : Br ↦ exists_indexed_neighbor_selectors hG hdeg v.1
-  have hNfin (v : Br) : Finite (G.neighborSet v.1) := (hdeg.finite_neighborSet v.1).to_subtype
-  let S₁ : Set Ur := (⋂ v : Br, (μr v) ⁻¹' (W ⟨v.1, hBr_sub v⟩ ∩ O v)) ∩
-    (⋂ (v : Br) (w : Br) (hvw : G.Adj v.1 w.1), (μr w) ⁻¹' V v ⟨w.1, hvw⟩)
+    fun v : Br ↦ exists_indexed_neighbor_selectors hG hdeg v.val
+  have hNfin (v : Br) : Finite (G.neighborSet v.val) := (hdeg.finite_neighborSet v.val).to_subtype
+  let S₁ : Set Ur := (⋂ v : Br, (μr v) ⁻¹' (W ⟨v.val, hBr_sub v⟩ ∩ O v)) ∩
+    (⋂ (v : Br) (w : Br) (hvw : G.Adj v.val w.val), (μr w) ⁻¹' V v ⟨w.val, hvw⟩)
   have hS₁c : IsClopen S₁ :=
     (isClopen_iInter_of_finite fun v : Br ↦
-      ((hWc ⟨v.1, hBr_sub v⟩).inter (hOc v)).preimage (hμr_cont v)).inter
+      ((hWc ⟨v.val, hBr_sub v⟩).inter (hOc v)).preimage (hμr_cont v)).inter
       (isClopen_iInter_of_finite fun v : Br ↦ isClopen_iInter_of_finite fun w : Br ↦ by
-        by_cases hvw : G.Adj v.1 w.1
-        · simpa [hvw] using (hVc v ⟨w.1, hvw⟩).1.preimage (hμr_cont w)
+        by_cases hvw : G.Adj v.val w.val
+        · simpa [hvw] using (hVc v ⟨w.val, hvw⟩).1.preimage (hμr_cont w)
         · simp [hvw, isClopen_univ])
   let u₀r : Ur := ⟨x₀, hx₀Ur⟩
   have hu₀S₁ : u₀r ∈ S₁ := ⟨mem_iInter.mpr fun v ↦ by
-      change μr v u₀r ∈ W ⟨v.1, hBr_sub v⟩ ∩ O v; rw [hμr_base v]
-      exact ⟨hzW ⟨v.1, hBr_sub v⟩, hxO v⟩,
+      change μr v u₀r ∈ W ⟨v.val, hBr_sub v⟩ ∩ O v; rw [hμr_base v]
+      exact ⟨hzW ⟨v.val, hBr_sub v⟩, hxO v⟩,
     mem_iInter.mpr fun v ↦ mem_iInter.mpr fun w ↦ mem_iInter.mpr fun hvw ↦ by
-      change μr w u₀r ∈ V v ⟨w.1, hvw⟩; rw [hμr_base w]; exact (hVc v ⟨w.1, hvw⟩).2⟩
-  let θ : ∀ (v : Br), G.neighborSet v.1 → S₁ → X :=
-    fun v y s ↦ ψ v y ⟨μr v s.1, (mem_iInter.mp s.2.1 v).2⟩
-  have hθ_cont (v : Br) (y : G.neighborSet v.1) : Continuous (θ v y) :=
-    (hψ_cont v y).comp (((hμr_cont v).comp continuous_subtype_val).subtype_mk _)
-  have hθ_base (v : Br) (y : G.neighborSet v.1) : θ v y ⟨u₀r, hu₀S₁⟩ = y.1 := by
-    have hpt : (⟨μr v u₀r, (mem_iInter.mp hu₀S₁.1 v).2⟩ : O v) = ⟨v.1, hxO v⟩ :=
+      change μr w u₀r ∈ V v ⟨w.val, hvw⟩; rw [hμr_base w]; exact (hVc v ⟨w.val, hvw⟩).2⟩
+  let θ : ∀ (v : Br), G.neighborSet v.val → S₁ → X :=
+    fun v y s ↦ ψ v y ⟨μr v s.val, (mem_iInter.mp s.property.1 v).2⟩
+  have hθ_cont (v : Br) (y : G.neighborSet v.val) : Continuous (θ v y) :=
+    (hψ_cont v y).comp (((hμr_cont v).comp continuous_subtypeVal).subtype_mk _)
+  have hθ_base (v : Br) (y : G.neighborSet v.val) : θ v y ⟨u₀r, hu₀S₁⟩ = y.val := by
+    have hpt : (⟨μr v u₀r, (mem_iInter.mp hu₀S₁.1 v).2⟩ : O v) = ⟨v.val, hxO v⟩ :=
       Subtype.ext (hμr_base v)
     simpa [θ, hpt] using hψ_base v y
-  have hθ_eq_μr (v w : Br) (hvw : G.Adj v.1 w.1) (s : S₁) : θ v ⟨w.1, hvw⟩ s = μr w s.1 := by
-    let zO : O v := ⟨μr v s.1, (mem_iInter.mp s.2.1 v).2⟩
-    have hw_in_N : μr w s.1 ∈ G.neighborSet zO.1 := hμr_adj s.1 v w hvw
+  have hθ_eq_μr (v w : Br) (hvw : G.Adj v.val w.val) (s : S₁) : θ v ⟨w.val, hvw⟩ s =
+      μr w s.val := by
+    let zO : O v := ⟨μr v s.val, (mem_iInter.mp s.property.1 v).2⟩
+    have hw_in_N : μr w s.val ∈ G.neighborSet zO.val := hμr_adj s.val v w hvw
     rw [hψ_range v zO] at hw_in_N; rcases hw_in_N with ⟨y', hy'⟩
-    have hy'_eq : y' = ⟨w.1, hvw⟩ := by_contra fun hne ↦ Set.disjoint_left.mp (hV_disj v hne)
-      (hy' ▸ hψ_mem v zO y') (mem_iInter.mp (mem_iInter.mp (mem_iInter.mp s.2.2 v) w) hvw)
+    have hy'_eq : y' = ⟨w.val, hvw⟩ := by_contra fun hne ↦ Set.disjoint_left.mp (hV_disj v hne)
+      (hy' ▸ hψ_mem v zO y') (mem_iInter.mp (mem_iInter.mp (mem_iInter.mp s.property.2 v) w) hvw)
     exact hy'_eq ▸ hy'
-  let S₂ : Set S₁ := ⋂ (v : Br) (y : G.neighborSet v.1), (θ v y) ⁻¹' W ⟨y.1, hstep_Br1 v y⟩
+  let S₂ : Set S₁ := ⋂ (v : Br) (y : G.neighborSet v.val), (θ v y) ⁻¹' W ⟨y.val, hstep_Br1 v y⟩
   have hS₂c : IsClopen S₂ := isClopen_iInter_of_finite fun v ↦
     @isClopen_iInter_of_finite _ _ _ (hNfin v) _ fun y ↦
-      (hWc ⟨y.1, hstep_Br1 v y⟩).preimage (hθ_cont v y)
+      (hWc ⟨y.val, hstep_Br1 v y⟩).preimage (hθ_cont v y)
   have hu₀S₂ : (⟨u₀r, hu₀S₁⟩ : S₁) ∈ S₂ := mem_iInter.mpr fun v ↦ mem_iInter.mpr fun y ↦ by
-    change θ v y ⟨u₀r, hu₀S₁⟩ ∈ W ⟨y.1, hstep_Br1 v y⟩; rw [hθ_base v y]; exact hzW _
+    change θ v y ⟨u₀r, hu₀S₁⟩ ∈ W ⟨y.val, hstep_Br1 v y⟩; rw [hθ_base v y]; exact hzW _
   let U : Set X := (Subtype.val : Ur → X) '' ((Subtype.val : S₁ → Ur) '' S₂)
   have hS₂_Ur : IsClopen ((Subtype.val : S₁ → Ur) '' S₂) :=
     ⟨hS₁c.isClosed.isClosedEmbedding_subtypeVal.isClosedMap _ hS₂c.isClosed,
@@ -911,106 +918,104 @@ private lemma exists_local_ball_parametrization_step [TopologicalSpace X] [T2Spa
     ⟨hUrc.isClosed.isClosedEmbedding_subtypeVal.isClosedMap _ hS₂_Ur.isClosed,
       hUrc.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ hS₂_Ur.isOpen⟩
   have hx₀U : x₀ ∈ U := ⟨u₀r, ⟨⟨u₀r, hu₀S₁⟩, hu₀S₂, rfl⟩, rfl⟩
-  let toUr : U → Ur := fun u ↦ ⟨u.1, let ⟨ur, _, hur⟩ := u.2; hur ▸ ur.2⟩
-  have htoUr_S₁ (u : U) : toUr u ∈ S₁ := by
-    rcases u.2 with ⟨_, ⟨s₁, _, rfl⟩, hval⟩; exact (Subtype.ext hval.symm : toUr u = s₁.1) ▸ s₁.2
+  let toUr : U → Ur := fun u ↦ ⟨u.val, let ⟨ur, _, hur⟩ := u.property; hur ▸ ur.property⟩
+  have htoUr_S₁ (u : U) : toUr u ∈ S₁ := match u.property with
+    | ⟨_, ⟨s₁, _, rfl⟩, h⟩ => (Subtype.ext h.symm : toUr u = s₁.val) ▸ s₁.property
   let toS₁ : U → S₁ := fun u ↦ ⟨toUr u, htoUr_S₁ u⟩
-  have htoS₁_S₂ (u : U) : toS₁ u ∈ S₂ := by
-    rcases u.2 with ⟨_, ⟨s₁, hs₂, rfl⟩, hval⟩
-    exact (Subtype.ext (Subtype.ext hval.symm) : toS₁ u = s₁) ▸ hs₂
-  have hedist_eq_succ {z : Br1} (hz : z.1 ∉ Br) : G.edist x₀ z.1 = ((r + 1 : ℕ) : ℕ∞) := by
-    have hlt : (r : ℕ∞) < G.edist x₀ z.1 := not_le.mp hz
-    have hle : G.edist x₀ z.1 ≤ ((r + 1 : ℕ) : ℕ∞) := z.2
-    cases hed : G.edist x₀ z.1 with
+  have htoS₁_S₂ (u : U) : toS₁ u ∈ S₂ := match u.property with
+    | ⟨_, ⟨s₁, hs₂, rfl⟩, h⟩ => (Subtype.ext (Subtype.ext h.symm) : toS₁ u = s₁) ▸ hs₂
+  have hedist_eq_succ {z : Br1} (hz : z.val ∉ Br) : G.edist x₀ z.val = ((r + 1 : ℕ) : ℕ∞) := by
+    have hlt : (r : ℕ∞) < G.edist x₀ z.val := not_le.mp hz
+    have hle : G.edist x₀ z.val ≤ ((r + 1 : ℕ) : ℕ∞) := z.property
+    cases hed : G.edist x₀ z.val with
     | top => exact False.elim (ne_top_of_le_ne_top (ENat.natCast_ne_top (r + 1)) hle hed)
     | coe m =>
       rw [hed] at hlt hle
       have := Nat.cast_lt.mp hlt; have := Nat.cast_le.mp hle
       exact congrArg Nat.cast (by omega : m = r + 1)
-  let μ : Br1 → U → X := fun z u ↦ if hz : z.1 ∈ Br then μr ⟨z.1, hz⟩ (toUr u) else
+  let μ : Br1 → U → X := fun z u ↦ if hz : z.val ∈ Br then μr ⟨z.val, hz⟩ (toUr u) else
     let hex := existsUnique_adj_in_ball_of_isAcyclic hacyc (hedist_eq_succ hz)
-    θ (Classical.choose hex) ⟨z.1, (Classical.choose_spec hex).1⟩ (toS₁ u)
-  have hμ_pos {z : Br1} (hz : z.1 ∈ Br) (u : U) : μ z u = μr ⟨z.1, hz⟩ (toUr u) := by
+    θ (Classical.choose hex) ⟨z.val, (Classical.choose_spec hex).1⟩ (toS₁ u)
+  have hμ_pos {z : Br1} (hz : z.val ∈ Br) (u : U) : μ z u = μr ⟨z.val, hz⟩ (toUr u) := by
     simp only [μ, hz, ↓reduceDIte]
-  have hμ_neg {z : Br1} (hz : z.1 ∉ Br) (u : U) : μ z u =
+  have hμ_neg {z : Br1} (hz : z.val ∉ Br) (u : U) : μ z u =
       let hex := existsUnique_adj_in_ball_of_isAcyclic hacyc (hedist_eq_succ hz)
-      θ (Classical.choose hex) ⟨z.1, (Classical.choose_spec hex).1⟩ (toS₁ u) := by
+      θ (Classical.choose hex) ⟨z.val, (Classical.choose_spec hex).1⟩ (toS₁ u) := by
     simp only [μ, hz, ↓reduceDIte]
   have hμ_cont (z : Br1) : Continuous (μ z) := by
-    by_cases hz : z.1 ∈ Br
-    · exact (funext (hμ_pos hz)) ▸ (hμr_cont ⟨z.1, hz⟩).comp (continuous_subtype_val.subtype_mk _)
+    by_cases hz : z.val ∈ Br
+    · exact (funext (hμ_pos hz)) ▸ (hμr_cont ⟨z.val, hz⟩).comp (continuous_subtypeVal.subtype_mk _)
     · exact (funext (hμ_neg hz)) ▸
-        (hθ_cont _ _).comp ((continuous_subtype_val.subtype_mk _).subtype_mk _)
+        (hθ_cont _ _).comp ((continuous_subtypeVal.subtype_mk _).subtype_mk _)
   have hμ_W (z : Br1) (u : U) : μ z u ∈ W z := by
-    by_cases hz : z.1 ∈ Br
-    · rw [hμ_pos hz u]; exact (mem_iInter.mp (htoUr_S₁ u).1 ⟨z.1, hz⟩).1
+    by_cases hz : z.val ∈ Br
+    · rw [hμ_pos hz u]; exact (mem_iInter.mp (htoUr_S₁ u).1 ⟨z.val, hz⟩).1
     · rw [hμ_neg hz u]
       let hex := existsUnique_adj_in_ball_of_isAcyclic hacyc (hedist_eq_succ hz)
       exact mem_iInter.mp (mem_iInter.mp (htoS₁_S₂ u) (Classical.choose hex))
-        ⟨z.1, (Classical.choose_spec hex).1⟩
-  have hμ_base (z : Br1) : μ z ⟨x₀, hx₀U⟩ = z.1 := by
-    by_cases hz : z.1 ∈ Br
-    exacts [(hμ_pos hz ⟨x₀, hx₀U⟩).trans (hμr_base ⟨z.1, hz⟩),
+        ⟨z.val, (Classical.choose_spec hex).1⟩
+  have hμ_base (z : Br1) : μ z ⟨x₀, hx₀U⟩ = z.val := by
+    by_cases hz : z.val ∈ Br
+    exacts [(hμ_pos hz ⟨x₀, hx₀U⟩).trans (hμr_base ⟨z.val, hz⟩),
       (hμ_neg hz ⟨x₀, hx₀U⟩).trans (hθ_base _ _)]
-  have hμ_root (u : U) : μ ⟨x₀, by simp [Br1]⟩ u = u.1 :=
+  have hμ_root (u : U) : μ ⟨x₀, by simp [Br1]⟩ u = u.val :=
     (hμ_pos (by simp [Br] : x₀ ∈ Br) u).trans (hμr_root (toUr u))
   have hμ_inj (u : U) : Function.Injective (fun z : Br1 ↦ μ z u) := fun z₁ z₂ h ↦
     by_contra fun hne ↦ by
       have h' : μ z₁ u = μ z₂ u := h
       exact Set.disjoint_left.mp (hW_disj hne) (hμ_W z₁ u) (h'.symm ▸ hμ_W z₂ u)
-  have hμ_adj_parent (v : Br) (z : Br1) (hz : z.1 ∉ Br) (hadj : G.Adj v.1 z.1) (u : U) :
-      μ z u = θ v ⟨z.1, hadj⟩ (toS₁ u) := by
+  have hμ_adj_parent (v : Br) (z : Br1) (hz : z.val ∉ Br) (hadj : G.Adj v.val z.val) (u : U) :
+      μ z u = θ v ⟨z.val, hadj⟩ (toS₁ u) := by
     let hex := existsUnique_adj_in_ball_of_isAcyclic hacyc (hedist_eq_succ hz)
     have hv_eq : v = Classical.choose hex := (Classical.choose_spec hex).2 v hadj
     have heq := hμ_neg hz u; subst hv_eq; exact heq
-  have hμ_adj (u : U) (z₁ z₂ : Br1) (hadj : G.Adj z₁.1 z₂.1) : G.Adj (μ z₁ u) (μ z₂ u) := by
-    by_cases hz₁ : z₁.1 ∈ Br <;> by_cases hz₂ : z₂.1 ∈ Br
-    · rw [hμ_pos hz₁ u, hμ_pos hz₂ u]; exact hμr_adj (toUr u) ⟨z₁.1, hz₁⟩ ⟨z₂.1, hz₂⟩ hadj
-    · rw [hμ_pos hz₁ u, hμ_adj_parent ⟨z₁.1, hz₁⟩ z₂ hz₂ hadj u]
-      let zO : O ⟨z₁.1, hz₁⟩ := ⟨μr ⟨z₁.1, hz₁⟩ (toUr u), (mem_iInter.mp (htoUr_S₁ u).1 _).2⟩
-      change θ ⟨z₁.1, hz₁⟩ ⟨z₂.1, hadj⟩ (toS₁ u) ∈ G.neighborSet zO.1
-      rw [hψ_range ⟨z₁.1, hz₁⟩ zO]; exact ⟨⟨z₂.1, hadj⟩, rfl⟩
-    · rw [hμ_pos hz₂ u, hμ_adj_parent ⟨z₂.1, hz₂⟩ z₁ hz₁ hadj.symm u]
-      let zO : O ⟨z₂.1, hz₂⟩ := ⟨μr ⟨z₂.1, hz₂⟩ (toUr u), (mem_iInter.mp (htoUr_S₁ u).1 _).2⟩
-      have hmem : θ ⟨z₂.1, hz₂⟩ ⟨z₁.1, hadj.symm⟩ (toS₁ u) ∈ G.neighborSet zO.1 := by
-        rw [hψ_range ⟨z₂.1, hz₂⟩ zO]; exact ⟨⟨z₁.1, hadj.symm⟩, rfl⟩
+  have hμ_adj (u : U) (z₁ z₂ : Br1) (hadj : G.Adj z₁.val z₂.val) : G.Adj (μ z₁ u) (μ z₂ u) := by
+    by_cases hz₁ : z₁.val ∈ Br <;> by_cases hz₂ : z₂.val ∈ Br
+    · rw [hμ_pos hz₁ u, hμ_pos hz₂ u]; exact hμr_adj (toUr u) ⟨z₁.val, hz₁⟩ ⟨z₂.val, hz₂⟩ hadj
+    · rw [hμ_pos hz₁ u, hμ_adj_parent ⟨z₁.val, hz₁⟩ z₂ hz₂ hadj u]
+      let zO : O ⟨z₁.val, hz₁⟩ := ⟨μr ⟨z₁.val, hz₁⟩ (toUr u), (mem_iInter.mp (htoUr_S₁ u).1 _).2⟩
+      change θ ⟨z₁.val, hz₁⟩ ⟨z₂.val, hadj⟩ (toS₁ u) ∈ G.neighborSet zO.val
+      rw [hψ_range ⟨z₁.val, hz₁⟩ zO]; exact ⟨⟨z₂.val, hadj⟩, rfl⟩
+    · rw [hμ_pos hz₂ u, hμ_adj_parent ⟨z₂.val, hz₂⟩ z₁ hz₁ hadj.symm u]
+      let zO : O ⟨z₂.val, hz₂⟩ := ⟨μr ⟨z₂.val, hz₂⟩ (toUr u), (mem_iInter.mp (htoUr_S₁ u).1 _).2⟩
+      have hmem : θ ⟨z₂.val, hz₂⟩ ⟨z₁.val, hadj.symm⟩ (toS₁ u) ∈ G.neighborSet zO.val := by
+        rw [hψ_range ⟨z₂.val, hz₂⟩ zO]; exact ⟨⟨z₁.val, hadj.symm⟩, rfl⟩
       exact hmem.symm
     · exact False.elim (not_adj_of_edist_eq_succ_of_isAcyclic hacyc
         (hedist_eq_succ hz₁) (hedist_eq_succ hz₂) hadj)
   have hμ_range (u : U) :
-      {y : X | G.edist u.1 y ≤ ((r + 1 : ℕ) : ℕ∞)} = Set.range (fun z : Br1 ↦ μ z u) := by
+      {y : X | G.edist u.val y ≤ ((r + 1 : ℕ) : ℕ∞)} = Set.range (fun z : Br1 ↦ μ z u) := by
     ext y; simp only [mem_ofPred_eq, mem_range]; refine ⟨fun hy ↦ ?_, ?_⟩
-    · have hy' : G.edist y u.1 ≤ ((r + 1 : ℕ) : ℕ∞) := by rw [G.edist_comm]; exact hy
-      rcases (G.edist_le_add_one_iff y u.1 r).mp hy' with hle | ⟨q, hqy, hqu⟩
-      · have hle' : G.edist u.1 y ≤ (r : ℕ) := by rw [G.edist_comm]; exact hle
+    · have hy' : G.edist y u.val ≤ ((r + 1 : ℕ) : ℕ∞) := by rw [G.edist_comm]; exact hy
+      rcases (G.edist_le_add_one_iff y u.val r).mp hy' with hle | ⟨q, hqy, hqu⟩
+      · have hle' : G.edist u.val y ≤ (r : ℕ) := by rw [G.edist_comm]; exact hle
         rcases (hμr_range (toUr u) ▸ hle' : y ∈ Set.range (fun v : Br ↦ μr v (toUr u))) with
           ⟨v, rfl⟩
-        exact ⟨⟨v.1, hBr_sub v⟩, hμ_pos v.2 u⟩
-      · have hqu' : G.edist u.1 q ≤ (r : ℕ) := by rw [G.edist_comm]; exact hqu
+        exact ⟨⟨v.val, hBr_sub v⟩, hμ_pos v.property u⟩
+      · have hqu' : G.edist u.val q ≤ (r : ℕ) := by rw [G.edist_comm]; exact hqu
         rcases (hμr_range (toUr u) ▸ hqu' : q ∈ Set.range (fun v : Br ↦ μr v (toUr u))) with
           ⟨v, rfl⟩
         let zO : O v := ⟨μr v (toUr u), (mem_iInter.mp (htoUr_S₁ u).1 v).2⟩
-        have hyN : y ∈ G.neighborSet zO.1 := hqy.symm
+        have hyN : y ∈ G.neighborSet zO.val := hqy.symm
         rw [hψ_range v zO] at hyN; rcases hyN with ⟨w₀, hw₀⟩
-        let z₀ : Br1 := ⟨w₀.1, hstep_Br1 v w₀⟩
+        let z₀ : Br1 := ⟨w₀.val, hstep_Br1 v w₀⟩
         refine ⟨z₀, ?_⟩
-        by_cases hw₀_Br : w₀.1 ∈ Br
-        exacts [(hμ_pos hw₀_Br u).trans ((hθ_eq_μr v ⟨w₀.1, hw₀_Br⟩ w₀.2 (toS₁ u)).symm.trans hw₀),
-          (hμ_adj_parent v z₀ hw₀_Br w₀.2 u).trans hw₀]
+        by_cases hw₀_Br : w₀.val ∈ Br
+        exacts [(hμ_pos hw₀_Br u).trans ((hθ_eq_μr v ⟨w₀.val, hw₀_Br⟩ w₀.property
+            (toS₁ u)).symm.trans hw₀),
+          (hμ_adj_parent v z₀ hw₀_Br w₀.property u).trans hw₀]
     · rintro ⟨z, rfl⟩
-      by_cases hz : z.1 ∈ Br
-      · rw [hμ_pos hz u]
-        have hle : G.edist u.1 (μr ⟨z.1, hz⟩ (toUr u)) ≤ (r : ℕ) := by
-          change μr ⟨z.1, hz⟩ (toUr u) ∈ {y : X | G.edist (toUr u).1 y ≤ (r : ℕ)}
-          rw [hμr_range (toUr u)]; exact ⟨⟨z.1, hz⟩, rfl⟩
-        exact hle.trans (Nat.cast_le.mpr (Nat.le_succ r))
+      have hmem_Br (v : Br) : G.edist u.val (μr v (toUr u)) ≤ (r : ℕ) := by
+        change μr v (toUr u) ∈ {y : X | G.edist (toUr u).val y ≤ (r : ℕ)}
+        rw [hμr_range (toUr u)]; exact ⟨v, rfl⟩
+      by_cases hz : z.val ∈ Br
+      · rw [hμ_pos hz u]; exact (hmem_Br ⟨z.val, hz⟩).trans (Nat.cast_le.mpr (Nat.le_succ r))
       · let hex := existsUnique_adj_in_ball_of_isAcyclic hacyc (hedist_eq_succ hz)
         let p := Classical.choose hex
-        have hadj_u := hμ_adj u ⟨p.1, hBr_sub p⟩ z (Classical.choose_spec hex).1
-        have hp_le : G.edist u.1 (μ ⟨p.1, hBr_sub p⟩ u) ≤ (r : ℕ) := by
-          rw [hμ_pos p.2 u]; change μr p (toUr u) ∈ {y : X | G.edist (toUr u).1 y ≤ (r : ℕ)}
-          rw [hμr_range (toUr u)]; exact ⟨p, rfl⟩
-        exact (G.edist_triangle (v := μ ⟨p.1, hBr_sub p⟩ u)).trans
+        have hadj_u := hμ_adj u ⟨p.val, hBr_sub p⟩ z (Classical.choose_spec hex).1
+        have hp_le : G.edist u.val (μ ⟨p.val, hBr_sub p⟩ u) ≤ (r : ℕ) := by
+          rw [hμ_pos p.property u]; exact hmem_Br p
+        exact (G.edist_triangle (v := μ ⟨p.val, hBr_sub p⟩ u)).trans
           ((add_le_add hp_le (G.edist_eq_one_iff_adj.mpr hadj_u).le).trans_eq (by push_cast; rfl))
   exact ⟨U, hx₀U, μ, hUc, hμ_cont, hμ_base, hμ_root, hμ_inj, hμ_range, hμ_adj⟩
 
@@ -1018,20 +1023,20 @@ private lemma exists_local_ball_parametrization_of_isAcyclic [TopologicalSpace X
     {G : SimpleGraph X} (hacyc : G.IsAcyclic) (hG : G.IsContinuousGraph)
     (hdeg : G.HasContinuousDegree) (x₀ : X) :
     ∀ r : ℕ, ∃ (U : Set X) (hx₀U : x₀ ∈ U) (μ : {v : X | G.edist x₀ v ≤ (r : ℕ)} → U → X),
-      IsClopen U ∧ (∀ v, Continuous (μ v)) ∧ (∀ v, μ v ⟨x₀, hx₀U⟩ = v.1) ∧
-      (∀ u : U, μ ⟨x₀, by simp⟩ u = u.1) ∧ (∀ u : U, Function.Injective (fun v ↦ μ v u)) ∧
-      (∀ u : U, {y : X | G.edist u.1 y ≤ (r : ℕ)} = Set.range (fun v ↦ μ v u)) ∧
+      IsClopen U ∧ (∀ v, Continuous (μ v)) ∧ (∀ v, μ v ⟨x₀, hx₀U⟩ = v.val) ∧
+      (∀ u : U, μ ⟨x₀, by simp⟩ u = u.val) ∧ (∀ u : U, Function.Injective (fun v ↦ μ v u)) ∧
+      (∀ u : U, {y : X | G.edist u.val y ≤ (r : ℕ)} = Set.range (fun v ↦ μ v u)) ∧
       (∀ (u : U) (v₁ v₂ : {v : X | G.edist x₀ v ≤ (r : ℕ)}),
-        G.Adj v₁.1 v₂.1 → G.Adj (μ v₁ u) (μ v₂ u))
-  | 0 => ⟨Set.univ, mem_univ x₀, fun _ u ↦ u.1, isClopen_univ, fun _ ↦ continuous_subtype_val,
-      fun v ↦ edist_le_zero_nat_iff.mp v.2, fun _ ↦ rfl,
-      fun _ v₁ v₂ _ ↦ Subtype.ext ((edist_le_zero_nat_iff.mp v₁.2).symm.trans
-        (edist_le_zero_nat_iff.mp v₂.2)),
+        G.Adj v₁.val v₂.val → G.Adj (μ v₁ u) (μ v₂ u))
+  | 0 => ⟨Set.univ, mem_univ x₀, fun _ u ↦ u.val, isClopen_univ, fun _ ↦ continuous_subtypeVal,
+      fun v ↦ edist_le_zero_nat_iff.mp v.property, fun _ ↦ rfl,
+      fun _ v₁ v₂ _ ↦ Subtype.ext ((edist_le_zero_nat_iff.mp v₁.property).symm.trans
+        (edist_le_zero_nat_iff.mp v₂.property)),
       fun u ↦ Set.ext fun y ↦ by
         simp only [mem_ofPred_eq, edist_le_zero_nat_iff, mem_range]
         exact ⟨fun hy ↦ ⟨⟨x₀, by simp⟩, hy⟩, fun ⟨_, hv⟩ ↦ hv⟩,
-      fun _ v₁ v₂ hadj ↦ False.elim (hadj.ne ((edist_le_zero_nat_iff.mp v₁.2).symm.trans
-        (edist_le_zero_nat_iff.mp v₂.2)))⟩
+      fun _ v₁ v₂ hadj ↦ False.elim (hadj.ne ((edist_le_zero_nat_iff.mp v₁.property).symm.trans
+        (edist_le_zero_nat_iff.mp v₂.property)))⟩
   | r + 1 => exists_local_ball_parametrization_step hacyc hG hdeg x₀ r
       (exists_local_ball_parametrization_of_isAcyclic hacyc hG hdeg x₀ r)
 
@@ -1056,11 +1061,11 @@ theorem IsContinuousGraph.powerGraph [TopologicalSpace X] [T2Space X] {G : Simpl
       ext u; simp only [N, mem_preimage, mem_neighborSetUnion, powerGraph_adj, mem_iUnion,
         exists_prop]
       refine ⟨fun ⟨y, hyC, hyu, hed⟩ ↦ ?_, fun ⟨v, hvv₀, hμC⟩ ↦ ?_⟩
-      · have hy_ball : y ∈ {z : X | G.edist u.1 z ≤ (r : ℕ)} := by simpa [G.edist_comm] using hed
+      · have hy_ball : y ∈ {z : X | G.edist u.val z ≤ (r : ℕ)} := by simpa [G.edist_comm] using hed
         rw [hμ_range u] at hy_ball; rcases hy_ball with ⟨v, rfl⟩
         exact ⟨v, fun h ↦ hyu (h ▸ hμ_root u), hyC⟩
-      · have hed : G.edist u.1 (μ v u) ≤ (r : ℕ) := by
-          change μ v u ∈ {z : X | G.edist u.1 z ≤ (r : ℕ)}; rw [hμ_range u]; exact ⟨v, rfl⟩
+      · have hed : G.edist u.val (μ v u) ≤ (r : ℕ) := by
+          change μ v u ∈ {z : X | G.edist u.val z ≤ (r : ℕ)}; rw [hμ_range u]; exact ⟨v, rfl⟩
         exact ⟨μ v u, hμC, fun h ↦ hvv₀ (hμ_inj u (h.trans (hμ_root u).symm)),
           by simpa [G.edist_comm] using hed⟩
     refine ⟨U, hUc.isOpen, hx₀U, hpre ▸ isClopen_iUnion_of_finite fun v ↦ ?_⟩
@@ -1091,15 +1096,15 @@ theorem HasContinuousDegree.powerGraph [TopologicalSpace X] [T2Space X] {G : Sim
   let B : Set X := {v : X | G.edist x₀ v ≤ (r : ℕ)}
   let v₀ : B := ⟨x₀, by simp [B]⟩
   have hcard_u (u : U) :
-      ((G.powerGraph r).neighborSet u.1).ncard = {v : B | v ≠ v₀}.ncard := by
-    have hset : (G.powerGraph r).neighborSet u.1 = (fun v : B ↦ μ v u) '' {v : B | v ≠ v₀} := by
+      ((G.powerGraph r).neighborSet u.val).ncard = {v : B | v ≠ v₀}.ncard := by
+    have hset : (G.powerGraph r).neighborSet u.val = (fun v : B ↦ μ v u) '' {v : B | v ≠ v₀} := by
       ext y; simp only [mem_neighborSet, powerGraph_adj, mem_image, mem_ofPred_eq]
       refine ⟨fun ⟨huy, hed⟩ ↦ ?_, fun ⟨v, hvv₀, hy⟩ ↦ hy ▸ ?_⟩
-      · have hy_ball : y ∈ {z : X | G.edist u.1 z ≤ (r : ℕ)} := hed
+      · have hy_ball : y ∈ {z : X | G.edist u.val z ≤ (r : ℕ)} := hed
         rw [hμ_range u] at hy_ball; rcases hy_ball with ⟨v, rfl⟩
         exact ⟨v, fun h ↦ huy ((hμ_root u).symm.trans (h ▸ rfl)), rfl⟩
-      · have hed : G.edist u.1 (μ v u) ≤ (r : ℕ) := by
-          change μ v u ∈ {z : X | G.edist u.1 z ≤ (r : ℕ)}; rw [hμ_range u]; exact ⟨v, rfl⟩
+      · have hed : G.edist u.val (μ v u) ≤ (r : ℕ) := by
+          change μ v u ∈ {z : X | G.edist u.val z ≤ (r : ℕ)}; rw [hμ_range u]; exact ⟨v, rfl⟩
         exact ⟨fun h ↦ hvv₀ (hμ_inj u (h.symm.trans (hμ_root u).symm)), hed⟩
     rw [hset, Set.ncard_image_of_injective _ (hμ_inj u)]
   exact ⟨U, hUc.isOpen, hx₀U, fun x hxU ↦ (hcard_u ⟨x, hxU⟩).trans (hcard_u ⟨x₀, hx₀U⟩).symm⟩

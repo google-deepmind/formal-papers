@@ -712,7 +712,7 @@ private theorem continuous_fin_sum_closure {m : ℕ}
 private theorem hessianExtMatrix_continuous_entry {m : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))} (hΩ_open : IsOpen Ω) {α : ℝ≥0}
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ_open⟩ ℝ) (i j : Fin (m + 1)) :
-    Continuous (fun z : closure Ω ↦ hessianExtMatrix u z.1 i j) := by
+    Continuous (fun z : closure Ω ↦ hessianExtMatrix u z.val i j) := by
   have hev : Continuous (fun z : closure Ω ↦
       u.iteratedFDerivHolder z
         ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) :=
@@ -720,7 +720,8 @@ private theorem hessianExtMatrix_continuous_entry {m : ℕ}
       ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]).continuous.comp
       u.iteratedFDerivHolder.continuous
   refine hev.congr fun z ↦ ?_
-  rw [hessianExtMatrix_apply_mem u z.2 i j, ← u.toBoundedContinuousFunction_iteratedFDerivHolder,
+  rw [hessianExtMatrix_apply_mem u z.property i j, ←
+      u.toBoundedContinuousFunction_iteratedFDerivHolder,
     HolderSpace.toBoundedContinuousFunction_apply]
   cases z; rfl
 
@@ -728,16 +729,16 @@ private theorem hessianExtMatrix_continuous_quad {m : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))} (hΩ_open : IsOpen Ω) {α : ℝ≥0}
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ_open⟩ ℝ)
     (ξ : EuclideanSpace ℝ (Fin (m + 1))) :
-    Continuous (fun z : closure Ω ↦ (hessianExtMatrix u z.1).toQuadraticForm' ξ) := by
-  have heq : (fun z : closure Ω ↦ (hessianExtMatrix u z.1).toQuadraticForm' ξ) =
-      fun z ↦ ∑ i : Fin (m + 1), ξ i * ∑ j : Fin (m + 1), hessianExtMatrix u z.1 i j * ξ j := by
+    Continuous (fun z : closure Ω ↦ (hessianExtMatrix u z.val).toQuadraticForm' ξ) := by
+  have heq : (fun z : closure Ω ↦ (hessianExtMatrix u z.val).toQuadraticForm' ξ) =
+      fun z ↦ ∑ i : Fin (m + 1), ξ i * ∑ j : Fin (m + 1), hessianExtMatrix u z.val i j * ξ j := by
     ext z; simp [Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec]
   rw [heq]
   refine continuous_fin_sum_closure Finset.univ
     (fun (i : Fin (m + 1)) (z : closure Ω) ↦
-      ξ i * ∑ j : Fin (m + 1), hessianExtMatrix u z.1 i j * ξ j) fun i _ ↦ ?_
+      ξ i * ∑ j : Fin (m + 1), hessianExtMatrix u z.val i j * ξ j) fun i _ ↦ ?_
   exact continuous_const.mul (continuous_fin_sum_closure Finset.univ
-    (fun (j : Fin (m + 1)) (z : closure Ω) ↦ hessianExtMatrix u z.1 i j * ξ j) fun j _ ↦
+    (fun (j : Fin (m + 1)) (z : closure Ω) ↦ hessianExtMatrix u z.val i j * ξ j) fun j _ ↦
       (hessianExtMatrix_continuous_entry hΩ_open u i j).mul continuous_const)
 
 private theorem hessianExtMatrix_isSymm {m : ℕ}
@@ -745,42 +746,42 @@ private theorem hessianExtMatrix_isSymm {m : ℕ}
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ_open⟩ ℝ)
     (x : EuclideanSpace ℝ (Fin (m + 1))) (hx : x ∈ closure Ω) :
     (hessianExtMatrix u x).IsSymm := by
-  have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+  have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
   ext i j
   change hessianExtMatrix u x j i = hessianExtMatrix u x i j
   have hcl : IsClosed {z : closure Ω |
-      hessianExtMatrix u z.1 j i = hessianExtMatrix u z.1 i j} :=
+      hessianExtMatrix u z.val j i = hessianExtMatrix u z.val i j} :=
     isClosed_eq (hessianExtMatrix_continuous_entry hΩ_open u j i)
       (hessianExtMatrix_continuous_entry hΩ_open u i j)
-  have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆
-      {z : closure Ω | hessianExtMatrix u z.1 j i = hessianExtMatrix u z.1 i j} := fun z hz ↦ by
-    change hessianExtMatrix u z.1 j i = hessianExtMatrix u z.1 i j
+  have hsub : {z : closure Ω | z.val ∈ Ω} ⊆
+      {z : closure Ω | hessianExtMatrix u z.val j i = hessianExtMatrix u z.val i j} := fun z hz ↦ by
+    change hessianExtMatrix u z.val j i = hessianExtMatrix u z.val i j
     rw [hessianExtMatrix_eq_mongeAmpereHessian u hz]
     have hs := mongeAmpereHessian_isSymm (u.contDiffOn.contDiffAt (hΩ_open.mem_nhds hz))
     exact congrFun (congrFun hs.eq i) j
-  have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+  have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
     rw [hdense.closure_eq]; exact mem_univ _
   exact closure_minimal hsub hcl hmem
 
 private theorem closure_le_of_dense_le {m : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))}
     {f : closure Ω → ℝ} (hf : Continuous f) {c : ℝ}
-    (h : ∀ z : closure Ω, z.1 ∈ Ω → c ≤ f z) (z₀ : closure Ω) : c ≤ f z₀ := by
-  have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+    (h : ∀ z : closure Ω, z.val ∈ Ω → c ≤ f z) (z₀ : closure Ω) : c ≤ f z₀ := by
+  have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
   have hcl : IsClosed {z : closure Ω | c ≤ f z} := isClosed_le continuous_const hf
-  have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | c ≤ f z} := h
-  have hmem : z₀ ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+  have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | c ≤ f z} := h
+  have hmem : z₀ ∈ closure {z : closure Ω | z.val ∈ Ω} := by
     rw [hdense.closure_eq]; exact mem_univ _
   exact closure_minimal hsub hcl hmem
 
 private theorem closure_ge_of_dense_ge {m : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin (m + 1)))}
     {f : closure Ω → ℝ} (hf : Continuous f) {c : ℝ}
-    (h : ∀ z : closure Ω, z.1 ∈ Ω → f z ≤ c) (z₀ : closure Ω) : f z₀ ≤ c := by
-  have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+    (h : ∀ z : closure Ω, z.val ∈ Ω → f z ≤ c) (z₀ : closure Ω) : f z₀ ≤ c := by
+  have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
   have hcl : IsClosed {z : closure Ω | f z ≤ c} := isClosed_le hf continuous_const
-  have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | f z ≤ c} := h
-  have hmem : z₀ ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+  have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | f z ≤ c} := h
+  have hmem : z₀ ∈ closure {z : closure Ω | z.val ∈ Ω} := by
     rw [hdense.closure_eq]; exact mem_univ _
   exact closure_minimal hsub hcl hmem
 
@@ -807,8 +808,8 @@ private theorem hessianExtMatrix_quad_upp {m : ℕ}
   closure_ge_of_dense_ge (hessianExtMatrix_continuous_quad hΩ_open u ξ) (fun z hz ↦ by
     rw [hessianExtMatrix_eq_mongeAmpereHessian u hz, Matrix.toQuadraticForm'_apply]
     have h1 := ((uniformlyEllipticOn_iff.1 hell).2.2 hz).2 ξ ξ
-    calc WithLp.ofLp ξ ⬝ᵥ (mongeAmpereHessian u.toAmbientFun z.1 *ᵥ WithLp.ofLp ξ)
-        ≤ |WithLp.ofLp ξ ⬝ᵥ (mongeAmpereHessian u.toAmbientFun z.1 *ᵥ WithLp.ofLp ξ)| :=
+    calc WithLp.ofLp ξ ⬝ᵥ (mongeAmpereHessian u.toAmbientFun z.val *ᵥ WithLp.ofLp ξ)
+        ≤ |WithLp.ofLp ξ ⬝ᵥ (mongeAmpereHessian u.toAmbientFun z.val *ᵥ WithLp.ofLp ξ)| :=
           le_abs_self _
       _ ≤ Lam_H * ‖ξ‖ * ‖ξ‖ := h1
       _ = Lam_H * ‖ξ‖ ^ 2 := by ring) ⟨x, hx⟩
@@ -1278,10 +1279,10 @@ theorem exists_c3alpha_of_c2alpha {m : ℕ}
       DomainCkHolderSpace.coe_add, DomainCkHolderSpace.coe_smul]
     simp [sub_eq_add_neg]
   obtain ⟨w₃, hw3_eq, hw3_norm⟩ := hC3 E hElam hELam hEM hb0 hc0 ha_reg w _ _ hLw
-  refine ⟨w₃.1 + φ, fun x hx ↦ ?_, ?_⟩
+  refine ⟨w₃.val + φ, fun x hx ↦ ?_, ?_⟩
   · rw [DomainCkHolderSpace.coe_add, Pi.add_apply, hw3_eq x hx, hsub_apply, hincl23,
       sub_add_cancel]
-  · calc ‖w₃.1 + φ‖ ≤ ‖w₃.1‖ + ‖φ‖ := norm_add_le _ _
+  · calc ‖w₃.val + φ‖ ≤ ‖w₃.val‖ + ‖φ‖ := norm_add_le _ _
       _ ≤ C₀ * (((B_f + C_op * ‖φ‖₊ : ℝ≥0) : ℝ) + ((K_f + C_op * ‖φ‖₊ : ℝ≥0) : ℝ)) + ‖φ‖ := by
           linarith [hw3_norm]
       _ ≤ C₃ * ((B_f : ℝ) + (K_f : ℝ) + ‖φ‖) := by

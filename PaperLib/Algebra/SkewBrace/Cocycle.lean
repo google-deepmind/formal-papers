@@ -73,6 +73,12 @@ skew left brace on an arbitrary additive group:
   `SkewLeftBrace.OppositeSkewLeftBrace.isTrivial_iff_add_comm`.
 - `SkewLeftBrace.zmod4BijectiveCocycle`, `SkewLeftBrace.zmod4BijectiveCocycle_witness`,
   `SkewLeftBrace.oppositeSkewLeftBrace_sym3_witness`.
+
+## References
+
+* Adolfo Ballester-Bolinches, Ramón Esteban-Romero, Maria Ferrara, Vicent Pérez-Calabuig, Marco
+  Trombetti, *Central nilpotency of left skew braces and solutions of the Yang–Baxter equation*,
+  arXiv:2310.07474 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -601,7 +607,7 @@ theorem isFactorization_of_disjoint_of_card_mul_eq {G : Type*} [Group G]
   rw [Subgroup.isFactorization_iff_exists_mul_eq]
   intro g
   obtain ⟨⟨a, b⟩, rfl⟩ := hsurj g
-  exact ⟨a.1, a.2, b.1, b.2, rfl⟩
+  exact ⟨a.val, a.property, b.val, b.property, rfl⟩
 
 /-- Construct a `BijectiveCocycle B C` from a trifactorized semidirect product
 $G = (B, +) \rtimes_\varphi C$: given a subgroup $D \le G$ complementing both $K = \mathrm{inl}(B)$

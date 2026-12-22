@@ -430,18 +430,19 @@ theorem someName_mem_dom (ρ : Representation X) (x : X) : ρ.someName x ∈ ρ.
   (ρ.isName_someName x).mem_dom
 
 /-- Total restriction `ρ.restrictDom : ρ.dom → X` of `ρ` to its domain subtype. -/
-def restrictDom (ρ : Representation X) (u : ρ.dom) : X := ρ.eval u.1 u.2
+def restrictDom (ρ : Representation X) (u : ρ.dom) : X := ρ.eval u.val u.property
 
 /-- Definitional unfolding of `ρ.restrictDom u`. -/
-lemma restrictDom_def (ρ : Representation X) (u : ρ.dom) : ρ.restrictDom u = ρ.eval u.1 u.2 := rfl
+lemma restrictDom_def (ρ : Representation X) (u : ρ.dom) : ρ.restrictDom u =
+    ρ.eval u.val u.property := rfl
 
 /-- Evaluation of `ρ.restrictDom` at `u : ρ.dom`. -/
 @[simp] theorem restrictDom_apply (ρ : Representation X) (u : ρ.dom) :
-    ρ.restrictDom u = ρ.eval u.1 u.2 := rfl
+    ρ.restrictDom u = ρ.eval u.val u.property := rfl
 
 /-- For every `u : ρ.dom`, `u.1` is a `ρ`-name of `ρ.restrictDom u`. -/
 theorem isName_restrictDom (ρ : Representation X) (u : ρ.dom) :
-    ρ.IsName u.1 (ρ.restrictDom u) := ρ.isName_eval u.2
+    ρ.IsName u.val (ρ.restrictDom u) := ρ.isName_eval u.property
 
 /-- The domain restriction `ρ.restrictDom : ρ.dom → X` is surjective. -/
 theorem surjective_restrictDom (ρ : Representation X) : Function.Surjective ρ.restrictDom :=
@@ -537,7 +538,7 @@ theorem isContinuous_finalTopology (ρ : Representation X) :
 theorem isContinuous_ofTotal_iff [TopologicalSpace X] {f : (ℕ → ℕ) → X}
     (hf : Function.Surjective f) : (ofTotal f hf).IsContinuous ↔ Continuous f :=
   ⟨fun h ↦ h.comp (continuous_id.subtype_mk fun _ ↦ trivial),
-    fun h ↦ h.comp continuous_subtype_val⟩
+    fun h ↦ h.comp continuous_subtypeVal⟩
 
 end Topology
 
@@ -800,16 +801,16 @@ lemma subtype_apply_def {X : Type*} (ρ : Representation X) (P : X → Prop) (u 
 /-- Characterization of naming under the subspace representation `ρ.subtype P`. -/
 @[simp] theorem isName_subtype_iff {X : Type*} (ρ : Representation X) (P : X → Prop)
     {u : ℕ → ℕ} {x : {x : X // P x}} :
-    (ρ.subtype P).IsName u x ↔ ρ.IsName u x.1 := by
+    (ρ.subtype P).IsName u x ↔ ρ.IsName u x.val := by
   refine ⟨fun ⟨h, hx⟩ ↦ hx ▸ ρ.isName_eval h.1, fun h ↦ ?_⟩
   refine ⟨⟨h.mem_dom, ?_⟩, Subtype.ext (h.eval_eq h.mem_dom)⟩
   rw [h.eval_eq h.mem_dom]
-  exact x.2
+  exact x.property
 
 /-- Characterization of membership in `(ρ.subtype P) u`. -/
 @[simp] theorem mem_subtype_iff {X : Type*} {ρ : Representation X} {P : X → Prop}
     {u : ℕ → ℕ} {x : {x : X // P x}} :
-    x ∈ (ρ.subtype P) u ↔ x.1 ∈ ρ u :=
+    x ∈ (ρ.subtype P) u ↔ x.val ∈ ρ u :=
   isName_subtype_iff ρ P
 
 /-- The domain of the subspace representation `ρ.subtype P`. -/
@@ -821,26 +822,26 @@ lemma subtype_apply_def {X : Type*} (ρ : Representation X) (P : X → Prop) (u 
 
 /-- Finite-tuple sigma representation `ρ.finTupleSigma` of `Σ n : ℕ, Fin n → X`. -/
 def finTupleSigma {X : Type*} (ρ : Representation X) : Representation (Σ n : ℕ, Fin n → X) where
-  toPFun w := ⟨∀ i : Fin (w 0), unpairSeq (tailSeq w) i.1 ∈ ρ.dom,
-    fun h ↦ ⟨w 0, fun i ↦ ρ.eval (unpairSeq (tailSeq w) i.1) (h i)⟩⟩
+  toPFun w := ⟨∀ i : Fin (w 0), unpairSeq (tailSeq w) i.val ∈ ρ.dom,
+    fun h ↦ ⟨w 0, fun i ↦ ρ.eval (unpairSeq (tailSeq w) i.val) (h i)⟩⟩
   surjective := fun ⟨n, x⟩ ↦ by
     choose u hu using fun i : Fin n ↦ ρ.exists_isName (x i)
     let w := prependNat n (pairSeq fun k ↦ if hk : k < n then u ⟨k, hk⟩ else fun _ ↦ 0)
-    have hname : ∀ i : Fin n, ρ.IsName (unpairSeq (tailSeq w) i.1) (x i) := fun i ↦ by
-      have hseq : unpairSeq (tailSeq w) i.1 = u i := by simp [w, i.2]
+    have hname : ∀ i : Fin n, ρ.IsName (unpairSeq (tailSeq w) i.val) (x i) := fun i ↦ by
+      have hseq : unpairSeq (tailSeq w) i.val = u i := by simp [w, i.isLt]
       exact hseq ▸ hu i
     exact ⟨w, fun i ↦ (hname i).mem_dom,
       Sigma.ext rfl (heq_of_eq (funext fun i ↦ (hname i).eval_eq _))⟩
 
 /-- The domain of the finite-tuple sigma representation `ρ.finTupleSigma`. -/
 @[simp] theorem finTupleSigma_dom {X : Type*} (ρ : Representation X) :
-    ρ.finTupleSigma.dom = {w | ∀ i : Fin (w 0), unpairSeq (tailSeq w) i.1 ∈ ρ.dom} := rfl
+    ρ.finTupleSigma.dom = {w | ∀ i : Fin (w 0), unpairSeq (tailSeq w) i.val ∈ ρ.dom} := rfl
 
 /-- Characterization of naming under the finite-tuple sigma representation `ρ.finTupleSigma`. -/
 @[simp] theorem isName_finTupleSigma_iff {X : Type*} (ρ : Representation X)
     {w : ℕ → ℕ} {p : Σ n : ℕ, Fin n → X} :
     ρ.finTupleSigma.IsName w p ↔
-      p.1 = w 0 ∧ ∀ i : Fin p.1, ρ.IsName (unpairSeq (tailSeq w) i.1) (p.2 i) := by
+      p.1 = w 0 ∧ ∀ i : Fin p.1, ρ.IsName (unpairSeq (tailSeq w) i.val) (p.2 i) := by
   rcases p with ⟨n, x⟩; refine ⟨fun ⟨h, hp⟩ ↦ ?_, fun ⟨hn, hx⟩ ↦ ?_⟩
   · injection hp with hn hfun; subst hn; rw [heq_iff_eq] at hfun; subst hfun
     exact ⟨rfl, fun i ↦ ρ.isName_eval (h i)⟩
@@ -882,29 +883,29 @@ theorem isContinuous_coprodLeft {X : Type*} [TopologicalSpace X] {D : Set (ℕ �
     (coprodLeft D g ρ).IsContinuous := by
   let σ := coprodLeft D g ρ
   rw [isContinuous_iff, continuous_iff_continuousAt]; intro u
-  have hhead : Continuous (fun w : σ.dom ↦ w.1 0) :=
-    (continuous_apply 0).comp continuous_subtype_val
-  have htail_sub : ∀ S : Set σ.dom, Continuous (fun w : S ↦ tailSeq w.1.1) := fun _ ↦
-    continuous_tailSeq.comp (continuous_subtype_val.comp continuous_subtype_val)
-  by_cases hu0 : u.1 0 = 0
-  · let U₀ : Set σ.dom := {w | w.1 0 = 0}
-    have hmem : ∀ w : U₀, tailSeq w.1.1 ∈ D := fun w ↦
-      ((Set.ext_iff.mp (coprodLeft_dom D g ρ) w.1.1).mp w.1.2).elim And.right
-        fun h ↦ False.elim (h.1 w.2)
-    let φ₀ : U₀ → D := fun w ↦ ⟨tailSeq w.1.1, hmem w⟩
+  have hhead : Continuous (fun w : σ.dom ↦ w.val 0) :=
+    (continuous_apply 0).comp continuous_subtypeVal
+  have htail_sub : ∀ S : Set σ.dom, Continuous (fun w : S ↦ tailSeq w.val.val) := fun _ ↦
+    continuous_tailSeq.comp (continuous_subtypeVal.comp continuous_subtypeVal)
+  by_cases hu0 : u.val 0 = 0
+  · let U₀ : Set σ.dom := {w | w.val 0 = 0}
+    have hmem : ∀ w : U₀, tailSeq w.val.val ∈ D := fun w ↦
+      ((Set.ext_iff.mp (coprodLeft_dom D g ρ) w.val.val).mp w.val.property).elim And.right
+        fun h ↦ False.elim (h.1 w.property)
+    let φ₀ : U₀ → D := fun w ↦ ⟨tailSeq w.val.val, hmem w⟩
     have h_eq : U₀.domRestrict σ.restrictDom = g ∘ φ₀ := funext fun w ↦
-      ((isName_coprodLeft_iff D g ρ).mpr (Or.inl ⟨w.2, hmem w, rfl⟩)).eval_eq w.1.2
+      ((isName_coprodLeft_iff D g ρ).mpr (Or.inl ⟨w.property, hmem w, rfl⟩)).eval_eq w.val.property
     exact (continuousOn_iff_continuous_domRestrict.mpr
       (h_eq ▸ hg.comp ((htail_sub U₀).subtype_mk hmem))).continuousAt
       (((isOpen_discrete ({0} : Set ℕ)).preimage hhead).mem_nhds hu0)
-  · let U₁ : Set σ.dom := {w | w.1 0 ≠ 0}
-    have hmem : ∀ w : U₁, tailSeq w.1.1 ∈ ρ.dom := fun w ↦
-      ((Set.ext_iff.mp (coprodLeft_dom D g ρ) w.1.1).mp w.1.2).elim
-        (fun h ↦ False.elim (w.2 h.1)) And.right
-    let φ₁ : U₁ → ρ.dom := fun w ↦ ⟨tailSeq w.1.1, hmem w⟩
+  · let U₁ : Set σ.dom := {w | w.val 0 ≠ 0}
+    have hmem : ∀ w : U₁, tailSeq w.val.val ∈ ρ.dom := fun w ↦
+      ((Set.ext_iff.mp (coprodLeft_dom D g ρ) w.val.val).mp w.val.property).elim
+        (fun h ↦ False.elim (w.property h.1)) And.right
+    let φ₁ : U₁ → ρ.dom := fun w ↦ ⟨tailSeq w.val.val, hmem w⟩
     have h_eq : U₁.domRestrict σ.restrictDom = ρ.restrictDom ∘ φ₁ := funext fun w ↦
       ((isName_coprodLeft_iff D g ρ).mpr
-        (Or.inr ⟨w.2, ρ.isName_restrictDom (φ₁ w)⟩)).eval_eq w.1.2
+        (Or.inr ⟨w.property, ρ.isName_restrictDom (φ₁ w)⟩)).eval_eq w.val.property
     exact (continuousOn_iff_continuous_domRestrict.mpr
       (h_eq ▸ hρ.comp ((htail_sub U₁).subtype_mk hmem))).continuousAt
       (((isOpen_discrete ({0}ᶜ : Set ℕ)).preimage hhead).mem_nhds hu0)
@@ -959,7 +960,7 @@ theorem finalTopology_jump (δ : Representation X) : δ.jump.finalTopology = ⊤
   refine ⟨fun ⟨W, hW_open, hW_eq⟩ ↦ ?_, fun h ↦ ?_⟩
   · by_cases hU : U = ∅
     · exact Or.inl hU
-    · right; rcases Set.nonempty_iff_ne_empty.mpr hU with ⟨x, hxU⟩
+    · right; rcases Set.ne_empty_iff_nonempty.mp hU with ⟨x, hxU⟩
       ext y; simp only [Set.mem_univ, iff_true]
       rcases δ.exists_isName x with ⟨q, hqx⟩; rcases δ.exists_isName y with ⟨r, hry⟩
       let pq : ℕ → ℕ := pairSeq (fun _ ↦ q)
@@ -986,7 +987,7 @@ theorem not_isContinuous_jump_natRep : ¬ natRep.jump.IsContinuous := fun h_cont
     rw [← finalTopology_jump natRep, isOpen_finalTopology_iff]
     exact (isOpen_discrete ({0} : Set ℕ)).preimage h_cont
   rw [TopologicalSpace.isOpen_top_iff] at h_top; rcases h_top with h_empty | h_univ
-  · exact Set.singleton_ne_empty 0 h_empty
+  · exact (Set.singleton_nonempty 0).ne_empty h_empty
   · have h1 : (1 : ℕ) ∈ ({0} : Set ℕ) := h_univ ▸ Set.mem_univ 1; simp at h1
 
 /-- Any nonempty type `X` admitting a representation `ρ` admits at least two distinct
@@ -997,10 +998,10 @@ theorem nontrivial_of_representation [Nonempty X] (ρ : Representation X) :
   rcases ρ.exists_isName x₀ with ⟨u₀, hu₀⟩
   let D₀ : Set (ℕ → ℕ) := {u | u 0 = 0 ∧ tailSeq u ∈ ρ.dom}
   let D₁ : Set (ℕ → ℕ) := {u | u 0 = 1 ∧ tailSeq u ∈ ρ.dom}
-  let ρ₀ : Representation X := ofDom D₀ (fun u ↦ ρ.eval (tailSeq u.1) u.2.2) fun x ↦ by
+  let ρ₀ : Representation X := ofDom D₀ (fun u ↦ ρ.eval (tailSeq u.val) u.property.2) fun x ↦ by
     rcases ρ.exists_isName x with ⟨u, hu⟩
     exact ⟨⟨prependNat 0 u, rfl, hu.mem_dom⟩, hu.eval_eq _⟩
-  let ρ₁ : Representation X := ofDom D₁ (fun u ↦ ρ.eval (tailSeq u.1) u.2.2) fun x ↦ by
+  let ρ₁ : Representation X := ofDom D₁ (fun u ↦ ρ.eval (tailSeq u.val) u.property.2) fun x ↦ by
     rcases ρ.exists_isName x with ⟨u, hu⟩
     exact ⟨⟨prependNat 1 u, rfl, hu.mem_dom⟩, hu.eval_eq _⟩
   refine ⟨⟨ρ₀, ρ₁, fun h ↦ ?_⟩⟩

@@ -35,6 +35,12 @@ variation.
   `ProbabilityTheory.IsMartingaleDiffArray.tendstoInDistribution_sum_multivariate`,
   `ProbabilityTheory.IsMartingaleDiffArray.tendsto_probabilityMeasure_map_sum_multivariate`:
   univariate and multivariate martingale difference array central limit theorems.
+
+## References
+
+* Saikat Sengupta, Koulik Khamaru, Suvrojit Ghosh, Tirthankar Dasgupta, *Design Stability in
+  Adaptive Experiments: Implications for Treatment Effect Estimation*, arXiv:2510.22351 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -266,7 +272,7 @@ theorem norm_one_add_I_mul_mul_exp_neg_sq_div_two_le (u : ℝ) :
       rw [← Complex.normSq_eq_norm_sq, show (1 : ℂ) + Complex.I * u = ⟨1, u⟩ by
         apply Complex.ext <;> simp, Complex.normSq_mk]; ring
     have h2 : (Real.exp (u ^ 2 / 2)) ^ 2 = Real.exp (u ^ 2) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [h1, h2]; linarith [Real.add_one_le_exp (u ^ 2)]
   calc ‖(1 : ℂ) + Complex.I * u‖ * Real.exp (-u ^ 2 / 2)
       ≤ Real.exp (u ^ 2 / 2) * Real.exp (-u ^ 2 / 2) :=
@@ -521,7 +527,7 @@ theorem IsMartingaleDiffArray.norm_integral_mcleishCompExp_sub_one_le_of_ae_eq
   have hv_int (j : ℕ) (hj : j < k n) : Integrable (v n j) (P n) :=
     integrable_condExp.congr (hv_ae j hj).symm
   have hall_nn : ∀ᵐ ω ∂P n, ∀ j < k n, 0 ≤ v n j ω := by
-    have hfin : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, 0 ≤ v n j.1 ω := fun j ↦ hv_nn j.1 j.2
+    have hfin : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, 0 ≤ v n j.val ω := fun j ↦ hv_nn j.val j.isLt
     filter_upwards [eventually_all.mpr hfin] with ω hω j hj; exact hω ⟨j, hj⟩
   have hpref_le (p : ℕ) (hp : p ≤ k n) : ∀ᵐ ω ∂P n, ∑ j ∈ Finset.range p, v n j ω ≤ K := by
     filter_upwards [hall_nn, hsum_le] with ω hnn htot
@@ -751,8 +757,8 @@ theorem IsMartingaleDiffArray.tendsto_integral_exp_I_mul_sum {ξ : (n : ℕ) →
   let V₀ : (n : ℕ) → Ω n → ℝ := fun n ω ↦ ∑ j ∈ Finset.range (k n), v₀ n j ω
   have hV₀_ae (n : ℕ) : rowPredictableQuadVar ξ ℱ k P n =ᵐ[P n] V₀ n := by
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω = v₀ n j.1 ω :=
-      fun j ↦ (hv₀_ae n j.1).symm
+        ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω = v₀ n j.val ω :=
+      fun j ↦ (hv₀_ae n j.val).symm
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowPredictableQuadVar_def]
     exact Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
@@ -1029,10 +1035,10 @@ theorem IsMartingaleDiffArray.tendstoInDistribution_sum_multivariate {ι : Type*
           ∑ j ∈ Finset.range (k n), ((P n)[fun ω' ↦ Ξ n j ω' a * Ξ n j ω' b | ℱ n j]) ω) =ᵐ[P n]
         rowPredictableQuadVar (fun n' j ω ↦ ⟪Ξ n' j ω, u⟫) ℱ k P n := by
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ ⟪Ξ n j.1 ω', u⟫ ^ 2 | ℱ n j.1]) ω =
+        ((P n)[fun ω' ↦ ⟪Ξ n j.val ω', u⟫ ^ 2 | ℱ n j.val]) ω =
           ∑ a : ι, ∑ b : ι, u a * u b *
-            ((P n)[fun ω' ↦ Ξ n j.1 ω' a * Ξ n j.1 ω' b | ℱ n j.1]) ω :=
-      fun j ↦ hΞ.condExp_inner_sq_ae_eq u n j.2
+            ((P n)[fun ω' ↦ Ξ n j.val ω' a * Ξ n j.val ω' b | ℱ n j.val]) ω :=
+      fun j ↦ hΞ.condExp_inner_sq_ae_eq u n j.isLt
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowPredictableQuadVar_def]
     calc ∑ a : ι, ∑ b : ι, u a * u b *
@@ -1076,7 +1082,10 @@ theorem IsMartingaleDiffArray.tendsto_probabilityMeasure_map_sum_multivariate {�
       atTop (𝓝 ⟨multivariateGaussian 0 S, inferInstance⟩) := by
   have hId : HasLaw (id : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
       (multivariateGaussian 0 S) (multivariateGaussian 0 S) := ⟨aemeasurable_id, Measure.map_id⟩
-  simpa only [Measure.map_id] using
+  have h_mk (μ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ] :
+      μ.toProbabilityMeasure = ⟨μ, inferInstance⟩ :=
+    Subtype.ext (Measure.coe_toProbabilityMeasure μ)
+  simpa only [Measure.map_id, h_mk] using
     (hΞ.tendstoInDistribution_sum_multivariate hS hM_tendsto hbdd hcov_prob hId).tendsto
 
 end MartingaleArrayCLT

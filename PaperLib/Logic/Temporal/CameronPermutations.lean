@@ -48,7 +48,7 @@ public section
 
 namespace PaperLib.Temporal
 
-open FirstOrder FirstOrder.Language Cslib.Logic PaperLib.ModelTheory PaperLib.UniversalAlgebra
+open FirstOrder FirstOrder.Language PaperLib.ModelTheory PaperLib.UniversalAlgebra
 
 universe u v
 
@@ -165,8 +165,8 @@ private theorem erdos_szekeres (m : ℕ) (f : Fin (m * m + 1) → ℚ) (hinj : F
         ⟨decLen i - 1, by have h1 := hdec_pos i; have h2 := (hall i).2; omega⟩)
     have hg_inj : Function.Injective g := fun i j hij => by
       apply hpair_inj
-      have h1 : incLen i - 1 = incLen j - 1 := congrArg (fun p => p.1.1) hij
-      have h2 : decLen i - 1 = decLen j - 1 := congrArg (fun p => p.2.1) hij
+      have h1 : incLen i - 1 = incLen j - 1 := congrArg (fun p => p.1.val) hij
+      have h2 : decLen i - 1 = decLen j - 1 := congrArg (fun p => p.2.val) hij
       have hi1 := hinc_pos i; have hj1 := hinc_pos j
       have hi2 := hdec_pos i; have hj2 := hdec_pos j
       exact Prod.ext (by dsimp; omega) (by dsimp; omega)
@@ -178,7 +178,8 @@ private theorem erdos_szekeres (m : ℕ) (f : Fin (m * m + 1) → ℚ) (hinj : F
     obtain ⟨_, _, _, hmonoS⟩ := Finset.mem_filter.mp hS_mem
     let listS := S.sort (· ≤ ·)
     have hlen : m + 1 ≤ listS.length := by rw [Finset.length_sort, ← hS_card]; exact hinc_big
-    let sub : Fin (m + 1) → Fin (m * m + 1) := fun k => listS.get ⟨k.1, lt_of_lt_of_le k.2 hlen⟩
+    let sub : Fin (m + 1) → Fin (m * m + 1) :=
+      fun k => listS.get ⟨k.val, lt_of_lt_of_le k.isLt hlen⟩
     have hsub_mono : StrictMono sub := fun a b hab =>
       lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (S.pairwise_sort (· ≤ ·)) hab)
         ((List.nodup_iff_injective_get.mp (S.sort_nodup (· ≤ ·))).ne
@@ -190,7 +191,8 @@ private theorem erdos_szekeres (m : ℕ) (f : Fin (m * m + 1) → ℚ) (hinj : F
     obtain ⟨_, _, _, hantiS⟩ := Finset.mem_filter.mp hS_mem
     let listS := S.sort (· ≤ ·)
     have hlen : m + 1 ≤ listS.length := by rw [Finset.length_sort, ← hS_card]; exact hdec_big
-    let sub : Fin (m + 1) → Fin (m * m + 1) := fun k => listS.get ⟨k.1, lt_of_lt_of_le k.2 hlen⟩
+    let sub : Fin (m + 1) → Fin (m * m + 1) :=
+      fun k => listS.get ⟨k.val, lt_of_lt_of_le k.isLt hlen⟩
     have hsub_mono : StrictMono sub := fun a b hab =>
       lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (S.pairwise_sort (· ≤ ·)) hab)
         ((List.nodup_iff_injective_get.mp (S.sort_nodup (· ≤ ·))).ne
@@ -201,14 +203,14 @@ private theorem erdos_szekeres (m : ℕ) (f : Fin (m * m + 1) → ℚ) (hinj : F
 
 private theorem exists_monotone_in_gap (m : ℕ) (e : ℚ → ℚ) (hinj : Function.Injective e)
     (u : Fin 4 → ℚ) (base : ℚ) (hstep : ∀ k : Fin (16 * (m * m) + 16), ∀ j : Fin 4,
-      base + (k.1 : ℚ) ≠ u j) :
+      base + (k.val : ℚ) ≠ u j) :
     ∃ (sub : Fin (m + 1) → ℚ), StrictMono sub ∧
       (∀ i, base ≤ sub i ∧ sub i ≤ base + (16 * (m * m) + 16 : ℚ)) ∧
       (StrictMono (e ∘ sub) ∨ StrictAnti (e ∘ sub)) ∧
       ∀ (j : Fin 4), (∀ i, e (sub i) < e (u j)) ∨ (∀ i, e (u j) < e (sub i)) := by
   classical
   let N : ℕ := 16 * (m * m) + 16
-  let col (k : Fin N) : Fin 4 → Bool := fun j => decide (e (base + (k.1 : ℚ)) < e (u j))
+  let col (k : Fin N) : Fin 4 → Bool := fun j => decide (e (base + (k.val : ℚ)) < e (u j))
   have hsum : (Finset.univ : Finset (Fin 4 → Bool)).sum
       (fun c => (Finset.univ.filter fun k : Fin N => col k = c).card) = N := by
     rw [← Finset.card_biUnion]
@@ -234,19 +236,19 @@ private theorem exists_monotone_in_gap (m : ℕ) (e : ℚ → ℚ) (hinj : Funct
   let S := Finset.univ.filter fun k : Fin N => col k = c
   let listS := S.sort (· ≤ ·)
   have hlen : m * m + 1 ≤ listS.length := by rw [Finset.length_sort]; exact hc
-  let pick : Fin (m * m + 1) → Fin N := fun k => listS.get ⟨k.1, lt_of_lt_of_le k.2 hlen⟩
+  let pick : Fin (m * m + 1) → Fin N := fun k => listS.get ⟨k.val, lt_of_lt_of_le k.isLt hlen⟩
   have hpick_mono : StrictMono pick := fun a b hab =>
     lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (S.pairwise_sort (· ≤ ·)) hab)
       ((List.nodup_iff_injective_get.mp (S.sort_nodup (· ≤ ·))).ne
         (fun h => hab.ne (Fin.ext (Fin.mk.inj h))))
-  let pts : Fin (m * m + 1) → ℚ := fun k => base + ((pick k).1 : ℚ)
+  let pts : Fin (m * m + 1) → ℚ := fun k => base + ((pick k).val : ℚ)
   have hpts_mono : StrictMono pts := fun a b hab => by
     dsimp [pts]; linarith [Nat.cast_lt (α := ℚ).mpr (hpick_mono hab)]
   obtain ⟨subIdx, hsubIdx, hmon⟩ := erdos_szekeres m (e ∘ pts) (hinj.comp hpts_mono.injective)
   refine ⟨pts ∘ subIdx, hpts_mono.comp hsubIdx, fun i => ?_, hmon, fun j => ?_⟩
   · dsimp [pts]
-    have h1 : (0 : ℚ) ≤ ((pick (subIdx i)).1 : ℚ) := Nat.cast_nonneg _
-    have h2 : ((pick (subIdx i)).1 : ℚ) ≤ (N : ℚ) := Nat.cast_le.mpr (pick (subIdx i)).2.le
+    have h1 : (0 : ℚ) ≤ ((pick (subIdx i)).val : ℚ) := Nat.cast_nonneg _
+    have h2 : ((pick (subIdx i)).val : ℚ) ≤ (N : ℚ) := Nat.cast_le.mpr (pick (subIdx i)).isLt.le
     exact ⟨by linarith, by dsimp [N] at h2; push_cast at h2 ⊢; linarith⟩
   · have hcol_eq : ∀ i, col (pick (subIdx i)) j = c j := fun i => by
       have hm : pick (subIdx i) ∈ S := (S.mem_sort (· ≤ ·)).mp (List.get_mem listS _)
@@ -267,7 +269,7 @@ private def RealizesPerm (f : ℚ → ℚ) {n : ℕ} (π : Equiv.Perm (Fin n)) :
   ∃ xs : Fin n → ℚ, StrictMono xs ∧ ∀ i j : Fin n, f (xs i) < f (xs j) ↔ π i < π j
 
 private theorem realizesPerm_id {n : ℕ} : RealizesPerm id (1 : Equiv.Perm (Fin n)) :=
-  ⟨fun i => (i.1 : ℚ), fun _ _ h => Nat.cast_lt.mpr h, fun _ _ => Nat.cast_lt⟩
+  ⟨fun i => (i.val : ℚ), fun _ _ h => Nat.cast_lt.mpr h, fun _ _ => Nat.cast_lt⟩
 
 private theorem realizesPerm_mul {L : Language.{u, v}} [L.IsRelational] [L.Structure ℚ]
     [IsTemporalStructure L] {n : ℕ} {f g : ℚ → ℚ} {π σ : Equiv.Perm (Fin n)}
@@ -303,27 +305,27 @@ private theorem realizesPerm_inv {L : Language.{u, v}} [L.IsRelational] [L.Struc
   exact ⟨f, hf, heq ▸ hfp⟩
 
 private def cycPerm (n : ℕ) [NeZero n] : Equiv.Perm (Fin n) where
-  toFun i := ⟨(i.1 + 1) % n, Nat.mod_lt _ (NeZero.pos n)⟩
-  invFun i := ⟨(i.1 + n - 1) % n, Nat.mod_lt _ (NeZero.pos n)⟩
+  toFun i := ⟨(i.val + 1) % n, Nat.mod_lt _ (NeZero.pos n)⟩
+  invFun i := ⟨(i.val + n - 1) % n, Nat.mod_lt _ (NeZero.pos n)⟩
   left_inv i := by
-    ext; dsimp only; have hi := i.2
-    by_cases h : i.1 + 1 < n
-    · rw [Nat.mod_eq_of_lt h, show i.1 + 1 + n - 1 = i.1 + n by omega,
+    ext; dsimp only; have hi := i.isLt
+    by_cases h : i.val + 1 < n
+    · rw [Nat.mod_eq_of_lt h, show i.val + 1 + n - 1 = i.val + n by omega,
         Nat.add_mod_right, Nat.mod_eq_of_lt hi]
-    · rw [show i.1 + 1 = n by omega, Nat.mod_self, zero_add,
+    · rw [show i.val + 1 = n by omega, Nat.mod_self, zero_add,
         Nat.mod_eq_of_lt (by omega)]; omega
   right_inv i := by
-    ext; dsimp only; have hi := i.2; have hn := NeZero.pos n
-    by_cases h : i.1 = 0
+    ext; dsimp only; have hi := i.isLt; have hn := NeZero.pos n
+    by_cases h : i.val = 0
     · have h1 : (n - 1) % n = n - 1 := Nat.mod_eq_of_lt (by omega)
       rw [h, zero_add, h1, show n - 1 + 1 = n by omega, Nat.mod_self]
-    · have h1 : (i.1 - 1) % n = i.1 - 1 := Nat.mod_eq_of_lt (by omega)
-      rw [show i.1 + n - 1 = (i.1 - 1) + n by omega, Nat.add_mod_right,
-        h1, show i.1 - 1 + 1 = i.1 by omega, Nat.mod_eq_of_lt hi]
+    · have h1 : (i.val - 1) % n = i.val - 1 := Nat.mod_eq_of_lt (by omega)
+      rw [show i.val + n - 1 = (i.val - 1) + n by omega, Nat.add_mod_right,
+        h1, show i.val - 1 + 1 = i.val by omega, Nat.mod_eq_of_lt hi]
 
 private def revPerm (n : ℕ) : Equiv.Perm (Fin n) where
-  toFun i := ⟨n - 1 - i.1, by omega⟩
-  invFun i := ⟨n - 1 - i.1, by omega⟩
+  toFun i := ⟨n - 1 - i.val, by omega⟩
+  invFun i := ⟨n - 1 - i.val, by omega⟩
   left_inv i := by ext; simp; omega
   right_inv i := by ext; simp; omega
 
@@ -331,32 +333,33 @@ private theorem revPerm_mul_self (n : ℕ) : revPerm n * revPerm n = 1 := by
   ext i; simp [revPerm]; omega
 
 private theorem cycPerm_val {n : ℕ} [NeZero n] (t : Fin n) :
-    (cycPerm n t).1 = if t.1 + 1 < n then t.1 + 1 else 0 := by
-  change (t.1 + 1) % n = _
+    (cycPerm n t).val = if t.val + 1 < n then t.val + 1 else 0 := by
+  change (t.val + 1) % n = _
   split_ifs with h
   · exact Nat.mod_eq_of_lt h
-  · have ht := t.2; rw [show t.1 + 1 = n by omega, Nat.mod_self]
+  · have ht := t.isLt; rw [show t.val + 1 = n by omega, Nat.mod_self]
 
 private theorem cycPerm_inv_val {n : ℕ} [NeZero n] (t : Fin n) :
-    ((cycPerm n)⁻¹ t).1 = if t.1 = 0 then n - 1 else t.1 - 1 := by
-  change (t.1 + n - 1) % n = _
-  have ht := t.2
+    ((cycPerm n)⁻¹ t).val = if t.val = 0 then n - 1 else t.val - 1 := by
+  change (t.val + n - 1) % n = _
+  have ht := t.isLt
   split_ifs with h
   · rw [h, zero_add, Nat.mod_eq_of_lt (by omega)]
-  · rw [show t.1 + n - 1 = (t.1 - 1) + n by omega, Nat.add_mod_right,
+  · rw [show t.val + n - 1 = (t.val - 1) + n by omega, Nat.add_mod_right,
       Nat.mod_eq_of_lt (by omega)]
 
-private theorem revPerm_val {n : ℕ} (t : Fin n) : (revPerm n t).1 = n - 1 - t.1 := rfl
+private theorem revPerm_val {n : ℕ} (t : Fin n) : (revPerm n t).val = n - 1 - t.val := rfl
 
 private theorem swap_fin_val {n : ℕ} (a b t : Fin n) :
-    (Equiv.swap a b t).1 = if t.1 = a.1 then b.1 else if t.1 = b.1 then a.1 else t.1 := by
+    (Equiv.swap a b t).val = if t.val = a.val then b.val else if t.val =
+      b.val then a.val else t.val := by
   by_cases h1 : t = a
   · subst h1; simp
   · by_cases h2 : t = b
-    · subst h2; simp [show t.1 ≠ a.1 from fun h => h1 (Fin.ext h)]
+    · subst h2; simp [show t.val ≠ a.val from fun h => h1 (Fin.ext h)]
     · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
-      have h1' : t.1 ≠ a.1 := fun h => h1 (Fin.ext h)
-      have h2' : t.1 ≠ b.1 := fun h => h2 (Fin.ext h)
+      have h1' : t.val ≠ a.val := fun h => h1 (Fin.ext h)
+      have h2' : t.val ≠ b.val := fun h => h2 (Fin.ext h)
       simp [h1', h2']
 
 private theorem perm_generated_by_adj_swaps {n : ℕ} (H : Set (Equiv.Perm (Fin n)))
@@ -413,8 +416,8 @@ private theorem perm_generated_by_adj_swaps {n : ℕ} (H : Set (Equiv.Perm (Fin 
           intro a b hab
           suffices hstep : ∀ d : ℕ, ∀ (x : ℕ) (hx : x + d < n),
               π ⟨x, by omega⟩ ≤ π ⟨x + d, hx⟩ by
-            have hle := hstep (b.1 - a.1) a.1 (by omega)
-            have hEq : (⟨a.1 + (b.1 - a.1), by omega⟩ : Fin n) = b := by ext; dsimp; omega
+            have hle := hstep (b.val - a.val) a.val (by omega)
+            have hEq : (⟨a.val + (b.val - a.val), by omega⟩ : Fin n) = b := by ext; dsimp; omega
             rw [hEq] at hle
             exact lt_of_le_of_ne hle (π.injective.ne hab.ne)
           intro d
@@ -443,35 +446,35 @@ private theorem perm_generated_by_adj_swaps {n : ℕ} (H : Set (Equiv.Perm (Fin 
           have hslt : s p.1 < s p.2 := by
             by_cases h1 : p.1 = ⟨i, by omega⟩
             · have h2 : p.2 ≠ ⟨i + 1, hi⟩ := fun h2 => hne_pair (Prod.ext h1 h2)
-              have h2gt : i + 1 < p.2.1 := by
-                have hp12' : p.1.1 < p.2.1 := hp12
-                have hp1i : p.1.1 = i := congrArg Fin.val h1
-                have hp2ne : p.2.1 ≠ i + 1 := fun h => h2 (Fin.ext h); omega
+              have h2gt : i + 1 < p.2.val := by
+                have hp12' : p.1.val < p.2.val := hp12
+                have hp1i : p.1.val = i := congrArg Fin.val h1
+                have hp2ne : p.2.val ≠ i + 1 := fun h => h2 (Fin.ext h); omega
               have hs1 : s p.1 = ⟨i + 1, hi⟩ := by rw [h1]; exact Equiv.swap_apply_left _ _
               have hs2 : s p.2 = p.2 := Equiv.swap_apply_of_ne_of_ne
                 (fun h => by have := congrArg Fin.val h; omega) h2
               rw [hs1, hs2]; exact h2gt
             · by_cases h1' : p.1 = ⟨i + 1, hi⟩
-              · have h2gt : i + 1 < p.2.1 := by
-                  have hp12' : p.1.1 < p.2.1 := hp12
-                  have hp1i : p.1.1 = i + 1 := congrArg Fin.val h1'; omega
+              · have h2gt : i + 1 < p.2.val := by
+                  have hp12' : p.1.val < p.2.val := hp12
+                  have hp1i : p.1.val = i + 1 := congrArg Fin.val h1'; omega
                 have hs1 : s p.1 = ⟨i, by omega⟩ := by rw [h1']; exact Equiv.swap_apply_right _ _
                 have hs2 : s p.2 = p.2 := Equiv.swap_apply_of_ne_of_ne
                   (fun h => by have hv := congrArg Fin.val h; dsimp at hv; omega)
                   (fun h => by have hv := congrArg Fin.val h; dsimp at hv; omega)
-                rw [hs1, hs2]; change i < p.2.1; omega
+                rw [hs1, hs2]; change i < p.2.val; omega
               · have hs1 : s p.1 = p.1 := Equiv.swap_apply_of_ne_of_ne h1 h1'
                 by_cases h2 : p.2 = ⟨i, by omega⟩
-                · have h1lt : p.1.1 < i := by
-                    have hp12' : p.1.1 < p.2.1 := hp12
-                    have hp2i : p.2.1 = i := congrArg Fin.val h2; omega
+                · have h1lt : p.1.val < i := by
+                    have hp12' : p.1.val < p.2.val := hp12
+                    have hp2i : p.2.val = i := congrArg Fin.val h2; omega
                   have hs2 : s p.2 = ⟨i + 1, hi⟩ := by rw [h2]; exact Equiv.swap_apply_left _ _
-                  rw [hs1, hs2]; change p.1.1 < i + 1; omega
+                  rw [hs1, hs2]; change p.1.val < i + 1; omega
                 · by_cases h2' : p.2 = ⟨i + 1, hi⟩
-                  · have h1lt : p.1.1 < i := by
-                      have hp12' : p.1.1 < p.2.1 := hp12
-                      have hp2i : p.2.1 = i + 1 := congrArg Fin.val h2'
-                      have hp1ne : p.1.1 ≠ i := fun h => h1 (Fin.ext h); omega
+                  · have h1lt : p.1.val < i := by
+                      have hp12' : p.1.val < p.2.val := hp12
+                      have hp2i : p.2.val = i + 1 := congrArg Fin.val h2'
+                      have hp1ne : p.1.val ≠ i := fun h => h1 (Fin.ext h); omega
                     have hs2 : s p.2 = ⟨i, by omega⟩ := by
                       rw [h2']; exact Equiv.swap_apply_right _ _
                     rw [hs1, hs2]; exact h1lt
@@ -479,7 +482,7 @@ private theorem perm_generated_by_adj_swaps {n : ℕ} (H : Set (Equiv.Perm (Fin 
           refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hslt, hlt'⟩, fun heq => ?_⟩
           have hp1 : p.1 = ⟨i + 1, hi⟩ := by simpa [s] using congrArg s (congrArg Prod.fst heq)
           have hp2 : p.2 = ⟨i, by omega⟩ := by simpa [s] using congrArg s (congrArg Prod.snd heq)
-          have hp12' : p.1.1 < p.2.1 := hp12; rw [hp1, hp2] at hp12'; dsimp at hp12'; omega
+          have hp12' : p.1.val < p.2.val := hp12; rw [hp1, hp2] at hp12'; dsimp at hp12'; omega
         let img := S'.image (fun p => (s p.1, s p.2))
         have hinj_s : Function.Injective (fun p : Fin n × Fin n => (s p.1, s p.2)) :=
           fun p q h => Prod.ext (s.injective (congrArg Prod.fst h))
@@ -502,25 +505,25 @@ private theorem perm_generated_by_cyc_and_one_swap {n : ℕ} [NeZero n]
     (hmul : ∀ a ∈ H, ∀ b ∈ H, a * b ∈ H)
     (hinv : ∀ a ∈ H, a⁻¹ ∈ H)
     (hcyc : cycPerm n ∈ H)
-    {a b : Fin n} (hswap : Equiv.swap a b ∈ H) (hab : b.1 = a.1 + 1) :
+    {a b : Fin n} (hswap : Equiv.swap a b ∈ H) (hab : b.val = a.val + 1) :
     ∀ π : Equiv.Perm (Fin n), π ∈ H := by
-  have hk : a.1 + 1 < n := hab ▸ b.2
-  have ha_eq : (⟨a.1, by omega⟩ : Fin n) = a := Fin.ext rfl
-  have hb_eq : (⟨a.1 + 1, hk⟩ : Fin n) = b := Fin.ext hab.symm
-  have hswap' : Equiv.swap (⟨a.1, by omega⟩ : Fin n) ⟨a.1 + 1, hk⟩ ∈ H := by
+  have hk : a.val + 1 < n := hab ▸ b.isLt
+  have ha_eq : (⟨a.val, by omega⟩ : Fin n) = a := Fin.ext rfl
+  have hb_eq : (⟨a.val + 1, hk⟩ : Fin n) = b := Fin.ext hab.symm
+  have hswap' : Equiv.swap (⟨a.val, by omega⟩ : Fin n) ⟨a.val + 1, hk⟩ ∈ H := by
     rwa [ha_eq, hb_eq]
-  let k : ℕ := a.1
+  let k : ℕ := a.val
   have hpow : ∀ m : ℕ, (cycPerm n) ^ m ∈ H := fun m => by
     induction m with
     | zero => exact h1
     | succ m ih => rw [pow_succ]; exact hmul _ ih _ hcyc
   have hpow_val : ∀ (m : ℕ) (i : Fin n), ((cycPerm n) ^ m) i =
-      ⟨(i.1 + m) % n, Nat.mod_lt _ (NeZero.pos n)⟩ := fun m => by
+      ⟨(i.val + m) % n, Nat.mod_lt _ (NeZero.pos n)⟩ := fun m => by
     induction m with
-    | zero => intro i; ext; simp [Nat.mod_eq_of_lt i.2]
+    | zero => intro i; ext; simp [Nat.mod_eq_of_lt i.isLt]
     | succ m ih =>
       intro i; rw [pow_succ', Equiv.Perm.mul_apply, ih i]; ext
-      change ((i.1 + m) % n + 1) % n = (i.1 + (m + 1)) % n
+      change ((i.val + m) % n + 1) % n = (i.val + (m + 1)) % n
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc]
   apply perm_generated_by_adj_swaps H h1 hmul
   intro i hi
@@ -611,82 +614,83 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
     apply perm_generated_by_adj_swaps H h1 hmul
     intro k hk
     let xs : Fin n → ℚ := fun i =>
-      if i.1 < k then Ls i
-      else if i.1 = k then u a
-      else if i.1 = k + 1 then u b
-      else Rs ⟨i.1 - 2, by omega⟩
+      if i.val < k then Ls i
+      else if i.val = k then u a
+      else if i.val = k + 1 then u b
+      else Rs ⟨i.val - 2, by omega⟩
     have hxs : StrictMono xs := fun i j hij => by
       have ha0 : u 0 ≤ u a := hu.monotone (Fin.zero_le a)
       have hb0 : u 0 ≤ u b := hu.monotone (Fin.zero_le b)
       have ha3 : u a ≤ u 3 := hu.monotone (Fin.le_last a)
       have hb3 : u b ≤ u 3 := hu.monotone (Fin.le_last b)
       dsimp [xs]
-      by_cases hi1 : i.1 < k <;> by_cases hj1 : j.1 < k
+      by_cases hi1 : i.val < k <;> by_cases hj1 : j.val < k
       · simp only [hi1, hj1, ↓reduceIte]; exact hLs hij
       · simp only [hi1, hj1, ↓reduceIte]
-        by_cases hj2 : j.1 = k
+        by_cases hj2 : j.val = k
         · simp only [hj2, ↓reduceIte]; exact (hLu _).trans_le ha0
-        · by_cases hj3 : j.1 = k + 1
+        · by_cases hj3 : j.val = k + 1
           · simp only [hj2, ↓reduceIte]; simp only [hj3, ↓reduceIte]; exact (hLu _).trans_le hb0
           · simp only [hj2, hj3, ↓reduceIte]
             exact ((hLu _).trans_le ha0).trans (ha3.trans_lt (huR _))
       · omega
       · simp only [hi1, hj1, ↓reduceIte]
-        by_cases hi2 : i.1 = k
+        by_cases hi2 : i.val = k
         · simp only [hi2, ↓reduceIte]
-          have hj2 : ¬j.1 = k := by omega
-          by_cases hj3 : j.1 = k + 1
+          have hj2 : ¬j.val = k := by omega
+          by_cases hj3 : j.val = k + 1
           · simp only [hj2, ↓reduceIte]; simp only [hj3, ↓reduceIte]; exact hu hab
           · simp only [hj2, hj3, ↓reduceIte]; exact ha3.trans_lt (huR _)
-        · by_cases hi3 : i.1 = k + 1
+        · by_cases hi3 : i.val = k + 1
           · simp only [hi2, ↓reduceIte]; simp only [hi3, ↓reduceIte]
-            have hj2 : ¬j.1 = k := by omega
-            have hj3 : ¬j.1 = k + 1 := by omega
+            have hj2 : ¬j.val = k := by omega
+            have hj3 : ¬j.val = k + 1 := by omega
             simp only [hj2, hj3, ↓reduceIte]; exact hb3.trans_lt (huR _)
-          · have hj2 : ¬j.1 = k := by omega
-            have hj3 : ¬j.1 = k + 1 := by omega
+          · have hj2 : ¬j.val = k := by omega
+            have hj3 : ¬j.val = k + 1 := by omega
             simp only [hi2, hi3, hj2, hj3, ↓reduceIte]
             exact hRs (Fin.mk_lt_mk.mpr (by omega))
     refine hreal xs _ hxs fun i j => ?_
     let sw := Equiv.swap (⟨k, by omega⟩ : Fin n) ⟨k + 1, hk⟩
-    have hsw_val : ∀ t : Fin n, (sw t).1 =
-        if t.1 = k then k + 1 else if t.1 = k + 1 then k else t.1 := fun t => swap_fin_val _ _ t
-    change e (xs i) < e (xs j) ↔ (sw i).1 < (sw j).1
+    have hsw_val : ∀ t : Fin n, (sw t).val =
+        if t.val = k then k + 1 else if t.val = k + 1 then k else t.val :=
+          fun t => swap_fin_val _ _ t
+    change e (xs i) < e (xs j) ↔ (sw i).val < (sw j).val
     rw [hsw_val i, hsw_val j]; dsimp [xs]
     have hLR : ∀ x y : Fin n, e (Ls x) < e (Rs y) := fun x y =>
       (hall_g0.1 a x).trans (hall_g0.2 a y)
-    by_cases hi1 : i.1 < k <;> by_cases hj1 : j.1 < k
-    · simp only [hi1, hj1, show i.1 ≠ k by omega, show i.1 ≠ k + 1 by omega,
-        show j.1 ≠ k by omega, show j.1 ≠ k + 1 by omega, ↓reduceIte]
+    by_cases hi1 : i.val < k <;> by_cases hj1 : j.val < k
+    · simp only [hi1, hj1, show i.val ≠ k by omega, show i.val ≠ k + 1 by omega,
+        show j.val ≠ k by omega, show j.val ≠ k + 1 by omega, ↓reduceIte]
       exact ⟨fun h => hLm.lt_iff_lt.mp h, fun h => hLm h⟩
-    · simp only [hi1, hj1, show i.1 ≠ k by omega, show i.1 ≠ k + 1 by omega, ↓reduceIte]
+    · simp only [hi1, hj1, show i.val ≠ k by omega, show i.val ≠ k + 1 by omega, ↓reduceIte]
       split_ifs
       · exact iff_of_true (hall_g0.1 a _) (by omega)
       · exact iff_of_true (hall_g0.1 b _) (by omega)
       · exact iff_of_true (hLR _ _) (by omega)
-    · simp only [hi1, hj1, show j.1 ≠ k by omega, show j.1 ≠ k + 1 by omega, ↓reduceIte]
+    · simp only [hi1, hj1, show j.val ≠ k by omega, show j.val ≠ k + 1 by omega, ↓reduceIte]
       split_ifs
       · exact iff_of_false (hall_g0.1 a _).not_gt (by omega)
       · exact iff_of_false (hall_g0.1 b _).not_gt (by omega)
       · exact iff_of_false (hLR _ _).not_gt (by omega)
     · simp only [hi1, hj1, ↓reduceIte]
-      by_cases hi2 : i.1 = k <;> by_cases hj2 : j.1 = k
+      by_cases hi2 : i.val = k <;> by_cases hj2 : j.val = k
       · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
       · simp only [hi2, hj2, ↓reduceIte]
-        by_cases hj3 : j.1 = k + 1
+        by_cases hj3 : j.val = k + 1
         · simp only [hj3, ↓reduceIte]; exact iff_of_false heba.not_gt (by omega)
         · simp only [hj3, ↓reduceIte]; exact iff_of_true (hall_g0.2 a _) (by omega)
       · simp only [hi2, hj2, ↓reduceIte]
-        by_cases hi3 : i.1 = k + 1
+        by_cases hi3 : i.val = k + 1
         · simp only [hi3, ↓reduceIte]; exact iff_of_true heba (by omega)
         · simp only [hi3, ↓reduceIte]; exact iff_of_false (hall_g0.2 a _).not_gt (by omega)
       · simp only [hi2, hj2, ↓reduceIte]
-        by_cases hi3 : i.1 = k + 1 <;> by_cases hj3 : j.1 = k + 1
+        by_cases hi3 : i.val = k + 1 <;> by_cases hj3 : j.val = k + 1
         · simp only [hi3, hj3, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
         · simp only [hi3, hj3, ↓reduceIte]; exact iff_of_true (hall_g0.2 b _) (by omega)
         · simp only [hi3, hj3, ↓reduceIte]; exact iff_of_false (hall_g0.2 b _).not_gt (by omega)
         · simp only [hi3, hj3, ↓reduceIte]
-          exact ⟨fun h => by have hv : i.1 - 2 < j.1 - 2 := hRm.lt_iff_lt.mp h; omega,
+          exact ⟨fun h => by have hv : i.val - 2 < j.val - 2 := hRm.lt_iff_lt.mp h; omega,
             fun h => hRm (Fin.mk_lt_mk.mpr (by omega))⟩
   · have hcyc_in : cycPerm n ∈ H := by
       have hor : (∃ j : Fin 4, ∀ i, e (u j) < e (Ls i)) ∨
@@ -699,7 +703,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
             obtain ⟨i, hi⟩ := hnone.2 j; exact hi.not_gt (h i)⟩
       rcases hor with ⟨j, hj⟩ | ⟨j, hj⟩
       · let xs : Fin n → ℚ := fun i =>
-          if h : i.1 < n - 1 then Ls ⟨i.1, by omega⟩ else u j
+          if h : i.val < n - 1 then Ls ⟨i.val, by omega⟩ else u j
         have hxs : StrictMono xs := fun a b hab => by
           dsimp [xs]; split_ifs
           · exact hLs (Fin.mk_lt_mk.mpr hab)
@@ -707,13 +711,13 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
           · omega
           · omega
         refine hreal xs (cycPerm n) hxs fun a b => ?_
-        have hval : ∀ t : Fin n, (cycPerm n t).1 = if t.1 < n - 1 then t.1 + 1 else 0 :=
+        have hval : ∀ t : Fin n, (cycPerm n t).val = if t.val < n - 1 then t.val + 1 else 0 :=
           fun t => by
-            change (t.1 + 1) % n = _
+            change (t.val + 1) % n = _
             split_ifs with h
             · exact Nat.mod_eq_of_lt (by omega)
-            · rw [show t.1 + 1 = n by omega, Nat.mod_self]
-        change e (xs a) < e (xs b) ↔ (cycPerm n a).1 < (cycPerm n b).1
+            · rw [show t.val + 1 = n by omega, Nat.mod_self]
+        change e (xs a) < e (xs b) ↔ (cycPerm n a).val < (cycPerm n b).val
         rw [hval a, hval b]; dsimp [xs]
         split_ifs
         · exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
@@ -722,7 +726,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
         · exact iff_of_true (hj _) (by omega)
         · exact iff_of_false (lt_irrefl _) (lt_irrefl _)
       · let xs : Fin n → ℚ := fun i =>
-          if i.1 = 0 then u j else Rs ⟨i.1 - 1, by omega⟩
+          if i.val = 0 then u j else Rs ⟨i.val - 1, by omega⟩
         have hxs : StrictMono xs := fun a b hab => by
           dsimp [xs]; split_ifs
           · omega
@@ -731,14 +735,14 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
           · exact hRs (Fin.mk_lt_mk.mpr (by omega))
         have hinv_mem : (cycPerm n)⁻¹ ∈ H := by
           refine hreal xs (cycPerm n)⁻¹ hxs fun a b => ?_
-          have hval : ∀ t : Fin n, ((cycPerm n)⁻¹ t).1 = if t.1 = 0 then n - 1 else t.1 - 1 :=
+          have hval : ∀ t : Fin n, ((cycPerm n)⁻¹ t).val = if t.val = 0 then n - 1 else t.val - 1 :=
             fun t => by
-              change (t.1 + n - 1) % n = _
+              change (t.val + n - 1) % n = _
               split_ifs with h
               · rw [h, zero_add, Nat.mod_eq_of_lt (by omega)]
-              · rw [show t.1 + n - 1 = (t.1 - 1) + n by omega, Nat.add_mod_right,
+              · rw [show t.val + n - 1 = (t.val - 1) + n by omega, Nat.add_mod_right,
                   Nat.mod_eq_of_lt (by omega)]
-          change e (xs a) < e (xs b) ↔ ((cycPerm n)⁻¹ a).1 < ((cycPerm n)⁻¹ b).1
+          change e (xs a) < e (xs b) ↔ ((cycPerm n)⁻¹ a).val < ((cycPerm n)⁻¹ b).val
           rw [hval a, hval b]; dsimp [xs]
           split_ifs
           · exact iff_of_false (lt_irrefl _) (lt_irrefl _)
@@ -759,7 +763,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
     rcases htri with ⟨a, b, hab, hside, heba⟩ | ⟨a, b, c, hab, hbc, heac, hecL, hLb⟩ |
         ⟨a, b, c, hab, hbc, hebL, hLa, heac⟩
     · let xs : Fin n → ℚ := fun i =>
-        if i.1 < n - 2 then Ls i else if i.1 = n - 2 then u a else u b
+        if i.val < n - 2 then Ls i else if i.val = n - 2 then u a else u b
       have hxs : StrictMono xs := fun i j hij => by
         dsimp [xs]; split_ifs
         · exact hLs (Fin.mk_lt_mk.mpr hij)
@@ -775,13 +779,13 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       · let π := cycPerm n * cycPerm n * Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩
         have hπ_in : π ∈ H := by
           refine hreal xs π hxs fun i j => ?_
-          have hval : ∀ t : Fin n, (π t).1 =
-              if t.1 < n - 2 then t.1 + 2 else if t.1 = n - 2 then 1 else 0 := fun t => by
+          have hval : ∀ t : Fin n, (π t).val =
+              if t.val < n - 2 then t.val + 2 else if t.val = n - 2 then 1 else 0 := fun t => by
             simp only [π, Equiv.Perm.mul_apply, cycPerm_val, swap_fin_val]
-            have ht := t.2; split_ifs <;> omega
-          change e (xs i) < e (xs j) ↔ (π i).1 < (π j).1
+            have ht := t.isLt; split_ifs <;> omega
+          change e (xs i) < e (xs j) ↔ (π i).val < (π j).val
           rw [hval i, hval j]; dsimp [xs]
-          by_cases hi1 : i.1 < n - 2 <;> by_cases hj1 : j.1 < n - 2
+          by_cases hi1 : i.val < n - 2 <;> by_cases hj1 : j.val < n - 2
           · simp only [hi1, hj1, ↓reduceIte]
             exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
               fun h => hLm (Fin.mk_lt_mk.mpr (by omega))⟩
@@ -794,7 +798,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
             · exact iff_of_true ((hgap_all a _).1 haL) (by omega)
             · exact iff_of_true ((hgap_all b _).1 hbL) (by omega)
           · simp only [hi1, hj1, ↓reduceIte]
-            by_cases hi2 : i.1 = n - 2 <;> by_cases hj2 : j.1 = n - 2
+            by_cases hi2 : i.val = n - 2 <;> by_cases hj2 : j.val = n - 2
             · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
             · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false heba.not_gt (by omega)
             · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_true heba (by omega)
@@ -807,14 +811,14 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       · have hsw_in : Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ ∈ H := by
           refine hreal xs _ hxs fun i j => ?_
           have hval : ∀ t : Fin n,
-              (Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ t).1 =
-              if t.1 < n - 2 then t.1 else if t.1 = n - 2 then n - 1 else n - 2 := fun t => by
-            rw [swap_fin_val]; have ht := t.2; dsimp; split_ifs <;> omega
+              (Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ t).val =
+              if t.val < n - 2 then t.val else if t.val = n - 2 then n - 1 else n - 2 := fun t => by
+            rw [swap_fin_val]; have ht := t.isLt; dsimp; split_ifs <;> omega
           change e (xs i) < e (xs j) ↔
-            (Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ i).1 <
-            (Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ j).1
+            (Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ i).val <
+            (Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ j).val
           rw [hval i, hval j]; dsimp [xs]
-          by_cases hi1 : i.1 < n - 2 <;> by_cases hj1 : j.1 < n - 2
+          by_cases hi1 : i.val < n - 2 <;> by_cases hj1 : j.val < n - 2
           · simp only [hi1, hj1, ↓reduceIte]
             exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
               fun h => hLm (Fin.mk_lt_mk.mpr (by omega))⟩
@@ -827,7 +831,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
             · exact iff_of_false ((hgap_all a _).2 hLa).not_gt (by omega)
             · exact iff_of_false ((hgap_all b _).2 hLb).not_gt (by omega)
           · simp only [hi1, hj1, ↓reduceIte]
-            by_cases hi2 : i.1 = n - 2 <;> by_cases hj2 : j.1 = n - 2
+            by_cases hi2 : i.val = n - 2 <;> by_cases hj2 : j.val = n - 2
             · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
             · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false heba.not_gt (by omega)
             · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_true heba (by omega)
@@ -835,37 +839,37 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
         exact perm_generated_by_cyc_and_one_swap H h1 hmul hinv hcyc_in hsw_in (by dsimp; omega)
     · have haL : e (u a) < e (Ls ⟨0, by omega⟩) := heac.trans hecL
       let xs : Fin n → ℚ := fun i =>
-        if i.1 < n - 3 then Ls i
-        else if i.1 = n - 3 then u a else if i.1 = n - 2 then u b else u c
+        if i.val < n - 3 then Ls i
+        else if i.val = n - 3 then u a else if i.val = n - 2 then u b else u c
       have hxs : StrictMono xs := fun i j hij => by
         dsimp [xs]
-        by_cases hi1 : i.1 < n - 3 <;> by_cases hj1 : j.1 < n - 3
+        by_cases hi1 : i.val < n - 3 <;> by_cases hj1 : j.val < n - 3
         · simp only [hi1, hj1, ↓reduceIte]; exact hLs hij
         · simp only [hi1, hj1, ↓reduceIte]
           split_ifs <;> exact (hLu _).trans_le (hu.monotone (Fin.zero_le _))
         · omega
         · simp only [hi1, hj1, ↓reduceIte]
-          by_cases hi2 : i.1 = n - 3
-          · have hj2 : ¬j.1 = n - 3 := by omega
+          by_cases hi2 : i.val = n - 3
+          · have hj2 : ¬j.val = n - 3 := by omega
             simp only [hi2, hj2, ↓reduceIte]
             split_ifs
             · exact hu hab
             · exact hu (hab.trans hbc)
-          · have hi3 : i.1 = n - 2 := by omega
-            have hj2 : ¬j.1 = n - 3 := by omega
-            have hj3 : ¬j.1 = n - 2 := by omega
+          · have hi3 : i.val = n - 2 := by omega
+            have hj2 : ¬j.val = n - 3 := by omega
+            have hj3 : ¬j.val = n - 2 := by omega
             simp only [hi2, hj2, hj3, ↓reduceIte]; simp only [hi3, ↓reduceIte]; exact hu hbc
       let π := cycPerm n * cycPerm n * Equiv.swap (⟨n - 3, by omega⟩ : Fin n) ⟨n - 2, by omega⟩
       have hπ_in : π ∈ H := by
         refine hreal xs π hxs fun i j => ?_
-        have hval : ∀ t : Fin n, (π t).1 =
-            if t.1 < n - 3 then t.1 + 2 else if t.1 = n - 3 then 0
-            else if t.1 = n - 2 then n - 1 else 1 := fun t => by
+        have hval : ∀ t : Fin n, (π t).val =
+            if t.val < n - 3 then t.val + 2 else if t.val = n - 3 then 0
+            else if t.val = n - 2 then n - 1 else 1 := fun t => by
           simp only [π, Equiv.Perm.mul_apply, cycPerm_val, swap_fin_val]
-          have ht := t.2; split_ifs <;> omega
-        change e (xs i) < e (xs j) ↔ (π i).1 < (π j).1
+          have ht := t.isLt; split_ifs <;> omega
+        change e (xs i) < e (xs j) ↔ (π i).val < (π j).val
         rw [hval i, hval j]; dsimp [xs]
-        by_cases hi1 : i.1 < n - 3 <;> by_cases hj1 : j.1 < n - 3
+        by_cases hi1 : i.val < n - 3 <;> by_cases hj1 : j.val < n - 3
         · simp only [hi1, hj1, ↓reduceIte]
           exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
             fun h => hLm (Fin.mk_lt_mk.mpr (by omega))⟩
@@ -880,7 +884,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
           · exact iff_of_false ((hgap_all b _).2 hLb).not_gt (by omega)
           · exact iff_of_true ((hgap_all c _).1 hecL) (by omega)
         · simp only [hi1, hj1, ↓reduceIte]
-          by_cases hi2 : i.1 = n - 3 <;> by_cases hj2 : j.1 = n - 3
+          by_cases hi2 : i.val = n - 3 <;> by_cases hj2 : j.val = n - 3
           · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
           · simp only [hi2, hj2, ↓reduceIte]
             split_ifs
@@ -891,7 +895,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
             · exact iff_of_false (haL.trans hLb).not_gt (by omega)
             · exact iff_of_false heac.not_gt (by omega)
           · simp only [hi2, hj2, ↓reduceIte]
-            by_cases hi3 : i.1 = n - 2 <;> by_cases hj3 : j.1 = n - 2
+            by_cases hi3 : i.val = n - 2 <;> by_cases hj3 : j.val = n - 2
             · simp only [hi3, hj3, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
             · simp only [hi3, hj3, ↓reduceIte]
               exact iff_of_false (hecL.trans hLb).not_gt (by omega)
@@ -904,37 +908,37 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       exact perm_generated_by_cyc_and_one_swap H h1 hmul hinv hcyc_in hsw_in (by dsimp; omega)
     · have hLc : e (Ls ⟨0, by omega⟩) < e (u c) := hLa.trans heac
       let xs : Fin n → ℚ := fun i =>
-        if i.1 < n - 3 then Ls i
-        else if i.1 = n - 3 then u a else if i.1 = n - 2 then u b else u c
+        if i.val < n - 3 then Ls i
+        else if i.val = n - 3 then u a else if i.val = n - 2 then u b else u c
       have hxs : StrictMono xs := fun i j hij => by
         dsimp [xs]
-        by_cases hi1 : i.1 < n - 3 <;> by_cases hj1 : j.1 < n - 3
+        by_cases hi1 : i.val < n - 3 <;> by_cases hj1 : j.val < n - 3
         · simp only [hi1, hj1, ↓reduceIte]; exact hLs hij
         · simp only [hi1, hj1, ↓reduceIte]
           split_ifs <;> exact (hLu _).trans_le (hu.monotone (Fin.zero_le _))
         · omega
         · simp only [hi1, hj1, ↓reduceIte]
-          by_cases hi2 : i.1 = n - 3
-          · have hj2 : ¬j.1 = n - 3 := by omega
+          by_cases hi2 : i.val = n - 3
+          · have hj2 : ¬j.val = n - 3 := by omega
             simp only [hi2, hj2, ↓reduceIte]
             split_ifs
             · exact hu hab
             · exact hu (hab.trans hbc)
-          · have hi3 : i.1 = n - 2 := by omega
-            have hj2 : ¬j.1 = n - 3 := by omega
-            have hj3 : ¬j.1 = n - 2 := by omega
+          · have hi3 : i.val = n - 2 := by omega
+            have hj2 : ¬j.val = n - 3 := by omega
+            have hj3 : ¬j.val = n - 2 := by omega
             simp only [hi2, hj2, hj3, ↓reduceIte]; simp only [hi3, ↓reduceIte]; exact hu hbc
       let π := cycPerm n * Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩
       have hπ_in : π ∈ H := by
         refine hreal xs π hxs fun i j => ?_
-        have hval : ∀ t : Fin n, (π t).1 =
-            if t.1 < n - 3 then t.1 + 1 else if t.1 = n - 3 then n - 2
-            else if t.1 = n - 2 then 0 else n - 1 := fun t => by
+        have hval : ∀ t : Fin n, (π t).val =
+            if t.val < n - 3 then t.val + 1 else if t.val = n - 3 then n - 2
+            else if t.val = n - 2 then 0 else n - 1 := fun t => by
           simp only [π, Equiv.Perm.mul_apply, cycPerm_val, swap_fin_val]
-          have ht := t.2; split_ifs <;> omega
-        change e (xs i) < e (xs j) ↔ (π i).1 < (π j).1
+          have ht := t.isLt; split_ifs <;> omega
+        change e (xs i) < e (xs j) ↔ (π i).val < (π j).val
         rw [hval i, hval j]; dsimp [xs]
-        by_cases hi1 : i.1 < n - 3 <;> by_cases hj1 : j.1 < n - 3
+        by_cases hi1 : i.val < n - 3 <;> by_cases hj1 : j.val < n - 3
         · simp only [hi1, hj1, ↓reduceIte]
           exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
             fun h => hLm (Fin.mk_lt_mk.mpr (by omega))⟩
@@ -949,7 +953,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
           · exact iff_of_true ((hgap_all b _).1 hebL) (by omega)
           · exact iff_of_false ((hgap_all c _).2 hLc).not_gt (by omega)
         · simp only [hi1, hj1, ↓reduceIte]
-          by_cases hi2 : i.1 = n - 3 <;> by_cases hj2 : j.1 = n - 3
+          by_cases hi2 : i.val = n - 3 <;> by_cases hj2 : j.val = n - 3
           · simp only [hi2, hj2, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
           · simp only [hi2, hj2, ↓reduceIte]
             split_ifs
@@ -960,7 +964,7 @@ private theorem perm_gen_inc_inc {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
             · exact iff_of_true (hebL.trans hLa) (by omega)
             · exact iff_of_false heac.not_gt (by omega)
           · simp only [hi2, hj2, ↓reduceIte]
-            by_cases hi3 : i.1 = n - 2 <;> by_cases hj3 : j.1 = n - 2
+            by_cases hi3 : i.val = n - 2 <;> by_cases hj3 : j.val = n - 2
             · simp only [hi3, hj3, ↓reduceIte]; exact iff_of_false (lt_irrefl _) (lt_irrefl _)
             · simp only [hi3, hj3, ↓reduceIte]; exact iff_of_true (hebL.trans hLc) (by omega)
             · simp only [hi3, hj3, ↓reduceIte]
@@ -987,14 +991,14 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
   let _ : NeZero n := ⟨by omega⟩
   have hrev_in : revPerm n ∈ H := by
     refine hreal Rs (revPerm n) hRs fun i j => ?_
-    change e (Rs i) < e (Rs j) ↔ n - 1 - i.1 < n - 1 - j.1
+    change e (Rs i) < e (Rs j) ↔ n - 1 - i.val < n - 1 - j.val
     rcases lt_trichotomy i j with h | rfl | h
     · exact iff_of_false (hRa h).not_gt (by omega)
     · exact iff_of_false (lt_irrefl _) (lt_irrefl _)
     · exact iff_of_true (hRa h) (by omega)
   rcases hLR with hLltR | hRltL
   · let xs1 : Fin n → ℚ := fun i =>
-      if i.1 = 0 then Ls ⟨0, by omega⟩ else Rs ⟨i.1 - 1, by omega⟩
+      if i.val = 0 then Ls ⟨0, by omega⟩ else Rs ⟨i.val - 1, by omega⟩
     have hxs1 : StrictMono xs1 := fun i j hij => by
       dsimp [xs1]; split_ifs
       · omega
@@ -1004,13 +1008,13 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
     let π1 := revPerm n * (cycPerm n)⁻¹
     have hπ1_in : π1 ∈ H := by
       refine hreal xs1 π1 hxs1 fun i j => ?_
-      have hval : ∀ t : Fin n, (π1 t).1 = if t.1 = 0 then 0 else n - t.1 := fun t => by
+      have hval : ∀ t : Fin n, (π1 t).val = if t.val = 0 then 0 else n - t.val := fun t => by
         dsimp [π1, revPerm, cycPerm]
         split_ifs with h
         · rw [h, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
-        · rw [show t.1 + n - 1 = (t.1 - 1) + n by omega, Nat.add_mod_right,
+        · rw [show t.val + n - 1 = (t.val - 1) + n by omega, Nat.add_mod_right,
             Nat.mod_eq_of_lt (by omega)]; omega
-      change e (xs1 i) < e (xs1 j) ↔ (π1 i).1 < (π1 j).1
+      change e (xs1 i) < e (xs1 j) ↔ (π1 i).val < (π1 j).val
       rw [hval i, hval j]; dsimp [xs1]
       split_ifs
       · exact iff_of_false (lt_irrefl _) (lt_irrefl _)
@@ -1025,7 +1029,7 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
         dsimp [π1]; rw [← mul_assoc, revPerm_mul_self, one_mul, inv_inv]
       exact heq ▸ hinv _ (hmul _ hrev_in _ hπ1_in)
     let xs2 : Fin n → ℚ := fun i =>
-      if h : i.1 < 2 then Ls ⟨i.1, by omega⟩ else Rs ⟨i.1 - 2, by omega⟩
+      if h : i.val < 2 then Ls ⟨i.val, by omega⟩ else Rs ⟨i.val - 2, by omega⟩
     have hxs2 : StrictMono xs2 := fun i j hij => by
       dsimp [xs2]; split_ifs
       · exact hLs (Fin.mk_lt_mk.mpr hij)
@@ -1036,17 +1040,18 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       Equiv.swap (⟨0, by omega⟩ : Fin n) ⟨1, by omega⟩
     have hπ2_in : π2 ∈ H := by
       refine hreal xs2 π2 hxs2 fun i j => ?_
-      have hval : ∀ t : Fin n, (π2 t).1 = if t.1 < 2 then t.1 else n + 1 - t.1 := fun t => by
-        have ht := t.2
+      have hval : ∀ t : Fin n, (π2 t).val = if t.val < 2 then t.val else n + 1 - t.val :=
+        fun t => by
+        have ht := t.isLt
         simp only [π2, Equiv.Perm.mul_apply, revPerm_val, cycPerm_inv_val, swap_fin_val]
-        by_cases h0 : t.1 = 0
+        by_cases h0 : t.val = 0
         · simp [h0]
-        · by_cases h1' : t.1 = 1
+        · by_cases h1' : t.val = 1
           · simp [h1', show n - 1 ≠ 0 by omega]; omega
-          · have hge2 : ¬t.1 < 2 := by omega
-            have ht1 : ¬t.1 - 1 = 0 := by omega
+          · have hge2 : ¬t.val < 2 := by omega
+            have ht1 : ¬t.val - 1 = 0 := by omega
             simp only [h0, h1', hge2, ht1, ↓reduceIte]; omega
-      change e (xs2 i) < e (xs2 j) ↔ (π2 i).1 < (π2 j).1
+      change e (xs2 i) < e (xs2 j) ↔ (π2 i).val < (π2 j).val
       rw [hval i, hval j]; dsimp [xs2]
       split_ifs
       · exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
@@ -1069,7 +1074,7 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       exact heq ▸ hmul _ hcyc_in _ (hmul _ hcyc_in _ (hmul _ hrev_in _ hπ2_in))
     exact perm_generated_by_cyc_and_one_swap H h1 hmul hinv hcyc_in hsw_in (by dsimp)
   · let xs1 : Fin n → ℚ := fun i =>
-      if h : i.1 < n - 1 then Ls ⟨i.1, by omega⟩ else Rs ⟨0, by omega⟩
+      if h : i.val < n - 1 then Ls ⟨i.val, by omega⟩ else Rs ⟨0, by omega⟩
     have hxs1 : StrictMono xs1 := fun i j hij => by
       dsimp [xs1]; split_ifs
       · exact hLs (Fin.mk_lt_mk.mpr hij)
@@ -1078,9 +1083,10 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       · omega
     have hcyc_in : cycPerm n ∈ H := by
       refine hreal xs1 (cycPerm n) hxs1 fun i j => ?_
-      have hval : ∀ t : Fin n, (cycPerm n t).1 = if t.1 < n - 1 then t.1 + 1 else 0 := fun t => by
-        rw [cycPerm_val]; have ht := t.2; split_ifs <;> omega
-      change e (xs1 i) < e (xs1 j) ↔ (cycPerm n i).1 < (cycPerm n j).1
+      have hval : ∀ t : Fin n, (cycPerm n t).val = if t.val < n - 1 then t.val + 1 else 0 :=
+        fun t => by
+        rw [cycPerm_val]; have ht := t.isLt; split_ifs <;> omega
+      change e (xs1 i) < e (xs1 j) ↔ (cycPerm n i).val < (cycPerm n j).val
       rw [hval i, hval j]; dsimp [xs1]
       split_ifs
       · exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
@@ -1089,7 +1095,7 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
       · exact iff_of_true (hRltL _ _) (by omega)
       · exact iff_of_false (lt_irrefl _) (lt_irrefl _)
     let xs2 : Fin n → ℚ := fun i =>
-      if i.1 < n - 2 then Ls i else Rs ⟨i.1 - (n - 2), by omega⟩
+      if i.val < n - 2 then Ls i else Rs ⟨i.val - (n - 2), by omega⟩
     have hxs2 : StrictMono xs2 := fun i j hij => by
       dsimp [xs2]; split_ifs
       · exact hLs (Fin.mk_lt_mk.mpr hij)
@@ -1099,13 +1105,13 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
     let π2 := cycPerm n * cycPerm n * Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩
     have hπ2_in : π2 ∈ H := by
       refine hreal xs2 π2 hxs2 fun i j => ?_
-      have hval : ∀ t : Fin n, (π2 t).1 =
-          if t.1 < n - 2 then t.1 + 2 else if t.1 = n - 2 then 1 else 0 := fun t => by
+      have hval : ∀ t : Fin n, (π2 t).val =
+          if t.val < n - 2 then t.val + 2 else if t.val = n - 2 then 1 else 0 := fun t => by
         simp only [π2, Equiv.Perm.mul_apply, cycPerm_val, swap_fin_val]
-        have ht := t.2; split_ifs <;> omega
-      change e (xs2 i) < e (xs2 j) ↔ (π2 i).1 < (π2 j).1
+        have ht := t.isLt; split_ifs <;> omega
+      change e (xs2 i) < e (xs2 j) ↔ (π2 i).val < (π2 j).val
       rw [hval i, hval j]; dsimp [xs2]
-      by_cases hi1 : i.1 < n - 2 <;> by_cases hj1 : j.1 < n - 2
+      by_cases hi1 : i.val < n - 2 <;> by_cases hj1 : j.val < n - 2
       · simp only [hi1, hj1, ↓reduceIte]
         exact ⟨fun h => by have := hLm.lt_iff_lt.mp h; omega,
           fun h => hLm (Fin.mk_lt_mk.mpr (by omega))⟩
@@ -1118,7 +1124,7 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
         · exact iff_of_true (hRltL _ _) (by omega)
         · exact iff_of_true (hRltL _ _) (by omega)
       · simp only [hi1, hj1, ↓reduceIte]
-        by_cases hi2 : i.1 = n - 2 <;> by_cases hj2 : j.1 = n - 2
+        by_cases hi2 : i.val = n - 2 <;> by_cases hj2 : j.val = n - 2
         · simp only [hi2, hj2, ↓reduceIte]
           exact iff_of_false (lt_irrefl _) (lt_irrefl _)
         · simp only [hi2, hj2, ↓reduceIte]
@@ -1126,8 +1132,8 @@ private theorem perm_gen_inc_dec {n : ℕ} (hn : 4 ≤ n) (H : Set (Equiv.Perm (
         · simp only [hi2, hj2, ↓reduceIte]
           exact iff_of_true (hRa (Fin.mk_lt_mk.mpr (by omega))) (by omega)
         · simp only [hi2, hj2, ↓reduceIte]
-          have hi3 : i.1 = n - 1 := by omega
-          have hj3 : j.1 = n - 1 := by omega
+          have hi3 : i.val = n - 1 := by omega
+          have hj3 : j.val = n - 1 := by omega
           simp only [hi3, hj3]
           exact iff_of_false (lt_irrefl _) (lt_irrefl _)
     have hsw_in : Equiv.swap (⟨n - 2, by omega⟩ : Fin n) ⟨n - 1, by omega⟩ ∈ H := by
@@ -1156,12 +1162,12 @@ private theorem realizes_all_perms_of_not_relSep {L : Language.{u, v}} [L.IsRela
     obtain ⟨Lpts, hLmono, hLbnd, hLdir, hLgap⟩ := exists_monotone_in_gap m e₀
       (hinj_all e₀ he₀) u baseL fun k j => by
         have hu0j : u 0 ≤ u j := hu.monotone (Fin.zero_le j)
-        have hk : (k.1 : ℚ) < (16 * (m * m) + 16 : ℚ) := by exact_mod_cast k.2
+        have hk : (k.val : ℚ) < (16 * (m * m) + 16 : ℚ) := by exact_mod_cast k.isLt
         dsimp [baseL]; linarith
     obtain ⟨Rpts, hRmono, hRbnd, hRdir, hRgap⟩ := exists_monotone_in_gap m e₀
       (hinj_all e₀ he₀) u baseR fun k j => by
         have huj3 : u j ≤ u 3 := hu.monotone (Fin.le_last j)
-        have hk : (0 : ℚ) ≤ (k.1 : ℚ) := Nat.cast_nonneg _
+        have hk : (0 : ℚ) ≤ (k.val : ℚ) := Nat.cast_nonneg _
         dsimp [baseR]; linarith
     have hL_lt_u : ∀ i, Lpts i < u 0 := fun i => by
       have := (hLbnd i).2; dsimp [baseL] at this; linarith
@@ -1205,13 +1211,13 @@ private theorem realizes_all_perms_of_not_relSep {L : Language.{u, v}} [L.IsRela
       by_cases hlo : n ≤ Rlo.card
       · let listR := Rlo.sort (· ≤ ·)
         have hlenR : n ≤ listR.length := by rw [Finset.length_sort]; exact hlo
-        let sR : Fin n → Fin (m + 1) := fun i => listR.get ⟨i.1, lt_of_lt_of_le i.2 hlenR⟩
+        let sR : Fin n → Fin (m + 1) := fun i => listR.get ⟨i.val, lt_of_lt_of_le i.isLt hlenR⟩
         have hsR : StrictMono sR := fun a b hab =>
           lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (Rlo.pairwise_sort (· ≤ ·)) hab)
             ((List.nodup_iff_injective_get.mp (Rlo.sort_nodup (· ≤ ·))).ne
               (fun h => hab.ne (Fin.ext (Fin.mk.inj h))))
         let sL : Fin n → Fin (m + 1) := fun i =>
-          if _ : StrictMono (e₀ ∘ Lpts) then ⟨n + 1 + i.1, by omega⟩ else ⟨i.1, by omega⟩
+          if _ : StrictMono (e₀ ∘ Lpts) then ⟨n + 1 + i.val, by omega⟩ else ⟨i.val, by omega⟩
         have hsL : StrictMono sL := fun a b hab => by
           dsimp [sL]; split_ifs <;> exact Fin.mk_lt_mk.mpr (by omega)
         refine ⟨Lpts ∘ sL, Rpts ∘ sR, hLmono.comp hsL, hRmono.comp hsR,
@@ -1228,13 +1234,13 @@ private theorem realizes_all_perms_of_not_relSep {L : Language.{u, v}} [L.IsRela
       · have hhi : n ≤ Rhi.card := by omega
         let listR := Rhi.sort (· ≤ ·)
         have hlenR : n ≤ listR.length := by rw [Finset.length_sort]; exact hhi
-        let sR : Fin n → Fin (m + 1) := fun i => listR.get ⟨i.1, lt_of_lt_of_le i.2 hlenR⟩
+        let sR : Fin n → Fin (m + 1) := fun i => listR.get ⟨i.val, lt_of_lt_of_le i.isLt hlenR⟩
         have hsR : StrictMono sR := fun a b hab =>
           lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (Rhi.pairwise_sort (· ≤ ·)) hab)
             ((List.nodup_iff_injective_get.mp (Rhi.sort_nodup (· ≤ ·))).ne
               (fun h => hab.ne (Fin.ext (Fin.mk.inj h))))
         let sL : Fin n → Fin (m + 1) := fun i =>
-          if _ : StrictMono (e₀ ∘ Lpts) then ⟨i.1, by omega⟩ else ⟨n + 1 + i.1, by omega⟩
+          if _ : StrictMono (e₀ ∘ Lpts) then ⟨i.val, by omega⟩ else ⟨n + 1 + i.val, by omega⟩
         have hsL : StrictMono sL := fun a b hab => by
           dsimp [sL]; split_ifs <;> exact Fin.mk_lt_mk.mpr (by omega)
         refine ⟨Lpts ∘ sL, Rpts ∘ sR, hLmono.comp hsL, hRmono.comp hsR,
@@ -1260,7 +1266,7 @@ private theorem realizes_all_perms_of_not_relSep {L : Language.{u, v}} [L.IsRela
       intro hLa xs π hxs hord
       have hrev_in : revPerm n ∈ H := by
         refine hreal0 Ls (revPerm n) hLs fun i j => ?_
-        change e₀ (Ls i) < e₀ (Ls j) ↔ n - 1 - i.1 < n - 1 - j.1
+        change e₀ (Ls i) < e₀ (Ls j) ↔ n - 1 - i.val < n - 1 - j.val
         rcases lt_trichotomy i j with h | rfl | h
         · exact iff_of_false (hLa h).not_gt (by omega)
         · exact iff_of_false (lt_irrefl _) (lt_irrefl _)
@@ -1269,8 +1275,8 @@ private theorem realizes_all_perms_of_not_relSep {L : Language.{u, v}} [L.IsRela
         refine hreal0 xs (revPerm n * π) hxs fun i j => ?_
         have h1' : e₀ (xs i) < e₀ (xs j) ↔ -e₀ (xs j) < -e₀ (xs i) := neg_lt_neg_iff.symm
         rw [h1', hord j i]
-        change (π j).1 < (π i).1 ↔ n - 1 - (π i).1 < n - 1 - (π j).1
-        have hi2 := (π i).2; have hj2 := (π j).2; omega
+        change (π j).val < (π i).val ↔ n - 1 - (π i).val < n - 1 - (π j).val
+        have hi2 := (π i).isLt; have hj2 := (π j).isLt; omega
       have heq : revPerm n * (revPerm n * π) = π := by
         rw [← mul_assoc, revPerm_mul_self, one_mul]
       exact heq ▸ hmul _ hrev_in _ hrp
@@ -1308,26 +1314,26 @@ private theorem realizes_all_perms_of_not_relSep {L : Language.{u, v}} [L.IsRela
   by_cases hn : 4 ≤ n
   · exact hge4 n hn π
   · let π4 : Equiv.Perm (Fin 4) :=
-      { toFun := fun i => if h : i.1 < n then ⟨(π ⟨i.1, h⟩).1, by omega⟩ else i
-        invFun := fun i => if h : i.1 < n then ⟨(π.symm ⟨i.1, h⟩).1, by omega⟩ else i
+      { toFun := fun i => if h : i.val < n then ⟨(π ⟨i.val, h⟩).val, by omega⟩ else i
+        invFun := fun i => if h : i.val < n then ⟨(π.symm ⟨i.val, h⟩).val, by omega⟩ else i
         left_inv := fun i => by
           ext; dsimp only
-          by_cases h1 : i.1 < n
-          · simp only [h1, ↓reduceDIte, (π ⟨i.1, h1⟩).2]; simp
+          by_cases h1 : i.val < n
+          · simp only [h1, ↓reduceDIte, (π ⟨i.val, h1⟩).isLt]; simp
           · simp only [h1, ↓reduceDIte]
         right_inv := fun i => by
           ext; dsimp only
-          by_cases h1 : i.1 < n
-          · simp only [h1, ↓reduceDIte, (π.symm ⟨i.1, h1⟩).2]; simp
+          by_cases h1 : i.val < n
+          · simp only [h1, ↓reduceDIte, (π.symm ⟨i.val, h1⟩).isLt]; simp
           · simp only [h1, ↓reduceDIte] }
     obtain ⟨f, hf, xs, hxs, hord⟩ := hge4 4 le_rfl π4
-    refine ⟨f, hf, fun i => xs ⟨i.1, by omega⟩, fun a b hab => hxs (Fin.mk_lt_mk.mpr hab),
+    refine ⟨f, hf, fun i => xs ⟨i.val, by omega⟩, fun a b hab => hxs (Fin.mk_lt_mk.mpr hab),
       fun i j => ?_⟩
-    have h := hord ⟨i.1, by omega⟩ ⟨j.1, by omega⟩
-    have hpi : π4 ⟨i.1, by omega⟩ = ⟨(π i).1, by omega⟩ := by
-      ext; dsimp [π4]; simp [i.2]
-    have hpj : π4 ⟨j.1, by omega⟩ = ⟨(π j).1, by omega⟩ := by
-      ext; dsimp [π4]; simp [j.2]
+    have h := hord ⟨i.val, by omega⟩ ⟨j.val, by omega⟩
+    have hpi : π4 ⟨i.val, by omega⟩ = ⟨(π i).val, by omega⟩ := by
+      ext; dsimp [π4]; simp [i.isLt]
+    have hpj : π4 ⟨j.val, by omega⟩ = ⟨(π j).val, by omega⟩ := by
+      ext; dsimp [π4]; simp [j.isLt]
     rw [hpi, hpj] at h
     exact h
 
@@ -1354,8 +1360,8 @@ theorem isPreservedByAllPermutations_of_not_relSep (L : Language.{u, v}) [L.IsRe
     let listT : List ℚ := T.sort (· ≤ ·)
     have hlenS : listS.length = n := Finset.length_sort _
     have hlenT : listT.length = n := by rw [Finset.length_sort]; exact hTn
-    let src : Fin n → ℚ := fun i => listS.get ⟨i.1, by have := i.2; omega⟩
-    let dst : Fin n → ℚ := fun i => listT.get ⟨i.1, by have := i.2; omega⟩
+    let src : Fin n → ℚ := fun i => listS.get ⟨i.val, by have := i.isLt; omega⟩
+    let dst : Fin n → ℚ := fun i => listT.get ⟨i.val, by have := i.isLt; omega⟩
     have hsrc : StrictMono src := fun a b hab =>
       lt_of_le_of_ne (List.Pairwise.rel_get_of_lt (S.pairwise_sort (· ≤ ·)) hab)
         ((List.nodup_iff_injective_get.mp (S.sort_nodup (· ≤ ·))).ne
@@ -1368,7 +1374,7 @@ theorem isPreservedByAllPermutations_of_not_relSep (L : Language.{u, v}) [L.IsRe
       have hiS : src i ∈ S := (S.mem_sort (· ≤ ·)).mp (List.get_mem listS _)
       have hiT : σ (src i) ∈ listT := (T.mem_sort (· ≤ ·)).mpr (Finset.mem_image_of_mem σ hiS)
       obtain ⟨j, hj⟩ := List.mem_iff_get.mp hiT
-      exact ⟨⟨j.1, by have := j.2; omega⟩, hj⟩
+      exact ⟨⟨j.val, by have := j.isLt; omega⟩, hj⟩
     choose toF htoF using hmem_dst
     have htoF_inj : Function.Injective toF := fun a b hab =>
       hsrc.injective (σ.injective ((htoF a).symm.trans ((congrArg dst hab).trans (htoF b))))
@@ -1382,7 +1388,7 @@ theorem isPreservedByAllPermutations_of_not_relSep (L : Language.{u, v}) [L.IsRe
         have hm : x a ∈ listS := (S.mem_sort (· ≤ ·)).mpr
           (Finset.mem_image_of_mem x (Finset.mem_univ a))
         obtain ⟨i, hi⟩ := List.mem_iff_get.mp hm
-        exact ⟨⟨i.1, by have := i.2; omega⟩, hi⟩
+        exact ⟨⟨i.val, by have := i.isLt; omega⟩, hi⟩
       intro a b
       obtain ⟨i, hi⟩ := hidx a
       obtain ⟨j, hj⟩ := hidx b

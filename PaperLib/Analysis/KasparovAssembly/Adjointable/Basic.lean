@@ -6,6 +6,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Defs
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import TauCeti.Analysis.CStarAlgebra.Module.AdjointPair
 public import TauCeti.Analysis.CStarAlgebra.Module.Basic
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.NonUnital
@@ -23,10 +24,10 @@ and complex Hilbert spaces (`A = ℂ`).
 
 * `CStarModule.inner_op_smul_self_le` and `CStarModule.norm_right_smul_le`: scalar action
   positivity and right-module norm bound `‖op b • x‖ ≤ ‖x‖ * ‖b‖`, plus automatic module identities.
-* `CStarModule.IsAdjointPair` and `CStarModule.IsAdjointable`: unbundled adjointness predicates on
-  arbitrary maps between `CStarModule`s, with automatic `ℂ`-linearity, automatic `A`-linearity,
-  uniqueness of adjoints, automatic continuity via the closed graph theorem on complete modules,
-  and norm equality `‖T‖ = ‖S‖`.
+* `CStarModule.IsAdjointPair` (complementing upstream `CStarModule.IsAdjointable`): unbundled
+  adjointness predicate on arbitrary maps between `CStarModule`s, with automatic `ℂ`-linearity,
+  automatic `A`-linearity, uniqueness of adjoints, automatic continuity via the closed graph
+  theorem on complete modules, and norm equality `‖T‖ = ‖S‖`.
 * `CStarModule.AdjointableMap` and `CStarModule.AdjointableEnd`: bundled continuous `ℂ`-linear maps
   carrying their bounded adjoint, forming a Banach space and—when `E = F` is complete—a unital
   complex `C*`-algebra satisfying `⟪T x, T x⟫_A ≤ ‖T‖ ^ 2 • ⟪x, x⟫_A` and
@@ -44,6 +45,11 @@ and complex Hilbert spaces (`A = ℂ`).
 * `thm:ka-adjointable-cstar-compact-ideal` — `CStarModule.AdjointableMap.instCStarAlgebra`,
   `CStarModule.AdjointableMap.inner_map_self_le`,
   `CStarModule.AdjointableMap.unop_inner_map_self_le`.
+
+## References
+
+* M. H. M. Rashid, *Some inequalities for the Euclidean operator radius of two operators in
+  Hilbert $C^{\ast}$-Modules space*, arXiv:2307.01695 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,9 +76,6 @@ lemma eq_zero_of_forall_inner_right {x : E} (h : ∀ y : E, ⟪x, y⟫_A = 0) : 
 @[simp, grind =] lemma zero_op_smul (x : E) : (0 : A) • x = 0 :=
   eq_zero_of_forall_inner_left A fun _ ↦ by simp
 
-section StarModule
-variable [StarModule ℂ A]
-
 section OpSMul
 variable {A}
 include A
@@ -86,7 +89,7 @@ lemma op_smul_add (a : A) (x y : E) : a • (x + y) = a • x + a • y :=
   ext_inner_left (A := A) fun _ ↦ by simp [mul_add]
 
 @[simp, grind =] lemma op_smul_zero (a : A) : a • (0 : E) = 0 :=
-  ext_inner_left (A := A) fun _ ↦ by simp
+  ext_inner_left (A := A) fun _ ↦ by simp [inner_zero_right']
 
 /-- Associativity `(a * b) • x = a • (b • x)` of the `A`-action on a `CStarModule A E`. -/
 lemma mul_op_smul (a b : A) (x : E) : (a * b) • x = a • (b • x) :=
@@ -101,7 +104,6 @@ lemma complex_smul_op_smul [IsScalarTower ℂ A A] (c : ℂ) (a : A) (x : E) :
     (c • a) • x = c • (a • x) := ext_inner_left (A := A) fun _ ↦ by simp [smul_mul_assoc]
 end OpSMul
 
-end StarModule
 end AlgebraicIdentities
 
 section NormOpSMul
@@ -111,7 +113,7 @@ variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 /-- Positivity bound `⟪a • x, a • x⟫_A ≤ ‖x‖ ^ 2 • (a * star a)` in a Hilbert `C*`-module. -/
 lemma inner_op_smul_self_le (a : A) (x : E) :
     ⟪a • x, a • x⟫_A ≤ ‖x‖ ^ 2 • (a * star a) := by
-  rw [inner_op_smul_right, inner_op_smul_left, ← mul_assoc, norm_sq_eq A]
+  rw [inner_smul_right, inner_smul_left, ← mul_assoc, norm_sq_eq A]
   exact CStarAlgebra.star_right_conjugate_le_norm_smul a ⟪x, x⟫_A
 
 end NormOpSMul
@@ -133,22 +135,14 @@ end RightModuleNorm
 def IsAdjointPair (A : Type*) {E F : Type*} [Inner A E] [Inner A F] (T : E → F) (S : F → E) :
     Prop := ∀ x y, ⟪T x, y⟫_A = ⟪x, S y⟫_A
 
-/-- A map `T : E → F` (not assumed a priori linear or continuous) is `A`-adjointable if it admits
-an adjoint `S : F → E` satisfying `IsAdjointPair A T S`. -/
-def IsAdjointable (A : Type*) {E F : Type*} [Inner A E] [Inner A F] (T : E → F) : Prop :=
-  ∃ S : F → E, IsAdjointPair A T S
-
 lemma isAdjointPair_def (A : Type*) {E F : Type*} [Inner A E] [Inner A F]
     (T : E → F) (S : F → E) : IsAdjointPair A T S = ∀ x y, ⟪T x, y⟫_A = ⟪x, S y⟫_A := rfl
-
-lemma isAdjointable_def (A : Type*) {E F : Type*} [Inner A E] [Inner A F] (T : E → F) :
-    IsAdjointable A T = ∃ S : F → E, IsAdjointPair A T S := rfl
 
 @[simp, grind =] lemma isAdjointPair_iff {A E F : Type*} [Inner A E] [Inner A F] {T : E → F}
     {S : F → E} : IsAdjointPair A T S ↔ ∀ x y, ⟪T x, y⟫_A = ⟪x, S y⟫_A := Iff.rfl
 
 @[simp, grind =] lemma isAdjointable_iff {A E F : Type*} [Inner A E] [Inner A F] {T : E → F} :
-    IsAdjointable A T ↔ ∃ S : F → E, IsAdjointPair A T S := Iff.rfl
+    IsAdjointable A T ↔ ∃ S : F → E, IsAdjointPair A T S := isAdjointable_def
 
 section AutomaticLinearity
 variable {A E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [PartialOrder A] [Norm A]
@@ -161,9 +155,7 @@ lemma IsAdjointPair.symm {T : E → F} {S : F → E} (h : IsAdjointPair A T S) :
 
 /-- `IsAdjointPair A T S` implies `IsAdjointable A T`. -/
 lemma IsAdjointPair.isAdjointable {T : E → F} {S : F → E} (h : IsAdjointPair A T S) :
-    IsAdjointable A T := ⟨S, h⟩
-
-variable [StarModule ℂ A]
+    IsAdjointable A T := isAdjointable_def.mpr ⟨S, h⟩
 
 /-- Uniqueness of adjoints: any two maps `S, S' : F → E` adjoint to `T : E → F` are equal. -/
 theorem IsAdjointPair.unique {T : E → F} {S S' : F → E} (h : IsAdjointPair A T S)
@@ -175,15 +167,17 @@ theorem IsAdjointPair.map_add {T : E → F} {S : F → E} (h : IsAdjointPair A T
     T (x₁ + x₂) = T x₁ + T x₂ :=
   ext_inner_right (A := A) fun y ↦ by rw [h, inner_add_left, ← h, ← h, inner_add_left]
 
+/-- Automatic `A`-linearity (`T (a • x) = a • T x`) of any map admitting an `A`-adjoint. -/
+theorem IsAdjointPair.map_op_smul {T : E → F} {S : F → E} (h : IsAdjointPair A T S)
+    (a : A) (x : E) : T (a • x) = a • T x :=
+  ext_inner_right (A := A) fun y ↦ by rw [h, inner_smul_left, ← h, inner_smul_left]
+
+variable [StarModule ℂ A]
+
 /-- Automatic `ℂ`-homogeneity of any map admitting an `A`-adjoint. -/
 theorem IsAdjointPair.map_smul_complex {T : E → F} {S : F → E} (h : IsAdjointPair A T S)
     (c : ℂ) (x : E) : T (c • x) = c • T x :=
   ext_inner_right (A := A) fun y ↦ by rw [h, inner_smul_left_complex, ← h, inner_smul_left_complex]
-
-/-- Automatic `A`-linearity (`T (a • x) = a • T x`) of any map admitting an `A`-adjoint. -/
-theorem IsAdjointPair.map_op_smul {T : E → F} {S : F → E} (h : IsAdjointPair A T S)
-    (a : A) (x : E) : T (a • x) = a • T x :=
-  ext_inner_right (A := A) fun y ↦ by rw [h, inner_op_smul_left, ← h, inner_op_smul_left]
 
 /-- Automatic `ℂ`-linear map bundled from an `A`-adjoint pair. -/
 def IsAdjointPair.linearMap {T : E → F} {S : F → E} (h : IsAdjointPair A T S) : E →ₗ[ℂ] F :=
@@ -195,7 +189,7 @@ def IsAdjointPair.linearMap {T : E → F} {S : F → E} (h : IsAdjointPair A T S
 end AutomaticLinearity
 
 section RightModuleAutomaticLinearity
-variable {B E F : Type*} [NonUnitalSeminormedRing B] [StarRing B] [Module ℂ B] [StarModule ℂ B]
+variable {B E F : Type*} [NonUnitalSeminormedRing B] [StarRing B] [Module ℂ B]
   [PartialOrder B] [AddCommGroup E] [Module ℂ E] [SMul Bᵐᵒᵖ E] [Norm E] [CStarModule Bᵐᵒᵖ E]
   [AddCommGroup F] [Module ℂ F] [SMul Bᵐᵒᵖ F] [Norm F] [CStarModule Bᵐᵒᵖ F]
 
@@ -325,7 +319,7 @@ lemma isAdjointPair (T : AdjointableMap A E F) : IsAdjointPair A T T.adjoint := 
 
 /-- The underlying function of any bundled `T : AdjointableMap A E F` is `A`-adjointable. -/
 lemma isAdjointable (T : AdjointableMap A E F) : IsAdjointable A (T : E → F) :=
-  ⟨T.adjoint, T.isAdjointPair⟩
+  isAdjointable_def.mpr ⟨T.adjoint, T.isAdjointPair⟩
 
 /-- Right-slot adjointness identity `⟪x, T y⟫_A = ⟪T.adjoint x, y⟫_A` for an adjointable map. -/
 lemma inner_map_right (T : AdjointableMap A E F) (x : F) (y : E) :

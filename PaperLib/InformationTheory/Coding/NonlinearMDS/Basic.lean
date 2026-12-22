@@ -28,6 +28,11 @@ $\mathbb{F}_3$ witnesses.
   `Coding.IsMDSCode.nonempty_equiv_of_pos_of_lt`.
 * `Coding.isMDSCode_fin_two_zmod_three`, `Coding.not_isMDSCode_card_three_fin_two_zmod_three`,
   `Coding.not_isMDSCode_dist_two_card_two_fin_two_zmod_three`.
+
+## References
+
+* Vladimir N. Potapov, *Embedding in MDS codes and Latin cubes*, arXiv:2109.14962 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ theorem IsMDSCode.dist_ge {t : ℕ} {ι : Type*} {α : ι → Type*} [Fintype ι
   have hyz : ∀ i : s, y i = z i := by
     intro i
     by_contra hne
-    exact hs_sub i.2 (Ne.symm hne)
+    exact hs_sub i.property (Ne.symm hne)
   obtain ⟨w, -, hw_uniq⟩ := h.2 s hsc z
   exact hxy ((hw_uniq x ⟨hx, fun _ ↦ rfl⟩).trans (hw_uniq y ⟨hy, hyz⟩).symm)
 
@@ -150,14 +155,14 @@ theorem IsMDSCode.reindex {t : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
     have hceq : (s')ᶜ = e '' sᶜ := (Equiv.image_compl e s).symm
     rw [hceq, Set.ncard_image_of_injective _ e.injective, hs]
   let e_s : s ≃ s' :=
-    { toFun k := ⟨e k.1, Set.mem_image_of_mem e k.2⟩
-      invFun i := ⟨e.symm i.1, by
-        rcases i.2 with ⟨k, hk, hki⟩
+    { toFun k := ⟨e k.val, Set.mem_image_of_mem e k.property⟩
+      invFun i := ⟨e.symm i.val, by
+        rcases i.property with ⟨k, hk, hki⟩
         simpa [← hki] using hk⟩
-      left_inv k := Subtype.ext (e.symm_apply_apply k.1)
-      right_inv i := Subtype.ext (e.apply_symm_apply i.1) }
+      left_inv k := Subtype.ext (e.symm_apply_apply k.val)
+      right_inv i := Subtype.ext (e.apply_symm_apply i.val) }
   let y' : ∀ i : s', α i := fun i ↦
-    (congrArg (fun j ↦ j.1) (e_s.right_inv i)) ▸ y (e_s.symm i)
+    (congrArg (fun j ↦ j.val) (e_s.right_inv i)) ▸ y (e_s.symm i)
   have hy'_apply : ∀ k : s, y' (e_s k) = y k := by
     intro k
     dsimp [y']
@@ -171,7 +176,7 @@ theorem IsMDSCode.reindex {t : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
     have hx' : x' = x := hx_uniq x' ⟨hx'M, fun i ↦ ?_⟩
     · subst hx'; rfl
     · have hk := hz (e_s.symm i)
-      have hi : e (e_s.symm i).1 = i.1 := congrArg Subtype.val (e_s.right_inv i)
+      have hi : e (e_s.symm i).val = i.val := congrArg Subtype.val (e_s.right_inv i)
       dsimp [y']
       refine eq_of_heq (HEq.trans ?_ (eqRec_heq _ _).symm)
       rw [← hk]
@@ -182,7 +187,7 @@ theorem IsMDSCode.image_symbolEquiv {t : ℕ} {ι : Type*} {α β : ι → Type*
     {M : Set (∀ i, α i)} (h : IsMDSCode t M) (σ : ∀ i, α i ≃ β i) :
     IsMDSCode t ((fun x i ↦ σ i (x i)) '' M) := by
   refine ⟨h.1, fun s hs y ↦ ?_⟩
-  let y' : ∀ i : s, α i := fun i ↦ (σ i.1).symm (y i)
+  let y' : ∀ i : s, α i := fun i ↦ (σ i.val).symm (y i)
   obtain ⟨x, ⟨hxM, hxy⟩, hx_uniq⟩ := h.2 s hs y'
   refine ⟨fun i ↦ σ i (x i), ⟨⟨x, hxM, rfl⟩, fun i ↦ ?_⟩, ?_⟩
   · simp [hxy i, y']
@@ -201,11 +206,11 @@ for any `IsMDSCode t M` code. -/
 noncomputable def IsMDSCode.restrictEquiv {t : ℕ} {ι : Type*} {α : ι → Type*} [Fintype ι]
     {M : Set (∀ i, α i)} (h : IsMDSCode t M) {s : Set ι} (hs : sᶜ.ncard = t) :
     M ≃ ∀ i : s, α i :=
-  Equiv.ofBijective (fun x i ↦ x.1 i)
+  Equiv.ofBijective (fun x i ↦ x.val i)
     ⟨fun x₁ x₂ h12 ↦ by
-      obtain ⟨w, -, hw⟩ := h.2 s hs (fun i ↦ x₁.1 i)
-      exact Subtype.ext ((hw x₁.1 ⟨x₁.2, fun _ ↦ rfl⟩).trans
-        (hw x₂.1 ⟨x₂.2, fun i ↦ (congrFun h12 i).symm⟩).symm),
+      obtain ⟨w, -, hw⟩ := h.2 s hs (fun i ↦ x₁.val i)
+      exact Subtype.ext ((hw x₁.val ⟨x₁.property, fun _ ↦ rfl⟩).trans
+        (hw x₂.val ⟨x₂.property, fun i ↦ (congrFun h12 i).symm⟩).symm),
     fun y ↦ by
       obtain ⟨x, ⟨hxM, hxy⟩, _⟩ := h.2 s hs y
       exact ⟨⟨x, hxM⟩, funext hxy⟩⟩
@@ -213,7 +218,7 @@ noncomputable def IsMDSCode.restrictEquiv {t : ℕ} {ι : Type*} {α : ι → Ty
 @[simp]
 theorem IsMDSCode.restrictEquiv_apply {t : ℕ} {ι : Type*} {α : ι → Type*} [Fintype ι]
     {M : Set (∀ i, α i)} (h : IsMDSCode t M) {s : Set ι} (hs : sᶜ.ncard = t) (x : M) (i : s) :
-    h.restrictEquiv hs x i = x.1 i :=
+    h.restrictEquiv hs x i = x.val i :=
   (rfl)
 
 @[simp]
@@ -286,16 +291,16 @@ theorem isMDSCode_iff_ncard_eq {t : ℕ} {ι α : Type*} [Fintype ι] [Fintype �
     IsMDSCode t M ↔ M.ncard = Fintype.card α ^ (Fintype.card ι - t) := by
   refine ⟨fun h ↦ h.ncard_eq_pow, fun hcard ↦ ⟨ht, fun s hs y ↦ ?_⟩⟩
   classical
-  let f : M → (s → α) := fun x i ↦ x.1 i
+  let f : M → (s → α) := fun x i ↦ x.val i
   have hinj : Function.Injective f := by
     intro x₁ x₂ h12
     by_contra hne
-    have hval : x₁.1 ≠ x₂.1 := fun h ↦ hne (Subtype.ext h)
-    have hsub : {i | x₁.1 i ≠ x₂.1 i} ⊆ sᶜ := fun i hi his ↦ hi (congrFun h12 ⟨i, his⟩)
-    have hd : hammingDist x₁.1 x₂.1 ≤ t := by
+    have hval : x₁.val ≠ x₂.val := fun h ↦ hne (Subtype.ext h)
+    have hsub : {i | x₁.val i ≠ x₂.val i} ⊆ sᶜ := fun i hi his ↦ hi (congrFun h12 ⟨i, his⟩)
+    have hd : hammingDist x₁.val x₂.val ≤ t := by
       rw [hammingDist_eq_ncard_setOf_ne, ← hs]
       exact Set.ncard_le_ncard hsub
-    exact absurd (hdist x₁.1 x₁.2 x₂.1 x₂.2 hval) (by omega)
+    exact absurd (hdist x₁.val x₁.property x₂.val x₂.property hval) (by omega)
   have hsum := Set.ncard_add_ncard_compl s
   rw [Nat.card_eq_fintype_card, hs] at hsum
   have hfeq : Fintype.card M = Fintype.card (s → α) := by
@@ -304,7 +309,7 @@ theorem isMDSCode_iff_ncard_eq {t : ℕ} {ι α : Type*} [Fintype ι] [Fintype �
     congr 1
     omega
   obtain ⟨x, hx⟩ := (Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, hfeq⟩ |>.2 y
-  exact ⟨x.1, ⟨x.2, fun i ↦ congrFun hx i⟩, fun x' ⟨hx'M, hx'y⟩ ↦
+  exact ⟨x.val, ⟨x.property, fun i ↦ congrFun hx i⟩, fun x' ⟨hx'M, hx'y⟩ ↦
     congrArg Subtype.val (hinj (a₁ := ⟨x', hx'M⟩) (a₂ := x)
       (funext fun i ↦ (hx'y i).trans (congrFun hx i).symm))⟩
 
@@ -331,13 +336,13 @@ theorem isMDS_iff_isMDSCode {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι
   · have hsum := Set.ncard_add_ncard_compl s
     rw [Nat.card_eq_fintype_card, hs] at hsum
     obtain ⟨x, hx, hx_uniq⟩ := (isInformationSet_iff_existsUnique C s).mp (h s (by omega)) y
-    exact ⟨x.1, ⟨x.2, hx⟩, fun x' ⟨hx'C, hx'y⟩ ↦
+    exact ⟨x.val, ⟨x.property, hx⟩, fun x' ⟨hx'C, hx'y⟩ ↦
       congrArg Subtype.val (hx_uniq ⟨x', hx'C⟩ hx'y)⟩
   · have hsum := Set.ncard_add_ncard_compl s
     rw [Nat.card_eq_fintype_card, hs] at hsum
     refine (isInformationSet_iff_existsUnique C s).mpr fun y ↦ ?_
     obtain ⟨x, ⟨hxC, hxy⟩, hx_uniq⟩ := h s (by omega) y
-    exact ⟨⟨x, hxC⟩, hxy, fun x' hx'y ↦ Subtype.ext (hx_uniq x'.1 ⟨x'.2, hx'y⟩)⟩
+    exact ⟨⟨x, hxC⟩, hxy, fun x' hx'y ↦ Subtype.ext (hx_uniq x'.val ⟨x'.property, hx'y⟩)⟩
 
 /-- If the underlying set of a nonzero linear code `C : LinearCode F ι` satisfies `IsMDSCode t`,
 then `C` is linearly MDS (`IsMDS C`) and `Fintype.card ι - Module.finrank F C = t`. -/
@@ -347,7 +352,7 @@ theorem IsMDSCode.isMDS_of_linear {t : ℕ} {F ι : Type*} [Field F] [DecidableE
   obtain ⟨s, hsc⟩ := exists_compl_ncard_eq h.le_card
   have hinfo : IsInformationSet C s := (isInformationSet_iff_existsUnique C s).mpr fun y ↦ by
     obtain ⟨x, ⟨hxC, hxy⟩, hx_uniq⟩ := h.2 s hsc y
-    exact ⟨⟨x, hxC⟩, hxy, fun x' hx'y ↦ Subtype.ext (hx_uniq x'.1 ⟨x'.2, hx'y⟩)⟩
+    exact ⟨⟨x, hxC⟩, hxy, fun x' hx'y ↦ Subtype.ext (hx_uniq x'.val ⟨x'.property, hx'y⟩)⟩
   have hfin : s.ncard = Module.finrank F C := hinfo.ncard_eq_finrank
   have hsum := Set.ncard_add_ncard_compl s
   rw [Nat.card_eq_fintype_card, hsc, hfin] at hsum
@@ -383,8 +388,8 @@ theorem IsMDSCode.nonempty_equiv_of_pos_of_lt {t : ℕ} {ι : Type*} {α : ι �
     have hsum := Set.ncard_add_ncard_compl s₂
     rw [Nat.card_eq_fintype_card, Set.ncard_insert_of_notMem hjr, hr_card] at hsum
     omega
-  let y₁ : α i → ∀ k : s₁, α k := fun a k ↦ if hk : k.1 = i then hk ▸ a else x₀ k.1
-  let y₂ : α j → ∀ k : s₂, α k := fun b k ↦ if hk : k.1 = j then hk ▸ b else x₀ k.1
+  let y₁ : α i → ∀ k : s₁, α k := fun a k ↦ if hk : k.val = i then hk ▸ a else x₀ k.val
+  let y₂ : α j → ∀ k : s₂, α k := fun b k ↦ if hk : k.val = j then hk ▸ b else x₀ k.val
   let φ₁ (a : α i) : ∀ k, α k := Classical.choose (h.2 s₁ hs₁c (y₁ a))
   let φ₂ (b : α j) : ∀ k, α k := Classical.choose (h.2 s₂ hs₂c (y₂ b))
   have hφ₁ (a : α i) : φ₁ a ∈ M ∧ ∀ k : s₁, φ₁ a k = y₁ a k :=
@@ -399,13 +404,13 @@ theorem IsMDSCode.nonempty_equiv_of_pos_of_lt {t : ℕ} {ι : Type*} {α : ι �
   let g : α j → α i := fun b ↦ φ₂ b i
   refine ⟨{ toFun := f, invFun := g, left_inv := fun a ↦ ?_, right_inv := fun b ↦ ?_ }⟩
   · have heq : φ₁ a = φ₂ (f a) := hφ₂_u (f a) (φ₁ a) ⟨(hφ₁ a).1, fun k ↦ by
-      by_cases hkj : k.1 = j
+      by_cases hkj : k.val = j
       · dsimp only [y₂, f]
         simp only [hkj, ↓reduceDIte]
         exact eq_of_heq ((congr_arg_heq (φ₁ a) hkj).trans (eqRec_heq _ _).symm)
-      · have hkr : k.1 ∈ r := (Set.mem_insert_iff.mp k.2).resolve_left hkj
-        have hki : k.1 ≠ i := fun h ↦ hir (h ▸ hkr)
-        have h1 := (hφ₁ a).2 ⟨k.1, Set.mem_insert_of_mem _ hkr⟩
+      · have hkr : k.val ∈ r := (Set.mem_insert_iff.mp k.property).resolve_left hkj
+        have hki : k.val ≠ i := fun h ↦ hir (h ▸ hkr)
+        have h1 := (hφ₁ a).2 ⟨k.val, Set.mem_insert_of_mem _ hkr⟩
         simp only [y₁, y₂, hki, hkj, ↓reduceDIte] at h1 ⊢
         exact h1⟩
     have hi := congrFun heq i
@@ -414,13 +419,13 @@ theorem IsMDSCode.nonempty_equiv_of_pos_of_lt {t : ℕ} {ι : Type*} {α : ι �
     dsimp [g]
     rw [← hi, h1]
   · have heq : φ₂ b = φ₁ (g b) := hφ₁_u (g b) (φ₂ b) ⟨(hφ₂ b).1, fun k ↦ by
-      by_cases hki : k.1 = i
+      by_cases hki : k.val = i
       · dsimp only [y₁, g]
         simp only [hki, ↓reduceDIte]
         exact eq_of_heq ((congr_arg_heq (φ₂ b) hki).trans (eqRec_heq _ _).symm)
-      · have hkr : k.1 ∈ r := (Set.mem_insert_iff.mp k.2).resolve_left hki
-        have hkj : k.1 ≠ j := fun h ↦ hjr (h ▸ hkr)
-        have h2 := (hφ₂ b).2 ⟨k.1, Set.mem_insert_of_mem _ hkr⟩
+      · have hkr : k.val ∈ r := (Set.mem_insert_iff.mp k.property).resolve_left hki
+        have hkj : k.val ≠ j := fun h ↦ hjr (h ▸ hkr)
+        have h2 := (hφ₂ b).2 ⟨k.val, Set.mem_insert_of_mem _ hkr⟩
         simp only [y₁, y₂, hki, hkj, ↓reduceDIte] at h2 ⊢
         exact h2⟩
     have hj := congrFun heq j

@@ -51,6 +51,11 @@ zero-mean random vectors in a separable real Hilbert space under factorial momen
   `ProbabilityTheory.iIndepFun.one_sub_le_measureReal_norm_average_lt_quantile_yurinsky`.
 - `ProbabilityTheory.exists_nontrivial_yurinskyBernstein_witness`,
   `ProbabilityTheory.exists_nontrivial_yurinskyBernstein_nonzero_mean_witness`.
+
+## References
+
+* Ling Peng, Xiaohui Liu, Heng Lian, *Functional Adaptive Huber Linear Regression*,
+  arXiv:2409.11053 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -942,19 +947,19 @@ theorem iIndepFun.integral_cosh_mul_norm_sum_le_yurinsky {X : ι → Ω → H}
       ∫ ω, Real.cosh (t * ‖∑ i ∈ s, X i ω‖) ∂P ≤
         Real.exp ((∑ i ∈ s, σ i ^ 2) * t ^ 2 / (2 * (1 - t * L))) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
-  let Y : s → Ω → H := fun j ω ↦ X j.1 ω
+  let Y : s → Ω → H := fun j ω ↦ X j.val ω
   have h_indep' : iIndepFun Y P := h_indep.precomp Subtype.val_injective
   have hsum_X (ω : Ω) : (∑ j : s, Y j ω) = ∑ i ∈ s, X i ω :=
     Finset.sum_coe_sort s (fun i ↦ X i ω)
-  have hsum_σ : (∑ j : s, σ j.1 ^ 2) = ∑ i ∈ s, σ i ^ 2 := Finset.sum_coe_sort s (fun i ↦ σ i ^ 2)
+  have hsum_σ : (∑ j : s, σ j.val ^ 2) = ∑ i ∈ s, σ i ^ 2 := Finset.sum_coe_sort s (fun i ↦ σ i ^ 2)
   have h_aux (ε : ℝ) (hε : 0 < ε) :
       Integrable (fun ω ↦ Real.exp (t * ‖∑ i ∈ s, X i ω‖)) P ∧
         ∫ ω, Real.cosh (t * Real.sqrt (‖∑ i ∈ s, X i ω‖ ^ 2 + ε ^ 2)) ∂P ≤
           Real.cosh (t * ε) *
             Real.exp ((∑ i ∈ s, σ i ^ 2) * t ^ 2 / (2 * (1 - t * L))) := by
     simpa only [hsum_X, hsum_σ] using
-      integral_cosh_sqrt_norm_sum_sq_le_aux h_indep' (fun j ↦ h_int j.1 j.2)
-        (fun j ↦ h_mean j.1 j.2) (fun j ↦ h_mom j.1 j.2) ht₀ htL hε Finset.univ
+      integral_cosh_sqrt_norm_sum_sq_le_aux h_indep' (fun j ↦ h_int j.val j.property)
+        (fun j ↦ h_mean j.val j.property) (fun j ↦ h_mom j.val j.property) ht₀ htL hε Finset.univ
   have h_exp_int := (h_aux 1 one_pos).1
   refine ⟨h_exp_int, ?_⟩
   have hS_meas := aesm_finsetSum h_int
@@ -1380,7 +1385,7 @@ theorem exists_nontrivial_yurinskyBernstein_nonzero_mean_witness :
     rw [show -(16 : ℝ) ^ 2 / (2 * ((∑ _i : Fin 16, (1 : ℝ) ^ 2) + 1 * 16)) = -((4 : ℕ) : ℝ) by
         norm_num,
       Real.exp_neg, ← div_eq_mul_inv, div_lt_one (Real.exp_pos _),
-      show ((4 : ℕ) : ℝ) = (4 : ℕ) * (1 : ℝ) by norm_num, Real.exp_nat_mul]
+      show ((4 : ℕ) : ℝ) = (4 : ℕ) * (1 : ℝ) by norm_num, exp_natCast_mul]
     have hexp : (2 : ℝ) < Real.exp 1 := by linarith [Real.add_one_lt_exp (one_ne_zero)]
     have h4 : (2 : ℝ) ^ 4 < (Real.exp 1) ^ 4 := by gcongr
     linarith [h4]

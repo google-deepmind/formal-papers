@@ -37,6 +37,12 @@ linear witness on the unit ball.
 
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapter 4.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -156,10 +162,10 @@ theorem isClosed_closureC1HolderSubmodule {E : Type*} [NormedAddCommGroup E] [No
         have h1eq : (fun m ↦ extClosureFun U (fun w ↦ (J m).1 w) y) =
             fun m ↦ TauCeti.HolderSpace.evalCLM (α := α) (Y := F) z (J m).1 := by
           ext m
-          rw [extClosureFun_of_mem _ z.2, TauCeti.HolderSpace.evalCLM_apply]
+          rw [extClosureFun_of_mem _ z.property, TauCeti.HolderSpace.evalCLM_apply]
         have hev' : Tendsto (fun m ↦ extClosureFun U (fun w ↦ (J m).1 w) y) atTop
             (𝓝 (extClosureFun U (fun w ↦ L.1 w) y)) := by
-          rw [h1eq, extClosureFun_of_mem _ z.2,
+          rw [h1eq, extClosureFun_of_mem _ z.property,
             ← TauCeti.HolderSpace.evalCLM_apply (α := α) (Y := F) z L.1]
           exact hev
         exact hev')
@@ -204,19 +210,19 @@ theorem toSubmodule_injective :
 
 /-- The underlying `α`-Hölder value function in `TauCeti.HolderSpace α (closure U) F`. -/
 def valHolder (u : ClosureC1Holder α U F) : TauCeti.HolderSpace α (closure U) F :=
-  u.toSubmodule.1.1
+  u.toSubmodule.val.1
 
 /-- The underlying `α`-Hölder Fréchet derivative field in
 `TauCeti.HolderSpace α (closure U) (E →L[ℝ] F)`. -/
 def gradHolder (u : ClosureC1Holder α U F) : TauCeti.HolderSpace α (closure U) (E →L[ℝ] F) :=
-  u.toSubmodule.1.2
+  u.toSubmodule.val.2
 
 /-- Construct an element of `ClosureC1Holder α U F` from an ambient map `f : E → F` agreeing
 with `valH` on `closure U`, whose Fréchet derivative on `interior U` matches `gradH`, and where
 `gradH` vanishes outside `closure (interior U)`. -/
 def mkOfHolder (f : E → F) (valH : TauCeti.HolderSpace α (closure U) F)
     (gradH : TauCeti.HolderSpace α (closure U) (E →L[ℝ] F))
-    (hval : ∀ z : closure U, valH z = f z.1)
+    (hval : ∀ z : closure U, valH z = f z.val)
     (hderiv : ∀ x (hx : x ∈ interior U),
       HasFDerivAt f (gradH ⟨x, subset_closure (interior_subset hx)⟩) x)
     (hzero : ∀ z : closure U, (z : E) ∉ closure (interior U) → gradH z = 0) :
@@ -231,7 +237,7 @@ def mkOfHolder (f : E → F) (valH : TauCeti.HolderSpace α (closure U) F)
 @[simp]
 theorem valHolder_mkOfHolder (f : E → F) (valH : TauCeti.HolderSpace α (closure U) F)
     (gradH : TauCeti.HolderSpace α (closure U) (E →L[ℝ] F))
-    (hval : ∀ z : closure U, valH z = f z.1)
+    (hval : ∀ z : closure U, valH z = f z.val)
     (hderiv : ∀ x (hx : x ∈ interior U),
       HasFDerivAt f (gradH ⟨x, subset_closure (interior_subset hx)⟩) x)
     (hzero : ∀ z : closure U, (z : E) ∉ closure (interior U) → gradH z = 0) :
@@ -240,7 +246,7 @@ theorem valHolder_mkOfHolder (f : E → F) (valH : TauCeti.HolderSpace α (closu
 @[simp]
 theorem gradHolder_mkOfHolder (f : E → F) (valH : TauCeti.HolderSpace α (closure U) F)
     (gradH : TauCeti.HolderSpace α (closure U) (E →L[ℝ] F))
-    (hval : ∀ z : closure U, valH z = f z.1)
+    (hval : ∀ z : closure U, valH z = f z.val)
     (hderiv : ∀ x (hx : x ∈ interior U),
       HasFDerivAt f (gradH ⟨x, subset_closure (interior_subset hx)⟩) x)
     (hzero : ∀ z : closure U, (z : E) ∉ closure (interior U) → gradH z = 0) :
@@ -250,11 +256,11 @@ private theorem hasFDerivAt_extClosureFun (u : ClosureC1Holder α U F) {x : E}
     (hx : x ∈ interior U) :
     HasFDerivAt (extClosureFun U (fun z ↦ u.valHolder z))
       (u.gradHolder ⟨x, subset_closure (interior_subset hx)⟩) x :=
-  u.toSubmodule.2.1 x hx
+  u.toSubmodule.property.1 x hx
 
 private theorem gradHolder_eq_zero_of_notMem (u : ClosureC1Holder α U F) (z : closure U)
     (hz : (z : E) ∉ closure (interior U)) : u.gradHolder z = 0 :=
-  u.toSubmodule.2.2 z hz
+  u.toSubmodule.property.2 z hz
 
 /-- The value projection `valHolder` is injective on `ClosureC1Holder α U F`. -/
 theorem valHolder_injective :
@@ -267,8 +273,8 @@ theorem valHolder_injective :
     intro z
     by_cases hz : (z : E) ∈ closure (interior U)
     · have hcont : Continuous fun y : closure (interior U) ↦
-          u.gradHolder ⟨y.1, closure_mono interior_subset y.2⟩ -
-          v.gradHolder ⟨y.1, closure_mono interior_subset y.2⟩ := by
+          u.gradHolder ⟨y.val, closure_mono interior_subset y.property⟩ -
+          v.gradHolder ⟨y.val, closure_mono interior_subset y.property⟩ := by
         let inc : closure (interior U) → closure U := Set.inclusion (closure_mono interior_subset)
         have hinc : Continuous inc := continuous_inclusion (closure_mono interior_subset)
         exact (u.gradHolder.continuous.comp hinc).sub (v.gradHolder.continuous.comp hinc)
@@ -292,10 +298,10 @@ theorem valHolder_injective :
         obtain ⟨y, hy, hwy⟩ := hw ε hε
         exact ⟨⟨y, subset_closure hy⟩, ⟨⟨y, hy⟩, rfl⟩, hwy⟩)
       have heq_on : ∀ w : closure (interior U),
-          u.gradHolder ⟨w.1, closure_mono interior_subset w.2⟩ -
-            v.gradHolder ⟨w.1, closure_mono interior_subset w.2⟩ = 0 :=
-        congr_fun (hden.equalizer hcont continuous_const (funext fun y ↦ hzero y.1 y.2))
-      exact sub_eq_zero.mp (heq_on ⟨z.1, hz⟩)
+          u.gradHolder ⟨w.val, closure_mono interior_subset w.property⟩ -
+            v.gradHolder ⟨w.val, closure_mono interior_subset w.property⟩ = 0 :=
+        congr_fun (hden.equalizer hcont continuous_const (funext fun y ↦ hzero y.val y.property))
+      exact sub_eq_zero.mp (heq_on ⟨z.val, hz⟩)
     · change u.gradHolder z = v.gradHolder z
       rw [u.gradHolder_eq_zero_of_notMem z hz, v.gradHolder_eq_zero_of_notMem z hz]
 
@@ -585,18 +591,18 @@ def restrictCLM {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U) :
 
 @[simp] theorem restrictCLM_apply {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U)
     (u : ClosureC1Holder α U F) (z : closure V) :
-    restrictCLM (α := α) (F := F) hV hVU u z = u ⟨z.1, closure_mono hVU z.2⟩ := by
+    restrictCLM (α := α) (F := F) hV hVU u z = u ⟨z.val, closure_mono hVU z.property⟩ := by
   change TauCeti.HolderSpace.compLipschitzL _ (LipschitzWith.inclusion (closure_mono hVU))
-    u.valHolder z = u ⟨z.1, closure_mono hVU z.2⟩
+    u.valHolder z = u ⟨z.val, closure_mono hVU z.property⟩
   rw [TauCeti.HolderSpace.compLipschitzL_apply]
   rfl
 
 @[simp] theorem gradHolder_restrictCLM_apply {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U)
     (u : ClosureC1Holder α U F) (z : closure V) :
     (restrictCLM (α := α) (F := F) hV hVU u).gradHolder z =
-      u.gradHolder ⟨z.1, closure_mono hVU z.2⟩ := by
+      u.gradHolder ⟨z.val, closure_mono hVU z.property⟩ := by
   change TauCeti.HolderSpace.compLipschitzL _ (LipschitzWith.inclusion (closure_mono hVU))
-    u.gradHolder z = u.gradHolder ⟨z.1, closure_mono hVU z.2⟩
+    u.gradHolder z = u.gradHolder ⟨z.val, closure_mono hVU z.property⟩
   rw [TauCeti.HolderSpace.compLipschitzL_apply]
 
 theorem norm_restrictCLM_le_one {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U) :
@@ -795,32 +801,32 @@ theorem exists_nontrivial_closureC1Holder_ball {E : Type*} [NormedAddCommGroup E
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {α : ℝ≥0} (hα : (α : ℝ) ≤ 1) (L : E →L[ℝ] F) :
     ∃ u : ClosureC1Holder α (ball (0 : E) 1) F,
-      (∀ z : closure (ball (0 : E) 1), u z = L z.1) ∧
+      (∀ z : closure (ball (0 : E) 1), u z = L z.val) ∧
       (∀ z : closure (ball (0 : E) 1), u.gradHolder z = L) := by
   let U : Set E := ball 0 1
   have hL_lip : LipschitzWith ‖L‖₊ L := L.lipschitzWith
-  have hval_mem : MemHolder α fun z : closure U ↦ L z.1 := by
+  have hval_mem : MemHolder α fun z : closure U ↦ L z.val := by
     refine (holderOnWith_univ.mp (LipschitzOnWith.holderOnWith_of_norm_le
       (M := ‖L‖₊)
-      ((hL_lip.comp (LipschitzWith.subtype_val (closure U))).lipschitzOnWith (s := Set.univ))
+      ((hL_lip.comp (LipschitzWith.subtypeVal (closure U))).lipschitzOnWith (s := Set.univ))
       (fun z _ ↦ ?_) (by exact_mod_cast hα))).memHolder
-    change ‖L z.1‖ ≤ (‖L‖₊ : ℝ)
-    have hnorm : ‖z.1‖ ≤ 1 := by
-      simpa [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall z.2
-    exact (L.le_opNorm z.1).trans (by simpa using mul_le_mul_of_nonneg_left hnorm (norm_nonneg L))
+    change ‖L z.val‖ ≤ (‖L‖₊ : ℝ)
+    have hnorm : ‖z.val‖ ≤ 1 := by
+      simpa [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall z.property
+    exact (L.le_opNorm z.val).trans (by simpa using mul_le_mul_of_nonneg_left hnorm (norm_nonneg L))
   let bcfV : BoundedContinuousFunction (closure U) F :=
-    BoundedContinuousFunction.mkOfBound ⟨fun z : closure U ↦ L z.1,
-      L.continuous.comp continuous_subtype_val⟩ (2 * ‖L‖) fun x y ↦ by
+    BoundedContinuousFunction.mkOfBound ⟨fun z : closure U ↦ L z.val,
+      L.continuous.comp continuous_subtypeVal⟩ (2 * ‖L‖) fun x y ↦ by
       rw [dist_eq_norm]
-      have hx : ‖x.1‖ ≤ 1 := by
-        simpa [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall x.2
-      have hy : ‖y.1‖ ≤ 1 := by
-        simpa [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall y.2
-      have hLx : ‖L x.1‖ ≤ ‖L‖ :=
-        (L.le_opNorm x.1).trans (by simpa using mul_le_mul_of_nonneg_left hx (norm_nonneg L))
-      have hLy : ‖L y.1‖ ≤ ‖L‖ :=
-        (L.le_opNorm y.1).trans (by simpa using mul_le_mul_of_nonneg_left hy (norm_nonneg L))
-      exact (norm_sub_le (L x.1) (L y.1)).trans (by linarith)
+      have hx : ‖x.val‖ ≤ 1 := by
+        simpa [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall x.property
+      have hy : ‖y.val‖ ≤ 1 := by
+        simpa [mem_closedBall, dist_zero_right] using closure_ball_subset_closedBall y.property
+      have hLx : ‖L x.val‖ ≤ ‖L‖ :=
+        (L.le_opNorm x.val).trans (by simpa using mul_le_mul_of_nonneg_left hx (norm_nonneg L))
+      have hLy : ‖L y.val‖ ≤ ‖L‖ :=
+        (L.le_opNorm y.val).trans (by simpa using mul_le_mul_of_nonneg_left hy (norm_nonneg L))
+      exact (norm_sub_le (L x.val) (L y.val)).trans (by linarith)
   let valH : TauCeti.HolderSpace α (closure U) F :=
     TauCeti.HolderSpace.ofBoundedContinuousFunction bcfV hval_mem
   let gradH : TauCeti.HolderSpace α (closure U) (E →L[ℝ] F) :=

@@ -49,6 +49,13 @@ lemma.
   algebras.
 - `SubtractiveBCKAlgebra.bckSub_bckMeet_lt_of_ne_zero`: Dudek's strict descent inequality
   $(x \wedge y) \cdot (y \wedge x) < x$ for $x \ne 0$.
+
+## References
+
+* Meng & Jun (1994), BCK-Algebras, Kyung Moon Sa — standard textbook reference for subalgebras,
+  ideals, quotients, and poset-with-bottom BCK-algebras.
+* C. Matthew Evans, *Nilpotent BCK-algebras*, arXiv:2507.08976 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -567,7 +574,7 @@ theorem bckMeet_mem (S : BCKSubalgebra A) {x y : A} (hx : x ∈ S) (hy : y ∈ S
 instance instSubtractiveBCKAlgebra (S : BCKSubalgebra A) : SubtractiveBCKAlgebra S where
   zero := ⟨0, S.zero_mem⟩
   le x y := (x : A) ≤ (y : A)
-  bckSub x y := ⟨bckSub (x : A) (y : A), S.bckSub_mem x.2 y.2⟩
+  bckSub x y := ⟨bckSub (x : A) (y : A), S.bckSub_mem x.property y.property⟩
   bckSub_trans x y z := Subtype.ext (bckSub_trans (x : A) (y : A) (z : A))
   bckSub_bckSub_self x y := Subtype.ext (bckSub_bckSub_self (x : A) (y : A))
   bckSub_self x := Subtype.ext (bckSub_self (x : A))

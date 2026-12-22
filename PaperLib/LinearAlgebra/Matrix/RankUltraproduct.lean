@@ -49,6 +49,11 @@ This module develops the metric ultraproduct of finite-dimensional matrix algebr
   `Matrix.Ultraproduct.IsAsymptoticAlgHom`, `Matrix.Ultraproduct.IsAsymptoticAlgHom.toAlgHom`,
   `Matrix.Ultraproduct.exists_unit_conj_mk_eq_iff`: unit lifting and diagonalization conjugacy
   equivalence.
+
+## References
+
+* Benjamin Bachner, *Linear sofic representations of amenable algebras*, arXiv:2602.05039 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ theorem seqNormRank_mul_le_right (ω : Ultrafilter ℕ) (x y : MatrixSeq n K) :
 /-- Sequencewise conjugation by invertible matrices preserves `seqNormRank`. -/
 @[simp]
 theorem seqNormRank_conj (ω : Ultrafilter ℕ) (g : ∀ k, GL (Fin (n k)) K) (x : MatrixSeq n K) :
-    seqNormRank ω (fun k ↦ (g k).1 * x k * ((g k : Matrix (Fin (n k)) (Fin (n k)) K))⁻¹) =
+    seqNormRank ω (fun k ↦ (g k).val * x k * ((g k : Matrix (Fin (n k)) (Fin (n k)) K))⁻¹) =
       seqNormRank ω x := by
   simp only [seqNormRank_def, Matrix.normRank_conj]
 
@@ -619,13 +624,13 @@ theorem normRank_mul_le_right (x y : Ultraproduct ω n K) :
 `Matrix.Ultraproduct.normRank`. -/
 @[simp, grind =]
 theorem normRank_conj (M : (Ultraproduct ω n K)ˣ) (x : Ultraproduct ω n K) :
-    (M.1 * x * M⁻¹.1).normRank = x.normRank := by
+    (M.val * x * M⁻¹.val).normRank = x.normRank := by
   refine le_antisymm ?_ ?_
   · exact (normRank_mul_le_left _ _).trans (normRank_mul_le_right _ _)
   · calc
-      x.normRank = (M⁻¹.1 * (M.1 * x * M⁻¹.1) * M.1).normRank := by
+      x.normRank = (M⁻¹.val * (M.val * x * M⁻¹.val) * M.val).normRank := by
         simp [mul_assoc]
-      _ ≤ (M.1 * x * M⁻¹.1).normRank :=
+      _ ≤ (M.val * x * M⁻¹.val).normRank :=
         (normRank_mul_le_left _ _).trans (normRank_mul_le_right _ _)
 
 /-- Orthogonal idempotents in `Matrix.Ultraproduct ω n K` have additive normalized rank. -/
@@ -728,8 +733,9 @@ theorem dist_mul_le_add (x₁ x₂ y₁ y₂ : Ultraproduct ω n K) :
 
 /-- Conjugation by a unit preserves rank distance on `Matrix.Ultraproduct ω n K`. -/
 theorem dist_conj (M : (Ultraproduct ω n K)ˣ) (x y : Ultraproduct ω n K) :
-    dist (M.1 * x * M⁻¹.1) (M.1 * y * M⁻¹.1) = dist x y := by
-  rw [dist_def, dist_def, show M.1 * x * M⁻¹.1 - M.1 * y * M⁻¹.1 = M.1 * (x - y) * M⁻¹.1 by
+    dist (M.val * x * M⁻¹.val) (M.val * y * M⁻¹.val) = dist x y := by
+  rw [dist_def, dist_def,
+    show M.val * x * M⁻¹.val - M.val * y * M⁻¹.val = M.val * (x - y) * M⁻¹.val by
     rw [mul_sub, sub_mul], normRank_conj]
 
 /-- When `0 < n k` eventually along `ω`, `instMetricSpace` agrees in distance with
@@ -784,13 +790,13 @@ noncomputable def liftGLHom : (∀ k, GL (Fin (n k)) K) →* (Ultraproduct ω n 
 /-- Value of `Matrix.Ultraproduct.liftGLHom` in `Matrix.Ultraproduct ω n K`. -/
 @[simp, grind =]
 theorem val_liftGLHom (M : ∀ k, GL (Fin (n k)) K) :
-    (liftGLHom (ω := ω) M).1 = mk (fun k ↦ (M k).1) :=
+    (liftGLHom (ω := ω) M).val = mk (fun k ↦ (M k).val) :=
   rfl
 
 /-- Value of `(Matrix.Ultraproduct.liftGLHom M)⁻¹` in `Matrix.Ultraproduct ω n K`. -/
 @[simp, grind =]
 theorem val_inv_liftGLHom (M : ∀ k, GL (Fin (n k)) K) :
-    (liftGLHom (ω := ω) M)⁻¹.1 = mk (fun k ↦ (M k)⁻¹.1) :=
+    (liftGLHom (ω := ω) M)⁻¹.val = mk (fun k ↦ (M k)⁻¹.val) :=
   rfl
 
 /-- Every unit `u : (Matrix.Ultraproduct ω n K)ˣ` lifts along `liftGLHom` to a sequence of
@@ -798,12 +804,12 @@ invertible matrices `M : ∀ k, GL (Fin (n k)) K`. -/
 theorem exists_liftGLHom_eq (u : (Ultraproduct ω n K)ˣ) :
     ∃ M : ∀ k, GL (Fin (n k)) K, liftGLHom (ω := ω) M = u := by
   classical
-  obtain ⟨A, hA⟩ := mk_surjective u.1
-  obtain ⟨B, hB⟩ := mk_surjective u⁻¹.1
+  obtain ⟨A, hA⟩ := mk_surjective u.val
+  obtain ⟨B, hB⟩ := mk_surjective u⁻¹.val
   have hAB : seqNormRank ω (A * B - 1) = 0 :=
     mk_eq_zero_iff.mp (by rw [map_sub, map_mul, map_one, hA, hB, u.mul_inv, sub_self])
   have hstep : ∀ k : ℕ, ∃ M_k : GL (Fin (n k)) K,
-      (M_k.1 - A k).normRank ≤ (A k * B k - 1).normRank := by
+      (M_k.val - A k).normRank ≤ (A k * B k - 1).normRank := by
     intro k
     obtain ⟨V, U, e, hV, hU, hform⟩ := Matrix.exists_rank_normal_form (A k)
     let v : GL (Fin (n k)) K := hV.unit
@@ -813,28 +819,28 @@ theorem exists_liftGLHom_eq (u : (Ultraproduct ω n K)ˣ) :
     have hV_unit : IsUnit V.det := (Matrix.isUnit_iff_isUnit_det V).mp hV
     have hU_unit : IsUnit U.det := (Matrix.isUnit_iff_isUnit_det U).mp hU
     let d := Fintype.card (Fin (n k)) - (A k).rank
-    have hVMU : V * M_k.1 * U =
+    have hVMU : V * M_k.val * U =
         (Matrix.fromBlocks (1 : Matrix (Fin (A k).rank) (Fin (A k).rank) K) 0 0
           (1 : Matrix (Fin d) (Fin d) K)).submatrix e e := by
-      have h1 : V * M_k.1 * U = 1 := by
+      have h1 : V * M_k.val * U = 1 := by
         calc
-          V * M_k.1 * U = v.1 * (v⁻¹.1 * w⁻¹.1) * w.1 := by
+          V * M_k.val * U = v.val * (v⁻¹.val * w⁻¹.val) * w.val := by
             simp only [M_k, Units.val_mul, v, w, IsUnit.unit_spec]
-          _ = (v * (v⁻¹ * w⁻¹) * w).1 := by
+          _ = (v * (v⁻¹ * w⁻¹) * w).val := by
             simp only [Units.val_mul]
           _ = 1 := by simp
       rw [h1, Matrix.fromBlocks_one, Matrix.submatrix_one_equiv]
-    have hVMAU : V * (M_k.1 - A k) * U =
+    have hVMAU : V * (M_k.val - A k) * U =
         (Matrix.fromBlocks (0 : Matrix (Fin (A k).rank) (Fin (A k).rank) K) 0 0
           (1 : Matrix (Fin d) (Fin d) K)).submatrix e e := by
       rw [Matrix.mul_sub, Matrix.sub_mul, hVMU, hform]
       ext i j
       simp only [Matrix.sub_apply, Matrix.submatrix_apply]
       rcases e i <;> rcases e j <;> simp
-    have hrank_diff : (M_k.1 - A k).rank ≤ n k - (A k).rank := by
-      have hr1 : (M_k.1 - A k).rank = (V * (M_k.1 - A k) * U).rank := by
-        rw [Matrix.rank_mul_eq_left_of_isUnit_det U (V * (M_k.1 - A k)) hU_unit,
-          Matrix.rank_mul_eq_right_of_isUnit_det V (M_k.1 - A k) hV_unit]
+    have hrank_diff : (M_k.val - A k).rank ≤ n k - (A k).rank := by
+      have hr1 : (M_k.val - A k).rank = (V * (M_k.val - A k) * U).rank := by
+        rw [Matrix.rank_mul_eq_left_of_isUnit_det U (V * (M_k.val - A k)) hU_unit,
+          Matrix.rank_mul_eq_right_of_isUnit_det V (M_k.val - A k) hV_unit]
       rw [hr1, hVMAU, Matrix.rank_submatrix]
       have hprod : Matrix.fromBlocks (0 : Matrix (Fin (A k).rank) (Fin (A k).rank) K) 0 0
           (1 : Matrix (Fin d) (Fin d) K) =
@@ -856,7 +862,7 @@ theorem exists_liftGLHom_eq (u : (Ultraproduct ω n K)ˣ) :
       rw [← neg_sub (A k * B k) 1, Matrix.rank_neg] at hr
       exact hr.trans (Nat.add_le_add_right (Matrix.rank_mul_le_left (A k) (B k)) _)
     rw [Matrix.normRank_def, Matrix.normRank_def]
-    exact div_le_div_of_nonneg_right (mod_cast (by omega : (M_k.1 - A k).rank ≤ _))
+    exact div_le_div_of_nonneg_right (mod_cast (by omega : (M_k.val - A k).rank ≤ _))
       (Nat.cast_nonneg (n k))
   choose M hM using hstep
   refine ⟨M, Units.ext ?_⟩
@@ -869,7 +875,7 @@ theorem exists_liftGLHom_eq (u : (Ultraproduct ω n K)ˣ) :
 `mk (fun k ↦ (M k)⁻¹.1) = u⁻¹.1`. -/
 theorem exists_gl_mk_eq_unit (u : (Ultraproduct ω n K)ˣ) :
     ∃ M : ∀ k, GL (Fin (n k)) K,
-      mk (fun k ↦ (M k).1) = u.1 ∧ mk (fun k ↦ (M k)⁻¹.1) = u⁻¹.1 := by
+      mk (fun k ↦ (M k).val) = u.val ∧ mk (fun k ↦ (M k)⁻¹.val) = u⁻¹.val := by
   obtain ⟨M, rfl⟩ := exists_liftGLHom_eq u
   exact ⟨M, rfl, rfl⟩
 
@@ -983,26 +989,26 @@ theorem isAsymptoticAlgHom_iff_exists_algHom
 yields a `K`-algebra homomorphism `A →ₐ[K] Matrix.Ultraproduct ω n K`. -/
 noncomputable def conjAlgHom (M : (Ultraproduct ω n K)ˣ)
     (Ψ : A →ₐ[K] Ultraproduct ω n K) : A →ₐ[K] Ultraproduct ω n K where
-  toFun a := M.1 * Ψ a * M⁻¹.1
+  toFun a := M.val * Ψ a * M⁻¹.val
   map_one' := by simp
   map_mul' a b := by
     simp only [map_mul]
     calc
-      M.1 * (Ψ a * Ψ b) * M⁻¹.1 = M.1 * Ψ a * (M⁻¹.1 * M.1) * Ψ b * M⁻¹.1 := by
+      M.val * (Ψ a * Ψ b) * M⁻¹.val = M.val * Ψ a * (M⁻¹.val * M.val) * Ψ b * M⁻¹.val := by
         simp only [← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one, mul_assoc]
-      _ = (M.1 * Ψ a * M⁻¹.1) * (M.1 * Ψ b * M⁻¹.1) := by simp only [mul_assoc]
+      _ = (M.val * Ψ a * M⁻¹.val) * (M.val * Ψ b * M⁻¹.val) := by simp only [mul_assoc]
   map_zero' := by simp
   map_add' a b := by simp [map_add, mul_add, add_mul]
   commutes' r := by
     simp only [AlgHom.commutes]
-    rw [← Algebra.commutes r M.1, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+    rw [← Algebra.commutes r M.val, mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
       mul_one]
 
 /-- Evaluation of `Matrix.Ultraproduct.conjAlgHom`. -/
 @[simp, grind =]
 theorem conjAlgHom_apply (M : (Ultraproduct ω n K)ˣ)
     (Ψ : A →ₐ[K] Ultraproduct ω n K) (a : A) :
-    conjAlgHom M Ψ a = M.1 * Ψ a * M⁻¹.1 :=
+    conjAlgHom M Ψ a = M.val * Ψ a * M⁻¹.val :=
   rfl
 
 /-- Forward direction of the conjugacy criterion: ultraproduct conjugacy implies eventual uniform
@@ -1010,20 +1016,20 @@ approximate conjugacy on every finite subset `S : Finset A`. -/
 theorem conj_eventually_normRank_lt {φ ψ : ∀ k, A →ₗ[K] Matrix (Fin (n k)) (Fin (n k)) K}
     {M : (Ultraproduct ω n K)ˣ}
     (hconj : ∀ a : A, (mk (fun k ↦ φ k a) : Ultraproduct ω n K) =
-      M.1 * mk (fun k ↦ ψ k a) * M⁻¹.1)
+      M.val * mk (fun k ↦ ψ k a) * M⁻¹.val)
     (S : Finset A) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ k in (ω : Filter ℕ), ∃ M_k : GL (Fin (n k)) K,
-      ∀ s ∈ S, (φ k s - M_k.1 * ψ k s * M_k⁻¹.1).normRank < ε := by
+      ∀ s ∈ S, (φ k s - M_k.val * ψ k s * M_k⁻¹.val).normRank < ε := by
   obtain ⟨M_seq, hM1, hM2⟩ := exists_gl_mk_eq_unit M
   have hev : ∀ s : S, ∀ᶠ k in (ω : Filter ℕ),
-      (φ k s.1 - (M_seq k).1 * ψ k s.1 * (M_seq k)⁻¹.1).normRank < ε := by
+      (φ k s.val - (M_seq k).val * ψ k s.val * (M_seq k)⁻¹.val).normRank < ε := by
     intro ⟨s, _⟩
-    have h0 : seqNormRank ω (fun k ↦ φ k s - (M_seq k).1 * ψ k s * (M_seq k)⁻¹.1) = 0 := by
+    have h0 : seqNormRank ω (fun k ↦ φ k s - (M_seq k).val * ψ k s * (M_seq k)⁻¹.val) = 0 := by
       rw [← mk_eq_zero_iff (ω := ω)]
-      have hsub : (mk (ω := ω) fun k ↦ φ k s - (M_seq k).1 * ψ k s * (M_seq k)⁻¹.1) =
+      have hsub : (mk (ω := ω) fun k ↦ φ k s - (M_seq k).val * ψ k s * (M_seq k)⁻¹.val) =
           mk (ω := ω) (fun k ↦ φ k s) -
-            mk (ω := ω) (fun k ↦ (M_seq k).1) * mk (ω := ω) (fun k ↦ ψ k s) *
-              mk (ω := ω) (fun k ↦ (M_seq k)⁻¹.1) := by
+            mk (ω := ω) (fun k ↦ (M_seq k).val) * mk (ω := ω) (fun k ↦ ψ k s) *
+              mk (ω := ω) (fun k ↦ (M_seq k)⁻¹.val) := by
         rw [← map_mul (mk (ω := ω)), ← map_mul (mk (ω := ω)), ← map_sub (mk (ω := ω))]; rfl
       rw [hsub, hM1, hM2, hconj s, sub_self]
     exact seqNormRank_eq_zero_iff_forall_pos.mp h0 ε hε
@@ -1037,12 +1043,12 @@ yielding exact conjugacy in `Matrix.Ultraproduct ω n K` on every `s ∈ S`. -/
 theorem exists_gl_seq_of_forall_pos (hω : ω.IsFree)
     (φ ψ : ∀ k, A →ₗ[K] Matrix (Fin (n k)) (Fin (n k)) K) (S : Finset A)
     (happrox : ∀ ε : ℝ, 0 < ε → ∀ᶠ k in (ω : Filter ℕ), ∃ M_k : GL (Fin (n k)) K,
-      ∀ s ∈ S, (φ k s - M_k.1 * ψ k s * M_k⁻¹.1).normRank < ε) :
+      ∀ s ∈ S, (φ k s - M_k.val * ψ k s * M_k⁻¹.val).normRank < ε) :
     ∃ M : (Ultraproduct ω n K)ˣ, ∀ s ∈ S,
-      (mk (fun k ↦ φ k s) : Ultraproduct ω n K) = M.1 * mk (fun k ↦ ψ k s) * M⁻¹.1 := by
+      (mk (fun k ↦ φ k s) : Ultraproduct ω n K) = M.val * mk (fun k ↦ ψ k s) * M⁻¹.val := by
   classical
   let P : ℕ → ℕ → Prop := fun m k ↦ ∃ M_k : GL (Fin (n k)) K,
-    ∀ s ∈ S, (φ k s - M_k.1 * ψ k s * M_k⁻¹.1).normRank < 1 / ((m : ℝ) + 1)
+    ∀ s ∈ S, (φ k s - M_k.val * ψ k s * M_k⁻¹.val).normRank < 1 / ((m : ℝ) + 1)
   let F : ℕ → Finset ℕ := fun k ↦ (Finset.range (k + 1)).filter (fun m ↦ P m k)
   let M_seq : ∀ k, GL (Fin (n k)) K := fun k ↦
     if hne : (F k).Nonempty then
@@ -1050,7 +1056,7 @@ theorem exists_gl_seq_of_forall_pos (hω : ω.IsFree)
     else 1
   refine ⟨liftGLHom M_seq, fun s hs ↦ ?_⟩
   rw [val_liftGLHom, val_inv_liftGLHom]
-  have h0 : seqNormRank ω (fun k ↦ φ k s - (M_seq k).1 * ψ k s * (M_seq k)⁻¹.1) = 0 := by
+  have h0 : seqNormRank ω (fun k ↦ φ k s - (M_seq k).val * ψ k s * (M_seq k)⁻¹.val) = 0 := by
     rw [seqNormRank_eq_zero_iff_forall_pos]
     intro ε hε
     obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
@@ -1065,11 +1071,11 @@ theorem exists_gl_seq_of_forall_pos (hω : ω.IsFree)
     have hinv_le : (1 : ℝ) / (((F k).max' hne : ℕ) + 1 : ℝ) ≤ 1 / ((m : ℝ) + 1) := by gcongr
     rw [hM_eq]
     exact hspec.trans_le (hinv_le.trans hm.le)
-  have hmk0 : (mk (ω := ω) fun k ↦ φ k s - (M_seq k).1 * ψ k s * (M_seq k)⁻¹.1) = 0 :=
+  have hmk0 : (mk (ω := ω) fun k ↦ φ k s - (M_seq k).val * ψ k s * (M_seq k)⁻¹.val) = 0 :=
     mk_eq_zero_iff.mpr h0
   have hsub : (mk (ω := ω) (fun k ↦ φ k s) : Ultraproduct ω n K) -
-      mk (ω := ω) (fun k ↦ (M_seq k).1) * mk (ω := ω) (fun k ↦ ψ k s) *
-        mk (ω := ω) (fun k ↦ (M_seq k)⁻¹.1) = 0 := by
+      mk (ω := ω) (fun k ↦ (M_seq k).val) * mk (ω := ω) (fun k ↦ ψ k s) *
+        mk (ω := ω) (fun k ↦ (M_seq k)⁻¹.val) = 0 := by
     rw [← map_mul (mk (ω := ω)), ← map_mul (mk (ω := ω)), ← map_sub (mk (ω := ω))]; exact hmk0
   exact sub_eq_zero.mp hsub
 
@@ -1083,9 +1089,9 @@ theorem exists_unit_conj_mk_eq_iff (hω : ω.IsFree)
     (hφ : IsAsymptoticAlgHom ω φ) (hψ : IsAsymptoticAlgHom ω ψ)
     {S : Finset A} (hS : Algebra.adjoin K (S : Set A) = ⊤) :
     (∃ M : (Ultraproduct ω n K)ˣ, ∀ a : A,
-      (mk (fun k ↦ φ k a) : Ultraproduct ω n K) = M.1 * mk (fun k ↦ ψ k a) * M⁻¹.1) ↔
+      (mk (fun k ↦ φ k a) : Ultraproduct ω n K) = M.val * mk (fun k ↦ ψ k a) * M⁻¹.val) ↔
     ∀ ε : ℝ, 0 < ε → ∀ᶠ k in (ω : Filter ℕ), ∃ M_k : GL (Fin (n k)) K,
-      ∀ s ∈ S, (φ k s - M_k.1 * ψ k s * M_k⁻¹.1).normRank < ε := by
+      ∀ s ∈ S, (φ k s - M_k.val * ψ k s * M_k⁻¹.val).normRank < ε := by
   refine ⟨fun ⟨M, hM⟩ _ hε ↦ conj_eventually_normRank_lt hM S hε, fun happrox ↦ ?_⟩
   obtain ⟨M, hM⟩ := exists_gl_seq_of_forall_pos hω φ ψ S happrox
   have hext : hφ.toAlgHom = conjAlgHom M hψ.toAlgHom :=
@@ -1102,9 +1108,9 @@ theorem exists_unit_conj_mk_eq_iff_finite (hω : ω.IsFree)
     (hφ : IsAsymptoticAlgHom ω φ) (hψ : IsAsymptoticAlgHom ω ψ)
     {S : Set A} (hS_fin : S.Finite) (hS : Algebra.adjoin K S = ⊤) :
     (∃ M : (Ultraproduct ω n K)ˣ, ∀ a : A,
-      (mk (fun k ↦ φ k a) : Ultraproduct ω n K) = M.1 * mk (fun k ↦ ψ k a) * M⁻¹.1) ↔
+      (mk (fun k ↦ φ k a) : Ultraproduct ω n K) = M.val * mk (fun k ↦ ψ k a) * M⁻¹.val) ↔
     ∀ ε : ℝ, 0 < ε → ∀ᶠ k in (ω : Filter ℕ), ∃ M_k : GL (Fin (n k)) K,
-      ∀ s ∈ S, (φ k s - M_k.1 * ψ k s * M_k⁻¹.1).normRank < ε := by
+      ∀ s ∈ S, (φ k s - M_k.val * ψ k s * M_k⁻¹.val).normRank < ε := by
   have hS' : Algebra.adjoin K (hS_fin.toFinset : Set A) = ⊤ := by
     simpa only [Set.Finite.coe_toFinset] using hS
   simpa only [Set.Finite.mem_toFinset] using exists_unit_conj_mk_eq_iff hω hφ hψ hS'
@@ -1115,9 +1121,9 @@ theorem exists_unit_conj_mk_algHom_eq_iff (hω : ω.IsFree)
     (φ ψ : ∀ k, A →ₐ[K] Matrix (Fin (n k)) (Fin (n k)) K)
     {S : Finset A} (hS : Algebra.adjoin K (S : Set A) = ⊤) :
     (∃ M : (Ultraproduct ω n K)ˣ, ∀ a : A,
-      (mk (fun k ↦ φ k a) : Ultraproduct ω n K) = M.1 * mk (fun k ↦ ψ k a) * M⁻¹.1) ↔
+      (mk (fun k ↦ φ k a) : Ultraproduct ω n K) = M.val * mk (fun k ↦ ψ k a) * M⁻¹.val) ↔
     ∀ ε : ℝ, 0 < ε → ∀ᶠ k in (ω : Filter ℕ), ∃ M_k : GL (Fin (n k)) K,
-      ∀ s ∈ S, (φ k s - M_k.1 * ψ k s * M_k⁻¹.1).normRank < ε :=
+      ∀ s ∈ S, (φ k s - M_k.val * ψ k s * M_k⁻¹.val).normRank < ε :=
   exists_unit_conj_mk_eq_iff hω (isAsymptoticAlgHom_of_algHom ω φ)
     (isAsymptoticAlgHom_of_algHom ω ψ) hS
 

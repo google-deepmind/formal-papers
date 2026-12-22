@@ -64,6 +64,11 @@ constant-function (`1 ∈ V`) assumptions:
 ## Formalization notes
 
 None.
+
+## References
+
+* R. Ben Taher, K. Schmüdgen, E. H. Zerouali, *The Quaternionic Moment Problem*,
+  arXiv:2608.00188 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ section GeneralRichterTchakaloff
 
 private lemma coe_finset_sum_apply_fun {X : Type*} {V : Submodule ℝ (X → ℝ)} {ι : Type*}
     (s : Finset ι) (a : ι → ℝ) (g : ι → V) (t : X) :
-    (∑ i ∈ s, a i • g i : V).1 t = ∑ i ∈ s, a i * (g i : X → ℝ) t := by
+    (∑ i ∈ s, a i • g i : V).val t = ∑ i ∈ s, a i * (g i : X → ℝ) t := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -91,10 +96,10 @@ private lemma coe_finset_sum_apply_fun {X : Type*} {V : Submodule ℝ (X → ℝ
 private lemma compress_nonneg_sum_submodule {X : Type*} (V : Submodule ℝ (X → ℝ))
     [FiniteDimensional ℝ V] (L : V →ₗ[ℝ] ℝ) {S : Set X} {r : ℕ}
     (a : Fin r → X) (ha : ∀ j, a j ∈ S) (u : Fin r → ℝ) (hu : ∀ j, 0 ≤ u j)
-    (hrep : ∀ f : V, L f = ∑ j, u j * f.1 (a j)) :
+    (hrep : ∀ f : V, L f = ∑ j, u j * f.val (a j)) :
     ∃ (n : ℕ) (x : Fin n → X) (c : Fin n → ℝ),
       n ≤ Module.finrank ℝ V ∧ (∀ k, x k ∈ S) ∧ (∀ k, 0 < c k) ∧
-        ∀ f : V, L f = ∑ k, c k * f.1 (x k) := by
+        ∀ f : V, L f = ∑ k, c k * f.val (x k) := by
   classical
   set d := Module.finrank ℝ V
   let b := Module.finBasis ℝ V
@@ -103,19 +108,19 @@ private lemma compress_nonneg_sum_submodule {X : Type*} (V : Submodule ℝ (X �
   have hy : y ∈ ProperCone.nonnegOrthant (Fin r) := fun j ↦ hu j
   obtain ⟨T, w, _, hcard, hw_pos, hAw⟩ := NNLS.exists_conicCaratheodory A y hy
   let e : Fin (Fintype.card T) ≃ T := (Fintype.equivFin T).symm
-  refine ⟨Fintype.card T, fun k ↦ a (e k).1, fun k ↦ w (e k),
+  refine ⟨Fintype.card T, fun k ↦ a (e k).val, fun k ↦ w (e k),
     by simpa [d, Fintype.card_coe] using hcard,
-    fun k ↦ ha (e k).1, fun k ↦ hw_pos (e k), fun f ↦ ?_⟩
+    fun k ↦ ha (e k).val, fun k ↦ hw_pos (e k), fun f ↦ ?_⟩
   have hbasis : ∀ i : Fin d,
-      L (b i) = ∑ k : Fin (Fintype.card T), w (e k) * (b i : X → ℝ) (a (e k).1) := fun i ↦ by
+      L (b i) = ∑ k : Fin (Fintype.card T), w (e k) * (b i : X → ℝ) (a (e k).val) := fun i ↦ by
     have hi := congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp i) hAw
     simp only [Matrix.mulVec, dotProduct, NNLS.reducedMatrix_apply, A, Matrix.of_apply] at hi
     rw [hrep (b i)]
     change ∑ j : Fin r, u j * (b i : X → ℝ) (a j) =
-      ∑ k : Fin (Fintype.card T), w (e k) * (b i : X → ℝ) (a (e k).1)
-    have hsum_T : ∑ k : Fin (Fintype.card T), w (e k) * (b i : X → ℝ) (a (e k).1) =
-        ∑ t : T, (b i : X → ℝ) (a t.1) * w t := by
-      rw [Fintype.sum_equiv e _ (fun t : T ↦ w t * (b i : X → ℝ) (a t.1)) (fun _ ↦ rfl)]
+      ∑ k : Fin (Fintype.card T), w (e k) * (b i : X → ℝ) (a (e k).val)
+    have hsum_T : ∑ k : Fin (Fintype.card T), w (e k) * (b i : X → ℝ) (a (e k).val) =
+        ∑ t : T, (b i : X → ℝ) (a t.val) * w t := by
+      rw [Fintype.sum_equiv e _ (fun t : T ↦ w t * (b i : X → ℝ) (a t.val)) (fun _ ↦ rfl)]
       exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
     rw [hsum_T, hi]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -124,9 +129,9 @@ private lemma compress_nonneg_sum_submodule {X : Type*} (V : Submodule ℝ (X �
   simp_rw [map_smul, smul_eq_mul, hbasis, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hval : f.1 (a (e k).1) = ∑ i : Fin d, b.repr f i * (b i : X → ℝ) (a (e k).1) := by
-    have hv := congrArg (fun g : V ↦ g.1 (a (e k).1)) hf_eq
-    exact hv.trans (coe_finset_sum_apply_fun Finset.univ (b.repr f) b (a (e k).1))
+  have hval : f.val (a (e k).val) = ∑ i : Fin d, b.repr f i * (b i : X → ℝ) (a (e k).val) := by
+    have hv := congrArg (fun g : V ↦ g.val (a (e k).val)) hf_eq
+    exact hv.trans (coe_finset_sum_apply_fun Finset.univ (b.repr f) b (a (e k).val))
   rw [hval, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
@@ -145,15 +150,15 @@ theorem exists_finiteAtomic_integral_eq_of_support {X : Type*} [MeasurableSpace 
   set d := Module.finrank ℝ V
   let b := Module.finBasis ℝ V
   let L : V →ₗ[ℝ] ℝ :=
-    { toFun := fun f ↦ ∫ t, f.1 t ∂μ
-      map_add' := fun f g ↦ integral_add (hV f.1 f.2) (hV g.1 g.2)
-      map_smul' := fun r f ↦ by simpa using integral_const_mul (μ := μ) r f.1 }
+    { toFun := fun f ↦ ∫ t, f.val t ∂μ
+      map_add' := fun f g ↦ integral_add (hV f.val f.property) (hV g.val g.property)
+      map_smul' := fun r f ↦ by simpa using integral_const_mul (μ := μ) r f.val }
   by_cases hd : d = 0
   · refine ⟨0, Fin.elim0, Fin.elim0, by simp, fun j ↦ j.elim0, fun j ↦ j.elim0, fun f hf ↦ ?_⟩
     have : Subsingleton V := Module.finrank_zero_iff.mp hd
     have hfeq : f = 0 := congrArg Subtype.val (Subsingleton.elim (⟨f, hf⟩ : V) 0)
     simp [hfeq]
-  have hb_int : ∀ i : Fin d, Integrable (b i : X → ℝ) μ := fun i ↦ hV (b i).1 (b i).2
+  have hb_int : ∀ i : Fin d, Integrable (b i : X → ℝ) μ := fun i ↦ hV (b i).val (b i).property
   let w : X → ℝ := fun t ↦ ∑ i : Fin d, |(b i : X → ℝ) t|
   have hw_nonneg : ∀ t, 0 ≤ w t := fun t ↦ Finset.sum_nonneg fun i _ ↦ abs_nonneg _
   have hw_int : Integrable w μ := integrable_finsetSum _ fun i _ ↦ (hb_int i).abs
@@ -171,7 +176,7 @@ theorem exists_finiteAtomic_integral_eq_of_support {X : Type*} [MeasurableSpace 
       have hbi : ∀ i : Fin d, (b i : X → ℝ) t = 0 := fun i ↦
         abs_nonpos_iff.mp ((hle_w i t).trans (le_of_eq ht))
       have hval : f t = ∑ i : Fin d, b.repr ⟨f, hf⟩ i * (b i : X → ℝ) t := by
-        have hv := congrArg (fun g : V ↦ g.1 t) (b.sum_repr ⟨f, hf⟩).symm
+        have hv := congrArg (fun g : V ↦ g.val t) (b.sum_repr ⟨f, hf⟩).symm
         exact hv.trans (coe_finset_sum_apply_fun Finset.univ (b.repr ⟨f, hf⟩) b t)
       simp [hval, hbi]
     simp [integral_eq_zero_of_ae hf_ae]
@@ -235,14 +240,14 @@ theorem exists_finiteAtomic_integral_eq_of_support {X : Type*} [MeasurableSpace 
       dsimp only [g, u]
       split_ifs
       ring
-    have hrep_V : ∀ f : V, L f = ∑ j, u j * f.1 (a j) := fun f ↦ by
+    have hrep_V : ∀ f : V, L f = ∑ j, u j * f.val (a j) := fun f ↦ by
       have hf_eq : f = ∑ i : Fin d, b.repr f i • b i := (b.sum_repr f).symm
       conv_lhs => rw [hf_eq, map_sum]
       simp_rw [map_smul, smul_eq_mul, hrep_basis, Finset.mul_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hval : f.1 (a j) = ∑ i : Fin d, b.repr f i * (b i : X → ℝ) (a j) := by
-        have hv := congrArg (fun h : V ↦ h.1 (a j)) hf_eq
+      have hval : f.val (a j) = ∑ i : Fin d, b.repr f i * (b i : X → ℝ) (a j) := by
+        have hv := congrArg (fun h : V ↦ h.val (a j)) hf_eq
         exact hv.trans (coe_finset_sum_apply_fun Finset.univ (b.repr f) b (a j))
       rw [hval, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -318,11 +323,11 @@ section ContinuousRichterTchakaloff
 
 private lemma exists_finiteAtomic_continuous_of_support {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] (μ : Measure X) (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    {S : Set X} (hsupp : μ Sᶜ = 0) (hV : ∀ f : V, Integrable f.1 μ) :
+    {S : Set X} (hsupp : μ Sᶜ = 0) (hV : ∀ f : V, Integrable f.val μ) :
     ∃ (n : ℕ) (x : Fin n → X) (c : Fin n → ℝ),
       n ≤ Module.finrank ℝ V ∧ (∀ j, x j ∈ S) ∧ (∀ j, 0 < c j) ∧
-        ∀ f : V, ∫ t, f.1 t ∂μ = ∑ j, c j * f.1 (x j) := by
-  let coeLM : C(X, ℝ) →ₗ[ℝ] (X → ℝ) := ContinuousMap.coeFnLinearMap ℝ
+        ∀ f : V, ∫ t, f.val t ∂μ = ∑ j, c j * f.val (x j) := by
+  let coeLM : C(X, ℝ) →ₗ[ℝ] (X → ℝ) := FunLike.coeLinearMap ℝ C(X, ℝ)
   let V' : Submodule ℝ (X → ℝ) := V.map coeLM
   let e : V ≃ₗ[ℝ] V' := V.equivMapOfInjective coeLM DFunLike.coe_injective
   have : FiniteDimensional ℝ V' := e.finiteDimensional
@@ -333,7 +338,7 @@ private lemma exists_finiteAtomic_continuous_of_support {X : Type*} [Topological
   obtain ⟨n, x, c, hn, hx, hc, hrep⟩ :=
     exists_finiteAtomic_integral_eq_of_support μ V' hsupp hV'
   refine ⟨n, x, c, hn.trans_eq hdim, hx, hc, fun f ↦ ?_⟩
-  exact hrep (coeLM f.1) ⟨f.1, f.2, rfl⟩
+  exact hrep (coeLM f.val) ⟨f.val, f.property, rfl⟩
 
 /-- **Tchakaloff Set Existence for Arbitrary Integrable Subspaces**: on any topological measurable
 space `X`, any measure `μ` supported on `S` (`μ Sᶜ = 0`), and any finite-dimensional subspace
@@ -341,7 +346,7 @@ space `X`, any measure `μ` supported on `S` (`μ Sᶜ = 0`), and any finite-dim
 `L f = ∫ x, f.1 x ∂μ`. -/
 theorem exists_tchakaloffSet_of_integrable {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
     {μ : Measure X} (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    (hV : ∀ f : V, Integrable f.1 μ) {L : V →ₗ[ℝ] ℝ} (hL : ∀ f : V, L f = ∫ x, f.1 x ∂μ)
+    (hV : ∀ f : V, Integrable f.val μ) {L : V →ₗ[ℝ] ℝ} (hL : ∀ f : V, L f = ∫ x, f.val x ∂μ)
     {S : Set X} (hsupp : μ Sᶜ = 0) :
     IsTchakaloffSet V L S := by
   obtain ⟨n, x, c, hn, hx, hc, hrep⟩ := exists_finiteAtomic_continuous_of_support μ V hsupp hV
@@ -350,7 +355,7 @@ theorem exists_tchakaloffSet_of_integrable {X : Type*} [TopologicalSpace X] [Mea
 /-- Unconstrained (`S = Set.univ`) version of `Quadrature.exists_tchakaloffSet_of_integrable`. -/
 theorem exists_tchakaloffSet_of_integrable_univ {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] {μ : Measure X} (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    (hV : ∀ f : V, Integrable f.1 μ) {L : V →ₗ[ℝ] ℝ} (hL : ∀ f : V, L f = ∫ x, f.1 x ∂μ) :
+    (hV : ∀ f : V, Integrable f.val μ) {L : V →ₗ[ℝ] ℝ} (hL : ∀ f : V, L f = ∫ x, f.val x ∂μ) :
     IsTchakaloffSet V L Set.univ :=
   exists_tchakaloffSet_of_integrable V hV hL (S := Set.univ) (by simp)
 
@@ -360,7 +365,7 @@ admit an exact positive quadrature rule supported in `S` with at most `Module.fi
 nodes. -/
 theorem exists_isExactQuadrature_of_integrable {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] (μ : Measure X) (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    {S : Set X} (hsupp : μ Sᶜ = 0) (hV : ∀ f : V, Integrable f.1 μ) :
+    {S : Set X} (hsupp : μ Sᶜ = 0) (hV : ∀ f : V, Integrable f.val μ) :
     ∃ (n : ℕ) (x : Fin n → X) (c : Fin n → ℝ),
       n ≤ Module.finrank ℝ V ∧ (∀ j, x j ∈ S) ∧ (∀ j, 0 < c j) ∧
         IsExactQuadrature μ V x c := by
@@ -371,7 +376,7 @@ theorem exists_isExactQuadrature_of_integrable {X : Type*} [TopologicalSpace X]
 `Quadrature.exists_isExactQuadrature_of_integrable`. -/
 theorem exists_isExactQuadrature_of_integrable_univ {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] (μ : Measure X) (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    (hV : ∀ f : V, Integrable f.1 μ) :
+    (hV : ∀ f : V, Integrable f.val μ) :
     ∃ (n : ℕ) (x : Fin n → X) (c : Fin n → ℝ),
       n ≤ Module.finrank ℝ V ∧ (∀ j, 0 < c j) ∧ IsExactQuadrature μ V x c := by
   obtain ⟨n, x, c, hn, _, hc, hq⟩ :=
@@ -385,13 +390,13 @@ regular, atomic Borel measure `ν = ∑ j, ENNReal.ofReal (c j) • Measure.dira
 `n ≤ Module.finrank ℝ V`, `x j ∈ S`, `c j > 0`, and `ν Sᶜ = 0`. -/
 theorem exists_regular_finiteAtomic_eq_integral_of_support {X : Type*} [TopologicalSpace X]
     [T2Space X] [MeasurableSpace X] [BorelSpace X] (μ : Measure X) (V : Submodule ℝ C(X, ℝ))
-    [FiniteDimensional ℝ V] {S : Set X} (hsupp : μ Sᶜ = 0) (hV : ∀ f : V, Integrable f.1 μ) :
+    [FiniteDimensional ℝ V] {S : Set X} (hsupp : μ Sᶜ = 0) (hV : ∀ f : V, Integrable f.val μ) :
     ∃ (n : ℕ) (x : Fin n → X) (c : Fin n → ℝ),
       n ≤ Module.finrank ℝ V ∧ (∀ j, x j ∈ S) ∧ (∀ j, 0 < c j) ∧
         let ν : Measure X := ∑ j, ENNReal.ofReal (c j) • Measure.dirac (x j)
         ν.Regular ∧ IsFiniteMeasure ν ∧ ν Sᶜ = 0 ∧
-          ∀ f : V, Integrable f.1 ν ∧ ∫ t, f.1 t ∂μ = ∫ t, f.1 t ∂ν ∧
-            ∫ t, f.1 t ∂μ = ∑ j, c j * f.1 (x j) := by
+          ∀ f : V, Integrable f.val ν ∧ ∫ t, f.val t ∂μ = ∫ t, f.val t ∂ν ∧
+            ∫ t, f.val t ∂μ = ∑ j, c j * f.val (x j) := by
   obtain ⟨n, x, c, hn, hx, hc, hrep⟩ := exists_finiteAtomic_continuous_of_support μ V hsupp hV
   refine ⟨n, x, c, hn, hx, hc, ?_⟩
   dsimp only
@@ -404,9 +409,9 @@ theorem exists_regular_finiteAtomic_eq_integral_of_support {X : Type*} [Topologi
     infer_instance
   have hreg : ν.Regular := inferInstance
   refine ⟨hreg, hfin, finiteProbMeasure_compl_eq_zero hx c, fun f ↦ ?_⟩
-  refine ⟨integrable_finiteProbMeasure x c f.1, ?_, hrep f⟩
-  change ∫ t, f.1 t ∂μ = ∫ t, f.1 t ∂finiteProbMeasure x c
-  rw [integral_finiteProbMeasure x (fun j ↦ (hc j).le) f.1]
+  refine ⟨integrable_finiteProbMeasure x c f.val, ?_, hrep f⟩
+  change ∫ t, f.val t ∂μ = ∫ t, f.val t ∂finiteProbMeasure x c
+  rw [integral_finiteProbMeasure x (fun j ↦ (hc j).le) f.val]
   simpa [smul_eq_mul] using hrep f
 
 /-- **Regular Finite Atomic Borel Measure Representation**: on a Hausdorff Borel space `X`, any
@@ -416,13 +421,13 @@ theorem exists_regular_finiteAtomic_eq_integral_of_support {X : Type*} [Topologi
 reproducing `∫ t, f.1 t ∂μ` for all `f ∈ V`. -/
 theorem exists_regular_finiteAtomic_eq_integral {X : Type*} [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [BorelSpace X] (μ : Measure X) (V : Submodule ℝ C(X, ℝ))
-    [FiniteDimensional ℝ V] (hV : ∀ f : V, Integrable f.1 μ) :
+    [FiniteDimensional ℝ V] (hV : ∀ f : V, Integrable f.val μ) :
     ∃ (n : ℕ) (x : Fin n → X) (c : Fin n → ℝ),
       n ≤ Module.finrank ℝ V ∧ (∀ j, 0 < c j) ∧
         let ν : Measure X := ∑ j, ENNReal.ofReal (c j) • Measure.dirac (x j)
         ν.Regular ∧ IsFiniteMeasure ν ∧
-          ∀ f : V, Integrable f.1 ν ∧ ∫ t, f.1 t ∂μ = ∫ t, f.1 t ∂ν ∧
-            ∫ t, f.1 t ∂μ = ∑ j, c j * f.1 (x j) := by
+          ∀ f : V, Integrable f.val ν ∧ ∫ t, f.val t ∂μ = ∫ t, f.val t ∂ν ∧
+            ∫ t, f.val t ∂μ = ∑ j, c j * f.val (x j) := by
   obtain ⟨n, x, c, hn, _, hc, hreg, hfin, _, hrep⟩ :=
     exists_regular_finiteAtomic_eq_integral_of_support μ V (S := Set.univ) (by simp) hV
   exact ⟨n, x, c, hn, hc, hreg, hfin, hrep⟩
@@ -494,10 +499,10 @@ theorem richterTchakaloff_volume_real_witness :
       n ≤ Module.finrank ℝ V ∧ (∀ j, 0 < c j) ∧
         let ν : Measure ℝ := ∑ j, ENNReal.ofReal (c j) • Measure.dirac (x j)
         ν.Regular ∧ IsFiniteMeasure ν ∧
-          ∀ f : V, Integrable f.1 ν ∧ ∫ t, f.1 t ∂volume = ∫ t, f.1 t ∂ν ∧
-            ∫ t, f.1 t ∂volume = ∑ j, c j * f.1 (x j)) ∧
+          ∀ f : V, Integrable f.val ν ∧ ∫ t, f.val t ∂volume = ∫ t, f.val t ∂ν ∧
+            ∫ t, f.val t ∂volume = ∑ j, c j * f.val (x j)) ∧
     (∀ (n : ℕ) (x : Fin n → ℝ) (c : Fin n → ℝ),
-      (∀ f : V, ∫ t, f.1 t ∂volume = ∑ j, c j * f.1 (x j)) → 2 ≤ n) := by
+      (∀ f : V, ∫ t, f.val t ∂volume = ∑ j, c j * f.val (x j)) → 2 ≤ n) := by
   intro φ₀ φ₁ V
   have hφ₀_eq : φ₀ = tentZero := rfl
   have hφ₁_eq : φ₁ = tentTwo := rfl
@@ -515,9 +520,9 @@ theorem richterTchakaloff_volume_real_witness :
     intro c hc i
     have h0 := congrArg (fun g : C(ℝ, ℝ) ↦ g 0) hc
     have h2 := congrArg (fun g : C(ℝ, ℝ) ↦ g 2) hc
-    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, ContinuousMap.coe_add,
-      ContinuousMap.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      ContinuousMap.zero_apply] at h0 h2
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, FunLike.coe_add,
+      FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      zero_apply] at h0 h2
     have hφ₀0 : φ₀ 0 = 1 := by simp [φ₀]
     have hφ₀2 : φ₀ 2 = 0 := by simp [φ₀]
     have hφ₁0 : φ₁ 0 = 0 := by simp [φ₁]
@@ -530,7 +535,7 @@ theorem richterTchakaloff_volume_real_witness :
     change Module.finrank ℝ (Submodule.span ℝ {φ₀, φ₁}) = 2
     rw [← hrange, finrank_span_eq_card hli]
     simp
-  have hV_int : ∀ f : V, Integrable f.1 volume := fun ⟨f, hf⟩ ↦ by
+  have hV_int : ∀ f : V, Integrable f.val volume := fun ⟨f, hf⟩ ↦ by
     rw [Submodule.mem_span_pair] at hf
     rcases hf with ⟨a, b, rfl⟩
     change Integrable (fun t ↦ (a • φ₀ + b • φ₁) t) volume

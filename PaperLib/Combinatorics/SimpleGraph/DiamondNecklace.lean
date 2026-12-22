@@ -23,6 +23,11 @@ canonical diamond subsets `SimpleGraph.diamondNecklaceUnit k i`, and proves that
 - **Structural properties (`k ≥ 2`)**: `SimpleGraph.connected_diamondNecklace`,
   `SimpleGraph.isRegularOfDegree_diamondNecklace`, `SimpleGraph.isClawFree_diamondNecklace`,
   `SimpleGraph.isEmpty_iso_completeGraph_fin_four_diamondNecklace`.
+
+## References
+
+* Boštjan Brešar, Jaka Hedžet, Michael A. Henning, *Spreading in claw-free cubic graphs*,
+  arXiv:2411.14889 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,14 +1,12 @@
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 
 /-!
 # Compact Comparison of Positive-Definite Forms and Hermitian Congruence Orbits
 
-This module develops three reusable (under standard Lean axioms) analytical and linear-algebraic
-toolkits for real
-quadratic forms and Hermitian positive-semidefinite matrices:
+This module develops two reusable (under standard Lean axioms) analytical and linear-algebraic
+toolkits for real quadratic forms and Hermitian positive-semidefinite matrices:
 
 1. **Continuity, Cauchy–Schwarz, and uniform comparison of quadratic forms**: every real quadratic
    form on a finite-dimensional real normed space is continuous (`QuadraticForm.continuous`), any
@@ -22,12 +20,7 @@ quadratic forms and Hermitian positive-semidefinite matrices:
    of a positive-definite quadratic form
    (`QuadraticForm.exists_abs_linear_le_mul_sqrt_of_posDef`,
    `QuadraticForm.exists_uniform_linear_bound_of_compact`).
-2. **Unit-sphere compactness uniform small-measure control**: for a monotone subadditive family
-   `Q : Set X → QuadraticForm ℝ V` of quadratic forms on a finite-dimensional real normed space `V`
-   dominated locally near every unit vector by a reference positive-definite form `Q₀` plus a
-   multiple of `μ S`, compactness of the unit sphere yields a uniform small-measure threshold
-   `δ > 0` (`QuadraticForm.exists_small_measure_le_mul_of_posDef`).
-3. **Hermitian positive-semidefinite cone self-duality and finite congruence orbits**: over any
+2. **Hermitian positive-semidefinite cone self-duality and finite congruence orbits**: over any
    `RCLike` scalar field `𝕜` (covering both `ℝ` and `ℂ`), the real trace inner product
    `Matrix.hermitianTraceInner` is self-adjoint under Hermitian congruence
    (`Matrix.hermitianTraceInner_conjTranspose_mul_mul`), makes the Hermitian positive-semidefinite
@@ -55,8 +48,6 @@ quadratic forms and Hermitian positive-semidefinite matrices:
   by the square root of a positive-definite quadratic form.
 - `QuadraticForm.exists_uniform_linear_bound_of_compact`: uniform square-root domination for a
   compact continuous family of real linear functionals.
-- `QuadraticForm.exists_small_measure_le_mul_of_posDef`: uniform small-measure domination on a
-  finite-dimensional real normed space via unit-sphere compactness.
 - `Matrix.hermitianTraceInner`: real part of the Frobenius trace product `Re Tr(X Y)`.
 - `Matrix.hermitianTraceInner_conjTranspose_mul_mul`: congruence adjointness of
   `Matrix.hermitianTraceInner`.
@@ -71,9 +62,17 @@ quadratic forms and Hermitian positive-semidefinite matrices:
 - `Matrix.piPosSemidef_iff_forall_sum_hermitianTraceInner_nonneg` /
   `Matrix.piPosSemidefCongrSetoid` / `Matrix.finite_congrOrbits_piPosSemidef`: self-duality and
   finiteness of congruence orbits for finite products of Hermitian positive-semidefinite cones.
+
+## References
+
+- N. Bourbaki, *Algèbre. Chapitre IX*, Springer, 2007 (ISBN: 978-3-540-35338-6).
+- S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004
+  (DOI: 10.1017/cbo9780511804441).
+- R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012
+  (DOI: 10.1017/cbo9781139020411).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix ComplexOrder
 
@@ -321,104 +320,6 @@ theorem exists_uniform_linear_bound_of_compact {T : Type*} [TopologicalSpace T] 
             mul_le_mul_of_nonneg_left hbound_u hnv.le
           _ = M / Real.sqrt (Q u₁) * (‖v‖ * Real.sqrt (Q u)) := by ring
 
-/-! ### Unit-sphere compactness uniform small-measure control -/
-
-/-- **Uniform small-measure control of a monotone subadditive family of quadratic forms.**
-Suppose `Q : Set X → QuadraticForm ℝ V` is a monotone, subadditive family of quadratic forms on a
-finite-dimensional real normed space `V`, `Q₀` is positive definite, and near every unit vector
-`v₀` and every `η > 0` one can split out an exceptional set `U` on which `Q U ≤ η * Q₀` while
-`Q (S \ U)` is controlled linearly by `(μ S).toReal` on a neighborhood of `v₀`. Then for every
-`ε > 0`, there is a uniform threshold `δ > 0` such that `μ S < ENNReal.ofReal δ` implies
-`Q S v ≤ ε * Q₀ v` for all `v : V`. -/
-theorem exists_small_measure_le_mul_of_posDef {X : Type*} [MeasurableSpace X]
-    {μ : MeasureTheory.Measure X} {Q : Set X → QuadraticForm ℝ V} {Q₀ : QuadraticForm ℝ V}
-    (hQ₀ : Q₀.PosDef)
-    (hmono : ∀ ⦃S₁ S₂ : Set X⦄, S₁ ⊆ S₂ → ∀ v : V, Q S₁ v ≤ Q S₂ v)
-    (hsubadd : ∀ S₁ S₂ : Set X, ∀ v : V, Q (S₁ ∪ S₂) v ≤ Q S₁ v + Q S₂ v)
-    (hloc : ∀ v₀ ∈ Metric.sphere (0 : V) 1, ∀ η > 0,
-      ∃ U : Set X, ∃ N ∈ nhds v₀, ∃ c > 0,
-        (∀ v ∈ N, Q U v ≤ η * Q₀ v) ∧
-        (∀ S : Set X, MeasurableSet S → ∀ v ∈ N, Q (S \ U) v ≤ c * (μ S).toReal))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ S : Set X, MeasurableSet S → μ S < ENNReal.ofReal δ →
-      ∀ v : V, Q S v ≤ ε * Q₀ v := by
-  classical
-  by_cases hsub : Subsingleton V
-  · refine ⟨1, zero_lt_one, fun _ _ _ v ↦ ?_⟩
-    simp [Subsingleton.elim v 0]
-  · have h_open_cover : ∀ v₀ ∈ Metric.sphere (0 : V) 1,
-        ∃ W : Set V, IsOpen W ∧ v₀ ∈ W ∧ ∃ δ₀ > 0,
-          ∀ S : Set X, MeasurableSet S → μ S < ENNReal.ofReal δ₀ →
-            ∀ v ∈ W, Q S v ≤ ε * Q₀ v := by
-      intro v₀ hv₀
-      have hQ₀v₀ : 0 < Q₀ v₀ := hQ₀ v₀ (ne_zero_of_mem_sphere_one hv₀)
-      obtain ⟨U, N, hN, c, hc, hQU, hQdiff⟩ := hloc v₀ hv₀ (ε / 2) (half_pos hε)
-      have hQ₀_nhds : {v : V | Q₀ v₀ / 2 < Q₀ v} ∈ nhds v₀ :=
-        (isOpen_lt continuous_const Q₀.continuous).mem_nhds (by change Q₀ v₀ / 2 < Q₀ v₀; linarith)
-      obtain ⟨W, hW_sub, hW_open, hv₀W⟩ := mem_nhds_iff.mp (Filter.inter_mem hN hQ₀_nhds)
-      let δ₀ : ℝ := (ε / 2) * (Q₀ v₀ / 2) / c
-      have hδ₀ : 0 < δ₀ := by positivity
-      refine ⟨W, hW_open, hv₀W, δ₀, hδ₀, fun S hS hμS v hvW ↦ ?_⟩
-      have hvN : v ∈ N := (hW_sub hvW).1
-      have hvQ₀ : Q₀ v₀ / 2 < Q₀ v := (hW_sub hvW).2
-      have hμ_lt_top : μ S ≠ ⊤ := ne_top_of_lt (hμS.trans ENNReal.ofReal_lt_top)
-      have htoReal_lt : (μ S).toReal < δ₀ := by
-        have h1 : ENNReal.ofReal (μ S).toReal < ENNReal.ofReal δ₀ := by
-          simpa [ENNReal.ofReal_toReal hμ_lt_top] using hμS
-        exact (ENNReal.ofReal_lt_ofReal_iff hδ₀).mp h1
-      have hdecomp : S ⊆ U ∪ (S \ U) := fun x hx ↦
-        if hxU : x ∈ U then Or.inl hxU else Or.inr ⟨hx, hxU⟩
-      have h1 : Q S v ≤ Q U v + Q (S \ U) v :=
-        (hmono hdecomp v).trans (hsubadd U (S \ U) v)
-      have h2 : Q U v ≤ (ε / 2) * Q₀ v := hQU v hvN
-      have h3 : Q (S \ U) v ≤ (ε / 2) * Q₀ v := by
-        have hcμ : Q (S \ U) v ≤ c * (μ S).toReal := hQdiff S hS v hvN
-        have hcdelta : c * (μ S).toReal ≤ c * δ₀ :=
-          mul_le_mul_of_nonneg_left htoReal_lt.le hc.le
-        have hcdelta_eq : c * δ₀ = (ε / 2) * (Q₀ v₀ / 2) := by dsimp [δ₀]; field_simp [hc.ne']
-        have hcmp : (ε / 2) * (Q₀ v₀ / 2) ≤ (ε / 2) * Q₀ v :=
-          mul_le_mul_of_nonneg_left hvQ₀.le (half_pos hε).le
-        linarith
-      linarith
-    choose W hW_open hv₀W δ₀ hδ₀ hW_bound using h_open_cover
-    have hS_comp : IsCompact (Metric.sphere (0 : V) 1) := isCompact_sphere 0 1
-    have hcover : Metric.sphere (0 : V) 1 ⊆
-        ⋃ (v₀ : Metric.sphere (0 : V) 1), W v₀.1 v₀.2 := fun x hx ↦
-      Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hv₀W x hx⟩
-    obtain ⟨t, ht⟩ := hS_comp.elim_finite_subcover
-      (fun v₀ : Metric.sphere (0 : V) 1 ↦ W v₀.1 v₀.2)
-      (fun v₀ ↦ hW_open v₀.1 v₀.2) hcover
-    have ht_nonempty : t.Nonempty := by
-      have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
-      obtain ⟨u, hu⟩ := sphere_one_nonempty (V := V)
-      obtain ⟨i, hi, _⟩ := Set.mem_iUnion₂.mp (ht hu)
-      exact ⟨i, hi⟩
-    let δ : ℝ := t.inf' ht_nonempty fun i ↦ δ₀ i.1 i.2
-    have hδ : 0 < δ := (Finset.lt_inf'_iff ht_nonempty).mpr fun i _ ↦ hδ₀ i.1 i.2
-    refine ⟨δ, hδ, fun S hS hμS v ↦ ?_⟩
-    by_cases hv : v = 0
-    · simp [hv]
-    · have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv
-      let u : V := ‖v‖⁻¹ • v
-      have hu_mem : u ∈ Metric.sphere (0 : V) 1 := by
-        simp [u, norm_smul, inv_mul_cancel₀ hnv.ne']
-      obtain ⟨i, hi, huW⟩ := Set.mem_iUnion₂.mp (ht hu_mem)
-      have hμS_i : μ S < ENNReal.ofReal (δ₀ i.1 i.2) :=
-        lt_of_lt_of_le hμS (ENNReal.ofReal_le_ofReal (Finset.inf'_le (fun j ↦ δ₀ j.1 j.2) hi))
-      have hQu : Q S u ≤ ε * Q₀ u := hW_bound i.1 i.2 S hS hμS_i u huW
-      have hv_eq : v = ‖v‖ • u := by simp [u, smul_smul, mul_inv_cancel₀ hnv.ne']
-      have hQSv : Q S v = ‖v‖ * ‖v‖ * Q S u := by
-        conv_lhs => rw [hv_eq]
-        rw [QuadraticMap.map_smul, smul_eq_mul]
-      have hQ₀v : Q₀ v = ‖v‖ * ‖v‖ * Q₀ u := by
-        conv_lhs => rw [hv_eq]
-        rw [QuadraticMap.map_smul, smul_eq_mul]
-      rw [hQSv, hQ₀v]
-      calc
-        ‖v‖ * ‖v‖ * Q S u ≤ ‖v‖ * ‖v‖ * (ε * Q₀ u) :=
-          mul_le_mul_of_nonneg_left hQu (mul_self_nonneg ‖v‖)
-        _ = ε * (‖v‖ * ‖v‖ * Q₀ u) := by ring
-
 end FiniteDimReal
 
 end QuadraticForm
@@ -432,7 +333,7 @@ section HermitianTrace
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
 /-- Real trace inner product `Re Tr(X Y)` on `n × n` matrices over an `RCLike` field `𝕜`. -/
-def hermitianTraceInner (X Y : Matrix (Fin n) (Fin n) 𝕜) : ℝ :=
+@[expose] def hermitianTraceInner (X Y : Matrix (Fin n) (Fin n) 𝕜) : ℝ :=
   RCLike.re (X * Y).trace
 
 /-- Definitional unfolding lemma for `Matrix.hermitianTraceInner`. -/
@@ -594,14 +495,14 @@ theorem posSemidef_exists_unit_congr_diagonal_rank {X : Matrix (Fin n) (Fin n) �
   have hσ_mem : ∀ i : Fin n, σ i ∈ t ↔ i ∈ s := by
     intro i
     by_cases hi : i ∈ s
-    · have h1 : σ i = (e₁ ⟨i, hi⟩).1 := by
+    · have h1 : σ i = (e₁ ⟨i, hi⟩).val := by
         simp [σ, Equiv.sumCompl_symm_apply_of_pos hi]
       rw [h1]
-      exact ⟨fun _ ↦ hi, fun _ ↦ (e₁ ⟨i, hi⟩).2⟩
-    · have h1 : σ i = (e₂ ⟨i, hi⟩).1 := by
+      exact ⟨fun _ ↦ hi, fun _ ↦ (e₁ ⟨i, hi⟩).property⟩
+    · have h1 : σ i = (e₂ ⟨i, hi⟩).val := by
         simp [σ, Equiv.sumCompl_symm_apply_of_neg hi]
       rw [h1]
-      have hnot : (e₂ ⟨i, hi⟩).1 ∉ t := (e₂ ⟨i, hi⟩).2
+      have hnot : (e₂ ⟨i, hi⟩).val ∉ t := (e₂ ⟨i, hi⟩).property
       exact ⟨fun h ↦ (hnot h).elim, fun h ↦ (hi h).elim⟩
   let P : Matrix (Fin n) (Fin n) 𝕜 := Matrix.of fun i j ↦ if i = σ j then (1 : 𝕜) else 0
   let Pinv : Matrix (Fin n) (Fin n) 𝕜 := Matrix.of fun i j ↦ if i = σ.symm j then (1 : 𝕜) else 0
@@ -774,25 +675,25 @@ end HermitianTrace
 
 /-- The `GL_n(𝕜)` Hermitian congruence equivalence relation on the subtype of positive-semidefinite
 `n × n` matrices. -/
-def posSemidefCongrSetoid (n : ℕ) (𝕜 : Type*) [RCLike 𝕜] :
+@[expose] def posSemidefCongrSetoid (n : ℕ) (𝕜 : Type*) [RCLike 𝕜] :
     Setoid {X : Matrix (Fin n) (Fin n) 𝕜 // X.PosSemidef} where
   r X Y := ∃ u : (Matrix (Fin n) (Fin n) 𝕜)ˣ,
-    (u : Matrix (Fin n) (Fin n) 𝕜) * X.1 * (u : Matrix (Fin n) (Fin n) 𝕜)ᴴ = Y.1
+    (u : Matrix (Fin n) (Fin n) 𝕜) * X.val * (u : Matrix (Fin n) (Fin n) 𝕜)ᴴ = Y.val
   iseqv := by
     refine ⟨fun X ↦ ⟨1, by simp⟩, fun ⟨u, hu⟩ ↦ ⟨u⁻¹, ?_⟩, ?_⟩
     · rw [← hu]
       exact unit_inv_congr_cancel u _
     · rintro X Y Z ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩
       refine ⟨u₂ * u₁, ?_⟩
-      change ((u₂ : Matrix _ _ _) * (u₁ : Matrix _ _ _)) * X.1 *
-        ((u₂ : Matrix _ _ _) * (u₁ : Matrix _ _ _))ᴴ = Z.1
+      change ((u₂ : Matrix _ _ _) * (u₁ : Matrix _ _ _)) * X.val *
+        ((u₂ : Matrix _ _ _) * (u₁ : Matrix _ _ _))ᴴ = Z.val
       rw [Matrix.conjTranspose_mul]
       calc
-        (u₂ : Matrix _ _ _) * (u₁ : Matrix _ _ _) * X.1 *
+        (u₂ : Matrix _ _ _) * (u₁ : Matrix _ _ _) * X.val *
             ((u₁ : Matrix _ _ _)ᴴ * (u₂ : Matrix _ _ _)ᴴ)
-          = (u₂ : Matrix _ _ _) * ((u₁ : Matrix _ _ _) * X.1 * (u₁ : Matrix _ _ _)ᴴ) *
+          = (u₂ : Matrix _ _ _) * ((u₁ : Matrix _ _ _) * X.val * (u₁ : Matrix _ _ _)ᴴ) *
               (u₂ : Matrix _ _ _)ᴴ := by simp only [Matrix.mul_assoc]
-        _ = Z.1 := by rw [hu₁, hu₂]
+        _ = Z.val := by rw [hu₁, hu₂]
 
 /-- Definitional characterization of `Matrix.posSemidefCongrSetoid`. -/
 @[simp]
@@ -800,7 +701,7 @@ theorem posSemidefCongrSetoid_iff {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
     (X Y : {X : Matrix (Fin n) (Fin n) 𝕜 // X.PosSemidef}) :
     (posSemidefCongrSetoid n 𝕜).r X Y ↔
       ∃ u : (Matrix (Fin n) (Fin n) 𝕜)ˣ,
-        (u : Matrix (Fin n) (Fin n) 𝕜) * X.1 * (u : Matrix (Fin n) (Fin n) 𝕜)ᴴ = Y.1 :=
+        (u : Matrix (Fin n) (Fin n) 𝕜) * X.val * (u : Matrix (Fin n) (Fin n) 𝕜)ᴴ = Y.val :=
   Iff.rfl
 
 /-- **Finiteness of `GL_n(𝕜)` congruence orbits on the Hermitian PSD cone.**
@@ -809,12 +710,13 @@ matrix rank and is therefore finite. -/
 theorem finite_congrOrbits_posSemidef (n : ℕ) (𝕜 : Type*) [RCLike 𝕜] :
     Finite (Quotient (posSemidefCongrSetoid n 𝕜)) := by
   let f : Quotient (posSemidefCongrSetoid n 𝕜) → Fin (n + 1) :=
-    Quotient.lift (fun X ↦ ⟨X.1.rank, Nat.lt_succ_of_le (by simpa using X.1.rank_le_width)⟩)
-      (fun X Y hXY ↦ Fin.ext ((posSemidef_exists_unit_congr_iff_rank_eq X.2 Y.2).mp hXY))
+    Quotient.lift (fun X ↦ ⟨X.val.rank, Nat.lt_succ_of_le (by simpa using X.val.rank_le_width)⟩)
+      (fun X Y hXY ↦
+        Fin.ext ((posSemidef_exists_unit_congr_iff_rank_eq X.property Y.property).mp hXY))
   have hf : Function.Injective f := by
     intro q₁ q₂ hq
     refine Quotient.inductionOn₂ q₁ q₂ (fun X Y h ↦ ?_) hq
-    exact Quotient.sound ((posSemidef_exists_unit_congr_iff_rank_eq X.2 Y.2).mpr
+    exact Quotient.sound ((posSemidef_exists_unit_congr_iff_rank_eq X.property Y.property).mpr
       (congrArg Fin.val h))
   exact Finite.of_injective f hf
 
@@ -852,26 +754,26 @@ theorem piPosSemidef_iff_forall_sum_hermitianTraceInner_nonneg {ι : Type*} [Fin
 
 /-- Componentwise `∏ j, GL_{d j}(𝕜)` congruence equivalence relation on the product of Hermitian
 positive-semidefinite matrix cones. -/
-def piPosSemidefCongrSetoid {ι : Type*} (d : ι → ℕ) (𝕜 : Type*) [RCLike 𝕜] :
+@[expose] def piPosSemidefCongrSetoid {ι : Type*} (d : ι → ℕ) (𝕜 : Type*) [RCLike 𝕜] :
     Setoid {X : ∀ j : ι, Matrix (Fin (d j)) (Fin (d j)) 𝕜 // ∀ j : ι, (X j).PosSemidef} where
   r X Y := ∃ u : ∀ j : ι, (Matrix (Fin (d j)) (Fin (d j)) 𝕜)ˣ,
-    ∀ j : ι, (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜) * X.1 j *
-      (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜)ᴴ = Y.1 j
+    ∀ j : ι, (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜) * X.val j *
+      (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜)ᴴ = Y.val j
   iseqv := by
     refine ⟨fun _ ↦ ⟨fun _ ↦ 1, fun _ ↦ by simp⟩, fun ⟨u, hu⟩ ↦ ⟨fun j ↦ (u j)⁻¹, fun j ↦ ?_⟩, ?_⟩
     · rw [← hu j]
       exact unit_inv_congr_cancel (u j) _
     · rintro X Y Z ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩
       refine ⟨fun j ↦ u₂ j * u₁ j, fun j ↦ ?_⟩
-      change ((u₂ j : Matrix _ _ _) * (u₁ j : Matrix _ _ _)) * X.1 j *
-        ((u₂ j : Matrix _ _ _) * (u₁ j : Matrix _ _ _))ᴴ = Z.1 j
+      change ((u₂ j : Matrix _ _ _) * (u₁ j : Matrix _ _ _)) * X.val j *
+        ((u₂ j : Matrix _ _ _) * (u₁ j : Matrix _ _ _))ᴴ = Z.val j
       rw [Matrix.conjTranspose_mul]
       calc
-        (u₂ j : Matrix _ _ _) * (u₁ j : Matrix _ _ _) * X.1 j *
+        (u₂ j : Matrix _ _ _) * (u₁ j : Matrix _ _ _) * X.val j *
             ((u₁ j : Matrix _ _ _)ᴴ * (u₂ j : Matrix _ _ _)ᴴ)
-          = (u₂ j : Matrix _ _ _) * ((u₁ j : Matrix _ _ _) * X.1 j * (u₁ j : Matrix _ _ _)ᴴ) *
+          = (u₂ j : Matrix _ _ _) * ((u₁ j : Matrix _ _ _) * X.val j * (u₁ j : Matrix _ _ _)ᴴ) *
               (u₂ j : Matrix _ _ _)ᴴ := by simp only [Matrix.mul_assoc]
-        _ = Z.1 j := by rw [hu₁ j, hu₂ j]
+        _ = Z.val j := by rw [hu₁ j, hu₂ j]
 
 /-- Definitional characterization of `Matrix.piPosSemidefCongrSetoid`. -/
 @[simp]
@@ -879,8 +781,8 @@ theorem piPosSemidefCongrSetoid_iff {ι : Type*} {d : ι → ℕ} {𝕜 : Type*}
     (X Y : {X : ∀ j : ι, Matrix (Fin (d j)) (Fin (d j)) 𝕜 // ∀ j : ι, (X j).PosSemidef}) :
     (piPosSemidefCongrSetoid d 𝕜).r X Y ↔
       ∃ u : ∀ j : ι, (Matrix (Fin (d j)) (Fin (d j)) 𝕜)ˣ,
-        ∀ j : ι, (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜) * X.1 j *
-          (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜)ᴴ = Y.1 j :=
+        ∀ j : ι, (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜) * X.val j *
+          (u j : Matrix (Fin (d j)) (Fin (d j)) 𝕜)ᴴ = Y.val j :=
   Iff.rfl
 
 /-- **Finiteness of congruence orbits on a finite product of Hermitian PSD cones.**
@@ -891,14 +793,15 @@ theorem finite_congrOrbits_piPosSemidef {ι : Type*} [Finite ι] (d : ι → ℕ
     Finite (Quotient (piPosSemidefCongrSetoid d 𝕜)) := by
   let f : Quotient (piPosSemidefCongrSetoid d 𝕜) → (∀ j : ι, Fin (d j + 1)) :=
     Quotient.lift
-      (fun X j ↦ ⟨(X.1 j).rank, Nat.lt_succ_of_le (by simpa using (X.1 j).rank_le_width)⟩)
+      (fun X j ↦ ⟨(X.val j).rank, Nat.lt_succ_of_le (by simpa using (X.val j).rank_le_width)⟩)
       (fun X Y ⟨u, hu⟩ ↦ funext fun j ↦
-        Fin.ext ((posSemidef_exists_unit_congr_iff_rank_eq (X.2 j) (Y.2 j)).mp ⟨u j, hu j⟩))
+        Fin.ext ((posSemidef_exists_unit_congr_iff_rank_eq (X.property j) (Y.property j)).mp ⟨u j,
+          hu j⟩))
   have hf : Function.Injective f := by
     intro q₁ q₂ hq
     refine Quotient.inductionOn₂ q₁ q₂ (fun X Y h ↦ Quotient.sound ?_) hq
     exact Classical.axiomOfChoice fun j ↦
-      (posSemidef_exists_unit_congr_iff_rank_eq (X.2 j) (Y.2 j)).mpr
+      (posSemidef_exists_unit_congr_iff_rank_eq (X.property j) (Y.property j)).mpr
         (congrArg Fin.val (congrFun h j))
   exact Finite.of_injective f hf
 
@@ -908,7 +811,7 @@ section Witnesses
 
 /-- Concrete non-vacuity witness on `Fin 2 → ℝ`: two explicit positive-definite quadratic forms
 `x₀² + x₁²` and `2 x₀² + 5 x₁²` with sharp comparison constants `c = 2`, `C = 5`. -/
-theorem exists_pos_mul_le_of_posDef_finTwo_witness :
+private theorem exists_pos_mul_le_of_posDef_finTwo_witness :
     let Q₁ : QuadraticForm ℝ (Fin 2 → ℝ) := QuadraticMap.weightedSumSquares ℝ ![1, 1]
     let Q₂ : QuadraticForm ℝ (Fin 2 → ℝ) := QuadraticMap.weightedSumSquares ℝ ![2, 5]
     Q₁.PosDef ∧ Q₂.PosDef ∧
@@ -937,7 +840,7 @@ theorem exists_pos_mul_le_of_posDef_finTwo_witness :
 
 /-- Concrete non-vacuity witness in `Matrix (Fin 2) (Fin 2) ℂ`: the three diagonal PSD matrices
 of ranks `0`, `1`, and `2` represent three pairwise distinct `GL_2(ℂ)` congruence orbits. -/
-theorem posSemidef_finTwo_complex_orbits_witness :
+private theorem posSemidef_finTwo_complex_orbits_witness :
     let X₀ : Matrix (Fin 2) (Fin 2) ℂ := 0
     let X₁ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.diagonal ![1, 0]
     let X₂ : Matrix (Fin 2) (Fin 2) ℂ := 1

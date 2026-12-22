@@ -39,6 +39,11 @@ establishes its group law, smoothness, Riemannian unit-speed arc-length, non-con
   `Manifold.not_exists_tendsto_timelikeFlow_neg_atTop`,
   `Manifold.strictAnti_timeFunction_comp_timelikeFlow`: `1`-Lipschitzness, exact arc-length,
   non-convergence at `±∞`, and strict decrease of time functions.
+
+## References
+
+* Gregory J. Galloway, *A note on null distance and causality encoding*, arXiv:2306.17128 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,8 +194,8 @@ private theorem maximalIntegralCurveInterval_pastUnitTimeField_eq_univ (τ_or : 
   have hγ_sm : ContMDiffOn 𝓘(ℝ, ℝ) I ∞ γ J := by
     rw [contMDiffOn_infty]; intro n
     let _ : IsManifold I (n + 1 : ℕ) X := IsManifold.of_le (n := ∞) (by simp)
-    exact (contMDiffOn_succ_of_isMIntegralCurveOn n isOpen_maximalIntegralCurveInterval.uniqueDiffOn
-      hγ_int (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
+    exact (contMDiffOn_succ_of_isMIntegralCurveOn n hγ_int
+      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
       fun _ _ ↦ (hV.of_le (by simp)).contMDiffAt).of_le (by exact_mod_cast Nat.le_succ n)
   have hlip_interval : ∀ {s : Set ℝ}, s.OrdConnected → s ⊆ J →
       LipschitzOnWith 1 (WithMetric.toWithMetric g_R ∘ γ) s := fun hs hsub ↦
@@ -341,9 +346,9 @@ theorem chronoLt_timelikeFlow_of_lt (τ_or : TimeOrientation g)
     (hcomp :
       let _ : MetricSpace (WithMetric g_R) := MetricSpace.ofRiemannianMetric I (WithMetric g_R);
       CompleteSpace (WithMetric g_R)) {s t : ℝ} (hst : s < t) (x : X) :
-    ChronoLt τ_or (timelikeFlow τ_or g_R t x) (timelikeFlow τ_or g_R s x) :=
-  (chronoLt_iff _ _ _).mpr ⟨fun r ↦ timelikeFlow τ_or g_R (-r) x, -t, -s,
-    IsFutureTimelikeCurve.isFutureTimelikeCurveOn
+    Lorentzian.ChronoLt τ_or (timelikeFlow τ_or g_R t x) (timelikeFlow τ_or g_R s x) :=
+  (Lorentzian.chronoLt_iff _ _ _).mpr ⟨fun r ↦ timelikeFlow τ_or g_R (-r) x, -t, -s,
+    Lorentzian.IsFutureTimelikeCurve.isPiecewiseFutureTimelikeOn
       (isFutureTimelikeCurve_timelikeFlow_neg τ_or g_R hcomp x) (neg_lt_neg hst),
     by simp, by simp⟩
 
@@ -357,7 +362,7 @@ theorem chronoLtIn_timelikeFlow_of_mapsTo (τ_or : TimeOrientation g)
     ChronoLtIn τ_or U (timelikeFlow τ_or g_R t x) (timelikeFlow τ_or g_R s x) :=
   (chronoLtIn_iff _ _ _ _).mpr ⟨fun r ↦ timelikeFlow τ_or g_R (-r) x, -t, -s,
     (isFutureTimelikeCurveOnIn_iff _ _ _ _ _).mpr
-      ⟨IsFutureTimelikeCurve.isFutureTimelikeCurveOn
+      ⟨Lorentzian.IsFutureTimelikeCurve.isPiecewiseFutureTimelikeOn
         (isFutureTimelikeCurve_timelikeFlow_neg τ_or g_R hcomp x) (neg_lt_neg hst),
         fun r hr ↦ hmaps ⟨by linarith [hr.2], by linarith [hr.1]⟩⟩,
     by simp, by simp⟩

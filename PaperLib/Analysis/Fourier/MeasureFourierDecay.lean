@@ -4,6 +4,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Smooth
@@ -72,6 +73,8 @@ characteristic-function decay, smooth inversion density, non-compact support).
 * W. Rudin, *Fourier Analysis on Groups*, Interscience (1962), Section 1.7.3.
 * E. M. Stein and R. Shakarchi, *Complex Analysis*, Princeton University Press (2003), Chapter 4.
 * D. Geman and J. Horowitz, *Occupation densities*, Ann. Probab. 8 (1980), 1–67.
+* Gaétan Leclerc, Mostafa Sabri, Tuomas Sahlsten, *Arbitrarily Fast Quantum Dispersion in
+  Long-Range Crystals*, arXiv:2608.27326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

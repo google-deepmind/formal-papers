@@ -36,6 +36,12 @@ vanishing of the tail mass flux under algebraic decay $(1 + v)^{-q}$ for $q > \m
   `Coagulation.tendsto_tailFlux_zero_of_rpow_bound`,
   `Coagulation.tendsto_setIntegral_mul_smoluchowskiOp_zero_of_rpow_bound`: quantitative algebraic
   tail-flux envelope decay and asymptotic mass conservation under $(1 + v)^{-q}$ bounds.
+
+## References
+
+* Iulia Cristian, Barbara Niethammer, Juan J. L. Velázquez, *On an inhomogeneous coagulation
+  model with a differential sedimentation kernel*, arXiv:2404.11418 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

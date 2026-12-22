@@ -28,6 +28,11 @@ infinite product expansion, strict positivity, and termwise partial derivatives 
   `Real.hasDerivAt_jacobiTheta₂Cos_right_poisson`, `Real.deriv_jacobiTheta₂Cos_right_eq_poisson`,
   `Real.hasDerivAt_jacobiTheta₂Cos_left`, `Real.deriv_jacobiTheta₂Cos_left`,
   `Real.abs_deriv_jacobiTheta₂Cos_left_le`: termwise partial derivatives in $Y$ and $X$.
+
+## References
+
+* Senping Luo, Juncheng Wei, *On minima of difference of theta functions and application to
+  hexagonal crystallization*, arXiv:2203.00264 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,7 +185,7 @@ theorem norm_jacobiTheta₂Cos_prodTerm_le {X M : ℝ} (hX : 0 < X) (n : ℕ) {z
   have hr2 : Real.exp (-2 * (2 * (n : ℝ) + 1) * Real.pi * X) = r ^ 2 := by
     simp only [r, sq, ← Real.exp_add]; congr 1; ring
   have hrq : r = Real.exp (-Real.pi * X) * Real.exp (-2 * Real.pi * X) ^ n := by
-    simp only [r, ← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    simp only [r, ← exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   rw [hr2]
   calc
     ‖((r ^ 2 : ℝ) : ℂ) + 2 * (r : ℂ) * z‖ ≤ r ^ 2 + 2 * r * ‖z‖ := by
@@ -198,7 +203,7 @@ theorem multipliable_jacobiTheta₂Cos_factor_left {X : ℝ} (hX : 0 < X) :
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_lt_one_iff]
     nlinarith [Real.pi_pos]
   refine (TauCeti.multipliable_one_sub_pow_mul hq 1).congr fun n ↦ ?_
-  rw [mul_one, ← Real.exp_nat_mul]; congr 2; ring
+  rw [mul_one, ← exp_natCast_mul]; congr 2; ring
 
 /-- Multipliability of $\prod_{n=0}^\infty (1 + e^{-2(2n+1)\pi X} + 2 e^{-(2n+1)\pi X} c)$ for
 $X > 0$. -/
@@ -247,11 +252,11 @@ theorem jacobiTheta₂Cos_eq_tprod {X : ℝ} (hX : 0 < X) (Y : ℝ) :
   refine tprod_congr fun n ↦ ?_
   have hq : cexp (2 * (Real.pi : ℂ) * Complex.I * (Complex.I * (X : ℂ))) ^ (n + 1) =
       ((Real.exp (-2 * Real.pi * ((n + 1 : ℕ) : ℝ) * X) : ℝ) : ℂ) := by
-    rw [← Complex.exp_nat_mul, Complex.ofReal_exp]; congr 1
+    rw [← Complex.exp_natCast_mul, Complex.ofReal_exp]; congr 1
     push_cast; linear_combination 2 * (Real.pi : ℂ) * ((n : ℂ) + 1) * (X : ℂ) * Complex.I_sq
   have hs : cexp ((Real.pi : ℂ) * Complex.I * (Complex.I * (X : ℂ))) ^ (2 * n + 1) =
       ((Real.exp (-(2 * (n : ℝ) + 1) * Real.pi * X) : ℝ) : ℂ) := by
-    rw [← Complex.exp_nat_mul, Complex.ofReal_exp]; congr 1
+    rw [← Complex.exp_natCast_mul, Complex.ofReal_exp]; congr 1
     push_cast; linear_combination (2 * (n : ℂ) + 1) * (Real.pi : ℂ) * (X : ℂ) * Complex.I_sq
   set r : ℝ := Real.exp (-(2 * (n : ℝ) + 1) * Real.pi * X)
   have hr2 : Real.exp (-2 * (2 * (n : ℝ) + 1) * Real.pi * X) = r ^ 2 := by

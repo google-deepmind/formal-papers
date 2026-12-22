@@ -31,6 +31,11 @@ All results hold under standard Lean axioms.
   normalized positive eigenfunction `u` for `(p u')' + (r - λ w) u = 0` on `[a, b]` with Robin
   conditions `p(a) u'(a) + κa u(a) = 0`, `p(b) u'(b) - κb u(b) = 0`, together with global
   `C²(ℝ)` and `C³(ℝ)` regularity when the coefficients are globally smooth on `ℝ`.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ private lemma robinPExt_pos (p : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b)
   split_ifs with h
   · exact h.2 x
   · rw [TauCeti.extendIcc_apply]
-    exact hp_pos _ (Set.projIcc a b hab x).2
+    exact hp_pos _ (Set.projIcc a b hab x).property
 
 private lemma robinCExt_eq_on_Icc (f : ℝ → ℝ) {a b : ℝ} (hab : a ≤ b) :
     EqOn (robinCExt f a b hab) f (Icc a b) := fun x hx ↦ by

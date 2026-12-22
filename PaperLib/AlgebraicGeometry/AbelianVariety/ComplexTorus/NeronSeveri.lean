@@ -46,6 +46,11 @@ varieties (`IsPolarization`, `IsPolarizable`), including polarizability of ellip
   `PaperLib.AlgebraicGeometry.ComplexTorus.IsEllipticCurve.isPolarizable`,
   `PaperLib.AlgebraicGeometry.ComplexTorus.IsRhoMaximal.isPolarizable`: polarizations, closure
   properties, elliptic curves, and polarizability of `ρ`-maximal complex tori.
+
+## References
+
+* Robert Auffarth, Jorge Duque Franco, *On the Picard number and the extension degree of period
+  matrices of complex tori*, arXiv:2503.21642 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,9 +320,9 @@ theorem basis_repr_eq {ι : Type*} [Fintype ι] (H : HermitianForm V) (b : Modul
 @[expose] def ofMatrix {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V) (A : ι → ι → ℂ)
     (hA : ∀ i j : ι, A j i = star (A i j)) : HermitianForm V where
   toFun v w := ∑ i : ι, ∑ j : ι, b.repr v i * star (b.repr w j) * A i j
-  map_add_left' _ _ _ := by simp only [map_add, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+  map_add_left' _ _ _ := by simp only [map_add, _root_.add_apply, add_mul, Finset.sum_add_distrib]
   map_smul_left' _ _ _ := by
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+    simp only [map_smul, _root_.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
   symm' _ _ := by
     simp only [star_sum, star_mul', star_star]; rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by rw [hA j i]; ring
@@ -397,16 +402,16 @@ scoped instance instAddCommGroupSesqSubtype :
   let _ : Zero { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
     ⟨⟨0, (sesqSubmodule V).zero_mem⟩⟩
   let _ : Add { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
-    ⟨fun B₁ B₂ ↦ ⟨B₁.1 + B₂.1, (sesqSubmodule V).add_mem B₁.2 B₂.2⟩⟩
+    ⟨fun B₁ B₂ ↦ ⟨B₁.val + B₂.val, (sesqSubmodule V).add_mem B₁.property B₂.property⟩⟩
   let _ : Neg { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
-    ⟨fun B ↦ ⟨-B.1, (sesqSubmodule V).neg_mem B.2⟩⟩
+    ⟨fun B ↦ ⟨-B.val, (sesqSubmodule V).neg_mem B.property⟩⟩
   let _ : Sub { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
-    ⟨fun B₁ B₂ ↦ ⟨B₁.1 - B₂.1, (sesqSubmodule V).sub_mem B₁.2 B₂.2⟩⟩
+    ⟨fun B₁ B₂ ↦ ⟨B₁.val - B₂.val, (sesqSubmodule V).sub_mem B₁.property B₂.property⟩⟩
   let _ : SMul ℕ { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
-    ⟨fun n B ↦ ⟨n • B.1, (sesqSubmodule V).nsmul_mem B.2 n⟩⟩
+    ⟨fun n B ↦ ⟨n • B.val, (sesqSubmodule V).nsmul_mem B.property n⟩⟩
   let _ : SMul ℤ { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
-    ⟨fun n B ↦ ⟨n • B.1, by
-      rw [← Int.cast_smul_eq_zsmul ℝ]; exact (sesqSubmodule V).smul_mem _ B.2⟩⟩
+    ⟨fun n B ↦ ⟨n • B.val, by
+      rw [← Int.cast_smul_eq_zsmul ℝ]; exact (sesqSubmodule V).smul_mem _ B.property⟩⟩
   Subtype.val_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
@@ -414,7 +419,7 @@ scoped instance instAddCommGroupSesqSubtype :
 scoped instance instModuleRealSesqSubtype :
     Module ℝ { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
   let _ : SMul ℝ { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w : V, B v w = star (B w v) } :=
-    ⟨fun r B ↦ ⟨r • B.1, (sesqSubmodule V).smul_mem r B.2⟩⟩
+    ⟨fun r B ↦ ⟨r • B.val, (sesqSubmodule V).smul_mem r B.property⟩⟩
   Subtype.val_injective.module ℝ
     { toFun := Subtype.val, map_add' _ _ := rfl, map_zero' := rfl } fun _ _ ↦ rfl
 
@@ -447,10 +452,10 @@ Mathlib sesquilinear forms `{ B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w,
     HermitianForm V ≃ₗ[ℝ] { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w, B v w = star (B w v) } where
   toFun H := ⟨H.toSesqForm, fun v w ↦ H.symm w v⟩
   invFun B :=
-    { toFun v w := B.1 v w
+    { toFun v w := B.val v w
       map_add_left' v₁ v₂ w := by rw [map_add, LinearMap.add_apply]
       map_smul_left' c v w := by rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
-      symm' v w := B.2 w v }
+      symm' v w := B.property w v }
   left_inv _ := ext fun _ _ ↦ rfl
   right_inv _ := Subtype.ext <| LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
   map_add' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ rfl
@@ -461,7 +466,7 @@ Mathlib sesquilinear forms `{ B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w,
 
 @[simp, grind =] theorem equivSesqForm_symm_apply
     (B : { B : V →ₗ[ℂ] V →ₗ⋆[ℂ] ℂ // ∀ v w, B v w = star (B w v) }) (v w : V) :
-    equivSesqForm.symm B v w = B.1 v w := rfl
+    equivSesqForm.symm B v w = B.val v w := rfl
 
 end Module
 
@@ -527,7 +532,7 @@ bilinear forms `riemannAltSubmodule V`, sending `H ↦ (fun v w ↦ (H v w).im)`
   toFun H := ⟨H.imBilinForm, H.im_self, fun v w ↦ by
     simp [HermitianForm.imBilinForm_apply, H.map_smul_left, H.map_smul_right]⟩
   invFun E :=
-    { toFun v w := (E.1 (Complex.I • v) w : ℂ) + Complex.I * (E.1 v w : ℂ)
+    { toFun v w := (E.val (Complex.I • v) w : ℂ) + Complex.I * (E.val v w : ℂ)
       map_add_left' _ _ _ := by
         simp only [smul_add, map_add, LinearMap.add_apply, Complex.ofReal_add]; ring
       map_smul_left' c v w := by
@@ -536,16 +541,16 @@ bilinear forms `riemannAltSubmodule V`, sending `H ↦ (fun v w ↦ (H v w).im)`
         simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
           Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_neg]
         conv_rhs => rw [← Complex.re_add_im c]
-        linear_combination -(c.im : ℂ) * (E.1 v w : ℂ) * Complex.I_sq
+        linear_combination -(c.im : ℂ) * (E.val v w : ℂ) * Complex.I_sq
       symm' v w := by
-        have hskew := bilinForm_skew_of_alt E.2.1
-        have hJI : E.1 (Complex.I • w) v = E.1 (Complex.I • v) w := by
-          rw [← E.2.2 (Complex.I • w) v, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg,
+        have hskew := bilinForm_skew_of_alt E.property.1
+        have hJI : E.val (Complex.I • w) v = E.val (Complex.I • v) w := by
+          rw [← E.property.2 (Complex.I • w) v, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg,
             LinearMap.neg_apply, hskew (Complex.I • v) w, neg_neg]
         rw [hJI, hskew v w]; simp }
   left_inv H := HermitianForm.ext fun v w ↦ (H.eq_im_I_smul_add_im v w).symm
   right_inv E := Subtype.ext <| LinearMap.ext fun v ↦ LinearMap.ext fun w ↦ by
-    change ((E.1 (Complex.I • v) w : ℂ) + Complex.I * (E.1 v w : ℂ)).im = E.1 v w; simp
+    change ((E.val (Complex.I • v) w : ℂ) + Complex.I * (E.val v w : ℂ)).im = E.val v w; simp
   map_add' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
   map_smul' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ LinearMap.ext fun _ ↦ by simp
 
@@ -562,7 +567,7 @@ bilinear forms `riemannAltSubmodule V`, sending `H ↦ (fun v w ↦ (H v w).im)`
 private def hermitianFormCoordEquiv (V : Type u) [AddCommGroup V] [Module ℂ V] {g : ℕ}
     (b : Module.Basis (Fin g) ℂ V) :
     HermitianForm V ≃ₗ[ℝ] (Fin g → ℝ) × ({ p : Fin g × Fin g // p.1 < p.2 } → ℂ) where
-  toFun H := (fun i ↦ (H (b i) (b i)).re, fun p ↦ H (b p.1.1) (b p.1.2))
+  toFun H := (fun i ↦ (H (b i) (b i)).re, fun p ↦ H (b p.val.1) (b p.val.2))
   invFun du := HermitianForm.ofMatrix b
     (fun i j ↦ if h₁ : i < j then du.2 ⟨(i, j), h₁⟩
       else if h₂ : j < i then star (du.2 ⟨(j, i), h₂⟩) else (du.1 i : ℂ))
@@ -583,8 +588,8 @@ private def hermitianFormCoordEquiv (V : Type u) [AddCommGroup V] [Module ℂ V]
       change (HermitianForm.ofMatrix b _ _ (b i) (b i)).re = du.1 i
       rw [HermitianForm.ofMatrix_basis]; simp)
     (funext fun p ↦ by
-      change HermitianForm.ofMatrix b _ _ (b p.1.1) (b p.1.2) = du.2 p
-      rw [HermitianForm.ofMatrix_basis]; simp [p.2])
+      change HermitianForm.ofMatrix b _ _ (b p.val.1) (b p.val.2) = du.2 p
+      rw [HermitianForm.ofMatrix_basis]; simp [p.property])
   map_add' _ _ := Prod.ext (funext fun _ ↦ by simp) (funext fun _ ↦ by simp)
   map_smul' _ _ := Prod.ext (funext fun _ ↦ by simp) (funext fun _ ↦ by simp [Complex.real_smul])
 
@@ -600,14 +605,14 @@ theorem finrank_hermitianForm (V : Type u) [AddCommGroup V] [Module ℂ V] [Fini
   let g := Module.finrank ℂ V; let U := { p : Fin g × Fin g // p.1 < p.2 }
   have hcard : g + (Fintype.card U + Fintype.card U) = g * g := by
     let e : Fin g ⊕ (U ⊕ U) ≃ Fin g × Fin g :=
-      { toFun := Sum.elim (fun i ↦ (i, i)) (Sum.elim Subtype.val fun p ↦ (p.1.2, p.1.1))
+      { toFun := Sum.elim (fun i ↦ (i, i)) (Sum.elim Subtype.val fun p ↦ (p.val.2, p.val.1))
         invFun pq := if h₁ : pq.1 < pq.2 then Sum.inr (Sum.inl ⟨pq, h₁⟩)
           else if h₂ : pq.2 < pq.1 then Sum.inr (Sum.inr ⟨(pq.2, pq.1), h₂⟩) else Sum.inl pq.1
         left_inv := by
           rintro (i | (p | p))
           · simp
-          · simp [p.2]
-          · simp [p.2, asymm p.2]
+          · simp [p.property]
+          · simp [p.property, asymm p.property]
         right_inv := fun ⟨i, j⟩ ↦ by
           rcases lt_trichotomy i j with hij | rfl | hji
           · simp [hij]
@@ -660,7 +665,7 @@ private lemma extendLatticeBilin_basis (X : ComplexTorus.{u})
 
 @[simp, grind =] theorem extendLatticeBilin_lattice (X : ComplexTorus.{u})
     (E : X.lattice →ₗ[ℤ] X.lattice →ₗ[ℤ] ℤ) (x y : X.lattice) :
-    extendLatticeBilin X E x.1 y.1 = (E x y : ℝ) := by
+    extendLatticeBilin X E x.val y.val = (E x y : ℝ) := by
   let bZ := Module.Free.chooseBasis ℤ X.lattice
   let bR := bZ.ofZLatticeBasis ℝ X.lattice
   have hval : ∀ z : X.lattice, (z : X.space) = ∑ i, (bZ.repr z i : ℝ) • bR i := fun z ↦ by
@@ -675,7 +680,7 @@ private lemma extendLatticeBilin_basis (X : ComplexTorus.{u})
 
 theorem eq_extendLatticeBilin_of_lattice_eq {X : ComplexTorus.{u}}
     {B : LinearMap.BilinForm ℝ X.space} {E : X.lattice →ₗ[ℤ] X.lattice →ₗ[ℤ] ℤ}
-    (h : ∀ x y : X.lattice, B x.1 y.1 = (E x y : ℝ)) : B = extendLatticeBilin X E := by
+    (h : ∀ x y : X.lattice, B x.val y.val = (E x y : ℝ)) : B = extendLatticeBilin X E := by
   let bZ := Module.Free.chooseBasis ℤ X.lattice
   exact (bZ.ofZLatticeBasis ℝ X.lattice).ext fun i ↦ (bZ.ofZLatticeBasis ℝ X.lattice).ext fun j ↦ by
     rw [Module.Basis.ofZLatticeBasis_apply, Module.Basis.ofZLatticeBasis_apply, h (bZ i) (bZ j),
@@ -708,55 +713,61 @@ theorem extendLatticeBilin_self_eq_zero {X : ComplexTorus.{u}}
 /-- Integer-valued imaginary part of `H : X.NeronSeveri` on `X.lattice × X.lattice`. -/
 @[expose] def neronSeveriIntIm {X : ComplexTorus.{u}} (H : X.NeronSeveri) :
     X.lattice →ₗ[ℤ] X.lattice →ₗ[ℤ] ℤ :=
-  LinearMap.mk₂ ℤ (fun x y ↦ (H.2 x.1 x.2 y.1 y.2).choose)
+  LinearMap.mk₂ ℤ (fun x y ↦ (H.property x.val x.property y.val y.property).choose)
     (fun x₁ x₂ y ↦ Int.cast_injective (α := ℝ) <| by
-      rw [Int.cast_add, ← (H.2 (x₁ + x₂).1 (x₁ + x₂).2 y.1 y.2).choose_spec,
-        ← (H.2 x₁.1 x₁.2 y.1 y.2).choose_spec, ← (H.2 x₂.1 x₂.2 y.1 y.2).choose_spec]
-      exact H.1.imBilinForm.map_add₂ x₁.1 x₂.1 y.1)
+      rw [Int.cast_add, ← (H.property (x₁ + x₂).val (x₁ +
+          x₂).property y.val y.property).choose_spec,
+        ← (H.property x₁.val x₁.property y.val y.property).choose_spec, ←
+            (H.property x₂.val x₂.property y.val y.property).choose_spec]
+      exact H.val.imBilinForm.map_add₂ x₁.val x₂.val y.val)
     (fun n x y ↦ Int.cast_injective (α := ℝ) <| by
-      simp only [smul_eq_mul, Int.cast_mul, ← (H.2 (n • x).1 (n • x).2 y.1 y.2).choose_spec,
-        ← (H.2 x.1 x.2 y.1 y.2).choose_spec]
-      change (H.1 (n • x.1) y.1).im = _; rw [H.1.map_zsmul_left]; simp)
+      simp only [smul_eq_mul, Int.cast_mul, ← (H.property (n • x).val
+          (n • x).property y.val y.property).choose_spec,
+        ← (H.property x.val x.property y.val y.property).choose_spec]
+      change (H.val (n • x.val) y.val).im = _; rw [H.val.map_zsmul_left]; simp)
     (fun x y₁ y₂ ↦ Int.cast_injective (α := ℝ) <| by
-      rw [Int.cast_add, ← (H.2 x.1 x.2 (y₁ + y₂).1 (y₁ + y₂).2).choose_spec,
-        ← (H.2 x.1 x.2 y₁.1 y₁.2).choose_spec, ← (H.2 x.1 x.2 y₂.1 y₂.2).choose_spec]
-      exact map_add (H.1.imBilinForm x.1) y₁.1 y₂.1)
+      rw [Int.cast_add, ← (H.property x.val x.property (y₁ + y₂).val (y₁ +
+          y₂).property).choose_spec,
+        ← (H.property x.val x.property y₁.val y₁.property).choose_spec, ←
+            (H.property x.val x.property y₂.val y₂.property).choose_spec]
+      exact map_add (H.val.imBilinForm x.val) y₁.val y₂.val)
     (fun n x y ↦ Int.cast_injective (α := ℝ) <| by
-      simp only [smul_eq_mul, Int.cast_mul, ← (H.2 x.1 x.2 (n • y).1 (n • y).2).choose_spec,
-        ← (H.2 x.1 x.2 y.1 y.2).choose_spec]
-      change (H.1 x.1 (n • y.1)).im = _; rw [H.1.map_zsmul_right]; simp)
+      simp only [smul_eq_mul, Int.cast_mul, ← (H.property x.val x.property (n • y).val
+          (n • y).property).choose_spec,
+        ← (H.property x.val x.property y.val y.property).choose_spec]
+      change (H.val x.val (n • y.val)).im = _; rw [H.val.map_zsmul_right]; simp)
 
 @[simp, grind =] theorem cast_neronSeveriIntIm {X : ComplexTorus.{u}} (H : X.NeronSeveri)
-    (x y : X.lattice) : ((neronSeveriIntIm H x y : ℤ) : ℝ) = (H.1 x.1 y.1).im :=
-  (H.2 x.1 x.2 y.1 y.2).choose_spec.symm
+    (x y : X.lattice) : ((neronSeveriIntIm H x y : ℤ) : ℝ) = (H.val x.val y.val).im :=
+  (H.property x.val x.property y.val y.property).choose_spec.symm
 
 /-- Appell–Humbert `ℤ`-linear equivalence identifying `X.NeronSeveri` with Riemann alternating
 `ℤ`-bilinear forms `X.riemannLatticeForms` on `X.lattice`. -/
 @[expose] def neronSeveriLatticeAltEquiv (X : ComplexTorus.{u}) :
     X.NeronSeveri ≃ₗ[ℤ] X.riemannLatticeForms where
   toFun H := ⟨neronSeveriIntIm H, ⟨fun x ↦ Int.cast_injective (α := ℝ)
-      (by rw [cast_neronSeveriIntIm, H.1.im_self, Int.cast_zero]), fun v w ↦ by
-    rw [← eq_extendLatticeBilin_of_lattice_eq (B := H.1.imBilinForm)
+      (by rw [cast_neronSeveriIntIm, H.val.im_self, Int.cast_zero]), fun v w ↦ by
+    rw [← eq_extendLatticeBilin_of_lattice_eq (B := H.val.imBilinForm)
       fun x y ↦ (cast_neronSeveriIntIm H x y).symm]
-    exact (hermitianAltEquiv X.space H.1).2.2 v w⟩⟩
+    exact (hermitianAltEquiv X.space H.val).property.2 v w⟩⟩
   invFun E := ⟨(hermitianAltEquiv X.space).symm
-      ⟨extendLatticeBilin X E.1, extendLatticeBilin_self_eq_zero E.2.1, E.2.2⟩,
-    fun v hv w hw ↦ ⟨E.1 ⟨v, hv⟩ ⟨w, hw⟩, by
+      ⟨extendLatticeBilin X E.val, extendLatticeBilin_self_eq_zero E.property.1, E.property.2⟩,
+    fun v hv w hw ↦ ⟨E.val ⟨v, hv⟩ ⟨w, hw⟩, by
       rw [hermitianAltEquiv_symm_apply]
-      change (((extendLatticeBilin X E.1) (Complex.I • v) w : ℂ) +
-        Complex.I * ((extendLatticeBilin X E.1) v w : ℂ)).im = (E.1 ⟨v, hv⟩ ⟨w, hw⟩ : ℝ)
-      simp [extendLatticeBilin_lattice X E.1 ⟨v, hv⟩ ⟨w, hw⟩]⟩⟩
+      change (((extendLatticeBilin X E.val) (Complex.I • v) w : ℂ) +
+        Complex.I * ((extendLatticeBilin X E.val) v w : ℂ)).im = (E.val ⟨v, hv⟩ ⟨w, hw⟩ : ℝ)
+      simp [extendLatticeBilin_lattice X E.val ⟨v, hv⟩ ⟨w, hw⟩]⟩⟩
   left_inv H := Subtype.ext <| HermitianForm.ext_im fun v w ↦ by
-    have hB := eq_extendLatticeBilin_of_lattice_eq (B := H.1.imBilinForm)
+    have hB := eq_extendLatticeBilin_of_lattice_eq (B := H.val.imBilinForm)
       fun x y ↦ (cast_neronSeveriIntIm H x y).symm
     change (((extendLatticeBilin X (neronSeveriIntIm H)) (Complex.I • v) w : ℂ) +
-      Complex.I * ((extendLatticeBilin X (neronSeveriIntIm H)) v w : ℂ)).im = (H.1 v w).im
+      Complex.I * ((extendLatticeBilin X (neronSeveriIntIm H)) v w : ℂ)).im = (H.val v w).im
     simp [← hB]
   right_inv E := Subtype.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
     Int.cast_injective (α := ℝ) <| by
       rw [cast_neronSeveriIntIm]
-      change (((extendLatticeBilin X E.1) (Complex.I • x.1) y.1 : ℂ) +
-        Complex.I * ((extendLatticeBilin X E.1) x.1 y.1 : ℂ)).im = (E.1 x y : ℝ); simp
+      change (((extendLatticeBilin X E.val) (Complex.I • x.val) y.val : ℂ) +
+        Complex.I * ((extendLatticeBilin X E.val) x.val y.val : ℂ)).im = (E.val x y : ℝ); simp
   map_add' H₁ H₂ := Subtype.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
     Int.cast_injective (α := ℝ) <| by
       change ((neronSeveriIntIm (H₁ + H₂) x y : ℤ) : ℝ) =
@@ -766,15 +777,16 @@ theorem extendLatticeBilin_self_eq_zero {X : ComplexTorus.{u}}
     Int.cast_injective (α := ℝ) <| by
       change ((neronSeveriIntIm (n • H) x y : ℤ) : ℝ) = ((n * neronSeveriIntIm H x y : ℤ) : ℝ)
       rw [Int.cast_mul, cast_neronSeveriIntIm, cast_neronSeveriIntIm]
-      change ((n • H.1) x.1 y.1).im = (n : ℝ) * (H.1 x.1 y.1).im
-      rw [HermitianForm.zsmul_apply, ← Int.cast_smul_eq_zsmul ℂ n (H.1 x.1 y.1), smul_eq_mul]; simp
+      change ((n • H.val) x.val y.val).im = (n : ℝ) * (H.val x.val y.val).im
+      rw [HermitianForm.zsmul_apply, ← Int.cast_smul_eq_zsmul ℂ n
+          (H.val x.val y.val), smul_eq_mul]; simp
 
 private def neronSeveriCoordMap (X : ComplexTorus.{u}) :
     X.NeronSeveri →ₗ[ℤ]
       (Module.Free.ChooseBasisIndex ℤ X.lattice ×
         Module.Free.ChooseBasisIndex ℤ X.lattice → ℤ) :=
   let bZ := Module.Free.chooseBasis ℤ X.lattice
-  { toFun H p := (neronSeveriLatticeAltEquiv X H).1 (bZ p.1) (bZ p.2)
+  { toFun H p := (neronSeveriLatticeAltEquiv X H).val (bZ p.1) (bZ p.2)
     map_add' H₁ H₂ := funext fun p ↦ by simp [map_add (neronSeveriLatticeAltEquiv X) H₁ H₂]
     map_smul' n H := funext fun p ↦ by simp [map_smul (neronSeveriLatticeAltEquiv X) n H] }
 
@@ -840,18 +852,18 @@ theorem exists_nat_smul_eq_toRatNeronSeveri {X : ComplexTorus.{u}} (α : X.RatNe
 @[expose] def ratNeronSeveriToHermitian (X : ComplexTorus.{u}) :
     X.RatNeronSeveri →ₗ[ℚ] HermitianForm X.space :=
   TensorProduct.AlgebraTensorModule.lift
-    { toFun q := ⟨⟨fun H ↦ q • H.1, fun _ _ ↦ by simp [smul_add]⟩, fun n H ↦ HermitianForm.ext
+    { toFun q := ⟨⟨fun H ↦ q • H.val, fun _ _ ↦ by simp [smul_add]⟩, fun n H ↦ HermitianForm.ext
         fun v w ↦ by
-          change (q • (n • H.1)) v w = (n • (q • H.1)) v w; simp [zsmul_eq_mul, mul_left_comm]⟩
+          change (q • (n • H.val)) v w = (n • (q • H.val)) v w; simp [zsmul_eq_mul, mul_left_comm]⟩
       map_add' _ _ := LinearMap.ext fun _ ↦ by simp [add_smul]
       map_smul' _ _ := LinearMap.ext fun _ ↦ by simp [mul_smul] }
 
 @[simp, grind =] theorem ratNeronSeveriToHermitian_tmul (X : ComplexTorus.{u}) (q : ℚ)
-    (H : X.NeronSeveri) : ratNeronSeveriToHermitian X (q ⊗ₜ[ℤ] H) = q • H.1 := by
+    (H : X.NeronSeveri) : ratNeronSeveriToHermitian X (q ⊗ₜ[ℤ] H) = q • H.val := by
   simp [ratNeronSeveriToHermitian]
 
 theorem ratNeronSeveriToHermitian_toRatNeronSeveri (X : ComplexTorus.{u})
-    (H : X.NeronSeveri) : ratNeronSeveriToHermitian X (toRatNeronSeveri X H) = H.1 := by
+    (H : X.NeronSeveri) : ratNeronSeveriToHermitian X (toRatNeronSeveri X H) = H.val := by
   simp [toRatNeronSeveri_apply]
 
 theorem toRatNeronSeveri_injective (X : ComplexTorus.{u}) : Injective (toRatNeronSeveri X) :=
@@ -888,7 +900,7 @@ theorem ratNeronSeveriToHermitian_mem (X : ComplexTorus.{u}) (α : X.RatNeronSev
     rw [← hnα, smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hn.ne'), one_smul]
   rw [hα, map_smul, ratNeronSeveriToHermitian_toRatNeronSeveri]
   exact X.ratNeronSeveriSubmodule.smul_mem (n : ℚ)⁻¹ fun v hv w hw ↦
-    let ⟨k, hk⟩ := H.2 v hv w hw; ⟨k, by simpa using hk⟩
+    let ⟨k, hk⟩ := H.property v hv w hw; ⟨k, by simpa using hk⟩
 
 /-- Common positive denominator clearing a `Finite`-indexed family of rationals `q : ι → ℚ`
 into integers. -/
@@ -911,28 +923,29 @@ theorem exists_nat_pos_mul_eq_int_of_finite {ι : Type*} [Finite ι] (q : ι →
     ⟨fun _ _ h ↦ ratNeronSeveriToHermitian_injective X (congrArg Subtype.val h), fun ⟨H, hH⟩ ↦ ?_⟩
   let bZ := Module.Free.chooseBasis ℤ X.lattice
   let idx := Module.Free.ChooseBasisIndex ℤ X.lattice × Module.Free.ChooseBasisIndex ℤ X.lattice
-  let q : idx → ℚ := fun p ↦ (hH (bZ p.1).1 (bZ p.1).2 (bZ p.2).1 (bZ p.2).2).choose
-  have hq : ∀ p : idx, (H (bZ p.1).1 (bZ p.2).1).im = (q p : ℝ) :=
-    fun p ↦ (hH (bZ p.1).1 (bZ p.1).2 (bZ p.2).1 (bZ p.2).2).choose_spec
+  let q : idx → ℚ :=
+      fun p ↦ (hH (bZ p.1).val (bZ p.1).property (bZ p.2).val (bZ p.2).property).choose
+  have hq : ∀ p : idx, (H (bZ p.1).val (bZ p.2).val).im = (q p : ℝ) :=
+    fun p ↦ (hH (bZ p.1).val (bZ p.1).property (bZ p.2).val (bZ p.2).property).choose_spec
   obtain ⟨N, hN_pos, hN_int⟩ := exists_nat_pos_mul_eq_int_of_finite q
   have hNH_mem : (N : ℚ) • H ∈ X.NeronSeveri := fun v hv w hw ↦ by
     let x : X.lattice := ⟨v, hv⟩; let y : X.lattice := ⟨w, hw⟩
-    have hexp : ∀ z : X.lattice, z.1 = ∑ i, bZ.repr z i • (bZ i).1 := fun z ↦ by
+    have hexp : ∀ z : X.lattice, z.val = ∑ i, bZ.repr z i • (bZ i).val := fun z ↦ by
       simpa only [Submodule.coe_sum, SetLike.val_smul] using
         congrArg (Subtype.val : X.lattice → X.space) (bZ.sum_repr z).symm
     refine ⟨∑ i, ∑ j, bZ.repr x i * bZ.repr y j * (hN_int (i, j)).choose, ?_⟩
     rw [HermitianForm.rat_smul_apply,
-      show ((((N : ℚ) : ℂ) * H v w)).im = (N : ℝ) * (H x.1 y.1).im by simp [x, y]]
+      show ((((N : ℚ) : ℂ) * H v w)).im = (N : ℝ) * (H x.val y.val).im by simp [x, y]]
     conv_lhs => rw [hexp x, hexp y, H.map_sum_left]
     rw [Complex.im_sum, Finset.mul_sum, Int.cast_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [H.map_zsmul_left, H.map_sum_right, show (((bZ.repr x i : ℂ) *
-        ∑ j, H (bZ i).1 (bZ.repr y j • (bZ j).1)).im) =
-        (bZ.repr x i : ℝ) * ∑ j, (bZ.repr y j : ℝ) * (H (bZ i).1 (bZ j).1).im by
+        ∑ j, H (bZ i).val (bZ.repr y j • (bZ j).val)).im) =
+        (bZ.repr x i : ℝ) * ∑ j, (bZ.repr y j : ℝ) * (H (bZ i).val (bZ j).val).im by
       simp [H.map_zsmul_right, Complex.im_sum], mul_left_comm, Finset.mul_sum, Finset.mul_sum,
       Int.cast_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hm : (N : ℝ) * (H (bZ i).1 (bZ j).1).im = (((hN_int (i, j)).choose : ℤ) : ℝ) := by
+    have hm : (N : ℝ) * (H (bZ i).val (bZ j).val).im = (((hN_int (i, j)).choose : ℤ) : ℝ) := by
       rw [hq (i, j)]; exact_mod_cast (hN_int (i, j)).choose_spec
     rw [Int.cast_mul, Int.cast_mul, ← hm]; ring
   refine ⟨(N : ℚ)⁻¹ ⊗ₜ[ℤ] ⟨(N : ℚ) • H, hNH_mem⟩, Subtype.ext ?_⟩
@@ -977,11 +990,11 @@ theorem realRatNeronSeveri_injective (X : ComplexTorus.{u}) :
       map_add' _ _ := LinearMap.ext fun _ ↦ by simp [add_smul]
       map_smul' _ _ := LinearMap.ext fun _ ↦ by simp [mul_smul] }
   have hU_im : ∀ (α : X.RatNeronSeveri) (p : idx),
-      (U α p : ℝ) = (ratNeronSeveriToHermitian X α (bZ p.1).1 (bZ p.2).1).im := fun α p ↦ by
+      (U α p : ℝ) = (ratNeronSeveriToHermitian X α (bZ p.1).val (bZ p.2).val).im := fun α p ↦ by
     induction α using TensorProduct.inductionOn with
     | tmul q H =>
       change ((q * (neronSeveriIntIm H (bZ p.1) (bZ p.2) : ℚ) : ℚ) : ℝ) =
-        ((q • H.1) (bZ p.1).1 (bZ p.2).1).im
+        ((q • H.val) (bZ p.1).val (bZ p.2).val).im
       simp [cast_neronSeveriIntIm]
     | add x y ihx ihy => simp [map_add, ihx, ihy]
   have hU_inj : Injective U := by
@@ -996,7 +1009,7 @@ theorem realRatNeronSeveri_injective (X : ComplexTorus.{u}) :
       (Nat.cast_ne_zero.mpr hn.ne')
   obtain ⟨L, hLU⟩ := U.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hU_inj)
   let ret : HermitianForm X.space → (ℝ ⊗[ℚ] X.RatNeronSeveri) := fun H ↦
-    ∑ p : idx, (H (bZ p.1).1 (bZ p.2).1).im ⊗ₜ[ℚ] L (Pi.single p (1 : ℚ))
+    ∑ p : idx, (H (bZ p.1).val (bZ p.2).val).im ⊗ₜ[ℚ] L (Pi.single p (1 : ℚ))
   refine LeftInverse.injective (g := ret) fun z ↦ ?_
   induction z using TensorProduct.inductionOn with
   | tmul r α =>
@@ -1004,7 +1017,7 @@ theorem realRatNeronSeveri_injective (X : ComplexTorus.{u}) :
       simp [Pi.single_apply]
     calc ret (realRatNeronSeveri X (r ⊗ₜ[ℚ] α))
         = ∑ p : idx, r ⊗ₜ[ℚ] L (U α p • Pi.single p (1 : ℚ)) := Finset.sum_congr rfl fun p _ ↦ by
-            change ((r • ratNeronSeveriToHermitian X α) (bZ p.1).1 (bZ p.2).1).im ⊗ₜ[ℚ] _ = _
+            change ((r • ratNeronSeveriToHermitian X α) (bZ p.1).val (bZ p.2).val).im ⊗ₜ[ℚ] _ = _
             rw [HermitianForm.smul_apply, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
               zero_mul, add_zero, ← hU_im α p,
               show r * (U α p : ℝ) = U α p • r by rw [Rat.smul_def, mul_comm],
@@ -1046,15 +1059,15 @@ theorem isRhoMaximal_def (X : ComplexTorus.{u}) :
 /-- Contravariant Néron–Severi pullback `f* : NS(Y) →ₗ[ℤ] NS(X)` along `f : X.Hom Y`. -/
 @[expose] def Hom.nsPullback {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}} (f : X.Hom Y) :
     Y.NeronSeveri →ₗ[ℤ] X.NeronSeveri where
-  toFun H := ⟨H.1.comp f.analyticRep, fun v hv w hw ↦
-    H.2 (f.analyticRep v) (analyticRep_mem_lattice f hv)
+  toFun H := ⟨H.val.comp f.analyticRep, fun v hv w hw ↦
+    H.property (f.analyticRep v) (analyticRep_mem_lattice f hv)
       (f.analyticRep w) (analyticRep_mem_lattice f hw)⟩
   map_add' _ _ := Subtype.ext <| HermitianForm.ext fun _ _ ↦ rfl
   map_smul' _ _ := Subtype.ext <| HermitianForm.ext fun _ _ ↦ rfl
 
 @[simp, grind =] theorem Hom.coe_nsPullback_apply {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}}
     (f : X.Hom Y) (H : Y.NeronSeveri) (v w : X.space) :
-    (f.nsPullback H : HermitianForm X.space) v w = H.1 (f.analyticRep v) (f.analyticRep w) := rfl
+    (f.nsPullback H : HermitianForm X.space) v w = H.val (f.analyticRep v) (f.analyticRep w) := rfl
 
 @[simp, grind =] theorem Hom.nsPullback_id (X : ComplexTorus.{u}) :
     (Hom.id X).nsPullback = LinearMap.id :=
@@ -1068,10 +1081,10 @@ theorem isRhoMaximal_def (X : ComplexTorus.{u}) :
 theorem Hom.nsPullback_nsmul {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}} (n : ℕ)
     (f : X.Hom Y) : (n • f).nsPullback = (n ^ 2) • f.nsPullback :=
   LinearMap.ext fun H ↦ Subtype.ext <| HermitianForm.ext fun v w ↦ by
-    change H.1 ((n • f).analyticRep v) ((n • f).analyticRep w) =
-      (n ^ 2) • H.1 (f.analyticRep v) (f.analyticRep w)
-    rw [map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, H.1.map_nsmul_left,
-      H.1.map_nsmul_right, nsmul_eq_mul]; push_cast; ring
+    change H.val ((n • f).analyticRep v) ((n • f).analyticRep w) =
+      (n ^ 2) • H.val (f.analyticRep v) (f.analyticRep w)
+    rw [map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, H.val.map_nsmul_left,
+      H.val.map_nsmul_right, nsmul_eq_mul]; push_cast; ring
 
 /-- Rationalized Néron–Severi pullback `Y.RatNeronSeveri →ₗ[ℚ] X.RatNeronSeveri`. -/
 @[expose] def Hom.ratNsPullback {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}} (f : X.Hom Y) :
@@ -1153,8 +1166,8 @@ theorem isPolarizable_def (X : ComplexTorus.{u}) :
 
 theorem IsPolarization.nsPullback_of_injective {X : ComplexTorus.{u}} {Y : ComplexTorus.{v}}
     {H : HermitianForm Y.space} (hH : Y.IsPolarization H) {f : X.Hom Y}
-    (hf : Injective f.analyticRep) : X.IsPolarization (f.nsPullback ⟨H, hH.1⟩).1 :=
-  ⟨(f.nsPullback ⟨H, hH.1⟩).2, hH.2.comp_of_injective hf⟩
+    (hf : Injective f.analyticRep) : X.IsPolarization (f.nsPullback ⟨H, hH.1⟩).val :=
+  ⟨(f.nsPullback ⟨H, hH.1⟩).property, hH.2.comp_of_injective hf⟩
 
 private lemma isPolarizable_of_isIsogeny {A : ComplexTorus.{u}} {B : ComplexTorus.{v}}
     (g : A.Hom B) (hg : g.IsIsogeny) : B.IsPolarizable → A.IsPolarizable := fun ⟨_, hH⟩ ↦
@@ -1211,7 +1224,7 @@ theorem IsPolarization.subtorus {X : ComplexTorus.{u}} {H : HermitianForm X.spac
     (X.subtorus W hW).IsPolarization (H.comp W.subtype) := by
   have hp := hH.nsPullback_of_injective (f := X.subtorusIncl W hW)
     (by rw [analyticRep_subtorusIncl]; exact Subtype.val_injective)
-  have heq : ((X.subtorusIncl W hW).nsPullback ⟨H, hH.1⟩).1 = H.comp W.subtype :=
+  have heq : ((X.subtorusIncl W hW).nsPullback ⟨H, hH.1⟩).val = H.comp W.subtype :=
     HermitianForm.ext fun v w ↦ by
       change H ((X.subtorusIncl W hW).analyticRep v) ((X.subtorusIncl W hW).analyticRep w) = _
       rw [analyticRep_subtorusIncl]; rfl
@@ -1257,13 +1270,14 @@ theorem IsEllipticCurve.picardNumber_eq_one {E : ComplexTorus.{u}} (hE : E.IsEll
   have halt_form : ∀ (n : ℤ) (x : E.lattice), formOfInt n x x = 0 := fun n x ↦ by
     change n * (bZ.repr x 0 * bZ.repr x 1 - bZ.repr x 1 * bZ.repr x 0) = 0; ring
   let equivZ : E.riemannLatticeForms ≃ₗ[ℤ] ℤ :=
-    { toFun F := F.1 (bZ 0) (bZ 1)
+    { toFun F := F.val (bZ 0) (bZ 1)
       invFun n := ⟨formOfInt n, halt_form n, fun v w ↦
         alt_bilinForm_I_invariant_of_finrank_eq_one hdim
           (extendLatticeBilin_self_eq_zero (halt_form n)) v w⟩
       left_inv F := Subtype.ext <| bZ.ext fun i ↦ bZ.ext fun j ↦ by
-        have hskew := bilinForm_skew_of_alt F.2.1
-        fin_cases i <;> fin_cases j <;> simp [formOfInt, bZ.repr_self, F.2.1, hskew (bZ 0) (bZ 1)]
+        have hskew := bilinForm_skew_of_alt F.property.1
+        fin_cases i <;> fin_cases j <;> simp [formOfInt, bZ.repr_self, F.property.1, hskew (bZ 0)
+            (bZ 1)]
       right_inv n := by simp [formOfInt, bZ.repr_self]
       map_add' _ _ := rfl, map_smul' _ _ := rfl }
   rw [picardNumber_def, ((neronSeveriLatticeAltEquiv E).trans equivZ).finrank_eq,
@@ -1341,9 +1355,9 @@ theorem IsRhoMaximal.isPolarizable {X : ComplexTorus.{u}} (h : X.IsRhoMaximal) :
     exact ⟨q, abs_sub_lt_iff.mpr ⟨by linarith, by linarith⟩⟩
   let q : ι → ℚ := fun k ↦ (hq_ex k).choose
   obtain ⟨N, HN, hN_pos, hNα⟩ := exists_nat_smul_eq_toRatNeronSeveri (∑ k : ι, q k • bQ k)
-  refine ⟨HN.1, HN.2, ?_⟩
-  have hHN_eq : HN.1 = (N : ℝ) • ∑ k : ι, (q k : ℝ) • Hk k := by
-    have h1 : HN.1 = ratNeronSeveriToHermitian X ((N : ℚ) • ∑ k : ι, q k • bQ k) := by
+  refine ⟨HN.val, HN.property, ?_⟩
+  have hHN_eq : HN.val = (N : ℝ) • ∑ k : ι, (q k : ℝ) • Hk k := by
+    have h1 : HN.val = ratNeronSeveriToHermitian X ((N : ℚ) • ∑ k : ι, q k • bQ k) := by
       rw [hNα, ratNeronSeveriToHermitian_toRatNeronSeveri]
     rw [h1, map_smul, map_sum]; refine HermitianForm.ext fun v w ↦ ?_
     simp only [Hk, HermitianForm.rat_smul_apply, HermitianForm.smul_apply, map_smul]

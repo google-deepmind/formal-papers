@@ -6,6 +6,8 @@ public import PaperLib.Analysis.SeveralComplexVariables.MonomialSeries.CauchyTay
 
 import PaperLib.Analysis.SeveralComplexVariables.HartogsExtension.Figure
 import PaperLib.Analysis.SeveralComplexVariables.HartogsExtension.IsolatedSingularity
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
 # Cartan--Thullen Theorem, Plane Domains, and Higher-Dimensional Counterexamples
@@ -121,7 +123,7 @@ theorem isHolomorphicallyConvex_of_isOpen_complex {Ω : Set ℂ} (hΩ : IsOpen �
     have hδ_pos : 0 < δ := norm_sub_pos_iff.mpr fun heq ↦ hpΩ (heq ▸ hKΩ hw₀K)
     let f : ℂ → ℂ := fun z ↦ (z - p)⁻¹
     have hf : DifferentiableOn ℂ f Ω :=
-      (differentiable_id.sub_const p).differentiableOn.inv
+      DifferentiableOn.fun_inv (differentiable_id.sub_const p).differentiableOn
         fun z hz hsub ↦ hpΩ (sub_eq_zero.mp hsub ▸ hz)
     have hbK : ∀ w ∈ K, ‖f w‖ ≤ δ⁻¹ := fun w hw ↦ by
       dsimp [f]; rw [norm_inv]; exact inv_anti₀ hδ_pos (hw₀_min hw)
@@ -518,7 +520,7 @@ theorem not_isHolomorphicallyConvex_lShapedReinhardt {r R : ℝ} (hr : 0 < r) (h
     have hpow_bound : ∀ k : ℕ, 1 ≤ k → ‖F zs‖ ^ k ≤ M ^ k * C := by
       intro k _
       let G : (Fin 2 → ℂ) → ℂ := fun z ↦ F z ^ k
-      have hGd : DifferentiableOn ℂ G (logReinhardtHull U) := hFd.pow k
+      have hGd : DifferentiableOn ℂ G (logReinhardtHull U) := DifferentiableOn.fun_pow hFd k
       have hcauchy₁ (α : Fin 2 → ℕ) :
           ‖holomorphicTaylorCoeff G 0 α‖ ≤ M ^ k * (R'⁻¹ ^ α 0 * r'⁻¹ ^ α 1) := by
         have hraw := norm_holomorphicTaylorCoeff_le (c := 0) hHull_open hGd

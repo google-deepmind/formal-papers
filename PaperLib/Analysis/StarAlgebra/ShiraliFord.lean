@@ -33,6 +33,11 @@ Banach `⋆`-algebras **without** assuming continuity of the involution (`[Conti
    `StarAlgebra.gelfandRadius_le_of_spectralLe`, `StarAlgebra.spectralRadius_le_of_spectralLe`):
    strict positivity, congruence invariance of `spectralNonnegCone A`, and spectral order
    monotonicity.
+
+## References
+
+* Rudi Brits, Muhammad Hassen, Cheick Toure, *The Multiplicative Kowalski-Slodkowski Theorem for
+  Hermitian Algebras*, arXiv:2509.03663 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,7 +57,7 @@ variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℂ A] [Complete
 private lemma spectralRadius_sq_le_star_mul_self (x : A) :
     spectralRadius ℂ x ^ 2 ≤ spectralRadius ℂ (star x * x) := by
   rw [← ennreal_ofReal_sq_ptakRadius, ENNReal.ofReal_pow (ptakRadius_nonneg x) 2]
-  exact pow_le_pow_left' (spectralRadius_le_ofReal_ptakRadius x) 2
+  exact pow_le_pow_left (spectralRadius_le_ofReal_ptakRadius x) 2
 
 omit [StarRing A] [CompleteSpace A] [StarModule ℂ A] [IsHermitianStarAlgebra A] in
 private lemma spectralRadius_mul_comm (u v : A) :
@@ -88,7 +93,7 @@ private lemma gelfandRadius_mul_le_of_isSelfAdjoint {a b : A} (ha : IsSelfAdjoin
                           rw [← sq, ← sq, ← pow_mul, ← pow_mul, mul_comm (2 ^ n) 2, ← pow_succ']
                 rw [hid]
       rw [pow_succ, pow_mul]
-      exact (pow_le_pow_left' ih 2).trans hsq
+      exact (pow_le_pow_left ih 2).trans hsq
   have hbound : ∀ n : ℕ,
       gelfandRadius (a * b) ≤
         ‖a ^ (2 ^ n)‖ ^ (((2 ^ n : ℕ) : ℝ)⁻¹) * ‖b ^ (2 ^ n)‖ ^ (((2 ^ n : ℕ) : ℝ)⁻¹) := by
@@ -96,8 +101,8 @@ private lemma gelfandRadius_mul_le_of_isSelfAdjoint {a b : A} (ha : IsSelfAdjoin
     set m : ℕ := 2 ^ n
     have hm_pos : (0 : ℝ) < ((m : ℕ) : ℝ) := Nat.cast_pos.mpr (pow_pos two_pos n)
     have hr : spectralRadius ℂ (a ^ m * b ^ m) ≤ ENNReal.ofReal (‖a ^ m‖ * ‖b ^ m‖) :=
-      (spectralRadius_le_nnNorm (𝕜 := ℂ) (a ^ m * b ^ m)).trans <| by
-        rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+      (spectralRadius_le_eNorm (𝕜 := ℂ) (a ^ m * b ^ m)).trans <| by
+        rw [← ofReal_norm]
         exact ENNReal.ofReal_le_ofReal (norm_mul_le _ _)
     have hle_m : gelfandRadius (a * b) ^ m ≤ ‖a ^ m‖ * ‖b ^ m‖ := by
       have h1 := (hpow n).trans hr
@@ -217,12 +222,12 @@ private lemma cayley_isUnit_and_spectralRadius_lt_one {h : A} (hh : IsSelfAdjoin
         eq_div_of_mul_eq (Complex.ofReal_ne_zero.mpr (by linarith))
           (by simpa only [mul_comm] using h2)
       rwa [Complex.ofReal_div]
-    rw [← NNReal.coe_lt_coe, NNReal.coe_one, coe_nnNorm, hμ_eq, Complex.norm_real,
+    rw [eNorm_lt_coe, ← NNReal.coe_lt_coe, NNReal.coe_one, coe_nnNorm, hμ_eq, Complex.norm_real,
       Real.norm_eq_abs, abs_div, div_lt_one (abs_pos.mpr (by linarith)),
       abs_of_pos (by linarith : 0 < t + 1), abs_lt]
     exact ⟨by linarith, by linarith⟩
   · rw [not_nontrivial_iff_subsingleton] at hnt
-    rw [Subsingleton.elim ((h - 1) * (↑v⁻¹ : A)) 0, spectrum.spectralRadius_zero]
+    rw [Subsingleton.elim ((h - 1) * (↑v⁻¹ : A)) 0, spectralRadius_zero]
     norm_num
 
 /-- **Cayley transform sum invertibility**: if `h₁, h₂` are self-adjoint elements of a unital
@@ -238,7 +243,7 @@ theorem isUnit_add_of_isSelfAdjoint_of_spectrum_pos {h₁ h₂ : A} (hh₁ : IsS
     refine (spectralRadius_mul_le_of_isSelfAdjoint hu₁_sa hu₂_sa).trans_lt ?_
     simpa only [mul_one] using ENNReal.mul_lt_mul hu₁_rad hu₂_rad
   have hunit_mid : IsUnit (1 - u₁ * u₂) := by
-    simpa using spectrum.isUnit_one_sub_smul_of_lt_inv_radius (𝕜 := ℂ) (a := u₁ * u₂) (z := 1)
+    simpa using isUnit_one_sub_smul_of_lt_inv_spectralRadius (𝕜 := ℂ) (a := u₁ * u₂) (z := 1)
       (by simpa)
   have hid : (↑v₁⁻¹ : A) * (h₁ + h₂) * (↑v₂⁻¹ : A) = (2⁻¹ : ℂ) • (1 - u₁ * u₂) := by
     have h2_eq : (2 : ℂ) = 1 + 1 := one_add_one_eq_two.symm
@@ -894,7 +899,7 @@ theorem gelfandRadius_le_of_spectralLe {A : Type*} [NormedRing A] [StarRing A]
         rw [hz_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hre]
         exact hge0
       · simpa only [norm_zero] using gelfandRadius_nonneg b
-    rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+    rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal hnorm
   rw [spectrum.spectralRadius_eq_gelfandRadius,
     ENNReal.ofReal_le_ofReal_iff (gelfandRadius_nonneg b)] at hrad

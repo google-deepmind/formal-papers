@@ -953,43 +953,43 @@ private lemma map_permOfFullList {m : ℕ} (L : List (Fin m)) (hnd : L.Nodup)
 
 private lemma coordSwitch_subcubeMerge {n k : ℕ} (J : Finset (Fin n)) (eJ : Fin k ≃ ↥J)
     (u : Ω[↥(Jᶜ)]) (r : Fin k) (g : Ω[Fin n] → Bool) (z : Ω[Fin k]) :
-    coordSwitch (eJ r).1 g (subcubeMerge J (cubeCongr eJ z) u) =
+    coordSwitch (eJ r).val g (subcubeMerge J (cubeCongr eJ z) u) =
       coordSwitch r (fun z' ↦ g (subcubeMerge J (cubeCongr eJ z') u)) z := by
   have hupd : ∀ b : Bool,
-      Function.update (subcubeMerge J (cubeCongr eJ z) u) (eJ r).1 b =
+      Function.update (subcubeMerge J (cubeCongr eJ z) u) (eJ r).val b =
         subcubeMerge J (cubeCongr eJ (Function.update z r b)) u := fun b ↦ by
     ext i
     by_cases hi : i ∈ J
-    · by_cases hir : i = (eJ r).1
+    · by_cases hir : i = (eJ r).val
       · subst hir
-        have hsub : (⟨(eJ r).1, hi⟩ : ↥J) = eJ r := Subtype.ext rfl
+        have hsub : (⟨(eJ r).val, hi⟩ : ↥J) = eJ r := Subtype.ext rfl
         simp [subcubeMerge_def, hi, hsub]
       · have hsub : eJ.symm ⟨i, hi⟩ ≠ r := fun h ↦
-          hir (by simpa using congr_arg (fun q : ↥J ↦ q.1) (eJ.symm_apply_eq.mp h))
+          hir (by simpa using congr_arg (fun q : ↥J ↦ q.val) (eJ.symm_apply_eq.mp h))
         simp [subcubeMerge_def, hi, hir, hsub]
-    · have hir : i ≠ (eJ r).1 := fun h ↦ hi (h ▸ (eJ r).2)
+    · have hir : i ≠ (eJ r).val := fun h ↦ hi (h ▸ (eJ r).property)
       simp [subcubeMerge_def, hi, hir]
-  have hzr : subcubeMerge J (cubeCongr eJ z) u (eJ r).1 = z r := by
-    have hi : (eJ r).1 ∈ J := (eJ r).2
-    have hsub : (⟨(eJ r).1, hi⟩ : ↥J) = eJ r := Subtype.ext rfl
+  have hzr : subcubeMerge J (cubeCongr eJ z) u (eJ r).val = z r := by
+    have hi : (eJ r).val ∈ J := (eJ r).property
+    have hsub : (⟨(eJ r).val, hi⟩ : ↥J) = eJ r := Subtype.ext rfl
     simp [subcubeMerge_def, hi, hsub]
   rw [coordSwitch_apply, coordSwitch_apply, hzr, hupd false, hupd true]
 
 private lemma switchList_subcubeMerge {n k : ℕ} (J : Finset (Fin n)) (eJ : Fin k ≃ ↥J)
     (u : Ω[↥(Jᶜ)]) (M : List (Fin k)) (f : Ω[Fin n] → Bool) (z : Ω[Fin k]) :
-    switchList (M.map (fun r ↦ (eJ r).1)) f (subcubeMerge J (cubeCongr eJ z) u) =
+    switchList (M.map (fun r ↦ (eJ r).val)) f (subcubeMerge J (cubeCongr eJ z) u) =
       switchList M (fun z' ↦ f (subcubeMerge J (cubeCongr eJ z') u)) z := by
   induction M generalizing f with
   | nil => rfl
   | cons r M ih =>
-    have heq_fn : (fun z' ↦ coordSwitch (eJ r).1 f (subcubeMerge J (cubeCongr eJ z') u)) =
+    have heq_fn : (fun z' ↦ coordSwitch (eJ r).val f (subcubeMerge J (cubeCongr eJ z') u)) =
         coordSwitch r (fun z' ↦ f (subcubeMerge J (cubeCongr eJ z') u)) :=
       funext (coordSwitch_subcubeMerge J eJ u r f)
-    rw [List.map_cons, switchList_cons, switchList_cons, ih (coordSwitch (eJ r).1 f), heq_fn]
+    rw [List.map_cons, switchList_cons, switchList_cons, ih (coordSwitch (eJ r).val f), heq_fn]
 
 private lemma boolDist_switchList_subcubeMerge {n k : ℕ} (J : Finset (Fin n)) (eJ : Fin k ≃ ↥J)
     (M : List (Fin k)) (f : Ω[Fin n] → Bool) :
-    boolDist f (switchList (M.map (fun r ↦ (eJ r).1)) f) =
+    boolDist f (switchList (M.map (fun r ↦ (eJ r).val)) f) =
       cubeExpect (fun u : Ω[↥(Jᶜ)] ↦
         boolDist (fun z ↦ f (subcubeMerge J (cubeCongr eJ z) u))
           (switchList M (fun z ↦ f (subcubeMerge J (cubeCongr eJ z) u)))) := by
@@ -1013,9 +1013,9 @@ private lemma negSensitivity_subcubeMerge_cubeCongr {n k : ℕ} (J : Finset (Fin
     refine ⟨?_, ?_⟩
     · rintro ⟨j, hj, rfl⟩
       rw [subcubeMerge_flipCoord_left] at hj
-      have hjv : subcubeMerge J (cubeCongr eJ z) u j.1 = cubeCongr eJ z j := by
-        simp [subcubeMerge_def, j.2]
-      rw [hjv]; exact ⟨hj, j.2⟩
+      have hjv : subcubeMerge J (cubeCongr eJ z) u j.val = cubeCongr eJ z j := by
+        simp [subcubeMerge_def, j.property]
+      rw [hjv]; exact ⟨hj, j.property⟩
     · rintro ⟨⟨hi0, hft, hff⟩, hiJ⟩
       refine ⟨⟨i, hiJ⟩, ?_, rfl⟩
       rw [subcubeMerge_flipCoord_left]
@@ -1026,16 +1026,16 @@ private lemma negSensitivity_subcubeMerge_cubeCongr {n k : ℕ} (J : Finset (Fin
 
 private def liftSubPerm {n k : ℕ} (J : Finset (Fin n)) (eJ : Fin k ≃ ↥J)
     (τ : Equiv.Perm (Fin k)) : Equiv.Perm (Fin n) where
-  toFun i := if hi : i ∈ J then (eJ (τ (eJ.symm ⟨i, hi⟩))).1 else i
-  invFun i := if hi : i ∈ J then (eJ (τ.symm (eJ.symm ⟨i, hi⟩))).1 else i
+  toFun i := if hi : i ∈ J then (eJ (τ (eJ.symm ⟨i, hi⟩))).val else i
+  invFun i := if hi : i ∈ J then (eJ (τ.symm (eJ.symm ⟨i, hi⟩))).val else i
   left_inv i := by
     by_cases hi : i ∈ J
-    · have hi' : (eJ (τ (eJ.symm ⟨i, hi⟩))).1 ∈ J := (eJ _).2
+    · have hi' : (eJ (τ (eJ.symm ⟨i, hi⟩))).val ∈ J := (eJ _).property
       simp [hi, hi']
     · simp [hi]
   right_inv i := by
     by_cases hi : i ∈ J
-    · have hi' : (eJ (τ.symm (eJ.symm ⟨i, hi⟩))).1 ∈ J := (eJ _).2
+    · have hi' : (eJ (τ.symm (eJ.symm ⟨i, hi⟩))).val ∈ J := (eJ _).property
       simp [hi, hi']
     · simp [hi]
 
@@ -1054,7 +1054,7 @@ private lemma avgSwitchDist_filter_eq {n : ℕ} (f : Ω[Fin n] → Bool) (s : Ω
     ((List.finRange n).map π).filterMap
       (fun i ↦ if hi : i ∈ J then some (eJ.symm ⟨i, hi⟩) else none)
   have hpull_map : ∀ π : Equiv.Perm (Fin n),
-      (pull π).map (fun r ↦ (eJ r).1) = ((List.finRange n).map π).filter (fun i ↦ s i) :=
+      (pull π).map (fun r ↦ (eJ r).val) = ((List.finRange n).map π).filter (fun i ↦ s i) :=
     fun π ↦ by
       dsimp [pull]
       induction ((List.finRange n).map π) with
@@ -1072,8 +1072,8 @@ private lemma avgSwitchDist_filter_eq {n : ℕ} (f : Ω[Fin n] → Bool) (s : Ω
     exact congr_arg Subtype.val (eJ.symm.injective (Option.some.inj (h1.trans h2.symm)))
   have hpull_mem : ∀ (π : Equiv.Perm (Fin n)) (r : Fin k), r ∈ pull π := fun π r ↦ by
     dsimp [pull]; rw [List.mem_filterMap]
-    exact ⟨(eJ r).1, List.mem_map.mpr ⟨π.symm (eJ r).1, List.mem_finRange _,
-      π.apply_symm_apply _⟩, by simp [(eJ r).2]⟩
+    exact ⟨(eJ r).val, List.mem_map.mpr ⟨π.symm (eJ r).val, List.mem_finRange _,
+      π.apply_symm_apply _⟩, by simp [(eJ r).property]⟩
   have hpull_lift : ∀ (π : Equiv.Perm (Fin n)) (τ : Equiv.Perm (Fin k)),
       pull (π.trans (liftSubPerm J eJ τ)) = (pull π).map τ := fun π τ ↦ by
     dsimp [pull]; rw [← List.map_map]
@@ -1081,7 +1081,7 @@ private lemma avgSwitchDist_filter_eq {n : ℕ} (f : Ω[Fin n] → Bool) (s : Ω
     | nil => rfl
     | cons i tl ih =>
       by_cases hi : i ∈ J
-      · have hli : liftSubPerm J eJ τ i ∈ J := by dsimp [liftSubPerm]; simp [hi, (eJ _).2]
+      · have hli : liftSubPerm J eJ τ i ∈ J := by dsimp [liftSubPerm]; simp [hi, (eJ _).property]
         have hval : (⟨liftSubPerm J eJ τ i, hli⟩ : ↥J) = eJ (τ (eJ.symm ⟨i, hi⟩)) := by
           ext; dsimp [liftSubPerm]; simp [hi]
         simp [hi, hli, hval, ih]

@@ -66,6 +66,12 @@ theorem for contracting IIFS, and concrete countable-branch witnesses on $\mathb
   `Dynamics.not_isIIFSOfContractions_unboundedShiftIFS`: countable-branch contracting IIFS
   with non-closed $F_{\mathcal{S}}(A)$ and unbounded contraction family counterexample
   (`Dynamics.unboundedShiftIFS`) on $\mathbb{R}$.
+
+## References
+
+* Bogdan-Alexandru Luchian, *Applications of the Tarski-Kantorovitch Fixed-Point Principle to
+  the study of Infinite Iterated Function Systems*, arXiv:2110.04650 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,14 +322,14 @@ theorem lipschitzWith_contractionFactor {w : ι → X → X} (hw : IsIIFSOfContr
 `Dynamics.contractionFactor w`. -/
 theorem contractingWith_branch {w : ι → X → X} (hw : IsIIFSOfContractions w) (i : ι) :
     ContractingWith ⟨contractionFactor w, contractionFactor_nonneg w⟩ (w i) :=
-  ⟨Subtype.mk_lt_mk.mpr (contractionFactor_lt_one hw), lipschitzWith_contractionFactor hw i⟩
+  ⟨NNReal.coe_lt_coe.mp (contractionFactor_lt_one hw), lipschitzWith_contractionFactor hw i⟩
 
 /-- An IIFS of contractions satisfies `Dynamics.IsHyperbolicIFS`. -/
 theorem IsIIFSOfContractions.isHyperbolicIFS {w : ι → X → X} (hw : IsIIFSOfContractions w) :
     IsHyperbolicIFS w :=
   isHyperbolicIFS_iff.mpr ⟨⟨contractionFactor w, contractionFactor_nonneg w⟩,
     isHyperbolicIFSWith_iff.mpr
-      ⟨Subtype.mk_lt_mk.mpr (contractionFactor_lt_one hw), lipschitzWith_contractionFactor hw⟩⟩
+      ⟨NNReal.coe_lt_coe.mp (contractionFactor_lt_one hw), lipschitzWith_contractionFactor hw⟩⟩
 
 /-- Finite-IFS bridge: every finite hyperbolic IFS on a metric space is an IIFS of contractions. -/
 theorem IsHyperbolicIFS.isIIFSOfContractions [Finite ι] {w : ι → X → X}
@@ -405,7 +411,10 @@ theorem lipschitzWith_boundedHutchinsonOp {w : ι → X → X} (hw : IsIIFSOfCon
   rw [ClosedBoundeds.edist_eq, ClosedBoundeds.edist_eq,
     coe_boundedHutchinsonOp, coe_boundedHutchinsonOp, hausdorffEDist_closure]
   refine hausdorffEDist_iUnion_le.trans <| iSup_le fun i ↦ ?_
-  exact (lipschitzWith_contractionFactor hw i).hausdorffEDist_image_le A.nonempty B.nonempty
+  refine (Metric.hausdorffEDist_image_le_eLipschitzConst_mul
+    (hw.isLipschitz i) A.nonempty B.nonempty).trans ?_
+  rw [coe_contractionFactor_eq hw]
+  exact mul_le_mul_left (le_iSup (fun j ↦ Metric.eLipschitzConst (w j)) i) _
 
 /-- For any `K : ℝ≥0` dominating $\sup_{i \in \iota} \mathrm{Lip}_{\mathrm{e}}(w_i)$, the
 hyperspace operator `hw.boundedHutchinsonOp` is `K`-Lipschitz on
@@ -437,7 +446,7 @@ theorem eLipschitzConst_boundedHutchinsonOp_le {w : ι → X → X} (hw : IsIIFS
 `TopologicalSpace.NonemptyBoundedCloseds X` with factor `Dynamics.contractionFactor w`. -/
 theorem contractingWith_boundedHutchinsonOp {w : ι → X → X} (hw : IsIIFSOfContractions w) :
     ContractingWith ⟨contractionFactor w, contractionFactor_nonneg w⟩ hw.boundedHutchinsonOp :=
-  ⟨Subtype.mk_lt_mk.mpr (contractionFactor_lt_one hw), hw.lipschitzWith_boundedHutchinsonOp⟩
+  ⟨NNReal.coe_lt_coe.mp (contractionFactor_lt_one hw), hw.lipschitzWith_boundedHutchinsonOp⟩
 
 end BoundedHutchinsonOp
 

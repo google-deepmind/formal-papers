@@ -64,6 +64,8 @@ Lam's unique-ordering Pythagorean characterization:
   767–814, `doi:10.1216/rmj-1984-14-4-767`.
 * E. Artin & O. Schreier, *Algebraische Konstruktion reeller Körper*, Abh. Math. Sem. Univ.
   Hamburg 5 (1927), 85–99, `doi:10.1007/bf02952512`.
+* Priyabrata Mandal, Sajad A. Sheikh, *An Algebraic Approach to the Fundamental Theorem of
+  Algebra*, arXiv:2608.19256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,21 +253,21 @@ between set-theoretic field orderings and ring orderings on `F`. -/
 @[expose]
 def setOrderingEquivSubsemiring :
     {S : Set F // IsSetOrdering S} ≃ {P : _root_.Subsemiring F // P.IsOrdering} where
-  toFun S := ⟨S.2.toSubsemiring, S.2.isOrdering_toSubsemiring⟩
-  invFun P := ⟨(P.1 : Set F), Subsemiring.IsOrdering.isSetOrdering P.2⟩
+  toFun S := ⟨S.property.toSubsemiring, S.property.isOrdering_toSubsemiring⟩
+  invFun P := ⟨(P.val : Set F), Subsemiring.IsOrdering.isSetOrdering P.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext (SetLike.coe_injective rfl)
 
 /-- Applying `PaperLib.Field.setOrderingEquivSubsemiring` yields the underlying `Subsemiring`. -/
 @[simp]
 theorem setOrderingEquivSubsemiring_apply (S : {S : Set F // IsSetOrdering S}) :
-    ((setOrderingEquivSubsemiring S).1 : Set F) = S.1 := rfl
+    ((setOrderingEquivSubsemiring S).val : Set F) = S.val := rfl
 
 /-- Applying the inverse of `PaperLib.Field.setOrderingEquivSubsemiring` recovers the underlying
 `Set F`. -/
 @[simp]
 theorem setOrderingEquivSubsemiring_symm_apply (P : {P : _root_.Subsemiring F // P.IsOrdering}) :
-    (setOrderingEquivSubsemiring.symm P).1 = (P.1 : Set F) := rfl
+    (setOrderingEquivSubsemiring.symm P).val = (P.val : Set F) := rfl
 
 end Field
 
@@ -275,8 +277,8 @@ namespace RingEquiv
 @[expose]
 def setOrderingEquiv {E : Type*} [Field E] (e : F ≃+* E) :
     {S : Set F // Field.IsSetOrdering S} ≃ {S' : Set E // Field.IsSetOrdering S'} where
-  toFun S := ⟨e '' S.1, S.2.image e⟩
-  invFun S' := ⟨e.symm '' S'.1, S'.2.image e.symm⟩
+  toFun S := ⟨e '' S.val, S.property.image e⟩
+  invFun S' := ⟨e.symm '' S'.val, S'.property.image e.symm⟩
   left_inv S := Subtype.ext <| by ext x; simp
   right_inv S' := Subtype.ext <| by ext y; simp
 
@@ -284,14 +286,14 @@ def setOrderingEquiv {E : Type*} [Field E] (e : F ≃+* E) :
 @[simp]
 theorem setOrderingEquiv_apply {E : Type*} [Field E] (e : F ≃+* E)
     (S : {S : Set F // Field.IsSetOrdering S}) :
-    (setOrderingEquiv e S).1 = e '' S.1 := rfl
+    (setOrderingEquiv e S).val = e '' S.val := rfl
 
 /-- Applying the inverse of `PaperLib.RingEquiv.setOrderingEquiv` computes the image under
 `e.symm`. -/
 @[simp]
 theorem setOrderingEquiv_symm_apply {E : Type*} [Field E] (e : F ≃+* E)
     (S' : {S' : Set E // Field.IsSetOrdering S'}) :
-    ((setOrderingEquiv e).symm S').1 = e.symm '' S'.1 := rfl
+    ((setOrderingEquiv e).symm S').val = e.symm '' S'.val := rfl
 
 /-- The identity ring equivalence induces the identity equivalence on set-theoretic orderings. -/
 @[simp]
@@ -329,7 +331,7 @@ theorem isFormallyReal_iff_nonempty_isOrdering :
     IsFormallyReal F ↔ Nonempty {P : _root_.Subsemiring F // P.IsOrdering} := by
   refine ⟨fun _ ↦ ?_, fun ⟨P, hP⟩ ↦ ?_⟩
   · have hsr : IsSemireal F := _root_.Field.isFormallyReal_iff_isSemireal.mp inferInstance
-    obtain ⟨P, -, hP⟩ := (_root_.Subsemiring.IsPreordering.sumSq (K := F)).exists_le_isOrdering
+    obtain ⟨P, -, hP⟩ := (_root_.Subsemiring.IsPreordering.sumSq (R := F)).exists_le_isOrdering
     exact ⟨⟨P, hP⟩⟩
   · refine isFormallyReal_iff_neg_one_notMem_sumSq.mpr fun hmem ↦ ?_
     exact hP.isPreordering.neg_one_notMem (hP.isPreordering.sumSq_le hmem)
@@ -524,9 +526,6 @@ section CoreProperties
 
 variable {E : Type*} [Field E] [IsEuclideanField E]
 
-/-- Every Euclidean field is semireal (`IsSemireal E`). -/
-instance toIsSemireal : IsSemireal E := IsFormallyReal.toIsSemireal
-
 /-- Every Euclidean field has characteristic zero. -/
 theorem charZero : CharZero E := inferInstance
 
@@ -558,7 +557,7 @@ theorem isPythagorean : IsPythagorean E where
         simpa only [pow_two] using
           (IsSquare.mul_self (b * a⁻¹)).isSumSq.add (IsSquare.mul_self (c * a⁻¹)).isSumSq
       have h10 : 1 + ((b * a⁻¹) ^ 2 + (c * a⁻¹) ^ 2) = 0 := by linear_combination hzero
-      exact IsSemireal.one_add_ne_zero hsumsq h10
+      exact IsSumSq.one_add_ne_zero hsumsq h10
 
 /-- In a Euclidean field, every sum of squares is a square. -/
 theorem isSquare_of_isSumSq {x : E} (hx : IsSumSq x) : IsSquare x :=
@@ -576,7 +575,7 @@ theorem mem_sumSq_iff_isSquare {x : E} : x ∈ _root_.Subsemiring.sumSq E ↔ Is
 
 /-- The subsemiring `Subsemiring.sumSq E` of squares on a Euclidean field is a ring ordering. -/
 theorem isOrdering_sumSq : (_root_.Subsemiring.sumSq E).IsOrdering :=
-  (_root_.Subsemiring.IsPreordering.sumSq (K := E)).isOrdering_of_isSpanning <|
+  (_root_.Subsemiring.IsPreordering.sumSq (R := E)).isOrdering_of_isSpanning <|
     _root_.Subsemiring.isSpanning_def.mpr fun x ↦ by
       simpa only [mem_sumSq_iff_isSquare] using isSquare_or_isSquare_neg x
 
@@ -612,7 +611,7 @@ theorem eq_sumSq_of_isSetOrdering {S : Set E} (hS : IsSetOrdering S) :
 /-- A Euclidean field `E` admits a unique ring ordering, namely `Subsemiring.sumSq E`. -/
 instance instUniqueSubtypeIsOrdering : Unique {P : _root_.Subsemiring E // P.IsOrdering} where
   default := ⟨_root_.Subsemiring.sumSq E, isOrdering_sumSq⟩
-  uniq P := Subtype.ext (eq_sumSq_of_isOrdering P.2)
+  uniq P := Subtype.ext (eq_sumSq_of_isOrdering P.property)
 
 /-- The unique ring ordering on a Euclidean field `E` has carrier `Subsemiring.sumSq E`. -/
 @[simp]
@@ -623,7 +622,7 @@ theorem val_default_isOrdering :
 instance instUniqueSubtypeIsSetOrdering : Unique {S : Set E // IsSetOrdering S} where
   default := ⟨(_root_.Subsemiring.sumSq E : Set E),
     Subsemiring.IsOrdering.isSetOrdering isOrdering_sumSq⟩
-  uniq S := Subtype.ext (eq_sumSq_of_isSetOrdering S.2)
+  uniq S := Subtype.ext (eq_sumSq_of_isSetOrdering S.property)
 
 /-- The unique set-theoretic ordering on `E` has carrier `(Subsemiring.sumSq E : Set E)`. -/
 @[simp]
@@ -645,7 +644,7 @@ noncomputable def linearOrder (E : Type*) [Field E] [IsEuclideanField E] : Linea
     rw [sub_add_sub_cancel] at hadd
     exact isSquare_of_isSumSq hadd
   le_antisymm x y hxy hyx := by
-    have hp := (_root_.Subsemiring.IsPreordering.sumSq (K := E)).isPointed
+    have hp := (_root_.Subsemiring.IsPreordering.sumSq (R := E)).isPointed
     have h0 : y - x = 0 := hp.eq_zero_of_mem_of_neg_mem
       (mem_sumSq_iff_isSquare.mpr hxy)
       (mem_sumSq_iff_isSquare.mpr (by simpa only [neg_sub] using hyx))
@@ -751,9 +750,9 @@ theorem of_isPythagorean_unique_isOrdering {E : Type*} [Field E] [IsPythagorean 
     hnot.2 (isPythagorean_iff_forall_isSumSq_isSquare.mp inferInstance (-x)
       (_root_.Subsemiring.mem_sumSq.mp hx))
   obtain ⟨Q₁, -, hQ₁, hx1⟩ :=
-    (_root_.Subsemiring.IsPreordering.sumSq (K := E)).exists_le_isOrdering_mem hn2
+    (_root_.Subsemiring.IsPreordering.sumSq (R := E)).exists_le_isOrdering_mem hn2
   obtain ⟨Q₂, -, hQ₂, hnx2⟩ :=
-    (_root_.Subsemiring.IsPreordering.sumSq (K := E)).exists_le_isOrdering_mem
+    (_root_.Subsemiring.IsPreordering.sumSq (R := E)).exists_le_isOrdering_mem
       (by rw [neg_neg]; exact hn1)
   have hQeq : Q₁ = Q₂ := (hP₀_uniq Q₁ hQ₁).trans (hP₀_uniq Q₂ hQ₂).symm
   have h0 : x = 0 :=

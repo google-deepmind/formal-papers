@@ -3,15 +3,21 @@ module
 public import PaperLib.Probability.GaussianTail.LogConcavity
 public import PaperLib.Probability.GaussianTail.MillsRatio
 public import PaperLib.Probability.GaussianTail.SzarekWerner
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 import PaperLib.Probability.Distributions.RectifiedGaussian.Univariate
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -20,23 +26,29 @@ import TauCeti.Probability.HasLaw
 This module builds on the canonical standard Gaussian Mills ratio `ProbabilityTheory.millsRatio`
 (`PaperLib.Probability.GaussianTail.MillsRatio`) to define the inverse Mills ratio
 `ProbabilityTheory.invMillsRatio` (`λ(z) = φ(z) / (1 - Φ(z))`), establish its reciprocity with
-`millsRatio`, derivative ODE `λ'(z) = λ(z)(λ(z) - z)`, strict monotonicity, lower bound
-`z < λ(z)`, boundary asymptotics (`M(z) → +∞`, `λ(z) → 0` as `z → -∞`, `λ(z) → +∞` as `z → +∞`),
-and closed-form upper-tail conditional expectations of univariate Gaussian laws
-(`∫ x ≥ c, x dP = μ + σ * invMillsRatio ((c - μ) / σ)`).
+`millsRatio`, derivative ODE `λ'(z) = λ(z)(λ(z) - z)`, analyticity (`ContDiff ℝ n` for all
+`n : WithTop ℕ∞`), Sampford's inequality `λ(z)(λ(z) - z) < 1`, global `1`-Lipschitz regularity,
+strict monotonicity, lower bound `z < λ(z)`, boundary asymptotics (`M(z) → +∞`, `λ(z) → 0` as
+`z → -∞`, `λ(z) → +∞` as `z → +∞`), and closed-form upper-tail conditional expectations of
+univariate Gaussian laws (`∫ x ≥ c, x dP = μ + σ * invMillsRatio ((c - μ) / σ)`).
 
 ## Main declarations
 
 * `ProbabilityTheory.invMillsRatio`: standard Gaussian inverse Mills ratio `φ(z) / (1 - Φ(z))`.
 * `ProbabilityTheory.millsRatio_eq_one_sub_cdf_div`, `ProbabilityTheory.millsRatio_eq_cdf_neg_div`,
-  `ProbabilityTheory.invMillsRatio_eq_div_cdf_neg`: CDF-based formulas for `M(z)` and `λ(z)`.
+  `ProbabilityTheory.invMillsRatio_eq_div_cdf_neg`, `ProbabilityTheory.invMillsRatio_neg`:
+  CDF-based formulas for `M(z)` and `λ(z)`.
 * `ProbabilityTheory.millsRatio_mul_invMillsRatio`,
   `ProbabilityTheory.invMillsRatio_eq_inv_millsRatio`:
   reciprocity between `M(z)` and `λ(z)`.
 * `ProbabilityTheory.invMillsRatio_zero`: `λ(0) = √(2 / π)`.
-* `ProbabilityTheory.hasDerivAt_invMillsRatio`, `ProbabilityTheory.continuous_invMillsRatio`,
-  `ProbabilityTheory.lt_invMillsRatio`, `ProbabilityTheory.strictMono_invMillsRatio`:
-  differentiability, lower bound, and global strict monotonicity of `λ`.
+* `ProbabilityTheory.hasDerivAt_invMillsRatio`, `ProbabilityTheory.deriv_invMillsRatio`,
+  `ProbabilityTheory.differentiable_invMillsRatio`, `ProbabilityTheory.contDiff_invMillsRatio`,
+  `ProbabilityTheory.continuous_invMillsRatio`, `ProbabilityTheory.lt_invMillsRatio`,
+  `ProbabilityTheory.invMillsRatio_mul_sub_lt_one`, `ProbabilityTheory.deriv_invMillsRatio_mem_Ioo`,
+  `ProbabilityTheory.strictMono_invMillsRatio`, `ProbabilityTheory.monotone_invMillsRatio`,
+  `ProbabilityTheory.lipschitzWith_one_invMillsRatio`:
+  differentiability, analyticity, Sampford's bound, `1`-Lipschitzness, and strict monotonicity.
 * `ProbabilityTheory.tendsto_millsRatio_atBot`, `ProbabilityTheory.tendsto_invMillsRatio_atBot`,
   `ProbabilityTheory.tendsto_invMillsRatio_atTop`: boundary asymptotics.
 * `ProbabilityTheory.condIntegral_gaussianReal_Ici`,
@@ -44,6 +56,11 @@ and closed-form upper-tail conditional expectations of univariate Gaussian laws
   `ProbabilityTheory.condIntegral_id_of_hasLaw_gaussianReal_zero_Ici`,
   `ProbabilityTheory.condIntegral_max_zero_of_hasLaw_gaussianReal_Ici`:
   truncated normal upper-tail conditional expectations.
+
+## References
+
+* Valerii Kremnev, *Critical volatility threshold for log-normal to power-law transition*,
+  arXiv:2601.01269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,6 +101,11 @@ theorem invMillsRatio_eq_div_cdf_neg (z : ℝ) :
     invMillsRatio z = gaussianPDFReal 0 1 z / cdf (gaussianReal 0 1) (-z) := by
   rw [invMillsRatio_def, cdf_gaussianReal_zero_one_neg]
 
+/-- `invMillsRatio (-z)` equals `φ(z) / Φ(z)`. -/
+theorem invMillsRatio_neg (z : ℝ) :
+    invMillsRatio (-z) = gaussianPDFReal 0 1 z / cdf (gaussianReal 0 1) z := by
+  rw [invMillsRatio_eq_div_cdf_neg, neg_neg, gaussianPDFReal_zero_neg]
+
 /-- The tail probability `1 - Φ(z)` is strictly positive for all `z : ℝ`. -/
 theorem one_sub_cdf_gaussianReal_pos (z : ℝ) :
     0 < 1 - cdf (gaussianReal 0 1) z :=
@@ -93,6 +115,14 @@ theorem one_sub_cdf_gaussianReal_pos (z : ℝ) :
 theorem invMillsRatio_pos (z : ℝ) : 0 < invMillsRatio z := by
   rw [invMillsRatio_def]
   exact div_pos (gaussianPDFReal_pos 0 1 z one_ne_zero) (one_sub_cdf_gaussianReal_pos z)
+
+/-- The inverse Mills ratio is nonnegative for every real `z`. -/
+theorem invMillsRatio_nonneg (z : ℝ) : 0 ≤ invMillsRatio z :=
+  (invMillsRatio_pos z).le
+
+/-- The inverse Mills ratio is nowhere zero on `ℝ`. -/
+theorem invMillsRatio_ne_zero (z : ℝ) : invMillsRatio z ≠ 0 :=
+  (invMillsRatio_pos z).ne'
 
 /-- Product of `millsRatio` and `invMillsRatio` equals `1`. -/
 @[simp]
@@ -126,9 +156,134 @@ theorem invMillsRatio_zero : invMillsRatio 0 = √(2 / π) := by
 
 end Definitions
 
-/-! ### 2. Derivatives, Bounds, and Monotonicity -/
+/-! ### 2. Derivatives, Analyticity, Bounds, and Monotonicity -/
 
 section DerivativesAndMonotonicity
+
+open scoped Interval in
+private theorem differentiable_complexGaussianUnitIntegral :
+    Differentiable ℂ (fun z : ℂ ↦ ∫ u in (0 : ℝ)..1, Complex.exp (-(z * u) ^ 2)) := by
+  intro z₀
+  let F : ℂ → ℝ → ℂ := fun z u ↦ Complex.exp (-(z * u) ^ 2)
+  let F' : ℂ → ℝ → ℂ := fun z u ↦ -(2 * z * (u : ℂ) ^ 2) * Complex.exp (-(z * u) ^ 2)
+  let B : ℝ := 2 * (‖z₀‖ + 1) * Real.exp ((‖z₀‖ + 1) ^ 2)
+  have hball : Metric.ball z₀ 1 ∈ 𝓝 z₀ := Metric.ball_mem_nhds z₀ zero_lt_one
+  have hF_meas : ∀ᶠ z in 𝓝 z₀,
+      AEStronglyMeasurable (F z) (volume.restrict (Ι (0 : ℝ) 1)) := by
+    refine Eventually.of_forall fun z ↦ ?_
+    exact (by fun_prop : Continuous fun u : ℝ ↦ F z u).aestronglyMeasurable
+  have hF_int : IntervalIntegrable (F z₀) volume 0 1 :=
+    (by fun_prop : Continuous fun u : ℝ ↦ F z₀ u).intervalIntegrable 0 1
+  have hF'_meas : AEStronglyMeasurable (F' z₀) (volume.restrict (Ι (0 : ℝ) 1)) :=
+    (by fun_prop : Continuous fun u : ℝ ↦ F' z₀ u).aestronglyMeasurable
+  have hbound : ∀ᵐ u ∂volume, u ∈ Ι (0 : ℝ) 1 →
+      ∀ z ∈ Metric.ball z₀ 1, ‖F' z u‖ ≤ B := by
+    refine ae_of_all _ fun u hu z hz ↦ ?_
+    have hu01 : u ∈ Ioc (0 : ℝ) 1 := by simpa [uIoc_of_le (zero_le_one' ℝ)] using hu
+    have hu_norm : ‖(u : ℂ)‖ ≤ 1 := by
+      rw [Complex.norm_real, Real.norm_of_nonneg hu01.1.le]
+      exact hu01.2
+    have hz_norm : ‖z‖ ≤ ‖z₀‖ + 1 := by
+      have hdist : ‖z - z₀‖ < 1 := by simpa [dist_eq_norm] using Metric.mem_ball.mp hz
+      calc
+        ‖z‖ = ‖(z - z₀) + z₀‖ := by ring_nf
+        _ ≤ ‖z - z₀‖ + ‖z₀‖ := norm_add_le _ _
+        _ ≤ ‖z₀‖ + 1 := by linarith
+    have hzu : ‖z * u‖ ≤ ‖z₀‖ + 1 := by
+      rw [norm_mul]
+      calc
+        ‖z‖ * ‖(u : ℂ)‖ ≤ (‖z₀‖ + 1) * 1 :=
+          mul_le_mul hz_norm hu_norm (norm_nonneg _) (by positivity)
+        _ = ‖z₀‖ + 1 := mul_one _
+    have hexp : ‖Complex.exp (-(z * u) ^ 2)‖ ≤ Real.exp ((‖z₀‖ + 1) ^ 2) := by
+      rw [Complex.norm_exp]
+      refine Real.exp_le_exp.mpr ?_
+      calc
+        (-(z * u) ^ 2).re ≤ ‖-(z * u) ^ 2‖ := Complex.re_le_norm _
+        _ = ‖z * u‖ ^ 2 := by rw [norm_neg, norm_pow]
+        _ ≤ (‖z₀‖ + 1) ^ 2 := by nlinarith [norm_nonneg (z * u)]
+    have hcoeff : ‖-(2 * z * (u : ℂ) ^ 2)‖ ≤ 2 * (‖z₀‖ + 1) := by
+      have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
+      rw [norm_neg, norm_mul, norm_mul, h2, norm_pow]
+      have hu2 : ‖(u : ℂ)‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg (u : ℂ)]
+      calc
+        2 * ‖z‖ * ‖(u : ℂ)‖ ^ 2 ≤ 2 * (‖z₀‖ + 1) * 1 :=
+          mul_le_mul (mul_le_mul_of_nonneg_left hz_norm (by norm_num)) hu2 (by positivity)
+            (by positivity)
+        _ = 2 * (‖z₀‖ + 1) := mul_one _
+    rw [show F' z u = -(2 * z * (u : ℂ) ^ 2) * Complex.exp (-(z * u) ^ 2) from rfl, norm_mul]
+    exact mul_le_mul hcoeff hexp (norm_nonneg _) (by positivity)
+  have hdiff : ∀ᵐ u ∂volume, u ∈ Ι (0 : ℝ) 1 →
+      ∀ z ∈ Metric.ball z₀ 1, HasDerivAt (fun w ↦ F w u) (F' z u) z := by
+    refine ae_of_all _ fun u _ z _ ↦ ?_
+    have h1 : HasDerivAt (fun w : ℂ ↦ w * (u : ℂ)) (u : ℂ) z := by
+      simpa using (hasDerivAt_id z).mul_const (u : ℂ)
+    have h2 : HasDerivAt (fun w : ℂ ↦ -(w * (u : ℂ)) ^ 2) (-(2 * z * (u : ℂ) ^ 2)) z := by
+      convert ((h1.pow 2).neg) using 1
+      ring
+    have hexp : HasDerivAt (fun w : ℂ ↦ Complex.exp (-(w * (u : ℂ)) ^ 2))
+        (Complex.exp (-(z * (u : ℂ)) ^ 2) * -(2 * z * (u : ℂ) ^ 2)) z :=
+      (Complex.hasDerivAt_exp (-(z * (u : ℂ)) ^ 2)).comp z h2
+    simpa [F, F', mul_comm] using hexp
+  exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le hball hF_meas hF_int
+    hF'_meas hbound intervalIntegrable_const hdiff).2.differentiableAt
+
+/-- Analyticity and `C^n` regularity of `cdf (gaussianReal 0 1)` for all `n : WithTop ℕ∞`. -/
+theorem contDiff_cdf_gaussianReal_zero_one {n : WithTop ℕ∞} :
+    ContDiff ℝ n (cdf (gaussianReal 0 1)) := by
+  have hfun : cdf (gaussianReal 0 1) = fun x : ℝ ↦
+      (1 + (2 / Real.sqrt Real.pi) * ((x * (Real.sqrt 2)⁻¹) *
+        (∫ u in (0 : ℝ)..1,
+          Complex.exp (-((x * (Real.sqrt 2)⁻¹ : ℝ) * u : ℂ) ^ 2)).re)) * 2⁻¹ := by
+    ext x
+    set y : ℝ := x * (Real.sqrt 2)⁻¹
+    have hcomp :
+        (∫ u in (0 : ℝ)..1, Complex.exp (-((y : ℂ) * u) ^ 2)).re =
+          ∫ u in (0 : ℝ)..1, Real.exp (-(y * u) ^ 2) := by
+      rw [← Complex.reCLM_apply, ← Complex.reCLM.intervalIntegral_comp_comm
+        ((by fun_prop : Continuous fun u : ℝ ↦ Complex.exp (-((y : ℂ) * u) ^ 2)).intervalIntegrable
+          0 1)]
+      refine intervalIntegral.integral_congr fun u _ ↦ ?_
+      rw [Complex.reCLM_apply, ← Complex.ofReal_mul, ← Complex.ofReal_pow, ← Complex.ofReal_neg,
+        ← Complex.ofReal_exp, Complex.ofReal_re]
+    have hscale :
+        y * ∫ u in (0 : ℝ)..1, Real.exp (-(y * u) ^ 2) =
+          ∫ t in (0 : ℝ)..y, Real.exp (-t ^ 2) := by
+      by_cases hy : y = 0
+      · simp [hy]
+      · have hmul := intervalIntegral.smul_integral_comp_mul_left
+          (fun t : ℝ ↦ Real.exp (-t ^ 2)) y (a := 0) (b := 1)
+        simpa [smul_eq_mul, mul_zero, mul_one] using hmul
+    rw [cdf_gaussianReal_zero_one, TauCeti.Real.erf_def, hcomp, hscale]
+    dsimp only [y]
+    rw [div_eq_mul_inv x (Real.sqrt 2)]
+    ring
+  have hG : AnalyticOnNhd ℂ
+      (fun z : ℂ ↦ ∫ u in (0 : ℝ)..1, Complex.exp (-(z * u) ^ 2)) univ := by
+    intro z _
+    exact differentiable_complexGaussianUnitIntegral.analyticAt z
+  have hre : AnalyticOnNhd ℝ
+      (fun t : ℝ ↦ (∫ u in (0 : ℝ)..1, Complex.exp (-((t : ℂ) * u) ^ 2)).re) univ := by
+    intro t _
+    have h1 : AnalyticAt ℝ
+        (fun s : ℝ ↦ ∫ u in (0 : ℝ)..1, Complex.exp (-((s : ℂ) * u) ^ 2)) t :=
+      ((hG (t : ℂ) (mem_univ _)).restrictScalars (𝕜 := ℝ)).comp
+        ((contDiff_omega_iff_analyticOnNhd.mp Complex.ofRealCLM.contDiff) t (mem_univ _))
+    exact ((contDiff_omega_iff_analyticOnNhd.mp Complex.reCLM.contDiff) _ (mem_univ _)).comp h1
+  have hcdf_an : AnalyticOnNhd ℝ (cdf (gaussianReal 0 1)) univ := by
+    rw [hfun]
+    intro x _
+    have hy : AnalyticAt ℝ (fun t : ℝ ↦ t * (Real.sqrt 2)⁻¹) x :=
+      analyticAt_id.mul analyticAt_const
+    have hcomp_an : AnalyticAt ℝ
+        (fun t : ℝ ↦
+          (∫ u in (0 : ℝ)..1,
+            Complex.exp (-(((t * (Real.sqrt 2)⁻¹ : ℝ) : ℂ) * u) ^ 2)).re) x :=
+      AnalyticAt.comp
+        (g := fun s : ℝ ↦ (∫ u in (0 : ℝ)..1, Complex.exp (-((s : ℂ) * u) ^ 2)).re)
+        (hre (x * (Real.sqrt 2)⁻¹) (mem_univ _)) hy
+    exact (analyticAt_const.add (analyticAt_const.mul (hy.mul hcomp_an))).mul analyticAt_const
+  exact (contDiff_omega_iff_analyticOnNhd.mpr hcdf_an).of_le le_top
 
 /-- Exact derivative of the inverse Mills ratio: `λ'(z) = λ(z) * (λ(z) - z)`. -/
 theorem hasDerivAt_invMillsRatio (z : ℝ) :
@@ -145,6 +300,24 @@ theorem hasDerivAt_invMillsRatio (z : ℝ) :
   field_simp [hm]
   ring
 
+/-- Pointwise `deriv` formula for `invMillsRatio`. -/
+@[simp]
+theorem deriv_invMillsRatio (z : ℝ) :
+    deriv invMillsRatio z = invMillsRatio z * (invMillsRatio z - z) :=
+  (hasDerivAt_invMillsRatio z).deriv
+
+/-- Differentiability of `invMillsRatio` on `ℝ`. -/
+theorem differentiable_invMillsRatio : Differentiable ℝ invMillsRatio :=
+  fun z ↦ (hasDerivAt_invMillsRatio z).differentiableAt
+
+/-- Analyticity and `C^n` regularity of `invMillsRatio` for all `n : WithTop ℕ∞`. -/
+@[fun_prop]
+theorem contDiff_invMillsRatio {n : WithTop ℕ∞} : ContDiff ℝ n invMillsRatio := by
+  rw [show invMillsRatio = fun z ↦ gaussianPDFReal 0 1 z / (1 - cdf (gaussianReal 0 1) z) from
+    funext invMillsRatio_def]
+  exact (contDiff_gaussianPDFReal 0 1).div (contDiff_const.sub contDiff_cdf_gaussianReal_zero_one)
+    fun z ↦ (one_sub_cdf_gaussianReal_pos z).ne'
+
 /-- `invMillsRatio` is continuous on `ℝ`. -/
 theorem continuous_invMillsRatio : Continuous invMillsRatio :=
   continuous_iff_continuousAt.mpr fun z ↦ (hasDerivAt_invMillsRatio z).continuousAt
@@ -156,11 +329,60 @@ theorem lt_invMillsRatio (z : ℝ) : z < invMillsRatio z := by
   rw [invMillsRatio_eq_inv_millsRatio, inv_eq_one_div]
   exact (lt_div_iff₀ hm).mpr h
 
+/-- **Sampford's inequality** in inverse Mills ratio form:
+`λ(z) * (λ(z) - z) < 1` for every `z : ℝ`. -/
+theorem invMillsRatio_mul_sub_lt_one (z : ℝ) :
+    invMillsRatio z * (invMillsRatio z - z) < 1 := by
+  have hq_pos : 0 < gaussianQ z := gaussianQ_pos z
+  have hq_sq : 0 < gaussianQ z ^ 2 := sq_pos_of_pos hq_pos
+  have hs := sampford_strict_inequality z
+  have hlam : invMillsRatio z = gaussianPDFReal 0 1 z / gaussianQ z := by
+    rw [invMillsRatio_def, gaussianQ_eq_one_sub_cdf]
+  rw [hlam]
+  rw [show (gaussianPDFReal 0 1 z / gaussianQ z) * (gaussianPDFReal 0 1 z / gaussianQ z - z) =
+      1 - (gaussianQ z ^ 2 + gaussianQ z * gaussianPDFReal 0 1 z * z -
+        gaussianPDFReal 0 1 z ^ 2) / gaussianQ z ^ 2 by
+      field_simp [hq_pos.ne']
+      ring]
+  linarith [div_pos hs hq_sq]
+
+/-- Strict positivity `0 < deriv invMillsRatio z` for every `z : ℝ`. -/
+theorem deriv_invMillsRatio_pos (z : ℝ) : 0 < deriv invMillsRatio z := by
+  rw [deriv_invMillsRatio]
+  exact mul_pos (invMillsRatio_pos z) (sub_pos.mpr (lt_invMillsRatio z))
+
+/-- Strict upper bound `deriv invMillsRatio z < 1` for every `z : ℝ`. -/
+theorem deriv_invMillsRatio_lt_one (z : ℝ) : deriv invMillsRatio z < 1 := by
+  rw [deriv_invMillsRatio]
+  exact invMillsRatio_mul_sub_lt_one z
+
+/-- Open unit-interval enclosure `0 < deriv invMillsRatio z ∧ deriv invMillsRatio z < 1`
+for every `z : ℝ`. -/
+theorem deriv_invMillsRatio_mem_Ioo (z : ℝ) :
+    0 < deriv invMillsRatio z ∧ deriv invMillsRatio z < 1 :=
+  ⟨deriv_invMillsRatio_pos z, deriv_invMillsRatio_lt_one z⟩
+
 /-- The inverse Mills ratio is strictly increasing on `ℝ`. -/
 theorem strictMono_invMillsRatio : StrictMono invMillsRatio := by
   intro a b hab
   rw [invMillsRatio_eq_inv_millsRatio, invMillsRatio_eq_inv_millsRatio]
   exact (inv_lt_inv₀ (millsRatio_pos a) (millsRatio_pos b)).mpr (strictAnti_millsRatio hab)
+
+/-- The inverse Mills ratio is monotone on `ℝ`. -/
+theorem monotone_invMillsRatio : Monotone invMillsRatio :=
+  strictMono_invMillsRatio.monotone
+
+/-- **Sampford's global 1-Lipschitz bound**: `invMillsRatio` is 1-Lipschitz on `ℝ`. -/
+theorem lipschitzWith_one_invMillsRatio : LipschitzWith 1 invMillsRatio := by
+  refine lipschitzWith_of_nnNorm_deriv_le differentiable_invMillsRatio fun z ↦ ?_
+  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one, Real.norm_eq_abs, abs_le]
+  have h := deriv_invMillsRatio_mem_Ioo z
+  exact ⟨(by linarith [h.1]), h.2.le⟩
+
+/-- Pointwise 1-Lipschitz inequality `|λ(x) - λ(y)| ≤ |x - y|` for `invMillsRatio`. -/
+theorem abs_invMillsRatio_sub_le (x y : ℝ) :
+    |invMillsRatio x - invMillsRatio y| ≤ |x - y| := by
+  simpa [Real.dist_eq] using lipschitzWith_one_invMillsRatio.dist_le_mul x y
 
 end DerivativesAndMonotonicity
 
@@ -203,7 +425,7 @@ private lemma gaussianReal_eq_map_affine (μ σ : ℝ) :
     gaussianReal μ ⟨σ ^ 2, sq_nonneg σ⟩ =
       (gaussianReal 0 1).map (fun z : ℝ ↦ μ + σ * z) := by
   rw [gaussianReal_map_const_add_const_mul, mul_zero, add_zero, mul_one]
-  exact congrArg (gaussianReal μ) (Subtype.ext rfl)
+  exact congrArg (gaussianReal μ) (Nonneg.ext rfl)
 
 private lemma gaussianReal_real_Ici (μ : ℝ) {σ : ℝ} (hσ : 0 < σ) (c : ℝ) :
     (gaussianReal μ ⟨σ ^ 2, sq_nonneg σ⟩).real (Set.Ici c) =

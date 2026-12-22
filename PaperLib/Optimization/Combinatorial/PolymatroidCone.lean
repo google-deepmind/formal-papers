@@ -92,6 +92,8 @@ set `E`. All results are proved unconditionally under standard Lean axioms.
   Theory **43** (1997), no. 6, 1924–1934, `doi:10.1109/18.641556`.
 * [G. M. Ziegler, *Lectures on Polytopes*][ziegler1995], Graduate Texts in Mathematics **152**,
   Springer-Verlag, New York, 1995.
+* Laszlo Csirmaz, *On the Supremum of Singleton Ratios in Submodular Functions*,
+  arXiv:2604.23634 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -765,7 +767,7 @@ theorem exists_linearIndependent_active_dual_of_isExtremalRayGen [Module.Finite 
     simp only [Set.mem_range, ψ]
     constructor
     · rintro ⟨i, rfl⟩
-      exact hb_fin.mem_toFinset.mp (e i).2
+      exact hb_fin.mem_toFinset.mp (e i).property
     · intro hφ
       refine ⟨e.symm ⟨φ, hb_fin.mem_toFinset.mpr hφ⟩, ?_⟩
       simp

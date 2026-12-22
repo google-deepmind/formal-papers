@@ -801,35 +801,36 @@ theorem IsSubProbWeightSeq.pos_decreasingRearrangement_iff {α : ℕ → ℝ} (h
 and $\{k \in \mathbb{N} \mid 0 < \alpha^\downarrow_k\}$ for $\alpha \in \mathcal{A}$. -/
 noncomputable def posSupportEquiv {α : ℕ → ℝ} (hα : IsSubProbWeightSeq α) :
     {i : ℕ | 0 < α i} ≃ {k : ℕ | 0 < TauCeti.decreasingRearrangement α k} where
-  toFun i := ⟨posRank α i.1, (hα.pos_decreasingRearrangement_iff _).mpr ⟨i.1, i.2, rfl⟩⟩
+  toFun i := ⟨posRank α i.val, (hα.pos_decreasingRearrangement_iff _).mpr ⟨i.val, i.property, rfl⟩⟩
   invFun k :=
-    let hex := (hα.pos_decreasingRearrangement_iff k.1).mp k.2
+    let hex := (hα.pos_decreasingRearrangement_iff k.val).mp k.property
     ⟨hex.choose, hex.choose_spec.1⟩
   left_inv i := by
     ext; dsimp only
-    have hex : ∃ j : ℕ, 0 < α j ∧ posRank α j = posRank α i.1 := ⟨i.1, i.2, rfl⟩
-    exact hα.injOn_posRank hex.choose_spec.1 i.2 hex.choose_spec.2
-  right_inv k := by ext; exact ((hα.pos_decreasingRearrangement_iff k.1).mp k.2).choose_spec.2
+    have hex : ∃ j : ℕ, 0 < α j ∧ posRank α j = posRank α i.val := ⟨i.val, i.property, rfl⟩
+    exact hα.injOn_posRank hex.choose_spec.1 i.property hex.choose_spec.2
+  right_inv k :=
+    by ext; exact ((hα.pos_decreasingRearrangement_iff k.val).mp k.property).choose_spec.2
 
 /-- Underlying natural-number value of `ProbabilityTheory.posSupportEquiv`: the rank
 $r_\alpha(i)$. -/
 @[simp, grind =]
 lemma coe_posSupportEquiv_apply {α : ℕ → ℝ} (hα : IsSubProbWeightSeq α) (i : {i : ℕ | 0 < α i}) :
     ((posSupportEquiv hα i : {k : ℕ | 0 < TauCeti.decreasingRearrangement α k}) : ℕ) =
-      posRank α i.1 := rfl
+      posRank α i.val := rfl
 
 /-- Applying `ProbabilityTheory.posRank` to `(posSupportEquiv hα).symm k` recovers $k$. -/
 @[simp, grind =]
 lemma posRank_posSupportEquiv_symm {α : ℕ → ℝ} (hα : IsSubProbWeightSeq α)
     (k : {k : ℕ | 0 < TauCeti.decreasingRearrangement α k}) :
-    posRank α ((posSupportEquiv hα).symm k : ℕ) = k.1 :=
+    posRank α ((posSupportEquiv hα).symm k : ℕ) = k.val :=
   congrArg Subtype.val ((posSupportEquiv hα).apply_symm_apply k)
 
 /-- `TauCeti.decreasingRearrangement` at `ProbabilityTheory.posSupportEquiv` recovers $\alpha_i$. -/
 lemma decreasingRearrangement_posSupportEquiv {α : ℕ → ℝ} (hα : IsSubProbWeightSeq α)
     (i : {i : ℕ | 0 < α i}) :
-    TauCeti.decreasingRearrangement α (posSupportEquiv hα i) = α i.1 :=
-  hα.decreasingRearrangement_posRank i.2
+    TauCeti.decreasingRearrangement α (posSupportEquiv hα i) = α i.val :=
+  hα.decreasingRearrangement_posRank i.property
 
 private lemma support_subset_pos_of_nonneg {f : ℕ → ℝ} (hf : ∀ i, 0 ≤ f i) :
     Function.support f ⊆ {i : ℕ | 0 < f i} := fun i hne ↦ lt_of_le_of_ne (hf i) (Ne.symm hne)
@@ -904,10 +905,11 @@ private noncomputable def superlevelEquivOfPosSupportEquiv {α β : ℕ → ℝ}
     (e : {i : ℕ | 0 < α i} ≃ {j : ℕ | 0 < β j})
     (he : ∀ i : {i : ℕ | 0 < α i}, β (e i) = α i) {x : ℝ} (hx : 0 < x) :
     {i : ℕ | x ≤ α i} ≃ {j : ℕ | x ≤ β j} where
-  toFun i := ⟨(e ⟨i.1, lt_of_lt_of_le hx i.2⟩).1, by rw [Set.mem_ofPred_eq, he]; exact i.2⟩
-  invFun j := ⟨(e.symm ⟨j.1, lt_of_lt_of_le hx j.2⟩).1, by
-    have h1 := he (e.symm ⟨j.1, lt_of_lt_of_le hx j.2⟩)
-    simp only [Equiv.apply_symm_apply] at h1; rw [Set.mem_ofPred_eq, ← h1]; exact j.2⟩
+  toFun i := ⟨(e ⟨i.val, lt_of_lt_of_le hx i.property⟩).val, by
+    rw [Set.mem_ofPred_eq, he]; exact i.property⟩
+  invFun j := ⟨(e.symm ⟨j.val, lt_of_lt_of_le hx j.property⟩).val, by
+    have h1 := he (e.symm ⟨j.val, lt_of_lt_of_le hx j.property⟩)
+    simp only [Equiv.apply_symm_apply] at h1; rw [Set.mem_ofPred_eq, ← h1]; exact j.property⟩
   left_inv i := by ext; simp
   right_inv j := by ext; simp
 
@@ -978,7 +980,7 @@ theorem decreasingRearrangement_eq_iff {α β : ℕ → ℝ}
     have h2 : posSupportEquiv hβ (e i) = Equiv.subtypeEquivRight hiff (posSupportEquiv hα i) :=
       (posSupportEquiv hβ).apply_symm_apply _
     rw [← decreasingRearrangement_posSupportEquiv hβ (e i), h2]
-    exact (congrFun heq.symm (posSupportEquiv hα i).1).trans
+    exact (congrFun heq.symm (posSupportEquiv hα i).val).trans
       (decreasingRearrangement_posSupportEquiv hα i)
   · refine eq_of_isDecreasingWeightSeq_of_ncard_ge_eq
       hα.isDecreasingWeightSeq_decreasingRearrangement

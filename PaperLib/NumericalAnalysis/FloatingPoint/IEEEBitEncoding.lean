@@ -17,6 +17,12 @@ increment arithmetic (`ieee754MaskExp_add_mul_exp_lsb`, `ieee754MaskExp_add_exp_
 `ieee754MaskExp_add_two_pow_prec`, `ieee754Value_maskExp_add_mul_exp_lsb`,
 `ieee754Value_maskExp_add_exp_lsb`, `ieee754Value_maskExp_add_two_pow_prec`) for IEEE-754 binary
 interchange formats (`BinaryFormat`).
+
+## References
+
+* Ahmad Abdelfattah, Jack Dongarra, Massimiliano Fasi, Mantas Mikaitis, Françoise Tisseur,
+  *Analysis of Floating-Point Matrix Multiplication Computed via Integer Arithmetic*,
+  arXiv:2506.11277 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -30,11 +36,11 @@ section BitPacking
 /-- Pack sign bit `s : Fin 2`, biased exponent field `expField`, and trailing significand
 field `fracField` into an unsigned integer for exponent width `bE` and precision `p`. -/
 def ieee754Bits (bE p : ℕ) (s : Fin 2) (expField fracField : ℕ) : ℕ :=
-  s.1 * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField
+  s.val * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField
 
 theorem ieee754Bits_def (bE p : ℕ) (s : Fin 2) (expField fracField : ℕ) :
     ieee754Bits bE p s expField fracField =
-      s.1 * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField := by rfl
+      s.val * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField := by rfl
 
 /-- Extract the sign bit `bits / 2 ^ (bE + (p - 1))` from an IEEE-754 bit pattern. -/
 def ieee754SignBit (bE p bits : ℕ) : ℕ := bits / 2 ^ (bE + (p - 1))
@@ -100,12 +106,12 @@ theorem ieee754Bits_lt_two_pow {bE p : ℕ} (s : Fin 2) {expField fracField : �
     (hexp : expField < 2 ^ bE) (hfrac : fracField < 2 ^ (p - 1)) :
     ieee754Bits bE p s expField fracField < 2 ^ (1 + bE + (p - 1)) := by
   rw [ieee754Bits_def]
-  have hs : s.1 ≤ 1 := Nat.lt_succ_iff.mp s.2
+  have hs : s.val ≤ 1 := Nat.lt_succ_iff.mp s.isLt
   have hpow1 : 2 ^ (bE + (p - 1)) = 2 ^ bE * 2 ^ (p - 1) := pow_add 2 bE (p - 1)
   have hpow2 : 2 ^ (1 + bE + (p - 1)) = (2 ^ bE + 2 ^ bE) * 2 ^ (p - 1) := by
     rw [show 1 + bE + (p - 1) = 1 + (bE + (p - 1)) by ring, pow_add, pow_one, two_mul, hpow1,
       add_mul]
-  have hmul_s : s.1 * 2 ^ (bE + (p - 1)) ≤ 1 * 2 ^ (bE + (p - 1)) := Nat.mul_le_mul_right _ hs
+  have hmul_s : s.val * 2 ^ (bE + (p - 1)) ≤ 1 * 2 ^ (bE + (p - 1)) := Nat.mul_le_mul_right _ hs
   have hmul_e : (expField + 1) * 2 ^ (p - 1) ≤ 2 ^ bE * 2 ^ (p - 1) :=
     Nat.mul_le_mul_right _ hexp
   rw [hpow2, hpow1] at *
@@ -116,8 +122,8 @@ theorem ieee754Bits_lt_two_pow {bE p : ℕ} (s : Fin 2) {expField fracField : �
     (hfrac : fracField < 2 ^ (p - 1)) :
     ieee754FracField p (ieee754Bits bE p s expField fracField) = fracField := by
   rw [ieee754FracField_def, ieee754Bits_def]
-  have hrew : s.1 * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField =
-      fracField + 2 ^ (p - 1) * (s.1 * 2 ^ bE + expField) := by rw [pow_add]; ring
+  have hrew : s.val * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField =
+      fracField + 2 ^ (p - 1) * (s.val * 2 ^ bE + expField) := by rw [pow_add]; ring
   rw [hrew, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hfrac]
 
 /-- Round-trip extraction of the biased exponent field from `ieee754Bits`. -/
@@ -125,23 +131,23 @@ theorem ieee754Bits_lt_two_pow {bE p : ℕ} (s : Fin 2) {expField fracField : �
     (hexp : expField < 2 ^ bE) (hfrac : fracField < 2 ^ (p - 1)) :
     ieee754ExpField bE p (ieee754Bits bE p s expField fracField) = expField := by
   rw [ieee754ExpField_def, ieee754Bits_def]
-  have hrew : s.1 * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField =
-      fracField + 2 ^ (p - 1) * (expField + 2 ^ bE * s.1) := by rw [pow_add]; ring
+  have hrew : s.val * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField =
+      fracField + 2 ^ (p - 1) * (expField + 2 ^ bE * s.val) := by rw [pow_add]; ring
   rw [hrew, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hfrac, zero_add,
     Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hexp]
 
 /-- Round-trip extraction of the sign bit from `ieee754Bits`. -/
 @[simp, grind =] theorem ieee754SignBit_bits (bE p : ℕ) (s : Fin 2) {expField fracField : ℕ}
     (hexp : expField < 2 ^ bE) (hfrac : fracField < 2 ^ (p - 1)) :
-    ieee754SignBit bE p (ieee754Bits bE p s expField fracField) = s.1 := by
+    ieee754SignBit bE p (ieee754Bits bE p s expField fracField) = s.val := by
   rw [ieee754SignBit_def, ieee754Bits_def]
   have hrem : expField * 2 ^ (p - 1) + fracField < 2 ^ (bE + (p - 1)) := by
     have hmul : (expField + 1) * 2 ^ (p - 1) ≤ 2 ^ bE * 2 ^ (p - 1) :=
       Nat.mul_le_mul_right _ hexp
     rw [pow_add]
     linarith [show (expField + 1) * 2 ^ (p - 1) = expField * 2 ^ (p - 1) + 2 ^ (p - 1) by ring]
-  have hrew : s.1 * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField =
-      (expField * 2 ^ (p - 1) + fracField) + 2 ^ (bE + (p - 1)) * s.1 := by ring
+  have hrew : s.val * 2 ^ (bE + (p - 1)) + expField * 2 ^ (p - 1) + fracField =
+      (expField * 2 ^ (p - 1) + fracField) + 2 ^ (bE + (p - 1)) * s.val := by ring
   rw [hrew, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hrem, zero_add]
 
 /-- Round-trip extraction of the masked exponent field from `ieee754Bits`. -/
@@ -304,7 +310,7 @@ theorem isFiniteBinaryFloat_ieee754Value (fmt : BinaryFormat) (bits : ℕ) :
       rw [hval0]; exact isFiniteBinaryFloat_zero fmt
 
 private lemma sign_neg_one_pow_mul_natAbs (m : ℤ) :
-    ((-1 : ℝ) ^ (if 0 ≤ m then (0 : Fin 2) else 1).1) * (m.natAbs : ℝ) = (m : ℝ) := by
+    ((-1 : ℝ) ^ (if 0 ≤ m then (0 : Fin 2) else 1).val) * (m.natAbs : ℝ) = (m : ℝ) := by
   by_cases hm : 0 ≤ m
   · simp [hm]
   · have habs : ((m.natAbs : ℤ) : ℝ) = -(m : ℝ) := by

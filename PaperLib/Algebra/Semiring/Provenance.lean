@@ -51,6 +51,11 @@ ring isomorphism with `MinTropical (WithTop NNReal)`, and nontrivial class-separ
   `ProvenanceSemiring.exists_nontrivial_isFullyIdempotent_not_isAbsorptive`,
   `ProvenanceSemiring.exists_nontrivial_isAbsorptive_not_isMulIdempotent`: nontrivial
   separation witnesses among idempotence and absorption classes.
+
+## References
+
+* Erich Grädel, Lovro Mrkonjić, *Elementary equivalence versus isomorphism in semiring
+  semantics*, arXiv:2102.05473 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,7 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.GroupTheory.Perm.Fin
-public import TauCeti.Combinatorics.Young.StandardTableau.Corner
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Fun
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Path
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Data.Finset.Max
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
@@ -58,6 +61,11 @@ developed in a companion module.
   are connected using the top color at most once.
 * `DualEquivalence.permDualEquiv_nontrivial`, `DualEquivalence.sytDualEquiv_nontrivial`:
   nontrivial witnesses on `Equiv.Perm (Fin 3)` and shape `(2, 1)`.
+
+## References
+
+* Oleg Ogievetsky, Senya Shlosman, *The major index (maj) and its Schützenberger dual*,
+  arXiv:2502.02262 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -607,13 +615,14 @@ private theorem eq_of_sytReadingPos_eq {c d : ℕ × ℕ} (hc : c ∈ μ) (hd : 
 /-- Bijection between the cells of `μ` and `Fin μ.card` in bottom-to-top, left-to-right row
 reading order. -/
 noncomputable def sytReadingEquiv (μ : YoungDiagram) : ↥μ.cells ≃ Fin μ.card :=
-  Equiv.ofBijective (fun c => ⟨sytReadingPos μ c.1, sytReadingPos_lt_card c.2⟩)
+  Equiv.ofBijective (fun c => ⟨sytReadingPos μ c.val, sytReadingPos_lt_card c.property⟩)
     ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun c d h => Subtype.ext (eq_of_sytReadingPos_eq c.2 d.2 (congrArg Fin.val h)), by simp⟩)
+      ⟨fun c d h => Subtype.ext (eq_of_sytReadingPos_eq c.property d.property (congrArg Fin.val h)),
+        by simp⟩)
 
 @[simp]
 theorem sytReadingEquiv_apply_val (μ : YoungDiagram) (c : ↥μ.cells) :
-    (sytReadingEquiv μ c).val = sytReadingPos μ c.1 := (rfl)
+    (sytReadingEquiv μ c).val = sytReadingPos μ c.val := (rfl)
 
 /-- The bottom-to-top, left-to-right row reading word of a standard Young tableau `T`, packaged
 as a permutation `Equiv.Perm (Fin μ.card)` sending reading position `p` to the entry at `p`. -/
@@ -1000,8 +1009,9 @@ private theorem sytDualEquiv_extend {μ : YoungDiagram} {c : ℕ × ℕ}
           YoungTableau.colIndex (StandardYoungTableau.extend hc T).toTableau ⟨x.val, by omega⟩) =
         (YoungTableau.rowIndex T.toTableau x, YoungTableau.colIndex T.toTableau x) := fun x => by
       set d := T.toTableau.symm x
-      have hd : d.1 ≠ c := (hc.mem_erase_iff.mp d.2).2
-      have hval : (StandardYoungTableau.extend hc T).toTableau ⟨d.1, (hc.mem_erase_iff.mp d.2).1⟩ =
+      have hd : d.val ≠ c := (hc.mem_erase_iff.mp d.property).2
+      have hval : (StandardYoungTableau.extend hc T).toTableau ⟨d.val,
+        (hc.mem_erase_iff.mp d.property).1⟩ =
           ⟨x.val, by omega⟩ := Fin.ext (by
         rw [StandardYoungTableau.toTableau_apply,
           StandardYoungTableau.extend_apply_val_of_ne hc T _ hd]
@@ -1044,13 +1054,13 @@ private theorem sytDualEquiv_extend {μ : YoungDiagram} {c : ℕ × ℕ}
         StandardYoungTableau.extend hc (sytSwapAdj T j hj hr2 hc2) := by
     intro j hj hj' hr1 hc1 hr2 hc2
     apply StandardYoungTableau.ext; intro d; apply Fin.ext; rw [sytSwapAdj_apply]
-    by_cases hdc : d.1 = c
+    by_cases hdc : d.val = c
     · have hval := StandardYoungTableau.extend_apply_val_of_eq hc T d hdc
       rw [StandardYoungTableau.extend_apply_val_of_eq hc _ d hdc,
         Equiv.swap_apply_of_ne_of_ne (fin_ne_of_val_ne (by dsimp; omega))
           (fin_ne_of_val_ne (by dsimp; omega)), hval]
     · rw [StandardYoungTableau.extend_apply_val_of_ne hc _ d hdc, sytSwapAdj_apply]
-      set x := T ⟨d.1, hc.mem_erase_iff.mpr ⟨d.2, hdc⟩⟩
+      set x := T ⟨d.val, hc.mem_erase_iff.mpr ⟨d.property, hdc⟩⟩
       have hval := StandardYoungTableau.extend_apply_val_of_ne hc T d hdc
       by_cases hx1 : x.val = j
       · rw [show StandardYoungTableau.extend hc T d = ⟨j, by omega⟩ from Fin.ext (hval.trans hx1),

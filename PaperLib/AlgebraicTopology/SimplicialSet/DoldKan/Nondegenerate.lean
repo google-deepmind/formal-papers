@@ -50,6 +50,11 @@ categories (and concrete `ModuleCat R`), extending `Mathlib.AlgebraicTopology.Do
   `isCompl_cosimplicialNormalizedSubmodule_degenerateSubmodule`,
   `cosimplicialNormalizedToQuotientLinearEquiv` (`ModuleCat R` submodule characterizations), plus
   `[Nontrivial]` witnesses in `AddCommGrpCat.{0}`.
+
+## References
+
+* Yin Li, *Aspherical Lagrangian submanifolds, Audin's conjecture and cyclic dilations*,
+  arXiv:2308.05086 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

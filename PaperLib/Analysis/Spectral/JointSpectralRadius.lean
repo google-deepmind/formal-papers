@@ -34,6 +34,11 @@ proved under standard Lean axioms via weighted Berberian ultrapower spaces and B
   squared-root operator-norm limit formulas for $r_{ap}(T)$.
 * `ContinuousLinearMap.jointApproxSpectralRadius_smul_one`: exact evaluation on scalar operator
   tuples $(c_1 I, \dots, c_d I)$.
+
+## References
+
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,11 +107,11 @@ private structure WeightedPre {H : Type u} [NormedAddCommGroup H] [InnerProductS
   val : weightedSub H
 
 private abbrev WeightedPre.seq {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] {W : WeightSeq H} (x : WeightedPre W) : ℕ → H := x.val.1
+    [CompleteSpace H] {W : WeightSeq H} (x : WeightedPre W) : ℕ → H := x.val.val
 
 private lemma WeightedPre.isBounded {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] {W : WeightSeq H} (x : WeightedPre W) :
-    Bornology.IsBounded (Set.range x.seq) := x.val.2
+    Bornology.IsBounded (Set.range x.seq) := x.val.property
 
 private lemma WeightedPre.val_injective {H : Type u} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {W : WeightSeq H} :

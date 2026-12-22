@@ -101,8 +101,9 @@ theorem measurePreserving_pi_prod {α β : Type*} [MeasurableSpace α] [Measurab
             ⇑(MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) ↦ β) 0)) =
         ⇑(piProdEquiv α β (m + 1)).symm by
       funext ⟨p, q⟩ i; dsimp only [Function.comp_apply, Prod.map]
-      rw [MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons]
-      refine Fin.cases rfl (fun j ↦ ?_) i; simp [piProdEquiv, Fin.tail]) ▸ hcomb
+      simp only [MeasurableEquiv.piFinSuccAbove_symm_apply]
+      refine Fin.cases rfl (fun j ↦ ?_) i
+      simp [piProdEquiv, Fin.tail]) ▸ hcomb
 
 private lemma measurableSet_avg_abs_sub_gt {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {f : α × β → ℝ} (hf : Measurable f) (n : ℕ) (c ε : ℝ) :
@@ -528,8 +529,8 @@ theorem exists_norm_le_shiftedEmpiricalLoss_le_of_gordonPrimalVal_le
   rw [iSup_gordonPrimalKernel_eq_shiftedEmpiricalLoss_of_norm_le hn
     (mul_nonneg (by linarith) (Real.sqrt_nonneg _)) hLip hconv δ G
     (norm_toEuclideanLin_le_mul_sqrt G hG
-      (by rw [← dist_zero_right]; exact Metric.mem_closedBall.1 x.2) hRw)]
-  exact hx₀_min x.2
+      (by rw [← dist_zero_right]; exact Metric.mem_closedBall.1 x.property) hRw)]
+  exact hx₀_min x.property
 
 end PointUpper
 
@@ -550,7 +551,7 @@ private lemma exists_interval_shell_cover {a b w : ℝ} (hab : a ≤ b) (hw : 0 
   have hb_eq : a + (m : ℝ) * step = b := by dsimp [step]; field_simp; ring
   let lo : Fin m → ℝ := fun k ↦ a + (k : ℝ) * step
   let hi : Fin m → ℝ := fun k ↦ a + ((k : ℝ) + 1) * step
-  refine ⟨m, lo, hi, fun k ↦ ⟨by dsimp [lo]; nlinarith [Nat.cast_nonneg (α := ℝ) k.1],
+  refine ⟨m, lo, hi, fun k ↦ ⟨by dsimp [lo]; nlinarith [Nat.cast_nonneg (α := ℝ) k.val],
       by dsimp [lo, hi]; linarith, (add_le_add_right (mul_le_mul_of_nonneg_right
         (by exact_mod_cast k.isLt : ((k : ℝ) + 1) ≤ (m : ℝ)) hstep_nn) a).trans_eq hb_eq,
       by dsimp [lo, hi]; linarith⟩, fun r hr ↦ ?_⟩
@@ -583,13 +584,13 @@ private lemma gordonPrimalVal_le_iSup_of_mem (ρ₀ : ℝ → ℝ) {n p : ℕ} {
     refine ⟨moreauGordonPsi (p := p) ρ₀ R_w δ 0 0, ?_⟩; rintro _ ⟨x, rfl⟩
     obtain ⟨M, hM⟩ := ((isCompact_closedBall 0 (√(n : ℝ))⁻¹).image_of_continuousOn
       ((Continuous.inner continuous_id continuous_const).continuousOn.add
-        ((continuousOn_moreauGordonPsi ρ₀ hRw δ {x.1} S_y).comp
+        ((continuousOn_moreauGordonPsi ρ₀ hRw δ {x.val} S_y).comp
           (continuousOn_const.prodMk continuousOn_id)
-          fun y hy ↦ ⟨Set.mem_singleton x.1, hy⟩) :
+          fun y hy ↦ ⟨Set.mem_singleton x.val, hy⟩) :
         ContinuousOn (fun y : EuclideanSpace ℝ (Fin n) ↦
-          inner ℝ y (WithLp.toLp 2 (G.mulVec x.1.ofLp)) +
-            Function.uncurry (moreauGordonPsi (p := p) ρ₀ R_w δ) (x.1, y)) S_y)).bddAbove
-    have hle0 := le_ciSup ⟨M, Set.forall_mem_range.2 fun (y : S_y) ↦ hM ⟨y.1, y.2, rfl⟩⟩
+          inner ℝ y (WithLp.toLp 2 (G.mulVec x.val.ofLp)) +
+            Function.uncurry (moreauGordonPsi (p := p) ρ₀ R_w δ) (x.val, y)) S_y)).bddAbove
+    have hle0 := le_ciSup ⟨M, Set.forall_mem_range.2 fun (y : S_y) ↦ hM ⟨y.val, y.property, rfl⟩⟩
       ⟨0, Metric.mem_closedBall_self (by positivity)⟩
     exact (by rw [gordonPrimalKernel_zero_right, moreauGordonPsi_def, moreauGordonPsi_def] :
       gordonPrimalKernel (moreauGordonPsi ρ₀ R_w δ) G x 0 =

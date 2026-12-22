@@ -85,6 +85,12 @@ permutations and reflections from `TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.
   `Dynamics.exists_inertiaTensor_diagonal_strictMono_pos`,
   `Dynamics.inertiaTensor_unit_collinear_witness`,
   `Dynamics.exists_inertiaTensor_diagonal_two_eq_zero`.
+
+## References
+
+* Toshiaki Fujiwara, Ernesto Pérez-Chavela, Shuqiang Zhu, *Equivalence of Rigid Motions and
+  Relative Equilibria in the N-Body Problem on the Two-Sphere*, arXiv:2409.16545 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,7 +365,7 @@ theorem exists_specialOrthogonal_diagonal_sorted
   let U : Matrix (Fin 3) (Fin 3) ℝ := (hA.eigenvectorUnitary : Matrix (Fin 3) (Fin 3) ℝ)
   have hU_orth : U ∈ Matrix.orthogonalGroup (Fin 3) ℝ := by
     rw [Matrix.mem_orthogonalGroup_iff]
-    have hUU := (Matrix.mem_unitaryGroup_iff).mp hA.eigenvectorUnitary.2
+    have hUU := (Matrix.mem_unitaryGroup_iff).mp hA.eigenvectorUnitary.property
     simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using hUU
   have hU_diag : Uᵀ * A * U = Matrix.diagonal hA.eigenvalues := by
     have hspec := hA.conjStarAlgAut_star_eigenvectorUnitary
@@ -390,7 +396,7 @@ theorem exists_specialOrthogonal_diagonal_sorted
   · let J : Matrix (Fin 3) (Fin 3) ℝ :=
       (TauCeti.orthogonalDiagonalReflection ℝ (0 : Fin 3) : Matrix (Fin 3) (Fin 3) ℝ)
     have hJ_orth : J ∈ Matrix.orthogonalGroup (Fin 3) ℝ :=
-      (TauCeti.orthogonalDiagonalReflection ℝ (0 : Fin 3)).2
+      (TauCeti.orthogonalDiagonalReflection ℝ (0 : Fin 3)).property
     have hJ_det : J.det = -1 := TauCeti.det_orthogonalDiagonalReflection ℝ (0 : Fin 3)
     have hJ_diag : Jᵀ * Matrix.diagonal (hA.eigenvalues ∘ τ) * J =
         Matrix.diagonal (hA.eigenvalues ∘ τ) := by
@@ -426,7 +432,7 @@ theorem diagonal_conj_coordinateRotation {n : Type*} [Fintype n] [DecidableEq n]
     (TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation (R := R) a b hab : Matrix n n R)
   have hC_orth : Cᵀ * C = 1 :=
     (Matrix.mem_orthogonalGroup_iff' n R).1
-      (TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation (R := R) a b hab).2.1
+      (TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation (R := R) a b hab).property.1
   have hcomm : Matrix.diagonal d * C = C * Matrix.diagonal (d ∘ Equiv.swap a b) := by
     refine Matrix.ext_of_mulVec_single fun j ↦ ?_
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
@@ -459,7 +465,7 @@ theorem coordinateRotation_conj_diagonal {n : Type*} [Fintype n] [DecidableEq n]
     (TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation (R := R) a b hab : Matrix n n R)
   have hC_orth : C * Cᵀ = 1 :=
     (Matrix.mem_orthogonalGroup_iff n R).1
-      (TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation (R := R) a b hab).2.1
+      (TauCeti.Matrix.SpecialOrthogonalGroup.coordinateRotation (R := R) a b hab).property.1
   have hconj := diagonal_conj_coordinateRotation (R := R) a b hab (d ∘ Equiv.swap a b)
   have hinv : (d ∘ Equiv.swap a b) ∘ Equiv.swap a b = d := by
     ext k

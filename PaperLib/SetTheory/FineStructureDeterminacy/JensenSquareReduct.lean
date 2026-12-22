@@ -147,19 +147,20 @@ theorem isGoodCodeSet_subformSet :
     intro ck hck c k heq
     rw [Delta0A.subformSet_eq, mem_singleton] at hck
     obtain ⟨rfl, rfl⟩ := pair_inj.mp (heq.symm.trans hck)
-    exact Or.inr (Or.inl ⟨pair (natZF i.1) (natZF j.1), rfl, natZF i.1, natZF j.1, rfl,
-      natZF_mem_natZF_iff.mpr i.2, natZF_mem_natZF_iff.mpr j.2⟩)
+    exact Or.inr (Or.inl ⟨pair (natZF i.val) (natZF j.val), rfl, natZF i.val, natZF j.val, rfl,
+      natZF_mem_natZF_iff.mpr i.isLt, natZF_mem_natZF_iff.mpr j.isLt⟩)
   | @mem n i j =>
     intro ck hck c k heq
     rw [Delta0A.subformSet_mem, mem_singleton] at hck
     obtain ⟨rfl, rfl⟩ := pair_inj.mp (heq.symm.trans hck)
-    exact Or.inr (Or.inr (Or.inl ⟨pair (natZF i.1) (natZF j.1), rfl, natZF i.1, natZF j.1, rfl,
-      natZF_mem_natZF_iff.mpr i.2, natZF_mem_natZF_iff.mpr j.2⟩))
+    exact Or.inr (Or.inr (Or.inl ⟨pair (natZF i.val)
+        (natZF j.val), rfl, natZF i.val, natZF j.val, rfl,
+      natZF_mem_natZF_iff.mpr i.isLt, natZF_mem_natZF_iff.mpr j.isLt⟩))
   | @pred n i =>
     intro ck hck c k heq
     rw [Delta0A.subformSet_pred, mem_singleton] at hck
     obtain ⟨rfl, rfl⟩ := pair_inj.mp (heq.symm.trans hck)
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨natZF i.1, rfl, natZF_mem_natZF_iff.mpr i.2⟩)))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨natZF i.val, rfl, natZF_mem_natZF_iff.mpr i.isLt⟩)))
   | @imp n φ₁ φ₂ ih₁ ih₂ =>
     intro ck hck c k heq
     rw [Delta0A.subformSet_imp, mem_insert_iff, mem_union] at hck
@@ -196,8 +197,8 @@ theorem isGoodCodeSet_subformSet :
     rw [Delta0A.subformSet_bdAll, mem_insert_iff] at hck
     rcases hck with hself | h1
     · obtain ⟨rfl, rfl⟩ := pair_inj.mp (heq.symm.trans hself)
-      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pair (natZF b.1) ψ.toZFCode, rfl,
-        natZF b.1, ψ.toZFCode, rfl, natZF_mem_natZF_iff.mpr b.2, ?_⟩))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pair (natZF b.val) ψ.toZFCode, rfl,
+        natZF b.val, ψ.toZFCode, rfl, natZF_mem_natZF_iff.mpr b.isLt, ?_⟩))))
       rw [← natZF_succ]
       exact mem_insert_of_mem _ ψ.self_mem_subformSet
     · rcases ih ck h1 c k heq with h | h | h | h | ⟨pl, hc, c₁, c₂, hpl, hm1, hm2⟩ |
@@ -834,27 +835,28 @@ private theorem exists_surj_jensen_add_one_of_strictHullA {τ δ : Ordinal.{u}}
         ⟨natZF 1, natZF_mem_jensen hτ 1⟩, ⟨natZF 2, natZF_mem_jensen hτ 2⟩,
         ⟨natZF 3, natZF_mem_jensen hτ 3⟩, ⟨natZF 4, natZF_mem_jensen hτ 4⟩,
         ⟨natZF 5, natZF_mem_jensen hτ 5⟩, ⟨∅, hrc.empty_mem⟩, c, x, y] ↔
-      ∃ θ : Delta0A 4, c.1 = θ.toZFCode.{u} ∧ ∃ u ∈ jensen τ, θ.Eval ∅ ![p0, x.1, y.1, u] := by
+      ∃ θ : Delta0A 4, c.val = θ.toZFCode.{u} ∧
+          ∃ u ∈ jensen τ, θ.Eval ∅ ![p0, x.val, y.val, u] := by
     intro c x y
-    rw [← exists_sat4Witness_iff hτ hp0 x.2 y.2]
+    rw [← exists_sat4Witness_iff hτ hp0 x.property y.property]
     simp only [φSat4, BoundedFormula.realize_ex]
     constructor
     · rintro ⟨z, hz⟩
       have habs := (hψSat4_d0.realize_subtype_iff htrC Empty.elim _).mpr hz
       have hEmp : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
       rw [hEmp, ← hψSat4_real] at habs
-      exact ⟨z.1, z.2, habs⟩
+      exact ⟨z.val, z.property, habs⟩
     · rintro ⟨z, hzJ, hz⟩
       refine ⟨⟨z, hzJ⟩, (hψSat4_d0.realize_subtype_iff htrC Empty.elim _).mp ?_⟩
       have hEmp : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
       rw [hEmp, ← hψSat4_real]
       exact hz
   have hPair_real : ∀ (a b c : M),
-      ψPair.Realize Empty.elim ![a, b, c] ↔ a.1 = pair b.1 c.1 := by
+      ψPair.Realize Empty.elim ![a, b, c] ↔ a.val = pair b.val c.val := by
     intro a b c
     rw [← hψPair_d0.realize_subtype_iff htrC Empty.elim (![a, b, c])]
     have hEmp : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
-    have hVec : Subtype.val ∘ ![a, b, c] = ![a.1, b.1, c.1] := funext fun i ↦ by
+    have hVec : Subtype.val ∘ ![a, b, c] = ![a.val, b.val, c.val] := funext fun i ↦ by
       match i with | 0 => rfl | 1 => rfl | 2 => rfl
     rw [hEmp, hVec, ← hψPair_real]; rfl
   -- Define `φH : BoundedFormula Empty 10` over `M` with params `ps` (1..9) and `q` (0).
@@ -883,7 +885,7 @@ private theorem exists_surj_jensen_add_one_of_strictHullA {τ δ : Ordinal.{u}}
         Sat c x y ∧ ∀ y' ∈ jensen τ, Sat c x y' → y' = y)
   have hhMem : h ∈ jensen (τ + 1) := by
     refine mem_jensen_add_one_of_realize sep_subset ps φH fun q ↦ ?_
-    have hqJ : q.1 ∈ jensen τ := q.2
+    have hqJ : q.val ∈ jensen τ := q.property
     simp only [h, mem_sep, hqJ, true_and, φH, body14, cUniq, BoundedFormula.realize_ex,
       BoundedFormula.realize_inf, BoundedFormula.realize_all, BoundedFormula.realize_imp,
       BoundedFormula.realize_bdEqual, Term.realize_bdMem, Term.realize_var, Sum.elim_inr,
@@ -921,12 +923,13 @@ private theorem exists_surj_jensen_add_one_of_strictHullA {τ δ : Ordinal.{u}}
       rw [hV1, hV2, hV3, hPair_real, hPair_real, hSat4_real]
       refine ⟨⟨⟨⟨hq, heδ⟩, he⟩, hsat⟩, fun y' hy' ↦ ?_⟩
       rw [hV4, hSat4_real] at hy'
-      exact Subtype.ext (huniq y'.1 y'.2 hy')
+      exact Subtype.ext (huniq y'.val y'.property hy')
     · rintro ⟨e, y, c, x, ⟨⟨⟨⟨hq, heδ⟩, he⟩, hsat⟩, huniq⟩⟩
       rw [hV1, hPair_real] at hq
       rw [hV2, hPair_real] at he
       rw [hV3, hSat4_real] at hsat
-      refine ⟨e.1, heδ, y.1, y.2, hq, c.1, c.2, x.1, x.2, he, hsat, fun y' hy'τ hy'sat ↦ ?_⟩
+      refine ⟨e.val, heδ, y.val, y.property, hq, c.val, c.property, x.val, x.property, he, hsat,
+          fun y' hy'τ hy'sat ↦ ?_⟩
       have hEqSub := huniq ⟨y', hy'τ⟩ (by rw [hV4, hSat4_real]; exact hy'sat)
       exact congrArg Subtype.val hEqSub
   refine ⟨h, hhMem, ?_, ?_⟩
@@ -1208,15 +1211,15 @@ def IsReductParam (ρ : Ordinal.{u}) (A : Set ZFSet.{u}) (p : List Ordinal.{u}) 
 noncomputable def reductParam (ρ : Ordinal.{u}) (A : Set ZFSet.{u}) : List Ordinal.{u} := by
   classical
   exact if h : ∃ p, IsReductParam ρ A p then
-    (WellFounded.min wf_lex_pairwise_gt {q | IsReductParam ρ A q.1}
-      (let ⟨p, hp⟩ := h; ⟨⟨p, hp.1⟩, hp⟩)).1
+    (WellFounded.min wf_lex_pairwise_gt {q | IsReductParam ρ A q.val}
+      (let ⟨p, hp⟩ := h; ⟨⟨p, hp.1⟩, hp⟩)).val
   else []
 
 theorem reductParam_spec {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
     (h : ∃ p, IsReductParam ρ A p) : IsReductParam ρ A (reductParam ρ A) := by
   classical
   simp only [reductParam, h, ↓reduceDIte]
-  exact WellFounded.min_mem wf_lex_pairwise_gt {q | IsReductParam ρ A q.1}
+  exact WellFounded.min_mem wf_lex_pairwise_gt {q | IsReductParam ρ A q.val}
     (let ⟨p, hp⟩ := h; ⟨⟨p, hp.1⟩, hp⟩)
 
 theorem reductParam_min {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
@@ -1224,7 +1227,7 @@ theorem reductParam_min {ρ : Ordinal.{u}} {A : Set ZFSet.{u}}
     ¬ List.Lex (· < ·) q (reductParam ρ A) := by
   classical
   simp only [reductParam, h, ↓reduceDIte]
-  exact fun hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {r | IsReductParam ρ A r.1}
+  exact fun hlex ↦ WellFounded.not_lt_min wf_lex_pairwise_gt {r | IsReductParam ρ A r.val}
     (x := ⟨q, hq.1⟩) hq hlex
 
 theorem reductParam_pairwise (ρ : Ordinal.{u}) (A : Set ZFSet.{u}) :

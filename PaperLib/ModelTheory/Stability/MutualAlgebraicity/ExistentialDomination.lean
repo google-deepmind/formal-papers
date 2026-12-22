@@ -31,6 +31,11 @@ equivalent theories.
   of
   `Structure.IsMutuallyAlgebraic` under `Theory.translatedStructure` across definitionally
   equivalent theories.
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,15 +344,15 @@ theorem exists_exQF_isMutuallyAlgebraic_of_imp
     choose N_cl θ_cl hqf_cl hMA_cl hImp_cl using fun (cl : List (L[[M]].Formula (Fin n)))
         (hcl : cl ∈ clauses) ↦ hbranch cl hcl
     let disjList : List (Σ (N : ℕ), L[[M]].Formula (Fin n ⊕ Fin N)) :=
-      clauses.attach.map fun cl ↦ ⟨N_cl cl.1 cl.2, θ_cl cl.1 cl.2⟩
+      clauses.attach.map fun cl ↦ ⟨N_cl cl.val cl.property, θ_cl cl.val cl.property⟩
     obtain ⟨N_tot, θ_tot, hqf_tot, heq_tot⟩ := exists_exQF_sup_list disjList fun d hd ↦ by
-      rw [List.mem_map] at hd; obtain ⟨cl, _, rfl⟩ := hd; exact hqf_cl cl.1 cl.2
+      rw [List.mem_map] at hd; obtain ⟨cl, _, rfl⟩ := hd; exact hqf_cl cl.val cl.property
     have htotMA : IsMutuallyAlgebraic M (θ_tot.iExs (Fin N_tot)) := by
       refine (Formula.IsMutuallyAlgebraic.congr fun a ↦ heq_tot a).mpr
         (isMutuallyAlgebraic_listSup fun ψ hψ ↦ ?_)
       rw [List.mem_map] at hψ; obtain ⟨d, hd, rfl⟩ := hψ
       rw [List.mem_map] at hd; obtain ⟨cl, _, rfl⟩ := hd
-      exact hMA_cl cl.1 cl.2
+      exact hMA_cl cl.val cl.property
     refine ⟨N_tot, θ_tot, hqf_tot, htotMA, fun a ha ↦ ?_⟩
     rw [heq_tot a]
     have h1 := (hdnf a).mp ((hψeq a).mp ha)

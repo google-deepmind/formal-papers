@@ -220,8 +220,9 @@ theorem eLpNorm_top_domainConv_le {k : E → ℝ} {Ω : Set E} (hk : HasBoundedK
 theorem memLp_top_domainConv {k : E → ℝ} {Ω : Set E} (hk : HasBoundedKernelSlice k Ω)
     {v : E → ℝ} (hv : MemLp v ⊤ (volume.restrict Ω)) :
     MemLp (domainConv k Ω v) ⊤ (volume.restrict Ω) :=
-  (eLpNorm_top_domainConv_le hk hk.sliceBound.coe_nonneg hk.ae_integral_abs_le_sliceBound
-    hv).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (by simp)).mpr
+    ((eLpNorm_top_domainConv_le hk hk.sliceBound.coe_nonneg hk.ae_integral_abs_le_sliceBound
+      hv).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hv.eLpNorm_lt_top))
 
 end DomainConvFoundations
 

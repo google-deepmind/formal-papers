@@ -16,6 +16,11 @@ axioms (`propext`, `Classical.choice`, and `Quot.sound`):
 
 * `omegaLimitSet_inter_transversalSegment_subsingleton`
 * `escapesToInfinity_of_mem_frontier_regionOfAttraction`
+
+## References
+
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -957,12 +962,12 @@ private lemma escapesToInfinity_of_invariant_no_periodic {V : ℝ × ℝ → ℝ
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · linarith [hneg u ⟨hu.1.le, hlt⟩]
       · linarith [hpos_l u ⟨hgt, hu.2.le⟩]
-    choose U hU_open hU_mem hU_sub using fun t : A ↦ hcov t.1 t.2
+    choose U hU_open hU_mem hU_sub using fun t : A ↦ hcov t.val t.property
     obtain ⟨F, hF⟩ := hA_comp.elim_finite_subcover (fun t : A ↦ U t) (fun t ↦ hU_open t)
       (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hU_mem ⟨x, hx⟩⟩)
     refine (F.finite_toSet.image Subtype.val).subset fun x hx ↦ ?_
     obtain ⟨t, htF, hxt⟩ := mem_iUnion₂.mp (hF hx)
-    have heq : x = t.1 := mem_singleton_iff.mp (hU_sub t ⟨hx, hxt⟩)
+    have heq : x = t.val := mem_singleton_iff.mp (hU_sub t ⟨hx, hxt⟩)
     exact heq ▸ ⟨t, htF, rfl⟩
   let B : Set ℝ := A ∩ Ioc t₁ t₂
   have hB_fin : B.Finite := hA_fin.subset inter_subset_left

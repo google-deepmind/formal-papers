@@ -68,6 +68,11 @@ set of all triangles of `G`, and every vertex lies in a unique triangle of `G`.
   `SimpleGraph.Connected.card_allSimpleCycles_eq_card_of_card_edgeFinset_eq`.
 * Concrete witnesses on `K₃`, `twoTrianglesPlusBridge` on `Fin 6`, disconnected `2K₃`, `K₄`, and
   `cycleGraph 6`.
+
+## References
+
+* Vojtěch Dvořák, *Waiter-Client Triangle-Factor Game on the Edges of the Complete Graph*,
+  arXiv:2103.00066 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -429,10 +434,10 @@ theorem IsTriangleFactor.on_connectedComponent {G : SimpleGraph V} {T : Finset (
     have hcl := hT.1 _ hmem
     refine ⟨?_, ?_⟩
     · intro x hx y hy hxy
-      rw [C.toSimpleGraph_adj x.2 y.2]
-      have hx' : x.1 ∈ tC.map ⟨Subtype.val, Subtype.val_injective⟩ :=
+      rw [C.toSimpleGraph_adj x.property y.property]
+      have hx' : x.val ∈ tC.map ⟨Subtype.val, Subtype.val_injective⟩ :=
         Finset.mem_map.mpr ⟨x, hx, rfl⟩
-      have hy' : y.1 ∈ tC.map ⟨Subtype.val, Subtype.val_injective⟩ :=
+      have hy' : y.val ∈ tC.map ⟨Subtype.val, Subtype.val_injective⟩ :=
         Finset.mem_map.mpr ⟨y, hy, rfl⟩
       exact hcl.isClique hx' hy' (Subtype.coe_ne_coe.mpr hxy)
     · rw [← Finset.card_map (s := tC) ⟨Subtype.val, Subtype.val_injective⟩]
@@ -449,12 +454,12 @@ theorem IsTriangleFactor.on_connectedComponent {G : SimpleGraph V} {T : Finset (
     exact Finset.disjoint_left.mp hdisj (Finset.mem_map.mpr ⟨x, hx₁, rfl⟩)
       (Finset.mem_map.mpr ⟨x, hx₂, rfl⟩)
   · intro v
-    obtain ⟨t, ht, hv⟩ := hT.2.2 v.1
+    obtain ⟨t, ht, hv⟩ := hT.2.2 v.val
     have hsub : ∀ w ∈ t, w ∈ C := by
       intro w hw
-      by_cases hwv : w = v.1
-      · exact hwv ▸ v.2
-      · exact C.mem_supp_of_adj_mem_supp v.2 ((hT.1 t ht).isClique hv hw (Ne.symm hwv))
+      by_cases hwv : w = v.val
+      · exact hwv ▸ v.property
+      · exact C.mem_supp_of_adj_mem_supp v.property ((hT.1 t ht).isClique hv hw (Ne.symm hwv))
     let tC : Finset C := t.subtype (· ∈ C)
     have htC_map : tC.map ⟨Subtype.val, Subtype.val_injective⟩ = t := by
       ext w
@@ -497,14 +502,15 @@ private noncomputable def factorBlockOf {G : SimpleGraph V} {T : Finset (Finset 
   ⟨Classical.choose (hT.2.2 v), (Classical.choose_spec (hT.2.2 v)).1⟩
 
 private lemma mem_factorBlockOf {G : SimpleGraph V} {T : Finset (Finset V)}
-    (hT : G.IsTriangleFactor T) (v : V) : v ∈ (factorBlockOf hT v).1 :=
+    (hT : G.IsTriangleFactor T) (v : V) : v ∈ (factorBlockOf hT v).val :=
   (Classical.choose_spec (hT.2.2 v)).2
 
 private lemma factorBlockOf_eq_iff {G : SimpleGraph V} {T : Finset (Finset V)}
-    (hT : G.IsTriangleFactor T) (v : V) (t : T) : factorBlockOf hT v = t ↔ v ∈ t.1 := by
+    (hT : G.IsTriangleFactor T) (v : V) (t : T) : factorBlockOf hT v = t ↔ v ∈ t.val := by
   refine ⟨fun h ↦ h ▸ mem_factorBlockOf hT v, fun hv ↦ ?_⟩
   apply Subtype.ext
-  exact (hT.existsUnique_mem v).unique ⟨(factorBlockOf hT v).2, mem_factorBlockOf hT v⟩ ⟨t.2, hv⟩
+  exact (hT.existsUnique_mem v).unique ⟨(factorBlockOf hT v).property, mem_factorBlockOf hT v⟩
+      ⟨t.property, hv⟩
 
 private lemma reachable_map_factorBlockOf_of_walk {G : SimpleGraph V} {T : Finset (Finset V)}
     (hT : G.IsTriangleFactor T) {a b : V} (p : G.Walk a b) :
@@ -522,8 +528,10 @@ private lemma connected_map_factorBlockOf {G : SimpleGraph V} {T : Finset (Finse
   obtain ⟨v₀⟩ := hConn.nonempty
   have : Nonempty T := ⟨factorBlockOf hT v₀⟩
   refine ⟨fun t₁ t₂ ↦ ?_⟩
-  have hne₁ : t₁.1.Nonempty := Finset.card_pos.mp (by rw [(hT.1 t₁.1 t₁.2).card_eq]; omega)
-  have hne₂ : t₂.1.Nonempty := Finset.card_pos.mp (by rw [(hT.1 t₂.1 t₂.2).card_eq]; omega)
+  have hne₁ : t₁.val.Nonempty :=
+      Finset.card_pos.mp (by rw [(hT.1 t₁.val t₁.property).card_eq]; omega)
+  have hne₂ : t₂.val.Nonempty :=
+      Finset.card_pos.mp (by rw [(hT.1 t₂.val t₂.property).card_eq]; omega)
   obtain ⟨v₁, hv₁⟩ := hne₁
   obtain ⟨v₂, hv₂⟩ := hne₂
   obtain ⟨p⟩ := hConn v₁ v₂
@@ -562,7 +570,7 @@ private lemma mem_biUnion_triangleEdges_iff_of_mem_edgeFinset {G : SimpleGraph V
       ((factorBlockOf_eq_iff hT v ⟨t, ht⟩).mpr hv).symm
   · intro heq
     have hadj : G.Adj u v := mem_edgeFinset.mp huv
-    refine Finset.mem_biUnion.mpr ⟨(factorBlockOf hT u).1, (factorBlockOf hT u).2, ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨(factorBlockOf hT u).val, (factorBlockOf hT u).property, ?_⟩
     rw [mem_triangleEdges_iff]
     refine ⟨Sym2.mk_isDiag_iff.not.mpr hadj.ne, fun w hw ↦ ?_⟩
     rcases Sym2.mem_iff.mp hw with hwu | hwv
@@ -729,8 +737,8 @@ private lemma simpleCycle_edges_mem_triangleFactor_of_cross_isBridge {G : Simple
       rcases hv with rfl | hv'
       · rfl
       · exact (ih hq' v hv').trans hxy_eq.symm
-  let t : Finset V := (factorBlockOf hT u).1
-  have ht : t ∈ T := (factorBlockOf hT u).2
+  let t : Finset V := (factorBlockOf hT u).val
+  have ht : t ∈ T := (factorBlockOf hT u).property
   have hsub : (SimpleCycle.ofWalk c hc).edges ⊆ triangleEdges t := by
     intro e he
     rw [SimpleCycle.mem_edges_ofWalk_iff] at he

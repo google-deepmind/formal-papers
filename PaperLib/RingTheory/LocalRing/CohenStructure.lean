@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.ZMod.LocalRing
@@ -16,8 +17,9 @@ import PaperLib.RingTheory.KrullDimension.DimensionDrop
 import PaperLib.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.LocalRing.CoefficientField
-import TauCeti.RingTheory.MvPowerSeries.Evaluation
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 
 /-!
 # Cohen Structure Theorem for Equicharacteristic Complete Local Rings
@@ -67,6 +69,9 @@ unconditionally under standard Lean axioms.
   §7.4, doi:10.1007/978-1-4612-5350-1, ISBN 978-0-387-94268-1.
 * N. Bourbaki, *Algèbre Commutative*, Ch. IX, §4, no. 3, Théorème 2.
 * O. Zariski and P. Samuel, *Commutative Algebra*, Vol. II, Ch. VIII, §§4, 12.
+* Adya Musson-Leymarie, *Computing in complete local equicharacteristic Noetherian rings via
+  topological rewriting on commutative formal power series*, arXiv:2507.04045 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

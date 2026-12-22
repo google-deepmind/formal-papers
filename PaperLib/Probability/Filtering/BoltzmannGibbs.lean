@@ -38,6 +38,12 @@ transformation with its perturbation identity and total-variation stability boun
   `ProbabilityTheory.measureEval_boltzmannGibbs_sub`,
   `ProbabilityTheory.abs_measureEval_boltzmannGibbs_sub_le`: Boltzmann–Gibbs transformation,
   perturbation identity, and total-variation stability.
+
+## References
+
+* Ziwen Liu, Yan Liu, Congying Han, Tiande Guo, Yao Yan, et al., *Learn Feasibility Once,
+  Optimize All Objectives: Derivative-Free Diffusion Models for Chance-Constrained Programming*,
+  arXiv:2610.03071 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

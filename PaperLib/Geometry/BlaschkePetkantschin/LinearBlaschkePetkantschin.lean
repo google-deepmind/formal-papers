@@ -27,6 +27,12 @@ Lean axioms.
 - `EuclideanSpace.Grassmannian.measurable_lintegral_containedIn_pair`,
   `EuclideanSpace.lintegral_span_blaschke_petkantschin`,
   `EuclideanSpace.probMeasure_prod_subspaceDet_eq_zero_of_le`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -523,17 +529,17 @@ private lemma tupleSpanGrassmannian_of_linearIndependent {n k : ℕ} (hk : k ≤
   simp only [tupleSpanGrassmannian, dite_eq_left hx]
 
 private lemma ae_tupleSpanGrassmannian_sub {n m : ℕ} (hm : m ≤ n) (H : Grassmannian n m) :
-    ∀ᵐ w : Fin m → H.toSubmodule ∂volume, tupleSpanGrassmannian n m hm (fun i ↦ (w i).1) = H := by
+    ∀ᵐ w : Fin m → H.toSubmodule ∂volume, tupleSpanGrassmannian n m hm (fun i ↦ (w i).val) = H := by
   filter_upwards [ae_linearIndependent_volume_of_le_finrank (E := H.toSubmodule)
     H.finrank_eq.ge] with w hw
-  have hw_emb : LinearIndependent ℝ (fun i : Fin m ↦ (w i).1) :=
+  have hw_emb : LinearIndependent ℝ (fun i : Fin m ↦ (w i).val) :=
     hw.map' H.toSubmodule.subtype (Submodule.ker_subtype _)
   apply Grassmannian.ext; rw [tupleSpanGrassmannian_of_linearIndependent hm hw_emb]
   have htop : Submodule.span ℝ (Set.range w) = ⊤ := Submodule.eq_top_of_finrank_eq <| by
     rw [finrank_span_eq_card hw, Fintype.card_fin, H.finrank_eq]
   have hmap := congrArg (Submodule.map H.toSubmodule.subtype) htop
   rw [Submodule.map_span,
-    show H.toSubmodule.subtype '' Set.range w = Set.range fun i ↦ (w i).1 by ext v; simp,
+    show H.toSubmodule.subtype '' Set.range w = Set.range fun i ↦ (w i).val by ext v; simp,
     Submodule.map_top, Submodule.range_subtype] at hmap
   exact hmap
 
@@ -575,14 +581,14 @@ private lemma measurable_tupleSpanGrassmannian (n k : ℕ) (hk : k ≤ n) :
     by_cases hx : LinearIndependent ℝ x
     · simp only [tupleSpanGrassmannian, dite_eq_left hx]
       change Submodule.span ℝ (Set.range x) =
-        LinearMap.range (rangeProjOrStd n k hk (toMat x)).1.toLinearMap
+        LinearMap.range (rangeProjOrStd n k hk (toMat x)).val.toLinearMap
       rw [coe_rangeProjOrStd_of_finrank_eq hk (hli.mp hx), Submodule.range_starProjection, hrange]
     · have hrank : Module.finrank ℝ (LinearMap.range
           ((EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap ∘ₗ (toMat x).mulVecLin)) ≠ k :=
         fun h ↦ hx (hli.mpr h)
       simp only [tupleSpanGrassmannian, dite_eq_right hx, rangeProjOrStd_of_finrank_ne hk hrank]
       change (Grassmannian.stdCoord n k hk).toSubmodule =
-        LinearMap.range (stdCoordProj n k hk).1.toLinearMap
+        LinearMap.range (stdCoordProj n k hk).val.toLinearMap
       rw [range_stdCoordProj]; rfl
   rw [heq]
   exact (Grassmannian.measurableEquivProjectionGrassmannian n k).symm.measurable.comp
@@ -603,7 +609,7 @@ private lemma measurable_spanR (n a b : ℕ) (hab : a + b ≤ n) : Measurable (s
 private lemma lintegral_gaussian_slice_cancel {n m : ℕ} (hm : m ≤ n) (H : Grassmannian n m)
     (e_exp : ℕ) (c_const : ℝ≥0∞) (Φ : Grassmannian n m → ℝ≥0∞)
     (f : (Fin m → H.toSubmodule) → ℝ≥0∞)
-    (hf : f =ᵐ[volume] fun w ↦ c_const * Φ (tupleSpanGrassmannian n m hm (fun i ↦ (w i).1)) *
+    (hf : f =ᵐ[volume] fun w ↦ c_const * Φ (tupleSpanGrassmannian n m hm (fun i ↦ (w i).val)) *
       (ENNReal.ofReal (tupleGramVol w ^ e_exp) * tupleGaussianWeight w)) :
     ∫⁻ w : Fin m → H.toSubmodule, f w ∂volume =
       c_const * gaussianGramMoment m e_exp * Φ H := by
@@ -622,8 +628,9 @@ private lemma lintegral_subspace_bp_containedIn {n d m : ℕ} (hd1 : 1 ≤ d) (h
     ∫⁻ z : Fin m → K.toSubmodule, g z ∂volume =
       ENNReal.ofReal (bpSphereConst d m) *
         ∫⁻ H : Grassmannian.ContainedIn K.toSubmodule m,
-          (∫⁻ w : Fin m → H.1.toSubmodule,
-            g (fun i ↦ ⟨(w i).1, H.2 (w i).2⟩) * ENNReal.ofReal (tupleGramVol w ^ (d - m))
+          (∫⁻ w : Fin m → H.val.toSubmodule,
+            g (fun i ↦ ⟨(w i).val, H.property (w i).property⟩) * ENNReal.ofReal (tupleGramVol w ^
+                (d - m))
             ∂volume)
           ∂Grassmannian.containedInProbMeasure K.toSubmodule m (hmd.trans_eq hKd.symm) := by
   let φ : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] K.toSubmodule :=
@@ -635,8 +642,9 @@ private lemma lintegral_subspace_bp_containedIn {n d m : ℕ} (hd1 : 1 ≤ d) (h
     lintegral_tuple_blaschke_petkantschin hd1 hm1 hmd hgm,
     Grassmannian.containedInProbMeasure_eq_map_embedContainedIn φ hmd (hmd.trans_eq hKd.symm)]
   have hslice : Measurable fun H : Grassmannian.ContainedIn K.toSubmodule m ↦
-      ∫⁻ w : Fin m → H.1.toSubmodule,
-        g (fun i ↦ ⟨(w i).1, H.2 (w i).2⟩) * ENNReal.ofReal (tupleGramVol w ^ (d - m))
+      ∫⁻ w : Fin m → H.val.toSubmodule,
+        g (fun i ↦ ⟨(w i).val, H.property (w i).property⟩) * ENNReal.ofReal (tupleGramVol w ^
+            (d - m))
         ∂volume := by
     let g_ext : (Fin m → EuclideanSpace ℝ (Fin n)) → ℝ≥0∞ := fun x ↦
       g (fun i ↦ ⟨K.toSubmodule.starProjection (x i),
@@ -650,47 +658,49 @@ private lemma lintegral_subspace_bp_containedIn {n d m : ℕ} (hd1 : 1 ≤ d) (h
     have hm_ext : Measurable g_ext :=
       (hg.comp hproj.measurable).mul ((measurable_tupleGramVol.pow_const _).ennreal_ofReal)
     have hraw : Measurable fun H : Grassmannian.ContainedIn K.toSubmodule m ↦
-        ∫⁻ y : Fin m → H.1.toSubmodule, g_ext (fun i ↦ (y i).1) ∂volume :=
-      (measurable_lintegral_grassmannian_slice (hmd.trans hdn) hm_ext).comp measurable_subtype_coe
+        ∫⁻ y : Fin m → H.val.toSubmodule, g_ext (fun i ↦ (y i).val) ∂volume :=
+      (measurable_lintegral_grassmannian_slice (hmd.trans hdn) hm_ext).comp measurable_subtypeVal
     have heq : (fun H : Grassmannian.ContainedIn K.toSubmodule m ↦
-          ∫⁻ y : Fin m → H.1.toSubmodule, g_ext (fun i ↦ (y i).1) ∂volume) =
-        fun H ↦ ∫⁻ w : Fin m → H.1.toSubmodule,
-          g (fun i ↦ ⟨(w i).1, H.2 (w i).2⟩) * ENNReal.ofReal (tupleGramVol w ^ (d - m))
+          ∫⁻ y : Fin m → H.val.toSubmodule, g_ext (fun i ↦ (y i).val) ∂volume) =
+        fun H ↦ ∫⁻ w : Fin m → H.val.toSubmodule,
+          g (fun i ↦ ⟨(w i).val, H.property (w i).property⟩) * ENNReal.ofReal (tupleGramVol w ^
+              (d - m))
           ∂volume := funext fun H ↦ lintegral_congr fun w ↦ by
-      have hw : (fun i : Fin m ↦ (⟨K.toSubmodule.starProjection (w i).1,
-          Submodule.starProjection_apply_mem K.toSubmodule (w i).1⟩ : K.toSubmodule)) =
-          fun i ↦ ⟨(w i).1, H.2 (w i).2⟩ :=
-        funext fun i ↦ Subtype.ext (Submodule.starProjection_eq_self_iff.mpr (H.2 (w i).2))
+      have hw : (fun i : Fin m ↦ (⟨K.toSubmodule.starProjection (w i).val,
+          Submodule.starProjection_apply_mem K.toSubmodule (w i).val⟩ : K.toSubmodule)) =
+          fun i ↦ ⟨(w i).val, H.property (w i).property⟩ :=
+        funext fun i ↦ Subtype.ext (Submodule.starProjection_eq_self_iff.mpr (H.property
+            (w i).property))
       simp only [g_ext, hw, tupleGramVol_coe_submodule]
     rwa [heq] at hraw
   rw [lintegral_map hslice (Grassmannian.embedContainedIn φ).continuous.measurable]
   congr 1; refine lintegral_congr fun W ↦ ?_
-  let eW : W.toSubmodule ≃ₗᵢ[ℝ] (Grassmannian.embedContainedIn φ W).1.toSubmodule :=
+  let eW : W.toSubmodule ≃ₗᵢ[ℝ] (Grassmannian.embedContainedIn φ W).val.toSubmodule :=
     LinearIsometry.toLinearIsometryEquiv
-      { toFun := fun w ↦ ⟨(φ w.1).1, by
-          rw [Grassmannian.toSubmodule_embedContainedIn]; exact ⟨w.1, w.2, rfl⟩⟩
+      { toFun := fun w ↦ ⟨(φ w.val).val, by
+          rw [Grassmannian.toSubmodule_embedContainedIn]; exact ⟨w.val, w.property, rfl⟩⟩
         map_add' := fun _ _ ↦ Subtype.ext (by simp)
         map_smul' := fun _ _ ↦ Subtype.ext (by simp)
-        norm_map' := fun w ↦ φ.norm_map w.1 }
-      (W.finrank_eq.trans (Grassmannian.embedContainedIn φ W).1.finrank_eq.symm)
+        norm_map' := fun w ↦ φ.norm_map w.val }
+      (W.finrank_eq.trans (Grassmannian.embedContainedIn φ W).val.finrank_eq.symm)
   have hmpW := measurePreserving_pi_linearIsometryEquiv m eW
-  have hmw : Measurable fun w : Fin m → (Grassmannian.embedContainedIn φ W).1.toSubmodule ↦
-      g (fun i ↦ ⟨(w i).1, (Grassmannian.embedContainedIn φ W).2 (w i).2⟩) *
+  have hmw : Measurable fun w : Fin m → (Grassmannian.embedContainedIn φ W).val.toSubmodule ↦
+      g (fun i ↦ ⟨(w i).val, (Grassmannian.embedContainedIn φ W).property (w i).property⟩) *
         ENNReal.ofReal (tupleGramVol w ^ (d - m)) := by
-    have hsub_c : Continuous fun z : Fin m → (Grassmannian.embedContainedIn φ W).1.toSubmodule ↦
-        (fun i : Fin m ↦ (⟨(z i).1, (Grassmannian.embedContainedIn φ W).2 (z i).2⟩ :
+    have hsub_c : Continuous fun z : Fin m → (Grassmannian.embedContainedIn φ W).val.toSubmodule ↦
+        (fun i : Fin m ↦ (⟨(z i).val, (Grassmannian.embedContainedIn φ W).property (z i).property⟩ :
           K.toSubmodule)) :=
-      continuous_pi fun i ↦ (continuous_subtype_val.comp (continuous_apply i)).subtype_mk _
+      continuous_pi fun i ↦ (continuous_subtypeVal.comp (continuous_apply i)).subtype_mk _
     exact (hg.comp hsub_c.measurable).mul ((measurable_tupleGramVol.pow_const _).ennreal_ofReal)
   rw [← hmpW.map_eq, lintegral_map hmw hmpW.measurable]
   refine lintegral_congr fun y ↦ ?_
-  have heW : (fun i : Fin m ↦ (⟨(eW (y i)).1,
-      (Grassmannian.embedContainedIn φ W).2 (eW (y i)).2⟩ : K.toSubmodule)) =
-      fun i ↦ φ (y i).1 := funext fun _ ↦ Subtype.ext rfl
+  have heW : (fun i : Fin m ↦ (⟨(eW (y i)).val,
+      (Grassmannian.embedContainedIn φ W).property (eW (y i)).property⟩ : K.toSubmodule)) =
+      fun i ↦ φ (y i).val := funext fun _ ↦ Subtype.ext rfl
   have hvol : tupleGramVol (fun i ↦ eW (y i)) = tupleGramVol y := by
     change tupleGramVol (eW.toLinearIsometry ∘ y) = tupleGramVol y
     exact tupleGramVol_comp_linearIsometry eW.toLinearIsometry y
-  change _ = g (fun i ↦ ⟨(eW (y i)).1, _⟩) *
+  change _ = g (fun i ↦ ⟨(eW (y i)).val, _⟩) *
     ENNReal.ofReal (tupleGramVol (fun i ↦ eW (y i)) ^ (d - m))
   rw [heW, hvol]
 
@@ -701,14 +711,14 @@ private lemma lintegral_containedIn_pair_eq_gaussian {n a b : ℕ} (ha1 : 1 ≤ 
         gaussianGramMoment a (b + e) * gaussianGramMoment b (a + e) *
         (∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
           (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-            F (A.1, B.1) * ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ e)
+            F (A.val, B.val) * ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ e)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule b
               ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule a
             ((Nat.le_add_right a b).trans_eq K.finrank_eq.symm)) =
       ∫⁻ x : Fin a → K.toSubmodule, ∫⁻ y : Fin b → K.toSubmodule,
-        F (tupleSpanGrassmannian n a ((Nat.le_add_right a b).trans hab) (fun i ↦ (x i).1),
-           tupleSpanGrassmannian n b ((Nat.le_add_left b a).trans hab) (fun j ↦ (y j).1)) *
+        F (tupleSpanGrassmannian n a ((Nat.le_add_right a b).trans hab) (fun i ↦ (x i).val),
+           tupleSpanGrassmannian n b ((Nat.le_add_left b a).trans hab) (fun j ↦ (y j).val)) *
           ENNReal.ofReal (tupleGramVol (Fin.append x y) ^ e) *
           (tupleGaussianWeight x * tupleGaussianWeight y) ∂volume ∂volume := by
   let ha_n := (Nat.le_add_right a b).trans hab
@@ -717,51 +727,51 @@ private lemma lintegral_containedIn_pair_eq_gaussian {n a b : ℕ} (ha1 : 1 ≤ 
   let e_b := tupleSpanGrassmannian n b hb_n
   have he_a : Measurable e_a := measurable_tupleSpanGrassmannian n a ha_n
   have he_b : Measurable e_b := measurable_tupleSpanGrassmannian n b hb_n
-  have hcoe_a : Measurable fun x : Fin a → K.toSubmodule ↦ fun i : Fin a ↦ (x i).1 :=
-    Measurable.of_eval fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i)
-  have hcoe_b : Measurable fun y : Fin b → K.toSubmodule ↦ fun j : Fin b ↦ (y j).1 :=
-    Measurable.of_eval fun j ↦ measurable_subtype_coe.comp (measurable_pi_apply j)
+  have hcoe_a : Measurable fun x : Fin a → K.toSubmodule ↦ fun i : Fin a ↦ (x i).val :=
+    Measurable.of_eval fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i)
+  have hcoe_b : Measurable fun y : Fin b → K.toSubmodule ↦ fun j : Fin b ↦ (y j).val :=
+    Measurable.of_eval fun j ↦ measurable_subtypeVal.comp (measurable_pi_apply j)
   have hRHS_factor : ∀ (x : Fin a → K.toSubmodule) (y : Fin b → K.toSubmodule),
       LinearIndependent ℝ x → LinearIndependent ℝ y →
       tupleGramVol (Fin.append x y) ^ e =
         tupleGramVol x ^ e * tupleGramVol y ^ e *
-          subspaceDet (e_a (fun i ↦ (x i).1)).toSubmodule
-            (e_b (fun j ↦ (y j).1)).toSubmodule ^ e := fun x y hx hy ↦ by
-    have hx_emb : LinearIndependent ℝ (fun i : Fin a ↦ (x i).1) :=
+          subspaceDet (e_a (fun i ↦ (x i).val)).toSubmodule
+            (e_b (fun j ↦ (y j).val)).toSubmodule ^ e := fun x y hx hy ↦ by
+    have hx_emb : LinearIndependent ℝ (fun i : Fin a ↦ (x i).val) :=
       hx.map' K.toSubmodule.subtype (Submodule.ker_subtype _)
-    have hy_emb : LinearIndependent ℝ (fun j : Fin b ↦ (y j).1) :=
+    have hy_emb : LinearIndependent ℝ (fun j : Fin b ↦ (y j).val) :=
       hy.map' K.toSubmodule.subtype (Submodule.ker_subtype _)
     have hcomap : ∀ {m : ℕ} (hm : m ≤ n) (z : Fin m → K.toSubmodule),
-        LinearIndependent ℝ (fun i ↦ (z i).1) →
+        LinearIndependent ℝ (fun i ↦ (z i).val) →
         Submodule.span ℝ (Set.range z) =
-          (tupleSpanGrassmannian n m hm (fun i ↦ (z i).1)).toSubmodule.comap
+          (tupleSpanGrassmannian n m hm (fun i ↦ (z i).val)).toSubmodule.comap
             K.toSubmodule.subtype := fun {m} hm z hz_emb ↦ by
       rw [tupleSpanGrassmannian_of_linearIndependent hm hz_emb]
       have hmap : (Submodule.span ℝ (Set.range z)).map K.toSubmodule.subtype =
-          Submodule.span ℝ (Set.range fun i ↦ (z i).1) := by
+          Submodule.span ℝ (Set.range fun i ↦ (z i).val) := by
         rw [Submodule.map_span]; congr 1; ext v; simp
       ext w; rw [Submodule.mem_comap, Submodule.coe_subtype, ← hmap]
       exact ⟨fun hw ↦ Submodule.mem_map_of_mem hw, fun ⟨u, hu, heqw⟩ ↦ Subtype.ext heqw ▸ hu⟩
-    have hAx : (e_a (fun i ↦ (x i).1)).toSubmodule ≤ K.toSubmodule := by
+    have hAx : (e_a (fun i ↦ (x i).val)).toSubmodule ≤ K.toSubmodule := by
       rw [tupleSpanGrassmannian_of_linearIndependent ha_n hx_emb]
-      exact Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (x i).2)
-    have hBy : (e_b (fun j ↦ (y j).1)).toSubmodule ≤ K.toSubmodule := by
+      exact Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (x i).property)
+    have hBy : (e_b (fun j ↦ (y j).val)).toSubmodule ≤ K.toSubmodule := by
       rw [tupleSpanGrassmannian_of_linearIndependent hb_n hy_emb]
-      exact Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (y j).2)
-    have hdim_sub : Module.finrank ℝ (e_a (fun i ↦ (x i).1)).toSubmodule +
-        Module.finrank ℝ (e_b (fun j ↦ (y j).1)).toSubmodule ≤
+      exact Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (y j).property)
+    have hdim_sub : Module.finrank ℝ (e_a (fun i ↦ (x i).val)).toSubmodule +
+        Module.finrank ℝ (e_b (fun j ↦ (y j).val)).toSubmodule ≤
         Module.finrank ℝ K.toSubmodule := by
       rw [(e_a _).finrank_eq, (e_b _).finrank_eq, K.finrank_eq]
     rw [tupleGramVol_append K.finrank_eq.ge, hcomap ha_n x hx_emb, hcomap hb_n y hy_emb,
       ← subspaceDet_of_le hAx hBy hdim_sub, mul_pow, mul_pow]
   let G_inner : (Fin a → K.toSubmodule) → (Fin b → K.toSubmodule) → ℝ≥0∞ := fun x y ↦
-    F (e_a (fun i ↦ (x i).1), e_b (fun j ↦ (y j).1)) *
-      ENNReal.ofReal (subspaceDet (e_a (fun i ↦ (x i).1)).toSubmodule
-        (e_b (fun j ↦ (y j).1)).toSubmodule ^ e) *
+    F (e_a (fun i ↦ (x i).val), e_b (fun j ↦ (y j).val)) *
+      ENNReal.ofReal (subspaceDet (e_a (fun i ↦ (x i).val)).toSubmodule
+        (e_b (fun j ↦ (y j).val)).toSubmodule ^ e) *
       ENNReal.ofReal (tupleGramVol x ^ e * tupleGramVol y ^ e) *
       (tupleGaussianWeight x * tupleGaussianWeight y)
   have hRHS_congr : ∫⁻ x : Fin a → K.toSubmodule, ∫⁻ y : Fin b → K.toSubmodule,
-        F (e_a (fun i ↦ (x i).1), e_b (fun j ↦ (y j).1)) *
+        F (e_a (fun i ↦ (x i).val), e_b (fun j ↦ (y j).val)) *
           ENNReal.ofReal (tupleGramVol (Fin.append x y) ^ e) *
           (tupleGaussianWeight x * tupleGaussianWeight y) ∂volume ∂volume =
       ∫⁻ x : Fin a → K.toSubmodule, ∫⁻ y : Fin b → K.toSubmodule, G_inner x y ∂volume ∂volume := by
@@ -781,17 +791,17 @@ private lemma lintegral_containedIn_pair_eq_gaussian {n a b : ℕ} (ha1 : 1 ≤ 
       ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e) *
         (ENNReal.ofReal (tupleGramVol x ^ e) * tupleGaussianWeight x) *
         ∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-          F (e_a (fun i ↦ (x i).1), B.1) *
-            ENNReal.ofReal (subspaceDet (e_a (fun i ↦ (x i).1)).toSubmodule B.1.toSubmodule ^ e)
+          F (e_a (fun i ↦ (x i).val), B.val) *
+            ENNReal.ofReal (subspaceDet (e_a (fun i ↦ (x i).val)).toSubmodule B.val.toSubmodule ^ e)
           ∂Grassmannian.containedInProbMeasure K.toSubmodule b
             ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm) := fun x ↦ by
-    let A := e_a (fun i ↦ (x i).1)
+    let A := e_a (fun i ↦ (x i).val)
     let g_y : (Fin b → K.toSubmodule) → ℝ≥0∞ := fun y ↦ G_inner x y
     have hgy_meas : Measurable g_y := by
-      have hm_y : Measurable fun y : Fin b → K.toSubmodule ↦ e_b (fun j ↦ (y j).1) :=
+      have hm_y : Measurable fun y : Fin b → K.toSubmodule ↦ e_b (fun j ↦ (y j).val) :=
         he_b.comp hcoe_b
       have hdet_m : Measurable fun y : Fin b → K.toSubmodule ↦
-          ENNReal.ofReal (subspaceDet A.toSubmodule (e_b (fun j ↦ (y j).1)).toSubmodule ^ e) :=
+          ENNReal.ofReal (subspaceDet A.toSubmodule (e_b (fun j ↦ (y j).val)).toSubmodule ^ e) :=
         (((measurable_subspaceDet_grassmannian n a b).comp
           (measurable_const.prodMk hm_y)).pow_const e).ennreal_ofReal
       have hvol_m : Measurable fun y : Fin b → K.toSubmodule ↦
@@ -802,24 +812,26 @@ private lemma lintegral_containedIn_pair_eq_gaussian {n a b : ℕ} (ha1 : 1 ≤ 
     rw [lintegral_subspace_bp_containedIn (by omega : 1 ≤ a + b) hb1 (Nat.le_add_left b a) hab K
       K.finrank_eq hgy_meas]
     have hcongr_B : ∀ B : Grassmannian.ContainedIn K.toSubmodule b,
-        (∫⁻ w : Fin b → B.1.toSubmodule,
-          g_y (fun j ↦ ⟨(w j).1, B.2 (w j).2⟩) * ENNReal.ofReal (tupleGramVol w ^ ((a + b) - b))
+        (∫⁻ w : Fin b → B.val.toSubmodule,
+          g_y (fun j ↦ ⟨(w j).val, B.property (w j).property⟩) * ENNReal.ofReal (tupleGramVol w ^
+              ((a + b) - b))
           ∂volume) =
         (ENNReal.ofReal (tupleGramVol x ^ e) * tupleGaussianWeight x) *
           gaussianGramMoment b (a + e) *
-          (F (A, B.1) * ENNReal.ofReal (subspaceDet A.toSubmodule B.1.toSubmodule ^ e)) :=
+          (F (A, B.val) * ENNReal.ofReal (subspaceDet A.toSubmodule B.val.toSubmodule ^ e)) :=
       fun B ↦ by
       let Φ_B : Grassmannian n b → ℝ≥0∞ := fun H ↦
         F (A, H) * ENNReal.ofReal (subspaceDet A.toSubmodule H.toSubmodule ^ e)
-      exact lintegral_gaussian_slice_cancel hb_n B.1 (a + e)
+      exact lintegral_gaussian_slice_cancel hb_n B.val (a + e)
         (ENNReal.ofReal (tupleGramVol x ^ e) * tupleGaussianWeight x) Φ_B _
         (Filter.Eventually.of_forall fun w ↦ by
           have hvol_eq : tupleGramVol (fun j : Fin b ↦
-              (⟨(w j).1, B.2 (w j).2⟩ : K.toSubmodule)) = tupleGramVol w := by
+              (⟨(w j).val, B.property (w j).property⟩ : K.toSubmodule)) = tupleGramVol w := by
             rw [← tupleGramVol_coe_submodule K.toSubmodule,
-              ← tupleGramVol_coe_submodule B.1.toSubmodule]
+              ← tupleGramVol_coe_submodule B.val.toSubmodule]
           have hwt_eq : tupleGaussianWeight (fun j : Fin b ↦
-              (⟨(w j).1, B.2 (w j).2⟩ : K.toSubmodule)) = tupleGaussianWeight w := by
+              (⟨(w j).val, B.property (w j).property⟩ : K.toSubmodule)) =
+                  tupleGaussianWeight w := by
             simp [tupleGaussianWeight]
           have hpow_b : ENNReal.ofReal (tupleGramVol w ^ e) *
               ENNReal.ofReal (tupleGramVol w ^ ((a + b) - b)) =
@@ -828,65 +840,66 @@ private lemma lintegral_containedIn_pair_eq_gaussian {n a b : ℕ} (ha1 : 1 ≤ 
               show e + ((a + b) - b) = a + e by omega]
           dsimp only [g_y, G_inner, A, Φ_B, e_b]
           rw [hvol_eq, hwt_eq, ENNReal.ofReal_mul (pow_nonneg (tupleGramVol_nonneg x) _)]
-          calc F (e_a fun i ↦ (x i).1, tupleSpanGrassmannian n b hb_n fun j ↦ (w j).1) *
-                ENNReal.ofReal (subspaceDet (e_a fun i ↦ (x i).1).toSubmodule
-                  (tupleSpanGrassmannian n b hb_n fun j ↦ (w j).1).toSubmodule ^ e) *
+          calc F (e_a fun i ↦ (x i).val, tupleSpanGrassmannian n b hb_n fun j ↦ (w j).val) *
+                ENNReal.ofReal (subspaceDet (e_a fun i ↦ (x i).val).toSubmodule
+                  (tupleSpanGrassmannian n b hb_n fun j ↦ (w j).val).toSubmodule ^ e) *
                 (ENNReal.ofReal (tupleGramVol x ^ e) * ENNReal.ofReal (tupleGramVol w ^ e)) *
                 (tupleGaussianWeight x * tupleGaussianWeight w) *
                 ENNReal.ofReal (tupleGramVol w ^ ((a + b) - b))
               = (ENNReal.ofReal (tupleGramVol x ^ e) * tupleGaussianWeight x) *
-                  (F (e_a fun i ↦ (x i).1, tupleSpanGrassmannian n b hb_n fun j ↦ (w j).1) *
-                    ENNReal.ofReal (subspaceDet (e_a fun i ↦ (x i).1).toSubmodule
-                      (tupleSpanGrassmannian n b hb_n fun j ↦ (w j).1).toSubmodule ^ e)) *
+                  (F (e_a fun i ↦ (x i).val, tupleSpanGrassmannian n b hb_n fun j ↦ (w j).val) *
+                    ENNReal.ofReal (subspaceDet (e_a fun i ↦ (x i).val).toSubmodule
+                      (tupleSpanGrassmannian n b hb_n fun j ↦ (w j).val).toSubmodule ^ e)) *
                   ((ENNReal.ofReal (tupleGramVol w ^ e) *
                     ENNReal.ofReal (tupleGramVol w ^ ((a + b) - b))) * tupleGaussianWeight w) := by
                 ring
             _ = _ := by rw [hpow_b])
     simp_rw [hcongr_B]
     have hB_meas : Measurable fun B : Grassmannian.ContainedIn K.toSubmodule b ↦
-        F (A, B.1) * ENNReal.ofReal (subspaceDet A.toSubmodule B.1.toSubmodule ^ e) :=
-      (hF.comp (measurable_const.prodMk measurable_subtype_coe)).mul
+        F (A, B.val) * ENNReal.ofReal (subspaceDet A.toSubmodule B.val.toSubmodule ^ e) :=
+      (hF.comp (measurable_const.prodMk measurable_subtypeVal)).mul
         (((measurable_subspaceDet_grassmannian n a b).comp
-          (measurable_const.prodMk measurable_subtype_coe)).pow_const _).ennreal_ofReal
+          (measurable_const.prodMk measurable_subtypeVal)).pow_const _).ennreal_ofReal
     rw [lintegral_const_mul _ hB_meas]; ring
   simp_rw [hinner_eval]
   let hA_fn : Grassmannian n a → ℝ≥0∞ := fun A ↦
     ∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-      F (A, B.1) * ENNReal.ofReal (subspaceDet A.toSubmodule B.1.toSubmodule ^ e)
+      F (A, B.val) * ENNReal.ofReal (subspaceDet A.toSubmodule B.val.toSubmodule ^ e)
       ∂Grassmannian.containedInProbMeasure K.toSubmodule b
         ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm)
   have hhA_meas : Measurable hA_fn :=
-    ((hF.comp (measurable_fst.prodMk (measurable_subtype_coe.comp measurable_snd))).mul
+    ((hF.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))).mul
       (((measurable_subspaceDet_grassmannian n a b).comp
-        (measurable_fst.prodMk (measurable_subtype_coe.comp measurable_snd))).pow_const
+        (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))).pow_const
           _).ennreal_ofReal).lintegral_prod_right'
   have hg_x : Measurable fun x : Fin a → K.toSubmodule ↦
       ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e) *
         (ENNReal.ofReal (tupleGramVol x ^ e) * tupleGaussianWeight x) *
-        hA_fn (e_a (fun i ↦ (x i).1)) :=
+        hA_fn (e_a (fun i ↦ (x i).val)) :=
     ((measurable_const.mul ((measurable_tupleGramVol.pow_const _).ennreal_ofReal.mul
       measurable_tupleGaussianWeight))).mul (hhA_meas.comp (he_a.comp hcoe_a))
   rw [lintegral_subspace_bp_containedIn (by omega : 1 ≤ a + b) ha1 (Nat.le_add_right a b) hab K
     K.finrank_eq hg_x]
   have hcongr_A : ∀ A : Grassmannian.ContainedIn K.toSubmodule a,
-      (∫⁻ w : Fin a → A.1.toSubmodule,
+      (∫⁻ w : Fin a → A.val.toSubmodule,
         ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e) *
           (ENNReal.ofReal (tupleGramVol (fun i : Fin a ↦
-            (⟨(w i).1, A.2 (w i).2⟩ : K.toSubmodule)) ^ e) *
-            tupleGaussianWeight (fun i : Fin a ↦ (⟨(w i).1, A.2 (w i).2⟩ : K.toSubmodule))) *
-          hA_fn (e_a (fun i ↦ (w i).1)) *
+            (⟨(w i).val, A.property (w i).property⟩ : K.toSubmodule)) ^ e) *
+            tupleGaussianWeight (fun i : Fin a ↦ (⟨(w i).val, A.property
+                (w i).property⟩ : K.toSubmodule))) *
+          hA_fn (e_a (fun i ↦ (w i).val)) *
           ENNReal.ofReal (tupleGramVol w ^ ((a + b) - a)) ∂volume) =
       (ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e) *
-        gaussianGramMoment a (b + e)) * hA_fn A.1 := fun A ↦
-    lintegral_gaussian_slice_cancel ha_n A.1 (b + e)
+        gaussianGramMoment a (b + e)) * hA_fn A.val := fun A ↦
+    lintegral_gaussian_slice_cancel ha_n A.val (b + e)
       (ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e)) hA_fn _
       (Filter.Eventually.of_forall fun w ↦ by
         have hvol_eq : tupleGramVol (fun i : Fin a ↦
-            (⟨(w i).1, A.2 (w i).2⟩ : K.toSubmodule)) = tupleGramVol w := by
+            (⟨(w i).val, A.property (w i).property⟩ : K.toSubmodule)) = tupleGramVol w := by
           rw [← tupleGramVol_coe_submodule K.toSubmodule,
-            ← tupleGramVol_coe_submodule A.1.toSubmodule]
+            ← tupleGramVol_coe_submodule A.val.toSubmodule]
         have hwt_eq : tupleGaussianWeight (fun i : Fin a ↦
-            (⟨(w i).1, A.2 (w i).2⟩ : K.toSubmodule)) = tupleGaussianWeight w := by
+            (⟨(w i).val, A.property (w i).property⟩ : K.toSubmodule)) = tupleGaussianWeight w := by
           simp [tupleGaussianWeight]
         have hpow_a : ENNReal.ofReal (tupleGramVol w ^ e) *
             ENNReal.ofReal (tupleGramVol w ^ ((a + b) - a)) =
@@ -896,16 +909,16 @@ private lemma lintegral_containedIn_pair_eq_gaussian {n a b : ℕ} (ha1 : 1 ≤ 
         dsimp only [e_a]; rw [hvol_eq, hwt_eq]
         calc ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e) *
               (ENNReal.ofReal (tupleGramVol w ^ e) * tupleGaussianWeight w) *
-              hA_fn (tupleSpanGrassmannian n a ha_n fun i ↦ (w i).1) *
+              hA_fn (tupleSpanGrassmannian n a ha_n fun i ↦ (w i).val) *
               ENNReal.ofReal (tupleGramVol w ^ ((a + b) - a))
             = (ENNReal.ofReal (bpSphereConst (a + b) b) * gaussianGramMoment b (a + e) *
-                hA_fn (tupleSpanGrassmannian n a ha_n fun i ↦ (w i).1)) *
+                hA_fn (tupleSpanGrassmannian n a ha_n fun i ↦ (w i).val)) *
               ((ENNReal.ofReal (tupleGramVol w ^ e) *
                 ENNReal.ofReal (tupleGramVol w ^ ((a + b) - a))) * tupleGaussianWeight w) := by ring
           _ = _ := by rw [hpow_a])
   simp_rw [hcongr_A]
-  have hhA_sub : Measurable fun A : Grassmannian.ContainedIn K.toSubmodule a ↦ hA_fn A.1 :=
-    hhA_meas.comp measurable_subtype_coe
+  have hhA_sub : Measurable fun A : Grassmannian.ContainedIn K.toSubmodule a ↦ hA_fn A.val :=
+    hhA_meas.comp measurable_subtypeVal
   rw [lintegral_const_mul _ hhA_sub]
   symm; rw [ENNReal.ofReal_mul (bpSphereConst_nonneg _ _)]; ring
 
@@ -938,8 +951,8 @@ private lemma lintegral_gaussian_pair_eq_probMeasure {n a b : ℕ} (hn : 1 ≤ n
     rw [lintegral_tuple_blaschke_petkantschin hn hb1 hb_n hm_y]
     have hB : ∀ B : Grassmannian n b,
         (∫⁻ w : Fin b → B.toSubmodule,
-          F (e_a x, e_b (fun j ↦ (w j).1)) *
-            (tupleGaussianWeight x * tupleGaussianWeight (fun j ↦ (w j).1)) *
+          F (e_a x, e_b (fun j ↦ (w j).val)) *
+            (tupleGaussianWeight x * tupleGaussianWeight (fun j ↦ (w j).val)) *
             ENNReal.ofReal (tupleGramVol w ^ (n - b)) ∂volume) =
         (tupleGaussianWeight x * gaussianGramMoment b (n - b)) * F (e_a x, B) := fun B ↦
       lintegral_gaussian_slice_cancel hb_n B (n - b) (tupleGaussianWeight x)
@@ -965,8 +978,8 @@ private lemma lintegral_gaussian_pair_eq_probMeasure {n a b : ℕ} (hn : 1 ≤ n
   rw [lintegral_tuple_blaschke_petkantschin hn ha1 ha_n hm_x]
   have hA : ∀ A : Grassmannian n a,
       (∫⁻ w : Fin a → A.toSubmodule,
-        ENNReal.ofReal (bpSphereConst n b) * tupleGaussianWeight (fun i ↦ (w i).1) *
-          gaussianGramMoment b (n - b) * hA_fn (e_a (fun i ↦ (w i).1)) *
+        ENNReal.ofReal (bpSphereConst n b) * tupleGaussianWeight (fun i ↦ (w i).val) *
+          gaussianGramMoment b (n - b) * hA_fn (e_a (fun i ↦ (w i).val)) *
           ENNReal.ofReal (tupleGramVol w ^ (n - a)) ∂volume) =
       (ENNReal.ofReal (bpSphereConst n b) * gaussianGramMoment b (n - b) *
         gaussianGramMoment a (n - a)) * hA_fn A := fun A ↦
@@ -1030,16 +1043,16 @@ private lemma lintegral_append_subspace_eq {n a b : ℕ} (ha1 : 1 ≤ a) (hb1 : 
     (K : Grassmannian n (a + b)) :
     ∫⁻ z : Fin (a + b) → K.toSubmodule,
       F (tupleSpanGrassmannian n a ((Nat.le_add_right a b).trans hab)
-          (fun i ↦ (z (finSumFinEquiv (Sum.inl i))).1),
+          (fun i ↦ (z (finSumFinEquiv (Sum.inl i))).val),
          tupleSpanGrassmannian n b ((Nat.le_add_left b a).trans hab)
-          (fun j ↦ (z (finSumFinEquiv (Sum.inr j))).1)) *
-        tupleGaussianWeight (fun i ↦ (z i).1) *
+          (fun j ↦ (z (finSumFinEquiv (Sum.inr j))).val)) *
+        tupleGaussianWeight (fun i ↦ (z i).val) *
         ENNReal.ofReal (tupleGramVol z ^ e) ∂volume =
       ENNReal.ofReal (bpSphereConst (a + b) a * bpSphereConst (a + b) b) *
         gaussianGramMoment a (b + e) * gaussianGramMoment b (a + e) *
         ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
           (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-            F (A.1, B.1) * ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ e)
+            F (A.val, B.val) * ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ e)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule b
               ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule a
@@ -1048,11 +1061,11 @@ private lemma lintegral_append_subspace_eq {n a b : ℕ} (ha1 : 1 ≤ a) (hb1 : 
   have he_a := measurable_spanL n a b hab; have he_b := measurable_spanR n a b hab
   have hmpK := measurePreserving_finAppend_volume K.toSubmodule a b
   have hm_z : Measurable fun z : Fin (a + b) → K.toSubmodule ↦
-      F (e_a (fun i ↦ (z (finSumFinEquiv (Sum.inl i))).1),
-         e_b (fun j ↦ (z (finSumFinEquiv (Sum.inr j))).1)) *
-        tupleGaussianWeight (fun i ↦ (z i).1) * ENNReal.ofReal (tupleGramVol z ^ e) := by
-    have hcoe_z : Measurable fun z : Fin (a + b) → K.toSubmodule ↦ fun i ↦ (z i).1 :=
-      Measurable.of_eval fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i)
+      F (e_a (fun i ↦ (z (finSumFinEquiv (Sum.inl i))).val),
+         e_b (fun j ↦ (z (finSumFinEquiv (Sum.inr j))).val)) *
+        tupleGaussianWeight (fun i ↦ (z i).val) * ENNReal.ofReal (tupleGramVol z ^ e) := by
+    have hcoe_z : Measurable fun z : Fin (a + b) → K.toSubmodule ↦ fun i ↦ (z i).val :=
+      Measurable.of_eval fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i)
     have h1 := he_a.comp (Measurable.of_eval fun i ↦
       (measurable_pi_apply (finSumFinEquiv (Sum.inl i))).comp hcoe_z)
     have h2 := he_b.comp (Measurable.of_eval fun j ↦
@@ -1060,26 +1073,26 @@ private lemma lintegral_append_subspace_eq {n a b : ℕ} (ha1 : 1 ≤ a) (hb1 : 
     exact ((hF.comp (h1.prodMk h2)).mul (measurable_tupleGaussianWeight.comp hcoe_z)).mul
       ((measurable_tupleGramVol.pow_const e).ennreal_ofReal)
   have hm_p : Measurable fun p : (Fin a → K.toSubmodule) × (Fin b → K.toSubmodule) ↦
-      F (e_a (fun i ↦ (p.1 i).1), e_b (fun j ↦ (p.2 j).1)) *
+      F (e_a (fun i ↦ (p.1 i).val), e_b (fun j ↦ (p.2 j).val)) *
         ENNReal.ofReal (tupleGramVol (Fin.append p.1 p.2) ^ e) *
         (tupleGaussianWeight p.1 * tupleGaussianWeight p.2) := by
     have h1 : Measurable fun p : (Fin a → K.toSubmodule) × (Fin b → K.toSubmodule) ↦
-        e_a (fun i ↦ (p.1 i).1) := he_a.comp (Measurable.of_eval fun i ↦
-      measurable_subtype_coe.comp ((measurable_pi_apply i).comp measurable_fst))
+        e_a (fun i ↦ (p.1 i).val) := he_a.comp (Measurable.of_eval fun i ↦
+      measurable_subtypeVal.comp ((measurable_pi_apply i).comp measurable_fst))
     have h2 : Measurable fun p : (Fin a → K.toSubmodule) × (Fin b → K.toSubmodule) ↦
-        e_b (fun j ↦ (p.2 j).1) := he_b.comp (Measurable.of_eval fun j ↦
-      measurable_subtype_coe.comp ((measurable_pi_apply j).comp measurable_snd))
+        e_b (fun j ↦ (p.2 j).val) := he_b.comp (Measurable.of_eval fun j ↦
+      measurable_subtypeVal.comp ((measurable_pi_apply j).comp measurable_snd))
     exact ((hF.comp (h1.prodMk h2)).mul
       (((measurable_tupleGramVol.comp hmpK.measurable).pow_const e).ennreal_ofReal)).mul
       ((measurable_tupleGaussianWeight.comp measurable_fst).mul
         (measurable_tupleGaussianWeight.comp measurable_snd))
   rw [← hmpK.map_eq, lintegral_map hm_z hmpK.measurable]
   have hcongr : (fun p : (Fin a → K.toSubmodule) × (Fin b → K.toSubmodule) ↦
-        F (e_a (fun i ↦ (Fin.append p.1 p.2 (finSumFinEquiv (Sum.inl i))).1),
-           e_b (fun j ↦ (Fin.append p.1 p.2 (finSumFinEquiv (Sum.inr j))).1)) *
-          tupleGaussianWeight (fun i ↦ (Fin.append p.1 p.2 i).1) *
+        F (e_a (fun i ↦ (Fin.append p.1 p.2 (finSumFinEquiv (Sum.inl i))).val),
+           e_b (fun j ↦ (Fin.append p.1 p.2 (finSumFinEquiv (Sum.inr j))).val)) *
+          tupleGaussianWeight (fun i ↦ (Fin.append p.1 p.2 i).val) *
           ENNReal.ofReal (tupleGramVol (Fin.append p.1 p.2) ^ e)) =
-      fun p ↦ F (e_a (fun i ↦ (p.1 i).1), e_b (fun j ↦ (p.2 j).1)) *
+      fun p ↦ F (e_a (fun i ↦ (p.1 i).val), e_b (fun j ↦ (p.2 j).val)) *
         ENNReal.ofReal (tupleGramVol (Fin.append p.1 p.2) ^ e) *
         (tupleGaussianWeight p.1 * tupleGaussianWeight p.2) := funext fun p ↦ by
     simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, Fin.append_left,
@@ -1096,7 +1109,7 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
     {F : Grassmannian n a × Grassmannian n b → ℝ≥0∞} (hF : Measurable F) :
     Measurable fun K : Grassmannian n (a + b) ↦
       ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
-        (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.1, B.1)
+        (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.val, B.val)
           ∂Grassmannian.containedInProbMeasure K.toSubmodule b (hb.trans_eq K.finrank_eq.symm))
         ∂Grassmannian.containedInProbMeasure K.toSubmodule a
           (ha.trans_eq K.finrank_eq.symm) := by
@@ -1104,7 +1117,7 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
   · let castK : Grassmannian n (0 + b) ≃ₜ Grassmannian n b := grassmannianCast (zero_add b)
     have hzero : ∀ K : Grassmannian n (0 + b),
         (∫⁻ A : Grassmannian.ContainedIn K.toSubmodule 0,
-          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.1, B.1)
+          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.val, B.val)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule b (hb.trans_eq K.finrank_eq.symm))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule 0
             (ha.trans_eq K.finrank_eq.symm)) =
@@ -1116,9 +1129,9 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
           rw [hx]; exact K.toSubmodule.zero_mem⟩
       have _ : Unique (Grassmannian.ContainedIn K.toSubmodule 0) :=
         ⟨⟨A₀⟩, fun _ ↦ Subtype.ext ((Grassmannian.subsingleton_zero n).elim _ _)⟩
-      have hsingle : ∀ B : Grassmannian.ContainedIn K.toSubmodule b, B.1 = castK K := fun B ↦
-        Grassmannian.ext (Submodule.eq_of_le_of_finrank_eq B.2
-          (by rw [B.1.finrank_eq, (castK K).finrank_eq]))
+      have hsingle : ∀ B : Grassmannian.ContainedIn K.toSubmodule b, B.val = castK K := fun B ↦
+        Grassmannian.ext (Submodule.eq_of_le_of_finrank_eq B.property
+          (by rw [B.val.finrank_eq, (castK K).finrank_eq]))
       rw [lintegral_unique]; simp only [measure_univ, mul_one]
       simp_rw [hsingle, lintegral_const, measure_univ, mul_one]
       exact congrArg (fun x ↦ F (x, castK K)) ((Grassmannian.subsingleton_zero n).elim _ _)
@@ -1127,7 +1140,7 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
   · let castK : Grassmannian n (a + 0) ≃ₜ Grassmannian n a := grassmannianCast (add_zero a)
     have hzero : ∀ K : Grassmannian n (a + 0),
         (∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
-          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule 0, F (A.1, B.1)
+          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule 0, F (A.val, B.val)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule 0 (hb.trans_eq K.finrank_eq.symm))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule a
             (ha.trans_eq K.finrank_eq.symm)) =
@@ -1140,14 +1153,14 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
       have _ : Unique (Grassmannian.ContainedIn K.toSubmodule 0) :=
         ⟨⟨B₀⟩, fun _ ↦ Subtype.ext ((Grassmannian.subsingleton_zero n).elim _ _)⟩
       have hB_l : ∀ A : Grassmannian.ContainedIn K.toSubmodule a,
-          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule 0, F (A.1, B.1)
+          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule 0, F (A.val, B.val)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule 0 (hb.trans_eq K.finrank_eq.symm)) =
-            F (A.1, Grassmannian.stdCoord n 0 (Nat.zero_le n)) := fun A ↦ by
+            F (A.val, Grassmannian.stdCoord n 0 (Nat.zero_le n)) := fun A ↦ by
         rw [lintegral_unique]; simp only [measure_univ, mul_one]
-        exact congrArg (fun x ↦ F (A.1, x)) ((Grassmannian.subsingleton_zero n).elim _ _)
-      have hA_l : ∀ A : Grassmannian.ContainedIn K.toSubmodule a, A.1 = castK K := fun A ↦
-        Grassmannian.ext (Submodule.eq_of_le_of_finrank_eq A.2
-          (by rw [A.1.finrank_eq, (castK K).finrank_eq]))
+        exact congrArg (fun x ↦ F (A.val, x)) ((Grassmannian.subsingleton_zero n).elim _ _)
+      have hA_l : ∀ A : Grassmannian.ContainedIn K.toSubmodule a, A.val = castK K := fun A ↦
+        Grassmannian.ext (Submodule.eq_of_le_of_finrank_eq A.property
+          (by rw [A.val.finrank_eq, (castK K).finrank_eq]))
       simp_rw [hB_l, hA_l, lintegral_const, measure_univ, mul_one]
     simp_rw [hzero]; exact hF.comp (castK.continuous.measurable.prodMk measurable_const)
   have hm1 := measurable_tupleSpanGrassmannian n a ((Nat.le_add_right a b).trans hab)
@@ -1173,9 +1186,9 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
     ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top gaussianGramMoment_lt_top.ne)
       gaussianGramMoment_lt_top.ne
   have h_eq : ∀ K : Grassmannian n (a + b),
-      (∫⁻ z : Fin (a + b) → K.toSubmodule, Φ_z (fun i ↦ (z i).1) ∂volume) =
+      (∫⁻ z : Fin (a + b) → K.toSubmodule, Φ_z (fun i ↦ (z i).val) ∂volume) =
       c * (∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
-          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.1, B.1)
+          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.val, B.val)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule b (hb.trans_eq K.finrank_eq.symm))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule a
             (ha.trans_eq K.finrank_eq.symm)) := fun K ↦ by
@@ -1183,11 +1196,11 @@ theorem Grassmannian.measurable_lintegral_containedIn_pair {n a b : ℕ}
     simpa only [Φ_z, pow_zero, ENNReal.ofReal_one, mul_one] using hsub
   have hmeas_eq : (fun K : Grassmannian n (a + b) ↦
         ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
-          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.1, B.1)
+          (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b, F (A.val, B.val)
             ∂Grassmannian.containedInProbMeasure K.toSubmodule b (hb.trans_eq K.finrank_eq.symm))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule a
             (ha.trans_eq K.finrank_eq.symm)) =
-      fun K ↦ c⁻¹ * ∫⁻ z : Fin (a + b) → K.toSubmodule, Φ_z (fun i ↦ (z i).1) ∂volume := by
+      fun K ↦ c⁻¹ * ∫⁻ z : Fin (a + b) → K.toSubmodule, Φ_z (fun i ↦ (z i).val) ∂volume := by
     funext K; rw [h_eq K, ← mul_assoc, ENNReal.inv_mul_cancel hc_pos.ne' hc_ne_top, one_mul]
   rw [hmeas_eq]; exact measurable_const.mul hslice
 
@@ -1205,8 +1218,8 @@ theorem lintegral_span_blaschke_petkantschin {n a b : ℕ} (hn : 1 ≤ n) (ha1 :
         ∫⁻ K : Grassmannian n (a + b),
           ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
             (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n - (a + b)))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n - (a + b)))
               ∂Grassmannian.containedInProbMeasure K.toSubmodule b
                 ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
             ∂Grassmannian.containedInProbMeasure K.toSubmodule a
@@ -1242,8 +1255,8 @@ theorem lintegral_span_blaschke_petkantschin {n a b : ℕ} (hn : 1 ≤ n) (ha1 :
         ∫⁻ K : Grassmannian n (a + b),
           ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
             (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n - (a + b)))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n - (a + b)))
               ∂Grassmannian.containedInProbMeasure K.toSubmodule b
                 ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
             ∂Grassmannian.containedInProbMeasure K.toSubmodule a
@@ -1252,13 +1265,13 @@ theorem lintegral_span_blaschke_petkantschin {n a b : ℕ} (hn : 1 ≤ n) (ha1 :
     rw [hI_z, lintegral_tuple_blaschke_petkantschin hn (by omega : 1 ≤ a + b) hab hg_z]
     have hslice_K : ∀ K : Grassmannian n (a + b),
         (∫⁻ z : Fin (a + b) → K.toSubmodule,
-          g_z (fun i ↦ (z i).1) * ENNReal.ofReal (tupleGramVol z ^ (n - (a + b))) ∂volume) =
+          g_z (fun i ↦ (z i).val) * ENNReal.ofReal (tupleGramVol z ^ (n - (a + b))) ∂volume) =
         (ENNReal.ofReal (bpSphereConst (a + b) a * bpSphereConst (a + b) b) *
           gaussianGramMoment a (n - a) * gaussianGramMoment b (n - b)) *
           (∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
             (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-              F (A.1, B.1) *
-                ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n - (a + b)))
+              F (A.val, B.val) *
+                ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n - (a + b)))
               ∂Grassmannian.containedInProbMeasure K.toSubmodule b
                 ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
             ∂Grassmannian.containedInProbMeasure K.toSubmodule a
@@ -1270,8 +1283,8 @@ theorem lintegral_span_blaschke_petkantschin {n a b : ℕ} (hn : 1 ≤ n) (ha1 :
     let Φ_K : Grassmannian n (a + b) → ℝ≥0∞ := fun K ↦
       ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
         (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-          F (A.1, B.1) *
-            ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n - (a + b)))
+          F (A.val, B.val) *
+            ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n - (a + b)))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule b
             ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
         ∂Grassmannian.containedInProbMeasure K.toSubmodule a
@@ -1305,8 +1318,8 @@ theorem lintegral_span_blaschke_petkantschin {n a b : ℕ} (hn : 1 ≤ n) (ha1 :
   let R := ∫⁻ K : Grassmannian n (a + b),
       ∫⁻ A : Grassmannian.ContainedIn K.toSubmodule a,
         (∫⁻ B : Grassmannian.ContainedIn K.toSubmodule b,
-          F (A.1, B.1) *
-            ENNReal.ofReal (subspaceDet A.1.toSubmodule B.1.toSubmodule ^ (n - (a + b)))
+          F (A.val, B.val) *
+            ENNReal.ofReal (subspaceDet A.val.toSubmodule B.val.toSubmodule ^ (n - (a + b)))
           ∂Grassmannian.containedInProbMeasure K.toSubmodule b
             ((Nat.le_add_left b a).trans_eq K.finrank_eq.symm))
         ∂Grassmannian.containedInProbMeasure K.toSubmodule a

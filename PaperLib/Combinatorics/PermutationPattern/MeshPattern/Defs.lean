@@ -23,6 +23,12 @@ characterizations, computable mesh pattern embeddings and occurrence counts (`Me
 - `Equiv.Perm.MeshEmbedding`, `Equiv.Perm.meshEmbeddings`, `Equiv.Perm.meshCount`,
   `Equiv.Perm.ContainsMesh`, `Equiv.Perm.AvoidsMesh`, `Equiv.Perm.meshEmbeddingClassicalEquiv`,
   `Equiv.Perm.meshCount_le_meshCount_of_subset`, `Combinatorics.MeshPattern.example123Mesh`.
+
+## References
+
+* Shuzhen Lv, Philip B. Zhang, *Joint equidistributions of mesh patterns 123 and 321 with
+  symmetric and minus-antipodal shadings*, arXiv:2501.00357 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -441,24 +447,25 @@ private lemma map_univ_cast_enumFinset {n k : ℕ} (T : Finset (Fin n)) (hT : T.
       {S : Finset (Fin n) //
         S ∈ Finset.powersetCard p.pattern.size (Finset.univ : Finset (Fin n))} →
         (Fin p.pattern.size ↪o Fin n) := fun S ↦
-    (Fin.castOrderIso (Finset.mem_powersetCard.mp S.2).2.symm).toOrderEmbedding.trans
-      (PatternPerm.enumFinset S.1)
+    (Fin.castOrderIso (Finset.mem_powersetCard.mp S.property).2.symm).toOrderEmbedding.trans
+      (PatternPerm.enumFinset S.val)
   let P :
       {S : Finset (Fin n) //
         S ∈ Finset.powersetCard p.pattern.size (Finset.univ : Finset (Fin n))} → Prop :=
     fun S ↦
       (∀ i j : Fin p.pattern.size, ω (embOf S i) < ω (embOf S j) ↔
         p.pattern.perm i < p.pattern.perm j) ∧
-      (∀ q : Fin n, q ∉ S.1 → meshBox (embOf S) ω q ∉ p.shaded)
+      (∀ q : Fin n, q ∉ S.val → meshBox (embOf S) ω q ∉ p.shaded)
   ((Finset.powersetCard p.pattern.size (Finset.univ : Finset (Fin n))).attach.filter P).attach.map
     ⟨fun S ↦
-      { toOrderEmbedding := embOf S.1
-        orderIso_values := (Finset.mem_filter.mp S.2).2.1
-        avoids_shaded := fun q hq ↦ (Finset.mem_filter.mp S.2).2.2 q <| by
-          rwa [map_univ_cast_enumFinset S.1.1 (Finset.mem_powersetCard.mp S.1.2).2] at hq },
+      { toOrderEmbedding := embOf S.val
+        orderIso_values := (Finset.mem_filter.mp S.property).2.1
+        avoids_shaded := fun q hq ↦ (Finset.mem_filter.mp S.property).2.2 q <| by
+          rwa [map_univ_cast_enumFinset S.val.val
+              (Finset.mem_powersetCard.mp S.val.property).2] at hq },
       fun S₁ S₂ h ↦ Subtype.ext <| Subtype.ext <| by
-        rw [← map_univ_cast_enumFinset S₁.1.1 (Finset.mem_powersetCard.mp S₁.1.2).2,
-            ← map_univ_cast_enumFinset S₂.1.1 (Finset.mem_powersetCard.mp S₂.1.2).2]
+        rw [← map_univ_cast_enumFinset S₁.val.val (Finset.mem_powersetCard.mp S₁.val.property).2,
+            ← map_univ_cast_enumFinset S₂.val.val (Finset.mem_powersetCard.mp S₂.val.property).2]
         exact congrArg MeshEmbedding.img h⟩
 
 @[simp] theorem mem_meshEmbeddings {n : ℕ} {p : MeshPattern} {ω : Perm (Fin n)}

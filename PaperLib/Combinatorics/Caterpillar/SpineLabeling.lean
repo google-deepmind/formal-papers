@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.Caterpillar.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Path-Cover Characterization and Spine Labelings of Caterpillars and Caterpillar Forests
@@ -28,6 +31,11 @@ constructs canonical spine-and-leaf indexings for finite caterpillars and caterp
 - `SimpleGraph.isCaterpillar_iff_isTree_and_exists_path_edge_cover`
 - `SimpleGraph.IsCaterpillar.exists_spine_labeling`
 - `SimpleGraph.IsCaterpillarForest.exists_spine_labeling`
+
+## References
+
+* Sean Bailey, David Brown, Michael Snyder, Nicole Turner, *Dot Product Representations of
+  Graphs Using Tropical Arithmetic*, arXiv:2402.14953 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +72,7 @@ private lemma isPath_pathGraphWalkTo {m : ℕ} (hm : 1 ≤ m) :
 
 private lemma exists_path_covering_all_of_iso_pathGraph {G : SimpleGraph V} {m : ℕ} (hm : 1 ≤ m)
     (S : Set V) (f : G.induce S ≃g pathGraph m) :
-    ∃ (a b : V) (p : G.Walk a b), p.IsPath ∧ ∀ x : S, x.1 ∈ p.support := by
+    ∃ (a b : V) (p : G.Walk a b), p.IsPath ∧ ∀ x : S, x.val ∈ p.support := by
   let q := pathGraphWalkTo hm (m - 1) (by omega)
   have hq : q.IsPath := isPath_pathGraphWalkTo hm (m - 1) (by omega)
   let emb : pathGraph m ↪g G := (Embedding.induce S).comp f.symm.toEmbedding
@@ -92,10 +100,10 @@ private lemma exists_isPath_support_subset_of_mem_support {G : SimpleGraph V} {a
     induction q with
     | @nil u =>
       simp only [Walk.map_nil, Walk.support_nil, List.mem_singleton] at hzq
-      exact hzq ▸ u.2
+      exact hzq ▸ u.property
     | @cons u _ _ _ q' ih =>
       simp only [Walk.map_cons, Walk.support_cons, List.mem_cons] at hzq
-      exact hzq.elim (fun h ↦ h ▸ u.2) ih
+      exact hzq.elim (fun h ↦ h ▸ u.property) ih
   exact hmem_sub r.bypass hz
 
 private lemma ne_of_adj_of_notMem_support_isPath_subset {G : SimpleGraph V} (hacyc : G.IsAcyclic)

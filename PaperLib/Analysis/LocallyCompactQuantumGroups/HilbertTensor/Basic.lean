@@ -33,6 +33,11 @@ finite-dimensionality or factor-completeness hypotheses.
   `HilbertTensor.assocIsometry`, `HilbertTensor.assocIsometry_pentagon`: symmetric monoidal
   isometries, completeness characterization of scalar unitors, dense-range tensor isometries, and
   Mac Lane's pentagon identity without finite-dimensionality hypotheses.
+
+## References
+
+* Nabin Kumar Sahu, Vishesh Kumar, *Dynamical Representation of Frames in Tensor Product of
+  Hardy Spaces*, arXiv:2308.11330 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

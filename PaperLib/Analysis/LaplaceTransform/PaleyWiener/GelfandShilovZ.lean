@@ -458,13 +458,13 @@ abbrev GelfandShilovZ : Type := gelfandShilovZSubmodule
 \mathcal{S}(\mathbb{R}, \mathbb{C})$ into Schwartz space. -/
 noncomputable def gelfandShilovZToSchwartzLM : GelfandShilovZ →ₗ[ℂ] 𝓢(ℝ, ℂ) where
   toFun φ :=
-    let hB := φ.2.choose_spec.1
-    let hF := φ.2.choose_spec.2
-    let hR : 0 ≤ φ.2.choose / (2 * Real.pi) := div_nonneg hB Real.two_pi_pos.le
+    let hB := φ.property.choose_spec.1
+    let hF := φ.property.choose_spec.2
+    let hR : 0 ≤ φ.property.choose / (2 * Real.pi) := div_nonneg hB Real.two_pi_pos.le
     let hrap := isGelfandShilovEntireOn_iff_isRapidPaleyWiener.mp hF.choose_spec.1
-    have heq_fn : (schwartzOfRapidPaleyWiener hR hrap : ℝ → ℂ) = φ.1 :=
+    have heq_fn : (schwartzOfRapidPaleyWiener hR hrap : ℝ → ℂ) = φ.val :=
       funext hF.choose_spec.2
-    ⟨φ.1, heq_fn ▸ (schwartzOfRapidPaleyWiener hR hrap).smooth',
+    ⟨φ.val, heq_fn ▸ (schwartzOfRapidPaleyWiener hR hrap).smooth',
       fun k n ↦ by
         obtain ⟨C, hC⟩ := (schwartzOfRapidPaleyWiener hR hrap).decay' k n
         exact ⟨C, fun x ↦ heq_fn ▸ hC x⟩⟩

@@ -62,6 +62,12 @@ This module extends `PeriodicBox.Basic` and `PeriodicBox.Embedding` with:
   `PeriodicBox.evenInCoord`, `PeriodicBox.oddInCoord`, `PeriodicBox.isClosed_evenInCoord`,
   `PeriodicBox.isClosed_oddInCoord`, `PeriodicBox.isCompl_evenInCoord_oddInCoord`,
   `PeriodicBox.mem_evenInCoord_iff_evalReal`, `PeriodicBox.mem_oddInCoord_iff_evalReal`.
+
+## References
+
+* Noah Stevenson, *Periodic Gravity-Capillary Roll Wave Solutions to the Inclined Viscous
+  Shallow Water Equations in Two Dimensions*, arXiv:2407.03478 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

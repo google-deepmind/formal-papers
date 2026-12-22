@@ -12,8 +12,10 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Unramified
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.FieldTheory.PrimitiveElement
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Regular
@@ -51,13 +53,8 @@ section GaloisTwist
 
 /-- Every finite extension of finite fields is Galois. -/
 lemma isGalois_of_finite {K L : Type*} [Field K] [Finite K] [Field L] [Finite L]
-    [Algebra K L] : IsGalois K L := by
-  have _ : FiniteDimensional K L := Module.Finite.of_finite
-  let _ : Fintype K := Fintype.ofFinite K
-  have hbij := FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow K L
-  have hcard : Nat.card (L ≃ₐ[K] L) = Module.finrank K L := by
-    rw [← Nat.card_congr (Equiv.ofBijective _ hbij), Nat.card_eq_fintype_card, Fintype.card_fin]
-  exact IsGalois.of_card_aut_eq_finrank (F := K) (E := L) hcard
+    [Algebra K L] : IsGalois K L :=
+  GaloisField.instIsGaloisOfFinite
 
 /-- If `φ` generates a group `G` and `orderOf σ ∣ orderOf φ`, there is a homomorphism
 `ψ : G →* H` sending `φ ↦ σ`. -/
@@ -65,21 +62,11 @@ lemma exists_hom_of_orderOf_dvd {G H : Type*} [Group G] [Group H]
     (φ : G) (hgen : ∀ g : G, ∃ n : ℕ, φ ^ n = g) (σ : H)
     (hdvd : orderOf σ ∣ orderOf φ) :
     ∃ ψ : G →* H, ψ φ = σ := by
-  classical
-  have hpow_eq {a b : ℕ} (h : φ ^ a = φ ^ b) : σ ^ a = σ ^ b := by
-    have hmod : a ≡ b [MOD orderOf φ] := pow_eq_pow_iff_modEq.mp h
-    exact pow_eq_pow_iff_modEq.mpr (hmod.of_dvd hdvd)
-  let f : G → H := fun g ↦ σ ^ Classical.choose (hgen g)
-  have hf_pow (n : ℕ) : f (φ ^ n) = σ ^ n :=
-    hpow_eq (Classical.choose_spec (hgen (φ ^ n)))
-  let ψ : G →* H :=
-    { toFun := f
-      map_one' := by simpa [pow_zero] using hf_pow 0
-      map_mul' := fun g₁ g₂ ↦ by
-        obtain ⟨n₁, rfl⟩ := hgen g₁
-        obtain ⟨n₂, rfl⟩ := hgen g₂
-        rw [← pow_add, hf_pow, hf_pow, hf_pow, pow_add] }
-  exact ⟨ψ, by change f φ = σ; simpa [pow_one] using hf_pow 1⟩
+  have hzgen : ∀ g : G, g ∈ Subgroup.zpowers φ := fun g ↦ by
+    obtain ⟨n, rfl⟩ := hgen g
+    exact ⟨n, zpow_natCast φ n⟩
+  exact ⟨monoidHomOfForallMemZpowers hzgen hdvd,
+    monoidHomOfForallMemZpowers_apply_gen hzgen hdvd⟩
 
 /-- In a finite Galois extension `E / M` over a finite field `K`, for an unramified degree-1
 place `P` of `M / K` and `Q₀ | P`, the decomposition group of `Q₀` over `M` is cyclic generated
@@ -126,12 +113,12 @@ private lemma decompositionSubgroup_eq_zpowers_of_degree_one {K M E : Type*}
     obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow
       (Q₀.restrict K M).ResidueField Q₀.ResidueField).2 (Place.residueAut M Q₀ ⟨g, hg⟩)
     have heq :
-        (⟨φ₀, hφ₀⟩ : Q₀.integers.decompositionSubgroup M) ^ n.1 = ⟨g, hg⟩ := by
+        (⟨φ₀, hφ₀⟩ : Q₀.integers.decompositionSubgroup M) ^ n.val = ⟨g, hg⟩ := by
       apply hinj
       rw [map_pow, hres_eq]
       exact hn
-    have hval : φ₀ ^ n.1 = g := congrArg Subtype.val heq
-    exact ⟨(n.1 : ℤ), by simpa [zpow_natCast] using hval⟩
+    have hval : φ₀ ^ n.val = g := congrArg Subtype.val heq
+    exact ⟨(n.val : ℤ), by simpa [zpow_natCast] using hval⟩
   · rintro ⟨k, rfl⟩
     exact Subgroup.zpow_mem _ hφ₀ k
 
@@ -281,7 +268,6 @@ private lemma constantCompositum_galois_prod {K K' M E E' : Type*}
       (∀ α g e, act (α, g) (algebraMap E E' e) = algebraMap E E' (g e)) ∧
       (∀ α g c, act (α, g) (algebraMap K' E' c) = algebraMap K' E' (α c)) := by
   have hE : IsFunctionField K E := hM.finite_extension
-  have hK'_gal : IsGalois K K' := isGalois_of_finite
   have _ : Algebra.IsSeparable K K' := Algebra.IsAlgebraic.isSeparable_of_perfectField
   have hE'_fd_E : FiniteDimensional E E' :=
     finiteDimensional_of_constantCompositum_eq_top (k := K) hE'_top
@@ -311,15 +297,14 @@ private lemma constantCompositum_galois_prod {K K' M E E' : Type*}
   let actFun (p : (K' ≃ₐ[K] K') × (E ≃ₐ[M] E)) : E' ≃ₐ[M] E' :=
     let fK : E' ≃ₐ[K] E' :=
       (eTensor.symm.trans (Algebra.TensorProduct.congr (p.2.restrictScalars K) p.1)).trans eTensor
-    { toRingEquiv := fK.toRingEquiv
-      commutes' := fun m ↦ by
-        change fK (algebraMap M E' m) = algebraMap M E' m
-        rw [IsScalarTower.algebraMap_apply M E E']
-        have harg : eTensor.symm (algebraMap E E' (algebraMap M E m)) =
-            algebraMap M E m ⊗ₜ[K] 1 :=
-          eTensor.injective (by rw [AlgEquiv.apply_symm_apply, heTensor_left])
-        simp only [fK, AlgEquiv.trans_apply, harg]
-        rw [hcongr_tmul, AlgEquiv.commutes, map_one, heTensor_left] }
+    AlgEquiv.ofCommutes fK.toRingEquiv fun m ↦ by
+      change fK (algebraMap M E' m) = algebraMap M E' m
+      rw [IsScalarTower.algebraMap_apply M E E']
+      have harg : eTensor.symm (algebraMap E E' (algebraMap M E m)) =
+          algebraMap M E m ⊗ₜ[K] 1 :=
+        eTensor.injective (by rw [AlgEquiv.apply_symm_apply, heTensor_left])
+      simp only [fK, AlgEquiv.trans_apply, harg]
+      rw [hcongr_tmul, AlgEquiv.commutes, map_one, heTensor_left]
   have hact_E (α : K' ≃ₐ[K] K') (g : E ≃ₐ[M] E) (e : E) :
       actFun (α, g) (algebraMap E E' e) = algebraMap E E' (g e) := by
     have harg : eTensor.symm (algebraMap E E' e) = e ⊗ₜ[K] 1 :=
@@ -494,7 +479,7 @@ private lemma frobenius_constantCompositum_eq {K K' M E E' : Type*}
       have hτ_fix : act (α, g) • Q''₀ = Q''₀ := by
         rw [hαg]
         exact MulAction.mem_stabilizer_iff.mp
-          ((Place.stabilizer_eq_decompositionSubgroup (F := M) Q''₀).symm ▸ τ.2)
+          ((Place.stabilizer_eq_decompositionSubgroup (F := M) Q''₀).symm ▸ τ.property)
       rw [← hact_res, hτ_fix, hQ''₀_E]
     have hg_mem : g ∈ Q₀.integers.decompositionSubgroup M := by
       rw [← Place.stabilizer_eq_decompositionSubgroup, MulAction.mem_stabilizer_iff]
@@ -506,7 +491,7 @@ private lemma frobenius_constantCompositum_eq {K K' M E E' : Type*}
       rw [hfrob, Place.residueAut_residue]
       have hx_int : algebraMap E E' (x : E) ∈ Q''₀.integers := by
         rw [← Place.mem_integers_restrict_iff K E Q''₀, hQ''₀_E]
-        exact x.2
+        exact x.property
       let x' : Q''₀.integers := ⟨algebraMap E E' (x : E), hx_int⟩
       have hres0 : IsLocalRing.residue Q''₀.integers (τ • x' - x' ^ Nat.card K) = 0 := by
         rw [map_sub, map_pow, ← Place.residueAut_residue M Q''₀ τ x', hτ_frob, sub_self]
@@ -542,7 +527,7 @@ private lemma frobenius_constantCompositum_eq {K K' M E E' : Type*}
       congrArg Subtype.val ((Nat.card_eq_one_iff_unique.mp hinertia).1.elim ⟨_, hker⟩ 1)
     exact congrArg Subtype.val (inv_mul_eq_one.mp h1)
   have hτ_eq : (τ : E' ≃ₐ[M] E') = act (φ, φ₀) := by rw [← hαg, hα_eq, hg_eq]
-  have hτ_mem : act (φ, φ₀) ∈ Q''₀.integers.decompositionSubgroup M := hτ_eq ▸ τ.2
+  have hτ_mem : act (φ, φ₀) ∈ Q''₀.integers.decompositionSubgroup M := hτ_eq ▸ τ.property
   have hτ_sub_eq :
       (⟨act (φ, φ₀), hτ_mem⟩ : Q''₀.integers.decompositionSubgroup M) = τ :=
     Subtype.ext hτ_eq.symm
@@ -585,7 +570,6 @@ theorem exists_galoisTwist {K : Type u} {M : Type v} {E : Type w}
   have hK'_fin : Finite K' := finite_finiteConstSubfield K Ω hd_pos
   have hK'_fd : FiniteDimensional K K' := finiteDimensional_finiteConstSubfield K Ω hd_pos
   have hK'_rank : Module.finrank K K' = d := finrank_finiteConstSubfield K Ω hd_pos
-  have hK'_gal : IsGalois K K' := isGalois_of_finite
   have _ : Algebra.IsSeparable K K' := Algebra.IsAlgebraic.isSeparable_of_perfectField
   let φ : K' ≃ₐ[K] K' := FiniteField.frobeniusAlgEquivOfAlgebraic K K'
   have hφ_apply (c : K') : φ c = c ^ Nat.card K := by
@@ -595,8 +579,13 @@ theorem exists_galoisTwist {K : Type u} {M : Type v} {E : Type w}
     (FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic K K').trans hK'_rank
   have hφ_gen : ∀ α : K' ≃ₐ[K] K', ∃ n : ℕ, φ ^ n = α := fun α ↦ by
     obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow K K').2 α
-    exact ⟨n.1, hn⟩
-  obtain ⟨ψ, hψ_φ⟩ := exists_hom_of_orderOf_dvd φ hφ_gen σ (hφ_ord.symm ▸ dvd_refl d)
+    exact ⟨n.val, hn⟩
+  have hφ_zgen : ∀ α : K' ≃ₐ[K] K', α ∈ Subgroup.zpowers φ := fun α ↦ by
+    obtain ⟨n, rfl⟩ := hφ_gen α
+    exact ⟨n, zpow_natCast φ n⟩
+  have hσ_dvd : orderOf σ ∣ orderOf φ := by rw [hφ_ord]
+  let ψ : (K' ≃ₐ[K] K') →* (E ≃ₐ[M] E) := monoidHomOfForallMemZpowers hφ_zgen hσ_dvd
+  have hψ_φ : ψ φ = σ := monoidHomOfForallMemZpowers_apply_gen hφ_zgen hσ_dvd
   let E' : IntermediateField E Ω := constantCompositum E K' Ω
   let _ : Algebra K' E' := constantCompositumAlgebra E K' Ω
   have _ : IsScalarTower K' E' Ω := isScalarTower_constantCompositum E K' Ω
@@ -653,17 +642,17 @@ theorem exists_galoisTwist {K : Type u} {M : Type v} {E : Type w}
     have hexK : IsIntegrallyClosedIn K EσK :=
       GaloisDescent.isIntegrallyClosedIn_fixedField hρK_semi hE'_ex_K'
     refine (isIntegrallyClosedIn_iff).mpr ⟨(algebraMap K Eσ).injective, fun {z} hz ↦ ?_⟩
-    let zK : EσK := ⟨z.1, (Set.ext_iff.mp hEσ_eq_set z.1).mp z.2⟩
+    let zK : EσK := ⟨z.val, (Set.ext_iff.mp hEσ_eq_set z.val).mp z.property⟩
     have hzK : IsIntegral K zK := by
-      have hmap : IsIntegral K (z.1 : E') := hz.map (IsScalarTower.toAlgHom K Eσ E')
+      have hmap : IsIntegral K (z.val : E') := hz.map (IsScalarTower.toAlgHom K Eσ E')
       exact (isIntegral_algebraMap_iff (R := K) (A := EσK) (B := E')).mp hmap
     obtain ⟨c, hc⟩ := hexK.isIntegral_iff.mp hzK
-    have hval : (algebraMap K Eσ c : E') = z.1 := by
+    have hval : (algebraMap K Eσ c : E') = z.val := by
       calc (algebraMap K Eσ c : E')
           = algebraMap M E' (algebraMap K M c) := by
               rw [IsScalarTower.algebraMap_apply K M Eσ]; rfl
         _ = algebraMap K E' c := (IsScalarTower.algebraMap_apply K M E' c).symm
-        _ = z.1 := congrArg Subtype.val hc
+        _ = z.val := congrArg Subtype.val hc
     exact ⟨c, Subtype.ext hval⟩
   have hEσ_fd_M : FiniteDimensional M Eσ := FiniteDimensional.left M Eσ E'
   have hEσ_fn : IsFunctionField K Eσ := hM.finite_extension
@@ -792,7 +781,7 @@ private lemma stepanov_lower_bound_step {K M E : Type*} [Field K] [Finite K] [Fi
   let _ : Fintype K := Fintype.ofFinite K
   -- Pick a place `Q₀ P | P` and Frobenius `φ₀ P` for every `P ∈ U`.
   have hpick : ∀ P : U,
-      ∃ (Q₀ : Place K E) (_ : Q₀.restrict K M = P.1) (φ₀ : E ≃ₐ[M] E)
+      ∃ (Q₀ : Place K E) (_ : Q₀.restrict K M = P.val) (φ₀ : E ≃ₐ[M] E)
         (hφ₀ : φ₀ ∈ Q₀.integers.decompositionSubgroup M),
         ∀ x : Q₀.ResidueField,
           Place.residueAut M Q₀ ⟨φ₀, hφ₀⟩ x = x ^ Nat.card K := by
@@ -808,10 +797,10 @@ private lemma stepanov_lower_bound_step {K M E : Type*} [Field K] [Finite K] [Fi
         ← Place.degree_eq_finrank, hQ₀, hP_deg, pow_one, Nat.card_eq_fintype_card]
     obtain ⟨τ, hτ⟩ := Place.residueAut_surjective M Q₀
       (FiniteField.frobeniusAlgEquivOfAlgebraic (Q₀.restrict K M).ResidueField Q₀.ResidueField)
-    refine ⟨Q₀, hQ₀, τ.1, τ.2, fun x ↦ ?_⟩
+    refine ⟨Q₀, hQ₀, τ.val, τ.property, fun x ↦ ?_⟩
     rw [hτ, FiniteField.frobeniusAlgEquivOfAlgebraic_apply, hcardP]
   let Q₀ : U → Place K E := fun P ↦ Classical.choose (hpick P)
-  have hQ₀ (P : U) : (Q₀ P).restrict K M = P.1 :=
+  have hQ₀ (P : U) : (Q₀ P).restrict K M = P.val :=
     Classical.choose (Classical.choose_spec (hpick P))
   let φ₀ : U → (E ≃ₐ[M] E) := fun P ↦
     Classical.choose (Classical.choose_spec (Classical.choose_spec (hpick P)))
@@ -828,7 +817,7 @@ private lemma stepanov_lower_bound_step {K M E : Type*} [Field K] [Finite K] [Fi
   -- Per-place identity: `|G| = |H| N₁(F'|P) + ∑_{σ ∉ H} #{g : g φ₀(P) g⁻¹ = σ}`.
   have hper_place (P : U) :
       Nat.card (E ≃ₐ[M] E) =
-        Nat.card H * ({R : Place K F' | R.restrict K M = P.1 ∧ R.degree = 1}).ncard +
+        Nat.card H * ({R : Place K F' | R.restrict K M = P.val ∧ R.degree = 1}).ncard +
           ∑ σ ∈ H_out, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard := by
     have hsum_all :
         ∑ σ : E ≃ₐ[M] E, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard =
@@ -848,7 +837,7 @@ private lemma stepanov_lower_bound_step {K M E : Type*} [Field K] [Finite K] [Fi
           ∑ σ ∈ H_out, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard :=
       (Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ H) _).symm
     have hsum_in : ∑ σ ∈ H_in, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard =
-        Nat.card H * ({R : Place K F' | R.restrict K M = P.1 ∧ R.degree = 1}).ncard := by
+        Nat.card H * ({R : Place K F' | R.restrict K M = P.val ∧ R.degree = 1}).ncard := by
       have hcard_eq : ∀ σ ∈ H_in, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard =
           ((Finset.univ.filter fun g : E ≃ₐ[M] E ↦ g * φ₀ P * g⁻¹ ∈ H).filter
             fun g ↦ g * φ₀ P * g⁻¹ = σ).card := fun σ hσ ↦ by
@@ -866,8 +855,8 @@ private lemma stepanov_lower_bound_step {K M E : Type*} [Field K] [Finite K] [Fi
         rw [Set.ncard_eq_toFinset_card _ (Set.toFinite _)]
         congr 1; ext g; simp
       rw [hnc]
-      exact (card_fixingSubgroup_mul_ncard_degree_one_fiber hM F' (hU P.1 P.2).1
-        (hU P.1 P.2).2 (hQ₀ P) (hφ₀_mem P) (hfrob P)).symm
+      exact (card_fixingSubgroup_mul_ncard_degree_one_fiber hM F' (hU P.val P.property).1
+        (hU P.val P.property).2 (hQ₀ P) (hφ₀_mem P) (hfrob P)).symm
     omega
   -- Twist + Bombieri upper bound for each individual `σ ∈ Gal(E/M)`.
   have htwist_bound (σ : E ≃ₐ[M] E) :
@@ -876,11 +865,12 @@ private lemma stepanov_lower_bound_step {K M E : Type*} [Field K] [Finite K] [Fi
     obtain ⟨Eσ, _, _, _, _, _, hEσ_fn, hEσ_ex, hEσ_genus, hEσ_fib⟩ :=
       exists_galoisTwist hM hexE σ
     have heq_P : ∀ P : U, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard =
-        ({Q' : Place K Eσ | Q'.restrict K M = P.1 ∧ Q'.degree = 1}).ncard := fun P ↦
-      (hEσ_fib P.1 (hU P.1 P.2).1 (hU P.1 P.2).2 (Q₀ P) (hQ₀ P) (φ₀ P) (hφ₀_mem P)
+        ({Q' : Place K Eσ | Q'.restrict K M = P.val ∧ Q'.degree = 1}).ncard := fun P ↦
+      (hEσ_fib P.val (hU P.val P.property).1 (hU P.val P.property).2 (Q₀ P) (hQ₀ P) (φ₀ P)
+          (hφ₀_mem P)
         (hfrob P)).symm
     calc ∑ P : U, ({g : E ≃ₐ[M] E | g * φ₀ P * g⁻¹ = σ}).ncard
-        = ∑ P : U, ({Q' : Place K Eσ | Q'.restrict K M = P.1 ∧ Q'.degree = 1}).ncard :=
+        = ∑ P : U, ({Q' : Place K Eσ | Q'.restrict K M = P.val ∧ Q'.degree = 1}).ncard :=
           Finset.sum_congr rfl fun P _ ↦ heq_P P
       _ = ∑ P ∈ U, ({Q' : Place K Eσ | Q'.restrict K M = P ∧ Q'.degree = 1}).ncard :=
           Finset.sum_coe_sort U (fun P ↦
@@ -1275,7 +1265,7 @@ private lemma eventually_weightedPlaceCount_ge_step
   have hMr_sub_Fr : (M_r : Set Ω) ⊆ (F_r : Set Ω) :=
     constantCompositum_subset (A := M₀) (B := F) (K' := K_r) (Ω := Ω)
   let iME : M_r →+* E_r :=
-    { toFun := fun z ↦ ⟨z.1, hMr_sub_Er z.2⟩
+    { toFun := fun z ↦ ⟨z.val, hMr_sub_Er z.property⟩
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   let _ : Algebra M_r E_r := iME.toAlgebra
   have _ : IsScalarTower K_r M_r E_r := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
@@ -1292,14 +1282,17 @@ private lemma eventually_weightedPlaceCount_ge_step
     isGalois_and_finrank_le_constantCompositum (K' := K_r) (M₀ := M₀) (E₀ := E₀)
       (M' := M_r) (E' := E_r) hEr_top
   let F' : IntermediateField M_r E_r :=
-    { carrier := {z : E_r | z.1 ∈ F_r}
+    { carrier := {z : E_r | z.val ∈ F_r}
       add_mem' := fun ha hb ↦ add_mem ha hb, mul_mem' := fun ha hb ↦ mul_mem ha hb
       zero_mem' := zero_mem F_r, one_mem' := one_mem F_r
-      inv_mem' := fun _ ha ↦ inv_mem ha, algebraMap_mem' := fun z ↦ hMr_sub_Fr z.2 }
+      inv_mem' := fun _ ha ↦ inv_mem ha, algebraMap_mem' := fun z ↦ hMr_sub_Fr z.property }
   let eF' : F_r ≃ₐ[K_r] F' :=
-    { toFun := fun z ↦ ⟨⟨z.1, hFr_sub_Er z.2⟩, z.2⟩, invFun := fun z ↦ ⟨z.1.1, z.2⟩
-      left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes
+      { toFun := fun z ↦ ⟨⟨z.val, hFr_sub_Er z.property⟩, z.property⟩
+        invFun := fun z ↦ ⟨z.val.val, z.property⟩
+        left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
+        map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
+      fun _ ↦ rfl
   have hF'_count : ({R : Place K_r F' | R.degree = 1}).ncard = weightedPlaceCount Fq F m := by
     rw [← hFr_count]
     have hbij : Set.BijOn (Place.mapEquiv eF') {P : Place K_r F_r | P.degree = 1}

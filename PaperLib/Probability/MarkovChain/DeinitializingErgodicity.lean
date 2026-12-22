@@ -40,6 +40,11 @@ tools for deterministic-scan Gibbs samplers and multi-block Markov kernels:
   minorization along `Prod.fst`.
 * `ProbabilityTheory.deinitializing_geometric_ergodicity_of_comap_fst`: Roberts–Rosenthal
   de-initializing Hairer–Mattingly geometric ergodicity theorem on `S₁ × S₂`.
+
+## References
+
+* Austin Brown, *Geometric ergodicity of Gibbs samplers for Bayesian error-in-variable
+  regression*, arXiv:2209.08301 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

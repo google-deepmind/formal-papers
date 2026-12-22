@@ -48,6 +48,11 @@ $\Omega \subset \mathbb{R}^2$:
 * `ParametricSurface.shellElasticTensor`, `ParametricSurface.shellElasticTensor_symm_eq`,
   `ParametricSurface.shellElasticTensor_pointwise_nonneg`,
   `ParametricSurface.shellElasticTensor_uniform_coercive`.
+
+## References
+
+* Trung Hieu Giang, *Existence and uniqueness results for a nonlinear Budiansky-Sanders shell
+  model*, arXiv:2411.17405 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +160,7 @@ private lemma memLp_c1_smul_fderiv {ψ : ℝ² → ℝ} (hψ : ContDiffOn ℝ 1 
       abs_of_nonneg hM, innerSL_apply_norm]
     exact mul_le_mul_of_nonneg_right (hψM x hx) (norm_nonneg _)
   · refine MemLp.of_le ((Lp.memLp (W1p.value u)).const_smul M)
-      ((ContinuousLinearMap.smulRightL ℝ ℝ² ℝ).aestronglyMeasurable_comp₂
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ² ℝ).aestronglyMeasurable_comp₂
         (hcontD.aestronglyMeasurable Ω.isOpen.measurableSet) (Lp.aestronglyMeasurable _)) ?_
     filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
     simp only [Pi.smul_apply, norm_smul, ContinuousLinearMap.norm_smulRight_apply,
@@ -191,20 +196,22 @@ private lemma value_c1SMulW1pFun (ψ : ℝ² → ℝ) (hψ : ContDiffOn ℝ 1 ψ
       (memLp_c1_smul_value hψ hM hψM u).toLp _ :=
   W1p.value_mk _ _ _
 
+private lemma gradient_c1SMulW1pFun (ψ : ℝ² → ℝ) (hψ : ContDiffOn ℝ 1 ψ Ω)
+    {M : ℝ} (hM : 0 ≤ M) (hψM : ∀ x ∈ (Ω : Set ℝ²), |ψ x| ≤ M)
+    (hgradM : ∀ x ∈ (Ω : Set ℝ²), ‖fderiv ℝ ψ x‖ ≤ M) (u : W1p volume Ω 2) :
+    W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) =
+      ((InnerProductSpace.toDual ℝ ℝ²).symm.toContinuousLinearMap).compLp
+        ((memLp_c1_smul_fderiv hψ hM hψM hgradM u).toLp _) :=
+  W1p.gradient_mk _ _ _
+
 private lemma c1SMulW1pFun_add (ψ : ℝ² → ℝ) (hψ : ContDiffOn ℝ 1 ψ Ω)
     {M : ℝ} (hM : 0 ≤ M) (hψM : ∀ x ∈ (Ω : Set ℝ²), |ψ x| ≤ M)
     (hgradM : ∀ x ∈ (Ω : Set ℝ²), ‖fderiv ℝ ψ x‖ ≤ M) (u v : W1p volume Ω 2) :
     c1SMulW1pFun ψ hψ hM hψM hgradM (u + v) =
       c1SMulW1pFun ψ hψ hM hψM hgradM u + c1SMulW1pFun ψ hψ hM hψM hgradM v := by
   refine W1p.ext_value ?_
-  have hv_add : W1p.value (u + v) = W1p.value u + W1p.value v := by
-    rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
-  have hval_add : W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u +
-      c1SMulW1pFun ψ hψ hM hψM hgradM v) =
-      W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) +
-        W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM v) := by
-    rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
-  rw [hval_add, value_c1SMulW1pFun, value_c1SMulW1pFun, value_c1SMulW1pFun]
+  have hv_add : W1p.value (u + v) = W1p.value u + W1p.value v := map_add W1p.value u v
+  rw [map_add, value_c1SMulW1pFun, value_c1SMulW1pFun, value_c1SMulW1pFun]
   refine Lp.ext ?_
   filter_upwards [(memLp_c1_smul_value hψ hM hψM (u + v)).coeFn_toLp,
     (memLp_c1_smul_value hψ hM hψM u).coeFn_toLp,
@@ -222,12 +229,8 @@ private lemma c1SMulW1pFun_smul (ψ : ℝ² → ℝ) (hψ : ContDiffOn ℝ 1 ψ 
     c1SMulW1pFun ψ hψ hM hψM hgradM (c • u) =
       c • c1SMulW1pFun ψ hψ hM hψM hgradM u := by
   refine W1p.ext_value ?_
-  have hv_smul : W1p.value (c • u) = c • W1p.value u := by
-    rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
-  have hval_smul : W1p.value (c • c1SMulW1pFun ψ hψ hM hψM hgradM u) =
-      c • W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) := by
-    rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
-  rw [hval_smul, value_c1SMulW1pFun, value_c1SMulW1pFun]
+  have hv_smul : W1p.value (c • u) = c • W1p.value u := map_smul W1p.value c u
+  rw [map_smul, value_c1SMulW1pFun, value_c1SMulW1pFun]
   refine Lp.ext ?_
   filter_upwards [(memLp_c1_smul_value hψ hM hψM (c • u)).coeFn_toLp,
     (memLp_c1_smul_value hψ hM hψM u).coeFn_toLp,
@@ -254,61 +257,63 @@ private lemma norm_c1SMulW1pFun_le (ψ : ℝ² → ℝ) (hψ : ContDiffOn ℝ 1 
     {M : ℝ} (hM : 0 ≤ M) (hψM : ∀ x ∈ (Ω : Set ℝ²), |ψ x| ≤ M)
     (hgradM : ∀ x ∈ (Ω : Set ℝ²), ‖fderiv ℝ ψ x‖ ≤ M) (u : W1p volume Ω 2) :
     ‖c1SMulW1pFun ψ hψ hM hψM hgradM u‖ ≤ 2 * M * ‖u‖ := by
-  refine (Lp.norm_le_norm_of_ae_le (f := (c1SMulW1pFun ψ hψ hM hψM hgradM u :
-      Sobolev1JetLp volume Ω 2))
-    (g := (2 * M) • (u : Sobolev1JetLp volume Ω 2)) ?_).trans
-    ((norm_smul_le (2 * M) (u : Sobolev1JetLp volume Ω 2)).trans_eq
-      (by rw [Real.norm_of_nonneg (by positivity)]; rfl))
-  have hae_val := (memLp_c1_smul_value hψ hM hψM u).coeFn_toLp
-  have hae_der := (memLp_c1_smul_fderiv hψ hM hψM hgradM u).coeFn_toLp
-  have hae_dual := ((InnerProductSpace.toDual ℝ ℝ²).symm.toContinuousLinearMap).coeFn_compLp
-    ((memLp_c1_smul_fderiv hψ hM hψM hgradM u).toLp
-      (fun x ↦ ψ x • innerSL ℝ (W1p.gradient u x) + (fderiv ℝ ψ x).smulRight (W1p.value u x)))
-  have hae_smul := Lp.coeFn_smul (𝕜 := ℝ) (E := Sobolev1Jet ℝ²) (p := 2)
-    (μ := volume.restrict (Ω : Set ℝ²)) (2 * M) (u : Sobolev1JetLp volume Ω 2)
-  filter_upwards [W1p.norm_apply_sq_ae (c1SMulW1pFun ψ hψ hM hψM hgradM u),
-    W1p.norm_apply_sq_ae u, hae_val, hae_der, hae_dual, hae_smul,
-    ae_restrict_mem Ω.isOpen.measurableSet] with x hsq hsq' hv hD hG hsmul hx
-  have hv_eq : W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x = ψ x • W1p.value u x := by
-    rw [value_c1SMulW1pFun]; exact hv
-  have hg_norm : ‖W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ≤
-      M * ‖W1p.gradient u x‖ + M * ‖W1p.value u x‖ := by
-    have hGx : W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x =
-        (InnerProductSpace.toDual ℝ ℝ²).symm
-          (ψ x • innerSL ℝ (W1p.gradient u x) + (fderiv ℝ ψ x).smulRight (W1p.value u x)) := by
-      change W1p.gradient (W1p.mk _ _ _) x = _; rw [W1p.gradient_mk, hG, hD]; rfl
-    rw [hGx, LinearIsometryEquiv.norm_map]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_smul, Real.norm_eq_abs, innerSL_apply_norm]
+  have hle : ‖(c1SMulW1pFun ψ hψ hM hψM hgradM u : Sobolev1JetLp volume Ω 2)‖ ≤
+      ‖(2 * M) • (u : Sobolev1JetLp volume Ω 2)‖ := by
+    refine Lp.norm_le_norm_of_ae_le ?_
+    have hae_val := (memLp_c1_smul_value hψ hM hψM u).coeFn_toLp
+    have hae_der := (memLp_c1_smul_fderiv hψ hM hψM hgradM u).coeFn_toLp
+    have hae_dual := ((InnerProductSpace.toDual ℝ ℝ²).symm.toContinuousLinearMap).coeFn_compLp
+      ((memLp_c1_smul_fderiv hψ hM hψM hgradM u).toLp
+        (fun x ↦ ψ x • innerSL ℝ (W1p.gradient u x) + (fderiv ℝ ψ x).smulRight (W1p.value u x)))
+    have hae_smul := Lp.coeFn_smul (2 * M) (u : Sobolev1JetLp volume Ω 2)
+    filter_upwards [W1p.norm_apply_sq_ae (c1SMulW1pFun ψ hψ hM hψM hgradM u),
+      W1p.norm_apply_sq_ae u, hae_val, hae_der, hae_dual, hae_smul,
+      ae_restrict_mem Ω.isOpen.measurableSet] with x hsq hsq' hv hD hG hsmul hx
+    have hv_eq : W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x = ψ x • W1p.value u x := by
+      rw [value_c1SMulW1pFun]; exact hv
+    have hg_norm : ‖W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ≤
+        M * ‖W1p.gradient u x‖ + M * ‖W1p.value u x‖ := by
+      have hGx : W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x =
+          (InnerProductSpace.toDual ℝ ℝ²).symm
+            (ψ x • innerSL ℝ (W1p.gradient u x) + (fderiv ℝ ψ x).smulRight (W1p.value u x)) := by
+        rw [gradient_c1SMulW1pFun, hG, hD]; rfl
+      rw [hGx, LinearIsometryEquiv.norm_map]
+      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+      · rw [norm_smul, Real.norm_eq_abs, innerSL_apply_norm]
+        exact mul_le_mul_of_nonneg_right (hψM x hx) (norm_nonneg _)
+      · rw [ContinuousLinearMap.norm_smulRight_apply]
+        exact mul_le_mul_of_nonneg_right (hgradM x hx) (norm_nonneg (W1p.value u x))
+    have hv_norm : ‖W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ≤ M * ‖W1p.value u x‖ := by
+      rw [hv_eq, norm_smul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_right (hψM x hx) (norm_nonneg _)
-    · rw [ContinuousLinearMap.norm_smulRight_apply]
-      exact mul_le_mul_of_nonneg_right (hgradM x hx) (norm_nonneg (W1p.value u x))
-  have hv_norm : ‖W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ≤ M * ‖W1p.value u x‖ := by
-    rw [hv_eq, norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right (hψM x hx) (norm_nonneg _)
-  rw [hsmul, Pi.smul_apply, norm_smul (2 * M) ((u : Sobolev1JetLp volume Ω 2) x),
-    Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  have hv_sq : ‖W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 ≤
-      (M * ‖W1p.value u x‖) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) hv_norm 2
-  have hg_sq : ‖W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 ≤
-      (M * ‖W1p.gradient u x‖ + M * ‖W1p.value u x‖) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) hg_norm 2
-  have h1 : ‖(c1SMulW1pFun ψ hψ hM hψM hgradM u : Sobolev1JetLp volume Ω 2) x‖ ^ 2 ≤
-      (2 * M * ‖(u : Sobolev1JetLp volume Ω 2) x‖) ^ 2 := by
-    calc ‖(c1SMulW1pFun ψ hψ hM hψM hgradM u : Sobolev1JetLp volume Ω 2) x‖ ^ 2
-        = ‖W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 +
-            ‖W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 := hsq
-      _ ≤ (M * ‖W1p.value u x‖) ^ 2 +
-            (M * ‖W1p.gradient u x‖ + M * ‖W1p.value u x‖) ^ 2 := add_le_add hv_sq hg_sq
-      _ ≤ 4 * M ^ 2 * (‖W1p.value u x‖ ^ 2 + ‖W1p.gradient u x‖ ^ 2) := by
-            nlinarith [sq_nonneg (M * (‖W1p.gradient u x‖ - ‖W1p.value u x‖)),
-              sq_nonneg M, sq_nonneg ‖W1p.value u x‖]
-      _ = 4 * M ^ 2 * ‖(u : Sobolev1JetLp volume Ω 2) x‖ ^ 2 := by rw [hsq']
-      _ = (2 * M * ‖(u : Sobolev1JetLp volume Ω 2) x‖) ^ 2 := by ring
-  nlinarith [norm_nonneg ((c1SMulW1pFun ψ hψ hM hψM hgradM u : Sobolev1JetLp volume Ω 2) x),
-    mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hM)
-      (norm_nonneg ((u : Sobolev1JetLp volume Ω 2) x))]
+    have hv_sq : ‖W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 ≤
+        (M * ‖W1p.value u x‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) hv_norm 2
+    have hg_sq : ‖W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 ≤
+        (M * ‖W1p.gradient u x‖ + M * ‖W1p.value u x‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) hg_norm 2
+    have h1 : ‖(c1SMulW1pFun ψ hψ hM hψM hgradM u : Sobolev1JetLp volume Ω 2) x‖ ^ 2 ≤
+        (2 * M * ‖(u : Sobolev1JetLp volume Ω 2) x‖) ^ 2 := by
+      calc ‖(c1SMulW1pFun ψ hψ hM hψM hgradM u : Sobolev1JetLp volume Ω 2) x‖ ^ 2
+          = ‖W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 +
+              ‖W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x‖ ^ 2 := hsq
+        _ ≤ (M * ‖W1p.value u x‖) ^ 2 +
+              (M * ‖W1p.gradient u x‖ + M * ‖W1p.value u x‖) ^ 2 := add_le_add hv_sq hg_sq
+        _ ≤ 4 * M ^ 2 * (‖W1p.value u x‖ ^ 2 + ‖W1p.gradient u x‖ ^ 2) := by
+              nlinarith [sq_nonneg (M * (‖W1p.gradient u x‖ - ‖W1p.value u x‖)),
+                sq_nonneg M, sq_nonneg ‖W1p.value u x‖]
+        _ = 4 * M ^ 2 * ‖(u : Sobolev1JetLp volume Ω 2) x‖ ^ 2 := by rw [hsq']
+        _ = (2 * M * ‖(u : Sobolev1JetLp volume Ω 2) x‖) ^ 2 := by ring
+    have hBnn : (0 : ℝ) ≤ 2 * M * ‖(u : Sobolev1JetLp volume Ω 2) x‖ := by positivity
+    have hfinal := Real.sqrt_le_sqrt h1
+    rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq hBnn] at hfinal
+    rw [hsmul, Pi.smul_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    exact hfinal
+  calc ‖c1SMulW1pFun ψ hψ hM hψM hgradM u‖
+      ≤ ‖(2 * M) • (u : Sobolev1JetLp volume Ω 2)‖ := hle
+    _ = 2 * M * ‖u‖ := by
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * M)]
+        rfl
 
 /-- Multiplication by a `C¹(Ω)` function `ψ` with `|ψ| ≤ M` and `‖Dψ‖ ≤ M` on `Ω`, as a
 continuous linear operator `W^{1,2}(Ω) →L[ℝ] W^{1,2}(Ω)`. -/
@@ -330,8 +335,8 @@ theorem value_c1SMulW1pL_ae {ψ : ℝ² → ℝ} (hψ : ContDiffOn ℝ 1 ψ Ω)
     (hgradM : ∀ x ∈ (Ω : Set ℝ²), ‖fderiv ℝ ψ x‖ ≤ M) (u : W1p volume Ω 2) :
     W1p.value (c1SMulW1pL ψ hψ hM hψM hgradM u) =ᵐ[volume.restrict (Ω : Set ℝ²)]
       fun x ↦ ψ x * W1p.value u x := by
-  change W1p.value (W1p.mk _ _ _) =ᵐ[_] _
-  rw [W1p.value_mk (mu := volume) (Omega := Ω) (p := 2)]
+  change W1p.value (c1SMulW1pFun ψ hψ hM hψM hgradM u) =ᵐ[_] _
+  rw [value_c1SMulW1pFun]
   filter_upwards [(memLp_c1_smul_value hψ hM hψM u).coeFn_toLp] with x hx
   simpa only [smul_eq_mul] using hx
 
@@ -348,8 +353,8 @@ theorem w1pPartialDerivL_c1SMulW1pL_ae {ψ : ℝ² → ℝ} (hψ : ContDiffOn �
     (memLp_c1_smul_fderiv hψ hM hψM hgradM u).coeFn_toLp] with x hx1 hx2 hG hD
   have hgrad : W1p.gradient (c1SMulW1pL ψ hψ hM hψM hgradM u) x =
       (InnerProductSpace.toDual ℝ ℝ²).symm (D x) := by
-    change W1p.gradient (W1p.mk _ _ _) x = _
-    rw [W1p.gradient_mk (mu := volume) (Omega := Ω) (p := 2)]
+    change W1p.gradient (c1SMulW1pFun ψ hψ hM hψM hgradM u) x = _
+    rw [gradient_c1SMulW1pFun]
     exact hG
   rw [hx1, hgrad, InnerProductSpace.toDual_symm_apply, hD]
   simp [hx2, real_inner_comm]
@@ -383,14 +388,14 @@ variable {Ω : Opens ℝ²}
 private lemma expWeight_F_continuous
     (Mdw Mw : Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)) →L[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ²))) :
     Continuous (fun z : W1p volume Ω 2 ↦
-      ⟪Mdw (W1p.valueL z), W1p.valueL z⟫_ℝ + 2 * ⟪Mw (W1p.valueL z), w1pPartialDerivL 0 z⟫_ℝ) := by
-  have hc1 : Continuous (fun z : W1p volume Ω 2 ↦ Mdw (W1p.valueL z)) :=
-    Mdw.continuous.comp W1p.valueL.continuous
-  have hc2 : Continuous (fun z : W1p volume Ω 2 ↦ Mw (W1p.valueL z)) :=
-    Mw.continuous.comp W1p.valueL.continuous
+      ⟪Mdw (W1p.value z), W1p.value z⟫_ℝ + 2 * ⟪Mw (W1p.value z), w1pPartialDerivL 0 z⟫_ℝ) := by
+  have hc1 : Continuous (fun z : W1p volume Ω 2 ↦ Mdw (W1p.value z)) :=
+    Mdw.continuous.comp W1p.value.continuous
+  have hc2 : Continuous (fun z : W1p volume Ω 2 ↦ Mw (W1p.value z)) :=
+    Mw.continuous.comp W1p.value.continuous
   have hc3 : Continuous (fun z : W1p volume Ω 2 ↦ w1pPartialDerivL 0 z) :=
     (w1pPartialDerivL 0).continuous
-  exact (Continuous.inner (𝕜 := ℝ) hc1 W1p.valueL.continuous).add
+  exact (Continuous.inner (𝕜 := ℝ) hc1 W1p.value.continuous).add
     (continuous_const.mul (Continuous.inner (𝕜 := ℝ) hc2 hc3))
 
 private lemma expWeight_ibp_test (R K : ℝ) (φ : 𝓓(Ω, ℝ)) :
@@ -501,7 +506,7 @@ private lemma expWeight_F_eval
     (hMw_ae : ∀ f : Lp ℝ 2 (volume.restrict (Ω : Set ℝ²)),
       Mw f =ᵐ[volume.restrict (Ω : Set ℝ²)] fun x ↦ w x * f x)
     (z : W1p volume Ω 2) :
-    ⟪Mdw (W1p.valueL z), W1p.valueL z⟫_ℝ + 2 * ⟪Mw (W1p.valueL z), w1pPartialDerivL 0 z⟫_ℝ =
+    ⟪Mdw (W1p.value z), W1p.value z⟫_ℝ + 2 * ⟪Mw (W1p.value z), w1pPartialDerivL 0 z⟫_ℝ =
       ∫ x in (Ω : Set ℝ²), (dw x * (W1p.value z x) ^ 2 +
         2 * w x * W1p.value z x * w1pPartialDerivL 0 z x) := by
   have h1 : ⟪Mdw (W1p.value z), W1p.value z⟫_ℝ =
@@ -510,7 +515,7 @@ private lemma expWeight_F_eval
   have h2 : ⟪Mw (W1p.value z), w1pPartialDerivL 0 z⟫_ℝ =
       ∫ x in (Ω : Set ℝ²), inner ℝ (Mw (W1p.value z) x) (w1pPartialDerivL 0 z x) :=
     L2.inner_def (Mw (W1p.value z)) (w1pPartialDerivL 0 z)
-  rw [W1p.valueL_apply, h1, h2, ← integral_const_mul,
+  rw [h1, h2, ← integral_const_mul,
     ← integral_add (L2.integrable_inner (Mdw (W1p.value z)) (W1p.value z))
       ((L2.integrable_inner (Mw (W1p.value z)) (w1pPartialDerivL 0 z)).const_mul 2)]
   refine integral_congr_ae ?_
@@ -839,7 +844,7 @@ private lemma w1p0_eq_zero_of_value_eq_zero {w : W1p0 volume Ω 2}
   apply W1p.ext_value
   rw [h]
   change (0 : Lp ℝ 2 (volume.restrict (Ω : Set ℝ²))) = W1p.value (0 : W1p volume Ω 2)
-  rw [← W1p.valueL_apply, map_zero]
+  rw [map_zero]
 
 /-- **Exponential multiplier rigidity for first-order linear systems on `W^{1,2}_0(Ω)`**: on any
 bounded open set `Ω ⊆ ℝ²`, if `u : Fin m → W1p0 volume Ω 2` satisfies
@@ -865,7 +870,7 @@ theorem firstOrderLinearPDE_eq_zero_of_w1p0 (hb : IsBounded (Ω : Set ℝ²)) {m
     (fun i ↦ W1p.value (u i : W1p volume Ω 2))
     (fun i ↦ expWeightTerm R K (u i : W1p volume Ω 2))
     (fun i ↦ expWeight_integrable hRpos hΩR hK.le (u i : W1p volume Ω 2))
-    (fun i ↦ expWeight_ibp_w1p0 hRpos hΩR (u i) (u i).2)
+    (fun i ↦ expWeight_ibp_w1p0 hRpos hΩR (u i) (u i).property)
     hnonpos
   exact funext fun i ↦ w1p0_eq_zero_of_value_eq_zero (hval_zero i)
 

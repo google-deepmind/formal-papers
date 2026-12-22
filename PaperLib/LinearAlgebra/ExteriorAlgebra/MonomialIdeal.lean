@@ -6,8 +6,8 @@ public import PaperLib.RingTheory.StanleyReisner.FVector
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.RingTheory.GradedAlgebra.Quotient
 
-import PaperLib.LinearAlgebra.ExteriorAlgebra.EulerDerivation
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior Monomial Ideals, Graded Two-Sidedness, and Exterior Face Rings
@@ -32,6 +32,12 @@ monomial bases, and Hilbert functions for `ExteriorAlgebra R V`.
   `ExteriorAlgebra.span_one_add_ι_eq_top`,
   `ExteriorAlgebra.not_isHomogeneous_submodule_span_one_add`,
   `ExteriorAlgebra.not_isHomogeneous_span_two_add_int`, `ExteriorAlgebra.exists_not_isHomogeneous`
+
+## References
+
+* Jan Snellman, *Hilbert functions over the exterior algebra and f-vectors in higher rank I:
+  Amata-Crupi monomial modules, Kozlov polytopes, and r-vectors of simplicial complexes*,
+  arXiv:2609.23605 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,7 +60,8 @@ theorem isTwoSided_of_isHomogeneous {I : Ideal (ExteriorAlgebra R V)}
   refine ⟨fun {a} b ha ↦ ?_⟩
   rw [← DirectSum.sum_support_decompose 𝒜 a, ← DirectSum.sum_support_decompose 𝒜 b, Finset.sum_mul]
   refine I.sum_mem fun p _ ↦ ?_; rw [Finset.mul_sum]; refine I.sum_mem fun q _ ↦ ?_
-  rw [mul_comm_of_mem_exteriorPower (DirectSum.decompose 𝒜 a p).2 (DirectSum.decompose 𝒜 b q).2,
+  rw [TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
+      (DirectSum.decompose 𝒜 a p).property (DirectSum.decompose 𝒜 b q).property,
     Algebra.smul_def]
   exact I.mul_mem_left _ (I.mul_mem_left _ (hI p ha))
 
@@ -70,13 +77,13 @@ private lemma coe_decompose_integerGrading_natCast (x : ExteriorAlgebra R V) (m 
   by_cases hm : m ∈ (DirectSum.decompose 𝒜 x).support
   · rw [Finset.sum_eq_single m _ fun hnot ↦ (hnot hm).elim]
     · exact DirectSum.decompose_of_mem_same ℬ
-        ((TauCeti.ExteriorAlgebra.integerGrading_natCast m).ge (DirectSum.decompose 𝒜 x m).2)
+        ((TauCeti.ExteriorAlgebra.integerGrading_natCast m).ge (DirectSum.decompose 𝒜 x m).property)
     · intro n _ hnm; exact DirectSum.decompose_of_mem_ne ℬ
-        ((TauCeti.ExteriorAlgebra.integerGrading_natCast n).ge (DirectSum.decompose 𝒜 x n).2)
+        ((TauCeti.ExteriorAlgebra.integerGrading_natCast n).ge (DirectSum.decompose 𝒜 x n).property)
         (Nat.cast_injective.ne hnm)
   · rw [DFinsupp.notMem_support_iff.mp hm, ZeroMemClass.coe_zero]
     exact Finset.sum_eq_zero fun n hn ↦ DirectSum.decompose_of_mem_ne ℬ
-      ((TauCeti.ExteriorAlgebra.integerGrading_natCast n).ge (DirectSum.decompose 𝒜 x n).2)
+      ((TauCeti.ExteriorAlgebra.integerGrading_natCast n).ge (DirectSum.decompose 𝒜 x n).property)
       (Nat.cast_injective.ne fun heq ↦ hm (heq ▸ hn))
 
 /-- Equivalence of `ℕ`-homogeneity (`⋀[R]^n V`) and `ℤ`-homogeneity (`integerGrading R V`). -/
@@ -86,7 +93,7 @@ theorem isHomogeneous_iff_integerGrading {I : Ideal (ExteriorAlgebra R V)} :
   refine ⟨fun hI d x hx ↦ ?_, fun hI n x hx ↦ ?_⟩
   · rcases lt_or_ge d 0 with hd | hd
     · rw [(Submodule.mem_bot R).mp ((TauCeti.ExteriorAlgebra.integerGrading_of_neg hd).le
-        (DirectSum.decompose (TauCeti.ExteriorAlgebra.integerGrading R V) x d).2)]
+        (DirectSum.decompose (TauCeti.ExteriorAlgebra.integerGrading R V) x d).property)]
       exact I.zero_mem
     · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hd
       rw [coe_decompose_integerGrading_natCast]; exact hI m hx
@@ -117,7 +124,7 @@ theorem isHomogeneous_evenOdd_of_isHomogeneous {I : Ideal (ExteriorAlgebra R V)}
   nth_rw 1 [← DirectSum.sum_support_decompose 𝒜 x]
   rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
   refine I.sum_mem fun n _ ↦ ?_
-  have hmem := exteriorPower_le_evenOdd n (DirectSum.decompose 𝒜 x n).2
+  have hmem := exteriorPower_le_evenOdd n (DirectSum.decompose 𝒜 x n).property
   by_cases hi : (n : ZMod 2) = i
   · rw [← hi, DirectSum.decompose_of_mem_same ℰ hmem]; exact hI n hx
   · rw [DirectSum.decompose_of_mem_ne ℰ hmem hi]; exact I.zero_mem
@@ -135,9 +142,6 @@ end GradedTwoSided
 section MonomialIdeals
 variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V] [LinearOrder ι]
   (b : Module.Basis ι R V)
-
-private lemma basis_mem_exteriorPower (σ : Finset ι) : b.ExteriorAlgebra σ ∈ ⋀[R]^σ.card V := by
-  rw [ExteriorAlgebra.basis_apply]; exact ExteriorAlgebra.ιMulti_range R σ.card ⟨_, rfl⟩
 
 private lemma basis_mul_of_not_disjoint_finset {ρ σ : Finset ι} (h : ¬ Disjoint ρ σ) :
     b.ExteriorAlgebra ρ * b.ExteriorAlgebra σ = 0 :=
@@ -388,7 +392,7 @@ theorem stanleyReisnerIdeal_le_ker_exteriorAugmentation {Δ : LowerSet (Finset �
     stanleyReisnerIdeal b Δ ≤ RingHom.ker (Superalgebra.exteriorAugmentation R V).toRingHom := by
   rw [← Superalgebra.bodyIdeal_exteriorAlgebra_eq_ker, stanleyReisnerIdeal_def, Ideal.span_le]
   rintro _ ⟨σ, hσ, rfl⟩
-  obtain ⟨i, hi⟩ := (Finset.nonempty_iff_ne_empty (s := σ)).mpr fun h ↦ hσ (h ▸ h0)
+  obtain ⟨i, hi⟩ := (Finset.ne_empty_iff_nonempty (s := σ)).mp fun h ↦ hσ (h ▸ h0)
   have hι : b.ExteriorAlgebra {i} ∈
       Superalgebra.bodyIdeal (CliffordAlgebra.evenOdd (0 : QuadraticForm R V)) := by
     rw [TauCeti.ExteriorAlgebra.basis_singleton]
@@ -462,19 +466,19 @@ of `ExteriorAlgebra R V` over `[Nontrivial R]`. -/
 noncomputable def stanleyReisnerOrderIso [Nontrivial R] :
     LowerSet (Finset ι) ≃o {I : Ideal (ExteriorAlgebra R V) // IsMonomialIdeal b I}ᵒᵈ where
   toFun Δ := OrderDual.toDual ⟨stanleyReisnerIdeal b Δ, isMonomialIdeal_stanleyReisnerIdeal b Δ⟩
-  invFun I := stanleyReisnerComplex b (OrderDual.ofDual I).1
+  invFun I := stanleyReisnerComplex b (OrderDual.ofDual I).val
   left_inv Δ := stanleyReisnerComplex_stanleyReisnerIdeal b Δ
   right_inv I := OrderDual.toDual.injective <| Subtype.ext <|
-    stanleyReisnerIdeal_stanleyReisnerComplex_eq_self b (OrderDual.ofDual I).2
+    stanleyReisnerIdeal_stanleyReisnerComplex_eq_self b (OrderDual.ofDual I).property
   map_rel_iff' := stanleyReisnerIdeal_le_stanleyReisnerIdeal_iff b
 
 lemma stanleyReisnerOrderIso_def [Nontrivial R] : stanleyReisnerOrderIso b =
     { toFun := fun Δ ↦ OrderDual.toDual
         ⟨stanleyReisnerIdeal b Δ, isMonomialIdeal_stanleyReisnerIdeal b Δ⟩
-      invFun := fun I ↦ stanleyReisnerComplex b (OrderDual.ofDual I).1
+      invFun := fun I ↦ stanleyReisnerComplex b (OrderDual.ofDual I).val
       left_inv := fun Δ ↦ stanleyReisnerComplex_stanleyReisnerIdeal b Δ
       right_inv := fun I ↦ OrderDual.toDual.injective <| Subtype.ext <|
-        stanleyReisnerIdeal_stanleyReisnerComplex_eq_self b (OrderDual.ofDual I).2
+        stanleyReisnerIdeal_stanleyReisnerComplex_eq_self b (OrderDual.ofDual I).property
       map_rel_iff' := stanleyReisnerIdeal_le_stanleyReisnerIdeal_iff b } := rfl
 
 @[simp, grind =] lemma stanleyReisnerOrderIso_apply [Nontrivial R] (Δ : LowerSet (Finset ι)) :
@@ -483,7 +487,7 @@ lemma stanleyReisnerOrderIso_def [Nontrivial R] : stanleyReisnerOrderIso b =
 
 @[simp, grind =] lemma stanleyReisnerOrderIso_symm_apply [Nontrivial R]
     (I : {I : Ideal (ExteriorAlgebra R V) // IsMonomialIdeal b I}ᵒᵈ) :
-    (stanleyReisnerOrderIso b).symm I = stanleyReisnerComplex b (OrderDual.ofDual I).1 := rfl
+    (stanleyReisnerOrderIso b).symm I = stanleyReisnerComplex b (OrderDual.ofDual I).val := rfl
 
 end MonomialIdeals
 
@@ -581,7 +585,7 @@ theorem faceTruncate_eq_self_of_mem {Δ : LowerSet (Finset ι)} {f : ExteriorAlg
   · have hc : b.ExteriorAlgebra.repr (faceTruncate b Δ f) σ = 0 := by rw [h, map_zero]; rfl
     rw [repr_faceTruncate_of_mem b f hmem] at hc; exact (Finsupp.mem_support_iff.mp hσ) hc
   · apply b.ExteriorAlgebra.repr.injective; ext σ
-    rw [repr_faceTruncate, map_zero, Finsupp.zero_apply]
+    rw [repr_faceTruncate, map_zero, zero_apply]
     split_ifs with hσ
     · by_contra hne; exact h σ (Finsupp.mem_support_iff.mpr hne) hσ
     · rfl
@@ -617,12 +621,12 @@ noncomputable def stanleyReisnerLinearEquiv (Δ : LowerSet (Finset ι)) :
       change (⟨faceTruncate b Δ (r • f), faceTruncate_mem_faceSupportedSubmodule b Δ _⟩ :
         faceSupportedSubmodule b Δ) = r • ⟨faceTruncate b Δ f, _⟩
       exact Subtype.ext (map_smul (faceTruncate b Δ) r f)
-    invFun := fun g ↦ Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) g.1
+    invFun := fun g ↦ Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) g.val
     left_inv := fun x ↦ by
       obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
       change Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) (faceTruncate b Δ f) = _
       rw [Ideal.Quotient.eq]; exact faceTruncate_sub_mem_stanleyReisnerIdeal b Δ f
-    right_inv := fun g ↦ Subtype.ext (faceTruncate_eq_self_of_mem b g.2) }
+    right_inv := fun g ↦ Subtype.ext (faceTruncate_eq_self_of_mem b g.property) }
 
 @[simp, grind =] theorem coe_stanleyReisnerLinearEquiv_mk (Δ : LowerSet (Finset ι))
     (f : ExteriorAlgebra R V) : ((stanleyReisnerLinearEquiv b Δ
@@ -631,14 +635,15 @@ noncomputable def stanleyReisnerLinearEquiv (Δ : LowerSet (Finset ι)) :
 
 @[simp, grind =] theorem stanleyReisnerLinearEquiv_symm_apply (Δ : LowerSet (Finset ι))
     (g : faceSupportedSubmodule b Δ) :
-    (stanleyReisnerLinearEquiv b Δ).symm g = Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) g.1 := rfl
+    (stanleyReisnerLinearEquiv b Δ).symm g =
+        Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) g.val := rfl
 
 /-- Image of `faceSupportedSubmodule b Δ` under `b.ExteriorAlgebra.repr`. -/
 theorem map_repr_faceSupportedSubmodule (Δ : LowerSet (Finset ι)) :
     (faceSupportedSubmodule b Δ).map b.ExteriorAlgebra.repr.toLinearMap =
       Finsupp.supported R R (Δ : Set (Finset ι)) := by
   rw [faceSupportedSubmodule_def, Submodule.map_span, Finsupp.supported_eq_span_single]
-  congr 1; ext y; simp only [Set.mem_image, LinearEquiv.coe_coe, SetLike.mem_coe,
+  congr 1; ext y; simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, SetLike.mem_coe,
     exists_exists_and_eq_and, Module.Basis.repr_self]
 
 /-- `R`-linear equivalence `faceSupportedSubmodule b Δ ≃ₗ[R] ({σ : Finset ι // σ ∈ Δ} →₀ R)`. -/
@@ -658,22 +663,20 @@ lemma faceSupportedSubmoduleEquivFinsupp_def (Δ : LowerSet (Finset ι)) :
 
 @[simp] theorem faceSupportedSubmoduleEquivFinsupp_apply (Δ : LowerSet (Finset ι))
     (g : faceSupportedSubmodule b Δ) (σ : {σ : Finset ι // σ ∈ Δ}) :
-    faceSupportedSubmoduleEquivFinsupp b Δ g σ = b.ExteriorAlgebra.repr g.1 σ.1 := rfl
+    faceSupportedSubmoduleEquivFinsupp b Δ g σ = b.ExteriorAlgebra.repr g.val σ.val := rfl
 
 @[simp] theorem coe_faceSupportedSubmoduleEquivFinsupp_symm_single (Δ : LowerSet (Finset ι))
     (σ : {σ : Finset ι // σ ∈ Δ}) (r : R) :
     ((faceSupportedSubmoduleEquivFinsupp b Δ).symm (Finsupp.single σ r) :
-      ExteriorAlgebra R V) = r • b.ExteriorAlgebra σ.1 := by
+      ExteriorAlgebra R V) = r • b.ExteriorAlgebra σ.val := by
   classical
   have hmem := Submodule.smul_mem (faceSupportedSubmodule b Δ) r
-    (Submodule.subset_span ⟨σ.1, σ.2, rfl⟩)
-  have hfwd : faceSupportedSubmoduleEquivFinsupp b Δ ⟨r • b.ExteriorAlgebra σ.1, hmem⟩ =
+    (Submodule.subset_span ⟨σ.val, σ.property, rfl⟩)
+  have hfwd : faceSupportedSubmoduleEquivFinsupp b Δ ⟨r • b.ExteriorAlgebra σ.val, hmem⟩ =
       Finsupp.single σ r := by
     ext τ; rw [faceSupportedSubmoduleEquivFinsupp_apply, map_smul, Module.Basis.repr_self,
       Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply, Finsupp.single_apply]
-    by_cases h : σ = τ
-    · subst h; simp
-    · simp [h, show σ.1 ≠ τ.1 from fun heq ↦ h (Subtype.ext heq)]
+    simp only [Subtype.val_inj]
   exact congrArg Subtype.val ((faceSupportedSubmoduleEquivFinsupp b Δ).symm_apply_eq.mpr hfwd.symm)
 
 /-- Standard monomial `R`-basis of `ExteriorAlgebra R V ⧸ stanleyReisnerIdeal b Δ`. -/
@@ -689,7 +692,7 @@ lemma stanleyReisnerMonomialBasis_def (Δ : LowerSet (Finset ι)) :
 @[simp, grind =] theorem stanleyReisnerMonomialBasis_apply (Δ : LowerSet (Finset ι))
     (σ : {σ : Finset ι // σ ∈ Δ}) :
     stanleyReisnerMonomialBasis b Δ σ =
-      Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) (b.ExteriorAlgebra σ.1) := by
+      Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) (b.ExteriorAlgebra σ.val) := by
   change (stanleyReisnerLinearEquiv b Δ).symm
       ((faceSupportedSubmoduleEquivFinsupp b Δ).symm (Finsupp.single σ 1)) = _
   rw [stanleyReisnerLinearEquiv_symm_apply, coe_faceSupportedSubmoduleEquivFinsupp_symm_single,
@@ -698,11 +701,11 @@ lemma stanleyReisnerMonomialBasis_def (Δ : LowerSet (Finset ι)) :
 @[simp, grind =] theorem stanleyReisnerMonomialBasis_repr_mk_apply (Δ : LowerSet (Finset ι))
     (f : ExteriorAlgebra R V) (σ : {σ : Finset ι // σ ∈ Δ}) :
     (stanleyReisnerMonomialBasis b Δ).repr (Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) f) σ =
-      b.ExteriorAlgebra.repr f σ.1 := by
+      b.ExteriorAlgebra.repr f σ.val := by
   change faceSupportedSubmoduleEquivFinsupp b Δ
     (stanleyReisnerLinearEquiv b Δ (Ideal.Quotient.mk (stanleyReisnerIdeal b Δ) f)) σ = _
   rw [faceSupportedSubmoduleEquivFinsupp_apply, coe_stanleyReisnerLinearEquiv_mk,
-    repr_faceTruncate_of_mem b f σ.2]
+    repr_faceTruncate_of_mem b f σ.property]
 
 /-- Over `[Nontrivial R]`, `ExteriorAlgebra R V ⧸ stanleyReisnerIdeal b Δ` is nontrivial iff
 `Δ ≠ ⊥`. -/
@@ -718,12 +721,12 @@ by the standard monomial basis vectors indexed by faces of cardinality `j`. -/
 theorem quotientPiece_stanleyReisnerIdeal_eq_span (Δ : LowerSet (Finset ι)) (j : ℕ) :
     TauCeti.GradedAlgebra.quotientPiece (fun n : ℕ ↦ ⋀[R]^n V) (stanleyReisnerIdeal b Δ) j =
       Submodule.span R ((stanleyReisnerMonomialBasis b Δ) ''
-        {σ : {σ : Finset ι // σ ∈ Δ} | σ.1.card = j}) := by
+        {σ : {σ : Finset ι // σ ∈ Δ} | σ.val.card = j}) := by
   classical
   refine le_antisymm ?_ ?_
   · intro x hx; obtain ⟨f, hf, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp hx
     let B := b.exteriorPower j
-    have hfsum : f = (B.repr ⟨f, hf⟩).sum fun s r ↦ r • b.ExteriorAlgebra s.1 := by
+    have hfsum : f = (B.repr ⟨f, hf⟩).sum fun s r ↦ r • b.ExteriorAlgebra s.val := by
       have hsub := congrArg (⋀[R]^j V).subtype (B.linearCombination_repr ⟨f, hf⟩).symm
       rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum] at hsub
       refine hsub.trans (Finset.sum_congr rfl fun s _ ↦ ?_)
@@ -731,10 +734,10 @@ theorem quotientPiece_stanleyReisnerIdeal_eq_span (Δ : LowerSet (Finset ι)) (j
     change Ideal.Quotient.mkₐ R (stanleyReisnerIdeal b Δ) f ∈ _
     rw [hfsum, Finsupp.sum, map_sum]; refine Submodule.sum_mem _ fun s _ ↦ ?_
     rw [map_smul]; refine Submodule.smul_mem _ _ ?_
-    by_cases hs : s.1 ∈ Δ
-    · refine Submodule.subset_span ⟨⟨s.1, hs⟩, s.2, ?_⟩
+    by_cases hs : s.val ∈ Δ
+    · refine Submodule.subset_span ⟨⟨s.val, hs⟩, s.property, ?_⟩
       rw [stanleyReisnerMonomialBasis_apply, Ideal.Quotient.mkₐ_eq_mk]
-    · have hz : (Ideal.Quotient.mkₐ R (stanleyReisnerIdeal b Δ)) (b.ExteriorAlgebra s.1) = 0 := by
+    · have hz : (Ideal.Quotient.mkₐ R (stanleyReisnerIdeal b Δ)) (b.ExteriorAlgebra s.val) = 0 := by
         rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
         exact basis_mem_stanleyReisnerIdeal b hs
       rw [hz]; exact Submodule.zero_mem _
@@ -751,7 +754,8 @@ private lemma finrank_span_basis_image {κ k E : Type*} [Field k] [AddCommGroup 
     Module.finrank k (Submodule.span k (B '' s)) = Fintype.card s := by
   have hmap : (Submodule.span k (B '' s)).map B.repr.toLinearMap = Finsupp.supported k k s := by
     rw [Submodule.map_span, Finsupp.supported_eq_span_single]; congr 1; ext y
-    simp only [Set.mem_image, LinearEquiv.coe_coe, exists_exists_and_eq_and, Module.Basis.repr_self]
+    simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and,
+        Module.Basis.repr_self]
   let e : Submodule.span k (B '' s) ≃ₗ[k] (s →₀ k) :=
     ((Submodule.equivMapOfInjective B.repr.toLinearMap B.repr.injective _).trans
       (LinearEquiv.ofEq _ _ hmap)).trans (Finsupp.supportedEquivFinsupp s)
@@ -768,12 +772,12 @@ theorem finrank_quotientPiece_stanleyReisnerIdeal (Δ : LowerSet (Finset ι)) (j
           (stanleyReisnerIdeal b Δ) j) = Δ.faceCount j := by
   classical
   rw [quotientPiece_stanleyReisnerIdeal_eq_span]
-  let eqv : ↥{σ : {σ : Finset ι // σ ∈ Δ} | σ.1.card = j} ≃ Δ.facesOfCard j :=
+  let eqv : ↥{σ : {σ : Finset ι // σ ∈ Δ} | σ.val.card = j} ≃ Δ.facesOfCard j :=
     { toFun := fun ⟨⟨σ, hσ⟩, hcard⟩ ↦ ⟨σ, LowerSet.mem_facesOfCard.mpr ⟨hσ, hcard⟩⟩
       invFun := fun ⟨σ, hmem⟩ ↦
         ⟨⟨σ, (LowerSet.mem_facesOfCard.mp hmem).1⟩, (LowerSet.mem_facesOfCard.mp hmem).2⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
-  have hcard : Fintype.card ↥{σ : {σ : Finset ι // σ ∈ Δ} | σ.1.card = j} = Δ.faceCount j := by
+  have hcard : Fintype.card ↥{σ : {σ : Finset ι // σ ∈ Δ} | σ.val.card = j} = Δ.faceCount j := by
     rw [Fintype.card_congr eqv, Fintype.card_coe, LowerSet.faceCount_def]
   rw [finrank_span_basis_image (stanleyReisnerMonomialBasis b Δ), hcard]
 
@@ -827,7 +831,7 @@ private lemma mem_artinianStanleyReisnerIdeal_iff (Δ : LowerSet (Finset ι))
   refine ⟨fun h m hm ↦ ?_, fun h m hm ↦ ?_⟩
   · obtain ⟨s, hs | hs, hsm⟩ := h m hm
     · right; obtain ⟨σ, hσ, rfl⟩ := hs; refine fun hmem ↦ hσ (Δ.lower (fun i hi ↦ ?_) hmem)
-      have h1 : 1 ≤ m i := by simpa [Finset.sum_apply', Finsupp.single_apply, hi] using hsm i
+      have h1 : 1 ≤ m i := by simpa [sum_apply, Finsupp.single_apply, hi] using hsm i
       exact Finsupp.mem_support_iff.mpr (by omega)
     · left; obtain ⟨i, rfl⟩ := hs; exact ⟨i, by simpa using hsm i⟩
   · rcases h m hm with ⟨i, hi⟩ | hmΔ
@@ -837,9 +841,9 @@ private lemma mem_artinianStanleyReisnerIdeal_iff (Δ : LowerSet (Finset ι))
       · simp [Finsupp.single_eq_of_ne (Ne.symm hj)]
     · refine ⟨m.support.sum fun i ↦ Finsupp.single i 1, Or.inl ⟨m.support, hmΔ, rfl⟩, fun j ↦ ?_⟩
       by_cases hj : j ∈ m.support
-      · simpa [Finset.sum_apply', Finsupp.single_apply, hj] using
+      · simpa [sum_apply, Finsupp.single_apply, hj] using
           Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hj)
-      · simp [Finset.sum_apply', Finsupp.single_apply, hj]
+      · simp [sum_apply, Finsupp.single_apply, hj]
 
 omit [LinearOrder ι] in
 /-- Hilbert-function comparison with the artinified polynomial Stanley--Reisner ring:
@@ -858,13 +862,13 @@ theorem finrank_quotientPiece_artinianStanleyReisner (Δ : LowerSet (Finset ι))
       Ideal.span (Set.range fun i : ι ↦ (MvPolynomial.X i : MvPolynomial ι k) ^ 2)
   let indExp : Finset ι → (ι →₀ ℕ) := fun σ ↦ σ.sum fun i ↦ Finsupp.single i 1
   have hindExp_le : ∀ (σ : Finset ι) (i : ι), indExp σ i ≤ 1 := fun σ i ↦ by
-    simp only [indExp, Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq']
+    simp only [indExp, sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
     split_ifs <;> simp
   have hindExp_deg : ∀ (σ : Finset ι), (indExp σ).degree = σ.card := fun σ ↦ by
     dsimp [indExp]; rw [map_sum]; simp
   let S := Δ.facesOfCard j
   let ψ : MvPolynomial ι k →ₗ[k] (S → k) :=
-    { toFun := fun f σ ↦ f.coeff (indExp σ.1), map_add' := fun _ _ ↦ funext fun _ ↦ by simp
+    { toFun := fun f σ ↦ f.coeff (indExp σ.val), map_add' := fun _ _ ↦ funext fun _ ↦ by simp
       map_smul' := fun _ _ ↦ funext fun _ ↦ by simp }
   have hψ_ker : ∀ f ∈ J, ψ f = 0 := by
     intro f hf; ext ⟨σ, hσ⟩; by_contra hne
@@ -890,7 +894,7 @@ theorem finrank_quotientPiece_artinianStanleyReisner (Δ : LowerSet (Finset ι))
     rw [Ideal.Quotient.eq_zero_iff_mem, mem_artinianStanleyReisnerIdeal_iff]
     intro m hm; by_contra hnot; push Not at hnot
     have hm_eq : m = indExp m.support := by
-      ext i; simp only [indExp, Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq']
+      ext i; simp only [indExp, sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
       split_ifs with hi
       · have hpos := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi); have := hnot.1 i; omega
       · exact Finsupp.notMem_support_iff.mp hi
@@ -903,18 +907,19 @@ theorem finrank_quotientPiece_artinianStanleyReisner (Δ : LowerSet (Finset ι))
     change f.coeff (indExp m.support) = 0 at hcoeff
     rw [← hm_eq] at hcoeff; exact MvPolynomial.mem_support_iff.mp hm hcoeff
   have hsurj : Function.Surjective ψP := by
-    intro g; let f : MvPolynomial ι k := ∑ σ : S, MvPolynomial.monomial (indExp σ.1) (g σ)
+    intro g; let f : MvPolynomial ι k := ∑ σ : S, MvPolynomial.monomial (indExp σ.val) (g σ)
     have hf : f ∈ MvPolynomial.homogeneousSubmodule ι k j :=
       Submodule.sum_mem _ fun σ _ ↦ (MvPolynomial.mem_homogeneousSubmodule j _).mpr
         (MvPolynomial.isHomogeneous_monomial (g σ)
-          (by rw [hindExp_deg, (LowerSet.mem_facesOfCard.mp σ.2).2]))
+          (by rw [hindExp_deg, (LowerSet.mem_facesOfCard.mp σ.property).2]))
     refine ⟨⟨Ideal.Quotient.mk J f, TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ hf⟩, ?_⟩
-    ext τ; change f.coeff (indExp τ.1) = g τ; dsimp only [f]
+    ext τ; change f.coeff (indExp τ.val) = g τ; dsimp only [f]
     rw [MvPolynomial.coeff_sum, Finset.sum_eq_single τ]
     · simp
     · intro σ _ hστ; rw [MvPolynomial.coeff_monomial, ite_eq_right]
       intro heq; apply hστ; apply Subtype.ext
-      simpa [indExp, MvPolynomial.support_finset_sum_single_one] using congrArg Finsupp.support heq
+      simpa [indExp, MvPolynomial.support_finset_sum_single_one] using
+        congrArg Finsupp.support heq.symm
     · intro hnot; exact (hnot (Finset.mem_univ τ)).elim
   rw [(LinearEquiv.ofBijective ψP ⟨hinj, hsurj⟩).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Fintype.card_coe, LowerSet.faceCount_def]
@@ -948,7 +953,7 @@ private lemma repr_mul_basis_eq_zero_of_not {R V ι : Type*} [CommRing R] [AddCo
   · obtain ⟨u, hu⟩ := exists_unit_basis_mul_of_disjoint b hdisj
     have hne : ρ ∪ τ ≠ σ := h hdisj
     rw [hu]; rcases Int.units_eq_one_or u with rfl | rfl <;> simp [Units.neg_smul, hne]
-  · rw [basis_mul_of_not_disjoint_finset b hdisj, map_zero, Finsupp.zero_apply]
+  · rw [basis_mul_of_not_disjoint_finset b hdisj, map_zero, zero_apply]
 
 private lemma repr_mul_basis_eq_zero_of_card_le {R V ι : Type*} [CommRing R] [AddCommGroup V]
     [Module R V] [LinearOrder ι] (b : Module.Basis ι R V) {ρ τ σ : Finset ι}
@@ -963,9 +968,9 @@ private lemma repr_mul_eq_sum {R V ι : Type*} [CommRing R] [AddCommGroup V] [Mo
     b.ExteriorAlgebra.repr (a * y) σ = ∑ ρ ∈ (b.ExteriorAlgebra.repr a).support,
       b.ExteriorAlgebra.repr a ρ * b.ExteriorAlgebra.repr (b.ExteriorAlgebra ρ * y) σ := by
   conv_lhs => rw [← b.ExteriorAlgebra.linearCombination_repr a, Finsupp.linearCombination_apply,
-    Finsupp.sum, Finset.sum_mul, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
+    Finsupp.sum, Finset.sum_mul, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
   refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-  rw [Algebra.smul_mul_assoc, map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul]
+  rw [Algebra.smul_mul_assoc, map_smul, FunLike.evalAddMonoidHom_apply, smul_apply, smul_eq_mul]
 
 private lemma exteriorAugmentation_eq_repr_empty {R V ι : Type*} [CommRing R] [AddCommGroup V]
     [Module R V] [LinearOrder ι] (b : Module.Basis ι R V) (a : ExteriorAlgebra R V) :
@@ -1010,7 +1015,7 @@ theorem not_isMonomialIdeal_span_add (R : Type*) [CommRing R] [Nontrivial R] :
     rw [← TauCeti.ExteriorAlgebra.basis_singleton b 0,
       ← TauCeti.ExteriorAlgebra.basis_singleton b 1,
       map_add, Module.Basis.repr_self, Module.Basis.repr_self, Finsupp.mem_support_iff,
-      Finsupp.add_apply, Finsupp.single_eq_same,
+      add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : ({0} : Finset (Fin 2)) ≠ {1}), add_zero]
     exact one_ne_zero
   have hb0 : ι R (b 0) ∈ I := by
@@ -1046,9 +1051,9 @@ theorem exists_isHomogeneous_not_isMonomialIdeal (R : Type*) [CommRing R] [Nontr
     have hc := congrArg (fun x ↦ b.ExteriorAlgebra.repr x {0}) hg0
     rw [show g = b.ExteriorAlgebra {0} + b.ExteriorAlgebra {1} by
       simp [g, TauCeti.ExteriorAlgebra.basis_singleton], map_add, Module.Basis.repr_self,
-      Module.Basis.repr_self, Finsupp.add_apply, Finsupp.single_eq_same,
+      Module.Basis.repr_self, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : ({0} : Finset (Fin 2)) ≠ {1}), add_zero, map_zero,
-      Finsupp.zero_apply] at hc
+      zero_apply] at hc
     exact one_ne_zero hc
   · intro htop
     have hle : I ≤ RingHom.ker (Superalgebra.exteriorAugmentation R (Fin 2 → R)).toRingHom := by
@@ -1097,7 +1102,7 @@ theorem not_isHomogeneous_submodule_span_one_add (R : Type*) [CommRing R] [Nontr
   have hc := congrArg (fun x ↦ (Pi.basisFun R (Fin 2)).ExteriorAlgebra.repr x {0}) hr
   rw [show e0 = (Pi.basisFun R (Fin 2)).ExteriorAlgebra {0} from
     (TauCeti.ExteriorAlgebra.basis_singleton _ 0).symm, Module.Basis.repr_self,
-    Finsupp.single_eq_same, map_zero, Finsupp.zero_apply] at hc
+    Finsupp.single_eq_same, map_zero, zero_apply] at hc
   exact one_ne_zero hc
 
 /-- Over `ℤ`, `Ideal.span {2 + ι ℤ (e 0)}` in `ExteriorAlgebra ℤ (Fin 2 → ℤ)` is not
@@ -1134,18 +1139,18 @@ theorem not_isHomogeneous_span_two_add_int :
     · have h1 : b.ExteriorAlgebra (∅ : Finset (Fin 2)) = 1 := by simp [ExteriorAlgebra.basis_apply]
       rw [h1, one_mul, Module.Basis.repr_self, Finsupp.single_eq_same, mul_one]
     · intro ρ _ hρ
-      rw [repr_mul_basis_eq_zero_of_card_le b (Finset.nonempty_iff_ne_empty.mpr hρ) le_rfl,
+      rw [repr_mul_basis_eq_zero_of_card_le b (Finset.ne_empty_iff_nonempty.mp hρ) le_rfl,
         mul_zero]
   have h2coord : b.ExteriorAlgebra.repr (2 : ExteriorAlgebra ℤ (Fin 2 → ℤ)) {0} = 0 := by
     have h1 : (1 : ExteriorAlgebra ℤ (Fin 2 → ℤ)) = b.ExteriorAlgebra ∅ := by
       simp [ExteriorAlgebra.basis_apply]
     rw [show (2 : ExteriorAlgebra ℤ (Fin 2 → ℤ)) = 1 + 1 by norm_num, h1, map_add,
-      Module.Basis.repr_self, Finsupp.add_apply,
+      Module.Basis.repr_self, add_apply,
       Finsupp.single_eq_of_ne (by decide : ({0} : Finset (Fin 2)) ≠ ∅), add_zero]
   have hmul : b.ExteriorAlgebra.repr (a * g) {0} =
       2 * b.ExteriorAlgebra.repr a {0} + b.ExteriorAlgebra.repr a ∅ := by
     dsimp [g]; rw [mul_add, show a * (2 : ExteriorAlgebra ℤ (Fin 2 → ℤ)) = (2 : ℤ) • a by
-      rw [mul_two, two_zsmul], map_add, map_zsmul, Finsupp.add_apply, Finsupp.smul_apply,
+      rw [mul_two, two_zsmul], map_add, map_zsmul, add_apply, smul_apply,
       smul_eq_mul, hae0]
   have hc := congrArg (fun x ↦ b.ExteriorAlgebra.repr x {0}) ha
   rw [hmul, ha0, h2coord] at hc; omega
@@ -1180,7 +1185,7 @@ theorem exists_not_isHomogeneous (R : Type*) [CommRing R] [Nontrivial R] :
         have h0m : (0 : Fin 3) ∈ ({1, 2} : Finset (Fin 3)) :=
           heq ▸ Finset.mem_union_right ρ (Finset.mem_singleton_self 0)
         revert h0m; decide
-      rw [map_add, Finsupp.add_apply, Finsupp.add_apply, h1, h2, h3, h4]
+      rw [map_add, add_apply, add_apply, h1, h2, h3, h4]
   refine ⟨I, ?_, ?_, ?_⟩
   · intro hhom
     have h1 : (DirectSum.decompose 𝒜 g 1 : ExteriorAlgebra R (Fin 3 → R)) ∈ I :=
@@ -1203,10 +1208,10 @@ theorem exists_not_isHomogeneous (R : Type*) [CommRing R] [Nontrivial R] :
   · intro hbot
     have hg0 : g = 0 := Ideal.mem_bot.mp (hbot ▸ Ideal.subset_span (Set.mem_singleton _))
     have hc := congrArg (fun x ↦ b.ExteriorAlgebra.repr x {0}) hg0
-    rw [hg_eq, map_add, Module.Basis.repr_self, Module.Basis.repr_self, Finsupp.add_apply,
+    rw [hg_eq, map_add, Module.Basis.repr_self, Module.Basis.repr_self, add_apply,
       Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : ({0} : Finset (Fin 3)) ≠ {1, 2}),
-      add_zero, map_zero, Finsupp.zero_apply] at hc
+      add_zero, map_zero, zero_apply] at hc
     exact one_ne_zero hc
   · intro htop
     have hle : I ≤ RingHom.ker (Superalgebra.exteriorAugmentation R (Fin 3 → R)).toRingHom := by

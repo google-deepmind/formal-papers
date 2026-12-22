@@ -45,6 +45,11 @@ specializations on $\mathbb{R}$ and planar variable-top periodic strips.
   `Fourier.hasDerivAt_floquetMode_x`, `Fourier.hasDerivAt_floquetMode_y`,
   `Fourier.floquetSynth_intertwine_secondOrder`: differential-operator intertwining.
 * `Fourier.floquetWitnessMode`, `Fourier.floquetWitnessEven`: explicit $6\pi$-periodic witnesses.
+
+## References
+
+* Vladimir Kozlov, *Spectral properties of the Frechet derivatives of stratified steady Stokes
+  waves*, arXiv:2512.03831 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -140,7 +145,7 @@ private lemma exp_neg_I_floquetFreq_mul_eq_zpow {M : ℕ} {Λ : ℝ} (hΛ : Λ �
     Complex.exp (-(Complex.I * ((floquetFreq M Λ m : ℂ) * (((k : ℝ) : ℂ) * (Λ : ℂ))))) =
       (Complex.exp (-(Complex.I *
         (((k : ℝ) * (2 * Real.pi / (2 * M + 1 : ℝ)) : ℝ) : ℂ)))) ^ m := by
-  rw [← Complex.exp_int_mul]; congr 1
+  rw [← Complex.exp_intCast_mul]; congr 1
   have hN : (2 * (M : ℝ) + 1) ≠ 0 := by positivity
   have hreal : floquetFreq M Λ m * ((k : ℝ) * Λ) =
       (m : ℝ) * ((k : ℝ) * (2 * Real.pi / (2 * (M : ℝ) + 1))) := by
@@ -212,7 +217,7 @@ theorem sum_exp_neg_floquetFreq_mul {M : ℕ} {Λ : ℝ} (hΛ : Λ ≠ 0) (k : �
         push_cast; linarith
       exact hdiv ⟨-n, by exact_mod_cast hint_r⟩
     have hω_pow : ω ^ (2 * M + 1) = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hreal : ((2 * M + 1 : ℕ) : ℝ) * θ = (k : ℝ) * (2 * Real.pi) := by
         dsimp only [θ]; push_cast; field_simp
       have hcast : ((2 * M + 1 : ℕ) : ℂ) * (θ : ℂ) = (k : ℂ) * (2 * (Real.pi : ℂ)) := by

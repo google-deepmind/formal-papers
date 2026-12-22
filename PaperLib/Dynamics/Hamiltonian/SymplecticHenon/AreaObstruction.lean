@@ -53,6 +53,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) inside `names
   1994, `doi:10.1007/978-3-0348-8540-9`.
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, Oxford University Press, 2017,
   `doi:10.1093/oso/9780198794899.001.0001`.
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

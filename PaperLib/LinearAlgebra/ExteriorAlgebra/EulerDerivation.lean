@@ -1,26 +1,30 @@
 module
 
+
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.NumberOperator
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
-# Graded Supercommutativity, Multivector Contraction, and the Intrinsic Exterior Euler Operator
+# Odd Square-Zero Law, Multivector Contraction, and the Intrinsic Exterior Euler Operator
 
-Given a commutative ring `R` and an `R`-module `M`, this module develops the graded
-supercommutativity and central even-subalgebra structure of `ExteriorAlgebra R M`, the universal
-higher multivector interior contraction homomorphism from `ExteriorAlgebra R (Module.Dual R M)`
-into `Module.End R (ExteriorAlgebra R M)` together with its reversed determinant-pairing formula,
-and the intrinsic basis-free exterior Euler degree derivation `ExteriorAlgebra.eulerOperator`
-together with its creation/contraction commutator relations and finite-basis trace expansion:
+Given a commutative ring `R` and an `R`-module `M`, this module develops the characteristic-free
+odd square-zero law and central even-subalgebra structure in `ExteriorAlgebra R M` (building on
+`TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem` and
+`TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even`),
+the universal higher multivector interior contraction homomorphism from
+`ExteriorAlgebra R (Module.Dual R M)` into `Module.End R (ExteriorAlgebra R M)` together with its
+reversed determinant-pairing formula, and the intrinsic basis-free exterior Euler degree derivation
+`ExteriorAlgebra.eulerOperator` together with its creation/contraction commutator relations and
+finite-basis trace expansion (extending `Module.Basis.sum_ι_mul_contractLeft_coord` from homogeneous
+exterior powers to the full exterior algebra):
 
-1. **Strict graded supercommutativity and centrality of the even subalgebra**:
-   - `ExteriorAlgebra.mul_comm_of_mem_exteriorPower`: homogeneous elements `x ∈ ⋀[R]^p M` and
-     `y ∈ ⋀[R]^q M` satisfy `x * y = (-1 : R) ^ (p * q) • (y * x)`.
+1. **Odd square-zero law and centrality of the even subalgebra**:
    - `ExteriorAlgebra.mul_self_eq_zero_of_mem_exteriorPower_odd`: over any commutative ring `R`
      (with no invertibility assumption on `2`), every homogeneous element `x ∈ ⋀[R]^p M` of odd
      degree `p` satisfies `x * x = 0`.
@@ -61,7 +65,7 @@ together with its creation/contraction commutator relations and finite-basis tra
      `[eulerOperator, ε(v)] = ε(v)` and `[eulerOperator, ι(φ)] = -ι(φ)` in
      `Module.End R (ExteriorAlgebra R M)`.
    - `Module.Basis.sum_mulLeft_comp_contractLeft_coord`,
-     `Module.Basis.sum_ι_mul_contractLeft_coord`, and
+     `Module.Basis.sum_ι_mul_contractLeft_coord_eq_eulerOperator`, and
      `Module.Basis.sum_mulLeft_comp_contractLeft_coord_eq`: for any finite basis `b` of `M`,
      `∑ i, ε(b i) ∘ₗ ι(b.coord i) = ExteriorAlgebra.eulerOperator`, establishing basis
      independence of the creation-contraction trace.
@@ -71,8 +75,7 @@ together with its creation/contraction commutator relations and finite-basis tra
 
 ## Main declarations
 
-- `ExteriorAlgebra.mul_comm_of_mem_exteriorPower`,
-  `ExteriorAlgebra.mul_self_eq_zero_of_mem_exteriorPower_odd`,
+- `ExteriorAlgebra.mul_self_eq_zero_of_mem_exteriorPower_odd`,
   `ExteriorAlgebra.commute_of_mem_exteriorPower_even`,
   `ExteriorAlgebra.commute_of_mem_evenOdd_zero`, `ExteriorAlgebra.even_le_center`,
   `ExteriorAlgebra.even_val_range_le_center`, `ExteriorAlgebra.evenOdd_zero_le_center`
@@ -87,10 +90,15 @@ together with its creation/contraction commutator relations and finite-basis tra
   `ExteriorAlgebra.involute_eulerOperator`, `ExteriorAlgebra.reverse_eulerOperator`,
   `ExteriorAlgebra.lie_eulerOperator_mulLeft_ι`, `ExteriorAlgebra.lie_eulerOperator_contractLeft`
 - `Module.Basis.sum_mulLeft_comp_contractLeft_coord`,
-  `Module.Basis.sum_ι_mul_contractLeft_coord`,
+  `Module.Basis.sum_ι_mul_contractLeft_coord_eq_eulerOperator`,
   `Module.Basis.sum_mulLeft_comp_contractLeft_coord_eq`
 - `ExteriorAlgebra.eulerOperator_ne_zero`, `ExteriorAlgebra.eulerOperator_ne_id`,
   `ExteriorAlgebra.contractLeftAlgHom_toLinearMap_ne_zero`
+
+## References
+
+* Shiquan Ren, *Differential calculus for free algebra and constrained homology*,
+  arXiv:2309.06063 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -105,31 +113,11 @@ section GradedSupercommutativity
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- **Homogeneous graded supercommutativity** in `ExteriorAlgebra R M`: any two homogeneous
-elements `x ∈ ⋀[R]^p M` and `y ∈ ⋀[R]^q M` commute up to the Koszul sign `(-1 : R) ^ (p * q)`. -/
-theorem mul_comm_of_mem_exteriorPower {p q : ℕ} {x y : ExteriorAlgebra R M}
-    (hx : x ∈ ⋀[R]^p M) (hy : y ∈ ⋀[R]^q M) :
-    x * y = (-1 : R) ^ (p * q) • (y * x) := by
-  induction hx using Submodule.pow_induction_on_left' with
-  | algebraMap r =>
-    rw [Algebra.commutes, zero_mul, pow_zero, one_smul]
-  | add u v k _ _ ihu ihv =>
-    rw [add_mul, ihu, ihv, mul_add, smul_add]
-  | mem_mul m hm k u _ ih =>
-    obtain ⟨w, rfl⟩ := hm
-    calc
-      (ι R w * u) * y
-        = ι R w * ((-1 : R) ^ (k * q) • (y * u)) := by rw [mul_assoc, ih]
-      _ = (-1 : R) ^ (k * q) • ((ι R w * y) * u) := by rw [mul_smul_comm, mul_assoc]
-      _ = (-1 : R) ^ (k * q) • ((-1 : R) ^ q • (y * ι R w) * u) := by
-          rw [ι_mul_eq_neg_one_pow_smul_mul hy]
-      _ = (-1 : R) ^ ((k + 1) * q) • (y * (ι R w * u)) := by
-          rw [smul_mul_assoc, smul_smul, ← pow_add, add_one_mul, mul_assoc]
-
 private lemma add_mul_comm_of_mem_exteriorPower_odd {p q : ℕ} (hp : Odd p) (hq : Odd q)
     {x y : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^p M) (hy : y ∈ ⋀[R]^q M) :
     x * y + y * x = 0 := by
-  rw [mul_comm_of_mem_exteriorPower hx hy, (hp.mul hq).neg_one_pow, neg_one_smul, neg_add_cancel]
+  rw [TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem hx hy,
+    (hq.mul hp).neg_one_pow, neg_one_smul, neg_add_cancel]
 
 /-- **Characteristic-free odd square-zero law**: over any commutative ring `R` (with no assumption
 on `2 ∈ R`), every homogeneous element `x ∈ ⋀[R]^p M` of odd degree `p` satisfies `x * x = 0`. -/
@@ -165,24 +153,9 @@ theorem mul_self_eq_zero_of_mem_exteriorPower_odd {p : ℕ} (hp : Odd p) {x : Ex
 /-- Every homogeneous element `x ∈ ⋀[R]^p M` of even degree `p` commutes with every element of
 `ExteriorAlgebra R M`. -/
 theorem commute_of_mem_exteriorPower_even {p : ℕ} (hp : Even p) {x : ExteriorAlgebra R M}
-    (hx : x ∈ ⋀[R]^p M) (a : ExteriorAlgebra R M) : Commute x a := by
-  induction a using ExteriorAlgebra.induction with
-  | algebraMap r => exact (Algebra.commutes r x).symm
-  | ι m =>
-    rw [Commute, SemiconjBy]
-    have hc := ι_mul_eq_neg_one_pow_smul_mul hx m
-    rw [hp.neg_one_pow, one_smul] at hc
-    exact hc.symm
-  | mul u v ihu ihv => exact ihu.mul_right ihv
-  | add u v ihu ihv => exact ihu.add_right ihv
-
-/-- Every homogeneous element `x ∈ ⋀[R]^p M` of even degree `p` lies in the center of
-`ExteriorAlgebra R M`. -/
-theorem mem_center_of_mem_exteriorPower_even {p : ℕ} (hp : Even p) {x : ExteriorAlgebra R M}
-    (hx : x ∈ ⋀[R]^p M) : x ∈ Subalgebra.center R (ExteriorAlgebra R M) := by
-  rw [Subalgebra.mem_center_iff]
-  intro a
-  exact (commute_of_mem_exteriorPower_even hp hx a).symm
+    (hx : x ∈ ⋀[R]^p M) (a : ExteriorAlgebra R M) : Commute x a :=
+  (Subalgebra.mem_center_iff.mp
+    (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even hx hp) a).symm
 
 /-- Every element `z` of the even parity submodule `CliffordAlgebra.evenOdd 0 0` commutes with
 every element of `ExteriorAlgebra R M`. -/
@@ -673,15 +646,16 @@ theorem sum_mulLeft_comp_contractLeft_coord {κ : Type*} [Fintype κ] (b : Modul
   classical
   let : LinearOrder κ := LinearOrder.lift' _ (Fintype.equivFin κ).injective
   refine b.ExteriorAlgebra.ext fun s ↦ ?_
+  have hs : b.ExteriorAlgebra s ∈ ⋀[R]^s.card M := by
+    rw [_root_.ExteriorAlgebra.basis_apply]
+    exact _root_.ExteriorAlgebra.ιMulti_range R _ ⟨_, rfl⟩
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis,
-    _root_.ExteriorAlgebra.eulerOperator_basis, ← Finset.sum_filter, Finset.sum_const,
-    Finset.filter_mem_eq_inter, Finset.univ_inter]
+    b.sum_ι_mul_contractLeft_coord hs, _root_.ExteriorAlgebra.eulerOperator_basis]
 
 /-- Pointwise finite-basis trace formula for `ExteriorAlgebra.eulerOperator`:
 `∑ i, ι R (b i) * contractLeft (b.coord i) ω = eulerOperator ω`. -/
-theorem sum_ι_mul_contractLeft_coord {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
-    (ω : _root_.ExteriorAlgebra R M) :
+theorem sum_ι_mul_contractLeft_coord_eq_eulerOperator {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ R M) (ω : _root_.ExteriorAlgebra R M) :
     ∑ i : κ, _root_.ExteriorAlgebra.ι R (b i) *
         CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) ω =
       _root_.ExteriorAlgebra.eulerOperator ω := by

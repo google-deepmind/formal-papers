@@ -101,19 +101,19 @@ theorem locallyCompactSpace_unitCubeSeq : LocallyCompactSpace ↥unitCubeSeq := 
 /-- Canonical coordinatewise homeomorphism identifying `↥TopologicalSpace.unitCubeSeq` with
 `TopologicalSpace.HilbertCube`. -/
 def unitCubeSeqHomeomorphHilbertCube : ↥unitCubeSeq ≃ₜ HilbertCube where
-  toFun x n := ⟨x.1 n, mem_unitCubeSeq_iff.mp x.2 n⟩
-  invFun z := ⟨fun n ↦ (z n : ℝ), mem_unitCubeSeq_iff.mpr fun n ↦ (z n).2⟩
+  toFun x n := ⟨x.val n, mem_unitCubeSeq_iff.mp x.property n⟩
+  invFun z := ⟨fun n ↦ (z n : ℝ), mem_unitCubeSeq_iff.mpr fun n ↦ (z n).property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := funext fun _ ↦ Subtype.ext rfl
   continuous_toFun := continuous_pi fun n ↦
-    ((continuous_apply n).comp continuous_subtype_val).subtype_mk _
+    ((continuous_apply n).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := (continuous_pi fun n ↦
-    continuous_subtype_val.comp (continuous_apply n)).subtype_mk _
+    continuous_subtypeVal.comp (continuous_apply n)).subtype_mk _
 
 /-- Coordinate evaluation of `TopologicalSpace.unitCubeSeqHomeomorphHilbertCube`. -/
 @[simp, grind =]
 lemma coe_unitCubeSeqHomeomorphHilbertCube_apply (x : ↥unitCubeSeq) (n : ℕ) :
-    (unitCubeSeqHomeomorphHilbertCube x n : ℝ) = x.1 n := rfl
+    (unitCubeSeqHomeomorphHilbertCube x n : ℝ) = x.val n := rfl
 
 /-- Coordinate evaluation of the inverse of `TopologicalSpace.unitCubeSeqHomeomorphHilbertCube`. -/
 @[simp, grind =]
@@ -224,11 +224,11 @@ private lemma locallyCompactSpace_of_prod_left {X Y : Type*} [TopologicalSpace X
   have : LocallyCompactSpace ↥((Set.univ : Set X) ×ˢ ({y₀} : Set Y)) :=
     hclosed.isClosedEmbedding_subtypeVal.locallyCompactSpace
   let eslice : ↥((Set.univ : Set X) ×ˢ ({y₀} : Set Y)) ≃ₜ X :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun x ↦ ⟨(x, y₀), mem_univ x, rfl⟩
-      left_inv := fun p ↦ Subtype.ext (Prod.ext rfl p.2.2.symm)
+      left_inv := fun p ↦ Subtype.ext (Prod.ext rfl p.property.2.symm)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_fst.comp continuous_subtype_val
+      continuous_toFun := continuous_fst.comp continuous_subtypeVal
       continuous_invFun := (continuous_id.prodMk continuous_const).subtype_mk _ }
   exact eslice.locallyCompactSpace_iff.mp inferInstance
 
@@ -302,8 +302,8 @@ theorem isPairHomeomorphic_closure_modelConvexSet :
     have hx' : x' = x := congrArg Prod.fst heq; subst hx'
     exact ⟨(mem_modelConvexSet_iff.mp hmem).1, mem_univ z⟩
   · rintro ⟨hx, -⟩
-    let y : ℕ → ℝ := (unitCubeSeqHomeomorphHilbertCube.symm z).1
-    have hy : y ∈ unitCubeSeq := (unitCubeSeqHomeomorphHilbertCube.symm z).2
+    let y : ℕ → ℝ := (unitCubeSeqHomeomorphHilbertCube.symm z).val
+    have hy : y ∈ unitCubeSeq := (unitCubeSeqHomeomorphHilbertCube.symm z).property
     have hcl : (x, y) ∈ closure modelConvexSet := by
       rw [closure_modelConvexSet]; exact ⟨mem_univ x, hy⟩
     exact ⟨⟨(x, y), hcl⟩, mem_modelConvexSet_iff.mpr ⟨hx, hy⟩,
@@ -378,14 +378,14 @@ theorem isPairHomeomorphic_closure_modelConvexSetProdUnitInterval :
       mem_univ z⟩
   · rintro ⟨hx, -⟩
     let p : HilbertCube × Set.Icc (0 : ℝ) 1 := hilbertCubeProdUnitIntervalHomeomorph.symm z
-    let y : ℕ → ℝ := (unitCubeSeqHomeomorphHilbertCube.symm p.1).1
-    have hy : y ∈ unitCubeSeq := (unitCubeSeqHomeomorphHilbertCube.symm p.1).2
+    let y : ℕ → ℝ := (unitCubeSeqHomeomorphHilbertCube.symm p.1).val
+    have hy : y ∈ unitCubeSeq := (unitCubeSeqHomeomorphHilbertCube.symm p.1).property
     have hcl : ((x, y), (p.2 : ℝ)) ∈ closure modelConvexSetProdUnitInterval := by
       rw [closure_modelConvexSetProdUnitInterval, closure_modelConvexSet]
-      exact ⟨⟨mem_univ x, hy⟩, p.2.2⟩
+      exact ⟨⟨mem_univ x, hy⟩, p.2.property⟩
     refine ⟨⟨((x, y), (p.2 : ℝ)), hcl⟩,
       mem_modelConvexSetProdUnitInterval_iff.mpr
-        ⟨mem_modelConvexSet_iff.mpr ⟨hx, hy⟩, p.2.2⟩,
+        ⟨mem_modelConvexSet_iff.mpr ⟨hx, hy⟩, p.2.property⟩,
       Prod.ext rfl ?_⟩
     change hilbertCubeProdUnitIntervalHomeomorph
       (unitCubeSeqHomeomorphHilbertCube ⟨y, hy⟩, p.2) = z
@@ -438,26 +438,26 @@ theorem modelConvexSetProdUnitInterval_hypotheses :
 theorem not_isCompletelyMetrizableSpace_finiteSupportL2 :
     ¬ IsCompletelyMetrizableSpace ↥(TauCeti.finiteSupportL2 ℝ) := by
   intro hCM
-  let F : ℕ → Set ↥(TauCeti.finiteSupportL2 ℝ) := fun N ↦ {x | ∀ k : ℕ, N ≤ k → x.1 k = 0}
+  let F : ℕ → Set ↥(TauCeti.finiteSupportL2 ℝ) := fun N ↦ {x | ∀ k : ℕ, N ≤ k → x.val k = 0}
   have hF_closed : ∀ N : ℕ, IsClosed (F N) := fun N ↦ by
-    have heq : F N = ⋂ k : ℕ, ⋂ (_ : N ≤ k), {x | x.1 k = 0} := by
+    have heq : F N = ⋂ k : ℕ, ⋂ (_ : N ≤ k), {x | x.val k = 0} := by
       ext x; simp only [F, Set.mem_ofPred_eq, mem_iInter]
     rw [heq]
     exact isClosed_iInter fun k ↦ isClosed_iInter fun _ ↦
-      isClosed_eq ((lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 k).continuous.comp continuous_subtype_val)
+      isClosed_eq ((lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 k).continuous.comp continuous_subtypeVal)
         continuous_const
   let G : ℕ → Set ↥(TauCeti.finiteSupportL2 ℝ) := fun N ↦ (F N)ᶜ
   have hG_open : ∀ N : ℕ, IsOpen (G N) := fun N ↦ (hF_closed N).isOpen_compl
   have hG_dense : ∀ N : ℕ, Dense (G N) := fun N x ↦ by
-    by_cases hxN : x.1 N = 0
+    by_cases hxN : x.val N = 0
     · rw [Metric.mem_closure_iff]
       intro ε hε
       let e : ↥(TauCeti.finiteSupportL2 ℝ) :=
         ⟨lp.single 2 N (ε / 2), single_mem_finiteSupportL2 N (ε / 2)⟩
       refine ⟨x + e, fun hmem ↦ ?_, ?_⟩
-      · have hval : (x + e).1 N = 0 := hmem N le_rfl
-        have hcalc : (x + e).1 N = ε / 2 := by
-          rw [Submodule.coe_add, lp.coeFn_add, Pi.add_apply, hxN, zero_add]
+      · have hval : (x + e).val N = 0 := hmem N le_rfl
+        have hcalc : (x + e).val N = ε / 2 := by
+          rw [Submodule.coe_add, FunLike.coe_add, Pi.add_apply, hxN, zero_add]
           change (lp.single (E := fun _ : ℕ ↦ ℝ) 2 N (ε / 2)) N = ε / 2
           rw [lp.single_apply, Pi.single_eq_same]
         linarith
@@ -469,7 +469,7 @@ theorem not_isCompletelyMetrizableSpace_finiteSupportL2 :
   have hd : Dense (⋂ N : ℕ, G N) := dense_iInter_of_isOpen_nat hG_open hG_dense
   have : Nonempty ↥(TauCeti.finiteSupportL2 ℝ) := ⟨0⟩
   obtain ⟨z, hz⟩ := hd.nonempty
-  obtain ⟨N, hN⟩ := mem_finiteSupportL2_iff_exists_forall_ge_eq_zero.mp z.2
+  obtain ⟨N, hN⟩ := mem_finiteSupportL2_iff_exists_forall_ge_eq_zero.mp z.property
   exact mem_iInter.mp hz N hN
 
 end ModelSets

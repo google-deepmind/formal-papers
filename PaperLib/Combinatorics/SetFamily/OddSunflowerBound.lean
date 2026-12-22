@@ -62,6 +62,8 @@ All results in this module are proved unconditionally under standard Lean axioms
   Mathematical Society **s1-35** (1960), no. 1, 85–90, doi:10.1112/jlms/s1-35.1.85.
 * S. Jukna, *Extremal Combinatorics*, Springer, 2011, doi:10.1007/978-3-642-17364-6.
 * N. Alon and J. H. Spencer, *The Probabilistic Method*, Wiley, 2000, doi:10.1002/0471722154.
+* Jan Petr, Pavel Turek, *Towards odd-sunflowers: temperate families and lightnings*,
+  arXiv:2406.18437 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -306,12 +308,12 @@ theorem card_triangleSubstFamily {α : Type*} [Fintype α] [DecidableEq α]
   let fib : Finset (Finset (α × Fin 3)) :=
     (triangleSubstFamily ℋ).filter fun S ↦ S.image Prod.fst = B
   have hbij : #fib = #(Fintype.piFinset fun _ : B ↦ T) := by
-    refine card_bij (fun S _ i ↦ coordFiber S i.1) ?_ ?_ ?_
+    refine card_bij (fun S _ i ↦ coordFiber S i.val) ?_ ?_ ?_
     · intro S hS
       rw [Fintype.mem_piFinset]
       intro i
       obtain ⟨hS_mem, hS_eq⟩ := mem_filter.mp hS
-      exact (mem_triangleSubstFamily.mp hS_mem).2 i.1 (hS_eq.symm ▸ i.2)
+      exact (mem_triangleSubstFamily.mp hS_mem).2 i.val (hS_eq.symm ▸ i.property)
     · intro S₁ hS₁ S₂ hS₂ hEq
       have h1 := (mem_filter.mp hS₁).2; have h2 := (mem_filter.mp hS₂).2
       ext ⟨i, y⟩
@@ -323,7 +325,7 @@ theorem card_triangleSubstFamily {α : Type*} [Fintype α] [DecidableEq α]
     · intro g hg
       rw [Fintype.mem_piFinset] at hg
       let S : Finset (α × Fin 3) :=
-        B.attach.biUnion fun i ↦ (g i).map ⟨fun y ↦ (i.1, y), fun _ _ h ↦ (Prod.mk.inj h).2⟩
+        B.attach.biUnion fun i ↦ (g i).map ⟨fun y ↦ (i.val, y), fun _ _ h ↦ (Prod.mk.inj h).2⟩
       have hmemS : ∀ p : α × Fin 3, p ∈ S ↔ ∃ h : p.1 ∈ B, p.2 ∈ g ⟨p.1, h⟩ := by
         intro ⟨i, y⟩
         simp only [S, mem_biUnion, mem_attach, true_and, mem_map]
@@ -344,8 +346,8 @@ theorem card_triangleSubstFamily {α : Type*} [Fintype α] [DecidableEq α]
             rcases hgi with h | h | h <;> rw [h] <;> decide
           obtain ⟨y, hy⟩ := hne
           exact ⟨i, y, ⟨hi, hy⟩, rfl⟩
-      have hfib_eq : ∀ i : B, coordFiber S i.1 = g i := fun i ↦ by
-        ext y; simp [mem_coordFiber, hmemS, i.2]
+      have hfib_eq : ∀ i : B, coordFiber S i.val = g i := fun i ↦ by
+        ext y; simp [mem_coordFiber, hmemS, i.property]
       refine ⟨S, mem_filter.mpr ⟨mem_triangleSubstFamily.mpr ⟨himg.symm ▸ hB, fun i hi ↦ ?_⟩,
         himg⟩, funext hfib_eq⟩
       have hiB : i ∈ B := himg ▸ hi

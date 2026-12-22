@@ -265,7 +265,7 @@ theorem exists_pureToMaster_of_isBinaryMasterSol [Fintype J] (c : ∀ j, K j →
   have hex : ∀ j : J, ∃ k₀ : K j, x j = Finsupp.single k₀ 1 := fun j ↦ by
     have hsum := hx.sum_eq_one j
     have hne : (x j).support.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hemp; rw [Finsupp.sum, hemp, Finset.sum_empty] at hsum; norm_num at hsum
     obtain ⟨k₀, hk₀⟩ := hne
     have hxk₀ : x j k₀ = 1 := (hbin j k₀).resolve_left (Finsupp.mem_support_iff.mp hk₀)
@@ -283,7 +283,7 @@ theorem exists_pureToMaster_of_isBinaryMasterSol [Fintype J] (c : ∀ j, K j →
       have hle : ∑ u ∈ ({k₀, k} : Finset (K j)), x j u ≤ (x j).sum (fun _ w ↦ w) := by
         rw [Finsupp.sum]
         exact Finset.sum_le_sum_of_subset_of_nonneg hpair fun u _ _ ↦ hx.nonneg j u
-      rw [Finset.sum_pair hkk₀, hxk₀, hxk1, hsum] at hle; norm_num at hle
+      rw [Finset.sum_pair (Ne.symm hkk₀), hxk₀, hxk1, hsum] at hle; norm_num at hle
   choose s hs using hex
   have hx_eq : x = pureToMaster s := funext hs
   refine ⟨s, hx_eq, isMasterFeasible_pureToMaster_iff.mp (hx_eq ▸ hx), ?_⟩
@@ -411,20 +411,20 @@ section RestrictedMasterMaps
 /-- Zero-extension lift of `(RMP)` weights `w : ∀ j, S j → ℝ` to finitely supported master weights
 `∀ j, K j →₀ ℝ`. -/
 noncomputable def rmpToMaster (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) : ∀ j, K j →₀ ℝ :=
-  fun j ↦ ∑ k : S j, Finsupp.single k.1 (w j k)
+  fun j ↦ ∑ k : S j, Finsupp.single k.val (w j k)
 
 lemma rmpToMaster_def (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) :
-    rmpToMaster S w = fun j ↦ ∑ k : S j, Finsupp.single k.1 (w j k) := rfl
+    rmpToMaster S w = fun j ↦ ∑ k : S j, Finsupp.single k.val (w j k) := rfl
 
 private lemma finsupp_finset_sum_apply {α : Type*} {j : J} (s : Finset α) (g : α → K j →₀ ℝ)
     (k₀ : K j) : (∑ a ∈ s, g a) k₀ = ∑ a ∈ s, g a k₀ := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
 
 private lemma rmpToMaster_apply_coe (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) (j : J)
-    (k : S j) : rmpToMaster S w j k.1 = w j k := by
+    (k : S j) : rmpToMaster S w j k.val = w j k := by
   classical
   rw [rmpToMaster_def]; dsimp only
   rw [finsupp_finset_sum_apply, Finset.sum_eq_single k]
@@ -436,16 +436,16 @@ private lemma rmpToMaster_apply_of_notMem (S : ∀ j, Finset (K j)) (w : ∀ j, 
     {k₀ : K j} (hk₀ : k₀ ∉ S j) : rmpToMaster S w j k₀ = 0 := by
   classical
   rw [rmpToMaster_def]; dsimp only; rw [finsupp_finset_sum_apply]
-  exact Finset.sum_eq_zero fun k _ ↦ Finsupp.single_eq_of_ne fun hEq ↦ hk₀ (hEq ▸ k.2)
+  exact Finset.sum_eq_zero fun k _ ↦ Finsupp.single_eq_of_ne fun hEq ↦ hk₀ (hEq ▸ k.property)
 
 private lemma rmpToMaster_sum_mul (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) (j : J)
     (f : K j → ℝ) :
-    (rmpToMaster S w j).sum (fun k u ↦ u * f k) = ∑ k : S j, w j k * f k.1 := by
+    (rmpToMaster S w j).sum (fun k u ↦ u * f k) = ∑ k : S j, w j k * f k.val := by
   classical
   rw [rmpToMaster_def]
   have hsum : ∀ s : Finset (S j),
-      (∑ k ∈ s, Finsupp.single k.1 (w j k)).sum (fun k u ↦ u * f k) =
-        ∑ k ∈ s, (Finsupp.single k.1 (w j k)).sum (fun k u ↦ u * f k) := fun s ↦ by
+      (∑ k ∈ s, Finsupp.single k.val (w j k)).sum (fun k u ↦ u * f k) =
+        ∑ k ∈ s, (Finsupp.single k.val (w j k)).sum (fun k u ↦ u * f k) := fun s ↦ by
     induction s using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
@@ -459,12 +459,12 @@ noncomputable def rmpEmbed {S S' : ∀ j, Finset (K j)} (_hSS' : ∀ j, S j ⊆ 
     (w : ∀ j, S j → ℝ) : ∀ j, S' j → ℝ :=
   fun j k' ↦
     let _ := Classical.decEq (K j)
-    if hk : k'.1 ∈ S j then w j ⟨k'.1, hk⟩ else 0
+    if hk : k'.val ∈ S j then w j ⟨k'.val, hk⟩ else 0
 
 lemma rmpEmbed_def {S S' : ∀ j, Finset (K j)} (hSS' : ∀ j, S j ⊆ S' j) (w : ∀ j, S j → ℝ) :
     rmpEmbed hSS' w = fun j k' ↦
       let _ := Classical.decEq (K j)
-      if hk : k'.1 ∈ S j then w j ⟨k'.1, hk⟩ else 0 := rfl
+      if hk : k'.val ∈ S j then w j ⟨k'.val, hk⟩ else 0 := rfl
 
 /-- `rmpEmbed` commutes with `rmpToMaster`. -/
 @[simp] theorem rmpToMaster_rmpEmbed {S S' : ∀ j, Finset (K j)} (hSS' : ∀ j, S j ⊆ S' j)
@@ -488,21 +488,21 @@ variable [Fintype J]
 /-- Objective value `∑ j, ∑ k : S j, w j k * c j k.1` of the restricted master problem `(RMP)` over
 finite column subsets `S : ∀ j, Finset (K j)`. -/
 def rmpObj (c : ∀ j, K j → ℝ) (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) : ℝ :=
-  ∑ j, ∑ k : S j, w j k * c j k.1
+  ∑ j, ∑ k : S j, w j k * c j k.val
 
 lemma rmpObj_def (c : ∀ j, K j → ℝ) (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) :
-    rmpObj c S w = ∑ j, ∑ k : S j, w j k * c j k.1 := rfl
+    rmpObj c S w = ∑ j, ∑ k : S j, w j k * c j k.val := rfl
 
 /-- Linking resource consumption `fun i ↦ ∑ j, ∑ k : S j, w j k * R j k.1 i` of `(RMP)` weights. -/
 def rmpResource (R : ∀ j, K j → (m → ℝ)) (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) : m → ℝ :=
-  fun i ↦ ∑ j, ∑ k : S j, w j k * R j k.1 i
+  fun i ↦ ∑ j, ∑ k : S j, w j k * R j k.val i
 
 lemma rmpResource_def (R : ∀ j, K j → (m → ℝ)) (S : ∀ j, Finset (K j)) (w : ∀ j, S j → ℝ) :
-    rmpResource R S w = fun i ↦ ∑ j, ∑ k : S j, w j k * R j k.1 i := rfl
+    rmpResource R S w = fun i ↦ ∑ j, ∑ k : S j, w j k * R j k.val i := rfl
 
 @[simp, grind =] lemma rmpResource_apply (R : ∀ j, K j → (m → ℝ)) (S : ∀ j, Finset (K j))
     (w : ∀ j, S j → ℝ) (i : m) :
-    rmpResource R S w i = ∑ j, ∑ k : S j, w j k * R j k.1 i := rfl
+    rmpResource R S w i = ∑ j, ∑ k : S j, w j k * R j k.val i := rfl
 
 /-- Feasibility for the restricted master problem `(RMP)` over finite column subsets `S`. -/
 def IsRestrictedMasterFeasible (R : ∀ j, K j → (m → ℝ)) (b : m → ℝ) (S : ∀ j, Finset (K j))
@@ -605,7 +605,7 @@ theorem isMasterFeasible_rmpToMaster_iff {R : ∀ j, K j → (m → ℝ)} {b : m
   rw [isMasterFeasible_iff, isRestrictedMasterFeasible_iff]
   simp only [masterResource_rmpToMaster, hsum]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h j k ↦ ?_, fun h j k₀ ↦ ?_⟩
-  · simpa [rmpToMaster_apply_coe] using h j k.1
+  · simpa [rmpToMaster_apply_coe] using h j k.val
   · classical
     by_cases hk₀ : k₀ ∈ S j
     · simpa [rmpToMaster_apply_coe S w j ⟨k₀, hk₀⟩] using h j ⟨k₀, hk₀⟩
@@ -662,7 +662,7 @@ private noncomputable def rmpStdMatrix (R : ∀ j, K j → (m → ℝ)) (S : ∀
   let _ := Classical.decEq m
   let _ := Classical.decEq J
   Matrix.of fun r col ↦ match r, col with
-    | .inl i, .inl jk => R jk.1 jk.2.1 i
+    | .inl i, .inl jk => R jk.1 jk.2.val i
     | .inl i, .inr i' => if i = i' then 1 else 0
     | .inr j, .inl jk => if j = jk.1 then 1 else 0
     | .inr _, .inr _ => 0
@@ -670,7 +670,7 @@ private noncomputable def rmpStdMatrix (R : ∀ j, K j → (m → ℝ)) (S : ∀
 private def rmpStdRhs (b : m → ℝ) : m ⊕ J → ℝ := Sum.elim b fun _ ↦ 1
 
 private def rmpStdCost (c : ∀ j, K j → ℝ) (S : ∀ j, Finset (K j)) : (Σ j : J, S j) ⊕ m → ℝ :=
-  Sum.elim (fun jk ↦ c jk.1 jk.2.1) 0
+  Sum.elim (fun jk ↦ c jk.1 jk.2.val) 0
 
 private def rmpFromStdVec (S : ∀ j, Finset (K j)) (z : (Σ j : J, S j) ⊕ m → ℝ) :
     ∀ j, S j → ℝ := fun j k ↦ z (.inl ⟨j, k⟩)
@@ -755,7 +755,7 @@ private lemma isDualFeasible_rmpStdMatrix_iff {c : ∀ j, K j → ℝ} {R : ∀ 
     {S : ∀ j, Finset (K j)} {y : m ⊕ J → ℝ} :
     IsDualFeasible (rmpStdMatrix R S) (rmpStdCost c S) y ↔
       (∀ i : m, y (.inl i) ≤ 0) ∧
-        ∀ j (k : S j), 0 ≤ reducedCost c R (fun i ↦ y (.inl i)) (fun j' ↦ y (.inr j')) j k.1 := by
+        ∀ j (k : S j), 0 ≤ reducedCost c R (fun i ↦ y (.inl i)) (fun j' ↦ y (.inr j')) j k.val := by
   classical
   rw [isDualFeasible_iff, Sum.forall, Sigma.forall, and_comm]
   refine and_congr (forall_congr' fun i ↦ ?_) (forall_congr' fun j ↦ forall_congr' fun k ↦ ?_)
@@ -768,12 +768,12 @@ private lemma isDualFeasible_rmpStdMatrix_iff {c : ∀ j, K j → ℝ} {R : ∀ 
 private lemma exists_isDualFeasible_rmpStdMatrix (c : ∀ j, K j → ℝ) (R : ∀ j, K j → (m → ℝ))
     (S : ∀ j, Finset (K j)) :
     ∃ y : m ⊕ J → ℝ, IsDualFeasible (rmpStdMatrix R S) (rmpStdCost c S) y := by
-  refine ⟨Sum.elim 0 (fun j ↦ -∑ k : S j, |c j k.1|), isDualFeasible_rmpStdMatrix_iff.mpr
+  refine ⟨Sum.elim 0 (fun j ↦ -∑ k : S j, |c j k.val|), isDualFeasible_rmpStdMatrix_iff.mpr
     ⟨fun _ ↦ le_rfl, fun j k ↦ ?_⟩⟩
   simp only [Sum.elim_inl, Sum.elim_inr, reducedCost_def, dotProduct_zero, sub_zero, sub_neg_eq_add]
-  have hle : |c j k.1| ≤ ∑ k' : S j, |c j k'.1| :=
-    Finset.single_le_sum (fun k' _ ↦ abs_nonneg (c j k'.1)) (Finset.mem_univ k)
-  linarith [neg_abs_le (c j k.1)]
+  have hle : |c j k.val| ≤ ∑ k' : S j, |c j k'.val| :=
+    Finset.single_le_sum (fun k' _ ↦ abs_nonneg (c j k'.val)) (Finset.mem_univ k)
+  linarith [neg_abs_le (c j k.val)]
 
 /-- **`(RMP)` strong duality from feasibility**: whenever `(rmpFeasibleSet R b S).Nonempty`, there
 exist an optimal `(RMP)` solution `wStar` and dual multipliers `(η, υ)` with `η ≤ 0`, nonnegative
@@ -785,7 +785,7 @@ theorem exists_rmpOptimal_and_dual_of_feasible (c : ∀ j, K j → ℝ)
     ∃ (wStar : ∀ j, S j → ℝ) (η : m → ℝ) (υ : J → ℝ),
       IsRestrictedMasterOptimal c R b S wStar ∧
         (∀ i, η i ≤ 0) ∧
-        (∀ j (k : S j), 0 ≤ reducedCost c R η υ j k.1) ∧
+        (∀ j (k : S j), 0 ≤ reducedCost c R η υ j k.val) ∧
         rmpObj c S wStar = masterDualObj b η υ := by
   obtain ⟨w₀, hw₀⟩ := hfeas
   obtain ⟨z, y, hz, hy, hEq⟩ := exists_isPrimalOptimal_and_isDualOptimal_of_feasible
@@ -806,7 +806,7 @@ theorem IsRestrictedMasterOptimal.exists_dual_eq {c : ∀ j, K j → ℝ}
     (hwStar : IsRestrictedMasterOptimal c R b S wStar) :
     ∃ (η : m → ℝ) (υ : J → ℝ),
       (∀ i, η i ≤ 0) ∧
-        (∀ j (k : S j), 0 ≤ reducedCost c R η υ j k.1) ∧
+        (∀ j (k : S j), 0 ≤ reducedCost c R η υ j k.val) ∧
         rmpObj c S wStar = masterDualObj b η υ := by
   have hzOpt : IsPrimalOptimal (rmpStdMatrix R S) (rmpStdRhs b) (rmpStdCost c S)
       (rmpStdVec R b S wStar) := by
@@ -1237,8 +1237,8 @@ end MasterLP
 section Witnesses
 
 private lemma sum_univ_fin2_indicator (a b : ℝ) :
-    (∑ k : (Finset.univ : Finset (Fin 2)), if k.1 = 0 then a else b) = a + b := by
-  change ∑ k ∈ (Finset.univ : Finset (Fin 2)).attach, (if k.1 = 0 then a else b) = a + b
+    (∑ k : (Finset.univ : Finset (Fin 2)), if k.val = 0 then a else b) = a + b := by
+  change ∑ k ∈ (Finset.univ : Finset (Fin 2)).attach, (if k.val = 0 then a else b) = a + b
   rw [Finset.sum_attach (Finset.univ : Finset (Fin 2)) (fun k : Fin 2 ↦ if k = 0 then a else b),
     Fin.sum_univ_two]
   norm_num
@@ -1258,7 +1258,7 @@ theorem exists_binary_extremePoint_witness_fin2 :
   let R : ∀ _ : Fin 2, Fin 2 → Unit → ℝ := fun _ k _ ↦ if k = 0 then 0 else 1
   let b : Unit → ℝ := fun _ ↦ 1
   let S : ∀ _ : Fin 2, Finset (Fin 2) := fun _ ↦ Finset.univ
-  let w : ∀ j, S j → ℝ := fun _ k ↦ if k.1 = 0 then 1 else 0
+  let w : ∀ j, S j → ℝ := fun _ k ↦ if k.val = 0 then 1 else 0
   have hw_feas : IsRestrictedMasterFeasible R b S w := by
     refine ⟨fun _ ↦ ?_, fun _ ↦ (sum_univ_fin2_indicator 1 0).trans (by norm_num), fun j k ↦ ?_⟩
     · norm_num [rmpResource_apply, w, R, S, Finset.sum_coe_sort, Fin.sum_univ_two]
@@ -1311,7 +1311,7 @@ theorem exists_sharp_fractional_extremePoint_witness_fin2 :
   let b : Unit → ℝ := fun _ ↦ 1 / 2
   let S : ∀ _ : Fin 2, Finset (Fin 2) := fun _ ↦ Finset.univ
   let w : ∀ j, S j → ℝ := fun j k ↦
-    if j = 0 then 1 / 2 else (if k.1 = 0 then 1 else 0)
+    if j = 0 then 1 / 2 else (if k.val = 0 then 1 else 0)
   have hw_feas : IsRestrictedMasterFeasible R b S w := by
     refine ⟨fun _ ↦ ?_, fun j ↦ ?_, fun j k ↦ ?_⟩
     · norm_num [rmpResource_apply, w, R, b, S, Finset.sum_coe_sort, Fin.sum_univ_two]

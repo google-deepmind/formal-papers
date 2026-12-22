@@ -21,6 +21,11 @@ controlled rough paths across $a \le c \le b$.
   `RoughPath.ControlledPath.restrict_glue_right`, `RoughPath.ControlledPath.glue_restrict_self`,
   `RoughPath.ControlledPath.norm_derivIncrement_glue_le`,
   `RoughPath.ControlledPath.norm_remainder_glue_le`: binary gluing across $a \le c \le b$.
+
+## References
+
+* Francesco Cellarosi, Zachary Selk, *Rough Paths above Weierstrass Functions*, arXiv:2304.11646
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,11 +152,11 @@ end Pushforward
 section Restriction
 /-- Isometric inclusion of `[u, v]` into `[a, b]` when $a \le u$ and $v \le b$. -/
 def iccIncl {a b u v : ℝ} (au : a ≤ u) (vb : v ≤ b) (t : Set.Icc u v) : Set.Icc a b :=
-  ⟨t.1, au.trans t.2.1, t.2.2.trans vb⟩
+  ⟨t.val, au.trans t.property.1, t.property.2.trans vb⟩
 
 /-- Definitional expansion of `RoughPath.iccIncl`. -/
 theorem iccIncl_def {a b u v : ℝ} (au : a ≤ u) (vb : v ≤ b) (t : Set.Icc u v) :
-    iccIncl au vb t = ⟨t.1, au.trans t.2.1, t.2.2.trans vb⟩ := rfl
+    iccIncl au vb t = ⟨t.val, au.trans t.property.1, t.property.2.trans vb⟩ := rfl
 
 /-- Coercion of `RoughPath.iccIncl` to $\mathbb{R}$ preserves the underlying coordinate. -/
 @[simp, grind =] theorem coe_iccIncl {a b u v : ℝ} (au : a ≤ u) (vb : v ≤ b) (t : Set.Icc u v) :
@@ -193,18 +198,18 @@ variable {V : Type u} {W : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
   (X : HolderRoughPath B α (Set.Icc a b)) (au : a ≤ u) (vb : v ≤ b)
 /-- Restriction of a step-two $\alpha$-Hölder rough path on $[a, b]$ to $[u, v]$. -/
 noncomputable def restrict : HolderRoughPath B α (Set.Icc u v) :=
-  ⟨(X.1.1.restrictIcc au vb, X.1.2.restrictIcc au vb), fun p r q ↦
-    X.2 (iccIncl au vb p) (iccIncl au vb r) (iccIncl au vb q)⟩
+  ⟨(X.val.1.restrictIcc au vb, X.val.2.restrictIcc au vb), fun p r q ↦
+    X.property (iccIncl au vb p) (iccIncl au vb r) (iccIncl au vb q)⟩
 
 /-- Definitional expansion of `HolderRoughPath.restrict`. -/
-theorem restrict_def : X.restrict au vb = ⟨(X.1.1.restrictIcc au vb, X.1.2.restrictIcc au vb),
-    fun p r q ↦ X.2 (iccIncl au vb p) (iccIncl au vb r) (iccIncl au vb q)⟩ := rfl
+theorem restrict_def : X.restrict au vb = ⟨(X.val.1.restrictIcc au vb, X.val.2.restrictIcc au vb),
+    fun p r q ↦ X.property (iccIncl au vb p) (iccIncl au vb r) (iccIncl au vb q)⟩ := rfl
 
 /-- First-level component of `HolderRoughPath.restrict`. -/
-@[simp, grind =] theorem fst_restrict : (X.restrict au vb).1.1 = X.1.1.restrictIcc au vb := rfl
+@[simp, grind =] theorem fst_restrict : (X.restrict au vb).val.1 = X.val.1.restrictIcc au vb := rfl
 
 /-- Second-level component of `HolderRoughPath.restrict`. -/
-@[simp, grind =] theorem snd_restrict : (X.restrict au vb).1.2 = X.1.2.restrictIcc au vb := rfl
+@[simp, grind =] theorem snd_restrict : (X.restrict au vb).val.2 = X.val.2.restrictIcc au vb := rfl
 
 /-- Transitivity of `HolderRoughPath.restrict` across nested subintervals. -/
 @[simp, grind =] theorem restrict_restrict {p q : ℝ} (up : u ≤ p) (qv : q ≤ v) :
@@ -280,18 +285,18 @@ variable {V : Type u} {W : Type v} {F : Type x}
 /-- Subinterval restriction invariance of `RoughPath.roughIntegral` on $[u, v]$. -/
 theorem roughIntegral_restrict {a b u v : ℝ} {hab : a ≤ b} (au : a ≤ u) (huv : u ≤ v) (vb : v ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (p q : Set.Icc u v) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (p q : Set.Icc u v) :
     roughIntegral huv (X.restrict au vb) Λ (Y.restrict au huv vb) (p, q) =
       roughIntegral hab X Λ Y (iccIncl au vb p, iccIncl au vb q) := by
   simp only [roughIntegral_apply, coe_iccIncl]
   exact sewingMap_congr_Icc (fun x hx y hy ↦ (roughGerm_coe huv (X.restrict au vb) Λ
     (Y.restrict au huv vb) ⟨x, hx⟩ ⟨y, hy⟩).trans (roughGerm_coe hab X Λ Y
-    ⟨x, au.trans hx.1, hx.2.trans vb⟩ ⟨y, au.trans hy.1, hy.2.trans vb⟩).symm) p.2 q.2
+    ⟨x, au.trans hx.1, hx.2.trans vb⟩ ⟨y, au.trans hy.1, hy.2.trans vb⟩).symm) p.property q.property
 
 /-- Unconditional diagonal vanishing of `RoughPath.roughIntegral`. -/
 @[grind =] theorem roughIntegral_self {a b : ℝ} (hab : a ≤ b)
     (X : HolderRoughPath B α (Set.Icc a b)) (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (t : Set.Icc a b) :
     roughIntegral hab X Λ Y (t, t) = 0 := by
   rw [roughIntegral_apply]; refine sewingMap_of_tendsto_of_le le_rfl ?_
   have h0 : ∀ n, dyadicGermSum n (roughGerm hab X Λ Y) ((t : ℝ), (t : ℝ)) = 0 := fun n ↦ by
@@ -322,15 +327,16 @@ private lemma rpow_mul_rpow_le_two_mul {x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ 
 private noncomputable def gluePath {G : Type*} (c : ℝ) (f₁ : Set.Icc a c → G)
     (f₂ : Set.Icc c b → G) (t : Set.Icc a b) : G :=
   let _ := Classical.propDecidable
-  if ht : (t : ℝ) ≤ c then f₁ ⟨t.1, t.2.1, ht⟩ else f₂ ⟨t.1, le_of_not_ge ht, t.2.2⟩
+  if ht : (t : ℝ) ≤
+      c then f₁ ⟨t.val, t.property.1, ht⟩ else f₂ ⟨t.val, le_of_not_ge ht, t.property.2⟩
 
 private lemma gluePath_of_le {G : Type*} {f₁ : Set.Icc a c → G} {f₂ : Set.Icc c b → G}
-    (t : Set.Icc a b) (ht : (t : ℝ) ≤ c) : gluePath c f₁ f₂ t = f₁ ⟨t.1, t.2.1, ht⟩ :=
+    (t : Set.Icc a b) (ht : (t : ℝ) ≤ c) : gluePath c f₁ f₂ t = f₁ ⟨t.val, t.property.1, ht⟩ :=
   dite_eq_left_of_eq_true (eq_true ht)
 
 private lemma gluePath_of_ge {G : Type*} (hac : a ≤ c) (hcb : c ≤ b) {f₁ : Set.Icc a c → G}
     {f₂ : Set.Icc c b → G} (hm : f₁ ⟨c, hac, le_rfl⟩ = f₂ ⟨c, le_rfl, hcb⟩)
-    (t : Set.Icc a b) (ht : c ≤ (t : ℝ)) : gluePath c f₁ f₂ t = f₂ ⟨t.1, ht, t.2.2⟩ := by
+    (t : Set.Icc a b) (ht : c ≤ (t : ℝ)) : gluePath c f₁ f₂ t = f₂ ⟨t.val, ht, t.property.2⟩ := by
   rcases t with ⟨t, ha, hb⟩
   dsimp only [gluePath]; split_ifs with hle
   · obtain rfl : t = c := le_antisymm hle ht
@@ -359,15 +365,18 @@ private lemma glue_holder_bounds (hac : a ≤ c) (hcb : c ≤ b)
       (‖Y₁.derivIncrement‖ + ‖Y₂.derivIncrement‖) * dist s t ^ (α : ℝ) := by
     intro s t hst; dsimp only [y']; rcases le_total (t : ℝ) c with ht | ht
     · rw [gluePath_of_le s (hst.trans ht), gluePath_of_le t ht]
-      exact (Y₁.derivIncrement.norm_apply_le ⟨s.1, s.2.1, hst.trans ht⟩ ⟨t.1, t.2.1, ht⟩).trans
+      exact (Y₁.derivIncrement.norm_apply_le ⟨s.val, s.property.1, hst.trans ht⟩ ⟨t.val,
+          t.property.1, ht⟩).trans
         (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (norm_nonneg _))
           (Real.rpow_nonneg dist_nonneg _))
     · rcases le_total c (s : ℝ) with hs | hs
       · rw [gluePath_of_ge hac hcb hderiv s hs, gluePath_of_ge hac hcb hderiv t ht]
-        exact (Y₂.derivIncrement.norm_apply_le ⟨s.1, hs, s.2.2⟩ ⟨t.1, ht, t.2.2⟩).trans
+        exact (Y₂.derivIncrement.norm_apply_le ⟨s.val, hs, s.property.2⟩ ⟨t.val, ht,
+            t.property.2⟩).trans
           (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (norm_nonneg _))
             (Real.rpow_nonneg dist_nonneg _))
-      · let s₁ : Set.Icc a c := ⟨s.1, s.2.1, hs⟩; let t₂ : Set.Icc c b := ⟨t.1, ht, t.2.2⟩
+      · let s₁ : Set.Icc a c := ⟨s.val, s.property.1, hs⟩; let t₂ : Set.Icc c b :=
+          ⟨t.val, ht, t.property.2⟩
         have hd1 : dist c₂ t₂ ≤ dist s t := by rw [dist_Icc_of_le ht, dist_Icc_of_le hst]; linarith
         have hd2 : dist s₁ c₁ ≤ dist s t := by rw [dist_Icc_of_le hs, dist_Icc_of_le hst]; linarith
         rw [show gluePath c Y₁.deriv Y₂.deriv t - gluePath c Y₁.deriv Y₂.deriv s =
@@ -395,14 +404,14 @@ private lemma glue_holder_bounds (hac : a ≤ c) (hcb : c ≤ b)
     fun p q hp hq ↦ by
       rw [controlledRemainder_apply]; dsimp only [y, y']
       rw [gluePath_of_le p hp, gluePath_of_le q hq, gluePath_of_le p hp]
-      exact Y₁.remainder.norm_apply_le ⟨p.1, p.2.1, hp⟩ ⟨q.1, q.2.1, hq⟩
+      exact Y₁.remainder.norm_apply_le ⟨p.val, p.property.1, hp⟩ ⟨q.val, q.property.1, hq⟩
   have hR : ∀ (p q : Set.Icc a b) (hp : c ≤ (p : ℝ)) (hq : c ≤ (q : ℝ)),
       ‖controlledRemainder X y y' (p, q)‖ ≤ ‖Y₂.remainder‖ * dist p q ^ ((2 * α : ℝ≥0) : ℝ) :=
     fun p q hp hq ↦ by
       rw [controlledRemainder_apply]; dsimp only [y, y']
       rw [gluePath_of_ge hac hcb hpath p hp, gluePath_of_ge hac hcb hpath q hq,
         gluePath_of_ge hac hcb hderiv p hp]
-      exact Y₂.remainder.norm_apply_le ⟨p.1, hp, p.2.2⟩ ⟨q.1, hq, q.2.2⟩
+      exact Y₂.remainder.norm_apply_le ⟨p.val, hp, p.property.2⟩ ⟨q.val, hq, q.property.2⟩
   have hcross : dist s c' ≤ dist s t → dist c' t ≤ dist s t →
       ‖controlledRemainder X y y' (s, c')‖ + ‖controlledRemainder X y y' (c', t)‖ ≤
         (‖Y₁.remainder‖ + ‖Y₂.remainder‖) * dist s t ^ ((2 * α : ℝ≥0) : ℝ) →
@@ -460,11 +469,11 @@ noncomputable def glue {hab : a ≤ b} (hac : a ≤ c) (hcb : c ≤ b)
     ControlledPath α a b hab X E :=
   ofIsControlledPath
     (fun t ↦ let _ := Classical.propDecidable
-      if ht : (t : ℝ) ≤ c then Y₁.path ⟨t.1, t.2.1, ht⟩
-      else Y₂.path ⟨t.1, le_of_not_ge ht, t.2.2⟩)
+      if ht : (t : ℝ) ≤ c then Y₁.path ⟨t.val, t.property.1, ht⟩
+      else Y₂.path ⟨t.val, le_of_not_ge ht, t.property.2⟩)
     (fun t ↦ let _ := Classical.propDecidable
-      if ht : (t : ℝ) ≤ c then Y₁.deriv ⟨t.1, t.2.1, ht⟩
-      else Y₂.deriv ⟨t.1, le_of_not_ge ht, t.2.2⟩)
+      if ht : (t : ℝ) ≤ c then Y₁.deriv ⟨t.val, t.property.1, ht⟩
+      else Y₂.deriv ⟨t.val, le_of_not_ge ht, t.property.2⟩)
     (by obtain ⟨h1, h2⟩ := glue_holder_bounds hac hcb hX Y₁ Y₂ hpath hderiv
         exact ⟨h1.memTwoParamHolder, h2.memTwoParamHolder⟩)
 
@@ -477,37 +486,41 @@ variable {hab : a ≤ b} (hac : a ≤ c) (hcb : c ≤ b) {X : TwoParamHolderSpac
   (hderiv : Y₁.deriv ⟨c, hac, le_rfl⟩ = Y₂.deriv ⟨c, le_rfl, hcb⟩)
 /-- Evaluation of `(ControlledPath.glue ...).path` on $t \le c$. -/
 theorem glue_path_of_le (t : Set.Icc a b) (ht : (t : ℝ) ≤ c) :
-    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).path t = Y₁.path ⟨t.1, t.2.1, ht⟩ :=
+    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).path t = Y₁.path ⟨t.val, t.property.1, ht⟩ :=
   gluePath_of_le t ht
 
 /-- Evaluation of `(ControlledPath.glue ...).path` on $c \le t$. -/
 theorem glue_path_of_ge (t : Set.Icc a b) (ht : c ≤ (t : ℝ)) :
-    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).path t = Y₂.path ⟨t.1, ht, t.2.2⟩ :=
+    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).path t = Y₂.path ⟨t.val, ht, t.property.2⟩ :=
   gluePath_of_ge hac hcb hpath t ht
 
 /-- Evaluation of `(ControlledPath.glue ...).deriv` on $t \le c$. -/
 theorem glue_deriv_of_le (t : Set.Icc a b) (ht : (t : ℝ) ≤ c) :
-    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).deriv t = Y₁.deriv ⟨t.1, t.2.1, ht⟩ :=
+    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).deriv t =
+        Y₁.deriv ⟨t.val, t.property.1, ht⟩ :=
   gluePath_of_le t ht
 
 /-- Evaluation of `(ControlledPath.glue ...).deriv` on $c \le t$. -/
 theorem glue_deriv_of_ge (t : Set.Icc a b) (ht : c ≤ (t : ℝ)) :
-    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).deriv t = Y₂.deriv ⟨t.1, ht, t.2.2⟩ :=
+    (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).deriv t =
+        Y₂.deriv ⟨t.val, ht, t.property.2⟩ :=
   gluePath_of_ge hac hcb hderiv t ht
 
 /-- Restricting `ControlledPath.glue` to $[a, c]$ recovers $Y_1$. -/
 @[simp, grind =] theorem restrict_glue_left :
     (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).restrict le_rfl hac hcb = Y₁ :=
   ControlledPath.ext (funext fun t ↦ glue_path_of_le (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv
-    (iccIncl le_rfl hcb t) t.2.2) (funext fun t ↦ glue_deriv_of_le (hab := hab) hac hcb hX Y₁ Y₂
-      hpath hderiv (iccIncl le_rfl hcb t) t.2.2)
+    (iccIncl le_rfl hcb t) t.property.2) (funext fun t ↦ glue_deriv_of_le (hab :=
+        hab) hac hcb hX Y₁ Y₂
+      hpath hderiv (iccIncl le_rfl hcb t) t.property.2)
 
 /-- Restricting `ControlledPath.glue` to $[c, b]$ recovers $Y_2$. -/
 @[simp, grind =] theorem restrict_glue_right :
     (glue (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv).restrict hac hcb le_rfl = Y₂ :=
   ControlledPath.ext (funext fun t ↦ glue_path_of_ge (hab := hab) hac hcb hX Y₁ Y₂ hpath hderiv
-    (iccIncl hac le_rfl t) t.2.1) (funext fun t ↦ glue_deriv_of_ge (hab := hab) hac hcb hX Y₁ Y₂
-      hpath hderiv (iccIncl hac le_rfl t) t.2.1)
+    (iccIncl hac le_rfl t) t.property.1) (funext fun t ↦ glue_deriv_of_ge (hab :=
+        hab) hac hcb hX Y₁ Y₂
+      hpath hderiv (iccIncl hac le_rfl t) t.property.1)
 
 /-- Subadditive derivative-increment norm bound for `ControlledPath.glue`. -/
 theorem norm_derivIncrement_glue_le :

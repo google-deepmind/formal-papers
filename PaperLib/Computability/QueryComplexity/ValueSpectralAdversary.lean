@@ -5,13 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import CslibFrontier.Computability.QueryComplexity.Quantum.ValueAdversary
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 public import PaperLib.Analysis.Matrix.HilbertMatrix
-
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.EuclideanOpNorm
-import CslibFrontier.Foundations.Quantum.Measurement.ReadoutOverlap
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -21,8 +18,8 @@ import Mathlib.Tactic.Ring
 # General-Alphabet Quantum Spectral Adversary Method
 
 This module develops the nonnegative spectral adversary method ([BarnumSaksSzegedy2003],
-[SpalekSzegedy2006]) in the quantum value-query model (`Cslib.Quantum.ValueState`,
-`Cslib.Quantum.valueOracle`, `Cslib.Quantum.runValue`) over arbitrary finite input and output
+[SpalekSzegedy2006]) in the quantum value-query model (`ValueState`,
+`valueOracle`, `runValue`) over arbitrary finite input and output
 alphabets, proved under standard Lean axioms:
 
 1. **Distinguisher matrices and spectral adversary bound**:
@@ -75,10 +72,363 @@ quantum query complexity, spectral adversary method, value query
 
 public section
 
-open Finset Function Matrix Cslib.Quantum PaperLib.Matrix
+open Finset Function Matrix PaperLib.Matrix
 open scoped Matrix RealInnerProductSpace Matrix.Norms.L2Operator
 
 namespace PaperLib.Quantum
+
+/-! ### 0. Quantum Value-Query Model and Euclidean Operator Norm Helpers -/
+
+/-- State space `ℓ²(ι × V × W, ℂ)` of a quantum value-query algorithm. -/
+abbrev ValueState (ι V W : Type*) : Type _ := EuclideanSpace ℂ (ι × V × W)
+
+/-- Quantum value-query oracle applying `step (x i)` to the value register `V` controlled on query
+index `i : ι`. -/
+noncomputable def valueOracle {ι G V W : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : G → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V)) (x : ι → G) :
+    ValueState ι V W ≃ₗᵢ[ℂ] ValueState ι V W :=
+  let toF : ValueState ι V W → ValueState ι V W := fun ψ ↦
+    WithLp.toLp 2 fun q ↦ (step (x q.1) (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2))).ofLp q.2.1
+  let invF : ValueState ι V W → ValueState ι V W := fun ψ ↦
+    WithLp.toLp 2 fun q ↦
+      ((step (x q.1)).symm (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2))).ofLp q.2.1
+  { toFun := toF
+    invFun := invF
+    map_add' := fun ψ φ ↦ by
+      ext q; dsimp only [toF]
+      have h : (WithLp.toLp 2 fun v ↦ (ψ + φ).ofLp (q.1, v, q.2.2)) =
+          (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2)) +
+          (WithLp.toLp 2 fun v ↦ φ.ofLp (q.1, v, q.2.2)) := rfl
+      rw [h, map_add]; rfl
+    map_smul' := fun c ψ ↦ by
+      ext q; dsimp only [toF]
+      have h : (WithLp.toLp 2 fun v ↦ (c • ψ).ofLp (q.1, v, q.2.2)) =
+          c • (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2)) := rfl
+      rw [h, map_smul]; rfl
+    left_inv := fun ψ ↦ by
+      ext q
+      have h : (WithLp.toLp 2 fun v ↦ (toF ψ).ofLp (q.1, v, q.2.2)) =
+          step (x q.1) (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2)) := by ext v; rfl
+      simp only [invF, h, LinearIsometryEquiv.symm_apply_apply]
+    right_inv := fun ψ ↦ by
+      ext q
+      have h : (WithLp.toLp 2 fun v ↦ (invF ψ).ofLp (q.1, v, q.2.2)) =
+          (step (x q.1)).symm (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2)) := by ext v; rfl
+      simp only [toF, h, LinearIsometryEquiv.apply_symm_apply]
+    norm_map' := fun ψ ↦ by
+      have hsq : ‖toF ψ‖ ^ 2 = ‖ψ‖ ^ 2 := by
+        rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
+        dsimp only [toF]
+        let e : (ι × V × W) ≃ (ι × W) × V :=
+          { toFun := fun q ↦ ((q.1, q.2.2), q.2.1)
+            invFun := fun p ↦ (p.1.1, p.2, p.1.2)
+            left_inv := fun _ ↦ rfl
+            right_inv := fun _ ↦ rfl }
+        rw [Fintype.sum_equiv e
+            (fun q ↦ ‖(step (x q.1) (WithLp.toLp 2 fun v ↦ ψ.ofLp (q.1, v, q.2.2))).ofLp q.2.1‖ ^ 2)
+            (fun p ↦ ‖(step (x p.1.1)
+              (WithLp.toLp 2 fun v ↦ ψ.ofLp (p.1.1, v, p.1.2))).ofLp p.2‖ ^ 2) (fun _ ↦ rfl)]
+        rw [Fintype.sum_equiv e (fun q ↦ ‖ψ.ofLp q‖ ^ 2)
+            (fun p ↦ ‖ψ.ofLp (p.1.1, p.2, p.1.2)‖ ^ 2) (fun _ ↦ rfl)]
+        conv_lhs => rw [Fintype.sum_prod_type]
+        conv_rhs => rw [Fintype.sum_prod_type]
+        refine sum_congr rfl fun iw _ ↦ ?_
+        dsimp only
+        rw [← EuclideanSpace.norm_sq_eq, (step (x iw.1)).norm_map, EuclideanSpace.norm_sq_eq]
+      exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq }
+
+/-- Execute `t` alternating value-oracle queries and linear isometries `U 0, ..., U t`. -/
+noncomputable def runValue {ι G V W : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : G → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V))
+    (U : ℕ → ValueState ι V W →ₗᵢ[ℂ] ValueState ι V W)
+    (ψ₀ : ValueState ι V W) (x : ι → G) : ℕ → ValueState ι V W
+  | 0 => U 0 ψ₀
+  | t + 1 => U (t + 1) (valueOracle step x (runValue step U ψ₀ x t))
+
+lemma norm_runValue {ι G V W : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : G → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V))
+    (U : ℕ → ValueState ι V W →ₗᵢ[ℂ] ValueState ι V W)
+    (ψ₀ : ValueState ι V W) (x : ι → G) (t : ℕ) :
+    ‖runValue step U ψ₀ x t‖ = ‖ψ₀‖ := by
+  induction t with
+  | zero => exact (U 0).norm_map ψ₀
+  | succ t ih => rw [runValue, (U (t + 1)).norm_map, (valueOracle step x).norm_map, ih]
+
+/-- Born-rule measurement probability of basis subset `A` in state `ψ`. -/
+noncomputable def measureProb {α : Type*} [Fintype α] (ψ : EuclideanSpace ℂ α)
+    (A : Finset α) : ℝ :=
+  ∑ p ∈ A, ‖ψ.ofLp p‖ ^ 2
+
+private noncomputable def querySlice {ι V W : Type*} (i : ι) (ψ : ValueState ι V W) :
+    EuclideanSpace ℂ (V × W) :=
+  WithLp.toLp 2 fun vw ↦ ψ.ofLp (i, vw)
+
+private lemma sum_sq_norm_querySlice {ι V W : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (ψ : ValueState ι V W) : ∑ i : ι, ‖querySlice i ψ‖ ^ 2 = ‖ψ‖ ^ 2 := by
+  simp_rw [EuclideanSpace.norm_sq_eq, querySlice]
+  exact (Fintype.sum_prod_type (fun q : ι × V × W ↦ ‖ψ.ofLp q‖ ^ 2)).symm
+
+private lemma inner_eq_sum_inner_querySlice {ι V W : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (φ ψ : ValueState ι V W) :
+    inner ℂ φ ψ = ∑ i : ι, inner ℂ (querySlice i φ) (querySlice i ψ) := by
+  simp_rw [PiLp.inner_apply, querySlice]
+  exact Fintype.sum_prod_type (fun q : ι × V × W ↦ inner ℂ (φ.ofLp q) (ψ.ofLp q))
+
+private lemma inner_querySlice_valueOracle_of_eq {ι G V W : Type*} [Fintype ι] [Fintype V]
+    [Fintype W] (step : G → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V))
+    {x y : ι → G} {i : ι} (hxy : x i = y i) (φ ψ : ValueState ι V W) :
+    inner ℂ (querySlice i (valueOracle step x φ)) (querySlice i (valueOracle step y ψ)) =
+      inner ℂ (querySlice i φ) (querySlice i ψ) := by
+  simp_rw [PiLp.inner_apply, querySlice, Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  conv_rhs => rw [Finset.sum_comm]
+  refine sum_congr rfl fun w _ ↦ ?_
+  have h1 : ∑ v : V, inner ℂ ((valueOracle step x φ).ofLp (i, v, w))
+      ((valueOracle step y ψ).ofLp (i, v, w)) =
+      inner ℂ (step (x i) (WithLp.toLp 2 fun v ↦ φ.ofLp (i, v, w)))
+        (step (x i) (WithLp.toLp 2 fun v ↦ ψ.ofLp (i, v, w))) := by
+    rw [PiLp.inner_apply]
+    refine sum_congr rfl fun v _ ↦ by
+      change inner ℂ ((step (x i) (WithLp.toLp 2 fun v' ↦ φ.ofLp (i, v', w))).ofLp v)
+        ((step (y i) (WithLp.toLp 2 fun v' ↦ ψ.ofLp (i, v', w))).ofLp v) = _
+      rw [hxy]
+  rw [h1, (step (x i)).inner_map_map, PiLp.inner_apply]
+
+private lemma norm_querySlice_valueOracle {ι G V W : Type*} [Fintype ι] [Fintype V] [Fintype W]
+    (step : G → (EuclideanSpace ℂ V ≃ₗᵢ[ℂ] EuclideanSpace ℂ V)) (x : ι → G)
+    (φ : ValueState ι V W) (i : ι) :
+    ‖querySlice i (valueOracle step x φ)‖ = ‖querySlice i φ‖ := by
+  have hsq : ‖querySlice i (valueOracle step x φ)‖ ^ 2 = ‖querySlice i φ‖ ^ 2 := by
+    have h := inner_querySlice_valueOracle_of_eq step (x := x) (y := x) (i := i) rfl φ φ
+    have hre := congrArg RCLike.re h
+    simpa [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow, Complex.ofReal_re] using hre
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
+private theorem real_norm_sq_eq {κ : Type*} [Fintype κ] (u : EuclideanSpace ℝ κ) :
+    ‖u‖ ^ 2 = ∑ x, u.ofLp x ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs, sq_abs]
+
+private theorem norm_le_one_iff_sum_sq_le_one {κ : Type*} [Fintype κ] (u : EuclideanSpace ℝ κ) :
+    ‖u‖ ≤ 1 ↔ ∑ x, u.ofLp x ^ 2 ≤ 1 := by
+  rw [← real_norm_sq_eq u]
+  exact ⟨fun h ↦ by nlinarith [norm_nonneg u], fun h ↦ by nlinarith [norm_nonneg u]⟩
+
+private theorem inner_toEuclideanCLM {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix κ κ ℝ) (u v : EuclideanSpace ℝ κ) :
+    inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v) = dotProduct u.ofLp (A.mulVec v.ofLp) := by
+  rw [PiLp.inner_apply]
+  simp only [dotProduct, RCLike.inner_apply, conj_trivial]
+  refine sum_congr rfl fun x _ ↦ ?_
+  have h : (toEuclideanCLM (𝕜 := ℝ) A v).ofLp x = (A.mulVec v.ofLp) x := rfl
+  rw [h, mul_comm]
+
+private theorem opNorm_toEuclideanCLM_le_of_inner {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix κ κ ℝ) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ u v : EuclideanSpace ℝ κ, ‖u‖ ≤ 1 → ‖v‖ ≤ 1 →
+      inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v) ≤ C) :
+    ‖toEuclideanCLM (𝕜 := ℝ) A‖ ≤ C := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hC fun v ↦ ?_
+  set T := toEuclideanCLM (𝕜 := ℝ) A
+  by_cases hv : v = 0
+  · subst hv; simp
+  have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
+  by_cases hTv : T v = 0
+  · rw [hTv, norm_zero]; exact mul_nonneg hC hv_pos.le
+  have hTv_pos : 0 < ‖T v‖ := norm_pos_iff.mpr hTv
+  let u' : EuclideanSpace ℝ κ := ‖T v‖⁻¹ • T v
+  let v' : EuclideanSpace ℝ κ := ‖v‖⁻¹ • v
+  have hu' : ‖u'‖ ≤ 1 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hTv_pos.le),
+      inv_mul_cancel₀ hTv_pos.ne']
+  have hv' : ‖v'‖ ≤ 1 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hv_pos.le),
+      inv_mul_cancel₀ hv_pos.ne']
+  have hle := h u' v' hu' hv'
+  have heq : inner ℝ u' (T v') = ‖T v‖ / ‖v‖ := by
+    simp only [u', v', map_smul, inner_smul_left, inner_smul_right, conj_trivial,
+      real_inner_self_eq_norm_sq]
+    field_simp [hTv_pos.ne', hv_pos.ne']
+  rw [heq, div_le_iff₀ hv_pos] at hle
+  exact hle
+
+private theorem abs_inner_toEuclideanCLM_le_opNorm {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix κ κ ℝ) {u v : EuclideanSpace ℝ κ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
+    |inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v)| ≤ ‖toEuclideanCLM (𝕜 := ℝ) A‖ := by
+  calc |inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v)|
+      ≤ ‖u‖ * ‖toEuclideanCLM (𝕜 := ℝ) A v‖ := abs_real_inner_le_norm _ _
+    _ ≤ 1 * (‖toEuclideanCLM (𝕜 := ℝ) A‖ * ‖v‖) :=
+        mul_le_mul hu ((toEuclideanCLM (𝕜 := ℝ) A).le_opNorm v) (norm_nonneg _) zero_le_one
+    _ ≤ 1 * (‖toEuclideanCLM (𝕜 := ℝ) A‖ * 1) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left hv (norm_nonneg _)) zero_le_one
+    _ = ‖toEuclideanCLM (𝕜 := ℝ) A‖ := by ring
+
+private def absVec {κ : Type*} (u : EuclideanSpace ℝ κ) : EuclideanSpace ℝ κ :=
+  WithLp.toLp 2 fun x ↦ |u.ofLp x|
+
+private theorem absVec_apply {κ : Type*} (u : EuclideanSpace ℝ κ) (x : κ) :
+    (absVec u).ofLp x = |u.ofLp x| := rfl
+
+private theorem norm_absVec_le {κ : Type*} [Fintype κ] {u : EuclideanSpace ℝ κ} (hu : ‖u‖ ≤ 1) :
+    ‖absVec u‖ ≤ 1 := by
+  rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
+  simpa [absVec, sq_abs] using hu
+
+private theorem l2_opNorm_toEuclideanCLM {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (M : Matrix κ κ ℝ) : ‖toEuclideanCLM (𝕜 := ℝ) M‖ = ‖M‖ := rfl
+
+private theorem abs_sum_mul_le_l2_opNorm {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (M : Matrix κ κ ℝ) (a b : κ → ℝ) :
+    |∑ x, ∑ y, a x * M x y * b y| ≤ ‖M‖ * √(∑ x, a x ^ 2) * √(∑ y, b y ^ 2) := by
+  let u : EuclideanSpace ℝ κ := WithLp.toLp 2 a
+  let v : EuclideanSpace ℝ κ := WithLp.toLp 2 b
+  have hu : ‖u‖ = √(∑ x, a x ^ 2) := by
+    rw [← Real.sqrt_sq (norm_nonneg u), real_norm_sq_eq]
+  have hv : ‖v‖ = √(∑ y, b y ^ 2) := by
+    rw [← Real.sqrt_sq (norm_nonneg v), real_norm_sq_eq]
+  have heq : ∑ x, ∑ y, a x * M x y * b y = inner ℝ u (toEuclideanCLM (𝕜 := ℝ) M v) := by
+    rw [inner_toEuclideanCLM]; simp only [dotProduct, mulVec, mul_sum, u, v]
+    exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
+  rw [heq, ← hu, ← hv, ← l2_opNorm_toEuclideanCLM]
+  calc |inner ℝ u (toEuclideanCLM (𝕜 := ℝ) M v)|
+      ≤ ‖u‖ * ‖toEuclideanCLM (𝕜 := ℝ) M v‖ := abs_real_inner_le_norm _ _
+    _ ≤ ‖u‖ * (‖toEuclideanCLM (𝕜 := ℝ) M‖ * ‖v‖) :=
+        mul_le_mul_of_nonneg_left ((toEuclideanCLM (𝕜 := ℝ) M).le_opNorm v) (norm_nonneg u)
+    _ = ‖toEuclideanCLM (𝕜 := ℝ) M‖ * ‖u‖ * ‖v‖ := by ring
+
+private theorem abs_entry_le_norm_toEuclideanCLM {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (M : Matrix κ κ ℝ) (x y : κ) : |M x y| ≤ ‖toEuclideanCLM (𝕜 := ℝ) M‖ := by
+  let ex : EuclideanSpace ℝ κ := WithLp.toLp 2 fun i ↦ if i = x then 1 else 0
+  let ey : EuclideanSpace ℝ κ := WithLp.toLp 2 fun j ↦ if j = y then 1 else 0
+  have hex : ‖ex‖ ≤ 1 := (norm_le_one_iff_sum_sq_le_one ex).2 (by simp [ex])
+  have hey : ‖ey‖ ≤ 1 := (norm_le_one_iff_sum_sq_le_one ey).2 (by simp [ey])
+  have heq : inner ℝ ex (toEuclideanCLM (𝕜 := ℝ) M ey) = M x y := by
+    rw [inner_toEuclideanCLM]; simp [dotProduct, mulVec, ex, ey]
+  rw [← heq]
+  exact abs_inner_toEuclideanCLM_le_opNorm M hex hey
+
+private theorem opNorm_toEuclideanCLM_le_sqrt {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (M : Matrix κ κ ℝ) {R C : ℝ} (hR : 0 ≤ R) (hC : 0 ≤ C)
+    (hrow : ∀ x, ∑ y, |M x y| ≤ R) (hcol : ∀ y, ∑ x, |M x y| ≤ C) :
+    ‖toEuclideanCLM (𝕜 := ℝ) M‖ ≤ √(R * C) := by
+  refine opNorm_toEuclideanCLM_le_of_inner M (Real.sqrt_nonneg _) fun u v hu hv ↦ ?_
+  have h1 : inner ℝ u (toEuclideanCLM (𝕜 := ℝ) M v) ≤
+      ∑ x, ∑ y, (√(|M x y|) * |u.ofLp x|) * (√(|M x y|) * |v.ofLp y|) := by
+    rw [inner_toEuclideanCLM]; simp only [dotProduct, mulVec, mul_sum]
+    refine sum_le_sum fun x _ ↦ sum_le_sum fun y _ ↦ ?_
+    have hsq : √(|M x y|) * √(|M x y|) = |M x y| := Real.mul_self_sqrt (abs_nonneg _)
+    calc u.ofLp x * (M x y * v.ofLp y)
+        ≤ |u.ofLp x * (M x y * v.ofLp y)| := le_abs_self _
+      _ = |M x y| * |u.ofLp x| * |v.ofLp y| := by rw [abs_mul, abs_mul]; ring
+      _ = (√(|M x y|) * |u.ofLp x|) * (√(|M x y|) * |v.ofLp y|) := by
+            conv_lhs => rw [← hsq]
+            ring
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (κ × κ))
+    (fun p ↦ √(|M p.1 p.2|) * |u.ofLp p.1|) (fun p ↦ √(|M p.1 p.2|) * |v.ofLp p.2|)
+  have hL : ∑ p : κ × κ, (√(|M p.1 p.2|) * |u.ofLp p.1|) ^ 2 ≤ R := by
+    rw [Fintype.sum_prod_type]
+    calc ∑ x, ∑ y, (√(|M x y|) * |u.ofLp x|) ^ 2
+        = ∑ x, u.ofLp x ^ 2 * ∑ y, |M x y| := sum_congr rfl fun x _ ↦ by
+            simp only [mul_pow, Real.sq_sqrt (abs_nonneg _), sq_abs, mul_comm _ (u.ofLp x ^ 2),
+              ← mul_sum]
+      _ ≤ ∑ x, u.ofLp x ^ 2 * R := sum_le_sum fun x _ ↦
+            mul_le_mul_of_nonneg_left (hrow x) (sq_nonneg _)
+      _ = (∑ x, u.ofLp x ^ 2) * R := (sum_mul _ _ _).symm
+      _ ≤ 1 * R := mul_le_mul_of_nonneg_right ((norm_le_one_iff_sum_sq_le_one u).1 hu) hR
+      _ = R := one_mul R
+  have hR_le : ∑ p : κ × κ, (√(|M p.1 p.2|) * |v.ofLp p.2|) ^ 2 ≤ C := by
+    rw [Fintype.sum_prod_type, sum_comm]
+    calc ∑ y, ∑ x, (√(|M x y|) * |v.ofLp y|) ^ 2
+        = ∑ y, v.ofLp y ^ 2 * ∑ x, |M x y| := sum_congr rfl fun y _ ↦ by
+            simp only [mul_pow, Real.sq_sqrt (abs_nonneg _), sq_abs, mul_comm _ (v.ofLp y ^ 2),
+              ← mul_sum]
+      _ ≤ ∑ y, v.ofLp y ^ 2 * C := sum_le_sum fun y _ ↦
+            mul_le_mul_of_nonneg_left (hcol y) (sq_nonneg _)
+      _ = (∑ y, v.ofLp y ^ 2) * C := (sum_mul _ _ _).symm
+      _ ≤ 1 * C := mul_le_mul_of_nonneg_right ((norm_le_one_iff_sum_sq_le_one v).1 hv) hC
+      _ = C := one_mul C
+  have hprod_le : (∑ p : κ × κ, (√(|M p.1 p.2|) * |u.ofLp p.1|) *
+      (√(|M p.1 p.2|) * |v.ofLp p.2|)) ^ 2 ≤ R * C :=
+    hcs.trans (mul_le_mul hL hR_le (sum_nonneg fun _ _ ↦ sq_nonneg _) hR)
+  have hsum_le : ∑ p : κ × κ, (√(|M p.1 p.2|) * |u.ofLp p.1|) *
+      (√(|M p.1 p.2|) * |v.ofLp p.2|) ≤ √(R * C) := by
+    rw [← Real.sqrt_sq (sum_nonneg fun _ _ ↦ by positivity)]
+    exact Real.sqrt_le_sqrt hprod_le
+  rw [Fintype.sum_prod_type] at hsum_le
+  exact h1.trans hsum_le
+
+private theorem norm_inner_le_two_mul_sqrt_of_readout_ne {α H : Type*} [Fintype α] [DecidableEq H]
+    {φ ψ : EuclideanSpace ℂ α} (hφ : ‖φ‖ = 1) (hψ : ‖ψ‖ = 1) (out : α → H) {a b : H}
+    (hab : a ≠ b) {ε : ℝ}
+    (h1 : 1 - ε ≤ measureProb φ {q | out q = a})
+    (h2 : 1 - ε ≤ measureProb ψ {q | out q = b}) (hε : 2 * ε ≤ 1) :
+    ‖inner ℂ φ ψ‖ ≤ 2 * √(ε * (1 - ε)) := by
+  classical
+  let A : Finset α := univ.filter fun q ↦ out q = a
+  let B : Finset α := univ.filter fun q ↦ out q = b
+  have hdisj : Disjoint A B := Finset.disjoint_left.2 fun q hqA hqB ↦
+    hab ((mem_filter.1 hqA).2.symm.trans (mem_filter.1 hqB).2)
+  have hφ_tot : measureProb φ A + measureProb φ Aᶜ = 1 := by
+    simp only [measureProb, Finset.sum_add_sum_compl, ← EuclideanSpace.norm_sq_eq, hφ, one_pow]
+  have hψ_tot : measureProb ψ A + measureProb ψ Aᶜ = 1 := by
+    simp only [measureProb, Finset.sum_add_sum_compl, ← EuclideanSpace.norm_sq_eq, hψ, one_pow]
+  have hB_sub : B ⊆ Aᶜ := Finset.subset_compl_iff_disjoint_left.2 hdisj
+  have hψA_le : measureProb ψ A ≤ ε := by
+    have hle : measureProb ψ B ≤ measureProb ψ Aᶜ :=
+      sum_le_sum_of_subset_of_nonneg hB_sub fun _ _ _ ↦ sq_nonneg _
+    linarith
+  have hpA_nn : 0 ≤ measureProb φ A := sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hpAc_nn : 0 ≤ measureProb φ Aᶜ := sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hqA_nn : 0 ≤ measureProb ψ A := sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hqAc_nn : 0 ≤ measureProb ψ Aᶜ := sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hε0 : 0 ≤ ε := by linarith
+  have hsplit : ‖inner ℂ φ ψ‖ ≤
+      √(measureProb φ A) * √(measureProb ψ A) + √(measureProb φ Aᶜ) * √(measureProb ψ Aᶜ) := by
+    have hcs_sub (S : Finset α) :
+        ∑ q ∈ S, ‖φ.ofLp q‖ * ‖ψ.ofLp q‖ ≤ √(measureProb φ S) * √(measureProb ψ S) := by
+      have hsq := Finset.sum_mul_sq_le_sq_mul_sq S (fun q ↦ ‖φ.ofLp q‖) (fun q ↦ ‖ψ.ofLp q‖)
+      simp only [measureProb]
+      rw [← Real.sqrt_mul (sum_nonneg fun _ _ ↦ sq_nonneg _),
+        ← Real.sqrt_sq (sum_nonneg fun _ _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+      exact Real.sqrt_le_sqrt hsq
+    calc ‖inner ℂ φ ψ‖
+        = ‖∑ q : α, starRingEnd ℂ (φ.ofLp q) * ψ.ofLp q‖ := by
+            rw [PiLp.inner_apply]; simp [RCLike.inner_apply, mul_comm]
+      _ ≤ ∑ q : α, ‖φ.ofLp q‖ * ‖ψ.ofLp q‖ :=
+            (norm_sum_le _ _).trans_eq (sum_congr rfl fun q _ ↦ by simp)
+      _ = (∑ q ∈ A, ‖φ.ofLp q‖ * ‖ψ.ofLp q‖) + (∑ q ∈ Aᶜ, ‖φ.ofLp q‖ * ‖ψ.ofLp q‖) :=
+            (Finset.sum_add_sum_compl A _).symm
+      _ ≤ √(measureProb φ A) * √(measureProb ψ A) +
+            √(measureProb φ Aᶜ) * √(measureProb ψ Aᶜ) := add_le_add (hcs_sub A) (hcs_sub Aᶜ)
+  set pA := measureProb φ A
+  set qA := measureProb ψ A
+  have hp_prod : pA * (1 - pA) ≤ ε * (1 - ε) := by nlinarith
+  have hq_prod : qA * (1 - qA) ≤ ε * (1 - ε) := by nlinarith
+  have hlin : pA * qA + (1 - pA) * (1 - qA) ≤ 2 * (ε * (1 - ε)) := by nlinarith
+  have hcross : √(pA * (1 - pA)) * √(qA * (1 - qA)) ≤ ε * (1 - ε) := by
+    have h1' : √(pA * (1 - pA)) ≤ √(ε * (1 - ε)) := Real.sqrt_le_sqrt hp_prod
+    have h2' : √(qA * (1 - qA)) ≤ √(ε * (1 - ε)) := Real.sqrt_le_sqrt hq_prod
+    calc √(pA * (1 - pA)) * √(qA * (1 - qA))
+        ≤ √(ε * (1 - ε)) * √(ε * (1 - ε)) :=
+          mul_le_mul h1' h2' (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+      _ = ε * (1 - ε) := Real.mul_self_sqrt (by nlinarith)
+  have hsq_u : (√pA * √qA + √(1 - pA) * √(1 - qA)) ^ 2 ≤ (2 * √(ε * (1 - ε))) ^ 2 := by
+    have hre : (√pA * √qA + √(1 - pA) * √(1 - qA)) ^ 2 =
+        pA * qA + (1 - pA) * (1 - qA) + 2 * (√(pA * (1 - pA)) * √(qA * (1 - qA))) := by
+      have hp1 : 0 ≤ 1 - pA := by linarith
+      have hq1 : 0 ≤ 1 - qA := by linarith
+      rw [add_sq, mul_pow, mul_pow, Real.sq_sqrt hpA_nn, Real.sq_sqrt hqA_nn, Real.sq_sqrt hp1,
+        Real.sq_sqrt hq1, Real.sqrt_mul hpA_nn, Real.sqrt_mul hqA_nn]
+      ring
+    rw [hre, mul_pow, Real.sq_sqrt (by nlinarith)]
+    linarith
+  have hu_le : √pA * √qA + √(1 - pA) * √(1 - qA) ≤ 2 * √(ε * (1 - ε)) := by
+    nlinarith [Real.sqrt_nonneg pA, Real.sqrt_nonneg qA, Real.sqrt_nonneg (1 - pA),
+      Real.sqrt_nonneg (1 - qA), Real.sqrt_nonneg (ε * (1 - ε))]
+  have hAc1 : measureProb φ Aᶜ = 1 - pA := by linarith
+  have hAc2 : measureProb ψ Aᶜ = 1 - qA := by linarith
+  rw [hAc1, hAc2] at hsplit
+  exact hsplit.trans hu_le
 
 /-! ### 1. Bilinear and Matrix Equivalence Helpers -/
 
@@ -92,12 +442,12 @@ private theorem opNorm_toEuclideanCLM_le_of_equiv {U V : Type*} [Fintype U] [Dec
   let u' : EuclideanSpace ℝ V := WithLp.toLp 2 fun y ↦ u.ofLp (f.symm y)
   let v' : EuclideanSpace ℝ V := WithLp.toLp 2 fun y ↦ v.ofLp (f.symm y)
   have hu' : ‖u'‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hu ⊢
+    rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
     have hsum : (∑ y : V, u'.ofLp y ^ 2) = ∑ x : U, u.ofLp x ^ 2 :=
       f.symm.sum_comp (fun x : U ↦ u.ofLp x ^ 2)
     exact hsum.le.trans hu
   have hv' : ‖v'‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hv ⊢
+    rw [norm_le_one_iff_sum_sq_le_one] at hv ⊢
     have hsum : (∑ y : V, v'.ofLp y ^ 2) = ∑ x : U, v.ofLp x ^ 2 :=
       f.symm.sum_comp (fun x : U ↦ v.ofLp x ^ 2)
     exact hsum.le.trans hv
@@ -140,12 +490,12 @@ private theorem opNorm_toEuclideanCLM_embed {X Y : Type*} [Fintype X] [Decidable
     let u' : EuclideanSpace ℝ X := WithLp.toLp 2 fun x ↦ u.ofLp (e x)
     let v' : EuclideanSpace ℝ X := WithLp.toLp 2 fun x ↦ v.ofLp (e x)
     have hu' : ‖u'‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hu ⊢
+      rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
       have hmap : ∑ x : X, u.ofLp (e x) ^ 2 = ∑ y ∈ univ.map e, u.ofLp y ^ 2 :=
         (sum_map univ e (fun y ↦ u.ofLp y ^ 2)).symm
       exact (le_of_eq hmap).trans ((sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans hu)
     have hv' : ‖v'‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hv ⊢
+      rw [norm_le_one_iff_sum_sq_le_one] at hv ⊢
       have hmap : ∑ x : X, v.ofLp (e x) ^ 2 = ∑ y ∈ univ.map e, v.ofLp y ^ 2 :=
         (sum_map univ e (fun y ↦ v.ofLp y ^ 2)).symm
       exact (le_of_eq hmap).trans ((sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans hv)
@@ -191,7 +541,7 @@ private theorem opNorm_toEuclideanCLM_embed {X Y : Type*} [Fintype X] [Decidable
     let v' : EuclideanSpace ℝ Y :=
       WithLp.toLp 2 fun y ↦ if h : ∃ x, e x = y then v.ofLp h.choose else 0
     have hu' : ‖u'‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hu ⊢
+      rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
       have hsub : ∑ y : Y, u'.ofLp y ^ 2 = ∑ x : X, u.ofLp x ^ 2 := by
         trans ∑ y ∈ univ.map e, u'.ofLp y ^ 2
         · symm
@@ -204,7 +554,7 @@ private theorem opNorm_toEuclideanCLM_embed {X Y : Type*} [Fintype X] [Decidable
           simp only [u', h, ↓reduceDIte, e.injective h.choose_spec]
       exact hsub ▸ hu
     have hv' : ‖v'‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hv ⊢
+      rw [norm_le_one_iff_sum_sq_le_one] at hv ⊢
       have hsub : ∑ y : Y, v'.ofLp y ^ 2 = ∑ x : X, v.ofLp x ^ 2 := by
         trans ∑ y ∈ univ.map e, v'.ofLp y ^ 2
         · symm
@@ -640,7 +990,7 @@ theorem valueSpectralAdversary_nonneg {ι G H : Type*} [Fintype ι] [Finite G]
 theorem indexedSpectralAdversary_le_valueSpectralAdversary {ι G X H : Type*} [Fintype ι]
     [DecidableEq G] [Finite G] [Fintype X] [DecidableEq X]
     {S : Set (ι → G)} {f : S → H} (e : X ↪ S) :
-    indexedSpectralAdversary (fun x ↦ (e x).1) (fun x ↦ f (e x)) ≤
+    indexedSpectralAdversary (fun x ↦ (e x).val) (fun x ↦ f (e x)) ≤
       valueSpectralAdversary S f := by
   classical
   let _ : Fintype S := Fintype.ofFinite S
@@ -656,7 +1006,7 @@ theorem indexedSpectralAdversary_le_valueSpectralAdversary {ι G X H : Type*} [F
 theorem indexedSpectralAdversary_eq_valueSpectralAdversary {ι G X H : Type*} [Fintype ι]
     [DecidableEq G] [Finite G] [Fintype X] [DecidableEq X]
     {S : Set (ι → G)} {f : S → H} (e : X ≃ S) :
-    indexedSpectralAdversary (fun x ↦ (e x).1) (fun x ↦ f (e x)) =
+    indexedSpectralAdversary (fun x ↦ (e x).val) (fun x ↦ f (e x)) =
       valueSpectralAdversary S f := by
   classical
   let _ : Fintype S := Fintype.ofFinite S
@@ -700,7 +1050,7 @@ private theorem valAdvForm_step_sub_le (val : X → ι → G) (Γ : Matrix X X �
             sum_congr rfl fun x _ ↦ by simp only [mul_pow, ← mul_sum]
       _ = ∑ x : X, w.ofLp x ^ 2 := sum_congr rfl fun x _ ↦ by
             rw [sum_sq_norm_querySlice, norm_runValue, hψ₀, one_pow, mul_one]
-      _ ≤ 1 := (EuclideanSpace.norm_le_one_iff_sum_sq_le_one w).1 hw
+      _ ≤ 1 := (norm_le_one_iff_sum_sq_le_one w).1 hw
   have hdiff_eq : valAdvForm Γ u v φ -
       valAdvForm Γ u v (fun x ↦ runValue step U ψ₀ (val x) (t + 1)) =
       (∑ i : ι, ∑ x, ∑ y, M i x y * u.ofLp x * v.ofLp y *
@@ -880,7 +1230,7 @@ theorem one_sub_two_mul_sqrt_mul_valueSpectralAdversary_le_two_mul [Finite G] [D
     (U : ℕ → ValueState ι V W →ₗᵢ[ℂ] ValueState ι V W)
     {ψ₀ : ValueState ι V W} (hψ₀ : ‖ψ₀‖ = 1) (T : ℕ)
     (out : ι × V × W → H) {ε : ℝ} (hε : 2 * ε ≤ 1)
-    (herr : ∀ s : S, 1 - ε ≤ measureProb (runValue step U ψ₀ s.1 T) {q | out q = f s}) :
+    (herr : ∀ s : S, 1 - ε ≤ measureProb (runValue step U ψ₀ s.val T) {q | out q = f s}) :
     (1 - 2 * √(ε * (1 - ε))) * valueSpectralAdversary S f ≤ 2 * T := by
   classical
   let _ : Fintype S := Fintype.ofFinite S
@@ -896,7 +1246,7 @@ end QueryLowerBound
 
 -- Private non-vacuity check on 1-bit identity function
 private example :
-    0 ≤ valueSpectralAdversary (Set.univ : Set (Unit → Bool)) (fun s ↦ s.1 ()) :=
+    0 ≤ valueSpectralAdversary (Set.univ : Set (Unit → Bool)) (fun s ↦ s.val ()) :=
   valueSpectralAdversary_nonneg _ _
 
 end PaperLib.Quantum

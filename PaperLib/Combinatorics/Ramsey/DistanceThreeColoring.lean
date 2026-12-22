@@ -38,6 +38,11 @@ Lean axioms, and verifies exact distance separation on the five-vertex path `pat
   `SimpleGraph.pathGraphFinFive_distAtMostThree_adj_zero_three`,
   `SimpleGraph.not_pathGraphFinFive_distAtMostThree_adj_zero_four`: concrete five-vertex path
   witness separating distance `3` from distance `4`.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

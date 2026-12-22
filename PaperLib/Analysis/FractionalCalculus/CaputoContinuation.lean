@@ -30,6 +30,11 @@ $x(a) = x_0$, of order $0 < \alpha < 1$:
   `ODE.existsUnique_volterraCaputoSolution_Icc_of_bound`,
   `ODE.existsUnique_globalVolterraCaputoSolution_of_dissipative_bound`,
   `ODE.existsUnique_globalCaputoSolution_of_dissipative_bound`.
+
+## References
+
+* Yuncheng You, *Robust Synchronization of Time-Fractional Memristive Hopfield Neural Networks*,
+  arXiv:2510.20949 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,32 +188,34 @@ private lemma exists_stepVolterraCaputoSolution_Icc [CompleteSpace E] {α a c d 
           mul_le_mul_of_nonneg_left hrp (by positivity)
       _ = 3 * M_hist * (d - c) ^ α / Real.Gamma (α + 1) := by ring
   let Φ_fun : S → C(I, E) := fun u ↦
-    ⟨fun t ↦ x₀ + hist t.1 + riemannLiouvilleIntegral α c (fun s ↦ f (u.1 (clamp s))) t.1, by
-      have hfu : Continuous (fun s ↦ f (u.1 (clamp s))) :=
-        hf_lip.continuousOn.comp_continuous (u.1.continuous.comp hclamp_cont) fun s ↦ u.2 (clamp s)
-      exact (continuousOn_const.add hhist_cont).comp_continuous continuous_subtype_val
-        (fun t ↦ t.2) |>.add
+    ⟨fun t ↦ x₀ + hist t.val + riemannLiouvilleIntegral α c (fun s ↦ f (u.val (clamp s))) t.val, by
+      have hfu : Continuous (fun s ↦ f (u.val (clamp s))) :=
+        hf_lip.continuousOn.comp_continuous
+            (u.val.continuous.comp hclamp_cont) fun s ↦ u.property (clamp s)
+      exact (continuousOn_const.add hhist_cont).comp_continuous continuous_subtypeVal
+        (fun t ↦ t.property) |>.add
           ((continuousOn_riemannLiouvilleIntegral_Icc hα0 hα1
-            hfu.continuousOn).comp_continuous continuous_subtype_val fun t ↦ t.2)⟩
+            hfu.continuousOn).comp_continuous continuous_subtypeVal fun t ↦ t.property)⟩
   let Φ : S → S := fun u ↦ ⟨Φ_fun u, fun t ↦ by
     rw [Metric.mem_closedBall, dist_eq_norm]
     have hdiff : Φ_fun u t - x_c =
-        (hist t.1 - riemannLiouvilleIntegral α a g_hist c) +
-          riemannLiouvilleIntegral α c (fun s ↦ f (u.1 (clamp s))) t.1 := by
+        (hist t.val - riemannLiouvilleIntegral α a g_hist c) +
+          riemannLiouvilleIntegral α c (fun s ↦ f (u.val (clamp s))) t.val := by
       dsimp [Φ_fun, x_c]; abel_nf
-    have hint2 : ‖riemannLiouvilleIntegral α c (fun s ↦ f (u.1 (clamp s))) t.1‖ ≤
+    have hint2 : ‖riemannLiouvilleIntegral α c (fun s ↦ f (u.val (clamp s))) t.val‖ ≤
         M * (d - c) ^ α / Real.Gamma (α + 1) := by
-      refine (norm_riemannLiouvilleIntegral_le hα0 t.2.1 fun s _ ↦
-        hf_bound _ (u.2 (clamp s))).trans ?_
+      refine (norm_riemannLiouvilleIntegral_le hα0 t.property.1 fun s _ ↦
+        hf_bound _ (u.property (clamp s))).trans ?_
       exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (sub_le_sub_right t.2.2 c) hα0.le) hM) hGα1.le
+        (Real.rpow_le_rpow (sub_nonneg.mpr t.property.1)
+            (sub_le_sub_right t.property.2 c) hα0.le) hM) hGα1.le
     rw [hdiff]
-    calc ‖(hist t.1 - riemannLiouvilleIntegral α a g_hist c) +
-            riemannLiouvilleIntegral α c (fun s ↦ f (u.1 (clamp s))) t.1‖
-        ≤ ‖hist t.1 - riemannLiouvilleIntegral α a g_hist c‖ +
-            ‖riemannLiouvilleIntegral α c (fun s ↦ f (u.1 (clamp s))) t.1‖ := norm_add_le _ _
+    calc ‖(hist t.val - riemannLiouvilleIntegral α a g_hist c) +
+            riemannLiouvilleIntegral α c (fun s ↦ f (u.val (clamp s))) t.val‖
+        ≤ ‖hist t.val - riemannLiouvilleIntegral α a g_hist c‖ +
+            ‖riemannLiouvilleIntegral α c (fun s ↦ f (u.val (clamp s))) t.val‖ := norm_add_le _ _
       _ ≤ 3 * M_hist * (d - c) ^ α / Real.Gamma (α + 1) +
-            M * (d - c) ^ α / Real.Gamma (α + 1) := add_le_add (hhist_diff t.1 t.2) hint2
+            M * (d - c) ^ α / Real.Gamma (α + 1) := add_le_add (hhist_diff t.val t.property) hint2
       _ = (3 * M_hist + M) * (d - c) ^ α / Real.Gamma (α + 1) := by ring
       _ ≤ r := h_rad⟩
   let K : ℝ≥0 := Real.toNNReal (L * (d - c) ^ α / Real.Gamma (α + 1))
@@ -217,29 +224,30 @@ private lemma exists_stepVolterraCaputoSolution_Icc [CompleteSpace E] {α a c d 
   have hΦ_contr : ContractingWith K Φ := by
     refine ⟨hK, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
     rw [Subtype.dist_eq, Subtype.dist_eq]
-    refine (ContinuousMap.dist_le (mul_nonneg K.2 dist_nonneg)).mpr fun t ↦ ?_
+    refine (ContinuousMap.dist_le (mul_nonneg K.val_nonneg dist_nonneg)).mpr fun t ↦ ?_
     rw [dist_eq_norm]
     have hsub : Φ_fun u t - Φ_fun v t =
-        riemannLiouvilleIntegral α c (fun s ↦ f (u.1 (clamp s)) - f (v.1 (clamp s))) t.1 := by
-      have hf_u : RiemannLiouvilleIntegrable α c (fun s ↦ f (u.1 (clamp s))) t.1 :=
-        ((hf_lip.continuousOn.comp_continuous (u.1.continuous.comp hclamp_cont)
-          fun s ↦ u.2 (clamp s)).continuousOn).riemannLiouvilleIntegrable hα0
-      have hf_v : RiemannLiouvilleIntegrable α c (fun s ↦ f (v.1 (clamp s))) t.1 :=
-        ((hf_lip.continuousOn.comp_continuous (v.1.continuous.comp hclamp_cont)
-          fun s ↦ v.2 (clamp s)).continuousOn).riemannLiouvilleIntegrable hα0
+        riemannLiouvilleIntegral α c (fun s ↦ f (u.val (clamp s)) - f (v.val (clamp s))) t.val := by
+      have hf_u : RiemannLiouvilleIntegrable α c (fun s ↦ f (u.val (clamp s))) t.val :=
+        ((hf_lip.continuousOn.comp_continuous (u.val.continuous.comp hclamp_cont)
+          fun s ↦ u.property (clamp s)).continuousOn).riemannLiouvilleIntegrable hα0
+      have hf_v : RiemannLiouvilleIntegrable α c (fun s ↦ f (v.val (clamp s))) t.val :=
+        ((hf_lip.continuousOn.comp_continuous (v.val.continuous.comp hclamp_cont)
+          fun s ↦ v.property (clamp s)).continuousOn).riemannLiouvilleIntegrable hα0
       dsimp [Φ_fun]
       rw [add_sub_add_left_eq_sub, ← riemannLiouvilleIntegral_sub hf_u hf_v]
       rfl
     rw [hsub]
-    have hb : ∀ s ∈ Ioo c t.1, ‖f (u.1 (clamp s)) - f (v.1 (clamp s))‖ ≤ L * dist u v := by
+    have hb : ∀ s ∈ Ioo c t.val, ‖f (u.val (clamp s)) - f (v.val (clamp s))‖ ≤ L * dist u v := by
       intro s _
-      have hl := hf_lip.dist_le_mul (u.1 (clamp s)) (u.2 (clamp s)) (v.1 (clamp s)) (v.2 (clamp s))
+      have hl := hf_lip.dist_le_mul (u.val (clamp s)) (u.property (clamp s)) (v.val (clamp s))
+          (v.property (clamp s))
       rw [dist_eq_norm, Real.coe_toNNReal _ hL] at hl
       exact hl.trans (mul_le_mul_of_nonneg_left (ContinuousMap.dist_apply_le_dist (clamp s)) hL)
-    refine (norm_riemannLiouvilleIntegral_le hα0 t.2.1 hb).trans ?_
-    have hrp : (t.1 - c) ^ α ≤ (d - c) ^ α :=
-      Real.rpow_le_rpow (sub_nonneg.mpr t.2.1) (sub_le_sub_right t.2.2 c) hα0.le
-    calc L * dist u v * (t.1 - c) ^ α / Real.Gamma (α + 1)
+    refine (norm_riemannLiouvilleIntegral_le hα0 t.property.1 hb).trans ?_
+    have hrp : (t.val - c) ^ α ≤ (d - c) ^ α :=
+      Real.rpow_le_rpow (sub_nonneg.mpr t.property.1) (sub_le_sub_right t.property.2 c) hα0.le
+    calc L * dist u v * (t.val - c) ^ α / Real.Gamma (α + 1)
         ≤ L * dist u v * (d - c) ^ α / Real.Gamma (α + 1) :=
           div_le_div_of_nonneg_right
             (mul_le_mul_of_nonneg_left hrp (mul_nonneg hL dist_nonneg)) hGα1.le
@@ -247,14 +255,15 @@ private lemma exists_stepVolterraCaputoSolution_Icc [CompleteSpace E] {α a c d 
       _ = (K : ℝ) * dist u v := by rw [Real.coe_toNNReal _ (by positivity)]
   let u₀ : S := ⟨ContinuousMap.const I x_c, fun _ ↦ Metric.mem_closedBall_self hr⟩
   obtain ⟨u, hu_fix, _⟩ := hΦ_contr.exists_fixedPoint u₀ (edist_ne_top _ _)
-  let y : ℝ → E := fun t ↦ u.1 (clamp t)
-  refine ⟨y, u.1.continuous.comp_continuousOn hclamp_cont.continuousOn, fun t ↦ u.2 (clamp t),
+  let y : ℝ → E := fun t ↦ u.val (clamp t)
+  refine ⟨y, u.val.continuous.comp_continuousOn hclamp_cont.continuousOn, fun t ↦ u.property
+      (clamp t),
     fun t ht ↦ ?_⟩
   have h1 : y t = Φ_fun u ⟨t, ht⟩ := by
     have hcl : clamp t = ⟨t, ht⟩ := Subtype.ext (hclamp_eq t ht)
     dsimp [y]
     rw [hcl]
-    exact congrArg (fun v : S ↦ v.1 ⟨t, ht⟩) hu_fix.symm
+    exact congrArg (fun v : S ↦ v.val ⟨t, ht⟩) hu_fix.symm
   rw [h1]
   dsimp [Φ_fun]
   rw [hhist_eq t ht]; rfl

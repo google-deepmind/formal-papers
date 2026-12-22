@@ -54,10 +54,15 @@ red/blue boundary-edge dichotomy for sublinear vertex subsets:
 
 ## Source correspondence
 
-* `\label{lem:sg_rse_extract}`: `exists_isRobustSublinearExpander_induce` (Alon, Bucić, Sauermann,
+* `exists_isRobustSublinearExpander_induce` (Alon, Bucić, Sauermann,
   Zakharov, and Zamir, *Proc. London Math. Soc.* (3) 130 (2025), e70010, Lemma 3.2).
-* `\label{lem:sg_rse_red_blue}`: `IsRobustSublinearExpander.exists_bipartite_red_or_blue_subset`
+* `IsRobustSublinearExpander.exists_bipartite_red_or_blue_subset`
   (Alon, Bucić, Sauermann, Zakharov, and Zamir (2025), Lemma 4.1).
+
+## References
+
+* Mason DiCicco, Henry Poskanzer, Daniel Reichman, *Inoculation strategies for bounded degree
+  graphs*, arXiv:2304.12303 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,15 +298,15 @@ private noncomputable def induceInduceIso {V : Type*} (G : SimpleGraph V)
     (S : Finset V) (W : Finset (S : Set V)) :
     (G.induce (S : Set V)).induce (W : Set (S : Set V)) ≃g
       G.induce ((W.map ⟨Subtype.val, Subtype.val_injective⟩ : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
+  toFun x := ⟨x.val.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
   invFun y :=
-    let hy : ∃ a ∈ W, a.1 = y.1 := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
+    let hy : ∃ a ∈ W, a.val = y.val := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
     let a : (S : Set V) := hy.choose
     have haW : a ∈ W := hy.choose_spec.1
-    have ha_eq : a.1 = y.1 := hy.choose_spec.2
-    have hyS : y.1 ∈ (S : Set V) := ha_eq ▸ a.2
-    have hsub : (⟨y.1, hyS⟩ : (S : Set V)) = a := Subtype.ext ha_eq.symm
-    ⟨⟨y.1, hyS⟩, hsub ▸ haW⟩
+    have ha_eq : a.val = y.val := hy.choose_spec.2
+    have hyS : y.val ∈ (S : Set V) := ha_eq ▸ a.property
+    have hsub : (⟨y.val, hyS⟩ : (S : Set V)) = a := Subtype.ext ha_eq.symm
+    ⟨⟨y.val, hyS⟩, hsub ▸ haW⟩
   left_inv x := by ext; rfl
   right_inv y := by ext; rfl
   map_rel_iff' := Iff.rfl
@@ -325,7 +330,7 @@ private lemma card_filter_edgeFinset_subset_eq_induce {H : Type*} [Fintype H] [D
     #(G.edgeFinset.filter fun e ↦ ∀ x ∈ e, x ∈ W) = #(G.induce (W : Set H)).edgeFinset := by
   let f : (G.induce (W : Set H)).edgeSet →
       {e : Sym2 H // e ∈ G.edgeFinset.filter fun e ↦ ∀ x ∈ e, x ∈ W} :=
-    fun e ↦ ⟨Sym2.map Subtype.val e.1, by
+    fun e ↦ ⟨Sym2.map Subtype.val e.val, by
       rcases e with ⟨e, he⟩
       induction e using Sym2.ind with
       | _ a b =>
@@ -334,7 +339,7 @@ private lemma card_filter_edgeFinset_subset_eq_induce {H : Type*} [Fintype H] [D
         intro x hx
         rw [Sym2.mem_map] at hx
         obtain ⟨z, hz, rfl⟩ := hx
-        exact z.2⟩
+        exact z.property⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun e₁ e₂ h ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
     · apply Subtype.ext

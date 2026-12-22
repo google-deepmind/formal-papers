@@ -1092,18 +1092,18 @@ theorem exists_quantized_matrix_subalgebra_tracial
     exists_nonzero_upper_spectral_cut hτ hfaith hτ_ul hh (by positivity : 0 < δ / 12)
   have hw₀_ne : (τ w₀).re ≠ 0 := hw₀_pos.ne'
   let hw₀' := isStarProjection_coe hw₀.isStarProjection
-  let N₀ := cornerVonNeumannAlgebra M w₀.2 hw₀'
-  let ι := cornerEmbed M w₀.2 hw₀'
+  let N₀ := cornerVonNeumannAlgebra M w₀.property hw₀'
+  let ι := cornerEmbed M w₀.property hw₀'
   let τ₀ := scaledPullbackState τ ι (inv_nonneg.mpr hw₀_pos.le)
   have hτ₀_tr : τ₀.IsTracialState :=
     isTracialState_scaledPullback_corner hτ hw₀.isStarProjection hw₀_pos
   have hfaith₀ : τ₀.IsFaithful :=
-    isFaithful_scaledPullback_corner hfaith w₀.2 hw₀' (inv_pos.mpr hw₀_pos)
+    isFaithful_scaledPullback_corner hfaith w₀.property hw₀' (inv_pos.mpr hw₀_pos)
   have hτ₀_ul : IsUltraweakNormLimit τ₀ :=
-    isUltraweakNormLimit_scaledPullback_corner hτ_ul w₀.2 hw₀' (inv_nonneg.mpr hw₀_pos.le)
+    isUltraweakNormLimit_scaledPullback_corner hτ_ul w₀.property hw₀' (inv_nonneg.mpr hw₀_pos.le)
   have hno_ab₀ : ∀ q : N₀, StarProjection.IsAbelianProjection q → q = 0 :=
-    no_abelian_corner hno_ab w₀.2 hw₀'
-  have hN₀_inj : N₀.IsInjective := hM.cornerVonNeumannAlgebra w₀.2 hw₀'
+    no_abelian_corner hno_ab w₀.property hw₀'
+  have hN₀_inj : N₀.IsInjective := hM.cornerVonNeumannAlgebra w₀.property hw₀'
   let ψ := centralCompressStarAlgHom hw₀
   let u₀ : Fin m → N₀ := fun j ↦ ψ (u j)
   let h₀ : N₀ := ψ h
@@ -1125,8 +1125,8 @@ theorem exists_quantized_matrix_subalgebra_tracial
       _ = (τ h).re + δ / 12 := by field_simp [hw₀_ne]
   exact transfer_quantized_from_corner w₀ hw₀ hw₀_pos ι
     (fun _ hq ↦ isStarProjection_cornerEmbed hq)
-    (fun x ↦ Subtype.ext (mul_liftCornerOp_eq hw₀' x.1).1)
-    (fun x ↦ Subtype.ext (mul_liftCornerOp_eq hw₀' x.1).2)
+    (fun x ↦ Subtype.ext (mul_liftCornerOp_eq hw₀' x.val).1)
+    (fun x ↦ Subtype.ext (mul_liftCornerOp_eq hw₀' x.val).2)
     τ₀ (fun _ ↦ rfl) u₀ (fun j ↦ cornerEmbed_centralCompress hw₀ (u j)) h₀
     (cornerEmbed_centralCompress hw₀ h) hN₀_inj hno_ab₀ hτ₀_tr hfaith₀ hτ₀_ul hu₀ hh₀
     hτ_re_nn hτ₀_h₀ hδ hη hτ_max

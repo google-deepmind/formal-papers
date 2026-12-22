@@ -68,6 +68,9 @@ preserves bipartiteness as well as maximum degree bounds `≥ 2`.
   *Discrete Math.* **281** (2004), no. 1–3, 1–12, doi:10.1007/j.disc.2002.10.002.
 
 All proofs use standard Lean axioms only.
+* Ryoma Aoshima, Takashi Horiyama, Atsuki Nagao, Fumiya Sakamoto, Hibiki Sato, et al., *Hardness
+  of Forcing Unique Perfect Matchings in Bipartite Graphs of Maximum Degree 3*, arXiv:2608.18617
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -872,8 +875,9 @@ theorem isPerfectMatching_twoSubdivideProjMatching {G : SimpleGraph V}
 def twoSubdividePerfectMatchingEquiv (G : SimpleGraph V) :
     { M : G.Subgraph // M.IsPerfectMatching } ≃
       { M' : (twoSubdivide G).Subgraph // M'.IsPerfectMatching } where
-  toFun M := ⟨twoSubdivideLiftMatching M.1, isPerfectMatching_twoSubdivideLiftMatching M.2⟩
-  invFun M' := ⟨twoSubdivideProjMatching M'.1, isPerfectMatching_twoSubdivideProjMatching M'.2⟩
+  toFun M := ⟨twoSubdivideLiftMatching M.val, isPerfectMatching_twoSubdivideLiftMatching M.property⟩
+  invFun M' := ⟨twoSubdivideProjMatching M'.val,
+    isPerfectMatching_twoSubdivideProjMatching M'.property⟩
   left_inv := by
     rintro ⟨M, hM⟩
     apply Subtype.ext
@@ -1214,8 +1218,8 @@ noncomputable def neighborSetOrigEquiv (G : SimpleGraph V) (u : V) :
   classical
   exact
     { toFun := fun v ↦
-        ⟨.sub s(u, v.1) v.2 u (Sym2.mem_mk_left u v.1),
-          .orig_sub s(u, v.1) v.2 u (Sym2.mem_mk_left u v.1)⟩
+        ⟨.sub s(u, v.val) v.property u (Sym2.mem_mk_left u v.val),
+          .orig_sub s(u, v.val) v.property u (Sym2.mem_mk_left u v.val)⟩
       invFun := fun ⟨y, hy⟩ ↦ by
         cases y with
         | orig _ => exact absurd hy (by rintro ⟨⟩)

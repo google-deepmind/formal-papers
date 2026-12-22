@@ -84,6 +84,12 @@ condition on adjacent pairs):
   `SimpleGraph.not_isPseudoStronglyRegular_cycleGraph_six`,
   `SimpleGraph.not_isEdgeRegular_compl_cycleGraph_six`,
   `SimpleGraph.not_isStronglyRegular_compl_cycleGraph_six`.
+
+## References
+
+* Jeepamol J Palathingal, Aparna Lakshmanan S, Greg Markowsky, *The transformation of
+  edge-regular and pseudo strongly regular graphs under graph operations*, arXiv:2110.02101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

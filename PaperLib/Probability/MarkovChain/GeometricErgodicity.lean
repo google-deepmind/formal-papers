@@ -46,6 +46,11 @@ over all $\rho \in [0, 1]$ admitting such an integrable envelope $M$.
   (1994), 1701–1728.
 - Gareth O. Roberts and Jeffrey S. Rosenthal, "Geometric ergodicity and hybrid Markov chains",
   *Electronic Communications in Probability* 2 (1997), 13–25, Proposition 2.1.
+
+## References
+
+* Zhumengmeng Jin, James P. Hobert, *On the convergence rate of the "out-of-order" block Gibbs
+  sampler*, arXiv:2110.14611 (2021) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory ProbabilityTheory

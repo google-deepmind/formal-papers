@@ -483,15 +483,15 @@ private lemma isPreconnected_compl_of_countable_complex {S : Set ℂ} (hS : S.Co
             ((Complex.continuous_ofReal.comp hu₀).add
               ((Complex.continuous_ofReal.comp (hmin.mul continuous_const)).mul continuous_const)))
         let p : Path x₀ y :=
-          { toFun := fun u : unitInterval ↦ γ u.1
-            continuous_toFun := hγ_cont.comp continuous_subtype_val
+          { toFun := fun u : unitInterval ↦ γ u.val
+            continuous_toFun := hγ_cont.comp continuous_subtypeVal
             source' := by simp [γ]
             target' := by simp [γ] }
         refine ⟨p, fun u ↦ ?_⟩
         intro hmemS
         have hu₀_eq : max (0 : ℝ) (min 1 (u : ℝ)) = (u : ℝ) := by
-          rw [min_eq_right u.2.2]
-          exact max_eq_right u.2.1
+          rw [min_eq_right u.property.2]
+          exact max_eq_right u.property.1
         have hp_eq : p u =
             x₀ + (y - x₀) * (((u : ℝ) : ℂ) +
               ((min (u : ℝ) (1 - (u : ℝ)) * t : ℝ) : ℂ) * Complex.I) := by
@@ -510,8 +510,8 @@ private lemma isPreconnected_compl_of_countable_complex {S : Set ℂ} (hS : S.Co
               simp
             rw [hpy] at hmemS
             exact hy hmemS
-          · have hu_pos : 0 < (u : ℝ) := lt_of_le_of_ne u.2.1 (Ne.symm hu0)
-            have hu_lt1 : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 hu1
+          · have hu_pos : 0 < (u : ℝ) := lt_of_le_of_ne u.property.1 (Ne.symm hu0)
+            have hu_lt1 : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 hu1
             have hmin_pos : 0 < min (u : ℝ) (1 - (u : ℝ)) :=
               lt_min hu_pos (sub_pos.mpr hu_lt1)
             have hw : (p u - x₀) / (y - x₀) =
@@ -576,32 +576,32 @@ private lemma countable_of_locally_isolated_onePoint {S : Set (OnePoint ℂ)}
   have : SecondCountableTopology M_sph := inferInstance
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense M_sph
   have hex_r : ∀ x : S, ∃ r : ℝ, 0 < r ∧
-      ∀ y : S, dist (riemannSphereEquiv y.1) (riemannSphereEquiv x.1) < r → y = x := fun x ↦ by
-    obtain ⟨U, hUo, hUS⟩ := hiso x.1 x.2
-    have hxU : x.1 ∈ U := (hUS.symm ▸ mem_singleton x.1).1
+      ∀ y : S, dist (riemannSphereEquiv y.val) (riemannSphereEquiv x.val) < r → y = x := fun x ↦ by
+    obtain ⟨U, hUo, hUS⟩ := hiso x.val x.property
+    have hxU : x.val ∈ U := (hUS.symm ▸ mem_singleton x.val).1
     obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp (riemannSphereEquiv.isOpenMap U hUo)
-      (riemannSphereEquiv x.1) ⟨x.1, hxU, rfl⟩
+      (riemannSphereEquiv x.val) ⟨x.val, hxU, rfl⟩
     refine ⟨r, hr, fun y hy_lt ↦ ?_⟩
     obtain ⟨z, hzU, hzeq⟩ := hball hy_lt
-    have hyU : y.1 ∈ U := riemannSphereEquiv.injective hzeq ▸ hzU
-    exact Subtype.ext (mem_singleton_iff.mp (hUS ▸ ⟨hyU, y.2⟩))
+    have hyU : y.val ∈ U := riemannSphereEquiv.injective hzeq ▸ hzU
+    exact Subtype.ext (mem_singleton_iff.mp (hUS ▸ ⟨hyU, y.property⟩))
   choose r hr_pos hr_iso using hex_r
   have hex_d : ∀ x : S, ∃ d : D,
-      dist d.1 (riemannSphereEquiv x.1) < r x / 2 := fun x ↦ by
+      dist d.val (riemannSphereEquiv x.val) < r x / 2 := fun x ↦ by
     obtain ⟨u, hu_b, hu_D⟩ := hD_dense.inter_open_nonempty
-      (Metric.ball (riemannSphereEquiv x.1) (r x / 2)) Metric.isOpen_ball
-      ⟨riemannSphereEquiv x.1, Metric.mem_ball_self (half_pos (hr_pos x))⟩
+      (Metric.ball (riemannSphereEquiv x.val) (r x / 2)) Metric.isOpen_ball
+      ⟨riemannSphereEquiv x.val, Metric.mem_ball_self (half_pos (hr_pos x))⟩
     exact ⟨⟨u, hu_D⟩, hu_b⟩
   choose d hd_dist using hex_d
   have hinj : Function.Injective d := fun x y hxy ↦ by
     have hdx := hd_dist x
-    have hdy : dist (d x).1 (riemannSphereEquiv y.1) < r y / 2 := hxy ▸ hd_dist y
-    have htri : dist (riemannSphereEquiv x.1) (riemannSphereEquiv y.1) < r x / 2 + r y / 2 := by
-      calc dist (riemannSphereEquiv x.1) (riemannSphereEquiv y.1)
-          ≤ dist (riemannSphereEquiv x.1) (d x).1 + dist (d x).1 (riemannSphereEquiv y.1) :=
+    have hdy : dist (d x).val (riemannSphereEquiv y.val) < r y / 2 := hxy ▸ hd_dist y
+    have htri : dist (riemannSphereEquiv x.val) (riemannSphereEquiv y.val) < r x / 2 + r y / 2 := by
+      calc dist (riemannSphereEquiv x.val) (riemannSphereEquiv y.val)
+          ≤ dist (riemannSphereEquiv x.val) (d x).val + dist (d x).val (riemannSphereEquiv y.val) :=
             dist_triangle _ _ _
         _ < r x / 2 + r y / 2 := by
-            rw [dist_comm (riemannSphereEquiv x.1)]
+            rw [dist_comm (riemannSphereEquiv x.val)]
             exact add_lt_add hdx hdy
     rcases le_total (r x) (r y) with hle | hle
     · exact hr_iso y x (by linarith)

@@ -48,6 +48,11 @@ All results are proved under standard Lean axioms for arbitrary measure spaces.
 * `MeasureTheory.Lp.linearIsometryEquivOfPositiveCone_nonneg_iff`
 * `MeasureTheory.Lp.existsUnique_linearIsometryEquiv_of_positiveUnitSphere_one`
 * `MeasureTheory.Lp.existsUnique_isComplexLinearIsometricOrderIso_of_positiveUnitSphere_one`
+
+## References
+
+* Min-Ruei Lin, *Metric Rigidity in Anchored Sobolev Spaces on Intervals*, arXiv:2607.27646
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -84,26 +89,26 @@ private noncomputable def toPosUnitSphere {u : Lp ℝ p μ} (hu : 0 ≤ u) (hne 
 noncomputable def realPositiveUnitSphereEquiv :
     NormedSpace.positiveUnitSphere (Lp ℝ p μ) ≃ᵢ
       NormedSpace.positiveUnitSphere (Lp ℂ p μ) where
-  toFun u := ⟨ofRealLI ℂ p μ u.1, ⟨by rw [(ofRealLI ℂ p μ).norm_map]; exact u.2.1,
-    ofRealLI_nonneg_iff.mpr u.2.2⟩⟩
-  invFun f := ⟨reCLM ℂ p μ f.1, ⟨by
-    have hf : f.1 = ofRealLI ℂ p μ (reCLM ℂ p μ f.1) := eq_ofReal_re_of_nonneg f.2.2
+  toFun u := ⟨ofRealLI ℂ p μ u.val, ⟨by rw [(ofRealLI ℂ p μ).norm_map]; exact u.property.1,
+    ofRealLI_nonneg_iff.mpr u.property.2⟩⟩
+  invFun f := ⟨reCLM ℂ p μ f.val, ⟨by
+    have hf : f.val = ofRealLI ℂ p μ (reCLM ℂ p μ f.val) := eq_ofReal_re_of_nonneg f.property.2
     rw [← (ofRealLI ℂ p μ).norm_map, ← hf]
-    exact f.2.1, ((nonneg_iff_re_nonneg_im_eq_zero f.1).mp f.2.2).1⟩⟩
-  left_inv u := Subtype.ext (reCLM_ofRealLI u.1)
-  right_inv f := Subtype.ext (eq_ofReal_re_of_nonneg f.2.2).symm
-  isometry_toFun := isometry_iff_dist_eq.mpr fun u v ↦ (ofRealLI ℂ p μ).isometry.dist_eq u.1 v.1
+    exact f.property.1, ((nonneg_iff_re_nonneg_im_eq_zero f.val).mp f.property.2).1⟩⟩
+  left_inv u := Subtype.ext (reCLM_ofRealLI u.val)
+  right_inv f := Subtype.ext (eq_ofReal_re_of_nonneg f.property.2).symm
+  isometry_toFun := isometry_iff_dist_eq.mpr fun u v ↦ (ofRealLI ℂ p μ).isometry.dist_eq u.val v.val
 
 @[simp]
 theorem realPositiveUnitSphereEquiv_coe
     (u : NormedSpace.positiveUnitSphere (Lp ℝ p μ)) :
-    (realPositiveUnitSphereEquiv u : Lp ℂ p μ) = ofRealLI ℂ p μ u.1 := by
+    (realPositiveUnitSphereEquiv u : Lp ℂ p μ) = ofRealLI ℂ p μ u.val := by
   rfl
 
 @[simp]
 theorem realPositiveUnitSphereEquiv_symm_coe
     (f : NormedSpace.positiveUnitSphere (Lp ℂ p μ)) :
-    (realPositiveUnitSphereEquiv.symm f : Lp ℝ p μ) = reCLM ℂ p μ f.1 := by
+    (realPositiveUnitSphereEquiv.symm f : Lp ℝ p μ) = reCLM ℂ p μ f.val := by
   rfl
 
 /-- The canonical identification `S(Lp ℝ p μ)⁺ ≃ᵢ S(Lp ℂ p μ)⁺` is norm-additive. -/
@@ -120,8 +125,8 @@ theorem isNormAdditiveMap_realPositiveUnitSphereEquiv_symm :
   rw [NormedSpace.isNormAdditiveMap_iff]
   intro f g
   rw [realPositiveUnitSphereEquiv_symm_coe, realPositiveUnitSphereEquiv_symm_coe,
-    ← (ofRealLI ℂ p μ).norm_map, map_add, ← eq_ofReal_re_of_nonneg f.2.2,
-    ← eq_ofReal_re_of_nonneg g.2.2]
+    ← (ofRealLI ℂ p μ).norm_map, map_add, ← eq_ofReal_re_of_nonneg f.property.2,
+    ← eq_ofReal_re_of_nonneg g.property.2]
 
 /-- The real space `Lp ℝ p μ` is trivial if and only if its positive unit sphere is empty. -/
 theorem subsingleton_iff_positiveUnitSphere_eq_empty :
@@ -132,7 +137,7 @@ theorem subsingleton_iff_positiveUnitSphere_eq_empty :
   · refine subsingleton_iff_forall_eq 0 |>.mpr fun f ↦ ?_
     have hcone : ∀ u : Lp ℝ p μ, 0 ≤ u → u = 0 := fun u hu ↦ by
       by_contra hu0
-      exact eq_empty_iff_forall_notMem.mp hemp _ (toPosUnitSphere hu hu0).2
+      exact eq_empty_iff_forall_notMem.mp hemp _ (toPosUnitSphere hu hu0).property
     rw [eq_posPart_sub_negPart f, hcone _ le_sup_right, hcone _ le_sup_right, sub_zero]
 
 end RealComplexPositiveSphere
@@ -434,22 +439,22 @@ private lemma map_add_of_nonneg (hp_top : p ≠ ∞)
       (Lp.simpleFunc.coeSimpleFuncNonnegToLpNonneg p μ ℝ)
       (Lp.simpleFunc.coeSimpleFuncNonnegToLpNonneg p μ ℝ)) := hd.prodMap hd
   let P : Nonneg (Lp ℝ p μ) × Nonneg (Lp ℝ p μ) → Prop :=
-    fun xy ↦ F (xy.1.1 + xy.2.1) = F xy.1.1 + F xy.2.1
-  have hF_restrict : Continuous (fun x : Nonneg (Lp ℝ p μ) ↦ F x.1) :=
-    hF_cont.comp_continuous continuous_subtype_val fun x ↦ x.2
+    fun xy ↦ F (xy.1.val + xy.2.val) = F xy.1.val + F xy.2.val
+  have hF_restrict : Continuous (fun x : Nonneg (Lp ℝ p μ) ↦ F x.val) :=
+    hF_cont.comp_continuous Nonneg.continuous_val fun x ↦ x.val_nonneg
   have hadd_cont : Continuous
-      (fun xy : Nonneg (Lp ℝ p μ) × Nonneg (Lp ℝ p μ) ↦ F (xy.1.1 + xy.2.1)) :=
+      (fun xy : Nonneg (Lp ℝ p μ) × Nonneg (Lp ℝ p μ) ↦ F (xy.1.val + xy.2.val)) :=
     hF_cont.comp_continuous
-      ((continuous_subtype_val.comp continuous_fst).add
-        (continuous_subtype_val.comp continuous_snd))
-      fun xy ↦ add_nonneg xy.1.2 xy.2.2
+      ((Nonneg.continuous_val.comp continuous_fst).add
+        (Nonneg.continuous_val.comp continuous_snd))
+      fun xy ↦ add_nonneg xy.1.val_nonneg xy.2.val_nonneg
   have hrhs_cont : Continuous
-      (fun xy : Nonneg (Lp ℝ p μ) × Nonneg (Lp ℝ p μ) ↦ F xy.1.1 + F xy.2.1) :=
+      (fun xy : Nonneg (Lp ℝ p μ) × Nonneg (Lp ℝ p μ) ↦ F xy.1.val + F xy.2.val) :=
     (hF_restrict.comp continuous_fst).add (hF_restrict.comp continuous_snd)
   have hclosed : IsClosed {xy | P xy} := isClosed_eq hadd_cont hrhs_cont
   exact DenseRange.induction_on hd_prod (p := P)
     (⟨⟨u, hu⟩, ⟨v, hv⟩⟩ : Nonneg (Lp ℝ p μ) × Nonneg (Lp ℝ p μ)) hclosed
-    fun st ↦ map_add_simpleFunc_nonneg hF_norm hF_smul hF_disj_add st.1.2 st.2.2
+    fun st ↦ map_add_simpleFunc_nonneg hF_norm hF_smul hF_disj_add st.1.val_nonneg st.2.val_nonneg
 
 /-- Extend a continuous, norm-preserving, positively homogeneous, disjointly additive cone
 bijection `(F, G)` between `{0 ≤ u} ⊆ Lp ℝ p μ` and `{0 ≤ v} ⊆ Lp ℝ p ν` (`1 ≤ p < ∞`) to a
@@ -744,64 +749,65 @@ private lemma abs_sub_add_abs_sub_eq_iff (a b c : ℝ) :
 
 private lemma mem_metricBetweenSet_iff_Icc
     (x y w : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ)) :
-    w ∈ metricBetweenSet x y ↔ x.1 ⊓ y.1 ≤ w.1 ∧ w.1 ≤ x.1 ⊔ y.1 := by
+    w ∈ metricBetweenSet x y ↔ x.val ⊓ y.val ≤ w.val ∧ w.val ≤ x.val ⊔ y.val := by
   change dist x w + dist w y = dist x y ↔ _
   rw [Subtype.dist_eq, Subtype.dist_eq, Subtype.dist_eq,
     dist_eq_norm_sub, dist_eq_norm_sub, dist_eq_norm_sub,
     L1.norm_eq_integral_norm, L1.norm_eq_integral_norm, L1.norm_eq_integral_norm]
-  have hae1 : (fun t ↦ ‖(x.1 - w.1) t‖) =ᵐ[μ] fun t ↦ |x.1 t - w.1 t| := by
-    filter_upwards [Lp.coeFn_sub x.1 w.1] with t ht
+  have hae1 : (fun t ↦ ‖(x.val - w.val) t‖) =ᵐ[μ] fun t ↦ |x.val t - w.val t| := by
+    filter_upwards [Lp.coeFn_sub x.val w.val] with t ht
     rw [ht, Pi.sub_apply, Real.norm_eq_abs]
-  have hae2 : (fun t ↦ ‖(w.1 - y.1) t‖) =ᵐ[μ] fun t ↦ |w.1 t - y.1 t| := by
-    filter_upwards [Lp.coeFn_sub w.1 y.1] with t ht
+  have hae2 : (fun t ↦ ‖(w.val - y.val) t‖) =ᵐ[μ] fun t ↦ |w.val t - y.val t| := by
+    filter_upwards [Lp.coeFn_sub w.val y.val] with t ht
     rw [ht, Pi.sub_apply, Real.norm_eq_abs]
-  have hae3 : (fun t ↦ ‖(x.1 - y.1) t‖) =ᵐ[μ] fun t ↦ |x.1 t - y.1 t| := by
-    filter_upwards [Lp.coeFn_sub x.1 y.1] with t ht
+  have hae3 : (fun t ↦ ‖(x.val - y.val) t‖) =ᵐ[μ] fun t ↦ |x.val t - y.val t| := by
+    filter_upwards [Lp.coeFn_sub x.val y.val] with t ht
     rw [ht, Pi.sub_apply, Real.norm_eq_abs]
-  have hint1 : Integrable (fun t ↦ |x.1 t - w.1 t|) μ :=
-    (L1.integrable_coeFn (x.1 - w.1)).norm.congr hae1
-  have hint2 : Integrable (fun t ↦ |w.1 t - y.1 t|) μ :=
-    (L1.integrable_coeFn (w.1 - y.1)).norm.congr hae2
-  have hint3 : Integrable (fun t ↦ |x.1 t - y.1 t|) μ :=
-    (L1.integrable_coeFn (x.1 - y.1)).norm.congr hae3
-  have hint12 : Integrable (fun t ↦ |x.1 t - w.1 t| + |w.1 t - y.1 t|) μ := hint1.add hint2
+  have hint1 : Integrable (fun t ↦ |x.val t - w.val t|) μ :=
+    (L1.integrable_coeFn (x.val - w.val)).norm.congr hae1
+  have hint2 : Integrable (fun t ↦ |w.val t - y.val t|) μ :=
+    (L1.integrable_coeFn (w.val - y.val)).norm.congr hae2
+  have hint3 : Integrable (fun t ↦ |x.val t - y.val t|) μ :=
+    (L1.integrable_coeFn (x.val - y.val)).norm.congr hae3
+  have hint12 : Integrable (fun t ↦ |x.val t - w.val t| + |w.val t - y.val t|) μ := hint1.add hint2
   rw [integral_congr_ae hae1, integral_congr_ae hae2, integral_congr_ae hae3,
     ← integral_add hint1 hint2, eq_comm,
     integral_eq_iff_of_ae_le hint3 hint12
-      (.of_forall fun t ↦ abs_sub_le (x.1 t) (w.1 t) (y.1 t)),
+      (.of_forall fun t ↦ abs_sub_le (x.val t) (w.val t) (y.val t)),
     ← Lp.coeFn_le, ← Lp.coeFn_le]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hmin, hmax⟩ ↦ ?_⟩
-  · filter_upwards [h, Lp.coeFn_inf x.1 y.1] with t ht hinf
+  · filter_upwards [h, Lp.coeFn_inf x.val y.val] with t ht hinf
     rw [hinf, Pi.inf_apply]
-    exact ((abs_sub_add_abs_sub_eq_iff (x.1 t) (y.1 t) (w.1 t)).mp ht.symm).1
-  · filter_upwards [h, Lp.coeFn_sup x.1 y.1] with t ht hsup
+    exact ((abs_sub_add_abs_sub_eq_iff (x.val t) (y.val t) (w.val t)).mp ht.symm).1
+  · filter_upwards [h, Lp.coeFn_sup x.val y.val] with t ht hsup
     rw [hsup, Pi.sup_apply]
-    exact ((abs_sub_add_abs_sub_eq_iff (x.1 t) (y.1 t) (w.1 t)).mp ht.symm).2
-  · filter_upwards [hmin, hmax, Lp.coeFn_inf x.1 y.1, Lp.coeFn_sup x.1 y.1]
+    exact ((abs_sub_add_abs_sub_eq_iff (x.val t) (y.val t) (w.val t)).mp ht.symm).2
+  · filter_upwards [hmin, hmax, Lp.coeFn_inf x.val y.val, Lp.coeFn_sup x.val y.val]
       with t ht1 ht2 hinf hsup
     rw [hinf, Pi.inf_apply] at ht1
     rw [hsup, Pi.sup_apply] at ht2
-    exact ((abs_sub_add_abs_sub_eq_iff (x.1 t) (y.1 t) (w.1 t)).mpr ⟨ht1, ht2⟩).symm
+    exact ((abs_sub_add_abs_sub_eq_iff (x.val t) (y.val t) (w.val t)).mpr ⟨ht1, ht2⟩).symm
 
 private noncomputable def sphereConvPt
     (x y : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ)) (t : ℝ) (ht : t ∈ Set.Icc 0 1) :
     NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) :=
-  ⟨t • x.1 + (1 - t) • y.1, by
+  ⟨t • x.val + (1 - t) • y.val, by
     rw [NormedSpace.mem_positiveUnitSphere_iff]
     have ht0 : 0 ≤ t := ht.1
     have ht1 : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
-    refine ⟨?_, add_nonneg (smul_nonneg ht0 x.2.2) (smul_nonneg ht1 y.2.2)⟩
-    rw [norm_add_of_nonneg_one (smul_nonneg ht0 x.2.2) (smul_nonneg ht1 y.2.2),
+    refine ⟨?_, add_nonneg (smul_nonneg ht0 x.property.2) (smul_nonneg ht1 y.property.2)⟩
+    rw [norm_add_of_nonneg_one (smul_nonneg ht0 x.property.2) (smul_nonneg ht1 y.property.2),
       norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ht0,
-      abs_of_nonneg ht1, x.2.1, y.2.1, mul_one, mul_one, add_sub_cancel]⟩
+      abs_of_nonneg ht1, x.property.1, y.property.1, mul_one, mul_one, add_sub_cancel]⟩
 
 private noncomputable def sphereMidPt
     (x y : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ)) :
     NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) :=
-  ⟨(2⁻¹ : ℝ) • (x.1 + y.1), by
-    have hmem := (sphereConvPt x y 2⁻¹ ⟨by norm_num, by norm_num⟩).2
-    have heq : (2⁻¹ : ℝ) • (x.1 + y.1) = (sphereConvPt x y 2⁻¹ ⟨by norm_num, by norm_num⟩).1 := by
-      change (2⁻¹ : ℝ) • (x.1 + y.1) = (2⁻¹ : ℝ) • x.1 + (1 - 2⁻¹ : ℝ) • y.1
+  ⟨(2⁻¹ : ℝ) • (x.val + y.val), by
+    have hmem := (sphereConvPt x y 2⁻¹ ⟨by norm_num, by norm_num⟩).property
+    have heq :
+        (2⁻¹ : ℝ) • (x.val + y.val) = (sphereConvPt x y 2⁻¹ ⟨by norm_num, by norm_num⟩).val := by
+      change (2⁻¹ : ℝ) • (x.val + y.val) = (2⁻¹ : ℝ) • x.val + (1 - 2⁻¹ : ℝ) • y.val
       module
     rwa [heq]⟩
 
@@ -816,24 +822,26 @@ private noncomputable def sphereReflMap
     NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) := by
   classical
   exact if hw : w ∈ metricBetweenSet x y then
-    ⟨x.1 + y.1 - w.1, by
+    ⟨x.val + y.val - w.val, by
       rw [NormedSpace.mem_positiveUnitSphere_iff]
       obtain ⟨_, hmax⟩ := (mem_metricBetweenSet_iff_Icc x y w).mp hw
-      have hsum : x.1 + y.1 = (x.1 ⊓ y.1) + (x.1 ⊔ y.1) := (inf_add_sup_eq_add x.1 y.1).symm
-      have hr_ge : x.1 ⊓ y.1 ≤ x.1 + y.1 - w.1 := by
+      have hsum : x.val + y.val = (x.val ⊓ y.val) + (x.val ⊔ y.val) :=
+        (inf_add_sup_eq_add x.val y.val).symm
+      have hr_ge : x.val ⊓ y.val ≤ x.val + y.val - w.val := by
         rw [hsum, add_sub_assoc]
         exact le_add_of_nonneg_right (sub_nonneg.mpr hmax)
-      have hr_nonneg : 0 ≤ x.1 + y.1 - w.1 := (le_inf x.2.2 y.2.2).trans hr_ge
+      have hr_nonneg : 0 ≤ x.val + y.val - w.val := (le_inf x.property.2 y.property.2).trans hr_ge
       refine ⟨?_, hr_nonneg⟩
-      have hnorm_sum : ‖(x.1 + y.1 - w.1) + w.1‖ = ‖x.1 + y.1 - w.1‖ + ‖w.1‖ :=
-        norm_add_of_nonneg_one hr_nonneg w.2.2
-      rw [sub_add_cancel, norm_add_of_nonneg_one x.2.2 y.2.2, x.2.1, y.2.1, w.2.1] at hnorm_sum
+      have hnorm_sum : ‖(x.val + y.val - w.val) + w.val‖ = ‖x.val + y.val - w.val‖ + ‖w.val‖ :=
+        norm_add_of_nonneg_one hr_nonneg w.property.2
+      rw [sub_add_cancel, norm_add_of_nonneg_one x.property.2 y.property.2, x.property.1,
+        y.property.1, w.property.1] at hnorm_sum
       linarith⟩
   else w
 
 private lemma sphereReflMap_coe_of_mem
     {x y w : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ)} (hw : w ∈ metricBetweenSet x y) :
-    (sphereReflMap x y w : Lp ℝ 1 μ) = x.1 + y.1 - w.1 := by
+    (sphereReflMap x y w : Lp ℝ 1 μ) = x.val + y.val - w.val := by
   classical
   dsimp only [sphereReflMap]
   split_ifs with h
@@ -846,10 +854,10 @@ private lemma sphereMidPt_mem_metricBetweenSet
   change dist x (sphereMidPt x y) + dist (sphereMidPt x y) y = dist x y
   rw [Subtype.dist_eq, Subtype.dist_eq, Subtype.dist_eq,
     dist_eq_norm_sub, dist_eq_norm_sub, dist_eq_norm_sub]
-  have h1 : x.1 - (sphereMidPt x y).1 = (2⁻¹ : ℝ) • (x.1 - y.1) := by
-    change x.1 - (2⁻¹ : ℝ) • (x.1 + y.1) = (2⁻¹ : ℝ) • (x.1 - y.1); module
-  have h2 : (sphereMidPt x y).1 - y.1 = (2⁻¹ : ℝ) • (x.1 - y.1) := by
-    change (2⁻¹ : ℝ) • (x.1 + y.1) - y.1 = (2⁻¹ : ℝ) • (x.1 - y.1); module
+  have h1 : x.val - (sphereMidPt x y).val = (2⁻¹ : ℝ) • (x.val - y.val) := by
+    change x.val - (2⁻¹ : ℝ) • (x.val + y.val) = (2⁻¹ : ℝ) • (x.val - y.val); module
+  have h2 : (sphereMidPt x y).val - y.val = (2⁻¹ : ℝ) • (x.val - y.val) := by
+    change (2⁻¹ : ℝ) • (x.val + y.val) - y.val = (2⁻¹ : ℝ) • (x.val - y.val); module
   rw [h1, h2, norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
   ring
 
@@ -858,11 +866,12 @@ private lemma sphereReflMap_mem_metricBetweenSet
     sphereReflMap x y w ∈ metricBetweenSet x y := by
   rw [mem_metricBetweenSet_iff_Icc] at hw ⊢
   rw [sphereReflMap_coe_of_mem ((mem_metricBetweenSet_iff_Icc x y w).mpr hw)]
-  have hsum : x.1 + y.1 = (x.1 ⊓ y.1) + (x.1 ⊔ y.1) := (inf_add_sup_eq_add x.1 y.1).symm
+  have hsum : x.val + y.val = (x.val ⊓ y.val) + (x.val ⊔ y.val) :=
+    (inf_add_sup_eq_add x.val y.val).symm
   refine ⟨?_, ?_⟩
   · rw [hsum, add_sub_assoc]
     exact le_add_of_nonneg_right (sub_nonneg.mpr hw.2)
-  · have hrew : x.1 + y.1 - w.1 = (x.1 ⊔ y.1) - (w.1 - (x.1 ⊓ y.1)) := by
+  · have hrew : x.val + y.val - w.val = (x.val ⊔ y.val) - (w.val - (x.val ⊓ y.val)) := by
       rw [hsum]; abel
     rw [hrew]
     exact sub_le_self _ (sub_nonneg.mpr hw.1)
@@ -873,8 +882,8 @@ private lemma isBounded_metricBetweenSet
   have hbound : ∀ u ∈ metricBetweenSet x y, ∀ v ∈ metricBetweenSet x y, dist u v ≤ 2 := by
     intro u _ v _
     rw [Subtype.dist_eq, dist_eq_norm_sub]
-    calc ‖u.1 - v.1‖ ≤ ‖u.1‖ + ‖v.1‖ := norm_sub_le u.1 v.1
-      _ = 2 := by rw [u.2.1, v.2.1]; norm_num
+    calc ‖u.val - v.val‖ ≤ ‖u.val‖ + ‖v.val‖ := norm_sub_le u.val v.val
+      _ = 2 := by rw [u.property.1, v.property.1]; norm_num
   exact ⟨Metric.isBounded_iff.mpr ⟨2, hbound⟩,
     Metric.diam_le_of_forall_dist_le (by norm_num) hbound⟩
 
@@ -894,8 +903,10 @@ private lemma sphereMidPt_and_refl_mem_halveSet
       have hdist_eq : dist (sphereMidPt x y) w = 2⁻¹ * dist (sphereReflMap x y w) w := by
         rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm_sub, dist_eq_norm_sub,
           sphereReflMap_coe_of_mem hw0]
-        have halg : (sphereMidPt x y).1 - w.1 = (2⁻¹ : ℝ) • ((x.1 + y.1 - w.1) - w.1) := by
-          change (2⁻¹ : ℝ) • (x.1 + y.1) - w.1 = (2⁻¹ : ℝ) • ((x.1 + y.1 - w.1) - w.1)
+        have halg :
+            (sphereMidPt x y).val - w.val = (2⁻¹ : ℝ) • ((x.val + y.val - w.val) - w.val) := by
+          change (2⁻¹ : ℝ) • (x.val + y.val) - w.val =
+            (2⁻¹ : ℝ) • ((x.val + y.val - w.val) - w.val)
           module
         rw [halg, norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
       rw [hdist_eq]
@@ -906,7 +917,8 @@ private lemma sphereMidPt_and_refl_mem_halveSet
       have hdist_eq : dist (sphereReflMap x y w) z = dist w (sphereReflMap x y z) := by
         rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm_sub, dist_eq_norm_sub,
           sphereReflMap_coe_of_mem hw0, sphereReflMap_coe_of_mem hz0]
-        have halg : (x.1 + y.1 - w.1) - z.1 = -((w.1 - (x.1 + y.1 - z.1))) := by abel
+        have halg : (x.val + y.val - w.val) - z.val = -((w.val - (x.val + y.val - z.val))) := by
+          abel
         rw [halg, norm_neg]
       rw [hdist_eq]
       exact hw.2 (sphereReflMap x y z) hrz
@@ -940,7 +952,8 @@ private lemma forall_Icc_of_closed_midpoint {P : Set.Icc (0 : ℝ) 1 → Prop}
     (h0 : P ⟨0, ⟨le_rfl, zero_le_one⟩⟩)
     (h1 : P ⟨1, ⟨zero_le_one, le_rfl⟩⟩)
     (hmid : ∀ a b : Set.Icc (0 : ℝ) 1, P a → P b →
-      P ⟨2⁻¹ * (a.1 + b.1), ⟨by linarith [a.2.1, b.2.1], by linarith [a.2.2, b.2.2]⟩⟩) :
+      P ⟨2⁻¹ * (a.val + b.val),
+        ⟨by linarith [a.property.1, b.property.1], by linarith [a.property.2, b.property.2]⟩⟩) :
     ∀ t : Set.Icc (0 : ℝ) 1, P t := by
   have hdyadic : ∀ m : ℕ, ∀ k : ℕ, (hk : k ≤ 2 ^ m) →
       P ⟨(k : ℝ) / (2 : ℝ) ^ m, ⟨by positivity,
@@ -969,33 +982,33 @@ private lemma forall_Icc_of_closed_midpoint {P : Set.Icc (0 : ℝ) 1 → Prop}
         field_simp
         ring
   intro t
-  have hfloor_le : ∀ n : ℕ, ⌊t.1 * (2 : ℝ) ^ n⌋₊ ≤ 2 ^ n := fun n ↦ by
+  have hfloor_le : ∀ n : ℕ, ⌊t.val * (2 : ℝ) ^ n⌋₊ ≤ 2 ^ n := fun n ↦ by
     refine Nat.floor_le_of_le ?_
-    calc t.1 * (2 : ℝ) ^ n ≤ 1 * (2 : ℝ) ^ n :=
-          mul_le_mul_of_nonneg_right t.2.2 (by positivity)
+    calc t.val * (2 : ℝ) ^ n ≤ 1 * (2 : ℝ) ^ n :=
+          mul_le_mul_of_nonneg_right t.property.2 (by positivity)
       _ = ((2 ^ n : ℕ) : ℝ) := by push_cast; ring
   let seq : ℕ → Set.Icc (0 : ℝ) 1 := fun n ↦
-    ⟨(⌊t.1 * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n, ⟨by positivity,
+    ⟨(⌊t.val * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n, ⟨by positivity,
       (div_le_one (by positivity)).mpr (by exact_mod_cast hfloor_le n)⟩⟩
   have hseq_mem : ∀ n : ℕ, seq n ∈ {s : Set.Icc (0 : ℝ) 1 | P s} := fun n ↦
-    hdyadic n ⌊t.1 * (2 : ℝ) ^ n⌋₊ (hfloor_le n)
-  have htend_val : Tendsto (fun n : ℕ ↦ (seq n).1) atTop (𝓝 t.1) := by
+    hdyadic n ⌊t.val * (2 : ℝ) ^ n⌋₊ (hfloor_le n)
+  have htend_val : Tendsto (fun n : ℕ ↦ (seq n).val) atTop (𝓝 t.val) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     have hpow : Tendsto (fun n : ℕ ↦ (2⁻¹ : ℝ) ^ n) atTop (𝓝 0) :=
       tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
     obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hpow) ε hε
     refine ⟨N, fun n hn ↦ ?_⟩
-    have ht0 : 0 ≤ t.1 * (2 : ℝ) ^ n := mul_nonneg t.2.1 (by positivity)
-    have hle1 : (⌊t.1 * (2 : ℝ) ^ n⌋₊ : ℝ) ≤ t.1 * (2 : ℝ) ^ n := Nat.floor_le ht0
-    have hlt2 : t.1 * (2 : ℝ) ^ n < (⌊t.1 * (2 : ℝ) ^ n⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
+    have ht0 : 0 ≤ t.val * (2 : ℝ) ^ n := mul_nonneg t.property.1 (by positivity)
+    have hle1 : (⌊t.val * (2 : ℝ) ^ n⌋₊ : ℝ) ≤ t.val * (2 : ℝ) ^ n := Nat.floor_le ht0
+    have hlt2 : t.val * (2 : ℝ) ^ n < (⌊t.val * (2 : ℝ) ^ n⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-    have hd1 : (seq n).1 ≤ t.1 := (div_le_iff₀ h2pos).mpr hle1
-    have hd2 : t.1 - (2⁻¹ : ℝ) ^ n < (seq n).1 := by
-      have hdiv : t.1 < ((⌊t.1 * (2 : ℝ) ^ n⌋₊ : ℝ) + 1) / (2 : ℝ) ^ n :=
+    have hd1 : (seq n).val ≤ t.val := (div_le_iff₀ h2pos).mpr hle1
+    have hd2 : t.val - (2⁻¹ : ℝ) ^ n < (seq n).val := by
+      have hdiv : t.val < ((⌊t.val * (2 : ℝ) ^ n⌋₊ : ℝ) + 1) / (2 : ℝ) ^ n :=
         (lt_div_iff₀ h2pos).mpr hlt2
       rw [add_div, one_div, ← inv_pow] at hdiv
-      change t.1 - (2⁻¹ : ℝ) ^ n < (⌊t.1 * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n
+      change t.val - (2⁻¹ : ℝ) ^ n < (⌊t.val * (2 : ℝ) ^ n⌋₊ : ℝ) / (2 : ℝ) ^ n
       linarith
     rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hd1)]
     have hN_n := hN n hn
@@ -1008,33 +1021,34 @@ private lemma isometryEquiv_map_sphereConvPt
       NormedSpace.positiveUnitSphere (Lp ℝ 1 ν))
     (x y : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ))
     (t : ℝ) (ht : t ∈ Set.Icc 0 1) :
-    (e (sphereConvPt x y t ht) : Lp ℝ 1 ν) = t • (e x).1 + (1 - t) • (e y).1 := by
+    (e (sphereConvPt x y t ht) : Lp ℝ 1 ν) = t • (e x).val + (1 - t) • (e y).val := by
   let f : Set.Icc (0 : ℝ) 1 → NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) :=
-    fun s ↦ sphereConvPt x y s.1 s.2
+    fun s ↦ sphereConvPt x y s.val s.property
   have hf_cont : Continuous f := by
     refine Continuous.subtype_mk ?_ _
-    exact (continuous_subtype_val.smul continuous_const).add
-      ((continuous_const.sub continuous_subtype_val).smul continuous_const)
+    exact (continuous_subtypeVal.smul continuous_const).add
+      ((continuous_const.sub continuous_subtypeVal).smul continuous_const)
   have hclosed : IsClosed
-      {s : Set.Icc (0 : ℝ) 1 | (e (f s) : Lp ℝ 1 ν) = s.1 • (e x).1 + (1 - s.1) • (e y).1} :=
-    isClosed_eq (continuous_subtype_val.comp (e.continuous.comp hf_cont))
-      ((continuous_subtype_val.smul continuous_const).add
-        ((continuous_const.sub continuous_subtype_val).smul continuous_const))
+      {s : Set.Icc (0 : ℝ) 1 |
+        (e (f s) : Lp ℝ 1 ν) = s.val • (e x).val + (1 - s.val) • (e y).val} :=
+    isClosed_eq (continuous_subtypeVal.comp (e.continuous.comp hf_cont))
+      ((continuous_subtypeVal.smul continuous_const).add
+        ((continuous_const.sub continuous_subtypeVal).smul continuous_const))
   refine forall_Icc_of_closed_midpoint hclosed ?_ ?_ (fun a b ha hb ↦ ?_) ⟨t, ht⟩
   · have hf0 : f 0 = y := by ext1; simp [f, sphereConvPt]
-    change (e (f 0) : Lp ℝ 1 ν) = (0 : ℝ) • (e x).1 + (1 - (0 : ℝ)) • (e y).1
+    change (e (f 0) : Lp ℝ 1 ν) = (0 : ℝ) • (e x).val + (1 - (0 : ℝ)) • (e y).val
     simp [hf0]
   · have hf1 : f 1 = x := by ext1; simp [f, sphereConvPt]
-    change (e (f 1) : Lp ℝ 1 ν) = (1 : ℝ) • (e x).1 + (1 - (1 : ℝ)) • (e y).1
+    change (e (f 1) : Lp ℝ 1 ν) = (1 : ℝ) • (e x).val + (1 - (1 : ℝ)) • (e y).val
     simp [hf1]
-  · have hf_mid : f ⟨2⁻¹ * (a.1 + b.1),
-        ⟨by linarith [a.2.1, b.2.1], by linarith [a.2.2, b.2.2]⟩⟩ =
+  · have hf_mid : f ⟨2⁻¹ * (a.val + b.val),
+        ⟨by linarith [a.property.1, b.property.1], by linarith [a.property.2, b.property.2]⟩⟩ =
         sphereMidPt (f a) (f b) := by
       ext1
-      change (2⁻¹ * (a.1 + b.1)) • x.1 + (1 - 2⁻¹ * (a.1 + b.1)) • y.1 =
-        (2⁻¹ : ℝ) • ((a.1 • x.1 + (1 - a.1) • y.1) + (b.1 • x.1 + (1 - b.1) • y.1))
+      change (2⁻¹ * (a.val + b.val)) • x.val + (1 - 2⁻¹ * (a.val + b.val)) • y.val =
+        (2⁻¹ : ℝ) • ((a.val • x.val + (1 - a.val) • y.val) + (b.val • x.val + (1 - b.val) • y.val))
       module
-    change (e (f ⟨2⁻¹ * (a.1 + b.1), _⟩) : Lp ℝ 1 ν) = _
+    change (e (f ⟨2⁻¹ * (a.val + b.val), _⟩) : Lp ℝ 1 ν) = _
     rw [hf_mid, isometryEquiv_map_sphereMidPt e (f a) (f b)]
     change (2⁻¹ : ℝ) • ((e (f a) : Lp ℝ 1 ν) + (e (f b) : Lp ℝ 1 ν)) = _
     rw [ha, hb]
@@ -1045,7 +1059,7 @@ private noncomputable def coneExtendOne
       NormedSpace.positiveUnitSphere (Lp ℝ 1 ν))
     (u : Lp ℝ 1 μ) : Lp ℝ 1 ν := by
   classical
-  exact if hu : 0 ≤ u ∧ u ≠ 0 then ‖u‖ • (e (toPosUnitSphere hu.1 hu.2)).1 else 0
+  exact if hu : 0 ≤ u ∧ u ≠ 0 then ‖u‖ • (e (toPosUnitSphere hu.1 hu.2)).val else 0
 
 private lemma coneExtendOne_zero
     (e : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) ≃ᵢ
@@ -1061,18 +1075,18 @@ private lemma coneExtendOne_sphere
     (e : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) ≃ᵢ
       NormedSpace.positiveUnitSphere (Lp ℝ 1 ν))
     (x : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ)) :
-    coneExtendOne e x.1 = (e x).1 := by
+    coneExtendOne e x.val = (e x).val := by
   classical
-  have hx_ne : x.1 ≠ 0 := fun h0 ↦
-    zero_ne_one ((by rw [h0, norm_zero] : ‖x.1‖ = 0).symm.trans x.2.1)
+  have hx_ne : x.val ≠ 0 := fun h0 ↦
+    zero_ne_one ((by rw [h0, norm_zero] : ‖x.val‖ = 0).symm.trans x.property.1)
   dsimp only [coneExtendOne]
   split_ifs with h
   · have hsub : toPosUnitSphere h.1 h.2 = x := by
       ext1
-      change ‖x.1‖⁻¹ • x.1 = x.1
-      simp [x.2.1]
-    rw [hsub, x.2.1, one_smul]
-  · exact False.elim (h ⟨x.2.2, hx_ne⟩)
+      change ‖x.val‖⁻¹ • x.val = x.val
+      simp [x.property.1]
+    rw [hsub, x.property.1, one_smul]
+  · exact False.elim (h ⟨x.property.2, hx_ne⟩)
 
 private lemma coneExtendOne_nonneg
     (e : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) ≃ᵢ
@@ -1081,7 +1095,7 @@ private lemma coneExtendOne_nonneg
   classical
   dsimp only [coneExtendOne]
   split_ifs with h
-  · exact smul_nonneg (norm_nonneg u) (e _).2.2
+  · exact smul_nonneg (norm_nonneg u) (e _).property.2
   · exact le_rfl
 
 private lemma coneExtendOne_norm
@@ -1091,7 +1105,7 @@ private lemma coneExtendOne_norm
   classical
   dsimp only [coneExtendOne]
   split_ifs with h
-  · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg u), (e _).2.1, mul_one]
+  · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg u), (e _).property.1, mul_one]
   · have hu0 : u = 0 := by
       by_contra hne
       exact h ⟨hu, hne⟩
@@ -1142,20 +1156,20 @@ private lemma coneExtendOne_continuousOn
         have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv0
         let xu := toPosUnitSphere hu hu0
         let xv := toPosUnitSphere hv hv0
-        have hFu : coneExtendOne e u = ‖u‖ • (e xu).1 := by
-          rw [← coneExtendOne_sphere e xu, ← coneExtendOne_smul e hnu.le xu.2.2]
+        have hFu : coneExtendOne e u = ‖u‖ • (e xu).val := by
+          rw [← coneExtendOne_sphere e xu, ← coneExtendOne_smul e hnu.le xu.property.2]
           exact congrArg (coneExtendOne e) (smul_inv_smul₀ hnu.ne' u).symm
-        have hFv : coneExtendOne e v = ‖v‖ • (e xv).1 := by
-          rw [← coneExtendOne_sphere e xv, ← coneExtendOne_smul e hnv.le xv.2.2]
+        have hFv : coneExtendOne e v = ‖v‖ • (e xv).val := by
+          rw [← coneExtendOne_sphere e xv, ← coneExtendOne_smul e hnv.le xv.property.2]
           exact congrArg (coneExtendOne e) (smul_inv_smul₀ hnv.ne' v).symm
         rw [hFu, hFv]
-        have hsplit : ‖u‖ • (e xu).1 - ‖v‖ • (e xv).1 =
-            (‖u‖ - ‖v‖) • (e xu).1 + ‖v‖ • ((e xu).1 - (e xv).1) := by module
-        have hiso_uv : ‖(e xu).1 - (e xv).1‖ = ‖xu.1 - xv.1‖ := by
+        have hsplit : ‖u‖ • (e xu).val - ‖v‖ • (e xv).val =
+            (‖u‖ - ‖v‖) • (e xu).val + ‖v‖ • ((e xu).val - (e xv).val) := by module
+        have hiso_uv : ‖(e xu).val - (e xv).val‖ = ‖xu.val - xv.val‖ := by
           rw [← dist_eq_norm_sub, ← dist_eq_norm_sub, ← Subtype.dist_eq, ← Subtype.dist_eq]
           exact e.dist_eq xu xv
-        have hscaled : ‖v‖ * ‖xu.1 - xv.1‖ = ‖(‖v‖ * ‖u‖⁻¹) • u - v‖ := by
-          have hid : ‖v‖ • (xu.1 - xv.1) = (‖v‖ * ‖u‖⁻¹) • u - v := by
+        have hscaled : ‖v‖ * ‖xu.val - xv.val‖ = ‖(‖v‖ * ‖u‖⁻¹) • u - v‖ := by
+          have hid : ‖v‖ • (xu.val - xv.val) = (‖v‖ * ‖u‖⁻¹) • u - v := by
             change ‖v‖ • (‖u‖⁻¹ • u - ‖v‖⁻¹ • v) = (‖v‖ * ‖u‖⁻¹) • u - v
             rw [smul_sub, smul_smul, smul_inv_smul₀ hnv.ne']
           rw [← hid, norm_smul, Real.norm_eq_abs, abs_of_pos hnv]
@@ -1168,12 +1182,12 @@ private lemma coneExtendOne_continuousOn
             rw [abs_mul, abs_of_pos hnu]
           have hsimp : (‖v‖ * ‖u‖⁻¹ - 1) * ‖u‖ = ‖v‖ - ‖u‖ := by field_simp [hnu.ne']
           rw [hmul, hsimp]
-        calc ‖‖u‖ • (e xu).1 - ‖v‖ • (e xv).1‖
-            = ‖(‖u‖ - ‖v‖) • (e xu).1 + ‖v‖ • ((e xu).1 - (e xv).1)‖ := by rw [hsplit]
-          _ ≤ ‖(‖u‖ - ‖v‖) • (e xu).1‖ + ‖‖v‖ • ((e xu).1 - (e xv).1)‖ := norm_add_le _ _
-          _ = |‖u‖ - ‖v‖| + ‖v‖ * ‖xu.1 - xv.1‖ := by
+        calc ‖‖u‖ • (e xu).val - ‖v‖ • (e xv).val‖
+            = ‖(‖u‖ - ‖v‖) • (e xu).val + ‖v‖ • ((e xu).val - (e xv).val)‖ := by rw [hsplit]
+          _ ≤ ‖(‖u‖ - ‖v‖) • (e xu).val‖ + ‖‖v‖ • ((e xu).val - (e xv).val)‖ := norm_add_le _ _
+          _ = |‖u‖ - ‖v‖| + ‖v‖ * ‖xu.val - xv.val‖ := by
               rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hnv,
-                (e xu).2.1, mul_one, hiso_uv]
+                (e xu).property.1, mul_one, hiso_uv]
           _ = |‖u‖ - ‖v‖| + ‖(‖v‖ * ‖u‖⁻¹) • u - v‖ := by rw [hscaled]
           _ ≤ ‖u - v‖ + (‖u - v‖ + ‖u - v‖) := by
               refine add_le_add (abs_norm_sub_norm_le u v) (hscaled_le.trans (add_le_add ?_ le_rfl))
@@ -1207,7 +1221,7 @@ private lemma coneExtendOne_add
       have ht : t ∈ Set.Icc 0 1 :=
         ⟨by positivity, (div_le_one hsum_pos).mpr (le_add_of_nonneg_right hnv.le)⟩
       have h1mt : 1 - t = ‖v‖ / (‖u‖ + ‖v‖) := by dsimp only [t]; field_simp [hsum_pos.ne']; ring
-      have huv_eq : u + v = (‖u‖ + ‖v‖) • (sphereConvPt xu xv t ht).1 := by
+      have huv_eq : u + v = (‖u‖ + ‖v‖) • (sphereConvPt xu xv t ht).val := by
         change u + v = (‖u‖ + ‖v‖) • (t • (‖u‖⁻¹ • u) + (1 - t) • (‖v‖⁻¹ • v))
         rw [smul_add, smul_smul, smul_smul, smul_smul, smul_smul, h1mt]
         have hc1 : (‖u‖ + ‖v‖) * t * ‖u‖⁻¹ = 1 := by
@@ -1215,13 +1229,13 @@ private lemma coneExtendOne_add
         have hc2 : (‖u‖ + ‖v‖) * (‖v‖ / (‖u‖ + ‖v‖)) * ‖v‖⁻¹ = 1 := by
           field_simp [hsum_pos.ne', hnv.ne']
         rw [hc1, hc2, one_smul, one_smul]
-      have hFu : coneExtendOne e u = ‖u‖ • (e xu).1 := by
-        rw [← coneExtendOne_sphere e xu, ← coneExtendOne_smul e hnu.le xu.2.2]
+      have hFu : coneExtendOne e u = ‖u‖ • (e xu).val := by
+        rw [← coneExtendOne_sphere e xu, ← coneExtendOne_smul e hnu.le xu.property.2]
         exact congrArg (coneExtendOne e) (smul_inv_smul₀ hnu.ne' u).symm
-      have hFv : coneExtendOne e v = ‖v‖ • (e xv).1 := by
-        rw [← coneExtendOne_sphere e xv, ← coneExtendOne_smul e hnv.le xv.2.2]
+      have hFv : coneExtendOne e v = ‖v‖ • (e xv).val := by
+        rw [← coneExtendOne_sphere e xv, ← coneExtendOne_smul e hnv.le xv.property.2]
         exact congrArg (coneExtendOne e) (smul_inv_smul₀ hnv.ne' v).symm
-      rw [huv_eq, coneExtendOne_smul e hsum_pos.le (sphereConvPt xu xv t ht).2.2,
+      rw [huv_eq, coneExtendOne_smul e hsum_pos.le (sphereConvPt xu xv t ht).property.2,
         coneExtendOne_sphere e (sphereConvPt xu xv t ht),
         isometryEquiv_map_sphereConvPt e xu xv t ht, smul_add, smul_smul, smul_smul, h1mt,
         hFu, hFv]
@@ -1237,7 +1251,7 @@ theorem existsUnique_linearIsometryEquiv_of_positiveUnitSphere_one
     (hsurj : Function.Surjective Δ) (hiso : Isometry Δ) :
     ∃! T : Lp ℝ 1 μ ≃ₗᵢ[ℝ] Lp ℝ 1 ν,
       (∀ u, 0 ≤ T u ↔ 0 ≤ u) ∧
-        ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ), T x.1 = (Δ x).1 := by
+        ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ), T x.val = (Δ x).val := by
   let e : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) ≃ᵢ
       NormedSpace.positiveUnitSphere (Lp ℝ 1 ν) :=
     { Equiv.ofBijective Δ ⟨hiso.injective, hsurj⟩ with isometry_toFun := hiso }
@@ -1247,13 +1261,14 @@ theorem existsUnique_linearIsometryEquiv_of_positiveUnitSphere_one
       · rw [hu0, coneExtendOne_zero, coneExtendOne_zero]
       · have hn : 0 < ‖u‖ := norm_pos_iff.mpr hu0
         let xu := toPosUnitSphere hu hu0
-        have hu_eq : u = ‖u‖ • xu.1 := (smul_inv_smul₀ hn.ne' u).symm
+        have hu_eq : u = ‖u‖ • xu.val := (smul_inv_smul₀ hn.ne' u).symm
         calc coneExtendOne e.symm (coneExtendOne e u)
-            = coneExtendOne e.symm (coneExtendOne e (‖u‖ • xu.1)) :=
+            = coneExtendOne e.symm (coneExtendOne e (‖u‖ • xu.val)) :=
               congrArg (fun z ↦ coneExtendOne e.symm (coneExtendOne e z)) hu_eq
-          _ = ‖u‖ • (e.symm (e xu)).1 := by
-              rw [coneExtendOne_smul e hn.le xu.2.2, coneExtendOne_sphere e xu,
-                coneExtendOne_smul e.symm hn.le (e xu).2.2, coneExtendOne_sphere e.symm (e xu)]
+          _ = ‖u‖ • (e.symm (e xu)).val := by
+              rw [coneExtendOne_smul e hn.le xu.property.2, coneExtendOne_sphere e xu,
+                coneExtendOne_smul e.symm hn.le (e xu).property.2,
+                coneExtendOne_sphere e.symm (e xu)]
           _ = u := by rw [e.symm_apply_apply, ← hu_eq]
   have hGF : ∀ {v : Lp ℝ 1 ν}, 0 ≤ v → coneExtendOne e (coneExtendOne e.symm v) = v :=
     fun {v} hv ↦ by
@@ -1261,24 +1276,25 @@ theorem existsUnique_linearIsometryEquiv_of_positiveUnitSphere_one
       · rw [hv0, coneExtendOne_zero, coneExtendOne_zero]
       · have hn : 0 < ‖v‖ := norm_pos_iff.mpr hv0
         let yv := toPosUnitSphere hv hv0
-        have hv_eq : v = ‖v‖ • yv.1 := (smul_inv_smul₀ hn.ne' v).symm
+        have hv_eq : v = ‖v‖ • yv.val := (smul_inv_smul₀ hn.ne' v).symm
         calc coneExtendOne e (coneExtendOne e.symm v)
-            = coneExtendOne e (coneExtendOne e.symm (‖v‖ • yv.1)) :=
+            = coneExtendOne e (coneExtendOne e.symm (‖v‖ • yv.val)) :=
               congrArg (fun z ↦ coneExtendOne e (coneExtendOne e.symm z)) hv_eq
-          _ = ‖v‖ • (e (e.symm yv)).1 := by
-              rw [coneExtendOne_smul e.symm hn.le yv.2.2, coneExtendOne_sphere e.symm yv,
-                coneExtendOne_smul e hn.le (e.symm yv).2.2, coneExtendOne_sphere e (e.symm yv)]
+          _ = ‖v‖ • (e (e.symm yv)).val := by
+              rw [coneExtendOne_smul e.symm hn.le yv.property.2, coneExtendOne_sphere e.symm yv,
+                coneExtendOne_smul e hn.le (e.symm yv).property.2,
+                coneExtendOne_sphere e (e.symm yv)]
           _ = v := by rw [e.apply_symm_apply, ← hv_eq]
   let T := linearIsometryEquivOfPositiveCone ENNReal.one_ne_top (coneExtendOne e)
     (coneExtendOne e.symm) (fun _ ↦ coneExtendOne_nonneg e) (fun _ ↦ coneExtendOne_nonneg e.symm)
     hFG hGF (coneExtendOne_norm e) (coneExtendOne_smul e) (coneExtendOne_continuousOn e)
     (fun hu hv _ ↦ coneExtendOne_add e hu hv)
-  have hT_eq : ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ), T x.1 = (Δ x).1 := fun x ↦ by
-    change linearIsometryEquivOfPositiveCone _ _ _ _ _ _ _ _ _ _ _ x.1 = (Δ x).1
+  have hT_eq : ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ), T x.val = (Δ x).val := fun x ↦ by
+    change linearIsometryEquivOfPositiveCone _ _ _ _ _ _ _ _ _ _ _ x.val = (Δ x).val
     rw [linearIsometryEquivOfPositiveCone_apply_of_nonneg ENNReal.one_ne_top (coneExtendOne e)
       (coneExtendOne e.symm) (fun _ ↦ coneExtendOne_nonneg e) (fun _ ↦ coneExtendOne_nonneg e.symm)
       hFG hGF (coneExtendOne_norm e) (coneExtendOne_smul e) (coneExtendOne_continuousOn e)
-      (fun hu hv _ ↦ coneExtendOne_add e hu hv) x.2.2]
+      (fun hu hv _ ↦ coneExtendOne_add e hu hv) x.property.2]
     exact coneExtendOne_sphere e x
   refine ⟨T, ⟨linearIsometryEquivOfPositiveCone_nonneg_iff ENNReal.one_ne_top (coneExtendOne e)
     (coneExtendOne e.symm) (fun _ ↦ coneExtendOne_nonneg e) (fun _ ↦ coneExtendOne_nonneg e.symm)
@@ -1289,11 +1305,11 @@ theorem existsUnique_linearIsometryEquiv_of_positiveUnitSphere_one
     · simp [hu0]
     · have hn : 0 < ‖u‖ := norm_pos_iff.mpr hu0
       let xu := toPosUnitSphere hu hu0
-      have hu_eq : u = ‖u‖ • xu.1 := (smul_inv_smul₀ hn.ne' u).symm
-      calc S u = S (‖u‖ • xu.1) := congrArg S hu_eq
-        _ = ‖u‖ • S xu.1 := map_smul S _ _
-        _ = ‖u‖ • T xu.1 := by rw [hS_eq xu, hT_eq xu]
-        _ = T (‖u‖ • xu.1) := (map_smul T _ _).symm
+      have hu_eq : u = ‖u‖ • xu.val := (smul_inv_smul₀ hn.ne' u).symm
+      calc S u = S (‖u‖ • xu.val) := congrArg S hu_eq
+        _ = ‖u‖ • S xu.val := map_smul S _ _
+        _ = ‖u‖ • T xu.val := by rw [hS_eq xu, hT_eq xu]
+        _ = T (‖u‖ • xu.val) := (map_smul T _ _).symm
         _ = T u := congrArg T hu_eq.symm
   refine LinearIsometryEquiv.ext fun f ↦ ?_
   rw [eq_posPart_sub_negPart f, map_sub, map_sub, hcone _ le_sup_right, hcone _ le_sup_right]
@@ -1306,7 +1322,7 @@ theorem existsUnique_isComplexLinearIsometricOrderIso_of_positiveUnitSphere_one
     (hsurj : Function.Surjective Δ) (hiso : Isometry Δ) :
     ∃! Φ : Lp ℂ 1 μ ≃ₗᵢ[ℂ] Lp ℂ 1 ν,
       NormedSpace.IsComplexLinearIsometricOrderIso Φ ∧
-        ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ 1 μ), Φ x.1 = (Δ x).1 := by
+        ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ 1 μ), Φ x.val = (Δ x).val := by
   let e₁ := realPositiveUnitSphereEquiv (μ := μ) (p := 1)
   let e₂ := realPositiveUnitSphereEquiv (μ := ν) (p := 1)
   let Δ₀ : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) →
@@ -1317,17 +1333,18 @@ theorem existsUnique_isComplexLinearIsometricOrderIso_of_positiveUnitSphere_one
       (e₂.symm.surjective.comp (hsurj.comp e₁.surjective))
       (e₂.symm.isometry.comp (hiso.comp e₁.isometry))
   let Φ : Lp ℂ 1 μ ≃ₗᵢ[ℂ] Lp ℂ 1 ν := complexifyOrderIso T₀ hT₀_ord
-  have hΦ_sphere : ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ 1 μ), Φ x.1 = (Δ x).1 := fun x ↦ by
+  have hΦ_sphere :
+      ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ 1 μ), Φ x.val = (Δ x).val := fun x ↦ by
     let u : NormedSpace.positiveUnitSphere (Lp ℝ 1 μ) := e₁.symm x
     have hxu : x = e₁ u := (e₁.apply_symm_apply x).symm
-    have hval : x.1 = ofRealLI ℂ 1 μ u.1 :=
+    have hval : x.val = ofRealLI ℂ 1 μ u.val :=
       (congrArg Subtype.val hxu).trans (realPositiveUnitSphereEquiv_coe u)
-    calc Φ x.1 = complexifyOrderIso T₀ hT₀_ord (ofRealLI ℂ 1 μ u.1) := by rw [hval]
-      _ = ofRealLI ℂ 1 ν (T₀ u.1) := complexifyOrderIso_ofReal T₀ hT₀_ord u.1
-      _ = ofRealLI ℂ 1 ν (Δ₀ u).1 := by rw [hT₀_eq u]
-      _ = (e₂ (Δ₀ u)).1 := (realPositiveUnitSphereEquiv_coe (Δ₀ u)).symm
-      _ = (Δ x).1 := by
-          change (e₂ (e₂.symm (Δ (e₁ u)))).1 = (Δ x).1
+    calc Φ x.val = complexifyOrderIso T₀ hT₀_ord (ofRealLI ℂ 1 μ u.val) := by rw [hval]
+      _ = ofRealLI ℂ 1 ν (T₀ u.val) := complexifyOrderIso_ofReal T₀ hT₀_ord u.val
+      _ = ofRealLI ℂ 1 ν (Δ₀ u).val := by rw [hT₀_eq u]
+      _ = (e₂ (Δ₀ u)).val := (realPositiveUnitSphereEquiv_coe (Δ₀ u)).symm
+      _ = (Δ x).val := by
+          change (e₂ (e₂.symm (Δ (e₁ u)))).val = (Δ x).val
           rw [e₂.apply_symm_apply, ← hxu]
   refine ⟨Φ, ⟨complexifyOrderIso_isOrderIso T₀ hT₀_ord, hΦ_sphere⟩, fun Ψ ⟨_, hΨ_sphere⟩ ↦ ?_⟩
   have hlin := eq_of_eqOn_positiveUnitSphere Ψ.toLinearIsometry.toLinearMap

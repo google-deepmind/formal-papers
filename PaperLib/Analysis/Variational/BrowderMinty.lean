@@ -7,6 +7,7 @@ import PaperLib.Analysis.Variational.DirectMethod
 import PaperLib.Topology.FixedPoint.KyFanEquilibrium
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 
 /-!
@@ -60,6 +61,12 @@ provides infinite-dimensional nonlinear witnesses on `ℓ²(ℕ)` alongside shar
 * `NonlinearAnalysis.bijective_lp_two_add_norm_sq_smul`,
   `NonlinearAnalysis.strictMono_and_not_surjective_div_one_add_abs`,
   `NonlinearAnalysis.exists_ne_isDualVariationalInequalitySol_Icc_zero`.
+
+## References
+
+* Dambaru Bhatta, Saugata Ghosh, S. M. Mallikarjunaiah, *Computational investigation of
+  crack-tip fields in a compressed nonlinear strain-limiting material*, arXiv:2508.07175 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -987,7 +994,7 @@ theorem exists_isDualVariationalInequalitySol_of_isBounded
       ext ⟨w, hwKw⟩
       simp [F, φ, map_sub, sub_nonneg]
     rw [hpre]
-    exact (isClosed_weakSpace_le_strongDual φ (φ (e v))).preimage continuous_subtype_val
+    exact (isClosed_weakSpace_le_strongDual φ (φ (e v))).preimage continuous_subtypeVal
   obtain ⟨wStar, hwKw, hwAll⟩ :=
     hF_kkm.exists_mem_forall_mem_of_isCompact Subset.rfl hKw_ne hKw_comp hKw_conv hF_closed
   refine ⟨e wStar, (isDualVariationalInequalitySol_iff_minty hC_conv hhemi hmono).mpr
@@ -1102,10 +1109,10 @@ theorem exists_affine_subspace_dual_eq
     hC_conv hu₀C hhemi hmono hcoerc L
   refine ⟨u, huC, fun w ↦ ?_⟩
   have hpos_mem : u + (w : E) ∈ C := by
-    simpa only [C, mem_ofPred_eq, add_sub_right_comm] using V₀.add_mem huC w.2
+    simpa only [C, mem_ofPred_eq, add_sub_right_comm] using V₀.add_mem huC w.property
   have hneg_mem : u - (w : E) ∈ C := by
     have hrew : u - (w : E) - u₀ = (u - u₀) - (w : E) := by abel
-    simpa only [C, mem_ofPred_eq, hrew] using V₀.sub_mem huC w.2
+    simpa only [C, mem_ofPred_eq, hrew] using V₀.sub_mem huC w.property
   have h₁ := huVI (u + (w : E)) hpos_mem
   have h₂ := huVI (u - (w : E)) hneg_mem
   rw [add_sub_cancel_left, sub_apply, hL w] at h₁

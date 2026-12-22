@@ -46,6 +46,8 @@ normalizers in finite solvable groups:
   De Gruyter, 1992, DOI `10.1515/9783110870138`.
 - D. J. S. Robinson, *A Course in the Theory of Groups*, Graduate Texts in Mathematics **80**,
   Springer, 1982, DOI `10.1007/978-1-4684-0128-8`.
+* Ting Gong, Yuan Lu, Yong Yang, Michael Ruofan Zeng, *On Intersections of System Normalizers*,
+  arXiv:2609.22764 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -588,8 +590,8 @@ private lemma exists_gen_of_card_eq_two {G : Type*} [_root_.Group G] {K : _root_
       refine _root_.Subgroup.mem_zpowers_iff.mpr ⟨k, ?_⟩
       exact congrArg Subtype.val hk
     · rintro ⟨k, rfl⟩
-      exact K.zpow_mem u.2 k
-  refine ⟨u.1, hx1, hx2, ?_⟩
+      exact K.zpow_mem u.property k
+  refine ⟨u.val, hx1, hx2, ?_⟩
   exact (congrArg SetLike.coe hKeq).trans (zpowers_eq_pair_of_mul_self_eq_one hx2)
 
 private lemma normalizer_eq_self_of_card_two_fin_three
@@ -640,7 +642,7 @@ private lemma card_zpowers_of_ne_one_of_mul_self {G : Type*} [_root_.Group G] {x
     have := Set.ext_iff.mp hset y
     simpa [SetLike.mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff] using this
   let e : _root_.Subgroup.zpowers x ≃ Bool :=
-    { toFun := fun y ↦ if y.1 = 1 then false else true
+    { toFun := fun y ↦ if y.val = 1 then false else true
       invFun := fun b ↦ match b with
         | false => 1
         | true => ⟨x, _root_.Subgroup.mem_zpowers x⟩

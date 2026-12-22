@@ -55,6 +55,8 @@ active strict-inequality element on every nonempty open subset `Ω ⊆ E`.
   Springer, 2015, doi:10.1007/978-3-319-22870-9.
 * E. B. Davies, *Spectral Theory and Differential Operators*, Cambridge University Press, 1995,
   doi:10.1017/CBO9780511623721.
+* Can Zhang, *Quantitative unique continuation for the heat equation with Coulomb potentials*,
+  arXiv:1707.07744 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -92,7 +94,8 @@ theorem W1p.integral_norm_gradient_sq_eq_hardy_iff {Omega : Opens E} (x₀ : E)
     let u₀ : W1p0 mu Omega 2 := ⟨u, (ClosedSubmodule.mem_toSubmodule_iff _ _).2 hu⟩
     let U₀ : W1p0 mu ⊤ 2 := W1p0.extendByZeroL le_top u₀
     let U : W1p mu ⊤ 2 := (U₀ : W1p mu ⊤ 2)
-    have hU_mem : U ∈ w1p0Submodule mu ⊤ 2 := (ClosedSubmodule.mem_toSubmodule_iff _ _).1 U₀.2
+    have hU_mem : U ∈ w1p0Submodule mu ⊤ 2 :=
+        (ClosedSubmodule.mem_toSubmodule_iff _ _).1 U₀.property
     have hU_grad_sq : (∫ x in (⊤ : Opens E), ‖W1p.gradient U x‖ ^ 2 ∂mu) =
         ∫ x in Omega, ‖W1p.gradient u x‖ ^ 2 ∂mu := by
       rw [W1p.integral_norm_gradient_sq_eq_norm_gradient_sq,
@@ -340,14 +343,14 @@ theorem W1p.integral_norm_gradient_sq_eq_hardy_iff {Omega : Opens E} (x₀ : E)
       exact h1.trans (Lp.coeFn_zero E 2 _).symm
     have hU_eq0 : U = 0 := by
       refine W1p.ext ?_ ?_
-      · rw [hU_val0, ← W1p.valueL_apply, map_zero]
-      · rw [hU_grad0, ← W1p.gradientL_apply, map_zero]
+      · rw [hU_val0, map_zero]
+      · rw [hU_grad0, map_zero]
     have hu_eq : W1p.restrictL (le_top : Omega ≤ ⊤) U = u := by
       simpa [U, U₀, u₀] using W1p0.restrictL_extendByZeroL (le_top : Omega ≤ ⊤) u₀
     rw [← hu_eq, hU_eq0, map_zero]
   · subst h0
-    have hg0 : W1p.gradient (0 : W1p mu Omega 2) = 0 := by rw [← W1p.gradientL_apply, map_zero]
-    have hv0 : W1p.value (0 : W1p mu Omega 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+    have hg0 : W1p.gradient (0 : W1p mu Omega 2) = 0 := map_zero _
+    have hv0 : W1p.value (0 : W1p mu Omega 2) = 0 := map_zero _
     rw [hg0, hv0]
     have hi1 : ∫ x in Omega, ‖(0 : Lp E 2 (mu.restrict Omega)) x‖ ^ 2 ∂mu = 0 := by
       refine integral_eq_zero_of_ae ?_
@@ -415,8 +418,7 @@ theorem W1p0.norm_hardyL_pos_of_ne_zero {Omega : Opens E} {p : ENNReal} [Fact (1
       (div_eq_zero_iff.1 hx1.symm).resolve_right (norm_sub_pos_iff.2 hxne).ne'
     rw [hval0, hx3, Pi.zero_apply]
   have hval_eq : W1p.value (u : W1p mu Omega p) = W1p.value (0 : W1p mu Omega p) := by
-    have hv0 : W1p.value (0 : W1p mu Omega p) = 0 := by rw [← W1p.valueL_apply, map_zero]
-    rw [hv0]
+    rw [map_zero]
     exact Lp.ext hval_ae
   exact Subtype.ext (W1p.ext_value hval_eq)
 
@@ -451,7 +453,7 @@ theorem W1p0.norm_hardyL_lt_of_ne_zero {Omega : Opens E} (x₀ : E)
     field_simp [hn2_ne]
   rw [← W1p.integral_norm_gradient_sq_eq_norm_gradient_sq, hnorm_sq] at hsq_eq
   exact hu (Subtype.ext ((W1p.integral_norm_gradient_sq_eq_hardy_iff x₀ hn3
-    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)).1 hsq_eq))
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)).1 hsq_eq))
 
 /-- **Existence of an active strict Hardy element on any nonempty open set.** In dimension
 `2 < finrank ℝ E`, on any nonempty open set `Omega : Opens E` and around any pole `x₀ : E`, there
@@ -465,7 +467,7 @@ theorem W1p0.exists_norm_hardyL_pos_and_lt {Omega : Opens E} (hΩ : (Omega : Set
           (2 / ((finrank ℝ E : ℝ) - 2)) * ‖W1p.gradient (u : W1p mu Omega 2)‖ := by
   obtain ⟨u, hu_val⟩ := W1p0.exists_value_ne_zero (mu := mu) (p := 2) hΩ
   have hu_ne : u ≠ 0 := fun h0 ↦
-    hu_val (by rw [h0, Submodule.coe_zero, ← W1p.valueL_apply, map_zero])
+    hu_val (by rw [h0, Submodule.coe_zero, map_zero])
   exact ⟨u, hu_ne, W1p0.norm_hardyL_pos_of_ne_zero x₀ ENNReal.ofNat_ne_top h2lt hu_ne,
     W1p0.norm_hardyL_lt_of_ne_zero x₀ h2lt hu_ne⟩
 

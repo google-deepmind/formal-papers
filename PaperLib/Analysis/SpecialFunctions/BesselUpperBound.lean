@@ -40,6 +40,11 @@ All results are proved under standard Lean axioms.
   concrete numerical checks at `ν = 0, -1/2, 1/2` (`j_{0, 1} < √6`,
   `√2 < j_{-1/2, 1} = π / 2 < √(5 / 2)`, `√6 < j_{1/2, 1} = π < √(21 / 2)`) and boundary
   sharpness showing failure at `ν = -1`.
+
+## References
+
+* Kei Funano, *Some universal inequalities for Dirichlet eigenvalues of the Laplacian on a
+  Euclidean convex domain*, arXiv:2604.11114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

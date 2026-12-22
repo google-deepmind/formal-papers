@@ -43,19 +43,19 @@ Stieltjes boundary-support integrals, and filtration adaptedness preservation.
 
 ## Source correspondence
 
-- `\label{sec:two_barrier_skorokhod}`: `RoughPath.IsTwoBarrierSkorokhodOn`,
+- `RoughPath.IsTwoBarrierSkorokhodOn`,
   `RoughPath.twoBarrierReflectOn`, `RoughPath.twoBarrierReflect`,
   `RoughPath.twoBarrierStieltjesPos`, `RoughPath.setIntegral_comp_twoBarrierReflect_pos`,
   `RoughPath.StronglyAdapted.twoBarrierReflect`
-- `\label{def:two_barrier_skorokhod_problem}`: `RoughPath.IsTwoBarrierSkorokhodOn`,
+- `RoughPath.IsTwoBarrierSkorokhodOn`,
   `RoughPath.isTwoBarrierSkorokhodOn_def`, `RoughPath.isTwoBarrierSkorokhodOn_iff`
-- `\label{thm:two_barrier_lipschitz_and_uniqueness}`:
+-
   `RoughPath.IsTwoBarrierSkorokhodOn.abs_net_regulator_sub_le`,
   `RoughPath.IsTwoBarrierSkorokhodOn.abs_reflect_sub_le`,
   `RoughPath.IsTwoBarrierSkorokhodOn.abs_net_regulator_sub_le_sSup`,
   `RoughPath.IsTwoBarrierSkorokhodOn.abs_reflect_sub_le_sSup`,
   `RoughPath.IsTwoBarrierSkorokhodOn.eq_of_continuousOn`
-- `\label{thm:two_barrier_existence_compact_and_halfline}`:
+-
   `RoughPath.exists_isTwoBarrierSkorokhodOn`, `RoughPath.twoBarrierRegPosOn`,
   `RoughPath.twoBarrierRegNegOn`, `RoughPath.twoBarrierReflectOn`,
   `RoughPath.twoBarrierReflectOn_def`, `RoughPath.continuousOn_twoBarrierRegPosOn`,
@@ -77,7 +77,7 @@ Stieltjes boundary-support integrals, and filtration adaptedness preservation.
   `RoughPath.twoBarrierReflect_mem_Icc`, `RoughPath.abs_twoBarrierNetReg_sub_le`,
   `RoughPath.abs_twoBarrierReflect_sub_le`, `RoughPath.exists_isTwoBarrierSkorokhodOn_both_pos`,
   `RoughPath.not_isTwoBarrierSkorokhodOn_of_lt`, `RoughPath.exists_not_isTwoBarrierSkorokhodOn`
-- `\label{thm:two_barrier_stieltjes_and_adapted}`:
+-
   `RoughPath.twoBarrierStieltjesPos`, `RoughPath.twoBarrierStieltjesNeg`,
   `RoughPath.measure_singleton_twoBarrierStieltjesPos`,
   `RoughPath.measure_singleton_twoBarrierStieltjesNeg`,
@@ -90,6 +90,11 @@ Stieltjes boundary-support integrals, and filtration adaptedness preservation.
   `RoughPath.setIntegral_indicator_singleton_twoBarrierReflect_neg`,
   `RoughPath.StronglyAdapted.twoBarrierRegPos`, `RoughPath.StronglyAdapted.twoBarrierRegNeg`,
   `RoughPath.StronglyAdapted.twoBarrierReflect`
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -962,9 +967,6 @@ theorem tendstoUniformlyOn_twoBarrierRegNegOn
 
 /-! ### Global Half-Line Two-Barrier Reflection on `ℝ≥0` -/
 
-private lemma continuous_coe_toNNReal : Continuous Real.toNNReal :=
-  (continuous_id.max continuous_const).subtype_mk _
-
 /-- Global lower-barrier Skorokhod regulator on $\mathbb{R}_{\ge 0}$. -/
 noncomputable def twoBarrierRegPos (α β : ℝ) (x : ℝ≥0 → ℝ) (t : ℝ≥0) : ℝ :=
   twoBarrierRegPosOn α β 0 t (fun s ↦ x s.toNNReal) t
@@ -1015,42 +1017,42 @@ theorem twoBarrierReflect_zero {α β : ℝ} (hαβ : α ≤ β) (x : ℝ≥0 �
 theorem twoBarrierReflect_eq_twoBarrierReflectOn {α β : ℝ} {x : ℝ≥0 → ℝ} {t T : ℝ≥0}
     (hαβ : α < β) (hx : Continuous x) (htT : t ≤ T) :
     twoBarrierReflect α β x t = twoBarrierReflectOn α β 0 T (fun s ↦ x s.toNNReal) t :=
-  (twoBarrierReflectOn_eq_of_le hαβ (hx.comp continuous_coe_toNNReal).continuousOn
+  (twoBarrierReflectOn_eq_of_le hαβ (hx.comp continuous_real_toNNReal).continuousOn
     (by exact_mod_cast htT) ⟨t.coe_nonneg, le_rfl⟩).symm
 
 /-- On $[0, T]$, `RoughPath.twoBarrierRegPos` agrees at $t \le T$ with `twoBarrierRegPosOn`. -/
 theorem twoBarrierRegPos_eq_twoBarrierRegPosOn {α β : ℝ} {x : ℝ≥0 → ℝ} {t T : ℝ≥0}
     (hαβ : α < β) (hx : Continuous x) (htT : t ≤ T) :
     twoBarrierRegPos α β x t = twoBarrierRegPosOn α β 0 T (fun s ↦ x s.toNNReal) t :=
-  (twoBarrierRegPosOn_eq_of_le hαβ (hx.comp continuous_coe_toNNReal).continuousOn
+  (twoBarrierRegPosOn_eq_of_le hαβ (hx.comp continuous_real_toNNReal).continuousOn
     (by exact_mod_cast htT) ⟨t.coe_nonneg, le_rfl⟩).symm
 
 /-- On $[0, T]$, `RoughPath.twoBarrierRegNeg` agrees at $t \le T$ with `twoBarrierRegNegOn`. -/
 theorem twoBarrierRegNeg_eq_twoBarrierRegNegOn {α β : ℝ} {x : ℝ≥0 → ℝ} {t T : ℝ≥0}
     (hαβ : α < β) (hx : Continuous x) (htT : t ≤ T) :
     twoBarrierRegNeg α β x t = twoBarrierRegNegOn α β 0 T (fun s ↦ x s.toNNReal) t :=
-  (twoBarrierRegNegOn_eq_of_le hαβ (hx.comp continuous_coe_toNNReal).continuousOn
+  (twoBarrierRegNegOn_eq_of_le hαβ (hx.comp continuous_real_toNNReal).continuousOn
     (by exact_mod_cast htT) ⟨t.coe_nonneg, le_rfl⟩).symm
 
 /-- Midpoint mirror duality for `RoughPath.twoBarrierReflect` on $\mathbb{R}_{\ge 0}$. -/
 theorem twoBarrierReflect_eq_mirror {α β : ℝ} {x : ℝ≥0 → ℝ}
     (hαβ : α < β) (hx : Continuous x) (t : ℝ≥0) :
     twoBarrierReflect α β x t = α + β - twoBarrierReflect α β (fun s ↦ α + β - x s) t :=
-  twoBarrierReflectOn_eq_mirror hαβ (hx.comp continuous_coe_toNNReal).continuousOn
+  twoBarrierReflectOn_eq_mirror hαβ (hx.comp continuous_real_toNNReal).continuousOn
     ⟨t.coe_nonneg, le_rfl⟩
 
 /-- Midpoint mirror duality for `RoughPath.twoBarrierRegPos` on $\mathbb{R}_{\ge 0}$. -/
 theorem twoBarrierRegPos_eq_mirror {α β : ℝ} {x : ℝ≥0 → ℝ}
     (hαβ : α < β) (hx : Continuous x) (t : ℝ≥0) :
     twoBarrierRegPos α β x t = twoBarrierRegNeg α β (fun s ↦ α + β - x s) t :=
-  twoBarrierRegPosOn_eq_mirror hαβ (hx.comp continuous_coe_toNNReal).continuousOn
+  twoBarrierRegPosOn_eq_mirror hαβ (hx.comp continuous_real_toNNReal).continuousOn
     ⟨t.coe_nonneg, le_rfl⟩
 
 /-- Midpoint mirror duality for `RoughPath.twoBarrierRegNeg` on $\mathbb{R}_{\ge 0}$. -/
 theorem twoBarrierRegNeg_eq_mirror {α β : ℝ} {x : ℝ≥0 → ℝ}
     (hαβ : α < β) (hx : Continuous x) (t : ℝ≥0) :
     twoBarrierRegNeg α β x t = twoBarrierRegPos α β (fun s ↦ α + β - x s) t :=
-  twoBarrierRegNegOn_eq_mirror hαβ (hx.comp continuous_coe_toNNReal).continuousOn
+  twoBarrierRegNegOn_eq_mirror hαβ (hx.comp continuous_real_toNNReal).continuousOn
     ⟨t.coe_nonneg, le_rfl⟩
 
 /-- Continuity of `RoughPath.twoBarrierRegPos` on $\mathbb{R}_{\ge 0}$. -/
@@ -1059,7 +1061,7 @@ theorem continuous_twoBarrierRegPos {α β : ℝ} {x : ℝ≥0 → ℝ}
   rw [continuous_iff_continuousAt]; intro t; let T : ℝ≥0 := t + 1
   have hcont_on : ContinuousOn
       (fun s : ℝ≥0 ↦ twoBarrierRegPosOn α β 0 T (fun u ↦ x u.toNNReal) s) (Set.Iic T) :=
-    (continuousOn_twoBarrierRegPosOn hαβ (hx.comp continuous_coe_toNNReal).continuousOn).comp
+    (continuousOn_twoBarrierRegPosOn hαβ (hx.comp continuous_real_toNNReal).continuousOn).comp
       NNReal.continuous_coe.continuousOn fun s hs ↦ ⟨s.coe_nonneg, by exact_mod_cast hs⟩
   exact (hcont_on.congr fun s hs ↦ twoBarrierRegPos_eq_twoBarrierRegPosOn hαβ hx hs).continuousAt
     (Iic_mem_nhds (lt_add_one t))
@@ -1084,7 +1086,7 @@ theorem monotone_twoBarrierRegPos {α β : ℝ} {x : ℝ≥0 → ℝ}
     (hαβ : α < β) (hx : Continuous x) : Monotone (twoBarrierRegPos α β x) := fun s t hst ↦ by
   rw [twoBarrierRegPos_eq_twoBarrierRegPosOn hαβ hx hst, twoBarrierRegPos_def]
   exact (isTwoBarrierSkorokhodOn_twoBarrierReflectOn hαβ
-    (hx.comp continuous_coe_toNNReal).continuousOn).2.2.2.2.1
+    (hx.comp continuous_real_toNNReal).continuousOn).2.2.2.2.1
     ⟨s.coe_nonneg, by exact_mod_cast hst⟩ ⟨t.coe_nonneg, le_rfl⟩ (by exact_mod_cast hst)
 
 /-- Monotonicity of `RoughPath.twoBarrierRegNeg` on $\mathbb{R}_{\ge 0}$. -/
@@ -1109,7 +1111,7 @@ theorem twoBarrierReflect_mem_Icc {α β : ℝ} {x : ℝ≥0 → ℝ}
     (hαβ : α < β) (hx : Continuous x) (t : ℝ≥0) :
     twoBarrierReflect α β x t ∈ Set.Icc α β :=
   (isTwoBarrierSkorokhodOn_twoBarrierReflectOn hαβ
-    (hx.comp continuous_coe_toNNReal).continuousOn).2.1 t ⟨t.coe_nonneg, le_rfl⟩
+    (hx.comp continuous_real_toNNReal).continuousOn).2.1 t ⟨t.coe_nonneg, le_rfl⟩
 
 /-- Off-boundary flatness of `RoughPath.twoBarrierRegPos` on $[s, t] \subseteq \mathbb{R}_{\ge 0}$.
 -/
@@ -1119,7 +1121,7 @@ theorem twoBarrierRegPos_eq_of_gt {α β : ℝ} {x : ℝ≥0 → ℝ} {s t : ℝ
     twoBarrierRegPos α β x t = twoBarrierRegPos α β x s := by
   rw [twoBarrierRegPos_def, twoBarrierRegPos_eq_twoBarrierRegPosOn hαβ hx hst]
   refine (isTwoBarrierSkorokhodOn_twoBarrierReflectOn hαβ
-    (hx.comp continuous_coe_toNNReal).continuousOn).2.2.2.2.2.2.1
+    (hx.comp continuous_real_toNNReal).continuousOn).2.2.2.2.2.2.1
     ⟨s.coe_nonneg, by exact_mod_cast hst⟩ ⟨t.coe_nonneg, le_rfl⟩ (by exact_mod_cast hst)
     fun u hu ↦ ?_
   have hu_nn : 0 ≤ u := s.coe_nonneg.trans hu.1
@@ -1144,8 +1146,8 @@ theorem abs_twoBarrierNetReg_sub_le {α β C : ℝ} {x y : ℝ≥0 → ℝ} {T :
     (hαβ : α < β) (hx : Continuous x) (hy : Continuous y) (hC : ∀ s ≤ T, |x s - y s| ≤ C) :
     |(twoBarrierRegPos α β x T - twoBarrierRegNeg α β x T) -
       (twoBarrierRegPos α β y T - twoBarrierRegNeg α β y T)| ≤ C :=
-  abs_twoBarrierNetRegOn_sub_le hαβ (hx.comp continuous_coe_toNNReal).continuousOn
-    (hy.comp continuous_coe_toNNReal).continuousOn ⟨T.coe_nonneg, le_rfl⟩ fun u hu ↦
+  abs_twoBarrierNetRegOn_sub_le hαβ (hx.comp continuous_real_toNNReal).continuousOn
+    (hy.comp continuous_real_toNNReal).continuousOn ⟨T.coe_nonneg, le_rfl⟩ fun u hu ↦
       hC u.toNNReal (Real.toNNReal_le_iff_le_coe.mpr hu.2)
 
 /-- Uniform $2$-Lipschitz bound on $[0, T] \subseteq \mathbb{R}_{\ge 0}$ for
@@ -1153,8 +1155,8 @@ theorem abs_twoBarrierNetReg_sub_le {α β C : ℝ} {x y : ℝ≥0 → ℝ} {T :
 theorem abs_twoBarrierReflect_sub_le {α β C : ℝ} {x y : ℝ≥0 → ℝ} {T : ℝ≥0}
     (hαβ : α < β) (hx : Continuous x) (hy : Continuous y) (hC : ∀ s ≤ T, |x s - y s| ≤ C) :
     |twoBarrierReflect α β x T - twoBarrierReflect α β y T| ≤ 2 * C :=
-  abs_twoBarrierReflectOn_sub_le hαβ (hx.comp continuous_coe_toNNReal).continuousOn
-    (hy.comp continuous_coe_toNNReal).continuousOn ⟨T.coe_nonneg, le_rfl⟩ fun u hu ↦
+  abs_twoBarrierReflectOn_sub_le hαβ (hx.comp continuous_real_toNNReal).continuousOn
+    (hy.comp continuous_real_toNNReal).continuousOn ⟨T.coe_nonneg, le_rfl⟩ fun u hu ↦
       hC u.toNNReal (Real.toNNReal_le_iff_le_coe.mpr hu.2)
 
 /-! ### Stieltjes Boundary-Support Integrals and Filtration Adaptedness -/
@@ -1375,13 +1377,13 @@ theorem StronglyAdapted.twoBarrierRegPos
     exact (tendstoUniformlyOn_twoBarrierRegPosOn hαβ (hlift_cont f)
       (Eventually.of_forall hlift_cont) hunif).tendsto_at ⟨t.coe_nonneg, le_rfl⟩
   let gPath : Ω → C(Set.Icc (0 : ℝ) t, ℝ) := fun ω ↦
-    ⟨fun s ↦ X s.1.toNNReal ω,
-      (hX_cont ω).comp (continuous_coe_toNNReal.comp continuous_subtype_val)⟩
+    ⟨fun s ↦ X s.val.toNNReal ω,
+      (hX_cont ω).comp (continuous_real_toNNReal.comp continuous_subtypeVal)⟩
   have hg_meas : Measurable[ℱ t] gPath := by
     rw [measurable_iff_comap_le, ContinuousMap.measurableSpace_eq_iSup_comap_eval,
       MeasurableSpace.comap_iSup, iSup_le_iff]
     intro s; rw [MeasurableSpace.comap_comp, ← measurable_iff_comap_le]
-    exact (hX_ad.stronglyMeasurable_le (Real.toNNReal_le_iff_le_coe.mpr s.2.2)).measurable
+    exact (hX_ad.stronglyMeasurable_le (Real.toNNReal_le_iff_le_coe.mpr s.property.2)).measurable
   have hΦg_eq : (fun ω ↦ twoBarrierRegPosOn α β 0 t (lift (gPath ω)) t) =
       fun ω ↦ RoughPath.twoBarrierRegPos α β (fun s ↦ X s ω) t := by
     funext ω
@@ -1397,7 +1399,7 @@ theorem StronglyAdapted.twoBarrierRegPos
         by rw [h3, hcongr 0 ⟨le_rfl, t.coe_nonneg⟩], by rw [h4, hcongr 0 ⟨le_rfl, t.coe_nonneg⟩],
         h5, h6, h7, h8⟩
     rw [twoBarrierRegPos_eq_twoBarrierRegPosOn hαβ (hX_cont ω) le_rfl]
-    exact hsol_x.eq_twoBarrierRegPosOn hαβ ((hX_cont ω).comp continuous_coe_toNNReal).continuousOn
+    exact hsol_x.eq_twoBarrierRegPosOn hαβ ((hX_cont ω).comp continuous_real_toNNReal).continuousOn
       (continuousOn_twoBarrierRegPosOn hαβ (hlift_cont (gPath ω)))
       (continuousOn_twoBarrierRegNegOn hαβ (hlift_cont (gPath ω))) ⟨t.coe_nonneg, le_rfl⟩
   change StronglyMeasurable[ℱ t] (fun ω ↦ RoughPath.twoBarrierRegPos α β (fun s ↦ X s ω) t)

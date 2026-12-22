@@ -70,6 +70,8 @@ solvable word problem and unsolvable conjugacy problem, while the empty presenta
   Mathematics Studies 68, Princeton University Press (1971), Theorem 9, p. 31.
 * R. C. Lyndon and P. E. Schupp, *Combinatorial Group Theory*, Springer-Verlag (1977), Ch. IV,
   ISBN 3-540-07642-5.
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -556,10 +558,10 @@ theorem exists_isFinitelyPresented_isEFRFPlus_solvableWP_unsolvableCP :
     PresentedGroup.exists_finite_presentation_isManyOneComplete_wordProblem
   have : Finite R := hRfin.to_subtype
   let eR : Fin (Nat.card R) ≃ R := (Finite.equivFin R).symm
-  let R₀ : Fin (Nat.card R) → FreeGroup (Fin m) := fun j ↦ (eR j).1
+  let R₀ : Fin (Nat.card R) → FreeGroup (Fin m) := fun j ↦ (eR j).val
   have hR_range : Set.range R₀ = R := by
     ext x
-    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eR j).2,
+    exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eR j).property,
       fun hx ↦ ⟨eR.symm ⟨x, hx⟩, congrArg Subtype.val (eR.apply_symm_apply ⟨x, hx⟩)⟩⟩
   exact ⟨MillerGroup m (Nat.card R) R₀, inferInstance, inferInstance, inferInstance, inferInstance,
     isEFRFPlus_millerGroup m (Nat.card R) R₀, isRecursivelyPresented_millerGroup m (Nat.card R) R₀,

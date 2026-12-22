@@ -266,7 +266,8 @@ theorem originMountainPassLevel_le_of_ray_max {φ : E → ℝ} (hφ : Continuous
   refine ⟨hasMountainPassGeometry_iff.mpr ⟨hρ, hα, hnorm, hφ0, hφT, hsphere⟩, ?_⟩
   refine (mountainPassLevel_le_pathSupremum hφ
     (straightLinePath_mem_mountainPassPaths (T • u))).trans <| (pathSupremum_le_iff hφ).mpr ?_
-  intro t; rw [straightLinePath_apply, smul_smul]; exact hray ((t : ℝ) * T) (mul_nonneg t.2.1 hT)
+  intro t; rw [straightLinePath_apply, smul_smul]; exact hray ((t : ℝ) * T)
+      (mul_nonneg t.property.1 hT)
 
 /-- **Positive energy lower bound on the Nehari manifold.** If `φ` is bounded below by `α` on the
 sphere of radius `ρ > 0` and `u ∈ TauCeti.nehariManifold φ` maximizes `φ` along its positive ray,

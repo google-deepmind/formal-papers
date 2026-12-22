@@ -3,6 +3,8 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 public import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 
+import PaperLib.Combinatorics.SimpleGraph.BurningBounds
+
 /-!
 # Spanning-Tree Burning Reduction and the Connected Burning Bound
 
@@ -16,7 +18,9 @@ universal connected burning bound $\beta(G) \le \sqrt{2|V|}$:
    `SimpleGraph.Connected.exists_isTree_le_burningNumber_eq`)**: every tree inside an induced
    subgraph `G.induce S` of a connected graph `G` extends to a spanning tree `T ≤ G` with
    `T.induce S = T₀`, and every finite connected graph `G` admits a spanning tree `T ≤ G` with
-   `T.burningNumber = G.burningNumber`.
+   `T.burningNumber = G.burningNumber` (derived from
+   `Connected.exists_spanningTree_burningNumber_eq` in
+   `PaperLib.Combinatorics.SimpleGraph.BurningBounds`).
 2. **Jordan geodesic center and rooted sector--bridge complementation
    (`SimpleGraph.IsTree.dist_uniquePath_getVert_half_le`,
    `SimpleGraph.IsTree.sector_eq_bridgeReachSet_treeParent`,
@@ -34,9 +38,10 @@ universal connected burning bound $\beta(G) \le \sqrt{2|V|}$:
    `G.burningNumber ^ 2 ≤ 2 * Fintype.card V` and
    `(G.burningNumber : ℝ) ≤ Real.sqrt (2 * Fintype.card V)` for every finite connected graph `G`.
 4. **Star burning numbers, `[Nontrivial]` equality witnesses, and disconnected counterexamples**:
-   `(starGraph r).burningNumber = 2` on `[Nontrivial V]` (specialized to `starGraph (0 : Fin 4)`),
-   exact equality `(pathGraph 2).burningNumber ^ 2 = 2 * Fintype.card (Fin 2)` on `Fin 2`, and
-   sharpness refutations of both bounds on the disconnected graph `(⊥ : SimpleGraph (Fin 3))`.
+   `(starGraph r).burningNumber = 2` on `[Nontrivial V]` (via `IsUniversal.burningNumber_eq_two`,
+   specialized to `starGraph (0 : Fin 4)`), exact equality
+   `(pathGraph 2).burningNumber ^ 2 = 2 * Fintype.card (Fin 2)` on `Fin 2`, and sharpness
+   refutations of both bounds on the disconnected graph `(⊥ : SimpleGraph (Fin 3))`.
 
 ## Main declarations
 
@@ -57,9 +62,14 @@ universal connected burning bound $\beta(G) \le \sqrt{2|V|}$:
   `SimpleGraph.burningNumber_sq_pathGraph_two_eq_two_mul_card`,
   `SimpleGraph.not_burningNumber_sq_le_two_mul_card_bot_fin_three`,
   `SimpleGraph.not_burningNumber_le_sqrt_two_mul_card_bot_fin_three`
+
+## References
+
+* Karen Gunderson, William Kellough, JD Nir, Hritik Punj, *Adversarial graph burning densities*,
+  arXiv:2211.15633 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -85,7 +95,7 @@ private lemma mem_of_walk_map_subtype {S : Set V} {T₀ : SimpleGraph S} {u v : 
     rw [Walk.support_cons, List.mem_cons] at hw
     rcases hw with rfl | hw'
     · exact hu
-    · exact ih (hb ▸ b.2) w hw'
+    · exact ih (hb ▸ b.property) w hw'
 
 private lemma isAcyclic_map_subtype (S : Set V) {T₀ : SimpleGraph S} (hT₀ : T₀.IsAcyclic) :
     (T₀.map Subtype.val).IsAcyclic := by
@@ -96,7 +106,7 @@ private lemma isAcyclic_map_subtype (S : Set V) {T₀ : SimpleGraph S} (hT₀ : 
     exact map_adj_apply (f := emb)
   intro v c hc
   obtain ⟨a, _, -, ha, -⟩ := (map_adj emb T₀ _ _).mp (c.adj_snd hc.not_nil)
-  have hv : v ∈ S := ha ▸ a.2
+  have hv : v ∈ S := ha ▸ a.property
   have hw : ∀ w ∈ c.support, w ∈ S := mem_of_walk_map_subtype c hv
   let c₀ : (H.induce S).Walk ⟨v, hv⟩ ⟨v, hv⟩ := c.induce S hw
   have hmap : (c₀.map (Embedding.induce S).toHom).IsCycle := by
@@ -128,116 +138,13 @@ end InduceExtension
 
 section BurningTreeReduction
 
-private lemma exists_pred_adj_of_not_root {V : Type*} {G : SimpleGraph V} (hG : G.Connected)
-    {b : ℕ} (x : Fin (b + 1) → V) (τ : V → ℕ) (hτ_le : ∀ v k, τ v ≤ k.val + G.dist (x k) v)
-    (hτ_att : ∀ v, ∃ k : Fin (b + 1), k.val + G.dist (x k) v = τ v) {v : V}
-    (hnot : ¬ ∃ k : Fin (b + 1), x k = v ∧ k.val = τ v) :
-    ∃ u : V, G.Adj u v ∧ τ u + 1 ≤ τ v := by
-  obtain ⟨k, hk⟩ := hτ_att v
-  have hne : v ≠ x k := fun h ↦ by subst h; rw [dist_self, add_zero] at hk; exact hnot ⟨k, rfl, hk⟩
-  obtain ⟨q, -, hq_len⟩ := hG.exists_path_of_dist v (x k)
-  have hq_nil : ¬ q.Nil := Walk.not_nil_of_ne hne
-  have hadj : G.Adj q.snd v := (q.adj_snd hq_nil).symm
-  have htail : q.tail.length + 1 = G.dist (x k) v := by
-    rw [Walk.length_tail_add_one hq_nil, hq_len, dist_comm]
-  have hdu : G.dist (x k) q.snd ≤ q.tail.length := dist_comm (u := x k) ▸ dist_le q.tail
-  have hle := hτ_le q.snd k
-  exact ⟨q.snd, hadj, by omega⟩
-
-private lemma isAcyclic_parentForest {V : Type*} (τ : V → ℕ) (isRoot : V → Prop) (par : V → V)
-    (hpar_lt : ∀ v, ¬ isRoot v → τ (par v) + 1 ≤ τ v) :
-    (SimpleGraph.fromRel fun u v ↦ ¬ isRoot v ∧ u = par v).IsAcyclic := by
-  classical
-  let F : SimpleGraph V := SimpleGraph.fromRel fun u v ↦ ¬ isRoot v ∧ u = par v
-  intro v₀ c hc
-  let S : Finset V := c.support.toFinset
-  obtain ⟨w, hwS, hw_max⟩ :=
-    Finset.exists_max_image S τ ⟨v₀, List.mem_toFinset.mpr c.start_mem_support⟩
-  have hw : w ∈ c.support := List.mem_toFinset.mp hwS
-  let c' : F.Walk w w := c.rotate w hw
-  have hc' : c'.IsCycle := hc.rotate hw
-  have hnn : ¬ c'.Nil := hc'.not_nil
-  have hadj₁ : F.Adj w c'.snd := c'.adj_snd hnn
-  have hadj₂ : F.Adj w c'.penultimate := (c'.adj_penultimate hnn).symm
-  have hu₁_mem : c'.snd ∈ S := by
-    rw [List.mem_toFinset, ← Walk.mem_support_rotate_iff c w hw]; exact c'.getVert_mem_support 1
-  have hu₂_mem : c'.penultimate ∈ S := by
-    rw [List.mem_toFinset, ← Walk.mem_support_rotate_iff c w hw]
-    exact c'.getVert_mem_support (c'.length - 1)
-  have hle₁ : τ c'.snd ≤ τ w := hw_max c'.snd hu₁_mem
-  have hle₂ : τ c'.penultimate ≤ τ w := hw_max c'.penultimate hu₂_mem
-  have hu₁_eq : c'.snd = par w := by
-    rcases (fromRel_adj _ _ _).mp hadj₁ with ⟨-, ⟨hnr, hpar⟩ | ⟨_, hpar⟩⟩
-    · have := hpar_lt c'.snd hnr; rw [← hpar] at this; omega
-    · exact hpar
-  have hu₂_eq : c'.penultimate = par w := by
-    rcases (fromRel_adj _ _ _).mp hadj₂ with ⟨-, ⟨hnr, hpar⟩ | ⟨_, hpar⟩⟩
-    · have := hpar_lt c'.penultimate hnr; rw [← hpar] at this; omega
-    · exact hpar
-  exact hc'.snd_ne_penultimate (hu₁_eq.trans hu₂_eq.symm)
-
 /-- **Bonato--Janssen--Roshanbin Spanning-Tree Burning Reduction**: every finite connected simple
 graph `G` contains a spanning tree `T ≤ G` with `T.burningNumber = G.burningNumber`. -/
 theorem Connected.exists_isTree_le_burningNumber_eq {V : Type*} [Fintype V] {G : SimpleGraph V}
     (hG : G.Connected) :
     ∃ T : SimpleGraph V, T ≤ G ∧ T.IsTree ∧ T.burningNumber = G.burningNumber := by
-  classical
-  have : Nonempty V := hG.nonempty
-  obtain ⟨b, hb⟩ := Nat.exists_eq_succ_of_ne_zero G.burningNumber_pos.ne'
-  have hmem := hb ▸ G.exists_isBurningSeq_burningNumber
-  obtain ⟨x, hx⟩ := hmem
-  let f : V → Fin (b + 1) → ℕ := fun v k ↦ k.val + G.dist (x k) v
-  let τ : V → ℕ := fun v ↦ Finset.univ.inf' Finset.univ_nonempty (f v)
-  have hτ_le : ∀ v k, τ v ≤ k.val + G.dist (x k) v := fun v k ↦
-    Finset.inf'_le (f v) (Finset.mem_univ k)
-  have hτ_att : ∀ v, ∃ k : Fin (b + 1), k.val + G.dist (x k) v = τ v := fun v ↦ by
-    obtain ⟨k, -, hk⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty (f v); exact ⟨k, hk.symm⟩
-  have hτ_le_b : ∀ v, τ v ≤ b := fun v ↦ by
-    obtain ⟨k, hk⟩ := hG.isBurningSeq_succ_iff.mp hx v; have hle := hτ_le v k; omega
-  let isRoot : V → Prop := fun v ↦ ∃ k : Fin (b + 1), x k = v ∧ k.val = τ v
-  have hex_par : ∀ v, ¬ isRoot v → ∃ u : V, G.Adj u v ∧ τ u + 1 ≤ τ v := fun v hv ↦
-    exists_pred_adj_of_not_root hG x τ hτ_le hτ_att hv
-  let par : V → V := fun v ↦ if hv : isRoot v then v else Classical.choose (hex_par v hv)
-  have hpar_adj : ∀ v, ¬ isRoot v → G.Adj (par v) v := fun v hv ↦ by
-    simp only [par, hv, ↓reduceDIte]; exact (Classical.choose_spec (hex_par v hv)).1
-  have hpar_lt : ∀ v, ¬ isRoot v → τ (par v) + 1 ≤ τ v := fun v hv ↦ by
-    simp only [par, hv, ↓reduceDIte]; exact (Classical.choose_spec (hex_par v hv)).2
-  let F : SimpleGraph V := SimpleGraph.fromRel fun u v ↦ ¬ isRoot v ∧ u = par v
-  have hFG : F ≤ G := by
-    intro u v huv
-    rcases (fromRel_adj _ _ _).mp huv with ⟨-, ⟨hnr, rfl⟩ | ⟨hnr, rfl⟩⟩
-    · exact hpar_adj v hnr
-    · exact (hpar_adj u hnr).symm
-  have hF_acyc : F.IsAcyclic := isAcyclic_parentForest τ isRoot par hpar_lt
-  have hF_burn_aux : ∀ n : ℕ, ∀ v : V, τ v = n →
-      ∃ k : Fin (b + 1), k.val ≤ τ v ∧ F.edist (x k) v ≤ (τ v - k.val : ℕ) := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | ind n ih =>
-      intro v hvn
-      by_cases hrv : isRoot v
-      · obtain ⟨k, rfl, hk⟩ := hrv; exact ⟨k, hk.le, by simp⟩
-      · have hlt := hpar_lt v hrv
-        obtain ⟨k, hk_le, hk_ed⟩ := ih (τ (par v)) (by omega) (par v) rfl
-        have hadjF : F.Adj (par v) v :=
-          (fromRel_adj _ _ _).mpr ⟨(hpar_adj v hrv).ne, .inl ⟨hrv, rfl⟩⟩
-        have hed1 : F.edist (par v) v ≤ 1 := edist_le_one_iff_adj_or_eq.mpr (.inl hadjF)
-        refine ⟨k, by omega, ?_⟩
-        calc
-          F.edist (x k) v ≤ F.edist (x k) (par v) + F.edist (par v) v := F.edist_triangle
-          _ ≤ (τ (par v) - k.val : ℕ) + 1 := add_le_add hk_ed hed1
-          _ ≤ (τ v - k.val : ℕ) := by
-            exact_mod_cast (show τ (par v) - k.val + 1 ≤ τ v - k.val by omega)
-  have hF_seq : F.IsBurningSeq (b + 1) x := by
-    rw [SimpleGraph.isBurningSeq_succ_iff]
-    intro v
-    obtain ⟨k, hk_le, hk_ed⟩ := hF_burn_aux (τ v) v rfl
-    have hvb := hτ_le_b v
-    exact ⟨k, hk_ed.trans (Nat.cast_le.mpr (by omega : τ v - k.val ≤ b - k.val))⟩
-  obtain ⟨T, hFT, hTG, hT⟩ := hG.exists_isTree_le_of_le_of_isAcyclic hFG hF_acyc
-  have hT_le : T.burningNumber ≤ G.burningNumber :=
-    hb ▸ T.burningNumber_le_of_isBurningSeq (hF_seq.mono_graph hFT)
-  exact ⟨T, hTG, hT, le_antisymm hT_le (burningNumber_anti hTG)⟩
+  obtain ⟨T, hT⟩ := hG.exists_spanningTree_burningNumber_eq
+  exact ⟨T.toSimpleGraph, T.le, T.isTree, hT⟩
 
 end BurningTreeReduction
 
@@ -519,7 +426,7 @@ private lemma sum_two_mul_add_three_le_of_sparse {R : Finset ℕ} (hR : R.Nonemp
 
 private lemma dist_val_le_induce {V : Type u} {T : SimpleGraph V} {S : Set V}
     (hS : (T.induce S).Connected) (u v : S) :
-    T.dist u.1 v.1 ≤ (T.induce S).dist u v := by
+    T.dist u.val v.val ≤ (T.induce S).dist u v := by
   obtain ⟨q, -, hq_len⟩ := hS.exists_path_of_dist u v
   rw [← hq_len]
   exact (dist_le (q.map (Embedding.induce S).toHom)).trans_eq (q.length_map _)
@@ -551,7 +458,7 @@ private lemma peel_sector_cover {V : Type u} [Fintype V] {T : SimpleGraph V} (hT
     (Finset.add_sum_erase R (fun x ↦ 2 * x + 3) ht_mem).symm
   have hcard_S : 2 * Fintype.card S ≤ ∑ x ∈ R', (2 * x + 3) := by omega
   obtain ⟨c', hc'⟩ := ih hS_tree hR'_card hR'_ne hcard_S
-  refine ⟨fun x ↦ if x = t then c_a else (c' x).1, fun z ↦ ?_⟩
+  refine ⟨fun x ↦ if x = t then c_a else (c' x).val, fun z ↦ ?_⟩
   by_cases hz : z ∈ D
   · exact ⟨t, ht_mem, by simp [hcov_sec z hz]⟩
   · obtain ⟨x, hxR', hdist⟩ := hc' ⟨z, hz⟩
@@ -609,7 +516,7 @@ private lemma sparse_path_cover {V : Type u} [Fintype V] {T : SimpleGraph V} (hT
   let eR : R' ≃ Fin R'.card := R'.equivFin
   let c : ℕ → V := fun r ↦
     if hr : r ∈ R' then
-      if hj : (eR ⟨r, hr⟩).val < U.card then (eU.symm ⟨(eR ⟨r, hr⟩).val, hj⟩).1 else c_max
+      if hj : (eR ⟨r, hr⟩).val < U.card then (eU.symm ⟨(eR ⟨r, hr⟩).val, hj⟩).val else c_max
     else c_max
   refine ⟨c, fun z ↦ ?_⟩
   by_cases hzB : z ∈ B
@@ -620,12 +527,12 @@ private lemma sparse_path_cover {V : Type u} [Fintype V] {T : SimpleGraph V} (hT
   · have hzU : z ∈ U := Finset.mem_sdiff.mpr ⟨Finset.mem_univ z, hzB⟩
     let j : Fin U.card := eU ⟨z, hzU⟩
     let r_sub : R' := eR.symm ⟨j.val, j.isLt.trans_le hU_card⟩
-    have hr_mem : r_sub.1 ∈ R := Finset.mem_of_mem_erase r_sub.2
-    refine ⟨r_sub.1, hr_mem, ?_⟩
-    have her : eR ⟨r_sub.1, r_sub.2⟩ = ⟨j.val, j.isLt.trans_le hU_card⟩ :=
+    have hr_mem : r_sub.val ∈ R := Finset.mem_of_mem_erase r_sub.property
+    refine ⟨r_sub.val, hr_mem, ?_⟩
+    have her : eR ⟨r_sub.val, r_sub.property⟩ = ⟨j.val, j.isLt.trans_le hU_card⟩ :=
       eR.apply_symm_apply _
-    have hcz : c r_sub.1 = z := by
-      simp only [c, r_sub.2, ↓reduceDIte, her, j.isLt]
+    have hcz : c r_sub.val = z := by
+      simp only [c, r_sub.property, ↓reduceDIte, her, j.isLt]
       exact congrArg Subtype.val (eU.symm_apply_apply ⟨z, hzU⟩)
     rw [hcz, dist_self]
     exact Nat.zero_le _
@@ -908,12 +815,8 @@ section Witnesses
 /-- On any finite `[Nontrivial V]` vertex type, the star graph `starGraph r` centered at `r : V`
 has burning number `2`. -/
 @[simp] theorem burningNumber_starGraph_of_nontrivial {V : Type*} [Fintype V] [Nontrivial V]
-    (r : V) : (starGraph r).burningNumber = 2 := by
-  refine le_antisymm ?_ (two_le_burningNumber _)
-  refine burningNumber_le_succ_of_forall_edist_le (x := r) (b := 1) fun y ↦ ?_
-  by_cases hry : r = y
-  · subst hry; simp
-  · exact edist_le_one_iff_adj_or_eq.mpr (.inl (starGraph_center_adj hry))
+    (r : V) : (starGraph r).burningNumber = 2 :=
+  IsUniversal.burningNumber_eq_two (v := r) fun _ hne ↦ starGraph_center_adj hne
 
 /-- Non-path tree witness on `Fin 4`: the $4$-vertex claw `(starGraph (0 : Fin 4))` has burning
 number `2`. -/

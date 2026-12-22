@@ -62,6 +62,8 @@ subsets of $[0, 1]$, inverse-power sequences, and countable subsets of $[0, 1]^k
 - C. Tricot, *Two definitions of fractional dimension*, Math. Proc. Cambridge Philos. Soc. **91**
   (1982), 57–74, `doi:10.1017/s0305004100059119`.
 - Companion blueprint:.
+* Jonathan M. Fraser, *On variants of the Furstenberg set problem*, arXiv:2409.03678 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +198,7 @@ theorem hasBoxScaling_symmetricCantorSet {lam : ℝ} (hlam0 : 0 < lam) (hlam1 : 
   let f : (Fin n → Bool) → ℝ := fun w ↦ cantorSeries lam (ext w)
   have hD_cov : IsCover ε (symmetricCantorSet lam) (Set.range f) := by
     rw [isCover_iff_subset_iUnion_closedBall]; rintro _ ⟨ω, rfl⟩
-    refine mem_iUnion₂.mpr ⟨f fun i ↦ ω i.1, ⟨fun i ↦ ω i.1, rfl⟩, mem_closedBall.mpr ?_⟩
+    refine mem_iUnion₂.mpr ⟨f fun i ↦ ω i.val, ⟨fun i ↦ ω i.val, rfl⟩, mem_closedBall.mpr ?_⟩
     refine (cantorSeries_dist_le_of_agree hlam0.le hlam1' fun k hk ↦ ?_).trans (Nat.find_spec hex)
     simp only [ext, show k < n from hk, ↓reduceDIte]
   have hD_card : (Set.range f).encard ≤ ((2 ^ n : ℕ) : ℕ∞) :=
@@ -246,7 +248,7 @@ theorem dimH_symmetricCantorSet {lam : ℝ} (hlam0 : 0 < lam) (hlam1 : lam < 1 /
         (ENNReal.ofReal_eq_coe_nnreal hs_pos.le).symm))
   refine le_antisymm hle ?_
   have hlam1' : lam < 1 := hlam1.trans (by norm_num)
-  let T : Fin 2 → ℝ → ℝ := fun i u ↦ if i.1 = 0 then lam * u else lam * u + (1 - lam)
+  let T : Fin 2 → ℝ → ℝ := fun i u ↦ if i.val = 0 then lam * u else lam * u + (1 - lam)
   have hifs_eq : ∀ (n : ℕ) (α : ℕ → Fin 2) (u : ℝ),
       Dynamics.ifsEval T n α u =
         cantorPrefix lam n (fun k ↦ decide (α k = 1)) + lam ^ n * u := fun n ↦ by
@@ -254,7 +256,7 @@ theorem dimH_symmetricCantorSet {lam : ℝ} (hlam0 : 0 < lam) (hlam1 : lam < 1 /
     | zero => intro α u; simp [cantorPrefix]
     | succ n ih =>
       intro α u; rw [Dynamics.ifsEval_succ_left, ih _ u, cantorPrefix_succ_shift]; dsimp [T]
-      rcases (by omega : (α 0).1 = 0 ∨ (α 0).1 = 1) with h0 | h1
+      rcases (by omega : (α 0).val = 0 ∨ (α 0).val = 1) with h0 | h1
       · have heq : α 0 = 0 := Fin.ext h0; simp [heq, pow_succ']; ring
       · have heq : α 0 = 1 := Fin.ext h1; simp [heq, pow_succ']; ring
   rw [← (by rw [Nat.cast_ofNat, neg_div, ← div_neg, ← Real.log_inv] :
@@ -356,7 +358,7 @@ theorem exists_compact_subset_Icc_dimH_and_hasBoxScaling {s : ℝ} (hs0 : 0 < s)
     · have hnn : (⟨Real.log 2 / Real.log lam⁻¹,
           div_nonneg (Real.log_nonneg one_le_two)
             (Real.log_nonneg ((one_le_inv₀ hlam0).mpr (by linarith)))⟩ : ℝ≥0) =
-          ⟨s, hs0.le⟩ := Subtype.ext hlog_eq
+          ⟨s, hs0.le⟩ := Nonneg.ext hlog_eq
       exact hnn ▸ hasBoxScaling_symmetricCantorSet hlam0 hlam1
 
 end SymmetricCantorSet
@@ -631,7 +633,7 @@ private lemma enum_countable_infinite {X : Type*} {S : Set X}
   have := hcnt.to_subtype; have := hinf.to_subtype
   obtain ⟨d⟩ := _root_.nonempty_denumerable S; let e : ℕ ≃ S := (Denumerable.eqv S).symm
   exact ⟨fun n ↦ (e n : X), Subtype.val_injective.comp e.injective,
-    Set.ext fun x ↦ ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩⟩
+    Set.ext fun x ↦ ⟨fun ⟨n, hn⟩ ↦ hn ▸ (e n).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩⟩
 
 private lemma exists_bracket_dyadicGridStep {r : ℝ} (hr0 : 0 < r) (hr_lt : r < dyadicGridStep 0) :
     ∃ m : ℕ, dyadicGridStep (m + 1) ≤ r ∧ r < dyadicGridStep m := by
@@ -696,7 +698,7 @@ private lemma dyadicGrid_coveringNumber_lower_bound {k m : ℕ} {r : ℝ≥0}
   have hG_sub : G ⊆ accumCubeSet k := by
     rintro _ ⟨t, rfl⟩
     refine mem_iUnion.mpr ⟨m + 1, fun i _ ↦ ⟨q * (t i : ℕ), ?_, rfl⟩⟩
-    have ht_le := (by exact_mod_cast Nat.le_pred_of_lt (t i).2 :
+    have ht_le := (by exact_mod_cast Nat.le_pred_of_lt (t i).isLt :
       ((t i : ℕ) : ℝ) ≤ ((M - 1 : ℕ) : ℝ)).trans
       (by simpa [M] using Nat.floor_le (div_nonneg hW_pos.le hqh_pos.le))
     have hle_real : ((q * (t i : ℕ) : ℕ) : ℝ) * dyadicGridStep (m + 1) ≤
@@ -896,7 +898,7 @@ theorem exists_countable_subset_unitCube_boxDim_eq {k : ℕ} (hk : 1 ≤ k) {α 
       have : Countable (invPowSeq p) := (Set.countable_range _).to_subtype
       let g : (Fin k → invPowSeq p) → (Fin k → ℝ) := fun f i ↦ (f i : ℝ)
       exact (Set.ext fun x ↦ ⟨fun hx ↦ ⟨fun i ↦ ⟨x i, hx i (mem_univ i)⟩, rfl⟩,
-        fun ⟨f, hf⟩ i _ ↦ hf ▸ (f i).2⟩ : Sk = Set.range g) ▸ Set.countable_range g
+        fun ⟨f, hf⟩ i _ ↦ hf ▸ (f i).property⟩ : Sk = Set.range g) ▸ Set.countable_range g
     have hSk_inf : Sk.Infinite := by
       have ha : StrictAnti fun j : ℕ ↦ ((j + 1 : ℕ) : ℝ) ^ (-p) := fun a b hab ↦
         Real.rpow_lt_rpow_of_neg (Nat.cast_pos.mpr (Nat.succ_pos a))

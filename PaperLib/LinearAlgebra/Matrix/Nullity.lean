@@ -84,6 +84,9 @@ rank theorems for mutually inverse matrices and invertible block-partitioned mat
   `doi:10.1007/978-94-009-4335-3`
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013.
   `doi:10.1017/cbo9781139020411`
+* Nithin Govindarajan, Shivkumar Chandrasekaran, Patrick Dewilde, *Tree quasi-separable
+  matrices: a simultaneous generalization of sequentially and hierarchically semi-separable
+  representations*, arXiv:2402.13381 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -106,31 +109,31 @@ def kerMkQCompDomRestrict (e : V ≃ₗ[R] W) (U₁ : Submodule R V) (U₂ : Sub
     LinearMap.ker (U₂.mkQ.comp (e.toLinearMap.domRestrict U₁)) ≃ₗ[R]
       LinearMap.ker (U₁.mkQ.comp (e.symm.toLinearMap.domRestrict U₂)) where
   toFun u :=
-    ⟨⟨e u.1.1, by
-        have hu := u.2
+    ⟨⟨e u.val.val, by
+        have hu := u.property
         rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.domRestrict_apply,
           ← LinearMap.mem_ker, Submodule.ker_mkQ] at hu
         exact hu⟩,
       by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.domRestrict_apply]
-        change U₁.mkQ (e.symm (e u.1.1)) = 0
+        change U₁.mkQ (e.symm (e u.val.val)) = 0
         rw [e.symm_apply_apply, ← LinearMap.mem_ker, Submodule.ker_mkQ]
-        exact u.1.2⟩
+        exact u.val.property⟩
   invFun w :=
-    ⟨⟨e.symm w.1.1, by
-        have hw := w.2
+    ⟨⟨e.symm w.val.val, by
+        have hw := w.property
         rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.domRestrict_apply,
           ← LinearMap.mem_ker, Submodule.ker_mkQ] at hw
         exact hw⟩,
       by
         rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.domRestrict_apply]
-        change U₂.mkQ (e (e.symm w.1.1)) = 0
+        change U₂.mkQ (e (e.symm w.val.val)) = 0
         rw [e.apply_symm_apply, ← LinearMap.mem_ker, Submodule.ker_mkQ]
-        exact w.1.2⟩
-  map_add' u₁ u₂ := Subtype.ext <| Subtype.ext <| e.map_add u₁.1.1 u₂.1.1
-  map_smul' c u := Subtype.ext <| Subtype.ext <| e.map_smul c u.1.1
-  left_inv u := Subtype.ext <| Subtype.ext <| e.symm_apply_apply u.1.1
-  right_inv w := Subtype.ext <| Subtype.ext <| e.apply_symm_apply w.1.1
+        exact w.val.property⟩
+  map_add' u₁ u₂ := Subtype.ext <| Subtype.ext <| e.map_add u₁.val.val u₂.val.val
+  map_smul' c u := Subtype.ext <| Subtype.ext <| e.map_smul c u.val.val
+  left_inv u := Subtype.ext <| Subtype.ext <| e.symm_apply_apply u.val.val
+  right_inv w := Subtype.ext <| Subtype.ext <| e.apply_symm_apply w.val.val
 
 /-- Symmetry of `LinearEquiv.kerMkQCompDomRestrict` swaps `(e, U₁, U₂)` with `(e.symm, U₂, U₁)`. -/
 theorem kerMkQCompDomRestrict_symm (e : V ≃ₗ[R] W) (U₁ : Submodule R V) (U₂ : Submodule R W) :
@@ -266,19 +269,19 @@ def kerSubmatrixInlEquiv
     LinearMap.ker (B.submatrix Sum.inl Sum.inl).mulVecLin ≃ₗ[R]
       LinearMap.ker (A.submatrix Sum.inr Sum.inr).mulVecLin where
   toFun x :=
-    ⟨(B.submatrix Sum.inr Sum.inl) *ᵥ x.1, by
+    ⟨(B.submatrix Sum.inr Sum.inl) *ᵥ x.val, by
       exact LinearMap.mem_ker.mpr <|
-        (mulVec_inr_inl_of_ker_inl_inl hAB (LinearMap.mem_ker.mp x.2)).2⟩
+        (mulVec_inr_inl_of_ker_inl_inl hAB (LinearMap.mem_ker.mp x.property)).2⟩
   invFun y :=
-    ⟨(A.submatrix Sum.inl Sum.inr) *ᵥ y.1, by
+    ⟨(A.submatrix Sum.inl Sum.inr) *ᵥ y.val, by
       exact LinearMap.mem_ker.mpr <|
-        (mulVec_inl_inr_of_ker_inr_inr hBA (LinearMap.mem_ker.mp y.2)).1⟩
-  map_add' x₁ x₂ := by exact Subtype.ext <| Matrix.mulVec_add _ x₁.1 x₂.1
-  map_smul' c x := by exact Subtype.ext <| Matrix.mulVec_smul _ c x.1
+        (mulVec_inl_inr_of_ker_inr_inr hBA (LinearMap.mem_ker.mp y.property)).1⟩
+  map_add' x₁ x₂ := by exact Subtype.ext <| Matrix.mulVec_add _ x₁.val x₂.val
+  map_smul' c x := by exact Subtype.ext <| Matrix.mulVec_smul _ c x.val
   left_inv x := by
-    exact Subtype.ext <| (mulVec_inr_inl_of_ker_inl_inl hAB (LinearMap.mem_ker.mp x.2)).1
+    exact Subtype.ext <| (mulVec_inr_inl_of_ker_inl_inl hAB (LinearMap.mem_ker.mp x.property)).1
   right_inv y := by
-    exact Subtype.ext <| (mulVec_inl_inr_of_ker_inr_inr hBA (LinearMap.mem_ker.mp y.2)).2
+    exact Subtype.ext <| (mulVec_inl_inr_of_ker_inr_inr hBA (LinearMap.mem_ker.mp y.property)).2
 
 @[simp, grind =]
 theorem kerSubmatrixInlEquiv_apply
@@ -426,9 +429,7 @@ theorem rank_submatrix_inl_add_card_eq
   have hB := (B.submatrix Sum.inl Sum.inl).mulVecLin.finrank_range_add_finrank_ker
   have hA := (A.submatrix Sum.inr Sum.inr).mulVecLin.finrank_range_add_finrank_ker
   have hker := finrank_ker_submatrix_inl_eq hAB hBA
-  rw [Module.finrank_fintype_fun_eq_card] at hB hA
-  change (B.submatrix Sum.inl Sum.inl).rank + _ = _ at hB
-  change (A.submatrix Sum.inr Sum.inr).rank + _ = _ at hA
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at hB hA
   omega
 
 /-- For an invertible block matrix `A : Matrix (m₁ ⊕ m₂) (m₁ ⊕ m₂) F`, the ranks of `(A⁻¹)₁₁` and
@@ -521,25 +522,27 @@ private lemma submatrix_equiv_inv_eq {m m' : Type*} [Fintype m] [Fintype m']
   exact ⟨⟨⟨A.submatrix e e, A⁻¹.submatrix e e, hmul, hmul'⟩, rfl⟩, inv_eq_right_inv hmul⟩
 
 /-- **Off-diagonal complementary submatrix rank invariance (`(¬ P, P)`).** For an invertible
-matrix `A : Matrix m m F` and a decidable predicate `P : m → Prop`, `(A⁻¹)[¬ P, P]` and `A[¬ P, P]`
+matrix `A : Matrix m m F` and a predicate `P : m → Prop`, `(A⁻¹)[¬ P, P]` and `A[¬ P, P]`
 have the same rank. -/
 theorem IsUnit.rank_inv_submatrix_compl_eq
     {m : Type*} [Fintype m] [DecidableEq m]
-    {A : Matrix m m F} (hA : IsUnit A) (P : m → Prop) [DecidablePred P] :
+    {A : Matrix m m F} (hA : IsUnit A) (P : m → Prop) :
     (A⁻¹.submatrix (Subtype.val : {i // ¬ P i} → m) (Subtype.val : {i // P i} → m)).rank =
       (A.submatrix (Subtype.val : {i // ¬ P i} → m) (Subtype.val : {i // P i} → m)).rank := by
+  classical
   obtain ⟨hAe, hinv⟩ := submatrix_equiv_inv_eq hA (Equiv.sumCompl P)
   have h := IsUnit.rank_inv_submatrix_inr_inl_eq hAe
   rwa [hinv] at h
 
 /-- **Off-diagonal complementary submatrix rank invariance (`(P, ¬ P)`).** For an invertible
-matrix `A : Matrix m m F` and a decidable predicate `P : m → Prop`, `(A⁻¹)[P, ¬ P]` and `A[P, ¬ P]`
+matrix `A : Matrix m m F` and a predicate `P : m → Prop`, `(A⁻¹)[P, ¬ P]` and `A[P, ¬ P]`
 have the same rank. -/
 theorem IsUnit.rank_inv_submatrix_compl_right_eq
     {m : Type*} [Fintype m] [DecidableEq m]
-    {A : Matrix m m F} (hA : IsUnit A) (P : m → Prop) [DecidablePred P] :
+    {A : Matrix m m F} (hA : IsUnit A) (P : m → Prop) :
     (A⁻¹.submatrix (Subtype.val : {i // P i} → m) (Subtype.val : {i // ¬ P i} → m)).rank =
       (A.submatrix (Subtype.val : {i // P i} → m) (Subtype.val : {i // ¬ P i} → m)).rank := by
+  classical
   obtain ⟨hAe, hinv⟩ := submatrix_equiv_inv_eq hA (Equiv.sumCompl P)
   have h := IsUnit.rank_inv_submatrix_inl_inr_eq hAe
   rwa [hinv] at h
@@ -557,8 +560,8 @@ private def finsetSumCompl {m : Type*} [Fintype m] [DecidableEq m] (S : Finset m
 
 private def sigmaFinsetSumCompl {V : Type*} {η : V → Type*} [Fintype V] [DecidableEq V]
     (S : Finset V) :
-    (Σ j : S, η j.1) ⊕ (Σ i : (Sᶜ : Finset V), η i.1) ≃ Σ i : V, η i where
-  toFun := Sum.elim (fun q ↦ ⟨q.1.1, q.2⟩) (fun p ↦ ⟨p.1.1, p.2⟩)
+    (Σ j : S, η j.val) ⊕ (Σ i : (Sᶜ : Finset V), η i.val) ≃ Σ i : V, η i where
+  toFun := Sum.elim (fun q ↦ ⟨q.1.val, q.2⟩) (fun p ↦ ⟨p.1.val, p.2⟩)
   invFun x :=
     if h : x.1 ∈ S then Sum.inl ⟨⟨x.1, h⟩, x.2⟩
     else Sum.inr ⟨⟨x.1, Finset.mem_compl.mpr h⟩, x.2⟩
@@ -639,10 +642,10 @@ theorem IsUnit.rank_inv_sigmaSubmatrix_compl_eq
     {V : Type*} {η : V → Type*} [Fintype V] [DecidableEq V]
     [∀ i, Fintype (η i)] [∀ i, DecidableEq (η i)]
     {A : Matrix (Σ i : V, η i) (Σ j : V, η j) F} (hA : IsUnit A) (S : Finset V) :
-    (A⁻¹.submatrix (fun p : (Σ i : (Sᶜ : Finset V), η i.1) ↦ ⟨p.1.1, p.2⟩)
-      (fun q : (Σ j : S, η j.1) ↦ ⟨q.1.1, q.2⟩)).rank =
-    (A.submatrix (fun p : (Σ i : (Sᶜ : Finset V), η i.1) ↦ ⟨p.1.1, p.2⟩)
-      (fun q : (Σ j : S, η j.1) ↦ ⟨q.1.1, q.2⟩)).rank := by
+    (A⁻¹.submatrix (fun p : (Σ i : (Sᶜ : Finset V), η i.val) ↦ ⟨p.1.val, p.2⟩)
+      (fun q : (Σ j : S, η j.val) ↦ ⟨q.1.val, q.2⟩)).rank =
+    (A.submatrix (fun p : (Σ i : (Sᶜ : Finset V), η i.val) ↦ ⟨p.1.val, p.2⟩)
+      (fun q : (Σ j : S, η j.val) ↦ ⟨q.1.val, q.2⟩)).rank := by
   obtain ⟨hAe, hinv⟩ := submatrix_equiv_inv_eq hA (sigmaFinsetSumCompl S)
   have h := IsUnit.rank_inv_submatrix_inr_inl_eq hAe
   rwa [hinv] at h
@@ -655,10 +658,10 @@ theorem IsUnit.rank_inv_sigmaSubmatrix_compl_right_eq
     {V : Type*} {η : V → Type*} [Fintype V] [DecidableEq V]
     [∀ i, Fintype (η i)] [∀ i, DecidableEq (η i)]
     {A : Matrix (Σ i : V, η i) (Σ j : V, η j) F} (hA : IsUnit A) (S : Finset V) :
-    (A⁻¹.submatrix (fun q : (Σ j : S, η j.1) ↦ ⟨q.1.1, q.2⟩)
-      (fun p : (Σ i : (Sᶜ : Finset V), η i.1) ↦ ⟨p.1.1, p.2⟩)).rank =
-    (A.submatrix (fun q : (Σ j : S, η j.1) ↦ ⟨q.1.1, q.2⟩)
-      (fun p : (Σ i : (Sᶜ : Finset V), η i.1) ↦ ⟨p.1.1, p.2⟩)).rank := by
+    (A⁻¹.submatrix (fun q : (Σ j : S, η j.val) ↦ ⟨q.1.val, q.2⟩)
+      (fun p : (Σ i : (Sᶜ : Finset V), η i.val) ↦ ⟨p.1.val, p.2⟩)).rank =
+    (A.submatrix (fun q : (Σ j : S, η j.val) ↦ ⟨q.1.val, q.2⟩)
+      (fun p : (Σ i : (Sᶜ : Finset V), η i.val) ↦ ⟨p.1.val, p.2⟩)).rank := by
   obtain ⟨hAe, hinv⟩ := submatrix_equiv_inv_eq hA (sigmaFinsetSumCompl S)
   have h := IsUnit.rank_inv_submatrix_inl_inr_eq hAe
   rwa [hinv] at h
@@ -676,11 +679,11 @@ private def sumSwapRat : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℚ :=
 
 private def lowerUnitriangularThreeRat : Matrix (Fin 3) (Fin 3) ℚ :=
   Matrix.of fun i j ↦
-    if i = j then 1 else if i.1 = j.1 + 1 then 1 else 0
+    if i = j then 1 else if i.val = j.val + 1 then 1 else 0
 
 private def lowerUnitriangularThreeInvRat : Matrix (Fin 3) (Fin 3) ℚ :=
   Matrix.of fun i j ↦
-    if i = j then 1 else if i.1 = j.1 + 1 then -1 else if i.1 = j.1 + 2 then 1 else 0
+    if i = j then 1 else if i.val = j.val + 1 then -1 else if i.val = j.val + 2 then 1 else 0
 
 private lemma lowerUnitriangularThreeRat_mul_inv :
     lowerUnitriangularThreeRat * lowerUnitriangularThreeInvRat = 1 := by
@@ -696,12 +699,12 @@ private lemma lowerUnitriangularThreeInvRat_mul :
     simp [lowerUnitriangularThreeRat, lowerUnitriangularThreeInvRat, Matrix.mul_apply,
       Fin.sum_univ_three]
 
-private lemma rank_eq_one_of_ne_zero_col_unique {m n : Type*} [Fintype n]
+private lemma rank_eq_one_of_ne_zero_col_unique {m n : Type*}
     (huniq : Unique n) {M : Matrix m n ℚ} (hM : M ≠ 0) : M.rank = 1 := by
-  have hcard : Fintype.card n = 1 := @Fintype.card_unique n huniq _
+  let _ : Unique n := huniq
+  have hcard : Fintype.card n = 1 := Fintype.card_unique
   have hker := M.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_fintype_fun_eq_card, hcard] at hker
-  change M.rank + _ = 1 at hker
+  rw [Module.finrank_fintype_fun_eq_card, hcard, Matrix.finrank_range_mulVecLin] at hker
   have hker0 : Module.finrank ℚ (LinearMap.ker M.mulVecLin) = 0 := by
     have hsub : Subsingleton (LinearMap.ker M.mulVecLin) := by
       refine ⟨fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ Subtype.ext ?_⟩

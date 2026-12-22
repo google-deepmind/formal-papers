@@ -80,6 +80,12 @@ index-2 differential-algebraic pencils:
   `Matrix.inv_saddlePointPencil`, `Matrix.pencilTransfer_saddlePoint_eq`.
 * `Matrix.feedthrough_tangential_hermite_witness_fin_two`,
   `Matrix.unshifted_feedthrough_interp_fails_fin_two`.
+
+## References
+
+* Saleha Kiran, Farhan Hussain, Mian Ilyas Ahmad, *Computationally Efficient Analysis of Energy
+  Distribution Networks using Finite Volume Method and Interpolatory Model Order Reduction*,
+  arXiv:2503.19826 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped Matrix

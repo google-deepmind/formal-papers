@@ -83,6 +83,9 @@ monomials of total degree at most $r$, this recovers generalized Reed--Muller co
 * H. H. López, C. Rentería-Tapia, and R. H. Villarreal, *Affine Cartesian codes*, Des. Codes
   Cryptogr. 70 (2014), 395--410.
 * N. Alon, *Combinatorial Nullstellensatz*, Combin. Probab. Comput. 8 (1999), 7--29.
+* Eduardo Camps-Moreno, Hiram H. López, Eliseo Sarmiento, Ivan Soprunov, *On the affine
+  permutation group of certain decreasing Cartesian codes*, arXiv:2405.08112 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,8 +119,8 @@ theorem mem_cartesianSet_iff {F ι : Type*} {A : ι → Set F} {P : ι → F} :
 /-- Canonical equivalence between the subtype `↥(cartesianSet A)` and the dependent product
 `∀ i, A i`. -/
 def cartesianSetEquivPi {F ι : Type*} (A : ι → Set F) : ↥(cartesianSet A) ≃ ∀ i, A i where
-  toFun P i := ⟨P.1 i, mem_cartesianSet_iff.mp P.2 i⟩
-  invFun P := ⟨fun i ↦ (P i).1, mem_cartesianSet_iff.mpr fun i ↦ (P i).2⟩
+  toFun P i := ⟨P.val i, mem_cartesianSet_iff.mp P.property i⟩
+  invFun P := ⟨fun i ↦ (P i).val, mem_cartesianSet_iff.mpr fun i ↦ (P i).property⟩
   left_inv P := by ext i; rfl
   right_inv P := by ext i; rfl
 
@@ -227,14 +230,14 @@ theorem cartesianMonomial_injective (F : Type*) [CommSemiring F] [Nontrivial F]
 an $F$-linear map `MvPolynomial ι F →ₗ[F] (↥(cartesianSet A) → F)`. -/
 def cartesianEvalLinearMap {F ι : Type*} [CommRing F] (A : ι → Set F) :
     MvPolynomial ι F →ₗ[F] (↥(cartesianSet A) → F) where
-  toFun f P := MvPolynomial.eval P.1 f
+  toFun f P := MvPolynomial.eval P.val f
   map_add' f g := by ext P; simp
   map_smul' c f := by ext P; simp [MvPolynomial.smul_eval]
 
 /-- Definitional formula for `CodingTheory.cartesianEvalLinearMap`. -/
 theorem cartesianEvalLinearMap_def {F ι : Type*} [CommRing F] (A : ι → Set F) :
     cartesianEvalLinearMap A =
-      { toFun := fun f P ↦ MvPolynomial.eval P.1 f
+      { toFun := fun f P ↦ MvPolynomial.eval P.val f
         map_add' := fun f g ↦ by ext P; simp
         map_smul' := fun c f ↦ by ext P; simp [MvPolynomial.smul_eval] } :=
   (rfl)
@@ -242,7 +245,7 @@ theorem cartesianEvalLinearMap_def {F ι : Type*} [CommRing F] (A : ι → Set F
 @[simp, grind =]
 theorem cartesianEvalLinearMap_apply {F ι : Type*} [CommRing F] (A : ι → Set F)
     (f : MvPolynomial ι F) (P : ↥(cartesianSet A)) :
-    cartesianEvalLinearMap A f P = MvPolynomial.eval P.1 f :=
+    cartesianEvalLinearMap A f P = MvPolynomial.eval P.val f :=
   (rfl)
 
 /-- The $F$-submodule of `MvPolynomial ι F` spanned by the monic monomials `cartesianMonomial F ν`
@@ -268,20 +271,19 @@ theorem cartesianSpanOfExponents_mono (F : Type*) [CommRing F] {ι : Type*} [Fin
 $L \subseteq (\iota \to \mathbb{N})$ are $F$-linearly independent in `MvPolynomial ι F`. -/
 theorem linearIndependent_cartesianMonomial (F : Type*) [CommRing F]
     {ι : Type*} [Fintype ι] (L : Set (ι → ℕ)) :
-    LinearIndependent F (fun ν : L ↦ cartesianMonomial F ν.1) := by
+    LinearIndependent F (fun ν : L ↦ cartesianMonomial F ν.val) := by
   classical
   rw [linearIndependent_iff']
   intro s g hg ν hν
   have hcoeff := congrArg
-    (fun p : MvPolynomial ι F ↦ p.coeff (Finsupp.equivFunOnFinite.symm ν.1)) hg
-  simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, cartesianMonomial_def,
-    MvPolynomial.coeff_monomial, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    (fun p : MvPolynomial ι F ↦ p.coeff (Finsupp.equivFunOnFinite.symm ν.val)) hg
+  simp only [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply,
+    cartesianMonomial_def, MvPolynomial.coeff_monomial, smul_eq_mul, mul_ite, mul_one, mul_zero,
     AddMonoidAlgebra.coeff_zero] at hcoeff
   rw [Finset.sum_eq_single ν] at hcoeff
   · simpa using hcoeff
   · intro μ _ hne
-    have hne' : Finsupp.equivFunOnFinite.symm μ.1 ≠ Finsupp.equivFunOnFinite.symm ν.1 :=
-      fun h ↦ hne (Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h))
+    have hne' : ν.val ≠ μ.val := fun h ↦ hne (Subtype.ext h.symm)
     simp [hne']
   · intro hnot
     exact absurd hν hnot
@@ -429,22 +431,22 @@ section LinearIndependenceAndDimension
 
 private def cartesianSetReindex {F α β : Type*} (e : α ≃ β) (B : β → Set F) :
     ↥(cartesianSet (fun a ↦ B (e a))) ≃ ↥(cartesianSet B) where
-  toFun P := ⟨fun b ↦ P.1 (e.symm b), mem_cartesianSet_iff.mpr fun b ↦ by
-    have h := mem_cartesianSet_iff.mp P.2 (e.symm b)
+  toFun P := ⟨fun b ↦ P.val (e.symm b), mem_cartesianSet_iff.mpr fun b ↦ by
+    have h := mem_cartesianSet_iff.mp P.property (e.symm b)
     simpa using h⟩
-  invFun Q := ⟨fun a ↦ Q.1 (e a), mem_cartesianSet_iff.mpr fun a ↦
-    mem_cartesianSet_iff.mp Q.2 (e a)⟩
+  invFun Q := ⟨fun a ↦ Q.val (e a), mem_cartesianSet_iff.mpr fun a ↦
+    mem_cartesianSet_iff.mp Q.property (e a)⟩
   left_inv P := by ext a; simp
   right_inv Q := by ext b; simp
 
 private def cartesianReducedExponentsReindex {F α β : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (e : α ≃ β) (B : β → Set F) [∀ b, Fintype (B b)] :
     cartesianReducedExponents (fun a ↦ B (e a)) ≃ cartesianReducedExponents B where
-  toFun ν := ⟨fun b ↦ ν.1 (e.symm b), mem_cartesianReducedExponents_iff.mpr fun b ↦ by
-    have h := mem_cartesianReducedExponents_iff.mp ν.2 (e.symm b)
+  toFun ν := ⟨fun b ↦ ν.val (e.symm b), mem_cartesianReducedExponents_iff.mpr fun b ↦ by
+    have h := mem_cartesianReducedExponents_iff.mp ν.property (e.symm b)
     simpa using h⟩
-  invFun μ := ⟨fun a ↦ μ.1 (e a), mem_cartesianReducedExponents_iff.mpr fun a ↦
-    mem_cartesianReducedExponents_iff.mp μ.2 (e a)⟩
+  invFun μ := ⟨fun a ↦ μ.val (e a), mem_cartesianReducedExponents_iff.mpr fun a ↦
+    mem_cartesianReducedExponents_iff.mp μ.property (e a)⟩
   left_inv ν := by ext a; simp
   right_inv μ := by ext b; simp
 
@@ -464,12 +466,12 @@ private lemma optionCons_some {α β : Type*} (b₀ : β) (b : α → β) (a : �
 
 private lemma optionCons_mem_cartesianSet {F α : Type*} {A : Option α → Set F}
     {x : F} (hx : x ∈ A none) {P : ↥(cartesianSet fun a ↦ A (some a))} :
-    optionCons x P.1 ∈ cartesianSet A := by
+    optionCons x P.val ∈ cartesianSet A := by
   rw [mem_cartesianSet_iff]
   intro i
   cases i with
   | none => exact hx
-  | some a => exact mem_cartesianSet_iff.mp P.2 a
+  | some a => exact mem_cartesianSet_iff.mp P.property a
 
 private lemma optionCons_mem_cartesianReducedExponents {F α : Type*} [Fintype α] [DecidableEq α]
     {A : Option α → Set F} [∀ i, Fintype (A i)]
@@ -491,12 +493,12 @@ theorem linearIndependent_cartesianMonomialEval {F ι : Type*} [Field F] [Fintyp
     (A : ι → Set F) [∀ i, Fintype (A i)] :
     LinearIndependent F
       (fun ν : cartesianReducedExponents A ↦
-        cartesianEvalLinearMap A (cartesianMonomial F ν.1)) := by
+        cartesianEvalLinearMap A (cartesianMonomial F ν.val)) := by
   revert A ‹DecidableEq ι›
   refine Fintype.induction_empty_option
     (P := fun α _ ↦ ∀ [DecidableEq α] (A : α → Set F) [∀ i, Fintype (A i)],
       LinearIndependent F (fun ν : cartesianReducedExponents A ↦
-        cartesianEvalLinearMap A (cartesianMonomial F ν.1)))
+        cartesianEvalLinearMap A (cartesianMonomial F ν.val)))
     ?_ ?_ ?_ ι
   · intro α β instβ e ih _ B _
     let _ : Fintype α := @Fintype.ofEquiv α β instβ e.symm
@@ -506,16 +508,16 @@ theorem linearIndependent_cartesianMonomialEval {F ι : Type*} [Field F] [Fintyp
     let eExp := cartesianReducedExponentsReindex e B
     have hli₀ : LinearIndependent F
         (fun ν : cartesianReducedExponents A₀ ↦
-          cartesianEvalLinearMap A₀ (cartesianMonomial F ν.1)) := ih A₀
+          cartesianEvalLinearMap A₀ (cartesianMonomial F ν.val)) := ih A₀
     have hli₁ :=
       (((LinearEquiv.funCongrLeft F F eSet.symm).toLinearMap.linearIndependent_iff
         (LinearEquiv.ker _)).mpr hli₀).comp eExp.symm eExp.symm.injective
     convert hli₁ using 1
     ext μ P
-    simp only [Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
       LinearMap.funLeft_apply, cartesianEvalLinearMap_apply, eval_cartesianMonomial]
-    refine (Fintype.prod_equiv e (fun a ↦ ((eSet.symm P).1 a) ^ ((eExp.symm μ).1 a))
-      (fun b ↦ P.1 b ^ μ.1 b) fun a ↦ ?_).symm
+    refine (Fintype.prod_equiv e (fun a ↦ ((eSet.symm P).val a) ^ ((eExp.symm μ).val a))
+      (fun b ↦ P.val b ^ μ.val b) fun a ↦ ?_).symm
     simp [eSet, eExp, cartesianSetReindex, cartesianReducedExponentsReindex]
   · intro _ A _
     rw [Fintype.linearIndependent_iff]
@@ -548,27 +550,27 @@ theorem linearIndependent_cartesianMonomialEval {F ι : Type*} [Field F] [Fintyp
       intro k hk
       have hsum_fn :
           (∑ μ : cartesianReducedExponents A',
-              c ⟨optionCons k μ.1, optionCons_mem_cartesianReducedExponents
-                (Finset.mem_range.mp hk) μ.2⟩ •
-              cartesianEvalLinearMap A' (cartesianMonomial F μ.1)) = 0 := by
+              c ⟨optionCons k μ.val, optionCons_mem_cartesianReducedExponents
+                (Finset.mem_range.mp hk) μ.property⟩ •
+              cartesianEvalLinearMap A' (cartesianMonomial F μ.val)) = 0 := by
         ext P'
         let p : Polynomial F :=
           ∑ j ∈ (Finset.range (Fintype.card (A none))).attach,
             Polynomial.C (∑ μ : cartesianReducedExponents A',
-              c ⟨optionCons j.1 μ.1, optionCons_mem_cartesianReducedExponents
-                (Finset.mem_range.mp j.2) μ.2⟩ *
-              ∏ a : α, P'.1 a ^ μ.1 a) * Polynomial.X ^ j.1
-        have hp_eval : ∀ x : ↥(A none), p.eval x.1 = 0 := by
+              c ⟨optionCons j.val μ.val, optionCons_mem_cartesianReducedExponents
+                (Finset.mem_range.mp j.property) μ.property⟩ *
+              ∏ a : α, P'.val a ^ μ.val a) * Polynomial.X ^ j.val
+        have hp_eval : ∀ x : ↥(A none), p.eval x.val = 0 := by
           intro x
           have h0 := congrFun hc
-            ⟨optionCons x.1 P'.1, optionCons_mem_cartesianSet x.2⟩
+            ⟨optionCons x.val P'.val, optionCons_mem_cartesianSet x.property⟩
           simp only [Finset.sum_apply, Pi.smul_apply, cartesianEvalLinearMap_apply,
             eval_cartesianMonomial, smul_eq_mul] at h0
           have hsplit :
               (∑ η : cartesianReducedExponents A,
-                c η * ∏ i : Option α, (optionCons x.1 P'.1 i) ^ η.1 i) =
-              p.eval x.1 := by
-            change _ = Polynomial.evalRingHom x.1 p
+                c η * ∏ i : Option α, (optionCons x.val P'.val i) ^ η.val i) =
+              p.eval x.val := by
+            change _ = Polynomial.evalRingHom x.val p
             dsimp only [p]
             rw [map_sum]
             simp only [map_mul, map_pow, Polynomial.coe_evalRingHom, Polynomial.eval_C,
@@ -576,30 +578,33 @@ theorem linearIndependent_cartesianMonomialEval {F ι : Type*} [Field F] [Fintyp
             have hrhs :
                 (∑ j : {j : ℕ // j ∈ Finset.range (Fintype.card (A none))},
                   ∑ μ : cartesianReducedExponents A',
-                    (c ⟨optionCons j.1 μ.1, optionCons_mem_cartesianReducedExponents
-                      (Finset.mem_range.mp j.2) μ.2⟩ * ∏ a : α, P'.1 a ^ μ.1 a) *
-                      x.1 ^ j.1) =
+                    (c ⟨optionCons j.val μ.val, optionCons_mem_cartesianReducedExponents
+                      (Finset.mem_range.mp j.property) μ.property⟩ * ∏ a : α, P'.val a ^ μ.val a) *
+                      x.val ^ j.val) =
                 ∑ jm : {j : ℕ // j ∈ Finset.range (Fintype.card (A none))} ×
                     cartesianReducedExponents A',
-                  (c ⟨optionCons jm.1.1 jm.2.1, optionCons_mem_cartesianReducedExponents
-                    (Finset.mem_range.mp jm.1.2) jm.2.2⟩ * ∏ a : α, P'.1 a ^ jm.2.1 a) *
-                    x.1 ^ jm.1.1 :=
+                  (c ⟨optionCons jm.1.val jm.2.val, optionCons_mem_cartesianReducedExponents
+                    (Finset.mem_range.mp jm.1.property) jm.2.property⟩ * ∏ a : α, P'.val a ^
+                        jm.2.val a) *
+                    x.val ^ jm.1.val :=
               (Fintype.sum_prod_type fun jm :
                   {j : ℕ // j ∈ Finset.range (Fintype.card (A none))} ×
                     cartesianReducedExponents A' ↦
-                (c ⟨optionCons jm.1.1 jm.2.1, optionCons_mem_cartesianReducedExponents
-                  (Finset.mem_range.mp jm.1.2) jm.2.2⟩ * ∏ a : α, P'.1 a ^ jm.2.1 a) *
-                  x.1 ^ jm.1.1).symm
+                (c ⟨optionCons jm.1.val jm.2.val, optionCons_mem_cartesianReducedExponents
+                  (Finset.mem_range.mp jm.1.property) jm.2.property⟩ * ∏ a : α, P'.val a ^
+                      jm.2.val a) *
+                  x.val ^ jm.1.val).symm
             rw [hrhs]
             let eJM : {j : ℕ // j ∈ Finset.range (Fintype.card (A none))} ×
                 cartesianReducedExponents A' ≃ cartesianReducedExponents A :=
-              { toFun := fun jm ↦ ⟨optionCons jm.1.1 jm.2.1,
-                  optionCons_mem_cartesianReducedExponents (Finset.mem_range.mp jm.1.2) jm.2.2⟩
+              { toFun := fun jm ↦ ⟨optionCons jm.1.val jm.2.val,
+                  optionCons_mem_cartesianReducedExponents
+                      (Finset.mem_range.mp jm.1.property) jm.2.property⟩
                 invFun := fun η ↦
-                  (⟨η.1 none,
-                      Finset.mem_range.mpr (mem_cartesianReducedExponents_iff.mp η.2 none)⟩,
-                   ⟨fun a ↦ η.1 (some a), mem_cartesianReducedExponents_iff.mpr fun a ↦
-                     mem_cartesianReducedExponents_iff.mp η.2 (some a)⟩)
+                  (⟨η.val none,
+                      Finset.mem_range.mpr (mem_cartesianReducedExponents_iff.mp η.property none)⟩,
+                   ⟨fun a ↦ η.val (some a), mem_cartesianReducedExponents_iff.mpr fun a ↦
+                     mem_cartesianReducedExponents_iff.mp η.property (some a)⟩)
                 left_inv := fun ⟨⟨j, hj⟩, ⟨μ, hμ⟩⟩ ↦ by rfl
                 right_inv := fun η ↦ by ext i; cases i <;> rfl }
             refine (Fintype.sum_equiv eJM _ _ fun jm ↦ ?_).symm
@@ -616,7 +621,8 @@ theorem linearIndependent_cartesianMonomialEval {F ι : Type*} [Field F] [Fintyp
             refine ⟨Nat.pos_of_ne_zero fun hcard0 ↦ by
               rw [hcard0, Finset.range_zero] at hk
               exact Finset.notMem_empty k hk, fun j _ ↦ ?_⟩
-            exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans_lt (Finset.mem_range.mp j.2)
+            exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans_lt
+                (Finset.mem_range.mp j.property)
           have hsub : Finset.image (Subtype.val : ↥(A none) → F) Finset.univ ⊆
               p.roots.toFinset := by
             intro a ha
@@ -638,33 +644,33 @@ theorem linearIndependent_cartesianMonomialEval {F ι : Type*} [Field F] [Fintyp
         rw [Finset.sum_eq_single ⟨k, hk⟩] at hcoeff
         · simpa using hcoeff
         · intro j _ hjk
-          have hne_val : j.1 ≠ k := fun h ↦ hjk (Subtype.ext h)
+          have hne_val : j.val ≠ k := fun h ↦ hjk (Subtype.ext h)
           simp [Ne.symm hne_val]
         · intro hmem
           exact absurd (Finset.mem_attach _ ⟨k, hk⟩) hmem
       have hli' := Fintype.linearIndependent_iff.mp (ih A') _ hsum_fn
       exact fun μ hμ ↦ hli' ⟨μ, hμ⟩
-    have hν0 : ν.1 none ∈ Finset.range (Fintype.card (A none)) :=
-      Finset.mem_range.mpr (mem_cartesianReducedExponents_iff.mp ν.2 none)
-    have hν' : (fun a ↦ ν.1 (some a)) ∈ cartesianReducedExponents A' :=
+    have hν0 : ν.val none ∈ Finset.range (Fintype.card (A none)) :=
+      Finset.mem_range.mpr (mem_cartesianReducedExponents_iff.mp ν.property none)
+    have hν' : (fun a ↦ ν.val (some a)) ∈ cartesianReducedExponents A' :=
       mem_cartesianReducedExponents_iff.mpr fun a ↦
-        mem_cartesianReducedExponents_iff.mp ν.2 (some a)
-    have heq : (⟨optionCons (ν.1 none) (fun a ↦ ν.1 (some a)),
+        mem_cartesianReducedExponents_iff.mp ν.property (some a)
+    have heq : (⟨optionCons (ν.val none) (fun a ↦ ν.val (some a)),
         optionCons_mem_cartesianReducedExponents (Finset.mem_range.mp hν0) hν'⟩ :
         cartesianReducedExponents A) = ν := by
       ext i
       cases i <;> rfl
     rw [← heq]
-    exact hcoeff_zero (ν.1 none) hν0 (fun a ↦ ν.1 (some a)) hν'
+    exact hcoeff_zero (ν.val none) hν0 (fun a ↦ ν.val (some a)) hν'
 
 /-- For any subset $L \subseteq \mathrm{cartesianReducedExponents}\, A$, the evaluated monomials
 `{cartesianEvalLinearMap A (cartesianMonomial F ν) | ν ∈ L}` are $F$-linearly independent. -/
 theorem linearIndependent_cartesianMonomialEval_of_subset {F ι : Type*} [Field F] [Fintype ι]
     [DecidableEq ι] (A : ι → Set F) [∀ i, Fintype (A i)] {L : Set (ι → ℕ)}
     (hL : L ⊆ cartesianReducedExponents A) :
-    LinearIndependent F (fun ν : L ↦ cartesianEvalLinearMap A (cartesianMonomial F ν.1)) :=
+    LinearIndependent F (fun ν : L ↦ cartesianEvalLinearMap A (cartesianMonomial F ν.val)) :=
   (linearIndependent_cartesianMonomialEval A).comp
-    (fun ν : L ↦ (⟨ν.1, hL ν.2⟩ : cartesianReducedExponents A))
+    (fun ν : L ↦ (⟨ν.val, hL ν.property⟩ : cartesianReducedExponents A))
     fun _ _ h ↦ by simpa [Subtype.ext_iff] using h
 
 /-- The canonical monomial $F$-basis of `cartesianCode A L` whenever
@@ -680,7 +686,7 @@ theorem coe_cartesianCodeBasis_apply {F ι : Type*} [Field F] [Fintype ι] [Deci
     (A : ι → Set F) [∀ i, Fintype (A i)] {L : Set (ι → ℕ)}
     (hL : L ⊆ cartesianReducedExponents A) (ν : L) :
     (cartesianCodeBasis A hL ν : ↥(cartesianSet A) → F) =
-      cartesianEvalLinearMap A (cartesianMonomial F ν.1) := by
+      cartesianEvalLinearMap A (cartesianMonomial F ν.val) := by
   simp [cartesianCodeBasis]
 
 /-- When $L \subseteq \mathrm{cartesianReducedExponents}\, A$ carries a `Fintype` instance,
@@ -755,7 +761,7 @@ theorem cartesianReducedEvalEquiv_apply {F ι : Type*} [Field F] [Fintype ι] [D
     (A : ι → Set F) [∀ i, Fintype (A i)]
     (f : cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ)))
     (P : ↥(cartesianSet A)) :
-    cartesianReducedEvalEquiv A f P = MvPolynomial.eval P.1 f.1 :=
+    cartesianReducedEvalEquiv A f P = MvPolynomial.eval P.val f.val :=
   (rfl)
 
 /-- For any reduced exponent set $L \subseteq \mathrm{cartesianReducedExponents}\, A$, polynomial
@@ -768,17 +774,17 @@ def cartesianEvalEquiv {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι] (A
     (((cartesianEvalLinearMap A).domRestrict (cartesianSpanOfExponents F L)).codRestrict
       (cartesianCode A L) fun f ↦ by
       rw [cartesianCode_eq_map_cartesianSpanOfExponents]
-      exact Submodule.mem_map_of_mem f.2)
+      exact Submodule.mem_map_of_mem f.property)
     ⟨fun f g hfg ↦ by
       have hsub : cartesianSpanOfExponents F L ≤
           cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ)) :=
         cartesianSpanOfExponents_mono F hL
-      have heq : cartesianReducedEvalEquiv A ⟨f.1, hsub f.2⟩ =
-          cartesianReducedEvalEquiv A ⟨g.1, hsub g.2⟩ := by
+      have heq : cartesianReducedEvalEquiv A ⟨f.val, hsub f.property⟩ =
+          cartesianReducedEvalEquiv A ⟨g.val, hsub g.property⟩ := by
         ext P
         exact congrFun (congrArg Subtype.val hfg) P
-      have hval : (⟨f.1, hsub f.2⟩ :
-          cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ))).1 = g.1 :=
+      have hval : (⟨f.val, hsub f.property⟩ :
+          cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ))).val = g.val :=
         congrArg Subtype.val ((cartesianReducedEvalEquiv A).injective heq)
       exact Subtype.ext hval,
     fun ⟨c, hc⟩ ↦ by
@@ -791,7 +797,7 @@ theorem cartesianEvalEquiv_apply {F ι : Type*} [Field F] [Fintype ι] [Decidabl
     (A : ι → Set F) [∀ i, Fintype (A i)] {L : Set (ι → ℕ)}
     (hL : L ⊆ cartesianReducedExponents A)
     (f : cartesianSpanOfExponents F L) (P : ↥(cartesianSet A)) :
-    (cartesianEvalEquiv A hL f : ↥(cartesianSet A) → F) P = MvPolynomial.eval P.1 f.1 :=
+    (cartesianEvalEquiv A hL f : ↥(cartesianSet A) → F) P = MvPolynomial.eval P.val f.val :=
   (rfl)
 
 /-- The **canonical reduced remainder operator**
@@ -818,7 +824,7 @@ theorem cartesianReduce_mem {F ι : Type*} [Field F] [Fintype ι] [DecidableEq �
     [∀ i, Fintype (A i)] (f : MvPolynomial ι F) :
     cartesianReduce A f ∈
       cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ)) :=
-  ((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).2
+  ((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).property
 
 /-- Reducing a polynomial preserves its evaluation on `cartesianSet A`. -/
 @[simp]
@@ -836,7 +842,7 @@ theorem cartesianReduce_eq_self_of_mem {F ι : Type*} [Field F] [Fintype ι] [De
     (hf : f ∈ cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ))) :
     cartesianReduce A f = f := by
   have heval : cartesianEvalLinearMap A f = cartesianReducedEvalEquiv A ⟨f, hf⟩ := rfl
-  change (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).1) = f
+  change (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).val) = f
   rw [heval, (cartesianReducedEvalEquiv A).symm_apply_apply ⟨f, hf⟩]
 
 /-- `cartesianReduce A` is an idempotent $F$-linear projection:
@@ -856,7 +862,7 @@ theorem cartesianReduce_eq_zero_iff {F ι : Type*} [Field F] [Fintype ι] [Decid
   · intro h
     rw [← cartesianEvalLinearMap_cartesianReduce A f, h, map_zero]
   · intro h
-    change (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).1) = 0
+    change (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).val) = 0
     rw [h, map_zero, ZeroMemClass.coe_zero]
 
 /-- **Code membership via canonical reduction**: for any reduced exponent set
@@ -875,8 +881,8 @@ theorem eval_mem_cartesianCode_iff_cartesianReduce_mem {F ι : Type*} [Field F] 
     have hg_red : g ∈ cartesianSpanOfExponents F (cartesianReducedExponents A : Set (ι → ℕ)) :=
       cartesianSpanOfExponents_mono F hL hgL
     have heq_red : cartesianReduce A f = cartesianReduce A g := by
-      change (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).1) =
-        (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A g)).1)
+      change (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A f)).val) =
+        (((cartesianReducedEvalEquiv A).symm (cartesianEvalLinearMap A g)).val)
       rw [hgf]
     rw [heq_red, cartesianReduce_eq_self_of_mem A hg_red]
     exact hgL

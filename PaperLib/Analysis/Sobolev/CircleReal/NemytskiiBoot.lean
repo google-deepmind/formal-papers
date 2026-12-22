@@ -41,6 +41,9 @@ Nemytskii composition operators on `Sobolev.CircleRealSobolev s`:
 ## References
 
 * M. E. Taylor, *Partial Differential Equations III*, Chapter 13, Section 3.
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -77,7 +80,7 @@ theorem exists_toRealContinuousMap_eq_and_derivative_eq_of_mem (hs : 0 ≤ s)
     have h1 := congrArg (fun u : CircleRealSobolev 0 ↦ u.coeff n) hgv
     simp only [coeff_inclusion, coeff_ofRealContinuousMap] at h1
     rw [← h1, coeff_ofRealContinuousMap]
-    change fourierCoeff (⇑gℂ) n = (I * n : ℂ) * fourierCoeff (⇑Fℂ) n
+    change AddCircle.fourierCoeff (⇑gℂ) n = (I * n : ℂ) * AddCircle.fourierCoeff (⇑Fℂ) n
     rw [TauCeti.fourierCoeff_of_hasDerivAt hFℂ gℂ.continuous n, smul_eq_mul]
     congr 1
     push_cast
@@ -291,7 +294,7 @@ theorem mulContinuous_ofRealContinuousMap (f g : C(AddCircle (2 * π), ℝ)) :
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (AddCircle.haarAddCircle (T := 2 * π)) g,
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (AddCircle.haarAddCircle (T := 2 * π)) (f * g)]
     with x hx1 hx2 hx3
-  rw [hx1, toLpₗᵢ_ofRealContinuousMap, hx2, hx3, ContinuousMap.mul_apply]
+  rw [hx1, toLpₗᵢ_ofRealContinuousMap, hx2, hx3, mul_apply]
 
 /-- For `1 / 2 < s`, `mulContinuous` agrees with `mul hs` after inclusion into `H⁰`. -/
 theorem mulContinuous_toRealContinuousMap_inclusion (hs : 1 / 2 < s) (u v : CircleRealSobolev s) :
@@ -802,7 +805,7 @@ theorem norm_toRealContinuousMap_sub_comp_tendsto_zero {s : ℝ} (hs : 1 / 2 < s
   have hdiff : |toRealContinuousMap hs v x - toRealContinuousMap hs u x| ≤ η := by
     have h1 := ((toRealContinuousMap hs (v - u)).norm_coe_le_norm x).trans
       (norm_toRealContinuousMap_le hs (v - u))
-    rw [map_sub, ContinuousMap.sub_apply, Real.norm_eq_abs] at h1
+    rw [map_sub, sub_apply, Real.norm_eq_abs] at h1
     calc
       |toRealContinuousMap hs v x - toRealContinuousMap hs u x|
         ≤ K * ‖v - u‖ := h1

@@ -83,6 +83,11 @@ regularity to cyclic $\mathbb{Z}/2^n\mathbb{Z}$-regularity:
   `BooleanFunction.exists_isLowDegreeWalshRegular_transfer_witness`: Walsh–Fourier
   regularity, open transfer conjecture, Parseval obstruction, sharp Walsh-to-cyclic $\ell^1$
   transfer, and bent-function non-vacuity witness.
+
+## References
+
+* Fan Chung, Nicholas Sieger, *Quasi-Random Influences of Boolean Functions*, arXiv:2209.03573
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

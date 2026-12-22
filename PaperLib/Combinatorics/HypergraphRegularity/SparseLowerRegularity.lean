@@ -69,6 +69,13 @@ existence corollaries under standard Lean axioms.
   `SimpleGraph.gerke_kohayakawa_rodl_steger_equal_card`,
   `SimpleGraph.exists_isLowerDensePair_powersetCard_left`,
   `SimpleGraph.exists_isLowerDensePair_powersetCard`.
+
+## References
+
+* Nemanja Draganić, Marc Kaufmann, David Munhá Correia, Kalina Petrova, Raphael Steiner,
+  *Size‐Ramsey Numbers of Structurally Sparse Graphs* (`arXiv:2307.12028v1` header:
+  *\vspace{-0.85 cm} Size-Ramsey numbers of structurally sparse graphs*)*, arXiv:2307.12028
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -920,33 +927,34 @@ theorem exists_bad_powersetCard_of_small_q {k q : ℕ} (hk : 1 ≤ k) (hq₁ : 1
       k.choose q ≤ #(G.badLowerDenseSubsets (1 / 8) (1 / 2) 1 X Y q) := by
   let G : SimpleGraph (Fin (16 * k)) :=
     { Adj := fun u v ↦
-        (k ≤ u.1 ∧ u.1 < 8 * k ∧ 8 * k ≤ v.1) ∨ (k ≤ v.1 ∧ v.1 < 8 * k ∧ 8 * k ≤ u.1)
+        (k ≤ u.val ∧ u.val < 8 * k ∧ 8 * k ≤ v.val) ∨ (k ≤ v.val ∧ v.val < 8 * k ∧ 8 * k ≤ u.val)
       symm := ⟨fun _ _ h ↦ h.symm⟩
       loopless := ⟨fun u h ↦ by rcases h with ⟨_, h1, h2⟩ | ⟨_, h1, h2⟩ <;> omega⟩ }
   let instDec : DecidableRel G.Adj := fun u v ↦
-    inferInstanceAs (Decidable ((k ≤ u.1 ∧ u.1 < 8 * k ∧ 8 * k ≤ v.1) ∨
-      (k ≤ v.1 ∧ v.1 < 8 * k ∧ 8 * k ≤ u.1)))
+    inferInstanceAs (Decidable ((k ≤ u.val ∧ u.val < 8 * k ∧ 8 * k ≤ v.val) ∨
+      (k ≤ v.val ∧ v.val < 8 * k ∧ 8 * k ≤ u.val)))
   let eX : Fin (8 * k) ↪ Fin (16 * k) :=
-    ⟨fun i ↦ ⟨i.1, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+    ⟨fun i ↦ ⟨i.val, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   let eY : Fin (8 * k) ↪ Fin (16 * k) :=
-    ⟨fun i ↦ ⟨8 * k + i.1, by omega⟩, fun _ _ h ↦ by
+    ⟨fun i ↦ ⟨8 * k + i.val, by omega⟩, fun _ _ h ↦ by
       have hv : 8 * k + _ = 8 * k + _ := congrArg Fin.val h
       exact Fin.ext (by omega)⟩
   let eX₁ : Fin k ↪ Fin (16 * k) :=
-    ⟨fun i ↦ ⟨i.1, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+    ⟨fun i ↦ ⟨i.val, by omega⟩, fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   let X : Finset (Fin (16 * k)) := univ.map eX
   let Y : Finset (Fin (16 * k)) := univ.map eY
   let X₁ : Finset (Fin (16 * k)) := univ.map eX₁
-  have hX_mem : ∀ v : Fin (16 * k), v ∈ X ↔ v.1 < 8 * k := fun v ↦ by
+  have hX_mem : ∀ v : Fin (16 * k), v ∈ X ↔ v.val < 8 * k := fun v ↦ by
     simp only [X, eX, mem_map, mem_univ, true_and]
-    exact ⟨by rintro ⟨i, rfl⟩; exact i.2, fun hv ↦ ⟨⟨v.1, hv⟩, by ext; rfl⟩⟩
-  have hY_mem : ∀ v : Fin (16 * k), v ∈ Y ↔ 8 * k ≤ v.1 := fun v ↦ by
+    exact ⟨by rintro ⟨i, rfl⟩; exact i.isLt, fun hv ↦ ⟨⟨v.val, hv⟩, by ext; rfl⟩⟩
+  have hY_mem : ∀ v : Fin (16 * k), v ∈ Y ↔ 8 * k ≤ v.val := fun v ↦ by
     simp only [Y, eY, mem_map, mem_univ, true_and]
-    refine ⟨by rintro ⟨i, rfl⟩; exact Nat.le_add_right _ _, fun hv ↦ ⟨⟨v.1 - 8 * k, by omega⟩, ?_⟩⟩
-    exact Fin.ext (by change 8 * k + (v.1 - 8 * k) = v.1; omega)
-  have hX₁_mem : ∀ v : Fin (16 * k), v ∈ X₁ ↔ v.1 < k := fun v ↦ by
+    refine ⟨by rintro ⟨i, rfl⟩; exact Nat.le_add_right _ _, fun hv ↦ ⟨⟨v.val -
+        8 * k, by omega⟩, ?_⟩⟩
+    exact Fin.ext (by change 8 * k + (v.val - 8 * k) = v.val; omega)
+  have hX₁_mem : ∀ v : Fin (16 * k), v ∈ X₁ ↔ v.val < k := fun v ↦ by
     simp only [X₁, eX₁, mem_map, mem_univ, true_and]
-    exact ⟨by rintro ⟨i, rfl⟩; exact i.2, fun hv ↦ ⟨⟨v.1, hv⟩, by ext; rfl⟩⟩
+    exact ⟨by rintro ⟨i, rfl⟩; exact i.isLt, fun hv ↦ ⟨⟨v.val, hv⟩, by ext; rfl⟩⟩
   have hX_card : #X = 8 * k := by simp [X]
   have hY_card : #Y = 8 * k := by simp [Y]
   have hX₁_card : #X₁ = k := by simp [X₁]
@@ -970,8 +978,8 @@ theorem exists_bad_powersetCard_of_small_q {k q : ℕ} (hk : 1 ≤ k) (hq₁ : 1
     have hprod_sub : X'_good ×ˢ Y' ⊆ @interedges _ G instDec X' Y' := fun ⟨u, v⟩ huv ↦ by
       rcases mem_product.mp huv with ⟨hu, hv⟩
       rw [mem_sdiff] at hu
-      have huX : u.1 < 8 * k := (hX_mem u).mp (hX' hu.1)
-      have huX₁ : ¬ u.1 < k := fun hlt ↦ hu.2 ((hX₁_mem u).mpr hlt)
+      have huX : u.val < 8 * k := (hX_mem u).mp (hX' hu.1)
+      have huX₁ : ¬ u.val < k := fun hlt ↦ hu.2 ((hX₁_mem u).mpr hlt)
       exact (@mk_mem_interedges_iff _ G instDec X' Y' u v).mpr
         ⟨hu.1, hv, Or.inl ⟨by omega, huX, (hY_mem v).mp (hY' hv)⟩⟩
     have hinter_ge :

@@ -118,13 +118,13 @@ theorem exists_complete_rpartite_of_dense.{u} {r M : ℕ} (hr : 1 ≤ r) (hM : 1
     obtain ⟨f, hfi, hfm, hfe⟩ := hIH (Fin.init A) _ ((filter_subset _ _).trans (filter_subset _ _))
       (fun i ↦ (le_max_left _ _).trans (hA i.castSucc)) (hP ▸ hSc)
     let e : Fin M ≃ S := (Fintype.equivFinOfCardEq (by simpa using h2)).symm
-    refine ⟨Fin.snoc f fun j ↦ (e j).1,
+    refine ⟨Fin.snoc f fun j ↦ (e j).val,
       Fin.lastCases (by rw [Fin.snoc_last]; exact Subtype.val_injective.comp e.injective)
         (by simpa using hfi),
-      fun i j ↦ Fin.lastCases (by simpa using h1 (e j).2)
+      fun i j ↦ Fin.lastCases (by simpa using h1 (e j).property)
         (fun i' ↦ by simpa [Fin.init] using hfm i' j) i, fun σ ↦ ?_⟩
     convert (mem_filter.mp ((mem_filter.mp (hfe fun i ↦ σ i.castSucc)).2
-      (e (σ (Fin.last m))).2)).2 using 1
+      (e (σ (Fin.last m))).property)).2 using 1
     ext i; cases i using Fin.lastCases <;> simp
 
 /-- Almost-perfect matching in a `k`-uniform hypergraph (`k ≥ 3`) with few low-codegree

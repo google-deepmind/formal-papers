@@ -37,6 +37,12 @@ polynomials, and the tree matching expansion of $\mathrm{Imm}^\mu(L_q(T))$:
 4. **Tree immanant expansion (`SimpleGraph.IsTree.spechtImmanant_qLaplacian_eq`)**: proof that
    graph-compatible permutations on acyclic graphs are matching involutions, expanding
    $\mathrm{Imm}^\mu(L_q(T))$ in $a_i^T(q^2)$ and $\chi^\mu(\pi_j)$.
+
+## References
+
+* Arbind Kumar Lal, Mukesh Kumar Nagar, Sivaramakrishnan Sivasubramanian, *Inequalities among
+  two rowed immanants of the $q$-Laplacian of Trees and Odd height peaks in generalized Dyck
+  paths*, arXiv:2307.15985 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +189,7 @@ theorem twoCyclePerm_cycleType {n j : ℕ} (hjn : 2 * j ≤ n) :
   have hct := Equiv.Perm.cycleType_eq (twoCycleSwapList n j) rfl
     (fun σ hσ ↦ twoCycleSwapList_isCycle hjn hσ) (twoCycleSwapList_pairwise_disjoint hjn)
   rw [hct]
-  have hmap : (twoCycleSwapList n j).map (Finset.card ∘ Equiv.Perm.support) =
+  have hmap : (twoCycleSwapList n j).map (Finset.card ∘ supportFinset) =
       List.replicate j 2 := by
     rw [twoCycleSwapList, List.map_map]
     refine List.ext_getElem (by simp) fun i hi1 hi2 ↦ ?_
@@ -225,7 +231,7 @@ theorem twoCyclePerm_partition_parts {n j : ℕ} (hjn : 2 * j ≤ n) :
     (twoCyclePerm n j).partition.parts =
       Multiset.replicate j 2 + Multiset.replicate (n - 2 * j) 1 := by
   rw [parts_partition, twoCyclePerm_cycleType hjn]
-  have hsupp : (twoCyclePerm n j).support.card = 2 * j := by
+  have hsupp : (twoCyclePerm n j).supportFinset.card = 2 * j := by
     rw [← sum_cycleType, twoCyclePerm_cycleType hjn, Multiset.sum_replicate, smul_eq_mul,
       mul_comm]
   rw [Fintype.card_fin, hsupp]
@@ -370,8 +376,8 @@ private lemma edgeSwap_comm_of_matching (M : Finset (Sym2 V))
 
 private noncomputable def permOfMatching (G : SimpleGraph V) (M : G.matchingFinsets) :
     Equiv.Perm V :=
-  M.1.noncommProd edgeSwap
-    (edgeSwap_comm_of_matching M.1 ((G.mem_matchingFinsets M.1).mp M.2).2)
+  M.val.noncommProd edgeSwap
+    (edgeSwap_comm_of_matching M.val ((G.mem_matchingFinsets M.val).mp M.property).2)
 
 omit [Fintype V] in
 private lemma noncommProd_edgeSwap_apply_of_notMem (S : Finset (Sym2 V))
@@ -383,21 +389,21 @@ private lemma noncommProd_edgeSwap_apply_of_notMem (S : Finset (Sym2 V))
     (fun a b ha hb ↦ by simp [ha, hb]) rfl (fun e he ↦ edgeSwap_apply_of_notMem (hv e he))
 
 private lemma permOfMatching_apply_of_notMem (G : SimpleGraph V) (M : G.matchingFinsets)
-    {v : V} (hv : ∀ e ∈ M.1, v ∉ e) :
+    {v : V} (hv : ∀ e ∈ M.val, v ∉ e) :
     permOfMatching G M v = v :=
-  noncommProd_edgeSwap_apply_of_notMem M.1 _ hv
+  noncommProd_edgeSwap_apply_of_notMem M.val _ hv
 
 private lemma permOfMatching_apply_of_mem (G : SimpleGraph V) (M : G.matchingFinsets)
-    {a b : V} (hab : s(a, b) ∈ M.1) :
+    {a b : V} (hab : s(a, b) ∈ M.val) :
     permOfMatching G M a = b := by
   classical
-  have hM := (G.mem_matchingFinsets M.1).mp M.2
-  have hcomm := edgeSwap_comm_of_matching M.1 hM.2
-  have hdisj : ∀ e' ∈ M.1.erase s(a, b), a ∉ e' := fun e' he' hmem ↦ by
+  have hM := (G.mem_matchingFinsets M.val).mp M.property
+  have hcomm := edgeSwap_comm_of_matching M.val hM.2
+  have hdisj : ∀ e' ∈ M.val.erase s(a, b), a ∉ e' := fun e' he' hmem ↦ by
     obtain ⟨hne, he'M⟩ := Finset.mem_erase.mp he'
     exact Set.disjoint_left.mp (hM.2 hab he'M hne.symm) (by simp) hmem
   have hsplit : permOfMatching G M =
-      (insert s(a, b) (M.1.erase s(a, b))).noncommProd edgeSwap
+      (insert s(a, b) (M.val.erase s(a, b))).noncommProd edgeSwap
         (by simpa [Finset.insert_erase hab] using hcomm) := by
     rw [permOfMatching]; congr 1; exact (Finset.insert_erase hab).symm
   rw [hsplit, Finset.noncommProd_insert_of_notMem _ _ _ _ (Finset.notMem_erase _ _),
@@ -407,9 +413,9 @@ private lemma permOfMatching_apply_of_mem (G : SimpleGraph V) (M : G.matchingFin
 private lemma permOfMatching_mem (G : SimpleGraph V) (M : G.matchingFinsets) :
     permOfMatching G M ∈ G.matchingPerms := by
   rw [mem_matchingPerms_iff, isMatchingPerm_iff]
-  have hM := (G.mem_matchingFinsets M.1).mp M.2
+  have hM := (G.mem_matchingFinsets M.val).mp M.property
   intro v
-  by_cases hex : ∃ e ∈ M.1, v ∈ e
+  by_cases hex : ∃ e ∈ M.val, v ∈ e
   · obtain ⟨e, heM, hve⟩ := hex
     induction e using Sym2.ind with | _ a b =>
     have he_edge : G.Adj a b := hM.1 heM
@@ -424,26 +430,27 @@ private lemma permOfMatching_mem (G : SimpleGraph V) (M : G.matchingFinsets) :
     exact Or.inl (permOfMatching_apply_of_notMem G M hex)
 
 private lemma permOfMatching_cycleType (G : SimpleGraph V) (M : G.matchingFinsets) :
-    (permOfMatching G M).cycleType = Multiset.replicate M.1.card 2 := by
-  have hM := (G.mem_matchingFinsets M.1).mp M.2
-  have hdisj : (M.1 : Set (Sym2 V)).Pairwise fun e₁ e₂ ↦
+    (permOfMatching G M).cycleType = Multiset.replicate M.val.card 2 := by
+  have hM := (G.mem_matchingFinsets M.val).mp M.property
+  have hdisj : (M.val : Set (Sym2 V)).Pairwise fun e₁ e₂ ↦
       Equiv.Perm.Disjoint (edgeSwap e₁) (edgeSwap e₂) :=
     fun e₁ he₁ e₂ he₂ hne ↦ edgeSwap_disjoint_of_disjoint <|
       Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦ Set.disjoint_left.mp (hM.2 he₁ he₂ hne)
         (Sym2.mem_toFinset.mp hv₁) (Sym2.mem_toFinset.mp hv₂)
   rw [permOfMatching, Equiv.Perm.Disjoint.cycleType_noncommProd hdisj]
-  have hterm : ∀ e ∈ M.1, (edgeSwap e).cycleType = {2} := fun e he ↦ by
+  have hterm : ∀ e ∈ M.val, (edgeSwap e).cycleType = {2} := fun e he ↦ by
     have hdiag := G.not_isDiag_of_mem_edgeSet (hM.1 he)
     induction e using Sym2.ind with | _ a b =>
     have hab : a ≠ b := hdiag
-    rw [edgeSwap_mk, (Equiv.Perm.isCycle_swap hab).cycleType, Equiv.Perm.card_support_swap hab]
+    rw [edgeSwap_mk, (Equiv.Perm.isCycle_swap hab).cycleType, Equiv.Perm.card_supportFinset_swap
+        hab]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, Multiset.nsmul_singleton]
 
 private lemma permOfMatching_support (G : SimpleGraph V) (M : G.matchingFinsets) :
-    (permOfMatching G M).support = M.1.biUnion Sym2.toFinset := by
-  have hM := (G.mem_matchingFinsets M.1).mp M.2
+    (permOfMatching G M).supportFinset = M.val.biUnion Sym2.toFinset := by
+  have hM := (G.mem_matchingFinsets M.val).mp M.property
   ext v
-  simp only [Equiv.Perm.mem_support, Finset.mem_biUnion, Sym2.mem_toFinset]
+  simp only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_biUnion, Sym2.mem_toFinset]
   constructor
   · intro hv
     by_contra hno
@@ -458,31 +465,33 @@ private lemma permOfMatching_support (G : SimpleGraph V) (M : G.matchingFinsets)
     · rw [permOfMatching_apply_of_mem G M (by rwa [Sym2.eq_swap])]; exact hab
 
 private def matchingOfPerm (σ : Equiv.Perm V) : Finset (Sym2 V) :=
-  σ.support.image fun v ↦ s(v, σ v)
+  σ.supportFinset.image fun v ↦ s(v, σ v)
 
 private lemma matchingOfPerm_mem (G : SimpleGraph V) (σ : G.matchingPerms) :
-    matchingOfPerm σ.1 ∈ G.matchingFinsets := by
-  have hσ := (G.mem_matchingPerms_iff σ.1).mp σ.2
+    matchingOfPerm σ.val ∈ G.matchingFinsets := by
+  have hσ := (G.mem_matchingPerms_iff σ.val).mp σ.property
   rw [mem_matchingFinsets, isMatchingSet_iff]
   refine ⟨?_, ?_⟩
   · intro e he
-    simp only [Finset.mem_coe, matchingOfPerm, Finset.mem_image, Equiv.Perm.mem_support] at he
+    simp only [Finset.mem_coe, matchingOfPerm, Finset.mem_image, Equiv.Perm.mem_supportFinset_iff]
+        at he
     obtain ⟨v, hv, rfl⟩ := he
     rcases hσ v with hv' | ⟨hadj, _⟩
     · exact absurd hv' hv
     · exact hadj
   · intro e₁ he₁ e₂ he₂ hne
-    simp only [Finset.mem_coe, matchingOfPerm, Finset.mem_image, Equiv.Perm.mem_support] at he₁ he₂
+    simp only [Finset.mem_coe, matchingOfPerm, Finset.mem_image, Equiv.Perm.mem_supportFinset_iff]
+        at he₁ he₂
     obtain ⟨u, _, rfl⟩ := he₁
     obtain ⟨v, _, rfl⟩ := he₂
     rw [Set.disjoint_left]
     intro w hw1 hw2
     simp only [SetLike.mem_coe, Sym2.mem_iff] at hw1 hw2
-    have huw : s(w, σ.1 w) = s(u, σ.1 u) := by
+    have huw : s(w, σ.val w) = s(u, σ.val u) := by
       rcases hw1 with rfl | rfl
       · rfl
       · rw [hσ.apply_apply u, Sym2.eq_swap]
-    have hvw : s(w, σ.1 w) = s(v, σ.1 v) := by
+    have hvw : s(w, σ.val w) = s(v, σ.val v) := by
       rcases hw2 with rfl | rfl
       · rfl
       · rw [hσ.apply_apply v, Sym2.eq_swap]
@@ -493,9 +502,9 @@ private lemma matchingOfPerm_mem (G : SimpleGraph V) (σ : G.matchingPerms) :
 noncomputable def matchingFinsetsEquivMatchingPerms (G : SimpleGraph V) :
     G.matchingFinsets ≃ G.matchingPerms where
   toFun M := ⟨permOfMatching G M, permOfMatching_mem G M⟩
-  invFun σ := ⟨matchingOfPerm σ.1, matchingOfPerm_mem G σ⟩
+  invFun σ := ⟨matchingOfPerm σ.val, matchingOfPerm_mem G σ⟩
   left_inv M := Subtype.ext <| by
-    have hM := (G.mem_matchingFinsets M.1).mp M.2
+    have hM := (G.mem_matchingFinsets M.val).mp M.property
     ext e
     simp only [matchingOfPerm, Finset.mem_image, permOfMatching_support, Finset.mem_biUnion,
       Sym2.mem_toFinset]
@@ -510,30 +519,30 @@ noncomputable def matchingFinsetsEquivMatchingPerms (G : SimpleGraph V) :
       refine ⟨a, ⟨s(a, b), he, by simp⟩, ?_⟩
       rw [permOfMatching_apply_of_mem G M he]
   right_inv σ := Subtype.ext <| by
-    have hσ := (G.mem_matchingPerms_iff σ.1).mp σ.2
+    have hσ := (G.mem_matchingPerms_iff σ.val).mp σ.property
     ext v
-    by_cases hv : σ.1 v = v
+    by_cases hv : σ.val v = v
     · refine (permOfMatching_apply_of_notMem G
-        ⟨matchingOfPerm σ.1, matchingOfPerm_mem G σ⟩ ?_).trans hv.symm
+        ⟨matchingOfPerm σ.val, matchingOfPerm_mem G σ⟩ ?_).trans hv.symm
       intro e he hve
-      simp only [matchingOfPerm, Finset.mem_image, Equiv.Perm.mem_support] at he
+      simp only [matchingOfPerm, Finset.mem_image, Equiv.Perm.mem_supportFinset_iff] at he
       obtain ⟨u, hu, rfl⟩ := he
       rcases Sym2.mem_iff.mp hve with rfl | rfl
       · exact hu hv
       · exact hu (by rw [← hv, hσ.apply_apply])
-    · exact permOfMatching_apply_of_mem G ⟨matchingOfPerm σ.1, matchingOfPerm_mem G σ⟩
-        (Finset.mem_image.mpr ⟨v, Equiv.Perm.mem_support.mpr hv, rfl⟩)
+    · exact permOfMatching_apply_of_mem G ⟨matchingOfPerm σ.val, matchingOfPerm_mem G σ⟩
+        (Finset.mem_image.mpr ⟨v, Equiv.Perm.mem_supportFinset_iff.mpr hv, rfl⟩)
 
 /-- The cycle type of the matching permutation associated to `M : G.matchingFinsets` is
 `M.1.card` transpositions. -/
 theorem cycleType_matchingFinsetsEquivMatchingPerms (G : SimpleGraph V) (M : G.matchingFinsets) :
-    (G.matchingFinsetsEquivMatchingPerms M).1.cycleType = Multiset.replicate M.1.card 2 :=
+    (G.matchingFinsetsEquivMatchingPerms M).val.cycleType = Multiset.replicate M.val.card 2 :=
   permOfMatching_cycleType G M
 
 /-- The support of the matching permutation associated to `M : G.matchingFinsets` is the union of
 the edge endpoints of `M`. -/
 theorem support_matchingFinsetsEquivMatchingPerms (G : SimpleGraph V) (M : G.matchingFinsets) :
-    (G.matchingFinsetsEquivMatchingPerms M).1.support = M.1.biUnion Sym2.toFinset :=
+    (G.matchingFinsetsEquivMatchingPerms M).val.supportFinset = M.val.biUnion Sym2.toFinset :=
   permOfMatching_support G M
 
 /-- The $j$-th matching coefficient polynomial $m_j^G(t) \in \mathbb{Z}[t]$:
@@ -935,31 +944,31 @@ theorem IsTree.spechtImmanant_qLaplacian_eq_sum_matchingCoeffPoly {V R : Type*}
   rw [hsub, ← Finset.sum_coe_sort T.matchingPerms,
     ← Equiv.sum_comp T.matchingFinsetsEquivMatchingPerms]
   have hterm : ∀ M : T.matchingFinsets,
-      (TauCeti.spechtChar μ (e.permCongr (T.matchingFinsetsEquivMatchingPerms M).1) : R) *
-          ∏ v : V, T.qLaplacian q ((T.matchingFinsetsEquivMatchingPerms M).1 v) v =
-        (TauCeti.spechtChar μ (Equiv.Perm.twoCyclePerm n M.1.card) : R) *
-          ((q ^ 2) ^ M.1.card * ∏ v ∈ Finset.univ \ M.1.biUnion Sym2.toFinset,
+      (TauCeti.spechtChar μ (e.permCongr (T.matchingFinsetsEquivMatchingPerms M).val) : R) *
+          ∏ v : V, T.qLaplacian q ((T.matchingFinsetsEquivMatchingPerms M).val v) v =
+        (TauCeti.spechtChar μ (Equiv.Perm.twoCyclePerm n M.val.card) : R) *
+          ((q ^ 2) ^ M.val.card * ∏ v ∈ Finset.univ \ M.val.biUnion Sym2.toFinset,
             (1 + ((T.degree v : R) - 1) * q ^ 2)) := fun M ↦ by
-    set σ := (T.matchingFinsetsEquivMatchingPerms M).1
-    have hσ := (T.mem_matchingPerms_iff σ).mp (T.matchingFinsetsEquivMatchingPerms M).2
+    set σ := (T.matchingFinsetsEquivMatchingPerms M).val
+    have hσ := (T.mem_matchingPerms_iff σ).mp (T.matchingFinsetsEquivMatchingPerms M).property
     have hct := T.cycleType_matchingFinsetsEquivMatchingPerms M
     have hsupp := T.support_matchingFinsetsEquivMatchingPerms M
     rw [Equiv.Perm.spechtChar_eq_twoCyclePerm_of_cycleType μ e hct]
     congr 1
     rw [← Finset.prod_sdiff (f := fun v ↦ T.qLaplacian q (σ v) v)
-      (Finset.subset_univ (M.1.biUnion Sym2.toFinset)), mul_comm]
+      (Finset.subset_univ (M.val.biUnion Sym2.toFinset)), mul_comm]
     congr 1
-    · have hcard_supp : (M.1.biUnion Sym2.toFinset).card = 2 * M.1.card := by
+    · have hcard_supp : (M.val.biUnion Sym2.toFinset).card = 2 * M.val.card := by
         rw [← hsupp, ← Equiv.Perm.sum_cycleType, hct, Multiset.sum_replicate, smul_eq_mul, mul_comm]
-      have hprod_neg : ∏ v ∈ M.1.biUnion Sym2.toFinset, T.qLaplacian q (σ v) v =
-          ∏ _v ∈ M.1.biUnion Sym2.toFinset, (-q) := Finset.prod_congr rfl fun v hv ↦ by
-        rw [← hsupp, Equiv.Perm.mem_support] at hv
+      have hprod_neg : ∏ v ∈ M.val.biUnion Sym2.toFinset, T.qLaplacian q (σ v) v =
+          ∏ _v ∈ M.val.biUnion Sym2.toFinset, (-q) := Finset.prod_congr rfl fun v hv ↦ by
+        rw [← hsupp, Equiv.Perm.mem_supportFinset_iff] at hv
         rcases hσ v with hfix | ⟨hadj, _⟩
         · exact absurd hfix hv
         · rw [qLaplacian_apply_of_ne T q hv, ite_eq_left hadj.symm]
       rw [hprod_neg, Finset.prod_const, hcard_supp, pow_mul, neg_sq]
     · refine Finset.prod_congr rfl fun v hv ↦ ?_
-      rw [← hsupp, Finset.mem_sdiff, Equiv.Perm.mem_support, not_not] at hv
+      rw [← hsupp, Finset.mem_sdiff, Equiv.Perm.mem_supportFinset_iff, not_not] at hv
       rw [hv.2, qLaplacian_apply_same]
   simp_rw [hterm]
   rw [Finset.sum_coe_sort T.matchingFinsets (fun M ↦

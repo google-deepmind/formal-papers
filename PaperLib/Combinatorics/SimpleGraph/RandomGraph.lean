@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Constructions.SimpleGraph
 
 import PaperLib.Probability.Combinatorics.SetBernoulli.SecondMoment
 import Mathlib.Data.Nat.Choose.Vandermonde
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Erdős–Rényi Random Graphs, Clique Asymptotics, and Common-Neighbor Extensions
@@ -49,6 +50,11 @@ non-diagonal vertex pairs:
   `SimpleGraph.almostAll_hasCommonCliqueExt`, `SimpleGraph.hasCommonCliqueExt_top_of_lt`,
   `SimpleGraph.not_hasCommonCliqueExt_top_of_le`,
   `SimpleGraph.not_hasCommonCliqueExt_cycleGraph_four`.
+
+## References
+
+* Johann A. Makowsky, Vsevolod Rakita, *On Weakly Distinguishing Graph Polynomials*,
+  arXiv:1810.13300 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -70,7 +76,7 @@ noncomputable def edgeBoolEquiv (V : Type*) :
     { Adj := fun u v ↦ ∃ h : u ≠ v, ω ⟨s(u, v), Sym2.mk_isDiag_iff.not.mpr h⟩ = true
       symm := ⟨fun _ _ ⟨h, hω⟩ ↦ ⟨h.symm, by simpa only [Sym2.eq_swap] using hω⟩⟩
       loopless := ⟨fun _ ⟨h, _⟩ ↦ h rfl⟩ }
-  invFun G e := @decide (e.1 ∈ G.edgeSet) (Classical.propDecidable _)
+  invFun G e := @decide (e.val ∈ G.edgeSet) (Classical.propDecidable _)
   left_inv ω := by
     ext ⟨e, he⟩
     induction e using Sym2.ind with
@@ -101,7 +107,7 @@ theorem edgeBoolEquiv_adj (V : Type*) (ω : {e : Sym2 V // ¬ e.IsDiag} → Bool
 @[simp, grind =]
 theorem edgeBoolEquiv_mem_edgeSet (V : Type*) (ω : {e : Sym2 V // ¬ e.IsDiag} → Bool)
     (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    e.1 ∈ (edgeBoolEquiv V ω).edgeSet ↔ ω e = true := by
+    e.val ∈ (edgeBoolEquiv V ω).edgeSet ↔ ω e = true := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ u v => simp [Sym2.mk_isDiag_iff.not.mp he]
@@ -110,7 +116,7 @@ theorem edgeBoolEquiv_mem_edgeSet (V : Type*) (ω : {e : Sym2 V // ¬ e.IsDiag} 
 @[simp, grind =]
 theorem edgeBoolEquiv_symm_apply_eq_true (V : Type*) (G : SimpleGraph V)
     (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    (edgeBoolEquiv V).symm G e = true ↔ e.1 ∈ G.edgeSet := by
+    (edgeBoolEquiv V).symm G e = true ↔ e.val ∈ G.edgeSet := by
   classical simp [edgeBoolEquiv]
 
 /-- Spin-flip involution on Boolean edge assignments corresponds to graph complementation. -/
@@ -130,7 +136,7 @@ noncomputable def edgeBoolMeasurableEquiv (V : Type*) [Fintype V] :
   measurable_toFun := by rw [measurableSpace_pi_bool_eq_top]; exact measurable_from_top
   measurable_invFun := by
     refine Measurable.of_eval fun e ↦ measurable_to_countable' fun b ↦ ?_
-    have hm_mem : MeasurableSet {G : SimpleGraph V | e.1 ∈ G.edgeSet} := by
+    have hm_mem : MeasurableSet {G : SimpleGraph V | e.val ∈ G.edgeSet} := by
       rcases e with ⟨e, _⟩
       induction e using Sym2.ind with
       | _ u v =>
@@ -139,8 +145,8 @@ noncomputable def edgeBoolMeasurableEquiv (V : Type*) [Fintype V] :
             (fun G : SimpleGraph V ↦ G.Adj u v) ⁻¹' {True} by ext G; simp]
         exact (measurable_iff_adj.mp measurable_id u v) (measurableSet_singleton True)
     have hpre : (fun G : SimpleGraph V ↦ (edgeBoolEquiv V).symm G e) ⁻¹' {b} =
-        if b then {G : SimpleGraph V | e.1 ∈ G.edgeSet}
-        else {G : SimpleGraph V | e.1 ∈ G.edgeSet}ᶜ := by
+        if b then {G : SimpleGraph V | e.val ∈ G.edgeSet}
+        else {G : SimpleGraph V | e.val ∈ G.edgeSet}ᶜ := by
       ext G; cases b <;> simp [← Bool.not_eq_true]
     rw [hpre]; split_ifs
     · exact hm_mem
@@ -201,10 +207,10 @@ theorem erdosRenyiMeasure_real_apply (V : Type*) [Fintype V] (p : unitInterval)
     ← measureReal_def]; rfl
 
 private def cliqueEdgeFinset {V : Type*} [Fintype V] [DecidableEq V] (S : Finset V) :
-    Finset {e : Sym2 V // ¬ e.IsDiag} := Finset.univ.filter fun e ↦ ∀ v ∈ e.1, v ∈ S
+    Finset {e : Sym2 V // ¬ e.IsDiag} := Finset.univ.filter fun e ↦ ∀ v ∈ e.val, v ∈ S
 
 private lemma mem_cliqueEdgeFinset {V : Type*} [Fintype V] [DecidableEq V] (S : Finset V)
-    (e : {e : Sym2 V // ¬ e.IsDiag}) : e ∈ cliqueEdgeFinset S ↔ ∀ v ∈ e.1, v ∈ S := by
+    (e : {e : Sym2 V // ¬ e.IsDiag}) : e ∈ cliqueEdgeFinset S ↔ ∀ v ∈ e.val, v ∈ S := by
   simp [cliqueEdgeFinset]
 
 private lemma cliqueEdgeFinset_inter {V : Type*} [Fintype V] [DecidableEq V] (S T : Finset V) :
@@ -215,15 +221,15 @@ private lemma card_cliqueEdgeFinset {V : Type*} [Fintype V] [DecidableEq V] (S :
     (cliqueEdgeFinset S).card = S.card.choose 2 := by
   rw [← Fintype.card_coe, ← Fintype.card_coe S, ← Sym2.card_subtype_not_diag (α := S)]
   let f : {e : Sym2 S // ¬ e.IsDiag} → cliqueEdgeFinset S := fun e ↦
-    ⟨⟨e.1.map Subtype.val, by
+    ⟨⟨e.val.map Subtype.val, by
       rcases e with ⟨e, he⟩; induction e using Sym2.ind with
       | _ u v => simpa [Sym2.mk_isDiag_iff, Subtype.val_inj] using he⟩,
       (mem_cliqueEdgeFinset S _).mpr fun v hv ↦ by
-        rcases Sym2.mem_map.mp hv with ⟨w, _, rfl⟩; exact w.2⟩
+        rcases Sym2.mem_map.mp hv with ⟨w, _, rfl⟩; exact w.property⟩
   refine (Fintype.card_of_bijective (f := f) ⟨?_, ?_⟩).symm
   · rintro ⟨e₁, _⟩ ⟨e₂, _⟩ h
     exact Subtype.ext (Sym2.map.injective Subtype.val_injective
-      (congrArg (fun x : cliqueEdgeFinset S ↦ x.1.1) h))
+      (congrArg (fun x : cliqueEdgeFinset S ↦ x.val.val) h))
   · rintro ⟨⟨e, he⟩, hmem⟩; rw [mem_cliqueEdgeFinset] at hmem
     obtain ⟨⟨u, v⟩, rfl⟩ := Quot.exists_rep e; change ¬ (s(u, v)).IsDiag at he
     have hu : u ∈ S := hmem u (Sym2.mem_mk_left u v)
@@ -253,7 +259,7 @@ private lemma bernoulliHomMeasure_real_forall_mem_true {ι : Type*}
     (bernoulliHomMeasure ι p).real {ω : ι → Bool | ∀ e ∈ E, ω e = true} = (p : ℝ) ^ E.card := by
   let S : Set ι := (E : Set ι)
   have hm_dom : Measurable (S.domRestrict : (ι → Bool) → (S → Bool)) :=
-    Measurable.of_eval fun e ↦ measurable_pi_apply e.1
+    Measurable.of_eval fun e ↦ measurable_pi_apply e.val
   have hm_sing : MeasurableSet ({fun _ : S ↦ true} : Set (S → Bool)) := by
     rw [measurableSpace_pi_bool_eq_top]; trivial
   have hpre : {ω : ι → Bool | ∀ e ∈ E, ω e = true} =
@@ -719,7 +725,7 @@ private lemma choose_le_exp_div_pow {k j : ℕ} (hj : 1 ≤ j) :
     _ = ((k : ℝ) / (j : ℝ)) ^ j * ((j : ℝ) ^ j / (j.factorial : ℝ)) := by
         rw [div_pow]; field_simp [hj_pos.ne']
     _ ≤ ((k : ℝ) / (j : ℝ)) ^ j * (Real.exp 1) ^ j := by
-        rw [← Real.exp_nat_mul, mul_one]; exact mul_le_mul_of_nonneg_left hexp_term (by positivity)
+        rw [← exp_natCast_mul, mul_one]; exact mul_le_mul_of_nonneg_left hexp_term (by positivity)
     _ = (Real.exp 1 * (k : ℝ) / (j : ℝ)) ^ j := by rw [← mul_pow]; congr 1; ring
 
 private lemma two_rpow_sub_half_div_le {j k : ℕ} (hj2 : 2 ≤ j) (hjk : j ≤ k) :
@@ -1200,13 +1206,13 @@ private lemma bernoulliHomMeasure_real_iInter_compl_forall_mem_true {ι α : Typ
       rw [bernoulliHomMeasure_def]
       exact indepFun_domRestrict_bernoulliProdMeasure (fun _ ↦ p) hS_disj
     let U₁ : Set (S₁ → Bool) := ⋃ e : S₁, {z : S₁ → Bool | z e = false}
-    let U₂ : Set (S₂ → Bool) := ⋂ i ∈ s, ⋃ (e : F i) (hmem : (e.1 : ι) ∈ S₂),
-      {z : S₂ → Bool | z ⟨e.1, hmem⟩ = false}
+    let U₂ : Set (S₂ → Bool) := ⋂ i ∈ s, ⋃ (e : F i) (hmem : (e.val : ι) ∈ S₂),
+      {z : S₂ → Bool | z ⟨e.val, hmem⟩ = false}
     have hU₁_meas : MeasurableSet U₁ := MeasurableSet.iUnion fun e ↦
       (measurableSet_singleton false).preimage (measurable_pi_apply e)
     have hU₂_meas : MeasurableSet U₂ := s.measurableSet_biInter fun i _ ↦
       MeasurableSet.iUnion fun e ↦ MeasurableSet.iUnion fun hmem ↦
-        (measurableSet_singleton false).preimage (measurable_pi_apply (⟨e.1, hmem⟩ : S₂))
+        (measurableSet_singleton false).preimage (measurable_pi_apply (⟨e.val, hmem⟩ : S₂))
     have hpre₁ : (fun ω : ι → Bool ↦ S₁.domRestrict ω) ⁻¹' U₁ = (A a)ᶜ := by
       ext ω
       simp only [Set.mem_preimage, U₁, Set.mem_iUnion, Set.mem_ofPred_eq, Set.domRestrict,
@@ -1275,12 +1281,12 @@ private lemma erdosRenyiMeasure_real_not_common_pair_le (n k : ℕ)
     (hstep i.val j).trans_le ((Nat.mul_le_mul_right k (Nat.succ_le_of_lt i.isLt)).trans
       (Nat.div_mul_le_self (Fintype.card rest) k))
   let B (i : Fin m) : Finset (Fin n) := Finset.univ.map
-    ⟨fun j : Fin k ↦ (e ⟨i.val * k + j.val, hbound i j⟩).1, fun j₁ j₂ h ↦ by
+    ⟨fun j : Fin k ↦ (e ⟨i.val * k + j.val, hbound i j⟩).val, fun j₁ j₂ h ↦ by
       have heq := congrArg Fin.val (e.injective (Subtype.ext h)); dsimp only at heq
       exact Fin.ext (by omega)⟩
   have hB_card : ∀ i : Fin m, (B i).card = k := fun i ↦ by simp [B]
   have hB_mem : ∀ (i : Fin m) {w : Fin n}, w ∈ B i → w ∈ rest := fun i w hw ↦ by
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hw; exact (e ⟨i.val * k + j.val, hbound i j⟩).2
+    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hw; exact (e ⟨i.val * k + j.val, hbound i j⟩).property
   have hB_disj : Pairwise fun i₁ i₂ : Fin m ↦ Disjoint (B i₁) (B i₂) := by
     intro i₁ i₂ hne; refine Finset.disjoint_left.mpr fun w hw₁ hw₂ ↦ ?_
     obtain ⟨j₁, _, rfl⟩ := Finset.mem_map.mp hw₁; obtain ⟨j₂, _, hv⟩ := Finset.mem_map.mp hw₂
@@ -1345,11 +1351,13 @@ private lemma erdosRenyiMeasure_real_not_common_pair_le (n k : ℕ)
     _ = ∏ i : Fin m, (1 - (p : ℝ) ^ (F i).card) :=
         bernoulliHomMeasure_real_iInter_compl_forall_mem_true p F hF_disj Finset.univ
     _ ≤ ∏ _ : Fin m, (1 - (p : ℝ) ^ (2 * (k + 1).choose 2)) :=
-        prod_le_prod_nonneg Finset.univ (fun i _ ↦ sub_nonneg.mpr (pow_le_one₀ p.2.1 p.2.2))
-          (fun i _ ↦ sub_le_sub_left (pow_le_pow_of_le_one p.2.1 p.2.2 (hF_card i)) 1)
+        prod_le_prod_nonneg Finset.univ (fun i _ ↦ sub_nonneg.mpr
+            (pow_le_one₀ p.property.1 p.property.2))
+          (fun i _ ↦ sub_le_sub_left (pow_le_pow_of_le_one p.property.1 p.property.2 (hF_card i)) 1)
     _ = (1 - (p : ℝ) ^ (2 * (k + 1).choose 2)) ^ m := by simp [Finset.prod_const, Finset.card_univ]
     _ ≤ (1 - (p : ℝ) ^ (2 * (k + 1).choose 2)) ^ ((n - 2) / k) := pow_le_pow_of_le_one
-        (sub_nonneg.mpr (pow_le_one₀ p.2.1 p.2.2)) (sub_le_self 1 (pow_nonneg p.2.1 _)) hm_ge
+        (sub_nonneg.mpr (pow_le_one₀ p.property.1 p.property.2)) (sub_le_self 1
+            (pow_nonneg p.property.1 _)) hm_ge
 
 /-- For every `k : ℕ` and every `p ∈ (0, 1)`, the Erdős–Rényi random graph $G(n, p)$ satisfies the
 common-neighbor `k`-clique extension property `HasCommonCliqueExt k` with probability tending to
@@ -1368,7 +1376,7 @@ theorem tendsto_erdosRenyiMeasure_hasCommonCliqueExt (k : ℕ) {p : unitInterval
       let r : ℝ := 1 - (p : ℝ) ^ (2 * (k + 1).choose 2)
       have hM_pos : 0 < 2 * (k + 1).choose 2 :=
         Nat.mul_pos (by decide) (Nat.choose_pos (by omega))
-      have hr0 : 0 < r := sub_pos.mpr (pow_lt_one₀ p.2.1 hp1 hM_pos.ne')
+      have hr0 : 0 < r := sub_pos.mpr (pow_lt_one₀ p.property.1 hp1 hM_pos.ne')
       have hr1 : r < 1 := by dsimp only [r]; linarith [pow_pos hp0 (2 * (k + 1).choose 2)]
       have hm_tendsto : Tendsto (fun n : ℕ ↦ (n - 2) / k) atTop atTop :=
         tendsto_atTop_atTop.mpr fun M ↦

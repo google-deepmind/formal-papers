@@ -54,6 +54,12 @@ matrices `W : Matrix V V ℝ`, building on `PaperLib.Combinatorics.Digraph.Weigh
   `Matrix.IsGaugeSwitching.l2_opNorm_outLaplacian_absMatrix_eq`,
   `Matrix.l2_opNorm_outLaplacian_absMatrix_pos`
 - `Matrix.antagonisticEdge2`, `Matrix.frustratedTriangle3`, `Matrix.balancedTriangle3`
+
+## References
+
+* Nhan-Phu Chung, Thanh-Son Trinh, Woocheol Choi, *Event-triggered bipartite consensus for
+  multiagent system with general linear dynamics: an integral-type event triggered control*,
+  arXiv:2111.14337 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -903,7 +909,7 @@ theorem l2_opNorm_outLaplacian_absMatrix_pos {W : Matrix V V ℝ} (hSymm : W.IsS
     simpa [v, secondSmallestEigenvalue_def, e, IsHermitian.eigenvalues] using
       hpsd.isHermitian.mulVec_eigenvectorBasis (e k₂)
   have hop := W.absMatrix.outLaplacian.l2_opNorm_mulVec v
-  have hmul : (EuclideanSpace.equiv V ℝ).symm (W.absMatrix.outLaplacian *ᵥ v) =
+  have hmul : WithLp.toLp 2 (W.absMatrix.outLaplacian *ᵥ v.ofLp) =
       secondSmallestEigenvalue hpsd.isHermitian hCard • v := by ext i; simp [hv_eig]
   exact hpos.trans_le (by simpa [hmul, norm_smul, Real.norm_of_nonneg hpos.le, hv_norm] using hop)
 

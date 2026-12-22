@@ -52,6 +52,12 @@ rings and fields (Bézout 1764, Sylvester 1853, Barnett 1972, Heinig and Rost 19
   `Polynomial.rank_bezoutianMatrix_rat_quad_witness`,
   `Polynomial.rank_bezoutianMatrix_degree_bound_sharpness`,
   `Polynomial.isUnit_bezoutianMatrix_zero_dim_sharpness`.
+
+## References
+
+* Hengfeng Liu, Chunming Tang, Cuiling Fan, Zhengchun Zhou, *Rank Distribution and Dynamics of
+  Gram Matrices from Binary m-Sequences with Applications to LCD Codes*, arXiv:2604.26387 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -552,7 +558,7 @@ private theorem rank_bezoutianMatrix_monic {K : Type*} [Field K] [DecidableEq K]
     exact Finset.sum_congr rfl fun _ _ ↦ (Finset.smul_sum).symm
   have hcomm : e₂.toLinearMap ∘ₗ B.mulVecLin = M ∘ₗ (e₂.toLinearMap ∘ₗ B₁.mulVecLin) :=
     LinearMap.ext fun v ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Matrix.mulVecLin_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply,
         Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', M, B, B₁]
       rw [he₂_mulVec g v, he₂_mulVec 1 v, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [bezoutian_adjoinRoot_col_eq hg i, mul_smul_comm]
@@ -561,7 +567,8 @@ private theorem rank_bezoutianMatrix_monic {K : Type*} [Field K] [DecidableEq K]
     refine ⟨U.inv *ᵥ w, ?_⟩; change B₁ *ᵥ (U.inv *ᵥ w) = w
     dsimp only [B₁]; rw [← hU, Matrix.mulVec_mulVec, Units.val_inv, Matrix.one_mulVec]
   have hrank : B.rank = Module.finrank K (LinearMap.range L) := by
-    rw [Matrix.rank, ← LinearEquiv.finrank_map_eq e₂, ← LinearMap.range_comp, hcomm,
+    rw [← Matrix.finrank_range_mulVecLin, ← LinearEquiv.finrank_map_eq e₂, ← LinearMap.range_comp,
+      hcomm,
       LinearMap.range_comp_of_range_eq_top M
         (LinearMap.range_eq_top.mpr fun x ↦ (e₂.surjective.comp hB₁_surj) x),
       ← LinearMap.range_comp_of_range_eq_top M (AdjoinRoot.degreeLTEquiv hf).range]
@@ -582,7 +589,8 @@ private theorem rank_bezoutianMatrix_monic {K : Type*} [Field K] [DecidableEq K]
   have hker_iff : ∀ q : degreeLT K f.natDegree,
       q ∈ LinearMap.ker L ↔ f₁ ∣ (q : K[X]) := fun q ↦ by
     rw [LinearMap.mem_ker]
-    simp only [L, M, LinearMap.comp_apply, LinearEquiv.coe_coe, AdjoinRoot.degreeLTEquiv_apply,
+    simp only [L, M, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      AdjoinRoot.degreeLTEquiv_apply,
       Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', ← map_mul, AdjoinRoot.mk_eq_zero]
     exact hdvd (q : K[X])
   have hmul_mem : ∀ u : K[X],
@@ -592,15 +600,15 @@ private theorem rank_bezoutianMatrix_monic {K : Type*} [Field K] [DecidableEq K]
     · rw [mem_degreeLT, mem_degreeLT, ← natDegree_lt_iff_degree_lt (mul_ne_zero hf₁_ne hu0),
         ← natDegree_lt_iff_degree_lt hu0, natDegree_mul hf₁_ne hu0, hf_deg]; omega
   let κ : degreeLT K d.natDegree →ₗ[K] LinearMap.ker L :=
-    { toFun := fun u ↦ ⟨⟨f₁ * (u : K[X]), (hmul_mem _).mpr u.2⟩, (hker_iff _).mpr ⟨u, rfl⟩⟩
+    { toFun := fun u ↦ ⟨⟨f₁ * (u : K[X]), (hmul_mem _).mpr u.property⟩, (hker_iff _).mpr ⟨u, rfl⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (Subtype.ext (mul_add f₁ _ _))
       map_smul' := fun c _ ↦ Subtype.ext (Subtype.ext (mul_smul_comm c f₁ _)) }
   have hκ_bij : Function.Bijective κ :=
     ⟨fun _ _ huv ↦ Subtype.ext
-        (mul_left_cancel₀ hf₁_ne (congrArg (fun z : LinearMap.ker L ↦ (z.1 : K[X])) huv)),
+        (mul_left_cancel₀ hf₁_ne (congrArg (fun z : LinearMap.ker L ↦ (z.val : K[X])) huv)),
       fun ⟨q, hq⟩ ↦ by
         obtain ⟨u, hu⟩ := (hker_iff q).mp hq
-        exact ⟨⟨u, (hmul_mem u).mp (hu ▸ q.2)⟩, Subtype.ext (Subtype.ext hu.symm)⟩⟩
+        exact ⟨⟨u, (hmul_mem u).mp (hu ▸ q.property)⟩, Subtype.ext (Subtype.ext hu.symm)⟩⟩
   have hrn := LinearMap.finrank_range_add_finrank_ker L
   rw [Module.finrank_eq_card_basis (degreeLT.basis K f.natDegree), Fintype.card_fin,
     ← (LinearEquiv.ofBijective κ hκ_bij).finrank_eq,

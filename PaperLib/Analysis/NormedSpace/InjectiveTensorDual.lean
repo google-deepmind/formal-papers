@@ -36,6 +36,8 @@ isometric equivalence `dualInjectiveTensorEquiv` (Ryan, Theorem 5.3).
 ## References
 
 * R. A. Ryan, *Introduction to Tensor Products of Banach Spaces*, Springer, 2002, Theorem 5.3.
+* Stefano Ciaci, *On the transfinite symmetric strong diameter two property*, arXiv:2302.14414
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -473,7 +475,7 @@ private lemma lpOneDiagFunctional_single (n p : ℕ) :
       InjectiveTensor ℝ (lp (fun _ : ℕ ↦ ℝ) 1) (lp (fun _ : ℕ ↦ ℝ) 1)) =
       if n = p then 1 else 0 := by
   rw [lpOneDiagFunctional, ContinuousLinearMap.fromCompletion_apply_coe,
-    LinearMap.mkContinuous_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.mkContinuous_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     InjectiveTensor.linearEquiv_apply, TensorProduct.lift.tmul]
   change (∑' k : ℕ, (lp.single (E := fun _ : ℕ ↦ ℝ) 1 n (1 : ℝ)) k *
     (lp.single (E := fun _ : ℕ ↦ ℝ) 1 p (1 : ℝ)) k) = if n = p then 1 else 0

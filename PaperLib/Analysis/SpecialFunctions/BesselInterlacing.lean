@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.BesselZero
 
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -47,6 +48,11 @@ orders `ν > -1`:
   `Real.sqrt_sub_quarter_sq_add_sq_le_besselJNatZero`,
   `Real.sqrt_sub_quarter_sq_add_sq_le_besselJNatZero_zero`,
   `Real.sqrt_sub_quarter_sq_add_sq_le_besselJNatZero_one`.
+
+## References
+
+* Shaghayegh Fazliani, *Hausdorff measure bound for the nodal sets of Neumann Laplace
+  eigenfunctions*, arXiv:2311.09686 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

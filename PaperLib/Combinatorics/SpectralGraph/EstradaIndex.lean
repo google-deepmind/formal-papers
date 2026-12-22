@@ -14,6 +14,7 @@ import PaperLib.Combinatorics.SimpleGraph.Energy
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Matrix Exponential Traces and the Graph Estrada Index
@@ -31,7 +32,7 @@ graph closed form, and concrete two-vertex witnesses.
   `Matrix.hasSum_trace_exp`, `Matrix.trace_exp_eq_tsum`,
   `Matrix.IsHermitian.trace_exp_eq_sum_exp_eigenvalues`,
   `Matrix.IsHermitian.trace_exp_eq_sum_exp_eigenvalues₀`,
-  `Matrix.IsHermitian.trace_exp_nonneg`, `Matrix.IsHermitian.trace_exp_pos_estrada_index`,
+  `Matrix.IsHermitian.trace_exp_nonneg`,
   `Matrix.IsHermitian.card_add_trace_le_trace_exp`,
   `Matrix.IsHermitian.card_add_trace_eq_trace_exp_iff`,
   `Matrix.trace_pow_nonneg`, `Matrix.pow_apply_mono`, `Matrix.trace_pow_mono`,
@@ -98,10 +99,8 @@ theorem IsHermitian.trace_exp_eq_sum_exp_eigenvalues {A : Matrix n n ℝ} (hA : 
 of `Real.exp` over its nonincreasingly sorted eigenvalues `hA.eigenvalues₀`. -/
 theorem IsHermitian.trace_exp_eq_sum_exp_eigenvalues₀ {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     (NormedSpace.exp A).trace = ∑ i : Fin (Fintype.card n), Real.exp (hA.eigenvalues₀ i) := by
-  rw [hA.trace_exp_eq_sum_exp_eigenvalues]
-  refine (Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))) _ _
-    fun i ↦ ?_).symm
-  rw [hA.eigenvalues_apply_equivOfCardEq]
+  rw [← hA.cfc_exp, hA.trace_cfc_eq_sum_eigenvalues₀ Real.exp]
+  simp
 
 /-- The trace of `NormedSpace.exp A` is nonnegative for any real symmetric (`IsHermitian`) matrix
 `A`. -/
@@ -109,13 +108,6 @@ theorem IsHermitian.trace_exp_nonneg {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     0 ≤ (NormedSpace.exp A).trace := by
   rw [hA.trace_exp_eq_sum_exp_eigenvalues]
   exact Finset.sum_nonneg fun i _ ↦ (Real.exp_pos (hA.eigenvalues i)).le
-
-/-- On a nonempty finite index type, the trace of `NormedSpace.exp A` is strictly positive for any
-real symmetric (`IsHermitian`) matrix `A`. -/
-theorem IsHermitian.trace_exp_pos_estrada_index [Nonempty n] {A : Matrix n n ℝ}
-    (hA : A.IsHermitian) : 0 < (NormedSpace.exp A).trace := by
-  rw [hA.trace_exp_eq_sum_exp_eigenvalues]
-  exact Finset.sum_pos (fun i _ ↦ Real.exp_pos (hA.eigenvalues i)) Finset.univ_nonempty
 
 /-- First-order convexity lower bound for the trace of the matrix exponential of a real symmetric
 (`IsHermitian`) matrix: `(Fintype.card n : ℝ) + A.trace ≤ (NormedSpace.exp A).trace`. -/
@@ -302,7 +294,7 @@ theorem estradaIndex_pos [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     0 < G.estradaIndex := by
   classical
   rw [estradaIndex_def]
-  exact G.isHermitian_adjMatrix_real.trace_exp_pos_estrada_index
+  exact G.isHermitian_adjMatrix_real.trace_exp_pos
 
 /-- The Estrada index of a finite simple graph on `V` is strictly positive if and only if `V` is
 nonempty. -/

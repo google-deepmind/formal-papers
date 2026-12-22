@@ -35,6 +35,11 @@ over a field `F` of characteristic `0`.
   `Algebra.SchurRing.basicSet_zpow_eq_pair_of_infiniteCyclic`,
   `Algebra.SchurRing.isASet_zpow_pair_of_infiniteCyclic`: classification of Schur rings over
   infinite cyclic groups as either discrete or symmetric.
+
+## References
+
+* Gang Chen, Jiawei He, Zhiman Wu, *Schur rings over free Abelian group of rank two*,
+  arXiv:2402.00383 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,8 +175,8 @@ theorem frobeniusMap_prime_mem (A : SchurRing F G) {p : ℕ} (hp : Nat.Prime p)
       frobeniusMap (p : ℤ) (simpleQuantity F D) := by
     rw [frobeniusMap_simpleQuantity_of_injective (p : ℤ) D hinj]
     ext h
-    rw [coeff_applyFun, hγ_eq, MonoidAlgebra.coeff_add, Finsupp.add_apply,
-      MonoidAlgebra.coeff_smul, Finsupp.smul_apply, coeff_simpleQuantity]
+    rw [coeff_applyFun, hγ_eq, MonoidAlgebra.coeff_add, add_apply,
+      MonoidAlgebra.coeff_smul, smul_apply, coeff_simpleQuantity]
     have hβ_coeff : (φ β).coeff h = ((β.coeff h : ℤ) : F) := by
       simp [φ]
     rw [hβ_coeff, nsmul_eq_mul]

@@ -61,6 +61,8 @@ inner product space `E`:
   **9** (1954), 11--31.
 - P. McMullen, *Convex bodies which tile space by translation*, Mathematika **27** (1980),
   113--121.
+* Nir Lev, Máté Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
+  arXiv:1904.12262 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -106,7 +108,7 @@ private lemma orthProj_mem [FiniteDimensional ℝ E] (W : Submodule ℝ E) (w : 
 private lemma inner_orthProj_left [FiniteDimensional ℝ E] (W : Submodule ℝ E) (v : E) (u : W) :
     ⟪(orthProj W v : W), u⟫ = ⟪v, (u : E)⟫ := by
   change ⟪W.starProjection v, (u : E)⟫ = ⟪v, (u : E)⟫
-  have h0 := Submodule.starProjection_inner_eq_zero v (u : E) u.2
+  have h0 := Submodule.starProjection_inner_eq_zero v (u : E) u.property
   rw [inner_sub_left] at h0
   linarith
 
@@ -134,39 +136,39 @@ private lemma orthProj_eq_zero_iff [FiniteDimensional ℝ E] (W : Submodule ℝ 
 
 private lemma sphere_coe_norm {W : Submodule ℝ E} (w : Metric.sphere (0 : W) 1) :
     ‖((w : W) : E)‖ = 1 :=
-  mem_sphere_zero_iff_norm.mp w.2
+  mem_sphere_zero_iff_norm.mp w.property
 
 /-- Radial projection from `sphericalLinkSet P p₀ W t₀` to the unit sphere `Metric.sphere (0 : W) 1`
 when `0 < t₀`. -/
 def linkMap [FiniteDimensional ℝ E] {P : Set E} {p₀ : GluedComplex P} {W : Submodule ℝ E}
     {t₀ : ℝ} (ht₀ : 0 < t₀) (q : sphericalLinkSet P p₀ W t₀) : Metric.sphere (0 : W) 1 :=
-  ⟨t₀⁻¹ • orthProj W (devMap P q.1 - devMap P p₀), by
-    rcases q.2.2 with ⟨w, hdev⟩
-    have hsub : devMap P q.1 - devMap P p₀ = t₀ • ((w : W) : E) := by
+  ⟨t₀⁻¹ • orthProj W (devMap P q.val - devMap P p₀), by
+    rcases q.property.2 with ⟨w, hdev⟩
+    have hsub : devMap P q.val - devMap P p₀ = t₀ • ((w : W) : E) := by
       rw [hdev, add_sub_cancel_left]
-    have hproj : t₀⁻¹ • orthProj W (devMap P q.1 - devMap P p₀) = (w : W) := by
+    have hproj : t₀⁻¹ • orthProj W (devMap P q.val - devMap P p₀) = (w : W) := by
       rw [hsub, map_smul, orthProj_mem, smul_smul, inv_mul_cancel₀ ht₀.ne', one_smul]
     rw [hproj]
-    exact w.2⟩
+    exact w.property⟩
 
 /-- Evaluation of `linkMap` when `devMap P q.1 = devMap P p₀ + t₀ • ((w : W) : E)`. -/
 theorem linkMap_eq_of_devMap_eq [FiniteDimensional ℝ E] {P : Set E}
     {p₀ : GluedComplex P} {W : Submodule ℝ E} {t₀ : ℝ} (ht₀ : 0 < t₀)
     (q : sphericalLinkSet P p₀ W t₀) {w : Metric.sphere (0 : W) 1}
-    (hdev : devMap P q.1 = devMap P p₀ + t₀ • ((w : W) : E)) :
+    (hdev : devMap P q.val = devMap P p₀ + t₀ • ((w : W) : E)) :
     linkMap ht₀ q = w := by
   apply Subtype.ext
-  have hsub : devMap P q.1 - devMap P p₀ = t₀ • ((w : W) : E) := by
+  have hsub : devMap P q.val - devMap P p₀ = t₀ • ((w : W) : E) := by
     rw [hdev, add_sub_cancel_left]
-  change t₀⁻¹ • orthProj W (devMap P q.1 - devMap P p₀) = (w : W)
+  change t₀⁻¹ • orthProj W (devMap P q.val - devMap P p₀) = (w : W)
   rw [hsub, map_smul, orthProj_mem, smul_smul, inv_mul_cancel₀ ht₀.ne', one_smul]
 
 /-- Recovering `devMap P q.1` from `linkMap ht₀ q`. -/
 theorem devMap_eq_of_linkMap [FiniteDimensional ℝ E] {P : Set E}
     {p₀ : GluedComplex P} {W : Submodule ℝ E} {t₀ : ℝ} (ht₀ : 0 < t₀)
     (q : sphericalLinkSet P p₀ W t₀) :
-    devMap P q.1 = devMap P p₀ + t₀ • ((linkMap ht₀ q : W) : E) := by
-  rcases q.2.2 with ⟨w, hdev⟩
+    devMap P q.val = devMap P p₀ + t₀ • ((linkMap ht₀ q : W) : E) := by
+  rcases q.property.2 with ⟨w, hdev⟩
   rwa [linkMap_eq_of_devMap_eq ht₀ q hdev]
 
 /-- The radial link map `linkMap ht₀` is continuous. -/
@@ -175,7 +177,7 @@ theorem devMap_eq_of_linkMap [FiniteDimensional ℝ E] {P : Set E}
     Continuous (linkMap (P := P) (p₀ := p₀) (W := W) ht₀) := by
   refine Continuous.subtype_mk ?_ _
   exact Continuous.const_smul ((orthProj W).continuous.comp
-    (((continuous_devMap P).comp continuous_subtype_val).sub continuous_const)) t₀⁻¹
+    (((continuous_devMap P).comp continuous_subtypeVal).sub continuous_const)) t₀⁻¹
 
 /-- The spherical link `sphericalLinkSet P p₀ W t₀` is compact. -/
 theorem isCompact_sphericalLinkSet [FiniteDimensional ℝ E] {P : Set E}
@@ -196,7 +198,7 @@ theorem isCompact_sphericalLinkSet [FiniteDimensional ℝ E] {P : Set E}
   have himg_cont : Continuous (fun w : Metric.sphere (0 : W) 1 ↦
       devMap P p₀ + t₀ • ((w : W) : E)) :=
     continuous_const.add
-      (continuous_const.smul (continuous_subtype_val.comp continuous_subtype_val))
+      (continuous_const.smul (continuous_subtypeVal.comp continuous_subtypeVal))
   have himg_cl : IsClosed ((fun w : Metric.sphere (0 : W) 1 ↦
       devMap P p₀ + t₀ • ((w : W) : E)) '' Set.univ) :=
     (isCompact_univ.image himg_cont).isClosed
@@ -256,7 +258,7 @@ private lemma starTile_minimalFace_vadd_eq {P : Set E}
       vectorSpan ℝ (Convex.minimalFace P (x₀ : E)) := by
     have h1 := congrArg (vectorSpan ℝ) hvadd
     simpa [vectorSpan_vadd_eq_self] using h1
-  refine ⟨hx_eq ▸ x.2, hx_eq ▸ hvadd, hx_eq ▸ hspan⟩
+  refine ⟨hx_eq ▸ x.property, hx_eq ▸ hvadd, hx_eq ▸ hspan⟩
 
 private lemma facetNormal_mem_orthogonal_minimalFace {P F : Set E}
     (hP : Convex.IsParallelohedron P) (hF : Convex.IsFacet P F)
@@ -298,9 +300,9 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
   have ht₀ : 0 < t₀ := half_pos hρ₀_pos
   have ht₀_lt : t₀ < ρ₀ := half_lt_self hρ₀_pos
   let w : Metric.sphere (0 : W) 1 := linkMap ht₀ q
-  have hdev_q : devMap P q.1 = devMap P p₀ + t₀ • ((w : W) : E) :=
+  have hdev_q : devMap P q.val = devMap P p₀ + t₀ • ((w : W) : E) :=
     devMap_eq_of_linkMap ht₀ q
-  rcases q.2.1 with ⟨ℓ, hℓ, z, hqz, _⟩
+  rcases q.property.1 with ⟨ℓ, hℓ, z, hqz, _⟩
   have htile := starTile_minimalFace_vadd_eq hP hneg hℓ
   let xℓ : E := devMap P p₀ - (ℓ.val : E)
   let Kℓ : Set E := Convex.minimalFace P xℓ
@@ -325,7 +327,7 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
   have hz'_P : z' ∈ P := by
     rw [(hρ₀ ℓ hℓ).2 z' hz'_dist]
     intro F hF hKF
-    have hz_cone := ((hρ₀ ℓ hℓ).2 (z : E) hz_dist).1 z.2 F hF hKF
+    have hz_cone := ((hρ₀ ℓ hℓ).2 (z : E) hz_dist).1 z.property F hF hKF
     rw [hz_eq, add_sub_cancel_left, real_inner_smul_left] at hz_cone
     have hw_le : ⟪((w : W) : E), facetNormal P F⟫ ≤ 0 :=
       (mul_nonpos_iff.mp hz_cone).elim (fun h ↦ h.2) (fun h ↦ by linarith)
@@ -336,7 +338,7 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
     simp only [z', hz_eq]
     module
   have hH_face : Convex.IsFace P (Convex.minimalFace P (z : E)) :=
-    Convex.isFace_minimalFace hP.isPolytope z.2
+    Convex.isFace_minimalFace hP.isPolytope z.property
   have hxℓ_H : xℓ ∈ Convex.minimalFace P (z : E) :=
     hH_face.mem_left_of_open_combo hxℓP hz'_P (t := (2 / 3 : ℝ)) (by constructor <;> norm_num)
       (hz_combo.symm ▸ Convex.mem_minimalFace P (z : E))
@@ -351,7 +353,7 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
     intro hmem
     have hW : t₀ • ((w : W) : E) ∈ (vectorSpan ℝ Kℓ)ᗮ := by
       rw [hspan_eq]
-      exact (vectorSpan ℝ K₀)ᗮ.smul_mem t₀ w.1.2
+      exact (vectorSpan ℝ K₀)ᗮ.smul_mem t₀ w.val.property
     have h0 : t₀ • ((w : W) : E) = 0 := by
       have hi : ⟪t₀ • ((w : W) : E), t₀ • ((w : W) : E)⟫ = 0 :=
         (Submodule.mem_orthogonal _ _).mp hW _ hmem
@@ -371,28 +373,28 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
     isOpen_starOpenBall fun ℓ₁ hℓ₁ z₁ hdist₁ ℓ₂ z₂ heq ↦ ((hρ₀ ℓ₁ hℓ₁).1 z₁ hdist₁).2 ℓ₂ z₂ heq
   let U' : Set (GluedComplex P) := U ∩ starOpenBall P p₀ ρ₀
   have hU'_open : IsOpen U' := hU_open.inter hopen_star
-  have hq_star : q.1 ∈ starOpenBall P p₀ ρ₀ :=
+  have hq_star : q.val ∈ starOpenBall P p₀ ρ₀ :=
     ⟨ℓ, hℓ, z, hqz, by rwa [← hqz, devMap_gluedMk]⟩
-  have hqU' : q.1 ∈ U' := ⟨hqU, hq_star⟩
-  have hg_nhds : ContinuousAt g (devMap P q.1) :=
-    (hg_cont (devMap P q.1) (Metric.mem_ball_self hε_pos)).continuousAt
+  have hqU' : q.val ∈ U' := ⟨hqU, hq_star⟩
+  have hg_nhds : ContinuousAt g (devMap P q.val) :=
+    (hg_cont (devMap P q.val) (Metric.mem_ball_self hε_pos)).continuousAt
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hε_pos))
-  have hgf_q : g (devMap P q.1) = q.1 := (hfg q.1 hqU).2
-  have hev : ∀ᶠ y in 𝓝 (devMap P q.1), g y ∈ U' := by
+  have hgf_q : g (devMap P q.val) = q.val := (hfg q.val hqU).2
+  have hev : ∀ᶠ y in 𝓝 (devMap P q.val), g y ∈ U' := by
     rw [← hgf_q] at hqU'
     exact hg_nhds.eventually (hU'_open.mem_nhds hqU')
   rcases Metric.mem_nhds_iff.mp hev with ⟨δ₀, hδ₀_pos, hδ₀_sub⟩
   let δ : ℝ := min δ₀ ε
   have hδ_pos : 0 < δ := lt_min hδ₀_pos hε_pos
-  let U'' : Set (GluedComplex P) := U' ∩ devMap P ⁻¹' Metric.ball (devMap P q.1) δ
+  let U'' : Set (GluedComplex P) := U' ∩ devMap P ⁻¹' Metric.ball (devMap P q.val) δ
   have hU''_open : IsOpen U'' :=
     hU'_open.inter (Metric.isOpen_ball.preimage (continuous_devMap P))
   let US : Set (sphericalLinkSet P p₀ W t₀) := Subtype.val ⁻¹' U''
-  have hUS_open : IsOpen US := hU''_open.preimage continuous_subtype_val
+  have hUS_open : IsOpen US := hU''_open.preimage continuous_subtypeVal
   have hq_US : q ∈ US := ⟨hqU', Metric.mem_ball_self hδ_pos⟩
   have hy_ball : ∀ w' : Metric.sphere (0 : W) 1,
       w' ∈ Metric.ball w (δ / t₀) →
-      devMap P p₀ + t₀ • ((w' : W) : E) ∈ Metric.ball (devMap P q.1) δ := by
+      devMap P p₀ + t₀ • ((w' : W) : E) ∈ Metric.ball (devMap P q.val) δ := by
     intro w' hw'
     change dist (w' : W) (w : W) < δ / t₀ at hw'
     rw [dist_eq_norm] at hw'
@@ -406,10 +408,10 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
   classical
   let gS : Metric.sphere (0 : W) 1 → sphericalLinkSet P p₀ W t₀ := fun w' ↦
     let y' : E := devMap P p₀ + t₀ • ((w' : W) : E)
-    if hy : y' ∈ Metric.ball (devMap P q.1) δ then
+    if hy : y' ∈ Metric.ball (devMap P q.val) δ then
       ⟨g y', by
         have hgy_U' : g y' ∈ U' := hδ₀_sub (Metric.ball_subset_ball (min_le_left _ _) hy)
-        have hgy_ball : y' ∈ Metric.ball (devMap P q.1) ε :=
+        have hgy_ball : y' ∈ Metric.ball (devMap P q.val) ε :=
           Metric.ball_subset_ball (min_le_right _ _) hy
         have hgy_dev : devMap P (g y') = y' := (hgf y' hgy_ball).2
         rcases hgy_U'.2 with ⟨ℓ', hℓ', z', hmk', _⟩
@@ -420,7 +422,7 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
     else q
   have hgS_eq : ∀ {w' : Metric.sphere (0 : W) 1},
       (hw' : w' ∈ Metric.ball w (δ / t₀)) →
-      (gS w').1 = g (devMap P p₀ + t₀ • ((w' : W) : E)) := by
+      (gS w').val = g (devMap P p₀ + t₀ • ((w' : W) : E)) := by
     intro w' hw'
     dsimp [gS]
     split_ifs with h
@@ -430,19 +432,19 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
     rw [continuousOn_iff_continuous_domRestrict]
     refine Continuous.subtype_mk ?_ _
     have hrestr : (fun w' : Metric.ball w (δ / t₀) ↦
-        ((Metric.ball w (δ / t₀)).domRestrict gS w').1) =
-        fun w' : Metric.ball w (δ / t₀) ↦ g (devMap P p₀ + t₀ • ((w'.1 : W) : E)) := by
+        ((Metric.ball w (δ / t₀)).domRestrict gS w').val) =
+        fun w' : Metric.ball w (δ / t₀) ↦ g (devMap P p₀ + t₀ • ((w'.val : W) : E)) := by
       funext w'
-      exact hgS_eq w'.2
+      exact hgS_eq w'.property
     change Continuous (fun w' : Metric.ball w (δ / t₀) ↦
-      ((Metric.ball w (δ / t₀)).domRestrict gS w').1)
+      ((Metric.ball w (δ / t₀)).domRestrict gS w').val)
     rw [hrestr]
     have hmap : Continuous (fun w' : Metric.ball w (δ / t₀) ↦
-        devMap P p₀ + t₀ • ((w'.1 : W) : E)) :=
+        devMap P p₀ + t₀ • ((w'.val : W) : E)) :=
       continuous_const.add (continuous_const.smul
-        (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_subtype_val)))
+        (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_subtypeVal)))
     exact hg_cont.comp_continuous hmap fun w' ↦
-      Metric.ball_subset_ball (min_le_right _ _) (hy_ball w'.1 w'.2)
+      Metric.ball_subset_ball (min_le_right _ _) (hy_ball w'.val w'.property)
   refine ⟨δ / t₀, div_pos hδ_pos ht₀, US, gS, hUS_open, hq_US,
     (continuous_linkMap ht₀).continuousOn, hgS_cont, ?_, ?_⟩
   · rintro s ⟨hs_U', hs_ball⟩
@@ -450,18 +452,18 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
       change dist (linkMap ht₀ s : W) (w : W) < δ / t₀
       rw [dist_eq_norm]
       change ‖((linkMap ht₀ s : W) : E) - ((w : W) : E)‖ < δ / t₀
-      have hdev_s : devMap P s.1 = devMap P p₀ + t₀ • ((linkMap ht₀ s : W) : E) :=
+      have hdev_s : devMap P s.val = devMap P p₀ + t₀ • ((linkMap ht₀ s : W) : E) :=
         devMap_eq_of_linkMap ht₀ s
-      have hs_ball' : ‖devMap P s.1 - devMap P q.1‖ < δ := by
+      have hs_ball' : ‖devMap P s.val - devMap P q.val‖ < δ := by
         simpa [Metric.mem_ball, dist_eq_norm] using hs_ball
-      have hdiff : devMap P s.1 - devMap P q.1 =
+      have hdiff : devMap P s.val - devMap P q.val =
           t₀ • (((linkMap ht₀ s : W) : E) - ((w : W) : E)) := by
         rw [hdev_s, hdev_q, add_sub_add_left_eq_sub, ← smul_sub]
       rw [hdiff, norm_smul, Real.norm_of_nonneg ht₀.le] at hs_ball'
       exact (lt_div_iff₀' ht₀).mpr hs_ball'
     refine ⟨hsw, Subtype.ext ?_⟩
     rw [hgS_eq hsw, ← devMap_eq_of_linkMap ht₀ s]
-    exact (hfg s.1 hs_U'.1).2
+    exact (hfg s.val hs_U'.1).2
   · intro w' hw'
     have hy' := hy_ball w' hw'
     have hgy'_U' : g (devMap P p₀ + t₀ • ((w' : W) : E)) ∈ U' :=
@@ -472,7 +474,7 @@ private lemma localHomeomorphAt_linkMap_of_ih {P : Set E}
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · rw [hgS_eq hw']
       exact hgy'_U'
-    · change devMap P (gS w').1 ∈ Metric.ball (devMap P q.1) δ
+    · change devMap P (gS w').val ∈ Metric.ball (devMap P q.val) δ
       rw [hgS_eq hw', hgy'_dev]
       exact hy'
     · apply linkMap_eq_of_devMap_eq ht₀
@@ -489,13 +491,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 private lemma normSeg_ne_zero {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
     {w₁ w₂ : Metric.sphere (0 : W) 1} (hne : (w₁ : W) + (w₂ : W) ≠ 0) (s : I) :
     (1 - (s : ℝ)) • (w₁ : W) + (s : ℝ) • (w₂ : W) ≠ 0 := by
-  have hnorm₁ : ‖(w₁ : W)‖ = 1 := mem_sphere_zero_iff_norm.mp w₁.2
-  have hnorm₂ : ‖(w₂ : W)‖ = 1 := mem_sphere_zero_iff_norm.mp w₂.2
+  have hnorm₁ : ‖(w₁ : W)‖ = 1 := mem_sphere_zero_iff_norm.mp w₁.property
+  have hnorm₂ : ‖(w₂ : W)‖ = 1 := mem_sphere_zero_iff_norm.mp w₂.property
   intro h0
   have heq : (1 - (s : ℝ)) • (w₁ : W) = -((s : ℝ) • (w₂ : W)) := eq_neg_of_add_eq_zero_left h0
   have hnorms := congrArg norm heq
-  rw [norm_smul, norm_neg, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.2.2),
-    Real.norm_of_nonneg s.2.1, hnorm₁, hnorm₂, mul_one, mul_one] at hnorms
+  rw [norm_smul, norm_neg, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr s.property.2),
+    Real.norm_of_nonneg s.property.1, hnorm₁, hnorm₂, mul_one, mul_one] at hnorms
   have hs : (s : ℝ) = 1 / 2 := by linarith
   rw [hs] at h0
   have hsum : (w₁ : W) + (w₂ : W) = 0 := by
@@ -518,11 +520,11 @@ private def normSegPath {W : Type*} [NormedAddCommGroup W] [InnerProductSpace �
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     have hv : Continuous (fun s : I ↦ (1 - (s : ℝ)) • (w₁ : W) + (s : ℝ) • (w₂ : W)) :=
-      ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-        (continuous_subtype_val.smul continuous_const)
+      ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+        (continuous_subtypeVal.smul continuous_const)
     exact (hv.norm.inv₀ fun s ↦ norm_ne_zero_iff.mpr (normSeg_ne_zero hne s)).smul hv
-  source' := Subtype.ext (by simp [mem_sphere_zero_iff_norm.mp w₁.2])
-  target' := Subtype.ext (by simp [mem_sphere_zero_iff_norm.mp w₂.2])
+  source' := Subtype.ext (by simp [mem_sphere_zero_iff_norm.mp w₁.property])
+  target' := Subtype.ext (by simp [mem_sphere_zero_iff_norm.mp w₂.property])
 
 private lemma tileSphere_nonempty_and_joined {P : Set E}
     (hP : Convex.IsParallelohedron P) (hneg : -P = P)
@@ -635,7 +637,7 @@ private lemma tileSphere_nonempty_and_joined {P : Set E}
       simpa using this
     have hw₁_orth : t₀ • ((w₁ : W) : E) ∈ (vectorSpan ℝ Kℓ)ᗮ := by
       rw [hspan_eq]
-      exact (vectorSpan ℝ (Convex.minimalFace P (x₀ : E)))ᗮ.smul_mem t₀ w₁.1.2
+      exact (vectorSpan ℝ (Convex.minimalFace P (x₀ : E)))ᗮ.smul_mem t₀ w₁.val.property
     have hzero : t₀ • ((w₁ : W) : E) = 0 :=
       inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).mp hw₁_orth _ hw₁_span)
     have hnorm0 : ‖t₀ • ((w₁ : W) : E)‖ = 0 := by rw [hzero, norm_zero]
@@ -683,8 +685,8 @@ private lemma tileSphere_nonempty_and_joined {P : Set E}
     change ⟪(1 - (s : ℝ)) • ((w₁ : W) : E) + (s : ℝ) • ((w₂ : W) : E), facetNormal P F⟫ ≤ 0
     rw [inner_add_left, real_inner_smul_left, real_inner_smul_left]
     exact add_nonpos
-      (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr s.2.2) hw₁_le)
-      (mul_nonpos_of_nonneg_of_nonpos s.2.1 hw₂_le)
+      (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr s.property.2) hw₁_le)
+      (mul_nonpos_of_nonneg_of_nonpos s.property.1 hw₂_le)
   have hS_γ : ∀ s : I,
       gluedMk ℓ ⟨xℓ + t₀ • ((γ s : W) : E), hγ_Dℓ s⟩ ∈ sphericalLinkSet P p₀ W t₀ := by
     intro s
@@ -703,7 +705,7 @@ private lemma tileSphere_nonempty_and_joined {P : Set E}
     refine (continuous_gluedMk_right ℓ).comp (Continuous.subtype_mk ?_ _)
     exact continuous_const.add
       (continuous_const.smul
-        (continuous_subtype_val.comp (continuous_subtype_val.comp γ.continuous)))
+        (continuous_subtypeVal.comp (continuous_subtypeVal.comp γ.continuous)))
   exact ⟨⟨⟨η, hη_cont⟩,
     Subtype.ext (congrArg (gluedMk ℓ) (Subtype.ext (by simp [γ.source]))),
     Subtype.ext (congrArg (gluedMk ℓ) (Subtype.ext (by simp [γ.target])))⟩⟩
@@ -905,17 +907,17 @@ private lemma pathConnectedSpace_sphericalLinkSet {P : Set E}
   refine ⟨⟨q₀⟩, fun q₁ q₂ ↦ ?_⟩
   have hjoin_base : ∀ q : sphericalLinkSet P p₀ W t₀, Joined q₀ q := by
     intro q
-    rcases q.2.1 with ⟨ℓ, ⟨x, hxp⟩, z, hzq, _⟩
+    rcases q.property.1 with ⟨ℓ, ⟨x, hxp⟩, z, hzq, _⟩
     have hgen : Relation.EqvGen (FacetStep P) (ℓ₀, x₀) (ℓ, x) :=
       (gluedMk_eq_iff_eqvGen (a := (ℓ₀, x₀)) (b := (ℓ, x))).mp hxp.symm
-    have hdev_z : devMap P q.1 = devMap P p₀ + t₀ • ((linkMap ht₀ q : W) : E) :=
+    have hdev_z : devMap P q.val = devMap P p₀ + t₀ • ((linkMap ht₀ q : W) : E) :=
       devMap_eq_of_linkMap ht₀ q
     have hz_eq : (z : E) = devMap P p₀ - (ℓ.val : E) + t₀ • ((linkMap ht₀ q : W) : E) := by
       have h1 : (ℓ.val : E) + (z : E) = devMap P p₀ + t₀ • ((linkMap ht₀ q : W) : E) := by
         simpa [← hzq, devMap_gluedMk] using hdev_z
       rw [eq_sub_of_add_eq' h1]; abel
     have hzw : devMap P p₀ - (ℓ.val : E) + t₀ • ((linkMap ht₀ q : W) : E) ∈ P := by
-      rw [← hz_eq]; exact z.2
+      rw [← hz_eq]; exact z.property
     have hq_eq : q = ⟨gluedMk ℓ ⟨devMap P p₀ - (ℓ.val : E) + t₀ • ((linkMap ht₀ q : W) : E), hzw⟩,
         hmem_S ⟨x, hxp⟩ (linkMap ht₀ q) hzw⟩ := by
       apply Subtype.ext
@@ -1015,7 +1017,7 @@ private lemma eqvGen_transport {P : Set E}
     have hc_eq : (c.2 : E) = devMap P p₀ - (c.1.val : E) + v₁ := by
       rw [← add_sub_cancel_left (c.1.val : E) (c.2 : E), hc_sum]; abel
     have hc_P : devMap P p₀ - (c.1.val : E) + v₂ ∈ P :=
-      hmem_P c.1 hc_star (hc_eq ▸ c.2.2)
+      hmem_P c.1 hc_star (hc_eq ▸ c.2.property)
     exact ⟨hc_star, hc_eq, hc_P⟩
   have hstep : ∀ {x y : DiscreteLattice P × P}
       (hax : Relation.EqvGen (FacetStep P) a x) (hxy : FacetStep P x y),
@@ -1063,7 +1065,7 @@ private lemma eqvGen_transport {P : Set E}
     | trans x y z hxy hyz ih₁ ih₂ =>
       exact (ih₁ hau).trans (ih₂ (Relation.EqvGen.trans _ _ _ hau hxy))
   have hb := hclosed_node hgen
-  exact ⟨hb.1, hb.2.1, hmem_P a.1 ha_star (ha_eq ▸ a.2.2), hb.2.2,
+  exact ⟨hb.1, hb.2.1, hmem_P a.1 ha_star (ha_eq ▸ a.2.property), hb.2.2,
     hmain (Relation.EqvGen.refl a) hgen⟩
 
 /-- **Codimension `≥ 3` local homeomorphism**: assuming the induction hypothesis for faces of
@@ -1198,8 +1200,8 @@ theorem isLocalHomeomorphAt_of_codim_ge_three {P : Set E}
         rw [add_sub_cancel_left] at hle ⊢
         rw [hv₁_scale ℓ hℓ F hF hKF]
         exact mul_nonpos_of_nonneg_of_nonpos hscale_pos.le hle
-      have hv₁_1 : devMap P p₀ - (ℓ₁.val : E) + v₁ ∈ P := hv₁_of_P ℓ₁ hℓ₁ (hz₁_eq ▸ z₁.2)
-      have hv₁_2 : devMap P p₀ - (ℓ₂.val : E) + v₁ ∈ P := hv₁_of_P ℓ₂ hℓ₂ (hz₂_eq ▸ z₂.2)
+      have hv₁_1 : devMap P p₀ - (ℓ₁.val : E) + v₁ ∈ P := hv₁_of_P ℓ₁ hℓ₁ (hz₁_eq ▸ z₁.property)
+      have hv₁_2 : devMap P p₀ - (ℓ₂.val : E) + v₁ ∈ P := hv₁_of_P ℓ₂ hℓ₂ (hz₂_eq ▸ z₂.property)
       let z₁' : P := ⟨devMap P p₀ - (ℓ₁.val : E) + v₁, hv₁_1⟩
       let z₂' : P := ⟨devMap P p₀ - (ℓ₂.val : E) + v₁, hv₁_2⟩
       have hdev₁' : devMap P (gluedMk ℓ₁ z₁') = devMap P p₀ + t₀ • ((w : W) : E) := by
@@ -1252,9 +1254,9 @@ theorem isLocalHomeomorphAt_of_codim_ge_three {P : Set E}
     · let w : Metric.sphere (0 : W) 1 := ⟨‖uW‖⁻¹ • uW, mem_sphere_zero_iff_norm.mpr (by
         rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr huW)])⟩
       obtain ⟨s, hs⟩ := hbij_link.2 w
-      have hdev_s : devMap P s.1 = devMap P p₀ + t₀ • ((w : W) : E) :=
+      have hdev_s : devMap P s.val = devMap P p₀ + t₀ • ((w : W) : E) :=
         hs ▸ devMap_eq_of_linkMap ht₀ s
-      rcases s.2.1 with ⟨ℓ, hℓ, z', hsz', _⟩
+      rcases s.property.1 with ⟨ℓ, hℓ, z', hsz', _⟩
       have hz'_eq : (z' : E) = devMap P p₀ - (ℓ.val : E) + t₀ • ((w : W) : E) := by
         have h1 : (ℓ.val : E) + (z' : E) = devMap P p₀ + t₀ • ((w : W) : E) := by
           simpa [← hsz', devMap_gluedMk] using hdev_s
@@ -1270,7 +1272,7 @@ theorem isLocalHomeomorphAt_of_codim_ge_three {P : Set E}
       have huP : devMap P p₀ - (ℓ.val : E) + u ∈ P := by
         rw [(hρ₀ ℓ hℓ).2 _ hdu]
         intro F hF hKF
-        have hle := ((hρ₀ ℓ hℓ).2 _ hdv).mp z'.2 F hF hKF
+        have hle := ((hρ₀ ℓ hℓ).2 _ hdv).mp z'.property F hF hKF
         rw [hz'_eq, add_sub_cancel_left] at hle
         rw [add_sub_cancel_left, hu_proj u ℓ hℓ F hF hKF]
         have hinner_eq : ⟪(uW : E), facetNormal P F⟫ =
@@ -1306,7 +1308,7 @@ private lemma codim_cases {P : Set E}
         ∃ ε : ℝ, IsLocalHomeomorphAt (devMap P) (gluedMk ℓ' x') ε) :
     ∃ ε : ℝ, IsLocalHomeomorphAt (devMap P) (gluedMk ℓ x) ε := by
   let K := Convex.minimalFace P (x : E)
-  have hK_face : Convex.IsFace P K := Convex.isFace_minimalFace hP.isPolytope x.2
+  have hK_face : Convex.IsFace P K := Convex.isFace_minimalFace hP.isPolytope x.property
   have hK_ne : K.Nonempty := Convex.minimalFace_nonempty P (x : E)
   have hdimP : Module.finrank ℝ (vectorSpan ℝ P) = Module.finrank ℝ E := by
     rw [vectorSpan_polytope_eq_top hP.nonempty_interior, finrank_top]
@@ -1324,11 +1326,11 @@ private lemma codim_cases {P : Set E}
       rw [mem_interior_iff_forall_facetNormal_lt hP.isPolytope hP.nonempty_interior]
       intro F hF
       have hle := (mem_polytope_iff_forall_facetNormal hP.isPolytope hP.nonempty_interior).mp
-        x.2 F hF
+        x.property F hF
       refine lt_of_le_of_ne hle fun heq ↦ hF.ne (Subset.antisymm hF.isFace.subset ?_)
       rw [← hKP]
       exact Convex.minimalFace_subset hF.isFace
-        ((mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF x.2).mpr heq)
+        ((mem_facet_iff_inner_eq hP.isPolytope hP.nonempty_interior hF x.property).mpr heq)
     exact isLocalHomeomorphAt_of_codim_zero hP hneg ℓ x hx_int
   · have hK_fac : Convex.IsFacet P K := by
       rw [Convex.isFacet_iff_finrank_vectorSpan]

@@ -89,6 +89,8 @@ This module develops the differential-geometric foundations of ruled surfaces
   Math. Proc. Cambridge Philos. Soc., 2001, doi:10.1017/s0305004100004643.
 - D. E. Blair and Th. Koufogiorgos, *Ruled surfaces with vanishing second Gaussian curvature*,
   Monatsh. Math., 1992, doi:10.1007/bf01641765.
+* L. Fernandez-Jambrina, *Patches of developable surfaces bounded by NURBS curves*,
+  arXiv:2212.06589 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

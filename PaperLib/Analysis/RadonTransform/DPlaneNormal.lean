@@ -56,6 +56,11 @@ $R_d^* R_d$ (`MeasureTheory.dPlaneNormal`), establishing:
   `MeasureTheory.contDiff_dPlaneNormal_of_hasCompactSupport`,
   `MeasureTheory.exists_dPlaneNormal_ne_zero`:
   Helgason's Riesz-potential kernel representation, $C^\infty$ smoothing, and non-vacuity.
+
+## References
+
+* Divyansh Agrawal, Nisha Singhal, *d-plane transform: unique and non-unique continuation*,
+  arXiv:2502.07249 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,14 +78,14 @@ def GrassmannSubspace (n d : ℕ) : Type :=
 
 /-- Extensionality for `MeasureTheory.GrassmannSubspace`. -/
 @[ext]
-theorem GrassmannSubspace.ext {n d : ℕ} {σ₁ σ₂ : GrassmannSubspace n d} (h : σ₁.1 = σ₂.1) :
+theorem GrassmannSubspace.ext {n d : ℕ} {σ₁ σ₂ : GrassmannSubspace n d} (h : σ₁.val = σ₂.val) :
     σ₁ = σ₂ :=
   Subtype.ext h
 
 /-- The canonical $d$-dimensional coordinate subspace
 $\sigma_0 = \{x \in \mathbb{R}^n \mid \forall i \ge d,\, x_i = 0\}$. -/
 def canonicalDSubspace (n d : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin n)) where
-  carrier := {x | ∀ i : Fin n, d ≤ i.1 → x i = 0}
+  carrier := {x | ∀ i : Fin n, d ≤ i.val → x i = 0}
   zero_mem' _ _ := rfl
   add_mem' ha hb i hi := by simp [ha i hi, hb i hi]
   smul_mem' c a ha i hi := by simp [ha i hi]
@@ -88,31 +93,31 @@ def canonicalDSubspace (n d : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin n)) 
 /-- Membership in `MeasureTheory.canonicalDSubspace`. -/
 @[simp, grind =]
 theorem mem_canonicalDSubspace_iff {n d : ℕ} (x : EuclideanSpace ℝ (Fin n)) :
-    x ∈ canonicalDSubspace n d ↔ ∀ i : Fin n, d ≤ i.1 → x i = 0 := Iff.rfl
+    x ∈ canonicalDSubspace n d ↔ ∀ i : Fin n, d ≤ i.val → x i = 0 := Iff.rfl
 
 private noncomputable def canonicalDSubspaceEmbedding {n d : ℕ} (hd : d ≤ n) :
     EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun y := WithLp.toLp 2 (fun i : Fin n ↦ if h : i.1 < d then y ⟨i.1, h⟩ else 0)
+  toFun y := WithLp.toLp 2 (fun i : Fin n ↦ if h : i.val < d then y ⟨i.val, h⟩ else 0)
   map_add' y z := by ext i; simp only [PiLp.add_apply]; split_ifs <;> simp
   map_smul' c y := by
     ext i; simp only [PiLp.smul_apply, RingHom.id_apply, smul_eq_mul]; split_ifs <;> simp
   norm_map' y := by
-    have hsq : ‖WithLp.toLp 2 (fun i : Fin n ↦ if h : i.1 < d then y ⟨i.1, h⟩ else 0)‖ ^ 2 =
+    have hsq : ‖WithLp.toLp 2 (fun i : Fin n ↦ if h : i.val < d then y ⟨i.val, h⟩ else 0)‖ ^ 2 =
         ‖y‖ ^ 2 := by
       rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
       simp only [Real.norm_eq_abs, sq_abs]
-      let emb : Fin d ↪ Fin n := ⟨fun k ↦ ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩,
+      let emb : Fin d ↪ Fin n := ⟨fun k ↦ ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩,
         fun _ _ hab ↦ Fin.ext (Fin.mk.inj hab)⟩
-      have hsum : ∑ k : Fin d, (if h : (emb k).1 < d then y.ofLp ⟨(emb k).1, h⟩ else 0) ^ 2 =
-          ∑ i ∈ Finset.univ.map emb, (if h : i.1 < d then y.ofLp ⟨i.1, h⟩ else 0) ^ 2 :=
+      have hsum : ∑ k : Fin d, (if h : (emb k).val < d then y.ofLp ⟨(emb k).val, h⟩ else 0) ^ 2 =
+          ∑ i ∈ Finset.univ.map emb, (if h : i.val < d then y.ofLp ⟨i.val, h⟩ else 0) ^ 2 :=
         (Finset.sum_map Finset.univ emb (fun i ↦
-          (if h : i.1 < d then y.ofLp ⟨i.1, h⟩ else 0) ^ 2)).symm
+          (if h : i.val < d then y.ofLp ⟨i.val, h⟩ else 0) ^ 2)).symm
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb)) (fun i _ hi ↦ by
-        have hnot : ¬ i.1 < d := fun hlt ↦
-          hi (Finset.mem_map.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        have hnot : ¬ i.val < d := fun hlt ↦
+          hi (Finset.mem_map.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         simp [hnot]), ← hsum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      dsimp only [emb]; split_ifs with hlt <;> [rfl; exact absurd k.2 hlt]
+      dsimp only [emb]; split_ifs with hlt <;> [rfl; exact absurd k.isLt hlt]
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
 /-- For $d \le n$, the canonical coordinate subspace `canonicalDSubspace n d` has dimension $d$. -/
@@ -124,7 +129,7 @@ theorem finrank_canonicalDSubspace {n d : ℕ} (hd : d ≤ n) :
     simp only [LinearMap.mem_range, LinearIsometry.coe_toLinearMap, mem_canonicalDSubspace_iff]
     refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨y, rfl⟩ i hi; simp [canonicalDSubspaceEmbedding, Nat.not_lt.mpr hi]
-    · refine ⟨WithLp.toLp 2 (fun k : Fin d ↦ x ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩), ?_⟩
+    · refine ⟨WithLp.toLp 2 (fun k : Fin d ↦ x ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩), ?_⟩
       ext i; dsimp only [canonicalDSubspaceEmbedding, LinearIsometry.coe_mk, LinearMap.coe_mk,
         AddHom.coe_mk]
       split_ifs with hlt <;> [rfl; exact (hx i (Nat.not_lt.mp hlt)).symm]
@@ -140,15 +145,15 @@ def canonicalGrassmannSubspace {n d : ℕ} (hd : d ≤ n) : GrassmannSubspace n 
 noncomputable def GrassmannSubspace.mapIsometry {n d : ℕ}
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (σ : GrassmannSubspace n d) : GrassmannSubspace n d :=
-  ⟨σ.1.map A.toLinearEquiv.toLinearMap, by
-    rw [(Submodule.equivMapOfInjective _ A.injective σ.1).symm.finrank_eq, σ.2]⟩
+  ⟨σ.val.map A.toLinearEquiv.toLinearMap, by
+    rw [(Submodule.equivMapOfInjective _ A.injective σ.val).symm.finrank_eq, σ.property]⟩
 
 /-- Underlying submodule of `GrassmannSubspace.mapIsometry`. -/
 @[simp, grind =]
 theorem GrassmannSubspace.mapIsometry_coe {n d : ℕ}
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (σ : GrassmannSubspace n d) :
-    (σ.mapIsometry A).1 = σ.1.map A.toLinearEquiv.toLinearMap := rfl
+    (σ.mapIsometry A).val = σ.val.map A.toLinearEquiv.toLinearMap := rfl
 
 /-- The identity linear isometry acts trivially on `GrassmannSubspace n d`. -/
 @[simp]
@@ -168,25 +173,26 @@ noncomputable def orthogonalGroupLinearIsometryEquiv {n : ℕ}
     (U : Matrix.orthogonalGroup (Fin n) ℝ) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
   toLinearEquiv :=
-    { toFun := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.1
+    { toFun := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.val
       map_add' := map_add _
       map_smul' := map_smul _
-      invFun := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star U.1)
+      invFun := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star U.val)
       left_inv := fun x ↦ by
-        change (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star U.1) *
-          Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.1) x = x
-        rw [← map_mul, Unitary.star_mul_self_of_mem U.2, map_one]; rfl
+        change (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star U.val) *
+          Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.val) x = x
+        rw [← map_mul, Unitary.star_mul_self_of_mem U.property, map_one]; rfl
       right_inv := fun x ↦ by
-        change (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.1 *
-          Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star U.1)) x = x
-        rw [← map_mul, Unitary.mul_star_self_of_mem U.2, map_one]; rfl }
+        change (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.val *
+          Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star U.val)) x = x
+        rw [← map_mul, Unitary.mul_star_self_of_mem U.property, map_one]; rfl }
   norm_map' := fun x ↦ by
-    let T := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.1
+    let T := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.val
     have hinner : ⟪T x, T x⟫_ℝ = ⟪x, x⟫_ℝ := by
       rw [← ContinuousLinearMap.adjoint_inner_right]
       change ⟪x, (ContinuousLinearMap.adjoint T * T) x⟫_ℝ = ⟪x, x⟫_ℝ
       rw [← ContinuousLinearMap.star_eq_adjoint]
-      dsimp only [T]; rw [← map_star, ← map_mul, Unitary.star_mul_self_of_mem U.2, map_one]; rfl
+      dsimp only [T]; rw [← map_star, ← map_mul, Unitary.star_mul_self_of_mem U.property,
+          map_one]; rfl
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     change ‖T x‖ ^ 2 = ‖x‖ ^ 2
     rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hinner]
@@ -196,7 +202,7 @@ noncomputable def orthogonalGroupLinearIsometryEquiv {n : ℕ}
 theorem orthogonalGroupLinearIsometryEquiv_apply {n : ℕ}
     (U : Matrix.orthogonalGroup (Fin n) ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     orthogonalGroupLinearIsometryEquiv U x =
-      Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.1 x := rfl
+      Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) U.val x := rfl
 
 /-- The identity orthogonal matrix corresponds to `LinearIsometryEquiv.refl`. -/
 @[simp]
@@ -222,7 +228,7 @@ theorem exists_orthogonalGroupLinearIsometryEquiv_eq {n : ℕ}
   let U : Matrix.orthogonalGroup (Fin n) ℝ :=
     ⟨A.toLinearMap.toMatrix b.toBasis b.toBasis, A.toMatrix_mem_unitaryGroup b b⟩
   refine ⟨U, LinearIsometryEquiv.ext fun x ↦ ?_⟩
-  have hlin : Matrix.toEuclideanLin U.1 = A.toLinearMap := by
+  have hlin : Matrix.toEuclideanLin U.val = A.toLinearMap := by
     rw [Matrix.toEuclideanLin_eq_toLin_orthonormal]
     exact Matrix.toLin_toMatrix b.toBasis b.toBasis A.toLinearMap
   exact DFunLike.congr_fun hlin x
@@ -234,41 +240,43 @@ theorem exists_orthogonalGroup_map_canonicalGrassmannSubspace {n d : ℕ} (hd : 
     (σ : GrassmannSubspace n d) :
     ∃ U : Matrix.orthogonalGroup (Fin n) ℝ,
       (canonicalGrassmannSubspace hd).mapIsometry (orthogonalGroupLinearIsometryEquiv U) = σ := by
-  let b₁ : OrthonormalBasis (Fin d) ℝ ↥σ.1 :=
-    (stdOrthonormalBasis ℝ ↥σ.1).reindex (finCongr σ.2)
-  have hperp_dim : Module.finrank ℝ ↥σ.1ᗮ = n - d := by
-    have hsum := Submodule.finrank_add_finrank_orthogonal σ.1
-    rw [σ.2, finrank_euclideanSpace_fin] at hsum; omega
-  let b₂ : OrthonormalBasis (Fin (n - d)) ℝ ↥σ.1ᗮ :=
-    (stdOrthonormalBasis ℝ ↥σ.1ᗮ).reindex (finCongr hperp_dim)
+  let b₁ : OrthonormalBasis (Fin d) ℝ ↥σ.val :=
+    (stdOrthonormalBasis ℝ ↥σ.val).reindex (finCongr σ.property)
+  have hperp_dim : Module.finrank ℝ ↥σ.valᗮ = n - d := by
+    have hsum := Submodule.finrank_add_finrank_orthogonal σ.val
+    rw [σ.property, finrank_euclideanSpace_fin] at hsum; omega
+  let b₂ : OrthonormalBasis (Fin (n - d)) ℝ ↥σ.valᗮ :=
+    (stdOrthonormalBasis ℝ ↥σ.valᗮ).reindex (finCongr hperp_dim)
   let v : Fin n → EuclideanSpace ℝ (Fin n) := fun i ↦
-    if h : i.1 < d then (b₁ ⟨i.1, h⟩).1 else (b₂ ⟨i.1 - d, by omega⟩).1
-  have hv_lt {i : Fin n} (hi : i.1 < d) : v i = (b₁ ⟨i.1, hi⟩).1 := by
+    if h : i.val < d then (b₁ ⟨i.val, h⟩).val else (b₂ ⟨i.val - d, by omega⟩).val
+  have hv_lt {i : Fin n} (hi : i.val < d) : v i = (b₁ ⟨i.val, hi⟩).val := by
     dsimp only [v]; split_ifs; rfl
-  have hv_ge {i : Fin n} (hi : d ≤ i.1) : v i = (b₂ ⟨i.1 - d, by omega⟩).1 := by
+  have hv_ge {i : Fin n} (hi : d ≤ i.val) : v i = (b₂ ⟨i.val - d, by omega⟩).val := by
     dsimp only [v]; split_ifs with hlt <;> [exact absurd hlt (Nat.not_lt.mpr hi); rfl]
   have hv_orth : Orthonormal ℝ v := by
     rw [orthonormal_iff_ite]; intro i j
-    by_cases hi : i.1 < d <;> by_cases hj : j.1 < d
+    by_cases hi : i.val < d <;> by_cases hj : j.val < d
     · rw [hv_lt hi, hv_lt hj]
-      have h1 := (orthonormal_iff_ite.mp b₁.orthonormal) ⟨i.1, hi⟩ ⟨j.1, hj⟩
+      have h1 := (orthonormal_iff_ite.mp b₁.orthonormal) ⟨i.val, hi⟩ ⟨j.val, hj⟩
       simp only [Submodule.coe_inner] at h1; rw [h1]
       by_cases hij : i = j
       · subst hij; simp
-      · have hne : (⟨i.1, hi⟩ : Fin d) ≠ ⟨j.1, hj⟩ := fun h ↦ hij (Fin.ext (Fin.mk.inj h))
+      · have hne : (⟨i.val, hi⟩ : Fin d) ≠ ⟨j.val, hj⟩ := fun h ↦ hij (Fin.ext (Fin.mk.inj h))
         simp [hij, hne]
     · have hij : i ≠ j := fun h ↦ hj (h ▸ hi)
       rw [hv_lt hi, hv_ge (Nat.not_lt.mp hj), ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
-      exact Submodule.inner_right_of_mem_orthogonal (b₁ ⟨i.1, hi⟩).2 (b₂ ⟨j.1 - d, by omega⟩).2
+      exact Submodule.inner_right_of_mem_orthogonal (b₁ ⟨i.val, hi⟩).property (b₂ ⟨j.val -
+          d, by omega⟩).property
     · have hij : i ≠ j := fun h ↦ hi (h.symm ▸ hj)
       rw [hv_ge (Nat.not_lt.mp hi), hv_lt hj, ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
-      exact Submodule.inner_left_of_mem_orthogonal (b₁ ⟨j.1, hj⟩).2 (b₂ ⟨i.1 - d, by omega⟩).2
+      exact Submodule.inner_left_of_mem_orthogonal (b₁ ⟨j.val, hj⟩).property (b₂ ⟨i.val -
+          d, by omega⟩).property
     · rw [hv_ge (Nat.not_lt.mp hi), hv_ge (Nat.not_lt.mp hj)]
-      have h2 := (orthonormal_iff_ite.mp b₂.orthonormal) ⟨i.1 - d, by omega⟩ ⟨j.1 - d, by omega⟩
+      have h2 := (orthonormal_iff_ite.mp b₂.orthonormal) ⟨i.val - d, by omega⟩ ⟨j.val - d, by omega⟩
       simp only [Submodule.coe_inner] at h2; rw [h2]
       by_cases hij : i = j
       · subst hij; simp
-      · have hne : (⟨i.1 - d, by omega⟩ : Fin (n - d)) ≠ ⟨j.1 - d, by omega⟩ := fun h ↦
+      · have hne : (⟨i.val - d, by omega⟩ : Fin (n - d)) ≠ ⟨j.val - d, by omega⟩ := fun h ↦
           hij (Fin.ext (by have := Fin.mk.inj h; omega))
         simp [hij, hne]
   have hv_bot : (Submodule.span ℝ (Set.range v))ᗮ = ⊥ := by
@@ -277,43 +285,44 @@ theorem exists_orthogonalGroup_map_canonicalGrassmannSubspace {n d : ℕ} (hd : 
       (Submodule.mem_orthogonal (Submodule.span ℝ (Set.range v)) x).mp hx (v i)
         (Submodule.subset_span ⟨i, rfl⟩)
     have hdecomp := DFunLike.congr_fun
-      (Submodule.id_eq_sum_starProjection_self_orthogonalComplement (K := σ.1)) x
+      (Submodule.id_eq_sum_starProjection_self_orthogonalComplement (K := σ.val)) x
     simp only [ContinuousLinearMap.id_apply, add_apply] at hdecomp
-    have hx_σ : σ.1.starProjection x = 0 := by
-      let p : ↥σ.1 := ⟨σ.1.starProjection x, Submodule.starProjection_apply_mem σ.1 x⟩
+    have hx_σ : σ.val.starProjection x = 0 := by
+      let p : ↥σ.val := ⟨σ.val.starProjection x, Submodule.starProjection_apply_mem σ.val x⟩
       have hp_zero : p = 0 := by
         rw [← b₁.sum_repr p]
         refine Finset.sum_eq_zero fun k _ ↦ ?_
-        have hk := hx_orth ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩
-        rw [hv_lt k.2] at hk
-        have horth : ⟪(b₁ k).1, σ.1ᗮ.starProjection x⟫_ℝ = 0 :=
-          (Submodule.mem_orthogonal σ.1 _).mp (Submodule.starProjection_apply_mem σ.1ᗮ x) _ (b₁ k).2
+        have hk := hx_orth ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩
+        rw [hv_lt k.isLt] at hk
+        have horth : ⟪(b₁ k).val, σ.valᗮ.starProjection x⟫_ℝ = 0 :=
+          (Submodule.mem_orthogonal σ.val _).mp (Submodule.starProjection_apply_mem σ.valᗮ x) _
+              (b₁ k).property
         have hrepr : b₁.repr p k = 0 := by
           rw [b₁.repr_apply_apply]
-          change ⟪(b₁ k).1, σ.1.starProjection x⟫_ℝ = 0
-          have hsum_k : ⟪(b₁ k).1, x⟫_ℝ = ⟪(b₁ k).1, σ.1.starProjection x⟫_ℝ := by
+          change ⟪(b₁ k).val, σ.val.starProjection x⟫_ℝ = 0
+          have hsum_k : ⟪(b₁ k).val, x⟫_ℝ = ⟪(b₁ k).val, σ.val.starProjection x⟫_ℝ := by
             conv_lhs => rw [hdecomp]
             rw [inner_add_right, horth, add_zero]
           rw [← hsum_k]; exact hk
         rw [hrepr, zero_smul]
       exact congrArg Subtype.val hp_zero
-    have hx_perp : σ.1ᗮ.starProjection x = 0 := by
-      let q : ↥σ.1ᗮ := ⟨σ.1ᗮ.starProjection x, Submodule.starProjection_apply_mem σ.1ᗮ x⟩
+    have hx_perp : σ.valᗮ.starProjection x = 0 := by
+      let q : ↥σ.valᗮ := ⟨σ.valᗮ.starProjection x, Submodule.starProjection_apply_mem σ.valᗮ x⟩
       have hq_zero : q = 0 := by
         rw [← b₂.sum_repr q]
         refine Finset.sum_eq_zero fun k _ ↦ ?_
-        have hk := hx_orth ⟨d + k.1, by omega⟩
+        have hk := hx_orth ⟨d + k.val, by omega⟩
         rw [hv_ge (by dsimp; omega)] at hk
-        have heq : (⟨d + k.1 - d, by omega⟩ : Fin (n - d)) = k := Fin.ext (by dsimp; omega)
+        have heq : (⟨d + k.val - d, by omega⟩ : Fin (n - d)) = k := Fin.ext (by dsimp; omega)
         rw [heq] at hk
-        have horth : ⟪(b₂ k).1, σ.1.starProjection x⟫_ℝ = 0 := by
+        have horth : ⟪(b₂ k).val, σ.val.starProjection x⟫_ℝ = 0 := by
           rw [real_inner_comm]
-          exact (Submodule.mem_orthogonal σ.1 _).mp (b₂ k).2 _
-            (Submodule.starProjection_apply_mem σ.1 x)
+          exact (Submodule.mem_orthogonal σ.val _).mp (b₂ k).property _
+            (Submodule.starProjection_apply_mem σ.val x)
         have hrepr : b₂.repr q k = 0 := by
           rw [b₂.repr_apply_apply]
-          change ⟪(b₂ k).1, σ.1ᗮ.starProjection x⟫_ℝ = 0
-          have hsum_k : ⟪(b₂ k).1, x⟫_ℝ = ⟪(b₂ k).1, σ.1ᗮ.starProjection x⟫_ℝ := by
+          change ⟪(b₂ k).val, σ.valᗮ.starProjection x⟫_ℝ = 0
+          have hsum_k : ⟪(b₂ k).val, x⟫_ℝ = ⟪(b₂ k).val, σ.valᗮ.starProjection x⟫_ℝ := by
             conv_lhs => rw [hdecomp]
             rw [inner_add_right, horth, zero_add]
           rw [← hsum_k]; exact hk
@@ -329,49 +338,49 @@ theorem exists_orthogonalGroup_map_canonicalGrassmannSubspace {n d : ℕ} (hd : 
   refine ⟨U, GrassmannSubspace.ext ?_⟩
   have hU_apply (i : Fin n) : orthogonalGroupLinearIsometryEquiv U (bStd i) = b i := by
     rw [hU]; simp [A]
-  have hb_lt (k : Fin d) : b ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩ = (b₁ k).1 := by
-    simp [b, hv_lt (i := ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩) k.isLt]
+  have hb_lt (k : Fin d) : b ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩ = (b₁ k).val := by
+    simp [b, hv_lt (i := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩) k.isLt]
   ext x
-  simp only [GrassmannSubspace.mapIsometry_coe, Submodule.mem_map, LinearEquiv.coe_coe,
+  simp only [GrassmannSubspace.mapIsometry_coe, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨z, hz, rfl⟩
-    have hz_sum : z = ∑ k : Fin d, z ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩ •
-        bStd ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩ := by
+    have hz_sum : z = ∑ k : Fin d, z ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩ •
+        bStd ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩ := by
       ext i
       rw [WithLp.ofLp_sum, Finset.sum_apply]
-      by_cases hlt : i.1 < d
-      · rw [Finset.sum_eq_single ⟨i.1, hlt⟩]
+      by_cases hlt : i.val < d
+      · rw [Finset.sum_eq_single ⟨i.val, hlt⟩]
         · simp [bStd]
         · intro k _ hk
-          have hne : (⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩ : Fin n) ≠ i := fun h ↦
+          have hne : (⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩ : Fin n) ≠ i := fun h ↦
             hk (Fin.ext (Fin.mk.inj h))
           simp [bStd, hne]
         · intro hmem; exact absurd (Finset.mem_univ _) hmem
       · rw [(mem_canonicalDSubspace_iff z).mp hz i (Nat.not_lt.mp hlt), Finset.sum_eq_zero]
         intro k _
-        have hne : (⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩ : Fin n) ≠ i := fun h ↦
-          hlt (by rw [← h]; exact k.2)
+        have hne : (⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩ : Fin n) ≠ i := fun h ↦
+          hlt (by rw [← h]; exact k.isLt)
         simp [bStd, hne]
     rw [hz_sum, map_sum]
-    refine Submodule.sum_mem σ.1 fun k _ ↦ ?_
+    refine Submodule.sum_mem σ.val fun k _ ↦ ?_
     rw [map_smul, hU_apply, hb_lt]
-    exact σ.1.smul_mem _ (b₁ k).2
-  · let y : ↥σ.1 := ⟨x, hx⟩
+    exact σ.val.smul_mem _ (b₁ k).property
+  · let y : ↥σ.val := ⟨x, hx⟩
     let z : EuclideanSpace ℝ (Fin n) :=
-      ∑ k : Fin d, (b₁.repr y k) • bStd ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩
+      ∑ k : Fin d, (b₁.repr y k) • bStd ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩
     refine ⟨z, ?_, ?_⟩
     · change z ∈ canonicalDSubspace n d
       rw [mem_canonicalDSubspace_iff]; intro i hi
       dsimp only [z]; rw [WithLp.ofLp_sum, Finset.sum_apply, Finset.sum_eq_zero]
       intro k _
-      have hne : (⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩ : Fin n) ≠ i := fun h ↦
-        (Nat.not_lt.mpr hi) (by rw [← h]; exact k.2)
+      have hne : (⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩ : Fin n) ≠ i := fun h ↦
+        (Nat.not_lt.mpr hi) (by rw [← h]; exact k.isLt)
       simp [bStd, hne]
     · rw [map_sum]
       have hsum : ∑ k : Fin d, orthogonalGroupLinearIsometryEquiv U
-          ((b₁.repr y k) • bStd ⟨k.1, Nat.lt_of_lt_of_le k.2 hd⟩) =
-          (∑ k : Fin d, (b₁.repr y k) • b₁ k).1 := by
+          ((b₁.repr y k) • bStd ⟨k.val, Nat.lt_of_lt_of_le k.isLt hd⟩) =
+          (∑ k : Fin d, (b₁.repr y k) • b₁ k).val := by
         rw [Submodule.coe_sum]
         refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [map_smul, hU_apply, hb_lt]; rfl
       rw [hsum, b₁.sum_repr y]
@@ -382,7 +391,7 @@ section TopologyAndBorel
 embedding `GrassmannSubspace n d` into bounded linear operators on $\mathbb{R}^n$. -/
 noncomputable def GrassmannSubspace.toStarProjection {n d : ℕ} (σ : GrassmannSubspace n d) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  σ.1.starProjection
+  σ.val.starProjection
 
 private lemma toStarProjection_injective {n d : ℕ} :
     Function.Injective (GrassmannSubspace.toStarProjection (n := n) (d := d)) := by
@@ -441,10 +450,10 @@ private lemma isCompact_orthogonalGroup (n : ℕ) :
 scoped instance instIsTopologicalGroupUnitaryMatrix (n : ℕ) :
     IsTopologicalGroup (unitary (Matrix (Fin n) (Fin n) ℝ)) :=
   { continuous_mul := continuous_induced_rng.mpr
-      ((continuous_subtype_val.comp continuous_fst).mul
-        (continuous_subtype_val.comp continuous_snd))
+      ((continuous_subtypeVal.comp continuous_fst).mul
+        (continuous_subtypeVal.comp continuous_snd))
     continuous_inv := continuous_induced_rng.mpr
-      (continuous_star.comp continuous_subtype_val) }
+      (continuous_star.comp continuous_subtypeVal) }
 
 scoped instance instCompactSpaceUnitaryMatrix (n : ℕ) :
     CompactSpace (unitary (Matrix (Fin n) (Fin n) ℝ)) :=
@@ -473,25 +482,27 @@ private lemma toStarProjection_mapIsometry_eq {n d : ℕ}
   dsimp only [GrassmannSubspace.toStarProjection]
   simp only [ContinuousLinearMap.comp_apply]
   have hx := DFunLike.congr_fun
-    (Submodule.id_eq_sum_starProjection_self_orthogonalComplement (K := σ.1)) (A.symm x)
+    (Submodule.id_eq_sum_starProjection_self_orthogonalComplement (K := σ.val)) (A.symm x)
   simp only [ContinuousLinearMap.id_apply, add_apply] at hx
-  have hdecomp : x = A (σ.1.starProjection (A.symm x)) + A (σ.1ᗮ.starProjection (A.symm x)) := by
+  have hdecomp : x =
+      A (σ.val.starProjection (A.symm x)) + A (σ.valᗮ.starProjection (A.symm x)) := by
     calc
       x = A (A.symm x) := (A.apply_symm_apply x).symm
-      _ = A (σ.1.starProjection (A.symm x) + σ.1ᗮ.starProjection (A.symm x)) := by rw [← hx]
-      _ = A (σ.1.starProjection (A.symm x)) + A (σ.1ᗮ.starProjection (A.symm x)) := map_add _ _ _
-  have hmem1 : A (σ.1.starProjection (A.symm x)) ∈ (σ.mapIsometry A).1 :=
-    ⟨σ.1.starProjection (A.symm x), Submodule.starProjection_apply_mem σ.1 _, rfl⟩
-  have hmem2 : A (σ.1ᗮ.starProjection (A.symm x)) ∈ (σ.mapIsometry A).1ᗮ := by
+      _ = A (σ.val.starProjection (A.symm x) + σ.valᗮ.starProjection (A.symm x)) := by rw [← hx]
+      _ = A (σ.val.starProjection (A.symm x)) + A (σ.valᗮ.starProjection (A.symm x)) :=
+          map_add _ _ _
+  have hmem1 : A (σ.val.starProjection (A.symm x)) ∈ (σ.mapIsometry A).val :=
+    ⟨σ.val.starProjection (A.symm x), Submodule.starProjection_apply_mem σ.val _, rfl⟩
+  have hmem2 : A (σ.valᗮ.starProjection (A.symm x)) ∈ (σ.mapIsometry A).valᗮ := by
     rw [Submodule.mem_orthogonal]
     rintro w ⟨y, hy, rfl⟩
-    change ⟪A y, A (σ.1ᗮ.starProjection (A.symm x))⟫_ℝ = 0
+    change ⟪A y, A (σ.valᗮ.starProjection (A.symm x))⟫_ℝ = 0
     rw [A.inner_map_map]
-    exact (Submodule.mem_orthogonal σ.1 _).mp (Submodule.starProjection_apply_mem σ.1ᗮ _) y hy
+    exact (Submodule.mem_orthogonal σ.val _).mp (Submodule.starProjection_apply_mem σ.valᗮ _) y hy
   have horth_proj :
-      (σ.mapIsometry A).1.starProjection (A (σ.1ᗮ.starProjection (A.symm x))) = 0 := by
-    have hp := Submodule.starProjection_orthogonal_val (K := (σ.mapIsometry A).1)
-      (A (σ.1ᗮ.starProjection (A.symm x)))
+      (σ.mapIsometry A).val.starProjection (A (σ.valᗮ.starProjection (A.symm x))) = 0 := by
+    have hp := Submodule.starProjection_orthogonal_val (K := (σ.mapIsometry A).val)
+      (A (σ.valᗮ.starProjection (A.symm x)))
     rw [Submodule.starProjection_eq_self_iff.mpr hmem2] at hp
     exact sub_eq_self.mp hp.symm
   conv_lhs => rw [hdecomp]
@@ -513,15 +524,15 @@ private lemma continuous_orthogonalGroup_action_grassmann (n d : ℕ) :
   have hcomp_cont : Continuous compBilin :=
     (ContinuousLinearMap.compL ℝ E E E).continuous₂
   have h1 : Continuous (fun p : OrthogonalGroup n × GrassmannSubspace n d ↦
-      (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) p.1.1 : E →L[ℝ] E)) :=
-    (continuous_toEuclideanCLM n).comp (continuous_subtype_val.comp continuous_fst)
+      (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) p.1.val : E →L[ℝ] E)) :=
+    (continuous_toEuclideanCLM n).comp (continuous_subtypeVal.comp continuous_fst)
   have h2 : Continuous (fun p : OrthogonalGroup n × GrassmannSubspace n d ↦
       p.2.toStarProjection) :=
     isInducing_toStarProjection.continuous.comp continuous_snd
   have h3 : Continuous (fun p : OrthogonalGroup n × GrassmannSubspace n d ↦
-      (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star p.1.1) : E →L[ℝ] E)) :=
+      (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (star p.1.val) : E →L[ℝ] E)) :=
     (continuous_toEuclideanCLM n).comp
-      (continuous_star.comp (continuous_subtype_val.comp continuous_fst))
+      (continuous_star.comp (continuous_subtypeVal.comp continuous_fst))
   exact (hcomp_cont.comp (h1.prodMk (hcomp_cont.comp (h2.prodMk h3)))).congr fun p ↦ by
     dsimp only [Function.comp_apply, compBilin]
     rw [toStarProjection_mapIsometry_eq]
@@ -557,9 +568,9 @@ scoped instance instCompactSpaceGrassmannSubspace {n d : ℕ} :
       Set.eq_univ_iff_forall.mpr fun σ ↦ exists_orthogonalGroup_map_canonicalGrassmannSubspace hd σ
     rw [← hsurj]; exact isCompact_range (continuous_orbit_canonicalGrassmann hd)
   · have : IsEmpty (GrassmannSubspace n d) := ⟨fun σ ↦ by
-      have hle : Module.finrank ℝ σ.1 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) :=
-        Submodule.finrank_le σ.1
-      rw [σ.2, finrank_euclideanSpace_fin] at hle; omega⟩
+      have hle : Module.finrank ℝ σ.val ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) :=
+        Submodule.finrank_le σ.val
+      rw [σ.property, finrank_euclideanSpace_fin] at hle; omega⟩
     infer_instance
 
 /-- Canonical Borel measurable space on `GrassmannSubspace n d`. -/
@@ -767,20 +778,21 @@ $(R_d^* \varphi)(x) = \int_{G(n, d)} \varphi(\sigma + \mathrm{proj}_{\sigma^\per
 d\gamma(\sigma)$, averaging $\varphi$ over all affine $d$-planes through $x \in \mathbb{R}^n$. -/
 noncomputable def dualDPlaneTransform {n d : ℕ}
     (φ : AffineDPlane n d → ℝ) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
-  ∫ σ : GrassmannSubspace n d, φ (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x) ∂grassmannMeasure n d
+  ∫ σ : GrassmannSubspace n d, φ
+      (AffineDPlane.ofSubmoduleOffset σ.val σ.property x) ∂grassmannMeasure n d
 
 /-- Function-level unfolding of `MeasureTheory.dualDPlaneTransform`. -/
 lemma dualDPlaneTransform_def (φ : AffineDPlane n d → ℝ) :
     dualDPlaneTransform φ = fun x : EuclideanSpace ℝ (Fin n) ↦
       ∫ σ : GrassmannSubspace n d,
-        φ (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x) ∂grassmannMeasure n d := rfl
+        φ (AffineDPlane.ofSubmoduleOffset σ.val σ.property x) ∂grassmannMeasure n d := rfl
 
 /-- Pointwise evaluation of `MeasureTheory.dualDPlaneTransform`. -/
 @[simp, grind =]
 theorem dualDPlaneTransform_apply (φ : AffineDPlane n d → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     dualDPlaneTransform φ x =
       ∫ σ : GrassmannSubspace n d,
-        φ (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x) ∂grassmannMeasure n d := rfl
+        φ (AffineDPlane.ofSubmoduleOffset σ.val σ.property x) ∂grassmannMeasure n d := rfl
 
 /-- The dual $d$-plane transform of the zero function vanishes everywhere. -/
 theorem dualDPlaneTransform_zero (x : EuclideanSpace ℝ (Fin n)) :
@@ -789,9 +801,9 @@ theorem dualDPlaneTransform_zero (x : EuclideanSpace ℝ (Fin n)) :
 /-- Additivity of `MeasureTheory.dualDPlaneTransform`. -/
 theorem dualDPlaneTransform_add {φ ψ : AffineDPlane n d → ℝ} (x : EuclideanSpace ℝ (Fin n))
     (hφ : Integrable (fun σ : GrassmannSubspace n d ↦
-      φ (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x)) (grassmannMeasure n d))
+      φ (AffineDPlane.ofSubmoduleOffset σ.val σ.property x)) (grassmannMeasure n d))
     (hψ : Integrable (fun σ : GrassmannSubspace n d ↦
-      ψ (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x)) (grassmannMeasure n d)) :
+      ψ (AffineDPlane.ofSubmoduleOffset σ.val σ.property x)) (grassmannMeasure n d)) :
     dualDPlaneTransform (φ + ψ) x = dualDPlaneTransform φ x + dualDPlaneTransform ψ x := by
   simp only [dualDPlaneTransform_apply, Pi.add_apply]; exact integral_add hφ hψ
 
@@ -817,7 +829,7 @@ lemma dPlaneNormal_def (f : EuclideanSpace ℝ (Fin n) → ℝ) :
 theorem dPlaneNormal_apply (f : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     dPlaneNormal (d := d) f x =
       ∫ σ : GrassmannSubspace n d,
-        dPlaneTransform (d := d) f (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x)
+        dPlaneTransform (d := d) f (AffineDPlane.ofSubmoduleOffset σ.val σ.property x)
           ∂grassmannMeasure n d := rfl
 
 /-- The normal operator $R_d^* R_d$ maps the zero function to zero. -/
@@ -836,12 +848,12 @@ theorem dPlaneNormal_translate (v : EuclideanSpace ℝ (Fin n))
     (f : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     dPlaneNormal (d := d) f (x + v) = dPlaneNormal (d := d) (fun z ↦ f (z + v)) x := by
   simp only [dPlaneNormal_apply]; congr 1 with σ
-  have hplane : AffineDPlane.ofSubmoduleOffset σ.1 σ.2 (x + v) =
-      (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 x).translate v := by
+  have hplane : AffineDPlane.ofSubmoduleOffset σ.val σ.property (x + v) =
+      (AffineDPlane.ofSubmoduleOffset σ.val σ.property x).translate v := by
     refine AffineDPlane.ext rfl ?_
     simp only [AffineDPlane.ofSubmoduleOffset_offset, AffineDPlane.translate_offset,
       AffineDPlane.ofSubmoduleOffset_dir, map_add]
-    rw [Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem σ.1ᗮ x)]
+    rw [Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem σ.valᗮ x)]
   rw [hplane, dPlaneTransform_translate]
 
 /-- **Local vanishing of the normal operator**: if $R_d f(\xi) = 0$ for every affine $d$-plane
@@ -853,7 +865,7 @@ theorem dPlaneNormal_eq_zero_of_forall_inter_nonempty
     dPlaneNormal (d := d) f x = 0 := by
   rw [dPlaneNormal_apply]
   simp_rw [fun σ : GrassmannSubspace n d ↦
-    h0 _ ⟨x, AffineDPlane.mem_ofSubmoduleOffset_carrier σ.1 σ.2 x, hx⟩]
+    h0 _ ⟨x, AffineDPlane.mem_ofSubmoduleOffset_carrier σ.val σ.property x, hx⟩]
   exact integral_zero _ _
 end DualTransformAndNormalOperator
 
@@ -871,8 +883,8 @@ private lemma continuous_orthogonalGroup_unitSphere_action (n : ℕ) :
       (orthogonalGroupLinearIsometryEquiv p.1).unitSphereEquiv p.2) := by
   rw [continuous_induced_rng]
   exact ((Matrix.continuous_uncurry_toEuclideanCLM (n := Fin n) (𝕜 := ℝ)).comp
-    ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd))).congr fun p ↦
+    ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd))).congr fun p ↦
     (LinearIsometryEquiv.coe_unitSphereEquiv_apply
       (orthogonalGroupLinearIsometryEquiv p.1) p.2).symm
 
@@ -980,7 +992,7 @@ theorem integrable_mul_norm_sub_rpow {n d : ℕ} (hd0 : 0 < d) (hdn : d < n)
 
 private lemma integrable_radBound {n d : ℕ} (hd0 : 0 < d) (hdn : d < n) (M R : ℝ) :
     Integrable (fun r : Set.Ioi (0 : ℝ) ↦
-      (Set.Ioo (0 : ℝ) R).indicator (fun t : ℝ ↦ M * t ^ (-((n : ℝ) - (d : ℝ)))) r.1)
+      (Set.Ioo (0 : ℝ) R).indicator (fun t : ℝ ↦ M * t ^ (-((n : ℝ) - (d : ℝ)))) r.val)
       (volumeIoiPow (n - 1)) := by
   let g : ℝ → ℝ := fun t ↦
     t ^ (n - 1) * (Set.Ioo (0 : ℝ) R).indicator (fun s : ℝ ↦ M * s ^ (-((n : ℝ) - (d : ℝ)))) t
@@ -1000,9 +1012,9 @@ private lemma integrable_radBound {n d : ℕ} (hd0 : 0 < d) (hdn : d < n) (M R :
     (continuous_const (y := M)).measurable.mul
       (continuous_id.measurable.pow_const (-((n : ℝ) - (d : ℝ))))
   have hsubval : Measurable (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) :=
-    (continuous_subtype_val : Continuous (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)).measurable
+    (continuous_subtypeVal : Continuous (Subtype.val : Set.Ioi (0 : ℝ) → ℝ)).measurable
   have hmeas : Measurable (fun r : Set.Ioi (0 : ℝ) ↦
-      (Set.Ioo (0 : ℝ) R).indicator (fun t : ℝ ↦ M * t ^ (-((n : ℝ) - (d : ℝ)))) r.1) :=
+      (Set.Ioo (0 : ℝ) R).indicator (fun t : ℝ ↦ M * t ^ (-((n : ℝ) - (d : ℝ)))) r.val) :=
     (hmeas0.indicator (measurableSet_Ioo : MeasurableSet (Set.Ioo (0 : ℝ) R))).comp hsubval
   refine ⟨hmeas.aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral, volumeIoiPow,
@@ -1018,13 +1030,13 @@ private lemma integrable_radBound {n d : ℕ} (hd0 : 0 < d) (hdn : d < n) (M R :
   refine lt_of_eq_of_lt ?_ hle_fin
   congr 1; ext r
   dsimp only [Function.comp_apply, Pi.mul_apply, g]
-  rw [eNorm_mul, Real.eNorm_eq_ofReal (pow_nonneg r.2.le _)]
+  rw [eNorm_mul, Real.eNorm_eq_ofReal (pow_nonneg r.property.le _)]
 
 private lemma dPlaneNormal_zero_eq_integral_orthogonalGroup {n d : ℕ} (hd : d ≤ n)
     {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg_cont : Continuous g) (hg_cpt : HasCompactSupport g) :
     dPlaneNormal (d := d) g 0 =
       ∫ U : OrthogonalGroup n,
-        (∫ y : ↥(canonicalDSubspace n d), g (orthogonalGroupLinearIsometryEquiv U y.1))
+        (∫ y : ↥(canonicalDSubspace n d), g (orthogonalGroupLinearIsometryEquiv U y.val))
           ∂orthogonalGroupHaarMeasure n := by
   let σ₀ := canonicalGrassmannSubspace hd
   obtain ⟨R, M, _, hM, hsupp, hbound⟩ :=
@@ -1036,12 +1048,12 @@ private lemma dPlaneNormal_zero_eq_integral_orthogonalGroup {n d : ℕ} (hd : d 
     horb_cont.isClosedMap.isQuotientMap horb_cont
       (exists_orthogonalGroup_map_canonicalGrassmannSubspace hd)
   let sliceOrbit : OrthogonalGroup n → ℝ := fun U ↦
-    ∫ y : ↥(canonicalDSubspace n d), g (orthogonalGroupLinearIsometryEquiv U y.1)
+    ∫ y : ↥(canonicalDSubspace n d), g (orthogonalGroupLinearIsometryEquiv U y.val)
   have hslice_eq (U : OrthogonalGroup n) :
-      dPlaneTransform (d := d) g (AffineDPlane.ofSubmoduleOffset (orb U).1 (orb U).2 0) =
+      dPlaneTransform (d := d) g (AffineDPlane.ofSubmoduleOffset (orb U).val (orb U).property 0) =
         sliceOrbit U := by
-    have hplane : AffineDPlane.ofSubmoduleOffset (orb U).1 (orb U).2 0 =
-        (AffineDPlane.ofSubmoduleOffset σ₀.1 σ₀.2 0).mapIsometry
+    have hplane : AffineDPlane.ofSubmoduleOffset (orb U).val (orb U).property 0 =
+        (AffineDPlane.ofSubmoduleOffset σ₀.val σ₀.property 0).mapIsometry
           (orthogonalGroupLinearIsometryEquiv U) :=
       AffineDPlane.ext rfl (by simp)
     have hcomp_inv : g = (g ∘ (orthogonalGroupLinearIsometryEquiv U)) ∘
@@ -1055,7 +1067,7 @@ private lemma dPlaneNormal_zero_eq_integral_orthogonalGroup {n d : ℕ} (hd : d 
     refine continuousAt_of_dominated (bound := bound₀)
       (Filter.Eventually.of_forall fun U ↦
         (hg_cont.comp ((orthogonalGroupLinearIsometryEquiv U).continuous.comp
-          continuous_subtype_val)).aestronglyMeasurable)
+          continuous_subtypeVal)).aestronglyMeasurable)
       (Filter.Eventually.of_forall fun U ↦ ae_of_all _ fun y ↦ ?_)
       ((integrableOn_const (hs := measure_closedBall_lt_top.ne)).integrable_indicator
         (Metric.isClosed_closedBall (x := (0 : ↥(canonicalDSubspace n d))) (ε := R)).measurableSet)
@@ -1065,13 +1077,13 @@ private lemma dPlaneNormal_zero_eq_integral_orthogonalGroup {n d : ℕ} (hd : d 
       · rw [Set.indicator_of_mem hy, Real.norm_eq_abs]; exact hbound _
       · rw [Set.indicator_of_notMem hy]
         rw [Metric.mem_closedBall, dist_zero_right, not_le] at hy
-        have hnormU : ‖orthogonalGroupLinearIsometryEquiv U y.1‖ = ‖y‖ :=
-          (orthogonalGroupLinearIsometryEquiv U).norm_map y.1
+        have hnormU : ‖orthogonalGroupLinearIsometryEquiv U y.val‖ = ‖y‖ :=
+          (orthogonalGroupLinearIsometryEquiv U).norm_map y.val
         rw [hsupp _ (by linarith), norm_zero]
     · exact (hg_cont.comp ((Matrix.continuous_uncurry_toEuclideanCLM (n := Fin n) (𝕜 := ℝ)).comp
-        (continuous_subtype_val.prodMk continuous_const))).continuousAt
+        (continuous_subtypeVal.prodMk continuous_const))).continuousAt
   have hslice_grassmann_cont : Continuous (fun σ : GrassmannSubspace n d ↦
-      dPlaneTransform (d := d) g (AffineDPlane.ofSubmoduleOffset σ.1 σ.2 0)) :=
+      dPlaneTransform (d := d) g (AffineDPlane.ofSubmoduleOffset σ.val σ.property 0)) :=
     horb_quot.continuous_iff.mpr (hsliceOrbit_cont.congr fun U ↦ (hslice_eq U).symm)
   rw [dPlaneNormal_apply, grassmannMeasure_eq_map hd,
     integral_map horb_cont.aemeasurable hslice_grassmann_cont.aestronglyMeasurable]
@@ -1080,7 +1092,7 @@ private lemma dPlaneNormal_zero_eq_integral_orthogonalGroup {n d : ℕ} (hd : d 
 private noncomputable def orbitSphereMap {n : ℕ} (S : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (p : OrthogonalGroup n × Metric.sphere (0 : S) 1) :
     Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 :=
-  ⟨orthogonalGroupLinearIsometryEquiv p.1 p.2.1.1, by
+  ⟨orthogonalGroupLinearIsometryEquiv p.1 p.2.val.val, by
     rw [mem_sphere_zero_iff_norm, (orthogonalGroupLinearIsometryEquiv p.1).norm_map,
       Submodule.norm_coe, norm_eq_of_mem_sphere p.2]⟩
 
@@ -1088,8 +1100,8 @@ private lemma continuous_orbitSphereMap {n : ℕ} (S : Submodule ℝ (EuclideanS
     Continuous (orbitSphereMap S) :=
   continuous_induced_rng.mpr
     (((Matrix.continuous_uncurry_toEuclideanCLM (n := Fin n) (𝕜 := ℝ)).comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_snd)))).congr
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd)))).congr
       fun _ ↦ rfl)
 
 private lemma orbitSphereMap_eq_uniformSphereMeasure {n : ℕ} (hn1 : 1 ≤ n)
@@ -1106,7 +1118,7 @@ private lemma orbitSphereMap_eq_uniformSphereMeasure {n : ℕ} (hn1 : 1 ≤ n)
   let V' : OrthogonalGroup n := V
   have hact_cont : Continuous ((orthogonalGroupLinearIsometryEquiv V').unitSphereEquiv) :=
     continuous_induced_rng.mpr
-      (((orthogonalGroupLinearIsometryEquiv V').continuous.comp continuous_subtype_val).congr
+      (((orthogonalGroupLinearIsometryEquiv V').continuous.comp continuous_subtypeVal).congr
         fun u ↦ (LinearIsometryEquiv.coe_unitSphereEquiv_apply _ u).symm)
   rw [← hμ_sph, Measure.map_map hact_cont.measurable hΨ_cont.measurable]
   have hcomp : (((orthogonalGroupLinearIsometryEquiv V').unitSphereEquiv) ∘ orbitSphereMap S) =
@@ -1114,8 +1126,9 @@ private lemma orbitSphereMap_eq_uniformSphereMeasure {n : ℕ} (hn1 : 1 ≤ n)
     ext p : 1; refine Subtype.ext ?_
     dsimp only [Function.comp_apply, Prod.map_apply, id_eq]
     rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-    change orthogonalGroupLinearIsometryEquiv V (orthogonalGroupLinearIsometryEquiv p.1 p.2.1.1) =
-      orthogonalGroupLinearIsometryEquiv (V * p.1) p.2.1.1
+    change orthogonalGroupLinearIsometryEquiv V
+        (orthogonalGroupLinearIsometryEquiv p.1 p.2.val.val) =
+      orthogonalGroupLinearIsometryEquiv (V * p.1) p.2.val.val
     rw [orthogonalGroupLinearIsometryEquiv_mul]; rfl
   have hν_left : ν.map (⇑(Homeomorph.mulLeft V')) = ν := map_mul_left_eq_self ν V'
   have hprod_map := Measure.map_prod_map ν μ₀ (Homeomorph.mulLeft V').measurable measurable_id
@@ -1142,7 +1155,7 @@ private lemma dPlaneNormal_zero_eq_integral_riesz {n d : ℕ} (hd0 : 0 < d) (hdn
     exists_radius_bound_of_continuous_hasCompactSupport hg_cont hg_cpt
   let H : OrthogonalGroup n × Set.Ioi (0 : ℝ) → ℝ := fun p ↦
     ∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1,
-      g ((p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.1.1)) *
+      g ((p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.val.val)) *
         (p.2 : ℝ) ^ (-((n : ℝ) - (d : ℝ))) ∂μ₀
   have htoSphere_σ₀ : (volume : Measure ↥(canonicalDSubspace n d)).toSphere =
       ENNReal.ofReal (MvPolynomial.sphereSurfaceArea d) • μ₀ := by
@@ -1152,12 +1165,12 @@ private lemma dPlaneNormal_zero_eq_integral_riesz {n d : ℕ} (hd0 : 0 < d) (hdn
       ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr (MvPolynomial.sphereSurfaceArea_pos hd0)).ne'
         ENNReal.ofReal_ne_top, one_smul]
   have hslice_polar (U : OrthogonalGroup n) :
-      (∫ y : ↥(canonicalDSubspace n d), g (orthogonalGroupLinearIsometryEquiv U y.1)) =
+      (∫ y : ↥(canonicalDSubspace n d), g (orthogonalGroupLinearIsometryEquiv U y.val)) =
         MvPolynomial.sphereSurfaceArea d *
           ∫ r : Set.Ioi (0 : ℝ), H (U, r) ∂(volumeIoiPow (n - 1)) := by
-    let gU : ↥(canonicalDSubspace n d) → ℝ := fun y ↦ g (orthogonalGroupLinearIsometryEquiv U y.1)
+    let gU : ↥(canonicalDSubspace n d) → ℝ := fun y ↦ g (orthogonalGroupLinearIsometryEquiv U y.val)
     have hgU_cont : Continuous gU :=
-      hg_cont.comp ((orthogonalGroupLinearIsometryEquiv U).continuous.comp continuous_subtype_val)
+      hg_cont.comp ((orthogonalGroupLinearIsometryEquiv U).continuous.comp continuous_subtypeVal)
     have hgU_cpt : HasCompactSupport gU :=
       hg_cpt.comp_isClosedEmbedding
         ((orthogonalGroupLinearIsometryEquiv U).toHomeomorph.isClosedEmbedding.comp
@@ -1166,90 +1179,92 @@ private lemma dPlaneNormal_zero_eq_integral_riesz {n d : ℕ} (hd0 : 0 < d) (hdn
         (hgU_cont.integrable_of_hasCompactSupport hgU_cpt), hfin_σ₀,
       TauCeti.integral_volumeIoiPow (n - 1) (fun r ↦
         ∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1,
-          g (r • (orthogonalGroupLinearIsometryEquiv U u₀.1.1)) *
+          g (r • (orthogonalGroupLinearIsometryEquiv U u₀.val.val)) *
             r ^ (-((n : ℝ) - (d : ℝ))) ∂μ₀), ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
     rw [htoSphere_σ₀, integral_smul_measure,
       ENNReal.toReal_ofReal (MvPolynomial.sphereSurfaceArea_pos hd0).le, smul_eq_mul,
       smul_eq_mul, smul_eq_mul]
-    have hinner_u : (∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1, gU (r • u₀.1) ∂μ₀) *
+    have hinner_u : (∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1, gU (r • u₀.val) ∂μ₀) *
         r ^ (-((n : ℝ) - (d : ℝ))) =
         ∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1,
-          g (r • (orthogonalGroupLinearIsometryEquiv U u₀.1.1)) *
+          g (r • (orthogonalGroupLinearIsometryEquiv U u₀.val.val)) *
             r ^ (-((n : ℝ) - (d : ℝ))) ∂μ₀ := by
       rw [← integral_mul_const]
       congr 1; ext u₀; dsimp only [gU]; rw [Submodule.coe_smul_of_tower, map_smul]
     rw [rpow_nat_sub_one_mul hd0 hdn hr]
     calc r ^ (n - 1) * r ^ (-((n : ℝ) - (d : ℝ))) *
             (MvPolynomial.sphereSurfaceArea d *
-              ∫ x : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1, gU (r • x.1) ∂μ₀)
+              ∫ x : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1, gU (r • x.val) ∂μ₀)
         = MvPolynomial.sphereSurfaceArea d * (r ^ (n - 1) *
-            ((∫ x : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1, gU (r • x.1) ∂μ₀) *
+            ((∫ x : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1, gU (r • x.val) ∂μ₀) *
               r ^ (-((n : ℝ) - (d : ℝ))))) := by ring
       _ = MvPolynomial.sphereSurfaceArea d * (r ^ (n - 1) *
             ∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1,
-              g (r • (orthogonalGroupLinearIsometryEquiv U u₀.1.1)) *
+              g (r • (orthogonalGroupLinearIsometryEquiv U u₀.val.val)) *
                 r ^ (-((n : ℝ) - (d : ℝ))) ∂μ₀) := by rw [hinner_u]
   have hH_cont : Continuous H := by
     rw [continuous_iff_continuousAt]; intro p₀
-    let ε : ℝ := p₀.2.1 / 2
-    have hε : 0 < ε := half_pos p₀.2.2
+    let ε : ℝ := p₀.2.val / 2
+    have hε : 0 < ε := half_pos p₀.2.property
     let C₀ : ℝ := M * ε ^ (-((n : ℝ) - (d : ℝ)))
     have hnhd : (Set.univ ×ˢ (Subtype.val ⁻¹' Set.Ioi ε) :
         Set (OrthogonalGroup n × Set.Ioi (0 : ℝ))) ∈ 𝓝 p₀ :=
-      (isOpen_univ.prod (isOpen_Ioi.preimage continuous_subtype_val)).mem_nhds
-        ⟨trivial, half_lt_self p₀.2.2⟩
+      (isOpen_univ.prod (isOpen_Ioi.preimage continuous_subtypeVal)).mem_nhds
+        ⟨trivial, half_lt_self p₀.2.property⟩
     refine continuousAt_of_dominated (bound := fun _ ↦ C₀)
       (Filter.Eventually.of_forall fun p ↦
         (by fun_prop : Continuous fun u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1 ↦
-          g ((p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.1.1)) *
+          g ((p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.val.val)) *
             (p.2 : ℝ) ^ (-((n : ℝ) - (d : ℝ)))).aestronglyMeasurable)
       (Filter.eventually_of_mem hnhd fun p hp ↦ ae_of_all _ fun u₀ ↦ ?_)
       (integrable_const C₀) (ae_of_all _ fun u₀ ↦ ?_)
-    · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.rpow_nonneg p.2.2.le _)]
+    · rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.rpow_nonneg p.2.property.le _)]
       exact mul_le_mul (by simpa [Real.norm_eq_abs] using hbound _)
         (Real.rpow_le_rpow_of_nonpos hε (le_of_lt hp.2)
           (by have : (d : ℝ) ≤ n := Nat.cast_le.mpr hd; linarith))
-        (Real.rpow_nonneg p.2.2.le _) hM
+        (Real.rpow_nonneg p.2.property.le _) hM
     · have hact : Continuous (fun p : OrthogonalGroup n × Set.Ioi (0 : ℝ) ↦
-          (p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.1.1)) :=
-        ((continuous_subtype_val.comp continuous_snd).smul
+          (p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.val.val)) :=
+        ((continuous_subtypeVal.comp continuous_snd).smul
           ((Matrix.continuous_uncurry_toEuclideanCLM (n := Fin n) (𝕜 := ℝ)).comp
-            ((continuous_subtype_val.comp continuous_fst).prodMk
-              (continuous_const (y := u₀.1.1))))).congr fun _ ↦ rfl
+            ((continuous_subtypeVal.comp continuous_fst).prodMk
+              (continuous_const (y := u₀.val.val))))).congr fun _ ↦ rfl
       exact ((hg_cont.comp hact).mul
-        ((continuous_subtype_val.comp continuous_snd).rpow_const
-          fun p ↦ Or.inl p.2.2.ne')).continuousAt
+        ((continuous_subtypeVal.comp continuous_snd).rpow_const
+          fun p ↦ Or.inl p.2.property.ne')).continuousAt
   have hH_int : Integrable H (ν.prod (volumeIoiPow (n - 1))) := by
     refine ((integrable_radBound hd0 hdn M R).comp_snd (μ := ν)).mono' hH_cont.aestronglyMeasurable
       (ae_of_all _ fun p ↦ ?_)
     dsimp only [H, Function.comp_apply]
-    by_cases hrR : p.2.1 < R
-    · rw [Set.indicator_of_mem (s := Set.Ioo (0 : ℝ) R) ⟨p.2.2, hrR⟩]
+    by_cases hrR : p.2.val < R
+    · rw [Set.indicator_of_mem (s := Set.Ioo (0 : ℝ) R) ⟨p.2.property, hrR⟩]
       refine (norm_integral_le_integral_norm _).trans ((integral_mono_of_nonneg
         (ae_of_all _ fun _ ↦ norm_nonneg _) (integrable_const _) (ae_of_all _ fun u₀ ↦ ?_)).trans
         (by rw [integral_const, smul_eq_mul, huniv_μ₀, one_mul]))
       dsimp only
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.rpow_nonneg p.2.2.le _)]
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Real.rpow_nonneg p.2.property.le _)]
       exact mul_le_mul_of_nonneg_right (by simpa [Real.norm_eq_abs] using hbound _)
-        (Real.rpow_nonneg p.2.2.le _)
+        (Real.rpow_nonneg p.2.property.le _)
     · rw [Set.indicator_of_notMem (s := Set.Ioo (0 : ℝ) R) (fun h ↦ hrR h.2)]
       have hpt : ∀ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1,
-          g ((p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.1.1)) *
+          g ((p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.val.val)) *
             (p.2 : ℝ) ^ (-((n : ℝ) - (d : ℝ))) = 0 := fun u₀ ↦ by
-        have hnorm : ‖(p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.1.1)‖ = p.2.1 := by
+        have hnorm : ‖(p.2 : ℝ) • (orthogonalGroupLinearIsometryEquiv p.1 u₀.val.val)‖ =
+            p.2.val := by
           rw [norm_smul, (orthogonalGroupLinearIsometryEquiv p.1).norm_map,
-            Submodule.norm_coe, norm_eq_of_mem_sphere u₀, mul_one, Real.norm_of_nonneg p.2.2.le]
+            Submodule.norm_coe, norm_eq_of_mem_sphere u₀, mul_one, Real.norm_of_nonneg
+                p.2.property.le]
         rw [hsupp _ (by linarith), zero_mul]
       simp_rw [hpt]; rw [integral_zero, norm_zero]
   have hinner_r (r : Set.Ioi (0 : ℝ)) : (∫ U : OrthogonalGroup n, H (U, r) ∂ν) =
       (MvPolynomial.sphereSurfaceArea n)⁻¹ *
         MeasureTheory.integral (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere fun u ↦
-          g ((r : ℝ) • u.1) * (r : ℝ) ^ (-((n : ℝ) - (d : ℝ))) := by
+          g ((r : ℝ) • u.val) * (r : ℝ) ^ (-((n : ℝ) - (d : ℝ))) := by
     let φr : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ := fun u ↦
-      g ((r : ℝ) • u.1) * (r : ℝ) ^ (-((n : ℝ) - (d : ℝ)))
+      g ((r : ℝ) • u.val) * (r : ℝ) ^ (-((n : ℝ) - (d : ℝ)))
     have hφr_cont : Continuous φr :=
-      (hg_cont.comp ((continuous_const (y := (r : ℝ))).smul continuous_subtype_val)).mul
+      (hg_cont.comp ((continuous_const (y := (r : ℝ))).smul continuous_subtypeVal)).mul
         (continuous_const (y := (r : ℝ) ^ (-((n : ℝ) - (d : ℝ)))))
     change (∫ U : OrthogonalGroup n,
         ∫ u₀ : Metric.sphere (0 : ↥(canonicalDSubspace n d)) 1,
@@ -1269,7 +1284,7 @@ private lemma dPlaneNormal_zero_eq_integral_riesz {n d : ℕ} (hd0 : 0 < d) (hdn
     simp_rw [hinner_r]
     rw [integral_const_mul, TauCeti.integral_volumeIoiPow (n - 1) (fun t : ℝ ↦
       MeasureTheory.integral (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere fun u ↦
-        g (t • u.1) * t ^ (-((n : ℝ) - (d : ℝ))))]
+        g (t • u.val) * t ^ (-((n : ℝ) - (d : ℝ))))]
     congr 1
     have hpolar := TauCeti.integral_eq_integral_Ioi_integral_toSphere
       (fun z : EuclideanSpace ℝ (Fin n) ↦ g z * ‖z‖ ^ (-((n : ℝ) - (d : ℝ))))

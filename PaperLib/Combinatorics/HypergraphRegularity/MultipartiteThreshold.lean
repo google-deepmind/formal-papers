@@ -112,14 +112,15 @@ lemma IsMultipartiteWith.card_inter_part_eq_one {r : ℕ} {G : SimpleGraph V} [D
   have hcl := mem_cliqueFinset_iff.mp hK
   have hle : ∀ j : Fin r, (K ∩ P j).card ≤ 1 := fun j ↦ Finset.card_le_one.mpr fun u hu v hv ↦
     by_contra fun hne ↦ hG.2.2 j u (Finset.mem_inter.mp hu).2 v (Finset.mem_inter.mp hv).2
-      (hcl.1 (Finset.mem_inter.mp hu).1 (Finset.mem_inter.mp hv).1 hne)
+      (hcl.isClique (Finset.mem_inter.mp hu).1 (Finset.mem_inter.mp hv).1 hne)
   have hbiU : Finset.univ.biUnion (fun j ↦ K ∩ P j) = K := by
     ext v; simp only [Finset.mem_biUnion, Finset.mem_univ, Finset.mem_inter, true_and]
     exact ⟨fun ⟨_, hv, _⟩ ↦ hv, fun hv ↦ let ⟨j, hj⟩ := hG.mem_parts v; ⟨j, hv, hj⟩⟩
   have hdisj : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Fin r)) : Set (Fin r))
       (fun j ↦ K ∩ P j) := fun _ _ _ _ hne ↦ Finset.disjoint_left.mpr fun _ hx₁ hx₂ ↦
     Finset.disjoint_left.mp (hG.1 hne) (Finset.mem_inter.mp hx₁).2 (Finset.mem_inter.mp hx₂).2
-  have hsum : ∑ j : Fin r, (K ∩ P j).card = r := by rw [← Finset.card_biUnion hdisj, hbiU, hcl.2]
+  have hsum : ∑ j : Fin r, (K ∩ P j).card = r := by
+      rw [← Finset.card_biUnion hdisj, hbiU, hcl.card_eq]
   exact ((Finset.sum_eq_sum_iff_of_le (fun j _ ↦ hle j)).mp (by simp [hsum])) i (Finset.mem_univ i)
 
 /-- Every balanced `r`-partite graph `(G, P)` with parts of size `n` admits a bijection
@@ -129,19 +130,20 @@ theorem IsMultipartiteWith.exists_equiv_multipartitePart {r n : ℕ} {G : Simple
     ∃ e : Fin r × Fin n ≃ V, ∀ i : Fin r, (multipartitePart r n i).map e.toEmbedding = P i := by
   let ePart (i : Fin r) : Fin n ≃ {v : V // v ∈ P i} :=
     (Fintype.equivFinOfCardEq (by simp [hcard i])).symm
-  let g : Fin r × Fin n → V := fun p ↦ (ePart p.1 p.2).1
+  let g : Fin r × Fin n → V := fun p ↦ (ePart p.1 p.2).val
   have hginj : Function.Injective g := by
     rintro ⟨i₁, u₁⟩ ⟨i₂, u₂⟩ heq; dsimp [g] at heq
     by_cases hij : i₁ = i₂
     · subst hij; exact Prod.ext rfl ((ePart i₁).injective (Subtype.ext heq))
-    · exact False.elim (Finset.disjoint_left.mp (hG.1 hij) (ePart i₁ u₁).2 (heq ▸ (ePart i₂ u₂).2))
+    · exact False.elim (Finset.disjoint_left.mp (hG.1 hij) (ePart i₁ u₁).property (heq ▸
+        (ePart i₂ u₂).property))
   have hcardV : Fintype.card (Fin r × Fin n) = Fintype.card V := by
     rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, ← Finset.card_univ, ← hG.2.1,
       Finset.card_biUnion (fun _ _ _ _ hne ↦ hG.1 hne)]; simp [hcard]
   refine ⟨Equiv.ofBijective g ((Fintype.bijective_iff_injective_and_card g).mpr ⟨hginj, hcardV⟩),
     fun i ↦ Finset.ext fun v ↦ ?_⟩
   simp only [Finset.mem_map, mem_multipartitePart_iff, Equiv.toEmbedding_apply]
-  exact ⟨fun ⟨⟨j, u⟩, hj, hv⟩ ↦ by subst hj; exact hv ▸ (ePart j u).2,
+  exact ⟨fun ⟨⟨j, u⟩, hj, hv⟩ ↦ by subst hj; exact hv ▸ (ePart j u).property,
     fun hv ↦ ⟨(i, (ePart i).symm ⟨v, hv⟩), rfl,
       congrArg Subtype.val ((ePart i).apply_symm_apply ⟨v, hv⟩)⟩⟩
 
@@ -370,7 +372,7 @@ lemma IsFractionalCliqueDecomposition.crossDegree_eq_sum {r : ℕ} {P : Fin r �
     Finset.disjoint_left.mpr fun K hK₁ hK₂ ↦ hG.2.2 j u₁
       ((G.mem_crossNeighbors_iff (P j) v u₁).mp hu₁).1 u₂
       ((G.mem_crossNeighbors_iff (P j) v u₂).mp hu₂).1
-      ((mem_cliqueFinset_iff.mp (Finset.mem_filter.mp hK₁).1).1
+      ((mem_cliqueFinset_iff.mp (Finset.mem_filter.mp hK₁).1).isClique
         ((Finset.mem_filter.mp hK₁).2 u₁ (Sym2.mem_mk_right _ _))
         ((Finset.mem_filter.mp hK₂).2 u₂ (Sym2.mem_mk_right _ _)) hne)
   have hbiU : (G.crossNeighbors (P j) v).biUnion F = (G.cliqueFinset r).filter (v ∈ ·) := by
@@ -379,7 +381,7 @@ lemma IsFractionalCliqueDecomposition.crossDegree_eq_sum {r : ℕ} {P : Fin r �
     rcases Finset.card_eq_one.mp (hG.card_inter_part_eq_one hcl j) with ⟨u, hu⟩
     have hu' := Finset.mem_inter.mp (hu ▸ Finset.mem_singleton_self u)
     have hne : v ≠ u := fun heq ↦ Finset.disjoint_left.mp (hG.1 hij) hv (heq ▸ hu'.2)
-    exact ⟨u, hu'.2, (mem_cliqueFinset_iff.mp hcl).1 hvK hu'.1 hne, hcl,
+    exact ⟨u, hu'.2, (mem_cliqueFinset_iff.mp hcl).isClique hvK hu'.1 hne, hcl,
       fun z hz ↦ (Sym2.mem_iff.mp hz).elim (· ▸ hvK) (· ▸ hu'.1)⟩
   rw [h1, ← Finset.sum_biUnion hdisj, hbiU]
 
@@ -602,7 +604,8 @@ theorem hasFractionalCliqueDecomposition_completeEquipartiteGraph {r : ℕ} (hr 
         exact ⟨w.2, (Prod.ext (mem_multipartitePart_iff.mp hw'.2) rfl : w = (k, w.2)) ▸ hw'.1⟩
       let f : Fin r → Fin n := fun k ↦ (hex k).choose
       have hfu : ∀ (k : Fin r) (u : Fin n), (k, u) ∈ K → f k = u := fun k u hu ↦ by_contra fun hne ↦
-        (completeEquipartiteGraph_adj.mp ((mem_cliqueFinset_iff.mp hcl).1 (hex k).choose_spec hu
+        (completeEquipartiteGraph_adj.mp ((mem_cliqueFinset_iff.mp hcl).isClique
+            (hex k).choose_spec hu
           (fun h ↦ hne (Prod.mk.inj h).2))) rfl
       refine ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ f,
         hfu p.1 p.2 (hpqK p (Sym2.mem_mk_left _ _)),
@@ -624,7 +627,7 @@ theorem hasFractionalCliqueDecomposition_completeEquipartiteGraph {r : ℕ} (hr 
             have hk2 : k ≠ q.1 := (Finset.mem_erase.mp hk).1
             have hk1 : k ≠ p.1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hk).2).1
             simpa [hk1, hk2] using congrFun h k)
-          (fun f hf ↦ ⟨fun k ↦ f k.1, Finset.mem_univ _, funext fun k ↦ by
+          (fun f hf ↦ ⟨fun k ↦ f k.val, Finset.mem_univ _, funext fun k ↦ by
             rcases (Finset.mem_filter.mp hf).2 with ⟨hp, hq⟩; split_ifs <;> simp_all⟩)).symm
       rw [hbij, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe, hScard]
     rw [Finset.sum_congr rfl fun K hK ↦
@@ -636,8 +639,8 @@ theorem hasFractionalCliqueDecomposition_completeEquipartiteGraph {r : ℕ} (hr 
 in parallel across all part pairs except the crossed pair `{0, 1}`. -/
 def parityTwistedBlowup (r m : ℕ) : SimpleGraph (Fin r × Fin (2 * m)) where
   Adj u v := u.1 ≠ v.1 ∧
-    if (u.1.1 = 0 ∧ v.1.1 = 1) ∨ (u.1.1 = 1 ∧ v.1.1 = 0) then (u.2.1 < m ↔ m ≤ v.2.1)
-    else (u.2.1 < m ↔ v.2.1 < m)
+    if (u.1.val = 0 ∧ v.1.val = 1) ∨ (u.1.val = 1 ∧ v.1.val = 0) then (u.2.val < m ↔ m ≤ v.2.val)
+    else (u.2.val < m ↔ v.2.val < m)
   symm := ⟨fun _ _ ⟨hne, h⟩ ↦ ⟨hne.symm, by
     split_ifs at h ⊢ <;> [omega; tauto; tauto; exact h.symm]⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
@@ -646,8 +649,9 @@ def parityTwistedBlowup (r m : ℕ) : SimpleGraph (Fin r × Fin (2 * m)) where
 lemma parityTwistedBlowup_def (r m : ℕ) :
     parityTwistedBlowup r m =
       { Adj := fun u v ↦ u.1 ≠ v.1 ∧
-          if (u.1.1 = 0 ∧ v.1.1 = 1) ∨ (u.1.1 = 1 ∧ v.1.1 = 0) then (u.2.1 < m ↔ m ≤ v.2.1)
-          else (u.2.1 < m ↔ v.2.1 < m)
+          if (u.1.val = 0 ∧ v.1.val = 1) ∨ (u.1.val = 1 ∧ v.1.val = 0) then (u.2.val < m ↔
+              m ≤ v.2.val)
+          else (u.2.val < m ↔ v.2.val < m)
         symm := (parityTwistedBlowup r m).symm, loopless := (parityTwistedBlowup r m).loopless } :=
   rfl
 
@@ -655,8 +659,9 @@ lemma parityTwistedBlowup_def (r m : ℕ) :
 @[simp, grind =] lemma parityTwistedBlowup_adj {r m : ℕ} {u v : Fin r × Fin (2 * m)} :
     (parityTwistedBlowup r m).Adj u v ↔
       u.1 ≠ v.1 ∧
-        if (u.1.1 = 0 ∧ v.1.1 = 1) ∨ (u.1.1 = 1 ∧ v.1.1 = 0) then (u.2.1 < m ↔ m ≤ v.2.1)
-        else (u.2.1 < m ↔ v.2.1 < m) := Iff.rfl
+        if (u.1.val = 0 ∧ v.1.val = 1) ∨ (u.1.val = 1 ∧ v.1.val = 0) then (u.2.val < m ↔
+            m ≤ v.2.val)
+        else (u.2.val < m ↔ v.2.val < m) := Iff.rfl
 
 /-- Decidable adjacency on `SimpleGraph.parityTwistedBlowup`. -/
 instance instDecidableRelParityTwistedBlowupAdj (r m : ℕ) :
@@ -667,26 +672,27 @@ instance instDecidableRelParityTwistedBlowupAdj (r m : ℕ) :
 part `j ≠ i`. -/
 lemma crossDegree_parityTwistedBlowup {r m : ℕ} {i j : Fin r} (hij : i ≠ j) (u : Fin (2 * m)) :
     (parityTwistedBlowup r m).crossDegree (multipartitePart r (2 * m) j) (i, u) = m := by
-  have hlow : (Finset.univ.filter (fun w : Fin (2 * m) ↦ w.1 < m)).card = m :=
-    (Finset.card_bij (fun (w : Fin (2 * m)) hw ↦ (⟨w.1, (Finset.mem_filter.mp hw).2⟩ : Fin m))
+  have hlow : (Finset.univ.filter (fun w : Fin (2 * m) ↦ w.val < m)).card = m :=
+    (Finset.card_bij (fun (w : Fin (2 * m)) hw ↦ (⟨w.val, (Finset.mem_filter.mp hw).2⟩ : Fin m))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin m → ℕ) h))
-      fun (k : Fin m) _ ↦ ⟨⟨k.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩, rfl⟩
+      fun (k : Fin m) _ ↦ ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩,
+          rfl⟩
     ).trans (Finset.card_fin m)
-  have hhigh : (Finset.univ.filter (fun w : Fin (2 * m) ↦ m ≤ w.1)).card = m := by
-    have hc : Finset.univ.filter (fun w : Fin (2 * m) ↦ m ≤ w.1) =
-        (Finset.univ.filter (fun w : Fin (2 * m) ↦ w.1 < m))ᶜ := by ext; simp
+  have hhigh : (Finset.univ.filter (fun w : Fin (2 * m) ↦ m ≤ w.val)).card = m := by
+    have hc : Finset.univ.filter (fun w : Fin (2 * m) ↦ m ≤ w.val) =
+        (Finset.univ.filter (fun w : Fin (2 * m) ↦ w.val < m))ᶜ := by ext; simp
     rw [hc, Finset.card_compl, hlow, Fintype.card_fin]; omega
-  let c : Prop := (i.1 = 0 ∧ j.1 = 1) ∨ (i.1 = 1 ∧ j.1 = 0)
+  let c : Prop := (i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 0)
   have hfilt : (parityTwistedBlowup r m).crossNeighbors (multipartitePart r (2 * m) j) (i, u) =
       (multipartitePart r (2 * m) j).filter (fun v ↦
-        if c then (u.1 < m ↔ m ≤ v.2.1) else (u.1 < m ↔ v.2.1 < m)) := by
+        if c then (u.val < m ↔ m ≤ v.2.val) else (u.val < m ↔ v.2.val < m)) := by
     ext ⟨k, w⟩; simp only [mem_crossNeighbors_iff, Finset.mem_filter, mem_multipartitePart_iff]
     exact ⟨fun ⟨hk, ha⟩ ↦ ⟨hk, by subst hk; exact ha.2⟩,
       fun ⟨hk, hp⟩ ↦ ⟨hk, by subst hk; exact ⟨hij, hp⟩⟩⟩
   refine (congrArg Finset.card hfilt).trans ?_
   rw [multipartitePart_def, Finset.filter_image,
     Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2)]
-  by_cases hc : c <;> by_cases hum : u.1 < m <;> simp [hc, hum, not_le, not_lt, hlow, hhigh]
+  by_cases hc : c <;> by_cases hum : u.val < m <;> simp [hc, hum, not_le, not_lt, hlow, hhigh]
 
 /-- For all `r, m : ℕ`, `parityTwistedBlowup r m` is `K_r`-divisible on `multipartitePart`. -/
 theorem isCliqueDivisibleMultipartite_parityTwistedBlowup (r m : ℕ) :
@@ -718,15 +724,15 @@ theorem multipartiteMinDegree_parityTwistedBlowup {r : ℕ} (hr : 2 ≤ r) (m : 
 theorem cliqueFree_parityTwistedBlowup {r : ℕ} (hr : 3 ≤ r) (m : ℕ) :
     (parityTwistedBlowup r m).CliqueFree r := by
   intro K hK
-  have pick : ∀ (k : ℕ) (hk : k < r), ∃ x ∈ K, x.1.1 = k := fun k hk ↦ by
+  have pick : ∀ (k : ℕ) (hk : k < r), ∃ x ∈ K, x.1.val = k := fun k hk ↦ by
     rcases Finset.card_eq_one.mp ((isCliqueDivisibleMultipartite_parityTwistedBlowup r m).1
       |>.card_inter_part_eq_one (mem_cliqueFinset_iff.mpr hK) ⟨k, hk⟩) with ⟨x, hx⟩
     have hx' := Finset.mem_inter.mp (hx ▸ Finset.mem_singleton_self x)
     exact ⟨x, hx'.1, congrArg Fin.val (mem_multipartitePart_iff.mp hx'.2)⟩
   obtain ⟨x₀, hx₀, hf₀⟩ := pick 0 (by omega); obtain ⟨x₁, hx₁, hf₁⟩ := pick 1 (by omega)
   obtain ⟨x₂, hx₂, hf₂⟩ := pick 2 (by omega)
-  have adj {u v : Fin r × Fin (2 * m)} (hu : u ∈ K) (hv : v ∈ K) (h : u.1.1 ≠ v.1.1) :=
-    (hK.1 hu hv fun e ↦ h (congrArg (·.1.1) e)).2
+  have adj {u v : Fin r × Fin (2 * m)} (hu : u ∈ K) (hv : v ∈ K) (h : u.1.val ≠ v.1.val) :=
+    (hK.isClique hu hv fun e ↦ h (congrArg (·.1.val) e)).2
   have ha01 := adj hx₀ hx₁ (by omega); have ha02 := adj hx₀ hx₂ (by omega)
   have ha12 := adj hx₁ hx₂ (by omega)
   simp only [hf₀, hf₁, hf₂] at ha01 ha02 ha12; norm_num at ha01 ha02 ha12; omega
